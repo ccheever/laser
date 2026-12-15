@@ -1,0 +1,77 @@
+// Admission hides every authored SVG tree, even if lowering fails.
+// A presentation query instead uses only accepted roots. Both propagate
+// across the same region, component and slot edges.
+fn at_style_roots(display: Slice[u32], edit ids: Slice[u32]) -> u32:
+	facets fuel
+	var p=display[0]+3
+	var n: u32=0
+	for i in 0..<display[1]:
+		if display[p]==7:
+			ids[n]=i
+			n+=1
+		p+=3+display[p+2]*4
+	return n
+
+// Dynamic wrap and alignment can select a glyph renderer after launch.
+// The direct string case has already gone through the promotion table.
+fn at_style_possible(display: Slice[u32], pool, vectors: Slice[u8], edit promoted: Slice[u8]) -> bool:
+	facets fuel
+	var p=display[0]+3
+	var any=false
+	for i in 0..<display[1]:
+		let count=display[p+2]
+		p+=3
+		if vectors[i]==0:
+			for j in 0..<count:
+				let b=p+4*j
+				if display[b]!=1: continue
+				let id=display[b+1]
+				if id!=68 and id!=87: continue
+				let lo=display[b+2]
+				let expr=pool.tail(lo).take(display[b+3]-lo)
+				if cp_display_direct(expr:, op: 2)!=PLAN_NONE: continue
+				promoted[i]=1
+				any=true
+		p+=count*4
+	return any
+
+// Each promoted site conflicts with itself, its ancestors and descendants.
+// A shared ancestor alone never makes a sibling conflict.
+fn at_style_relatives(sites: Slice[u32], promoted: Slice[u8], edit stack: Slice[u32], edit flags: Slice[u8]) -> u32:
+	facets fuel
+	let n=sites[0]
+	for i in 0..<n:
+		if cp_ancestor_nodes(p: sites, start: i, first: PLAN_NONE, edit dst: stack)!=0: return 2
+		let size=stack[0]
+		for k in 0..<size:
+			let ancestor=stack[k+1]
+			if promoted[i]!=0: flags[ancestor]=flags[ancestor]|2
+			if promoted[ancestor]!=0: flags[i]=flags[i]|2
+	return 0
+
+// Bit 0 excludes a vector site. Bit 1 indicates a glyph conflict for
+// Hyphens or TextBoxTrim. The promotion rows and ancestry are private.
+@export_abi
+pub fn at_selection_style_scope(sites, parents, boundaries: Slice[u32], pool, bindings: Slice[u8], tier: bool, edit display: Slice[u32], edit ids: Slice[u32], edit stack: Slice[u32], edit promotions: Slice[u32], edit marked: Slice[u8], edit flags: Slice[u8]) -> u32:
+	facets fuel
+	let n=sites[0]
+	if display[1]!=n or parents.len!=n: return 3
+	if n==0: return 0
+	if ids.len<n or marked.len!=n or flags.len<n: return 2
+	let roots=at_style_roots(display:, edit ids:)
+	let status=at_selection_vector_sites(sites:, roots: ids.take(roots), parents:, boundaries:, edit stack:, edit marked:, edit dst: flags)
+	if status!=0: return status
+	if not tier or not at_selection_requires_label_breaks(bindings:): return 0
+	var skip: u32=0
+	for i in 0..<n:
+		marked[i]=0
+		if flags[i]==0: continue
+		ids[skip]=i
+		skip+=1
+	let size=at_selection_tier2_text_promotions(skip: ids.take(skip), pool:, edit rows: display, edit dst: promotions)
+	if size==PLAN_NONE: return 2
+	for k in 0..<size/3:
+		marked[promotions[k*3]]=1
+	let possible=at_style_possible(display:, pool:, vectors: flags, edit promoted: marked)
+	if not possible and size==0: return 0
+	return at_style_relatives(sites:, promoted: marked, edit stack:, edit flags:)

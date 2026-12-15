@@ -1,0 +1,110 @@
+fn g3_test_arch_fill(k,x,y,z,w,n: u32, points: Slice[u32], edit v: Slice[u32], edit ix: Slice[u32]) -> G3Shape:
+	facets fuel
+	if k==0: return g3_shape_beveled_cuboid(x:, y:, z:, w:, edit v:, edit ix:)
+	if k==1: return g3_shape_wedge(x:, y:, z:, edit v:, edit ix:)
+	if k==2: return g3_shape_gable_roof(x:, y:, z:, w:, edit v:, edit ix:)
+	if k==3: return g3_shape_arch(x:, y:, z:, w:, n:, edit v:, edit ix:)
+	if k==5: return g3_shape_lathe(points:, n: x, edit v:, edit ix:)
+	var order: FixedArray[u32, 8]=fixed_new()
+	return g3_shape_extrude_polygon(points:, height: x, edit order: order.as_mut_slice(), edit v:, edit ix:)
+
+fn g3_test_arch_row(r: Slice[u8]) -> bool:
+	facets fuel
+	let k=r.read_u32_le(0)
+	let x=r.read_u32_le(4)
+	let y=r.read_u32_le(8)
+	let z=r.read_u32_le(12)
+	let w=r.read_u32_le(16)
+	let n=r.read_u32_le(20)
+	let vc=r.read_u32_le(24)
+	let ic=r.read_u32_le(28)
+	var pairs: FixedArray[u32, 16]=fixed_new()
+	var words: u32=0
+	if k>=4: words=2*n
+	for j in 0..<words:
+		pairs[j]=r.read_u32_le(64+4*j)
+	let points=pairs.as_slice().take(words)
+	var size=g3_shape_arch_plan(kind: k, x:, y:, z:, w:, n:)
+	if k>=4: size=g3_shape_profile_plan(lathe: k==5, param: x, points:)
+	if size.status!=0 or size.completed<as_u64(vc) or size.remaining<as_u64(ic): return false
+	if k!=4 and (size.completed!=as_u64(vc) or size.remaining!=as_u64(ic)): return false
+	var v: FixedArray[u32, 2072]=fixed_new()
+	var ix: FixedArray[u32, 444]=fixed_new()
+	let nv=as_u32(size.completed)*7
+	let ni=as_u32(size.remaining)
+	v[0]=0xffffffff
+	ix[0]=0xffffffff
+	if g3_test_arch_fill(k:, x:, y:, z:, w:, n:, points:, edit v: v.as_mut_slice().take_mut(nv-1), edit ix: ix.as_mut_slice()).vertex_count!=0: return false
+	if g3_test_arch_fill(k:, x:, y:, z:, w:, n:, points:, edit v: v.as_mut_slice(), edit ix: ix.as_mut_slice().take_mut(ni-1)).vertex_count!=0: return false
+	if v[0]!=0xffffffff or ix[0]!=0xffffffff: return false
+	let got=g3_test_arch_fill(k:, x:, y:, z:, w:, n:, points:, edit v: v.as_mut_slice().take_mut(nv), edit ix: ix.as_mut_slice().take_mut(ni))
+	if got.vertex_count!=vc or got.index_count!=ic: return false
+	let b=g3_shape_bounds(v.as_slice().take(vc*7))
+	if b.low_x!=r.read_u32_le(32) or b.low_y!=r.read_u32_le(36) or b.low_z!=r.read_u32_le(40): return false
+	if b.high_x!=r.read_u32_le(44) or b.high_y!=r.read_u32_le(48) or b.high_z!=r.read_u32_le(52): return false
+	return g3_test_height_hash(nv: vc, ni: ic, r: r.tail(16), v: v.as_slice(), ix: ix.as_slice())
+
+fn g3_test_arch(k: u32) -> bool:
+	facets fuel
+	for i in 0..<18:
+		let r=G3_ARCH.tail(i*128)
+		if k==r.read_u32_le(0) and not g3_test_arch_row(r): return false
+	return true
+
+@export_abi
+pub fn test_g3_arch_limits() -> bool:
+	facets fuel
+	let one=f32_to_bits(1.0)
+	let half=f32_to_bits(0.5)
+	let inf: u32=0x7f800000
+	if g3_shape_arch_plan(kind: 4, x: one, y: one, z: one, w: half, n: 4).status!=6: return false
+	if g3_shape_arch_plan(kind: 0, x: one, y: half, z: one, w: half, n: 0).status!=2: return false
+	if g3_shape_arch_plan(kind: 0, x: one, y: one, z: one, w: 0, n: 0).status!=1: return false
+	if g3_shape_arch_plan(kind: 1, x: one, y: inf, z: one, w: 0, n: 0).status!=1: return false
+	if g3_shape_arch_plan(kind: 2, x: one, y: one, z: one, w: inf, n: 0).status!=3: return false
+	if g3_shape_arch_plan(kind: 3, x: one, y: half, z: one, w: half, n: 3).status!=4: return false
+	if g3_shape_arch_plan(kind: 3, x: one, y: half, z: one, w: half, n: 128).completed!=2056: return false
+	if g3_shape_arch_plan(kind: 3, x: one, y: half, z: one, w: half, n: 129).status!=4: return false
+	if g3_shape_arch_plan(kind: 3, x: f32_to_bits(2.0), y: half, z: one, w: half, n: 12).status!=5: return false
+	var p: FixedArray[u32, 6]=fixed_new()
+	if g3_shape_profile_plan(lathe: false, param: one, points: p.as_slice()).status!=3: return false
+	if g3_shape_profile_plan(lathe: false, param: 0, points: p.as_slice()).status!=1: return false
+	if g3_shape_profile_plan(lathe: false, param: one, points: p.as_slice().take(4)).status!=2: return false
+	if g3_shape_profile_plan(lathe: true, param: 2, points: p.as_slice()).status!=4: return false
+	if g3_shape_profile_plan(lathe: true, param: 3, points: p.as_slice()).status!=6: return false
+	p[0]=f32_to_bits(-1.0)
+	if g3_shape_profile_plan(lathe: true, param: 16, points: p.as_slice()).status!=5: return false
+	p[0]=inf
+	if g3_shape_profile_plan(lathe: false, param: one, points: p.as_slice()).status!=2: return false
+	return g3_shape_profile_plan(lathe: true, param: 128, points: p.as_slice()).status==5
+
+@export_abi
+pub fn test_g3_arch_boundaries() -> bool:
+	facets fuel
+	let one=f32_to_bits(1.0)
+	let half=f32_to_bits(0.5)
+	let x=g3_shape_axis(0)
+	if g3_arch_flip(a: x, b: x, c: g3_shape_axis(1), n: g3_shape_axis(2)): return false
+	if g3_shape_arch_plan(kind: 0, x: half, y: one, z: one, w: half, n: 0).status!=2: return false
+	if g3_shape_arch_plan(kind: 0, x: one, y: one, z: half, w: half, n: 0).status!=2: return false
+	if g3_shape_arch_plan(kind: 3, x: one, y: one, z: half, w: 0, n: 4).status!=1: return false
+	let small=f32_to_bits(0.0002)
+	var v: FixedArray[u32, 728]=fixed_new()
+	var ix: FixedArray[u32, 156]=fixed_new()
+	let mesh=g3_shape_arch(x: small, y: small, z: small, w: small, n: 4, edit v: v.as_mut_slice(), edit ix: ix.as_mut_slice())
+	if mesh.vertex_count!=72 or mesh.index_count!=108: return false
+	var pairs: FixedArray[u32, 6]=fixed_new()
+	pairs[0]=f32_to_bits(0.00001)
+	pairs[2]=one
+	pairs[3]=one
+	if g3_shape_profile_plan(lathe: true, param: 3, points: pairs.as_slice().take(2)).status!=5: return false
+	if g3_shape_profile_plan(lathe: true, param: 3, points: pairs.as_slice().take(5)).status!=5: return false
+	let plan=g3_shape_profile_plan(lathe: true, param: 3, points: pairs.as_slice().take(4))
+	if plan.status!=0 or plan.completed!=17 or plan.remaining!=18: return false
+	pairs[0]=0
+	pairs[3]=0
+	pairs[5]=f32_to_bits(0.000001)
+	var order: FixedArray[u32, 3]=fixed_new()
+	order[1]=1
+	order[2]=2
+	return not g3_profile_ear(points: pairs.as_slice(), order: order.as_slice(), a: 0, b: 1, c: 2)

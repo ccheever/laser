@@ -1,0 +1,117 @@
+pub fn test_web_regions_limits() -> bool:
+	var dst: FixedArray[u8,9]=fixed_new()
+	var pos: u32=0
+	if web_regions_put(edit dst: dst.as_mut_slice(), edit pos:, s: b"0123456789"): return false
+	if pos!=0: return false
+	if not web_regions_put(edit dst: dst.as_mut_slice(), edit pos:, s: b"012345678"): return false
+	if pos!=9 or not dst.as_slice().eq_at(0,b"012345678"): return false
+	if web_regions_sri(path: b"xy", edit dst: dst.as_mut_slice())!=-1: return false
+	if web_regions_sri(path: b"x", edit dst: dst.as_mut_slice())!=9: return false
+	if web_regions_sri(path: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+	if web_regions_verified(path: b"\x80", edit dst: dst.as_mut_slice())!=-2: return false
+	if web_regions_overlap(path: b"\x80", file: b"")!=-2: return false
+	if web_regions_overlap(path: b"", file: b"\xfe")!=-2: return false
+	if web_regions_view(factory: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+	if web_regions_opening(prelude: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+	if web_regions_loader_template(press: false, flags: 64, compact: false, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_regions_loader_template(press: true, flags: 63, compact: true, edit dst: dst.as_mut_slice())!=-1: return false
+	return web_regions_template(template: b"\xff", source: b"p")==-2
+
+pub fn test_web_regions_descriptor_refusal() -> bool:
+	var rows: FixedArray[u32,5]=fixed_new()
+	var buf: FixedArray[u8,80]=fixed_new()
+	rows[0]=2
+	if web_regions_rows(paths: b"", store: b"x", rows: rows.as_slice(), edit dst: buf.as_mut_slice())!=-3: return false
+	rows[0]=1
+	if web_regions_rows(paths: b"", store: b"x", rows: rows.as_slice(), edit dst: buf.as_mut_slice())<0: return false
+	rows[1]=1
+	if web_regions_rows(paths: b"", store: b"x", rows: rows.as_slice(), edit dst: buf.as_mut_slice())!=-3: return false
+	rows[0]=0
+	if web_regions_rows(paths: b"", store: b"\xf0", rows: rows.as_slice(), edit dst: buf.as_mut_slice())!=-2: return false
+	if web_regions_rows(paths: b"", store: b"x", rows: rows.as_slice().take(4), edit dst: buf.as_mut_slice())!=-3: return false
+	rows[4]=2
+	if web_regions_rows(paths: b"", store: b"x", rows: rows.as_slice(), edit dst: buf.as_mut_slice())!=-3: return false
+	return web_region_draft(stack: false, dynamic: false, query: false, needs: false, literal: false, own: false, press: false, exact: false, scalar: 3)==-3
+
+pub fn test_web_regions_reject_incomplete_rows() -> bool:
+	var a: FixedArray[u32,3]=fixed_new()
+	var b: FixedArray[u32,2]=fixed_new()
+	if web_regions_name_guard(router: 0, ops: b.as_slice())!=-1: return false
+	if web_regions_router(router: 0, ops: b.as_slice())!=-3: return false
+	if web_regions_direct(router: 0, ops: a.as_slice())!=-1: return false
+	if web_regions_selection(kinds: b"", names: a.as_slice(), route: 0, values: b"", template: false, edit dst: b.as_mut_slice())!=-3: return false
+	if web_regions_selection(kinds: b"\x01\x01\x01", names: a.as_slice(), route: 0, values: b"\x01\x01\x01", template: false, edit dst: b.as_mut_slice())!=-1: return false
+	if web_regions_candidates(kept: a.as_slice(), quiet: a.as_slice(), edit dst: b.as_mut_slice())!=-1: return false
+	if web_regions_candidates(kept: a.as_slice().take(1), quiet: a.as_slice().take(1), edit dst: b.as_mut_slice())!=2: return false
+	if web_regions_candidates(kept: a.as_slice().take(1), quiet: a.as_slice().take(2), edit dst: b.as_mut_slice())!=-1: return false
+	if web_regions_read(router: 1, slots: b"\x00", routes: b"", resources: false, mutations: false, browser: false, windowed: false, addressed: false, synchronous: false, drag: false, pages: false)!=-3: return false
+	return web_regions_samples(matches: a.as_slice(), fallback: 2, edit samples: b.as_mut_slice())==-3
+
+pub fn test_web_regions_format_misuse() -> bool:
+	var dst: FixedArray[u8,512]=fixed_new()
+	var pos: u32=0
+	if not web_regions_format(edit dst: dst.as_mut_slice(), edit pos:, fmt: b"$x$i$n", id: 1, index: 2, text: b"$n"): return false
+	if pos!=4 or not dst.as_slice().eq_at(0,b"$n21"): return false
+	if web_regions_format(edit dst: dst.as_mut_slice(), edit pos:, fmt: b"$", id: 0, index: 0, text: b""): return false
+	var ids: FixedArray[u32,3]=fixed_new()
+	ids[1]=1
+	let empty=ids.as_slice().take(0)
+	if web_region_cold_emit(activation: b"script", handoff: b"", stop: b"", hooks: b"", targets: empty, module_url: false, press: true, submit: false, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_regions_scalar(store: b"", urls: empty, slots: ids.as_slice(), bindings: empty, actions: empty, prelude: b"", href: b"", literal: false, staged: false, presses: false, edit dst: dst.as_mut_slice())!=-3: return false
+	return web_regions_scalar(store: b"", urls: empty, slots: empty, bindings: empty, actions: empty, prelude: b"\xff", href: b"", literal: false, staged: false, presses: false, edit dst: dst.as_mut_slice())==-2
+
+pub fn test_web_regions_empty_matches() -> bool:
+	if web_regions_template(template: b"", source: b"")!=0: return false
+	if web_regions_template(template: b"x", source: b"")!=-3: return false
+	if web_regions_template(template: b"aaa", source: b"aa")!=0: return false
+	if web_regions_template(template: b"aaaa", source: b"aa")!=-3: return false
+	return web_regions_template(template: b"abc", source: b"c")==2
+
+pub fn test_web_regions_module_capacity() -> bool:
+	var dst: FixedArray[u8,256]=fixed_new()
+	if web_regions_module(url: b"", continuation: b"k", integrity: b"{}", loader: b"", has_loader: false, edit dst: dst.as_mut_slice())!=-1: return false
+	var ids: FixedArray[u32,1]=fixed_new()
+	return web_region_cold_emit(activation: b"abcdefghijklmnopqrstuvwxyzzzz})();</script>", handoff: b"", stop: b"", hooks: b"", targets: ids.as_slice(), module_url: true, press: true, submit: true, edit dst: dst.as_mut_slice())==-3
+
+pub fn test_web_regions_lineage() -> bool:
+	var nodes: FixedArray[u32,4]=fixed_new()
+	var arms: FixedArray[u32,6]=fixed_new()
+	nodes[2]=1
+	nodes[1]=2
+	arms[3]=1
+	arms[4]=1
+	arms[5]=1
+	arms[1]=1
+	arms[2]=2
+	if web_regions_included(nodes: nodes.as_slice(), arms: arms.as_slice(), parent: 2, arm: 0)!=1: return false
+	arms[2]=0
+	if web_regions_included(nodes: nodes.as_slice(), arms: arms.as_slice(), parent: 2, arm: 0)!=0: return false
+	arms[2]=2
+	arms[0]=2
+	if web_regions_included(nodes: nodes.as_slice(), arms: arms.as_slice(), parent: 2, arm: 0)!=-3: return false
+	nodes[1]=0
+	nodes[0]=2
+	return web_regions_included(nodes: nodes.as_slice(), arms: arms.as_slice(), parent: 1, arm: 0)==-3
+
+pub fn test_web_regions_timer_closure() -> bool:
+	var timers: FixedArray[u32,15]=fixed_new()
+	var edges: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u32,3]=fixed_new()
+	// Timer two enables one, which enables zero on the following pass.
+	timers[0]=1
+	timers[2]=1
+	timers[5]=1
+	timers[6]=1
+	timers[7]=1
+	timers[8]=2
+	timers[9]=1
+	timers[13]=3
+	timers[14]=1
+	edges[1]=1
+	edges[3]=1
+	if web_regions_timers(slots: 2, initial: edges.as_slice().take(0), edges: edges.as_slice(), timers: timers.as_slice(), edit dst: dst.as_mut_slice())!=3: return false
+	if dst[0]!=0 or dst[1]!=1 or dst[2]!=2: return false
+	if web_regions_timers(slots: 2, initial: edges.as_slice().take(0), edges: edges.as_slice(), timers: timers.as_slice(), edit dst: dst.as_mut_slice().take_mut(2))!=-1: return false
+	timers[10]=1
+	if web_regions_timers(slots: 2, initial: edges.as_slice().take(0), edges: edges.as_slice(), timers: timers.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	return web_regions_timers(slots: 1, initial: edges.as_slice().take(0), edges: edges.as_slice(), timers: timers.as_slice(), edit dst: dst.as_mut_slice())==-3

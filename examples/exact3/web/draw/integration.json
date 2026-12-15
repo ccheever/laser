@@ -1,0 +1,437 @@
+{
+  "commands": [
+    "rustc --crate-name draw_ffi --edition=2021 -O --crate-type=rlib $TMPDIR/observed.rs -L native=$TMPDIR -l static=webdraw -o $TMPDIR/libdraw_ffi.rlib",
+    "/usr/bin/python3 -B ./oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --lib --test caltrain-home --test commit-window-drawing -- drawing_regressions:: drawing::hooks:: publish_pixel_drawer publish_commit_window_drawing typed_map_body_matches_the_native_door --include-ignored",
+    "/usr/bin/python3 -B ./oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-web-bake",
+    "cargo metadata --format-version=1 --no-deps --offline --locked",
+    "/usr/bin/python3 -B ./oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --lib",
+    "/usr/bin/python3 -B ./oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test account_admission --test authored_data --test back_hint --test baked_arrangement --test bar --test browser_fixture --test caltrain-home --test clock --test cold-entries --test collection",
+    "/usr/bin/python3 -B ./oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test commit-window-drawing --test control_differential --test control_slice --test declarative_routing_1209 --test delivery --test delivery-cold-scroll --test dialog_commands --test dimensions --test draft --test duo_lab_publication",
+    "/usr/bin/python3 -B ./oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test dynamic_controls --test events --test feed --test finite_values --test form --test grouped_list --test headings --test height_drag --test inherited_dials --test keyed-stack",
+    "/usr/bin/python3 -B ./oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test list_decl --test llp1184_regressions --test llp1184_web_p1 --test llp1184_web_p2 --test mechanism_matrix --test modal_derive --test mode_pins --test multi_window_1212 --test native_control_repairs --test native_controls",
+    "/usr/bin/python3 -B ./oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test no_evaluation --test nodes --test omitted --test package_admission --test pages --test paint_edits --test pinned_modules --test products --test refusals --test reply_mount",
+    "/usr/bin/python3 -B ./oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test request_retirement_1247 --test resource_reuse --test root --test root-assets --test root-full --test root-markup --test root-multi --test root-repeat --test root-route --test root-static",
+    "/usr/bin/python3 -B ./oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test root-submit --test root_height --test route_conformance --test route_requests --test routed_items --test routed_turn_differential --test row-markup --test saves --test scope_publications --test shadow",
+    "/usr/bin/python3 -B ./oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test source_state --test sources --test sources-requests --test sources-status --test state_inputs --test static_data_pages --test token_edits --test token_shape --test turn --test turn-correctness",
+    "/usr/bin/python3 -B ./oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test turn-journey --test tx_split_adoption --test value_projections --test viewport --test viewport_copies --test wprops",
+    "/usr/bin/python3 -B ./oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --doc"
+  ],
+  "binding_sha256": "65b0b885c188d9d600b6de9aaf021f33c316c408bc014c868f1ff9f2fba0044c",
+  "results": {
+    "draw": {
+      "exit": 0,
+      "passed": 21,
+      "failed": 0,
+      "ignored": 0
+    },
+    "dependent": {
+      "exit": 0,
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    "lib": {
+      "exit": 101,
+      "passed": 450,
+      "failed": 5,
+      "ignored": 117,
+      "output": "oracle/failures/lib.txt"
+    },
+    "tests-000": {
+      "exit": 101,
+      "passed": 82,
+      "failed": 8,
+      "ignored": 22,
+      "output": "oracle/failures/tests-000.txt"
+    },
+    "tests-010": {
+      "exit": 101,
+      "passed": 57,
+      "failed": 6,
+      "ignored": 8,
+      "output": "oracle/failures/tests-010.txt"
+    },
+    "tests-020": {
+      "exit": 101,
+      "passed": 51,
+      "failed": 4,
+      "ignored": 11,
+      "output": "oracle/failures/tests-020.txt"
+    },
+    "tests-030": {
+      "exit": 101,
+      "passed": 124,
+      "failed": 11,
+      "ignored": 34,
+      "output": "oracle/failures/tests-030.txt"
+    },
+    "tests-040": {
+      "exit": 101,
+      "passed": 61,
+      "failed": 10,
+      "ignored": 4,
+      "output": "oracle/failures/tests-040.txt"
+    },
+    "tests-050": {
+      "exit": 101,
+      "passed": 35,
+      "failed": 1,
+      "ignored": 2,
+      "output": "oracle/failures/tests-050.txt"
+    },
+    "tests-060": {
+      "exit": 101,
+      "passed": 60,
+      "failed": 3,
+      "ignored": 13,
+      "output": "oracle/failures/tests-060.txt"
+    },
+    "tests-070": {
+      "exit": 101,
+      "passed": 70,
+      "failed": 2,
+      "ignored": 33,
+      "output": "oracle/failures/tests-070.txt"
+    },
+    "tests-080": {
+      "exit": 101,
+      "passed": 42,
+      "failed": 1,
+      "ignored": 6,
+      "output": "oracle/failures/tests-080.txt"
+    },
+    "doc": {
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    }
+  },
+  "observed": {
+    "drawing::hooks::seeded_drawing_hooks_refuse_a_missing_or_duplicate_anchor": {
+      "web_draw_turn": 18
+    },
+    "drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field": {
+      "web_draw_request": 4,
+      "web_draw_select_calls": 4
+    },
+    "drawing_regressions::a_drawer_reads_the_list_count_even_above_the_declared_maximum": {
+      "web_draw_select_calls": 3,
+      "web_layout_rust": 1,
+      "web_draw_request": 8,
+      "web_draw_module": 2,
+      "web_drawing_emit": 10,
+      "web_draw_admits": 34,
+      "web_draw_enabled": 20,
+      "web_draw_any_surface": 8,
+      "web_draw_can_share_data": 2,
+      "web_draw_on_route": 2,
+      "web_draw_codes": 8,
+      "web_draw_children": 2,
+      "web_draw_runtime": 2,
+      "web_draw_turn": 10
+    },
+    "drawing_regressions::a_style_edit_refuses_a_changed_drawer_until_the_page_reopens": {
+      "web_draw_select_calls": 7,
+      "web_layout_rust": 2,
+      "web_draw_request": 20,
+      "web_draw_module": 5,
+      "web_drawing_emit": 25,
+      "web_draw_admits": 68,
+      "web_draw_enabled": 34,
+      "web_draw_any_surface": 14,
+      "web_draw_can_share_data": 4,
+      "web_draw_on_route": 4,
+      "web_draw_codes": 16,
+      "web_draw_children": 4,
+      "web_draw_runtime": 4,
+      "web_draw_turn": 20
+    },
+    "drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes": {
+      "web_draw_request": 8,
+      "web_draw_select_calls": 2,
+      "web_draw_module": 2,
+      "web_drawing_emit": 10,
+      "web_draw_admits": 34,
+      "web_draw_enabled": 20,
+      "web_draw_any_surface": 8,
+      "web_draw_can_share_data": 2,
+      "web_draw_on_route": 2,
+      "web_draw_codes": 8,
+      "web_draw_children": 2,
+      "web_draw_runtime": 2,
+      "web_draw_turn": 10
+    },
+    "drawing_regressions::drawer_fields_keep_authored_names_and_compile_as_rust_fields": {
+      "web_draw_select_calls": 10,
+      "web_layout_rust": 2,
+      "web_draw_request": 20,
+      "web_draw_module": 4,
+      "web_drawing_emit": 10,
+      "web_draw_admits": 34,
+      "web_draw_enabled": 20,
+      "web_draw_any_surface": 8,
+      "web_draw_can_share_data": 2,
+      "web_draw_on_route": 2,
+      "web_draw_codes": 8,
+      "web_draw_children": 2,
+      "web_draw_runtime": 2,
+      "web_draw_turn": 10,
+      "web_draw_selected": 2
+    },
+    "drawing_regressions::drawing_regression_publications": {
+      "web_draw_select_calls": 9,
+      "web_layout_rust": 2,
+      "web_draw_request": 32,
+      "web_draw_module": 16,
+      "web_drawing_emit": 48,
+      "web_draw_admits": 9992,
+      "web_draw_enabled": 97,
+      "web_draw_any_surface": 48,
+      "web_draw_codes": 6242,
+      "web_draw_can_share_data": 8,
+      "web_draw_on_route": 160,
+      "web_draw_children": 148,
+      "web_draw_runtime": 8,
+      "web_draw_turn": 38
+    },
+    "drawing_regressions::drawing_route_keeps_plain_documents_byte_identical": {
+      "web_draw_select_calls": 3,
+      "web_layout_rust": 2,
+      "web_draw_request": 5,
+      "web_draw_module": 2,
+      "web_drawing_emit": 7,
+      "web_draw_admits": 340,
+      "web_draw_enabled": 36,
+      "web_draw_any_surface": 19,
+      "web_draw_codes": 68,
+      "web_draw_can_share_data": 2,
+      "web_draw_on_route": 14,
+      "web_draw_children": 1,
+      "web_draw_runtime": 1,
+      "web_draw_turn": 5
+    },
+    "drawing_regressions::loop_drawer_uses_the_element_type_at_each_checked_list_maximum": {
+      "web_draw_select_calls": 4,
+      "web_layout_rust": 4
+    },
+    "drawing_regressions::one_drawer_layout_serves_calls_with_different_list_maxima": {
+      "web_draw_select_calls": 5,
+      "web_layout_rust": 1,
+      "web_draw_request": 16,
+      "web_draw_module": 4,
+      "web_drawing_emit": 20,
+      "web_draw_admits": 186,
+      "web_draw_enabled": 38,
+      "web_draw_any_surface": 14,
+      "web_draw_can_share_data": 4,
+      "web_draw_on_route": 8,
+      "web_draw_codes": 36,
+      "web_draw_children": 8,
+      "web_draw_runtime": 4,
+      "web_draw_turn": 20
+    },
+    "drawing_regressions::publication_refuses_a_stale_drawer_at_the_changed_field": {
+      "web_draw_select_calls": 25,
+      "web_layout_rust": 2,
+      "web_draw_request": 66,
+      "web_draw_module": 16,
+      "web_drawing_emit": 12,
+      "web_draw_admits": 968,
+      "web_draw_enabled": 24,
+      "web_draw_any_surface": 12,
+      "web_draw_codes": 278,
+      "web_draw_can_share_data": 2,
+      "web_draw_on_route": 40,
+      "web_draw_children": 2,
+      "web_draw_runtime": 2,
+      "web_draw_turn": 10,
+      "web_draw_selected": 12
+    },
+    "drawing_regressions::publication_refuses_heap_base_below_active_data": {
+      "web_draw_request": 32,
+      "web_draw_select_calls": 8,
+      "web_draw_module": 8,
+      "web_drawing_emit": 20,
+      "web_draw_admits": 66,
+      "web_draw_enabled": 38,
+      "web_draw_any_surface": 14,
+      "web_draw_can_share_data": 4,
+      "web_draw_on_route": 4,
+      "web_draw_codes": 16,
+      "web_draw_children": 4,
+      "web_draw_runtime": 4,
+      "web_draw_turn": 20,
+      "web_draw_selected": 4
+    },
+    "drawing_regressions::publication_refuses_the_drawer_start_section": {
+      "web_draw_request": 16,
+      "web_draw_select_calls": 4,
+      "web_draw_module": 4,
+      "web_drawing_emit": 10,
+      "web_draw_admits": 33,
+      "web_draw_enabled": 19,
+      "web_draw_any_surface": 7,
+      "web_draw_can_share_data": 2,
+      "web_draw_on_route": 2,
+      "web_draw_codes": 8,
+      "web_draw_children": 2,
+      "web_draw_runtime": 2,
+      "web_draw_turn": 10,
+      "web_draw_selected": 2
+    },
+    "drawing_regressions::publication_requires_memory_for_one_complete_drawer_call": {
+      "web_draw_request": 40,
+      "web_draw_select_calls": 10,
+      "web_draw_module": 10,
+      "web_drawing_emit": 20,
+      "web_draw_admits": 66,
+      "web_draw_enabled": 38,
+      "web_draw_any_surface": 14,
+      "web_draw_can_share_data": 4,
+      "web_draw_on_route": 4,
+      "web_draw_codes": 12,
+      "web_draw_children": 4,
+      "web_draw_runtime": 4,
+      "web_draw_turn": 20,
+      "web_draw_selected": 6
+    },
+    "drawing_regressions::publication_requires_the_declared_fixed_memory": {
+      "web_draw_select_calls": 5,
+      "web_layout_rust": 2,
+      "web_draw_request": 16,
+      "web_draw_module": 5,
+      "web_drawing_emit": 6,
+      "web_draw_admits": 484,
+      "web_draw_enabled": 13,
+      "web_draw_any_surface": 6,
+      "web_draw_codes": 139,
+      "web_draw_can_share_data": 1,
+      "web_draw_on_route": 20,
+      "web_draw_children": 1,
+      "web_draw_runtime": 1,
+      "web_draw_turn": 5,
+      "web_draw_selected": 3
+    },
+    "drawing_regressions::publication_requires_the_worker_exports_and_their_types": {
+      "web_draw_select_calls": 15,
+      "web_layout_rust": 3,
+      "web_draw_request": 48,
+      "web_draw_module": 12,
+      "web_drawing_emit": 10,
+      "web_draw_admits": 33,
+      "web_draw_enabled": 19,
+      "web_draw_any_surface": 7,
+      "web_draw_can_share_data": 2,
+      "web_draw_on_route": 2,
+      "web_draw_codes": 8,
+      "web_draw_children": 2,
+      "web_draw_runtime": 2,
+      "web_draw_turn": 10,
+      "web_draw_selected": 10
+    },
+    "drawing_regressions::publication_strips_every_custom_section_from_a_drawer_with_debug_fields": {
+      "web_draw_select_calls": 3,
+      "web_layout_rust": 1,
+      "web_draw_request": 8,
+      "web_draw_module": 2,
+      "web_drawing_emit": 10,
+      "web_draw_admits": 34,
+      "web_draw_enabled": 20,
+      "web_draw_any_surface": 8,
+      "web_draw_can_share_data": 2,
+      "web_draw_on_route": 2,
+      "web_draw_codes": 8,
+      "web_draw_children": 2,
+      "web_draw_runtime": 2,
+      "web_draw_turn": 10
+    },
+    "drawing_regressions::published_carriers_link_only_the_writers_their_layouts_use": {
+      "web_draw_select_calls": 12,
+      "web_layout_rust": 4,
+      "web_draw_request": 32,
+      "web_draw_module": 8,
+      "web_drawing_emit": 40,
+      "web_draw_admits": 133,
+      "web_draw_enabled": 77,
+      "web_draw_any_surface": 29,
+      "web_draw_can_share_data": 8,
+      "web_draw_on_route": 8,
+      "web_draw_codes": 32,
+      "web_draw_children": 8,
+      "web_draw_runtime": 8,
+      "web_draw_turn": 40
+    },
+    "publish_commit_window_drawing": {
+      "web_draw_request": 8,
+      "web_draw_select_calls": 2,
+      "web_draw_module": 2,
+      "web_drawing_emit": 10,
+      "web_draw_admits": 396,
+      "web_draw_enabled": 14,
+      "web_draw_codes": 56,
+      "web_draw_any_surface": 2,
+      "web_draw_can_share_data": 2,
+      "web_draw_on_route": 20,
+      "web_draw_children": 4,
+      "web_draw_runtime": 2,
+      "web_draw_turn": 10
+    },
+    "publish_pixel_drawer": {
+      "web_draw_request": 8,
+      "web_draw_select_calls": 2,
+      "web_draw_module": 2,
+      "web_drawing_emit": 12,
+      "web_draw_admits": 360,
+      "web_draw_enabled": 24,
+      "web_draw_any_surface": 12,
+      "web_draw_codes": 48,
+      "web_draw_can_share_data": 2,
+      "web_draw_on_route": 16,
+      "web_draw_children": 4,
+      "web_draw_runtime": 2,
+      "web_draw_turn": 10
+    }
+  },
+  "test_targets": 86,
+  "complete": false,
+  "web_totals": {
+    "passed": 1033,
+    "failed": 51,
+    "ignored": 250
+  },
+  "description": "Initial bridge using synchronous host file dispatch. Replaced by web_draw_file for subsequent focused runs.",
+  "source_order": [
+    "bytes.lsrk",
+    "turn.lsrk",
+    "form.lsrk",
+    "layout.lsrk",
+    "signature.lsrk",
+    "difference.lsrk",
+    "writers.lsrk",
+    "wasm.lsrk",
+    "module.lsrk",
+    "assets.lsrk",
+    "carrier.lsrk",
+    "projection.lsrk",
+    "selection.lsrk"
+  ],
+  "sha256": "0d8e5c7a1d25f8f9943c09deee1c5e59f675c45524b5fc959177f4864454b230",
+  "world_recheck": {
+    "command": "cd $TMPDIR/linked/web && TMPDIR=\"$(realpath \"$TMPDIR\")\" python3 -B $offline $lib --exact world::bundle::tests::listed_game_files_share_an_address_and_remain_inside_the_bundle",
+    "output": "running 1 test\ntest world::bundle::tests::listed_game_files_share_an_address_and_remain_inside_the_bundle ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 571 filtered out; finished in 0.01s"
+  },
+  "trace_check": {
+    "cases": 20,
+    "entries": 15,
+    "missing_entry_traces_refused": 15
+  },
+  "comparison": {
+    "reference": "../oracle/failures/stock-exact-static-web.txt",
+    "common": 50,
+    "only_linked": [
+      "world::bundle::tests::listed_game_files_share_an_address_and_remain_inside_the_bundle"
+    ],
+    "only_stock": []
+  }
+}

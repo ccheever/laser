@@ -1,7 +1,9 @@
 set -euo pipefail
 mkdir -p "$S"
 export TMPDIR="$S"
-export PATH="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin/gcc-ld:$PATH"
+export CARGO_PROFILE_RELEASE_LTO=false
+gcc_ld="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin/gcc-ld"
+if [[ -d "$gcc_ld" ]]; then export PATH="$gcc_ld:$PATH"; fi
 export W="$S/$1"
 mkdir -p "$W"
 cd "$W"

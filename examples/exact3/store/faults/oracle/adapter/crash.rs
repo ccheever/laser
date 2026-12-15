@@ -54,8 +54,8 @@ impl Crash {
                 path.as_bytes(),
                 mode,
                 seed,
-                u32::try_from(bound).expect("bound exceeds K count"),
-                samples.try_into().unwrap(),
+                bound as u64,
+                samples as u64,
                 &mut output,
             )
             .unwrap();

@@ -148,8 +148,11 @@ door-mutations beside CARGO_TARGET_DIR. See the [sample counts](oracle/mutations
 and [survivors](mutation-survivors.tsv).
 A surviving edit can give kmutate a nonzero exit even when equivalent.
 
-Scaffolding, generated bindings, extracted declarations, vectors and
-vendored K are excluded from coverage.
+The adapter has 2,541 Rust lines. The harness has 2,056 Rust lines,
+1,455 lines of Python, K and JavaScript, and 23 shell lines in the two
+launchers. These counts use wc -l. The 40 mutation specifications,
+generated bindings, extracted declarations, vectors and vendored K are
+separate. No scaffolding counts toward coverage.
 
 The baseline alternates paired optimized runs over the same five origins
 and checks both counts. [Raw measurements](oracle/baseline.json) include

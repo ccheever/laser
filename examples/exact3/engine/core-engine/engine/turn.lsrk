@@ -34,3 +34,26 @@ fn ce_install_clock(retired, std: bool) -> u32:
 	if retired: return 0
 	if std: return 1
 	return 2
+
+// Requests outside the event ring. Synchronize before either kind of
+// reply. Only the plain resize normalizes Idle. The recorded variant
+// returns its original pair. Bare products cannot issue or post arms.
+@export_abi
+fn ce_direct_call(op, prior: u32, std, idle: bool) -> u32:
+	if op==0 or (op==1 and std):
+		if prior==0: return 1
+		if prior==1: return 2+op
+	if op==2:
+		if prior==0: return 4
+		if prior==4:
+			if idle: return 5
+			return 6
+	if prior!=0: return 0
+	if op==3 and std: return 7
+	if op==4:
+		if std: return 8
+		return 9
+	if op==5:
+		if std: return 10
+		return 11
+	return 0

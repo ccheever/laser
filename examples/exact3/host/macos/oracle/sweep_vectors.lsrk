@@ -1,0 +1,54 @@
+// Boundary regressions from the optional kmutate screens. Kept outside
+// the stock fixture replay so the comparison count remains independent.
+pub fn test_mac_admit_press_short() -> bool:
+	var dst: FixedArray[u8,1]=fixed_new()
+	let n=mac_present(refresh:1,press:1,animations:0,edit dst:dst.as_mut_slice())
+	return n==2 and dst[0]==1
+
+pub fn test_mac_providers_no_store() -> bool:
+	facets fuel
+	var bits: FixedArray[u8,1]=fixed_new()
+	let sources=b"\x01\x00\x00\x00x"
+	let n=mac_providers(origin:false,swift:false,typescript:true,store:false,file:false,sources:,native:b"",edit retained:bits.as_mut_slice())
+	return n==1 and bits[0]==1
+
+pub fn test_mac_features_no_group() -> bool:
+	facets fuel
+	return mac_segment_role(bits:1,field:0,literal:false,value:b"",group:b"g",item:b"i")==0
+
+pub fn test_mac_validate_bundle_and_bounds() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,32]=fixed_new()
+	if mac_bundle_id(slug:b"_A.3-x",edit dst:buf.as_mut_slice())!=15: return false
+	if not buf.as_slice().eq_at(0,b"com.exact.A.3-x"): return false
+	if mac_bundle_id(slug:b"_!?",edit dst:buf.as_mut_slice())!=13: return false
+	if not buf.as_slice().eq_at(0,b"com.exact.app"): return false
+	if mac_distinct(names:b"\x03\x00\x00\x00x",workspace:true): return false
+	return not mac_distinct(names:b"\x03\x00\x00\x00a\x01b",workspace:true)
+
+pub fn test_mac_prebuilt_exact_loan() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,96]=fixed_new()
+	let data=b"\x01\x00\x00\x00x"
+	let cap=mac_recipe(data:,argc:0,sources:0,deployment:false,store:false,edit dst:buf.as_mut_slice().take_mut(0))
+	if cap!=62: return false
+	let n=mac_recipe(data:,argc:0,sources:0,deployment:false,store:false,edit dst:buf.as_mut_slice().take_mut(62))
+	if n!=21 or not buf.as_slice().eq_at(0,b"[[],null,\"x\",null,[]]"): return false
+	let hash=b"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+	if mac_pack_record(builder:b"",recipe:hash,archive:hash,edit dst:buf.as_mut_slice())!=0xffffffffffffffff: return false
+	if mac_pack_record(builder:hash,recipe:b"",archive:hash,edit dst:buf.as_mut_slice())!=0xffffffffffffffff: return false
+	return mac_pack_record(builder:hash,recipe:hash,archive:b"",edit dst:buf.as_mut_slice())==0xffffffffffffffff
+
+pub fn test_mac_options_refusals() -> bool:
+	facets fuel
+	var tape: FixedArray[u32,128]=fixed_new()
+	var p: FixedArray[u32,22]=fixed_new()
+	var nums: FixedArray[u64,8]=fixed_new()
+	let s=b"{\"host\":{\"macos\":{\"store\":null,\"window\":{\"width\":3,\"height\":-1,\"minWidth\":false}}}}"
+	if mac_manifest(s:,edit tape:tape.as_mut_slice(),edit slots:p.as_mut_slice())!=0: return false
+	if mac_options(s:,slots:p.as_slice(),edit nums:nums.as_mut_slice())!=4: return false
+	p[10]=s.len
+	if mac_options(s:,slots:p.as_slice(),edit nums:nums.as_mut_slice())!=0: return false
+	if nums[0]!=f64_to_bits(3.0) or nums[1]!=f64_to_bits(-1.0) or nums[2]!=f64_to_bits(320.0): return false
+	let list=b"[[],[],\"r\",null,\"f\",\"t\",[]]"
+	return not mac_workspace_slots(s:list,tape:tape.as_slice(),pos:0,edit values:p.as_mut_slice())

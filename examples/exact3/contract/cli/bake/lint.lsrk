@@ -1,0 +1,211 @@
+// Preorder, 22 words per node. String and property references are
+// relative to the byte suffix. Parent links refer to view IDs.
+fn cli_lint_string(b: Slice[u8], i: u32) -> bool:
+	facets fuel
+	if i>b.len or b.len-i<4: return false
+	let n=b.read_u32_le(i)
+	if n>b.len-i-4: return false
+	return base_validate(b.tail(i+4).take(n))==as_u64(n)
+
+fn cli_lint_equal(b: Slice[u8], i: u32, key: Slice[u8]) -> bool:
+	return i!=PA_FULL and b.read_u32_le(i)==key.len and b.eq_at(i+4,key)
+
+fn cli_lint_valid(row, b: Slice[u8]) -> bool:
+	facets fuel
+	if not cli_lint_string(b:, i: row.read_u32_le(72)): return false
+	for j in 0..<2:
+		let off=row.read_u32_le(76+j*4)
+		if off!=PA_FULL and not cli_lint_string(b:, i: off): return false
+	let p=row.read_u32_le(84)
+	if p>b.len or b.len-p<4: return false
+	let n=b.read_u32_le(p)
+	if n>(b.len-p-4)/12: return false
+	for j in 0..<n:
+		let at=p+4+j*12
+		if not cli_lint_string(b:, i: b.read_u32_le(at)): return false
+		if b.read_u32_le(at+4)==1 and not cli_lint_string(b:, i: b.read_u32_le(at+8)): return false
+	return true
+
+fn cli_lint_prop(row, b, name: Slice[u8], kind: u32) -> u32:
+	let p=row.read_u32_le(84)
+	let n=b.read_u32_le(p)
+	for i in 0..<n:
+		let at=p+4+i*12
+		if b.read_u32_le(at+4)!=kind: continue
+		if not cli_lint_equal(b:, i: b.read_u32_le(at), key: name): continue
+		let v=b.read_u32_le(at+8)
+		if kind==1 or v==1: return v
+	return PA_FULL
+
+fn cli_bake_has_zero_dimension(row: Slice[u8]) -> bool:
+	for i in 0..<2:
+		if row.read_u32_le(40+i*8)==1 and f32_from_bits(row.read_u32_le(44+i*8))==0.0: return true
+	return false
+
+fn cli_lint_ancestor(rows, b: Slice[u8], i, view, query: u32) -> bool:
+	facets fuel
+	var id=view
+	var at=i+1
+	while at>0:
+		at-=1
+		let row=rows.tail(at*88)
+		if row.read_u32_le(0)!=id: continue
+		if query==0 and row.read_u32_le(28)!=0: return true
+		if query==1 and cli_lint_equal(b:, i: row.read_u32_le(80), key: b"placeholder"): return true
+		id=row.read_u32_le(4)
+		if id==PA_FULL: break
+	return false
+
+fn cli_bake_hidden(rows, b: Slice[u8], i: u32) -> bool:
+	facets fuel
+	return cli_lint_ancestor(rows:, b:, i:, view: rows.read_u32_le(i*88), query: 0)
+
+fn cli_bake_in_placeholder(rows, b: Slice[u8], i: u32) -> bool:
+	facets fuel
+	return cli_lint_ancestor(rows:, b:, i:, view: rows.read_u32_le(i*88), query: 1)
+
+fn cli_lint_replaced(rows: Slice[u8], i, n: u32) -> bool:
+	facets fuel
+	let id=rows.read_u32_le(i*88)
+	for j in i+1..<n:
+		let node=rows.read_u32_le(j*88+12)
+		if node!=2 and node!=10: continue
+		var parent=rows.read_u32_le(j*88+4)
+		var k=j
+		while k>i and parent!=PA_FULL:
+			if parent==id: return true
+			k-=1
+			if rows.read_u32_le(k*88)==parent: parent=rows.read_u32_le(k*88+4)
+	return false
+
+fn cli_lint_scroll(rows, b: Slice[u8], i, n: u32) -> bool:
+	facets fuel
+	let row=rows.tail(i*88)
+	if row.read_u32_le(12)==4 and cli_lint_prop(row:, b:, name: b"virtualized", kind: 2)!=1: return false
+	if row.read_u32_le(32)!=0 or row.read_u32_le(48)!=0 or row.read_u32_le(56)!=0: return false
+	if f32_from_bits(row.read_u32_le(36))!=0.0: return false
+	let y=f32_from_bits(row.read_u32_le(16))
+	var extent: f32=0.0
+	for j in i+1..<n:
+		let child=rows.tail(j*88)
+		if child.read_u32_le(4)!=row.read_u32_le(0): continue
+		let edge=f32_from_bits(child.read_u32_le(16))+f32_from_bits(child.read_u32_le(24))-y
+		if edge>extent: extent=edge
+	if extent<=0.0: return false
+	if row.read_u32_le(64)==1: extent=extent+f32_from_bits(row.read_u32_le(68))
+	let delta=f32_from_bits(row.read_u32_le(24))-extent
+	return delta> -0.5 and delta<0.5
+
+// Round binary32 to zero decimal places, ties to even. Expand the
+// integer significand by doubling digits for magnitudes above 2^24.
+fn cli_lint_digits(x, shift: u32, edit d: Slice[u8], p: u64) -> u64:
+	facets fuel
+	var a: FixedArray[u8,40]=fixed_new()
+	var v=x
+	var n: u32=0
+	while true:
+		a[n]=as_u8(v%10)
+		n+=1
+		v=v/10
+		if v==0: break
+	for k in 0..<shift:
+		var carry: u32=0
+		let end=n
+		for i in 0..<end:
+			let digit=as_u32(a[i])*2+carry
+			carry=digit/10
+			a[i]=as_u8(digit%10)
+		if carry!=0:
+			a[n]=1
+			n+=1
+	var q=p
+	while n>0:
+		n-=1
+		if q<as_u64(d.len): d[as_u32(q)]=a[n]+48
+		q+=1
+	return q
+
+fn cli_lint_round(bits: u32, edit d: Slice[u8], p: u64) -> u64:
+	facets fuel
+	let exp=(bits>>23)&255
+	let frac=bits&8388607
+	if exp==255 and frac!=0: return cli_bake_add(edit d:, p:, text: b"NaN")
+	var q=p
+	if bits>=2147483648: q=cli_bake_add(edit d:, p:, text: b"-")
+	if exp==255: return cli_bake_add(edit d:, p: q, text: b"inf")
+	if exp<126: return cli_bake_add(edit d:, p: q, text: b"0")
+	let sig=frac+8388608
+	if exp>=150: return cli_lint_digits(x: sig, shift: exp-150, edit d:, p: q)
+	let shift=150-exp
+	let half=as_u32(1)<<(shift-1)
+	var x=sig>>shift
+	let rest=sig-(x<<shift)
+	if rest>half or (rest==half and (x&1)!=0): x+=1
+	return cli_lint_digits(x:, shift: 0, edit d:, p: q)
+
+fn cli_lint_message(s, row, b: Slice[u8], scroll: bool, edit d: Slice[u8]) -> i64:
+	facets fuel
+	if d.len<4: return -1
+	var p=as_u64(pa_word(edit d:, p: 0, v: row.read_u32_le(8)))
+	if scroll:
+		p=cli_bake_add(edit d:, p:, text: b"bake-scroll-unbounded\x00`")
+	else:
+		p=cli_bake_add(edit d:, p:, text: b"bake-zero-size\x00`")
+	let name=row.read_u32_le(72)
+	p=cli_bake_add(edit d:, p:, text: b.tail(name+4).take(b.read_u32_le(name)))
+	let test=cli_lint_prop(row:, b:, name: b"testId", kind: 1)
+	if test!=PA_FULL:
+		p=cli_bake_add(edit d:, p:, text: b"` testId=\x22")
+		p=cli_bake_add(edit d:, p:, text: b.tail(test+4).take(b.read_u32_le(test)))
+		p=cli_bake_add(edit d:, p:, text: b"\x22")
+	else:
+		p=cli_bake_add(edit d:, p:, text: b"` #")
+		p=cli_lint_digits(x: row.read_u32_le(0), shift: 0, edit d:, p:)
+	if scroll:
+		p=cli_bake_add(edit d:, p:, text: b" is exactly as tall as its children (")
+		p=cli_lint_round(bits: row.read_u32_le(24), edit d:, p:)
+		p=cli_bake_add(edit d:, p:, text: b" pt) at ")
+	else:
+		p=cli_bake_add(edit d:, p:, text: b" has zero area (")
+		p=cli_lint_round(bits: row.read_u32_le(20), edit d:, p:)
+		p=cli_bake_add(edit d:, p:, text: b"\xc3\x97")
+		p=cli_lint_round(bits: row.read_u32_le(24), edit d:, p:)
+		p=cli_bake_add(edit d:, p:, text: b") at ")
+	p=cli_lint_round(bits: s.read_u32_le(0), edit d:, p:)
+	p=cli_bake_add(edit d:, p:, text: b"\xc3\x97")
+	p=cli_lint_round(bits: s.read_u32_le(4), edit d:, p:)
+	if scroll:
+		p=cli_bake_add(edit d:, p:, text: b" and nothing bounds it, so it grows with its content and never scrolls \xe2\x80\x94 give it a `height`, `max-height`, or `flex`")
+	else:
+		p=cli_bake_add(edit d:, p:, text: b", so nothing can press it \xe2\x80\x94 give it children or a size")
+	return cli_bake_finish(p:, size: d.len)
+
+@export_abi
+pub fn cli_lint_at(s: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if s.len<16: return -2
+	let n=s.read_u32_le(12)
+	if n==PA_FULL:
+		let err=s.tail(16)
+		if base_validate(err)!=as_u64(err.len): return -2
+		if d.len<4: return -1
+		let prefix=pa_word(edit d:, p: 0, v: s.read_u32_le(0))
+		let p=cli_bake_add(edit d:, p: 4, text: b"bake-layout\x00the first frame does not lay out: ")
+		return cli_bake_finish(p: cli_bake_add(edit d:, p:, text: err), size: d.len)
+	if n>(s.len-16)/88: return -2
+	let answered=s.read_u32_le(8)!=0
+	let rows=s.tail(16).take(n*88)
+	let b=s.tail(16+n*88)
+	for i in 0..<n:
+		let row=rows.tail(i*88)
+		if not cli_lint_valid(row:, b:): return -2
+		let node=row.read_u32_le(12)
+		if (node==3 or node==4) and answered:
+			if cli_lint_scroll(rows:, b:, i:, n:): return cli_lint_message(s:, row:, b:, scroll: true, edit d:)
+		if node!=6 and (node!=8 or not cli_lint_equal(b:, i: row.read_u32_le(76), key: b"button")): continue
+		if cli_bake_hidden(rows:, b:, i:): continue
+		if f32_from_bits(row.read_u32_le(20))>0.0 and f32_from_bits(row.read_u32_le(24))>0.0: continue
+		if not answered and not cli_bake_has_zero_dimension(row): continue
+		if cli_bake_in_placeholder(rows:, b:, i:) or cli_lint_replaced(rows:, i:, n:): continue
+		return cli_lint_message(s:, row:, b:, scroll: false, edit d:)
+	return 0

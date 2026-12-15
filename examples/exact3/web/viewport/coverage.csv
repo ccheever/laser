@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+web/src/viewport_list.rs,346,src,partial,1,list.lsrk common.lsrk plan.lsrk,Window and bindings inputs and census in Rust
+web/src/viewport_pointer.rs,515,src,partial,1,pointer.lsrk plan.lsrk,Core evaluation and plan patching in Rust
+web/src/viewport_rows.rs,794,src,partial,1,rows.lsrk wire.lsrk plan.lsrk,Plan reads and clock and expression inputs from Rust
+web/src/viewport_topology.rs,311,src,partial,1,viewport_fields.lsrk topology.lsrk,Guard and watchers with plan analysis facts
+web/tests/support/repeated.rs,117,test,partial,0,,Published by std_site but browser missing
+web/tests/viewport.rs,921,test,partial,1,oracle/vectors.jsonl,Stock byte ceiling fails and control run pending
+web/tests/viewport_copies.rs,373,test,replayed,1,oracle/vectors.jsonl,All cases run under native K

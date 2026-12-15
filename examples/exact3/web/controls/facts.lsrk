@@ -1,0 +1,57 @@
+@export_abi
+pub fn web_control_flags(bits: u64) -> u32:
+	let h=web_controls_state(bits)
+	let one=not h.ordinary and h.text_rows and not h.other_rows and not h.managed_textarea
+	let text=one and h.text and not h.change and not h.editable
+	let retires=h.selected and h.removable
+	var mask: u32=0
+	if one: mask=mask|1
+	if text: mask=mask|2
+	if retires: mask=mask|4
+	if retires and not (text and h.retired_events): mask=mask|8
+	if not h.unread and not h.unread_row: mask=mask|16
+	if h.disabled: mask=mask|32
+	if h.inert: mask=mask|64
+	if h.many: mask=mask|128
+	if web_controls_early(h): mask=mask|256
+	if h.selected and h.readers and not web_controls_text_only(h): mask=mask|512
+	return mask
+
+@export_abi
+pub fn web_control_fresh(bits: u64, known, mounted, reader: u8) -> bool:
+	let h=web_controls_state(bits)
+	return known!=0 and reader==0 and not (h.ordinary and mounted!=0)
+
+// Parent IDs are one based. A cyclic or out-of-range ancestry cannot
+// establish a permanent mount.
+@export_abi
+pub fn web_control_unconditional(parents: Slice[u32], armed: Slice[u8], site: u32, window: u8) -> bool:
+	facets fuel
+	if window!=0 or parents.len!=armed.len: return false
+	var node=site
+	for step in 0..<parents.len:
+		if node>=parents.len or armed[node]!=0: return false
+		let parent=parents[node]
+		if parent==0: return true
+		node=parent-1
+	return false
+
+@export_abi
+pub fn web_control_listened(text: u8, events: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<events.len:
+		let e=events[i]
+		if (e&3)!=0 or (text!=0 and (e&4)!=0): return true
+	return false
+
+@export_abi
+pub fn web_control_cut(bits: u64, nodes: Slice[u8]) -> u32:
+	facets fuel
+	let h=web_controls_state(bits)
+	var result: u32=12
+	if not h.many: result=result|1
+	if h.calendar: result=result|2
+	for i in 0..<nodes.len:
+		if (nodes[i]&5)==1: result=result&11
+		if (nodes[i]&2)!=0: result=result&7
+	return result

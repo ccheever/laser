@@ -14,6 +14,8 @@ def packed(s):
 
 
 def strings(s):
+    if s=="-":
+        return lit(b"")
     data=b''
     for pair in filter(None,s.split(',')):
         n,raw=pair.split(':')

@@ -48,5 +48,29 @@ def bypass(trace,tree,out,env):
                 refused[entry]=[Path(exe).name.split('-')[0],case]
                 break
         assert entry in refused,entry
-    assert {'st_lex','st_parse','st_canonical_path','st_near_init','st_digits','st_cycles','st_structure','st_args','st_header','st_emitting'}<=refused.keys(),refused.keys()
+    assert {'st_lex','st_parse','st_canonical_path','st_near_init','st_search','st_has_seed','st_digits','st_cycles','st_structure','st_args','st_header','st_emitting'}<=refused.keys(),refused.keys()
     return dict(reached={s:sorted(tests) for s,tests in sorted(reached.items())},bypass_refused=refused)
+
+def isolate(trace,tree,out,run):
+    """Attribute calls from anonymous workers and spawned CLI processes."""
+    suites={'limits','linear','fuzz','publication','resident'}
+    binaries={}
+    named=set()
+    for path,case,fn in calls(trace):
+        suite=Path(path).name.split('-')[0]
+        if suite in suites:
+            binaries[suite]=path
+            named.add((suite,case))
+    isolated={}
+    for suite,path in sorted(binaries.items()):
+        names=run(path,'--list',cwd=tree/'game/scene-text')
+        for line in names.splitlines():
+            if not line.endswith(': test'): continue
+            case=line.split(': test')[0]
+            if (suite,case) in named or case=='resident_times': continue
+            log=out/('worker-'+suite+'-'+case)
+            result=run('env','ST_TRACE='+str(log),path,'--exact',case,cwd=tree/'game/scene-text')
+            assert '1 passed' in result
+            if log.is_file():
+                isolated[suite+'/'+case]=sorted({r[2] for r in calls(log)})
+    return isolated

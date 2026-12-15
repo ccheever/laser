@@ -1,0 +1,113 @@
+// CompileError field loan. The first three ends delimit pass, id and
+// message. Each following row has four coordinates, optional path end
+// and note end. The first row is the primary location and has no note.
+fn at_diagnostics_quoted(s: Slice[u8], start: u32, edit d: Slice[u8]) -> u32:
+	facets fuel
+	var p=op_write(edit dst: d, p: start, s: b"\"")
+	var j: u32=0
+	while j<s.len:
+		let i=j
+		let pair=base_scalar(s:, at: i)
+		let cp=as_u32(pair)
+		j=as_u32(pair>>32)
+		if cp==OP_BAD:
+			j=i+1
+			let x=as_u32(s[i])
+			p=op_write(edit dst: d, p:, s: b"\\x")
+			p=op_copy(edit dst: d, p:, s: b"0123456789ABCDEF", lo: x>>4, hi: (x>>4)+1)
+			p=op_copy(edit dst: d, p:, s: b"0123456789ABCDEF", lo: x&15, hi: (x&15)+1)
+		else if cp==34 or cp==92:
+			p=op_write(edit dst: d, p:, s: b"\\")
+			p=op_copy(edit dst: d, p:, s:, lo: i, hi: j)
+		else if cp==0: p=op_write(edit dst: d, p:, s: b"\\0")
+		else if cp==9: p=op_write(edit dst: d, p:, s: b"\\t")
+		else if cp==10: p=op_write(edit dst: d, p:, s: b"\\n")
+		else if cp==13: p=op_write(edit dst: d, p:, s: b"\\r")
+		else if at_diagnostics_escape(cp):
+			p=op_write(edit dst: d, p:, s: b"\\u{")
+			var started=false
+			for k in 0..<6:
+				let digit=(cp>>(20-k*4))&15
+				if digit!=0: started=true
+				if started: p=op_copy(edit dst: d, p:, s: OP_HEX, lo: digit, hi: digit+1)
+			p=op_write(edit dst: d, p:, s: b"}")
+		else: p=op_copy(edit dst: d, p:, s:, lo: i, hi: j)
+	return op_write(edit dst: d, p:, s: b"\"")
+
+fn at_diagnostics_span(w: Slice[u32], debug: bool, start: u32, edit d: Slice[u8]) -> u32:
+	var p=start
+	if debug: p=op_write(edit dst: d, p:, s: b"Span { line: ")
+	p=at_diagnostics_decimal(x: as_u64(w[0]), start: p, edit d:)
+	if debug: p=op_write(edit dst: d, p:, s: b", col: ")
+	else: p=op_write(edit dst: d, p:, s: b":")
+	p=at_diagnostics_decimal(x: as_u64(w[1]), start: p, edit d:)
+	if not debug: return p
+	p=op_write(edit dst: d, p:, s: b", end_col: ")
+	p=at_diagnostics_decimal(x: as_u64(w[2]), start: p, edit d:)
+	p=op_write(edit dst: d, p:, s: b", source_id: ")
+	p=at_diagnostics_decimal(x: as_u64(w[3]), start: p, edit d:)
+	return op_write(edit dst: d, p:, s: b" }")
+
+@export_abi
+pub fn at_compile_format(s: Slice[u8], words: Slice[u32], debug: bool, edit d: Slice[u8]) -> u32:
+	facets fuel
+	if words.len<9 or (words.len-3)%6!=0: return OP_BAD
+	if words[0]>words[1] or words[1]>words[2] or words[2]>s.len: return OP_BAD
+	let pass=s.take(words[0])
+	let id=s.take(words[1]).tail(words[0])
+	let message=s.take(words[2]).tail(words[1])
+	var p: u32=0
+	if debug:
+		p=op_write(edit dst: d, p:, s: b"CompileError { pass: ")
+		p=at_diagnostics_quoted(s: pass, start: p, edit d:)
+		p=op_write(edit dst: d, p:, s: b", id: ")
+		p=at_diagnostics_quoted(s: id, start: p, edit d:)
+		p=op_write(edit dst: d, p:, s: b", message: ")
+		p=at_diagnostics_quoted(s: message, start: p, edit d:)
+		p=op_write(edit dst: d, p:, s: b", span: ")
+	var lo=words[2]
+	var i: u32=3
+	while i<words.len:
+		let w=words.tail(i)
+		var end=w[4]
+		if end==OP_BAD: end=lo
+		if end<lo or w[5]<end or w[5]>s.len: return OP_BAD
+		let path=s.take(end).tail(lo)
+		let note=s.take(w[5]).tail(end)
+		if debug:
+			if i!=3:
+				if i!=9: p=op_write(edit dst: d, p:, s: b", ")
+				p=op_write(edit dst: d, p:, s: b"RelatedLocation { span: ")
+			p=at_diagnostics_span(w:, debug:, start: p, edit d:)
+			p=op_write(edit dst: d, p:, s: b", file: ")
+			if w[4]==OP_BAD: p=op_write(edit dst: d, p:, s: b"None")
+			else:
+				p=op_write(edit dst: d, p:, s: b"Some(")
+				p=at_diagnostics_quoted(s: path, start: p, edit d:)
+				p=op_write(edit dst: d, p:, s: b")")
+			if i==3: p=op_write(edit dst: d, p:, s: b", related: [")
+			else:
+				p=op_write(edit dst: d, p:, s: b", note: ")
+				p=at_diagnostics_quoted(s: note, start: p, edit d:)
+				p=op_write(edit dst: d, p:, s: b" }")
+		else:
+			if i!=3: p=op_write(edit dst: d, p:, s: b"\n  ")
+			if w[4]!=OP_BAD:
+				if p>d.len: return OP_BAD
+				let n=at_lossy(raw: path, edit d: d.tail_mut(p))
+				if n==OP_BAD: return OP_BAD
+				p=op_write(edit dst: d, p: p+n, s: b":")
+			p=at_diagnostics_span(w:, debug:, start: p, edit d:)
+			if i==3:
+				if pass.len==7 and pass.eq_at(0,b"warning"): p=op_write(edit dst: d, p:, s: b" warning")
+				p=op_write(edit dst: d, p:, s: b" [")
+				p=op_write(edit dst: d, p:, s: id)
+				p=op_write(edit dst: d, p:, s: b"] ")
+				p=op_write(edit dst: d, p:, s: message)
+			else:
+				p=op_write(edit dst: d, p:, s: b": ")
+				p=op_write(edit dst: d, p:, s: note)
+		lo=w[5]
+		i+=6
+	if debug: p=op_write(edit dst: d, p:, s: b"] }")
+	return p
