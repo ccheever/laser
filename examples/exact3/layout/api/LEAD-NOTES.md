@@ -60,3 +60,25 @@ consumed and unavailable to readers after handing it to the queue.
 Core will supply base_map64 and base_map_bytes from base snapshot 002.
 Use the vendored copy in the root. Avoid duplicating it in the joined
 sources. Local group checks may include it from ../vendor/base/table.lsrk.
+
+## Merge at a4758abd
+
+The first five manifests landed. Lengths, text, lists, tree and graph
+join after core on native64 and wasm32. The join resolved 726 names
+and Lean approved 875 of 1,453 sites at each width. Group checks run
+from scratch copies so the lead writes no group files.
+
+### lengths
+
+Accepted the seven-word synchronous expression loan and TRBL side bits.
+Preserve the LaCalcTable descriptor. No shared change needed.
+
+### text
+
+Keep the session scope for paragraph IDs and pass the non-recycled u64
+arena identity on each line lookup. No shared change needed.
+
+### graph
+
+Use the current manifest order and the existing shared records. No shared
+change requested. Lists and tree had no pending requests in this merge.

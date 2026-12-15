@@ -6,6 +6,8 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import shutil
+import tempfile
 from run import API, OUT, SOURCES, build, verify
 
 
@@ -82,7 +84,19 @@ def combined(evidence, check_groups=True):
             if command.exists():
                 print("checking",group,flush=True)
                 entry["command"] = str(command)
-                p = subprocess.run(["bash","./check.sh"],cwd=API/group)
+                # A group writes its own evidence.json. Run unchanged
+                # from a scratch copy to preserve each writer's checkout.
+                with tempfile.TemporaryDirectory(prefix="group-", dir=OUT) as tmp:
+                    tree=Path(tmp)/"api"
+                    def skip(directory, files):
+                        return [name for name in files
+                                if name in (".git","__pycache__") or
+                                (Path(directory)/name).resolve()==OUT]
+                    shutil.copytree(API,tree,ignore=skip,symlinks=True)
+                    p = subprocess.run(["bash","./check.sh"],cwd=tree/group)
+                    report=tree/group/"evidence.json"
+                    if report.is_file():
+                        shutil.copyfile(report,OUT/(group+"-evidence.json"))
                 entry["status"] = p.returncode
                 if p.returncode:
                     failures.append(group)

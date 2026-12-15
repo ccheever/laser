@@ -1101,7 +1101,7 @@ paired samples and writes CARGO_TARGET_DIR/layout-api/samples.csv. See [research
 |---|---:|
 | check.sh | 18 |
 | oracle/check.rs, style.rs, values.rs, trace.rs, read.rs | 973 |
-| oracle/*.py excluding bench.py | 736 |
+| oracle/*.py excluding bench.py | 750 |
 | oracle/probe.lsrk, replay.lsrk, check.mjs | 462 |
 | oracle/adapter sources | 816 |
 | oracle/bench.rs, bench.py, bench.lsrk | 172 |
