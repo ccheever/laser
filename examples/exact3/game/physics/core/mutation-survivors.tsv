@@ -1,2 +1,3 @@
 file	line	was	became	reason
 math.lsrk	13	>	>=	Equal non-NaN operands have identical bits except signed zeros, which both arms normalize. NaNs compare false in both versions.
+wide.lsrk	100	(bits&0x7fffffff)==0	false	A rounded zero strictly above its input is negative zero. The following sign arm increments 0x80000000 to 0x80000001, exactly the same result.

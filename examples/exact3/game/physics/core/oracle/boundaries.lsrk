@@ -134,3 +134,10 @@ pub fn test_extra_math() -> bool:
 	var dst: FixedArray[u32, 1]=fixed_new()
 	src[0]=0x00800000
 	return pc_math(op: 0, src: src.as_slice(), edit dst: dst.as_mut_slice())==7
+
+pub fn test_extra_wide() -> bool:
+	if not pc_point_eq(a: pc_point_zero(), b: pc_point_zero()): return false
+	let z=f64_from_bits(0x8000000000000000)
+	if f64_to_bits(pc_min64(a: z, b: 0.0))!=0x8000000000000000: return false
+	if f64_to_bits(pc_max64(a: z, b: 0.0))!=0x8000000000000000: return false
+	return f64_to_bits(pc_abs64(0.0))==0
