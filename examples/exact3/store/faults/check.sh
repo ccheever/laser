@@ -14,6 +14,12 @@ run 2 "$LASER" test "$S/faultsv.lsrk"
 run 2 python3 oracle/mutate.py "$S/faultsv.lsrk" oracle/mutations.tsv
 run 1 bash oracle/masks.sh
 run 1 bash oracle/wasm.sh "$S/faultsv.lsrk" faultsv
-cat masks.lsrk generated.lsrk >"$S/faults.lsrk"
-run 1 "$LASER" build "$S/faults.lsrk" --lean --release --target=native64 --emit-abi "$S/faults" --static-lib "$S/libfaults.a"
+run 0 bash oracle/disk.sh
+run 1 bash oracle/build.sh
+run 1 rustc -O --edition 2021 oracle/replay.rs -L "$S" -l static=faults -o "$S/freplay"
+run 1 "$S/freplay" "$S/disk.bin"
+run 2 python3 -B oracle/disk_vectors.py
+python3 -B oracle/disk_mutations.py
+run 2 "$LASER" test "$S/diskmut.lsrk"
+run 2 python3 oracle/mutate.py "$S/diskmut.lsrk" oracle/disk.tsv
 python3 oracle/evidence.py finish
