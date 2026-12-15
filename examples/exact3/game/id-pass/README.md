@@ -8,7 +8,7 @@ Experimental interface at Exact3 fa6a2bcc. Run ./check.sh in this directory for 
 - **table** K controls disjoint ranges, allocation cursors and record lookup. Foreign strings and owners cross as borrowed values.
 - **buffer** K validates sizes, reads pixels and accumulates bounds and ordered counts. The caller holds the report and readback.
 - **geometry** K validates meshes, transforms vertices, rasterizes depth and mask coverage and plans commands. Device resources stay with the executor.
-- **gpu_frame** K orders the frame. K assigns geometry handle indices and packs uploads. The caller supplies generation, device types and external draw commands.
+- **gpu_frame** K writes all readback command descriptors and the checksum into a caller-sized device wire frame. The device codec marshals opaque caller commands and the result.
 
 ## Interface
 
@@ -53,7 +53,7 @@ The owner of each row is specified by its module above. Public fields and cases 
 | geometry | build_geometry_id_frame_with_shader | same plan plus idp_header, idp_uniform and idp_bytes |
 | geometry | rasterize_geometry_id | idp_rasterize_geometry_id |
 | geometry | audit_geometry_visibility | two idp_rasterize_geometry_id passes plus masked idp_scan and idp_visibility |
-| gpu_frame | IdTargetSpec | host handles and size, K operation tags |
+| gpu_frame | IdTargetSpec | IdpTargetSpec and packed device handles |
 | gpu_frame | build_id_readback_frame | idp_build_id_readback_frame |
 
 ## Reproduction

@@ -30,7 +30,12 @@ def rust(source,link=False):
         if lib.exists(): cmd.extend(['--extern',f'{key}={lib}'])
     if link: cmd.extend(['-Clink-arg='+str(s/'port.o')])
     run(*cmd,cwd=game)
-body='\n'.join(Path(p).read_text() for p in Path('modules').read_text().split())
+def module(path):
+    text=Path(path).read_text()
+    if path=='vendor/device/wire.lsrk':
+        return text[text.index('fn gd_put('):text.index('// UTF-8 lead bytes')]
+    return text
+body='\n'.join(module(p) for p in Path('modules').read_text().split())
 e['audit']=audit(body)
 e['source_sha256']=hashlib.sha256(body.encode()).hexdigest()
 src=s/'port.lsrk'

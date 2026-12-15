@@ -77,24 +77,7 @@ fn rasterize_items(width:u32,height:u32,items:&[&IdDrawItem],_:bool)->Result<IdB
 '''+geometry[geometry.index('pub fn rasterize_geometry_id'): ]
 geometry=geometry.replace('use exact_game_core::Owner;', '').replace('use exact_game_data::{shared_sort_by, OrderedMap};','').replace('decode_id, encode_id, IdError','IdError')
 (target/'src/geometry.rs').write_text(geometry)
-gpu=(base/'src/gpu_frame.rs').read_text()
-gpu=gpu[:gpu.index('    let mut commands')]+'''    let mut tags=vec![0;5+draw_commands.len()];
-    laser_k::idp_build_id_readback_frame(draw_commands.len().try_into().unwrap(),&mut tags).unwrap();
-    let mut draws=draw_commands.into_iter();
-    let mut begin=Some(pass);
-    let commands=tags.into_iter().map(|tag| match tag{
-        0=>Command::CreateTexture(spec.texture,desc.clone()),
-        1=>Command::CreateTextureView(spec.view,spec.texture),
-        2=>Command::BeginRenderPass(begin.take().unwrap()),
-        3=>draws.next().unwrap(),
-        4=>Command::EndRenderPass,
-        5=>Command::ReadTexture{texture:spec.texture,into:spec.readback_id},
-        _=>unreachable!()
-    }).collect();
-    Frame{commands,bytes}
-}
-'''
-(target/'src/gpu_frame.rs').write_text(gpu)
+patch('gpu_frame.rs',{'pub fn build_id_readback_frame(':Path('oracle/adapter/gpu.rs').read_text()})
 # Retain the upstream typed descriptors at the device boundary, each as
 # one match arm. K selects every arm, handle, buffer size and byte range.
 original=(base/'src/geometry.rs').read_text()

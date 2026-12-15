@@ -38,3 +38,11 @@ record IdpDraw:
 	group: u32
 	vbytes: u32
 	ibytes: u32
+
+// Handles use the device wire order, index then generation.
+record IdpTargetSpec:
+	width: u32
+	height: u32
+	texture: u64
+	view: u64
+	readback: u64

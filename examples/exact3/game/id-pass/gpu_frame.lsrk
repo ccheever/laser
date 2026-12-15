@@ -1,16 +1,63 @@
 const idp_id_geometry_wgsl: Slice[u8]=b"\x0astruct Uniforms {\x0a    mvp: mat4x4<f32>,\x0a    id_color: vec4<f32>,\x0a    alpha_params: vec4<f32>,\x0a};\x0a\x0a@group(0) @binding(0) var<uniform> u: Uniforms;\x0a@group(0) @binding(1) var mask_tex: texture_2d<f32>;\x0a@group(0) @binding(2) var mask_samp: sampler;\x0a\x0astruct VsIn {\x0a    @location(0) pos: vec3<f32>,\x0a    @location(1) uv: vec2<f32>,\x0a};\x0a\x0astruct VsOut {\x0a    @builtin(position) clip: vec4<f32>,\x0a    @location(0) uv: vec2<f32>,\x0a};\x0a\x0a@vertex\x0afn vs_main(v: VsIn) -> VsOut {\x0a    var out: VsOut;\x0a    out.clip = u.mvp * vec4<f32>(v.pos, 1.0);\x0a    out.uv = v.uv;\x0a    return out;\x0a}\x0a\x0a@fragment\x0afn fs_main(in: VsOut) -> @location(0) vec4<f32> {\x0a    let a = textureSample(mask_tex, mask_samp, in.uv).r;\x0a    if (u.alpha_params.x > 0.5 && a < u.alpha_params.y) {\x0a        discard;\x0a    }\x0a    return u.id_color;\x0a}\x0a"
-// Command tags 0..5 denote texture, view, pass, caller draw, end and read.
+// A complete device Frame is the loan for the arbitrary caller commands.
+// Preserve those bytes even for a command the ID pass itself never emits.
+// Two headers, a size and a checksum cost 32 bytes. The five commands
+// inserted here occupy 36 + 20 + 58 + 4 + 20 bytes.
 @export_abi
-pub fn idp_build_id_readback_frame(draws: u32, edit tags: Slice[u8]) -> u32:
-	if tags.len<5 or draws>tags.len-5: return 0
-	tags[0]=0
-	tags[1]=1
-	tags[2]=2
-	for i in 0..<draws:
-		tags[i+3]=3
-	tags[draws+3]=4
-	tags[draws+4]=5
-	return draws+5
+pub fn idp_readback_size(size: u64) -> u64:
+	if size<32 or size>4294967157: return 0
+	return size+138
+
+fn idp_transfer(src: Slice[u8], edit dst: Slice[u8], start, end, shift: u32) -> bool:
+	for i in start..<end:
+		dst[i+shift]=src.at(i)
+	return true
+
+fn idp_zero_frame(edit dst: Slice[u8], used: u32) -> bool:
+	for i in 0..<used:
+		dst[i]=0
+	return true
+
+@export_abi
+pub fn idp_build_id_readback_frame(spec: IdpTargetSpec, frame: Slice[u8], payload: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=idp_readback_size(as_u64(frame.len))
+	if n==0 or n>as_u64(dst.len): return 0
+	if payload>frame.len-32: return 0
+	let draws_end=frame.len-16-payload
+	let draws=frame.read_u64_le(8)
+	if draws>as_u64(draws_end-16) or frame.read_u64_le(draws_end)!=as_u64(payload): return 0
+	let used=as_u32(n)
+	let cleared=idp_zero_frame(edit dst:, used:)
+	// Header, CreateTexture(Rgba8Unorm, COPY_SRC | COPY_DST | RENDER_ATTACHMENT, One).
+	let header=idp_transfer(src: frame, edit dst:, start: 0, end: 8, shift: 0)
+	let count=gd_put(edit dst:, p: 8, n: 8, x: draws+5)
+	dst[16]=1
+	let texture=gd_put(edit dst:, p: 20, n: 8, x: spec.texture)
+	let width=gd_put(edit dst:, p: 28, n: 4, x: as_u64(spec.width))
+	let height=gd_put(edit dst:, p: 32, n: 4, x: as_u64(spec.height))
+	dst[40]=11
+	dst[44]=1
+	// View and a single clear-to-transparent-black attachment. No resolve,
+	// depth or extra reads. Store the result on pass zero.
+	dst[52]=2
+	let view=gd_put(edit dst:, p: 56, n: 8, x: spec.view)
+	let owner=gd_put(edit dst:, p: 64, n: 8, x: spec.texture)
+	dst[72]=12
+	dst[76]=1
+	let attachment=gd_put(edit dst:, p: 84, n: 8, x: spec.view)
+	dst[93]=1
+	let commands=idp_transfer(src: frame, edit dst:, start: 16, end: draws_end, shift: 114)
+	let at=draws_end+114
+	dst[at]=23
+	dst[at+4]=24
+	let source=gd_put(edit dst:, p: at+8, n: 8, x: spec.texture)
+	let result=gd_put(edit dst:, p: at+16, n: 8, x: spec.readback)
+	let end=frame.len-8
+	let data=idp_transfer(src: frame, edit dst:, start: draws_end, end:, shift: 138)
+	let hash=gd_checksum(src: dst, n: used-8)
+	let written=gd_put(edit dst:, p: used-8, n: 8, x: hash)
+	return used
 
 const idp_byte: f32=255.0
 @export_abi

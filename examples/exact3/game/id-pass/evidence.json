@@ -113,34 +113,42 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
       "command": "python3 oracle/adapter/run.py",
       "exit": 0
     }
   ],
   "audit": {
-    "declarations": 55,
+    "declarations": 61,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 0,
     "wasm_stack_bytes": 1048576
   },
-  "source_sha256": "e34530acd0a2fe95299f7b096f029758ecc3054e6bae2d3ec38f885f89387e65",
+  "source_sha256": "964d0abd24e49d4c944e203ab18cbca0d110144349c8cf92019e0f0f527f02bc",
   "native64": {
-    "lean_approved_sites": 178,
-    "lean_total_sites": 362,
+    "lean_approved_sites": 189,
+    "lean_total_sites": 400,
     "lean_certify_ok": true,
-    "residual": 184
+    "residual": 211
   },
   "wasm32": {
-    "lean_approved_sites": 178,
-    "lean_total_sites": 362,
+    "lean_approved_sites": 189,
+    "lean_total_sites": 400,
     "lean_certify_ok": true,
-    "residual": 184
+    "residual": 211
   },
   "reference_passed": 8,
   "vectors": 105,
   "replay_audit": {
-    "declarations": 168,
+    "declarations": 174,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 33248,
@@ -185,8 +193,18 @@
       1
     ],
     [
-      "tags[draws+4]=5",
-      "tags[draws+4]=4",
+      "dst[at+4]=24",
+      "dst[at+4]=23",
+      4
+    ],
+    [
+      "dst[40]=11",
+      "dst[40]=3",
+      4
+    ],
+    [
+      "dst[93]=1",
+      "dst[93]=0",
       4
     ],
     [

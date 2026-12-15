@@ -77,17 +77,15 @@ fn more(){
 }
 fn frame_vectors(){
     use exact_gpu_device::{Command,Handle};
+    use exact_gpu_device::{encode,Frame};
+    let literal=|bytes:&[u8]|bytes.iter().map(|b|format!("\\x{b:02x}")).collect::<String>();
     for n in [0,1,2,9] {
-        let f=build_id_readback_frame(IdTargetSpec{width:4,height:4,texture:Handle::new(0,1),view:Handle::new(0,1),readback_id:77},
-            (0..n).map(|_|Command::EndRenderPass).collect(),vec![]);
-        let mut tags=String::new();
-        for (j,c) in f.commands.iter().enumerate(){
-            let tag=match c {Command::CreateTexture(..)=>0,Command::CreateTextureView(..)=>1,
-                Command::BeginRenderPass(..)=>2,Command::EndRenderPass if j<n+3=>3,
-                Command::EndRenderPass=>4,Command::ReadTexture{..}=>5,_=>unreachable!()};
-            tags.push_str(&format!("\\x{tag:02x}"));
-        }
-        println!("idp_frame_order(draws: {n}, expected: b\"{tags}\")");
+        let draws=vec![Command::EndRenderPass;n];
+        let bytes=vec![42,0,255,13,8];
+        let src=encode(&Frame{commands:draws.clone(),bytes:bytes.clone()});
+        let spec=IdTargetSpec{width:4001,height:197,texture:Handle::new(23,83),view:Handle::new(1050,42),readback_id:u64::MAX-42};
+        let frame=build_id_readback_frame(spec,draws,bytes);
+        println!("idp_frame_order(draws: b\"{}\", expected: b\"{}\")",literal(&src),literal(&encode(&frame)));
     }
     let (v,i)=quad(-1.0,-1.0,1.0,1.0,0.9);
     for masked in [false,true] {
