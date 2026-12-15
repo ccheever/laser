@@ -347,77 +347,190 @@ fn reply_runs(s: &str) -> Option<Vec<ReplyRun>> {
 }
 #[test]
 fn seeded_boundaries() {
-    let mut seed = 1045u32;
-    let alphabet = [
-        "[",
-        "]",
-        "_",
-        ">",
-        "<",
-        "(",
-        ")",
-        "!",
-        "*",
-        "\n",
-        "\\",
-        "🐚",
-        "\x60",
-        " ",
-        "\r",
-        "^",
-        "-",
-        ":",
-        "~",
-        "é",
-        "@",
-        "a",
-        "1",
-        "\t",
-        "#",
-        ".",
-        "https://a.b",
-        "**b**",
-        "[a](v)",
-    ];
-    for j in 0..512 {
-        let mut s = String::new();
-        for _ in 0..j % 47 {
-            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
-            s.push_str(alphabet[seed as usize % alphabet.len()]);
-        }
-        let r = Range::new(seed % 21, (seed >> 16) % 37);
-        style(&s, None);
-        style(&s, Some(r));
-        plain(&s);
-        segments(&s, 16);
-        pieces(&s);
-        selection(&s, r);
-        reply_runs(&s);
-        let names = [
-            "bold",
-            "italic",
-            "code",
-            "strike",
-            "link",
-            "heading",
-            "bullet",
-            "ordered",
-            "task",
-            "quote",
-            "codeblock",
-            "footnote",
-            "figure",
-            "indent",
-            "outdent",
-            "toggleTask",
-            "newline",
-            "other",
+    for (mut seed, count, limit) in [(1045u32, 512, 47), (777u32, 8192, 91)] {
+        let alphabet = [
+            "[",
+            "]",
+            "_",
+            ">",
+            "<",
+            "(",
+            ")",
+            "!",
+            "*",
+            "\n",
+            "\\",
+            "🐚",
+            "\x60",
+            " ",
+            "\r",
+            "^",
+            "-",
+            ":",
+            "~",
+            "é",
+            "@",
+            "a",
+            "1",
+            "\t",
+            "#",
+            ".",
+            "https://a.b",
+            "**b**",
+            "[a](v)",
         ];
-        wire::edit(
-            &s,
-            r,
-            names[j % names.len()],
-            if j % 2 == 0 { "a b<)" } else { "2" },
-        );
+        for j in 0..count {
+            let mut s = String::new();
+            for _ in 0..j % limit {
+                seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                s.push_str(alphabet[seed as usize % alphabet.len()]);
+            }
+            let r = Range::new(seed % 21, (seed >> 16) % 37);
+            style(&s, None);
+            style(&s, Some(r));
+            plain(&s);
+            segments(&s, 16);
+            pieces(&s);
+            selection(&s, r);
+            reply_runs(&s);
+            let names = [
+                "bold",
+                "italic",
+                "code",
+                "strike",
+                "link",
+                "heading",
+                "bullet",
+                "ordered",
+                "task",
+                "quote",
+                "codeblock",
+                "footnote",
+                "figure",
+                "indent",
+                "outdent",
+                "toggleTask",
+                "newline",
+                "other",
+            ];
+            wire::edit(
+                &s,
+                r,
+                names[j % names.len()],
+                if j % 2 == 0 { "a b<)" } else { "2" },
+            );
+        }
+    }
+}
+fn video(s: &str) -> bool {
+    let ok = stock::video(s);
+    log_case(
+        0,
+        s,
+        Range::default(),
+        "",
+        &Atoms::default(),
+        if ok { "1" } else { "0" },
+    );
+    ok
+}
+#[test]
+fn value_boundaries() {
+    let a = Atoms::default();
+    let r = Range::new(1, 5);
+    for s in [
+        "",
+        "\0\"\\\t\r\n🐚",
+        "[λ](t)",
+        "*hi*",
+        "## [a](u)\n\n- [x] x",
+    ] {
+        let mut o = String::new();
+        stock::wire::json_string(&mut o, s);
+        log_case(11, s, r, "", &a, &o);
+        log_case(13, s, r, "", &a, &stock::wire::style(s, None));
+        log_case(14, s, r, "", &a, &stock::wire::style(s, Some(r)));
+        let f = stock::selection(s, r);
+        let mut facts = String::new();
+        txt(&mut facts, &f.formats);
+        val(&mut facts, f.mixed as u8);
+        txt(&mut facts, &f.link);
+        txt(&mut facts, &f.unavailable);
+        log_case(15, s, r, "", &a, &facts);
+        let e = stock::edit(s, r, Command::Bold);
+        let mut arg = String::new();
+        for (pos, t) in &e.replacements {
+            pair(&mut arg, *pos);
+            txt(&mut arg, t)
+        }
+        log_case(19, s, r, &arg, &a, &e.apply(s));
+    }
+    for x in [
+        "a.MP4",
+        "a.mov",
+        "aa.M4V?f=2",
+        "a.webm",
+        ".gif",
+        "a.b#x.mp4",
+    ] {
+        video(x);
+    }
+    for arg in ["1", "0", "+03", "0006", "7", "-1", " 3", ""] {
+        let s = match stock::wire::command("heading", arg) {
+            Some(Command::Heading(n)) => format!("6:{n}:"),
+            None => "0:0:".into(),
+            _ => unreachable!(),
+        };
+        log_case(17, "heading", r, arg, &a, &s);
+    }
+    let mut v = Styled::default();
+    v.paragraphs.push(Paragraph {
+        range: r,
+        kind: ParagraphKind::Heading(3),
+        content: 0,
+        depth: 2,
+        quote: 1,
+    });
+    v.spans.push(Span {
+        range: r,
+        style: 16,
+        href: "a\"b".into(),
+    });
+    v.hidden.push(r);
+    v.replaced.push(Replaced {
+        range: r,
+        with: Replacement::Footnote("3".into()),
+    });
+    log_case(
+        18,
+        "",
+        r,
+        "1:1:5:1:3:2:1:1:1:5:16:3:a\"b1:1:5:1:1:5:4:1:3",
+        &a,
+        &stock::wire::styled(&v),
+    );
+    let x = parse(
+        r#"[{"name":"citation","link":"cite:"},{"name":"mention","prefix":"@"}]"#,
+        r#"[{"source":"@q","label":"\ud83c\udf89","ariaLabel":"party"}]"#,
+    );
+    let s = "[x](cite:1) @q ";
+    plain_range(s, Range::caret(13), &x);
+    let pieces = stock::pieces_with(s, &x);
+    let mut arg = String::new();
+    for p in &pieces {
+        txt(&mut arg, &p.text);
+        txt(&mut arg, p.atom.as_ref().map_or("", |t| &t.aria_label))
+    }
+    log_case(20, "", r, &arg, &a, &stock::spoken(&pieces));
+    for sel in [Range::new(0, 11), Range::new(12, 14), Range::new(0, 15)] {
+        wire::selection_with(s, sel, &x);
+    }
+    for k in [
+        "[{}]",
+        r#"[{"name":"x","prefix":"\ud800"}]"#,
+        r#"[{"name":"x","prefix":"\u00e9","extra":[{}]}]"#,
+        r#"[{"name":"x","prefix":"@"},]"#,
+    ] {
+        parse(k, "[]");
     }
 }

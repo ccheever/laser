@@ -12,6 +12,7 @@ if __name__=='__main__':
     count=0
     words=0
     names=set()
+    rows=[]
     batches=0
     pilot=0
     buf=b''
@@ -24,18 +25,24 @@ if __name__=='__main__':
             count+=1
             v.write(data)
             words=max(words,capacity(row))
-            if capacity(row)>1048576:continue
-            if not os.getenv("FULL_PILOT"):
-                key=(row[4],row[0])
-                if key in names or row[4]==b'documents' or len(row[5])>350:continue
+            # Keep the full stream for native, forced checks and Wasm.
+            # Pilot clones borrowed word arrays on nested calls. Include
+            # all ordinary fixture requests and a seeded sample per tag.
+            if row[4]==b'documents' or len(row[5])>512:continue
+            if row[4]==b'seeded_boundaries':
+                key=(row[0],len(row[5])//24)
+                if key in names:continue
                 names.add(key)
+            cap=4096+96*len(row[5])+len(row[6])+12*(len(row[7])+len(row[8]))
+            rows.append((cap,data))
+        for cap,data in sorted(rows):
             if buf and len(buf)+len(data)>8192:
                 test(f,batches,buf,size)
                 batches+=1
                 buf=b''
                 size=0
             buf+=data
-            size=max(size,capacity(row))
+            size=max(size,cap)
             pilot+=1
             if os.environ.get('LIMIT') and pilot>=int(os.environ['LIMIT']):break
         if buf:test(f,batches,buf,size)
