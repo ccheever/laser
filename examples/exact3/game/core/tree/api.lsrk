@@ -91,7 +91,7 @@ record GcParentRefused:
 pub fn gc_world_set_parent(child, parent, old, ancestor: u64, child_live, parent_live, keep, skip_cycle: bool) -> GcParentRefused:
 	var code: u32=0
 	if not child_live: return GcParentRefused(code: 1, child:, parent:)
-	if parent!=GC_TREE_NONE and not parent_live: return GcParentRefused(code: 1, child: parent, parent:)
+	if not parent_live: return GcParentRefused(code: 1, child: parent, parent:)
 	if child==parent: code=2
 	else if not skip_cycle and ancestor==child: code=3
 	else if not skip_cycle and ancestor!=GC_TREE_NONE: code=6
@@ -149,10 +149,10 @@ pub fn gc_tree_links(parent, prev, next, first, last: u64, field: u32, value, be
 	return row
 
 @export_abi
-pub fn gc_world_forge_links(old, fresh: Slice[u64]) -> u32:
+pub fn gc_world_forge_links(old, fresh: Slice[u64], before, after: u32) -> u32:
 	if old.len!=5 or fresh.len!=5: return 3
-	var changed=false
-	var present=false
+	var changed=before!=after
+	var present=after!=0
 	for i in 0..<5:
 		if old[i]!=fresh[i]: changed=true
 		if fresh[i]!=GC_TREE_NONE: present=true

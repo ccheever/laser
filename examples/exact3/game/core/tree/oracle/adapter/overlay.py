@@ -35,7 +35,7 @@ h=between(h,"/// Changes an entity's links","fn local(",(here/"links.rs").read_t
 h=between(h,"fn ancestors(","/// An entity's world now","")
 h=h.replace("detach(w, e);","splice(w,e,None);")
 a=(original/"hier/api.rs").read_text()
-a=between(a,"#[cfg(debug_assertions)]","use crate::pose", """use super::{bits,entity,after,finite,frame_now,links,splice,HierFault,Links,ParentRefused,ROOT,k};""")
+a=between(a,"#[cfg(debug_assertions)]","use crate::pose", """use super::{bits,entity,after,frame_now,links,splice,HierFault,Links,ParentRefused,ROOT,k};""")
 a=body(a,"    fn reparent(",(here/"reparent.rs").read_text())
 a=body(a,"pub fn parent(","        entity(k::gc_world_parent(bits(links(self,e).parent),self.alive(e)).unwrap())")
 a=body(a,"pub fn children(",'''        let row=links(self,e);
@@ -69,11 +69,6 @@ for method,side,field in [("next","front","next"),("next_back","back","prev")]:
         self.front=entity(r.front);
         self.back=entity(r.back);
         entity(r.value)""")
-(src/"hier/api.rs").write_text(a)
-(src/"hier.rs").write_text(h)
-for path in game.rglob("*.rs"):
-    if "tests" in path.parts or path.name.endswith("_tests.rs"):
-        assert path.read_bytes()==(reference/path.relative_to(root)).read_bytes()
 c=(here/"copy.rs").read_text()
 orig_copy=(original/"hier/copy.rs").read_text()
 c+=orig_copy[orig_copy.index("impl World {"):]
@@ -90,8 +85,8 @@ h=h.replace("self.at[i] = serial;", "assert!(k::gc_tree_epoch(&mut self.at,e.ind
 h=body(h,"pub(crate) fn fault(","        k::gc_tree_fault(flags(self),_fault as u32).unwrap()")
 h=body(h,"pub fn inject(","        self.faults.set(k::gc_tree_inject(flags(self),fault as u32).unwrap());")
 h=body(h,"pub fn resume(","""        let sizes=k::gc_tree_resume().unwrap();
-        self.reparented.truncate(sizes.front as usize);
-        self.breaks.get_mut().truncate(sizes.back as usize);""")
+        self.reparented.truncate(sizes.moved as usize);
+        self.breaks.get_mut().truncate(sizes.breaks as usize);""")
 h=body(h,"fn write(w:", """    let mask=k::gc_tree_write(parented,frame.is_some(),frame.is_some_and(|f| f.matrix.is_some()),
         !parented && w.store.own_has::<WorldPose>(e),!parented && w.store.own_has::<WorldMatrix>(e),flags(&w.hier)).unwrap();
     if mask&1!=0 {w.store.remove::<WorldPose>(e);}
@@ -106,10 +101,7 @@ h=between(h,"        match (poses, frame.matrix) {","\n    }\n}", """        mat
             10=>w.store.insert(e, WorldMatrix(frame.matrix.unwrap().columns())),
             _=>{}
         }""")
-(src/"hier.rs").write_text(h)
 shutil.copyfile(here/"frames.rs",src/"hier/affine.rs")
-a=a.replace("after,finite,frame_now","after,frame_now")
-(src/"hier/api.rs").write_text(a)
 h=h.replace("use affine::{finite, Frame, ROOT};","use affine::{Frame, ROOT};")
 h=h.replace("path: Vec<(Entity, Frame)>,","path: FrameLoans,").replace("path: &mut Vec<(Entity, Frame)>,","path: &mut FrameLoans,")
 h=h.replace("let (mut path, mut rows) = (Vec::new(), Vec::new());","let (mut path, mut rows) = (FrameLoans::default(), Vec::new());")
@@ -129,4 +121,49 @@ h=body(h,"fn walk(",'''    let mut depth=0;
         path.1.push(f);
     }''',"")
 h+="\n#[derive(Default)]\nstruct FrameLoans(Vec<u64>,Vec<Frame>);\n"
+
+h=body(h,"fn count(&self,",'''        #[cfg(debug_assertions)]
+        {
+            let mut delta=HierWork::default();
+            _count(&mut delta);
+            let work=k::gc_tree_charge(&self.work.get().packed(), &delta.packed(), true).unwrap();
+            self.work.set(work.into());
+        }''')
+h=body(h,"pub fn reset(&self)",'''        #[cfg(debug_assertions)]
+        self.work.set(k::gc_tree_reset().unwrap().into());''')
+h+='''
+impl HierWork {
+    #[cfg(debug_assertions)]
+    fn packed(self)->[u64;8] {
+        [self.compositions,self.ancestors,self.broken,self.checked,
+            self.searches,self.merged,self.placed,self.memo]
+    }
+}
+impl From<k::GcHierWork> for HierWork {
+    fn from(w:k::GcHierWork)->Self {
+        Self{compositions:w.compositions,ancestors:w.ancestors,broken:w.broken,checked:w.checked,
+            searches:w.searches,merged:w.merged,placed:w.placed,memo:w.memo}
+    }
+}
+'''
+h=body(h,"impl fmt::Display for ParentRefused",'''    fn fmt(&self, f:&mut fmt::Formatter<'_>)->fmt::Result {
+        match *self {
+            Self::Dead(e)=>message(f,1,Some(e),None),
+            Self::ItsOwnParent(e)=>message(f,2,Some(e),None),
+            Self::Cycle{child,parent}=>message(f,3,Some(child),Some(parent)),
+            Self::Singular{parent}=>message(f,4,None,Some(parent)),
+            Self::NotFinite{child}=>message(f,5,Some(child),None),
+        }''')
+h=body(h,"impl fmt::Display for LinkRule",'''    fn fmt(&self, f:&mut fmt::Formatter<'_>)->fmt::Result {
+        match *self {
+            Self::Dead(e)=>message(f,6,Some(e),None),
+            Self::NotReciprocal=>message(f,7,None,None),
+            Self::NotAnEnd=>message(f,8,None,None),
+            Self::NotInItsParentsList=>message(f,9,None,None),
+            Self::Cycle=>message(f,10,None,None),
+        }''')
 (src/"hier.rs").write_text(h)
+(src/"hier/api.rs").write_text(a)
+for path in game.rglob("*.rs"):
+    if "tests" in path.parts or path.name.endswith("_tests.rs"):
+        assert path.read_bytes()==(reference/path.relative_to(root)).read_bytes()

@@ -5,7 +5,7 @@ vendor/game/data/index.lsrk
 copy.lsrk
 roots.lsrk
 hier.lsrk
-affine.lsrk
 frames.lsrk
 world.lsrk
 batch.lsrk
+error.lsrk

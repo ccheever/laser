@@ -9,7 +9,9 @@ include!("validation.rs");
 include!("trace.rs");
 fn main() {
     validation();
-    trace(0x5eed);trace(0x0b5e);
+    messages();
+    trace(0x5eed);
+    trace(0x0b5e);
     let mut sim = forest(30).unwrap();
     let all = entities(&sim);
     let mut roll = Roll(0x5eed);
@@ -18,7 +20,8 @@ fn main() {
             sim.edit(|w| w.set_parent(all[19], Some(all[20]))).unwrap();
         }
         if pass == 2 {
-            sim.edit(|w| w.set_parent_keep_world(all[21], Some(all[0]))).unwrap();
+            sim.edit(|w| w.set_parent_keep_world(all[21], Some(all[0])))
+                .unwrap();
         }
         let w = sim.world();
         for e in all.iter().copied() {
@@ -26,20 +29,75 @@ fn main() {
             let mut cursor = w.children(e);
             let take = |i| word(list.get(i).copied());
             let (mut lo, mut hi) = (0, list.len());
-            for _ in 0..list.len()+2 {
+            for _ in 0..list.len() + 2 {
                 let reverse = roll.below(2) != 0;
-                let neighbor = if reverse { hi.checked_sub(2).map_or(u64::MAX,take) } else { take(lo+1) };
-                let value = if reverse { cursor.next_back() } else { cursor.next() };
-                let mut tail = w.children(e).skip(lo).take(hi-lo);
+                let neighbor = if reverse {
+                    hi.checked_sub(2).map_or(u64::MAX, take)
+                } else {
+                    take(lo + 1)
+                };
+                let value = if reverse {
+                    cursor.next_back()
+                } else {
+                    cursor.next()
+                };
+                let mut tail = w.children(e).skip(lo).take(hi - lo);
                 let front = word(tail.next());
-                let back = word(w.children(e).rev().nth(list.len()-hi).filter(|_|hi>lo));
+                let back = word(w.children(e).rev().nth(list.len() - hi).filter(|_| hi > lo));
                 if value.is_some() {
-                    if reverse { hi-=1; } else { lo+=1; }
+                    if reverse {
+                        hi -= 1;
+                    } else {
+                        lo += 1;
+                    }
                 }
-                let remain: Vec<_> = w.children(e).skip(lo).take(hi-lo).collect();
-                println!("{} {front} {back} {neighbor} {} {} {}", reverse as u8,word(value),
-                    word(remain.first().copied()),word(remain.last().copied()));
+                let remain: Vec<_> = w.children(e).skip(lo).take(hi - lo).collect();
+                println!(
+                    "{} {front} {back} {neighbor} {} {} {}",
+                    reverse as u8,
+                    word(value),
+                    word(remain.first().copied()),
+                    word(remain.last().copied())
+                );
             }
         }
+    }
+}
+
+fn messages() {
+    let child = Entity {
+        index: 12345,
+        generation: 67,
+    };
+    let parent = Entity {
+        index: 89,
+        generation: 101112,
+    };
+    let errors = [
+        ParentRefused::Dead(child),
+        ParentRefused::ItsOwnParent(child),
+        ParentRefused::Cycle { child, parent },
+        ParentRefused::Singular { parent },
+        ParentRefused::NotFinite { child },
+    ];
+    let rules = [
+        LinkRule::Dead(child),
+        LinkRule::NotReciprocal,
+        LinkRule::NotAnEnd,
+        LinkRule::NotInItsParentsList,
+        LinkRule::Cycle,
+    ];
+    for (i, s) in errors
+        .iter()
+        .map(ToString::to_string)
+        .chain(rules.iter().map(ToString::to_string))
+        .enumerate()
+    {
+        println!(
+            "m {} {} {} {s}",
+            i + 1,
+            word(Some(child)),
+            word(Some(parent))
+        );
     }
 }
