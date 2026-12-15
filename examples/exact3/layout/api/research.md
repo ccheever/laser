@@ -1734,3 +1734,16 @@ All 21 shared tests, 822 page operations, 23 stock tree steps and
 seven consumer faults passed their checks. Lean approved 1,122/1,820
 sites on both targets. The final memo sweep refused all 40 mutations.
 The high-level per-job adapters still need the same arena on both paths.
+
+## Calls and child ownership, 335a4d45
+
+The shared runner pushed two typed frames alongside the jobs group's
+ten-word frames. It checked the shaping range, high epoch, child,
+revision, budget and final pop. On the pre-merge producers both targets
+passed all 25 tests and 822 page operations. Lean approved 1,171/1,911
+sites. All eight substitutions failed, including a replaced provider
+handle. Nine initial surviving mutations led to tests for reply
+boundaries and an empty budget loan. The final sweep rejected 40/40.
+The handle addresses the solver's own continuation. These tests cover
+the shared frame protocol, leaving concrete solver bodies with their
+providers.

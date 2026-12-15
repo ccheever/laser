@@ -1186,3 +1186,31 @@ The representation in shared/memos.lsrk preserves the existing
 LaLeafMemo fields, including both caps and raw unclipped baselines.
 The leaf group's record and lookup functions remain the measurement
 policy. The new page holder is for their job and transaction callers.
+
+## ActiveFrame, StepContext and Work answers
+
+### jobs
+
+Import shared/frames.lsrk for src/job.rs and src/job/cold.rs. Store
+LaFrameOwner, an Arena[LaFramePayload] and the provider arenas with
+the live job. Replace ActiveFrame pushes with la_frame_push. Use
+la_frame_begin with the SavedChildren pending bit and the current
+budget before stepping. Expose the resulting LaFrameCall for this
+step only. Use la_frame_end once and update the live shaping range
+at depth minus one after accepting the call. Keep the child through
+a suspension. On Ask or Finish use la_child_take, releasing its layout
+hold after the provider has had the chance to retain it. Deliver a
+cache or cold hit with la_child_supply. On normal finish transfer the
+published answer with la_frame_finish. On cancellation use
+la_frame_unwind, retiring the returned provider and shaping handles.
+See oracle/storage/frame_tests.lsrk for the exact old and new stack
+comparison. tests/frame_stack.rs and tests/jobs.rs also need the
+provider calls, registry and their own test bodies.
+
+### txn
+
+For src/incremental/revalidate.rs import LaChildResult, la_child_empty,
+la_child_supply and la_child_take from shared/frames.lsrk. Deliver
+the complete result, including optional proof, to the suspended job
+only after validating its identity. Drain the child on retirement.
+Revalidation retains its own independent held-answer references.

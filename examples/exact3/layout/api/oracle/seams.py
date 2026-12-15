@@ -66,10 +66,13 @@ def check():
     tests+="\n"+Path("oracle/storage/patch_tests.lsrk").read_text()
     tests+="\n"+tree_test()
     tests+="\n"+Path("oracle/storage/memo_tests.lsrk").read_text()
+    tests+="\n"+Path("oracle/storage/frame_tests.lsrk").read_text()
     # Read unmodified producer declarations. The production join checks
     # their full modules. Focus the consumer here on the borrowed rows.
     reads=[Path("tree/job_tree.lsrk").read_text().split("@export_abi",1)[0]]
     for path,names in [
+            ("jobs/scheduler",("LaLayoutJob","la_job_none","la_layout_job_new","LaJobFrame",
+                               "la_job_frame_push","la_job_frame_top","la_job_frame_pop","la_job_frame_charge")),
             ("graph/lifetime",("LA_GRAPH_NONE","la_graph_pair")),
             ("graph/cache",("la_graph_match","LaGraphHit","la_node_cache_lookup")),
             ("txn/incremental",("LA_TXN_CHAIN","LA_TXN_PATCH")),
@@ -106,6 +109,7 @@ def check():
             ("replace_read",r"if not la_value_read\(slots:, words:, slot: as_u32\(token\)[^\n]+",
              "value[0]=0xffffffff","test_la_stock_slots"),
             ("replace_generation", r"if key.index!=trace", "key.generation=0\n\t\tif key.index!=trace", "test_la_stock_tree_keys"),
+            ("replace_frame", r"continuation: f.handle, kind: f.kind", "continuation: 0, kind: f.kind", "test_la_shared_job_frames"),
             ("replace_memo", r"last_h: cell.last.height", "last_h: 0", "test_la_saved_leaf_memo"),
             ("skip_counter", r"op: 20, node: key, edit reply: result", "op: 23, node: key, edit reply: result", "test_la_patch_counter_rollback"),
             ("replace_cache", r"let hit=la_node_cache_lookup.*", "let hit=LaGraphHit(present: true, fragment: 0, proof: 3)", "test_la_saved_cache_planes"),

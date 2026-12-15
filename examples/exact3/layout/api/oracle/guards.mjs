@@ -46,3 +46,10 @@ if (!process.argv[3] || process.argv[3] === 'tree') {
     }
   }
 }
+if (!process.argv[3] || process.argv[3] === 'frames') {
+  for (const n of [1, 0]) {
+    new Uint32Array(memory.buffer, p, 5).set([p + 16, n, 0, 0, 5])
+    assert.equal(instance.exports.laser_la_frame_guard(p, p + 8), n ? 0 : 4)
+    assert.equal(new Uint32Array(memory.buffer, p, 5)[4], 5)
+  }
+}

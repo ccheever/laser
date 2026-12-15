@@ -5,9 +5,9 @@ NodeCache including ObservedNode	payload	layout/api/src/incremental.rs,layout/ap
 PatchedLive chains	map	layout/api/src/incremental.rs,layout/api/src/incremental/revalidate.rs,layout/api/src/incremental/rollback.rs,layout/api/src/job.rs,layout/api/src/job/cold.rs	4717	published
 SimpleTree writable slots and free list	storage	layout/api/src/incremental.rs,layout/api/src/incremental/rollback.rs,layout/api/src/style.rs,layout/api/src/style/undo.rs	4277	published
 LeafMemo page values	payload	layout/api/src/incremental.rs,layout/api/src/incremental/rollback.rs,layout/api/src/job.rs,layout/api/src/job/cold.rs	4268	published
-ActiveFrame and StepContext	object	layout/api/src/incremental/revalidate.rs,layout/api/src/job.rs,layout/api/src/job/cold.rs,layout/api/tests/frame_stack.rs,layout/api/tests/jobs.rs	3872	open
+ActiveFrame and StepContext	object	layout/api/src/incremental/revalidate.rs,layout/api/src/job.rs,layout/api/src/job/cold.rs,layout/api/tests/frame_stack.rs,layout/api/tests/jobs.rs	3872	published
 SolverFrame::step and cold inline dispatch	callback	layout/api/src/incremental/revalidate.rs,layout/api/src/job.rs,layout/api/src/job/cold.rs,layout/api/tests/frame_stack.rs,layout/api/tests/jobs.rs	3872	open
-Work child answers and resumable frames	payload	layout/api/src/incremental/revalidate.rs,layout/api/src/job.rs,layout/api/src/job/cold.rs,layout/api/tests/frame_stack.rs,layout/api/tests/jobs.rs	3872	open
+Work child answers and resumable frames	payload	layout/api/src/incremental/revalidate.rs,layout/api/src/job.rs,layout/api/src/job/cold.rs,layout/api/tests/frame_stack.rs,layout/api/tests/jobs.rs	3872	published
 Rc<BoxStyle>	payload	layout/api/src/incremental.rs,layout/api/src/style.rs,layout/api/src/style/undo.rs	3654	open
 Rc<TextStyle> and StoredText	payload	layout/api/src/incremental.rs,layout/api/src/style.rs,layout/api/src/style/undo.rs	3654	open
 SolverRegistry factories	callback	layout/api/src/job.rs,layout/api/src/job/cold.rs,layout/api/tests/frame_stack.rs,layout/api/tests/jobs.rs	3423	open

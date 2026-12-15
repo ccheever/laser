@@ -125,3 +125,23 @@ Use `la_memo_new` to initialize the LeafMemo sentinels, and
 requires a matching node, epoch and environment. `la_memo_exchange`
 checks node generation even on invalidation, which ignores the epoch.
 One inserts, two displaces or takes and zero refuses without editing.
+
+## shared/frames.lsrk
+
+* `LaFrameOwner` binds a session, generation, job, tree and arena to a
+  stack depth, call sequence and owned `LaChildResult`. Construct it
+  with `la_frame_owner`. Child tags are 0 empty, 1 layout, 2 intrinsic,
+  3 refusal. Proof is optional and uses one plus the HeightProof tag.
+* `LaFramePayload` holds the packed key, solver, provider continuation,
+  question kind and space or intrinsic handle, epoch, run, caller,
+  shaping range and revision. Fill `la_frame_payload` before
+  `la_frame_push`. The provider owns the continuation at that index.
+* `LaFrameCall` is a one-step loan, initialized by `la_frame_blank`.
+  `la_frame_begin` binds the child and budget to a live call.
+  `la_frame_current` checks the ticket. `la_frame_end` closes it and
+  debits a nonempty budget even when the provider charged nothing.
+* `la_child_empty`, `la_child_supply` and `la_child_take` move answers
+  through one slot. `la_frame_finish` pops the active frame, carries
+  the maximum revision to the parent and transfers the answer.
+  `la_frame_unwind` invalidates the ticket and returns one frame for
+  retirement. Drain any answer separately. A layout carries one hold.
