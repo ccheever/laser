@@ -734,3 +734,30 @@ nativeworkmerge	mergeOrder	sa_compare(a: key, b: best)<0	sa_compare(a: key, b: b
 nativeworkmerge	mergeOlder	if pointer and not winner:	if pointer and winner:
 nativeworkmerge	mergeExact	if sa_compare(a: key, b: chosen)!=0	if sa_compare(a: key, b: chosen)==0
 nativeworkoverlap	mergeTouch	sa_compare(a: first, b: last)<=0	sa_compare(a: first, b: last)<0
+registry	stageRequest	wanted[2*i]=first+i	wanted[2*i]=first
+registry	stageKind	if plan[i+2]>=6:	if plan[i+2]>6:
+registry	stageCount	counts[1]+=1	counts[1]+=2
+registry	stageMade	counts[3+stream]+=1	counts[3+stream]+=2
+registry	stageTotal	counts[0]+=1	counts[0]+=2
+registry	stageFirst	counts[2]+=1	counts[2]+=2
+registry	stageId	file[1]=id[0]	file[1]=0
+registry	stageHead	file[2]=as_u64(SW_RUN_HEADER)	file[2]=4096
+registry	stageValue	if stream==3: file[4]=1	if stream==2: file[4]=1
+nativejobs	nativeFullLimit	return available and rows>=limit	return available and rows>limit
+registry	stageNumber	return slots[3*index+1]	return slots[3*index+2]
+readbudget	readInitial	meter[1]=meter[0]	meter[1]=0
+readbudget	readStart	meter[2]=0	meter[2]=1
+readbudget	readProgress	meter[0]+=count	meter[0]+=0
+readbudget	readSticky	if not complete: meter[2]=1	if complete: meter[2]=1
+jobpin	pinInsert	if state.len!=3 or state[0]==0 or state[1]>pins.len/4	if state.len!=3 or state[0]!=0 or state[1]>pins.len/4
+jobpin	pinComparator	pins[at+1]==offset	pins[at+1]!=offset
+jobpin	pinLink	pins[pos+2]=pins[bucket]	pins[pos+2]=0
+jobpin	pinRehash	sw_job_link(edit pins:, id: i)	sw_job_link(edit pins:, id: 0)
+jobpin	pinPush	stack[at+1]=offset	stack[at+1]=0
+jobpin	pinChecksum	stack[at+2]=as_u64(sum)	stack[at+2]=0
+jobpin	pinLevel	stack[at+3]=as_u64(expected)	stack[at+3]=0
+jobpin	pinPeek	let at=(state[2]-1)*4	let at=0
+jobpin	pinDuplicate	if slot!=SW_NONE: return 1	if slot!=SW_NONE: return 0
+jobpin	pinRoom	bytes: 4096+header, room:	bytes: 4096, room:
+jobpin	pinPause	room:): return 3	room:): return 0
+jobpin	pinPop	state[2]-=1	state[2]-=0

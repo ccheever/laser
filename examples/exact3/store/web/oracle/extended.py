@@ -1,4 +1,4 @@
-"""Run selected scheduled cases separately from the active suites."""
+"""Run all scheduled cases separately from the active suites."""
 import csv
 import json
 import os
@@ -69,11 +69,11 @@ def file_evidence(evidence,schedule,observed):
 
 
 lane=Path(os.environ["LANE_ROOT"])
-d=lane/"scratch/web"
-env=dict(os.environ,SW_BINDINGS=str(d/"web.rs"),SW_LIB=str(d))
+d=lane/"scratch/web-check"
+env=dict(os.environ,SW_BINDINGS=str(d/"guarded.rs"),SW_LIB=str(d))
 args=["cargo","test","--release","--offline","--locked","-p","exact-store-web",
-      "-p","exact-store-web-host","--","--ignored","--test-threads=1",
-      "checks::"]
+      "-p","exact-store-web-host","--","--ignored","--test-threads=2"]
+env.pop("EXACT_WEB_TEST_SKIP_K",None)
 env["EXACT_STORE_DRAIN"]="j1 64000:3000:10:d"
 # Exercise the upgrade writer in its normal comparison mode.
 for key in ["EXACT_STORE_WRITE_FIXTURE","EXACT_STORE_PARTS_DUMP","EXACT_STORE_BURST_ROWS"]:
@@ -84,8 +84,11 @@ with log.open("w") as out:
 data=log.read_text()
 if p.returncode:
     raise RuntimeError(data[-3000:])
-tests=re.findall(r"^test (checks::\S+) \.\.\. ok$",data,re.M)
-assert len(set(tests))==len(tests)==100,tests
+tests=re.findall(r"^test ((?:checks|pool_tests)::\S+) \.\.\. ok$",data,re.M)
+ordinary=(d/"integrated.log").read_text()
+scheduled=set(re.findall(r"^test ((?:checks|pool_tests)::\S+) \.\.\. ignored",ordinary,re.M))
+assert tests and len(set(tests))==len(tests) and set(tests)==scheduled,(tests,scheduled)
+assert len(tests)==sum(map(int,re.findall(r"test result: ok. \d+ passed; 0 failed; (\d+) ignored",ordinary)))
 profile=args[:args.index("--")]+["--features","exact-store-web/observe","--","--test-threads=2"]
 with (d/"profile.log").open("w") as out:
     p=sp.run(profile,cwd=d/"overlay",stdout=out,stderr=sp.STDOUT,env=env)
@@ -94,13 +97,21 @@ if p.returncode:
     raise RuntimeError(log[-3000:])
 observed=set(re.findall(r"^test (\S+)(?: - should panic)? \.\.\. ok$",log,re.M))
 counts=re.findall(r"test result: ok. (\d+) passed; 0 failed; (\d+) ignored",log)
-assert counts==[("348","100"),("3","0"),("106","41"),("0","0")],counts
+assert len(counts)==4 and all(int(n)>0 for n,_ in counts[:3]),counts
+normal=set(re.findall(r"^test (\S+)(?: - should panic)? \.\.\. ok$",ordinary,re.M))
+assert normal<=observed,(normal-observed)
+assert "checks::read_checksum::writing_log_record_spans_uses_the_processor_checksum" in observed
 path=d/"evidence.next.json"
 evidence=json.loads(path.read_text())
-assert evidence["compiler_pin"]==(Path(os.environ["KPORT"])/"compiler-pin").read_text().strip()
+pin=Path(os.environ["KPORT"])/"compiler-pin"
+assert evidence["compiler_pin"]==os.environ["K_PIN"]
+if pin.exists():
+    assert evidence["compiler_pin"]==pin.read_text().strip()
 evidence["rung3"]["extended"]={"commands":["EXACT_STORE_DRAIN='j1 64000:3000:10:d' "+shlex.join(args)],"passed":len(tests),"cases":tests}
-evidence["rung3"]["observe"]={"commands":[shlex.join(profile)],"passed":457,
-                                 "store":348,"allocations":3,"web_host":106}
+evidence["rung3"]["observe"]={"commands":[shlex.join(profile)],
+    "passed":sum(int(n) for n,_ in counts),
+    "targets":{key:{"passed":int(n),"ignored":int(i)}
+               for key,(n,i) in zip(["store","allocations","web_host","docs"],counts)}}
 file_evidence(evidence,tests,observed)
 # Scratch may be on a different filesystem. Rename beside the destination.
 output=Path("evidence.json")

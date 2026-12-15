@@ -122,3 +122,64 @@ pub(super) fn cases() {
         println!("\treturn id[0]=={}", result.unwrap_or(0));
     }
 }
+pub(super) fn registrations() {
+    use super::{case, example};
+    for i in 0..16 {
+        let mut native = example();
+        let p = native.parts.as_mut().unwrap();
+        for j in 0..4 {
+            if i & (1 << j) != 0 {
+                p.streams[j].staged[0] = Some((10 + j as u32, 99));
+            }
+        }
+        let start = words(&p.streams);
+        native.store.ahead = 100;
+        p.stage(&mut native.store).unwrap();
+        let n = native.store.ahead - 100;
+        case("registry", i);
+        println!("\tvar s: FixedArray[u64,24]=fixed_new()\n\tvar plan: FixedArray[u32,10]=fixed_new()\n\tvar counts: FixedArray[u64,7]=fixed_new()\n\tvar wanted: FixedArray[u32,16]=fixed_new()\n\tvar file: FixedArray[u64,5]=fixed_new()");
+        for (k, v) in start.iter().enumerate() {
+            if *v != 0 {
+                println!("\ts[{k}]={v}");
+            }
+        }
+        println!("\tif not sw_stage_plan(slots: s.as_slice(), ahead: 100, one: false, edit plan: plan.as_mut_slice()): return false");
+        println!("\tif sw_stage_requests(plan: plan.as_slice(), edit wanted: wanted.as_mut_slice())!={n}: return false");
+        println!("\tif sw_stage_charges(plan: plan.as_slice(), installed: {n}, edit counts: counts.as_mut_slice())!={}: return false",p.lengths.borrow()[&100]);
+        let mut count = 0;
+        for (j, stream) in p.streams.iter().enumerate() {
+            let mut made = 0;
+            for (number, id) in stream.staged.iter().flatten() {
+                if *number >= 100 {
+                    println!(
+                        "\tif wanted[{count}]!={number} or wanted[{}]!={}: return false",
+                        count + 1,
+                        id % 100
+                    );
+                    made += 1;
+                    count += 2;
+                }
+            }
+            println!("\tif counts[{}]!={made}: return false", 3 + j);
+        }
+        println!("\tif counts[0]!={n} or counts[1]!=1: return false");
+        for (k, v) in words(&p.streams).iter().enumerate() {
+            println!("\ts[{k}]={v}");
+        }
+        for j in 0..4 {
+            let number = p.streams[j].spares()[0].unwrap();
+            for (slot, n) in p.streams[j].spares().into_iter().enumerate() {
+                println!("\tif sw_stage_number(slots: s.as_slice().tail({}).take(6), index: {slot})!={}: return false",j*6,n.map_or(u64::MAX,u64::from));
+            }
+            p.take_staged(&[(number, 0), (number, 100)], j);
+            let f = p.files[&number];
+            let args=format!("edit slots: s.as_mut_slice().tail_mut({}).take_mut(6), number: {number}, stream: {j}, edit counts: counts.as_mut_slice(), edit file: file.as_mut_slice()",j*6);
+            println!("\tif not sw_stage_first({args}): return false\n\tif sw_stage_first({args}): return false");
+            for (slot, n) in p.streams[j].spares().into_iter().enumerate() {
+                println!("\tif sw_stage_number(slots: s.as_slice().tail({}).take(6), index: {slot})!={}: return false",j*6,n.map_or(u64::MAX,u64::from));
+            }
+            println!("\tif file[0]!={} or file[1]!={} or file[2]!={} or file[3]!={} or file[4]!={}: return false",f.number,f.id,f.end,f.referenced,u64::from(f.values));
+        }
+        println!("\treturn counts[2]=={}", p.files.len());
+    }
+}

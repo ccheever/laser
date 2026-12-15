@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 from adapter.overlay import install
+from bypass import instrument, negative
 import platform
 import re
 import shlex
@@ -14,25 +15,35 @@ import subprocess as sp
 import sys
 
 lane = Path(os.environ["LANE_ROOT"])
-d = lane / "scratch/web"
+d = lane / "scratch/web-check"
 d.mkdir(exist_ok=True)
 laser = os.environ["LASER"]
-pin = Path(os.environ["KPORT"]) / "compiler-pin"
+def current_pin():
+    pin=Path(os.environ["KPORT"])/"compiler-pin"
+    return pin.read_text().strip() if pin.exists() else os.environ["K_PIN"]
+
+assert os.environ["K_PIN"]==current_pin()
+assert os.environ["EXACT3_PIN"]=="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
 exe = Path(os.environ["CARGO_TARGET_DIR"]) / "release"
 bench = sys.argv[1:] == ["bench"]
 assert bench or not sys.argv[1:]
 rust = lane / "rust/store/web"
 sources = ["vendor/api/" + n for n in ["utf8", "bytes", "api", "batch"]]
-sources += ["vendor/files/utf8", "vendor/files/files", "types", "A/crc", "A/eight", "A/format", "A/header", "A/manifest", "A/layout", "A/slot", "A/heads", "A/work", "B/rows", "B/order", "C/manifest", "C/log", "C/frame", "C/replay", "D/index", "D/open", "D/points", "D/cache", "D/build", "D/pointers", "E/plan", "E/cut", "E/table", "E/parts", "E/tree", "E/edit", "F/segment", "F/group", "F/packet", "F/chain", "G/space", "G/files", "G/quota", "G/policy", "G/trigger", "H/batch", "H/scan", "H/leases", "H/commit", "K/policy", "J/budget", "J/spare", "I/cache", "I/window", "I/blocks", "H/open", "I/values", "I/chain", "J/write", "H/observe", "I/list", "J/clean", "J/slice", "J/hold", "J/relocate", "J/walk"]
+sources += ["vendor/files/utf8", "vendor/files/files", "types", "A/crc", "A/eight", "A/format", "A/header", "A/manifest", "A/layout", "A/slot", "A/heads", "A/work", "B/rows", "B/order", "C/manifest", "C/log", "C/frame", "C/replay", "D/index", "D/open", "D/points", "D/cache", "D/build", "D/pointers", "E/plan", "E/cut", "E/table", "E/parts", "E/tree", "E/edit", "F/segment", "F/group", "F/packet", "F/chain", "G/space", "G/files", "G/quota", "G/policy", "G/trigger", "H/batch", "H/scan", "H/leases", "H/commit", "K/policy", "J/budget", "J/spare", "I/cache", "I/window", "I/blocks", "H/open", "I/values", "I/chain", "J/write", "H/observe", "I/list", "J/clean", "J/slice", "J/hold", "J/relocate", "J/walk", "J/registry", "J/jobpins"]
 raw = "\n".join(Path(s + ".lsrk").read_text() for s in sources)
 src = d / "web.lsrk"
 src.write_text(raw)
 proof = {"rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-         "compiler_pin": pin.read_text().strip(), "host": platform.platform(),
+         "compiler_pin": os.environ["K_PIN"], "host": platform.platform(),
          "sources": sources, "sha256": hashlib.sha256(raw.encode()).hexdigest(),
          "rung1": {"commands":[]}, "rung2": {"commands":[]}, "wasm32": {"commands":[]},
          "rung3": {"commands":[], "passed":0}}
-cargo = ["--offline", "--locked", "--release", "--manifest-path", "oracle/Cargo.toml"]
+# The audit checkout can live anywhere relative to the Rust workspace.
+harness=d/"harness"
+shutil.copytree("oracle",harness,dirs_exist_ok=True,ignore=shutil.ignore_patterns("__pycache__"))
+manifest=harness/"Cargo.toml"
+manifest.write_text(manifest.read_text().replace("../../../../../../rust/store",str(lane/"rust/store")))
+cargo = ["--offline", "--locked", "--release", "--manifest-path", manifest]
 env = dict(os.environ, SW_INPUT=str(d/"input.rs"), SW_BINDINGS=str(d/"web.rs"))
 random = (rust / "src/native/crc_tests.rs").read_text().split("fn random(",1)[1]
 (d/"input.rs").write_text("fn random(" + random.split("\n}",1)[0] + "\n}\n")
@@ -133,7 +144,7 @@ native=space/"native"
 if native.is_symlink():
     native.unlink()
 shutil.copytree(rust/"src/native",native,dirs_exist_ok=True)
-for mod,observer in [("mod","native_vectors"),("spare","spare_vectors"),("slice","slice_vectors"),("read","window_vectors"),("blocks","block_vectors"),("values","value_vectors"),("read/chain","walk_vectors"),("list","list_vectors"),("clean","clean_vectors"),("hold","hold_vectors"),("relocate","movement_vectors"),("walk","merge_vectors")]:
+for mod,observer in [("mod","native_vectors"),("spare","spare_vectors"),("slice","slice_vectors"),("read","window_vectors"),("blocks","block_vectors"),("values","value_vectors"),("read/chain","walk_vectors"),("list","list_vectors"),("clean","clean_vectors"),("hold","hold_vectors"),("relocate","movement_vectors"),("walk","merge_vectors"),("budget","job_vectors")]:
     with (native/"runs"/(mod+".rs")).open("a") as f:
         f.write('\ninclude!("'+str(Path("oracle",observer+".rs").resolve())+'");\n')
 for name in ["maintenance.rs","run.rs"]:
@@ -233,6 +244,18 @@ def table_inputs():
     return output.split("BEGIN_TABLE_INPUTS\n",1)[1].split("END_TABLE_INPUTS",1)[0]
 
 
+def generated():
+    first=(d/"private.rs").read_text().splitlines()[0]
+    (d/"format.rs").write_text(first+"\n")
+    env.update(SW_FORMAT=str(d/"format.rs"))
+    run("rung2","cargo","rustc",*cargo,"--bin","web-generate","--","-Lnative="+str(d),"-lstatic=web")
+    seed,passed=map(int,run("rung2",exe/"web-generate").split())
+    assert passed>=1_000_000
+    proof["rung2"]["generated"]={"seed":seed,"trials":passed,
+        "scope":"Optimized native. Format entries, headers, selectors, run files, manifests and split IEEE and Castagnoli checksums."}
+    print("Generated",passed,flush=True)
+
+
 def check():
     inventory()
     proof["rustc"]=run("rung2","rustc","--version").strip()
@@ -267,6 +290,7 @@ def check():
     print("Three arms",count,flush=True)
     verify("native64","rung1")
     build()
+    generated()
     verify("wasm32","wasm32")
     run("wasm32",laser,"build",tests,"--target=wasm32","--release","--lean",
         "--wasm-ld-arg","-zstack-size=1048576","-o",d/"web.wasm")
@@ -301,6 +325,7 @@ def check():
             print("Rejected",name,failed,flush=True)
     assert src.read_text()==raw and tests.read_text()==raw+"\n"+vectors
     env.update(SW_LIB=str(d))
+    entries=instrument(d,env)
     tree=install(lane,d)
     for path in list(rust.glob("tests/**/*.rs"))+list(rust.glob("src/**/*tests.rs")):
         assert path.read_bytes()==(tree/"store/web"/path.relative_to(rust)).read_bytes()
@@ -308,8 +333,8 @@ def check():
     for path in dependent.rglob("*.rs"):
         assert path.read_bytes()==(tree/"store/web-host"/path.relative_to(dependent)).read_bytes()
     info=proof["rung3"]
-    info.update(workspace="$LANE_ROOT/scratch/web/overlay",adapter="oracle/adapter",
-                scope="Held write queue, value relocation, component merge, cleaning choices and merge slices, run-file list pages and packing, observer span counters, detached pointers and extent plans, listed part walks, writer statistics, directory admission and publication, destruction, native block hash and eviction, decoded-page cache, read windows, staging, job policy, call budgets, directory leases, epoch fencing, file requests, commit decisions, append publication, read batch compaction, heap order, bounded scan merging, quota, inventory, job selection, freeze and replay triggers, run index decoding, filters, open, cache, index builder, point batches and native pointer rows, native group framing, copies, settlement, packet and chain replay, part planning, cutting, queued output, page traversal and rewrite, family storage, rows, manifest I/O loop, log validation, head, initialization, repair, framing, codecs, options and native slot selection. Other paths remain Rust.")
+    info.update(workspace="$LANE_ROOT/scratch/web-check/overlay",adapter="oracle/adapter",
+                scope="Job pin hash and pending page stack, read completion, staging registry, native list fullness, held write queue, value relocation, component merge, cleaning choices and merge slices, run-file list pages and packing, observer span counters, detached pointers and extent plans, listed part walks, writer statistics, directory admission and publication, destruction, native block hash and eviction, decoded-page cache, read windows, staging, job policy, call budgets, directory leases, epoch fencing, file requests, commit decisions, append publication, read batch compaction, heap order, bounded scan merging, quota, inventory, job selection, freeze and replay triggers, run index decoding, filters, open, cache, index builder, point batches and native pointer rows, native group framing, copies, settlement, packet and chain replay, part planning, cutting, queued output, page traversal and rewrite, family storage, rows, manifest I/O loop, log validation, head, initialization, repair, framing, codecs, options and native slot selection. Other paths remain Rust.")
     log=run("rung3","cargo","test","--offline","--locked","--release","-p",
             "exact-store-web","-p","exact-store-web-host","--","--test-threads=2",cwd=tree)
     (d/"integrated.log").write_text(log)
@@ -319,6 +344,7 @@ def check():
                      zip(["store","allocations","web_host","docs"],results)}
     info["passed"]=sum(int(n) for n,_ in results)
     assert src.read_text()==raw and tests.read_text()==raw+"\n"+vectors
+    info["negative_control"]=negative(tree,d,env,entries)
     print("Integrated",info["targets"],flush=True)
 
 
@@ -328,10 +354,10 @@ if bench:
     # Use a fresh child to exclude compiler memory from the process peak.
     data=run("rung1","python3","-c",
         "import resource, subprocess, sys; subprocess.run(sys.argv[1:], check=True); "
-        "print('combined_maxrss_KiB',resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)",exe/"web-bench")
+        "print('combined_maxrss_KiB',resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss//(1024 if sys.platform=='darwin' else 1))",exe/"web-bench")
     print(data,end="")
 else:
     path=d/"evidence.next.json"
     check()
-    assert proof["compiler_pin"]==pin.read_text().strip()
+    assert proof["compiler_pin"]==current_pin()
     path.write_text(json.dumps(proof,indent=2)+"\n")

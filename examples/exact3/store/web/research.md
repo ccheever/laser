@@ -601,3 +601,34 @@ passed 348, three and 106. The 41 host cases ignored by default
 were outside this gate. Per-file evidence identifies the cases,
 including the observation-only test and consumers of seven fixtures.
 Of the 97 files at rung 3, 28 still have Rust implementation work.
+
+## Staging, page pins and independent controls
+
+[observed] The reference failed at budget.rs:97 on a repeated leaf
+reference in the private job recorder. The first page used file 9,
+offset 4096 and 4,160 bytes of credit. The second matched a pin.
+Popping the stack required a mutable borrow inside the lifetime of
+the immutable lookup. The result was `RefCell already borrowed`.
+This establishes a failure on the constructed state. It leaves open
+whether normal publication can produce that state. The recorder
+checks the diagnostic, pin count, pending count and top reference.
+The adapter preserves earlier checksum and level errors.
+
+[observed] A loop in test_sw_jobpin_21 failed the Wasm Lean cutpoint
+check on line 8670. Extracting sw_test_job_pages retained the same
+trace and passed. See scratch/sprobe3.log and sprobe4.log. Sorted
+page insertion would shift the preceding entries for each descending
+key. The replacement uses collision chains with stable handles and
+geometric growth. The recorder deliberately puts distinct pages in
+one bucket. A broken chain and a broken rehash both fail. The final
+focused run passed 289 cases and rejected 27 mutations in
+scratch/sprobe6.log and smut4.log.
+
+[observed] A separate scheduled host run passed 41 cases in 1,279.24 s
+in scratch/extraHost.log. It used the preceding overlay. The joined
+gate now discovers the scheduled inventory in both ordinary suites.
+The isolated negative control in scratch/sunit2.log made the native
+checksum parity case fail after 347 ordinary library tests passed.
+A million generated codec trials passed in scratch/sgen1.log.
+This optimized native pass covers more byte combinations than the
+fixed replay and does not run on the other targets.

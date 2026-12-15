@@ -4,13 +4,17 @@ This experimental port targets Exact3 fa6a2bcc. The [plan](PLAN.md) assigns
 ownership, release and publication. [Coverage](coverage.csv) records actual
 implementation and evidence, using the brief's line counts (including the
 trailing empty line). A name in this **interface design** is a target until
-its file has evidence. Rust still owns every untouched path, including
-the file host, live run registry and portions of maintenance.
+its file has evidence. Rust still owns the file host, live run registry, parts of reads and
+maintenance, and the platform checksum instructions.
 
-Run `./check.sh` after sourcing the lane environment. Scratch contains
+Run `./check.sh` after sourcing the lane environment. In a separate
+audit checkout source the shared port environment instead. The runner
+then creates a scratch workspace under the temporary directory. Scratch contains
 the joined module, generated bindings, native archive and temporary test
-tree. After the ordinary suites, all 100 scheduled store cases run
-separately. The profiling feature adds a second ordinary run.
+tree. After the ordinary suites, the runner collects all cases marked
+ignored by both packages and requires a separate run of exactly that set.
+The profiling feature adds a second ordinary run. The two repository
+pins, Rust version and counts come from the environment and test logs.
 `./check.sh bench` measures CRC-32 of the same 1 MiB SplitMix64
 buffer, seed 0x5eed, alternating optimized Rust and K calls. Compare paired
 elapsed times after warmup and report both ranges, a Rust repeat for
@@ -169,9 +173,9 @@ clock spans and platform-specific instructions. The adapter does not replace
 all store logic. Native read_root uses sw_read_slot with head false
 and head_layout uses sw_read_layout with head true.
 
-The Rust harness has 7,274 lines and the benchmark has 32. The adapter
-has 4,610 lines including its overlay scripts. Python and JS runners
-add 458 lines. K replay helpers use 1,268 lines. These counts exclude
+The Rust harness has 7,658 lines and the benchmark has 32. The adapter
+has 4,781 lines including its overlay scripts. Python and JS runners
+add 533 lines. K replay helpers use 1,281 lines. These counts exclude
 generated bindings, generated vectors and the mutation manifest.
 
 For the manifest pair K drives slot order, bounded length requests,
@@ -391,7 +395,10 @@ The four streams use two slots each. A staging plan requests a
 single host operation and installs the returned identities only
 on success. Space refusal sets the unstaged flag. Other errors
 leave the slots intact. K chooses the stream and removes a spare
-when the writer first uses it. Rust owns the live file registry.
+when the writer first uses it. K returns the descriptor, including
+its identity, initial extent, reference count and file kind. The
+host installs it in the live file registry. K charges creations by
+stream and records each staging and first use once.
 
 K decides whether a read must wait for a fresh call or can proceed
 in chunks. It requests a suffix read for the opening footer and
@@ -497,3 +504,35 @@ slices. K searches for overlap with older runs, chooses the least
 key with newest source winning ties and distinguishes a losing
 pointer from other duplicates. Rust retains the input chains,
 confirms the victim and issues the copies.
+
+
+## Maintenance page loans
+
+A call starts by setting the read counter baseline and clearing
+the stall bit. K plans each chunk against remaining credit and
+updates the meter after successful I/O. It owns a stack of pending
+references and a separate hash table of pinned addresses. Rehashing
+preserves the pin numbers. A stalled job retains its pending stack
+and decoded page loans. Clearing the job releases both collections.
+The host owns the reference-counted Rust objects behind the pins.
+
+For a matching repeated root the reference can panic while borrowing
+the pending stack. K reports an existing pin. The adapter checks the
+checksum and expected level first, then reproduces the reference
+panic. The recorder constructs that state through private access.
+
+## Controls on the comparison
+
+Each generated trial compares entry and header bytes, cuts and
+damage, selectors, run identity and kind, manifest rewriting and
+listing, and two split checksums. The optimized native executable
+reports the seed and first differing trial. The generated inputs
+supplement the ordinary three-arm and Wasm replay. This extra pass
+covers the listed codecs only.
+
+A test-only copy of the generated Rust bindings supports a negative
+control. When the switch is set, every exported store function
+returns a default result. The ordinary checksum test must pass
+with K and fail under this switch. The compiler output remains
+unchanged. This detects a total bypass, with separate mutations
+for individual behaviors.
