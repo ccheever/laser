@@ -7,9 +7,10 @@ run(work/'compile_plan',cwd=src)
 assert original==(work/'panel.plan').read_bytes()
 data['plan_bytes']=len(original)
 exec(Path('oracle/build_failures.py').read_text())
-baseline=original
-for entry in ('panel_build','panel_config'):
-    reject(entry,'compile_plan',cwd=src,artifact=probe/'panel.plan',extra={'OUT_DIR':str(probe)})
+for entry,output in [('panel_build','panel.plan'),('panel_config','keys.rs')]:
+    baseline=(work/output).read_bytes()
+    reject(entry,'compile_plan',cwd=src,artifact=probe/output,extra={'OUT_DIR':str(probe)})
+exec(Path('oracle/fixtures.py').read_text())
 deps='exact_plan exact_linux'
 rust('libpanel_monitor.rlib',adapter/'lib.rs',['--crate-name','panel_monitor','--crate-type=rlib'])
 libs['panel_monitor']=str(work/'libpanel_monitor.rlib')
@@ -36,5 +37,3 @@ reject('panel_main','monitor_app','--frame','omitted.ppm',artifact=work/'omitted
 for entry,args in [('panel_cli_error',['--frame']),('panel_main_text',['--frame','.'])]:
     reference=subprocess.run([original_bin,*args],cwd=work,capture_output=True,text=True,env=env)
     reject(entry,'monitor_app',*args,expected=(reference.returncode,reference.stdout,reference.stderr))
-for entry in ('panel_dimensions','panel_file','panel_read','panel_stats','panel_slot','panel_picture'):
-    reject(entry,'monitor','--nocapture','--test-threads=1')
