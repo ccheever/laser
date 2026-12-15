@@ -1,0 +1,349 @@
+// Store file-host exchange records. Owner-local arena indices, no pointers.
+// See PLAN.md for tag assignments, validity and publication rules.
+// @ref LLP 0040.001.000 — single nominal declaration per sibling graph.
+pub record FhRange:
+	start: u32
+	count: u32
+
+pub record FhRequest:
+	bytes: u64
+	entries: u64
+
+pub record FhBounds:
+	records: u64
+	entries: u64
+	extent: u64
+	replay: u64
+	max_entries: u64
+	pressure: u64
+
+pub record FhService:
+	owed: u64
+	fraction: u64
+	rewrite_priced: u32
+	jumped: u32
+	bulk_need: u32
+	light_need: u32
+	bulk_extent: u64
+	light_extent: u64
+	space: u32
+	waits: u32
+	held: u32
+	seed: u32
+
+pub record FhCharge:
+	owes: u32
+	near: u32
+	filled: u64
+	rewrite_calls: u64
+	list_full: u32
+	replay_room: u64
+
+// op 0 returns, op 1 grows the byte loan. The completion index identifies
+// a single effect. Byte spans refer to the operation's retained loan.
+pub record FhIo:
+	op: u32
+	a: u64
+	b: u64
+	handle: u64
+	at: u64
+	flags: u32
+	index: u32
+
+pub record FhCompletion:
+	result: i64
+	errno: u64
+	mode: u64
+	size: u64
+	device: u64
+	inode: u64
+
+pub record FhProgress:
+	status: u32
+	detail: u64
+	recorded: u64
+	reason: u32
+	length: u32
+	done: u64
+	remaining: u64
+	published: u32
+
+pub record FhDirectory:
+	partition_lo: u64
+	partition_hi: u64
+	options: u32
+	config: u32
+	guarded: u32
+	draws: u64
+	descriptors: u64
+	descriptor_seed: u32
+	exhaustion: u32
+	trace: u32
+
+pub record FhHandle:
+	generation: u64
+	store: u32
+	disk: u32
+	debt: u32
+	service: u32
+	options: u32
+	slices: u64
+	peak_size: u64
+
+pub record FhDisk:
+	format: u32
+	volume: u32
+	lease: u64
+	refs: u32
+	stopped: u32
+
+pub record FhLegacy:
+	dir: u32
+	parent_syncs: u32
+	new_writer: u32
+	numbers: u32
+	held: u64
+	io: u32
+	fault: u32
+
+pub record FhNumbered:
+	number: u32
+	handle: u64
+	length: u64
+
+pub record FhFault:
+	calls: u32
+	files: u32
+	at: u64
+	kind: u32
+	injected: u32
+	torn: u64
+
+pub record FhNames:
+	stopped: u32
+	armed: u32
+	failed: u32
+	made: u32
+	at_limit: u32
+	events: u32
+	trace: u32
+	fault: u32
+	io: u32
+	reads: u32
+	draws: u64
+
+pub record FhDescriptor:
+	handle: u64
+	closed: u32
+	identified: u32
+	device: u64
+	inode: u64
+	used: u64
+
+pub record FhHandles:
+	cap: u64
+	uses: u64
+	call: u64
+	opened: u32
+	in_call: u64
+	seed: u32
+
+pub record FhEntry:
+	number: u32
+	descriptor: u32
+	path: u32
+	id: u64
+	named: u32
+	measured: u32
+	length: u64
+	reserved: u64
+	synced: u32
+	kind: u32
+	contents: u32
+
+pub record FhVolume:
+	dir: u32
+	slots: u64
+	selector: u32
+	epoch: u64
+	session: u64
+	root: u32
+	opened_commit: u64
+	layout: u32
+	roots: u32
+	heads: u32
+	anchor: u32
+	first_head: u32
+	head_generation: u64
+	durable_head: u32
+	resolution: u32
+	manifests: u32
+	next: u32
+	files: u32
+	segs: u32
+	slicing: u32
+	replace_for_record: u32
+	pending: u32
+	uncovered: u32
+	unheaded: u32
+	names: u32
+	unlinked: u32
+	opening: u32
+	swept: u32
+	owed_dir_sync: u32
+	owed_partition_sync: u32
+	creating: u32
+	witness: u32
+	handles: u32
+	fill: u32
+	exhaustion: u32
+
+pub record FhResolution:
+	newest: u32
+	oldest: u32
+	layout: u32
+
+pub record FhLog:
+	ids: u32
+	stream: u32
+	physical: u64
+	synced: u64
+	durable: u64
+	allocated: u64
+	fill_end: u64
+	fill_refused: u32
+	tail: u32
+	chain: u32
+	session: u64
+	logical: u64
+	cut: u32
+
+pub record FhChained:
+	end: u64
+	zero: u32
+	fresh: u32
+	has_floor: u32
+	floor: u64
+	copied: u32
+	copy_start: u64
+	copy_end: u64
+
+pub record FhSeg:
+	file: u32
+	frame: u64
+	epoch: u64
+	first: u64
+	image: u32
+	size: u32
+	logical: u64
+	repair: u32
+	framed: u32
+
+pub record FhFill:
+	eligible: u32
+	due: u32
+	calls: u64
+	bytes: u64
+	seed: u32
+
+pub record FhWitness:
+	window: u32
+	file: u32
+	end: u64
+	requests: u64
+	maintained: u64
+	paid: u32
+	counts: u32
+	seed: u32
+
+pub record FhUnlinked:
+	path: u32
+	length: u64
+
+pub record FhRetired:
+	unlinked: u64
+	carried: u64
+	synced: u64
+	syncs: u64
+	idles: u64
+
+pub record FhWitnesses:
+	live: u32
+	segment: u32
+	root: u64
+	extent: u64
+	dead_prefix: u64
+	live_span: u64
+	logs: u32
+	frozen_file: u32
+	frozen_end: u64
+	counts: u32
+	retired: u32
+	unlinked: u32
+	filled: u64
+	fills: u64
+	fill_bytes: u64
+
+pub record FhWork:
+	by: u32
+
+pub record FhCount:
+	opens: u64
+	reads: u64
+	read_bytes: u64
+	lengths: u64
+	listings: u64
+	creates: u64
+	unlinks: u64
+
+pub record FhReadTrace:
+	extents: u32
+	advice: u32
+
+pub record FhExtent:
+	values: u32
+	file: u32
+	at: u64
+	bytes: u64
+
+pub record FhCounters:
+	read_calls: u64
+	read_bytes: u64
+	advised: u64
+	write_calls: u64
+	write_bytes: u64
+	idle_log_bytes: u64
+	fill_log_bytes: u64
+	run_allocations: u64
+	run_allocated_bytes: u64
+	sync_calls: u64
+	renames: u64
+	directory_syncs: u64
+	unlinks: u64
+	maintenance_slices: u64
+	run_opens: u64
+	reopens: u64
+	closes: u64
+	call_closes: u64
+	most_call_files: u64
+	most_descriptors: u64
+
+pub record FhEdit:
+	key: u32
+	present: u32
+	length: u64
+	value: u64
+
+pub record FhAction:
+	kind: u32
+	epoch: u64
+	mode: u32
+	first: u32
+	count: u32
+
+pub record FhLedger:
+	actions: u32
+	promised: u32
+	strict: u32
+	destroyed: u32
+	epoch: u64

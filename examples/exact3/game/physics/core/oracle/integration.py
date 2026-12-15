@@ -1,0 +1,74 @@
+"""Overlay bodies in a disposable workspace. Keep generated unsafe FFI in a separate crate."""
+import json,os,re,shutil,subprocess
+from pathlib import Path
+from adapter.math import generate
+s=Path(os.environ["S"])
+original=Path(os.environ["LANE_ROOT"])/"rust"
+ws=s/"overlay"
+if ws.exists():shutil.rmtree(ws)
+shutil.copytree(original/"game",ws/"game",symlinks=True)
+for part in ["apple","android","gpu"]:(ws/part).symlink_to(original/part,target_is_directory=True)
+shutil.copy(original/"rust-toolchain.toml",ws)
+src=ws/"game/physics/core/src"
+(src/"math.rs").write_text(generate(False))
+with (src/"lib.rs").open("a") as f:f.write("""
+use pc_bridge::ffi;
+fn pc_error(code:u32)->StepError{
+    match code{
+        1=>StepError::Invalid("nonfinite scalar"),
+        2=>StepError::Invalid("quaternion"),
+        3=>StepError::Invalid("joint"),
+        4=>StepError::Invalid("joint coefficients"),
+        5=>StepError::Invalid("inverse cell width"),
+        6=>StepError::Overflow("gravity bucket"),
+        7=>StepError::SubnormalEnvironment,
+        _=>panic!("unexpected physics status {code}"),
+    }
+}
+""")
+shutil.copy(Path(__file__).parent/"adapter/lanes.rs",src/"lanes.rs")
+p=src/"admission.rs"
+from adapter.settings import overlay
+code=overlay(p.read_text())
+lo=code.index("let total = count")
+hi=code.index("\n    }",lo)
+p.write_text(code[:lo]+"""
+        let mut t=[0];
+        match crate::ffi::pc_limits_scratch_bytes(self.max_scratch_bytes,used,count,stride,&mut t).unwrap(){
+            0=>Ok(t[0]),
+            1=>Err(StepError::Overflow("scratch bytes")),
+            2=>Err(StepError::Capacity{field:"max_scratch_bytes",required:t[0],limit:self.max_scratch_bytes.into()}),
+            _=>unreachable!(),
+        }
+"""+code[hi:])
+for f in (ws/"game/physics").rglob("*.rs"):
+    if "tests" in f.parts or f.name.endswith("_tests.rs"):
+        assert f.read_bytes()==(original/f.relative_to(ws)).read_bytes()
+commands=[]
+def execute(*args):
+    args=list(map(str,args))
+    commands.append(args)
+    subprocess.run(args,cwd=ws/"game",check=True)
+execute("ar","rcs",s/"libpc.a",s/"pc.o")
+execute("rustc","--edition=2021","--crate-type=rlib","--crate-name=pc_bridge",s/"abi/pc.rs",
+        "-L",s,"-lstatic=pc","-o",s/"libpc_bridge.rlib")
+os.environ["RUSTFLAGS"]="-Ldependency="+str(s)+" --extern pc_bridge="+str(s/"libpc_bridge.rlib")
+os.environ["RUSTDOCFLAGS"]=os.environ["RUSTFLAGS"]
+os.environ["CARGO_TARGET_DIR"]=str(s/"integrated-target")
+counts={}
+for package in ["core","sources"]:
+    args=["cargo","test","--offline","--locked","-p","exact-game-physics-"+package]
+    commands.append(args)
+    r=subprocess.run(args,cwd=ws/"game",stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    (s/f"{package}.log").write_text(r.stdout)
+    if r.returncode:print(r.stdout[-3500:]);r.check_returncode()
+    counts[package]=sum(map(int,re.findall(r"test result: ok. (\d+) passed",r.stdout)))
+    assert counts[package]
+from traces import traces
+stock=json.loads((s/"stock.json").read_text())
+live=traces(ws)
+for tier in stock:
+    for i,(a,b) in enumerate(zip(stock[tier]["hashes"],live[tier]["hashes"])):
+        assert a==b,(tier,i,a,b)
+    commands.append(live[tier]["command"])
+print(json.dumps(dict(passed=counts,commands=commands,steps={k:len(v["hashes"]) for k,v in live.items()})))

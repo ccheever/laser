@@ -1,0 +1,14 @@
+const WM_MAX_F64_IN: u32=64
+const WM_MAX_SAFE_JS_INT: f64=9007199254740991.0
+const WM_INVALID: u64=0xffffffffffffffff
+
+@export_abi
+fn wm_node_from_f64(x: f64) -> u64:
+	if x==0.0: return 0
+	if not (x>=1.0 and x<=WM_MAX_SAFE_JS_INT): return WM_INVALID
+	let bits=f64_to_bits(x)
+	let shift=1075-as_u32(bits>>52)
+	let mantissa=(bits&0xfffffffffffff)|0x10000000000000
+	let integer=mantissa>>shift
+	if (integer<<shift)!=mantissa: return WM_INVALID
+	return integer

@@ -1,0 +1,198 @@
+@export_abi
+pub fn ply_stretch(rate: u32) -> u64:
+	facets no_gc
+	if rate<1000: return 1
+	return as_u64(rate/1000)
+
+const ply_zero: f32=0.0
+const ply_one: f32=1.0
+const ply_thousand: f32=1000.0
+const ply_skip: u64=8
+const ply_resync: i64=4
+
+fn ply_float(n: u32) -> f32:
+	return f64_to_f32(u32_to_f64(n))
+
+@export_abi
+pub fn ply_player_new(rate, hz, delay: u32) -> PlyClock:
+	return PlyClock(next: 0, arrived: 0, delay: as_u64(delay), skip: 0, credit: 0, fade: 0, history: 0, known: 0, clear: 0, rate:, hz:, phase: 0, action: 0, amount: 0)
+
+@export_abi
+pub fn ply_player_push(c: PlyClock, edit counts: Slice[u64], arrived, history, start: u64, begins, restart, keep: bool) -> PlyClock:
+	var r=c
+	r.clear=0
+	if begins and (c.known==0 or c.history!=history or restart):
+		r.next=start
+		r.arrived=arrived
+		r.history=history
+		r.known=1
+		r.skip=0
+		r.credit=0
+		if not keep: r.clear=1
+	if r.arrived<r.next: counts[3]=counts.at(3)+%1
+	if arrived>r.arrived: r.arrived=arrived
+	return r
+
+// Only the resync comparison and 16 histogram buckets need a signed gap.
+// Saturate beyond the full u32 delay range before signed subtraction.
+fn ply_lead(c: PlyClock) -> i64:
+	if c.arrived>=c.next:
+		let n=c.arrived-c.next
+		if n>8589934592: return 8589934592
+		return as_i64(n)
+	let n=c.next-c.arrived
+	if n>8589934592: return -8589934592
+	return -as_i64(n)
+
+fn ply_request(c: PlyClock, action, phase: u32, amount: u64) -> PlyClock:
+	var r=c
+	r.action=action
+	r.phase=phase
+	r.amount=amount
+	return r
+
+// Resume only on success. A refusal never commits a failed mixer action.
+// 0 wait, 1 render audible, 2 skip, 3 hold, 4 shrink, 5 fade tail.
+@export_abi
+pub fn ply_produce(c: PlyClock, edit counts, edit leads: Slice[u64], held, whole, cuts: bool) -> PlyClock:
+	var r=c
+	let s=ply_stretch(c.rate)
+	let delay=as_i64(c.delay)
+	if c.phase==0:
+		let lead=ply_lead(c)
+		if held:
+			if lead<=0: return ply_request(c:, action: 0, phase: 0, amount: 0)
+			return ply_request(c:, action: 1, phase: 0, amount: 1)
+		if counts.at(1)==0 and lead<delay: return ply_request(c:, action: 0, phase: 0, amount: 0)
+		let error=delay-lead
+		if error>ply_resync:
+			counts[7]=counts.at(7)+%1
+			let n=game_music_tick(tick: c.next, rate: c.rate, hz: c.hz)
+			return ply_request(c:, action: 3, phase: 1, amount: as_u64(n))
+		if error< -ply_resync and c.skip==0:
+			r.skip=c.arrived-c.delay-c.next
+			counts[7]=counts.at(7)+%1
+			if not cuts: return ply_request(c: r, action: 5, phase: 2, amount: s)
+	if c.phase==1: return ply_request(c:, action: 1, phase: 0, amount: 0)
+	if c.phase==3:
+		r.skip=c.skip-c.amount
+		r.credit=0
+		if c.credit>c.amount: r.credit=c.credit-c.amount
+		counts[8]=counts.at(8)+%c.amount
+		if r.skip!=0: return ply_request(c: r, action: 0, phase: 0, amount: 0)
+		r.fade=s
+	if r.skip>0:
+		var n=r.skip
+		if not whole and n>r.credit: n=r.credit
+		if n==0: return ply_request(c: r, action: 0, phase: 0, amount: 0)
+		return ply_request(c: r, action: 2, phase: 3, amount: n)
+	var lead=ply_lead(r)
+	if c.phase!=4:
+		if delay-lead>=2: return ply_request(c: r, action: 3, phase: 4, amount: s)
+		if delay-lead<= -2: return ply_request(c: r, action: 4, phase: 4, amount: s)
+	if lead<=0: counts[2]=counts.at(2)+%1
+	if lead< -8: lead= -8
+	if lead>7: lead=7
+	let bucket=as_u32(lead+8)
+	leads[bucket]=leads.at(bucket)+%1
+	return ply_request(c: r, action: 1, phase: 0, amount: 1)
+
+@export_abi
+pub fn ply_tick(c: PlyClock, edit counts: Slice[u64], starts, drops, late, repeated: u64) -> PlyClock:
+	var r=c
+	r.next=c.next+c.amount
+	r.fade=0
+	counts[1]=counts.at(1)+%c.amount
+	counts[4]=counts.at(4)+%late
+	counts[9]=counts.at(9)+%starts
+	counts[10]=counts.at(10)+%drops
+	counts[11]=counts.at(11)+%repeated
+	return r
+
+@export_abi
+pub fn ply_ramp(edit data: Slice[f32], limit: u64, rising: bool) -> u32:
+	var n=data.len/2
+	if as_u64(n)>limit: n=as_u32(limit)
+	var base: u32=0
+	if not rising: base=data.len-n*2
+	for i in 0..<n:
+		var k=ply_float(i)/ply_float(n)
+		if not rising: k=ply_one-k
+		let at=base+i*2
+		data[at]=data.at(at)*k
+		data[at+1]=data.at(at+1)*k
+	return n
+
+@export_abi
+pub fn ply_set_volume(g: PlyGain, rate, level: u32, stopped: bool) -> PlyGain:
+	var r=g
+	let target=ply_float(level)/ply_thousand
+	if stopped:
+		r.remaining=0
+	else if target!=g.target:
+		let current=g.target+g.slope*ply_float(g.remaining)
+		r.remaining=rate/200
+		if r.remaining==0: r.remaining=1
+		r.slope=(current-target)/ply_float(r.remaining)
+	r.target=target
+	return r
+
+@export_abi
+pub fn ply_apply(g: PlyGain, edit data: Slice[f32], interleaved: bool) -> PlyGain:
+	var r=g
+	let frames=data.len/2
+	for i in 0..<frames:
+		if r.remaining>0: r.remaining=r.remaining-1
+		let gain=r.target+r.slope*ply_float(r.remaining)
+		var l=i
+		var right=i+frames
+		if interleaved:
+			l=i*2
+			right=l+1
+		data[l]=data.at(l)*gain
+		data[right]=data.at(right)*gain
+	return r
+
+@export_abi
+pub fn ply_interleave(src: Slice[f32], edit dst: Slice[f32]) -> u32:
+	let n=src.len/2
+	if dst.len<n*2: return 0
+	for i in 0..<n:
+		dst[i*2]=src.at(i)
+		dst[i*2+1]=src.at(n+i)
+	return n
+
+@export_abi
+pub fn ply_mix_new() -> PlyMix:
+	return PlyMix(digest: gd_keyed(lo: 0x61672e7463617865, hi: 0x31687361682e656d), level: ply_one, head: 0, frame: 0)
+
+// Stop before the next mixer call. A completed request permits exactly
+// one frame even if the mixer could not supply new samples.
+@export_abi
+pub fn ply_mix(m: PlyMix, fifo: Slice[f32], edit dst: Slice[f32], edit counts: Slice[u64], rate: u32, quiet, resumed: bool) -> PlyMix:
+	facets no_gc, fuel
+	var r=m
+	let n=dst.len/2
+	let s=as_u32(ply_stretch(rate))
+	var step=ply_one/ply_float(s)
+	if quiet: step= -step
+	for i in m.frame..<n:
+		if not quiet and fifo.len-r.head<=s*2 and (i!=m.frame or not resumed): return r
+		r.level=r.level+step
+		if r.level<ply_zero: r.level=ply_zero
+		if r.level>ply_one: r.level=ply_one
+		r.frame=i+1
+		if r.head>=fifo.len or r.level==ply_zero:
+			dst[i]=ply_zero
+			dst[n+i]=ply_zero
+			counts[12]=counts.at(12)+%1
+		else:
+			let l=fifo.at(r.head)*r.level
+			let right=fifo.at(r.head+1)*r.level
+			dst[i]=l
+			dst[n+i]=right
+			r.head=r.head+2
+			r.digest=gd_word(v: r.digest, word: as_u64(f32_to_bits(l)), rounds: 1)
+			r.digest=gd_word(v: r.digest, word: as_u64(f32_to_bits(right)), rounds: 1)
+			counts[0]=counts.at(0)+%1
+	return r

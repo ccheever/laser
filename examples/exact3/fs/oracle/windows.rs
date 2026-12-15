@@ -2,7 +2,7 @@
 #[path = "../../../../../rust/fs/src/windows_path.rs"]
 mod reference;
 #[cfg(adapter)]
-#[path="adapter/windows.rs"]
+#[path = "adapter/windows.rs"]
 mod reference;
 use reference::*;
 
@@ -89,13 +89,13 @@ pub fn cases() {
             println!("pub fn test_efs_drive_{i}() -> bool:\n\tfacets no_gc, fuel\n\tvar buf: FixedArray[u8,128]=fixed_new()\n\tlet n=efs_windows_path(s: {arg},normalize: {normalize},edit dst: buf.as_mut_slice())");
             match NativePath::parse(path, normalize) {
                 Err(e) => {
-                    let kind=match e.to_string().as_str(){
-                        "not a relative filesystem name"=>1,
-                        "filesystem name too long"=>2,
-                        "path must be a fully qualified local drive path"=>3,
-                        "path escapes its drive root"=>4,
-                        "native filesystem names cannot contain controls"=>6,
-                        _=>panic!("{e}")
+                    let kind = match e.to_string().as_str() {
+                        "not a relative filesystem name" => 1,
+                        "filesystem name too long" => 2,
+                        "path must be a fully qualified local drive path" => 3,
+                        "path escapes its drive root" => 4,
+                        "native filesystem names cannot contain controls" => 6,
+                        _ => panic!("{e}"),
                     };
                     println!("\treturn (n>>32)=={kind}");
                 }

@@ -1,0 +1,4 @@
+@export_abi
+pub fn gp_unbounded(op: u32) -> bool:
+	facets no_gc
+	return op==2 or (op>=8 and op<=11)

@@ -1,0 +1,78 @@
+fn sc_check_history(row: Slice[u8]) -> bool:
+	let tag=row.read_u32_le(0)
+	let word=row.tail(4)
+	if sc_history(word)!=tag: return false
+	var dst: FixedArray[u8,13]=fixed_new()
+	let n=sc_history_name(tag:,edit dst: dst.as_mut_slice())
+	if tag==SC_NONE: return n==SC_NONE
+	if n!=word.len: return false
+	for i in 0..<n:
+		if dst[i]!=word[i]: return false
+	return true
+
+fn sc_check_report(row: Slice[u8]) -> bool:
+	let len=row.read_u32_le(1)
+	let tail=row.tail(5)
+	let data=tail.take(len)
+	let expected=tail.tail(len)
+	if sc_passed(opened: data[56]==0,failed: data.read_u64_le(32),refused: data.read_u64_le(40))!=(row[0]==1): return false
+	var counts: FixedArray[u64,4]=fixed_new()
+	let lines=sc_end(data,sc_end(data,57))
+	var at=lines+4
+	let n=data.read_u32_le(lines)
+	for i in 0..<n:
+		if not sc_count(edit counts: counts.as_mut_slice(),status: as_u32(data[at])): return false
+		at=sc_end(data,sc_end(data,at+9))
+	for i in 0..<4:
+		if counts[i]!=data.read_u64_le(24+i*8): return false
+	var dst: FixedArray[u8,2048]=fixed_new()
+	if sc_format(data:,edit dst: dst.as_mut_slice())!=expected.len: return false
+	for i in 0..<expected.len:
+		if dst[i]!=expected[i]: return false
+	return true
+
+fn sc_check_command(row: Slice[u8]) -> bool:
+	let n=as_u32(row[0])
+	let tail=row.tail(1)
+	let tag=sc_command(argc: 2,mode: tail.take(n))
+	if row[n+1]==255: return tag==SC_NONE
+	if tag!=as_u32(row[n+1]): return false
+	if tag==3: return true
+	var pos=n+50
+	for i in 0..<2:
+		let at=n+2+i*24
+		var dst: FixedArray[u8,64]=fixed_new()
+		let len=sc_print_pin(edit dst: dst.as_mut_slice(),tick: row.read_u64_le(at),world: row.read_u64_le(at+8),emitted: row.read_u64_le(at+16))
+		for j in 0..<len:
+			if dst[j]!=row[pos+j]: return false
+		pos+=len
+	return pos==row.len
+
+fn sc_check_drive(row: Slice[u8]) -> bool:
+	let n=as_u32(row[4])*2
+	let m=as_u32(row[5])
+	var pp: FixedArray[u64,8]=fixed_new()
+	var ii: FixedArray[u64,8]=fixed_new()
+	for j in 0..<n:
+		pp[j]=row.read_u64_le(6+8*j)
+	for j in 0..<m:
+		ii[j]=row.read_u64_le(6+8*(n+j))
+	let pins=pp.as_slice()
+	let inputs=ii.as_slice()
+	var loads: u32=0
+	var ticks: u32=0
+	var status: u32=99
+	let rounds=sc_histories(as_u32(row[0]))
+	for pass in 0..<rounds:
+		var state: FixedArray[u32,3]=fixed_new()
+		var tick: u64=0
+		for k in 0..<64:
+			status=sc_drive(edit state: state.as_mut_slice(),pins: pins.take(n),inputs: inputs.take(m),tick:,paused: false,loaded: row[0]==1)
+			if status==0 or status>=10: break
+			if status==1: loads+=1
+			if status==3:
+				tick+=1
+				ticks+=1
+		if status!=0: break
+		if state[2]*2!=n: return false
+	return status==as_u32(row[1]) and loads==as_u32(row[2]) and ticks==as_u32(row[3])

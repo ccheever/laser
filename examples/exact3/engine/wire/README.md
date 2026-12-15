@@ -22,8 +22,8 @@ Run from the lane root. The other three crates reuse the test drivers here.
 Use a registry cache containing the pinned crates. This lane has it in scratch
 after one Cargo fetch. For a new scratch directory copy the populated Cargo
 registry cache and index into scratch/cargo-home/registry first.
-The reduced workspace copies the six unchanged packages, prunes the pinned
-lock with offline metadata and adds four comparison binaries. All builds are
+The wire run copies the pinned packages into scratch, prunes the
+lock with offline metadata and adds a comparison binary. All builds are
 offline and locked. No Rust harness participates in a K implementation.
 
 ```bash
@@ -42,7 +42,7 @@ rejects insufficient space or invalid representation before publication.
 No work survives a trap. The build host passes the original table bytes
 to K and saves its two outputs. It supplies disjoint storage for each call.
 
-The oracle and shared drivers comprise 851 lines, plus 222 lines under
+The oracle and shared drivers comprise 876 lines, plus 222 lines under
 oracle/adapter. Neither counts toward coverage. The scratch adapter
 retains the generated public Rust declarations, replaces the build script,
 forwards all methods and converts between field slots and Rust storage.
