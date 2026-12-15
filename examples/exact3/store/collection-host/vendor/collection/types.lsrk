@@ -2,3 +2,20 @@ record ColSpan:
 	prefix: u32
 	lo: u32
 	hi: u32
+
+record ColEntry:
+	key: u32
+	width: u32
+	value: u32
+	size: u32
+	deleted: bool
+
+record ColPrice:
+	packet: u64
+	submitted: u64
+	kept: u64
+	probe: bool
+	limit: u64
+	remaining: u64
+	actual: u64
+	bound: u64

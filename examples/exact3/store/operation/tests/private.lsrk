@@ -31,8 +31,9 @@ pub fn test_op_snapshot_diff_uses_supplied_row() -> bool:
 	rows[7]=3
 	rows[8]=2
 	rows[9]=8
-	let before=op_diff(data: b"", rows: rows.as_slice(), ev: ev.as_slice(), index: 0)
-	if before.ty!=2 or before.bits!=8: return false
+	var result: FixedArray[u64,6]=fixed_new()
+	if op_diff(requests: false, data: b"", rows: rows.as_slice(), ev: ev.as_slice(), group: 0, index: 0, edit result: result.as_mut_slice())!=0: return false
+	if result[2]!=2 or result[3]!=8: return false
 	rows[9]=9
-	let after=op_diff(data: b"", rows: rows.as_slice(), ev: ev.as_slice(), index: 0)
-	return after.ty==2 and after.bits==9
+	if op_diff(requests: false, data: b"", rows: rows.as_slice(), ev: ev.as_slice(), group: 0, index: 0, edit result: result.as_mut_slice())!=0: return false
+	return result[2]==2 and result[3]==9

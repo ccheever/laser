@@ -30,7 +30,7 @@ read	read bound	state[2]=65536	state[2]=32768
 limit	envelope	(bytes-13)	(bytes-12)
 extend	extension	dst[n]=46	dst[n]=47
 drive	native controls	if gr_control(part): return as_u64(6)	if gr_control(part): return as_u64(1)
-denied	denial text	b"denied: "	b"denied "
+denied	denial text	let n=gr_put(edit dst:,p: 0,s: b"denied: "	let n=gr_put(edit dst:,p: 0,s: b"denied "
 message	IO context	b": "	b":-"
 general	finite module ops	if row.mask==128 or gr_eq	if row.mask==128 and gr_eq
 general	method permission	if method!=0: n.mask	if method==7: n.mask
@@ -44,7 +44,7 @@ sort	UTF8 order	base_compare(a:,b:)<0	base_compare(a:,b:)>0
 names	name delimiter	if used>0:	if used>1 and used<3:
 tree	directory completion	if count==0: next=4	if count==0: next=7
 direct	direct arity	if op>18 or (efs_second(op) and not has)	if op>18 or (efs_second(op) and has)
-handle	decimal handle	as_u8(rest%10+48)	as_u8(rest%10+49)
+handle	decimal handle	base_digits(bits: id,	base_digits(bits: id+1,
 unlockmsg	missing lock	b"unlock: no lock "	b"unlock: missing lock "
 displaydoc	document display	b"document Io"	b"document IO"
 doc_action	document operation cutoff	if op>7 and op!=9: return 109	if op>11 and op!=9: return 109
@@ -57,3 +57,37 @@ custom_denied	custom capability	if family==0:	if family==100:
 busy	lock busy text	b"EBUSY: the lock is held by another"	b"EBUSY: lock held"
 fallback	identity extension	if item==18: return 0	if item==18: return 8
 fixture	fixture exact cap	else if count>cap:	else if count>=cap:
+span	pub leaf offset	span[1]=start	span[1]=0
+source	invalid published leaf	if not gr_utf8(leaf) or gr_eq	if not gr_utf8(leaf) and gr_eq
+transfer	publish second sync	if event==3 and err==2:	if event==3 and err==4:
+create	no-follow ancestor	else if op!=5 and state[3]==0:	else if op!=5 and state[3]==2:
+create	component cursor	let span=efs_walk(s: path,cursor: state[2])	let span=efs_walk(s: path,cursor: 0)
+growth	loan capacity	return words*2	return words+1
+take	lock number	s.take(b).tail(a),is_signed: false,edit dst:)==0	s.take(b).tail(a),is_signed: false,edit dst:)!=0
+lock	interrupted flock	code==4 or code==13	code==4
+stream	stream chunk	state[2]=262144	state[2]=65536
+stream	interrupted read	if err==13: return 1	if err==14: return 1
+failure	quota payload	efs_ErrorBody.Quota: return tag|as_u64(gr_NONE)	efs_ErrorBody.Quota: return tag|as_u64(0)
+failure	capability index	if status==11: id=6	if status==11: id=3
+denied	permission result	if allowed: return 0	if not allowed: return 0
+leased	provider access	if not copy and (efs_required(op)&2)!=0	if copy and (efs_required(op)&2)!=0
+leased	lease name boundary	layout[1]=end	layout[1]=0
+leased	selected remove	or op==6: return 101	or op==7: return 101
+leased	missing leaf	relative.len==0 and op>=1	relative.len==0 and op>=2
+rows	deduplicate guard	if cmp==0: return at	if cmp==0: return 0
+rows	protect component	rows[at+3]=1	rows[at+3]=0
+rows	retain role	rows[j+4]=rows[j]	rows[j+4]=0
+tree	child progress	if next==7: stack[2]=1	if next==7: stack[2]=0
+unix	unknown app	b"filesystem: unknown app directory"	b"filesystem: unknown directory"
+sort	name arena	starts[i+1]=gr_put(edit dst: data,p: pos,s: name)	starts[i+1]=pos
+path_error	absolute path message	b"TypeError: path must be absolute: "	b"path must be absolute: "
+line	grant diagnostic	if action==4:	if action==5:
+finish	result envelope	size=((n+2)/3)*4+13	size=((n+2)/3)*4+12
+private_restore	budget restore	stack[n]=limit	stack[n]=limit+1
+private_link	link count	if state[0]>=40: return 7	if state[0]>40: return 7
+routing	known route	if a==5 or b==5: return 1	if a==5 or b==5: return 3
+routing	readonly destination	if b==4: return gr_put	if b==3: return gr_put
+routing	doc pair	b"unsupported: two-path document operation"	b"unsupported: document operation"
+private_read_fault	read failure	state[3]=as_u64(err)	state[3]=as_u64(0)
+private_open	directory collision	if event==1 and err==9: return 2	if event==1 and err==9: return 3
+private_open	document atomic	if kind==1: return 0	if kind==3: return 0

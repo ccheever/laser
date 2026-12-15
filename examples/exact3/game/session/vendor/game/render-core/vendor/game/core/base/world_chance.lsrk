@@ -1,0 +1,38 @@
+fn gc_world_roll_n(clock: GcClock, key: GcRollKey, purpose: Slice[u8], index: u32) -> u64:
+	facets no_gc
+	return gc_roll(seed: clock.seed, purpose:, key:, tick: clock.tick, index:)
+
+fn gc_world_roll(clock: GcClock, key: GcRollKey, purpose: Slice[u8]) -> u64:
+	facets no_gc
+	return gc_world_roll_n(clock:, key:, purpose:, index: 0)
+
+fn gc_world_roll_n_at(clock: GcClock, at: GcTick, key: GcRollKey, purpose: Slice[u8], index: u32) -> u64:
+	facets no_gc
+	return gc_roll(seed: clock.seed, purpose:, key:, tick: at.value, index:)
+
+fn gc_world_roll_at(clock: GcClock, at: GcTick, key: GcRollKey, purpose: Slice[u8]) -> u64:
+	facets no_gc
+	return gc_world_roll_n_at(clock:, at:, key:, purpose:, index: 0)
+
+// The integration boundary accepts the caller's custom RollKey words.
+// Keep clock selection and the default index in K.
+@export_abi
+pub fn gc_clock_draw(seed, now, at, kind, value: u64, index: u32, explicit_tick, numbered, fault: bool, purpose: Slice[u8]) -> GcDraw:
+	facets no_gc
+	certify no_alloc, no_trap
+	if not gd_utf8(purpose): return GcDraw(kind: 0, value: 0, draw: 0, status: 1)
+	let clock=GcClock(seed:, tick: now)
+	let key=gc_roll_key_words(kind:, value:)
+	var draw: u64=0
+	if explicit_tick:
+		var tick=GcTick(value: at)
+		if fault: tick.value=now
+		if numbered:
+			draw=gc_world_roll_n_at(clock:, at: tick, key:, purpose:, index:)
+		else:
+			draw=gc_world_roll_at(clock:, at: tick, key:, purpose:)
+	else if numbered:
+		draw=gc_world_roll_n(clock:, key:, purpose:, index:)
+	else:
+		draw=gc_world_roll(clock:, key:, purpose:)
+	return GcDraw(kind:, value:, draw:, status: 0)

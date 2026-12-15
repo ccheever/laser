@@ -6,14 +6,15 @@
     "os": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
     "machine": "x86_64",
     "node": "expose-builder-nothing",
-    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)"
   },
   "rerun": "bash check.sh",
   "coverage": {
-    "complete@3": 9,
+    "complete@3": 5,
     "untouched@0": 2,
-    "partial@3": 1,
-    "replayed@3": 6
+    "partial@3": 2,
+    "replayed@3": 9
   },
   "rungs": {
     "1": {
@@ -27,52 +28,57 @@
       ],
       "lean_sites": {
         "suite_native64": {
-          "approved": 599,
-          "total": 999,
-          "residual": 400
+          "approved": 610,
+          "total": 1034,
+          "residual": 424
         },
         "suite_wasm32": {
-          "approved": 599,
-          "total": 999,
-          "residual": 400
+          "approved": 610,
+          "total": 1034,
+          "residual": 424
         },
         "api": {
-          "approved": 173,
-          "total": 360,
-          "residual": 187
+          "approved": 172,
+          "total": 382,
+          "residual": 210
         },
         "comparison": {
-          "approved": 241,
-          "total": 507,
-          "residual": 266
+          "approved": 240,
+          "total": 529,
+          "residual": 289
         }
       }
     },
     "2": {
       "commands": [
-        "bash oracle/harvest.sh",
-        "bash oracle/answer.sh",
+        "source oracle/harvest.sh",
+        "source oracle/answer.sh",
+        "./vectors",
         "cmp oracle/cases.txt cases.txt",
         "gzip -dc oracle/vectors.gz | cmp - answers",
         "python3 oracle/pack.py",
         "laser test vectors.lsrk --target=native64",
         "laser test host.lsrk --target=native64",
-        "node oracle/run.mjs 150",
+        "cmp oracle/embedded.lsrk embedded.lsrk",
+        "laser build stack.lsrk --lean --target=wasm32 --release --wasm-export laser_gh_stack -o stack.wasm",
+        "node oracle/stack.mjs",
+        "node oracle/run.mjs 156",
         "./diff",
         "python3 -u oracle/mutate.py"
       ],
       "rust_cases": 125,
       "fixture_calls": 13358,
-      "added_calls": 644,
-      "unique_scripts": 1977,
-      "operations_after_coalescing": 11648,
-      "sha256": "99f68ddb5d5432a3d910bae49469334b32350835ead24c2618e63fd5e5d2decf",
+      "added_calls": 752,
+      "unique_scripts": 2015,
+      "operations_after_coalescing": 11754,
+      "sha256": "78c6efcbb348d00cb285cc23eeb7a408837e4dab10ac6a12bd064f9ed4d6a96e",
       "three_arm": {
-        "replay_groups": 47,
-        "direct": 26,
+        "replay_groups": 48,
+        "direct": 28,
         "base_shared": 2
       },
-      "wasm_passed": 75,
+      "wasm_passed": 78,
+      "default_stack_queue_passed": 1,
       "native_differential": [
         "310 interval fixtures",
         "10000 geometry, tier, pressure and capability cases",
@@ -80,8 +86,12 @@
         "4000 record attempts and 2048 readbacks",
         "diff 100000 14633508479190954173"
       ],
-      "mutations_refused": 43,
+      "mutations_refused": 51,
       "mutations": [
+        "refused identity r.has_fields=false",
+        "refused identity return r.fields^1",
+        "refused payload_mode if m.event>=65: return 65",
+        "refused payload_mode tag: 4, released: false, event: 0",
         "refused slots live[as_u32(m.event)]=1",
         "refused abi intensity:, sharpness:",
         "refused abi suffix: b\" exceeds the record",
@@ -117,6 +127,10 @@
         "refused capabilities request=required|optional",
         "refused capabilities GH_HAPTIC_NOTIFY_WARNING: u8=5",
         "refused stamps_choose_their_tick if stamp>=began: return k",
+        "refused vector for i in 8..<text.len:",
+        "refused vector if tag==2: limit=",
+        "refused vector depth>=0.0",
+        "refused vector gh_finite(v:) and v>=0.0",
         "refused vector pixels[4*i+2]=r",
         "refused vector GH_MAX_POST_BYTES: u64=65536",
         "refused vector if released: q[p+9]=1",
@@ -129,18 +143,43 @@
     },
     "3": {
       "commands": [
-        "bash oracle/adapter/run.sh",
-        "laser build adapter.lsrk --release --lean --target=native64 --emit-abi kbindings --static-lib libadapter.a",
-        "cargo test --offline --locked -p exact-game-host -p exact-game-mount",
-        "cargo test --offline --locked -p exact-game-host -p exact-game-mount --release",
-        "cargo test --offline --locked --target-dir \"$CARGO_TARGET_DIR/integrated\" -p exact-game-host -p exact-game-mount",
-        "cargo test --offline --locked --target-dir \"$CARGO_TARGET_DIR/integrated\" -p exact-game-host -p exact-game-mount --release"
+        "source oracle/adapter/run.sh",
+        "cargo build --offline --locked --release -p exact-game-host --message-format=json",
+        "cargo test --offline --locked -p exact-game-host",
+        "cargo test --offline --locked -p exact-game-host --release",
+        "cargo test --offline --locked -p exact-game-mount",
+        "cargo test --offline --locked -p exact-game-mount --release",
+        "./stock-probes",
+        "./integrated-probes",
+        "python3 -u oracle/adapter/mutations.py"
       ],
-      "adapter_lean_sites": {
-        "approved": 182,
-        "total": 374,
-        "residual": 192
-      },
+      "library": "libapi.a from rung 1",
+      "profiles_identical": true,
+      "additional_probes_passed_per_build": 10,
+      "additional_probes": [
+        "empty_origin",
+        "infinite_inset",
+        "near_plane_is_visible",
+        "old_envelope_refuses_focus",
+        "only_loss_can_use_last_slot",
+        "retry_after_callback_unwind",
+        "stopped_run_keeps_release",
+        "tier_edge",
+        "two_pixel_floor",
+        "whole_forces_same_fields"
+      ],
+      "integrated_mutations_refused": 9,
+      "integrated_mutations": [
+        "refused integrated empty_origin",
+        "refused integrated tier_edge",
+        "refused integrated only_loss_can_use_last_slot",
+        "refused integrated old_envelope_refuses_focus",
+        "refused integrated whole_forces_same_fields",
+        "refused integrated near_plane_is_visible",
+        "refused integrated infinite_inset",
+        "refused integrated two_pixel_floor",
+        "refused integrated stopped_run_keeps_release"
+      ],
       "stock_and_integrated_identical_test_names_and_outcomes": {
         "debug": {
           "host": {

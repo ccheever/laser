@@ -93,3 +93,40 @@ fn co_write(edit dst: MutSlice[u64],at: u32,v: CoW) -> bool:
 	dst[at+1]=f64_to_bits(v.y)
 	dst[at+2]=f64_to_bits(v.z)
 	return true
+
+// W methods reachable through Placed::bounds. Scalars occupy the first lane.
+// Few<f64,8> is the local cut array in co_segment_box. Few<W,3> and
+// Few<W,15> are streamed directly by co_edge and co_depth.
+@export_abi
+pub fn co_wide(op: u32,src: Slice[u64],index: u64,edit dst: MutSlice[u64]) -> bool:
+	if src.len!=6 or dst.len!=3: return false
+	let a=co_read(v: src,at: 0)
+	let b=co_read(v: src,at: 3)
+	if op==0:
+		if index>=3: return false
+		dst[0]=src[as_u32(index)]
+		return true
+	if op==1: dst[0]=f64_to_bits(co_dot(a:,b:))
+	if op==2: dst[0]=f64_to_bits(co_len(a))
+	if op==3: dst[0]=f64_to_bits(co_most(a))
+	if op<=3: return true
+	if op==4: return co_write(edit dst:,at: 0,v: co_cross(a:,b:))
+	if op==5: return co_write(edit dst:,at: 0,v: co_abs3(a))
+	if op==6: return co_write(edit dst:,at: 0,v: co_high(a:,b:))
+	if op==7: return co_write(edit dst:,at: 0,v: co_low(a:,b:))
+	if op==8:
+		let m=co_most(a)
+		if m==0.0 or m>1.7976931348623157e308: return false
+		return co_write(edit dst:,at: 0,v: co_unit(a))
+	if op==9: return co_write(edit dst:,at: 0,v: co_across(a))
+	if op==10: return co_write(edit dst:,at: 0,v: co_add(a:,b:))
+	if op==11: return co_write(edit dst:,at: 0,v: co_sub(a:,b:))
+	if op==12: return co_write(edit dst:,at: 0,v: co_neg(a))
+	if op==13: return co_write(edit dst:,at: 0,v: co_mul(v: a,k: b.x))
+	if op==14:
+		for i in 0..<3: dst[i]=as_u64(f32_to_bits(f64_to_f32(co_at(v: a,i:))))
+		return true
+	if op==15:
+		for i in 0..<3: dst[i]=f64_to_bits(f32_to_f64(f32_from_bits(as_u32(src[i]))))
+		return true
+	return false

@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/core/src/read.rs,426,src,partial,2,clock.lsrk recorder.lsrk access.lsrk read.lsrk session.lsrk,Clock predicates proved. Expanded recorder and integrated adapter pending clean run.
+game/core/src/tests/read_lifecycle.rs,105,test,untouched,0,,reads
+game/core/src/tests/read_routes.rs,316,test,untouched,0,,reads
+game/core/tests/before.rs,141,test,untouched,0,,reads
+game/core/tests/marks.rs,130,test,untouched,0,,reads
+game/core/tests/present_reads.rs,451,test,untouched,0,,reads

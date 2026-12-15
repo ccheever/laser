@@ -1,0 +1,46 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rung1": {
+    "native64": {
+      "approved": 702,
+      "total": 1222,
+      "residual": 520
+    },
+    "wasm32": {
+      "approved": 702,
+      "total": 1222,
+      "residual": 520
+    },
+    "commands": [
+      "laser verify scene.lsrk --target={native64,wasm32} --lean --json"
+    ]
+  },
+  "rung2": {
+    "commands": [
+      "cargo build --offline --locked --release -p exact-layout",
+      "rustc trace.rs --extern exact_layout=<rlib> -o trace",
+      "./trace",
+      "laser test replay.lsrk --json"
+    ],
+    "roots": [
+      "0 10000 2 0 2 true 10000 false 0",
+      "1 0 0 -2147483648 18446744073709551615 false 0 true -2147483648",
+      "1 0 0 0 18446744073709551615 false 0 true 0",
+      "1 0 0 2147483647 18446744073709551615 false 0 true 2147483647",
+      "2 0 2 0 0 false 0 false 0"
+    ],
+    "test": {
+      "ok": true,
+      "passed": 5,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "elapsed_ms": 3411.404
+    }
+  }
+}

@@ -1,0 +1,133 @@
+// All byte offsets are relative to the containing slice.
+const gr_NONE: u32=4294967295
+fn gr_lower(c: u8) -> u8:
+	facets no_gc
+	if c>=65 and c<=90: return c+32
+	return c
+
+fn gr_alpha(c: u8) -> bool:
+	facets no_gc
+	let v=gr_lower(c)
+	return v>=97 and v<=122
+
+fn gr_digit(c: u8) -> bool:
+	facets no_gc
+	return c>=48 and c<=57
+
+fn gr_hex(c: u8) -> u32:
+	facets no_gc
+	if gr_digit(c): return as_u32(c)-48
+	let v=gr_lower(c)
+	if v>=97 and v<=102: return as_u32(v)-87
+	return 16
+
+fn gr_eq(a,b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if a[i]!=b[i]: return false
+	return true
+
+fn gr_ci(a,b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if gr_lower(a[i])!=gr_lower(b[i]): return false
+	return true
+
+fn gr_starts(s,p: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return s.len>=p.len and gr_eq(a: s.take(p.len),b: p)
+
+fn gr_find(s: Slice[u8],c: u8) -> u32:
+	facets no_gc, fuel
+	for i in 0..<s.len:
+		if s[i]==c: return i
+	return s.len
+
+fn gr_utf8(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var left: u32=0
+	var lo: u8=128
+	var hi: u8=191
+	for i in 0..<s.len:
+		let c=s[i]
+		if left>0:
+			if c<lo or c>hi: return false
+			left-=1
+			lo=128
+			hi=191
+		else:
+			if c<128: continue
+			if c<194 or c>244: return false
+			left=1
+			if c>=224: left=2
+			if c>=240: left=3
+			if c==224: lo=160
+			if c==237: hi=159
+			if c==240: lo=144
+			if c==244: hi=143
+	return left==0
+
+fn gr_control(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<s.len:
+		if s[i]<32 or s[i]==127 or (s[i]==194 and i+1<s.len and s[i+1]<160): return true
+	return false
+
+fn gr_space(s: Slice[u8]) -> u32:
+	facets no_gc
+	if s.len==0: return 0
+	let c=s[0]
+	if c==32 or (c>=9 and c<=13): return 1
+	if c==194 and s.len>=2 and (s[1]==133 or s[1]==160): return 2
+	if s.len<3: return 0
+	let v=s[2]
+	if c==225 and s[1]==154 and v==128: return 3
+	if c==226 and s[1]==128 and ((v>=128 and v<=138) or v==168 or v==169 or v==175): return 3
+	if c==226 and s[1]==129 and v==159: return 3
+	if c==227 and s[1]==128 and v==128: return 3
+	return 0
+
+fn gr_skip(s: Slice[u8],i: u32) -> u32:
+	facets no_gc, fuel
+	var p=i
+	while p<s.len:
+		let n=gr_space(s.tail(p))
+		if n==0: break
+		p+=n
+	return p
+
+fn gr_end(s: Slice[u8],i: u32) -> u32:
+	facets no_gc, fuel
+	var p=i
+	while p<s.len and gr_space(s.tail(p))==0:
+		p+=1
+	return p
+
+fn gr_trim(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	while n<s.len:
+		let p=gr_skip(s:,i: n)
+		if p==s.len: break
+		n=gr_end(s:,i: p)
+	return n
+
+fn gr_put(edit dst: Slice[u8],p: u32,s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if p>dst.len or s.len>dst.len-p: return gr_NONE
+	for i in 0..<s.len:
+		dst[p+i]=s[i]
+	return p+s.len
+
+pub fn gr_valid_name(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len==0 or s.len>64: return false
+	var other=false
+	for i in 0..<s.len:
+		let c=s[i]
+		if c==46: continue
+		if not ((c>=97 and c<=122) or gr_digit(c) or c==95 or c==45): return false
+		other=true
+	return other

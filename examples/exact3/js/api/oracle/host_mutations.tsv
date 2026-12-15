@@ -1,0 +1,2 @@
+plan_value_tag(root)!=6	plan_value_tag(root)!=7
+bits=as_u64(span.len)	bits=0

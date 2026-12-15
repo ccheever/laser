@@ -2,8 +2,26 @@
 use laser_style as k;
 
 /// Ordered fallback attempts.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Clone, PartialEq)]
 pub struct PositionTryFallbacks(Vec<u8>);
+
+impl std::fmt::Debug for PositionTryFallbacks {
+    fn fmt(&self, fmt: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let mut bytes = vec![0; 128];
+        let count = loop {
+            let length =
+                k::ks_position_try_fallbacks_debug(&self.0, fmt.alternate(), &mut bytes).unwrap();
+            if length >= 0 {
+                break length as usize;
+            }
+            if length == -1 {
+                return Err(std::fmt::Error);
+            }
+            bytes.resize((-2 - length) as usize, 0);
+        };
+        fmt.write_str(std::str::from_utf8(&bytes[..count]).unwrap())
+    }
+}
 
 impl Default for PositionTryFallbacks {
     fn default() -> Self {

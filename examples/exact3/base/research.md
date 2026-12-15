@@ -267,3 +267,117 @@ in 004. Older snapshots remain unchanged. The audit records the known
 directory, with temporary outputs outside the checkout. It consumes no
 Exact3 Rust source. Rust supplies only independent answers and data
 verification. Keep LLVM ar and the target toolchain on PATH.
+
+[observed] Default serde_json 1.0.157 accumulates into a u64, then
+scales by powers of ten. A positive exponent that overflows i32 with
+nonzero significand fails on the overflowing digit, even if more digits
+follow. A negative one consumes the rest and produces signed zero.
+pull.lsrk commits the 309 powers as 2,472 immutable bytes. Rust verifies
+their bits. Each numeric result uses two u32 words so a token requires
+no allocation or second decimal conversion. The first replay passed
+120,038 native numeric cases including three million-digit inputs.
+
+[observed] The pull reader uses 540 bytes of caller state. Opening
+offsets supply container type and nesting without heap storage or
+recursion. Error coordinates are the slice cursor reconstructed from
+serde_json line and byte column. The string reader delays malformed
+UTF-8 until the closing quote and preserves escape error priority.
+The initial native corpus covered 215,367 documents with 130,597
+error kind and cursor matches. It includes every distinct string,
+byte-string and numeric literal harvested from the packaged test tree.
+These are input replays against Value, not all typed Rust assertions.
+
+[observed] The compact and pretty writers share validation and object
+ordering. Both passed 215,367 document pairs, with output compared as
+bytes and one-byte-short buffers refused. The first standalone assembly
+omitted base_digits from the Display dependency. The compiler accepted
+the missing call and the exponent vector failed (20 passed, 1 failed).
+The runner now includes base_digits and scans every joined unit too.
+All 21 JSON replay tests passed after that correction. Increasing
+object keys in sorted order can require quadratic list traversal.
+The pull reader skips the index altogether.
+
+[observed] A derived struct that ignores an extra field can accept
+1e400, lone surrogates, non-UTF-8 string bytes and deeply nested arrays
+in that field. A Value pre-pass rejects these. ignore.lsrk checks syntax
+and uses a caller stack of one byte per skipped container. It matched
+215,367 IgnoredAny cases. A short stack is a retryable storage refusal.
+
+[observed] The SHA-2 proof includes the data/crypto dispatcher and its
+SHA-384/512 implementation unchanged. That lane normally joins Beam
+std/sha256.lsr after lowering K. Here a private K sha256_digest supplies
+the same fixed array result from the base SHA-256 compressor. Combining
+tab and two-space K sources initially failed at line 108 with mixed
+indentation. The digest unit and generated digest replay now use two
+spaces. The original bodies compare byte-for-byte. All 3,072 digests,
+3,072 dispatches and 3,072 short-buffer refusals matched sha2.
+
+[observed] The bulk replay feeds all 954 distinct literal inputs from
+the packaged serde_json tests through K, comparing the terminal code
+and cursor. Another 100,000 distinct sources exercise the decimal path.
+Each expected binary64 is supplied as eight bytes, without a hash.
+The 115 batches passed each native arm and Wasm. The five upstream Rust
+suites also passed in an isolated Cargo home after fetching the missing
+locked dev dependencies. The derive probe found an internally tagged
+enum can consume an array with a leading tag. This is independently
+checked by oracle/forms.rs along with unknown-field and duplicate cases.
+
+[observed] serde_json’s default release build counts excess integral
+digits and retained fractional digits in i32. The scanner now wraps
+that counter before applying an explicit exponent. It compares the
+arithmetic directly against Rust casts at both signed boundaries and
+uses real million-digit documents in the native oracle. Allocating
+multi-gigabyte test sources on this shared host was avoided. The
+explicit nesting test accepts a full stack of 127 arrays.
+
+### Snapshot 004 verification at dc92ac9b
+
+[observed] Each native arm and Pilot replayed the Tests column. Vectors
+counts Rust-generated test groups, including the bulk batches. Bulk
+also exercises pull, whose mutations are counted in the pull row.
+Approved and residual sites are per target, summed over verification
+units including repeated dependencies. Residual checks remain live.
+The vector Wasm build still fails at line 1370 on LaserArena, with
+the same diagnostic as 003. Hosted vectors passed.
+
+| Module | Vectors | Tests | Mutants refused | Wasm tests | Approved | Residual |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| text | 26 | 28 | 9 | 28 | 241 | 30 |
+| vector | 3 | 4 | 6 | 0 | 221 | 14 |
+| number | 11 | 12 | 5 | 12 | 343 | 138 |
+| order | 3 | 6 | 5 | 6 | 152 | 54 |
+| table | 3 | 4 | 5 | 4 | 79 | 15 |
+| codec | 5 | 6 | 5 | 6 | 132 | 41 |
+| json | 20 | 21 | 9 | 21 | 516 | 277 |
+| digest | 8 | 9 | 7 | 9 | 206 | 17 |
+| radix | 9 | 10 | 5 | 10 | 119 | 11 |
+| cursor | 10 | 11 | 5 | 11 | 140 | 9 |
+| checksum | 5 | 6 | 3 | 6 | 22 | 2 |
+| pull | 86 | 89 | 15 | 89 | 571 | 116 |
+| ignore | 21 | 22 | 6 | 22 | 137 | 41 |
+| bulk | 115 | 115 | 0 | 115 | 344 | 131 |
+| Total | 325 | 343 | 85 | 339 | 3223 | 896 |
+
+[observed] The final native differential matched 278,160 events
+including EOF and 130,597 exact errors over 215,367 inputs, plus
+120,038 direct number cases. The compact, pretty and IgnoredAny
+comparisons reuse the document corpus. All 112 upstream Rust tests
+and 60 derive assertions passed against the pinned oracle. See
+[JSON.md](JSON.md) for the distinction between a Value and a typed
+visitor. This finite corpus cannot certify all inputs or all derives.
+
+[observed] The pull reader needs 540 bytes of caller state. The
+generated native pull.c has no allocation calls. The only undefined
+symbols in its archive from nm -u were bzero and the stack guard
+and failure routine. Ignore uses a separate caller stack. The writers
+require four tape bytes per input byte plus the destination. None
+of the new interfaces transfers ownership of the input.
+
+[observed] All 44 function signatures from 003 are preserved in the
+same files. The import consumer calls 51 functions. There are 13 rung 2
+modules and no assigned Rust files or dependent. At a4758abd the libm
+and TOML lanes have published plans only. No delivery or performance
+claim is made for them. The prior paired compare256 baseline remains
+the lane timing check. Integrated timings, parity and adoption are open.
+No independent review ran under the lane restriction. No language
+change is proposed in this snapshot.

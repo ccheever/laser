@@ -1,0 +1,46 @@
+fn cd_ledger_case(forged: u32, target: bool, spent, count: u32, sequence: u64, states, releases, cancels: Slice[u8]) -> bool:
+	var tickets: Arena[CdTicket]=arena_new(0)
+	var refused: Arena[CdRefused]=arena_new(0)
+	for i in 0..<states.len:
+		let id=as_u64(i)+1
+		var seq: u64=0
+		var to: u64=1
+		if i>=5:
+			seq=id-5
+			to=2
+		if cd_stage(edit tickets:, record_id: id, target: to, work: id, sequence: seq, limit: 10, http: false)!=id: return false
+		if i%5!=0:
+			if not cd_retire(edit tickets:, ticket: id-1, record_id: id-1): return false
+		if cd_ticket_state(tickets:, published: 0, ticket: id, record_id: id)!=4: return false
+	let n=cd_install_tickets(edit tickets:)
+	if n!=states.len or n!=releases.len: return false
+	for i in 0..<n:
+		let id=as_u64(i)+1
+		if cd_ticket_state(tickets:, published: n, ticket: id, record_id: id)!=as_u32(states[i]): return false
+		if cd_take_next(edit tickets:, published: n, flag: 4)!=as_u64(releases[i]): return false
+		if cd_take_next(edit tickets:, published: n, flag: 1)!=id: return false
+		if cd_ticket_work(tickets:, published: n, ticket: id)!=id: return false
+	for i in 0..<cancels.len:
+		if cd_take_next(edit tickets:, published: n, flag: 16)!=as_u64(cancels[i]): return false
+		if cd_take_next(edit tickets:, published: n, flag: 8)!=as_u64(cancels[i]): return false
+	if cd_ticket_state(tickets:, published: n, ticket: 5, record_id: 1)!=forged: return false
+	if (cd_target(tickets:, published: n, ticket: 10, record_id: 10)==2)!=target: return false
+	if not cd_spent(edit tickets:, edit refused:, published: n, ticket: 10, record_id: 10, cause: 8): return false
+	if cd_ticket_state(tickets:, published: n, ticket: 10, record_id: 10)!=spent: return false
+	if refused.len!=count or count!=1: return false
+	let pending=refused.at(0)
+	return pending.sequence==sequence and pending.target==2 and pending.cause==8
+
+pub fn test_cd_ticket_retry() -> bool:
+	var tickets: Arena[CdTicket]=arena_new(0)
+	if cd_stage(edit tickets:, record_id: 20, target: 1, work: 9, sequence: 0, limit: 1, http: true)!=1: return false
+	if cd_stage(edit tickets:, record_id: 21, target: 2, work: 8, sequence: 0, limit: 1, http: true)!=0: return false
+	if not cd_discard(edit tickets:, published: 0): return false
+	if cd_stage(edit tickets:, record_id: 22, target: 3, work: 7, sequence: 0, limit: 1, http: true)!=1: return false
+	let n=cd_install_tickets(edit tickets:)
+	if cd_target(tickets:, published: n, ticket: 1, record_id: 20)!=0: return false
+	if not cd_retire(edit tickets:, ticket: 1, record_id: 22): return false
+	if not cd_discard(edit tickets:, published: n): return false
+	if cd_install_tickets(edit tickets:)!=1: return false
+	if cd_target(tickets:, published: n, ticket: 1, record_id: 22)!=3: return false
+	return cd_take_next(edit tickets:, published: n, flag: 2)==1 and cd_take_next(edit tickets:, published: n, flag: 2)==0

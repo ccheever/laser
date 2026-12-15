@@ -5,7 +5,7 @@ g=$(cd "$(dirname "$0")" && pwd -P)
 mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
 export CARGO_TARGET_DIR=$(realpath "$CARGO_TARGET_DIR") LASER_CACHE_DIR=$(realpath "$LASER_CACHE_DIR")
 export LASER=$(command -v "$LASER") LASER_LEAN_CHECK=$(command -v "$LASER_LEAN_CHECK")
-export PYTHONDONTWRITEBYTECODE=1
+export PYTHONDONTWRITEBYTECODE=1 RUST_TEST_THREADS=4
 if [[ ${1:-check} != build ]]; then export RUST_TREE=$(realpath "${RUST_TREE:?}"); fi
 w=$(mktemp -d "$CARGO_TARGET_DIR/pages.XXXXXXXX")
 export TMPDIR="$w"
@@ -24,19 +24,49 @@ done
 "$LASER" build pages.lsrk --release --lean --target=wasm32 -o pages.wasm
 if [[ ${1:-check} == build ]]; then exit 0; fi
 cd "$RUST_TREE/game"
+cp core/src/paged_index.rs "$w/reference.rs"
+if [[ ${1:-check} == bench ]]; then
+    cargo build --offline --locked -p exact-game-core --release --message-format=json > "$w/release.jsonl"
+    mapfile -t libs < <(python3 "$g/oracle/deps.py" "$w/release.jsonl")
+    cp "$g/oracle/bench.rs" "$w"
+    PAGES_ABI="$w/abi/pages.rs" rustc --edition 2021 -O -C overflow-checks=yes -C debug-assertions=no \
+        "${libs[@]}" -Lnative="$w" -lstatic=pages "$w/bench.rs" -o "$w/bench"
+    cd "$w"
+    python3 "$g/oracle/bench.py" | tee "$g/bench.csv"
+    exit 0
+fi
 cargo build --offline --locked -p exact-game-core --message-format=json > "$w/cargo.jsonl"
 mapfile -t libs < <(python3 "$g/oracle/deps.py" "$w/cargo.jsonl")
 cd "$w"
 python3 "$g/oracle/registration.py" "$RUST_TREE/game/core/tests/paged/registration.rs"
 cd "$RUST_TREE/game"
+python3 "$g/oracle/cases.py" "$w"
+cmp "$w/inputs.txt" "$g/oracle/inputs.txt"
+rustc --edition 2021 "${libs[@]}" --extern exact_game_core="$CARGO_TARGET_DIR/debug/libexact_game_core.rlib" "$g/oracle/order.rs" -o "$w/order"
+cp "$g/oracle/index.rs" "$g/oracle/maps.rs" "$w"
+CARGO_PKG_NAME=exact-game-core rustc --test --edition 2021 -C opt-level=1 -C debug-assertions=yes -C overflow-checks=yes \
+    "${libs[@]}" --extern exact_game_core="$CARGO_TARGET_DIR/debug/libexact_game_core.rlib" "$w/cases.rs" -o "$w/cases"
+"$w/cases" --test-threads=2 > "$w/cases.log"
+tail -2 "$w/cases.log"
+rustc --edition 2021 "${libs[@]}" --extern exact_game_core="$CARGO_TARGET_DIR/debug/libexact_game_core.rlib" "$w/maps.rs" -o "$w/maps"
+rustc --edition 2021 "${libs[@]}" "$w/index.rs" -o "$w/index"
 CARGO_PKG_NAME=exact-game-core rustc --edition 2021 "${libs[@]}" \
     --extern exact_game_core="$CARGO_TARGET_DIR/debug/libexact_game_core.rlib" "$w/registration.rs" -o "$w/record"
 cd "$w"
 ./record > registration.txt
+./order > order.bin
+cmp order.bin "$g/oracle/order.bin"
+./index > index.bin
+./maps > maps.bin
+cmp maps.bin "$g/oracle/maps.bin"
+node "$g/oracle/wasm.mjs" | tee wasm.log
+cmp registration.txt "$g/oracle/registration.txt"
+cmp index.bin "$g/oracle/index.bin"
 python3 "$g/oracle/generate.py" > vectors.lsrk
-cat pages.lsrk vectors.lsrk > tests.lsrk
+cat pages.lsrk "$g/oracle/replay.lsrk" "$g/oracle/map_replay.lsrk" "$g/oracle/edges.lsrk" "$g/oracle/order.lsrk" vectors.lsrk > tests.lsrk
 "$LASER" test tests.lsrk | tee tests.log
-sed '/gc_pages_has(ids: .*id:):/s/): return i$/): return declared.len/' tests.lsrk > skipped.lsrk
-if "$LASER" test skipped.lsrk > mutation.log 2>&1; then exit 1; fi
-grep 'test_gc_pages_validation_' mutation.log
+python3 "$g/oracle/mutate.py" "$g" | tee mutations.log
+( source "$g/oracle/numeric.sh" )
+( source "$g/oracle/store.sh" )
+( source "$g/oracle/adapter/check.sh" )
 python3 "$g/oracle/evidence.py" "$g"

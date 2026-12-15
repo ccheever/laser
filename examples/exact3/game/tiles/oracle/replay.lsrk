@@ -1,0 +1,49 @@
+fn gt_replay_edit(edit store: FixedArray[i32,4092],edit used: u32,x,y,value: i32,count: u32,solid,platform: bool) -> bool:
+	let pos=gt_find(rows: store.as_slice().take(used),x: gt_chunk(x),y: gt_chunk(y))
+	let status=gt_set(edit rows: store.as_mut_slice(),used:,pos:,x:,y:,value:)
+	if status==2: used+=66
+	let rows=store.as_slice().take(used)
+	let cell=gt_get(rows:,x:,y:)
+	return status<=3 and cell==value and gt_count(rows)==count and gt_solid(cell)==solid and gt_platform(cell)==platform
+
+fn gt_replay_text(text: Slice[u8],book: Slice[u32],x,y,right,top: i32,code: i64,chunks: u32,expected: Slice[u8]) -> bool:
+	facets fuel
+	var writes: FixedArray[i32,4608]=fixed_new()
+	let n=gt_parse(x:,y:,text:,book:,edit writes: writes.as_mut_slice())
+	if n<0 or code!=0: return n== -code
+	var store: FixedArray[i32,660]=fixed_new()
+	var used: u32=0
+	let limit=as_u32(n)/3
+	for i in 0..<limit:
+		let v=writes[i*3+2]
+		if v==0: continue
+		let a=writes[i*3]
+		let b=writes[i*3+1]
+		let pos=gt_find(rows: store.as_slice().take(used),x: gt_chunk(a),y: gt_chunk(b))
+		let status=gt_set(edit rows: store.as_mut_slice(),used:,pos:,x: a,y: b,value: v)
+		if status==2: used+=66
+		if status!=2 and status!=3: return false
+	if used!=chunks*66: return false
+	var buf: FixedArray[u8,1600]=fixed_new()
+	let size=gt_spell(rows: store.as_slice().take(used),x:,y:,right:,top:,book:,edit dst: buf.as_mut_slice())
+	if size!=as_i64(expected.len): return false
+	for i in 0..<expected.len:
+		if buf[i]!=expected[i]: return false
+	return true
+
+pub fn test_refusals() -> bool:
+	var a: FixedArray[i32,3]=fixed_new()
+	a[0]=77
+	if gt_set(edit rows: a.as_mut_slice(),used: 0,pos: 0,x: 1,y: 2,value: 1)!=1: return false
+	if gt_set(edit rows: a.as_mut_slice(),used: 0,pos: 0,x: 1,y: 2,value: 1048576)!=402: return false
+	if gt_set(edit rows: a.as_mut_slice(),used: 1,pos: 0,x: 1,y: 2,value: 1)!=400: return false
+	var book: FixedArray[u32,2]=fixed_new()
+	if gt_parse(x: 0,y: 0,text: b"\xff",book: book.as_slice(),edit writes: a.as_mut_slice())!= -5: return false
+	return a[0]==77
+
+fn gt_replay_query(op: u32,flags: i32,x,y,h,dx,dy,limit: f32,edit state: Slice[i32]) -> u32:
+	var rows: FixedArray[i32,66]=fixed_new()
+	for i in 2..<10: rows[i]=1+flags*65536
+	var shape: FixedArray[u64,1]=fixed_new()
+	let zero: f32=0.0
+	return gt_query(rows: rows.as_slice(),placed: shape.as_slice().take(0),seeds: 0,op:,x:,y:,hx: h,hy: h,dx:,dy:,dz: zero,limit:,edit state:)

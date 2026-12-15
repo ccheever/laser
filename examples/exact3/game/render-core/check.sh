@@ -14,4 +14,24 @@ echo "Build and logs in $work"
 mkdir "$work/bin"
 if command -v llvm-ar >/dev/null; then ln -s "$(command -v llvm-ar)" "$work/bin/ar"; fi
 export PATH="$work/bin:$HOME/.bun-1.4.5/bin:$PATH"
-python3 oracle/schedule/check.py "$work" "${1:-check}"
+mode=${1:-check}
+case "$mode" in
+    profile|bench) exec python3 oracle/schedule/check.py "$work" "$mode" ;;
+    check|build) ;;
+    *) echo "usage: ./check.sh [check|build|bench|profile]" >&2; exit 2 ;;
+esac
+python3 oracle/imports.py "$work"
+failed=0
+python3 oracle/join.py "$work" "$mode" || failed=1
+python3 oracle/schedule/check.py "$work" "$mode" || failed=1
+if [[ "$failed" == 1 ]]; then exit 1; fi
+if [[ "$mode" == check ]]; then
+    python3 - "$work" <<'END'
+from pathlib import Path
+import sys, json
+work=Path(sys.argv[1])
+report=json.loads((work/'schedule.json').read_text())
+report['joined']=json.loads((work/'joined.json').read_text())
+Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+END
+fi

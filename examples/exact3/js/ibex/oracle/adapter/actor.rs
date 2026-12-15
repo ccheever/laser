@@ -68,11 +68,80 @@ fn advance_clock_ms() {
 }
 
 fn begin_shutdown() {
-    self.state = ActorState::ShuttingDown;
     let n = crate::k::ibx_shutdown(&mut self.clock, &mut self.slots).unwrap();
     self.labels.clear();
     self.slots.clear();
     self.engine = None;
-    self.state = ActorState::Closed;
+    assert!(crate::k::ibx_actor_closed(&mut self.clock).unwrap());
     n as usize
+}
+fn new() {
+    let mut engine = IbexEngine::new(config)?;
+    let mut clock = [0; 6];
+    let tag = match mode {
+        ExecutionMode::StatefulActor => 0,
+        ExecutionMode::DrivenVerify => 1,
+        ExecutionMode::StatelessCall => 2,
+        ExecutionMode::BuildBake => 3,
+    };
+    match crate::k::ibx_open_actor(&mut clock, tag, account_partition_epoch).unwrap() {
+        1 => engine.set_fixed_now_ms(Some(0)),
+        0 => (),
+        _ => unreachable!(),
+    }
+    let mut keys = Vec::new();
+    for raw in allowed_origins {
+        let key = ibx_key(&raw);
+        let used = keys.len();
+        keys.resize(used + key.len() + 4, 0);
+        let end = crate::k::ibx_insert_origin(&mut keys, used as u32, &key).unwrap();
+        if end == 0 {
+            return Err(RuntimeFault::BadArguments {
+                detail: format!("invalid allowed origin: {raw}"),
+            });
+        }
+        keys.truncate(end as usize);
+    }
+    Ok(Self {
+        engine: Some(engine),
+        keys,
+        clock,
+        slots: Vec::new(),
+        labels: Vec::new(),
+    })
+}
+fn account_partition_epoch() {
+    crate::k::ibx_actor_meta(&self.clock, 5).unwrap()
+}
+fn mode() {
+    match crate::k::ibx_actor_meta(&self.clock, 3).unwrap() {
+        0 => ExecutionMode::StatefulActor,
+        1 => ExecutionMode::DrivenVerify,
+        2 => ExecutionMode::StatelessCall,
+        3 => ExecutionMode::BuildBake,
+        _ => unreachable!(),
+    }
+}
+fn state() {
+    match crate::k::ibx_actor_meta(&self.clock, 4).unwrap() {
+        0 => ActorState::Running,
+        1 => ActorState::ShuttingDown,
+        2 => ActorState::Closed,
+        _ => unreachable!(),
+    }
+}
+fn check_origin_grant() {
+    let key = ibx_key(url);
+    match crate::k::ibx_grant(self.clock[3], &self.keys, &key).unwrap() {
+        0 => Ok(()),
+        1 => Err(RuntimeFault::ForbiddenGlobal {
+            name: format!("fetch({})", String::from_utf8(key).unwrap()),
+        }),
+        2 => Err(RuntimeFault::ForbiddenGlobal {
+            name: "fetch".into(),
+        }),
+        _ => Err(RuntimeFault::BadArguments {
+            detail: format!("invalid URL origin: {url}"),
+        }),
+    }
 }

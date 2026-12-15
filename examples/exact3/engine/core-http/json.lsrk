@@ -166,7 +166,8 @@ pub fn http_name(names: Slice[u8], ends: Slice[u32], value: Slice[u8]) -> u32:
 // Token request codes 10..15 select a string, number, true, false,
 // null or array byte. Punctuation is consumed directly by the driver.
 @export_abi
-pub fn http_value(kind, c, phase, count, maximum: u32) -> u32:
+pub fn http_value(kind, c, maximum: u32, edit array: Slice[u32]) -> u32:
+	let phase=array[0]
 	if kind==1:
 		if c==116: return 12
 		return 13
@@ -175,12 +176,15 @@ pub fn http_value(kind, c, phase, count, maximum: u32) -> u32:
 	if kind==6: return 14
 	if phase==0:
 		if c!=91: return HTTP_BAD
+		array[0]=1
 		return 16
 	if phase!=3 and c==93: return 17
 	if phase==2:
 		if c!=44: return HTTP_BAD
+		array[0]=3
 		return 18
-	if count>=maximum: return HTTP_BAD
+	if array[1]>=maximum: return HTTP_BAD
+	array[0]=4
 	return 15
 
 @export_abi
@@ -233,3 +237,84 @@ pub fn http_literal(kind: u32, edit dst: Slice[u8]) -> u32:
 	if kind==14: off=9
 	for i in 0..<len: dst[i]=words[off+i]
 	return len
+
+// Decide whether the iterator may be polled before acquiring lookahead.
+// This matters for side-effecting and input-metered iterators.
+@export_abi
+pub fn http_skip_gate(base: u32, stack: Slice[u32]) -> u32:
+	if stack[1]==4 and stack[0]==0: return HTTP_END
+	if stack[1]==0 and base+stack[0]>=64: return HTTP_DEPTH
+	return HTTP_MORE
+
+@export_abi
+pub fn http_string_poll(consumed, limit: u64) -> bool:
+	return consumed==0 or consumed<limit
+
+@export_abi
+pub fn http_bound(n, added, maximum: u64, name: bool) -> u32:
+	if http_room(n:, added:, maximum:): return HTTP_END
+	if name: return HTTP_MORE
+	return HTTP_BAD
+
+// Zero means no outstanding lookahead. Encode EOF as 257 in the slot
+// and return 257 only as a request to pull from the iterator.
+@export_abi
+pub fn http_cursor(action, byte: u32, edit cursor: Slice[u64]) -> u32:
+	if action==1: cursor[0]=as_u64(byte)+1
+	if cursor[0]==0: return 257
+	let c=as_u32(cursor[0]-1)
+	if action==2:
+		cursor[0]=0
+		if c!=HTTP_EOF: cursor[1]+=1
+	return c
+
+// 257 starts a literal without polling the iterator for an empty tail.
+@export_abi
+pub fn http_word(tailbytes: Slice[u8], c: u32, edit pos: Slice[u32]) -> u32:
+	let i=pos[0]
+	if i==tailbytes.len: return HTTP_END
+	if c==257: return HTTP_MORE
+	let step=http_token(op: 5, c:, wanted: as_u32(tailbytes[i]))
+	if step!=9: return step
+	pos[0]=i+1
+	if i+1==tailbytes.len: return 9
+	return 8
+
+// Buffer state is [used, discarded]. A long name is still validated
+// to the end. On 6, request more space and retry the identical chunk.
+@export_abi
+pub fn http_append(part: Slice[u8], maximum: u64, name: bool, edit buf: Slice[u8], edit st: Slice[u32]) -> u32:
+	if st[1]!=0: return HTTP_MORE
+	let n=st[0]
+	let result=http_bound(n: as_u64(n), added: as_u64(part.len), maximum:, name:)
+	if result==0: st[1]=1
+	if result!=1: return result
+	if n>buf.len or part.len>buf.len-n: return 6
+	for i in 0..<part.len: buf[n+i]=part[i]
+	st[0]=n+part.len
+	return HTTP_END
+
+@export_abi
+pub fn http_inline(name: bool, maximum: u64) -> bool:
+	return name and maximum<=32
+
+@export_abi
+pub fn http_byte(value: u64, edit array: Slice[u32], edit buf: Slice[u8]) -> u32:
+	let n=array[1]
+	if array[0]!=4 or value>255: return HTTP_BAD
+	if n>=buf.len: return 6
+	buf[n]=as_u8(as_u32(value))
+	array[1]=n+1
+	array[0]=2
+	return HTTP_END
+
+@export_abi
+pub fn http_peak(prior, capacity: u64) -> u64:
+	if capacity>prior: return capacity
+	return prior
+
+@export_abi
+pub fn http_seed(enabled: bool, hint: u64, cursor: Slice[u64]) -> u64:
+	if not enabled: return 0
+	if cursor[0]!=0 and cursor[0]<=256: return hint+1
+	return hint

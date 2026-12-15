@@ -6,7 +6,11 @@ mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
 export CARGO_TARGET_DIR=$(realpath "$CARGO_TARGET_DIR") LASER_CACHE_DIR=$(realpath "$LASER_CACHE_DIR")
 export TMPDIR=$(mktemp -d "$CARGO_TARGET_DIR/motion.XXXXXXXX") PYTHONDONTWRITEBYTECODE=1
 echo "Results in $TMPDIR"
-export compiler_pin=${COMPILER_PIN:-$(cat "$KPORT/compiler-pin")}
+if [[ -f ${KPORT:-.}/compiler-pin ]]; then
+    export compiler_pin=$(cat "$KPORT/compiler-pin")
+else
+    export compiler_pin=${COMPILER_PIN:-binary-sha256-$(sha256sum "$LASER" | cut -d" " -f1)}
+fi
 cd "$here"
 cat ../vendor/game/data/text.lsrk vendor/math/{types,shader_fns,shaders/expand}.lsrk oracle/expand.lsrk > "$TMPDIR/expand.lsrk"
 (cd "$TMPDIR"
@@ -22,26 +26,20 @@ done
 "$LASER" build motion.lsrk --lean --release --emit-abi abi --static-lib libmotion.a
 "$LASER" build motion.lsrk --lean --release --target=wasm32 -o motion.wasm
 if [[ ${1:-} == build ]]; then exit 0; fi
-cd "${RUST_TREE:?}/game"
-cargo build --offline --locked -p exact-game-core --message-format=json > "$TMPDIR/cargo.jsonl"
-mapfile -t libs < <(python3 -c 'import json,sys,os; print(*sorted({"-Ldependency="+os.path.dirname(p) for a in map(json.loads,sys.stdin) for p in a.get("filenames",[])}),sep="\n")' < "$TMPDIR/cargo.jsonl")
-sed -n '/^use /,/^fn track_at_gives/{ /^#\[test\]/d; /^fn track_at_gives/d; p; }' core/tests/sampling.rs > "$TMPDIR/inputs.rs"
-cp "$here/oracle/record.rs" "$TMPDIR"
-rustc --edition 2021 -Awarnings --extern exact_game_core="$CARGO_TARGET_DIR/debug/libexact_game_core.rlib" \
-    "${libs[@]}" "$TMPDIR/record.rs" -o "$TMPDIR/record"
-cd "$TMPDIR"
-./record
-if [[ ${1:-} == bench ]]; then
-    cd "$RUST_TREE/game"
-    cargo build --offline --locked --release -p exact-game-core --message-format=json > "$TMPDIR/cargo.jsonl"
-    mapfile -t libs < <(python3 -c 'import json,sys,os; print(*sorted({"-Ldependency="+os.path.dirname(p) for a in map(json.loads,sys.stdin) for p in a.get("filenames",[])}),sep="\n")' < "$TMPDIR/cargo.jsonl")
-    MOTION_ABI="$TMPDIR/abi/motion.rs" rustc --edition 2021 -O -C overflow-checks=yes -C codegen-units=1 \
-        --extern exact_game_core="$CARGO_TARGET_DIR/release/libexact_game_core.rlib" "${libs[@]}" \
-        -Lnative="$TMPDIR" -lstatic=motion "$here/oracle/bench.rs" -o "$TMPDIR/bench"
-    cd "$TMPDIR"
-    exec python3 "$here/oracle/bench.py"
-fi
-python3 "$here/oracle/replay.py" | tee replay.log
-node "$here/oracle/wasm.mjs" | tee wasm.log
-python3 "$here/oracle/mutate.py" | tee mutations.log
+source "$here/oracle/record.sh"
+python3 "$here/oracle/bells.py" > bells.log 2>&1 &
+bells=$!
+python3 "$here/oracle/phase.py" > phases.log 2>&1 &
+phases=$!
+failed=0
+python3 "$here/oracle/replay.py" | tee replay.log || failed=1
+node "$here/oracle/wasm.mjs" | tee wasm.log || failed=1
+python3 "$here/oracle/mutate.py" | tee mutations.log || failed=1
+wait "$phases" || failed=1
+cat phases.log
+wait "$bells" || failed=1
+cat bells.log
+python3 "$here/oracle/edges.py" | tee edges.log || failed=1
+bash "$here/oracle/adapter/test.sh"
+(( failed == 0 )) || exit 1
 python3 "$here/oracle/evidence.py"

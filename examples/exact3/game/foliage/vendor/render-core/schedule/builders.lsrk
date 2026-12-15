@@ -1,0 +1,162 @@
+from "types.lsrk" import RcScheduledPass, RcPassTarget, RcTile
+
+// Name ids 1 and 2 are reserved by the renderer for its two default passes.
+@export_abi
+pub fn rc_scheduled_pass_color() -> RcScheduledPass:
+	facets no_gc
+	certify no_alloc, no_trap
+	return RcScheduledPass(name: 1, role: 0, camera: 0, matrix: 0, target: 0, target_name: 0, width: 0, height: 0, has_color: 1, red: 0, green: 0, blue: 0, alpha: 1065353216, clear_depth: 1, color_only: 0, reads: 0, read_count: 0, pipeline: 0, ordinal: 0, has_depth_from: 0, depth_from: 0, depth_name: 0, depth_width: 0, depth_height: 0, encoded_only: 0, has_tile: 0, x: 0, y: 0, tile_width: 0, tile_height: 0, clear_only: 0)
+
+@export_abi
+pub fn rc_scheduled_pass_depth_only() -> RcScheduledPass:
+	facets no_gc
+	certify no_alloc, no_trap
+	var p=rc_scheduled_pass_color()
+	p.name=2
+	p.role=1
+	p.has_color=0
+	p.alpha=0
+	return p
+
+@export_abi
+pub fn rc_scheduled_pass_clear(edit p: RcScheduledPass, present, depth: u8, red, green, blue, alpha: u32) -> bool:
+	facets no_gc
+	certify no_alloc, no_trap
+	if present>1 or depth>1: return false
+	p.has_color=present
+	p.clear_depth=depth
+	p.red=red
+	p.green=green
+	p.blue=blue
+	p.alpha=alpha
+	return true
+
+@export_abi
+pub fn rc_scheduled_pass_reads(edit p: RcScheduledPass, first, count: u32) -> bool:
+	facets no_gc
+	certify no_alloc, no_trap
+	p.reads=first
+	p.read_count=count
+	return true
+
+@export_abi
+pub fn rc_schedule() -> RcScheduledPass:
+	facets no_gc
+	return rc_scheduled_pass_color()
+
+@export_abi
+pub fn rc_scheduled_pass_named(edit p: RcScheduledPass, name: u32) -> bool:
+	facets no_gc
+	p.name=name
+	return true
+
+@export_abi
+pub fn rc_scheduled_pass_camera(edit p: RcScheduledPass, matrix: u32) -> bool:
+	facets no_gc
+	p.camera=1
+	p.matrix=matrix
+	return true
+
+@export_abi
+pub fn rc_scheduled_pass_screen(edit p: RcScheduledPass) -> bool:
+	facets no_gc
+	p.camera=2
+	p.matrix=0
+	return true
+
+@export_abi
+pub fn rc_scheduled_pass_target(edit p: RcScheduledPass, target: RcPassTarget) -> bool:
+	facets no_gc
+	if target.tag>3: return false
+	p.target=target.tag
+	p.target_name=target.name
+	p.width=target.width
+	p.height=target.height
+	return true
+
+@export_abi
+pub fn rc_scheduled_pass_color_only(edit p: RcScheduledPass) -> bool:
+	facets no_gc
+	p.color_only=1
+	return true
+
+@export_abi
+pub fn rc_scheduled_pass_depth_from(edit p: RcScheduledPass, target: RcPassTarget) -> bool:
+	facets no_gc
+	if target.tag>3: return false
+	p.has_depth_from=1
+	p.depth_from=target.tag
+	p.depth_name=target.name
+	p.depth_width=target.width
+	p.depth_height=target.height
+	p.clear_depth=0
+	return true
+
+@export_abi
+pub fn rc_scheduled_pass_encoded_only(edit p: RcScheduledPass) -> bool:
+	facets no_gc
+	p.encoded_only=1
+	return true
+
+@export_abi
+pub fn rc_scheduled_pass_tile(edit p: RcScheduledPass, rect: RcTile) -> bool:
+	facets no_gc
+	p.has_tile=1
+	p.x=rect.x
+	p.y=rect.y
+	p.tile_width=rect.width
+	p.tile_height=rect.height
+	return true
+
+@export_abi
+pub fn rc_scheduled_pass_clear_only(edit p: RcScheduledPass) -> bool:
+	facets no_gc
+	p.clear_only=1
+	return true
+
+@export_abi
+pub fn rc_scheduled_pass_effect(edit p: RcScheduledPass, ordinal: u32) -> bool:
+	facets no_gc
+	p.pipeline=1
+	p.ordinal=ordinal
+	return true
+
+// Reject an absent effect before validating the pipeline. Leave the previous tag intact.
+@export_abi
+pub fn rc_scheduled_pass_step(edit p: RcScheduledPass, pipeline: u32) -> u32:
+	facets no_gc
+	if p.pipeline==0: return 1
+	if pipeline>4294967293: return 2
+	p.pipeline=pipeline+2
+	return 0
+
+// A negative result represents None without excluding the last u32 ordinal.
+@export_abi
+pub fn rc_scheduled_pass_effect_ordinal(pipeline, ordinal: u32) -> i64:
+	facets no_gc
+	if pipeline==0: return -1
+	return as_i64(ordinal)
+
+@export_abi
+pub fn rc_pass_step(pipeline: u32) -> i64:
+	facets no_gc
+	if pipeline<2: return -1
+	return as_i64(pipeline-2)
+
+// One crossing for the depth builder chain in phases.rs. The phases owner
+// still chooses the order of passes and which tiled pass clears depth.
+@export_abi
+pub fn rc_fitted_pass(name, matrix, width, height: u32, tiled, clear: bool, rect: RcTile) -> RcScheduledPass:
+	facets no_gc
+	certify no_alloc, no_trap
+	var p=rc_scheduled_pass_depth_only()
+	let named=rc_scheduled_pass_named(edit p:, name:)
+	let target=RcPassTarget(tag: 1, name:, width:, height:)
+	let targeted=rc_scheduled_pass_target(edit p:, target:)
+	let moved=rc_scheduled_pass_camera(edit p:, matrix:)
+	if tiled:
+		var depth: u8=0
+		if clear: depth=1
+		let cleared=rc_scheduled_pass_clear(edit p:, present: 0, depth:, red: 0, green: 0, blue: 0, alpha: 0)
+		let placed=rc_scheduled_pass_tile(edit p:, rect:)
+	return p
