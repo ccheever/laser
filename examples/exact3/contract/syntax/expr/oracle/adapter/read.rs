@@ -127,7 +127,10 @@ impl Parser<'_>{
                     4=>{
                         let name=stream.word(i);
                         let args=Vec::<Expr>::read(&d,a[2].into());
-                        let message=crate::idioms::method_form(&name,&args);
+                        let first=if let Some(Expr::Ident(v,_))=args.first(){Some(v.as_bytes())}else{None};
+                        let mut text=vec![0;name.len()*2+first.map_or(0,|v|v.len())+160];
+                        let size=syntax_ffi::cs_method_form(name.as_bytes(),args.len() as u32,first.is_some(),first.unwrap_or(b""),&mut text).unwrap();
+                        let message=String::from_utf8(text[..size as usize].to_vec()).unwrap();
                         let mut edits=vec![0;9];
                         let mut dst=vec![0;name.len()+16];
                         let n=syntax_ffi::cs_ex_edits(&stream.0,&stream.1,i,a[3],args.len() as u32,&mut edits,&mut dst).unwrap();
@@ -151,4 +154,33 @@ impl Parser<'_>{
 }
 impl Read for (String, Vec<Node>) {
     fn read(d:&Store,id:u64)->Self {let a=d.row(id,185).1;(String::read(d,a[0]),Vec::read(d,a[1]))}
+}
+impl Parser<'_>{
+    pub(super) fn suffix(&mut self,value:Expr)->R<Expr>{
+        let Expr::Number(n,mut at)=value else{return Ok(value)};
+        let stream=self.stream.get_or_init(||Stream::new(&self.tokens));
+        let mut dst=[0;360];
+        let size=syntax_ffi::cs_ex_suffix(&stream.0,&stream.1,self.pos as u32,n.to_bits(),at.line,at.col,at.end_col,&mut dst).unwrap();
+        if size==0{return Ok(value)}
+        at.end_col=self.next().span.end_col;
+        Ok(Expr::Str(String::from_utf8(dst[..size as usize].to_vec()).unwrap(),at))
+    }
+}
+impl Parser<'_>{
+    pub(super) fn request(&mut self,mode:u32,q:&mut [u32],arg:&str)->R<u32>{
+        let stream=self.stream.get_or_init(||Stream::new(&self.tokens));
+        q[0]=self.pos as u32;
+        let mut msg=vec![0;1024+stream.1.len()*2+arg.len()];
+        let r=syntax_ffi::cs_ex_next(mode,&stream.0[..self.tokens.len()*11],&stream.1,arg.as_bytes(),q,&mut msg).unwrap();
+        self.pos=q[0] as usize;
+        if q[28]!=0 {
+            use crate::cst::SyntaxKind::*;
+            self.cst.as_mut().unwrap().record(q[29],q[30],match q[28]{
+                2=>BraceBlock,8=>SlashdashItem,21=>ParenArgs,22=>Attr,26=>MediaBlock,27=>OptionalType,_=>unreachable!()
+            });
+        }
+        if r.status!=0{return Err(SyntaxError{id:refusal(r.status),span:Span::at(q[23],q[24],q[25],q[26]),
+            message:String::from_utf8(msg[..q[27] as usize].to_vec()).unwrap()})}
+        Ok(r.value)
+    }
 }

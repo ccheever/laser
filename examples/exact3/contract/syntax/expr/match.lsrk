@@ -39,7 +39,7 @@ fn cs_ex_match(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: Cs
       if not slate:
         let _=cs_p_skip_newlines(edit p:, tokens:)
         let _=cs_p_eat_punct(edit p:, tokens:, text:, word: b",")
-      let sm=f.saved
+      let sm=tokens[f.saved*11+5]
       let _=cs_ex_restore(edit p:, edit x:, edit f:)
       let _=cs_ex_finish(edit p:, tokens:, text:, edit x:, edit events:, mark: sm, kind: 8)
     else:
@@ -104,7 +104,7 @@ fn cs_ex_match(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: Cs
         let _=cs_p_next(edit p:, tokens:)
   else:
     if cs_ex_is(tokens:, text:, i: p.pos, word: b"/-"):
-      let raw=tokens[p.pos*11+5]
+      let raw=p.pos
       let _=cs_ex_discard(p:, x:, edit f:, mark: raw)
       p.pos=p.pos+1
     f.index=p.pos

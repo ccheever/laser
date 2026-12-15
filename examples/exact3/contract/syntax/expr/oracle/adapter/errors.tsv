@@ -27,3 +27,7 @@
 205 syntax-bad-number
 206 syntax-bad-escape
 207 syntax-unterminated-string
+120 syntax-enum-variant
+121 syntax-enum-empty
+122 syntax-media-unsupported
+123 syntax-legacy-brace-block

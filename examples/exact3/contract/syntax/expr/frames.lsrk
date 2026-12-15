@@ -47,13 +47,16 @@ record CsExFrame:
   bound: u32
   cst: u32
   strict: u32
+  floor: u32
+  names: u32
+  last: u32
 
 fn cs_ex_frame(start, prec: u32) -> CsExFrame:
-  return CsExFrame(start:, prec:, state: 0, left: CS_NONE, below: 0, op: 0, mark: 0, key: CS_NONE, index: 0, mode: 0, args: 0, first: CS_NONE, second: CS_NONE, third: CS_NONE, saved: CS_NONE, logs: 0, occ: 0, seq: 0, resume: 0, bound: 0, cst: 0, strict: 0)
+  return CsExFrame(start:, prec:, state: 0, left: CS_NONE, below: 0, op: 0, mark: 0, key: CS_NONE, index: 0, mode: 0, args: 0, first: CS_NONE, second: CS_NONE, third: CS_NONE, saved: CS_NONE, logs: 0, occ: 0, seq: 0, resume: 0, bound: 0, cst: 0, strict: 0, floor: 0, names: 0, last: 0)
 
 fn cs_ex_suspend(edit x: CsEx, edit stk: Slice[u32], f: CsExFrame) -> bool:
   let i=x.top
-  if i>stk.len or stk.len-i<22:
+  if i>stk.len or stk.len-i<25:
     let _=cs_ex_full(edit x:)
     return false
   stk[i+0]=f.start
@@ -78,23 +81,27 @@ fn cs_ex_suspend(edit x: CsEx, edit stk: Slice[u32], f: CsExFrame) -> bool:
   stk[i+19]=f.bound
   stk[i+20]=f.cst
   stk[i+21]=f.strict
-  x.top=i+22
+  stk[i+22]=f.floor
+  stk[i+23]=f.names
+  stk[i+24]=f.last
+  x.top=i+25
   return true
 
 fn cs_ex_resume(edit x: CsEx, edit stk: Slice[u32]) -> CsExFrame:
-  let i=x.top-22
+  let i=x.top-25
   x.top=i
-  return CsExFrame(start: stk[i+0], prec: stk[i+1], state: stk[i+2], left: stk[i+3], below: stk[i+4], op: stk[i+5], mark: stk[i+6], key: stk[i+7], index: stk[i+8], mode: stk[i+9], args: stk[i+10], first: stk[i+11], second: stk[i+12], third: stk[i+13], saved: stk[i+14], logs: stk[i+15], occ: stk[i+16], seq: stk[i+17], resume: stk[i+18], bound: stk[i+19], cst: stk[i+20], strict: stk[i+21])
-
+  return CsExFrame(start: stk[i+0], prec: stk[i+1], state: stk[i+2], left: stk[i+3], below: stk[i+4], op: stk[i+5], mark: stk[i+6], key: stk[i+7], index: stk[i+8], mode: stk[i+9], args: stk[i+10], first: stk[i+11], second: stk[i+12], third: stk[i+13], saved: stk[i+14], logs: stk[i+15], occ: stk[i+16], seq: stk[i+17], resume: stk[i+18], bound: stk[i+19], cst: stk[i+20], strict: stk[i+21], floor: stk[i+22], names: stk[i+23], last: stk[i+24])
 fn cs_ex_discard(p: CsParser, x: CsEx, edit f: CsExFrame, mark: u32) -> bool:
   f.saved=mark
   f.logs=x.logs
+  f.names=p.names
   f.occ=p.expression_ranges
   f.seq=p.opt_seq
   return true
 
 fn cs_ex_restore(edit p: CsParser, edit x: CsEx, edit f: CsExFrame) -> bool:
   x.logs=f.logs
+  p.names=f.names
   p.expression_ranges=f.occ
   p.opt_seq=f.seq
   f.saved=CS_NONE

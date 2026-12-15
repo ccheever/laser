@@ -47,3 +47,44 @@ file.write_text(s[:a]+'''{
     let mut dst=[0;350];
     let n=syntax_ffi::cs_ex_format(n.to_bits(),&mut dst).unwrap();
     String::from_utf8(dst[..n as usize].to_vec()).unwrap()'''+s[b:])
+method('expr','arrow','self.via_k(5,self.pos)')
+method('expr','record_expression','''let mut range=[0;2];
+        let count=self.expression_ranges.len().try_into().unwrap();
+        let id=syntax_ffi::cs_ex_occurrence(expr.expression_id().map_or(0,|v|v.get()),count,start as u32,self.pos as u32,&mut range).unwrap();
+        let pair=(self.tokens[range[0] as usize].span,self.tokens[range[1] as usize].span);
+        if id>count {
+            self.expression_ranges.push(pair);
+            expr.mark_expression(std::num::NonZeroU32::new(id).unwrap());
+        } else {self.expression_ranges[id as usize-1]=pair;}
+        #[cfg(test)] {self.expression_work+=1;}''')
+method('vnext','apply_physical_unit','self.suffix(value)')
+def retain(mod,names,extra=''):
+    file=p/(mod+'.rs')
+    s=file.read_text()
+    methods=[]
+    for name in names.split():
+        i=s.index('    pub(super) fn '+name+'(')
+        j=s.index('\n    }',i)+6
+        methods.append(s[i:j])
+    tests=s[s.index('#[cfg(test)]\nmod '):] if '#[cfg(test)]\nmod ' in s else ''
+    file.write_text('use super::*;\n'+extra+"\nimpl Parser<'_>{\n"+'\n'.join(methods)+'\n}\n'+tests)
+retain('expr','record_expression expr built arrow arrow_ahead arrow_params')
+retain('enums','id_type parse_match_pattern is_enum_match_ahead')
+replace(root/'parser.rs','mod bridge;','mod bridge;\nmod requests;')
+shutil.copy(adapter/'requests.rs',p)
+method('slate','eat_block_colon_newline','self.drive(5,&mut Default::default()).map(|_|())')
+method('slate','slate_type_decl','''let mut r=requests::Reply::default();
+        self.drive(1,&mut r)?;
+        Ok(ShapeDecl{name:r.name,fields:r.fields,span:r.span})''')
+method('slate','slate_enum_eq_decl','''let mut r=requests::Reply::default();
+        self.drive(2,&mut r)?;
+        Ok(EnumDecl{name:r.name,variants:r.variants,span:r.span})''')
+method('slate','eat_tag_hash_id','''let mut r=requests::Reply{span:tag_span,..Default::default()};
+        self.drive(3,&mut r)?;
+        attrs.extend(r.attrs);
+        Ok(r.span)''')
+method('slate','parse_slate_style_when','''let mut r=requests::Reply{arg:owner.to_owned(),allow_expr,..Default::default()};
+        self.drive(4,&mut r)?;
+        out.extend(r.attrs);
+        Ok(())''')
+retain('slate','eat_block_colon eat_block_colon_newline slate_type_decl is_slate_enum_eq_ahead slate_enum_eq_decl eat_tag_hash_id parse_slate_style_when')

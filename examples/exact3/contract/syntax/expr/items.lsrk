@@ -99,7 +99,7 @@ fn cs_ex_items(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: Cs
   if f.state==CS_EX_ITEM or f.state==CS_EX_FIELD:
     let disabled=f.saved!=CS_NONE
     if disabled:
-      let sm=f.saved
+      let sm=tokens[f.saved*11+5]
       let _=cs_ex_restore(edit p:, edit x:, edit f:)
       let _=cs_ex_finish(edit p:, tokens:, text:, edit x:, edit events:, mark: sm, kind: 8)
     else:
@@ -131,7 +131,7 @@ fn cs_ex_items(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: Cs
     if update: return cs_ex_described(tokens:, text:, edit x:, edit msg:, code: 8, at: cs_ex_token_span(tokens:, i: p.pos), i: p.pos, why: b"expected `,` or `}` in record update, found ")
     return cs_ex_described(tokens:, text:, edit x:, edit msg:, code: 8, at: cs_ex_token_span(tokens:, i: p.pos), i: p.pos, why: b"expected `,` or `]` in a list, found ")
   if cs_ex_is(tokens:, text:, i: p.pos, word: b"/-"):
-    let raw=tokens[p.pos*11+5]
+    let raw=p.pos
     let _=cs_ex_discard(p:, x:, edit f:, mark: raw)
     p.pos=p.pos+1
   if update:

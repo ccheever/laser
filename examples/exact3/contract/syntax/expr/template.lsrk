@@ -105,6 +105,7 @@ pub fn cs_ex_expand(count, bytes: u32, edit tokens: Slice[u32], edit text: Slice
 
 fn cs_ex_end_fragment(edit p: CsParser, edit f: CsExFrame) -> bool:
   p.pos=f.resume
+  p.last=f.last
   p.tokens=f.bound
   p.cst=f.cst
   p.opt_seq=f.seq
@@ -130,6 +131,10 @@ fn cs_p_template(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: 
       f.index=f.index+1
     else if t.kind==11:
       f.resume=p.pos
+      f.logs=x.logs
+      f.names=p.names
+      f.last=p.last
+      p.last=0
       f.bound=p.tokens
       f.occ=p.expression_ranges
       f.seq=p.opt_seq

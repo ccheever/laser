@@ -17,6 +17,7 @@ fn cs_p_expr(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx
   let depth=p.depth
   let origin=cs_ex_token_span(tokens:, i: p.pos)
   var f=cs_ex_frame(start: p.pos, prec: 0)
+  f.floor=base
   var child=CS_NONE
   let _=cs_p_nest(edit p:, edit x:, edit msg:, at: origin)
   while x.status==0:
@@ -36,13 +37,17 @@ fn cs_p_expr(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx
       if not cs_p_nest(edit p:, edit x:, edit msg:, at:): break
     if not cs_ex_suspend(edit x:, edit stk:, f:): break
     f=cs_ex_frame(start: p.pos, prec:)
+    f.floor=x.top
   while true:
     if f.saved!=CS_NONE:
       let _=cs_ex_restore(edit p:, edit x:, edit f:)
     if f.state==CS_EX_PART:
       p.expression_ranges=f.occ
+      if x.status!=118:
+        x.logs=f.logs
+        p.names=f.names
       let _=cs_ex_end_fragment(edit p:, edit f:)
-    if f.state==CS_EX_ITEM or f.state==CS_EX_ITEMS or f.state==CS_EX_FIELD or f.state==CS_EX_UPDATE or f.state==CS_EX_ARG or f.state==CS_EX_ARGS or f.state==CS_EX_ARROW or f.state==CS_EX_BODY or f.state==CS_EX_TEMPLATE or f.state==CS_EX_PART: x.top=f.mark
+    x.top=f.floor
     if x.top<=base: break
     f=cs_ex_resume(edit x:, edit stk:)
   x.top=base
@@ -89,6 +94,13 @@ pub fn cs_ex_parse(mode: u32, tokens: Slice[u32], text: Slice[u8], edit state: S
   else if mode==2: r=cs_p_id_type(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit msg:, at: cs_ex_token_span(tokens:, i: state[8]))
   else if mode==3: r=cs_p_parse_duration_expr(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk:, edit side:, edit events:, edit msg:)
   else if mode==4: r=cs_p_arrow_params(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk:, edit msg:, pairs: true)
+  else if mode==5:
+    let a=cs_p_arrow_params(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk:, edit msg:, pairs: false)
+    if a.status==0:
+      let b=cs_p_expr(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk:, edit side:, edit events:, edit msg:)
+      if b.status==0:
+        r.value=cs_p_arrow(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit side:, edit msg:, start: state[0], params: a.value, body: b.value)
+    r.status=x.status
   else: r=cs_p_expr(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk:, edit side:, edit events:, edit msg:)
   let tree=x.tree
   let doc=tree.doc
@@ -138,3 +150,34 @@ pub fn cs_ex_bound(depth, below: u32, nest: bool, edit msg: Slice[u8]) -> CsResu
 @export_abi
 pub fn cs_ex_format(bits: u64, edit dst: Slice[u8]) -> u32:
   return cs_p_format_unit_number(bits:, edit dst:)
+
+// For a node allocated by another production, return the occurrence
+// and its replacement range without borrowing an external tree row.
+@export_abi
+pub fn cs_ex_occurrence(prior, count, start, end: u32, edit range: Slice[u32]) -> u32:
+  if prior>count or start>=end or range.len<2: return 0
+  range[0]=start
+  range[1]=end-1
+  if prior!=0: return prior
+  if count==CS_NONE: return 0
+  return count+1
+
+@export_abi
+pub fn cs_ex_suffix(tokens: Slice[u32], text: Slice[u8], pos: u32, bits: u64, line, col, end_col: u32, edit dst: Slice[u8]) -> u32:
+  if pos>=tokens.len/11: return CS_NONE
+  var p=cs_p_init(tokens.len/11)
+  p.pos=pos
+  var x=cs_ex_new()
+  var rows: FixedArray[u32, 16]=fixed_new()
+  var cells: FixedArray[u64, 20]=fixed_new()
+  var kinds: FixedArray[u8, 2]=fixed_new()
+  var ranges: FixedArray[u32, 4]=fixed_new()
+  var edges: FixedArray[u32, 1]=fixed_new()
+  let at=CsSpan(line:, col:, end_col:, source_id: 0, expression: 0)
+  let id=cs_ex_number(edit x:, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), bits:, at:)
+  let r=cs_p_apply_physical_unit(edit p:, tokens:, text:, edit x:, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), edit buf: dst, id:)
+  if r.status!=0: return CS_NONE
+  if r.value==id: return 0
+  let tree=x.tree
+  let doc=tree.doc
+  return doc.bytes
