@@ -126,7 +126,7 @@ at run time. All dependency locations come from Cargo JSON. Run here.
   oracle/bench-steer.csv. See oracle/bench-update3.csv for the
   previous compiler, oracle/bench-audit.csv for the first audit response
   oracle/bench-update4.csv for the rollback audit and oracle/bench-update5.csv
-  for the third audit.
+  for the third audit. The shared-module run is in oracle/bench-update7.csv.
 
 The optional root and patch differential uses the generated library
 from the full check. Run it in the group directory.
