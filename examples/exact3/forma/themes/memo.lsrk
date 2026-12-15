@@ -69,3 +69,6 @@ fn forma_twabort(at: u32,edit memo: Slice[u32]) -> u32:
 		let id=memo[7+4*d]
 		memo[forma_twcache(id:,depth: d)]=at
 	return at
+
+fn forma_twpast(n: u32) -> bool:
+	return n>FORMA_THEME_LONG

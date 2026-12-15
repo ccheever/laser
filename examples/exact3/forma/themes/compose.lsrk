@@ -25,7 +25,7 @@ fn forma_twcombine(s: Slice[u8],i,pos: u32,edit dst: Slice[u8]) -> u32:
 	if weight!=0 and s.read_u32_le(weight+4)!=0: return forma_twfailed(s:,why: s.tail(s.read_u32_le(weight+8)+4).take(forma_count(s:,field: weight+8)),g:,pos:,edit dst:)
 	if line!=0 and s.read_u32_le(line+4)!=0: return forma_twfailed(s:,why: s.tail(s.read_u32_le(line+8)+4).take(forma_count(s:,field: line+8)),g:,pos:,edit dst:)
 	let size=forma_count(s:,field: head+8)+forma_twwidth(s:,component: weight)+forma_twwidth(s:,component: line)
-	if s.read_u32_le(head)==2 and size>FORMA_THEME_LONG: return forma_twfailed(s:,why: b"its value is past 64 KiB",g:,pos:,edit dst:)
+	if s.read_u32_le(head)==2 and forma_twpast(size): return forma_twfailed(s:,why: b"its value is past 64 KiB",g:,pos:,edit dst:)
 	let row=forma_entry(s:,field: 0,i: forma_entry(s:,field: g,i: 0))
 	let a=forma_write(edit dst:,pos:,v: i+1)
 	let b=forma_string(edit dst:,pos: a,s: s.tail(s.read_u32_le(row+8)+4).take(forma_count(s:,field: row+8)))

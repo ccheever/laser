@@ -15,7 +15,7 @@ fn forma_twstep(s: Slice[u8],tab: Slice[u32],edit memo: Slice[u32],edit text: Sl
 	if tag==0:
 		let start=memo[frame+2]
 		let length=memo[frame+3]-start
-		if length>FORMA_THEME_LONG: return forma_twsave(s: b"its `var()`s write out past 64 KiB",tag: 1,edit memo:,edit pool:)
+		if forma_twpast(length): return forma_twsave(s: b"its `var()`s write out past 64 KiB",tag: 1,edit memo:,edit pool:)
 		let at=forma_twsave(s: text.tail(start).take(length),tag: 0,edit memo:,edit pool:)
 		if depth==0: memo[2]=17
 		else if at!=FORMA_SHORT:
