@@ -1,0 +1,29 @@
+// The CF string and bundle APIs differ on unterminated buffers. Invalid
+// subsequences consume exactly the prefix reported by base_scalar.
+@export_abi
+pub fn ct_c_string(buf: Slice[u8], path: bool, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	while n<buf.len and buf[n]!=0: n=n+1
+	if n==buf.len and not path: return 0
+	let s=buf.take(n)
+	var i: u32=0
+	var j: u32=0
+	while i<n:
+		let cp=base_scalar(s:,at: i)
+		let next=as_u32(cp>>32)
+		if as_u32(cp)==0xffffffff:
+			if path or dst.len-j<3: return 0xffffffff
+			dst[j]=239
+			dst[j+1]=191
+			dst[j+2]=189
+			j=j+3
+			if next==0: break
+			i=i+next
+		else:
+			if dst.len-j<next-i: return 0xffffffff
+			while i<next:
+				dst[j]=s[i]
+				i=i+1
+				j=j+1
+	return j

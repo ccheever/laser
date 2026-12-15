@@ -583,3 +583,18 @@ word('            overflow_runs.push(CachedFallbackRun {','        Some(out)\n',
         overflow_runs.send(&mut self.fallback_windows,if is_partial{&batch_storage}else{text},lang,features);
 ''')
 swap(w,'self.single_char_cache.get(&sc_key)','self.single_char_cache.scalar(&sc_key,0)')
+swap('ffi.rs','Self::new(&text.encode_utf16().collect::<Vec<_>>())','Self::new(&Utf16::new(text).units)')
+replace('ffi.rs','        let end = buffer.iter().position', '    }\n}', '''
+        let mut output=vec![0;buffer.len()*3];
+        let n=k::ct_c_string(&buffer,false,&mut output).unwrap();
+        assert_ne!(n,u32::MAX);
+        output.truncate(n as usize);
+        String::from_utf8(output).unwrap()
+''')
+replace('ffi.rs','            let len = buf.iter().position', '        }\n    }', '''
+            let mut output=vec![0;buf.len()];
+            let len=k::ct_c_string(&buf,true,&mut output).unwrap();
+            if len==u32::MAX{return None;}
+            output.truncate(len as usize);
+            Some(std::path::PathBuf::from(String::from_utf8(output).unwrap()))
+''')
