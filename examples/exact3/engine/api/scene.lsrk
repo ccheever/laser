@@ -48,3 +48,9 @@ fn ea_shown_key(target: EaTarget, value: EaRange, secure: bool) -> EaCaptured:
 fn ea_shown_observation(event: u32, secure: bool) -> EaShownInput:
 	facets no_gc
 	return EaShownInput(event:, secure_at_capture: secure)
+
+fn ea_capture(event: EaCaptured) -> EaCaptured:
+	facets no_gc
+	var captured=event
+	captured.secure_at_capture=false
+	return captured

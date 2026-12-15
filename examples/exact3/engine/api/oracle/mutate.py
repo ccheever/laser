@@ -7,6 +7,13 @@ scratch = Path(os.environ['LANE_ROOT']) / 'scratch'
 source = (scratch / 'api.lsrk').read_text()
 source += Path('oracle/replay.lsrk').read_text() + (scratch/'small.lsrk').read_text()
 mutants = [
+    ("scope", "if scope!=requested:", "if scope==requested:"),
+    ("store refusal", "send the missing successor", "skip the missing successor"),
+    ("origin refusal", "preserve the rows and reopen", "discard the rows and reopen"),
+    ("collection prefix", "part.len>>(24-i*8)", "part.len>>(i*8)"),
+    ("location", "let result=loc_location_of(edit a: arena, raw: s)", "let result=s"),
+    ("issue owner", "generation: c.generation, owner:, kind:", "generation: c.generation, owner: 0, kind:"),
+    ("capture", "captured.secure_at_capture=false", "captured.secure_at_capture=true"),
     ("UTF-8", "base_validate(bytes)!=as_u64(count)", "base_validate(bytes)>as_u64(count)"),
     ("scroll phase", "if completed: phase=EA_COMPLETED", "if not completed: phase=EA_COMPLETED"),
     ("scroll separator", "scratch[i]=47", "scratch[i]=48"),
@@ -37,7 +44,7 @@ mutants = [
     ("stamp", "and c.stamp!=epoch.stamp", "and c.stamp==epoch.stamp"),
     ("owner", "if info.owner!=owner:", "if info.owner==owner:"),
     ("durable", "if cap.info.kind!=EA_DURABLE:", "if cap.info.kind==EA_DURABLE:"),
-    ("table scan", "reads+=1", "reads+=owners.len"),
+    ("table scan", "reads+=1\n\tif info.ticket", "reads+=owners.len\n\tif info.ticket"),
     ("expiry", "stamp>=4294967295", "stamp>=4294967294"),
     ("rotation", "epoch=ea_epoch()\n\treturn true", "epoch=epoch\n\treturn true"),
     ("inactive rectangle", "f.segment_count>3 and", "f.segment_count>=0 and"),

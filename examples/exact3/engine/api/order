@@ -12,3 +12,7 @@ collections.lsrk
 images.lsrk
 bindings.lsrk
 engine.lsrk
+vendor/location/store.lsrk
+vendor/location/url.lsrk
+vendor/operation/sha256.lsrk
+dependencies.lsrk

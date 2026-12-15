@@ -131,3 +131,11 @@ fn ea_image_wire(item: EaImageSize, bytes: Slice[u8], edit dst: Slice[u8]) -> i6
 	front[as_u32(m)]=125
 	if ea_copy(src: front.as_slice().take(as_u32(m)+1), edit dst: dst.tail_mut(as_u32(n)))<0: return -1
 	return n+m+1
+
+// The companion publisher checks one construction per batch, including
+// when a replacement reused all the numeric image identities.
+fn ea_scoped_sizes(scope, requested, session, revision: u64, reports: Slice[u64], edit live: Slice[u64], bytes: Slice[u8], edit reads: u32) -> u32:
+	facets no_gc, fuel
+	reads+=1
+	if scope!=requested: return EA_STALE_GENERATION
+	return ea_image_sizes(session:, revision:, native_button_sizing: false, reports:, edit live:, bytes:, captions: b"")

@@ -559,3 +559,32 @@ record EaEngineResult:
 	rows: EaRange
 	value: u64
 	arrival: EaArrival
+
+// Origin rows and keys index the store's immutable payload tables.
+record EaOriginWrite:
+	tag: u32
+	row: u32
+	key: u32
+	fields: EaRange
+
+record EaOriginRefusal:
+	tag: u32
+	index: u64
+	app: EaRange
+	name: EaRange
+	reason: u32
+
+record EaEditReply:
+	committed: bool
+	op: EaOperationId
+	head: EaOriginHead
+	why: EaOriginRefusal
+
+record EaEditDelivery:
+	reconcile: bool
+	op: EaOperationId
+	answer: u32
+
+record EaOriginWindow:
+	head: EaOriginHead
+	rows: EaRange

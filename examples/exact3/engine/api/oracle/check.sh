@@ -7,7 +7,7 @@ export TMPDIR="$s"
 linker="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/host: //p')/bin/gcc-ld/wasm-ld"
 ln -sf "$linker" "$s/wasm-ld-$(clang -dumpversion | cut -d. -f1)"
 export PATH="$s:$PATH"
-cat $(cat order) tests/*.lsrk > "$s/api.lsrk"
+cat $(cat order) tests/*.lsrk | unexpand --first-only -t2 > "$s/api.lsrk"
 cat "$s/api.lsrk" oracle/replay.lsrk "$s/replay.lsrk" > "$s/replay_all.lsrk"
 "$LASER" test "$s/replay_all.lsrk" --target=native64
 for target in native64 wasm32; do

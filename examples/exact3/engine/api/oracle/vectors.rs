@@ -94,6 +94,25 @@ fn viewport(v:&[u64]) {
 
 fn collection() {
     use door::*;
+    use store::Refusal::*;
+    for (code,why) in [
+        (0,Gap(1)),(1,WrongSource),(2,WrongCollection),(3,WrongShape),(4,WrongKey),
+        (5,WrongNumber),(6,WrongSpan),(7,WrongPage),(8,StaleTicket),(9,StatePrecondition),
+        (11,Aborted),(12,Unposted),(13,LostAuthority),(14,Full),(15,Busy),(16,IncompatibleStore),
+        (17,DamagedStore),(18,Exhausted),(19,LostReply),(20,HostFailure),(21,SchemaChanged),
+        (22,OversizeDemand(store::DemandSize{size:store::Size{actual:9,limit:8},before:0,after:0})),
+        (23,LeaseExists),(26,GenerationExhausted),(27,TooManyTickets),(28,StrictRequired)
+    ] {
+        let msg=ReplaceRefusal::Store(why).to_string();
+        println!("reason 4 {code} 0 x{}",hex(msg.as_bytes()));
+    }
+    for (code,why) in [
+        OriginRefusal::SourceAssigned,OriginRefusal::IdCollision,OriginRefusal::InvalidCatalog,
+        OriginRefusal::Descriptor,OriginRefusal::NotOpen,OriginRefusal::Damaged,OriginRefusal::RecoveryRequired
+    ].into_iter().enumerate(){
+        let msg=ReplaceRefusal::Port(why).to_string();
+        println!("reason 3 {code} 0 x{}",hex(msg.as_bytes()));
+    }
     let op=OperationId{epoch:5,counter:1};
     let head=OriginHead::default();
     let operations=[
@@ -117,8 +136,7 @@ fn collection() {
         PageRefused::DifferentRows,
         PageRefused::Replace(ReplaceRefusal::NotServed),
         PageRefused::Replace(ReplaceRefusal::NotOpened),
-        PageRefused::Replace(ReplaceRefusal::Port(OriginRefusal::Damaged)),
-        PageRefused::Replace(ReplaceRefusal::Store(store::Refusal::Busy))
+
     ].iter().enumerate() {
         println!("reason {index} 0 0 x{}",hex(why.to_string().as_bytes()));
     }
@@ -134,6 +152,7 @@ fn main() {
         let (_,call)=line.split_once('|').unwrap();
         let mut words=call.split_whitespace();
         let op=words.next().unwrap();
+        if op=="batch" {println!("{call}");continue}
         if op=="text" {
             text(words.next().unwrap().parse().unwrap(),words.next().unwrap().parse().unwrap(),
                  &unhex(words.next().unwrap_or("")));
@@ -146,13 +165,19 @@ fn main() {
             "scroll"=>scroll(&v),
             "draw"=>draw(&v),
             "view"=>viewport(&v),
-            "mint"|"admit"|"check"=>println!("{call}"),
+            "mint"|"admit"|"check"|"issue"=>println!("{call}"),
             "scene"=>{
                 let stamp:reply_authority::ReplyStamp=serde_json::from_str(&v[0].to_string()).unwrap();
                 println!("{call} {}",stamp.scene_generation().unwrap_or(0))
             }
             _=>panic!("{call}")
         }
+    }
+    for raw in ["", "/", "a/b", "http://example.org/", "https://a/./b/../c#x", "/🍎?a b#😃", "scheme:abc", "/%2e/b", " //a/b "] {
+        println!("location {} x{}{}",raw.len(),hex(raw.as_bytes()),hex(location_of(raw).as_bytes()));
+    }
+    for (app,name) in [("",""),("app","name"),("ap","pname"),("🍎","梨"),("test","a long collection name deliberately chosen to span a block boundary")] {
+        println!("collection_id {} {} x{}{}",app.len(),door::collection_id(app,name).unwrap(),hex(app.as_bytes()),hex(name.as_bytes()));
     }
     collection();
     wire();

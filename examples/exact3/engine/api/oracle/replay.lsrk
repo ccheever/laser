@@ -57,13 +57,13 @@ fn ea_draw_vector(p: Slice[u8]) -> bool:
 	if status!=EA_ACCEPTED: return result.revision==0
 	return result.session==shown.session and result.generation==shown.generation and result.revision==shown.revision
 
-fn ea_reason_vector(p: Slice[u8], delegated: Slice[u8]) -> bool:
+fn ea_reason_vector(p: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	let kind=p.read_u32_le(0)
-	let r=EaReplaceRefusal(kind:, detail: 0, actual: p.read_u64_le(8), limit: p.read_u64_le(16))
+	let r=EaReplaceRefusal(kind:, detail: p.read_u32_le(8), actual: p.read_u64_le(8), limit: p.read_u64_le(16))
 	let why=EaPageRefused(different_rows: kind==0, why: r)
 	var dst: FixedArray[u8, 160]=fixed_new()
-	let size=ea_refusal_text(why:, delegated:, edit dst: dst.as_mut_slice())
+	let size=ea_refusal_text(why:, edit dst: dst.as_mut_slice())
 	return size>=0 and base_compare(a: dst.as_slice().take(as_u32(size)), b: p.tail(24))==0
 
 fn ea_image_vector(p: Slice[u8]) -> bool:
@@ -92,11 +92,17 @@ fn ea_shown_vector(p: Slice[u8]) -> bool:
 	if base_validate(body)!=as_u64(body.len): return false
 	let secure=p[48]!=0
 	let tag=p.read_u32_le(0)
-	let item=ea_shown_input(tag)
-	if not secure: return not item.secure_at_capture and item.event==tag
-	var v=ea_shown_key(target: t, value: ea_range(body), secure:)
-	if tag==2: v=ea_shown_text(node: t.node, text: ea_range(body), secure:)
-	return v.tag==tag and v.secure_at_capture==secure and v.target.node==t.node and v.kind==p.read_u32_le(32) and v.request==p.read_u64_le(40) and v.value.count==body.len
+	let item=ea_shown_input(0)
+	if item.secure_at_capture or item.event!=0: return false
+	let original=EaCaptured(tag:, target: t, kind: p.read_u32_le(32), request: p.read_u64_le(40), value: ea_range(body), secure_at_capture: false)
+	var v=ea_capture(original)
+	if secure:
+		v=ea_shown_key(target: t, value: ea_range(body), secure:)
+		if tag==2: v=ea_shown_text(node: t.node, text: ea_range(body), secure:)
+	if v.tag!=tag or v.secure_at_capture!=secure or v.target.node!=t.node: return false
+	if v.target.revision!=t.revision or v.target.generation!=t.generation: return false
+	if v.kind!=original.kind or v.request!=original.request: return false
+	return base_compare(a: body.tail(v.value.start).take(v.value.count), b: body)==0
 
 fn ea_mapping_vector(p: Slice[u8]) -> bool:
 	facets no_gc
@@ -164,15 +170,23 @@ fn ea_vector(tag: u8, p: Slice[u8]) -> bool:
 		let op=EaCollectionOp(tag: p.read_u32_le(0), payload: 0)
 		let reply=EaCollectionReply(tag: op.tag, ok: true, payload: 0)
 		return ea_op_kind(op)==p.read_u32_le(8) and ea_reply_kind(reply)==p.read_u32_le(16)
-	if tag==10:
-		if p[0]==3: return ea_reason_vector(p:, delegated: b"preserve the rows and reopen from an intact head")
-		if p[0]==4: return ea_reason_vector(p:, delegated: b"retry after the store is available")
-		return ea_reason_vector(p:, delegated: b"")
+	if tag==10: return ea_reason_vector(p)
 	if tag==11: return ea_image_vector(p)
 	if tag==12: return ea_wire_vector(p)
 	if tag==13: return ea_shown_vector(p)
+	if tag==14: return ea_issue_vector(p)
+	if tag==19: return ea_batch_vector(p)
 	if tag==15: return ea_mapping_vector(p)
 	if tag==16: return ea_default_vector(p)
+	if tag==17:
+		var arena: FixedArray[u32,2048]=fixed_new()
+		var dst: FixedArray[u8,256]=fixed_new()
+		let n=p.read_u32_le(0)
+		let size=ea_location_of(raw: p.tail(8).take(n), edit arena: arena.as_mut_slice(), edit dst: dst.as_mut_slice())
+		return size>=0 and base_compare(a: dst.as_slice().take(as_u32(size)), b: p.tail(8+n))==0
+	if tag==18:
+		let n=p.read_u32_le(0)
+		return ea_collection_id(app: p.tail(16).take(n), name: p.tail(16+n))==as_i64(p.read_u32_le(8))
 	return false
 
 fn ea_replay(stream: Slice[u8]) -> bool:
@@ -183,3 +197,52 @@ fn ea_replay(stream: Slice[u8]) -> bool:
 		if not ea_vector(tag: stream[i], p: stream.tail(i+5).take(n)): return false
 		i+=5+n
 	return i==stream.len
+
+fn ea_batch_vector(p: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let bytes=p.tail(128)
+	let split=p.read_u32_le(56)
+	let session=p.read_u64_le(16)
+	let revision=p.read_u64_le(24)
+	let n=p.read_u32_le(112)
+	if n==0 or n>2: return false
+	var live: FixedArray[u64,6]=fixed_new()
+	live[0]=session
+	live[1]=revision
+	live[2]=p.read_u64_le(80)
+	live[3]=p.read_u64_le(32)
+	live[4]=as_u64(split)<<32
+	let before=p.read_u64_le(40)|(p.read_u64_le(48)<<32)
+	live[5]=before
+	var reports: FixedArray[u64,12]=fixed_new()
+	let dims=p.read_u64_le(96)|(p.read_u64_le(104)<<32)
+	for i in 0..<n:
+		reports[i*6]=p.read_u64_le(64)
+		reports[i*6+1]=p.read_u64_le(72)
+		reports[i*6+2]=p.read_u64_le(80)
+		reports[i*6+3]=p.read_u64_le(88)
+		reports[i*6+4]=as_u64(split)|(as_u64(bytes.len-split)<<32)
+		reports[i*6+5]=dims
+	var reads: u32=0
+	let result=ea_scoped_sizes(scope: p.read_u64_le(0), requested: p.read_u64_le(8), session:, revision:, reports: reports.as_slice().take(6*n), edit live: live.as_mut_slice(), bytes:, edit reads:)
+	if result!=p.read_u32_le(120) or reads!=1: return false
+	if result==EA_ACCEPTED: return live[5]==dims
+	return live[5]==before
+
+fn ea_issue_vector(p: Slice[u8]) -> bool:
+	facets no_gc
+	let session=p.read_u64_le(0)
+	let ticket=p.read_u64_le(8)
+	let owner=p.read_u64_le(16)
+	let kind=p.read_u32_le(24)
+	let stamp=p.read_u64_le(64)
+	var issuer=EaIssuer(serial: stamp, salt: 1)
+	var epoch=EaReplyEpoch(stamp:, generation: p.read_u64_le(56))
+	var cap=ea_issue_for_owner(edit issuer:, edit epoch:, session:, ticket:, owner:)
+	if kind>=2:
+		cap=ea_issue_durable(edit issuer:, edit epoch:, session:, ticket:, owner:, recovery: kind-2)
+		if cap.info.kind!=EA_DURABLE or cap.info.recovery!=kind-2: return false
+	else:
+		if cap.info.kind!=kind: return false
+	if cap.stamp!=stamp or cap.info.generation!=p.read_u64_le(56): return false
+	return cap.info.session==p.read_u64_le(32) and cap.info.ticket==p.read_u64_le(40) and cap.info.owner==p.read_u64_le(48)
