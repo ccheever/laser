@@ -135,3 +135,17 @@ from types.lsrk. Keep the four arenas and the text pool with the snapshot.
 | ce_collection_begin, ce_collection_add, ce_collection_next | Begin a list once, even for an empty list. Retain the full item count. Append only the first mounted root of each visible item, in increasing order and below index 32. Follow links starting at collection.rows until zero. |
 | ce_region_insert, ce_region_lower | Insert a region, arm and optional component into a sorted set. Presence distinguishes None from Some(0). Results are one for insertion, two for a duplicate and zero on allocation failure. Lower bound is a zero-based position. |
 | ce_snapshot_note | Append a nonzero text handle in diagnostic order. |
+
+## shared/projection_store.lsrk
+
+CeDevBuilder owns the temporary build tables and the publication cursor.
+CeDevSlotLink retains a caller leaf and optional component. CeSnapshotOwner
+retains a CeDevStyleSnapshot and its evaluation state, journal, pair table
+and dark flag. CeSnapshotPair holds a core node and its one-based view.
+
+| Calls | Contract |
+| --- | --- |
+| ce_builder_new, ce_builder_op | Start with the handles for one candidate and append nonzero style operation handles until publication. |
+| ce_slot_enter, ce_slot_find, ce_slot_caller | Append an immutable caller link. Search from a leaf, including a shadowing empty slot. Read the selected link by its one-based number. Zero means no match. |
+| ce_snapshot_pair, ce_snapshot_view, ce_snapshot_node | Append a resolved correspondence. Forward lookup returns zero if absent. Reverse lookup defaults to the view number. |
+| ce_builder_publish | Append the owner once, only after tree application succeeds or if there were no operations. Return zero without publishing on failure. |

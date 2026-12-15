@@ -1472,3 +1472,14 @@ copy is byte-identical to a file in 007. The seven partial rows remain.
 Three view tests passed on all arms and Wasm. The scratch evidence says
 passed. The outer command exited 1 with “Source changed during check”
 and correctly declined to replace the evidence for the current tree.
+
+### Snapshot construction
+
+The builder, slot links, operation journal and snapshot with its two
+lookup directions are published in shared/projection_store.lsrk.
+The pre-merge 138-input check passed with 11,084 approved and 6,692
+residual sites on both targets and three new tests on all arms and
+Wasm. The first sweep rejected 39 of 40. Reading the last slot now
+catches the stricter upper bound and the rerun rejected all 40.
+The shared operation table holds handles to the style owner's objects.
+These two rows overlap the 1,841 lines above. No coverage promotion.

@@ -20,7 +20,7 @@ Builder.tuples	map	engine/core-engine/src/style_snapshot/mod.rs,engine/core-engi
 Builder.collections	map	engine/core-engine/src/style_snapshot/mod.rs,engine/core-engine/src/style_snapshot/builder.rs	1841	published
 Builder.active_regions	map	engine/core-engine/src/style_snapshot/mod.rs,engine/core-engine/src/style_snapshot/builder.rs	1841	published
 Builder.journal	storage	engine/core-engine/src/style_snapshot/mod.rs,engine/core-engine/src/style_snapshot/builder.rs	1841	published
-Builder	object	engine/core-engine/src/style_snapshot/mod.rs,engine/core-engine/src/style_snapshot/builder.rs	1841	open
+Builder	object	engine/core-engine/src/style_snapshot/mod.rs,engine/core-engine/src/style_snapshot/builder.rs	1841	published
 EvalState	object	engine/core-engine/src/style_snapshot/mod.rs,engine/core-engine/src/style_snapshot/builder.rs	1841	open
 EvalState.eval_in	callback	engine/core-engine/src/style_snapshot/mod.rs,engine/core-engine/src/style_snapshot/builder.rs	1841	open
 exact_plan::Value	payload	engine/core-engine/src/style_snapshot/mod.rs,engine/core-engine/src/style_snapshot/builder.rs	1841	open
@@ -43,9 +43,9 @@ exact_core_plan::RootSettings	callback	engine/core-engine/src/lib.rs	1374	open
 exact_core::scene_names::PublishedRows	map	engine/core-engine/src/lib.rs	1374	open
 exact_core::scene_names::NodeNumbers	map	engine/core-engine/src/lib.rs	1374	open
 exact_core_plan::Links	object	engine/core-engine/src/lib.rs	1374	open
-DevStyleSnapshot	object	engine/core-engine/src/style_snapshot/mod.rs	1353	open
-DevStyleSnapshot.core_to_kernel	map	engine/core-engine/src/style_snapshot/mod.rs	1353	open
-DevStyleSnapshot.kernel_to_core	map	engine/core-engine/src/style_snapshot/mod.rs	1353	open
+DevStyleSnapshot	object	engine/core-engine/src/style_snapshot/mod.rs	1353	published
+DevStyleSnapshot.core_to_kernel	map	engine/core-engine/src/style_snapshot/mod.rs	1353	published
+DevStyleSnapshot.kernel_to_core	map	engine/core-engine/src/style_snapshot/mod.rs	1353	published
 EvalState.tail	map	engine/core-engine/src/style_snapshot/mod.rs	1353	open
 EvalState.cached_derives	storage	engine/core-engine/src/style_snapshot/mod.rs	1353	open
 DevScope	object	engine/core-engine/src/style_snapshot/mod.rs	1353	open
@@ -62,8 +62,8 @@ Lifecycle.drive	callback	engine/core-engine/src/lifecycle.rs	554	open
 Lifecycle.reply	callback	engine/core-engine/src/lifecycle.rs	554	open
 Lifecycle.records	storage	engine/core-engine/src/lifecycle.rs	554	open
 exact_engine_api::SessionRecord	payload	engine/core-engine/src/lifecycle.rs	554	open
-DevSlotLink	storage	engine/core-engine/src/style_snapshot/builder.rs	488	open
-Builder.ops	storage	engine/core-engine/src/style_snapshot/builder.rs	488	open
+DevSlotLink	storage	engine/core-engine/src/style_snapshot/builder.rs	488	published
+Builder.ops	storage	engine/core-engine/src/style_snapshot/builder.rs	488	published
 exact_plan_kernel_helpers::bridge::KeyframesTable	object	engine/core-engine/src/style_snapshot/builder.rs	488	open
 exact_plan_kernel_helpers::bridge::set_binding_style	callback	engine/core-engine/src/style_snapshot/builder.rs	488	open
 exact_plan_kernel_helpers::bridge::prop_value	callback	engine/core-engine/src/style_snapshot/builder.rs	488	open

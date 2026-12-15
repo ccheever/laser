@@ -139,6 +139,21 @@ from an unknown feature. No native or shared declaration change.
 
 ## snapshot
 
+For style_snapshot/builder.rs and mod.rs import the records and calls
+from shared/projection_store.lsrk in EXPORTS.md and CeDevStyleSnapshot
+from types.lsrk. Replace Builder construction with ce_builder_new. In
+collect_children use ce_slot_enter to retain the parent leaf and caller.
+At a slot use ce_slot_find then ce_slot_caller. Recurse from the link's
+prev, not the current head. Append every generated operation handle with
+ce_builder_op. Feed the resolved live matches from ce_style_snapshot to
+ce_snapshot_pair. Static snapshots pair each view with itself. Use
+ce_snapshot_view and ce_snapshot_node for the two lookup directions.
+Call ce_builder_publish exactly once after successful style application.
+Check its result before releasing operation storage. The group still
+needs the actual StyleOp, StyleTree and conversion providers for the
+488-line builder and 1,353-line snapshot.
+
+
 For the same two style_snapshot rows import CeMountedView, CeViewToken,
 CeCollectionLink and CeActiveRegion from shared/views.lsrk. Import CeSpan,
 CeSsrCollectionRow and CeSsrCollection directly from types.lsrk.
