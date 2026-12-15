@@ -177,3 +177,13 @@ Nine paired generation samples on 9d7587d8 are in oracle/paired-9d7587d8.csv.
 The medians were 16.361 ms for Rust and 15.387 ms for K. Each Rust
 sample requested 10,754,811 bytes and each K sample requested 3,715,072.
 These measurements cover schedule generation only.
+
+The clean Linux archive on 9d7587d8 passed 343 native and Wasm cases,
+one additional native guard, 64 explicit changes and five guard changes.
+Lean approved 454 sites and retained 281 runtime checks per target.
+The linked driver matched 18 stock traces. The three linked probes
+passed and the altered generator failed at seed zero, step zero.
+All 34 altered answers and all 34 bypasses were detected. The eight
+generated comparisons matched a million inputs each. The ordinary and
+ignored suites passed 29 and three tests. The memory fixture passed
+eight and file-host passed 1,007 with 117 ignored by default.

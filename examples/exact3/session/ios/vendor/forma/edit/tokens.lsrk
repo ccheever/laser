@@ -1,0 +1,172 @@
+fn forma_edit_find(t, name: Slice[u8], tag: u32) -> u32:
+	facets no_gc, fuel
+	var at: u32=0
+	while at<t.len:
+		let id=at+16
+		if t.read_u32_le(at+4)==tag and forma_equal(a: name, b: t.tail(id+4).take(t.read_u32_le(id))): return at
+		at+=t.read_u32_le(at)
+	return FORMA_SHORT
+
+fn forma_edit_add_lines(p: Slice[u8], op: FormaOp, doc: FormaEditState, edit buf: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n=forma_edit_spaces(edit dst: buf, pos: doc.used, count: doc.indent)
+	n=forma_add(edit dst: buf, pos: n, s: p.tail(op.name+4).take(p.read_u32_le(op.name)))
+	if op.kind!=FORMA_SHORT:
+		n=forma_add(edit dst: buf, pos: n, s: b": ")
+		n=forma_add(edit dst: buf, pos: n, s: p.tail(op.kind+4).take(p.read_u32_le(op.kind)))
+	n=forma_add(edit dst: buf, pos: n, s: b" = ")
+	let v=p.tail(op.value+4).take(p.read_u32_le(op.value))
+	n=forma_fmt_trim(s: v, start: 0, end: v.len, edit dst: buf, pos: n)
+	let count=p.read_u32_le(op.meta)
+	if count!=0: n=forma_add(edit dst: buf, pos: n, s: b" ")
+	for j in 0..<count:
+		let id=forma_edit_item(p:, list: op.meta, i: j)
+		n=forma_add(edit dst: buf, pos: n, s: b" ")
+		n=forma_add(edit dst: buf, pos: n, s: p.tail(id+4).take(p.read_u32_le(id)))
+	n=forma_edit_finish(edit dst: buf, pos: n, p:, comment: op.comment, cr: doc.cr)
+	let whens=p.read_u32_le(op.whens)
+	for j in 0..<whens:
+		let w=forma_edit_item(p:, list: op.whens, i: j)
+		let value=p.read_u32_le(w+4)
+		n=forma_add(edit dst: buf, pos: n, s: b"\n")
+		n=forma_edit_spaces(edit dst: buf, pos: n, count: doc.deeper)
+		n=forma_edit_when(p:, t: b"", list: p.read_u32_le(w), row: FORMA_SHORT, value: p.tail(value+4).take(p.read_u32_le(value)), edit buf:, pos: n)
+		n=forma_edit_finish(edit dst: buf, pos: n, p:, comment: p.read_u32_le(w+8), cr: doc.cr)
+	return n
+
+fn forma_edit_tokens(src, p, t: Slice[u8], op: FormaOp, before: u32, edit doc: FormaEditState, edit lines: Arena[FormaEditLine], edit buf: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var at=doc.insert
+	if before!=FORMA_SHORT: at=before-1
+	if at==FORMA_SHORT:
+		let block=forma_edit_block(src:, lines:, last: doc.last, name: b"theme")
+		at=block.second
+		if at==FORMA_SHORT:
+			at=forma_edit_new_block(src:, title: b"theme", edit doc:, edit lines:, edit buf:)
+			if at==FORMA_SHORT: return at
+		else:
+			var pos: u32=0
+			var theme=false
+			var last: u32=0
+			while pos<t.len:
+				let tag=t.read_u32_le(pos+4)
+				if tag!=11: theme=tag==4
+				if theme: last=t.read_u32_le(pos+8)
+				pos+=t.read_u32_le(pos)
+			if last!=0:
+				at=last
+				for j in last+1..<doc.last+1:
+					let r=lines.at(j)
+					if forma_edit_blank(src:, r:): continue
+					if src[r.start]!=32: break
+					at=j
+	let n=forma_edit_add_lines(p:, op:, doc:, edit buf:)
+	doc.insert=forma_edit_insert(edit lines:, after: at, lo: doc.used, hi: n, origin: FORMA_SHORT)
+	if doc.insert==FORMA_SHORT: return FORMA_SHORT
+	doc.used=n
+	return 0
+
+fn forma_edit_remove(src: Slice[u8], line: u32, doc: FormaEditState, edit lines: Arena[FormaEditLine]) -> u32:
+	facets no_gc, fuel
+	var last=line
+	while lines.at(last).sibling!=0: last=lines.at(last).sibling
+	for i in line..<last+1:
+		let gone=forma_edit_hide(edit lines:, id: i)
+	if last<doc.last and forma_edit_blank(src:, r: lines.at(last+1)):
+		let prev=lines.at(line-1)
+		if line==1 or forma_edit_blank(src:, r: prev) or src[prev.start]!=32:
+			let blank=forma_edit_hide(edit lines:, id: last+1)
+	return 0
+
+fn forma_edit_axis_error(edit err: Slice[u8], line: u32, name, middle, value, end: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let head=forma_open(edit dst: err, pos: 0, tag: 106, line:, col: 1)
+	if head==FORMA_SHORT: return head
+	let n=forma_issue(edit dst: err, pos: 0, tag: 106, a: b"`", b: name, c: middle, d: value, e: end)
+	let len=forma_write(edit dst: err, pos: 0, v: n)
+	return n
+
+fn forma_edit_axis_value(edit buf: Slice[u8], pos: u32, v: Slice[u8], first: bool) -> u32:
+	facets no_gc, fuel
+	var n=pos
+	if not first: n=forma_add(edit dst: buf, pos: n, s: b" | ")
+	return forma_add(edit dst: buf, pos: n, s: v)
+
+fn forma_edit_axis_line(src, p, t: Slice[u8], op: FormaOp, row: u32, edit doc: FormaEditState, edit lines: Arena[FormaEditLine], edit buf: Slice[u8], edit err: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let name=p.tail(op.name+4).take(p.read_u32_le(op.name))
+	let value=p.tail(op.value+4).take(p.read_u32_le(op.value))
+	let line=t.read_u32_le(row+8)
+	let r=lines.at(line)
+	let parts=forma_edit_parts(src:, r:)
+	var n=forma_edit_spaces(edit dst: buf, pos: doc.used, count: forma_edit_indent(src:, r:))
+	n=forma_add(edit dst: buf, pos: n, s: name)
+	n=forma_add(edit dst: buf, pos: n, s: b" = ")
+	var first=true
+	var found=false
+	let flag=forma_edit_next(t:, i: row+16)
+	var at=flag+4
+	let stop=row+t.read_u32_le(row)
+	while at<stop:
+		let v=t.tail(at+4).take(t.read_u32_le(at))
+		at+=v.len+4
+		if forma_equal(a: v, b: value):
+			if op.tag==8: return forma_edit_axis_error(edit err:, line:, name:, middle: b"` has a value `", value:, end: b"` already")
+			if not found:
+				found=true
+				continue
+		if op.tag==8 and not found and op.before!=FORMA_SHORT and forma_equal(a: v, b: p.tail(op.before+4).take(p.read_u32_le(op.before))):
+			n=forma_edit_axis_value(edit buf:, pos: n, v: value, first:)
+			first=false
+			found=true
+		n=forma_edit_axis_value(edit buf:, pos: n, v:, first:)
+		first=false
+	if not found:
+		if op.tag==9: return forma_edit_axis_error(edit err:, line:, name:, middle: b"` has no value `", value:, end: b"`")
+		if op.before!=FORMA_SHORT: return forma_edit_axis_error(edit err:, line:, name:, middle: b"` has no value `", value: p.tail(op.before+4).take(p.read_u32_le(op.before)), end: b"`")
+		n=forma_edit_axis_value(edit buf:, pos: n, v: value, first:)
+	if t.read_u32_le(flag)!=0: n=forma_add(edit dst: buf, pos: n, s: b"  under scheme=dark")
+	n=forma_edit_end(edit dst: buf, pos: n, comment: src.tail(parts.second).take(parts.third-parts.second), cr: forma_edit_cr(src:, r:))
+	if not forma_edit_replace(edit lines:, line:, lo: doc.used, hi: n): return FORMA_SHORT
+	doc.used=n
+	return 0
+
+fn forma_edit_axis(src, p, t: Slice[u8], op: FormaOp, edit doc: FormaEditState, edit lines: Arena[FormaEditLine], edit buf: Slice[u8], edit err: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let name=p.tail(op.name+4).take(p.read_u32_le(op.name))
+	let row=forma_edit_find(t:, name:, tag: 2)
+	if op.tag!=10:
+		if row==FORMA_SHORT: return forma_edit_error(edit err:, line: 1, a: b"no axis `", b: name, c: b"`")
+		return forma_edit_axis_line(src:, p:, t:, op:, row:, edit doc:, edit lines:, edit buf:, edit err:)
+	if row!=FORMA_SHORT: return forma_edit_error(edit err:, line: t.read_u32_le(row+8), a: b"an axis `", b: name, c: b"` is declared already")
+	let block=forma_edit_block(src:, lines:, last: doc.last, name: b"axes")
+	var at=block.second
+	var indent: u32=2
+	var pos: u32=0
+	while pos<t.len:
+		let tag=t.read_u32_le(pos+4)
+		let line=t.read_u32_le(pos+8)
+		if tag==2: indent=forma_edit_indent(src:, r: lines.at(line))
+		if tag==1 and block.first==FORMA_SHORT: at=line
+		pos+=t.read_u32_le(pos)
+	if at==FORMA_SHORT: return forma_edit_fail(edit err:, message: b"the design has no `forma` header")
+	if block.first==FORMA_SHORT:
+		while at<doc.last:
+			let r=lines.at(at+1)
+			let a=forma_skip(s: src, start: r.start, stop: r.stop)
+			if r.stop-a<2 or not src.eq_at(a,b"//"): break
+			at+=1
+		at=forma_edit_header(title: b"axes", at:, edit doc:, edit lines:, edit buf:)
+		if at==FORMA_SHORT: return at
+	var n=forma_edit_spaces(edit dst: buf, pos: doc.used, count: indent)
+	n=forma_add(edit dst: buf, pos: n, s: name)
+	n=forma_add(edit dst: buf, pos: n, s: b" = ")
+	let count=p.read_u32_le(op.values)
+	for i in 0..<count:
+		let id=forma_edit_item(p:, list: op.values, i:)
+		n=forma_edit_axis_value(edit buf:, pos: n, v: p.tail(id+4).take(p.read_u32_le(id)), first: i==0)
+	if op.under_dark!=0: n=forma_add(edit dst: buf, pos: n, s: b"  under scheme=dark")
+	n=forma_edit_end(edit dst: buf, pos: n, comment: b"", cr: doc.cr)
+	if forma_edit_insert(edit lines:, after: at, lo: doc.used, hi: n, origin: FORMA_SHORT)==FORMA_SHORT: return FORMA_SHORT
+	doc.used=n
+	return 0

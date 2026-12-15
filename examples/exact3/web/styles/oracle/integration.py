@@ -101,7 +101,7 @@ def suite(work,stage,tree,label,package,args):
         output=re.sub(r'(?m)^test [^\n]+ \.\.\. (?:ok|ignored[^\n]*)\n','',output)
         for directory,key in [(str(work),'$WORK'),(env['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR'),(env['LANE_ROOT'] if 'LANE_ROOT' in env else env['HOME'],'$LANE'),(env['HOME'],'$HOME')]:
             output=output.replace(directory,key).replace(str(P(directory).resolve()),key)
-        dest.write_text('\n'.join(line.rstrip() for line in output.splitlines())+'\n')
+        dest.write_text('\n'.join(line.rstrip() for line in output.rstrip().splitlines())+'\n')
         stage[label]['log']=str(dest)
     print(label,stage[label],flush=True)
     return status==0 and totals['passed']>0

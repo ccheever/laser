@@ -11,7 +11,7 @@ caps — budgets declared in rules/RULES.md
   product-latency row: filled
   working set: 15 of 15
   foundation: 4 of 10
-  source files: 11013 scanned, 73 skipped as generated, 207 skipped as vendored
+  source files: 11025 scanned, 73 skipped as generated, 207 skipped as vendored
   skills: 16, largest 954 words of 1100
 
 All budgets within cap. 7 categories inspected.

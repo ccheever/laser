@@ -564,3 +564,102 @@ callback order. Eight original cases, the contract and the registry
 case passed. All 31 contract bypasses failed, including the selection
 bypass, which also failed the unmodified blocking case. Disabling the
 game step failed the original missing workspace and metadata case.
+
+## Unix path resolution
+
+The extraction keeps the pinned components iterator, CurDir filter,
+join, parent rejection, strip_prefix and UTF-8 conversion. The only
+substitutions supply canonical results and reads through callbacks.
+The fixtures include failed lookups, an absolute argument, parent
+components, a checkout at the filesystem root, prefix collisions,
+an empty suffix and non-UTF-8 bytes in the root or suffix. The Wasm
+comparison includes stale sequence, handle and generation replies,
+cancellation and short and failed grants. K performs the join and
+suffix check over Unix bytes. It asks for the lexical spelling before
+checking containment of the canonical result, as the Rust body does.
+
+The first certification attempt reported the following.
+
+```
+Lean certify gate failed on `covered` (53 residual site(s)): lo_units_covered_step failed certify no_alloc
+```
+
+As for the other text import, base_validate provides no such exported
+contract. The release builds use the shared predicate without claiming
+that certificate. The initial standalone run compared 71 transcripts,
+57 distinct inputs in four batches in each mode. All ten targeted
+changes failed comparison. A separate native Rust comparison passed
+a million generated inputs including the exact arguments and order
+of both callback families.
+
+The first sweep exited 1 with 397 of 431 refused, four timeouts
+and 30 survivors. All four timeouts involved non-advancing lexical
+loops. The scanner now uses a bounded range. The Wasm runner checks
+the refusal number, clearing old request fields, initialization,
+unused spans and exact u32 capacity without allocating four GiB.
+
+The second sweep rejected 426 of 430 changes. Four survived and none
+timed out. A reply of u64::MAX now tests the length check independently
+of the generation field. This caught one more mutation. The third sweep
+rejected 427 of 430 with zero timeouts. The remaining three move the
+u32 maximum by one. Both capacity guards yield the same error and
+request no further host work. The private length cells may differ on
+failure and are discarded. See mutation-survivors.tsv.
+
+## Command chain replay
+
+The two Rust functions use the same artifacts parser but handle
+parse errors differently. Game scope rejects a malformed command.
+The separate Bun walk treats it as an empty list. The Rust extraction
+keeps each predicate and records whether parsing was requested, each
+step or file callback and the final answer. The production overlay
+performs the requested callbacks with the actual step and file.
+
+The first automatic sweep reported 110 refusals, one timeout and no
+survivors among 111 mutations. Replacing the next step increment by
+zero prevented the manual loop from advancing. A bounded range keeps
+iteration independent of the returned token. The revised standalone
+runner compared 300 inputs, 122 distinct, and passed eight batches per
+mode and all nine targeted fault checks.
+
+A million generated command pairs matched in the standalone native
+run. The second sweep rejected all 110 changes with zero timeouts.
+
+## Cargo membership after argument splitting
+
+The Rust extraction starts at option_values and retains the original
+BTreeMap lookup and package scan. It observes the arguments to
+relative_manifest and canonicalize, then the result of the original
+comparison. The standalone sample uses the artifacts group's original
+Rust functions for the two projections. Discovery, Cargo metadata and
+construction of the scoped workspaces remain in Rust.
+
+The first standalone Wasm probe matched 353 observations. A million
+native comparisons agreed on the exact manifest spelling, request
+to canonicalize and final result. Fixtures include a checkout at the
+filesystem root, duplicate flags, attached short options, an empty
+workspace and a member manifest that is also the manifest of another
+workspace. Package queries must match the first workspace selected.
+
+The first sweep rejected 207 of 230 changes. Twenty-three survived and
+none timed out. Extra rows exercise empty, absolute, dotted and short
+member paths. A private test entry checks lengths near u32::MAX without
+allocating an enormous checkout path. The revised Wasm replay matched
+425 observations, 394 distinct. The standalone run passed 25 batches
+per mode, nine targeted checks and a further million native comparisons.
+
+The second sweep rejected 242 of 246 with no timeouts. One survivor
+continues a redundant member search after success. Three write a slash
+immediately before copying the relative spelling over it for a root
+of /. See mutation-survivors.tsv for the individual changes.
+
+## Paths, chains and memberships in the group
+
+All three K modes passed 1,391 batches. The Wasm runner compared
+156 covered paths, 620 chains and 860 membership decisions on
+live and frozen transcripts.
+Optimized native replay passed one million cases per operation. Eight
+original cases, one contract and the separate registry test passed.
+All 34 contract bypasses failed, including the path and chain controls.
+All six policy bypasses failed the original blocking case. Disabling the
+membership check failed the unmodified game workspace case.

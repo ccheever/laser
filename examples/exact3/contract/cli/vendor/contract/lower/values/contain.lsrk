@@ -1,0 +1,105 @@
+// Wire IDs in the public CONTAINS_ABSOLUTE order.
+const CL_VALUES_CONTAINS_ABSOLUTE: Slice[u8]=b"\x21\x22\x3c\x3d\x3e\x74\x85\x3b\x6f\x4c\x8f\x8e\x90\x93\x94\x9f"
+const CL_VALUES_HOST_BOX: Slice[u8]=b"backgroundMaterial\x00navigationKey\x00navigationPresentation\x00contextTarget"
+const CL_VALUES_POSITIONED: Slice[u8]=b"relative\x00absolute\x00sticky"
+const CL_VALUES_RELATIVE: Slice[u8]=b"position\x00relative"
+const CL_VALUES_STATIC: Slice[u8]=b"lower-attr-value\x00`position: static` on a box that clips, scrolls, transforms or animates: such a box is the containing block of its absolutely positioned descendants on every host, so it is `relative`; remove `position`"
+const CL_VALUES_BOUND: Slice[u8]=b"lower-attr-value\x00a bound `position` on a box that clips, scrolls, transforms or animates: such a box is the containing block of its absolutely positioned descendants on every host, so every value its position can take must be `relative`, `absolute` or `sticky`"
+
+fn cl_values_has(rows: Slice[u8], id: u8) -> bool:
+  for i in 0..<rows.len:
+    if rows[i]==id: return true
+  return false
+
+@export_abi
+pub fn cl_values_contains_absolute(name, value: Slice[u8], literal: bool) -> bool:
+  facets no_gc, fuel
+  if not cl_text(name) or not cl_text(value): return false
+  if literal and cl_locales_word(s: value, words: b"visible\x00none"): return false
+  let index=cl_tags_attr(name)
+  if cl_tags_kind(index)!=0: return cl_locales_word(s: name, words: CL_VALUES_HOST_BOX)
+  var dst: FixedArray[u8,256]=fixed_new()
+  let n=cl_tags_entry(ordinal: index, edit dst: dst.as_mut_slice())
+  if n==CL_NONE: return false
+  for i in 1..<n:
+    if cl_values_has(rows: CL_VALUES_CONTAINS_ABSOLUTE, id: dst[i]): return true
+  return false
+
+// PositionType::from_name admits exact spellings. Clearing literals
+// are refused here, unknown literal names are deferred to the row parser.
+fn cl_values_position(text: Slice[u8], nodes: Slice[u32], column: u32) -> u32:
+  if nodes[0]==1:
+    let s=text.take(nodes[2]).tail(nodes[1])
+    if cl_same(a: s, b: b"static"): return 2
+    if cl_locales_word(s:, words: CL_VALUES_POSITIONED): return 0
+    let t=cl_tags_trim(s)
+    let word=s.take(as_u32(t)).tail(as_u32(t>>32))
+    if word.len==0 or sc_ci(a: word, b: b"unset"): return 3
+    let metric=sc_named(s)
+    if metric!=SC_NONE:
+      let cell=sc_cell(p: sc_row(key: b"metrics", i: metric), column:)
+      if sc_is(p: cell, s: b"unset"): return 3
+    return 0
+  let size=nodes.len/3
+  for i in 0..<size:
+    let p=i*3
+    if nodes[p]==4 and nodes[p+1]==0: continue
+    if nodes[p]!=1: return 3
+    if not cl_locales_word(s: text.take(nodes[p+2]).tail(nodes[p+1]), words: CL_VALUES_POSITIONED): return 3
+  return 0
+
+// The low word counts bytes. High word is 0 for no change, CL_NONE for
+// append, or one plus the refusing attribute index.
+@export_abi
+pub fn cl_values_positioned(node, column: u32, fixed: Slice[u8], text: Slice[u8], rows: Slice[u32], svg, host, empty: bool, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  let flags=sc_node(node)
+  if flags==SC_NONE or column>=6: return CL_TAGS_BAD
+  if svg or (flags&256)!=0: return 0
+  var essential=host or (flags&64)!=0 or node==10
+  var contains=essential
+  var position=CL_NONE
+  var reason: u32=0
+  var p: u32=0
+  var i: u32=0
+  while p<rows.len:
+    if rows.len-p<3: return CL_TAGS_BAD
+    let a=rows[p]
+    let b=rows[p+1]
+    let count=rows[p+2]
+    p+=3
+    if a>b or b>text.len or count>(rows.len-p)/3: return CL_TAGS_BAD
+    let name=text.take(b).tail(a)
+    let nodes=rows.tail(p).take(3*count)
+    if not cl_text(name) or cl_tags_expression(text:, nodes:)==CL_NONE: return CL_TAGS_BAD
+    p+=3*count
+    let literal=nodes[0]==1
+    var start: u32=0
+    var end: u32=0
+    if literal:
+      start=nodes[1]
+      end=nodes[2]
+    let value=text.take(end).tail(start)
+    if cl_values_contains_absolute(name:, value:, literal:): contains=true
+    if literal and cl_same(a: name, b: b"markup") and cl_same(a: value, b: b"markdown"):
+      essential=true
+      contains=true
+    if (name.len>=6 and name.eq_at(0,b"inset-")) or cl_locales_word(s: name, words: CL_VALUES_HOST_BOX) or cl_locales_word(s: name, words: b"z-index\x00top\x00right\x00bottom\x00left"): essential=true
+    if position==CL_NONE and cl_same(a: name, b: b"position"):
+      position=i
+      reason=cl_values_position(text:, nodes:, column:)
+    i+=1
+  if not contains: return 0
+  if position!=CL_NONE:
+    if reason==0: return 0
+    var n: u32=0
+    if reason==2:
+      n=cl_put(edit dst:, pos: 0, part: CL_VALUES_STATIC)
+    else:
+      n=cl_put(edit dst:, pos: 0, part: CL_VALUES_BOUND)
+    if n==CL_NONE: return CL_LOCALES_FULL
+    return cl_values_range(a: position+1, b: n)
+  if cl_values_has(rows: fixed, id: 23) or (empty and not essential): return 0
+  let n=cl_put(edit dst:, pos: 0, part: CL_VALUES_RELATIVE)
+  if n==CL_NONE: return CL_LOCALES_FULL
+  return cl_values_range(a: CL_NONE, b: n)

@@ -60,10 +60,11 @@ budget.lsrk and rank-fault for rank.lsrk in place of fault.
 kmutate "$FILE" --root . --run 'bash check.sh fault' --max 500 --jobs 2 --timeout 40
 ```
 
-Scaffolding outside the K port totals 2,367 Rust lines of capture and
-measurement, 726 lines of adapters and their local contracts, 30 lines
-of query contract, 2,328 Python lines, 1,052 JavaScript lines and 133 Bash
-lines. Shared projection code is included once in measurement.
+Scaffolding outside the K port totals 2,916 Rust lines of capture and
+measurement, 974 lines of adapters and their local contracts, 33 lines
+of query contract, 2,820 Python lines, 1,360 JavaScript lines and 158 Bash
+lines. The capacity test adds five K lines. Shared projection code is
+included once in measurement.
 Generated ABI declarations and unmodified tests are excluded.
 
 ## Active budget sweep
@@ -271,8 +272,8 @@ lo_units_command_step owns step splitting, Unicode trimming, literal
 validation, the three allowed scripts, numeric Cargo assignments, the
 harness separator and the order of Bun file checks. It calls the K
 flag parser and checks test filename suffixes before asking for a
-covered file in the checkout. The adapter still calls the Rust
-covered_path operation and is_file for that request. The separate
+covered file in the checkout. The adapter calls the K path
+validator below and uses the host is_file operation for that request. The separate
 Bun checks for game scope still use the Rust steps parser.
 
 Lend a valid UTF-8 command shorter than 0xffffffff bytes, n u64
@@ -322,8 +323,8 @@ and the second contains arguments starting with the executable.
 The result is 0 for refusal or 1 for acceptance. A low word of 2
 asks for Cargo manifest and membership resolution. Its high word
 counts the arguments after the subcommand and before the first
-double dash. The adapter asks Rust to resolve just that prefix.
-The shell parser and the check of how steps are joined remain in Rust.
+double dash. The adapter gives that prefix to the membership query below.
+The shell parser remains in Rust. K checks the join spans below.
 
 ```bash
 kmutate scope.lsrk --root . --run 'bash check.sh scope' --max 500 --jobs 1 --timeout 40
@@ -360,4 +361,74 @@ resume with one. K orders these calls and short-circuits on failure.
 
 ```bash
 kmutate route.lsrk --root . --run 'bash check.sh route' --max 500 --jobs 1 --timeout 40
+```
+
+## Written and resolved paths
+
+lo_units_covered_step uses the main action and completion layout,
+operation 2 and 18 u64 state words. Bind the checkout root and unit to
+the job. Input is a borrowed UTF-8 word. Keep the initialized byte
+loan and state between calls. Op 37 with flag 1 canonicalizes the
+bound root. With flag 3 it canonicalizes the byte path at the input
+span in the loan. Retain the successful answer and return its byte
+count. Op 1 requests at least size bytes of initialized storage. Keep
+the old prefix, copy the retained result into the output span and
+complete with its byte count. Each canonicalization runs once.
+
+Op 20 asks whether the unit reads the UTF-8 input span. Flag 5 checks
+the normalized spelling, flag 6 the suffix of the resolved path. The
+result word carries a Boolean. Report errors in the error word.
+A zero op and status zero publish the canonical target in the output
+span. Any refusal maps to an absent path. Capacity is limited to u32
+byte offsets. The wrapper still calls the receipt group's Rust reads
+query and the operating system. The blocking command caller checks the
+file type. The game scope caller needs only a covered path.
+
+```bash
+(cd .. && kmutate units/covered.lsrk --root . --run 'bash units/check.sh covered' --max 500 --jobs 1 --timeout 40)
+```
+
+## Command chains
+
+lo_units_chain walks the parsed steps of one game command. Use bun
+false for step validation and true for the file checks that follow.
+Start at action zero with the original UTF-8 command and empty tables.
+A reply of two requests shell parsing from the artifacts group. Resume
+with three if parsing failed. Otherwise resume with two and lend the
+same tables for the remaining calls. Each pair of row words holds
+the join span or all ones for None and a span of argument indices.
+Words contains byte spans of arguments. All byte spans reference text.
+Each span has its start in the high word and count in the low word.
+
+Zero rejects and one accepts. Otherwise the high word gives the
+one-based step to validate. A nonzero low word requests the Bun file
+at that zero-based argument index. Resume with the token on success
+or one on refusal. The step callback includes the original assignments.
+
+```bash
+kmutate chain.lsrk --root . --run 'bash check.sh chain' --max 500 --jobs 1 --timeout 40
+```
+
+## Cargo workspace selection
+
+lo_units_membership receives the number of manifest arguments, the
+first spelling if any and the canonical checkout root. Action zero
+returns zero for refusal or two to ask the artifacts group for a
+relative manifest. Resume with one and its normalized path. An empty
+path denotes failure. The high word of a reply gives the required byte
+count. Low word four requests a larger destination. Retry with action
+one. Low word three asks the host to canonicalize the bytes written.
+
+Resume with action two and the canonical answer or an empty slice.
+Lend a table of workspace pairs, a table of member pairs and the
+package spans. A workspace contains its manifest span and a span of
+words in the member table. Each member contains its manifest and
+package name. All string spans refer to the same pool. K compares
+the resolved bytes with the normalized path under the root. It takes
+the first matching workspace and checks every requested package there.
+Zero rejects, one accepts. The caller retains all loans and performs
+the artifacts option projection.
+
+```bash
+kmutate membership.lsrk --root . --run 'bash check.sh membership' --max 500 --jobs 1 --timeout 40
 ```

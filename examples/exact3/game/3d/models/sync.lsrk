@@ -1,0 +1,126 @@
+from "types.lsrk" import G3Progress, G3Override, G3Request
+
+fn g3_model_emission(bits: u32) -> bool:
+	return bits==0x80000000 or bits<f32_to_bits(60000.0)
+
+fn g3_model_factors_valid(over: G3Override) -> bool:
+	if (over.mask&1)!=0:
+		if not g3_values_unit(over.base_r) or not g3_values_unit(over.base_g) or not g3_values_unit(over.base_b) or not g3_values_unit(over.base_a): return false
+	if (over.mask&2)!=0 and not g3_values_unit(over.metallic): return false
+	if (over.mask&4)!=0 and not g3_values_unit(over.roughness): return false
+	if (over.mask&128)!=0:
+		if not g3_model_emission(over.emissive_r) or not g3_model_emission(over.emissive_g) or not g3_model_emission(over.emissive_b): return false
+	return true
+
+// Lookup only on a catalogue and plan accepted together by assets_new.
+// Status 1 is absent, 2 is a material index and 3 a factor refusal.
+@export_abi
+pub fn g3_model_assets_index(cat: Slice[u8], plan: Slice[u32], model: u64, check: bool, material: u32, over: G3Override) -> G3Progress:
+	let slot=ga_dependency(cat:, id: model)
+	if slot==0xffffffff: return g3_model_refuse(1)
+	let i=g3_model_place(plan:, slot:)
+	if i==0xffffffff: return g3_model_refuse(1)
+	if check:
+		if material>=cat.read_u32_le(28+slot*64+60): return g3_model_refuse(2)
+		if not g3_model_factors_valid(over): return g3_model_refuse(3)
+	return G3Progress(status: 0, detail: i, completed: as_u64(plan[15+3*i]), remaining: as_u64(plan[16+3*i]))
+
+@export_abi
+pub fn g3_model_assets_ready(index: G3Progress, ready: bool) -> bool:
+	return index.status==0 and ready
+
+// Flag word: 1 add stand-in, 2 drop stand-in, 4 remove previous parts,
+// 8 allocate a payload, 16 reuse it, 32 free it, 64 write parts.
+// A missing model has index 0xffffffff. No caller mutates records on refusal.
+@export_abi
+pub fn g3_models_sync(previous, next: u32, ready, had_stand, has_stand: bool, shape: u32, casts, own, overrides, unready_fault: bool) -> G3Progress:
+	var action: u32=0
+	if previous!=0xffffffff and previous!=next: action=4
+	let present=next!=0xffffffff
+	let stand=present and has_stand and not ready
+	var bits: u64=0
+	if stand or had_stand:
+		var i: u32=0
+		if present: i=next
+		if i>=65536 or (stand and shape>=256): return g3_model_refuse(1)
+		bits=0x8000000000000000|(as_u64(i)<<40)
+		if present and not casts: bits=bits|0x0800000000000000
+		if stand: action=action|1
+		else: action=action|2
+	var class: u64=0
+	if present:
+		action=action|64
+		class=64
+		if stand or (unready_fault and not ready): class=class|8
+		if not casts: class=class|16
+	if present and overrides:
+		if own: action=action|16
+		else: action=action|8
+	else:
+		if own: action=action|32
+	return G3Progress(status: 0, detail: action, completed: bits, remaining: class)
+
+// A shared payload always occupies word zero. Only part zero remembers
+// the owner's winding in word one. Pose ordering is a producer callback.
+@export_abi
+pub fn g3_model_part(class: u64, model, first, part, tie, shared: u32, own, turned: bool) -> G3Progress:
+	if model>=16777216 or first>=16777216 or part>=16777216-first: return g3_model_refuse(1)
+	let sort=(class<<56)|(as_u64(first+part)<<32)|as_u64(tie)
+	var word=model
+	if own: word=word|0x80000000
+	if part==0 and turned: word=word|0x40000000
+	return G3Progress(status: 0, detail: part+1, completed: sort, remaining: (as_u64(word)<<32)|as_u64(shared))
+
+@export_abi
+pub fn g3_model_drawn_slot(class: u64, second: u32) -> u32:
+	return as_u32((class>>3)&3)*2+((second>>30)&1)
+
+@export_abi
+pub fn g3_model_drawn(class: u64, second: u32, add: bool, edit counts: Slice[u32]) -> bool:
+	let i=g3_model_drawn_slot(class:, second:)
+	if counts.len<8: return false
+	if add:
+		if counts[i]==0xffffffff: return false
+		counts[i]+=1
+	else:
+		if counts[i]!=0: counts[i]-=1
+	return true
+
+@export_abi
+pub fn g3_model_turn(sort: u64, second: u32, turned, omit: bool) -> G3Progress:
+	let class=sort>>56
+	if omit or (class&0xe3)!=64 or ((second&0x40000000)!=0)==turned: return g3_model_refuse(0)
+	return G3Progress(status: 0, detail: 1, completed: as_u64(second&0xffffff), remaining: as_u64(second^0x40000000))
+
+// Key ordering is (class, shape). Each packed cell stores the key
+// above its u32 count. An insertion requests capacity before any edit.
+@export_abi
+pub fn g3_model_stand_count(sort: u64, add: bool, n: u32, edit rows: Slice[u64]) -> G3Progress:
+	facets fuel
+	let model=as_u32((sort>>40)&65535)
+	let key=(((sort>>56)&127)<<8)|((sort>>32)&255)
+	if n>rows.len: return g3_model_refuse(1)
+	var lo: u32=0
+	var hi=n
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if (rows[mid]>>32)<key: lo=mid+1
+		else: hi=mid
+	let hit=lo<n and (rows[lo]>>32)==key
+	var used=n
+	if add:
+		if hit:
+			if as_u32(rows[lo])==0xffffffff: return g3_model_refuse(1)
+			rows[lo]+=1
+		else:
+			if n>=rows.len: return g3_model_refuse(2)
+			for j in 0..<(n-lo): rows[n-j]=rows[n-j-1]
+			rows[lo]=(key<<32)|1
+			used+=1
+	else:
+		if not hit: return g3_model_refuse(1)
+		if as_u32(rows[lo])>1: rows[lo]-=1
+		else:
+			for j in lo..<(n-1): rows[j]=rows[j+1]
+			used-=1
+	return G3Progress(status: 0, detail: used, completed: as_u64(model), remaining: as_u64(lo))

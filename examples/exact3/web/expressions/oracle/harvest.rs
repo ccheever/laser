@@ -88,6 +88,7 @@ fn web_expressions_harvest() {
     dataset::harvest(dst,&plan);
     dataset::harvest_constants(dst);
     facts(dst,&plan);
+    merge_cases(dst);
     page_cases(dst,&plan);
     arguments(dst);
     dataset::harvest_status(dst);
@@ -106,10 +107,13 @@ fn web_expressions_harvest() {
                 script(&plan,text.clone(),flag,false,&census));
         }
     }
+    let short=SCRIPT_START.to_string();
+    let fresh=Plan::new(&empty);
+    emit(dst,"script",0,&[&short,&crate::head::helper(&fresh,&census),"",crate::routes::encoder(&fresh,false)],script(&fresh,short.clone(),false,false,&census));
     let mut scalars=vec![(0,0,"",Value::Unit),(1,0,"",Value::Bool(false)),(1,1,"",Value::Bool(true)),
         (4,0,"",Value::list(vec![])),(5,0,"",Value::record(vec![])),(6,0,"",Value::NONE),
         (7,0,"",Value::some(Value::NONE))];
-    for s in ["","é","123456789012345🙂","\0","bad\0field","012345678901234\0"] {
+    for s in ["","é","123456789012345🙂","\0","bad\0field","012345678901234\0","<-->\u{2028}\u{2029}"] {
         scalars.push((3,0,s,Value::str(s)));
     }
     for n in [-0.,1e-7,1e-6,1e21,-1.25,f64::MIN_POSITIVE,f64::from_bits(1),f64::MAX,f64::NAN,f64::INFINITY,f64::NEG_INFINITY] {
@@ -119,6 +123,7 @@ fn web_expressions_harvest() {
         for wrapped in [false,true] {
             if tag==7 && !wrapped {continue}
             let value=if wrapped { Value::some(v.clone()) } else { v.clone() };
+            emit(dst,"literal",bits,&[&format!("{}",tag+8*wrapped as u8),text],literal(&value).ok_or_else(String::new));
             let answer=match scalar::text(&value) {
                 None=>Err("invalid".into()),Some(None)=>Err("omit".into()),Some(Some(s))=>Ok(s),
             };

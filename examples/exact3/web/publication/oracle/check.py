@@ -34,7 +34,7 @@ def harvest():
     private.write_text(source[source.index('pub fn valid_custom'):source.index('/// Build a self')])
     env['PRIVATE_TAG']=str(private)
     libs=[]
-    if mode not in ['slice','capture']:
+    if mode not in ['slice','capture','bench']:
         log=run('cargo','build','--offline','--locked','--release','--manifest-path',
                 root/'Cargo.toml','-p','exact-static-web','--message-format=json')
         paths=set()
@@ -99,6 +99,19 @@ def main():
     stage=report['rung2']
     if mode!='k':
         harvest()
+    if mode!='k':
+        env['BINDINGS']=str(work/'publication.rs')
+        run('rustc','oracle/compare.rs','--edition=2021','-O','-L',work,'-lstatic=publication','-o',work/'compare')
+        if mode=='bench':
+            import resource
+            samples=[list(map(int,line.split())) for line in run(work/'compare','bench').splitlines()]
+            bench=dict(workload='tag validation 2000 batches', columns=['accepted','rust_ns','k_ns','rust_repeat_ns'],
+                       samples=samples,maxrss_children_platform_units=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)
+            print(bench)
+            Path('baseline.json').write_text(json.dumps(bench,indent=2)+'\n')
+            return
+        stage['generated_tags']=int(run(work/'compare'))
+        assert stage['generated_tags']==1000000
     cases=tests()
     replay(body+cases)
     for good,bad in [('tag.len<3','tag.len<2'),('font-face-src','font-face-xyz')]:
