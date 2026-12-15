@@ -6,30 +6,73 @@
   "rung1": {
     "command": "laser verify --lean and laser build --lean --release",
     "native64": {
-      "approved": 1890,
-      "residual": 1531
+      "approved": 1947,
+      "residual": 1562
     },
     "wasm32": {
-      "approved": 1890,
-      "residual": 1531
+      "approved": 1947,
+      "residual": 1562
     }
   },
   "rung2": {
     "command": "cargo build --offline --locked -p exact-game-core, rustc oracle/reference.rs, laser test cases.lsrk and mutant.lsrk",
-    "passed": 430,
+    "passed": 439,
     "wasm_calls": 108,
-    "mutations": 77,
+    "mutations": 95,
+    "delivery_wasm_calls": 68,
     "native_decimal_calls": 16384,
-    "isolated_bounds_checks": 2,
-    "isolated_bounds_mutations": 2,
+    "isolated_bounds_checks": 3,
+    "isolated_bounds_mutations": 4,
     "additional_commands": [
       "node oracle/wasm.mjs",
+      "node oracle/delivery.mjs",
       "rustc --edition 2021 -O -Lnative=$TMPDIR -lstatic=content oracle/decimal.rs && ./decimal",
-      "laser test bounds0.lsrk, bounds1.lsrk and bounds2.lsrk"
-    ]
+      "rustc oracle/codecs.rs against the unmodified exact-game-core rlib",
+      "oracle/generated.sh against the unmodified exact-game-core rlib",
+      "laser test bounds0.lsrk through bounds4.lsrk"
+    ],
+    "generated_seed": "81d0da7391fc309b",
+    "generated": {
+      "command_value": {
+        "total": 1000000,
+        "accepted": 467613,
+        "refused": 532387
+      },
+      "look_read": {
+        "total": 1000000,
+        "accepted": 566843,
+        "refused": 433157
+      },
+      "look_decode": {
+        "total": 1000000,
+        "accepted": 265864,
+        "refused": 734136
+      },
+      "codec": {
+        "total": 1000000,
+        "accepted": 626789,
+        "refused": 373211
+      },
+      "declared": {
+        "total": 1000000,
+        "accepted": 500269,
+        "refused": 499731
+      }
+    }
   },
   "rung3": {
     "command": "cargo test --offline --locked -p <package> -- --test-threads=2",
+    "negative_control": "python3 oracle/adapter/skip.py",
+    "detected_skips": [
+      "*",
+      "gc_authoring_description_check_command_value",
+      "gc_content_command_text",
+      "gc_authoring_description_unchecked",
+      "gc_content_setup_request",
+      "gc_content_part_unpack",
+      "gc_content_read_request",
+      "gc_content_hash"
+    ],
     "packages": {
       "exact-game-core": {
         "passed": 887,
@@ -112,10 +155,10 @@
         "reached_k": 4,
         "no_observed_call": [],
         "first_call": {
-          "look_bake::two_games_with_the_same_type_and_key_draw_their_own_rows": "gc_content_intern",
+          "look_bake::two_games_with_the_same_type_and_key_draw_their_own_rows": "gc_content_node_index",
           "look_bake::an_undeclared_written_key_is_a_typed_refusal_before_publication": "gc_content_install",
-          "look_bake::finalized_assets_use_the_same_description_at_export_and_session_creation": "gc_content_intern",
-          "look_bake::seeded_asset_omitted_from_export_is_refused_at_session_creation": "gc_content_intern"
+          "look_bake::finalized_assets_use_the_same_description_at_export_and_session_creation": "gc_content_node_index",
+          "look_bake::seeded_asset_omitted_from_export_is_refused_at_session_creation": "gc_content_node_index"
         }
       },
       "game/core/tests/look_rows.rs": {
@@ -135,6 +178,6 @@
   },
   "sha256": {
     "vectors": "4258782efcda9ebfdce528e28366ee692156c9fcacc9a8d14a8bb744c527c6f9",
-    "content.lsrk": "500c7ac4ee9d6c8efa2ae830083e065e649056e1b3f0d29258aa28c646696dcd"
+    "content.lsrk": "88d3a4706db2561348aa336b3dcd7341ea7f453de64fb81786fa152851316881"
   }
 }
