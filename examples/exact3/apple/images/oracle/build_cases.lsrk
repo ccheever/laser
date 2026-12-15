@@ -1,0 +1,14 @@
+pub fn test_aim_build_control() -> bool:
+	var path: FixedArray[u8,64]=fixed_new()
+	for i in 0..<10:
+		if aim_build_step(done: i,ok: false,edit path: path.as_mut_slice())!=255: return false
+	if aim_build_step(done: 10,ok: true,edit path: path.as_mut_slice())!=255: return false
+	if aim_build_step(done: 9,ok: true,edit path: path.as_mut_slice())!=0: return false
+	if aim_build_step(done: 8,ok: true,edit path: path.as_mut_slice().take_mut(13))!=254: return false
+	return aim_build_step(done: 8,ok: true,edit path: path.as_mut_slice().take_mut(14))==3587
+
+pub fn test_aim_limits() -> bool:
+	var buf: Arena[u8]=arena_new(1)
+	if aim_lines(src: b"//!",edit buf:): return false
+	if aim_result(4294967295)!=4294967295: return false
+	return aim_result(4294967296)==AIM_LIMIT and aim_result(4294967297)==AIM_LIMIT

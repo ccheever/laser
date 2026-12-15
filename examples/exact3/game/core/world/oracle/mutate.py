@@ -117,6 +117,8 @@ if sys.argv[1:] == ['callbacks']:
         'retry_take': ('\n\t\tarmed=false', '\n\t\tarmed=true'),
         'retry_release': ('success: failure==0', 'success: true'),
         'retry_order': ('failure=2', 'failure=1'),
+        'next_type': ('let buffer=gc_world_with_scratch(edit slots:, key: 2', 'let buffer=gc_world_with_scratch(edit slots:, key: 1'),
+        'next_step': ('loan: buffer, value: 1', 'loan: buffer, value: 2'),
         'retry_push': ('slots[at+3]=used+1', 'slots[at+3]=used'),
     }
 if sys.argv[1:] == ['restore']:
@@ -205,9 +207,11 @@ if sys.argv[1:] == ['difference']:
         'short': ('if labels.len<13: return 2', 'if labels.len<13: return 1'),
         'exact': ('labels.len<13', 'labels.len<=13'),
         'orientation': ('if left==0:', 'if right==0:'),
-        'offset': ('split=6', 'split=7'),
-        'present_end': ('0..<7:', '0..<6:'),
-        'absent_end': ('0..<6:', '0..<5:'),
+        'offset': ('return 6', 'return 7'),
+        'present_end': ('0..<13:\n\t\tlabels[i]=first', '0..<12:\n\t\tlabels[i]=first'),
+        'absent_end': ('0..<13:\n\t\t\tlabels[i]=second', '0..<12:\n\t\t\tlabels[i]=second'),
+        'present': ('b"presentabsent"', 'b"presentabsett"'),
+        'absent': ('b"absentpresent"', 'b"absentpresenx"'),
     }
 if sys.argv[1:] == ['capabilities']:
     suite = 'capabilities_test'

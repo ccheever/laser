@@ -181,7 +181,8 @@
       "exit": 1,
       "detected_by": [
         "test_hf_mesh0",
-        "test_hf_mesh1"
+        "test_hf_mesh1",
+        "test_hf_saved_capacity"
       ]
     },
     {
@@ -190,7 +191,8 @@
       "detected_by": [
         "test_hf_mesh0",
         "test_hf_mesh1",
-        "test_hf_narrow_grid"
+        "test_hf_narrow_grid",
+        "test_hf_saved_capacity"
       ]
     },
     {
@@ -212,7 +214,8 @@
       "command": "$LASER test mutant13.lsrk",
       "exit": 1,
       "detected_by": [
-        "test_hf_mesh0"
+        "test_hf_mesh0",
+        "test_hf_window_capacity"
       ]
     },
     {
@@ -221,7 +224,8 @@
       "detected_by": [
         "test_hf_mesh0",
         "test_hf_mesh1",
-        "test_hf_window_loan"
+        "test_hf_window_loan",
+        "test_hf_window_capacity"
       ]
     },
     {
@@ -357,7 +361,36 @@
       "command": "$LASER test mutant29.lsrk",
       "exit": 1,
       "detected_by": [
-        "test_hf_window_loan"
+        "test_hf_window_loan",
+        "test_hf_window_capacity"
+      ]
+    },
+    {
+      "command": "$LASER test mutant30.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_hf_saved_capacity"
+      ]
+    },
+    {
+      "command": "$LASER test mutant31.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_hf_saved_capacity"
+      ]
+    },
+    {
+      "command": "$LASER test mutant32.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_hf_window_capacity"
+      ]
+    },
+    {
+      "command": "$LASER test mutant33.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_hf_window_capacity"
       ]
     },
     {
@@ -371,8 +404,8 @@
         "seeded_wrong_ray_position_and_smaller_sphere_are_refused_by_the_reference",
         "the_fourth_lantern_falls_across_the_save_and_settles_on_the_slope",
         "rays_and_spheres_agree_with_all_triangles_before_a_step_after_a_step_and_after_load",
-        "continuous_reloaded_and_fresh_games_pin_the_same_world_and_save",
         "seeded_reload_losing_the_lantern_velocity_fails_the_three_histories - should panic",
+        "continuous_reloaded_and_fresh_games_pin_the_same_world_and_save",
         "the_sixty_tick_survey_resumes_at_its_midpoint_pin",
         "seeded_wrong_endpoint_fails_the_final_scenario_line",
         "tests::seeded_missing_cells_are_refused_at_both_sides_of_a_grid_line",
@@ -394,30 +427,48 @@
         "rays_and_spheres_agree_with_all_triangles_before_a_step_after_a_step_and_after_load",
         "seeded_reload_losing_the_lantern_velocity_fails_the_three_histories - should panic",
         "continuous_reloaded_and_fresh_games_pin_the_same_world_and_save",
-        "seeded_wrong_endpoint_fails_the_final_scenario_line",
         "the_sixty_tick_survey_resumes_at_its_midpoint_pin",
+        "seeded_wrong_endpoint_fails_the_final_scenario_line",
         "tests::seeded_missing_cells_are_refused_at_both_sides_of_a_grid_line",
         "tests::the_largest_admitted_grid_seals_and_one_extra_cell_is_refused"
       ],
       "passed": 13,
       "failed": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-physics-heightfields --lib",
+      "exit": 101,
+      "cases": [],
+      "passed": 0,
+      "failed": 2,
+      "failed_without_k": [
+        "tests::seeded_missing_cells_are_refused_at_both_sides_of_a_grid_line",
+        "tests::the_largest_admitted_grid_seals_and_one_extra_cell_is_refused"
+      ]
     }
   ],
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_sha256": "f7255f63706ab6f36b2b89a572a665fe35470f26abfb0b158b1f0ac2d4438fe4",
+  "compiler_sha256": "8aba0664e772aae40109b39d8aa2df8159fc0d177ed88faf7b4c8c2b5aabd3e5",
   "k_sha256": "d6e6a2f5f6f801d6be4da6e8504dd43774afbb49b271b8aa595d8f5cdad1cbf3",
   "lean": {
-    "approved": 57,
-    "residual": 60
+    "approved": 58,
+    "residual": 59
   },
-  "vectors_sha256": "95d4f21fd415537a292c9e459a6300599a579d5631d7e03a348b6e158d8db0d4",
-  "three_arm_tests": 40,
-  "refused_mutations": 30,
+  "vectors_sha256": "b7fdf0b21a2220ee6d893810812ac015edd533e117bb3fadb813ef566ade464a",
+  "three_arm_tests": 42,
+  "refused_mutations": 34,
   "integrated": {
     "dependent": "exact-game-lantern-isle",
     "reference": 13,
     "passed": 13
+  },
+  "skip_k": {
+    "replaced": "hf_read(&data, t.as_flattened()).unwrap() as usize",
+    "failed": [
+      "tests::seeded_missing_cells_are_refused_at_both_sides_of_a_grid_line",
+      "tests::the_largest_admitted_grid_seals_and_one_extra_cell_is_refused"
+    ]
   }
 }

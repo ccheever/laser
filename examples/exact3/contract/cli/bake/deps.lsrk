@@ -1,0 +1,104 @@
+// Fixed-width projections for slots, derives, resources, actions,
+// pagination and arguments. The last two spans contain names and flags.
+// All code offsets are relative to the bytecode pool following the flags.
+const CLI_BAKE_STRIDE: Slice[u8]=b"\x08\x08\x18\x08\x0c\x08\x01\x01"
+
+fn cli_dep_row(s: Slice[u8], t, i: u32) -> u32:
+	return s.read_u32_le(t*4)+4+as_u32(CLI_BAKE_STRIDE[t])*i
+
+fn cli_dep_valid(s: Slice[u8]) -> bool:
+	facets fuel
+	if s.len<32: return false
+	var pos: u32=32
+	for t in 0..<8:
+		if pos>s.len-4 or s.read_u32_le(t*4)!=pos: return false
+		let n=s.read_u32_le(pos)
+		let stride=as_u32(CLI_BAKE_STRIDE[t])
+		pos+=4
+		if n>(s.len-pos)/stride: return false
+		pos+=n*stride
+	let names=pa_count(s:, t: 6)
+	let args=pa_count(s:, t: 5)
+	for t in 0..<6:
+		let n=pa_count(s:, t:)
+		for i in 0..<n:
+			var r=cli_dep_row(s:, t:, i:)
+			if t==2:
+				for k in 0..<3:
+					var bound=args
+					if k==2: bound=names
+					let a=s.read_u32_le(r)
+					let size=s.read_u32_le(r+4)
+					if a>bound or size>bound-a: return false
+					if k==2:
+						let name=s.tail(cli_dep_row(s:, t: 6, i: a)).take(size)
+						if base_validate(name)!=as_u64(size): return false
+					r+=8
+				continue
+			if t==4: r+=4
+			let off=s.read_u32_le(r)
+			if off>s.len-pos or s.read_u32_le(r+4)>s.len-pos-off: return false
+	return true
+
+fn cli_dep_step(code: Slice[u8], pc: u32) -> u32:
+	let base=as_u32(code[pc])*14
+	if base>=PLAN_CODE_LAYOUT.len: return 0
+	var p=pc+1
+	let n=as_u32(PLAN_CODE_LAYOUT[base])
+	for i in 0..<n:
+		let width=plan_code_width(PLAN_CODE_LAYOUT[base+2+i*4])
+		if width>code.len-p: return 0
+		p+=width
+	return p
+
+fn cli_dep_resource(op: u8) -> bool:
+	return op==8 or op==43 or op==45 or op==50 or op==53 or (op>=56 and op<=60)
+
+// The marks for store and readiness are fixed seeds. Only derive
+// reachability grows. Clock propagation also grows slot and resource sets.
+fn cli_dep_reads(s: Slice[u8], op: u8, id: u32, marks: Arena[u8], mode: u32) -> bool:
+	let slots=pa_count(s:, t: 0)
+	let derives=pa_count(s:, t: 1)
+	if op==6: return mode==0 and id<slots and marks.at(id)!=0
+	if op==7: return id<derives and marks.at(slots+id)!=0
+	if cli_dep_resource(op): return id<pa_count(s:, t: 2) and marks.at(slots+derives+id)!=0
+	return false
+
+fn cli_dep_expr(s: Slice[u8], r: u32, marks: Arena[u8], mode: u32) -> bool:
+	facets fuel
+	let pool=cli_dep_row(s:, t: 7, i: pa_count(s:, t: 7))
+	let code=s.tail(pool+s.read_u32_le(r)).take(s.read_u32_le(r+4))
+	var at: u32=0
+	while at<code.len:
+		let next=cli_dep_step(code:, pc: at)
+		if next==0: break
+		if next-at>=5 and cli_dep_reads(s:, op: code[at], id: code.read_u32_le(at+1), marks:, mode:): return true
+		at=next
+	return false
+
+fn cli_dep_row_reads(s: Slice[u8], i: u32, marks: Arena[u8], mode: u32) -> bool:
+	facets fuel
+	if mode!=2:
+		let count=pa_count(s:, t: 4)
+		for j in 0..<count:
+			let page=cli_dep_row(s:, t: 4, i: j)
+			if s.read_u32_le(page)==i: return cli_dep_expr(s:, r: page+4, marks:, mode:)
+	let row=cli_dep_row(s:, t: 2, i:)
+	for k in 0..<2:
+		if k==1 and mode==0: break
+		let range=row+k*8
+		let first=s.read_u32_le(range)
+		let n=s.read_u32_le(range+4)
+		for j in 0..<n:
+			if cli_dep_expr(s:, r: cli_dep_row(s:, t: 5, i: first+j), marks:, mode:): return true
+	return false
+
+@export_abi
+pub fn cli_bake_reads_store(s: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	return cli_bake_flow(s:, mode: 1, edit d:)
+
+@export_abi
+pub fn cli_bake_deps_ready(s: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	return cli_bake_flow(s:, mode: 2, edit d:)

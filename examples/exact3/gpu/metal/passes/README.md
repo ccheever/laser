@@ -9,4 +9,6 @@ Rust keeps borrowed objects, resolves pointer equality and binding names,
 issues SDK calls and packs the sizes buffers. The isolated ./check.sh
 compares transition traces with the original pass visitors. Run the
 parent check to compare actual rendered pixels and compute readbacks.
-Scaffolding includes 115 Rust oracle lines and 22 Rust cache adapter lines plus the source substitutions in overlay.py.
+
+Scaffolding includes 139 Rust oracle lines and 22 Rust adapter lines.
+The [parent inventory](../README.md#scaffolding) also counts overlay edits.

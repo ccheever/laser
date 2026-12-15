@@ -1,0 +1,27 @@
+fn web_styles_test_escape(context: u32, s, expected: Slice[u8]) -> bool:
+	facets fuel
+	var buf: FixedArray[u8, 1024]=fixed_new()
+	let n=expected.len
+	if web_styles_html_css(css: s, context:, edit dst: buf.as_mut_slice().take_mut(n))!=as_i64(n): return false
+	if not buf.as_slice().eq_at(0,expected): return false
+	if n==0: return true
+	return web_styles_html_css(css: s, context:, edit dst: buf.as_mut_slice().take_mut(n-1))== -1
+
+pub fn test_web_styles_errors() -> bool:
+	facets fuel
+	var buf: FixedArray[u8, 4]=fixed_new()
+	if web_styles_html_css(css: b"\xff", context: 0, edit dst: buf.as_mut_slice())!= -2: return false
+	return web_styles_html_css(css: b"", context: 3, edit dst: buf.as_mut_slice())== -3
+
+fn web_styles_test_batch(rows: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<rows.len:
+		let tag=as_u32(rows[i])
+		let len=rows.read_u16_le(i+1)
+		let n=rows.read_u16_le(i+3)
+		let s=rows.tail(i+5).take(len)
+		let expected=rows.tail(i+5+len).take(n)
+		if not web_styles_test_escape(context: tag, s:, expected:): return false
+		i+=5+len+n
+	return true

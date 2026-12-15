@@ -1,0 +1,228 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER verify symbols.lsrk --target=native64 --lean --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 10,
+        "sites": 17,
+        "residual": 7
+      },
+      {
+        "command": "$LASER build symbols.lsrk --target=native64 --lean --release --static-lib libsymbols.a --emit-abi symbolsabi",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER verify linked.lsrk --target=wasm32 --lean --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 17,
+        "sites": 27,
+        "residual": 10
+      },
+      {
+        "command": "$LASER build linked.lsrk --target=wasm32 --lean --release -o linked.wasm",
+        "cwd": "$WORK",
+        "exit": 0
+      }
+    ],
+    "2": [
+      {
+        "command": "env CARGO_PROFILE_TEST_STRIP=none CARGO_PROFILE_TEST_DEBUG=0 CARGO_TARGET_DIR=$WORK/sym cargo test --offline --locked -p exact-plan --test list_maxima --test collection --message-format=json -- --ignored",
+        "cwd": "$RUST_TREE",
+        "exit": 0,
+        "passed": 2
+      },
+      {
+        "command": "nm $WORK/sym/debug/build/exact-plan/ca6acdb0aeb47fec/out/list_maxima-ca6acdb0aeb47fec",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "nm $WORK/sym/debug/build/exact-plan/9e51a343bffb94e1/out/collection-9e51a343bffb94e1",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$PLAN_RUSTC --edition=2021 -O -Cpanic=abort $PLAN_SRC/format/oracle/symbols.rs -L. -lstatic=symbols -o compare",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./compare",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test samples.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "passed": 1,
+        "failed": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0
+      },
+      {
+        "command": "$LASER test samples_utf8.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 0,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "return 3",
+          "return 0"
+        ]
+      },
+      {
+        "command": "$LASER test samples_codec.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 0,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "return 2",
+          "return 0"
+        ]
+      },
+      {
+        "command": "$LASER test samples_match.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 0,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "if codec and selected",
+          "if codec or selected"
+        ]
+      },
+      {
+        "command": "$LASER test samples_generated.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 0,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "symbols.len-i>=20",
+          "symbols.len-i>20"
+        ]
+      },
+      {
+        "command": "$LASER test samples_selected.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 0,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "symbols.len-i>=22",
+          "symbols.len-i>22"
+        ]
+      },
+      {
+        "command": "$LASER test samples_absent.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 0,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0,
+        "mutation": [
+          "if not codec: return 2\n\treturn 0",
+          "if not codec: return 2\n\treturn 1"
+        ]
+      },
+      {
+        "command": "$LASER test linked.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "passed": 3,
+        "failed": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0
+      },
+      {
+        "command": "node $PLAN_SRC/oracle/storage.js linked.wasm linked",
+        "cwd": "$WORK",
+        "exit": 0,
+        "passed": 3
+      }
+    ]
+  },
+  "files": {
+    "plan/tests/support/collection_symbols.rs": 2
+  },
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "symbols": {
+    "list_maxima": {
+      "bytes": 1048992,
+      "sha256": "912aadea434370c19404bd81a98be90cba6d48eb0bfa47cf6f58245595a0281a"
+    },
+    "collection": {
+      "bytes": 1583406,
+      "sha256": "b7f4723920ad6b412dd4b627075fc326df1d01a358cc9eb299c2150e7f0815da"
+    }
+  },
+  "generated": {
+    "absent": 176531,
+    "selected": 204452,
+    "missing": 467369,
+    "utf8": 151648
+  },
+  "sample_sha256": "c796997e1649aadb7b09b126843246bf97c5f68c4d12be615d9775253e18001a",
+  "ok": true
+}

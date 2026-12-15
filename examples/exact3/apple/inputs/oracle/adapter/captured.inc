@@ -1,5 +1,17 @@
 // Each fragment is the body for the original signature. A numbered
 // completion selects the next engine operation or terminal publication.
+// @exact_links_create
+let mut links=ArchiveRegistry::default();
+links.open_at_creation=crate::json_k::apple_links_create(false).unwrap()&1!=0;
+links.into_raw()
+// @exact_links_create_deferred
+let mut links=ArchiveRegistry::default();
+links.open_at_creation=crate::json_k::apple_links_create(true).unwrap()&1!=0;
+links.into_raw()
+// @exact_links_lists
+crate::session_k::select(&mut *raw.cast::<ArchiveRegistry>(),5)
+// @exact_links_list_seek
+crate::session_k::select(&mut *raw.cast::<ArchiveRegistry>(),6)
 // @arm
 let mut pair = [0u64; 2];
 let ok = crate::k::ai_arm(
@@ -97,3 +109,36 @@ for (c, flag) in commands.into_iter().zip(flags) {
     receive(context, c.target, flag != 0);
 }
 Ok(())
+// @lend
+let result = session.engine().and_then(|e| {
+    let v=e.engine.live_clock(Box::new(move || unsafe { now() }));
+    if crate::k::ai_clock(v as u32).unwrap() { Ok(()) }
+    else { Err(format!("live clock {v:?}; select a live clock when building the session")) }
+});
+session.record(result)
+// @prepare_window
+#[cfg(exact_native)]
+let engine = select_dialog_carrier(engine)?;
+let url=match crate::k::ai_open(initial.is_some(),open_default).unwrap() {
+    0=>None, 1=>Some("/"), 2=>initial, _=>unreachable!(),
+};
+Session::prepare_with_url(engine,url)
+// @exact_clock_shown_field_verdict
+let session=&mut *raw.cast::<FieldSession>();
+let Ok(loaded)=session.engine() else {return false};
+let mut found=0;
+for turn in loaded.engine.call_turn_heads(*cursor as u64) {
+    *cursor=turn.index as usize+1;
+    let fields=match turn.cause {
+        Cause::Event(Event::Observed{record,..})=>(true,record.interaction,
+            record.kind==exact_scene::Observed::Value as u32,
+            record.phase==exact_scene::Phase::Completed as u32),
+        _=>(false,0,false,false)
+    };
+    found=crate::k::ai_head(fields.0,fields.1,interaction,fields.2,fields.3,turn.verdict as u32).unwrap();
+    if found!=0 {break}
+}
+if found==0 {return false}
+*accepted=found==2;
+session.finish_reading_turns();
+true

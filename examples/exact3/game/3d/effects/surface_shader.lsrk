@@ -1,0 +1,56 @@
+// The renderer lends the current text and two kept source snippets.
+// The first pass appends the atmosphere index and source. Each subsequent
+// pass sees only its predecessor's publication. Zero refuses a missing
+// vertex anchor. GD_NONE requests more space. The final stage is 17.
+const G3_FX_TRANSLUCENCY: Slice[u8]=b"\nfn fx_translucency(\n    n: vec3f,\n    v: vec3f,\n    base: vec3f,\n    metallic: f32,\n    sun: f32,\n    translucency: f32,\n) -> vec3f {\n    if (translucency <= 0.001 || metallic >= 0.99) {\n        return vec3f(0.0);\n    }\n    let l = lit_payloads[LIT_LIGHTS].v;\n    let sun_dir = l[0].xyz;\n    let sun_lux = l[1].rgb * l[0].w;\n    let tint = base * mix(vec3f(1.0), min(base * 2.4, vec3f(1.35)), 0.45);\n    let back_ndotl = clamp(dot(-n, sun_dir) * 0.65 + 0.35, 0.0, 1.0);\n    let h_back = normalize(sun_dir + n * 0.35);\n    let forward = pow(clamp(dot(v, -h_back), 0.0, 1.0), 4.0);\n    let shadow_mix = mix(0.24, 1.0, sun);\n    let direct = (back_ndotl * 0.55 + forward * 0.85) * shadow_mix * (sun_lux / LIT_PI);\n    let indirect = lit_hemisphere(-n.y) * l[4].w * 0.28;\n    return (1.0 - metallic) * translucency * tint * (direct + indirect);\n}\n"
+
+@export_abi
+pub fn g3_effects_room(source, effects, timber, previous: u32) -> u32:
+	var n=as_u64(source)+as_u64(effects)+as_u64(timber)+8192
+	if previous!=0: n=as_u64(previous)*2
+	if n>=4294967295: return 0
+	return as_u32(n)
+
+fn g3_effects_header(index, flags: u32, src, effects, timber: Slice[u8], edit dst: Slice[u8]) -> u32:
+	var digits: FixedArray[u8, 10]=fixed_new()
+	let n=gd_decimal(edit dst: digits.as_mut_slice(), n: as_u64(index))
+	var at=gd_text(edit dst:, at: 0, part: src)
+	at=gd_text(edit dst:, at:, part: b"\nconst LIT_ATMO: u32 = ")
+	at=gd_text(edit dst:, at:, part: digits.as_slice().take(n))
+	at=gd_text(edit dst:, at:, part: b"u;\n")
+	at=gd_text(edit dst:, at:, part: effects)
+	if (flags&1)!=0: at=gd_text(edit dst:, at:, part: timber)
+	return at
+
+@export_abi
+pub fn g3_effects_text(stage, flags, index: u32, models: bool, src, effects, timber: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if stage==0: return g3_effects_header(index:, flags:, src:, effects:, timber:, edit dst:)
+	if ((stage==1 or stage==2) and (flags&1)==0) or (stage==4 and not models) or (stage>=14 and stage<=17 and (flags&2)==0):
+		return gd_text(edit dst:, at: 0, part: src)
+	if stage==1: return gd_replace(edit dst:, src:, pat: b"var s: FxSurface;", to: b"let footprint = fwidth(world);\nvar s: FxSurface;")
+	if stage==2: return gd_replace(edit dst:, src:, pat: b"if (pat == 8u) {", to: b"if (pat >= 9u) {\ns = fx_timber(s, world * inv_s, footprint * inv_s, pat, pat_strength);\n} else if (pat == 8u) {")
+	if stage==3 and gd_find(src:, pat: b"out.world = exact_world(pose, at);\nout.position = exact_clip(out.world);")==GD_NONE: return 0
+	if stage==3: return gd_replacen(edit dst:, src:, pat: b"out.world = exact_world(pose, at);\nout.position = exact_clip(out.world);", to: b"out.world = fx_solid_world(pose, at, record.payload);\nout.position = exact_clip(out.world);", count: 1)
+	if stage==4: return gd_replacen(edit dst:, src:, pat: b"out.world = exact_world(pose, at);\nout.position = exact_clip(out.world);", to: b"let fx_over = select(0u, record.payload, (record.word1 & 0x80000000u) != 0u);\nout.world = fx_model_world(pose, at, fx_over);\nout.position = select(exact_clip(out.world), vec4f(0.0, 0.0, 0.0, 1.0), fx_model_culled(pose, fx_over));", count: 1)
+	if stage==5 and models: return gd_replace(edit dst:, src:, pat: b"let base = m[0].rgb * in.colour.rgb * model_picture(in).rgb;", to: b"var base = m[0].rgb * in.colour.rgb * model_picture(in).rgb;")
+	if stage==5: return gd_replace(edit dst:, src:, pat: b"let base = m[0].rgb * in.colour.rgb;", to: b"var base = m[0].rgb * in.colour.rgb;")
+	if stage==6: return gd_replace(edit dst:, src:, pat: b"let metallic = m[1].w;", to: b"var metallic = m[1].w;")
+	if stage==7: return gd_replace(edit dst:, src:, pat: b"let rough = clamp(m[2].x, 0.045, 1.0);", to: b"var rough = clamp(m[2].x, 0.045, 1.0);")
+	if stage==8: return gd_replace(edit dst:, src:, pat: b"let alpha = rough * rough;", to: b"")
+	if stage==9 and models and (flags&4)!=0: return gd_replace(edit dst:, src:, pat: b"let n = model_normal(in, front, m[5].x, m[6].x);", to: b"let fx_n_geom = model_normal(in, front, m[5].x, m[6].x);\n    let fx_s = fx_eval_surface(in.world, fx_n_geom, m, base, m[1].rgb, metallic, rough, in.over);\n    base = fx_s.base;\n    metallic = fx_s.metallic;\n    rough = clamp(fx_s.roughness, 0.045, 1.0);\n    let alpha = rough * rough;\n    let n = fx_s.normal;")
+	if stage==9 and models: return gd_replace(edit dst:, src:, pat: b"let n = model_normal(in, front, m[5].x, m[6].x);", to: b"let fx_n_geom = model_normal(in, front, m[5].x, m[6].x);\n    if (fx_dither_discard(in.position.xy, in.world, m, in.over)) { discard; }\n    let fx_s = fx_eval_surface(in.world, fx_n_geom, m, base, m[1].rgb, metallic, rough, in.over);\n    base = fx_s.base;\n    metallic = fx_s.metallic;\n    rough = clamp(fx_s.roughness, 0.045, 1.0);\n    let alpha = rough * rough;\n    let n = fx_s.normal;")
+	if stage==9 and (flags&4)!=0: return gd_replace(edit dst:, src:, pat: b"let n = lit_normal(in, front);", to: b"let fx_n_geom = lit_normal(in, front);\n    let fx_s = fx_eval_surface(in.world, fx_n_geom, m, base, m[1].rgb, metallic, rough, 0u);\n    base = fx_s.base;\n    metallic = fx_s.metallic;\n    rough = clamp(fx_s.roughness, 0.045, 1.0);\n    let alpha = rough * rough;\n    let n = fx_s.normal;")
+	if stage==9: return gd_replace(edit dst:, src:, pat: b"let n = lit_normal(in, front);", to: b"let fx_n_geom = lit_normal(in, front);\n    if (fx_dither_discard(in.position.xy, in.world, m, 0u)) { discard; }\n    let fx_s = fx_eval_surface(in.world, fx_n_geom, m, base, m[1].rgb, metallic, rough, 0u);\n    base = fx_s.base;\n    metallic = fx_s.metallic;\n    rough = clamp(fx_s.roughness, 0.045, 1.0);\n    let alpha = rough * rough;\n    let n = fx_s.normal;")
+	if stage==10: return gd_replace(edit dst:, src:, pat: b"let ab = lit_env(rough, nv);", to: b"let ab = lit_env(rough, nv);\n    let fx_glossy = glossy + fx_sky_clouds(r) * (1.0 - rough);")
+	if stage==11: return gd_replace(edit dst:, src:, pat: b"let ambient = diffuse + glossy * (f0 * ab.x + ab.y);", to: b"let ambient = diffuse + fx_glossy * (f0 * ab.x + ab.y);")
+	if stage==12 and (flags&2)!=0: return gd_replace(edit dst:, src:, pat: b"c = mix(c, l[5].rgb, 1.0 - exp(-optical));", to: b"c += (fx_s.emissive - m[1].rgb) + fx_clearcoat_and_rim(n, v, nv, sun, fx_s.clearcoat, fx_s.rim) + fx_translucency(n, v, base, metallic, sun, fx_s.translucency);\nc = mix(c, l[5].rgb, fx_fog_factor(optical, far));")
+	if stage==12: return gd_replace(edit dst:, src:, pat: b"c = mix(c, l[5].rgb, 1.0 - exp(-optical));", to: b"c += (fx_s.emissive - m[1].rgb) + fx_clearcoat_and_rim(n, v, nv, sun, fx_s.clearcoat, fx_s.rim);\nc = mix(c, l[5].rgb, fx_fog_factor(optical, far));")
+	if stage==13: return gd_replace(edit dst:, src:, pat: b"var c = lit_sky(d);", to: b"var c = lit_sky(d) + fx_sky_dusk(d) + fx_sky_clouds(d);")
+	if stage==14:
+		let end=gd_text(edit dst:, at: 0, part: src)
+		return gd_text(edit dst:, at: end, part: G3_FX_TRANSLUCENCY)
+	if stage==15: return gd_replace(edit dst:, src:, pat: b"rim: f32,\n}", to: b"rim: f32,\ntranslucency: f32,\n}")
+	if stage==16: return gd_replace(edit dst:, src:, pat: b"s.rim = m[7].w;", to: b"s.rim = m[7].w;\ns.translucency = f32((fx_packed >> 19u) & 31u) / 31.0;")
+	if stage==17: return gd_replace(edit dst:, src:, pat: b"if ((flags & 512u) != 0u) {\ns.rim = o[3].z;\n}", to: b"if ((flags & 512u) != 0u) {\ns.rim = o[3].z;\n}\nif ((flags & 1024u) != 0u && (o[2].w < 0.0 || m[2].w == o[2].w)) {\ns.translucency = o[6].w;\n}")
+	return 0

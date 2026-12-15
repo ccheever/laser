@@ -1,0 +1,26 @@
+// Classify a request before touching engine state. Retransmission is
+// recognized ahead of sequence and abort checks.
+@export_abi
+pub fn dev_sequence(previous,current: u64, cached,equal,abort,delivery: bool) -> u32:
+  if cached and equal: return 1
+  if current!=previous+%1: return 2
+  if abort and delivery: return 3
+  return 4
+
+// Settlements 0 pending, 1 answered, 2 commit refused, 3 invalid
+// reply, 4 cancelled. Return verdict actions before invoking deliver.
+@export_abi
+pub fn dev_held(found,equal: bool, status: u32) -> u32:
+  if not found or not equal: return 1
+  if status==4: return 2
+  if status!=0: return 3
+  return 4
+
+@export_abi
+pub fn dev_settle(accepted,commit,reply,cancelled: bool) -> u32:
+  if cancelled: return 4
+  return dev_disposition(accepted:,commit:,reply:)
+
+@export_abi
+pub fn dev_seed(flag: bool,value: Slice[u8]) -> bool:
+  return flag and value.len==22 and value.eq_at(0,b"app-calls-scan-history")

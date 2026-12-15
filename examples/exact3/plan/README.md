@@ -848,10 +848,11 @@ assigns each session a namespace for keys that cross this boundary.
 Local adapters target the native tests. They do not promise thread
 sharing, no_std, or the allocation profile of the original Rust types.
 
-Wasm runs the entry, Reader and Sticky paths that use only slices.
-The gate also reproduces the missing Wasm arena runtime in a separate
-probe. Its diagnostic remains in evidence.json. Writer, owned string
-reads and the pool have native evidence only.
+Wasm runs the entry, Reader and Sticky checks. On 9d7587d8 the
+freestanding Arena probe also succeeds. The Node runner invokes
+each of the four writer and eight pool tests, reloading the memory
+view after every call. These cases include the owned string paths.
+The allocating modules require no imports.
 
 ## Combined check
 

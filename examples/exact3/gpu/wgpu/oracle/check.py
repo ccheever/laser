@@ -50,6 +50,9 @@ if mode=='repro':
     source.write_text(impl+'\n'+'\n'.join(p.read_text() for p in sorted(Path('repro').glob('*.lsrk'))))
     run(laser,'test',source)
     sys.exit()
+if 'WG_FILE' not in env:
+    from snapshots import verify
+    base_snapshots=verify()
 if mode=='mutations': sys.exit(subprocess.call(['oracle/mutate.sh',*sys.argv[2:]]))
 if mode=='replay':
     lines=vectors.read_text().splitlines()+Path('oracle/products.txt').read_text().splitlines()+Path('oracle/batches.txt').read_text().splitlines()
@@ -156,7 +159,7 @@ def save():
     Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')
 
 suites={}
-data=dict(exact3=env['EXACT3_PIN'],laser=env['K_PIN'],host=platform.platform(),
+data=dict(base_snapshots=base_snapshots,exact3=env['EXACT3_PIN'],laser=env['K_PIN'],host=platform.platform(),
           rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),
           commands=log,rung1=dict(native=lean(build),wasm=lean(wasm)),rung2={},rung3=suites)
 all_targets=['--all-targets','--no-fail-fast']

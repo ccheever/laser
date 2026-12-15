@@ -91,3 +91,25 @@ record AwView:
 record AwInbox:
 	waiting: bool
 	size: u64
+
+record AwProjection:
+	request: u32
+	wake: bool
+
+record AwViewport:
+	x: f64
+	y: f64
+
+record AwPace:
+	minimum: u64
+	asking: bool
+
+record AwNull:
+	generation: u32
+	pending: u64
+
+record AwFixture:
+	known: bool
+	taps: u32
+	messages: u32
+	haptic: u32

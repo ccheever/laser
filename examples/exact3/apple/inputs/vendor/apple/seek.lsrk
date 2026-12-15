@@ -1,0 +1,8 @@
+// Plan has admitted these tables. Use the same bytecode visitor as core-plan.
+// Only offsets 0..2 and 26..27 of its projection are needed here.
+@export_abi
+pub fn apple_links_seek(p: Slice[u32], text, pool: Slice[u8]) -> u32:
+	facets fuel
+	var unused: FixedArray[u64, 1]=fixed_new()
+	if cp_any_command(p:, text:, pool:, kind: 4, cursor: 0, edit dst: unused.as_mut_slice()): return 9
+	return 0
