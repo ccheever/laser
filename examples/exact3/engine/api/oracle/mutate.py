@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 import subprocess
 
-scratch = Path(os.environ['LANE_ROOT']) / 'scratch'
+scratch = Path(os.environ['EA_BUILD'])
 source = (scratch / 'api.lsrk').read_text()
 source += Path('oracle/replay.lsrk').read_text() + (scratch/'small.lsrk').read_text()
 mutants = [

@@ -179,7 +179,7 @@ fn ea_vector(tag: u8, p: Slice[u8]) -> bool:
 	if tag==15: return ea_mapping_vector(p)
 	if tag==16: return ea_default_vector(p)
 	if tag==17:
-		var arena: FixedArray[u32,2048]=fixed_new()
+		var arena: FixedArray[u32,768]=fixed_new()
 		var dst: FixedArray[u8,256]=fixed_new()
 		let n=p.read_u32_le(0)
 		let size=ea_location_of(raw: p.tail(8).take(n), edit arena: arena.as_mut_slice(), edit dst: dst.as_mut_slice())

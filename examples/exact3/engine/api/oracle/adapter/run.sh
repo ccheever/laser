@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
-source "$LANE_ROOT/lane-env.sh"
-s="$LANE_ROOT/scratch"
+s="$EA_BUILD"
 export TMPDIR="$s" PYTHONDONTWRITEBYTECODE=1 RUST_TEST_THREADS=2
 ar rcs "$s/libengine_k.a" "$s/api.o"
 python3 oracle/adapter/install.py
 cd "$s/workspace"
-diff -r "$LANE_ROOT/rust/engine/api/tests" engine/api/tests
+diff -r "$RUST_TREE/engine/api/tests" engine/api/tests
 for profile in default selected worker; do
     unset RUSTFLAGS
     package=exact-engine-api

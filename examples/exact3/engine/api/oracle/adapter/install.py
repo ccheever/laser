@@ -4,7 +4,7 @@ import shutil
 from pathlib import Path
 
 sys.path.insert(0,str(Path(__file__).resolve().parent.parent))
-from harvest import prepare, splice, api, root, stock, scratch, lane
+from harvest import prepare, splice, api, root, stock, scratch, reference
 
 prepare()
 # Keep generated unsafe FFI in its own package. The API retains forbid(unsafe_code).
@@ -27,7 +27,7 @@ shutil.copy2(scratch/'abi/api.rs',bridge/'api.rs')
 shutil.copy2(scratch/'libengine_k.a',bridge/'libengine_k.a')
 manifest = (stock.parent/'Cargo.toml').read_text()
 (api.parent/'Cargo.toml').write_text(manifest.replace('[dependencies]', '[dependencies]\nea-k = { path = "ea-k" }'))
-lock = (lane/'rust/Cargo.lock').read_text()
+lock = (reference/'Cargo.lock').read_text()
 at = lock.index('dependencies = [\n',lock.index('name = "exact-engine-api"'))+len('dependencies = [\n')
 (root/'Cargo.lock').write_text(lock[:at]+' "ea-k",\n'+lock[at:]+'\n[[package]]\nname = "ea-k"\nversion = "0.1.0"\n')
 

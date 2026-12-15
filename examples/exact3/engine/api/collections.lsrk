@@ -34,9 +34,9 @@ fn ea_refusal_text(why: EaPageRefused, edit dst: Slice[u8]) -> i64:
 	if r.kind!=5: return -2
 	var buf: FixedArray[u8, 160]=fixed_new()
 	var n=ea_copy(src: b"a reply too large for one commit: its rows take ", edit dst: buf.as_mut_slice())
-	n+=base_digits(bits: r.actual, signed: false, edit dst: buf.as_mut_slice().tail_mut(as_u32(n)))
+	n+=base_digits(bits: r.actual, is_signed: false, edit dst: buf.as_mut_slice().tail_mut(as_u32(n)))
 	n+=ea_copy(src: b" bytes of the ", edit dst: buf.as_mut_slice().tail_mut(as_u32(n)))
-	n+=base_digits(bits: r.limit, signed: false, edit dst: buf.as_mut_slice().tail_mut(as_u32(n)))
+	n+=base_digits(bits: r.limit, is_signed: false, edit dst: buf.as_mut_slice().tail_mut(as_u32(n)))
 	n+=ea_copy(src: b" one commit holds; serve fewer or smaller rows", edit dst: buf.as_mut_slice().tail_mut(as_u32(n)))
 	return ea_copy(src: buf.as_slice().take(as_u32(n)), edit dst:)
 
