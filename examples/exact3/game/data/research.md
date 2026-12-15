@@ -195,3 +195,20 @@ The selective adapter passed 55 data and 88 dependent input tests.
 Repository checks passed including 22 caps regression tests. The
 checked-in evidence records this run. Rung 2 applies only to the
 implemented portions on partial rows.
+
+## Audit after merging c1d03708
+
+[observed] The nonliteral eq_at bug affected one production marker
+comparison and 15 comparisons in tests and replay. These now use a
+bounds-checked byte loop. Previous green results alone could miss a
+same-length corruption. Seventeen Rust marker cases flip each byte
+independently and include the original. Fourteen corrupted output
+records and an incorrect same-length replacement must fail comparison.
+The first rerun passed 78/78 on all three arms. The joined-source check
+rejects nonliteral needles, unknown callees, duplicate declarations,
+signed 64-bit slices, arenas and f32 arithmetic. Initial audit counted
+367,080 bytes even summing all local arrays across the suite. We link
+a 1 MiB Wasm stack and enforce a 512 KiB aggregate array budget.
+The large arrays are replay workspaces. K builds independently from
+the reference with ./check.sh build. The check runner uses the
+environment and generates the overlay under the supplied Cargo target.

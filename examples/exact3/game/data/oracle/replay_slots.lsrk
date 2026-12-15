@@ -33,7 +33,7 @@ fn gd_replay_slot(v: Slice[u8]) -> bool:
 	let n=want.read_u32_le(28)
 	let body=want.tail(32)
 	if got.code==0:
-		if got.written!=n or not dst.eq_at(0,body.take(n)): return false
+		if got.written!=n or not gd_match(src: dst.as_slice(), pat: body.take(n), at: 0): return false
 	var tail=gd_reader()
 	tail.pos=got.pos
 	let sentinel=gd_read(edit r: tail, src:, kind: 3)

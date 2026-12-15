@@ -20,6 +20,8 @@ edits = [
     ("digit+%87","digit+%86"),
 ]
 controls = [
+    ('marked=gd_match(src: marker, pat: GD_DESCRIBED, at: 0)','marked=true'),
+
     ('if i!=0: at=gd_copy(edit dst:, at:, src: b".")','if i!=0: at=gd_copy(edit dst:, at:, src: b"/")'),
     ('if left[i]!=right[i]: return depth','if left[i]==right[i]: return depth'),
     ('mag=sign-(value-sign)','mag=sign-(value-sign)-1'),

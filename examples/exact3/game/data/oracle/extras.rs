@@ -54,6 +54,14 @@ pub fn cases() {
     }
     let mut w = Writer::new();
     w.raw(&DESCRIBED);
+    for i in 0..=DESCRIBED.len() {
+        let mut changed = DESCRIBED;
+        if i < changed.len() { changed[i] ^= 1; }
+        let mut row = Writer::new();
+        row.raw(&changed);
+        row.bool(changed == DESCRIBED);
+        emit("marker", row);
+    }
     w.bool(matches!(About::plain(), About::Plain));
     w.bool(<u8 as SavedField>::INLINE);
     w.bool(<Shared<u8> as SavedField>::INLINE);
