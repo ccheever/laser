@@ -444,3 +444,47 @@ pub fn test_id_host_tail() -> bool:
 	if id_http_host(b"127.0.0.1%ff")!=0 or id_http_host(b"127.0.0.1.%2e")!=0: return false
 	if id_http_host(b"localhost%EF%BB%BF")!=2 or id_http_host(b"LOCALHOST.")!=0: return false
 	return id_http_host(b"127.0.0.1%C2%AD.")==1 and id_http_host(b"[::1]")==3
+
+pub fn test_id_refresh_sort() -> bool:
+	var db: FixedArray[u8, 80]=fixed_new()
+	var m: FixedArray[u64, 20]=fixed_new()
+	if not id_insert(edit m: m.as_mut_slice(), edit d: db.as_mut_slice(), kind: 3, until: 4, key: b"b", client: b"", subject: b"", uri: b"", challenge: b""): return false
+	if not id_earlier(d: db.as_slice(), row: 0, kind: 2, until: 9, key: b"z"): return false
+	return not id_earlier(d: db.as_slice(), row: 0, kind: 3, until: 0, key: b"a")
+
+fn id_test_lifetime(seconds: u64, flags: u32, expected: u64) -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 20]=fixed_new()
+	var db: FixedArray[u8, 512]=fixed_new()
+	var row: FixedArray[u8, 64]=fixed_new()
+	var dst: FixedArray[u8, 512]=fixed_new()
+	var random: FixedArray[u8, 64]=fixed_new()
+	m[7]=seconds
+	let n=id_tokens(edit m: m.as_mut_slice(), edit d: db.as_mut_slice(), edit outbuf: dst.as_mut_slice(), record_bytes: row.as_slice(), cfg: b"\x01\x00\x00\x00\x00", random: random.as_slice(), flags:, now: 1)
+	if expected==0: return n==0 and m[16]==5 and m[5]==0
+	return n!=0 and id_deadline(d: db.as_slice(), row: 0)==expected
+
+pub fn test_id_long_lifetime() -> bool:
+	if not id_test_lifetime(seconds: 18446744073, flags: 0, expected: 18446744073000000001): return false
+	if not id_test_lifetime(seconds: 18446744074, flags: 0, expected: 0xffffffffffffffff): return false
+	if not id_test_lifetime(seconds: 0x7fffffffffffffff, flags: 0, expected: 0xffffffffffffffff): return false
+	if not id_test_lifetime(seconds: 0x7fffffffffffffff, flags: 8192, expected: 0): return false
+	return id_test_lifetime(seconds: 0x8000000000000000, flags: 8224, expected: 1)
+
+pub fn test_id_ignored_boundaries() -> bool:
+	if id_ignored(172) or not id_ignored(173) or not id_ignored(173) or id_ignored(174): return false
+	if id_ignored(846) or not id_ignored(847) or not id_ignored(847) or id_ignored(848): return false
+	if id_ignored(4446) or not id_ignored(4447) or not id_ignored(4448) or id_ignored(4449): return false
+	if id_ignored(6067) or not id_ignored(6068) or not id_ignored(6069) or id_ignored(6070): return false
+	if id_ignored(6154) or not id_ignored(6155) or not id_ignored(6159) or id_ignored(6160): return false
+	if id_ignored(8202) or not id_ignored(8203) or not id_ignored(8203) or id_ignored(8204): return false
+	if id_ignored(8287) or not id_ignored(8288) or not id_ignored(8292) or id_ignored(8293): return false
+	if id_ignored(8297) or not id_ignored(8298) or not id_ignored(8303) or id_ignored(8304): return false
+	if id_ignored(12643) or not id_ignored(12644) or not id_ignored(12644) or id_ignored(12645): return false
+	if id_ignored(65023) or not id_ignored(65024) or not id_ignored(65039) or id_ignored(65040): return false
+	if id_ignored(65278) or not id_ignored(65279) or not id_ignored(65279) or id_ignored(65280): return false
+	if id_ignored(65439) or not id_ignored(65440) or not id_ignored(65440) or id_ignored(65441): return false
+	if id_ignored(113823) or not id_ignored(113824) or not id_ignored(113827) or id_ignored(113828): return false
+	if id_ignored(119154) or not id_ignored(119155) or not id_ignored(119162) or id_ignored(119163): return false
+	if id_ignored(917759) or not id_ignored(917760) or not id_ignored(917999) or id_ignored(918000): return false
+	return true
