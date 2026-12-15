@@ -29,6 +29,8 @@ def literal(s):
 def stage_k():
     parent = Path(env.get('WEB_PARENT','..')).resolve()
     shutil.copyfile(parent/'types.lsrk',work/'types.lsrk')
+    import siblings
+    siblings.stage(parent,work)
     for p in Path('vendor/base').glob('*/*.lsrk'):
         assert p.read_bytes()==(parent.parent/'base/snapshot'/p.parent.name/p.name).read_bytes()
         shutil.copyfile(p,work/p.name)

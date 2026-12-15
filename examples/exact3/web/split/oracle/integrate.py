@@ -24,6 +24,17 @@ def install():
         i=s.index('{',m.end())+1
         j=s.index('\n}',i)
         path.write_text(s[:i]+body+s[j:])
+    doc=regions/'data_split.rs'
+    s=doc.read_text()
+    a=s.index('    let mut routes: BTreeMap')
+    b=s.index('    let mut placed',a)
+    s=s[:a]+'    let mut candidates=Vec::new();\n'+s[b:]
+    for start,end,source in [('        let (shared, agrees)', '    let library = match', 'group'),
+                             ('    let armed: BTreeSet','    if outcome.scripted.is_empty()', 'publish')]:
+        a=s.index(start)
+        b=s.index(end,a)
+        s=s[:a]+(adapter/(source+'.rs')).read_text()+s[b:]
+    doc.write_text(s)
     (work/'safe.rs').write_text((work/'websplit.rs').read_text())
     subprocess.run(['rustc','--edition=2021','--crate-name=split_k','--crate-type=rlib',work/'safe.rs',
                     '-O','-L',work,'-lstatic=websplit','-o',work/'libsplit_k.rlib'],check=True)
@@ -47,3 +58,16 @@ def suite(label,args):
 if __name__=='__main__':
     install()
     suite('adapted',['-p','exact-static-web','--lib','data_split'])
+
+def integrated():
+    install()
+    results={}
+    for key,args in [
+        ('adapted',['-p','exact-static-web','--lib','data_split']),
+        ('scroll',['-p','exact-static-web','--test','delivery-cold-scroll']),
+        ('dependent',['-p','exact-session-web']),
+        ('web',['-p','exact-static-web'])
+    ]:
+        results[key]=suite(key,args)
+        (work/'integration.json').write_text(json.dumps(results,indent=2)+'\n')
+    return results

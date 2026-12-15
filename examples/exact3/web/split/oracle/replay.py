@@ -45,6 +45,7 @@ fn web_split_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
                 end=len(''.join(output[:j+1]).encode())
                 if j==0: boundaries=f'ends[0]=={end}'
                 else: boundaries+=f' and ends[{2*j-1}]=={end}'
+                if j and s.endswith('regionLibrary){}'): boundaries+=f' and ends[{2*j}]==0'
             call=f'web_regions_data_library(store: {literal(case[1])}, {params}, edit state: state.as_mut_slice(), edit dst: BUF, edit ends: ends.as_mut_slice())'
         elif kind=='arms':
             params=inputs('names mods stmts decl refs symbols dispatch selectors routes',case[2:11])
@@ -54,7 +55,7 @@ fn web_split_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
             text=''.join(case[-1])
             if text: boundaries=f'ends[0]=={len(case[-1][0].encode())} and ends[1]=={len((case[-1][0]+case[-1][1]).encode())}'
             call=f'web_split_arms(store: {literal(case[1])}, {params}, edit mark: state.as_mut_slice(), edit graph: graph.as_mut_slice(), edit dst: BUF, edit ends: ends.as_mut_slice())'
-        elif kind=='boot':
+        elif kind in ('boot','publish'):
             store=b''
             rows=[]
             for pair in case[1]:
@@ -64,7 +65,20 @@ fn web_split_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
             params=inputs('rows',[rows])
             call=f'web_split_boot(runtime: b"regions/r.js", store: {literal(store)}, {params}, edit dst: BUF)'
             text=case[-1]
-        if kind!='selector':
+            if kind=='publish':
+                _,modules,lib,omit,paths,text,markup,digest,armed=case
+                n=len(modules)+1
+                for key,ty,size in [('paths','u8',len(paths)),('info','u32',n),('order','u32',n),
+                                   ('pairs','u32',4*n),('runtime','u8',len(text.encode())),
+                                   ('markup','u8',len(markup)),('digest','u8',44)]:
+                    lines.append(f'var {key}: FixedArray[{ty},{size}]=fixed_new()')
+                args=', '.join('edit '+k+': '+k+'.as_mut_slice()' for k in 'paths info order pairs runtime markup digest'.split())
+                call=f'web_regions_data_split(store: {literal(store)}, {params}, library: {literal(lib or "")}, present: {int(lib is not None)}, omit: {int(omit)}, {args})'
+                lines.append(f'if {call}!={len(text.encode())}: return false')
+                for key,value in [('paths',paths),('runtime',text),('markup',markup),('digest',digest)]:
+                    lines.append(f'if not {key}.as_slice().eq_at(0,{literal(value)}): return false')
+                lines.append('return '+' and '.join(f'info[{j}]=={int(x)}' for j,x in enumerate([len(markup)]+armed)))
+        if kind not in ('selector','publish'):
             n=len(text.encode())
             lines.append(f'var dst: FixedArray[u8,{max(1,n)}]=fixed_new()')
             if n:
