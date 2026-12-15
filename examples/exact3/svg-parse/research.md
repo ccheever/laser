@@ -236,7 +236,13 @@ standalone vector returned `laser_test_svg_schema status 0 value 0`.
 The schema mutation sweep used all three native arms. The ordinary
 Wasm generation check calls the exported generator with host-provided
 buffers and verifies the whole file, truncation and short storage.
-The cause of the development-only standalone failure is unconfirmed.
+A follow-up with exactly 24,153 output bytes still returned false.
+Before the test, Wasm memory held the entire expected literal at byte
+245,584. After the call, that range differed from offset 22,768 while
+the entire correct 24,153-byte result was present at byte 311,119.
+The exported generator in that same development module passed with
+caller-provided storage. This suggests stack overlap in the embedded
+test. The compiler cause remains unconfirmed.
 
 ## Current rectangle baseline
 
@@ -255,3 +261,53 @@ loans require 64 bytes per input byte. [Inferred] The nine-word command
 loan exceeds u32 length above 477,218,588 input bytes and the adapter
 can panic on unwrap. K has no heap state. This measurement does not
 establish speed parity or justify a shipping change.
+
+## Gate and mutation checks
+
+The retained seeds and the discovery sweep have different criteria.
+For discovery, kmutate sampled up to 40 mutations of each handwritten
+implementation file. Each copy joined committed K and replayed the
+compressed vectors. Runtime cases used development Wasm with Lean and
+the schema used laser test. The first run of the affine no-progress
+mutant was stopped by PID at 63 seconds. A 12-second execution bound
+now covers subsequent Wasm mutation runs. The tool treats any nonzero
+exit as refusal. The retained seeds require a named runtime failure,
+including for the five accepted audit mutations.
+
+| File | Seeded | Accepted initially | Equivalent |
+|---|---:|---:|---:|
+| affine | 40 | 3 | 0 |
+| arc | 40 | 7 | 2 |
+| build | 40 | 12 | 1 |
+| color | 40 | 1 | 1 |
+| format | 40 | 3 | 3 |
+| geometry | 40 | 6 | 0 |
+| ids | 40 | 10 | 0 |
+| path | 40 | 2 | 0 |
+| segments | 40 | 1 | 1 |
+| text | 40 | 6 | 1 |
+| transform | 40 | 3 | 2 |
+| trig | 1 | 0 | 0 |
+| types | 0 | 0 | 0 |
+| view_box | 40 | 3 | 1 |
+| Total | 481 | 57 | 12 |
+
+For the non-equivalent changes the new cases check affine identity
+one component at a time, all SVG tags, URI and whitespace parsing,
+invalid UTF-8, duplicate and missing identifiers, exact capacity,
+discriminants, derivative thresholds, coincident radii, sweep direction
+and the strict scaled-arc guard. Where a source line contained the same
+operator several times I checked each possible changed position. The
+additional malformed replacement `<==` was a scratch-script mistake and
+does not count as a rejection. The missing opening delimiter moved
+into a guard tested at the maximum u32 offset. The two tie policies are
+tested even when only one is active. See [the equivalent cases](mutation-survivors.tsv).
+
+The first clean archive gate ran all 74 edits and integrated tests,
+then failed during evidence collection with
+`assert [name for _, name in killed] == [s.split("|")[0] for s in seeds]`.
+Node prefixes a thrown error with `Error: `. The reader now checks that
+prefix as well as the native diagnostic and still requires every label
+in order. The initial outer zsh command also tried to assign its
+read-only `status` parameter. The in-tree rerun captures the exit
+code in a writable variable. Neither issue affected Rust or K answers.
