@@ -39,6 +39,7 @@ def integrate(run,root,work):
         controls(run,log,package,calls,skipped,work)
         observed.update(seen)
     assert skipped==observed,observed-skipped
+    extra(run,root,work,skipped)
 
 def binaries(log,package):
     for line in log.splitlines():
@@ -74,3 +75,31 @@ def controls(run,log,package,calls,seen,work):
                 break
         else:
             raise AssertionError((symbol,candidates[symbol],err[-600:]))
+
+def extra(run,root,work,skipped):
+    import shutil,hashlib
+    log=[]
+    for name,flags in [('stock',['--release']),('reference',['--profile','host-dev'])]:
+        dst=work/name
+        shutil.copyfile(root/'oracle/routes.rs',dst/'sdui/host/examples/sh_routes.rs')
+        row,msg=run('routes','cargo','build','--offline','--locked',*flags,'--message-format=json',
+                    '-p','exact-sdui-host','--example','sh_routes',cwd=dst)
+        exe=next(r['executable'] for r in map(json.loads,(s for s in msg.splitlines() if s.startswith('{')))
+                 if r.get('executable') and r['target']['name']=='sh_routes')
+        path=work/'routes.calls'
+        path.write_text('')
+        row,text=run('routes','env','SH_TRACE='+str(path),exe)
+        log.append(text)
+        row['sha256']=hashlib.sha256(text.encode()).hexdigest()
+    assert log[0]==log[1],log
+    calls={x.split('\t')[1] for x in path.read_text().splitlines()}
+    row['calls']=sorted(calls)
+    for symbol in sorted(calls-skipped):
+        row,text=run('skip','env','SH_SKIP='+symbol,exe,fail=True)
+        assert 'skipped before K '+symbol in text
+        row.update(symbol=symbol,case='sh_routes')
+        skipped.add(symbol)
+    # Two exported helpers are reached from K only. Every direct adapter
+    # entry must have been observed and independently refused.
+    declared=set(re.findall(r'^pub fn (sh_\w+)\(',(work/'abi/host.rs').read_text(),re.M))
+    assert skipped==declared-{'sh_delta_gate','sh_lower_bound'},(declared-skipped,skipped-declared)

@@ -16,3 +16,6 @@ if s[8]!=id: return 4	if s[8]==id: return 4	test_sh_push
 row: i)): dirty=1	row: i)): dirty=0	test_sh_push
 if keys[mid]<id: left=mid+1	if keys[mid]<=id: left=mid+1	test_sh_handles
 if b[p+17]!=0: t[4*i+3]=1	if b[p+17]!=0: t[4*i+3]=0	test_sh_ledger
+if ok and size>=9 and size<=18441: return 2	if ok and size>9 and size<=18441: return 2	test_sh_storage
+if i>live: return 0	if i>=live: return 0	test_sh_publication
+if j>0 and sh_match(a: s,b: t[p],data:): continue	if j>=0 and sh_match(a: s,b: t[p],data:): continue	test_sh_project_guards
