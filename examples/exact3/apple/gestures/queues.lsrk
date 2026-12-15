@@ -20,6 +20,7 @@ fn apple_gesture_view(h: Slice[u64]) -> AppleGesture:
 
 @export_abi
 pub fn apple_gesture_last_events(h: Slice[u64]) -> u32:
+	if h.len<5: return 0
 	let g=apple_gesture_view(h)
 	return g.events
 
@@ -51,6 +52,7 @@ fn apple_gesture_plan(tags: Slice[u32], batch: Slice[u64], kind: u32, detach: bo
 
 @export_abi
 pub fn apple_gesture_record(edit h: Slice[u64], edit cues: Slice[u64], edit commits: Slice[u64], edit cue_ops: Slice[u64], edit commit_ops: Slice[u64], tags: Slice[u32], batch: Slice[u64], detach: bool, node: u64) -> i32:
+	if h.len<5: return -1
 	let g=apple_gesture_view(h)
 	if g.engine==0 or tags.len!=batch.len or cues.len<g.haptics or commits.len<g.commits: return -1
 	let a=apple_gesture_space(tags:, nodes: cues.take(g.haptics), kind: 5, detach:, node:)
@@ -66,6 +68,7 @@ pub fn apple_gesture_record(edit h: Slice[u64], edit cues: Slice[u64], edit comm
 
 @export_abi
 pub fn apple_gesture_take_haptics(edit h: Slice[u64], edit cues: Slice[u64], cap: u32) -> u32:
+	if h.len<5 or h[3]>as_u64(cues.len): return 0
 	let g=apple_gesture_view(h)
 	var n=g.haptics
 	if cap<n: n=cap
@@ -76,6 +79,7 @@ pub fn apple_gesture_take_haptics(edit h: Slice[u64], edit cues: Slice[u64], cap
 
 @export_abi
 pub fn apple_gesture_take_commits(edit h: Slice[u64]) -> u32:
+	if h.len<5: return 0
 	let g=apple_gesture_view(h)
 	h[4]=0
 	return g.commits
