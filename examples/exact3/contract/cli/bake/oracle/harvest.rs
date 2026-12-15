@@ -87,6 +87,7 @@ fn midi_cases() {
 
 fn main() {
     midi_cases();
+    frames::cases();
     activity_cases();
     flow_cases();
     flow_edges();

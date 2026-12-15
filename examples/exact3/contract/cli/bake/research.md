@@ -187,3 +187,12 @@ gave E0308. The probe now matches its own type. Initial wiring also
 required the actual CLI trait signatures. The scratch adapters leave
 the original tests, test support and public driver unchanged. A
 matching failure list cannot validate live ownership in K.
+
+## Steering pass
+
+The refreshed arm selection probe runs the original Rust match and
+list iteration bodies with a recording child sink. K selects the
+When, Bound or Row frame, its arm and the number of entries. The
+adapter borrows the corresponding payload by index. The 162 cases
+include no arms, an absent second arm and list lengths 31, 32 and 33.
+All 794 vectors passed three-way replay after this step.
