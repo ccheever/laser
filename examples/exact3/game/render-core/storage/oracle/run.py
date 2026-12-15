@@ -78,6 +78,7 @@ def check():
     for key,value in data.items():
         assert value==(oracle/(key+'.txt')).read_text(),key
     if mode=='bench':
+        shutil.copy(oracle/'adapter/mirror.rs',work/'adapted.rs')
         run('rustc',*flags,work/'bench.rs','-Lnative='+str(work),'-lstatic=storage','-o',work/'bench',cwd=game)
         print(run('./bench'))
         return
