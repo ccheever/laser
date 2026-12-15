@@ -23,9 +23,9 @@ inline.lsrk	32	1	start<top	true	refused	1	if start<top: start=top
 input.lsrk	31	1	has	false	refused	2	if has:
 input.lsrk	43	1	allowed[i]!=0	false	refused	2	if allowed[i]!=0: return i+1
 input.lsrk	43	1	!=	==	refused	2	if allowed[i]!=0: return i+1
-keys.lsrk	140	1	==	!=	refused	5	if b==59:
-keys.lsrk	155	1	>	>=	SURVIVED	4	if v>65535: v=65535
-keys.lsrk	197	1	==	!=	refused	6	if st[4]==1:
+keys.lsrk	54	1	kind==2	true	refused	3	if kind==2:
+keys.lsrk	80	1	m==4 and (key>>24)==1 and (key&0xffffff)<128	false	refused	4	if m==4 and (key>>24)==1 and (key&0xffffff)<128: return 0x2000000|term_lower(key&0xffffff)
+keys.lsrk	121	1	==	!=	refused	4	if c==27: k=2
 measure.lsrk	46	1	text[pos]==10	false	refused	3	if text[pos]==10:
 measure.lsrk	51	1	and	or	refused	5	let space=end-pos==1 and text[pos]==32
 measure.lsrk	82	1	not	(removed)	refused	5	if not soft and not newline: break

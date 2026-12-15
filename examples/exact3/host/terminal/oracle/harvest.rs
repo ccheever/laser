@@ -622,6 +622,17 @@ fn keyboard(f: &mut std::fs::File) {
         (b"F\x1b[E\x1b[2~\x01\t\n\x08\x1c\x1a", false, false),
         (b"\xe7\x95", false, false),
         (b"\x8c\x1b\r\x1bx\x1b[1;8A", false, false),
+        (b"\xc2\x80a\x9f\xff", false, false),
+        (b"\xe2X\xe0\x80\x80\xf4\x90\x80\x80", false, false),
+        (b"\xf0\x9f", false, false),
+        (b"c\xe2\x1b[A", false, false),
+        (b"\x1b]0;caption\x07Z\x1bXdiscard\x18", false, false),
+        (b"\x1b[1?A\x1b[3\x01~", false, false),
+        (b"\x1b[1 2A\x1b[<0;9;9M", false, false),
+        (b"\x1b[200~\xffA\x80\xc2\x9f\x1b[201~", false, false),
+        (b"\x1bPq\x07hidden\x9cY", false, false),
+        (b"\x1b[9;1:3u\x1b[9;1:2u", false, false),
+        (b"\x1b(0\x1b(B\x1b]x\x1b\\", false, false),
     ] {
         decoder.set_expect_cursor_pos(expected);
         let mut events = decoder.feed(bytes);

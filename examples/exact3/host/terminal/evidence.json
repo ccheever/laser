@@ -133,6 +133,10 @@
       1
     ],
     [
+      "laser test $TMPDIR/fault_keys_invalid.lsrk",
+      1
+    ],
+    [
       "laser test $TMPDIR/fault_measure_control.lsrk",
       1
     ],
@@ -146,8 +150,8 @@
     ]
   ],
   "rung1": {
-    "approved": 682,
-    "residual": 483
+    "approved": 690,
+    "residual": 508
   },
   "rung2": {
     "three_arm_tests": 55,
@@ -166,7 +170,7 @@
       "queries": 6,
       "view": 25,
       "key": 32,
-      "decode": 20,
+      "decode": 31,
       "overlay": 32,
       "osc": 13,
       "fixture": 7,
@@ -212,6 +216,7 @@
       "image_continuation",
       "image_protocol",
       "unix_hup",
+      "keys_invalid",
       "measure_control",
       "raster_cover",
       "surface_length"

@@ -194,13 +194,32 @@ fn term_keys_byte(edit st: Slice[u32],edit paste: Slice[u8],b: u32) -> u32:
 	if b==127:
 		if st[1]!=0: return 0
 		return 4
-	if st[4]==1:
+	if st[4]!=0 and (b==24 or b==26): st[4]=0
+	if st[4]==3 or st[4]==4 or st[4]==5:
+		if (st[4]==3 and b==7) or (st[4]==4 and b==156): st[4]=0
+		return 0
+	if st[4]!=0 and b>=128: return 0
+	if b>=32 and (st[4]==1 or st[4]==6):
+		if b<=47:
+			st[4]=6
+			return 0
+		if st[4]==6:
+			st[4]=0
+			st[2]=0
+			if st[1]!=0: return 0
+			return 0x85000000|b
 		st[4]=0
 		if b==91:
 			for j in 5..<13: st[j]=0
 			st[4]=2
 			return 0
-		if b==93 or b==80 or b==94 or b==95:
+		if b==88 or b==94 or b==95:
+			st[4]=5
+			return 0
+		if b==80:
+			st[4]=4
+			return 0
+		if b==93:
 			st[4]=3
 			return 0
 		st[2]=0
@@ -209,22 +228,35 @@ fn term_keys_byte(edit st: Slice[u32],edit paste: Slice[u8],b: u32) -> u32:
 			return 0
 		if st[1]==0 and b>=33 and b<=126: return 0x85000000|b
 		return 0
-	if st[4]==3:
-		if b==7: st[4]=0
-		return 0
-	if st[4]==2: return term_keys_param(edit st:,b:)
+	if b>=32 and st[4]!=0:
+		if st[4]==7:
+			if b>=64: st[4]=0
+			return 0
+		if b<48:
+			st[4]=8
+			st[12]=b
+			return 0
+		if b<64:
+			if st[4]==8 or (b>=60 and st[4]!=2):
+				st[4]=7
+				return 0
+			st[4]=9
+		return term_keys_param(edit st:,b:)
 	if st[13]>0:
-		if b<128 or b>=192:
-			st[13]=0
-			return term_keys_print(edit st:,edit paste:,c: 65533)
 		st[14]=(st[14]<<6)|(b&63)
 		st[13]=st[13]-1
 		if st[13]>0: return 0
 		let scalar=st[14]
 		if scalar<st[15] or scalar>1114111 or (scalar>=55296 and scalar<=57343):
 			return term_keys_print(edit st:,edit paste:,c: 65533)
+		if scalar>=128 and scalar<=159:
+			st[2]=0
+			return 0
 		return term_keys_print(edit st:,edit paste:,c: scalar)
 	if b>=128:
+		if b<=159:
+			st[2]=0
+			return 0
 		if b<194 or b>244: return term_keys_print(edit st:,edit paste:,c: 65533)
 		st[13]=1
 		st[14]=b&31
@@ -255,7 +287,22 @@ pub fn term_keys_decoder_feed(edit st: Slice[u32],edit paste: Slice[u8],bytes: S
 	facets fuel
 	if st.len<20 or start>bytes.len: return 0xffffffff
 	for i in start..<bytes.len:
-		let event=term_keys_byte(edit st:,edit paste:,b: as_u32(bytes[i]))
+		let b=as_u32(bytes[i])
+		// An invalid continuation ends the prefix. Leave the offending
+		// byte for the next step, even if the replacement is a key event.
+		if st[13]!=0 and b!=127:
+			var bad=b<128 or b>191
+			if st[13]==2 and st[15]==2048:
+				if st[14]==0 and b<160: bad=true
+				if st[14]==13 and b>=160: bad=true
+			if st[13]==3:
+				if st[14]==0 and b<144: bad=true
+				if st[14]==4 and b>=144: bad=true
+			if bad:
+				st[13]=0
+				let repl=term_keys_print(edit st:,edit paste:,c: 65533)
+				if repl!=0: return (as_u64(i)<<32)|as_u64(repl)
+		let event=term_keys_byte(edit st:,edit paste:,b:)
 		if event!=0: return (as_u64(i+1)<<32)|as_u64(event)
 	return as_u64(bytes.len)<<32
 

@@ -1,6 +1,9 @@
 fn term_check_key(spec: Slice[u8],tag: u32,chord: Slice[u8]) -> bool:
 	facets fuel
 	if term_keys_key_parse(spec)!=tag: return false
+	// Ctrl from CSI must use the same canonical tag as the parsed ASCII chord.
+	if (tag>>24)==2 and (tag&0xffffff)<128:
+		if term_keys_modified(key: 0x1000000|(tag&0xffffff),mods: 5)!=tag: return false
 	var buf: FixedArray[u8,64]=fixed_new()
 	if tag>=1 and tag<=17:
 		if tag==2: return term_equal(a: chord,b: b"Escape")
@@ -35,7 +38,7 @@ fn term_check_decode(edit st: Slice[u32],edit paste: Slice[u8],bytes: Slice[u8],
 			var count: u32=0
 			if event==0x82000010: count=term_keys_mod_chord(key: event,base: b"F3",edit dst: buf.as_mut_slice())
 			if event==0x84000001: count=term_keys_mod_chord(key: event,base: b"Enter",edit dst: buf.as_mut_slice())
-			if event==0x85000078: count=term_keys_mod_chord(key: event,base: b"",edit dst: buf.as_mut_slice())
+			if (event>>24)==0x85: count=term_keys_mod_chord(key: event,base: b"",edit dst: buf.as_mut_slice())
 			if event==0x8e000006: count=term_keys_mod_chord(key: event,base: b"ArrowUp",edit dst: buf.as_mut_slice())
 			if count!=n: return false
 			for j in 0..<n:
