@@ -124,3 +124,5 @@ traversal.lsrk	if op==0: return sf_stop(edit r: r,rule: 5,site: 2,suffix: 0)	if 
 traversal.lsrk	if a[0]!=0 or a[1]==0: return sf_stop(edit r: r,rule: 1,site: 0,suffix: 2)	if false: return sf_stop(edit r: r,rule: 1,site: 0,suffix: 2)
 traversal.lsrk	if level==3:\n\t\t\t\tr[12]=r[49]	if false:\n\t\t\t\tr[12]=r[49]	escaped
 traversal.lsrk	if level==3:\n\t\t\t\tr[12]=r[49]	if true:\n\t\t\t\tr[12]=r[49]	escaped
+generated.lsrk	if publish:\n\t\t\tdst[p]=kind	if true:\n\t\t\tdst[p]=kind	escaped
+generated.lsrk	if publish:\n\t\t\t\tdst[p]=key	if true:\n\t\t\t\tdst[p]=key	escaped
