@@ -596,3 +596,13 @@ pub fn test_apple_projection() -> bool:
 	if si_quote(edit dst: dst.as_mut_slice(), at: 0, s: b"\xff")!=4294967295: return false
 	if si_quote(edit dst: dst.as_mut_slice(), at: 95, s: b"")!=4294967295: return false
 	return si_quote(edit dst: dst.as_mut_slice(), at: 94, s: b"")==96
+
+pub fn test_root_user() -> bool:
+	var a: FixedArray[u32,8]=fixed_new()
+	if si_revocations(op: 2, edit users: a.as_mut_slice(), id: b"not-present")!=0: return false
+	if a[0]!=0: return false
+	if si_revocations(op: 1, edit users: a.as_mut_slice(), id: b"")!=0: return false
+	if si_dispatch(op: 2, queued: false, users: a.as_slice(), id: b"")!=3: return false
+	if si_revocations(op: 1, edit users: a.as_mut_slice(), id: b"x")!=4294967295: return false
+	if si_revocations(op: 2, edit users: a.as_mut_slice(), id: b"")!=0: return false
+	return si_dispatch(op: 2, queued: false, users: a.as_slice(), id: b"")==2

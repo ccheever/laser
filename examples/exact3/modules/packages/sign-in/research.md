@@ -2,7 +2,7 @@
 
 ## State, evidence and misses
 
-The authorization matrix crosses both providers, every declared target and granted, denied and empty names. Grant membership uses length-prefixed frames because an embedded zero is part of a valid Rust String. Seed 11 expands nonce lengths around 16, 256 and SHA-256 padding boundaries. UTF-8 byte length controls the policy. Base 006 digest supplies SHA-256. The comparison checks the returned assertion before clearing a revocation. Presentation failure stops the command sequence before publication. Config vectors check the required Google key and both parts of the optional iOS pair.
+The authorization matrix crosses both providers, every declared target and granted, denied and empty names. Grant membership uses length-prefixed frames because an embedded zero is part of a valid Rust String. Seed 11 expands nonce lengths around 16, 256 and SHA-256 padding boundaries. UTF-8 byte length controls the policy. Base 007 digest supplies SHA-256. The comparison checks the returned assertion before clearing a revocation. Presentation failure stops the command sequence before publication. Config vectors check the required Google key and both parts of the optional iOS pair.
 
 The host retains the provider and client strings, executes Door and credential callbacks, and formats typed errors with Rust Debug. K decides which sheet is permitted, what the Door receives, the busy result, the revocation transitions and the visible token and user fields. An early mutation of a generic return hit a vendored helper. A later config mutation changed the declaration documentation first. Both survived until the probes were scoped to their intended expressions. The macOS-only ignored Swift compilation case is outside the Linux run.
 
@@ -20,7 +20,7 @@ The original and adapter runs matched 5 package tests by name. Disabling K made 
 
 ## Dependencies and friction
 
-Base snapshot 006 supplies text, radix, JSON pull and iterative skip operations. The schema wire helpers, Door and Doubles files come unchanged from the integration branch. The package order file lists the units actually linked. Rust supplies the original ModuleDoor and reducer interfaces. The local wire reader specializes compact serde_json::Value checkpoints and encodes effect and reply fields. It does not serve as an arbitrary text-to-JSON API. The ordinary pull stack falls back to an input-sized K arena for deep opaque values. The Rust projection accepts deeply nested K output.
+Base snapshot 007 supplies text, radix, JSON pull and iterative skip operations. The schema wire helpers, Door and Doubles files come unchanged from the integration branch. The package order file lists the units actually linked. Rust supplies the original ModuleDoor and reducer interfaces. The local wire reader specializes compact serde_json::Value checkpoints and encodes effect and reply fields. It does not serve as an arbitrary text-to-JSON API. The ordinary pull stack falls back to an input-sized K arena for deep opaque values. The Rust projection accepts deeply nested K output.
 
 The typed host interface retains PathBuf, strings, errors or edge references where required by the Rust caller. K refers to those values through slots, loans and completion tags. Device and Media use flat stream storage shared by both targets. Replaying a single source join avoids differences between native and wasm module imports. The test harness preserves separate copies of affected call paths to prevent a fault in one guard from changing another test.
 

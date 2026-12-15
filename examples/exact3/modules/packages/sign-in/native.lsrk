@@ -40,6 +40,7 @@ pub fn si_revocations(op: u32, edit users: Slice[u32], id: Slice[u8]) -> u32:
 		return 0
 	if users.len<8: return 4294967295
 	if users[0]==0:
+		if op==2: return 0
 		if id.len>(users.len-8)/4: return 4294967295
 		for i in 1..<8: users[i]=0
 		users[0]=8
