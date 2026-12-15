@@ -1,0 +1,193 @@
+// replaced.rs, ratio. Fastest axis last.
+@export_abi
+pub fn lc_replaced_ratio(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=144 or row.len<7: return false
+	row[0]=20
+	if (index/36)==1: row[0]=3
+	if (index/36)==2: row[0]=619
+	if (index/36)==3: row[0]=301
+	row[1]=52
+	if (index/36)==1: row[1]=211
+	if (index/36)==2: row[1]=17
+	if (index/36)==3: row[1]=157
+	row[2]=9
+	if (index/36)==1: row[2]=5
+	if (index/36)==2: row[2]=113
+	if (index/36)==3: row[2]=93
+	row[3]=7
+	if (index/36)==1: row[3]=113
+	if (index/36)==2: row[3]=6
+	if (index/36)==3: row[3]=89
+	row[4]=as_i32((index/12)%3)
+	row[5]=as_i32((index/6)%2)
+	row[6]=as_i32(index%6)
+	return true
+
+// replaced.rs, max. Fastest axis last.
+@export_abi
+pub fn lc_replaced_max(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=15 or row.len<3: return false
+	row[0]=112
+	if (index/5)==1: row[0]=619
+	if (index/5)==2: row[0]=31
+	row[1]=34
+	if (index/5)==1: row[1]=17
+	if (index/5)==2: row[1]=953
+	row[2]=64
+	if index%5==1: row[2]=127
+	if index%5==2: row[2]=259
+	if index%5==3: row[2]=1501
+	if index%5==4: row[2]=14337
+	return true
+
+// replaced.rs, inline. Fastest axis last.
+@export_abi
+pub fn lc_replaced_inline(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=6 or row.len<2: return false
+	row[0]=as_i32((index/2))
+	row[1]=as_i32(index%2)
+	return true
+
+// replaced.rs, limit. Fastest axis last.
+@export_abi
+pub fn lc_replaced_limit(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=8 or row.len<2: return false
+	row[0]=as_i32((index/2))
+	row[1]=as_i32(index%2)
+	return true
+
+// replaced.rs, line. Fastest axis last.
+@export_abi
+pub fn lc_replaced_line(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=2 or row.len<1: return false
+	row[0]=as_i32(index)*(-352)+412
+	return true
+
+// replaced.rs, padding. Fastest axis last.
+@export_abi
+pub fn lc_replaced_padding(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=2 or row.len<1: return false
+	row[0]=as_i32(index)*14+3
+	return true
+
+// replaced.rs, natural. Fastest axis last.
+@export_abi
+pub fn lc_replaced_natural(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=75 or row.len<4: return false
+	row[0]=89
+	if (index/15)==1: row[0]=167
+	if (index/15)==2: row[0]=389
+	if (index/15)==3: row[0]=471
+	if (index/15)==4: row[0]=17
+	row[1]=88
+	if (index/15)==1: row[1]=158
+	if (index/15)==2: row[1]=333
+	if (index/15)==3: row[1]=16
+	if (index/15)==4: row[1]=683
+	row[2]=as_i32((index/5)%3)
+	row[3]=as_i32(index%5)
+	return true
+
+fn lcr_display(i: i32) -> i32:
+	if i==1: return 5
+	if i==2: return 7
+	return 2
+
+fn lcr_ratio(edit w: Slice[i32], index: u32) -> u32:
+	facets fuel
+	var p: FixedArray[i32,7]=fixed_new()
+	let root=lcg_node(edit w:)
+	if index>=144:
+		if not lc_replaced_max(index: index-144, edit row: p.as_mut_slice()): return 0
+		let img=lcr_image(edit w:, width: p[0], height: p[1])
+		let _=lcg_put(edit w:, id: img, key: 0, t: 2, a: 0)
+		let _=lcg_put(edit w:, id: img, key: 9, t: 2, a: p[2])
+		let _=lcg_attach(edit w:, parent: root, child: img)
+		return root
+	if not lc_replaced_ratio(index:, edit row: p.as_mut_slice()): return 0
+	let img=lcr_image(edit w:, width: p[0], height: p[1])
+	let _=lcg_put(edit w:, id: img, key: 0, t: 2, a: 0)
+	let _=lcg_prop(edit w:, id: img, key: 58, t: 0, a: p[2], b: p[3])
+	let _=lcg_put(edit w:, id: img, key: 4, t: p[5], a: 0)
+	let _=lcg_put(edit w:, id: img, key: 22, t: 0, a: 1)
+	let _=lcg_put(edit w:, id: img, key: 17, t: 2, a: 17)
+	if p[6]==1:
+		let _=lcg_put(edit w:, id: img, key: 9, t: 2, a: 65)
+	if p[6]==2:
+		let _=lcg_put(edit w:, id: img, key: 10, t: 2, a: 127)
+	if p[6]==3:
+		let _=lcg_put(edit w:, id: img, key: 6, t: 2, a: 2931)
+	if p[6]==4:
+		let _=lcg_put(edit w:, id: img, key: 5, t: 2, a: 4097)
+	if p[6]==5:
+		let _=lcg_put(edit w:, id: img, key: 7, t: 2, a: 7681)
+	let _=lcg_attach(edit w:, parent: root, child: img)
+	let _=lcg_put(edit w:, id: root, key: 0, t: lcr_display(i:p[4]), a: 0)
+	let _=lcg_put(edit w:, id: root, key: 5, t: 1, a: 783)
+	return root
+
+fn lcr_inline(edit w: Slice[i32], index: u32) -> u32:
+	facets fuel
+	var p: FixedArray[i32,2]=fixed_new()
+	var q: FixedArray[i32,2]=fixed_new()
+	if not lc_replaced_inline(index: index/18, edit row: p.as_mut_slice()): return 0
+	var width: i32=19
+	var height: i32=27
+	var x: i32=5
+	var y: i32=43
+	if p[0]==1:
+		width=89
+		height=88
+		x=131
+		y=69
+	if p[0]==2:
+		width=317
+		height=113
+		x=23
+		y=2
+	let img=lcr_image(edit w:, width:, height:)
+	let root=lcg_node(edit w:)
+	let _=lcg_text(edit w:, id: root, s: b"xx ", copies: 1)
+	let _=lcg_attach(edit w:, parent: root, child: img)
+	let _=lcg_put(edit w:, id: root, key: 3, t: p[1], a: 0)
+	let _=lcg_put(edit w:, id: root, key: 78, t: 0, a: 20)
+	let sub=index%18
+	if sub<16:
+		if not lc_replaced_limit(index: sub/2, edit row: q.as_mut_slice()): return 0
+		if q[1]!=0:
+			let _=lcg_prop(edit w:, id: img, key: 58, t: 0, a: x, b: y)
+		if q[0]==1:
+			let _=lcg_put(edit w:, id: img, key: 5, t: 2, a: 2705)
+		if q[0]==2:
+			let _=lcg_put(edit w:, id: img, key: 9, t: 2, a: 4017)
+		if q[0]==3:
+			let _=lcg_put(edit w:, id: img, key: 10, t: 2, a: 1887)
+		if not lc_replaced_line(index: sub%2, edit row: q.as_mut_slice()): return 0
+		let _=lcg_put(edit w:, id: root, key: 5, t: 1, a: q[0])
+	else:
+		if not lc_replaced_padding(index: sub-16, edit row: q.as_mut_slice()): return 0
+		let _=lcg_put(edit w:, id: img, key: 6, t: 1, a: 41)
+		let _=lcg_put(edit w:, id: img, key: 18, t: 1, a: q[0])
+		let _=lcg_put(edit w:, id: img, key: 16, t: 1, a: q[0])
+		let _=lcg_put(edit w:, id: root, key: 5, t: 1, a: 412)
+		let span=lcg_node(edit w:)
+		w[span]=1
+		let _=lcg_text(edit w:, id: span, s: b" yy", copies: 1)
+		let _=lcg_attach(edit w:, parent: root, child: span)
+	return root
+
+fn lcr_natural(edit w: Slice[i32], index: u32) -> u32:
+	facets fuel
+	var p: FixedArray[i32,4]=fixed_new()
+	if not lc_replaced_natural(index:, edit row: p.as_mut_slice()): return 0
+	let img=lcr_image(edit w:, width: p[0], height: p[1])
+	let _=lcg_put(edit w:, id: img, key: 0, t: 2, a: 0)
+	if p[3]>0:
+		let axis=as_u32((p[3]-1)%2)
+		let size=p[axis]*((p[3]+1)/2)
+		let _=lcg_put(edit w:, id: img, key: 5+as_i32(axis), t: 1, a: size)
+	let root=lcg_node(edit w:)
+	let _=lcg_attach(edit w:, parent: root, child: img)
+	let _=lcg_put(edit w:, id: root, key: 0, t: lcr_display(i:p[2]), a: 0)
+	let _=lcg_put(edit w:, id: root, key: 5, t: 1, a: 1601)
+	return root

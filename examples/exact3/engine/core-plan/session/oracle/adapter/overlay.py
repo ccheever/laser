@@ -15,6 +15,7 @@ def install(root):
     state = root / "src/state.rs"
     directory = state.with_suffix("")
     shutil.copyfile(Path(__file__).with_name("session.rs"), directory / "port.rs")
+    shutil.copyfile(Path(__file__).with_name("params.rs"), directory / "params.rs")
     replace(state, "mod mount;", "mod root_font;", "mod mount;\nmod port;\n")
     replace(state, "    anchored_sub_arenas: BTreeMap<SlotId, u32>,", "\n", "")
     replace(state, "    core: CoreSession,", "\n", "    core: CoreSession,\n    port: port::Port,")
@@ -93,6 +94,8 @@ def install(root):
         }
         let row = maybe.unwrap();
 """)
+    replace(directory / "actions.rs", "        for (id, value) in row.params.iter().zip(params)",
+            "        let writes = |plan: &Plan", "        port::check_parameters(&plan, row, params)?;\n")
     replace(directory / "turns.rs", "        if modal_group == 0", "        let snapshot = state.split_saved_styles.clone();", """        let state = self.state.as_mut();
         let prior = state.as_ref().and_then(|s| s.split_saved_styles.modal_bounds.get(&modal_group).copied());
         let (w, h) = bounds.unwrap_or_default();
@@ -199,6 +202,8 @@ def install(root):
     install_payload(state)
     install_canonical(hooks)
     install_observer(hooks)
+    install_walk(hooks)
+    install_order(hooks)
     replace(hooks, "    fn component_use_chain(", "slot: SlotId) -> Vec<u32>",
             "    pub fn component_use_chain(&self, ")
     replace(hooks, "        let digits = |text: &str|", "\n    }",
@@ -390,6 +395,22 @@ def install_canonical(hooks):
 def install_observer(hooks):
     replace(hooks, "impl<S: Scope> Scope for FailureObserver", "    fn component_prop(",
             """impl<S: Scope> FailureObserver<'_, S> {
+    fn enter(&mut self, pc: usize, present: bool) -> Result<u8, Trap> {
+        let reply = port::native::ffi::cp_session_enter(self.depth as u32, self.remaining, present).unwrap();
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K enter {},{},{} {reply}", self.depth, self.remaining, present as u8);
+        }
+        match reply {
+            1 => Err(Trap::CallDepth { pc }),
+            2 => Err(Trap::Malformed { pc }),
+            3 => Err(Trap::IterationLimit { pc }),
+            _ => {
+                self.remaining = reply as u32;
+                Ok((reply >> 32) as u8)
+            }
+        }
+    }
+
     fn observe(&mut self, event: u64, index: usize) {
         let (target, wanted) = match self.target {
             FailureTarget::Head(i) => (1, i),
@@ -416,3 +437,113 @@ impl<S: Scope> Scope for FailureObserver<'_, S> {
         ("self.target == FailureTarget::Mutation(index)", "12"),
     ]:
         replace(hooks, "        self.hit |= " + start, "\n", f"        self.observe({event}, index);")
+    replace(hooks, "        for idx in (0..self.use_chain.len()).rev() {",
+            "        self.inner.component_prop(", """        let mut ranges = Vec::with_capacity(4 * self.use_chain.len());
+        for &id in self.use_chain {
+            let u = plan.component_use(exact_plan::ComponentUsesId(id));
+            let def = plan.component_def(u.def);
+            ranges.extend([def.props.start as u64, def.props.len as u64, u.args.start as u64, u.args.len as u64]);
+        }
+        let pick = port::native::ffi::cp_session_argument(&ranges, derive).unwrap();
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K argument {derive} {pick}");
+        }
+        if pick != 0 {
+            let idx = (pick >> 32) as usize - 1;
+            let arg = plan.arg(exact_plan::ArgsId(pick as u32));
+            if let Ok(steps) = exact_core_eval::lower(plan.code(arg.expr)) {
+                let entered = self.enter(pc, true)?;
+                let saved = self.use_chain;
+                self.use_chain = &saved[..idx];
+                let old = core::mem::replace(&mut self.depth, entered);
+                let res = exact_core_eval::run(&steps, plan, self);
+                self.depth = old;
+                self.use_chain = saved;
+                return res.map(Some);
+            }
+        }
+""")
+    replace(hooks, "        if self.depth == 64 {", "        let Ok(steps) = exact_core_eval::lower(self.plan.code(row.body))",
+            """        let row = self.plan.derives.get(index as usize);
+        let entered = self.enter(pc, row.is_some())?;
+        let row = row.unwrap();
+""")
+    replace(hooks, "        self.depth += 1;", "\n",
+            "        let old = core::mem::replace(&mut self.depth, entered);")
+    replace(hooks, "        self.depth -= 1;", "\n", "        self.depth = old;")
+
+
+def install_walk(hooks):
+    replace(hooks, "        for &slot in slots {\n            let (node_id, ctx) = if let Some((id, ctx)) = self.occurrence(slot)",
+            "\n        }\n        Ok(false)", """        for &slot in slots {
+            let Some(node_id) = self.node_site(slot) else { continue };
+            let ctx = self.occurrence(slot).map(|(_, ctx)| ctx);
+            let uses = self.component_use_chain(slot);
+            let node = p.node(node_id);
+            let link = |parent: Option<exact_plan::NodesId>, arm: Option<exact_plan::ArmsId>| {
+                [parent.map_or(0, |i| i.0 as u64 + 1), arm.map_or(0, |i| i.0 as u64 + 1)]
+            };
+            let mut cursor = [0; 10];
+            cursor[1] = node.bindings.start as u64;
+            cursor[2] = uses.len() as u64;
+            cursor[3] = node.bindings.len as u64;
+            cursor[4..6].copy_from_slice(&link(node.parent, node.arm));
+            loop {
+                let id = cursor[1] as u32;
+                cursor[6..].fill(0);
+                let code = match cursor[0] {
+                    0 => None,
+                    1 => {
+                        let b = p.binding(exact_plan::BindingsId(id));
+                        cursor[6..].copy_from_slice(&[b.kind as u64, b.id as u64,
+                            exact_plan::BindingKind::Prop as u64, crate::vocab::PropId::TestId as u64]);
+                        Some(b.expr)
+                    }
+                    2 => {
+                        let n = p.node(exact_plan::NodesId(id));
+                        cursor[4..6].copy_from_slice(&link(n.parent, n.arm));
+                        None
+                    }
+                    3 => {
+                        let r = p.arm(exact_plan::ArmsId(id)).region;
+                        let row = p.region(r);
+                        cursor[6] = p.is_component_region(r) as u64;
+                        cursor[4..6].copy_from_slice(&link(row.parent, row.arm));
+                        Some(row.subject)
+                    }
+                    4 => {
+                        let u = p.component_use(exact_plan::ComponentUsesId(uses[id as usize]));
+                        cursor[4..6].copy_from_slice(&link(u.parent, u.arm));
+                        None
+                    }
+                    _ => unreachable!(),
+                };
+                let input = cursor;
+                assert_eq!(self.port.call(68, &mut cursor), 0);
+                if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+                    std::eprintln!("K visit {input:?} {:?}", &cursor[..7]);
+                }
+                if cursor[6] != 0 && eval_reads_failure::<DATA>(
+                    p, state, &changes, ctx, &uses[..cursor[2] as usize], code.unwrap(), target,
+                )? {
+                    return Ok(true);
+                }
+                if cursor[0] == 0 { break; }
+            }""")
+
+
+def install_order(hooks):
+    source = hooks.read_text()
+    for signature in ("evaluate_canvas_surfaces", "replace_design_plan"):
+        start = source.index("    pub fn " + signature + "(")
+        end = source.index("\n    }", start)
+        method = source[start:end]
+        stack = method.index("let mut stack: Vec<SlotId>")
+        loop = method.index("while let Some(slot) = stack.pop() {", stack)
+        body = method.index("\n", loop)
+        tail = method.index("let order = reader.child_order(slot);", body)
+        close = method.index("\n        }" if signature == "evaluate_canvas_surfaces" else "\n            }", tail)
+        method = (method[:stack] + "for slot in self.port.preorder(roots, &reader) {"
+                  + method[body:tail].rstrip() + method[close:])
+        source = source[:start] + method + source[end:]
+    hooks.write_text(source)

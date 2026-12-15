@@ -1,0 +1,22 @@
+from "names.lsrk" import web_records_path
+from "types.lsrk" import WebSpan
+from "text.lsrk" import base_validate, base_compare, base_find
+from "number.lsrk" import base_digits
+
+fn web_census_equal(a,b: Slice[u8]) -> bool:
+	return a.len==b.len and a.eq_at(0,b)
+
+fn web_census_put(edit dst: Slice[u8], pos: i64, s: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if pos<0: return pos
+	let at=as_u32(pos)
+	if s.len>dst.len-at: return -1
+	for i in 0..<s.len:
+		dst[at+i]=s[i]
+	return as_i64(at+s.len)
+
+fn web_census_num(edit dst: Slice[u8], pos: i64, n: u32) -> i64:
+	facets no_gc, fuel
+	var digits: FixedArray[u8,10]=fixed_new()
+	let size=base_digits(bits: as_u64(n), is_signed: false, edit dst: digits.as_mut_slice())
+	return web_census_put(edit dst:, pos:, s: digits.as_slice().take(as_u32(size)))

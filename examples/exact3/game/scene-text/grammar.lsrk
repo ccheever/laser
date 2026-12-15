@@ -375,3 +375,18 @@ pub fn st_grammar_fault(kind: u32, tag: u8, found, name: Slice[u8], edit dst: Sl
 	if part==4 and not st_emit(edit dst:, edit n:, s: b"looks of "): return -1
 	if not st_emit(edit dst:, edit n:, s: name): return -1
 	return as_i64(n)
+
+@export_abi
+pub fn st_key_fix(edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n: u32=0
+	if not st_grammar_fix(code: 2, edit dst:, edit n:): return -1
+	return as_i64(n)
+
+@export_abi
+pub fn st_span(start, end: u32, short: bool) -> u64:
+	return as_u64(start)|(as_u64(end-as_u32(short))<<32)
+
+@export_abi
+pub fn st_alone(start, end, size: u32, faults: bool) -> bool:
+	return not faults and start==0 and end==size

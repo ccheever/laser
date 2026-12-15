@@ -1,0 +1,63 @@
+// Reserve the shared status names with the host and standard tables.
+// Scan the caller's namespace facts after target lookup.
+const CT_COL_STATUS: Slice[u8]=b"pending\x00failed\x00failure\x00current\x00hasMore\x00capped\x00pendingMore\x00failedMore\x00failureMore\x00"
+
+fn ct_collections_reserved(p: Slice[u32],name: Slice[u8]) -> bool:
+	for i in 5..<10:
+		if p[i]!=0: return true
+	if cs_table_index(table: CS_HOST_COMMANDS,word: name)!=CS_NONE: return true
+	if cs_table_index(table: CT_COL_STATUS,word: name)!=CS_NONE: return true
+	return ct_shadow_standard(name:)
+
+fn ct_collections_set(p: Slice[u32],a,target,key,shape: Slice[u8],edit dst: Slice[u8]) -> u64:
+	let start=26+p[10]
+	for i in 0..<p[15]:
+		let at=start+2*i
+		let field=a.tail(p[at]).take(p[at+1])
+		if ct_ag_eq(a: field,b: key): continue
+		if p[10]==0:
+			return ct_ag_msg(code: 11,fmt: b"give `set` the row's string key first: `$a.set(row.$b, $c=value)`",a: target,b: key,c: field,d: b"",edit dst:)
+		if p[26]==0 and p[14]==0: return 0xf000000100000000
+		if p[26]!=0 or (p[14]!=1 and p[14]!=2):
+			return ct_ag_msg(code: 12,fmt: b"give `set` the row's string key first: `$a.set(row.$b, $c=value)`",a: target,b: key,c: field,d: b"",edit dst:)
+		for j in 1..<p[10]:
+			if p[26+j]==0:
+				return ct_ag_msg(code: 14+j,fmt: b"after the key, name each field `set` changes: `$a.set(row.$b, $c=value)`",a: target,b: key,c: field,d: b"",edit dst:)
+		if p[10]==1:
+			return ct_ag_msg(code: 13,fmt: b"name at least one field for `set` to change: `$a.set(row.$b, $c=value)`",a: target,b: key,c: field,d: b"",edit dst:)
+		return 0xf000000400000000
+	return ct_ag_msg(code: 10,fmt: b"shape `$a` has no field but its key `$b` for `set` to change",a: shape,b: key,c: b"",d: b"",edit dst:)
+
+// 0xf0000000 requests the shadow location, 1 requests key inference,
+// and 2, 3 or 4 delegate the chosen field regime to records.
+@export_abi
+pub fn ct_collections_write(p: Slice[u32],a,b,c,d: Slice[u8],edit dst: Slice[u8]) -> u64:
+	if p.len<26 or 26+as_u64(p[10])+2*as_u64(p[15])!=as_u64(p.len): return 0xfffffffe00000000
+	if p[1]==0:
+		return ct_ag_msg(code: 1,fmt: b"`$a` is not a collection here; declare the collection in the file that uses it",a: b,b: b"",c: b"",d: b"",edit dst:)
+	if p[2]==1: return 0xf000000000000000
+	if p[2]==2:
+		let kind=a.tail(p[22]).take(p[23])
+		let at=a.tail(p[24]).take(p[25])
+		return ct_ag_msg(code: 2,fmt: b"the $a `$b` at $c hides the collection `$b`; rename the $a",a: kind,b: b,c: at,d: b"",edit dst:)
+	if p[3]!=0:
+		return ct_ag_msg(code: 3,fmt: b"the rows of `$a` come from `$b`; write to an origin collection",a: b,b: a.tail(p[18]).take(p[19]),c: b"",d: b"",edit dst:)
+	if p[4]!=0 and ct_collections_reserved(p:,name: c):
+		return ct_ag_msg(code: 4,fmt: b"`$a` is already visible here; choose a distinct write result name",a: c,b: b"",c: b"",d: b"",edit dst:)
+	let shape=a.tail(p[16]).take(p[17])
+	if p[0]==3: return ct_collections_set(p:,a:,target: b,key: d,shape:,edit dst:)
+	if p[10]!=1:
+		return ct_ag_msg(code: 5,fmt: b"give a collection write exactly one argument",a: b"",b: b"",c: b"",d: b"",edit dst:)
+	if p[0]==4:
+		if p[14]==0: return 0xf000000100000000
+		if p[14]==1 or p[14]==2: return 0
+		return ct_ag_msg(code: 6,fmt: b"give `remove` one string key",a: b"",b: b"",c: b"",d: b"",edit dst:)
+	let ctor=p[11]!=0 and ct_ag_eq(a: shape,b: a.tail(p[20]).take(p[21]))
+	let base=ctor and p[12]!=0
+	if p[0]==1:
+		if base or not ctor or p[13]==0:
+			return ct_ag_msg(code: 7+as_u32(base),fmt: b"`add` generates `$a`; give it a `$b(…)` constructor without a key or base row, or use `put` with an explicit key",a: d,b: shape,c: b"",d: b"",edit dst:)
+		return 0xf000000200000000
+	if not ctor or base:
+		return ct_ag_msg(code: 9,fmt: b"give the write a `$a(field=value, …)` constructor",a: shape,b: b"",c: b"",d: b"",edit dst:)
+	return 0xf000000300000000

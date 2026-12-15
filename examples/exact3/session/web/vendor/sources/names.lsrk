@@ -1,0 +1,50 @@
+// The compiler searches package manifests by their innermost parent.
+// Use the last top-level "name", after consuming all JSON including
+// the suffix. -1 absent or invalid, -2 grow scratch to input length.
+@export_abi
+pub fn ses_sources_manifest(text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if dst.len<text.len: return -2
+	if base_validate(text)!=as_u64(text.len): return -1
+	var st: FixedArray[u32, 135]=fixed_new()
+	var pos: FixedArray[u32, 1]=fixed_new()
+	var pending=false
+	var slot=SES_SRC_NIL
+	while true:
+		let previous=st[0]
+		let event=base_pull(s: text,edit state: st.as_mut_slice())
+		if event>=16: return -1
+		if event==0: break
+		// Incomplete arrays are terminal errors. An event claiming
+		// success without consuming input violates the provider contract.
+		if st[0]<=previous: return -3
+		if pending:
+			pending=false
+			slot=SES_SRC_NIL
+			if event==6: slot=st[3]
+		if event==5 and st[1]==1:
+			let size=base_unquote(s: text,start: st[3],edit next: pos.as_mut_slice(),edit dst:)
+			if size==4 and dst.eq_at(0,b"name"): pending=true
+	if slot==SES_SRC_NIL: return -1
+	return base_unquote(s: text,start: slot,edit next: pos.as_mut_slice(),edit dst:)
+
+// 0 stop here, 1 request this ancestor, 2 request this final package
+// root. Path equality and prefix tests are supplied by the platform.
+@export_abi
+pub fn ses_sources_parent(in_package, contains_app, root: bool) -> u32:
+	if not in_package and contains_app: return 0
+	if root: return 2
+	return 1
+
+@export_abi
+pub fn ses_sources_name(package, relative: Slice[u8], named: bool, edit dst: Slice[u8]) -> i64:
+	if base_validate(relative)!=as_u64(relative.len): return -2
+	var p: u32=0
+	if named:
+		p=ses_src_put(edit dst:,pos: p,text: package)
+		p=ses_src_put(edit dst:,pos: p,text: b"/")
+	if p>dst.len or relative.len>dst.len-p: return -1
+	for i in 0..<relative.len:
+		if relative[i]==92: dst[p+i]=47
+		else: dst[p+i]=relative[i]
+	return as_i64(p+relative.len)

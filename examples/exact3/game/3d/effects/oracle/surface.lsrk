@@ -269,3 +269,34 @@ pub fn test_g3_surface_limits() -> bool:
 	if g3_effects_until(view: 0, held: held.as_slice(), bank: bank.as_slice()).completed!=0xffffffffffffffff: return false
 	if not g3_effects_forget(view: 0, edit bank: bank.as_mut_slice(), edit pool: pool.as_mut_slice()): return false
 	return bank[0]==0 and bank[1]==0
+
+@export_abi
+pub fn test_g3_stale_deadline() -> bool:
+	facets fuel
+	var bank: FixedArray[u32, 18]=fixed_new()
+	var pool: FixedArray[u8, 4]=fixed_new()
+	var held: FixedArray[u32, 35]=fixed_new()
+	if g3_effects_models(scope: 1, view: 1, key: b"a", growing: true, end: 1, animated: false, edit bank: bank.as_mut_slice().take_mut(1), edit pool: pool.as_mut_slice()): return false
+	if g3_effects_models(scope: 1, view: 1, key: b"a", growing: true, end: 1, animated: false, edit bank: bank.as_mut_slice().take_mut(2), edit pool: pool.as_mut_slice()): return false
+	if g3_effects_note(scope: 1, view: 1, part: 1, key: b"a", animated: false, edit bank: bank.as_mut_slice().take_mut(1), edit pool: pool.as_mut_slice()): return false
+	if g3_effects_until(view: 0, held: held.as_slice(), bank: bank.as_slice().take(1)).status!=2: return false
+	if g3_effects_until(view: 0, held: held.as_slice(), bank: bank.as_slice().take(2)).status!=0: return false
+	bank[1]=5
+	if g3_effects_note(scope: 1, view: 1, part: 1, key: b"a", animated: false, edit bank: bank.as_mut_slice(), edit pool: pool.as_mut_slice()): return false
+	bank[1]=0
+	bank[0]=1
+	if g3_effects_note(scope: 1, view: 1, part: 1, key: b"a", animated: false, edit bank: bank.as_mut_slice().take_mut(9), edit pool: pool.as_mut_slice()): return false
+	bank[0]=0
+	if not g3_effects_note(scope: 1, view: 1, part: 1, key: b"a", animated: true, edit bank: bank.as_mut_slice(), edit pool: pool.as_mut_slice()): return false
+	bank[1]=0
+	if g3_effects_note(scope: 1, view: 1, part: 1, key: b"a", animated: true, edit bank: bank.as_mut_slice(), edit pool: pool.as_mut_slice()): return false
+	return bank[0]==1
+
+@export_abi
+pub fn test_g3_shader_reservations() -> bool:
+	var dst: FixedArray[u8, 32]=fixed_new()
+	if g3_effects_room(source: 0xffffdfff, effects: 0, timber: 0, previous: 0)!=0: return false
+	if g3_effects_room(source: 0xffffdffe, effects: 0, timber: 0, previous: 0)!=0xfffffffe: return false
+	if g3_effects_room(source: 0, effects: 0, timber: 0, previous: 0x7fffffff)!=0xfffffffe: return false
+	if g3_effects_room(source: 0, effects: 0, timber: 0, previous: 0x80000000)!=0: return false
+	return g3_effects_text(stage: 18, flags: 7, index: 0, models: false, src: b"x", effects: b"", timber: b"", edit dst: dst.as_mut_slice())==0

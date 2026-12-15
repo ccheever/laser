@@ -1,0 +1,239 @@
+// Local port of the exact-location URL operations used by route.
+fn rtAlpha(c: u32) -> bool:
+	facets no_gc, fuel
+	return (c>=65 and c<=90) or (c>=97 and c<=122)
+
+fn rtAlnum(c: u32) -> bool:
+	facets no_gc, fuel
+	return rtAlpha(c: c) or (c>=48 and c<=57)
+
+fn rtFold(c: u32) -> u32:
+	facets no_gc, fuel
+	if c>=65 and c<=90: return c+32
+	return c
+
+fn rtEscape(c, mode: u32) -> bool:
+	facets no_gc, fuel
+	if mode==0:
+		if rtAlnum(c: c) or c==45 or c==95 or c==46 or c==33 or c==126: return false
+		return c!=42 and c!=39 and c!=40 and c!=41
+	if c<33 or c>126 or c==34 or c==60 or c==62: return true
+	if mode==3: return c==96
+	if mode==2: return c==35 or c==39
+	return c==35 or c==63 or c==94 or c==96 or c==123 or c==125 or c==124
+
+fn rtEncode(dst, a, lo, hi, mode: u32, edit h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	for i in lo..<hi:
+		let c=rtAt(a: a, i: i, h: h)
+		if rtEscape(c: c, mode: mode):
+			let ignored24=rtAdd(a: dst, v: 37, edit h: h)
+			let ignored25=rtAdd(a: dst, v: rtDigit(n: c/16), edit h: h)
+			let ignored26=rtAdd(a: dst, v: rtDigit(n: c%16), edit h: h)
+		else:
+			let ignored28=rtAdd(a: dst, v: c, edit h: h)
+	return dst
+
+fn rtComponent(a: u32, edit h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	return rtEncode(dst: rtNew(kind: RT_TEXT, edit h: h), a: a, lo: 0, hi: rtLen(a: a, h: h), mode: 0, edit h: h)
+
+fn rtSegment(a: u32, edit h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if rtLen(a: a, h: h)==0 or rtIs(a: a, s: b".", h: h) or rtIs(a: a, s: b"..", h: h): return 0
+	return rtComponent(a: a, edit h: h)
+
+fn rtDecode(a, lo, hi: u32, plus, strict: bool, edit h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let raw=rtNew(kind: RT_TEXT, edit h: h)
+	var i=lo
+	while i<hi:
+		invariant i<=hi
+		var c=rtAt(a: a, i: i, h: h)
+		i+=1
+		if plus and c==43: c=32
+		if c==37 and hi-i>=2:
+			let x=rtHex(c: rtAt(a: a, i: i, h: h))
+			let y=rtHex(c: rtAt(a: a, i: i+1, h: h))
+			if x<16 and y<16:
+				c=x*16+y
+				i+=2
+		let ignored52=rtAdd(a: raw, v: c, edit h: h)
+	if rtValid(a: raw, h: h): return raw
+	if strict: return 0
+	let dst=rtNew(kind: RT_TEXT, edit h: h)
+	let n=rtLen(a: raw, h: h)
+	i=0
+	while i<n:
+		invariant i<=n
+		let w=rtUtf(a: raw, i: i, h: h)
+		if w>4:
+			let ignored62=rtCode(a: dst, c: 65533, edit h: h)
+			i+=w-8
+		else:
+			let ignored65=rtRange(a: raw, lo: i, hi: i+w, dst: dst, edit h: h)
+			i+=w
+	return dst
+
+fn rtSearch(a, key: u32, edit h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let end=rtFind(a: a, pos: 0, c: 35, h: h)
+	var i=rtFind(a: a, pos: 0, c: 63, h: h)
+	while i<end:
+		invariant i>=0
+		i+=1
+		var j=rtFind(a: a, pos: i, c: 38, h: h)
+		if j>end: j=end
+		if j>i:
+			var sep=rtFind(a: a, pos: i, c: 61, h: h)
+			if sep>j: sep=j
+			let name=rtDecode(a: a, lo: i, hi: sep, plus: true, strict: false, edit h: h)
+			if rtEq(a: name, b: key, h: h):
+				if sep==j: return rtStr(s: b"", edit h: h)
+				return rtDecode(a: a, lo: sep+1, hi: j, plus: true, strict: false, edit h: h)
+		i=j
+	return rtStr(s: b"", edit h: h)
+
+fn rtClean(a: u32, leading: bool, edit h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var n=rtLen(a: a, h: h)
+	while n>0:
+		invariant n>=0
+		if rtAt(a: a, i: n-1, h: h)>32: break
+		n=n-1
+	let dst=rtNew(kind: RT_TEXT, edit h: h)
+	for i in 0..<n:
+		let c=rtAt(a: a, i: i, h: h)
+		if leading and c<=32 and rtLen(a: dst, h: h)==0: continue
+		if c==9 or c==10 or c==13: continue
+		let ignored98=rtAdd(a: dst, v: c, edit h: h)
+	return dst
+
+fn rtFragment(a: u32, edit h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let text=rtClean(a: a, leading: true, edit h: h)
+	let pos=rtFind(a: text, pos: 0, c: 35, h: h)
+	if pos==rtLen(a: text, h: h): return rtStr(s: b"", edit h: h)
+	return rtEncode(dst: rtNew(kind: RT_TEXT, edit h: h), a: text, lo: pos+1, hi: rtLen(a: text, h: h), mode: 3, edit h: h)
+
+fn rtDots(a, lo, hi: u32, h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var i=lo
+	var n: u32=0
+	while i<hi:
+		invariant i<=hi
+		let c=rtAt(a: a, i: i, h: h)
+		if c==46:
+			i+=1
+		else if c==37 and hi-i>=3 and rtAt(a: a, i: i+1, h: h)==50 and rtFold(c: rtAt(a: a, i: i+2, h: h))==101:
+			i+=3
+		else:
+			return 0
+		n+=1
+		if n>2: return 0
+	return n
+
+fn rtSlash(c: u32) -> bool:
+	facets no_gc, fuel
+	return c==47 or c==92
+
+// Position checkpoints permit a double dot to discard one segment,
+// including an empty one. Preserve a trailing slash after a final dot.
+fn rtPathQuery(a, start: u32, strip: bool, edit h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let end=rtFind(a: a, pos: start, c: 35, h: h)
+	var q=rtFind(a: a, pos: start, c: 63, h: h)
+	if q>end: q=end
+	let dst=rtStr(s: b"/", edit h: h)
+	let marks=rtNew(kind: RT_LIST, edit h: h)
+	var lo=start
+	if strip and rtSlash(c: rtAt(a: a, i: lo, h: h)): lo+=1
+	let limit136=q+1
+	for i in lo..<limit136:
+		if i<q and not rtSlash(c: rtAt(a: a, i: i, h: h)): continue
+		let dots=rtDots(a: a, lo: lo, hi: i, h: h)
+		if dots==2 and rtLen(a: marks, h: h)>0:
+			let last=rtLen(a: marks, h: h)-1
+			let ignored141=rtCut(a: dst, n: rtAt(a: marks, i: last, h: h), edit h: h)
+			let ignored142=rtCut(a: marks, n: last, edit h: h)
+		if dots==0 or i==q:
+			let before=rtLen(a: dst, h: h)
+			if rtLen(a: marks, h: h)>0:
+				let ignored146=rtAdd(a: dst, v: 47, edit h: h)
+			let ignored147=rtAdd(a: marks, v: before, edit h: h)
+			if dots==0:
+				let ignored149=rtEncode(dst: dst, a: a, lo: lo, hi: i, mode: 1, edit h: h)
+		lo=i+1
+	if q<end and q+1<end:
+		let ignored152=rtAdd(a: dst, v: 63, edit h: h)
+		let ignored153=rtEncode(dst: dst, a: a, lo: q+1, hi: end, mode: 2, edit h: h)
+	return dst
+
+fn rtCanonical(a: u32, edit h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let text=rtClean(a: a, leading: false, edit h: h)
+	return rtPathQuery(a: text, start: 0, strip: rtAt(a: a, i: 0, h: h)==47, edit h: h)
+
+fn rtScheme(a: u32, h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if not rtAlpha(c: rtAt(a: a, i: 0, h: h)): return 0
+	let limit162=rtLen(a: a, h: h)
+	for i in 1..<limit162:
+		let c=rtAt(a: a, i: i, h: h)
+		if c==58: return i
+		if not rtAlnum(c: c) and c!=43 and c!=45 and c!=46: return 0
+	return 0
+
+fn rtLocation(url, frag: u32, edit h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if rtLen(a: frag, h: h)==0: return url
+	return rtAppend(dst: rtAdd(a: rtCopy(a: url, edit h: h), v: 35, edit h: h), a: frag, edit h: h)
+
+fn rtIncoming(a: u32, edit h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let s=rtClean(a: a, leading: true, edit h: h)
+	let n=rtLen(a: s, h: h)
+	let colon=rtScheme(a: s, h: h)
+	var path: u32=0
+	if colon==0:
+		path=rtCanonical(a: s, edit h: h)
+	else:
+		let name=rtNew(kind: RT_TEXT, edit h: h)
+		for j in 0..<colon:
+			let ignored182=rtAdd(a: name, v: rtFold(c: rtAt(a: s, i: j, h: h)), edit h: h)
+		var i=colon+1
+		if rtIs(a: name, s: b"http", h: h) or rtIs(a: name, s: b"https", h: h):
+			while i<n:
+				invariant i<=n
+				if not rtSlash(c: rtAt(a: s, i: i, h: h)): break
+				i+=1
+			while i<n:
+				invariant i<=n
+				let c=rtAt(a: s, i: i, h: h)
+				if rtSlash(c: c) or c==63 or c==35: break
+				i+=1
+			path=rtPathQuery(a: s, start: i, strip: true, edit h: h)
+		else:
+			if rtAt(a: s, i: i, h: h)==47 and rtAt(a: s, i: i+1, h: h)==47: i+=2
+			path=rtPathQuery(a: s, start: i, strip: rtAt(a: s, i: i, h: h)==47, edit h: h)
+	return rtLocation(url: path, frag: rtFragment(a: s, edit h: h), edit h: h)
+
+fn rtProtocol(a, protocol, tmpl: u32, edit h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=rtScheme(a: a, h: h)
+	if n==0 or n!=rtLen(a: protocol, h: h): return 0
+	for i in 0..<n:
+		if rtFold(c: rtAt(a: a, i: i, h: h))!=rtFold(c: rtAt(a: protocol, i: i, h: h)): return 0
+	if rtAt(a: tmpl, i: 0, h: h)!=47 or rtAt(a: tmpl, i: 1, h: h)==47: return 0
+	var split: u32=0
+	let limit207=rtLen(a: tmpl, h: h)
+	for i in 0..<limit207:
+		if rtAt(a: tmpl, i: i, h: h)==35: return 0
+		if rtAt(a: tmpl, i: i, h: h)==37 and rtAt(a: tmpl, i: i+1, h: h)==115:
+			if split!=0: return 0
+			split=i
+	if split==0: return 0
+	let dst=rtSub(a: tmpl, lo: 0, hi: split, edit h: h)
+	let ignored214=rtEncode(dst: dst, a: a, lo: 0, hi: rtLen(a: a, h: h), mode: 0, edit h: h)
+	let ignored215=rtRange(a: tmpl, lo: split+2, hi: rtLen(a: tmpl, h: h), dst: dst, edit h: h)
+	return rtCanonical(a: dst, edit h: h)

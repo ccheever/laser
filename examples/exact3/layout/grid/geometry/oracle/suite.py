@@ -115,14 +115,15 @@ def main():
     prod,src=build()
     if sys.argv[1:]==['build']:
         return
-    if sys.argv[1:]==['bench']:
+    if sys.argv[1:] in (['bench'], ['walk-bench']):
         from measure import benchmark
-        return benchmark()
+        return benchmark(walk=sys.argv[1]=='walk-bench')
     mutations=(oracle/'mutations.tsv').read_text().splitlines()
     for row in mutations:
         _,old,new=row.split('\t')
         assert prod.count(old)==1 and old!=new,row
     count,tests=replay(harvest())
+    tests['missing_root']=(oracle/'missing_root.lsrk').read_text()
     helper=(oracle/'replay.lsrk').read_text()
     test=work/'cases.lsrk'
     test.write_text(prod+'\n'+helper+'\n'.join(tests.values()))

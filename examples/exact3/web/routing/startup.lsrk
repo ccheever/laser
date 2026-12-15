@@ -1,0 +1,85 @@
+const WEB_ROUTING_BOUNDARY: Slice[u8]=b"let adoption,cold;function startupBoundary(activate){if(document.hidden||document.prerendering)return;if(activate)adoption=true;/*control.entry*/let resume=activate;let timer=setTimeout(open);let held;const listener=new AbortController(),options={signal:listener.signal,capture:true};/*control.wake*/function open(event){if(timer===null||!hidden&&(document.hidden||event?.persisted===false/*control.show*/||event?.isTrusted===false))return;/*control.wait*/const waiting=activate&&adoption?.aborted===false&&!event?.persisted;if(waiting&&!held){held=true;clearTimeout(timer);timer=setTimeout(open,250);addEventListener('pointerdown',open,options);addEventListener('keydown',open,options);return;}clearTimeout(timer);timer=null;listener.abort();if(hidden)return;if(!waiting)return resume();const writers=[stamp,writeRecord];stamp=writeRecord=()=>{};try{resume();}finally{[stamp,writeRecord]=writers;}}addEventListener('visibilitychange',open,options);addEventListener('pageshow',open,options);return activate||new Promise(done=>resume=done);}"
+
+// The control group supplies the two finish_adoption fragments. No
+// caller-owned bytes are inserted until all fixed hooks have been checked.
+@export_abi
+pub fn web_routing_startup(flags: u32, cold, refused: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if flags>=1024: return -3
+	if not web_routing_valid(cold) or not web_routing_valid(refused): return -2
+	let launch=web_routing_bit(flags:, mask: 1)
+	let development=web_routing_bit(flags:, mask: 2)
+	let scroll=web_routing_bit(flags:, mask: 4)
+	let restore=web_routing_bit(flags:, mask: 8)
+	let presses=web_routing_bit(flags:, mask: 16)
+	let guards=web_routing_bit(flags:, mask: 32)
+	let patch=web_routing_bit(flags:, mask: 64)
+	let keep=web_routing_bit(flags:, mask: 128)
+	let ordinary=web_routing_bit(flags:, mask: 256)
+	let activates=web_routing_bit(flags:, mask: 512)
+
+	let early=activates or presses
+	var p: i64=0
+	p=web_routing_put(edit dst:, p:, s: WEB_ROUTING_BOUNDARY)
+	if restore and not ordinary:
+		p=web_routing_patch(edit dst:, n: p, key: b"/*control.entry*/", value: b"const back=activate&&performance.getEntriesByType('navigation')[0]?.type==='back_forward'&&performance.now()+250;let ready;", count: 1)
+		p=web_routing_patch(edit dst:, n: p, key: b"/*control.show*/", value: b"&&!back", count: 1)
+		p=web_routing_patch(edit dst:, n: p, key: b"/*control.wake*/", value: b"if(back&&document.readyState!=='complete'){const parsed=()=>setTimeout(()=>setTimeout(()=>{ready=true;if(timer===null)controlSnapshot();else if(!controlRestored)open()}));if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',parsed,{once:true});else parsed();}", count: 1)
+		p=web_routing_patch(edit dst:, n: p, key: b"/*control.wait*/", value: b"if(back&&!hidden&&!controlRestored){const left=back-performance.now();if(left>0&&!ready&&document.readyState!=='complete'){clearTimeout(timer);timer=setTimeout(open,left);return;}captureControls();}", count: 1)
+	else:
+		p=web_routing_patch(edit dst:, n: p, key: b"/*control.entry*/", value: b"", count: 1)
+		p=web_routing_patch(edit dst:, n: p, key: b"/*control.show*/", value: b"", count: 1)
+		p=web_routing_patch(edit dst:, n: p, key: b"/*control.wake*/", value: b"", count: 1)
+		p=web_routing_patch(edit dst:, n: p, key: b"/*control.wait*/", value: b"", count: 1)
+	if scroll:
+		p=web_routing_put(edit dst:, p:, s: b"let startupScroll;")
+	p=web_routing_put(edit dst:, p:, s: b"function activate(){try{if(routeOpen())return;")
+	if guards:
+		p=web_routing_put(edit dst:, p:, s: b"routeGuardEnforce();")
+	if scroll:
+		p=web_routing_put(edit dst:, p:, s: b"startupScroll=startupScroll?.();")
+	if not patch:
+		p=web_routing_put(edit dst:, p:, s: b"adopt(r,view());")
+	p=web_routing_put(edit dst:, p:, s: b"adoption=undefined;")
+	if development:
+		if early:
+			p=web_routing_put(edit dst:, p:, s: b"if(globalThis.exactSessionCold){")
+			p=web_routing_put(edit dst:, p:, s: cold)
+			p=web_routing_put(edit dst:, p:, s: b"return;}")
+		else:
+			p=web_routing_put(edit dst:, p:, s: b"if(globalThis.exactSessionCold)return;")
+	p=web_routing_put(edit dst:, p:, s: b"cold=startupBoundary();")
+	if patch:
+		if keep:
+			p=web_routing_put(edit dst:, p:, s: b"const keptBoot=keptHasAny();if(keptBoot){coldPatch=true;try{patch(r,view());}finally{coldPatch=false;}}else coldPatch=true;try{")
+		else:
+			p=web_routing_put(edit dst:, p:, s: b"coldPatch=true;try{")
+	if early and not ordinary:
+		p=web_routing_put(edit dst:, p:, s: b"const refused=turn(()=>{})==='CommitRefused';")
+		if restore:
+			p=web_routing_put(edit dst:, p:, s: b"if(!refused&&controlRestored)controlSnapshot();")
+		p=web_routing_put(edit dst:, p:, s: refused)
+		p=web_routing_put(edit dst:, p:, s: b"if(refused)throw turn.error;")
+	else:
+		p=web_routing_put(edit dst:, p:, s: b"if(turn(()=>{})==='CommitRefused')throw turn.error;")
+		if early:
+			p=web_routing_put(edit dst:, p:, s: b"controlActivate();")
+		if restore:
+			p=web_routing_put(edit dst:, p:, s: b"if(controlRestored)controlSnapshot();")
+	if patch:
+		p=web_routing_put(edit dst:, p:, s: b"}finally{coldPatch=false;}")
+	p=web_routing_put(edit dst:, p:, s: b"}finally{cold=null;")
+	if scroll:
+		p=web_routing_put(edit dst:, p:, s: b"startupScroll=undefined;")
+	if restore:
+		p=web_routing_put(edit dst:, p:, s: b"controlRestored=undefined;")
+	if launch:
+		p=web_routing_put(edit dst:, p:, s: WEB_ROUTING_RETIRE_LAUNCH)
+	p=web_routing_put(edit dst:, p:, s: b"}}if(")
+	if development:
+		p=web_routing_put(edit dst:, p:, s: b"globalThis.exactSessionCold||")
+	p=web_routing_put(edit dst:, p:, s: b"!startupBoundary(activate))activate();")
+	if scroll:
+		p=web_routing_put(edit dst:, p:, s: b"if(adoption){const x=scrollX,y=scrollY,nodes=Array.from(routeScrollers(),n=>[n,n.scrollLeft,n.scrollTop]);startupScroll=()=>x!==scrollX||y!==scrollY||nodes.some(([n,left,top])=>n.scrollLeft!==left||n.scrollTop!==top);}")
+	p=web_routing_put(edit dst:, p:, s: b"})();</script>")
+	return p

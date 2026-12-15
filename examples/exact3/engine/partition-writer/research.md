@@ -139,8 +139,8 @@ detected both omissions.
 The final [sample](oracle/mutations.tsv) covers 40 changes in each of
 nine files. Of 360 seeded changes 358 were refused, with no timeouts.
 The two remaining changes and their equivalence arguments are in
-[mutation-survivors.tsv](mutation-survivors.tsv). These counts are from
-the per-file kmutate invocations during development. The separate 16
+[mutation-survivors.tsv](mutation-survivors.tsv). The entire sample
+was repeated on compiler 9d7587d8 with the same two survivors. The separate 16
 hand-seeded changes in the normal check exercise named behavior on the
 assembled program.
 

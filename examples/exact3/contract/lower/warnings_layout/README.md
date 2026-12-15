@@ -26,6 +26,85 @@ all unpublished state. No visitor suspends.
 | transform::owners | cl_warnings_transform | Target ancestors, local reads, branch choices and repeated rows |
 | transform_drag::check | cl_warnings_transform_drag | Path, static style knowledge and ordered unique repairs |
 
-These are interface assignments. See coverage.csv for implemented rows.
-Run ./check.sh with the environment in the parent port guide and RUST_TREE
-set to a checkout of the reference. The adapter runs only on scratch copies.
+## Calling the visitors
+
+`cl_warnings_layout(d, op, edit o)` is the checked entry for the joined
+module and the only group export. All integers below are little endian.
+The caller lends disjoint slices of at most 32-bit length. It supplies
+typed syntax with valid tags and service rows. The boundary checks the
+preorder intervals, parent links, text bounds and UTF-8. A successful
+return is the length to publish. `CL_NONE` discards scratch and requests
+more space. `CL_NONE-1` rejects a malformed projection or operation.
+All arenas and intermediate choices die at return.
+
+A generation starts with 48-byte rows followed by the string pool.
+A row has twelve u32 words in order. These hold the kind, exclusive
+subtree end, parent, absolute text offset, byte length, line, column,
+end column, source, occurrence ordinal and two payloads. The zero row
+describes the entire forest. Zero is also the absent child ID. Numeric
+payloads retain the low and high words of f64. The parent of an arm
+owns its tag and its syntax children follow the arm's binding names.
+Rows for declarations precede views. Attribute order and duplicates
+matter. The caller preserves the original references and spans.
+
+| Operation | Input | Reply |
+|---|---|---|
+| 1 | Attributes | Multiplier diagnostics |
+| 2, 3, 4 | Styles and views | Width, container or scroll diagnostics |
+| 5 | Route with children and prior warning sites | Fixed-beside diagnostics |
+| 6 | Action roots, function names and view | Geometry diagnostics |
+| 7 | Styles, view and lowered text-style entries | Text-width diagnostics |
+| 8 | Checked tables, functions, types, owners and view | Lookup, own-list then key diagnostics |
+| 11 | Checked owners, styles and view | Competing owner diagnostics |
+| 12 | Initial kernel properties and view with class and setter replies | Path repairs |
+| 13 | Display and direction defaults and attributes | One byte for unknown, false or true, numbered from zero |
+| 14 | Style rows and direct attributes | One known byte followed by borrowed u32 ordinals |
+| 15 | Name and ordered attribute references | Empty or one u32 ordinal |
+
+Each diagnostic holds its inclusive byte size, code, the four span
+words and source occurrence ID, then its UTF-8 message. Codes index the
+stable diagnostic names in `oracle/adapter/projection.rs`. The ABI
+adapter recovers the original occurrence from its generation. The Rust
+answers in `oracle/vectors.tsv` omit the private occurrence word. Replay
+compares the other fields and verifies the returned occurrence's span.
+Each line stores the decimal operation, hex input and hex Rust result
+separated by tabs. A dash denotes an empty result.
+
+The hosted projection supplies existing producer outputs. These include
+syntax children and scopes, inferred types and references, theme scan
+roots, metadata, handler lookup, class resolution, grouped and transformed
+style rows, components of shorthands, dimension parsing, kernel defaults
+and independent setter responses. K decides which responses are effective,
+handles unknowns and masks, computes lexical identities and publishes the
+ordered diagnostics. The Rust caller retains its owned syntax and output
+vector. See NOTES.md for the handoff to full K lowering.
+
+## Verification
+
+Run `./check.sh` with `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`,
+`CARGO_TARGET_DIR`, `RUST_TREE`, `RUSTUP_TOOLCHAIN`, `K_PIN` and
+`EXACT3_PIN` from the port environment. Point `RUST_TREE` at the pinned
+workspace. The script works on private copies under the target directory.
+It compares the live harvest with the committed table, runs native,
+sanitizer, Pilot and Wasm replay, checks deliberate faults, then links
+the generated static library and Rust bindings. It writes `evidence.json`
+after integration. Cargo runs offline and locked. Leave the Rust source
+unset for `./check.sh k`, which only needs the committed vectors and K.
+
+Use `./check.sh replay` for three-arm replay, `./check.sh faults` for
+the deliberate changes and `./check.sh mutate` for an additional
+kmutate sample per file. `./check.sh integration` builds and runs just
+the adapter tests and both packages. `./check.sh bench` prints raw
+paired samples. Each benchmark process checks both answers before timing
+one implementation. See research.md for the workload and limitations.
+
+## Size
+
+The 15 implementation files contain 2,503 lines of K, excluding the
+unchanged vendors. The 982 adapter lines comprise 151 lines of Rust
+forwarding and ABI checks, 743 lines of Rust projection and 88 lines
+of staging Python. Other scaffolding totals 1,358 lines. This includes
+955 lines of Rust capture and input construction, 37 of Rust timing,
+300 of Python, 43 of K helpers, 12 of Wasm execution JavaScript and
+11 of shell. Counts exclude data tables, documentation and generated
+outputs. No scaffolding contributes to coverage.

@@ -1,5 +1,5 @@
 import workspace,vectors
-import csv, hashlib, json, os, platform, re, resource, shutil, subprocess, sys
+import csv, hashlib, json, os, platform, re, shutil, subprocess, sys
 from pathlib import Path as P
 
 laser=os.environ['LASER']
@@ -23,17 +23,25 @@ def run(*cmd,cwd=None,negative=False):
 
 def production():
     parts=[P(p).read_text() for p in P("join.list").read_text().splitlines()]
-    owner=P(os.environ.get("CE_HOME",".."))
-    state=(owner/"state/state.lsrk").read_text()
-    points=state[state.index("@export_abi\n"+"pub fn ce_state_points"):state.index("// A boxed environment")]
-    clock=next(s for s in (owner/"state/clock_arm.lsrk").read_text().splitlines() if s.startswith("const CE_STATE_MAX_CLOCK:"))
-    return "\n".join([*parts,points,clock])+"\n"
+    import link
+    return "\n".join([*parts,link.deps()])+"\n"
 
 def build():
     global stage
     stage=report['rungs'][1]={}
+    latest=max(p for p in P('../../../base/snapshot').iterdir() if p.name.isdigit())
+    for file in P('vendor/base').rglob('*.lsrk'):
+        assert file.read_bytes()==(latest/file.name).read_bytes(),file
+        print(file,'matches',latest,flush=True)
+        stage.setdefault('base',{})[str(file)]=latest.name
+    import link
+    assert P('support/schema.lsrk').read_text()==link.schema()
     abi.mkdir(exist_ok=True)
     src.write_text(production())
+    names=re.findall(r'(?m)^(?:pub )?(?:fn|const|record|sum|owner) +([A-Za-z_][A-Za-z_0-9]*)',src.read_text())
+    assert len(set(names))==len(names), 'duplicate symbol in production'
+    stage['unique_declarations']=len(names)
+    run(laser,'check',src)
     report['source_sha256']=hashlib.sha256(src.read_bytes()).hexdigest()
     for arch in ['native64','wasm32']:
         flags=['--lean','--target='+arch]
@@ -45,7 +53,7 @@ def build():
         run(laser,'build',src,*flags,'--release',*args)
 
 def samples(bench=False):
-    cargo=run('cargo','build','--offline','--locked','--release','-p','exact-core','-p','exact-engine-api','--message-format=json',cwd=rust)
+    cargo=run('cargo','build','--offline','--locked','--release','-p','exact-core','-p','exact-engine-api','-p','exact-schema','--message-format=json',cwd=rust)
     libs={}
     for line in cargo.splitlines():
         if line.startswith('{'):
@@ -53,20 +61,38 @@ def samples(bench=False):
             for path in event.get('filenames',[]):
                 if path.endswith(('.rlib','.so','.dylib')): libs[event['target']['name']]=P(path)
     body=(pkg/'src/viewport.rs').read_text()
-    start=body.index('pub(super) fn sample(')
-    (work/'sample_body.rs').write_text(body[start:body.index('\n}',start)+2])
+    def item(name):
+        start=body.index("pub(super) fn "+name+"(")
+        return body[start:body.index('\n}',start)+2]
+    (work/'sample_body.rs').write_text('\n'.join(item(n) for n in ('sample','after','paragraph_hyphens','field_white_space')))
+    shutil.copy('oracle/observations.rs',work)
+    for name in ['effects','retire']:
+        shutil.copy(P('oracle/adapter',name+'.rs'),work)
     shutil.copy('oracle/sample.rs',work)
+    shutil.copy('oracle/strings.rs',work)
+    enum=body[body.index('pub enum KeyboardPolicy'):body.index('fn to_core_segment')]
+    policy=body[body.index('            "resizes-content"'):].split('\n        }',1)[0]
+    dismissal=body[body.index('                "on-drag"'):].split('\n            }',1)[0]
+    (work/'matches.rs').write_text(enum+'fn original_policy(s:&str)->Option<KeyboardPolicy>{match s{'+policy+'}}\n'+
+                                    'fn original_dismissal(s:&str)->u32{match s{'+dismissal+'}}\n')
     args=[]
     for parent in sorted(set(p.parent for p in libs.values())):
         args+=['-L','dependency='+str(parent)]
-    for name in ['exact_core','exact_engine_api']:
+    for name in ['exact_core','exact_engine_api','exact_schema']:
         args+=['--extern',name+'='+str(libs[name])]
     run('rustc','--edition=2021','-O','-Cpanic=abort','sample.rs','-L','abi','-lstatic=viewport',*args,cwd=work)
     if bench:
-        code='import subprocess,resource; subprocess.run(["./sample","bench"],check=True);print("combined peak RSS",resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)'
+        code='import subprocess,resource,sys; subprocess.run(["./sample","bench"],check=True);print("combined peak RSS",resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss,"bytes" if sys.platform=="darwin" else "KiB")'
+        output=run(sys.executable,'-c',code,cwd=work)
         print('calls rust_ns k_ns checksum')
-        print(run(sys.executable,'-c',code,cwd=work))
+        print(output,end='')
         return
+    n,bad=map(int,run(work/'sample','strings').split())
+    assert n>=1000000 and bad>0
+    stage['strings']=dict(per_entry=n,invalid_utf8=bad,entries=['keyboard_policy','dismissal','shown','layout_refusal'])
+    stage['gap_comparisons']=int(run(work/'sample','gaps'))
+    assert stage['gap_comparisons']>=1000000
+    compare('observations',run(work/'sample','observations'))
     return run(work/'sample')
 
 def compare(name,data):
@@ -97,7 +123,7 @@ pub fn test_ce_viewport_short() -> bool:
     return tests
 
 def test():
-    tests=sample_tests()+vectors.traces()
+    tests=sample_tests()+vectors.traces()+vectors.observations()
     probe=work/'test.lsrk'
     code=production()+tests
     probe.write_text(code)
@@ -111,10 +137,19 @@ def test():
     stage['wasm']=int(run('node','../oracle/wasm_test.js',wasm))
     assert n==stage['wasm']
     stage['refused']=[]
-    for a,b in [('dst[0]=w\n\tdst[1]=h\n\tdst[2]=core_font_points','dst[0]=w\n\tdst[1]=w\n\tdst[2]=core_font_points'),('return CE_VIEWPORT_FONT_RANGE','return CE_VIEWPORT_INVALID'),('merged[i]=old[i]','merged[i]=0'),('draft[9]=size[2]','draft[9]=old[9]'),('if changed and before!=after','if changed and before==after'),('if error!=0:', 'if error==0:')]:
-        assert code.count(a)==1
-        probe.write_text(code.replace(a,b))
-        run(laser,'test',probe,negative=True)
+    mutant=work/'mutant.lsrk'
+    for a,b in [('dst[0]=w\n\tdst[1]=h\n\tdst[2]=core_font_points','dst[0]=w\n\tdst[1]=w\n\tdst[2]=core_font_points'),('return CE_VIEWPORT_FONT_RANGE','return CE_VIEWPORT_INVALID'),('merged[i]=old[i]','merged[i]=0'),('draft[9]=size[2]','draft[9]=old[9]'),('if changed and before!=after','if changed and before==after'),('if error!=0:', 'if error==0:'),
+                ('ce_viewport_gap(clearance)/units','f64_to_f32(i64_to_f64(clearance))/units'),
+                ('if op==3 and ce_viewport_poll(value==1)==2:', 'if op==3 and ce_viewport_poll(value==0)==2:'),
+                ('if reply.count>req.capacity','if reply.count>=req.capacity'),
+                ('if not recorded: return ce_viewport_issue','if recorded: return ce_viewport_issue'),
+                ('if minimum: return 2','if minimum: return 1'),
+                ('if first_done: return 2','if first_done: return 0'),
+                ('if verdict==0: return height','if verdict==0: return previous'),
+                ('if s[9]>1: return 16','if s[9]>0: return 16')]:
+        assert code.count(a)==1,a
+        mutant.write_text(code.replace(a,b))
+        run(laser,'test',mutant,negative=True)
         stage['refused'].append(a+' -> '+b)
     probe.write_text(code)
 
@@ -127,12 +162,19 @@ def main():
     build()
     if 'bench' in sys.argv: return samples(True)
     stage=report['rungs'][2]={}
+    test()
     compare('sample',samples())
     trace,cases=workspace.harvest(rust,work,run)
     compare("capture",trace)
     stage["rust_cases"]=cases
-    test()
-    report['passed']=True
+    report['verified_rung']=2
+    import integrate
+    stage=report['rungs'][3]={}
+    integrate.integration(rust,work,abi,stage)
+    report['passed']=stage['passed']
+    if not stage['passed']:
+        assert stage['engine']['blocker']==stage['stock_contract']['blocker']
+        print('Rung 2 passed. Rung 3 blocked by stock E0063.',flush=True)
 
 if __name__=='__main__':
     try: main()

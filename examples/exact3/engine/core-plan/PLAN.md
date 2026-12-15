@@ -71,8 +71,11 @@ path per line, in local definition order. Otherwise the lead discovers
 the group's production K. Keep owner declarations in their own file.
 Include vendor projections in the group manifest only when the lead
 has assigned the definitions to that group. Bytecode supplies its plan
-reader and base_compare. Links supplies decimal fields, the decimal
-reader and base_float. Display supplies the plan layout and base radix.
+reader and base_compare. The lead supplies the complete base fields and
+number sources from 006 for both links and lists, including
+base_read_decimal and base_float. A standalone group can retain its
+own copies in join.txt. The parent checks them against published
+snapshots and selects the shared copies once. Display supplies the plan layout and base radix.
 The lead selects SC_NONE and sc_flag once from the unchanged common
 schema for sites and native. Both standalone selections may also include
 them. The lead compares each present copy with the common declaration

@@ -6,6 +6,7 @@ from pathlib import Path as P
 from sources import joined
 
 env=os.environ
+env["CARGO_PROFILE_RELEASE_LTO"]="false"
 laser=env["LASER"]
 target=P(env["CARGO_TARGET_DIR"]).resolve()
 target.mkdir(parents=True,exist_ok=True)
@@ -84,9 +85,9 @@ run('rustc','--edition=2021','--crate-name','session_k','--crate-type','rlib',
 def compile_rust(source,output,release=False):
     # Resolve dependencies from this exact build, including Linux proc macros.
     packages=['exact-game-session']
-    if source.name in ['inputs.rs','moves.rs','scene.rs']:
+    if source.name in ['inputs.rs','moves.rs','scene.rs','fuzz.rs']:
         packages.append('exact-game-core')
-    if source.name=='inputs.rs':
+    if source.name in ['inputs.rs','fuzz.rs']:
         packages.extend(['exact-gpu-device','exact-game-input'])
     args=[flag for package in packages for flag in ('-p',package)]
     messages=run('cargo','build','--offline','--locked','--message-format=json',
@@ -132,6 +133,18 @@ if 'bench' in sys.argv:
     print(run(w/'stages'),end='')
     sys.exit(0)
 
+def run_fuzz():
+    compile_rust(P('oracle/fuzz.rs').resolve(),w/'fuzz',True)
+    out=run(w/'fuzz',cwd=r)
+    line=next(l for l in reversed(out.splitlines()) if l.startswith('{'))
+    summary=json.loads(line)
+    print('Generated differential:',summary,flush=True)
+    return summary
+
+if 'fuzz' in sys.argv:
+    run_fuzz()
+    sys.exit(0)
+
 (w/'cases.rs').write_text((r/'session/tests/clock.rs').read_text().replace('//!','//').replace('use exact_game_session::Clock;',''))
 (w/'clock.rs').write_bytes(P('oracle/clock.rs').read_bytes())
 compile_rust(w/'clock.rs',w/'clock')
@@ -172,6 +185,7 @@ test.write_text(src+'\n'+tests)
 result=run(laser,'test',test)
 print(result,flush=True)
 proof['rung2']['three_arm']=int(re.search(r'(\d+)/\d+ passed',result)[1])
+proof['rung2']['generated']=run_fuzz()
 if 'test' in sys.argv: sys.exit(0)
 def integrate():
     overlay=w/'overlay'
@@ -184,6 +198,7 @@ def integrate():
     proof['integration_environment']=dict(RUSTFLAGS=flags.replace(str(w),'$WORK'),
         RUSTDOCFLAGS=flags.replace(str(w),'$WORK'),CARGO_TARGET_DIR='$WORK/integrated',W='$WORK/provider',
         R='$RUST_TREE/game',OVERLAY='$WORK/overlay')
+    proof['stock_probe_environment']=dict(CARGO_TARGET_DIR='$WORK/stock-build')
     extra=dict(RUSTFLAGS=flags,RUSTDOCFLAGS=flags,CARGO_TARGET_DIR=str(w/'integrated'))
     proof['rung3']={}
     calls=set()
@@ -192,11 +207,19 @@ def integrate():
     tests=r/'session/tests'
     for path in tests.rglob('*.rs'):
         assert path.read_bytes()==(overlay/'game/session/tests'/path.relative_to(tests)).read_bytes()
+    proof['rung3']['stock']={}
     for package in ['exact-game-session','exact-game-hosted']:
+        stock_out=run('cargo','test','--offline','--locked','-p',package,cwd=r)
+        stock_counts=re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored;',stock_out)
+        assert stock_counts and sum(int(a) for a,_ in stock_counts)>0
+        proof['rung3']['stock'][package]=dict(passed=sum(int(a) for a,_ in stock_counts),
+                                              ignored=sum(int(b) for _,b in stock_counts))
         output=observed('cargo','test','--offline','--locked','-p',package,cwd=overlay/'game',extra=extra)
         counts=re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored;',output)
         assert counts and sum(int(a) for a,_ in counts)>0
         proof['rung3'][package]=dict(passed=sum(int(a) for a,_ in counts),ignored=sum(int(b) for _,b in counts))
+        assert proof['rung3'][package]==proof['rung3']['stock'][package]
+        assert proof['rung3'][package]['ignored']==0
         print(package,proof['rung3'][package],flush=True)
     # Replay both full-size report cases on the native ABI. Use the
     # original test's bounds and refusal, as the two indexes count
@@ -236,11 +259,13 @@ def integrate():
     proof['rung3']['suite_calls']=sorted(calls)
     proof['rung3']['private_probe']=probe.exercise(r,w,overlay,extra,run,observed)
     proof['rung3']['abi']=runtime.inventory(calls)
+    assert calls, 'no K ABI calls observed during integration tests'
+    proof['rung3']['reachability']=runtime.validate(proof['rung3']['abi'], clock_tests + input_tests + P('oracle/guards.lsrk').read_text())
 
 def mutations():
     # Only colour tests call the report codec and its private dependencies.
     common=join(x for x in P('join').read_text().split()
-                if x!='colours.lsrk' and '/snapshot/004/' not in x and x!='vendor/game/data/index.lsrk')
+                if x!='colours.lsrk' and '/snapshot/006/' not in x and x!='vendor/game/data/index.lsrk')
     def witness(line):
         name,old,new=line.split('\t')
         old,new=(v.replace(r'\n','\n').replace(r'\t','\t') for v in (old,new))
@@ -256,7 +281,7 @@ def mutations():
             'live':'draw_request','views':'safe|dirty', 'origin':'splitblob|content', 'arrive':'open|bound|encodings',
             'hosted':'rebuild|supported|reopen','keys':'keys|key_request','publications':'history|changed|publication',
             'tape':'queue|retry|commit|attach|detach','reload':'kept|reconcile','refusal':'refusal',
-            'seed':'seeded','report':'paint','colours':'colours','examples':'walk|key|level|pending'
+            'seed':'seeded','report':'paint|edge','colours':'colours','examples':'walk|key|level|pending'
         }.items():
             focus[file+'.lsrk']='policy_('+tests_for_file+')'
         if module=='clock.lsrk':

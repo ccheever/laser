@@ -1,0 +1,71 @@
+from "types.lsrk" import G3ShapeOrder, G3Progress, G3Request
+
+@export_abi
+pub fn g3_cull_cell(registered: bool, metres: u32) -> G3Progress:
+	if registered: return G3Progress(status: 1, detail: 0, completed: 0, remaining: 0)
+	if metres==0 or metres>=0x7f800000: return G3Progress(status: 2, detail: 0, completed: 0, remaining: 0)
+	return G3Progress(status: 0, detail: metres, completed: 0, remaining: 0)
+
+@export_abi
+pub fn g3_cull(registered: bool) -> G3Progress:
+	return g3_cull_cell(registered:, metres: f32_to_bits(16.0))
+
+fn g3_visibility_request(op,target,first,count: u32, bits: u64) -> G3Request:
+	return G3Request(serial: 0, generation: 0, op:, target:, offset: bits, first:, count:)
+
+fn g3_visibility_stop() -> G3Request:
+	return g3_visibility_request(op: 0, target: 0, first: 0, count: 0, bits: 0)
+
+@export_abi
+pub fn g3_culling_install(cell: u32, sockets: bool, first,prior: u32) -> G3ShapeOrder:
+	var flag: u8=0
+	if sockets: flag=1
+	return G3ShapeOrder(cell:, sockets: flag, bound_first: first, bound_count: prior)
+
+// Step zero installs the spatial grid. Each subsequent step selects
+// the held bounds to submit and the slot that will hold the reply.
+@export_abi
+pub fn g3_culling_register(order: G3ShapeOrder, step,shapes: u32) -> G3Request:
+	if order.cell==0 or step>shapes: return g3_visibility_stop()
+	if step==0: return g3_visibility_request(op: 1, target: order.cell, first: 0, count: shapes, bits: 0)
+	if order.bound_count>=0xffffffff-order.bound_first: return g3_visibility_stop()
+	return g3_visibility_request(op: 2, target: step-1, first: order.bound_first+order.bound_count, count: 1, bits: 0)
+
+@export_abi
+pub fn g3_culling_accept(order: G3ShapeOrder, slot,handle: u32, edit table: Slice[u32]) -> G3ShapeOrder:
+	if slot>=table.len or slot<order.bound_first or slot-order.bound_first!=order.bound_count: return order
+	table[slot]=handle
+	var next=order
+	next.bound_count=next.bound_count+1
+	return next
+
+@export_abi
+pub fn g3_culling_models(order: G3ShapeOrder) -> bool:
+	return order.cell!=0
+
+// Operation 1 asks the renderer for a spatial key. Operation 2
+// retains the draw key and explicitly clears placement on a changed
+// stand-in. Do not read a shape index for this socket exception.
+@export_abi
+pub fn g3_culling_put(order: G3ShapeOrder, table: Slice[u32], part,shape: u32, sort: u64) -> G3Request:
+	if order.cell==0: return g3_visibility_stop()
+	if part==65532 and order.sockets!=0: return g3_visibility_request(op: 2, target: 0, first: part, count: 0, bits: sort)
+	if shape>=order.bound_count or order.bound_first>=table.len or shape>=table.len-order.bound_first: return g3_visibility_stop()
+	return g3_visibility_request(op: 1, target: table[order.bound_first+shape], first: part, count: 1, bits: sort)
+
+// The handle interner gives both payloads in a comparison the same
+// token precisely when the full opaque renderer identifiers coincide.
+@export_abi
+pub fn g3_shape_order_put(old: bool, prior_sort,sort,prior_words,words: u64, prior_payload,payload: u32) -> bool:
+	return not old or prior_sort!=sort or prior_words!=words or prior_payload!=payload
+
+// The renderer supplies the spatial key only when bound is true.
+// Changed culling records always publish set before bound_part.
+@export_abi
+pub fn g3_culling_commit(bound: bool, spatial,sort: u64, old: bool, prior_sort,prior_words,words: u64, prior_payload,payload: u32) -> G3Request:
+	var key=sort
+	if bound: key=spatial
+	if not g3_shape_order_put(old:, prior_sort:, sort: key, prior_words:, words:, prior_payload:, payload:): return g3_visibility_stop()
+	var op: u32=2
+	if bound: op=1
+	return g3_visibility_request(op:, target: payload, first: 0, count: 2, bits: key)

@@ -12,7 +12,7 @@ if [[ "$#" -eq "${#sources[@]}" ]]; then review=1; fi
 for path in "$@"; do
     report="$CAM_REFERENCE/mutations/$path.tsv"
     : > "$report"
-    kmutate "$path" --max 8 --seed 1 --jobs "${CAM_JOBS:-2}" --root . --out "$report" \
+    kmutate "$path" --max 16 --seed 1 --jobs "${CAM_JOBS:-2}" --root . --out "$report" \
       --run 'bash oracle/mutant.sh' || {
         [[ $? -eq 1 && -s "$report" ]] || exit 1
         result=1
