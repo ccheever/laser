@@ -124,4 +124,26 @@ if __name__ == "__main__":
         case(dict(op="insert",arg=["a","left","z","right"],name=key,value="new"))
     long = "exactreprox05://auth/x?request="+"x"*16384+"#frag"
     case(dict(op="search",arg="/open?u=exactreprox05%3A%2F%2Fauth%2Fx%3Frequest%3D"+"x"*16384+"%23frag",name="u"),long)
+    # Replay operations that branch from an intermediate result in the Rust tests.
+    for q,_ in cases.copy():
+        if q["op"]!="run" or "router" in q or not q["steps"]:
+            continue
+        first=q["steps"][0]
+        if first["arg"]=="/notes/1" and first["verb"]=="launch_rooted":
+            case(dict(op="run",table=q["table"],steps=[first,step("replace_entity","/compose",queries=[])]))
+        if first["arg"] in ["/item/new/edit?draft=1","/item/7/edit"] and q.get("checked"):
+            line=json.dumps(q).encode()+b"\n"
+            state=json.loads(subprocess.check_output([S/"reference"],input=line))[0][0]
+            case(dict(op="validate",table=q["table"],router=state),None)
+    for q,_ in cases.copy():
+        if q["op"]=="project" and q.get("x")==200:
+            case(dict(q,x=0,w=0))
+    messages=C["tables"]["messages"]
+    launch=dict(op="run",table=messages,steps=[step("launch","/")])
+    case(launch)
+    r=json.loads(subprocess.check_output([S/"reference"],input=json.dumps(launch).encode()+b"\n"))[0][0]
+    for n in [2**53-1,2**53-2]:
+        for verb in ("push","open","go","replace"):
+            arg="/?draft=1" if verb=="replace" else "/t/5/details"
+            case(dict(op="run",table=messages,router=dict(r,next=n),steps=[step(verb,arg)]))
     compare()
