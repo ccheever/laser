@@ -45,3 +45,11 @@ secure, role_log, aria_busy, markup_markdown, has_press, has_key,
 negative_tab_index and content_bottom presence. Remaining fields map to
 border_style, opacity, text_decoration_line, font_slant, white_space,
 text_overflow and content_bottom. Float fields use raw bits.
+
+## Build
+
+The runner places all build products under CARGO_TARGET_DIR/ce-origin.
+The Rust fixture runner calls the pinned engine in a private workspace,
+then runs the same inputs after installing the K bindings there. The
+`record` argument updates the trace from stock Rust. Normal checks demand
+byte equality. The ABI is generated into scratch and excluded from counts.

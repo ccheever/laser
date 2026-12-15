@@ -1,0 +1,115 @@
+import hashlib, json, os, platform, re, subprocess, sys
+from pathlib import Path as P
+
+laser=os.environ["LASER"]
+work=P(os.environ["TMPDIR"])
+abi=work/"abi"
+src=work/"origin.lsrk"
+probe=work/"test.lsrk"
+report=dict(host=platform.platform(),exact3=os.environ["EXACT3_PIN"],compiler=os.environ["K_PIN"],
+            laser_sha256=hashlib.sha256(P(laser).read_bytes()).hexdigest(),rungs={},passed=False)
+stage={}
+def clean(s):
+    for a,b in [(laser,"laser"),(str(work),"$TMPDIR"),(os.environ.get("RUST_TREE","$RUST_TREE"),"$RUST_TREE")]:
+        s=s.replace(a,b)
+    return s
+
+def run(*cmd,cwd=None,negative=False):
+    name=clean(" ".join(map(str,cmd)))
+    stage.setdefault("commands",[]).append(name)
+    print(name,flush=True)
+    p=subprocess.run(cmd,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    if negative:
+        if p.returncode and "FAIL test_ce_" in p.stdout: return p.stdout
+    elif p.returncode==0: return p.stdout
+    raise RuntimeError(f"{name} returned {p.returncode}\n{clean(p.stdout[-3000:])}")
+
+def join():
+    parts=[P(p) for p in P("join.list").read_text().splitlines()]
+    return "\n".join(p.read_text() for p in parts)+"\n"
+
+def build():
+    global stage
+    stage=report["rungs"][1]={}
+    abi.mkdir(exist_ok=True)
+    src.write_text(join())
+    report["source_sha256"]=hashlib.sha256(src.read_bytes()).hexdigest()
+    for arch in ["native64","wasm32"]:
+        flags=["--lean","--target="+arch]
+        result=json.loads(run(laser,"verify",src,*flags,"--json"))
+        assert result["ok"] and result["lean_certify_ok"] and result["verification_mode"]=="lean4"
+        n=result["lean_approved_sites"]
+        stage[arch]=dict(approved=n,residual=result["lean_total_sites"]-n)
+        args=["-o",work/"origin.wasm"] if arch=="wasm32" else ["--emit-abi",abi,"--static-lib",abi/"liborigin.a"]
+        run(laser,"build",src,*flags,"--release",*args)
+
+def tests():
+    lines=P("oracle/capture.tsv").read_text().splitlines()
+    stage["vectors"]=len(lines)
+    cases=[]
+    for line in lines:
+        op,*fields=line.split()
+        if op=="dark":
+            args=["true" if f=="1" else "false" for f in fields]
+            labels=["initial","dark","changed","expected"]
+        elif op=="clock":
+            args=["true" if fields[0]=="1" else "false",*fields[1:]]
+            labels=["opened","bits","expected","end","start"]
+        else: raise ValueError(op)
+        assert len(args)==len(labels)
+        params=",".join(f"{k}:{v}" for k,v in zip(labels,args))
+        cases.append(f"\tif not ce_origin_{op}_case({params}): return false")
+    body=P("oracle/replay.lsrk").read_text()
+    for i in range(0,len(cases),16):
+        body+=f"\n@export_abi\npub fn test_ce_origin_replay_{i}() -> bool:\n"+"\n".join(cases[i:i+16])+"\n\treturn true\n"
+    return body
+
+def replay():
+    source=join()+tests()
+    probe.write_text(source)
+    result=run(laser,"test",probe)
+    n,total=map(int,re.search(r"(\d+)/(\d+) passed",result).groups())
+    assert n==total and n
+    print(result[-400:])
+    stage.update(tests=n,arms=["native -O3","ASan/UBSan forced checks","Pilot"])
+    if "quick" in sys.argv: return
+    wasm=work/"test.wasm"
+    run(laser,"build",probe,"--lean","--target=wasm32","--release","-o",wasm)
+    stage["wasm"]=int(run("node","../oracle/wasm_test.js",wasm))
+    assert n==stage["wasm"]
+    stage["mutations"]=[]
+    for a,b in [("changed=current!=dark","changed=current==dark"),("cutoff>=0.0","cutoff>0.0"),("at==due","at!=due")]:
+        assert source.count(a)==1
+        mutant=work/"mutant.lsrk"
+        mutant.write_text(source.replace(a,b))
+        run(laser,"test",mutant,negative=True)
+        stage["mutations"].append([a,b])
+
+def main():
+    global stage
+    if "quick" in sys.argv: return replay()
+    build()
+    stage=report["rungs"][2]={}
+    if "k" not in sys.argv:
+        import workspace
+        if "bench" in sys.argv: return workspace.bench(run)
+        report["rustc"]=run("rustc","--version").strip()
+        vec=workspace.harvest(run)
+        path=P("oracle/capture.tsv")
+        if "record" in sys.argv: path.write_text(vec)
+        assert vec and path.read_text()==vec,"Rust answers differ"
+    replay()
+    if "slice" in sys.argv:
+        report["passed"]=True
+        return
+    if "k" not in sys.argv:
+        stage=report["rungs"][3]={"passed":False}
+        workspace.integrated(run,stage,abi)
+        workspace.skipped(run,stage,abi)
+    report["passed"]=True
+
+if __name__=="__main__":
+    try: main()
+    finally:
+        if not {"quick","k","bench"}.intersection(sys.argv):
+            P("evidence.json").write_text(json.dumps(report,indent=2)+"\n")

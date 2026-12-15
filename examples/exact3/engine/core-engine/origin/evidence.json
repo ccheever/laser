@@ -1,0 +1,61 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "laser_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser verify $TMPDIR/origin.lsrk --lean --target=native64 --json",
+        "laser build $TMPDIR/origin.lsrk --lean --target=native64 --release --emit-abi $TMPDIR/abi --static-lib $TMPDIR/abi/liborigin.a",
+        "laser verify $TMPDIR/origin.lsrk --lean --target=wasm32 --json",
+        "laser build $TMPDIR/origin.lsrk --lean --target=wasm32 --release -o $TMPDIR/origin.wasm"
+      ],
+      "native64": {
+        "approved": 1,
+        "residual": 0
+      },
+      "wasm32": {
+        "approved": 1,
+        "residual": 0
+      }
+    },
+    "2": {
+      "commands": [
+        "rustc --version",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "laser test $TMPDIR/test.lsrk",
+        "laser build $TMPDIR/test.lsrk --lean --target=wasm32 --release -o $TMPDIR/test.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/test.wasm",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk"
+      ],
+      "vectors": 27,
+      "tests": 3,
+      "arms": [
+        "native -O3",
+        "ASan/UBSan forced checks",
+        "Pilot"
+      ],
+      "wasm": 3,
+      "mutations": [
+        [
+          "changed=current!=dark",
+          "changed=current==dark"
+        ],
+        [
+          "cutoff>=0.0",
+          "cutoff>0.0"
+        ],
+        [
+          "at==due",
+          "at!=due"
+        ]
+      ]
+    }
+  },
+  "passed": true,
+  "source_sha256": "e01474a258e725fc24f341d0e6153ef445a7065d9fe5036f2aae2692045a0d4b",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}

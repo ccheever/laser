@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-engine/src/origin_hooks.rs,716,src,untouched,0,,Interface only
+engine/core-engine/src/origin_hooks.rs,716,src,partial,2,origin_hooks.lsrk,Clock cutoff and batch decisions and appearance. Rust retains rest
 engine/core-engine/src/origin_hooks_tests.rs,238,test,untouched,0,,Three cases
 engine/core-engine/src/terminal_companion.rs,684,src,untouched,0,,Interface only
 engine/core-engine/src/terminal_reload.rs,150,src,untouched,0,,Interface only

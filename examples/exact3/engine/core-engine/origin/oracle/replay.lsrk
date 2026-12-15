@@ -1,0 +1,31 @@
+fn ce_origin_dark_case(initial, dark, changed, expected: bool) -> bool:
+	var current=initial
+	if ce_set_platform_dark(edit current:,dark:)!=changed: return false
+	return ce_platform_dark(current)==expected
+
+fn ce_origin_clock_case(opened: bool, bits: u64, expected: u32, end, start: u64) -> bool:
+	let cutoff=f64_from_bits(bits)
+	if ce_clock_to(opened:,cutoff:)!=expected: return false
+	if expected!=0: return start==end
+	let now=f64_from_bits(start)
+	return now+ce_origin_advance(cutoff:,now:)==f64_from_bits(end)
+
+@export_abi
+pub fn test_ce_origin_stalled_batch() -> bool:
+	if ce_origin_clock_budget()!=4096: return false
+	var remaining:u32=2
+	var first:u32=0
+	if not ce_origin_drive(remaining:,cutoff:5.0,pending:true,due:5.0): return false
+	if ce_origin_drive(remaining:,cutoff:4.0,pending:true,due:5.0): return false
+	if ce_origin_drive(remaining:,cutoff:5.0,pending:false,due:5.0): return false
+	if not ce_origin_fired(edit remaining:,edit first:,verdict:15,halted:true,at:1.0,pending:true,due:2.0): return false
+	if first!=15 or remaining!=1: return false
+	if ce_origin_fired(edit remaining:,edit first:,verdict:16,halted:true,at:2.0,pending:true,due:2.0): return false
+	if first!=15 or remaining!=0: return false
+	if ce_origin_fired(edit remaining:,edit first:,verdict:0,halted:true,at:2.0,pending:false,due:0.0): return false
+	if ce_origin_drive(remaining:,cutoff:3.0,pending:true,due:2.0): return false
+	remaining=3
+	if not ce_origin_fired(edit remaining:,edit first:,verdict:0,halted:true,at:2.0,pending:true,due:2.0): return false
+	if not ce_origin_fired(edit remaining:,edit first:,verdict:15,halted:true,at:2.0,pending:false,due:2.0): return false
+	if ce_origin_fired(edit remaining:,edit first:,verdict:0,halted:false,at:2.0,pending:true,due:2.0): return false
+	return first==15 and remaining==0 and ce_clock_to(opened:true,cutoff:9007199254740991.0)==0

@@ -1,0 +1,42 @@
+// The caller lends the host preference for the duration of a single update.
+@export_abi
+pub fn ce_set_platform_dark(edit current: bool, dark: bool) -> bool:
+	let changed=current!=dark
+	current=dark
+	return changed
+
+@export_abi
+pub fn ce_platform_dark(current: bool) -> bool:
+	return current
+
+// Verdict tags follow exact-engine-api. Zero is Accepted.
+@export_abi
+pub fn ce_clock_to(opened: bool, cutoff: f64) -> u32:
+	if not opened: return 17
+	if cutoff>=0.0 and cutoff<=9007199254740991.0: return 0
+	return 16
+
+// Request one due batch. Stop after a refusal that failed to move the
+// deadline, even when the data owner still reports a halted batch.
+@export_abi
+pub fn ce_origin_drive(remaining: u32, cutoff: f64, pending: bool, due: f64) -> bool:
+	return remaining>0 and pending and not (due>cutoff)
+
+@export_abi
+pub fn ce_origin_fired(edit remaining: u32, edit first: u32, verdict: u32, halted: bool, at: f64, pending: bool, due: f64) -> bool:
+	if remaining==0: return false
+	remaining-=1
+	if first==0: first=verdict
+	if not halted: return false
+	if verdict!=0 and pending and at==due: return false
+	return true
+
+@export_abi
+pub fn ce_origin_advance(cutoff, now: f64) -> f64:
+	let delta=cutoff-now
+	if delta>0.0: return delta
+	return 0.0
+
+@export_abi
+pub fn ce_origin_clock_budget() -> u32:
+	return 4096
