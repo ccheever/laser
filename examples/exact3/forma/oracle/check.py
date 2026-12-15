@@ -205,19 +205,23 @@ def replay(body, tests):
     result = json.loads(run(laser, "test", src, "--json"))
     assert result["ok"] and result["arms"] == arms and result["passed"] > 0
     stage.update(arms=arms, passed=result["passed"], refused=[])
-    for module, label, before, after in csv.reader(open(oracle / "mutations.tsv"), delimiter="\t"):
-        src = re.sub(r"(?m)^from .*\n", "", Path(f"core/{module}.lsrk").read_text())
-        assert body.count(src) == 1 and src.count(before) == 1 and before != after, label
-        mutant = work / (label + ".lsrk")
-        # Exercise each mutant with its complete replay suite, including all
-        # original vectors. Omit independent downstream suites from earlier modules.
-        split = tests.index("fn forma_read_design")
-        fmt = tests.index("fn forma_read_layout")
-        suite = {"grammar": tests[split:fmt], "fmt": tests[fmt:]}.get(module, tests[:split])
-        write(mutant, body.replace(src, src.replace(before, after)) + suite)
-        result = json.loads(run(laser, "test", mutant, "--json", reject=True))
-        assert result["arms"] == arms and result["failed"] and not result["ok"], result
-        stage["refused"].append(label)
+    import faults
+    with open(oracle / "mutations.tsv") as handle:
+        rows = list(csv.reader(handle, delimiter="\t"))
+    assert rows and len({row[1] for row in rows}) == len(rows)
+    split = tests.index("fn forma_read_design")
+    fmt = tests.index("fn forma_read_layout")
+    suites = {"base": tests[:split], "grammar": tests[split:fmt], "fmt": tests[fmt:]}
+    def part(module):
+        return re.sub(r"(?m)^from .*\n", "", Path(f"core/{module}.lsrk").read_text())
+    # Keep constants and the depth-limit mutant in literal, isolated programs.
+    isolated = {"selector_limit", "import_limit", "reimport_limit", "nested_limit"}
+    for name, suite in suites.items():
+        batch = [r for r in rows if (r[0] if r[0] in ("grammar", "fmt") else "base") == name]
+        separate = isolated.intersection(r[1] for r in batch)
+        expected = len(re.findall(r"(?m)^pub fn test_forma_", suite))
+        faults.exercise(sys.modules[__name__], body, suite, expected, batch, separate, part, name)
+    assert len(stage["refused"]) == len(rows)
 
 
 def wasm():

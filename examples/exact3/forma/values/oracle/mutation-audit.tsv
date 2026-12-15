@@ -154,45 +154,45 @@ values/motion.lsrk	66	1	not	(removed)	refused	"if not call: return forma_vfail(e
 values/motion.lsrk	67	1	"forma_motion_reads(prefix: b""opacity 1s "", value: text, suffix: b"""") or forma_motion_reads(prefix: b""opacity "", value: text, suffix: b"""")"	false	refused	"if forma_motion_reads(prefix: b""opacity 1s "", value: text, suffix: b"""") or forma_motion_reads(prefix: b""opacity "", value: text, suffix: b""""):"
 values/motion.lsrk	67	1	"forma_motion_reads(prefix: b""opacity 1s "", value: text, suffix: b"""") or forma_motion_reads(prefix: b""opacity "", value: text, suffix: b"""")"	true	refused	"if forma_motion_reads(prefix: b""opacity 1s "", value: text, suffix: b"""") or forma_motion_reads(prefix: b""opacity "", value: text, suffix: b""""):"
 values/quantity.lsrk	41	1	or	and	refused	"if tag==4 and forma_face_unit(name)!=0 and (name.len==2 or forma_equal(a: name, b: b""rem"")):"
-values/quantity.lsrk	41	1	!=	==	refused	"if tag==4 and forma_face_unit(name)!=0 and (name.len==2 or forma_equal(a: name, b: b""rem"")):"
-values/quantity.lsrk	70	1	length	false	refused	if length:
-values/quantity.lsrk	133	1	tag!=0	true	refused	if tag!=0: count+=1
+values/quantity.lsrk	47	1	tag==6 and forma_qfunc(name)<4	true	refused	if tag==6 and forma_qfunc(name)<4:
+values/quantity.lsrk	63	1	length	true	refused	"if length: return forma_face_ask(edit dst:, tag: 1, key: b""a length is one value"")"
+values/quantity.lsrk	70	1	length	true	refused	if length:
+values/quantity.lsrk	71	1	x.len==0	true	refused	if x.len==0: return forma_face_ask(edit dst:, tag: 4, key: name)
+values/quantity.lsrk	92	1	<=	<	refused	if tag>=2 and tag<=4:
+values/quantity.lsrk	111	1	tag==6	false	refused	if tag==6:
+values/quantity.lsrk	134	1	tag==1	true	refused	if tag==1: i+=q.read_u32_le(i)
 values/quantity.lsrk	155	1	op==43 or op==45	false	refused	if op==43 or op==45:
-values/quantity.lsrk	165	1	and	or	refused	if right==0 and left==0: return FORMA_QBOTH
+values/quantity.lsrk	157	1	>	>=	refused	if q.len>32:
 values/quantity.lsrk	166	1	==	!=	refused	if op==47 and right==0:
 values/quantity.lsrk	170	1	left==1	true	refused	if left==1: return forma_rcombine(data: q.tail(b), op: 5, factor: v, edit work:, edit dst: tmp)
-values/quantity.lsrk	174	1	left==1 and right==1	false	refused	if left==1 and right==1: kind=1
+values/quantity.lsrk	174	1	left==1 and right==1	true	refused	if left==1 and right==1: kind=1
+values/quantity.lsrk	188	1	n!=16	true	refused	if n!=16: tree=true
 values/quantity.lsrk	193	1	==	!=	refused	if func==4: return FORMA_QUNFOLDED
+values/quantity.lsrk	198	1	func==3	false	refused	if func==3:
+values/quantity.lsrk	201	1	false	true	refused	value=forma_rpick(a: forma_rpick(a: mid, b: top, max: false), b: value, max: true)
+values/quantity.lsrk	229	1	tag==1 or tag==2	false	refused	if tag==1 or tag==2:
+values/quantity.lsrk	231	1	tag==5	true	refused	if tag==5:
 values/quantity.lsrk	234	1	x.read_u32_le(next-8)!=0	false	refused	if x.read_u32_le(next-8)!=0: return (as_u64(next)<<32)|as_u64(forma_qbase(name: bytes, edit pool:, pos:))
 values/quantity.lsrk	238	1	==	!=	refused	if bytes.read_u32_le(i+4)==1:
-values/quantity.lsrk	243	1	bytes.read_u32_le(j+4)==1	true	refused	if bytes.read_u32_le(j+4)==1:
-values/quantity.lsrk	247	1	not seen	false	refused	if not seen:
+values/quantity.lsrk	253	1	tag<=5	true	refused	if tag<=5:
 values/quantity.lsrk	256	1	==	!=	refused	"if tag==7: return done|as_u64(forma_qbad(edit dst:, s: name, tag: 1, reason: b""` is a type token""))"
-values/quantity.lsrk	256	1	tag==7	true	refused	"if tag==7: return done|as_u64(forma_qbad(edit dst:, s: name, tag: 1, reason: b""` is a type token""))"
 values/quantity.lsrk	257	1	==	!=	refused	"if tag==8: return done|as_u64(forma_qbad(edit dst:, s: name, tag: 1, reason: b""` is a motion token""))"
-values/quantity.lsrk	258	1	tag==9	false	refused	"if tag==9: return done|as_u64(forma_qerror(edit dst:, id: 1, a: b""`"", b: name, c: b""` is a shadow token, in `"", d: text, e: b""`""))"
-values/quantity.lsrk	269	1	s.len==0 or s.read_u32_le(4)!=s.len or s.read_u32_le(0)!=6	true	refused	if s.len==0 or s.read_u32_le(4)!=s.len or s.read_u32_le(0)!=6: return forma_qdirect(s:, x:, length:, edit dst:)
-values/quantity.lsrk	278	1	<	<=	refused	while i<s.len:
-values/quantity.lsrk	284	1	<=	<	refused	if d==0 or (tag==6 and forma_qfunc(name)<=4 and f[d-3]!=1):
-values/quantity.lsrk	285	1	d==256	false	refused	"if d==256: return forma_face_ask(edit dst:, tag: 10, key: b""a value nests at most 32 functions deep"")"
-values/quantity.lsrk	286	1	==	!=	refused	"if at==x.len: return forma_face_ask(edit dst:, tag: 11, key: b"""")"
-values/quantity.lsrk	290	1	==	!=	refused	if s.read_u32_le(i+4)==next+24:
-values/quantity.lsrk	309	1	==	!=	refused	if tag==9 or tag==10 or (tag==8 and (bits==43 or bits==45)):
-values/quantity.lsrk	309	1	tag==9 or tag==10 or (tag==8 and (bits==43 or bits==45))	false	refused	if tag==9 or tag==10 or (tag==8 and (bits==43 or bits==45)):
-values/quantity.lsrk	310	1	op0!=1	true	refused	"if op0!=1: return forma_qbad(edit dst:, s: raw, tag: 6, reason: b""`: an operand is missing"")"
-values/quantity.lsrk	314	1	m==FORMA_QMIX	true	refused	"if m==FORMA_QMIX: return forma_qbad(edit dst:, s: raw, tag: 1, reason: b""` adds a length and a number"")"
-values/quantity.lsrk	315	1	m==FORMA_SHORT	true	refused	if m==FORMA_SHORT: return m
-values/quantity.lsrk	325	1	not forma_qfinite(pool.tail(sum).take(p-sum))	false	refused	"if not forma_qfinite(pool.tail(sum).take(p-sum)): return forma_qbad(edit dst:, s: raw, tag: 1, reason: b""` does not fold to a finite value"")"
-values/quantity.lsrk	327	1	>	>=	refused	if count>FORMA_ATOMS: return forma_qsize(edit dst:)
-values/quantity.lsrk	339	1	==	!=	refused	"if size==FORMA_QMIX: return forma_qbad(edit dst:, s: raw, tag: 1, reason: b""` mixes a length and a number"")"
-values/quantity.lsrk	344	1	size==FORMA_SHORT	false	refused	if size==FORMA_SHORT: return size
-values/quantity.lsrk	353	1	and	or	refused	"if number and length: return forma_qbad(edit dst:, s: raw, tag: 1, reason: b""` is a number; a length's function folds to px"")"
-values/quantity.lsrk	354	1	not number and not length	false	refused	"if not number and not length: return forma_qbad(edit dst:, s: raw, tag: 1, reason: b""` is a length, not a number"")"
-values/quantity.lsrk	355	1	number	false	refused	if number: return forma_qreturn(edit dst:, tag: 1, data: pool.tail(8).take(8))
-values/quantity.lsrk	385	1	p==FORMA_SHORT	true	refused	if p==FORMA_SHORT: return p
-values/quantity.lsrk	390	1	operand!=at_product	true	refused	if operand!=at_product:
-values/quantity.lsrk	390	1	!=	==	refused	if operand!=at_product:
-values/quantity.lsrk	397	1	not	(removed)	refused	"if not forma_qfinite(pool.tail(at_product).take(p-at_product)): return forma_qbad(edit dst:, s: context, tag: 1, reason: b""` does not fold to a finite value"")"
+values/quantity.lsrk	272	1	s.len==0 or s.read_u32_le(4)!=s.len or s.read_u32_le(0)!=6	true	refused	if s.len==0 or s.read_u32_le(4)!=s.len or s.read_u32_le(0)!=6: return forma_qdirect(s:, x:, length:, edit dst:)
+values/quantity.lsrk	286	1	<=	<	refused	if d==0 or (tag==6 and forma_qfunc(name)<=4 and f[d-3]!=1):
+values/quantity.lsrk	287	1	d==256	false	refused	"if d==256: return forma_face_ask(edit dst:, tag: 10, key: b""a value nests at most 32 functions deep"")"
+values/quantity.lsrk	288	1	==	!=	refused	if at==x.len:
+values/quantity.lsrk	297	1	==	!=	refused	if s.read_u32_le(i+4)==next+24:
+values/quantity.lsrk	316	1	==	!=	refused	if tag==9 or tag==10 or (tag==8 and (bits==43 or bits==45)):
+values/quantity.lsrk	316	1	tag==9 or tag==10 or (tag==8 and (bits==43 or bits==45))	false	refused	if tag==9 or tag==10 or (tag==8 and (bits==43 or bits==45)):
+values/quantity.lsrk	317	1	op0!=1	true	refused	"if op0!=1: return forma_qbad(edit dst:, s: raw, tag: 6, reason: b""`: an operand is missing"")"
+values/quantity.lsrk	335	1	tag==9	true	refused	if tag==9:
+values/quantity.lsrk	353	1	at==x.len	false	refused	if at==x.len:
+values/quantity.lsrk	369	1	not number and not length	false	refused	"if not number and not length: return forma_qbad(edit dst:, s: raw, tag: 1, reason: b""` is a length, not a number"")"
+values/quantity.lsrk	374	1	tag==7 or (tag==8 and bits==42)	true	refused	else if tag==7 or (tag==8 and bits==42):
+values/quantity.lsrk	376	1	==	!=	refused	if tag==7: f[frame+5]=47
+values/quantity.lsrk	393	1	tag==0	true	refused	else if tag==0:
+values/quantity.lsrk	395	1	==	!=	refused	if as_u32(status>>32)==FORMA_SHORT:
+values/quantity.lsrk	405	1	p==FORMA_SHORT	true	refused	if p==FORMA_SHORT: return p
 values/residual.lsrk	16	1	!=	==	refused	if size!=data.read_u32_le(b): return false
 values/residual.lsrk	33	1	and	or	refused	if not max and b<a: return b
 values/residual.lsrk	55	1	forma_rsame(data:, a: as_u32(work[j*2]), b: i, atom: true)	false	refused	if forma_rsame(data:, a: as_u32(work[j*2]), b: i, atom: true):
