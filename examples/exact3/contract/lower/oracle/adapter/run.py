@@ -119,6 +119,8 @@ def suite(name, args, *, binary=None):
     env["CL_LOOKUP_TRACE"]=str(trace)
     values_trace=work/(name+".values")
     env["CL_VALUES_TRACE"]=str(values_trace)
+    term=work/(name+".termination")
+    env["TERM_TRACE"]=str(term)
     layout=work/(name+".layout")
     env["WL_TRACE"]=str(layout)
     calls=work/(name+".calls")
@@ -140,7 +142,8 @@ def suite(name, args, *, binary=None):
     print(name,passed,"passed,",ignored,"ignored",flush=True)
     if binary is None:
         expected={"integrated":(205,0,3),"dependent":(177,0,2),
-                  "width":(3,0,0),"sessions":(2,0,0)}[name]
+                  "width":(3,0,0),"sessions":(2,0,0),
+                  "cli":(110,0,0),"termination":(12,0,0)}[name]
     else:
         expected=(1,0,0)
     if (passed,failed,ignored)!=expected:
@@ -154,6 +157,11 @@ def suite(name, args, *, binary=None):
     print("Completed bindings",len(bindings_called),"locale modules",locale_modules,flush=True)
     if not bindings_called:
         sys.exit(f"{name} did not complete a K call")
+    analyzed=term.exists() and term.read_text()=="termination"
+    # The origin tests lower plans. The CLI asks for the analysis pass.
+    if name in ("integrated","cli","termination"):
+        if not analyzed or not any(n.startswith("cl_termination_") for n in bindings_called):
+            sys.exit(f"{name} did not complete the termination pass through K")
     if name=="width":
         required={"ct_collections_shape","cl_next_local","cl_expr_field_operand"}
         if missing:=required.difference(bindings_called):
@@ -174,8 +182,6 @@ def suite(name, args, *, binary=None):
                             "cl_icon_svg_read","cl_images_check_tag","cl_sounds_parse"})
             if missing:={1,2,3,4,6,7,8,13,14,15}.difference(layout_ops):
                 sys.exit(f"{name} did not reach layout operations {sorted(missing)}")
-        if not any(n.startswith("cl_termination_") for n in bindings_called):
-            sys.exit(f"{name} did not reach termination")
         if missing:=entries.difference(bindings_called):
             sys.exit(f"{name} did not reach required calls {sorted(missing)}")
         expected_locales={"frames","live_time","media","strings"}
@@ -201,10 +207,12 @@ def suite(name, args, *, binary=None):
             sys.exit(f"{name} did not reach K calls {sorted(missing)}")
     command=" ".join(cmd) if binary is None else " ".join([*compile_probes,"&&","$TEST_BINARY",*cmd[1:]])
     return dict(command=command,passed=passed,failed=failed,ignored=ignored,style_trace=reached,tag_traces=markers,values_calls=values_calls,
-                locale_modules=locale_modules,bindings_called=bindings_called,layout_ops=layout_ops)
+                locale_modules=locale_modules,bindings_called=bindings_called,layout_ops=layout_ops,termination_pass=analyzed)
 checks={}
 checks["lower"]=suite("integrated",["contract-lower"])
 checks["dependent"]=suite("dependent",["exact-engine-origin"])
+checks["cli"]=suite("cli",["contract","--lib"])
+checks["termination"]=suite("termination",["contract","--test","termination_coverage"])
 if checks["lower"]:
     checks["width"]=suite("width",["contract-lower","--test","operand_limits","--","--ignored","--test-threads=1"])
 if checks["dependent"]:
