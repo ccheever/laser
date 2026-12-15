@@ -414,3 +414,36 @@ pub fn test_cr_read_restore() -> bool:
 	if cr_read_reply(suspended: true, active: false, succeeded: true)!=2: return false
 	if cr_read_reply(suspended: true, active: true, succeeded: false)!=1: return false
 	return cr_read_reply(suspended: true, active: true, succeeded: true)==3
+
+fn cr_bad_scope_table(u, f, s, n, frame, arm, capture, owner: u32) -> bool:
+	var defs: FixedArray[u32, 1]=fixed_new()
+	var parents: FixedArray[u32, 1]=fixed_new()
+	var uses: FixedArray[u32, 2]=fixed_new()
+	var frames: FixedArray[u32, 2]=fixed_new()
+	var captured: FixedArray[u32, 1]=fixed_new()
+	var slots: FixedArray[u32, 2]=fixed_new()
+	var rows: FixedArray[u32, 2]=fixed_new()
+	var work: FixedArray[u32, 3]=fixed_new()
+	parents[0]=CR_NONE
+	frames[0]=frame
+	frames[1]=arm
+	captured[0]=capture
+	slots[0]=owner
+	return not cr_component_scopes(defs: defs.as_slice(), parents: parents.as_slice(), uses: uses.as_slice().take(u), frames: frames.as_slice().take(f), captured: captured.as_slice(), slots: slots.as_slice().take(s), edit rows: rows.as_mut_slice().take_mut(n), edit work: work.as_mut_slice())
+
+pub fn test_cr_mut_components() -> bool:
+	if cr_bad_scope_table(u: 2, f: 2, s: 2, n: 1, frame: 0, arm: 0, capture: 0, owner: 0): return false
+	if not cr_bad_scope_table(u: 1, f: 2, s: 2, n: 1, frame: 0, arm: 0, capture: 0, owner: 0): return false
+	if not cr_bad_scope_table(u: 2, f: 1, s: 2, n: 1, frame: 0, arm: 0, capture: 0, owner: 0): return false
+	if not cr_bad_scope_table(u: 2, f: 2, s: 1, n: 1, frame: 0, arm: 0, capture: 0, owner: 0): return false
+	if not cr_bad_scope_table(u: 2, f: 2, s: 2, n: 2, frame: 0, arm: 0, capture: 0, owner: 0): return false
+	if not cr_bad_scope_table(u: 2, f: 2, s: 2, n: 1, frame: 1, arm: 0, capture: 0, owner: 0): return false
+	if not cr_bad_scope_table(u: 2, f: 2, s: 2, n: 1, frame: 0, arm: 1, capture: 0, owner: 0): return false
+	if not cr_bad_scope_table(u: 2, f: 2, s: 2, n: 1, frame: 0, arm: 0, capture: 1, owner: 0): return false
+	if not cr_bad_scope_table(u: 2, f: 2, s: 2, n: 1, frame: 0, arm: 0, capture: 0, owner: 1): return false
+	var parent: FixedArray[u32, 1]=fixed_new()
+	parent[0]=1
+	var rows: FixedArray[u32, 1]=fixed_new()
+	var work: FixedArray[u32, 3]=fixed_new()
+	if cr_reaches(start: 1, target: 1, parents: parent.as_slice(), uses: parent.as_slice(), edit rows: rows.as_mut_slice(), edit work: work.as_mut_slice(), defs: 1): return false
+	return not cr_reaches(start: 0, target: 1, parents: parent.as_slice(), uses: parent.as_slice(), edit rows: rows.as_mut_slice(), edit work: work.as_mut_slice(), defs: 1)
