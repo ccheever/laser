@@ -39,6 +39,13 @@ run('rustc','--edition=2021','-O','-C','overflow-checks=yes',Path('oracle/main.r
 if mode=='bench':
     print(run('./oracle','bench'),end='')
     sys.exit()
+if mode in ('generated','check'):
+    generated=json.loads(run(s/'oracle','generated',cwd=game))
+    print("Generated comparison",generated,flush=True)
+    for endpoint in ['text','spell','save','cell']:
+        assert generated[endpoint]>=1_000_000,endpoint
+    assert 0<generated['text_ok']<generated['text'] and 0<generated['save_ok']<generated['save']
+    if mode=='generated': sys.exit()
 os.environ['GT_FIXTURE']=run('cargo','run','--quiet','--offline','--locked','-p','exact-game-tiles','--example','fixture',cwd=game)
 vectors=run(s/'oracle',cwd=game)
 debug=[arg for arg in cargo if arg!='--release']
@@ -68,6 +75,8 @@ evidence=dict(exact3=os.environ['EXACT3_PIN'],compiler=os.environ.get('K_PIN') o
     host=platform.platform(),rung1=dict(commands=['laser verify tiles.lsrk --lean --json','laser build tiles.lsrk --release --lean --emit-abi abi --static-lib libtiles.a'],
     functions=lean['total_fns'],approved=lean['lean_approved_sites'],residual=lean['lean_total_sites']-lean['lean_approved_sites']),
     rung2=dict(commands=[' '.join(cargo),' '.join(debug),'rustc -O oracle/main.rs','rustc oracle/work.rs','./work','cargo run --quiet --offline --locked -p exact-game-tiles --example fixture','./oracle','laser test suite.lsrk','laser test fault.lsrk','laser build wasm.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o suite.wasm','node oracle/wasm.mjs'],tests=tests,per_arm=len(tests),refused=killed,wasm=len(tests)))
+evidence['rung2']['generated']=generated
+evidence['rung2']['commands'].append('./oracle generated')
 evidence["libm_platform"]={row[0]:dict(inputs=int(row[1]),different=int(row[2]),maximum_ulp=int(row[3])) for row in (line.split() for line in (s/"platform.txt").read_text().splitlines())}
 from survey import survey
 from integrate import integrate

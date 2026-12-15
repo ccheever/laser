@@ -1,3 +1,6 @@
+mod generated;
+#[path = "adapter/wire.rs"]
+mod wire;
 mod rounding;
 mod examples;
 mod layer;
@@ -56,6 +59,7 @@ fn bench() {
     }
 }
 fn main() {
+    if std::env::args().nth(1).as_deref()==Some("generated") {return generated::run();}
     if std::env::args().nth(1).is_some() {
         return bench();
     }
