@@ -8,24 +8,52 @@ Merge 95645d51d brought state, windows, fields, native and snapshot.
 Merge d45a2a5d3 updated all five groups.
 The requests in NOTES.md need no changes to the shared declarations. Neither lead group is marked done.
 
-## Coverage by highest rung at 57ddbe47c
+## Coverage by highest rung at 9a723f226
 
 | Rung | Files | Rust lines | Scope |
 | --- | ---: | ---: | --- |
 | 0 | 90 | 48,571 | No claim |
-| 1 | 2 | 761 | Two complete |
-| 2 | 24 | 12,068 | Nine complete, eleven partial and four replayed |
+| 1 | 0 | 0 | No rows at this highest rung |
+| 2 | 26 | 12,829 | Fifteen complete, seven partial and four replayed |
 | 3 | 0 | 0 | Stock fixture refuses compilation |
 | 4 | 0 | 0 | Coordinator review |
 | Total | 116 | 61,400 | Lead counting convention |
 
 These totals report the individual ledgers. Every landed writer owns
 one coverage row per path, including the lead's engine subdirectory.
-The root coverage.csv contains the four paint paths. The inventory
-tracks 90 untouched files, including unstaffed groups. Partial counts
-include lines still implemented in Rust.
+The root coverage.csv contains the four paint paths. Partial counts
+include lines still implemented in Rust. Thirteen group directories
+remain absent.
 
-## Current checks
+## Compiler 2f0700f0 and merge 9a723f226
+
+All 68 layouts passed by value between modules with 323 field checks.
+The three test arms and Wasm each passed all 68 tests. Both explicit
+target builds passed. PLAN.md now recommends imports. The older joins
+for record parameters and results are unnecessary. Private functions in
+unchanged dependencies still require a scratch join.
+
+State, fields and snapshot changed. The 93-input graph passed laser
+check after restoring the fields provider selection. The new schema
+lookup passed 67 stacking tests per arm including Wasm, with three
+faults rejected. The session history replay covers 307 observations
+including five suspended wake attempts. It passed 17 tests on all
+three arms and Wasm, with 200 approvals and 167 residuals per target.
+The 95-input graph with these changes is building. The independent
+mutation run, adapter checks and renewed full gate are pending.
+Next replace the local tab query with the new core-plan provider.
+
+## Earlier runs at 57ddbe47c
+
+The long state check passed 307 K tests per arm, 41 worker tests,
+89 library tests with four ignored and 159 original fixture tests
+with two ignored. The stock and adapted contract builds both failed
+E0063. The regenerated external fixture passed 78 cases in scratch.
+That run, the 302-row product run with 62 faults rejected and the
+122-input constructor build crossed the compiler change. The last
+passed the missing-tabs case and eight multi-window tests. These are
+historical diagnostics. The later 123-input build on 2f0700f0 passed
+both targets with 6,366 approvals and 7,223 residuals per target.
 
 At 57ddbe47c the five updated groups supplied 121 joined inputs with
 the lead and common prerequisites. Both targets built with 6,314
@@ -46,9 +74,7 @@ The first mutation run had a nonunique anchor. See research.md for the
 correction. npm run check passed with 22 budget tests.
 
 The full group run started before the colour and viewport changes.
-Do not attribute its results to subsequent edits. A separate joined
-run for the updated source and the extended mutations are pending.
-The stock contract target still fails E0063. Next is product admission.
+Do not attribute its results to subsequent edits. The stock contract target still fails E0063.
 
 ## Updated join at d45a2a5d3
 
