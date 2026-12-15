@@ -8,12 +8,25 @@
         "command": "/Users/ccheever/k-port/tools/laser/target/release/laser verify page.lsrk --target=native64 --lean --json",
         "exit": 0,
         "cwd": "scratch/values",
-        "approved": 38,
-        "sites": 48,
-        "residual": 10
+        "approved": 116,
+        "sites": 145,
+        "residual": 29
       },
       {
         "command": "/Users/ccheever/k-port/tools/laser/target/release/laser build page.lsrk --target=native64 --release --lean --emit-abi pageabi --static-lib libpage.a",
+        "exit": 0,
+        "cwd": "scratch/values"
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser verify page.lsrk --target=wasm32 --lean --json",
+        "exit": 0,
+        "cwd": "scratch/values",
+        "approved": 116,
+        "sites": 145,
+        "residual": 29
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser build page.lsrk --target=wasm32 --release --lean -o page.wasm",
         "exit": 0,
         "cwd": "scratch/values"
       }
@@ -56,18 +69,49 @@
         "exit": 1,
         "cwd": "scratch/values",
         "rejected": "page"
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test fault_field.lsrk --target=native64",
+        "exit": 1,
+        "cwd": "scratch/values",
+        "rejected": "page"
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test fault_tier.lsrk --target=native64",
+        "exit": 1,
+        "cwd": "scratch/values",
+        "rejected": "page"
+      },
+      {
+        "command": "node $LANE_ROOT/laser/examples/exact3/plan/values/oracle/page.js",
+        "exit": 0,
+        "cwd": "scratch/values"
       }
     ],
-    "3": []
+    "3": [
+      {
+        "command": "/Users/ccheever/.rustup/toolchains/1.100.1-aarch64-apple-darwin/bin/rustc --edition=2024 -O --crate-name plan_values_k --crate-type rlib pageabi/page.rs -Lnative=$LANE_ROOT/scratch/values -lstatic=page --out-dir $LANE_ROOT/scratch/values",
+        "exit": 0,
+        "cwd": "scratch/values"
+      },
+      {
+        "command": "cargo test --offline --locked --release --target-dir $LANE_ROOT/scratch/values/integrated-target -p exact-plan -p exact-plan-observe",
+        "exit": 0,
+        "cwd": "scratch/values/integrated",
+        "passed": 168,
+        "ignored": 3
+      }
+    ]
   },
   "ok": true,
   "vectors": {
     "page": {
       "count": 290,
-      "sha256": "3ab163a360ca601f57aa6e8ccc7b61f750ddf36f87d655de308528590736660e"
+      "sha256": "4ff506aa6ae72ac459fe3be504b377d8936d115cbafb9d156d43c2803ecdbb35"
     }
   },
+  "flags": "-Ldependency=$LANE_ROOT/scratch/values --extern plan_values_k=$LANE_ROOT/scratch/values/libplan_values_k.rlib",
   "files": {
-    "plan/src/page.rs": 2
+    "plan/src/page.rs": 3
   }
 }

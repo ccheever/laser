@@ -72,17 +72,42 @@ def mutate(name,body,edits):
         path.write_text(body.replace(old,new))
         run(2,laser,'test',path,'--target=native64',expect_fail=name)
 
+def integrate(name):
+    import re
+    from adapter.prepare import prepare
+    dest=work/'integrated'
+    prepare(root/'rust',dest)
+    run(3,env['PLAN_RUSTC'],'--edition=2024','-O','--crate-name','plan_values_k','--crate-type','rlib',
+        name+'abi/'+name+'.rs','-Lnative='+str(work),'-lstatic='+name,'--out-dir',work)
+    env['RUSTFLAGS']=env['RUSTDOCFLAGS']='-Ldependency='+str(work)+' --extern plan_values_k='+str(work/'libplan_values_k.rlib')
+    receipt['flags']=env['RUSTFLAGS'].replace(str(root),'$LANE_ROOT')
+    log=run(3,'cargo','test','--offline','--locked','--release','--target-dir',work/'integrated-target',
+            '-p','exact-plan','-p','exact-plan-observe',cwd=dest)
+    Path('integrated.log').write_text(log)
+    totals=re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored',log)
+    assert totals and 'state_schema_is_deterministic_on_empty_plan' in log
+    receipt['rungs']['3'][-1].update(passed=sum(int(p) for p,_ in totals),ignored=sum(int(i) for _,i in totals))
+
 def main():
     run(2,'cargo','build','--release','--offline','--locked','-p','exact-plan',cwd=root/'rust')
+    page=join('../types','../entry','../reader','scalar','page')
+    if sys.argv[1:]==['bench']:
+        build('page',page)
+        env['PLAN_BINDINGS']=str(work/'pageabi/page.rs')
+        print(rust('bench','-L.','-lstatic=page'))
+        return
     rust('harvest')
-    page=join('../types','../entry','../reader','page')
     page_test=replay('page',page,290)
     build('page',page)
-    mutate('page',page_test,[('override','(page.bits&32768)','(page.bits&1)'),('mask','bits&0xffff7fff','bits&0xffffffff')])
-    receipt['files']={'plan/src/page.rs':2}
+    mutate('page',page_test,[('override','(page.bits&32768)','(page.bits&1)'),('mask','bits&0xffff7fff','bits&0xffffffff'),('field','(b&8192)!=0','(b&4096)!=0'),('tier','high\\x00mid','high\\x00bad')])
+    run(1,laser,'verify','page.lsrk','--target=wasm32','--lean','--json')
+    run(1,laser,'build','page.lsrk','--target=wasm32','--release','--lean','-o','page.wasm')
+    assert int(run(2,'node',src/'oracle/page.js'))==290
+    integrate('page')
+    receipt['files']={'plan/src/page.rs':3}
     receipt['ok']=True
 
 try:
     main()
 finally:
-    (src/'evidence.json').write_text(json.dumps(receipt,indent=2)+'\n')
+    if len(sys.argv)==1: (src/'evidence.json').write_text(json.dumps(receipt,indent=2)+'\n')
