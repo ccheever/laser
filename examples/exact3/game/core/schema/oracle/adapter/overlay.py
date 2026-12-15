@@ -69,6 +69,7 @@ r = replace(r,'pub fn list(', '        self.append_registration(0, Some(list), N
 r = replace(r,'pub fn capability(', '        self.append_registration(1, list, Some(make), None)')
 r = replace(r,'pub fn capability_with_boundary(', '        self.append_registration(2, list, Some(make), Some(boundary))')
 r += (here/'registration.rs').read_text()
+r = replace(r,'pub fn supplied_ids(', (here/'supplied.rs').read_text())
 r = replace(r,'pub fn saved_column(', '''        let wire=WireLists::lists(&self.lists);
         let slot=crate::gc::gc_registration_saved_slot(&wire.words,id).unwrap() as usize;
         if slot==u32::MAX as usize { return None; }

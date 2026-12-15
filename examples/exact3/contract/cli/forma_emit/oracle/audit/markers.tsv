@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+markers.lsrk	24	1	or	and	SURVIVED	14	if not cli_fe_valid(s) or s.read_u32_le(0)!=2: return -2
+markers.lsrk	86	1	<	<=	refused	11	while i<s.read_u32_le(0):
+markers.lsrk	125	1	false	true	refused	16	inside=false
+markers.lsrk	135	1	==	!=	refused	13	let append_theme=insert==CLI_FE_NONE and theme==CLI_FE_NONE
+markers.lsrk	158	1	append_theme or index==insert	false	refused	18	if append_theme or index==insert:

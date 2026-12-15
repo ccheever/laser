@@ -71,7 +71,7 @@ for(const a of vectors('locations.txt')){
     assert.deepEqual(order.flatMap(request),expected)
     const replies=expected.map((_,i)=>10+i)
     new Uint32Array(mb,answer,1)[0]=0
-    assert.equal(run('spans_commit',rows,slice(order),slice(replies),maps,cells,ranges,edges),1)
+    assert.equal(run('spans_commit',rows,slice(order),slice(replies),maps,cells,ranges,edges,slice(Array(64).fill(0))),1)
     assert.deepEqual(order.flatMap(request),replies)
     visits+=n
 }

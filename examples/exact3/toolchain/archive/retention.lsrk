@@ -1,0 +1,18 @@
+// pack.py passes validated records in descending sequence and name order.
+// A non-integer or nonpositive limit refuses before reading any records.
+@export_abi
+pub fn xtc_archive_retention(integer: bool,keep: i64,rows: u32) -> i64:
+	if not integer or keep<1: return -1
+	if keep<as_i64(rows): return keep
+	return as_i64(rows)
+
+// The loan contains every 64-byte core and part hash from the retained
+// prefix. A malformed loan must stop deletion. Filenames are raw OS bytes.
+@export_abi
+pub fn xtc_archive_live(hashes,name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if hashes.len%64!=0: return 2
+	if name.len!=71 or not name.eq_at(64,b".tar.gz"): return 0
+	for i in 0..<hashes.len/64:
+		if hashes.eq_at(i*64,name.take(64)): return 1
+	return 0

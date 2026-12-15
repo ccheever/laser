@@ -59,3 +59,53 @@ pub fn test_gc_events_store_bounds() -> bool:
 	if full.status!=9: return false
 	let retired=gc_events_pack(edit store: s, edit data: empty.as_mut_slice(), edit directory: index.as_mut_slice(), event: bytes, slots: false)
 	return retired.status==9 and s.count==0
+
+// Two released events fill the backing exactly; reset starts the next
+// generation at offset zero and revokes the previous handles.
+pub fn test_gc_events_store_generations() -> bool:
+	let one=b"\x01\x02\x03\x04\x05\x06\x07\x08Q\x01\x00\x00\x00\x00\x00\x00\x00"
+	var data: FixedArray[u8, 34]=fixed_new()
+	var dir: FixedArray[u32, 4]=fixed_new()
+	var s=gc_events_store()
+	for round in 0..<2:
+		for i in 0..<2:
+			let a=gc_events_pack(edit store: s, edit data: data.as_mut_slice(), edit directory: dir.as_mut_slice(), event: one, slots: false)
+			if a.status!=0 or a.at!=i or a.length!=17: return false
+		if s.used!=34 or s.count!=2 or dir[1]!=17: return false
+		let full=gc_events_pack(edit store: s, edit data: data.as_mut_slice(), edit directory: dir.as_mut_slice(), event: one, slots: false)
+		if full.status!=9 or full.at!=34 or full.length!=0 or s.count!=2: return false
+		let span=gc_sim_held_moves(store: s)
+		if span.first!=0 or span.count!=2: return false
+		let gen=s.generation
+		if gen!=round+1: return false
+		var e=GcInputEvent(at: GcTick(value: 0), player: GcPlayer(value: 0), kind: GcInputKind.Pressed, payload: GcHandle(slot: 0, generation: 0))
+		if not gc_events_resolve(store: s, data: data.as_slice(), directory: dir.as_slice(), handle: GcHandle(slot: 1, generation: gen), edit event: e): return false
+		if e.at.value!=578437695752307201 or e.player.value!=81 or e.payload.slot!=1: return false
+		if gc_events_test_kind_index(k: e.kind)!=1: return false
+		if gc_events_resolve(store: s, data: data.as_slice(), directory: dir.as_slice(), handle: GcHandle(slot: 1, generation: gen+1), edit event: e): return false
+		// A forged offset with fewer than 13 bytes before the end resolves nothing.
+		dir[1]=30
+		if gc_events_resolve(store: s, data: data.as_slice(), directory: dir.as_slice(), handle: GcHandle(slot: 1, generation: gen), edit event: e): return false
+		if not gc_events_release(edit store: s): return false
+		if s.used!=0 or s.count!=0 or s.generation!=gen+1: return false
+		if gc_events_resolve(store: s, data: data.as_slice(), directory: dir.as_slice(), handle: GcHandle(slot: 0, generation: gen), edit event: e): return false
+	return true
+
+fn gc_events_test_kind_index(k: GcInputKind) -> u32:
+	match k:
+		GcInputKind.Pressed:
+			return 0
+		GcInputKind.Released:
+			return 1
+		GcInputKind.Axis:
+			return 2
+		GcInputKind.Pointer:
+			return 3
+		GcInputKind.Arguments:
+			return 4
+		GcInputKind.Message:
+			return 5
+		GcInputKind.Content:
+			return 6
+		GcInputKind.Contact:
+			return 7

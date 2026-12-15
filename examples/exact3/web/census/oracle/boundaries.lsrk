@@ -488,3 +488,28 @@ pub fn test_web_census_session_invalid() -> bool:
 	rep.bytes=0
 	let bad=web_census_resume(request: req,reply: rep)
 	return bad.status==2
+
+pub fn test_web_census_live_views() -> bool:
+	let data=b"\x05\x01\x00\x00\x00\x01\x00\x00\x00zb\x05\x01\x00\x00\x00\x01\x00\x00\x00aa\x05\x01\x00\x00\x00\x01\x00\x00\x00aa"
+	var dst: FixedArray[u8,22]=fixed_new()
+	if web_census_events(data:,destination: 0,edit dst: dst.as_mut_slice())!= -3: return false
+	if web_census_events(data:,destination: 3,edit dst: dst.as_mut_slice())!= -3: return false
+	if web_census_events(data: data.take(32),destination: 1,edit dst: dst.as_mut_slice())!= -3: return false
+	if web_census_events(data:,destination: 2,edit dst: dst.as_mut_slice())!=0: return false
+	if web_census_events(data:,destination: 1,edit dst: dst.as_mut_slice().take_mut(21))!= -1: return false
+	if web_census_events(data:,destination: 1,edit dst: dst.as_mut_slice())!=22: return false
+	if not dst.as_slice().eq_at(0,b"\x01\x01\x00\x00\x00\x01\x00\x00\x00aa\x01\x01\x00\x00\x00\x01\x00\x00\x00zb"): return false
+	let reset=b"\x06\x09\x00\x00\x00\x01\x00\x00\x00handler 1x\x04\x00\x00\x00\x00\x00\x00\x00\x00\x06\x09\x00\x00\x00\x01\x00\x00\x00handler 2y"
+	if web_census_events(data: reset,destination: 2,edit dst: dst.as_mut_slice())!=19: return false
+	if not dst.as_slice().eq_at(0,b"\x01\x09\x00\x00\x00\x01\x00\x00\x00handler 2y"): return false
+	return web_census_events(data: reset,destination: 1,edit dst: dst.as_mut_slice())==0
+
+pub fn test_web_census_entry_budget() -> bool:
+	var tiny: Arena[WebCensusEntry]=arena_new(1)
+	let row=WebCensusEntry(start: 0,middle: 1,end: 2,ordinal: 0)
+	if web_census_insert(data: b"ab",entry: row,edit rows: tiny): return false
+	if tiny.len!=0: return false
+	var room: Arena[WebCensusEntry]=arena_new(16)
+	if not web_census_insert(data: b"ab",entry: row,edit rows: room): return false
+	if not web_census_insert(data: b"ab",entry: row,edit rows: room): return false
+	return room.len==1

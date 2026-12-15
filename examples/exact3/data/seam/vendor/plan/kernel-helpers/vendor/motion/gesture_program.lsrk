@@ -36,66 +36,8 @@ fn motion_program_reason(code: u32, edit dst: Slice[u8]) -> NumWrite:
 	else: return num_reject(cap: dst.len, at: 0)
 	return num_finish(cap: dst.len, at: 0, pos: p)
 
-// Additional cases outside the positive exponent range of color_pow.
-// libm 0.2.16 pow.rs uses a shorter reduction near 1 at huge powers.
-fn motion_program_near_one(a,y: f64) -> f64:
-	let t=a-1.0
-	let w=t*t*(0.5-t*(0.3333333333333333-t*0.25))
-	let u=1.4426950216293335*t
-	let v=t*1.9259629911266175e-8-w*1.4426950408889634
-	let t1=color_high(u+v)
-	let t2=v-(t1-u)
-	let inf=f64_from_bits(0x7ff0000000000000)
-	let y1=color_high(y)
-	let low=(y-y1)*t1+y*t2
-	var high=y1*t1
-	let z=low+high
-	if z>1024.0 or (z==1024.0 and low+8.008566259537294e-17>z-high): return inf
-	if z< -1075.0 or (z== -1075.0 and low<=z-high): return 0.0
-	var power: i32=0
-	if (f64_to_bits(color_magnitude(z))>>32)>0x3fe00000:
-		power=f64_to_i32_sat(f64_round(z))
-		high=high-i64_to_f64(as_i64(power))
-	let h=color_high(low+high)
-	let p=h*0.6931471824645996
-	let q=(low-(h-high))*0.6931471805599453+h*( -1.904654299957768e-9)
-	let r=p+q
-	let w=q-(r-p)
-	let poly=color_exp_polynomial(r)
-	let extra=(r*poly)/(poly-2.0)-(w+r*w)
-	return color_scale(v: 1.0-(extra-r),n: power)
-
 fn motion_program_power(x,y: f64) -> f64:
-	if y==0.0 or x==1.0: return 1.0
-	if x!=x or y!=y: return x+y
-	let ax=motion_magnitude(x)
-	let ay=motion_magnitude(y)
-	let inf=f64_from_bits(0x7ff0000000000000)
-	if ay==inf:
-		if ax==1.0: return 1.0
-		if (ax>1.0)==(y>0.0): return inf
-		return 0.0
-	if y==1.0: return x
-	if y== -1.0: return 1.0/x
-	if y==2.0: return x*x
-	if y==0.5 and (f64_to_bits(x)>>63)==0: return f64_sqrt(x)
-	let integral=y==f64_round(y)
-	let odd=integral and ay<9007199254740992.0 and (as_u64(f64_to_i64_sat(ay))&1)==1
-	var sign=1.0
-	if (f64_to_bits(x)>>63)!=0 and odd: sign= -1.0
-	if ax==0.0 or ax==inf:
-		if y<0.0: return sign/ax
-		return sign*ax
-	if x<0.0 and not integral: return f64_from_bits(0x7ff8000000000000)
-	if ax==1.0: return sign
-	let iy=f64_to_bits(ay)>>32
-	if iy>0x41e00000:
-		let ix=f64_to_bits(ax)>>32
-		if iy>0x43f00000 or ix<0x3fefffff or ix>0x3ff00000:
-			if (ax>1.0)==(y>0.0): return sign*inf
-			return sign*0.0
-		return sign*motion_program_near_one(a: ax,y:)
-	return sign*color_pow(x: ax,y:)
+	return f64_from_bits(base_pow(x: f64_to_bits(x),y: f64_to_bits(y)))
 
 fn motion_program_scale(x,low,high,power: f64) -> f64:
 	var s=x

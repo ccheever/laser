@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-markdown.lsrk	4	1	<	<=	refused	1	for i in 0..<s.len:
-markdown.lsrk	6	1	>=	>	refused	25	if c>=97 and c<=122: continue
-markdown.lsrk	6	1	c>=97 and c<=122	true	refused	36	if c>=97 and c<=122: continue
-markdown.lsrk	6	1	c>=97 and c<=122	false	refused	41	if c>=97 and c<=122: continue
-markdown.lsrk	6	1	and	or	refused	19	if c>=97 and c<=122: continue
-markdown.lsrk	6	1	<=	<	refused	25	if c>=97 and c<=122: continue
-markdown.lsrk	7	1	c>=65 and c<=90	false	refused	37	if c>=65 and c<=90: continue
-markdown.lsrk	7	1	>=	>	refused	30	if c>=65 and c<=90: continue
-markdown.lsrk	7	1	c>=65 and c<=90	true	refused	25	if c>=65 and c<=90: continue
-markdown.lsrk	7	1	and	or	refused	29	if c>=65 and c<=90: continue
-markdown.lsrk	7	1	<=	<	refused	28	if c>=65 and c<=90: continue
-markdown.lsrk	8	1	or	and	refused	43	if c<48 or c>57: return false
-markdown.lsrk	8	1	c<48 or c>57	true	refused	42	if c<48 or c>57: return false
-markdown.lsrk	8	1	>	>=	refused	29	if c<48 or c>57: return false
-markdown.lsrk	8	1	false	true	refused	30	if c<48 or c>57: return false
-markdown.lsrk	8	1	c<48 or c>57	false	refused	29	if c<48 or c>57: return false
-markdown.lsrk	8	1	<	<=	refused	26	if c<48 or c>57: return false
-markdown.lsrk	9	1	true	false	refused	27	return true
-markdown.lsrk	16	1	ce_fields_plain_word(s:text)	true	refused	27	if ce_fields_plain_word(s:text):
-markdown.lsrk	16	1	ce_fields_plain_word(s:text)	false	refused	30	if ce_fields_plain_word(s:text):
-markdown.lsrk	17	1	text.len>dst.len	false	refused	41	if text.len>dst.len: return -3
-markdown.lsrk	17	1	>	>=	refused	26	if text.len>dst.len: return -3
-markdown.lsrk	17	1	text.len>dst.len	true	refused	48	if text.len>dst.len: return -3
-markdown.lsrk	18	1	<	<=	refused	0	for j in 0..<text.len: dst[j]=text[j]
-markdown.lsrk	21	1	status!=0	true	refused	33	if status!=0: return 0-as_i64(status)
-markdown.lsrk	21	1	status!=0	false	refused	30	if status!=0: return 0-as_i64(status)
-markdown.lsrk	21	1	!=	==	refused	32	if status!=0: return 0-as_i64(status)
-markdown.lsrk	24	1	false	true	refused	18	let _=md_style(a:MD_TEXT,b:MD_TEXT,reveal:false,scope:false,edit w:)
-markdown.lsrk	24	1	false	true	refused	22	let _=md_style(a:MD_TEXT,b:MD_TEXT,reveal:false,scope:false,edit w:)
-markdown.lsrk	31	1	!=	==	refused	23	if w[MD_ERR]!=0 or md_flatten(edit w:)!=0: return -1
-markdown.lsrk	31	1	!=	==	refused	29	if w[MD_ERR]!=0 or md_flatten(edit w:)!=0: return -1
-markdown.lsrk	31	1	w[MD_ERR]!=0 or md_flatten(edit w:)!=0	true	refused	50	if w[MD_ERR]!=0 or md_flatten(edit w:)!=0: return -1
-markdown.lsrk	31	1	or	and	refused	26	if w[MD_ERR]!=0 or md_flatten(edit w:)!=0: return -1
-markdown.lsrk	31	1	w[MD_ERR]!=0 or md_flatten(edit w:)!=0	false	refused	33	if w[MD_ERR]!=0 or md_flatten(edit w:)!=0: return -1
-markdown.lsrk	34	1	<	<=	refused	0	for i in 0..<count:
-markdown.lsrk	38	1	b-a>dst.len-used	true	refused	31	if b-a>dst.len-used: return -3
-markdown.lsrk	38	1	b-a>dst.len-used	false	refused	28	if b-a>dst.len-used: return -3
-markdown.lsrk	38	1	>	>=	refused	38	if b-a>dst.len-used: return -3
-markdown.lsrk	38	2	-	+	refused	36	if b-a>dst.len-used: return -3
-markdown.lsrk	39	1	<	<=	refused	1	for j in a..<b:
+markdown.lsrk	6	1	and	or	refused	17	if c>=97 and c<=122: continue
+markdown.lsrk	7	1	>=	>	refused	18	if c>=65 and c<=90: continue
+markdown.lsrk	7	1	c>=65 and c<=90	true	refused	24	if c>=65 and c<=90: continue
+markdown.lsrk	7	1	c>=65 and c<=90	false	refused	20	if c>=65 and c<=90: continue
+markdown.lsrk	7	1	and	or	refused	17	if c>=65 and c<=90: continue
+markdown.lsrk	8	1	c<48 or c>57	false	refused	22	if c<48 or c>57: return false
+markdown.lsrk	9	1	true	false	refused	21	return true
+markdown.lsrk	17	1	text.len>dst.len	true	refused	16	if text.len>dst.len: return -3
+markdown.lsrk	17	1	text.len>dst.len	false	refused	19	if text.len>dst.len: return -3
+markdown.lsrk	21	1	!=	==	refused	15	if status!=0: return 0-as_i64(status)
+markdown.lsrk	31	1	or	and	refused	22	if w[MD_ERR]!=0 or md_flatten(edit w:)!=0: return -1
+markdown.lsrk	31	1	!=	==	refused	21	if w[MD_ERR]!=0 or md_flatten(edit w:)!=0: return -1
+markdown.lsrk	31	1	w[MD_ERR]!=0 or md_flatten(edit w:)!=0	true	refused	20	if w[MD_ERR]!=0 or md_flatten(edit w:)!=0: return -1
+markdown.lsrk	38	1	b-a>dst.len-used	true	refused	21	if b-a>dst.len-used: return -3
+markdown.lsrk	38	1	b-a>dst.len-used	false	refused	16	if b-a>dst.len-used: return -3
+markdown.lsrk	39	1	<	<=	refused	0	for j in a..<b:
+markdown.lsrk	49	1	and	or	refused	26	if first.len>=2 and last.len>=2 and first.eq_at(0,b"**") and last.eq_at(last.len-2,b"**"): return 2
+markdown.lsrk	49	1	>=	>	refused	23	if first.len>=2 and last.len>=2 and first.eq_at(0,b"**") and last.eq_at(last.len-2,b"**"): return 2
+markdown.lsrk	49	1	and	or	refused	19	if first.len>=2 and last.len>=2 and first.eq_at(0,b"**") and last.eq_at(last.len-2,b"**"): return 2
+markdown.lsrk	49	1	>=	>	refused	21	if first.len>=2 and last.len>=2 and first.eq_at(0,b"**") and last.eq_at(last.len-2,b"**"): return 2
+markdown.lsrk	66	1	or	and	refused	21	if c==96 or c==126 or c==91 or c==124: break
+markdown.lsrk	66	1	or	and	refused	24	if c==96 or c==126 or c==91 or c==124: break
+markdown.lsrk	67	1	==	!=	refused	19	if c!=10 or i==0 or text.len-i<3 or text[i+1]!=10: continue
+markdown.lsrk	67	1	!=	==	refused	20	if c!=10 or i==0 or text.len-i<3 or text[i+1]!=10: continue
+markdown.lsrk	67	1	or	and	refused	22	if c!=10 or i==0 or text.len-i<3 or text[i+1]!=10: continue
+markdown.lsrk	67	1	c!=10 or i==0 or text.len-i<3 or text[i+1]!=10	false	refused	22	if c!=10 or i==0 or text.len-i<3 or text[i+1]!=10: continue
+markdown.lsrk	67	1	!=	==	refused	18	if c!=10 or i==0 or text.len-i<3 or text[i+1]!=10: continue
+markdown.lsrk	70	1	>=	>	SURVIVED	23	if a<=32 or a>=128 or b<=32 or b>=128: continue
+markdown.lsrk	70	1	a<=32 or a>=128 or b<=32 or b>=128	false	refused	22	if a<=32 or a>=128 or b<=32 or b>=128: continue
+markdown.lsrk	70	1	or	and	refused	22	if a<=32 or a>=128 or b<=32 or b>=128: continue
+markdown.lsrk	70	1	a<=32 or a>=128 or b<=32 or b>=128	true	refused	19	if a<=32 or a>=128 or b<=32 or b>=128: continue
+markdown.lsrk	71	1	not ((b>=65 and b<=90) or (b>=97 and b<=122) or b==42 or b==35)	true	refused	16	if not ((b>=65 and b<=90) or (b>=97 and b<=122) or b==42 or b==35): continue
+markdown.lsrk	71	1	not ((b>=65 and b<=90) or (b>=97 and b<=122) or b==42 or b==35)	false	SURVIVED	18	if not ((b>=65 and b<=90) or (b>=97 and b<=122) or b==42 or b==35): continue
+markdown.lsrk	71	1	==	!=	refused	20	if not ((b>=65 and b<=90) or (b>=97 and b<=122) or b==42 or b==35): continue
+markdown.lsrk	71	1	>=	>	refused	15	if not ((b>=65 and b<=90) or (b>=97 and b<=122) or b==42 or b==35): continue
+markdown.lsrk	71	1	or	and	refused	15	if not ((b>=65 and b<=90) or (b>=97 and b<=122) or b==42 or b==35): continue
+markdown.lsrk	71	1	and	or	refused	20	if not ((b>=65 and b<=90) or (b>=97 and b<=122) or b==42 or b==35): continue
+markdown.lsrk	71	1	<=	<	refused	22	if not ((b>=65 and b<=90) or (b>=97 and b<=122) or b==42 or b==35): continue
+markdown.lsrk	71	1	and	or	refused	20	if not ((b>=65 and b<=90) or (b>=97 and b<=122) or b==42 or b==35): continue
+markdown.lsrk	71	1	==	!=	refused	23	if not ((b>=65 and b<=90) or (b>=97 and b<=122) or b==42 or b==35): continue

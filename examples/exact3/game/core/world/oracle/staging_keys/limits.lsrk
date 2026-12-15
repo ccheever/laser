@@ -1,0 +1,24 @@
+pub fn test_gc_stage_keys_bounds() -> bool:
+	facets no_gc, fuel
+	var storage: FixedArray[u64, 7]=fixed_new()
+	var reason: FixedArray[u8, 17]=fixed_new()
+	let bits=storage.as_mut_slice()
+	let text=reason.as_mut_slice()
+	if gc_stage_admit(bits: bits.take(1), count: 3, k: 3, edit text:).words!=0: return false
+	if gc_stage_admit(bits: bits.take(0), count: 0, k: 0, edit text:).words!=0: return false
+	if gc_stage_admit(bits:, count: 384, k: 0, edit text:).words!=0: return false
+	if gc_stage_admit(bits: bits.take(0), count: 267, k: 64, edit text:).words!=2: return false
+	if gc_stage_admit(bits: bits.take(0), count: 4294967295, k: 4294967294, edit text:).words!=67108864: return false
+	if gc_stage_admit(bits: bits.take(2), count: 257, k: 128, edit text:).words!=4: return false
+	if gc_stage_admit(bits: bits.take(3), count: 257, k: 192, edit text:).words!=5: return false
+	if gc_stage_admit(bits: bits.take(2), count: 257, k: 256, edit text:).words!=5: return false
+	if gc_stage_admit(bits: bits.take(2), count: 128, k: 64, edit text:).words!=2: return false
+	if gc_stage_finish(edit bits:, count: 384, k: 0, decoded: true): return false
+	if gc_stage_finish(edit bits: bits.take_mut(1), count: 65, k: 64, decoded: true): return false
+	if gc_stage_finish(edit bits:, count: 385, k: 385, decoded: true): return false
+	if not gc_stage_finish(edit bits:, count: 385, k: 384, decoded: true): return false
+	if gc_stage_finish(edit bits:, count: 385, k: 384, decoded: false): return false
+	if bits[6]!=1 or bits[0]!=0: return false
+	text[0]=255
+	let short=gc_stage_admit(bits:, count: 385, k: 384, edit text: text.take_mut(16))
+	return short.words==0 and short.reason==0 and text[0]==255

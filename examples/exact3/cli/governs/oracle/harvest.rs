@@ -109,6 +109,11 @@ fn main() {
         "r##abc br#def cr#ghi r#1x",
         "r#Zed r#zed r#_u r#",
         ": < > ( ) , ! - & * . ? @",
+        // kmutate on unicode.lsrk: scalars whose lead or last byte sits at a
+        // bound of the UTF-8 decoder (C2, DF, E0, EF, F0, F4 and BF), at a
+        // token start and inside a word.
+        "\u{aa}x \u{b5}y \u{ba}z \u{4bf}w \u{7ff}v \u{800}u \u{fff}t \u{ffff}s \u{10000}r \u{100000}q \u{10ffff}p",
+        "a\u{aa} b\u{4bf} c\u{800} d\u{fbf} e\u{10000} f\u{100000} g\u{10ffff} h\u{3bf}",
         // kmutate on pool.lsrk: Unicode white space at a token start, and
         // three-byte letters that share its first bytes.
         "a\u{1680}b\u{2000}c\u{200a}d\u{2028}e\u{2029}f\u{202f}g\u{205f}h\u{3000}i\u{85}j\u{a0}k",
@@ -121,6 +126,7 @@ fn main() {
         println!("{}", json!(["trace", {"files": {}, "ops": [[13, text]]}, tokens]));
     }
     // kmutate on lib.lsrk: the private `#[path]` reader (op 14).
+    #[cfg(not(bench))]
     for attrs in [
         vec![],
         vec!["path = \"a.rs\""],
@@ -136,6 +142,12 @@ fn main() {
     #[cfg(not(bench))]
     for text in inputs() {
         println!("{}", json!(["scan", text, spans(&text)]));
+    }
+    // kmutate on cite.lsrk: a section mark at the end of the text or before
+    // a non-digit. Kept out of inputs(), which is also the bench corpus.
+    #[cfg(not(bench))]
+    for text in ["LLP 1000 \u{a7}", "LLP 1000 step ", "LLP 1000 \u{a7}x", "LLP 1000 step x", "LLP 1000 \u{a7}1", "LLP 1000 step 1"] {
+        println!("{}", json!(["scan", text, spans(text)]));
     }
 }
 

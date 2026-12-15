@@ -325,3 +325,9 @@ pub fn test_au_cancel_listener() -> bool:
 	if au_core(edit s: s.as_mut_slice(),op: 5,id: 8,loopback: true,ephemeral: false,outcome: 0)!=32: return false
 	if s[1]!=0: return false
 	return au_core(edit s: s.as_mut_slice(),op: 6,id: 8,loopback: true,ephemeral: false,outcome: 0)==8
+
+fn au_priority(active: bool, state, url: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,1]=fixed_new()
+	ends[0]=2
+	return au_request(url:,callback: b"missing",state:,grants: b"cb",ends: ends.as_slice(),activated: active,gesture: false)

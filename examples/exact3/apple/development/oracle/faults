@@ -9,3 +9,13 @@ if not insert: return 0 => if insert: return 0
 if dst.len>=text.len: => if dst.len>text.len:
 if done==5 and excess: return 6 => if done==5 and excess: return 7
 if offset!=0: => if offset==0:
+(size*%3)+%old+%fresh => (size*3)+old+fresh
+if size>65536 or old>65536 or fresh>65536: => if size>65536 or old>65536:
+if dst.len<pending.len: return false => if dst.len<=pending.len: return false
+return 4294967297+as_u64(i) => return 4294967296+as_u64(i)
+if dst.len<src.len: return false => if dst.len<=src.len: return false
+if not result(notification: false,ok: kept): return false => if not result(notification: false,ok: kept): return true
+if not result(notification: true,ok: sent): return false => if not result(notification: true,ok: sent): return true
+return (scan>>32)==0 => return (scan>>31)==0
+if last:\n    for i in 0..<32: => if true:\n    for i in 0..<32:
+if dst.len>=ended.len: => if dst.len>ended.len:

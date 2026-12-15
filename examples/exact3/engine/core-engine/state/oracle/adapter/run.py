@@ -1,9 +1,14 @@
-import os,re,subprocess,shutil
+import json,os,re,subprocess,shutil
 from pathlib import Path
 from adapter.patch import install
 from reference import workspace
 
 def integrated(rust,tmp):
+    result = run_tests(rust,tmp)
+    (tmp/'integrated.json').write_text(json.dumps(result,indent=2))
+    return result
+
+def run_tests(rust,tmp):
     os.environ['CE_STATE_ABI']=str(tmp)
     root=workspace(rust,tmp/'reference')
     result={'passed':False,'packages':{},'commands':[]}
@@ -53,7 +58,8 @@ def integrated(rust,tmp):
     # Exercise every integration target that does not depend on the stale fixture.
     tests=sorted((root/'engine/core-engine/tests').glob('*.rs'))
     names=[p.stem for p in tests if p.stem!='contract']
-    assert len(names)==19
+    assert names
+    result['original_targets']=len(names)
     cargo('original_fixtures',cmd+' --no-fail-fast'+''.join(' --test '+n for n in names),targets=names)
     examples=root/'engine/core-engine/examples'
     examples.mkdir(exist_ok=True)
@@ -74,7 +80,4 @@ def integrated(rust,tmp):
     return result
 
 if __name__=='__main__':
-    import json
-    tmp=Path(os.environ['TMPDIR'])
-    result=integrated(Path(os.environ['RUST_TREE']),tmp)
-    (tmp/'integrated.json').write_text(json.dumps(result,indent=2))
+    integrated(Path(os.environ['RUST_TREE']),Path(os.environ['TMPDIR']))

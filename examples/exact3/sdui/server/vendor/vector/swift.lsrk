@@ -3,7 +3,7 @@ fn vector_contains(src,word: Slice[u8]) -> bool:
 	if word.len>src.len: return false
 	let n=src.len-word.len+1
 	for i in 0..<n:
-		if src.eq_at(i,word): return true
+		if base_compare(a: src.tail(i).take(word.len),b: word)==0: return true
 	return false
 
 @export_abi

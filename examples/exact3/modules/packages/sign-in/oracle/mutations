@@ -20,3 +20,19 @@ assertion_quote	if provider==0: n=si_put	if provider==1: n=si_put
 empty_field	if end>=i+2 and	if end>i+2 and
 sheet_steps	if completed==0: return 1	if false: return 1
 sheet_steps	if step==1:	if true:
+authorization_order	if not apple and not google:	if false:
+authorization_order	if result!=0: return result	if false: return result
+revocation_bounds	if op==3: return 0	if false: return 0
+revocation_bounds	dst.len-n<4	dst.len-n<=4
+revocation_bounds	if at<users.len: return 1	if false: return 1
+sheet_boundaries	if op>4: return 0	if false: return 0
+sheet_boundaries	if error>=5: return 0	if error>5: return 0
+sheet_boundaries	if args.len<5 or op>2:	if args.len<5 or op>3:
+status_labels	if code==11: return si_put	if false: return si_put
+fragment_ends	while i<s.len and s[i]==34:	while i<s.len or s[i]==34:
+fragment_ends	if i>=s.len or s[i]!=44: break	if i>s.len or s[i]!=44: break
+fragment_ends	i>=s.len or s[i]!=44: break	i>=s.len and s[i]!=44: break
+input_order	not si_valid(durable)	false
+input_order	base_validate(target)!=as_u64(target.len)	false
+apple_projection	if n<0: return 4294967295	if false: return 4294967295
+apple_projection	provider==0: n=si_put	false: n=si_put

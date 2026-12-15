@@ -1,0 +1,81 @@
+record HostWriter:
+	at: u32
+	failed: bool
+
+fn host_result(w: HostWriter) -> i64:
+	if w.failed: return -1
+	return as_i64(w.at)
+
+fn host_write(edit w: HostWriter, edit dst: Slice[u8], s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if w.failed or s.len>dst.len-w.at or base_validate(s)!=as_u64(s.len):
+		w.failed=true
+		return false
+	for i in 0..<s.len:
+		dst[w.at+i]=s[i]
+	w.at+=s.len
+	return true
+
+fn host_copy(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var w=HostWriter(at: 0, failed: false)
+	let ok=host_write(edit w:, edit dst:, s:)
+	return host_result(w)
+
+fn host_advance(edit w: HostWriter, n: i64) -> bool:
+	if n<0:
+		w.failed=true
+		return false
+	w.at+=as_u32(n)
+	return true
+
+fn host_dec(edit w: HostWriter, edit dst: Slice[u8], x: u64) -> bool:
+	facets no_gc, fuel
+	let n=base_digits(bits: x, is_signed: false, edit dst: dst.tail_mut(w.at))
+	return host_advance(edit w:, n:)
+
+fn host_quote(edit w: HostWriter, edit dst: Slice[u8], s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=base_quote(s:, edit dst: dst.tail_mut(w.at))
+	return host_advance(edit w:, n:)
+
+// A row cursor reads length-prefixed UTF-8 fields, little-endian integers
+// and single-byte option discriminants. A malformed row never publishes.
+record HostReader:
+	pos: u32
+	bad: bool
+
+fn host_byte(src: Slice[u8], edit r: HostReader) -> u32:
+	if r.pos>=src.len:
+		r.bad=true
+		return 0
+	let x=src[r.pos]
+	r.pos+=1
+	return as_u32(x)
+
+fn host_count(src: Slice[u8], edit r: HostReader) -> u32:
+	if src.len-r.pos<4:
+		r.bad=true
+		return 0
+	let x=src.read_u32_le(r.pos)
+	r.pos+=4
+	return x
+
+fn host_wide(src: Slice[u8], edit r: HostReader) -> u64:
+	if src.len-r.pos<8:
+		r.bad=true
+		return 0
+	let x=src.read_u64_le(r.pos)
+	r.pos+=8
+	return x
+
+fn host_field(src: Slice[u8], edit r: HostReader, edit w: HostWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=host_count(src:, edit r:)
+	if r.bad or n>src.len-r.pos:
+		r.bad=true
+		return false
+	let tail=src.tail(r.pos)
+	let s=tail.take(n)
+	r.pos+=n
+	return host_write(edit w:, edit dst:, s:)

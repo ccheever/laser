@@ -1,8 +1,8 @@
 pub(crate) fn split(ops:&Value)->Result<(Value,Vec<Named>),Value>{
-    use crate::fe_packet::{Reader,pack,write};
+    use crate::fe_packet::{Reader,pack};
     let mut args=Vec::new();
     pack(&mut args,ops);
-    let bytes=write(args.len(),|dst|crate::fe::cli_split(&args,dst));
+    let bytes=crate::fe_packet::try_write(args.len(),|dst|crate::fe::cli_split(&args,dst)).map_err(|message|serde_json::json!({"message":message}))?;
     let mut r=Reader::result(&bytes)?;
     if r.0==[255] {return Ok((ops.clone(),vec![]))}
     let mut rest=Vec::new();

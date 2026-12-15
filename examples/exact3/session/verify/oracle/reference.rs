@@ -30,9 +30,60 @@ fn measure(k: bool) -> u128 {
     start.elapsed().as_nanos()
 }
 
+// Carry the SHA state across 2^32 without a multi-gigabyte allocation.
+fn wide() {
+    use sha2::{Digest, Sha256};
+    let mut sha = Sha256::new();
+    let page = vec![0xa7; 1 << 20];
+    let total = (1u64 << 32) + 7;
+    let mut offset = 0;
+    let mut words = [0; 8];
+    let mut digest = [0; 32];
+    while offset < total {
+        let chunk = &page[..(total - offset).min(page.len() as u64) as usize];
+        sha.update(chunk);
+        let status =
+            vfy::vfy_hash_page(&mut words, chunk, offset, total, false, &mut digest).unwrap();
+        offset += chunk.len() as u64;
+        assert_eq!(status, if offset == total { 2 } else { 1 });
+    }
+    assert_eq!(digest[..], sha.finalize()[..]);
+    println!(
+        "{offset} bytes, SHA-256 {}",
+        digest
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect::<String>()
+    );
+}
+
+fn challenge() {
+    let core = vec![7, 8, 9];
+    let key = Some(&b"k"[..]);
+    let mut expected = rust(core.clone(), key, false);
+    match std::env::var("VFY_CORRUPT").as_deref() {
+        Ok("bytes") => expected.0[0] ^= 1,
+        Ok("digest") => expected.1[0] ^= 1,
+        Err(_) => (),
+        _ => unreachable!(),
+    }
+    assert_eq!(
+        adapter::projected(core, key, false),
+        expected,
+        "adapter did not forward K output"
+    );
+}
+
 mod bench;
 fn main() {
-    if std::env::args().nth(1).as_deref() == Some("bench") {
+    let mode = std::env::args().nth(1);
+    if mode.as_deref() == Some("wide") {
+        return wide();
+    }
+    if mode.as_deref() == Some("challenge") {
+        return challenge();
+    }
+    if mode.as_deref() == Some("bench") {
         bench::bench();
         return;
     }
@@ -50,6 +101,11 @@ fn main() {
                 assert_eq!(
                     adapter::projected(core.clone(), key.as_deref(), force),
                     (bytes.clone(), digest)
+                );
+                assert_eq!(
+                    adapter::paged(core.clone(), key.as_deref(), force, 64),
+                    (bytes.clone(), digest),
+                    "paged projection"
                 );
                 println!("{}", serde_json::json!([core, key, force, bytes, digest]));
             }

@@ -1,0 +1,75 @@
+from "types.lsrk" import WebRequest, WebCompletion
+
+// Each operation borrows a synchronous host table for one epoch. Handles
+// name the clock or input path there. No host pointer survives a return.
+const WEB_PUBLICATION_START_CLOCK: u32=1
+const WEB_PUBLICATION_END_CLOCK: u32=2
+const WEB_PUBLICATION_RESOLVE: u32=3
+
+record WebPublicationEffects:
+	epoch: u64
+	serial: u64
+	operation: u32
+	handle: u32
+	clock: u32
+	resolved: u32
+	problem: u32
+	millis: u64
+	closed: bool
+
+pub fn web_publication_effects(epoch: u64) -> WebPublicationEffects:
+	return WebPublicationEffects(epoch:, serial: 0, operation: 0, handle: 0, clock: 0, resolved: 0, problem: 0, millis: 0, closed: epoch==0)
+
+fn web_publication_no_request() -> WebRequest:
+	return WebRequest(serial: 0, epoch: 0, operation: 0, handle: 0, payload: 0, capacity: 0)
+
+pub fn web_publication_request(edit state: WebPublicationEffects, operation, handle: u32) -> WebRequest:
+	if state.epoch==0 or state.closed or state.operation!=0 or state.serial==18446744073709551615: return web_publication_no_request()
+	if operation==WEB_PUBLICATION_START_CLOCK:
+		if state.clock!=0 or handle!=0: return web_publication_no_request()
+	else if operation==WEB_PUBLICATION_END_CLOCK:
+		if state.clock==0 or handle!=state.clock: return web_publication_no_request()
+	else if operation==WEB_PUBLICATION_RESOLVE:
+		if handle==0: return web_publication_no_request()
+	else:
+		return web_publication_no_request()
+	state.serial+=1
+	state.operation=operation
+	state.handle=handle
+	var cap: u32=1
+	if operation==WEB_PUBLICATION_END_CLOCK: cap=999999999
+	return WebRequest(serial: state.serial, epoch: state.epoch, operation:, handle:, payload: 0, capacity: cap)
+
+// Clock end carries Duration seconds and subsecond nanoseconds. Casting
+// Rust's u128 millisecond count to u64 preserves the low 64 bits.
+pub fn web_publication_accept(edit state: WebPublicationEffects, reply: WebCompletion) -> bool:
+	if state.epoch==0 or state.closed or state.operation==0 or state.operation>3: return false
+	if reply.serial!=state.serial or reply.epoch!=state.epoch or reply.handle!=state.handle: return false
+	if state.operation==WEB_PUBLICATION_END_CLOCK:
+		if reply.status!=0 or reply.count>=1000000000 or reply.payload!=0: return false
+		state.millis=(reply.bytes*%1000)+%as_u64(reply.count/1000000)
+		state.clock=0
+		state.closed=true
+	else:
+		if reply.payload==0 or reply.bytes!=0: return false
+		if reply.status==0:
+			if reply.count!=1: return false
+			if state.operation==WEB_PUBLICATION_START_CLOCK:
+				state.clock=reply.payload
+			else:
+				state.resolved=reply.payload
+				state.problem=0
+		else:
+			if state.operation!=WEB_PUBLICATION_RESOLVE or reply.status!=5 or reply.count!=0: return false
+			state.resolved=0
+			state.problem=reply.payload
+	state.operation=0
+	state.handle=0
+	return true
+
+// The caller drains outstanding host work and retires the returned clock
+// handle. A late result cannot be consumed in this or a subsequent epoch.
+pub fn web_publication_abandon(edit state: WebPublicationEffects) -> u32:
+	let previous=state.clock
+	state=web_publication_effects(0)
+	return previous
