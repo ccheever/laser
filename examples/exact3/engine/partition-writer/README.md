@@ -60,6 +60,17 @@ GNU time on Linux and writes raw paired samples. See [research](research.md)
 for workload, limitations and initial failures. The full fault walks and
 release build can take considerable time.
 
+A normal run starts a fresh stock capture. When rebuilding after a
+compiler update, PW_RUST_CAPTURE can point at a previous pw directory
+from the same Rust pin, toolchain and instrumentation. Set PW_WORK to a
+separate absolute scratch directory in that case. The harness requires
+the complete 230-test stock log, checks the lockfile and Rust test files
+and copies the observations. Evidence labels this a separate Rust run.
+Only stock data is reused. Every K check and the integration run again.
+PW_WORK separates scratch files. Use distinct Cargo targets as well if
+running two versions of the same suite at once. The cwd tests execute
+the test binary again and need its original path to survive.
+
 For shorter development cycles, `./check.sh build` needs no Rust sources.
 `./check.sh quick` adds three-arm replay of the committed vectors.
 `./check.sh captured` also replays the last local Rust capture, runs Wasm
@@ -111,6 +122,6 @@ Physical lines, excluding generated bindings, data and documentation,
 are 828 in local implementation K and 2,015 in vendored K. The adapter
 under oracle/adapter has 2,674 lines including Rust public types, doctests,
 test-only fault injection, host dispatch and Python installation. The
-rest of oracle has 1,285 lines of Rust, K, Python and JavaScript. The
-two shell launchers add 28 lines. All harness and adapter lines are
+rest of oracle has 1,306 lines of Rust, K, Python and JavaScript. The
+two shell launchers add 29 lines. All harness and adapter lines are
 excluded from the ported total.

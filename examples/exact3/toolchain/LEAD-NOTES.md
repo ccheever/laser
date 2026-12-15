@@ -2,7 +2,7 @@
 
 The shared file still has its original names, layouts and digest. Each
 group may import any of the 26 public declarations from the same
-types.lsrk. On 2f0700f0, contract-free read-only record arguments and
+types.lsrk. On 9d7587d8, contract-free read-only record arguments and
 returns worked in two modules, on all three test arms and Wasm. Keep
 mutable record calls local. The stable host ABI stays scalar and slice
 based. See PLAN.md for the joining contract.
@@ -42,3 +42,21 @@ The completed Manifest must retain its target, ordered file names, sizes,
 executable flags and SHA-256 digests through op 5 and the per-file reads.
 Return the original first refusal if validation fails. The interface
 uses existing records. No layout change is needed.
+
+## Compiler update 4
+
+The import experiment still passes for all 26 shared types with the
+same names, field order and layout. No additional join is required.
+Local numeric record slices now support edits. This does not enable
+a mutable record parameter across the module boundary. All seven
+earlier negative probes still fail. The grants order and transitive
+text dependency now use the published base/006 path at 2cd2451f3.
+No group requests were present at that merge.
+
+## transport
+
+The coordinated tree at 3b5476346 had no transport directory and no
+outstanding type requests. I took transport in commit 9513ec4cb before
+working on it. Its ledger is transport/coverage.csv. The first slice
+imports the existing URL policy from trust. The frozen records and
+the dependency order are unchanged.

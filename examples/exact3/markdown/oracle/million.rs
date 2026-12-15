@@ -23,7 +23,7 @@ const COMMANDS: [&str; 18] = [
     "newline",
     "unknown",
 ];
-fn check(i: usize, s: &str, x: u32, y: u32, seed: u32, cfg: &str, bytes: &[u8], w: &mut [u8]) {
+fn check(i: usize, s: &str, x: u32, y: u32, seed: u32, cfg: &str, bytes: &[u8], w: &mut [u32]) {
     let r = stock::Range::new(x, y);
     let p = port::Range::new(x, y);
     macro_rules! same {

@@ -1,9 +1,10 @@
 import hashlib,json, os, platform, re, struct, subprocess, sys
-from stock import P, base, observe, vectors
+from stock import P, base, observe, vectors, copy_capture
 base.mkdir(parents=True,exist_ok=True)
 laser=os.environ['LASER']
 mode=sys.argv[1] if len(sys.argv)>1 else 'full'
 if mode not in {'quick','build','bench','captured','full'}:sys.exit('expected full, build, quick, captured, bench or audit')
+compiler_hash=hashlib.sha256(P(laser).read_bytes()).hexdigest()
 commands=[]
 def run(*cmd,fail=False):
     commands.append(' '.join(str(x).replace(str(base),'$BUILD').replace(laser,'$LASER') for x in cmd))
@@ -50,7 +51,8 @@ if mode=='bench':
 rung1=dict(approved=approved,residual=total-approved,commands=commands.copy())
 commands.clear()
 if mode=='full':
-    commands.append(observe())
+    prior=os.environ.get('PW_RUST_CAPTURE')
+    commands.append(copy_capture(prior) if prior else observe())
 observed={}
 counts={}
 replay=P('oracle/replay.lsrk').read_text()
@@ -94,11 +96,12 @@ for before,after in seeds:
     rejected=run(laser,'test',mutant,fail=True)
     assert 'FAIL test_pw_' in rejected,rejected
 if mode=='full':
+    assert hashlib.sha256(P(laser).read_bytes()).hexdigest()==compiler_hash, 'compiler changed during replay'
     from integrate import integrate,counts as cargo_counts
     parity=int(re.search(r'(\d+)/\d+ passed',result).group(1))
     assert ntests==parity
     rung2=dict(commands=commands.copy(),rust=cargo_counts((base/'stock.log').read_text()),
-               observed=observed,vectors=counts,tests=parity,wasm=ntests,refused=len(seeds),changes=seeds)
+               capture='separate Rust run' if prior else 'fresh',observed=observed,vectors=counts,tests=parity,wasm=ntests,refused=len(seeds),changes=seeds)
     commands.clear()
     rung3=integrate(commands)
     rung3['commands']=commands.copy()
@@ -106,6 +109,6 @@ if mode=='full':
     assert rung2['rust']['passed']==203+rung3['extended']+7
     assert rung3['exact-origin-start']['passed']>=45
     evidence=dict(host=platform.platform(),rust=os.environ['EXACT3_PIN'],compiler=os.environ['K_PIN'],
-        compiler_sha256=hashlib.sha256(P(laser).read_bytes()).hexdigest(),
+        compiler_sha256=compiler_hash,library_sha256=hashlib.sha256((base/'libpw.a').read_bytes()).hexdigest(),
         rustc=run('rustc','--version').strip(),rung1=rung1,rung2=rung2,rung3=rung3)
     P('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

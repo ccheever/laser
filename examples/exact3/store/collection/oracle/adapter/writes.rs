@@ -80,25 +80,57 @@ impl Writes {
         assert!(k.fetch(0, i, &mut key, &mut value, keys_only).unwrap());
         (key, (tag == 2).then_some(value))
     }
+    fn walk(
+        k: &mut Session,
+        mode: u32,
+        first: u32,
+        end: u32,
+        mut emit: impl FnMut(u32, Vec<u8>, Option<Vec<u8>>) -> Result<(), Refusal>,
+    ) -> Result<(), Refusal> {
+        let mut cursor = [first];
+        let mut item = None;
+        loop {
+            let action = col_boundary::col_write_next(
+                mode,
+                &mut cursor,
+                end,
+                item.is_some(),
+                matches!(&item, Some((_, None))),
+            )
+            .unwrap();
+            match action {
+                0 | 6 => return Ok(()),
+                1 => item = Some(Self::entry(k, cursor[0], mode == 1)),
+                2..=5 => {
+                    let (key, v) = item.take().unwrap();
+                    emit(action, key, v)?
+                }
+                _ => unreachable!(),
+            }
+        }
+    }
     pub(crate) fn orders(&self, bounds: (Bound<&[u8]>, Bound<&[u8]>)) -> Vec<Vec<u8>> {
         let (Bound::Included(lo), Bound::Excluded(hi)) = bounds else {
             unreachable!()
         };
         let mut k = self.session().borrow_mut();
-        (k.lower(0, lo).unwrap()..k.lower(0, hi).unwrap())
-            .filter_map(|i| {
-                let (key, value) = Self::entry(&mut k, i, true);
-                value.map(|_| key)
-            })
-            .collect()
+        let start = k.lower(0, lo).unwrap();
+        let end = k.lower(0, hi).unwrap();
+        let mut keys = vec![];
+        Self::walk(&mut k, 1, start, end, |_, key, _| {
+            keys.push(key);
+            Ok(())
+        })
+        .unwrap();
+        keys
     }
     pub(crate) fn rekey(self, rename: impl Fn(Vec<u8>) -> Vec<u8>) -> Result<Self, Refusal> {
         let mut k = self.session().borrow_mut();
         let mut result = Self::new(None);
-        for i in 0..k.count(0).unwrap() {
-            let (key, value) = Self::entry(&mut k, i, false);
-            result.write(rename(key), value, false)?;
-        }
+        let end = k.count(0).unwrap();
+        Self::walk(&mut k, 2, 0, end, |_, key, value| {
+            result.write(rename(key), value, false)
+        })?;
         assert!(result
             .session()
             .borrow_mut()
@@ -115,17 +147,20 @@ impl Writes {
         self.reply(code)
     }
     pub(crate) fn finish(self, light: bool) -> Result<StoreBatch, Refusal> {
-        if light {
-            let code = self.session().borrow_mut().check(0, 4096, true).unwrap();
-            self.reply(code)?;
-        }
+        let limit = col_boundary::col_write_limit(light).unwrap();
+        let code = self.session().borrow_mut().check(0, limit, true).unwrap();
+        self.reply(code)?;
         let mut k = self.session().borrow_mut();
-        StoreBatch::new(
-            (0..k.count(0).unwrap()).map(|i| match Self::entry(&mut k, i, false) {
-                (key, Some(value)) => Operation::Put(key, value),
-                (key, None) => Operation::Delete(key),
-            }),
-        )
-        .map_err(store_refusal)
+        let end = k.count(0).unwrap();
+        let mut ops = Vec::with_capacity(end as usize);
+        Self::walk(&mut k, 3, 0, end, |tag, key, value| {
+            ops.push(match tag {
+                4 => Operation::Delete(key),
+                5 => Operation::Put(key, value.unwrap()),
+                _ => unreachable!(),
+            });
+            Ok(())
+        })?;
+        StoreBatch::new(ops).map_err(store_refusal)
     }
 }

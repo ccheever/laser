@@ -11,8 +11,10 @@ for old, after in [
     ('notes.map.insert(e1, 200);', 'entry("put", e1, 200);'),
     ('w.despawn(e0);', 'entry("despawn", e0, 0);'),
     ('let _e0_reused = w.spawn(Tag);', 'entry("spawn", _e0_reused, 0);'),
-    ('let saved = sim.save();', 'contents("save", &sim.world().resource::<Notes>().map);'),
-    ('assert_eq!(reloaded.hash(), sim.hash());', 'contents("load", &reloaded.world().resource::<Notes>().map);'),
+    ('let saved = sim.save();', '''contents("save", &sim.world().resource::<Notes>().map);
+        std::fs::write("notes.save", &saved).unwrap();'''),
+    ('assert_eq!(reloaded.hash(), sim.hash());', '''contents("load", &reloaded.world().resource::<Notes>().map);
+        std::fs::write("notes.hashes", format!("{} {}\\n", sim.hash(), reloaded.hash())).unwrap();'''),
     ('remaining = notes.map.len();', 'log(&format!("prune {pruned_count}")); contents("after", &notes.map);'),
 ]:
     assert text.count(old) == 1, old

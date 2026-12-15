@@ -30,7 +30,15 @@ record default for rerunning the lead overlay once the dispatch group lands.
 
 ## Units
 
-The lead owns this group. See units/README.md for the nine portable
-queries. Catalog discovery, validation, selection and the budget sweep
-remain in progress. The two stock failures in units/oracle/stock-failures.log
-are present before K. They are separate from group integration failures.
+The lead owns this group. See units/README.md for the nine queries,
+active budget sweep, path ranking, package dependencies and declared
+trigger paths. Discovery,
+validation, selection and the rest of the report remain in progress.
+The two stock failures in units/oracle/stock-failures.log are present
+before K. They are separate from group integration failures.
+
+## Compiler update 4
+
+An imported LoJob passed by value works. Both Slice[LoJob] and
+SlabView[LoJob] now require a local declaration (LSR1003). Use the
+agreed word arrays when lending a collection of shared rows.

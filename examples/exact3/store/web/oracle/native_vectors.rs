@@ -1,3 +1,5 @@
+include!("worker_vectors.rs");
+include!("extent_vectors.rs");
 use crate::space::{case, Fixture};
 use exact_store_files::Refusal as DiskError;
 
@@ -23,13 +25,31 @@ impl RunFiles for Fixture {
     }
     fn run_extent(&mut self, file: u32) -> Result<(u64, u64), DiskError> {
         let length = self.len(file)?;
-        Ok((length, length))
+        Ok((length, self.allocated.get().unwrap_or(length)))
     }
     fn check_run(&mut self, _: u32) -> Result<(), DiskError> {
         Ok(())
     }
-    fn read_into(&mut self, _: u32, _: u64, _: &mut [&mut [u8]]) -> Result<(), DiskError> {
-        unreachable!()
+    fn read_into(
+        &mut self,
+        file: u32,
+        mut at: u64,
+        outs: &mut [&mut [u8]],
+    ) -> Result<(), DiskError> {
+        self.scatters.borrow_mut().push(outs.len());
+        match self.fail.get() {
+            6 => return Err(DiskError::ShortRead),
+            7 => return Err(DiskError::Host("scatter refused".into())),
+            _ => {}
+        }
+        let bytes = self.bytes.borrow();
+        let data = bytes.get(&file).ok_or(DiskError::NotFound)?;
+        for out in outs {
+            let end = at as usize + out.len();
+            out.copy_from_slice(data.get(at as usize..end).ok_or(DiskError::ShortRead)?);
+            at = end as u64;
+        }
+        Ok(())
     }
     fn advise(&mut self, extents: &[(u32, u64, u64)]) -> Result<(), DiskError> {
         self.advice.borrow_mut().push(extents.len());
@@ -49,6 +69,8 @@ fn describe(job: Option<crate::maintenance::Job>) -> [u32; 3] {
     })
 }
 pub(crate) fn capture() {
+    worker_vectors();
+    extent_vectors();
     spare::cases();
     write::cases();
     spare::registrations();
@@ -59,6 +81,7 @@ pub(crate) fn capture() {
     values::cases();
     list::cases();
     clean::cases();
+    clean::turns();
     hold::cases();
     relocate::cases();
     walk::cases();

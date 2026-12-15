@@ -1,0 +1,61 @@
+{
+  "test": "m3_m4_rendered_world_rests_when_hidden_and_recovers_after_suspend",
+  "flags": [
+    "--exact",
+    "m3_m4_rendered_world_rests_when_hidden_and_recovers_after_suspend",
+    "--test-threads=1"
+  ],
+  "source_sha256": "6d97518bac117558f7b9a137ef48303f60d80db0db3537ba60f772e89c816cf7",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "results": [
+    {
+      "pair": 0,
+      "arm": "stock",
+      "ok": false,
+      "diagnostics": [
+        "M4: resumed visible RenderedWorld must resume producing pictures (pics=3, hidden=3, ended=false, refusal=None)"
+      ]
+    },
+    {
+      "pair": 0,
+      "arm": "integrated",
+      "ok": false,
+      "diagnostics": [
+        "M4: resumed visible RenderedWorld must resume producing pictures (pics=3, hidden=3, ended=false, refusal=None)"
+      ]
+    },
+    {
+      "pair": 1,
+      "arm": "integrated",
+      "ok": false,
+      "diagnostics": [
+        "M4: resumed visible RenderedWorld must resume producing pictures (pics=3, hidden=3, ended=false, refusal=None)"
+      ]
+    },
+    {
+      "pair": 1,
+      "arm": "stock",
+      "ok": false,
+      "diagnostics": [
+        "M4: resumed visible RenderedWorld must resume producing pictures (pics=3, hidden=3, ended=false, refusal=None)"
+      ]
+    },
+    {
+      "pair": 2,
+      "arm": "stock",
+      "ok": false,
+      "diagnostics": [
+        "M4: resumed visible RenderedWorld must resume producing pictures (pics=3, hidden=3, ended=false, refusal=None)"
+      ]
+    },
+    {
+      "pair": 2,
+      "arm": "integrated",
+      "ok": false,
+      "diagnostics": [
+        "M4: resumed visible RenderedWorld must resume producing pictures (pics=3, hidden=3, ended=false, refusal=None)"
+      ]
+    }
+  ]
+}

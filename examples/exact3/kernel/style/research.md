@@ -1011,3 +1011,65 @@ overlay when enumerating skipped-call experiments. The fixed
 records include weak key retirement, signed zero, clamp masks,
 truncation offsets and mismatched tree and author limits.
 See calc/research.md for the initial bounds trap and diagnostic.
+
+## Compiler 9d7587d8
+
+[observed] The compiler pin changed after the preceding calc run.
+The assertion checking the report against the live pin caught it.
+The first merge at 2cd2451f3 reorganized motion into groups.
+The 39 moves had no content differences. The new compiler built
+the benchmark and matched the answers. For 9 pairs of
+140,000 position-try calls the median paired change in elapsed
+time was -26.61%. Median peak RSS in bytes was 2,342,912
+for stock and 2,260,992 for the overlay. These measurements
+were taken during a parallel check on the shared host.
+
+[observed] The two production assemblies through calc both hashed
+to 176e3e5cf8b38eeebbf125a1221a7ed37146dab44fe5d9567b868d6fa1a3a28a.
+The native result changed from 3,960 approvals and 1,639 remaining
+checks to 3,958 and 1,641. Comparing the detailed residual list
+against the old diagnostic for the same numeric prefix locates
+one more missing arithmetic certificate on each of the nb and mb
+width expressions in num_exact. Each reads the high limb at the
+used count minus one. The checked operations stay in the unchanged
+numeric provider. The diagnostic predates the last calc writer
+and cannot serve as a comparison for that writer.
+
+[observed] The combined root check on 9d7587d8 compared
+17,303 fixed records and 51,000,000 generated inputs across entries.
+All 708 tests passed on native O3, forced ASan with UBSan,
+Pilot and Node Wasm. The check rejected 457 seeded changes
+and distinguished all 143 skipped binding calls.
+The stock and integrated builds each passed 153 style tests
+and 30 SVG tests. Native had 3,958 approved and 1,641 residual
+sites. Wasm had 3,958 approved and 1,641 residual sites.
+
+## Grid integration
+
+[observed] The two hashed files stay on their original paths.
+A sibling module and its parser carry the overlay. The skipped
+binding audit now includes the calls in the Rust fragments and
+in all the group overlay scripts. In grid this covers the token,
+template, validation and line bindings in addition to the entries
+in edges.rs. See grid/research.md for the generated counts and
+the three timed out changes in the sweeps.
+
+[observed] The combined root check on 9d7587d8 compared
+18,735 fixed records and 58,000,000 generated inputs across entries.
+All 775 tests passed on native O3, forced ASan with UBSan,
+Pilot and Node Wasm. The check rejected 500 seeded changes
+and distinguished all 153 skipped binding calls.
+The stock and integrated builds each passed 153 style tests
+and 30 SVG tests. Native had 4,194 approved and 1,701 residual
+sites. Wasm had 4,194 approved and 1,701 residual sites.
+
+## SVG integration
+
+[observed] The same shared provider now supplies transform length
+and view box parsing. The build found 19 exported SVG bindings
+and a corresponding forward in the bridge or overlay for each.
+The original shape and gradient references supply libm to the
+SVG comparison, which also tracks the single-precision square
+root against the system result. The temporary crate keeps the
+two command carriers distinct. See svg/research.md for scope
+and the additional comparisons on path prefixes and points.

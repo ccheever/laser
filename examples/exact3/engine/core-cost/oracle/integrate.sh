@@ -26,3 +26,4 @@ cmp "$w/reference.cc_edges" "$w/adapter.cc_edges"
 cmp "$w/reference.cc_harvest" "$w/adapter.cc_harvest"
 python3 oracle/bypass.py > "$w/control"
 bash oracle/heap.sh
+python3 oracle/laws.py

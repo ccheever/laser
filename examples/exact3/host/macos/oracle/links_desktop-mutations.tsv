@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-links_desktop.lsrk	19	1	!=	==	refused	5	let transform=flags[66]!=0
-links_desktop.lsrk	21	1	!=	==	refused	4	let transitions=flags[68]!=0
-links_desktop.lsrk	31	1	header	true	refused	6	if header:
-links_desktop.lsrk	32	1	worker_engine	false	refused	4	if worker_engine:
-links_desktop.lsrk	39	1	worker_engine	false	refused	5	if worker_engine:
-links_desktop.lsrk	48	1	window_page	true	refused	4	if window_page:
-links_desktop.lsrk	49	1	header	false	refused	6	if header:
-links_desktop.lsrk	65	1	worker_engine	false	refused	5	if worker_engine:
-links_desktop.lsrk	84	1	not	(removed)	refused	6	if not header:
-links_desktop.lsrk	94	1	worlds	true	refused	5	if worlds:
-links_desktop.lsrk	102	1	form_controls and native_hints	false	refused	5	if form_controls and native_hints:
-links_desktop.lsrk	123	1	share	false	refused	5	if share:
-links_desktop.lsrk	128	1	fades	false	refused	5	if fades:
+links_desktop.lsrk	19	1	!=	==	refused	4	let transform=flags[66]!=0
+links_desktop.lsrk	21	1	!=	==	refused	2	let transitions=flags[68]!=0
+links_desktop.lsrk	31	1	header	true	refused	3	if header:
+links_desktop.lsrk	32	1	worker_engine	false	refused	2	if worker_engine:
+links_desktop.lsrk	39	1	worker_engine	false	refused	3	if worker_engine:
+links_desktop.lsrk	48	1	window_page	true	refused	2	if window_page:
+links_desktop.lsrk	49	1	header	false	refused	3	if header:
+links_desktop.lsrk	65	1	worker_engine	false	refused	3	if worker_engine:
+links_desktop.lsrk	84	1	not	(removed)	refused	3	if not header:
+links_desktop.lsrk	94	1	worlds	true	refused	2	if worlds:
+links_desktop.lsrk	102	1	form_controls and native_hints	false	refused	2	if form_controls and native_hints:
+links_desktop.lsrk	123	1	share	false	refused	2	if share:
+links_desktop.lsrk	128	1	fades	false	refused	2	if fades:
 links_desktop.lsrk	150	1	or	and	refused	2	if (dialogs or menus or shortcuts or context_menus) and native_hints:
-links_desktop.lsrk	158	1	native_hints and (context_menus or (status_items and dialogs))	true	refused	4	if native_hints and (context_menus or (status_items and dialogs)):
-links_desktop.lsrk	173	1	!=	==	refused	3	let accessory=flags[18]!=0
-links_desktop.lsrk	181	1	!=	==	refused	6	let prepare_editor=flags[49]!=0
-links_desktop.lsrk	183	1	!=	==	refused	6	let multi_window=flags[51]!=0
-links_desktop.lsrk	184	1	!=	==	refused	4	let host_commands=flags[52]!=0
-links_desktop.lsrk	185	1	!=	==	refused	7	let window_commands=flags[55]!=0
-links_desktop.lsrk	195	1	!=	==	refused	4	let captured=flags[94]!=0
+links_desktop.lsrk	158	1	native_hints and (context_menus or (status_items and dialogs))	true	refused	2	if native_hints and (context_menus or (status_items and dialogs)):
+links_desktop.lsrk	173	1	!=	==	refused	2	let accessory=flags[18]!=0
+links_desktop.lsrk	181	1	!=	==	refused	2	let prepare_editor=flags[49]!=0
+links_desktop.lsrk	183	1	!=	==	refused	2	let multi_window=flags[51]!=0
+links_desktop.lsrk	184	1	!=	==	refused	2	let host_commands=flags[52]!=0
+links_desktop.lsrk	185	1	!=	==	refused	3	let window_commands=flags[55]!=0
+links_desktop.lsrk	195	1	!=	==	refused	2	let captured=flags[94]!=0
 links_desktop.lsrk	198	1	window_name	false	refused	2	if window_name:
-links_desktop.lsrk	208	1	and	or	refused	2	if host_commands and not worker_engine and not origin and not no_std and captured:
-links_desktop.lsrk	208	1	host_commands and not worker_engine and not origin and not no_std and captured	false	refused	7	if host_commands and not worker_engine and not origin and not no_std and captured:
-links_desktop.lsrk	211	1	window_commands	false	refused	4	if window_commands:
-links_desktop.lsrk	216	1	accessory	true	refused	4	if accessory:
-links_desktop.lsrk	220	1	retained	true	refused	6	if retained:
-links_desktop.lsrk	224	1	or	and	refused	6	if nav_chrome or material or router or multi_window or workspace:
-links_desktop.lsrk	234	1	not	(removed)	refused	3	if multi_window and not origin:
+links_desktop.lsrk	208	1	and	or	refused	5	if host_commands and not worker_engine and not origin and not no_std and captured:
+links_desktop.lsrk	208	1	host_commands and not worker_engine and not origin and not no_std and captured	false	refused	2	if host_commands and not worker_engine and not origin and not no_std and captured:
+links_desktop.lsrk	211	1	window_commands	false	refused	2	if window_commands:
+links_desktop.lsrk	216	1	accessory	true	refused	2	if accessory:
+links_desktop.lsrk	220	1	retained	true	refused	3	if retained:
+links_desktop.lsrk	224	1	or	and	refused	2	if nav_chrome or material or router or multi_window or workspace:
+links_desktop.lsrk	234	1	not	(removed)	refused	2	if multi_window and not origin:
 links_desktop.lsrk	246	1	custom_fonts	true	refused	2	if custom_fonts:
-links_desktop.lsrk	246	1	custom_fonts	false	refused	4	if custom_fonts:
-links_desktop.lsrk	271	1	prepare_editor	true	refused	5	if prepare_editor:
-links_desktop.lsrk	292	1	or	and	refused	4	if opening_keys or editor_keys or pointer or shortcuts:
-links_desktop.lsrk	292	1	opening_keys or editor_keys or pointer or shortcuts	false	refused	5	if opening_keys or editor_keys or pointer or shortcuts:
-links_desktop.lsrk	292	1	or	and	refused	6	if opening_keys or editor_keys or pointer or shortcuts:
+links_desktop.lsrk	246	1	custom_fonts	false	refused	2	if custom_fonts:
+links_desktop.lsrk	271	1	prepare_editor	true	refused	4	if prepare_editor:
+links_desktop.lsrk	292	1	or	and	refused	2	if opening_keys or editor_keys or pointer or shortcuts:
+links_desktop.lsrk	292	1	opening_keys or editor_keys or pointer or shortcuts	false	refused	2	if opening_keys or editor_keys or pointer or shortcuts:
+links_desktop.lsrk	292	1	or	and	refused	3	if opening_keys or editor_keys or pointer or shortcuts:
 links_desktop.lsrk	296	1	shortcuts	true	refused	2	if shortcuts:
-links_desktop.lsrk	300	1	key_capture	true	refused	6	if key_capture:
-links_desktop.lsrk	307	1	and	or	refused	6	if worker_engine and (host_commands or dialogs or ordered_keys):
-links_desktop.lsrk	313	1	ordered_keys	false	refused	4	if ordered_keys:
-links_desktop.lsrk	324	1	not	(removed)	refused	6	if host_commands and not worker_engine and not origin and not no_std:
+links_desktop.lsrk	300	1	key_capture	true	refused	2	if key_capture:
+links_desktop.lsrk	307	1	and	or	refused	2	if worker_engine and (host_commands or dialogs or ordered_keys):
+links_desktop.lsrk	313	1	ordered_keys	false	refused	2	if ordered_keys:
+links_desktop.lsrk	324	1	not	(removed)	refused	3	if host_commands and not worker_engine and not origin and not no_std:

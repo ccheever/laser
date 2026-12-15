@@ -1,0 +1,6 @@
+// Offsets refer to the original, untrimmed input. A zero scheme is invalid.
+record WvOrigin:
+	scheme: u32
+	start: u32
+	end: u32
+	port: u32

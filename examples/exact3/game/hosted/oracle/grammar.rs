@@ -58,6 +58,7 @@ fn snapshots() {
     let mut count = Count::default();
     assert_eq!(k::hw_declare(&mut rows, 0, b"b", 0, 0, true).unwrap(), 12);
     assert_eq!(k::hw_declare(&mut rows, 12, b"ba", 1, 1, true).unwrap(), 24);
+    assert_eq!(k::hw_index(&mut rows, b"ba").unwrap(), 24);
     for i in 0..RUNS {
         b.clear();
         b.extend(r.part(&[b"{", b" {\n", b"\t{\r\n", b"{"]));
@@ -471,6 +472,9 @@ fn envelopes() {
     count.finish("envelope");
 }
 fn main() {
+    audit_edges();
+    trim_scalars();
+    field_order();
     snapshots();
     plain_values();
     strings();
@@ -677,4 +681,106 @@ fn overflow() {
     }
     std::panic::set_hook(hook);
     count.finish("overflow");
+}
+
+// Independent audit cases exercise the real private Rust functions too.
+fn audit_edges() {
+    let mut count = Count::default();
+    let mut stock = HostedWorld::new(make_session(), None).unwrap();
+    let mut adapter = Adapter::new(make_session(), None).unwrap();
+    let valid = stock.save(WallTime(0)).unwrap();
+    for bytes in [&valid[..valid.len() - 1], &valid[..]] {
+        for i in 0..3 {
+            stock.push_haptic(WorldHaptic::new(i, 0.25, 0.75));
+            adapter.push_haptic(WorldHaptic::new(i, 0.25, 0.75));
+        }
+        let want = stock.load(bytes, WallTime(1)).map_err(|e| e.0);
+        let got = adapter.audit_load(bytes, WallTime(1)).map(|_| ()).map_err(|e| e.0);
+        assert_eq!(got, want, "M02 restore length {}", bytes.len());
+        let pending = stock.take_haptics();
+        assert_eq!(pending.len(), if want.is_ok() { 0 } else { 3 });
+        assert_eq!(adapter.take_haptics().len(), pending.len());
+        count.add(want.is_err());
+    }
+
+    let shape = data::Shape::Str(data::Cap::NONE);
+    let (schema, names) = exact_game_hosted::audit_schema(&shape);
+    let mut out = vec![0; 65536];
+    for suffix in [b"ab".as_slice(), b"abc"] {
+        let mut data = u32::try_from(10922 + suffix.len()).unwrap().to_le_bytes().to_vec();
+        data.resize(10926, 0x1f);
+        data.extend(suffix);
+        let want = publications::reference_plain(&shape, &data);
+        let n = k::hw_plain(&schema, &names, &data, &mut [0; 4], &mut out).unwrap();
+        let got = (n != u32::MAX).then(|| &out[..n as usize]);
+        assert_eq!(got, want.as_deref().map(str::as_bytes), "M10 {suffix:?}");
+        assert_eq!(got.is_some(), suffix.len() == 2);
+        count.add(got.is_none());
+    }
+
+    let mut update = publications::reference_updates();
+    let (mut state, mut rows) = ([0; 4], [0; 12]);
+    assert_eq!(k::hw_declare(&mut rows, 0, b"a", 0, 0, true).unwrap(), 12);
+    assert_eq!(k::hw_index(&mut rows, b"a").unwrap(), 12);
+    let bytes = b"11221";
+    for (i, byte) in bytes.iter().enumerate() {
+        let (dirty, want) = update(&char::from(*byte).to_string());
+        assert_eq!(k::hw_change(&mut rows, 0, 3, u32::try_from(i).unwrap(), 1).unwrap(), 0);
+        assert_eq!(k::hw_poll(&mut state, &mut rows, bytes, &mut [0], true).unwrap(), 0);
+        assert_eq!(k::hw_publish(&mut state, false).unwrap(), u32::from(dirty), "M12 {i}");
+        let n = k::hw_object(&rows, b"a", bytes, &mut out).unwrap();
+        assert_eq!(&out[..n as usize], want, "M12 {i}");
+        count.add(false);
+    }
+    count.finish("audit_edges");
+}
+
+// Linear storage and a single K sort for descending keys. Check every
+// field and every lookup. Elapsed time is reported, never used as a gate.
+fn field_order() {
+    let mut count = Count::default();
+    for size in [1000usize, 5000] {
+        let names: Vec<_> = (0..size).rev().map(|i| format!("field-{i:05}")).collect();
+        let mut keys = Vec::with_capacity(11 * size);
+        let mut rows = vec![0; 12 * size];
+        for round in 0..13 {
+            keys.clear();
+            let mut used = 0;
+            let start = std::time::Instant::now();
+            for (id, name) in names.iter().enumerate() {
+                let off = u32::try_from(keys.len()).unwrap();
+                keys.extend(name.as_bytes());
+                used = k::hw_declare(&mut rows, used, &keys, off, u32::try_from(id).unwrap(), true).unwrap();
+            }
+            assert_eq!(k::hw_index(&mut rows, &keys).unwrap() as usize, rows.len());
+            eprintln!("reverse fields {size} round {round} ns {}", start.elapsed().as_nanos());
+        }
+        for (i, name) in names.iter().rev().enumerate() {
+            let at = k::hw_find(&rows, &keys, name.as_bytes()).unwrap() as usize;
+            assert_eq!(at, i * 12, "key {name}");
+            assert_eq!(rows[at+2] as usize, size-1-i, "schema {name}");
+            count.add(false);
+        }
+    }
+    count.finish("reverse_fields");
+}
+
+// A wrapped 64-digit pin is accepted exactly for Rust whitespace.
+fn trim_scalars() {
+    let mut count = Count::default();
+    let mut text = String::with_capacity(72);
+    let mut pin = [0; 32];
+    let digits = "a5".repeat(32);
+    for c in (0..=0x10ffff).filter_map(char::from_u32) {
+        text.clear();
+        text.push(c);
+        text.push_str(&digits);
+        text.push(c);
+        let want = decode_sha256_hex(&text);
+        let status = k::hw_unhex(text.as_bytes(), &mut pin).unwrap();
+        assert_eq!(status, u32::from(!c.is_whitespace()), "trim {c:?}");
+        assert_eq!((status == 0).then_some(pin), want.ok(), "hex {c:?}");
+        count.add(status != 0);
+    }
+    count.finish("trim_scalars");
 }

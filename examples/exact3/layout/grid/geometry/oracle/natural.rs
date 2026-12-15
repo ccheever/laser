@@ -22,6 +22,7 @@ fn length_tag(v: LengthValue) -> u32 {
 }
 
 fn tree_case(tree: &dyn LayoutTree, root: NodeKey, depth:u8,budget:u16) {
+    let count=|n:usize|u32::try_from(n).expect("tree fixture exceeds u32");
     let mut left=budget;
     let answer=geometry::probe_box(tree,root,depth,&mut left);
     let item=natural_grid_item(tree,root,tree.style(root));
@@ -59,11 +60,11 @@ fn tree_case(tree: &dyn LayoutTree, root: NodeKey, depth:u8,budget:u16) {
             (d.calc[1]!=0) as u32,(d.available_block!=0) as u32,s.flex_wrap as u32,
             s.flex_direction as u32,length_tag(s.flex_basis),tree.has_measured_leaf(node) as u32,
             source as u32,s.min_size[1].reads_basis(calc) as u32,s.max_size[1].reads_basis(calc) as u32,
-            start as u32,children.len() as u32,tracks as u32,(rows.len()-tracks) as u32,
+            count(start),count(children.len()),count(tracks),count(rows.len()-tracks),
             (tree.hints(node).unproven_natural_height!=0) as u32];
         nodes.extend(words);
     }
-    print!("natural\t{depth}\t{budget}\t{}\t",nodes.len());
+    print!("natural\t{depth}\t{budget}\t{}\t",count(nodes.len()));
     for word in nodes.iter().chain(&rows) {
         for b in word.to_le_bytes() { print!("{b:02x}"); }
     }

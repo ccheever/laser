@@ -1,0 +1,42 @@
+// End offset, or 0 for pending, 1 for a short inner prefix,
+// 2 for a truncated header, 3 to close and discard the receive buffer.
+@export_abi
+pub fn tui_build_frame(raw: Slice[u8],inner: bool) -> u64:
+	if raw.len<4:
+		if inner: return 1
+		return 0
+	let n=as_u64(raw[0])+(as_u64(raw[1])<<8)+(as_u64(raw[2])<<16)+(as_u64(raw[3])<<24)
+	if not inner and n>33554432: return 3
+	if n+4>as_u64(raw.len):
+		if inner: return 2
+		return 0
+	return n+4
+
+fn tui_build_suffix(raw,s: Slice[u8]) -> bool:
+	return raw.len>=s.len and raw.eq_at(raw.len-s.len,s)
+
+// Input is one OS filename, without its parent directory.
+@export_abi
+pub fn tui_build_watch(raw: Slice[u8]) -> u32:
+	facets fuel
+	if raw.len==0 or not gr_utf8(raw): return 0
+	if gr_eq(a: raw,b: b".git") or gr_eq(a: raw,b: b"target") or gr_eq(a: raw,b: b"node_modules") or gr_eq(a: raw,b: b"dist") or gr_eq(a: raw,b: b"build") or gr_eq(a: raw,b: b".next") or gr_eq(a: raw,b: b".turbo"): return 2
+	if raw[0]==46 or raw[0]==35 or tui_build_suffix(raw:,s: b".d.ts"): return 0
+	if tui_build_suffix(raw:,s: b".ts") or tui_build_suffix(raw:,s: b".tsx") or tui_build_suffix(raw:,s: b".js") or tui_build_suffix(raw:,s: b".mjs") or tui_build_suffix(raw:,s: b".cjs") or tui_build_suffix(raw:,s: b".json"): return 1
+	return 0
+
+@export_abi
+pub fn tui_build_embed(raw: Slice[u8]) -> u32:
+	facets fuel
+	if not gr_utf8(raw): return 0xffffffff
+	return gr_find(s: raw,c: 61)
+
+// Argument errors follow the original post-scan order.
+@export_abi
+pub fn tui_build_options(count: u64,dev,output,kernel,watch: bool) -> u32:
+	if count!=2: return 1
+	if not dev and not output: return 2
+	if kernel:
+		if not dev: return 3
+		if not watch: return 4
+	return 0

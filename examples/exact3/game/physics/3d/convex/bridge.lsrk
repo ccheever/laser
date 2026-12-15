@@ -29,3 +29,71 @@ pub fn p3_convex_contact(a: P3ConvexFrame, sa: Slice[u32], b: P3ConvexFrame, sb:
 pub fn p3_convex_feature(g: P3ConvexFrame, s: Slice[u32], face: u32, p: GMV3) -> u32:
 	facets fuel
 	return p3_clip_feature(g: p3_convex_geometry(g), s:, face:, p:)
+
+record P3ConvexLookup:
+	edge: P3ConvexEdge
+	admitted: bool
+	incident: u32
+	extent: f32
+	feature: u32
+	support: u32
+
+@export_abi
+pub fn p3_convex_lookup(frame: P3ConvexFrame, s: Slice[u32], id: u32, n, p: GMV3) -> P3ConvexLookup:
+	facets fuel
+	let g=p3_convex_geometry(frame)
+	let edge=p3_convex_edge(g:, s:, i: id)
+	let incident=p3_convex_incident(g:, s:, n:)
+	return P3ConvexLookup(edge:, admitted: p3_convex_admits(g:, s:, e: edge, n:), incident:, extent: p3_convex_extent(g:, s:), feature: p3_clip_feature(g:, s:, face: incident, p:), support: p3_convex_support(g:, s:, n:))
+
+@export_abi
+pub fn p3_convex_span(seg: P3ConvexPair, radius: f32, frame: P3ConvexFrame, s: Slice[u32], base: P3Patch) -> P3Patch:
+	facets fuel
+	return p3_round_face_span(seg:, radius:, g: p3_convex_geometry(frame), s:, base:)
+
+@export_abi
+pub fn p3_convex_reach(frame: P3ConvexFrame, s: Slice[u32]) -> f32:
+	facets fuel
+	return p3_gjk_reach(g: p3_convex_geometry(frame), s:)
+
+// The Rust caller keeps slice-valued face and edge projections until
+// that caller moves to the shared store. Box topology is constant.
+@export_abi
+fn p3_view_box_face(frame: P3ConvexFrame, face, j: u32) -> u32:
+	var empty: FixedArray[u32, 1]=fixed_new()
+	return p3_convex_face(g: p3_convex_geometry(frame), s: empty.as_slice(), face:, j:)
+
+@export_abi
+fn p3_view_box_edge(frame: P3ConvexFrame, i: u32) -> P3ConvexEdge:
+	var empty: FixedArray[u32, 1]=fixed_new()
+	return p3_convex_edge(g: p3_convex_geometry(frame), s: empty.as_slice(), i:)
+
+@export_abi
+fn p3_view_face_count(frame: P3ConvexFrame, s: Slice[u32]) -> u32:
+	return p3_convex_face_count(g: p3_convex_geometry(frame), s:)
+
+@export_abi
+fn p3_view_normal(frame: P3ConvexFrame, s: Slice[u32], face: u32) -> GMV3:
+	return p3_convex_normal_at(g: p3_convex_geometry(frame), s:, face:)
+
+@export_abi
+fn p3_view_point(frame: P3ConvexFrame, s: Slice[u32], id: u32) -> GMV3:
+	return p3_convex_point(g: p3_convex_geometry(frame), s:, id:)
+
+@export_abi
+fn p3_view_local(frame: P3ConvexFrame, s: Slice[u32], id: u32) -> GMV3:
+	return p3_convex_local_point(g: p3_convex_geometry(frame), s:, id:)
+
+@export_abi
+fn p3_view_support(frame: P3ConvexFrame, s: Slice[u32], n: GMV3) -> u32:
+	facets fuel
+	return p3_convex_support(g: p3_convex_geometry(frame), s:, n:)
+
+@export_abi
+fn p3_view_incident(frame: P3ConvexFrame, s: Slice[u32], n: GMV3) -> u32:
+	facets fuel
+	return p3_convex_incident(g: p3_convex_geometry(frame), s:, n:)
+
+@export_abi
+fn p3_view_radius(frame: P3ConvexFrame, n: GMV3) -> f32:
+	return p3_convex_radius_on(g: p3_convex_geometry(frame), n:)

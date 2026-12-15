@@ -1,0 +1,33 @@
+// The adapter lends one bank per Work. Operation 0 is build, 1 compile,
+// 2 open (charged on attempt, including a trap in the guest).
+const WB_VALUE: u64=16777216
+const WB_MEMORY: u64=67108864
+const WB_TABLE: u64=1048576
+
+@export_abi
+pub fn wb_limit(which: u32) -> u64:
+	if which==0: return WB_VALUE
+	if which==1: return WB_MEMORY
+	return WB_TABLE
+
+@export_abi
+pub fn wb_work(edit bank: Slice[u64]) -> bool:
+	if bank.len!=3: return false
+	for i in 0..<3: bank[i]=0
+	return true
+
+@export_abi
+pub fn wb_count(edit bank: Slice[u64], debug: bool, op: u32) -> bool:
+	if bank.len!=3 or op>=3: return false
+	if debug: bank[op]+=1
+	return true
+
+@export_abi
+pub fn wb_built(edit bank: Slice[u64], debug: bool) -> bool:
+	return wb_count(edit bank:, debug:, op: 0)
+
+@export_abi
+pub fn wb_counts(bank: Slice[u64], edit dst: Slice[u64]) -> bool:
+	if bank.len!=3 or dst.len!=3: return false
+	for i in 0..<3: dst[i]=bank[i]
+	return true
