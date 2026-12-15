@@ -167,3 +167,11 @@ unmodified apple_links macro in declaration order. The opener comparison
 includes all eight combinations of wall, elapsed and wake. Only wall and
 elapsed affect the returned static name. The library's NAMES strings
 are used solely to intern the IDs returned by K.
+
+A development mutation changed the opcode advance to zero. On the first
+application fixture it stopped making progress. I terminated that one
+scratch process after more than two minutes. Its interrupted run is not
+evidence of a rejection. The checker now runs the lone FormatDate call
+before application plans. Its operand would itself require a multi-byte
+operand as an opcode, so the faulty reader reaches a truncated operation
+and gives the wrong answer without hanging. The same vectors still run.

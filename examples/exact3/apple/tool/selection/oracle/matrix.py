@@ -34,7 +34,10 @@ def checker():
     sites_bad[26]=1;
     if(laser_at_selection_image_control_hit((LaserSliceU32){sites_bad,36},(LaserMutSliceU32){short_dst,1},&id) || id!=3) return 1;
     """)
-    for r in rows():
+    # Start with a lone Call whose operand is itself a multi-byte
+    # opcode. Loss of opcode advancement then produces a wrong result
+    # before a zero-width instruction can stall the defective reader.
+    for r in sorted(rows(), key=lambda row: row.get("link_case") != "code-4"):
         if "link_case" in r or "opener" in r:
             lines.extend(link_tests.comparison(r))
             continue
