@@ -63,3 +63,11 @@ algorithms, each ordered field and exact work. Three-arm replay passed
 The replay allocates 188,416 bytes of fixed workspace. An explicit
 1 MiB link stack passes the same vectors. Header-only drops and renames
 are distinct from the typed callback, which still needs a caller.
+
+[observed] Shape tables store eight words per node in preorder. A variant
+payload is a synthetic row excluded from nesting depth. Both parsing and
+skipping use explicit stacks. 264 schema and seven skip vectors passed on
+all three arms, including duplicate fields at each requested depth,
+64/65 nesting, zero-width item work and early short-input refusal.
+The sibling lookup is linear. Large schemas with many distinct tags can
+therefore cost quadratic work compared to the reference tag index.

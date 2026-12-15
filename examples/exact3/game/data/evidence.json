@@ -4,7 +4,7 @@
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "command": "./check.sh",
   "passed": true,
-  "source_sha256": "5e4c9fcd865cc7dbfc5dd953fb73fe88365ca0b74ccfcda4d9d21ce398a8f63f",
+  "source_sha256": "3862e83c7e96fdbde5520e0e0d8a0983a6dd1cf474df5fb852ae45b75c07f13d",
   "stock": {
     "command": "cargo test -p exact-game-data --offline --locked",
     "passed": 55
@@ -18,16 +18,16 @@
         "node oracle/wasm.mjs"
       ],
       "native64": {
-        "approved": 266,
-        "residual": 221,
+        "approved": 298,
+        "residual": 284,
         "ok": true
       },
       "wasm32": {
-        "approved": 266,
-        "residual": 221,
+        "approved": 298,
+        "residual": 284,
         "ok": true
       },
-      "wasm_tests": 43
+      "wasm_tests": 45
     },
     "2": {
       "commands": [
@@ -44,13 +44,14 @@
         "sip": 300,
         "list": 8,
         "fields": 256,
-        "cap": 5
+        "cap": 5,
+        "work": 4
       },
-      "count": 4897,
+      "count": 4901,
       "vector_sha256": "a8e387f043740acda656ad3d3ae62ba68219b47f4aa778b4678939f7377d8929",
-      "native_tests": 43,
+      "native_tests": 45,
       "differential": 26,
-      "mutants": 27
+      "mutants": 29
     },
     "3": {
       "commands": [],
