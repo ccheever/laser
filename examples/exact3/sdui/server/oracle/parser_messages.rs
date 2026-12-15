@@ -22,11 +22,18 @@ fn parser_messages() {
         (221, 0, "x}".into()),
         (226, 0, "a & b".into()),
         (227, 0, r"a \\ b".into()),
+        (121, 0, "x^}".into()),
+        (126, 0, "x_&".into()),
+        (127, 0, r"x^\\".into()),
+        (213, 0, r"\end{x}".into()),
+        (305, 0, "x^2".repeat(100)),
+        (11, 0, r"\begin{\text{M}\alpha}".into()),
     ]
     .into_iter()
     .enumerate()
     {
         let e = compile_tex_to_wire(&input).unwrap_err();
+        let input = if code == 11 { "Mα".to_string() } else { input };
         test(
             "texmsg",
             i,

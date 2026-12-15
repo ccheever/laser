@@ -2,7 +2,7 @@
 from pathlib import Path
 import os,re,subprocess,sys,tempfile
 suites={
-    "sdk":"url","diagram":"diagram kind scale angle diagramguard","diagnostics":"edit closest fields field schema fix","math":"tex rule",
+    "sdk":"url","diagram":"diagram kind scale angle diagramguard","diagnostics":"edit closest fields field schema fix","math":"tex rule rulelimit",
     "template":"session stream init preset","push":"ring resume snapshot override publish",
     "demo":"demo artifact demoguard","expr_parser":"formula","jsonl":"cell line","example":"query host",
     "manifest":"manifest","lower":"tree","contract_screen":"plan","demo_screen":"showcase frames frameguard",

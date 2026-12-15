@@ -33,7 +33,7 @@ fn ss_check_math(s: Slice[u8],code: u32,wire: Slice[u8],rule: bool) -> bool:
 	else:
 		result=ss_compile_tex_to_wire(s:,edit dst: dst.as_mut_slice())
 	if as_u32(result)!=code: return false
-	if code!=0: return true
+	if code!=0 and code!=11: return true
 	if as_u32(result>>32)!=wire.len: return false
 	return base_compare(a: dst.as_slice().take(wire.len),b: wire)==0
 
@@ -534,3 +534,19 @@ fn ss_check_frames(mode: u32,section: Slice[u8],rev,clicks: u32,unknown,present:
 	let r=ss_demo_frames(mode:,section:,revision: rev,clicks:,unknown:,present:,client:,seq:,edit pool: pool.as_mut_slice(),edit meta: meta.as_mut_slice(),edit slots: slots.as_mut_slice(),edit init: init.as_mut_slice(),edit skeleton: sk.as_mut_slice(),edit done: last.as_mut_slice(),edit dst: dst.as_mut_slice())
 	if meta[3]!=id or meta[6]!=as_u64(a.len) or meta[7]!=as_u64(b.len) or r!=(as_u64(c.len)<<32): return false
 	return sw_eq(b: init.as_slice(),p: 0,text: a) and sw_eq(b: sk.as_slice(),p: 0,text: b) and sw_eq(b: dst.as_slice(),p: 0,text: c)
+
+fn ss_check_rule_limit(n,count,width,x: u32,expected: Slice[u8]) -> bool:
+	var src: FixedArray[u8,66000]=fixed_new()
+	var buf: FixedArray[u8,65536]=fixed_new()
+	var c=sw_io()
+	c.p=8
+	for i in 0..<count:
+		let _=sw_put(edit b: src.as_mut_slice(),edit c:,x: as_u64(width),n: 4)
+		let _=sw_put(edit b: src.as_mut_slice(),edit c:,x: as_u64(n),n: 4)
+		if n!=0:
+			let _=sw_put(edit b: src.as_mut_slice(),edit c:,x: as_u64(x),n: 4)
+			c.p+=8*n-4
+	let r=ss_lower_math_rules_to_vector(s: src.as_slice().take(c.p),edit dst: buf.as_mut_slice())
+	if expected.len==0: return as_u32(r)==0
+	let size=ss_rule_message(status: r,edit dst: buf.as_mut_slice())
+	return as_u32(r)!=0 and size==expected.len and sw_eq(b: buf.as_slice(),p: 0,text: expected)
