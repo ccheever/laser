@@ -5,7 +5,7 @@ apple/stamp/src/fs_confined.rs,204,src,untouched,0,,Rust reference
 apple/stamp/src/gesture.rs,32,src,untouched,0,,Rust reference
 apple/stamp/src/host_manifest.rs,436,src,untouched,0,,Rust reference
 apple/stamp/src/lib.rs,146,src,untouched,0,,Rust reference
-apple/stamp/src/manifest_impact.rs,47,src,untouched,0,,Rust reference
+apple/stamp/src/manifest_impact.rs,47,src,partial,1,manifest_impact.lsrk,Four tables and digest. Rust owns serde derives. Full crate comparison pending.
 apple/stamp/src/plist.rs,794,src,untouched,0,,Rust reference
 apple/stamp/src/publication.rs,87,src,untouched,0,,Rust reference
 apple/stamp/src/stamp.rs,462,src,untouched,0,,Rust reference

@@ -41,3 +41,5 @@ Use u32 indices and u64 byte totals. K writers return an ordinary refusal or req
 ## Checks
 
 Run `./check.sh` with the port environment and RUST_TREE pointing at the pinned Exact3 source. Run `./check.sh bench` for alternating pairs of optimized manifest lookups, comparing identical answers and reporting elapsed time and process peak RSS. Timing is descriptive. Shipping Rust remains in place.
+
+The manifest slice has 141 lines of Rust oracle and 62 lines of adapter Rust plus the 42-line overlay script. The scaffolding is excluded from coverage. The portable replay uses committed vectors, while the default check also links the Rust crate and compares freshly harvested answers.
