@@ -18,12 +18,12 @@
       "node oracle/wasm.mjs $TMPDIR/resources.wasm"
     ],
     "native64": {
-      "approved": 330,
-      "residual": 109
+      "approved": 354,
+      "residual": 130
     },
     "wasm32": {
-      "approved": 330,
-      "residual": 109
+      "approved": 354,
+      "residual": 130
     },
     "wasm_runtime": {
       "calls": 459
@@ -35,14 +35,19 @@
       "$LASER test $TMPDIR/replay.lsrk --json --pilot-fuel 200000000",
       "$LASER test $TMPDIR/fault.lsrk --json --pilot-fuel 200000000"
     ],
-    "passed": 284,
+    "passed": 286,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "mutations_refused": 6,
+    "mutations_refused": 7,
     "faults": [
+      [
+        "code==6:",
+        "code==16:",
+        "projection_decisions()"
+      ],
       [
         "control==2",
         "control==3",

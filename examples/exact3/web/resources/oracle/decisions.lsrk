@@ -1,4 +1,4 @@
-pub fn test_web_resources_decisions() -> bool:
+pub fn test_web_resources_projection_decisions() -> bool:
 	facets no_gc, fuel
 	var dst: FixedArray[u8,64]=fixed_new()
 	if web_resource_failure(code: 6, edit dst: dst.as_mut_slice())!=28: return false
@@ -30,3 +30,21 @@ pub fn test_web_resources_queries() -> bool:
 	if web_resource_turn_query(known: 16383, answers: 10240)!=17: return false
 	if web_resource_turn_query(known: 33554431, answers: 0)!=0: return false
 	return web_resource_turn_query(known: 33554431, answers: 16777216)==1
+
+pub fn test_web_resources_property() -> bool:
+	facets no_gc, fuel
+	if web_resource_property(id: 17, tag: b"button", unreachable_destructive: 0, split: 0, owned: 0, defaulted: 0, modal: 0, head: 0, outlet: 0, pane: 0, joined: 0, dev_router: 0, navigate: 0, controlled: 0, native_view: 0, list_node: 0, heading: 0, dataset: 0)!=0: return false
+	if web_resource_property(id: 17, tag: b"select", unreachable_destructive: 0, split: 0, owned: 0, defaulted: 0, modal: 0, head: 0, outlet: 0, pane: 0, joined: 0, dev_router: 0, navigate: 0, controlled: 0, native_view: 0, list_node: 0, heading: 0, dataset: 0)!=1: return false
+	if web_resource_property(id: 17, tag: b"select", unreachable_destructive: 0, split: 0, owned: 0, defaulted: 0, modal: 0, head: 0, outlet: 0, pane: 0, joined: 0, dev_router: 0, navigate: 0, controlled: 1, native_view: 0, list_node: 0, heading: 0, dataset: 0)!=0: return false
+	if web_resource_property(id: 60, tag: b"a", unreachable_destructive: 0, split: 0, owned: 0, defaulted: 0, modal: 1, head: 0, outlet: 0, pane: 0, joined: 0, dev_router: 0, navigate: 0, controlled: 0, native_view: 0, list_node: 0, heading: 0, dataset: 0)!=2: return false
+	if web_resource_property(id: 60, tag: b"a", unreachable_destructive: 0, split: 1, owned: 0, defaulted: 0, modal: 1, head: 0, outlet: 0, pane: 0, joined: 0, dev_router: 0, navigate: 0, controlled: 0, native_view: 0, list_node: 0, heading: 0, dataset: 0)!=0: return false
+	if web_resource_property(id: 51, tag: b"div", unreachable_destructive: 0, split: 0, owned: 0, defaulted: 0, modal: 0, head: 0, outlet: 1, pane: 1, joined: 1, dev_router: 0, navigate: 0, controlled: 0, native_view: 0, list_node: 0, heading: 0, dataset: 0)!=4: return false
+	if web_resource_property(id: 51, tag: b"div", unreachable_destructive: 0, split: 0, owned: 0, defaulted: 0, modal: 0, head: 0, outlet: 0, pane: 1, joined: 1, dev_router: 0, navigate: 0, controlled: 0, native_view: 0, list_node: 0, heading: 0, dataset: 0)!=1: return false
+	if web_resource_property(id: 0, tag: b"div", unreachable_destructive: 0, split: 0, owned: 0, defaulted: 0, modal: 0, head: 0, outlet: 0, pane: 0, joined: 0, dev_router: 0, navigate: 0, controlled: 0, native_view: 0, list_node: 0, heading: 0, dataset: 1)!=6: return false
+	if web_resource_property(id: 0, tag: b"div", unreachable_destructive: 0, split: 0, owned: 0, defaulted: 0, modal: 0, head: 0, outlet: 0, pane: 0, joined: 0, dev_router: 0, navigate: 0, controlled: 0, native_view: 0, list_node: 0, heading: 0, dataset: 0)!=5: return false
+	if web_resource_property(id: 15, tag: b"progress", unreachable_destructive: 0, split: 0, owned: 0, defaulted: 0, modal: 0, head: 0, outlet: 0, pane: 0, joined: 0, dev_router: 0, navigate: 0, controlled: 0, native_view: 0, list_node: 0, heading: 0, dataset: 0)!=1: return false
+	if web_resource_property(id: 15, tag: b"progress", unreachable_destructive: 0, split: 0, owned: 0, defaulted: 0, modal: 0, head: 1, outlet: 0, pane: 0, joined: 0, dev_router: 0, navigate: 0, controlled: 0, native_view: 0, list_node: 0, heading: 0, dataset: 0)!=3: return false
+	if web_resource_property(id: 21, tag: b"h2", unreachable_destructive: 0, split: 0, owned: 0, defaulted: 0, modal: 0, head: 0, outlet: 0, pane: 0, joined: 0, dev_router: 0, navigate: 0, controlled: 0, native_view: 0, list_node: 0, heading: 1, dataset: 0)!=1: return false
+	if web_resource_property(id: 68, tag: b"button", unreachable_destructive: 1, split: 0, owned: 0, defaulted: 0, modal: 0, head: 0, outlet: 0, pane: 0, joined: 0, dev_router: 0, navigate: 0, controlled: 0, native_view: 0, list_node: 0, heading: 0, dataset: 0)!=1: return false
+	if web_resource_property(id: 264, tag: b"div", unreachable_destructive: 0, split: 0, owned: 0, defaulted: 0, modal: 0, head: 0, outlet: 0, pane: 0, joined: 0, dev_router: 0, navigate: 0, controlled: 0, native_view: 0, list_node: 1, heading: 0, dataset: 0)!=1: return false
+	return true

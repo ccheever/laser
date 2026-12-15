@@ -65,4 +65,6 @@ for (const [kind,n,f,data] of rows("regions")) {
     const args=pack(["subject","[A]","[B]","v1",f&2?"[v1,x1]":"v1","item{3}","13"])
     replay("region",[+kind,+n,+f,args],Buffer.from(data),data.startsWith("!")?-4:data.length)
 }
+for (const [code,parts,value] of rows("fragments"))
+    replay("fragment",[+code,pack(parts.split("|"))],Buffer.from(value))
 console.log(JSON.stringify({calls}))

@@ -78,3 +78,34 @@ def install(body,patch):
         }
 """)
     return body
+
+def order(body,patch):
+    body=patch(body,'    let live_styles: Vec<String>', '    if census.control_paint', """
+        let ids:Vec<u32>=live_style_pairs.iter().map(|(id,_)|(*id).into()).collect();
+        let mut order=vec![0;ids.len()];
+        let count=web_resource_style_order(&ids,&mut order).unwrap();
+        assert_eq!(count,ids.len() as i64);
+        let live_styles:Vec<String>=order.into_iter()
+            .map(|idx|std::mem::take(&mut live_style_pairs[idx as usize].1)).collect();
+    """).replace('live_style_pairs.sort_by_key(|(style_id, _)| *style_id);','')
+    body=patch(body,'        if props::stepped_range(plan, id)', '        let mut choice', """
+        let stepped=props::stepped_range(plan,id);
+        let range=kind.as_deref()==Some("range");
+        if stepped || range {
+            let mut minimum=if stepped { format!("min:{}",props::range_min(plan,id,scope)?) } else { String::new() };
+            let data=pack(&attrs.iter().map(String::as_str).collect::<Vec<_>>());
+            let mut order=vec![0;attrs.len()+1];
+            let count=web_resource_attribute_order(stepped as u8,range as u8,&data,&mut order).unwrap();
+            attrs=order.into_iter().take(usize::try_from(count).unwrap()).map(|id|{
+                if id==0 { std::mem::take(&mut minimum) }
+                else { std::mem::take(&mut attrs[(id-1) as usize]) }
+            }).collect();
+        }
+    """)
+    body=patch(body,'                let inner = match region.kind {', '                .in_region(id as u32);', """
+                let kind=match region.kind {RegionKind::Each=>1,RegionKind::Match=>2,_=>0};
+                let bind=web_resource_frame(kind,n.try_into().unwrap(),subject.as_bytes()).unwrap();
+                let inner=scope.with((bind&1!=0).then(||v.clone()),
+                    if bind&2!=0 { index.clone() } else { None },bind&4!=0)
+    """)
+    return body

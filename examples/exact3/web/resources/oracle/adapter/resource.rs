@@ -92,3 +92,10 @@ fn pack(args: &[&str]) -> Vec<u8> {
 pub(crate) fn resource_failure(code: u32) -> String {
     draft(96, |dst| web_resource_failure(code, dst).unwrap()).unwrap()
 }
+
+fn fragment(code: u32, args: &[&str]) -> Checked<String> {
+    let fields = pack(args);
+    draft(fields.len() + 64, |dst| {
+        web_resource_fragment(code, &fields, dst).unwrap()
+    })
+}

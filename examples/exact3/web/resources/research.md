@@ -38,3 +38,34 @@ A grouped edit parameter made dst read-only. Spelling out both modes
 fixed the diagnostic. The initial standalone sanitize staging also used
 a literal backslash-n for the export boundary. Matching an actual newline
 fixed the extraction. Neither change touched shared source.
+
+## Nodes and query order
+
+An eager array of booleans is insufficient when the provider can itself
+trigger admission. K asks for the next turn and publication fact using
+a pair of bit sets. The provider retains the plan and the replies.
+The negative path can now stop before an unrelated provider runs.
+Some single-node facts in the adapter are still collected eagerly.
+Provider calls and callbacks need integrated comparison to establish
+that all census side effects occur in order.
+
+The K ordinal tables operate on original strings without looking for
+delimiters inside an expression. Each fragment template is committed.
+The Rust oracle compiles the original format strings with marker arguments
+that contain a placeholder and a multibyte character. One anchor initially
+matched the separator in params.join rather than the following format
+literal. Selecting the second string at that site fixed the harness.
+A duplicated test name caused LSR0102 before execution. The renamed
+test and the new query test both passed in the 286-case run.
+
+The initial independent mutation at decisions.lsrk line 12 changed
+the conjunction in the select test to disjunction and survived. A button
+and a select both have six bytes. The new checks include both tags with
+the Value property. This is a real missing negative case.
+
+The isolated graph imports WebScope from the frozen types file.
+There is no second declaration. Local helpers implement hook uniqueness,
+in-place replacement, percent encoding, stable order and projection of
+the kernel's heading role and level. The Rust bridge still checks the
+values before K consumes them. Shared base 006 owns UTF-8 validation,
+JSON string quoting, hexadecimal digits and decimal formatting.

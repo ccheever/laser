@@ -1,5 +1,5 @@
 from pathlib import Path as P
-import script, regions
+import script, regions, shards, plans
 import os, sys, json, platform, subprocess, shutil, re, shlex
 env=os.environ
 work=P(env['TMPDIR'])
@@ -89,6 +89,9 @@ def main():
         harvest()
         script.harvest(work,run,mode)
         regions.harvest(work,run,mode)
+        shards.harvest(work,run,mode)
+        if mode in ('plans','integrate'):
+            stage['reference']=plans.collect(mode=='plans')
     if mode!='replay':
         for target in ['native64','wasm32']:
             result=json.loads(run(laser,'verify',src,'--target='+target,'--lean','--json'))
@@ -102,29 +105,24 @@ def main():
     if mode=='bench':
         shutil.copy('oracle/bench.rs',work)
         run('rustc','--edition=2021','-O',work/'bench.rs','-L',work,'-lstatic=resources','-o',work/'bench')
-        samples=run(work/'bench')
+        samples=run('python3','-B','oracle/rss.py',work/'bench')
         print(samples)
         P('baseline.txt').write_text(samples)
         return
-    if mode=='integrate':
-        stage=report['integration']={'commands':[]}
-        try:
-            run('python3','-B','oracle/adapter/install.py')
-        finally:
-            if P('integration.json').exists(): stage.update(json.loads(P('integration.json').read_text()))
     stage=report['rung2']={'commands':[]}
     replay=work/'replay.lsrk'
-    cases=list(tests())+list(script.cases(lit))+list(regions.cases(lit))
+    cases=list(tests())+list(script.cases(lit))+list(regions.cases(lit))+list(shards.cases(lit))+list(plans.cases(lit))
     for file in sorted(P('oracle').glob('*.lsrk')):
         cases.extend('pub fn test_web_'+t for t in file.read_text().split('pub fn test_web_')[1:])
     replay.write_text(body+'\n'+'\n'.join(cases))
+    stage['vectors']={f.stem:len(f.read_text().splitlines()) for f in sorted(P('oracle').glob('*.tsv'))}
     result=json.loads(run(laser,'test',replay,'--json','--pilot-fuel','200000000'))
     assert result['ok'] and result['passed']==len(cases) and result['arms']==['native-o3','native-asan-ubsan','pilot']
     stage.update(passed=result['passed'],arms=result['arms'])
     print(result,flush=True)
     if mode=='replay': return
     bad=work/'fault.lsrk'
-    faults=[('code==6:', 'code==16:', 'decisions()'),('control==2','control==3','nodes()'),('hit!=n','hit==n','each_3'),('level>6','level>=6','heading()'),
+    faults=[('tag.len==6 and tag.eq_at','tag.len==6 or tag.eq_at','property()'),('code==31: return web_expr_print','code==99: return web_expr_print','fragment_31'),('code==6:', 'code==16:', 'projection_decisions()'),('control==2','control==3','nodes()'),('hit!=n','hit==n','each_3'),('level>6','level>=6','heading()'),
             ('b==126','b==127','substitute_5'),('flags>7','flags>=7','region_15'),('order[prev]<=order[i]','order[prev]<order[i]','view_rows')]
     changed=body
     selected=[]
@@ -137,6 +135,13 @@ def main():
     assert not rejected['ok'] and rejected['failed']==len(faults),rejected
     stage['mutations_refused']=len(faults)
     stage['faults']=faults
+    if mode=='integrate':
+        stage=report['integration']={'commands':[]}
+        try:
+            run('python3','-B','oracle/adapter/install.py')
+        finally:
+            if P('integration.json').exists(): stage.update(json.loads(P('integration.json').read_text()))
+
 
 try:
     main()
@@ -144,4 +149,4 @@ except Exception as e:
     report['failure']=str(e)
     raise
 finally:
-    if mode in ('check','harvest','integrate'): P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+    if mode in ('check','harvest','integrate','plans'): P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')

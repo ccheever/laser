@@ -1,0 +1,133 @@
+// Resource node fragments. Argument order follows each comment.
+// This table is data in the K library. The oracle independently expands
+// the original format calls on marker strings and checks every byte.
+@export_abi
+pub fn web_resource_fragment(code: u32, args: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	// id
+	if code==0: return web_expr_print(form: b"{key:'n{0}',keep:1}", args:, edit dst:)
+	// marker
+	if code==1: return web_expr_print(form: b"'data-exact-pointer':{0}", args:, edit dst:)
+	// mode
+	if code==2: return web_expr_print(form: b",mode:{0}", args:, edit dst:)
+	// mode
+	if code==3: return web_expr_print(form: b"'data-exact-mode':{0}", args:, edit dst:)
+	// value
+	if code==4: return web_expr_print(form: b",pins:{0}", args:, edit dst:)
+	// ink, fallback
+	if code==5: return web_expr_print(form: b"color:var({0},{1});", args:, edit dst:)
+	// value
+	if code==6: return web_expr_print(form: b"({0}==='modal'||{0}==='sheet'||{0}==='fullscreen')", args:, edit dst:)
+	// is_modal
+	if code==7: return web_expr_print(form: b"'data-route-modal':{0}?'':null", args:, edit dst:)
+	// is_modal
+	if code==8: return web_expr_print(form: b"role:{0}?'dialog':null", args:, edit dst:)
+	// is_modal
+	if code==9: return web_expr_print(form: b"'aria-modal':{0}?'true':null", args:, edit dst:)
+	// index
+	if code==10: return web_expr_print(form: b",scrollFrame:items[{0}][0]", args:, edit dst:)
+	// value, outlet
+	if code==11: return web_expr_print(form: b",inert:{0}!=={1}", args:, edit dst:)
+	// value, outlet
+	if code==12: return web_expr_print(form: b"'data-route-top':{0}==={1}", args:, edit dst:)
+	// value
+	if code==13: return web_expr_print(form: b"'data-route-modal':{0}", args:, edit dst:)
+	// width
+	if code==14: return web_expr_print(form: b"'data-route-list':splitActive?'{0}':''", args:, edit dst:)
+	// value, outlet
+	if code==15: return web_expr_print(form: b"{0}!=={1}", args:, edit dst:)
+	// id
+	if code==16: return web_expr_print(form: b"'data-exact-control':'{0}'", args:, edit dst:)
+	// marker
+	if code==17: return web_expr_print(form: b"'data-exact-layout':'{0}'", args:, edit dst:)
+	// selection
+	if code==18: return web_expr_print(form: b",selection:()=>{0}", args:, edit dst:)
+	// selection
+	if code==19: return web_expr_print(form: b"'data-selection':{0}", args:, edit dst:)
+	// id_expr
+	if code==20: return web_expr_print(form: b"'data-site':{0}", args:, edit dst:)
+	// action_idx, pass
+	if code==21: return web_expr_print(form: b"$f[{0}]({1});", args:, edit dst:)
+	// press
+	if code==22: return web_expr_print(form: b"(($ids)=>{0})($ids.slice())", args:, edit dst:)
+	// id, children
+	if code==23: return web_expr_print(form: b"[{tag:'option',key:'b{0}'+k,attrs:{'data-control-blank':'',role:'none',hidden:'',disabled:''},text:''},...{1}]", args:, edit dst:)
+	// top
+	if code==24: return web_expr_print(form: b"'data-route-top':children.some(row=>{0})", args:, edit dst:)
+	// children, enabled, estimate
+	if code==25: return web_expr_print(form: b"viewportStyleRows({0},({1})?'content-visibility:auto;contain-intrinsic-size:auto '+({2})+'px;flex-shrink:0;':'')", args:, edit dst:)
+	// children, enabled, estimate
+	if code==26: return web_expr_print(form: b"{0}.map(row=>({...row,attrs:{...row.attrs,style:(row.attrs.style||'')+(({1})?'content-visibility:auto;contain-intrinsic-size:auto '+({2})+'px;flex-shrink:0;':'')}}))", args:, edit dst:)
+	// id, key, outlet, children
+	if code==27: return web_expr_print(form: b"...routeSplitView('s{0}'+k,{1}==={2}||splitActive&&routeSplitMedia.matches,shown=>{3})", args:, edit dst:)
+	// children
+	if code==28: return web_expr_print(form: b"children:{0}", args:, edit dst:)
+	// row
+	if code==29: return web_expr_print(form: b"return {0}", args:, edit dst:)
+	// row, children
+	if code==30: return web_expr_print(form: b"((children)=>({0}))({1})", args:, edit dst:)
+	// id, row
+	if code==31: return web_expr_print(form: b"{tag:'form',key:'f{0}'+k,attrs:{novalidate:''},children:[{1}]}", args:, edit dst:)
+	// v
+	if code==32: return web_expr_print(form: b"{0}[0]", args:, edit dst:)
+	// subject
+	if code==33: return web_expr_print(form: b"{0}.map((v,i)=>[v,i])", args:, edit dst:)
+	// v, x
+	if code==34: return web_expr_print(form: b"[{0},{1}]", args:, edit dst:)
+	return -3
+
+// A permutation keeps String ownership on the provider side. Equal
+// style IDs retain binding order, including the last declaration.
+@export_abi
+pub fn web_resource_style_order(ids: Slice[u32], edit order: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if ids.len>order.len: return -1
+	for i in 0..<ids.len:
+		var j=i
+		while j>0:
+			let prev=order[j-1]
+			if ids[prev]<=ids[i]: break
+			order[j]=prev
+			j-=1
+		order[j]=i
+	return as_i64(ids.len)
+
+// One-based indices reference original attributes. Index zero inserts
+// the admitted minimum. Only a leading property name can move a value.
+@export_abi
+pub fn web_resource_attribute_order(stepped, range: u8, fields: Slice[u8], edit order: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if stepped>1 or range>1: return -3
+	var pos: u32=0
+	if stepped==1:
+		if order.len==0: return -1
+		order[0]=0
+		pos+=1
+	for pass in 0..<2:
+		if pass==1 and range==0: break
+		var at: u32=0
+		var i: u32=0
+		while at<fields.len:
+			if fields.len-at<4: return -3
+			let n=fields.read_u32_le(at)
+			at+=4
+			if n>fields.len-at: return -3
+			if pass==0 and base_validate(fields.tail(at).take(n))!=as_u64(n): return -2
+			let skip=stepped==1 and n>=4 and fields.eq_at(at,b"min:")
+			let later=range==1 and n>=6 and fields.eq_at(at,b"value:")
+			at+=n
+			i+=1
+			if skip or later!=(pass==1): continue
+			if pos==order.len: return -1
+			order[pos]=i
+			pos+=1
+	return as_i64(pos)
+
+// Each owns both bindings. Only the first match arm binds the subject.
+// The failure projection is different from an option on an arbitrary row.
+@export_abi
+pub fn web_resource_frame(kind, arm: u32, subject: Slice[u8]) -> u8:
+	if kind==1: return 3
+	if kind!=2 or arm!=0: return 0
+	if subject.len>=8 and subject.eq_at(subject.len-8,b".failure"): return 5
+	return 1
