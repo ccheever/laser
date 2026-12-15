@@ -166,3 +166,29 @@ pub fn gc_registration_read_rows(shape: Slice[u8], caps: Slice[u32], count: u32,
 	else:
 		if store_run and (r.code==1 or r.code==2): r.at+=12
 	return r
+
+// A saved column can impose ordering, validation and normalization
+// beyond its Shape. Plan the run without reading the payload. Only the
+// registered codec may consume those bytes, in their original order.
+@export_abi
+pub fn gc_registration_plan_rows(count: u32, remaining, payload, offset: u64, edit run: Slice[u8]) -> GDReader:
+	facets no_gc, fuel
+	certify no_alloc
+	var r=gd_reader()
+	if count==0:
+		if remaining!=0:
+			let bad=gd_error(edit r:, code: 2, at: 0, why: 7)
+		return r
+	// Saturation preserves both the u32 count comparison and the
+	// allocation ceiling. The entire input need not fit a K slice.
+	var available: u32=4294967295
+	if remaining<4294967295: available=as_u32(remaining)
+	let budget=gc_schema_run_budget(count:, remaining: available, payload:, offset:)
+	if budget.code!=0: return budget
+	if run.len<12:
+		let full=gd_error(edit r:, code: 8, at: 0, why: 0)
+		return r
+	let first=gd_put(edit dst: run, at: 0, kind: 3, bits: 1)
+	let end=gd_put(edit dst: run, at: first, kind: 3, bits: 0)
+	r.written=gd_put(edit dst: run, at: end, kind: 3, bits: as_u64(count))
+	return r

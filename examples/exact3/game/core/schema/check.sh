@@ -6,6 +6,7 @@ export LASER="$(command -v "$LASER")" LASER_LEAN_CHECK="$(command -v "$LASER_LEA
 mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
 export CARGO_TARGET_DIR="$(realpath "$CARGO_TARGET_DIR")" LASER_CACHE_DIR="$(realpath "$LASER_CACHE_DIR")"
 export PYTHONDONTWRITEBYTECODE=1
+export CARGO_PROFILE_RELEASE_LTO=false
 if [[ ${1:-check} != build ]]; then
     export RUST_TREE="$(realpath "${RUST_TREE:?}")"
 fi

@@ -412,3 +412,54 @@ pub fn test_gc_schema_stop_bad_row() -> bool:
 	if flag.code!=2 or flag.at!=12 or flag.why!=1 or flag.written!=0: return false
 	let opt=gc_registration_read_rows(shape: b"\x0e\x01", caps: caps.as_slice(), count: 2, src: b"\x02\x03", store_run: true, payload: 128, offset: 64, edit nodes: nodes.as_mut_slice(), edit scratch: dst.as_mut_slice())
 	return opt.code==2 and opt.at==12 and opt.why==1 and opt.written==0
+
+pub fn test_gc_schema_resource_read() -> bool:
+	var rows: FixedArray[u64, 16]=fixed_new()
+	var table: FixedArray[u32, 32]=fixed_new()
+	rows[1]=100
+	rows[3]=1
+	rows[4]=3
+	rows[5]=5
+	rows[6]=1
+	rows[7]=1
+	rows[8]=2
+	rows[9]=9
+	rows[10]=2
+	rows[11]=1
+	rows[12]=5
+	rows[13]=5
+	let ok=gc_schema_new(hz: 60, page_rows: 64, rows: rows.as_slice(), text: b"LRD", makers: 0, edit table: table.as_mut_slice())
+	if ok.code!=0 or ok.resources!=1 or ok.columns!=1: return false
+	rows[4]=4
+	let look=gc_schema_new(hz: 60, page_rows: 64, rows: rows.as_slice(), text: b"LRD", makers: 0, edit table: table.as_mut_slice())
+	return look.code==6 and look.first==2 and look.second==3
+
+pub fn test_gc_schema_run_plan() -> bool:
+	var run: FixedArray[u8, 12]=fixed_new()
+	run[4]=99
+	let none=gc_registration_plan_rows(count: 0, remaining: 0, payload: 0, offset: 64, edit run: run.as_mut_slice())
+	if none.code!=0 or none.written!=0: return false
+	let extra=gc_registration_plan_rows(count: 0, remaining: 1, payload: 0, offset: 64, edit run: run.as_mut_slice())
+	if extra.code!=2 or extra.why!=7 or extra.at!=0 or extra.written!=0: return false
+	let budget=gc_registration_plan_rows(count: 65, remaining: 520, payload: 32768, offset: 64, edit run: run.as_mut_slice())
+	if budget.code!=2 or budget.why!=10 or budget.at!=12 or budget.written!=0: return false
+	var small: FixedArray[u8, 11]=fixed_new()
+	let short=gc_registration_plan_rows(count: 1, remaining: 1, payload: 64, offset: 64, edit run: small.as_mut_slice())
+	if short.code!=8 or short.written!=0 or run[4]!=99: return false
+	let few=gc_registration_plan_rows(count: 65, remaining: 64, payload: 64, offset: 64, edit run: run.as_mut_slice())
+	if few.code!=2 or few.why!=9 or few.at!=12 or few.written!=0: return false
+	let ok=gc_registration_plan_rows(count: 258, remaining: 258, payload: 64, offset: 64, edit run: run.as_mut_slice())
+	if ok.code!=0 or ok.written!=12 or not run.as_slice().eq_at(0,b"\x01\x00\x00\x00\x00\x00\x00\x00\x02\x01\x00\x00"): return false
+	let wide=gc_registration_plan_rows(count: 65, remaining: 4294967296, payload: 32768, offset: 64, edit run: run.as_mut_slice())
+	return wide.code==0 and wide.written==12 and run[8]==65 and run[9]==0
+
+// A second read would replace the invalid row with end-of-input.
+pub fn test_gc_schema_stop_bad_container() -> bool:
+	var nodes: FixedArray[u64, 16]=fixed_new()
+	var caps: FixedArray[u32, 2]=fixed_new()
+	var dst: FixedArray[u8, 5]=fixed_new()
+	caps[0]=GD_NONE
+	let text=gc_registration_read_rows(shape: b"\x0b", caps: caps.as_slice(), count: 2, src: b"\x01\x00\x00\x00\xff", store_run: true, payload: 64, offset: 64, edit nodes: nodes.as_mut_slice(), edit scratch: dst.as_mut_slice())
+	if text.code!=2 or text.at!=12 or text.why!=4 or text.written!=0: return false
+	let tag=gc_registration_read_rows(shape: b"\x10\x09\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", caps: caps.as_slice(), count: 2, src: b"\x05\x00\x00\x00", store_run: true, payload: 64, offset: 64, edit nodes: nodes.as_mut_slice(), edit scratch: dst.as_mut_slice())
+	return tag.code==5 and tag.ty==9 and tag.tag==5 and tag.written==0

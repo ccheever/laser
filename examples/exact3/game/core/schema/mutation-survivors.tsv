@@ -3,3 +3,6 @@ layouts.lsrk	15	<	<=	Exactly four remaining bytes consume the field tag and leav
 layouts.lsrk	30	<	<=	An array needs a child after its four length bytes. At equality the open stack fails the final check. Both paths return NONE and discard scratch.
 layouts.lsrk	33	<	<=	At exactly eight bytes only the record id fits. The following field count always fails. Both paths return NONE with unpublished scratch.
 rows.lsrk	104	false	true	The preceding unconditional while loop has no break. Every exit returns directly from the function. Its syntactic fallback cannot be reached.
+rows.lsrk	51	-	-%	Audit A11. Only a nonempty child list sets a pending count and enters it. Each completion decrements a positive count and immediately leaves the parent at zero. Wrapping and checked subtraction agree.
+rows.lsrk	75	r.code!=0	false	gd_blob returns length zero on every error. A zero length fits every u32 capacity. The common reader check at line 97 then returns the same error.
+rows.lsrk	86	r.code!=0	false	Both failing length readers return zero. The child exists in the decoded shape and a zero repeat cannot trigger the growing-list error. Line 97 rejects the same reader before traversal.
