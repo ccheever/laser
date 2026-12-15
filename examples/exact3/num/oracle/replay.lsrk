@@ -1,0 +1,4 @@
+@export_abi
+fn num_case(kind, param: u32, a, b: u64, s: Slice[u8]) -> bool:
+	if kind==0: return num_check_parse(s:, wide: a, narrow: b, status: param)
+	return false

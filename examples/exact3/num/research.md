@@ -1,0 +1,42 @@
+# exact-num port study
+
+[observed] The first slice accepted the same grammar as Rust on 10,000
+seeded strings. One K test passed all three arms. Removing uppercase E
+failed all three. One Lean site approved, none residual. The one-pass
+grammar borrows bytes and allocates nothing. It assumes no valid CSS
+number contains a non-ASCII byte. Measure parsing and printing together
+once the interface is complete.
+
+[observed] Original workspace command `cargo test --release -p exact-num
+--offline --locked` failed before compilation.
+
+```
+error: failed to get `ibex-bc` as a dependency of package `exact-js-ibex v0.1.0`
+unable to update https://github.com/expo/ibex3?branch=main#d0d501f0
+can't checkout from 'https://github.com/expo/ibex3': you are in the offline mode (--offline)
+```
+
+The isolated workspace in oracle/stock.sh keeps the package manifest,
+links the original sources and copies the workspace settings. All 17
+tests passed. No fetch needed. Initial driver builds hit
+`ar: illegal option -- D`, `requires panic strategy abort`, then
+`Unknown attribute kind (105)` reading LLVM 23 bitcode in Apple's
+LLVM 21. Compile emitted C with contraction disabled, archive via
+llvm-ar and match the Rust release profile including ThinLTO.
+
+[observed] Parser checkpoint. The reader from examples/decimal needed
+only local names and a private entry. The pin puts parsing in lib.rs.
+720,318 strings matched both widths on native64 and Wasm32, including
+all original seeds and loop counts. The 11 direct tests passed three
+arms and the first ten mutations failed. 20,000 additional CSS tuples
+and 20,000 basis-point inputs matched natively. Lean approved 124/216
+sites in the library. The slow reader's two fixed limb arrays avoid
+allocation. Output cursors count required bytes even after refusal.
+Partial bytes past the old cursor have no meaning on failure. Initial
+mutation script quoting produced a Python SyntaxError on line 13.
+Correcting the quotes allowed all ten checks to run.
+
+[observed] Date conversion and names match optimized Rust over 801,005
+days and all 19 strings. Negative remainders need an explicit correction.
+The upper 719,468 day values use release wrapping for the epoch shift.
+Checked debug Rust would panic there. No date allocation.
