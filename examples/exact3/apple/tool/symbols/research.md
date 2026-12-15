@@ -23,3 +23,10 @@ copy and a generated Debug escape table. The first ledger replay
 passed 442 cases per arm including Wasm. The Rust harness ran the
 19 original tests and two additional tests, with gate outputs reserved
 for the next slice.
+
+The forbidden reader keeps rule order for constant publication and
+sentinels while sorting charged names by group and key. A Y path can
+name a callable before its defining crate. Recording roles before
+charging prevents double counting. All 500 replays, including the
+19 tests' captured calls and all four projections of a Forbidden
+value, passed on the three native arms and Wasm.

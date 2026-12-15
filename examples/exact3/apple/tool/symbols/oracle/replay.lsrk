@@ -11,5 +11,8 @@ fn at_symbols_replay(op: u32, s: Slice[u8], x, y: u64, expected: Slice[u8]) -> b
 	if op==5: n=at_ledger_components(s:,edit dst: bytes.as_mut_slice())
 	if op==6: n=at_ledger_executable_bytes(s:,edit dst: bytes.as_mut_slice())
 	if op==7: n=at_ledger_check(s:,executable: x,bundle: y,edit dst: bytes.as_mut_slice())
+	if op==8: n=at_ledger_forbidden(s:,edit dst: bytes.as_mut_slice())
+	if op>=9 and op<=12: n=at_ledger_render(s:,mode: op-9,edit dst: bytes.as_mut_slice())
+	if op==13: n=at_ledger_constants(which: as_u32(x),edit dst: bytes.as_mut_slice())
 	if n!=as_i64(expected.len): return false
 	return at_symbols_eq(a: bytes.as_slice(),b: expected)

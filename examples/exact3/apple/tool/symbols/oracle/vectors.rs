@@ -129,3 +129,38 @@ fn extra_maps(){
     components(&m); executable_bytes(&m);
     check("α",&m,&[("b".into(),2),("c".into(),0),("swift".into(),35)].into(),38,42);
 }
+
+#[test]
+fn rules(){
+    let mut all=String::new();
+    let mut map="# Object files:\n".to_string();
+    let mut names=String::new();
+    for (group,keys) in lt::FORBIDDEN {
+        for key in *keys {
+            all+=&format!("{group} {key}\n");
+            map+=&format!("] /x/{key}-0123456789ABCDEF.o\n");
+            for ext in ["","x"] {
+                let n=format!("{key}{ext}");
+                names+=&format!("a\t2\t[0] __ZN{}{n}\n",n.len());
+            }
+        }
+    }
+    let mut sent=String::new();
+    for (group,frag) in lt::SENTINELS {
+        sent+=&format!("{group} {frag}\n");
+        names+=&format!("a\t1\t{frag}{frag}\na\t?\t{frag}\n");
+    }
+    for (i,v) in [lt::UNOWNED,lt::BUILD_PATHS,&all,&sent].iter().enumerate(){
+        record(13,&[],i as u64,0,v.as_bytes());
+    }
+    map+="] std-0123456789ABCDEg.o\n] std-0123456789ABCDE.o\n] std-0123456789ABCDEF0.o\n] std-0123456789ABCDEF\n# Symbols:\n";
+    map+=&names;
+    map+="a\t4\t__R!!\na\t7\t__R\na\t9\t__ZN17h0123456789abcdefE.42\na\t3\t__ZN17h0123456789ABCDEFZ\na\t4\t__RIC1xNvC5taffy0E\na\tF\t__RIC1xC5taffyE";
+    let f=forbidden(map.as_bytes());
+    f.findings(); f.copied_engine_findings(); f.named_only(); f.table();
+    Forbidden::default().table();
+    for s in ["__ZN17h0123456789abcdefE","__ZN17h0123456789abcdefE!", "__ZN17h0123456789abcdeE","__ZN17h0123456789abcdef0E",
+      "__ZN17h0123456789ABCDEFE", "__ZN17h0123456789abcdegE", "__ZN17h0123456789abcdefF", "__RC3std", "__RIC1xNvC3std0NvC5taffy0E", "__RIC1xC3stdNvC5taffy0E"] {
+        forbidden(format!("# Symbols:\na\tzz\t{s}").as_bytes());
+    }
+}

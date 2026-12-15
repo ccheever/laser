@@ -21,6 +21,7 @@ def build():
     source = "\n".join(Path(p).read_text() for p in Path("order").read_text().splitlines())
     (work/"symbols.lsrk").write_text(source)
     args = ["build","symbols.lsrk","--release","--lean","--static-lib","libsymbols.a","--emit-abi","abi"]
+    if sys.argv[1:]==["mutant"]: return source,None
     log = run([laser,*args])
     print(log[:500], flush=True)
     a,b = map(int,re.search(r"LEAN (\d+)/(\d+)",log).groups())
@@ -67,7 +68,7 @@ def main():
         from bench import bench
         return bench(run,work,tree,rust())
     file = Path("oracle/names.tsv")
-    if sys.argv[1:]!=["replay"]:
+    if sys.argv[1:] not in (["replay"],["mutant"]):
         flags=rust()
         actual = names(flags)
         rows=vectors(flags)
@@ -82,10 +83,13 @@ def main():
         tests.append(f"pub fn test_root_{i}() -> bool:\n\treturn at_ledger_rust_crate({literal(s.encode())})=={expected}\n")
     for i,line in enumerate(Path("oracle/vectors.tsv").read_text().splitlines()):
         op,x,y,data,expected=line.split("\t")
-        if int(op)>7: continue
         tests.append(f"pub fn test_vector_{i}() -> bool:\n\treturn at_symbols_replay(op: {op},s: {literal(bytes.fromhex(data))},x: {x},y: {y},expected: {literal(bytes.fromhex(expected))})\n")
     source+="\n"+Path("oracle/replay.lsrk").read_text()
     (work/"replay.lsrk").write_text(source+"\n"+"\n".join("@export_abi\n"+t for t in tests))
+    if sys.argv[1:]==["mutant"]:
+        run([laser,"build","replay.lsrk","--release","--lean","--target=wasm32","-o","suite.wasm"])
+        subprocess.run(["node","--wasm-max-mem-pages=256",str(Path("oracle/wasm.js").resolve()),str(len(tests))],cwd=work,timeout=4,check=True)
+        return
     log = run([laser,"test","replay.lsrk"])
     print(log[-300:])
     assert f"{len(tests)}/{len(tests)} passed" in log and "3-arm parity" in log
