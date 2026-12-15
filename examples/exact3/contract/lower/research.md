@@ -1066,3 +1066,41 @@ check again before publishing. The root also checks after each group
 and the joined build. An isolated control passed with equivalent
 copies of the pins. Changing either pin or either binary caused all
 four scratch checks to stop before publication.
+
+## Installing the remaining standalone projections
+
+The parent now stages the asset and SVG provider projections, the
+transform modules, layout warning calls, collections and parameter
+adapters. The combined library is the sole generated binding crate
+in these builds. Layout's vector test and the eight collection work
+copies plus four boundary tests enter only after the stock suites.
+The driver checks the eight original names from Cargo against the
+eight copied names from the test binary.
+
+The independent termination results for 49a000de2 recorded no pass
+in origin. Origin lowers plans, while the CLI exercises the termination
+analysis. Require completion in the 205 lower tests, 110 CLI library
+cases and 12 dedicated CLI cases. Keep the 177 origin checks and both
+seeded session cases. Require core evaluation to exercise parameter,
+asset and warning operations in its 25 cases.
+
+A dry installation on 8d67536ac found 369 distinct cl_ffi references.
+Seven are the error type, module and parameter helper names. The
+rest matched production exports. All 56 collection calls, including
+the ones via the k alias, were present. The standalone params installer
+and the parent produced byte-identical Rust for all five modules. The
+first comparison script omitted Path from its private execution
+namespace. Adding that import sufficed. The 51 parameter bindings and
+their call multiplicities match required.tsv. This comparison checks
+the installed sources only. It cannot establish runtime coverage.
+
+## Overlapping aggregate runs
+
+A group-specific lock in the Cargo target encloses the run and its
+evidence lookup. Several standalone scripts derive the same fixed
+output name from CARGO_TARGET_DIR for every run. The old parent
+already staged sources separately, but that did not separate the
+output directories. A nonblocking second lock on term failed, assets
+remained available, and a raised exception released the lock. The
+parent also records CL_FIXTURE_ROOT before assigning TMPDIR under
+target. The params gallery checks paths outside that component.
