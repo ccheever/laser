@@ -71,6 +71,17 @@ fn main() {
         _ => unreachable!(),
     };
     if let Some(arm) = std::env::args().nth(2) {
+        if arm == "sample-k" {
+            let checksum = timed(true, budget).1;
+            let mut nanos = 0;
+            for _ in 0..5 {
+                let (elapsed, answer) = timed(true, budget);
+                assert_eq!(answer, checksum);
+                nanos += elapsed;
+            }
+            println!("{nanos} {checksum}");
+            return;
+        }
         println!("{}", timed(arm == "k", budget).1);
         return;
     }

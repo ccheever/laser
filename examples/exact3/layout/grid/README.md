@@ -48,7 +48,7 @@ offline Cargo cache.
 | `./check.sh bench` | Print pairs and write raw CSV and summary JSON for the section and the dependent block edit. |
 | `./place/check.sh stress` | Compare 4,096 trees through the K adapter and Rust reference at every placement charge, then retire both. |
 | `./place/check.sh bench` | Compare line resolution and a complete placement of 48 children, including publication and retirement. |
-| `./check.sh joined-bench` | Measure the integrated 16-item solve against the shipping Rust source with all seven module replacements and the geometry adapter. |
+| `./check.sh joined-bench` | Measure the integrated 16-item solve against the shipping Rust source with eight replacement modules and the geometry adapter. Compare 1,024 lane trees, then time resumed and full-budget lanes. |
 
 Run `./geometry/check.sh` for the geometry differential, or add `bench`
 to measure the alignment call and the integrated grid solve. The geometry
@@ -69,19 +69,20 @@ Calls beyond the adapter's representable sizes and cross-thread sharing
 are outside the evidence. Rust handles ABI messages, allocation of the
 generated session shell and temporary transfer buffers, string conversion,
 Debug formatting and the host handle's lifetime. Only the scratch overlay
-installs the seven module replacements and the partial geometry adapter. Generated bindings compile as a
+installs the eight module replacements and the partial geometry adapter. Generated bindings compile as a
 separate crate to preserve the unsafe-code ban.
 
 Scaffolding line counts exclude vectors, generated bindings and evidence.
-The shell launchers add 61 lines. No scaffolding counts as ported code.
+The shell launchers add 71 lines. No scaffolding counts as ported code.
 
 | Directory | Rust harness | Python | K harness | JS | Rust adapters |
 |---|---|---|---|---|---|
-| oracle | 865 | 1051 | 201 | 27 | 217 |
+| oracle | 865 | 1086 | 201 | 27 | 217 |
 | geometry/oracle | 641 | 199 | 246 | 35 | 268 |
 | tracks/oracle | 1047 | 549 | 429 | 15 | 432 |
 | place/oracle | 1175 | 269 | 174 | 27 | 413 |
 | sizing/oracle | 773 | 456 | 305 | 18 | 319 |
+| lanes/oracle | 323 | 228 | 143 | 15 | 846 |
 | support/oracle | 603 | 199 | 197 | 16 | 319 |
 
 ## Public interface

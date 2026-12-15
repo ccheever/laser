@@ -860,3 +860,36 @@ each depth in a record with its own base and limit.
 
 The lane brief excludes agents, reviewers and remote commands. No
 design panel was convened. These proposals are unreviewed.
+
+### Separate buffer experiment
+
+The frame constructs a 4,096-element i64 array and a byte array before
+the shared picker runs. Together they have 36,864 bytes of logical
+capacity per call. A [scratch change](oracle/baselines/small-lanes/size64.patch)
+adds a separate 576-byte path through 64 lanes. Both use the same
+selection code. This is a bound on the arrays in the source. Actual
+stack layout and bytes written depend on compiler optimizations.
+
+[observed] The candidate passed the same 100 tests on all three arms,
+the six owner traces, the [1,024 integrated cases](oracle/baselines/small-lanes/mixed.json)
+and the original comparisons. Its [one-credit jobs](oracle/baselines/small-lanes/lane-resume.csv)
+ran 119.55% slower than Rust at the median. The [full-budget path](oracle/baselines/small-lanes/lane-cold.csv)
+was 24.86% slower and [ordinary grid](oracle/baselines/small-lanes/joined-solve.csv)
+38.47% slower. The wide variation in the Rust control makes separate
+runs a poor way to estimate the difference between the two K builds.
+
+For the [direct comparison](oracle/baselines/small-lanes/direct.csv)
+I compiled the same timing harness against the two release libraries.
+Each process warmed up with 128 solves, then ran five timed batches of
+128. The [driver](lanes/oracle/profile.py) alternated order over 31 pairs
+and repeated the original as a control. The median paired change was
+−2.53%, with ranks 10 and 22 of −6.90% and +1.71%. The same-code control
+changed by +4.79%, with the corresponding ranks −2.54% and +9.62%.
+Both arms returned the same checksum in every pair. Median peak RSS in
+the separate budget-one samples was 4,308,992 bytes for the original
+and 4,292,608 bytes for the candidate.
+
+[inferred] Keep the original picker. The direct comparison includes zero
+and the additional path duplicates the conversion loop. A bounded loan
+from arena storage would avoid the temporary copy and give a more
+informative next comparison.

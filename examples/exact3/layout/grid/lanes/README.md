@@ -73,3 +73,12 @@ Wasm replay covers the packing and line decisions. The full owner uses
 arenas and runs natively. The aggregate test replaces every function in
 the Rust lanes module, retaining imports and the separate incremental
 module. It checks all eight original test names.
+
+Run `../check.sh joined-bench` for the 1,024 full-layout comparisons,
+ordinary solve, one-credit and full-budget timings. For the buffer study,
+apply [the candidate change](../oracle/baselines/small-lanes/size64.patch)
+in a separate copy of this directory's parent. Each joined benchmark
+leaves a `lane_timing` binary in its private build directory. Pass the
+original and candidate executables, in that order, to
+`python3 oracle/profile.py` from this directory. The
+[results](../research.md#separate-buffer-experiment) include the control.
