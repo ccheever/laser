@@ -63,6 +63,11 @@ pub fn test_web_images_failure() -> u32:
 	var job: FixedArray[u64,12]=fixed_new()
 	var raw: FixedArray[u64,6]=fixed_new()
 	let stamp=raw.as_slice()
+	if web_assets_begin(epoch: 0, handle: 2, name: b"assets/a", edit job: job.as_mut_slice())!=2: return 17
+	if web_assets_begin(epoch: 7, handle: 0, name: b"assets/a", edit job: job.as_mut_slice())!=2: return 18
+	if web_assets_begin(epoch: 7, handle: 2, name: b"assets/a", edit job: job.as_mut_slice().take_mut(11))!=2: return 19
+	if web_assets_begin(epoch: 7, handle: 2, name: b"other/a", edit job: job.as_mut_slice())!=2: return 20
+	if web_assets_begin(epoch: 7, handle: 2, name: b"assets/\xff", edit job: job.as_mut_slice())!=2: return 21
 	if web_assets_begin(epoch: 7, handle: 2, name: b"assets/../a", edit job: job.as_mut_slice())!=5 or job[4]!=1: return 1
 	if web_assets_begin(epoch: 7, handle: 2, name: b"assets/a", edit job: job.as_mut_slice())!=3: return 2
 	if web_assets_advance(serial: 8589934593, epoch: 6, handle: 2, status: 0, bytes: 0, app: b"/app", path: b"/app/a", stamp:, prior: stamp, known: false, emitted: false, emit: true, edit job: job.as_mut_slice())!=2: return 3
@@ -84,6 +89,9 @@ pub fn test_web_images_failure() -> u32:
 	var changed: FixedArray[u64,6]=fixed_new()
 	changed[0]=1
 	if web_images_trial(edit job: job.as_mut_slice(), stamp: changed.as_slice(), prior: stamp, flags: 0, status: 0)!=5 or job[4]!=5: return 16
+	if web_assets_begin(epoch: 11, handle: 2, name: b"assets/a", edit job: job.as_mut_slice())!=3: return 22
+	if web_assets_advance(serial: 8589934593, epoch: 11, handle: 2, status: 0, bytes: 4294967296, app: b"/app", path: b"/app/a", stamp:, prior: stamp, known: false, emitted: false, emit: true, edit job: job.as_mut_slice())!=2: return 23
+	if web_assets_advance(serial: 8589934593, epoch: 11, handle: 2, status: 0, bytes: 4294967295, app: b"/app", path: b"/app/a", stamp:, prior: stamp, known: false, emitted: false, emit: true, edit job: job.as_mut_slice())!=3: return 24
 	return 0
 
 fn web_images_hits(now, prior: Slice[u64], edit totals: Slice[u64]) -> u32:
