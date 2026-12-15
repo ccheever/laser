@@ -51,6 +51,8 @@ pub fn test_lc_ranges_bounds() -> bool:
 	if lc_ranges_containing(seed: 0, set_id: 2)!=0xffffffff: return false
 	if lc_ranges_for_seed(0xffffffffffffffff)!=0xffffffff: return false
 	if lc_ranges_seed_at(set_id: 0, index: 9500)!=0xffffffffffffffff: return false
+	if lc_ranges_seed_at(set_id: 0, index: 9501)!=0xffffffffffffffff: return false
+	if lc_ranges_seed_at(set_id: 2, index: 1)!=0xffffffffffffffff: return false
 	if lc_ranges_seed_at(set_id: 2, index: 0)!=0xffffffffffffffff: return false
 	if lc_ranges_seeds(corpus: 14, set_id: 0)!=0xffffffffffffffff: return false
 	if lc_ranges_seeds(corpus: 0, set_id: 2)!=0xffffffffffffffff: return false

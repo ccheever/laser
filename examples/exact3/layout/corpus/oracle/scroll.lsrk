@@ -78,10 +78,7 @@ pub fn test_lc_scroll_refusal() -> bool:
 	if lc_scroll_hosts_policies(nodes: row.as_slice().take(5), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
 	if lc_scroll_hosts_policies(nodes: row.as_slice().take(0), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
 	for j in 0..<6:
-		let old=row[j]
-		row[j]=6
-		if lc_scroll_hosts_policies(nodes: row.as_slice(), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
-		row[j]=old
+		if not lc_bad_field(j): return false
 	flags[0]=1
 	dst[0]=55
 	ids[6]=1
@@ -99,3 +96,28 @@ pub fn test_lc_scroll_refusal() -> bool:
 	if lc_scroll_hosts_gutters(bits: 3, direction: 0, vertical: 65536, horizontal: 0, edit sides: ids.as_mut_slice()): return false
 	if lc_scroll_hosts_gutters(bits: 3, direction: 0, vertical: 0, horizontal: 65536, edit sides: ids.as_mut_slice()): return false
 	return not lc_scroll_hosts_gutters(bits: 3, direction: 1, vertical: 13, horizontal: 11, edit sides: ids.as_mut_slice().take_mut(3))
+
+fn lc_bad_field(j: u32) -> bool:
+	facets fuel
+	var row: FixedArray[u32, 6]=fixed_new()
+	var stack: FixedArray[u32, 1]=fixed_new()
+	var dst: FixedArray[u32, 1]=fixed_new()
+	row[4]=1
+	row[j]=6
+	return lc_scroll_hosts_policies(nodes: row.as_slice(), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())== -2
+
+pub fn test_lc_gutter_limits() -> bool:
+	facets fuel
+	var dst: FixedArray[i32, 4]=fixed_new()
+	if not lc_scroll_hosts_gutters(bits: 3, direction: 1, vertical: 65535, horizontal: 65535, edit sides: dst.as_mut_slice()): return false
+	if dst[0]!=4194240 or dst[3]!=4194240: return false
+	var pixels: FixedArray[u32, 2]=fixed_new()
+	if lc_scroll_hosts_parse_gutters(data: b"null", edit pixels: pixels.as_mut_slice()): return false
+	if lc_scroll_hosts_parse_gutters(data: b"[0]", edit pixels: pixels.as_mut_slice()): return false
+	if lc_scroll_hosts_parse_gutters(data: b"[-1,0]", edit pixels: pixels.as_mut_slice()): return false
+	if lc_scroll_hosts_parse_gutters(data: b"[0,65536]", edit pixels: pixels.as_mut_slice()): return false
+	if lc_scroll_hosts_parse_gutters(data: b"[4294967296,0]", edit pixels: pixels.as_mut_slice()): return false
+	if lc_scroll_hosts_parse_gutters(data: b"[0,1,2]", edit pixels: pixels.as_mut_slice()): return false
+	if lc_scroll_hosts_parse_gutters(data: b"[0,1]x", edit pixels: pixels.as_mut_slice()): return false
+	if not lc_scroll_hosts_parse_gutters(data: b"[65535,0]", edit pixels: pixels.as_mut_slice()): return false
+	return pixels[0]==65535 and pixels[1]==0

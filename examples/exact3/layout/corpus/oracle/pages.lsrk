@@ -21,6 +21,10 @@ fn lc_check_rows(data, expected: Slice[u8], valid: bool) -> bool:
 
 pub fn test_lc_box_process() -> bool:
 	facets fuel
+	var scratch: FixedArray[i32, 6]=fixed_new()
+	if lc_box_page_read(data: b"[[-4294967297,1,2,3,4,5]]", edit dst: scratch.as_mut_slice())!= -2: return false
+	if lc_box_page_read(data: b"[[-4294967296,1,2,3,4,5]]", edit dst: scratch.as_mut_slice())!= -2: return false
+	if lc_box_page_read(data: b"[[4294967296,1,2,3,4,5]]", edit dst: scratch.as_mut_slice())!= -2: return false
 	var dst: FixedArray[u8, 1]=fixed_new()
 	if lc_box_page_page(markup: b"\xff", before: b"", edit dst: dst.as_mut_slice())!= -2: return false
 	if lc_box_page_page(markup: b"", before: b"\xc2", edit dst: dst.as_mut_slice())!= -2: return false

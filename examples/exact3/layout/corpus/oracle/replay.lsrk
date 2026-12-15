@@ -29,12 +29,17 @@ fn lc_check_frames(a, b, missing, answer, text: Slice[u8]) -> bool:
 	if lc_geometry_compare(want:, got:, edit difference: d.as_mut_slice())!=0: return false
 	for i in 0..<5:
 		if d[i]!=result[i]: return false
+	return lc_check_display(d: d.as_slice(), text:)
+
+fn lc_check_display(d: Slice[i32], text: Slice[u8]) -> bool:
+	facets fuel
 	if text.len==0: return true
 	var buf: FixedArray[u8, 64]=fixed_new()
-	let used=lc_geometry_format(difference: d.as_slice(), edit dst: buf.as_mut_slice().take_mut(text.len))
+	let used=lc_geometry_format(difference: d, edit dst: buf.as_mut_slice().take_mut(text.len))
 	if used!=as_i64(text.len) or not buf.as_slice().eq_at(0, text): return false
-	for i in 0..<text.len:
-		if lc_geometry_format(difference: d.as_slice(), edit dst: buf.as_mut_slice().take_mut(i))!= -1: return false
+	let limit=text.len
+	for i in 0..<limit:
+		if lc_geometry_format(difference: d, edit dst: buf.as_mut_slice().take_mut(i))!= -1: return false
 	return true
 
 pub fn test_lc_frame_boundary() -> bool:

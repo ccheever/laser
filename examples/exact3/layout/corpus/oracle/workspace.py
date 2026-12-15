@@ -1,7 +1,8 @@
 """Run the original locked workspace with only local recording or forwarding modules."""
 from pathlib import Path
 import os
-import shutil
+import re
+import sys
 
 OUT = Path(os.environ['TMPDIR'])
 RUST = Path(os.environ['RUST_TREE']).resolve()
@@ -76,11 +77,58 @@ def adapter():
     return root
 
 
+def suite(run, package, root, env=None):
+    command=[*ARGS,'-p','exact-layout-'+package,'--','--nocapture','--test-threads=2']
+    code,log=run(*command,cwd=root,env=env,failure=None)
+    label=('adapter-' if env else 'stock-')+package
+    (OUT/(label+'.log')).write_bytes(log)
+    counts=re.findall(rb'test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored;',log)
+    if not counts:
+        raise RuntimeError(log.decode(errors='replace')[-3000:])
+    totals={k:sum(map(int,col)) for k,col in zip(['passed','failed','ignored'],zip(*counts))}
+    rows=re.search(rb'controls-paragraph-line-edges-differing.tsv is not .*?kept and gone: \d+ rows',log,re.S)
+    diagnostic=rows.group().decode().splitlines() if rows else []
+    failures=re.findall(r'^    ([a-z_]+::[a-z0-9_:]+)$',log.decode(errors='replace'),re.M)
+    pages=log.count(b'lc K page ')
+    print(label,totals,'page calls',pages,flush=True)
+    if diagnostic: print('\n'.join(diagnostic),flush=True)
+    return dict(**totals,exit=code,failures=failures,diagnostic=diagnostic,pages=pages)
+
+
+def process_test(run,root,env):
+    # Only this extra integration test sees the scripted child. Neither
+    # original suite sees a stand-in browser or additional test functions.
+    fake=OUT/'process'
+    fake.mkdir(exist_ok=True)
+    runner=fake/'bun'
+    put(runner,(f'#!{sys.executable}\n'+Path('oracle/child.py').read_text()).encode())
+    runner.chmod(0o755)
+    src=root/'layout/corpus'
+    extra=src/'tests/lc_process.rs'
+    stock=src/'src/lc_original.rs'
+    try:
+        put(stock,(RUST/'layout/corpus/src/box_page.rs').read_bytes())
+        put(extra,Path('oracle/process.rs').read_bytes())
+        log=run(*ARGS,'-p','exact-layout-corpus','--test','lc_process','--','--test-threads=1',
+                env={**env,'LC_FAKE':str(fake)},cwd=root)
+        assert b'1 passed; 0 failed' in log
+    finally:
+        extra.unlink(missing_ok=True)
+        stock.unlink(missing_ok=True)
+    return 6
+
+
 def integrate(run):
     root=adapter()
     env={'LC_LIB':str(OUT),'RUSTFLAGS':f'-Lnative={OUT}'}
+    result={}
     for package in ['parity','corpus']:
-        commands=[*ARGS,'-p','exact-layout-'+package,'--','--nocapture','--test-threads=2']
-        log=run(*commands,cwd=root,env=env,failure=package=='corpus')
-        (OUT/(package+'.log')).write_bytes(log)
-        print([line for line in log.splitlines() if b'test result:' in line],flush=True)
+        result[package]={'stock':suite(run,package,RUST),
+                         'adapter':suite(run,package,root,env)}
+    result['child_traces']=process_test(run,root,env)
+    result['matched']=all(all(r['stock'][k]==r['adapter'][k] for k in r['stock'] if k!='pages')
+                          for r in (result['parity'],result['corpus']))
+    result['passed']=result['matched'] and all(
+        result[p]['adapter']['exit']==0 and result[p]['adapter']['pages']>0
+        for p in ['parity','corpus'])
+    return result

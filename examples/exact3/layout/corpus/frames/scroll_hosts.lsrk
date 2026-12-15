@@ -98,12 +98,16 @@ const LC_SCROLL_HOSTS_OBSERVATION: Slice[u8]=b"[13,11]\n"
 @export_abi
 pub fn lc_scroll_hosts_measured_gutters(edit pixels: Slice[u32]) -> bool:
 	facets fuel
+	return lc_scroll_hosts_parse_gutters(data: LC_SCROLL_HOSTS_OBSERVATION, edit pixels:)
+
+fn lc_scroll_hosts_parse_gutters(data: Slice[u8], edit pixels: Slice[u32]) -> bool:
+	facets fuel
 	if pixels.len<2: return false
 	var s: FixedArray[u32, 135]=fixed_new()
-	if base_pull(s: LC_SCROLL_HOSTS_OBSERVATION, edit state: s.as_mut_slice())!=1: return false
+	if base_pull(s: data, edit state: s.as_mut_slice())!=1: return false
 	for i in 0..<2:
-		if base_pull(s: LC_SCROLL_HOSTS_OBSERVATION, edit state: s.as_mut_slice())!=9: return false
+		if base_pull(s: data, edit state: s.as_mut_slice())!=9: return false
 		if s[6]!=0 or s[5]>65535: return false
 		pixels[i]=s[5]
-	if base_pull(s: LC_SCROLL_HOSTS_OBSERVATION, edit state: s.as_mut_slice())!=2: return false
-	return base_pull(s: LC_SCROLL_HOSTS_OBSERVATION, edit state: s.as_mut_slice())==0
+	if base_pull(s: data, edit state: s.as_mut_slice())!=2: return false
+	return base_pull(s: data, edit state: s.as_mut_slice())==0

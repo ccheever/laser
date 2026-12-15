@@ -17,6 +17,8 @@ pub fn test_lc_measurement_lifetime() -> bool:
 			if code!=1: return false
 		else:
 			if code!=0: return false
+	var absent: FixedArray[i32, 10]=fixed_new()
+	if lc_scroll_hosts_agrees(slots:, index: 0, data: absent.as_slice()): return false
 	if slots.len!=22 or lc_scroll_hosts_agrees(slots:, index: 0, data: data.as_slice()): return false
 	if not lc_scroll_hosts_agrees(slots:, index: 1, data: data.as_slice()): return false
 	if lc_scroll_hosts_agrees(slots:, index: 1, data: data.as_slice().take(9)): return false
