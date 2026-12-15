@@ -1,5 +1,9 @@
 // Exercise individual delimiters around the thresholds used by the scanner.
 fn boundaries() {
+    for s in ["- **ab**", "- **aé**"] {
+        edit(s, Range::new(3, 4), Command::Newline);
+        edit(s, Range::new(6, 7), Command::Newline);
+    }
     let codes: String = (0u8..=127).map(char::from).collect();
     let mut out = String::new();
     stock::wire::json_string(&mut out, &codes);

@@ -25,7 +25,7 @@ with tempfile.TemporaryDirectory(dir=os.environ["TMPDIR"]) as tmp:
     wasm=root/"fault.wasm"
     src.write_text(joined()+"\n"+guards())
     subprocess.run([os.environ["LASER"],"build",src,"--target=wasm32","--release","--lean",
-                    "-o",wasm],check=True,timeout=120)
+                    "--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","-o",wasm],check=True,timeout=120)
     data=gzip.decompress(Path("oracle/vectors.bin.gz").read_bytes())
     vectors=root/"expected.bin"
     vectors.write_bytes(data)
