@@ -774,3 +774,11 @@ Temporary streams and K test literals stay in scratch. Their hashes are
 in evidence.json. Run `./check.sh bench` separately for paired entry
 timings. Scaffolding currently totals 895 lines in oracle/ excluding raw
 timings and 7 lines in check.sh. No adapter yet.
+
+Create a Writer with `var dst: Arena[u8]=arena_new(0)`. Append methods
+return false on refusal, roll back the field and leave dst usable.
+The scope can read the arena directly or call plan_writer_into_vec with
+a measured destination. Success clears the buffer, failure changes
+neither side. plan_reader_string appends the validated bytes to its
+destination and returns a span there. On capacity refusal it restores
+the reader position. The owning scope releases the arenas on exit.

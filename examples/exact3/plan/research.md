@@ -67,3 +67,15 @@ length in the embedded tests and actual buffers for both ABI runs.
 Stock Rust passed 164 with three ignored. There is no integrated claim
 from running the stock tests. The writer and pool streams are generated
 first so the K implementation can replay them as it grows.
+
+## Owned bytes
+
+The writer, clone and owned string reader replay 269 cases on native,
+including signed values, raw NaN payloads, empty text and text larger
+than the initial allocation. Three tests pass on all arms and ten
+mutations fail. Lean approved 97/134 sites with the writer harness.
+A 1024-byte cap forces refusal inside both a word and a string. The
+test inspects the preceding field, retries, then checks a short export
+and a successful export with a sentinel. Arena has no slice loan on
+this pin. Extraction copies to a measured destination. Wasm compilation
+of an allocating entry fails on the missing LaserArena runtime.

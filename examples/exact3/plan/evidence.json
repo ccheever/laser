@@ -29,6 +29,19 @@
         "command": "/home/ccheever/k-port/tools/laser/target/release/laser build read.lsrk --target=wasm32 --release --lean -o read.wasm",
         "cwd": "$WORK",
         "exit": 0
+      },
+      {
+        "command": "/home/ccheever/k-port/tools/laser/target/release/laser verify write.lsrk --target=native64 --lean --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 97,
+        "sites": 134,
+        "residual": 37
+      },
+      {
+        "command": "/home/ccheever/k-port/tools/laser/target/release/laser build write.lsrk --target=native64 --release --lean --emit-abi writeabi --static-lib libwrite.a",
+        "cwd": "$WORK",
+        "exit": 0
       }
     ],
     "2": [
@@ -94,6 +107,28 @@
         "matched": {
           "reader": 14077
         }
+      },
+      {
+        "command": "python3 $LANE_ROOT/laser/examples/exact3/plan/oracle/embed.py write",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "/home/ccheever/k-port/tools/laser/target/release/laser test $WORK/write_vectors.lsrk --target=native64 --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "passed": 3,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "python3 $LANE_ROOT/laser/examples/exact3/plan/oracle/mutate.py write_vectors",
+        "cwd": "$WORK",
+        "exit": 0,
+        "mutations": 10
       },
       {
         "command": "cargo test --offline --locked --release -p exact-plan",

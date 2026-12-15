@@ -107,6 +107,8 @@ def bench():
 def main():
     run(2,'bash',oracle/'harvest.sh',work,output='harvest.log')
     evidence['vectors_sha256'] = {p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(work.glob('*.bin'))}
+    expected = {'entry':10521,'reader':14077,'pool':334,'write':269}
+    assert evidence['rungs']['2'][-1]['vectors'] == expected
     portable = ['types','entry','reader','oracle/types_test','oracle/entry_test','oracle/read_test']
     replay('portable_vectors',portable+['oracle/replay'],['entry','read'])
     join('read',portable)
@@ -118,6 +120,11 @@ def main():
     run(2,'./native')
     run(2,'node',oracle/'wasm.js','read.wasm','entry.bin')
     run(2,'node',oracle/'read.js')
+    writer = ['types','reader','writer','oracle/write_test']
+    replay('write_vectors',writer,['write'])
+    join('write',writer)
+    run(2,'python3',oracle/'mutate.py','write_vectors')
+    build('write')
     run(2,'cargo','test','--offline','--locked','--release','-p','exact-plan',cwd=root/'rust',output='stock.log')
     evidence['files'] = {'plan/src/entry.rs':2,'plan/src/bytes.rs':2,'plan/src/lib.rs':1}
     with (src/'coverage.csv').open() as f:

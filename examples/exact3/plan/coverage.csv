@@ -9,7 +9,7 @@ plan/build/rows.rs,139,src,untouched,0,,schema group
 plan/src/asm.rs,299,src,untouched,0,,code group
 plan/src/builder.rs,1488,src,untouched,0,,builder group
 plan/src/bytecode.rs,398,src,untouched,0,,code group
-plan/src/bytes.rs,284,src,partial,2,types.lsrk reader.lsrk,Reader and Sticky. Rust retains Writer and owned string reads.
+plan/src/bytes.rs,284,src,complete,2,types.lsrk reader.lsrk writer.lsrk,Reader and Sticky on both targets. Owned string reads and Writer on native.
 plan/src/collection.rs,1262,src,untouched,0,,collection group
 plan/src/collection/account.rs,510,src,untouched,0,,account group
 plan/src/collection/body.rs,338,src,untouched,0,,collection group
