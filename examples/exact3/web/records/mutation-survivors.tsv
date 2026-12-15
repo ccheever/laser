@@ -8,3 +8,5 @@ names.lsrk	45	p==path.len to false	End at the length yields a zero length compon
 selections.lsrk	24	r.bad to false	A bad count stays bad through the guard count check at line 42 before any success.
 selections.lsrk	37	r.bad to false	The next guard count checks sticky failure. Every failed input read has zero length. Keep the early return to bound work on corrupt counts.
 carrier.lsrk	12	< to <=	A successful scalar encode advances the offset by at least one byte. All failures are negative.
+build_record.lsrk	219	< to <=	The write error formatter always writes the nonempty prefix before detail on success. Its other results are negative.
+build_fields.lsrk	137	row.tag!=3 to false	All nonobjects reaching this guard lack the required selection object. The next lookup returns row zero and line 140 rejects the same input.
