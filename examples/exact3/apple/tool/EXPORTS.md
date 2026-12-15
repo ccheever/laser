@@ -1,0 +1,28 @@
+# Stable Apple tool K interfaces
+
+Vendor the definitions byte for byte. Stage the files as siblings when
+compiling separate modules. The joined build resolves the same declarations
+once. The existing 97 public records and 646 fields in `types.lsrk` remain
+frozen. Their names, owners and public Rust equivalents are indexed in
+[README.md](README.md) and [PLAN.md](PLAN.md). New layouts get new names.
+
+## Catalogue stores
+
+| Source | Public name | Contract |
+| --- | --- | --- |
+| types.lsrk | AtStore | Job-local root path handle, u64 byte budget and 0 or 1 disabled flag |
+| shared/store_rows.lsrk | AtStoreTicket | u32 slot and u32 root. Slot 4294967295 denotes allocation failure |
+| shared/store_rows.lsrk | at_store_row | Construct an enabled store with an interned root and the caller's budget |
+| shared/store_rows.lsrk | at_store_find | Look up a root in a borrowed Arena[AtStore]. A miss returns 4294967295 |
+| shared/store_rows.lsrk | at_store_insert | Edit the arena. A duplicate returns the original ticket without changing the row |
+| shared/store_rows.lsrk | at_store_try_disable | Edit a single store. Only the first disable returns true |
+| shared/store_rows.lsrk | at_store_disable_ticket | Check both slot and root before editing a store. Stale and disabled tickets return false |
+
+Root 4294967295 is reserved. Hold a ticket only for the lifetime of its
+owning job. Retain the arena and the referenced path handles until its
+last publication releases its lock. Distinct jobs may hold different budgets
+for the same physical path. The adapter serializes access to a single row,
+and releases that guard before running an effect.
+
+The root check runs `shared/store_tests.lsrk` against the separate modules
+on native and wasm32. The tests and evidence files are private to the check.

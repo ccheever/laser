@@ -5,3 +5,5 @@ arguments.lsrk
 store.lsrk
 ../vendor/base/merge.lsrk
 prune.lsrk
+../shared/store_rows.lsrk
+machine.lsrk

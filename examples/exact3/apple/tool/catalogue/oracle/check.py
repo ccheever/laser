@@ -14,9 +14,11 @@ import tempfile
 root = Path.cwd().parent
 sys.path.insert(0, str(root / "oracle"))
 import compiler_guard
+from projections import selected
 import recipe_tests
 import store_tests
 import prune_tests
+import machine_tests
 
 work = Path(os.environ["AT_WORK"]).resolve()
 tree = work / "exact3"
@@ -26,9 +28,29 @@ if env.get("AT_SDKROOT"):
     env["SDKROOT"] = env["AT_SDKROOT"]
 
 
+def stage_store(folder):
+    # The large-read fixture needs an explicit Wasm stack size. Update 6
+    # excludes linker flags for modules with arena loans. This consumer
+    # uses only the single-row operations. Keep the provider declarations
+    # verbatim and test the complete arena API separately without flags.
+    provider=(root/"shared/store_rows.lsrk").read_text()
+    body=selected(provider,"at_store_row at_store_try_disable")
+    (folder/"store_rows.lsrk").write_text('from "types.lsrk" import AtStore\n'+body)
+
+
 def source():
-    parts = [Path(x).read_text() for x in Path("order").read_text().splitlines()]
-    return re.sub(r"^(?:  )+", lambda m: "\t"*(len(m[0])//2), "\n".join(parts), flags=re.M)
+    # Keep arena functions internal to K. A pub function flattened into
+    # the root would also be exposed to the Wasm host.
+    parts = [Path(x).read_text() for x in Path("order").read_text().splitlines()
+             if not x.startswith("../shared/")]
+    parts.insert(0,'from "store_rows.lsrk" import at_store_row, at_store_try_disable')
+    body="\n".join(parts)
+    pattern=r'^from "types\.lsrk" import ([^\n]+)\n'
+    imports=sorted({k.strip() for group in re.findall(pattern,body,re.M) for k in group.split(',')})
+    body=re.sub(pattern,'',body,flags=re.M)
+    if imports:
+        body='from "types.lsrk" import '+", ".join(imports)+"\n"+body
+    return re.sub(r"^(?:  )+", lambda m: "\t"*(len(m[0])//2), body, flags=re.M)
 
 
 def cases():
@@ -36,6 +58,9 @@ def cases():
     assert {r["entry"] for r in rows if "entry" in r} == set(range(5))
     result = []
     for i, r in enumerate(rows):
+        if r.get("store")=="root":
+            result.append(machine_tests.case(i,r))
+            continue
         if r.get("store")=="prune":
             result.append(prune_tests.case(i,r))
             continue
@@ -79,12 +104,14 @@ def cases():
     result.append(recipe_tests.malformed())
     result.extend(store_tests.boundaries())
     result.extend(prune_tests.boundaries())
+    result.extend(machine_tests.boundaries())
     return "\n".join(result), len(result)
 
 
 def native(folder, strict=True):
     tests, n = cases()
     shutil.copyfile(root / "types.lsrk", folder / "types.lsrk")
+    stage_store(folder)
     (folder/"catalogue_test.lsrk").write_text(source()+"\n"+tests)
     proc = subprocess.run([env["LASER"], "test", "catalogue_test.lsrk"], cwd=folder, env=env,
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
@@ -160,6 +187,22 @@ def rust(linked):
     original += "\n}\n"
     if not linked:
         original += store[store.index("const MAX_ENTRIES:"):store.index("const ARCHIVE:")]
+    original += Path("oracle/machine.rs").read_text()
+    if linked:
+        original += Path("oracle/adapter/machine.rs").read_text()
+        original += "fn machine_location(mac:bool)->Result<(PathBuf,u64)> {machine_root(mac,machine_read)}\n"
+    else:
+        # In the second copy only the platform constant changes.
+        methods=store[store.index("    pub(super) fn new(root:"):store.index("    // The stripe lock")]
+        fields=store[store.index("pub(super) struct Store"):store.index("impl Store {")]
+        limit=store[store.index("pub(super) const MAX_BYTES"):store.index("const MAX_ENTRIES:")]
+        for scope in ("local","other"):
+            original += "mod "+scope+" { use super::{PathBuf,Result}; use ::std::sync::Once;\n"
+            original += "mod std {pub mod env {pub fn var_os(key:&str)->Option<::std::ffi::OsString> {crate::machine_read(key)}}}\n"
+            body=methods if scope=="local" else methods.replace('cfg!(target_os = "macos")','!cfg!(target_os = "macos")')
+            original += limit+fields+"impl Store {\n"+body+"}\n"
+            original += "pub fn get()->Result<(PathBuf,u64)> { Store::machine().map(|s|(s.root,s.bytes)) } }\n"
+        original += 'fn machine_location(mac:bool)->Result<(PathBuf,u64)> {if mac==cfg!(target_os="macos"){local::get()}else{other::get()}}\n'
     target.write_text(original)
     cmd = ["cargo","rustc","--offline","--locked","-p","exact-apple-tool","--example",name,
            "--message-format=json","--","-C","opt-level=3","-C","debug-assertions=no"]
@@ -186,6 +229,7 @@ def trial(folder):
     assert len(names)==len(set(names))==n
     shutil.copyfile(root/"types.lsrk",folder/"types.lsrk")
     program=source()+"\n"+tests.replace("pub fn test_","@export_abi\npub fn test_")
+    stage_store(folder)
     (folder/"trial.lsrk").write_text(program)
     (folder/"cache").mkdir()
     subprocess.run([env["LASER"],"build","trial.lsrk","--release","--lean","--static-lib","libtrial.a",
@@ -203,17 +247,39 @@ def trial(folder):
         raise
 
 
+def fingerprint(unit):
+    tests, n = cases()
+    blocks = re.split(r"(?=^pub fn test_at_)",tests,flags=re.M)
+    assert len(blocks)==n+1
+    calls = re.findall(r"^pub fn (at_\w+)\(",Path(unit).read_text(),re.M)
+    bodies = [b for b in blocks if any(c+"(" in b for c in calls)]
+    assert bodies,unit
+    return dict(source_sha256=hashlib.sha256(Path(unit).read_bytes()).hexdigest(),
+                tests_sha256=hashlib.sha256("".join(bodies).encode()).hexdigest(),
+                comparisons=len(bodies))
+
+
 def mutations():
+    ledger = Path("oracle/sweeps.json")
+    saved = json.loads(ledger.read_text()) if ledger.exists() else {}
     results = {}
     previous = set(work.glob('stalled-*.lsrk'))
     for unit in Path("order").read_text().splitlines():
-        if unit.startswith("../vendor/"):
+        if unit.startswith(("../vendor/", "../shared/")):
+            continue
+        identity=fingerprint(unit)
+        known=saved.get(unit,{})
+        if all(known.get(k)==v for k,v in identity.items()):
+            results[unit]=known
             continue
         output = work/(unit+".tsv")
         output.unlink(missing_ok=True)
+        check = "check.py once"
+        if unit in ("machine.lsrk","store_io.lsrk"):
+            check = "focus.py " + unit
         cmd = ["kmutate", "catalogue/"+unit, "--root", ".", "--seed", "1",
                "--max", "1000", "--jobs", "1", "--out", output, "--run",
-               'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; cd catalogue && python3 -B oracle/check.py once']
+               'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; cd catalogue && python3 -B oracle/'+check]
         status = subprocess.call(cmd, cwd=root)
         if set(work.glob('stalled-*.lsrk'))-previous:
             raise RuntimeError('stalled mutation in '+unit)
@@ -230,7 +296,8 @@ def mutations():
         if actual != allowed:
             raise RuntimeError((actual-allowed,allowed-actual))
         results[unit] = dict(seeded=len(rows), refused=len(rows)-sum(actual.values()),
-                             equivalent=sum(actual.values()),source_sha256=hashlib.sha256(Path(unit).read_bytes()).hexdigest())
+                             equivalent=sum(actual.values()),**identity,**compiler_guard.identity())
+    ledger.write_text(json.dumps(results,indent=2)+"\n")
     return results
 
 
@@ -250,6 +317,7 @@ def main():
             return
         assert data == vectors.read_bytes(), "original catalogue vectors changed"
     shutil.copyfile(root/"types.lsrk", work/"types.lsrk")
+    stage_store(work)
     (work/"catalogue.lsrk").write_text(source())
     lib = build("catalogue.lsrk", ["--static-lib", "libcatalogue.a","--emit-abi", "abi"])
     n = native(work)
@@ -267,7 +335,7 @@ def main():
     matrix = mutations()
     compiler_guard.verify(pin)
     results = dict(**pin, exact3_pin=env["EXACT3_PIN"],
-                   scope="Non-Unix module compiled by path on the build host, plus Unix archive paths and Cargo flag helpers, digest, cache verification, lock path, entry names and eviction. No application build.",
+                   scope="Non-Unix module compiled by path on the build host, plus Unix archive paths and Cargo flag helpers, digest, cache verification, lock path, entry names, eviction and machine cache resolution. No application build.",
                    library=lib, wasm=wasm, commands=[ref, adapter, "laser test catalogue_test.lsrk",
                    f"node ../oracle/wasm.js catalogue.wasm {n}"], vectors=len(data.splitlines()),
                    sha256=hashlib.sha256(data).hexdigest(), native=n, wasm_passed=n,

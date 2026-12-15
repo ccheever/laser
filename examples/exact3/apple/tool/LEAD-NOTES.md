@@ -127,6 +127,16 @@ source-range and account failures before any product selection.
 
 ## catalogue
 
+Import AtStore from types.lsrk and the operations in shared/store_rows.lsrk.
+In catalogue_store.rs replace Store::new with at_store_row and Once::call_once
+with at_store_try_disable under the host synchronization guard. For multiple
+roots in catalogue.rs use at_store_insert, at_store_find and
+at_store_disable_ticket on the job's Arena[AtStore]. Keep the path handles
+live through the final publication and never reuse a ticket across jobs.
+These calls remove the storage dependency for catalogue_store.rs (311)
+and catalogue.rs (1,439). Publication, callback and cleanup still gate the
+row claims. The machine lookup driver calls the same constructor.
+
 The lead took these eight paths in 593d9ccc0. The interface table is in
 catalogue/README.md. The catalogue_inputs writer retains its seven paths
 and the existing discovery and verification handoff.
@@ -152,6 +162,18 @@ resolver. Keep compiler-artifact order and the optional link path intact.
 
 ## packages
 
+In the packages lane, refresh the result view in oracle/wasm.js after
+each call. With your unmodified module and __heap_base slot, operation
+laser_test_at_91 grew memory, detached the old view (length 0), returned
+status 0 and wrote result byte 1. Reading a new Uint8Array(api.memory.buffer)
+after every invocation passed all 142 tests. The landed runner still fails
+at that call. The combined check retains the failure.
+
+
+Your order is in the 328-source graph. Continue borrowing the schema
+provider's rows and the plan module list. See NEEDS.md for the local
+provider and type operations. No duplicate provider layouts in types.lsrk.
+
 Core uses the AtPackages calls bit and the at_packages_local_views
 and at_packages_can_reuse answers already named in packages/README.md.
 No new shared type is needed.
@@ -166,6 +188,13 @@ consumer only. No shared record changed.
 
 ## catalogue_inputs
 
+The 13-word reader remains attached to your config calls. World uses
+the separate 16-word reader. The joined source gives the old reader a
+private prefix without editing either copy. Keep at_catalogue_recipe,
+at_catalogue_key and the snapshot, scope and streaming calls. The
+lead owns root_manifest_input and host_artifacts. Keep their tests
+at zero pending those implementations.
+
 Keep the seven paths and existing declarations. The catalogue consumer
 can now start independently on the store and host artifacts. PLAN.md
 defines its AtHostInputs handoff and the loan and release of AtInputs
@@ -179,10 +208,25 @@ joined library. Keep manifest failure separate from haptic rejection.
 
 ## haptics
 
+Accepted at 549c1a092f. The projection now includes PLAN_HAPTIC_KINDS
+from the vendored plan sources. Remove the local alias in the haptics
+lane on your next update. Use the projected constant and existing
+plan_semantics_words. The standalone comparison remains useful.
+
 The 513a16a27 interface needs no new shared layout. Keep the resource
 and cue lists inside the job. Admission only borrows a failure message.
 
 ## seeds
+
+At 549c1a092f your four rows have reached rung 2. This supersedes the
+hooks-only note below. The five seed dependencies have left SEAMS.tsv.
+Use the published registry, staging and failure calls described in
+seeds/NOTES.md. No seed work is credited to the lead.
+
+Keep importing AtSeedRegistry, AtSeedPatch and AtSeedSelection from
+types.lsrk. The five remaining seed dependencies are tracked against
+the single 189-line seed_patches.rs row in SEAMS.tsv. The lead owns
+new shared declarations. The group retains the table and staging tests.
 
 The first hooks.lsrk joined with the four existing groups at 513a16a27.
 The 189-line seed_patches.rs remains partial at rung 1.
@@ -295,6 +339,9 @@ missing command or receipt operation in NOTES.md.
 
 ## symbols
 
+Regenerated aggregate.csv again at 549c1a092f with combined.aggregate.
+The three ledger paths use the statuses and rungs in your current table.
+
 The 7ed7c602a joined check again failed in symbols/check.sh with
 “RuntimeError: stale evidence mutations.json”. The installed compiler
 then changed to 335a4d45. Please regenerate the identity-bound evidence
@@ -343,3 +390,22 @@ the original symbol replay passed 275 cases on three native arms and
 275 on Wasm. Please apply the same SDKROOT selection to the standalone
 native laser test when the older SDK is installed. The diagnostics
 group already does this in oracle/check.py.
+
+## world
+
+Accepted at 549c1a092f. The full base number and json sources are in
+the joined graph. The 16-word TOML reader, diagnostic and renderer keep
+their original names. Their event rows do not cross into catalogue_inputs.
+
+## devices
+
+Keep the existing AtHumanSimulator and the simulator completion format.
+Both source rows remain partial for cross-file state. The stock Swift
+ratchet and dependent diagnostic mismatch remain integration failures.
+No live simulator target is authorized by this join.
+
+## ordering
+
+Your order and base projections are included. Keep the 18-word stage
+job alive through release. The stock and overlay Swift failures still
+block the group. Continue excluding the unrelated PID 1 case.

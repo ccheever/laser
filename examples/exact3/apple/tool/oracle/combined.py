@@ -11,6 +11,7 @@ import sys
 import tempfile
 
 import records
+import store_shared
 import published
 from projections import declarations, selected
 
@@ -37,6 +38,17 @@ def sources(group):
                 yield path
     else:
         yield from sorted(folder.glob("*.lsrk"))
+
+
+def scoped_toml(path, text):
+    # The two frozen reader ABIs have different event strides (13 and 16).
+    # Give the older one a namespace in the scratch source, retaining every
+    # token inside literals and comments and the original vendored modules.
+    if path not in (ROOT/"catalogue_inputs/config.lsrk",
+                    ROOT/"catalogue_inputs/vendor/base/toml/reader.lsrk"):
+        return text
+    token = r'//[^\n]*|b?"(?:\\.|[^"\\])*"|\b(?:bt_\w+|base_toml\w*)\b'
+    return re.sub(token,lambda m: "at_ci13_"+m[0] if m[0].startswith(("bt_","base_toml")) else m[0],text)
 
 
 def graph(groups):
@@ -80,7 +92,7 @@ def graph(groups):
         projection = projections.get(digest)
         if projection is None:
             projection = declarations(path, data.decode())
-        for line in projection.splitlines():
+        for line in scoped_toml(path,projection).splitlines():
             match = IMPORT.fullmatch(line)
             if not match:
                 body.append(line)
@@ -158,6 +170,12 @@ def run_group(group, arguments, details=None):
     with tempfile.TemporaryDirectory(prefix=group+"-", dir=WORK) as scratch:
         clone = Path(scratch) / "apple/tool"
         shutil.copytree(ROOT, clone, symlinks=True, ignore=shutil.ignore_patterns(".git", "__pycache__"))
+        # Some group checks open the original sibling path directly.
+        # Recreate that layout in the isolated tree for read-only comparisons.
+        snapshots = Path(os.environ.get("AT_BASE_SNAPSHOTS", ROOT.parents[1] / "base/snapshot"))
+        peer = Path(scratch) / "base"
+        peer.mkdir()
+        (peer/"snapshot").symlink_to(snapshots.resolve(), target_is_directory=True)
         env = os.environ.copy()
         env.pop("AT_WORK", None)
         # Pass AT_SDKROOT to the group. Only its native Laser calls
@@ -234,6 +252,7 @@ def main():
     try:
         results["records"] = records.verify(WORK / "records")
         print("Cross-module record checks", results["records"], flush=True)
+        results["shared_store"] = store_shared.verify()
         results["joined"] = build(groups)
     except Exception as err:
         print("Joined graph:", err, file=sys.stderr, flush=True)

@@ -26,19 +26,22 @@ start on its independent registry, recipe and builder lease. Core can
 start on archive arguments and artifact selection. Swift can start
 on catalogue and argument selection, SDUI and row raster hooks.
 
-Including catalogue storage, 249 files and 110,127 lines remain at rung 0. The
-seed_patches.rs slice accounts for one file and 189 lines at rung 1.
-The 24 paths at rung 2 cover 7,350 lines, including eleven complete
-files, eleven replayed test files and two partial source files.
-Rungs 3 and 4 remain empty. All six cases of image_hit_selection_tests.rs and both
+After merging 549c1a092f, 216 paths and 96,645 lines remain at rung 0.
+Rung 1 has 11 paths and 4,385 lines, one complete and ten partial.
+Rung 2 has 47 paths and 16,636 lines, 16 complete, 23 replayed and eight
+partial. Rungs 3 and 4 remain empty. The 18 partial paths total 9,703
+lines. See aggregate.csv and SEAMS.tsv. All six cases of image_hit_selection_tests.rs and both
 cases of registry_selection_tests.rs are replayed. Both account tests
 and the six border inputs ran through K in the joined archive. All six
 suspension inputs were replayed with the baseline failure below.
 
 ## Current checks on 335a4d45
 
-The combined archive includes 238 sources and all 97 editable shared
-records. The later spelling build passed 4,994 selection checks per native arm and on Wasm. Lean approved
+The 12-group archive now builds 328 sources with 13,188 approvals and
+7,672 residual checks. All 97 frozen records remain editable. The
+previous six-group joined archive passed 169 tests across seven filters,
+including 11 original catalogue store tests. The two graphs have separate
+results. Earlier, the combined archive included 238 sources. The later spelling build passed 4,994 selection checks per native arm and on Wasm. Lean approved
 8,279 of 13,265 joined sites. The five linked filters passed 158 tests.
 See targeted_names in selection/evidence.json.
 The separate controls check matched 240 vectors and 127 plans per
@@ -782,7 +785,7 @@ two counter words to distinct nonzero values caught both faulty resets
 on individual rerun. The remaining change leaves one padding byte
 for the subsequent length write. The prune sweep rejected 123 of 129.
 Its six equivalent changes are recorded in catalogue/mutation-survivors.tsv.
-The larger combined sweep is still in progress.
+The combined rerun was interrupted. The four unchanged files retain their original results and pins in catalogue/oracle/sweeps.json.
 
 Early builds reported mixed indentation, LSR1003 on dst and a reserved
 out binding. The first large-read Wasm build reported "stack frame size
@@ -790,3 +793,34 @@ out binding. The first large-read Wasm build reported "stack frame size
 bytes. A first eviction fixture failed with OS error 17, "File exists",
 when two names differed only in case. A distinct mixed-case name fixed
 the input on this volume. See catalogue/research.md for details.
+
+## Shared store and 12-group merge
+
+Published the single-store and arena interface for two waiting files
+(1,750 lines). No new complete row yet. At 549c1a092f the seed writer
+has completed the 189-line seed registry. The refreshed SEAMS.tsv lists
+109 dependencies of 18 partial rows. Counts overlap.
+
+The full catalogue checker compared 219 original and linked rows, ran
+228 cases on each native arm and Wasm and passed 10 ordinary store cases
+and the ignored capacity case. The standalone store tests passed twice
+on each target. The shared sweep rejected 50 of 51 mutations. The
+machine sweep rejected 284 of 302, then six more after exercising dirty
+request words and an advanced sequence. The 12 equivalent changes have
+individual explanations. The first reference harness emitted 183 rows
+before the environment cases were wired into main. The corrected output
+compared byte for byte. See catalogue/evidence.json and shared/evidence.json.
+
+The six-group archive passed all seven filters and 111 selection bypass
+checks. Its first Wasm catalogue build refused an exported arena. A direct
+sibling import then rejected the explicit stack argument. The final checker
+uses the two unchanged single-row declarations for this large-read fixture
+and tests the complete module independently on both targets. Neither
+failure is a passing run. See joined-update6-store.json.
+
+The first 12-group build reported duplicate plan predicates and conflicting
+13-word and 16-word TOML readers. The corrected archive built at
+13,188 approved and 7,672 residual sites. The group copies also lacked a
+base/snapshot sibling, now provided in scratch. The packages runner failed
+on laser_test_at_91. With the same Wasm and slot, a fresh view after memory
+growth passed 142 of 142. The failing original runner is still recorded.

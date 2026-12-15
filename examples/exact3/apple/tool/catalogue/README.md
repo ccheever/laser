@@ -99,3 +99,20 @@ sizes. at_store_prune receives these columns, concatenated names, incoming
 bytes, the budget and four disjoint scratch slices of one element per row.
 It returns -1 on shape error. Only the indicated prefix of slots is public.
 Remove those indices in order under the original lock. Stop on any error.
+
+## Store initialization
+
+Use the single-row operations from [the shared module](../shared/store_rows.lsrk)
+for a store handle. The machine lookup takes a 20-word job. Words 9 through
+16 carry the request. The last three carry the root handle, byte budget and
+disabled flag. Echo generation, sequence, operation and handle on completion,
+then the presence bit, zero error, zero data and byte count. Keep the raw
+Unix bytes alive across calls. A negative return requests more space and
+does not consume the completion. Operation 24 reads an environment variable.
+A terminal byte of 0 introduces an absolute path and 4 introduces the error.
+
+The checker compares all 36 environment traces, including empty values
+and non-UTF-8 paths. One copy of the Rust method uses the host platform.
+The other inverts only the platform constant. It does not exercise a
+second operating system. The check runs the full arena API separately
+because the large streamed digest fixture needs a custom Wasm stack.

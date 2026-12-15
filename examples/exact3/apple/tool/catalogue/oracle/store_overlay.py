@@ -5,12 +5,13 @@ import os
 import shutil
 import sys
 
-root=Path.cwd().parent
+here=Path(__file__).resolve().parent
+root=here.parents[1]
 sys.path.insert(0,str(root/"oracle"))
 from adapter import overlay
 
 
-def install(folder, library):
+def install(folder, library, joined=False):
     tool=folder/"exact3/apple/tool"
     assert (folder/".controls-workspace").is_file()
     store=tool/"src/build/catalogue_store.rs"
@@ -19,14 +20,19 @@ def install(folder, library):
     body=store.read_text()
     a=body.index("fn check(entry:")
     b=body.index("pub(super) fn lock(path:")
-    helpers=Path("oracle/adapter/store.rs").read_text().replace("fn build_lock(", "pub(super) fn build_lock(")
+    helpers=(here/"adapter/store.rs").read_text().replace("fn build_lock(", "pub(super) fn build_lock(")
     body=body[:a]+helpers+"\n"+body[b:]
     a=body.index("    fn prune(&self,")
     b=body.index("\n}",a)
-    body=body[:a]+Path("oracle/adapter/prune.rs").read_text()+body[b:]
-    body=body.replace("use sha2::{Digest, Sha256};","use crate::at_catalogue as at_bridge;")
+    body=body[:a]+(here/"adapter/prune.rs").read_text()+body[b:]
+    bridge="at_bridge" if joined else "at_catalogue"
+    body=body.replace("use sha2::{Digest, Sha256};",f"use crate::{bridge} as at_bridge;")
     assert "Sha256" not in body
     store.write_text(body)
+    for name in ("catalogue_tests.rs","catalogue_publication_tests.rs"):
+        assert (store.parent/name).read_bytes()==(rust/name).read_bytes()
+    if joined:
+        return
     with (tool/"src/lib.rs").open("a") as lib:
         lib.write('\n#[path = '+json.dumps(str(library/"abi/catalogue.rs"))+'] mod at_catalogue;\n')
     assert not (tool/"build.rs").exists()
@@ -37,22 +43,26 @@ def install(folder, library):
     println!("cargo:rerun-if-changed={work}/libcatalogue.a");
 }
 ''')
-    for name in ("catalogue_tests.rs","catalogue_publication_tests.rs"):
-        assert (store.parent/name).read_bytes()==(rust/name).read_bytes()
 
 
-def check():
-    install(overlay.work,overlay.work)
+
+def check(joined=False):
+    if not joined:
+        install(overlay.work,overlay.work)
+    prefix="joined/" if joined else ""
     results=[
         overlay.test("exact-apple-tool",["build::catalogue::tests::catalogue_store_",
             "build::catalogue::tests::catalogue_second_publication_refuses_different_archive_bytes",
             "build::catalogue::tests::catalogue_failed_activation_preserves_already_committed_archives",
-            "build::catalogue::tests::catalogue_snapshot_clones_only_committed_entries_and_keeps_writes_private"],"store.log"),
+            "build::catalogue::tests::catalogue_snapshot_clones_only_committed_entries_and_keeps_writes_private"],prefix+"store.log"),
         overlay.test("exact-apple-tool",["--ignored","--exact",
-            "build::catalogue::tests::catalogue_store_keeps_at_most_256_completed_entries"],"store-cap.log")]
-    (overlay.work/"store-tests.json").write_text(json.dumps(results,indent=2)+"\n")
+            "build::catalogue::tests::catalogue_store_keeps_at_most_256_completed_entries"],prefix+"store-cap.log")]
+    (overlay.work/(prefix+"store-tests.json")).write_text(json.dumps(results,indent=2)+"\n")
     print(results,flush=True)
-    assert [r["passed"] for r in results]==[10,1] and not any(r["exit"] for r in results)
+    if [r["passed"] for r in results]!=[10,1]:
+        raise RuntimeError(f"missing store tests: {results}")
+    if not joined:
+        assert not any(r["exit"] for r in results)
     return results
 
 

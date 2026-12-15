@@ -1,0 +1,2 @@
+file	line	was	became	reason
+shared/store_rows.lsrk	31	1	2	Weakens the precondition only. The constructor emits 0 and the sole transition sets 1. On the published domain 0..1 the body and result are unchanged.
