@@ -57,3 +57,14 @@ pub fn test_ce_state_batch_limits() -> bool:
 	if ce_state_write_batch(input: b"\x04x", ends: ends.as_slice(), edit text: text.as_mut_slice(), edit rows: rows.as_mut_slice())!=CE_BAD: return false
 	if ce_state_write_batch(input: b"\x04", ends: ends.as_slice(), edit text: text.as_mut_slice(), edit rows: rows.as_mut_slice())!=1: return false
 	return rows[0]==0 and rows[1]==0 and rows[2]==4 and rows[3]==0 and text.as_slice().eq_at(0,b"null")
+
+@export_abi
+pub fn test_ce_state_nested_capacity() -> bool:
+	// Fail at the name, each delimiter and each atom, then fit exactly.
+	let value=b"\x0e\x02\x00\x00\x00\x05\x03\x0d\x00\x00\x00\x00"
+	let expected=b"x[null,[]]"
+	var dst: FixedArray[u8, 10]=fixed_new()
+	for n in 0..<expected.len:
+		if ce_write(name: b"x", value:, edit text: dst.as_mut_slice().take_mut(n))!=CE_SPACE: return false
+	if ce_write(name: b"x", value:, edit text: dst.as_mut_slice())!=expected.len: return false
+	return dst.as_slice().eq_at(0,expected)
