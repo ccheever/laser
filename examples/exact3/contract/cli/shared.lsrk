@@ -5,7 +5,7 @@ pub record CliRange:
 	end: u32
 
 // Row payload occupies count u64 cells at first.
-pub record CliRow:
+pub record CliStoreRow:
 	kind: u32
 	tag: u32
 	first: u32
@@ -425,7 +425,7 @@ pub record CliAppParams:
 	paths: u32  // Vec<std::path::PathBuf>
 	failed: u8  // bool
 	packages: u32  // Vec<contract_syntax::DesignSource>
-	inline: u8  // bool
+	inline_bit: u8  // bool
 	package_roots: u32  // Vec<std::path::PathBuf>
 	shown_index: u32  // ShownIndex
 
