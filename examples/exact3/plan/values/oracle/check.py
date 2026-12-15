@@ -4,20 +4,34 @@ from audit import audit
 
 env = os.environ
 src = Path(__file__).resolve().parents[1]
-rust_tree = Path(env['RUST_TREE'])
-work = Path(env['TMPDIR'])/('bench' if sys.argv[1:]==['bench'] else 'values')
+mode=sys.argv[1:]
+assert mode in [[],['build'],['bench'],['ownerbench']], mode
+rust_tree = Path(env['RUST_TREE']) if mode!=['build'] else None
+work = Path(env['TMPDIR'])/(mode[0] if mode in [['build'],['bench']] else 'values')
 work.mkdir(exist_ok=True)
 laser = env['LASER']
 os.chdir(work)
-receipt = dict(compiler_pin='dc92ac9bdf9c69cb80b57c2959c232341494323a',
-               exact3_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
+def revision(root):
+    return subprocess.check_output(['git','-C',root,'rev-parse','HEAD'],text=True).strip()
+
+def compiler_commit():
+    root=env.get('LASER_REPO',Path(laser).resolve().parent)
+    return revision(root)
+
+receipt = dict(compiler_pin=compiler_commit(),compiler_pin_command='git -C <compiler checkout> rev-parse HEAD',
                compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
-               host=platform.platform(), rungs={'1':[], '2':[], '3':[]}, ok=False)
+               host=platform.platform(),rungs={'1':[], '2':[], '3':[]},ok=False)
+if rust_tree:
+    receipt['exact3_pin']=env.get('EXACT3_PIN') or revision(rust_tree)
+    receipt['rustc']=subprocess.check_output([env['PLAN_RUSTC'],'--version'],text=True).strip()
+    receipt['rustc_command']='rustc --version'
+    print(receipt['rustc'],flush=True)
+print('compiler',receipt['compiler_pin'],flush=True)
 
 def portable(s):
     for path,key in [(work,'WORK'),(rust_tree,'RUST_TREE'),(src,'SRC'),(src.parent,'PLAN'),(laser,'LASER'),
-                     (env['PLAN_RUSTC'],'PLAN_RUSTC'),(env['CARGO_TARGET_DIR'],'CARGO_TARGET_DIR')]:
-        s=s.replace(str(path),'$'+key)
+                     (env.get('PLAN_RUSTC'),'PLAN_RUSTC'),(env['CARGO_TARGET_DIR'],'CARGO_TARGET_DIR')]:
+        if path: s=s.replace(str(path),'$'+key)
     return s
 
 def run(rung, *args, cwd=work, expect_fail=None):
@@ -126,8 +140,29 @@ def integrate(name):
     receipt['rungs']['3'][-1].update(owner='PlanValuesStore',bridge=3, unmodified=sum(int(p) for p,_ in totals)-3)
     receipt['rungs']['3'][-1].update(passed=sum(int(p) for p,_ in totals),ignored=sum(int(i) for _,i in totals))
 
+def native(full):
+    build('values',full)
+    run(1,'python3',src.parent/'oracle/records.py',work/'values.lsrk')
+    info=json.loads(Path('imports.json').read_text())
+    assert info['page']==0 and {'PlanPage','PlanValue'}<=set(info['used'])
+    receipt['imports']=['PlanValuesSlot', *info['used']]
+    imported=Path('imported.lsrk').read_text()
+    slot=join('slots')
+    assert imported.count(slot)==1
+    with open('fields.lsrk','a') as f:
+        f.write('\n'+slot)
+    imported=imported.replace(slot,'').replace('import Plan','import PlanValuesSlot, Plan',1)
+    build('imported',imported)
+    # Native owner generation needs a standalone module.
+    held=full+join('oracle/adapter/owner')
+    receipt['audit']['owner']=audit(held)
+    Path('held.lsrk').write_text(held)
+    run(1,laser,'build','held.lsrk','--release','--lean','--owner','PlanValuesStore',
+        '--emit-abi','heldabi','--static-lib','libheld.a')
+
 def main():
-    run(2,'cargo','build','--release','--offline','--locked','-p','exact-plan',cwd=rust_tree)
+    if rust_tree:
+        run(2,'cargo','build','--release','--offline','--locked','-p','exact-plan',cwd=rust_tree)
     base=['../types','../entry','../vendor/base/text','../reader']
     page=join(*base,'scalar','page','fields')
     order=[p.removesuffix('.lsrk') for p in (src/'order').read_text().split()]
@@ -139,9 +174,17 @@ def main():
     declarations=re.findall(r'(?m)^(?:pub )?(?:fn|const|record|sum) (\w+)',full)
     assert len(declarations)==len(set(declarations))
     assert not set(re.findall(r'\b((?:plan_|num_|base_)\w+)\(',full))-set(declarations)
-    if sys.argv[1:]==['ownerbench']:
+    if mode==['build']:
+        build('page',page)
+        run(1,laser,'verify','page.lsrk','--target=wasm32','--lean','--json')
+        run(1,laser,'build','page.lsrk','--target=wasm32','--release','--lean','-o','page.wasm')
+        build('wire',core)
+        native(full)
+        receipt['ok']=True
+        return
+    if mode==['ownerbench']:
         # Use the exact adapter and Rust artifacts that passed the group gate.
-        gate=json.loads((src/'evidence.json').read_text())
+        gate=json.loads((work/'evidence.json').read_text())
         assert gate['ok'] and gate['rungs']['3'][-1]['owner']=='PlanValuesStore'
         assert (work/'held.lsrk').read_text()==full+join('oracle/adapter/owner')
         tree=work/'integrated-target/release'
@@ -183,24 +226,7 @@ def main():
     mutate('texts',texts,[('inline','s.len<=PLAN_INLINE_CAP: return plan_values_inline(s)\n\treturn plan_values_text_block(edit slots:, edit cells:, s:)\n\nfn plan_value_text_len','s.len<PLAN_INLINE_CAP: return plan_values_inline(s)\n\treturn plan_values_text_block(edit slots:, edit cells:, s:)\n\nfn plan_value_text_len'),('hash','return h|1','return h|3')])
     mutate('codec',codec,[('budget','if budget.nodes==0','if budget.nodes<=1'),('depth','frames.len>PLAN_MAX_VALUE_DEPTH','frames.len>=PLAN_MAX_VALUE_DEPTH'),('canonical','if t==4: return 3','if t==4: return 4'),('cache','budget.objects<64','budget.objects<8192'),('string_cache','budget.strings<64','budget.strings<4096')])
     mutate('values',tests,[('child_limit','if src.len>remaining','if src.len>=remaining'),('writer_limit','if dst.len-mark>remaining','if dst.len-mark>=remaining'),('ref_limit','s.refs==0xffffffffffffffff: return false','s.refs==0xffffffffffffffff: return true'),('retire','if s.generation!=PLAN_NONE','if s.generation!=0'),('generation','old.generation+=1','old.generation+=0'),('retain','s.refs+=1','s.refs+=2'),('rollback','return plan_writer_rollback(edit dst:, mark:)\n\nfn plan_value_to_bytes','return false\n\nfn plan_value_to_bytes')])
-    build('values',full)
-    run(1,'python3',src.parent/'oracle/records.py',work/'values.lsrk')
-    info=json.loads(Path('imports.json').read_text())
-    assert info['page']==0 and {'PlanPage','PlanValue'}<=set(info['used'])
-    receipt['imports']=['PlanValuesSlot', *info['used']]
-    imported=Path('imported.lsrk').read_text()
-    slot=join('slots')
-    assert imported.count(slot)==1
-    with open('fields.lsrk','a') as f:
-        f.write('\n'+slot)
-    imported=imported.replace(slot,'').replace('import Plan','import PlanValuesSlot, Plan',1)
-    build('imported',imported)
-    # dc92ac9b only emits owner bindings from a standalone module.
-    held=full+join('oracle/adapter/owner')
-    receipt['audit']['owner']=audit(held)
-    Path('held.lsrk').write_text(held)
-    run(1,laser,'build','held.lsrk','--release','--lean','--owner','PlanValuesStore',
-        '--emit-abi','heldabi','--static-lib','libheld.a')
+    native(full)
     rust('holds')
     hold=batches('holds',full+join('oracle/codec','oracle/holds'),'plan_values_holds')
     mutate('holds',hold,[
@@ -256,4 +282,12 @@ def main():
 try:
     main()
 finally:
-    if len(sys.argv)==1: (src/'evidence.json').write_text(json.dumps(receipt,indent=2)+'\n')
+    if not mode or mode==['build']:
+        assert receipt['compiler_pin']==compiler_commit()
+        assert receipt['compiler_sha256']==hashlib.sha256(Path(laser).read_bytes()).hexdigest()
+        data=json.dumps(receipt,indent=2)+'\n'
+        (work/'evidence.json').write_text(data)
+        print('Receipt',work/'evidence.json',flush=True)
+        # The lead requests a new receipt by omitting the file in its disposable copy.
+        if not mode and not (src/'evidence.json').exists():
+            with (src/'evidence.json').open('x') as f: f.write(data)
