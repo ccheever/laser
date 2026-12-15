@@ -1,0 +1,21 @@
+// Tags 0..7 are Unit, Bool, Number, Text, List, Record, None and Some.
+// wrapped means one outer Some. A second option is never a scalar.
+@export_abi
+pub fn web_dataset_text(tag: u32, wrapped: bool, bits: u64, text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if tag>7: return -3
+	if base_validate(text)!=as_u64(text.len): return -2
+	if tag==6 and not wrapped: return -4
+	if tag==1:
+		if bits==0: return web_expressions_put(edit dst:, pos: 0, text: b"false")
+		if bits==1: return web_expressions_put(edit dst:, pos: 0, text: b"true")
+		return -3
+	if tag==2:
+		let n=num_float(edit dst:, pos: 0, bits:, mode: 5, frac: 0)
+		if n>as_u64(dst.len): return -1
+		return as_i64(n)
+	if tag==3:
+		for i in 0..<text.len:
+			if text[i]==0: return -5
+		return web_expressions_put(edit dst:, pos: 0, text:)
+	return -5

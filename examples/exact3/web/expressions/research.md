@@ -20,3 +20,20 @@ implements the portion of events::replace_once this writer uses.
 The initial standalone replay uses exact Rust bodies with fixed flags.
 The Cargo harvest separately adds a private test module in scratch to
 exercise the crate with real compiled plans.
+
+## Print and scalar values
+
+The Cargo test module reproduced the 70 initial vectors. The expanded run
+covers all 124 dispositions, arity and page fields for every opcode,
+one-pass substitution, script definitions, scalar conversion and option
+refusal. 475 Rust vectors plus one ABI test passed on the three arms.
+The linked adapter passed the 21 tests selected by module including the
+ignored browser fixture generator and hourly comparisons. The original
+lower_checked still controls these calls. These results do not establish
+a replacement for finite analysis or expression interpretation.
+
+The K join uses the unchanged num decimal and shortest digit implementations
+for ECMAScript output and exact-plan's operators, reader and literal formatter.
+Numeric records stay local. WebSpan comes from the lead's imported types.
+To preserve plan_utf8's no_alloc contract we join base_scalar and
+base_validate from snapshot 006 in the same translation unit.

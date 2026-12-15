@@ -50,4 +50,6 @@ for (const row of readFileSync("oracle/vectors.tsv","utf8").split("\n").filter(B
     call("number_rows", args, expected.length, expected)
     if (expected.length) call("number_rows", args, expected.length-1, -1)
 }
+call("number_rows",[8,Buffer.alloc(0),0],0,-3)
+call("number_rows",[0,Buffer.of(255),0],0,-2)
 console.log(JSON.stringify({calls,bytes:binary.length}))

@@ -40,29 +40,17 @@ def harvest():
     if mode=='harvest': shutil.copyfile(path,vectors)
     assert path.read_bytes()==vectors.read_bytes()
 
-def literal(data):
-    return 'b"'+''.join('\\x%02x'%b for b in data)+'"'
-
-def tests():
-    rows=vectors.read_text().splitlines()
-    two['vectors']=len(rows)
-    for i,row in enumerate(rows):
-        kind,tag,data,status,answer=row.split('\t')
-        assert kind=='wire'
-        args=bytes.fromhex(data)
-        yield f"""pub fn test_web_expressions_{i}() -> bool:
-    facets fuel
-    return web_expressions_replay(flags: {tag}, src: {literal(args[4:])}, error: {status}, expected: {literal(bytes.fromhex(answer))})
-""".replace('    ','\t')
+from vectors import tests
+from join import join
 
 def main():
     report['rustc']=run(two,'rustc','--version').strip()
+    if mode=='integrate':
+        from integration import integrate
+        return integrate(work,run,report.setdefault('rung3',dict(commands=[])))
     if mode in ['check','harvest','vectors']: harvest()
     if mode=='harvest': return
-    for src in Path('vendor/base/006').glob('*.lsrk'):
-        shutil.copyfile(src,work/src.name)
-    shutil.copyfile('../types.lsrk',work/'types.lsrk')
-    source=Path('number_rows.lsrk').read_text()
+    source=join(work)
     path=work/'expressions.lsrk'
     path.write_text(source)
     for target in ['native64','wasm32']:
@@ -75,7 +63,7 @@ def main():
     if mode=='bench':
         from bench import benchmark
         return benchmark(run,two,work)
-    body='\n'.join([Path('oracle/replay.lsrk').read_text(),*tests()])
+    body='\n'.join([Path('oracle/replay.lsrk').read_text(),*tests(two)])
     replay=work/'replay.lsrk'
     replay.write_text(source+'\n'+body)
     log=json.loads(run(two,laser,'test',replay,'--json'))
@@ -85,6 +73,7 @@ def main():
     print(log,flush=True)
     two["wasm"]=json.loads(run(two,"node","oracle/wasm.mjs",work/"expressions.wasm"))
     two['refused']=[]
+    if mode=="fast": return
     for good,bad in [('hits!=1','hits==0'),('flags&3','flags&1'),('$retain(row.value,','$retain(row.other,')]:
         assert source.count(good)==1
         replay.write_text(source.replace(good,bad)+'\n'+body)
@@ -98,7 +87,4 @@ except Exception as e:
     report['failure']=str(e)
     raise
 finally:
-    if mode=='bootstrap':
-        report['origin']='Standalone Rust number_rows.rs and events::replace_once with plan flags. Full Cargo verification pending.'
-        Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
     if mode in ['vectors','check']: Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')

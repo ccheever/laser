@@ -1,0 +1,119 @@
+// Strings in a variable argument list carry little endian byte lengths.
+fn web_expressions_span(data: Slice[u8], index: u32) -> WebSpan:
+	facets no_gc, fuel
+	var pos: u32=0
+	var count: u32=0
+	while data.len-pos>=4:
+		let size=data.read_u32_le(pos)
+		pos+=4
+		if size>data.len-pos: break
+		if count==index: return WebSpan(start: pos, count: size)
+		count+=1
+		pos+=size
+	return WebSpan(start: 0, count: 0)
+
+fn web_expressions_valid(data: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var pos: u32=0
+	var count: i64=0
+	while pos<data.len:
+		if data.len-pos<4: return -3
+		let size=data.read_u32_le(pos)
+		pos+=4
+		if size>data.len-pos: return -3
+		if base_validate(data.tail(pos).take(size))!=as_u64(size): return -2
+		count+=1
+		pos+=size
+	return count
+
+// Scan only the template. An invalid placeholder consumes just its opening
+// brace, so a nested valid placeholder remains visible.
+@export_abi
+pub fn web_expr_print(form, args: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(form)!=as_u64(form.len): return -2
+	let count=web_expressions_valid(args)
+	if count<0: return count
+	var at: u32=0
+	var p: i64=0
+	while at<form.len:
+		if form[at]==123:
+			var j=at+1
+			if j<form.len and form[j]==43: j+=1
+			let start=j
+			var index: u64=0
+			while j<form.len and form[j]>=48 and form[j]<=57 and index<4294967296:
+				index=index*10+as_u64(form[j]-48)
+				j+=1
+			if j>start and j<form.len and form[j]==125 and index<as_u64(count):
+				let span=web_expressions_span(data: args, index: as_u32(index))
+				p=web_expressions_put(edit dst:, pos: p, text: args.tail(span.start).take(span.count))
+				if p<0: return -1
+				at=j+1
+				continue
+		if p>=as_i64(dst.len): return -1
+		dst[as_u32(p)]=form[at]
+		p+=1
+		at+=1
+	return p
+
+@export_abi
+pub fn web_expr_conditional(condition, yes, no: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(condition)!=as_u64(condition.len) or base_validate(yes)!=as_u64(yes.len) or base_validate(no)!=as_u64(no.len): return -2
+	var p=web_expressions_put(edit dst:, pos: 0, text: b"(")
+	p=web_expressions_put(edit dst:, pos: p, text: condition)
+	p=web_expressions_put(edit dst:, pos: p, text: b"?")
+	p=web_expressions_put(edit dst:, pos: p, text: yes)
+	p=web_expressions_put(edit dst:, pos: p, text: b":")
+	p=web_expressions_put(edit dst:, pos: p, text: no)
+	return web_expressions_put(edit dst:, pos: p, text: b")")
+
+@export_abi
+pub fn web_expr_arity(op: u32) -> u32:
+	if op==20 or op==27: return 1
+	if op>=15 and op<=28: return 2
+	return 0
+
+@export_abi
+pub fn web_expr_primitive(op: u32, scalar: bool, left, right: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if web_expr_arity(op)==0: return -3
+	if base_validate(left)!=as_u64(left.len) or base_validate(right)!=as_u64(right.len): return -2
+	var p=web_expressions_put(edit dst:, pos: 0, text: b"(")
+	if op==20: p=web_expressions_put(edit dst:, pos: p, text: b"-")
+	if op==27: p=web_expressions_put(edit dst:, pos: p, text: b"!")
+	if not scalar and op==21: p=web_expressions_put(edit dst:, pos: p, text: b"equal(")
+	if not scalar and op==22: p=web_expressions_put(edit dst:, pos: p, text: b"!equal(")
+	p=web_expressions_put(edit dst:, pos: p, text: left)
+	if web_expr_arity(op)==2:
+		if op==21 or op==22:
+			if not scalar:
+				p=web_expressions_put(edit dst:, pos: p, text: b",")
+			else if op==21:
+				p=web_expressions_put(edit dst:, pos: p, text: b"===")
+			else:
+				p=web_expressions_put(edit dst:, pos: p, text: b"!==")
+		else:
+			let symbol=plan_bytecode_js_binary_operator(as_u8(op))
+			if p<0 or p>=as_i64(dst.len): return -1
+			dst[as_u32(p)]=as_u8(symbol&255)
+			p+=1
+			if symbol>255: p=web_expressions_put(edit dst:, pos: p, text: b"=")
+		p=web_expressions_put(edit dst:, pos: p, text: right)
+		if not scalar and (op==21 or op==22): p=web_expressions_put(edit dst:, pos: p, text: b")")
+	return web_expressions_put(edit dst:, pos: p, text: b")")
+
+@export_abi
+pub fn web_expr_page(op, id: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if op!=53 and (op<56 or op>60): return -4
+	let p=web_expressions_put(edit dst:, pos: 0, text: b"resources[")
+	if p<0: return -1
+	let pos=as_i64(num_unsigned(edit dst:, pos: as_u64(p), v: as_u64(id)))
+	if op==53: return web_expressions_put(edit dst:, pos:, text: b"].current")
+	if op==56: return web_expressions_put(edit dst:, pos:, text: b"].hasMore")
+	if op==57: return web_expressions_put(edit dst:, pos:, text: b"].capped")
+	if op==58: return web_expressions_put(edit dst:, pos:, text: b"].pendingMore")
+	if op==59: return web_expressions_put(edit dst:, pos:, text: b"].failedMore")
+	return web_expressions_put(edit dst:, pos:, text: b"].failureMore")
