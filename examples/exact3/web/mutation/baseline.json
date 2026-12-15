@@ -9,68 +9,79 @@
     "$LASER build $TMPDIR/webmutation.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebmutation.a",
     "$LASER build $TMPDIR/webmutation.lsrk --release --lean --target=wasm32 -o $TMPDIR/webmutation.wasm",
     "rustc --edition=2021 -O $TMPDIR/compare.rs -L $TMPDIR -lstatic=webmutation -o $TMPDIR/compare",
+    "$TMPDIR/compare rust",
+    "$TMPDIR/compare k",
     "$TMPDIR/compare"
   ],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "oracle_rows": 12,
   "native64": {
-    "approved": 729,
-    "residual": 548
+    "approved": 927,
+    "residual": 616
   },
   "wasm32": {
-    "approved": 729,
-    "residual": 548
+    "approved": 927,
+    "residual": 616
   },
+  "peak_rss": {
+    "rust": 2670592,
+    "k": 2539520
+  },
+  "workload": "100000 resource and keyed gate strings",
   "pairs": [
     [
-      3293917,
-      3403125,
-      3360625,
+      7628166,
+      7332958,
+      5758208,
       5066512,
       13466660
     ],
     [
-      4493917,
-      6054583,
-      10927875,
+      13429959,
+      6897917,
+      3960584,
       5066512,
       13466660
     ],
     [
-      3864000,
-      4207709,
-      6798625,
+      3169958,
+      3714750,
+      3167583,
       5066512,
       13466660
     ],
     [
-      3210292,
-      12282417,
-      3915000,
+      9745167,
+      4508375,
+      3189875,
       5066512,
       13466660
     ],
     [
-      3156292,
-      4237917,
-      3165792,
+      3208458,
+      3769125,
+      5877375,
       5066512,
       13466660
     ],
     [
-      3309916,
-      4248042,
-      2725583,
+      3185917,
+      3838250,
+      3188167,
       5066512,
       13466660
     ],
     [
-      2723208,
-      4275875,
-      3211084,
+      3180708,
+      3871083,
+      3185667,
       5066512,
       13466660
     ]
   ],
-  "children_maxrss": 120061952
+  "k_over_rust": {
+    "median": 1.1718609521009427,
+    "minimum": 0.4626267564219269,
+    "maximum": 1.2170507321011548
+  }
 }

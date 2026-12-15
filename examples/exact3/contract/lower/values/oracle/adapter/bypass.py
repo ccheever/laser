@@ -3,10 +3,47 @@ import os, re, subprocess
 from pathlib import Path
 here=Path(__file__).resolve().parent
 
-def instrument(work):
-    names=set()
-    for p in list(here.glob('*.rs'))+[here/'install.py']:
-        names.update(re.findall(r'cl_ffi::(cl_\w+)\(',p.read_text()))
+def required_bindings():
+    # Freeze the audited contract separately from the installer. Removing
+    # a call must never remove the corresponding runtime bypass.
+    files={}
+    for line in (here/'required-bindings.txt').read_text().splitlines():
+        path,name=line.split()
+        files.setdefault(path,set()).add(name)
+    src=here.parents[1]
+    exports=set()
+    for file in (src/'sources.txt').read_text().splitlines():
+        exports.update(re.findall(r'@export_abi\s+(?:pub )?fn (\w+)\(',(src/file).read_text()))
+    # K calls these two internally, including from the Rust-facing exports.
+    expected=exports-{'cl_box_literal','cl_values_words'}
+    actual=set.union(*files.values())
+    assert expected==actual,('binding manifest differs from K exports',expected^actual)
+    return files
+
+def binding_errors(files,installed):
+    errors={}
+    for path,required in files.items():
+        calls=set(re.findall(r'cl_ffi::(cl_\w+)\(',installed[path]))
+        if calls!=required:
+            errors[path]={'missing':sorted(required-calls),'unexpected':sorted(calls-required)}
+    return errors
+
+def check_install(lower,tree):
+    files=required_bindings()
+    installed={file:(lower/file).read_text() for file in files}
+    errors=binding_errors(files,installed)
+    if errors: raise RuntimeError(f'installed K bindings differ from manifest: {errors}')
+    # Reproduce the audit seed on an in-memory copy of the actual overlay.
+    original=(tree/'contract/lower/src/values.rs').read_text()
+    pattern=r'(?ms)^fn target_literal\(.*?^\}'
+    body=re.search(pattern,original)[0]
+    installed['values.rs'],n=re.subn(pattern,lambda _:body,installed['values.rs'])
+    assert n==1
+    assert binding_errors(files,installed)=={
+        'values.rs':{'missing':['cl_values_target_literal'],'unexpected':[]}}
+    return sorted(set.union(*files.values()))
+
+def instrument(work,names):
     code=(work/'abi/values.rs').read_text()
     for name in sorted(names):
         call=f'    let st = unsafe {{ laser_{name}('
@@ -24,7 +61,6 @@ fn skip(name:&str)->bool{
 }
 '''
     (work/'instrumented.rs').write_text(code)
-    return sorted(names)
 
 def refusals(work,log,names):
     binary=Path(re.search(r'Running unittests src/lib.rs \(([^)]+)\)',log)[1])

@@ -96,6 +96,179 @@ fn more() {
     let payload: Value = serde_json::from_slice(&bytes[start..bytes.len() - 32]).unwrap();
     let row = payload["omitted"][key.to_string()].clone();
     let original = SelectionTable::read(&bytes, &plan).unwrap();
+    for (i, raw) in [
+        "1e9999",
+        "1e309",
+        "-1e400",
+        "1e308",
+        "1e-400",
+        "-0",
+        "18446744073709551616",
+        "0e9999",
+        "0.5e400",
+        "9e999",
+        "9.5",
+        "-0.1e309",
+        r#""\ud800""#,
+        r#""\udc00x""#,
+        r#""\ud83d\ude00""#,
+        r#"{"\ud800":1}"#,
+        r#"{"\ud83d\ude00":1}"#,
+    ]
+    .iter()
+    .map(|s| s.to_string())
+    .chain((125..128).map(|n| "[".repeat(n) + &"]".repeat(n)))
+    .chain((125..128).map(|n| r#"{"a":"#.repeat(n) + "1" + &"}".repeat(n)))
+    .collect::<Vec<_>>()
+    .iter()
+    .enumerate()
+    {
+        for (j, input) in [
+            format!(r#"{{"rows":{{"1":{raw}}}}}"#),
+            format!(r#"{{"x":{raw}}}"#),
+        ]
+        .iter()
+        .enumerate()
+        {
+            bytes.truncate(start);
+            bytes.extend_from_slice(input.as_bytes());
+            bytes.extend_from_slice(&Sha256::digest(&bytes));
+            let read = SelectionTable::read(&bytes, &plan);
+            match &read {
+                Err(e) => assert_eq!(
+                    e,
+                    "development sites: corrupt table; rebuild the development bundle"
+                ),
+                Ok(t) if j == 0 => assert_eq!(
+                    t.selection(1),
+                    Some(&serde_json::from_str::<Value>(raw).unwrap())
+                ),
+                _ => (),
+            }
+            // Loans grow with the input so only the reader's rules can refuse.
+            let room = (input.len() + 64).max(320);
+            println!("pub fn test_es_number_{i}_{j}() -> bool:\n\tvar b: FixedArray[u8, {room}]=fixed_new()\n\tvar t: FixedArray[u32, {}]=fixed_new()\n\treturn (es_parse(s: {}, edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)=={}",4 * room,literal(input.as_bytes()),read.is_ok());
+        }
+    }
+    let mut cases = vec![
+        (
+            1,
+            r#"{"omitted":{"1":{"refused":123},"1":{"refused":"ok"}}}"#.to_string(),
+        ),
+        (1, r#"{"omitted":{"1":{"alias":123,"zzz":1}}}"#.into()),
+        (1, r#"{"omitted":{"1":{"zzz":1,"aaa":2}}}"#.into()),
+        (1, r#"{"omitted":{"1":{"token":123}}}"#.into()),
+        (
+            356,
+            r#"{"omitted":{"356":{"token":1,"declaration":true}}}"#.into(),
+        ),
+        (1, r#"{"omitted":{"x":{},"1":{"refused":false}}}"#.into()),
+        (1, r#"{"omitted":{"1":{"refused":false},"!":{}}}"#.into()),
+        (
+            1,
+            r#"{"omitted":{"1":{"token":false,"token":"a","dial":null}}}"#.into(),
+        ),
+    ];
+    let mut v = row.clone();
+    v["applying"]["file"] = json!(123);
+    v["applying"]["col"] = json!(true);
+    cases.push((1, json!({"omitted":{"1":v}}).to_string()));
+    for token in [
+        "18446744073709551616",
+        r#""\b""#,
+        "-0",
+        "0e0",
+        "-2.5e10",
+        "1e-8",
+        r#""\u0000\u001f\f\t\n""#,
+    ] {
+        let mut v = row.clone();
+        v["applying"]["start"] = json!("INSERT");
+        cases.push((
+            7,
+            json!({"omitted":{"7":v}})
+                .to_string()
+                .replace("\"INSERT\"", token),
+        ));
+    }
+    // Map ranges report the first missing field in declaration order and
+    // accept u32::MAX. Array ranges check positions in declaration order.
+    let full = json!({"file":"f","start":0,"end":1,"line":1,"col":1,"end_line":1,"end_col":2});
+    for (drop, start) in [
+        (&["col", "end_col"][..], json!(0)),
+        (&["start", "file"][..], json!(0)),
+        (&["line"][..], json!(4294967295u64)),
+        (&["line"][..], json!(4294967296u64)),
+    ] {
+        let mut applying = full.clone();
+        applying["start"] = start;
+        for name in drop {
+            applying.as_object_mut().unwrap().remove(*name);
+        }
+        let mut v = row.clone();
+        v["applying"] = applying;
+        cases.push((7, json!({"omitted":{"7":v}}).to_string()));
+    }
+    let mut v = row.clone();
+    v["applying"] = json!(["f", 4294967295u64, 1, 1, 1, 1, true]);
+    cases.push((7, json!({"omitted":{"7":v}}).to_string()));
+    for (i, (key, input)) in cases.iter().enumerate() {
+        bytes.truncate(start);
+        bytes.extend_from_slice(input.as_bytes());
+        bytes.extend_from_slice(&Sha256::digest(&bytes));
+        let reason = SelectionTable::read(&bytes, &plan)
+            .and_then(|t| t.omitted(*key))
+            .unwrap_err();
+        println!("pub fn test_es_competing_{i}() -> bool:\n\treturn es_record_error(s: {}, key: {key}, expected: {})",literal(input.as_bytes()),literal(reason.as_bytes()));
+    }
+    for (i, program) in [
+        "[256]",
+        "[-1]",
+        r#""abc""#,
+        "null",
+        "[1.0]",
+        "[1,2,true]",
+        "[{}]",
+        "[-0]",
+        "[1,2,3,[]]",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let input = format!(r#"{{"program":{program}}}"#);
+        bytes.truncate(start);
+        bytes.extend_from_slice(input.as_bytes());
+        bytes.extend_from_slice(&Sha256::digest(&bytes));
+        let reason = SelectionTable::read(&bytes, &plan)
+            .unwrap()
+            .selection_program()
+            .err()
+            .unwrap();
+        println!("pub fn test_es_program_error_{i}() -> bool:\n\treturn es_program_reason(s: {}, expected: {})",literal(input.as_bytes()),literal(reason.as_bytes()));
+    }
+    for n in [39, 40, 43] {
+        let mut wire = b"XST\x02".to_vec();
+        wire.resize(n, 0);
+        if n > 40 {
+            wire[36] = 3;
+            wire[40..].copy_from_slice(b"abc");
+        }
+        wire.extend_from_slice(&Sha256::digest(&wire));
+        println!("pub fn test_es_install_{n}() -> bool:\n\tvar dst: FixedArray[u8, 71]=fixed_new()\n\tlet p=es_install(s: {}, edit catalogue: dst.as_mut_slice())",literal(&wire));
+        if n == 39 {
+            println!("\treturn p==0");
+            continue;
+        }
+        let mut old = wire[..36].to_vec();
+        old[3] = 1;
+        old.extend_from_slice(&wire[40..n]);
+        old.extend_from_slice(&Sha256::digest(&old));
+        println!(
+            "\treturn p=={n} and base_compare(a: dst.as_slice().take({}), b: {})==0",
+            old.len(),
+            literal(&old)
+        );
+    }
     for gap in 0..=3 {
         let mut visits = usize::MAX - gap;
         let call = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {

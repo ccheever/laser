@@ -1,0 +1,42 @@
+fn forma_tradius_expr(radius,expr: Slice[u8],pos: u32,edit dst: Slice[u8]) -> u32:
+	if expr.len==0: return forma_string(edit dst:,pos:,s: radius)
+	var p=forma_write(edit dst:,pos:,v: 0)
+	p=forma_add(edit dst:,pos: p,s: b"calc(")
+	p=forma_add(edit dst:,pos: p,s: radius)
+	p=forma_add(edit dst:,pos: p,s: b" ")
+	p=forma_add(edit dst:,pos: p,s: expr)
+	p=forma_add(edit dst:,pos: p,s: b")")
+	return forma_diag_close(edit dst:,size: pos,pos: p)
+
+fn forma_tderive(s,radius,prefix,word,expr: Slice[u8],pos: u32,edit tmp: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let a=forma_add(edit dst: tmp,pos: 0,s: prefix)
+	let b=forma_tsegment(edit dst: tmp,start: 0,pos: a,s: b"radius")
+	let size=forma_tsegment(edit dst: tmp,start: 0,pos: b,s: word)
+	if size==FORMA_SHORT: return size
+	let name=tmp.take(size)
+	let n=forma_count(s:,field: 0)
+	for i in 0..<n:
+		let row=forma_entry(s:,field: 0,i:)
+		if forma_equal(a: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),b: name): return pos
+	let p=forma_string(edit dst:,pos:,s: name)
+	let q=forma_tradius_expr(radius:,expr:,pos: p,edit dst:)
+	let h=forma_write(edit dst:,pos: q,v: 0)
+	let r=forma_add(edit dst:,pos: h,s: b"--radius-")
+	let t=forma_add(edit dst:,pos: r,s: word)
+	let end=forma_diag_close(edit dst:,size: q,pos: t)
+	return forma_tradius_expr(radius: b"var(--radius)",expr:,pos: end,edit dst:)
+
+@export_abi
+pub fn forma_theme_radius(s,prefix: Slice[u8],edit tmp: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 0)
+	for i in 0..<n:
+		let row=forma_entry(s:,field: 0,i:)
+		if not forma_equal(a: s.tail(s.read_u32_le(row+4)+4).take(forma_count(s:,field: row+4)),b: b"--radius"): continue
+		let radius=s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row))
+		var p=forma_tderive(s:,radius:,prefix:,word: b"sm",expr: b"- 4px",pos: 0,edit tmp:,edit dst:)
+		p=forma_tderive(s:,radius:,prefix:,word: b"md",expr: b"- 2px",pos: p,edit tmp:,edit dst:)
+		p=forma_tderive(s:,radius:,prefix:,word: b"lg",expr: b"",pos: p,edit tmp:,edit dst:)
+		return forma_tderive(s:,radius:,prefix:,word: b"xl",expr: b"+ 4px",pos: p,edit tmp:,edit dst:)
+	return 0

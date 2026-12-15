@@ -55,3 +55,38 @@ fn fs_hash_span(b: Slice[u8], p: u32) -> FixedArray[u8, 32]:
 	let t=b.tail(p+4)
 	let s=t.take(fs_len(b:, p:))
 	return sha256_digest(s)
+
+// A get reply is the last consumer of its input span. Expand from the
+// end using a whole number of Base64 triples per block. No log or
+// session prefix is overwritten before the full output fits.
+fn fs_get_reply(edit io: FsIo, edit b: Slice[u8], p: u32) -> u32:
+	facets no_gc, fuel
+	let n=fs_len(b:, p:)
+	let groups=(as_u64(n)+2)/3
+	let need=groups*4+13
+	if need>as_u64(FS_NONE-p): return fs_fail(edit io:, code: FS_FULL)
+	io.top=p
+	let start=fs_alloc(edit io:, cap: b.len, n: as_u32(need))
+	if start==0: return 0
+	var block: FixedArray[u8, 4096]=fixed_new()
+	var end=n
+	while end!=0:
+		let at=(end-1)/3072*3072
+		let size=fs_convert(b:, p: p+at, n: end-at, decode: false, edit dst: block.as_mut_slice())
+		if size<0: return fs_fail(edit io:, code: FS_FULL)
+		let dest=p+10+at/3*4
+		for i in 0..<as_u32(size): b[dest+i]=block[i]
+		end=at
+	let prefix: Slice[u8]=b"{\"value\":\""
+	for i in 0..<prefix.len: b[p+i]=prefix[i]
+	b[io.top-3]=34
+	b[io.top-2]=125
+	b[io.top-1]=10
+	return start
+
+pub fn fs_capacity(old, minimum: u32) -> u32:
+	var increment=old
+	if old>=67108864: increment=old/4
+	if increment>FS_NONE-old: return FS_NONE
+	if old+increment<minimum: return minimum
+	return old+increment

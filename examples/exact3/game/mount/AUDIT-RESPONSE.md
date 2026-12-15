@@ -101,3 +101,14 @@ explicitly. Its ignored production test asks a Python script to replace
 fragments do not exist in K. All 55 distinct named acceptance cases
 still run. Neither the K sweep nor the four relinks claim to replay
 that source-rewriting script.
+
+## Recheck
+
+The full archive passed with 127 mount tests on each side (123 original
+and four review cases), 37 hosted tests, the holder case, 118 contact
+tests and 31,536 matching callbacks. The 112 portable cases passed on
+all targets, including in a separate run with RUST_TREE unset. The K
+sweep refused 380 of 385 edits. Five equivalent changes survived and no
+trial timed out. The [evidence](evidence.json) records the tool versions,
+calls, operations, transcripts and counts. The hosted limitation and the
+partial source-mutation test still apply.

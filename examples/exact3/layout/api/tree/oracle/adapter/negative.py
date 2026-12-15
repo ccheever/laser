@@ -17,6 +17,15 @@ def check_calls(src):
         neutral={"la_tree_project_next":"u32::MAX","la_tree_project_search":"u32::MAX",
                  "la_tree_refusal_request":"3"}.get(m[1],"Default::default()")
         return m[0]+f'''
+    if let Some((method,expected))=crate::WITNESS.get() {{
+        if expected=="{m[1]}" {{
+            if std::env::var("LA_TREE_OMIT").as_deref()==Ok(method) {{
+                eprintln!("omitted {{}}",method);
+                return Ok({neutral})
+            }}
+            crate::WITNESS.set(None);
+        }}
+    }}
     if let Ok(skip)=std::env::var("LA_TREE_SKIP") {{
         if skip=="all" || skip=="{m[1]}" {{
             eprintln!("early return: {{}}",skip);
@@ -27,6 +36,7 @@ def check_calls(src):
     ffi=(out/"tree.rs").read_text()
     patched,n=re.subn(r"pub fn (la_\w+)\([^\n]*?\) -> Result<[^\n]+?\{",hook,ffi)
     assert n>0
+    patched+="\nstd::thread_local! {pub static WITNESS:std::cell::Cell<Option<(&'static str,&'static str)>>=std::cell::Cell::new(None); }\n"
     (probe/"hook.rs").write_text(patched)
     run("rustc","--edition=2024","--crate-type=rlib","--crate-name=tree_k",
         "-Copt-level=2",probe/"hook.rs",f"-Lnative={out}","-lstatic=tree","-o",probe/"libtree_k.rlib",cwd=rust)
@@ -38,6 +48,30 @@ def check_calls(src):
         "-o",probe/"libexact_layout.rlib",cwd=rust)
     run("rustc","--edition=2024","-Copt-level=2","-Cpanic=abort",case,*deps,f"-Ldependency={probe}",
         "--extern",f"exact_layout={probe}/libexact_layout.rlib","-o",probe/"calls",cwd=rust)
+    driver=here/"oracle/adapter/methods.rs"
+    run("rustc","--edition=2024","-Copt-level=2","-Cpanic=abort",driver,*deps,f"-Ldependency={probe}",
+        "--extern",f"tree_k={probe}/libtree_k.rlib","--extern",f"exact_layout={probe}/libexact_layout.rlib","-o",probe/"methods",cwd=rust)
+    methods=run("./methods",cwd=probe).splitlines()
+    required=set()
+    for path,marker in [("style/tree.rs","impl LayoutTree for SimpleTree"),("job_tree.rs","impl TreeMutations for SimpleTree")]:
+        original=(rust/"layout/api/src"/path).read_text().split(marker,1)[1]
+        required.update(re.findall(r"^    fn (\w+)\(",original,re.M))
+    assert required<=set(methods),sorted(required-set(methods))
+    for method in methods:
+        result=subprocess.run(["./methods"],cwd=probe,env={**os.environ,"LA_TREE_OMIT":method},
+                              capture_output=True,text=True,timeout=30)
+        evidence["commands"].append("LA_TREE_OMIT="+method+" ./methods")
+        assert result.returncode!=0 and "omitted "+method in result.stderr,method
+    evidence["skipped_methods_refused"]=methods
+    print("Method bypasses refused",len(methods),flush=True)
+    chain=here/"oracle/adapter/chain.rs"
+    run("rustc",*env,chain,"-o",probe/"stock_chain",cwd=rust)
+    run("rustc","--edition=2024","-Copt-level=2","-Cpanic=abort",chain,*deps,f"-Ldependency={probe}",
+        "--extern",f"exact_layout={probe}/libexact_layout.rlib","-o",probe/"adapted_chain",cwd=rust)
+    reference=run("./stock_chain",cwd=probe)
+    actual=run("./adapted_chain",cwd=probe)
+    assert reference==actual,(reference,actual)
+    evidence["rollback_polls"]=[int(line.split()[1]) for line in reference.splitlines()]
     assert run("./calls",cwd=probe)==expected
     panics={}
     for case_name in ["stale-read","stale-write","anonymous-write","cycle","index","cycle-index","stale-index","local-cycle","local-index","index-wide"]:

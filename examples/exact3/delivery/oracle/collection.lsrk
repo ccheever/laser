@@ -265,3 +265,21 @@ pub fn test_del_empty_lists() -> bool:
   var dst: FixedArray[u8,32]=fixed_new()
   if del_temps(edit j: index.as_mut_slice(),done: 2,n: 0,failed: false)!=4: return false
   return del_union(edit dst: dst.as_mut_slice(),edit state: state.as_mut_slice(),src: b"")==1
+
+@export_abi
+pub fn test_del_sorted_digest_batches() -> bool:
+  facets no_gc, fuel
+  var hashes: FixedArray[u8,128]=fixed_new()
+  var dst: FixedArray[u8,160]=fixed_new()
+  var state: FixedArray[u32,2]=fixed_new()
+  hashes[0]=3
+  hashes[32]=1
+  hashes[64]=1
+  hashes[96]=2
+  if del_union(edit dst: dst.as_mut_slice(),edit state: state.as_mut_slice(),src: hashes.as_slice())!=1: return false
+  if state[0]!=3 or dst[0]!=1 or dst[32]!=2 or dst[64]!=3: return false
+  var next: FixedArray[u8,32]=fixed_new()
+  if del_keep(edit slots: dst.as_mut_slice(),count: 3,hash: next.as_slice(),add: true)!=2: return false
+  if dst[0]!=0 or dst[32]!=1 or dst[64]!=2 or dst[96]!=3: return false
+  next[0]=3
+  return del_keep(edit slots: dst.as_mut_slice(),count: 4,hash: next.as_slice(),add: false)==1

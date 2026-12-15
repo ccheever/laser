@@ -1,0 +1,103 @@
+// serde_json::Value orders object members by their decoded keys.
+fn at_devices_quoted(s: Slice[u8], p: u32, edit d: Slice[u8]) -> u32:
+	facets fuel
+	if p>d.len: return at_devices_bad
+	let size=base_quote(s:, edit dst: d.tail_mut(p))
+	if size<0: return at_devices_bad
+	return p+as_u32(size)
+
+@export_abi
+pub fn at_record_lease(holder, device: Slice[u8], present: bool, pid: u32, now: u64, edit d: Slice[u8]) -> u32:
+	facets fuel
+	if now>18446744073709548015: return at_devices_bad
+	var p=at_devices_put(edit d:, p: 0, s: b"{\"device\":")
+	if present: p=at_devices_quoted(s: device, p:, edit d:)
+	else: p=at_devices_put(edit d:, p:, s: b"null")
+	p=at_devices_put(edit d:, p:, s: b",\"expires\":")
+	p=at_devices_decimal(edit d:, p:, x: now+3600)
+	p=at_devices_put(edit d:, p:, s: b",\"holder\":")
+	p=at_devices_quoted(s: holder, p:, edit d:)
+	p=at_devices_put(edit d:, p:, s: b",\"pid\":")
+	p=at_devices_decimal(edit d:, p:, x: as_u64(pid))
+	return at_devices_put(edit d:, p:, s: b"}")
+
+// Claim creates a new file, then writes exactly once. A refusal after
+// create must unlink the candidate before releasing the file handle.
+// Existing files are read for diagnostics only and never removed.
+@export_abi
+pub fn at_claim_lease(edit job: Slice[u64], done: Slice[u64]) -> u32:
+	if job.len<18: return 1
+	if job[8]!=0: return 2
+	if not at_devices_ack(edit job:, done:): return 3
+	let phase=job[2]
+	if phase==0:
+		if job[5]!=0:
+			job[8]=1
+			return 4
+		return at_devices_request(edit job:, phase: 1, op: 5, count: 0)
+	if phase==1:
+		if done[5]!=0:
+			job[4]=done[5]
+			return at_devices_request(edit job:, phase: 2, op: 7, count: 0)
+		job[17]=done[6]
+		if job[5]==0: return at_devices_request(edit job:, phase: 3, op: 8, count: 0)
+	if phase==3 and done[5]==0:
+		job[8]=1
+		return 0
+	if phase==3 or phase==1:
+		if phase==3: job[4]=done[5]
+		return at_devices_request(edit job:, phase: 4, op: 9, count: 0)
+	if phase==4:
+		job[12]=job[17]
+		return at_devices_request(edit job:, phase: 5, op: 6, count: 0)
+	job[8]=1
+	if job[5]!=0: return 4
+	return 0
+
+@export_abi
+pub fn at_lease_refusal(path, error, held: Slice[u8], readable: bool, edit d: Slice[u8]) -> u32:
+	facets fuel
+	if base_validate(path)!=as_u64(path.len) or base_validate(error)!=as_u64(error.len): return at_devices_bad
+	var p=at_devices_put(edit d:, p: 0, s: b"lease ")
+	p=at_devices_put(edit d:, p:, s: path)
+	p=at_devices_put(edit d:, p:, s: b": ")
+	p=at_devices_put(edit d:, p:, s: error)
+	p=at_devices_put(edit d:, p:, s: b"; holder and expiry: ")
+	if readable and base_validate(held)==as_u64(held.len): p=at_devices_put(edit d:, p:, s: held)
+	else: p=at_devices_put(edit d:, p:, s: b"unreadable lease")
+	return at_devices_put(edit d:, p:, s: b"; wait for its expiry or ask its holder to close")
+
+@export_abi
+pub fn at_leases_command(verb: Slice[u8], argc: u32, edit d: Slice[u8]) -> u32:
+	if argc==2 and at_devices_same(a: verb, b: b"leases"): return 0
+	return at_devices_put(edit d:, p: 0, s: b"use exact-session-ios leases <output-root>")
+
+// Directory iteration order comes from the OS. Only a regular lease.json
+// is read. No path found in the document is opened or dereferenced.
+@export_abi
+pub fn at_leases(edit job: Slice[u64], done: Slice[u64]) -> u32:
+	if job.len<18: return 1
+	if job[8]!=0: return 2
+	if not at_devices_ack(edit job:, done:): return 3
+	let phase=job[2]
+	if phase!=0 and done[5]!=0:
+		job[4]=done[5]
+		job[8]=1
+		return 0
+	if job[5]!=0:
+		job[8]=1
+		return 4
+	if phase==1:
+		if done[4]==0:
+			job[8]=1
+			return 0
+		let status=at_devices_request(edit job:, phase: 2, op: 4, count: 0)
+		job[13]=done[6]
+		return status
+	if phase==2 and done[4]!=0:
+		let path=job[13]
+		let status=at_devices_request(edit job:, phase: 3, op: 7, count: 0)
+		job[13]=path
+		return status
+	if phase==3: job[17]+=1
+	return at_devices_request(edit job:, phase: 1, op: 3, count: 0)

@@ -1,0 +1,27 @@
+const CS_CONSEQUENCES: Slice[u8]=b"reads\x00writes\x00destroys\x00"
+
+// Vocabulary entries are zero terminated. The ordinal belongs to the schema.
+fn cs_mem_word(table: Slice[u8], tag: u32, at: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var start: u32=0
+  var index: u32=0
+  for i in 0..<table.len:
+    if table[i]==0:
+      if index==tag:
+        let rest=table.tail(start)
+        return cs_bytes(edit dst:, pos: at, src: rest.take(i-start))
+      index+=1
+      start=i+1
+  return CS_NONE
+
+@export_abi
+pub fn cs_consequence_word(tag: u32, edit dst: Slice[u8]) -> u32:
+  return cs_mem_word(table: CS_CONSEQUENCES, tag:, at: 0, edit dst:)
+
+@export_abi
+pub fn cs_tool_derive(tool, clause: Slice[u8], edit dst: Slice[u8]) -> u32:
+  if cs_invalid_utf8(tool)!=CS_NONE or cs_invalid_utf8(clause)!=CS_NONE: return CS_NONE
+  var pos=cs_bytes(edit dst:, pos: 0, src: b"tool:")
+  pos=cs_bytes(edit dst:, pos:, src: tool)
+  pos=cs_bytes(edit dst:, pos:, src: b":")
+  return cs_bytes(edit dst:, pos:, src: clause)

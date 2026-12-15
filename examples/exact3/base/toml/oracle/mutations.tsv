@@ -61,3 +61,6 @@ container-count	if e[parent]<=6: e[parent+8]+=1	if e[parent]<=6: e[parent+8]+=0
 inline-missing	if code==48: return base_toml_write	if false: return base_toml_write
 n5-ext-late	if tag==7 or tag==bt_conversion:	if tag==7:
 ext-float	if tag==bt_conversion and pending==17:	if false:
+N3-get-depth	for step in 0..<48:	for step in 0..<8:
+header-recovery	else if bt_atom(s[recover]):	else if false:
+inline-comma	if c==123 or c==91: return bt_report(edit p:, at: i, code: 96	if true: return bt_report(edit p:, at: i, code: 96

@@ -6,7 +6,10 @@ K owns the collection and launch state transitions. The six sources
 account for 3,687 Rust lines. The 778-line Rust fixture file is replayed.
 All seven rows have integrated evidence. The driver records the compiler
 and Exact3 pins, host and per-command outcomes in [evidence](evidence.json).
-The shipped Rust tree is unchanged.
+The shipped Rust tree is unchanged. The fresh archive run used commit
+`6dc0654de`, compiler `91ed8193` and the Exact3 pin supplied through
+`EXACT3_PIN` for the tree without Git metadata. This run was on x86-64
+Linux. The macOS paths were not exercised here.
 
 ## Evidence design
 
@@ -61,8 +64,28 @@ a staged point. A second link instruments the generated native K
 function entries. The driver records the first visit per process and
 requires every named os_ function in the joined owner and time source
 to be reached through the Rust executables. It excludes vendor symbols
-and does not infer path coverage from a function visit. Node exercises
-the portable command and string exports directly, including an exact
+and does not infer path coverage from a function visit.
+
+A second guard wraps each adapter entry in the private integration copy.
+It samples a thread-local counter before and after each normal return.
+Only completed calls through the generated ABI increment the counter.
+Initialization, sealing and checking the collection threshold are excluded.
+The dynamic pass requires a witness for every entry and tests an immediate
+return of the same answer with no intervening ABI call. Separate negative
+controls replace Place::validate and WallTime::field with their stock Rust
+bodies. This detects a skipped entry. A gratuitous K call alongside a
+Rust implementation still requires source review.
+
+The grammar harness uses independent seeds derived from the trial number.
+It compares full results, including the diagnostic, NUL-separated cuts,
+environment precedence, field selection and place or wall refusals.
+Returned numbers compare by bits with all NaNs mapped to one class.
+The typed Rust inputs are valid UTF-8. Direct K probes cover malformed
+bytes. The scalar table is regenerated for all 1,112,064 Unicode scalars
+in the reference build. The K-only build uses the committed copy.
+
+Node exercises
+the portable command, collection and string exports directly, including an exact
 fill and the next allocation past capacity.
 
 Mutation names, target tests, search strings and replacements are in
@@ -80,27 +103,36 @@ memory failures.
 ## Independent fault campaign
 
 The [per-file totals](mutation-results.tsv) use the default kmutate
-seed and sample of up to 40 faults per production file. The unchanged
-command passed for each file. The message literals offered no candidates.
-Of 460 seeded edits, 349 produced a nonzero command exit initially and
-110 survived. The remaining edit changed the search loop in fold.lsrk
-from size greater than one to size at least one. With size one, half
-is zero and the loop never shrinks. It reached the 180 second timeout.
-A kmutate exit can include a compiler rejection or trap. The separate
-38 hand-written mutations require a wrong returned answer.
+seed and up to 40 edits per production file. Every unchanged copy passed.
+After integrating the Plan selector I reran bridge and sampled the new
+plan file. The totals use the later bridge sample. The earlier sample
+had four survivors at the references count, secondary key, source check
+and marker index. The bridge contract now checks each one.
 
-[Four equivalent changes](mutation-survivors.tsv) affect an unused
-constant, an empty range and two numerical endpoints. The other 106
-survivors now have [recorded tests](oracle/rechecks.tsv). For repeated
-operators on the same line the report gives no column. I reapplied each
-possible occurrence in a fresh copy. All 128 placements were rejected
-after adding the new inputs. The first mixed-key probe used a positive
-number which happened to give the same order even without the type
-comparison. A negative number exposed the difference. The replay table
-drops the test_os_ prefix and identifies traps separately. A trap here
-is an observable change in the faulty program. The unchanged K returns
-normally. Wasm allocation probes distinguish refusing before a write
-from a later bounds trap and check a zero-length allocation at capacity.
+Out of 580 seeded edits, 533 returned nonzero on the first run. Two
+reached the 90-second timeout. The fold search with size one has a
+zero half and cannot shrink under the changed guard. A changed Unicode
+range search repeats when the equal lower and upper bounds take the
+branch that sets the upper bound to the midpoint. A nonzero command exit
+may include a compiler rejection or trap. The separate 42 hand-written
+substitutions require a wrong returned answer.
+
+The nine [equivalent changes](mutation-survivors.tsv) include changes to
+expressions after an unconditional bounds trap. The
+[replay table](oracle/rechecks.tsv) reports the other 36 survivors. The
+report does not identify a column. Reapplying every matching token on
+the specified line gave 45 placements. All 45 were rejected after the
+new tests, including the two additional list and option tag changes. A trap is an observable regression when
+the unmodified test returns normally. The portable probes also check
+that an excessive allocation leaves the caller's region unchanged.
+
+A second native test library injects one failed arena push per run
+throughout the bridge, reclamation, forwarding and depth cases.
+The four cases cover 17,821 push positions. The
+injection changes only the disposable arena runtime's push return.
+Each run must report a K trap. This exercises the handling of allocation
+failure independently of actual machine memory pressure. A failed
+allocation that lets a partially populated table escape is a defect.
 
 ## Representation and ownership
 
@@ -110,31 +142,33 @@ relocation. When the backing store cannot grow, the unpublished operation
 traps. An ordinary refusal is a result, and the same session can continue.
 Heap offsets, lengths and diagnostic counts fit u32. Operation counters,
 sequences, read ids and floating payloads use two words. Counts therefore
-have a narrower range than usize on a 64-bit Rust build. K retains dead
-versions and the Rust identity mirror retains corresponding objects
-until collection drop. This is a material space regression for long
-sessions. The per-thread launch stack rewinds each frame, including on
+have a narrower range than usize on a 64-bit Rust build. K compacts the live graph at typed boundaries. One forwarding
+map preserves sharing between runs, steps, pending work, page buckets and
+deferred writes. The binding remaps live record handles and drops all
+other mirrors. The pinned initialization prefix includes the replay
+input and registered sites. Capacities and temporary collector storage
+depend on the peak working set. The per-thread launch stack rewinds each frame, including on
 guarded unwinding. The Wasm caller supplies and releases a fixed region.
 
 The bridge receives field kinds, declaration and byte projections and
 invokes no Rust algorithm. The typed host performs evaluator, entropy,
 environment and TLS operations. Opaque Any payloads, borrowing, VM
-representation, Rust Debug quoting of a rejected seed and static string
-lifetimes stay at that boundary. The host can inspect private fixture
+representation and static string lifetimes stay at that boundary.
+K emits every byte of the quoted seed diagnostic. The host can inspect private fixture
 shapes only in tests. Session handles are trusted internal plumbing.
 The native and Wasm command surfaces should be kept behind validated
 callers. Process failure, deliberate malformed internal handles and
-native allocation exhaustion were not injected. The iterative VM traversal
-budgets 256 levels for admitted plan data.
+actual system allocation exhaustion were not injected. K compares nested values iteratively with growable storage.
+The typed Rust conversions still use the host stack. The deepest exercised
+lists and options are 400 levels deep.
 
 ## Dependencies and local helpers
 
-The unchanged plan, num and core-eval sources in vendor match revision
-`e1c90be60`. The later merge extracted the same length comparison in
-core-eval into ce_value_len. The vendored version retains the inline
-comparison used in the fault campaign.
+Plan, num and core-eval sources in vendor match revision
+`513a16a27`. The current core-eval factors out the same length
+comparison as ce_value_len.
 
-- Snapshot 004 supplies base_validate and base_compare. Vendored num
+- Snapshot 006 supplies base_validate, base_scalar and base_compare. Vendored num
   records and decimal supply num_read_decimal for the launch seed.
   Decimal grammar and bit rounding come from that implementation.
 - The coordinator merge supplied engine/core-eval. The join selects
@@ -143,13 +177,14 @@ comparison used in the fault campaign.
   arena's key comparator and iterative traversal. Identity is offset
   equality. Core-eval takes serialized byte slices, while origin rows
   retain child handles and the set cache must preserve identity.
-- The frozen plan types are vendored unchanged. The merged envelope
-  reader takes a serialized stream and sticky error state. This adapter
-  gets the already decoded declaration and field ids. The plan overview
-  names a Notebook selector but there is no corresponding K definition
-  in this checkout. os_order_field,
-  os_notebook and bridge commands 45 and 50 implement the needed
-  declaration checks locally. Callers project admitted field metadata.
+- The Plan port now supplies the original re-export. The join selects
+  plan_collection_notebook_write_stamps, its order reader, records and
+  dependencies verbatim. The adapter passes the admitted declaration,
+  per-field names and primitive kinds, site operations and resource
+  sources. [plan.lsrk](plan.lsrk) projects those columns into the shared
+  Plan tables. It preserves the field ids and source order. The shared
+  selector owns the checks. Commands 45 and 50 retain the secondary key
+  and positional-index metadata required by the collection.
 - Local heap vectors support growing storage, rotations, row sharing
   and truncation. The window index uses open addressing, tombstones,
   compound arena handles and normalized numeric parts. The shared
@@ -169,8 +204,8 @@ The plain record import update allows integer fields. OsPlace includes
 a bool, and calls pass arenas or records. A fixed join keeps one
 definition per type. Binding a loop bound before iterating an editable
 arena and extracting nested helpers removed failed Lean cutpoints.
-The direct Wasm build failed with `unknown type name 'LaserArena'`.
-The portable join replaces the allocator with a checked borrowed
+An earlier direct Wasm build failed with `unknown type name 'LaserArena'`.
+Local arenas now work on Wasm. The portable join replaces the persistent allocator with a checked borrowed
 region and passes mutable slices directly into helpers. The initial
 borrowed test driver failed with `expected MutSlice[u32], found Slice[u32]`
 and then `wasm32 Lean certify gate failed (996/2392 sites Lean-certified)`.
@@ -184,12 +219,19 @@ establish a proof of behavioral equivalence or complete bounds elimination.
 
 [The 11 raw pairs](oracle/bench.csv) alternate implementation order over
 the same 72 inputs repeated 10,000 times per sample. Both accepted 360,000
-out of 720,000 calls each time. Median wall validation took 2.301 ms in
-optimized Rust and 2.928 ms in K including the binding. The median paired
-ratio was 1.27. Both kernels use scalar temporaries. The wait4 process
-high-water mark was 24,304 KiB on Linux. That figure can include inherited
+out of 720,000 calls each time. Median wall validation took 1.518 ms in
+optimized Rust and 1.897 ms in K including the binding. The median paired
+ratio was 1.25. Both kernels use scalar temporaries. The wait4 process
+high-water mark was 25,064 KiB on Linux. That figure can include inherited
 memory before exec. It cannot separate the two implementations or predict
 throughput and peak memory of an integrated collection.
+
+The 400-refresh comparison checked 256 rows with 1,000-byte titles and
+identical counters at 10, 100 and 400 rounds. In the clean archive run
+the collector ran 800 times. The maximum post-collection footprint was
+261,990 words, 256 record mirrors and 256 reverse-map entries. The
+[audit response](AUDIT-RESPONSE.md) gives separate RSS observations
+before and after the change.
 
 A repeated run after a successful integration failed during fixture
 setup with `[Errno 17] File exists: '../../starter/3d/game'`. Python's

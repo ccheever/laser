@@ -269,3 +269,106 @@ is now an ancestor of origin/port/exact3 and its crates tree agrees
 with the merge. No incoming group directories or schema requests.
 Started the nine-group root check from that merge and claimed only
 components. The published dependencies patterns and calls are done.
+
+## 10:44 Pacific
+
+Closed selection and derive dependency checkpoints are committed as
+0539a48a4 and 1db08d243. The component group is still claimed by this
+lane. Its use-site adapters detected every individual suppression.
+The eight-group root run passed algebra, events and routes, then
+started collections. The nine-group run passed algebra and started
+events. No incoming implementation has replaced this claim.
+
+## 11:15 Pacific
+
+All four components rows have direct Wasm comparisons. Committed
+the scheduling and handler portion as b5c73c25f. Local origin at
+7ed7c602a merged as c0b9790e6. Git reported a pack index unavailable
+during the merge. The merge succeeded, the resulting compiler tree
+matches 91ed8193 and there were no changes to contract/types. No
+new group lane appeared. Snapshot 006 is still current. The two
+root replays are running calls and routes respectively.
+
+## 11:29 Pacific
+
+The eight-group run passed each group and the joined Wasm replay.
+Cargo reported a release archive whose existence check then failed.
+Rerunning the original build selected one archive as expected. The
+runner now serializes that build through taking private copies.
+Started the eight-group integrated comparison again in scratch from
+the archived sources with only that change. The nine-group run
+passed routes and entered collections.
+
+All 31 component suppressions failed, and the million generated
+iterations reached all exports. The full group check is running
+with 8,153 vectors after a bounded-list case was added. The ten-group
+benchmark used 8,135 component observations before that addition.
+Both runs use the same production K and adapter bytes.
+
+## 11:41 Pacific
+
+Checkpoint 5f7594c48 includes the private Cargo archive fix. The
+eight-group integrated rerun now passes with the original lower
+ignores. Four repository checks passed separately after exceeding
+the shared 60-second limit. The ten-group build with RUST_TREE
+pointing to a nonexistent directory passed both targets and all
+8,153 component observations. No schema requests. The nine-group
+archive passed collections and started static data.
+
+## 11:42 Pacific
+
+Components passed the complete group check. The four files advanced
+to rung 3. There are now 59 files and 19,837 lines at rung 3.
+The remaining eight files belong to facts, holes and driver. Two
+concurrent runs confirmed the private Cargo archive copies agree
+across all six libraries. No stale archives were used.
+
+## 11:43 Pacific
+
+Committed the component gate at a8384ce8a. Merging local origin at
+7ed7c602a required no changes. The ten-group root check runs from
+a clean archive of a8384ce8a on 91ed8193 with snapshot 006. No
+incoming facts directory. Its dependencies algebra and components
+are both done. Claim only facts.
+
+## 11:50 Pacific
+
+Update 6 interrupted the nine-group archive during data. Merged
+b6a8643bd at fccff79f0, checked COMPILER.md and snapshot 006,
+and started the ten-group archive on 335a4d45. Keep the old
+ten-group archive separate. Facts remains the only current claim.
+
+## 12:25 Pacific
+
+The first ten-group archive crossed update 6 in algebra. The new
+one passed algebra and moved on to events. Facts is the only lead
+claim. Direct Wasm matched the three reference modules. The new
+store publishes complete snapshots and the generator observes
+all twelve exports per iteration. Use the later integrated timing
+after the store change for the adoption comparison.
+
+## 12:46 Pacific
+
+Read STEER.md again. The facts group has the only lead claim.
+Twelve implementation files now expose thirteen entries. The
+initial traversal build passed the type and analyzer suites.
+Retesting after moving declaration ordering, replacement and local
+name membership into the same K store. The full joined benchmark
+includes the checker with refinements. Use `./check.sh bench-joined facts`
+to repeat the action control and the affected workload with
+all groups linked, including direct Wasm and the CLI comparison.
+
+## 12:49 Pacific
+
+Fetched the local origin and ran the merge again at 4e2758fe8.
+It was current at b6a8643bd. Read COMPILER.md. The compiler is
+still 335a4d45 and the newest published base is 006. No additional
+group directory arrived.
+
+## 12:59 Pacific
+
+Facts reached rung 3 at 631bb77b0. The local merge was current at
+b6a8643bd. Rechecked COMPILER.md and found the same compiler and
+base snapshot. Started the full root check from 631bb77b0.
+No group lane arrived. Components, facts and events are done, so
+the lead takes holes. Driver stays open until holes is done.

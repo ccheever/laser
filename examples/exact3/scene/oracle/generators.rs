@@ -5,11 +5,11 @@ include!("adapter/spec.rs");
 fn main(){
     for (family,name) in ["exgl","shadows","motion"].into_iter().enumerate(){
         let raw=std::fs::read(format!("{}/scene/tables/{name}.json",env!("RUST_TREE"))).unwrap();
-        let mut table:Value=serde_json::from_slice(&raw).unwrap();
         let file_name=["exgl_source","shadow_source","motion_source"][family];
         let mut f=std::fs::File::create(format!("{file_name}.bin")).unwrap();
-        for round in 0..2 {
-            if round!=0 {
+        for round in 0..3 {
+            let mut table:Value=serde_json::from_slice(&raw).unwrap();
+            if round==1 {
                 let mut seed=764u32;
                 seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
                 table["magic_ascii"]="ABCD".into();table["magic_bytes"]=serde_json::json!([65,66,67,68]);
@@ -18,6 +18,17 @@ fn main(){
                 table["version"]=37.into();
                 table["max_layers"]=12.into();
                 if family==2 {table["prop_mask"]["background"]=128.into();}
+            }
+            if round==2 {
+                let paths:&[(&str,u64)]=match family{
+                    0=>&[("/flags/rtl",65536),("/decorations/underline",256),("/decorations/line_through",256),("/min_version",65536),("/max_version",65536)],
+                    1=>&[("/flags/inset",256)],
+                    _=>&[("/version",256),("/max_stops",256),("/entry_flags/infinite",256),("/prop_mask/opacity",256)],
+                };
+                for &(path,delta) in paths {
+                    let field=table.pointer_mut(path).unwrap();
+                    *field=(field.as_u64().unwrap()+delta).into();
+                }
             }
             let values=spec(&table,family as u32);
             let outputs=match family{

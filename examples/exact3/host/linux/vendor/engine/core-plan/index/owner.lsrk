@@ -27,3 +27,7 @@ owner CpSizeIndex:
 	fn format_error(code: u32, key: Slice[u8], edit dst: Slice[u8]) -> u64:
 		facets no_gc, fuel
 		return cp_index_format_error(code:, key:, edit dst:)
+
+	fn fingerprint(edit dst: Slice[u64]) -> u64:
+		facets no_gc, fuel
+		return cp_index_fingerprint(s:, nodes:, bytes:, edit dst:)

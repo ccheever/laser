@@ -1,0 +1,18 @@
+// A typed error must retain its byte column and source line. The old
+// status-only adapter returned the same error for both inputs.
+pub fn test_web_modules_repro_bridge() -> bool:
+	facets fuel
+	var stack: FixedArray[u8, 32]=fixed_new()
+	var dst: FixedArray[u8, 96]=fixed_new()
+	let a=web_world_bridge_diagnostic(manifest: b"{\"files\":null}", edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if a<=0 or not dst.as_slice().eq_at(0,b"invalid type: null, expected a sequence at line 1 column 13"): return false
+	let b=web_world_bridge_diagnostic(manifest: b"{\n\"files\":null}", edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return b>0 and dst.as_slice().eq_at(0,b"invalid type: null, expected a sequence at line 2 column 12")
+
+// Applying this distinction to real Code rows requires the expression
+// owner's is_literal and constant_value results.
+pub fn test_web_modules_repro_constant() -> bool:
+	facets fuel
+	if web_world_option(name: b"renderScale", kind: 0)!=2: return false
+	if web_world_option(name: b"renderScale", kind: 1)!=1: return false
+	return web_world_option(name: b"renderScale", kind: 4)== -5

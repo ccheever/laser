@@ -233,3 +233,41 @@ The portable ABI has u32 slice lengths. The tests cover the crate's normal
 limits and selected overflows. A host allocation above that ABI range,
 foreign allocation failure and reentrant callbacks during cancellation
 are outside the demonstrated evidence. Keep the shipping implementation.
+
+## Round 3: generated inputs and exhaustive faults
+
+A differential fuzzer (`oracle/fuzz.rs`) now links the stock crates and
+the overlay into one process. It runs a million generated cases for each
+public entry inside `check.sh`. It found five things the fixed vectors had
+missed. Each is now fixed, with a vector or probe that reproduces it.
+- **Facts probe order.** Rust's `binary_search_by` halves from a base,
+  while K used a midpoint search. On unsorted decoded tables they returned
+  different rows.
+- **Staging after a bound.** Rust resizes staging on every bound, even
+  after `seed(WrittenWhole)`, and then panics in the next step. K kept
+  staging whole.
+- **Whole-picture slicing.** Rust's `pixels_into` copies the body only
+  when the lengths are equal, panics on a palette picture zero pixels
+  wide, and succeeds on a zero-height picture. K treated the whole picture
+  as a run of rows.
+- **FrameUnchecked.** In Rust only a shelf's `find` honours it. K applied
+  it to every seeded catalogue lookup and passed the shelf's seed to the
+  catalogue.
+- **RectsUnchecked panic text.** The adapter's text differed from Rust's
+  slice panic.
+
+Two of the fuzzer's own artifacts needed care:
+- Rust code that inlines into the harness takes the harness's overflow
+  setting. The harness is therefore built with overflow checks, as both
+  crates are.
+- The stock `named` scans every frame of a caller-built grid. It is only
+  asked on entries with at most 2^16 frames.
+
+The exhaustive kmutate run of `record.lsrk` showed that the wire replay
+never compared the public fields of a record it read. That gap is closed
+by the `fields` and `soundwrite` groups. Two more remaining costs are
+known:
+- A sampled campaign is a sample.
+- Guards reachable only by a direct K caller, such as the owner's
+  start>end pair and a keep error into a short loan, are checked by K-level
+  witnesses, not Rust vectors.

@@ -25,6 +25,12 @@ def generated(crate, work, rust, rel, name, oracle, cargo, run, info):
         assert len(added)==1 and next(iter(added))[0]==newname,added
         fixture=(oracle/'compare.rs').read_bytes()
         (crate/'examples/compare.rs').write_bytes(fixture)
+        scale=(oracle/'scale.rs').read_bytes()
+        (crate/'examples/scale.rs').write_bytes(scale)
+        samples=json.loads(cargo('run','--release','--quiet','-p',name,'--example','scale'))
+        assert len(samples)==6 and all(len(case['pairs_ns'])==7 for case in samples)
+        info['scaling']={'source_sha256':hashlib.sha256(scale).hexdigest(),'samples':samples}
+        print('Scale (ms)',[(x['workload'],x['items'],x['rust_ns']/1e6,x['adapter_ns']/1e6) for x in samples],flush=True)
         output=cargo('run','--release','--quiet','-p',name,'--example','compare')
         data=json.loads(output)
         assert data and all(n>=1000000 for n in data.values()),data

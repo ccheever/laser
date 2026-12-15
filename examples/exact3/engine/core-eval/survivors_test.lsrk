@@ -402,3 +402,125 @@ pub fn test_ce_rebase_bounds() -> bool:
 	full[0]=1
 	var tight: FixedArray[u32, 8]=fixed_new()
 	return ce_rebase(edit state: full.as_mut_slice(), src: src.as_slice(), edit dst: tight.as_mut_slice()) and tight[4]==14 and full[6]==8
+
+// str Debug writes the six short escapes; no other scalar uses them.
+pub fn test_ce_debug_short_escapes() -> bool:
+	var dst: FixedArray[u8, 32]=fixed_new()
+	var w=ce_writer(32)
+	if not ce_debug_string(s: b"\x00\t\n\r\"\\a", edit dst: dst.as_mut_slice(), edit w:): return false
+	let want=b"\"\\0\\t\\n\\r\\\"\\\\a\""
+	if w.pos!=want.len: return false
+	for i in 0..<want.len:
+		if dst[i]!=want[i]: return false
+	return true
+
+// A request message stops when "Trap(" does not fit. Only a resource
+// question whose site carries a field index prints a nested context.
+pub fn test_ce_request_prefix_and_context() -> bool:
+	var e: FixedArray[u64, 12]=fixed_new()
+	e[4]=1
+	var dst: FixedArray[u8, 8]=fixed_new()
+	var w=ce_writer(3)
+	if ce_request_message(e: e.as_slice(), name: b"d", text: b"", question: 0, edit dst: dst.as_mut_slice(), edit w:): return false
+	if w.err!=CE_LONG: return false
+	e[4]=2
+	e[8]=5
+	if ce_debug_context(e: e.as_slice(), request: true): return false
+	e[4]=3
+	if not ce_debug_context(e: e.as_slice(), request: true): return false
+	e[8]=4
+	return not ce_debug_context(e: e.as_slice(), request: true)
+
+// Link errors print Malformed with its closing brace; jumps have none.
+pub fn test_ce_link_error_text() -> bool:
+	var dst: FixedArray[u8, 32]=fixed_new()
+	var w=ce_writer(32)
+	if not ce_link_error(result: 0x0000000100000007, edit dst: dst.as_mut_slice(), edit w:): return false
+	let want=b"Malformed { pc: 7 }"
+	if w.pos!=want.len: return false
+	for i in 0..<want.len:
+		if dst[i]!=want[i]: return false
+	w=ce_writer(32)
+	if not ce_link_error(result: 0x0000000500000007, edit dst: dst.as_mut_slice(), edit w:): return false
+	return w.pos==18 and dst[17]==55
+
+fn ce_test_text(dst: Slice[u8], n: u32, want: Slice[u8]) -> bool:
+	if n!=want.len: return false
+	for i in 0..<n:
+		if dst[i]!=want[i]: return false
+	return true
+
+// Demand::merge for every pair, printed by the pinned Rust crate.
+pub fn test_ce_merge_table() -> bool:
+	let want=b"0123411334232343333444444"
+	for a in 0..<5:
+		for b in 0..<5:
+			if ce_merge(a:, b:)!=as_u32(want[a*5+b])-48: return false
+	return true
+
+// Equality refuses a malformed value on either side.
+pub fn test_ce_equal_validates_both() -> bool:
+	let good=b"\x04"
+	let bad=b"\x02\x05\x00\x00\x00a"
+	return ce_equal(a: good, b: bad, bits: true)==CE_BAD and ce_equal(a: bad, b: good, bits: true)==CE_BAD and ce_equal(a: good, b: good, bits: true)==1
+
+// A finished job (state 2) cannot be resumed.
+pub fn test_ce_drive_finished() -> bool:
+	let plan: FixedArray[u8, 24]=fixed_new()
+	let steps: FixedArray[u64, 2]=fixed_new()
+	var state: FixedArray[u64, 17]=fixed_new()
+	var mem: FixedArray[u32, 64]=fixed_new()
+	var h: FixedArray[u8, 64]=fixed_new()
+	var tmp: FixedArray[u8, 16]=fixed_new()
+	var aux: FixedArray[u32, 16]=fixed_new()
+	var text: FixedArray[u8, 16]=fixed_new()
+	var schema: FixedArray[u8, 16]=fixed_new()
+	if not ce_test_resume(edit state: state.as_mut_slice(), request: 0): return false
+	state[0]=2
+	return ce_drive(steps: steps.as_slice(), plan: plan.as_slice(), reply: b"", edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice())==CE_BAD
+
+// Every write of the Debug and request forms reports a short writer.
+pub fn test_ce_short_writers() -> bool:
+	var dst: FixedArray[u8, 128]=fixed_new()
+	var w=ce_writer(20)
+	if ce_debug_trap(edit dst: dst.as_mut_slice(), edit w:, code: 15, pc: 1, op: 0, detail: 0) or w.err!=CE_LONG: return false
+	w=ce_writer(64)
+	if not ce_debug_trap(edit dst: dst.as_mut_slice(), edit w:, code: 15, pc: 1, op: 0, detail: 0): return false
+	if not ce_test_text(dst: dst.as_slice(), n: w.pos, want: b"RangeCount { pc: 1, non_finite: false }"): return false
+	w=ce_writer(0)
+	if ce_debug_string(s: b"a", edit dst: dst.as_mut_slice(), edit w:) or w.err!=CE_LONG: return false
+	var e: FixedArray[u64, 12]=fixed_new()
+	e[0]=20
+	e[4]=3
+	e[7]=4
+	e[8]=5
+	w=ce_writer(15)
+	if ce_request_message(e: e.as_slice(), name: b"feed", text: b"", question: 1, edit dst: dst.as_mut_slice(), edit w:) or w.err!=CE_LONG: return false
+	w=ce_writer(128)
+	if not ce_request_message(e: e.as_slice(), name: b"feed", text: b"", question: 1, edit dst: dst.as_mut_slice(), edit w:): return false
+	return ce_test_text(dst: dst.as_slice(), n: w.pos, want: b"Trap(NoResult) in resource \"feed\" gate")
+
+// A binding nested under a question prints both closing parentheses.
+pub fn test_ce_nested_binding_debug() -> bool:
+	var e: FixedArray[u64, 16]=fixed_new()
+	e[0]=20
+	e[4]=1
+	e[7]=1
+	e[8]=5
+	e[12]=2
+	e[13]=7
+	var dst: FixedArray[u8, 160]=fixed_new()
+	let n=ce_chain(e: e.as_slice(), names: b"d", text: b"", request: true, edit dst: dst.as_mut_slice())
+	return ce_test_text(dst: dst.as_slice(), n:, want: b"Trap(Question { site: Gate, cause: Reader { site: Binding(BindingsId(7)), cause: NoResult } }) in derive \"d\"")
+
+// Sites outside 1..4 and short tuples are refused; a constraint key ends
+// at the first ". " and only valid UTF-8 from tag 22 has one.
+pub fn test_ce_site_and_constraint() -> bool:
+	var err: FixedArray[u64, 8]=fixed_new()
+	var short: FixedArray[u64, 7]=fixed_new()
+	if ce_at(edit err: err.as_mut_slice(), reader: 0, id: 3) or ce_at(edit err: err.as_mut_slice(), reader: 5, id: 3): return false
+	if ce_at(edit err: short.as_mut_slice(), reader: 1, id: 3) or err[4]!=0 or err[5]!=0: return false
+	if not ce_at(edit err: err.as_mut_slice(), reader: 4, id: 3) or err[4]!=4 or err[5]!=3: return false
+	if ce_constraint(code: 22, text: b"key. x")!=3 or ce_constraint(code: 22, text: b"key")!=3: return false
+	if ce_constraint(code: 22, text: b"a. b. c")!=1 or ce_constraint(code: 22, text: b". lead")!=0: return false
+	return ce_constraint(code: 21, text: b"key")==CE_BAD and ce_constraint(code: 22, text: b"\xff")==CE_BAD

@@ -78,6 +78,28 @@ fn compare() {
     let result = r.deliver("/z", Some("GET"), |_| Ok(work()));
     assert_eq!(result, k.probe("/z", Some("GET")) != 0);
     assert_eq!(result, k.deliver("/z", Some("GET"), |_| Ok(work())));
+    for status in [u16::MAX, 0, 201] {
+        let step = contract_syntax::Step::AnswerFetch {
+            prefix: "/reply".into(),
+            method: None,
+            status,
+            headers: vec![("a".into(), String::new()), ("a".into(), "中".into())],
+            body: "abc\0é".into(),
+            span: Default::default(),
+        };
+        assert_eq!(r.arm(&step), k.arm(&step));
+        let mut stock = None;
+        let mut linked = None;
+        assert!(r.deliver("/reply", Some("GET"), |v| {
+            stock = Some(v);
+            Ok(work())
+        }));
+        assert!(k.deliver("/reply", Some("GET"), |v| {
+            linked = Some(v);
+            Ok(work())
+        }));
+        assert_eq!(stock, linked);
+    }
     assert_eq!(r.hits.len(), k.hits.len());
     assert_eq!(r.unmet(), k.unmet());
 }

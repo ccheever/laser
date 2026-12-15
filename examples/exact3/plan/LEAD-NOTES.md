@@ -573,3 +573,73 @@ for any group:
 `oracle/format_inputs.py launch` is a new capture mode. It runs only
 launch_set and does not change the default or format captures or their
 pinned hashes.
+
+## Gate at 334d45695 and account
+
+### Gate failures (cycle N6P50kyP, compiler 91ed8193)
+
+- code, semantics and values failed linking their Rust oracles:
+  "failed to get bitcode from object file for LTO (Can't find section
+  .llvmbc)". Cause: since 13ebb8753 (15:26) oracle/setup.sh sets
+  `CARGO_PROFILE_RELEASE_LTO=false`, so Cargo builds exact_plan without
+  embedded bitcode, and these oracles (and texts' driver) pass `-Clto`
+  to rustc. The lead removed `-Clto` from those four rustc calls; they
+  keep `-Copt-level=3` (and `-Ccodegen-units=1` where they had it).
+  Rust timings these drivers print are now without cross-crate LTO, so
+  they are not comparable with numbers recorded before.
+- texts failed in oracle/records.py: `assert s.count(page)==1`. texts
+  joins its own source, which does not reach values/page.lsrk.
+  records.py now splits the page entry only when the source holds it.
+- An account check running beside the gate shares CARGO_TARGET_DIR.
+  Cargo serializes on its lock, but the uplifted
+  `release/libexact_plan.rlib` belongs to the last build. Oracles
+  should take the rlib Cargo reports for their own build.
+
+### account (lead)
+
+The lead ported account.rs, paging.rs and units.rs. account/check.sh
+replays 112 Rust classifications and 1,041 Rust envelope records and
+refuses 27 + 50 seeded edits. No shared declaration changed: the
+existing `PlanPaging`, `PlanAccountPartition` and the `account`,
+`paging` and `classification` words of `PlanCollectionPlan` carry the
+state. `opened.paging` indexes a caller `Arena[PlanPaging]`, and
+`classification` keeps the answer in its low two bits and the
+computation count above them. Rust's `read` function argument is a
+reader number (0 decode_flat, 1 decode, 2 decode_served_extended, 3
+decode_extended). collection_tests may now start: format and account
+are done.
+
+## Compiler update 6 (335a4d45) and collection_tests
+
+### All groups
+
+The shared compiler became 335a4d45 at 20:45:50 CET. The combined
+cycle of 7951af6f9 had started 89 seconds earlier, so the lead stopped
+it and uses none of its results. Update 6 asks every crate to rerun
+its whole check and regenerate every count that names the compiler or
+a Lean total. Each group's evidence.json still records an older pin;
+the combined check's pin assertion fails until it is regenerated. The
+merge at 1a527354d brings the compiler and no plan changes.
+
+Update 6 adds shared records across files, sibling edits of arguments
+and borrowed arenas, and named function parameters. Raise a partial
+row only where the check shows K now owns the storage; passing code
+with older workarounds stays correct.
+
+### collection_tests (lead)
+
+The lead claimed and ported collection_tests. It reruns the five
+pinned test files with every collection call captured and replays all
+958 records in K: 941 calls from the tests and 17 lead encodes for
+preflight branches no test reaches. It also checks Display text and
+leaves a refused encode's output untouched. No shared declaration
+changed. collection.rs's row is complete at rung 2: the writer and
+error text the row listed as pending are among the replayed calls.
+
+### account (lead)
+
+AccountFrameWork, the account-work counters, is ported. A caller slice
+of six words stands in for Rust's field in the plan, so
+PlanCollectionPlan is unchanged. from_plan_account takes it as a last
+argument; an empty slice records nothing. account.rs is complete at
+rung 2 once account/check.sh passes on 335a4d45.

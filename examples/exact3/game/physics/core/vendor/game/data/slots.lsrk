@@ -293,7 +293,7 @@ pub fn gd_alt(ty: u64, tag: u32, variants: Slice[u64]) -> GDReader:
 // Repeat a user-supplied step or request its decode for the debug fault.
 // The same iterator projects fields and alternatives in declaration order.
 @export_abi
-pub fn gd_repeat(index, count, fault: u32) -> u32:
+pub fn gd_repeat(index, count: u64, fault: u32) -> u32:
 	if index>=count: return 0
 	if fault==1: return 2
 	return 1

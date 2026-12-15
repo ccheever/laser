@@ -105,3 +105,16 @@ pub fn at_selection_sdui(headers: Slice[u32], bindings, pool, spans, text: Slice
 		let at=i*12
 		if bindings[at]==0 and bindings.read_u16_le(at+1)==33 and at_selection_names_role(bindings:, at:, pool:, spans:, text:, query: 4): return true
 	return false
+
+// A visitor starts with a zero cursor and no match. K requests one
+// callback (2), then consumes its answer before looking at another
+// operand. Return 0 for exhaustion, 1 for a match and 3 for a bad loan.
+@export_abi
+pub fn at_selection_style_visit(bindings, pool: Slice[u8], accepted: bool, edit cursor: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if cursor.len<3: return 3
+	if accepted:
+		if cursor[1]==0: return 3
+		return 1
+	if at_selection_style_reads(bindings:, pool:, edit cursor:): return 2
+	return 0

@@ -115,7 +115,20 @@ pub fn la_text_line_value(op: u32, v: Slice[u32], edit dst: Slice[u32]) -> bool:
 		dst[3]=as_u32(b.height)
 		return true
 	if op==1: return la_line_glyph_words(g: la_text_line_glyph(v), edit dst:)
-	if op==2: return la_line_glyph_partial_eq(a: la_text_line_glyph(v), b: la_text_line_glyph(v.tail(10)))
+	if op==2:
+		if v[10]!=v[22] or v[11]!=v[23]: return false
+		return la_line_glyph_partial_eq(a: la_text_line_glyph(v), b: la_text_line_glyph(v.tail(12)))
+	if op==6:
+		if dst.len<19: return false
+		// One length prefix, a contiguous word slice, two full usize
+		// endpoints and the two signed position writes.
+		dst[13]=0
+		dst[14]=1
+		dst[15]=2
+		dst[16]=2
+		dst[17]=3
+		dst[18]=3
+		return la_line_glyph_stream(g: la_text_line_glyph(v), first: v[10], last: v[11], edit dst:)
 	if op==3:
 		var job=la_line_intern_of(1)
 		job.bound=v[0]!=0
@@ -124,14 +137,29 @@ pub fn la_text_line_value(op: u32, v: Slice[u32], edit dst: Slice[u32]) -> bool:
 	if op==5:
 		var job=la_line_intern_of(v[0])
 		return la_line_intern_into_records(edit job:)!=0
-	if op==4:
-		var slot=LaInlineCacheSlot(present: v[0]!=0, table: LaInlineCacheTable(kind: as_u64(v[1]), handle: 1))
-		if v[2]==0:
-			let found=la_inline_cache_slot_with_if_present(slot:, kind: 1)
-			return found.present
-		if v[2]==1:
-			let init=la_inline_cache_slot_with_or_init(edit slot:, table: LaInlineCacheTable(kind: 1, handle: 1))
-			return init.present
-		let closed=la_inline_cache_table_close(edit slot:)
-		return closed.present
 	return false
+
+@export_abi
+pub fn la_text_records(id: u32, tree, store: Slice[u32]) -> bool:
+	return la_interned_lines_records(tree:, store:, id:).present
+
+// State lives with the slot. The host interns opaque TypeIds and only
+// borrows the table after the presence query. Commit after init returns,
+// so an unwinding constructor leaves the slot empty.
+@export_abi
+pub fn la_text_cache(op: u32, edit state: Slice[u64], actual, wanted: u64) -> bool:
+	var slot=LaInlineCacheSlot(present: state[0]!=0, table: LaInlineCacheTable(kind: state[1], handle: 1))
+	if op==0: return slot.present
+	if op==1:
+		let added=la_inline_cache_slot_with_or_init(edit slot:, table: LaInlineCacheTable(kind: actual, handle: 1))
+		state[0]=as_u64(la_text_bit(slot.present))
+		state[1]=slot.table.kind
+		return added.present
+	if op==2:
+		// as_any_mut can project a different object on each access.
+		slot.table.kind=actual
+		state[1]=slot.table.kind
+		return la_inline_cache_slot_with_if_present(slot:, kind: wanted).present
+	let closed=la_inline_cache_table_close(edit slot:)
+	state[0]=as_u64(la_text_bit(slot.present))
+	return closed.present
