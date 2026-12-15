@@ -4,9 +4,9 @@
 fn cc_alloc(edit h: Slice[u32],n: u32) -> u32:
 	facets no_gc, fuel
 	let a=h[1]
-	if n>h.len-a:
+	if h[2]!=0 or n>h.len-a:
 		h[2]=1
-		return 32
+		return 0
 	h[1]=a+n
 	let limit9=a+n
 	for i in a..<limit9:
@@ -38,7 +38,7 @@ fn cc_load(t: Slice[u8],edit h: Slice[u32]) -> bool:
 fn cc_clone(edit h: Slice[u32],a,n: u32) -> u32:
 	facets no_gc, fuel
 	let b=cc_alloc(edit h:, n:)
-	if h[2]!=0: return 32
+	if h[2]!=0: return 0
 	for i in 0..<n:
 		h[b+i]=h[a+i]
 	return b
@@ -50,6 +50,7 @@ fn cc_item(h: Slice[u32],a,i: u32) -> u32:
 fn cc_pair(edit h: Slice[u32],a,b: u32) -> u32:
 	facets no_gc, fuel
 	let x=cc_alloc(edit h:, n: 2)
+	if h[2]!=0: return 0
 	h[x]=a
 	h[x+1]=b
 	return x

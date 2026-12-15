@@ -3,6 +3,7 @@
 fn cc_save(edit h: Slice[u32],x: cv_Wide) -> u32:
 	facets no_gc, fuel
 	let a=cc_alloc(edit h:, n: 4)
+	if h[2]!=0: return 0
 	h[a]=as_u32(x.lo)
 	h[a+1]=as_u32(x.lo>>32)
 	h[a+2]=as_u32(x.hi)
@@ -71,6 +72,7 @@ fn cc_umul(x,y: cv_Wide) -> cv_Wide:
 fn cc_term(edit h: Slice[u32],key: u32,x: cv_Wide) -> u32:
 	facets no_gc, fuel
 	let p=cc_alloc(edit h:, n: 3)
+	if h[2]!=0: return 0
 	h[p]=key
 	h[p+1]=cc_save(edit h:, x:)
 	return p
@@ -135,6 +137,7 @@ fn cc_eliminate(edit h: Slice[u32],a,b: u32) -> u32:
 	let weights=cc_combine(edit h:, l: h[a+2], r: h[b+2], lm:, rm:, weights: true)
 	if weights==4294967295: return 0
 	let row=cc_alloc(edit h:, n: 3)
+	if h[2]!=0: return 0
 	h[row]=cc_save(edit h:, x: rhs)
 	h[row+1]=terms
 	h[row+2]=weights
@@ -169,6 +172,7 @@ fn cc_solve(edit h: Slice[u32],ineqs: u32) -> u32:
 	while it!=0 and h[2]==0:
 		if not cc_debit(edit h:): return 0
 		let row=cc_clone(edit h:, a: h[it], n: 3)
+		if h[2]!=0: return 0
 		h[row+2]=cc_term(edit h:, key: idx, x: cv_small(1))
 		if cc_impossible(h:, row:): return h[row+2]
 		rows=cc_pair(edit h:, a: row, b: rows)
@@ -248,6 +252,7 @@ fn cc_limbs(h: Slice[u32],edit d: Slice[u8],pos,a: u32) -> u32:
 fn cc_linear(edit h: Slice[u32],edit d: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	let st=cc_alloc(edit h:, n: 8)
+	if h[2]!=0: return 4294967295
 	let name=h[66]
 	let domain=cc_domain(edit h:, st:, name:, finite: 1, integral: 1, bounds: 0)
 	let rows=cc_inequalities(edit h:, st:, inputs: h[65])

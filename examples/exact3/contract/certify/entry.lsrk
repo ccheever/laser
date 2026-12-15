@@ -1,6 +1,7 @@
 fn cc_action(edit h: Slice[u32],edit check: Slice[u32],edit tmp: Slice[u8],edit errors: Slice[u8],comp,action,inv,goal,prefix: u32) -> u32:
 	facets no_gc, fuel
 	let st=cc_pre(edit h:, comp:, action:)
+	if h[2]!=0: return 0
 	let assume_reqs=cc_requires(edit h:, edit check:, edit tmp:, edit errors:, comp:, action:)
 	if inv!=0 and cc_assume(edit h:, st:, expr: inv, negated: 0)==0: return 0
 	if assume_reqs!=0:
@@ -32,6 +33,7 @@ fn cc_always(edit h: Slice[u32],edit check: Slice[u32],edit tmp: Slice[u8],edit 
 		let key=h[cc_item(h:, a: mutations, i:)]
 		if cc_find(h:, rows: reads, name: key)!=0: return cc_named(edit h:, left: b"mutation `", a: key, right: b"` receives external replies")
 	let st=cc_alloc(edit h:, n: 8)
+	if h[2]!=0: return 0
 	let states=h[comp]
 	let limit30=h[states]
 	for i in 0..<limit30:

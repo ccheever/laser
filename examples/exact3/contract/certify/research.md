@@ -15,3 +15,65 @@ queries. store.lsrk owns local allocation, strings and persistent lists.
 Wide operations reuse the validator's two limbs and add unsigned division,
 gcd and multiplication. The checker uses explicit stacks for recursive
 expressions, execution blocks, caller search and footprint traversal.
+
+The first nonlinear diagnostic mutation survived. It changed only the
+defensive second guard in arithmetic. The recursive syntax gate had
+already refused both variable operands with the original diagnostic.
+I moved the diagnostic to cc_nonlinear and used it at both sites. The
+mutation still changes the same literal. The public x * x case now
+exercises it. The defensive branch cannot independently be reached by
+this syntax. See the seed log for the first vector that detects it.
+
+## Ownership and boundaries
+
+The typed syntax boundary supplies Debug spellings used as key material,
+view attributes and scoped child edges. The dependency snapshot has no
+complete component Debug printer. K validates UTF-8 and owns the hash,
+the key comparisons and ordered append log. The Rust adapter converts
+published certificate JSON to upstream values. K emits the JSON and
+calls the vendored K validator before committing. The independent bogus
+certificate fixture is also replayed directly through that checker.
+contract-analyze still lists footprint.rs as untouched at the latest
+merge, so frame.lsrk supplies only the queries required here.
+
+The plain-record import does not cover the validator's boolean and
+nested records and record-valued functions. A fixed source order and
+tab expansion allow a single join. A u32 subtraction guard for cache
+append hit a Lean cutpoint failure. A widened byte count and early returns
+worked. Residual guards still run at execution time.
+
+An extra native probe with very short word loans found a trap and a
+stall in the first version. Several failed allocations could alias the
+same placeholder. The allocator now latches failure and each allocation
+or clone is checked before use. After the change, sweeping the first
+1,600 working capacities on each of 97 inputs found no wrong result or
+trap. Ten sizes per vector remain in the runner, including a check that
+refusals leave the published cache length at zero.
+
+## Evidence and limits
+
+The fixtures cover every original regression, cache hits for both
+verdicts, strict inequality boundaries, symbolic equality, split goals,
+capture parameters, frame failures and branch costs. The raw solver
+oracle uses the original private Rust module in the harvest example.
+It compares optional signed bounds, remaining credit and every ordered
+u128 witness, including repeated terms, a checked product overflow,
+wide division and both sides of the 128-row frontier. The adapter can
+also run all 82 public API vectors. The 14 raw solver cases and one
+independent dependency case use the K entry directly.
+
+Untrusted word graphs and offsets beyond the portable u32 limit are
+outside the interface. The randomized cases sample small components.
+Long call graphs, queue and clock interactions, host allocation failure
+and Rust overflow panics on arbitrary private solver inputs have weaker
+coverage. The maximum portable counter for visits is u32. The step
+limit is u64. The sole dependent has six failing tests on the Rust pin,
+so the integration gate remains enabled and reports a failure.
+
+## Timing
+
+Seven alternating pairs gave median elapsed times of 55.718 ms in Rust
+and 115.086 ms through K. Median process peak RSS was 3,840 KiB for
+both. These samples include host conversion and were collected before
+the raw solver test entry and the short-loan changes. They describe the
+bounded workload on this shared machine only.

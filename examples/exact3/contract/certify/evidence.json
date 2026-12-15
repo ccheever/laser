@@ -16,59 +16,20 @@
         {
           "command": "$LASER build cc.lsrk --release --lean --target=native64 --emit-abi . --static-lib libcc.a",
           "status": 0
-        },
-        {
-          "command": "$LASER build cc.lsrk --target=wasm32 --release --lean -o cc.wasm",
-          "status": 0
         }
       ],
-      "source_sha256": "82e5a8f27881a1ae77abb9871a6f734d0a749a0617a440da491a727730f72ab0",
+      "source_sha256": "f61d60a8e8fe29d8d131c92a3b2867fe0a493f279f85e01220db708466e0b085",
       "native64": {
-        "approved": 1882,
-        "residual": 1750
+        "approved": 1883,
+        "residual": 1772
       },
       "wasm32": {
-        "approved": 1882,
-        "residual": 1750
+        "approved": 1883,
+        "residual": 1772
       }
     },
     "2": {
-      "commands": [
-        {
-          "command": "cargo test --offline --locked -p contract-certify --tests",
-          "status": 0
-        },
-        {
-          "command": "cargo build --offline --locked -p contract-certify --example harvest",
-          "status": 0
-        },
-        {
-          "command": "$TARGET/debug/examples/harvest",
-          "status": 0
-        },
-        {
-          "command": "node $PORT/oracle/wasm.js cc",
-          "status": 0
-        },
-        {
-          "command": "python3 $PORT/oracle/replay.py cc",
-          "status": 0
-        },
-        {
-          "command": "$LASER test vectors.lsrk --target=native64",
-          "status": 0
-        }
-      ],
-      "reference": {
-        "passed": 3,
-        "failed": 0,
-        "ignored": 0,
-        "failures": []
-      },
-      "vectors_sha256": "6a0f00942c6984ee90de7543b380484b10811653f141639a70d7d1917341d468",
-      "wasm": 97,
-      "three_arm_vectors": 97,
-      "tests": "3-arm parity test vectors.lsrk: 99/99 passed (Native -O3 == ASan/UBSan == Pilot) in 81184.73 ms"
+      "commands": []
     },
     "3": {
       "commands": []

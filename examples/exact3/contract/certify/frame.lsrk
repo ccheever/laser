@@ -133,6 +133,7 @@ fn cc_only(edit h: Slice[u32],edit check: Slice[u32],edit tmp: Slice[u8],edit er
 		writes=h[writes+1]
 	h[4]+=visited
 	let st=cc_alloc(edit h:, n: 8)
+	if h[2]!=0: return 0
 	let ob=cc_wrap(edit h:, left: b"frame ", a: name, right: b"")
 	let data=cc_pair(edit h:, a: cc_push_all(edit h:, xs: allowed, tail: 0), b: cc_reverse(edit h:, x: slots))
 	return cc_check(edit h:, edit check:, edit tmp:, edit errors:, st:, ob:, kind: 3, a: data)

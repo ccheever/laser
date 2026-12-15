@@ -54,7 +54,7 @@ fn cc_supported(edit h: Slice[u32],expr: u32) -> u32:
 		let x=h[e+1]
 		let xs=h[e+3]
 		if item!=e:
-			if not cc_constant(h:, expr: h[xs+1]) and not cc_constant(h:, expr: h[xs+2]): return cc_error(edit h:, t: b"unsupported: nonlinear `*`")
+			if not cc_constant(h:, expr: h[xs+1]) and not cc_constant(h:, expr: h[xs+2]): return cc_nonlinear(edit h:)
 			continue
 		h[4]+=1
 		if tag==1 and not cc_constant(h:, expr: e):

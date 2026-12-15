@@ -72,6 +72,6 @@ The evidence includes both sets of diagnostics. `./check.sh bench` runs
 the bounded multiplication workload and writes oracle/bench.csv.
 
 Scaffolding outside the port includes 278 lines of Rust harvesting, 16
-of timing, 392 of Rust projection and forwarding, 52 of Python adapter
-setup, 200 of Python orchestration and replay, 27 of Wasm replay and
+of timing, 392 of Rust projection and forwarding, 84 of Python adapter
+setup, 216 of Python orchestration and replay, 27 of Wasm replay and
 7 of shell. These counts exclude generated bindings, vectors and data.

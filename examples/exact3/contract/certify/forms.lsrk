@@ -4,6 +4,7 @@
 fn cc_triple(edit h: Slice[u32],a,b,c: u32) -> u32:
 	facets no_gc, fuel
 	let p=cc_alloc(edit h:, n: 3)
+	if h[2]!=0: return 0
 	h[p]=a
 	h[p+1]=b
 	h[p+2]=c
@@ -49,6 +50,7 @@ fn cc_ordered(edit h: Slice[u32],rows,item: u32) -> u32:
 fn cc_domain(edit h: Slice[u32],st,name,finite,integral,bounds: u32) -> u32:
 	facets no_gc, fuel
 	let d=cc_alloc(edit h:, n: 4)
+	if h[2]!=0: return 0
 	h[d]=name
 	h[d+1]=finite
 	h[d+2]=integral
@@ -194,6 +196,7 @@ fn cc_arith(edit h: Slice[u32],st,op,x,y: u32) -> u32:
 	if cc_find(h:, rows: h[st], name: lv)==0:
 		let done180=cc_domain(edit h:, st:, name: lv, finite: 1, integral: 1, bounds: l)
 	let sc=cc_alloc(edit h:, n: 7)
+	if h[2]!=0: return 0
 	h[sc]=op
 	h[sc+1]=lv
 	h[sc+2]=h[h[b+2]]
@@ -204,5 +207,9 @@ fn cc_arith(edit h: Slice[u32],st,op,x,y: u32) -> u32:
 	h[st+5]=cc_pair(edit h:, a: sc, b: h[st+5])
 	if op==0: return cc_scaled(edit h:, a:, b:, factor: cv_small(1))
 	if op==1: return cc_scaled(edit h:, a:, b:, factor: cv_neg(cv_small(1)))
-	if h[b+2]!=0: return cc_error(edit h:, t: b"unsupported: nonlinear `*`")
+	if h[b+2]!=0: return cc_nonlinear(edit h:)
 	return cc_scaled(edit h:, a: 0, b: a, factor: cc_w(h:, a: h[b+1]))
+
+fn cc_nonlinear(edit h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	return cc_error(edit h:, t: b"unsupported: nonlinear `*`")
