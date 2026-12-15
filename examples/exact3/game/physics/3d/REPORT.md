@@ -41,8 +41,10 @@ the tag, owns the solve and carries unrounded momentum across the step.
   elapsed times were 8.71 ms Rust and 8.78 ms K. Median process peak
   memory was 20,979,712 bytes each. The shared host produced wide
   spreads. This is a baseline for one operation.
-* The repository gate passed, including 22 policy tests. The previous full rotation
-  run used compiler 2f0700f0 throughout. The complete check returns failure when
+* The repository gate passed, including 22 policy tests. The five-group check
+  used compiler 9d7587d8 throughout. Both targets certified the join
+  with 1,903 approved and 764 residual sites. Convex, mesh and packs
+  passed. Rotation and rows reproduced the failures below. The complete check returns failure when
   either Cargo suite fails, even for matching failures.
 
 ## Remaining blockers
@@ -108,9 +110,9 @@ The extended unit suite passed 60 and failed one. The ignored
 drawn_resting_stacks case expects seed 16 to miss the sleep law and
 reports no miss. Unmodified Rust reproduced the failure in isolation.
 The full 61-case stock run also passed 60 and failed on seed 16.
-The latest full comparison matched test names, status and failure text.
-A previous run printed the seed 7 line in a different position in the
-parallel test. Both failure logs contained exactly the same lines.
+The latest comparison matched test names and status. The parallel test
+printed seed 7 before seed 12 on stock and after it on the adapter.
+The strict text comparison failed. Both logs contained the same lines.
 This third stock failure is separate from the two default-suite failures.
 
 Pack execution matched 250 differential cases on the three arms, Wasm
