@@ -119,38 +119,6 @@ collection.lsrk	35	1	stage==6	false	refused	1	if stage==6:
 collection.lsrk	35	1	==	!=	refused	1	if stage==6:
 collection.lsrk	36	1	projected	false	refused	1	if projected: return 8
 collection.lsrk	36	1	projected	true	refused	1	if projected: return 8
-directory.lsrk	6	1	==	!=	refused	1	if operation==1: return 4
-directory.lsrk	6	1	operation==1	false	refused	1	if operation==1: return 4
-directory.lsrk	6	1	operation==1	true	refused	1	if operation==1: return 4
-directory.lsrk	6	3	4	5	refused	1	if operation==1: return 4
-directory.lsrk	6	3	1	0	refused	1	if operation==1: return 4
-directory.lsrk	6	3	4	3	refused	1	if operation==1: return 4
-directory.lsrk	6	3	1	2	refused	1	if operation==1: return 4
-directory.lsrk	7	1	operation==2	false	refused	1	if operation==2: return 5
-directory.lsrk	7	1	operation==2	true	refused	1	if operation==2: return 5
-directory.lsrk	7	1	==	!=	refused	1	if operation==2: return 5
-directory.lsrk	7	3	2	1	refused	1	if operation==2: return 5
-directory.lsrk	7	3	2	3	refused	1	if operation==2: return 5
-directory.lsrk	7	3	5	4	refused	1	if operation==2: return 5
-directory.lsrk	7	3	5	6	refused	1	if operation==2: return 5
-directory.lsrk	8	1	operation!=0 or (admission and explicit_epoch)	false	refused	1	if operation!=0 or (admission and explicit_epoch): return 99
-directory.lsrk	8	1	and	or	refused	1	if operation!=0 or (admission and explicit_epoch): return 99
-directory.lsrk	8	1	or	and	refused	1	if operation!=0 or (admission and explicit_epoch): return 99
-directory.lsrk	8	1	operation!=0 or (admission and explicit_epoch)	true	refused	1	if operation!=0 or (admission and explicit_epoch): return 99
-directory.lsrk	8	1	!=	==	refused	1	if operation!=0 or (admission and explicit_epoch): return 99
-directory.lsrk	8	3	99	98	refused	1	if operation!=0 or (admission and explicit_epoch): return 99
-directory.lsrk	8	3	0	1	refused	1	if operation!=0 or (admission and explicit_epoch): return 99
-directory.lsrk	8	3	99	100	refused	1	if operation!=0 or (admission and explicit_epoch): return 99
-directory.lsrk	9	1	explicit_epoch	true	refused	1	if explicit_epoch: return 3
-directory.lsrk	9	1	explicit_epoch	false	refused	1	if explicit_epoch: return 3
-directory.lsrk	9	3	3	4	refused	1	if explicit_epoch: return 3
-directory.lsrk	9	3	3	2	refused	1	if explicit_epoch: return 3
-directory.lsrk	10	1	admission	false	refused	1	if admission: return 2
-directory.lsrk	10	1	admission	true	refused	1	if admission: return 2
-directory.lsrk	10	3	2	1	refused	1	if admission: return 2
-directory.lsrk	10	3	2	3	refused	1	if admission: return 2
-directory.lsrk	11	3	1	0	refused	1	return 1
-directory.lsrk	11	3	1	2	refused	1	return 1
 lib.lsrk	5	1	stamps	false	refused	1	if stamps: return 0x12801
 lib.lsrk	5	1	stamps	true	refused	1	if stamps: return 0x12801
 lib.lsrk	5	3	0x12801	0x12800	refused	1	if stamps: return 0x12801
@@ -337,3 +305,43 @@ begin.lsrk	42	1	<	<=	refused	0	for j in i..<next:
 begin.lsrk	43	1	==	!=	refused	1	if pass==1: dst[as_u32(n)]=src[j]
 begin.lsrk	43	1	pass==1	true	refused	1	if pass==1: dst[as_u32(n)]=src[j]
 begin.lsrk	43	1	pass==1	false	refused	1	if pass==1: dst[as_u32(n)]=src[j]
+directory.lsrk	6	1	==	!=	refused	1	if operation==1: return 4
+directory.lsrk	6	1	operation==1	true	refused	1	if operation==1: return 4
+directory.lsrk	6	1	operation==1	false	refused	1	if operation==1: return 4
+directory.lsrk	7	1	==	!=	refused	1	if operation==2: return 5
+directory.lsrk	7	1	operation==2	true	refused	1	if operation==2: return 5
+directory.lsrk	7	1	operation==2	false	refused	1	if operation==2: return 5
+directory.lsrk	7	3	2	1	refused	1	if operation==2: return 5
+directory.lsrk	8	1	and	or	refused	1	if operation!=0 or (admission and explicit_epoch): return 99
+directory.lsrk	8	1	operation!=0 or (admission and explicit_epoch)	true	refused	1	if operation!=0 or (admission and explicit_epoch): return 99
+directory.lsrk	8	1	or	and	refused	1	if operation!=0 or (admission and explicit_epoch): return 99
+directory.lsrk	8	1	operation!=0 or (admission and explicit_epoch)	false	refused	1	if operation!=0 or (admission and explicit_epoch): return 99
+directory.lsrk	8	1	!=	==	refused	1	if operation!=0 or (admission and explicit_epoch): return 99
+directory.lsrk	9	1	explicit_epoch	true	refused	1	if explicit_epoch: return 3
+directory.lsrk	9	1	explicit_epoch	false	refused	1	if explicit_epoch: return 3
+directory.lsrk	10	1	admission	false	refused	1	if admission: return 2
+directory.lsrk	10	1	admission	true	refused	1	if admission: return 2
+directory.lsrk	18	1	==	!=	refused	2	if request==0 or request>5: return 99
+directory.lsrk	18	1	request==0 or request>5	false	refused	1	if request==0 or request>5: return 99
+directory.lsrk	18	1	>	>=	refused	1	if request==0 or request>5: return 99
+directory.lsrk	18	1	or	and	refused	1	if request==0 or request>5: return 99
+directory.lsrk	18	1	request==0 or request>5	true	refused	1	if request==0 or request>5: return 99
+directory.lsrk	19	1	completion==2	true	refused	1	if completion==2: return 5
+directory.lsrk	19	1	==	!=	refused	1	if completion==2: return 5
+directory.lsrk	19	1	completion==2	false	refused	1	if completion==2: return 5
+directory.lsrk	20	1	completion==1 and request==2	true	refused	1	if completion==1 and request==2: return 2
+directory.lsrk	20	1	==	!=	refused	1	if completion==1 and request==2: return 2
+directory.lsrk	20	1	completion==1 and request==2	false	refused	1	if completion==1 and request==2: return 2
+directory.lsrk	20	1	and	or	refused	1	if completion==1 and request==2: return 2
+directory.lsrk	20	1	==	!=	refused	1	if completion==1 and request==2: return 2
+directory.lsrk	21	1	completion!=0	false	refused	2	if completion!=0: return 99
+directory.lsrk	21	1	completion!=0	true	refused	1	if completion!=0: return 99
+directory.lsrk	21	1	!=	==	refused	1	if completion!=0: return 99
+directory.lsrk	22	1	request<=2	false	refused	1	if request<=2: return 1
+directory.lsrk	22	1	<=	<	refused	1	if request<=2: return 1
+directory.lsrk	22	1	request<=2	true	refused	1	if request<=2: return 1
+directory.lsrk	23	1	request==3	true	refused	1	if request==3: return 3
+directory.lsrk	23	1	request==3	false	refused	1	if request==3: return 3
+directory.lsrk	23	1	==	!=	refused	1	if request==3: return 3
+directory.lsrk	23	3	3	2	refused	1	if request==3: return 3
+directory.lsrk	24	3	4	3	refused	1	return 4

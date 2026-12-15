@@ -76,3 +76,12 @@ pub fn test_ao_zero_span() -> bool:
 	var s: FixedArray[u64,4]=fixed_new()
 	if ao_bracket(edit state: s.as_mut_slice(), before: 0.0, after: -0.0): return false
 	return s[2]==0
+
+pub fn test_ao_directory_completion() -> bool:
+	if ao_directory_result(request: 0, completion: 0)!=99: return false
+	if ao_directory_result(request: 6, completion: 0)!=99: return false
+	for op in 1..<6:
+		if ao_directory_result(request: op, completion: 2)!=5: return false
+		if ao_directory_result(request: op, completion: 3)!=99: return false
+		if op!=2 and ao_directory_result(request: op, completion: 1)!=99: return false
+	return true

@@ -188,7 +188,7 @@ def vendor():
 
 def main():
     src=source()
-    if mode in ('view','url','clock','begin'):
+    if mode in ('view','url','clock','begin','directory','collection'):
         import focus
         return focus.focused(mode,src,replay,test)
     if mode=="fifo": return test(fifo.source())

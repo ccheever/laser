@@ -23,7 +23,18 @@ def focused(which,source,replay,test):
         src=source[:source.index('record EoClocks')]+Path('clock.lsrk').read_text()
         src+=replay([r for r in rows if r.split()[0] in ('boot','wall','zone','bracket')],False)
         tests=Path('oracle/private.lsrk').read_text()
-        test(src+tests[:tests.index('pub fn test_ao_product')]+tests[tests.index('pub fn test_ao_zero_span'):])
+        test(src+tests[:tests.index('pub fn test_ao_product')]+tests[tests.index('pub fn test_ao_zero_span'):tests.index('pub fn test_ao_directory_completion')])
     elif which=='begin':
         src=source[source.index('pub fn base_scalar'):source.index('// A request owns')]
         test(src+Path('begin.lsrk').read_text()+Path('oracle/begin.lsrk').read_text())
+    elif which=='directory':
+        src=Path('directory.lsrk').read_text()
+        src+=replay([r for r in rows if r.startswith(('directory ','store '))],False)
+        tests=Path('oracle/private.lsrk').read_text()
+        test(src+tests[tests.index('pub fn test_ao_directory()'):tests.index('pub fn test_ao_message_atomic')]+tests[tests.index('pub fn test_ao_directory_completion'):])
+    elif which=='collection':
+        src=source[source.index('pub fn fh_partition_segment'):source.index('pub fn ao_product')]
+        src+=Path('collection.lsrk').read_text()
+        src+=replay([r for r in rows if r.startswith('partition ')],False)
+        tests=Path('oracle/private.lsrk').read_text()
+        test(src+tests[tests.index('pub fn test_ao_order'):tests.index('pub fn test_ao_attempt_misuse')])

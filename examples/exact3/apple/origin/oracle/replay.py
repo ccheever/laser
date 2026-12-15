@@ -61,6 +61,10 @@ def case(kind,a):
 \tvar dst: FixedArray[u8,64]=fixed_new()
 \tlet status=ea_scroll(session: 5, generation: 7, revision: 4, node: 8, node_generation: 10, offset: {a[0]}, maximum: {a[1]}, completed: {a[2]}, edit value: dst.as_mut_slice(), edit header: header.as_mut_slice())
 \treturn status==0 and header[6]=={a[3]} and header[7]=={a[4]} and header[9]=={len(a[5])//2} and dst.as_slice().eq_at(0,{octets(a[5])})'''
+    if kind=='store':
+        op,explicit,checked,result,expected=a
+        return f'''let request=ao_directory(operation: {op}, explicit_epoch: {explicit}, admission: {checked})
+\treturn ao_directory_result(request:, completion: {result})=={expected}'''
     if kind=='directory':
         # Only the carrier is in scope. The store supplies admission and epoch.
         checked,opened,count=a
@@ -69,5 +73,5 @@ def case(kind,a):
 \tif (request==2)!={checked}: return false
 \tif not {checked} and request!=1: return false
 \tif {opened} and ao_directory(operation: 1, explicit_epoch: false, admission: false)!=4: return false
-\treturn request==1 or request==2'''
+\treturn ao_directory_result(request:, completion: {0 if opened=='true' else 1})=={1 if opened=='true' else 2}'''
     raise ValueError(kind)
