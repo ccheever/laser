@@ -16,6 +16,9 @@ root = Path.cwd()
 work = Path(os.environ["TMPDIR"]).resolve()
 rust = Path(os.environ["RUST_TREE"]).resolve()
 tree = work/"tree"
+if sys.argv[1:]==["bench"]:
+    work=work/"timings"
+    work.mkdir(exist_ok=True)
 laser = os.environ["LASER"]
 ev = dict(**pins(rust,laser), rungs={"1": [], "2": [], "3": []})
 
@@ -35,6 +38,9 @@ def run(rung, *cmd, cwd=work, refuse=False, **info):
     if match:
         item.update(passed=int(match[1]), total=int(match[2]))
         print(match[0],flush=True)
+    expected = info.get("expected")
+    if expected and (not match or int(match[2]) != expected or (not refuse and int(match[1]) != expected)):
+        raise RuntimeError(f"{desc} expected {expected} tests, got {log[-500:]}")
     if refuse:
         item["refused"] = bool(proc.returncode and match and int(match[1]) < int(match[2]))
     if (refuse and not item["refused"]) or (not refuse and proc.returncode):
@@ -78,14 +84,18 @@ def check():
         return
     shutil.copyfile("../types.lsrk", work/"types.lsrk")
     shutil.copyfile("oracle/schema.lsrk", work/"schema.lsrk")
-    run(1, laser, "test", "schema.lsrk")
+    run(1, laser, "test", "schema.lsrk", expected=1)
+    (work/"loans.lsrk").write_text(impl+Path("oracle/loans.lsrk").read_text())
+    run(2, laser, "test", "loans.lsrk", expected=2)
     data = harness()
     tests = suite(data)
+    count = len(re.findall(r"^pub fn test_cp_clocks_\w+\(", tests, re.M))
+    assert count
     joined = impl+tests
     (work/"replay.lsrk").write_text(joined)
-    run(2, laser, "test", "replay.lsrk", vectors=len(data.splitlines()))
+    run(2, laser, "test", "replay.lsrk", vectors=len(data.splitlines()), expected=count)
     run(1, laser, "build", "replay.lsrk", "--release", "--lean", "--target=wasm32", "-o","replay.wasm")
-    run(2, "node", root/"oracle/wasm.js", "replay.wasm", vectors=len(data.splitlines()))
+    run(2, "node", root/"oracle/wasm.js", "replay.wasm", vectors=len(data.splitlines()), expected=count)
     seeds = {
         "frame order": ("*1000.0/60.0", "*(1000.0/60.0)"),
         "key zero": ("f64_from_bits(bits)==0.0", "f64_from_bits(bits)!=0.0"),
@@ -102,18 +112,18 @@ def check():
     }
     with ThreadPoolExecutor(max_workers=1) as pool:
         integration = pool.submit(integrated,ev["rungs"]["3"],rust,tree,work)
-        mutations(seeds,impl,tests)
+        mutations(seeds,impl,tests,count)
         failures=integration.result()
     Path("evidence.json").write_text(json.dumps(ev, indent=2)+"\n")
     if failures:
         raise SystemExit("failed integration tests: "+", ".join(failures))
 
 
-def mutations(seeds,impl,tests):
+def mutations(seeds,impl,tests,count):
     for name,(old,new) in seeds.items():
         assert impl.count(old)==1, name
         (work/"mut.lsrk").write_text(impl.replace(old,new)+tests)
-        run(2, laser, "test", "mut.lsrk", refuse=True, seed=name)
+        run(2, laser, "test", "mut.lsrk", refuse=True, seed=name, expected=count)
 
 
 check()

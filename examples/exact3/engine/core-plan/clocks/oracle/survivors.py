@@ -3,6 +3,7 @@ import csv
 import json
 import os
 from pathlib import Path
+from pins import pins
 
 
 def rows(path):
@@ -23,4 +24,4 @@ for file in ['timers','format','live_time']:
 print(results)
 if known!=found:
     raise SystemExit(f"unexpected survivors {found-known}, stale explanations {known-found}")
-Path('mutations.json').write_text(json.dumps(dict(seed=41,command="oracle/mutate.sh",results=results),indent=2)+"\n")
+Path('mutations.json').write_text(json.dumps(dict(**pins(Path(os.environ["RUST_TREE"]), os.environ["LASER"]), seed=41,command="oracle/mutate.sh",results=results),indent=2)+"\n")

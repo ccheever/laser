@@ -44,9 +44,12 @@ runs all tests of exact-core-plan and exact-core-cost, even after a
 census failure. See evidence.json for results. The candidate ledger goes
 to scratch. The reference ledger is never regenerated.
 
-Run `./check.sh mutations` for the larger seeded sample and additional
-loan probes. The sample uses the same committed vectors, a Lean build
-and a small C driver that invokes the boolean tests. Each surviving
+The main check runs two private loan probes, the schema import,
+the Rust comparison, replay and the targeted mutations before reporting
+integration status. Its exit code stays nonzero if any Cargo suite fails.
+Run `./check.sh mutations` for the larger seeded sample. This runs 40
+mutations per implementation file with seed 41, the committed vectors,
+a Lean build and a C driver that invokes the boolean tests. Each surviving
 mutation needs an explanation in mutation-survivors.tsv. The main
 check also requires twelve specific changes to fail under laser test.
 The K build uses join.txt in the lead graph. oracle/replay.py gives the

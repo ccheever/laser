@@ -4,8 +4,10 @@ The first slice ran the original private virtual_frame in isolation.
 All 26 bit comparisons passed, including unsigned counts beyond i64.
 Changing the order to divide first failed the replay. K has i64_to_f64,
 so the upper half converts after a sticky right shift and doubles.
-No heap is needed for either implementation. Follow up with the in-crate
-oracle, integrated adapter and paired measurements before claiming a row.
+No heap is needed for either implementation. The full harness now
+runs that comparison inside exact-core-plan. The unsigned conversion
+has no direct builtin at 2f0700f0. cp_clocks_unsigned implements the
+reverse saturating conversion for duration models in two signed halves.
 
 The format replay exercised 139 private requests, checking exact text,
 reservation bytes and relative deadlines. K uses num's civil date and
@@ -53,14 +55,38 @@ been measured. Invalid zero intervals and lost unit precision in a beat
 loop return an infinite candidate, which the repeating step refuses.
 The Rust loop can fail to progress on these out-of-contract calls.
 
+The live directory stores one code for all unrecognized formats. These
+all yield an absent presentation with no scheduled tick. Context keys
+compare epoch and offset bits plus the slash-separated locale and zone.
+The comparison covers admitted finite host facts. It can distinguish
+NaN payloads that Rust formatting would merge. A lost ancestor is
+reported by the core as a removal. The initial storage limit of 65,536
+slot indices is the core's SLOT_LIMIT.
+
+## Authoring and checking
+
+The early standalone graph omitted base_floor and base_validate.
+The production and test builds now start with the same join, including
+the base and num providers. The group manifest lists only our functions
+so the lead can link other copies of those providers once. I checked the
+vendored files byte for byte against base/snapshot/004/text.lsrk,
+base/snapshot/005/libm and num in the integration checkout.
+
+The sample of source faults is reproducible with seed 41. It is not
+exhaustive. The driver caps execution at five seconds to catch a changed
+loop that never advances. An earlier sample exposed gaps in private
+checks of small loans, generations, relative output and failed action
+dispatch. The added probes inspect the unpublished state as well as the
+visible output. See mutation-survivors.tsv for equivalence arguments.
+
 ## Baseline
 
 [Raw samples](baseline.txt) use one warm-up and nine alternating pairs
 of 500,000 virtual frames. Each input passes through black_box, and the
 Rust harness checks the sums of f64 result bits. Rust and K both ran
 optimized. Rust can inline the operation, while K pays a generated
-ABI call on each iteration. Median elapsed time was 1.51 ms for Rust
-and 9.25 ms for K. K was slower in eight pairs. The process peaked at
+ABI call on each iteration. At 2f0700f0 the median elapsed time was
+5.47 ms for Rust and 8.90 ms for K. K was slower in seven pairs. The process peaked at
 1,536 KiB RSS for both paths together. Neither scalar kernel uses the
 heap. The shared host was busy and this run offers no noise control,
 per-arm RSS or integrated timing. It gives no evidence for replacement.
