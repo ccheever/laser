@@ -104,7 +104,6 @@ lib=block(lib,'out.extend(text.split','    out\n}', '''let mut triples=vec![0;te
             out.push((format!("{group}.{}", &text[start..start+row[1] as usize]),row[2]));
         }
     }''')
-lib=block(lib,'let b = if name.starts_with','        })','''(name.clone(), k::cc_delta(name.as_bytes(),*b,*a).unwrap())''')
 save("lib",lib)
 # Only the const-generic layout factory and embedded files are selected
 # at staging. All non-constant decisions cross the runtime ABI.
@@ -191,3 +190,22 @@ lib=lib[:lib.index('    after\n',lib.index('pub fn delta'))]+'''    let mut name
 save('lib',lib.replace('        for row in triples','        assert_ne!(n,u32::MAX);\n        for row in triples'))
 # The coordinate classifier is private to classes. Keep only the public enum.
 save('classes/grid', read('classes/grid').split('/// The ledgers')[0])
+# Keep the &'static str interface. Each immutable name is interned once.
+d=read('drive')
+d=block(d,"    pub fn name(self) -> &'static str", 'use crate::k::*;', '''    pub fn name(self) -> &'static str {
+        static NAMES: std::sync::OnceLock<[String;7]>=std::sync::OnceLock::new();
+        &NAMES.get_or_init(||std::array::from_fn(|i|{
+            let mut dst=[0;64];
+            let n=crate::k::cc_subject_name(true,i as u32,&mut dst).unwrap();
+            std::str::from_utf8(&dst[..n as usize]).unwrap().strip_prefix("notes-").unwrap().into()
+        }))[self as usize]
+    }
+}''')
+d=d.replace('Consecutive::Type => "notes-type".into(),','''Consecutive::Type => {
+        let mut d=[0;64];
+        let n=cc_name(0,10,0,n.try_into().unwrap(),&mut d).unwrap();
+        String::from_utf8(d[..n as usize].to_vec()).unwrap()
+    },''')
+d=d.replace('if sorted(a) != sorted(b) || a.url != b.url {','''if a.texts.len()!=b.texts.len() || crate::classes::difference(&sorted(a),&sorted(b)).is_some()
+        || base_compare(a.url.as_bytes(),b.url.as_bytes()).unwrap()!=0 {''')
+save('drive',d.replace('if x.1 != y.1 {','if base_compare(x.1.as_bytes(),y.1.as_bytes()).unwrap()!=0 {'))
