@@ -135,3 +135,18 @@ edits.extend([
     ('dirty_two','if count<2: return count','if count<=2: return count'),
     ('dirty_nested','else if (current&0xffffffff)>(last&0xffffffff):','else if true:'),
 ])
+edits.extend([
+    ('index_size','as_u64(words/6)','as_u64(words/3)'),
+    ('index_key','(nodes[p]<<32)|nodes[p+1]','nodes[p]|nodes[p+1]'),
+    ('index_stale','next.old=found&0xffffffff','next.old=0'),
+    ('index_used','if t.used>nodes.len: return next','if t.used>=nodes.len: return next'),
+    ('index_free','slot=nodes[p+1]','slot=0'),
+    ('index_detach','nodes[p+1]=next.old','nodes[p+1]=0'),
+    ('walk_step','cursor[0]=next','cursor[0]=head'),
+    ('walk_left','cursor[1]=left','cursor[1]=remaining'),
+    ('walk_limit','width>512 or width>remaining','width>=512 or width>remaining'),
+    ('side_before','a=(at<<9)|(place-1)','a=(at<<9)|place'),
+    ('side_after','b=(at<<9)|(place+1)','b=(at<<9)|place'),
+    ('side_cut','b=(at+1)<<9','b=at<<9'),
+    ('side_previous','a=((at-1)<<9)|(previous-1)','a=((at-1)<<9)|previous'),
+])

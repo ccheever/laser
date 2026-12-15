@@ -94,7 +94,7 @@ def prepare(run, work, rust, target, laser):
         module=runpy.run_path(str(here.parents[1]/'storage/oracle/prepare.py'))
         order.write_text(module['order_module'](order.read_text()))
         poses=overlay/'game/render-core/src/poses.rs'
-        poses.write_text(module['poses_module'](poses.read_text(),endpoints=True))
+        poses.write_text(module['poses_module'](poses.read_text()))
     for crate in ['render-core','2d','post']:
         for path in (rust/'game'/crate/'tests').rglob('*'):
             if path.is_file():

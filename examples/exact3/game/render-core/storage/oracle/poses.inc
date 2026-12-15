@@ -179,3 +179,26 @@ pub fn harvest_generations(){
     }
     super::words("stream",&[digest as u32,(digest>>32) as u32]);
 }
+
+pub fn harvest_index(){
+    let mut values=exact_game_core::data::KeyMap::<u32,u32>::new();
+    let mut seed=149u32;
+    let mut len=0u32;
+    for i in 0..196 {
+        seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        let (insert,key)=if i<40{(true,2*i)} else if i<80{(false,(i-40)*2)} else {
+            (seed%7>2,(seed>>10)%19)
+        };
+        let prior=values.get(key).copied().unwrap_or_default();
+        if insert {
+            if prior==0{len+=1;}
+            values.set(key,i+1);
+        }else {
+            if prior!=0{len-=1;}
+            values.erase(key);
+        }
+        let (first,value)=values.first_key_value().map_or((u32::MAX,0),|(k,x)|(k,*x));
+        let sample=(seed>>8)%27;
+        super::words("index",&[insert as u32,key,prior,len,first,value,sample,values.get(sample).copied().unwrap_or_default()]);
+    }
+}

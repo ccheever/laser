@@ -286,3 +286,81 @@ pub fn test_rc_generation_loans() -> bool:
 	if rc_pose_holds(a: prev.as_slice(),b: next.as_slice().take(40),identity: prev.as_slice().take(40)): return false
 	if rc_pose_holds(a: prev.as_slice().take(40),b: next.as_slice(),identity: prev.as_slice().take(40)): return false
 	return not rc_pose_holds(a: prev.as_slice().take(40),b: next.as_slice().take(40),identity: prev.as_slice())
+
+fn rc_payload_at(nodes: Slice[u64], values: Slice[u32], t: GDTree, key: u32) -> u32:
+	facets no_gc, fuel
+	let address=rc_index_read(t:,nodes:,key:,first: false)
+	if address==0xffffffffffffffff: return 0
+	let i=as_u32(address&0xffffffff)
+	if i>=values.len: return 0xffffffff
+	return values[i]
+
+fn rc_replay_index(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64,240]=fixed_new()
+	var values: FixedArray[u32,40]=fixed_new()
+	var t=rc_index_new()
+	var offset: u32=0
+	while offset<v.len:
+		let r=v.tail(offset)
+		if r.len<32: return false
+		let insert=r[0]!=0
+		let key=r.read_u32_le(4)
+		let prior=r.read_u32_le(8)
+		if rc_payload_at(nodes: nodes.as_slice(),values: values.as_slice(),t:,key:)!=prior: return false
+		let want=rc_index_need(t:)
+		if insert and (want>>32)>240: return false
+		t=rc_index_edit(t:,edit nodes: nodes.as_mut_slice(),key:,insert:)
+		if t.code!=0 or t.len!=r.read_u32_le(12) or t.found!=(prior!=0): return false
+		let id=as_u32(t.old)
+		if id>=40: return false
+		if insert:
+			if values[id]!=prior: return false
+			values[id]=(offset>>5)+1
+		else if t.found:
+			if values[id]!=prior: return false
+			values[id]=0
+		let pair=rc_index_read(t:,nodes: nodes.as_slice(),key: 0,first: true)
+		if (pair>>32)!=as_u64(r.read_u32_le(16)): return false
+		if pair!=0xffffffffffffffff:
+			let i=as_u32(pair&0xffffffff)
+			if i>=40 or values[i]!=r.read_u32_le(20): return false
+		if rc_payload_at(nodes: nodes.as_slice(),values: values.as_slice(),t:,key: r.read_u32_le(24))!=r.read_u32_le(28): return false
+		offset+=32
+	return true
+
+pub fn test_rc_index_retry() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64,12]=fixed_new()
+	var t=rc_index_new()
+	if rc_index_need(t:)!=0x600000001: return false
+	t=rc_index_edit(t:,edit nodes: nodes.as_mut_slice().take_mut(5),key: 7,insert: true)
+	if t.code!=12 or t.len!=0: return false
+	t=rc_index_edit(t:,edit nodes: nodes.as_mut_slice(),key: 7,insert: true)
+	if t.code!=0 or t.len!=1 or t.old!=0: return false
+	t=rc_index_edit(t:,edit nodes: nodes.as_mut_slice(),key: 8,insert: true)
+	if t.len!=2 or t.old!=1: return false
+	t=rc_index_edit(t:,edit nodes: nodes.as_mut_slice(),key: 8,insert: false)
+	if t.len!=1 or t.old!=1 or rc_index_need(t:)!=0xc00000002: return false
+	t=rc_index_edit(t:,edit nodes: nodes.as_mut_slice(),key: 4,insert: true)
+	if t.len!=2 or t.old!=1: return false
+	return rc_index_read(t:,nodes: nodes.as_slice(),key: 7,first: false)==0x700000000
+
+pub fn test_rc_index_bounds() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64,6]=fixed_new()
+	var t=rc_index_new()
+	t.used=5
+	if rc_index_need(t:)!=0xffffffffffffffff: return false
+	t.used=4294967292
+	t.free=0
+	if rc_index_need(t:)!=0xfffffffc2aaaaaaa: return false
+	t.used=4294967293
+	if rc_index_need(t:)!=0xffffffffffffffff: return false
+	t=rc_index_edit(t: rc_index_new(),edit nodes: nodes.as_mut_slice(),key: 2,insert: true)
+	if rc_index_read(t:,nodes: nodes.as_slice().take(5),key: 2,first: false)!=0xffffffffffffffff: return false
+	let short=rc_index_edit(t:,edit nodes: nodes.as_mut_slice().take_mut(5),key: 2,insert: false)
+	if short.code!=12 or short.len!=1: return false
+	t.free=5
+	let bad=rc_index_edit(t:,edit nodes: nodes.as_mut_slice(),key: 3,insert: true)
+	return bad.code==12 and bad.len==1

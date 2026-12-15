@@ -63,7 +63,7 @@ impl Dirty {
         results[case].append(data)
     if mode=='check' or mode=='smoke':
         from prepare import order_module, poses_module
-        (work/'poses.rs').write_text(poses_module(poses,endpoints=True))
+        (work/'poses.rs').write_text(poses_module(poses))
         (work/'order.rs').write_text(order_module(body))
         main=(work/'reference.rs').read_text().replace('mod mirror;', 'mod rc_native { include!("abi/storage.rs"); }\nmod mirror;')
         (work/'adapted.rs').write_text(main)
@@ -76,6 +76,10 @@ def build():
     shutil.copy(root.parent/'types.lsrk',work)
     src=(work/'types.lsrk').read_text()
     for path in (root/'sources.order').read_text().split():
+        if path=='index.lsrk':
+            sys.path.insert(0,str(root.parent/'oracle'))
+            from providers import index_data
+            src+='\n'+index_data()
         if path=='endpoints.lsrk':
             sys.path.insert(0,str(root.parent/'oracle'))
             from providers import pose_math
@@ -120,7 +124,7 @@ def check():
         stock=(game/'render-core/src/poses.rs').read_text()
         compact=(stock[:stock.index('/// The free runs of the second range')]+(oracle/'compact_runs.inc').read_text()+
                  stock[stock.index('/// One slot range, with its pending'):])
-        section=poses_module(stock,endpoints=True)
+        section=poses_module(stock)
         for name,body in [('stock',stock),('compact',compact),('pose_k',section),('pose_all',section.replace('crate::mirror','crate::adapted'))]:
             (work/(name+'.rs')).write_text(body+(oracle/'pose_work.inc').read_text())
         run('rustc',*flags,work/'pose_bench.rs','-Lnative='+str(work),'-lstatic=storage','-o',work/'pose_bench',cwd=game)

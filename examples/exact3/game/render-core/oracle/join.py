@@ -66,6 +66,9 @@ def join(groups):
     for path in units:
         unit = str(path.relative_to(root))
         code = path.read_text()
+        if unit=='storage/index.lsrk':
+            from providers import index_data
+            code = index_data()+code
         if unit=='storage/endpoints.lsrk':
             from providers import pose_math
             code = pose_math()+code
