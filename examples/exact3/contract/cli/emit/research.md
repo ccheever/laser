@@ -68,3 +68,75 @@ may cost more. Shared-host noise and asymmetric layouts limit inference.
 and avoiding duplicate validation before adoption. The K section alone
 can cost less than the whole Rust call for TypeScript. The boundary
 costs erase that advantage. No syntax change is warranted by this sample.
+
+## Evidence and remaining work
+
+[observed] The final benchmark ran 15 alternating pairs of 100 calls per
+arm on the pinned optimized library with thin LTO. The second Rust call
+per pair is a noise control. Times below are medians in nanoseconds per
+call. The ratio is the median of paired integrated K time over Rust time,
+with a 95% percentile bootstrap interval over the 15 pairs. The last
+column is the combined process high-water mark in bytes.
+
+| Workload | Rust | Repeat | K writer | K integrated | Ratio and interval | RSS |
+|---|---:|---:|---:|---:|---:|---:|
+| Post bindings | 6981 | 6877 | 16324 | 19278 | 2.78 [2.68, 2.80] | 8290304 |
+| Upload module | 4510 | 4477 | 9647 | 10738 | 2.38 [2.35, 2.42] | 8339456 |
+| Post TypeScript | 7695 | 7700 | 5886 | 9350 | 1.19 [1.16, 1.21] | 8912896 |
+
+[observed] The first two loans are 599 and 597 input bytes with 5411
+and 3176 output bytes. The TypeScript loan is 599 bytes with 26921 output
+bytes and 2396 bytes of tape. The integrated sample rebuilds the projection.
+It uses the same shipping Rust functions as the oracle. Rust does not expose
+a writer over this projection, so the K writer column lacks a matched
+section-only Rust comparison. It cannot establish a section speedup.
+No primary integrated workload reached parity. The raw samples and
+measurement code are in [bench.json](bench.json) and [bench.rs](oracle/bench.rs).
+
+[observed] Direct imports of CliRustOptions and CliValueCrate removed
+duplicate shared declarations. A single join still keeps private writable
+records and arena loans in one implementation. The compiler accepts a
+byte arena loan. For the JSON index we lend caller storage because the
+corresponding u32 method failed. See [BLOCKERS.md](BLOCKERS.md) for the
+probe and the bounded-loop rewrite. Review of the module scan also caught
+a false negative on allocation failure. Both key decoding and comparison
+now propagate overflow before publication. Resource exhaustion was not
+injected at every allocation site.
+
+[observed] Base 006 supplies the UTF-8, JSON, ASCII, numeric and radix
+operations. The plan layout, source predicates and type declarations
+are unchanged copies from plan/code/layout.lsrk, plan/semantics/sources.lsrk
+and plan/types.lsrk. The join selects only the necessary declarations.
+The local cli_emit_token_match implements the Forma export predicate.
+The local text helpers implement Rust Debug escaping, with printable
+ranges checked against the pinned toolchain. The working sets, comparison
+order, private projection, substitution lookup and frame stack are local.
+The independent Plan validation adapter operates within the Plan crate.
+A projection of writer columns cannot replace that validation of the full
+plan. The Rust shim continues to supply its result.
+
+[observed] Early mutants exposed missing checks for multibyte names, a
+one-past-end ID, a missing element, an empty owner, an empty record and
+role-dependent export matching. Each now has a regression probe. The
+seeded scan samples two faults per executable file. The declaration
+literals and the generated Unicode ranges are data. The one same-token
+replacement is documented in [mutation-survivors.tsv](mutation-survivors.tsv).
+The extra directed trials cover specified branches. Neither set establishes
+exhaustive mutation coverage. See [evidence.json](evidence.json) for the
+three-arm counts, the common suite failures and the exact trials.
+
+[observed] Reversing the short-tape guard let a caller with one word
+enter the resize loop for two bytes. Growing the byte output could
+never repair the missing tape. The mutant reported 94 passes and five
+failures, including Pilot fuel exhaustion. The audit rejected this run
+and excludes it from the refusal total. The original guard remains.
+A separate status-code mutation must fail the short-tape probe without
+exhausting fuel. The unchanged suite has no fuel exhaustion.
+
+[inferred] Keep the current syntax. A caller-owned tape works on both
+targets and its cost is measurable. A future library experiment could
+accept an initialized word arena once the same lifetime checks as for
+bytes are available. The immediate optimization candidates are caching
+normalized names and using the validated producer view in place of a
+second packed copy. This requires a separate integrated comparison.
+No language change is proposed.

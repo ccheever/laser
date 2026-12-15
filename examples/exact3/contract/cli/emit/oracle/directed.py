@@ -21,7 +21,7 @@ faults = [
     ('typescript', 'if delegated.len==0:', 'if delegated.len!=0:'),
     ('typescript', 'if not role: return false', 'if role: return false'),
     ('tools', 'if duplicate: continue', 'if not duplicate: continue'),
-    ('tools', 'if tape.len<s.len:', 'if tape.len>s.len:'),
+    ('tools', 'if tape.len<s.len:\n\t\tw.status=-1', 'if tape.len<s.len:\n\t\tw.status=-2'),
     ('requests', 'if order==0: return n', 'if order!=0: return n'),
     ('requests', 'if not accepted: return 10', 'if accepted: return 10'),
     ('common', 'if bytes!=end:', 'if bytes>end:'),
