@@ -140,24 +140,19 @@ same operator occurs twice. The seven byte edits now run as seeded
 mutations of the ordinary replay. The 66 ordinary seeds overlap the
 supplemental sample. Do not add these counts together.
 
-The eight equivalent changes are listed in mutation-survivors.tsv.
-The file also retains explanations for the earlier receipt sample
-where the selection changed with the new loop guard. A mutation that
+The eight equivalent changes applied to that earlier source. The
+current ledger tracks the rerun after the compiler and source changes. A mutation that
 only disables an optimization can preserve values and charges but
 increase runtime. The sample does not establish fault completeness.
 
-## Integrated result
+## Archive checks before the aa1a78cb3 merge
 
-The full scene gate on 2f0700f0 and Rust 1.100.1 passed native64 and
-wasm32 verification and release builds. Each target retained 1,886
-runtime checks with 2,129 of 4,015 sites approved. The K run passed
-195 vector tests and 14 private tests on optimized native, ASan/UBSan
-and Pilot. The Wasm replay matched 188 vectors. The 66 deliberate faults
-were rejected on all three builds. The Rust overlay passed all 112
-exact-layout tests and all 67 exact-layout-flex tests, including the
-normally ignored cases. See [evidence.json](evidence.json) for the source
-hashes and commands. The supplemental fault study and constructor timing
-above predate the final compiler update.
+After bounding the patch probe, the native64 and wasm32 builds with
+RUST_TREE unset each passed Lean with 2,181 of 4,099 checks approved.
+A SHA-256 manifest of all 26,602 files in the clean archive was unchanged
+after the build. The separate combined gate joined 106 sources defining
+2,454 symbols. Lean approved 6,720 of 11,721 sites per target. The
+739,984-byte Wasm module had 1,646 exports and no imports.
 
 ## Independent caller and refusal cases
 
@@ -199,3 +194,23 @@ packed input are checked against the remaining words before conversion.
 The public Rust sizes and ordinals on the wire remain u64. The ABI still
 limits individual loans to u32 elements. These tests use small buffers
 with impossible counts and do not allocate multi-gigabyte inputs.
+
+## Patch insertion and collection boundaries
+
+A preliminary run on the new pin replaced `if j==start` with `if false`
+in the occupied single-slot probe and spun in both native builds. I
+stopped the two native mutants by PID and interrupted the obsolete walk
+sample with SIGTERM. Neither counts toward the new sample. The revised
+probe makes at most one revolution using a loop bounded by table capacity.
+A partial input triple or output slot now fails before any write.
+
+The revised receipt sweep initially reported `40 seeded, 36 refused, 0
+timed out, 4 SURVIVED`. The new caller compares a root with a reparented
+visit in both directions. A cold traversal with 128 children crosses the
+chunk boundary on the last operation and must resume without reinitializing.
+The unchanged 16-test receipt selection passed, and both matching parent
+operators and the two initialization edits were rejected on replay.
+The fourth edit bypasses the equal-parent shortcut and falls back to the
+same charged visit. The focused runner retains every selected test that
+can reach the changed function. It runs the whole selection for unchanged
+copies and when it cannot identify any affected test.

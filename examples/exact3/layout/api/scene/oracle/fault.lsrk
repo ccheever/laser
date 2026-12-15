@@ -66,3 +66,32 @@ pub fn test_la_scene_direct_limit() -> bool:
 		if not la_receipt_diff_job_step(edit j:, edit budget:, rows: rows.as_slice(), edges: rows.as_slice().take(0), patches: rows.as_slice().take(0), edit stack: stack.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit pending: pending.as_mut_slice(), edit heap: heap.as_mut_slice(), edit ops: ops.as_mut_slice(), edit consumed: consumed.as_mut_slice()): return false
 		if j.direct: return false
 	return true
+
+pub fn test_la_scene_again() -> bool:
+	facets fuel
+	var rows: FixedArray[u64, 52]=fixed_new()
+	rows[0]=1
+	rows[26]=2
+	var edges: FixedArray[u64, 384]=fixed_new()
+	var stack: FixedArray[u64, 4]=fixed_new()
+	var meta: FixedArray[u64, 97]=fixed_new()
+	var pool: FixedArray[u64, 265]=fixed_new()
+	var pending: FixedArray[u64, 8]=fixed_new()
+	var heap: FixedArray[u64, 2]=fixed_new()
+	var ops: FixedArray[u64, 5676]=fixed_new()
+	var consumed: FixedArray[u64, 2]=fixed_new()
+	var j=la_receipt_diff_job_new(base: 0, root: 1)
+	let root=la_scene_top(0)
+	var child=root
+	child.parent=1
+	let _=la_scene_compare(edit j:, rows: rows.as_slice(), patches: rows.as_slice().take(0), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice(), a: root, b: child)
+	let _=la_scene_compare(edit j:, rows: rows.as_slice(), patches: rows.as_slice().take(0), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice(), a: child, b: root)
+	if j.count!=2 or ops[0]!=LA_SCENE_REPLACE or ops[3]!=2 or ops[22]!=LA_SCENE_REPLACE or ops[26]!=0: return false
+	// A complete chunk plus one tail item takes a second credit to publish.
+	rows[30]=128
+	j=la_receipt_diff_job_new(base: LA_SCENE_NONE, root: 1)
+	for i in 0..<2:
+		var budget=la_budget_new(1)
+		let done=la_receipt_diff_job_step(edit j:, edit budget:, rows: rows.as_slice(), edges: edges.as_slice(), patches: rows.as_slice().take(0), edit stack: stack.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit pending: pending.as_mut_slice(), edit heap: heap.as_mut_slice(), edit ops: ops.as_mut_slice(), edit consumed: consumed.as_mut_slice())
+		if done!=(i==1) or j.initial or j.count!=129 or budget.spent!=1: return false
+	return j.chunks==1 and j.collected==1

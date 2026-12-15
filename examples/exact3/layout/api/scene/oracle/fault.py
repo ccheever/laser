@@ -13,7 +13,7 @@ cases = {
     "walk": ([198], ["walk", "apply", "walk_loans", "hold_limits", "compact"]),
     "canonical": ([46, 108, 227], ["collision", "tree_loans", "ref_sizes"]),
     "canonical_bytes": ([46, 96, 108, 109, 110, 200, 201, 202, 205, 226, 227, 234], ["capacity","sizes"]),
-    "receipt": ([109, 110, 111, 113, 197], ["patches", "capacity", "priority", "refusal", "cursor", "last_visit", "pending_slot", "skip_end", "direct_limit", "single_side"]),
+    "receipt": ([109, 110, 111, 113, 197], ["patches", "capacity", "priority", "refusal", "cursor", "last_visit", "pending_slot", "skip_end", "direct_limit", "single_side", "again"]),
 }
 stem = sys.argv[1]
 ids, private = cases[stem]
