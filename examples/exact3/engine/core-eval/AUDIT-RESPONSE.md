@@ -86,3 +86,9 @@ and host effects, Reader cursor access and link symbols. Route metadata
 is packed into the dependency's declared table layout. K selects,
 validates, resolves, formats and evaluates. No serde derive implements
 evaluator behavior in the adapter.
+
+The Linux x86-64 archive run on compiler 2f0700f0 passed the full check,
+including all 56 linked tests and 26,944 runtime comparisons. No file
+changed in the archive. The build-only archive also passed without a Rust
+tree. The measured counts and commands are in [evidence.json](evidence.json).
+The coverage ledger stops at rung 3 pending the coordinator's review.
