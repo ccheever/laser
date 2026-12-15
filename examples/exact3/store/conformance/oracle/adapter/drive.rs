@@ -58,7 +58,7 @@ fn drive_with_batch(
                     "range with reads",
                     || {
                         let v = range_read(&expected, range, limit);
-                        visited = v.as_ref().map_or(0, |v| v.len() as u32);
+                        visited = v.as_ref().map_or(0, |v| v.len() as u64);
                         v
                     },
                     || range_read(&found, range, limit),
@@ -156,14 +156,12 @@ fn drive_with_batch(
         };
         action = sc_k::sc_drive(&mut progress, steps as u64, scripted, tag, visited).unwrap();
     }
+    check.equal(
+        "accepted writer takeovers",
+        sc_k::sc_takeovers(steps as u64).unwrap() as usize,
+        progress[3] as usize,
+    )?;
     match action {
-        2 => {
-            return check.equal(
-                "accepted writer takeovers",
-                sc_k::sc_takeovers(steps as u64).unwrap() as usize,
-                progress[3] as usize,
-            )
-        }
         3 => return check.equal("accepted visitor reads", true, false),
         4 => (),
         5 => return check.accept("close", factory.close(found)),

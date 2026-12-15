@@ -18,10 +18,16 @@ pub fn test_model_loans() -> bool:
 	if sc_model_space(edit sizes: bad.as_mut_slice()): return false
 	if not sc_model_space(edit sizes: detail.as_mut_slice()): return false
 	if detail.at(0)!=0 or detail.at(1)!=0: return false
+	if sc_open(edit reg: bad.as_mut_slice(), edit leases: leases.as_mut_slice(), edit db: db.as_mut_slice(), epoch: 1)!=0: return false
 	let h=sc_open(edit reg: reg.as_mut_slice(), edit leases: leases.as_mut_slice(), edit db: db.as_mut_slice(), epoch: 1)
 	if h==0: return false
+	if sm_opened_durable(leases: leases.as_slice(), token: h): return false
 	let packet=b"\x01\x00\x00\x00a\x01\x00\x00\x00v"
 	if sc_commit(edit reg: reg.as_mut_slice(), leases: leases.as_slice(), edit db: db.as_mut_slice(), token: h, packet:, edit changes: changes.as_mut_slice(), edit stage: stage.as_mut_slice(), edit detail: bad.as_mut_slice())!=3: return false
 	if sc_commit(edit reg: reg.as_mut_slice(), leases: leases.as_slice(), edit db: db.as_mut_slice(), token: h, packet:, edit changes: changes.as_mut_slice(), edit stage: stage.as_mut_slice(), edit detail: detail.as_mut_slice())!=0: return false
+	detail[0]=42
+	let invalid=b"\x00\x00\x00\x00\x00\x00\x00\x00"
+	if sc_commit(edit reg: reg.as_mut_slice(), leases: leases.as_slice(), edit db: db.as_mut_slice(), token: h, packet: invalid, edit changes: changes.as_mut_slice(), edit stage: stage.as_mut_slice(), edit detail: detail.as_mut_slice())!=1: return false
+	if detail.at(0)!=42: return false
 	if sc_lookup(reg: reg.as_slice(), leases: leases.as_slice(), db: db.as_slice(), token: h, key: b"a", edit offsets: offsets.as_mut_slice()): return false
 	return sc_close(edit leases: leases.as_mut_slice(), token: h)==0
