@@ -123,7 +123,7 @@ def main():
         assert len(coverage)==5
         for row in coverage:
             path=rust/row['rust_path']
-            assert len(path.read_bytes().split(b'\n'))==int(row['rust_lines'])
+            assert path.read_bytes().count(b'\n')==int(row['rust_lines'])
             assert all(Path(k).is_file() for k in row['k_paths'].split())
         e['rust_files']={r['rust_path']:hashlib.sha256((rust/r['rust_path']).read_bytes()).hexdigest() for r in coverage}
         e['source_sha256']=hashlib.sha256(src.read_bytes()).hexdigest()
