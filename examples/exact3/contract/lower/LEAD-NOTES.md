@@ -757,3 +757,10 @@ record argument but prevents a numeric slice. Do not expose arenas
 through the host ABI. Use the same records inside the job and return
 a checked projection to the adapter. Keep joining private helpers
 and constants. No requests or group changes arrived in this merge.
+
+### Mutation results after compiler updates
+
+The compiler guidance now explicitly allows keeping a kmutate result
+with its original pin if the file, vectors and tests are unchanged.
+Rerun the sweep for edited files. Keep running the complete group
+check under the new compiler and report each pin alongside its counts.
