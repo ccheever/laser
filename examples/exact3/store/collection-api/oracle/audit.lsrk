@@ -89,3 +89,10 @@ pub fn test_ca_debug_table_boundary() -> bool:
 
 pub fn test_ca_require_status() -> bool:
 	return ca_require(condition: true, code: CA_PAGE)==0 and ca_require(condition: false, code: CA_PAGE)==CA_PAGE
+
+pub fn test_ca_format_endpoints() -> bool:
+	if not ca_format_query(low: 2, written: 3, version: 2, read: true): return false
+	if not ca_format_query(low: 2, written: 3, version: 3, read: true): return false
+	if ca_format_query(low: 2, written: 3, version: 4, read: true): return false
+	if ca_format_query(low: 2, written: 3, version: 1, read: true): return false
+	return ca_format_query(low: 2, written: 3, version: 0, read: false) and not ca_format_query(low: 2, written: 1, version: 0, read: false)

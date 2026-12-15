@@ -25,6 +25,9 @@ fn main() {
             x => x - 2,
         };
         let [a, b, c, d] = [pick(), pick(), pick(), pick()];
+        let range = R::new(a,b);
+        assert_eq!(ffi::ca_format_query(a,b,c,false).unwrap(), range.is_valid());
+        assert_eq!(ffi::ca_format_query(a,b,c,true).unwrap(), range.reads(c));
         let expected = match R::check_rollback_compatible(R::new(a, b), R::new(c, d)) {
             Ok(()) => 0,
             Err(InvalidRange) => 1,
