@@ -429,7 +429,10 @@ pub fn test_lx_bdf_edges() -> bool:
   if lx_bdf_scan(src: b"ENDCHAR",panel: false,edit table: t.as_mut_slice().take_mut(8))!=4294967305: return false
   if lx_bdf_scan(src: b"FONT_ASCENT 1\nBITMAP\nZ",panel: false,edit table: t.as_mut_slice())!=25769803779: return false
   if lx_bdf_scan(src: b"FONT_ASCENT 1\nBBX 17 1 0 0\nBITMAP\nF",panel: false,edit table: t.as_mut_slice())!=30064771076: return false
-  if lx_bdf_scan(src: b"ENCODING 0\nENDCHAR\nENCODING 2\nENDCHAR",panel: false,edit table: t.as_mut_slice())!=38654705669: return false
+  // The table holds exactly the strike, so a code one past the range
+  // must be skipped rather than written; one word less is refused.
+  if lx_bdf_scan(src: b"ENCODING 0\nENDCHAR\nENCODING 2\nENDCHAR",panel: false,edit table: t.as_mut_slice().take_mut(13))!=38654705669: return false
+  if lx_bdf_scan(src: b"ENCODING 0\nENDCHAR\nENCODING 2\nENDCHAR",panel: false,edit table: t.as_mut_slice().take_mut(12))!=4294967309: return false
   t[10]=17
   if lx_bdf_scan(src: b"FONT_ASCENT 1\nBITMAP\nF\nF\nENDCHAR",panel: false,edit table: t.as_mut_slice())!=0: return false
   return t[10]==17
