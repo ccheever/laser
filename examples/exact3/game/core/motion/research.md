@@ -196,3 +196,21 @@ survivors now fail tests. The eight equivalent edits have individual
 [explanations](mutation-survivors.tsv). These trials sample possible
 mutations of the implementation. They cannot establish equivalence for
 arbitrary new inputs.
+
+[observed] The focused rotation, structure, keeper and sampler runs in
+a second clean archive of 6d86e68b1 passed 1, 5, 11 and 8 tests
+respectively. These 25 tests overlap the full check. The audit ran with
+RUST_TREE unset and verified the files' hashes afterward. The initial
+archive used d2fc05b64 for the full check. Subsequent commits leave that
+production join and the comparison of the committed fixtures unchanged.
+The run host was Linux x86-64. macOS arm64 was unavailable. The harness
+uses standard Python file operations and shell read loops and converts
+macOS peak RSS from bytes to KiB.
+
+[observed] The [current benchmark](oracle/audit-bench.csv) repeated the
+fraction workload from the same archive with compiler 378c10b8. All ten
+paired checksums matched. The medians were 35.17 ms Rust and 46.54 ms
+K, with a median paired K/Rust ratio of 1.61 and a measured peak of
+10,752 KiB on both sides. The large variation between pairs on this
+shared host precludes attributing the change in elapsed time to the
+compiler.
