@@ -851,3 +851,17 @@ types, overflow and unchanged scalar contents. These catch twelve
 changes. The other three have explanations in mutation-survivors.tsv.
 The new direct reader probe was added after the first joined run
 harvested its cases. Count it only on subsequent joined runs.
+
+## Combined storage and environment check on 2f0700f0
+
+[observed] The whole check passed with 5,564 storage and 3,804
+environment vectors. All 341 joined tests ran under native O3,
+ASan with UBSan, Pilot and Node Wasm. All 221 storage and 27
+environment changes were refused. Both architectures recorded
+1,781 approved sites and 772 residual sites. The separate layout
+comparison exercised 125 records and 424 fields and its negative
+control failed. The two stock suites and the two integrated suites
+passed 153 style and 30 SVG tests apiece. Each of 64 skipped bindings
+changed output or failed. This run includes the two skipped-member
+tests. It predates the direct retained-reader test added during the
+mutation sweep.
