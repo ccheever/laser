@@ -54,3 +54,10 @@ b"The selection has no node number. Select a mounted element."	b"missing"
 b"See where "	b"See "
 b"Use the latest value"	b"Use the last value"
 b"Nothing ran."	b"Nothing ran"
+if previous==4: return 8	if previous==4: return 5
+if previous==8: return 5	if previous==8: return 6
+if tag!=11: return -2	if tag==11: return -2
+if depth!=0: return -2	if depth>1: return -2
+if ((bits>>52)&2047)==2047	if ((bits>>52)&2047)==2046
+w.at>dst.len-depth	w.at>=dst.len-depth
+b"write edit timing row"	b"write edit row"

@@ -79,3 +79,14 @@ sets an explicit stack. A scan checks the production and test joins
 before execution. The adjusted checkout paths passed native and Wasm
 builds with the reference omitted. The base files matched snapshot 002
 byte for byte and moved to that numbered directory.
+
+[observed] The steering pass removed the 127-level timing restriction.
+The unused tail of the output loan holds the current object or array
+frames. The clocks, path, serialization, open and append transitions
+are explicit. The adapter supplies the borrowed Value shape, clock and
+I/O results and forwards a failure using the K-selected panic prefix.
+The reference and overlay run child processes for missing paths, open
+failure and two actual appends. Private tests cover the unobservable
+clock and write failures, tagged input validation and a depth of 160.
+The checkpoint overlay matched 164 answers and passed both host tests
+and all 14 host-engine tests. The original timing body is entirely gone.

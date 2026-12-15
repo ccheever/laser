@@ -388,10 +388,7 @@ fn files() {
 }
 
 mod wire {
-    include!(concat!(
-        env!("EXACT_ORACLE"),
-        "/adapter/record.rs"
-    ));
+    include!(concat!(env!("EXACT_ORACLE"), "/adapter/record.rs"));
 }
 pub fn builds(mut record: BuildRecord) {
     for (i, text) in [
@@ -476,10 +473,7 @@ pub fn builds(mut record: BuildRecord) {
 }
 
 mod value {
-    include!(concat!(
-        env!("EXACT_ORACLE"),
-        "/adapter/value.rs"
-    ));
+    include!(concat!(env!("EXACT_ORACLE"), "/adapter/value.rs"));
 }
 fn nested() -> serde_json::Value {
     serde_json::json!({"array":[null,false,true,{"é":"\n\""},[],{}],
@@ -493,6 +487,19 @@ pub fn child() {
     }
 }
 fn enabled(dir: &std::path::Path) {
+    for (enabled, want) in [
+        (false, "edit timing path"),
+        (true, "open edit timing output"),
+    ] {
+        let mut cmd = std::process::Command::new(std::env::current_exe().unwrap());
+        cmd.arg("fail-time").env_remove("EXACT_WEB_EDIT_TIMING");
+        if enabled {
+            cmd.env("EXACT_WEB_EDIT_TIMING", dir);
+        }
+        let output = cmd.output().unwrap();
+        assert!(!output.status.success());
+        assert!(String::from_utf8_lossy(&output.stderr).contains(want));
+    }
     let file = dir.join("times");
     let status = std::process::Command::new(std::env::current_exe().unwrap())
         .arg("timing")
