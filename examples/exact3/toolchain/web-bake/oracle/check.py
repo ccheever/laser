@@ -1,5 +1,6 @@
 import json,os,sys,re,subprocess,platform,shlex,hashlib
 from pathlib import Path
+from sources import sections
 env=os.environ
 root=Path.cwd()
 oracle=root/'oracle'
@@ -28,7 +29,7 @@ def run(rung,*args,cwd=work,negative=False,extra=None,quiet=False):
     return p.stdout
 
 def join(files):
-    return '\n'.join((root/(f+'.lsrk')).read_text() for f in files)
+    return '\n'.join(re.sub(r'^from .* import .*$', '', (root/(f+'.lsrk')).read_text(),flags=re.M) for f in files)
 
 def build(unit,body):
     path=unit+'.lsrk'
@@ -83,13 +84,23 @@ def vectors(name,*args):
     evidence.setdefault('vectors',{})[name]=dict(count=data.count('pub fn test_'),sha256=hashlib.sha256(data.encode()).hexdigest())
     return data
 
-core=join(['lib'])
+run(1,'python3',root/'../../base/refresh.py',root/'vendor/base/006')
+core=join(sections['work']+sections['refusal'])
 build('wb',core)
 if mode==['build']: sys.exit()
 evidence['rustc']=run(2,'rustc','--version').strip()
 libs,paths=libraries()
-compile_rs('vectors',oracle/'vectors.rs','exact_web_bake exact_plan wat')
-tests=core+join(['oracle/work'])+vectors('counts')
+if mode==['bench']:
+    Path('bench.rs').write_bytes((oracle/'bench.rs').read_bytes())
+    compile_rs('bench','bench.rs','exact_web_bake serde_json',['-O','-L.','-lstatic=wb'])
+    log=run(2,'./bench')
+    (root/'bench.csv').write_text('pair,rust_ns,k_ns,length,rust_buffer,k_buffer\n'+log)
+    print(log)
+    sys.exit()
+compile_rs('vectors',oracle/'vectors.rs','exact_web_bake exact_plan wat serde_json exact_static_web')
+tests=join(sections['work'])+join(['oracle/work'])+vectors('counts')
 evidence["tests"]["wasm"]=int(run(2,"node",oracle/"wasm.js",oracle/"counts.lsrk"))
 replay('work',tests,[('bank[op]+=1','bank[op]+=2'),('WB_VALUE: u64=16777216','WB_VALUE: u64=16777215')])
+fmt=join(sections['refusal']+['oracle/format'])+vectors('errors','refusal')
+replay('refusal',fmt,[('if present:', 'if not present:'),('fields[2]=1','fields[2]=0')])
 (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

@@ -5,6 +5,11 @@
   "commands": [
     {
       "rung": 1,
+      "command": "python3 $SRC/../../base/refresh.py $SRC/vendor/base/006",
+      "exit": 0
+    },
+    {
+      "rung": 1,
       "command": "$LASER build wb.lsrk --lean --release --emit-abi abi --static-lib libwb.a",
       "exit": 0
     },
@@ -28,7 +33,7 @@
       "command": "rustc @link.args -o vectors",
       "exit": 0,
       "source": "vectors.rs",
-      "dependencies": "exact_web_bake exact_plan wat"
+      "dependencies": "exact_web_bake exact_plan wat serde_json exact_static_web"
     },
     {
       "rung": 2,
@@ -54,21 +59,42 @@
       "rung": 2,
       "command": "$LASER test mutant.lsrk",
       "exit": 1
+    },
+    {
+      "rung": 2,
+      "command": "./vectors $RUST_TREE/toolchain/web-bake/tests/refusals.rs refusal",
+      "exit": 0
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test refusal_test.lsrk --json",
+      "exit": 0
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
     }
   ],
   "lean": {
     "wb_native": {
-      "approved": 6,
-      "residual": 1
+      "approved": 533,
+      "residual": 382
     },
     "wb_wasm32": {
-      "approved": 6,
-      "residual": 1
+      "approved": 533,
+      "residual": 382
     }
   },
   "tests": {
     "wasm": 2,
-    "work": 16
+    "work": 16,
+    "refusal": 16
   },
   "mutations": [
     [
@@ -80,6 +106,16 @@
       "work",
       "WB_VALUE: u64=16777216",
       "WB_VALUE: u64=16777215"
+    ],
+    [
+      "refusal",
+      "if present:",
+      "if not present:"
+    ],
+    [
+      "refusal",
+      "fields[2]=1",
+      "fields[2]=0"
     ]
   ],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -87,6 +123,10 @@
     "counts": {
       "count": 13,
       "sha256": "d0b2a2278fc4a15c0f83ccdce5ff4a364e27844974bb91fcad05f90ea699f7a1"
+    },
+    "errors": {
+      "count": 15,
+      "sha256": "2c9ae216afd404969fc20c9a4ae46e85f1c92f756878d2ea42df0aeffd26e8ca"
     }
   }
 }

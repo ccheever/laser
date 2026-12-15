@@ -3,6 +3,9 @@ use exact_web_bake::{Module, Work, MAX_MEMORY_BYTES, MAX_VALUE_BYTES};
 use std::{env, fs};
 
 fn main() {
+    if env::args().nth(2).as_deref() == Some("refusal") {
+        return refusals();
+    }
     let tests = fs::read_to_string(env::args().nth(1).unwrap()).unwrap();
     let reply = tests
         .split_once("const REPLY: &str = r#\"")
@@ -43,5 +46,55 @@ fn main() {
         batch.finish().unwrap();
         let [b, m, o] = work.counts();
         println!("pub fn test_wb_work_{i}() -> bool:\n\treturn wb_replay_work(n: {n}, builds: {b}, modules: {m}, opens: {o})");
+    }
+}
+
+fn bytes(b: &[u8]) -> String {
+    let mut s = String::from("b\"");
+    for x in b {
+        s += &format!("\\x{x:02x}");
+    }
+    s.push('"');
+    s
+}
+fn refusals() {
+    use exact_web_bake::Refusal;
+    for (i, (id, detail, name)) in [
+        ("web.rust-bake-imports", "Imports host.clock", None),
+        (
+            "web.rust-bake-reply",
+            "Expected exactly one plan value: TrailingBytes(1)",
+            Some("countLetters"),
+        ),
+        ("", "", Some("")),
+        (
+            "a\n\t\"\\\0",
+            "\u{8}\u{c}\r\u{1f}❤⚡\u{1f944}",
+            Some("q\u{301}"),
+        ),
+        ("漢字", "\u{7f}\u{feff}🙂\u{10ffff}", Some("\0\\\n")),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut r = Refusal::new(id, detail);
+        if let Some(n) = name {
+            r = r.at("old").at(n);
+        }
+        let line = exact_static_web::RustBakeRefusal {
+            id: id.into(),
+            detail: detail.into(),
+            source: r.source.clone(),
+        };
+        for (mode, expected) in [
+            serde_json::to_string(&r).unwrap(),
+            format!("{r:?}"),
+            serde_json::to_string(&line).unwrap(),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            println!("pub fn test_wb_refusal_{i}_{mode}() -> bool:\n\treturn wb_expected(id: {}, detail: {}, source: {}, present: {}, mode: {mode}, expected: {})",bytes(id.as_bytes()),bytes(detail.as_bytes()),bytes(name.unwrap_or_default().as_bytes()),name.is_some(),bytes(expected.as_bytes()));
+        }
     }
 }
