@@ -196,15 +196,39 @@ fn carried() {
             hex(markdown_text(s).as_bytes())
         );
     }
-    for key in ["gap/18446744073709551615","gap/18446744073709551614","gap/4294967295","gap/0","gap/+01"] {
-        let (_,_,Err(n))=window(key).unwrap() else {panic!()};
+    for key in [
+        "gap/18446744073709551615",
+        "gap/18446744073709551614",
+        "gap/4294967295",
+        "gap/0",
+        "gap/+01",
+    ] {
+        let (_, _, Err(n)) = window(key).unwrap() else {
+            panic!()
+        };
         println!("ordinal\t{key}\t{n}");
     }
-    for (r,c,v) in [(0f32,-0f32,-1f64),(-0.,0.,-1.),(-0.,-0.,-1.),(0.,0.,-1.),
-                    (10000.,10001.,-1.),(10001.,10002.,-1.),(1001.,1002.,-1.),
-                    (0.,0.,9999.),(0.,0.,10000.),(0.,0.,10001.),(0.,0.,-0.)] {
-        let (mode,gap)=spacing(3,0,r.to_bits(),c.to_bits(),v,true);
-        println!("points\t{}\t{}\t{}\t{mode}\t{}",r.to_bits(),c.to_bits(),v.to_bits(),gap.to_bits());
+    for (r, c, v) in [
+        (0f32, -0f32, -1f64),
+        (-0., 0., -1.),
+        (-0., -0., -1.),
+        (0., 0., -1.),
+        (10000., 10001., -1.),
+        (10001., 10002., -1.),
+        (1001., 1002., -1.),
+        (0., 0., 9999.),
+        (0., 0., 10000.),
+        (0., 0., 10001.),
+        (0., 0., -0.),
+    ] {
+        let (mode, gap) = spacing(3, 0, r.to_bits(), c.to_bits(), v, true);
+        println!(
+            "points\t{}\t{}\t{}\t{mode}\t{}",
+            r.to_bits(),
+            c.to_bits(),
+            v.to_bits(),
+            gap.to_bits()
+        );
     }
     for n in [
         0.0,

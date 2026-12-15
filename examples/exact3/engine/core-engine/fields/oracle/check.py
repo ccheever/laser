@@ -82,12 +82,30 @@ def compile_reference():
     os.environ['CE_SANITIZE']=str(sanitize)
     run('rustc','--edition=2021','-O','--cfg','exact_core_no_std','oracle/math.rs',
         '--extern',f'exact_libm={paths["libm"]}','-o',scratch/'math')
-    deps = ['exact_plan','exact_markdown','exact_schema','exact_scene','exact_core_layout','exact_core_engine','exact_core','exact_core_plan','exact_engine_api']
+    deps = ['exact_stdlib','exact_plan','exact_markdown','exact_schema','exact_scene','exact_core_layout','exact_core_engine','exact_core','exact_core_plan','exact_engine_api']
     run('rustc', '-O', '-Cdebug-assertions=yes', '-Coverflow-checks=no', '--edition=2021', '-Awarnings', 'oracle/reference.rs',
         '-L', abi, '-lstatic=fields',
         *[a for d in sorted(search) for a in ('-L',d)],
         *[a for name in deps for a in ('--extern',f'{name}={paths[name]}')],
         '-o', scratch/'reference')
+
+
+def generated():
+    count=1_000_000
+    report={}
+    timing=[]
+    for line in run(scratch/'reference','generate',str(count)).splitlines():
+        kind,n,*times=line.split()
+        if times:
+            host,ported=map(int,times)
+            timing.append(dict(operation=kind,rows=int(n),rust_ns=host,k_ns=ported))
+        else:
+            report[kind]=int(n)
+    assert report['rounds']>=count and report['unicode']==0x110000-0x800
+    assert report['opcode_tags']==256 and timing
+    report['scaling']=timing
+    evidence['generated']=report
+    print('grammar rounds',report['rounds'],flush=True)
 
 
 def equal_bits(a,b):
@@ -193,10 +211,10 @@ seeds={
     'carried':[('flags=flags|16','flags=flags|32'),('if b==58: return i==0','if b==58: return i!=0'),
                ('dst[first]=123','dst[first]=125'),('span.a<span.b','span.a<=span.b'),
                ('pool.eq_at(at,target)','not pool.eq_at(at,target)')],
-    'controls':[('hi=lo\n','hi=0.0\n'),('million: f32=1000000.0','million: f32=100000.0')],
-    'effects':[('x>10000.0: return 10000.0','x>1000.0: return 1000.0'),('if c<=r: spacing=c','if c>r: spacing=c'),
+    'controls':[('hi<=lo: hi=lo','hi<lo: hi=lo'),('hi=lo\n','hi=0.0\n'),('million: f32=1000000.0','million: f32=100000.0')],
+    'effects':[('x>10000.0: return 10000.0','x>1000.0: return 1000.0'),('if c<=r: spacing=c','if c<r: spacing=c'),
                ('entry[5]|(entry[6]<<1)','entry[6]|(entry[5]<<1)')],
-    'projection':[('dst[at]=101\n\tat+=1\n\tlet digits=base_digits','dst[at]=69\n\tat+=1\n\tlet digits=base_digits')],
+    'projection':[('payload=value[0]+%1','payload=value[0]+%2'),('dst[at]=101\n\tat+=1\n\tlet digits=base_digits','dst[at]=69\n\tat+=1\n\tlet digits=base_digits')],
     'markdown':[('return as_i64(used)','return as_i64(used)+1')],
     'sides':[('compared+=1','compared+=2'),('rows[p+2]=handle','rows[p+2]=0'),
              ('not before.eq_at(0,after)','before.eq_at(0,after)')]
@@ -231,6 +249,9 @@ def main(mode):
         (scratch/'vectors.tsv').write_text(actual)
         actual,math_checks=check_math(actual)
         assert actual==vectors.read_text(), 'stale vectors'
+        generated()
+        if mode=='generate':
+            return
     if not mode:
         def integration():
             report=integrated(rust,scratch,abi)
@@ -256,7 +277,7 @@ def main(mode):
     if mode!='quick' or sys.argv[-1]=='sites':
         replay('sites',join.sites,site_tests.generate(site_rows),len(site_rows),
                [('s[0]>8','s[0]>7'),('end-pos!=33','end-pos!=32'),
-                ('if s[i]==92','if s[i]==93'),('file=j','file=used'),
+                ('if s[i]==92','if s[i]==93'),('file=j','file=used'),('id<as_u64(decl)','id<=as_u64(decl)'),
                 ('return 3\n\tlet end=data.len','return 2\n\tlet end=data.len')],mode=='quick')
     if mode=='quick' and sys.argv[-1]=='sites': return
     rows = [r for r in rows if r[0]=='video']
@@ -269,12 +290,15 @@ def main(mode):
     if mode=='differential': return
     report=task.result()
     evidence['passed']=all(case['exit']==0 for case in report.values())
+    if hashlib.sha256(Path(laser).read_bytes()).hexdigest()!=evidence['binary_sha256']:
+        evidence['passed']=False
+        raise RuntimeError('compiler changed during check')
     if not evidence['passed']: raise SystemExit(1)
 
 
 if __name__=='__main__':
     mode = sys.argv[1] if len(sys.argv)>1 else ''
-    if mode not in ('build','quick','differential','bench',''): raise SystemExit('unknown check mode')
+    if mode not in ('build','quick','differential','bench','generate',''): raise SystemExit('unknown check mode')
     pool=ThreadPoolExecutor(max_workers=1)
     try:
         main(mode)
