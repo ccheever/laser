@@ -976,3 +976,12 @@ value_edit. The three width cases, both seeded sessions and all
 nine supplemental probes also passed. See join_values for the
 per-suite calls. The values group's ledger remains authoritative
 for which portions of each file those calls cover.
+
+## Joining the name index
+
+The 278-file library at 710998f59 added the K index for function bodies.
+It verified and built with 14,843 of 24,010 sites approved. The standalone
+native run passed 2,317 cases. The new merge at 513a16a27 brings code
+from expressions, params and values. The published design, anatomy
+and warning visitor interfaces and the frozen records permit borrowed
+fixtures for design_rows, controls and diagnostics. See LEAD-NOTES.md.

@@ -436,7 +436,7 @@ The command checks each path against the pinned tree and [partition](GROUPS.tsv)
 It counts unpublished groups as untouched and follows the brief's newline
 split when a group uses physical lines. Each checked-in row has one writer.
 
-Excluded scaffolding at 0b618a2e6 plus the lead changes below is
+Excluded scaffolding at 513a16a27 plus the lead changes below is
 counted by physical lines in directly held source and driver files.
 Data, generated bindings and constant projections are excluded.
 
@@ -448,8 +448,8 @@ Data, generated bindings and constant projections are excluded.
 | tags/oracle/adapter | 584 | 80 | 0 | 0 | 0 |
 | styles/oracle | 8,038 | 1,679 | 2,075 | 13 | 27 |
 | styles/oracle/adapter | 3,830 | 403 | 0 | 0 | 0 |
-| values/oracle | 360 | 243 | 185 | 13 | 8 |
-| values/oracle/adapter | 526 | 114 | 0 | 0 | 0 |
+| values/oracle | 1,758 | 335 | 350 | 13 | 8 |
+| values/oracle/adapter | 2,077 | 240 | 0 | 0 | 0 |
 
 For mixed Rust modules, exercising a subset of the behavior through K
 does not establish replay of the entire test file. The inventory
