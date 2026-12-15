@@ -10,7 +10,7 @@ import json, os, re, shutil, struct
 d = Path(os.environ['S'])
 here = Path(__file__).resolve().parents[1]
 crate = here.parent
-out = d / 'shared'
+out = Path(os.environ.get('SHARED_OUT', d / 'shared'))
 out.mkdir(exist_ok=True)
 for f in here.glob('*.lsrk'):
     shutil.copy(f, out / f.name)
@@ -19,7 +19,8 @@ for f in here.glob('*.lsrk'):
 routes = {'gdsequal': 'gdr_replay_gdsequal', 'schema': 'gdr_replay_schema',
           'evolution': 'gdr_replay_evolution', 'convert': 'gdr_replay_convert',
           'pathname': 'gdr_replay_pathname', 'slot': 'gdr_replay_slot',
-          'gdsvalue': 'gdr_replay_gdsvalue'}
+          'gdsvalue': 'gdr_replay_gdsvalue', 'gdsfragment': 'gdr_replay_gdsfragment',
+          'gdsdecode': 'gdr_replay_gdsdecode'}
 families = {}
 for line in (d / 'vectors.txt').read_text().splitlines():
     name, data = line.split()
@@ -55,7 +56,8 @@ for name, rows in families.items():
 
 # One flipped payload byte per family must be refused.
 flips = [('gdsequal', 0, -9), ('gdsequal', 1, -9), ('schema', -2, -1), ('evolution', 0, -1),
-         ('convert', 0, -1), ('gdsvalue', 0, -1), ('gdsvalue', 3, -20), ('convert', 1, -5), ('pathname', 1, -1), ('slot', 0, -33)]
+         ('convert', 0, -1), ('gdsvalue', 0, -1), ('gdsvalue', 3, -20), ('gdsfragment', 8, -1),
+         ('gdsfragment', 2, 12), ('gdsdecode', 3, -1), ('gdsdecode', 10, 12), ('convert', 1, -5), ('pathname', 1, -1), ('slot', 0, -33)]
 for i, (name, row, pos) in enumerate(flips):
     data = bytearray(families[name][row])
     data[pos] ^= 1
@@ -81,5 +83,5 @@ for f in sorted(here.glob('*.lsrk')):
         imports.append(f'from "{f.name}" import {", ".join(names)}\n')
 (out / 'suite.lsrk').write_text(''.join(imports) + body)
 used = {k: len(v) for k, v in families.items()}
-(d / 'shared-replay.json').write_text(json.dumps(used))
+(out / 'replay.json').write_text(json.dumps(used))
 print('shared replay', sum(used.values()), used)

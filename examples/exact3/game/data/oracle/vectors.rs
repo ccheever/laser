@@ -260,6 +260,8 @@ fn main() {
     extras::conversions();
     shared::equality();
     shared::values();
+    shared::fragments();
+    shared::decode_errors();
     // The limit probes deliberately catch a panic. Other panics still fail the command.
     let hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(|_| {}));

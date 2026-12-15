@@ -94,3 +94,29 @@ pub record GdsWriter:
 	code: u32
 	why: u32
 	done: u32
+
+// The used prefix of a caller's byte slice holding fragment parts.
+pub record GdsNotes:
+	bytes: u32
+
+// An owned diagnostic. kind 1 is a refusal: a five-byte code and typed
+// arguments in receipt, as Refusal::write_body writes them, and its
+// development text. kind 2 is a DecodeError: error, at, why, tag and ty
+// as GdsStatus has them, and its Display text. site is the caller's id
+// of where it was raised; path holds scope names joined by '.', the
+// outermost first. Offsets and lengths are in the notes bytes.
+pub record GdsFragment:
+	kind: u32
+	error: u32
+	at: u32
+	why: u32
+	tag: u32
+	ty: u64
+	site: u32
+	text: u32
+	text_len: u32
+	receipt: u32
+	receipt_len: u32
+	arguments: u32
+	path: u32
+	path_len: u32
