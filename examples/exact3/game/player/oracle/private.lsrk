@@ -149,3 +149,12 @@ fn audit_player_limits() -> bool:
 	if ply_batch(phase: 0, ready: false, refused: true, drop_seed: true, first: 1, arrived: 300, history: true)!=6: return false
 	if ply_batch(phase: 1, ready: true, refused: true, drop_seed: true, first: 1, arrived: 300, history: true)!=7: return false
 	return ply_batch(phase: 2, ready: true, refused: true, drop_seed: false, first: 0, arrived: 1, history: true)==8
+
+fn audit_queue_saturation() -> bool:
+	var q=ply_queue(1)
+	var meta: FixedArray[u64, 3]=fixed_new()
+	if ply_pop(q:, meta: meta.as_slice(), queued: 0).status!=1: return false
+	q.count=1
+	q.dropped=18446744073709551615
+	let full=ply_admit(q:, bytes: 1, commands: 0)
+	return full.status==3 and full.dropped==q.dropped and full.count==1
