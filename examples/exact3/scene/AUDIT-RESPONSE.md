@@ -153,3 +153,20 @@ Of 46 files, six are complete, five replayed, 17 partial and 18
 untouched. Rung 2 applies to the stated portions of 28 files. The
 remaining 18 have no rung. See coverage.csv for individual scopes and
 evidence.json for the run, including failed integration targets.
+
+## Final verification
+
+Both compiler runs produced the same standalone results and the same
+integration failures. On Update 6 the 28 groups matched all 3,020 Rust
+records. All 72 three-arm tests and 67 WebAssembly tests passed. The
+fixed suite rejected 121 mutants and the skip gate rejected 50 early
+returns. All 35 required integration symbols were observed. The probe
+example matched all 64 styles. All 20 original test files in the
+integration copy matched the pinned tree byte for byte.
+
+The full check exited 101 with 180 Cargo tests passed, five failed and
+five ignored. The stock Switch expectations for AppKit presentation
+and generated Swift still fail. The painted pixel test reports two
+obsolete AWAITED entries for the hidden cases. The other two failures
+require the unavailable aarch64-apple-ios target. The original expectations
+and the integration exit status are preserved in evidence.json.

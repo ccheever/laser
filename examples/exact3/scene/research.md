@@ -357,7 +357,7 @@ ignored tests. The two Switch assertions and the painted pixel test
 also failed on stock Rust. Both iOS checks need the absent target.
 The evidence preserves all five failures and grants no integrated rung.
 
-## Update 5 and the two independent audits
+## Updates 5 and 6 and the two independent audits
 
 The production and replay joins contain 315 and 397 declarations. The
 native three-arm replay passed 72 tests. The Wasm runner checks all
@@ -374,3 +374,13 @@ the 16 independent audit examples. It rejected 50 binding skips. The
 in mutation-audit.tsv. See AUDIT-RESPONSE.md for the guard tests,
 the single equivalent test edit and the remaining ownership and
 scaling gaps. No timing baseline was rerun for this update.
+
+Update 6 arrived while the Update 5 integration was running. The K
+stages of that first pass had already finished. The Update 5 evidence
+is preserved at 993fe425d. Rebuilding with the new compiler in an
+independent cache produced byte-identical K source, static archive
+and production Wasm. The full replay, raw and base64 comparisons,
+Unicode comparisons, skip controls and Lean counts also match. The
+private source join remains useful for checked records and both target
+builds. Shared-record support alone does not provide the retained side
+tables, incremental transactions or callback state that remain in Rust.

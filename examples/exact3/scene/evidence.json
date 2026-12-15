@@ -1,8 +1,8 @@
 {
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "compiler_sha256": "8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa",
+  "compiler_sha256": "3e9bb2f90da658b4b05873084183f03fc5a8df51c62a91e55829ec83c96195a9",
   "rungs": {
     "1": [
       {
@@ -275,8 +275,8 @@
         "modules": {
           "pixel_grid": 9,
           "entry_index": 5,
-          "read": 3,
           "producer": 5,
+          "read": 3,
           "layout_source": 7,
           "native_source": 6,
           "tier": 6,
@@ -311,7 +311,7 @@
         ],
         "exit": 101,
         "log": "scene-integration.log",
-        "failure": "s<'a> {\n    |      ^^^^^^^^^\n\nwarning: `exact-scene-images` (lib) generated 16 warnings (run `cargo fix --lib -p exact-scene-images` to apply 2 suggestions)\nwarning: unused import: `crate::*`\n --> $TMPDIR/stock-facts.rs:1:5\n  |\n1 | use crate::*;\n  |     ^^^^^^^^\n  |\n  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default\n\nwarning: `exact-scene-images` (example \"scene_forwarding\") generated 1 warning (run `cargo fix --example \"scene_forwarding\" -p exact-scene-images` to apply 1 suggestion)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1m 03s\n     Running `$TMPDIR/integration-target/debug/examples/scene_forwarding`\nsupplemental image adapter records 64\nobserved integration calls base_encode64 scene_authored scene_collect_pairs scene_decode_exgl scene_decode_exgl64 scene_decode_shadow scene_effect_wire scene_emit_layout scene_encode_exgl scene_encode_shadow scene_for_image scene_generate_exgl scene_generate_motion scene_generate_native scene_generate_shadow scene_grid_slot scene_index_finish scene_index_prepare scene_inert scene_input_count scene_motion scene_node_key scene_parse_reorder_drop_payload scene_positions scene_present scene_references_end scene_referring scene_role_error scene_snapshot_covered_entry_roots scene_sparse_frame scene_sparse_update scene_stack scene_table_bit scene_tier scene_vector_select\nintegration call audit passed\n",
+        "failure": "ns<'a> {\n    |      ^^^^^^^^^\n\nwarning: `exact-scene-images` (lib) generated 16 warnings (run `cargo fix --lib -p exact-scene-images` to apply 2 suggestions)\nwarning: unused import: `crate::*`\n --> $TMPDIR/stock-facts.rs:1:5\n  |\n1 | use crate::*;\n  |     ^^^^^^^^\n  |\n  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default\n\nwarning: `exact-scene-images` (example \"scene_forwarding\") generated 1 warning (run `cargo fix --example \"scene_forwarding\" -p exact-scene-images` to apply 1 suggestion)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.91s\n     Running `$TMPDIR/integration-target/debug/examples/scene_forwarding`\nsupplemental image adapter records 64\nobserved integration calls base_encode64 scene_authored scene_collect_pairs scene_decode_exgl scene_decode_exgl64 scene_decode_shadow scene_effect_wire scene_emit_layout scene_encode_exgl scene_encode_shadow scene_for_image scene_generate_exgl scene_generate_motion scene_generate_native scene_generate_shadow scene_grid_slot scene_index_finish scene_index_prepare scene_inert scene_input_count scene_motion scene_node_key scene_parse_reorder_drop_payload scene_positions scene_present scene_references_end scene_referring scene_role_error scene_snapshot_covered_entry_roots scene_sparse_frame scene_sparse_update scene_stack scene_table_bit scene_tier scene_vector_select\nintegration call audit passed\n",
         "counts": {
           "passed": 180,
           "failed": 5,
