@@ -90,9 +90,9 @@ inside a producer whose host still owns its row collection and release.
 count then shift by two. The equivalent all-ones u64 bound divided by
 stride made Wasm require __multi3. A pixel buffer still must fit a u32
 slice. Layer sample assumes a validated placement, as the original does.
-The original parallax table stores signed layer and float pairs. The
-adapter stores their bits contiguously. This changes derived debug output
-and signed-zero equality. Restore the typed table for public parity.
+The original parallax table stores signed layer and float pairs. An
+early adapter stored their bits contiguously. This changed derived debug
+output and signed-zero equality. The final adapter keeps the typed pairs.
 
 [observed] An early sort-fault oracle aborted at 0x7fffffff. The float
 interpretation is NaN. Catch the Rust refusal as the ordinary sort oracle
@@ -256,3 +256,28 @@ tests never entered those bindings. There is no claim for browser code
 size, a browser renderer or an independent K implementation of the
 example. The host trace and page packet comparisons answer different
 questions.
+
+
+[observed] The follow-up [position-by-position run](oracle/recheck.tsv)
+tested 57 positions, each refused by a named Wasm check. No compilation
+failure was counted in that follow-up. This number happens to match
+the number of original survivors. It includes extra token positions
+and excludes entries justified by equivalence. In particular, a
+surviving shader mutation removed the check for a saturated output
+cursor. Splitting out the inner routine allows the test to start at
+the saturated value with a one-byte input. All previously accepted
+edits now have an observed failure or an equivalence argument. The
+three original timeouts remain separate.
+
+[observed] A [fresh run on the revised shader](oracle/shader-recheck.tsv)
+with the same seed and 40 edits refused all 40 with zero timeouts.
+All 49 game provider files matched the checkout byte for byte.
+The base text helper matched base/snapshot/004/text.lsrk byte for byte.
+
+[observed] Two successive captures differed at row 132 only. Matching
+the payload-bearing rows of visits.tsv gives the deliberate
+AddressInPayload case in tests/sprites.rs. The producer inserts its
+address truncated to u32 in the last payload word. The Rust test
+requires rejection of unequal frames. Keep the real input and compare
+all its bytes within the run. The SHA of captured.txt is specific to
+that run. The main vectors are not affected.
