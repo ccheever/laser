@@ -286,3 +286,11 @@ Keep one frame for each outstanding request. On failure abandon
 its frame. Retain the progress guard before requesting a literal
 line in an indented body. The 18 nonreturning Rust cases belong
 in the separate diagnostic check only.
+
+### Expression effects
+
+The new expr log uses 2 for method calls, 4 for free calls and 5
+for match binders. The cursor map uses 2 for binders, 4 for source
+names and 5 for extents. Keep these loans disjoint and maintain a
+separate count for each. PLAN.md lists the conversion. No owner
+needs to renumber tags in existing code.

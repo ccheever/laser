@@ -149,7 +149,8 @@ Only the file owner calls cs_tree_publish on a complete File row.
 Use four u32 words per side record. The caller owns logs, the number
 of initialized records, independently of p.names and the other
 per-kind counts. Token IDs are absolute within the current loan.
-These first entries preserve expr/store.lsrk and expr/enums.lsrk.
+The following tags apply to the cursor map log. Keep a separate
+four-word expression log with its own length in x.logs.
 
 | Kind | Word 1 | Word 2 | Word 3 | Count in p |
 | --- | --- | --- | --- | --- |
@@ -160,6 +161,13 @@ These first entries preserve expr/store.lsrk and expr/enums.lsrk.
 | 4 source | owner token | source token | 0 | names |
 | 5 extent | owner token | first token | last token inclusive | names |
 | 6 margin | owner token | first token | last token inclusive | margin_ranges |
+
+In expr, tags 0, 1 and 3 have the same meaning as above. Expression
+tag 2 identifies a method token. Tag 4 gives a free call token, an
+argument list ID and the end position. Tag 5 gives an owner token,
+a binder token and zero. Resolve it as a cursor name insertion with
+tag 2. Capture the current in_block bit before returning to the
+parent. Never concatenate these two logs without translation.
 
 Append after checking logs < side.len/4. Parentheses may widen a
 pending expression range. When building NameSpans, resolve token IDs

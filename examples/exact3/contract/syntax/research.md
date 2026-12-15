@@ -841,3 +841,10 @@ continuation checks. Native, sanitized and Pilot passed 63/63 tests
 including the 87 branch vectors. A mutation rejecting depth 64
 initially survived because a nested assignment can fail first.
 The new boundary test calls the suffix function at 64 and 65.
+
+At depth 64 the direct test caught the mutated check. All six
+conditional suffix faults were rejected. The adapter passed 167
+syntax tests and one validation regression with the recursive
+stmt_if_kw removed. The compiler reported two unused lookahead
+methods after the replacement. Those methods were only needed
+by the original Rust conditional parser.
