@@ -238,3 +238,9 @@ and the adapter run for results with the dependent. The small synthetic
 tests exercise its classification. Only the actual Cargo phases count
 towards integration. The scope trace was collected from the original
 test suite. The new mixed-mode input is a separate adapter comparison.
+
+[Observed] With the [Update 4 benchmark](baseline.update4.txt) each
+implementation found six hits per scan of 65,536 IDs. The median of
+11 paired differences was 33,291 ns. The separate medians were
+34,500 ns for Rust and 67,792 ns for K including FFI. Combined peak
+RSS was 2,031,616 bytes. This does not measure scope mode changes.

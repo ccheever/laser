@@ -41,6 +41,7 @@ impl Compare {
             let r = match job {
                 "module_schema_from_toml" => ms_module_schema_from_toml(s, w, t, d),
                 "protocol_schema_from_toml" => ms_protocol_schema_from_toml(s, w, t, d),
+                "materialize" => ms_materialize(s, w, d),
                 "parse_read" => ms_parse_read(s, w, d),
                 "assemble_android_manifest" => ms_assemble_android_manifest(s, d),
                 "swift_pins" => ms_swift_pins(s, w, t, d),
@@ -63,9 +64,12 @@ impl Compare {
             Some(Err(e)) => (1, e),
             None => (2, String::new()),
         };
+        let want = if job == "materialize" {
+            (0..want.len()).step_by(2).map(|i|u8::from_str_radix(&want[i..i+2],16).unwrap()).collect::<Vec<_>>()
+        } else { want.into_bytes() };
         let n = want.len() as i64;
         let counts = self.totals.entry(job).or_default();
-        if result != [n, -3 - n, -2][kind] || self.dst.get(..want.len()) != Some(want.as_bytes()) {
+        if result != [n, -3 - n, -2][kind] || self.dst.get(..want.len()) != Some(want.as_slice()) {
             let len = if result >= 0 {
                 result
             } else {
@@ -226,7 +230,29 @@ fn main() {
             name: "auth.redirect".into(),
         },
     ];
+    let mut published = ModuleSchema::from_toml(&audit_float("0.0","1.0")).unwrap();
+    let mut frames = Rng(SEED ^ 0x42);
     for i in 0..iterations {
+        let bits = frames.next();
+        published.package_id = format!("local/demo{bits:x}");
+        published.doc = frames.pick(&["a\\b", "\u{0}","雪","inf","\"NaN\"","true",""]).to_owned();
+        let x = f64::from_bits(bits);
+        published.published_values[0].ty = TypeRef::Float {
+            min: x.is_finite().then_some(x), max: Some(-(i as f64)),
+        };
+        for _ in 0..frames.n(4) {
+            let ty = published.published_values[0].ty.clone();
+            published.published_values[0].ty = if frames.n(2)==0 {
+                TypeRef::Option { inner: Box::new(ty) }
+            } else {
+                TypeRef::List { item: Box::new(ty), max_len: Some(frames.next() as u32) }
+            };
+        }
+        let wire = serde_json::to_string(&published).unwrap();
+        let mut tag = (i / 8) as u8;
+        if i % 8 != 0 || matches!(tag, 29|32|37|41|42|48) { tag = 27; }
+        let frame = publication(tag, &wire);
+        c.check("materialize", &frame, (tag == 27).then(|| Ok(row_hex(&published))), (tag,&wire));
         let text = toml_case(&mut r, i);
         let encode = |wire: String, m: &ModuleSchema| {
             if matches!(

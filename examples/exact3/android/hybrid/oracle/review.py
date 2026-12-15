@@ -37,6 +37,8 @@ def audit(c, group, fresh):
                 test='ulimit -t 25 && CARGO_TARGET_DIR="$KMUTATE_ROOT/target" ./'+group+'/check.sh replay'
                 if (folder/"oracle/wasm-mutations").exists():
                     test=test.removesuffix("replay")+"mutant"
+                    if group=="media":
+                        test+=" "+file.stem
                 dst=c.WORK/path.name
                 cmd=["kmutate",rel,"--root",".","--run",test,"--jobs","2",
                      "--max",str(len(trials)),"--out",str(dst)]

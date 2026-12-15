@@ -1,0 +1,44 @@
+// Expose the K parser's filesystem projection to a test-only oracle.
+// Non-u64 JSON numbers and false take the same path for every field.
+pub fn fs_examine(op: u32, s, token: Slice[u8], edit b: Slice[u8]) -> FsIo:
+	facets no_gc, fuel
+	var io=fs_init(1)
+	var js: Arena[FsNode]=arena_new(0)
+	if op==0:
+		let root=fs_document(edit io:, edit b:, edit js:, s:)
+		if io.err==FS_BAD:
+			let error=fs_diagnostic(edit io:, edit b:, line: s)
+			return io
+		io.a=io.top
+		let ok=fs_emit(edit io:, edit b:, js:, root:)
+		io.b=io.top-io.a
+		return io
+	let p=fs_text(edit io:, edit b:, s:)
+	if op==1:
+		var names: Arena[u32]=arena_new(0)
+		let ok=fs_indexed(edit io:, edit b:, edit js:, edit named: names, p:)
+		if not ok: return io
+		io.a=io.top
+		for i in 0..<names.len:
+			let at=names.at(i)
+			let dst=fs_alloc(edit io:, cap: b.len, n: 64)
+			if io.err!=0: return io
+			for j in 0..<64: b[dst+j]=b[at+4+j]
+		io.b=io.top-io.a
+	if op==2:
+		let t=fs_text(edit io:, edit b:, s: token)
+		io.limit=fs_previous(b:, record_at: p, token: t)
+		io.a=as_u32(fs_valid(b:, p:))
+		io.b=as_u32(fs_relative(b:, p:))
+		io.c=as_u32(fs_generation(b:, p:))
+		io.d=as_u32(fs_guard(s))
+		io.detail=as_u32(fs_hex(b:, p:, n: 48))+2*as_u32(fs_hex(b:, p:, n: 64))
+	if op==3 or op==4:
+		let result=fs_base64(edit io:, edit b:, p:, decode: op==3)
+		io.a=result+4
+		io.b=fs_len(b:, p: result)
+	if op==5:
+		let result=fs_sha(edit io:, edit b:, p:)
+		io.a=result+4
+		io.b=fs_len(b:, p: result)
+	return io

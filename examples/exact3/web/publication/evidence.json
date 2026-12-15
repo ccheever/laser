@@ -23,10 +23,13 @@
     "commands": [
       "rustc oracle/harvest.rs --edition=2021 -Cpanic=abort -O -o $TMPDIR/harvest",
       "$TMPDIR/harvest",
+      "rustc oracle/compare.rs --edition=2021 -O -L $TMPDIR -lstatic=publication -o $TMPDIR/compare",
+      "$TMPDIR/compare",
       "$LASER test $TMPDIR/replay.lsrk --json",
       "$LASER test $TMPDIR/replay.lsrk --json",
       "$LASER test $TMPDIR/replay.lsrk --json"
     ],
+    "generated_tags": 1000000,
     "tags": 94,
     "passed": 94,
     "arms": [

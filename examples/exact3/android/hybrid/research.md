@@ -406,3 +406,35 @@ maps, dirty sets and scene accesses. The paired nanosecond samples from
 2225581 3614026
 2295996 3534606
 ```
+
+## Media
+
+The three wire readers share framing but have different completion
+contracts. EXVD checks every byte of the tail and UTF-8 of each
+source. EXVC accepts additional tails and keeps override order.
+EXTF accepts only four flag combinations, checks finite coordinates
+and supplies the positive zero angle when omitted. Short storage
+and malformed input have separate results. The differential includes
+all truncated prefixes of one sample of each format.
+
+For each encoder the input loan preserves revision events separately
+from the snapshot. Rust supplies a sorted snapshot projection and
+the prior membership, which the session still retains across frames.
+K determines dirty roots, updates membership, traverses children,
+orders overrides and emits the wire. The SVG traversal visits children
+in reverse and keeps the last visit for equal relative sites. The
+sort uses two words per visited row, in addition to the membership,
+visit and stack areas. Copying all projected snapshot keys in the
+adapter is expensive. The delta owner should lend indexed storage
+directly when it replaces those maps.
+
+The icon conversion uses schema symbol resolution and the whole-path
+flag of the SVG provider, with the original split on semicolons.
+Coordinates first round in binary32, then exact-num performs decimal
+formatting on their lossless binary64 widening. A K wrapper around
+base_roundf and Rust using libm agree on finite inputs. The generated
+tests include invalid UTF-8, dangling commas, alternative view boxes,
+multiple commands, flags, exponent overflow, maximum declared counts,
+aliases, controls and absent rows. The href test records fence and
+dialog stops and the result of live URL resolution. The engine is
+still responsible for the call and the session retains its authority.

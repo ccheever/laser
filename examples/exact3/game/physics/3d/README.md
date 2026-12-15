@@ -65,12 +65,13 @@ test inputs and copies of the original test files.
 | Geometry | 512 | 413 | 380 | 0 | 130 |
 | Bodies | 310 | 189 | 193 | 0 | 47 |
 | Broad | 225 | 138 | 161 | 0 | 80 |
+| Terrain | 367 | 180 | 315 | 0 | 67 |
 | Scalar rows | 247 | 354 | 108 | 0 | 30 |
 | Packs | 250 | 446 | 183 | 0 | 41 |
 
 Run `./convex/check.sh integrated`, `./mesh/check.sh integrated`,
 `./geometry/check.sh integrated`, `./bodies/check.sh integrated`,
-`./broad/check.sh integrated`,
+`./broad/check.sh integrated`, `./terrain/check.sh integrated`,
 `./rows/check.sh integrated` and `./packs/check.sh integrated` for
 the projection checks and selected original suites. Each group also
 supports `cases` for three-arm replay and `audit` for mutation sweeps.

@@ -99,3 +99,36 @@ a malformed derive adjacent to a good one and an action that reads
 the good derive. This does not establish equivalence for arbitrary
 compiled plans. In particular general folding and diagnostic strings
 still depend on Rust.
+
+The later integration merge brought the same whitespace normalization
+into the parent joiner. That removes the need for a second digest file.
+Both joins now read the unchanged upstream file directly. Facts now has
+the WebPlan descriptors, child indexes and route and timer views. The
+expression group has a pure reader. The general lower_checked and
+engine fold interfaces still have no K provider for borrowed web entries.
+
+The second joined check included the new plan views. All 54 public
+lower functions were present in both binaries. The joined Wasm run
+verified 189 embed calls and the complete 63-entry lower roster. The
+standalone 567-test run added malformed and empty witness cases after
+the 566-test directed seed run. The earlier full Rust harvest and
+adapter run began with a 543-test K suite. The later tests expand on
+that replay using the same Rust reference data.
+
+## Audit
+
+The 20 deliberately changed expressions each produced test failures.
+The separate kmutate sweep sampled 40 faults each in the call roster,
+helper writer and bounded expansion, and eight in each other production
+file. Of 208 sampled changes, 202 were refused. Six have an equivalence
+argument in [the survivor log](mutation-survivors.tsv). It also retains
+an equivalent end-point comparison from an earlier sweep. The per-file
+results are in [audit.json](oracle/audit.json). This is a sample of the
+available faults, with no claim of exhaustive branch coverage. The
+30-second CPU limit per process bounds mutations that break loop progress.
+Tool rejection includes malformed mutants and nonterminating variants.
+
+The repository budget scan succeeded. The combined gate exhausted its
+wall-clock budget. Running the components separately passed all four,
+including 22 budget tests and all 1,978 document references. See
+[the command output](oracle/repository-checks.txt).
