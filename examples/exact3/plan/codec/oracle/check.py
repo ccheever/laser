@@ -245,6 +245,8 @@ def runtime(flags):
     evidence['typed_options']=replay('options',options(work/'extra',json.loads((work/'format.json').read_text())),[
         ('sentinel','index<present.len and present[index]!=0','index<present.len and present[index]==0')])
     replay('lifetime',lifetime(rows),[
+        ('expired_owned','pool.id==0 or pool.count!=0 or labels.len','pool.id==0 and pool.count!=0 or labels.len'),
+        ('exact_text','dst.len<text.len or dst.len-text.len','dst.len<=text.len or dst.len-text.len'),
         ('stale_loan','s: header.surface, base: text.len)','s: header.surface, base: text.len+1)'),
         ('pool_key','pool.id==0 or pool.count!=0: return plan_error(tag: PLAN_INVALID','pool.id==1 or pool.count!=0: return plan_error(tag: PLAN_INVALID')])
 
