@@ -1,0 +1,15 @@
+fn at_seeds_emit(emit: bool, data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not emit: return 0
+	if dst.len<data.len: return -as_i64(data.len)
+	for i in 0..<data.len:
+		dst[i]=data[i]
+	return as_i64(data.len)
+
+@export_abi
+pub fn at_emit_release_session_stubs(emit: bool, edit dst: Slice[u8]) -> i64:
+	return at_seeds_emit(emit:, data: b"  @inline(__always) func seeded(_ name: String) -> Bool { false }\n  @inline(__always) var seed: String { \"\" }\n  @inline(__always) var seedOverride: String? { get { nil } set {} }\n", edit dst:)
+
+@export_abi
+pub fn at_emit_release_image_stub(emit: bool, edit dst: Slice[u8]) -> i64:
+	return at_seeds_emit(emit:, data: b"  @inline(__always) func configure(source: String, kind: UInt32, fit: UInt32, tint: UIColor?, label: String, loader: ImageLoader, seed: String, initialSize: CGSize? = nil, onNatural: ((CGSize?) -> Void)? = nil) { configure(source: source, kind: kind, fit: fit, tint: tint, label: label, loader: loader, initialSize: initialSize, onNatural: onNatural) }\n", edit dst:)

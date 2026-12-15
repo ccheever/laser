@@ -479,3 +479,30 @@ ValueError: duplicate gc_twin_present in world/dense/ordinary.lsrk and world/den
 
 The two declarations are at lines 59 and 21. Neither file belongs
 to schema. The issue is recorded in [the lead notes](NOTES.md).
+
+### Final check on Update 4
+
+I exported the committed schema runner and its core, data and base
+inputs from 6f4acb50a. With the lane variables KPORT and LANE_ROOT
+unset, the checkout used pin values, tools, trees and output directories
+from the environment. The full check passed. [The receipt](evidence.json)
+records 159 vectors, 27 private cases and a separate Camp replay on
+all three native arms and Wasm. All 151 main and six Camp substitutions
+were refused. All seven million generated comparisons matched.
+
+The core tests passed 887 cases with 19 ignored. Drift passed 16.
+The two public API checks passed in the full run. I compared the
+integrated core tests with the original directory and found no changes.
+The separate forced warning still reported core/src/warn.rs. The
+alternate typed entry passed six data cases and one derive_names
+case with eight accepted and eight refused calls in total. The
+Rust-only control passed those same seven cases with zero K calls.
+
+I checked all five recorded hashes against the fresh files, compared
+the rerendered replay and sources, and checked the total and return
+pairs against the saved logs. All 18 alterations changed the caller's
+output. Both million-line saved-run logs have SHA-256
+`cc70301895d49f5c9c6cf90f737e4481a4cbba5eded2d9ae0fab089bf7c87091`.
+The core ledger accepted 166 unique paths. The six group rows are
+unique across the port. The Python scripts parsed with 3.9 grammar
+on a Linux host running 3.12. I did not run macOS.

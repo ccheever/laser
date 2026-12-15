@@ -1,0 +1,275 @@
+// The list bit and optional bit belong to this private visitor. The
+// declaration order also defines positional struct input and which
+// missing field wins. Maps themselves are visited in Value key order.
+const AT_DIAGNOSTICS_LIST: u32=32
+const AT_DIAGNOSTICS_OPTION: u32=64
+
+// 1 String, 2 usize, 3 Class, 4 Severity, 5 Applicability, 6 Action,
+// 7 Action tag. Struct numbers 8..16 index this table.
+fn at_diagnostics_fields(kind: u32, edit names: Slice[u8], edit types: Slice[u8]) -> u32:
+	if kind==8:
+		let _=op_write(edit dst: types, p: 0, s: b"\x01\x03\x04\x01\x49\x41\x41\x41\x2a\x4b\x2c\x01\x28")
+		return op_write(edit dst: names, p: 0, s: b"id class severity message range lost expected actual related host_fact fixes doc consequences ")
+	if kind==9:
+		let _=op_write(edit dst: types, p: 0, s: b"\x01\x02\x02\x02\x02")
+		return op_write(edit dst: names, p: 0, s: b"file start end line column ")
+	if kind==10:
+		let _=op_write(edit dst: types, p: 0, s: b"\x09\x01")
+		return op_write(edit dst: names, p: 0, s: b"range note ")
+	if kind==11:
+		let _=op_write(edit dst: types, p: 0, s: b"\x01\x01")
+		return op_write(edit dst: names, p: 0, s: b"host fact ")
+	if kind==12:
+		let _=op_write(edit dst: types, p: 0, s: b"\x01\x05\x06")
+		return op_write(edit dst: names, p: 0, s: b"title applicability action ")
+	if kind==13:
+		let _=op_write(edit dst: types, p: 0, s: b"\x01\x01\x2e")
+		return op_write(edit dst: names, p: 0, s: b"file revision replacements ")
+	if kind==14:
+		let _=op_write(edit dst: types, p: 0, s: b"\x02\x02\x01")
+		return op_write(edit dst: names, p: 0, s: b"start end text ")
+	if kind==15:
+		types[0]=45
+		return op_write(edit dst: names, p: 0, s: b"files ")
+	types[0]=33
+	return op_write(edit dst: names, p: 0, s: b"argv ")
+
+fn at_diagnostics_expected(kind, start: u32, edit d: Slice[u8]) -> u32:
+	if (kind&AT_DIAGNOSTICS_LIST)!=0: return op_write(edit dst: d, p: start, s: b"a sequence")
+	if kind==17: return op_write(edit dst: d, p: start, s: b"unit")
+	if kind==1: return op_write(edit dst: d, p: start, s: b"a string")
+	if kind==2: return op_write(edit dst: d, p: start, s: b"usize")
+	if kind==6: return op_write(edit dst: d, p: start, s: b"internally tagged enum Action")
+	if kind==7: return op_write(edit dst: d, p: start, s: b"variant identifier")
+	if kind<6: return op_write(edit dst: d, p: start, s: b"string or map")
+	if kind==8: return op_write(edit dst: d, p: start, s: b"struct Diagnostic")
+	if kind==9: return op_write(edit dst: d, p: start, s: b"struct Range")
+	if kind==10: return op_write(edit dst: d, p: start, s: b"struct Related")
+	if kind==11: return op_write(edit dst: d, p: start, s: b"struct HostFact")
+	if kind==12: return op_write(edit dst: d, p: start, s: b"struct Fix")
+	if kind==13: return op_write(edit dst: d, p: start, s: b"struct FileEdit")
+	if kind==14: return op_write(edit dst: d, p: start, s: b"struct Replacement")
+	if kind==15: return op_write(edit dst: d, p: start, s: b"struct variant Action::Edit")
+	return op_write(edit dst: d, p: start, s: b"struct variant Action::Command")
+
+fn at_diagnostics_raw_name(b: Slice[u8], t: Slice[u32], a,start: u32, debug: bool, edit d: Slice[u8]) -> u32:
+	facets fuel
+	if start>d.len: return OP_BAD
+	var next: FixedArray[u32,1]=fixed_new()
+	if not debug:
+		let n=base_unquote(s: b, start: t[a], edit next: next.as_mut_slice(), edit dst: d.tail_mut(start))
+		if n<0: return OP_BAD
+		return start+as_u32(n)
+	var text: Arena[u8]=arena_new(0)
+	for i in t[a]..<t[a+1]:
+		if not text.push(0): return OP_BAD
+	let n=base_unquote(s: b, start: t[a], edit next: next.as_mut_slice(), edit dst: text.as_mut_slice())
+	if n<0: return OP_BAD
+	return at_diagnostics_quoted(s: text.as_slice().take(as_u32(n)), start:, edit d:)
+
+fn at_diagnostics_mismatch(b: Slice[u8], t: Slice[u32], a,kind: u32, edit d: Slice[u8]) -> u32:
+	facets fuel
+	var p=op_write(edit dst: d, p: 0, s: b"invalid type: ")
+	if a==0 or b[t[a]]==110: p=op_write(edit dst: d, p:, s: b"null")
+	else:
+		let c=b[t[a]]
+		if c==91: p=op_write(edit dst: d, p:, s: b"sequence")
+		else if c==123: p=op_write(edit dst: d, p:, s: b"map")
+		else if c==34:
+			p=op_write(edit dst: d, p:, s: b"string ")
+			p=at_diagnostics_raw_name(b:, t:, a:, start: p, debug: true, edit d:)
+		else:
+			var number=false
+			if c==116 or c==102: p=op_write(edit dst: d, p:, s: b"boolean `")
+			else:
+				for i in t[a]..<t[a+1]:
+					if b[i]==46 or b[i]==101: number=true
+				if number: p=op_write(edit dst: d, p:, s: b"floating point `")
+				else:
+					if kind==2: p=op_write(edit dst: d, p: 0, s: b"invalid value: ")
+					p=op_write(edit dst: d, p:, s: b"integer `")
+			p=op_emit(edit dst: d, p:, b:, t:, a:)
+			p=op_write(edit dst: d, p:, s: b"`")
+	p=op_write(edit dst: d, p:, s: b", expected ")
+	return at_diagnostics_expected(kind:, start: p, edit d:)
+
+fn at_diagnostics_named(b: Slice[u8], t: Slice[u32], a: u32, key: Slice[u8]) -> bool:
+	return op_eq(s: b, lo: t[a]+1, hi: t[a+1]-1, key:)
+
+fn at_diagnostics_missing(key: Slice[u8], edit d: Slice[u8]) -> u32:
+	var p=op_write(edit dst: d, p: 0, s: b"missing field `")
+	p=op_write(edit dst: d, p:, s: key)
+	return op_write(edit dst: d, p:, s: b"`")
+
+fn at_diagnostics_unknown(b: Slice[u8], t: Slice[u32], a: u32, names: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets fuel
+	var p=op_write(edit dst: d, p: 0, s: b"unknown field `")
+	p=at_diagnostics_raw_name(b:, t:, a:, start: p, debug: false, edit d:)
+	p=op_write(edit dst: d, p:, s: b"`, expected ")
+	var count: u32=0
+	for i in 0..<names.len:
+		if names[i]==32: count+=1
+	if count>2: p=op_write(edit dst: d, p:, s: b"one of ")
+	var start: u32=0
+	for i in 0..<names.len:
+		if names[i]!=32: continue
+		if start>0:
+			if count==2: p=op_write(edit dst: d, p:, s: b" or ")
+			else: p=op_write(edit dst: d, p:, s: b", ")
+		p=op_write(edit dst: d, p:, s: b"`")
+		p=op_copy(edit dst: d, p:, s: names, lo: start, hi: i)
+		p=op_write(edit dst: d, p:, s: b"`")
+		start=i+1
+	return p
+
+fn at_diagnostics_variant(b: Slice[u8], t: Slice[u32], a,kind: u32, edit d: Slice[u8]) -> u32:
+	var key=a
+	if b[t[key]]==123 and kind!=7:
+		if t[key+2]==key+4 or t[key+10]!=t[key+2]: return op_write(edit dst: d, p: 0, s: b"invalid value: map, expected map with a single key")
+		key+=4
+	if b[t[key]]!=34: return at_diagnostics_mismatch(b:, t:, a: key, kind:, edit d:)
+	var ok=false
+	if kind==3:
+		ok=at_diagnostics_named(b:, t:, a: key, key: b"finding") or at_diagnostics_named(b:, t:, a: key, key: b"usage") or at_diagnostics_named(b:, t:, a: key, key: b"environment") or at_diagnostics_named(b:, t:, a: key, key: b"internal")
+	else if kind==4: ok=at_diagnostics_named(b:, t:, a: key, key: b"error") or at_diagnostics_named(b:, t:, a: key, key: b"warning")
+	else if kind==5:
+		ok=at_diagnostics_named(b:, t:, a: key, key: b"none") or at_diagnostics_named(b:, t:, a: key, key: b"machine-applicable") or at_diagnostics_named(b:, t:, a: key, key: b"possibly-wrong")
+	else: ok=at_diagnostics_named(b:, t:, a: key, key: b"edit") or at_diagnostics_named(b:, t:, a: key, key: b"command")
+	if ok:
+		if key!=a and b[t[key+4]]!=110: return at_diagnostics_mismatch(b:, t:, a: key+4, kind: 17, edit d:)
+		return 0
+	var p=op_write(edit dst: d, p: 0, s: b"unknown variant `")
+	p=at_diagnostics_raw_name(b:, t:, a: key, start: p, debug: false, edit d:)
+	p=op_write(edit dst: d, p:, s: b"`, expected ")
+	if kind==3: return op_write(edit dst: d, p:, s: b"one of `finding`, `usage`, `environment`, `internal`")
+	if kind==4: return op_write(edit dst: d, p:, s: b"`error` or `warning`")
+	if kind==5: return op_write(edit dst: d, p:, s: b"one of `machine-applicable`, `possibly-wrong`, `none`")
+	return op_write(edit dst: d, p:, s: b"`edit` or `command`")
+
+fn at_diagnostics_length(kind,count: u32, edit d: Slice[u8]) -> u32:
+	var p=op_write(edit dst: d, p: 0, s: b"invalid length ")
+	p=at_diagnostics_decimal(x: as_u64(count), start: p, edit d:)
+	p=op_write(edit dst: d, p:, s: b", expected ")
+	p=at_diagnostics_expected(kind:, start: p, edit d:)
+	if kind>=15: return op_write(edit dst: d, p:, s: b" with 1 element")
+	p=op_write(edit dst: d, p:, s: b" with ")
+	var total: u32=2
+	if kind==8: total=13
+	else if kind==9: total=5
+	else if kind>=12: total=3
+	p=at_diagnostics_decimal(x: as_u64(total), start: p, edit d:)
+	return op_write(edit dst: d, p:, s: b" elements")
+
+fn at_diagnostics_unsigned(b: Slice[u8], lo,hi: u32) -> bool:
+	for i in lo..<hi:
+		if b[i]<48 or b[i]>57: return false
+	return true
+
+// A child descriptor packs the visitor and field bit above bit 32.
+// A zero high word ends the object or reports the first error length.
+fn at_diagnostics_field(b: Slice[u8], t: Slice[u32], visitor,root,child,seen: u32, edit d: Slice[u8]) -> u64:
+	facets fuel
+	var names: FixedArray[u8,100]=fixed_new()
+	var types: FixedArray[u8,13]=fixed_new()
+	let done=child==t[root+2]
+	let positional=b[t[root]]==91
+	let size=at_diagnostics_fields(kind: visitor, edit names: names.as_mut_slice(), edit types: types.as_mut_slice())
+	var field: u32=0
+	var start: u32=0
+	for i in 0..<size:
+		if names[i]!=32: continue
+		let key=names.as_slice().tail(start).take(i-start)
+		if done:
+			if positional:
+				if field==seen: return as_u64(at_diagnostics_length(kind: visitor, count: seen, edit d:))
+			else if (seen&(1<<field))==0 and as_u32(types[field])<AT_DIAGNOSTICS_OPTION:
+				return as_u64(at_diagnostics_missing(key:, edit d:))
+		else if positional and field==seen:
+			return (as_u64(types[field])<<32)|as_u64(seen+1)
+		else if not positional and at_diagnostics_named(b:, t:, a: child, key:):
+			return (as_u64(types[field])<<32)|as_u64(seen|(1<<field))
+		start=i+1
+		field+=1
+	if done: return 0
+	if positional:
+		var count=at_diagnostics_count(b:, t:, a: root)
+		if visitor>=15: count-=1
+		var p=op_write(edit dst: d, p: 0, s: b"invalid length ")
+		p=at_diagnostics_decimal(x: as_u64(count), start: p, edit d:)
+		if visitor>=15: return as_u64(op_write(edit dst: d, p:, s: b", expected 1 element in sequence"))
+		return as_u64(op_write(edit dst: d, p:, s: b", expected fewer elements in array"))
+	return as_u64(at_diagnostics_unknown(b:, t:, a: child, names: names.as_slice().take(size), edit d:))
+
+// One frame per open array or object. The raw Value reader has already
+// enforced its 127-container bound. A frame stores the root, next child,
+// visitor and either a positional index or the bitmap of visited fields.
+fn at_diagnostics_validate(b: Slice[u8], t: Slice[u32], list: u32, edit d: Slice[u8]) -> u32:
+	facets fuel
+	var stack: FixedArray[u32,512]=fixed_new()
+	var depth: u32=0
+	var a=list
+	var kind: u32=40
+	while true:
+		if kind!=0:
+			if a==0: return at_diagnostics_mismatch(b:, t:, a:, kind:, edit d:)
+			let c=b[t[a]]
+			if (kind&AT_DIAGNOSTICS_OPTION)!=0:
+				kind=kind-AT_DIAGNOSTICS_OPTION
+				if c==110: kind=0
+			if kind==1:
+				if c!=34: return at_diagnostics_mismatch(b:, t:, a:, kind:, edit d:)
+			else if kind==2:
+				if not at_diagnostics_unsigned(b:, lo: t[a], hi: t[a+1]): return at_diagnostics_mismatch(b:, t:, a:, kind:, edit d:)
+			else if kind>=3 and kind<=5:
+				let err=at_diagnostics_variant(b:, t:, a:, kind:, edit d:)
+				if err!=0: return err
+			else if kind>=6:
+				if c!=91 and (c!=123 or kind>=AT_DIAGNOSTICS_LIST):
+					return at_diagnostics_mismatch(b:, t:, a:, kind:, edit d:)
+				var first=a+4
+				if kind==6:
+					var tag=op_member(b:, t:, a:, key: b"kind")
+					if c==91:
+						tag=op_nth(t:, a:, i: 0)
+						if tag!=0: first=t[tag+2]
+					if tag==0: return at_diagnostics_missing(key: b"kind", edit d:)
+					let err=at_diagnostics_variant(b:, t:, a: tag, kind: 7, edit d:)
+					if err!=0: return err
+					kind=16
+					if at_diagnostics_named(b:, t:, a: tag, key: b"edit"): kind=15
+				stack[depth]=a
+				stack[depth+1]=first
+				stack[depth+2]=kind
+				stack[depth+3]=0
+				depth+=4
+			kind=0
+		if depth==0: return 0
+		let frame=depth-4
+		let root=stack[frame]
+		let child=stack[frame+1]
+		let visitor=stack[frame+2]
+		let seen=stack[frame+3]
+		let done=child==t[root+2]
+		if visitor>=AT_DIAGNOSTICS_LIST:
+			if done:
+				depth=frame
+				continue
+			a=child
+			kind=visitor-AT_DIAGNOSTICS_LIST
+			stack[frame+1]=t[child+2]
+			continue
+		let positional=b[t[root]]==91
+		if not done and not positional and visitor>=15 and at_diagnostics_named(b:, t:, a: child, key: b"kind"):
+			stack[frame+1]=t[child+6]
+			continue
+		let next=at_diagnostics_field(b:, t:, visitor:, root:, child:, seen:, edit d:)
+		kind=as_u32(next>>32)
+		if kind==0:
+			if next!=0: return as_u32(next)
+			depth=frame
+			continue
+		a=child
+		if not positional: a+=4
+		stack[frame+1]=t[a+2]
+		stack[frame+3]=as_u32(next)
+	return 0

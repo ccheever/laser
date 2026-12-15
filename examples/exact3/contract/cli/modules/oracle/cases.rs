@@ -294,6 +294,10 @@ fn events() {
     }
 }
 pub fn run() {
+    audit_bounds();
+    audit_states();
+    audit_events();
+    audit_bool();
     sites();
     signed_zeros();
     events();
@@ -638,4 +642,121 @@ fn signed_zeros() {
         )]
     };
     trial(&m, vec![item(-0.0), item(0.0), item(2.0)]);
+}
+
+// A kind's JSON representation matters. In particular as_i64 rejects
+// both an unsigned value above i64::MAX and a floating-point integer.
+fn audit_bounds() {
+    let mut m = module("limits");
+    m.request = "schema:limits".into();
+    m.options = vec![field("value", named("number"))];
+    for wire in [
+        r#"{"kind":"int","max":9223372036854775807}"#,
+        r#"{"kind":"int","max":9223372036854775808}"#,
+        r#"{"kind":"int","max":18446744073709551615}"#,
+        r#"{"kind":"int","max":1.0}"#,
+        r#"{"kind":"int","max":1}"#,
+        r#"{"kind":"number","max":1}"#,
+        r#"{"kind":5,"max":1}"#,
+        r#"{"max":1}"#,
+    ] {
+        m.substitute = format!(r#"{{"schemaWire":{{"value":{{"wire":{wire}}}}}}}"#);
+        trial(
+            &m,
+            [0.0, 1.0, 9.0]
+                .into_iter()
+                .map(|n| vec![kw("value", Expr::Number(n, S))])
+                .collect(),
+        );
+    }
+    m.substitute = r#"{"schemaWire":{"value":{"wire":{"kind":"list","max_len":2,"item":{"kind":"int","min":0,"max":1}}}}}"#.into();
+    for (a, b) in [(-1., 2.), (2., -1.), (1., -1.), (0., 1.)] {
+        let v = list(vec![
+            Expr::Number(a, S),
+            Expr::Number(b, Span::at(5, 6, 9, 0)),
+        ]);
+        trial(&m, vec![vec![kw("value", v)]]);
+    }
+}
+
+fn audit_states() {
+    // All reserved words and close nonmatches, including the final key.
+    let names = "slots derives resources mutationFailures mutationRequests device writes failed pending streams watches faults background tasks queued sounds transport midi extensions wakelock orientationlock head focus language storage keyboard navigation media mediaSession window canvas surfaceRefusals reorder scrollIntoView presence hatches store delivery logic collections clock wake epoch incarnation error incarnatio Error errors";
+    for chunk in names.split_whitespace().collect::<Vec<_>>().chunks(6) {
+        let mut f = app();
+        for (i, key) in chunk.iter().enumerate() {
+            let mut m = module(&format!("action{i}"));
+            m.substitute = format!(r#"{{"list":{{"state":"{key}"}}}}"#);
+            f.modules.push(m);
+        }
+        case(&f, &[], false);
+    }
+    for same in [true, false] {
+        let mut f = app();
+        let mut a = module("a");
+        a.substitute = r#"{"list":{"state":"shared"}}"#.into();
+        let mut b = module("b");
+        b.substitute = r#"{"set":{"state":"shared"}}"#.into();
+        if same {
+            b.package = a.package.clone();
+        }
+        f.modules = vec![a, b];
+        case(&f, &[], false);
+    }
+}
+
+fn audit_events() {
+    let mut scopes = [Scope::default()];
+    scopes[0]
+        .names
+        .insert((Kind::Call, "heard".into()), "tap".into());
+    let mut m = module("tap");
+    m.kind = ModuleKind::Event;
+    let mut f = app();
+    let Node::Element { attrs, .. } = &mut f.components[0].view[0] else {
+        panic!()
+    };
+    attrs.push(Attr {
+        name: "heard".into(),
+        value: ident("opened"),
+        span: S,
+        written: true,
+    });
+    f.modules = vec![m.clone()];
+    case(&f, &scopes, true);
+    m.package = "@another/tap".into();
+    f.modules.push(m);
+    case(&f, &scopes, true);
+    case(&f, &scopes, false);
+
+    let mut invalid = f.clone();
+    // The single-threaded harvest keeps the expected panic off its TSV stream.
+    let hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    let refused = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        module_events::bind(&mut invalid, &[], &mut vec![]);
+    }));
+    std::panic::set_hook(hook);
+    let panic = refused.expect_err("Rust should reject a missing scope");
+    assert!(panic.downcast_ref::<String>().unwrap().contains("index out of bounds"));
+    let mut d = Doc::default();
+    let root = d.input(&f, &[]);
+    emit("missing_scope", &d, root, 0, &[3]);
+}
+
+fn audit_bool() {
+    let mut m = module("publish");
+    m.options = vec![field("items", named("Items"))];
+    m.substitute = r#"{"declares":{"items":"id"}}"#.into();
+    let item = |v| {
+        vec![kw(
+            "items",
+            list(vec![call(
+                "Item",
+                vec![kw("id", string("k")), kw("enabled", Expr::Bool(v, S))],
+            )]),
+        )]
+    };
+    trial(&m, vec![item(false), item(true)]);
+    trial(&m, vec![item(true), item(false)]);
 }

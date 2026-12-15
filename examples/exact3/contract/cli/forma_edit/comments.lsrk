@@ -1,0 +1,59 @@
+// A state header's comment is at risk only if every row in this block
+// appears in the deferred removal batch. Quoted slashes are literal text.
+fn cli_fe_removed(s,style,state,row: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=5
+	while i<s.len:
+		let next=cli_fe_end(s:, p: i)
+		if s[i]==2 and i+5<next:
+			let a=i+5
+			let b=cli_fe_end(s:, p: a)
+			if b<next:
+				let c=cli_fe_end(s:, p: b)
+				if c<next and cli_fe_is(s:, p: a, name: style) and cli_fe_is(s:, p: b, name: state) and cli_fe_is(s:, p: c, name: row): return true
+		i=next
+	return false
+
+fn cli_fe_header_comment(s,state: Slice[u8]) -> i32:
+	let start=cli_fe_trim_left(s:, start: 0, end: s.len)
+	if start==s.len or s[start]!=58: return -1
+	let rest=s.tail(start+1)
+	let cut=cli_fe_scan(rest).cut
+	var end=rest.len
+	if cut!=CLI_FE_NONE: end=cut
+	let lo=cli_fe_trim_left(s: rest, start: 0, end:)
+	let hi=cli_fe_trim_right(s: rest, start: lo, end:)
+	if not cli_fe_same(a: rest.tail(lo).take(hi-lo), b: state): return -1
+	if cut==CLI_FE_NONE: return 0
+	return 1
+
+@export_abi
+pub fn cli_history_commented(text,names: Slice[u8], attrs: Slice[u32], style,state,row,removed: Slice[u8]) -> i64:
+	facets fuel
+	if attrs.len%7!=0 or base_validate(text)!=as_u64(text.len) or base_validate(names)!=as_u64(names.len): return -2
+	if base_validate(style)!=as_u64(style.len) or base_validate(state)!=as_u64(state.len) or base_validate(row)!=as_u64(row.len): return -2
+	if not cli_fe_valid(removed) or removed[0]!=2: return -2
+	let info=cli_fe_state_index(header: 1, names:, state:, row:, attrs:)
+	if info.last==0: return -2
+	if info.found==CLI_FE_NONE: return 0
+	let target=attrs[info.found]
+	var header: i32=0
+	var line: u32=1
+	var i: u32=0
+	while line<target:
+		let end=cli_fe_eol(s: text, start: i, end: text.len)
+		if end==text.len: return -2
+		let mark=cli_fe_header_comment(s: text.tail(i).take(end-i), state:)
+		if mark>=0: header=mark
+		i=end+1
+		line+=1
+	let end=cli_fe_eol(s: text, start: i, end: text.len)
+	if cli_fe_scan(text.tail(i).take(end-i)).cut!=CLI_FE_NONE: return 1
+	if header==0: return 0
+	var p: u32=0
+	while p<attrs.len:
+		let name=names.tail(attrs[p+5]).take(attrs[p+6])
+		if cli_fe_state_attr(name:, state:):
+			if not cli_fe_removed(s: removed, style:, state:, row: name.tail(state.len+2)): return 0
+		p+=7
+	return 1

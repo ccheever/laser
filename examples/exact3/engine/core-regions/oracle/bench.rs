@@ -45,6 +45,7 @@ fn sample(mode: usize) -> (u128, usize) {
     }
     (now.elapsed().as_nanos(), sum)
 }
+mod scaling { include!("harvest/scaling.rs"); }
 fn main() {
     println!("round,rust_ns,noise_ns,checked_ns,k_ns,sum");
     for i in 0..17 {
@@ -67,4 +68,5 @@ fn main() {
             )
         }
     }
+    scaling::run(true);
 }

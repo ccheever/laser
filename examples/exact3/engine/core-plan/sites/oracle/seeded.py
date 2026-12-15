@@ -35,6 +35,11 @@ EDITS = [
     ('rows&131072', 'rows&65536'),
     ('(flags&16)==0: return 12', '(flags&16)==0: return 4'),
     ('return (b-p[3])/15', 'return (b-p[3])/15+1'),
+    # The new diagnostic branches changed the random sample in query.
+    # Retain the three survivors from the original sample explicitly.
+    ('if dst.len==0: return 2', 'if false: return 2'),
+    ('if op==30:', 'if false:'),
+    ('cp_sites_frame_height(p:,n:,port:a==1)', 'cp_sites_frame_height(p:,n:,port:a!=1)'),
 ]
 
 
@@ -92,8 +97,9 @@ def main():
             print(f'control\tpassed\t{passed}/{total}',flush=True)
             continue
         assert result.returncode and passed<total==expected, (i,result.stdout[-1200:])
-        report['individual'][f'm{i:02}']=dict(exit=result.returncode,failed=total-passed)
-        print(f'm{i:02}\trefused\t{passed}/{total}',flush=True)
+        key=f'm{i:02}' if i<=24 else f'q{i-24:02}'
+        report['individual'][key]=dict(exit=result.returncode,failed=total-passed)
+        print(f'{key}\trefused\t{passed}/{total}',flush=True)
     Path('oracle/seeded.json').write_text(json.dumps(report,indent=2)+'\n')
 
 

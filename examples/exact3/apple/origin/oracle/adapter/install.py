@@ -106,18 +106,19 @@ def product(src):
             },
         };
 '''+s[j:]
-    s=replace(s,'let projected = plan.projected_order().is_some();','let projected = k::ao_product(plan.projected_order().is_some(),false).unwrap() & 65536 != 0;')
+    s=body(s,'for_plan',"""
+    let clock=ClockEntries::for_plan(plan);
+    let mut product=Self::new(links,clock);
+    let mask=k::ao_product(plan.projected_order().is_some(),false).unwrap();
+    product.apply_order(mask);
+    product.product_links.collection=CollectionLinks::for_admitted_plan(plan);
+    product""")
+    s=body(s,'as_flat',"""
+    self.apply_order(k::ao_product(false,false).unwrap());
+    self""")
     s=body(s,'exact_origin_links_projected',"""
     let p=&mut *links.cast::<Product>();
-    let mask=k::ao_product(true,false).unwrap();
-    p.read=match mask&255 {0=>CollectionPlan::decode_flat,1=>CollectionPlan::decode,_=>unreachable!()};
-    p.product_links=ProductLinks{
-        collection: match (mask>>8)&255 {
-            0=>CollectionLinks::FLAT,8=>CollectionLinks::FLAT.with_projected_order(),
-            _=>unreachable!(),
-        },
-        writer: if mask>>16==1 {ProjectedOrigin::LINKS}else{None},
-    };""")
+    p.apply_order(k::ao_product(true,false).unwrap());""")
     for suffix,flag,tag in [('', 'false',2),('_projected','true',3)]:
         decoder='decode_flat' if tag==2 else 'decode'
         s=body(s,'exact_origin_links_account'+suffix,f'''
@@ -190,8 +191,7 @@ def attempt(src):
     s=body(s,'exact_origin_pump','    pump(&mut *raw,ready)')
     s=body(s,'exact_origin_deadline_ns','''    let deadline=(*raw).waiting().expect("read a waiting attempt's deadline").deadline();
     let d=deadline.checked_duration_since(Instant::now());
-    let t=d.unwrap_or_default();
-    ao_remaining(d.is_some(),t.as_secs(),t.subsec_nanos()).unwrap()''')
+    remaining(d)''')
     s=body(s,'exact_origin_drop','''    let mut owner=Box::from_raw(raw);
     owner.dispose();''')
     p.write_text(s+'\nuse crate::k::*;\n'+Path('oracle/adapter/attempt.rs').read_text())

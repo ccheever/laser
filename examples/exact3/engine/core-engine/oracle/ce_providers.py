@@ -69,3 +69,42 @@ def column_index():
     metrics = join('vendor/kernel/schema/metrics')
     start = metrics.index('fn sc_column_index(')
     return metrics[start:metrics.index('\n\n', start)] + '\n'
+
+
+def saved_image(shared=''):
+    # cd_decode_for_account borrows the plan's binary value reader
+    # and conformance check. Keep one copy of each state helper.
+    units = []
+    def add(text, anchor):
+        if anchor in shared:
+            assert text.strip() in shared, anchor
+        else:
+            units.append(text)
+    strings = join('vendor/engine/core-eval/strings')
+    for start in ('const CE_BAD:', 'fn ce_width(', 'fn ce_scalar(', 'fn ce_valid('):
+        at = strings.index(start)
+        add(strings[at:strings.index('\n\n', at)], start)
+    for name in ('types', 'entry', 'reader'):
+        text = join('vendor/plan/' + name)
+        first = re.search(r'^(?:pub )?(?:fn|const|record) (\w+)', text, re.M)
+        add(text, first[0])
+    units.append(join(*('vendor/plan/values/' + s for s in
+                        ('slots', 'scalar', 'page', 'fields', 'shared', 'text', 'value', 'shape'))))
+    for name, anchor in (('writer', 'fn plan_writer_rollback('),
+                         ('values/encode', 'fn plan_values_wire_tag(')):
+        text = join('vendor/plan/' + name)
+        start = text.index(anchor)
+        add(text[start:text.index('\n\n', start)], anchor)
+    data = 'vendor/engine/core-data/'
+    lib = join(data + 'lib')
+    units.append(next(line for line in lib.splitlines() if line.startswith('const CD_NONE:')))
+    fields = join(data + 'fields')
+    units.append(fields[fields.index('fn cd_eq('):fields.index('fn cd_record(')])
+    kept = join(data + 'kept')
+    units.append(kept[:kept.index('fn cd_ascii_word(')])
+    units.append(kept[kept.index('@export_abi\npub fn cd_fetch_uses_secret('):
+                      kept.index('// declaration contains')])
+    units.append(kept[kept.index('fn cd_read_text('):])
+    image = join(data + 'image')
+    units.append(image[:image.index('fn cd_emit_name(')])
+    return '\n'.join(units) + '\n'

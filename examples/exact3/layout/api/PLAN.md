@@ -204,11 +204,12 @@ LEAD-NOTES.md for automatic discovery. The full `./check.sh` additionally
 uses RUST_TREE, runs each group's check from a scratch copy of its directory, verifies both
 combined targets, probes every shared declaration and runs the lead gate.
 
-The 2f0700f0 experiment accepts all 36 fixed-width integer declarations
-out of 137. Passing a LaNodeKey to a function in a second module and
-building an importer for Wasm both work. Of the 101 remaining records,
-each needs at least one field with bool, floating point, a sum or a
-nested record. Each of the twelve groups references such a record.
-In particular even observe uses LaChildResume and LaIntrinsicInput.
-Keep the single join and all field layouts. The per-group record lists
-in the import probe track which groups still need the join.
+On compiler 9d7587d8, 39 of 137 declarations build across modules on
+both targets. The caller and reader import the same record and pass it
+through a function boundary. The 36 integer records now join LaTabSize,
+LaFontMetrics and LaDeterministicShaper. Flat f32 and f64 exports
+work. The 98 rejected records contain a boolean, sum or nested record.
+Every group needs at least two such records, including LaChildResume
+and LaIntrinsicInput in observe. Keep the single join and all field
+layouts. The probe in oracle/imports.py records both build lists and
+the names each group still needs to join.

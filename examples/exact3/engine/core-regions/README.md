@@ -9,7 +9,7 @@ for what is implemented. Shipping Rust stays in place.
 | Row, attach, find, role, views | Core keyed text row and core_keyed_text_* | Core owns scene state, exposes borrowed views and stable IDs. |
 | mount, reconcile | cr_mount, cr_reconcile | Turn owns publication or rollback. Rows transfer on success. |
 | mounted::Sites, Default, names, new, mount, node | cr_program, cr_register, cr_sites_mount, cr_node, cr_control_id | Session owns names, slot plus generation map and lowered arguments. Show before inserting. |
-| Sites::handler, invocation, EventError (UnknownTarget, MissingHandler, ControlPayload, Argument) | cr_target, cr_handler, cr_invocation, cr_named_event, cr_prepare, cr_argument | Invocation owns parameter prefix and first error. Caller lends plan, target and payload. |
+| Sites::handler, invocation, EventError (UnknownTarget, MissingHandler, ControlPayload, Argument) | cr_target, cr_handler, cr_invocation, cr_named_event, cr_shapes, cr_prepare, cr_argument | Invocation owns parameter prefix and first error. Caller lends plan, target and payload. |
 | template::ComponentScope (captured, slot_arm), component_scopes, component_fills | cr_component_scopes, cr_component_fills | Plan builder owns per-use capture and first reachable fill. |
 | Call | cr_call, cr_enter, cr_init, cr_frame | Forest owns lowered arguments. An active frame holds the lazy result and reads. |
 | Template::declared, lower_forest | cr_declared, cr_lower_forest | Template owns topology, fields and scopes until consumed by Forest. |
@@ -45,8 +45,8 @@ still in Rust.
 
 | Module | K at runtime | Boundary with Rust |
 |---|---|---|
-| mounted | Compressed binary trie insertion after name admission, target precedence, handler and payload requests, argument program order, named envelope and typed JSON construction | The adapter calls Names and the supplied lowerer and evaluator. Rust PlanShapes validates the plan type graph, including cycles, unvisited option children and invalid field-name references. The adapter materializes the requested native Value constructors. |
-| template/components | Scope and outlet fixed point, indexed call descriptors, argument order, capture and frame policy, initialization, links and path | Rust lends program and value handles, calls the evaluator and Instances service and translates their results. |
+| mounted | Compressed binary trie insertion after name admission, target precedence, handler and payload requests, argument program order, named envelope and typed JSON construction | The adapter calls Names and the supplied lowerer and evaluator. K checks the plan graph with the shared js/value builder, including cycles, unvisited option children and invalid field-name references. The adapter materializes the requested native Value constructors. |
+| template/components | Indexed worklist for outlet reachability and scope, indexed call descriptors, argument order, capture and frame policy, initialization, links and path | Rust lends program and value handles, calls the evaluator and Instances service and translates their results. |
 | template/delivered | Wire classification, landing pattern, whole-match fallback, places, runs, collisions, replay and charge | The adapter performs requested scope, pointer identity, Kept and evaluator operations. It transfers staged values or drops them on fallback. |
 | gated | Arm choice, iterative child stack, gate suppression, parent tracking, initializer progression, text and charge rules, arm entry and completion, read restoration policy | Rust holds the instance writer across nested branch, component and fill calls. |
 | lib | Typed keys, ordinals, byte limits, end-edit probes, retained prefix and general matching, two-phase visitation, lexical cuts, payload and property requests, merging read snapshots and cache admission | Rust lends live Scope read sets, holds foreign values in the cache and owns Core publication. |
@@ -56,7 +56,11 @@ The stack stores indices. Its backing starts with 34 u32 words and
 grows on an explicit request. JSON decoding uses 261 u32 words for
 at most 65 type frames plus per-argument scratch. The adapter assumes
 validated plans and u32-addressable tables. An ABI trap invalidates the
-experiment. [Negative probes](repro/) are outside the build order.
+experiment. The native binding and Wasm both take u32 slice lengths.
+A flattened projection or key pool beyond 4,294,967,295 elements can
+still be refused even where native Rust would answer. All coverage is
+limited to representable projections. See G5 in [the response](AUDIT-RESPONSE.md).
+[Negative probes](repro/) are outside the build order.
 
 ## Reproduction
 
@@ -68,7 +72,9 @@ The runner prefers `K_PIN` when both are set. It hashes the executable
 before and after verification. Use Python 3.9 or later and native build tools.
 Keep the published base snapshots in the Laser checkout. Both modes match
 each vendored base source against them byte for byte, report the newest
-match and reject private edits. This run uses base 006.
+match and reject private edits. This run uses base 006. Other vendored
+sources must match the current copies under engine/core, engine/core-eval,
+plan, num and js/value. Both modes record those hashes.
 
 - `./check.sh k` joins, verifies and builds the native archive with
   `RUST_TREE` unset. It writes `k-only.json`.
@@ -80,7 +86,8 @@ match and reject private edits. This run uses base 006.
   all three K arms, mutations, Lean and Wasm. A second disposable copy
   runs the original Rust suites through the adapter and regenerates the
   entire vector stream with app-modules enabled.
-- `./check.sh bench` measures the release address round trip. See
+- `./check.sh bench` prints paired release samples for address round trips
+  and component scopes, including projection and translation costs. See
   [research](research.md) for storage costs and remaining blockers.
 
 Outputs live in `$CARGO_TARGET_DIR/regions` (`$WORK` in command logs).
@@ -92,7 +99,8 @@ The runner leaves both input trees untouched.
 ### Reading the evidence
 
 See [the audit response](AUDIT-RESPONSE.md) for file-level limits.
-Mounted is partial at rung 2 because Rust still validates type shapes.
+Mounted has reached rung 2. Named events and type graph validation
+are exercised by the app-modules harness.
 Component entry has integrated evidence, but component fills are covered
 only by the differential harness, so the components row stays at rung 2.
 A test-only copy of the generated Rust binding records the
@@ -103,7 +111,10 @@ runner replays one observed caller with its Rust binding returning an error
 before entering K. The replay must reach that bypass, omit the completed
 call and fail. Per-stage markers also have to cover the committed inventory.
 Only exports actually observed in an unchanged suite get rung 3 in the
-function inventory. A completed vector harness call or a rejected
+function inventory. The five exports whose default answers escaped those
+suites in the second audit stay at rung 2. Three of those now have direct
+comparisons with harvested Rust decisions. Returning a silent zero from
+each must break the adapted vector run. A completed vector harness call or a rejected
 mutation in a generated differential case earns at most rung 2. Other
 functions stay at rung 1, even when private K tests exercise them.
 No private helper inherits a caller's rung. The three inline Rust tests
@@ -123,18 +134,27 @@ Additional depth and byte sweeps are outside those counts. Run the
 release example in the target directory to reproduce a disagreement.
 The first failed assertion reports the case.
 
+The generator also compares the release adapter with Rust on the
+two ordinal overflow paths, and compares all component rows for open
+chains and closed cycles at eight sizes. K uses local arenas for pending
+and deferred paths, visited pairs, caller links and type validation.
+The host owns input projections and completed rows.
+
 The mount trie stores a three-word leaf per site and a three-word
 branch per split. A search visits at most 64 distinguishing bits.
 Publication still belongs to the caller. Each count bucket has a
-packed offset and length followed by a u64 counter. A checked increment
+packed span biased by one followed by a u64 counter. A checked increment
 overflow returns -4 and the debug adapter restores the Rust panic.
+Release wraps the count. Zero after wrapping remains an occupied slot.
 
 ### Mutation checks
 
 `./check.sh` runs all tests and checks the file-specific seeds.
 It also runs `python3 oracle/recheck.py` against the archived
-[initial samples](mutation-samples.tsv), [repeat run](mutation-reaudit.tsv)
-and [post-audit run](mutation-update3.tsv). The replay tests each new
+[initial samples](mutation-samples.tsv), [repeat run](mutation-reaudit.tsv),
+[update 3 run](mutation-update3.tsv) and [update 4 run](mutation-update4.tsv).
+For allocation refusals the replay injects a failed push in the original
+and the mutant at the same site. The replay tests each new
 case unchanged first, then changes each possible token on the indicated
 line. The sampler does not identify the column. The
 [equivalence notes](mutation-survivors.tsv) cover unchanged behavior.
@@ -161,12 +181,12 @@ These lines are excluded from ported code. Per-file counts are in
 | Files | Lines |
 |---|---:|
 | check.sh | 17 |
-| oracle/adapter, including projection helpers and overlay | 1,700 |
-| oracle/mutations.tsv | 92 |
-| oracle/run.py, join.py, recheck.py, audit.py, integrate.py, runtime.py and wasm.js | 667 |
-| oracle/vectors.lsrk and private.lsrk | 2,424 |
-| oracle/vectors.rs, generated.rs and bench.rs | 1,623 |
-| Total | 6,523 |
+| oracle Python drivers and wasm.js | 788 |
+| oracle/adapter, including projection helpers and overlay | 1,702 |
+| oracle/mutations.tsv | 101 |
+| oracle/vectors.lsrk and private.lsrk | 2,825 |
+| oracle/vectors.rs, generated.rs, bench.rs and harvest/scaling.rs | 1,835 |
+| Total | 7,268 |
 
 The three deliberately rejected K probes in `repro/` are separate from
 the test harness. Run `laser check` on each to reproduce its diagnostic.

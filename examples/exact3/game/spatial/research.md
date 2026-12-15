@@ -19,6 +19,19 @@ generations still return 12, 13, 1 and 2 respectively. Earlier compiler
 and timing results below refer to their original runs.
 
 
+### Storage probe
+
+After the full check, `bash oracle/churn.sh` builds a private copy of the
+upstream spatial test tree with a thread-local counting allocator. Both
+runs enable debug assertions. Two live entities alternate between contact,
+separation and erasure. Every iteration checks both neighbor lists. After
+16 warm-up cycles the next 10,000 cycles made zero Rust allocation calls
+in either run. The graph held 2,240 requested bytes in stock Rust and
+824 in the adapter. Dropping it returned both measurements to their
+pre-construction values. This measures Rust allocator layouts on the test
+thread. It excludes allocator metadata, other threads and unrelated native
+allocations. The K graph entry points themselves operate on caller slices.
+
 ### Seed 3
 
 The 34 inputs to kmutate include the active declarations selected from

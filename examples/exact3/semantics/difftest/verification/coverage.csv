@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+semantics/difftest/src/a2_tests.rs,251,test,untouched,0,,"Integrated Rust cases only. No complete observation, property and suggestion replay."
+semantics/difftest/src/receipt.rs,221,src,partial,2,checks.lsrk,K formats names and replay commands. Rust retains digest inputs and remaining receipt output.
+semantics/difftest/src/verify.rs,1010,src,partial,2,checks.lsrk,"K selects sidecars and formats numeric observations. Rust retains compile, prove, diagnostics and execution."
+semantics/difftest/src/walk.rs,183,src,partial,2,checks.lsrk,"K chooses live controls and input source. Rust retains reobservation, prefix state and literal harvesting."
