@@ -80,6 +80,10 @@ def harvest(work, root):
         u8::from(vectors.contains(&(i as u32))) | (2*u8::from(conflicts))
     }).collect()
 }""")
+    shutil.copyfile("oracle/handles.rs", examples / "at_handles.in")
+    excerpts.append("""fn invalid_handles(plan:&Plan)->Vec<(u32,&'static str)> {
+        exact_core_plan::presentation::invalid_handles(plan).collect()
+}""")
     canvas = (app / "src/selection/canvas.rs").read_text()
     for name in ["pub(crate) fn app_drawers_requested(", "fn check_canvas_colour("]:
         start = canvas.index(name)

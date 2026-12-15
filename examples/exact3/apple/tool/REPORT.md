@@ -27,7 +27,7 @@ suspension inputs were replayed with the baseline failure below.
 
 ## Checks
 
-Compiler 9d7587d8 passed the 86-source build, controls, shared imports,
+Compiler 9d7587d8 passed the 87-source build, controls, shared imports,
 targeted selection replays and joined library checks below. The latest complete
 sweep on this compiler covered the 61-source archive. It passed 1,628
 selection replays per arm, rejected all nine directed mutations and
@@ -51,15 +51,19 @@ The comparison covered 48 plans with 142 sites for each product, one
 style table with 257 entries and two more box transform plans. The 488
 admission cases covered 2,730 sites twice. Both modes excluded 578 SVG
 sites. Tier 2 added 260 glyph conflicts, 20 inside excluded subtrees.
+For 199 handle inputs, K matched all 121 transform and 16 height
+diagnostics in order. A separate pan sweep rejected 94 of 95 changes.
+The remaining change failed after a new 32-byte boundary test. The
+worker and drawing sweeps rejected all 106 and 172 changes respectively.
 
 * All 97 shared declarations and their 646 fields passed across modules
-  on three native arms and Wasm. The 86-file joined archive had 2,478
-  approved and 1,361 residual Lean sites. In that overlay, 125
+  on three native arms and Wasm. The 87-file joined archive had 2,520
+  approved and 1,436 residual Lean sites. In that overlay, 125
   Apple tool tests passed with 6 ignored and 13 macOS library tests
   passed with 1 ignored. The filters cover selection and Swift hooks.
-* Selection passed 2,735 differential vectors and five private checks
-  on each native arm and Wasm. Lean approved 1314 with 1240 residual in the
-  library and 54,050 with 5,424 residual in the Wasm tests. All 81 adapter
+* Selection passed 2,934 differential vectors and five private checks
+  on each native arm and Wasm. Lean approved 1356 with 1315 residual in the
+  library and 55,958 with 5,499 residual in the Wasm tests. All 82 adapter
   bypasses were rejected. Four role queries agreed on a million generated
   expressions. The 378 style cases each exercise eleven queries. The standalone
   style sweep rejected all 271 changes. The grid sweep rejected 45 of 48

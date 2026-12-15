@@ -54,6 +54,9 @@ def install_selection(tool):
                     let conflicts=related && (id==StyleId::Hyphens as u32 ||
                                                id==StyleId::TextBoxTrim as u32);
 """ + source[d:]
+            source += "\n" + (adapter / "handles.rs").read_text()
+            source = source.replace(".chain(exact_core_plan::presentation::invalid_handles(plan))",
+                                    ".chain(invalid_handles(plan))")
         target.write_text(source)
     for name, filename in [("fields.rs","fields.rs"), ("views.rs","at_views.rs")]:
         shutil.copyfile(adapter / name, tool / "src/selection" / filename)

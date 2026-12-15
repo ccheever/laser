@@ -603,3 +603,17 @@ as 32 bytes instead of 33 survived because the plans held fewer than
 first node and requires status 8. The baseline passed and the previously
 surviving change failed by value. The worker and drawing passes rejected
 all 106 and 172 changes respectively.
+
+## Invalid drag handles
+
+K projects enclosing sites, literal IDs, last height and transform
+targets, declaration bits and per-owner events. The vendored core-plan
+query rejects ambiguous, missing and computed targets. A transform
+target needs its own enclosing node. The synthetic plans varied
+duplicate bindings, root and parent names, handler offsets and the
+three events. The original pan inputs went through this query too.
+
+With 199 calls over 592 sites the reference returned 121 transform
+and 16 height diagnostics. The 87-source archive matched them in order,
+passed 2,939 replays per arm and on Wasm, rejected all 82 bypasses and
+passed 125 Apple tool and 13 macOS tests.

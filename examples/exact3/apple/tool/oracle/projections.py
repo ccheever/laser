@@ -27,13 +27,13 @@ def declarations(path, source):
     if name.endswith("vendor/base/json.lsrk"):
         return selected(source, "base_space base_unit")
     if name.endswith("vendor/engine/core_plan/native/tables.lsrk"):
-        return selected(source, "cp_presentation_hears_pan cp_presentation_selects")
+        return selected(source, "CP_NATIVE_NONE cp_presentation_hears_pan cp_presentation_selects")
     if name.endswith("vendor/engine/core_plan/native/nodes.lsrk"):
-        return selected(source, "cp_presentation_has_gesture")
+        return selected(source, "cp_presentation_has_gesture cp_native_nodes_valid cp_native_hears cp_native_drag cp_presentation_invalid_handles")
     if name.endswith("vendor/engine/core_link/paint_values.lsrk"):
         return selected(source, "cl_trim cl_active cl_layers")
     if name.endswith("vendor/apple/stamp/vendor/plan/kernel-helpers/schema.lsrk"):
-        return selected(source, "KH_PropId_Dataset KH_PropId_ReorderFor KH_PropId_HeightDragFor KH_PropId_TransformDragFor KH_StyleId_Rotate KH_StyleId_LayoutTransition")
+        return selected(source, "KH_PropId_Id KH_PropId_Dataset KH_PropId_ReorderFor KH_PropId_HeightDragFor KH_PropId_TransformDragFor KH_StyleId_Rotate KH_StyleId_LayoutTransition")
     if name.endswith("vendor/apple/stamp/gesture.lsrk"):
         return selected(source, "ast_dataset")
     if name.endswith("vendor/kernel/schema/common.lsrk"):

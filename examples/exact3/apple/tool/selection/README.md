@@ -367,3 +367,12 @@ It also lends one ID and one mark per node, the ancestor stack, promotion
 triples and the result bytes. The query returns 0 on success, 2 for
 short storage and 3 for inconsistent counts. The adapter publishes
 only a successful result.
+
+## Drag handles
+
+at_selection_invalid_handles consumes the original site table, nodes,
+bindings, code and event bytes. Lend seven words per node, a byte for
+each occurrence of an event and up to two output words per node.
+Each output pair contains the original site and property ID, 75 for
+heightDragFor and 76 for transformDragFor. The return value counts
+output words. PLAN_NONE rejects the loan without publishing a list.

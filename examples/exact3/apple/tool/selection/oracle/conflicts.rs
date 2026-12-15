@@ -1,4 +1,5 @@
 fn pan_record(p:&Plan) {
+    handle_record(p);
     let v=views::project(p);
     let fields:Vec<_>=p.types.iter().map(|t|t.fields.len).collect();
     let mut code=vec![0;p.code.len()*4];
