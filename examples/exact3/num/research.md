@@ -50,3 +50,11 @@ absent. Fixed output cancels powers of two before scaling and appends
 any exact zero suffix directly. An oversize request still reports its
 full u64 length. These representation choices avoid a growing vector
 but put more work on the stack. No proof of optimality or rounding.
+
+[observed] JavaScript shares the Dragon stopping decision. The pin
+tries adjacent strings and reparses them to detect an even tie.
+At the decision in K both interval tests and the exact doubled
+remainder are still available. Selecting even at a two-sided midpoint
+from digit 16 reproduces all 17 original examples and 20,000 seeded
+random bit patterns and quarter integers, fresh and appended, on both
+targets. The direct tests passed all three arms.

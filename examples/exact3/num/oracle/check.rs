@@ -104,6 +104,15 @@ fn main() {
             }
         }
     }
+    for i in 0..20000 {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let v=if i%2==0 {f64::from_bits(seed)} else {((seed>>11) as f64)/4.};
+        let mut appended=String::from("@");
+        pin::push_js(v,&mut appended);
+        let s=pin::js(v);
+        assert_eq!(appended,format!("@{s}"));
+        case(2,0,v.to_bits(),0,&s);
+    }
     tests::run();
     text_tests::run();
     for v in [f64::MAX,f64::from_bits(1),f64::MIN_POSITIVE,1./3.,1e23,-0.0,0.125] {

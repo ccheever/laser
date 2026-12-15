@@ -1,6 +1,6 @@
 rust_path,rust_lines,status,k_paths,evidence,notes
 num/src/date.rs,41,complete,date.lsrk,test_num_calendar and oracle/check.rs,801005 days plus 19 names
-num/src/js.rs,195,untouched,,,JavaScript printing and tests
+num/src/js.rs,195,complete,js.lsrk digits.lsrk text.lsrk js_tests.lsrk,oracle/check.rs,All 17 literals and 20000 seeded values through both APIs
 num/src/lib.rs,566,complete,decimal.lsrk writer.lsrk lib.lsrk digits.lsrk,oracle/check.rs,Fixed limb arithmetic plus all parser and CSS entry points
 num/src/piece.rs,155,untouched,,,pieces and templates
 num/src/piece_tests.rs,128,untouched,,,piece tests
