@@ -15,8 +15,8 @@ kernel/schema/src/font_features.rs,388,untouched,,,Rust reference
 kernel/schema/src/font_variations.rs,165,untouched,,,Rust reference
 kernel/schema/src/gradient.rs,18,complete,gradient.lsrk,core.rs 4096,K owns logic and values
 kernel/schema/src/lib.rs,49,partial,modules,check.sh,Remaining modules in Rust
-kernel/schema/src/metrics.rs,165,untouched,,,Rust reference
-kernel/schema/src/node.rs,266,untouched,,,Rust reference
+kernel/schema/src/metrics.rs,165,partial,metrics.lsrk,test_sc_metrics,Full oracle replay pending
+kernel/schema/src/node.rs,266,partial,node.lsrk,test_sc_nodes,Exhaustive Rust comparison pending
 kernel/schema/src/paint_order.rs,150,complete,paint_order.lsrk,core.rs 64 sequences and 14 policies,K owns logic and values
 kernel/schema/src/rotation.rs,51,complete,rotation.lsrk decimal.lsrk numbers.lsrk,numbers.rs 5000,K owns logic and values
 kernel/schema/src/safe_area.rs,83,complete,safe_area.lsrk,core.rs 6912,K owns logic and values
