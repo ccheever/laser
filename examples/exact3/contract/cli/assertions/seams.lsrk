@@ -211,9 +211,18 @@ pub fn cli_query_sources(op, source: u32, paths, locations: Slice[u32], edit fil
 		return true
 	let n=locations.len/2
 	if op!=1 or n==0 or locations.len%2!=0 or n>files.len: return false
-	var spans: Arena[CliSpan]=arena_new(0)
-	var lists: Arena[CliRange]=arena_new(0)
-	var related: Arena[CliRelatedLocation]=arena_new(0)
+	return cli_resolve_locations(units:,table:,locations:,edit files:,span_bytes: 0,list_bytes: 0,related_bytes: 0)
+
+// The ordinary query grows arenas on demand. A caller can cap each
+// scratch allocation independently. No result is visible on refusal.
+fn cli_resolve_locations(units: Arena[CliSourceUnit], table: CliSourceTable, locations: Slice[u32], edit files: Slice[u32], span_bytes, list_bytes, related_bytes: u32) -> bool:
+	facets no_gc, fuel
+	requires locations.len>=2
+	requires locations.len/2<=files.len
+	let n=locations.len/2
+	var spans: Arena[CliSpan]=arena_new(span_bytes)
+	var lists: Arena[CliRange]=arena_new(list_bytes)
+	var related: Arena[CliRelatedLocation]=arena_new(related_bytes)
 	for i in 0..<n:
 		let span=CliSpan(line: 0,col: 0,end_col: 0,source_id: locations[2*i],expression: CLI_ABSENT)
 		if not spans.push(span): return false
