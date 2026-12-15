@@ -491,6 +491,7 @@ fn large_inputs() {
         .write(&mut lookup)
         .unwrap();
     assert_eq!(rust.read(1, &lookup), port.read(1, &lookup));
+    println!("lookup {}", lookup.len());
     for n in [250u64, 500, 1000, 2000, 4000] {
         let mut bytes = Vec::new();
         frame(replacement((1..=n).rev(), 0), &mut bytes);

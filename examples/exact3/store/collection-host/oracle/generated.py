@@ -15,11 +15,17 @@ def compare(d,run,rustc,env,root,libs,rounds):
     assert run(d/"generated","--direct")==vectors
     pages=Path("oracle/pages.jsonl").read_text()
     assert run(d/"generated","--pages")==pages
-    print(run(d/"generated","--large"),flush=True)
+    large=run(d/"generated","--large")
+    print(large,flush=True)
+    lookup,*sizes=large.splitlines()
+    rows=[int(line.split()[1]) for line in sizes]
+    assert rows==[250,500,1000,2000,4000]
+    lookup_size=int(lookup.split()[1])
+    assert lookup_size>32768
     counts=json.loads(run(d/"generated",rounds))
     assert len(counts)==15 and all(n==rounds for op,n in enumerate(counts) if op!=3)
     print("source and view",counts,flush=True)
-    return dict(seed="5ca1ab1e519d1ff0",by_opcode=counts[:13],unknown_source=counts[13],unknown_view=counts[14],direct=len(vectors.splitlines()),pages=len(pages.splitlines()),max_rows=4000,lookup_bytes=32768)
+    return dict(seed="5ca1ab1e519d1ff0",by_opcode=counts[:13],unknown_source=counts[13],unknown_view=counts[14],direct=len(vectors.splitlines()),pages=len(pages.splitlines()),page_sizes=rows,lookup_frame_bytes=lookup_size)
 
 
 def differential(d,run,rustc,env,root,libs):
