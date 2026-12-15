@@ -435,7 +435,11 @@ fn pt_check_directory(v: Slice[u8]) -> bool:
 		let saved=a.as_slice()
 		p=pt_match_names(s: saved.take(used),v:,pos: p+9)
 		if p==0: return false
-	let table=a.as_slice()
+	return pt_trial_opens(table: a.as_slice(),used:,v:,offset: p)
+
+fn pt_trial_opens(table: Slice[u8], used: u32, v: Slice[u8], offset: u32) -> bool:
+	var p=offset
+	var info: FixedArray[u64,4]=fixed_new()
 	for j in 0..<6:
 		let data=v.tail(p+4)
 		let key=data.take(v.read_u32_le(p))
@@ -500,3 +504,28 @@ fn pt_check_pixel(v: Slice[u8]) -> bool:
 			value=idp_pick(rgba: rgba.as_slice(),rows: rows.as_slice(),width: 16,height: 16,x:,y:)
 		if value!=as_u64(v[168+i]): return false
 	return true
+
+fn pt_check_frames(v: Slice[u8]) -> bool:
+	let a=v.tail(4)
+	let b=a.tail(v.read_u32_le(0))
+	let c=b.tail(4)
+	let want=c.tail(b.read_u32_le(0))
+	var hit: FixedArray[u64,4]=fixed_new()
+	if not pt_frames(a: a.take(v.read_u32_le(0)),b: c.take(b.read_u32_le(0)),edit dst: hit.as_mut_slice()): return false
+	return hit[0]==want.read_u64_le(0) and hit[1]==want.read_u64_le(8) and hit[2]==as_u64(want[16])
+
+fn pt_check_search(v: Slice[u8]) -> bool:
+	let end=v.read_u64_le(0)
+	let expected=v.read_u64_le(8)
+	var q=gr_search(start: 0,end:,every: 1,version: 1,other_start: 0,other_end: end,other_every: 1,other_version: 1)
+	for i in 0..<32:
+		if q.request==0: return expected==18446744073709551615
+		if q.request==7: return q.tick==expected
+		var left: u64=0
+		var right: u64=0
+		if q.request>=2 and q.request<=5:
+			let p=16+8*as_u32(q.tick)
+			left=v.read_u64_le(p)
+			right=v.read_u64_le(p+8*as_u32(end))
+		q=gr_answer(s: q,a: left,b: right,steps: 0,folds: 0)
+	return false

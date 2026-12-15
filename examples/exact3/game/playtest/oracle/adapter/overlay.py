@@ -287,3 +287,6 @@ def overlay(src):
     f.write_text(code)
     code=splice(stdio.read_text(),'        let buffer = rasterize_geometry_id(', '    /// Exports the current simulation', (here/'pick.rs').read_text())
     stdio.write_text(code.replace('use exact_game_id_pass::rasterize_geometry_id;',''))
+    code=splice(stdio.read_text(),'fn input_difference(', '    let describe =', (here/'search.rs').read_text())
+    code=splice(code,'        if let Some(diff) = first_divergence::<G>', '            report.matched = false;', '''        if let Some(diff)=search::<G>(&baseline,&candidate,self.identity)? {''')
+    stdio.write_text(code.replace('first_divergence, Capsule','Capsule'))

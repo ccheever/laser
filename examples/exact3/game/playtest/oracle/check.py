@@ -46,6 +46,9 @@ def rust():
         args+=['--extern',f'exact_game_{c}={d}/libexact_game_{c}.rlib']
     os.environ['PLAYTEST']=str(game/'playtest')
     src=game/"playtest/src"
+    stream=(src/"stdio.rs").read_text()
+    (work/"difference.rs").write_text(stream[stream.index("fn input_difference("):].split("impl<G: Game")[0])
+    (work/"pack.rs").write_text(Path("oracle/adapter/search.rs").read_text().split("struct Delta")[0])
     scene=(src.parent/"tests/stdio_and_interop.rs").read_text().split("#[test]")[0]
     (work/"pixel.rs").write_text(scene[scene.index("use exact_game_core"):])
     obs=(src/'session/observe.rs').read_text()

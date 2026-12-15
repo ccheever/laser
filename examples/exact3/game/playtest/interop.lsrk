@@ -113,3 +113,44 @@ pub fn pt_parity(loaded: bool, before,after: u64, identity: bool) -> u32:
 @export_abi
 pub fn pt_pick(x,y,w,h: u32) -> bool:
 	return x<w and y<h
+
+// Compare ordered frame streams by ordinal, sender and canonical event
+// bytes. Only the first unequal frame contributes to the explanation.
+// Each header carries ordinal, sender tag and event byte length.
+@export_abi
+pub fn pt_frames(a,b: Slice[u8], edit dst: Slice[u64]) -> bool:
+	var x: u32=0
+	var count: u64=0
+	var y: u32=0
+	for i in 0..<a.len:
+		if x==a.len or y==b.len: break
+		let m=a.read_u32_le(x+12)
+		let n=b.read_u32_le(y+12)
+		let left=a.tail(x+16)
+		let right=b.tail(y+16)
+		let same=a.read_u32_le(x+8)==b.read_u32_le(y+8) and pt_equal(a: left.take(m),b: right.take(n))
+		let lhs=a.read_u64_le(x)
+		let rhs=b.read_u64_le(y)
+		let op=gr_merge_frames(has_left: true,has_right: true,left: lhs,right: rhs,same:)
+		if op==3:
+			count+=1
+			x=x+16+m
+			y=y+16+n
+		else:
+			dst[0]=lhs
+			if op==10: dst[0]=rhs
+			dst[1]=0
+			if op==15: dst[1]=as_u64(pt_event_difference(a: left.take(m),b: right.take(n)))
+			dst[2]=as_u64(i)
+			dst[3]=as_u64(op)
+			return true
+	if x==a.len and y==b.len: return false
+	dst[1]=0
+	dst[2]=count
+	if x!=a.len:
+		dst[0]=a.read_u64_le(x)
+		dst[3]=5
+	else:
+		dst[0]=b.read_u64_le(y)
+		dst[3]=10
+	return true

@@ -124,3 +124,8 @@ mask	if (mask&6)!=0: requests=	if (mask&2)!=0: requests=
 mask	return (mask&part)==part	return (mask&part)!=part
 pixel	return x<w and y<h	return x<=w and y<h
 pixel	if rows.at(slot*4+1)==0	if rows.at(slot*4+1)!=0
+frames	if op==10: dst[0]=rhs	if op==5: dst[0]=rhs
+frames	if op==15: dst[1]=as_u64	if op==14: dst[1]=as_u64
+frames	if x==a.len and y==b.len: return false	if x==a.len or y==b.len: return false
+search	if s.request==5 and a!=b:	if s.request==5 and a==b:
+search	q.low=mid+1	q.low=q.high

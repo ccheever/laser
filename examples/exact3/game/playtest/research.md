@@ -183,3 +183,22 @@ producer record by ID. The 16 by 16 interop scene compares all pixels
 plus right and bottom refusals. The K ABI bounds each RGBA surface at
 u32::MAX bytes. Larger surfaces are refused before allocation. The
 focused comparison and both integrated suites passed.
+
+## Replay search
+
+The merged gr_search and gr_answer now control bisection and folding.
+The host performs requests through the pinned Replay implementation of
+Probe. pt_frames consumes canonical event fields with gr_merge_frames.
+A Rust E0308 in the initial adapter required borrowing GrSearch in the
+generated ABI. The fixed adapter passed both test suites. The 12
+search vectors replay real recorded chains at interval one. Thirteen
+more compare first changed frame ordinals and event indices. Non-unit
+intervals, internal load failures and halo cases of capsule decoding
+remain weaker evidence. Rust still owns core saves, capsule materialization,
+recorder queueing and playback, plus Debug formatting of event payloads.
+
+The first 794-vector run passed all 52 native/sanitizer/Pilot tests
+but stopped with "error: wasm32 Lean certify gate failed (1594/3014
+sites Lean-certified)". The two diagnostics were pt_check_directory
+and test_pt_directory_0. Separating the save and open loops made the
+focused Wasm verification pass.
