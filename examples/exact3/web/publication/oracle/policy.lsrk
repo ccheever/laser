@@ -77,6 +77,20 @@ pub fn test_web_publication_embed_transfer() -> bool:
 	let fresh=web_publication_embed_start(options:, embed:, handle: 3, recording: 0, tag: b"x-z", edit census: c)
 	return fresh.phase==1 and fresh.recording==0 and fresh.measure==0 and fresh.transport==0 and c.embed==3
 
+pub fn test_web_publication_failed_full_retry() -> bool:
+	let options=WebBuild(app: 1, destination: 2, development: 0, fragment: 0)
+	var dev=web_dev_session(3)
+	dev.assets=14
+	var job=web_build_dev(options:, edit dev:)
+	var c=web_publication_test_census(refused: 0, regions: 1)
+	let draft=web_publication_test_draft()
+	if web_publication_finish(edit job:, edit census: c, draft:, literal: true, failed: true)!=1: return false
+	if job.reason!=2 or job.cold!=1 or c.asset_cache!=14 or c.regions!=0: return false
+	if web_publication_finish(edit job:, edit census: c, draft:, literal: false, failed: true)!=4: return false
+	if job.inputs!=0 or job.assets!=0 or web_publication_publish(edit job:, success: true): return false
+	if not web_publication_close(edit job:, edit dev:): return false
+	return dev.assets==0 and job.phase==4
+
 pub fn test_web_publication_diagnostics() -> bool:
 	var dst: FixedArray[u8, 256]=fixed_new()
 	var ends: FixedArray[u32, 3]=fixed_new()

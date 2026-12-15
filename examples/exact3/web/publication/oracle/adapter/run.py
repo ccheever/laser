@@ -32,7 +32,17 @@ s=(src/'web/src/build_entry.rs').read_text()
 a=s.index('    if outcome\n')
 b=s.index('    let absent',a)
 s=s[:a]+(here/'summary.rs').read_text()+s[b:]
-install('build_entry.rs',s.replace('use std::collections::BTreeMap;', ''))
+a=s.index('    let layout_warnings = lowered_warnings')
+b=s.index('    #[cfg(test)]',a)
+s=s[:a]+(here/'layout.rs').read_text()+s[b:]
+s=s.replace('options.app.canonicalize()', 'publication_resolve(&options.app)')
+s=s.replace('path.canonicalize()', 'publication_resolve(path)')
+s=s.replace('&mut Path::canonicalize', '&mut publication_resolve')
+s=s.replace('let start = Instant::now();','let start = publication_start();')
+s=s.replace('start.elapsed().as_millis() as u64','publication_end(start)')
+s=s.replace('crate::static_pages::valid_root(id)','publication::web_publication_admit(true,true,id.as_bytes()).unwrap()==0')
+s=s.replace('use std::collections::BTreeMap;', '')
+install('build_entry.rs',s+'\n'+(here/'effects.rs').read_text())
 lib=work/'libpublication.rlib'
 subprocess.run(['rustc','--edition=2021','--crate-type=rlib','--crate-name','publication',
                 work/'publication.rs','-L',work,'-lstatic=publication','-O','-o',lib],check=True)

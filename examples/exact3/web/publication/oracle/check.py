@@ -93,7 +93,7 @@ def main():
     body=prepare(work)
     src.write_text(body)
     if mode=='mutation':
-        replay(body+tests()+vectors.tests(stage)+vectors.bundle_tests(stage)+Path('oracle/policy.lsrk').read_text()+vectors.entries(stage)+policy.tests(stage)+identity.tests(stage)+Path('oracle/identity_bad.lsrk').read_text()+Path('oracle/needle.lsrk').read_text())
+        replay(body+tests()+vectors.tests(stage)+vectors.bundle_tests(stage)+Path('oracle/policy.lsrk').read_text()+vectors.entries(stage)+policy.tests(stage)+identity.tests(stage)+Path('oracle/identity_bad.lsrk').read_text()+Path('oracle/needle.lsrk').read_text()+Path('oracle/effects.lsrk').read_text())
         return
     report['rustc']=run('rustc','--version').strip()
     for target in ['native64','wasm32']:
@@ -130,6 +130,9 @@ def main():
             print(bench)
             Path('baseline.json').write_text(json.dumps(bench,indent=2)+'\n')
             return
+        run('rustc','oracle/effect_compare.rs','--edition=2021','-O','-Awarnings','-L',work,'-lstatic=publication','-o',work/'effect_compare')
+        stage['duration_comparisons']=int(run(work/'effect_compare'))
+        assert stage['duration_comparisons']>=1000000
         stage['generated_script_fragment_pairs']=int(run(work/'strings'))
         assert stage['generated_script_fragment_pairs']==1000000
         stage['generated_tags']=int(run(work/'compare'))
@@ -142,7 +145,7 @@ def main():
         run('rustc',skip/'compare.rs','--edition=2021','-O','-o',skip/'compare')
         run(skip/'compare',reject=True)
         stage['tag_bypass_refused']=True
-    cases=tests()+vectors.tests(stage)+vectors.bundle_tests(stage)+Path('oracle/policy.lsrk').read_text()+vectors.entries(stage)+policy.tests(stage)+identity.tests(stage)+Path('oracle/identity_bad.lsrk').read_text()+Path('oracle/needle.lsrk').read_text()
+    cases=tests()+vectors.tests(stage)+vectors.bundle_tests(stage)+Path('oracle/policy.lsrk').read_text()+vectors.entries(stage)+policy.tests(stage)+identity.tests(stage)+Path('oracle/identity_bad.lsrk').read_text()+Path('oracle/needle.lsrk').read_text()+Path('oracle/effects.lsrk').read_text()
     replay(body+cases)
     if mode=='k': return
     faults=[
@@ -153,6 +156,7 @@ def main():
         ('entry','job.wasm=0','job.wasm=1'),
         ('diagnostics','b"; "','b", "'),
         ('preparation','if launch: flags=flags|256','if launch: flags=flags|512'),
+        ('effects','reply.count>=1000000000','reply.count>1000000000'),
         ('identity','exact-static-web-v1','exact-static-web-v2')]
     for unit,good,bad in faults:
         run('python3','-B','oracle/mutate.py',unit,good,bad)

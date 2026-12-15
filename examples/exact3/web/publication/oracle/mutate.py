@@ -25,6 +25,8 @@ if unit in ('script','fragment'):
         s+=subset(vectors.tests({}),'web_fragment_document')
     else:
         s+=subset(vectors.tests({}).split('pub fn test_web_publication_invalid')[0],'web_publication_script')
+elif unit=='effects':
+    s=read('effects.lsrk')+read('oracle/effects.lsrk')
 elif unit=='identity':
     s=read('identity.lsrk')+script[script.index('fn web_publication_push'):script.index('fn web_publication_put')]
     s+=identity.tests({})+read('oracle/identity_bad.lsrk')
