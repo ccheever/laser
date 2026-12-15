@@ -19,19 +19,21 @@ one destination, empty and non-ASCII keys and repeated classes. The
 fixture includes class sets larger than the two-class mixed exception.
 Index outputs retain the first occurrence in bytewise key and class order.
 
-[Observed] With 34 boundary cases and one facts fixture, all 272 passed
+[Observed] With 35 boundary cases and one facts fixture, all 273 passed
 on native-o3, ASan/UBSan, Pilot and Wasm. The linked Rust harness ran
 one million inputs per entry for dataset names, record destinations,
 site kind and index, line offset, source index, account compiler fix and
-warning ID. It regenerates the expected byte strings, offset and tag
+warning ID. Three more million-input comparisons exercise delta encoding,
+the ordered class index and the live record stream against both original
+Rust maps, including duplicates, stale cache rows and resets. It regenerates the expected byte strings, offset and tag
 choices from the Rust code and standard library on every run. It tests
 malformed UTF-8 for the first two every 256th iteration. This generator
-does not cover full publication, the event wire protocol or all OS paths.
+does not cover full publication, arbitrary malformed event streams or all OS paths.
 
 [Observed] Under the environment pin recorded by the check, both targets
-received 317 approvals out of 461. The 144 residual sites keep runtime
+received 322 approvals out of 475. The 153 residual sites keep runtime
 checks on row extents, caller slices and arithmetic in the private
-tables. Before the session changes there were 289 approvals out of 432.
+tables. The session graph before the new live reader had 317 of 461.
 On this host clang needed the toolchain's rust-lld exposed as wasm-ld
 in scratch. The compiler itself stayed unchanged.
 
@@ -79,10 +81,15 @@ time in the worst case. Rebuilding tables also repeats work the Rust
 publisher does once. The lead accepted WebCensusEmission at the integration merge d4768576f.
 The K consumer validates both byte spans and the destination mask before
 serializing an event. A cache entry from another document can still
-contribute a publication class. Live publication still uses Rust maps.
-Projection directly clears handlers. Activation cache and region
-transactions mutate the maps. Other groups must emit deltas before K
-can be the sole publication owner.
+contribute a publication class. The new adapter intercepts projection resets,
+activation cache extensions and region transactions. Its two byte logs
+retain static class references for Rust snapshot compatibility. K
+indexes them in a private arena and emits the actual stream that feeds
+handler counting and settlement. The remaining Rust maps are boundary
+snapshots for the cache, serialization and direct iteration. Rust also
+owns lifetime and allocation of the backing transport buffers. The
+groups sharing compilation and publication must supply the rest of the
+attempt context before Census can be independently K-owned.
 
 ## Audit and limitations
 
@@ -115,9 +122,9 @@ misses.
 one_handler calls per process, including construction of the owned error
 on both sides. The unchanged Rust method was compiled with rustc -O.
 The other arm used the generated binding and a release K archive.
-Median elapsed time was 15.68 ms for Rust and 15.42 ms for K. Median
-process peaks were 2,300 and 2,316 KiB respectively. K samples ranged
-from 15.33 to 65.06 ms on the shared machine. These samples do not
+Median elapsed time was 5.43 ms for Rust and 15.12 ms for K. Median
+process peaks were 2,300 and 2,312 KiB respectively. K samples ranged
+from 15.11 to 24.76 ms on the shared machine. These samples do not
 establish a speed advantage. Startup is excluded from elapsed
 time and included in RSS. The ABI, allocation and shared host load
 matter at this scale. This result measures only one small method.
@@ -132,11 +139,12 @@ entries and returned early at each one in turn. All 41 omissions failed
 the post-call count. These are call-presence tests with default arguments,
 separate from comparisons of returned values on the real inputs.
 
-[Observed] The merge of 7ed7c602af added web_records_path_end to the
-sibling names module during integration. No declarations used here
-changed. Rebuilding the group's K sources after the merge gave the
-same SHA-256 and Lean counts. The ongoing Cargo integration uses the
-original archive from the start of this run.
+[Observed] The original 91ed8193 run was superseded during the
+mechanism matrix test by compiler 335a4d45. The completed library and
+Duo Lab outputs remain in [superseded.txt](oracle/failures/superseded.txt).
+The new graph uses the records module after its path-end addition,
+the same facts path query and the new K live reader. All fresh runs
+started with the compiler and Lean checker named by the environment.
 
 ## Integrated experiment
 
@@ -175,6 +183,6 @@ mixed ownership prevent a rung 3 claim. The test files remain at rung 0.
 
 [Observed] The repository gate exceeded its 60-second wall budget. Its
 four parts passed separately on the merged tree, including 22 caps tests
-and the check of 2,120 references across 49,064 files. See the
+and the check of 2,169 references across 49,093 files. See the
 [combined timeout output](oracle/failures/repository.txt) and
 [separate results](oracle/failures/repository-parts.txt).
