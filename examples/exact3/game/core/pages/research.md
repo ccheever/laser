@@ -410,3 +410,45 @@ E0433 on page_loans. I added the missing module to that client and
 started a fresh check from the committed game/core archive, with
 LANE and LANE_ROOT unset. The K-only build had already run with
 RUST_TREE unset.
+
+### Clean archive results
+
+The 179-source production join verified and built on native64 and
+Wasm32. Both had 6,248 approved sites and 5,082 residual. The separate
+Store projection uses gc_projection_ in its library and its generated
+FFI. The public symbol sets from nm contained 107 and 10 definitions
+with no overlap. This addresses the duplicate text exports seen by
+the lead on Linux. This run was on macOS.
+
+The expanded decoder comparison applies the same generator to signed
+and Entity sets as well. For the six layouts there were 2,019,370
+accepted prefixes, 2,041,115 end errors, 1,672,526 count errors and
+1,466,989 order errors. All results and all public error bytes matched.
+
+All 17 kmutate reports agree with mutation-sample.tsv. The 14 survivors
+match the entries in mutation-survivors.tsv by file, line, old and
+new expression. The extra earlier block tie remains separate. The
+canonical sweep first accepted three mutations. After extending the
+K replay for sign bias, short output and empty root capacity it refused
+40 of 40. Separate replays of M1, M3 and the two field-start defects
+produced the expected named failures on every arm.
+
+[The retained samples](retained.csv) report ns and requested bytes per
+edit. The before rows use the earlier release overlay. Trial rows use
+the first fixed adapter and clean rows use the final archive. All use
+the same client. Each cell below is a median of three clean trials.
+
+| Initial entries | Rust map ns | Linked map ns | Rust bytes | Linked bytes |
+|---:|---:|---:|---:|---:|
+| 1,000 | 395 | 1,557 | 5,672 | 17,845 |
+| 4,000 | 369 | 1,384 | 5,929 | 21,576 |
+| 16,000 | 542 | 1,274 | 6,476 | 12,366 |
+| 64,000 | 662 | 1,501 | 6,671 | 15,394 |
+
+Pool vector growth can land inside or outside the measured interval.
+The set run excludes the value tree. At 64,000 entries its medians
+were 253 ns stock and 512 ns linked, with 1,941 and 1,344 allocated
+bytes respectively. The client measures process-wide allocation traffic
+while one thread calls the library. Timing includes the dormant
+trace-mode check and depends on machine load. The stock executable ran
+first. No performance win is claimed. Keep the Rust implementation.
