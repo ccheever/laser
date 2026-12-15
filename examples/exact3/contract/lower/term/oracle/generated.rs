@@ -3,9 +3,10 @@
 use super::{Check, Plan, plan_warnings, projection, site, words};
 use exact_plan::{
     Opcode, Stdlib,
+    SlotsId, TypesId,
     asm::{Arg, Asm},
     builder::PlanBuilder,
-    generated::Operand,
+    generated::{Operand, TypeKind},
 };
 use std::cell::RefCell;
 mod k {
@@ -111,7 +112,7 @@ impl Random {
                 Operand::F64 => Arg::F64(self.number()),
                 Operand::Str => Arg::Str(s),
                 Operand::Enum(_) => Arg::Enum((r % 72) as u8),
-                Operand::Idx(_) => Arg::Idx((r % 2) as u32),
+                Operand::Idx(_) => Arg::Idx((r % 10) as u32),
             });
         }
         a.op(op, &args);
@@ -123,6 +124,39 @@ impl Random {
         let text = self.text();
         let s = builder.str(&text);
         let empty = builder.str("");
+        // Half of the plans declare types, list maxima, a record, an option
+        // and slots, so typed reads, fields and record joins are reached.
+        let typed = self.next() & 1 == 0;
+        let mut types: Vec<TypesId> = Vec::new();
+        let mut slots = 0u32;
+        if typed {
+            let number = builder.primitive(TypeKind::Number);
+            let string = builder.primitive(TypeKind::String);
+            let numbers = builder.list(number);
+            let cap = if self.next() & 1 == 0 {
+                None
+            } else {
+                std::num::NonZeroU32::new(self.count())
+            };
+            let strings = builder.list_with_maximum(string, cap);
+            let record = builder.record("R", &[("n", number), ("xs", numbers), ("t", strings)]);
+            // Without any maximum the plan has no list maxima table at all.
+            let most = (self.next() % 600) as u32;
+            let records = builder.list_with_maximum(record, std::num::NonZeroU32::new(most.saturating_sub(300)));
+            let option = builder.option(numbers);
+            types = vec![number, string, numbers, strings, record, records, option];
+            for (name, ty) in [("a", numbers), ("b", strings), ("c", records), ("d", number)] {
+                let mut init = Asm::new();
+                if ty == number {
+                    init.number(self.number());
+                } else {
+                    init.list(0);
+                }
+                let code = builder.code(init);
+                builder.slot(name, ty, code);
+                slots += 1;
+            }
+        }
         let ops = [
             Opcode::Sub,
             Opcode::Mul,
@@ -141,7 +175,7 @@ impl Random {
             Stdlib::Split,
         ];
         for _ in 0..1 + self.next() % 10 {
-            match self.next() % 31 {
+            match self.next() % 40 {
                 0..=3 => {
                     a.number(self.number());
                 }
@@ -248,6 +282,40 @@ impl Random {
                 }
                 27 => {
                     a.str(s);
+                }
+                31..=34 if typed => {
+                    a.load_slot(SlotsId((self.next() % slots as u64) as u32));
+                    match self.next() % 4 {
+                        0 => {
+                            a.call(Stdlib::Length).call(Stdlib::Range);
+                        }
+                        1 => {
+                            let end = a.label();
+                            a.each_item(Opcode::Map, end).load_local(0).place(end);
+                        }
+                        2 => {
+                            a.simple(Opcode::Unwrap);
+                        }
+                        _ => {}
+                    }
+                }
+                35..=36 if typed => {
+                    a.number(self.number())
+                        .list(self.next() as u32 % 3)
+                        .str(s)
+                        .list(1)
+                        .record(types[4]);
+                    if self.next() & 1 == 0 {
+                        a.field((self.next() % 4) as u16);
+                    }
+                }
+                37 if typed => {
+                    a.load_slot(SlotsId(2));
+                    let end = a.label();
+                    a.each_item(Opcode::Map, end)
+                        .load_local(0)
+                        .field((self.next() % 3) as u16)
+                        .place(end);
                 }
                 _ => self.raw(&mut a, s),
             }
