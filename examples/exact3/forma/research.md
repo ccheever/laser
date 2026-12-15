@@ -162,3 +162,21 @@ An explicit native64 or wasm32 target still requires one file. The
 combined build uses the same flattened providers for target verification,
 mutation replay and ABI generation. It checks for duplicate definitions
 and absent Forma helpers before invoking the compiler.
+
+## Condition keys and names
+
+The lead's expanded core begins with four private syntax helpers.
+The stock pairs on either side may be in any order. Equal lengths
+and equal sets suffice, even with different numbers of repetitions.
+K sorts borrowed indices by key, value and position with a heap,
+compares runs of equal pairs and publishes the stable order on request.
+Rust lends a flattened UTF-8 buffer and three offsets per pair. The
+extra copies matter for short conditions. No speedup was measured.
+
+All 63 rows passed the three arms and Wasm. Scoped mutations were
+necessary after the new file also matched the first dotted-name edit.
+The original check stopped at `AssertionError: dotted`. Each mutation
+now identifies one module and still must match exactly once there.
+All 48 mutations were rejected, and both integrated suites retained
+their 279 and 205 passes with three upstream ignores. The parser and
+formatter were still Rust at this checkpoint.

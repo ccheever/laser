@@ -12,11 +12,11 @@
       "$LASER build $LANE_ROOT/scratch/forma/forma.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/forma/abi --static-lib $LANE_ROOT/scratch/forma/abi/libforma.a --json"
     ],
     "native_modules": 7,
-    "sha256": "c995abac9b7b569d66fe05ffd154db44022cf05b634fa567f36d8f4ed76af904",
+    "sha256": "4d900b7768b7c31b6815db4a9e51d05a5c4c0292637b4179296e186d515fb5ce",
     "native64": {
-      "approved": 147,
-      "residual": 71,
-      "functions": 36
+      "approved": 198,
+      "residual": 107,
+      "functions": 44
     }
   },
   "rung2": {
@@ -25,6 +25,7 @@
       "cd $LANE_ROOT/scratch/forma/stock && CARGO_PROFILE_RELEASE_LTO=off cargo run --offline --locked --release --target-dir $LANE_ROOT/scratch/target -p exact-forma --example selectors",
       "cd $LANE_ROOT/scratch/forma/stock && CARGO_PROFILE_RELEASE_LTO=off cargo run --offline --locked --release --target-dir $LANE_ROOT/scratch/target -p exact-forma --example lex",
       "cd $LANE_ROOT/scratch/forma/stock && CARGO_PROFILE_RELEASE_LTO=off cargo run --offline --locked --release --target-dir $LANE_ROOT/scratch/target -p exact-forma --example budget",
+      "cd $LANE_ROOT/scratch/forma/stock && CARGO_PROFILE_RELEASE_LTO=off cargo run --offline --locked --release --target-dir $LANE_ROOT/scratch/target -p exact-forma --example conditions",
       "$LASER test $LANE_ROOT/scratch/forma/replay.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/forma/initial_digit.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/forma/empty_segment.lsrk --json",
@@ -69,20 +70,25 @@
       "$LASER test $LANE_ROOT/scratch/forma/json_keys.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/forma/json_members.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/forma/json_charge.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/forma/tree_error.lsrk --json"
+      "$LASER test $LANE_ROOT/scratch/forma/tree_error.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/role_prefix.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/param_file.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/stable_key.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/same_conds.lsrk --json"
     ],
     "vectors": {
       "names": 716,
       "selectors": 81,
       "lex": 739,
-      "budget": 273
+      "budget": 273,
+      "conditions": 63
     },
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 7,
+    "passed": 8,
     "refused": [
       "initial_digit",
       "empty_segment",
@@ -127,7 +133,11 @@
       "json_keys",
       "json_members",
       "json_charge",
-      "tree_error"
+      "tree_error",
+      "role_prefix",
+      "param_file",
+      "stable_key",
+      "same_conds"
     ]
   },
   "wasm32": {
@@ -138,12 +148,12 @@
       "node $LANE_ROOT/laser/examples/exact3/forma/oracle/wasm.mjs $LANE_ROOT/scratch/forma/replay.wasm"
     ],
     "wasm32": {
-      "approved": 147,
-      "residual": 71,
-      "functions": 36
+      "approved": 198,
+      "residual": 107,
+      "functions": 44
     },
-    "forma_bytes": 14234,
-    "replay_bytes": 276116,
+    "forma_bytes": 17382,
+    "replay_bytes": 286184,
     "tests": [
       "laser_test_forma_names",
       "laser_test_forma_subsets",
@@ -151,7 +161,8 @@
       "laser_test_forma_lex",
       "laser_test_forma_lex_loans",
       "laser_test_forma_work",
-      "laser_test_forma_work_misuse"
+      "laser_test_forma_work_misuse",
+      "laser_test_forma_conditions"
     ]
   },
   "rung3": {
@@ -177,6 +188,14 @@
         }
       }
     },
+    "partial": {
+      "syntax.rs": [
+        "param_name",
+        "role_spelling",
+        "same_conds",
+        "conds_key"
+      ]
+    },
     "bypassed": [
       "selectors.rs",
       "lex.rs",
@@ -188,5 +207,26 @@
       "cd $LANE_ROOT/scratch/forma/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$LANE_ROOT/scratch/forma/abi cargo test --offline --locked --release --target-dir $LANE_ROOT/scratch/target/integrated --no-fail-fast -p exact-forma -- --test-threads=4",
       "cd $LANE_ROOT/scratch/forma/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$LANE_ROOT/scratch/forma/abi cargo test --offline --locked --release --target-dir $LANE_ROOT/scratch/target/integrated --no-fail-fast -p contract-lower -- --test-threads=4"
     ]
+  },
+  "combined": {
+    "commands": [
+      "$LASER check $LANE_ROOT/scratch/forma/combined/records/app.lsrk --json",
+      "$LASER run $LANE_ROOT/scratch/forma/combined/records/app.lsrk --entry main --release",
+      "$LASER verify $LANE_ROOT/scratch/forma/combined/combined.lsrk --target=native64 --lean --json",
+      "$LASER build $LANE_ROOT/scratch/forma/combined/combined.lsrk --release --lean --static-lib $LANE_ROOT/scratch/forma/combined/libcombined.a --json"
+    ],
+    "groups": {},
+    "failures": [],
+    "sibling_imports": {
+      "records": 104,
+      "fields": 377,
+      "consumers": 2
+    },
+    "sha256": "4d900b7768b7c31b6815db4a9e51d05a5c4c0292637b4179296e186d515fb5ce",
+    "native64": {
+      "approved": 198,
+      "residual": 107,
+      "functions": 44
+    }
   }
 }

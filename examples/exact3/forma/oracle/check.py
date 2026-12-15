@@ -142,7 +142,7 @@ def library():
     number = Path("vendor/base/number.lsrk").read_text()
     digits = number[number.index("@export_abi\npub fn base_digits"):number.index("// Compare numerator plus upper margin")]
     parts = [schema, utf, digits]
-    for entry in ["name", "selectors", "lex", "budget"]:
+    for entry in ["name", "selectors", "lex", "budget", "conditions"]:
         module = Path(f"core/{entry}.lsrk").read_text()
         parts.append(re.sub(r"(?m)^from .*\n", "", module))
     body = "\n".join(parts) + "\n"
@@ -179,7 +179,7 @@ def vectors(stock):
     stage["vectors"] = {"names": len(rows)}
     data = b"".join(struct.pack("<I", len(row)-1)+row for row in rows)
     tests = blob("NAMES", data) + (oracle / "name.lsrk").read_text()
-    for entry, key in [("selectors", "PICKS"), ("lex", "LEX"), ("budget", "WORK")]:
+    for entry, key in [("selectors", "PICKS"), ("lex", "LEX"), ("budget", "WORK"), ("conditions", "CONDS")]:
         write(stock / f"forma/examples/{entry}.rs", (oracle / f"{entry}.rs").read_text())
         raw = cargo(stock, "run", "-p", "exact-forma", "--example", entry)
         assert raw and raw == (oracle / f"{entry}.txt").read_text(), entry+" drift"
@@ -194,10 +194,11 @@ def replay(body, tests):
     result = json.loads(run(laser, "test", src, "--json"))
     assert result["ok"] and result["arms"] == arms and result["passed"] > 0
     stage.update(arms=arms, passed=result["passed"], refused=[])
-    for label, before, after in csv.reader(open(oracle / "mutations.tsv"), delimiter="\t"):
-        assert body.count(before) == 1 and before != after, label
+    for module, label, before, after in csv.reader(open(oracle / "mutations.tsv"), delimiter="\t"):
+        src = re.sub(r"(?m)^from .*\n", "", Path(f"core/{module}.lsrk").read_text())
+        assert body.count(src) == 1 and src.count(before) == 1 and before != after, label
         mutant = work / (label + ".lsrk")
-        write(mutant, body.replace(before, after) + tests)
+        write(mutant, body.replace(src, src.replace(before, after)) + tests)
         result = json.loads(run(laser, "test", mutant, "--json", reject=True))
         assert result["arms"] == arms and result["failed"] and not result["ok"], result
         stage["refused"].append(label)
@@ -282,6 +283,12 @@ def integrate(stock):
     code = budget.read_text()
     write(budget, (oracle / "adapter/budget.rs").read_text() + (oracle / "project.rs").read_text()
           + constants + code[code.index("#[cfg(test)]"):])
+    syntax = src / "syntax.rs"
+    text = syntax.read_text()
+    write(syntax, text[:text.index("/// A param's name as the")]
+          + (oracle / "adapter/conditions.rs").read_text()
+          + text[text.index("/// A block's lines, one entry"):])
+    stage["partial"] = {"syntax.rs": ["param_name", "role_spelling", "same_conds", "conds_key"]}
     for base in ["forma", "contract/lower"]:
         for path in (rust / base / "tests").rglob("*"):
             if path.is_file():
