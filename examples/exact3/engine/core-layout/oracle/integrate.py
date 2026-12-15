@@ -74,7 +74,7 @@ text=substitute(text,"                let start = edit.compared;","            l
             }
 """)
 save("text_edit.rs",text)
-for name in ["engine/core-layout","engine/core-plan","engine/core-http"]:
+for name in ["engine/core-layout","engine/core-plan","engine/core-http","engine/core-cost"]:
     for path in (rust/name/"tests").rglob("*"):
         if path.is_file():
             assert (tree/path.relative_to(rust)).read_bytes()==path.read_bytes()
@@ -82,7 +82,9 @@ for name in ["engine/core-layout","engine/core-plan","engine/core-http"]:
 shutil.copyfile(work/"abi/libcl_abi.rlib",work/"linked/libcl_abi.rlib")
 os.environ["RUSTC_WORKSPACE_WRAPPER"]=str(adapter/"rustc")
 results={}
-for package in ["exact-core-layout","exact-core-http","exact-core-plan"]:
+for package in ["exact-core-layout","exact-core-http","exact-core-plan","exact-core-cost"]:
+    if package=="exact-core-cost":
+        os.environ["RUSTDOCFLAGS"]="-Ldependency="+str(work/"linked")
     cmd=["cargo","test","--offline","--locked","--no-fail-fast","-p",package]
     print(" ".join(cmd),file=sys.stderr,flush=True)
     path=work/(package+".log")

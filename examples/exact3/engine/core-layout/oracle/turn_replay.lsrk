@@ -21,13 +21,22 @@ fn cl_turn_cases(op: u32, src: Slice[u32], edit dst: Slice[u32]) -> u32:
 	if op==12:
 		let count=src[0]
 		var promoted: u32=0
-		var retained=count
+		if count>150: return 1
+		var tree: FixedArray[u64, 3664]=fixed_new()
+		var heap: FixedArray[u64, 810]=fixed_new()
+		heap[19]=660
+		// Keep one poll of child slots resident in the Wasm stack window.
+		for j in 0..<count: heap[660+j]=as_u64(j%64+1)
+		var saved=LaRemovedNode(key: LaNodeKey(index: 0, generation: 0), row: 2, ordinal: 0, parent_epoch: 0, progress: 0, count:)
 		let rounds=dst.len/2
 		for i in 0..<rounds:
-			// layout/api's tree orphans at most 64 children per poll.
-			if retained>64: retained-=64
-			else: retained=0
-			promoted+=cl_orphans(removed: retained==0, left: count-promoted)
+			if saved.progress<count:
+				for j in 0..<64: tree[la_tree_row(j+1)+2]=1
+				let batch=la_simple_tree_orphan_children(edit m: tree.as_mut_slice(), edit h: heap.as_mut_slice(), edit saved:)
+				if batch.count==0: return 2
+				for j in 0..<batch.count:
+					if tree[la_tree_row(j+1)+2]!=0: return 3
+			promoted+=cl_orphans(removed: saved.progress==count, left: count-promoted)
 			dst[i*2]=0
 			if promoted==count: dst[i*2]=1
 			dst[i*2+1]=promoted
@@ -77,10 +86,20 @@ pub fn test_cl_turn_guards() -> bool:
 	if cl_drain_undo(count: 1, remaining: 1, spent: 0, edit result: small.as_mut_slice()): return false
 	if cl_root_meta(space: true, viewport: true, width: 3, height: 4, slot: 1, generation: 1, edit words: small.as_mut_slice())!=4: return false
 	if cl_delta_frame(participates: true, edit frame: small.as_mut_slice()): return false
+	var exact: FixedArray[u32, 3]=fixed_new()
+	if cl_undo_cursor(full: 0, last: 0, op: 1, edit result: exact.as_mut_slice())!=0: return false
+	if not cl_drain_undo(count: 1, remaining: 1, spent: 0, edit result: exact.as_mut_slice()): return false
 	var dst: FixedArray[u32, 6]=fixed_new()
+	if not cl_drain_undo(count: 31, remaining: 2, spent: 0, edit result: dst.as_mut_slice()): return false
+	if dst[0]!=31 or dst[1]!=1: return false
+	if not cl_drain_undo(count: 33, remaining: 1, spent: 0, edit result: dst.as_mut_slice()): return false
+	if dst[0]!=32: return false
+	if not cl_drain_undo(count: 65, remaining: 2, spent: 0, edit result: dst.as_mut_slice()): return false
+	if dst[0]!=64: return false
 	dst[3]=4294967295
 	if cl_delta_frame(participates: true, edit frame: dst.as_mut_slice()): return false
 	if cl_undo_cursor(full: 1, last: 65, op: 0, edit result: dst.as_mut_slice())!=4: return false
+	if cl_undo_cursor(full: 67108863, last: 64, op: 1, edit result: dst.as_mut_slice())!=4: return false
 	if cl_undo_cursor(full: 67108863, last: 63, op: 1, edit result: dst.as_mut_slice())!=4: return false
 	if cl_undo_cursor(full: 0, last: 0, op: 4, edit result: dst.as_mut_slice())!=4: return false
 	if cl_select_width(minimum: 0, widest: 2147481088)!=2147483647: return false

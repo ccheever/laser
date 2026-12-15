@@ -1,5 +1,6 @@
 """Build outside the source tree. No production K is generated from Rust."""
 import collections
+from tree import orphan_source
 import hashlib
 import json
 import os
@@ -46,6 +47,7 @@ production = join(["vendor/layout/api/shared.lsrk", "types.lsrk", "templates.lsr
     "vendor/layout/api/core/budget.lsrk","lib.lsrk","undo.lsrk","unmount.lsrk","state.lsrk",
     "convert.lsrk","leaf/reservation.lsrk","leaf/select.lsrk","observations.lsrk","flush.lsrk"])
 (work/"cl.lsrk").write_text(production)
+rustc = run("rustc","--version").strip()
 proof = {}
 for target in ("native64", "wasm32"):
     output = run(laser,"verify","cl.lsrk","--target="+target,"--lean")
@@ -102,7 +104,7 @@ vectors = run(exe)
 (work/"vectors.txt").write_text(vectors)
 if (root/"oracle/vectors.txt").read_text()!=vectors:
     raise SystemExit("oracle changed, inspect $work/vectors.txt")
-suite=production+"\n"+join(["oracle/text_replay.lsrk","oracle/turn_replay.lsrk","oracle/replay.lsrk"])
+suite=production+"\n"+orphan_source()+join(["oracle/text_replay.lsrk","oracle/turn_replay.lsrk","oracle/replay.lsrk"])
 common=suite
 cases=collections.defaultdict(list)
 counts=collections.Counter()
@@ -136,11 +138,12 @@ for line in (root/"oracle/mutations.txt").read_text().splitlines():
     mutations[name]=bad["failed"]
     print(name,bad["failed"],file=sys.stderr)
 del tests["elapsed_ms"]
-result=dict(rust=env["EXACT3_PIN"],laser=env["K_PIN"],host=platform.platform(),
+result=dict(rust=env["EXACT3_PIN"],laser=env["K_PIN"],rustc=rustc,host=platform.platform(),
             k_sha256=hashlib.sha256(production.encode()).hexdigest(),
             rungs={"1":dict(commands=commands["1"],lean=proof),
                    "2":dict(commands=dict(collections.Counter(commands["2"])),vectors=counts,tests=tests,
-                            wasm=wasm,mutants_failed_cases=mutations),
+                            wasm=wasm,replay_sha256=hashlib.sha256(suite.encode()).hexdigest(),
+                            rejected_mutations=list(mutations)),
                    "3":dict(commands=[],passed=0)})
 (root/"evidence.json").write_text(json.dumps(result,indent=2)+"\n")
 print(tests,proof,counts,wasm,len(mutations))
