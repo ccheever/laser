@@ -1,0 +1,129 @@
+// The caller lends the selected line and item. A line uses 23 words,
+// including the two halves of each running sum and the CSS growth prefix.
+fn fx_read_long(d: Slice[u32], at: u32) -> i64:
+	return as_i64(as_u64(d[at])|(as_u64(d[at+1])<<32))
+
+fn fx_write_long(edit q: Slice[u32], at: u32, value: i64) -> void:
+	q[at]=as_u32(value)
+	q[at+1]=as_u32(as_u64(value)>>32)
+
+fn fx_baseline_eligible(c,m: Slice[u32]) -> bool:
+	if m[40]!=LA_ALIGN_ITEMS_BASELINE and m[40]!=LA_ALIGN_ITEMS_LAST_BASELINE: return false
+	let sides=fx_sides(axis: 1-c[7], mode: c[0], reverse: c[8])
+	return not fx_has(mask: m[38], axis: as_u32(sides.x)) and not fx_has(mask: m[38], axis: as_u32(sides.y))
+
+fn fx_line_add(d: Slice[u32], edit q: Slice[u32]) -> void:
+	let c=d.tail(33)
+	let m=d.tail(90)
+	let a=c[7]
+	let edge=as_i32(m[8+m[33]])
+	let high=lu_sub(a: fx_item_limit(m:, at: 14, a: m[33]), b: edge)
+	let t=fx_target(base: as_i32(m[43]), low: as_i32(m[45]), high:, grow: d[150], shrink: d[151])
+	let extras=fx_item_margin(c:, m:, a:)+as_i64(edge)
+	let outer=extras+as_i64(fx_hypothetical(t))
+	var gap=as_i64(as_i32(c[10+a]))
+	var limit: FixedArray[u32, 2]=fixed_new()
+	let _=fx_layout_wrap_limit(m: d, tag: d[148], offer: d[149], edit q: limit.as_mut_slice())
+	let sum=fx_read_long(d: d.tail(64), at: 2)
+	q[23]=d[50]
+	q[24]=d[49]
+	if d[49]==0 or (d[147]!=LA_FLEX_WRAP_NOWRAP and limit[0]!=0 and sum+gap+outer>as_i64(as_i32(limit[1]))):
+		if d[49]!=0: q[23]=as_u32(fx_larger(a: as_i32(d[50]), b: fx_unit(sum)))
+		q[24]=d[49]+1
+		for j in 0..<23: q[j]=0
+		q[0]=d[51]
+		q[1]=d[51]
+	if q[0]==q[1]: gap=0
+	q[1]=q[1]+1
+	let hyp=fx_read_long(d: q, at: 2)+gap+outer
+	let total=fx_read_long(d: q, at: 4)+gap+extras
+	let _=fx_write_long(edit q:, at: 2, value: hyp)
+	let _=fx_write_long(edit q:, at: 4, value: total)
+	var bases: FixedArray[u64, 4]=fixed_new()
+	for j in 0..<3: bases[j]=as_u64(fx_read_long(d: q, at: 6+2*j))
+	bases[3]=as_u64(q[12])
+	let _=fx_bases_add(edit bases: bases.as_mut_slice(), node: as_u64(fx_read_long(d:, at: 145)), base: t.base, grow: t.grow, shrink: t.shrink)
+	for j in 0..<3:
+		let _=fx_write_long(edit q:, at: 6+2*j, value: as_i64(bases[j]))
+	q[12]=as_u32(bases[3])
+	let sides=fx_sides(axis: a, mode: c[0], reverse: c[8])
+	q[21]=q[21]+((m[38]>>as_u32(sides.x))&1)+((m[38]>>as_u32(sides.y))&1)
+	if fx_baseline_eligible(c:, m:): q[22]=1
+	q[25]=as_u32(t.base)
+	q[26]=as_u32(t.low)
+	q[27]=as_u32(t.high)
+	q[28]=t.grow
+	q[29]=t.shrink
+	q[30]=q[8]
+	q[31]=q[9]
+	q[32]=d[51]+1
+
+fn fx_line_cross(d: Slice[u32], edit q: Slice[u32]) -> void:
+	let c=d.tail(33)
+	let b=1-c[7]
+	var item: FixedArray[u32, 55]=fixed_new()
+	for j in 0..<55: item[j]=d[90+j]
+	let natural=as_i32(d[148+fx_physical(axis: b, mode: c[0])])
+	item[49]=as_u32(natural)
+	let m=item.as_slice()
+	let pair=fx_sides(axis: b, mode: c[0], reverse: c[8])
+	let before=as_i32(m[34+as_u32(pair.x)])
+	let after=as_i32(m[34+as_u32(pair.y)])
+	let outer=lu_add(a: lu_add(a: natural, b: before), b: after)
+	q[13]=as_u32(fx_larger(a: as_i32(q[13]), b: outer))
+	q[23]=as_u32(d[61]!=0 and (b!=1 or d[147]!=LA_HEIGHT_PROOF_UNPROVED))
+	q[24]=as_u32(natural)
+	q[25]=m[50]
+	if fx_baseline_eligible(c:, m:):
+		let baseline=fx_cross_baseline(c:, m:, x: d.tail(150))
+		q[25]=as_u32(baseline)
+		q[29]=1
+		let reversed=c[7]==1 and fx_vertical(c[0]) and c[1]==1
+		let last=as_u32((m[40]==LA_ALIGN_ITEMS_LAST_BASELINE)!=reversed)
+		let at=14+2*last
+		var ascent=lu_add(a: baseline, b: before)
+		var descent=lu_add(a: lu_sub(a: natural, b: baseline), b: after)
+		if fx_has(mask: q[18], axis: last):
+			ascent=fx_larger(a: as_i32(q[at]), b: ascent)
+			descent=fx_larger(a: as_i32(q[at+1]), b: descent)
+		q[at]=as_u32(ascent)
+		q[at+1]=as_u32(descent)
+		q[18]=q[18]|(1<<last)
+	let _=fx_write_long(edit q:, at: 19, value: fx_read_long(d:, at: 83)+as_i64(as_i32(d[154])))
+	q[26]=d[48]+1
+	q[27]=FX_CROSS
+	q[28]=d[155]
+
+fn fx_line_pack(d: Slice[u32], edit q: Slice[u32]) -> void:
+	let b=1-d[26]
+	let free=as_i64(as_i32(d[46]))-fx_read_long(d:, at: 52)
+	let n=d[49]
+	let i=d[47]
+	let reverse=fx_has(mask: d[28], axis: b)
+	let cursor=fx_read_long(d:, at: 56)
+	var pos=cursor
+	if d[148]==LA_FLEX_WRAP_NOWRAP: q[13]=d[46]
+	else if (d[147]==LA_ALIGN_CONTENT_STRETCH or d[147]==LA_ALIGN_CONTENT_NORMAL) and free>0:
+		let share=fx_share_prefix(free:, index: i+1, count: n, reverse:)-fx_share_prefix(free:, index: i, count: n, reverse:)
+		q[13]=as_u32(lu_add(a: as_i32(q[13]), b: fx_unit(share)))
+	else:
+		let pack=fx_lines(keyword: d[147], reverse:)
+		pos=pos+fx_before(pack:, index: i, count: n, free:)
+	let _=fx_write_long(edit q:, at: 23, value: pos)
+	let next=cursor+as_i64(as_i32(q[13]))+as_i64(as_i32(d[29+b]))
+	let _=fx_write_long(edit q:, at: 25, value: next)
+	q[30]=q[0]
+	q[31]=FX_PLACE
+
+@export_abi
+fn fx_layout_line(op: u32, d: Slice[u32], edit q: Slice[u32]) -> void:
+	facets no_gc
+	requires d.len>=156 and q.len>=33
+	for j in 0..<23: q[j]=d[64+j]
+	for j in 23..<33: q[j]=0
+	if op==19:
+		let _=fx_line_add(d:, edit q:)
+	else if op==20:
+		let _=fx_line_cross(d:, edit q:)
+	else if op==21:
+		let _=fx_line_pack(d:, edit q:)

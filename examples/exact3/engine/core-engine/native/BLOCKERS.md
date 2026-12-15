@@ -38,11 +38,13 @@ before the adapter is installed. No K file would reproduce E0063.
 
 ## Friction
 
-* Cross-file loans of records and edit slices required building a single
+* The initial cross-file loans of records and slices required a single
   source and normalizing indentation in scratch. The generated adapter
   uses e.g. `ce_dialog_entry(a: Slice[u32],pool: Slice[u8],links: u32,edit entry: Slice[u32]) -> u32`.
   I wanted to import a function taking a typed borrowed row and returning
   a typed result on native and Wasm, with no positional unpacking.
+  Update 3 supports record arguments and results. The group still joins
+  its private helpers and vendor calls for the lead assembly.
 * Reusing a text pool requires explicit handles and overflow checks.
   I wrote `pool.tail(h+4).take(pool.read_u32_le(h))` after checking
   the descriptor. I wanted a checked view transferable between helper
@@ -58,8 +60,8 @@ The combined assembly rejected a two-space function after tab-indented
 sources with `K line 3481: mixed indentation. Use one tab or two spaces
 per level throughout the file`. The native join now uses five tab-indented
 location excerpts. I wanted the compiler to accept each dependency's
-own indentation. The lead's older common.lsrk still conflates a short
-output with absence. See NOTES.md for the coordinated schema update.
+own indentation. The lead now supplies distinct short-write and absence
+results. The provisional declaration is gone.
 
 ### Nested replay loop on Wasm
 
@@ -88,7 +90,7 @@ PYTHON
 ```
 
 ```text
-child_order.ce_native_order_repro (function 50), declared on K line 1128: Lean cutpoint check failed. Function not proved.
+child_order.ce_native_order_repro (function 59), declared on K line 1184: Lean cutpoint check failed. Function not proved. See loops on K lines 1193, 1197, 1203.
 ```
 
 Passing start and length into ce_native_check_children and checking the
@@ -150,53 +152,9 @@ test result: FAILED. 10 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out;
 
 ## Combined source
 
-The native group and the lead's paint and engine sources compile together.
-The separate fields join passes too. Across the landed groups at d45a2a5d3,
-`laser verify --target=native64 --lean --json` reports the same 41 distinct
-diagnostics with and without native. I compared the sets of message
-strings after assembling both manifests with the lead's combined.py.
-No other group was edited.
-
-```text
-argument `id` of `ce_lower`: expected `u64`, found `MutSlice[u64]`
-argument `rows` of `ce_lower`: expected `Slice[u64]`, found `Slice[u8]`
-integer literal 9223372036854775808 does not fit `u32`
-named argument `s:` does not match parameter `rows` of `ce_lower` (possible swapped arguments!)
-named argument `steps:` does not match parameter `id` of `ce_lower` (possible swapped arguments!)
-parameter mode mismatch for `id` of `ce_lower`: passed `InOut`, expected `In`
-unknown K function `base_floor`
-unknown K function `base_fnv64`
-unknown K function `base_quote`
-unknown K function `base_round`
-unknown K function `base_sha256`
-unknown K function `ce_instruction`
-unknown K function `md_blocks`
-unknown K function `md_figures`
-unknown K function `md_flatten`
-unknown K function `md_init`
-unknown K function `md_style`
-unknown K function `num_format`
-unknown K function `num_parse_f64`
-unknown K function `pa_bool`
-unknown K function `pa_byte`
-unknown K function `pa_eq`
-unknown K function `pa_field`
-unknown K function `pa_find`
-unknown K function `pa_number`
-unknown K function `pa_string`
-unknown K function `pa_value_bytes`
-unknown K function `pa_word`
-unknown K function `pa_zero`
-unknown K function `sc_image_edges`
-unknown K function `sc_unpack`
-unknown K function `scene_effect_wire`
-unknown K function `scene_finite`
-unknown K function `scene_put32`
-unknown K function `stdlib_iso_day`
-unknown identifier `MD_ERR`
-unknown identifier `MD_NP`
-unknown identifier `MD_PIECE`
-unknown identifier `MD_PS`
-unknown identifier `PA_FULL`
-unknown identifier `STDLIB_INVALID`
-```
+The earlier shared assembly errors have cleared. At aa1a78cb3 the
+lead's combined.assemble selected 98 files including the native group.
+The 19,250-line assembly passed laser check with zero diagnostics.
+Native64 Lean verification approved 6,684 of 14,062 sites and retained
+7,378 runtime checks.
+See AUDIT-RESPONSE.md for the cross-group coverage and schema changes.

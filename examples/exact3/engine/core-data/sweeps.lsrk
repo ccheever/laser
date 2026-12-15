@@ -103,16 +103,23 @@ pub fn cd_order(table, bindings, pages, failures, reads: Slice[u32], slots, muta
 		if not roots.push(CdRoot(kind: table[p], index: table[p+1], cell: table[p+2], first: table[p+3], count: table[p+4], join_first: table[p+5], join_count: table[p+6], after_alias: table[p+7]!=0, family: table[p+8]!=CD_NONE, appends: table[p+8]>table[p+9])): return false
 	return cd_sweep_order(roots:, bindings:, pages:, failures:, reads:, slots:, mutations:, edit edits:)
 
-// Request root reads only after two growing families and a nonempty join.
+// Each candidate carries lengths then the actual join cells. Local
+// slots cannot have a root producer and must never trigger a callback.
 @export_abi
-pub fn cd_need_roots(candidates: Slice[u32]) -> bool:
-	if candidates.len%3!=0: return false
+pub fn cd_need_roots(candidates: Slice[u64], slots: u64) -> bool:
+	facets fuel
 	var adding: u32=0
 	var joined=false
-	let count=candidates.len/3
-	for i in 0..<count:
-		let p=i*3
-		if candidates[p]>candidates[p+1]:
+	var p: u32=0
+	while p<candidates.len:
+		if candidates.len-p<3: return false
+		let grows=candidates[p]>candidates[p+1]
+		let n=candidates[p+2]
+		p+=3
+		if n>as_u64(candidates.len-p): return false
+		if grows:
 			adding+=1
-			if candidates[p+2]!=0: joined=true
+			for j in 0..<as_u32(n):
+				if candidates[p+j]>=slots: joined=true
+		p+=as_u32(n)
 	return adding>=2 and joined

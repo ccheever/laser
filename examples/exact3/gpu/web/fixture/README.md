@@ -8,7 +8,7 @@ Coverage lists what has been implemented.
 | Rust | K | Owner |
 |---|---|---|
 | scene(g) | wf_scene | K selects surface 0, side 256 and slot 0 |
-| scene_at(g, surface, size, slot) | wf_scene_at | K builds the frame arena, layouts and draw sequence |
+| scene_at(g, surface, size, slot) | wf_scene_at, wf_scene_wrapping | K builds the frame arena, layouts and draw sequence |
 | case(g, kind, k) | wf_case | K selects the variant, upload size and refusal |
 | replies main | wf_file | K produces schema then hex corpus, host writes the two files |
 

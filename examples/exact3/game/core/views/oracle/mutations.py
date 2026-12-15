@@ -7,6 +7,20 @@ from pathlib import Path
 import re
 
 faults = [
+    ("gc_lens_validate", "if not gc_views_finite(shift.x):",
+     "if not gc_views_finite(shift.x) and gc_views_finite(shift.y):", "lens_384"),
+    ("gc_lens_validate", "lens.fov_y<=zero",
+     "(lens.fov_y<=zero and lens.near>zero)", "lens_384"),
+    ("gc_views_restore", "id!=target", "id!=target and same_history", "rig_24"),
+    ("gc_views_restore", "if not same_history:", "if not same_history and configured<=now:", "rig_24"),
+    ("gc_kept_view_transfer", "if reason!=0: return reason",
+     "if reason!=0 and gc_views_same_save(saved:, other:): return reason", "rig_24"),
+    ("gc_sim_copy_audit", "live>0: return 8", "live>=0: return 8", "audit_64"),
+    ("gc_sim_copy_audit", "allocated>=4 and live>0: return 8", "true: return 8", "audit_64"),
+    ("gc_views_capacity_fits", "cross<=", "cross<", "audit_64"),
+    ("gc_views_findings", "pages>=4", "pages>4", "findings_0"),
+    ("gc_view_lit", "return true", "return false", "scene"),
+    ("gc_views_anchor_find", "first>used", "first>=used", "anchor_admission"),
     ("gc_views_readers", "last or not only_last", "last and not only_last", "around_readers"),
     ("gc_views_same_save", "saved.eq_at(0,other)", "true", "bytes"),
     ("gc_views_anchor_find", "names.eq_at(first,name)", "true", "bytes"),
@@ -20,7 +34,7 @@ faults = [
     ('gc_views_same_key', 'x.x!=y.x or', 'x.x!=y.x and', 'key_fields'),
     # target, original, replacement, failing test suffix
     ('gc_views_pixels', 'scale+half', 'scale-half', 'pixels_0'),
-    ('gc_sim_copy_audit', 'allocated>=4', 'allocated>4', 'audit_0'),
+    ('gc_sim_copy_audit', 'allocated>=4 and live>0 and', 'allocated>4 and live>0 and', 'audit_0'),
     ('gc_sim_advance_around', 'op==GC_VIEWS_BEFORE and proceed',
      'op==GC_VIEWS_BEFORE or proceed', 'around_0'),
     ('gc_lens_validate', 'lens.height<=zero', 'lens.height<zero', 'lens_0'),

@@ -475,4 +475,206 @@ fn main() {
     plain_values();
     strings();
     envelopes();
+    pins();
+    error_order();
+    overflow();
+}
+
+fn pins() {
+    let mut r = Rng(SEED);
+    let mut count = Count::default();
+    let mut data = Vec::new();
+    for i in 0..RUNS {
+        data.clear();
+        let n = match i {
+            0..=130 => i,
+            131 => 65536,
+            _ => r.at(100),
+        };
+        data.extend((0..n).map(|_| r.byte()));
+        let mut expected = exact_gpu_manifest::sha256(&data);
+        if i % 2 != 0 {
+            expected[r.at(32)] ^= 1;
+        }
+        let ok = k::hw_pin(&data, &expected).unwrap();
+        assert_eq!(ok, i % 2 == 0, "bundle digest {i}: {data:?}");
+        count.add(!ok);
+    }
+    count.finish("pin");
+}
+
+fn error_order() {
+    use exact_game_session::{At, GamepadAxis, core::PointerPhase};
+    fn calls(w: &mut dyn World<DeviceEvent>) -> Vec<Option<String>> {
+        let mut rows = vec![];
+        macro_rules! offer {
+            ($x:expr) => {{
+                rows.push($x.err().map(|e| e.0));
+            }};
+        }
+        let mut facts = ViewFacts {
+            points: [0.0, 1.0],
+            scale: 1.0,
+            safe: [0.0; 4],
+        };
+        offer!(w.view(facts));
+        for (fmt, g) in [
+            (Format::Rgba16Float, 1),
+            (Format::Rgba8Unorm, 0),
+            (Format::Bgra8Unorm, 2),
+            (Format::Rgba8Unorm, 2),
+        ] {
+            offer!(w.shaders(fmt, g, &mut |_| Ok(())));
+        }
+        for width in [f32::NAN, f32::INFINITY, -0.0, 0.49, 0.5, 8192.0, 8192.5] {
+            facts.points[0] = width;
+            offer!(w.view(facts));
+        }
+        facts.points = [64., 64.];
+        for safe in [-1.0, -0.0, 0.0, f32::INFINITY, f32::NAN] {
+            facts.safe[2] = safe;
+            offer!(w.view(facts));
+        }
+        let at = HostTime(0);
+        for n in [0, 65535, 65536, 65537] {
+            offer!(w.admit(Input::Post {
+                at,
+                text: &"x".repeat(n)
+            }));
+        }
+        for x in [
+            0.,
+            -0.,
+            1.,
+            -1.,
+            f64::NAN,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+            9007199254740992.,
+            9007199254740994.,
+        ] {
+            for event in [
+                DeviceEvent::Motion([x, 0.]),
+                DeviceEvent::Wheel([0., x]),
+                DeviceEvent::Pad(0, Pad::Axis(GamepadAxis::LeftX, x as f32)),
+                DeviceEvent::Pointer(At {
+                    view: VIEW,
+                    phase: PointerPhase::Down,
+                    at: [0.; 2],
+                    origin: [0.; 2],
+                    ratio: x,
+                }),
+                DeviceEvent::Pointer(At {
+                    view: ViewId(1),
+                    phase: PointerPhase::Down,
+                    at: [x, 0.],
+                    origin: [0.; 2],
+                    ratio: 1.,
+                }),
+            ] {
+                offer!(w.admit(Input::Device { at, event }));
+            }
+        }
+        offer!(w.admit(Input::Device {
+            at,
+            event: DeviceEvent::Focus(false)
+        }));
+        offer!(w.state(Event::Show, WallTime(5)));
+        offer!(w.state(Event::Lose, WallTime(6)));
+        offer!(w.shaders(Format::Bgra8Unorm, 2, &mut |_| Ok(())));
+        offer!(w.state(Event::Detach, WallTime(8)));
+        offer!(w.admit(Input::Post {
+            at,
+            text: &"x".repeat(65537)
+        }));
+        offer!(w.view(facts));
+        offer!(w.shaders(Format::Rgba16Float, 0, &mut |_| Ok(())));
+        rows
+    }
+    let mut count = Count::default();
+    for (b, pin) in [
+        (None, None),
+        (None, Some([1; 32])),
+        (Some(vec![1, 2]), Some([0; 32])),
+        (Some(vec![1, 2]), Some(exact_gpu_manifest::sha256(&[1, 2]))),
+    ] {
+        let mut orig = HostedWorld::new(make_session(), b.clone()).unwrap();
+        let mut k = Adapter::new(make_session(), b).unwrap();
+        if let Some(p) = pin {
+            orig = orig.with_bundle_sha256(p);
+            k = k.with_bundle_sha256(p);
+        }
+        let expected = calls(&mut orig);
+        let got = calls(&mut k);
+        assert_eq!(got, expected, "refusal order {pin:?}");
+        for row in got {
+            count.add(row.is_some());
+        }
+    }
+    for text in [
+        "".to_string(),
+        "g".repeat(63),
+        "g".repeat(64),
+        "A".repeat(64),
+        "g".repeat(65),
+    ] {
+        let want = HostedWorld::new(make_session(), None)
+            .unwrap()
+            .with_bundle_sha256_hex(&text)
+            .err()
+            .map(|e| e.0);
+        let got = Adapter::new(make_session(), None)
+            .unwrap()
+            .with_bundle_sha256_hex(&text)
+            .err()
+            .map(|e| e.0);
+        assert_eq!(want, got, "pin error {text:?}");
+        count.add(got.is_some());
+    }
+    for n in [0, 65535, 65536, 65537] {
+        let mut orig = HostedWorld::new(make_session(), None)
+            .unwrap()
+            .with_record(move |_| Some("a".repeat(n)));
+        let mut k = Adapter::new(make_session(), None)
+            .unwrap()
+            .with_record(move |_| Some("a".repeat(n)));
+        let mut a = "unchanged".to_string();
+        let mut b = a.clone();
+        assert_eq!(
+            format!("{:?}", orig.record(&mut a)),
+            format!("{:?}", k.record(&mut b))
+        );
+        assert_eq!(a, b);
+        count.add(a == "unchanged");
+    }
+    count.finish("refusals");
+}
+
+fn overflow() {
+    use std::panic::{AssertUnwindSafe, catch_unwind};
+    let mut orig = HostedWorld::new(make_session(), None)
+        .unwrap()
+        .with_record(|_| Some("x".into()));
+    let mut k = Adapter::new(make_session(), None)
+        .unwrap()
+        .with_record(|_| Some("x".into()));
+    orig.record_seq = u64::MAX;
+    k.audit_sequence(u64::MAX);
+    let hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    let mut count = Count::default();
+    for w in [&mut orig as &mut dyn World<DeviceEvent>, &mut k] {
+        let mut text = "unchanged".to_string();
+        let p = catch_unwind(AssertUnwindSafe(|| w.record(&mut text)));
+        let why = p.unwrap_err();
+        let message = why
+            .downcast_ref::<&str>()
+            .copied()
+            .or_else(|| why.downcast_ref::<String>().map(String::as_str));
+        assert_eq!(message, Some("attempt to add with overflow"));
+        assert_eq!(text, "unchanged");
+        count.add(true);
+    }
+    std::panic::set_hook(hook);
+    count.finish("overflow");
 }

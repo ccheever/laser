@@ -26,11 +26,33 @@ for (const arg of process.argv.slice(2)) {
     }
     if (kind === 'layout' && instance.exports.laser_fx_resume_step) {
         const e = instance.exports
-        const w = new Uint32Array(memory.buffer,start,192)
+        const w = new Uint32Array(memory.buffer,start,384)
         for (const [n,k] of [[63,16],[64,15],[64,16]]) {
             w.fill(0)
             w.set([start+32,n,start+320,k])
             assert.equal(e.laser_fx_resume_step(255,start,start+8),n===64 && k===16 ? 0 : 4,'resume capacity')
+        }
+        for (const [n,k] of [[47,16],[48,15],[48,16],[144,16],[145,16]]) {
+            w.fill(0)
+            w.set([start+32,n,start+640,k])
+            w[8+141]=1
+            assert.equal(e.laser_fx_layout_start(7,start,start+8),n>=48 && k===16 ? 0 : 4,'start capacity')
+            assert.equal(w[168],0,'missing header or calc term')
+        }
+        for (const [n,k] of [[155,33],[156,32],[156,33]]) {
+            w.fill(0)
+            w.set([start+32,n,start+672,k])
+            assert.equal(e.laser_fx_layout_line(255,start,start+8),n===156 && k===33 ? 0 : 4,'line capacity')
+            if (n===156 && k===33) assert.equal(w[168+31],0,'unknown line operation must not enter Place')
+        }
+        for (const [n,k] of [[305,27],[306,26]]) {
+            w.fill(0)
+            w.set([start+32,n,start+1280,k])
+            assert.equal(e.laser_fx_layout_place(start,start+8),4,'place capacity')
+        }
+        for (const [n,k] of [[271,29],[272,28]]) {
+            w.set([start+32,n,start+1280,k])
+            assert.equal(e.laser_fx_layout_finish(start,start+8),4,'finish capacity')
         }
         for (const n of [6,7]) {
             w.set([start+32,n])

@@ -33,6 +33,7 @@ fn gv_workspace(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, 
 			t[f+11]=dir
 			return gv_ask(edit t:, f:, stage: 2, op: 1, path: gv_path_join(edit p:, edit b:, a: dir, z: gv_str(edit p:, edit b:, v: b"Cargo.toml")))
 		j=gv_next(t:, n: j)
+	if t[17]==0: t[17]=as_u64(gv_node(edit p:, edit t:, parent: 0, kind: 3, val: 0))
 	return gv_done(edit t:, f:, result: as_u32(t[f+8]))
 
 fn gv_words(edit p: DgState, edit t: Slice[u64], b: Slice[u8], a: u64) -> u32:
@@ -221,7 +222,6 @@ fn gv_resolve_test(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u3
 			if gv_first(t:, n: packages)==0: return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 1, val: gv_str(edit p:, edit b:, v: b"a test check names its packages with `-p`")))
 		t[c+10]=as_u64(gv_node(edit p:, edit t:, parent: 0, kind: 3, val: 0))
 		t[f+8]=as_u64(gv_first(t:, n: packages))
-		if t[17]==0: t[17]=as_u64(gv_node(edit p:, edit t:, parent: 0, kind: 3, val: 0))
 	let cache=as_u32(t[17])
 	while t[f+8]!=0 and p.err==0:
 		let pkg=as_u32(t[f+8])

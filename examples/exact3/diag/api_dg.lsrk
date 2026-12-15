@@ -83,6 +83,9 @@ pub fn dg_run(op: u32, s, aux: Slice[u8], edit t: Slice[u64], edit b: Slice[u8],
 	facets no_gc, fuel
 	if not dg_init(edit t:): return ~0
 	var p=dg_state()
+	// Builder and renderer inputs transport already constructed values.
+	// Only external JSON decoding has serde_json's recursion limit.
+	p.typed=op==3 or (op>=30 and op<=37)
 	var w=dg_writer()
 	let ok=dg_dispatch(edit p:, edit t:, edit b:, op:, s:, aux:, edit w:, edit dst:)
 	if p.err==1 or w.full: return ~0

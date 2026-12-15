@@ -49,7 +49,20 @@ impl Faults {
                 Action::Unreachable => [2, 0, 0, 0],
                 Action::Dropped { status, headers } => {
                     let start = f.blob.len();
-                    f.blob.extend_from_slice(format!("{headers:?}").as_bytes());
+                    let (text, fields) = crate::cache::flatten(&headers);
+                    let mut out = vec![0; text.len() + 12 * headers.len() + 2];
+                    loop {
+                        let n = loader_debug_headers(&text, &fields, &mut out).unwrap();
+                        if n != u32::MAX {
+                            f.blob.extend_from_slice(&out[..n as usize]);
+                            break;
+                        }
+                        let size = out.len().saturating_mul(2).min(u32::MAX as usize);
+                        if size == out.len() {
+                            return Err(message(3, 0, &[]));
+                        }
+                        out.resize(size, 0);
+                    }
                     [3, status.into(), start as u64, f.blob.len() as u64]
                 }
             };

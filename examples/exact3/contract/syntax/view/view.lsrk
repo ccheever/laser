@@ -73,7 +73,7 @@ fn cs_p_node_element(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit
     f[3]=n
     if part: return CsResult(status: CS_VIEW_NEST_PART, value: n)
     return CsResult(status: CS_VIEW_NEST_STATE, value: n)
-  if cs_view_continuation(p:, tokens:, text:):
+  if cs_p_at_continuation(p:, tokens:, text:):
     f[0]=4
     return CsResult(status: CS_VIEW_ATTRS, value: 0)
   f[0]=5

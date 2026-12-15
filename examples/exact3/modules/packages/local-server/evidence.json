@@ -1,0 +1,141 @@
+{
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "commands": [
+    "rustc --version",
+    "laser build local.lsrk --release --lean --emit-abi abi --static-lib liblocal.a",
+    "cargo build --locked --offline -p exact-pkg-local-server --example harvest",
+    "$CARGO_TARGET_DIR/debug/examples/harvest",
+    "laser test replay.lsrk",
+    "laser build run.lsrk --target=wasm32 --release --lean -o run.wasm",
+    "node ./oracle/wasm.cjs",
+    "cargo rustc --offline --locked -p exact-pkg-local-server --example generate -- -C opt-level=3 -L $WORK -lstatic=local",
+    "$CARGO_TARGET_DIR/debug/examples/generate",
+    "cargo test --offline --locked -p exact-pkg-local-server -- --test-threads=2 --show-output",
+    "EXACT_LOCAL_SERVER_EXHAUSTED_CHILD=1 (RLIMIT_NOFILE 256) no_descriptor_left a_tcp_pair_wake_stops_with_no_descriptor_left --exact --nocapture --test-threads=1",
+    "EXACT_LOCAL_SERVER_EXHAUSTED_CHILD=1 (RLIMIT_NOFILE 256) no_descriptor_left idle_shutdown_returns_with_no_descriptor_left --exact --nocapture --test-threads=1",
+    "cargo test --offline --locked -p exact-pkg-auth-session -- --test-threads=2 --show-output",
+    "cargo test --offline --locked -p exact-pkg-local-server --lib callback_tests::the_host_header_must_name_this_loopback_listener -- --exact",
+    "xcrun --find swiftc",
+    "$CARGO_TARGET_DIR/debug/build/exact-pkg-auth-session/8678086f3e6f8105/out/exact_pkg_auth_session-8678086f3e6f8105 --ignored --exact tests::swift_adapter_refuses_userinfo_auth_urls",
+    "laser test mutant.lsrk",
+    "kmutate address.lsrk --root . --seed 1 --max 5 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe address.lsrk --out $WORK/address.lsrk.tsv",
+    "kmutate authority.lsrk --root . --seed 1 --max 5 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe authority.lsrk --out $WORK/authority.lsrk.tsv",
+    "kmutate effects.lsrk --root . --seed 1 --max 5 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe effects.lsrk --out $WORK/effects.lsrk.tsv",
+    "kmutate ffi.lsrk --root . --seed 1 --max 5 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe ffi.lsrk --out $WORK/ffi.lsrk.tsv",
+    "kmutate http.lsrk --root . --seed 1 --max 5 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe http.lsrk --out $WORK/http.lsrk.tsv",
+    "kmutate query.lsrk --root . --seed 1 --max 5 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe query.lsrk --out $WORK/query.lsrk.tsv",
+    "kmutate response.lsrk --root . --seed 1 --max 5 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe response.lsrk --out $WORK/response.lsrk.tsv",
+    "kmutate schema.lsrk --root . --seed 1 --max 5 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe schema.lsrk --out $WORK/schema.lsrk.tsv",
+    "kmutate server.lsrk --root . --seed 1 --max 5 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe server.lsrk --out $WORK/server.lsrk.tsv",
+    "kmutate session.lsrk --root . --seed 1 --max 5 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe session.lsrk --out $WORK/session.lsrk.tsv",
+    "kmutate transport.lsrk --root . --seed 1 --max 5 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe transport.lsrk --out $WORK/transport.lsrk.tsv",
+    "kmutate wake.lsrk --root . --seed 1 --max 5 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe wake.lsrk --out $WORK/wake.lsrk.tsv",
+    "kmutate websocket.lsrk --root . --seed 1 --max 5 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh probe websocket.lsrk --out $WORK/websocket.lsrk.tsv"
+  ],
+  "rung1": {
+    "approved": 395,
+    "residual": 320,
+    "sha256": "211d011b5c507811e97dbc49265a04430d8f85526783a8cd2c24728fa7d3eab1"
+  },
+  "binary_sha256": "d29efbd9b67e7c8ca4df6b91ef1ce596d1ee1afebd48fdec9923db606d7cd157",
+  "rung2": {
+    "vectors": 271,
+    "private": 12,
+    "arms": [
+      "O3",
+      "ASan/UBSan",
+      "Pilot"
+    ],
+    "wasm": 283,
+    "generated_iterations": 1000000,
+    "mutated_port_failures": 47,
+    "mutations": {
+      "address.lsrk": {
+        "seeded": 5,
+        "equivalent": 0,
+        "refused": 5
+      },
+      "authority.lsrk": {
+        "seeded": 5,
+        "equivalent": 0,
+        "refused": 5
+      },
+      "effects.lsrk": {
+        "seeded": 5,
+        "equivalent": 0,
+        "refused": 5
+      },
+      "ffi.lsrk": {
+        "seeded": 5,
+        "equivalent": 0,
+        "refused": 5
+      },
+      "http.lsrk": {
+        "seeded": 5,
+        "equivalent": 0,
+        "refused": 5
+      },
+      "query.lsrk": {
+        "seeded": 5,
+        "equivalent": 1,
+        "refused": 4
+      },
+      "response.lsrk": {
+        "seeded": 5,
+        "equivalent": 0,
+        "refused": 5
+      },
+      "schema.lsrk": {
+        "seeded": 2,
+        "equivalent": 0,
+        "refused": 2
+      },
+      "server.lsrk": {
+        "seeded": 5,
+        "equivalent": 0,
+        "refused": 5
+      },
+      "session.lsrk": {
+        "seeded": 5,
+        "equivalent": 0,
+        "refused": 5
+      },
+      "transport.lsrk": {
+        "seeded": 5,
+        "equivalent": 0,
+        "refused": 5
+      },
+      "wake.lsrk": {
+        "seeded": 5,
+        "equivalent": 0,
+        "refused": 5
+      },
+      "websocket.lsrk": {
+        "seeded": 5,
+        "equivalent": 0,
+        "refused": 5
+      }
+    },
+    "scan_mode": "separate scan commands"
+  },
+  "rung3": {
+    "exact-pkg-local-server": {
+      "passed": 40,
+      "ignored": 0,
+      "with_captured_calls": 35
+    },
+    "exact-pkg-auth-session": {
+      "passed": 8,
+      "ignored": 1,
+      "with_captured_calls": 3
+    },
+    "skipped_call_refused": "callback_tests::the_host_header_must_name_this_loopback_listener"
+  },
+  "dependent_hourly": {
+    "test": "tests::swift_adapter_refuses_userinfo_auth_urls",
+    "passed": 1
+  }
+}

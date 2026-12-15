@@ -392,7 +392,10 @@ pub struct Director {
 impl Director {
     pub fn new(rigs: Vec<Box<dyn Rig>>, choose: fn(&Read) -> usize) -> Self {
         Self {
-            m: Machine::new(&[6, rigs.len().try_into().unwrap()]),
+            m: Machine::new(&[
+                6,
+                u32::try_from(rigs.len()).expect("camera director exceeds the ABI rig limit"),
+            ]),
             kids: rigs.into_iter().map(Child::new).collect(),
             choose,
         }

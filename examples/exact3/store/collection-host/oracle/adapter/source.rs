@@ -75,24 +75,53 @@ fn bare(cmd: u32, present: bool, shape: u32, version: u32, fields: &[u8]) -> Ans
                 return Ok(bytes);
             }
             13 => h.resize(h.len() * 2, 0),
+            61 => bytes.resize(bytes.len() * 2, 0),
             code => return Err(error(code)),
         }
     }
 }
+fn catalog(schema: &Descriptor<'_>) -> Vec<u32> {
+    let mut spec = vec![schema.collections.len() as u32];
+    for c in schema.collections {
+        spec.extend([
+            c.id,
+            c.holding as u32,
+            c.shape as u32,
+            c.version as u32,
+            c.prefix_len as u32,
+            c.fields.len() as u32,
+        ]);
+        for f in c.fields {
+            spec.extend([
+                f.number as u32,
+                f.scalar as u32 + 1,
+                f.nullable as u32,
+                f.apart.is_some() as u32,
+            ]);
+        }
+        spec.push(c.primary.len() as u32);
+        spec.extend(c.primary.iter().map(|&v| v as u32));
+        spec.push(c.order.len() as u32);
+        for o in c.order {
+            spec.extend([o.field as u32, o.descending as u32]);
+        }
+    }
+    spec.push(schema.sources.len() as u32);
+    for s in schema.sources {
+        spec.extend([s.id, s.collections.len() as u32]);
+        spec.extend(s.collections);
+    }
+    spec
+}
+
 pub fn frame<T: Record>(schema: &Descriptor<'_>, value: &T) -> Result<Vec<u8>, ()> {
+    let spec = catalog(schema);
     let mut body = Vec::new();
     value.write(&mut body).map_err(|_| ())?;
     let mut bytes = vec![0; body.len() + 2];
     let mut h = vec![0; 512 + body.len()];
     loop {
-        let answer = k::ch_record_reply(
-            T::TAG.into(),
-            schema.collections[0].fields.len() == 1,
-            &body,
-            &mut bytes,
-            &mut h,
-        )
-        .unwrap();
+        let answer = k::ch_record_schema(T::TAG.into(), &spec, &body, &mut bytes, &mut h).unwrap();
         match answer as u32 {
             0 => {
                 bytes.truncate((answer >> 32) as usize);
@@ -103,10 +132,10 @@ pub fn frame<T: Record>(schema: &Descriptor<'_>, value: &T) -> Result<Vec<u8>, (
         }
     }
 }
-fn request(op: u8, bytes: &[u8], text: bool, light: bool) -> (u32, [u64; 3]) {
+fn request(bytes: &[u8], decode: impl Fn(&mut [u64]) -> u32) -> (u32, [u64; 3]) {
     let mut h = vec![0; 512 + bytes.len()];
     loop {
-        let action = k::ch_source(op.into(), bytes, text, light, &mut h).unwrap();
+        let action = decode(&mut h);
         if action != 63 {
             return (action, h[5..8].try_into().unwrap());
         }
@@ -127,7 +156,7 @@ impl<S: SourceStore> Source<S> {
         engine.map(Self).map_err(|_| error(status))
     }
     pub fn read(&self, op: u8, bytes: &[u8]) -> Answer {
-        let (cmd, [id, _, _]) = request(op, bytes, false, false);
+        let (cmd, [id, _, _]) = request(bytes, |h| k::ch_read(op.into(), bytes, h).unwrap());
         let id = id as u32;
         let mut reply = Vec::new();
         match cmd {
@@ -142,14 +171,6 @@ impl<S: SourceStore> Source<S> {
                     }
                 }
             }
-            4 => {
-                let mut b = &bytes[4..];
-                let key = Key::read(&mut b).unwrap();
-                let cut = Cut::read(&mut b).unwrap();
-                let before = bool::read(&mut b).unwrap();
-                let state = self.0.coverage(id, &key, &cut, before).map_err(remedy)?;
-                bare(cmd, matches!(state, Coverage::Loaded), 0, 0, &[])
-            }
             _ => Err(error(cmd)),
         }
     }
@@ -159,7 +180,9 @@ impl<S: SourceStore> Source<S> {
         op: u8,
         bytes: &[u8],
     ) -> Result<Option<Vec<u8>>, &'static str> {
-        let (cmd, [id, _, _]) = request(op, bytes, false, false);
+        let (cmd, [id, _, _]) = request(bytes, |h| {
+            k::ch_source(op.into(), bytes, false, false, h).unwrap()
+        });
         let mut engine = self.0.source_grant(grant);
         match cmd {
             5 => {
@@ -194,8 +217,10 @@ impl<S: SourceStore> Source<S> {
         light: bool,
         uncertain: &mut bool,
     ) -> Applied<Answer> {
-        let (mut cmd, [source, seq, _]) =
-            request(APPLY, bytes, schema.collections[0].fields.len() == 1, light);
+        let spec = catalog(schema);
+        let (mut cmd, [source, seq, _]) = request(bytes, |h| {
+            k::ch_batch_schema(&spec, bytes, light, h).unwrap()
+        });
         let mut reply = None;
         let mut packet = None;
         let (mut a, mut b) = (0, 0);
@@ -296,8 +321,21 @@ impl<S: SourceStore> Source<S> {
             k::ch_lifetime(27, 2, more.is_ok(), kind).unwrap() == 1,
         )
     }
-    pub fn coverage(&self, b: &[u8]) -> Answer {
-        self.read(4, b)
+    pub fn coverage(&self, bytes: &[u8]) -> Answer {
+        let (cmd, [id, _, _]) =
+            request(bytes, |h| k::ch_source(4, bytes, false, false, h).unwrap());
+        let id = id as u32;
+        match cmd {
+            4 => {
+                let mut b = &bytes[4..];
+                let key = Key::read(&mut b).unwrap();
+                let cut = Cut::read(&mut b).unwrap();
+                let before = bool::read(&mut b).unwrap();
+                let state = self.0.coverage(id, &key, &cut, before).map_err(remedy)?;
+                bare(cmd, matches!(state, Coverage::Loaded), 0, 0, &[])
+            }
+            _ => Err(error(cmd)),
+        }
     }
     pub fn begin_page(&mut self, g: u64, b: &[u8]) -> Answer {
         self.page(g, 5, b).map(Option::unwrap)

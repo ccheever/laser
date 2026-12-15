@@ -36,11 +36,17 @@ wall-clock nanoseconds and peak RSS for the combined process.
 | Run | Rust median | K median | Rust control median | Peak KiB |
 |---|---:|---:|---:|---:|
 | [Identity slice](bench.csv) | 40.51 ms | 18.53 ms | 46.36 ms | 2,304 |
-| [Full library](bench-current.csv) | 50.00 ms | 18.63 ms | 40.21 ms | 10,752 |
+| [Full library](bench-current.csv) | 27.79 ms | 10.19 ms | 27.64 ms | 12,288 |
+| [Clean archive](bench-audit.csv) | 47.66 ms | 18.56 ms | 43.05 ms | 11,520 |
+
+The archive benchmark ran alongside the comparison and mutation jobs.
+The Rust control ranged from 24.52 to 68.22 ms. The median paired
+difference was 17.55 ms. Given the variation, these samples describe
+just this identity workload under load.
 
 The second run used compiler 2f0700f0 and Rust 1.100.1. The median paired
-difference was 29.73 ms. The Rust control alone ranged from 27.28 to
-73.69 ms. The portable peak measurement includes process setup. The first
+difference was 17.61 ms. The Rust control alone ranged from 26.92 to
+28.33 ms. The portable peak measurement includes process setup. The first
 baseline used the system timer and the second uses child resource usage.
 These shared-host samples do not isolate memory by implementation or
 predict end-to-end migration cost. Retain the shipping implementation.
@@ -72,20 +78,166 @@ ordered paths, labels, refusals, save output, root folding and field work.
   covers both through 256 fields. Integrated resource tests exercise
   both load routes and sizes. The K Data implementation counts work,
   including the existing report index, before publishing any rows.
-- [Evidence](evidence.json) records 191 optimized/sanitized/Pilot tests,
-  17 Rust fixture tests and 2,090 Wasm calls. Lean approved 1,212 of
-  2,122 sites on each target. The remaining 910 keep runtime checks.
+- [Evidence](evidence.json) records 213 main optimized/sanitized/Pilot tests,
+  17 Rust fixture tests and 2,090 Wasm calls. Lean approved 1,381 of
+  2,365 sites on each target. The remaining 984 keep runtime checks.
+
+## Generated comparisons and silent-result audit
+
+The generator uses seed `0x5a7e3d201215` and a separate stream for
+capability frames. It prints the seed, index and both full saves and
+the capability bytes on the first mismatch. It generates every InputKind
+tag byte, all three versions, compact and content entries, differently
+ordered and duplicate resources, binary payloads, strings with invalid
+UTF-8, line breaks and controls, empty names, maximum length prefixes,
+nested shapes around the depth limit, 256 and 257 presses, moves and
+anchors. Untrusted counts never size the generator's own allocations.
+Two early mistakes in the generator truncated a buffer before changing
+its header and selected an index in an empty range. The observed errors
+were `the len is 31 but the index is 32` and `remainder with a divisor
+of zero`. It now changes header fields first and leaves empty inputs
+empty.
+
+The loop stops after one million accepted structural parses. The
+following counts are from the Linux run of [generated.rs](oracle/generated.rs).
+
+| Entry | Accepted | Refused |
+|---|---:|---:|
+| Identity | 2,368,371 | 287,627 |
+| Structural parse | 1,000,000 | 1,655,998 |
+| Inspect | 324,349 | 2,331,649 |
+| Inspect capsule | 324,349 | 2,331,649 |
+| Pending input in an otherwise valid frame | 879,969 | 1,776,029 |
+| Digest with generated capability frames | 1,759,869 | 896,129 |
+
+The structural oracle is the public Rust compact_save. K reads the
+ranges and reconstructs the complete compact save with its own writer.
+This checks even the opaque sections omitted by the inspection API.
+The two inspection doors compare the argument bytes, both identity
+words, metadata, ordered ids and canonical shapes. Pending errors retain
+the offset local to that section and bad enum tag. Rust distinguishes a
+bad string length from a bad count. On the shared event reader's count
+failure, K walks only to the offending prefix to recover that distinction.
+The comparison checks the LoadError variant, payload and public text.
+K renders save-specific messages through [errors.lsrk](errors.lsrk).
+Data supplies the decoder formatter. Upstream errors such as a delivery
+refusal use their owner's Display. The digest check uses Data's reader and
+hasher in Rust. No serde adapter participates.
+
+All nonliteral eq_at calls have an equal-length or checked-range guard.
+Dynamic tests cover a different last byte, equal prefixes and unequal
+lengths in both directions. Generated saves vary duplicate capability
+names independently of their binary values. Both joined targets check
+declarations and frame sizes. The saves code has no f32 arithmetic,
+Slice[i64], arena allocation or large local stack arrays. Shape scratch
+grows in the driver. Inputs include floating point bytes, but the
+comparison preserves raw wire bits and never calculates a NaN.
+
+## Ownership in the second pass
+
+The adoption controller issues inspect, register, load, then describe
+requests. A changed identity needs no describe operation. Failed loads
+keep the saved identity and the precise changed flag. A schema difference
+or any changed, removed, defaulted or migrated count restores the save.
+K ignores visited counts, ids and field tags when classifying a save.
+The driver encodes the typed description and passes its canonical fields,
+two borrowed row tables and one candidate slot. No Rust adoption
+classifier remains. The previous build-time label table bypassed K
+at run time. Every call to as_str now invokes gc_saves_label and
+interns its output for the static reference. The adapter cannot keep the
+const qualification. The pinned rustc rejects a call to gc_saves_label
+from a const function with E0015. These limits make adoption partial.
+
+The detached restore controller rejects a failed completion before
+issuing another request. In particular it checks all capability names
+before loading the first one. A typed migration uses the prior output
+index selected by K after any intervening renames. K also owns direct
+copy and drop rewrites. The implementation cannot recover the executable
+body of an arbitrary game transform from that index. In the actual Rust
+adapter the game still supplies the typed operation. It also walks
+nested shape values and provides the live World and Sim payloads. The
+affected source regions span 432 of 956 lines in save.rs and 409 of
+914 in migration.rs. Those regions include some already ported work.
+The lane blocker report gives the ranges and the two minimal reproducers.
+
+## Audit from a clean archive
+
+The full command ran on Linux x86-64 from an extraction of
+`git archive 74be6bf88` in a fresh directory. RUST_TREE selected the
+disposable reference at the pin. CARGO_TARGET_DIR and LASER_CACHE_DIR
+were unset, so the script allocated its own targets. The seven tables,
+[diagnostics](oracle/messages.tsv), [adoption traces](oracle/adoption.tsv)
+and bindings were compared in scratch. The check leaves the result
+receipt there. The before and after inventories of 30,207 regular
+files matched by path and SHA-256. A separate `env -u RUST_TREE -u EXACT3_BASE ./check.sh build`
+produced identical joined source, Rust bindings and Wasm. I could
+inspect the macOS paths but had no arm64 macOS runner here.
+
+The original decoder formatter narrowed an offset to a wire u32. It
+would have displayed offset zero at 2^32. The K formatter now handles
+the full host width, and the stock oracle supplies 2^32 and usize::MAX
+cases. New vectors also pin maximum version and mismatch values and the
+maximum variant tag. Each runs with exact output capacity and one byte
+less. Inputs outside the typed payload widths return GD_NONE. Read and
+write counts go through gc_saves_fits, tested at zero, u32::MAX, its
+successor and u64::MAX. Oversized caller loans are rejected before
+conversion. A Rust write count outside that range gets the original
+panic message. Slice lengths in the generated binding use try_from.
 
 ## Mutation study
 
+Run `bash oracle/mutate.sh` from this directory. The script builds
+[the Pilot runner](oracle/pilot.rs) with the checkout's syntax, IR and
+interpreter crates. It joins each mutated copy with its fixed providers
+and runs the committed replay cases. A failed parse, elaboration error,
+trap or false test rejects the fault. The unmodified program also runs
+through the full three-arm comparison in `./check.sh`.
+
+The first sweep left 82 survivors, including 29 in the unchanged Data
+dependency. The new [boundary tests](oracle/limits.py) distinguish
+length errors from count errors, preserve the first failing section,
+and cover reserved topics, held names, presses and moves. Route tests
+place a cycle exactly at capacity. Data tests cover all callback phases,
+full report rows, repeated records and field ownership. A few new
+test expectations initially failed on the control. I corrected the
+invalid block status to 2, the initial parser status to 0 and the
+remaining byte required by the held count guard.
+
+The [final sample](mutation-audit.tsv) covers all ten local implementation
+files and the unmodified Data source with 40 seeds each. The two
+record declarations in migration_types.lsrk gave zero candidates.
+Running the script again from an archive of 6eb89f556 with RUST_TREE,
+EXACT3_BASE and CARGO_TARGET_DIR unset produced the same file, line,
+change, classification, source and outcome for each mutation. Only
+the timing column was excluded from comparison.
+433 of 440 mutations were refused with no timeouts. Seven have
+[equivalence arguments](mutation-survivors.tsv). That file also keeps
+the earlier adoption argument. The diagnostic comparison moved from
+line 5 to line 11 when the 64-bit offset helper was added.
+
+### Earlier samples
+
 [The sample](mutation-sample.tsv) records independent kmutate runs during
-development. I sampled all nine authored implementation files. The
+development. The original sample covered the nine implementation files then present. The
 declaration projection has no functions. Of 106 seeds, 94 were refused
 on the first run, 12 survived and none timed out. Nine survivors now
 have a named negative test in [seeds.py](oracle/seeds.py). The other
 three have [equivalence arguments](mutation-survivors.tsv). The 28
 named mutants include those nine. All 28 have failing tests with an
 unchanged control. This is a sample, with no exhaustive mutation claim.
+
+After expanding adoption, four of 40 mutations initially survived.
+The added cases distinguish an unknown label with enough room to write a
+known one, short second decimal output and two missing saved-identity
+flags. All [40 adoption mutations](mutation-adopt.tsv) were then refused
+with no timeouts. The exact command uses the same environment as below
+and `kmutate adopt.lsrk --root . --run 'bash oracle/mutant.sh adopt'`.
+The diagnostic harness initially lacked gd_variant_id. Using the full
+base manifest fixed that dependency. The [diagnostic sample](mutation-errors.tsv)
+refused 15 of 16 mutations. At the one surviving comparison an empty
+tail cannot hold the first hexadecimal digit. gd_hex16 returns zero
+without a write, and both branches return GD_NONE. See the [survivor
+table](mutation-survivors.tsv).
 
 To resample one source in the port environment, run from this directory
 with the desired file name and budget. The driver joins against the
@@ -138,15 +290,51 @@ registry and the returned simulation. See [requests for the lead](NOTES.md).
 
 ## Combined library
 
-At integration commit 9a723f226 the lead joiner collected 150 sources,
-including the save group once and the Tree index once. Running
-`laser verify joined.lsrk --lean --target=TARGET --json` on native64 and
-wasm32 approved 5,171 of 9,465 sites on each. These counts describe the
-whole production join. The isolated save evidence uses the smaller
-library. The integration adapter and the differential replay were run
-as separate stages. The evidence collector checks byte equality of the
-joined source, native archive, bindings and registration trace between
-those stages.
+After merging aa1a78cb3 the lead joiner collected 171 sources, including
+the saves group, History's Data wire helpers and the Tree index once each.
+Running `laser verify joined.lsrk --lean --target=TARGET --json` on
+native64 and wasm32 approved 6,024 of 10,893 sites on each. These counts
+describe the whole production join. The isolated evidence uses the
+smaller library. An intermediate build before the new error formatter
+passed 197 three-arm tests. I stopped its redundant Cargo build after
+starting the complete check on the final library.
+
+The first version of the new controller treated Store::restore as unit.
+Rust reported E0308, expected (), found u64. Discarding the revision as
+the original code does fixed the adapter. A K conditional initializer
+gave LSR0013 and a shared empty loan from the array under test gave
+LSR1003. Separate returns and an independent empty slice resolved both.
+
+## Adapter controls
+
+[The entry inventory](oracle/adapter/entries) is checked against the
+calls found in the three overlaid files. Of the 35 saves exports, 33
+are direct calls. gc_saves_step calls gc_saves_adopt and gc_saves_outcome
+inside K. Another seven entries belong to shared providers. Following
+calls from the overlaid files reached all 53 local functions statically.
+The bypass tests verify actual calls at the Rust boundary. The Data
+migration helpers for typed phases and headers run in the standalone
+replay only. The migration claim covers Data's report operations.
+The generator inserts an opt-in early return in a scratch copy of each
+generated binding. The production library and original bindings are
+unchanged. A fresh process records the first test or trace to call each
+entry. Each selected test must also pass alone. Another process skips
+only that entry and returns the sentinel FFI failure before any call to
+K. It must exit unsuccessfully with that sentinel. This detects a lost
+call or a discarded failure. Value mutations and stock comparisons test
+the meaning of the returned value separately.
+
+A new adoption probe initially differed at byte 307 of the third line.
+The debug report included `visited: 1` and the release report omitted
+the debug-only field. Building both sides of that probe with the dev
+profile keeps the complete report in the comparison. The main grammar
+oracle still uses release for delivery semantics. The original and integrated
+controllers agreed on all six candidate traces including hashes, reports,
+refusal reasons and saved identities on both sides of the registration
+and load gates. The earlier run compared twenty public diagnostic traces. All 25
+now match on both sides. All 26 three-arm diagnostic tests passed,
+including the combined invalid-input test. All 40 bypasses failed at
+the selected boundary, including the run-time label and count check.
 
 ## Integrated results
 
@@ -167,8 +355,9 @@ This excludes guide.rs and is supplemental to Drift. The host lacks the
 development metadata for that test's native dependency. No packages
 were installed and no Guide result is claimed.
 
-The group ledger utility stopped on a stale Delivery receipt before
-reaching saves. [NOTES](NOTES.md) records the assertion. A separate
+An earlier group ledger check stopped on a stale Delivery receipt before
+reaching saves. After the merge, `python3 ../oracle/ledger.py --groups`
+succeeds and includes saves. A separate
 check matched all seven assigned paths, kinds, newline counts and K
 paths to the pinned Rust tree and the lead's plan. The seven-row ledger
 counts 3,250 lines. The lead's extra terminal line per file accounts

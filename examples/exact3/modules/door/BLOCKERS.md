@@ -2,7 +2,7 @@
 
 ## Remaining file blockers
 
-**lib.rs, lines 62–64 of 1,376 (3 lines, 0.22%).** The generated native
+**lib.rs, lines 62–64 of 1,375 (3 lines, 0.22%).** The generated native
 binding cannot run in Rust constant evaluation. The predicate is K at
 runtime. A const caller needs a const-capable binding for this pure K
 function. Checking [the minimal file](repro/const.lsrk) from repro with
@@ -38,15 +38,15 @@ check serde.lsrk: FAILED (0.53 ms, 3 diags, 0/0 checks deleted)
 
 | File | Rust attribute lines | Share of source lines | Public types |
 |---|---|---|---|
-| handles.rs | 8, 11 | 2/162 (1.23%) | HandleId, SharedHandleRecord |
-| lease.rs | 10, 13 | 2/450 (0.44%) | LeaseId, WaiterId |
-| lib.rs | 40–41, 48–49, 68–69, 78, 101, 115, 128, 213 | 11/1,376 (0.80%) | Binding, CallOrigin, PermissionState, AvailabilityState, CallContext, CallbackAuthority, DoorError, DoorTraceEvent |
-| streams.rs | 13, 19, 185 | 3/310 (0.97%) | HostClockMode, StreamRefusal, LossTolerantRecord |
-| views.rs | 10, 19, 29 | 3/228 (1.32%) | ViewIncarnation, ViewCommandIntent, DiscardedViewCommand |
+| handles.rs | 8, 11 | 2/161 (1.24%) | HandleId, SharedHandleRecord |
+| lease.rs | 10, 13 | 2/449 (0.45%) | LeaseId, WaiterId |
+| lib.rs | 40–41, 48–49, 68–69, 78, 101, 115, 128, 213 | 11/1,375 (0.80%) | Binding, CallOrigin, PermissionState, AvailabilityState, CallContext, CallbackAuthority, DoorError, DoorTraceEvent |
+| streams.rs | 13, 19, 185 | 3/309 (0.97%) | HostClockMode, StreamRefusal, LossTolerantRecord |
+| views.rs | 10, 19, 29 | 3/227 (1.32%) | ViewIncarnation, ViewCommandIntent, DiscardedViewCommand |
 
 These counts locate source attributes, including serde rename rules.
 They measure neither generated code size nor completion percentages.
-The lib.rs total with the const limitation is 14/1,376 (1.02%).
+The lib.rs total with the const limitation is 14/1,375 (1.02%).
 No other handwritten runtime bodies are held back by these two limits.
 
 The remaining probes document host and target boundaries. The native

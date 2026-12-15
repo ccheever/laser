@@ -45,7 +45,7 @@ The first adapter build gave E0463, can't find crate for exact_core_layout
 in engine/core-link/src/grid.rs. Passing -Ldependency for the generated
 rlib to downstream crates fixed this build failure.
 
-## Remaining implementation boundaries at 378c10b8
+## Remaining implementation boundaries at 2f0700f0
 
 K now owns the template directory, select protocol, reservation versions,
 tagged undo records and edit protocol. There is no remaining compiler

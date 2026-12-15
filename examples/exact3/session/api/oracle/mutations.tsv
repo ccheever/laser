@@ -33,3 +33,5 @@ if id==67: return sa_member	if false: return sa_member
 if id==44: return sa_member	if false: return sa_member
 if child==3: id=2	if child==3: id=5
 if kind==104 and value[0]>65535	if kind==104 and value[0]>=65535
+word: b"style") or sa_is(s:, pos: k, word: b"studio")	word: b"style") and sa_is(s:, pos: k, word: b"studio")
+if p<s.len:	if true:

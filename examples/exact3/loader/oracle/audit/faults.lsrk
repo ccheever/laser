@@ -1,0 +1,17 @@
+pub fn test_loader_transfer_mixed_kinds() -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[u64, 13]=fixed_new()
+	q[0]=2
+	q[1]=1
+	q[7]=3
+	q[8]=42
+	q[9]=9
+	q[10]=8
+	q[11]=7
+	q[12]=1
+	if loader_transfer(edit q: q.as_mut_slice(), i: 0, op: 1, now: 0, live: true, failed: false, unpark: false)!=3: return false
+	if q[0]!=1: return false
+	for i in 1..<7:
+		if q[i]!=q[i+6]: return false
+	if loader_transfer(edit q: q.as_mut_slice(), i: 0, op: 4, now: 0, live: true, failed: false, unpark: false)!=3: return false
+	return q[0]==0

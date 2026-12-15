@@ -4,7 +4,20 @@ include!(concat!(
 ));
 
 fn exercise(path: u8, field: u8, value: f32) {
-    let v = invalid(field, value);
+    let mut v = invalid(field, value);
+    // Exercise overlapping failures in the original validation order.
+    if path == 5 {
+        let both = Vec2::new(f32::INFINITY, f32::NEG_INFINITY);
+        #[allow(unreachable_patterns)]
+        match &mut v {
+            Lens::Orthographic { shift, .. } => *shift = both,
+            Lens::Perspective { shift, near, .. } => {
+                *shift = both;
+                if field == 3 { *near = 0.; }
+            }
+            _ => unreachable!(),
+        }
+    }
     let result = std::panic::catch_unwind(|| match path {
         0 => {
             Camera::new(Pose::IDENTITY, v);
@@ -93,6 +106,9 @@ pub fn record() {
             seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
             exercise(4, field, f32::from_bits(seed));
         }
+    }
+    for field in [0, 1, 3, 4, 5] {
+        exercise(5, field, 0.);
     }
     std::panic::set_hook(hook);
 }

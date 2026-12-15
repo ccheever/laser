@@ -72,6 +72,7 @@ impl Store {
             8 => Err(DoorError::Busy {
                 resource: self.display_key(id),
             }),
+            9 => panic!("attempt to add with overflow"),
             _ => panic!("lease status {status}"),
         }
     }
@@ -121,7 +122,7 @@ impl HostCoordinatorRegistry {
         self.0.call(55, &[s]);
     }
     pub fn active_holders(&self, key: &ResourceKey) -> usize {
-        self.0.call(56, &[self.0.resource(key)]) as usize
+        usize::try_from(self.0.call(56, &[self.0.resource(key)])).unwrap()
     }
 }
 #[derive(Clone, Debug, Default)]

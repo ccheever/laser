@@ -227,11 +227,66 @@ mod fixture {
         assert_eq!(b.t[p], tag)
     }
 
+    fn capacity() -> usize {
+        let (mut a, mut b) = pair();
+        a.set_max_step_budget(u64::MAX).unwrap();
+        b.set_max_step_budget(u64::MAX).unwrap();
+        macro_rules! flick {
+            ($session:ident, $x:expr) => {
+                $session.flick_leased(Player(0), ViewId(0), [$x, 0.], [1., 1.],
+                                      u64::MAX, true, [2, 2], 1., None)
+            };
+        }
+        let invalid = flick!(a, f32::NAN).unwrap_err();
+        assert_eq!(format!("{invalid:?}"), format!("{:?}", flick!(b, f32::NAN).unwrap_err()));
+        let hook = std::panic::take_hook();
+        std::panic::set_hook(Box::new(|_| {}));
+        let stock = catch_unwind(AssertUnwindSafe(|| flick!(a, 0.)));
+        let mixed = catch_unwind(AssertUnwindSafe(|| flick!(b, 0.)));
+        std::panic::set_hook(hook);
+        let mut checked = 0;
+        for payload in [stock.unwrap_err(), mixed.unwrap_err()] {
+            let text = payload.downcast_ref::<&str>().copied()
+                .or_else(|| payload.downcast_ref::<String>().map(String::as_str));
+            assert_eq!(text, Some("capacity overflow"));
+            checked += 1;
+        }
+        checked
+    }
+
+    fn chunk_boundaries() -> usize {
+        let mut checked = 0;
+        for len in [0, 49151, 49152, 49153, 98305] {
+            let input = vec![255; len];
+            let encoded = crate::base64_encode(&input);
+            assert_eq!(encoded, ported::base64_encode(&input));
+            checked += 1;
+            for text in [
+                encoded.clone(),
+                format!(" TQ==\n{encoded}\tT Q=="),
+                format!("!AAA{encoded}A"),
+                format!("AA=A{encoded}!!!!"),
+                format!("{encoded}AA=A"),
+            ] {
+                assert_eq!(
+                    crate::base64_decode(&text).map_err(|e| format!("{e:?}")),
+                    ported::base64_decode(&text).map_err(|e| format!("{e:?}"))
+                );
+                checked += 1;
+            }
+        }
+        checked
+    }
+
     pub(super) fn compare() {
+        let panics = capacity();
+        let chunks = chunk_boundaries();
         const SEED: u64 = 0xc0de3ead;
         let mut r = Rng(SEED);
         let (mut a, mut b) = pair();
         let save = a.save_bytes();
+        let recording = a.export_capsule_bytes().unwrap();
+        let actions = vec!["right".to_string()];
         let mut calls = std::collections::BTreeMap::new();
         let mut refusals = std::collections::BTreeMap::new();
         macro_rules! count {
@@ -247,7 +302,17 @@ mod fixture {
                 b.set_max_step_budget(8).unwrap();
             }
             let state = r.0;
-            let s = r.request(i);
+            let mut s = r.request(i);
+            if i % 13 == 7 && s.len() < 1024 {
+                let depth = 1 + r.n(17);
+                for _ in 0..depth {
+                    s = format!(
+                        r#"{{"op":"batch","steps":[{{"op":"step","ticks":1}},{}],"stop_on_error":{}}}"#,
+                        s,
+                        r.n(2) == 0
+                    );
+                }
+            }
             let mut raw: Vec<u8> = (0..r.n(48)).map(|_| r.n(256) as u8).collect();
             raw.push(i as u8);
             let mut line = if i % 4 == 0 {
@@ -266,6 +331,16 @@ mod fixture {
                 let k = r.n(header.len().min(28));
                 header[k] = i as u8;
             }
+            let capsule = match i % 1024 {
+                0 => recording.as_slice(),
+                1..=511 => &recording[..state as usize % recording.len()],
+                _ => raw.as_slice(),
+            };
+            let held = if i % 1024 == 0 {
+                save.as_slice()
+            } else {
+                &header
+            };
             let enc = crate::base64_encode(&raw);
             let coded = match i % 5 {
                 0 => enc.clone(),
@@ -303,6 +378,43 @@ mod fixture {
                         }),
                     pt::pt_identity_changed(&header, 7, 1).unwrap()
                 );
+                let replay = a.replay_capsule_bytes(capsule);
+                count!("replay_capsule_bytes", replay.is_err());
+                assert_eq!(
+                    format!("{replay:?}"),
+                    format!("{:?}", b.replay_capsule_bytes(capsule))
+                );
+                let candidate = if i % 2 == 0 { capsule } else { &raw };
+                let baseline = if i % 257 == 0 {
+                    recording.as_slice()
+                } else {
+                    capsule
+                };
+                let cmp = a.compare_capsule_bytes(baseline, candidate);
+                count!("compare_capsule_bytes", cmp.is_err());
+                assert_eq!(
+                    format!("{cmp:?}"),
+                    format!("{:?}", b.compare_capsule_bytes(baseline, candidate))
+                );
+                let ticks = state % 11;
+                let keys = &actions[..i % 2];
+                let base = (i % 7 == 0).then_some(save.as_slice());
+                let x = a.verify_held_save(held, ticks, keys, base);
+                count!("verify_held_save", x.is_err());
+                let y = b.verify_held_save(held, ticks, keys, base);
+                match (x, y) {
+                    (Ok(x), Ok(y)) => {
+                        assert_eq!(x.outcome.as_str(), y.outcome.as_str());
+                        assert_eq!(x.refusal, y.refusal);
+                        assert_eq!(x.end_tick, y.end_tick);
+                        assert_eq!(x.world_hash, y.world_hash);
+                        assert_eq!(x.identity_changed, y.identity_changed);
+                        assert_eq!(x.world_hash_matched, y.world_hash_matched);
+                        assert_eq!(x.first_difference, y.first_difference);
+                        assert_eq!(x.candidate_save, y.candidate_save);
+                    }
+                    (x, y) => assert_eq!(format!("{x:?}"), format!("{y:?}")),
+                }
                 if s.len() <= MAX_JSON_LINE_BYTES {
                     let v = original::Parser::parse(&s);
                     count!("parse", v.is_err());
@@ -328,11 +440,11 @@ mod fixture {
                 assert_eq!(x, y);
             }));
             if result.is_err() {
-                eprintln!("seed={SEED} i={i} state={state} request={s:?} raw={raw:?} coded={coded:?} header={header:?} chunk={chunk} line={line:?}");
+                eprintln!("seed={SEED} i={i} state={state} request={s:?} raw={raw:?} coded={coded:?} header={header:?} capsule={capsule:?} chunk={chunk} line={line:?}");
                 std::process::exit(1)
             }
         }
-        println!(r#"{{"seed":{SEED},"calls":{calls:?},"refusals":{refusals:?}}}"#);
+        println!(r#"{{"seed":{SEED},"capacity_panics":{panics},"chunk_checks":{chunks},"calls":{calls:?},"refusals":{refusals:?}}}"#);
     }
 }
 fn main() {

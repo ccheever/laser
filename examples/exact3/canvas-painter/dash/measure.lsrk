@@ -111,6 +111,11 @@ fn dash_finish(edit paths: Arena[DashMeasured],c: DashMeasured,edit m: DashMeter
 
 fn dash_measure(q: Slice[u64],t: gp_T,edit pieces: Arena[DashPiece],edit chords: Arena[DashChord],edit paths: Arena[DashMeasured],edit m: DashMeter) -> bool:
 	facets no_gc, fuel
+	var staged: Arena[gp_Verb]=arena_new(0)
+	return dash_measure_from(q:,staged:,t:,edit pieces:,edit chords:,edit paths:,edit m:)
+
+fn dash_measure_from(q: Slice[u64],staged: Arena[gp_Verb],t: gp_T,edit pieces: Arena[DashPiece],edit chords: Arena[DashChord],edit paths: Arena[DashMeasured],edit m: DashMeter) -> bool:
+	facets no_gc, fuel
 	let h: f32=0.5
 	let one: f32=1.0
 	let tol=h*(one/dash_scale(t))
@@ -120,13 +125,13 @@ fn dash_measure(q: Slice[u64],t: gp_T,edit pieces: Arena[DashPiece],edit chords:
 	var at=start
 	var kept=start
 	var pos: u32=0
-	if q.len<14 or q[13]>as_u64((q.len-14)/4):
+	if not dash_extent(q:,staged:):
 		m.error=DASH_INVALID
 		return false
 	let count=as_u32(q[13])
 	while pos<count:
 		if not dash_next(edit m:,edit pos:,end: count,around: false): return false
-		let v=dash_verb(q:,pos:)
+		let v=dash_authored(q:,staged:,pos:)
 		if v.tag>5:
 			m.error=DASH_INVALID
 			return false

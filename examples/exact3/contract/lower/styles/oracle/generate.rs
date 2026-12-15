@@ -1,0 +1,197 @@
+// Seeded text comparisons using the same private functions as capture.rs.
+#![allow(dead_code)]
+use contract_syntax::Span;
+use exact_kernel_style::{StyleId, style::theme::typeface};
+use exact_plan::StacksId;
+use std::collections::BTreeMap;
+
+mod error;
+use error::{LowerError, err};
+mod k {
+    include!("abi/catalog.rs");
+}
+include!("face_types.rs");
+include!("face_body.rs");
+include!("face_data.rs");
+include!("type_rows.rs");
+include!("lengths.rs");
+include!("words.rs");
+mod shorthand {
+    include!("short_words.rs");
+    pub(super) fn split(text: &str) -> Vec<&str> {
+        words(text)
+    }
+}
+
+struct Rng(u64);
+impl Rng {
+    fn next(&mut self) -> usize {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        self.0 as usize
+    }
+    fn pick<T: Copy>(&mut self, values: &[T]) -> T {
+        values[self.next() % values.len()]
+    }
+}
+
+fn main() {
+    let mut rng = Rng(0x1121_1045_1081);
+    let mut count = 0;
+    let mut invalid = 0;
+    let mut bytes = vec![0; 1024];
+    let mut ranges = vec![0; 1024];
+    let mut stream = String::new();
+    let mut font = [FontUse {
+        font: DeclaredFont {
+            stack: StacksId(0),
+            faces: vec![(400, false)],
+        },
+        italic: None,
+    }];
+    let mut declared: BTreeMap<String, DeclaredFont> = BTreeMap::new();
+    for family in ["serif", "Alpha", "ALPHA", "天", "A,B", ""] {
+        declared.insert(
+            family.into(),
+            DeclaredFont {
+                stack: StacksId(1),
+                faces: vec![(599, true), (600, false)],
+            },
+        );
+    }
+    for i in 0..1_000_000 {
+        let digit = (rng.next() % 100000).to_string();
+        let start = rng.pick(&["+", "-", "", " ", "−", "\u{85}", ""]);
+        let mantissa = rng.pick(&[
+            &*digit,
+            ".5",
+            "00",
+            "1.",
+            "-0",
+            "0",
+            "NaN",
+            "inf",
+            "1.7976931348623157",
+        ]);
+        let power = rng.pick(&["e+308", "e-324", "e", "", "", "E23", ".0"]);
+        let unit = rng.pick(&["px", "em", "rem", "PX", "", "px ", "em\n"]);
+        let length = format!("{start}{mantissa}{power}{unit}");
+        let measure = if i % 19 == 0 {
+            rng.pick(&["0", "thin", "medium", "thick", "", "0\0"])
+        } else {
+            &length
+        };
+        let raw = measure.as_bytes();
+        let want = |v: Option<f64>| v.map(f64::to_bits).unwrap_or(u64::MAX);
+        assert_eq!(
+            k::cl_styles_px(raw).unwrap(),
+            want(px(measure)),
+            "{i} {measure:?}"
+        );
+        assert_eq!(
+            k::cl_styles_line_width(raw).unwrap(),
+            want(line_width(measure)),
+            "{i} {measure:?}"
+        );
+        let n = k::cl_styles_px_or_em(raw, &mut bytes).unwrap() as usize;
+        assert_eq!(
+            bytes.get(..n),
+            Some(px_or_em(measure).unwrap_or_default().as_bytes()),
+            "{i} {measure:?}"
+        );
+
+        stream.clear();
+        let parts = [
+            " ", "(", ")", "a", "\t", "\n", "\u{85}", "\u{b}", "\u{c}", "\u{2003}", "\0", "rgb(",
+            "🦊", ",", measure,
+        ];
+        for _ in 0..rng.next() % 20 {
+            stream.push_str(rng.pick(&parts));
+        }
+        if i % 65536 == 0 {
+            stream.push_str(&"(".repeat(65535));
+        }
+        ranges.resize(stream.len() + 2, 0);
+        for atom in [false, true] {
+            let expected = if atom {
+                words(&stream)
+            } else {
+                shorthand::split(&stream)
+            };
+            let n = k::cl_styles_words(stream.as_bytes(), atom, &mut ranges).unwrap() as usize;
+            assert_eq!(n, expected.len(), "{i} {atom} {stream:?}");
+            for (p, s) in ranges.chunks_exact(2).zip(expected) {
+                let start = s.as_ptr() as usize - stream.as_ptr() as usize;
+                assert_eq!(
+                    p,
+                    [start as u32, (start + s.len()) as u32],
+                    "{i} {atom} {stream:?}"
+                );
+            }
+        }
+
+        let style = rng.pick(&["", "italic ", "italic\titalic ", "normal ", ""]);
+        let weight = rng.pick(&["", "400 ", "599 ", "+600 ", "65535 ", "65536 ", ""]);
+        let size = rng.pick(&["12px", "-ExACT-title", "4em/", "1REM/14", "bad", measure]);
+        let family = rng.pick(&[
+            "",
+            "ALpha",
+            "serif",
+            "'serif'",
+            "'A,B'",
+            "天",
+            " 'A,B',alpha",
+            "A,,B",
+            &stream,
+        ]);
+        let value = format!("{style}{weight}{size} {family}");
+        let rows = longhands(&value)
+            .unwrap_or_default()
+            .into_iter()
+            .map(|r| r as u8)
+            .collect::<Vec<_>>();
+        let n = k::cl_styles_type_longhands(value.as_bytes(), &mut bytes).unwrap() as usize;
+        assert_eq!(bytes.get(..n), Some(&rows[..]), "{i} {value:?}");
+        font[0].italic = rng.pick(&[None, Some(true), Some(false)]);
+        font[0].font.faces[0] = (rng.pick(&[400, 599, 600, 700]), rng.next() & 1 == 1);
+        let uses = &font[..rng.next() % 2];
+        let data = face_data(uses, &declared);
+        let expected = bundled_faces("body", &value, uses, &declared, Span::default())
+            .err()
+            .map(|e| format!("{}\0{}", e.id, e.message))
+            .unwrap_or_default();
+        bytes.resize(512 + value.len() + data.len(), 0);
+        let n = k::cl_styles_bundled_faces(b"body", value.as_bytes(), &data, &mut bytes).unwrap()
+            as usize;
+        assert_eq!(
+            bytes.get(..n),
+            Some(expected.as_bytes()),
+            "{i} {value:?} {data:?}"
+        );
+        let mut bad = value.into_bytes();
+        bad.push(i as u8);
+        if std::str::from_utf8(&bad).is_err() {
+            assert_eq!(
+                k::cl_styles_words(&bad, true, &mut ranges).unwrap(),
+                u32::MAX,
+                "{i} {bad:?}"
+            );
+            assert_eq!(
+                k::cl_styles_type_longhands(&bad, &mut bytes).unwrap(),
+                u32::MAX,
+                "{i} {bad:?}"
+            );
+            assert_eq!(
+                k::cl_styles_bundled_faces(b"body", &bad, &data, &mut bytes).unwrap(),
+                u32::MAX,
+                "{i} {bad:?}"
+            );
+            invalid += 1;
+        }
+        count += 1;
+    }
+    println!(
+        "{count} generated cases per entry, {invalid} invalid byte cases, seed 0x112110451081"
+    );
+}

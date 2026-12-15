@@ -37,7 +37,7 @@ bodies stay unchanged in the scratch workspace. Direct private K probes
 exercise exhausted stores, stale generations, ordering, discarded
 candidates, retry, malformed input, saturation and failed invoke.
 
-The library build approved 364 of 614 sites. The remaining 250 require
+The library build approved 418 of 707 sites. The remaining 289 require
 runtime checks. The native import probe constructs all four clock
 descriptors using the lead schema. The portable join uses scalar and
 slice calls and a local relative-time result. No second declaration of a
@@ -60,8 +60,14 @@ all yield an absent presentation with no scheduled tick. Context keys
 compare epoch and offset bits plus the slash-separated locale and zone.
 The comparison covers admitted finite host facts. It can distinguish
 NaN payloads that Rust formatting would merge. A lost ancestor is
-reported by the core as a removal. The initial storage limit of 65,536
-slot indices is the core's SLOT_LIMIT.
+reported by the core as a removal. The 65,536 slot indices are the core's
+SLOT_LIMIT. Sizing once used the number of writes as an unconstrained
+upper bound. That could reject a turn with repeated writes despite few
+live slots. The session now supplies the core liveness bit for each
+write. K admits at most a full generation of incoming ids alongside
+the old snapshot, and prunes the unvisited dead ancestors afterwards.
+A regression test repeats the same property and retired generation
+and checks the requested storage even at the largest u64 write count.
 
 ## Authoring and checking
 
@@ -79,14 +85,60 @@ checks of small loans, generations, relative output and failed action
 dispatch. The added probes inspect the unpublished state as well as the
 visible output. See mutation-survivors.tsv for equivalence arguments.
 
+## Audit after compiler update 3
+
+The shared scan lists seven false alarms in core-plan. The clocks join
+has no duplicate declarations, i64 slice, arena export or oversized
+local. Its largest byte array in the replay is 640 bytes. The base
+vendor has typed f32 locals. The clock code uses f64. Same-length
+unequal string keys, contexts and presentation bytes exercise dynamic
+eq_at needles on 2f0700f0. Length comparisons guard the calls.
+Both absent helpers from the early join are now supplied by base.
+The library and replay build without reading Rust.
+
+The prior partial rows left the session driver to select evaluator
+calls, save and restore change_key, choose storage sizes, filter stale
+nodes and iterate presentation effects. The new K cursors decide those
+operations, including failures and completion. Caller-owned bytes remain
+a synchronous loan as in WORKAROUNDS 09 and PLAN.md. No stored loan,
+second session owner, JSON decoder, serde derive, host clock read or
+function pointer is required by these two Rust modules.
+
+The two adapter probes run the same code against the original modules
+and a separately instrumented copy of the adapter. The ordinary traces
+matched. All 16 injected early returns changed a trace. The real
+integration has no skip switch. Cargo identifies the probe executable
+from its own artifact messages.
+
+Three independent loops use seed 41. The first compared format names,
+context construction, property tags, displayed text and width models.
+Of 1,500,000 inputs, 186,628 were malformed UTF-8. These were tested as
+refusals at the string boundary. Key equality and transfer matched on
+another 1,500,000 cases, including 285,988 malformed inputs. Inputs
+include byte values 0 through 255, controls, empty strings, prefixes,
+extended names and slash delimiters. There is no recursive grammar.
+Another 1,500,000 raw f64 inputs compared four base operations with
+libm 0.2.16. Floor, ceil, round and Euclidean remainder each had zero
+platform differences. NaNs compare by class.
+
 ## Integration results
 
-On 2f0700f0 the five Rust tests reproduced all 380 vectors, and all 40
-tests in the main replay passed on the three native test arms and Wasm.
-The 12 targeted mutations failed replay. Of 120 sampled source changes,
-115 failed and the five documented equivalents survived. The sample
-covers 40 of 497, 40 of 446 and 40 of 740 possible changes in timers,
-format and live_time respectively.
+Five vector harvests reproduced all 380 rows, and all 48 tests in the
+main replay passed on the three native arms and Wasm. The separate
+schema and loan tests also passed. After copying the frozen schema
+beside schema.lsrk I separately ran
+`$LASER build schema.lsrk --release --lean --target=wasm32 -o schema.wasm`
+and `node $PORT/oracle/wasm.js schema.wasm`. The import probe passed
+1/1 with no check sites in the emitted Wasm. It complements the native
+import check in the default script. All 17 targeted mutations failed
+replay as intended.
+
+The final sample targeted 40 of 624 possible timer changes, 40 of 446
+formatting changes and 40 of 1,051 live changes. The driver rejected 118
+of 120. It accepted only two equivalent comparisons. One tests the
+sign of a number already known to be nonzero. The other assigns the
+same capacity at equality. The survivor checker requires exactly the
+two entries documented in mutation-survivors.tsv.
 
 The Rust adapter supplied the surrounding session. All 195 unit tests
 and 262 other tests passed. The sole failure was the app census. Both
@@ -103,7 +155,7 @@ of 500,000 virtual frames. Each input passes through black_box, and the
 Rust harness checks the sums of f64 result bits. Rust and K both ran
 optimized. Rust can inline the operation, while K pays a generated
 ABI call on each iteration. At 2f0700f0 the median elapsed time was
-5.47 ms for Rust and 8.90 ms for K. K was slower in seven pairs. The process peaked at
+2.02 ms for Rust and 3.80 ms for K. K was slower in seven pairs. The process peaked at
 1,536 KiB RSS for both paths together. Neither scalar kernel uses the
 heap. The shared host was busy and this run offers no noise control,
 per-arm RSS or integrated timing. It gives no evidence for replacement.

@@ -1,17 +1,17 @@
 pub fn test_gp_fraction_limb() -> bool:
 	facets no_gc, fuel
-	if gp_limb(0)!=10680707: return false
-	if gp_limb(1)!=7228996: return false
-	if gp_limb(2)!=1387004: return false
-	if gp_limb(3)!=2578385: return false
-	if gp_limb(4)!=16069853: return false
-	if gp_limb(5)!=12639074: return false
-	if gp_limb(6)!=9804092: return false
-	if gp_limb(7)!=4427841: return false
-	if gp_limb(8)!=16666979: return false
-	if gp_limb(9)!=11263675: return false
-	if gp_limb(10)!=12935607: return false
-	let p0=gp_fraction(m: 16777215,start: 4,shift: 0,extra: 2)
+	if base_m_f_limb(0)!=10680707: return false
+	if base_m_f_limb(1)!=7228996: return false
+	if base_m_f_limb(2)!=1387004: return false
+	if base_m_f_limb(3)!=2578385: return false
+	if base_m_f_limb(4)!=16069853: return false
+	if base_m_f_limb(5)!=12639074: return false
+	if base_m_f_limb(6)!=9804092: return false
+	if base_m_f_limb(7)!=4427841: return false
+	if base_m_f_limb(8)!=16666979: return false
+	if base_m_f_limb(9)!=11263675: return false
+	if base_m_f_limb(10)!=12935607: return false
+	let p0=base_m_f_fraction(m: 16777215,start: 4,shift: 0,extra: 2)
 	if p0.index!=2 or p0.negative!=false: return false
 	if p0.a!=763524: return false
 	if p0.b!=13942233: return false
@@ -19,7 +19,7 @@ pub fn test_gp_fraction_limb() -> bool:
 	if p0.d!=12239137: return false
 	if p0.e!=11373911: return false
 	if p0.f!=5513541: return false
-	let p1=gp_fraction(m: 16777215,start: 4,shift: 0,extra: 1)
+	let p1=base_m_f_fraction(m: 16777215,start: 4,shift: 0,extra: 1)
 	if p1.index!=2 or p1.negative!=false: return false
 	if p1.a!=763524: return false
 	if p1.b!=13942233: return false
@@ -27,7 +27,7 @@ pub fn test_gp_fraction_limb() -> bool:
 	if p1.d!=12239137: return false
 	if p1.e!=110237: return false
 	if p1.f!=0: return false
-	let p2=gp_fraction(m: 16777215,start: 4,shift: 0,extra: 0)
+	let p2=base_m_f_fraction(m: 16777215,start: 4,shift: 0,extra: 0)
 	if p2.index!=2 or p2.negative!=false: return false
 	if p2.a!=763524: return false
 	if p2.b!=13942233: return false
@@ -35,7 +35,7 @@ pub fn test_gp_fraction_limb() -> bool:
 	if p2.d!=12349375: return false
 	if p2.e!=0: return false
 	if p2.f!=0: return false
-	let p3=gp_fraction(m: 892623,start: 2,shift: 23,extra: 0)
+	let p3=base_m_f_fraction(m: 892623,start: 2,shift: 23,extra: 0)
 	if p3.index!=3 or p3.negative!=true: return false
 	if p3.a!=0: return false
 	if p3.b!=1242164: return false
@@ -43,7 +43,7 @@ pub fn test_gp_fraction_limb() -> bool:
 	if p3.d!=11411394: return false
 	if p3.e!=0: return false
 	if p3.f!=0: return false
-	let p4=gp_fraction(m: 11256081,start: 1,shift: 7,extra: 0)
+	let p4=base_m_f_fraction(m: 11256081,start: 1,shift: 7,extra: 0)
 	if p4.index!=3 or p4.negative!=true: return false
 	if p4.a!=5754: return false
 	if p4.b!=8574190: return false
@@ -51,7 +51,7 @@ pub fn test_gp_fraction_limb() -> bool:
 	if p4.d!=4055123: return false
 	if p4.e!=0: return false
 	if p4.f!=0: return false
-	let p5=gp_fraction(m: 8813244,start: 2,shift: 1,extra: 0)
+	let p5=base_m_f_fraction(m: 8813244,start: 2,shift: 1,extra: 0)
 	if p5.index!=1 or p5.negative!=true: return false
 	if p5.a!=419867: return false
 	if p5.b!=5970248: return false
@@ -59,13 +59,13 @@ pub fn test_gp_fraction_limb() -> bool:
 	if p5.d!=8794120: return false
 	if p5.e!=0: return false
 	if p5.f!=0: return false
-	let r0=gp_reduce_angle(1061752794)
+	let r0=base_m_f_reduce_angle(1061752794)
 	if r0.index!=0 or f64_to_bits(r0.x)!=4605249456957292544: return false
-	let r1=gp_reduce_angle(1085271519)
+	let r1=base_m_f_reduce_angle(1085271519)
 	if r1.index!=3 or f64_to_bits(r1.x)!=4605249455990960496: return false
-	let r2=gp_reduce_angle(1088565717)
+	let r2=base_m_f_reduce_angle(1088565717)
 	if r2.index!=0 or f64_to_bits(r2.x)!=4605249453163452224: return false
-	let r3=gp_reduce_angle(1087373312)
+	let r3=base_m_f_reduce_angle(1087373312)
 	if r3.index!=0 or f64_to_bits(r3.x)!=4596979592848891136: return false
 	let z=gp_sin_cos(f32_from_bits(0x80000000))
 	let inf=gp_sin_cos(f32_from_bits(0x7f800000))

@@ -95,7 +95,12 @@ fn output(mut call: impl FnMut(&mut [u8]) -> u32) -> Result<String, u32> {
 }
 pub fn untyped(v: &Value, out: &mut String) {
     let bytes = val(v);
-    *out = output(|dst| k::ce_untyped(&bytes, out.as_bytes(), dst).unwrap()).unwrap()
+    let mut stack = vec![0; 64];
+    *out = output(|dst| loop {
+        let n = k::ce_untyped(&bytes, out.as_bytes(), &mut stack, dst).unwrap();
+        if n != BAD - 7 { break n; }
+        stack.resize(stack.len() * 2, 0);
+    }).unwrap()
 }
 pub mod native_props {
     use super::*;
@@ -252,6 +257,7 @@ impl ValueSize {
         }
     }
     pub fn remaining(&self) -> (u64, usize) {
+        #[cfg(debug_assertions)]
         assert_eq!(
             k::ce_budget_left(&self.0).unwrap(),
             0,
@@ -271,8 +277,12 @@ pub fn instruction(r: &mut Reader<'_>) -> Result<(Opcode, [u64; 3]), Trap> {
         return Err(err);
     }
     let mut bytes = vec![op];
-    for _ in 0..width {
-        bytes.push(r.u8().map_err(|_| err.clone())?)
+    let mut offset = 0;
+    while offset < width {
+        let n = k::ce_operand_width(op.into(), offset).unwrap();
+        if n == 0 { return Err(err); }
+        bytes.extend_from_slice(r.bytes(n as usize).map_err(|_| err.clone())?);
+        offset += n;
     }
     let mut args = [0; 4];
     if k::ce_instruction(&bytes, 0, &mut args).unwrap() == BAD {
@@ -791,7 +801,14 @@ pub fn check_value(
             names.extend(s.as_bytes());
         }
     }
-    match k::ce_check_value(&val(v), ty.0, capture, &rows, &fields, &names).unwrap() {
+    let bytes = val(v);
+    let mut stack = vec![0; 192];
+    let status = loop {
+        let n = k::ce_check_value(&bytes, ty.0, capture, &rows, &fields, &names, &mut stack).unwrap();
+        if n != BAD - 7 { break n; }
+        stack.resize(stack.len() * 2, 0);
+    };
+    match status {
         0 => Ok(()),
         2 => Err(ValueError::NonFinite),
         3 => Err(ValueError::StringTooLong),
@@ -858,13 +875,11 @@ impl Trap {
             CallLimit { pc } => (18, *pc, 0, 0, ""),
             NonFiniteKey { pc } => (19, *pc, 0, 0, ""),
             NoResult => (20, 0, 0, 0, ""),
-            NonFiniteSourceArgument { pc, argument } => (
-                21,
-                pc.unwrap_or(u32::MAX as usize),
-                0,
-                narrow(*argument),
-                "",
-            ),
+            // The tag records presence. Both words of a host PC are payload.
+            NonFiniteSourceArgument { pc: Some(pc), argument } =>
+                (21, *pc & 0xffff_ffff, narrow(*pc >> 32), narrow(*argument), ""),
+            NonFiniteSourceArgument { pc: None, argument } =>
+                (25, 0, 0, narrow(*argument), ""),
             Constraint(s) => (22, 0, 0, 0, *s),
             SlotValue { slot, typed } => (23, *slot, 0, *typed as u32, ""),
             MissingCapability { pc, capability } => (24, *pc, 0, 0, *capability),

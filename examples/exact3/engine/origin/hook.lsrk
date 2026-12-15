@@ -11,3 +11,34 @@ pub fn eo_argument(pairs: Slice[u32], offset, size: u32) -> u32:
 	for i in 0..<count:
 		if pairs[i*2]==offset and pairs[i*2+1]==size: return i
 	return count
+
+// Lower a distinct argument once. The caller retains the lowered Step
+// objects at the returned ordinal. A failed lower discards the whole
+// unpublished table. Pairs are the only persistent lookup structure.
+@export_abi
+pub fn eo_prepare(edit pairs: Slice[u32], count, offset, size: u32) -> u32:
+	if count>pairs.len/2: return 0
+	for i in 0..<count:
+		if pairs[2*i]==offset and pairs[2*i+1]==size: return 1
+	if count==pairs.len/2: return 0
+	pairs[2*count]=offset
+	pairs[2*count+1]=size
+	return 2
+
+// Start ordinary/stamped capture, propagate a trap without appending,
+// or publish returned writes. The core owns the live marked frame.
+@export_abi
+pub fn eo_capture(stamped: bool, previous: u32, ok: bool) -> u32:
+	if previous==0: return 1+as_u32(stamped)
+	if previous==1 or previous==2:
+		if not ok: return 4
+		return 3
+	return 0
+
+// Return a one-based executable index, or the malformed PC with the
+// high bit set. PC zero must not look like a successful lookup.
+@export_abi
+pub fn eo_executable(pairs: Slice[u32], offset, size: u32) -> u64:
+	let i=eo_argument(pairs:, offset:, size:)
+	if i==pairs.len/2: return 0x8000000000000000|as_u64(offset)
+	return as_u64(i)+1

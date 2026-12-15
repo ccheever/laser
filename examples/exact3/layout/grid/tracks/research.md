@@ -44,7 +44,7 @@ axis owns the ordinary step budget. K returns the debug visit count.
 Replay compares the cursor, phase, target class, remaining space, dirty
 count and debug visits after each step, then the order and values of the
 drain. A separate trace checks generation rollover and every old stamp.
-The private test rejects missing capacity, checks the 4,096-track bound,
+The private test rejects missing capacity, checks growth past 4,096 tracks,
 retries a refused scan and then drops its unfinished draft.
 
 The plain native library and GdTrackSession use the same functions. In
@@ -65,10 +65,10 @@ remain outside this experiment.
 
 The release benchmark checked 8,256 results first. The eleven paired
 samples in [benchmark.json](oracle/benchmark.json) each cover 524,288
-calls on macOS arm64. Median elapsed time was 3.57 ms in Rust and
-17.13 ms through K. The median paired increase was 261.90%, with the
-third and ninth ordered changes at 106.43% and 642.38%. Repeated Rust
-measured +40.64% by the same rule, with a range from −27.33% to +117.68%.
+calls on macOS arm64. The medians were 2.86 ms in Rust and 8.32 ms
+through K. The median paired increase was 139.65%, with the third
+and ninth ordered changes at 109.96% and 192.19%. Repeated Rust
+measured +0.26% by the same rule, from −16.62% to +15.28%.
 Both carry fields are four bytes and neither loop allocates per track.
 Median process high water was 2,032 KiB for each mode. BSD time measures
 the whole child process including the driver and loaded code. The shared
@@ -82,7 +82,7 @@ values between modules. The single join uses grid shared.lsrk once.
 The unmodified arena build for Wasm fails in Clang with
 `error: unknown type name 'LaserArena'`. The lane's BLOCKERS.md retains
 the minimal case. For [the Wasm replay](oracle/wasm.py), scalar arrays
-hold up to 4,096 tracks, plan cells and span entries, with a separate
+hold up to 4,097 tracks, plan cells and span entries, with a separate
 three-slot style fixture per constructor. A K helper generated from
 record fields stores and loads each row. This exercises the same sizing
 logic, with a two MiB stack and no Wasm imports. It cannot establish
@@ -119,35 +119,44 @@ between runs. That fixture builds block and flex parents, without grid
 tracks. The additional comparison records the failure separately from
 rung 3. The other 19 cases, including arm64 release measurements, were not run.
 
-The final harvest produced 7,543 vectors. The 124 spread traces contain
+The new harvest produced 7,545 vectors. The 124 spread traces contain
 1,275 step checkpoints. The rest cover 3,571 unit conversions, 2,312
 index selections, 503 stage decisions and edits, 264 contribution values,
 262 specification and counting pairs, 210 shares, 181 weight additions,
-115 carry expansions and one plan lifecycle. The six native ABI misuse
-checks distinguish a zero denominator in unit arithmetic from a trapped
-wide division. Every one of the 70 hand-seeded mutations failed a runtime
-test. Lean left 155 sites checked in the ordinary library and 180 in the
-session library. These totals include dependencies and overlap. They
-are separate from the direct value comparisons.
+117 carry expansions and one plan lifecycle. The ten native ABI probes
+include accepted and refused denominator and pattern-length cases.
+Lean left 154 sites checked in the ordinary library and 180 in the
+session library. These counts include dependencies and overlap.
 
 ## Audit and integration details
 
-The last native replay ran 222 generated tests and eight private tests.
-Wasm ran 229 tests, excluding only the native allocation budget test.
-The generated owner binding replayed 124 spread transactions with
-independent plan and span handles. A separate 4,096-row scan checks
+The native replay ran 222 generated tests and 15 private tests.
+Wasm ran 235 tests, excluding the native allocation budget and HTML
+plan cases. The generated owner replayed 124 transactions with
+independent plan and span handles. A separate 4,097-row scan checks
 the final visit, cancellation, stale access and reuse of an owner slot.
-The lead's owner probe also passed 124 traces. Its replay ran 232 tests,
-including three additional grid assertions.
+The lead's probe passed 124 traces and 239 replay tests including three
+additional grid assertions. The production grid archive built with
+2,028 approved and 843 residual sites. The merged lead script includes
+the math and stage sources in the separate sizing provider.
 
-The grid production archive built with 1,539 approved and 622 residual
-sites. The subsequent separate sizing archive failed in the lead's
-declaration scan. Its source list omitted the tracks math and stage
-files. The exact diagnostic and tested join are in the lane blocker
-record and [NOTES.md](NOTES.md). A scratch build with those files
-passed. The lead's combined adapter then passed the same 65 grid and
-192 block tests as the isolated overlay, with 21 ignored in block.
-The lead owns the outstanding change to the shared build recipe.
+[The audit response](AUDIT-RESPONSE.md) documents the original seven
+failures and a further explicit count that would narrow on the native
+boundary. The supplemental checks compare the public grid result and
+the private plan, stage, selection and spread results in Rust and K.
+The skipped-call check requires failure on 27 generated entry points
+and each of the two direct insertions. Fresh integration reuses none
+of those faulty bindings.
+
+In the wide spread calculation, an unsigned low limb by itself cannot
+distinguish a small sum from one just beyond 2^64. The signed comparison
+tests the high limb and the normalized product retains the carry from
+the low multiplication. A negative weight with a negative total needs
+the same normalization. Comparing only the final equal split misses
+an incorrect pair of equal adjusted weights, so a private test checks
+the weight before the division too. Group identifiers have a similar
+risk. The native span keeps a full identifier and receives each track's
+full identifier on loan. The public grid record layout stays fixed.
 
 The platform linker initially rejected the macOS SDK line
 `arm64e.x1-macos, arm64e.x1-maccatalyst` with
@@ -174,14 +183,16 @@ committed vectors selected for each module plus private checks. For
 math it also checks the generated ABI, since successful inputs alone
 cannot detect a weakened precondition. For owner it builds the native
 session and replays the spread rows. The separate hand-seeded suite
-uses laser test on all three arms.
+uses laser test on all three arms. The two largest fixtures also run
+with their respective injected limits, avoiding repeated 32,767-cell
+allocations when testing unrelated operations.
 
 Originally a mutation that deleted the push inside a length-controlled
 loop failed to terminate. The plan now uses a counted range. Removing
 the push causes an observable size mismatch. Other early survivors led
 to tests for a truncated calculation, an unused length payload, a
 negative pattern offset, a partial reservation, empty ranges and
-the last permitted scan. The final sweep refused 278 changes. The ten
+a scan beyond the default grid limit. The final sweep refused 278 changes. The ten
 survivors preserve observable behavior under the documented call
 protocol. [The ledger](mutation-survivors.tsv) accounts for each,
 including both comparisons on the same overflow guard.

@@ -27,8 +27,8 @@ def groups():
         table = csv.DictReader(stream, delimiter="\t")
         assert table.fieldnames == ["group", "paths", "needs", "ready", "state"]
         rows = list(table)
-    with Path("coverage.csv").open() as stream:
-        sizes = {r["rust_path"]: int(r["rust_lines"]) for r in csv.DictReader(stream)}
+    with Path("inventory.tsv").open() as stream:
+        sizes = {r["rust_path"]: int(r["rust_lines"]) for r in csv.DictReader(stream, delimiter="\t")}
     assigned, earlier = [], set()
     for r in rows:
         group = r["group"]
@@ -86,15 +86,8 @@ def joined(landed):
                     "num/records", "num/writer", "num/date"):
             path = Path("vendor", rel + ".lsrk")
             fragments.append((str(path), path.read_text()))
-    if "display" in landed:
-        fragments.extend([
-            provider("base/004/radix", "base_hex_digit base_padded"),
-            provider("plan/code/layout", "PLAN_CODE_LAYOUT"),
-        ])
-    if "links" in landed:
-        fragments.append(provider("base/004/fields", "base_Decimal base_Width"))
-        path = Path("vendor/base/004/number.lsrk")
-        fragments.append((str(path), path.read_text().split("@export_abi")[0].split("\n", 1)[1]))
+    if {"sites", "native"}.intersection(landed):
+        fragments.append(provider("kernel/schema/common", "SC_NONE sc_flag"))
     if {"native", "links", "display"}.intersection(landed):
         path = Path("vendor/base/004/text.lsrk")
         text = path.read_text()
@@ -108,16 +101,6 @@ def joined(landed):
             text = path.read_text()
             if path.name == "types.lsrk" and text == Path("types.lsrk").read_text():
                 continue
-            if str(path) == "native/vendor/join0.lsrk" and "sites" in landed:
-                # These projections use the same schema. Remove only
-                # declarations that match the other provider verbatim.
-                peer = Path("sites/vendor/schema/selected.lsrk").read_text()
-                for symbol in ("SC_NONE", "sc_flag"):
-                    pattern = rf"^(?:fn|const) {symbol}\b[^\n]*(?:\n\t[^\n]*)*"
-                    prior, = re.findall(pattern, peer, re.M)
-                    if text.count(prior + "\n") != 1:
-                        raise ValueError(f"{path}: schema disagrees on {symbol}")
-                    text = text.replace(prior + "\n", "")
             lines = []
             for line in text.splitlines():
                 match = re.fullmatch(r'from "[^"]+" import ([\w, ]+)', line)
@@ -257,10 +240,14 @@ def build(records, work, landed):
 
 def main():
     args = sys.argv[1:]
+    if args == ["replay"]:
+        index = subprocess.call([sys.executable, "-B", "oracle/check.py", *args])
+        session = subprocess.call([sys.executable, "-B", "oracle/check.py", *args], cwd="session")
+        return index or session
     if args in (["bench"], ["differential"]):
         return subprocess.call([sys.executable, "-B", "oracle/check.py", *args])
     if args not in ([], ["joined"]):
-        sys.exit("usage: ./check.sh [joined|differential|bench]")
+        sys.exit("usage: ./check.sh [joined|differential|bench|replay]")
     landed = groups()
     work = Path(tempfile.mkdtemp(dir=TARGET, prefix="cp_combined_"))
     os.environ["TMPDIR"] = str(work)

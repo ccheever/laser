@@ -1,0 +1,89 @@
+// The size accumulator commits before it refuses. Saturation differs
+// from both checked and modular byte addition.
+pub fn test_ce_size_boundaries() -> bool:
+	var parent=ce_container()
+	var child=ce_container()
+	child.bytes=67108864
+	if ce_add(edit parent:, child:)!=0 or parent.bytes!=67108864: return false
+	child.bytes=1
+	if ce_add(edit parent:, child:)!=12 or parent.bytes!=67108865: return false
+	var state: FixedArray[u64, 5]=fixed_new()
+	if ce_save_size(edit state: state.as_mut_slice(), size: parent)!=12: return false
+	if state[4]!=0xffffffffffffffff or state[3]!=16777213: return false
+	parent=ce_container()
+	parent.bytes=0xfffffffffffffffe
+	child.bytes=3
+	if ce_add(edit parent:, child:)!=12 or parent.bytes!=0xffffffffffffffff: return false
+	parent=ce_container()
+	child.nodes=16777215
+	child.bytes=0
+	child.depth=63
+	if ce_add(edit parent:, child:)!=0 or parent.depth!=64: return false
+	child.nodes=1
+	child.depth=64
+	return ce_add(edit parent:, child:)==13 and parent.nodes==16777217
+
+// The private helpers check semantic lengths before copying payloads.
+// Supply just the headers and a short loan to observe that ordering.
+pub fn test_ce_concat_limit() -> bool:
+	var h: FixedArray[u8, 32]=fixed_new()
+	var mem: FixedArray[u32, 16]=fixed_new()
+	var aux: FixedArray[u32, 4]=fixed_new()
+	var steps: FixedArray[u64, 2]=fixed_new()
+	h[0]=2
+	h[4]=4
+	h[5]=2
+	for i in 0..<2:
+		var f=ce_frame(n: 0, limit: 4, depth: 0)
+		f.op=28
+		f.sp=2
+		h[6]=as_u8(i)
+		mem[0]=0
+		mem[1]=5
+		var w=ce_writer(4294967295)
+		w.pos=10
+		var expected=CE_SPACE
+		if i==1: expected=10
+		let code=ce_expression(edit f:, edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit w:, steps: steps.as_slice(), arg: 0)
+		if code!=expected: return false
+		w=ce_writer(4294967295)
+		w.pos=10
+		f.detail=1
+		let status=ce_write_call(edit f:, edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit w:, tmp: b"", aux: aux.as_slice(), n: 67108864+i)
+		if status!=expected: return false
+	return true
+
+pub fn test_ce_callback_fuel() -> bool:
+	var h: FixedArray[u8, 32]=fixed_new()
+	var mem: FixedArray[u32, 32]=fixed_new()
+	var w=ce_writer(32)
+	var f=ce_frame(n: 0, limit: 5, depth: 0)
+	f.cp=23
+	f.fuel=65535
+	mem[15]=91
+	if ce_begin(edit f:, edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit w:)!=0: return false
+	if f.fuel!=65536 or f.lp!=7: return false
+	if ce_begin(edit f:, edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit w:)!=14: return false
+	if f.fuel!=65537 or f.pc!=91 or f.lp!=7: return false
+	f.fuel=65535
+	return ce_charge(edit f:, n: 1) and not ce_charge(edit f:, n: 1)
+
+pub fn test_ce_wall_endpoints() -> bool:
+	if ce_wall(x: 0.0, offset: 1080.0)!=64800000.0: return false
+	if ce_wall(x: 0.0, offset: -1080.0)!= -64800000.0: return false
+	if f64_to_bits(ce_wall(x: 0.0, offset: 1081.0))!=CE_NAN: return false
+	if f64_to_bits(ce_wall(x: 0.0, offset: -1081.0))!=CE_NAN: return false
+	if ce_wall(x: -62135596800000.0, offset: 0.0)!= -62135596800000.0: return false
+	if ce_wall(x: 253402300799999.0, offset: 0.0)!=253402300799999.0: return false
+	if f64_to_bits(ce_wall(x: -62135596800001.0, offset: 0.0))!=CE_NAN: return false
+	return f64_to_bits(ce_wall(x: 253402300800000.0, offset: 0.0))==CE_NAN
+
+pub fn test_ce_wire_endpoints() -> bool:
+	var steps: FixedArray[u64, 2]=fixed_new()
+	let last=b"\x29\xff\xff\xff\x00\xff\xff\xff\x00\xff\xff"
+	let past=b"\x29\xff\xff\xff\x00\x00\x00\x00\x01\xff\xff"
+	if ce_lower(s: last, edit steps: steps.as_mut_slice())!=1 or steps[1]!=0xffffffffffffffff: return false
+	if ce_lower(s: past, edit steps: steps.as_mut_slice())!=ce_failure(code: 4, detail: 0): return false
+	if ce_operand_width(op: 41, offset: 0)!=4 or ce_operand_width(op: 41, offset: 4)!=4: return false
+	if ce_operand_width(op: 41, offset: 8)!=2 or ce_operand_width(op: 41, offset: 10)!=0: return false
+	return ce_operand_width(op: 255, offset: 0)==0 and ce_operand_width(op: 0, offset: 0)==8

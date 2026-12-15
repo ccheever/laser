@@ -152,7 +152,7 @@ impl Rng {
         if b.is_empty() {
             return;
         }
-        let at = self.pick(b.len() as u32) as usize;
+        let at = self.pick(u32::try_from(b.len()).unwrap()) as usize;
         match self.pick(18) {
             0 => b.truncate(at),
             1 => b[at] ^= 1 << self.pick(8),
@@ -392,6 +392,9 @@ fn rewrite(b: &[u8], p: &Parsed, rows: &[u32], expected: &[u8]) {
     assert_eq!(r.status, 0);
     assert_eq!(&dst[..r.length as usize], expected);
 }
+use k as ks;
+include!("adapter/display.rs");
+
 fn refusal(b: &[u8], p: &Parsed, error: LoadError) {
     let at = p.at as usize;
     let id = p.detail;
@@ -413,7 +416,7 @@ fn refusal(b: &[u8], p: &Parsed, error: LoadError) {
         9=>LoadError::DuplicateCapability{name:std::str::from_utf8(&b[at..at+p.why as usize]).unwrap().into()},
         10=>match p.why {
             1=>end,2=>invalid("a count within the bytes"),3=>invalid("UTF-8"),4=>invalid("a bool"),
-            6|7=>LoadError::Decode(DecodeError::UnknownVariant{tag:id as u32,ty:if p.why==6 {
+            6|7=>LoadError::Decode(DecodeError::UnknownVariant{tag:u32::try_from(id).unwrap(),ty:if p.why==6 {
                 record_id(&PointerPhase::shape())
             } else {record_id(&InputKind::shape())}}),
             8=>invalid("the end of the value"),
@@ -429,12 +432,103 @@ fn refusal(b: &[u8], p: &Parsed, error: LoadError) {
         code=>panic!("code {code}, expected {error:?}"),
     };
     assert_eq!(actual, error);
-    assert_eq!(actual.to_string(), error.to_string());
+    let rendered = match actual {
+        LoadError::Content(ref e) => e.to_string(),
+        _ => save_message(&actual).unwrap(),
+    };
+    assert_eq!(rendered, error.to_string());
 }
+fn digest(tick: u64, input: &[u8], caps: &[u8]) -> bool {
+    use exact_game_core::data::{Hasher, Reader};
+    let actual = k::gc_saves_digest(
+        tick,
+        60,
+        8,
+        input,
+        2,
+        &[3, 7, 8, 0],
+        input,
+        &[],
+        false,
+        &[],
+        &[],
+        42,
+        &[12, 0, 8],
+        caps,
+    )
+    .unwrap();
+    let expected = (|| -> Result<u64, DecodeError> {
+        let inner = |data: &[u8]| {
+            let mut h = Hasher::new();
+            h.bytes(data);
+            h.finish()
+        };
+        let mut h = Hasher::new();
+        for word in [tick, 60, 8, CHANCE_ID] {
+            h.u64(word)
+        }
+        h.bytes(input);
+        for word in [2, 3, 7, 8, 0, inner(input), 42, 12, 8] {
+            h.u64(word)
+        }
+        let mut r = Reader::new(caps);
+        while !r.is_empty() {
+            let name = r.str()?;
+            let payload = r.bytes()?;
+            if !payload.is_empty() {
+                h.str(name);
+                h.u64(inner(payload))
+            }
+        }
+        Ok(h.finish())
+    })();
+    match expected {
+        Ok(hash) => {
+            assert_eq!((actual.code, actual.value), (0, hash));
+            true
+        }
+        Err(_) => {
+            assert_eq!((actual.code, actual.value), (1, 0));
+            false
+        }
+    }
+}
+
 fn main() {
+    for e in [
+        LoadError::UnknownComponent { id: 0 },
+        LoadError::UnknownResource { id: u64::MAX },
+        LoadError::UnknownCapability {
+            name: "é".repeat(4096),
+        },
+        LoadError::ResourceClass {
+            id: 42,
+            name: "score",
+            saved_content: true,
+        },
+        LoadError::ResourceClass {
+            id: 42,
+            name: "score",
+            saved_content: false,
+        },
+        LoadError::Mismatch {
+            what: "tick rate",
+            saved: 15,
+            current: 60,
+        },
+        LoadError::ContentMismatch {
+            id: 42,
+            name: "map",
+            saved: 0,
+            current: u64::MAX,
+        },
+    ] {
+        assert_eq!(save_message(&e).unwrap(), e.to_string());
+    }
     let mut rng = Rng(SEED);
     let mut done = 0;
-    let mut good = [0u32; 5];
+    let mut good = [0u32; 6];
+    let mut payloads = Rng(SEED + 1);
     let mut rows = [0; 300];
     let mut nodes = [0; 2048];
     let mut scratch = vec![0; 16384];
@@ -444,7 +538,15 @@ fn main() {
         let input = rng.pending(version, tick, done);
         let b = rng.frame(version, tick, &input, done, false);
         let shell = rng.frame(version, tick, &input, done, true);
+        let mut caps = Writer::new();
+        payloads.text(&mut caps);
+        caps.bytes(&input);
+        caps.str("other");
+        caps.bytes(&[]);
+        let mut caps = caps.into_bytes();
+        payloads.alter(&mut caps);
         let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            good[5] += digest(tick, &input, &caps) as u32;
             let h = k::gc_saves_head(&b).unwrap();
             let id = match h.code {
                 0 => {
@@ -513,14 +615,23 @@ fn main() {
             }
         }));
         if result.is_err() {
-            eprintln!("seed={SEED} index={done} frame={b:02x?} shell={shell:02x?}");
+            eprintln!(
+                "seed={SEED} index={done} frame={b:02x?} shell={shell:02x?} caps={caps:02x?}"
+            );
             std::process::exit(1)
         }
         done += 1;
     }
-    for (name, n) in ["head", "parse", "inspect", "inspect_capsule", "input"]
-        .into_iter()
-        .zip(good)
+    for (name, n) in [
+        "head",
+        "parse",
+        "inspect",
+        "inspect_capsule",
+        "input",
+        "digest",
+    ]
+    .into_iter()
+    .zip(good)
     {
         println!("{name} {done} {n} {}", done - n);
     }

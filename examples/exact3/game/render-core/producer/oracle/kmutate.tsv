@@ -1,0 +1,236 @@
+file	line	was	became	result	reason
+producer/pipeline.lsrk	4	dry	true	refused	-
+producer/pipeline.lsrk	4	dry	false	refused	-
+producer/pipeline.lsrk	4	2	1	refused	-
+producer/pipeline.lsrk	4	2	3	refused	-
+producer/pipeline.lsrk	5	!=	==	refused	-
+producer/pipeline.lsrk	5	samples!=0	false	refused	-
+producer/pipeline.lsrk	5	samples!=0	true	refused	-
+producer/pipeline.lsrk	5	1	2	refused	-
+producer/pipeline.lsrk	10	back	false	refused	-
+producer/pipeline.lsrk	10	back	true	refused	-
+producer/pipeline.lsrk	11	front	false	refused	-
+producer/pipeline.lsrk	11	front	true	refused	-
+producer/pipeline.lsrk	11	1	0	refused	-
+producer/pipeline.lsrk	12	0	1	refused	-
+producer/pipeline.lsrk	16	not	(removed)	refused	-
+producer/pipeline.lsrk	16	and	or	refused	-
+producer/pipeline.lsrk	16	and	or	refused	-
+producer/pipeline.lsrk	20	post	false	refused	-
+producer/pipeline.lsrk	20	post	true	refused	-
+producer/pipeline.lsrk	21	or	and	refused	-
+producer/pipeline.lsrk	21	or	and	refused	-
+producer/pipeline.lsrk	21	and	or	refused	-
+producer/pipeline.lsrk	24	or	and	refused	-
+producer/pipeline.lsrk	24	==	!=	refused	-
+producer/pipeline.lsrk	24	>=	>	refused	-
+producer/pipeline.lsrk	24	level>=32 or (n>>level)==0	true	refused	-
+producer/pipeline.lsrk	24	level>=32 or (n>>level)==0	false	refused	-
+producer/pipeline.lsrk	24	>>	<<	refused	-
+producer/pipeline.lsrk	24	32	33	refused	-
+producer/pipeline.lsrk	24	1	0	refused	-
+producer/pipeline.lsrk	25	>>	<<	refused	-
+producer/pipeline.lsrk	30	level>32 or extent.len<2	true	refused	-
+producer/pipeline.lsrk	30	>	>=	refused	-
+producer/pipeline.lsrk	30	level>32 or extent.len<2	false	refused	-
+producer/pipeline.lsrk	30	or	and	refused	-
+producer/pipeline.lsrk	30	<	<=	refused	-
+producer/pipeline.lsrk	30	2	1	refused	-
+producer/pipeline.lsrk	30	2	3	refused	-
+producer/pipeline.lsrk	32	<	<=	refused	-
+producer/pipeline.lsrk	37	1	2	refused	-
+producer/registrar.lsrk	4	height>edge	false	refused	-
+producer/registrar.lsrk	4	>	>=	SURVIVED	When both sides match assigning height leaves edge unchanged.
+producer/registrar.lsrk	4	height>edge	true	refused	-
+producer/registrar.lsrk	6	edge!=0	false	refused	-
+producer/registrar.lsrk	14	==	!=	refused	-
+producer/registrar.lsrk	14	or	and	refused	-
+producer/registrar.lsrk	14	false	true	refused	-
+producer/registrar.lsrk	14	width==0 or height==0 or layers==0	false	refused	-
+producer/registrar.lsrk	14	or	and	refused	-
+producer/registrar.lsrk	14	width==0 or height==0 or layers==0	true	refused	-
+producer/registrar.lsrk	16	!=	==	refused	-
+producer/registrar.lsrk	16	!=	==	refused	-
+producer/registrar.lsrk	16	false	true	refused	-
+producer/registrar.lsrk	16	width%b!=0 or height%b!=0	true	refused	-
+producer/registrar.lsrk	17	not mips	false	refused	-
+producer/registrar.lsrk	17	not	(removed)	refused	-
+producer/registrar.lsrk	18	or	and	refused	-
+producer/registrar.lsrk	18	==	!=	refused	-
+producer/registrar.lsrk	19	or	and	refused	-
+producer/registrar.lsrk	19	<=	<	refused	-
+producer/registrar.lsrk	26	==	!=	refused	-
+producer/registrar.lsrk	26	or	and	refused	-
+producer/registrar.lsrk	26	width==0 or height==0 or sizes.len==0 or sizes.len>rc_max_levels(width:,height:)	true	refused	-
+producer/registrar.lsrk	26	>	>=	refused	-
+producer/registrar.lsrk	31	>	>=	refused	-
+producer/registrar.lsrk	31	w>0x3fffffff	true	refused	-
+producer/registrar.lsrk	31	w>0x3fffffff	false	refused	-
+producer/registrar.lsrk	33	size>0xffffffff-total or size>limit-total or size!=sizes[i]	true	refused	-
+producer/registrar.lsrk	33	>	>=	SURVIVED	Every RGBA byte count and the running total are multiples of four. Their sum cannot equal 0xffffffff. The separate host limit is tested at equality.
+producer/registrar.lsrk	33	!=	==	refused	-
+producer/registrar.lsrk	33	>	>=	refused	-
+producer/registrar.lsrk	40	not	(removed)	refused	-
+producer/registrar.lsrk	40	not enabled	true	refused	-
+producer/registrar.lsrk	42	n>as_u64(dst.len)	false	refused	-
+producer/registrar.lsrk	42	n>as_u64(dst.len)	true	refused	-
+producer/registrar.lsrk	42	>	>=	refused	-
+producer/registrar.lsrk	45	<	<=	refused	-
+producer/registrar.lsrk	50	or	and	refused	-
+producer/registrar.lsrk	54	or	and	refused	-
+producer/registrar.lsrk	54	not	(removed)	refused	-
+producer/sync.lsrk	3	!=	==	refused	-
+producer/sync.lsrk	3	and	or	refused	-
+producer/sync.lsrk	3	==	!=	refused	-
+producer/sync.lsrk	8	bypass	true	refused	-
+producer/sync.lsrk	8	bypass	false	refused	-
+producer/sync.lsrk	9	renderer!=issued	true	refused	-
+producer/sync.lsrk	9	renderer!=issued	false	refused	-
+producer/sync.lsrk	10	!=	==	refused	-
+producer/sync.lsrk	10	owner!=producer	true	refused	-
+producer/sync.lsrk	10	owner!=producer	false	refused	-
+producer/sync.lsrk	15	>	>=	refused	-
+producer/sync.lsrk	15	stride==0 or bytes%stride!=0 or first>held	true	refused	-
+producer/sync.lsrk	15	or	and	refused	-
+producer/sync.lsrk	15	or	and	refused	-
+producer/sync.lsrk	15	==	!=	refused	-
+producer/sync.lsrk	15	!=	==	refused	-
+producer/sync.lsrk	15	stride==0 or bytes%stride!=0 or first>held	false	refused	-
+producer/sync.lsrk	17	n>as_u64(held-first)	false	refused	-
+producer/sync.lsrk	17	>	>=	refused	-
+producer/sync.lsrk	17	n>as_u64(held-first)	true	refused	-
+producer/sync.lsrk	22	<	<=	refused	-
+producer/sync.lsrk	26	<=	<	refused	-
+producer/sync.lsrk	31	supported	false	refused	-
+producer/sync.lsrk	31	supported	true	refused	-
+producer/sync.lsrk	32	and	or	refused	-
+producer/sync.lsrk	32	token and slot!=clip	true	refused	-
+producer/sync.lsrk	33	not token and clip!=0	true	refused	-
+producer/sync.lsrk	33	not	(removed)	refused	-
+producer/sync.lsrk	33	not token and clip!=0	false	refused	-
+producer/sync.lsrk	35	!=	==	refused	-
+producer/sync.lsrk	35	or	and	refused	-
+producer/sync.lsrk	35	token or clip!=0	false	refused	-
+producer/sync.lsrk	35	token or clip!=0	true	refused	-
+producer/sync.lsrk	36	==	!=	refused	-
+producer/sync.lsrk	36	sort==0xffffffffffffffff	false	refused	-
+producer/sync.lsrk	36	sort==0xffffffffffffffff	true	refused	-
+producer/sync.lsrk	37	and	or	refused	-
+producer/sync.lsrk	37	ordered and not registered	false	refused	-
+producer/sync.lsrk	37	not	(removed)	refused	-
+producer/sync.lsrk	37	ordered and not registered	true	refused	-
+producer/rows.lsrk	5	known	true	refused	-
+producer/rows.lsrk	5	known	false	refused	-
+producer/rows.lsrk	5	1	0	refused	-
+producer/rows.lsrk	5	1	2	refused	-
+producer/rows.lsrk	6	search	false	refused	-
+producer/rows.lsrk	6	search	true	refused	-
+producer/rows.lsrk	6	4	5	refused	-
+producer/rows.lsrk	6	4	3	refused	-
+producer/rows.lsrk	7	2	3	refused	-
+producer/rows.lsrk	7	2	1	refused	-
+producer/rows.lsrk	11	not mapped	false	refused	-
+producer/rows.lsrk	11	not mapped	true	refused	-
+producer/rows.lsrk	11	not	(removed)	refused	-
+producer/rows.lsrk	11	0	1	refused	-
+producer/rows.lsrk	12	+	-	refused	-
+producer/rows.lsrk	12	1	2	refused	-
+producer/rows.lsrk	12	1	0	refused	-
+producer/rows.lsrk	13	held>need	false	refused	-
+producer/rows.lsrk	13	held>need	true	refused	-
+producer/rows.lsrk	13	>	>=	SURVIVED	Both branches return the same extent when held equals need.
+producer/rows.lsrk	18	entity	true	refused	-
+producer/rows.lsrk	18	entity	false	refused	-
+producer/rows.lsrk	19	not	(removed)	refused	-
+producer/rows.lsrk	19	not stale and not alive	true	refused	-
+producer/rows.lsrk	19	and	or	refused	-
+producer/rows.lsrk	19	not stale and not alive	false	refused	-
+producer/rows.lsrk	19	not	(removed)	refused	-
+producer/rows.lsrk	19	0	1	refused	-
+producer/rows.lsrk	20	cached or used	false	refused	-
+producer/rows.lsrk	20	or	and	refused	-
+producer/rows.lsrk	20	cached or used	true	refused	-
+producer/rows.lsrk	20	1	0	refused	-
+producer/rows.lsrk	20	1	2	refused	-
+producer/rows.lsrk	21	2	3	refused	-
+producer/rows.lsrk	21	2	1	refused	-
+producer/rows.lsrk	22	gone	true	refused	-
+producer/rows.lsrk	22	gone	false	refused	-
+producer/rows.lsrk	22	0	1	refused	-
+producer/rows.lsrk	23	3	2	refused	-
+producer/rows.lsrk	23	3	4	refused	-
+producer/time.lsrk	3	not	(removed)	refused	-
+producer/time.lsrk	3	not (y>0.0)	false	refused	-
+producer/time.lsrk	3	not (y>0.0)	true	refused	-
+producer/time.lsrk	3	>	>=	SURVIVED	Both signed zeros convert to zero. NaN still takes the early return.
+producer/time.lsrk	4	y>=2147483648.0	false	refused	-
+producer/time.lsrk	4	y>=2147483648.0	true	refused	-
+producer/time.lsrk	4	>=	>	refused	-
+producer/time.lsrk	4	-	+	refused	-
+producer/time.lsrk	4	|	&	refused	-
+producer/time.lsrk	4	0x80000000	0x7fffffff	refused	-
+producer/time.lsrk	4	0x80000000	0x80000001	refused	-
+producer/time.lsrk	10	false	true	refused	-
+producer/time.lsrk	10	as_u64(base.len)+16!=as_u64(dst.len)	false	refused	-
+producer/time.lsrk	10	!=	==	refused	-
+producer/time.lsrk	10	as_u64(base.len)+16!=as_u64(dst.len)	true	refused	-
+producer/time.lsrk	10	+	-	refused	-
+producer/time.lsrk	13	0	1	refused	-
+producer/time.lsrk	14	tick!=0 and p!=1.0	false	refused	-
+producer/time.lsrk	14	!=	==	refused	-
+producer/time.lsrk	14	and	or	refused	-
+producer/time.lsrk	14	!=	==	refused	-
+producer/time.lsrk	14	tick!=0 and p!=1.0	true	refused	-
+producer/time.lsrk	15	1	0	refused	-
+producer/time.lsrk	17	<	<=	refused	-
+producer/time.lsrk	18	<	<=	refused	-
+producer/time.lsrk	18	&	|	refused	-
+producer/time.lsrk	18	+	-	refused	-
+producer/time.lsrk	18	>>	<<	refused	-
+producer/time.lsrk	18	8	9	SURVIVED	The extra store is inside the validated tail and the first phase byte immediately overwrites it before the loan returns.
+producer/time.lsrk	19	<	<=	refused	-
+producer/time.lsrk	20	&	|	refused	-
+producer/time.lsrk	20	>>	<<	refused	-
+producer/time.lsrk	20	+	-	refused	-
+producer/time.lsrk	20	+	-	refused	-
+producer/time.lsrk	20	255	254	refused	-
+producer/time.lsrk	20	8	9	refused	-
+producer/time.lsrk	21	+	-	refused	-
+producer/time.lsrk	21	+	-	refused	-
+producer/time.lsrk	21	0	1	refused	-
+producer/time.lsrk	22	true	false	refused	-
+producer/splice.lsrk	6	0	1	refused	-
+producer/splice.lsrk	7	<	<=	refused	-
+producer/splice.lsrk	8	"src.len-i>=4 and src.eq_at(i,b"">,\n}"")"	true	refused	-
+producer/splice.lsrk	8	and	or	refused	-
+producer/splice.lsrk	8	"src.len-i>=4 and src.eq_at(i,b"">,\n}"")"	false	refused	-
+producer/splice.lsrk	8	>=	>	refused	-
+producer/splice.lsrk	8	-	+	refused	-
+producer/splice.lsrk	8	4	3	refused	-
+producer/splice.lsrk	8	4	5	refused	-
+producer/splice.lsrk	9	+	-	refused	-
+producer/splice.lsrk	9	3	2	refused	-
+producer/splice.lsrk	9	3	4	refused	-
+producer/splice.lsrk	12	!=	==	refused	-
+producer/splice.lsrk	12	cut!=0	true	refused	-
+producer/splice.lsrk	12	cut!=0	false	refused	-
+producer/splice.lsrk	12	0	1	refused	-
+producer/splice.lsrk	13	n>as_u64(dst.len)	true	refused	-
+producer/splice.lsrk	13	n>as_u64(dst.len)	false	refused	-
+producer/splice.lsrk	13	>	>=	refused	-
+producer/splice.lsrk	14	0	1	refused	-
+producer/splice.lsrk	15	cut!=0	false	refused	-
+producer/splice.lsrk	15	cut!=0	true	refused	-
+producer/splice.lsrk	15	!=	==	refused	-
+producer/splice.lsrk	15	0	1	refused	-
+producer/adding.lsrk	9	lease.epoch!=renderer	true	refused	-
+producer/adding.lsrk	9	!=	==	refused	-
+producer/adding.lsrk	9	lease.epoch!=renderer	false	refused	-
+producer/adding.lsrk	9	0x100000000	0x100000001	refused	-
+producer/adding.lsrk	9	0x100000000	0xffffffff	refused	-
+producer/adding.lsrk	14	lease.epoch!=renderer or synced	false	refused	-
+producer/adding.lsrk	14	lease.epoch!=renderer or synced	true	refused	-
+producer/adding.lsrk	14	or	and	refused	-
+producer/adding.lsrk	14	!=	==	refused	-
+producer/adding.lsrk	14	0x100000000	0x100000001	refused	-
+producer/adding.lsrk	14	0x100000000	0xffffffff	refused	-

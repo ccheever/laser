@@ -15,8 +15,8 @@ mkdir -p "$AT_WORK"
 if [[ $(uname) == Darwin ]]; then
     sdk=com.apple.pkg.CLTools_SDK_macOS_LMOS
     location=$(pkgutil --pkg-info "$sdk" | awk '/^location:/ {print $2}') || location=
-    path=$(pkgutil --files "$sdk" | awk '/SDKs\/MacOSX26[.0-9]*\.sdk$/ && !seen++ {print}') || path=
-    if [[ -n $path && -d "${location%/}/$path" ]]; then
-        export AT_SDKROOT="${location%/}/$path"
+    sdk_relative=$(pkgutil --files "$sdk" | awk '/SDKs\/MacOSX26[.0-9]*\.sdk$/ && !seen++ {print}') || sdk_relative=
+    if [[ -n $sdk_relative && -d "${location%/}/$sdk_relative" ]]; then
+        export AT_SDKROOT="${location%/}/$sdk_relative"
     fi
 fi

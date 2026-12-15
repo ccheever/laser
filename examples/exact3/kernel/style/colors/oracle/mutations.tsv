@@ -1,0 +1,31 @@
+legacy	return svg_parse_srgb(text)	return svg_parse_hex(text)
+hex	return svg_parse_hex(text)	return svg_parse_srgb(text)
+linear	color_linear_to_srgb(f64_from_bits(g))	color_linear_to_srgb(f64_from_bits(r))
+alpha	color_byte(f64_from_bits(a)*255.0)	color_byte(f64_from_bits(a)*254.0)
+written	if c.tag!=1: return false	if c.tag!=2: return false
+legacyPair	if light.tag==2 or dark.tag==2	if light.tag==2 and dark.tag==2
+hexNine	if d>9: value=d+87	if d>=9: value=d+87
+missing	c.missing<<8	c.missing<<7
+half	return dark and hasDark	return dark or hasDark
+dark	if dark.tag==2: v[0]=v[0]|4	if dark.tag==2: v[0]=v[0]|2
+colorClip	(pixel.rgb<<8)	(pixel.rgb<<7)
+profileKey	if (code&255)!=count	if (code&255)==count
+icc	if n==s.len and declared.eq_at	if n!=s.len and declared.eq_at
+profileAlpha	if parsed.alpha<1.0	if parsed.alpha<=1.0
+profileLimit	if count>=1024	if count>1024
+profileFound	if found<count: return found	if found>count: return found
+limits	if limited or tmp.len	if not limited or tmp.len
+coloured	codec==31	codec==30
+mark	let slot=id&4095	let slot=id&4094
+union	mark[i]|other[i]	mark[i]&other[i]
+reserve	if interns<=KS_WIDE_GRACE	if interns>=KS_WIDE_GRACE
+sweep	minted[i]<=recent	minted[i]<recent
+span	if before<span	if before>span
+slot	(generation&15)<<12	(generation&15)<<11
+holder	if event==2: return 1	if event==3: return 1
+batch	state[6]+=1	state[6]+=2
+wake	state[1]>=KS_WIDE_SPAN	state[1]>KS_WIDE_SPAN
+refuse	if state[4]!=0: return 6	if state[4]==0: return 6
+free	if (arg&4)!=0: return 3	if (arg&4)==0: return 3
+age	state[0]%KS_WIDE_GRACE==0	state[0]%KS_WIDE_GRACE==1
+find	if keys[i]==id: return i	if keys[i]!=id: return i

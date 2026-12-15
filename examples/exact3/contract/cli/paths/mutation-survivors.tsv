@@ -1,0 +1,7 @@
+file	line	was	became	reason
+read.lsrk	16	>=	>	At equality the remaining credit is zero. Taking the minimum of the file limit and zero yields the same zero.
+read.lsrk	96	<	<=	Mode zero of cli_policy_path refuses the empty path and any path with no segments. Only strictly positive successful lengths reach this assignment.
+walk.lsrk	9	<	<=	A tie compares byte-identical complete relative names. Changing their order cannot change a returned string or a count.
+walk.lsrk	27	false	true	The private swap always returns true after exchanging both offsets. Failure here cannot be reached.
+walk.lsrk	36	false	true	The private sift returns true after the loop. Its only early return depends on swap returning false, which is unreachable.
+walk.lsrk	38	>	>=	The extra final iteration swaps index zero with itself and sifts a zero-length heap. It runs only if there was at least one entry.

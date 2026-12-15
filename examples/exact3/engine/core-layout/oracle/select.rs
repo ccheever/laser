@@ -33,6 +33,10 @@ pub fn option_case(kind: LayoutKind, native: bool, live: bool, current: &str, it
     let mut ids = Vec::new();
     if live {
         assert!(d.mount(root, None, LayoutKind::Select, &ComputedStyle::default(), "", None).unwrap());
+        let key = d.nodes.find(&crate::slot_key(root)).unwrap().key.unwrap();
+        let before = d.releafed.len();
+        d.refresh_select(root, key);
+        assert_eq!(d.releafed.len(), before + 1);
         d.reservations.insert(root, Rc::from(current));
         for (i, &(present, title, reserved)) in items.iter().enumerate() {
             let id = SlotId::initial(2+i as u32);

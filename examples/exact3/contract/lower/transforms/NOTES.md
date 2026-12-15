@@ -1,6 +1,6 @@
 # Transforms
 
-## For the lead
+## Assembly
 
 Use sources.txt after foundation, base 005 number, pull, json and tags.
 The ClDeclaredView declaration comes from the frozen types file. No
@@ -18,8 +18,7 @@ families and oracle/adapter for Rust publication examples.
 
 Supply the substituted expression and optional literal handle before
 op 17. Apply resolved derives when returning a component template.
-Supply route stack facts and vertical overflow on the last two tree
-words for chrome. Resolve grouped::row before cl_swipe_rows_swiped, and split and
+Use the K chrome projection below. Resolve grouped::row before cl_swipe_rows_swiped, and split and
 resolve classes before cl_swipe_rows_order. Native props use the
 expression compiler and Plan builder. The K schema is already serialized.
 Use its bytes directly for the second member of a schema key.
@@ -35,3 +34,41 @@ resulting expression ordinal in tree word 10. For a literal string,
 put its pool ID in word 11, otherwise use CL_NONE. K uses that string
 to decide whether the join has a separator and whether to emit a
 static literal, then op 17 publishes the substituted expression.
+
+## 2f0700f0 schema check
+
+The common push stops at top >= 16 before writing the 17-element stack.
+The pop now returns at top <= depth so it cannot underflow even if
+the induction only retains the upper bound. The standalone library
+uses import_records with a sibling types.lsrk. The regression tests
+cover a push at depth 15, refusal at 16, exact and one-short buffers.
+
+The separate verifier reproduced the lead's cutpoint message even
+with the pop guard. Both descents now converge at one guarded push.
+There is one loop back-edge and the invariant is unchanged. The
+2f0700f0 verification of the imported module no longer reports
+LEAN_CUTPOINT_FAIL.
+
+## Chrome syntax
+
+Use cl_chrome_loop and cl_chrome_vertical for the last two fields of
+the temporary projection. The same expression triples carry the name
+of a Member for cl_chrome_route_arm. Ops 50 through 55 construct a
+slot, top call, member, route literal, equality and disjunction. The
+declaration operand carries the source of the first hiding span.
+Op 35 consumes the complete expression handle. No route or overflow
+producer is required for this pass.
+
+## For the lead
+
+R6 requires one coverage row per Rust path. Please drop the five
+transforms paths from the parent coverage.csv and consume this group's
+coverage.csv. At aa1a78cb3 the parent has stale rows for all five,
+including swipe_rows.rs at rung 0. I can only edit this directory.
+
+The schema verifier issue from LEAD-NOTES.md is resolved here. No
+layout changes are requested. For the new entry points keep each
+four-word native cursor alive for exactly one binding operation and
+each swipe frame stack for one walk. K selects the borrowed style and
+attribute handles with cl_swipe_rows_inputs. Keep grouped, class and
+cell projections in the current syntax generation.

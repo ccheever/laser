@@ -1,0 +1,24 @@
+fn gd_lanes_step(edit s: GdLaneState, edit items: Arena[GdLaneItem], edit oof: Arena[u64], edit heap: Arena[GdRank], edit order: Arena[u32], edit tracks: Arena[GdLaneTrack], op: u32, v: Slice[u64], edit dst: Slice[u64]) -> u32:
+	facets fuel
+	if dst.len<16: return GD_LANE_FAIL
+	if op==GD_LANE_SNAPSHOT: return gd_lane_snapshot(s:,tracks:,edit dst:)
+	if op==0: return gd_lane_dispatch(edit s:,items:,order:,tracks:,oof:,edit dst:)
+	if s.pending!=0:
+		let pending=s.pending
+		s.pending=0
+		if op!=pending: return 0
+		if op==GD_LANE_PROBE: return gd_lane_probe_reply(edit s:,v:,edit items:,order:)
+		if op==GD_LANE_LAYOUT: return gd_lane_accept(edit s:,edit tracks:,v:,edit dst:)
+		if op==GD_LANE_POSITIONED: return gd_lane_absolute(edit s:,v:,edit dst:)
+		return GD_LANE_FAIL
+	if op==GD_LANE_INIT: return gd_lane_init(edit s:,v:)
+	if op==GD_LANE_REPEAT and s.phase==GD_LANE_REPEAT and v.len==1:
+		if as_i64(v[0])<0: return 0
+		return gd_lane_prepare(edit s:,count: as_u64(v[0]))
+	if op==GD_LANE_COLLECT: return gd_lane_collect(edit s:,v:,edit items:,edit oof:,edit heap:,edit order:)
+	if op==GD_LANE_DEFINITE and s.phase==GD_LANE_DEFINITE:
+		s.phase=GD_LANE_PROBE
+		return 0
+	if op==GD_LANE_DRAFT: return gd_lane_size(edit s:,v:,edit dst:,edit tracks:,items:,order:)
+	if op==GD_LANE_COMMIT: return gd_lane_begin(edit s:,v:,edit tracks:,oof:)
+	return GD_LANE_FAIL

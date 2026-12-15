@@ -1,4 +1,4 @@
-import os, shutil, hashlib
+import os, shutil, hashlib, re, subprocess, tempfile
 from pathlib import Path
 from bench import binding
 
@@ -13,6 +13,7 @@ def adapt(ws,command,core):
     src=work/'layout/api/src'
     with (src/'lib.rs').open('a') as f:
         f.write('\nmod list_wire;\n')
+        f.write((HERE/'private.rs').read_text())
     shutil.copyfile(HERE.parent/'wire.rs',src/'list_wire.rs')
     path=src/'space.rs'
     orig=path.read_text()
@@ -27,7 +28,8 @@ def adapt(ws,command,core):
     shutil.copyfile(HERE/'child_list.rs',src/'child_list.rs')
     # Cargo cannot track --extern. Rustdoc also requires the exact Rust
     # crate identity, which may change even when the K archive is stable.
-    flags=f'-Ldependency={ws.OUT} '+binding(command,ws.OUT,ws.RUST)
+    entries=[]
+    flags=f'-Ldependency={ws.OUT} '+binding(command,ws.OUT,ws.RUST,entries)
     with (src/'lib.rs').open('a') as f:
         for name in ('liblists.a', 'liblists_k.rlib'):
             f.write('// '+hashlib.sha256((ws.OUT/name).read_bytes()).hexdigest()+'\n')
@@ -39,22 +41,36 @@ def adapt(ws,command,core):
     host = next(x.split()[1] for x in command('rustc','-vV',cwd=work).splitlines() if x.startswith('host:'))
     target = host.upper().replace('-', '_')
     env={f'CARGO_TARGET_{target}_RUSTFLAGS':flags,'RUSTDOCFLAGS':flags}
-    cmd=['cargo','test','--offline','--locked','-p','exact-layout','--test','publication']
-    debug=command(*cmd,cwd=work,env={**os.environ,**env,'CARGO_TARGET_DIR':str(ws.OUT/'target-adapted')})
-    print(debug)
-    assert '6 passed' in debug
-    results=[ws.suite(work,p,'--','--include-ignored',env=env) for p in ('exact-layout','exact-layout-grid')]
     env={**os.environ,**env,'CARGO_TARGET_DIR':str(ws.OUT/'target-adapted')}
     tree=command('cargo','tree','--offline','--locked','-p','exact-layout-grid',cwd=work,env=env)
     assert str(work/'layout/api') in tree,tree
     args=core.rust(work,env=env)+['-Cembed-bitcode=yes','-Clto=thin']
-    command('rustc',*args,f'-Ldependency={ws.OUT}',HERE.parent/'make.rs','-o',ws.OUT/'recheck',cwd=ws.RUST)
+    command('rustc',*args,'--cfg','lists_adapter',f'-Ldependency={ws.OUT}',HERE.parent/'make.rs','-o',ws.OUT/'recheck',cwd=ws.RUST)
     check=ws.OUT/'recheck-output'
     check.mkdir(exist_ok=True)
     for name in ['inputs','placed']:
         shutil.copyfile(ws.OUT/name,check/name)
     command(ws.OUT/'recheck',cwd=check)
-    for name in ['cases','hashes','children','groups','lanes','intern','drain']:
+    streams=['cases','hashes','children','groups','lanes','intern','drain','audit']
+    for name in streams:
         assert (check/name).read_bytes()==(ws.OUT/name).read_bytes(),name
-    print('Adapter reproduced all seven Rust vector streams')
-    return results+[dict(command=' '.join(cmd),passed=6,failed=0,ignored=0)]
+    print('Adapter reproduced all',len(streams),'Rust vector streams')
+    refused={}
+    for name in entries:
+        with tempfile.TemporaryDirectory(dir=ws.OUT) as tmp:
+            d=Path(tmp)
+            for file in ['inputs','placed']:
+                shutil.copyfile(ws.OUT/file,d/file)
+            result=subprocess.run([ws.OUT/'recheck'],env={**os.environ,'LISTS_SKIP':name},
+                                  cwd=d,capture_output=True,timeout=90)
+            diffs=[f for f in streams if not (d/f).exists() or (d/f).read_bytes()!=(ws.OUT/f).read_bytes()]
+            assert result.returncode or diffs,('skipping K survived',name)
+            refused[name]=dict(exit=result.returncode,differences=diffs)
+    print('Rejected',len(refused),'skipped K entries')
+    cmd=['cargo','test','--offline','--locked','-p','exact-layout','--test','publication']
+    debug=command(*cmd,cwd=work,env={**os.environ,**env,'CARGO_TARGET_DIR':str(ws.OUT/'target-adapted')})
+    print(debug)
+    counts=re.findall(r'test result: ok. (\d+) passed; (\d+) failed; (\d+) ignored',debug)
+    assert counts and all(int(p)>0 and int(f)==int(i)==0 for p,f,i in counts)
+    results=[ws.suite(work,p,'--','--include-ignored',env=env) for p in ('exact-layout','exact-layout-grid')]
+    return results+[dict(command=' '.join(cmd),passed=sum(int(p) for p,_,_ in counts),failed=0,ignored=0)],refused
