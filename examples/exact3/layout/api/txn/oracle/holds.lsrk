@@ -174,3 +174,19 @@ pub fn test_la_txn_patch_counts() -> bool:
 	if not la_txn_count(edit above: slots.as_mut_slice(), key: 2, add: true): return false
 	if la_txn_count(edit above: slots.as_mut_slice().take_mut(3), key: 3, add: true): return false
 	return la_txn_count(edit above: slots.as_mut_slice(), key: 0, add: false)
+
+pub fn test_la_txn_hold_absent() -> bool:
+	facets fuel
+	var m: FixedArray[u64, 2]=fixed_new()
+	var empty: FixedArray[u64, 1]=fixed_new()
+	var slots: FixedArray[u32, 9]=fixed_new()
+	var log: FixedArray[u64, 32]=fixed_new()
+	var saved: FixedArray[u64, 1]=fixed_new()
+	var spaces: FixedArray[u64, 1]=fixed_new()
+	var used: u32=0
+	m[1]=1
+	var t=la_layout_job_begin_txn(m: m.as_slice(), calculations: 0)
+	let key=LaNodeKey(index: 0, generation: 1)
+	let absent=LaOptionalId(present: false, id: 99)
+	let result=la_txn_save_hold(edit t:, edit log: log.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), tag: LA_TXN_ROOT, key:, old: absent, space: 0, solver: 0, chain: empty.as_slice(), edit saved: saved.as_mut_slice(), edit used:)
+	return result==1 and t.undo==1 and not la_graph_id(log[4]).present and used==0

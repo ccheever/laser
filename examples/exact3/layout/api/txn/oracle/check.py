@@ -161,10 +161,11 @@ e["style_forms"]["percentage"]=dict(command="rustc oracle/percent.rs against exa
 print("percentage comparisons",ok+exp+number+precision,"K byte refusals",invalid)
 e["rung2"]["targeted"]=[
     reject(replay,"seed","cursor.records=32","cursor.records=31"),
+    reject(replay,"seed_serial","kind==0 and serial!=0 and has_children","kind==0 and has_children"),
     reject(code+"\n"+products.replay(),"seed_product","install: argc>8","install: argc>=8"),
     reject(code+"\n"+style_cases,"seed_style","if property!=0: return property","if false: return property")]
 suites,adapted=integrate()
-e["rung3"]={"suites":suites,"products":adapted,"scope":"K drives example programs, validation, publication requests, undo and end cursors, frame slots, scheduling, shape and observation effects. Producer payloads, solver callbacks and live cache writes remain in Rust."}
+e["rung3"]={"suites":suites,"products":adapted,"scope":"K drives example programs, review decisions, publication requests, undo and end cursors, frame slots, scheduling, shape and observation effects. Rust retains provider payloads, solver callbacks, live cache writes and async validation orchestration. The standalone validation cursor is replay-only."}
 status=audit.wait()
 if not (work/"mutation.json").is_file(): raise RuntimeError(f"mutation audit exited {status} without a report")
 mutations=json.loads((work/"mutation.json").read_text())

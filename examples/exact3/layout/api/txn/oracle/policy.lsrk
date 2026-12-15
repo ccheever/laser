@@ -187,3 +187,12 @@ pub fn test_la_txn_calc_bits() -> bool:
 	if la_txn_calc_px(px: 1, fraction: 0x7ff0000000000001)!=1: return false
 	let high=la_txn_calc_px(px: 0, fraction: 0xfff0000000000000)&0x7fffffffffffffff
 	return high>0x7ff0000000000000
+
+pub fn test_la_txn_end_reply() -> bool:
+	if la_txn_end_reply(action: 9, records: 31, completed: true)!=31: return false
+	if la_txn_end_reply(action: 9, records: 31, completed: false)!=0: return false
+	if la_txn_end_reply(action: 6, records: 30, completed: false)!=30: return false
+	if la_txn_end_reply(action: 6, records: 30, completed: true)!=0: return false
+	if la_txn_end_reply(action: 4, records: 31, completed: true)!=0: return false
+	if la_txn_end_reply(action: 4, records: 31, completed: false)!=0: return false
+	return la_txn_end_reply(action: 8, records: 31, completed: true)==0

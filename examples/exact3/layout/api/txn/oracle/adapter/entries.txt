@@ -12,6 +12,7 @@ la_txn_chunk_length
 la_txn_close_request
 la_txn_end_enter
 la_txn_end_poll
+la_txn_end_reply
 la_txn_escalate
 la_txn_evict_program
 la_txn_factory

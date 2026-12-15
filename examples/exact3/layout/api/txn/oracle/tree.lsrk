@@ -12,6 +12,9 @@ pub fn test_la_txn_reuse() -> bool:
 	let root=la_simple_tree_insert(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), parent: la_tree_none(), style:, edit crossed: crossed.as_mut_slice(), local: false)
 	let old=la_simple_tree_insert(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), parent: root, style:, edit crossed: crossed.as_mut_slice(), local: false)
 	if not root.present or not old.present: return false
+	let leaf=LaTreeLeaf(member: true, ready: true, source: 7, final_height: false)
+	if not la_tree_leaf_edit(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), key: old.node, leaf:, edit crossed: crossed.as_mut_slice(), local: false): return false
+	m[11]=0
 	var t=la_layout_job_begin_txn(m: m.as_slice(), calculations: 0)
 	if not la_layout_job_txn_remove_begin(edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit dirty: dirty.as_mut_slice(), edit crossed: crossed.as_mut_slice(), edit removed: removed.as_mut_slice(), key: old.node): return false
 	if not la_layout_job_txn_remove_step(edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit dirty: dirty.as_mut_slice(), crossed: crossed.as_slice()): return false
@@ -30,6 +33,7 @@ pub fn test_la_txn_reuse() -> bool:
 	var b=la_budget_new(1)
 	var table=LaCalcTable(count: 2, compare: false)
 	let done=la_txn_poll_tree(edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit table:, commit: false, edit budget: b)
+	if not la_layout_tree_has_measured_leaf(m: m.as_slice(), node: old.node): return false
 	return done==10 and not t.ending and table.count==0 and t.end.replayed==4 and la_tree_slot_count(m.as_slice())==2 and la_simple_tree_contains(m: m.as_slice(), key: old.node) and not la_simple_tree_contains(m: m.as_slice(), key: reused.node) and la_layout_tree_text(m: m.as_slice(), node: root.node).count==0 and la_layout_tree_epoch(m: m.as_slice(), node: root.node)==0
 
 pub fn test_la_txn_move() -> bool:
@@ -45,6 +49,8 @@ pub fn test_la_txn_move() -> bool:
 	let old=la_simple_tree_insert(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), parent: la_tree_none(), style:, edit crossed: crossed.as_mut_slice(), local: false)
 	if not root.present or not old.present: return false
 	var t=la_layout_job_begin_txn(m: m.as_slice(), calculations: 0)
+	if la_layout_job_txn_reparent(edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit dirty: dirty.as_mut_slice().take_mut(5), edit crossed: crossed.as_mut_slice(), key: root.node, parent: old.node, index: 0): return false
+	if t.begun or t.dirty!=0 or t.undo!=0: return false
 	let bad=LaNodeKey(index: 8192, generation: 1)
 	if la_layout_job_txn_reparent(edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit dirty: dirty.as_mut_slice(), edit crossed: crossed.as_mut_slice(), key: root.node, parent: bad, index: 0): return false
 	if not la_layout_job_txn_reparent(edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit dirty: dirty.as_mut_slice(), edit crossed: crossed.as_mut_slice(), key: root.node, parent: old.node, index: 0): return false
