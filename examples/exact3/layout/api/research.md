@@ -1747,3 +1747,29 @@ boundaries and an empty budget loan. The final sweep rejected 40/40.
 The handle addresses the solver's own continuation. These tests cover
 the shared frame protocol, leaving concrete solver bodies with their
 providers.
+
+## Solver callbacks, 335a4d45
+
+The caller selects the concrete parent or child as a named function.
+The provider turn records whether the current operation is a regular
+step, inline offer or cold call. Its match checks the allowed responses
+and carries the unspent budget through the single cold fallback.
+A four-input callback requires explicit parameter names on this pin.
+The first Wasm link without bulk memory lacked memmove. The separate
+sweep now uses the same wasm-cc.sh as the root build.
+
+The consumer ran the seven-step parent and child sequence twice, with
+zero bytes then five. Only the empty case propagated revision seven.
+Both targets passed 28 tests and 822 page operations, with 1,233/1,925
+sites approved. All nine individual substitutions failed, including
+replacement of the parent's step by the child. Testing a direct cold
+call's fallback flag raised the mutation result from 39/40 to 40/40.
+This does not claim publication of the built-in provider implementations
+or replay of every frame_stack case.
+
+The same nine substitutions also failed in a single compilation with
+every unchanged control still passing. Each mutation gets its own
+copy of the affected helper and its witness. The gate checks the
+exact failed test set, successful execution on both native arms and
+false in Pilot without fuel exhaustion. It rejects a compilation
+failure, trap or missing witness.

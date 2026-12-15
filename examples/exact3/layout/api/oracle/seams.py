@@ -67,6 +67,7 @@ def check():
     tests+="\n"+tree_test()
     tests+="\n"+Path("oracle/storage/memo_tests.lsrk").read_text()
     tests+="\n"+Path("oracle/storage/frame_tests.lsrk").read_text()
+    tests+="\n"+Path("oracle/storage/solver_tests.lsrk").read_text()
     # Read unmodified producer declarations. The production join checks
     # their full modules. Focus the consumer here on the borrowed rows.
     reads=[Path("tree/job_tree.lsrk").read_text().split("@export_abi",1)[0]]
@@ -103,27 +104,44 @@ def check():
     result["stock_tree"]=len(Path("oracle/storage/tree.txt").read_text().splitlines())
     # Mutate the consumer. A skipped exchange and a forged read must
     # each break the stock replay, even with an intact page directory.
-    result["bypasses_rejected"]=[]
+    # Give each faulty consumer its own copy of the changed helper
+    # and its witness. Keep the unmodified controls in this same run.
+    # This avoids recompiling all the unrelated K modules per fault.
+    text=source.read_text()
+    functions=re.findall(r"^((?:pub )?fn (\w+)\([^\n]*\n(?:\t[^\n]*\n)*)",text,re.M)
+    blocks={name:body for body,name in functions}
+    mutated=[]
+    witnesses={}
     for label,needle,wrong,witness in [
             ("skip_exchange",r"let code=la_value_exchange\([^\n]+", "let code: u32=1","test_la_stock_slots"),
             ("replace_read",r"if not la_value_read\(slots:, words:, slot: as_u32\(token\)[^\n]+",
              "value[0]=0xffffffff","test_la_stock_slots"),
             ("replace_generation", r"if key.index!=trace", "key.generation=0\n\t\tif key.index!=trace", "test_la_stock_tree_keys"),
             ("replace_frame", r"continuation: f.handle, kind: f.kind", "continuation: 0, kind: f.kind", "test_la_shared_job_frames"),
+            ("replace_step", r"step: la_stack_parent\)", "step: la_stack_child)", "test_la_solver_stack"),
             ("replace_memo", r"last_h: cell.last.height", "last_h: 0", "test_la_saved_leaf_memo"),
             ("skip_counter", r"op: 20, node: key, edit reply: result", "op: 23, node: key, edit reply: result", "test_la_patch_counter_rollback"),
             ("replace_cache", r"let hit=la_node_cache_lookup.*", "let hit=LaGraphHit(present: true, fragment: 0, proof: 3)", "test_la_saved_cache_planes"),
             ("replace_overlay", r"dst\[i\]=cursor.child", "dst[i]=0", "test_la_saved_cold_view")]:
-        text,n=re.subn(needle,wrong,source.read_text())
-        assert n==1
-        path=folder/(label+".lsrk")
-        path.write_text(text)
-        proc=subprocess.run([LASER,"test",path,"--target=native64","--json"],capture_output=True,text=True)
-        if not proc.stdout:
-            raise RuntimeError(proc.stderr)
-        checked=json.loads(proc.stdout)
-        assert proc.returncode and checked["failed"]==1 and witness in str(checked["failures"]),checked
-        result["bypasses_rejected"].append(label)
+        assert len(re.findall(needle,text))==1, label
+        changed,=[name for name,body in blocks.items() if re.search(needle,body)]
+        copies={name:name+"_"+label for name in {changed,witness}}
+        for name in sorted(copies):
+            body=re.sub(needle,wrong,blocks[name])
+            for old,new in copies.items():
+                body=re.sub(r"\b"+old+r"\b",new,body)
+            mutated.append(body)
+        witnesses[label]=copies[witness]
+    path=folder/"substitutions.lsrk"
+    path.write_text(text+"\n"+"\n".join(mutated))
+    proc=subprocess.run([LASER,"test",path,"--target=native64","--json"],capture_output=True,text=True)
+    if not proc.stdout:
+        raise RuntimeError(proc.stderr)
+    checked=json.loads(proc.stdout)
+    assert proc.returncode and checked["failed"]==len(witnesses) and checked["passed"]==len(names),checked
+    assert checked["fuel_exhausted"]==0 and {f["test"] for f in checked["failures"]}==set(witnesses.values()),checked
+    assert all(f["pilot"]=="Ok(0)" and f["o3_success"] and f["checked_success"] for f in checked["failures"]),checked
+    result["bypasses_rejected"]=list(witnesses)
     print("shared modules",len(names),"tests and",count,"stock page operations",flush=True)
     return result
 

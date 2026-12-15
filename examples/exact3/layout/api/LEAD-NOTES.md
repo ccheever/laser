@@ -1235,3 +1235,29 @@ src/canonical_bytes.rs, src/interim.rs and src/receipt.rs are partial
 during repairs to exact fills, walk bounds, shared DAGs and post-panic
 state. These are local K or check repairs. Keep the current ownership
 of receipt storage and leave the rows partial until the fixes pass.
+
+## SolverFrame::step and cold inline dispatch
+
+### jobs
+
+Use shared/solvers.lsrk in src/job.rs and src/job/cold.rs. Resolve
+the provider index from LaFrameCall.frame.continuation. Call
+la_solver_open for step (0), inline first (1) or cold only (2).
+For inline calls pass la_cold_inline_allowed and the registered
+frame's allows_cold_inline_dispatch. Use the existing K pool and
+observation marks around this operation. Route the result through
+la_solver_return. Status 2 calls the cold provider on the same
+continuation using turn.left. A terminal decline resumes the ordinary
+path. Apply la_frame_end's minimum charge only for an ordinary step.
+See la_stack_invoke in oracle/storage/solver_tests.lsrk for the named
+K callback and the parent and child from tests/frame_stack.rs. This
+covers the nested asks and child proof. tests/jobs.rs also needs the
+TextFrame shaping operation. The built-in bodies remain in NEEDS.md.
+
+### txn
+
+For src/incremental/revalidate.rs keep the system's LaFrameCall
+through each provider invocation and use the same la_solver_return
+status as jobs. A stale call cannot transfer its answer. The current
+held root and observation marks belong to the transaction until
+the accepted terminal result is installed or unwound.

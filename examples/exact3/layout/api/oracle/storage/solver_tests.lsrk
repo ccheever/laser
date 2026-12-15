@@ -1,0 +1,73 @@
+// Port the Parent and Child operations of tests/frame_stack.rs. Keep
+// target choice in the caller, which knows those concrete providers.
+// The two argument loans carry stage and question, then child and
+// proof. The result is a question kind or 3 for Finish.
+fn la_stack_parent(stage, kind, child, proof: u32) -> u32:
+	if stage==0: return 2
+	if stage==1 and child==2: return 1
+	if stage==2 and proof==2: return 0
+	if stage==3 and child==1 and proof==2: return 3
+	return 4
+
+fn la_stack_child(stage, kind, child, proof: u32) -> u32:
+	return 3
+
+fn la_stack_invoke(call: LaFrameCall, stage, id: u32, length: i32, step: fn(stage: u32, kind: u32, child: u32, proof: u32) -> u32) -> LaSolverReply:
+	let kind=step(stage:, kind: call.frame.kind, child: call.child.tag, proof: call.child.proof)
+	if kind<3:
+		var ask=la_solver_reply(1)
+		ask.node=0x100000001
+		ask.solver=1
+		ask.kind=kind
+		return ask
+	if kind!=3: return la_solver_reply(4)
+	var finish=la_solver_reply(3)
+	if call.frame.kind==2:
+		finish.answer.tag=2
+		finish.answer.minimum=length
+		finish.answer.maximum=length
+	else:
+		finish.answer.tag=1
+		finish.answer.proof=2
+		finish.answer.fragment=id
+	return finish
+
+fn la_stack_run(length: i32) -> bool:
+	var owner=la_frame_owner(session: 42, generation: 1, job: 1, tree: 2, arena: 3)
+	var stack: Arena[LaFramePayload]=arena_new(0)
+	var call=la_frame_blank()
+	var popped=la_frame_payload(node: 0x100000000, solver: 0, continuation: 0, kind: 0)
+	if not la_frame_push(edit owner:, edit stack:, frame: popped): return false
+	var stage: u32=0
+	var budget: FixedArray[u32, 1]=fixed_new()
+	for poll in 0..<7:
+		budget[0]=1
+		if not la_frame_begin(edit owner:, stack:, waiting: false, recording: false, inline_cache: 0, remaining: 1, edit call:): return false
+		let parent=call.frame.node==0x100000000
+		var turn=la_solver_open(call:, mode: 0, allow: false, opt_in: false)
+		var reply=la_solver_reply(4)
+		if parent:
+			reply=la_stack_invoke(call:, stage:, id: poll, length:, step: la_stack_parent)
+			stage=stage+1
+		else:
+			if call.frame.solver!=1 or call.frame.kind!=3-stage: return false
+			reply=la_stack_invoke(call:, stage:, id: poll, length:, step: la_stack_child)
+		if la_solver_return(edit turn:, owner:, mode: 0, left: 1, reply:)!=1: return false
+		if not la_frame_end(edit owner:, call:, left: turn.left, edit budget: budget.as_mut_slice()) or budget[0]!=0: return false
+		var taken=la_child_empty()
+		if call.child.tag!=0:
+			if not la_child_take(edit owner:, edit answer: taken): return false
+			if stage==2 and (taken.minimum!=length or taken.maximum!=length): return false
+			if stage==4 and taken.fragment!=5: return false
+		if reply.tag==1:
+			let next=la_frame_payload(node: reply.node, solver: reply.solver, continuation: 1, kind: reply.kind)
+			if not la_frame_push(edit owner:, edit stack:, frame: next): return false
+		else:
+			let estimate=not parent and length==0 and call.frame.kind!=2
+			if not la_frame_finish(edit owner:, edit stack:, answer: reply.answer, has_revision: estimate, revision: 7, edit popped:): return false
+	if stage!=4 or owner.depth!=0 or owner.answer.fragment!=6 or owner.answer.proof!=2: return false
+	if length==0: return popped.has_revision==1 and popped.revision==7
+	return popped.has_revision==0
+
+pub fn test_la_solver_stack() -> bool:
+	return la_stack_run(0) and la_stack_run(5)

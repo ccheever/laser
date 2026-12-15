@@ -53,3 +53,10 @@ if (!process.argv[3] || process.argv[3] === 'frames') {
     assert.equal(new Uint32Array(memory.buffer, p, 5)[4], 5)
   }
 }
+if (!process.argv[3] || process.argv[3] === 'solvers') {
+  for (const mode of [0, 1, 2, 3, 0xffffffff]) {
+    new Uint32Array(memory.buffer, p, 1)[0] = 0
+    assert.equal(instance.exports.laser_la_solver_guard(mode, p), mode > 2 ? 4 : 0)
+    assert.equal(new Uint32Array(memory.buffer, p, 1)[0], mode === 2 ? 1 : 0)
+  }
+}

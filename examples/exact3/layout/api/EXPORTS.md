@@ -145,3 +145,15 @@ One inserts, two displaces or takes and zero refuses without editing.
   the maximum revision to the parent and transfers the answer.
   `la_frame_unwind` invalidates the ticket and returns one frame for
   retirement. Drain any answer separately. A layout carries one hold.
+
+## shared/solvers.lsrk
+
+Use `LaSolverTurn` from `la_solver_open` on a live LaFrameCall.
+Modes are 0 step, 1 inline and 2 cold. A direct cold call needs both
+caller permission and provider opt-in. If the returned turn is already
+done, skip the provider. `LaSolverReply` from `la_solver_reply` uses tags
+0 Continue, 1 Ask, 2 Shape, 3 Finish, 4 Refuse and 5 decline. Include
+the question handle or shape span, or a full LaChildResult.
+`la_solver_return` checks the open ticket, operation, result and debit.
+Zero refuses without editing, one completes and two requests the cold
+operation after an inline decline. Continue with the remaining budget.
