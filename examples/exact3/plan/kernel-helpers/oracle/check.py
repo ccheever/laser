@@ -43,7 +43,77 @@ def replay(rows):
         pre=""
         scratch="var j: FixedArray[u32,1536]=fixed_new()\n\tvar d: FixedArray[u8,256]=fixed_new()\n\t"
         dst="var dst: FixedArray[u8,512]=fixed_new()\n\t"
-        if tag in ("head","inactive","tabs"):
+        if tag=="prop":
+            pre=dst+f'let p={literal(data)}\n\tlet r=kh_prop_value(id:p.read_u32_le(0),p:p.tail(4),edit dst:dst.as_mut_slice())\n\t'
+            if expected: pre+=f'if not gr_eq(a:dst.as_slice().take({len(expected)//2}),b:{literal(expected)}): return false\n\t'
+            call="r"
+        elif tag=="members":
+            pre=f'let s={literal(data)}\n\tlet exp={literal(expected)}\n\tvar dst: FixedArray[u32,192]=fixed_new()\n\t'+"""let n=kh_runtime_family_members(s:,edit dst:dst.as_mut_slice())
+	var j: u32=0
+	for k in 0..<n:
+		let start=dst[3*k]
+		if not kh_is(p:exp,a:j,text:s.tail(start).take(dst[3*k+1]-start)): return false
+		j+=4+exp.read_u32_le(j)
+		if dst[3*k+2]!=exp.read_u32_le(j): return false
+		j+=4
+	"""
+            call="j"
+            value="exp.len"
+        elif tag=="intern":
+            pre=f'let p={literal(data)}\n\tlet exp={literal(expected)}\n\t'+"""var rows: FixedArray[u32,32]=fixed_new()
+	var names: FixedArray[u8,64]=fixed_new()
+	var order: FixedArray[u32,16]=fixed_new()
+	var at: u32=0
+	var j: u32=0
+	while at<p.len:
+		let size=p.read_u32_le(at)
+		let compiled=p.read_u32_le(at+size+4)
+		if size==0:
+			if kh_truncate(edit rows:rows.as_mut_slice(),n:compiled)==KH_NO: return false
+		else:
+			if kh_intern(edit rows:rows.as_mut_slice(),edit names:names.as_mut_slice(),s:p.tail(at+4).take(size),compiled:as_u64(compiled))!=exp.read_u32_le(j): return false
+			j+=4
+		at+=size+8
+		let n=kh_interned(rows:rows.as_slice(),names:names.as_slice(),edit order:order.as_mut_slice())
+		if n!=exp.read_u32_le(j): return false
+		j+=4
+		for mode in 0..<2:
+			for i in 0..<n:
+				var k=i
+				if mode==1: k=order[i]
+				var start: u32=0
+				if k>0: start=rows[2*k-1]
+				let end=rows[2*k+1]
+				if not kh_is(p:exp,a:j,text:names.as_slice().tail(start).take(end-start)): return false
+				j+=end-start+4
+				if mode==1:
+					if rows[2*k+2]!=exp.read_u32_le(j): return false
+					j+=4
+	"""
+            call="j"
+            value="exp.len"
+        elif tag=="stack":
+            pre=f'let p={literal(data)}\n\tlet n=p.read_u32_le(0)\n\t'
+            call="kh_plan_stack(p:p.tail(4+n),family:p.tail(4).take(n))"
+        elif tag=="binding":
+            pre=f'let wire={literal(data)}\n\t'+"""let id=wire.read_u32_le(0)
+	let n=wire.read_u32_le(24)
+	let s=wire.tail(28).take(n)
+	let p=wire.tail(28+n)
+	var bits: u32=0
+	if kh_names_font_token(p:,s:,varying:false): bits=1
+	if kh_inherited_varying(p:,s:,id:,kind:wire.read_u32_le(8),node:wire.read_u32_le(4)): bits+=2
+	let flags=kh_family_binding(p:,value:wire.tail(12),id:)
+	if (flags&1)!=0: bits+=4
+	var index=KH_NO
+	if (flags&2)!=0:
+		var rows: FixedArray[u32,3]=fixed_new()
+		var names: FixedArray[u8,64]=fixed_new()
+		index=kh_intern(edit rows:rows.as_mut_slice(),edit names:names.as_mut_slice(),s:,compiled:as_u64(kh_count(p:,t:19)))
+	"""
+            pre+=f'if index!={int.from_bytes(bytes.fromhex(expected),"little")}: return false\n\t'
+            call="bits"
+        elif tag in ("head","inactive","tabs"):
             mode=("head","inactive","tabs").index(tag)
             pre=f'let p={literal(data)}\n\tvar q: FixedArray[u32,320]=fixed_new()\n\tvar slots: FixedArray[u32,32]=fixed_new()\n\tlet result=kh_walk(mode:{mode},p:,edit q:q.as_mut_slice(),edit dst:slots.as_mut_slice())\n\t'
             exp=bytes.fromhex(expected)

@@ -64,6 +64,16 @@ pub fn plan(p:&Plan,units:&[Code])->Vec<u8>{
     for r in &p.keyframes {w.words(&[r.name.0,r.css.0]);}
     w.start(18,p.icons.len());
     for r in &p.icons {w.words(&icon_of(r));}
+    w.start(19,p.stacks.len());
+    for r in &p.stacks{
+        w.words(&[r.members.len]);
+        for id in r.members.iter(){
+            let m=p.stack_member(id);
+            w.words(&[m.family.is_some().into()]);
+            let name=m.family.map_or_else(||m.kind.name(),|f|p.str(p.familie(f).name));
+            w.blob(name.as_bytes());
+        }
+    }
     w.0
 }
 impl Wire{

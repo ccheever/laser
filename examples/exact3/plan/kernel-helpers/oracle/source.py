@@ -16,11 +16,11 @@ def library():
         ('grants','types sha256 text paths process presence vocabulary codec sets subsumes json'),
         ('seam','grants'),
         ('base','fields text radix number codec json digest'),
-        ('schema','types common symbols'),
-        ('num','utf8 decimal writer digits text'),
+        ('schema','types common symbols node'),
+        ('num','records utf8 decimal writer digits text lib'),
         ('svg','types color/named color/decimal color/common color/syntax color/parse text color'),
     ]:
         deps.extend('vendor/'+group+'/'+n for n in names.split())
     vendor=re.sub(r'(?m)^from .* import .*$', '', join(deps)).replace('@export_abi','')
-    local=join('schema types lib capabilities uses activation roles writer decorations bridge design head'.split())
+    local=join('schema types lib capabilities uses activation roles writer decorations bridge design head fonts ordinals props styles'.split())
     return reachable(vendor,local)
