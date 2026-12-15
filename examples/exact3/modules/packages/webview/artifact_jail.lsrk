@@ -1,0 +1,28 @@
+fn wv_fold(b: u8) -> u8:
+	if b>=65 and b<=90: return b+32
+	return b
+
+fn wv_prefix(s, prefix: Slice[u8]) -> bool:
+	facets fuel
+	if s.len<prefix.len: return false
+	for i in 0..<prefix.len:
+		if wv_fold(s[i])!=prefix[i]: return false
+	return true
+
+@export_abi
+pub fn wv_ios(op: u32, quarantined, main_frame: bool, url: Slice[u8]) -> u32:
+	facets fuel
+	if op==3: return 1
+	if quarantined: return 14
+	if op==2:
+		if main_frame: return 0
+		return 6
+	if base_validate(url)!=as_u64(url.len): return 255
+	if op==0:
+		if url.len==11 and url.eq_at(0,b"about:blank"): return 0
+		return 4
+	if wv_prefix(s: url, prefix: b"data:image/png;base64,"): return 0
+	if wv_prefix(s: url, prefix: b"data:image/jpeg;base64,"): return 0
+	if wv_prefix(s: url, prefix: b"data:image/webp;base64,"): return 0
+	if wv_prefix(s: url, prefix: b"data:image/gif;base64,"): return 0
+	return 5

@@ -1,0 +1,52 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "setup": [
+    "cargo run --offline --locked --quiet -p exact-pkg-webview --example vectors"
+  ],
+  "source_sha256": "45362a28848f939381d70c65ac2bcee7b3ba875cba4f1e11738ef8bf552119d5",
+  "rung2": {
+    "vectors": 102,
+    "sha256": "af450ddb5693ca19da6ddb3f619eb847a88a367a5da09df6da037dff42d18e32",
+    "commands": [
+      "$LASER test $TMPDIR/replay.lsrk --json",
+      "$LASER test $TMPDIR/mutant.lsrk --json",
+      "$LASER test $TMPDIR/mutant.lsrk --json",
+      "$LASER test $TMPDIR/mutant.lsrk --json",
+      "$LASER test $TMPDIR/mutant.lsrk --json",
+      "$LASER test $TMPDIR/mutant.lsrk --json"
+    ],
+    "refused": [
+      "if quarantined: return 14|if quarantined: return 0",
+      "if main_frame: return 0|if main_frame: return 6",
+      "url.len==11|url.len>=11",
+      "return b+32|return b",
+      "if s.len<prefix.len: return false|if s.len<prefix.len: return true"
+    ],
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 102
+  },
+  "rung1": {
+    "commands": [
+      "$LASER verify $TMPDIR/wv.lsrk --lean --target=native64 --json",
+      "$LASER build $TMPDIR/wv.lsrk --target=native64 --lean --release --emit-abi $TMPDIR --static-lib $TMPDIR/libwv.a",
+      "$LASER verify $TMPDIR/wv.lsrk --lean --target=wasm32 --json",
+      "$LASER build $TMPDIR/replay.lsrk --target=wasm32 --lean --release -o replay.wasm",
+      "node ./oracle/wasm.js replay.wasm"
+    ],
+    "native64": {
+      "approved": 71,
+      "residual": 49
+    },
+    "wasm32": {
+      "approved": 71,
+      "residual": 49
+    },
+    "wasm_tests": 102
+  }
+}

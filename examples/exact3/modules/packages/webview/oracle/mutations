@@ -1,0 +1,5 @@
+if quarantined: return 14|if quarantined: return 0
+if main_frame: return 0|if main_frame: return 6
+url.len==11|url.len>=11
+return b+32|return b
+if s.len<prefix.len: return false|if s.len<prefix.len: return true

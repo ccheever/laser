@@ -1,0 +1,306 @@
+pub fn test_wv_0() -> bool:
+  facets fuel
+  return wv_ios(op: 3, quarantined: false, main_frame: false, url: b"")==1
+pub fn test_wv_1() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"about:blank")==0
+pub fn test_wv_2() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"about:blank")==5
+pub fn test_wv_3() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"https://evil.example/steal")==4
+pub fn test_wv_4() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"https://evil.example/steal")==5
+pub fn test_wv_5() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"myapp://internal")==4
+pub fn test_wv_6() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"myapp://internal")==5
+pub fn test_wv_7() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"https://evil.example/pixel.png")==4
+pub fn test_wv_8() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"https://evil.example/pixel.png")==5
+pub fn test_wv_9() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"data:image/svg+xml;base64,PHN2Zz4=")==4
+pub fn test_wv_10() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"data:image/svg+xml;base64,PHN2Zz4=")==5
+pub fn test_wv_11() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"data:image/png;base64,iVBORw0K")==4
+pub fn test_wv_12() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"data:image/png;base64,iVBORw0K")==0
+pub fn test_wv_13() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"DATA:IMAGE/Jpeg;BASE64,")==4
+pub fn test_wv_14() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"DATA:IMAGE/Jpeg;BASE64,")==0
+pub fn test_wv_15() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"data:image/webp;base64,")==4
+pub fn test_wv_16() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"data:image/webp;base64,")==0
+pub fn test_wv_17() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"data:image/gif;base64,")==4
+pub fn test_wv_18() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"data:image/gif;base64,")==0
+pub fn test_wv_19() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"data:image/gif;base64")==4
+pub fn test_wv_20() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"data:image/gif;base64")==5
+pub fn test_wv_21() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"about:blank?")==4
+pub fn test_wv_22() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"about:blank?")==5
+pub fn test_wv_23() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"")==4
+pub fn test_wv_24() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"")==5
+pub fn test_wv_25() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"Data:image/png;base64,")==4
+pub fn test_wv_26() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"Data:image/png;base64,")==0
+pub fn test_wv_27() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"dAta:image/png;base64,")==4
+pub fn test_wv_28() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"dAta:image/png;base64,")==0
+pub fn test_wv_29() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"data:iMage/png;base64,")==4
+pub fn test_wv_30() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"data:iMage/png;base64,")==0
+pub fn test_wv_31() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"data:image/Png;base64,")==4
+pub fn test_wv_32() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"data:image/Png;base64,")==0
+pub fn test_wv_33() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"data\x1aimage/png;base64,")==4
+pub fn test_wv_34() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"data\x1aimage/png;base64,")==5
+pub fn test_wv_35() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"data:image/Png;base64,")==4
+pub fn test_wv_36() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"data:image/Png;base64,")==0
+pub fn test_wv_37() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"data:image\x0fpng;base64,")==4
+pub fn test_wv_38() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"data:image\x0fpng;base64,")==5
+pub fn test_wv_39() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"dAta:image/png;base64,")==4
+pub fn test_wv_40() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"dAta:image/png;base64,")==0
+pub fn test_wv_41() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"data:image/png;bAse64,")==4
+pub fn test_wv_42() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"data:image/png;bAse64,")==0
+pub fn test_wv_43() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"dAta:image/png;base64,")==4
+pub fn test_wv_44() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"dAta:image/png;base64,")==0
+pub fn test_wv_45() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"data:imaGe/png;base64,")==4
+pub fn test_wv_46() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"data:imaGe/png;base64,")==0
+pub fn test_wv_47() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: false, main_frame: false, url: b"data:imAge/png;base64,")==4
+pub fn test_wv_48() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: false, main_frame: false, url: b"data:imAge/png;base64,")==0
+pub fn test_wv_49() -> bool:
+  facets fuel
+  return wv_ios(op: 2, quarantined: false, main_frame: false, url: b"")==6
+pub fn test_wv_50() -> bool:
+  facets fuel
+  return wv_ios(op: 2, quarantined: false, main_frame: true, url: b"")==0
+pub fn test_wv_51() -> bool:
+  facets fuel
+  return wv_ios(op: 3, quarantined: true, main_frame: false, url: b"")==1
+pub fn test_wv_52() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"about:blank")==14
+pub fn test_wv_53() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"about:blank")==14
+pub fn test_wv_54() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"https://evil.example/steal")==14
+pub fn test_wv_55() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"https://evil.example/steal")==14
+pub fn test_wv_56() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"myapp://internal")==14
+pub fn test_wv_57() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"myapp://internal")==14
+pub fn test_wv_58() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"https://evil.example/pixel.png")==14
+pub fn test_wv_59() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"https://evil.example/pixel.png")==14
+pub fn test_wv_60() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"data:image/svg+xml;base64,PHN2Zz4=")==14
+pub fn test_wv_61() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"data:image/svg+xml;base64,PHN2Zz4=")==14
+pub fn test_wv_62() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"data:image/png;base64,iVBORw0K")==14
+pub fn test_wv_63() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"data:image/png;base64,iVBORw0K")==14
+pub fn test_wv_64() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"DATA:IMAGE/Jpeg;BASE64,")==14
+pub fn test_wv_65() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"DATA:IMAGE/Jpeg;BASE64,")==14
+pub fn test_wv_66() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"data:image/webp;base64,")==14
+pub fn test_wv_67() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"data:image/webp;base64,")==14
+pub fn test_wv_68() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"data:image/gif;base64,")==14
+pub fn test_wv_69() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"data:image/gif;base64,")==14
+pub fn test_wv_70() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"data:image/gif;base64")==14
+pub fn test_wv_71() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"data:image/gif;base64")==14
+pub fn test_wv_72() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"about:blank?")==14
+pub fn test_wv_73() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"about:blank?")==14
+pub fn test_wv_74() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"")==14
+pub fn test_wv_75() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"")==14
+pub fn test_wv_76() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"Data:image/png;base64,")==14
+pub fn test_wv_77() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"Data:image/png;base64,")==14
+pub fn test_wv_78() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"dAta:image/png;base64,")==14
+pub fn test_wv_79() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"dAta:image/png;base64,")==14
+pub fn test_wv_80() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"data:iMage/png;base64,")==14
+pub fn test_wv_81() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"data:iMage/png;base64,")==14
+pub fn test_wv_82() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"data:image/Png;base64,")==14
+pub fn test_wv_83() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"data:image/Png;base64,")==14
+pub fn test_wv_84() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"data\x1aimage/png;base64,")==14
+pub fn test_wv_85() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"data\x1aimage/png;base64,")==14
+pub fn test_wv_86() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"data:image/Png;base64,")==14
+pub fn test_wv_87() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"data:image/Png;base64,")==14
+pub fn test_wv_88() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"data:image\x0fpng;base64,")==14
+pub fn test_wv_89() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"data:image\x0fpng;base64,")==14
+pub fn test_wv_90() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"dAta:image/png;base64,")==14
+pub fn test_wv_91() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"dAta:image/png;base64,")==14
+pub fn test_wv_92() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"data:image/png;bAse64,")==14
+pub fn test_wv_93() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"data:image/png;bAse64,")==14
+pub fn test_wv_94() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"dAta:image/png;base64,")==14
+pub fn test_wv_95() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"dAta:image/png;base64,")==14
+pub fn test_wv_96() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"data:imaGe/png;base64,")==14
+pub fn test_wv_97() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"data:imaGe/png;base64,")==14
+pub fn test_wv_98() -> bool:
+  facets fuel
+  return wv_ios(op: 0, quarantined: true, main_frame: false, url: b"data:imAge/png;base64,")==14
+pub fn test_wv_99() -> bool:
+  facets fuel
+  return wv_ios(op: 1, quarantined: true, main_frame: false, url: b"data:imAge/png;base64,")==14
+pub fn test_wv_100() -> bool:
+  facets fuel
+  return wv_ios(op: 2, quarantined: true, main_frame: false, url: b"")==14
+pub fn test_wv_101() -> bool:
+  facets fuel
+  return wv_ios(op: 2, quarantined: true, main_frame: true, url: b"")==14
