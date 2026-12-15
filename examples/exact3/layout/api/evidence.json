@@ -1,6 +1,6 @@
 {
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "passed": false,
   "groups_checked": false,
   "replay": true,
@@ -151,18 +151,19 @@
       "work.lsrk",
       "journal.lsrk",
       "roots.lsrk",
-      "shaping.lsrk"
+      "shaping.lsrk",
+      "cold.lsrk"
     ],
     "targets": {
       "native64": {
-        "approved": 7290,
-        "total": 12679,
-        "residual": 5389
+        "approved": 7493,
+        "total": 13045,
+        "residual": 5552
       },
       "wasm32": {
-        "approved": 7290,
-        "total": 12679,
-        "residual": 5389
+        "approved": 7493,
+        "total": 13045,
+        "residual": 5552
       }
     },
     "base": {
@@ -232,8 +233,8 @@
         },
         "2": {
           "partial": {
-            "files": 4,
-            "lines": 3102
+            "files": 3,
+            "lines": 2878
           },
           "replayed": {
             "files": 2,
@@ -242,12 +243,12 @@
         },
         "3": {
           "complete": {
-            "files": 36,
-            "lines": 12326
+            "files": 38,
+            "lines": 13400
           },
           "partial": {
-            "files": 8,
-            "lines": 6965
+            "files": 7,
+            "lines": 6115
           },
           "replayed": {
             "files": 9,
@@ -285,7 +286,7 @@
           3
         ],
         "layout/api/src/child_list.rs": [
-          "partial",
+          "complete",
           3
         ],
         "layout/api/src/fragment.rs": [
@@ -313,7 +314,7 @@
           2
         ],
         "layout/api/src/incremental/rollback.rs": [
-          "complete",
+          "partial",
           3
         ],
         "layout/api/src/incremental/state.rs": [
@@ -349,8 +350,8 @@
           3
         ],
         "layout/api/src/lanes.rs": [
-          "partial",
-          2
+          "complete",
+          3
         ],
         "layout/api/src/leaf.rs": [
           "complete",
@@ -401,7 +402,7 @@
           3
         ],
         "layout/api/src/space.rs": [
-          "partial",
+          "complete",
           3
         ],
         "layout/api/src/sticky.rs": [
@@ -503,8 +504,8 @@
       }
     },
     "failed_groups": [],
-    "symbols": 2556,
-    "sha256": "970b8cea204d7e7d9871a8642fb6935a49cd467f8c0460993d7ae3b7cc41bad5",
+    "symbols": 2604,
+    "sha256": "d958a5631ee88e69de20f024c94c59a65c0596445211d0f006dee69be4bf3c31",
     "commands": [
       "laser verify combined.lsrk --target={native64,wasm32} --lean --json",
       "laser build combined.lsrk --target=native64 --release --lean --static-lib libcombined.a --json",
@@ -516,8 +517,8 @@
     "wasm": {
       "products": 66112,
       "imports": 0,
-      "exports": 1733,
-      "bytes": 801670,
+      "exports": 1777,
+      "bytes": 815970,
       "clang_flags": [
         "-mbulk-memory"
       ]
@@ -526,7 +527,7 @@
       "host": 1024,
       "forward": 480,
       "batches": 24,
-      "private_session_tests": 35,
+      "private_session_tests": 41,
       "projection_pairs": 205,
       "projection_batches": 13,
       "arms": [
@@ -537,27 +538,12 @@
     }
   },
   "joined_passed": true,
-  "source_revision": "2d45cf0e5c4b92967a6d0c488d56326e5b88fd9b",
+  "source_revision": "92d1e740119fa9004377eda8ea5542d24143ef01",
   "host": {
     "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
     "machine": "x86_64",
     "clang": "Ubuntu clang version 18.1.3 (1ubuntu1)"
   },
   "command": "./check.sh joined",
-  "scope": "All-group production builds and joined replay. Separate suites and core gate excluded.",
-  "wasm_regression": {
-    "revision": "c96816aa46726987124d3dbb8c6851a0e926c0e6",
-    "compiler": "Ubuntu clang 18.1.3 bitcode, LLVM 22.1.6 default O3 and WebAssembly target, wasm-ld-18",
-    "joined_passed": true,
-    "wasm": {
-      "products": 66112,
-      "imports": 0,
-      "exports": 1733,
-      "bytes": 781554,
-      "clang_flags": [
-        "-mbulk-memory"
-      ]
-    },
-    "sha256": "970b8cea204d7e7d9871a8642fb6935a49cd467f8c0460993d7ae3b7cc41bad5"
-  }
+  "scope": "All-group production builds and joined replay. Separate suites and core gate excluded."
 }

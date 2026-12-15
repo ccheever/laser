@@ -21,3 +21,74 @@ pub fn test_cl_styles_fold_capacity() -> bool:
   if cl_styles_fold(graph: literal, mode: 7, edit q: q.as_mut_slice(), edit dst: dst.as_mut_slice())!=5: return false
   if cl_styles_fold(graph: literal, mode: 0, edit q: q.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
   return dst[0]==97 and q[0]==4095 and q[6]==3 and q[7]==1
+
+pub fn test_cl_styles_fold_names() -> bool:
+  facets no_gc, fuel
+  var old: FixedArray[u64,5]=fixed_new()
+  var next: FixedArray[u64,9]=fixed_new()
+  let graph=b"\x06\x23\x01\x00\x00\x06\xff\xff\xff\xff"
+  let keys=b"ab"
+  if cl_styles_fold_link(graph:, names: keys.take(1), start: 0, call: 1, edit index: old.as_mut_slice())!=0: return false
+  if old[0]!=1: return false
+  if cl_styles_fold_link(graph:, names: keys, start: 1, call: 6, edit index: old.as_mut_slice())!=0x200000000: return false
+  if cl_styles_fold_link(graph:, names: b"aa", start: 1, call: 6, edit index: old.as_mut_slice())!=0x100000123: return false
+  next[2]=0xffff
+  if not cl_styles_fold_grow(names: keys, old: old.as_slice(), edit next: next.as_mut_slice()): return false
+  if next[0]!=1: return false
+  if cl_styles_fold_link(graph:, names: keys, start: 1, call: 6, edit index: next.as_mut_slice())!=0: return false
+  if cl_styles_fold_link(graph:, names: b"aba", start: 2, call: 6, edit index: next.as_mut_slice())!=0x100000123: return false
+  if cl_styles_fold_link(graph:, names: b"abb", start: 2, call: 1, edit index: next.as_mut_slice())!=0x1ffffffff: return false
+  return next[0]==2 and old[0]==1
+
+pub fn test_cl_styles_fold_name_bounds() -> bool:
+  facets no_gc, fuel
+  var old: FixedArray[u64,5]=fixed_new()
+  var next: FixedArray[u64,9]=fixed_new()
+  let graph=b"\x06\x23\x01\x00\x00\x07\xff\xff\xff\xff"
+  if cl_styles_fold_link(graph:, names: b"", start: 1, call: 1, edit index: old.as_mut_slice())!=0x300000000: return false
+  if cl_styles_fold_link(graph:, names: b"\xff", start: 0, call: 1, edit index: old.as_mut_slice())!=0x300000000: return false
+  if cl_styles_fold_link(graph:, names: b"a", start: 0, call: 6, edit index: old.as_mut_slice())!=0x300000000: return false
+  if cl_styles_fold_link(graph: graph.take(4), names: b"a", start: 0, call: 1, edit index: old.as_mut_slice())!=0x300000000: return false
+  if cl_styles_fold_link(graph:, names: b"a", start: 0, call: 1, edit index: old.as_mut_slice().take_mut(4))!=0x300000000: return false
+  if cl_styles_fold_grow(names: b"", old: old.as_slice(), edit next: next.as_mut_slice().take_mut(5)): return false
+  if cl_styles_fold_grow(names: b"", old: old.as_slice(), edit next: next.as_mut_slice().take_mut(6)): return false
+  old[0]=1
+  if cl_styles_fold_grow(names: b"", old: old.as_slice(), edit next: next.as_mut_slice()): return false
+  old[1]=0x100000000
+  old[2]=0x100000001
+  if cl_styles_fold_grow(names: b"", old: old.as_slice(), edit next: next.as_mut_slice()): return false
+  old[2]=0x200000001
+  return not cl_styles_fold_grow(names: b"a", old: old.as_slice(), edit next: next.as_mut_slice())
+
+pub fn test_cl_styles_fold_stale_names() -> bool:
+  facets no_gc, fuel
+  var map: FixedArray[u64,5]=fixed_new()
+  let graph=b"\x06\x01\x00\x00\x00\x06\xff\xff\xff\xff"
+  if cl_styles_fold_link(graph:, names: b"", start: 0, call: 0, edit index: map.as_mut_slice())!=0x300000000: return false
+  if cl_styles_fold_link(graph:, names: b"", start: 0, call: 11, edit index: map.as_mut_slice())!=0x300000000: return false
+  if cl_styles_fold_link(graph:, names: b"", start: 0, call: 6, edit index: map.as_mut_slice())!=0: return false
+  if cl_styles_fold_link(graph:, names: b"", start: 0, call: 1, edit index: map.as_mut_slice())!=0x1ffffffff: return false
+  // The pending call is still present, but its original target is gone.
+  if cl_styles_fold_link(graph: graph.take(5), names: b"", start: 0, call: 1, edit index: map.as_mut_slice())!=0x300000000: return false
+  if cl_styles_fold_link(graph: graph.take(9), names: b"", start: 0, call: 1, edit index: map.as_mut_slice())!=0x300000000: return false
+  let changed=b"\x06\x01\x00\x00\x00\x07\xff\xff\xff\xff"
+  if cl_styles_fold_link(graph: changed, names: b"", start: 0, call: 1, edit index: map.as_mut_slice())!=0x300000000: return false
+  // A damaged count must never publish a missing slot as a successful insert.
+  map[0]=0
+  map[1]=0
+  map[2]=0x100000000
+  map[3]=0
+  map[4]=0x100000000
+  if cl_styles_fold_link(graph:, names: b"", start: 0, call: 1, edit index: map.as_mut_slice())!=0x300000000: return false
+  return cl_styles_fold_link(graph:, names: b"x", start: 0, call: 1, edit index: map.as_mut_slice())==0x300000000
+
+pub fn test_cl_styles_computed_names() -> bool:
+  facets no_gc, fuel
+  var map: FixedArray[u64,9]=fixed_new()
+  let graph=b"\x07\x23\x01\x00\x00\x07\xff\xff\xff\xff\x06\x00\x00\x00\x00"
+  if cl_styles_computed_link(graph:, names: b"A", start: 0, call: 11, edit index: map.as_mut_slice())!=0x300000000: return false
+  if cl_styles_computed_link(graph:, names: b"A", start: 0, call: 1, edit index: map.as_mut_slice())!=0: return false
+  if cl_styles_computed_link(graph:, names: b"Aa", start: 1, call: 6, edit index: map.as_mut_slice())!=0: return false
+  if cl_styles_computed_link(graph:, names: b"AaA", start: 2, call: 6, edit index: map.as_mut_slice())!=0x100000123: return false
+  if cl_styles_computed_link(graph:, names: b"Aaa", start: 2, call: 1, edit index: map.as_mut_slice())!=0x1ffffffff: return false
+  return map[0]==2

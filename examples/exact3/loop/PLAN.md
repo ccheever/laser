@@ -110,6 +110,13 @@ the command projection. An upstream group never drives its caller.
 | queue | submit, check, check admission | Single writer holds lease, merged tree and temporary worktree through verification. Publish ref only on successful submit. Preserve cleanup refusal. |
 | cli | parse, measure, selections, landing, execute | Invocation owns flags, sampling state and response bytes. Release after final output or diagnostic. |
 
+### Unit workspace imports
+
+Stage process before units. The workspace probe imports
+lo_process_reason from the same process.lsrk used in the combined
+graph. The standalone unit build stages only the policy fragment,
+omitting its unused text import. Keep one set of record declarations.
+
 ### Scheduler projection
 
 Pack spans in a u64 with start in the high half and count in the low half.
@@ -183,3 +190,11 @@ vendor/base/digest.lsrk from process separately for base_sha256. The
 root oracle/services.py links all three libraries to exercise the
 original configuration driver with the joined process step, nested
 includes at flag 83, digest at flag 89 and channel decoding.
+
+### Compiler update 5
+
+The 91ed8193 compiler and rebuilt Lean checker allow a private record
+with a bounded array inside a single graph. Keep the existing flat
+declarations for cross-module calls. No layout or group assignment
+changes. Use the current compiler for the full check. Keep earlier
+evidence separate when the compiler changes during a run.

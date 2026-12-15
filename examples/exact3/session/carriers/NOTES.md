@@ -19,3 +19,9 @@ to append the three-arm tests to the joined program. Use
 --pilot-fuel 200000000 for the two repeated-answer streams. The
 test-only unmatched-answer fault used by the Rust adapter is in
 oracle/seed_hook.lsrk and stays out of the product sources.
+
+The wake-only renderer in oracle/run.py remains callable as
+replay(vectors) for the lead's current suite. The zero-argument
+oracle/render.py renderer emits the whole group. The launch state
+belongs to one synchronous invocation. Only that invocation may return
+completions. The process inbox belongs to its own longer-lived channel.

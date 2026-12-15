@@ -128,6 +128,15 @@ def stage():
     lines='\n'.join(p.read_text() for p in sorted(P('.').glob('*.lsrk'))).splitlines()
     return '\n'.join(sorted(lines,key=lambda line:not line.startswith('from "')))+'\n'
 
+def checkpoint(name,keys,first,lean=False):
+    # Preserve the input pins and the individual commands from the full
+    # run so a later targeted replay can be checked against the same build.
+    part=dict(report,rung1=report['rung1'] if lean else {},rung3={},
+              rung2={key:report['rung2'][key] for key in keys},
+              commands=report['commands'][:1]+report['commands'][first:])
+    for key in ('controls','calls'):part.pop(key,None)
+    P(name+'.json').write_text(json.dumps(part,indent=2)+'\n')
+
 def check():
     report['rustc']=run('rustc','--version').strip()
     root=P(env['RUST_TREE']) if 'RUST_TREE' in env else None
@@ -185,7 +194,9 @@ def check():
     body=stage()
     if mode in ('check','census'):
         from census import consumer
+        first=len(report['commands'])
         report['rung2']['census']=consumer(work,run,body)
+        if mode=='check':checkpoint('census',['census'],first)
         if mode=='census':return
     if mode in ('bench','page'):
         from bench import bench
@@ -232,19 +243,22 @@ def check():
     from probes import probes
     report['rung2']['binding_bypasses_refused']=probes(work,run)
     if mode=='check':
+        first=len(report['commands'])
         harvest()
         assert (work/'actual.jsonl').read_bytes()==vectors.read_bytes()
         report['rung2']['rust_reproduced']=True
+        checkpoint('harvest',['rust_reproduced'],first)
     from generated import generated
     report['rung2']['generated']=generated(root,work,run)
     if mode=='check':
+        checkpoint('proof',sorted(set(report['rung2'])-{'census','rust_reproduced'}),1,lean=True)
         from integrate import integration
-        # One mutation build at a time alongside the two-job Cargo run.
+        # Two independent mutation builds alongside the two-job Cargo run.
         # The mutation copy lives in its own directory.
         report['commands'].append('oracle/audit.sh')
         audit=subprocess.Popen(['oracle/audit.sh'],stdout=(work/'audit.log').open('w'),stderr=subprocess.STDOUT)
         try:
-            integration(work,root,run,report,clean,mode)
+            integration(work,root,run,report,clean,mode,checkpoint)
         finally:
             if audit.wait():raise RuntimeError(clean((work/'audit.log').read_text()[-2000:]))
             conclude()
