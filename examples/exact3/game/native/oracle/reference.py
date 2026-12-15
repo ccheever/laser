@@ -162,12 +162,10 @@ def examples(src):
     bundle=(root/'support/bundle.rs').read_text()
     wharf=(root/'wharf-metal.rs').read_text()
     sha=(src.parents[2]/'gpu/manifest/src/hash.rs').read_text()
-    keys=(root/'support/wharf_keys.rs').read_text()
     return (span(sha,'pub fn sha256(', '/// Versioned, little-endian')+span(bundle,'use std::path::Path;', '/// The bundle named')
             +'fn pin(manifest:&[u8],pin:Option<&str>)->Result<(),String>{\n'
             +span(wharf,'    let pin = pin.ok_or(', '/// The Metal screen').replace('exact_gpu_manifest::sha256','sha256')
-            +'fn keys(){'+span(keys,'for (action, key) in [','        let bound =')+
-            'println!("key {action} {key}");}}\n'+Path('oracle/examples.rs').read_text())
+            +Path('oracle/examples.rs').read_text())
 
 def screen(src):
     m=(src/'metal.rs').read_text()

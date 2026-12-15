@@ -1,5 +1,4 @@
 fn main(){
-    keys();
     let root=std::env::temp_dir().join("shaders");
     std::fs::create_dir(&root).unwrap();
     std::fs::write(root.join("ok"),b"test").unwrap();

@@ -1,10 +1,3 @@
-key left ArrowLeft
-key left KeyA
-key right ArrowRight
-key right KeyD
-key drop Space
-key drop ArrowDown
-key drop KeyS
 bundle false true 3
 bundle true false 2
 bundle false false 5

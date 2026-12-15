@@ -160,10 +160,13 @@ def replay(line):
         yield f'return buf.as_slice().eq_at(0,{literal(row[2])})'
     elif op=='verify':
         yield f'return gn_verify_edit(check: {row[0]},resized: {row[1]},checked: {row[2]},edits: {row[3]})=={row[4]}'
-    elif op=='key':
-        i='ArrowLeft KeyA ArrowRight KeyD Space ArrowDown KeyS'.split().index(row[1])
-        action='left right drop'.split().index(row[0])+1
-        yield f'return gn_wharf_key({i})=={256*(i+1)+action}'
+    elif op=='bind':
+        i,player,a,k=row
+        yield 'var d: FixedArray[u8, 25]=fixed_new()'
+        yield f'if gn_wharf_key(index: {i},accepted: true,edit dst: d.as_mut_slice())!={int(player)*65536+len(k)*256+len(a)}: return false'
+        yield f'return d.as_slice().eq_at(0,{literal((a+k).encode().hex())})'
+    elif op=='picture':
+        yield f'return GN_WHARF_WIDTH=={row[0]} and GN_WHARF_HEIGHT=={row[1]}'
     elif op=='pin':
         yield f'return gn_wharf_pin(manifest: {literal(row[0])},pin: {literal(row[2])},present: {row[1]})=={row[-1]}'
     elif op=='bundle':

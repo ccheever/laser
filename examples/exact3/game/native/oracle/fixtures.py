@@ -1,0 +1,38 @@
+"""Run the unchanged native examples against recording dependency interfaces."""
+from pathlib import Path
+import re
+
+def wharf(src):
+    view=(src.parents[1]/'fixtures/wharf/src/view.rs').read_text()
+    picture=view[view.index('pub const PICTURE:'):].split('};',1)[0]+'};'
+    path=src.parent/'examples/support/wharf_keys.rs'
+    return """
+mod exact_game_wharf {pub struct Size{pub width:f32,pub height:f32}
+"""+picture+"""
+}
+mod exact_game_core {pub struct Player(pub u8);}
+mod exact_game_native {
+    pub struct Bindings(usize);
+    impl Bindings{
+        pub fn new()->Self{Self(0)}
+        pub fn bind_action(&mut self,p:super::exact_game_core::Player,a:&str,k:&str)->Result<(),()>{
+            println!("bind {} {} {a} {k}",self.0,p.0);
+            self.0+=1;
+            Ok(())
+        }
+    }
+}
+"""+path.read_text().split('\n',1)[1]+"""
+fn main(){
+    bindings();
+    println!("picture {} {}",SIZE[0],SIZE[1]);
+}
+"""
+
+def key_adapter():
+    source=Path('wharf.lsrk').read_text()
+    text=Path('oracle/adapter/wharf.rs').read_text()
+    for dim in ('WIDTH','HEIGHT'):
+        number=re.search(r'(?m)^const GN_WHARF_'+dim+r': u32=(\d+)$',source)[1]
+        text=text.replace(dim,number+'.0')
+    return text

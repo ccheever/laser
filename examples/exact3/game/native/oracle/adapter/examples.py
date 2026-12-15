@@ -40,11 +40,8 @@ fn sheet(red:bool)->Vec<u8>{page(true,red)}
     body(window,'        let verify = check.is_some()', '        match gpu.show', '''        let verify=gn::gn_verify_edit(check.is_some(),size.pixels!=initial,checked,edits).unwrap();''')
     body(window,'                let ink = if edits', '                    return Err("presented frame', '''                if !gn::gn_ink(&pixels,edits).unwrap(){''')
     edit('live-atlas.rs','a == "--check-window"','gn::gn_window_flag(a.as_bytes()).unwrap()')
-    body('support/wharf_keys.rs','    for (action, key) in [','        let bound =','''    for i in 0.. {
-        let binding=gn::gn_wharf_key(i).unwrap();
-        if binding==0 {break}
-        let action=["","left","right","drop"][(binding&255)as usize];
-        let key=["","ArrowLeft","KeyA","ArrowRight","KeyD","Space","ArrowDown","KeyS"][(binding>>8)as usize];''')
+    from fixtures import key_adapter
+    (root/'support/wharf_keys.rs').write_text(key_adapter())
     body('support/bundle.rs','    match std::fs::read(path)', '\n}', '''    let result=std::fs::read(path);
     let missing=result.as_ref().err().is_some_and(|e|e.kind()==std::io::ErrorKind::NotFound);
     match gn::gn_bundle(1,result.is_ok(),missing,false).unwrap(){
