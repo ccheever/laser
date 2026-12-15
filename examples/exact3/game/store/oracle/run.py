@@ -110,7 +110,11 @@ def check(bench):
         shutil.rmtree(work)
     work.mkdir()
     src = work / 'store.lsrk'
-    production = join(["vendor/data/text.lsrk", "vendor/data/digest.lsrk", "vendor/data/codec.lsrk", "types.lsrk", *sorted(Path("base").glob("*.lsrk"))])
+    production = join(["vendor/data/text.lsrk", "vendor/data/digest.lsrk",
+                       "vendor/data/codec.lsrk", "types.lsrk",
+                       *sorted(Path("base").glob("*.lsrk")),
+                       "store/allocator.lsrk", "save/staged.lsrk", "marks/words.lsrk",
+                       "query/mask.lsrk", "query/dense.lsrk"])
     src.write_text(production)
     if bench:
         phase = 'bench'
@@ -126,7 +130,7 @@ def check(bench):
     (work/'vectors.csv').write_text(raw)
     assert raw == (oracle/'vectors.csv').read_text(), 'Rust answers differ from stored vectors'
     tests, counts = generate(raw)
-    replay = (oracle/'replay.lsrk').read_text()
+    replay = join([oracle/'replay.lsrk', 'oracle/life/replay.lsrk', 'oracle/query/replay.lsrk'])
     suite = work / 'replay.lsrk'
     suite.write_text(production + '\n' + replay + '\n' + '\n'.join(tests.values()))
     phase = 'rung2'
@@ -145,6 +149,12 @@ def check(bench):
         r2['rejected'].append(name)
     phase = 'rung1'
     report['rung1'] = dict(native64=verify(src, 'native64'), wasm32=verify(src, 'wasm32'))
+    joined = work/'joined.lsrk'
+    joined.write_text(production + '\n' + join(['page/slab.lsrk', 'holds/stack.lsrk']))
+    names = re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)', joined.read_text(), re.M)
+    assert len(names) == len(set(names)), 'duplicate K declaration'
+    report['joined'] = dict(declarations=len(names), source_sha256=digest(joined.read_text()),
+                            native64=verify(joined, 'native64'))
     build(src)
     print('Lean', report['rung1'], flush=True)
     phase = 'wasm32'

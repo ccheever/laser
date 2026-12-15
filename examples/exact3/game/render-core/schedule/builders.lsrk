@@ -142,3 +142,21 @@ pub fn rc_pass_step(pipeline: u32) -> i64:
 	facets no_gc
 	if pipeline<2: return -1
 	return as_i64(pipeline-2)
+
+// One crossing for the depth builder chain in phases.rs. The phases owner
+// still chooses the order of passes and which tiled pass clears depth.
+@export_abi
+pub fn rc_fitted_pass(name, matrix, width, height: u32, tiled, clear: bool, rect: RcTile) -> RcScheduledPass:
+	facets no_gc
+	certify no_alloc, no_trap
+	var p=rc_scheduled_pass_depth_only()
+	let named=rc_scheduled_pass_named(edit p:, name:)
+	let target=RcPassTarget(tag: 1, name:, width:, height:)
+	let targeted=rc_scheduled_pass_target(edit p:, target:)
+	let moved=rc_scheduled_pass_camera(edit p:, matrix:)
+	if tiled:
+		var depth: u8=0
+		if clear: depth=1
+		let cleared=rc_scheduled_pass_clear(edit p:, present: 0, depth:, red: 0, green: 0, blue: 0, alpha: 0)
+		let placed=rc_scheduled_pass_tile(edit p:, rect:)
+	return p

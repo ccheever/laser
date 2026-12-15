@@ -107,6 +107,13 @@ def main():
         samples=run(2,'./bench')
         print(samples)
         (src/'bench.csv').write_text(samples)
+        joined='\n'.join((src/(s+'.lsrk')).read_text() for s in parts)
+        build('costlib',joined)
+        env['PLAN_BINDINGS']=str(work/'costlibabi/costlib.rs')
+        driver('cost','-L.','-lstatic=costlib')
+        data=run(2,'./cost')
+        print(data)
+        (src/'cost.csv').write_text(data.split('Rust string capacity')[0])
         return
     tests=source+(oracle/'replay.lsrk').read_text()+'\n'.join(vectors())
     (work/'test.lsrk').write_text(tests)

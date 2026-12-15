@@ -1,0 +1,50 @@
+
+pub fn test_plan_values_inline_refusal() -> bool:
+	facets no_gc, fuel
+	var bytes: FixedArray[u8,14]=fixed_new()
+	bytes[0]=45
+	if plan_values_inline_abi(data: b"\xff", edit dst: bytes.as_mut_slice())!=0: return false
+	if bytes[0]!=45: return false
+	if plan_values_inline_abi(data: b"0123456789abcde", edit dst: bytes.as_mut_slice())!=0: return false
+	if bytes[0]!=45: return false
+	if plan_values_inline_abi(data: b"ok", edit dst: bytes.as_mut_slice())==0: return false
+	return bytes[0]==111 and bytes[1]==107 and bytes[2]==0 and bytes[13]==0
+
+pub fn test_plan_values_cancel() -> bool:
+	facets no_gc, fuel
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	let live=plan_value_str(edit slots:, edit cells:, s: b"published result")
+	var stack: Arena[PlanValue]=arena_new(0)
+	var frames: Arena[PlanValuesFrame]=arena_new(0)
+	var strings: Arena[PlanValue]=arena_new(0)
+	var objects: Arena[PlanValue]=arena_new(0)
+	let data=b"\x06\x02\x00\x00\x00\x02\x0f\x00\x00\x00a shared string\x04"
+	var budget=plan_values_budget(nodes: 2, text: 15)
+	var r=plan_reader_new()
+	for i in 0..<2:
+		let step=plan_values_step(edit slots:, edit cells:, edit r:, data:, edit budget:, edit stack:, edit frames:, edit strings:, edit objects:)
+		if plan_value_tag(step)!=254: return false
+	if budget.nodes!=0 or budget.text!=0 or r.pos!=25: return false
+	if stack.len!=1 or frames.len!=1: return false
+	let aborted=stack.at(0)
+	let cancel=plan_values_discard(edit slots:, cells:, stack:)
+	stack.clear()
+	frames.clear()
+	if plan_values_live(slots:, v: aborted): return false
+	if plan_values_count(slots:, v: live)!=1: return false
+	if not plan_value_release(edit slots:, cells:, v: live): return false
+	return plan_values_clean(slots)
+
+pub fn test_plan_values_output_sentinel() -> bool:
+	facets no_gc, fuel
+	var status: FixedArray[u64,6]=fixed_new()
+	var dst: FixedArray[u8,3]=fixed_new()
+	dst[0]=77
+	let bytes=b"\x02\x01\x00\x00\x00x"
+	let n=plan_values_decode_abi(data: bytes, nodes: 1, text: 1, exact: true, edit status: status.as_mut_slice(), edit output: dst.as_mut_slice())
+	if n!=6 or dst[0]!=77 or status[0]!=6 or status[1]!=0: return false
+	let fail_n=plan_values_decode_abi(data: bytes, nodes: 1, text: 0, exact: true, edit status: status.as_mut_slice(), edit output: dst.as_mut_slice())
+	if fail_n!=0 or status[1]!=99 or dst[0]!=77: return false
+	let bad=plan_values_call(op: 7, ty: 0, input: b"\x04\x00\x00\x00", data: b"", other: b"", edit output: dst.as_mut_slice())
+	return bad==PLAN_NONE and dst[0]==77

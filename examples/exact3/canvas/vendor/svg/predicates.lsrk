@@ -1,0 +1,2 @@
+fn svg_finite(x: f64) -> bool:
+	return (f64_to_bits(x)&0x7ff0000000000000)!=0x7ff0000000000000

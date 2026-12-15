@@ -4,6 +4,7 @@ vendor/vector/utf8
 vendor/vector/geometry
 vendor/vector/record
 vendor/vector/wire
+vendor/vector/lib
 vendor/engine/wire/records
 vendor/engine/wire/budget
 vendor/sdui/wire/types
@@ -14,6 +15,18 @@ vendor/sdui/wire/style_ir
 vendor/sdui/wire/budget
 vendor/sdui/wire/codec_encode
 vendor/sdui/wire/math_codec
+vendor/sdui/wire/format
+vendor/sdui/wire/decimal
+vendor/sdui/wire/vocab
+vendor/sdui/wire/codec
+vendor/sdui/wire/stream
+vendor/sdui/wire/libm
+vendor/sdui/wire/cells
 sdk
 types
 diagram
+diagnostics
+math
+template
+push
+demo

@@ -1,0 +1,136 @@
+// Value::Record is positional. Entry and Router from exact-route are
+// named maps. Never interpret an unchecked positional row as a named map.
+fn cr_get(v, i: u32, h: Slice[u32]) -> u32:
+  if h[v]!=RT_MAP: return 0
+  return rtAt(a: v, i:, h:)
+
+fn cr_is(v, n: u32, h: Slice[u32]) -> bool:
+  return h[v]==RT_MAP and rtLen(a: v, h:)==n
+
+@export_abi
+pub fn cr_integer(bits: u64) -> u64:
+  if (bits<<1)==0: return 0
+  let e=bits>>52
+  if e<1023 or e>1075: return RT_LIMIT+1
+  let shift=as_u32(1075-e)
+  let mantissa=(bits&4503599627370495)|4503599627370496
+  let n=mantissa>>shift
+  if (n<<shift)!=mantissa: return RT_LIMIT+1
+  return n
+
+fn cr_id(v: u32, h: Slice[u32]) -> u32:
+  let id=cr_get(v:, i: 0, h:)
+  if h[id]!=RT_NUM or rtU(a: id, h:)>RT_LIMIT: return 0
+  return id
+
+fn cr_entry_value(e: u32, edit h: Slice[u32]) -> u32:
+  let dst=rtNew(kind: RT_MAP, edit h:)
+  let _=rtAdd(a: dst, v: rtGet(a: e, key: b"id", h:), edit h:)
+  let _=rtAdd(a: dst, v: rtName(row: e, h:), edit h:)
+  let _=rtAdd(a: dst, v: rtUrl(e:, h:), edit h:)
+  let _=rtAdd(a: dst, v: rtTab(r: e, h:), edit h:)
+  let params=rtNew(kind: RT_MAP, edit h:)
+  let names=rtAt(a: h[8], i: 2, h:)
+  let n=rtLen(a: names, h:)
+  let empty=rtStr(s: b"", edit h:)
+  for i in 0..<n:
+    var v=rtParam(a: rtParams(e:, h:), key: rtAt(a: names, i:, h:), h:)
+    if v==0: v=empty
+    let _=rtAdd(a: params, v:, edit h:)
+  let _=rtAdd(a: dst, v: params, edit h:)
+  var fragment=rtFrag(e:, h:)
+  if fragment==0: fragment=empty
+  return rtAdd(a: dst, v: fragment, edit h:)
+
+fn cr_value(r: u32, edit h: Slice[u32]) -> u32:
+  let dst=rtNew(kind: RT_MAP, edit h:)
+  let _=rtAdd(a: dst, v: rtTab(r:, h:), edit h:)
+  let tabs=rtNew(kind: RT_LIST, edit h:)
+  let rows=rtTabs(r:, h:)
+  let n=rtLen(a: rows, h:)
+  for i in 0..<n:
+    let tab=rtAt(a: rows, i:, h:)
+    let row=rtAdd(a: rtNew(kind: RT_MAP, edit h:), v: rtName(row: tab, h:), edit h:)
+    let entries=rtStack(tab:, h:)
+    let stack=rtNew(kind: RT_LIST, edit h:)
+    let depth=rtLen(a: entries, h:)
+    for j in 0..<depth:
+      let e=cr_entry_value(e: rtAt(a: entries, i: j, h:), edit h:)
+      let _=rtAdd(a: stack, v: e, edit h:)
+    let _=rtAdd(a: row, v: stack, edit h:)
+    let _=rtAdd(a: tabs, v: row, edit h:)
+  let _=rtAdd(a: dst, v: tabs, edit h:)
+  return rtAdd(a: dst, v: rtGet(a: r, key: b"next", h:), edit h:)
+
+fn cr_entry(v: u32, edit h: Slice[u32]) -> u32:
+  if not cr_is(v:, n: 6, h:): return 0
+  let id=cr_id(v:, h:)
+  let name=cr_get(v:, i: 1, h:)
+  let url=cr_get(v:, i: 2, h:)
+  let tab=cr_get(v:, i: 3, h:)
+  let fields=cr_get(v:, i: 4, h:)
+  let frag=cr_get(v:, i: 5, h:)
+  if id==0 or h[name]!=RT_TEXT or h[url]!=RT_TEXT or h[tab]!=RT_TEXT or h[frag]!=RT_TEXT: return 0
+  let names=rtAt(a: h[8], i: 2, h:)
+  let n=rtLen(a: names, h:)
+  if not cr_is(v: fields, n:, h:): return 0
+  let params=rtNew(kind: RT_MAP, edit h:)
+  for i in 0..<n:
+    let item=cr_get(v: fields, i:, h:)
+    if h[item]!=RT_TEXT: return 0
+    let _=rtInsert(a: params, key: rtAt(a: names, i:, h:), v: item, edit h:)
+  let d=rtDest(name:, url:, tab:, params:, edit h:)
+  return rtVisit(d:, id:, frag:, edit h:)
+
+fn cr_router(v: u32, rooted: bool, edit h: Slice[u32]) -> u32:
+  if not cr_is(v:, n: 3, h:): return 0
+  let current=cr_get(v:, i: 0, h:)
+  let tabs=cr_get(v:, i: 1, h:)
+  let next=cr_get(v:, i: 2, h:)
+  if h[current]!=RT_TEXT or h[tabs]!=RT_LIST or h[next]!=RT_NUM or rtU(a: next, h:)>RT_LIMIT: return 0
+  let r=rtFresh(next: rtU(a: next, h:), edit h:)
+  let _=rtPut(a: r, key: b"tab", v: current, edit h:)
+  let ids=rtNew(kind: RT_LIST, edit h:)
+  let n=rtLen(a: tabs, h:)
+  for i in 0..<n:
+    let row=rtAt(a: tabs, i:, h:)
+    if not cr_is(v: row, n: 2, h:): return 0
+    let name=cr_get(v: row, i: 0, h:)
+    let entries=cr_get(v: row, i: 1, h:)
+    if h[name]!=RT_TEXT or h[entries]!=RT_LIST or rtFindTab(r:, name:, h:)!=0: return 0
+    let depth=rtLen(a: entries, h:)
+    if depth==0: return 0
+    let stack=rtNew(kind: RT_LIST, edit h:)
+    for j in 0..<depth:
+      let entry=rtAt(a: entries, i: j, h:)
+      let e=cr_entry(v: entry, edit h:)
+      if e==0 or not rtEq(a: rtTab(r: e, h:), b: name, h:): return 0
+      if j==0 and not rooted and not rtEq(a: rtName(row: e, h:), b: name, h:): return 0
+      let id=rtId(e:, h:)
+      let count=rtLen(a: ids, h:)
+      if id>=rtU(a: next, h:) or count>=2147483648: return 0
+      for k in 0..<count:
+        if rtU(a: rtAt(a: ids, i: k, h:), h:)==id: return 0
+      let _=rtAdd(a: ids, v: cr_id(v: entry, h:), edit h:)
+      let url=rtUrl(e:, h:)
+      if not rtEq(a: url, b: rtCanonical(a: url, edit h:), h:): return 0
+      let m=rtMatch(t: h[8], url:, fallback: true, edit h:)
+      if m==0 or not rtEq(a: rtName(row: e, h:), b: rtName(row: m, h:), h:): return 0
+      if not rtSameParams(a: rtParams(e:, h:), b: rtParams(e: m, h:), h:): return 0
+      let _=rtAdd(a: stack, v: e, edit h:)
+    let _=rtAdd(a: rtTabs(r:, h:), v: rtNewTab(name:, stack:, edit h:), edit h:)
+  if rtLen(a: rtSelected(r:, h:), h:)==0: return 0
+  return r
+
+@export_abi
+pub fn cr_launch(raw: Slice[u8], rooted, boot: u32, edit h: Slice[u32]) -> u32:
+  let s=rtStr(s: raw, edit h:)
+  let r=rtFresh(next: 0, edit h:)
+  let err=rtOpen(t: h[8], r:, url: rtCanonical(a: s, edit h:), frag: rtFragment(a: s, edit h:), rooted: rooted!=0, checked: true, edit h:)
+  if err==0: return cr_value(r:, edit h:)
+  if boot==0:
+    h[12]=err
+    return 0
+  let refused=rtMsg(prefix: b"router launch refused: ", name: err, edit h:)
+  h[12]=refused
+  return 0

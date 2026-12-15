@@ -69,3 +69,17 @@ traces compare requests, tick, chain comparisons and playback/fold deltas.
 The K sort is vendored game/data. The first wasm build failed with
 'undefined symbol: __multi3'. Boundary products now use explicit wrapping
 within a bound established by division. No general wrapping policy changed.
+
+## Reader and recorder
+
+The first spill driver reported K and Rust archive lengths ten bytes
+apart. Measuring the encoded event and record fields in the driver fixed
+the expectation. Runtime replacements for the growth decision, supply,
+slot bounds, archive sizing, replay and rollback gates passed 147 replay
+and 68 scenario tests in debug, 101 and 61 in release.
+
+Two fixtures and malformed line inputs exercised the text parser. The
+first checkpoint requirement mutation survived with "2/2 passed" on all
+three builds. Neither fixture held an optional checkpoint line. The stock
+driver now records three ticks at checkpoint cadence one and requires
+that it sees a checkpoint. The mutation is unchanged.

@@ -4,6 +4,7 @@ include!(concat!(env!("S"), "/cells.rs"));
 fn main() {
     geometry();
     rounding();
+    queries();
     let mut seed = 0x37940u32;
     let mut draw = || { seed = seed.wrapping_mul(1664525).wrapping_add(1013904223); seed as i32 };
     for [x,y] in CELLS.into_iter().chain([[i32::MAX,i32::MAX],[4000000,-4000000]])
@@ -45,5 +46,41 @@ fn rounding(){
         for (up,r) in [(true,above(x)),(false,below(x))] {
             println!("co_outward(bits: {},up: {up})=={}",x.to_bits(),r.to_bits());
         }
+    }
+}
+fn queries(){
+    use exact_game_collide::{Contact,Contacts,Filter,Hit,Phase,ray_direction};
+    use exact_game_core::Entity;
+    use exact_game_math::Vec3;
+    let e=|index|Entity{index,generation:0};
+    let given=include!(concat!(env!("S"),"/contacts.rs"));
+    let lit=|items:&[Contact]|items.iter().flat_map(|c|[c.low.index as u8,c.high.index as u8,c.phase as u8]).map(|x|format!("\\x{x:02x}")).collect::<String>();
+    let ordered:Vec<_>=Contacts::new(given.clone()).iter().copied().collect();
+    println!("co_contact_case(rows: b\"{}\",want: b\"{}\")",lit(&given),lit(&ordered));
+    std::panic::set_hook(Box::new(|_|{}));
+    assert!(std::panic::catch_unwind(||Contacts::new(vec![given[0],given[0]])).is_err());
+    println!("co_repeat_case()");
+    for (a,b) in [(0,0),(1,2),(2,1)]{
+        let rc=std::panic::catch_unwind(||Contact::new(e(a),e(b),Phase::Began)).map(|c|(c.low.index!=a) as u32).unwrap_or(311);
+        println!("co_pair_order(a: {a},b: {b})=={rc}");
+    }
+    for (i,f) in [Filter::layers(2),Filter::layers(2).sensors(),Filter::EVERY,Filter::layers(2).except(e(0))].into_iter().enumerate(){
+        for on in [0,1,2,3]{
+            for sensor in [false,true]{
+                println!("co_allows(excluded: {},mask: 2,layers: {on},sensor: {sensor},sensors: {},unlayered: {},seeds: 0)=={}",i==3,i==1||i==2,i==2,f.allows(e(0),on,sensor));
+            }
+        }
+    }
+    let hit=|x:f32,i:u32,p:Option<u32>|{let mut h=Hit::new(e(i),x,Vec3::ZERO,Vec3::ZERO,0.); h.part=p.map(Part::index);h};
+    for (x,y,a,b,i,j) in [(-0.,0.,2,1,None,None),(-3.,-1.,2,1,None,None),(1.,1.,0,1,None,None),(1.,1.,1,1,None,Some(0)),(1.,1.,1,1,Some(0),None),(1.,1.,1,1,Some(2),Some(1)),(2.,2.,1,1,None,None),(f32::NAN,3.,1,1,None,None)]{
+        let rc=(hit(x,a,i).order(&hit(y,b,j)) as i8)+1;
+        println!("co_order(x: {},y: {},a: {a},b: {b},has_a: {},has_b: {},i: {},j: {})=={rc}",x.to_bits(),y.to_bits(),i.is_some(),j.is_some(),i.unwrap_or(0),j.unwrap_or(0));
+    }
+    for (x,m,v) in [(f32::NAN,-1.,0.),(0.,-1.,0.),(0.,0.,0.),(0.,1.,1.)]{
+        let rc=std::panic::catch_unwind(||ray_direction(Vec3::new(x,0.,0.),Vec3::new(v,0.,0.),m)).err().map(|err|{
+            let msg=err.downcast_ref::<String>().map(String::as_str).or_else(||err.downcast_ref::<&str>().copied()).unwrap();
+            if msg.contains("origin"){308}else if msg.contains("greatest"){309}else{assert!(msg.contains("direction"));310}
+        }).unwrap_or(0);
+        println!("co_ray_check(x: {},y: 0,z: 0,max: {},unit: {})=={rc}",x.to_bits(),m.to_bits(),v!=0.);
     }
 }

@@ -5,3 +5,24 @@ K owns the captured ten pose words, countdown, amplitude and gain. It derives sh
 ## PNG
 
 The K encoder streams filter bytes into stored blocks, avoiding the separate raw and zlib arrays. It computes the capacity in u64 and admits a borrowed u32-sized destination. The adapter allocates the Rust output requested by K. Decoding validates the first moment, while injection checks the entire stream. The original inline tests still use their own CRC helper to manufacture damaged inputs. No Rust codec body is used in the adapter. The first Adler mutation escaped a dynamic eq_at comparison. The retained mutation fails after switching to checking every byte. See the lane BLOCKERS.md. The 11 crate and 7 Chronobounce tests pass with hitstop and PNG replaced. This is file-level integration only.
+
+## Rollouts and rewind
+
+The original LineGame supplies the release oracle. The 77 total vectors include
+aggregate versus split budgets, zero branches of work, page saturation,
+first differences, tag refusal and eviction with capacities 0, 1, 2 and 8.
+A full-length invalid PNG signature initially passed the K parser when
+eq_at received a named slice constant. The eight-byte literal and a retained
+bad-signature case repaired it. All 16 seeded replacements were detected.
+The real Cairn demo and parallel trials run through the adapter. They are
+integration evidence, not standalone three-build simulations.
+
+K owns a sorted entity/tick index and consumes the last observation per key.
+Insertion and matching are quadratic in dense cases, a regression against
+BTreeMap. Offset ordering is stable insertion sort. The adapter retains
+checkpoint leases and opaque values, invokes PartialEq, Sim and job methods
+and allocates vectors. The Data derive, encode/decode, generic input, world,
+fork and worker interfaces are unavailable in the vendored modules.
+No local substitute for simulation is used. Window metadata is duplicated
+alongside the checkpoint handles. K's raw byte operations replace Rust's
+chunk assembly, endian read/write, CRC, Adler and stored-deflate helpers.

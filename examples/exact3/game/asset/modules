@@ -7,3 +7,13 @@ lib.lsrk
 model_picture.lsrk
 record.lsrk
 catalogue.lsrk
+model.lsrk
+animation.lsrk
+animation_write.lsrk
+vendor/game/math/types.lsrk
+vendor/game/math/vector.lsrk
+skeleton.lsrk
+vendor/base/002/order.lsrk
+facts.lsrk
+bundle.lsrk
+arrival.lsrk

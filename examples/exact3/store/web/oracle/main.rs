@@ -4,6 +4,8 @@ use format::write_span;
 mod codecs;
 mod journal;
 mod records;
+mod replay;
+mod work;
 mod slot;
 use exact_store_web::native as web;
 use std::fmt::Write;
@@ -57,9 +59,12 @@ fn main() {
     codecs::tests();
     codecs::words();
     slot::tests();
+    slot::meters();
     journal::tests();
     journal::private_state();
     records::tests();
+    replay::tests();
+    log::windows();
 }
 
 fn matrix() {

@@ -32,6 +32,7 @@ fn history(){
 }
 fn main(){
     history();
+    traffic();
     let data:toml::Value=toml::from_str(include_str!("../cases.toml")).unwrap();
     for (i,c) in data["case"].as_array().unwrap().iter().enumerate(){
         println!("pub fn test_loader_faults_{i}() -> bool:\n\tfacets no_gc, fuel");
@@ -89,5 +90,31 @@ fn main(){
         }
         for (k,h) in faults.hits().iter().enumerate(){println!("\tif rows[{}]!={h}: return false",10*k+8)}
         println!("\treturn true\n");
+    }
+}
+
+fn traffic(){
+    for (i,(status,cc,now)) in [
+        (200,"max-age=2",1999),(200,"max-age=2",2000),(200,"max-age=1, stale-while-revalidate=10",2000),
+        (200,"max-age=1, stale-while-revalidate=10, must-revalidate",2000),
+        (206,"max-age=60",1),(404,"max-age=60",1),(200,"no-store, max-age=60",1),
+        (200,"max-age=20, max-age=10",1),(200,"max-age=\"22\"",1),(200,"max-age=18446744073709551615",42),
+        (200,"max-age=18446744073709551616",42),(200,"max-age=60, no-cache",1)
+    ].into_iter().enumerate(){
+        let mut transport=Faults::default();
+        let mut e=Stub::default();
+        let mut l=Loader::new(1024);
+        e.ask("GET",false);
+        l.pump(&mut e,&mut transport,0);
+        let x=transport.take_started().pop().unwrap().capability;
+        let reply=Reply::Response{status,headers:vec![("Cache-Control".into(),cc.into())],body:b"ok".to_vec()};
+        let first=l.complete(&x,reply.clone(),0) as u32;
+        let duplicate=l.complete(&x,reply,0) as u32;
+        l.pump(&mut e,&mut transport,0);
+        e.ask("GET",false);
+        l.pump(&mut e,&mut transport,now);
+        let sent=transport.take_started().len();
+        let op=match (sent,e.delivered.len()){(1,1)=>1,(0,2)=>3,(1,2)=>5,_=>unreachable!()};
+        println!("pub fn test_loader_traffic_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn loader_trace(value: {}, code: {status}, at: {now}, first: {first}, duplicate: {duplicate}, expected: {op})\n",lit(format!("Cache-Control{cc}").as_bytes()));
     }
 }
