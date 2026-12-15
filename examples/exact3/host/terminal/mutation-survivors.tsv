@@ -5,3 +5,6 @@ raster.lsrk	11	> to >=	The exact value 42 has already returned U+2590.
 unix.lsrk	30	< to <=	The terminator search starts after the nine-byte prefix so zero cannot occur.
 grid.lsrk	12	< to <=	At end equal to start the extra assignment leaves end unchanged.
 color.lsrk	70	>= to >	At average 8 the extra gray increment is (8-3)/10, which is zero.
+measure.lsrk	100	>= to >	For natural width 2 both the early return and the final conversion produce 2.
+measure.lsrk	110	> to >=	When cols equals width the assignment stores the same maximum.
+measure.lsrk	208	> to >=	At exactly 0xffffffff saturation assigns the original value.

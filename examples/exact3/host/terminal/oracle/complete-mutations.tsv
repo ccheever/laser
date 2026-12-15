@@ -119,3 +119,43 @@ keys.lsrk	319	1	st[13]!=0 and (i==0 or b==127)	false	refused	2	if st[13]!=0 and 
 keys.lsrk	320	1	==	!=	refused	2	let isolated=st[0]!=0 and (b==13 or b==10)
 keys.lsrk	325	1	and	or	refused	3	if st[14]==13 and b>=160: bad=true
 keys.lsrk	332	1	repl!=0	true	refused	3	if repl!=0: return (as_u64(i)<<32)|as_u64(repl)
+measure.lsrk	7	1	not (v>0.0)	false	refused	2	if not (v>0.0): return 0
+measure.lsrk	17	1	ends.len!=widths.len or base_validate(text)!=as_u64(text.len)	true	refused	1	if ends.len!=widths.len or base_validate(text)!=as_u64(text.len): return 0xffffffff
+measure.lsrk	19	1	<	<=	refused	0	for j in 0..<ends.len:
+measure.lsrk	20	1	or	and	refused	2	if ends[j]<=last or ends[j]>text.len or widths[j]>4: return 0xffffffff
+measure.lsrk	21	1	<	<=	refused	2	if ends[j]<text.len and (text[ends[j]]&192)==128: return 0xffffffff
+measure.lsrk	31	1	true	false	refused	1	while true:
+measure.lsrk	33	1	i>0	false	refused	2	if i>0: start=ends[i-1]
+measure.lsrk	46	1	true	false	refused	1	newline=true
+measure.lsrk	50	1	and	or	refused	2	let space=end-pos==1 and text[pos]==32
+measure.lsrk	51	1	==	!=	refused	1	if size==0:
+measure.lsrk	59	1	next!=0	true	refused	2	if next!=0:
+measure.lsrk	66	1	not	(removed)	refused	2	if not trim or not space:
+measure.lsrk	69	1	not	(removed)	refused	2	if space and (not trim or cols>1):
+measure.lsrk	73	1	!=	==	refused	2	if first or cols!=0:
+measure.lsrk	74	1	dst.len-n<3	false	refused	2	if dst.len-n<3: return 0xfffffffe
+measure.lsrk	79	1	not first and cols==0 and not newline and i<ends.len	true	refused	1	if not first and cols==0 and not newline and i<ends.len: return 0xffffffff
+measure.lsrk	89	1	==	!=	refused	2	if g.len==1 and g[0]==9: return 4
+measure.lsrk	91	1	false	true	refused	2	var emoji=false
+measure.lsrk	97	1	cp>=0x1f300	false	refused	2	if cp>=0x1f300: emoji=true
+measure.lsrk	100	1	>=	>	SURVIVED	2	if natural>=2 or (natural==0 and emoji): return 2
+measure.lsrk	100	1	==	!=	refused	2	if natural>=2 or (natural==0 and emoji): return 2
+measure.lsrk	106	1	dims.len<3 or triples.len%3!=0	false	refused	2	if dims.len<3 or triples.len%3!=0: return false
+measure.lsrk	106	1	dims.len<3 or triples.len%3!=0	true	refused	2	if dims.len<3 or triples.len%3!=0: return false
+measure.lsrk	108	1	<	<=	refused	0	for i in 0..<(triples.len/3):
+measure.lsrk	110	1	>	>=	SURVIVED	2	if cols>width: width=cols
+measure.lsrk	121	1	and	or	refused	2	if prev==TT_GCB_CR and cls==TT_GCB_LF: return paragraph
+measure.lsrk	122	1	prev==TT_GCB_Control or prev==TT_GCB_CR or prev==TT_GCB_LF	true	refused	2	if prev==TT_GCB_Control or prev==TT_GCB_CR or prev==TT_GCB_LF: return true
+measure.lsrk	122	1	==	!=	refused	2	if prev==TT_GCB_Control or prev==TT_GCB_CR or prev==TT_GCB_LF: return true
+measure.lsrk	130	1	not	(removed)	refused	1	return not (odd and cls==TT_GCB_RegionalIndicator)
+measure.lsrk	140	1	false	true	refused	2	var emoji=false
+measure.lsrk	142	1	at<text.len	false	refused	2	while at<text.len:
+measure.lsrk	149	1	at!=0 and term_measure_break(prev:,cls:,odd:,linked:,joined:,consonant: indic==TT_INCB_Consonant,pict:,paragraph:)	true	refused	2	if at!=0 and term_measure_break(prev:,cls:,odd:,linked:,joined:,consonant: indic==TT_INCB_Consonant,pict:,paragraph:):
+measure.lsrk	153	1	==	!=	refused	2	odd=not odd and cls==TT_GCB_RegionalIndicator
+measure.lsrk	154	1	==	!=	refused	2	linked=indic==TT_INCB_Linker or (linked and indic==TT_INCB_Extend)
+measure.lsrk	155	1	and	or	refused	2	joined=emoji and cls==TT_GCB_ZWJ
+measure.lsrk	159	1	at==0	false	refused	2	if at==0: return 0
+measure.lsrk	172	1	(TERM_WIDTH_CHANGES.read_u32_le(mid*4)>>8)<=cp	true	refused	2	if (TERM_WIDTH_CHANGES.read_u32_le(mid*4)>>8)<=cp:
+measure.lsrk	202	1	space==1 or space==2	true	refused	2	if space==1 or space==2: flags=0x200000000
+measure.lsrk	208	1	>	>=	SURVIVED	1	if cols>0xffffffff: cols=0xffffffff
+measure.lsrk	222	1	==	!=	refused	2	if text.len==1 and text[0]==9: return 260

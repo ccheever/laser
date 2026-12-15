@@ -1,7 +1,10 @@
 term_color_color_depth_detect
 term_color_digit
 term_color_reduce
+term_grid_assign
+term_grid_blit
 term_grid_cell_rect_contains
+term_grid_intern
 term_grid_intersect_axis
 term_grid_link_valid
 term_grid_render
@@ -18,8 +21,10 @@ term_image_read
 term_image_within_pixels
 term_inline_prefix
 term_inline_view
+term_input_edit
 term_input_focus
 term_input_paste
+term_input_shortcut
 term_keys_decoder_feed
 term_keys_decoder_flush_escape
 term_keys_key_chord
