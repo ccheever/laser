@@ -1,10 +1,31 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "commands": [
     [
       "laser build $TMPDIR/svg.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libsvg.a --json",
+      0
+    ],
+    [
+      "rustc --edition=2021 -O $TMPDIR/unicode.rs -L $TMPDIR -lstatic=svg -o $TMPDIR/unicode",
+      0
+    ],
+    [
+      "$TMPDIR/unicode",
+      0
+    ],
+    [
+      "cargo test --offline --locked -p exact-svg-file",
+      0
+    ],
+    [
+      "cargo test --offline --locked -p contract-lower",
+      0
+    ],
+    [
+      "cargo test --offline --locked -p exact-svg-file --test calls",
       0
     ],
     [
@@ -32,6 +53,10 @@
       1
     ],
     [
+      "laser test $TMPDIR/followups.lsrk",
+      1
+    ],
+    [
       "cargo test --offline --locked -p exact-svg-file --test documents -- --nocapture --test-threads=1",
       0
     ],
@@ -46,35 +71,52 @@
     [
       "cargo test --offline --locked -p contract-lower",
       0
+    ],
+    [
+      "cargo test --offline --locked -p exact-svg-file --test calls",
+      0
+    ],
+    [
+      "cargo run --offline --locked -p exact-svg-file --config profile.dev.package.exact-svg-file.opt-level=2 --example generated",
+      0
+    ],
+    [
+      "cargo test --offline --locked -p exact-svg-file --test calls",
+      101
     ]
   ],
   "rung1": {
-    "approved": 1420,
-    "residual": 926
+    "approved": 1430,
+    "residual": 927
   },
+  "unicode_scalars": 1112064,
+  "document_tests": 14,
   "vectors": {
-    "VECTOR": 53,
-    "XML": 53,
+    "VECTOR": 54,
+    "XML": 56,
     "SIZE": 32,
     "CSS": 24,
     "FONT": 36,
     "VALUE": 37,
     "TREE": 64,
-    "WORK": 22
+    "WORK": 22,
+    "MSG": 24,
+    "PROP": 19
   },
   "rung2": {
     "ok": true,
-    "passed": 328,
+    "passed": 390,
     "failed": 0,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "elapsed_ms": 15592.042
+    "elapsed_ms": 31930.131
   },
-  "wasm": 328,
-  "mutations": 68,
+  "wasm": 390,
+  "mutations": 76,
+  "followup_mutations": 92,
   "documents": {
     "compared": 88,
     "bytes": 72845161
@@ -82,5 +124,18 @@
   "rung3": {
     "exact-svg-file": 30,
     "contract-lower": 205
-  }
+  },
+  "generated": 1000000,
+  "bypass": [
+    "decode",
+    "fmt",
+    "islands",
+    "natural",
+    "parse",
+    "read",
+    "root_tag",
+    "size",
+    "sniff",
+    "tokenize"
+  ]
 }

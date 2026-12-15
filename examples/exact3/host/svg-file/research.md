@@ -171,8 +171,8 @@ builds on the host made both arms slower than the previous samples.
 The measurement still shows a regression relative to Rust.
 
 The revised vectors total 368, with 22 private tests. All 390 passed
-on optimized native, sanitizer, Pilot and Wasm. Lean approved 1,429
-sites with 928 residual. The named negative batches rejected 76 and
+on optimized native, sanitizer, Pilot and Wasm. Lean approved 1,430
+sites with 927 residual. The named negative batches rejected 76 and
 92 changes. All 88 document dumps matched over 72,845,161 bytes,
 and all 30 SVG and 205 contract-lower tests passed with K. The
 seeded comparison matched on one million cases. All ten public
@@ -185,3 +185,10 @@ no timeout. Two existing tests gained assertions for the fallback
 tag diagnostic, every conditional type, mask presence and the first
 eligible element id. The same 40 edits in oracle/km/final were all
 rejected. The original 406-edit sample is unchanged.
+
+The preceding build on the same K reported 1,429 approved and
+928 residual sites. Both runs covered 2,357 sites and passed the
+gate. The counts above are from the committed combined run. The
+positive and follow-up batches were also repeated after the final
+tree assertions, giving 390 native and Wasm passes and 92 failures
+of the intended edits.
