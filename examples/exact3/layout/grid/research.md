@@ -1103,3 +1103,72 @@ standalone incremental check again passed 159 tests on all three
 arms, 2,437 rows and 31 traces on Wasm, and rejected 50 fixed faults.
 Its evidence file matched the clean archive byte for byte. The
 coverage audit matched the source digests and the fixed 22 paths.
+
+## Incremental grid repair on 2f0700f0
+
+[observed] The 05:18 Pacific merge brought the tracks audit through
+f871cbfb9. The [previous run](oracle/baselines/pre-patch/evidence.json)
+predates those changes. The clean archive of 7289cf3ea passed 65 grid
+and 192 enabled block tests, with 21 ignored. It also matched 2,396
+support rows. The root now uses the [group sample](tracks/oracle/kmutate.tsv)
+for all eight tracks files and verifies all ten equivalence explanations.
+The coverage audit uses one authoritative group row per published path.
+The crate table retains the required full inventory.
+
+### Trial ownership and comparison limits
+
+The [patch interface](patch/README.md) describes the 192-word draft
+and its API loans. The only previous fragment is immutable. The
+[placement scan](patch/place.lsrk) has a fixed 1,024-byte occupancy
+map. It keeps sparse and dense traversal separate and computes the
+32-column mask in 64 bits. The caller provides the placement rows
+and child list. The K solver chooses indices, strategies, witnesses,
+suffix shifts, insertions, release and observation decisions. A
+failed trial abandons the private list and restores observations.
+The K loan is trusted between steps. A caller can corrupt its own
+state by changing those words. It is internal to the typed adapter.
+
+The four incremental_patch.rs cases alone reached four placement calls
+and one eligibility decision. They published no patch. Running them
+alone could pass with a broken repair simply because the slow solver
+took over. In the first additional block fixture, definite child heights
+let normalization discard the block offers and all 89 attempts declined.
+Mixing automatic heights with a definite sibling left recoverable rows.
+The 84 additional transactions then produced 41 publications and 43
+declines. The comparison checks every ordered decision and snapshot
+and restores the base after each rollback. The input and expected
+publication come from the pinned implementation. Intermediate requests
+in the 28 replay traces come from the native K adapter. They check
+cross-build consistency. Private guards exercise omitted requests,
+including stale replies and refusal at the 4,096-child boundary.
+
+### Faults and implementation costs
+
+The original sample missed tests for missing stretch data, unknown
+child phases, a negative gap, an incomplete tiling, failed intrinsic
+probes, conflicting row origins, maximum height and the last shifted
+child. The new tests drive those cases directly. The final column
+sample also caught missing coverage of the minimum flexible base and
+the difference between a clean witness and a dirty item. The remaining
+equivalent change repeats an assignment at equality, documented in
+[the ledger](mutation-survivors.tsv).
+
+The first maximum-cell Wasm build failed with a 133,360-byte test frame
+against a 65,536-byte target limit. The [small reproducer](patch/oracle/stack.lsrk)
+needs 131,344 bytes. The suggested 131,072 bytes was insufficient.
+A 262,144-byte test stack passed the reproduction and the replay.
+The large fixed array belongs to the test. The adapter lends the
+output storage at the actual child count.
+
+[observed] The [first paired measurements](oracle/baselines/patch-loans/README.md)
+showed +52.82% for joined sparse and +43.05% for joined dense at
+the median. Inspection of the request trace found that the adapter
+read a constraint space for every item reply, including measurements,
+replacements and baseline calculations that do not use it. The revised
+adapter gates the previous space lookup on all ten fragment checks and
+reads child spaces only for recovery and validation. It also reuses the
+parent input vector for the placement loan and keeps the eight dirty
+indices on the stack. At 4,096 children with 32 columns the two input
+payloads formerly totaled 459,920 bytes before capacity rounding.
+The larger payload is 360,464 bytes. The cell output takes another
+131,344 bytes. Neither figure includes the API's typed holds or list.

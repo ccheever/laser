@@ -175,14 +175,6 @@ patch/env.lsrk	96	1	phase==3 and a[13]==0	true	refused	2	if phase==3 and a[13]==
 patch/env.lsrk	102	1	==	!=	refused	2	if phase==1 or phase==2 or phase==3 or phase==4 or phase==7: return 8
 patch/env.lsrk	102	1	==	!=	refused	2	if phase==1 or phase==2 or phase==3 or phase==4 or phase==7: return 8
 patch/env.lsrk	109	1	recording==0 or reused!=0	false	refused	2	if recording==0 or reused!=0: return 0
-patch/columns.lsrk	54	1	s[9]<0	false	refused	3	if s[9]<0: s[9]=0
-patch/columns.lsrk	59	1	and	or	refused	4	if s[17]!=0 or (a[33]==0 and a[34]==0 and a[35]==2147483647):
-patch/columns.lsrk	124	1	s[2]<s[24]	false	refused	3	while s[2]<s[24]:
-patch/columns.lsrk	176	1	!=	==	refused	5	if sum!=a[0] or s[27]==0: return 0
-patch/columns.lsrk	186	1	op==5	true	refused	4	else if op==5:
-patch/columns.lsrk	187	1	a[0]>s[31]	true	refused	4	if a[0]>s[31]: return 0
-patch/columns.lsrk	190	1	==	!=	refused	4	if op==6:
-patch/columns.lsrk	191	1	a[10]==0	false	refused	4	if a[10]==0: return 0
 patch/rows.lsrk	40	1	!=	==	refused	4	if next.row_start!=first.row_start: break
 patch/rows.lsrk	83	1	s[147]==0	false	refused	3	if s[147]==0:
 patch/rows.lsrk	100	1	>=	>	refused	3	if h<0 or h>=2147483647: return 0
@@ -199,3 +191,11 @@ patch/step.lsrk	84	1	s[150]!=0	true	refused	3	if s[150]!=0: return gd_patch_requ
 patch/step.lsrk	89	1	!=	==	refused	3	if s[155]!=0 and (s[147]==0 or s[147]==s[25]):
 patch/step.lsrk	120	1	<	<=	refused	3	if cells[2+c]<0 or cells[2+c]>s[3]: return false
 patch/step.lsrk	136	1	>	>=	refused	3	if s[3]<4 or s[3]>4096 or s[4]<1 or s[4]>32 or s[24]<1 or s[24]>8: return 0
+patch/columns.lsrk	47	1	a[i]==0	false	refused	3	if a[i]==0: return 0
+patch/columns.lsrk	76	1	==	!=	refused	4	else if low==1 and high==5:
+patch/columns.lsrk	116	1	s[112+c]<min	false	refused	6	if s[112+c]<min: min=s[112+c]
+patch/columns.lsrk	165	1	op==3	false	refused	4	else if op==3:
+patch/columns.lsrk	175	1	!=	==	refused	5	if s[8]!=0:
+patch/columns.lsrk	189	1	op==6 or op==7	false	refused	3	else if op==6 or op==7:
+patch/columns.lsrk	189	1	op==6 or op==7	true	refused	5	else if op==6 or op==7:
+patch/columns.lsrk	190	1	op==6	true	refused	5	if op==6:

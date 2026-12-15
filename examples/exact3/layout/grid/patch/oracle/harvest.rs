@@ -19,7 +19,7 @@ fn place_items(
     dense: bool,
     dirty: &[usize],
 ) -> Option<(Vec<ItemCell>, usize, [Option<usize>; MAX_SIMPLE_COLS])> {
-    let a = patch_input(tree, kids, ncols, dense, dirty);
+    let a = patch_input(tree, kids, ncols, dense, dirty, Vec::new());
     let result = stock_place_items(tree, kids, ncols, dense, dirty);
     let mut b = vec![result.is_some() as i64];
     if let Some((cells, last, samples)) = &result {

@@ -36,8 +36,8 @@ fn gd_patch_begin(a: Slice[i64],edit s: Slice[i64]) -> u32:
 	for i in 0..<192: s[i]=0
 	// Node, epoch, count, out-of-flow, padding, border, provisional,
 	// scroll, height proof and overflow must all agree.
-	for i in 3..<13:
-		if a[i]==0: return 0
+	if gd_patch_previous(a)==0: return 0
+	// Fields beyond the header describe only the accepted previous space.
 	s[3]=a[0]
 	s[4]=a[1]
 	s[5]=a[2]
@@ -200,3 +200,13 @@ fn gd_patch_columns(op: u32,a,cells: Slice[i64],edit s: Slice[i64]) -> u32:
 		s[2]=s[2]+1
 	else if op!=8: return 0
 	return gd_patch_column_work(cells:,edit s:)
+
+// Gate the space lookup itself. A decline must not dereference a
+// stale fragment's space id, even when another check would fail later.
+@export_abi
+fn gd_patch_previous(a: Slice[i64]) -> u32:
+	facets fuel
+	if a.len<13: return 0
+	for i in 3..<13:
+		if a[i]==0: return 0
+	return 1

@@ -38,3 +38,49 @@ additional 84 transactions give 41 successes, 43 declines and 84
 rollbacks. The standalone native comparison checks the ordered decisions
 and layout snapshots against the pin. It fails if a successful repair
 silently falls back to a full solve.
+
+## Trial and ownership
+
+The caller supplies 192 signed words (1,536 bytes) to one invocation
+of [gd_patch_begin](columns.lsrk). K writes the dirty set, column
+categories, recovered bases, row indices, extrema, baseline flags,
+proof and charge. The [step](step.lsrk) accepts only the outstanding
+operation. A different reply clears the continuation. Reusing this
+storage requires a fresh begin. The ABI is internal. The caller cannot
+change the placement words or continuation between replies.
+
+| Operation | Host response requested by K |
+|---|---|
+| 1 | Packed cells and clean samples from gd_patch_place |
+| 2–4 | Recovered column widths or final track sizes |
+| 5–8 | Intrinsic bounds, clean width witnesses or corrected offsets |
+| 9–11 | Natural height proof, dirty item and next clean item |
+| 12–15 | Row track, sibling geometry or adjacent rows |
+| 16–18 | Natural measurements and shifted overflow |
+| 19–21 | Replace, shift the suffix and report new baseline inputs |
+| 22–26 | Multi-row recovery, automatic row witnesses and replacement |
+| 0, 31 | Abandon the draft or transfer the completed child list |
+
+The adapter reads style and constraint facts, resolves lengths, calls
+the layout solvers and applies K requests to a cloned list. SavedChildren
+owns up to 32 API references. Hold protects the fragment during final
+geometry and relative offset resolution. A replaced child transfers
+to the list before its local reference is released. A failure drops
+the remaining holds, discards the private list and restores the
+observation mark. Rejection after a speculative observation is covered
+by that same mark.
+
+[The trace recorder](oracle/traces.py) records one native sequence per
+request pattern and final decision. The expected publication bits
+come from Rust. The intermediate host replies and requests come from
+the native adapter. These traces check consistency across builds.
+Only the separate comparison of outcomes and snapshots establishes
+agreement with Rust. The private checks also exercise rejection at
+the maximum supported count, an expired reply, a one-unit width
+difference, a missing witness and a negative shift at the last child.
+The Wasm test stack is 256 KiB for the maximum placement fixture.
+
+Use `./check.sh compare` for the isolated native transaction check.
+Use `./check.sh bench` for the paired section measurements. At the
+crate root `./check.sh joined-bench` runs the same edits with every
+landed adapter.

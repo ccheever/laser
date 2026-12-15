@@ -91,7 +91,8 @@ fn drive(
     let g = BoxGeometry::new(style, kind, calc).ok()?;
     let basis = g.basis[0]?;
     let mut cols = Vec::with_capacity(n);
-    let mut a = vec![0i64; 48];
+    let mut a = Vec::with_capacity(48 + 3 * n + 3 * kids.len());
+    a.resize(48, 0i64);
     let dense = style.grid_container.auto_flow.packing == GridPacking::Dense;
     a[..3].copy_from_slice(&[kids.len() as i64, n as i64, dense as i64]);
     for (i, t) in style.grid.columns.iter().enumerate() {
@@ -114,6 +115,9 @@ fn drive(
         ]);
         (f.key.0, f.size, f.baselines, f.proof, f.children.clone())
     });
+    if k::gd_patch_previous(&a).unwrap() == 0 {
+        return None;
+    }
     let prev = arena.space(key);
     let norm = sp.normalize_for(info.deps, info.hints);
     let mut relaxed = prev;
@@ -169,11 +173,11 @@ fn drive(
     if op == 0 {
         return None;
     }
-    let dirty: Vec<_> = s[40..40 + s[24] as usize]
-        .iter()
-        .map(|&v| v as usize)
-        .collect();
-    let input = patch_input(tree, kids, n, dense, &dirty);
+    let mut dirty = [0; 8];
+    for (slot, word) in dirty.iter_mut().zip(&s[40..48]) {
+        *slot = *word as usize;
+    }
+    let input = patch_input(tree, kids, n, dense, &dirty[..s[24] as usize], a);
     let mut cells = vec![0; 34 + kids.len() * 4];
     if k::gd_patch_place(&input, &mut cells).unwrap() == 0 {
         return None;
@@ -323,12 +327,12 @@ fn drive(
                 let (x, w) = env.col_area_x(cell.col_start, cell.col_end);
                 let p = *list.get(i)?;
                 let (key, sz, bls) = arena.with(p.fragment, |f| (f.key.0, f.size, f.baselines));
-                let space = arena.space(key);
                 let ci = tree.node_info(ch);
                 let cs = ci.style;
                 let leaf = ci.children.is_empty() && ci.has_leaf;
                 match op {
                     9 | 13 | 14 | 15 | 22 | 23 => {
+                        let space = arena.space(key);
                         let h = env.recover_row_h(ch, &space, w);
                         r[0] = optional(h);
                         if op != 22 {
@@ -338,6 +342,7 @@ fn drive(
                         }
                     }
                     10 => {
+                        let space = arena.space(key);
                         let static_pos = cs.position == Position::Static;
                         let ml = if static_pos {
                             resolve_lengths(cs.margin, [Some(w); 4], calc).ok()?[3]
@@ -356,6 +361,7 @@ fn drive(
                         ]);
                     }
                     11 => {
+                        let space = arena.space(key);
                         let h = env.recover_row_h(ch, &space, w).unwrap_or(sz.height);
                         let (off, _) = env.expected_offset(cs, leaf, [(x, w), (0, h)], sz)?;
                         r[..4].copy_from_slice(&[
@@ -367,7 +373,7 @@ fn drive(
                     }
                     16 | 17 | 24 | 25 => {
                         let h = if op == 25 {
-                            env.recover_row_h(ch, &space, w)
+                            env.recover_row_h(ch, &arena.space(key), w)
                         } else {
                             Some(LayoutUnit::ZERO)
                         };

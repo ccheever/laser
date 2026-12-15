@@ -4,8 +4,11 @@ fn patch_input(
     ncols: usize,
     dense: bool,
     dirty: &[usize],
+    mut a: Vec<i64>,
 ) -> Vec<i64> {
-    let mut a = vec![ncols as i64, dense as i64];
+    a.clear();
+    a.reserve_exact(2 + 11 * kids.len());
+    a.extend([ncols as i64, dense as i64]);
     for (i, &node) in kids.iter().enumerate() {
         let s = tree.style(node);
         a.extend([
