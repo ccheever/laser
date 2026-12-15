@@ -9,12 +9,12 @@
     ],
     "sites": {
       "native64": {
-        "approved": 169,
-        "residual": 74
+        "approved": 249,
+        "residual": 198
       },
       "wasm32": {
-        "approved": 169,
-        "residual": 74
+        "approved": 249,
+        "residual": 198
       }
     }
   },
@@ -24,7 +24,7 @@
       "laser test replay.lsrk --target=native64",
       "laser test mutant.lsrk"
     ],
-    "vectors": 11,
+    "vectors": 24,
     "mutations": 4
   }
 }

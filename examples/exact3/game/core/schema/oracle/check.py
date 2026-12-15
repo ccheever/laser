@@ -49,38 +49,40 @@ if mode=='build':
 game = Path(env['RUST_TREE'])/'game'
 env['CARGO_PROFILE_DEV_DEBUG']='0'
 env['CARGO_BUILD_BUILD_DIR']=str(target/'schema-build')
-artifacts = run('cargo','build','--offline','--locked','-p','exact-game-core','-p','exact-game-drift','--message-format=json',cwd=game,log='cargo.log')
+profile = ['--release'] if mode=='bench' else []
+artifacts = run('cargo','build',*profile,'--offline','--locked','-p','exact-game-core','-p','exact-game-drift','--message-format=json',cwd=game,log='cargo.log')
 paths = {Path(f).parent for line in artifacts.splitlines() if line.startswith('{') for f in json.loads(line).get('filenames',[])}
-libs = target/'debug'
+libs = target/('release' if profile else 'debug')
 rust = ['rustc','--edition=2021']+['-Ldependency='+str(p) for p in paths]
 for name in ['exact_game_core','exact_game_drift']:
     rust += ['--extern',f'{name}={libs}/lib{name}.rlib']
+env['CARGO_PKG_NAME']='schema-oracle'
+if mode=='bench':
+    env['SCHEMA_ABI']=str(work/'abi/schema.rs')
+    run(*rust,'-O','-C','overflow-checks=yes','-C','codegen-units=1','-Lnative='+str(work),
+        '-lstatic=schema',here/'bench.rs','-o',work/'bench',cwd=game)
+    print(run('./bench',log='bench.csv'))
+    sys.exit()
 run(*rust,here/'harvest.rs','-o',work/'oracle',cwd=game)
 vectors = run('./oracle',log='vectors.txt')
 assert vectors == (here/'vectors.txt').read_text(), 'Rust answers changed'
-tests = []
-for i,line in enumerate(vectors.splitlines()):
-    op, *v = line.split()
-    if op=='policy':
-        call = f'gc_schema_policy(hz: {v[0]}, rows: {v[1]})'
-    elif op=='hz':
-        call = 'gc_registration_tick_rate(gc_registration_new())'
-    else:
-        raise ValueError(line)
-    tests.append(f'pub fn test_gc_schema_{i}() -> bool:\n\treturn {call}=={v[-1]}\n')
-test = '\n'.join(tests)
+from replay import generate
+tests = generate(vectors)
+private = (here/'private.lsrk').read_text()
+total = len(tests)+private.count('pub fn test_gc_')
+test = private+'\n'.join(tests)
 Path('replay.lsrk').write_text(base+lib+test)
 log = run(laser,'test','replay.lsrk','--target=native64',log='tests.log')
 print(log[-300:])
-assert f'{len(tests)}/{len(tests)} passed' in log
+assert f'{total}/{total} passed' in log
 mutations = [('hz==0','hz==1'),('rows!=64','rows!=63'),('rows!=512','rows!=513'),('hz: 60','hz: 59')]
 for i,(old,new) in enumerate(mutations):
     assert old in lib
-    Path('mutant.lsrk').write_text(lib.replace(old,new,1)+test)
+    Path('mutant.lsrk').write_text(base+lib.replace(old,new,1)+test)
     res = subprocess.run([laser,'test','mutant.lsrk'],capture_output=True,text=True)
     report = res.stdout+res.stderr
     Path(f'mutant{i}.log').write_text(report)
-    assert res.returncode and 'test_gc_' in report and 'passed' in report, report[:500]
+    assert res.returncode and 'FAIL test_gc_' in report and 'passed' in report, report[:500]
 evidence['rung2'] = dict(commands=['rustc oracle/harvest.rs and compare vectors.txt',
     'laser test replay.lsrk --target=native64','laser test mutant.lsrk'],vectors=len(tests),mutations=len(mutations))
 (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
