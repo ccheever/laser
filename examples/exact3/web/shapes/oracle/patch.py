@@ -190,6 +190,8 @@ def markup(src,capture):
 def rows(src,capture):
     path=src/'markup-row.rs'
     s=path.read_text()
+    from bake import bake,authored
+    s=authored(bake(s,capture),capture)
     def projection(body):
         facts="""let steps=ops(plan,code).collect::<Vec<_>>();
         let mut args=vec![];

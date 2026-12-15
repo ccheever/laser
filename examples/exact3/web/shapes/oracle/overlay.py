@@ -81,6 +81,10 @@ pub fn validate_test(b:&[u8],out:&mut [u8])->i64{
             f.write('\n#[cfg(test)] mod generated { use super::record_region_link;\n')
             for name in ['adapter/pieces.rs','adapter/content.rs','generated.rs']:
                 f.write((Path('oracle')/name).read_text().replace('exact_markdown::','crate::shapes_markdown::')+'\n')
+            raw=(rust/'web/src/markup-row.rs').read_text()
+            path=raw[raw.index('fn path('):raw.index('// A forwarded list')]
+            path=path.replace('plan: &Plan, code: Code','input: Vec<Instruction>').replace('ops(plan, code)','input.into_iter()')
+            f.write(Path('oracle/generate-path.rs').read_text().replace('// PATH',path))
             f.write('}\n')
     if capture:
         with (web/'src/view-arms.rs').open('a') as f: f.write(Path('oracle/arm_cases.rs').read_text())

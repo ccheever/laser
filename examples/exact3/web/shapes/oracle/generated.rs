@@ -124,6 +124,7 @@ fn compare_doc(s: &str, i: usize) {
 fn shapes_extra_generated() {
     let mut seed = 0x5eeda171_u64;
     let mut refusals = 0;
+    let mut path_seed=0xab51u64;
     let mut count = 0;
     for i in 0..1_000_000 {
         let s = document(i, &mut seed);
@@ -175,6 +176,7 @@ fn shapes_extra_generated() {
             expected,
             "hooks {i} {source:?}"
         );
+        compare_path(i,&mut path_seed);
         count += 1;
     }
     std::fs::write(
