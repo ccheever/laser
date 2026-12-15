@@ -10,6 +10,7 @@ cases = [
     ("directory", "short_directory", "directory"),
     ("ordered", "short_ordered", "ordered"),
     ("cost", "cost", "full_cost"),
+    ("wire", "wire", "wire"),
 ]
 seeds = [
     ("shared", "slot>=CORE_SLOT_LIMIT", "slot>=128"),
@@ -23,6 +24,14 @@ seeds = [
     ("ordered", "l>r+1", "l>r+2"),
     ("ordered", "tree.len-=1", "tree.len-=0"),
     ("cost", "node.key)!=id: count+=1", "node.key)!=id: count+=2"),
+    ("wire", "f.id<=last", "f.id<last"),
+    ("wire", "size>f.max_len", "size>=f.max_len"),
+    ("wire", "f.offset%4==0", "f.offset%1==0"),
+    ("wire", "bytes[at]>1", "bytes[at]>2"),
+    ("wire", "if tag==5 and base_validate(bytes.", "if tag==0 and base_validate(bytes."),
+    ("wire", "bytes[start+end]!=0", "bytes[start+end]>255"),
+    ("wire", "dst[p+2]=as_u8(tag)", "dst[p+2]=0"),
+    ("wire", "codec.fields_decoded+=as_u64(n)", "codec.fields_decoded+=0"),
 ]
 source = "\n".join(p.read_text() for p in [
     src/"types.lsrk", src/"vendor/base/text.lsrk",
@@ -66,6 +75,7 @@ controls = set()
 for stem, before, after in seeds:
     module = "ordered" if stem == "cost" else stem
     source = (src/"types.lsrk").read_text() + (group/(module+".lsrk")).read_text()
+    if module == "wire": source = (src/"vendor/base/text.lsrk").read_text()+source
     tests = fragments[module]
     if module == "ordered": tests += fragments["cost"]
     if module not in controls:

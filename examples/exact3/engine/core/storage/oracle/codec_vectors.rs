@@ -70,6 +70,15 @@ fn check(buf: &mut Vec<u8>, desc: &TypeDesc, values: &[FieldValue<'_>]) {
                 header(buf, desc, candidate, &expected, 2 + accepted as u32);
             };
             decode(&data);
+            if desc.tag == 4 {
+                let mut bad = data.clone();
+                *bad.last_mut().unwrap() = 2;
+                decode(&bad);
+            }
+            let mut trailing = data.clone();
+            trailing.push(0);
+            trailing[8] += 1;
+            decode(&trailing);
             for len in 0..data.len() {
                 decode(&data[..len]);
             }
@@ -165,6 +174,18 @@ pub fn generate() {
     let mut b = vec![];
     let d = desc(7, 1, vec![f(2, U32, 0, 4), f(5, Utf8, 4, 40)]);
     check(&mut b, &d, &[V::U32(19), V::Utf8("café")]);
+    let unaligned = desc(7, 1, vec![f(2, U32, 1, 4), f(5, Utf8, 5, 40)]);
+    let mut codec = BinaryCodec::default();
+    let mut bad = codec.encode(&d, &[V::U32(1), V::Utf8("a")]).unwrap();
+    bad[16] = 1;
+    bad[28] = 5;
+    bad[8] += 1;
+    bad.insert(40, 0);
+    assert_eq!(codec.decode(&unaligned, &bad), Err(CoreFault::MalformedRecord));
+    header(&mut b, &unaligned, &bad, &[], 2);
+    check(&mut b, &desc(8, 1, vec![f(1, I64, 4, 8)]), &[V::I64(-1)]);
+    check(&mut b, &desc(8, 1, vec![f(1, U32, 0, 4), f(2, Bytes, 3, 8)]),
+          &[V::U32(8), V::Bytes(&[0,1])]);
     check(&mut b, &d, &[V::U32(0), V::Utf8(&"x".repeat(41))]);
     check(&mut b, &d, &[V::U32(1)]);
     check(&mut b, &d, &[V::Bool(true), V::Utf8("ok")]);

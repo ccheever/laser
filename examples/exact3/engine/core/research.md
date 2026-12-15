@@ -252,3 +252,9 @@ nodes at 1,000 and 16,000 keys versus 1,000 and 16,000 when rebuilt.
 The short range test originally caught a strict-bound mutation only
 through the copy count. Adding each snapshot's least key as a lower
 bound makes the range comparison itself sensitive to exclusion.
+
+Wire fields keep the common descriptor and value records. Validation
+checks all padding and gaps, tags, lengths, offsets, identifiers, Boolean
+bytes and UTF-8 before lending a view. Decode increments the debug count
+only after successful publication. The 55,946-byte trace includes the
+matching but unaligned descriptor and record from shipped_ir.

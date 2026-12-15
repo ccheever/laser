@@ -42,3 +42,14 @@ Insert and remove return `ok` for allocation success and `changed` for
 a change in membership. Lookups and cursors return a one-based node id
 or zero. A cursor holds a 64-word stack loan until the iteration ends.
 Use unsigned order-preserving word keys and payload words or indices.
+
+## Wire records
+
+The decoder borrows a `CoreTypeDesc`, an `Arena[CoreFieldDesc]` and an
+immutable input byte slice. The fields span selects descriptor entries.
+Validate before any `core_record_view_fields` call. Keep the same input
+alive throughout the view. Decode appends to an `Arena[CoreFieldValue]`.
+Bytes and UTF-8 fields refer to spans within that original input. Integers
+use raw little-endian bits. Encode accepts one value per descriptor, a
+payload slice loan and a mutable destination slice. A short destination
+is untouched and the result gives the number of additional bytes needed.

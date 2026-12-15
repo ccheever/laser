@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 engine/core/build.rs,118,build,untouched,0,,E1 fonts
 engine/core/examples/text_plan_size.rs,18,example,untouched,0,,G vm
-engine/core/src/codec.rs,509,src,partial,1,types.lsrk,C wire descriptors. Operations remain in Rust.
+engine/core/src/codec.rs,509,src,partial,2,storage/wire.lsrk storage/oracle/wire_tests.lsrk,"Storage K descriptor codec and validated field views. Key index and row storage remain in Rust."
 engine/core/src/demand.rs,496,src,partial,1,types.lsrk,"H ID, typed value, phase and sample. Graph, expressions and evaluation remain in Rust."
 engine/core/src/demand/bindings.rs,306,src,untouched,0,,H demand
 engine/core/src/demand/edges.rs,367,src,untouched,0,,H demand
