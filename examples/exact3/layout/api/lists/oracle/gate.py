@@ -63,10 +63,15 @@ def generate():
 
 def tests(data):
     s=Path('oracle/replay.lsrk').read_text()
-    for i in range(0,len(data),648*64):
-        block=data[i:i+648*64]
+    trace=(OUT/'intern').read_bytes()
+    lit=''.join(rf'\x{x:02x}' for x in trace)
+    s+=f'\npub fn test_la_lists_intern() -> u32:\n\tfacets fuel\n\treturn la_lists_interner_cases(b"{lit}")\n'
+    hashes=(OUT/'hashes').read_bytes()
+    data=b''.join(a+b for a,b in zip([data[i:i+648] for i in range(0,len(data),648)], [hashes[i:i+8] for i in range(0,len(hashes),8)],strict=True))
+    for i in range(0,len(data),656*64):
+        block=data[i:i+656*64]
         lit=''.join(f'\\x{x:02x}' for x in block)
-        s+=f'\npub fn test_la_lists_spaces_{i}() -> bool:\n\tfacets fuel\n\treturn la_lists_cases(data: b"{lit}", count: {len(block)//648})\n'
+        s+=f'\npub fn test_la_lists_spaces_{i}() -> bool:\n\tfacets fuel\n\treturn la_lists_cases(data: b"{lit}", count: {len(block)//656})\n'
     return s
 
 def main():
@@ -81,6 +86,9 @@ def main():
         args=['--emit-abi',OUT,'--static-lib',OUT/'liblists.a'] if target=='native64' else ['-o',OUT/'lists.wasm']
         core.build(path,target,args)
     if sys.argv[1:]==['build']: return
+    if sys.argv[1:]==['adapter']:
+        from adapter.integrate import adapt
+        return adapt(ws,command)
     if sys.argv[1:]==['bench']:
         from bench import bench
         return bench(command,core,OUT,RUST)
@@ -98,6 +106,13 @@ def main():
         e['rung2']['commands']+=['node oracle/check.mjs','laser test changed.lsrk --json per seeded mutation']
         e['rung2']['rejected']=mutate.reject(LASER,OUT,replay.read_text())
         assert data==lzma.decompress(Path('oracle/vectors.xz').read_bytes())
+        from adapter.integrate import adapt
+        e['rung2']['traces']={}
+        for name in ['hashes','intern']:
+            raw=(OUT/name).read_bytes()
+            assert raw==Path('oracle',name+'.bin').read_bytes()
+            e['rung2']['traces'][name]=len(raw)//(8 if name=='hashes' else 20)
+        e['rung3']={'suites':adapt(ws,command),'scope':'space.rs','binding':'rustc --edition=2024 --crate-type=rlib --crate-name=lists_k -Copt-level=3 lists.rs -Lnative=. -lstatic=lists'}
         e['passed']=True
         Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')
 

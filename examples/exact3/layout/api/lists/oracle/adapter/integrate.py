@@ -1,0 +1,27 @@
+import os, shutil, subprocess, re
+from pathlib import Path
+from bench import binding
+
+HERE=Path(__file__).parent
+
+def adapt(ws,command):
+    work=ws.mirror('adapted')
+    src=work/'layout/api/src'
+    with (src/'lib.rs').open('a') as f:
+        f.write('\nmod list_wire;\n')
+    shutil.copyfile(HERE.parent/'wire.rs',src/'list_wire.rs')
+    path=src/'space.rs'
+    orig=path.read_text()
+    values=orig[orig.index('#[derive(Clone, Copy, Debug, Default, Eq)]'):orig.index('impl ConstraintSpace')]
+    values+=orig[orig.index('#[derive',orig.index('impl Hash for ConstraintSpace')):orig.index('/// Values by id')]
+    path.write_text((HERE/'space.rs').read_text().replace('// VALUES',values))
+    for module in ['lanes','child_list']:
+        if (HERE/(module+'.rs')).exists():
+            shutil.copyfile(HERE/(module+'.rs'),src/(module+'.rs'))
+    for package in ('api','grid'):
+        for file in (ws.RUST/f'layout/{package}/tests').rglob('*.rs'):
+            assert file.read_bytes()==(work/file.relative_to(ws.RUST)).read_bytes()
+    flags=f'-Ldependency={ws.OUT} '+binding(command,ws.OUT,ws.RUST)
+    env={'CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS':flags,'RUSTDOCFLAGS':flags}
+    results=[ws.suite(work,p,'--','--include-ignored',env=env) for p in ('exact-layout','exact-layout-grid')]
+    return results
