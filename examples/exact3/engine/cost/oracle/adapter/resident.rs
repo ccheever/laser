@@ -22,26 +22,27 @@ impl Resident {
         self.access(1, f).unwrap()
     }
     fn access<T>(&self, alignment: usize, f: impl FnOnce(&mut [u64]) -> T) -> Option<T> {
-        let mut call = Some(f);
-        let mut value = None;
-        let (mut step, mut acquired) = (0, false);
-        loop {
-            step = ffi::ec_lock(step, acquired, alignment as u64).unwrap();
-            match step {
-                0 => return value,
-                1 => {
-                    acquired = self
-                        .lock
-                        .compare_exchange_weak(false, true, Ordering::Acquire, Ordering::Relaxed)
-                        .is_ok()
-                }
+        match ffi::ec_access(alignment as u64).unwrap() {
+            5 => return None,
+            0x431 => (),
+            _ => std::process::abort(),
+        }
+        while self
+            .lock
+            .compare_exchange_weak(false, true, Ordering::Acquire, Ordering::Relaxed)
+            .is_err()
+        {
+            match ffi::ec_lock(1, false, alignment as u64).unwrap() {
                 2 => std::hint::spin_loop(),
-                3 => value = Some(call.take().unwrap()(unsafe { &mut *self.pools.get() })),
-                4 => self.lock.store(false, Ordering::Release),
-                5 => return None,
                 _ => std::process::abort(),
             }
+            if ffi::ec_lock(2, false, alignment as u64).unwrap() != 1 {
+                std::process::abort()
+            }
         }
+        let value = f(unsafe { &mut *self.pools.get() });
+        self.lock.store(false, Ordering::Release);
+        Some(value)
     }
 }
 

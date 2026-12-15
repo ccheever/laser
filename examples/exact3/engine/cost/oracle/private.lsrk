@@ -222,6 +222,7 @@ pub fn test_ec_bracket_request() -> bool:
 	return d[0]==0 and d[1]==99 and d[2]==0 and a[0]==4
 
 pub fn test_ec_lock() -> bool:
+	if ec_access(16384)!=0x431 or ec_access(32768)!=5: return false
 	if ec_realloc(size: 1, alignment: 16384, requested: 16384)!=0xffffffffffffffff: return false
 	if ec_page()!=16384 or ec_lock(completed: 0, acquired: false, alignment: 32768)!=5: return false
 	var step=ec_lock(completed: 0, acquired: false, alignment: 16384)

@@ -35,6 +35,7 @@ assert 'PROVED' in read('verify.log') and 'LEAN CHECKED' in read('verify.log')
 wasm = sites('wasm.log',r'LEAN (\d+)/(\d+)')
 tests, total = map(int,re.search(r'(\d+)/(\d+) passed', read('test.log')).groups())
 assert tests == total == int(re.search(r'(\d+) wasm replays',read('wasm-test.log'))[1])
+automatic=json.loads((Path(os.environ['CARGO_TARGET_DIR'])/'ec-faults/results.json').read_text())
 mutations = read('mutations.log').splitlines()
 assert mutations and all(m.startswith('refused ') for m in mutations)
 vectors = Counter()
@@ -47,7 +48,7 @@ runs = {k:suite(k) for k in ['reference','adapter','reference-ignored','adapter-
 sources = {str(p.relative_to(root)):digest(p) for p in sorted((root/'engine/cost').rglob('*')) if p.is_file()}
 evidence = dict(
     rust_pin=os.environ.get('EXACT3_PIN','fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'),
-    compiler_pin=(Path(os.environ['KPORT'])/'compiler-pin').read_text().strip() if 'KPORT' in os.environ else os.environ['K_PIN'],
+    compiler_pin=os.environ['EC_COMPILER_PIN'],
     compiler_binary_sha256=digest(Path(os.environ['LASER'])),
     source_audit=read('audit.log').strip(), host=platform.platform(), rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),
     rust_sources_sha256=sources, joined_k_sha256=digest(s/'cost.lsrk'),
@@ -59,7 +60,7 @@ evidence = dict(
         2:dict(commands=['python3 oracle/host.py', 'python3 oracle/replay.py',
                          'laser build replay.lsrk --target=wasm32 --release --lean -o test.wasm',
                          'node oracle/wasm.js test.wasm', 'laser test replay.lsrk',
-                         'python3 oracle/mutate.py', 'python3 oracle/workspace.py',
+                         'python3 oracle/mutate.py', './oracle/km.sh *.lsrk', 'python3 oracle/workspace.py',
                          runs['reference']['command'], 'python3 oracle/observe.py reference',
                          'source oracle/adapter/stage.sh',runs['adapter']['command'],
                          'python3 oracle/observe.py adapter','cmp oracle/vectors.jsonl reference.jsonl',
@@ -68,7 +69,8 @@ evidence = dict(
                deterministic_host_records=len(read('host.jsonl').splitlines()),
                replay_scope='K request and result fields, private state and refusals. Full engine traces compared via native ABI only.',
                native_O3=tests,ASan_UBSan=tests,Pilot=tests,wasm=tests,
-               mutants_refused=len(mutations),witnesses=mutations),
+               mutants_refused=len(mutations),witnesses=mutations,
+               kmutate=automatic, survivor_ledger_sha256=digest(Path('mutation-survivors.tsv'))),
         3:dict(passed=all(runs[k]['exit']==0 for k in ['reference','adapter','dependent']),
                ordinary_failed_cases_equal=runs['reference']['failures']==runs['adapter']['failures'],
                runs=runs)})

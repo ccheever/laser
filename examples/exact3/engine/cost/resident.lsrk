@@ -117,3 +117,14 @@ pub fn ec_lock(completed: u32, acquired: bool, alignment: u64) -> u32:
 @export_abi
 pub fn ec_page() -> u64:
 	return EC_PAGE
+
+// Request the uncontended path as one atomic loan. The host may execute
+// its acquire, loan and release together only if compare-exchange succeeds.
+// Failure consumes just the first tag and resumes at ec_lock(1,false).
+@export_abi
+pub fn ec_access(alignment: u64) -> u32:
+	let first=ec_lock(completed: 0, acquired: false, alignment:)
+	if first==5: return 5
+	let loan=ec_lock(completed: first, acquired: true, alignment:)
+	let unlock=ec_lock(completed: loan, acquired: true, alignment:)
+	return first|(loan<<4)|(unlock<<8)
