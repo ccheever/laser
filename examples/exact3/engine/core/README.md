@@ -71,7 +71,10 @@ the importable subset, group manifests and integration procedure.
   NaN canonicalization. The text helper is the unchanged base file at
   the revision in `vendor/base/SNAPSHOT`.
 - `CoreWindow2D` owns the current dense cell map and a staging arena.
-  Delta words are available until the next successful step. A standalone
+  For a dense move it reserves one word per next cell and two words
+  per actual arrival or departure. A range under a sticky prefix can
+  change without requiring a fresh ID. Copy a delta before starting
+  a new step, since a counter exhaustion can also publish changes. A standalone
   K caller can use the same state and arena functions to copy a batch
   or clone the live map. The binding converts copied pairs to the Rust
   vectors. Near ID exhaustion the owner can retain a partial rectangle
@@ -118,7 +121,7 @@ runner also checks five additional dependents and compares failing
 cases to stock Rust. LLVM profile counts from generated C distinguish
 calls from mere linkage. The shipping reference is never edited. Generated joins, Rust
 bindings, profiles, native objects and replay bytes live in scratch.
-`oracle/` and `check.sh` contain 2,293 lines of harness and measurement
+`oracle/` and `check.sh` contain 2,295 lines of harness and measurement
 code outside `oracle/adapter/`, which has 1,068 lines of adapter scaffolding.
 The storage check and its oracle contribute another 1,818 lines.
 These counts exclude generated code. All scaffolding is excluded from ported source.

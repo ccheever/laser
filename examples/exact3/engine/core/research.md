@@ -528,3 +528,39 @@ borrowed word while deleting the same key in the snapshot produced
 independent results. Work matched Rust at every comparison and ended
 at 29,748 on the edited index and 14,874 on the snapshot. The repeated
 index survey again left only the two documented equivalent edits.
+
+## Reserve only the changed cells
+
+For a dense move the intersection of two active axes contains the sticky
+prefix and the intersection of their suffixes. Multiplying the two axis
+lengths gives the number of IDs to keep. For a sparse map after a failed
+ID increment the old visibility is stale, so K tests the retained keys
+instead. The reservation is the next count plus two words per arrival
+and departure. A nine-cell move with six retained IDs now fits 21 words,
+down from 45. With 20 words it refuses before changing state. A retry
+fits the exact buffer and consumes the last three available IDs.
+
+A focused join passed 71 tests per arm and both native and Wasm replay
+of 4,109 steps and 1,366,339 words. The verified native join approved
+761 sites with 497 residual and portable approved 84 with 87 residual.
+The sticky-window-1024 workload kept the same checksum, 803910397516123414,
+and heap request totals, 3,058 and two. Peak bytes were 4,064 and 4,096
+with zero residual in each case. The shared-host load averages were
+166.16, 160.25 and 138.45 at 10:25 UTC.
+
+~~~csv
+pair,rust_ns,k_ns,control_ns
+0,1200562,904848,1205018
+1,1199981,897347,1197007
+2,1202995,895674,1191629
+3,1228884,900221,1196636
+4,1194162,901053,1196716
+5,1204357,899931,1190116
+6,1191569,904507,1184628
+7,1201854,905579,1194893
+8,1192109,901954,1192620
+9,1212490,897937,1189325
+10,1200653,912870,1193792
+11,1209376,926981,1219050
+12,1201003,912409,1210096
+~~~
