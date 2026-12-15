@@ -455,3 +455,14 @@ paired admission samples had medians of 1,821,958 ns for Rust and
 2,988,833 ns for K with peaks of 2,244,608 and 2,260,992 bytes.
 The independent mutation run rejected all 16 changes to parent.lsrk.
 None timed out.
+
+## Coverage handoff
+
+R6 in WORKAROUNDS.md asks for one coverage row per file. All nine
+rows under core matched the lead's rows after resolving the relative
+paths. The lead ledger now holds the only copies. The 101 remaining
+paths have untouched placeholders until their group publishes its own
+rows. In a scratch simulation, keeping both identity ledgers produced
+`expected 110 coverage rows, found 114`. Retiring the four placeholders
+preserved the same order, 110 paths and 50,452 Rust lines. Substituting
+a probes path in the identity ledger failed the ownership check.

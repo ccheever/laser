@@ -22,9 +22,23 @@ def groups():
         table = csv.DictReader(stream, delimiter="\t")
         assert table.fieldnames == ["group", "paths", "needs", "ready", "state"]
         entries = list(table)
-    with open("coverage.csv") as stream:
-        ledger = list(csv.DictReader(stream))
-    assert len(ledger) == 110
+    # The lead carries core and as-yet unclaimed paths. Retire a pending
+    # row when the corresponding writer publishes its own ledger.
+    ledger = []
+    for g in [None, *entries]:
+        if g:
+            assert re.fullmatch("[a-z0-9_]+", g["group"])
+        path = Path(g["group"], "coverage.csv") if g else Path("coverage.csv")
+        if g and not path.exists():
+            continue
+        with path.open() as stream:
+            table = csv.DictReader(stream)
+            assert table.fieldnames == "rust_path rust_lines kind status rung k_paths notes".split(), path
+            for row in table:
+                if g:
+                    assert row["rust_path"] in g["paths"].split(","), (path,row["rust_path"])
+                ledger.append(row)
+    assert len(ledger) == 110, f"expected 110 coverage rows, found {len(ledger)}"
     paths = {r["rust_path"]: int(r["rust_lines"]) for r in ledger}
     assert len(paths) == 110 and sum(paths.values()) == 50452
     order, assigned = [], []

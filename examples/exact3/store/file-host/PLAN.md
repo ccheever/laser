@@ -55,7 +55,11 @@ moves to store. Every test file retains its Rust implementation.
 A group supplies an executable check.sh, coverage.csv and NOTES.md in
 its directory. Put requests for shared declarations under `## For the lead`.
 Read [LEAD-NOTES.md](LEAD-NOTES.md) after each merge. The lead publishes
-the aggregate results. Maintain join.txt with one group-relative production
+the aggregate results. Core uses the lead's coverage.csv. Each other
+writer publishes only its assigned paths in its own coverage.csv. The
+lead retires the corresponding untouched rows when that ledger lands.
+The combined check validates the union against the 110 assignments.
+Maintain join.txt with one group-relative production
 K path per line in dependency order. List no oracle, test, vendor or
 stand-in files. For an external production prerequisite list the unchanged
 root-relative vendor path beginning with vendor/. The combined join puts

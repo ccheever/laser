@@ -87,7 +87,7 @@ Scaffolding counts exclude fixtures, manifests, bindings and vendored code.
 | Rust observer, oracle and benchmark | 1,224 |
 | Rust adapter and constant exporter | 792 |
 | K replay decoder and tests | 505 |
-| Python capture, replay, integration, measurement and runner | 774 |
+| Python capture, replay, integration, measurement and runner | 788 |
 | Darwin compiler driver | 8 |
 | Shell entry points | 23 |
 
@@ -96,7 +96,9 @@ Scaffolding counts exclude fixtures, manifests, bindings and vendored code.
 [GROUPS.tsv](GROUPS.tsv) is the launch order. Core includes the former A
 and B groups. Start each subsequent group on the shared types and loans
 in PLAN.md. Run checks in the group directory and commit that group's
-own coverage. Read [LEAD-NOTES.md](LEAD-NOTES.md) for merge decisions.
+own coverage. The root ledger covers core and keeps placeholders for
+paths still waiting for their group's ledger. The combined check reads
+the union of these files. Read [LEAD-NOTES.md](LEAD-NOTES.md) for merge decisions.
 The root check validates all paths, compiles the shared schema import
 probe, verifies and builds the joined production source, then runs the
 available group scripts in dependency order. Other writers' checks run
