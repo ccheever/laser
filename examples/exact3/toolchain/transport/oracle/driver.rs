@@ -767,3 +767,108 @@ pub(crate) fn map_error(err: &ureq::Error, label: &str, unavailable: &'static st
         unavailable,
     )
 }
+
+pub(crate) fn certificates(s: &[u8]) -> std::result::Result<Vec<Vec<u8>>, String> {
+    let mut scratch = vec![0; s.len()];
+    let mut der = vec![0; s.len()];
+    let mut meta = vec![0; 3 + 2 * (s.len() / 53)];
+    let tag = xtc::xtc_pem_certificates(s, &mut scratch, &mut der, &mut meta).unwrap();
+    if tag != 0 {
+        let mut text = vec![0; 128 + 5 * s.len()];
+        let len = xtc::xtc_pem_error(tag, s, &meta, &mut text).unwrap();
+        assert!(len != 0 && len <= text.len() as u64);
+        text.truncate(len as usize);
+        return Err(String::from_utf8(text).unwrap());
+    }
+    Ok((0..meta[0] as usize)
+        .map(|i| {
+            let pos = meta[3 + 2 * i] as usize;
+            der[pos..pos + meta[4 + 2 * i] as usize].to_vec()
+        })
+        .collect())
+}
+
+pub(crate) fn bundle<R: Read>(
+    object: &str,
+    fix: &str,
+    mut open: impl FnMut() -> std::result::Result<R, String>,
+    mut clock: impl FnMut() -> Result<std::time::Duration>,
+    mut sleep: impl FnMut(std::time::Duration),
+) -> Result<Vec<Vec<u8>>> {
+    let mut data = Vec::new();
+    let mut file = None;
+    let mut der = None;
+    let mut timeout = None;
+    let mut detail = String::new();
+    let mut job = [0; 6];
+    let mut reply = [0; 3];
+    let mut action = 0;
+    loop {
+        let op = xtc::xtc_bundle_step(action, &mut job, &reply).unwrap();
+        action = 1;
+        reply = [job[1], 0, 0];
+        match op {
+            0 => {
+                assert!(file.is_none());
+                if job[5] != 0 {
+                    return Ok(der.unwrap());
+                }
+                if job[2] == 4 {
+                    return Err(timeout.unwrap());
+                }
+                let mut dst = vec![0; object.len() + detail.len() + 64];
+                let n =
+                    xtc::xtc_bundle_reason(job[2], object.as_bytes(), detail.as_bytes(), &mut dst)
+                        .unwrap();
+                assert!(n > 0 && n <= dst.len() as u64);
+                dst.truncate(n as usize);
+                return Err(Refusal {
+                    code: "toolchain.origin-tls",
+                    reason: String::from_utf8(dst).unwrap(),
+                    remedy: Some(fix.to_owned()),
+                });
+            }
+            1 => match open() {
+                Ok(f) => file = Some(f),
+                Err(s) => {
+                    detail = s;
+                    reply[1] = 1;
+                }
+            },
+            2 => {
+                let pos = job[3] as usize;
+                data.resize(pos + job[4] as usize, 0);
+                match file.as_mut().unwrap().read(&mut data[pos..]) {
+                    Ok(n) => reply[2] = n as u64,
+                    Err(e) => {
+                        reply[1] = match e.kind() {
+                            ErrorKind::Interrupted => 2,
+                            ErrorKind::WouldBlock => 3,
+                            _ => {
+                                detail = e.to_string();
+                                1
+                            }
+                        }
+                    }
+                }
+            }
+            3 => match clock() {
+                Err(e) => {
+                    reply[1] = 1;
+                    timeout = Some(e);
+                }
+                Ok(left) => reply[2] = left.as_nanos().try_into().unwrap_or(u64::MAX),
+            },
+            4 => sleep(std::time::Duration::from_nanos(job[4])),
+            5 => match certificates(&data[..job[3] as usize]) {
+                Ok(items) => der = Some(items),
+                Err(s) => {
+                    reply[1] = 1;
+                    detail = s;
+                }
+            },
+            6 => drop(file.take()),
+            _ => panic!("bad CA request {op}"),
+        }
+    }
+}

@@ -24,14 +24,14 @@ source=assemble(root,work,{'transport'})
 sha=lambda b:hashlib.sha256(b).hexdigest()
 report={'modules':{f:sha((work/f).read_bytes()) for f in re.findall(r'from "([^"]+)" import',source)},'host':platform.platform(),'compiler':os.environ['K_PIN'],'rust':os.environ['EXACT3_PIN'],
         'source_sha256':sha(source.encode()),'rungs':{str(i):{'commands':[]} for i in range(1,4)}}
-def run(rung,args,refuse=False):
+def run(rung,args,refuse=False,directory=work,record=report['rungs']):
     args=list(map(str,args))
-    result=subprocess.run(args,cwd=work,capture_output=True,text=True)
+    result=subprocess.run(args,cwd=directory,capture_output=True,text=True)
     entry={'command':shlex.join(args),'exit':result.returncode}
-    report['rungs'][str(rung)]['commands'].append(entry)
+    record[str(rung)]['commands'].append(entry)
     log=result.stdout+result.stderr
     if refuse and result.returncode and re.search(r'Error: transport assertion [1-9][0-9]*', log):
-        entry['expected']='transport assertion'
+        entry['expected']=re.search(r'Error: (transport assertion [1-9][0-9]*)',log)[1]
     elif result.returncode or refuse:
         raise RuntimeError(entry['command']+'\n'+log[-2100:])
     return log
@@ -42,14 +42,14 @@ from reference import extract
 def harvest():
     tree=Path(os.environ['RUST_TREE']).resolve()
     extract(tree,work)
-    for name in ('main.rs','driver.rs','errors.rs','archives.rs','routes.rs','clock.rs','generated.rs','Cargo.lock'):
+    for name in ('main.rs','driver.rs','bundle.rs','pem.rs','errors.rs','archives.rs','routes.rs','clock.rs','generated.rs','Cargo.lock'):
         shutil.copyfile(oracle/name,work/name)
     (work/'Cargo.toml').write_text((oracle/'Cargo.toml').read_text().replace('reference/',str(tree)+'/'))
     report['rustc']=run(2,['rustc','--version']).strip()
     run(2,['cargo','rustc','--offline','--locked','--release','--','-L',work,'-l','static=transport'])
     exe=target/'release/xtc-transport-oracle'
     results=[json.loads(row) for row in run(2,[exe,'generated']).splitlines()]
-    assert [r['kind'] for r in results]==['label','origin','timeout','decode32','decode64','commit','headers','head','record']
+    assert [r['kind'] for r in results]==['label','origin','timeout','decode32','decode64','commit','headers','head','record','pem']
     assert all(r['ok']+r['refused']>=1_000_000 for r in results)
     report['rungs']['2']['generated']=results
     print(sum(r['ok']+r['refused'] for r in results),'generated transport comparisons',flush=True)
@@ -66,9 +66,9 @@ def trial(rows):
     for i,name in enumerate(tests):body+=f'\tif not {name}(): return {i+1}\n'
     return body+'\treturn 0\n'
 
-def wasm(code,refuse=False):
-    (work/'cases.lsrk').write_text(code)
-    (work/'run.js').write_text("""const {exports:m}=new WebAssembly.Instance(new WebAssembly.Module(require('fs').readFileSync('cases.wasm')))
+def wasm(code,refuse=False,directory=work,record=report['rungs']):
+    (directory/'cases.lsrk').write_text(code)
+    (directory/'run.js').write_text("""const {exports:m}=new WebAssembly.Instance(new WebAssembly.Module(require('fs').readFileSync('cases.wasm')))
 m.memory.grow(1)
 const p=m.__heap_base.value
 const st=m.laser_xtc_transport_tests(p)
@@ -76,8 +76,8 @@ if(st)throw Error('trap '+st)
 const failed=new DataView(m.memory.buffer).getUint32(p,true)
 if(failed)throw Error('transport assertion '+failed)
 """)
-    run(1,[laser,'build','cases.lsrk','--release','--lean','--target=wasm32','-o','cases.wasm'])
-    run(2,['node','run.js'],refuse)
+    run(1,[laser,'build','cases.lsrk','--release','--lean','--target=wasm32','-o','cases.wasm'],False,directory,record)
+    run(2,['node','run.js'],refuse,directory,record)
 
 def check():
     if mode not in ('mutate','replay'):
@@ -114,10 +114,29 @@ def check():
     if mode=='replay':return
     seeds=json.loads((oracle/'seeds.json').read_text())
     counts['refused']=0
-    for old,new in seeds:
+    from concurrent.futures import ThreadPoolExecutor
+    counts['seeds_sha256']=sha((oracle/'seeds.json').read_bytes())
+    def compare(item):
+        index,(old,new)=item
         assert source.count(old)==1,old
-        wasm(source.replace(old,new)+body,True)
-        counts['refused']+=1
+        log={'1':{'commands':[]},'2':{'commands':[]}}
+        try:
+            with tempfile.TemporaryDirectory(dir=work) as tmp:
+                folder=Path(tmp)
+                for f in work.glob('*.lsrk'):
+                    if f.name!='cases.lsrk':shutil.copyfile(f,folder/f.name)
+                wasm(source.replace(old,new)+body,True,folder,log)
+        except Exception as exc:
+            return log,RuntimeError(f'seed {index} ({old!r}) failed: {exc}')
+        return log,None
+    workers=min(2,max(1,int(os.getenv('CARGO_BUILD_JOBS','1'))))
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        for index,(log,error) in enumerate(pool.map(compare,enumerate(seeds))):
+            for key in log:
+                for cmd in log[key]['commands']:
+                    report['rungs'][key]['commands'].append(dict(cmd,seed=index))
+            if error:raise error
+            counts['refused']+=1
     print('transport refused',counts['refused'],'mutations',flush=True)
     report['rungs']['3']['status']='see the combined overlay'
 try:

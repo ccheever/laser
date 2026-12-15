@@ -6,6 +6,8 @@ use exact_toolchain::{parts_for, Manifest, Use};
 mod archives;
 mod driver;
 mod errors;
+mod pem;
+mod bundle;
 mod routes;
 #[allow(unused_imports, dead_code)]
 mod xtc;
@@ -87,6 +89,8 @@ fn response(status: u16, headers: &[Vec<u8>], body: &[u8], limit: u64, emit: boo
     a.is_ok()
 }
 fn fixed() {
+    pem::cases();
+    bundle::cases();
     errors::cases();
     routes::cases();
     archives::cases();

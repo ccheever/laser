@@ -67,6 +67,8 @@ fn xtc_http_fault(kind: u64) -> bool:
 
 pub fn test_xtc_transport_private() -> bool:
 	facets no_gc, fuel
+	for i in 1..<7:
+		if not xtc_bundle_cancel(target: i): return false
 	if not xtc_deadline_private() or not xtc_stage_guards(): return false
 	if xtc_transport_policy(debug: true,located: true)!=7 or xtc_transport_policy(debug: false,located: true)!=4: return false
 	if xtc_transport_policy(debug: true,located: false)!=3 or xtc_transport_policy(debug: false,located: false)!=0: return false
@@ -436,3 +438,85 @@ fn xtc_http_error_trial(kind: u32, linux, file: bool, general, display, dirs: Sl
 	if code!=tag: return false
 	if not xtc_wire_check(actual: msg.as_slice(),expected: text,length: lengths[0]): return false
 	return xtc_wire_check(actual: remedy.as_slice(),expected: fix,length: lengths[1])
+
+fn xtc_pem_trial(raw, sizes, data, error: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 257]=fixed_new()
+	var dst: FixedArray[u8, 257]=fixed_new()
+	var info: FixedArray[u64, 14]=fixed_new()
+	let slots=3+2*(raw.len/53)
+	info[slots]=211
+	buf[raw.len]=211
+	dst[raw.len]=211
+	let tag=xtc_pem_certificates(s: raw,edit scratch: buf.as_mut_slice().take_mut(raw.len),edit dst: dst.as_mut_slice().take_mut(raw.len),edit info: info.as_mut_slice().take_mut(slots))
+	if info[slots]!=211 or buf[raw.len]!=211 or dst[raw.len]!=211: return false
+	if tag!=0:
+		if error.len==0: return false
+		var msg: FixedArray[u8, 512]=fixed_new()
+		msg[error.len]=211
+		let n=xtc_pem_error(tag:,s: raw,info: info.as_slice(),edit dst: msg.as_mut_slice().take_mut(error.len))
+		return xtc_wire_check(actual: msg.as_slice(),expected: error,length: n)
+	if error.len!=0 or info[0]!=as_u64(sizes.len) or sizes.len==0: return false
+	var pos: u64=0
+	for i in 0..<sizes.len:
+		if info[3+2*i]!=pos or info[4+2*i]!=as_u64(sizes[i]): return false
+		pos+=as_u64(sizes[i])
+	return pos==as_u64(data.len) and dst.as_slice().eq_at(0,data)
+
+fn xtc_bundle_trial(tape: Slice[u8], tag: u64, detail, reason: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64, 6]=fixed_new()
+	var r: FixedArray[u64, 3]=fixed_new()
+	var action: u32=0
+	var pos: u64=0
+	for i in 0..<(tape.len/6):
+		let op=xtc_bundle_step(action:,edit job: j.as_mut_slice(),reply: r.as_slice())
+		let p=i*6
+		if op!=as_u32(tape[p]) or j[1]!=as_u64(i+1) or j[3]!=pos or j[5]!=0: return false
+		action=1
+		r[0]=0
+		if xtc_bundle_step(action:,edit job: j.as_mut_slice(),reply: r.as_slice())!=255: return false
+		if j[0]!=as_u64(op) or j[1]!=as_u64(i+1): return false
+		r[0]=j[1]
+		r[1]=as_u64(tape[p+1])
+		r[2]=0
+		for k in 0..<4:
+			r[2]=r[2]|(as_u64(tape[p+2+k])<<(k*8))
+		if op==2:
+			var cap=4194305-pos
+			if cap>65536: cap=65536
+			if j[4]!=cap: return false
+			pos+=r[2]
+		if op==4 and r[2]!=j[4]: return false
+	if xtc_bundle_step(action:,edit job: j.as_mut_slice(),reply: r.as_slice())!=0: return false
+	if j[2]!=tag or j[3]!=pos or j[0]!=0: return false
+	if xtc_bundle_step(action:,edit job: j.as_mut_slice(),reply: r.as_slice())!=255: return false
+	if tag==0: return j[5]==1
+	if j[5]!=0: return false
+	var dst: FixedArray[u8, 330]=fixed_new()
+	dst[reason.len]=211
+	var n: u64=0
+	if tag==4: n=xtc_http_reason(tag: 8,limit: 0,label: b"ca",edit dst: dst.as_mut_slice())
+	else: n=xtc_bundle_reason(tag:,object: b"ca",detail:,edit dst: dst.as_mut_slice())
+	return xtc_wire_check(actual: dst.as_slice(),expected: reason,length: n)
+
+fn xtc_bundle_cancel(target: u32) -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64, 6]=fixed_new()
+	var r: FixedArray[u64, 3]=fixed_new()
+	var action: u32=0
+	for i in 0..<8:
+		let op=xtc_bundle_step(action:,edit job: j.as_mut_slice(),reply: r.as_slice())
+		if op==target:
+			let close=xtc_bundle_step(action: 2,edit job: j.as_mut_slice(),reply: r.as_slice())
+			if op==1: return close==0 and j[2]==99 and j[5]==0
+			if close!=6 or j[2]!=99: return false
+			r[0]=j[1]
+			r[1]=0
+			return xtc_bundle_step(action: 1,edit job: j.as_mut_slice(),reply: r.as_slice())==0 and j[2]==99 and j[5]==0
+		if op==0 or op==255: return false
+		action=1
+		r[0]=j[1]
+		r[1]=0
+		if op==2 and (target==3 or target==4): r[1]=3
+	return false

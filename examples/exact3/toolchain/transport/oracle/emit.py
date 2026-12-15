@@ -4,6 +4,28 @@ def lit(value):
 def flag(x):return str(x).lower()
 def check_case(row):
     kind,*args=row
+    if kind=='bundle':
+        events,tag,text,detail=args
+        assert len(text.encode())<330
+        tape=bytearray()
+        def event(op,state,n):tape.extend(bytes([op,state])+n.to_bytes(4,'little'))
+        # The reference performs read_to_end with its own buffer growth.
+        # Split uninterrupted stretches at our 64 KiB loan boundary.
+        for op,state,n in events:
+            if op==6 and tag in (0,5):event(5,int(tag==5),0)
+            if op==2 and state==0:
+                while n>65536:
+                    event(2,0,65536)
+                    n-=65536
+            event(op,state,n)
+        return f'return xtc_bundle_trial(tape: {lit(tape)},tag: {tag},detail: {lit(detail)},reason: {lit(text)})'
+    if kind=='pem':
+        raw,certs,error=args
+        assert len(raw)<=256 and len(error or "")<512
+        items=certs or []
+        sizes=bytes(len(v) for v in items)
+        data=b"".join(map(bytes,items))
+        return f'return xtc_pem_trial(raw: {lit(raw)},sizes: {lit(sizes)},data: {lit(data)},error: {lit(error or "")})'
     if kind=='error':
         k,linux,file,general,display,dirs,tag,text,remedy=args
         return f'return xtc_http_error_trial(kind: {k},linux: {flag(linux)},file: {flag(file)},general: {lit(general)},display: {lit(display)},dirs: {lit(dirs)},tag: {tag},text: {lit(text)},fix: {lit(remedy or "")})'

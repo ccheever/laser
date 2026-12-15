@@ -42,3 +42,17 @@ def extract(tree,work):
     linux=linux.replace('std::env::var_os("SSL_CERT_DIR")','Some(std::ffi::OsString::from(paths))')
     other=tls[:tls.index('#[cfg(')].replace('tls_client_refusal','platform_refusal')+tls[tls.index('let reason = format!("{path_label}: the TLS client'):]
     (work/'errors_reference.rs').write_text(error+linux+other)
+    i=http.index('    use rustls::pki_types::{pem::PemObject, CertificateDer};')
+    j=http.index('    Ok(certs)',i)
+    section=http[i:j].replace('ureq::tls::Certificate::from_der(der.as_ref()).to_owned()','der.as_ref().to_vec()')
+    (work/'pem_reference.rs').write_text('fn decode_pem(bytes:&[u8])->std::result::Result<Vec<Vec<u8>>,String>{\n    let refused=|s:String|s;\n'+section+'    Ok(certs)\n}\n')
+    # Substitute a scripted nonblocking file and clock, keeping Read::take,
+    # read_to_end, the wait policy and the original error handling.
+    read=body(http,'fn read_ca_bundle(')
+    read=read[:read.index('    #[cfg(unix)]')]+'    let file=open(path).map_err(|e|refused(format!("cannot open it ({e})")))?;\n'+read[read.index('    let mut bytes = Vec::new();'):]
+    read=read.replace("ureq::tls::Certificate<'static>","Vec<u8>").replace('ureq::tls::Certificate::from_der(der.as_ref()).to_owned()','der.as_ref().to_vec()')
+    limit=next(line for line in http.splitlines() if line.startswith('const CA_BUNDLE_LIMIT:'))
+    (work/'bundle_reference.rs').write_text(limit+'\n'+body(http,'fn ca_refusal(')+read)
+    i=fetch.index('    fn expired(')
+    with (work/'bundle_reference.rs').open('a') as f:
+        f.write('impl Deadline {\n'+fetch[i:fetch.index('    pub(crate) fn remaining(',i)]+'}\n')

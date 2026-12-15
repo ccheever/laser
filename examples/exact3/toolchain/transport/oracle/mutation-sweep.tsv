@@ -59,3 +59,15 @@ transport/errors.lsrk	7	1	(kind>=3 and kind<=5) or (kind>=8 and kind<=11)	true	r
 transport/errors.lsrk	8	1	and	or	refused	4	if kind>=13 and kind<=15: return 7
 transport/errors.lsrk	8	1	<=	<	refused	4	if kind>=13 and kind<=15: return 7
 transport/errors.lsrk	14	1	and	or	refused	4	if not file and not dirs:
+transport/pem.lsrk	40	1	pads!=0	true	refused	3	if pads!=0: return 4
+transport/pem.lsrk	56	1	==	!=	refused	3	else if (used==4 and pads==12) or (used==2 and pads==0): n=1
+transport/pem.lsrk	64	1	and	or	refused	3	if label.len==10 and label.eq_at(0,b"PUBLIC KEY"): return 2
+transport/pem.lsrk	66	1	==	!=	refused	3	if label.len==11 and label.eq_at(0,b"PRIVATE KEY"): return 2
+transport/pem.lsrk	119	1	kind!=0	false	refused	3	if kind!=0:
+transport/pem.lsrk	121	1	!=	==	refused	3	if status!=0: return status
+transport/bundle.lsrk	32	1	state!=0	true	refused	8	if state!=0: return 255
+transport/bundle.lsrk	35	1	==	!=	refused	5	if state==1: return xtc_bundle_close(edit job:,tag: 2)
+transport/bundle.lsrk	36	1	==	!=	refused	6	if state==2: return xtc_http_request(edit job:,op: 2)
+transport/bundle.lsrk	43	1	state==1	true	refused	6	if state==1: return xtc_bundle_close(edit job:,tag: 4)
+transport/bundle.lsrk	53	1	op==4	false	refused	6	if op==4: return xtc_bundle_read(edit job:)
+transport/bundle.lsrk	64	1	tag==5	false	refused	7	if tag==5: return xtc_wire_add(edit dst:,p:,s: detail)

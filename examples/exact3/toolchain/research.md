@@ -603,3 +603,41 @@ failed, with the two previously documented equivalents. Lean approved
 The preceding joined routing check at 8232e1d00 observed 60,417 calls
 and the same 53 of 55 entries as the earlier isolated integration.
 Retry counts vary with scheduling. The same CLI fixture still failed.
+
+## CA bundle decoder
+
+The parser's observable result includes the order of certificates,
+their original DER bytes and the first malformed recognized section.
+The K decoder validates other recognized section labels without
+publishing their bytes. The eight-symbol batch boundary matters.
+For instance, an invalid ninth character takes precedence over a pad
+in the first batch. The differential oracle uses the pinned rustls
+PEM iterator. No real private material or host store is an input.
+
+The 69 fixed cases include 33 successes, multiple certificates,
+non-UTF-8 markers, carriage returns and missing terminators. Of a
+million generated inputs, both implementations accepted 76,180
+and refused 923,820. The expanded suite passed 568 fixed tests, one
+private suite and all 132 targeted edits. All six new samples failed.
+Lean approved 2,397 sites and retained 1,261 checks. This evidence
+covers the PEM representation. X.509 and the TLS stack stay external.
+
+## CA file reads
+
+K asks for a nonblocking open, then at most 64 KiB per read. Only
+WouldBlock samples the clock and orders a sleep of at most 5 ms.
+Interruption retries at the same offset. After a successful open K
+orders close even on cancellation. The oracle substitutes the host
+file and clock around Rust's own read_to_end loop. It coalesces
+consecutive byte counts between observable events so the comparison
+does not depend on the standard library's Vec growth strategy.
+
+All 41 new cases matched, including 4 MiB plus one byte, partial
+reads followed by interruptions, a late clock and sub-millisecond
+waits. The 609 fixed comparisons and private suite passed across
+the three K builds and Wasm. The targeted runner now compiles in up
+to two independent scratch directories and records both the seed
+index and failed assertion. All 146 targeted changes failed. Of 72
+sampled changes, 70 failed and the two known equivalents survived.
+Ten million generated comparisons still match. Lean approved 2,445
+sites and retained 1,267 in this version of transport.

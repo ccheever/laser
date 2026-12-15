@@ -86,6 +86,11 @@ def install_transport(base,replace):
             err.get_ref().and_then(|e|e.downcast_ref::<ureq::Error>())
                 .map(|e|map_error_ref(e,path_label,unavailable))
         })'''+s[b:]
+    s=replace(s,'read_ca_bundle',"""    let der=crate::xtc_transport::bundle(object,fix,|| {
+        let flags=OFlags::RDONLY|OFlags::NONBLOCK|OFlags::CLOEXEC;
+        rustix::fs::open(path,flags,Mode::empty()).map(File::from).map_err(|e|e.to_string())
+    },||deadline.remaining(object),thread::sleep)?;
+    Ok(der.iter().map(|v|ureq::tls::Certificate::from_der(v).to_owned()).collect())""")
     s=replace(s,'map_error_ref','    crate::xtc_transport::map_error(err,path_label,unavailable)')
     s=replace(s,'tls_client_refusal','    unreachable!("dispatched inside the K transport error mapper")')
     s=replace(s,'trust_store_remedy','''    let file=set.contains(&"SSL_CERT_FILE");

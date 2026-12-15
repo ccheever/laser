@@ -29,10 +29,10 @@ not accept a partial body.
 
 ## Evidence boundary
 
-499 fixed comparisons and a private protocol suite run in the native
+609 fixed comparisons and a private protocol suite run in the native
 optimized, native sanitizer, Pilot and Wasm builds. The generated check
 runs a million cases each for labels, URLs, timeout settings, two
-release hex decoders, commit names, HTTP response headers, release heads and commit records. The
+release hex decoders, commit names, HTTP response headers, release heads, commit records and PEM bundles. The
 Rust harness borrows the original private decoder, timeout expression
 and status, length and successful read branches. The header and byte
 source are modeled. The five request paths come from fetch_tests.rs.
@@ -183,3 +183,45 @@ The oracle links the pinned error types and extracts map_error_ref.
 A separate Linux comparison uses the same refusal function with only
 its platform gate and environment reads supplied by the fixture.
 That comparison does not exercise a Linux TLS installation.
+
+## CA certificate decoding
+
+xtc_pem_certificates borrows up to 4 MiB of input and two private
+byte loans of the same length. Give it three header words and an
+offset and length pair for each possible section, at most one pair
+per 53 bytes. Result zero publishes the count in word 0 and spans
+in words 3 onward, in input order. A first error invalidates every
+earlier output. Pass its tag, the input and header to xtc_pem_error
+to render the reason. Tag 255 means invalid loan sizes.
+
+K validates the base64 of all recognized section types and emits
+only certificate sections. The decoder strips ASCII whitespace and
+tracks padding in eight-symbol batches to retain the pinned parser's
+error order. It does not validate X.509 or implement the TLS library.
+The Rust oracle projects successful items to their raw DER bytes.
+
+## Nonblocking CA file reader
+
+Use a six-word job for xtc_bundle_step. Start with action 0. On
+action 1 pass the ticket and two completion words for status and
+count. Action 2 cancels a request before issue. Request 1 opens a
+nonblocking read handle. Request 2 reads at byte offset in word 3,
+up to word 4 bytes. Report status zero with the count, 1 with a
+read error, 2 on interruption and 3 on WouldBlock. Request 3 checks
+the deadline. Pass status 1 on expiry or 0 and the remaining time
+in nanoseconds. Request 4 sleeps for word 4 nanoseconds. Request 5
+calls the K PEM decoder and request 6 drops the handle. Only word
+5 at terminal op zero authorizes publishing certificates.
+
+The reference uses the original read_to_end loop with scripted
+Read, clock and sleep effects. Its buffer growth depends on the
+standard library. The oracle compares contiguous byte counts between
+observable events and splits them at K's 64 KiB chunk size for
+replay. At the limit, one more byte can distinguish EOF from overflow.
+Tests compare all reported sleeps, interruptions, errors, close
+events, successful certificates and remedies. The original FIFO test
+uses the Unix adapter. Native Windows reads remain untested.
+
+Each targeted change builds and runs the full Wasm replay in its
+own temporary directory. At most two workers run, bounded by
+CARGO_BUILD_JOBS. The report lists results in seed order.

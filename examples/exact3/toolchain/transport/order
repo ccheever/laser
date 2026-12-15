@@ -8,3 +8,5 @@ stage
 archives
 route
 errors
+pem
+bundle
