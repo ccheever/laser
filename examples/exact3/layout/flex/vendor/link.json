@@ -224,13 +224,21 @@
         "patch/line.lsrk",
         "patch/column.lsrk",
         "patch/row.lsrk",
-        "patch/transaction.lsrk"
+        "patch/transaction.lsrk",
+        "simple/metrics.lsrk",
+        "simple/gate.lsrk",
+        "simple/child.lsrk",
+        "simple/natural.lsrk",
+        "simple/lines.lsrk",
+        "simple/cross.lsrk",
+        "simple/place.lsrk",
+        "simple/publish.lsrk"
       ],
-      "sha256": "79b017ece5baf4523eaf10d2f711ee36e15e0a7aa6811baba3443be65d0e8bd1",
-      "symbols": 3278,
-      "approved": 11421,
-      "total": 19820,
-      "residual": 8399
+      "sha256": "82843bb713fef80c817e7f1fb0e64534c59efb8b06022223e9ea93e3a0898d4f",
+      "symbols": 3320,
+      "approved": 12146,
+      "total": 21001,
+      "residual": 8855
     },
     "wasm32": {
       "command": "laser build link_wasm32.lsrk --target=wasm32 --release --lean --json",
@@ -406,13 +414,21 @@
         "patch/line.lsrk",
         "patch/column.lsrk",
         "patch/row.lsrk",
-        "patch/transaction.lsrk"
+        "patch/transaction.lsrk",
+        "simple/metrics.lsrk",
+        "simple/gate.lsrk",
+        "simple/child.lsrk",
+        "simple/natural.lsrk",
+        "simple/lines.lsrk",
+        "simple/cross.lsrk",
+        "simple/place.lsrk",
+        "simple/publish.lsrk"
       ],
-      "sha256": "4adfc7956fb82ac59756f754d359a3a31078f4f169511cf1c1a092598b8d9678",
-      "symbols": 3247,
-      "approved": 11290,
-      "total": 19653,
-      "residual": 8363
+      "sha256": "3a36f8c47cd76f317d856a6256b16397920f7c6ce9aec35639f099b1e83256de",
+      "symbols": 3289,
+      "approved": 12015,
+      "total": 20834,
+      "residual": 8819
     }
   },
   "imports": {
@@ -483,6 +499,10 @@
     },
     "patch": {
       "command": "patch/check.sh",
+      "status": 0
+    },
+    "simple": {
+      "command": "simple/check.sh",
       "status": 0
     }
   },
