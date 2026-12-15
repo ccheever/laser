@@ -3,7 +3,7 @@ game/physics/core/src/admission.rs,288,src,partial,2,admission.lsrk,Validation a
 game/physics/core/src/authoring.rs,201,src,untouched,0,,Pending
 game/physics/core/src/batches.rs,121,src,untouched,0,,Pending
 game/physics/core/src/boundary.rs,505,src,untouched,0,,Pending
-game/physics/core/src/lanes.rs,152,src,untouched,0,,Pending
+game/physics/core/src/lanes.rs,152,src,partial,3,lanes.lsrk,All four-lane operations. Rust materializes closures
 game/physics/core/src/lib.rs,76,src,untouched,0,,Pending
 game/physics/core/src/math.rs,277,src,complete,3,math.lsrk types.lsrk,Word ABI and typed local f32 arithmetic
 game/physics/core/src/owed.rs,224,src,untouched,0,,Pending
@@ -84,5 +84,5 @@ game/physics/core/tests/siblings.rs,154,test,untouched,0,,Pending
 game/physics/core/tests/state.rs,194,test,untouched,0,,Pending
 game/physics/core/tests/unit/arithmetic.rs,123,test,replayed,3,oracle/harvest.py,All five case bodies
 game/physics/core/tests/unit/batches.rs,127,test,untouched,0,,Pending
-game/physics/core/tests/unit/lanes.rs,71,test,untouched,0,,Pending
+game/physics/core/tests/unit/lanes.rs,71,test,replayed,3,oracle/vectors.rs,Special pairs and both seeded selections and division
 game/physics/core/tests/unit/sorts.rs,112,test,untouched,0,,Pending

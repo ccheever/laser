@@ -134,104 +134,202 @@
       "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
     },
     {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "python3 /Users/ccheever/k-port/lanes/game-physics-core/laser/examples/exact3/game/physics/core/oracle/traces.py",
+      "exit": 0,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
       "command": "python3 /Users/ccheever/k-port/lanes/game-physics-core/laser/examples/exact3/game/physics/core/oracle/integration.py",
       "exit": 0,
       "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
     }
   ],
-  "source_sha256": "c5389ab407b838bed3d6fdd06bb1386dd4d87afdffa5fc054da6bcf5460b3845",
+  "source_sha256": "6789c4a2086bb926709132295fe6f52f70d2c128f4d12e27184df615730b8e67",
   "native64": {
-    "lean_total_sites": 232,
-    "lean_approved_sites": 152,
-    "residual": 80
+    "lean_total_sites": 275,
+    "lean_approved_sites": 186,
+    "residual": 89
   },
   "wasm32": {
-    "lean_total_sites": 232,
-    "lean_approved_sites": 152,
-    "residual": 80
+    "lean_total_sites": 275,
+    "lean_approved_sites": 186,
+    "residual": 89
   },
-  "vectors": 204,
-  "three_arm_passed": 204,
-  "wasm_passed": 204,
+  "vectors": 1121,
+  "three_arm_passed": 1121,
+  "wasm_passed": 1121,
   "mutations": [
     [
       "required>as_u64(limit)",
       "required>=as_u64(limit)",
+      "charge_test",
       1
     ],
     [
       "stride>((~as_u64(0))-used)/count: return 1",
       "stride>((~as_u64(0))-used)/count: return 2",
+      "charge_test",
       9
     ],
     [
       "if x==PC_ZERO: return PC_ZERO",
       "if x==PC_ZERO: return x",
-      30
+      "9",
+      2
     ],
     [
       "if first<PC_ZERO: sign=-PC_ONE",
       "if first>PC_ZERO: sign=-PC_ONE",
-      11
+      "4",
+      5
     ],
     [
       "let b=h*omega*a",
       "let b=h*omega",
-      8
+      "16",
+      5
     ],
     [
       "if swept: return -cap",
       "if swept: return bound",
+      "18",
       1
     ],
     [
       "bucket>=end",
       "bucket>end",
+      "8",
       1
     ],
     [
       "return gm_axis(axis:, angle:)",
       "return gm_identity()",
+      "7",
       3
     ],
     [
       "PC_HALF*curve*dt*dt",
       "PC_HALF*curve*dt",
+      "19",
       5
     ],
     [
       "dst[6]=4",
       "dst[6]=3",
+      "20",
       1
     ],
     [
       "as_u64(rows)*%192",
       "as_u64(rows)*%191",
+      "21",
       2
     ],
     [
       "dst[11]=30",
       "dst[11]=29",
+      "22",
       1
     ],
     [
       "if src[15]==0",
       "if src[15]==1",
-      48
+      "23",
+      2
     ],
     [
       "hz>max_hz",
       "hz>=max_hz",
+      "24",
       4
     ],
     [
       "if relaxed>n",
       "if relaxed<n",
+      "24",
       2
     ],
     [
       "if src[27]==0",
       "if src[27]==1",
+      "24",
+      1
+    ],
+    [
+      "pc_mask(a>=b), a: x",
+      "pc_mask(b>a), a: x",
+      "44",
+      182
+    ],
+    [
+      "pc_mask(a<=b), a: x",
+      "pc_mask(b<a), a: x",
+      "45",
+      182
+    ],
+    [
+      "a: y, b: PC_F_ONE",
+      "a: y, b: PC_F_ZERO",
+      "46",
+      1
+    ],
+    [
+      "(m&a)|((~m)&b)",
+      "(m&b)|((~m)&a)",
+      "43",
+      420
+    ],
+    [
+      "bound*scale+f32_from_bits(0x00800000)",
+      "bound*scale",
+      "51",
+      1
+    ],
+    [
+      "if op==30: return f32_to_bits(a+b)",
+      "if op==30: return f32_to_bits(a-b)",
+      "30",
+      1
+    ],
+    [
+      "if op==40: return x&y",
+      "if op==40: return x|y",
+      "40",
       1
     ]
   ],
@@ -274,7 +372,31 @@
         "--locked",
         "-p",
         "exact-game-physics-sources"
+      ],
+      [
+        "cargo",
+        "run",
+        "--offline",
+        "--locked",
+        "-p",
+        "exact-game-physics-2d",
+        "--example",
+        "pc_trace"
+      ],
+      [
+        "cargo",
+        "run",
+        "--offline",
+        "--locked",
+        "-p",
+        "exact-game-physics-3d",
+        "--example",
+        "pc_trace"
       ]
-    ]
+    ],
+    "steps": {
+      "2d": 600,
+      "3d": 600
+    }
   }
 }

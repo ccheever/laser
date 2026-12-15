@@ -47,3 +47,19 @@ failed with E0463 in tests/state.rs until the generated bridge directory
 was added to the dependency search path. Core passed 37 tests, including
 the negative compilation case. The two physics-sources cases exercise
 slots and a negative import. Neither proves a full simulation.
+
+## Four-lane arithmetic
+
+The full special-value table and all numeric second operands reach K,
+including the seeded choices that retain a NaN. Comparing raw words
+also checks the selected zero sign. The adapter obtains closure results
+in lane order. Its arrays and trait methods are still Rust declarations.
+No heap is used. 1,121 vectors passed in total and 23 mutations were
+rejected. The architecture harness samples each tick immediately after
+step, including each altered-frequency run. All 600 hashes per dimension
+matched. These traces only replace the adapted operations.
+
+The additional 2D Rust suite reported a pinned fixture disagreement
+in raw_worlds_continue_as_the_earlier_tree_stepped_them. Both the stock
+build and the adapter returned Invalid("reserved_body_flags") for
+resting reserved [0, 1] where the file starts with 857c737db5c9ef56.

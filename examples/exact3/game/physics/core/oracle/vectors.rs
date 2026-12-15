@@ -16,6 +16,7 @@ fn charge(l: &Limits, used:u64, n:u64, width:u64) -> Result<u64,StepError> {
 include!(concat!(env!("S"),"/fixtures.rs"));
 fn main(){
     math_cases();
+    lanes_cases();
     admit();
     seeded_counts_refuse_fixed_width_overflow_before_capacity_comparisons();
     let mut seed=47u64;
@@ -63,4 +64,37 @@ fn math_cases(){
         math::support_chord_error(h,2.,4.,angle,[(0.5,2.),(1.,3.)]);
     }
     let _=math::gravity_bucket(Vec3::X,Vec3::Y,0.);
+}
+fn lanes_cases(){
+    use exact_game_physics_core::lanes::*;
+    let bits=|f:F|f.0.map(f32::to_bits);
+    let pack=|op,a:F,b:F,m:M,y:M|vector(op,&[bits(a),bits(b),m].concat(),0,&y);
+    for v in SPECIAL{
+        for w in SPECIAL.into_iter().filter(|w|!w.is_nan()){
+            let (a,b)=(F::splat(v),F::splat(w));
+            pack(44,a,b,[0;4],bits(up(a,b)));
+            pack(45,a,b,[0;4],bits(low(a,b)));
+            for m in [b.gt(a),a.gt(b)]{pack(43,b,a,m,bits(select(m,b,a)));}
+        }
+    }
+    let m=mask(|k|k%2==0);
+    let (a,b)=(F([1.,0.,6.,0.]),F([2.,0.,3.,0.]));
+    pack(46,a,b,m,bits(a.div_on(m,b)));
+    let b=F([3.,-2.,5.,1.]);
+    for (i,y) in [bits(a+b),bits(a-b),bits(a*b),bits(a/b),bits(-a),a.gt(b),a.ge(b),a.le(b),a.lt(b),a.eq(b),
+        and(bits(a),bits(b)),or(bits(a),bits(b)),not(bits(a))].into_iter().enumerate(){
+        pack(i as u32+30,a,b,m,y);
+    }
+    vector(47,&[1,0,1,0,0,0,0,0,0,0,0,0],0,&m);
+    pack(48,a,b,m,bits(each(|i|a.0[i])));
+    pack(49,a,b,m,bits(F::splat(1.)));
+    let r=F([-10.,-7.,-2.,0.]);
+    let cap=F::splat(3.);
+    let held=F::splat(4.);
+    let half=F::splat(0.5);
+    let result=r.contact_bias(cap,held,half,half,ZERO,(ONE,m));
+    vector(50,&[bits(r),bits(cap),bits(held),bits(half),bits(half),bits(ZERO),bits(ONE),m].concat(),0,&bits(result));
+    for (x,y) in [(0f32,f32::MIN_POSITIVE),(1.,1.00001),(1.,2.)]{
+        vector(51,&[x.to_bits(),y.to_bits()],0,&[u32::from(below(x,y)).wrapping_neg()]);
+    }
 }

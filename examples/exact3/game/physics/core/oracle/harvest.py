@@ -15,3 +15,6 @@ def cases(tests,s):
     calls=''.join(name+'();' for name in re.findall(r'\nfn (\w+)\(\)',content))
     with (s/"fixtures.rs").open('a') as f:
         f.write(record()+content.replace('.validate(','.observed(')+'\nfn admit(){defaults();'+calls+'}\n')
+    lanes=(tests/"unit/lanes.rs").read_text()
+    with (s/"fixtures.rs").open('a') as f:
+        f.write(lanes[lanes.index("const SPECIAL"):lanes.index("/// The same value")])

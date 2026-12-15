@@ -54,31 +54,38 @@ vectors=[v for v in result.splitlines() if v.startswith("pc_")]
 assert vectors
 Path("oracle/vectors.txt").write_text("\n".join(vectors)+"\n")
 e["vectors"]=len(vectors)
-suite=Path("oracle/replay.lsrk").read_text()
-for i,v in enumerate(vectors):
-    suite+=f"\npub fn test_pc_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn {v}\n"
-suite+="\n@export_abi\npub fn pc_replay() -> u32:\n\tfacets no_gc, fuel\n"
-for i in range(len(vectors)):suite+=f"\tif not test_pc_{i}(): return {i+1}\n"
-suite+="\treturn 0\n"
-def test(code,negative=False):
-    (s/"suite.lsrk").write_text(code+"\n"+suite)
+def make_suite(rows):
+    suite=Path("oracle/replay.lsrk").read_text()
+    for i,v in enumerate(rows):
+        suite+=f"\npub fn test_pc_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn {v}\n"
+    suite+="\n@export_abi\npub fn pc_replay() -> u32:\n\tfacets no_gc, fuel\n"
+    for i in range(len(rows)):suite+=f"\tif not test_pc_{i}(): return {i+1}\n"
+    return suite+"\treturn 0\n"
+def test(code,rows,negative=False):
+    (s/"suite.lsrk").write_text(code+"\n"+make_suite(rows))
     r=run(laser,"test","suite.lsrk","--target=native64","--json",negative=negative)
     try:return json.loads(r)
     except ValueError:print(r[:800]);raise
-r=test(body)
+r=test(body,vectors)
 assert r["passed"]==len(vectors),r
 e["three_arm_passed"]=r["passed"]
+print(r,flush=True)
 run(laser,"build","suite.lsrk","--target=wasm32","--release","--lean","-o","suite.wasm")
 run("node",here/"oracle/wasm.mjs")
 e["wasm_passed"]=len(vectors)
 e["mutations"]=[]
 for line in Path("oracle/mutations.tsv").read_text().splitlines():
-    before,after=line.split("\t")
+    before,after,ops=line.split("\t")
     assert before in body,before
-    r=test(body.replace(before,after,1),True)
+    rows=[v for v in vectors if any(v.startswith(f"pc_vector(op: {op},") or v.startswith(f"pc_{op}(") for op in ops.split())]
+    assert rows,ops
+    r=test(body.replace(before,after,1),rows,True)
     assert r.get("failed",0)>0,(before,str(r)[:300])
-    e["mutations"].append([before,after,r["failed"]])
-(s/"suite.lsrk").write_text(body+"\n"+suite)
+    e["mutations"].append([before,after,ops,r["failed"]])
+    print("rejected",before,flush=True)
+(s/"suite.lsrk").write_text(body+"\n"+make_suite(vectors))
+run("python3",here/"oracle/traces.py")
+Path("oracle/hashes.json").write_bytes((s/"stock.json").read_bytes())
 integration=run("python3",here/"oracle/integration.py")
 e["integration"]=json.loads(integration.splitlines()[-1])
 print(e["integration"]["passed"])

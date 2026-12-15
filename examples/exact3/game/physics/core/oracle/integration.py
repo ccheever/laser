@@ -26,6 +26,7 @@ fn pc_error(code:u32)->StepError{
     }
 }
 """)
+shutil.copy(Path(__file__).parent/"adapter/lanes.rs",src/"lanes.rs")
 p=src/"admission.rs"
 from adapter.settings import overlay
 code=overlay(p.read_text())
@@ -63,4 +64,11 @@ for package in ["core","sources"]:
     if r.returncode:print(r.stdout[-3500:]);r.check_returncode()
     counts[package]=sum(map(int,re.findall(r"test result: ok. (\d+) passed",r.stdout)))
     assert counts[package]
-print(json.dumps(dict(passed=counts,commands=commands)))
+from traces import traces
+stock=json.loads((s/"stock.json").read_text())
+live=traces(ws)
+for tier in stock:
+    for i,(a,b) in enumerate(zip(stock[tier]["hashes"],live[tier]["hashes"])):
+        assert a==b,(tier,i,a,b)
+    commands.append(live[tier]["command"])
+print(json.dumps(dict(passed=counts,commands=commands,steps={k:len(v["hashes"]) for k,v in live.items()})))
