@@ -1,0 +1,110 @@
+// The replay store uses the same K requests as the adapter. A key handle
+// packs two offsets into the immutable byte pool holding this trace.
+fn cp_native_seek(rows: Slice[u64], key: Slice[u8], split: Slice[u64]) -> u32:
+	var at: u32=1
+	for i in 0..<rows.len:
+		let row=rows.tail(at).take(4)
+		var pos=key.len
+		if row[1]<as_u64(pos): pos=as_u32(row[1])
+		let child=cp_command_targets_next(row:,head:key.tail(pos),split:)
+		if child==0: return at
+		at=1+4*as_u32(child)
+	return 0
+
+fn cp_native_trace(edit rows: Slice[u64], pool: Slice[u8], start,end,node: u32, insert: bool, want: u64) -> bool:
+	let key=pool.tail(start).take(end-start)
+	var split: FixedArray[u64,3]=fixed_new()
+	var leaf: FixedArray[u64,4]=fixed_new()
+	var at=cp_native_seek(rows:,key:,split:split.as_slice())
+	if at==0: return false
+	let handle=rows[at+2]
+	let stored=pool.tail(as_u32(handle>>32)).take(as_u32(handle))
+	let diff=cp_command_targets_compare(key:,stored:,edit split:split.as_mut_slice())
+	if diff>1: return false
+	if not insert: return cp_command_targets_resolve(row:rows.tail(at).take(4),split:split.as_slice())==want
+	if diff!=0: at=cp_native_seek(rows:,key:,split:split.as_slice())
+	let fresh=rows[0]
+	let dst=1+as_u32(fresh)*4
+	if dst+8>rows.len or at==0: return false
+	for i in 0..<4: rows[dst+i]=rows[at+i]
+	let id=(as_u64(start)<<32)|as_u64(end-start)
+	let status=cp_command_targets_record(edit row:rows.tail_mut(at).take_mut(4),split:split.as_slice(),handle:id,fresh:,node:,edit leaf:leaf.as_mut_slice())
+	if status>2: return false
+	if status==2:
+		for i in 0..<4: rows[dst+4+i]=leaf[i]
+		rows[0]=fresh+2
+	return true
+
+@export_abi
+pub fn test_cp_native_targets() -> bool:
+	var tree: FixedArray[u64,65]=fixed_new()
+	tree[0]=1
+	let pool=b"ababac\x00"
+	if not cp_command_targets_is_empty(tree.as_slice().tail(1).take(4)): return false
+	if not cp_native_trace(edit rows:tree.as_mut_slice(),pool:,start:0,end:2,node:8,insert:true,want:0): return false
+	if cp_command_targets_is_empty(tree.as_slice().tail(1).take(4)): return false
+	if not cp_native_trace(edit rows:tree.as_mut_slice(),pool:,start:0,end:1,node:0,insert:false,want:0): return false
+	if not cp_native_trace(edit rows:tree.as_mut_slice(),pool:,start:0,end:3,node:0,insert:false,want:0): return false
+	if not cp_native_trace(edit rows:tree.as_mut_slice(),pool:,start:0,end:1,node:7,insert:true,want:0): return false
+	if not cp_native_trace(edit rows:tree.as_mut_slice(),pool:,start:4,end:6,node:9,insert:true,want:0): return false
+	if not cp_native_trace(edit rows:tree.as_mut_slice(),pool:,start:0,end:0,node:5,insert:true,want:0): return false
+	if not cp_native_trace(edit rows:tree.as_mut_slice(),pool:,start:6,end:7,node:4,insert:true,want:0): return false
+	if not cp_native_trace(edit rows:tree.as_mut_slice(),pool:,start:0,end:0,node:0,insert:false,want:0x100000005): return false
+	if not cp_native_trace(edit rows:tree.as_mut_slice(),pool:,start:6,end:7,node:0,insert:false,want:0x100000004): return false
+	if not cp_native_trace(edit rows:tree.as_mut_slice(),pool:,start:0,end:1,node:0,insert:false,want:0x100000007): return false
+	if not cp_native_trace(edit rows:tree.as_mut_slice(),pool:,start:4,end:6,node:0,insert:false,want:0x100000009): return false
+	return cp_native_trace(edit rows:tree.as_mut_slice(),pool:,start:2,end:4,node:0,insert:false,want:0x100000008)
+
+@export_abi
+pub fn test_cp_native_chunks() -> bool:
+	var d: FixedArray[u64,3]=fixed_new()
+	d[0]=0xffffffff
+	if cp_command_targets_compare(key:b"aa",stored:b"aa",edit split:d.as_mut_slice())!=0 or d[0]!=0x100000001: return false
+	if cp_command_targets_compare(key:b"a",stored:b"ab",edit split:d.as_mut_slice())!=1: return false
+	if d[0]!=0x100000002 or d[1]!=64 or d[2]!=0: return false
+	if cp_command_targets_compare(key:b"",stored:b"",edit split:d.as_mut_slice())!=3: return false
+	return cp_command_targets_compare(key:b"",stored:b"",edit split:d.as_mut_slice().take_mut(2))==3
+
+@export_abi
+pub fn test_cp_native_branch_bounds() -> bool:
+	var row: FixedArray[u64,4]=fixed_new()
+	var leaf: FixedArray[u64,4]=fixed_new()
+	var d: FixedArray[u64,3]=fixed_new()
+	if cp_command_targets_is_empty(row.as_slice().take(3)): return false
+	if cp_command_targets_record(edit row:row.as_mut_slice().take_mut(3),split:d.as_slice(),handle:1,fresh:1,node:1,edit leaf:leaf.as_mut_slice())!=3: return false
+	if cp_command_targets_record(edit row:row.as_mut_slice(),split:d.as_slice().take(2),handle:1,fresh:1,node:1,edit leaf:leaf.as_mut_slice())!=3: return false
+	if cp_command_targets_record(edit row:row.as_mut_slice(),split:d.as_slice(),handle:1,fresh:1,node:1,edit leaf:leaf.as_mut_slice().take_mut(3))!=3: return false
+	if cp_command_targets_record(edit row:row.as_mut_slice(),split:d.as_slice(),handle:1,fresh:1,node:1,edit leaf:leaf.as_mut_slice())!=1: return false
+	if cp_command_targets_resolve(row:row.as_slice().take(3),split:d.as_slice())!=0: return false
+	if cp_command_targets_resolve(row:row.as_slice(),split:d.as_slice().take(2))!=0: return false
+	if cp_command_targets_resolve(row:row.as_slice(),split:d.as_slice())!=0x100000001: return false
+	if cp_command_targets_compare(key:b"\xff",stored:b"",edit split:d.as_mut_slice())!=1: return false
+	if d[1]!=256 or d[2]!=1: return false
+	if cp_command_targets_record(edit row:row.as_mut_slice(),split:d.as_slice(),handle:2,fresh:0,node:2,edit leaf:leaf.as_mut_slice())!=3: return false
+	if cp_command_targets_record(edit row:row.as_mut_slice(),split:d.as_slice(),handle:2,fresh:0xffffffffffffffff,node:2,edit leaf:leaf.as_mut_slice())!=3: return false
+	d[2]=2
+	if cp_command_targets_record(edit row:row.as_mut_slice(),split:d.as_slice(),handle:2,fresh:1,node:2,edit leaf:leaf.as_mut_slice())!=3: return false
+	d[2]=1
+	d[1]=512
+	if cp_command_targets_record(edit row:row.as_mut_slice(),split:d.as_slice(),handle:2,fresh:1,node:2,edit leaf:leaf.as_mut_slice())!=3: return false
+	d[1]=3
+	if cp_command_targets_record(edit row:row.as_mut_slice(),split:d.as_slice(),handle:2,fresh:1,node:2,edit leaf:leaf.as_mut_slice())!=3: return false
+	d[1]=256
+	if cp_command_targets_record(edit row:row.as_mut_slice(),split:d.as_slice(),handle:2,fresh:1,node:2,edit leaf:leaf.as_mut_slice())!=2: return false
+	if row[2]!=1 or row[3]!=2 or leaf[2]!=2 or leaf[3]!=0x100000002: return false
+	if cp_command_targets_next(row:row.as_slice(),head:b"x",split:d.as_slice())!=0: return false
+	d[1]=0
+	if cp_command_targets_record(edit row:row.as_mut_slice(),split:d.as_slice(),handle:2,fresh:1,node:2,edit leaf:leaf.as_mut_slice())!=3: return false
+	if cp_command_targets_resolve(row:row.as_slice(),split:d.as_slice())!=0: return false
+	if cp_command_targets_next(row:row.as_slice().take(3),head:b"x",split:d.as_slice())!=0: return false
+	if cp_command_targets_next(row:row.as_slice(),head:b"x",split:d.as_slice().take(2))!=0: return false
+	if cp_command_targets_next(row:row.as_slice(),head:b"x",split:d.as_slice())!=1: return false
+	if cp_command_targets_next(row:row.as_slice(),head:b"\xff",split:d.as_slice())!=2: return false
+	d[0]=1
+	d[1]=256
+	if cp_command_targets_next(row:row.as_slice(),head:b"x",split:d.as_slice())!=1: return false
+	row[1]=2
+	if cp_command_targets_next(row:row.as_slice(),head:b"x",split:d.as_slice())!=0: return false
+	row[1]=1
+	d[1]=128
+	return cp_command_targets_next(row:row.as_slice(),head:b"x",split:d.as_slice())==1

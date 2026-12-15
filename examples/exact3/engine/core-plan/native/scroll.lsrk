@@ -11,10 +11,12 @@ fn cp_native_length(tag,a,b,basis: i32) -> i32:
 	if tag==2:
 		let points=f32_from_bits(as_u32(a))
 		let abs=f32_from_bits(as_u32(a)&0x7fffffff)
-		let units=f32_to_f64(abs)*64.0+0.5
+		// At 2^31 the prior binary32 multiple of 64 is 128 units lower.
+		// Check the exact boundary before adding the rounding bias.
+		let units=f32_to_f64(abs)*64.0
 		if not (units<2147483648.0): return 0
-		if points<0.0: return 0-f64_to_i32_sat(units)
-		return f64_to_i32_sat(units)
+		if points<0.0: return 0-f64_to_i32_sat(units+0.5)
+		return f64_to_i32_sat(units+0.5)
 	if tag!=3 and tag!=4: return 0
 	var wide=as_i64(basis)*as_i64(b)/10000
 	if tag==4: wide+=as_i64(a)

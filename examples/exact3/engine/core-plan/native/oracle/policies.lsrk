@@ -172,6 +172,9 @@ pub fn test_cp_native_build() -> bool:
 	d[12]=9
 	d[13]=0
 	rows[10]=1
+	if cp_presentation_build(nodes:nodes.as_slice(),events:b"",selection:false,declarations:d.as_slice().take(6),text:b"",ends:nodes.as_slice().take(0),edit rows:rows.as_mut_slice(),edit ids:ids.as_mut_slice())!=1: return false
+	if cp_presentation_build(nodes:nodes.as_slice().take(6),events:b"",selection:false,declarations:d.as_slice().take(0),text:b"",ends:nodes.as_slice().take(0),edit rows:rows.as_mut_slice(),edit ids:ids.as_mut_slice())!=1: return false
+	if rows[10]!=1: return false
 	if cp_presentation_build(nodes:nodes.as_slice(),events:b"",selection:false,declarations:d.as_slice(),text:b"nonepan-y",ends:nodes.as_slice().take(0),edit rows:rows.as_mut_slice(),edit ids:ids.as_mut_slice().take_mut(0))!=2: return false
 	if rows[10]!=1: return false
 	if cp_presentation_build(nodes:nodes.as_slice(),events:b"",selection:false,declarations:d.as_slice(),text:b"nonepan-y",ends:nodes.as_slice().take(0),edit rows:rows.as_mut_slice(),edit ids:ids.as_mut_slice())!=0x100000000: return false
@@ -223,3 +226,50 @@ pub fn test_cp_native_terminal() -> bool:
 	code[5]=0
 	if not cp_presentation_has_gesture(code:code.as_slice(),text:b"exact-gesture",edit stack:stack.as_mut_slice()): return false
 	return not cp_presentation_has_gesture(code:code.as_slice(),text:b"exact-gesture",edit stack:stack.as_mut_slice().take_mut(3))
+
+@export_abi
+pub fn test_cp_native_turns() -> bool:
+	var row: FixedArray[u32,75]=fixed_new()
+	row[2]=11
+	row[13]=0x3f800000
+	for i in 0..<13:
+		row[14]=f32_to_bits(f64_to_f32(i64_to_f64(as_i64(i))*180.0))
+		let status=cp_presentation_android_motion_refusal(kind:1,id:62,painted:false,ok:true,row:row.as_slice())
+		if status!=2*(i%2): return false
+		row[14]=row[14]^0x80000000
+		if cp_presentation_android_motion_refusal(kind:1,id:62,painted:false,ok:true,row:row.as_slice())!=status: return false
+		if cp_presentation_android_motion_refusal(kind:1,id:62,painted:true,ok:true,row:row.as_slice())!=0: return false
+	return true
+
+@export_abi
+pub fn test_cp_native_odd_pairs() -> bool:
+	var ops: FixedArray[u32,16]=fixed_new()
+	var stack: FixedArray[u8,4]=fixed_new()
+	ops[1]=2
+	ops[3]=13
+	ops[9]=46
+	ops[10]=1
+	if not cp_presentation_has_gesture(code:ops.as_slice().take(12),text:b"exact-gesture",edit stack:stack.as_mut_slice()): return false
+	ops[9]=0
+	ops[13]=46
+	ops[14]=1
+	return not cp_presentation_has_gesture(code:ops.as_slice(),text:b"exact-gesture",edit stack:stack.as_mut_slice())
+
+@export_abi
+pub fn test_cp_native_bezier_limits() -> bool:
+	var data: FixedArray[f64,11]=fixed_new()
+	var row: FixedArray[u32,75]=fixed_new()
+	data[1]=1.0
+	data[3]=5.0
+	data[7]=1.0
+	data[8]=1.0
+	data[9]=3.4e38
+	if not cp_native_timing(data:data.as_slice(),slot:1,edit row:row.as_mut_slice()): return false
+	if row[4]!=2 or row[31]!=f32_to_bits(f64_to_f32(data[9])): return false
+	data[9]=1.0e39
+	if cp_native_timing(data:data.as_slice(),slot:1,edit row:row.as_mut_slice()): return false
+	data[9]=f64_from_bits(0x7ff0000000000000)
+	if cp_native_timing(data:data.as_slice(),slot:1,edit row:row.as_mut_slice()): return false
+	data[9]=0.0
+	data[7]= -1.0e39
+	return not cp_native_timing(data:data.as_slice(),slot:1,edit row:row.as_mut_slice())

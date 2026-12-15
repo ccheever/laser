@@ -4,157 +4,157 @@
   "samples": [
     {
       "rust": {
-        "ns": 38038009,
+        "ns": 56341688,
         "peak_KiB": 1536,
         "checksum": 150000
       },
       "k": {
-        "ns": 199712191,
-        "peak_KiB": 1536,
+        "ns": 25763766,
+        "peak_KiB": 768,
         "checksum": 150000
       },
       "control": {
-        "ns": 68302720,
+        "ns": 46747576,
         "peak_KiB": 1536,
         "checksum": 150000
       }
     },
     {
       "control": {
-        "ns": 56058099,
+        "ns": 72390710,
         "peak_KiB": 1536,
         "checksum": 150000
       },
       "k": {
-        "ns": 31272103,
+        "ns": 57902972,
         "peak_KiB": 1536,
         "checksum": 150000
       },
       "rust": {
-        "ns": 28306702,
+        "ns": 43783927,
         "peak_KiB": 1536,
         "checksum": 150000
       }
     },
     {
       "rust": {
-        "ns": 90074352,
+        "ns": 50325126,
         "peak_KiB": 1536,
         "checksum": 150000
       },
       "k": {
-        "ns": 131996882,
+        "ns": 55815208,
         "peak_KiB": 1536,
         "checksum": 150000
       },
       "control": {
-        "ns": 87106426,
+        "ns": 18150387,
         "peak_KiB": 1536,
         "checksum": 150000
       }
     },
     {
       "control": {
-        "ns": 101152701,
+        "ns": 34271016,
         "peak_KiB": 1536,
         "checksum": 150000
       },
       "k": {
-        "ns": 84328427,
+        "ns": 57185545,
         "peak_KiB": 1536,
         "checksum": 150000
       },
       "rust": {
-        "ns": 32915811,
+        "ns": 29835578,
         "peak_KiB": 1536,
         "checksum": 150000
       }
     },
     {
       "rust": {
-        "ns": 35010966,
+        "ns": 47464071,
         "peak_KiB": 1536,
         "checksum": 150000
       },
       "k": {
-        "ns": 142308932,
+        "ns": 42029333,
         "peak_KiB": 1536,
         "checksum": 150000
       },
       "control": {
-        "ns": 59772425,
+        "ns": 51660441,
         "peak_KiB": 1536,
         "checksum": 150000
       }
     },
     {
       "control": {
-        "ns": 16524264,
+        "ns": 24152757,
         "peak_KiB": 1536,
         "checksum": 150000
       },
       "k": {
-        "ns": 126286350,
+        "ns": 73300285,
         "peak_KiB": 1536,
         "checksum": 150000
       },
       "rust": {
-        "ns": 89515744,
+        "ns": 34564817,
         "peak_KiB": 1536,
         "checksum": 150000
       }
     },
     {
       "rust": {
-        "ns": 16655832,
+        "ns": 35788044,
         "peak_KiB": 1536,
         "checksum": 150000
       },
       "k": {
-        "ns": 146198921,
+        "ns": 60573250,
         "peak_KiB": 1536,
         "checksum": 150000
       },
       "control": {
-        "ns": 75190339,
+        "ns": 20259003,
         "peak_KiB": 1536,
         "checksum": 150000
       }
     },
     {
       "control": {
-        "ns": 31014376,
+        "ns": 37992884,
         "peak_KiB": 1536,
         "checksum": 150000
       },
       "k": {
-        "ns": 114556602,
+        "ns": 57124423,
         "peak_KiB": 1536,
         "checksum": 150000
       },
       "rust": {
-        "ns": 86679286,
+        "ns": 18411768,
         "peak_KiB": 1536,
         "checksum": 150000
       }
     },
     {
       "rust": {
-        "ns": 34292196,
+        "ns": 35200192,
         "peak_KiB": 1536,
         "checksum": 150000
       },
       "k": {
-        "ns": 35625669,
+        "ns": 54333293,
         "peak_KiB": 1536,
         "checksum": 150000
       },
       "control": {
-        "ns": 39371501,
+        "ns": 35023165,
         "peak_KiB": 1536,
         "checksum": 150000
       }
     }
   ],
-  "median_ratio": 1.4654213887655834
+  "median_ratio": 1.543551040857959
 }

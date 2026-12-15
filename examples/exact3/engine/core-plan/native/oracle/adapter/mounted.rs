@@ -10,42 +10,7 @@ pub const fn available(mask: u8, slot: usize) -> bool {
     SLOTS[mask as usize][slot] != u32::MAX
 }
 
-#[derive(Default)]
-pub struct CommandTargets {
-    rows: Vec<u32>,
-    pool: Vec<u8>,
-}
-impl CommandTargets {
-    pub fn record(&mut self, id: String, node: u32) {
-        if self.rows.is_empty() {
-            self.rows.resize(2, 0);
-        }
-        loop {
-            match k::cp_command_targets_record(&mut self.rows, &mut self.pool, id.as_bytes(), node)
-                .unwrap()
-            {
-                0 => return,
-                2 => {
-                    self.rows.resize(self.rows.len() * 2, 0);
-                    self.pool.resize(self.pool.len() * 2 + id.len(), 0);
-                }
-                _ => unreachable!(),
-            }
-        }
-    }
-    pub fn resolve(&self, id: &str) -> Option<u32> {
-        let v = k::cp_command_targets_resolve(&self.rows, &self.pool, id.as_bytes()).unwrap();
-        (v >> 32 != 0).then_some(v as u32)
-    }
-    pub fn is_empty(&self) -> bool {
-        k::cp_command_targets_is_empty(if self.rows.is_empty() {
-            &[0; 2]
-        } else {
-            &self.rows
-        })
-        .unwrap()
-    }
-}
+include!("commands.rs");
 impl Domain {
     fn words(&mut self, p: &Plan, b: &BindingsRow, numeric: bool) -> bool {
         let save = |s: &str| {

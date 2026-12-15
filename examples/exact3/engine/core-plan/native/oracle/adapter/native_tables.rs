@@ -1,4 +1,7 @@
 use crate::{native_abi as k, AdmissionHost, StyleColumn};
+#[cfg(not(exact_core_no_std))]
+use alloc::format;
+use alloc::vec::Vec;
 use exact_plan::{BindingsId, BindingsRow, NodesRow, Plan};
 include!("dispatch.rs");
 
@@ -40,7 +43,12 @@ fn events(p: &Plan) -> Vec<u8> {
     p.handlers.iter().map(|h| h.event as u8).collect()
 }
 pub(crate) fn handlers(p: &Plan) -> u8 {
-    k::cp_native_tables_handlers(&events(p), crate::uses_selection_group(p), true).unwrap() as u8
+    k::cp_native_tables_handlers(
+        &events(p),
+        crate::uses_selection_group(p),
+        cfg!(not(exact_core_no_std)),
+    )
+    .unwrap() as u8
 }
 pub(crate) fn packed(b: &BindingsRow) -> u32 {
     ((b.kind as u32) << 16) | u32::from(b.id)
@@ -54,7 +62,7 @@ pub fn selection(p: &Plan) -> u8 {
         &events(p),
         crate::uses_selection_group(p),
         cfg!(exact_scene_admission),
-        true,
+        cfg!(not(exact_core_no_std)),
         cfg!(exact_native),
     )
     .unwrap() as u8
@@ -65,7 +73,7 @@ pub fn selection_for_native(p: &Plan, scene: bool) -> u8 {
         &events(p),
         crate::uses_selection_group(p),
         scene,
-        true,
+        cfg!(not(exact_core_no_std)),
     )
     .unwrap() as u8
 }
@@ -80,7 +88,7 @@ pub(crate) fn binding(b: &BindingsRow) -> u8 {
         b.kind as u32,
         b.id.into(),
         cfg!(exact_scene_admission),
-        true,
+        cfg!(not(exact_core_no_std)),
     )
     .unwrap() as u8
 }
@@ -183,11 +191,13 @@ impl NativeTables {
         self.mask
     }
 }
+#[cfg(not(exact_core_no_std))]
 #[derive(Default)]
 struct Domain {
     bytes: Vec<u8>,
     ends: Vec<u32>,
 }
+#[cfg(not(exact_core_no_std))]
 impl Domain {
     fn append(&mut self, p: &Plan, b: &BindingsRow) -> bool {
         crate::code::binding_closed_values(p, b, |v| {
@@ -198,6 +208,7 @@ impl Domain {
         .is_some()
     }
 }
+#[cfg(not(exact_core_no_std))]
 pub(crate) fn check_sheet(
     p: &Plan,
     n: &NodesRow,

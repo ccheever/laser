@@ -644,62 +644,146 @@ fn num_utf8(s: Slice[u8]) -> bool:
 	return need==0
 
 
-record ColorTriple:
-	x: f64
-	y: f64
-	z: f64
+fn base_m_abs(x: f64) -> f64:
+	return f64_from_bits(f64_to_bits(x)&0x7fffffffffffffff)
 
 
-fn color_magnitude(v: f64) -> f64:
-	facets no_gc
-	return f64_from_bits(f64_to_bits(v)&0x7fffffffffffffff)
+pub fn base_exp(x: u64) -> u64:
+	if (x&0x7fffffffffffffff)>0x7ff0000000000000: return x
+	return f64_to_bits(base_m_math_exp(f64_from_bits(x)))
 
 
-fn color_sign_of(v: f64) -> u32:
-	facets no_gc
-	return as_u32(f64_to_bits(v)>>63)
+pub fn base_expm1(x: u64) -> u64:
+	if (x&0x7fffffffffffffff)>0x7ff0000000000000: return x
+	return f64_to_bits(base_m_math_expm1(f64_from_bits(x)))
 
 
-fn color_scale(v: f64,n: i32) -> f64:
-	if n>1023: return (v*f64_from_bits(0x7fe0000000000000))*2.0
-	if n< -1022:
-		let first=v*f64_from_bits(0x0350000000000000)
-		return first*f64_from_bits(as_u64(n+1993)<<52)
-	return v*f64_from_bits(as_u64(n+1023)<<52)
+pub fn base_sin(x: u64) -> u64:
+	if (x&0x7fffffffffffffff)>0x7ff0000000000000: return x|0x8000000000000
+	if (x&0x7fffffffffffffff)<0x3e50000000000000: return x
+	let pair=base_m_sincos(f64_from_bits(x))
+	return f64_to_bits(pair.y)
 
 
-fn color_exp_polynomial(x: f64) -> f64:
+pub fn base_cos(x: u64) -> u64:
+	if (x&0x7fffffffffffffff)>0x7ff0000000000000: return x|0x8000000000000
+	let pair=base_m_sincos(f64_from_bits(x))
+	return f64_to_bits(pair.x)
+
+
+fn base_m_ldexp(x: f64, k: i32) -> f64:
+	if k>1023: return (x*2.0)*f64_from_bits(0x7fe0000000000000)
+	if k< -1022:
+		let y=x*f64_from_bits(as_u64(as_u32(k+1077))<<52)
+		return y*f64_from_bits(0x3c90000000000000)
+	return x*f64_from_bits(as_u64(as_u32(k+1023))<<52)
+
+
+fn base_m_exp_poly(x: f64) -> f64:
+	let a=f64_from_bits(0x3fc555555555553e)
+	let b=f64_from_bits(0xbf66c16c16bebd93)
+	let c=f64_from_bits(0x3f11566aaf25de2c)
+	let d=f64_from_bits(0xbebbbd41c5d26bf1)
+	let e=f64_from_bits(0x3e66376972bea4d0)
 	let t=x*x
-	let p= -1.6533902205465252e-6+t*4.1381367970572385e-8
-	let q= -0.0027777777777015593+t*(0.00006613756321437934+t*p)
-	return x-t*(0.16666666666666602+t*q)
+	return x-t*(a+t*(b+t*(c+t*(d+t*e))))
 
-// Only positive nonintegral exponents of the RGB and PQ curves.
 
-record ColorReduced:
+const BASE_M_LN2_HIGH: f64=0.6931471803691238
+
+const BASE_M_LN2_LOW: f64=1.9082149292705877e-10
+
+
+fn base_m_log_scale(x: f64, hi: u32) -> i32:
+	if hi<=0x3fd62e42: return 0
+	if hi<0x3ff0a2b2:
+		if x<0.0: return -1
+		return 1
+	var half=0.5
+	if x<0.0: half= -0.5
+	return f64_to_i32_sat(1.4426950408889634*x+half)
+
+
+fn base_m_math_exp(x: f64) -> f64:
+	if x!=x: return x
+	if x>709.782712893384: return f64_from_bits(0x7ff0000000000000)
+	if x< -745.1332191019411: return 0.0
+	let bits=as_u32(f64_to_bits(base_m_abs(x))>>32)
+	if bits<=0x3e300000: return 1.0+x
+	let k=base_m_log_scale(x:, hi: bits)
+	let f=i64_to_f64(as_i64(k))
+	let hi=x-f*BASE_M_LN2_HIGH
+	let lo=f*BASE_M_LN2_LOW
+	let r=hi-lo
+	let c=base_m_exp_poly(r)
+	return base_m_ldexp(x: 1.0+(r*c/(2.0-c)-lo+hi), k:)
+
+
+fn base_m_math_expm1(x: f64) -> f64:
+	let bits=as_u32(f64_to_bits(base_m_abs(x))>>32)
+	if bits>=0x4043687a:
+		if x!=x: return x
+		if x<0.0: return -1.0
+		if x>709.782712893384: return f64_from_bits(0x7ff0000000000000)
+	if bits<0x3c900000: return x
+	let k=base_m_log_scale(x:, hi: bits)
+	let f=i64_to_f64(as_i64(k))
+	let hi=x-f*BASE_M_LN2_HIGH
+	let lo=f*BASE_M_LN2_LOW
+	let r=hi-lo
+	let c=(hi-r)-lo
+	let half=0.5*r
+	let h=r*half
+	let q4=4.008217827329362e-6+h*( -2.0109921818362437e-7)
+	let q2=0.0015873015872548146+h*( -0.0000793650757867488+h*q4)
+	let q=1.0+h*( -0.03333333333333313+h*q2)
+	let t=3.0-q*half
+	let e=h*((q-t)/(6.0-r*t))
+	if k==0: return r-(r*e-h)
+	let delta=r*(e-c)-c-h
+	if k== -1: return 0.5*(r-delta)-0.5
+	if k==1:
+		if r< -0.25: return -2.0*(delta-(r+0.5))
+		return 1.0+2.0*(r-delta)
+	let scale=f64_from_bits(as_u64(1023+k)<<52)
+	if k<0 or k>56:
+		let y=r-delta+1.0
+		if k==1024: return y*2.0*f64_from_bits(0x7fe0000000000000)-1.0
+		return y*scale-1.0
+	let inverse=f64_from_bits(as_u64(1023-k)<<52)
+	if k<20: return (r-delta+(1.0-inverse))*scale
+	return (r-(delta+inverse)+1.0)*scale
+
+record BaseMathReduced:
 	r: f64
 	tail: f64
 	quadrant: u32
 
-// 24-bit chunks of 2/pi in little-endian words.
 
-const COLOR_TWO_OVER_PI: Slice[u8]=b"\x83\xf9\xa2\x00\x44\x4e\x6e\x00\xfc\x29\x15\x00\xd1\x57\x27\x00\xdd\x34\xf5\x00\x62\xdb\xc0\x00\x3c\x99\x95\x00\x41\x90\x43\x00\x63\x51\xfe\x00\xbb\xde\xab\x00\xb7\x61\xc5\x00\x3a\x6e\x24\x00\xd2\x4d\x42\x00\x49\x06\xe0\x00\x09\xea\x2e\x00\x1c\x92\xd1\x00\xeb\x1d\xfe\x00\x29\xb1\x1c\x00\xe8\x3e\xa7\x00\xf5\x35\x82\x00\x44\xbb\x2e\x00\x9c\xe9\x84\x00\xb4\x26\x70\x00\x41\x7e\x5f\x00\xd6\x91\x39\x00\x53\x83\x39\x00\x9c\xf4\x39\x00\x8b\x5f\x84\x00\x28\xf9\xbd\x00\xf8\x1f\x3b\x00\xde\xff\x97\x00\x0f\x98\x05\x00\x11\x2f\xef\x00\x0a\x5a\x8b\x00\x6d\x1f\x6d\x00\xcf\x7e\x36\x00\x09\xcb\x27\x00\x46\x4f\xb7\x00\x9e\x66\x3f\x00\x2d\xea\x5f\x00\xba\x27\x75\x00\xe5\xeb\xc7\x00\x3d\x7b\xf1\x00\xf7\x39\x07\x00\x92\x52\x8a\x00\xfb\x6b\xea\x00\x1f\xb1\x5f\x00\x08\x5d\x8d\x00\x30\x03\x56\x00\x7b\xfc\x46\x00\xf0\xab\x6b\x00\x20\xbc\xcf\x00\x36\xf4\x9a\x00\xe3\xa9\x1d\x00\x5e\x61\x91\x00\x08\x1b\xe6\x00\x85\x99\x65\x00\xa0\x14\x5f\x00\x8d\x40\x68\x00\x80\xd8\xff\x00\x27\x73\x4d\x00\x06\x06\x31\x00\xca\x56\x15\x00\xc9\xa8\x73\x00\x7b\xe2\x60\x00\x6b\x8c\xc0\x00"
-
-
-fn color_chunk(i: u32) -> u64:
-	if i>=66: return 0
-	return as_u64(COLOR_TWO_OVER_PI.read_u32_le(i*4))
-
-// Direct construction of the needed convolution window. An integer
-// accumulator holds three products of two 24-bit digits plus carry.
-
-record ColorAnglePart:
+record BaseMathAnglePart:
 	top: u32
 	n: u32
 	neg: bool
 
 
-fn color_distill(x,y,z: u64,base,length: u32,q0: i32,edit iq: FixedArray[u32,20]) -> ColorAnglePart:
+record BaseMathTriple:
+	x: f64
+	y: f64
+	z: f64
+
+// libm 0.2.16 atan2 and trigonometric kernels. See libm-LICENSE.txt.
+
+const BASE_M_TWO_OVER_PI: Slice[u8]=b"\x83\xf9\xa2\x00\x44\x4e\x6e\x00\xfc\x29\x15\x00\xd1\x57\x27\x00\xdd\x34\xf5\x00\x62\xdb\xc0\x00\x3c\x99\x95\x00\x41\x90\x43\x00\x63\x51\xfe\x00\xbb\xde\xab\x00\xb7\x61\xc5\x00\x3a\x6e\x24\x00\xd2\x4d\x42\x00\x49\x06\xe0\x00\x09\xea\x2e\x00\x1c\x92\xd1\x00\xeb\x1d\xfe\x00\x29\xb1\x1c\x00\xe8\x3e\xa7\x00\xf5\x35\x82\x00\x44\xbb\x2e\x00\x9c\xe9\x84\x00\xb4\x26\x70\x00\x41\x7e\x5f\x00\xd6\x91\x39\x00\x53\x83\x39\x00\x9c\xf4\x39\x00\x8b\x5f\x84\x00\x28\xf9\xbd\x00\xf8\x1f\x3b\x00\xde\xff\x97\x00\x0f\x98\x05\x00\x11\x2f\xef\x00\x0a\x5a\x8b\x00\x6d\x1f\x6d\x00\xcf\x7e\x36\x00\x09\xcb\x27\x00\x46\x4f\xb7\x00\x9e\x66\x3f\x00\x2d\xea\x5f\x00\xba\x27\x75\x00\xe5\xeb\xc7\x00\x3d\x7b\xf1\x00\xf7\x39\x07\x00\x92\x52\x8a\x00\xfb\x6b\xea\x00\x1f\xb1\x5f\x00\x08\x5d\x8d\x00\x30\x03\x56\x00\x7b\xfc\x46\x00\xf0\xab\x6b\x00\x20\xbc\xcf\x00\x36\xf4\x9a\x00\xe3\xa9\x1d\x00\x5e\x61\x91\x00\x08\x1b\xe6\x00\x85\x99\x65\x00\xa0\x14\x5f\x00\x8d\x40\x68\x00\x80\xd8\xff\x00\x27\x73\x4d\x00\x06\x06\x31\x00\xca\x56\x15\x00\xc9\xa8\x73\x00\x7b\xe2\x60\x00\x6b\x8c\xc0\x00"
+
+
+fn base_m_chunk(i: u32) -> u64:
+	if i>=66: return 0
+	return as_u64(BASE_M_TWO_OVER_PI.read_u32_le(i*4))
+
+// Direct construction of the needed convolution window. An integer
+// accumulator holds three products of two 24-bit digits plus carry.
+
+fn base_m_distill(x,y,z: u32,base,length: u32,q0: i32,edit iq: FixedArray[u32,20]) -> BaseMathAnglePart:
 	var n=0
 	var neg=false
 	var count=length
@@ -707,7 +791,7 @@ fn color_distill(x,y,z: u64,base,length: u32,q0: i32,edit iq: FixedArray[u32,20]
 	let limit=count+1
 	for i in 0..<limit:
 		let j=base+count-i
-		let term=x*color_chunk(j)+y*color_chunk(j-%1)+z*color_chunk(j-%2)+carry
+		let term=as_u64(x)*%base_m_chunk(j)+as_u64(y)*%base_m_chunk(j-%1)+as_u64(z)*%base_m_chunk(j-%2)+carry
 		if i==count:
 			carry=term
 			break
@@ -737,10 +821,10 @@ fn color_distill(x,y,z: u64,base,length: u32,q0: i32,edit iq: FixedArray[u32,20]
 		iq[count]=top
 		count=count+1
 		top=0
-	return ColorAnglePart(top:,n:,neg:)
+	return BaseMathAnglePart(top:,n:,neg:)
 
 
-fn color_leading(iq: FixedArray[u32,20],count: u32) -> u32:
+fn base_m_leading(iq: FixedArray[u32,20],count: u32) -> u32:
 	var leading=count
 	for k in 0..<count:
 		if iq[leading-1]!=0: break
@@ -748,7 +832,7 @@ fn color_leading(iq: FixedArray[u32,20],count: u32) -> u32:
 	return leading
 
 
-fn color_angle_term(q: FixedArray[f64,20],pp: FixedArray[f64,5],i,j: u32) -> f64:
+fn base_m_angle_term(q: FixedArray[f64,20],pp: FixedArray[f64,5],i,j: u32) -> f64:
 	var part=0.0
 	for k in 0..<5:
 		if k>j: break
@@ -756,7 +840,7 @@ fn color_angle_term(q: FixedArray[f64,20],pp: FixedArray[f64,5],i,j: u32) -> f64
 	return part
 
 
-fn color_compress(iq: FixedArray[u32,20],size,n: u32,neg: bool,q0: i32) -> ColorReduced:
+fn base_m_compress(iq: FixedArray[u32,20],size,n: u32,neg: bool,q0: i32) -> BaseMathReduced:
 	var pp: FixedArray[f64,5]=fixed_new()
 	pp[0]=1.570796251296997
 	pp[1]=7.549789415861596e-8
@@ -766,23 +850,23 @@ fn color_compress(iq: FixedArray[u32,20],size,n: u32,neg: bool,q0: i32) -> Color
 	var q: FixedArray[f64,20]=fixed_new()
 	var fq: FixedArray[f64,20]=fixed_new()
 	let count=size-1
-	var scale=color_scale(v: 1.0,n: q0)
+	var scale=base_m_ldexp(x: 1.0,k: q0)
 	for j in 0..<size:
 		let i=count-j
 		q[i]=scale*i64_to_f64(as_i64(iq[i]))
 		scale=scale/16777216.0
-		fq[j]=color_angle_term(q:,pp:,i:,j:)
+		fq[j]=base_m_angle_term(q:,pp:,i:,j:)
 	var hi=0.0
 	for j in 0..<size:
 		hi=hi+fq[count-j]
 	var lo=fq[0]-hi
 	for j in 1..<size:
 		lo=lo+fq[j]
-	if neg: return ColorReduced(r: -hi,tail: -lo,quadrant: n&3)
-	return ColorReduced(r: hi,tail: lo,quadrant: n&3)
+	if neg: return BaseMathReduced(r: -hi,tail: -lo,quadrant: n&3)
+	return BaseMathReduced(r: hi,tail: lo,quadrant: n&3)
 
 
-fn color_large_angle(a: f64) -> ColorReduced:
+fn base_m_large_angle(a: f64) -> BaseMathReduced:
 	let bits=f64_to_bits(a)
 	let m=(bits&0xfffffffffffff)|0x10000000000000
 	let x=m>>29
@@ -797,7 +881,7 @@ fn color_large_angle(a: f64) -> ColorReduced:
 	var n=0
 	var neg=false
 	for pass in 0..<12:
-		let part=color_distill(x:,y:,z:,base:,length: count,q0:,edit iq:)
+		let part=base_m_distill(x: as_u32(x),y: as_u32(y),z: as_u32(z),base:,length: count,q0:,edit iq:)
 		let top=part.top
 		n=part.n
 		neg=part.neg
@@ -810,17 +894,17 @@ fn color_large_angle(a: f64) -> ColorReduced:
 			break
 		// Cancellation needs another chunk until at least four
 		// consecutive positions follow the leading nonzero chunk.
-		let leading=color_leading(iq:,count:)
+		let leading=base_m_leading(iq:,count:)
 		if leading>4:
 			q0=q0-24*as_i32(count+1-leading)
 			count=leading-1
 			break
 		count=count+1
-	return color_compress(iq:,size: count+1,n:,neg:,q0:)
+	return base_m_compress(iq:,size: count+1,n:,neg:,q0:)
 
 
-fn color_reduce(a: f64,ix: u32) -> ColorReduced:
-	if ix>=0x413921fb: return color_large_angle(a)
+fn base_m_reduce(a: f64,ix: u32) -> BaseMathReduced:
+	if ix>=0x413921fb: return base_m_large_angle(a)
 	var f=(a*0.6366197723675814+6755399441055744.0)-6755399441055744.0
 	var medium=true
 	if ix<=0x400f6a7a and (ix&0xfffff)!=0x921fb:
@@ -835,27 +919,27 @@ fn color_reduce(a: f64,ix: u32) -> ColorReduced:
 	var w=f*6.077100506506192e-11
 	var hi=r-w
 	let ex=ix>>20
-	if medium and ex>16+(as_u32(f64_to_bits(color_magnitude(hi))>>52)):
+	if medium and ex>16+(as_u32(f64_to_bits(base_m_abs(hi))>>52)):
 		let t=r
 		w=f*6.077100506303966e-11
 		r=t-w
 		w=f*2.0222662487959506e-21-((t-r)-w)
 		hi=r-w
-		if ex>49+(as_u32(f64_to_bits(color_magnitude(hi))>>52)):
+		if ex>49+(as_u32(f64_to_bits(base_m_abs(hi))>>52)):
 			let u=r
 			w=f*2.0222662487111665e-21
 			r=u-w
 			w=f*8.4784276603689e-32-((u-r)-w)
 			hi=r-w
-	return ColorReduced(r: hi,tail: (r-hi)-w,quadrant: as_u32(f64_to_i32_sat(f))&3)
+	return BaseMathReduced(r: hi,tail: (r-hi)-w,quadrant: as_u32(f64_to_i32_sat(f))&3)
 
 
-fn color_sincos(v: f64) -> ColorTriple:
-	let a=color_magnitude(v)
+fn base_m_sincos(v: f64) -> BaseMathTriple:
+	let a=base_m_abs(v)
 	let ix=as_u32(f64_to_bits(a)>>32)
-	if ix>=0x7ff00000: return ColorTriple(x: v-v,y: v-v,z: 0.0)
-	var arg=ColorReduced(r: a,tail: 0.0,quadrant: 0)
-	if ix>0x3fe921fb: arg=color_reduce(a:,ix:)
+	if ix>=0x7ff00000: return BaseMathTriple(x: v-v,y: v-v,z: 0.0)
+	var arg=BaseMathReduced(r: a,tail: 0.0,quadrant: 0)
+	if ix>0x3fe921fb: arg=base_m_reduce(a:,ix:)
 	let x=arg.r
 	let y=arg.tail
 	let z=x*x
@@ -865,7 +949,7 @@ fn color_sincos(v: f64) -> ColorTriple:
 	let p=z*x
 	var sine=x-((z*(0.5*y-p*sr)-y)-p*s1)
 	if ix<=0x3fe921fb: sine=x+p*(s1+z*sr)
-	if ix<0x3e500000: sine=x
+	if ix<0x3e46a09e: sine=x
 	let cr=z*(0.0416666666666666+z*( -0.001388888888887411+z*2.480158728947673e-5))+w*w*( -2.7557314351390663e-7+z*(2.087572321298175e-9-z*1.1359647557788195e-11))
 	let hz=0.5*z
 	let h=1.0-hz
@@ -882,8 +966,10 @@ fn color_sincos(v: f64) -> ColorTriple:
 	if arg.quadrant==3:
 		c=sine
 		s= -cosine
-	if color_sign_of(v)!=0: s= -s
-	return ColorTriple(x: c,y: s,z: 0.0)
+	if (f64_to_bits(v)>>63)!=0: s= -s
+	return BaseMathTriple(x: c,y: s,z: 0.0)
+
+// libm asin and acos share this rational approximation.
 
 const MOTION_NONE: u32=4294967295
 
@@ -1076,70 +1162,20 @@ fn motion_easing_validate(c: MotionCurve, stops: Slice[f64]) -> u32:
 	return 0
 
 
-const MOTION_LN2_HIGH: f64=0.6931471803691238
-
-const MOTION_LN2_LOW: f64=1.9082149292705877e-10
-
-
-fn motion_log_scale(x: f64, hi: u32) -> i32:
-	if hi<=0x3fd62e42: return 0
-	if hi<0x3ff0a2b2:
-		if x<0.0: return -1
-		return 1
-	var half=0.5
-	if x<0.0: half= -0.5
-	return f64_to_i32_sat(1.4426950408889634*x+half)
-
-
 fn motion_math_exp(x: f64) -> f64:
-	if x!=x: return x
-	if x>709.782712893384: return f64_from_bits(0x7ff0000000000000)
-	if x< -745.1332191019411: return 0.0
-	let bits=as_u32(f64_to_bits(color_magnitude(x))>>32)
-	if bits<=0x3e300000: return 1.0+x
-	let k=motion_log_scale(x:, hi: bits)
-	let f=i64_to_f64(as_i64(k))
-	let hi=x-f*MOTION_LN2_HIGH
-	let lo=f*MOTION_LN2_LOW
-	let r=hi-lo
-	let c=color_exp_polynomial(r)
-	return color_scale(v: 1.0+(r*c/(2.0-c)-lo+hi), n: k)
+	return f64_from_bits(base_exp(f64_to_bits(x)))
 
 
 fn motion_math_expm1(x: f64) -> f64:
-	let bits=as_u32(f64_to_bits(color_magnitude(x))>>32)
-	if bits>=0x4043687a:
-		if x!=x: return x
-		if x<0.0: return -1.0
-		if x>709.782712893384: return f64_from_bits(0x7ff0000000000000)
-	if bits<0x3c900000: return x
-	let k=motion_log_scale(x:, hi: bits)
-	let f=i64_to_f64(as_i64(k))
-	let hi=x-f*MOTION_LN2_HIGH
-	let lo=f*MOTION_LN2_LOW
-	let r=hi-lo
-	let c=(hi-r)-lo
-	let half=0.5*r
-	let h=r*half
-	let q4=4.008217827329362e-6+h*( -2.0109921818362437e-7)
-	let q2=0.0015873015872548146+h*( -0.0000793650757867488+h*q4)
-	let q=1.0+h*( -0.03333333333333313+h*q2)
-	let t=3.0-q*half
-	let e=h*((q-t)/(6.0-r*t))
-	if k==0: return r-(r*e-h)
-	let delta=r*(e-c)-c-h
-	if k== -1: return 0.5*(r-delta)-0.5
-	if k==1:
-		if r< -0.25: return -2.0*(delta-(r+0.5))
-		return 1.0+2.0*(r-delta)
-	let scale=f64_from_bits(as_u64(1023+k)<<52)
-	if k<0 or k>56:
-		let y=r-delta+1.0
-		if k==1024: return y*2.0*f64_from_bits(0x7fe0000000000000)-1.0
-		return y*scale-1.0
-	let inverse=f64_from_bits(as_u64(1023-k)<<52)
-	if k<20: return (r-delta+(1.0-inverse))*scale
-	return (r-(delta+inverse)+1.0)*scale
+	return f64_from_bits(base_expm1(f64_to_bits(x)))
+
+
+fn motion_math_sin(x: f64) -> f64:
+	return f64_from_bits(base_sin(f64_to_bits(x)))
+
+
+fn motion_math_cos(x: f64) -> f64:
+	return f64_from_bits(base_cos(f64_to_bits(x)))
 
 
 const MOTION_SPRING_REST_THRESHOLD: f64=0.001
@@ -1155,38 +1191,5 @@ fn motion_spring_config_default() -> MotionSpringConfig:
 
 fn motion_spring_sample_at_rest(s: MotionSpringSample) -> bool:
 	return motion_magnitude(s.displacement)<MOTION_SPRING_REST_THRESHOLD and motion_magnitude(s.velocity)<MOTION_SPRING_REST_THRESHOLD
-
-
-fn motion_osc_validate(k,d,m,alpha,squared,discriminant: f64) -> u32:
-	facets no_gc
-	if not motion_finite(x: k): return 1
-	if not motion_finite(x: d): return 2
-	if not motion_finite(x: m): return 3
-	if k<=0.0: return 4
-	if d<0.0: return 5
-	if m<=0.0: return 6
-	if not motion_finite(x: alpha) or not motion_finite(x: squared) or not motion_finite(x: discriminant): return 7
-	return 0
-
-
-fn motion_spring_coefficients(stiffness,damping,mass: f64) -> MotionSpringCurve:
-	facets no_gc
-	certify no_alloc, no_trap
-	let alpha=damping/(2.0*mass)
-	let squared=stiffness/mass
-	let disc=alpha*alpha-squared
-	let eps=squared*0.000000000001
-	let error=motion_osc_validate(k: stiffness,d: damping,m: mass,alpha:,squared:,discriminant: disc)
-	if disc< -eps:
-		return MotionSpringCurve(alpha:,squared:,r1: f64_sqrt(-disc),r2: 0.0,stable: 0.0,regime: 0,error:)
-	if motion_magnitude(x: disc)<=eps:
-		return MotionSpringCurve(alpha:,squared:,r1: 0.0,r2: 0.0,stable: 0.0,regime: 1,error:)
-	let root=f64_sqrt(disc)
-	return MotionSpringCurve(alpha:,squared:,r1: -alpha+root,r2: -alpha-root,stable: -squared/(alpha+root),regime: 2,error:)
-
-
-fn motion_osc_result(x,v: f64) -> MotionSpringAxis:
-	facets no_gc
-	return MotionSpringAxis(position: x,speed: v,retry: 0)
 
 

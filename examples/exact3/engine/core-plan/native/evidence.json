@@ -1,28 +1,54 @@
 {
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "tools": {
-    "LASER": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
-    "LASER_LEAN_CHECK": "687ec7527ea977e874becf9d7aa3f01c99f04f31a58405a5c9040fcfdbdb5da5"
+    "LASER": "8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa",
+    "LASER_LEAN_CHECK": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea"
   },
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rungs": {
     "1": [
       {
+        "command": "python3 -B ../../../base/refresh.py vendor/base",
+        "cwd": "$PORT",
+        "exit": 0,
+        "snapshots": [
+          "$PORT/vendor/base/ascii.lsrk\t005,006",
+          "$PORT/vendor/base/fields.lsrk\t003,004,005,006",
+          "$PORT/vendor/base/libm/binary.lsrk\t005,006",
+          "$PORT/vendor/base/libm/cube.lsrk\t005,006",
+          "$PORT/vendor/base/libm/elementary.lsrk\t005,006",
+          "$PORT/vendor/base/libm/fused.lsrk\t005,006",
+          "$PORT/vendor/base/libm/integral.lsrk\t005,006",
+          "$PORT/vendor/base/libm/libm-LICENSE.txt\t005,006",
+          "$PORT/vendor/base/libm/logarithm.lsrk\t005,006",
+          "$PORT/vendor/base/libm/power.lsrk\t005,006",
+          "$PORT/vendor/base/libm/remainder.lsrk\t005,006",
+          "$PORT/vendor/base/libm/roots.lsrk\t005,006",
+          "$PORT/vendor/base/libm/selection.lsrk\t005,006",
+          "$PORT/vendor/base/libm/single.lsrk\t005,006",
+          "$PORT/vendor/base/libm/trig.lsrk\t005,006",
+          "$PORT/vendor/base/number.lsrk\t006",
+          "$PORT/vendor/base/radix.lsrk\t006",
+          "$PORT/vendor/base/text.lsrk\t005,006",
+          "$PORT/vendor/base: 18 files match 006, copied 0"
+        ]
+      },
+      {
         "command": "$LASER build native.lsrk --release --lean --emit-abi native --static-lib native/libnative.a",
         "cwd": "$BUILD",
         "exit": 0,
-        "source_sha256": "67b0f57dad890f3570e313c1fca8dda6a698762cf44be7a574dba96a53d2046c",
-        "approved": 920,
-        "residual": 729
+        "source_sha256": "ba405f77d057fd8537f9f2d15a4120126d7639e5c5f98508fec7d7501f2f6329",
+        "approved": 956,
+        "residual": 713
       },
       {
         "command": "$LASER verify native_suite.lsrk --lean",
         "cwd": "$BUILD",
         "exit": 0,
-        "approved": 1960,
-        "residual": 779
+        "approved": 2162,
+        "residual": 798
       },
       {
         "command": "$LASER build native_suite.lsrk --target=wasm32 --release --lean -o native.wasm --wasm-ld-arg -zstack-size=1048576",
@@ -57,8 +83,8 @@
         "command": "./scan_policies",
         "cwd": "$BUILD",
         "exit": 0,
-        "vectors": 314,
-        "sha256": "af66163cea9afa35813308bece8b1095f7edf88049bc203c362678dddf091b3c"
+        "vectors": 332,
+        "sha256": "479754beb2ef45d7eacd91967a6588771eb26ce7cc9adaaa1aa4b4cfe1780cb0"
       },
       {
         "command": "rustc --edition=2024 @paths.args --extern exact_core_plan=$CARGO_TARGET_DIR/debug/build/exact-core-plan/56af1a04e1b18a83/out/libexact_core_plan-56af1a04e1b18a83.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/500f478970f85ad6/out/libexact_plan-500f478970f85ad6.rlib --extern contract=$CARGO_TARGET_DIR/debug/build/contract/e363447dfc847c1f/out/libcontract-e363447dfc847c1f.rlib --extern exact_core_link=$CARGO_TARGET_DIR/debug/build/exact-core-link/4b18977f559dca76/out/libexact_core_link-4b18977f559dca76.rlib $PORT/oracle/fixtures.rs -o scan_fixtures",
@@ -85,6 +111,41 @@
         "sha256": "90a90db7c39f48423d73020bee5675e34242c8ebef33a5a1c7d89cc89b944080"
       },
       {
+        "command": "rustc --edition=2024 -O @paths.args --extern libm=$CARGO_TARGET_DIR/debug/build/libm/2c51d08dbc82c1be/out/liblibm-2c51d08dbc82c1be.rlib -Lnative=native -lstatic=native math.rs",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "./math",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "seed": "6a09e667f3bcc909",
+        "passed": 400064,
+        "tests": 400064,
+        "platform": {
+          "exp": {
+            "samples": 100016,
+            "different": 3820,
+            "max_ulp": 1
+          },
+          "expm1": {
+            "samples": 100016,
+            "different": 18,
+            "max_ulp": 1
+          },
+          "sin": {
+            "samples": 100016,
+            "different": 2318,
+            "max_ulp": 1
+          },
+          "cos": {
+            "samples": 100016,
+            "different": 2272,
+            "max_ulp": 1
+          }
+        }
+      },
+      {
         "command": "rustc --edition=2021 -Lnative=native -lstatic=native config.rs",
         "cwd": "$BUILD",
         "exit": 0
@@ -93,7 +154,7 @@
         "command": "./config",
         "cwd": "$BUILD",
         "exit": 0,
-        "descriptors": 256
+        "descriptors": 512
       },
       {
         "command": "rustc --edition=2021 --crate-name probe @paths.args --extern=exact_core=$CARGO_TARGET_DIR/debug/build/exact-core/14b2521375f745f3/out/libexact_core-14b2521375f745f3.rlib --extern=exact_core_data=$CARGO_TARGET_DIR/debug/build/exact-core-data/2a92e3cce6ae8ff9/out/libexact_core_data-2a92e3cce6ae8ff9.rlib --extern=exact_core_eval=$CARGO_TARGET_DIR/debug/build/exact-core-eval/db5f68d4bd3c7058/out/libexact_core_eval-db5f68d4bd3c7058.rlib --extern=exact_core_regions=$CARGO_TARGET_DIR/debug/build/exact-core-regions/c8a6d33023ee051f/out/libexact_core_regions-c8a6d33023ee051f.rlib --extern=exact_motion=$CARGO_TARGET_DIR/debug/build/exact-motion/15998a8d41fa9630/out/libexact_motion-15998a8d41fa9630.rlib --extern=exact_num=$CARGO_TARGET_DIR/debug/build/exact-num/9653395620231365/out/libexact_num-9653395620231365.rlib --extern=exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/500f478970f85ad6/out/libexact_plan-500f478970f85ad6.rlib --extern=exact_scene=$CARGO_TARGET_DIR/debug/build/exact-scene/da29f42f98146c4c/out/libexact_scene-da29f42f98146c4c.rlib --extern=exact_schema=$CARGO_TARGET_DIR/debug/build/exact-schema/cceda321ee8286c9/out/libexact_schema-cceda321ee8286c9.rlib --extern=libm=$CARGO_TARGET_DIR/debug/build/libm/2c51d08dbc82c1be/out/liblibm-2c51d08dbc82c1be.rlib $BUILD/engine/core-plan/src/lib.rs -o reference",
@@ -336,6 +397,57 @@
         "refused": true
       },
       {
+        "command": "rustc --edition=2021 --crate-name probe @paths.args --cfg exact_core_no_std --extern=exact_core=$CARGO_TARGET_DIR/debug/build/exact-core/14b2521375f745f3/out/libexact_core-14b2521375f745f3.rlib --extern=exact_core_data=$CARGO_TARGET_DIR/debug/build/exact-core-data/2a92e3cce6ae8ff9/out/libexact_core_data-2a92e3cce6ae8ff9.rlib --extern=exact_core_eval=$CARGO_TARGET_DIR/debug/build/exact-core-eval/db5f68d4bd3c7058/out/libexact_core_eval-db5f68d4bd3c7058.rlib --extern=exact_core_regions=$CARGO_TARGET_DIR/debug/build/exact-core-regions/c8a6d33023ee051f/out/libexact_core_regions-c8a6d33023ee051f.rlib --extern=exact_motion=$CARGO_TARGET_DIR/debug/build/exact-motion/15998a8d41fa9630/out/libexact_motion-15998a8d41fa9630.rlib --extern=exact_num=$CARGO_TARGET_DIR/debug/build/exact-num/9653395620231365/out/libexact_num-9653395620231365.rlib --extern=exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/500f478970f85ad6/out/libexact_plan-500f478970f85ad6.rlib --extern=exact_scene=$CARGO_TARGET_DIR/debug/build/exact-scene/da29f42f98146c4c/out/libexact_scene-da29f42f98146c4c.rlib --extern=exact_schema=$CARGO_TARGET_DIR/debug/build/exact-schema/cceda321ee8286c9/out/libexact_schema-cceda321ee8286c9.rlib --extern=libm=$CARGO_TARGET_DIR/debug/build/libm/2c51d08dbc82c1be/out/liblibm-2c51d08dbc82c1be.rlib $BUILD/no_std/engine/core-plan/src/lib.rs -o reference",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "./reference",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 --crate-name probe @paths.args --cfg exact_core_no_std --extern=exact_core=$CARGO_TARGET_DIR/debug/build/exact-core/14b2521375f745f3/out/libexact_core-14b2521375f745f3.rlib --extern=exact_core_data=$CARGO_TARGET_DIR/debug/build/exact-core-data/2a92e3cce6ae8ff9/out/libexact_core_data-2a92e3cce6ae8ff9.rlib --extern=exact_core_eval=$CARGO_TARGET_DIR/debug/build/exact-core-eval/db5f68d4bd3c7058/out/libexact_core_eval-db5f68d4bd3c7058.rlib --extern=exact_core_regions=$CARGO_TARGET_DIR/debug/build/exact-core-regions/c8a6d33023ee051f/out/libexact_core_regions-c8a6d33023ee051f.rlib --extern=exact_motion=$CARGO_TARGET_DIR/debug/build/exact-motion/15998a8d41fa9630/out/libexact_motion-15998a8d41fa9630.rlib --extern=exact_num=$CARGO_TARGET_DIR/debug/build/exact-num/9653395620231365/out/libexact_num-9653395620231365.rlib --extern=exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/500f478970f85ad6/out/libexact_plan-500f478970f85ad6.rlib --extern=exact_scene=$CARGO_TARGET_DIR/debug/build/exact-scene/da29f42f98146c4c/out/libexact_scene-da29f42f98146c4c.rlib --extern=exact_schema=$CARGO_TARGET_DIR/debug/build/exact-schema/cceda321ee8286c9/out/libexact_schema-cceda321ee8286c9.rlib --extern=libm=$CARGO_TARGET_DIR/debug/build/libm/2c51d08dbc82c1be/out/liblibm-2c51d08dbc82c1be.rlib $BUILD/no_std/engine/core-plan/src/lib.rs --cfg probe_adapter -Lnative=native -lstatic=native -o adapter_probe",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "./adapter_probe",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "configuration": "no_std",
+        "passed": 4,
+        "tests": 4
+      },
+      {
+        "command": "./adapter_probe handlers",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "no_std_bypass_handlers",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe host",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "no_std_bypass_host",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe native",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "no_std_bypass_native",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe no_scene",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "no_std_bypass_no_scene",
+        "refused": true
+      },
+      {
         "command": "rustc --edition=2024 --cfg exact_native -O @paths.args --extern exact_core_plan=$CARGO_TARGET_DIR/debug/build/exact-core-plan/56af1a04e1b18a83/out/libexact_core_plan-56af1a04e1b18a83.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/500f478970f85ad6/out/libexact_plan-500f478970f85ad6.rlib --extern exact_schema=$CARGO_TARGET_DIR/debug/build/exact-schema/cceda321ee8286c9/out/libexact_schema-cceda321ee8286c9.rlib -Lnative=native -lstatic=native generate.rs",
         "cwd": "$BUILD",
         "exit": 0
@@ -347,6 +459,13 @@
         "seed": "607a8d44",
         "passed": 1000000,
         "tests": 1000000,
+        "map_k_us_1000": 321,
+        "map_rust_us_1000": 237,
+        "map_k_us_4000": 966,
+        "map_rust_us_4000": 792,
+        "map_k_us_20000": 8088,
+        "map_rust_us_20000": 5899,
+        "map_lookups": 51764,
         "unicode": 1112064,
         "generated": 1000000,
         "invalid_utf8": 734,
@@ -693,20 +812,20 @@
         "command": "$LASER test native_suite.lsrk",
         "cwd": "$BUILD",
         "exit": 0,
-        "vectors": 522,
-        "passed": 87,
-        "tests": 87
+        "vectors": 540,
+        "passed": 95,
+        "tests": 95
       },
       {
-        "command": "node $PORT/oracle/wasm.js native.wasm 87",
+        "command": "node $PORT/oracle/wasm.js native.wasm 95",
         "cwd": "$BUILD",
         "exit": 0,
-        "vectors": 522,
-        "tests": 87
+        "vectors": 540,
+        "tests": 95
       },
       {
         "command": "$LASER test fault.lsrk",
-        "cwd": "$BUILD",
+        "cwd": "$BUILD/fault_separator",
         "exit": 1,
         "mutation": "separator",
         "passed": 5,
@@ -715,7 +834,7 @@
       },
       {
         "command": "$LASER test fault.lsrk",
-        "cwd": "$BUILD",
+        "cwd": "$BUILD/fault_window",
         "exit": 1,
         "mutation": "window",
         "passed": 2,
@@ -724,7 +843,7 @@
       },
       {
         "command": "$LASER test fault.lsrk",
-        "cwd": "$BUILD",
+        "cwd": "$BUILD/fault_role",
         "exit": 1,
         "mutation": "role",
         "passed": 15,
@@ -733,7 +852,7 @@
       },
       {
         "command": "$LASER test fault.lsrk",
-        "cwd": "$BUILD",
+        "cwd": "$BUILD/fault_popover",
         "exit": 1,
         "mutation": "popover",
         "passed": 15,
@@ -742,7 +861,7 @@
       },
       {
         "command": "$LASER test fault.lsrk",
-        "cwd": "$BUILD",
+        "cwd": "$BUILD/fault_action",
         "exit": 1,
         "mutation": "action",
         "passed": 15,
@@ -751,7 +870,7 @@
       },
       {
         "command": "$LASER test fault.lsrk",
-        "cwd": "$BUILD",
+        "cwd": "$BUILD/fault_root",
         "exit": 1,
         "mutation": "root",
         "passed": 14,
@@ -760,7 +879,7 @@
       },
       {
         "command": "$LASER test fault.lsrk",
-        "cwd": "$BUILD",
+        "cwd": "$BUILD/fault_close",
         "exit": 1,
         "mutation": "close",
         "passed": 14,
@@ -769,25 +888,52 @@
       },
       {
         "command": "$LASER test fault.lsrk",
-        "cwd": "$BUILD",
+        "cwd": "$BUILD/fault_axes",
         "exit": 1,
-        "mutation": "minimum",
+        "mutation": "axes",
         "passed": 2,
         "tests": 3,
         "refused": true
       },
       {
         "command": "$LASER test fault.lsrk",
-        "cwd": "$BUILD",
+        "cwd": "$BUILD/fault_round_neg",
         "exit": 1,
-        "mutation": "reserve",
+        "mutation": "round_neg",
         "passed": 2,
         "tests": 3,
         "refused": true
       },
       {
         "command": "$LASER test fault.lsrk",
-        "cwd": "$BUILD",
+        "cwd": "$BUILD/fault_product",
+        "exit": 1,
+        "mutation": "product",
+        "passed": 2,
+        "tests": 3,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD/fault_points_max",
+        "exit": 1,
+        "mutation": "points_max",
+        "passed": 2,
+        "tests": 3,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD/fault_calc_max",
+        "exit": 1,
+        "mutation": "calc_max",
+        "passed": 2,
+        "tests": 3,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD/fault_snap",
         "exit": 1,
         "mutation": "snap",
         "passed": 2,
@@ -796,7 +942,7 @@
       },
       {
         "command": "$LASER test fault.lsrk",
-        "cwd": "$BUILD",
+        "cwd": "$BUILD/fault_clamp",
         "exit": 1,
         "mutation": "clamp",
         "passed": 2,
@@ -805,7 +951,7 @@
       },
       {
         "command": "$LASER test fault.lsrk",
-        "cwd": "$BUILD",
+        "cwd": "$BUILD/fault_dispatch",
         "exit": 1,
         "mutation": "dispatch",
         "passed": 2,
@@ -814,7 +960,7 @@
       },
       {
         "command": "$LASER test fault.lsrk",
-        "cwd": "$BUILD",
+        "cwd": "$BUILD/fault_bad_kind",
         "exit": 1,
         "mutation": "bad_kind",
         "passed": 2,
@@ -823,209 +969,317 @@
       },
       {
         "command": "$LASER test fault.lsrk",
-        "cwd": "$BUILD",
+        "cwd": "$BUILD/fault_minimum",
+        "exit": 1,
+        "mutation": "minimum",
+        "passed": 14,
+        "tests": 15,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD/fault_split_order",
+        "exit": 1,
+        "mutation": "split_order",
+        "passed": 14,
+        "tests": 15,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD/fault_split",
+        "exit": 1,
+        "mutation": "split",
+        "passed": 11,
+        "tests": 15,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD/fault_prefix",
+        "exit": 1,
+        "mutation": "prefix",
+        "passed": 14,
+        "tests": 15,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD/fault_sheet_mask",
+        "exit": 1,
+        "mutation": "sheet_mask",
+        "passed": 14,
+        "tests": 15,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD/fault_content",
         "exit": 1,
         "mutation": "content",
-        "passed": 10,
-        "tests": 12,
+        "passed": 13,
+        "tests": 15,
         "refused": true
       },
       {
         "command": "$LASER test fault.lsrk",
-        "cwd": "$BUILD",
+        "cwd": "$BUILD/fault_dialog",
         "exit": 1,
         "mutation": "dialog",
-        "passed": 11,
-        "tests": 12,
+        "passed": 14,
+        "tests": 15,
         "refused": true
       },
       {
         "command": "$LASER test fault.lsrk",
-        "cwd": "$BUILD",
+        "cwd": "$BUILD/fault_absent_reader",
         "exit": 1,
         "mutation": "absent_reader",
-        "passed": 11,
-        "tests": 12,
+        "passed": 14,
+        "tests": 15,
         "refused": true
       },
       {
         "command": "$LASER test fault.lsrk",
-        "cwd": "$BUILD",
+        "cwd": "$BUILD/fault_publish",
         "exit": 1,
         "mutation": "publish",
-        "passed": 11,
-        "tests": 12,
+        "passed": 14,
+        "tests": 15,
         "refused": true
       },
       {
         "command": "$LASER test fault.lsrk",
-        "cwd": "$BUILD",
+        "cwd": "$BUILD/fault_disabled",
+        "exit": 1,
+        "mutation": "disabled",
+        "passed": 14,
+        "tests": 15,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD/fault_syntax",
         "exit": 1,
         "mutation": "syntax",
-        "passed": 11,
-        "tests": 12,
+        "passed": 14,
+        "tests": 15,
         "refused": true
       },
       {
         "command": "$LASER test fault.lsrk",
-        "cwd": "$BUILD",
+        "cwd": "$BUILD/fault_field",
         "exit": 1,
         "mutation": "field",
-        "passed": 10,
-        "tests": 12,
+        "passed": 13,
+        "tests": 15,
         "refused": true
       },
       {
         "command": "$LASER test fault.lsrk",
-        "cwd": "$BUILD",
+        "cwd": "$BUILD/fault_message_utf8",
         "exit": 1,
-        "mutation": "admit",
-        "passed": 11,
-        "tests": 12,
+        "mutation": "message_utf8",
+        "passed": 14,
+        "tests": 15,
         "refused": true
       },
       {
         "command": "$LASER test fault.lsrk",
-        "cwd": "$BUILD",
+        "cwd": "$BUILD/fault_command",
         "exit": 1,
         "mutation": "command",
-        "passed": 11,
-        "tests": 12,
+        "passed": 14,
+        "tests": 15,
         "refused": true
       },
       {
         "command": "$LASER test fault.lsrk",
-        "cwd": "$BUILD",
+        "cwd": "$BUILD/fault_admit",
+        "exit": 1,
+        "mutation": "admit",
+        "passed": 14,
+        "tests": 15,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD/fault_effect",
         "exit": 1,
         "mutation": "effect",
-        "passed": 11,
-        "tests": 12,
+        "passed": 14,
+        "tests": 15,
         "refused": true
       },
       {
         "command": "$LASER test fault.lsrk",
-        "cwd": "$BUILD",
-        "exit": 1,
-        "mutation": "selection",
-        "passed": 55,
-        "tests": 56,
-        "refused": true
-      },
-      {
-        "command": "$LASER test fault.lsrk",
-        "cwd": "$BUILD",
+        "cwd": "$BUILD/fault_sheet",
         "exit": 1,
         "mutation": "sheet",
-        "passed": 50,
-        "tests": 56,
+        "passed": 55,
+        "tests": 61,
         "refused": true
       },
       {
         "command": "$LASER test fault.lsrk",
-        "cwd": "$BUILD",
+        "cwd": "$BUILD/fault_selection",
         "exit": 1,
-        "mutation": "timing",
-        "passed": 53,
-        "tests": 56,
+        "mutation": "selection",
+        "passed": 60,
+        "tests": 61,
         "refused": true
       },
       {
         "command": "$LASER test fault.lsrk",
-        "cwd": "$BUILD",
+        "cwd": "$BUILD/fault_half_turn",
+        "exit": 1,
+        "mutation": "half_turn",
+        "passed": 60,
+        "tests": 61,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD/fault_delay_overflow",
+        "exit": 1,
+        "mutation": "delay_overflow",
+        "passed": 60,
+        "tests": 61,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD/fault_bezier_y2",
+        "exit": 1,
+        "mutation": "bezier_y2",
+        "passed": 59,
+        "tests": 61,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD/fault_odd_stack",
+        "exit": 1,
+        "mutation": "odd_stack",
+        "passed": 60,
+        "tests": 61,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD/fault_rotation",
         "exit": 1,
         "mutation": "rotation",
-        "passed": 35,
-        "tests": 56,
+        "passed": 39,
+        "tests": 61,
         "refused": true
       },
       {
         "command": "$LASER test fault.lsrk",
-        "cwd": "$BUILD",
+        "cwd": "$BUILD/fault_timing",
+        "exit": 1,
+        "mutation": "timing",
+        "passed": 56,
+        "tests": 61,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD/fault_drag",
         "exit": 1,
         "mutation": "drag",
-        "passed": 42,
-        "tests": 56,
+        "passed": 50,
+        "tests": 61,
         "refused": true
       },
       {
         "command": "$LASER test fault.lsrk",
-        "cwd": "$BUILD",
+        "cwd": "$BUILD/fault_dataset",
         "exit": 1,
         "mutation": "dataset",
-        "passed": 54,
-        "tests": 56,
+        "passed": 58,
+        "tests": 61,
         "refused": true
       },
       {
         "command": "$LASER test fault.lsrk",
-        "cwd": "$BUILD",
+        "cwd": "$BUILD/fault_parent",
         "exit": 1,
         "mutation": "parent",
-        "passed": 55,
-        "tests": 56,
+        "passed": 60,
+        "tests": 61,
         "refused": true
       },
       {
         "command": "$LASER test fault.lsrk",
-        "cwd": "$BUILD",
+        "cwd": "$BUILD/fault_pop",
         "exit": 1,
         "mutation": "pop",
-        "passed": 55,
-        "tests": 56,
+        "passed": 60,
+        "tests": 61,
         "refused": true
       },
       {
         "command": "$LASER test fault.lsrk",
-        "cwd": "$BUILD",
+        "cwd": "$BUILD/fault_flags",
         "exit": 1,
         "mutation": "flags",
-        "passed": 55,
-        "tests": 56,
+        "passed": 60,
+        "tests": 61,
         "refused": true
       },
       {
         "command": "$LASER test fault.lsrk",
-        "cwd": "$BUILD",
+        "cwd": "$BUILD/fault_terminal",
         "exit": 1,
         "mutation": "terminal",
-        "passed": 55,
-        "tests": 56,
+        "passed": 60,
+        "tests": 61,
         "refused": true
       },
       {
         "command": "$LASER test fault.lsrk",
-        "cwd": "$BUILD",
+        "cwd": "$BUILD/fault_request",
         "exit": 1,
         "mutation": "request",
-        "passed": 55,
-        "tests": 56,
+        "passed": 60,
+        "tests": 61,
         "refused": true
       },
       {
         "command": "$LASER test fault.lsrk",
-        "cwd": "$BUILD",
+        "cwd": "$BUILD/fault_next",
         "exit": 1,
         "mutation": "next",
-        "passed": 55,
-        "tests": 56,
+        "passed": 60,
+        "tests": 61,
         "refused": true
       },
       {
         "command": "$LASER test fault.lsrk",
-        "cwd": "$BUILD",
+        "cwd": "$BUILD/fault_declaration_width",
+        "exit": 1,
+        "mutation": "declaration_width",
+        "passed": 60,
+        "tests": 61,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD/fault_reset",
         "exit": 1,
         "mutation": "reset",
-        "passed": 55,
-        "tests": 56,
+        "passed": 60,
+        "tests": 61,
         "refused": true
       },
       {
         "command": "$LASER test fault.lsrk",
-        "cwd": "$BUILD",
+        "cwd": "$BUILD/fault_pan",
         "exit": 1,
         "mutation": "pan",
-        "passed": 40,
-        "tests": 56,
+        "passed": 45,
+        "tests": 61,
         "refused": true
       },
       {
@@ -1072,7 +1326,7 @@
           "apps\t83",
           "plans\t103"
         ],
-        "diagnostic": "thread '<unnamed>' (2049071) panicked at engine/core-plan/tests/census.rs:344:9:\ncensus differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger\nthread 'app_and_declared_fixture_plans' (2049048) panicked at engine/core-plan/tests/census.rs:355:10:\nerror: test failed, to rerun pass `-p exact-core-plan --test census`\nerror: 1 target failed:"
+        "diagnostic": "thread '<unnamed>' (1854033) panicked at engine/core-plan/tests/census.rs:344:9:\ncensus differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger\nthread 'app_and_declared_fixture_plans' (1854029) panicked at engine/core-plan/tests/census.rs:355:10:\nerror: test failed, to rerun pass `-p exact-core-plan --test census`\nerror: 1 target failed:"
       },
       {
         "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan -p exact-core-cost -- --test-threads=2",
@@ -1098,7 +1352,7 @@
           "apps\t83",
           "plans\t103"
         ],
-        "diagnostic": "thread '<unnamed>' (2304682) panicked at engine/core-plan/tests/census.rs:344:9:\ncensus differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger\nthread 'app_and_declared_fixture_plans' (2304681) panicked at engine/core-plan/tests/census.rs:355:10:\nerror: test failed, to rerun pass `-p exact-core-plan --test census`\nerror: 1 target failed:",
+        "diagnostic": "thread '<unnamed>' (2088094) panicked at engine/core-plan/tests/census.rs:344:9:\ncensus differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger\nthread 'app_and_declared_fixture_plans' (2088091) panicked at engine/core-plan/tests/census.rs:355:10:\nerror: test failed, to rerun pass `-p exact-core-plan --test census`\nerror: 1 target failed:",
         "same_outcomes": true
       }
     ]
