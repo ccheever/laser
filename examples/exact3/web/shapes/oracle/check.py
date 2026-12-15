@@ -56,6 +56,10 @@ def replay():
         assert len(bytes.fromhex(w))==int(length)
         counts[op]+=1
         body.append(f'pub fn test_web_shapes_{i}() -> bool:\n\tfacets fuel\n\treturn web_shapes_case(op: {op}, nums: {words(a)}, ends: {words(e)}, text: {literal(bytes.fromhex(t))}, want: {literal(bytes.fromhex(w))})\n')
+    for i,line in enumerate(Path('oracle/refusals.tsv').read_text().splitlines()):
+        op,a,e,code,*raw=line.split('\t')
+        data=literal(bytes.fromhex(raw[0] if raw else ''))
+        body.append(f'pub fn test_web_shapes_refusal_{i}() -> bool:\n\tfacets fuel\n\treturn web_shapes_reject(op: {op}, nums: {words(a)}, ends: {words(e)}, text: {data}, code: {code})\n')
     out.write_text('\n'.join(body))
     result=run(laser,'test',out,'--json','--pilot-fuel','200000000')
     log['tests']=json.loads(result)

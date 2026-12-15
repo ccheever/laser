@@ -34,7 +34,7 @@ fn shapes_extra_arm_vectors() {
                     0,
                     kind,
                     "a",
-                    |_| Ok("id".into()),
+                    |_| if flags==0 {Err("key failed".into())}else{Ok("id".into())},
                     "it",
                     (flags & 2 != 0).then_some("ix"),
                     &arms,

@@ -167,7 +167,7 @@ fn main() {
             );
         }
     }
-    for scenario in 0..6 {
+    for scenario in 0..8 {
         let mut plan = plan::Plan::default();
         let local = plan::Local {
             owner: Some(ArmsId(1)),
@@ -182,6 +182,8 @@ fn main() {
                     .insert((RegionsId(1), RegionsId(7)));
             }
             4 => plan.facts.tx_split = true,
+            6 => plan.facts.release_single_session = true,
+            7 => plan.slots.push(plan::Local{owner:Some(ArmsId(0))}),
             _ => (),
         }
         for kind in [RegionKind::Each, RegionKind::When] {

@@ -4,6 +4,6 @@ web/src/markup-row.rs,589,src,partial,2,rows.lsrk,Projection and row policy. Rus
 web/src/markup.rs,297,src,partial,2,bindings.lsrk markup.lsrk metrics.lsrk,Binding selection and rendering. Rust owns lowering and URL admission
 web/src/shapes.rs,634,src,partial,2,writer.lsrk views.lsrk environment.lsrk shapes.lsrk,Declarations and sharing. Rust owns eligibility and publication tables
 web/src/shapes_tests.rs,326,test,replayed,2,oracle/vectors.tsv,All six cases traced
-web/src/view-arms.rs,182,src,partial,2,arms.lsrk,Expressions and declaration deltas. Rust owns key scope and callbacks
+web/src/view-arms.rs,182,src,complete,2,arms.lsrk,Request stream and scope decisions plus declaration and census deltas. External callbacks forwarded by host
 web/tests/root-markup.rs,197,test,replayed,2,oracle/vectors.tsv,All four cases traced including the control diagnostic
 web/tests/row-markup.rs,168,test,replayed,2,oracle/vectors.tsv,All four row refusal cases traced
