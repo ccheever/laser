@@ -388,4 +388,71 @@ component Single:
           text "row"
 "#,
     ),
+    // A match bound is the element of its subject; a when arm has none.
+    (
+        "match_literal_bound",
+        r#"component App:
+  state on = true
+  action flip:
+    on = !on
+  view:
+    column:
+      button "flip" press=flip
+      match (on ? some([1, 2, 3]) : none):
+        some(xs):
+          for x in xs key=x:
+            text `${x}`
+        none:
+          text "none"
+      if on:
+        text "on"
+"#,
+    ),
+    // State owned by a component used under a `for` starts from its
+    // initializer joined with what its writers store: the inner lists
+    // are at most seven long.
+    (
+        "owned_slot_shapes",
+        r#"component App:
+  view:
+    column:
+      for r in [1, 2, 3] key=r:
+        Row(n=r)
+
+component Row:
+  props:
+    n: number
+  state groups: number[][] = [[1, 2], [n]]
+  state other: number[][] = [[1]]
+  action grow:
+    groups = [[1, 2, 3, 4, 5, 6, 7]]
+  view:
+    column:
+      button press=grow:
+        text `${n}`
+      for g in groups key=g.length:
+        for x in g key=x:
+          text `${x}`
+      for g in other key=g.length:
+        for x in g key=x:
+          text `${x}`
+"#,
+    ),
+    // A root derive's shape reaches its readers: the inner lists are at
+    // most three long.
+    (
+        "derive_shapes",
+        r#"component App:
+  state on = true
+  derive groups = on ? [[1, 2], [3, 4, 5]] : [[1]]
+  action flip:
+    on = !on
+  view:
+    column:
+      button "flip" press=flip
+      for g in groups key=g.length:
+        for x in g key=x:
+          text `${x}`
+"#,
+    ),
 ];
