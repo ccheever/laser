@@ -35,6 +35,25 @@ Build from this directory with the port environment and RUST_TREE pointing
 to the pinned Exact3 tree. Run ./check.sh for evidence and ./check.sh bench
 for the timing and memory baseline. The oracle and adapter are scaffolding.
 
+## Additional interfaces visible to sibling modules
+
+| Rust item | K entry or pending connection | Owner boundary |
+| --- | --- | --- |
+| refused_at_posting | ce_input_posting | Native request checks, plus scene payload parsing |
+| is_secure_slot, secure | ce_input_secure_slot, ce_input_password | Reader still obtains the semantic tag, control and shown mount |
+| texts | ce_input_password and ce_input_mask | Reader's shown_texts walk and role query stay in Rust |
+| drain | Engine run loop | Rust repeats run to idle |
+| sample_turn_clock | State clock arm | Rust picks the retained sample or invokes the clock |
+| deliver_key, deliver_action | ce_input_key_args, ce_input_delivery | Session supplies parameter types and performs the invocation |
+| collect_window_commit, collect_surface_messages, apply_window_commit | ce_input_delivery, ce_input_reuse, ce_input_window_effects | K schedules drains and fence changes. Rust transfers typed objects |
+| scroll, observed | ce_input_motion, ce_input_window, ce_input_settle, ce_input_observed_shown, ce_input_observed | Session and view supply live frames and observations |
+| Receiver fields epoch, captured, refused, held_visits | CeReceiver plus ce_input_overlay, ce_input_lookup, ce_input_release | Rust retains authority, capture flag, refused revisions and the test visit counter |
+| text_record, native_flags, field_flags | ce_input_native_flags, ce_input_field_flags, ce_input_literal | The plan supplies handlers and selectability. Rust also sets the selectable bit |
+| dispatch_native_size, live_native_slot | ce_input_size, ce_input_live_native | Reader supplies disabled and inert facts |
+| dispatch_captured_key | ce_input_key_args, ce_input_live_native | The modal ancestry walk and key callback loop stay with the reader |
+| validate_refresh_input, dispatch_native_refresh | ce_input_validate_refresh | Session supplies the scroll site and refresh handler |
+| queue_shown, admit_shown_input, field_observation | ce_post_shown, ce_input_admit, ce_input_field_observation | Engine supplies authority and queue, publisher supplies shown text |
+
 ## Current boundary
 
 The gesture parser and height release check run entirely in K. The
@@ -57,7 +76,7 @@ the state and viewport groups in the full join. Engine calls in the
 standalone Rust harness go through the pinned reader and session.
 
 The adapter and its installer total 805 lines. The driver, oracle,
-replay and test sources total 1,367 lines including both shell scripts.
+replay and test sources total 1,496 lines including both shell scripts.
 These scaffolding counts exclude generated artifacts and data vectors.
 The group owns 1,073 lines in six production K files. The unchanged
 vendor copies contain another 1,083 lines.
@@ -67,7 +86,8 @@ vendor copies contain another 1,083 lines.
 Run `./check.sh` with the environment in the parent plan. It compares
 the checked-in vectors with a fresh harvest, builds both targets, replays
 them, runs seeded negatives, links the archive in a scratch copy of the
-workspace and tests the engine and worker. The two stock failures must
+workspace and tests the engine and worker. A final native receiver trace compares the sorted
+index, retained bytes and release state after each of a million operations. The two stock failures must
 match their integrated diagnostics. A successful check of that comparison
 still reports `passed: false` for integration in evidence.json.
 `./check.sh k` runs the K checks without a Rust tree. `./check.sh bench`
