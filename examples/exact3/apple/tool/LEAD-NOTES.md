@@ -68,8 +68,9 @@ Canvas and the other 23 kinds, with exact spelling.
 The K scanner exports at_selection_required_inputs. It accepts the
 validated nodes and timer count and returns a Boolean. This is enough
 to start the input and link cases. at_selection_native accepts a canonical
-name, nodes, bindings, derives, code and strings. Style refusals still
-need a separate provider.
+name, nodes, bindings, derives, code and strings. Use at_selection_style_requests
+and at_selection_style_rows to compose product style refusals. The
+stamp provider supplies a classification per request.
 
 ## capture
 
@@ -80,8 +81,8 @@ The four control flags at_selection_select_control, at_selection_slider,
 at_selection_switch_control and at_selection_date_picker accept the
 canvas and all-controls bits. See selection/README.md for their inputs.
 Both pan cases pass with at_selection_pan_conflict and
-at_selection_gesture_carried_style. Selection still owns the remaining
-work to compose the final style refusals.
+at_selection_gesture_carried_style. Selection now publishes the final
+style, pan and invalid-handle rows in product order.
 
 ## diagnostics
 

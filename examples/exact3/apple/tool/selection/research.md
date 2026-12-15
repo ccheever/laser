@@ -617,3 +617,24 @@ With 199 calls over 592 sites the reference returned 121 transform
 and 16 height diagnostics. The 87-source archive matched them in order,
 passed 2,939 replays per arm and on Wasm, rejected all 82 bypasses and
 passed 125 Apple tool and 13 macOS tests.
+
+## Product-specific style lists
+
+The reference runs the original private product filter. It separately
+records the stamp requests and answers, so a wrong vector exclusion,
+glyph conflict or gesture bit fails even if the final list is unchanged.
+The 70 plans include the two pan cases, grouped rows, written word
+breaks, scale policies, textarea, Tier 2 and synthetic duplicate styles.
+Four product and tier combinations produced 4,016 requests. Ordinary
+mode returned 305 refusals at Tier 1 and 226 at Tier 2. Canvas returned
+464 and 385. K uses the unchanged core-plan selection and Tier 2
+predicates, emits per-site pans after styles and appends invalid handles
+at the end. The stamp classifier and style name table are Rust providers.
+
+The first joined probe reported zero calls for invalid_handle_codes,
+style_jobs and style_refusals_for_product. These were names of
+adapter helpers. The corrected probe follows the generated ABI and
+moves the test-only name conversion out of the adapter. It saw 549
+handle calls, 560 request calls and 280 list publications. All 84
+bypasses were detected. The 103-source archive passed 3,219 native
+replays per arm, 3,219 Wasm replays and 125 Apple and 13 macOS tests.

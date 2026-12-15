@@ -28,35 +28,12 @@ def install_selection(tool):
             end = source.index("\n}", start) + 2
             source = source[:start] + body + source[end:]
         if shim == "queries.rs":
-            source += "\nmod at_views;\n" + (adapter / "conflicts.rs").read_text()
-            a = source.index("    plan.nodes\n",source.index("pub(crate) fn style_refusals_for_product("))
-            setup = """    let at_columns=at_views::project(plan);
-    let at_fields: Vec<_> = plan.types.iter().map(|t|t.fields.len).collect();
-    let mut at_code=vec![0;plan.code.len()*4];
-    let mut at_stack=vec![0;plan.code.len()];
-"""
-            source = source[:a] + setup + source[a:]
-            a = source.index("            let gesture =",source.index(setup))
-            b = source.index("            let is_input =",a)
-            source = source[:a] + """            let at_flags=pan_conflict(plan,&at_columns,&at_fields,i,canvas,&mut at_code,&mut at_stack);
-            let gesture=at_flags&1!=0;
-            let reorder_handle=at_flags&2!=0;
-            let competing_pan=at_flags&4!=0;
-""" + source[b:]
-            source += "\n" + (adapter / "glyph.rs").read_text()
-            a = source.index("    let vectors =",source.index("pub(crate) fn style_refusals_for_product("))
-            b = source.index(setup,a)
-            c = source.index("                    let conflicts =",b)
-            d = source.index("                    let (name, carried) =",c)
-            pre = source[b:c].replace("!vectors.contains(&(*i as u32))","at_scope[*i]&1==0")
-            pre = pre.replace("            let is_input =", "            let related=at_scope[i]&2!=0;\n            let is_input =")
-            source = source[:a] + "    let at_scope=style_scope(plan,tier2);\n" + pre + """
-                    let conflicts=related && (id==StyleId::Hyphens as u32 ||
-                                               id==StyleId::TextBoxTrim as u32);
-""" + source[d:]
-            source += "\n" + (adapter / "handles.rs").read_text()
-            source = source.replace(".chain(exact_core_plan::presentation::invalid_handles(plan))",
-                                    ".chain(invalid_handles(plan))")
+            source += "\nmod at_views;\n"
+            for unit in ("conflicts", "glyph", "handles"):
+                source += "\n" + (adapter / (unit + ".rs")).read_text()
+            a = source.index("pub(crate) fn style_refusals_for_product(")
+            b = source.index("\n}",a)+2
+            source = source[:a] + (adapter / "rulings.rs").read_text() + source[b:]
         target.write_text(source)
     for name, filename in [("fields.rs","fields.rs"), ("views.rs","at_views.rs")]:
         shutil.copyfile(adapter / name, tool / "src/selection" / filename)

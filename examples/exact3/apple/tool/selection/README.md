@@ -376,3 +376,16 @@ each occurrence of an event and up to two output words per node.
 Each output pair contains the original site and property ID, 75 for
 heightDragFor and 76 for transformDragFor. The return value counts
 output words. PLAN_NONE rejects the loan without publishing a list.
+
+## Style refusals by product
+
+at_selection_style_requests consumes nodes, bindings and the site masks
+from at_selection_style_scope and at_selection_pan_conflict. It emits
+triples of site, binding index and flags. Bit 0 requests gesture handling
+and bit 1 supplies the glyph conflict. Lend one carried byte per triple
+from the stamp provider. at_selection_style_rows takes the requests,
+answers, tier and product flags and the invalid-handle pairs. It emits
+ordered site and code pairs. Codes below 65536 are style IDs, 65536
+means pan and the two remaining codes are 65536 plus a handle property
+ID. Both calls return a word count or PLAN_NONE. Publish only the
+successful prefix. The adapter resolves names through the scene table.

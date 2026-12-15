@@ -84,6 +84,26 @@ def harvest(work, root):
     excerpts.append("""fn invalid_handles(plan:&Plan)->Vec<(u32,&'static str)> {
         exact_core_plan::presentation::invalid_handles(plan).collect()
 }""")
+    shutil.copyfile("oracle/rulings.rs", examples / "at_rulings.in")
+    a=selection.index("pub(crate) fn style_refusals_for_product(")
+    b=selection.index("\n}",a)+2
+    excerpts.append("use selection::{requires_label_breaks,tier2_carried_style};\n"+selection[a:b])
+    excerpts.append("""fn style_jobs(plan:&Plan,_v:&views::Views,scope:&[u8],pan:&[u8])->Vec<u32>{
+        use exact_schema::StyleId;
+        let mut jobs=Vec::new();
+        for (i,n) in plan.nodes.iter().enumerate(){
+            if scope[i]&1!=0 {continue;}
+            for j in n.bindings.iter() {
+                let b=plan.binding(j);
+                if b.kind!=BindingKind::Style {continue;}
+                let id=b.id as u32;
+                let conflicts=(id==StyleId::Hyphens as u32 || id==StyleId::TextBoxTrim as u32)
+                    && scope[i]&2!=0;
+                jobs.extend([i as u32,j.0,(pan[i] as u32&1)|2*u32::from(conflicts)]);
+            }
+        }
+        jobs
+    }""")
     canvas = (app / "src/selection/canvas.rs").read_text()
     for name in ["pub(crate) fn app_drawers_requested(", "fn check_canvas_colour("]:
         start = canvas.index(name)

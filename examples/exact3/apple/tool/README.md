@@ -37,7 +37,9 @@ authored SVG subtree and tracks conflicts above and below text promotions. It ch
 scale, pan listeners and gesture datasets for the box transform gate.
 K also distinguishes competing pans by product, checks reorder and drag
 bindings and recognizes the six gesture styles.
-K groups events by site and reports invalid height and transform handles. The upstream Rust vector
+K groups events by site and reports invalid height and transform handles.
+It requests UIKit style classifications from the Rust stamp provider and
+writes the complete ordered product-specific refusal list. The upstream Rust vector
 provider still lowers SVG roots. Plan decoding remains upstream. K also decides control gates,
 drawer manifest requests and Canvas colour refusals. It decodes the worker's
 JSON roster, preserving name bytes, order and counts. Given a roster or
@@ -79,9 +81,9 @@ individual queries listed in the selection adapter, preserving the
 surrounding original code and every Rust test body.
 
 The controls and shared harness has 216 Rust lines, 69 Rust adapter
-lines and 1,170 Python, shell and JavaScript lines including adapter
-tools. The selection harness has 2,455 Rust lines, 1,072 Rust adapter
-lines and 2,163 Python lines including adapter tools. Counts cover both
+lines and 1,161 Python, shell and JavaScript lines including adapter
+tools. The selection harness has 2,539 Rust lines, 1,103 Rust adapter
+lines and 2,281 Python lines including adapter tools. Counts cover both
 oracle directories and exclude generated bindings, evidence and vectors.
 The vendored core-plan table adapter adds 216 upstream Rust lines.
 Generated ABI bindings and compiled products stay in scratch. See

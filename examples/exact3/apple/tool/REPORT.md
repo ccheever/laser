@@ -36,9 +36,11 @@ Diagnostics passed 46 native replays. The first symbols run failed to
 link against macOS 27. LLD reported “unknown architecture” in
 libSystem.tbd at 4:20 for arm64e.x1-macos. Propagating the installed
 macOS 26 SDK fixed the link. The original symbols checker passed
-one Rust test and 275 native and Wasm replays each.
+one Rust test and 275 native and Wasm replays each. The first joined
+command returned failure for symbols. The other three groups and both
+joined library filters passed in that run.
 
-Compiler 9d7587d8 passed the 87-source build, controls, shared imports,
+Compiler 9d7587d8 passed the 103-source build, controls, shared imports,
 targeted selection replays and joined library checks below. The latest complete
 sweep on this compiler covered the 61-source archive. It passed 1,628
 selection replays per arm, rejected all nine directed mutations and
@@ -64,17 +66,21 @@ admission cases covered 2,730 sites twice. Both modes excluded 578 SVG
 sites. Tier 2 added 260 glyph conflicts, 20 inside excluded subtrees.
 For 199 handle inputs, K matched all 121 transform and 16 height
 diagnostics in order. A separate pan sweep rejected 94 of 95 changes.
-The remaining change failed after a new 32-byte boundary test. The
+The remaining change failed after a new 32-byte boundary test.
+For 70 plans in four product and tier combinations, K issued 4,016
+stamp requests and emitted 1,380 ordered style, pan and handle refusals.
+The first adapter probe looked for three Rust helper names at the ABI.
+The corrected probe checks the actual K entry points. The
 worker and drawing sweeps rejected all 106 and 172 changes respectively.
 
 * All 97 shared declarations and their 646 fields passed across modules
-  on three native arms and Wasm. The 87-file joined archive had 2,520
-  approved and 1,436 residual Lean sites. In that overlay, 125
+  on three native arms and Wasm. The 103-file joined archive had 3,167
+  approved and 1,797 residual Lean sites. In that overlay, 125
   Apple tool tests passed with 6 ignored and 13 macOS library tests
   passed with 1 ignored. The filters cover selection and Swift hooks.
-* Selection passed 2,934 differential vectors and five private checks
-  on each native arm and Wasm. Lean approved 1356 with 1315 residual in the
-  library and 55,958 with 5,499 residual in the Wasm tests. All 82 adapter
+* Selection passed 3,214 differential vectors and five private checks
+  on each native arm and Wasm. Lean approved 1408 with 1364 residual in the
+  library and 60,210 with 5,548 residual in the Wasm tests. All 84 adapter
   bypasses were rejected. Four role queries agreed on a million generated
   expressions. The 378 style cases each exercise eleven queries. The standalone
   style sweep rejected all 271 changes. The grid sweep rejected 45 of 48
@@ -151,7 +157,8 @@ the complete sweep in selection/evidence.json.
   temporary directory fixed the iOS socket bind. Both reruns retained
   all original assertions.
 * Both pan inputs reach K, including the product-specific conflict check.
-  Rust still composes the final style list.
+  K requests UIKit classifications from the Rust stamp provider, applies
+  product and tier rules and emits the final style list in order.
   The date-picker timezone case runs Swift alone. The other two test
   files depend on simulator XCTest or Swift with a live device.
 * A rejected roster still gets its detailed diagnostic suffix from serde_json.

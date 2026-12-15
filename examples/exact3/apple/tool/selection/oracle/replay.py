@@ -9,6 +9,7 @@ import viewport_tests
 import wake_tests
 import kind_tests
 import tier_tests
+import ruling_tests
 import handle_tests
 import glyph_tests
 import transform_tests
@@ -158,6 +159,9 @@ fn at_test_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
             continue
         if "invalid_handles" in row:
             parts.append(handle_tests.test_lines(i,row,byte_literal))
+            continue
+        if "rulings" in row:
+            parts.append(ruling_tests.test_lines(i,row,byte_literal))
             continue
         if "display_rows" in row:
             parts.append(tier_tests.test_lines(i, row, byte_literal))

@@ -33,7 +33,7 @@ def declarations(path, source):
     if name.endswith("vendor/engine/core_link/paint_values.lsrk"):
         return selected(source, "cl_trim cl_active cl_layers")
     if name.endswith("vendor/apple/stamp/vendor/plan/kernel-helpers/schema.lsrk"):
-        return selected(source, "KH_PropId_Id KH_PropId_Dataset KH_PropId_ReorderFor KH_PropId_HeightDragFor KH_PropId_TransformDragFor KH_StyleId_Rotate KH_StyleId_LayoutTransition")
+        return selected(source, "KH_PropId_Id KH_PropId_Dataset KH_PropId_ReorderFor KH_PropId_HeightDragFor KH_PropId_TransformDragFor KH_StyleId_BackgroundImage KH_StyleId_Rotate KH_StyleId_LayoutTransition")
     if name.endswith("vendor/apple/stamp/gesture.lsrk"):
         return selected(source, "ast_dataset")
     if name.endswith("vendor/kernel/schema/common.lsrk"):
@@ -49,6 +49,8 @@ def declarations(path, source):
         return selected(source, "CP_SITES_TAG CP_SITES_WORDS cp_sites_word cp_sites_enclosing_row cp_sites_last cp_sites_literal") + source[source.index("fn cp_sites_node("):source.index("fn cp_sites_span(")]
     if name.endswith("vendor/engine/core_plan/sites/sites.lsrk"):
         return source[:source.index("fn cp_sites_native_paragraph(")] + selected(source, "cp_site_section_header")
+    if name.endswith("vendor/engine/core_plan/display/selection.lsrk"):
+        return selected(source, "cp_display_label cp_selection_binding")
     if name.endswith("vendor/engine/core_plan/display/common.lsrk"):
         return selected(source, "CP_DISPLAY_NONE cp_display_fits cp_display_append cp_display_text cp_display_equal cp_display_direct")
     if name.endswith("vendor/engine/core_plan/display/diagnostic.lsrk"):

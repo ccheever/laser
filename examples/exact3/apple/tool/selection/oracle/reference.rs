@@ -21,6 +21,7 @@ include!("at_wake.in");
 include!("at_kind_type.in");
 include!("at_kinds.in");
 include!("at_tier.in");
+include!("at_rulings.in");
 include!("at_handles.in");
 include!("at_glyph.in");
 include!("at_transforms.in");
@@ -143,6 +144,7 @@ fn main() {
     transform_cases(&bound);
     conflict_cases(&bound);
     handle_cases(&bound);
+    ruling_cases(&bound);
     roster_cases();
     draw_cases();
     worker_cases();

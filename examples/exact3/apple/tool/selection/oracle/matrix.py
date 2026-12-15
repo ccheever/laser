@@ -9,6 +9,7 @@ import viewport_tests
 import wake_tests
 import kind_tests
 import tier_tests
+import ruling_tests
 import handle_tests
 import glyph_tests
 import transform_tests
@@ -85,6 +86,9 @@ def checker():
             continue
         if "invalid_handles" in r:
             lines.extend(handle_tests.comparison(r))
+            continue
+        if "rulings" in r:
+            lines.extend(ruling_tests.comparison(r))
             continue
         if "display_rows" in r:
             lines.extend(tier_tests.comparison(r))

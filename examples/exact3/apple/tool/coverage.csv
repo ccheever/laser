@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 apple/tool/src/build/control_hooks.rs,49,src,complete,2,controls/control_hooks.lsrk controls/append.lsrk,All 16 control combinations and both editor classes. K selects and appends. Original inline test passed.
 apple/tool/src/build/gesture_hooks.rs,81,src,complete,2,controls/gesture_hooks.lsrk controls/append.lsrk controls/plan.lsrk,Header and both pan branches. Validated plan event scans and all event variants. Rust projects the ABI input.
-apple/tool/src/build/pan_tests.rs,57,test,replayed,2,controls/gesture_hooks.lsrk selection/conflicts.lsrk selection/transforms.lsrk,Both original plan inputs reach K for listener and transform checks plus ordinary and Canvas pan conflicts. Both tests passed through the joined adapter. Overall style composition is partial.
+apple/tool/src/build/pan_tests.rs,57,test,replayed,2,controls/gesture_hooks.lsrk selection/conflicts.lsrk selection/transforms.lsrk selection/rulings.lsrk,Both original plan inputs reach K for listener and transform checks plus ordinary and Canvas pan conflicts. Both tests passed through the joined adapter. K orders the results using upstream stamp classifications.
 apple/tool/tests/date_picker.rs,80,test,untouched,0,,Both tests pass in the overlay. The timezone case runs standalone Swift with no K entry.
 apple/tool/tests/gestures.rs,114,test,untouched,0,,Ignored iOS Simulator XCTest requires a live device lease and runs external build jobs.
 apple/tool/tests/s2_textarea.rs,759,test,untouched,0,,UIKit and Simulator only. No call to the tool hook API.
