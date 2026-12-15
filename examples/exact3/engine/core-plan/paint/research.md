@@ -143,3 +143,10 @@ The original expected ledger has 81 apps and 101 plans. Both runs
 report 83 and 103. The additional plans are frame and
 web-fixture/routes/appearance. The runtime binary has linked symbols
 for field lookup, paint operations, scalar clears and both list writers.
+
+Both exact-core-cost runs passed 25 cases and ignored 6. All named
+verdicts matched. The aggregate check exits nonzero for the two census
+failures. The final evidence combines the two phases after checking
+the host, pins, compiler binary hash and common verification records.
+The joined K source used to build the overlay was byte-identical to
+the final production join.

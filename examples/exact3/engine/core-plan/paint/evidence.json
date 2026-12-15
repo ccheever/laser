@@ -295,6 +295,62 @@
         "refused": true
       }
     ],
-    "3": []
-  }
+    "3": [
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan -- --test-threads=2",
+        "tree": "stock",
+        "exit": 101,
+        "passed": 457,
+        "failed": 1,
+        "ignored": 0,
+        "failures": [
+          "app_and_declared_fixture_plans"
+        ],
+        "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+        "diagnostics": [
+          "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
+          "error: test failed, to rerun pass `-p exact-core-plan --test census`",
+          "error: 1 target failed:"
+        ]
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-cost -- --test-threads=2",
+        "tree": "stock",
+        "exit": 0,
+        "passed": 25,
+        "failed": 0,
+        "ignored": 6,
+        "failures": []
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan -- --test-threads=2",
+        "tree": "adapted",
+        "exit": 101,
+        "passed": 457,
+        "failed": 1,
+        "ignored": 0,
+        "failures": [
+          "app_and_declared_fixture_plans"
+        ],
+        "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+        "matches_stock": true,
+        "diagnostics": [
+          "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
+          "error: test failed, to rerun pass `-p exact-core-plan --test census`",
+          "error: 1 target failed:"
+        ]
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-cost -- --test-threads=2",
+        "tree": "adapted",
+        "exit": 0,
+        "passed": 25,
+        "failed": 0,
+        "ignored": 6,
+        "failures": [],
+        "matches_stock": true
+      }
+    ]
+  },
+  "failure": "Integration failures [('stock', 'exact-core-plan'), ('adapted', 'exact-core-plan')]"
 }
