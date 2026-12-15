@@ -496,3 +496,35 @@ The isolated collections overlay passed all 177 origin tests, including
 the doctest, with two ignored. The lead now gives this wrapper its own
 Cargo target per combined run. The missing mutation selector at index
 44 still needs a group change.
+
+## Joining 49a000de2
+
+No change to the 143 frozen records or to published path assignments.
+
+### Collections
+
+The new selector for the draft cache now names cache[found+1].
+Keep the read-span index with its spans and the draft index with
+its arena. Preserve the arena when resizing the index. The aggregate
+already supplies the shared number module. The next combined run
+will exercise the revised driver with isolated Cargo output.
+
+### Params
+
+Use CL_NONE for the standalone identity marker and reserve zero
+for an empty token as documented in params/NOTES.md. No caller
+should infer declaration identity from empty text. The compact
+scan ABI remains available. The earlier 92/95 result applies to
+3b5476346. Verify the three named tests on the new implementation.
+
+### Sites and locales
+
+Keep explicit parent presence when checking and rebasing site IDs.
+Refresh Wasm memory views after calls that may grow the arena.
+The six locale paths and the site paths each have a single ledger
+owner. No change to the foundation prefix is needed.
+
+### Warnings layout
+
+The new interface and ten untouched paths are included in the
+inventory. The driver will pick up production files when published.
