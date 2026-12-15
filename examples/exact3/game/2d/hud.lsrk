@@ -1,0 +1,29 @@
+fn g2_axis(side: u32, extent, before, after, length, offset: f32) -> f32:
+	let half: f32=0.5
+	var end=extent-after
+	if end<before or end!=end: end=before
+	var origin=before
+	if side==1: origin=before+(end-before-length)*half
+	if side==2: origin=end-length
+	return origin+offset
+
+@export_abi
+pub fn g2_anchor(tag, w, h, left, top, right, bottom, bw, bh, dx, dy: u32) -> u64:
+	let x=g2_axis(side: tag%3, extent: f32_from_bits(w), before: f32_from_bits(left), after: f32_from_bits(right), length: f32_from_bits(bw), offset: f32_from_bits(dx))
+	let y=g2_axis(side: tag/3, extent: f32_from_bits(h), before: f32_from_bits(top), after: f32_from_bits(bottom), length: f32_from_bits(bh), offset: f32_from_bits(dy))
+	return as_u64(f32_to_bits(x))|(as_u64(f32_to_bits(y))<<32)
+
+@export_abi
+pub fn g2_hud_sort(layer, order: u32) -> u64:
+	return (as_u64((layer&65535)^0x8000)<<32)|as_u64(order^0x80000000)
+
+@export_abi
+pub fn g2_hud_rect(x, y, w, h: u32) -> bool:
+	if not g2_finite(x) or not g2_finite(y): return false
+	return g2_finite(w) and g2_finite(h) and w<=0x80000000 and h<=0x80000000
+
+@export_abi
+pub fn g2_hud_text(x, y, size: u32) -> u32:
+	if not g2_finite(x) or not g2_finite(y): return 1
+	if not g2_positive(size): return as_u32(2)
+	return 0

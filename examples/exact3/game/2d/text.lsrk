@@ -1,0 +1,151 @@
+const G2_TEXT_BYTES: u32=128
+fn g2_finite(bits: u32) -> bool:
+	return (bits&0x7fffffff)<0x7f800000
+
+fn g2_positive(bits: u32) -> bool:
+	return bits>0 and bits<0x7f800000
+
+fn g2_inside(at, n, side: u32) -> bool:
+	return at<=side and n>0 and n<=side-at
+
+@export_abi
+pub fn g2_validate_text(size, gap: u32) -> u32:
+	if not g2_positive(size): return 281
+	if not g2_finite(gap) or gap>0x80000000: return 282
+	return 0
+
+// Prepared rows are sorted by Unicode scalar. Search the unmodified
+// pair even when one of the two visible glyphs is a replacement.
+fn g2_kern(pairs: Slice[u32], prev, ch: u32) -> f32:
+	facets fuel
+	var lo: u32=0
+	var hi=pairs.len/3
+	while lo<hi:
+		let middle=lo+(hi-lo)/2
+		let left=pairs[middle*3]
+		let right=pairs[middle*3+1]
+		if left==prev and right==ch: return f32_from_bits(pairs[middle*3+2])
+		if left<prev or (left==prev and right<ch):
+			lo=middle+1
+		else:
+			hi=middle
+	return 0.0
+
+fn g2_lookup(glyphs: Slice[u32], ch, count: u32) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=count
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let code=glyphs[mid*8]
+		if code==ch: return mid
+		if code<ch:
+			lo=mid+1
+		else:
+			hi=mid
+	return 0xffffffff
+
+// Output starts with bounds, lines, characters, replaced. Each glyph
+// carries a stable part, the eight glyph fields, pen position and flag.
+// The caller publishes the prefix only on status zero.
+@export_abi
+pub fn g2_layout(text: Slice[u8], size, gap, align, line_height, baseline, replacement: u32, glyphs, pairs: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets fuel
+	return g2_run_layout(text:, size:, gap:, align:, line_height:, baseline:, replacement:, glyphs:, pairs:, edit dst:, searchable: glyphs.len/8)
+
+fn g2_run_layout(text: Slice[u8], size, gap, align, line_height, baseline, replacement: u32, glyphs, pairs: Slice[u32], edit dst: Slice[u32], searchable: u32) -> u32:
+	facets fuel
+	if text.len>G2_TEXT_BYTES: return 280
+	let status=g2_validate_text(size:, gap:)
+	if status!=0: return status
+	if base_validate(text)!=as_u64(text.len): return 1
+	if align>2 or dst.len<7+text.len*12: return 2
+	if glyphs.len%8!=0 or replacement>=glyphs.len/8 or pairs.len%3!=0: return 283
+	if not g2_positive(line_height) or not g2_finite(baseline): return 285
+	let scale=f32_from_bits(size)/f32_from_bits(line_height)
+	let half: f32=0.5
+	var left=f32_from_bits(0x7f7fffff)
+	var top=left
+	var right= -left
+	var bottom=right
+	var line: u32=0
+	var count: u32=0
+	var replaced: u32=0
+	var at: u32=0
+	var kerns: FixedArray[u32, 128]=fixed_new()
+	while at<=text.len:
+		var width: f32=0.0
+		let first=count
+		var prev: u32=0
+		var more=false
+		while at<text.len:
+			let decoded=base_scalar(s: text, at:)
+			let ch=as_u32(decoded)
+			at=as_u32(decoded>>32)
+			if ch==10:
+				more=true
+				break
+			var k: f32=0.0
+			if count>first:
+				k=g2_kern(pairs:, prev:, ch:)
+				width=width+k
+			kerns[count]=f32_to_bits(k)
+			prev=ch
+			let row=7+count*12
+			var found=g2_lookup(glyphs:, ch:, count: searchable)
+			dst[row+11]=0
+			if found==0xffffffff:
+				found=replacement
+				replaced=replaced+1
+				dst[row+11]=1
+			for j in 0..<8: dst[row+1+j]=glyphs[found*8+j]
+			width=width+f32_from_bits(dst[row+6])
+			count=count+1
+		var pen: f32=0.0
+		if align==1: pen= -width*half
+		if align==2: pen= -width
+		let y= -g2_float(line)*(f32_from_bits(size)+f32_from_bits(gap))
+		let n=count-first
+		for col in 0..<n:
+			let row=7+(first+col)*12
+			if col>0: pen=pen+f32_from_bits(kerns[first+col])
+			var stable=col
+			if align==1: stable=64+col-n/2
+			if align==2: stable=128-n+col
+			dst[row]=1024+line*256+stable
+			let pos=g2_place(scale: f32_to_bits(scale), baseline:, x: f32_to_bits(pen), y: f32_to_bits(y), dx: dst[row+7], dy: dst[row+8], height: dst[row+5])
+			dst[row+9]=as_u32(pos)
+			dst[row+10]=as_u32(pos>>32)
+			let px=f32_from_bits(as_u32(pos))
+			let py=f32_from_bits(as_u32(pos>>32))
+			let x1=px+g2_float(dst[row+4])*scale
+			let y1=py+g2_float(dst[row+5])*scale
+			if px<left: left=px
+			if py<top: top=py
+			if x1>right: right=x1
+			if y1>bottom: bottom=y1
+			pen=pen+f32_from_bits(dst[row+6])
+		line=line+1
+		if not more: break
+	dst[0]=f32_to_bits(left)
+	dst[1]=f32_to_bits(top)
+	dst[2]=f32_to_bits(right)
+	dst[3]=f32_to_bits(bottom)
+	if f32_to_bits(left)==0x7f7fffff:
+		for i in 0..<4: dst[i]=0
+	dst[4]=line
+	dst[5]=count
+	dst[6]=replaced
+	return 0
+
+@export_abi
+pub fn g2_builtin_layout(text: Slice[u8], size, gap, align, seed, advance: u32, edit dst: Slice[u32]) -> u32:
+	facets fuel
+	// The extra row is the unseeded fallback. It follows the last
+	// printable character and is reachable only on replacement.
+	var table: FixedArray[u32, 768]=fixed_new()
+	for i in 0..<95:
+		if not g2_builtin_glyph(ch: 32+i, seed:, advance:, edit glyph: table.as_mut_slice().tail_mut(i*8)): return 2
+	if not g2_builtin_glyph(ch: 63, seed: 0, advance: 0, edit glyph: table.as_mut_slice().tail_mut(760)): return 2
+	var empty: FixedArray[u32, 1]=fixed_new()
+	return g2_run_layout(text:, size:, gap:, align:, line_height: 0x41000000, baseline: 0x40e00000, replacement: 95, glyphs: table.as_slice(), pairs: empty.as_slice().take(0), edit dst:, searchable: 95)
