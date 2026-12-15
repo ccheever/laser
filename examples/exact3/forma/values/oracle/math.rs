@@ -12,6 +12,14 @@ impl fold::Names for Resolver{
     fn named(&mut self,s:&str)->Result<fold::Named,FoldError>{
         use fold::Named as N;
         let val=match s{
+            "large"|"extra"=>{
+                let mut v=Residual::px(0.);
+                for i in 0..128{
+                    v=v.plus(Residual::pick(vec![Residual::base("g"),Residual::px(i as f64)],false),1.)
+                }
+                if s=="extra"{v=v.plus(Residual::base("g"),1.)}
+                N::Length(Length::Base(v))
+            }
             "n"=>N::Number(3.),"p"=>N::Length(Length::Px(5.)),
             "rel"=>N::Length(Length::Rem(2.)),"em"=>N::Length(Length::Em(1.5)),
             "alias"=>N::Length(Length::Named("space.md".into())),
@@ -51,10 +59,24 @@ fn quantities(){
             for b in ["n","p","r","space.md"]{samples.insert(format!("calc({a}{op}{b})"));}
         }
     }
+    for depth in [511,512] {
+        let _guards=(0..depth).map(|_|crate::real_bound::deeper().unwrap()).collect::<Vec<_>>();
+        let list=css::parse("calc(1)").unwrap();
+        let mut data=vec![];qitems(&mut data,&list);
+        EVENTS.take();
+        let mut out=vec![];
+        match measure::number(&list,&mut Resolver){
+            Ok(v)=>{u(&mut out,0);u(&mut out,1);out.extend(v.to_le_bytes())}
+            Err(e)=>{assert_eq!(e.id,"forma-reference-depth");u(&mut out,12);out.extend(e.message.as_bytes())}
+        }
+        emit_math(37,&data,out);
+    }
+    samples.extend(["calc(large)","calc(extra)","calc(large + space.md)","max(large, space.md)"].map(str::to_string));
     for text in samples{
         let list=if text.is_empty(){vec![]}else{css::parse(&text).unwrap()};
         let mut data=vec![];qitems(&mut data,&list);
         for op in 35..=37{
+            if op!=36 && (text.contains("large") || text.contains("extra")){continue}
             EVENTS.take();
             let mut out=vec![];
             if op==35{u(&mut out,measure::inferred(&list,&known).map_or(9,|v|v as usize))}

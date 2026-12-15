@@ -10,6 +10,10 @@ def prepare(c,stock):
     text=(stock/'forma/src/css.rs').read_text().split('#[cfg(test)]')[1]
     cases=re.findall(r'parse\(("(?:[^"\\]|\\.)*")\)',text)
     assert len(cases)==4
+    parity=(stock/'forma/tests/it/parity.rs').read_text()
+    literals=re.findall(r'"[^"]*"',parity.split('const LITERALS:')[1].split('= &[')[1].split('];')[0])
+    assert len(literals)==24 and 'EASE' in parity and 'Step-End' in parity
+    cases.extend(literals+['"EASE"','"Step-End"'])
     c.write(stock/'forma/examples/inputs/css_cases.rs','BTreeSet::from(['+','.join(x+'.to_string()' for x in cases)+'])')
 
 def bypass(c, src, group):

@@ -26,9 +26,9 @@ fn forma_values_replay(data: Slice[u8]) -> bool:
 		else if op>=38:
 			actual=forma_value(op:, tag: x.read_u32_le(0), aux: x.read_u32_le(4), bits: x.read_u64_le(8), child: s, edit dst: dst.as_mut_slice())
 		else if op>=35:
-			var pool: FixedArray[u8,4096]=fixed_new()
-			var result: FixedArray[u8,4096]=fixed_new()
-			var work: FixedArray[u64,1024]=fixed_new()
+			var pool: FixedArray[u8,16384]=fixed_new()
+			var result: FixedArray[u8,16384]=fixed_new()
+			var work: FixedArray[u64,4096]=fixed_new()
 			actual=forma_quantity(op:, s:, x:, edit pool: pool.as_mut_slice(), edit tmp: result.as_mut_slice(), edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())
 		else if op>=30:
 			var tmp: FixedArray[u8,4096]=fixed_new()
@@ -138,3 +138,17 @@ pub fn test_forma_transition_capacity() -> bool:
 	let all=padding.as_slice()
 	if not forma_motion_reads(prefix: b"opacity 1s", value: all.take(4134), suffix: b""): return false
 	return not forma_motion_reads(prefix: b"opacity 1s", value: all, suffix: b"")
+
+@export_abi
+pub fn test_forma_residual_bounds() -> bool:
+	if not forma_rfits(0xffffffdd) or forma_rfits(0xffffffde): return false
+	var work: FixedArray[u64,32]=fixed_new()
+	var dst: FixedArray[u8,12]=fixed_new()
+	var src: FixedArray[u8,33]=fixed_new()
+	var v: FixedArray[u64,1]=fixed_new()
+	if forma_rselect(data: b"", tag: 4, edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_rhead(edit dst: src.as_mut_slice(), pos: 0, size: 33, tag: 0, bits: 0)!=16: return false
+	if forma_rhead(edit dst: src.as_mut_slice(), pos: 16, size: 17, tag: 1, bits: 0x400921fb54442d18)!=32: return false
+	v[0]=FORMA_ONE
+	if forma_rwalk(data: src.as_slice(), render: false, answers: v.as_slice(), edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())!=12: return false
+	return dst.as_slice().read_u64_le(4)==0x400921fb54442d18
