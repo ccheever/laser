@@ -11,6 +11,7 @@ fn emit(s: Size, i: Insets) {
         }
         Err(e) => {
             let text = e.downcast_ref::<String>().unwrap();
+            eprintln!("{text}");
             if text.starts_with("view size") {
                 1
             } else {
@@ -28,6 +29,33 @@ fn main() {
     std::panic::set_hook(Box::new(|_| {}));
     for (s, i) in include!(env!("VIEWS")) {
         emit(s, i);
+    }
+    emit(
+        Size {
+            width: -1.,
+            height: 0.,
+        },
+        Insets {
+            left: f32::NAN,
+            top: 0.,
+            bottom: 0.,
+            right: 0.,
+        },
+    );
+    // Width and height after a clamp must be positive zero. The origin
+    // preserves the sign of the inset supplied by the caller.
+    for mask in 0u32..64 {
+        let [width, height, top, right, bottom, left] =
+            [0, 1, 2, 3, 4, 5].map(|i| f32::from_bits(((mask >> i) & 1u32) << 31));
+        emit(
+            Size { width, height },
+            Insets {
+                top,
+                right,
+                bottom,
+                left,
+            },
+        );
     }
     let mut seed = 41u32;
     for _ in 0..32 {

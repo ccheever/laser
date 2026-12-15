@@ -33,7 +33,7 @@
                         let m:BundleManifest=serde_json::from_slice(bytes)?;
                         for b in m.assets.values(){declared.extend(b.sha256);}
                         for (hash,v) in blobs{supplied.extend(*hash);data.push(v.as_slice());}
-                        n=data.len() as u32;
+                        n=crate::packet::count32(data.len())?;
                     },
                     4=>{
                         let digest=&supplied[cursor*32..cursor*32+32];
@@ -41,7 +41,7 @@
                     },
                     5=>{
                         missing=self.store.missing_blobs_importing_embedded(id.unwrap())?;
-                        n=missing.len() as u32;
+                        n=crate::packet::count32(missing.len())?;
                     },
                     6=>{
                         index=delivery_k::files::del_lookup(&supplied,&missing[cursor].sha256).unwrap() as usize;

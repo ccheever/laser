@@ -35,7 +35,11 @@ Call it on success and refusal. Finish with the advanced slot and old key.
 
 Begin with rows=[0] and an empty byte store. Pass the write count to
 cp_clocks_layout for the three required loan lengths. cp_live_times_begin
-copies the retained prefix. Supply writes in turn order. Start a zeroed
+copies the retained prefix. Supply writes in turn order via
+cp_live_times_observe with the result of is_live. Retired generations
+cannot consume new storage, even if a turn has millions of writes.
+The largest request is the retained prefix plus 65,536 new slots.
+Start a zeroed
 three-word cp_clocks_prune cursor and answer each status 1 with is_live
 for the slot in word 2. Compare the retained and proposed contexts with
 cp_clocks_context_changed and call cp_live_times_stage.
@@ -53,3 +57,12 @@ for the retained lengths with zero additional writes.
 The unmodified reference and overlay both enumerate frame and
 web-fixture/routes/appearance beyond the stored list. Keep rung 3 open
 until the upstream census passes.
+
+### Ledger discrepancy at aa1a78cb3
+
+The merged parent ledger still lists live_time.rs as partial at rung 0
+and state/timers.rs as partial at rung 1. Both clocks rows now record
+the complete group implementation at rung 2. The parent renderer
+reproduces our rows and both physical lengths. The parent comparison
+finds 15 differing rows across the crate. Please regenerate the shared
+ledger in the lead lane. No second group claims either file.

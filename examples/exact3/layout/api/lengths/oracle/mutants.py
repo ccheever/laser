@@ -86,6 +86,7 @@ seeds.extend([
 ])
 
 seeds.extend([
+    ('unsigned low word','v.lo<LU_SIGN: return i64_to_f64','v.lo<=LU_SIGN: return i64_to_f64'),
     ('min signed zero', 'base_fmin(x: f64_to_bits(a), y: f64_to_bits(b))', 'base_fmin(x: f64_to_bits(b), y: f64_to_bits(a))'),
     ('max signed zero', 'base_fmax(x: f64_to_bits(a), y: f64_to_bits(b))', 'base_fmax(x: f64_to_bits(b), y: f64_to_bits(a))'),
     ('zero endpoint', 'b.low<=0.0 and b.high>=0.0', 'b.low<0.0 and b.high>=0.0'),
@@ -94,6 +95,9 @@ seeds.extend([
 ])
 
 private=[
+    ('binary loan limit','if n>129: return info','if false: return info'),
+    ('either NaN','if a!=a or b!=b: return f64_from_bits','if a!=a and b!=b: return f64_from_bits'),
+    ('missing ID payload','diagnostic: LA_LENGTHS_BAD_ID, present: false','diagnostic: LA_LENGTHS_BAD_ID, present: true'),
     ('exact output capacity', 'n>pairs.len/2: return LU_INVALID_BUFFER', 'n>=pairs.len/2: return LU_INVALID_BUFFER'),
     ('precision counters', 'fraction>2147483647 or trailing>2147483647', 'false'),
     ('terminal request', 'request==0 or request==9', 'request==0 and request==9'),

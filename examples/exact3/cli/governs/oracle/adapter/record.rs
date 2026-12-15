@@ -5,11 +5,7 @@ use std::path::Path;
 
 impl Status {
     pub fn word(self) -> &'static str {
-        match self {
-            Self::Holds => "holds",
-            Self::Fails => "fails",
-            Self::Unmeasured => "unmeasured",
-        }
+        crate::host::word(self as u32 + 0)
     }
 }
 impl Pattern {

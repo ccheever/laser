@@ -593,3 +593,66 @@ graph overflow projection is available through API graph values and
 lifetime. The adapter uses the original API cache and child list.
 The 40-fault rerun rejected all changes after adding cursor endpoints,
 the column writing-mode guard and a logical alignment case.
+
+### Line layout through fragment publication
+
+The startup, line, placement and publication checkpoint uses the same
+K dependencies on both sides of a matched comparison, with K resume
+in both. Shipping uses the original crate. The matched arm uses the
+original Rust Layout on the ported prerequisites. In the linked arm
+K controls line formation and packing, placements, scroll state and
+the contents of the published fragment. Rust still dispatches phases
+and supplies collection backing. No claim of an integrated K solver.
+
+`layout/oracle/pre-clamp-drivers.csv` records 20 rotated pairs following
+four warmups, with a second shipping run. Intervals are sorted ratios
+6 through 15 inclusive, a nonparametric 95.9% interval for the median
+under independent pairs. The host is shared. Times include process
+startup. CPU contention and the cost of projecting every field across
+the ABI are part of this baseline.
+
+| Workload | Shipping / matched / K median ms | K / shipping | K / matched | Control / shipping | Shipping / matched / K median peak bytes |
+|---|---|---|---|---|---|
+| 512 frames of 24 items | 4.367 / 10.615 / 10.659 | 2.430 [2.318, 2.495] | 1.001 [0.964, 1.058] | 0.979 [0.870, 1.054] | 2949120 / 3014656 / 3039232 |
+| 12 passes over 177 browser fixtures | 13.301 / 16.799 / 18.823 | 1.450 [1.332, 1.495] | 1.115 [1.079, 1.215] | 1.026 [0.962, 1.067] | 3751936 / 3801088 / 3866624 |
+
+The line checksum was 7929104051823484160 in every arm. Frame sizes
+were 920 / 952 / 952 bytes and Line stayed 112. Line images were
+427696 / 444880 / 444400 bytes and browser images were 932128 /
+983264 / 999728. The noisy line comparison against matched Rust leaves
+parity unresolved. Browser layout regressed against both controls.
+Preserve shipping Rust. Profile field projection, per-call allocation
+and collection storage together after integration. Replacing many small
+calls with a persistent K frame must preserve per-credit progress and
+the exact order of arena transfers.
+
+The startup replay lacked a nonempty prior column with raw text and a
+live hold during cancellation. Both changed the mutation results. A
+borrowed inset failure must leave the child alive, while a donated hold
+on the same failure is released. Both ownership modes are now exercised.
+K checks projected bounds using the vendored scroll implementation.
+Scratch API accessors copy the four private extrema and the debug visit
+delta. An editable tail currently becomes a read-only slice, so the
+writer accepts a mutable slice and an offset. A checked mutable window
+would remove that manual offset from each update.
+
+The publication boundary surfaced a difference hidden by the Rust
+arena. Inserting a scroll box clamps both baselines. The initial K
+result differed on 69 newly observed calls, beginning with -37 versus
+zero at vector 70,377. Moving clamping into K with la_graph_clamp
+restores agreement before the adapter calls the arena. The corrected
+checkpoint passes 73,708 vectors on Wasm and 852 native blocks on
+three arms. All 91 explicit faults were refused. Of 200 further
+seeded changes, 199 were refused. The remaining change compares zero
+free space with >= instead of > under Stretch or Normal. Either
+branch adds zero to the offset and line height.
+
+After correcting publication, the same two comparisons ran again.
+The current 20 pairs are in `layout/oracle/layout-drivers.csv`. Sizes
+and checksums were unchanged. Control variation was larger in the
+second run. Both workloads still regress against shipping Rust.
+
+| Workload | Shipping / matched / K median ms | K / shipping | K / matched | Control / shipping | Shipping / matched / K median peak bytes |
+|---|---|---|---|---|---|
+| Lines | 5.786 / 11.431 / 11.944 | 2.071 [1.675, 2.429] | 1.032 [0.950, 1.079] | 0.920 [0.825, 1.225] | 2965504 / 3014656 / 3031040 |
+| Browser | 16.552 / 19.945 / 22.439 | 1.300 [1.151, 1.530] | 1.148 [1.014, 1.206] | 0.965 [0.882, 1.290] | 3751936 / 3817472 / 3899392 |

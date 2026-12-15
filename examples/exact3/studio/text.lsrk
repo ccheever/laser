@@ -1,0 +1,78 @@
+// Code, main message, remedy and contextual detail are kept separate.
+// Host-supplied Debug text is an opaque argument. On short output the
+// driver retries this pure writer, never a launch or an edit.
+@export_abi
+pub fn studio_code(reason: u32) -> u32:
+	if reason<=4: return reason
+	if reason==6: return 6
+	return 5
+
+@export_abi
+pub fn studio_text(reason: u32, fix: bool, name,host,detail: Slice[u8], number: u64, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var w=HostWriter(at: 0, failed: false)
+	if fix:
+		if reason==1: return host_copy(s: b"Declare it, or read the board for the names it holds", edit dst:)
+		if reason==2: return host_copy(s: b"Give each a unique name", edit dst:)
+		if reason==3: return host_copy(s: b"Name a host the board's launcher carries", edit dst:)
+		if reason==4:
+			let a=host_write(edit w:, edit dst:, s: b"Deselect one of ")
+			let b=host_write(edit w:, edit dst:, s: detail)
+			let c=host_write(edit w:, edit dst:, s: b", then select \x60")
+			let d=host_write(edit w:, edit dst:, s: name)
+			let e=host_write(edit w:, edit dst:, s: b"\x60")
+			return host_result(w)
+		if reason==5: return host_copy(s: b"Restore the source and design before declaring the board", edit dst:)
+		if reason==6: return host_copy(s: b"Name a token the design declares, with a value of its kind", edit dst:)
+		return host_copy(s: b"Open its URL and replay its prefix by hand to see where it differs", edit dst:)
+	if reason==4 or reason==18:
+		let n=host_dec(edit w:, edit dst:, x: number)
+		if reason==4:
+			let b=host_write(edit w:, edit dst:, s: b" copies are live, the bound")
+		return host_result(w)
+	if reason==5 or reason==6: return host_copy(s: detail, edit dst:)
+	if reason==16:
+		let a=host_write(edit w:, edit dst:, s: b"every live copy refused it: ")
+		let b=host_write(edit w:, edit dst:, s: detail)
+		return host_result(w)
+	if reason==1:
+		let a=host_write(edit w:, edit dst:, s: b"no scenario ")
+	if reason==17 and number!=0:
+		let a=host_write(edit w:, edit dst:, s: b", ")
+	let open=host_write(edit w:, edit dst:, s: b"\x60")
+	let label=host_write(edit w:, edit dst:, s: name)
+	let end=host_write(edit w:, edit dst:, s: b"\x60")
+	if reason==1 or reason==17: return host_result(w)
+	if reason==2:
+		let a=host_write(edit w:, edit dst:, s: b" is declared twice")
+		return host_result(w)
+	if reason==3:
+		let a=host_write(edit w:, edit dst:, s: b" runs on \x60")
+		let b=host_write(edit w:, edit dst:, s: host)
+		let c=host_write(edit w:, edit dst:, s: b"\x60, which no launcher carries")
+		return host_result(w)
+	let repro=host_write(edit w:, edit dst:, s: b" did not reproduce: ")
+	if reason==7:
+		let a=host_write(edit w:, edit dst:, s: b"\x60")
+		let b=host_write(edit w:, edit dst:, s: host)
+		let c=host_write(edit w:, edit dst:, s: b"\x60 did not launch: ")
+	if reason==8 or reason==9:
+		let record_text=host_write(edit w:, edit dst:, s: host)
+		let colon=host_write(edit w:, edit dst:, s: b": ")
+		if reason==9:
+			let b=host_write(edit w:, edit dst:, s: b"the engine answered ")
+	if reason==10:
+		let a=host_write(edit w:, edit dst:, s: b"its URL opened as ")
+	if reason<=10:
+		let a=host_write(edit w:, edit dst:, s: detail)
+	if reason==11:
+		let a=host_write(edit w:, edit dst:, s: b"the host answered \x60requests\x60 with another kind")
+	if reason==12:
+		let a=host_write(edit w:, edit dst:, s: b"the host answered \x60url\x60 with another kind")
+	if reason==13:
+		let a=host_write(edit w:, edit dst:, s: b"the host answered texts with another kind")
+	if reason==14:
+		let a=host_write(edit w:, edit dst:, s: b"the host answered a style with another kind")
+	if reason==15:
+		let a=host_write(edit w:, edit dst:, s: b"its fixture answered 64 requests and more followed")
+	return host_result(w)

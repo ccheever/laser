@@ -1,0 +1,6 @@
+pub fn test_processor_loans() -> bool:
+	var a: FixedArray[u64, 1]=fixed_new()
+	var b: FixedArray[u64, 3]=fixed_new()
+	var c: FixedArray[u64, 2]=fixed_new()
+	c[0]=1
+	return gv_processor_spread(edit q: b.as_mut_slice())==1 and gv_processor_mean(edit q: a.as_mut_slice())==3 and gv_processor_mean(edit q: b.as_mut_slice())==2 and gv_processor_mean(edit q: c.as_mut_slice())==2

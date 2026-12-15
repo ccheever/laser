@@ -82,6 +82,10 @@ mod program_probe {
             mask_and_clamp_velocity(prop, ch, Value::four(x * 2500., -x * 2000., 1., 2.));
             select_detent(x, 4. - x, 0.15, &[0., 4., 8., 16.]);
         }
+        // Exercise a saved clamp interval narrower than the new bounds.
+        let (mut low, mut high) = (0., 3.);
+        eval_scalar_bounds(1., 1., 1., TransferBounds::Clamp { min: 0., max: 4. },
+            Property::Translate, &mut low, &mut high);
         for x in [
             0.,
             1.,

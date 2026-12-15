@@ -1,0 +1,114 @@
+// One worker per live launch (1), refresh (2), interaction (3) or preview
+// (4). The driver lends a copy to modes 3 and 4. Neither can retire it.
+const SW_PC: u32=0
+const SW_MODE: u32=1
+const SW_PREFIX: u32=2
+const SW_READS: u32=3
+const SW_FIXTURES: u32=4
+const SW_INPUT: u32=5
+const SW_READ: u32=6
+const SW_WORK: u32=7
+const SW_MATCH: u32=8
+const SW_PENDING: u32=9
+const SW_ANSWERS: u32=10
+const SW_ERROR: u32=11
+const SW_KEEP: u32=12
+const SW_EXTRA: u32=13
+
+fn studio_issue(edit s: Slice[u64], pc: u32) -> u32:
+	s[SW_PC]=as_u64(pc)
+	return pc
+
+// Requests and replies can both be refused. On a failed start even
+// the seeded refresh must close. An input failure leaves a live copy.
+fn studio_end(edit s: Slice[u64], reason: u64) -> u32:
+	s[SW_ERROR]=reason
+	if s[SW_MODE]==2:
+		if s[SW_KEEP]!=0 and s[SW_EXTRA]!=0: return studio_issue(edit s:, pc: 2)
+		return studio_issue(edit s:, pc: 26)
+	if s[SW_MODE]==1 and reason!=0: return studio_issue(edit s:, pc: 26)
+	return studio_issue(edit s:, pc: 1)
+
+fn studio_settle(edit s: Slice[u64]) -> u32:
+	if s[SW_INPUT]<s[SW_PREFIX]: return studio_issue(edit s:, pc: 16)
+	s[SW_EXTRA]=1
+	return studio_issue(edit s:, pc: 20)
+
+fn studio_network(kind: EaFailureKind) -> u32:
+	match kind:
+		EaFailureKind.Network: return 15
+		EaFailureKind.Timeout: return 0
+		EaFailureKind.Refused: return 0
+		EaFailureKind.Status: return 0
+		EaFailureKind.Decode: return 0
+
+// The first matching fixture wins for the first released work item it
+// names. Restart the search on the next Requests answer, including after
+// a network failure. The capability belongs to that work slot alone.
+fn studio_match(edit s: Slice[u64], x: u64, method,url,verb,target: Slice[u8]) -> u32:
+	facets fuel
+	if host_equal(a: method, b: verb) and host_equal(a: url, b: target):
+		if x==0: return studio_issue(edit s:, pc: 14)
+		return studio_issue(edit s:, pc: studio_network(EaFailureKind.Network))
+	s[SW_MATCH]+=1
+	if s[SW_MATCH]==s[SW_FIXTURES]:
+		s[SW_MATCH]=0
+		s[SW_WORK]+=1
+		if s[SW_WORK]==s[SW_PENDING]: return studio_settle(edit s:)
+	return studio_issue(edit s:, pc: 13)
+
+// Wire tags for send completions are Opened(Ok), Requests, Url, Texts,
+// Style, accepted or other, input or reply verdict, diagnostic (1 through 8).
+@export_abi
+pub fn studio_worker(edit s: Slice[u64], x,y: u64, method,url,verb,target: Slice[u8]) -> u32:
+	facets fuel
+	let pc=s[SW_PC]
+	if pc==0:
+		if s[SW_MODE]==4:
+			s[SW_EXTRA]=1
+			return studio_issue(edit s:, pc: 20)
+		if s[SW_MODE]==3: return studio_issue(edit s:, pc: 16)
+		return studio_issue(edit s:, pc: 10)
+	if pc==10:
+		if x==0:
+			s[SW_ERROR]=7
+			return studio_issue(edit s:, pc: 1)
+		return studio_issue(edit s:, pc: 11)
+	if pc==26: return studio_issue(edit s:, pc: 1)
+	if pc==13: return studio_match(edit s:, x:, method:, url:, verb:, target:)
+	if pc==16:
+		s[SW_INPUT]+=1
+		if x==0: return studio_issue(edit s:, pc: 17)
+		if x==1: return studio_issue(edit s:, pc: 18)
+		return studio_issue(edit s:, pc: 19)
+	if pc==20: return studio_issue(edit s:, pc: 21)
+	if pc==22:
+		if x==0: return studio_issue(edit s:, pc: 23)
+		return studio_issue(edit s:, pc: 24)
+	if pc==27 or pc==28:
+		if pc==27: s[SW_READ]+=1
+		if s[SW_READ]==s[SW_READS]: return studio_end(edit s:, reason: 0)
+		return studio_issue(edit s:, pc: 22)
+	if x==8: return studio_end(edit s:, reason: 8)
+	if x==7 and y!=as_u64(EA_ACCEPTED): return studio_end(edit s:, reason: 9)
+	if pc==11 and x!=1: return studio_end(edit s:, reason: 10)
+	if pc==12:
+		if x!=2: return studio_end(edit s:, reason: 11)
+		if y==0 or s[SW_FIXTURES]==0: return studio_settle(edit s:)
+		s[SW_WORK]=0
+		s[SW_MATCH]=0
+		s[SW_PENDING]=y
+		return studio_issue(edit s:, pc: 13)
+	if pc==21:
+		if x!=3: return studio_end(edit s:, reason: 12)
+		return studio_issue(edit s:, pc: 28)
+	if pc==23 or pc==24:
+		if pc==23 and x!=4: return studio_end(edit s:, reason: 13)
+		if pc==24 and x!=5: return studio_end(edit s:, reason: 14)
+		return studio_issue(edit s:, pc: 27)
+	if pc==14 or pc==15:
+		s[SW_ANSWERS]+=1
+		if s[SW_ANSWERS]==64: return studio_end(edit s:, reason: 15)
+	else:
+		s[SW_ANSWERS]=0
+	return studio_issue(edit s:, pc: 12)

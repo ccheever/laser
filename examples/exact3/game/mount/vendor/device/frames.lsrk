@@ -1,0 +1,30 @@
+// Initial state 0. Request 1..3 writes a file, 4 runs the reader
+// generator. Completion 1 succeeded, 2 failed, 3 was cancelled.
+// Terminal 5 complete, 6 host failure, 7 cancelled. Keep first failure.
+pub fn gd_files(edit state: Slice[u32], completion: u32) -> u32:
+	facets no_gc, fuel
+	let request=state[0]
+	if request>=5: return request
+	if completion==3:
+		state[0]=7
+	else if completion==2 and request!=0:
+		state[0]=6
+	else if (request==0 and completion==0) or (request!=0 and completion==1):
+		state[0]=request+1
+	else:
+		return 0
+	return state[0]
+
+pub fn gd_file_name(request: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if request==1: return gd_append(edit dst: dst, pos: 0, text: b"frame-schema.mjs")
+	if request==2: return gd_append(edit dst: dst, pos: 0, text: b"reply-schema.mjs")
+	if request==3: return gd_append(edit dst: dst, pos: 0, text: b"tests/frame-cases.hex")
+	if request==4: return gd_append(edit dst: dst, pos: 0, text: b"../device/generate-reader.mjs")
+	return 0
+
+pub fn gd_file_bytes(edit w: Slice[u32], edit buf: Slice[u8], edit dst: Slice[u8], request: u32) -> u32:
+	facets no_gc, fuel
+	if request==3: return gd_corpus(edit w: w, edit buf: buf, edit dst: dst)
+	if request==1 or request==2: return gd_schema(edit dst: dst, replies: request==2)
+	return 0

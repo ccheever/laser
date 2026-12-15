@@ -193,6 +193,47 @@ pub fn test_empty() -> bool:
 	var state: FixedArray[u32,5]=fixed_new()
 	var v: FixedArray[u32,1]=fixed_new()
 	return mg_finish(edit state: state.as_mut_slice(),v: v.as_slice(),t: v.as_slice())==70
+@export_abi
+pub fn test_wire_shallow() -> bool:
+	let s=MgSpec(kind: 5, x: f32_from_bits(0), y: f32_from_bits(0), z: f32_from_bits(0), u: f32_from_bits(1092616192), v: f32_from_bits(1065353216), w: f32_from_bits(1077936128), a: f32_from_bits(1028443341), b: f32_from_bits(1028443341), c: f32_from_bits(0), d: f32_from_bits(0), n: 4, m: 4, colour: 4294967295, tip: 0, seed: 0)
+	var src: FixedArray[u32,1]=fixed_new()
+	let srcview=src.as_slice().take(0)
+	var tri: FixedArray[u32,1]=fixed_new()
+	let triview=tri.as_slice().take(0)
+	var paint: FixedArray[u32,1]=fixed_new()
+	let paintview=paint.as_slice().take(0)
+	var v: FixedArray[u32,175]=fixed_new()
+	var t: FixedArray[u32,96]=fixed_new()
+	return mg_replay(s:,base: 0,prior: 0,err: 0,hash: 9516732410335430073,src: srcview,tri: triview,paint: paintview,edit v: v.as_mut_slice(),edit t: t.as_mut_slice())
+@export_abi
+pub fn test_area_finite() -> bool:
+	let s=MgSpec(kind: 7, x: f32_from_bits(0), y: f32_from_bits(0), z: f32_from_bits(0), u: f32_from_bits(0), v: f32_from_bits(0), w: f32_from_bits(0), a: f32_from_bits(0), b: f32_from_bits(0), c: f32_from_bits(0), d: f32_from_bits(1065353216), n: 0, m: 0, colour: 4294967295, tip: 0, seed: 0)
+	var src: FixedArray[u32,21]=fixed_new()
+	let _=mg_restore(encoded: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x80\x3f\x00\x00\x00\x00\xff\xff\xff\xff\x28\x6b\x6e\x4e\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x80\x3f\x00\x00\x00\x00\xff\xff\xff\xff\x00\x00\x00\x00\x00\x00\x00\x00\x28\x6b\x6e\x4e\x00\x00\x00\x00\x00\x00\x80\x3f\x00\x00\x00\x00\xff\xff\xff\xff",edit dst: src.as_mut_slice())
+	let srcview=src.as_slice().take(21)
+	var tri: FixedArray[u32,3]=fixed_new()
+	let _=mg_restore(encoded: b"\x00\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00",edit dst: tri.as_mut_slice())
+	let triview=tri.as_slice().take(3)
+	var paint: FixedArray[u32,1]=fixed_new()
+	let paintview=paint.as_slice().take(0)
+	var v: FixedArray[u32,21]=fixed_new()
+	var t: FixedArray[u32,3]=fixed_new()
+	return mg_replay(s:,base: 0,prior: 0,err: 0,hash: 3759596708465792751,src: srcview,tri: triview,paint: paintview,edit v: v.as_mut_slice(),edit t: t.as_mut_slice())
+// triangle 0 is degenerate (2*area=inf)
+@export_abi
+pub fn test_area_infinite() -> bool:
+	let s=MgSpec(kind: 7, x: f32_from_bits(0), y: f32_from_bits(0), z: f32_from_bits(0), u: f32_from_bits(0), v: f32_from_bits(0), w: f32_from_bits(0), a: f32_from_bits(0), b: f32_from_bits(0), c: f32_from_bits(0), d: f32_from_bits(1065353216), n: 0, m: 0, colour: 4294967295, tip: 0, seed: 0)
+	var src: FixedArray[u32,21]=fixed_new()
+	let _=mg_restore(encoded: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x80\x3f\x00\x00\x00\x00\xff\xff\xff\xff\xec\x78\xad\x60\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x80\x3f\x00\x00\x00\x00\xff\xff\xff\xff\x00\x00\x00\x00\x00\x00\x00\x00\xec\x78\xad\x60\x00\x00\x00\x00\x00\x00\x80\x3f\x00\x00\x00\x00\xff\xff\xff\xff",edit dst: src.as_mut_slice())
+	let srcview=src.as_slice().take(21)
+	var tri: FixedArray[u32,3]=fixed_new()
+	let _=mg_restore(encoded: b"\x00\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00",edit dst: tri.as_mut_slice())
+	let triview=tri.as_slice().take(3)
+	var paint: FixedArray[u32,1]=fixed_new()
+	let paintview=paint.as_slice().take(0)
+	var v: FixedArray[u32,21]=fixed_new()
+	var t: FixedArray[u32,3]=fixed_new()
+	return mg_replay(s:,base: 0,prior: 0,err: 74,hash: 0,src: srcview,tri: triview,paint: paintview,edit v: v.as_mut_slice(),edit t: t.as_mut_slice())
 // box center contains non-finite coordinates
 @export_abi
 pub fn test_nan() -> bool:

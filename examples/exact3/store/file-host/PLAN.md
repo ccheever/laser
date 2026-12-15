@@ -20,17 +20,21 @@ fixture with no test functions still needs its calling cases exercised.
 
 ## Composition
 
-On dc92ac9b, all 36 records and all 273 fields passed native import
-tests on three arms. Two modules importing the same FhRequest also
-passed a scalar call across the module boundary. Keep the declarations
-separate. Stage types.lsrk unchanged beside each native root and use
+On 2f0700f0, all 36 records and 273 fields passed native import tests
+on three arms. All 36 also cross a function boundary as arguments and
+results on the three arms and wasm32. Keep types.lsrk separate and
+unchanged beside each staged root. Use
 `from "types.lsrk" import FhRequest, FhService` with the needed names.
-Scalar and slice calls can remain separate. Only flat public fixed-width
-integer declarations cross the boundary. Join record arguments and returns,
-arena operations, private helper calls and owner methods into a single
-source in scratch, providers first. Import the list of shared types once
-at its head. For a standalone replay or target requiring one file prepend
-types.lsrk once instead. Never redeclare imported types. Use unchanged
+A contract-free public function can take read-only, plain integer
+records and return a record in a sibling module. Use imports for these
+interfaces in group checks. Stage the same files together for an
+explicit wasm32 target. The system library itself targets Unix.
+
+Mutable record arguments, arena parameters and shared private helpers
+still require a common implementation module. Stage their providers
+first, import the required shared declarations once at its head and
+use a single root for native ABI generation. Keep join.txt complete
+for the crate-wide link even for functions tested separately. Use unchanged
 vendor/api, files, faults, reader, sqlite and web modules as needed.
 Join the private/nested types of each dependency once before its functions.
 At 57ddbe47c the API provider is vendor/api/store.lsrk, including all
@@ -41,7 +45,11 @@ records are SflRequest, SflReply and SflAction. The function prefix is
 sfl_. Core uses constants from API and web. It joins the unchanged
 vendor/faults/types.lsrk and vendor/faults/disk.lsrk for the numbered
 file model. Other consumers can list those same paths in their joins.
-For web use its PLAN order, with the same api and files providers. The
+For web use its PLAN order, with the same api and files providers.
+At aa1a78cb3 the available web groups are A through F. D adds the
+index and E includes tree and edit operations. The sqlite snapshot
+adds open, queries and transactions. Its repro directory contains
+a compiler example, outside the production join. The
 browser_debt path in lib.rs reaches store/web-host outside this inventory.
 K needs that provider too. Separate test programs may use stand-ins for
 missing callees. Exclude those from integrated evidence.
@@ -58,7 +66,8 @@ its directory. Put requests for shared declarations under `## For the lead`.
 Read [LEAD-NOTES.md](LEAD-NOTES.md) after each merge. The lead publishes
 the aggregate results. Core uses the lead's coverage.csv. Each other
 writer publishes only its assigned paths in its own coverage.csv. The
-lead retires the corresponding untouched rows when that ledger lands.
+lead keeps the other assignments in pending.csv and retires the
+corresponding untouched rows when a group's own ledger lands.
 The combined check validates the union against the 110 assignments.
 Maintain join.txt with one group-relative production
 K path per line in dependency order. List no oracle, test, vendor or
@@ -143,6 +152,10 @@ byte loan. Consumers must keep their original input for every resume.
 A pending request carries the next completion index. Command-local state
 is provisional until a terminal reply. The actual six-word completion
 stores a signed result as bits, errno, mode, size, device and inode.
+The streaming reader retains a compact frame instead of a history.
+Return just the previous effect and that effect's count and errno.
+The caller binds each result to its outstanding frame. Never give a
+completion from an earlier frame to a newly opened handle.
 
 ## Dependency order and offered interfaces
 
@@ -155,7 +168,7 @@ of disk lease policy.
 
 | Group | Needs | Contract |
 |---|---|---|
-| core | - | fh_unit(), fh_native_options(replay), fh_begin(), fh_measure(edit FhRequest, lengths: Slice[u32]), fh_record(bytes, entries), fh_light(bytes, entries), fh_admit(FhRequest, FhBounds, mode), fh_service_default(), fh_service(edit FhService, op, FhRequest, FhCharge, flag) for extent, refusal, commit, slice, jump and queries. fh_names_step(edit FhNames, FhIo, completions, bytes), fh_stage_path(path, edit dst), fh_parent_len(path), fh_metadata_step(edit FhNames, FhIo, completions), fh_read_step(FhIo, completions, bytes), fh_write_step(FhIo, completions, bytes), fh_same_path(left, right), fh_made(edit FhNames, op, paths, offsets, edit order), fh_name_account(edit FhCounters, op, start, amount), fh_tally(edit FhCount, op, bytes), fh_fault_step(edit FhFault, call, file, range), fh_fault_model(calls, data, edit reply) |
+| core | - | fh_unit(), fh_native_options(replay), fh_begin(), fh_measure(edit FhRequest, lengths: Slice[u32]), fh_record(bytes, entries), fh_light(bytes, entries), fh_admit(FhRequest, FhBounds, mode), fh_service_default(), fh_service(edit FhService, op, FhRequest, FhCharge, flag) for extent, refusal, commit, slice, jump and queries. fh_names_step(edit FhNames, FhIo, completions, bytes), fh_stage_path(path, edit dst), fh_parent_len(path), fh_control_step(FhIo, completions), fh_metadata_step(edit FhNames, FhIo, completions), fh_read_step(FhIo, completions, bytes), fh_stream_step(cmd, last, value, errno, cancel), fh_write_step(FhIo, completions, bytes), fh_same_path(left, right), fh_made(edit FhNames, op, paths, offsets, edit order), fh_name_account(edit FhCounters, op, start, amount), fh_tally(edit FhCount, op, bytes), fh_fault_step(edit FhFault, call, file, range), fh_fault_model(calls, data, edit reply) |
 | identity | core | fh_before_native, fh_before_numbered, fh_prepare_parent, fh_resolve_partition, fh_recover_ancestors on path bytes and edit Names. Return status and verified path |
 | disk | core,identity | fh_lease, fh_disk_open, fh_legacy_step, fh_disk_serve, fh_disk_step, fh_disk_close on edit FhDisk and FhLegacy or native dispatch, numbered requests and lease tokens |
 | handles | core | fh_handles_begin, fh_descriptor, fh_handles_end, fh_retire, fh_carried on edit FhHandles, FhEntry, descriptor and unlinked arenas, FhRetired |

@@ -1,0 +1,28 @@
+{
+  "command": "cargo test --offline --locked --release -p exact-collection --test seed_replay -- replay::individual::case_ --show-output --test-threads=1",
+  "cases": 192,
+  "stock_failures": [
+    "case_map_106",
+    "case_map_135"
+  ],
+  "adapter_failures": [
+    "case_map_106",
+    "case_map_135"
+  ],
+  "differences": [],
+  "failed_cases": {
+    "case_map_106": [
+      "assertion `left == right` failed: settled window anchor",
+      "left: Some(Located { identity: Identity { collection: 7, key: [Text(\"new-27\")] }, position: Position { order: [Text(\"room\\0\"), Number(348.75)], key: [Text(\"new-27\")] } })",
+      "right: None",
+      "window schedule seed 106, step 59, Credit"
+    ],
+    "case_map_135": [
+      "assertion `left == right` failed: settled window anchor",
+      "left: Some(Located { identity: Identity { collection: 7, key: [Text(\"new-7\")] }, position: Position { order: [Text(\"room\\0\"), Number(0.25)], key: [Text(\"new-7\")] } })",
+      "right: Some(Located { identity: Identity { collection: 7, key: [Text(\"0256\")] }, position: Position { order: [Text(\"room\\0\"), Number(256.0)], key: [Text(\"0256\")] } })",
+      "window schedule seed 135, step 47, Credit"
+    ]
+  },
+  "mismatches": {}
+}

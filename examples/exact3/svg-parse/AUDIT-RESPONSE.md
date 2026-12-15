@@ -1,11 +1,53 @@
-# SVG parser audit response, round 2
+# SVG parser audit response
+
+## Round 3
+
+The narrow review in `AUDIT-2.md` confirmed the path and transform
+implementations at rung 3. Neither finding required a K change.
+The [coverage rows](coverage.csv) and shared math sources are unchanged.
+
+### G1 · Four gaps in replay
+
+All four edits passed the original 363 Wasm replay tests. Native
+comparison already caught the skew edit. The other three passed the
+reviewer's whole check. [The generator](oracle/vectors.rs) now takes
+all four expected results from Rust with libm 0.2.16. Each isolated
+[edit](oracle/mutations.txt) fails its corresponding K replay test.
+
+| Vector | Input | Difference caught |
+|---|---|---|
+| 351 | `M 0 0 A 1e18 1e18 0 0 0 1 0` | At zero angle and zero sweep, changing `>` to `>=` draws four cubics in place of one. |
+| 352 | `M0 0 +10 +20` | Dropping the plus sign from implicit repetition loses the line and whole-path success. |
+| 353 | `[68.75, 398.875, -467.875, 387.875, 289.5, -290.625]` applied to `(1.2, 0.1)` | Regrouping the y sum changes `0x4362d000` to `0x4362d002`. |
+| 354 | `skew(0)` | Reversing the two zero branches changes `skewX(0deg)` to `skewY(0deg)`. |
+
+### G2 · Signed-zero ties
+
+[README](README.md#reference-and-comparisons) identifies both target
+files and explains Rust's target-specific results for equal zeros.
+[The evidence writer](oracle/evidence.py) matches the complete file
+bytes in the joined runtime used for native and Wasm. It requires a
+single match and records the path in `signed_zero_profile`. Both joins
+were checked locally. Only the arm64 build ran against Rust here.
+
+### Check results
+
+A clean archive of 6a24ed8ad passed `./check.sh` with compiler
+2f0700f0. [Evidence](evidence.json) records 370 three-arm passes,
+367 Wasm passes, 78 rejected mutations, 5 stock and 5 adapted SVG
+passes and 153 dependent passes. The native comparison also passed
+one million cases per grammar and one million adapted arcs. The
+[negative adapter test](research.md#round-3-verification) failed as
+expected when the adapter returned defaults without calling K.
+
+## Round 2
 
 The previous arc mismatch is resolved against the required Rust
 reference. [Coverage](coverage.csv) lists seven complete implementation
 files and one replayed test file, 1,535 lines in total. The highest
 claim is rung 3. Independent confirmation belongs to the coordinator.
 
-## F1, N1 and N4 · Math and wrong answers
+### F1, N1 and N4 · Math and wrong answers
 
 I added all four reported paths and both signs of rotation 0x7ec5af4f
 to [the Rust vectors](oracle/vectors.rs) first. Against libm 0.2.16
@@ -37,7 +79,7 @@ macOS platform Rust on 6,956 counts and 11,281 coordinate-only cases.
 measured ULP distances. Linux figures are from the audits. I ran this
 revision on macOS arm64.
 
-## F2–F4 and N6 · Geometry and signed zeros
+### F2–F4 and N6 · Geometry and signed zeros
 
 A stored NaN yields to a number on either axis. The caller-built
 Move(NaN, 0), Line(1, 1) now gives (1, 0, 0, 1). The shared color
@@ -48,7 +90,7 @@ on arm64. The host oracle checks both orders bitwise. NaNs compare by
 class. The adapter matched all 14,641 two-point bounds and 1,936
 viewport mappings. The private scale test exercises both profiles.
 
-## F5 and N2 · Missed mutations
+### F5 and N2 · Missed mutations
 
 All five round 2 seeds now fail [the replay](oracle/replay.lsrk).
 These are the zero-based test numbers reported by the mutation run.
@@ -81,7 +123,7 @@ each ambiguous operator occurrence. The missing-open guard now has a
 private u32 maximum-offset test and a retained mutation. The development
 sweep is separate from the 74 runtime failures in the gate.
 
-## F6, N3 and N5 · Reproduction and evidence
+### F6, N3 and N5 · Reproduction and evidence
 
 The generated IDs, shared dependencies and compressed vectors are
 committed. A standalone join needs no Rust checkout. Cargo JSON
@@ -94,7 +136,7 @@ pass. A difference from the platform library is recorded separately.
 An assertion failure exits nonzero. [Evidence](evidence.json) records
 the three-arm, Lean, Wasm, native, mutation and integration counts.
 
-## F7 and F8 · Cost, dependencies and adapter
+### F7 and F8 · Cost, dependencies and adapter
 
 [The rectangle run](research.md#current-rectangle-baseline) includes
 allocation, conversion and drop. The timing order changed across pairs.

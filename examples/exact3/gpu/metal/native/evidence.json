@@ -1,0 +1,89 @@
+{
+  "host": [
+    "Darwin",
+    "arm64"
+  ],
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "commands": [
+    {
+      "command": "$LASER build $GM_NATIVE/native_limits.lsrk --release --lean --emit-abi $GM_NATIVE/abi --static-lib $GM_NATIVE/libnative_limits.a",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 $GM_NATIVE/limits.rs -o $GM_NATIVE/limits",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/limits",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "rustc --version",
+      "exit": 0
+    }
+  ],
+  "rung1": {
+    "native_limits": {
+      "approved": 5,
+      "residual": 15
+    }
+  },
+  "rung2": {
+    "vectors": {
+      "span": 103,
+      "row": 72,
+      "scratch": 90,
+      "inline": 6
+    },
+    "refused": {
+      "limits: start<=capacity -> start<capacity": 1,
+      "limits: bytes<=4096 -> bytes<4096": 1,
+      "limits: slot<8 -> slot<=8": 1,
+      "limits: height>capacity/pitch -> height>=capacity/pitch": 2,
+      "limits: job[0]+job[1] -> job[0]+job[2]": 6,
+      "limits: if bytes>limit -> if bytes>=limit": 6,
+      "limits: if not present: return 3 -> if present: return 3": 8
+    },
+    "passed": 24,
+    "failed": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ]
+  }
+}

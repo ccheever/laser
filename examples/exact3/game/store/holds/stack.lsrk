@@ -55,9 +55,12 @@ fn gs_scan(edit stack: Arena[GsHold], edit terms: Arena[u32], start, phase, answ
 	var pass=phase
 	var slot=start
 	var response=answer
-	while slot<=end:
+	// A fault may restart exactly once, including the terminal slot.
+	var left=as_u64(stack.len)*2
+	while slot<=end and left!=0:
+		left-=1
 		if slot==end:
-			if pass==1:
+			if 1==pass:
 				slot=0
 				pass=2
 				continue

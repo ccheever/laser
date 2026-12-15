@@ -64,9 +64,23 @@ fn la_scene_finish_fragment(edit data: Slice[u64], refs, mapped: Slice[u64], edi
 		data[f+5]=as_u64(lines)|4294967296
 	return la_scene_intern(data:, edit table:, edit buckets:, cap:, domain: 0, at:)
 
+fn la_scene_refs_fit(refs, data: Slice[u64], start: u32) -> bool:
+	facets fuel
+	for i in 0..<7:
+		let offset=refs[start+i]
+		if offset==0: continue
+		if data.len<2 or offset>as_u64(data.len-2): return false
+		let at=as_u32(offset)
+		let size=data[at+1]
+		if size>as_u64(data.len-at-2): return false
+		if i==0 and not la_scene_fragment_fits(data:, at: at+2, size: as_u32(size)): return false
+		if i==1 and size!=37: return false
+	return true
+
 @export_abi
 fn la_canonicalize_fragment_tree(root: u32, refs: Slice[u64], edit data: Slice[u64], edit stack: Slice[u64], edit mapped: Slice[u64], edit table: Slice[u64], edit buckets: Slice[u64]) -> bool:
 	facets fuel
+	if refs.len%7!=0: return false
 	let n=refs.len/7
 	if root>=n or n>stack.len or n>mapped.len: return false
 	if table.len<6 or n>(table.len-6)/10 or n>buckets.len/20: return false
@@ -78,10 +92,11 @@ fn la_canonicalize_fragment_tree(root: u32, refs: Slice[u64], edit data: Slice[u
 		let id=as_u32(stack[top])
 		let idx=as_u32(stack[top]>>32)
 		if id>=n or refs[id*7]==0 or refs[id*7+1]==0: return false
+		if idx==0 and not la_scene_refs_fit(refs:, data:, start: id*7): return false
 		let f=as_u32(refs[id*7])+2
 		if idx<as_u32(data[f+4]):
+			if data[f+26+idx*2]>=as_u64(n): return false
 			let child=as_u32(data[f+26+idx*2])
-			if child>=n: return false
 			stack[top]=la_graph_pair(hi: idx+1, lo: id)
 			if mapped[child]==0:
 				if depth>=n: return false

@@ -25,9 +25,6 @@ fn effect_name(e: exact_operation::EffectClass) -> String {
         exact_operation::EffectClass::Mutating => symbol(1),
     }
 }
-fn message(buf: &[u8], n: usize) -> String {
-    serde_json::from_str(&format!("\"{}\"", std::str::from_utf8(&buf[..n]).unwrap())).unwrap()
-}
 // Backing bytes for K's two circular histories. Only the public Rust
 // accessor requires a borrowed VecDeque, materialized until the next write.
 struct History {
@@ -57,7 +54,7 @@ impl History {
             (0..self.queue[1])
                 .map(|ordinal| {
                     let slot = ffi::mcp_history_index(&self.queue, self.commits, ordinal).unwrap();
-                    let v: Value = serde_json::from_slice(&self.slots[slot as usize - 1]).unwrap();
+                    let v: Value = decode(&self.slots[slot as usize - 1]);
                     let a = &v[2];
                     AuditEntry {
                         seq: v[0].as_u64().unwrap(),
@@ -99,11 +96,11 @@ impl<H: OperationHost> McpSession<H> {
     ) -> Self {
         let input = format!(
             " {}",
-            json!([
+            encode(&json!([
                 policy.allowed_collections,
                 delegate_id.into(),
                 manifest.to_json()
-            ])
+            ]))
         );
         Self {
             st: state(false),
@@ -147,7 +144,7 @@ impl<H: OperationHost> McpSession<H> {
     }
 
     fn label(&mut self, row: Value) {
-        let s = format!(" [{row},{}]", self.packet);
+        let s = format!(" [{},{}]", encode(&row), self.packet);
         let buf = lend(|dst| ffi::mcp_label(s.as_bytes(), dst).unwrap());
         self.packet = catalog(
             &format!(" [{},{}]", std::str::from_utf8(&buf).unwrap(), self.packet),
@@ -165,7 +162,7 @@ impl<H: OperationHost> McpSession<H> {
     }
     pub fn set_context(&mut self, ctx: Option<ContextSnapshot>) -> Result<(), ContextError> {
         let v=ctx.map(|c|json!({"active_route":c.active_route,"query_params":c.query_params,"selection":c.selection})).unwrap_or_default();
-        let s = format!(" [{v},{}]", self.packet);
+        let s = format!(" [{},{}]", encode(&v), self.packet);
         let mut buf = vec![0; s.len() + 256];
         let r = ffi::mcp_context(s.as_bytes(), self.st[8], &mut buf).unwrap();
         let found = r as u32 as usize;
@@ -192,7 +189,7 @@ impl<H: OperationHost> McpSession<H> {
         }
     }
     fn register(&mut self, reg: Value, key: &str) -> Result<(), RegisterError> {
-        let s = format!(" [{reg},{}]", self.packet);
+        let s = format!(" [{},{}]", encode(&reg), self.packet);
         let mut buf = vec![0; s.len() + 256];
         let r = ffi::mcp_register(s.as_bytes(), key == "q", &mut buf).unwrap();
         let i = r as u32 as usize;
@@ -237,10 +234,14 @@ impl<H: OperationHost> McpSession<H> {
 
 impl<H: OperationHost> Driver for McpSession<H> {
     fn logs(&self) -> (Value, Value) {
-        (
-            json!(self.audit_log().back()),
-            json!(self.commit_audit_log().back()),
-        )
+        fn entry(v: Option<&AuditEntry>) -> Value {
+            let Some(a) = v else { return Value::Null };
+            json!({"seq":a.seq,"delegate_id":a.delegate_id,"operation":a.operation,
+                "kind":a.kind,"outcome":a.outcome,"committed":a.committed,
+                "receipt":a.receipt,"read_count":a.read_count,"changed_rows":a.changed_rows,
+                "changed_fields":a.changed_fields,"handoff_url":a.handoff_url})
+        }
+        (entry(self.audit_log().back()), entry(self.commit_audit_log().back()))
     }
     fn parts(&self) -> (&State, &str) {
         (&self.st, &self.packet)
@@ -251,7 +252,7 @@ impl<H: OperationHost> Driver for McpSession<H> {
         let mut rows = 0;
         let mut fields = 0;
         for (i, line) in lines.iter().enumerate() {
-            let a: Value = serde_json::from_slice(line).unwrap();
+            let a: Value = decode(line);
             committed = a[3].as_bool().unwrap();
             rows = a[6].as_u64().unwrap();
             fields = a[7].as_u64().unwrap();

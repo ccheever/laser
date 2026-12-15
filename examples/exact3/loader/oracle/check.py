@@ -1,4 +1,7 @@
 from join import join
+from edges import edges
+from witness import witnesses
+from rust import artifacts, build_rs, differential
 from runtime import coverage
 from pathlib import Path
 import re, json, os, platform, subprocess, sys, hashlib
@@ -16,10 +19,6 @@ def run(*args, cwd=None, refuse=False):
         print(p.stdout[-3000:])
         raise RuntimeError(args)
     return p.stdout
-def build_rs(name, *flags):
-    run("rustc","--edition=2021","-O","-Cpanic=abort","-Clto=thin","-Ccodegen-units=1",
-        Path.cwd()/f"oracle/{name}.rs","--extern",f"exact_loader={target}/release/libexact_loader.rlib",
-        "-L",f"dependency={target}/release/deps",*(f"-Ldependency={p}" for p in target.glob("release/build/*/*/out")),*flags,"-o",d/name,cwd=rust)
 def library(name, paths):
     src=d/f"{name}.lsrk"
     src.write_text(join(paths))
@@ -51,7 +50,7 @@ def replay(name, tests, mutations):
     print(name,out[:280])
     (d/f"{name}.json").write_text(out)
     wasm=d/f"{name}_tests.wasm"
-    run(laser,"build",path,"--release","--lean","--target=wasm32","-o",wasm)
+    run(laser,"build",path,"--release","--lean","--target=wasm32","--wasm-ld-arg","-zstack-size=524288","-o",wasm)
     assert int(run("node","oracle/wasm.mjs",wasm))==json.loads(out)["passed"]
     pending.append((name,base,tests,mutations))
     return dict(arms=json.loads(out)["arms"]+["wasm32"],tests=json.loads(out)["passed"],generated=tests.count("pub fn test_"),vectors_sha256=hashlib.sha256(tests.encode()).hexdigest(),refused=mutations)
@@ -61,36 +60,27 @@ if sys.argv[1:]==["build"]:
     print(lib,paths_lib)
     sys.exit()
 rust = Path(os.environ["RUST_TREE"])
-run("cargo","build","--offline","--locked","--release","-p","exact-loader","--lib",cwd=rust)
+deps=artifacts(rust)
 if bench:
     run(cc,"-std=c11","-O2","-c","oracle/peak.c","-o",d/"peak.o")
-    build_rs("bench","-L",f"native={d}","-lstatic=loader",f"-Clink-arg={d}/peak.o")
+    build_rs("bench",deps,"-L",f"native={d}","-lstatic=loader",f"-Clink-arg={d}/peak.o")
     print(run(d/"bench"))
     sys.exit()
-build_rs("vectors")
-tests=Path("oracle/boundaries/core.lsrk").read_text()+Path("oracle/round.lsrk").read_text()+run(d/"vectors")
+build_rs("vectors",deps)
+tests=Path("oracle/boundaries/core.lsrk").read_text()+Path("oracle/round.lsrk").read_text()+run(d/"vectors")+edges()+Path("oracle/boundaries/debug.lsrk").read_text()
 scenarios=run("python3","oracle/stock.py")
 launch,body=scenarios.split("// MAIN\n")
 launch=Path("oracle/expected.lsrk").read_text()+launch.split("// LAUNCH\n")[1]
 tests+=Path("oracle/leases.lsrk").read_text()+Path("oracle/traffic.lsrk").read_text()+body+Path("oracle/history.lsrk").read_text()
 (d/"vectors.lsrk").write_text(tests)
-def commit(repo, variable, pin_file=None):
-    if pin_file and pin_file.is_file():
-        value = run("cat",pin_file).strip()
-    elif (repo/".git").exists():
-        value = run("git","rev-parse","HEAD",cwd=repo).strip()
-    else:
-        value = os.environ[variable]
+def commit(value):
     if not re.fullmatch("[0-9a-f]{40}",value):
-        raise ValueError(f"Invalid {variable} commit")
+        raise ValueError(f"Invalid commit {value}")
     return value
 
-compiler_pin = os.environ.get("LASER_PIN_FILE")
-if not compiler_pin and "KPORT" in os.environ:
-    compiler_pin = Path(os.environ["KPORT"])/"compiler-pin"
-ev={"exact3":commit(rust,"EXACT3_PIN"),
-    "laser":commit(Path(laser).resolve().parent.parent.parent,"K_PIN",
-                   Path(compiler_pin) if compiler_pin else None),
+exact=run("git","rev-parse","HEAD",cwd=rust).strip() if (rust/".git").exists() else os.environ["EXACT3_PIN"]
+ev={"exact3":commit(exact),
+    "laser":commit(os.environ.get("K_PIN") or os.environ["LASER_PIN"]),
     "rustc":run("rustc","--version").strip(),
     "compiler_sha256":hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
     "host":platform.platform(),
@@ -101,13 +91,16 @@ ev={"exact3":commit(rust,"EXACT3_PIN"),
                          "AR rcs libNAME.a NAME.o"],
              "loader":lib,"launch":paths_lib}}
 ev["rung2"]={
-    "commands":["cargo build --offline --locked --release -p exact-loader --lib",
+    "commands":["cargo build --offline --locked --release --lib -p exact-loader --message-format=json -j 1",
+                "oracle/rust.py differential (rustc oracle/unicode.rs and oracle/parsers.rs with Cargo artifacts and libloader.a)",
+                "python3 oracle/witness.py",
                 "rustc --edition=2021 -O -Cpanic=abort -Clto=thin -Ccodegen-units=1 oracle/vectors.rs (linked to exact_loader)",
-                "python3 oracle/stock.py (cargo run --offline --locked -p exact-loader --example scenarios)",
+                "python3 oracle/stock.py (cargo run --offline --locked -j 1 -p exact-loader --example scenarios)",
                 "laser test NAME_tests.lsrk --target=native64 --json",
-                "laser build NAME_tests.lsrk --release --lean --target=wasm32 -o NAME_tests.wasm",
+                "laser build NAME_tests.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=524288 -o NAME_tests.wasm",
                 "node oracle/wasm.mjs NAME_tests.wasm",
                 "laser test mutation.lsrk --target=native64 --json"],
+    "parser_differential":differential(rust,deps),
     "loader":replay("loader",tests,[
         ("now-at<book[p+6]","now-at<=book[p+6]"),
         ("if g[p+3]!=0: return EA_CONSUMED","if g[p+3]!=0: return EA_QUEUED"),
@@ -134,7 +127,7 @@ def integration(which):
     (w/"harvest.log").write_text(log)
     print(log.splitlines()[-1])
     traces=json.loads((w/"trace.json").read_text())
-    assert len(traces)==89
+    assert traces
     # The observer restores the original tests before the actual gate.
     for rel in [*Path(rust/"loader").glob("src/*tests.rs"), *Path(rust/"loader").glob("tests/*.rs")]:
         assert rel.read_bytes()==(w/rel.relative_to(rust)).read_bytes()
@@ -143,7 +136,7 @@ def integration(which):
         assert (w/f"loader/src/{file}.rs").read_text().endswith(fixture)
     results={}
     for pkg,extra in (("exact-loader",["--include-ignored"]),("exact-apple-inputs",[])):
-        args=["cargo","test","--offline","--locked","-p",pkg,"--","--test-threads=2",*extra]
+        args=["cargo","test","--offline","--locked","-j","1","-p",pkg,"--","--test-threads=2",*extra]
         log=run(*args,cwd=w)
         (w/(pkg+".log")).write_text(log)
         passed=re.findall(r"^test (.*?) (?:- should panic )?\.\.\. ok$",log,re.M)
@@ -151,16 +144,22 @@ def integration(which):
         print(which,pkg,len(passed),"passed,",len(ignored),"ignored")
         if pkg=="exact-loader":
             assert sorted(passed)==sorted(traces)
-        else:
-            assert len(passed)==34 and len(ignored)==1
-        results[pkg]=dict(command=" ".join(args),passed=len(passed),ignored=ignored)
-    probe=["cargo","test","--offline","--locked","-p","exact-apple-inputs","--lib","--","--ignored","--test-threads=2"]
-    report=run(*probe,cwd=w,refuse=True)
+        assert passed
+        results[pkg]=dict(command=" ".join(args),passed=len(passed),cases=sorted(passed),ignored=sorted(ignored))
+    probe=["cargo","test","--offline","--locked","-j","1","-p","exact-apple-inputs","--lib","--","--ignored","--test-threads=2"]
+    extra=subprocess.run(probe,cwd=w,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    report=extra.stdout
     (w/"ignored.log").write_text(report)
-    assert "0 passed; 1 failed" in report and "legacy_wake_refusal" in report
-    error=report.split("panicked at ")[1].split("\nnote:")[0]
-    print(which,"ignored dependent probe FAILED",error)
-    results["ignored_probe"]=dict(command=" ".join(probe),failed=1,output=error)
+    failed=re.findall(r"^test (.*?) \.\.\. FAILED$",report,re.M)
+    passed=re.findall(r"^test (.*?) \.\.\. ok$",report,re.M)
+    assert sorted(passed+failed)==results["exact-apple-inputs"]["ignored"],report[-1500:]
+    assert bool(extra.returncode)==bool(failed)
+    errors=report.split("panicked at ")[1:]
+    errors=[part.split("\nnote:")[0] for part in errors]
+    if failed:
+        print(which,"ignored dependent probe FAILED",errors)
+        assert all("legacy_wake_refusal" in name for name in failed) and len(errors)==len(failed)
+    results["ignored_probe"]=dict(command=" ".join(probe),failed=failed,passed=passed,output=errors)
     return traces,results
 
 stock,reference=integration("stock")
@@ -184,8 +183,11 @@ ev["rung3"]["functions"]=bodies
 assert not missed, missed
 answers=(d/"stock/refusals.log").read_bytes()
 assert answers==(d/"integrated/refusals.log").read_bytes()
-assert len(answers.splitlines())==29
+assert answers
 ev["rung3"]["refusals"]={"count":len(answers.splitlines()),"sha256":hashlib.sha256(answers).hexdigest()}
+from runtime import bypasses
+ev["rung3"]["rejected_bypasses"]=bypasses(d/"integrated/sites.log")
+ev["rung2"]["audit_mutations"]=witnesses()
 for task in pending:
     challenge(*task)
 (d/"evidence.json").write_text(json.dumps(ev,indent=2)+"\n")

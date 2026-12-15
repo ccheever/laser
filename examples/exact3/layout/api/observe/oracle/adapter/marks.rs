@@ -2,85 +2,115 @@ use super::obs_wire::{key,row};
 use observe_k as k;
 
 #[derive(Default)]
+struct Index(Vec<u64>);
+impl Index {
+    fn len(&self)->usize {self.0.get(3).copied().unwrap_or(0) as usize}
+    fn put(&mut self,key:u64,value:u64)->bool {
+        let need=(self.len()+1)*8;
+        if self.0.len()<need {self.0.resize(need,0);}
+        match k::la_obs_put(&mut self.0,key,value).unwrap() {
+            1=>true,2=>false,_=>unreachable!("reserved two radix nodes"),
+        }
+    }
+    fn slot(&self,key:u64)->Option<usize> {
+        k::la_obs_find(&self.0,key).unwrap().checked_sub(1).map(|n|n as usize)
+    }
+}
+
+#[derive(Default)]
+pub(crate) struct Overlays {
+    index:Index,
+    cold:std::cell::OnceCell<BTreeSet<usize>>,
+}
+// Only ColdContext's borrowed public API requires this concrete Rust type.
+// The active set, placements, and retirement do not read the projection.
+impl std::ops::Deref for Overlays {
+    type Target=BTreeSet<usize>;
+    fn deref(&self)->&Self::Target {
+        self.cold.get_or_init(|| {
+            let mut view=BTreeSet::new();
+            let mut next=0;
+            loop {
+                let p=k::la_obs_lower_leaf(&self.index.0,next).unwrap() as usize;
+                if p==0 { break; }
+                let key=self.index.0[p+1];
+                view.insert(usize::try_from(key).unwrap());
+                let Some(after)=key.checked_add(1) else {break};
+                next=after;
+            }
+            view
+        })
+    }
+}
+impl Overlays {
+    fn retirement(self)->impl Iterator<Item=()> {
+        let n=self.index.len();
+        (0..n).map(move |_| {let _=&self;})
+    }
+}
+
+#[derive(Default)]
 pub(crate) struct Bookmarks {
-    keys:Vec<u64>,
-    values:Vec<Bookmark>,
+    index:Index,
+    values:Vec<(u64,Bookmark)>,
 }
-struct Saved {children:ChildList, cursor:[u32;8]}
-fn checked_index(n:usize,mode:u32)->u32 {
-    let value=if mode==2 && n==usize::MAX {u64::MAX} else {n as u64};
-    let encoded=k::la_obs_index(value,mode).unwrap();
-    assert_ne!(encoded,0,"observation index out of range");
-    u32::try_from(encoded & u64::from(u32::MAX)).unwrap()
-}
-fn bound(n:usize)->u32 {checked_index(n,2)}
-fn count(n:usize)->u32 {checked_index(n,0)}
-fn wide(n:u32)->usize {if n==u32::MAX {usize::MAX} else {n as usize}}
-fn unpack(range:u64)->(usize,usize) {(wide((range>>32) as u32),wide(range as u32))}
+struct Saved {children:ChildList, cursor:[u64;9]}
 impl Bookmark {
     pub fn new(fragment:FragmentId,serial:u64)->Self {
-        let (first,end)=unpack(k::la_obs_initial_range(0,0,fragment.0,serial).unwrap());
-        Self{fragment,serial,first,end,overlays:BTreeSet::new(),ordered:Vec::new()}
+        Self{fragment,serial,first:usize::MAX,end:0,overlays:Overlays::default()}
     }
     pub fn changed(&mut self,first:usize,end:usize) {
-        (self.first,self.end)=unpack(k::la_bookmark_changed(bound(self.first),bound(self.end),bound(first),bound(end)).unwrap());
+        let mut r=[self.first as u64,self.end as u64];
+        assert!(k::la_obs_range(&mut r,first as u64,end as u64).unwrap());
+        self.first=usize::try_from(r[0]).unwrap();
+        self.end=usize::try_from(r[1]).unwrap();
     }
-    pub fn dirty_range(&self)->(usize,usize) {unpack(k::la_obs_dirty_range(bound(self.first),bound(self.end)).unwrap())}
+    pub fn dirty_range(&self)->(usize,usize) {(self.first,self.end)}
 }
 impl Bookmarks {
     pub fn get(&self,node:&NodeKey)->Option<&Bookmark> {
-        self.values.get(k::la_bookmarks_get(&self.keys,key(*node)).unwrap() as usize)
+        Some(&self.values[self.index.slot(key(*node))?].1)
     }
     pub fn get_mut(&mut self,node:&NodeKey)->Option<&mut Bookmark> {
-        self.values.get_mut(k::la_bookmarks_get(&self.keys,key(*node)).unwrap() as usize)
+        Some(&mut self.values[self.index.slot(key(*node))?].1)
     }
     pub(crate) fn keep(&mut self,arena:&FragmentArena,node:NodeKey,fragment:FragmentId,serial:u64) {
         let mark=Bookmark::new(fragment,serial);
-        let len=self.keys.len();
-        let used=checked_index(len,1);
-        self.keys.push(0);
-        let p=k::la_bookmarks_keep(&mut self.keys,used,key(node)).unwrap() as usize;
-        if p==len {self.values.push(mark);}
-        else {
-            self.keys.pop();
-            arena.retire_values(std::mem::replace(&mut self.values[p],mark).overlays);
+        if let Some(old)=self.get_mut(&node) {
+            arena.retire_values(std::mem::replace(old,mark).overlays.retirement());
+        } else {
+            assert!(self.index.put(key(node),self.values.len() as u64+1));
+            self.values.push((key(node),mark));
         }
     }
     pub fn overlay(&mut self,node:&NodeKey,child:usize) {
         if let Some(m)=self.get_mut(node) {
-            let n=m.ordered.len();
-            let used=checked_index(n,1);
-            let index=checked_index(child,1);
-            m.ordered.push(0);
-            let len=k::la_bookmarks_overlay(&mut m.ordered,used,index).unwrap();
-            if len==u32::MAX {m.ordered.pop();panic!("overlay capacity exhausted");}
-            let len=len as usize;
-            m.ordered.truncate(len);
-            // ColdContext exposes a borrowed BTreeSet. Keep that Rust ABI projection.
-            if len!=n {m.overlays.insert(child);}
+            if m.overlays.index.put(child as u64,1) {m.overlays.cold.take();}
         }
     }
     pub fn remove(&mut self,arena:&FragmentArena,node:&NodeKey) {
-        let p=k::la_bookmarks_remove(&mut self.keys,key(*node)).unwrap();
-        if p!=u32::MAX {
-            self.keys.pop();
-            arena.retire_values(self.values.swap_remove(p as usize).overlays);
+        let p=k::la_obs_erase(&mut self.index.0,key(*node)).unwrap();
+        if p!=0 {
+            let at=(p-1) as usize;
+            let old=self.values.swap_remove(at).1;
+            if at<self.values.len() {assert!(!self.index.put(self.values[at].0,p));}
+            arena.retire_values(old.overlays.retirement());
         }
     }
     pub fn clear(&mut self,arena:&FragmentArena) {
         if self.is_empty() {return;}
         let mut table=std::mem::take(self);
         let mut cursor=[0;2];
-        let mut overlays=BTreeSet::new().into_iter();
+        let mut held=None;
         arena.retire_steps(std::iter::from_fn(move || {
-            let count=table.values.last().map(|m|count(m.ordered.len()));
+            let count=table.values.last().map(|(_,m)|u32::try_from(m.overlays.index.len()).unwrap());
             cursor[0]=0;
             match k::la_bookmarks_clear(&mut cursor,count.as_slice()).unwrap() {
-                1=>{overlays=table.values.pop().unwrap().overlays.into_iter();Some(())}
-                2=>overlays.next().map(drop),
-                _=>None,
+                1=>{held=table.values.pop();Some(())}
+                2=>Some(()),
+                _=>{held.take();None},
             }
         }));
     }
-    pub fn is_empty(&self)->bool { k::la_bookmarks_is_empty(count(self.keys.len())).unwrap() }
+    pub fn is_empty(&self)->bool { k::la_bookmarks_is_empty(u32::try_from(self.index.len()).unwrap()).unwrap() }
 }

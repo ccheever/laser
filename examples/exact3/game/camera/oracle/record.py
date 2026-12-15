@@ -17,8 +17,8 @@ for src in ['pack.rs','rigs.rs','rect.rs','edges.rs']:
 shutil.copy(root/'camera/tests/common/script.rs',w)
 for name in ['rect','rigs']:
     subprocess.run(['rustc','--edition=2021',w/(name+'.rs'),*args,'-o',w/name],check=True)
-    with (w/(name+'.tsv')).open('w') as f:
-        subprocess.run([w/name],check=True,stdout=f)
+    with (w/(name+'.tsv')).open('w') as f, (w/(name+'.errors')).open('wb') as errors:
+        subprocess.run([w/name],check=True,stdout=f,stderr=errors)
 script=(w/'script.rs').read_text()
 assert script.count('0..600u64')==1
 (w/'prefix.rs').write_text(script.replace('0..600u64','0..std::env::var("CAMERA_TICKS").unwrap().parse::<u64>().unwrap()'))

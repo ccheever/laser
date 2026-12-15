@@ -1,0 +1,46 @@
+// Writer::replace. The current request and its completion are consumed
+// exactly once. Codes 1..4 call through, 13..16 record completed steps.
+// 5 create, 6 write, 7 sync, 8 rename, 9 sync parent, 10..11 remove,
+// 12 overwrite half (fault injection). Completion: 0 ok, 1 unavailable,
+// 2 quota, 3 name collision. Final codes: 100 committed, 101 unavailable,
+// 102 quota, 103 simulated crash. A crash leaves the temporary intact.
+fn gn_write_error(step, error, seed: u32) -> u32:
+	if step==4 and seed!=4: return 100
+	if step==1: return 100+error
+	return 9+error
+
+@export_abi
+pub fn gn_write(request, result_code, attempt, seed, stop, full: u32) -> u32:
+	if request==0: return 1
+	if request<=4:
+		if request==stop: return 103
+		if request==2 and seed==1: return 100
+		if request==full: return gn_write_error(step: request, error: 2, seed:)
+		if request==1 and seed==1: return 12
+		if request==4 and (seed==3 or seed==4): return gn_write_error(step: 4, error: 1, seed:)
+		if request==1: return 5
+		return request+5
+	if request==5:
+		if result_code==3:
+			if attempt<1023: return 5
+			return 101
+		if result_code!=0: return 100+result_code
+		return 6
+	if request<=9:
+		let step=request-5
+		if result_code!=0:
+			if request==6: return 9+result_code
+			return gn_write_error(step:, error: result_code, seed:)
+		return 12+step
+	if request==10 or request==11: return 91+request
+	if request==12:
+		if result_code!=0: return 100+result_code
+		return 2
+	if request==13 and seed==2: return 100
+	if request==16: return 100
+	return request-11
+
+@export_abi
+pub fn gn_os_error(code: i32) -> u32:
+	if code==28 or code==69 or code==122: return 2
+	return 1

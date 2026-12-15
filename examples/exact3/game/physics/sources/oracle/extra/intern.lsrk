@@ -1,0 +1,28 @@
+pub fn test_ps_intern_sequence() -> bool:
+	facets fuel
+	var table: FixedArray[u64, 10]=fixed_new()
+	var state: FixedArray[u64, 5]=fixed_new()
+	var rows: FixedArray[u64, 5]=fixed_new()
+	rows[0]=101
+	rows[3]=3
+	rows[4]=2
+	var key: FixedArray[u64, 3]=fixed_new()
+	key[0]=19
+	key[1]=5
+	key[2]=1
+	if ps_high(rows: rows.as_slice(), state: state.as_slice())!=4: return false
+	if ps_intern(rows: rows.as_slice(), key: key.as_slice(), last: 1, edit added: table.as_mut_slice(), edit state: state.as_mut_slice())!=0: return false
+	if table[0]!=19 or table[1]!=5 or table[2]!=1 or table[3]!=0 or table[4]!=0: return false
+	if ps_intern(rows: rows.as_slice(), key: key.as_slice(), last: 1, edit added: table.as_mut_slice(), edit state: state.as_mut_slice())!=0 or state[4]!=5: return false
+	key[1]=6
+	if ps_intern(rows: rows.as_slice(), key: key.as_slice(), last: 1, edit added: table.as_mut_slice(), edit state: state.as_mut_slice())!=1: return false
+	if state[3]!=1 or state[4]!=10 or table[6]!=6 or table[8]!=1: return false
+	key[1]=7
+	if ps_intern(rows: rows.as_slice(), key: key.as_slice(), last: 1, edit added: table.as_mut_slice(), edit state: state.as_mut_slice())!=PS_NONE: return false
+	return ps_high(rows: rows.as_slice().take(0), state: state.as_slice())==4 and state[4]==10
+
+pub fn test_ps_update_slot() -> bool:
+	var v: FixedArray[u64, 2]=fixed_new()
+	if ps_update(users: 0, old: 9, index: 11, retain: true, edit slot: v.as_mut_slice())!=1 or v[0]!=11 or v[1]!=1: return false
+	if ps_update(users: 2, old: 9, index: 11, retain: false, edit slot: v.as_mut_slice())!=1 or v[0]!=9 or v[1]!=1: return false
+	return ps_update(users: 1, old: 9, index: 11, retain: false, edit slot: v.as_mut_slice())==0

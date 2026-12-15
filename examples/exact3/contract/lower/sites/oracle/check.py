@@ -2,6 +2,8 @@
 from pathlib import Path
 import collections, hashlib, json, os, platform, re, shutil, subprocess, sys
 
+if not __debug__:
+    sys.exit('Python assertion checks must be enabled')
 oracle = Path(__file__).resolve().parent
 src = oracle.parent
 env = os.environ
@@ -44,12 +46,17 @@ def sampled_edits(work,parts):
     return dict(command='python3 -B oracle/mutate.py',seed=1243,maximum_per_file=8,
                 results=results,explanations='mutation-survivors.tsv')
 
-def harvest():
+def harvest(generated=False):
     tree = Path(env['RUST_TREE']).resolve()
     copy = work/'reference'
     if copy.exists(): shutil.rmtree(copy)
     shutil.copytree(tree, copy, dirs_exist_ok=True, symlinks=True, ignore=shutil.ignore_patterns('.git','target'))
     lower = copy/'contract/lower/src'
+    add_vectors(lower,generated)
+    raw = run('reference', *cargo, cwd=copy)
+    return ''.join(line+'\n' for line in re.findall(r'VECTOR (.*)', raw))
+
+def add_vectors(lower,generated=False):
     tests = (lower/'sites/region_tests.rs').read_text()
     fixtures = re.findall(r'const \w+: &str = r#".*?"#;', tests, re.S)
     assert len(fixtures)==2
@@ -57,10 +64,11 @@ def harvest():
     shutil.copyfile(oracle/'adapter/projection.rs',lower/'sites_projection.rs')
     (lower/'selection_vectors.rs').write_text(root+'\n'+(oracle/'selection_vectors.rs').read_text())
     (lower/'sites_vectors.rs').write_text('\n'.join(fixtures)+'\n#[path="selection_vectors.rs"] mod selection_vectors;\n'+(oracle/'vectors.rs').read_text())
+    if generated:
+        with (lower/'selection_vectors.rs').open('a') as f:
+            f.write('\n'+(oracle/'generated.rs').read_text())
     with (lower/'lib.rs').open('a') as f:
         f.write('\n#[cfg(test)] mod sites_vectors;\n#[cfg(test)] mod sites_projection;\n')
-    raw = run('reference', *cargo, cwd=copy)
-    return ''.join(line+'\n' for line in re.findall(r'VECTOR (.*)', raw))
 
 def replay(data):
     groups = collections.defaultdict(list)
@@ -74,7 +82,7 @@ def replay(data):
             code += ''.join(rows[i:i+8])+'  return true\n'
     return code, {k:len(v) for k,v in groups.items()}
 
-cargo = 'cargo test --locked --offline -p contract-lower --lib sites_vectors::harvest_sites -- --nocapture'.split()
+cargo = 'cargo test --locked --offline -p contract-lower --lib sites_vectors:: -- --nocapture --test-threads=1'.split()
 vectors = oracle/'vectors.txt'
 if sys.argv[1:] not in ([],['core'],['bench'],['join'],['harvest'],['replay'],['mutations']):
     sys.exit('usage: check.sh [core|bench|join|harvest|replay|mutations]')
@@ -82,8 +90,6 @@ if sys.argv[1:] == ['harvest']:
     (work/'vectors.txt').write_text(harvest())
     sys.exit(0)
 data = '' if sys.argv[1:] == ['bench'] else vectors.read_text()
-if sys.argv[1:] in ([],['core']):
-    assert harvest()==data, 'reference vectors changed, inspect reference.log'
 parts = (src/'sources.txt').read_text().splitlines()
 source = library()+'\n'+'\n'.join((src/p).read_text() for p in parts)
 tests, counts = replay(data)
@@ -134,7 +140,19 @@ if sys.argv[1:]==['replay']:
 if not sys.argv[1:]:
     print(run('kmutate',sys.executable,'-B',oracle/'mutate.py'),flush=True)
 from adapter.run import integrate
+from adapter.probe import prepare,check_calls
+entries=prepare(work,run)
+fresh=harvest(generated=True)
+assert fresh==data, 'reference vectors changed, inspect reference.log'
+raw=(work/'reference.log').read_text()
+text_count,written,bad=map(int,re.search(r'GENERATED text (\d+) written (\d+) invalid (\d+)',raw).groups())
+arm_count,accepted=map(int,re.search(r'GENERATED arms (\d+) accepted (\d+)',raw).groups())
+assert min(text_count,arm_count)>=1_000_000
+generated=dict(seed=1243,origin_and_declaration_cases=text_count,written=written,
+               invalid_utf8=bad,bytecode_cases=arm_count,accepted=accepted)
+print('generated',generated,flush=True)
 results=integrate(work,run)
+observed=check_calls(work,run,entries,data,add_vectors)
 assert compiler_hash()==start_hash, 'compiler changed during this run'
 
 ev=dict(host=platform.platform(), rust=run('rust','rustc','--version').strip(),
@@ -147,7 +165,8 @@ ev=dict(host=platform.platform(), rust=run('rust','rustc','--version').strip(),
                    wasm_tests=total,wasm_commands=['laser '+' '.join(wasm),'node oracle/wasm.js '+str(total)],tests=passed,vectors=counts,mutations_refused=len(edits)))
 if not sys.argv[1:]:
     ev['rung2']['kmutate']=sampled_edits(work,parts)
-ev['rung3']=dict(adapter='oracle/adapter/run.py', suites=results,
+ev['rung2']['generated']=generated
+ev['rung3']=dict(probes=observed,adapter='oracle/adapter/run.py', suites=results,
                  tests=sum(s['passed'] for s in results.values()))
 report=json.dumps(ev,indent=2)+'\n'
 (work/'evidence.json').write_text(report)

@@ -461,14 +461,17 @@ pub fn test_cc_hook_target() -> bool:
 pub fn test_cc_unsafe_operand() -> bool:
 	facets no_gc, fuel
 	var h: FixedArray[u32, 256]=fixed_new()
-	h[1]=100
+	h[1]=110
 	h[90]=1
-	h[91]=94
+	h[91]=104
 	h[92]=0
-	h[95]=2097152
+	h[105]=2097152
 	h[96]=1
 	h[97]=99
 	h[99]=1
+	let x=cc_w(h: h.as_slice(), a: h[91])
+	let y=cc_w(h: h.as_slice(), a: h[97])
+	if x.hi!=0 or x.lo!=9007199254740992 or y.hi!=0 or y.lo!=1: return false
 	let v=cc_arith(edit h: h.as_mut_slice(), st: 80, op: 1, x: 90, y: 96)
 	return v==0 and h[3]!=0 and h[85]==0 and h[2]==0
 

@@ -21,7 +21,7 @@ impl Content {
     pub fn each(&self, mut f: impl FnMut(u64, &[u8])) {
         let s = self.0.borrow();
         for i in 0..s.directory.len() / 6 {
-            let (id, bytes) = s.entry(i as u32);
+            let (id, bytes) = s.entry(u32::try_from(i).unwrap());
             f(id, bytes);
         }
     }

@@ -12,18 +12,21 @@
         "$LASER build $S/spans.lsrk --owner ColSpans --release --lean --emit-abi $S/native --static-lib $S/native/libspans.a",
         "$LASER verify $S/spans.lsrk --lean --json",
         "$LASER build $S/writes.lsrk --owner ColWrites --release --lean --emit-abi $S/native --static-lib $S/native/libwrites.a",
-        "$LASER verify $S/writes.lsrk --lean --json"
+        "$LASER verify $S/writes.lsrk --lean --json",
+        "$LASER build $S/buffers.lsrk --target=wasm32 --release --lean -o $S/buffers.wasm",
+        "$LASER verify $S/buffers.lsrk --lean --target=native64 --json",
+        "$LASER verify $S/buffers.lsrk --lean --target=wasm32 --json"
       ],
       "lean": {
         "native64": {
-          "approved": 3097,
-          "residual": 2930,
-          "functions": 554
+          "approved": 3449,
+          "residual": 3048,
+          "functions": 619
         },
         "wasm32": {
-          "approved": 3097,
-          "residual": 2930,
-          "functions": 554
+          "approved": 3449,
+          "residual": 3048,
+          "functions": 619
         },
         "spans_native": {
           "approved": 34,
@@ -34,12 +37,23 @@
           "approved": 130,
           "residual": 95,
           "functions": 50
+        },
+        "buffers_native64": {
+          "approved": 171,
+          "residual": 218,
+          "functions": 43
+        },
+        "buffers_wasm32": {
+          "approved": 171,
+          "residual": 218,
+          "functions": 43
         }
       }
     },
     "2": {
       "commands": [
         "cargo run --offline --locked --quiet -p exact-collection --example harvest",
+        "cargo run --offline --locked --quiet -p exact-store-file-host --features profile-reads --example worker",
         "$LASER test $S/write_test.lsrk --target=native64",
         "$LASER test $S/write_test.lsrk --target=native64",
         "$LASER test $S/write_test.lsrk --target=native64",
@@ -111,8 +125,48 @@
         "$LASER test $S/mutants432.lsrk --target=native64",
         "$LASER test $S/mutants440.lsrk --target=native64",
         "$LASER test $S/mutants448.lsrk --target=native64",
-        "$LASER test $S/mutants456.lsrk --target=native64"
+        "$LASER test $S/mutants456.lsrk --target=native64",
+        "$LASER test $S/mutants464.lsrk --target=native64",
+        "$LASER test $S/mutants472.lsrk --target=native64",
+        "$LASER test $S/mutants480.lsrk --target=native64",
+        "$LASER test $S/mutants488.lsrk --target=native64",
+        "$LASER test $S/mutants496.lsrk --target=native64",
+        "$LASER test $S/mutants504.lsrk --target=native64",
+        "$LASER test $S/mutants512.lsrk --target=native64",
+        "$LASER test $S/mutants520.lsrk --target=native64",
+        "$LASER test $S/mutants528.lsrk --target=native64",
+        "$LASER test $S/mutants536.lsrk --target=native64",
+        "$LASER test $S/mutants544.lsrk --target=native64",
+        "$LASER test $S/mutants552.lsrk --target=native64",
+        "$LASER test $S/mutants560.lsrk --target=native64",
+        "$LASER test $S/buffer_test.lsrk --target=native64",
+        "$LASER build $S/buffer_test.lsrk --target=wasm32 --release --lean -o $S/buffer_test.wasm",
+        "node oracle/wasm.js buffer_test.wasm",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64"
       ],
+      "portable_buffers": {
+        "three_arm_tests": 4,
+        "wasm_tests": 4,
+        "mutations": 18,
+        "repeated_vectors": 224
+      },
       "by_case": {
         "scan": 220,
         "patch": 12,
@@ -204,20 +258,30 @@
         "digest": 8,
         "start": 33,
         "rank": 3,
-        "read": 169
+        "read": 169,
+        "worker": 15,
+        "print": 59,
+        "service": 3,
+        "ranks": 9,
+        "cli": 58,
+        "versions": 3,
+        "fill": 3,
+        "age": 10
       },
-      "three_arm_tests": 102,
+      "three_arm_tests": 113,
       "writes_tests": 1,
       "spans_tests": 1,
-      "wasm_tests": 101,
-      "vectors": 5516,
-      "sha256": "5ab6edb70da39b5c8786b28a980a9a2cd4c1d19a1a7f0974437841957f22282f",
-      "mutations": 473
+      "wasm_tests": 112,
+      "vectors": 5676,
+      "sha256": "6236fa3724bf8cee2d2cd74e63c5b81ed89381193642ff503199c7b9acc172b4",
+      "mutations": 570
     },
     "3": {
       "commands": [
         "cargo test --offline --locked --no-fail-fast -p exact-collection -p exact-collection-host",
-        "cargo test --offline --locked -p exact-store-file-host --features profile-reads --test collection_probe --test collection --no-fail-fast"
+        "cargo test --offline --locked -p exact-store-file-host --features profile-reads --test collection_probe --test collection --no-fail-fast",
+        "cargo test --offline --locked -p exact-store-file-host --features profile-reads --test native_collection mark_maintenance::",
+        "cargo run --offline --locked --quiet -p exact-store-file-host --features profile-reads --example collection-probe -- --help"
       ],
       "origin_cases": {
         "tests/origin/records.rs": 12,
@@ -245,7 +309,378 @@
         "passed": 14,
         "ignored": 0
       },
-      "scope": "partial K replacements in oracle/adapter"
+      "native_marks": {
+        "passed": 3,
+        "ignored": 1
+      },
+      "cli_help": true,
+      "declared_tests": {
+        "probe/tests.rs": {
+          "passed": 14,
+          "ignored": []
+        },
+        "src/served_page/space_tests.rs": {
+          "passed": 1,
+          "ignored": []
+        },
+        "tests/acceptance.rs": {
+          "passed": 25,
+          "ignored": []
+        },
+        "tests/container_cost.rs": {
+          "passed": 3,
+          "ignored": [
+            "readings_map",
+            "readings_sqlite",
+            "allocation_bounds",
+            "allocation_bounds_refuse_an_extra_allocation_per_edit"
+          ]
+        },
+        "tests/file_host/mark_maintenance.rs": {
+          "passed": 3,
+          "ignored": [
+            "hole_mark_after_page"
+          ]
+        },
+        "tests/file_host/mod.rs": {
+          "passed": 2,
+          "ignored": []
+        },
+        "tests/file_host/origin_disk.rs": {
+          "passed": 1,
+          "ignored": []
+        },
+        "tests/file_host/reading.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/file_host/reload_disk.rs": {
+          "passed": 2,
+          "ignored": []
+        },
+        "tests/file_host/suite.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/file_host/sync_clock.rs": {
+          "passed": 4,
+          "ignored": []
+        },
+        "tests/file_host/sync_data.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/file_host/sync_interrupt.rs": {
+          "passed": 3,
+          "ignored": []
+        },
+        "tests/file_host/sync_meter.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/file_host/sync_parts.rs": {
+          "passed": 7,
+          "ignored": [
+            "first_syncs_at_512_000_rows",
+            "an_aged_store_at_64_000_rows_rests_within_its_bound",
+            "an_aged_store_at_512_000_rows_rests_within_its_bound",
+            "an_aged_store_at_512_000_rows_past_a_slot_of_eight_files_rests_within_its_bound",
+            "seeded_store_past_a_slot_of_eight_files_without_cleaning_is_refused_at_rest",
+            "seeded_cleaning_of_the_densest_file_is_refused",
+            "seeded_store_without_cleaning_is_refused_at_rest",
+            "parts_first_sync_reading",
+            "format1_first_syncs",
+            "page_replaces_at_512_000_rows",
+            "seeded_no_gap_cut_fails_the_consecutive_pages",
+            "page_replaces_at_64_000_rows",
+            "page_replace_readings",
+            "parts_first_sync_readings",
+            "parts_first_sync_reading_once"
+          ]
+        },
+        "tests/file_host/sync_reading.rs": {
+          "passed": 1,
+          "ignored": [
+            "counted_native_first_sync",
+            "counted_native_first_sync_refuses_a_slice_in_commit",
+            "native_first_sync_replay_edge",
+            "native_first_sync_replay_edge_refuses_a_slice_in_commit",
+            "first_sync_hourly",
+            "first_sync_readings"
+          ]
+        },
+        "tests/file_host/sync_reopen.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/file_host/sync_run.rs": {
+          "passed": 1,
+          "ignored": []
+        },
+        "tests/file_host/sync_store.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/file_host/sync_work.rs": {
+          "passed": 1,
+          "ignored": []
+        },
+        "tests/model/abort.rs": {
+          "passed": 4,
+          "ignored": []
+        },
+        "tests/model/apart.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/model/apart_bounds.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/model/bounds.rs": {
+          "passed": 13,
+          "ignored": []
+        },
+        "tests/model/commit_maintenance.rs": {
+          "passed": 7,
+          "ignored": []
+        },
+        "tests/model/consumer.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/model/counted.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/model/drive.rs": {
+          "passed": 7,
+          "ignored": []
+        },
+        "tests/model/durable.rs": {
+          "passed": 11,
+          "ignored": []
+        },
+        "tests/model/fixture.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/model/generate.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/model/local_points.rs": {
+          "passed": 18,
+          "ignored": []
+        },
+        "tests/model/maintenance.rs": {
+          "passed": 2,
+          "ignored": [
+            "sqlite_hole_mark_after_page"
+          ]
+        },
+        "tests/model/mark_seeds.rs": {
+          "passed": 7,
+          "ignored": []
+        },
+        "tests/model/mark_work.rs": {
+          "passed": 4,
+          "ignored": [
+            "large_marks_and_reclaim"
+          ]
+        },
+        "tests/model/marks.rs": {
+          "passed": 2,
+          "ignored": []
+        },
+        "tests/model/open_refusal.rs": {
+          "passed": 11,
+          "ignored": []
+        },
+        "tests/model/order.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/model/page_candidate.rs": {
+          "passed": 16,
+          "ignored": []
+        },
+        "tests/model/page_stamps.rs": {
+          "passed": 10,
+          "ignored": []
+        },
+        "tests/model/page_work.rs": {
+          "passed": 6,
+          "ignored": [
+            "large_page_work",
+            "large_light_pricing"
+          ]
+        },
+        "tests/model/pages.rs": {
+          "passed": 11,
+          "ignored": []
+        },
+        "tests/model/point.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/model/point_work.rs": {
+          "passed": 6,
+          "ignored": [
+            "large_point_work"
+          ]
+        },
+        "tests/model/port_holes.rs": {
+          "passed": 3,
+          "ignored": []
+        },
+        "tests/model/price.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/model/reference.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/model/source_records.rs": {
+          "passed": 17,
+          "ignored": []
+        },
+        "tests/model/ticket_history.rs": {
+          "passed": 1,
+          "ignored": []
+        },
+        "tests/model/window.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/model/window_candidate.rs": {
+          "passed": 9,
+          "ignored": [
+            "window_work_large",
+            "window_in_run_edit_work"
+          ]
+        },
+        "tests/model/window_schedules.rs": {
+          "passed": 3,
+          "ignored": [
+            "generated_window_moved_anchor_regression",
+            "generated_window_hole_cut_regression",
+            "generated_window_64",
+            "generated_window_hourly",
+            "window_notice_overflow_gathers_only_uncached_changed_bodies"
+          ]
+        },
+        "tests/origin/catalog.rs": {
+          "passed": 12,
+          "ignored": []
+        },
+        "tests/origin/edges.rs": {
+          "passed": 7,
+          "ignored": []
+        },
+        "tests/origin/faults.rs": {
+          "passed": 10,
+          "ignored": []
+        },
+        "tests/origin/fixture.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/origin/generated.rs": {
+          "passed": 1,
+          "ignored": []
+        },
+        "tests/origin/held.rs": {
+          "passed": 2,
+          "ignored": []
+        },
+        "tests/origin/mod.rs": {
+          "passed": 1,
+          "ignored": []
+        },
+        "tests/origin/order.rs": {
+          "passed": 10,
+          "ignored": []
+        },
+        "tests/origin/probe.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/origin/records.rs": {
+          "passed": 12,
+          "ignored": []
+        },
+        "tests/origin/set.rs": {
+          "passed": 9,
+          "ignored": []
+        },
+        "tests/origin/work.rs": {
+          "passed": 2,
+          "ignored": []
+        },
+        "tests/paged_retention.rs": {
+          "passed": 2,
+          "ignored": []
+        },
+        "tests/point_charge.rs": {
+          "passed": 8,
+          "ignored": []
+        },
+        "tests/reading/law.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/reading/mod.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/reading/reload_web.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/reading/sqlite.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/reading/web.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/reading.rs": {
+          "passed": 3,
+          "ignored": [
+            "controls",
+            "hourly"
+          ]
+        },
+        "tests/reload/crash.rs": {
+          "passed": 4,
+          "ignored": []
+        },
+        "tests/reload/fixture.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/reload/law.rs": {
+          "passed": 5,
+          "ignored": []
+        },
+        "tests/reload/spaces.rs": {
+          "passed": 11,
+          "ignored": []
+        },
+        "tests/reload.rs": {
+          "passed": 14,
+          "ignored": []
+        },
+        "tests/work.rs": {
+          "passed": 2,
+          "ignored": []
+        }
+      },
+      "supplement": "oracle/extended.json from ./check.sh extended",
+      "scope": "K collection and probe over typed Rust adapters and host callbacks"
     }
   }
 }

@@ -31,7 +31,7 @@ def harvest(run, rust, work):
     files = [Path(f) for line in log.splitlines() if line.startswith("{")
              for f in json.loads(line).get("filenames", []) if f.endswith((".rlib", ".so", ".dylib"))]
     flags = []
-    for name in ["contract", "exact_plan", "exact_core", "exact_core_plan", "exact_core_link"]:
+    for name in ["contract", "exact_plan", "exact_core", "exact_core_eval", "exact_core_plan", "exact_core_link"]:
         matches = [p for p in files if re.fullmatch("lib" + name + "(-[a-f0-9]+)?.rlib", p.name)]
         if len(matches) != 1:
             raise ValueError(f"{name} produced {matches}")

@@ -1,0 +1,105 @@
+// The callback stream for scheduling::both_command_only_uploads_are_submitted_and_polled.
+// A test host supplies three updates, commits, a closing end and no late replies.
+fn gm_drive(expected: Slice[u8]) -> bool:
+	facets fuel
+	var s: FixedArray[u64, 1728]=fixed_new()
+	var runs: FixedArray[u64, 2]=fixed_new()
+	var b: FixedArray[u64, 5]=fixed_new()
+	var action: u32=1
+	var frame: u64=0
+	var has_arrival=true
+	var closing=false
+	var index: u32=0
+	for i in 0..<400:
+		let op=gm_step(edit s: s.as_mut_slice(), edit runs: runs.as_mut_slice(), edit batch: b.as_mut_slice(), action:)
+		action=0
+		if op==GM_READY_OP: action=2
+		if op==GM_FRAME_OP:
+			frame+=1
+			action=2
+			if frame==3:
+				if s[GM_PICS]!=1 or s[GM_INDEXED_F]!=1 or s[173]!=2020000000: return false
+				action=4
+		if op==GM_ERROR_OP or op==GM_CANCEL_OP: return false
+		if op==GM_END_OP: return index==expected.len and s[GM_LIVE_F]==0 and s[GM_PICS]==0
+		if op==GM_FORMAT_OP: s[GM_GEN_F]=7
+		if op==GM_PENDING_OP: s[GM_LEFT_F]=1
+		if op==GM_TAKE_END_OP:
+			s[GM_ENDID_F]=0
+			if closing:
+				s[GM_ENDID_F]=1
+				closing=false
+		if op==GM_TAKE_ARRIVAL_OP:
+			s[GM_ENDID_F]=0
+			if has_arrival:
+				s[GM_ENDID_F]=1
+				has_arrival=false
+		if op==GM_SEAL_OP:
+			closing=true
+			s[GM_ENDED_F]=1
+		if op==GM_COMPLETE_OP or op==GM_HAS_WINDOW_OP or op==GM_POLL_BY_OP: s[GM_V_F]=0
+		if op==GM_INTERRUPT_OP:
+			s[GM_V_F]=0
+			s[GM_X_F]=0
+			s[GM_Y_F]=0
+		if op==GM_NOW_OP: s[GM_NOW_F]=frame*10000000
+		if op==GM_FITS_OP: s[GM_FITS_F]=1
+		if op==GM_RECORD_OP:
+			s[GM_V_F]=0
+			s[GM_X_F]=0
+			s[GM_Y_F]=1
+		if op==GM_REPORT_OP:
+			s[GM_Z_F]=0
+			if frame==0: s[GM_Z_F]=1
+		var token: u32=0
+		if op==GM_SHADERS_OP: token=1
+		if op==GM_VIEW_OP:
+			s[GM_WIDTH_F]=128
+			s[GM_HEIGHT_F]=80
+			token=2
+		if op==GM_ATTACH_OP:
+			s[GM_SURFACE_F]=47
+			token=3
+		if op==GM_FRESH_OP: token=4
+		if op==GM_UPDATES_OP:
+			token=5
+			if s[GM_ENABLE_F]==0: token=15
+		if op==GM_PARK_OP:
+			if s[GM_TIMED_F]!=0 or s[GM_ASKING_F]!=1: return false
+			s[GM_TARGET_F]=frame*10000000
+			s[GM_PERIOD_F]=10000000
+			token=6
+		if op==GM_DRAW_OP:
+			if s[GM_BEGAN_F]!=s[GM_TARGET_F]: return false
+			s[GM_V_F]=1
+			s[GM_RATE_F]=120
+			if frame==2: s[GM_PICTURE_F]=1
+			token=7
+		if op==GM_SUBMIT_OP:
+			if s[GM_SERIAL_F]!=frame+1: return false
+			if (s[GM_COMMAND_F]!=0)!=(frame==2): return false
+			token=8
+		if op==GM_RELEASE_OP: token=9
+		if op==GM_POLL_OP:
+			b[0]=s[GM_SERIAL_F]
+			b[1]=7
+			b[2]=1
+			if frame==3: b[1]=0
+			token=10
+		if op==GM_REPLY_OP: token=11
+		if op==GM_RATE_OP: token=12
+		if op==GM_RECORD_READY_OP: token=13
+		if op==GM_EXPIRES_OP:
+			s[GM_V_F]=2020000000
+			token=14
+		if op==GM_DETACH_OP:
+			s[GM_V_F]=0
+			token=16
+		if op==GM_STATE_OP:
+			if s[GM_EVENT_F]==1: token=17
+			if s[GM_EVENT_F]==7: token=18
+		if op==GM_RETIRE_OP: token=19
+		if token!=0:
+			if index>=expected.len or as_u32(expected[index])!=token: return false
+			index+=1
+	return false

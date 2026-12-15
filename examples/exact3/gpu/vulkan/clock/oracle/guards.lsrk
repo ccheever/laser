@@ -1,0 +1,15 @@
+pub fn test_short_gv_clock_target() -> bool:
+	var q: FixedArray[u64, 5]=fixed_new()
+	return gv_clock_target(edit q: q.as_mut_slice())==2
+
+pub fn test_short_gv_clock_observe() -> bool:
+	var q: FixedArray[u64, 14]=fixed_new()
+	return gv_clock_observe(edit q: q.as_mut_slice())==2
+
+pub fn test_short_gv_clock_poll() -> bool:
+	var q: FixedArray[u64, 3]=fixed_new()
+	return gv_clock_poll(edit q: q.as_mut_slice())==2
+
+pub fn test_short_gv_clock_rearm() -> bool:
+	var q: FixedArray[u64, 6]=fixed_new()
+	return gv_clock_rearm(edit q: q.as_mut_slice())==2

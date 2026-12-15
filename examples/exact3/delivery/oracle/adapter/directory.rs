@@ -350,7 +350,7 @@ impl Directory {
                 &mut frame,
                 op,
                 status,
-                names.len().try_into().unwrap(),
+                crate::packet::count32(names.len())?,
             )
             .unwrap();
             let index = frame[1] as usize;

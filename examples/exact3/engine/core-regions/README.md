@@ -8,7 +8,7 @@ for what is implemented. Shipping Rust stays in place.
 |---|---|---|
 | Row, attach, find, role, views | Core keyed text row and core_keyed_text_* | Core owns scene state, exposes borrowed views and stable IDs. |
 | mount, reconcile | cr_mount, cr_reconcile | Turn owns publication or rollback. Rows transfer on success. |
-| mounted::Sites, Default, names, new, mount, node | cr_program, cr_register, cr_sites_mount, cr_node | Session owns names, slot plus generation map and lowered arguments. Show before inserting. |
+| mounted::Sites, Default, names, new, mount, node | cr_program, cr_register, cr_sites_mount, cr_node, cr_control_id | Session owns names, slot plus generation map and lowered arguments. Show before inserting. |
 | Sites::handler, invocation, EventError (UnknownTarget, MissingHandler, ControlPayload, Argument) | cr_target, cr_handler, cr_invocation, cr_named_event, cr_prepare, cr_argument | Invocation owns parameter prefix and first error. Caller lends plan, target and payload. |
 | template::ComponentScope (captured, slot_arm), component_scopes, component_fills | cr_component_scopes, cr_component_fills | Plan builder owns per-use capture and first reachable fill. |
 | Call | cr_call, cr_enter, cr_init, cr_frame | Forest owns lowered arguments. An active frame holds the lazy result and reads. |
@@ -45,7 +45,7 @@ still in Rust.
 
 | Module | K at runtime | Boundary with Rust |
 |---|---|---|
-| mounted | Site insertion after name admission, target precedence, handler and payload requests, argument program order, named envelope and typed JSON construction | The adapter calls Names and the supplied lowerer and evaluator. PlanShapes validates the plan type graph. The adapter materializes the requested native Value constructors. |
+| mounted | Compressed binary trie insertion after name admission, target precedence, handler and payload requests, argument program order, named envelope and typed JSON construction | The adapter calls Names and the supplied lowerer and evaluator. Rust PlanShapes validates the plan type graph, including cycles, unvisited option children and duplicate field names. The adapter materializes the requested native Value constructors. |
 | template/components | Scope and outlet fixed point, indexed call descriptors, argument order, capture and frame policy, initialization, links and path | Rust lends program and value handles, calls the evaluator and Instances service and translates their results. |
 | template/delivered | Wire classification, landing pattern, whole-match fallback, places, runs, collisions, replay and charge | The adapter performs requested scope, pointer identity, Kept and evaluator operations. It transfers staged values or drops them on fallback. |
 | gated | Arm choice, iterative child stack, gate suppression, parent tracking, initializer progression, text and charge rules, arm entry and completion, read restoration policy | Rust holds the instance writer across nested branch, component and fill calls. |
@@ -63,9 +63,8 @@ experiment. [Negative probes](repro/) are outside the build order.
 Use the pins in [evidence.json](evidence.json). Set `LASER` and
 `LASER_LEAN_CHECK` to the compiler and Lean checker. Use private writable
 directories for `CARGO_TARGET_DIR` and `LASER_CACHE_DIR` outside both
-source trees. The compiler commit comes from the coordinator's
-`compiler-pin` manifest, `COMPILER_PIN` for a standalone binary or
-the compiler checkout. The runner hashes the executable before and
+source trees. Set `K_PIN` or `LASER_PIN` to the full commit of the executable.
+The runner prefers `K_PIN` when both are set. The runner hashes the executable before and
 after verification. Use Python 3.9 or later and native build tools.
 
 - `./check.sh k` joins, verifies and builds the native archive with
@@ -89,10 +88,16 @@ The runner leaves both input trees untouched.
 
 ### Reading the evidence
 
-Each coverage row records the highest rung reached by any listed
-behavior. A test-only copy of the generated Rust binding records the
+See [the audit response](AUDIT-RESPONSE.md) for file-level limits.
+Mounted is partial at rung 2 because Rust still validates type shapes.
+Component entry has integrated evidence, but component fills are covered
+only by the differential harness, so the components row stays at rung 2. A test-only copy of the generated Rust binding records the
 first successful return per export per process. The markers distinguish
 the three unchanged Rust suites from the app-modules vector generator.
+Every exported adapter operation must be reached. For each export the
+runner replays one observed caller with its Rust binding returning an error
+before entering K. The replay must reach that bypass, omit the completed
+call and fail. Per-stage markers also have to cover the committed inventory.
 Only exports actually observed in an unchanged suite get rung 3 in the
 function inventory. A completed vector harness call or a rejected
 mutation in a generated differential case earns at most rung 2. Other
@@ -100,11 +105,32 @@ functions stay at rung 1, even when private K tests exercise them.
 No private helper inherits a caller's rung. The three inline Rust tests
 remain in their original module. There are no standalone test files.
 
+### Generated comparisons
+
+The seeded [Rust example](oracle/generated.rs) links the unmodified
+crate and the release K library. It harvests the private bytecode and
+counting functions from the Rust pin. It runs two million rounds of
+bytecode, address, kept key, event envelope and JSON comparisons, and
+checks the typed constructor stream for every syntactically valid JSON
+argument. The driver requires at least a million arguments to reach that
+stage. Signed zero and other non-NaN numbers compare by bits. NaNs
+compare by class. The evidence records the seed and observed loop counts.
+Additional depth and byte sweeps are outside those counts. Run the
+release example in the target directory to reproduce a disagreement.
+The first failed assertion reports the case.
+
+The mount trie stores a three-word leaf per site and a three-word
+branch per split. A search visits at most 64 distinguishing bits.
+Publication still belongs to the caller. Each count bucket has a
+packed offset and length followed by a u64 counter. A checked increment
+overflow returns -4 and the debug adapter restores the Rust panic.
+
 ### Mutation checks
 
 `./check.sh` runs all tests and checks the file-specific seeds.
 It also runs `python3 oracle/recheck.py` against the archived
-[initial samples](mutation-samples.tsv) and the [repeat run](mutation-reaudit.tsv). The replay tests each new
+[initial samples](mutation-samples.tsv), [repeat run](mutation-reaudit.tsv)
+and [post-audit run](mutation-update3.tsv). The replay tests each new
 case unchanged first, then changes each possible token on the indicated
 line. The sampler does not identify the column. The
 [equivalence notes](mutation-survivors.tsv) cover unchanged behavior.

@@ -5,8 +5,8 @@ fn cam_safe_rect(s: GcSize, i: GcInsets) -> CamRectResult:
 	var status: u32=0
 	if not (cam_nonnegative(s.width) and cam_nonnegative(s.height)): status=1
 	else if not (cam_nonnegative(i.top) and cam_nonnegative(i.right) and cam_nonnegative(i.bottom) and cam_nonnegative(i.left)): status=2
-	let width=gm_max(a: s.width-i.left-i.right, b: 0.0)
-	let height=gm_max(a: s.height-i.top-i.bottom, b: 0.0)
+	let width=gm_max(a: 0.0, b: s.width-i.left-i.right)
+	let height=gm_max(a: 0.0, b: s.height-i.top-i.bottom)
 	return CamRectResult(status:, rect: GcRect(x: i.left, y: i.top, width:, height:))
 
 @export_abi

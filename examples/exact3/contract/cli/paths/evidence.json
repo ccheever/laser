@@ -1,0 +1,248 @@
+{
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rungs": {
+    "1": [
+      {
+        "name": "verify_root",
+        "cwd": "$WORK",
+        "command": "$LASER verify root.lsrk --lean",
+        "exit": 0,
+        "approved": 68,
+        "residual": 31
+      },
+      {
+        "name": "build_root",
+        "cwd": "$WORK",
+        "command": "$LASER build root.lsrk --release --lean --emit-abi abi --static-lib libroot.a",
+        "exit": 0,
+        "approved": 130,
+        "residual": 73
+      },
+      {
+        "name": "verify_workspace_policy",
+        "cwd": "$WORK",
+        "command": "$LASER verify workspace_policy.lsrk --lean",
+        "exit": 0,
+        "approved": 53,
+        "residual": 34
+      },
+      {
+        "name": "build_workspace_policy",
+        "cwd": "$WORK",
+        "command": "$LASER build workspace_policy.lsrk --release --lean --emit-abi abi --static-lib libworkspace_policy.a",
+        "exit": 0,
+        "approved": 115,
+        "residual": 76
+      },
+      {
+        "name": "verify_read",
+        "cwd": "$WORK",
+        "command": "$LASER verify read.lsrk --lean",
+        "exit": 0,
+        "approved": 81,
+        "residual": 28
+      },
+      {
+        "name": "build_read",
+        "cwd": "$WORK",
+        "command": "$LASER build read.lsrk --release --lean --emit-abi abi --static-lib libread.a",
+        "exit": 0,
+        "approved": 196,
+        "residual": 104
+      },
+      {
+        "name": "verify_walk",
+        "cwd": "$WORK",
+        "command": "$LASER verify walk.lsrk --lean",
+        "exit": 0,
+        "approved": 82,
+        "residual": 79
+      },
+      {
+        "name": "build_walk",
+        "cwd": "$WORK",
+        "command": "$LASER build walk.lsrk --release --lean --emit-abi abi --static-lib libwalk.a",
+        "exit": 0,
+        "approved": 197,
+        "residual": 155
+      }
+    ],
+    "2": [
+      {
+        "name": "rustc",
+        "cwd": "$RUST_TREE",
+        "command": "rustc --version",
+        "exit": 0
+      },
+      {
+        "name": "cargo",
+        "cwd": "$RUST_TREE",
+        "command": "cargo build --offline --locked --release -p contract --lib --message-format=json",
+        "exit": 0
+      },
+      {
+        "name": "prepare",
+        "cwd": "$WORK",
+        "command": "python3 $PATHS/oracle/prepare.py",
+        "exit": 0
+      },
+      {
+        "name": "compile_vectors",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 root_cases.rs -o vectors",
+        "exit": 0
+      },
+      {
+        "name": "vectors",
+        "cwd": "$WORK",
+        "command": "./vectors",
+        "exit": 0,
+        "cases": 66
+      },
+      {
+        "name": "generate",
+        "cwd": "$WORK",
+        "command": "python3 replay.py",
+        "exit": 0
+      },
+      {
+        "name": "replay_root",
+        "cwd": "$WORK",
+        "command": "$LASER test root_test.lsrk",
+        "exit": 0,
+        "passed": 67,
+        "tests": 67
+      },
+      {
+        "name": "compile_sweep",
+        "cwd": "$WORK",
+        "command": "rustc @sweep.args",
+        "exit": 0
+      },
+      {
+        "name": "control",
+        "cwd": "$WORK",
+        "command": "./sweep control",
+        "env": {
+          "EXACT_ROOT": "$WORK/root.tsv"
+        },
+        "exit": 0
+      },
+      {
+        "name": "bypass_sdk_root",
+        "cwd": "$WORK",
+        "command": "./sweep sdk_root",
+        "env": {
+          "EXACT_ROOT": "$WORK/root.tsv"
+        },
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_find_for_executable",
+        "cwd": "$WORK",
+        "command": "./sweep find_for_executable",
+        "env": {
+          "EXACT_ROOT": "$WORK/root.tsv"
+        },
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "generated_root",
+        "cwd": "$WORK",
+        "command": "./sweep",
+        "exit": 0,
+        "seed": "519c8e32",
+        "cases": 1000000,
+        "refused": 589688
+      },
+      {
+        "name": "compile_policy_vectors",
+        "cwd": "$WORK",
+        "command": "rustc @policy_vectors.args",
+        "exit": 0
+      },
+      {
+        "name": "policy_answers",
+        "cwd": "$WORK",
+        "command": "./policy_vectors",
+        "exit": 0,
+        "cases": 132
+      },
+      {
+        "name": "generate_policy",
+        "cwd": "$WORK",
+        "command": "python3 policy_replay.py",
+        "exit": 0
+      },
+      {
+        "name": "replay_policy",
+        "cwd": "$WORK",
+        "command": "$LASER test workspace_policy_test.lsrk",
+        "exit": 0,
+        "passed": 133,
+        "tests": 133
+      },
+      {
+        "name": "compile_policy_sweep",
+        "cwd": "$WORK",
+        "command": "rustc @policy_sweep.args",
+        "exit": 0
+      },
+      {
+        "name": "generated_policy",
+        "cwd": "$WORK",
+        "command": "./policy_sweep",
+        "exit": 0,
+        "seed": "a723f544",
+        "cases": 1000000,
+        "refused": 815372,
+        "canonicalize": 137277,
+        "malformed": 525433
+      },
+      {
+        "name": "compile_read_cases",
+        "cwd": "$WORK",
+        "command": "rustc @read_cases.args",
+        "exit": 0
+      },
+      {
+        "name": "workspace",
+        "cwd": "$WORK",
+        "command": "./read_cases",
+        "exit": 0,
+        "comparisons": 8404
+      },
+      {
+        "name": "audit_root",
+        "cwd": "$WORK/audit",
+        "command": "kmutate root.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/root-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test root_test.lsrk'",
+        "exit": 0,
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "timeouts": []
+      },
+      {
+        "name": "audit_workspace_policy",
+        "cwd": "$WORK/audit",
+        "command": "kmutate workspace_policy.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/workspace_policy-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test workspace_policy_test.lsrk'",
+        "exit": 0,
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "timeouts": []
+      }
+    ],
+    "3": []
+  },
+  "env": {
+    "CARGO_MANIFEST_DIR": "$RUST_TREE/contract/cli",
+    "TMPDIR": "$WORK"
+  },
+  "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "failed_steps": []
+}

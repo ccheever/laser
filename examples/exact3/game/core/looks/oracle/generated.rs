@@ -11,12 +11,12 @@ mod gc {
 }
 mod original {
     use super::*;
-    include!(concat!(env!("LOOKS_WORK"),"/original_limit.rs"));
+    include!(concat!(env!("LOOKS_WORK"), "/original_limit.rs"));
     pub(super) fn check(shape: &data::Shape, b: &[u8]) -> Option<PublicationRefusal> {
         publication_limit(shape, b)
     }
 }
-include!(concat!(env!("LOOKS_WORK"),"/adapter_limit.rs"));
+include!(concat!(env!("LOOKS_WORK"), "/adapter_limit.rs"));
 
 struct Seed(u64);
 impl Seed {
@@ -120,7 +120,10 @@ fn payload(seed: &mut Seed, i: usize, bytes: &mut Vec<u8>) -> data::Shape {
                     id: 1,
                     name: "R",
                     retired: Default::default(),
-                    fields: vec![field("flag", Bool), field("inner", shape)],
+                    fields: vec![
+                        field("flag", Bool),
+                        field(if i % 7 == 0 { "" } else { "inner" }, shape),
+                    ],
                 })
             }
             _ => {

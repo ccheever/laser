@@ -28,22 +28,22 @@ impl SavedChildren<'_> {
             let obs=self.state.caches.observation(&self.node)?;
             let accepted=row(Some(obs))[13];
             // The fragment loan is valid only after checking the observation.
-            let mut c=[0;8];
-            if !k::la_saved_children_begin(&mut c,accepted,obs.run_serial,mark.fragment.0,mark.serial,
-                self.space.0,self.space.0,bound(mark.first),bound(mark.end),count(children.len()),0).unwrap(){return None;}
+            let mut c=[0;9];
+            if !k::la_obs_begin(&mut c,accepted,obs.run_serial,mark.fragment.0,mark.serial,
+                self.space.0,self.space.0,mark.first as u64,mark.end as u64,children.len() as u64,0).unwrap(){return None;}
             let old=arena.get(mark.fragment);
-            if !k::la_saved_children_begin(&mut c,accepted,obs.run_serial,mark.fragment.0,mark.serial,
-                old.key.0.0,self.space.0,bound(mark.first),bound(mark.end),count(children.len()),count(old.children.len())).unwrap(){return None;}
-            let list=if k::la_obs_clone_list(count(children.len()),count(old.children.len())).unwrap(){old.children.clone()}else{old.children.prefix(arena,c[2] as usize)};
+            if !k::la_obs_begin(&mut c,accepted,obs.run_serial,mark.fragment.0,mark.serial,
+                old.key.0.0,self.space.0,mark.first as u64,mark.end as u64,children.len() as u64,old.children.len() as u64).unwrap(){return None;}
+            let list=if k::la_obs_clone_list(children.len() as u64,old.children.len() as u64).unwrap(){old.children.clone()}else{old.children.prefix(arena,c[2] as usize)};
             Box::new(Saved{children:list,cursor:c})
         };
         loop {
-            match k::la_saved_children_placements(&mut saved.cursor,&mark.ordered).unwrap() {
+            match k::la_obs_poll(&mut saved.cursor,&mark.overlays.index.0).unwrap() {
                 0=>return Some(ChildResume{tree:self.tree,arena,node:self.node,children:saved.children,first:saved.cursor[0] as usize,end:saved.cursor[1] as usize}),
                 1=>{self.read.set(Some(saved));return None;}
-                8589934592=>return None,
-                x=>{
-                    let i=x as u32 as usize;
+                3=>return None,
+                _=>{
+                    let i=usize::try_from(saved.cursor[5]-1).unwrap();
                     let placed=arena.with(mark.fragment,|f|f.children.get(i).copied());
                     let child=children[i];
                     let actual=placed.map_or(0,|p|arena.with(p.fragment,|f|key(f.node)));
@@ -159,10 +159,9 @@ impl LayoutJob {
         let mark=p.and_then(|n|self.state.bookmarks.get_mut(&n));
         if k::la_layout_job_child_changed(empty,live,p.is_some(),mark.is_some()).unwrap() {
             let i=self.tree.child_index(child);
-            let range=k::la_obs_child_range(i.is_some(),i.unwrap_or_default() as u64).unwrap();
-            assert_ne!(range,0,"missing or oversized child index");
-            let (first,end)=unpack(range);
-            mark.unwrap().changed(first,end);
+            let mut range=[0;2];
+            assert!(k::la_obs_child_range(i.is_some(),i.unwrap_or_default() as u64,&mut range).unwrap(),"missing child or successor overflow");
+            mark.unwrap().changed(usize::try_from(range[0]).unwrap(),usize::try_from(range[1]).unwrap());
         }
     }
 }

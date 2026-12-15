@@ -1,3 +1,4 @@
+mod sweep;
 mod k {
     include!(concat!(env!("S"), "/out/ce.rs"));
 }
@@ -10,6 +11,7 @@ fn main() {
     if std::env::args().nth(1).as_deref() == Some("bench") {
         return bench();
     }
+    sweep::run();
     locale_diff();
     numbers();
     strings_diff();

@@ -3,6 +3,10 @@ from pathlib import Path
 import re,sys,os
 d=Path(sys.argv[1])
 src=d/'diag/src'
+# The adapter decodes K's own builder output with transport depth unrestricted.
+# Direct JSON callers still use serde_json's standard depth bound.
+manifest=d/'diag/Cargo.toml'
+manifest.write_text(manifest.read_text().replace('serde_json = "1"', 'serde_json = { version = "1", features = ["unbounded_depth"] }'))
 def prefix(name,marker):
     return (src/name).read_text().split(marker)[0]
 def tests(name):

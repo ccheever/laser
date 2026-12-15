@@ -15,16 +15,19 @@ int main(void){
     uint64_t words[4096]={0};
     LaserMutSliceU64 h={words,4096};
     uint32_t rgba[4]={0xff1e140a,0x32000014,0x7c1e3c5a,0xff000000};
+    uint32_t pair[4]={0xff0000ff,0xffff0000};
     uint32_t empty[4]={0};
     bool ok;
 '''
     for i,case in enumerate(cases,1):
         w,y=re.search(r'w: (\d+),y: (\d+)',case).groups()
         pixels="rgba" if 'pixels[0]=' in case else "empty"
+        if 'pixels[0]=4278190335' in case: pixels='pair'
         yield f'index={i}; if(laser_cp_new(h,{w}u,{y}u,false,&result)||result)return 1;\n'
         for line in case.splitlines():
             if 'cp_add_image(' in line:
-                yield 'if(laser_cp_add_image(h,BYTES("a"),2,2,4,0,&result)||result)return 1;\n'
+                dims='2,1,2' if pixels=='pair' else '2,2,4'
+                yield f'if(laser_cp_add_image(h,BYTES("a"),{dims},0,&result)||result)return 1;\n'
             if 'cp_replay(' in line:
                 data,code,n,signature=re.search(r's: b(".*?"),expected: (\d+),count: (\d+),answer: (\d+)',line).groups()
                 yield f'CHECK(laser_cp_replay(h,BYTES({data}),{code},{n},{signature}ULL,(LaserSliceU32){{{pixels},4}},&ok));\n'
@@ -39,7 +42,10 @@ def run(s):
     src=src.replace('\nfn cp_replay(', '\n@export_abi\npub fn cp_replay(')
     tests=re.findall(r'pub fn (test_cp_\w+)\(\)',src)
     cases=replay.cases()
-    assert len(cases)>=305 and len(tests)>=124
+    names=tests+re.findall(r'pub fn (test_cp_\w+)\(\)', ''.join(cases))
+    assert cases and tests and len(names)==len(set(names))==len(tests)+len(cases)
+    for row in Path('oracle/mutations.tsv').read_text().splitlines():
+        assert 'test_cp_'+row.split('\t')[1] in names,row
     src+='\n@export_abi\npub fn cp_suite() -> u32:\n\tfacets no_gc, fuel\n'
     for i,name in enumerate(tests,1):
         src+=f'\tif not {name}(): return {i}\n'

@@ -56,3 +56,17 @@ pub fn clip_exception(edit dst: Slice[u8]) -> u32:
 pub fn clip_status(variant: u32) -> u32:
 	if variant<8: return variant+1
 	return 10
+
+// An oversized HTML byte input may still have an earlier UTF-8 error.
+// Stop before the last partial scalar and lend it again with the next
+// window. A terminal short scalar is an invalid encoding.
+@export_abi
+pub fn clip_utf8_window(s: Slice[u8], last: bool) -> i64:
+	facets fuel
+	var p: u32=0
+	while p<s.len:
+		if not last and s.len-p<4: break
+		let x=base_scalar(s:, at: p)
+		if as_u32(x)==0xffffffff: return -1
+		p=as_u32(x>>32)
+	return as_i64(p)

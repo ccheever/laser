@@ -1,0 +1,25 @@
+format	if not supported: return 1	if not supported: return 2
+made	if fixed or used	if fixed and used
+sample	if used: return 1	if used: return 0
+name	if not named: return 1	if not named: return 2
+pipeline	if not pipeline: return 2	if not pipeline: return 1
+payload	payload%4!=0	payload%4==0
+shared	if shared: return 0	if not shared: return 0
+extra	slot<0x80000000	slot<=0x80000000
+inline	row[2]=count+1	row[2]=count+2
+remove	if count==1: return 3	if count==2: return 3
+order	not y_only or always	not y_only and always
+notify	syncing and equal	syncing or equal
+breaks	breaking and not equal	breaking and equal
+unwind	not unwind or read	not unwind and read
+serial	current-prior>1	current-prior>=1
+replay	current!=prior or replay	current!=prior and replay
+advance	live and reset	live or reset
+marked	d>=as_u64(per)	d>as_u64(per)
+slot	overlay and post	overlay or post
+dense	count>=16	count>16
+trailing	let start=w*64+bit	let start=w*63+bit
+cross	(dst[n-1]>>16)==start	(dst[n-1]>>16)!=start
+range	start+len	start+len+1
+whole	if reset or whole	if reset and whole
+epoch	counters and (changed or moved)	counters and (changed and moved)

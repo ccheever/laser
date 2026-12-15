@@ -4,7 +4,7 @@ mod k {
 use std::{hint::black_box, time::Instant};
 fn main() {
     let arg = "Alpha aAa αβ".repeat(16);
-    let rust = || llp_terminal::corpus::count_ci(black_box(&arg), "aa") as u32;
+    let rust = || u32::try_from(llp_terminal::corpus::count_ci(black_box(&arg), "aa")).unwrap();
     let laser = || k::llp_count(black_box(arg.as_bytes()), b"aa").unwrap();
     assert_eq!(rust(), laser());
     for i in 0..10 {
@@ -24,14 +24,5 @@ fn main() {
             pair[arm] = t.elapsed().as_nanos();
         }
         println!("{i},{},{}", pair[0], pair[1]);
-    }
-    if let Ok(status) = std::fs::read_to_string("/proc/self/status") {
-        println!(
-            "{}",
-            status
-                .lines()
-                .find(|l| l.starts_with("VmHWM"))
-                .unwrap_or("")
-        );
     }
 }

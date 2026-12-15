@@ -3,6 +3,7 @@ import csv
 import hashlib
 import json
 import sys
+import os
 from pathlib import Path
 
 
@@ -37,13 +38,14 @@ def record(directory):
         report[file.name] = dict(sha256=hashlib.sha256(file.read_bytes()).hexdigest(),
                                  sampled=len(faults), refused=refused, equivalent=len(faults)-refused)
     assert seen == equivalent, equivalent - seen
-    for name in report:
-        src=directory/(Path(name).stem+'.tsv')
-        (saved/src.name).write_bytes(src.read_bytes())
-    summary=dict(command='oracle/mutate.sh',seed=1,files=report)
+    summary=dict(command='oracle/mutate.sh',seed=1,compiler=os.environ['K_PIN'],files=report)
     for field in ('sampled','refused','equivalent'):
         summary[field]=sum(v[field] for v in report.values())
-    (saved/'summary.json').write_text(json.dumps(summary,indent=2)+'\n')
+    if directory.resolve()==saved.resolve():
+        assert json.loads((saved/'summary.json').read_text())==summary
+    else:
+        (directory/'summary.json').write_text(json.dumps(summary,indent=2)+'\n')
+        print('Reports written to',directory)
     print(summary['refused'],'refused,',summary['equivalent'],'equivalent')
 
 

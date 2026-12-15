@@ -19,6 +19,15 @@ is the interface plan. Coverage records which parts have executable evidence.
 | Origin::encode, OriginState::encode | cl_origin_encode | K selects authority, order, served mapping, partition and frame. On success the caller owns the admitted plan and bytes together. |
 | work::Work and declaration, schema_fields, bounded_sites, argument_fields, status_slots, status_reads, window, sites, encodes | cl_col_work, nine u64 counters in that order | K charges visits through ordinary failure. A trap discards the job and leaves charges unknown. |
 
+The work helpers `source`, `visits`, `counted`, `admitted` and
+`compile_account_work` use cl_col_fixture and cl_col_trial. K requests
+the syntax, type, analysis, lowering and Plan operations in order,
+checks the site count and decode comparison and chooses retries or
+repeated passes. The host keeps Rust objects live and measures elapsed
+time. cl_col_filter_visits and cl_col_rescan perform the adverse
+traversals. cl_col_descriptor_bound and cl_col_admission_bound decide
+the bounds. See [the adapter](oracle/adapter/work.rs) for the requests.
+
 Build in the order of [PLAN.md](../PLAN.md). Join foundation and its
 dependencies once before this group's files. Run `./check.sh` with
 RUST_TREE set to the Exact3 checkout and the tool and cache variables
@@ -37,9 +46,12 @@ entity flags, derives the argument and local order, writes site and
 status bytes, validates source pointers, and selects the envelope frame.
 K checks the list axis, layout, keys, reveal, nested bounds, template
 shape, insets, point ranges and stability across resolved theme modes.
+It chooses matching length entries and alias requests and normalizes
+the tagged dimensions supplied by the kernel. K stably sorts field
+pointers and chooses the first span for overlap diagnostics.
 
 The hosted adapter still allocates typed Rust storage, projects syntax
-and type facts, expands classes, looks up scopes, resolves theme tokens,
+and type facts, expands classes, looks up scopes, executes kernel style calls,
 formats flow errors and asks the expression and Plan builders to create
 typed rows. It also executes the existing account callback. The Plan
 dependency admits and serializes the final candidate. K does not yet
@@ -48,20 +60,33 @@ discussed in [research.md](research.md).
 
 ## Reproduction
 
-Run `./check.sh` from this group. In the lane, source the environment
-first. Elsewhere provide RUST_TREE, LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR
-and CARGO_TARGET_DIR. Set K_PIN and EXACT3_PIN when the corresponding
-pin file and Git checkout are absent. Keep the Rust toolchain at 1.100.1.
-The check uses offline locked Cargo, rustc, Python 3 and Node. It builds
+Run `./check.sh` from this group in the Laser repository. Provide LASER,
+LASER_LEAN_CHECK and K_PIN from the compiler environment. Set RUST_TREE
+to the pinned Exact3 checkout or supply EXACT3_BASE. If the reference
+has no Git metadata, supply EXACT3_PIN. CARGO_TARGET_DIR and LASER_CACHE_DIR
+can point at writable scratch directories. Use RUSTUP_TOOLCHAIN=1.100.1.
+The check uses offline locked Cargo, rustc, Python 3.10+ and Node. It builds
 the unmodified reference, compares vectors, verifies and builds K, runs
 three-arm parity and seeded mutations, runs the Wasm tests and builds
 a scratch Exact3 tree against the generated static ABI. The original
-Rust test files stay unchanged. Evidence is written after successful
-checks. Diagnostics and the build tree stay in the printed directory.
+Rust test files stay unchanged. Eight work cases are also run against
+the alternate K helpers. Binding tests are counted separately from
+the Cargo suites. Each binding in oracle/adapter/entries.txt must
+return from K in a positive run. A second run of a selected case
+bypasses that binding. The selected test must fail and its trace must
+show the skip. The per-binding outcome is in evidence.json, written
+after the checks pass. The directory printed on the first line holds
+evidence.json, theme-evidence.json, the build tree and diagnostics.
+The check leaves tracked files alone. In a staged group with no
+evidence.json it also provides a copy for the parent driver.
 
+* `./check.sh build` verifies and builds the K static library without
+  a Rust tree. The native source imports ClDiagnostic and ClOperand
+  from the staged shared types. The other targets use the full join.
 * `./check.sh replay` needs no Rust checkout. It tests committed vectors.
 * `./check.sh record` regenerates the JSON lines from the reference.
-  Review the diff before accepting new vectors.
+  Compare vectors.jsonl in the printed directory with oracle/vectors.jsonl
+  before accepting a new reference.
 * `./check.sh bench` runs the two implementations with alternating order.
 * `python3 -B oracle/adapter/audit.py BUILD` replays each assigned test
   separately using the Cargo executables in BUILD's contract-lower.log.
@@ -69,25 +94,42 @@ checks. Diagnostics and the build tree stay in the printed directory.
   means no traced stage. A trace proves that stage ran at least once
   in that test. It does not imply every input reached every stage.
 
-To repeat the mutation sample, set CL_LOWER to the absolute path of
-the parent group directory, set TMPDIR to writable scratch and set
-CL_MODULE to the file stem. For each production file use
+The seeded input check covers reach lengths, GraphQL root names, served
+fetches, field pointers and duplicate declarations. The companion
+`python3 -B oracle/theme.py BUILD` in the main check compares complete
+theme expressions and aliases with the private Rust function. It uses
+the build's Cargo JSON, K archive and generated binding. The results
+are in [theme-evidence.json](oracle/theme-evidence.json). This also
+checks numeric narrowing, including the zero sign after rounding.
+Compare NaN results by class. Here a NaN input narrows to positive zero,
+so the expected result has exact bits, as do the other non-NaN results.
+
+The Work predicates return 0 for false, 1 for true and 5 for arithmetic
+overflow. The bridge restores the checked Rust panic. Ten reference
+vectors use the original predicates under catch_unwind. A native test
+also checks the successful maximum visit count and its first overflow
+with one more distinct argument offset.
+
+To repeat the mutation sample, provide a writable TMPDIR and run
 
 ```sh
-kmutate "$CL_MODULE.lsrk" --root . --max 4 \
-  --run '. "$LANE_ROOT/lane-env.sh" && ./check.sh probe' \
-  --out "$TMPDIR/$CL_MODULE.tsv"
+export CL_LOWER="$(cd .. && pwd)"
+while read -r file; do
+  export CL_MODULE="${file%.lsrk}"
+  kmutate "$file" --root . --max 40 --timeout 120 \
+    --run './check.sh probe' --out "$TMPDIR/$CL_MODULE.tsv"
+done < sources.txt
 ```
 
-Outside the lane omit the environment sourcing inside the command.
 The focused probe retains the functions reached by the selected vectors
 and private tests. The ordinary parity test includes the whole join.
 
 ## Size
 
-The seven production K files total 988 physical lines. The adapter,
-including its installer, wrapper and reach audit, is 1,328 lines.
-The remaining harness and check scripts are 1,218 lines including
-363 lines of K replay helpers. None of those 2,546 scaffolding lines
-or the generated ABI counts as a ported Rust line. The four Rust
-integration files and the work test module run from the reference tree.
+The seven production K files total 1,249 physical lines. The adapter,
+including its installer, wrapper, work replay and binding audits,
+contains 1,855 lines. The remaining oracle programs and check scripts
+total 2,277 lines including 860 in the K replay. The reproducers add
+71 lines. Counts exclude data, generated bindings and reports.
+Only production K counts toward the port. The four Rust integration
+files and the original work test module run from the reference tree.

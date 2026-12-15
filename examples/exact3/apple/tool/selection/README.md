@@ -21,3 +21,114 @@ The controls consumer uses these field queries.
 | app_drawers_requested, app_canvas, resident_canvas, drawing_worker | at_selection_app_drawers_requested, at_selection_app_canvas, at_selection_resident_canvas, at_selection_drawing_worker | caller plan, request state and completions |
 
 Only coverage.csv and the replay establish implemented behavior.
+
+## Borrowed columns
+
+The public queries take the columns below as needed. All counts refer
+to the validated Format 7 plan. A job constructing these projections
+keeps them alive through the return. Byte offsets are little endian.
+
+| Argument | Layout |
+| --- | --- |
+| nodes | 33 bytes per node in wire order. Type at 0, parent at 1, arm at 5, order at 9, binding start and count at 13 and 17, handler start and count at 21 and 25, surface at 29 |
+| bindings | 12 bytes per binding. Kind at 0, u16 ID at 1, code offset and length at 3 and 7, written flag at 11 |
+| events | One u8 wire discriminant per handler, retaining the plan indices |
+| derives | Five u32 words per row in the exact-plan code reader's order of offset, length, owner, unsettled and type |
+| pool | Unchanged instruction bytes |
+| spans, text | A pair of little-endian u32 offset and length per string, backed by concatenated UTF-8 bytes |
+| body | A borrowed expression in the instruction pool. A literal query returns a string index or the absent value 0xffffffff |
+
+Run ./check.sh build for native and Wasm checks, or ./check.sh for a
+fresh Rust harvest, three-arm and Wasm replays and mutation sweeps.
+The root checker links the control and selection forwarding functions
+against one archive and runs the unmodified Rust tests.
+
+## Native properties and events
+
+The property scanner accepts a slice of u32 wire IDs. An empty list
+returns false. The specialized readers for test identifiers, heading,
+autofocus, drag links, drag assets, spring links, hrefs and viewport
+take only the bindings column. Keyboard geometry takes only events.
+Local drops takes both. Navigation chrome also takes the presence bit
+for the compiled router. None of these scans depends on node ranges.
+A Style binding with the same numeric ID does not count.
+
+## Native views and image hits
+
+The native query takes the case-sensitive catalogue name and the plan
+columns for nodes, bindings, derives, code and strings. For control
+nodes the last type and role binding win independently. A dynamic
+binding clears a previously known value. The schema classifier receives
+those spans and whether Value or Start appeared. Both progress forms
+select the same native kind. The control query still distinguishes them.
+
+For image hits, project only the table offsets, counts and rows read
+by cp_ancestor_nodes. Keep node, arm, region, component definition, use,
+frame and slot indices unchanged. The caller lends a u32 workspace
+for the ordered result, marks and stack. Return codes 0 and 1 mean
+false and true. Code 2 asks for a larger loan and restart, and 3 rejects
+an invalid parent or arm. Only a Control or Pressable ancestor counts.
+
+The image_roots query borrows the symbol text and seven output bytes.
+K publishes the matching name ordinals in catalogue order and returns
+the count. The caller interns those names as static strings. A shorter
+loan returns 0xffffffff without writing, even for an empty symbol table.
+
+## Canvas request and refusal
+
+The initial drawer probe starts at completion 0. A compile-only job
+returns false without a request. Otherwise K writes the relative path
+of the manifest, or returns its required capacity as a negative length.
+The caller checks the exact path for a regular file once and resumes
+with completion 1 for a file and 2 for every other outcome. K scans
+the node column only on a file result. Final values are 0 and 1.
+
+The colour query borrows one node and the usual expression columns.
+The first colour-space property decides. A missing property and the
+literal srgb succeed. A computed or unsupported colour returns the
+complete UTF-8 refusal with its site, surface and colour. An undersized
+loan receives no writes and the negative required size. Roster
+compilation and parsing, arity checks, GPU fallback and grouped
+diagnostics remain in the reference.
+
+## Control gates
+
+Slider, Switch and DatePicker consume the same columns as native view
+selection plus the canvas and all-controls flags. Select consumes the
+exact-core-link display projection. The first two words count strings
+and nodes, followed by the string boundaries in the combined UTF-8 and
+code pool. Each node has three words for type, skip and binding count
+and four words per binding for kind, ID, start and end. Skip is unused
+here. The projection retains duplicate and overlapping binding spans.
+
+## Required links
+
+The caller lends the plan projection and every code range, including
+the additional declaration arguments of a collection. Use pairs of
+u32 offsets and lengths into pool. Sources and resources are string
+indices. Slots are persist and optional owner pairs, with 0xffffffff
+for no owner. Meta is the following twelve u32 values in order.
+
+1. Format and router presence bits.
+2. Counts of sequences, fetches, mutations and keyframes.
+3. Counts of component definitions, route parameters, redirects, route
+   guards, route splits and route windows.
+
+Call at_selection_scan_required_links with account 0. Status 1 requests
+account classification from the plan owner. Resume with the same
+columns and 1 for false or 2 for true. A destination shorter than
+eleven words receives status 2. Neither status writes any words.
+On status 0 read the first eleven words in AtRequiredLinks field order.
+Zero means absent. A present row is 1, raised to 2 for a requests row
+that classifies accounts or a lists row with seek enabled. K makes
+every decision, including whether to ask for classification.
+
+## Ordered link rows and clock openers
+
+at_selection_required_rows takes the eleven result words above and a
+thirteen-byte destination. It returns the count of valid IDs in the
+published prefix, or 0xffffffff without writing if either loan is short.
+IDs follow apple/link_table.rs in declaration order. The requests
+and lists entries each have a second optional row. Use the returned
+ordinals to intern names. at_selection_opener returns 0 for clocked,
+1 for wall, 2 for monotonic and 3 for the ordinary view opener.

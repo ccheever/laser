@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/block/src/flow.rs,965,src,complete,3,flow/align.lsrk flow/turn.lsrk flow/child.lsrk flow/answer.lsrk flow/relative.lsrk,"K owns alignment, scheduling, retries and export. Frame and layout arena lend state, accept requests and store publications."
+layout/block/tests/features/block_justify.rs,336,test,replayed,3,flow/align.lsrk flow/turn.lsrk flow/child.lsrk flow/answer.lsrk flow/relative.lsrk,All three alignment cases exercise native flow and replay Rust traces.
+layout/block/tests/measured_leaves.rs,509,test,replayed,3,flow/align.lsrk flow/turn.lsrk flow/child.lsrk flow/answer.lsrk flow/relative.lsrk,All eight cases reach native flow. Inline relative movement calls the K relative-offset adapter from line output.

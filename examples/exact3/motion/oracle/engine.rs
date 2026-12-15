@@ -176,6 +176,17 @@ mod engine_probe {
         e.capture_snap(2, Property::Opacity, Value::scalar(0.25))
             .unwrap();
         e.capture_observe(c(f64::NAN)).unwrap_err();
+        // Capture the pending flag before the first display callback.
+        let mut waiting = Engine::new();
+        waiting.set_start_on_frame(true, 0.).unwrap();
+        waiting
+            .set_transitions(1, Transitions::parse("opacity 1s 0.2s").unwrap())
+            .unwrap();
+        waiting.capture_observe(c(0.)).unwrap();
+        waiting.capture_observe(c(1.)).unwrap();
+        waiting.capture_advance(0.1).unwrap();
+        waiting.present_frame(0.2).unwrap();
+        waiting.capture_advance(0.5).unwrap();
         let mut seed = 14471u32;
         for j in 0..96 {
             seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
