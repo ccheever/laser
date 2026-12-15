@@ -7,3 +7,26 @@ kinds	kind==25 or kind==26	kind==25
 kinds	parent==29	parent==28
 kinds	child==1 or child==4	child==1
 kinds	(kind-27)*8	(kind-27)*4
+sections	if op>4: return CORE_INVALID_OPCODE	if op>=4: return CORE_INVALID_OPCODE
+sections	if not arithmetic and op>=2	if not arithmetic and op>2
+sections	if bytes[descriptors+i]!=1	if false
+sections	if base_validate(bytes.tail(pos).take(len))!=as_u64(len)	if false
+sections	op==1 and arg<nodes	op==1 and arg<=nodes
+sections	op==0 and arg<constants	op==0 and arg<=constants
+sections	version==1 and end!=bytes.len	false
+interim	words[at+1]=pos	words[at+1]=pos-1
+traps	if rhs==0: return CORE_DIV_BY_ZERO	if rhs==0: return CORE_TYPE_MISMATCH
+traps	lhs==0x8000000000000000	lhs==0x8000000000000001
+traps	state[1]-=1	state[1]-=2
+traps	if as_u64(depth)>=depth_limit	if as_u64(depth)>depth_limit
+traps	if as_u64(size)>=stack_limit	if as_u64(size)>stack_limit
+traps	if state[3]!=0: return CORE_OUT_OF_BOUNDS	if false: return CORE_OUT_OF_BOUNDS
+traps	if stack[size*2-4]!=2	if false
+traps	op==3 and arg<count	op==3 and arg>count
+layouts	prefix!=0x3159414c and prefix!=0x3259414c	prefix!=0x3159414c
+layouts	if n>bytes.len-pos: return CORE_MALFORMED_RECORD	if n>=bytes.len-pos: return CORE_MALFORMED_RECORD
+layouts	parent>=i	parent<=i
+layouts	w.bits>2147483647	false
+layouts	if error!=0: return error	if false: return error
+limits	if size>=stack.len/2	if size>stack.len/2
+limits	steps/2>CORE_SLOT_LIMIT	steps/2<CORE_SLOT_LIMIT

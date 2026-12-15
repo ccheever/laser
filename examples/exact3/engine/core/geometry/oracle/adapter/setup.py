@@ -28,3 +28,33 @@ s+="""    pub fn accepts_child(self,child:Self)->bool {
 }
 """
 p.write_text(s.replace("use crate::style_ir::named;",""))
+here=Path(__file__).parent
+p=src/"vm.rs"
+s=section(p.read_text(),"        (self.steps as usize / 2)", "    }\n}", """        core_k::core_vm_mount_limit(self.steps).unwrap() as usize
+""")
+s=section(s,"    if rhs == 0 {","\n}\n\nuse alloc", """    let mut dst=[0u64;1];
+    let status=core_k::core_vm_divide(lhs as u64,rhs as u64,&mut dst).unwrap();
+    if status==0 {Ok(dst[0] as i64)} else {Err(k_fault(status))}""")
+s+="""
+fn k_fault(code:u32)->CoreFault {
+    use CoreFault::*;
+    match code {
+        1=>DivByZero,4=>StepBudgetExceeded,5=>DepthBudgetExceeded,
+        6=>InvalidOpcode,7=>UnsupportedOpcode,8=>TypeMismatch,
+        9=>StackUnderflow,10=>OutOfBounds,11=>AllocationRefused,
+        13=>InvalidPlan,14=>MalformedRecord,15=>MalformedStyle,
+        16=>IntegerOverflow,_=>panic!("VM returned {code}")
+    }
+}
+"""
+p.write_text(s)
+p=src/"vm/loader.rs"
+p.write_text((here/"loader.rs").read_text())
+p=src/"vm/dispatch.rs"
+s=section(p.read_text(),"        let mut frame = VmFrame {","fn push_constant(",(here/"run.rs").read_text())
+# Keep the handler symbols for the existing static table. No handler
+# may execute outside the K dispatch loop.
+s=s[:s.index("fn push_constant(")]
+for name in ["push_constant","emit_text","divide","call","return_from_call"]:
+    s+="fn "+name+"(_: &mut VmFrame<'_>,_:u32)->Result<(),CoreFault>{unreachable!()}\n"
+p.write_text(s)
