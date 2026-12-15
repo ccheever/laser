@@ -42,3 +42,18 @@ pub fn test_ibx_live_lease() -> bool:
 	if not ibx_drop_lease(edit usage: row.as_mut_slice(),epoch: 1,current: 2,held: true) or row[4]!=4294967295: return false
 	if not ibx_drop_lease(edit usage: row.as_mut_slice(),epoch: 2,current: 2,held: true): return false
 	return row[4]==4294967294
+
+@export_abi
+pub fn test_ibx_zero_and_unlimited_concurrency() -> bool:
+	facets no_gc, fuel
+	var used: FixedArray[u64,5]=fixed_new()
+	var limits: FixedArray[u64,5]=fixed_new()
+	var debit: FixedArray[u64,5]=fixed_new()
+	if not ibx_admit(usage: used.as_slice(),limits: limits.as_slice(),debit: debit.as_slice()): return false
+	debit[4]=1
+	if ibx_admit(usage: used.as_slice(),limits: limits.as_slice(),debit: debit.as_slice()): return false
+	used[4]=4294967295
+	limits[4]=4294967294
+	if ibx_admit(usage: used.as_slice(),limits: limits.as_slice(),debit: debit.as_slice()): return false
+	limits[4]=4294967295
+	return ibx_admit(usage: used.as_slice(),limits: limits.as_slice(),debit: debit.as_slice())

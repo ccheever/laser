@@ -98,6 +98,7 @@ def replay(name, body, tests, mutations):
     assert sorted(v["arms"]) == ["native-asan-ubsan", "native-o3", "pilot"]
     run(laser, "build", src, "--lean", "--release", "--target=wasm32", "--wasm-ld-arg", f"-zstack-size={audit.STACK}", "-o", wasm)
     assert int(run("node", "oracle/wasm.js", wasm).split()[-1]) == v["passed"]
+    if name == "wire": run("node","oracle/wire_limit.js",wasm)
     if name == "names": run("node","oracle/name_rows.js",wasm)
     if name == "text": run("node","oracle/text_limit.js",wasm)
     phase[name] = dict(audit=checked,arms=v["arms"], passed=v["passed"], wasm_passed=v["passed"],

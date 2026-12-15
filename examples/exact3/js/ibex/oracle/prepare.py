@@ -19,8 +19,15 @@ def harvest():
     if overlay.exists():
         shutil.rmtree(overlay)
     def ignore(path, files):
-        return {n for n in files if n==".git" or (n=="target" and Path(path)==rust)
-                or (Path(path)/n).resolve()==work}
+        # Both roots are canonical and copytree preserves symlinks.
+        # Exclude the output tree without resolving every source file.
+        skipped = {".git"}
+        directory = Path(path)
+        if directory == rust:
+            skipped.add("target")
+        if directory == work.parent:
+            skipped.add(work.name)
+        return skipped
     shutil.copytree(rust,overlay,symlinks=True,ignore=ignore)
     reset()
     inputs = (src / "wire/string_tests.rs").read_text()

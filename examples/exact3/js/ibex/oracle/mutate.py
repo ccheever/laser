@@ -65,6 +65,8 @@ def main(name):
             wasm = build_wasm(src)
             out = subprocess.check_output(["node","oracle/wasm.js",wasm], text=True)
             assert int(out.split()[-1]) == expected
+            if name == "wire":
+                subprocess.run(["node","oracle/wire_limit.js",wasm],check=True)
             if name == "names":
                 subprocess.run(["node","oracle/name_rows.js",wasm],check=True)
             if name == "strings":
