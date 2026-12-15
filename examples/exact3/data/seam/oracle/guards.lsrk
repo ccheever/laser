@@ -1,0 +1,50 @@
+// Private publication and invalid input checks outside Rust's typed domain.
+fn seam_guard_failure() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,8]=fixed_new()
+	var short_fields: FixedArray[u32,2]=fixed_new()
+	var fields: FixedArray[u32,3]=fixed_new()
+	if seam_failure_name(id: 7,edit dst: dst.as_mut_slice())!=SEAM_NONE: return false
+	if seam_failure_exposed_code(id: 1,reason: b"\xff",edit dst: dst.as_mut_slice())!=SEAM_NONE: return false
+	if seam_failure_new(message: b"bad",edit fields: short_fields.as_mut_slice()): return false
+	if seam_failure_new(message: b"\xc0",edit fields: fields.as_mut_slice()): return false
+	return true
+
+fn seam_guard_presence() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,8]=fixed_new()
+	return seam_presence_name(id: 5,edit dst: dst.as_mut_slice())==SEAM_NONE and seam_presence_parse(b"\xff")==0
+
+// Use exact-fit, exhausted and corrupt cache loans. A refusal must not
+// publish a row. Missing settings, including malformed UTF-8, are cached.
+fn seam_guard_launch() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,8]=fixed_new()
+	var data: FixedArray[u8,4]=fixed_new()
+	var state: FixedArray[u32,4]=fixed_new()
+	var few: FixedArray[u32,3]=fixed_new()
+	if seam_launch_env_value(name: b"A",disabled: false,completed: true,value: b"",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice(),edit state: few.as_mut_slice())!=4: return false
+	if seam_launch_env_value(name: b"\xff",disabled: false,completed: false,value: b"",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice(),edit state: state.as_mut_slice())!=4: return false
+	if seam_launch_env_value(name: b"Z",disabled: true,completed: false,value: b"",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice(),edit state: state.as_mut_slice())!=0: return false
+	if not seam_launch_env_setting(b"AZ_09") or seam_launch_env_setting(b"Aa") or seam_launch_env_setting(b"_Z"): return false
+	if seam_launch_env_value(name: b"ABCDE",disabled: false,completed: true,value: b"",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice(),edit state: state.as_mut_slice())!=3: return false
+	if seam_launch_env_value(name: b"A",disabled: false,completed: true,value: b"long",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice(),edit state: state.as_mut_slice())!=3: return false
+	if state[0]!=0 or state[1]!=0: return false
+	if seam_launch_env_value(name: b"A",disabled: false,completed: true,value: b"\xff",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice(),edit state: state.as_mut_slice())!=0: return false
+	if seam_launch_env_value(name: b"Z",disabled: false,completed: true,value: b"ok",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice(),edit state: state.as_mut_slice())!=2: return false
+	if state[0]!=2 or state[1]!=4 or state[2]!=2 or state[3]!=2: return false
+	if seam_launch_env_value(name: b"A",disabled: false,completed: false,value: b"",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice(),edit state: state.as_mut_slice())!=0: return false
+	if seam_launch_env_value(name: b"Z",disabled: false,completed: false,value: b"",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice(),edit state: state.as_mut_slice())!=2: return false
+	if not gr_eq(a: data.as_slice(),b: b"AZok"): return false
+	if seam_launch_env_value(name: b"B",disabled: false,completed: true,value: b"",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice(),edit state: state.as_mut_slice())!=3: return false
+	state[0]=3
+	if seam_launch_env_value(name: b"A",disabled: false,completed: false,value: b"",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice(),edit state: state.as_mut_slice())!=4: return false
+	state[0]=2
+	state[1]=5
+	if seam_launch_env_value(name: b"A",disabled: false,completed: false,value: b"",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice(),edit state: state.as_mut_slice())!=4: return false
+	state[1]=4
+	rows[0]=5
+	if seam_launch_env_value(name: b"A",disabled: false,completed: false,value: b"",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice(),edit state: state.as_mut_slice())!=4: return false
+	rows[0]=0
+	rows[1]=5
+	return seam_launch_env_value(name: b"A",disabled: false,completed: false,value: b"",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice(),edit state: state.as_mut_slice())==4

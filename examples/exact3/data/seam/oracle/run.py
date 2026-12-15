@@ -4,10 +4,15 @@ from pathlib import Path
 d = Path(os.environ["TMPDIR"])
 stock = d/"stock"
 laser = os.environ["LASER"]
-pin = "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe"
+pin_path = Path(os.environ["KPORT"])/"compiler-pin" if os.environ.get("KPORT") else None
+def compiler_revision():
+    if pin_path:
+        return pin_path.read_text().strip()
+    return subprocess.check_output(["git","-C",str(Path(laser).resolve().parent),"rev-parse","HEAD"],text=True).strip()
+pin = compiler_revision()
+assert re.fullmatch("[0-9a-f]{40}",pin)
 def check_pin():
-    if os.environ.get("KPORT"):
-        assert pin==(Path(os.environ["KPORT"])/"compiler-pin").read_text().strip()
+    assert pin==compiler_revision(), "compiler changed during check"
 check_pin()
 binary=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
 bench = sys.argv[1:] == ["bench"]
@@ -44,12 +49,9 @@ directories = sorted({str(Path(f).parent) for j in map(json.loads,messages.split
 search=[flag for directory in directories for flag in ("-L","dependency="+directory)]
 order = Path("order").read_text().split()
 files = {name: re.sub(r"(?m)^from .* import .*","",Path(name+".lsrk").read_text()) for name in order}
-# Snapshot 003's private codec byte helper shares a name with the
-# public radix scalar helper. Give only the private name module scope.
-files["vendor/base/codec"]=files["vendor/base/codec"].replace("base_nibble","seam_codec_nibble")
 def checked_join(parts):
     code="\n".join(parts)
-    names=re.findall(r"(?m)^(?:pub )?(?:fn|record|sum|const) (\w+)",code)
+    names=re.findall(r"(?m)^(?:pub )?(?:fn|record|sum|const|owner) (\w+)",code)
     assert len(set(names))==len(names),[k for k in set(names) if names.count(k)>1]
     missing=set(re.findall(r"\b((?:seam|base|jv|gr|num|plan|canvas)_\w+)\(",code))-set(names)
     assert not missing,missing
@@ -78,13 +80,11 @@ Path("oracle/vectors.txt").write_text(vectors)
 native_lines=[x for x in vectors.splitlines() if x.startswith(("seam_request_socket_error(", "seam_test_untyped(", "seam_test_declared(", "seam_test_projection(", "seam_test_pointer("))]
 lines=[x for x in vectors.splitlines() if x not in native_lines]
 source+="\n"+Path("oracle/tests.lsrk").read_text()
-def render(lines):
-    tests=[]
-    for i in range(0,len(lines),12):
-        body="".join(f"\tif not ({x}): return false\n" for x in lines[i:i+12])
-        tests.append(f"\npub fn test_seam_{i}() -> bool:\n\tfacets no_gc, fuel\n\tvar buf: FixedArray[u8,1024]=fixed_new()\n{body}\treturn true\n")
-    return "".join(tests)
-tests=render(lines)
+from fault import render
+guards=Path("oracle/guards.lsrk").read_text()
+private=[n+"()" for n in re.findall(r"(?m)^fn (seam_guard_\w+)\(",guards)]
+source+="\n"+guards
+tests=render(lines+private)
 replay=d/"replay.lsrk"
 replay.write_text(source+tests)
 native_files={name:Path(name+".lsrk").read_text() for name in Path("order-native").read_text().split()}
@@ -97,7 +97,7 @@ result=json.loads(run(laser,"test",replay,"--json"))
 assert result["ok"] and result["passed"]==tests.count("pub fn test_") and len(result["arms"])==3
 print("Replay",len(lines),result)
 wasm=d/"replay.wasm"
-run(laser,"build",replay,"--release","--lean","--target=wasm32","-o",wasm)
+run(laser,"build",replay,"--release","--lean","--target=wasm32","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","-o",wasm)
 n=int(run("node","oracle/wasm.js",wasm))
 assert n==tests.count("pub fn test_")
 j=json.loads(run(laser,"verify",host,"--lean","--target=native64","--json"))
@@ -142,5 +142,5 @@ data=dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
     host=platform.platform(),reference=counts,commands=log,
     k_sha256=hashlib.sha256(source.encode()).hexdigest(),
     hosted_sha256=hashlib.sha256(native_source.encode()).hexdigest(),
-    rung3=dict(scope="Selected bodies only",replacements=bindings,counts=integrated_counts,paired_vector_rows=len(paired.splitlines())),rung1=proof,rung2=dict(hosted=hosted,native_vectors=len(native_lines),vectors=len(lines),tests=tests.count("pub fn test_"),arms=result["arms"],wasm=n,refused=refused))
+    rung3=dict(scope="Selected bodies only",replacements=bindings,counts=integrated_counts,paired_vector_rows=len(paired.splitlines())),rung1=proof,rung2=dict(hosted=hosted,native_vectors=len(native_lines),vectors=len(lines),tests=tests.count("pub fn test_"),private=private,arms=result["arms"],wasm=n,refused=refused))
 evidence.write_text(json.dumps(data,indent=2)+"\n")

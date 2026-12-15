@@ -299,3 +299,20 @@ rung 1. Three source rows are complete, 22 partial and three dedicated
 test rows replayed. Public Rust storage, collection construction, trait
 callbacks and cross-call lifetime requirements still prevent a
 whole-crate rung 3 claim.
+
+## Second pass on 378c10b8
+
+Merged ff3c572c6 and refreshed the dependency copies, including base
+snapshot 004. Its renamed codec helper removes the need to edit a
+private name in the join. The new origin reader needs a separate scratch
+loan. The js/value projection header now starts with a type id and a
+length-prefixed mode instead of a GraphQL flag. The initial replay with
+the old header failed two hosted groups. The adapter now transports the
+mode verbatim. The Rust expectations are unchanged.
+
+The previous four joins had no duplicated names, Slice[i64], dynamic
+eq_at needles or local arrays above 4 KiB. There is no local f32
+arithmetic. The new Unicode reader has a 16,000-byte scratch array.
+The Wasm build now reserves a 1 MiB stack. Joined builds check unresolved
+calls. The compiler pin comes from the active pin file, and the runner
+compares it and the compiler digest again after mutation tests.
