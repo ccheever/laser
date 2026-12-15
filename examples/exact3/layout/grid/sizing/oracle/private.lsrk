@@ -270,3 +270,57 @@ pub fn test_gd_sz_inverted() -> bool:
 	facets no_gc, fuel
 	var tracks: Arena[GdTrack]=arena_new(0)
 	return gd_finalize_simple_tracks(edit tracks:, gap: 0, definite: true, basis: 200, lower: 500, upper: 100, align: 0)==100
+
+// F02 and F03 are harvested independently in edges.rs. Simple layout
+// advances through collapsed rows. Signed factors participate in the
+// freeze search but only positive factors can expand.
+pub fn test_gd_sz_signed_simple() -> bool:
+	facets no_gc, fuel
+	var tracks: Arena[GdTrack]=arena_new(0)
+	var a=gd_track_collapsed()
+	a.collapsed=0
+	a.limit=10
+	a.base=10
+	if not tracks.push(a): return false
+	if not tracks.push(gd_track_collapsed()): return false
+	a.limit=20
+	a.base=20
+	if not tracks.push(a): return false
+	if gd_finalize_simple_tracks(edit tracks:, gap: 15, definite: true, basis: 100, lower: 0, upper: LU_MAX, align: 3)!=100: return false
+	let middle=tracks[1]
+	let last=tracks[2]
+	if middle.start!=45 or last.start!=80 or middle.collapsed!=1: return false
+	var signed_rows: Arena[GdTrack]=arena_new(0)
+	var t=gd_sz_fixture(base: -100, bits: 1065353216)
+	t.min_tag=GD_AUTO
+	t.max_weight_hi=-1
+	t.max_weight_lo=0-%GD_ONE_FR
+	if not signed_rows.push(t): return false
+	if gd_finalize_simple_tracks(edit tracks: signed_rows, gap: 0, definite: true, basis: 10, lower: 0, upper: LU_MAX, align: 0)!=10: return false
+	let negative=signed_rows[0]
+	if negative.base!=-100: return false
+	if not signed_rows.push(gd_sz_fixture(base: 0, bits: 1073741824)): return false
+	if gd_finalize_simple_tracks(edit tracks: signed_rows, gap: 0, definite: true, basis: 10, lower: 0, upper: LU_MAX, align: 0)!=10: return false
+	let unchanged=signed_rows[0]
+	let positive=signed_rows[1]
+	if unchanged.base!=-100 or positive.base!=20: return false
+	t.base=5
+	signed_rows[0]=t
+	signed_rows[1]=gd_sz_fixture(base: 0, bits: 1073741824)
+	if gd_finalize_simple_tracks(edit tracks: signed_rows, gap: 0, definite: true, basis: 10, lower: 0, upper: LU_MAX, align: 0)!=10: return false
+	let frozen=signed_rows[0]
+	let expanded=signed_rows[1]
+	return frozen.fr_frozen==1 and frozen.base==5 and expanded.base==5
+
+// The unchecked subtraction wraps through i64::MAX at first=10.
+pub fn test_gd_sz_wrap() -> bool:
+	facets no_gc, fuel
+	var tracks: Arena[GdTrack]=arena_new(0)
+	var t=gd_track_collapsed()
+	t.start=3
+	if not tracks.push(t): return false
+	let s=gd_axis_sizing_new(first: 10, count: 1, gap: 0, definite: true, basis: 100, lower: 0, upper: LU_MAX, min_content: false, align: 0)
+	if gd_axis_sizing_positioned_edge(s:, tracks:, line: GD_SZ_MISSING, start: true)!=3: return false
+	if gd_axis_sizing_positioned_edge(s:, tracks:, line: GD_SZ_MISSING+9, start: true)!=3: return false
+	if gd_axis_sizing_positioned_edge(s:, tracks:, line: GD_SZ_MISSING+9, start: false)!=GD_SZ_MISSING: return false
+	return gd_axis_sizing_positioned_edge(s:, tracks:, line: GD_SZ_MISSING+10, start: true)==GD_SZ_MISSING

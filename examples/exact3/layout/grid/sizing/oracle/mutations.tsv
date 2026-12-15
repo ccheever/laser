@@ -34,11 +34,11 @@ axis_3	alignment between	free/(count-1)	free/count
 axis_4	alignment around	free/(2*%count)	free/count
 axis_5	alignment evenly	free/(count+1)	free/(count+2)
 axis_24	alignment stretch	s.free-s.distributed	s.free
-axis_0	positioned before	line<s.first or tracks.len	line<=s.first or tracks.len
+axis_0	positioned before	as_i64(i)<0 or tracks.len	as_i64(i)<=0 or tracks.len
 axis_0	positioned after	i>as_u64(tracks.len)	i>=as_u64(tracks.len)
 axis_0	track span	last: b.start+as_i64(b.base)	last: b.start
 axis_0	area	b.start-a.start+as_i64(b.base)	b.start-a.start
-fraction_0	simple definite	if w.lo!=0 or w.hi!=0: s.flexible=true	if false: s.flexible=true
+fraction_0	simple definite	if gd_sz_positive(w): s.flexible=true	if false: s.flexible=true
 recent	recent span window	for i in 0..<4:	for i in 0..<3:
 provider	refusal slot	payload: input.refusal	payload: 0
 overlap	clear frozen	t.fr_frozen=0	t.fr_frozen=1
@@ -63,3 +63,7 @@ authored_floor	merged explicit minimum	d.explicit_minimum=gd_track_max(a: d.expl
 authored_floor	baseline explicit minimum	c.explicit_minimum=lu_add(a: c.explicit_minimum, b: shim)	c.explicit_minimum=c.explicit_minimum
 zero_remaining	zero remaining space	or f.remaining<=0:	or f.remaining<0:
 inverted	reversed limit priority	gd_track_min(a: gd_track_max(a: size, b: s.lower), b: s.upper)	gd_track_max(a: gd_track_min(a: size, b: s.upper), b: s.lower)
+signed_simple	simple collapsed row	let active=s.simple or t.collapsed==0	let active=t.collapsed==0
+signed_simple	negative expansion	return as_i64(w.hi)>0 or (w.hi==0 and w.lo!=0)	return w.hi!=0 or w.lo!=0
+signed_simple	negative freeze	as_i64(weight.hi)<0 or lu_less	false or lu_less
+wrap	line before subtraction	as_i64(i)<0 or tracks.len	line<s.first or tracks.len
