@@ -292,3 +292,14 @@ and 161 remaining sites on each target. The same Wasm module replayed
 978 scheduler calls, 4,897 unit queries and 828 price events, plus all
 503 fields across 89 records. No other group directories or requests had
 landed as of 3b5476346.
+
+## Joined ranking and package queries
+
+The 14:55 UTC fetch returned 3b5476346 again. No additional group
+directories or notes appeared. The complete check at ecb4da07f passed
+with 204 approvals and 220 residual sites per joined target. Its Wasm
+module replayed 978 scheduler observations, 4,897 unit queries, 836 price
+events, 71 ranking calls and 185 dependency queries alongside all 503
+field checks. Schedule had 776 distinct answers in 78 batches and the
+units suite passed 466 batches in each arm. The coverage snapshot in
+this run preceded the final budget mutation sweep at 30bc1f244.
