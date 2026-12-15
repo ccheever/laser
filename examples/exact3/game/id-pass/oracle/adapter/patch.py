@@ -88,3 +88,8 @@ geometry=replace(geometry,'pub fn audit_geometry_visibility(','''    scene.valid
     let mask=rasterize_items(w,h,&targets,true)?;
     frontmost.masked(table,target,&mask)''')
 (target/'src/geometry.rs').write_text(geometry)
+facade=Path('oracle/adapter/facade.rs').read_text()
+def exports(text):
+    return sorted(re.findall(r'\w+', '\n'.join(re.findall(r'pub use [^;]+;',text))))
+assert exports(facade)==exports((base/'src/lib.rs').read_text())
+(target/'src/lib.rs').write_text(facade)
