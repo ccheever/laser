@@ -137,7 +137,7 @@ pub fn test_lo_process_config_resize() -> u32:
 	s[4]=81
 	s[20]=64
 	s[23]=171
-	for i in 0..<4: b[i]=255
+	for i in 1..<5: b[i]=255
 	if not lo_process_hash_part(edit s:, edit b:, tag: b"", start: 0, size: 5): return 1
 	if s[23]!=192 or b[171]!=13: return 2
 	s[20]=128
