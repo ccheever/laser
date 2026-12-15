@@ -53,12 +53,28 @@ def query_cases():
             routes=array('routes',b)
             lines.append(f'if web_bindings_name_guard(data: {data(a)}, frames: {frames}, visit: {arg})!= {value}: return false')
             lines.append(f'if web_bindings_visit_name(data: {data(a)}, frames: {frames}, routes: {routes}, visit: {arg})!={rest[0]}: return false')
+        if op==23:
+            args=', '.join(k+': '+array(k,xs) for k,xs in zip(['delivered','bindings','actions','writes'],rest[0]))
+            lines.append(f'var dst: FixedArray[u64,{max(1,len(value))}]=fixed_new()')
+            call=f'web_bindings_writers(code: {data(a)}, flags: {data(b)}, {args}, edit dst: dst.as_mut_slice().take_mut('
+            if value: lines.append(f'if {call}{len(value)-1}))!= -1: return false')
+            lines.append(f'if {call}{len(value)}))!={len(value)}: return false')
+            for j,x in enumerate(value): lines.append(f'if dst[{j}]!={x}: return false')
+        if op==24:
+            table=array('table',b)
+            lines.extend(['var dst: FixedArray[u64,16]=fixed_new()',f'var values: FixedArray[u64,{len(rest[0])}]=fixed_new()'])
+            for j,x in enumerate(rest[0]): lines.append(f'values[{j}]={x}')
+            call=f'web_bindings_stop_lookup(data: {data(a)}, continuous: {str(bool(arg)).lower()}, numeric: b"", rows: {table}, values: values.as_slice(), edit dst: dst.as_mut_slice()'
+            if value>0: lines.append(f'if {call}.take_mut({value-1}))!= -9: return false')
+            lines.append(f'if {call})!= {value}: return false')
+            for j,x in enumerate(rest[1]): lines.append(f'if dst[{j}]!={x}: return false')
         if op==22:
             (count,fields),outer=rest
             ends=array('ends',b)
             lines.extend(['var fast: FixedArray[u64,1]=fixed_new()', 'fast[0]=17','var fields: FixedArray[u32,5]=fixed_new()', f'var dst: FixedArray[u8,{len(value)}]=fixed_new()'])
             call=f'web_bindings_plan_row(site: {fields[0]}, flags: {arg}, deps: {count}, outer: {data(outer.encode())}, text: {data(a)}, ends: {ends}, fast: fast.as_slice().take({fields[2]}), edit fields: fields.as_mut_slice(), edit dst: dst.as_mut_slice()'
             lines.append(f'if {call}.take_mut({len(value)-1}))!= -1: return false')
+            lines.append('if fields[1]!=0: return false')
             lines.append(f'if {call})!={len(value)} or not dst.as_slice().eq_at(0,{data(value)}): return false')
             for j,x in enumerate(fields): lines.append(f'if fields[{j}]!={x}: return false')
         if op==21:
@@ -162,7 +178,7 @@ def query_cases():
             if value>0: lines.append(f'if web_bindings_stop_message(reason: {arg}, continuous: {flag}, edit dst: dst.as_mut_slice().take_mut({value-1}))!= -1: return false')
         assert lines
         tests.extend(lines)
-        if 4<=op<=15 or op in (18,20,21,22) or len(tests)>=20 or i==len(unique)-1:
+        if 4<=op<=15 or op in (18,20,21,22,23,24) or len(tests)>=20 or i==len(unique)-1:
             cases.append(f'pub fn test_web_bindings_query_{i}() -> bool:\n\tfacets fuel\n\t'+'\n\t'.join(tests)+'\n\treturn true\n')
             tests=[]
     return '\n'.join(cases)

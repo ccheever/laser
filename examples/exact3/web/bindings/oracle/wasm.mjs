@@ -109,13 +109,29 @@ for (const [op,arg,a,b,value,direct,key] of JSON.parse(readFileSync("oracle/quer
         query('bindings_visit_answer',[bytes(a),bytes(b),words(direct),arg,bytes(Buffer.from(key)),
             new BigUint64Array(512),new Uint32Array(512),bytes(512),bytes(512),new Uint32Array(512),bytes(512),bytes(512)],value,'u32')
     }
+    if (op===23) {
+        const args=[bytes(a),bytes(b),...direct.map(words)]
+        const off=args.reduce((at,v)=>at+((v.byteLength+7)&~7),scratch+128)
+        if(value.length)query('bindings_writers',[...args,new BigUint64Array(value.length-1)],-1,'i64')
+        query('bindings_writers',[...args,new BigUint64Array(value.length)],value.length,'i64')
+        assert.deepEqual(Array.from(new BigUint64Array(k.memory.buffer,off,value.length)),value.map(BigInt))
+    }
+    if (op===24) {
+        const args=[bytes(a),arg,bytes(0),words(b),new BigUint64Array(direct.map(BigInt))]
+        const off=args.reduce((at,v)=>typeof v==='number'?at:at+((v.byteLength+7)&~7),scratch+128)
+        if(value>0) query('bindings_stop_lookup',[...args,new BigUint64Array(value-1)],-9>>>0,'u32')
+        query('bindings_stop_lookup',[...args,new BigUint64Array(16)],value>>>0,'u32')
+        assert.deepEqual(Array.from(new BigUint64Array(k.memory.buffer,off,key.length)),key.map(BigInt))
+    }
     if (op===22) {
         const [count,fields]=direct
         const args=[bytes(Buffer.from(key)),bytes(a),words(b),new BigUint64Array(fields[2]?[17n]:[])]
         const offset=args.reduce((at,v)=>at+((v.byteLength+7)&~7),scratch+128)
         for (const size of [value.length-1,value.length]) {
             query('bindings_plan_row',[fields[0],arg,count,...args,new Uint32Array(5),bytes(size)],size<value.length?-1:size,'i64')
-            if (size===value.length) {
+            if (size!==value.length) {
+                assert.deepEqual(Array.from(new Uint32Array(k.memory.buffer,offset,5)),[0,0,0,0,0])
+            } else {
                 assert.deepEqual(Array.from(new Uint32Array(k.memory.buffer,offset,5)),fields)
                 assert.deepEqual(Array.from(new Uint8Array(k.memory.buffer,offset+24,size)),value)
             }
@@ -237,5 +253,6 @@ if (process.env.BINDINGS_LIMITS || k.laser_web_bindings_style_limits) query("bin
 if (process.env.BINDINGS_LIMITS || k.laser_web_bindings_constant_limits) query("bindings_constant_limits",[],1)
 if (k.laser_web_bindings_plan_limits) query("bindings_plan_limits",[],1)
 if (k.laser_web_bindings_version_limits) query("bindings_version_limits",[],1)
+if (k.laser_web_bindings_writer_limits) query("bindings_writer_limits",[],1)
 if (k.laser_web_bindings_exclusion_limits) query("bindings_exclusion_limits",[],1)
 console.log(calls)

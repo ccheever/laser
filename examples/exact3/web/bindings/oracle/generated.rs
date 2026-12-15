@@ -49,6 +49,9 @@ fn harvest_web_bindings_generated() {
     };
     let zero = crate::expr::Scope::default();
     let slot = crate::expr::lower(&Plan::new(&compiled), load, &zero).unwrap();
+    let mut writer_plan=stops::writer_fixture();
+    let writer_offset=writer_plan.code.len();
+    let specials=[-0.0f64,f64::INFINITY,f64::NEG_INFINITY,f64::NAN,f64::from_bits(1)];
     let prefix = compiled.code.len();
     let (p, mut rows) = constant_inputs(&Plan::new(&compiled), load);
     for start in (0..n).step_by(1000) {
@@ -59,7 +62,9 @@ fn harvest_web_bindings_generated() {
             seed ^= seed << 13;
             seed ^= seed >> 7;
             seed ^= seed << 17;
-            let x = seed;
+            let x = if i<80 { specials[i/16].to_bits() } else { seed };
+            stops::writer_case(&mut writer_plan,writer_offset,seed,None);
+            stops::lookup_case(&mut writer_plan,writer_offset,if i<80 {3} else {seed},x,None);
             let strings = [
                 "", "nav", "na", "navbar", "ß", "🐾", "s2", "s10", "d0()", "a", "b", "s", "β", "a",
                 "b", "z",
@@ -351,8 +356,9 @@ fn harvest_web_bindings_generated() {
                 scope_runtime(&plan, &source, count as usize, false),
                 "{i}: {source:?}"
             );
-            let value = (x as i32) as f64 / 16.;
-            let stops = [value, -0.];
+            let value = if i<5 { specials[i] } else { (x as i32) as f64 / 16. };
+            let last = if i<5 { specials[(i+1)%5] } else { -0. };
+            let stops = [value, last];
             let expected = stops::print(&plan, load, &zero, &stops, &mut |v| {
                 Ok(
                     if matches!(v,Value::Number(n) if n.to_bits()==value.to_bits()) {
@@ -366,7 +372,7 @@ fn harvest_web_bindings_generated() {
             let css = format!("{part}{noise}");
             let size = k::web_bindings_print(
                 slot.as_bytes(),
-                &[value.to_bits(), (-0.0f64).to_bits()],
+                &[value.to_bits(), last.to_bits()],
                 css.as_bytes(),
                 &[part.len() as u32, css.len() as u32],
                 &mut dst,
@@ -383,5 +389,5 @@ fn harvest_web_bindings_generated() {
             eprintln!("generated through {}", start + 1000);
         }
     }
-    std::fs::write(path,serde_json::to_vec(&serde_json::json!({"seed":"599c1749428127df","inputs_per_entry":n,"entries":["constant","direct_read","scalar_leaf","members_read","name_guard","visit_name","visit_answer","passive","row_action","row","css","emit","dom","scope_runtime","print","versions","exclusions","plan_row"]})).unwrap()).unwrap();
+    std::fs::write(path,serde_json::to_vec(&serde_json::json!({"seed":"599c1749428127df","inputs_per_entry":n,"entries":["constant","direct_read","scalar_leaf","members_read","name_guard","visit_name","visit_answer","passive","row_action","row","css","emit","dom","scope_runtime","print","versions","exclusions","plan_row","writers","stop_lookup"]})).unwrap()).unwrap();
 }

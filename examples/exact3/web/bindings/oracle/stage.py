@@ -16,6 +16,21 @@ def exclusion_reference():
     return '''fn exclusion_reference(item:&str, resources:Vec<String>, mut deps:VersionInputs, visits:Vec<(&str,Vec<String>)>)->(VersionInputs,bool){
     let changed=std::cell::Cell::new(false);
 '''+body[a:b]+'    for (name,active) in visits {\n'+body[c:d].replace('plan.facts.visit_resource_inputs','changed')+'    (deps,changed.get())\n}\n'
+def writer_reference():
+    body=(rust/'web/src/binding-stops.rs').read_text()
+    a=body.index('        let delivered:')
+    b=body.index('        let mut sources =',a)
+    return '''#[cfg(test)]
+fn writer_reference(plan:&Plan)->Vec<u64> {
+'''+body[a:b].replace('return Self::default();','return Vec::new();')+'''
+    let mut out=Vec::new();
+    for (id,writers) in stores {
+        out.extend([id.0 as u64,delivered.contains(&id) as u64,writers.len() as u64]);
+        out.extend(writers);
+    }
+    out
+}
+'''+Path('oracle/adapter/writers.rs').read_text()+Path('oracle/writers.rs').read_text()
 def prepare():
     if not tree.exists():
         shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
@@ -29,7 +44,7 @@ def prepare():
     update(src/'bindings_versions.rs',oracle+'\n'+Path('oracle/versions.rs').read_text())
     update(src/'bindings_queries.rs','include!("bindings_versions.rs");\n'+'mod adapter_constants {\n'+adapter+'\n}\n'+Path('oracle/queries.rs').read_text()+'\n'+Path('oracle/adapter/plan.rs').read_text()+'\n'+Path('oracle/constants.rs').read_text()+'\n'+Path('oracle/generated.rs').read_text()+'\n'+Path('oracle/adapter/rows.rs').read_text()+'\n'+Path('oracle/rows.rs').read_text()+'\n'+Path('oracle/style.rs').read_text()+'\n'+Path('oracle/adapter/selection.rs').read_text()+'\n'+Path('oracle/selection.rs').read_text())
     update(src/'bindings_window.txt',(rust/'web/src/binding_length_tests.rs').read_text().split('r#"')[1].split('"#')[0])
-    update(src/'binding-stops.rs',(rust/'web/src/binding-stops.rs').read_text()+'\n'+Path('oracle/proof.rs').read_text())
+    update(src/'binding-stops.rs',(rust/'web/src/binding-stops.rs').read_text()+'\n'+Path('oracle/proof.rs').read_text()+writer_reference())
     for file,extra in [('binding-constants.rs','pub(super) fn probe_pure(f: Stdlib)->bool { pure(f) }'),('binding-members.rs','pub(super) fn probe_guard(p: &Plan,c: Code)->bool { simple_guard(p,c) }')]:
         if file=="binding-members.rs": extra+="\n"+Path("oracle/visits.rs").read_text()
         update(src/file,(rust/'web/src'/file).read_text()+'\n'+extra+'\n')

@@ -134,13 +134,10 @@ def install(tree,rust):
         let n=crate::web_k::web_bindings_stop_message(1+self as u32,false,&mut text).unwrap();
         text.truncate(usize::try_from(n).unwrap());
         String::from_utf8(text).unwrap()'''+body[end:]
-    start=body.index('.filter(|proof| {')
-    end=body.index('.cloned()',start)
-    stops.write_text(body[:start]+'''.filter(|proof| match proof {
-                    Ok(_)=>true,
-                    Err(e)=>crate::web_k::web_bindings_stop_filter(-1-*e as i32,continuous).unwrap()!=0,
-                })
-                '''+body[end:])
+    start=body.index('pub(crate) struct Stops(')
+    end=body.index('pub(crate) fn binds_numeric_state',start)
+    body=body[:start]+Path('oracle/adapter/collect.rs').read_text()+Path('oracle/adapter/writers.rs').read_text()+body[end:]
+    stops.write_text(body.replace('delivered: &BTreeSet<SlotsId>', 'delivered: bool'))
     (src/'expr.rs').write_text((rust/'web/src/expr.rs').read_text()+"""
 impl Scope {
     pub(crate) fn binding_frames(&self)->Vec<u32>{
