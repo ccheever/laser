@@ -485,7 +485,7 @@ seeds += [
     ('decor_json','if kind!=2 or rows.len-p<8:', 'if kind==2 or rows.len-p<8:'),
     ('decor_json','let size=base_quote(s: rows.tail(p).take(length)', 'let size=base_quote(s: rows.tail(p).take(0)'),
     ('decor_json','let size=base_quote(s: selected.tail(pos).take(key)', 'let size=base_quote(s: selected.tail(pos).take(0)'),
-    ('decor_json','bits:, single: false, json: true, edit dst: temp','bits:, single: false, json: false, edit dst: temp'),
+    ('decor_json','bits:, single: false, json: true, edit dst: dst.tail_mut(n)','bits:, single: false, json: false, edit dst: dst.tail_mut(n)'),
     ('decor_json','part: b"null")\n      else:', 'part: b"NaN")\n      else:'),
     ('decor_json','return as_u64(cl_put(edit dst:, pos: n, part: b"}"))','return as_u64(cl_put(edit dst:, pos: n, part: b"]"))'),
 ]
@@ -1051,4 +1051,12 @@ seeds += [
     ('state_place', 'classes[next-base]=0', 'classes[next-base]=1'),
     ('state_place', 'if op==5: classes[next-base]=1', 'if op==5: classes[next-base]=0'),
     ('state_place', 'plan[1]>first-written: return CL_NONE', 'plan[1]>first: return CL_NONE'),
+]
+
+seeds += [
+    ('atom_json','return as_u64(n)+as_u64(size)','return as_u64(n)+as_u64(size)-1'),
+    ('atom_json','n+=as_u32(length)\n      comma=true','n+=as_u32(length)-1\n      comma=true'),
+    ('decor_json','n+=as_u32(size)\n      p+=length','n+=as_u32(size)-1\n      p+=length'),
+    ('decor_json','n+=as_u32(size)\n    n=cl_put(edit dst:, pos: n, part: b":")','n+=as_u32(size)-1\n    n=cl_put(edit dst:, pos: n, part: b":")'),
+    ('decor_json','n+=as_u32(size)\n    n=cl_put(edit dst:, pos: n, part: b"]")','n+=as_u32(size)-1\n    n=cl_put(edit dst:, pos: n, part: b"]")'),
 ]

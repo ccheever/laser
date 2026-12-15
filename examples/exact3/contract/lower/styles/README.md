@@ -661,11 +661,11 @@ each entry. Global and alias order both come from cl_styles_decor_table.
 
 K writes the JSON object and nested arrays. Nonfinite numbers become
 null. All other numbers use base_display in JSON mode. Keys and values
-use base_quote. Lend separate formatting and result buffers. The u64
-result is the number of bytes, or the u32 maximum to request more space
-in both buffers. The u64 maximum rejects malformed input. Discard any
-partial bytes on either refusal. Release temporary storage after copying
-the completed payload into the expression generation.
+use base_quote. Both formatters borrow the unwritten suffix of the
+result buffer. The u64 result is the number of bytes, or the u32
+maximum to request more space. The u64 maximum rejects malformed
+input. Discard any partial bytes on either refusal. Release the buffer
+after copying the completed payload into the expression generation.
 
 ### Atom declaration forms
 
@@ -787,8 +787,9 @@ row starts with the form tag, a border presence byte and eight
 little-endian binary64 bits, followed by counted gap, icon size,
 normalized form, local name, padding and role. Empty optional values
 are omitted. K writes members in JSON map order, escaping the name
-and formatting the border through base. The maximum u32 requests
-larger buffers and the maximum u64 rejects malformed rows.
+and formatting the border directly into the remaining output slice
+through base. The maximum u32 requests a larger result buffer and
+the maximum u64 rejects malformed rows.
 
 cl_styles_atom_publish requests the atom list first and paint second.
 Reply 0 starts. Reply 1 publishes the list property and requests paint.

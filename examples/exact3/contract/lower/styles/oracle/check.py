@@ -213,9 +213,11 @@ def replay(cases):
     result+=(oracle/'column_tests.lsrk').read_text()
     result+=(oracle/'class_tests.lsrk').read_text()
     for tag,group in cases.items():
-        for i in range(0,len(group),16):
+        # Each JSON case also retries every smaller output capacity.
+        width=4 if tag in ('atom_json','decor_json') else 16
+        for i in range(0,len(group),width):
             result+=f'\npub fn test_cl_styles_{tag}_{i}() -> bool:\n  facets no_gc, fuel\n'
-            result+=''.join(group[i:i+16])+'  return true\n'
+            result+=''.join(group[i:i+width])+'  return true\n'
     return result
 
 

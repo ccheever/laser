@@ -437,7 +437,60 @@ mod placement {
     }
 }
 
+mod json_output {
+    use super::{Rng, k};
+    use serde_json::{Value, json};
+    include!("atom_json_input.rs");
+
+    pub fn compare(rng: &mut Rng, text: &str) {
+        let special = rng.pick(&["", "\"\\", "\0\t\n", "Ä💠", "\x08\x0c\r", "\x1f"]);
+        let name = format!("{special}{text}");
+        let number = f64::from_bits(rng.next() as u64);
+        let mut row = json!({"name": name});
+        row[rng.pick(&["link", "prefix"])] = json!("💠\"\n");
+        if number.is_finite() {
+            row["border"] = json!(number);
+        }
+        let mut input = Vec::new();
+        atom_projection(&mut input, row.as_object().unwrap(), &name);
+        let mut expected = Value::Array(vec![row]).to_string();
+        let mut dst = vec![0; expected.len()];
+        let n = k::cl_styles_atom_json(&input, &mut dst).unwrap();
+        assert_eq!(n, expected.len() as u64, "{name:?} {number}");
+        assert_eq!(dst, expected.as_bytes());
+
+        let id = rng.next() as u8;
+        input.clear();
+        input.extend((name.len() as u32).to_le_bytes());
+        input.extend(name.as_bytes());
+        input.extend((16 + text.len() as u32).to_le_bytes());
+        input.extend([id, 1]);
+        input.extend((text.len() as u32).to_le_bytes());
+        input.extend(text.as_bytes());
+        input.extend([id, 2]);
+        input.extend(number.to_le_bytes());
+        expected = json!({(name.clone()): [[id, text], [id, number]]}).to_string();
+        dst.resize(expected.len(), 0);
+        let n = k::cl_styles_decor_json(&input, &mut dst).unwrap();
+        assert_eq!(n, expected.len() as u64, "{name:?} {number}");
+        assert_eq!(dst, expected.as_bytes());
+    }
+
+    pub fn invalid(key: &[u8], dst: &mut [u8]) {
+        let mut atom = vec![1];
+        atom.resize(18, 0);
+        atom.extend([1, 0, 0, 0, b'x']);
+        atom.extend(key);
+        atom.extend([0; 8]);
+        assert_eq!(k::cl_styles_atom_json(&atom, dst).unwrap(), u64::MAX);
+        let mut decor = key.to_vec();
+        decor.extend([0; 4]);
+        assert_eq!(k::cl_styles_decor_json(&decor, dst).unwrap(), u64::MAX);
+    }
+}
+
 fn main() {
+    let mut json_rng = Rng(0x1121_2031);
     let mut place_rng = Rng(0x1121_2030);
     let mut choice_rng = Rng(0x1121_2029);
     let mut state_rng = Rng(0x1121_2028);
@@ -582,6 +635,7 @@ fn main() {
         compare_state_slots(&mut state_rng);
         state_reference::compare(&mut choice_rng);
         placement::compare(&mut place_rng);
+        json_output::compare(&mut json_rng, &value);
         let mut bad = value.into_bytes();
         bad.push(i as u8);
         if std::str::from_utf8(&bad).is_err() {
@@ -663,6 +717,7 @@ fn main() {
                 u32::MAX,
                 "{i} placement {bad:?}"
             );
+            json_output::invalid(&keys, &mut bytes);
             invalid += 1;
         }
         count += 1;

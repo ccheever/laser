@@ -1216,3 +1216,21 @@ test suite caught all 76 mutations. The staged report was copied to
 tags/evidence.json after comparing the complete staged group with the
 working tree, rebuilding the source digest and checking both tool
 digests and the pinned inputs.
+
+### Writing atom and decoration JSON into the result
+
+The style adapter previously allocated two byte buffers of the same
+size for each attempt. The only consumers of the second buffer were
+base_quote and base_display. K now checks the output cursor and lends
+each formatter the remaining suffix. The Rust output allocation becomes
+the returned string. For a capacity of C bytes this removes C bytes of
+requested scratch space per attempt. It does not measure process RSS.
+
+All 385 atom and 198 decoration JSON vectors now test every capacity
+below the expected length, a guard byte outside each loan and the exact
+fit. Four batches of 16 atom cases ran out of Pilot steps. Batches of
+four fit the same limit. With atom publication, decoration tables and
+private tests included, 233 native and 233 Wasm tests passed. A separate
+seeded comparison against serde_json matched a million inputs per entry
+and caught all 21 skipped bindings. See styles/evidence.json under
+direct. The runtime adapter and the stock suites still need a new run.

@@ -20,9 +20,8 @@
                 1 => {
                     let mut size=rows.len().max(352);
                     loop {
-                        let mut temp=vec![0;size];
                         let mut dst=vec![0;size];
-                        let length=cl_ffi::cl_styles_atom_json(&rows,&mut temp,&mut dst).unwrap();
+                        let length=cl_ffi::cl_styles_atom_json(&rows,&mut dst).unwrap();
                         crate::tags::record("atom_json");
                         assert_ne!(length,u64::MAX);
                         if length!=u64::from(u32::MAX) {
