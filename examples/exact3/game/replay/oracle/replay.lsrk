@@ -63,6 +63,9 @@ fn gr_check_encode(row: Slice[u8]) -> bool:
 	return gd_match(src: dst.as_slice(), pat: row, at: 0)
 
 fn gr_check_grow(row: Slice[u8]) -> bool:
+	if not gr_record_period(every: row.read_u64_le(8), spacing: row.read_u64_le(16), rolling: false): return false
+	if gr_record_period(every: 0, spacing: 0, rolling: false): return false
+	if gr_record_period(every: 65, spacing: 0, rolling: false): return false
 	let now=row.read_u64_le(0)
 	let g=gr_grow(start: 0, tick: now-1, now:, every: row.read_u64_le(8), spacing: row.read_u64_le(16), length: row.read_u64_le(24), frame_bytes: row.read_u64_le(32), save_bytes: row.read_u64_le(40), limit: GR_MAX_CAPSULE_BYTES, dense: false, history: false)
 	if g.code!=0 or g.length!=row.read_u64_le(48): return false
@@ -576,6 +579,7 @@ fn gr_check_log(row: Slice[u8]) -> bool:
 	let leave=gr_log(attach: false, world:, same: true, retained: true, active: true)
 	if (leave==4)!=world: return false
 	let before=gr_recording_status(full: false, attached: false)
+	if gr_recorder_observe(latched: 0, attached: false, same:, tick: 0, end: 0, confirmed: true)!=before: return false
 	let resume=gr_log(attach: true, world: true, same:, retained: leave!=3, active: false)
 	var code=resume
 	if resume==1 or resume==2: code=0

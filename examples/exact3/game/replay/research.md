@@ -418,3 +418,8 @@ The independent mutation run removed the early return in gr_release.
 A valid populated directory always has enough storage. The additional
 loan checks release a newly created empty directory and lend only one
 slot for two live handles. Both must preserve the caller's state.
+
+Two recorder mutations exposed missing calls in the vector driver.
+The detached log vector now checks observe as well as before. Every growth
+case checks eligibility of its recording and checkpoint intervals. The K
+misuse checks also cover zero and the first over-ceiling interval.

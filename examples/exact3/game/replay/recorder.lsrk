@@ -55,7 +55,7 @@ pub fn gr_recording_content(kind: u32) -> u32:
 @export_abi
 pub fn gr_recording_status(full, attached: bool) -> u32:
 	if full: return 1
-	if not attached: return 514
+	if attached==false: return 514
 	return 0
 
 // Attach calls check_capsule_inputs first. Request 1 resumes a retained
