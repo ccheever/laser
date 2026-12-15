@@ -36,9 +36,24 @@ def suite(package,name,opts,filters=()):
     print(name,row,flush=True)
     if not summaries or result.returncode:
         row["failures"]=[s for s in text.splitlines() if s.endswith(" ... FAILED")]
-        row["output"]=text[-2800:].replace(str(work),"$WORK").replace(str(rust),"$RUST_TREE")
+        row["output"]=text[-2800:].replace(str(work),"$WORK").replace(str(rust),"$RUST_TREE").replace(os.environ["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR")
         print(row["output"],flush=True)
     return row
+
+def reference_control(row):
+    """Repeat only named failing library cases with the original Rust module."""
+    names=[m[1] for line in row.get("failures",[]) if (m:=re.fullmatch(r"test ([a-zA-Z0-9_:]+) \.\.\. FAILED",line))]
+    if not names: return None
+    build=tool/"build.rs"
+    assert build.read_bytes()==Path("oracle/adapter/build.rs").read_bytes()
+    assert (tree/module).read_bytes()==adapter() and not (rust/"apple/tool/build.rs").exists()
+    build.rename(work/"save-build.rs")
+    try:
+        shutil.copyfile(rust/module,tree/module)
+        return suite("exact-apple-tool","control",["--lib"],["--exact",*names])
+    finally:
+        (tree/module).write_bytes(adapter())
+        (work/"save-build.rs").rename(build)
 
 def integrate():
     assert (tree/module).read_bytes()==(rust/module).read_bytes()

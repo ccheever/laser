@@ -16,3 +16,13 @@ atomic ticket. No edits requested to types.lsrk.
 The fixture projection uses the shared schema and stamp sources only
 in its own test program. A complete launch replay still needs the
 publication, Swift and windows implementations for the private hooks.
+
+The standalone build uses the lead's SDK detection. The four rows at
+rung 2 cover the ordering source, two external replay files and the
+partial launch fixture. The Cargo overlay leaves tests intact. It
+filters one unrelated test targeting PID 1 to honor the process fence.
+
+The library overlay and an exact-case stock control both failed at
+ratchets_tests.rs line 119 with 23,066 Swift lines against 23,000.
+The default command writes both failures in evidence.json and exits
+nonzero. No ceiling change requested.

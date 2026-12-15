@@ -150,3 +150,66 @@ LLP references and metadata: spawnSync python3 ETIMEDOUT
 Gate exceeded its 60-second budget.
 4 check(s) failed in 60.04s.
 ```
+
+[observed] All four components passed individually. The cap scan
+checked 12,694 source files and seven budget categories. The cap tests
+passed 22/22 and the issue formatter passed. The reference checker
+reported 328 LLP documents, 2,171 references and 49,152 files with
+zero errors and zero unchecked references.
+
+## Ownership at the host boundary
+
+[observed] The K call returns checked spans into an immutable byte
+loan. AtValidatedOrderFile and AtStagedOrderFile in the shared file
+describe handles for a caller that stores those loans. The scalar ABI
+does not pass either record. The Rust overlay materializes its required
+Vec<String> from the spans. It drives the public calls in sequence,
+unpacks argument frames and keeps the retained file path live. The
+only process-global state is the host's atomic ticket. Operation 28
+requests it. The K job owns retry and publication decisions.
+
+[observed] No declaration was duplicated. The join retains private
+helpers for text, validation, the live index and writers. Record imports
+cannot replace the host's process-global atomic counter. The four
+standalone original tests and four adapter tests passed. Probes compared
+frozen input after replacement, exclusive collision and cleanup,
+environment absence, empty and missing paths and a configured order.
+The eligibility of the source row rests on K owning the algorithm and
+requested effects. The host and its Rust data projections earn no
+additional source credit.
+
+## Integration result
+
+[observed] The checks ran in stages. Both Cargo examples reproduced
+the committed vectors byte for byte. The separately rebuilt archive,
+bindings and test sources agreed before combining the results. All
+nine schema files and three stamp files compared byte for byte with
+kernel/schema and apple/stamp. The 86 ordering and 40 fixture tests
+each passed on optimized native, ASan/UBSan, Pilot and Wasm. The
+generated comparisons matched for 1,000,000 parses and 1,000,000 maps,
+including 254,684 successful map checks. All 15 skipped ABI exports
+and seven fixture changes were detected.
+
+[observed] The overlay passed all 12 assigned tests. Four inline tests
+called K. Four launch and four external tests used the surrounding
+Rust crate. The external and launch K evidence comes from the separate
+fixture replay. The macOS dependent passed 128 tests across 14 suites,
+with 77 ignored. There is no claim that those tests call ordering.
+
+[observed] The wider library run and a stock control with the original
+Rust module and no adapter build script failed at ratchets_tests.rs
+line 119. Both returned Cargo status 101. The diagnostic was
+
+```
+ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result
+Swift has 23066 lines, ceiling 23000; reduce its source
+test result: FAILED. 423 passed; 1 failed; 43 ignored; 0 measured; 1 filtered out
+```
+
+The stock control ran just that failing case and filtered 467. See
+[evidence.json](evidence.json) for both outputs. No ceiling was changed.
+The one excluded library test calls terminate(1) outside the process
+fence. The rest of the crate's external suites were outside this
+group run. No rung 3 claim. The normal checker propagates failure
+after writing evidence. Only the build and benchmark modes passed
+as standalone commands.

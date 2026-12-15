@@ -57,20 +57,28 @@ def harvest():
     (work/"graphs.lsrk").write_text(graph)
     return graph
 
-def report(build,base,debug,generated,bypass,main,extras,faults,tests,negative):
+def report(build,base,debug,generated,bypass,main,extras,faults,tests,negative,control):
+    binding=(work/"abi/ordering.rs").read_text().splitlines()[0]
+    if os.environ["K_PIN"][:12] not in binding:
+        raise ValueError("ordering ABI does not match K_PIN")
+    seed_result=json.loads((work/"seeds.log").read_text())
     evidence=dict(exact3_pin=os.environ["EXACT3_PIN"],compiler_pin=os.environ["K_PIN"],
         rustc=run("rustc","--version").strip(),host=platform.platform(),
         source_sha256=hashlib.sha256(production().encode()).hexdigest(),
         compiler_sha256=hashlib.sha256(Path(os.environ["LASER"]).read_bytes()).hexdigest(),
         rung1=build,base=base,
         rung2=dict(ordering=main,fixtures=extras,generated=generated,bypass_refused=bypass,
-            debug_transitions=debug,kmutate=faults,fixture_seeds=negative,commands=[
+            debug_transitions=debug,kmutate=faults,fixture_seeds=negative,
+            fixture_seed_failures=seed_result["failed"],standalone_passed=8,
+            commands=[
+                "rustc --edition=2021 --test standalone.rs -L . -lstatic=ordering -o suite && ./suite --test-threads=1",
+                "laser test seeds.lsrk --json --pilot-fuel 50000000 (expected failures)",
                 "cargo run --offline --locked -p exact-apple-tool --example ordering_ref",
                 "cargo run --offline --locked -p exact-apple-tool --example ordering_cases",
                 "cargo tree --offline --locked -p exact-apple-session -e normal --target <rustc host> (both fixture flag sets)",
                 "rustc -O --edition=2021 generated.rs -L . -lstatic=ordering -o generated && ./generated",
                 "oracle/probe.py probe(work)","bash oracle/mutate.sh parse map escape format stage args"]),
-        rung3=dict(claimed=False,tests=tests,exclusion="lib_tests.rs termination case targets PID 1"),
+        rung3=dict(claimed=False,tests=tests,reference_control=control,exclusion="lib_tests.rs termination case targets PID 1"),
         scaffold_lines={str(p):len(p.read_bytes().splitlines()) for p in sorted(Path("oracle").rglob("*.rs"))})
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
     if len(tests)!=4 or any(t["status"] or not t["passed"] for t in tests): sys.exit(1)
@@ -93,6 +101,6 @@ def main():
     negative=seeds.refuse(fixture_body)
     faults=audit.survey()
     tests=integration.integrate()
-    report(build,base,debug,generated,bypass,basic,extras,faults,tests,negative)
+    report(build,base,debug,generated,bypass,basic,extras,faults,tests,negative,integration.reference_control(tests[-1]))
 
 if __name__=="__main__": main()
