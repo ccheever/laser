@@ -1,0 +1,25 @@
+fn game_space_meter_trace(data: Slice[u8]) -> u32:
+	facets no_gc
+	var name: FixedArray[u8, 18]=fixed_new()
+	let short=game_space_meter(op: 2, slot: 17, edit dst: name.as_mut_slice().take_mut(17))
+	if short.ok or short.bytes!=18 or name[0]!=0: return 1
+	for op in 0..<12:
+		let r=game_space_meter(op:, slot: 17, edit dst: name.as_mut_slice())
+		if not r.ok or r.slot!=17: return 10+op
+		if op==0 and r.action!=1: return 30
+		if op==1 and r.action!=2: return 31
+		if op==2:
+			if r.bytes!=18: return 32
+			for j in 0..<18:
+				if name[j]!=data[j]: return 100+j
+		if op==3 and (r.action!=3 or data[18]!=1): return 33
+		if op==4 and r.action!=0: return 34
+		if op==5 and r.bytes!=as_u32(data[19]): return 35
+		if op==6 and r.ok!=(data[20]==1): return 36
+		if op==7 and as_u64(r.bytes)!=data.read_u64_le(21): return 37
+		if (op==8 or op==9) and (r.action!=4 or data[21+op]!=1): return 38
+		if op>=10 and r.action!=op-5: return 40
+	let absent=game_space_meter(op: 11, slot: 0xffffffff, edit dst: name.as_mut_slice())
+	let bad=game_space_meter(op: 12, slot: 0, edit dst: name.as_mut_slice())
+	if absent.ok or bad.ok: return 50
+	return 0

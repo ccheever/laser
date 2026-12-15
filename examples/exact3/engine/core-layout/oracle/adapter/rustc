@@ -1,0 +1,6 @@
+#!/bin/bash
+if [[ -n ${LANE_ROOT:-} ]]; then source "$LANE_ROOT/lane-env.sh"; fi
+if [[ " $* " == *" --crate-name exact_core_layout "* ]]; then
+    exec "$@" --extern "cl_abi=$work/linked/libcl_abi.rlib"
+fi
+exec "$@" "-Ldependency=$work/linked"

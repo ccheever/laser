@@ -146,4 +146,6 @@ if __name__ == "__main__":
         for verb in ("push","open","go","replace"):
             arg="/?draft=1" if verb=="replace" else "/t/5/details"
             case(dict(op="run",table=messages,router=dict(r,next=n),steps=[step(verb,arg)]))
+    from audit import audit
+    audit(case)
     compare()

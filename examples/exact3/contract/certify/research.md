@@ -95,3 +95,9 @@ and invalid UTF-8. Both Lean targets reported 1,883 approved sites and
 and detected all 25 source mutations, including the shared nonlinear
 message and the reversed inequality. See evidence.json for the first
 distinguishing input of each mutation.
+
+The original three crate tests and all 85 public API vectors passed via
+the adapter. The dependent and its stock control each reported 114
+passed, 6 failed and 16 ignored. All six captured panic excerpts matched
+after normalizing process IDs. The pin has no second dependent, so these
+rows remain at rung 2.

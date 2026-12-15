@@ -1,0 +1,14 @@
+fn g2_check_anchor(s: Slice[u8]) -> bool:
+	let pos=g2_anchor(tag: g2_w(s:, i: 0), w: g2_w(s:, i: 1), h: g2_w(s:, i: 2), left: 0x41400000, top: 0x41400000, right: 0x41400000, bottom: 0x41400000, bw: 0x41c00000, bh: 0x41a00000, dx: 0x40800000, dy: 0x40800000)
+	return pos==g2_wide(s:, i: 3)
+
+fn g2_check_hudkey(s: Slice[u8]) -> bool:
+	return g2_hud_sort(layer: g2_w(s:, i: 0), order: g2_w(s:, i: 1))==g2_wide(s:, i: 2)
+
+fn g2_check_hudvalid(s: Slice[u8]) -> bool:
+	let x=g2_w(s:, i: 0)
+	let y=g2_w(s:, i: 1)
+	let w=g2_w(s:, i: 2)
+	let h=g2_w(s:, i: 3)
+	if g2_hud_rect(x:, y:, w:, h:)!=(g2_w(s:, i: 4)!=0): return false
+	return g2_hud_text(x:, y:, size: w)==g2_w(s:, i: 5)

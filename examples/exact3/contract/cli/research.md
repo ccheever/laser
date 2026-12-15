@@ -219,3 +219,29 @@ under Cargo's target directory. The test deliberately uses the path
 component `target` to distinguish a build cache from a source tree.
 It got `the gallery can't reach the app's packages from here` where
 it expected `never among sources`. This was a harness error.
+
+## Final comparison
+
+After moving the integration fixtures to a sibling of the Cargo target
+directory, I reran the integration stage against the same three native
+archives. Rungs 1 and 2 in [evidence.json](evidence.json) come from
+the preceding full check. Rung 3 records the two complete reruns.
+The gallery, timing and file-watcher cases passed on both sides.
+The final failing test names are identical to the first stock baseline.
+
+| Suite | Passed | Failed | Ignored |
+|---|---:|---:|---:|
+| Contract stock | 2,275 | 116 | 4 |
+| Contract with two K-backed modules | 2,275 | 116 | 4 |
+| exact-agent-mcp stock | 19 | 0 | 0 |
+| exact-agent-mcp with the adapter | 19 | 0 | 0 |
+
+Both sides passed the same 5 inline tests and 28 fmt/unsaved tests.
+Cargo reported failures in it (108), llp1248_wave1 (1), pages (1),
+ported (2) and vnext (4). These counts explain the nonzero exit.
+Matching failure names cannot establish equivalence for failing cases.
+The renderers passed 177 three-arm cases and all 173 Wasm vectors.
+The checks refused 19 excerpt mutations, 15 cap mutations and 21 diff
+mutations with actual failing test cases. Thus 2 files (297 Rust
+lines) reach rung 2. The remaining 370 files (168,225 lines) stay at
+rung 0. No row reaches rung 3. Keep the shipping Rust implementation.

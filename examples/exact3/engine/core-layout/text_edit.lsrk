@@ -1,0 +1,118 @@
+// The comparison can end in the middle of a character. Both operands
+// are already valid session strings. A differing block consumes a poll.
+// The high word is 0 for a match in progress, 1 for equal, 2 for
+// different and 3 for an invalid cursor. No copy allocation on equality.
+@export_abi
+pub fn cl_compare_edit(value, previous: Slice[u8], offset: u32) -> u64:
+	facets fuel, no_gc
+	if offset>value.len: return 12884901888
+	if previous.len!=value.len: return 8589934592
+	var n=value.len-offset
+	if n>4096: n=4096
+	for i in 0..<n:
+		if value[offset+i]!=previous[offset+i]: return 8589934592|as_u64(offset)
+	let end=offset+n
+	if end==value.len: return 4294967296|as_u64(end)
+	return as_u64(end)
+
+// d distinct positive lengths cost at least d(d+1)/2 bytes.
+// Return a bound in u32 words including one pair for the empty line.
+@export_abi
+pub fn cl_hist_words(bytes: u32) -> u32:
+	facets fuel, no_gc
+	var lo: u32=0
+	var hi: u32=92682
+	while hi-lo>1:
+		let mid=(lo+hi)/2
+		if as_u64(mid)*%as_u64(mid+1)<=as_u64(bytes)*%2: lo=mid
+		else: hi=mid
+	return (lo+1)*2
+
+// A sorted table avoids building a tree of allocations. Move only
+// integers. The bound is checked before any writes in cl_copy_edit.
+fn cl_line(edit hist: Slice[u32], count, length: u32) -> u32:
+	facets fuel, no_gc
+	var low: u32=0
+	var high=count
+	while low<high:
+		let middle=low+(high-low)/2
+		let key=hist[middle*2]
+		if key<length: low=middle+1
+		else: high=middle
+	let at=low*2
+	if low<count and hist[at]==length:
+		hist[at+1]=hist[at+1]+1
+		return count
+	var j=count*2
+	while j>at:
+		hist[j]=hist[j-2]
+		hist[j+1]=hist[j-1]
+		j-=2
+	hist[at]=length
+	hist[at+1]=1
+	return count+1
+
+// The cursor holds offset, current line length, collapsed length,
+// inside-word flag, distinct lengths and compacted entries. It is
+// private to the pending edit. A final grid chunk yields even at EOF.
+// Status 0 pending, 1 ready, 2 storage refused, 3 invalid input.
+// The loan for part contains only the newly copied bytes.
+@export_abi
+pub fn cl_copy_edit(value: Slice[u8], grid: bool, edit state: Slice[u32], edit hist: Slice[u32], edit part: Slice[u8]) -> u32:
+	facets fuel, no_gc
+	if state.len!=6: return 2
+	let start=state[0]
+	if start>value.len: return 3
+	if grid and hist.len<cl_hist_words(value.len): return 2
+	if grid and value.len==4294967295: return 2
+	if start==value.len and state[4]!=0:
+		let remaining=state[4]-state[5]
+		if remaining>128:
+			state[5]=state[5]+128
+			return 0
+		state[5]=state[4]
+		return 1
+	var n=value.len-start
+	if n>4096:
+		n=4096
+		while n>0 and (as_u32(value[start+n])&192)==128: n-=1
+		if n==0: return 3
+	if part.len<n: return 2
+	let block=value.tail(start).take(n)
+	var at: u32=0
+	while at<n:
+		if block[at]<128: at+=1
+		else:
+			let step=base_scalar(s: block, at:)
+			if as_u32(step)==4294967295: return 3
+			at=as_u32(step>>32)
+	var length=state[1]
+	var collapsed=state[2]
+	var inside=state[3]
+	var count=state[4]
+	for i in 0..<n:
+		let byte=block[i]
+		part[i]=byte
+		if not grid: continue
+		if (as_u32(byte)&192)==128: continue
+		if byte==10:
+			count=cl_line(edit hist:, count:, length:)
+			length=0
+		else: length+=1
+		if byte==9 or byte==10 or byte==13 or byte==32:
+			inside=0
+		else:
+			if inside==0 and collapsed!=0: collapsed+=1
+			collapsed+=1
+			inside=1
+	let end=start+n
+	state[0]=end
+	if not grid:
+		if end==value.len: return 1
+		return 0
+	if end==value.len: count=cl_line(edit hist:, count:, length:)
+	state[1]=length
+	state[2]=collapsed
+	state[3]=inside
+	state[4]=count
+	return 0
