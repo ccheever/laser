@@ -14,12 +14,12 @@ def declarations(s):
         m=re.match(r'(?:pub )?(?:fn|const|record|sum) (\w+)',block)
         if m:
             assert m[1] not in blocks
-            blocks[m[1]]=block.replace('@export_abi\\n','')
+            blocks[m[1]]=block.replace('@export_abi\n','')
     return blocks
 
 vectors=replay((oracle/'vectors.tsv').read_text())[0]
-blocks=declarations('\\n'.join(read(x) for x in shared+parts)+vectors)
-refs={k:set(re.findall(r'\\b\\w+\\b',b))&blocks.keys() for k,b in blocks.items()}
+blocks=declarations('\n'.join(read(x) for x in shared+parts)+vectors)
+refs={k:set(re.findall(r'\b\w+\b',b))&blocks.keys() for k,b in blocks.items()}
 def closure(keys):
     result=set()
     while keys:
@@ -39,10 +39,10 @@ def stage(x):
     for name,body in blocks.items():
         if name in own: dest=after
         elif name in needed:
-            if name in tests: body='@export_abi\\n'+body
+            if name in tests: body='@export_abi\n'+body
             dest.append(body)
-    (root/'prefix').write_text('\\n'.join(before)+'\\n')
-    (root/'tests').write_text('\\n'+'\\n'.join(after))
+    (root/'prefix').write_text('\n'.join(before)+'\n')
+    (root/'tests').write_text('\n'+'\n'.join(after))
     return ('if test -n "$ASSET_SHELL_ENV"; then . "$ASSET_SHELL_ENV"; fi; '
             'cat prefix '+x+' tests > fault.lsrk && "$LASER" test fault.lsrk')
 
