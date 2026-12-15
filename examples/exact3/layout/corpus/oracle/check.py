@@ -168,7 +168,7 @@ def wasm(path):
     return build(path,'--target=wasm32','-o',path.with_suffix('.wasm'))
 
 
-INTEGRATED_GROUPS=['styles','generator','engine','captures','computed','ledger','controls','blocks','columns','grid','flex']
+INTEGRATED_GROUPS=['styles','generator','engine','captures','computed','ledger','controls','blocks','columns','grid','flex','position']
 
 
 def integrated_code(groups):

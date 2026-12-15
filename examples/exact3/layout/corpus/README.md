@@ -48,13 +48,15 @@ selects the system linker for native tests.
   and replay its independent Rust recordings. Root `build` and `replay`
   exercise frames within the integrated K library.
 * Run `styles/check.sh`, `generator/check.sh`, `engine/check.sh`,
-  `captures/check.sh`, `computed/check.sh`, `ledger/check.sh`, `controls/check.sh`, `blocks/check.sh`, `columns/check.sh`, `grid/check.sh` or `flex/check.sh` for
+  `captures/check.sh`, `computed/check.sh`, `ledger/check.sh`, `controls/check.sh`, `blocks/check.sh`, `columns/check.sh`, `grid/check.sh`, `flex/check.sh` or `position/check.sh` for
   the standalone behavior, native differential, Wasm and mutation checks.
   Each group keeps its local coverage, evidence and research beside the
   launcher. Optional `replay` uses the committed inputs only.
 
 The generator families document each call site in their own domain tables.
-See [blocks](blocks/oracle/domains.py) and [columns](columns/oracle/domains.py).
+See [blocks](blocks/oracle/domains.py), [columns](columns/oracle/domains.py),
+[grid](grid/oracle/domains.py), [flex](flex/oracle/domains.py) and
+[position](position/oracle/domains.py).
 The table names each K function after its lc_GROUP_ prefix. The tree
 dispatch tags are in the group overlay and research notes.
 The standalone differential also runs with each generated sweep skipped
@@ -127,6 +129,17 @@ measured box events. The host serializes the individual JSON frame values
 read by K. Axis extents share the engine implementation. See the local
 coverage table for the templates and engine paths still in Rust.
 
+The [flex draw adapter](flex/research.md) uses `lc_flex_draw` for the
+standard and edge formats and `lc_flex_paragraph` for the paragraph
+grammar. Run `./flex/check.sh removals` to invoke both ignored integration
+targets. This command also records a current list of stale solver-removal
+patterns and returns failure when either target fails.
+
+The [position controls](position/research.md) use `lc_position_tree`
+for complete templates, `lc_position_pattern` for expansion and
+`lc_position_draw` for parsing. The string and node buffers belong to
+the caller. A short destination yields an error and publishes no tree.
+
 ## Scaffolding
 
 Physical lines under each oracle directory and its launcher follow. The
@@ -150,6 +163,7 @@ Run `python3 -B oracle/counts.py` from this directory to refresh both tables.
 | columns | 0 | 1 | 0 | 150 |
 | grid | 0 | 1 | 22 | 146 |
 | flex | 48 | 124 | 42 | 297 |
+| position | 12 | 29 | 29 | 156 |
 
 The full command also runs the debug-only
 `scrollbar_measurement_observes_each_scroller_once_per_round` test after

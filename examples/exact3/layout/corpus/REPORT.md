@@ -1,6 +1,6 @@
 # Layout corpus lead report
 
-The lead has taken thirteen groups in dependency order. Three remain open.
+The lead has taken fourteen groups in dependency order. Two remain open.
 The pinned corpus fails the paragraph checks in stock Rust and with K.
 That failure prevents rung 3. The tables below track the highest passing
 evidence for each file.
@@ -9,20 +9,31 @@ The record declarations were frozen in 5f1f9f83f before the plan in
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 15 | 4,106 |
+| 0 | 12 | 2,108 |
 | 1 | 0 | 0 |
-| 2 | 87 | 25,836 |
+| 2 | 90 | 27,834 |
 | 3 | 0 | 0 |
 | 4 | 0 | 0 |
 | Total | 102 | 29,942 |
 
-Coverage by status includes 17 complete (3,838 lines), 69 partial (21,710 lines), 2 replayed (300 lines), 14 untouched (4,094 lines).
+Coverage by status includes 17 complete (3,838 lines), 72 partial (23,708 lines), 2 replayed (300 lines), 11 untouched (2,096 lines).
 
 Each source or test appears in one group only. The root coverage table
 contains frames. Every other table is under the named directory. Rung 2
 on a partial row applies to the described behavior only.
 
 ## Group results
+
+### Position controls
+
+The 28,323 recorded rows yield 1,322 passing checks per build and on
+Wasm. The K constructors supply 944 complete trees and the expander
+supplies 138 patterns. One million generated patterns matched Rust in
+six modes. The native differential compared 19,188 ordered entries,
+including repeated family calls, and ran six offline checks. All 29
+stream omissions, three tree omissions and both pattern omissions
+were detected. The gate refused all eight targeted faults and all
+163 tests of mutated stream bounds failed as expected.
 
 ### Flex and drawn paragraphs
 
