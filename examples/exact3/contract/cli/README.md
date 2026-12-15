@@ -92,7 +92,7 @@ The table counts harness source lines separately from ported code.
 |---|---:|---:|
 | Root and render | 1,481 | 231 |
 | Paths | 4,304 | 1,622 |
-| Agent | 2,066 | 792 |
+| Agent | 2,092 | 792 |
 | Grants | 2,128 | 501 |
 
 These counts exclude launch scripts, vectors, vendored sources and

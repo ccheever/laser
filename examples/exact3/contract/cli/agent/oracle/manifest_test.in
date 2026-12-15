@@ -2,7 +2,7 @@ from "routes.lsrk" import cli_manifest_start
 from "agent_manifest.lsrk" import cli_prepare_face, cli_append_tool, cli_manifest_finish
 from "values.lsrk" import cli_canonical
 from "schema.lsrk" import cli_schema, cli_get, cli_label
-from "tool_schema.lsrk" import cli_untrusted, cli_outputs
+from "tool_schema.lsrk" import cli_untrusted, cli_inputs, cli_outputs
 
 fn cli_manifest_case(packed, text, app, r, q, m, columns: Slice[u8], success: bool, answer: Slice[u8]) -> bool:
 	facets no_gc, fuel
@@ -117,6 +117,8 @@ pub fn test_cli_schema_walk() -> bool:
 	if cli_untrusted(plan: plan.as_slice(), ty: 1, edit work: work.as_mut_slice())!=0: return false
 	plan[14]=0
 	plan[11]=0
+	if cli_untrusted(plan: plan.as_slice(), ty: 1, edit work: work.as_mut_slice())!=1: return false
+	plan[13]=5
 	return cli_untrusted(plan: plan.as_slice(), ty: 1, edit work: work.as_mut_slice())==1
 
 pub fn test_cli_output_short_rows() -> bool:
@@ -207,3 +209,27 @@ pub fn test_cli_schema_nested_rows() -> bool:
 		if count==7 and size!=-1: return false
 		if count==8 and size!=54: return false
 	return true
+
+// A scalar argument and result both need four frame words even when
+// the result store has room for every output field.
+pub fn test_cli_tool_frames() -> bool:
+	facets no_gc, fuel
+	var plan: FixedArray[u32, 19]=fixed_new()
+	plan[0]=8
+	plan[1]=10
+	plan[2]=15
+	plan[3]=15
+	plan[4]=17
+	plan[9]=1
+	plan[18]=1
+	let empty=plan.as_slice().take(0)
+	var used: FixedArray[u32, 3]=fixed_new()
+	var frames: FixedArray[u32, 3]=fixed_new()
+	var rows: FixedArray[u32, 300]=fixed_new()
+	var buf: FixedArray[u8, 1024]=fixed_new()
+	let input=cli_inputs(plan: plan.as_slice(), text: b"x", maxima: empty, action: 0, face: empty, data: b"", edit frames: frames.as_mut_slice(), edit used: used.as_mut_slice(), edit rows: rows.as_mut_slice(), edit buf: buf.as_mut_slice())
+	if input!=-1 or used[2]!=0: return false
+	for i in 0..<3:
+		used[i]=0
+	let output=cli_outputs(plan: plan.as_slice(), text: b"x", maxima: empty, ty: 0, edit frames: frames.as_mut_slice(), edit used: used.as_mut_slice(), edit rows: rows.as_mut_slice(), edit buf: buf.as_mut_slice())
+	return output==-1 and used[2]==0
