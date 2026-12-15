@@ -78,3 +78,9 @@ Replace the ShaderKey registry with interned owner keys and immutable word and r
 Replace the Presentation picture map. Retain acquisition order and record the first unconsumed draw for each view.
 
 `GvPictureEntry`, `gv_presentation_find`, `gv_presentation_store`, `gv_presentation_take`
+
+## [prepared](shared/prepared.lsrk)
+
+Replace Pending and Prepared handoff slots. Match a completion to its dispatch ticket and retain its native failure or pipeline.
+
+`GvPreparedJob`, `gv_prepared_find`, `gv_prepared_store`, `gv_prepared_finish`

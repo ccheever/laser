@@ -76,6 +76,8 @@ Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/ffi/pipel
 
 Import [shared/context.lsrk](shared/context.lsrk) for `src/ffi/pipelines.rs`, `src/resources/warm.rs`. Replace the Context loss cell and retain the device while an idle wait is pending. Use `GvContextLease`, `gv_context_find`, `gv_context_store`, `gv_context_observe`, `gv_context_can_release`.
 
+Import [shared/prepared.lsrk](shared/prepared.lsrk) for `src/ffi/pipelines.rs`, `src/resources/warm.rs`. Replace Pending and Prepared handoff slots. Match a completion to its dispatch ticket and retain its native failure or pipeline. Use `GvPreparedJob`, `gv_prepared_find`, `gv_prepared_store`, `gv_prepared_finish`.
+
 ### access
 
 Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/timestamps.rs`, `src/transfer.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
@@ -100,6 +102,8 @@ Import [shared/flight.lsrk](shared/flight.lsrk) for `src/ffi/submit.rs`. Replace
 
 Import [shared/format_properties.lsrk](shared/format_properties.lsrk) for `src/ffi/model.rs`. Replace Formats.images and Formats.features with per-usage query rows. A failed query grants no sample counts. Use `GvFormatSnapshot`, `gv_format_properties_find`, `gv_format_properties_store`, `gv_format_properties_allows`.
 
+Import [shared/prepared.lsrk](shared/prepared.lsrk) for `src/ffi/model.rs`. Replace Pending and Prepared handoff slots. Match a completion to its dispatch ticket and retain its native failure or pipeline. Use `GvPreparedJob`, `gv_prepared_find`, `gv_prepared_store`, `gv_prepared_finish`.
+
 The native_result.rs replacement uses gv_native_render for failure, reason, loss, submission diagnostics and point names. The real and both damaged bindings are checked in adapter/oracle/native.py. This frees the 118-line row. Other consumers still need their device and queue adapters.
 
 ### objects
@@ -119,6 +123,8 @@ Import [shared/pass_cache.lsrk](shared/pass_cache.lsrk) for `src/legacy.rs`, `sr
 Import [shared/format_properties.lsrk](shared/format_properties.lsrk) for `src/resources.rs`. Replace Formats.images and Formats.features with per-usage query rows. A failed query grants no sample counts. Use `GvFormatSnapshot`, `gv_format_properties_find`, `gv_format_properties_store`, `gv_format_properties_allows`.
 
 Import [shared/shader.lsrk](shared/shader.lsrk) for `src/resources.rs`. Replace the ShaderKey registry with interned owner keys and immutable word and reflection spans. Publish a staged module once. Use `GvShaderEntry`, `gv_shader_find`, `gv_shader_store`, `gv_shader_commit`.
+
+Import [shared/prepared.lsrk](shared/prepared.lsrk) for `src/resources.rs`. Replace Pending and Prepared handoff slots. Match a completion to its dispatch ticket and retain its native failure or pipeline. Use `GvPreparedJob`, `gv_prepared_find`, `gv_prepared_store`, `gv_prepared_finish`.
 
 ### commands
 
@@ -183,6 +189,8 @@ Import [shared/pass_cache.lsrk](shared/pass_cache.lsrk) for `src/lib.rs`. Replac
 Import [shared/shader.lsrk](shared/shader.lsrk) for `src/host.rs`, `src/lib.rs`. Replace the ShaderKey registry with interned owner keys and immutable word and reflection spans. Publish a staged module once. Use `GvShaderEntry`, `gv_shader_find`, `gv_shader_store`, `gv_shader_commit`.
 
 Import [shared/presentation.lsrk](shared/presentation.lsrk) for `src/lib.rs`. Replace the Presentation picture map. Retain acquisition order and record the first unconsumed draw for each view. Use `GvPictureEntry`, `gv_presentation_find`, `gv_presentation_store`, `gv_presentation_take`.
+
+Import [shared/prepared.lsrk](shared/prepared.lsrk) for `src/lib.rs`. Replace Pending and Prepared handoff slots. Match a completion to its dispatch ticket and retain its native failure or pipeline. Use `GvPreparedJob`, `gv_prepared_find`, `gv_prepared_store`, `gv_prepared_finish`.
 
 ### admission
 
