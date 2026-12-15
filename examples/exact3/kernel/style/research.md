@@ -865,3 +865,12 @@ passed 153 style and 30 SVG tests apiece. Each of 64 skipped bindings
 changed output or failed. This run includes the two skipped-member
 tests. It predates the direct retained-reader test added during the
 mutation sweep.
+
+[observed] The joined build had SHA-256
+8e977f52999ac6d5619f128011c14fd2744326f24590f9742a7ef9c1844fc7b6
+in both the full check and the new paired baseline. Nine samples
+after 7,000 warmup calls gave median stock 17,587,875 ns, control
+17,678,917 ns and K through the adapter 12,961,375 ns for 140,000
+position-try parses, CSS writes and drops. The corresponding peak
+RSS medians were 2,310,144, 2,310,144 and 2,260,992 bytes. The paired
+median change was -27.00%. This does not measure the new groups.

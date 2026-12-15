@@ -1,0 +1,98 @@
+# Shape checks
+
+[observed] Returning a slice into a keyword table produced LSR1002.
+The suggested project parameter failed parsing. Returning KsSpan
+keeps the borrow at the caller. The unchanged provider declarations
+are selected in dependency order in oracle/provider.py. The first
+selection omitted SvgPoint and base_m_ldexp, producing LSR0101 and
+LSR0102. Adding SvgPoint to the roots and including the shared math
+dependencies fixed the build. There is no private math implementation.
+
+[observed] The first direct platform comparison gave this difference.
+
+```text
+assertion left == right failed: clip 107310 "path(\"M0 1A251.214e13 6 45 0 1 2 3\")"
+left: Some(("path(\"M 0 1 C -0.21277429 0.7987118 -0.21277429 0.7987118 2 3\")", 0, 2))
+right: Some(("path(\"M 0 1 C 0.17785071 1.1893368 0.17785071 1.1893368 2 3\")", 0, 2))
+```
+
+[observed] The arc with the large radius and all other generated
+inputs agree with the original Rust grammar on libm 0.2.16. On
+macOS arm64, 309 of 607 tangent and 12 of 1,214 acos calls in the
+generated run differed from libm by one ULP. The other measured
+functions agreed. The fixed example also saw 135 one-ULP powf
+differences in 9,585 calls. The platform ceilf agreed on 340 calls.
+The complete function counts are in evidence.json.
+
+[observed] The initial integrated build kept an orphan doc comment.
+
+```text
+error[E0584]: found a documentation comment that doesn't document anything
+  --> kernel/style/src/clip.rs:60:5
+60 |     /// Canonical CSS, also used on the wire.
+```
+
+Selecting the whole method including that comment fixed the overlay.
+All 1,048 example results then matched on both sides. The first
+focused replay passed 45 tests on native O3, ASan and UBSan, and Pilot.
+
+[observed] The generated run accepted 291,626 corner inputs,
+325,431 basic shapes and 170,905 clips out of a million each.
+The corner sweep refused 38 of 40 initial mutations. It exposed a
+missing positive infinity case and an unchecked lower bound in the
+invalid UTF-8 probe. The latter uses a lone continuation byte.
+
+[observed] After all 27 mutation checks passed, the Wasm stage
+refused the joined replay.
+
+```text
+error: wasm32 Lean certify gate failed (3271/4759 sites Lean-certified)
+replay.ks_replay_shapes (function 760), declared on K line 9713: Lean cutpoint check failed. Function not proved. See loops on K lines 9722, 9739, 9765, 9770.
+```
+
+Splitting the outline loops into a separate function certified the
+expanded focused replay on Wasm. The 1,183 examples include 45
+more strings tested by all three parsers. The new replay now
+distinguishes both previously surviving corner changes.
+
+[observed] The shape sweep refused 39 of 40 changes. Switching the
+keyword permission for a position coordinate survived. Both
+`circle(at closest-side 0)` and `ellipse(at 0 farthest-side)`
+must fail. A negative length is legal at that position. The direct
+coordinate test now rejects either boolean change.
+
+[observed] The outline sweep refused 37 changes immediately. The
+zero-axis boundary now includes both a continuous corner with
+horizontal radius zero and a superellipse with exponent -200 and
+vertical radius zero. The unmodified Rust path starts at (0, 0)
+and has five segments in either case. Both possible comparisons
+changed from <= to < fail the new test. The other two surviving
+changes are equivalent. See mutation-survivors.tsv.
+
+[observed] The K clip path consumes the SVG provider's segment table.
+The selected color comparison dependency uses the provider's platform
+tie constant for the host. The arm64 run used platform.lsrk.
+
+[observed] A clean scratch copy of the production build with
+LANE_ROOT, RUST_TREE, EXACT3_PIN and EXACT3_BASE unset produced a
+413,040-byte native archive and a 401,136-byte Wasm module. The K
+source and both artifacts were identical to the integrated run.
+The staged repository passed 22 budget tests, issue format and the
+reference check on 271 LLP documents.
+
+[observed] The initial clip sweep caught 30 changes and missed ten.
+The new guard tests reject seven more. The remaining three have
+equivalence arguments in mutation-survivors.tsv. Across the four
+sweeps, 144 changes failed immediately, eleven more failed on new
+cases and five were equivalent. No change timed out. The post-harvest
+guards and collapsed-axis cases passed in a separate 57-test replay
+with all three arms and on Wasm. The crate check includes them.
+
+[observed] The standalone check passed 395 joined tests on native
+O3, ASan with UBSan, Pilot and Node Wasm. It reproduced 10,551
+examples including 1,183 shape vectors, refused all 27 hand-seeded
+changes and distinguished all 73 skipped bindings. Both builds
+passed 153 style and 30 dependent tests. Native and Wasm recorded
+2,244 Lean approvals and 1,001 residual checks each. The suite
+included the seven unchanged corner tests. Coverage is partial for
+all three implementation files. See coverage.csv.

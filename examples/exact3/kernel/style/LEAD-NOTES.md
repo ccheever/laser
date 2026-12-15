@@ -49,3 +49,10 @@ See environment/NOTES.md for the wire layout and caller retry protocol.
 The calc owner can pass decoded identifiers to ks_env_named, including
 the real number of supplied indices. Keep the link bit separate. Preserve
 the binary64 result of ks_env_resolve_wide until adding the pixel offset.
+
+## Shapes and paths
+
+See shapes/NOTES.md for the two shape tables, segment layout and
+required caller storage. The shared build now includes svg_parse_d.
+A second SVG consumer should add any missing roots to the provider
+selection. Avoid a second copy of this parser in the joined source.

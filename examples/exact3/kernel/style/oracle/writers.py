@@ -1,6 +1,15 @@
 """Group checks use stock examples and the same Cargo overlay as the root."""
 import runpy,hashlib,re,shutil,csv,os,json
 from pathlib import Path
+import contextlib
+
+@contextlib.contextmanager
+def reference(dest):
+    with contextlib.ExitStack() as stack:
+        for group in entries():
+            if (group/"maths.py").exists():
+                stack.enter_context(runpy.run_path(str(group/"maths.py"))["reference"](dest))
+        yield
 
 def entries():
     with open("GROUPS.tsv") as f:
@@ -16,6 +25,8 @@ def install(dest,integrated=False):
         if (folder/"access.rs").exists():
             with (root/"src/style.rs").open("a") as out:
                 out.write("\n"+(folder/"access.rs").read_text())
+        if (folder/"cases.txt").exists():
+            shutil.copy(folder/"cases.txt",root/"examples"/(folder.parent.name+"_cases.inc"))
         shutil.copy(folder/"examples.rs", root/"examples"/(folder.parent.name+".rs"))
 
 def compare(cargo,folder,stage,env=None):
@@ -23,6 +34,10 @@ def compare(cargo,folder,stage,env=None):
     for group in entries():
         name=group.parent.name
         result=cargo(folder,"run","-p","exact-kernel-style","--example",name,env=env)
+        if folder=="stock" and (group/"maths.py").exists():
+            metrics=runpy.run_path(str(group/"maths.py"))["metrics"]
+            result,raw=result.split("platform ")
+            stage.setdefault("platform",{})[name]=[metrics(r) for r in raw.split("|")]
         ref=(group/"vectors.txt").read_text()
         if result!=ref:
             for i,(one,two) in enumerate(zip(result.splitlines(),ref.splitlines())):
@@ -54,6 +69,9 @@ def generated(cargo,stock,stage,env):
         assert accepted and rejected and accepted+rejected>=1000000
         stage["generated_schemas"]=dict(accepted=accepted,refused=rejected,seed="261215")
         print("schema",accepted,rejected,flush=True)
+        for group in entries():
+            if (group/"maths.py").exists():
+                runpy.run_path(str(group/"maths.py"))["generated"](cargo,ex,stage,env)
     finally:
         # Plain stock tests must not require the candidate library.
         (ex/"grammar.rs").unlink(missing_ok=True)

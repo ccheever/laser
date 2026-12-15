@@ -661,3 +661,11 @@ the example reached. A successful process with unchanged output
 fails the audit unless another example distinguishes the same fault.
 The check requires every forwarded entry to be distinguished.
 The benchmark uses the original bindings.
+
+The [environment](environment/README.md) and [shapes](shapes/README.md)
+groups document the active subset of each inventory entry. Their local
+checks also invoke both stock and integrated Cargo suites. The shapes
+oracle redirects only the math calls in the relevant original functions
+to the libm reference during harvesting. Its platform comparisons are
+in the setup section of the evidence. The unmodified sources are
+restored before the stock suites run.

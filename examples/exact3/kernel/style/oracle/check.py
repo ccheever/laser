@@ -219,6 +219,10 @@ def check():
     errors = [name for name,item in groups_ran.items() if item["check"]=="failed"]
     numeric = ["vendor/num/"+f for f in ["records","decimal","writer","lib","digits","text","utf8"]]
     body = source([base_text,"vendor/base/snapshot/005/libm/integral","vendor/base/snapshot/005/radix","vendor/base/snapshot/005/ignore","vendor/base/snapshot/005/pull"]+numeric+["types","words","position_try","ratio","style_viewport"])
+    for directory in writers.entries():
+        provider=directory/"provider.py"
+        if provider.exists():
+            body+=runpy.run_path(str(provider))["providers"](source)
     body += schema_provider()+source(["build_validate","build_codec","debug_data","debug","build_defaults","build_templates","build_storage","build_sections","build_dynamic","build_driver","generated","error_names","error","error_traits","build_shape","build_value","build_skip","build_input","build_host","masks","transfer","blocks","diff"]+landed+["lib"])
     stage = report["rung1"]
     src = work/"style.lsrk"
@@ -272,14 +276,15 @@ def check():
     cases = harvest()
     if not bench:
         writers.install(work/"stock")
-        cases.update(writers.compare(cargo,"stock",stage))
         bypass.instrument(abi/"style.rs")
     run("rustc","-O","--edition=2021","--crate-name","laser_style","--crate-type","rlib",
         abi/"style.rs","-Lnative="+str(abi),"-lstatic=style","--out-dir",abi)
     flags = f"-Ldependency={abi} --extern=laser_style={abi}/liblaser_style.rlib"
     env = dict(RUSTFLAGS=flags,RUSTDOCFLAGS=flags)
     if not bench:
-        writers.generated(cargo,work/"stock",stage,env)
+        with writers.reference(work/"stock"):
+            cases.update(writers.compare(cargo,"stock",stage))
+            writers.generated(cargo,work/"stock",stage,env)
         replay(body, cases)
         stage = report["wasm32"]
         verify(src,"wasm32")
