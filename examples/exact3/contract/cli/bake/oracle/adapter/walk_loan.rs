@@ -40,9 +40,6 @@ pub fn requests(r: &BakedSession, vp: (f32, f32)) -> Vec<u8> {
     ];
     for id in roots {
         rows.extend([id, r.site_of(id).map_or(!0, |x| x.0)]);
-        if id != 0 {
-            rows.push(id);
-        }
     }
     words(rows)
 }
