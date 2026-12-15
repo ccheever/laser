@@ -59,4 +59,4 @@ for the separate kmutate sample. It tests up to three mutations per
 top-level implementation file with seed 1. To select files, pass their
 stems as arguments. Captures, logs and compiler output stay in the target
 directory. See research.md for the sample size and interpretation.
-The two unchanged behaviors in mutation-survivors.tsv still appear in kmutate output.
+The three unchanged behaviors in mutation-survivors.tsv still appear in kmutate output.

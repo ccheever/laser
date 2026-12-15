@@ -157,9 +157,9 @@
         "debug_cases": 13
       },
       "sqrt": "sqrt, 400000 exact libm matches, 0 platform differences, max 0 ULP",
-      "additional_boundary_tests": 17,
+      "additional_boundary_tests": 22,
       "cycle_mutant_rejected": 1,
-      "total_three_arm_tests_excluding_controls": 663,
+      "total_three_arm_tests_excluding_controls": 668,
       "total_mutations_rejected": 52
     },
     "3": {
