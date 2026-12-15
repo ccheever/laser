@@ -276,3 +276,12 @@ def owner(lib, code):
     assert edge!=0 and call(1,0,edge,2)==resource
     assert call(1,5,58,1,0)==72
     method('clear',None)(state)
+    method('begin',None)(state,2)
+    assert method('create')(state,0)==0
+    released=method('method10',c.c_uint64)
+    assert step0(16)==1 and step0(16)==2 and step0(17)==2
+    assert step0(10)==3 and step0(13,3)==1 and step0(14,0)==1
+    assert released(state,0,0,loan(buf,2))==2 and list(buf[:2])==[3,2]
+    assert released(state,0,1,loan(buf,1))==1 and buf[0]==2
+    assert released(state,0,2,loan(buf,0))==0
+    method('clear',None)(state)

@@ -521,3 +521,14 @@ journal untouched. Retire/reload read the K result rows. Discard history
 and the public frozen map are only projected for borrows. Staged equality
 uses K key lookup without constructing temporary Rust maps. All 2,501
 observations agreed and all 40 seeded view faults were refused.
+
+### Update 6 — handles.rs
+
+A caller that unwinds during Into<String> exposed another mismatch. The
+first successful handle was HandleId(1) instead of Rust's HandleId(2).
+K now reserves the ID before conversion. The insertion still waits for
+all three names. The eager record BTreeMap and release list are gone.
+K exports any suffix of release order in one scan. The direct test needed
+a non-reserved variable name (LSR0002 on out) and as_mut_slice rather
+than as_slice for the edited output (LSR0105). Focused comparisons now
+match all 2,585 lines and all 40 handle mutations were refused.

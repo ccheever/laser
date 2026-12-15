@@ -24,6 +24,7 @@ fn open(schema: ModuleSchema) -> Result<ModuleDoor, String> {
     Ok(door)
 }
 fn main() {
+    handle_observations();
     view_observations();
     stream_observations();
     let mut door = open(door_test_schema()).unwrap();
@@ -277,5 +278,58 @@ fn view_observations() {
                 map.snapshot_map()
             );
         }
+    }
+}
+
+fn handle_observations() {
+    use exact_module_door::handles::*;
+    struct Stop;
+    impl From<Stop> for String {
+        fn from(_: Stop) -> String {
+            panic!("conversion stopped")
+        }
+    }
+    let mut h = HandleTable::default();
+    let stopped = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        h.allocate("kind", Stop, "provider", Binding::Real, 1, 2)
+    }));
+    println!("conversion {} {}", stopped.is_err(), h.active_count());
+    let mut ids = vec![];
+    for s in 0..24 {
+        let id = h.allocate("kind", "pkg", "provider", Binding::Real, s % 3, 2);
+        ids.push(id);
+        println!(
+            "handle {:?} {:?}",
+            id,
+            h.validate_for_consumer(id, "kind", s % 3, 2, Binding::Real, false)
+        );
+        println!(
+            "retain {:?} {:?}",
+            h.retain(id, s % 3, 2),
+            h.validate_for_consumer(id, "kind", s % 3, 2, Binding::Real, false)
+        );
+        println!(
+            "release {} {:?}",
+            h.release(id),
+            h.validate_for_consumer(id, "kind", s % 3, 2, Binding::Real, false)
+        );
+    }
+    for &id in ids.iter().rev().step_by(4) {
+        println!(
+            "release {:?} {} {:?}",
+            id,
+            h.release(id),
+            h.released_order()
+        );
+    }
+    for session in [1, 0, 1, 2, 3] {
+        let old = h.clone();
+        println!(
+            "destroy {session} {:?} {:?} {:?} {}",
+            h.destroy_session(session),
+            h.released_order(),
+            old.released_order(),
+            h.active_count()
+        );
     }
 }

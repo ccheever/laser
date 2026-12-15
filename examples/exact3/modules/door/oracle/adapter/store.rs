@@ -47,6 +47,14 @@ impl Store {
     pub fn answer(&self, col: u64) -> u64 {
         self.get(0, col)
     }
+    pub fn releases(&self, start: u64, ids: &mut [u64]) {
+        let n = self
+            .session
+            .borrow_mut()
+            .yield_releases(0, start, ids)
+            .unwrap();
+        assert_eq!(n as usize, ids.len());
+    }
     pub fn count(&self, t: u64) -> usize {
         usize::try_from(self.call(1, &[t])).unwrap()
     }

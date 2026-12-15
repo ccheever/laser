@@ -11,7 +11,7 @@ fn door_step(edit r: Arena[DoorRow], op: u32, x: Slice[u64]) -> u64:
 	if op==4: return as_u64(door_first(r:,t: as_u32(x[0]),a: x[1]))
 	if op==6: return door_intern_key(edit rows: r,pkg: x[0],name: x[1])
 	r[0]=door_row(t: 0,a: 0,b: 0)
-	if op>=10 and op<=15: return door_handle(edit r:,op:,x:)
+	if op>=10 and op<=17: return door_handle(edit r:,op:,x:)
 	if op>=20 and op<=24: return door_latest(edit r:,op:,x:)
 	if op>=30 and op<=38: return door_stream(edit r:,op:,x:)
 	if op==39: return door_stream_compare(r:,x:)
@@ -152,3 +152,7 @@ owner DoorStore:
 	fn xfer(leases: bool, cursor: u32, edit dst: Slice[u64]) -> u32:
 		facets no_gc, fuel
 		return door_send(rows:,leases:,cursor:,edit dst:)
+
+	fn yield_releases(start: u64, edit dst: Slice[u64]) -> u32:
+		facets no_gc, fuel
+		return door_released(rows:,start:,edit dst:)
