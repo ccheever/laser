@@ -2,8 +2,11 @@
 
 ## Friction
 
-The three small sources under repro/ isolate the earlier issues below.
-Their workarounds cover all affected lines. They are outside join.list.
+I reran the three sources under repro/ with 378c10b8. The literal
+loop failed the Lean cutpoint check at line 1. Mixed indentation was
+rejected at line 5. Rust 1.100.1 rejected the generated box argument at
+keyword.rs line 50 and two later uses. The workarounds below cover
+all affected lines. These diagnostic sources are outside join.list.
 
 The host Clang needs a versioned linker name. The first wasm32 build
 reported `clang: error: unable to execute command: posix_spawn failed: No such file or directory`.
@@ -69,13 +72,13 @@ The contract error is reproduced by the unmodified Cargo command
 above, before any test can call K. A minimal K program cannot exhibit
 either the missing Rust field or the absent Lake executable.
 
-At origin/port/exact3 d45a2a5d3 the state group and fields initially
-both declared base_m_integral and base_ceilf. The lead join now
-uses just the floor and round excerpts with one private helper renamed.
-The 94-source full assembly reports 64 diagnostics in other groups
-(33 native, 30 snapshot, one windows). The first missing names are
-base_fnv64 and sc_facts. See oracle/combined.log. Group ownership
-prevents editing the affected files here.
+At origin/port/exact3 57ddbe47c the root assembly stops with
+`FileNotFoundError` for vendor/base/002/text.lsrk, the first entry
+in windows/join.list. Without windows, it reports
+`ValueError: NumDecimal declared in snapshot/oracle (selected dependencies) and snapshot/vendor/num/records.lsrk`.
+See oracle/combined.log. Both paths belong to other writers. Fields
+uses the lead's current dependency projection. State supplies its
+two selected libm functions. No change to shared types is needed.
 
 ## Friction continued
 
@@ -103,8 +106,8 @@ join private functions.
 
 ## Coverage handoff
 
-The lead table still includes the four fields paths at rung zero at
-d45a2a5d3. For R6, use only the fields table for these paths and
+The lead table still includes the four fields paths with stale claims at
+57ddbe47c. For R6, use only the fields table for these paths and
 remove the duplicates from the lead table. That last edit belongs to
 the lead. The group instructions restrict our edits to fields/.
 

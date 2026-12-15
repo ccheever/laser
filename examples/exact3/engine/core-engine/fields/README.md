@@ -52,8 +52,8 @@ files under CARGO_TARGET_DIR/fields. It never edits the reference tree.
   The other selectors are video, publication, carried, controls, effects,
   projection, markdown and sides. Use these with kmutate.
 * `./check.sh lead` uses the lead's production assembler with paint,
-  fields and engine and writes lead.json. It also checks each local
-  dependency excerpt against its upstream K file.
+  state, fields and engine and writes lead.json. The lead's dependency
+  selector imports two integral functions from state.
 * `./check.sh bench` prints the paired video timings. Columns in bench.tsv
   are workload, calls, pair, Rust ns, K ns and checksum.
 * `./check.sh native` additionally enables exact_native and
@@ -106,10 +106,10 @@ Rust schema, build step or source is needed for the K-only build.
 
 ## Size accounting
 
-The nine implementation files contain 1,428 lines. The seven dependency
-excerpts and generated data under integration/ add 105. Generated ABI
+The nine implementation files contain 1,428 lines. The generated
+Markdown table under integration/ adds two. Generated ABI
 bindings, vectors and measurement logs are excluded. The oracle and
 adapter counts below describe scaffolding outside the ported line total.
-The oracle contains 2,187 lines (849 Rust, 817 Python, 506 K tests and
+The oracle contains 2,171 lines (849 Rust, 801 Python, 506 K tests and
 15 JS) before the adapter. The adapter adds 1,061 lines, with 481 Rust
 and 580 Python. The shell check driver adds 27 lines.

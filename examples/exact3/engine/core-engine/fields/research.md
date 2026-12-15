@@ -146,20 +146,22 @@ The native import improvement helps independent record users. This
 group needs one explicit-target source on both targets and calls
 private helpers across files. It keeps all shared declarations in
 the lead's types.lsrk. A standalone scratch join normalizes spaces in
-base 004 digest. The lead join accepts base 003 digest and the lead's
-base 002 text and number definitions. Whole extra modules pulled in
-unrelated schema generator calls. The integration excerpts avoid
-those transitive requirements. A duplicate private integral helper in
-state led to a name change in the combined excerpt only. The lead check
-compares the result with the vendored source after that substitution.
+base 004 digest. The lead join now uses base 004 text,
+number and digest. Its dependencies.py projects selected declarations
+from our join.py, using the two identical libm definitions in state.
+The group list therefore includes only the remaining imports and
+production modules. This supersedes the excerpts for the previous
+assembler. The earlier 94-source build at d45a2a5d3 reported 64
+diagnostics. At 57ddbe47c the full assembly stops on the old text
+path in windows and, separately, a duplicate in snapshot.
 
 The Markdown snapshot stored 1,682 Unicode alphanumeric boundaries.
 Rust 1.100.1 and base 005 agree on 1,710. The active Markdown table in
 integration/unicode.lsrk follows the pinned data. The standalone build
 uses the unchanged 005 text snapshot. The check regenerates the four
 base tables and the Markdown boundaries from all 1,112,064 scalar
-values with the pinned toolchain. For the lead's existing 002 text
-dependency the whitespace predicate is a literal excerpt from 004.
+values with the pinned toolchain. The lead's base 004 text
+supplies its own whitespace predicate. We use no Unicode case mapping.
 The native check enables exact_native and exact_host_appkit
 on Linux to exercise the extra Rust bodies. It runs no host app.
 

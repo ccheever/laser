@@ -4,19 +4,19 @@
 
 Keep the shared 68 declarations unchanged. Use join.list with
 oracle/combined.py. It borrows common schema, paint order, text and
-number definitions. The lead join uses snapshot 003 digest. The
-standalone join normalizes indentation and uses 004 digest and 005 text.
-The state group includes a private copy of base_m_integral. To keep the
-full join unique, integration/integral.lsrk includes only floor, round
-and their helper renamed ce_fields_integral. oracle/lead.py checks its
-origin and five verbatim excerpts against the unchanged vendor sources.
-The seventh integration file is the refreshed Markdown Unicode table.
+number definitions. The lead join uses snapshot 004 text and digest. The
+standalone join uses 004 digest and 005 text. As of 57ddbe47c the
+lead's dependencies.py reads join.py to include scene, Markdown,
+image, stdlib and integral definitions. The lead check includes state
+for base_m_integral and base_ceilf. The local list adds the digest,
+core-plan clock and native words once. The active Markdown table
+matches the pinned Rust generator for every scalar.
 
-The fields coverage table is authoritative for the four assigned paths.
-The lead's table at d45a2a5d3 still repeats them with older counts and
-rung zero. Please remove those rows there for R6. Our counts use wc -l
-per the group brief. The lead's historical counts include an additional
-line for each newline-terminated source.
+Our group counts use wc -l per LEAD-NOTES.md. The lead inventory
+counts an additional line for each newline-terminated source.
+The lead table at 57ddbe47c includes stale partial claims for carried
+and publication_helpers. Please drop the four repeated fields entries
+from the lead table under R6. The lead owns that edit.
 
 For the combined reader, loan slot and generation, plan rows, property
 handles, layout and schema data for one committed epoch. ce_fields_slot
@@ -28,8 +28,8 @@ and ce_fields_record_equal work on individual rows without a global
 intern table. The bulk API ce_diff_node_sides also accepts active table
 IDs in visitor order with handles canonical across both snapshots.
 
-At d45a2a5d3 the 94-file full assembly reached K checking. The 64
-diagnostics map to native (33), snapshot (30) and windows (1). See
-oracle/combined.log. Fields cannot change these groups, the stock Links
-fixture or the missing external Lean toolchain. See REPORT.md for the
-separate paint, fields and engine check.
+At 57ddbe47c the first entry of windows/join.list still references
+../vendor/base/002/text.lsrk after the lead moved to 004. Assembling
+without windows finds duplicate NumDecimal declarations in the
+snapshot dependency projection and snapshot/vendor/num/records.lsrk.
+See oracle/combined.log and REPORT.md for details.
