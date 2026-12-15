@@ -92,6 +92,7 @@ fn extra() {
         w.u64(42);
         w.bytes(&[1]);
         w.bytes(&[]);
+        let section_at=w.as_bytes().len();
         for _ in &ids {w.bytes(&[0]);}
         w.bytes(&[0;16]);
         w.bytes(&[]);
@@ -103,7 +104,7 @@ fn extra() {
             for tag in [1,2,3] {
                 let mut b=w.as_bytes().to_vec();
                 b[57]=tag;
-                if tag==2 {capture(&b[..83]);}
+                if tag==2 {capture(&b[..section_at]);}
                 capture(&b);
             }
         }

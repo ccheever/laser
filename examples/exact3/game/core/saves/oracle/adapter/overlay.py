@@ -2,6 +2,15 @@ from pathlib import Path
 import os
 import shutil
 import sys
+from plan import admission, plan
+from report import report, slots
+from routes import adopt, replace, routes
+
+
+def install(path, body):
+    if path.read_text()!=body:
+        path.write_text(body)
+
 
 here = Path(__file__).parent
 root = Path(sys.argv[1]) / 'integrated'
@@ -18,33 +27,22 @@ mod ks {
     include!(env!("SAVES_ABI"));
 }
 '''
-(src/'lib.rs').write_text(lib)
+install(src/'lib.rs',lib)
 s = (stock/'save.rs').read_text()
 a = s.index('    #[inline(never)]\n    fn read_entries_counted')
 b = s.index('    #[inline(never)]\n    pub fn read(', a)
 c = s.index('    fn read_counted', b)
 d = s.index('\n}', c)
 s = s[:a]+s[b:c]+(here/'parse.rs').read_text()+s[d:]
-(src/'save.rs').write_text(s)
 for file in (root/'game').rglob('*.rs'):
     if 'tests' in file.parts or file.name.endswith('_tests.rs'):
         assert file.read_bytes() == (reference/file.relative_to(root)).read_bytes()
-from routes import routes, adopt
-for name, rewrite in [('migration', routes), ('adopt', adopt)]:
-    path = 'save/'+name+'.rs'
-    (src/path).write_text(rewrite((stock/path).read_text()))
-from routes import replace
 s=replace(s,'fn digest(scratch:', 'fn settle_queued(', '')
 s=replace(s,'    fn digest(&self,','    /// A digest of what determines', (here/'write.rs').read_text())
 a=s.index('        self.whole();',s.index('pub(crate) fn save_retained'))
 b=s.index('\n    }',a)
 s=s[:a]+(here/'retained.rs').read_text()+s[b:]
-(src/'save.rs').write_text(s)
-from plan import plan, admission
-m = src/'save/migration.rs'
-m.write_text(plan(m.read_text()))
-(src/'save.rs').write_text(admission(s))
-s=(src/'save.rs').read_text()
+s=admission(s)
 s=replace(s,'        let (pending, moves, anchors) = Pending::read','        Ok(SaveHeader {','''
         Pending::read(p.input,p.version)?;
         input_gate(p.input,p.tick,p.version,capsule)?;
@@ -52,7 +50,6 @@ s=replace(s,'        let (pending, moves, anchors) = Pending::read','        Ok(
 s=replace(s,'        pending.delivery_checked()?;','        let resources = match schema.registration.content_ops','''
         input_gate(p.input,p.tick,p.version,false)?;
 ''')
-(src/'save.rs').write_text(s+(here/'input.rs').read_text())
-from report import report, slots
-m.write_text(report(m.read_text()))
-(src/'save.rs').write_text(slots((src/'save.rs').read_text()))
+install(src/'save.rs',slots(s+(here/'input.rs').read_text()))
+install(src/'save/migration.rs',report(plan(routes((stock/'save/migration.rs').read_text()))))
+install(src/'save/adopt.rs',adopt((stock/'save/adopt.rs').read_text()))

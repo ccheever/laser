@@ -38,22 +38,12 @@ def digest(path):
 
 
 here = Path(sys.argv[1])
-integration = Path(sys.argv[2]) if len(sys.argv)>2 else Path.cwd()
+integration = Path(sys.argv[2]) if len(sys.argv)>2 and sys.argv[2]!='--differential' else Path.cwd()
 artifacts = ['saves.lsrk','libsaves.a','abi/saves.rs','routes.tsv']
 for name in artifacts:
     assert digest(name)==digest(integration/name),name
 for name in ['work','heads','cases','cuts','digest','routes','write']:
     assert digest(name+'.tsv')==digest(here/'oracle'/(name+'.tsv')),name
-core = (integration/'exact-game-core.log').read_text()
-assigned = {}
-for path in ['inspect','save/resource_work','save_evolution_017','save_loading']:
-    source = Path(os.environ['RUST_TREE'])/'game/core/tests'/(path+'.rs')
-    names = re.findall(r'#\[test\]\s+fn (\w+)\(',source.read_text())
-    assert names
-    for name in names:
-        assert re.search(r'^test (?:\w+::)*'+name+r' \.\.\. ok$', core, re.M),name
-    assigned[path+'.rs'] = len(names)
-assert digest('routes.tsv')==digest(integration/'adoption.tsv')
 wasm=json.loads(Path('wasm.json').read_text())
 assert wasm=={name:len(lines(name)) for name in ['heads','cases','cuts','work']}
 seeded=int(Path('seeded').read_text())
@@ -75,12 +65,26 @@ evidence = dict(
                fixtures=results(Path('fixtures.log').read_text()),
                tables={n:len(lines(n)) for n in ['heads','cases','cuts','routes','write','digest','work']},
                distinct_inspections=len(set(lines('cases'))),
-               passed=tests('tests.log'), wasm=wasm, mutations_refused=seeded),
-    rung3=dict(commands=['cargo test --offline --locked -p '+p for p in ['exact-game-core','exact-game-save-check']]+
+               passed=tests('tests.log'), wasm=wasm, mutations_refused=seeded))
+if len(sys.argv)>2 and sys.argv[2]=='--differential':
+    Path('differential.json').write_text(json.dumps(evidence, indent=2)+'\n')
+    sys.exit(0)
+
+core = (integration/'exact-game-core.log').read_text()
+assigned = {}
+for path in ['inspect','save/resource_work','save_evolution_017','save_loading']:
+    source = Path(os.environ['RUST_TREE'])/'game/core/tests'/(path+'.rs')
+    names = re.findall(r'#\[test\]\s+fn (\w+)\(',source.read_text())
+    assert names
+    for name in names:
+        assert re.search(r'^test (?:\w+::)*'+name+r' \.\.\. ok$', core, re.M),name
+    assigned[path+'.rs'] = len(names)
+assert digest('routes.tsv')==digest(integration/'adoption.tsv')
+evidence['rung3']=dict(commands=['cargo test --offline --locked -p '+p for p in ['exact-game-core','exact-game-save-check']]+
                         ['cargo run --offline --locked --quiet -p exact-game-core --example saves_adoption',
                          'cmp adoption.tsv routes.tsv'],
                bun=(integration/'bun-version').read_text().strip(), core=results(core),
                dependent=results((integration/'exact-game-save-check.log').read_text()),
                assigned=assigned, adoption_rows=len(lines('routes')),
-               scope='Partial source paths only. Typed game hooks, world construction and publication remain Rust.'))
+               scope='Partial source paths only. Typed game hooks, world construction and publication remain Rust.')
 (here/'evidence.json').write_text(json.dumps(evidence, indent=2)+'\n')

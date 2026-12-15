@@ -70,7 +70,11 @@ cat saves.lsrk vectors.lsrk > replay.lsrk
 "$LASER" test replay.lsrk | tee tests.log
 node "$here/oracle/wasm.mjs" | tee wasm.json
 python3 "$here/oracle/seeds.py" "$LASER" > seeded
-if [[ ${1:-} == differential ]]; then exit; fi
+if [[ ${1:-} == differential ]]; then
+    cmp compiler <(pin compiler COMPILER_PIN)
+    python3 "$here/oracle/evidence.py" "$here" --differential
+    exit
+fi
 bash "$here/oracle/adapter/run.sh" "$work"
 cmp compiler <(pin compiler COMPILER_PIN)
 python3 "$here/oracle/evidence.py" "$here"
