@@ -46,6 +46,7 @@ impl Host {
     }
 }
 pub fn record(w: &mut impl Write) {
+    control_cases(w);
     use GamepadAxis::*;
     for x in [0., -0., 0.5, 1., -1., f32::from_bits(0x7fc01234)] {
         for axis in [LeftX, LeftY, RightX, RightY] {
@@ -84,6 +85,8 @@ pub fn record(w: &mut impl Write) {
         vec![a.clone(), ax(0.5), ax(0.)],
         vec![contact(2), contact(2)],
         vec![contact(2), contact(3)],
+        vec![contact(2), a.clone(), ax(0.5)],
+        vec![a.clone(), contact(2)],
         vec![a.clone(), Held::Bindings(7)],
         vec![
             Held::Bindings(0),
@@ -194,5 +197,213 @@ pub fn record(w: &mut impl Write) {
             write!(w, " {}", a.to_bits()).unwrap();
         }
         writeln!(w).unwrap();
+    }
+}
+
+use exact_game_core::{data::Hasher, PointerPhase as Phase};
+use exact_game_input::{AxisConfig, Bindings, ConnectionId, Control, RawEvent};
+use std::cell::Cell;
+const KEYS: ConnectionId = ConnectionId(1);
+const MOUSE: ConnectionId = ConnectionId(2);
+fn pad(i: u32) -> ConnectionId {
+    ConnectionId(3 + i as u64)
+}
+struct Hub {
+    query: Cell<(u32, u64)>,
+    sample: f32,
+}
+impl Hub {
+    fn down(&self, id: ConnectionId, c: &Control) -> bool {
+        let tag = match c {
+            Control::Key(_) => 1,
+            Control::PointerButton(_) => 2,
+            Control::GamepadButton(_) => 3,
+            _ => unreachable!(),
+        };
+        self.query.set((tag, id.0));
+        self.sample != 0.
+    }
+    fn has_contact(&self, id: ConnectionId, _: u32) -> bool {
+        self.query.set((5, id.0));
+        self.sample != 0.
+    }
+    fn axis(&self, id: ConnectionId, _: GamepadAxis) -> f32 {
+        self.query.set((4, id.0));
+        self.sample
+    }
+}
+fn control_cases(w: &mut impl Write) {
+    use GamepadAxis::{LeftX, RightY};
+    let pointer = Pointer {
+        view: 4,
+        position: [3, 8],
+        view_size: [256; 2],
+        phase: Phase::Move,
+        ray: None,
+    };
+    let controls = [
+        Held::Bindings(3),
+        Held::Pad(1, Player(1)),
+        Held::PadButton(17, GamepadButton::South),
+        Held::PadAxis(u32::MAX, LeftX, 0.25),
+        Held::Contact(pointer.clone()),
+        Held::Key("KeyA".into()),
+        Held::Button(PointerButton::Left),
+        Held::Action("jump".into()),
+        Held::PadAxis(u32::MAX, LeftX, 0.5),
+        Held::PadAxis(0, LeftX, 0.25),
+        Held::PadAxis(u32::MAX, RightY, 0.25),
+        Held::Action("go".into()),
+    ];
+    let identity = |h: &Held| match h {
+        Held::Bindings(_) => (1, 0, 0),
+        Held::Pad(i, _) => (2, *i, 0),
+        Held::PadButton(i, _) => (3, *i, 0),
+        Held::PadAxis(i, a, _) => (4, *i, *a as u32),
+        Held::Contact(_) => (5, 0, 0),
+        Held::Key(_) => (6, 0, 0),
+        Held::Button(_) => (7, 0, 0),
+        Held::Action(_) => (8, 0, 0),
+    };
+    for h in &controls {
+        let (t, i, a) = identity(h);
+        for j in &controls {
+            let (u, k, b) = identity(j);
+            writeln!(w, "same {t} {u} {i} {k} {a} {b} {} {}", h == j, h.same(j)).unwrap();
+        }
+        for read in [true, false] {
+            let (id, event) = match h.told(read) {
+                None => (0, 0),
+                Some((id, r)) => (
+                    id.0,
+                    match r {
+                        RawEvent::Key { down: true, .. } => 1,
+                        RawEvent::PointerButton { down: true, .. } => 2,
+                        RawEvent::GamepadButton { down: true, .. } => 3,
+                        RawEvent::GamepadAxis { .. } => 4,
+                        RawEvent::Pointer(p) => {
+                            if p.phase == Phase::Down {
+                                6
+                            } else {
+                                5
+                            }
+                        }
+                        _ => unreachable!(),
+                    },
+                ),
+            };
+            for sample in [0.0, -0.0, 0.5, f32::NAN] {
+                let hub = Hub {
+                    query: Cell::new((0, 0)),
+                    sample,
+                };
+                let kept = h.kept(&hub);
+                let (query, connection) = hub.query.get();
+                assert_eq!(connection, id);
+                writeln!(
+                    w,
+                    "control {t} {i} {read} {id} {event} {query} {} {} {} {} {kept}",
+                    h.pad().is_some() as u32,
+                    h.action().is_some() as u32,
+                    sample.to_bits(),
+                    sample != 0.
+                )
+                .unwrap();
+            }
+        }
+    }
+    for n in [0, 2, 3, 4, 3 + u32::MAX as u64, u64::MAX] {
+        for value in [
+            0.0,
+            -0.0,
+            0.5,
+            -1.,
+            f32::INFINITY,
+            f32::NAN,
+            f32::from_bits(1),
+            f32::MAX,
+        ] {
+            let down = value != 0.;
+            let payloads = [
+                RawEvent::Key {
+                    code: "KeyA".into(),
+                    down,
+                },
+                RawEvent::PointerButton {
+                    button: PointerButton::Left,
+                    down,
+                },
+                RawEvent::GamepadButton {
+                    button: GamepadButton::South,
+                    down,
+                },
+                RawEvent::GamepadAxis { axis: LeftX, value },
+                RawEvent::Motion([1; 2]),
+                RawEvent::Wheel([2; 2]),
+                RawEvent::WheelTravel([3.; 2]),
+                RawEvent::Pointer(pointer.clone()),
+            ];
+            for (k, raw) in payloads.iter().enumerate() {
+                if k != 3 && (n != 4 || ![0., 0.5].contains(&value)) {
+                    continue;
+                }
+                let (tag, index, pressed) = match Held::read(ConnectionId(n), raw) {
+                    None => (0, 0, false),
+                    Some((held, p)) => {
+                        let (t, i, _) = identity(&held);
+                        (t, i, p)
+                    }
+                };
+                writeln!(
+                    w,
+                    "raw {} {n} {} {} {tag} {index} {}",
+                    k + 1,
+                    k < 3 && down,
+                    if k == 3 { value.to_bits() } else { 0 },
+                    pressed as u32
+                )
+                .unwrap();
+            }
+        }
+    }
+    for zone in [0., -0., 0.25] {
+        let mut b = Bindings::new();
+        for step in 0..4 {
+            let cfg = AxisConfig {
+                dead_zone: zone,
+                scale: -1.25,
+            };
+            match step {
+                1 => {
+                    b.bind_action(Player(2), "jump", "KeyA").unwrap();
+                }
+                2 => {
+                    b.bind_axis(Player(0), "look", "GamepadLeftX", cfg).unwrap();
+                }
+                3 => {
+                    b.bind_composite(Player(0), "walk", ["KeyW", "KeyS", "KeyA", "KeyD"], cfg)
+                        .unwrap();
+                }
+                _ => (),
+            }
+            write!(w, "binding {}", digest(&b)).unwrap();
+            b.each(|p, name, controls, axis| {
+                let cfg = axis.unwrap_or_default();
+                write!(
+                    w,
+                    " {} {name} {} {} {} {}",
+                    p.0,
+                    axis.is_some(),
+                    cfg.dead_zone.to_bits(),
+                    cfg.scale.to_bits(),
+                    controls.len()
+                )
+                .unwrap();
+                for c in controls {
+                    write!(w, " {c}").unwrap();
+                }
+            });
+            writeln!(w).unwrap();
+        }
     }
 }

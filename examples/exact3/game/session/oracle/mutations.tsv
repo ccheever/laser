@@ -127,3 +127,9 @@ record-state	record: true): return 258	record: true): return 2
 rebuild-failure	if refused: state.effect=9	if refused: state.effect=4
 rebuild-target	if state.at<state.count: state.effect=6	if state.at<=state.count: state.effect=6
 page-driver	var driver: u32=2	var driver: u32=3
+binding-normalization	if zone==2147483648: zone=0	if zone==2147483647: zone=0
+binding-count	word: count, rounds: 1	word: 0, rounds: 1
+binding-player	word: as_u64(player), rounds: 1	word: 0, rounds: 1
+contact-replay	tag==5 and not as_read	tag==5 and as_read
+axis-identity	pad_a==pad_b and axis_a==axis_b	pad_a==pad_b or axis_a==axis_b
+pad-id	if connection>=3: r.index=as_u32(connection-3)	if connection>=3: r.index=as_u32(connection-2)

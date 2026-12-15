@@ -392,3 +392,14 @@ cases with zero, one or three views. The K replay checks request tags,
 generation arguments, target indices, clearing, invalidation, the optional
 forget request and arrival gate. The wider Session still owns its call
 boundary, renderer and seats.
+
+## Control data
+
+The session now uses the shared K data digest for binding rows. The host
+lends strings and input objects. K owns control identity, connection
+indices, press state, contact replay phase, hub query selection, resume
+validation, normalized negative zero and shape packing. Rust checks
+ordinary payload equality for the foreign pointer and input types.
+The collision test uses a pad number that is also a view number. Their
+namespaces are separate. The Rust test adapter preserves its public
+enums and converts them at the call boundary.

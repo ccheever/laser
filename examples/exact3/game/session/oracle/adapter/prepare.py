@@ -233,3 +233,11 @@ section(elapsed,'        if let Some(previous) = self.previous.replace(now_ns)',
 
 path=src/'settings.rs'
 path.write_text(path.read_text().split('impl<V: crate::ViewStorage> Session<V>')[0]+Path('oracle/adapter/restore.rs').read_text())
+
+section('devices/data.rs','impl Held {','pub(super) fn check(',Path('oracle/adapter/control.rs').read_text())
+path=src/'devices/data.rs'
+path.write_text(path.read_text().split('/// The digest resume data')[0]+Path('oracle/adapter/digest.rs').read_text())
+replace('devices/data.rs','use exact_game_core::data::Hasher;','')
+replace('devices/data.rs','use super::{KEYS, MOUSE};','')
+replace('devices/data.rs','named_late, pad, pad_absent','named_late, pad_absent')
+replace('devices/data.rs','AxisConfig, Bindings','Bindings')

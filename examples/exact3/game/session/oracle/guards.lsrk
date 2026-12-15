@@ -149,3 +149,9 @@ pub fn test_gs_rebuild_terminal() -> bool:
 	if gs_rebuild_done(edit state:, refused: false)!=8: return false
 	state.effect=0
 	return gs_rebuild_done(edit state:, refused: false)==0
+
+pub fn test_gs_binding_visits() -> bool:
+	if gs_binding_visits(installed: false, visits: 87)!=0: return false
+	if gs_binding_visits(installed: true, visits: 18446744073709551615)!=18446744073709551615: return false
+	if not gs_query_result(query: 4, axis_bits: 1, down: false): return false
+	return not gs_query_result(query: 4, axis_bits: 2147483648, down: true)

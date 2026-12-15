@@ -60,3 +60,43 @@ record GsRebuild:
 	count: u32
 	forget: u32
 	gate: u32
+
+// Caller-owned payloads. An index refers to a live entry in the matching
+// borrowed string or core pointer table for the duration of the call.
+record GsAt:
+	view: u32
+	x: f64
+	y: f64
+	origin_x: f64
+	origin_y: f64
+	ratio: f64
+	phase: u32
+
+// Pad tags 1 join, 2 leave, 3 button, 4 axis. Control is a player,
+// button or axis ordinal. Sample is a boolean word or raw f32 bits.
+record GsPad:
+	tag: u32
+	control: u32
+	sample: u32
+
+// Tags 1 key, 2 button, 3 pointer, 4 contact, 5 lock, 6 motion,
+// 7 wheel, 8 pad, 9 focus, 10 action. Slot names the relevant
+// key, button, contact, pad or action. Digital values use pressed.
+record GsDeviceEvent:
+	tag: u32
+	slot: u32
+	pressed: u32
+	point: GsAt
+	pad: GsPad
+	dx: f64
+	dy: f64
+
+// 1 digest, 2 joined pad, 3 pad button, 4 pad axis, 5 contact,
+// 6 key, 7 pointer button, 8 action. Identity names a pad, view,
+// key, button or action. Payload carries the digest or pointer slot.
+record GsHeld:
+	tag: u32
+	identity: u32
+	control: u32
+	sample: u32
+	payload: u64

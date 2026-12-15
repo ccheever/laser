@@ -8,6 +8,7 @@ modules = {
     'clock': ('clock', 'clock_can_live', 'dormant_clock'),
     'seed': ('seed keys', 'seeded', 'disabled_faults'),
     'work': ('work', 'work', 'reader_capacity'),
+    'data': ('vendor/game/core/vendor/game/data/text vendor/game/core/vendor/game/data/digest data held deliver', 'axis|resume|control|binding|raw|same|query', 'sparse|binding'),
     'held': ('held', 'hold|take', 'sparse'),
     'settings': ('vendor/game/core/vendor/game/data/text settings', 'settings|volume|restore|no_capacity', 'restore'),
     'keys': ('keys seed', 'keys|key_request', 'disabled_faults|key_guard'),
@@ -15,7 +16,7 @@ modules = {
 }
 order, match, guards = modules[name]
 if name=='held':
-    order+=' devices deliver'
+    order+=' vendor/game/core/vendor/game/data/text vendor/game/core/vendor/game/data/digest data deliver'
 code = '\n'.join(P(x+'.lsrk').read_text() for x in ('types '+order).split())+'\n'
 data = P('oracle/inputs.txt').read_text()
 def select(src, pattern):

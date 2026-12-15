@@ -36,6 +36,29 @@ def replay(text):
         if policy:
             fn,body=policy
             code=f'pub fn test_gs_policy_{fn}_{i}() -> bool:\n'+body
+        elif op=='raw':
+            t,n,pressed,bits,tag,index,down=args
+            code+=f'\tlet r=gs_read_control(raw: {t}, connection: {n}, pressed: {pressed}, bits: {bits})\n'
+            code+=f'\treturn r.tag=={tag} and r.index=={index} and r.down=={down}\n'
+        elif op=='same':
+            t,u,i,j,a,b,eq,v=args
+            code+=f'\treturn gs_same_control(left: {t}, right: {u}, pad_a: {i}, pad_b: {j}, axis_a: {a}, axis_b: {b}, equal: {eq})=={v}\n'
+        elif op=='control':
+            t,i,read,id,event,query,pad,action,bits,down,kept=args
+            code+=f'\tlet c=gs_control(tag: {t}, index: {i}, as_read: {read})\n'
+            code+=f'\tif c.connection!={id} or c.event!={event} or c.query!={query} or c.pad!={pad} or c.action!={action}: return false\n'
+            code+=f'\treturn gs_query_result(query: c.query, axis_bits: {bits}, down: {down})=={kept}\n'
+        elif op=='binding':
+            expected,*args=args
+            code+='\tvar hash=gs_binding_start()\n'
+            while args:
+                player,name,axis,zone,scale,n,*args=args
+                code+=f'\tlet _=gs_binding_row(edit hash:, player: {player}, target: b"{name}", count: {n})\n'
+                for _ in range(int(n)):
+                    control=args.pop(0)
+                    code+=f'\tlet _=gs_binding_control(edit hash:, name: b"{control}")\n'
+                code+=f'\tlet _=gs_binding_shape(edit hash:, axis: {axis}, dead_zone: {zone}, scale: {scale})\n'
+            code+=f'\treturn gs_binding_digest(hash)=={expected}\n'
         elif op=="axis":
             y,x,v=args
             code+=f'\treturn gs_pad_standard_axis(vertical: {y}, bits: {x})=={v}\n'
@@ -195,7 +218,9 @@ def devices(src,w):
     code=body(methods,'fn units(')+body(travel,'#[derive(Default, Clone)]')+body(travel,'impl Sum {')
     code+=body(travel,'pub(super) fn checked(')
     code+='#[derive(PartialEq,Clone)]\n'+body(data,'pub enum Held {')+'impl Held {\n'
-    code+=body(data,'    pub(super) fn same(')+body(data,'    pub(super) fn pad(')+'}\n'
+    for fn in ['read','same','pad','told','action','kept']:
+        code+=body(data,'    pub(super) fn '+fn+'(')
+    code+='}\n'+body(data,'pub(super) fn digest(')
     code+=body(data,'pub(super) fn check(')+'impl Host {\n'+body(methods,'    pub fn host_pad(')+'}\n'
     (w/'arithmetic.rs').write_text(code)
     (w/'devices.rs').write_bytes(P('oracle/devices.rs').read_bytes())
