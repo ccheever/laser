@@ -18,23 +18,23 @@ The generated oracle compares two million grammar-composed locale tags and calen
 
 The new extension grammar contributed 117,444 accepted tags. A total of 801,946 parsed successfully. Both pack functions agreed with the pinned Rust on 2,000,784 decisions apiece, including 1,328 successful outputs each. Seven new K cases had failed before correcting the parser. The six-file mutation run sampled 153 edits and rejected 148. The five equivalent changes are listed individually. The ordinary final-part examples could not detect advancing the cursor to one past the input length when the invalid part was last. A supplementary check requires every advance past a delimiter to consume an actual hyphen. This protects the u32 upper boundary without allocating a 4 GiB test tag.
 
-## Update 5 results
+## Update 6 results
 
-Compiler 91ed8193 and rustc 1.100.1 (20ddd0171 2026-11-25) on Linux x86-64. The 87 main tests and 3 additional ABI cases passed on native O3, ASan/UBSan, Pilot and Wasm. Native64 and Wasm32 each have 569 approved sites and 561 residual checks. The native residuals include 312 arithmetic overflow checks, 187 index checks and 62 slice, call or divisor checks. These remain runtime obligations. Both the crate and its dependent passed through the native adapter. See evidence.json for commands and individual counts.
+Compiler 335a4d45 and rustc 1.100.1 (20ddd0171 2026-11-25) on Linux x86-64. The 87 main tests and 3 additional ABI cases passed on native O3, ASan/UBSan, Pilot and Wasm. Native64 and Wasm32 each have 569 approved sites and 561 residual checks. The native residuals include 312 arithmetic overflow checks, 187 index checks and 62 slice, call or divisor checks. These remain runtime obligations. Both the crate and its dependent passed through the native adapter. See evidence.json for commands and individual counts.
 
 ## Measurements
 
-Seven alternating release pairs from `./check.sh bench` on a shared host. The median was 9,506,192 ns in Rust and 784,649 ns in K. Both implementations run in the same process and check matching results. The wait4 peak below can include the launching process before exec. A separate direct run under GNU time peaked at 14,888 KiB for the combined binary. There is no per-language memory attribution.
+Seven alternating release pairs from `./check.sh bench` on a shared host. The median was 9,760,604 ns in Rust and 896,416 ns in K. Both implementations run in the same process and check matching results. The wait4 peak below can include the launching process before exec. A separate direct run under GNU time peaked at 21,504 KiB for the combined binary. There is no per-language memory attribution.
 
 ```text
 pack base en-US Gregorian, Rust ns, K ns
-10173504,1110397
-9793864,781133
-9250328,911278
-9506192,6408942
-9310928,784649
-9845491,690226
-9406773,758849
+13234139,1123046
+9868405,737126
+9312681,896416
+8972290,5984365
+8747433,728083
+15494332,5697714
+9760604,770147
 
-peak RSS KiB 73808
+peak RSS KiB 73272
 ```
