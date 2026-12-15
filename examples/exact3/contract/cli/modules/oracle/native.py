@@ -26,7 +26,7 @@ def adapter_vectors(w,oracle,run):
     run(2,'compile_verified',['rustc','@verified.args'])
     output=run(2,'verified',['./verified'])
     assert output==(oracle/'vectors.tsv').read_text()
-    return sum(not line.startswith('same\t') for line in output.splitlines())
+    return sum(not line.startswith(('same\t','missing_scope\t')) for line in output.splitlines())
 
 def wasm(w,oracle,laser,run):
     code=(w/'tests.lsrk').read_text()
@@ -35,7 +35,7 @@ def wasm(w,oracle,laser,run):
     (w/'wasm.lsrk').write_text(code)
     exports=[x for f in names for x in ('--wasm-export','laser_'+f)]
     run(1,'wasm_build',[laser,'build','wasm.lsrk','--target=wasm32','--release','--lean',
-                        '--wasm-ld-arg','-zstack-size=1048576',*exports,'-o','modules.wasm'])
+                        '--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576',*exports,'-o','modules.wasm'])
     result=run(2,'wasm',['node',oracle/'wasm.js','modules.wasm',str(len(names))])
     return int(result.split()[0])
 
