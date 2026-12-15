@@ -160,3 +160,224 @@ pub fn test_pw_close_order() -> bool:
 		if pw_wake(state: 2,pumped: end)!=2: return false
 	if pw_wake(state: 0,pumped: false)!=1 or pw_wake(state: 1,pumped: true)!=0: return false
 	return pw_discarded(held: 3,waiting: 4)==7
+
+fn pw_failure_case(row: Slice[u64]) -> bool:
+	let why=as_u32(row[0])
+	if pw_passing(why)!=(row[1]!=0): return false
+	if pw_lost(why)!=(row[2]!=0): return false
+	return pw_port(why)==as_u32(row[3])
+
+fn pw_post_case(row: Slice[u64]) -> bool:
+	var s: FixedArray[u64,24]=fixed_new()
+	for i in 0..<9: s[i]=row[i]
+	if as_u64(pw_count(s.as_slice()))!=row[9]: return false
+	let rc=pw_post(edit s: s.as_mut_slice(),tag: as_u32(row[10]),limit: row[11])
+	if as_u64(rc)!=row[12]: return false
+	for j in 0..<9:
+		if s[j]!=row[13+j]: return false
+	return as_u64(pw_count(s.as_slice()))==row[22]
+
+fn pw_step_case(row: Slice[u64]) -> bool:
+	var s: FixedArray[u64,24]=fixed_new()
+	for i in 0..<18: s[i]=row[i]
+	if as_u64(pw_count(s.as_slice()))!=row[9]: return false
+	var action=pw_step(edit s: s.as_mut_slice())
+	let count=as_u32(row[18])
+	var reply: u32=0
+	for j in 0..<count:
+		let at=19+j*3
+		let event=as_u32(row[at])
+		let why=as_u32(row[at+1])
+		let value=row[at+2]
+		if event!=action and not (event==11 and action==5): return false
+		reply=why
+		if action==5 or not pw_is_served(s.as_slice()):
+			action=pw_origin(edit s: s.as_mut_slice(),event: action,why:,more: value!=0 or (event==10 and why!=0))
+		else:
+			if event==12 and why==0:
+				let opened=pw_reopen(edit s: s.as_mut_slice(),event: 1)
+			if why!=0:
+				if event==13 or event==14:
+					reply=pw_port(why)
+					if reply==7: reply=12
+				if event==17 or event==18: reply=100+why
+			action=pw_served(edit s: s.as_mut_slice(),event:,why:,seq: value)
+	if action==13 or action==14:
+		// The outstanding operation failed its name or cut check before IO.
+		if action==13: action=pw_checked(tag: 0,names: false,low: true)
+		else: action=pw_checked(tag: 2,names: true,low: false)
+	if row[37]==0:
+		if row[38]!=s[18]: return false
+		if action==9 or action==27: reply=3
+		else if action==21: reply=11
+		else if action==22: reply=14
+		else if action==23 or action==24: reply=109
+		else if action==25: reply=1
+		else if action==26: reply=2
+		else if action==28: reply=15
+		else if action==29: reply=12
+		else if action==30: reply=13
+		else if action!=0: return false
+		if as_u64(reply)!=row[39]: return false
+		if reply>=100: reply=reply-100
+		let done=pw_finish(edit s: s.as_mut_slice(),success: reply==0,failure: reply)
+	else if as_u64(action)!=row[37]: return false
+	for k in 0..<18:
+		if k==9:
+			if as_u64(pw_count(s.as_slice()))!=row[49]: return false
+		else if k==12 and s[11]==0: continue
+		else if s[k]!=row[40+k]: return false
+	return true
+
+@export_abi
+pub fn test_pw_wire() -> bool:
+	let empty=b"\xe3\xb0\xc4\x42\x98\xfc\x1c\x14\x9a\xfb\xf4\xc8\x99\x6f\xb9\x24\x27\xae\x41\xe4\x64\x9b\x93\x4c\xa4\x95\x99\x1b\x78\x52\xb8\x55"
+	return pw_rows(wire: b"",digest: empty)==2 and pw_rows(wire: b"a",digest: empty)==1
+
+@export_abi
+pub fn test_pw_reconciliation() -> bool:
+	var s: FixedArray[u64,24]=fixed_new()
+	let begin=pw_launch(edit s: s.as_mut_slice(),epoch: 8,served: false)
+	if begin!=0 or pw_writer_epoch(s.as_slice())!=8 or pw_fenced(s.as_slice()) or pw_is_served(s.as_slice()): return false
+	if pw_close(edit s: s.as_mut_slice())==false or pw_close(edit s: s.as_mut_slice()): return false
+	if not pw_confirm(10) or pw_confirm(2): return false
+	for i in 0..<4:
+		if pw_settle(edit s: s.as_mut_slice(),event: 0,before: 1,head: 0,same: false,ours: false)!=1: return false
+		if pw_reopen(edit s: s.as_mut_slice(),event: 0)!=1 or not pw_fenced(s.as_slice()): return false
+		s[3]=1
+		if pw_reopen(edit s: s.as_mut_slice(),event: 1)!=2 or not pw_fenced(s.as_slice()): return false
+		if pw_reopen(edit s: s.as_mut_slice(),event: 2)!=0 or pw_fenced(s.as_slice()): return false
+		if i==0:
+			if pw_settle(edit s: s.as_mut_slice(),event: 2,before: 7,head: 7,same: true,ours: false)!=2: return false
+		if i==1:
+			if pw_settle(edit s: s.as_mut_slice(),event: 2,before: 7,head: 8,same: false,ours: true)!=3: return false
+			if pw_settle(edit s: s.as_mut_slice(),event: 3,before: 7,head: 8,same: false,ours: true)!=4: return false
+		if i==2:
+			if pw_settle(edit s: s.as_mut_slice(),event: 2,before: 7,head: 9,same: false,ours: true)!=0: return false
+			if not pw_fenced(s.as_slice()): return false
+		if i==3:
+			if pw_settle(edit s: s.as_mut_slice(),event: 4,before: 7,head: 8,same: false,ours: true)!=1: return false
+			if pw_settle(edit s: s.as_mut_slice(),event: 4,before: 7,head: 8,same: false,ours: true)!=0: return false
+			if not pw_fenced(s.as_slice()): return false
+	s[8]=1
+	if pw_settle(edit s: s.as_mut_slice(),event: 2,before: 18446744073709551615,head: 0,same: false,ours: true)!=0: return false
+	if pw_settle(edit s: s.as_mut_slice(),event: 2,before: 3,head: 4,same: false,ours: false)!=0: return false
+	return pw_fenced(s.as_slice())
+
+@export_abi
+pub fn test_pw_authority() -> bool:
+	if pw_select(paged: true,result: 0)!=3 or pw_select(paged: false,result: 0)!=0: return false
+	if pw_select(paged: false,result: 1)!=1 or pw_select(paged: false,result: 2)!=2: return false
+	if pw_prepare(served: true,paged: false,nonempty: false)!=2 or pw_prepare(served: true,paged: true,nonempty: true)!=3: return false
+	if pw_prepare(served: false,paged: false,nonempty: true)!=1 or pw_prepare(served: false,paged: false,nonempty: false)!=0: return false
+	if pw_admission(opened: true,decision: 1)!=1 or pw_admission(opened: true,decision: 2)!=0: return false
+	if pw_admission(opened: false,decision: 1)!=0 or pw_admission(opened: false,decision: 2)!=2: return false
+	if pw_admission(opened: false,decision: 0)!=0 or pw_admission(opened: true,decision: 0)!=0: return false
+	if pw_open_error(kind: 1,why: 0)!=1 or pw_open_error(kind: 2,why: 0)!=2: return false
+	if pw_open_error(kind: 3,why: 1)!=3 or pw_open_error(kind: 3,why: 5)!=3 or pw_open_error(kind: 3,why: 6)!=3: return false
+	if pw_open_error(kind: 3,why: 7)!=4 or pw_open_error(kind: 4,why: 1)!=4: return false
+	if pw_lease(opened: true,viewed: false,closed: false)!=1 or pw_lease(opened: true,viewed: true,closed: false)!=2: return false
+	if pw_lease(opened: true,viewed: true,closed: true)!=3 or pw_lease(opened: false,viewed: false,closed: false)!=0: return false
+	if pw_grant(begun: true,repeated: true)!=2 or pw_grant(begun: true,repeated: false)!=1 or pw_grant(begun: false,repeated: false)!=0: return false
+	return pw_retired()==1 and pw_window(0)==0 and pw_window(256)==256 and pw_window(4294967296)==4294967295
+
+@export_abi
+pub fn test_pw_rank_order() -> bool:
+	var rank: FixedArray[u64,2]=fixed_new()
+	if pw_rank(edit rank: rank.as_mut_slice(),unsigned_value: false,position: 1): return false
+	if not pw_rank(edit rank: rank.as_mut_slice(),unsigned_value: true,position: 0): return false
+	if not pw_rank(edit rank: rank.as_mut_slice(),unsigned_value: true,position: 5): return false
+	if pw_rank(edit rank: rank.as_mut_slice(),unsigned_value: true,position: 5): return false
+	if pw_rank(edit rank: rank.as_mut_slice(),unsigned_value: true,position: 4): return false
+	var fields: FixedArray[u32,3]=fixed_new()
+	var keys: FixedArray[u32,1]=fixed_new()
+	fields[1]=7
+	fields[2]=9
+	if not pw_source(ids: fields.as_slice(),target: 9) or pw_source(ids: fields.as_slice(),target: 1): return false
+	if pw_ranked_slot(order_count: 1,field: 7,primary: keys.as_slice(),fields: fields.as_slice())!=1: return false
+	if pw_ranked_slot(order_count: 0,field: 7,primary: keys.as_slice(),fields: fields.as_slice())!=4294967295: return false
+	if pw_ranked_slot(order_count: 1,field: 0,primary: keys.as_slice(),fields: fields.as_slice())!=4294967295: return false
+	return pw_ranked_slot(order_count: 1,field: 3,primary: keys.as_slice(),fields: fields.as_slice())==4294967295
+
+@export_abi
+pub fn test_pw_overlap() -> bool:
+	var s: FixedArray[u64,24]=fixed_new()
+	let init=pw_launch(edit s: s.as_mut_slice(),epoch: 4,served: true)
+	if s[10]!=1 or not pw_is_served(s.as_slice()): return false
+	if pw_post(edit s: s.as_mut_slice(),tag: 4,limit: 0)!=7: return false
+	if pw_post(edit s: s.as_mut_slice(),tag: 2,limit: 257)!=6: return false
+	if pw_post(edit s: s.as_mut_slice(),tag: 2,limit: 256)!=0: return false
+	if pw_post(edit s: s.as_mut_slice(),tag: 2,limit: 1)!=1: return false
+	if pw_post(edit s: s.as_mut_slice(),tag: 0,limit: 0)!=0: return false
+	if pw_post(edit s: s.as_mut_slice(),tag: 0,limit: 0)!=2: return false
+	if pw_post(edit s: s.as_mut_slice(),tag: 3,limit: 0)!=0 or s[7]!=1: return false
+	s[16]=9
+	if pw_post(edit s: s.as_mut_slice(),tag: 1,limit: 0)!=2: return false
+	if s[16]!=9 or s[7]!=1: return false
+	if pw_count(s.as_slice())!=3: return false
+	if pw_take(edit slots: s.as_mut_slice(),passed: false)!=0: return false
+	if pw_take(edit slots: s.as_mut_slice(),passed: false)!=2: return false
+	if pw_take(edit slots: s.as_mut_slice(),passed: false)!=3: return false
+	if pw_take(edit slots: s.as_mut_slice(),passed: false)!=5: return false
+	return pw_idle(true)==2 and pw_idle(false)==4
+
+fn pw_render(code: u32, arg: u64, expected: Slice[u8]) -> bool:
+	var buf: FixedArray[u8,160]=fixed_new()
+	let n=pw_message(code:,arg:,edit dst: buf.as_mut_slice())
+	if n!=expected.len: return false
+	for i in 0..<n:
+		if expected[i]!=buf[i]: return false
+	return true
+
+@export_abi
+pub fn test_pw_display() -> bool:
+	var short: FixedArray[u8,159]=fixed_new()
+	if pw_message(code: 1,arg: 1,edit dst: short.as_mut_slice())!=0: return false
+	if not pw_render(code: 1,arg: 18446744073709551615,expected: b"a read asks for 18446744073709551615 rows; ask for 256 at most"): return false
+	if not pw_render(code: 2,arg: 0,expected: b"one of this kind is unanswered; post after its answer"): return false
+	if not pw_render(code: 3,arg: 0,expected: b"the writer is not running; post after its launch"): return false
+	if not pw_render(code: 4,arg: 0,expected: b"migrate the collection before changing its declaration or switching between flat and paged writes"): return false
+	if not pw_render(code: 5,arg: 0,expected: b"migrate source 0 before changing its paged ownership"): return false
+	if not pw_render(code: 6,arg: 0,expected: b"select a collection served by a source"): return false
+	if not pw_render(code: 7,arg: 0,expected: b"retry with the committed page rows"): return false
+	return pw_render(code: 8,arg: 0,expected: b"use a store directory that honors the launch admission result")
+
+@export_abi
+pub fn test_pw_lifecycle() -> bool:
+	for i in 0..<5:
+		var q: FixedArray[u32,18]=fixed_new()
+		if pw_ended(q.as_slice()) or pw_stopping(q.as_slice()) or pw_closing(q.as_slice())!=0: return false
+		if not pw_online(edit q: q.as_mut_slice()) or q[12]!=1: return false
+		if i==0:
+			if pw_terminate(edit q: q.as_mut_slice())!=2: return false
+		else:
+			q[0]=1
+			q[1]=2
+			let action=pw_cancel(edit q: q.as_mut_slice(),event: i)
+			if action!=5 or not pw_stopping(q.as_slice()) or q[17]!=1: return false
+			if pw_online(edit q: q.as_mut_slice()): return false
+			let owner=pw_closing(q.as_slice())
+			if i==2:
+				if owner!=2: return false
+			else if i==4:
+				if owner!=0: return false
+			else if owner!=1: return false
+			if owner!=0:
+				if pw_cancel(edit q: q.as_mut_slice(),event: 1)!=2: return false
+				for j in 0..<2:
+					if pw_cancel(edit q: q.as_mut_slice(),event: 2)!=1: return false
+				if pw_cancel(edit q: q.as_mut_slice(),event: 3)!=5 or q[17]!=1: return false
+				if pw_observers(edit q: q.as_mut_slice())!=2: return false
+			if pw_observers(edit q: q.as_mut_slice())!=0: return false
+			let notify=pw_terminate(edit q: q.as_mut_slice())
+			if (notify==1)!=(i==2): return false
+		if not pw_ended(q.as_slice()) or q[12]!=0: return false
+		if pw_cancel(edit q: q.as_mut_slice(),event: 2)!=0: return false
+	for j in 0..<8:
+		let action=pw_handoff(stopped: j>=4,available: j%4>=2,accepted: j%2==1)
+		if j>=4:
+			if action!=0: return false
+		else if j==3:
+			if action!=2: return false
+		else if action!=1: return false
+	return true

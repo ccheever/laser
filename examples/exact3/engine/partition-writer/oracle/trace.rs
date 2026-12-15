@@ -63,3 +63,11 @@ fn all_kinds(){
         }
     }
 }
+impl<'a,D:StoreDirectory,C> Writer<'a,D,C>{
+    fn full(&self)->Vec<u64>{
+        let mut v=self.snap().to_vec();
+        let data=self.served.as_ref().map(|p|p.snapshot()).unwrap_or_default();
+        v.extend(data);
+        v
+    }
+}

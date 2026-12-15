@@ -34,7 +34,8 @@ pub fn test_pw_{group}_{pos}() -> bool:
 '''
     return result
 
-source='\n'.join(P(f).read_text() for f in P('order').read_text().split())
+from join import source as joined
+source=joined()
 lib=base/'writer.lsrk'
 lib.write_text(source)
 abi=base/'abi'
@@ -49,7 +50,7 @@ if mode=='full':commands.append(observe())
 if mode=='captured':commands.append('cargo test --locked --offline -p exact-partition-writer --lib -- --test-threads=2')
 counts={}
 replay=P('oracle/replay.lsrk').read_text()
-for group in ['load','admit','door','queue']:
+for group in ['load','admit','door','queue','post','step','failure']:
     path=P(f'oracle/{group}.jsonl')
     if mode in ('full','captured'):assert path.read_text()==vectors(group),group
     rows=list(map(json.loads,path.read_text().splitlines()))

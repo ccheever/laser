@@ -10,7 +10,7 @@ capture=base/'capture'
 def reset():
     if not overlay.exists():
         shutil.copytree(tree,overlay,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
-    if crate.exists(): shutil.rmtree(crate)
+    (crate/'build.rs').unlink(missing_ok=True)
     shutil.copytree(tree/'engine/partition-writer',crate,dirs_exist_ok=True)
 
 def observe():
@@ -27,6 +27,8 @@ def observe():
         code=path.read_text()
         for method in methods:code=code.replace('fn '+method+'(&mut self', 'fn original_'+method+'(&mut self',1)
         path.write_text(code+'\n'+P(f'oracle/{harness}.rs').read_text())
+    from instrument import instrument
+    instrument(crate/'src')
     os.environ['PW_CAPTURE']=str(capture)
     cmd='cargo test --locked --offline -p exact-partition-writer --lib -- --test-threads=2'
     with (base/'stock.log').open('w') as log:
