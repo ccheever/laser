@@ -120,7 +120,11 @@ sample covers 40 changes in each of 12 files and all 23 candidates in
 tier2.lsrk. It does not establish exhaustive mutation coverage.
 The per-change evidence is in [mutation-sample.tsv](mutation-sample.tsv).
 The [survivor ledger](mutation-survivors.tsv) gives the reasoning for
-changes with indistinguishable published results.
+changes with indistinguishable published results. Of 503 changes,
+498 were refused and five survived. Three involve decimal output or
+the failure sentinel, one repeats a length guard and one repeats an
+unchanged readiness pass. The latter can increase work on cycles.
+The ledger checks output equivalence, with no timing claim.
 
 [Limit] The direct dependent is exact-engine-origin. Other candidates
 failed on the stock tree as detailed in [BLOCKERS.md](BLOCKERS.md).
@@ -150,6 +154,7 @@ predicate execution.
 same checksum over 65,536 IDs. Eleven pairs had medians of 34,584 ns
 for Rust and 67,666 ns for K. The median paired difference was 33,083 ns
 and combined peak RSS was 2,048,000 bytes.
+
 [Observed] The [Update 3 run](baseline.update3.txt) measured 33,541 ns
 for Rust and 65,625 ns for K at the median of 11 pairs, with a median
 paired difference of 31,958 ns. Both predicates found six hits per scan.
