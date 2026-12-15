@@ -239,7 +239,15 @@ fn main() {
     // Replace part of a moved span before the base is monotone again.
     r.step(&[], &[replace(1, 2, 403, 2)]);
     r.step(&[], &[shift(31, 2, 0)]);
-    save("moves", r.data.clone());
+    // Finish the permutation on a fork. The replacement above must
+    // survive after the monotone origin map becomes the live spans.
+    let mut undo = Replay {
+        p: r.p.clone(),
+        original: r.original.clone(),
+        data: r.data.clone(),
+    };
+    undo.step(&[], &[shift(8, 3, 2), shift(0, 16, 16)]);
+    save("moves", undo.data);
     let mut seed = 0x9abc7654u32;
     let mut roll = |n| {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);

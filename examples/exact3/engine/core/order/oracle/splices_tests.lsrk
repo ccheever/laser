@@ -97,7 +97,7 @@ fn core_order_splices(data: Slice[u8]) -> bool:
 
 fn core_order_moves(data: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	return core_order_trace(data:, expected: 13)
+	return core_order_trace(data:, expected: 14)
 
 fn core_order_trace(data: Slice[u8], expected: u32) -> bool:
 	facets no_gc, fuel

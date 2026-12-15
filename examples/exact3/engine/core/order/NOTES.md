@@ -25,8 +25,8 @@ Origin monotonicity detects when a permutation has been undone.
 
 The 110 turns compare the pinned private Rust keeps method including
 its comparison count, every current and previous child, head,
-encoded size and each D2 splice. The shorter first 13 turns supply
-the focused mutation replay. The budget test covers refusal during
+encoded size and each D2 splice. The first 13 turns plus a fork that
+restores monotonicity supply the focused mutation replay. The budget test covers refusal during
 path construction, retry, and publication to a short output arena.
 
 # Counted order
@@ -59,7 +59,7 @@ second 14-step trace checks refusal priority at the width limit.
 core_order_contribution projects a successful edit into an optional
 replacement or move using the caller's child span. Hidden children
 produce no edit. The allocation boundary is described in the parent
-research notes. The native oracle includes 486 lines of Rust and
+research notes. The native oracle includes 494 lines of Rust and
 28 lines of Python. The scratch overlay adds 59 lines of setup.
 
 Save core_order_reserved before preparing edits. After dropping an
