@@ -556,3 +556,12 @@ ses_verify_take and ses_verify_return from shared/verifier.lsrk.
 Preserve Some(0) with the presence bits. Check the absent verifier
 before the app. Launch only after the stage write succeeds. Give the
 registered verifier the app and bounds without any session checkpoint.
+
+## jobs
+
+For Worker.open in handles.rs use SesOpenWorker, ses_open_new,
+ses_open_stage and ses_open_return from shared/open_worker.lsrk.
+Use the stage write result before issuing an open. Keep the task
+through the completion. For a panic pass the checkpoint to the
+diagnostic builder. The host still performs the thread operation,
+panic capture and message send.

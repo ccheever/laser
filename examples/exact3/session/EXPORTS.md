@@ -287,3 +287,11 @@ verdict) from `shared/verifier.lsrk`. ses_verify_call stores the walk
 bounds. Bits 0 and 1 retain depth and states presence. ses_verify_take
 returns a registered verifier, -1 if unavailable or -2 for a missing
 app. ses_verify_return records the unique verdict.
+
+## Open workers
+
+Import SesOpenWorker(task, host, url, directory, state, outcome) from
+`shared/open_worker.lsrk`. ses_open_new retains a detached task.
+ses_open_stage selects readoption (1) or launch (2). ses_open_return
+chooses a completed verdict (3) or panic recovery at a checkpoint (4).
+Zero rejects a repeated or incomplete event.
