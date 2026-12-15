@@ -74,3 +74,27 @@ fn kin_check_case(data: Slice[u8], planar, present, parent, transform: bool) -> 
 	var motion=gm_v3_zero()
 	motion.x=kin_value(data:, i: 9)
 	return kin_refusal(c:, motion:, present:, parent:, transform:)
+
+fn kin_placement_vector(bytes: Slice[u8]) -> bool:
+	let p=kin_body_placement(translation: GMV3(x: f32_from_bits(bytes.read_u32_le(0)), y: f32_from_bits(bytes.read_u32_le(4)), z: f32_from_bits(bytes.read_u32_le(8))))
+	return f32_to_bits(p.t.x)==bytes.read_u32_le(0) and f32_to_bits(p.t.y)==bytes.read_u32_le(4) and f32_to_bits(p.t.z)==bytes.read_u32_le(8) and f32_to_bits(p.q.x)==bytes.read_u32_le(12) and f32_to_bits(p.q.y)==bytes.read_u32_le(16) and f32_to_bits(p.q.z)==bytes.read_u32_le(20) and f32_to_bits(p.q.w)==bytes.read_u32_le(24) and f32_to_bits(p.s.x)==bytes.read_u32_le(28) and f32_to_bits(p.s.y)==bytes.read_u32_le(32) and f32_to_bits(p.s.z)==bytes.read_u32_le(36)
+
+fn kin_print_vector(script, world: u64, expected: Slice[u8]) -> bool:
+	let start=kin_script(phase: 0, script: 0, world: 0)
+	let step=kin_script(phase: start.request, script: 0, world: 0)
+	let done=kin_script(phase: step.request, script:, world:)
+	if start.argument!=7 or step.argument!=600 or done.request!=3: return false
+	var bytes: FixedArray[u8, 19]=fixed_new()
+	if kin_print(value: done.argument, edit dst: bytes.as_mut_slice())!=expected.len: return false
+	for i in 0..<expected.len:
+		if bytes.at(i)!=expected.at(i): return false
+	return true
+
+fn kin_bench_vector(i, x, y, z, median_hi: u32) -> bool:
+	let tile=kin_bench_setup(i)
+	if f32_to_bits(tile.origin.x)!=x or f32_to_bits(tile.vector.y)!=y or f32_to_bits(tile.origin.z)!=z: return false
+	var samples: FixedArray[u64, 30]=fixed_new()
+	var r=KinRun(action: 0, batch: 0, index: 0, op: 0)
+	for j in 0..<3061:
+		r=kin_run(prev: r, seconds: u32_to_f64(30-r.batch), edit samples: samples.as_mut_slice())
+	return r.action==4 and as_u32(f64_to_bits(kin_median(samples.as_slice()))>>32)==median_hi

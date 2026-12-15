@@ -17,7 +17,7 @@ fn decode(p:u32)->u64 {
     }
 }
 fn main(){
-    more();frame_vectors();owners();errors();
+    more();frame_vectors();owners();errors();predicate();audit_vectors();
     let mut seed=71u32;
     for x in [0,1,2,10,11,12,255,256,65535,MAX_OBJECT_ID,MAX_OBJECT_ID+1,0xff000000,0x80000001,u32::MAX]
         .into_iter().chain((0..16).map(|_|{seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);seed})) {
@@ -140,5 +140,41 @@ fn errors(){
         let scene=IdScene{width:1,height:1,items:vec![item]};
         let Err(IdError::InvalidGeometry(msg))=scene.validate() else {panic!()};
         println!("idp_message_vector(code: {code}, expected: b\"{msg}\")");
+    }
+}
+
+fn predicate(){
+    use std::cell::Cell;
+    for accept in [0,1,2,3] {
+        let mut t=ProducerIdTable::new();
+        t.reserve_producer("œ",4,3).unwrap();
+        for i in 1..=3 {t.register("œ",Owner::Entity(entity(i)),i==2).unwrap();}
+        let Err(IdError::RangeExhausted{producer})=t.register("œ",Owner::Entity(entity(4)),true) else {panic!()};
+        let calls=Cell::new(0);
+        let matched=t.has_translucent(|o|{calls.set(calls.get()+1);*o==Owner::Entity(entity(accept))});
+        println!("idp_predicate_case(accept: {accept}, calls: {}, size: {}, matched: {matched})",calls.get(),producer.len());
+    }
+}
+
+fn audit_vectors(){
+    let (vertices,indices)=quad(-1.0,-1.0,1.0,1.0,0.5);
+    let mut t=ProducerIdTable::new();
+    t.reserve_producer("a",1,2).unwrap();
+    for i in 1..=2 {t.register("a",Owner::Entity(entity(i)),true).unwrap();}
+    for empty in [false,true] {
+        let item=IdDrawItem{id:1,mvp:IDENTITY,vertices:vertices.clone(),indices:if empty {vec![]}else{indices.clone()},alpha_mask:None};
+        let scene=IdScene{width:2,height:2,items:vec![item]};
+        for id in [0,1,2] {
+            let p=if id==0 {[0;4]} else {encode_id(id).unwrap()};
+            let front=IdBuffer::from_rgba8(2,2,p.repeat(4)).unwrap();
+            let v=audit_geometry_visibility(&scene,&front,&t,OwnerRef::Entity(entity(1))).unwrap();
+            let (tag,total)=match v {
+                ExactVisibility::OffScreen=>(1,0),
+                ExactVisibility::Visible{total_pixels,..}=>(2,total_pixels),
+                ExactVisibility::OccludedBy{..}=>(4,if empty {0}else{4}),
+                _=>unreachable!()
+            };
+            println!("idp_audit_vector(slot: {id}, empty: {empty}, tag: {tag}, total: {total})");
+        }
     }
 }

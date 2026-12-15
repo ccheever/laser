@@ -44,6 +44,16 @@ idp_message_vector(code: 5, expected: b"vertex coordinates must be finite")
 idp_message_vector(code: 6, expected: b"MVP matrix entries must be finite")
 idp_message_vector(code: 7, expected: b"alpha mask dimensions must be positive")
 idp_message_vector(code: 9, expected: b"alpha mask byte length mismatch")
+idp_predicate_case(accept: 0, calls: 2, size: 2, matched: false)
+idp_predicate_case(accept: 1, calls: 1, size: 2, matched: true)
+idp_predicate_case(accept: 2, calls: 2, size: 2, matched: false)
+idp_predicate_case(accept: 3, calls: 2, size: 2, matched: true)
+idp_audit_vector(slot: 0, empty: false, tag: 4, total: 4)
+idp_audit_vector(slot: 1, empty: false, tag: 2, total: 4)
+idp_audit_vector(slot: 2, empty: false, tag: 4, total: 4)
+idp_audit_vector(slot: 0, empty: true, tag: 1, total: 0)
+idp_audit_vector(slot: 1, empty: true, tag: 1, total: 0)
+idp_audit_vector(slot: 2, empty: true, tag: 1, total: 0)
 idp_encode_id(0)==4294967296
 idp_decode_id(0)==0
 idp_encode_id(1)==4278190081

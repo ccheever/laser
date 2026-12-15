@@ -7,3 +7,7 @@ const result = new Uint32Array(w.memory.buffer, base, 1);
 result[0]=0xffffffff;
 assert.equal(w.laser_run_vectors(base),0);
 assert.equal(result[0],0);
+const vector=readFileSync('oracle/vectors.txt','utf8').match(/kinematic_digest\(script: (\d+), world: (\d+)\)==(\d+)/);
+const [script,world,expected]=vector.slice(1).map(BigInt);
+assert.equal(w.laser_kinematic_digest(script,world,base),0);
+assert.equal(new BigUint64Array(w.memory.buffer,base,1)[0],expected);

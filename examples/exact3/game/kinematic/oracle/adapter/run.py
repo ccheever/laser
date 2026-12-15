@@ -43,9 +43,9 @@ std::thread_local! { static ENTERED: std::cell::Cell<bool> = const {std::cell::C
 }
 """
 for fn,args,ret in re.findall(r'^pub fn (\w+)\(([^)]*)\) -> (Result<[^\n]+>) \{', (ffi/'port.rs').read_text(),re.M):
-    if not fn.startswith(('idp_','kin_','ply_','game_music_')): continue
+    if not fn.startswith(('idp_','kin_','kinematic_','ply_','game_music_')): continue
     names=','.join(a.split(':')[0].strip() for a in args.split(',') if a)
-    wrapper+=f'pub fn {fn}({args})->{ret}{{let r=port::{fn}({names});if r.is_ok(){{entered();}}r}}\n'
+    wrapper+=f'pub fn {fn}({args})->{ret}{{let r=port::{fn}({names});if r.is_ok(){{entered();static SEEN:std::sync::atomic::AtomicBool=std::sync::atomic::AtomicBool::new(false);if !SEEN.swap(true,std::sync::atomic::Ordering::Relaxed){{eprintln!("K_BODY[{fn}]");}}}}r}}\n'
 (ffi/'lib.rs').write_text(wrapper)
 run('ar','rcs',ffi/'liblaser_port.a',s/'port.o')
 (ffi/'build.rs').write_text('fn main(){println!("cargo:rerun-if-changed=liblaser_port.a");println!("cargo:rustc-link-search=native={}",env!("CARGO_MANIFEST_DIR"));println!("cargo:rustc-link-lib=static=laser_port");}')
@@ -78,14 +78,37 @@ for package in [pkg,dependent]:
     assert counts and sum(int(a) for a,b in counts)
     visited=sorted(set(re.findall(r'K_ENTER\[([^\]]+)\]',result)))
     assert visited, (package,'no K calls observed')
-    results[package]=dict(k_threads=visited,command=' '.join(cmd),passed=sum(int(a) for a,b in counts),ignored=sum(int(b) for a,b in counts))
+    bodies=sorted(set(re.findall(r'K_BODY\[(\w+)\]',result)))
+    assert bodies
+    results[package]=dict(k_bodies=bodies,k_threads=visited,command=' '.join(cmd),passed=sum(int(a) for a,b in counts),ignored=sum(int(b) for a,b in counts))
 # Match the public test inventory to the trace, including submodules.
 tests={}
-for f in sorted((base/'tests').rglob('*.rs')):
+for f in [base/'src/character/placement.rs',*sorted((base/'tests').rglob('*.rs'))]:
+    assert f.read_bytes()==(target/f.relative_to(base)).read_bytes()
     cases=re.findall(r'#\[test\]\s*(?:#\[[^\n]+\]\s*)*fn (\w+)',f.read_text())
     names=results[pkg]['k_threads']
     if cases:
         tests[str(f.relative_to(base))]=dict(cases=len(cases),unobserved=[c for c in cases if not any(n.split('::')[-1]==c for n in names)])
 assert not any(row['unobserved'] for row in tests.values()), tests
 results['test_files']=tests
+cmd=['cargo','run','--offline','--locked','-p','exact-game-'+pkg,'--example','kinematic_digest']
+native=run(*cmd,cwd=game)
+expected=int(re.search(r'kin_digest\(script: \d+, world: \d+\)==(\d+)',Path('oracle/vectors.txt').read_text())[1])
+assert native.startswith(f'{expected:#018x}\n'),native[:500]
+assert 'K_BODY[kin_print]' in native and 'K_BODY[kin_script]' in native
+results['examples']={'kinematic_digest':dict(command=' '.join(cmd),value=expected)}
+import ctypes,sys
+cmd=['cargo','build','--offline','--locked','-p','exact-game-'+pkg,'--example','kinematic_digest_wasm']
+run(*cmd,cwd=game)
+suffix='dylib' if sys.platform=='darwin' else 'so'
+module=ctypes.CDLL(str(Path(os.environ['CARGO_TARGET_DIR'])/'debug/examples'/('libkinematic_digest_wasm.'+suffix)))
+module.kinematic_digest.restype=ctypes.c_uint64
+assert module.kinematic_digest()==expected
+results['examples']['kinematic_digest_wasm']=dict(command=' '.join(cmd),native_export=expected)
+cmd=['cargo','run','--offline','--locked','-p','exact-game-'+pkg,'--example','kinematic_bench']
+bench=run(*cmd,cwd=game)
+assert re.findall(r'^(raycast|sweep|walk) +[0-9.]+ µs',bench,re.M)==['raycast','sweep','walk']
+for fn in ['kin_run','kin_bench_setup','kin_bench_query','kin_median']:
+    assert f'K_BODY[{fn}]' in bench
+results['examples']['kinematic_bench']=dict(command=' '.join(cmd),operations=9000)
 print(json.dumps(results))

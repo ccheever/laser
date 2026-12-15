@@ -28,7 +28,16 @@ kin_flat_course(n: 10, x: 1065353217, y: 1065437102)
 kin_flat_course(n: 20, x: 1073741825, y: 1065437102)
 kin_flat_course(n: 50, x: 1084227579, y: 1065437102)
 kin_sensors(expected: b"\x00\x01\x02\x03\x04\x05", again: 0)
+kin_print_vector(script: 17304985434366681886, world: 7673856958234486092, expected: b"\x30\x78\x39\x66\x62\x34\x32\x36\x39\x36\x38\x39\x32\x38\x35\x33\x39\x61\x0a")
+kinematic_digest(script: 17304985434366681886, world: 7673856958234486092)==11507865375826531226
 kin_digest(script: 17304985434366681886, world: 7673856958234486092)==11507865375826531226
+kin_placement_vector(b"\x00\x00\x00\x40\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x80\x3f\x00\x00\x80\x3f\x00\x00\x80\x3f\x00\x00\x80\x3f")
+kin_bench_vector(i: 0, x: 3271360512, y: 1056964608, z: 3271360512, median_hi: 1090750464)
+kin_bench_vector(i: 6, x: 3270574080, y: 1058977874, z: 3271360512, median_hi: 1090750464)
+kin_bench_vector(i: 7, x: 3270443008, y: 1056964608, z: 3271360512, median_hi: 1090750464)
+kin_bench_vector(i: 252, x: 1123745792, y: 1056964608, z: 3271360512, median_hi: 1090750464)
+kin_bench_vector(i: 253, x: 3271360512, y: 1057300152, z: 3271229440, median_hi: 1090750464)
+kin_bench_vector(i: 63999, x: 1122566144, y: 1058642330, z: 1123745792, median_hi: 1090750464)
 kin_pair_of(a: 0, b: 4294967296)==0
 kin_pair_of(a: 8589934592, b: 0)==0
 kin_pair_of(a: 1, b: 0)==0
