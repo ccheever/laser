@@ -1,0 +1,42 @@
+{
+  "scope": "tree",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "module_sha256": "d6585a2293185b5a7b7ea6ffc7ed39307280ed9fbe737c70169e079c8cac4b73",
+  "tests_sha256": "079b43f3892f00ee4d79081a23bb695ec797b26f4a602308a73f9cc83f4054b5",
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser verify joined.lsrk --lean --target=native64",
+        "laser build joined.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libtree.a",
+        "laser build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_state_of",
+        "node oracle/wasm.js"
+      ],
+      "sites": 1089,
+      "approved": 624,
+      "residual": 465,
+      "wasm_queries": 4
+    },
+    "2": {
+      "commands": [
+        "cargo test --offline --locked -p contract-syntax",
+        "cargo build --offline --locked --release -p contract-syntax",
+        "./vectors",
+        "cmp vectors.lsrk oracle/vectors.lsrk",
+        "laser test checks.lsrk",
+        "python3 oracle/mutations.py"
+      ],
+      "harvest_tests": 167,
+      "calls": 749,
+      "unique": 41,
+      "vectors": 77,
+      "parity_tests": 5,
+      "rejected": [
+        "part",
+        "state"
+      ]
+    }
+  }
+}
