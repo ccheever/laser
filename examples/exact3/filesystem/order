@@ -2,5 +2,6 @@ guard
 bytes
 codec
 json
+directory
 guard_tests
 tests

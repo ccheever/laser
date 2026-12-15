@@ -24,3 +24,10 @@ fs_sha and the codec test. Binding division and cast results before
 the loops cleared all three (253/478 sites approved). These checks
 do not establish codec correctness. The CLI comparison will cover
 larger buffers.
+
+[observed] Directory traversal and enumeration passed five tests
+including bounded selection and filtering. Lean approved 346/660
+sites. Linux directory records are parsed in K. The host still needs
+to supply descriptor effects. Replay keeps prior read bytes in a
+monotone byte loan. Shortening a reservation after a short read is
+safe only for its unused suffix.
