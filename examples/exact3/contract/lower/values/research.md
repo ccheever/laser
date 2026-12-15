@@ -32,12 +32,12 @@ is needed here.
 
 The scratch oracle adds observers to a copy of the pinned workspace.
 It keeps the original functions and includes the three original
-values/tests.rs cases. They issue five arm queries. A sixth query
-exercises a successful match binding. Comparisons include the offending
-span and actual visit count. The new capture also borrows the original
-overflow case sequence for order checks. The 2,880 rows cover 24
+values/tests.rs cases. They issue five arm queries. Three more
+cover a successful match binding, typed arms and lexical shadowing.
+Comparisons include the offending span and actual visit count. The new capture also borrows the original
+overflow case sequence for order checks. The 2,888 rows cover 24
 families. A dash denotes an empty byte string in a hex column.
-The 21 extra observations in oracle/bindings.txt check adapter
+The 22 extra observations in oracle/bindings.txt check adapter
 paths that can otherwise return the right default by accident.
 
 The stock suites run first against the replacement modules, with no
@@ -49,8 +49,9 @@ failing test. Some bindings are reached only by the additional probes.
 The two suite traces in evidence.json describe actual stock coverage.
 
 The generated native test uses a deterministic grammar with repetition.
-Each iteration checks 20 entries, including style admission on a rotation
-of 15 rows, prop admission on five props, and choice transforms. The
+Each iteration checks 23 entries, including style admission on a rotation
+of 15 rows, prop admission on five props, choice transforms, two ARIA
+helpers and constant templates. The
 separate optimized target-name comparison has its own seed. A million
 iterations per entry does not imply a million distinct values or full
 branch coverage. Generated Rust free functions are installed only after
@@ -73,7 +74,12 @@ orphans and widows. Added probes retain all original cases. The style probes cov
 property and an out-of-range diagnostic opcode. The private
 role test checks an empty edit even when the caller ignores its bytes.
 The seeded kmutate sample is three faults per source with seed 41.
-The one equivalent comparison has its proof in mutation-survivors.tsv.
+The wider default-seed sweep uses 40 faults per file. It compiles the
+mutated copy with the joined dependencies and runs a native main that
+requires success from each selected test. The driver follows references
+from tests to the file inside the selected vector families and includes
+the boundary tests. The unchanged copy must pass first. Reasons for
+equivalent changes appear in [the ledger](mutation-survivors.tsv).
 This is a sample of the mutation space. Bypass tests check that a
 binding matters, without proving every branch within it.
 
@@ -108,7 +114,7 @@ stock suite separately with `--ignored --test-threads=1`. All three
 passed. [Their log](oracle/operand-limits.log) is separate from the
 default suite counts. The joined parent module with 279 production
 sources verified with Lean at integration commit 0b618a2e6 and the
-local values changes. It certified 15,116 of 24,332 sites.
+local values changes. It certified 15,120 of 24,336 sites.
 
 ## Final counts
 

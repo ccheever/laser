@@ -272,6 +272,8 @@ pub fn test_cl_values_glass_limits() -> bool:
   var args: FixedArray[u64,5]=fixed_new()
   var plan: FixedArray[u64,5]=fixed_new()
   var dst: FixedArray[u8,256]=fixed_new()
+  // A stale third slot cannot supply the missing right operand.
+  plan[2]=0x200000001
   if cl_values_glass_group(kinds: b"\x07\x04", args: args.as_slice().take(2), text: b"", edit plan: plan.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
   args[2]=4
   args[3]=4
