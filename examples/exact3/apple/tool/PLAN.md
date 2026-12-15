@@ -1,0 +1,126 @@
+# Apple tool port
+
+The lead owns this directory's shared files and the controls group. Each
+other writer works only in the directory named in [GROUPS.tsv](GROUPS.tsv).
+It owns the implementation, oracle, adapter, coverage, evidence and notes
+for those paths. Keep one coverage row across the whole tree per assigned
+Rust file. The root coverage file holds the lead rows. The manifest is the
+inventory until each group lands. The 274 files total 117,666 physical
+lines. The unrelated nested fixture package in tests/canvas/resident/data
+and the externally included transport, canvas and calls_wire sources do
+not add rows.
+
+## Frozen interface
+
+[types.lsrk](types.lsrk) is the only shared declaration file.
+Its SHA-256 is `fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4`.
+Use a byte-identical sibling in scratch. Never copy and edit its definitions
+or import the same declaration twice under different identities. A new
+shared layout requires a lead change. Use private local records and checked
+constructors for invariants. Public records describe the exchange format
+and carry no authority to transfer a handle.
+
+* Each public record has fixed-width integer fields. A Rust bool uses u8
+  0 or 1. A logical sum uses tag and payload with zero-based tags listed
+  above the record, in source order. A payload is a checked index into the
+  corresponding variant store. Use 0xffffffff for absent indices, including
+  fieldless payloads. Tag zero is a real variant. Optional zero-length
+  text has a real span. Float fields carry raw u64 bits.
+* A non-scalar field is a u32 handle into its named child store. Strings
+  and paths use AtSpan rows into a job's byte arena. Validate UTF-8 on text
+  entry and keep OS paths as bytes until a display conversion. A list
+  handle names an AtSpan of ordered elements. Maps publish ordered key
+  and value rows where Rust used BTreeMap. Preserve original insertion
+  order elsewhere when observed. A range must fit by subtraction before
+  indexing. Indices and lengths are u32, byte charges and offsets u64.
+* Native imports can share these declarations by name. Use scalar and
+  slice signatures across files. For example a hook writer takes flags
+  and an exclusive byte window, returns i64 written or negative required
+  capacity, and never publishes on refusal. Job functions use the fields
+  of AtJob, AtRequest and AtCompletion in declaration order as u64 cells,
+  sign-extended for signed values. Status 0 means success. Other statuses
+  name a refusal, with progress and credit preserved in AtResult.
+* Join code that passes a record, arena, sum or owner between functions,
+  including plan row readers and their private constructors. In scratch,
+  place imports first, then one copy of each dependency's types and
+  functions in its declared order, then these types if used directly,
+  then group bodies in the order below, then tests. Omit an import only
+  for a definition already included in the join. Normalize indentation
+  only in scratch. Keep a group's source order in its directory. Prefix
+  entry points with at_, types with At and private names with at_GROUP_.
+  No join is needed for an imported AtControlHooks local or a slice call.
+
+## State and publication
+
+| K owner | State, publication and release |
+| --- | --- |
+| Command | Own argv, environment snapshots, working directory, output buffers, elapsed time, diagnostics and envelope until one result is returned. Child jobs keep the first refusal. Release all captures after the caller takes the envelope. |
+| Build | Own options, action, plan and manifest handles, scratch arenas, temporary products and a stack of leases. Lend read-only plan tables to selectors. Publish the product only after requested compile, link, audit, sign and identity checks. Unwind temporary paths and handles in reverse acquisition order. |
+| Selection and admission | Borrow validated plan rows. Own each ordered flag set, capture descriptor, drawer set, refusal list and site set until the build adopts it. No partial link choice after rejection. |
+| Swift and native package generation | The build owns headers, registry, source lists, module graph and Swift bytes. Each emitter has one exclusive append window. Compute sizes and reserve before each append. Publish only the written prefix, discard failed candidate buffers and release staging after compile. |
+| Catalogue and prebuilt host | Each preparation owns its inputs, digests, directory watch, lock and candidate. Recheck inputs while holding the lock. Publish by rename, retain already visible state on later failure, release watches, unpublished paths and locks once. |
+| Ordering and ledger | The validation job freezes bytes and ordered spans. A stage owns a distinct private path until release even after failure. A link-map job owns its names, address index and counters until the caller takes a checked ledger. |
+| Resident and origin | A publication retains the data app, manifest, selected origin and build record under its output lock. Validate a replacement separately. Swap only on success and drop the old snapshot when readers finish. Close the lease on final release. |
+| Simulator and interactive | The pool owns device leases. A simulator tracks only its created device, installed paths and adopted PIDs. An event stream owns its child and receive state. Drain or close on error and cancellation. Human selection borrows inventory and never adopts a pool device. |
+| Launch and measurement | One reading owns the round, arm, timestamps, ordered marks and budgets. Omit the warmup only from statistics. Release children and pipes before final publication. Keep a rejected reading distinct from a slower successful reading. |
+| Fixture runner | Each case owns a fresh job and observation log. Dispose its files, child and simulator leases. Retain the Rust assertions and describe the precise K inputs and outputs covered. |
+
+Follow the delivery and filesystem continuation convention. One pending
+request holds generation, sequence, operation, handle, argument span,
+offset, count and flags. Operation 0 terminates, 1 grows initialized storage
+without executing an effect, 2–20 use filesystem operations where applicable.
+Use 21 for spawn, 22 wait, 23 signal, 24 environment lookup, 25 time, 26
+random bytes and 27 process limits. The shim executes the requested primitive
+once. It returns the same identity, raw result, errno, acquired handle and
+byte span. K checks identity before advancing a cursor or spending credit.
+Retain bytes across suspension. K decides retries, short reads, deadlines,
+cleanup and cancellation. A trap discards unpublished state with unknown
+charge. Never repeat a committed host effect on restart.
+
+## Writer order and calls
+
+Read each row with its exact source and test paths in GROUPS.tsv.
+Prerequisites are implementation dependencies. Independent jobs can
+start against the frozen records. Break cycles at command and build
+requests. For example the command job returns the build request and
+accepts its completion. A leaf can be tested with recorded inputs before
+the outer product exists. Cross-crate ports are separate dependencies.
+Vendor the functions used unchanged, including their single shared types
+file. A missing dependency must be identified in the group's research.
+
+| Group | Lines | Needs | K interface |
+| --- | ---: | --- | --- |
+| controls | 1,140 | - | at_is_gesture_commit(event), at_plan_uses_gesture_commits(events), at_emit_pan, at_emit_textarea_type and at_emit_control_hooks append Swift from flags. at_gesture_bridge_c_header writes the declarations. |
+| diagnostics | 1,229 | - | at_failure_class, at_failure_outcome_of and at_envelope_of write ordered diagnostics and receipt. at_run and at_sdk_tool drive command requests. Dispatch build and test via continuations. |
+| symbols | 1,326 | - | at_ledger_of_link_map, at_ledger_forbidden and at_ledger_check produce component bytes and ordered findings from object and symbol rows. |
+| ordering | 806 | - | at_validated_order_file_parse_bytes, at_stage_optional, at_append_link_tail and at_verify_link_map_order freeze symbols, stage a private file and check live addresses. |
+| selection | 4,635 | - | at_selection_required_inputs, at_selection_swift, at_selection_style_refusals and typed plan predicates publish link flags and refusal sites. |
+| seeds | 2,940 | - | at_registry, at_seed_registry_apply_to_source and at_stage_development_sources validate anchors and stage private patched copies. |
+| catalogue_inputs | 4,015 | - | at_catalogue_target, at_catalogue_snapshot and at_catalogue_recipe capture ordered source state, flags, environment and archive recipes. |
+| world | 2,780 | - | at_build_target_world_archive and at_world_audit select renderer, bake policy and checked target archive. |
+| packages | 4,092 | - | at_discover_swift_sources, at_macos, at_packages_attach, at_sign_frameworks and at_host_object produce the package graph, inputs and bindings. |
+| haptics | 1,005 | - | at_ahap_validate and at_haptics_select parse patterns and stage the selected playback sources. |
+| devices | 5,096 | - | at_select_simulator, at_simulator_pin_validate, at_simulator_start and at_events_next own inventory order, leases, PID sets and deadlines. |
+| canvas | 2,931 | selection | at_recorded_canvas_commands, at_recorded_canvas_check_plan and at_canvas_product lower lists and select drawer archives. |
+| admission | 4,207 | selection,haptics | at_admit_ios_plan, at_check_ios_plan and at_ios_admission_refusal_sites return ordered key, guidance and node or operand rows. |
+| catalogue | 3,901 | catalogue_inputs | at_prebuild_host and at_catalogue_prepare validate snapshots, claim the cache lock and publish matching archives. |
+| sources | 4,527 | selection | at_plan_uses_image_load, at_scene_headers and at_vectors_emit select assets, callbacks, vector inputs and scene declarations. |
+| capture | 2,921 | selection,controls | at_captured_inputs_for_plan, at_captured_inputs_emit, at_sharing_emit and at_clipboard_attach emit capture and drain bindings in input order. |
+| windows | 5,253 | selection,capture | at_owner_policy, at_emit_session_hooks and at_emit_owner_hooks expose route detents, clearance, motion, viewport and effect hooks. |
+| swift | 5,201 | windows,controls,sources,seeds | at_swift_hooks_emit and at_emit_row_raster_list_links assemble Links.swift, bridge headers and optional source lists. |
+| distribution | 1,683 | diagnostics | at_delivery_prepare, at_delivery_record and at_delivery_target_archive validate release inputs and attach sign-in and delivery code. |
+| prebuilt | 3,183 | catalogue,seeds | at_prebuilt_key, at_prebuilt_prepare and at_pack_dev_sim own identity, builder lease and cached host. |
+| origin | 4,337 | selection,admission | at_selected, at_admit_ios_collection and at_build_target_origin_archive select account inputs and origin product bindings. |
+| core | 2,492 | catalogue,packages,selection | at_core_archive_recipe and at_build_target_core_archive return target flags, linked archive and product request. |
+| link | 2,292 | ordering,swift,packages,core | at_catalogue_archive, at_fold_sdk_source and at_swift_link assemble SDK paths and link arguments and verify the result. |
+| publication | 4,120 | symbols,prebuilt,admission | at_resident_preflight, at_resident_launch, at_publication_replace_in and at_outcome publish signed products under the output lock. |
+| products | 4,148 | link,publication,world,canvas,distribution,origin,capture | at_build, at_build_app_from, at_compile_app_from and at_build_resident_from own the outer compile, link and stamp jobs. |
+| measure | 3,798 | symbols,products,devices | at_schedule, at_statistics, at_not_slower, at_ratchets_check and at_ratchets_check_product own launch pairs, size budgets and evidence. |
+| access | 4,764 | admission,products,devices | Use at_check_ios_plan and at_simulator_tree for accessibility, status, alert and identifier cases. Replay the Rust fixtures through the named owners and compare failures and observations in order. |
+| appearance | 3,095 | swift,products,devices | Use at_swift_hooks_emit and at_simulator_screenshot for typography, paint and video fixtures. Replay the Rust fixtures through the named owners and compare failures and observations in order. |
+| typography | 2,735 | selection,products,devices | Use at_selection_typography and at_simulator_tree for paragraph, spacing, ink and recycling checks. Replay the Rust fixtures through the named owners and compare failures and observations in order. |
+| fields | 5,199 | controls,products,devices | Use at_simulator_launch and at_simulator_tree for field turns, keyboard bounds and product schema. Replay the Rust fixtures through the named owners and compare failures and observations in order. |
+| lists | 5,007 | swift,products,devices | Use at_simulator_tree and at_events_next for lists, paging, folds and refresh. Replay the Rust fixtures through the named owners and compare failures and observations in order. |
+| navigation | 5,223 | windows,products,devices | Use at_owner_policy and at_simulator_launch for route transitions and painted backing. Replay the Rust fixtures through the named owners and compare failures and observations in order. |
+| forms | 5,250 | capture,products,devices | Use at_captured_inputs_emit and at_simulator_tree for navigation form lifetimes, commands and bar identity. Replay the Rust fixtures through the named owners and compare failures and observations in order. |
+| dialogs | 2,335 | admission,windows,products,devices | Use at_check_ios_plan and at_simulator_launch for dialog anchors, access and animation. Replay the Rust fixtures through the named owners and compare failures and observations in order. |
