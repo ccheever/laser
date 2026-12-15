@@ -59,6 +59,7 @@ fn fixtures() {
                 "prop.",
                 "prop",
                 "prop.disabledx",
+                "prop.disableD",
                 "prop.focusable",
                 "prop.transferNames",
                 "prop.navigationKey",
@@ -300,6 +301,22 @@ fn cp_harvest() {
     publication();
     forests();
     descriptors();
+    for (left,right) in [("same","same"), ("same","sAme"), ("🌞","🌝"), ("", ""), ("ab","a")] {
+        let equal = crate::links::held(&V::from(left), &V::from(right));
+        println!("textpair\t{}\t{}\t{}", hex(left.as_bytes()), hex(right.as_bytes()), equal as u8);
+    }
+    for property in [0, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 127, 128, 255, 256, 65535] {
+        for written in [false, true] {
+            let p = exact_core::style_ir::StylePropId(property);
+            let field = Field::border(65535, p, written).unwrap_or(Field::Style(p, written));
+            let (tag, index, extra) = match field {
+                Field::Border {ordinal, property} => (1, ordinal, property),
+                Field::Style(p, w) => (5, p.0, w as u8),
+                _ => unreachable!(),
+            };
+            println!("border\t{property}\t{}\t{tag}\t{index}\t{extra}", written as u8);
+        }
+    }
     selection::<0>();
     selection::<{ crate::IMAGES | crate::LISTS }>();
     shapes::<false, 0>();

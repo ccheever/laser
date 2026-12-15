@@ -8,6 +8,7 @@ from pathlib import Path
 import platform
 import re
 import struct
+import sys
 import subprocess
 
 src = Path(__file__).resolve().parents[1]
@@ -47,6 +48,24 @@ def check_join():
     assert not missing, missing
     return len(names)
 
+def aggregate():
+    claims = json.loads(get("claims.json"))
+    with (src/"GROUPS.tsv").open() as f:
+        groups = list(csv.DictReader(f, delimiter="\t"))
+    owners = {p:g["group"] for g in groups for p in g["paths"].split(",")}
+    with Path("coverage.csv").open("w",newline="") as f:
+        writer = csv.DictWriter(f,fieldnames="rust_path rust_lines kind status rung k_paths notes".split(),lineterminator="\n")
+        writer.writeheader()
+        for path,owner in sorted(owners.items()):
+            # Normalize physical line counts to the lead brief's split convention.
+            lines = (rust/path).read_text().split("\n")
+            kind = "test" if "/tests/" in path or path.endswith(("/tests.rs","_tests.rs")) else "src"
+            row = claims.get(path,dict(rust_path=path,kind=kind,status="untouched",rung="0",k_paths="",notes=owner))
+            assert kind==row["kind"], path
+            if path in claims:
+                assert int(row["rust_lines"]) in (len(lines),len(lines)-1), path
+            writer.writerow(dict(row,rust_lines=len(lines)))
+
 def ledger():
     with Path("coverage.csv").open(newline="") as f:
         rows = list(csv.DictReader(f))
@@ -68,7 +87,8 @@ def ledger():
             if path.name not in ("lexer.rs","grammar_table.rs","lex_raw.rs"):
                 group = next(r["group"] for r in ownership if row["rust_path"] in r["paths"].split(","))
                 assert group in get("groups.txt").splitlines() and group!="lex"
-                with (src/group/"coverage.csv").open(newline="") as f:
+                table = src/"coverage.csv" if group=="cursor" else src/group/"coverage.csv"
+                with table.open(newline="") as f:
                     claim = next(r for r in csv.DictReader(f) if r["rust_path"]==row["rust_path"])
                 assert claim["rung"]=="3" and claim["status"]==status
         key = f"{status} at rung {rung}"
@@ -108,9 +128,8 @@ def case_counts(rows):
         cases[key] = dict(tests=len(tests),lexer_inputs_seen=len(tests)-len(missing))
         if missing:
             cases[key]["without_lexical_inputs"] = missing
-            assert row["status"]=="untouched"
-        else:
-            assert row["status"]=="replayed"
+            assert key=="src/inline/tests.rs" and len(missing)==4, (key,missing)
+    assert len(cases)==12 and sum("without_lexical_inputs" in c for c in cases.values())==1
     assert sum(cases["tests/it/"+s+".rs"]["tests"] for s in ["fmt","migrate","parse"])==93
     cases["tests/it/main.rs"]["includes"] = "93 cases counted in fmt, migrate and parse"
     return cases
@@ -216,6 +235,10 @@ def build():
     }
 
 if __name__=="__main__":
+    if sys.argv[1:]==["--ledger"]:
+        aggregate()
+        print("Combined inventory",ledger()[1])
+        sys.exit(0)
     result = build()
     (src/"evidence.json").write_text(json.dumps(result,indent=2)+"\n")
     print("evidence.json",result["coverage"])

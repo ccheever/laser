@@ -2,8 +2,7 @@
 
 The schema was frozen in 5e03c9cd. The original plan landed in
 55adc112. GROUPS.tsv now partitions all 128 files among 13 groups of
-850 to 5,670 Rust lines. Schedule is done. The lead owns storage.
-The coordinator assigns the other eleven groups. Read
+850 to 5,670 Rust lines. Schedule is done. The lead owns storage and values and takes open groups in dependency order. Read
 LEAD-NOTES.md for group requests and integration decisions. Keep
 shipping Rust. The whole renderer is incomplete.
 
@@ -11,10 +10,10 @@ shipping Rust. The whole renderer is incomplete.
 
 | Highest rung | Sources | Tests and fixtures | Files | Rust lines |
 |---|---:|---:|---:|---:|
-| 0 | 48 | 67 | 115 | 37,261 |
+| 0 | 44 | 63 | 107 | 35,179 |
 | 1 | 0 | 0 | 0 | 0 |
 | 2 | 0 | 0 | 0 | 0 |
-| 3 | 5 | 8 | 13 | 4,155 |
+| 3 | 9 | 12 | 21 | 6,237 |
 | 4 | 0 | 0 | 0 | 0 |
 | Total | 53 | 75 | 128 | 41,416 |
 
@@ -31,7 +30,19 @@ to verify the Metal readback. They count only once. K owns generation
 of dirty ranges, storage size requests, fill and retryable publication.
 The adapter supplies backing storage up to the u32 slice limit.
 
-## Latest joined run
+## Values integration
+
+The values overlay passed 500 render-core and 236 dependent tests,
+with ten ignored and one extra post case passing. The 17 fallback
+cases were repeated with visible device output. The 1,271 vectors
+ran under 21 tests and rejected 18 directed mutations plus 191
+generated ones. The initial integration used the original mirrored
+fault. Its replacement in K awaits the full combined run. The fault
+tag set is complete. Component registration, refusal formatting and
+some value wrappers stay in Rust. Projection took 26.78% longer than
+shipping Rust. See values/research.md for the workload.
+
+## Earlier storage and schedule run
 
 The combined run after merging d45a2a5d3 at 11c78d1e4 used
 compiler 378c10b8 and Rust 1.100.1. Lean approved 779/856 sites on
@@ -125,16 +136,9 @@ Rust source was replaced and types.lsrk retains its frozen hash.
 
 ## Blockers and next integration
 
-* No other group directory or NOTES.md had landed at d45a2a5d3.
-  The coordinator branch has only lead changes for this crate. There
-  is no published evidence of an active group lane. Unpublished
-  activity is outside this lane's visibility. The coordinator reserves
-  the eleven other groups. Outstanding rows
-  await values, keys, spatial, assets, records, producer, device,
-  arrival, sync, passes and frame. The inventory identifies each pending
-  path. Rejoin them in PLAN.md order. Replace RC_SCREEN_DEPTH when
-  values supplies the view constant. No other temporary dependency
-  implementation is used.
+* The remaining work follows GROUPS.tsv. The latest steering assigns
+  unstaffed groups to the lead. The values group now uses the shared
+  orthographic depth constant.
 * Native record parameters across modules still fail LSR0203. The K
   implementation uses scalars for those calls and joins the ABI, replay
   and Wasm builds. The verifier needs explicit maximum offsets after

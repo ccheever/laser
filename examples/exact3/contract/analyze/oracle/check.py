@@ -2,7 +2,7 @@ from pathlib import Path
 import re,os,sys,hashlib,platform,subprocess,json,shlex,shutil
 root=Path.cwd()
 from join import join
-from decisions import private
+from private import private
 d=Path(os.environ["TMPDIR"])
 laser=os.environ["LASER"]
 mode = sys.argv[1:] or ["full"]
@@ -51,6 +51,11 @@ committed=(root/'oracle/vectors').read_text()
 if only_k:
     vectors=committed
 else:
+    run(2,'rustc','--edition=2021',root/'oracle/unicode.rs','-o','unicode')
+    with (d/'characters').open('wb') as out:
+        subprocess.run([d/'unicode'],check=True,stdout=out)
+    run(2,'python3','-B',root/'oracle/characters.py',d/'characters',cwd=root)
+    two['unicode_scalars']=1112064
     run(2,'python3',root/'oracle/setup.py','stock')
     cargo=['--offline','--locked']
     stock=run(2,'cargo','test',*cargo,'-p','contract-analyze',cwd=d/'stock',log='stock.log')
@@ -71,6 +76,9 @@ for t in ['native64','wasm32']:
     msg=run(1,laser,'verify','ca.lsrk','--lean','--target='+t,log='verify-'+t)
     n,total=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',msg).groups())
     one[t]=dict(approved=n,residual=total-n)
+    if n<3219 or total-n>1230:
+        save()
+        raise SystemExit(f'{t} Lean regression: {n} approved and {total-n} residual')
 build=[laser,'build','ca.lsrk','--release','--lean']
 run(1,*build,'--target=native64','--emit-abi','abi','--static-lib','libca.a',log='build.log')
 if sys.argv[1:]==["bench"]:
@@ -79,6 +87,8 @@ if sys.argv[1:]==["bench"]:
 wasm=['--target=wasm32','--wasm-export','laser_ca_run','-o','ca.wasm']
 run(1,*build,*wasm,log='wasm.log')
 run(2,'node',root/'oracle/wasm.js')
+run(2,'node',root/'oracle/bounds.js')
+two['loan_probes']=sum(op!='10' for op,x,y in cases)*3
 two['wasm']=len(cases)
 def literal(v):
     return 'b"'+''.join('\\x%02x'%b for b in bytes.fromhex(v))+'"'
@@ -91,7 +101,7 @@ with (d/'tests.lsrk').open('w') as f:
         f.write(f"""
 pub fn test_ca_{i}() -> bool:
 	facets no_gc, fuel
-	var w: FixedArray[u32, {max(1,len(x))}]=fixed_new()
+	var w: FixedArray[u32, {max(1,len(x))+(16384 if op=='22' else 0)}]=fixed_new()
 	var d: FixedArray[u8, {max(4096 if op in ('7','8') else 1,len(y)//2)}]=fixed_new()
 	let n=ca_run(op: {op}, x: {literal(x)}, edit w: w.as_mut_slice(), edit d: d.as_mut_slice())
 	let expected={literal(y)}
@@ -104,7 +114,7 @@ tt=d/'tests.lsrk'
 tt.write_text(tt.read_text().expandtabs(2))
 msg=run(2,laser,'test','tests.lsrk','--target=native64',log='test.log')
 two['private_tests']=extra_tests.count('pub fn test_')
-two['decision_tests']=len(Path('oracle/decisions.jsonl').read_text().splitlines())
+
 two['vendor_tests']=src.count('pub fn test_')
 assert f'{len(cases)+two["private_tests"]+two["vendor_tests"]}/{len(cases)+two["private_tests"]+two["vendor_tests"]} passed' in msg
 two['three_arm']=len(cases)
@@ -119,6 +129,8 @@ mutations.extend([("the key's name, `key` (string)","empty payload"),('b"] "', '
 from seeds import mutate
 rereads=Path('rereads.lsrk').read_text().expandtabs(2)
 mutations.extend((rereads,mutate(rereads,i)) for i in range(4))
+from reviewer import faults
+mutations.extend(faults)
 from mutations import variants
 (d/'mutant.lsrk').write_text(variants(src, mutations))
 run(2,laser,'build','mutant.lsrk','--release','--lean',*wasm[:-1],'mutant.wasm',log='mutant.log')
@@ -126,7 +138,13 @@ run(2,'node',root/'oracle/wasm.js',0)
 for index in range(1,len(mutations)+1):
     run(2,'node',root/'oracle/wasm.js',index,refuse=True)
     assert 'MISMATCH' in two['commands'][-1]['refused']
-two['mutations']=len(mutations)
+# The list/set fault can change scratch use without changing public bytes.
+assert src.count('w[a]<33')==1
+(d/'m09.lsrk').write_text(src.replace('w[a]<33','w[a]<34')+extra_tests)
+fault=run(2,laser,'test','m09.lsrk','--target=native64',refuse=True,log='m09.log')
+assert 'FAIL test_list_not_literal_set:' in (d/'m09.log').read_text()
+two['commands'][-1]['refused']='FAIL test_list_not_literal_set'
+two['mutations']=len(mutations)+1
 save()
 print(len(cases),'three-arm comparisons')
 if only_k: sys.exit()

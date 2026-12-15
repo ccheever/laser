@@ -74,6 +74,9 @@ def join():
 src.write_text(join())
 from audit import audit
 evidence["audit"]=audit(src.read_text())
+from audit import exports
+from http_checks import support
+evidence["exports"]=exports(rust,src.read_text(),support())
 abi=work/"abi"
 run(laser,"build",src,"--release","--lean","--emit-abi",abi,"--static-lib",abi/"libss.a")
 if "bench" in sys.argv:

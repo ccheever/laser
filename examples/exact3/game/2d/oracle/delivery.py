@@ -1,5 +1,5 @@
 """Run actual delivery panics separately from debug message panics."""
-import re,shutil
+import re,shutil,struct
 from pathlib import Path
 
 def delivery(run,work,crate,flags):
@@ -18,16 +18,33 @@ def delivery(run,work,crate,flags):
     (work/'delivery.rs').write_text(Path(__file__).with_name('delivery.rs').read_text().replace('// calls','\n'.join(calls)))
     args=['rustc','--edition=2021','--cfg','exact_2d_delivery_refusals',*flags]
     run(*args,'delivery.rs','-o','delivery')
-    rows=run('./delivery')
-    assert len(rows.splitlines())==38
+    output=run('./delivery').splitlines()
+    rows=[r for r in output if r.startswith("delivery ")]
+    raw=[r.split()[1:] for r in output if r.startswith("args ")]
+    assert len(rows)==len(raw)==38
     shutil.copytree(crate/'tests/unit',work/'tests/unit')
     path=work/'src/refusal.rs'
-    text=src.replace('raise($code, vec!', 'deliver(stringify!($name), vec!')
-    assert text!=src
-    path.write_text(text+Path(__file__).with_name('adapter').joinpath('refusal.rs').read_text())
+    (work/'debug.rs').write_text(Path(__file__).with_name('debug.rs').read_text().replace('// calls','\n'.join(calls)))
+    debug=['rustc','--edition=2021','-C','debug-assertions=yes',*flags,'debug.rs','-o','sentences']
+    run(*debug)
+    messages=run('./sentences')
+    assert len(messages.splitlines())==38
+    for args0,line in zip(raw,messages.splitlines()):
+        i,msg=line.split(' ',1)
+        assert i==args0[0]
+        end=2+2*int(args0[1])
+        window=bytes(map(int,args0[end+1:]))
+        assert len(window)==int(args0[end])
+        data=window+msg.encode()
+        data+=bytes(-len(data)%4)
+        rows.append('message '+' '.join(args0[:end+1]+[str(len(msg.encode()))]+[str(w) for w, in struct.iter_unpack('<I',data)]))
+    from adapter.refusal import patch
+    path.write_text(patch(src))
+    run(*debug,'--cfg','adapted','--extern','g2_native=libg2_native.rlib')
+    assert run('./sentences')==messages
     (work/'delivery_test.rs').write_text('extern crate g2_native as g2;\n#[path="src/refusal.rs"] mod refusal;\n')
     for seed in [[],['--cfg','exact_2d_seed_refusal']]:
         run(*args,'--extern','g2_native=libg2_native.rlib','--test','delivery_test.rs',*seed,'-o','delivery_test')
         assert '1 passed; 0 failed' in run('./delivery_test')
     path.write_text(src)
-    return rows
+    return "\n".join(rows)+"\n"

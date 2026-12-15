@@ -13,6 +13,12 @@ from .engine import replace
 def state(src):
     # Use the group's transforms, but exchange real grant numbers with
     # the K ring. Relative carrier positions are independent of slots.
+    # The refusal projection needs the dependency error enums outside tests.
+    manifest = src.parent / 'Cargo.toml'
+    code = replace(manifest.read_text(), '"dep:exact-core-eval", ', '')
+    code = replace(code, 'exact-core-eval = { path = "../core-eval", optional = true }',
+                   'exact-core-eval = { path = "../core-eval" }\nexact-core-regions = { path = "../core-regions" }')
+    manifest.write_text(code)
     for file, method in [('state', 'state'), ('clock_arm', 'clock')]:
         path = src / (file + '.rs')
         code = subprocess.check_output([
@@ -23,7 +29,6 @@ def state(src):
         assert 'state_k::' in code
         if file == 'clock_arm':
             code = code.replace('use exact_core_plan::MAX_CLOCK;\n', '')
-            code = replace(code, 'for item in &self.queue {', 'for item in self.queue.iter() {')
             code = replace(code, 'queue[4+i*10]=i as u64+1;',
                            'queue[4+i*10]=self.queue.at(i as u32).unwrap() as u64+1;')
             code = replace(code, 'assert_eq!(batch[4+i*10],i as u64+1);',
@@ -34,7 +39,8 @@ def state(src):
         code = (base / (file + '.rs')).read_text().replace('state_k::', 'ce_bindings::')
         (src / (file + '.rs')).write_text(code)
         (src / file).mkdir(exist_ok=True)
-        shutil.copy(base / (module + '.rs'), src / file)
+        body = (base / (module + '.rs')).read_text().replace('state_k::', 'ce_bindings::')
+        (src / file / (module + '.rs')).write_text(body)
 
 
 def windows(src, abi):
@@ -53,6 +59,16 @@ def windows(src, abi):
     shutil.copy(abi / 'route.rs', bindings)
     with (bindings / 'lib.rs').open('a') as f:
         f.write('\npub mod route { include!("route.rs"); }\npub use serde_json;\n')
+        # Derive the operation IDs from the same K source as the archive.
+        ops = re.findall(r'^const CE_WINDOWS_OP_(\w+): u32=(\d+)$',
+                         Path('windows/effects.lsrk').read_text(), re.M)
+        assert ops and len(ops) == len(set(value for _, value in ops))
+        schema = re.search(r'^const CE_NAV_SNAPSHOT_SCHEMA: u32=(\d+)$',
+                           Path('windows/snapshot.lsrk').read_text(), re.M)
+        f.write(f'pub const NAV_SNAPSHOT_SCHEMA: u32={schema[1]};\npub mod operation {{\n')
+        for name, value in ops:
+            f.write(f'pub const {name}: u32={value};\n')
+        f.write('}\n')
     with (bindings / 'Cargo.toml').open('a') as f:
         f.write('\n[dependencies]\nserde_json = "1"\n')
     build = bindings / 'build.rs'
@@ -77,6 +93,7 @@ def stage(name, src, abi):
         subprocess.run([sys.executable, '-B', Path(__file__).with_name('stage.py').resolve(),
                         stock, tmp, abi], cwd=name, check=True)
         base = Path(tmp) / 'tree/engine/core-engine/src'
+        changes = 0
         for file in base.rglob('*.rs'):
             path = file.relative_to(base)
             reference = original / path
@@ -89,9 +106,12 @@ def stage(name, src, abi):
             code = code.replace('use snapshot_abi::{helpers as key, viewport as vp};',
                                 'use ce_bindings as key; use ce_bindings as vp;')
             code = re.sub(r'\bsnapshot_abi::\w+::', 'ce_bindings::', code)
+            code = re.sub(r'use snapshot_abi::(harness|builder) as ', 'use ce_bindings as ', code)
             assert 'snapshot_abi' not in code, path
             target.parent.mkdir(exist_ok=True)
             target.write_text(code)
+            changes += 1
+        assert changes, name
 
 
 def install(package):

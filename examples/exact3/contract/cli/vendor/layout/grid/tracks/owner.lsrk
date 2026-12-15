@@ -1,3 +1,9 @@
+fn gd_track_request(s: GdSpreadDraft, count: u32) -> u32:
+	if not gd_spread_needs_track(s): return 4294967295
+	let index=s.first+s.cursor
+	if index>=count: return 4294967294
+	return index
+
 // The native Rust interface keeps independent lifetimes for a span
 // and the axis plan. A step lends one track and forwards one action.
 owner GdTrackSession:
@@ -30,14 +36,17 @@ owner GdTrackSession:
 		return true
 
 	fn begin(first, end, stage: u32, target, gap: i32, flexible: bool, group: u32) -> bool:
-		if states.len!=0: return false
+		if states.len!=0 or first>end or end>4096: return false
 		let range=GdRange(start: first, end:)
 		return states.push(gd_spread_new(range:, stage:, target:, gap:, flexible:, group:, slot: 0))
 
+	// The joined provider has already checked the table covers the span.
 	fn requested() -> u32:
 		let s=states.at(0)
-		if gd_spread_needs_track(s): return s.first+s.cursor
-		return 4294967295
+		return gd_track_request(s:, count: s.end)
+
+	fn requested_in(count: u32) -> u32:
+		return gd_track_request(s: states.at(0), count:)
 
 	fn advance(row: Slice[u64], edit dst: Slice[u64]) -> bool:
 		facets fuel

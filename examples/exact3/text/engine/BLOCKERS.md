@@ -255,11 +255,11 @@ graph.
 
 ## Coordination and inputs
 
-The published ledger fixes nine groups. The lead owns core and flow.
-At 95645d51d the other seven had no implementation in the tree.
-This blocks linking lib.rs and replacing the remaining typed
-values in work.rs. The list below accounts for every assigned source
-and test outside core. See PLAN.md for the exact paths.
+The lead took the unstaffed groups in dependency order. The initial
+join at 95645d51d had only core and flow. Each row below describes
+the original scope. See REPORT.md for the current coverage. Porting
+lib.rs and the remaining typed work.rs payloads depends on replacing
+the public Rust types used across these modules.
 
 | Group | Source files | Test files | Needed before the crate join |
 |---|---:|---:|---|
@@ -338,3 +338,61 @@ and `RuntimeError: flow/check.sh exited 1`. Both read methods had the
 same publication guard. Selecting by the six-word or seven-word stride
 now checks each independently. The focused run refused the two changes
 with 17 and 5 failing tests respectively. No assertion was relaxed.
+
+## Bidi and CSS
+
+The original paragraph stores parallel vectors of Option levels, class,
+isolate links, ranges and checkpoints. The K adapter uses word buffers
+for the explicit stack, sequences and visual jobs. The first-strong
+scan, isolate and run indexing, compact LTR path and Rust-owned output
+vectors still require replacement. They share borrowed typed data with
+the itemizer, preparation and editor. Flow projection and segmentation
+also keep the host shaper. Reproduce the remaining direct API limits
+with `laser check` on the following files in oracle/limits.
+
+* [columns.lsrk](oracle/limits/columns.lsrk) gives LSR0102, "a record
+  element type needs edit rows: Slice[Row] or a read-only SlabView[Row]".
+  The Rust borrowed slices cannot be exposed directly as a plain shared
+  record slice. Use indices or a validated view with a matching owner.
+* [loan.lsrk](oracle/limits/loan.lsrk) gives LSR1001, "record
+  `TeBorrowed` field `body` stores a second-class view type". A
+  suspended job cannot hold a callback's borrowed UTF-8 or glyph data.
+  The owner must keep the data and re-lend it on each request.
+* [request.lsrk](oracle/limits/request.lsrk) gives LSR0005, "expected
+  type; found `fn`". A call to a Rust shaper or an arbitrary caller
+  predicate needs a request and reply interface.
+* [writable.lsrk](oracle/limits/writable.lsrk) gives LSR0105, "expected
+  `MutSlice[u32]`, found `Slice[u32]`". The sequence cursor accepts
+  the full writable loan and a checked logical row count.
+
+The first adapter build reported an unclosed delimiter from the match
+expression, E0599 on as_mut_flattened, then E0463 for exact_text. The
+stager now uses the closing brace, as_flattened_mut and both search
+paths. The test-name guard subsequently caught three te_record tests
+leaking from Cargo's cache. The probe build now has a separate target.
+
+## Itemization and shaping
+
+Run `"$LASER" check oracle/limits/request.lsrk` for the function value
+error and `"$LASER" check oracle/limits/loan.lsrk` for the borrowed
+field error. These affect fallback_window on dyn Shaper and the
+suspended IsolatedShape request. The Rust host still owns the glyph
+reply and typed ranges across waits. Reproduce the lifetime requirement
+with the unchanged test an_edit_that_cannot_fit_a_scalar_keeps_the_accepted_paragraph
+in itemize/check.sh. Neither partial row covers transferring the
+paragraph's style, box, context and cache owners to K. The scratch
+adapter projects the script and safety arrays and restricts offsets
+to u32. The Rust surface uses usize.
+
+## Preparation
+
+To reproduce, run prepare/check.sh and inspect the synchronous and
+pre-poll cases in lines/scheduling_tests.rs. The latter drops a pinned
+future with 8,192 or 65,536 marks and must observe 33 or 257 deferred
+release steps before any computation starts. Rust retains this drop,
+the shared PreparedCore, visit order, rare columns, style and shaper
+loans. The request and loan reproducers in oracle/limits show why the
+current ABI cannot store those borrowed callbacks on a K task. A
+request queue and shared payload owner must cross every consumer before
+removing the typed Rust future. Rerun the standalone retirement probe
+to distinguish the working K page cursor from the missing drop.

@@ -3,9 +3,7 @@ const CD_KEPT_IMAGE_BYTES: u64=524288
 const CD_KEPT_VALIDATOR_BYTES: u64=512
 
 fn cd_white(c: u32) -> bool:
-	if c>=9 and c<=13: return true
-	if c>=8192 and c<=8202: return true
-	return c==32 or c==133 or c==160 or c==5760 or c==8232 or c==8233 or c==8239 or c==8287 or c==12288
+	return base_whitespace(c)
 
 // Trim Unicode White_Space and return the borrowed start and end.
 fn cd_trim(s: Slice[u8], start, end: u32) -> u64:

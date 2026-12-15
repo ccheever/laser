@@ -72,11 +72,7 @@ fn la_txn_poll_tree(edit t: LaTxnState, edit m: Slice[u64], edit h: Slice[u64], 
 		var at: u32=0
 		if t.undo>0: at=(t.undo-1)*16
 		let pending=la_ancestor_undo_pending(walk)
-		var wide=false
-		if not pending and not commit and t.undo>0:
-			wide=la_txn_wide_undo(m:, log:, at:)
-			if log[at]==LA_TXN_REMOVE and log[at+6]>64: wide=false
-		let a=la_txn_next(edit cursor:, edit budget:, pending:, wide:, retiring: false, removed: t.evict!=0, undo: t.undo!=0, dirty: t.dirty!=0, saved: false, calc: table.count>t.calculations)
+		let a=la_txn_next(edit cursor:, edit budget:, pending:, wide: false, retiring: false, removed: t.evict!=0, undo: t.undo!=0, dirty: t.dirty!=0, saved: false, calc: table.count>t.calculations)
 		if a==LA_TXN_YIELD: break
 		if a==LA_TXN_ADVANCE:
 			var left=cursor.ancestors
@@ -116,6 +112,10 @@ fn la_txn_poll_tree(edit t: LaTxnState, edit m: Slice[u64], edit h: Slice[u64], 
 				let more=la_simple_tree_restore_children(edit m:, h:, edit saved:)
 				log[at+6]=as_u64(saved.progress)
 				if more: continue
+			if la_txn_wide_undo(m:, log:, at:):
+				let ready=la_txn_wide_credit(records: cursor.records, ancestors: cursor.ancestors)
+				cursor.records=0
+				if not ready: continue
 			let result=la_txn_undo_record(edit m:, edit h:, edit log:, at:, edit walk:)
 			if result==1: continue
 			if result==2:

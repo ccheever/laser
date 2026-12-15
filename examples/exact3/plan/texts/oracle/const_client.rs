@@ -104,3 +104,74 @@ fn dynamic_compiled_message() {
         1
     );
 }
+
+#[test]
+fn long_callback_stream() {
+    use exact_plan::{i18n::compile_message, strings::fill};
+    use std::cell::Cell;
+    let pattern = "{x}{ $y }".repeat(10_000);
+    let expected = "é{ $y }".repeat(10_000);
+    let count = Cell::new(0);
+    let value = |name: &str| {
+        let i = count.get();
+        count.set(i + 1);
+        assert_eq!(name, if i % 2 == 0 { "x" } else { "y" });
+        (i % 2 == 0).then_some("é")
+    };
+    let start = std::time::Instant::now();
+    for _ in 0..44 {
+        assert_eq!(fill(&pattern, value, expected.len()).unwrap(), expected);
+    }
+    assert_eq!(count.get(), 880_000);
+    println!(
+        "44 fills of 20000 placeholders in {} us",
+        start.elapsed().as_micros()
+    );
+    let message = compile_message(&format!(
+        ".match $choice\na {{{{{pattern}}}}}\n* {{{{other}}}}"
+    ))
+    .unwrap();
+    let actual = message.evaluate(
+        "en",
+        |name| {
+            if name == "choice" {
+                Some("a")
+            } else {
+                value(name)
+            }
+        },
+        expected.len(),
+    );
+    assert_eq!(actual.unwrap(), expected);
+    assert_eq!(count.get(), 900_000);
+}
+
+#[test]
+fn callback_stops_at_first_failure() {
+    use exact_plan::strings::fill;
+    use std::cell::RefCell;
+    for (pattern, limit, calls, output) in [
+        ("é{x}", 1, "", None),
+        ("é{x}", 2, "x", None),
+        ("{x}{y}", 1, "x", None),
+        ("{x}{y}", 2, "xy", None),
+        ("{x}{y}", 5, "xy", Some("é{y}")),
+        ("{y}{x}", 2, "y", None),
+        ("{x}\\{{y}", 2, "x", None),
+        ("{x}\\{{y}", 6, "xy", Some("é{{y}")),
+        ("{x}}{y}", usize::MAX, "x", None),
+        (" .input {x}", usize::MAX, "", None),
+    ] {
+        let trace = RefCell::new(String::new());
+        let actual = fill(
+            pattern,
+            |name| {
+                trace.borrow_mut().push_str(name);
+                (name == "x").then_some("é")
+            },
+            limit,
+        );
+        assert_eq!(trace.into_inner(), calls, "{pattern}");
+        assert_eq!(actual.as_deref(), output, "{pattern}");
+    }
+}

@@ -1,0 +1,16 @@
+pub fn test_gp_shader_limits() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,2]=fixed_new()
+	var exact: FixedArray[u8,1055]=fixed_new()
+	var big: FixedArray[u8,11752]=fixed_new()
+	var layout: FixedArray[u32,12]=fixed_new()
+	if gp_vertex_layout(edit dst: layout.as_mut_slice()): return false
+	if not gp_shader_part(src: b"",edit dst: buf.as_mut_slice(),offset: 2): return false
+	if not gp_shader_part(src: b"ok",edit dst: buf.as_mut_slice(),offset: 0): return false
+	if gp_shader_part(src: b"abc",edit dst: buf.as_mut_slice(),offset: 0): return false
+	if gp_shader(which: 4,edit dst: buf.as_mut_slice())!=0: return false
+	if gp_shader(which: 1,edit dst: exact.as_mut_slice())!=11752 or exact[0]!=0: return false
+	if gp_shader(which: 0,edit dst: exact.as_mut_slice())!=1055 or exact[0]!=gp_PAINTER_WGSL[0]: return false
+	if gp_shader(which: 0,edit dst: big.as_mut_slice())!=1055 or big[1055]!=0: return false
+	if gp_fragment(index: 99,edit dst: buf.as_mut_slice())!=0: return false
+	return gp_fragment(index: 0,edit dst: buf.as_mut_slice())==0

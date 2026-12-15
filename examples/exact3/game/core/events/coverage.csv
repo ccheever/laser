@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/core/src/development.rs,85,src,partial,3,events/development.lsrk events/commands.lsrk events/projections.lsrk,K topic and capsule policy plus command framing. Generic application Data remains Rust
-game/core/src/input.rs,1213,src,partial,3,events/wire.lsrk events/state.lsrk events/admit.lsrk events/player.lsrk events/queue.lsrk events/pending.lsrk events/snapshot.lsrk events/projections.lsrk events/store.lsrk,K admission and queries plus save validation and hash framing. Rust retains Vec loans and typed Data
+game/core/src/input.rs,1213,src,partial,3,events/wire.lsrk events/state.lsrk events/admit.lsrk events/player.lsrk events/queue.lsrk events/pending.lsrk events/snapshot.lsrk events/projections.lsrk events/store.lsrk events/loans.lsrk,K admits and indexes events and edits packed moves. Rust lends growable Vecs between calls and materializes typed Data
 game/core/src/input/contacts.rs,148,src,complete,3,events/contacts.lsrk events/wire.lsrk events/state.lsrk,K legacy and optional contact storage plus transitions
 game/core/tests/development_delivery.rs,95,test,replayed,3,events/development.lsrk events/queue.lsrk events/pending.lsrk,Reserved prefix and release refusals
 game/core/tests/input.rs,526,test,replayed,3,events/admit.lsrk events/player.lsrk events/pending.lsrk,Tick inputs including order and pause

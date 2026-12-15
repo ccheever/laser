@@ -29,7 +29,8 @@ an intentional refresh.
 A standalone checkout requires LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
 CARGO_TARGET_DIR and RUST_TREE as in PORTING.md, plus the Rust toolchain
 at the Exact3 pin. The check uses the parent API scripts, joins core and
-lengths first and includes leaf/table.lsrk only in tests. The standalone
+lengths first. Tests also use leaf/table.lsrk and the graph and transaction
+services required for journal checks. The standalone
 build uses the unchanged base 002 text module here. The combined build
 gets that same module once from text/SOURCES.
 
@@ -52,7 +53,7 @@ The adapters copy a scratch workspace, replace the selected bodies and
 leave the test cases intact.
 
 The adapter directory contains 848 lines of scaffolding, including its
-K wire codecs. The other oracle files contain 1,495 lines of harness
+K wire codecs. The other oracle files contain 1,548 lines of harness
 and test code, excluding vectors, pin and samples. Neither figure counts
 towards Rust lines ported.
 

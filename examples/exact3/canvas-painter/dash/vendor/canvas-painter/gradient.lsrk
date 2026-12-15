@@ -45,7 +45,7 @@ fn cp_gradient_record(edit h: Slice[u64],op: u32,s: Slice[u8]) -> u32:
 pub fn cp_stops(h: Slice[u64],id: u32) -> u32:
 	facets no_gc, fuel
 	let p=cp_find(h:,root: 5,id:)
-	if p==0: return 0
+	if p==0: return 4294967295
 	return as_u32(h[p+10])
 
 // Three words hold an offset and four channels.
