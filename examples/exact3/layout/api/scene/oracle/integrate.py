@@ -39,4 +39,6 @@ def integrate(out,bindings,partial=False):
     env={"CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS":bindings,"RUSTDOCFLAGS":bindings}
     if partial:
         return ws.suite(work,"exact-layout","--lib","--test","receipts","--test","interim","--test","fields",env=env)
+    from compile import wasm_flags
+    env["CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS"]=wasm_flags(out)
     return [ws.suite(work,p,"--","--include-ignored",env=env) for p in ["exact-layout","exact-layout-flex"]]

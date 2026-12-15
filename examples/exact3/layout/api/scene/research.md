@@ -29,3 +29,19 @@ in 128-entry blocks. It does not reproduce Rust's allocation pattern.
 The median wall time including ABI marshalling was about 6.07 ms for K and
 4.39 ms for Rust. Peak RSS was 1,536 KiB for both. One Rust sample exceeded
 9 ms. These process-level numbers give little evidence about allocation.
+
+## Interim and tables
+
+K decides which requests to send to the producer and arena. The bridge
+transfers the producer closure once, holds and releases graph references
+and materializes the public Rust vectors. Saturating i64 subtraction must
+precede narrowing. Reuse compares the complete fragment and refuses
+provisional candidates. Both interim fixtures passed through the adapter.
+
+Canonicalization uses a stack, per-ID map and five open-addressed tables.
+Hash matches require full payload equality. Active child references change
+to postorder indices before insertion. The K writer counts in u64, emits a
+little-endian prefix into the loan and backpatches line block sizes. The
+adapter calls twice to allocate an exact-size Rust vector. The joined
+source still needs nested records and both targets, so native shared
+integer imports cannot replace the join.

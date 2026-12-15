@@ -256,11 +256,12 @@ pub fn walk(
     a: &FragmentArena,
     root: FragmentId,
     origin: Option<[LayoutPos; 2]>,
-) -> (Vec<u64>, Vec<u64>) {
+) -> (Vec<u64>, Vec<u64>, Vec<u64>) {
     let (rows, edges) = view(a);
     let n = 1 + edges.len() / 3;
     let mut records = vec![0; n * 22];
     let mut pos = vec![0; n * 3];
+    let mut map = vec![0; n * 2];
     let [x, y] = origin.unwrap_or_default();
     let call = if origin.is_some() {
         scene_k::la_absolute_boxes
@@ -274,12 +275,180 @@ pub fn walk(
         x.raw(),
         y.raw(),
         &mut vec![0; n * 5],
-        &mut vec![0; n * 2],
+        &mut map,
         &mut records,
         &mut pos,
     )
     .unwrap();
     assert_ne!(count, NONE);
     records.truncate(count as usize * 22);
-    (records, pos)
+    (records, pos, map)
+}
+pub fn space(s: &ConstraintSpace) -> [u64; 37] {
+    let mut r = [0; 37];
+    for i in 0..2 {
+        match s.available[i] {
+            Available::Definite(v) => r[i * 2 + 1] = raw(v) as u64,
+            Available::MinContent => r[i * 2] = 1,
+            Available::MaxContent => r[i * 2] = 2,
+        }
+        if let Some((v, d)) = s.fixed[i] {
+            r[4 + i * 3..7 + i * 3].copy_from_slice(&[1, raw(v) as u64, d.0 as u64]);
+        }
+        if let Some(v) = s.percent_basis[i] {
+            r[10 + i * 2..12 + i * 2].copy_from_slice(&[1, raw(v) as u64]);
+        }
+        r[14 + i] = s.ignore_own_size[i] as u64;
+        r[16 + i] = s.ignore_own_bounds[i] as u64;
+    }
+    r[18] = s.layout_root as u64;
+    r[19] = s.new_formatting_context as u64;
+    r[20] = raw(s.margin_strut.positive) as u64;
+    r[21] = raw(s.margin_strut.negative) as u64;
+    if let Some(p) = s.bfc_offset {
+        r[22..25].copy_from_slice(&[1, raw(p.x) as u64, raw(p.y) as u64]);
+    }
+    if let Some(v) = s.clearance_floor {
+        r[25..27].copy_from_slice(&[1, raw(v) as u64]);
+    }
+    if let Some(v) = s.exclusions {
+        r[27..29].copy_from_slice(&[1, v.0 as u64]);
+    }
+    if let Some(v) = s.fragmentainer {
+        r[29..32].copy_from_slice(&[1, raw(v.available_block) as u64, v.break_rules.0 as u64]);
+    }
+    if let Some(v) = s.incoming_break {
+        r[32..34].copy_from_slice(&[1, v.0 as u64]);
+    }
+    r[34] = s.env.0;
+    r[35] = s.writing.mode as u64;
+    r[36] = s.writing.direction as u64;
+    r
+}
+pub fn flow(o: &OutOfFlow) -> [u64; 13] {
+    let a = o.static_rect.unwrap_or(StaticPositionRect {
+        size: LayoutSize::default(),
+        align: [StaticAlignment::Near; 2],
+    });
+    let b = o.containing_block.unwrap_or_default();
+    let [p, s] = bounds(b.padding_box);
+    [
+        node(o.node),
+        xy(o.static_position),
+        o.static_writing.mode as u64,
+        o.static_writing.direction as u64,
+        o.static_rect.is_some() as u64,
+        units(a.size.width, a.size.height),
+        a.align[0] as u64,
+        a.align[1] as u64,
+        o.containing_block.is_some() as u64,
+        p,
+        s,
+        b.writing.mode as u64,
+        b.writing.direction as u64,
+    ]
+}
+pub fn fragment(f: &Fragment) -> Vec<u64> {
+    let mut data = row(f, 0).to_vec();
+    data.extend(
+        f.children
+            .iter()
+            .flat_map(|c| [c.fragment.0 as u64, xy(c.offset)]),
+    );
+    data.extend(f.out_of_flow.iter().flat_map(flow));
+    data
+}
+pub fn placed(c: &[u64]) -> PlacedChild {
+    PlacedChild {
+        fragment: FragmentId(c[0] as u32),
+        offset: point(c[1]),
+    }
+}
+pub fn exclusion(v: &ExclusionSpace) -> Vec<u64> {
+    let mut data = vec![v.rects.len() as u64];
+    for r in &v.rects {
+        data.extend(bounds(r.rect));
+        data.push(r.side as u64);
+    }
+    data
+}
+pub fn line(l: &LineRecord) -> Vec<u64> {
+    let mut d = vec![
+        l.bytes.start as u64,
+        l.bytes.end as u64,
+        l.source.start as u64,
+        l.source.end as u64,
+        xy(l.origin),
+        raw(l.height) as u64,
+        raw(l.baseline) as u64,
+        raw(l.used) as u64,
+        l.forced as u64,
+        l.glyphs.len() as u64,
+        l.text_ranges.len() as u64,
+        l.selection_extension.is_some() as u64,
+    ];
+    d.extend(
+        l.selection_extension
+            .as_ref()
+            .map(|v| {
+                [
+                    v.source.start as u64,
+                    v.source.end as u64,
+                    raw(v.advance) as u64,
+                ]
+            })
+            .unwrap_or_default(),
+    );
+    d.extend([
+        units(l.inline_extent[0], l.inline_extent[1]),
+        l.atomics.len() as u64,
+    ]);
+    for g in &l.glyphs {
+        d.extend([
+            g.glyph.id as u64,
+            g.glyph.cluster as u64,
+            g.face as u64,
+            g.glyph.advance.to_bits() as u64,
+            g.glyph.x_offset.to_bits() as u64,
+            g.glyph.y_offset.to_bits() as u64,
+            g.source.start as u64,
+            g.source.end as u64,
+            xy(g.position),
+        ]);
+    }
+    for a in &l.atomics {
+        d.extend([node(a.node), a.source.start as u64, a.source.end as u64]);
+        d.extend(bounds(a.bounds));
+    }
+    for r in &l.text_ranges {
+        d.extend([
+            r.character as u64,
+            r.source.start as u64,
+            r.source.end as u64,
+            xy(r.position),
+            raw(r.width) as u64,
+        ]);
+    }
+    d
+}
+pub fn lines(block: &[LineRecord]) -> Vec<u64> {
+    let mut data = vec![block.len() as u64];
+    data.extend(block.iter().flat_map(line));
+    data
+}
+pub fn tree(t: &CanonicalTree) -> Vec<u64> {
+    let mut d = vec![t.root.0 as u64, t.fragments.len() as u64];
+    d.extend(t.fragments.iter().flat_map(fragment));
+    d.push(t.spaces.len() as u64);
+    d.extend(t.spaces.iter().flat_map(space));
+    d.push(t.exclusions.len() as u64);
+    d.extend(t.exclusions.iter().flat_map(exclusion));
+    d.push(t.lines.len() as u64);
+    d.extend(t.lines.iter().flat_map(|l| lines(l)));
+    d.push(t.breaks.len() as u64);
+    for b in &t.breaks {
+        d.push(b.len() as u64);
+        d.extend(b.iter().map(|v| *v as u64));
+    }
+    d
 }

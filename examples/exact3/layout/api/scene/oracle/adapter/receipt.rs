@@ -199,7 +199,7 @@ pub fn apply_receipt(
     }
 }
 pub fn fresh_walk(arena: &FragmentArena, root: FragmentId) -> SceneModel {
-    let (records, _) = w::walk(arena, root, None);
+    let (records, _, _) = w::walk(arena, root, None);
     SceneModel {
         root: Some(root),
         records: records.chunks_exact(22).map(w::read).collect(),
