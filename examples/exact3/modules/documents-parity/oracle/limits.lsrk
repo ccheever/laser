@@ -139,3 +139,52 @@ pub fn test_vendor_sha() -> bool:
   if gr_hex_digest(s: dst.as_slice(),edit dst: hex.as_mut_slice().take_mut(63)): return false
   if not gr_hex_digest(s: dst.as_slice(),edit dst: hex.as_mut_slice()): return false
   return hex.as_slice().eq_at(0,b"248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1")
+
+@export_abi
+pub fn test_doc_exact_capacity() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,3]=fixed_new()
+  if doc_field(s: b"{\"id\":}",obj: 0,key: b"id")!=DOC_BAD: return false
+  if doc_escape(edit dst: dst.as_mut_slice().take_mut(1),at: 0,x: 10)!=-1: return false
+  if doc_escape(edit dst: dst.as_mut_slice().take_mut(2),at: 0,x: 10)!=2 or not dst.as_slice().eq_at(0,b"\\n"): return false
+  if doc_put(edit dst: dst.as_mut_slice(),p: 1,s: b"abc")!=DOC_BAD: return false
+  return doc_put(edit dst: dst.as_mut_slice(),p: 1,s: b"ab")==3 and dst.as_slice().eq_at(1,b"ab")
+
+@export_abi
+pub fn test_doc_diagnostic_edges() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,96]=fixed_new()
+  let unknown=b"{\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\":1}"
+  let err=doc_diagnostic(s: unknown,edit dst: dst.as_mut_slice())
+  if err==DOC_BAD or not dst.as_slice().eq_at(0,b"missing field \x60version\x60"): return false
+  if doc_scan(b"-01")!=doc_fail(code: 14,p: 3): return false
+  if doc_scan(b"-0.1")!=0: return false
+  if doc_scan(b"\"\\ud800\"")!=doc_fail(code: 27,p: 8): return false
+  if doc_scan(b"\"\\ud800")!=doc_fail(code: 6,p: 7): return false
+  if doc_scan(b"\"\\xD800\"")!=doc_fail(code: 6,p: 8): return false
+  if doc_reason(code: 25,edit dst: dst.as_mut_slice())!=30 or not dst.as_slice().eq_at(0,b"invalid kept document manifest"): return false
+  if doc_reason(code: 28,edit dst: dst.as_mut_slice())!=DOC_BAD: return false
+  let n=doc_diagnostic(s: b"\"\xff\"",edit dst: dst.as_mut_slice())
+  return n!=DOC_BAD and dst.as_slice().eq_at(0,b"invalid unicode code point")
+
+@export_abi
+pub fn test_doc_number_edges() -> bool:
+  facets no_gc, fuel
+  var bits: FixedArray[u64,1]=fixed_new()
+  let dst=bits.as_mut_slice()
+  if base_integer(s: b"",is_signed: false,edit dst:)!=1: return false
+  if base_inverse(7)!=0xd6bf94d5e57a42bc: return false
+  if base_medium(d: 10000000000000224,scale: -4,single: false)!=0: return false
+  if base_float(s: b"10000000000000224e-4",single: false,edit dst:)!=0 or dst[0]!=0x426d1a94a20000b8: return false
+  if base_float(s: b"0.01e310",single: false,edit dst:)!=0 or dst[0]!=0x7fe1ccf385ebc8a0: return false
+  if base_float(s: b"0.0123",single: false,edit dst:)!=0 or dst[0]!=0x3f8930be0ded288d: return false
+  if base_float(s: b"3e-324",single: false,edit dst:)!=0 or dst[0]!=1: return false
+  if base_float(s: b"1e-325",single: false,edit dst:)!=0 or dst[0]!=0: return false
+  if base_float(s: b"1.234567890123456789012345",single: false,edit dst:)!=0 or dst[0]!=0x3ff3c0ca428c59fb: return false
+  // Exact halfway cases with even and odd retained significands.
+  if base_float(s: b"1.00000000000000011102230246251565404236316680908203125",single: false,edit dst:)!=0 or dst[0]!=0x3ff0000000000000: return false
+  if base_float(s: b"1.00000000000000033306690738754696212708950042724609375",single: false,edit dst:)!=0 or dst[0]!=0x3ff0000000000002: return false
+  var a: FixedArray[u32,120]=fixed_new()
+  var b: FixedArray[u32,120]=fixed_new()
+  b[0]=1
+  return base_magnitude(a:,n: 2,b:,m: 2)<0

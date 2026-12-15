@@ -223,6 +223,7 @@ def apply(src):
                 0=>DecodeError::End{at:offset},
                 1=>DecodeError::Invalid{at:offset,what:"a bool"},
                 2=>DecodeError::Invalid{at:offset,what:"the end of the value"},
+                3=>DecodeError::Invalid{at:offset,what:"a length within the bytes"},
                 _=>unreachable!()
             })),
             902=>return Err(refusal::format()),

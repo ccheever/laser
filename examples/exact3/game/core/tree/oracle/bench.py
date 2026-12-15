@@ -1,4 +1,4 @@
-import os, subprocess
+import os, subprocess, sys
 from pathlib import Path
 
 def bench(run, compile_driver, game, target):
@@ -16,8 +16,13 @@ def bench(run, compile_driver, game, target):
     for pair in range(8):
         result={}
         for name in (["k","rust"] if pair%2 else ["rust","k"]):
-            line=subprocess.check_output(["/usr/bin/time","-o","peak","-f","%M","./"+name],text=True)
-            result[name]=line.strip().split()+[Path("peak").read_text().strip()]
+            with subprocess.Popen(["./"+name],stdout=subprocess.PIPE,text=True) as child:
+                line=child.stdout.read()
+                _,status,usage=os.wait4(child.pid,0)
+                child.returncode=os.waitstatus_to_exitcode(status)
+                assert child.returncode==0
+            peak=usage.ru_maxrss//1024 if sys.platform=="darwin" else usage.ru_maxrss
+            result[name]=line.strip().split()+[str(peak)]
         r,k=result["rust"],result["k"]
         assert r[1]==k[1]
         if pair: print(",".join([str(pair),r[0],k[0],r[2],k[2],k[1]]),flush=True)

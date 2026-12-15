@@ -1,0 +1,64 @@
+// Preserve byte offsets, including the reply terminator, for startup input.
+fn term_channel(s: Slice[u8]) -> f32:
+	facets fuel
+	let bad: f32=-1.0
+	if s.len==0: return bad
+	var pos: u32=0
+	if s[0]==43: pos=1
+	if pos==s.len: return bad
+	var value: u32=0
+	for i in pos..<s.len:
+		let d=base_nibble(as_u32(s[i]))
+		if d==16 or value>0xfffffff: return bad
+		value=(value<<4)|d
+	var digits=s.len
+	if digits>4: digits=4
+	let max=(as_u32(1)<<(digits*4))-1
+	let v=f64_to_f32(u32_to_f64(value))
+	let denom=f64_to_f32(u32_to_f64(max))
+	return v/denom
+
+@export_abi
+pub fn term_unix_osc11(buf: Slice[u8],edit span: Slice[u32]) -> u32:
+	facets fuel
+	if span.len<2 or base_validate(buf)!=as_u64(buf.len): return 0
+	let pos=base_find(s: buf,needle: b"\x1b]11;rgb:",start: 0)
+	if pos<0: return 0
+	let start=as_u32(pos)+9
+	var end=base_find(s: buf,needle: b"\x07",start:)
+	var tail: u32=1
+	if end<0:
+		end=base_find(s: buf,needle: b"\x1b\x5c",start:)
+		if end<0: return 0
+		tail=2
+	let body=buf.tail(start).take(as_u32(end)-start)
+	var parts: FixedArray[u32,3]=fixed_new()
+	if base_split(s: body,sep: 47,edit ends: parts.as_mut_slice())!=3: return 0
+	let r=term_channel(body.take(parts[0]))
+	let g=term_channel(body.tail(parts[0]+1).take(parts[1]-parts[0]-1))
+	let b=term_channel(body.tail(parts[1]+1))
+	let zero: f32=0.0
+	if r<zero or g<zero or b<zero: return 0
+	let red: f32=0.2126
+	let green: f32=0.7152
+	let blue: f32=0.0722
+	let threshold: f32=0.5
+	let luma=red*r+green*g+blue*b
+	span[0]=as_u32(pos)
+	span[1]=as_u32(end)+tail
+	if luma<threshold: return 1
+	return 2
+
+// Poll masks come from the platform. A closed wake descriptor must be
+// removed even when its final readable bytes have yet to be drained.
+@export_abi
+pub fn term_unix_ready(input,wake,extra,rd,wr,hup,err: u32) -> u32:
+	let closed=hup|err
+	let readable=rd|closed
+	var result: u32=0
+	if (input&readable)!=0: result=1
+	if (wake&rd)!=0: result=result|2
+	if (wake&closed)!=0: result=result|4
+	if (extra&readable)!=0: result=result|8
+	if (extra&wr)!=0: result=result|16
+	return result

@@ -102,6 +102,60 @@ pub fn cases() {
     ] {
         add(Named::new("bad", t.definition()), 60);
     }
+    // Overlapping failures pin the first refusal and its public remedy.
+    let mut invalid = valid.life_ticks(0.).jitter(-1.).drag(-1.).picture(1, 0);
+    invalid.gravity = [f32::INFINITY; 3];
+    for i in (0..=10).rev() {
+        let x = f32::NAN;
+        match i {
+            0 => invalid.rate = x,
+            1 => invalid.life = x,
+            2 => invalid.jitter = x,
+            3 => invalid.speed[1] = x,
+            4 => invalid.spread = x,
+            5 => invalid.drag = x,
+            6 => invalid.size[0] = x,
+            7 => invalid.spin = x,
+            8 => invalid.stretch = x,
+            9 => invalid.shape.extents[1] = x,
+            _ => {}
+        }
+        add(Named::new("order", invalid.definition()), 60);
+    }
+    add(Named::new("clock first", invalid.definition()), 0);
+    for e in [
+        valid.life_ticks(0.).jitter(-1.).drag(-1.),
+        valid.life(3602).jitter(-1.).drag(-1.),
+        valid.life(3601).drag(-1.),
+        valid.drag(-1.).picture(0, 0),
+        valid.life_ticks(f32::from_bits(1f32.to_bits() - 1)),
+        valid.life(1).spread(std::f32::consts::PI),
+        valid.spread(f32::from_bits(std::f32::consts::PI.to_bits() + 1)),
+        valid.life(3600).jitter(0.001),
+        valid.size(-1., 1.),
+        valid.size(1., -1.),
+        valid.speed(1., 0.),
+        valid.picture(u32::MAX, 1),
+        valid.picture(1, u32::MAX),
+        Effect::burst(16384),
+        Effect::burst(16385),
+        Effect::burst(16385).speed(1., f32::MAX),
+        Effect::rate(0.).picture(0, 0),
+        Effect::rate(60. * 256. / 16777216.),
+        Effect::rate(f32::from_bits((60f32 * 256. / 16777216.).to_bits() + 1)),
+        Effect::rate(512. * 60.).life(1),
+        Effect::rate(f32::from_bits((512f32 * 60.).to_bits() + 1)).life(1),
+    ] {
+        add(Named::new("limits", e.definition()), 60);
+    }
+    for t in [
+        TrailEffect::points(1).picture(2, false),
+        TrailEffect::points(2).spacing(f32::from_bits(1)),
+        TrailEffect::points(256),
+        TrailEffect::points(257),
+    ] {
+        add(Named::new("trails", t.definition()), 60);
+    }
     assert_eq!(nr * 56, data.len());
     std::fs::write("content.bin", data).unwrap();
 }

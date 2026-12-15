@@ -1,0 +1,45 @@
+fn input_gate(input:&[u8],tick:u64,version:u32,capsule:bool) -> Result<(),LoadError> {
+    let code=crate::ks::gc_saves_input(input,tick,version,capsule,crate::development::DELIVERY,
+        cfg!(exact_game_two_contacts),&mut Scratch::<u8,256>::new(if version==3 {input.len()+8} else {0})).unwrap();
+    let what=match code {
+        0=> return Ok(()),
+        760=>return Err(LoadError::Content(crate::development::delivery())),
+        761=>return Err(LoadError::Content(crate::development::recording())),
+        11=>"pending ticks in ascending order, none before the saved tick; queue through Sim::input",
+        12=>"at most 256 buffered or queued actions per player; consume or reduce pending presses",
+        13=>"held pointer moves for an unrun tick; queue other input through Sim::input",
+        14=>"press anchor for a contact that is not held; queue pointer input through Sim::input",
+        15=>"duplicate press anchor for one contact; queue pointer input through Sim::input",
+        _=>panic!("wire error {code} on typed input"),
+    };
+    Err(DecodeError::Invalid{at:0,what}.into())
+}
+
+// Short loans use inline storage. The parser requests a larger buffer
+// if needed, before any derived ranges become visible.
+struct Scratch<T,const N:usize> {
+    local:[T;N],
+    large:Vec<T>,
+    size:usize,
+}
+impl<T:Copy+Default,const N:usize> Scratch<T,N> {
+    fn new(size:usize) -> Self {
+        Self {local:[T::default();N],large:if size>N {vec![T::default();size]} else {Vec::new()},size}
+    }
+}
+impl<T,const N:usize> std::ops::Deref for Scratch<T,N> {
+    type Target=[T];
+    fn deref(&self)->&[T] {
+        if self.size<=N {&self.local[..self.size]} else {&self.large}
+    }
+}
+impl<T,const N:usize> std::ops::DerefMut for Scratch<T,N> {
+    fn deref_mut(&mut self)->&mut [T] {
+        if self.size<=N {&mut self.local[..self.size]} else {&mut self.large}
+    }
+}
+fn saved_ids(len:usize,ids:impl Iterator<Item=u64>)->Scratch<u64,64> {
+    let mut dst=Scratch::new(len);
+    for (out,id) in dst.iter_mut().zip(ids) { *out=id; }
+    dst
+}

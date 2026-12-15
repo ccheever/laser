@@ -54,6 +54,13 @@ entry point. It says nothing about unvisited branches. File rungs apply
 only to the exercised portions in [coverage.csv](coverage.csv).
 Unexercised functions have build evidence only.
 
+The full run includes `./check.sh generate`. This builds a release
+example against stock Rust and the linked K library, compares seeded
+inputs and reports per-operation counts. In integration the harness
+also makes each native binding reached by the linked vector example
+return early, one at a time. Each such run must fail after emitting the
+matching marker.
+
 Run `./check.sh build` with RUST_TREE unset for the independent K build.
 The normal command writes `$CARGO_TARGET_DIR/port_carrier/evidence.json`.
 The [committed evidence](evidence.json) is a reviewed copy. The build,
@@ -65,9 +72,9 @@ Integration covers exact-engine-carrier, Caltrain, both ignored cold
 builds and the drawing configuration. It reruns the vector generator
 against K. Cargo uses its own carrier subdirectory under the target.
 
-The 1,083 implementation lines exclude 5,614 vendored K lines, 1,251
-adapter and installer lines, 536 harness and driver lines, 448 K helper
-and test lines, 118 vector lines, 102 directed edits and the four-line
+The 1,083 implementation lines exclude 5,614 vendored K lines, 1,259
+adapter and installer lines, 755 harness and driver lines, 565 K helper
+and test lines, 122 vector lines, 115 directed edits and the four-line
 shell wrapper. Original Rust retained by the installer receives no K credit.
 
 NaN results are compared by class. Other floating results use exact

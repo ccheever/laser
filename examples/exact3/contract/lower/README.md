@@ -388,7 +388,7 @@ dependent suites with failures at the pin.
 ## Joined build
 
 The check discovers group drivers in [manifest order](GROUPS.tsv),
-runs each one, constructs all frozen records through a native import,
+runs each one, tests imported record calls on native and Wasm,
 and builds a single library for the adapter. The four foundation modules
 and four modules in [tags](tags/README.md) use that library. The original
 tag match patterns remain input data for the unported Rust build script.

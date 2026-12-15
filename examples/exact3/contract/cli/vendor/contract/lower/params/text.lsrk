@@ -59,6 +59,9 @@ fn cl_params_skip(s: Slice[u8], pos: u32) -> u32:
 
 fn cl_params_trim(s: Slice[u8]) -> ClRange:
   facets no_gc, fuel
+  // Already validated. Non-space ASCII endpoints need no scalar scan.
+  if s.len!=0 and s[0]>32 and s[0]<128 and s[s.len-1]>32 and s[s.len-1]<128:
+    return ClRange(start: 0, length: s.len)
   let start=cl_params_skip(s:, pos: 0)
   var i=start
   var end=start

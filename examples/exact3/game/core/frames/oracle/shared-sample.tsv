@@ -1,0 +1,41 @@
+file	line	class	was	became	result
+shared.lsrk	9	1	!=	==	refused
+shared.lsrk	9	1	and	or	refused
+shared.lsrk	9	1	slot!=0 and slot!=5	true	refused
+shared.lsrk	10	1	and	or	refused
+shared.lsrk	10	1	state==0 and event==0	true	refused
+shared.lsrk	10	1	==	!=	refused
+shared.lsrk	11	1	and	or	refused
+shared.lsrk	11	1	==	!=	refused
+shared.lsrk	11	1	==	!=	refused
+shared.lsrk	11	1	state==1 and event==0	false	refused
+shared.lsrk	12	1	slot==5	false	refused
+shared.lsrk	12	1	slot==5	true	refused
+shared.lsrk	14	1	==	!=	refused
+shared.lsrk	14	1	or	and	refused
+shared.lsrk	14	1	state==2 or state==3	true	refused
+shared.lsrk	15	1	event==1	false	refused
+shared.lsrk	15	1	event==1	true	refused
+shared.lsrk	16	1	event==2	true	refused
+shared.lsrk	16	1	event==2	false	refused
+shared.lsrk	17	1	==	!=	refused
+shared.lsrk	17	1	slot==5	false	refused
+shared.lsrk	31	1	summary.ready	true	refused
+shared.lsrk	31	1	summary.ready	false	refused
+shared.lsrk	33	1	start!=1	true	refused
+shared.lsrk	33	1	start!=1	false	SURVIVED
+shared.lsrk	33	1	!=	==	refused
+shared.lsrk	34	1	false	true	SURVIVED
+shared.lsrk	35	1	==	!=	refused
+shared.lsrk	35	1	next==GC_READ_FULL	true	refused
+shared.lsrk	37	1	==	!=	refused
+shared.lsrk	37	1	state==4	true	refused
+shared.lsrk	37	1	state==4	false	refused
+shared.lsrk	38	1	!=	==	refused
+shared.lsrk	41	1	<	<=	refused
+shared.lsrk	43	1	state!=3 or values[i]>4294967295-total	true	refused
+shared.lsrk	43	1	>	>=	refused
+shared.lsrk	45	1	gc_frames_fold_step(state:, event: 2, slot:)!=5	false	SURVIVED
+shared.lsrk	45	1	gc_frames_fold_step(state:, event: 2, slot:)!=5	true	refused
+shared.lsrk	45	1	!=	==	refused
+shared.lsrk	47	1	true	false	refused

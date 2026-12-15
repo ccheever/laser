@@ -8,3 +8,36 @@ pub fn eo_bits(wall, elapsed, wake: bool) -> u32:
 	if elapsed: bits=bits|2
 	if wake: bits=bits|4
 	return bits
+
+// Plan facts in order: mapped, composite, ranked, projected, paged,
+// stamped, served. A link's bit 1 means extended window, bit 6 means
+// the page decoder was selected after the mapped decoder.
+const EO_FLAT: u32=0
+const EO_NOTEBOOK: u32=40
+
+@export_abi
+pub fn eo_for_plan(facts: u32) -> u32:
+	if (facts&8)!=0: return 8
+	var links=facts&7
+	if (facts&4)!=0: links=links|2
+	return links
+
+@export_abi
+pub fn eo_for_admitted_plan(facts: u32) -> u32:
+	if (facts&32)!=0: return EO_NOTEBOOK
+	var links=eo_for_plan(facts)
+	if (facts&16)!=0:
+		links=links|16
+		if (links&1)!=0: links=links|64
+	return links
+
+@export_abi
+pub fn eo_select(facts, links: u32) -> bool:
+	var expected=facts&31
+	if (facts&4)!=0: expected=expected|2
+	if (links&31)!=expected: return false
+	if (links&16)!=0:
+		if (facts&64)==0: return false
+		if ((links&64)!=0)!=((links&1)!=0): return false
+	if (links&8)!=0 and (links&32)!=(facts&32): return false
+	return true

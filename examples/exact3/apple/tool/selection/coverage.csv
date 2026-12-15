@@ -1,0 +1,12 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+apple/tool/src/selection.rs,1396,src,partial,1,queries.lsrk,Timer and scroll queries only. Other link and admission decisions still Rust.
+apple/tool/src/selection/fields.rs,136,src,partial,1,fields.lsrk,Insets and event queries. Policy and literal-dependent editor decisions still Rust.
+apple/tool/src/selection/canvas.rs,254,src,untouched,0,,Awaiting selection replay
+apple/tool/src/selection_account_tests.rs,68,test,untouched,0,,Awaiting selection replay
+apple/tool/src/selection_border_tests.rs,42,test,untouched,0,,Awaiting selection replay
+apple/tool/src/selection_tests.rs,1473,test,untouched,0,,Awaiting selection replay
+apple/tool/src/registry_selection_tests.rs,42,test,untouched,0,,Awaiting selection replay
+apple/tool/src/image_hit_selection_tests.rs,44,test,untouched,0,,Awaiting selection replay
+apple/tool/src/suspension_selection_tests.rs,76,test,untouched,0,,Awaiting selection replay
+apple/tool/src/tier2_selection_tests.rs,778,test,untouched,0,,Awaiting selection replay
+apple/tool/tests/clock_selection.rs,326,test,untouched,0,,Awaiting selection replay

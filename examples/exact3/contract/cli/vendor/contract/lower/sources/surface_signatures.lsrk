@@ -1,0 +1,77 @@
+// CtTy tags and IdCarrier in, ClSurfaceType tags out. The only possible
+// paths through the expansion are argument, list item and record field.
+@export_abi
+pub fn cl_sources_checked(ty, carrier, position: u32) -> u32:
+  if position>2: return CL_NONE
+  if ty==0: return 2
+  if ty==1:
+    if carrier>1: return CL_NONE
+    return 1-carrier
+  if ty==2 or ty==10:
+    if position==2: return 8
+    return 7
+  if ty==3 or ty==4: return ty-3
+  if ty>=5 and ty<=7: return ty-2
+  if ty==8 or ty==9:
+    if position==0: return 6
+    return 9
+  if ty==11 or ty==12: return ty-1
+  return CL_NONE
+
+// Ordered signature tree. Each borrowed type row gives tag, carrier,
+// first child edge, count. Each edge gives field-name ID and type ID.
+// Expansion emits tag, input type ID, field-name ID and arity, preorder.
+// Depth is bounded even for cyclic shapes. Enum words stay in the
+// input generation until the signature owner copies the payload.
+@export_abi
+pub fn cl_sources_signature(types, edges, roots: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if types.len%4!=0 or edges.len%2!=0: return CL_NONE
+  var frame: FixedArray[u32,12]=fixed_new()
+  var n: u32=0
+  for i in 0..<roots.len:
+    var id=roots[i]
+    var pos: u32=0
+    var field=CL_NONE
+    var depth: u32=0
+    while true:
+      if id>=types.len/4 or dst.len-n<4: return CL_NONE
+      let p=id*4
+      let tag=cl_sources_checked(ty: types[p], carrier: types[p+1], position: pos)
+      if tag==CL_NONE: return CL_NONE
+      var count: u32=0
+      if tag==6 or tag==7:
+        count=types[p+3]
+        if tag==6 and count!=1: return CL_NONE
+        let first=types[p+2]
+        if first>edges.len/2 or count>edges.len/2-first: return CL_NONE
+        if depth>=3: return CL_NONE
+        frame[depth*3]=first
+        frame[depth*3+1]=first+count
+        frame[depth*3+2]=tag-5
+        depth+=1
+      dst[n]=tag
+      dst[n+1]=id
+      dst[n+2]=field
+      dst[n+3]=count
+      n+=4
+      while depth>0:
+        let at=(depth-1)*3
+        if frame[at]<frame[at+1]: break
+        depth-=1
+      if depth==0: break
+      let at=(depth-1)*3
+      let e=frame[at]
+      field=edges[e*2]
+      id=edges[e*2+1]
+      pos=frame[at+2]
+      frame[at]=e+1
+  return n
+
+// 0 ready, 1 not a surface, 2 missing signature. A captured signature
+// must belong to this exact instance and span.
+@export_abi
+pub fn cl_surface(form, argc: u32, capture, instance: bool, checked: u32) -> u32:
+  if form>1 or (form==0 and argc!=0): return 1
+  if capture and (not instance or checked==CL_NONE or checked!=argc): return 2
+  return 0

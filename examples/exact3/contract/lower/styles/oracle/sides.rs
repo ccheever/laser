@@ -2,12 +2,36 @@ use super::*;
 use contract_syntax::TemplatePart;
 use exact_kernel_style::style::sides as box_sides;
 include!("side_split.rs");
+include!("literal_functions.rs");
+include!("text_box.rs");
+include!("timeline.rs");
+mod timeline_cases { include!("timeline_cases.rs"); }
+include!("check_text_box.rs");
+mod trim_cases { include!("trim_cases.rs"); }
+include!("columns.rs");
+mod column_cases { include!("column_cases.rs"); }
+include!("decoration.rs");
+mod decoration_cases { include!("decoration_cases.rs"); }
+include!("font.rs");
+mod font_cases { include!("font_cases.rs"); }
+mod box_cases { include!("box_cases.rs"); }
+mod choice_input { include!("choice_input.rs"); }
+mod state_choice_cases { include!("state_choice_cases.rs"); }
+mod choices { include!("choices.rs"); }
 mod computed { include!("computed.rs"); }
 mod computed_cases { include!("computed_cases.rs"); }
 mod branches { include!("branches.rs"); }
 mod templates { include!("templates.rs"); }
 
 pub fn run() {
+    timeline_cases::run();
+    trim_cases::run();
+    column_cases::run();
+    font_cases::run();
+    decoration_cases::run();
+    box_cases::run();
+    choices::run();
+    state_choice_cases::run();
     computed_cases::run();
     branches::run();
     templates::run();

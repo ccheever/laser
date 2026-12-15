@@ -1,0 +1,6 @@
+file	line	was	became	reason
+inputs.lsrk	54	false	true	The topic passed gd_utf8 before any write. Enabling the same check in gd_bytes repeats it on the unchanged loan.
+inputs.lsrk	65	<	<=	At event.len == 13 the four-byte kind tag has no body. No pointer sample parses and both paths return false.
+inputs.lsrk	65	<	<=	At held.len == 13 the four-byte kind tag has no body. No pointer sample parses and both paths return false.
+inputs.lsrk	107	false	true	gc_content_gate only reads arguments when supplied is false. Queue always passes supplied true.
+inputs.lsrk	107	true	false	gc_content_gate only reads edit_request when supplied is false. Queue always passes supplied true.

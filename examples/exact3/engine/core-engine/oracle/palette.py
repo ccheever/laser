@@ -82,7 +82,7 @@ def replay(c, src, text):
         ('tint diagnostic', 'if not scene: return 3', 'if not scene: return 2'),
         ('whitespace', 'raw.eq_at(trim.a,b"color(")', 'raw.eq_at(0,b"color(")'),
         ('development property', 'if id==47: return 1', 'if id==47: return 2'),
-        ('string lookup', 'as_u64(code.read_u32_le(1))+1', 'as_u64(code.read_u32_le(1))+2'),
+        ('string lookup', 'return literal[2]+1', 'return literal[2]+2'),
     ])
     entry.update(vectors=len(rows), kinds={kind:sum(r[0] == kind for r in rows)
                  for kind in sorted(set(r[0] for r in rows))})
