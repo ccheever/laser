@@ -2,10 +2,10 @@
 import shutil,json,os,platform,subprocess,sys,shlex,hashlib,re
 from pathlib import Path
 from audit_k import audit
-# Respect explicit SDK selection. Otherwise use the active SDK unless
+# Use an explicit or active SDK unless
 # its text stubs use an architecture the pinned native linker cannot read.
 def select_sdk():
-    default=Path(subprocess.check_output(['xcrun','--show-sdk-path'],text=True).strip())
+    default=Path(os.getenv('SDKROOT') or subprocess.check_output(['xcrun','--show-sdk-path'],text=True).strip())
     def compatible(sdk):
         stub=sdk/'usr/lib/libm.tbd'
         return stub.is_file() and b'arm64e.x1' not in stub.read_bytes()
@@ -20,7 +20,7 @@ def select_sdk():
                 if compatible(sdk): return sdk
     return default
 
-if sys.platform=='darwin' and not os.getenv('CHECK_SDKROOT') and sys.argv[1:]!=['mutant']:
+if sys.platform=='darwin' and sys.argv[1:]!=['mutant']:
     os.environ['SDKROOT']=str(select_sdk())
 
 here=Path.cwd()
