@@ -26,3 +26,7 @@ faults.extend([
 
 # A lost field lookup must be visible in handler advice.
 faults.append(('tag: CA_FIELD, key: node', 'tag: CA_FIELD, key: shape'))
+
+# Round 4 M5. The framed diagnostic must quote NUL in a displayed name.
+faults.append(('p=ca_byte(edit d:, p:, v: ca_encoded(ch: v))',
+               'p=ca_byte(edit d:, p:, v: v)'))
