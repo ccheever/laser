@@ -1,0 +1,124 @@
+// Each pass selects one finding class. Public Forbidden values can be
+// constructed by callers, so the reporter preserves the supplied order.
+fn at_symbols_contribution(group, name: Slice[u8], n: u64, role: u32, edit buf: Arena[u8]) -> bool:
+	facets fuel
+	let start=buf.len
+	if not at_symbols_word(edit buf:,value: 0,width: 4): return false
+	if role==3:
+		if not at_symbols_put(edit buf:,s: b"named only, not charged, "): return false
+	else:
+		if not at_symbols_put(edit buf:,s: b"contribution of "): return false
+	if not at_symbols_put(edit buf:,s: group): return false
+	if role==1:
+		if not at_symbols_put(edit buf:,s: b": "): return false
+		if not at_symbols_put(edit buf:,s: name): return false
+		if not at_symbols_put(edit buf:,s: b" holds "): return false
+	else if role==2:
+		if not at_symbols_put(edit buf:,s: b": symbols instantiated over "): return false
+		if not at_symbols_put(edit buf:,s: name): return false
+		if not at_symbols_put(edit buf:,s: b"'s functions hold "): return false
+	else:
+		if not at_symbols_put(edit buf:,s: b": symbols naming "): return false
+		if not at_symbols_put(edit buf:,s: name): return false
+		if not at_symbols_put(edit buf:,s: b"'s types hold "): return false
+	if not at_symbols_number(edit buf:,n:,width: 0): return false
+	if not at_symbols_put(edit buf:,s: b" B"): return false
+	return at_symbols_finish(edit buf:,start:)
+
+fn at_symbols_unread(count, bytes: u64, first: Slice[u8], edit buf: Arena[u8]) -> bool:
+	facets fuel
+	let start=buf.len
+	if not at_symbols_word(edit buf:,value: 0,width: 4): return false
+	if not at_symbols_put(edit buf:,s: b"unread: "): return false
+	if not at_symbols_number(edit buf:,n: count,width: 0): return false
+	if not at_symbols_put(edit buf:,s: b" Rust symbols holding "): return false
+	if not at_symbols_number(edit buf:,n: bytes,width: 0): return false
+	if not at_symbols_put(edit buf:,s: b" B have names the gate cannot read, the first "): return false
+	if not at_symbols_put(edit buf:,s: first): return false
+	return at_symbols_finish(edit buf:,start:)
+
+fn at_symbols_row(name: Slice[u8], own, over, named: u64, edit buf: Arena[u8]) -> bool:
+	facets fuel
+	if not at_symbols_put(edit buf:,s: name): return false
+	var width: u32=0
+	for i in 0..<name.len:
+		if (name[i]&192)!=128: width+=1
+	for j in width..<16:
+		if not buf.push(32): return false
+	if not buf.push(32) or not at_symbols_number(edit buf:,n: own,width: 10): return false
+	if not buf.push(32) or not at_symbols_number(edit buf:,n: over,width: 10): return false
+	if not buf.push(32) or not at_symbols_number(edit buf:,n: named,width: 10): return false
+	return buf.push(10)
+
+fn at_symbols_render(s: Slice[u8], pass: u32, scoped: bool, edit buf: Arena[u8]) -> bool:
+	facets fuel
+	var cur=AtSymbolsCursor(pos: 0,ok: true)
+	var a: u64=0
+	var b: u64=0
+	var c: u64=0
+	if pass==6:
+		if not at_symbols_put(edit buf:,s: b"crate                 owned    inlined named only\n"): return false
+	while cur.pos<s.len:
+		let tag=s[cur.pos]
+		cur.pos+=1
+		if tag==1 or tag==3:
+			let span=at_symbols_take(s:,edit cur:)
+			if not cur.ok: return false
+			let msg=s.tail(span.start).take(span.length)
+			if base_validate(msg)!=as_u64(msg.len): return false
+			if tag==1 and pass==0:
+				if not scoped or at_symbols_starts(s: msg,word: b"object of copied-engine:"):
+					if not at_symbols_string(edit buf:,s: msg): return false
+			if tag==3 and pass==4:
+				if not scoped or at_symbols_starts(s: msg,word: b"sentinel of copied-engine:"):
+					if not at_symbols_string(edit buf:,s: msg): return false
+		else if tag==2:
+			let g=at_symbols_take(s:,edit cur:)
+			let key=at_symbols_take(s:,edit cur:)
+			let own=at_symbols_get(s:,edit cur:,width: 8)
+			let over=at_symbols_get(s:,edit cur:,width: 8)
+			let named=at_symbols_get(s:,edit cur:,width: 8)
+			if not cur.ok: return false
+			let group=s.tail(g.start).take(g.length)
+			let name=s.tail(key.start).take(key.length)
+			if base_validate(group)!=as_u64(group.len) or base_validate(name)!=as_u64(name.len): return false
+			if scoped and not at_symbols_eq(a: group,b: b"copied-engine"): continue
+			if pass==6:
+				a=a+%own
+				b=b+%over
+				c=c+%named
+				if not at_symbols_row(name:,own:,over:,named:,edit buf:): return false
+			else:
+				var n: u64=0
+				if pass==1: n=own
+				if pass==2: n=over
+				if pass==3: n=named
+				if n!=0:
+					if not at_symbols_contribution(group:,name:,n:,role: pass,edit buf:): return false
+		else if tag==4:
+			let count=at_symbols_get(s:,edit cur:,width: 8)
+			let bytes=at_symbols_get(s:,edit cur:,width: 8)
+			let span=at_symbols_take(s:,edit cur:)
+			if not cur.ok: return false
+			let first=s.tail(span.start).take(span.length)
+			if base_validate(first)!=as_u64(first.len): return false
+			if pass==5:
+				if not at_symbols_unread(count:,bytes:,first:,edit buf:): return false
+		else: return false
+	if pass==6: return at_symbols_row(name: b"total",own: a,over: b,named: c,edit buf:)
+	return true
+
+@export_abi
+pub fn at_ledger_render(s: Slice[u8], mode: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var buf: Arena[u8]=arena_new(0)
+	if mode>3: return at_symbols_refused
+	if mode<2:
+		for pass in 0..<6:
+			if pass==3: continue
+			if not at_symbols_render(s:,pass:,scoped: mode==1,edit buf:): return at_symbols_refused
+	else:
+		var pass: u32=3
+		if mode==3: pass=6
+		if not at_symbols_render(s:,pass:,scoped: false,edit buf:): return at_symbols_refused
+	return at_symbols_publish(buf:,edit dst:)

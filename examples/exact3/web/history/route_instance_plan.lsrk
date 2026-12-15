@@ -1,0 +1,118 @@
+// Schedule a closed set of sibling requests in source order. The caller
+// replays five-byte rows (opcode, little-endian index) synchronously,
+// stopping on the first refused callback. No view is requested after cold.
+fn web_history_task(edit dst: Slice[u8], pos: i64, op: u8, index: u32) -> i64:
+	if pos<0 or pos>=as_i64(dst.len): return -1
+	dst[as_u32(pos)]=op
+	return web_history_word(edit dst:, pos: pos+1, x: index)
+
+@export_abi
+pub fn web_instance_plan(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if data.len!=0 or m.len<15: return -3
+	for i in 0..<12:
+		if m[i]>1: return -3
+	if m[12]>(m.len-15)/2: return -3
+	let slots=15+2*m[12]
+	if m[13]>(m.len-slots)/2: return -3
+	let handlers=slots+2*m[13]
+	if m[14]>(m.len-handlers)/2: return -3
+	let nodes=handlers+2*m[14]
+	var n: i64=0
+	if m[0]==0:
+		for i in 0..<m[12]:
+			let owner=m[15+i*2]
+			if owner==0 or m[16+i*2]!=0: continue
+			var delayed=false
+			for j in 0..<m[13]:
+				if m[slots+2*j]==owner and m[slots+2*j+1]!=0:
+					delayed=true
+					break
+			if not delayed: n=web_history_task(edit dst:, pos: n, op: 1, index: i)
+		if m[6]!=0: n=web_history_task(edit dst:, pos: n, op: 2, index: 0)
+		if m[3]==0 and m[5]==0:
+			for i in 0..<m[14]:
+				if m[handlers+2*i]==1 and m[handlers+2*i+1]!=0: n=web_history_task(edit dst:, pos: n, op: 3, index: i)
+		var i=m[12]
+		while i>0:
+			i-=1
+			if m[15+2*i]!=0:
+				n=web_history_task(edit dst:, pos: n, op: 4, index: i)
+				n=web_history_task(edit dst:, pos: n, op: 16, index: i)
+	if m[1]==1: return web_history_task(edit dst:, pos: n, op: 5, index: 0)
+	if m[2]==1 and m[0]==0:
+		let count=m.len-nodes
+		for i in 0..<count:
+			if m[nodes+i]==1: n=web_history_task(edit dst:, pos: n, op: 6, index: i)
+	var delay: u32=0
+	for j in 0..<m[13]:
+		if m[slots+2*j]!=0 and m[slots+2*j+1]!=0: delay=1
+	n=web_history_task(edit dst:, pos: n, op: 7, index: delay)
+	if m[7]==1: n=web_history_task(edit dst:, pos: n, op: 8, index: 0)
+	if m[11]==1: n=web_history_task(edit dst:, pos: n, op: 9, index: 0)
+	if delay==1:
+		if m[8]==1: n=web_history_task(edit dst:, pos: n, op: 9, index: 1)
+		n=web_history_task(edit dst:, pos: n, op: 9, index: 2)
+		n=web_history_task(edit dst:, pos: n, op: 9, index: 3)
+	if m[10]==1: n=web_history_task(edit dst:, pos: n, op: 10, index: 0)
+	var ordinary=m[9]
+	if m[8]==0: ordinary=1
+	n=web_history_task(edit dst:, pos: n, op: 11, index: ordinary)
+	n=web_history_task(edit dst:, pos: n, op: 12, index: m[10])
+	var routed: u32=0
+	if m[2]==1 and (m[3]==1 or m[4]==1): routed=1
+	n=web_history_task(edit dst:, pos: n, op: 13, index: routed)
+	if m[7]==1: n=web_history_task(edit dst:, pos: n, op: 14, index: 0)
+	return web_history_task(edit dst:, pos: n, op: 15, index: m[7])
+
+// Pairs for checked hooks and token substitution use a NUL delimiter.
+// The host never examines or constructs the JavaScript.
+@export_abi
+pub fn web_instance_edit(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if m.len!=2: return -3
+	if base_validate(data)!=as_u64(data.len): return -2
+	let op=m[0]
+	let id=m[1]
+	var n: i64=0
+	if op==1:
+		n=web_history_add(edit dst:, pos: n, s: b"(routeLocal(")
+		n=web_history_number(edit dst:, pos: n, x: id)
+		n=web_history_add(edit dst:, pos: n, s: b",k),")
+		n=web_history_add(edit dst:, pos: n, s: data)
+		return web_history_add(edit dst:, pos: n, s: b")")
+	if op==2:
+		var first: Arena[u8]=arena_new(0)
+		var second: Arena[u8]=arena_new(0)
+		if not web_history_replace(edit buf: first, s: data, old: b"e=>{e.stopPropagation();", fresh: b"e=>{e.stopPropagation();turn(()=>{"): return -1
+		if not web_history_replace(edit buf: second, s: first.as_slice(), old: b"gates();render()}", fresh: b"})}"): return -1
+		return web_history_add(edit dst:, pos: n, s: second.as_slice())
+	if op==4 or op==16:
+		if op==4: n=web_history_add(edit dst:, pos: n, s: b"s")
+		else: n=web_history_add(edit dst:, pos: n, s: b"write(")
+		n=web_history_number(edit dst:, pos: n, x: id)
+		if op==4: n=web_history_add(edit dst:, pos: n, s: b"\x00routeLocal(")
+		else: n=web_history_add(edit dst:, pos: n, s: b",\x00routeWrite(")
+		n=web_history_number(edit dst:, pos: n, x: id)
+		if op==4: return web_history_add(edit dst:, pos: n, s: b",k).value")
+		return web_history_add(edit dst:, pos: n, s: b",k,")
+	if op==9:
+		if id==0: return web_history_add(edit dst:, pos: n, s: b"JSON.parse(key||'[]').slice(0,routeDepth[slot])\x00(routeDepth[slot]<0?JSON.parse(key||'[]'):JSON.parse(key||'[]').slice(0,routeDepth[slot]))")
+		if id==1: return web_history_add(edit dst:, pos: n, s: b"keptValue(slot,key)\x00keptValue(slot,key,init)")
+		if id==2: return web_history_add(edit dst:, pos: n, s: b"function routeLocal(slot,key){\x00function routeLocal(slot,key,init){")
+		if id==3: return web_history_add(edit dst:, pos: n, s: b"{value:read()[slot]}\x00{value:init?init():read()[slot]}")
+	if op==10:
+		n=web_history_add(edit dst:, pos: n, s: b"const routeDepth=")
+		n=web_history_add(edit dst:, pos: n, s: data)
+		return web_history_add(edit dst:, pos: n, s: b";")
+	if op==11: return web_history_add(edit dst:, pos: n, s: b"ordinary-local")
+	if op==12: return web_history_add(edit dst:, pos: n, s: b"route-locals")
+	if op==13:
+		n=web_history_add(edit dst:, pos: n, s: b"patch(r,prepared);")
+		return web_history_add(edit dst:, pos: n, s: data)
+	if op==15:
+		if id==1: n=web_history_add(edit dst:, pos: n, s: b"{routeSeen=scopeNew();return ")
+		else: n=web_history_add(edit dst:, pos: n, s: b"{routeSeen=new Set();return ")
+		n=web_history_add(edit dst:, pos: n, s: data)
+		return web_history_add(edit dst:, pos: n, s: b"}")
+	return -3

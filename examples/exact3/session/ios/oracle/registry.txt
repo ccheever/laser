@@ -1,0 +1,173 @@
+pub fn test_ios_read_row_0() -> bool:
+	facets fuel
+	var fields: FixedArray[u32,18]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=ios_read_row(s: b"\x7b\x22\x69\x64\x22\x3a\x22\x22\x2c\x22\x69\x64\x6c\x65\x22\x3a\x30\x2c\x22\x6e\x61\x6d\x65\x22\x3a\x22\x70\x22\x7d", edit fields: fields.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if fields[0]!=1: return false
+	if fields[2]!=1 or not dst.as_slice().eq_at(fields[1],b"\x70"): return false
+	if fields[3]!=1: return false
+	if fields[5]!=0 or not dst.as_slice().eq_at(fields[4],b""): return false
+	if fields[6]!=0: return false
+	if fields[9]!=0: return false
+	if fields[12]!=0: return false
+	return n==1 and fields[15]==0 and fields[16]==0 and fields[17]==0
+pub fn test_ios_read_row_1() -> bool:
+	facets fuel
+	var fields: FixedArray[u32,18]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=ios_read_row(s: b"\x7b\x22\x78\x22\x3a\x7b\x22\x69\x64\x22\x3a\x22\x69\x67\x6e\x6f\x72\x65\x22\x7d\x2c\x22\x6e\x61\x5c\x75\x30\x30\x36\x64\x65\x22\x3a\x22\x5c\x75\x30\x33\x41\x33\x22\x2c\x22\x69\x64\x6c\x65\x22\x3a\x31\x38\x34\x34\x36\x37\x34\x34\x30\x37\x33\x37\x30\x39\x35\x35\x31\x36\x31\x35\x2c\x22\x69\x64\x22\x3a\x22\x64\x22\x2c\x22\x61\x70\x70\x22\x3a\x6e\x75\x6c\x6c\x2c\x22\x61\x6c\x74\x65\x72\x6e\x61\x74\x65\x22\x3a\x22\x61\x22\x2c\x22\x63\x6f\x6e\x74\x61\x69\x6e\x65\x72\x22\x3a\x22\x2f\x61\x62\x22\x2c\x22\x64\x69\x73\x70\x6f\x73\x61\x62\x6c\x65\x22\x3a\x74\x72\x75\x65\x7d", edit fields: fields.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if fields[0]!=1: return false
+	if fields[2]!=2 or not dst.as_slice().eq_at(fields[1],b"\xce\xa3"): return false
+	if fields[3]!=1: return false
+	if fields[5]!=1 or not dst.as_slice().eq_at(fields[4],b"\x64"): return false
+	if fields[6]!=0: return false
+	if fields[9]!=1: return false
+	if fields[11]!=1 or not dst.as_slice().eq_at(fields[10],b"\x61"): return false
+	if fields[12]!=1: return false
+	if fields[14]!=3 or not dst.as_slice().eq_at(fields[13],b"\x2f\x61\x62"): return false
+	return n==7 and fields[15]==4294967295 and fields[16]==4294967295 and fields[17]==1
+pub fn test_ios_read_row_2() -> bool:
+	facets fuel
+	var fields: FixedArray[u32,18]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=ios_read_row(s: b"\x7b\x22\x6e\x61\x6d\x65\x22\x3a\x22\x70\x6f\x6f\x6c\x22\x2c\x22\x69\x64\x22\x3a\x22\x5c\x5c\x22\x2c\x22\x61\x70\x70\x22\x3a\x22\x22\x2c\x22\x63\x6f\x6e\x74\x61\x69\x6e\x65\x72\x22\x3a\x6e\x75\x6c\x6c\x2c\x22\x69\x64\x6c\x65\x22\x3a\x31\x32\x33\x34\x35\x36\x37\x38\x39\x30\x31\x32\x2c\x22\x64\x69\x73\x70\x6f\x73\x61\x62\x6c\x65\x22\x3a\x66\x61\x6c\x73\x65\x7d", edit fields: fields.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if fields[0]!=1: return false
+	if fields[2]!=4 or not dst.as_slice().eq_at(fields[1],b"\x70\x6f\x6f\x6c"): return false
+	if fields[3]!=1: return false
+	if fields[5]!=1 or not dst.as_slice().eq_at(fields[4],b"\x5c"): return false
+	if fields[6]!=1: return false
+	if fields[8]!=0 or not dst.as_slice().eq_at(fields[7],b""): return false
+	if fields[9]!=0: return false
+	if fields[12]!=0: return false
+	return n==5 and fields[15]==3197704724 and fields[16]==28 and fields[17]==0
+pub fn test_ios_read_row_3() -> bool:
+	facets fuel
+	var fields: FixedArray[u32,18]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=ios_read_row(s: b"\x7b\x22\x69\x64\x22\x3a\x22\x61\x22\x2c\x22\x6e\x61\x6d\x65\x22\x3a\x22\x62\x61\x64\x22\x2c\x22\x6e\x61\x6d\x65\x22\x3a\x22\x6f\x74\x68\x65\x72\x22\x2c\x22\x69\x64\x6c\x65\x22\x3a\x31\x7d", edit fields: fields.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return n==-1
+pub fn test_ios_read_row_4() -> bool:
+	facets fuel
+	var fields: FixedArray[u32,18]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=ios_read_row(s: b"\x7b\x22\x6e\x61\x6d\x65\x22\x3a\x22\x7a\x22\x2c\x22\x69\x64\x22\x3a\x6e\x75\x6c\x6c\x2c\x22\x69\x64\x6c\x65\x22\x3a\x31\x7d", edit fields: fields.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return n==-1
+pub fn test_ios_read_row_5() -> bool:
+	facets fuel
+	var fields: FixedArray[u32,18]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=ios_read_row(s: b"\x7b\x22\x6e\x61\x6d\x65\x22\x3a\x22\x7a\x22\x2c\x22\x69\x64\x22\x3a\x22\x78\x22\x2c\x22\x69\x64\x6c\x65\x22\x3a\x31\x2e\x30\x7d", edit fields: fields.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return n==-1
+pub fn test_ios_read_row_6() -> bool:
+	facets fuel
+	var fields: FixedArray[u32,18]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=ios_read_row(s: b"\x7b\x22\x6e\x61\x6d\x65\x22\x3a\x22\x7a\x22\x2c\x22\x69\x64\x22\x3a\x22\x78\x22\x2c\x22\x69\x64\x6c\x65\x22\x3a\x2d\x31\x7d", edit fields: fields.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return n==-1
+pub fn test_ios_read_row_7() -> bool:
+	facets fuel
+	var fields: FixedArray[u32,18]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=ios_read_row(s: b"\x7b\x22\x6e\x61\x6d\x65\x22\x3a\x22\x7a\x22\x2c\x22\x69\x64\x22\x3a\x22\x78\x22\x2c\x22\x69\x64\x6c\x65\x22\x3a\x31\x2c\x22\x61\x70\x70\x22\x3a\x7b\x7d\x7d", edit fields: fields.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return n==-1
+pub fn test_ios_read_row_8() -> bool:
+	facets fuel
+	var fields: FixedArray[u32,18]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=ios_read_row(s: b"\x7b\x22\x6e\x61\x6d\x65\x22\x3a\x22\x7a\x22\x2c\x22\x69\x64\x22\x3a\x22\x78\x22\x2c\x22\x69\x64\x6c\x65\x22\x3a\x31\x2c\x22\x64\x69\x73\x70\x6f\x73\x61\x62\x6c\x65\x22\x3a\x6e\x75\x6c\x6c\x7d", edit fields: fields.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return n==-1
+pub fn test_ios_read_row_9() -> bool:
+	facets fuel
+	var fields: FixedArray[u32,18]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=ios_read_row(s: b"\x7b\x22\x6e\x61\x6d\x65\x22\x3a\x22\x7a\x22\x2c\x22\x69\x64\x22\x3a\x22\x78\x22\x2c\x22\x69\x64\x6c\x65\x22\x3a\x31\x2c\x22\x61\x6c\x74\x65\x72\x6e\x61\x74\x65\x22\x3a\x6e\x75\x6c\x6c\x2c\x22\x63\x6f\x6e\x74\x61\x69\x6e\x65\x72\x22\x3a\x6e\x75\x6c\x6c\x7d", edit fields: fields.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if fields[0]!=1: return false
+	if fields[2]!=1 or not dst.as_slice().eq_at(fields[1],b"\x7a"): return false
+	if fields[3]!=1: return false
+	if fields[5]!=1 or not dst.as_slice().eq_at(fields[4],b"\x78"): return false
+	if fields[6]!=0: return false
+	if fields[9]!=0: return false
+	if fields[12]!=0: return false
+	return n==2 and fields[15]==1 and fields[16]==0 and fields[17]==0
+pub fn test_ios_read_row_10() -> bool:
+	facets fuel
+	var fields: FixedArray[u32,18]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=ios_read_row(s: b"\x7b\x22\x6e\x61\x6d\x65\x22\x3a\x22\x7a\x22\x2c\x22\x69\x64\x6c\x65\x22\x3a\x30\x7d", edit fields: fields.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return n==-1
+pub fn test_ios_read_row_11() -> bool:
+	facets fuel
+	var fields: FixedArray[u32,18]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=ios_read_row(s: b"\x7b\x22\x6e\x61\x6d\x65\x22\x3a\x22\x7a\x22\x2c\x22\x69\x64\x22\x3a\x22\x69\x22\x7d", edit fields: fields.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return n==-1
+pub fn test_ios_read_row_12() -> bool:
+	facets fuel
+	var fields: FixedArray[u32,18]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=ios_read_row(s: b"\x7b\x22\x69\x64\x6c\x65\x22\x3a\x31\x2c\x22\x69\x64\x22\x3a\x22\x69\x22\x7d", edit fields: fields.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return n==-1
+pub fn test_ios_read_row_13() -> bool:
+	facets fuel
+	var fields: FixedArray[u32,18]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=ios_read_row(s: b"\x7b\x22\x69\x64\x22\x3a\x22\x64\x22\x2c\x22\x69\x64\x6c\x65\x22\x3a\x31\x2c\x22\x6e\x61\x6d\x65\x22\x3a\x22\x71\x22\x7d\x21", edit fields: fields.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return n==-1
+pub fn test_ios_read_row_14() -> bool:
+	facets fuel
+	var fields: FixedArray[u32,18]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=ios_read_row(s: b"", edit fields: fields.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return n==-1
+pub fn test_ios_read_row_15() -> bool:
+	facets fuel
+	var fields: FixedArray[u32,18]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=ios_read_row(s: b"\x6e\x75\x6c\x6c", edit fields: fields.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return n==-1
+pub fn test_ios_read_row_16() -> bool:
+	facets fuel
+	var fields: FixedArray[u32,18]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=ios_read_row(s: b"\x7b", edit fields: fields.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return n==-1
+pub fn test_ios_captured() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,27]=fixed_new()
+	var ids: FixedArray[u32,9]=fixed_new()
+	rows[0]=0
+	rows[1]=2
+	rows[2]=1
+	rows[3]=2
+	rows[4]=4
+	rows[5]=1
+	rows[6]=6
+	rows[7]=4
+	rows[8]=1
+	rows[9]=10
+	rows[10]=2
+	rows[11]=1
+	rows[12]=12
+	rows[13]=4
+	rows[14]=1
+	rows[15]=16
+	rows[16]=4
+	rows[17]=1
+	rows[18]=20
+	rows[19]=3
+	rows[20]=1
+	rows[21]=23
+	rows[22]=6
+	rows[23]=1
+	rows[24]=29
+	rows[25]=2
+	rows[26]=1
+	if ios_inputs(store: b"\x7a\x00\x61\x2d\x62\x00\x61\x00\x62\x00\x61\x00\x61\x00\x62\x00\x62\x00\x63\x00\x62\x2d\x00\x62\x00\x63\x00\x64\x00\x7a\x00", rows: rows.as_slice(), edit order: ids.as_mut_slice())!=7: return false
+	if ids[0]!=3: return false
+	if ids[1]!=2: return false
+	if ids[2]!=1: return false
+	if ids[3]!=5: return false
+	if ids[4]!=7: return false
+	if ids[5]!=6: return false
+	if ids[6]!=0: return false
+	return true

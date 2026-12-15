@@ -75,13 +75,13 @@ Run `./check.sh bench` for the [raw pairs](oracle/bench.txt). The
 workload is the 11-node view in the first walk test, with optimized
 Rust and optimized native K folding node line numbers in preorder.
 The following figures are paired differences per traversal on the
-shared host. The last column is the observed range over nine pairs.
+shared host, measured with compiler 9d7587d8. The last column is the observed range over nine pairs.
 
 | Later column minus earlier column | Median extra ns | Range in ns |
 | --- | ---: | ---: |
-| Prepacked K minus Rust | 1,441 | 551 to 2,480 |
-| Projected K minus Rust | 15,977 | 7,634 to 20,058 |
-| Rust control minus Rust | -32 | -299 to 188 |
+| Prepacked K minus Rust | 700 | 542 to 1,412 |
+| Projected K minus Rust | 7,346 | 4,050 to 13,296 |
+| Rust control minus Rust | 4 | -83 to 149 |
 
 Both K paths lost all nine pairs. The prepacked path includes the ABI,
 ID output and a lookup of each folded line. The projected path also
@@ -136,22 +136,33 @@ detection. The unmodified suites run with these faults disabled.
 
 ## Results on the integration pin
 
-On the run recorded in [evidence.json](evidence.json), 28 three-arm
-tests passed. The native corpus compared 13,142 distinct inputs from
-159,284 boundary calls, including 13,086 available trees, 21,625 nodes,
-190,486 expressions and 315,517 span visits. The 31 named faults were
-rejected. The [supplementary sweeps](oracle/mutations.tsv) rejected
-40 sampled changes in each of the three implementation files. The
-five-second trial limit treats a nonterminating mutation as a failure.
-The limit applies only to mutation trials.
+The run recorded in [evidence.json](evidence.json) used compiler
+9d7587d8 and rustc 1.100.1. It ran from a `git archive` of the branch
+and wrote nothing into that tree. Lean approved 174 of 433 sites in the
+standalone module and 1,539 of 2,606 in the lex, tree, members and walk
+join. Both modules built for native64 and wasm32. 31 three-arm tests
+passed. The native corpus compared 13,142 distinct inputs from 159,284
+boundary calls, including 13,086 available trees, 21,625 nodes, 190,486
+expressions and 315,517 span visits. The 31 named faults were rejected.
+
+The [mutation sweeps](oracle/mutations.tsv) seeded every fault `kmutate`
+proposes in each implementation file. binds.lsrk refused 69 of 69,
+walk.lsrk 715 of 723 and spans.lsrk 414 of 416. All ten survivors are
+listed with the reason each changed program equals the original in
+[mutation-survivors.tsv](mutation-survivors.tsv). Eight write cursor
+fields that their mode never reads, or a value overwritten before use.
+Two widen a type filter across values that the frozen schema never
+contains. The earlier sweep's survivors in the span comparison
+(`-1` to `-2`, `1` to `2`) are now refused by a test that pins the
+exact -1, 0 or 1. The five-second trial limit treats a nonterminating
+mutation as a failure. The limit applies only to mutation trials.
 
 The integrated run passed all 167 syntax tests and the dependent
-contract-validate regression. Early returns at all 12 K entry points
-used by the adapter were detected. Ten changed the output and two
+contract-validate regression. Early returns at all 13 K entry points
+used by the adapter were detected. Ten changed the output and three
 caused the client to exit on an invalid result. The first instrumented
 build had failed with Rust E0463. Using the crate's expected rlib
-filename fixed downstream lookup. The integration and evidence steps
-then ran again against the same built K module and captured inputs.
+filename fixed downstream lookup.
 
 ## Pre-audit checks
 

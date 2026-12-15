@@ -1,0 +1,13 @@
+pub fn test_cli_profiles_loans() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,16]=fixed_new()
+	if cli_check_manifest(s: b"", allowed: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_terminal_check(s: b"\x01", edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_watch_check(s: b"\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00", edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_handled(m: b"\x0e\x00\x00\x00\x00\x00\x00\x00\x16\x01\x00\x00\x00\xff", edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_pr_put(edit dst: dst.as_mut_slice(), p: 12, text: b"abcd")!=16: return false
+	if cli_pr_put(edit dst: dst.as_mut_slice(), p: 13, text: b"abcd")!=CLI_PR_FULL: return false
+	if cli_pr_word(edit dst: dst.as_mut_slice(), p: 12, word: 7)!=16: return false
+	if cli_pr_word(edit dst: dst.as_mut_slice(), p: 13, word: 7)!=CLI_PR_FULL: return false
+	if cli_compile_loaded_watch(s: b"", component: b"A", source: b"a", edit dst: dst.as_mut_slice())!=-1: return false
+	return cli_compile_loaded_watch(s: b"", component: b"\xff", source: b"a", edit dst: dst.as_mut_slice())==-2

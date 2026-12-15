@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 
 faults = [
+    ("gc_views_same_lens", "shift_x or", "shift_x and", "comparison"),
     ("gc_lens_validate", "if not gc_views_finite(shift.x):",
      "if not gc_views_finite(shift.x) and gc_views_finite(shift.y):", "lens_384"),
     ("gc_lens_validate", "lens.fov_y<=zero",
@@ -34,6 +35,7 @@ faults = [
     ('gc_views_attachment', 'not ready', 'true', 'policy_table'),
     ('gc_views_display', 'if installed:', 'if false:', 'policy_table'),
     ('gc_views_extent', 'result>zero', 'result>=zero', 'extent_0'),
+    ('gc_views_extent', 'size-first-last', 'size-(first+last)', 'extent_0'),
     ('gc_views_ordinal', 'current+%1', 'current', 'ordinal_wrap'),
     ('gc_views_same_key', ' and p.prove_scratch==q.prove_scratch', '', 'key_fields'),
     ('gc_views_same_key', 'x.x!=y.x or', 'x.x!=y.x and', 'key_fields'),
@@ -55,6 +57,8 @@ faults = [
     ('gc_views_recover', 'unfinished and', 'false and', 'overlay_cancel'),
     ('gc_view_tick_ordered_instance', 'left<8', 'left<=8', 'overlay_cancel'),
 ]
+for index in range(8, 13):
+    faults.append(("gc_views_unpack_key", f"words[{index}]!=0", f"words[{index}]==0", "live_keys"))
 for field in ("reduced_motion","increased_contrast","dark","prove_present","prove_scratch"):
     faults.append(("gc_views_settings", field+": false", field+": true", "initial"))
 for field in ("attached","configured","published","stepped","showing","predecessor","moving","cut"):

@@ -1,0 +1,71 @@
+@export_abi
+pub fn apple_gesture_touch(phase: u32) -> bool:
+	return phase==1 or phase==2
+
+@export_abi
+pub fn apple_gesture_reorder_step_pointer(input,phase: u32, claimed,active: bool) -> u32:
+	if input==0 and phase!=1: return 0
+	var bits: u32=0
+	if claimed: bits=1
+	if active: bits=bits|2
+	if phase==2: bits=bits|4
+	return bits
+
+// Refresh returns 0 for refusal, 1 for publication, 2 for cancel.
+@export_abi
+pub fn apple_gesture_reorder_refresh(success: bool, phase: u32) -> u32:
+	if success: return 1
+	if apple_gesture_touch(phase): return 2
+	return 0
+
+@export_abi
+pub fn apple_gesture_input_handle(node: u64) -> bool:
+	return node!=0xffffffffffffffff
+
+@export_abi
+pub fn apple_gesture_reorder_reject_hold() -> u32:
+	return 321
+
+@export_abi
+pub fn apple_gesture_reorder_cancel() -> u32:
+	return 322
+
+@export_abi
+pub fn apple_gesture_reorder_autoscroll(present: bool, node: u64, axis: u32, velocity: f64, edit dst: Slice[u64]) -> bool:
+	if not present or dst.len<3: return false
+	dst[0]=node
+	dst[1]=as_u64(axis)
+	dst[2]=f64_to_bits(velocity)
+	return true
+
+@export_abi
+pub fn apple_gesture_reorder_lifted(origin,list: u64, has_hidden: bool, hidden,target: u64, rect: Slice[f64], dx,dy,scale,elevation,opacity: f64, edit nodes: Slice[u64], edit vals: Slice[f64]) -> bool:
+	if nodes.len<4 or vals.len<9 or rect.len<4: return false
+	nodes[0]=origin
+	nodes[1]=list
+	nodes[2]=0
+	if has_hidden: nodes[2]=hidden
+	nodes[3]=target
+	for i in 0..<4: vals[i]=rect[i]
+	vals[4]=dx
+	vals[5]=dy
+	vals[6]=scale
+	vals[7]=elevation
+	vals[8]=opacity
+	return true
+
+@export_abi
+pub fn apple_gesture_reorder_sibling_offsets(active,settling: bool) -> bool:
+	return active or settling
+
+@export_abi
+pub fn apple_gesture_reorder_available_actions(up,down: bool) -> u32:
+	var mask: u32=0
+	if up: mask=1
+	if down: mask=mask|2
+	return mask
+
+@export_abi
+pub fn apple_gesture_reorder_step_action(kind: u32) -> u32:
+	if kind>2: return 0
+	return 330+kind

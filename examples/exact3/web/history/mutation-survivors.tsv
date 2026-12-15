@@ -1,0 +1,3 @@
+file	line	was	became	reason
+settings_shape.lsrk	115	tag>=6	true	The extra push is a leaf of kind 2 or 8. The ABI already checks that leaves have zero children and end at p+5. The frame pops immediately with no required fields and cannot reach the eight-frame bound.
+tab_keys.lsrk	75	<	<=	A walk of count parent edges already reaches zero or revisits an ancestor. An additional iteration breaks at zero or repeats an idempotent mark. The walk has no other output.

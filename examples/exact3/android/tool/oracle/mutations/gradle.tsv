@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+native_views/gradle.lsrk	6	1	and	or	refused	5	if request==3 and ok: return 5
+native_views/gradle.lsrk	7	1	request==3	true	refused	4	if request==3: return 4
+native_views/gradle.lsrk	10	1	request==7	true	refused	5	if request==7: return 0

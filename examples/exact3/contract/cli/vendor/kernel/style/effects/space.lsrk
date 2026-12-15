@@ -1,0 +1,148 @@
+// Numeric results are IEEE words. Rotation keeps the authored axis,
+// while the separate RotateAxis row collapses the two z directions.
+fn ks_fx_axis(s: Slice[u8],edit a: Slice[f32]) -> bool:
+	if sc_rotation(s:,edit dst: a): return true
+	let x=sc_word(s:,pos: 0)
+	if x.a==s.len: return false
+	let y=sc_word(s:,pos: x.b)
+	if y.a==s.len:
+		let tag=sc_axis(s.take(x.b).tail(x.a))
+		if tag>2: return false
+		a[tag]=1.0
+		return true
+	let z=sc_word(s:,pos: y.b)
+	if z.a==s.len or sc_skip(s:,pos: z.b)!=s.len: return false
+	a[0]=sc_float(s: s.take(x.b).tail(x.a),css: true)
+	a[1]=sc_float(s: s.take(y.b).tail(y.a),css: true)
+	a[2]=sc_float(s: s.take(z.b).tail(z.a),css: true)
+	for i in 0..<3:
+		if not sc_finite(a[i]): return false
+	return a[0]!=0.0 or a[1]!=0.0 or a[2]!=0.0
+
+fn ks_fx_stretch(s: Slice[u8]) -> u32:
+	if s.len>0 and s[s.len-1]==37:
+		let n=num_css_f32(s.take(s.len-1))
+		let v=as_u32(n.bits)
+		if n.status==0 and f32_from_bits(v)>=0.0: return v
+		return 0xffffffff
+	if ks_svg_word(s:,word: b"ultra-condensed"): return f32_to_bits(50.0)
+	if ks_svg_word(s:,word: b"extra-condensed"): return f32_to_bits(62.5)
+	if ks_svg_word(s:,word: b"condensed"): return f32_to_bits(75.0)
+	if ks_svg_word(s:,word: b"semi-condensed"): return f32_to_bits(87.5)
+	if ks_svg_word(s:,word: b"normal"): return f32_to_bits(100.0)
+	if ks_svg_word(s:,word: b"semi-expanded"): return f32_to_bits(112.5)
+	if ks_svg_word(s:,word: b"expanded"): return f32_to_bits(125.0)
+	if ks_svg_word(s:,word: b"extra-expanded"): return f32_to_bits(150.0)
+	if ks_svg_word(s:,word: b"ultra-expanded"): return f32_to_bits(200.0)
+	return 0xffffffff
+
+@export_abi
+fn ks_fx_space(kind: u32,s: Slice[u8],edit dst: Slice[u32]) -> bool:
+	facets fuel
+	if dst.len<5 or not num_utf8(s): return false
+	for i in 0..<5: dst[i]=0
+	if kind==1:
+		var at=ks_svg_skip(s:,at: 0)
+		for i in 0..<2:
+			let start=at
+			while at<s.len and svg_ws(s:,i: at)==0: at+=1
+			let v=num_css_f32(s.take(at).tail(start))
+			if v.status!=0: return false
+			dst[i]=as_u32(v.bits)
+			at=ks_svg_skip(s:,at:)
+		return at==s.len
+	if kind==2 or kind==3:
+		var a: FixedArray[f32,4]=fixed_new()
+		if kind==2:
+			if not sc_rotation(s:,edit dst: a.as_mut_slice()): return false
+		else:
+			if not ks_fx_axis(s:,edit a: a.as_mut_slice()): return false
+			if a[0]==0.0 and a[1]==0.0:
+				a[0]=0.0
+				a[1]=0.0
+				a[2]=1.0
+			a[3]=0.0
+		for i in 0..<4: dst[i]=f32_to_bits(a[i])
+		return true
+	if kind==4:
+		var at: u32=0
+		for i in 0..<3:
+			let w=sc_word(s:,pos: at)
+			if w.a==s.len: return i!=0
+			let t=s.take(w.b).tail(w.a)
+			at=w.b
+			var j=i
+			var v: u32=0
+			if i<2 and t[t.len-1]==37:
+				j+=2
+				v=ks_pixel_number(number: t.take(t.len-1),pixels: true)
+			else:
+				if i==2: j=4
+				v=ks_style_parse_pixel_length(t)
+			if v==0xffffffff: return false
+			dst[j]=v
+		return sc_skip(s:,pos: at)==s.len
+	let r=svg_trim(s:,lo: 0,hi: s.len)
+	let t=s.take(r.hi).tail(r.lo)
+	if kind==5:
+		if ks_svg_word(s: t,word: b"none"): return true
+		let n=ks_style_parse_pixel_length(t)
+		dst[0]=n
+		return n!=0xffffffff and f32_from_bits(n)>=0.0
+	if kind!=6: return false
+	let n=ks_fx_stretch(t)
+	dst[0]=n
+	return n!=0xffffffff
+
+@export_abi
+fn ks_fx_axis_css(x,y,z: f32,edit dst: Slice[u8]) -> u64:
+	if x==1.0 and y==0.0 and z==0.0: return num_byte(edit dst:,pos: 0,c: 120)
+	if x==0.0 and y==1.0 and z==0.0: return num_byte(edit dst:,pos: 0,c: 121)
+	if x==0.0 and y==0.0 and z==1.0: return num_byte(edit dst:,pos: 0,c: 122)
+	var p=num_float(edit dst:,pos: 0,bits: as_u64(f32_to_bits(x)),mode: 1,frac: 0)
+	p=num_byte(edit dst:,pos: p,c: 32)
+	p=num_float(edit dst:,pos: p,bits: as_u64(f32_to_bits(y)),mode: 1,frac: 0)
+	p=num_byte(edit dst:,pos: p,c: 32)
+	return num_float(edit dst:,pos: p,bits: as_u64(f32_to_bits(z)),mode: 1,frac: 0)
+
+// The optional f32 reader distinguishes a declined row from a wrong
+// kind. Tag 3 asks for the full stroke reader, including color errors.
+@export_abi
+fn ks_fx_value(row,tag: u32,x: f64,s: Slice[u8],rotateReady: bool) -> u64:
+	let wrong: u64=0x200000000
+	let zero: u64=0x100000000
+	let f=f64_to_f32(x)
+	let bits=zero|as_u64(f32_to_bits(f))
+	if row==4:
+		if tag==1 and (x== -1.0 or (x>=0.0 and x<=1.0)): return bits
+		if tag==3:
+			let t=svg_trim(s:,lo: 0,hi: s.len)
+			if ks_word(text: s,first: t.lo,end: t.hi,pattern: b"none"): return 0x1bf800000
+		return wrong
+	if row==5:
+		if tag==1 and svg_valid(f) and x>=0.0: return bits
+		if tag==3: return 0x300000000
+		return wrong
+	if tag!=3:
+		if row==2 and tag==2 and (f64_to_bits(x)&0x7ff0000000000000)!=0x7ff0000000000000: return zero
+		if row==3 and tag==1 and not (x>=0.0): return wrong
+		if row==6:
+			if tag==2 and svg_valid(f) and x>=0.0: return bits
+			return wrong
+		return 0
+	var kind: u32=6
+	if row==1:
+		if not rotateReady: return wrong
+		kind=2
+	else if row==2: kind=4
+	else if row==3: kind=5
+	else if row!=6: return 0
+	var v: FixedArray[u32,5]=fixed_new()
+	if not ks_fx_space(kind:,s:,edit dst: v.as_mut_slice()): return wrong
+	if row==1:
+		var angle=v[3]
+		if f32_from_bits(v[0])==0.0 and f32_from_bits(v[1])==0.0 and f32_from_bits(v[2])<0.0:
+			angle=angle^0x80000000
+		return zero|as_u64(angle)
+	if row==2: return zero|as_u64(v[4])
+	return zero|as_u64(v[0])

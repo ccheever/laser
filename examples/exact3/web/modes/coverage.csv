@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/mode.rs,498,src,untouched,0,,Interface only
-web/src/mode_census_tests.rs,202,test,untouched,0,,Census and viewport
-web/src/window_mode.rs,252,src,partial,1,bytes.lsrk,Attribute writer only. Private body extracted for initial vectors
-web/tests/mode-pins/ink.rs,566,test,untouched,0,,Ink publications
-web/tests/mode-pins/repairs.rs,240,test,untouched,0,,Repair publications
-web/tests/mode-pins/window.rs,713,test,untouched,0,,Window publications
-web/tests/mode_pins.rs,1463,test,untouched,0,,Pin fixtures
+web/src/mode.rs,498,src,complete,2,mode.lsrk bytes.lsrk scripts.lsrk pins.lsrk compose.lsrk ink.lsrk leaf.lsrk slots.lsrk diagnostic.lsrk requests.lsrk,K owns callback traversal and diagnostics. Adapter packs sibling facts and commits K deltas
+web/src/mode_census_tests.rs,202,test,untouched,0,,Both cases pass but the shape census bypasses modes
+web/src/window_mode.rs,252,src,complete,2,bytes.lsrk window_mode.lsrk turn.lsrk scripts.lsrk admission.lsrk mode.lsrk,K owns validation admission and JS. The caller caches facts and commits writer requests
+web/tests/mode-pins/ink.rs,566,test,untouched,0,,Partial trace only. Reference failures remain
+web/tests/mode-pins/repairs.rs,240,test,untouched,0,,Partial trace only. Reference failures remain
+web/tests/mode-pins/window.rs,713,test,untouched,0,,Partial trace only. Reference failures remain
+web/tests/mode_pins.rs,1463,test,untouched,0,,Partial trace only. Reference failures remain

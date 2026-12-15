@@ -72,6 +72,17 @@ pub fn test_gc_views_private_rig() -> bool:
 	return gc_views_restore(id: 1, target: 1, same_history: true, stepped: 1, published: 1, configured: 1, now: 1)==0
 
 pub fn test_gc_views_comparison() -> bool:
+	let plain=gc_lens_orthographic(height: 1.0)
+	var shifted=plain
+	if not gc_views_same_lens(a: plain, b: shifted): return false
+	shifted.shift_x=1.0
+	if gc_views_same_lens(a: plain, b: shifted): return false
+	shifted.shift_y=2.0
+	if gc_views_same_lens(a: plain, b: shifted): return false
+	shifted.shift_x=0.0
+	if gc_views_same_lens(a: plain, b: shifted): return false
+	shifted=gc_lens_orthographic(height: 2.0)
+	if gc_views_same_lens(a: plain, b: shifted): return false
 	let a=gc_views_empty_camera()
 	var b=a
 	b.lens=gc_lens_perspective(fov_y: 1.0, near: 0.125)
@@ -455,3 +466,41 @@ pub fn test_gc_views_key_geometry() -> bool:
 	b=a
 	b.revision=1
 	return not gc_views_same_key(a:, b:)
+
+pub fn test_gc_views_live_keys() -> bool:
+	facets fuel
+	var old: FixedArray[u64, 13]=fixed_new()
+	var now: FixedArray[u64, 13]=fixed_new()
+	for i in 0..<13:
+		old[i]=0
+		now[i]=0
+	if not gc_views_reframe_equal(previous: old.as_slice(), current: now.as_slice(), same_anchor: true): return false
+	if gc_views_reframe_equal(previous: old.as_slice(), current: now.as_slice(), same_anchor: false): return false
+	if gc_views_reframe_equal(previous: old.as_slice().take(12), current: now.as_slice(), same_anchor: true): return false
+	if gc_views_reframe_equal(previous: old.as_slice(), current: now.as_slice().take(12), same_anchor: true): return false
+	let blank=gc_views_unpack_key(old.as_slice()).at.settings
+	if blank.reduced_motion or blank.increased_contrast or blank.dark or blank.prove_present or blank.prove_scratch: return false
+	for j in 0..<13:
+		now[j]=1065353216
+		let decoded=gc_views_unpack_key(now.as_slice()).at.settings
+		if decoded.reduced_motion!=(j==8) or decoded.increased_contrast!=(j==9) or decoded.dark!=(j==10): return false
+		if decoded.prove_present!=(j==11) or decoded.prove_scratch!=(j==12): return false
+		if gc_views_reframe_equal(previous: old.as_slice(), current: now.as_slice(), same_anchor: true): return false
+		now[j]=0
+	now[6]=2147483648
+	if not gc_views_reframe_equal(previous: old.as_slice(), current: now.as_slice(), same_anchor: true): return false
+	old[6]=2143289344
+	now[6]=2143289344
+	return not gc_views_reframe_equal(previous: old.as_slice(), current: now.as_slice(), same_anchor: true)
+
+pub fn test_gc_views_presented() -> bool:
+	if gc_sim_presented(stale: true, since: 19)!=0: return false
+	if gc_sim_presented(stale: false, since: 0)!=0: return false
+	return gc_sim_presented(stale: false, since: 18446744073709551615)==18446744073709551615
+
+pub fn test_gc_views_anchor_words() -> bool:
+	var table: FixedArray[u32, 6]=fixed_new()
+	var bytes: FixedArray[u8, 1]=fixed_new()
+	if gc_views_anchor_store(edit table: table.as_mut_slice(), edit names: bytes.as_mut_slice(), count: 0, used: 0, name: b"n", x: f32_from_bits(0xffffffff), y: f32_from_bits(0x7f800001), width: f32_from_bits(0x80000000), height: f32_from_bits(0x7f800000))!=0: return false
+	if (table[2]&0x7fffffff)<=0x7f800000 or (table[3]&0x7fffffff)<=0x7f800000: return false
+	return table[4]==0x80000000 and table[5]==0x7f800000

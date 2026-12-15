@@ -1,4 +1,4 @@
-use super::{Description, Form, Node, Role};
+use super::{Description, Form, Node};
 use crate::content_k as k;
 #[path = "pack.rs"]
 mod pack;
@@ -9,13 +9,6 @@ impl Description {
         let p = Packed::from_description(self);
         let kind = k::gc_authoring_description_numeric_kind(&p.nodes, &p.members, node).unwrap();
         (kind != 0).then_some(kind as u8)
-    }
-    fn path_member(&self, path: &mut String, node: u32, index: u32) {
-        if let Node::Record(_, _, _, fields) | Node::Enum(_, _, fields) = &self.nodes[node as usize]
-        {
-            path.push('.');
-            path.push_str(&fields[index as usize].name);
-        }
     }
     fn render(&self, r: k::GcContentCommand, stack: &[u32]) -> Result<(), String> {
         if r.code == 0 {
@@ -44,7 +37,16 @@ impl Description {
         self.render(r, &stack)
     }
     pub fn check_command_extents(&self) -> Result<(), String> {
-        for t in self.tools.iter().filter(|t| t.role == Role::Commands) {
+        let roles = self.tools.iter().map(|t| t.role as u32).collect::<Vec<_>>();
+        let mut start = 0;
+        loop {
+            let at = k::gc_content_command_tool(&roles, start).unwrap();
+            if at == u32::MAX {
+                return Ok(());
+            }
+            assert!(at >= start, "command cursor moved backwards");
+            start = at + 1;
+            let t = &self.tools[at as usize];
             let p = Packed::from_description(self);
             let mut trace = vec![0; 3 * self.nodes.len()];
             let mut stack = vec![0; p.nodes.len()];
@@ -58,21 +60,30 @@ impl Description {
                 &mut stack,
             )
             .unwrap();
-            match r.code {
-                0=>{},
-                1=>return Err("export a valid command description".into()),
-                2=>return Err(format!("{}: an extent needs a number or transparent numeric wrapper and finite ordered bounds; change the field or remove its extent",t.path)),
-                3=>{
-                    let mut path=t.path.clone();
-                    for f in trace[self.nodes.len()..].chunks_exact(2).take(r.depth as usize) {
-                        self.path_member(&mut path,f[0],f[1]);
-                    }
-                    self.path_member(&mut path,r.node,r.member);
-                    return self.render(r.failure,&stack).map_err(|e|format!("{path} default: {e}"));
+            if r.code == 0 {
+                continue;
+            }
+            assert!(r.code < 8, "insufficient extent scratch");
+            let mut text = vec![0; 2048];
+            loop {
+                let n = k::gc_content_extent_text(
+                    &r,
+                    t.path.as_bytes(),
+                    &p.nodes,
+                    &p.spans,
+                    &p.names,
+                    &trace,
+                    &stack,
+                    &mut text,
+                )
+                .unwrap();
+                if n != u32::MAX {
+                    text.truncate(n as usize);
+                    return Err(String::from_utf8(text).unwrap());
                 }
-                _=>panic!("insufficient extent scratch"),
+                assert!(text.len() < (1 << 31));
+                text.resize(text.len() * 2, 0);
             }
         }
-        Ok(())
     }
 }

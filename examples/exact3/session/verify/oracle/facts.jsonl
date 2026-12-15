@@ -1,0 +1,2 @@
+[6,6,3,"no input the walk tried panicked the engine (6 inputs over 3 states)"]
+[15,6,3,"6 controls across 3 states each have a role and a non-empty name; the compiler refuses a control with no name it can see (LLP 1172.024 V11), so what the walk adds is each name bound to state, read in the states it reached"]

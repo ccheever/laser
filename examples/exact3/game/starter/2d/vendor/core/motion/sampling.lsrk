@@ -25,13 +25,22 @@ pub fn gc_sampling_max(a, b: f32) -> f32:
 	return a
 
 pub fn gc_sampling_exact_lerp(a:f32, b:f32, t:f32)->f32:
-	let low=(a<=-f64_to_f32(1.0e38)) or (b<=-f64_to_f32(1.0e38))
-	let far=low or (a>=f64_to_f32(1.0e38)) or (b>=f64_to_f32(1.0e38))
-	let s=gc_sampling_select(f: f64_to_f32(1.0), t: f64_to_f32(0.5), c: far)
-	let mixed=(a*s+(b*s-a*s)*t)*gc_sampling_select(f: f64_to_f32(1.0), t: f64_to_f32(2.0), c: far)
-	return gc_sampling_select(f: gc_sampling_select(f: mixed, t: b, c: t==f64_to_f32(1.0)), t: a, c: t==f64_to_f32(0.0))
+	let literal_1_0e38: f32=f64_to_f32(1.0e38)
+	let literal_1_0: f32=f64_to_f32(1.0)
+	let literal_0_5: f32=f64_to_f32(0.5)
+	let literal_2_0: f32=f64_to_f32(2.0)
+	let literal_0_0: f32=f64_to_f32(0.0)
+	let low=(a<=-literal_1_0e38) or (b<=-literal_1_0e38)
+	let far=low or (a>=literal_1_0e38) or (b>=literal_1_0e38)
+	let s=gc_sampling_select(f: literal_1_0, t: literal_0_5, c: far)
+	let mixed=(a*s+(b*s-a*s)*t)*gc_sampling_select(f: literal_1_0, t: literal_2_0, c: far)
+	return gc_sampling_select(f: gc_sampling_select(f: mixed, t: b, c: t==literal_1_0), t: a, c: t==literal_0_0)
 pub fn gc_sampling_exact_colour_weight(t:f32)->u32:
-	return gc_sampling_u32(x: gc_sampling_min(a: gc_sampling_max(a: t, b: f64_to_f32(0.0)), b: f64_to_f32(1.0))*f64_to_f32(256.0)+f64_to_f32(0.5))
+	let literal_0_0: f32=f64_to_f32(0.0)
+	let literal_1_0: f32=f64_to_f32(1.0)
+	let literal_256_0: f32=f64_to_f32(256.0)
+	let literal_0_5: f32=f64_to_f32(0.5)
+	return gc_sampling_u32(x: gc_sampling_min(a: gc_sampling_max(a: t, b: literal_0_0), b: literal_1_0)*literal_256_0+literal_0_5)
 pub fn gc_sampling_exact_colour_channel(a:u32, b:u32, w:u32)->u32:
 	return (a*(as_u32(256)-w)+b*w+as_u32(128))>>as_u32(8)
 pub fn gc_sampling_exact_colour(a:u32, b:u32, t:f32)->u32:
@@ -55,61 +64,73 @@ pub fn gc_sampling_exact_track_ticks(tick_lo:u32, start_lo:u32)->u32:
 	return as_u32(4294967295)-start_lo+tick_lo+as_u32(1)
 @export_abi
 pub fn gc_sampling_exact_track_ease(curve:u32, t:f32)->f32:
+	let literal_2_0: f32=f64_to_f32(2.0)
+	let literal_3_0: f32=f64_to_f32(3.0)
+	let literal_1_0: f32=f64_to_f32(1.0)
+	let literal_0_0: f32=f64_to_f32(0.0)
 	if curve==as_u32(1):
 		return t*t
 	if curve==as_u32(2):
-		return t*(f64_to_f32(2.0)-t)
+		return t*(literal_2_0-t)
 	if curve==as_u32(3):
-		return t*t*(f64_to_f32(3.0)-f64_to_f32(2.0)*t)
+		return t*t*(literal_3_0-literal_2_0*t)
 	if curve==as_u32(4):
-		if t>=f64_to_f32(1.0):
-			return f64_to_f32(1.0)
-		return f64_to_f32(0.0)
+		if t>=literal_1_0:
+			return literal_1_0
+		return literal_0_0
 	return t
 @export_abi
 pub fn gc_sampling_exact_track_units(whole:u32, part:u32)->f32:
-	return gc_sampling_f32(x: whole&as_u32(4294967040))*f64_to_f32(65536.0)+(gc_sampling_f32(x: whole&as_u32(255))*f64_to_f32(65536.0)+gc_sampling_f32(x: part))
+	let literal_65536_0: f32=f64_to_f32(65536.0)
+	return gc_sampling_f32(x: whole&as_u32(4294967040))*literal_65536_0+(gc_sampling_f32(x: whole&as_u32(255))*literal_65536_0+gc_sampling_f32(x: part))
 @export_abi
 pub fn gc_sampling_exact_track_fraction(tick_lo:u32, tick_hi:u32, phase:f32, start_lo:u32, start_hi:u32, start_phase:u32, ticks:u32, curve:u32, full:bool)->f32:
+	let literal_0_0: f32=f64_to_f32(0.0)
+	let literal_1_0: f32=f64_to_f32(1.0)
+	let literal_65536_0: f32=f64_to_f32(65536.0)
 	if not gc_sampling_exact_track_started(tick_lo: tick_lo, tick_hi: tick_hi, start_lo: start_lo, start_hi: start_hi):
-		return f64_to_f32(0.0)
+		return literal_0_0
 	if gc_sampling_exact_track_past(tick_lo: tick_lo, tick_hi: tick_hi, start_lo: start_lo, start_hi: start_hi):
-		return f64_to_f32(1.0)
+		return literal_1_0
 	let whole=gc_sampling_exact_track_ticks(tick_lo: tick_lo, start_lo: start_lo)
-	let units=gc_sampling_u32(x: phase*f64_to_f32(65536.0))
+	let units=gc_sampling_u32(x: phase*literal_65536_0)
 	if whole>as_u32(4294967295)-(units>>as_u32(16)):
-		return f64_to_f32(1.0)
+		return literal_1_0
 	let moved=whole+(units>>as_u32(16))
 	let part=units&as_u32(65535)
 	if moved==as_u32(0) and part<start_phase:
-		return f64_to_f32(0.0)
+		return literal_0_0
 	if ticks==as_u32(0):
-		return f64_to_f32(1.0)
+		return literal_1_0
 	let shifted=part+as_u32(65536)-start_phase
 	let elapsed=moved-(as_u32(1)-(shifted>>as_u32(16)))
 	if elapsed>=ticks:
-		return f64_to_f32(1.0)
+		return literal_1_0
 	let rest=shifted&as_u32(65535)
 	if (elapsed==as_u32(0) and rest==as_u32(0)) or curve==as_u32(4):
-		return f64_to_f32(0.0)
-	let units_t=gc_sampling_exact_track_units(whole: elapsed, part: rest)/(gc_sampling_f32(x: ticks)*f64_to_f32(65536.0))
-	let full_t=(gc_sampling_f32(x: whole)+phase-gc_sampling_f32(x: start_phase)/f64_to_f32(65536.0))/gc_sampling_f32(x: ticks)
+		return literal_0_0
+	let units_t=gc_sampling_exact_track_units(whole: elapsed, part: rest)/(gc_sampling_f32(x: ticks)*literal_65536_0)
+	let full_t=(gc_sampling_f32(x: whole)+phase-gc_sampling_f32(x: start_phase)/literal_65536_0)/gc_sampling_f32(x: ticks)
 	let t=gc_sampling_select(f: units_t, t: full_t, c: full)
-	if t>=f64_to_f32(1.0):
-		return f64_to_f32(1.0)
+	if t>=literal_1_0:
+		return literal_1_0
 	return t
 @export_abi
 pub fn gc_sampling_exact_track_f32(value:f32, goal:f32, fraction:f32, curve:u32)->f32:
-	if fraction<=f64_to_f32(0.0):
+	let literal_0_0: f32=f64_to_f32(0.0)
+	let literal_1_0: f32=f64_to_f32(1.0)
+	if fraction<=literal_0_0:
 		return value
-	if fraction>=f64_to_f32(1.0):
+	if fraction>=literal_1_0:
 		return goal
 	return gc_sampling_exact_lerp(a: value, b: goal, t: gc_sampling_exact_track_ease(curve: curve, t: fraction))
 @export_abi
 pub fn gc_sampling_exact_track_colour(value:u32, goal:u32, fraction:f32, curve:u32)->u32:
-	if fraction<=f64_to_f32(0.0):
+	let literal_0_0: f32=f64_to_f32(0.0)
+	let literal_1_0: f32=f64_to_f32(1.0)
+	if fraction<=literal_0_0:
 		return value
-	if fraction>=f64_to_f32(1.0):
+	if fraction>=literal_1_0:
 		return goal
 	return gc_sampling_exact_colour(a: value, b: goal, t: gc_sampling_exact_track_ease(curve: curve, t: fraction))
 

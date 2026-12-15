@@ -1,0 +1,17 @@
+file	line	class	was	became	result	seconds	source
+media/transforms.lsrk	3	1	<	<=	refused	2	if f32_from_bits(x[p+14])<0.0: a=a^0x80000000
+media/transforms.lsrk	3	1	f32_from_bits(x[p+14])<0.0	false	refused	2	if f32_from_bits(x[p+14])<0.0: a=a^0x80000000
+media/transforms.lsrk	3	1	f32_from_bits(x[p+14])<0.0	true	refused	2	if f32_from_bits(x[p+14])<0.0: a=a^0x80000000
+media/transforms.lsrk	7	1	<	<=	refused	0	for i in 8..<13:
+media/transforms.lsrk	8	1	(x[p+i]&0x7fffffff)!=0	false	refused	3	if (x[p+i]&0x7fffffff)!=0: return true
+media/transforms.lsrk	8	1	true	false	refused	2	if (x[p+i]&0x7fffffff)!=0: return true
+media/transforms.lsrk	8	1	(x[p+i]&0x7fffffff)!=0	true	refused	2	if (x[p+i]&0x7fffffff)!=0: return true
+media/transforms.lsrk	15	1	or	and	refused	3	if fenced or stale or blocked: return 0
+media/transforms.lsrk	15	1	fenced or stale or blocked	true	refused	2	if fenced or stale or blocked: return 0
+media/transforms.lsrk	16	1	==	!=	refused	2	if outcome==0: return 1
+media/transforms.lsrk	16	1	outcome==0	true	refused	3	if outcome==0: return 1
+media/transforms.lsrk	16	1	outcome==0	false	refused	3	if outcome==0: return 1
+media/transforms.lsrk	17	1	outcome==1	false	refused	3	if outcome==1: return 2
+media/transforms.lsrk	17	1	==	!=	refused	2	if outcome==1: return 2
+media/transforms.lsrk	18	1	outcome==3	true	refused	2	if outcome==3: return 3
+media/transforms.lsrk	18	1	outcome==3	false	refused	2	if outcome==3: return 3

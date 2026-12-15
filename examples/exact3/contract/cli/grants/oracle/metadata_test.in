@@ -9,6 +9,7 @@ fn cli_metadata_case(s: Slice[u8], dep: i64, data: Slice[u8]) -> bool:
 	let n=cli_grant_metadata(src: s, dependencies: false, edit json: json.as_mut_slice(), edit buf: buf.as_mut_slice(), edit ranges: ranges.as_mut_slice())
 	if n<0: return false
 	if n>0:
+		if cli_grant_metadata(src: s, dependencies: false, edit json: json.as_mut_slice(), edit buf: buf.as_mut_slice(), edit ranges: ranges.as_mut_slice().take_mut(as_u32(n)))!=n: return false
 		if cli_grant_metadata(src: s, dependencies: false, edit json: json.as_mut_slice(), edit buf: buf.as_mut_slice(), edit ranges: ranges.as_mut_slice().take_mut(as_u32(n)-1))!=-1: return false
 	return cli_result_pairs(data:, spans: ranges.as_slice().take(as_u32(n)), buf: buf.as_slice())
 

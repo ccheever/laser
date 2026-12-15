@@ -117,6 +117,16 @@ def transition_cases():
         (t,t,f,0,t,0),(t,f,t,0,t,1),(f,f,f,0,t,6),(f,f,t,0,t,3),(t,f,t,1,f,2),(t,f,f,1,t,3),
         (t,f,f,2,f,3),(f,t,t,3,f,7),(t,t,t,3,f,4),(f,t,t,3,t,4),(t,t,t,4,f,0),(f,t,t,4,f,8),(f,t,t,4,t,5),(f,t,t,5,t,0)])
     checks+=['sw_hold(true)','not sw_hold(false)']
+    cases('transport','tag last ok',[
+        (0,0,t,3),(1,0,t,1),(2,0,t,2),(3,0,t,3),(4,0,t,8),
+        (1,1,t,3),(1,1,f,6),(2,2,t,3),(2,2,f,6),(1,2,t,8),(2,1,t,8),
+        (0,3,t,4),(0,3,f,7),(0,4,t,5),(0,4,f,7),(1,5,t,8)])
+    cases('locate','placed last result timed',[
+        (f,0,0,f,2),(t,0,0,f,1),(f,6,0,t,7),(t,7,0,t,9),(t,7,1,f,8),(t,8,0,t,10),
+        *[(op==1,op,result,timed,action) for op in [1,2] for result,timed,action in
+            [(0,t,6),(0,f,7),(1,t,3),(2,f,4),(3,f,5)]]])
+    checks += [f'sw_offering(tag: {tag},checked: {flag(checked)})!={flag(0<tag<4 and checked)}'
+               for tag in range(5) for checked in [f,t]]
     return group('transitions',checks)
 
 def session_cases(rows):
@@ -244,3 +254,67 @@ def adopt_cases():
         op=(0 if offering else 1) if held else (2 if opened and ok else 0)
         checks.append(f'sw_after(held: {flag(held)},offering: {flag(offering)},opened: {flag(opened)},ok: {flag(ok)})!={op}')
     return group('adopt',checks)
+
+def receive_cases(rows):
+    checks=[]
+    for row in rows:
+        if row[0]=='fields':
+            _,s,expected=row
+            checks.append(f'sw_fields(s: {literal(s)},edit fields: words.as_mut_slice())!={flag(expected is not None)}')
+            checks.extend(f'words[{i}]!={word}' for i,word in enumerate(expected or []))
+        if row[0]=='chunk':
+            _,prev,chunk,n,result=row
+            if 'Err' in result:
+                assert n==0 and result['Err']=='Host reply exceeds 16 MiB.'
+                tag=2
+            else:
+                assert n==result['Ok']
+                tag=3 if not n and not prev else 1 if not n or '\n' in chunk else 0
+            checks.append(f'sw_chunk(previous: {prev},chunk: {literal(chunk)},status: 0)!={(tag<<32)+n}')
+    checks+=['sw_fields(s: b"null",edit fields: words.as_mut_slice().take_mut(14))',
+             'sw_chunk(previous: 0,chunk: b"",status: 1)!=17179869184',
+             'sw_chunk(previous: 0,chunk: b"",status: 2)!=21474836480']
+    return group('receive',checks,['var words: FixedArray[u32,15]=fixed_new()'])
+
+def restart_cases(rows):
+    checks=[]
+    for row in rows:
+        if row[0]=='restart':
+            assert row[1]=={'Ok':None} and row[2]=={'applied':4,'presented':2}
+            port=int(row[3].split(':')[1])
+            checks.append(f'sw_resource(port: {port},edit dst: dst.as_mut_slice())!={len(row[3])} or not dst.as_slice().eq_at(0,{literal(row[3])})')
+            checks.append(f'sw_listener(resource: {literal(row[3])},live: b"port:65531",held: b"")!=2')
+    assert checks
+    for status in (True,False):
+        for last in range(8):
+            want=1 if last==0 else 7 if not status or last==7 else 0 if last==6 else last+1
+            checks.append(f'sw_restart(last: {last},ok: {flag(status)})!={want}')
+        for has in (True,False):
+            want=0 if not status else 2 if has else 1
+            checks.append(f'sw_resume(pending: {flag(status)},publication: {flag(has)})!={want}')
+    checks+=['sw_listener(resource: b"port:1",live: b"port:1",held: b"port:1")!=0',
+             'sw_listener(resource: b"port:1",live: b"port:2",held: b"port:1")!=1',
+             'sw_resource(port: 18446744073709551615,edit dst: dst.as_mut_slice())!=25',
+             'not dst.as_slice().eq_at(0,b"port:18446744073709551615")',
+             'sw_resource(port: 18446744073709551615,edit dst: dst.as_mut_slice().take_mut(24)) != -1']
+    return group('restart',checks,['var dst: FixedArray[u8,25]=fixed_new()'])
+
+def shift_cases(rows):
+    out=[]
+    for row in rows:
+        if row[0]!='shift': continue
+        _,before,after,start,end,reverse,name,at,to,revision,a,b,ok,x,y,new=row
+        data=name+revision
+        # Each invocation begins with a fresh borrowed place and revision.
+        lines=[f'if not ses_shift_new(before: {literal(before)},after: {literal(after)},edit revisions: rev.as_mut_slice(),edit delta: delta.as_mut_slice()): return false',
+               f'if not rev.as_slice().eq_at(0,{literal(a+b)}): return false']
+        lines+=[f'place[{i}]={v}' for i,v in enumerate([0,len(name),len(name),len(revision),at,to,0])]
+        lines.append(f'if ses_shift_apply(file: b"app.contract",before: rev.as_slice().take(16),after: rev.as_slice().tail(16),start: {start},end: {end},delta: delta[0],reverse: {flag(reverse)},data: {literal(data)},edit rows: place.as_mut_slice())!={int(not ok)}: return false')
+        lines.append(f'if place[4]!={x} or place[5]!={y}: return false')
+        assert new==revision or new==(a if reverse else b)
+        lines.append(f'if place[6]!={int(new!=revision)}: return false')
+        out+=lines
+    assert out
+    return '\n'.join(['pub fn test_sw_shifts() -> bool:', '\tfacets no_gc, fuel',
+        '\tvar rev: FixedArray[u8,32]=fixed_new()','\tvar delta: FixedArray[i64,1]=fixed_new()',
+        '\tvar place: FixedArray[u32,7]=fixed_new()']+['\t'+line for line in out]+['\treturn true',''])

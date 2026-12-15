@@ -239,3 +239,22 @@ and +0.94%. This still uses a 16-byte output, 116 bytes of token loans
 and 96-byte string and zero-byte cursor frames. The baseline does
 not measure end-to-end delivery. Keep Rust and profile ABI crossing
 frequency and allocation separately. No language change was needed.
+
+## Second independent audit on 9d7587d8
+
+[observed] A final range check masks changes inside the scale loop.
+Separating the nonzero prefix calculation makes the multiplication
+threshold testable before sign conversion. The scale cutoff mutation
+remains equivalent for the reason in mutation-survivors.tsv. The
+direct schema test can pass invalid bytes even though the Rust caller
+lends a valid string. No new language feature was needed.
+
+[observed] The escaped token benchmark ran 15 paired rounds of 20,000
+calls each. Rust took a median 32.08 ns and K took 182.39 ns. The
+median paired increase was 466.49% with inclusive quartiles 460.11%
+and 469.48%. Rust repeat quartiles were −17.05% and +0.05%. The
+16-byte output and 116 bytes of token work space are unchanged.
+The native string and cursor frames are 96 and zero bytes. The paid
+matching path still needs 76n + 48 bytes before keys and payloads.
+Keep Rust. This benchmark measures a token and the callback overhead.
+Integrated row delivery and peak live memory still need profiling.

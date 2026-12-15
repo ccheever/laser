@@ -1,0 +1,390 @@
+// Feed the ABI canonical Value loans, including captures that are
+// nonfinite and cannot come through the persisted plan decoder.
+use exact_core_eval::{check_value, ValueError};
+use exact_plan::{Plan, Value};
+include!("params.rs");
+include!("abi/session.rs");
+
+struct Seed(u64);
+
+impl Seed {
+    fn next(&mut self) -> u64 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        self.0
+    }
+
+    fn number(&mut self) -> Value {
+        let n = self.next();
+        Value::Number(match n % 17 {
+            0 => -0.,
+            1 => f64::INFINITY,
+            2 => f64::NEG_INFINITY,
+            3 => f64::NAN,
+            _ => f64::from_bits(n),
+        })
+    }
+
+    fn text(&mut self) -> Value {
+        let parts = ["", "a", "\0", "\n\r", "🗺", "💡", "e\u{301}", "\u{7f}", "é"];
+        let mut s = String::new();
+        for _ in 0..self.next()%9 {
+            s.push_str(parts[self.next() as usize % parts.len()]);
+        }
+        Value::str(&s)
+    }
+
+    fn value(&mut self, depth: u8) -> Value {
+        match self.next() % if depth == 0 { 5 } else { 8 } {
+            0 => self.number(),
+            1 => Value::Bool(self.next() & 1 == 1),
+            2 => self.text(),
+            3 => Value::Unit,
+            4 => Value::NONE,
+            5 => Value::some(self.value(depth-1)),
+            tag => {
+                let v = (0..self.next()%4).map(|_| self.value(depth-1)).collect();
+                if tag == 6 { Value::list(v) } else { Value::record(v) }
+            }
+        }
+    }
+
+    fn argument(&mut self, kind: usize) -> Value {
+        if self.next() % 3 == 0 { return self.value(6); }
+        match kind {
+            0 => self.number(),
+            1 => Value::list((0..self.next()%7).map(|_| {
+                let score = match self.next()%5 {
+                    0 => Value::NONE,
+                    1 => self.value(3),
+                    _ => Value::some(self.number()),
+                };
+                Value::record(vec![Value::Bool(self.next() & 1 != 0), score, self.text()])
+            }).collect()),
+            2 => self.text(),
+            _ => Value::Bool(self.next() & 1 != 0),
+        }
+    }
+}
+
+fn main() {
+    let source = include_str!("parameters.rs").split_once("let source = r#\"").unwrap().1
+        .split_once("\"#;").unwrap().0;
+    let plan: Plan = contract::compile(source).unwrap();
+    let schema = ParamSchema::new(&plan);
+    let max = exact_plan::strings::MAX_STRING;
+    let ty = plan.param(plan.actions[2].params.iter().next().unwrap()).ty;
+    for (size, capture) in [(max-1, false), (max, false), (max+1, false), (max+1, true)] {
+        let v = Value::str(&"x".repeat(size));
+        let want = match check_value(&plan, ty, &v, capture) {
+            Ok(()) => 0,
+            Err(ValueError::StringTooLong) => 3,
+            _ => panic!("unexpected string error at {size}"),
+        };
+        let name: &[u8] = if capture { b"@text" } else { b"text" };
+        let status = ffi::cp_session_param(name, ty.0, &schema.rows, &schema.fields,
+            &schema.names, &mut v.to_bytes(), &mut [0; 3]).unwrap();
+        assert_eq!(status, want, "string length {size} capture {capture}");
+    }
+    let mut rng = Seed(0xa6c017aa7018);
+    let mut counts = [0usize; 4];
+    let mut candidates = [0; 3];
+    let mut inspected = 0u64;
+    let mut invalid = 0;
+    for i in 0..1_000_000 {
+        let kind = (rng.next() % 4) as usize;
+        let ty = plan.param(plan.actions[kind].params.iter().next().unwrap()).ty;
+        let capture = rng.next() & 1 != 0;
+        let name: &[u8] = if capture { b"@field" } else { b"field" };
+        let value = rng.argument(kind);
+        let mut raw = value.to_bytes();
+        let wanted = match check_value(&plan, ty, &value, capture) {
+            Ok(()) => 0,
+            Err(ValueError::Type) => 1,
+            Err(ValueError::NonFinite) => 2,
+            Err(ValueError::StringTooLong) => 3,
+        };
+        let check = |v: &mut [u8]| ffi::cp_session_param(
+            name, ty.0, &schema.rows, &schema.fields, &schema.names, v, &mut [0; 96],
+        ).unwrap();
+        let got = check(&mut raw);
+        assert_eq!(got, wanted, "case {i} kind {kind} capture {capture} bytes {:?}", value.to_bytes());
+        counts[got as usize] += 1;
+        let row = plan.type_(ty);
+        let mut visited = 0;
+        if let (exact_plan::TypeKind::List, Value::List(items), Some(elem)) = (row.kind, &value, row.elem) {
+            if plan.list_length_violation(ty, items.len()).is_none() {
+                for item in items.iter() {
+                    visited += 1;
+                    if !item.conforms(&plan, elem) { break; }
+                }
+            }
+        }
+        let write = match check_value(&plan, ty, &value, false) {
+            Ok(()) => 0,
+            Err(ValueError::Type) => 1,
+            Err(ValueError::NonFinite) => 2,
+            Err(ValueError::StringTooLong) => 3,
+        };
+        let derive = if value.conforms(&plan, ty) { 0 } else if value.typed(&plan, ty) { 2 } else { 1 };
+        let reply = if value.conforms(&plan, ty) { 0 } else { 4 };
+        for (index, want) in [write, derive, reply].into_iter().enumerate() {
+            let mut frames = [0; 96];
+            let got = ffi::cp_session_candidate(index as u32 + 1, ty.0, &schema.rows, &schema.fields,
+                &schema.names, &mut value.to_bytes(), &mut frames).unwrap();
+            assert_eq!(got, want, "candidate {i} use {index} type {ty:?} value {value:?}");
+            if index == 2 {
+                assert_eq!(frames[0], visited, "reply {i} type {ty:?} value {value:?}");
+                inspected += u64::from(visited);
+            }
+            candidates[index] += 1;
+        }
+        if i % 16 == 0 {
+            let mut bad = value.to_bytes();
+            match (i / 16) % 4 {
+                0 => bad.clear(),
+                1 => { bad.pop(); },
+                2 => bad.extend([((i / 64) & 255) as u8]),
+                _ => bad = vec![2, 1, 0, 0, 0, 0x80 | (rng.next() as u8)],
+            }
+            assert!(Value::from_bytes(&bad).is_err());
+            let mut copy = bad.clone();
+            assert_eq!(check(&mut copy), 1, "invalid case {i} bytes {bad:?}");
+            invalid += 1;
+        }
+    }
+    let (callbacks, combined) = demand_batches(&mut Seed(0xda7a55c014f1));
+    println!("{callbacks} {combined}");
+    let (batches, routed) = fold_cases(&mut Seed(0xda7a55c014f0));
+    println!("{batches} {routed}");
+    println!("{} {} {} {inspected}", candidates[0], candidates[1], candidates[2]);
+    let (selected, skipped, literals, expressions) = canvas_cases(&mut rng);
+    let (reads, ignored) = window_cases(&mut rng);
+    let (refresh, keep) = terminal_cases(&mut rng);
+    println!("{refresh} {keep}");
+    println!("{reads} {ignored}");
+    println!("{selected} {skipped} {literals} {expressions}");
+    println!("{} {} {} {} {}", counts.iter().sum::<usize>(), counts[0], counts[1], counts[2], invalid);
+}
+
+#[allow(dead_code)]
+mod original {
+    include!("scan.rs");
+}
+
+fn canvas_cases(rng: &mut Seed) -> (usize, usize, usize, usize) {
+    use original::{Scan, Value as Lit};
+    let mut session = host::Session::new(1).unwrap();
+    session.create(0).unwrap();
+    let mut launch = [0; 10];
+    launch[1..4].copy_from_slice(&[1, 1, u32::MAX as u64]);
+    assert_eq!(session.send(0, 0, &[], &[], &mut launch).unwrap(), 0);
+    let mut selected = 0;
+    let mut skipped = 0;
+    let mut literals = 0;
+    let mut expressions = 0;
+    for case in 0..1_000_000 {
+        let query = rng.text();
+        let name = query.text();
+        let mut drawers = std::collections::BTreeSet::new();
+        for _ in 0..rng.next()%5 {
+            drawers.insert(rng.text().text().to_owned());
+        }
+        let bits = rng.next();
+        if bits & 1 == 0 { drawers.insert(name.to_owned()); }
+        let mut text = name.as_bytes().to_vec();
+        let ends = drawers.iter().map(|d| {
+            text.extend(d.as_bytes());
+            text.len() as u64
+        }).collect::<Vec<_>>();
+        let node = if bits & 2 == 0 { 10 } else { (bits >> 8) & 255 };
+        let present = (bits >> 2) & 1;
+        let count = (bits >> 3) & 7;
+        let state = (bits >> 6) & 1;
+        let mut msg = [0; 10];
+        msg[..5].copy_from_slice(&[name.len() as u64, node, present, count, state]);
+        let wanted = if node != 10 || present == 0 || !drawers.contains(name) { 0 }
+            else if count == 0 { 3 } else { state+1 };
+        let status = session.send(0, 71, &text, &ends, &mut msg).unwrap();
+        assert_eq!((status, msg[0]), (0, wanted), "drawer {case} {name:?} {drawers:?} bits {bits}");
+        if wanted == 0 { skipped += 1; } else { selected += 1; }
+
+        let mut code = Vec::new();
+        match rng.next()%4 {
+            0 => { code.push(0); code.extend(rng.next().to_le_bytes()); }
+            1 => code.extend([1, (rng.next() & 1) as u8]),
+            2 => { code.push(2); code.extend((rng.next() as u32).to_le_bytes()); }
+            _ => {
+                code.push(0);
+                code.extend(rng.next().to_le_bytes());
+                code.push(0);
+                code.extend(rng.next().to_le_bytes());
+                code.push(exact_plan::Opcode::Add as u8);
+            }
+        }
+        code.push(40);
+        let want = match Scan::default().literal(&code) {
+            Ok(Lit::Number(n)) => Some((1, n.to_bits())),
+            Ok(Lit::Bool(v)) => Some((0, v as u64)),
+            Ok(Lit::Str(id)) => Some((2, id.0 as u64)),
+            Err(_) => None,
+        };
+        let mut dst = [0; 3];
+        let status = ffi::cp_literal(&code, &mut dst).unwrap();
+        assert_eq!((status == 0).then_some((dst[1], dst[2])), want, "literal {case} {code:?}");
+        if want.is_some() { literals += 1; } else { expressions += 1; }
+    }
+    (selected, skipped, literals, expressions)
+}
+
+include!("window.rs");
+
+fn window_cases(rng: &mut Seed) -> (usize, usize) {
+    use exact_plan::page::Page;
+    let mut session = host::Session::new(1).unwrap();
+    session.create(0).unwrap();
+    let mut msg = [0; 10];
+    msg[1..4].copy_from_slice(&[1, 1, u32::MAX as u64]);
+    assert_eq!(session.send(0, 0, &[], &[], &mut msg).unwrap(), 0);
+    let mut reads = 0;
+    let mut ignored = 0;
+    for fields in [
+        "hasFocus: bool", "visibilityState: string", "persisted: bool", "restores: number",
+        "onLine: bool", "hasFocus: bool, restores: number", "persisted: bool, onLine: bool",
+        "hasFocus: bool, visibilityState: string, restores: number, persisted: bool",
+    ] {
+        let source = format!("type Page = {{ {fields} }}\ncomponent App:\n  resource page = exactPage() as shape Page\n  view:\n    text \"window\"\n");
+        let p = contract::compile(&source).unwrap();
+        let (text, ends) = window_schema(&p, &[0]);
+        for i in 0..125_000 {
+            let from = rng.next() as u32;
+            let to = match i%4 {
+                0 => from,
+                1 => from ^ (1 << (rng.next()%32)),
+                2 => from ^ (rng.next() as u16 as u32),
+                _ => rng.next() as u32,
+            };
+            let old = Page::from_bits(from);
+            let next = Page::from_bits(to);
+            let want = exact_core_data::host_facts::reads_window(&p, &p.resources[0], Some((old, next)));
+            msg.fill(0);
+            msg[0] = old.bits().into();
+            msg[1] = next.bits().into();
+            let status = session.send(0, 73, &text, &ends, &mut msg).unwrap();
+            assert_eq!((status, msg[0], msg[1], msg[2]), (0, 0, want as u64, 0),
+                "window fields {fields} old {from} next {to}");
+            if want { reads += 1; } else { ignored += 1; }
+        }
+    }
+    (reads, ignored)
+}
+
+fn terminal_cases(rng: &mut Seed) -> (usize, usize) {
+    use exact_plan::{RUNNER_OWNED_SOURCES, runner_owned_source};
+    let mut session = host::Session::new(1).unwrap();
+    session.create(0).unwrap();
+    let mut msg = [0; 10];
+    msg[1..4].copy_from_slice(&[1, 1, u32::MAX as u64]);
+    assert_eq!(session.send(0, 0, &[], &[], &mut msg).unwrap(), 0);
+    let mut refresh = 0;
+    let mut ignored = 0;
+    for i in 0..1_000_000 {
+        let flags = rng.next();
+        let other = rng.text();
+        let name = match flags % 4 {
+            0 => RUNNER_OWNED_SOURCES[i % RUNNER_OWNED_SOURCES.len()],
+            1 => "exactAccount",
+            2 => "exactpage",
+            _ => other.text(),
+        };
+        let data = flags & 8 == 0;
+        let mut sources = Vec::new();
+        if flags & 16 == 0 { sources.push(other.text()); }
+        if flags & 32 == 0 { sources.push(name); }
+        if flags & 64 == 0 { sources.push("exactPage"); }
+        let mut text = name.as_bytes().to_vec();
+        let ends = sources.iter().map(|s| {
+            text.extend(s.as_bytes());
+            text.len() as u64
+        }).collect::<Vec<_>>();
+        let want = data && !runner_owned_source(name) && (sources.is_empty() || sources.contains(&name));
+        msg[..2].copy_from_slice(&[name.len() as u64, data as u64]);
+        let status = session.send(0, 74, &text, &ends, &mut msg).unwrap();
+        assert_eq!((status, msg[0]), (0, want as u64), "terminal {i} {name:?} {sources:?} data {data}");
+        if want { refresh += 1; } else { ignored += 1; }
+    }
+    (refresh, ignored)
+}
+
+fn fold_cases(rng: &mut Seed) -> (usize, usize) {
+    use std::collections::BTreeMap;
+    let mut routed = 0;
+    let mut batches = 0;
+    for n in (0..1_000_000).map(|i| i % 16).chain([49, 256, 4097, 10000]) {
+        let ids = (0..n).map(|_| {
+            let v = rng.next();
+            match v & 3 {
+                0 => u32::MAX,
+                1 => v as u32,
+                _ => (v >> 2) as u32 % 8,
+            }
+        }).collect::<Vec<_>>();
+        let key = if n == 0 || rng.next() & 1 == 0 { rng.next() % 9 }
+            else { ids[rng.next() as usize % n] as u64 + 1 };
+        let mut last = BTreeMap::new();
+        for (i, &id) in ids.iter().enumerate() { last.insert(id, i as u32); }
+        let pos = last.keys().position(|&id| id as u64 + 1 == key).map_or(0, |p| p as u64 + 1);
+        let mut order = vec![u32::MAX; n];
+        let got = ffi::cp_session_fold(&ids, key, &mut order).unwrap();
+        assert_eq!(got, (pos << 32) | last.len() as u64, "batch {batches}");
+        assert!(last.values().eq(order[..last.len()].iter()), "batch {batches}");
+        routed += (pos != 0) as usize;
+        batches += 1;
+    }
+    (batches, routed)
+}
+
+include!("access.rs");
+
+fn demand_batches(rng: &mut Seed) -> (usize,usize) {
+    use exact_core_eval::Demand::{self, *};
+    use std::collections::BTreeMap;
+    let table = [Observe, More, Retry, MoreOrRetry, Refresh];
+    let mut keys = Vec::new();
+    let mut tags = Vec::new();
+    let mut count = 0;
+    let mut merged = 0;
+    for i in 0..1_000_000 {
+        let n = i % 16;
+        let mut wanted = BTreeMap::<u32,Demand>::new();
+        keys.clear();
+        tags.clear();
+        for _ in 0..n {
+            let resource = match rng.next() % 9 { 8 => u32::MAX, x => x as u32 };
+            let tag = rng.next() as usize % 5;
+            keys.push(resource);
+            tags.push(tag as u8);
+            let d = table[tag];
+            wanted.entry(resource).and_modify(|v| *v = v.merge(d)).or_insert(d);
+        }
+        let mut order = [0;16];
+        let mut answers = [0;16];
+        let size = ffi::cp_session_demands(&keys, &tags, &mut order, &mut answers).unwrap();
+        assert_eq!(size as usize, wanted.len(), "length at case {i}");
+        merged += n - wanted.len();
+        for ((key, demand), answer) in wanted.into_iter().zip(answers) {
+            assert_eq!(key, (answer>>32) as u32, "key at case {i}");
+            assert_eq!(demand, table[answer as u32 as usize], "value at case {i}");
+        }
+        let declared = keys.iter().copied().map(u64::from).collect::<Vec<_>>();
+        let kind = (rng.next()%4) as u32;
+        let flags = rng.next() % 32;
+        let expected = access::run(kind as u64, flags, &declared);
+        let got = ffi::cp_session_access(kind, flags&1!=0, flags&2!=0, flags&4!=0, flags&8!=0,
+                                         flags&16!=0, 2, &declared).unwrap();
+        assert_eq!(u64::from(got), expected, "callback {i}");
+        count+=1;
+    }
+    (count,merged)
+}

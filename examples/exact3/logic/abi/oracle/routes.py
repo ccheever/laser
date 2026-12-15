@@ -33,6 +33,9 @@ def audit(oracle,abi,tree,work,run,report):
     shutil.copytree(oracle/'adapter',port)
     (port/'lib.rs').rename(port/'mod.rs')
     shutil.copy(oracle/'routes.rs',examples)
+    grammar=examples/'grammar'
+    grammar.mkdir(exist_ok=True)
+    shutil.copy(oracle/'grammar.rs',grammar/'mod.rs')
     run(2,'cargo','rustc','--offline','--locked','--release','-p','exact-logic-abi',
         '--example','routes','--','-L',work,cwd=tree)
     exe=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'release/examples/routes'
@@ -51,5 +54,16 @@ def audit(oracle,abi,tree,work,run,report):
     report['entry_points']=sorted(seen)
     report['rust_substitutions_refused']=rejected
     print('K entry points:',sorted(seen),'Rust substitutions rejected:',rejected,flush=True)
+    stats={}
+    for line in run(2,exe,'--grammar').splitlines():
+        print(line,flush=True)
+        kind,entry,seed,ok,err=line.split()
+        assert kind=='grammar' and entry not in stats
+        ok,err=int(ok),int(err)
+        assert ok>0 and err>0 and ok+err>=1_000_000
+        stats[entry]=dict(seed=seed,ok=ok,err=err)
+    assert set(stats)=={n for n in seen if n.endswith('_reply')}|{'Session::dispatch','Session::draw'}
+    report['grammar']=stats
+    shutil.rmtree(grammar)
     shutil.rmtree(port)
     (examples/'routes.rs').unlink()

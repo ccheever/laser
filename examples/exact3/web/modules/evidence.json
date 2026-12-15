@@ -1,0 +1,46 @@
+{
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "commands": [
+    "rustc --version",
+    "rustc --edition=2021 -O oracle/wire.rs -o $TMPDIR/oracle",
+    "$TMPDIR/oracle",
+    "$LASER test $TMPDIR/replay.lsrk --json",
+    "$LASER build $TMPDIR/webmodules.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebmodules.a",
+    "$LASER build $TMPDIR/webmodules.lsrk --release --lean --target=wasm32 -o $TMPDIR/webmodules.wasm",
+    "$LASER test $TMPDIR/replay.lsrk --json"
+  ],
+  "rung1": {
+    "native": {
+      "approved": 83,
+      "residual": 48
+    },
+    "wasm32": {
+      "approved": 83,
+      "residual": 48
+    }
+  },
+  "rung2": {
+    "isolated": {
+      "ok": true,
+      "passed": 20,
+      "failed": 0,
+      "pilot_fuel": 5000000,
+      "fuel_exhausted": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "failures": [],
+      "elapsed_ms": 94369.699
+    },
+    "refused": [
+      "omit All in destroy"
+    ]
+  },
+  "rung3": {},
+  "sha256": "c0d256312d877f653dd7ee69e7cb1614f279dfe5f414ec73269d177a30b38e45",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}
