@@ -4710,7 +4710,10 @@
     "commands": [
       "laser verify styles.lsrk --lean",
       "laser build styles.lsrk --release --lean --static-lib libstyles.a --emit-abi abi",
-      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)"
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)",
+      "laser test suite.lsrk",
+      "laser build portable.lsrk --target=wasm32 --release --lean -o suite.wasm --wasm-export laser_test_* (each test)",
+      "node oracle/wasm.js 1808"
     ],
     "source_sha256": "efab3c62c94f6013b80860d36e36a189bedf276ed2724b88cc374f7dc4a94ce8",
     "vectors_sha256": "c5a8086b24412928783194da76fe47942e9c5ab542328abc01e68e4799532abe",
@@ -4719,6 +4722,98 @@
     "tests": 91,
     "vectors": {
       "state_choose": 750
+    },
+    "full_tests": 1808,
+    "full_vectors": 27758,
+    "wasm_tests": 1808,
+    "wasm_approved": 32865,
+    "wasm_residual": 3116,
+    "mutation_replay": {
+      "command": "oracle/faults.py exercise with mutations.py seeds[588:608], numbered locally from 0, laser test mutant.lsrk",
+      "mutations_refused": 20,
+      "first_seed": 588,
+      "mutation_witnesses": [
+        {
+          "test": "test_cl_styles_seed0_state_choose_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed1_state_choose_capacity",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed2_state_choose_capacity",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed3_state_choose_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed4_state_choose_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed5_state_choose_32",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed6_state_choose_32",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed7_state_choose_0",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed8_state_choose_32",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed9_state_choose_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed10_state_choose_32",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed11_state_choose_32",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed12_state_choose_16",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed13_state_choose_capacity",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed14_state_choose_32",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed15_state_choose_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed16_state_choose_capacity",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed17_state_choose_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed18_state_choose_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed19_state_choose_0",
+          "first_input": 0
+        }
+      ]
     }
   }
 }

@@ -976,3 +976,6 @@ focused replay passed 91 native tests on a 27,758-answer checkpoint.
 All 26 expansion and scale mutations failed named tests. Twenty-one
 were caught in the first window. Five base lookup edits required the
 next window. The choice replay passed all 1,808 native tests.
+The state choice checkpoint passed 1,808 tests on both backends.
+All twenty mutations were caught. An inner synthetic name collision
+and a stale ancestor at a subtree boundary needed the second window.
