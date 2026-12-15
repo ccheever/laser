@@ -52,14 +52,28 @@ native arm and Wasm passed 21 tests and the five new ordering faults
 were refused. These are isolated tests with different source hashes.
 See engine/oracle/launch-comparison.json and reads-comparison.json.
 
-The joined graph now includes core-route declaration resolution and a
-native measurement gate. The URL and measurement fixtures have 24
-and 634 stock cases. The native and fields subsets at 0ff3ea538
-passed laser check. All 22 engine cases passed the three native arms,
-including the 634 measurement observations. The adapted fixture and
-URL comparison are pending. The measurement
-fixture provides synthetic displayed-target, scene and layout peers.
-It does not exercise the whole native application product.
+The 100-input joined graph at 0ff3ea538 built on native64 and wasm32.
+Each target had 8,798 approvals and 7,712 residuals. The native and
+fields subsets passed laser check. The fixed route suite passed 25 tests
+per arm and Wasm, including the location policy case and 24 comparisons
+of canonical URLs and complete refusals. Three targeted changes failed.
+The larger generated URL harness initially hit E0460 while reusing
+a Rust artifact list. An independent capture failed at rust-lld when
+two archives disappeared. The new stock target isolates those builds.
+
+At 33edb4707 the native measurement fixture matched 634 observations
+through the adapted method with synthetic displayed-target, scene and
+layout peers. The joined 100-input archive also matched this fixture.
+All 23 engine tests passed on three arms and Wasm with the committed
+403 observations. The focused run rejected 20 targeted measurement and
+session faults. See engine/oracle/measurement-comparison.json and
+oracle/url-comparison.json for the separate comparisons.
+
+The seeded audit of the earlier session log found ten survivors. The
+new tests cover empty cursors, invalid payloads, interrupted records and
+u32 allocation boundaries. The catalogue had six survivors. Four are
+unreachable returns. Two new checks cover scratch exhaustion and a
+truncated array. Both updated audits need rerunning.
 
 ## Compiler 2f0700f0 and merge 9a723f226
 

@@ -1,0 +1,28 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "lead_revision": "147d1b400",
+  "scope": "24 direct URL cases and location policy",
+  "replay": {
+    "commands": [
+      "laser test urls_test.lsrk",
+      "repeat for each source mutation",
+      "laser build urls_test.lsrk --lean --target=wasm32 --release -o urls_test.wasm",
+      "node oracle/wasm_test.js urls_test.wasm",
+      "rustc oracle/urls.rs against stock artifact list then urls"
+    ],
+    "tests": 25,
+    "arms": [
+      "Native -O3",
+      "forced ASan/UBSan",
+      "Pilot"
+    ],
+    "refused": [
+      "strict URL",
+      "fragment",
+      "path selection"
+    ],
+    "wasm_tests": 25
+  }
+}
