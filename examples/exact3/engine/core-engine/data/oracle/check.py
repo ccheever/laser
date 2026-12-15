@@ -1,3 +1,4 @@
+import traces
 import os, json, subprocess, sys, shutil, platform, hashlib, re
 from pathlib import Path as P
 
@@ -10,7 +11,7 @@ report = {'host':platform.platform(), 'compiler':env['K_PIN'], 'rust':env['EXACT
 
 def run(*args, cwd=tmp, fail=False):
     p = subprocess.run(args,cwd=cwd,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
-    cmd = ' '.join(map(str,args)).replace(laser,'$LASER').replace(str(tmp),'$TMP').replace(str(rust),'$RUST_TREE')
+    cmd = ' '.join(map(str,args)).replace(laser,'$LASER').replace(str(tmp),'$TMP').replace(str(rust),'$RUST_TREE').replace(str(P('..').resolve()),'..')
     report['commands'].append(dict(cmd=cmd,status=p.returncode))
     if (p.returncode==0)==fail:
         print(cmd,p.stdout[-3000:])
@@ -51,8 +52,10 @@ def build(body):
 
 def main():
     body=program()
-    tests=P('oracle/sample_tests.lsrk').read_text()+'\n'+samples()
+    tests=P('oracle/sample_tests.lsrk').read_text()+'\n'+samples()+traces.carrier(report)
     if 'mutant' in sys.argv:
+        if env.get('CE_SUBJECT')=='subscriptions': tests=P('oracle/sample_tests.lsrk').read_text()+'\n'+samples()
+        if env.get('CE_SUBJECT')=='ibex_carrier': tests=traces.carrier(report)
         probe(body+tests)
         return
     report['rustc']=run('rustc','--version').strip()
@@ -65,13 +68,17 @@ def main():
         return
     run('rustc','--edition=2021','-O','samples.rs')
     assert run('./samples')==P('oracle/samples.tsv').read_text()
+    for f in [src/'ibex_carrier.rs',P('oracle/carrier.rs')]:
+        shutil.copy(f,tmp)
+    run('rustc','--edition=2021','-O','carrier.rs')
+    assert run('./carrier')==P('oracle/carrier.tsv').read_text()
     result=probe(body+tests)
     report['replay']={k:result[k] for k in ('passed','arms','failed')}
     run(laser,'build','probe.lsrk','--lean','--release','--target=wasm32','-o','probe.wasm')
     report['wasm_tests']=int(run('node',P('../oracle/wasm_test.js').resolve(),'probe.wasm'))
     assert report['wasm_tests']==result['passed']
     report['rejected']=[]
-    for before,after in [('previous+1','previous+2')]:
+    for before,after in [('previous+1','previous+2'),('d[2]==64','d[2]==63')]:
         assert body.count(before)==1
         probe(body.replace(before,after)+tests,True)
         report['rejected'].append(before)

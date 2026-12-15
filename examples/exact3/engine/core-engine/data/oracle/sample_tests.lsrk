@@ -3,6 +3,7 @@ pub fn test_ce_data_sample_capacity() -> bool:
 	if ce_data_sample_words(4294967295)!=8589934592: return false
 	if ce_publish_module_value(edit rows: a.as_mut_slice(), data: true, admission: 0, session: true, resource: true, index: 1, ticket: 1, sequence: 1, completion: 0)!=32: return false
 	if ce_publish_module_value(edit rows: a.as_mut_slice(), data: true, admission: 0, session: true, resource: true, index: 1, ticket: 1, sequence: 2, completion: 0)!=4: return false
+	if ce_publish_module_value(edit rows: a.as_mut_slice(), data: true, admission: 0, session: true, resource: true, index: 0, ticket: 1, sequence: 1, completion: 0)!=33: return false
 	a[1]=0xffffffffffffffff
 	if ce_publish_module_value(edit rows: a.as_mut_slice(), data: true, admission: 0, session: true, resource: true, index: 0, ticket: 0, sequence: 0, completion: 0)!=4: return false
 	return a[0]==0 and a[1]==0xffffffffffffffff

@@ -24,6 +24,14 @@
       "status": 0
     },
     {
+      "cmd": "rustc --edition=2021 -O carrier.rs",
+      "status": 0
+    },
+    {
+      "cmd": "./carrier",
+      "status": 0
+    },
+    {
       "cmd": "$LASER test probe.lsrk --json",
       "status": 0
     },
@@ -32,8 +40,12 @@
       "status": 0
     },
     {
-      "cmd": "node /home/ccheever/k-port/lanes/engine-core-engine-g-data/laser/examples/exact3/engine/core-engine/oracle/wasm_test.js probe.wasm",
+      "cmd": "node ../oracle/wasm_test.js probe.wasm",
       "status": 0
+    },
+    {
+      "cmd": "$LASER test probe.lsrk --json",
+      "status": 1
     },
     {
       "cmd": "$LASER test probe.lsrk --json",
@@ -41,18 +53,19 @@
     }
   ],
   "samples": 79,
+  "drives": 19,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "sha256": "9c42a95b2596a8bb99a2af9ef8ada590af7b1d1d6422e91691a88cd76deeb13e",
+  "sha256": "19014cb29aa882ed43eeb16cf14a26e81031ce1a382a8e1fc2f69e8fa43c3a3b",
   "native64": {
-    "approved": 4,
-    "residual": 7
+    "approved": 31,
+    "residual": 25
   },
   "wasm32": {
-    "approved": 4,
-    "residual": 7
+    "approved": 31,
+    "residual": 25
   },
   "replay": {
-    "passed": 2,
+    "passed": 22,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -60,8 +73,9 @@
     ],
     "failed": 0
   },
-  "wasm_tests": 2,
+  "wasm_tests": 22,
   "rejected": [
-    "previous+1"
+    "previous+1",
+    "d[2]==64"
   ]
 }
