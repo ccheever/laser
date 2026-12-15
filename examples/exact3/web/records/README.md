@@ -80,6 +80,6 @@ The handwritten adapter has 498 Rust lines including fields.rs and 179
 Python lines for installation and integration. The independent Rust
 harvest and generated-input harness have 600 lines, plus 49 benchmark
 lines. The other Python harness scripts total 620 lines. The K test
-helpers have 156 lines, and the two JavaScript helpers have 25.
+helpers have 177 lines, and the two JavaScript helpers have 25.
 The generated Rust ABI, test-only source, dependency copies and
 scaffolding are excluded from coverage.

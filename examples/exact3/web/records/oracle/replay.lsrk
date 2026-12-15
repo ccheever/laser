@@ -154,3 +154,24 @@ pub fn test_web_records_reader_guards() -> bool:
 	if web_records_syntax(s:,pos: 2,code: 35,edit dst: buf.as_mut_slice())<=0: return false
 	if not buf.as_slice().eq_at(0,b"recursion limit exceeded at line 1 column 2"): return false
 	return web_records_syntax(s:,pos: 0,code: 36,edit dst: buf.as_mut_slice())==-3
+
+@export_abi
+pub fn test_web_records_reader_guards_status() -> bool:
+	facets no_gc, fuel
+	var st: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	let good=b"{\"version\":1,\"inputs_sha256\":\"\",\"elements\":{\"x\":{\"file\":\"a\",\"start\":0,\"end\":0,\"line\":1,\"column\":1}}}"
+	if web_why(s: good,element: b"x",read_ok: true,edit status: st.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(0))!=-1: return false
+	if st[0]==0: return false
+	if web_why(s: good,element: b"\xff",read_ok: true,edit status: st.as_mut_slice(),edit dst: dst.as_mut_slice())!=-2: return false
+	if web_why(s: b"{\"version\":1,\"inputs_sha256\":\"\",\"elements\":{\"x\":false}}",element: b"x",read_ok: true,edit status: st.as_mut_slice(),edit dst: dst.as_mut_slice())!=-3: return false
+	if web_why(s: b"{\"version\":1,\"inputs_sha256\":false,\"elements\":{}}",element: b"x",read_ok: true,edit status: st.as_mut_slice(),edit dst: dst.as_mut_slice())!=-3: return false
+	let text=b"\n "
+	if web_records_syntax(s: text,pos: 2,code: 20,edit dst: dst.as_mut_slice())<=0: return false
+	if not dst.as_slice().eq_at(0,b"expected \x60:\x60 at line 2 column 1"): return false
+	if web_records_syntax(s: text,pos: 2,code: 22,edit dst: dst.as_mut_slice())<=0: return false
+	if not dst.as_slice().eq_at(0,b"expected \x60,\x60 or \x60}\x60 at line 2 column 1"): return false
+	if web_records_syntax(s: text,pos: 2,code: 26,edit dst: dst.as_mut_slice())<=0: return false
+	if not dst.as_slice().eq_at(0,b"invalid number at line 2 column 1"): return false
+	if web_records_syntax(s: text,pos: 2,code: 28,edit dst: dst.as_mut_slice())<=0: return false
+	return dst.as_slice().eq_at(0,b"invalid unicode code point at line 2 column 1")
