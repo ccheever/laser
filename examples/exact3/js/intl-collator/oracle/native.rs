@@ -95,6 +95,14 @@ fn main() {
         ] {
             check(tag, 3, false, "a", "b");
         }
+        check("zh", 3, false, "Ǟ", "Ǟ\u{31c}");
+        check(
+            "fr-CA",
+            2,
+            true,
+            "\u{bc0a}\u{1ec1}\u{6a2}\u{fe21}\u{3054}\u{90}",
+            "\u{bc0a}\u{1ec1}\u{6a2}\u{fe21}\u{3054}\u{90}\u{337}\u{33f}",
+        );
         for tag in [
             "zh",
             "zh-Hant",

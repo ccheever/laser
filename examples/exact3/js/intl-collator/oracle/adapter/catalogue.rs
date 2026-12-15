@@ -102,8 +102,13 @@ impl CollatorCatalogue {
         let mut chars = vec![0; a.len().max(b.len()).min(64)];
         let mut left = vec![0; a.len().min(64)];
         let mut right = vec![0; b.len().min(64)];
-        fn grow<T: Default + Clone>(v: &mut Vec<T>, limit: usize) -> Result<(), String> {
-            let n = (v.len() * 2).max(1).min(limit).min(u32::MAX as usize);
+        fn grow<T: Default + Clone>(
+            v: &mut Vec<T>,
+            bytes: usize,
+            factor: usize,
+        ) -> Result<(), String> {
+            let limit = bytes.saturating_mul(factor);
+            let n = (v.len() * 2).max(bytes).min(limit).min(u32::MAX as usize);
             if n <= v.len() {
                 return Err("collation workspace bound violated".into());
             }
@@ -131,9 +136,9 @@ impl CollatorCatalogue {
                 1 => return Ok(Ordering::Less),
                 2 => return Ok(Ordering::Equal),
                 3 => return Ok(Ordering::Greater),
-                5 => grow(&mut chars, a.len().max(b.len()).saturating_mul(34))?,
-                6 => grow(&mut left, a.len().saturating_mul(17 * 31))?,
-                7 => grow(&mut right, b.len().saturating_mul(17 * 31))?,
+                5 => grow(&mut chars, a.len().max(b.len()), 34)?,
+                6 => grow(&mut left, a.len(), 17 * 31)?,
+                7 => grow(&mut right, b.len(), 17 * 31)?,
                 _ => return Err(format!("invalid comparison status {result}")),
             }
         }

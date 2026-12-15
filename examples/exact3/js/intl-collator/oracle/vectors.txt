@@ -202,6 +202,48 @@ pub fn test_jc_edge_context_skips() -> bool:
 	return jc_boundary(b: raw, d:, cp: 55204)==205
 
 @export_abi
+pub fn test_jc_edge_trie_stable() -> bool:
+	facets no_gc, fuel
+	var d=jc_blank()
+	var n=d.nfd
+	n.data=JcSpan(pos: 0, len: 12)
+	d.nfd=n
+	let marks=b"\x03\xd8\x00\x00\x01\xd8\x00\x00\x03\xd8\x00\x00"
+	var short: FixedArray[u32, 16]=fixed_new()
+	var full: FixedArray[u32, 34]=fixed_new()
+	var less: FixedArray[u32, 33]=fixed_new()
+	let text=b"\xcc\x80\xcc\x81\xcc\x82\xcc\x81\xcc\x80\xcc\x81\xcc\x82\xcc\x81\xcc\x80\xcc\x81\xcc\x82\xcc\x81\xcc\x80\xcc\x81\xcc\x82\xcc\x81\xcc\x80"
+	if jc_decompose(b: marks, d:, text: text.take(32), edit chars: short.as_mut_slice())!=16: return false
+	if jc_decompose(b: marks, d:, text:, edit chars: less.as_mut_slice())!=4294967295: return false
+	if jc_decompose(b: marks, d:, text:, edit chars: full.as_mut_slice())!=17: return false
+	for i in 0..<8:
+		if short[i]!=769 or full[i]!=769: return false
+		if short[i+8]!=768+(i%2)*2 or full[i+8]!=short[i+8]: return false
+	return full[16]==768
+
+@export_abi
+pub fn test_jc_edge_elements_leading() -> bool:
+	facets no_gc, fuel
+	var d=jc_blank()
+	var root=d.root
+	root.data=JcSpan(pos: 0, len: 12)
+	d.root=root
+	let b=b"\x05\x05\x00\x10\xca\x00\x00\x00\xc9\x00\x00\x00"
+	if jc_leading(b:, d:, text: b"@")!=0x10000000: return false
+	if jc_leading(b:, d:, text: b"A")!=0 or jc_leading(b:, d:, text: b"B")!=0: return false
+	if jc_leading(b:, d:, text: b"")!=0: return false
+	d.flags=256
+	return jc_leading(b:, d:, text: b"@")==0
+
+@export_abi
+pub fn test_jc_edge_cache_early() -> bool:
+	facets no_gc, fuel
+	let text=b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	if jc_test_pair(tag: b"en", a: text, other: b"b", option: 3)!=1: return false
+	if jc_test_pair(tag: b"en", a: b"b", other: text, option: 3)!=3: return false
+	return jc_test_pair(tag: b"en", a: text, other: b"a", option: 3)==4
+
+@export_abi
 pub fn test_jc_order_0() -> bool:
 	facets no_gc, fuel
 	if jc_test_pair(tag: b"\x65\x6e\x2d\x55\x53", a: b"\x61", other: b"\x62", option: 3)!=1: return false

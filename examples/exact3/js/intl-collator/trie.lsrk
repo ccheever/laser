@@ -114,6 +114,30 @@ fn jc_ccc(b: Slice[u8], t: JcTrie, cp: u32) -> u32:
 	if (v&0x3ffffe00)==0xd800: return v&255
 	return 0
 
+// A canonical class fits in one byte. Scatter a long disordered run
+// stably into the free tail of the caller's scalar slice, then copy back.
+fn jc_sort_marks(b: Slice[u8], t: JcTrie, edit chars: Slice[u32], start, stop, n: u32) -> bool:
+	facets no_gc, fuel
+	if stop-start>chars.len-n: return false
+	var offset: FixedArray[u32, 256]=fixed_new()
+	for i in start..<stop:
+		let rank=jc_ccc(b:, t:, cp: chars[i])
+		offset[rank]+=1
+	var pos=n
+	for i in 0..<256:
+		let size=offset[i]
+		offset[i]=pos
+		pos+=size
+	for i in start..<stop:
+		let scalar=chars[i]
+		let rank=jc_ccc(b:, t:, cp: scalar)
+		let dest=offset[rank]
+		chars[dest]=scalar
+		offset[rank]+=1
+	for i in 0..<stop-start:
+		chars[start+i]=chars[n+i]
+	return true
+
 fn jc_decompose(b: Slice[u8], d: JcData, text: Slice[u8], edit chars: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	var at: u32=0
@@ -180,17 +204,38 @@ fn jc_decompose(b: Slice[u8], d: JcData, text: Slice[u8], edit chars: Slice[u32]
 		for i in 0..<len:
 			chars[n]=jc_u16(b:, s: pool, i: offset+i)
 			n+=1
-	// Stable canonical order within each run of non-starters.
-	var i: u32=1
+	// Already ordered sequences need no temporary storage. For short
+	// runs, at most fifteen preceding marks can move per insertion.
+	var start: u32=0
+	var i: u32=0
+	var last: u32=0
 	while i<n:
 		let scalar=chars[i]
 		let rank=jc_ccc(b:, t: d.nfd, cp: scalar)
-		var j=i
-		while rank!=0 and j!=0:
-			if jc_ccc(b:, t: d.nfd, cp: chars[j-1])<=rank: break
-			chars[j]=chars[j-1]
-			j-=1
-		chars[j]=scalar
+		if rank==0:
+			start=i+1
+			last=0
+		else:
+			if rank<last:
+				var stop=i+1
+				while stop<n and stop-start<=16:
+					if jc_ccc(b:, t: d.nfd, cp: chars[stop])==0: break
+					stop+=1
+				if stop-start>16:
+					while stop<n:
+						if jc_ccc(b:, t: d.nfd, cp: chars[stop])==0: break
+						stop+=1
+					if not jc_sort_marks(b:, t: d.nfd, edit chars:, start:, stop:, n:): return 4294967295
+					i=stop
+					continue
+				var j=i
+				while rank!=0 and j!=0:
+					if jc_ccc(b:, t: d.nfd, cp: chars[j-1])<=rank: break
+					chars[j]=chars[j-1]
+					j-=1
+				chars[j]=scalar
+			else:
+				last=rank
 		i+=1
 	return n
 

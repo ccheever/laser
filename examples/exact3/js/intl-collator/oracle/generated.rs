@@ -308,6 +308,30 @@ fn main() {
         let tag = extension_case(&mut extension_seed);
         check(&tag, "a2", "a10", 3, false);
     }
+    for tag in ["en", "zh"] {
+        for n in [15, 16, 17, 1000, 2000, 4000, 8000, 16000, 32000] {
+            let marks: String = ['\u{301}', '\u{31c}', '\u{323}', '\u{302}']
+                .into_iter()
+                .cycle()
+                .take(n)
+                .collect();
+            check(tag, &format!("E{marks}"), &format!("Ê{marks}"), 3, false);
+        }
+        let cjk = "中".repeat(1 << 22);
+        check(tag, &cjk, &format!("x{cjk}"), 3, false);
+    }
+    for i in 0..10000 {
+        let tag = locales[pick(locales.len() as u32) as usize];
+        let mut a = String::new();
+        let mut b = String::new();
+        for word in [&mut a, &mut b] {
+            for _ in 0..40 {
+                let (base, n) = ranges[pick(ranges.len() as u32) as usize];
+                word.push(char::from_u32(base + pick(n)).unwrap());
+            }
+        }
+        check(tag, &a, &b, i % 4, i % 3 == 0);
+    }
     // Just beyond the former i32::MAX / 16 cutoff. A shared prefix
     // needs very little scratch even when the borrowed input is large.
     let large = "a".repeat((1 << 27) + 1);
