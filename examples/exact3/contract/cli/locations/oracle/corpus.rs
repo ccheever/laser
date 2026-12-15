@@ -41,6 +41,38 @@ fn main() {
     for relative in paths {
         frame(&mut out, "file", relative.to_str().unwrap().as_bytes());
         let path = std::env::current_dir().unwrap().join(relative);
+        if path.ends_with("apps/hello/app.contract") {
+            use contract_lower::CaptureSites;
+            let supplied = std::fs::read_to_string(&path)
+                .unwrap()
+                .replace("Hello", "Observed");
+            for capture in [
+                CaptureSites::None,
+                CaptureSites::Mapped,
+                CaptureSites::Selection,
+            ] {
+                let disk = contract::SourceMap::compile_path_capturing(&path, capture);
+                let observed =
+                    contract::SourceMap::compile_path_source_capturing(&path, &supplied, capture);
+                let refused = contract::SourceMap::compile_path_source_capturing(
+                    &path,
+                    "component ?",
+                    capture,
+                );
+                for run in [disk, observed, refused] {
+                    match run {
+                        Ok((plan, map)) => {
+                            let bytes = plan.encode();
+                            frame(&mut out, "capture", &bytes);
+                            if let Some(map) = map {
+                                frame(&mut out, "captured-map", map.json(&bytes).as_bytes())
+                            }
+                        }
+                        Err(e) => frame(&mut out, "capture-error", format!("{e:?}").as_bytes()),
+                    }
+                }
+            }
+        }
         let (plan, map) = match contract::compile_path_mapped(&path) {
             Ok(pair) => pair,
             Err(e) if e.id == "lower-collection-port" => {

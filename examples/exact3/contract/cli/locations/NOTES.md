@@ -65,3 +65,9 @@ calling cli_development_find with the leaf's final length.
   commit through cli_source_relocate and cli_map_relocate. A borrowed
   development entry slice for cli_development_find would avoid
   rebuilding the small leaf on each ABI call.
+* selection_sites.rs now uses compile modes 4 and 5, including read
+  failures and selection of the first diagnostic. The missing
+  producer is compile_path_warned_in with its exact CaptureSites
+  and Web profile. Return the checked Plan, mapped Sites, encoded
+  program and the traced Forma tuple winners with lowering vocabulary.
+  Source handles and ordered extent queries now run in K.

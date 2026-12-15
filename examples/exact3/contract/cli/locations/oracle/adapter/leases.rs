@@ -194,3 +194,57 @@ impl SourceMap {
         }
     }
 }
+impl SourceMap {
+    fn loc_extents(&self, requests: Vec<Span>) -> Vec<Span> {
+        let coordinates = |s: &Span| [s.line, s.col, s.end_col, s.source_id];
+        let keys: Vec<_> = self.sites.extents.keys().flat_map(coordinates).collect();
+        let values: Vec<_> = self
+            .sites
+            .extents
+            .values()
+            .chain(&requests)
+            .copied()
+            .collect();
+        let wanted: Vec<_> = requests.iter().flat_map(coordinates).collect();
+        let mut ids = vec![0; requests.len()];
+        let n = cli_k::cli_loc_extents(&self.lease, &keys, &wanted, &mut ids).unwrap();
+        ids[..usize::try_from(n).unwrap()]
+            .iter()
+            .map(|&id| values[id as usize])
+            .collect()
+    }
+    fn loc_designs(&self, omissions: bool) -> Vec<(usize, Option<&str>, &str)> {
+        let mut homes = vec![];
+        let mut windows = vec![];
+        for home in &self.sources.homes {
+            let bytes = home.as_deref().unwrap_or_default().as_bytes();
+            windows.extend([homes.len() as u32, bytes.len() as u32]);
+            homes.extend_from_slice(bytes);
+        }
+        let app = self.loc_units().app().map_or(u32::MAX, |i| i as u32);
+        let mut rows = vec![0; 3 * self.sources.paths().len()];
+        let n = cli_k::cli_loc_designs(
+            &self.lease,
+            &self.loc_columns(),
+            &windows,
+            &homes,
+            app,
+            omissions,
+            &mut rows,
+        )
+        .unwrap();
+        rows[..3 * usize::try_from(n).unwrap()]
+            .chunks_exact(3)
+            .map(|r| {
+                (
+                    r[0] as usize,
+                    self.sources
+                        .homes
+                        .get(r[1] as usize)
+                        .and_then(|s| s.as_deref()),
+                    self.sources.texts[r[2] as usize].as_ref(),
+                )
+            })
+            .collect()
+    }
+}

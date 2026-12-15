@@ -100,3 +100,42 @@ pub fn test_cli_loc_map_graph() -> bool:
 	if dst[0]!=1 or dst[2]!=2 or dst[5]!=1 or dst[6]!=3 or dst[7]!=7: return false
 	if cli_loc_graph(paths: p,read: p,packages: o,owners: o,files: p,absent: none,edit dst: dst.as_mut_slice().take_mut(11))!=-1: return false
 	return cli_loc_graph(paths: p,read: p,packages: o,owners: o.take(3),files: p,absent: none,edit dst: dst.as_mut_slice())==-2
+
+pub fn test_cli_loc_borrowed_extents() -> bool:
+	facets no_gc, fuel
+	var lease: FixedArray[u32,7]=fixed_new()
+	var keys: FixedArray[u32,12]=fixed_new()
+	var wanted: FixedArray[u32,16]=fixed_new()
+	var dst: FixedArray[u32,4]=fixed_new()
+	keys[7]=1
+	keys[8]=2
+	wanted[0]=2
+	wanted[7]=1
+	wanted[10]=1
+	if cli_loc_extents(lease: lease.as_slice(),keys: keys.as_slice(),requests: wanted.as_slice(),edit dst: dst.as_mut_slice())!=4: return false
+	if dst[0]!=2 or dst[1]!=1 or dst[2]!=5 or dst[3]!=0: return false
+	if cli_loc_extents(lease: lease.as_slice(),keys: keys.as_slice().take(0),requests: wanted.as_slice(),edit dst: dst.as_mut_slice())!=4: return false
+	if dst[0]!=0 or dst[3]!=3: return false
+	if cli_loc_extents(lease: lease.as_slice(),keys: keys.as_slice().take(9),requests: wanted.as_slice(),edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_loc_extents(lease: lease.as_slice(),keys: keys.as_slice(),requests: wanted.as_slice(),edit dst: dst.as_mut_slice().take_mut(3))!=-1: return false
+	keys[7]=0
+	return cli_loc_extents(lease: lease.as_slice(),keys: keys.as_slice(),requests: wanted.as_slice(),edit dst: dst.as_mut_slice())==-2
+
+pub fn test_cli_loc_borrowed_designs() -> bool:
+	facets no_gc, fuel
+	var lease: FixedArray[u32,7]=fixed_new()
+	var columns: FixedArray[u32,10]=fixed_new()
+	var windows: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u32,6]=fixed_new()
+	columns[2]=CLI_LOC_NONE
+	columns[7]=1
+	columns[9]=14
+	windows[3]=6
+	let homes=b".forma"
+	if cli_loc_designs(lease: lease.as_slice(),columns: columns.as_slice(),windows: windows.as_slice(),homes:,app: 0,omissions: false,edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0]!=1 or dst[1]!=1 or dst[2]!=14: return false
+	if cli_loc_designs(lease: lease.as_slice(),columns: columns.as_slice(),windows: windows.as_slice(),homes:,app: 0,omissions: true,edit dst: dst.as_mut_slice())!=2: return false
+	if dst[0]!=0 or dst[1]!=CLI_LOC_NONE: return false
+	if cli_loc_designs(lease: lease.as_slice(),columns: columns.as_slice(),windows: windows.as_slice(),homes:,app: 0,omissions: true,edit dst: dst.as_mut_slice().take_mut(5))!=-1: return false
+	windows[3]=7
+	return cli_loc_designs(lease: lease.as_slice(),columns: columns.as_slice(),windows: windows.as_slice(),homes:,app: 0,omissions: false,edit dst: dst.as_mut_slice())==-2

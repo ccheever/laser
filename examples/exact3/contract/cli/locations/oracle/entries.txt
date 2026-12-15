@@ -8,8 +8,10 @@ cli_loc_compile
 cli_loc_context
 cli_loc_create
 cli_loc_design
+cli_loc_designs
 cli_loc_error
 cli_loc_errors
+cli_loc_extents
 cli_loc_graph
 cli_loc_omitted_rows
 cli_loc_publication
