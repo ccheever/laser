@@ -787,7 +787,7 @@ final fetch at 03:40 Pacific found no further integration changes.
 ## Grid lanes on compiler 2f0700f0
 
 [observed] The [previous handoff](oracle/baselines/pre-lanes/handoffs.json)
-covered seven Rust modules. The [new one](oracle/handoffs.json) covers
+covered seven Rust modules. The [new one](oracle/baselines/pre-updates/handoffs.json) covers
 eight. The grid lanes adapter retains the incremental module, the API
 child walk, typed geometry and publication handles. The K owner stores
 the pending discriminator, ordered nodes, track drafts, running depths,
@@ -800,7 +800,7 @@ The 12,946 calls yielded 2,111 distinct input and answer rows. The 65
 unmodified grid tests passed in the scratch overlay, including all eight
 lanes cases. The 192 enabled block tests passed. Rechecking two ignored
 tests gave one pass each and the same failure on uncached seed 1. The
-[extra comparison](lanes/oracle/mixed.json) matched all 1,024 canonical
+[extra comparison](oracle/baselines/pre-updates/mixed.json) matched all 1,024 canonical
 trees, container sizes and child geometries for 512 seeds under budgets
 1 and u32::MAX. It varies track counts through 63, 64 and 65, batch
 sizes through 31, 32 and 33, axis, RTL, spans, order, relative offsets,
@@ -823,9 +823,9 @@ The host was shared with the combined verification.
 | Workload | Median K time change | Paired ranks 4 to 12 | Median Rust control | Peak bytes, Rust / K |
 |---|---:|---:|---:|---:|
 | [Waterfall pick](lanes/oracle/waterfall.csv) | +264.47% | +238.11 to +367.34% | -4.03% | 2490368 / 2506752 |
-| [Lanes with one credit](oracle/lane-resume.csv) | +144.86% | +138.54 to +173.85% | -0.46% | 4161536 / 4308992 |
-| [Lanes with full budget](oracle/lane-cold.csv) | +26.14% | +24.99 to +26.79% | +0.36% | 4079616 / 4079616 |
-| [Ordinary joined solve](oracle/joined-solve.csv) | +35.91% | +33.11 to +38.53% | -1.08% | 3883008 / 3964928 |
+| [Lanes with one credit](oracle/baselines/pre-updates/lane-resume.csv) | +144.86% | +138.54 to +173.85% | -0.46% | 4161536 / 4308992 |
+| [Lanes with full budget](oracle/baselines/pre-updates/lane-cold.csv) | +26.14% | +24.99 to +26.79% | +0.36% | 4079616 / 4079616 |
+| [Ordinary joined solve](oracle/baselines/pre-updates/joined-solve.csv) | +35.91% | +33.11 to +38.53% | -1.08% | 3883008 / 3964928 |
 
 [inferred] Keep Rust in production. Timing includes the conversion of
 the occupancy callback to bytes. Full-budget jobs can use the existing
@@ -945,7 +945,7 @@ already in K. Keep both experiments separate from the main overlay.
 
 [observed] The sizing runner changed its Wasm linker argument and
 mutation worker count. No production K changed. The clean archive of
-85a06f3cb on compiler 2f0700f0 reproduced the [aggregate evidence](evidence.json)
+85a06f3cb on compiler 2f0700f0 reproduced the [aggregate evidence](oracle/baselines/pre-updates/evidence.json)
 from b8c675e16 byte for byte. Across seven groups, 1,061 tests passed
 per arm and the checks rejected all 284 fixed mutations.
 The separate sample still accounts for 196 rejections and
