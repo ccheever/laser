@@ -9,7 +9,11 @@ fn rows(src: &str, name: &str) -> Vec<Vec<u32>> {
         .filter(|s| s.split_whitespace().next() == Some(name))
         .map(|s| {
             s.split_whitespace()
-                .skip(2)
+                .skip(if matches!(name, "names" | "formats") {
+                    1
+                } else {
+                    2
+                })
                 .map(|w| w.parse().unwrap())
                 .collect()
         })
@@ -18,6 +22,31 @@ fn rows(src: &str, name: &str) -> Vec<Vec<u32>> {
     data
 }
 fn main() {
+    let values = include_str!("../../values/oracle/vectors.txt");
+    for r in rows(values, "names") {
+        let mut text = [0; 9];
+        let n = k::rc_refusal_name(r[0] > 1, r[0] & 1, &mut text).unwrap();
+        assert_eq!(n, r[1]);
+        assert_eq!(
+            &text[..n as usize],
+            &r[2..2 + n as usize]
+                .iter()
+                .map(|x| *x as u8)
+                .collect::<Vec<_>>()
+        );
+    }
+    for r in rows(values, "formats") {
+        let mut text = [0; 9];
+        let n = k::rc_layout(r[0], &mut text).unwrap();
+        assert_eq!(n, r[2]);
+        assert_eq!(
+            &text[..n as usize],
+            &r[3..3 + n as usize]
+                .iter()
+                .map(|x| *x as u8)
+                .collect::<Vec<_>>()
+        );
+    }
     for r in rows(include_str!("../../producer/oracle/vectors.txt"), "adding") {
         let lease = k::RcAdding {
             session: 2,
