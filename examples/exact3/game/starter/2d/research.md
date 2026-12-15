@@ -1,0 +1,7 @@
+# Marker, view and host calls
+
+The oracle records per-tick positions, targets, transform bits and message counts from actual simulations. It covers tap, hold, advance, idle, reversal, saturation and seeded inputs. The view vectors include the camera and all twelve shape commands at four sizes. The integration suite exercises the real scenario runner, save/load and seeded wrong pins. There is no downstream package. Keep rung 2 despite the passing eight tests, drive pins, schema and native held run.
+
+A nested cast of a negative layer passed native checks and trapped under Pilot. Binding the layer as i32 first fixed the mismatch. The shape row uses raw u32 words because imported records cannot contain slices or f32. Vendored core and render declarations stay unchanged. Local st_view, st_register, st_list, st_binding, st_producers, st_window, st_drive and st_schema specify the calls to interfaces absent from these snapshots. Rust still supplies the world, typed macro registration, ABI conversions, name tokens, shapes renderer, serialization, web exports, scenario and window driver. World storage owns published components. No allocation or saved handle survives a K call.
+
+The baseline steps 16,000 ticks in 200 alternating held runs. Both arms use the same engine and return the world hash. The seven pairs include game-to-engine calls and process-wide peak RSS. Neither GPU drawing nor a browser is timed.

@@ -1,0 +1,53 @@
+pub fn test_oa_unpublished() -> bool:
+  var state: FixedArray[u64, 13]=fixed_new()
+  for i in 0..<7:
+    if oa_login(edit state: state.as_mut_slice(), completed: i, failed: true, received: b"", expected: b"")!=9: return false
+  if oa_login(edit state: state.as_mut_slice(), completed: 4, failed: false, received: b"bad", expected: b"yes")!=8: return false
+  if state[0]!=0 or state[1]!=0: return false
+  for i in 0..<7:
+    if oa_login(edit state: state.as_mut_slice(), completed: i, failed: false, received: b"yes", expected: b"yes")!=i+1: return false
+  if state[0]!=1 or state[1]!=1 or state[2]!=1: return false
+  if not oa_publish(edit state: state.as_mut_slice(), op: 2, rotation: 3): return false
+  if oa_coalesced(state: state.as_slice(), observed: 3, current: 3, has_observed: true, tokens: true): return false
+  if not oa_coalesced(state: state.as_slice(), observed: 2, current: 3, has_observed: true, tokens: true): return false
+  if not oa_publish(edit state: state.as_mut_slice(), op: 3, rotation: 0): return false
+  return state[0]==2 and state[10]==0 and state[1]==0
+
+pub fn test_oa_lost_authority() -> bool:
+  var state: FixedArray[u64, 13]=fixed_new()
+  var f: FixedArray[u64, 5]=fixed_new()
+  f[3]=oa_begin_refresh(edit state: state.as_mut_slice(), session: 0, generation: 0, request: 0)
+  if oa_finish_refresh(edit state: state.as_mut_slice(), session: 0, generation: 0, flight: f.as_slice(), authority: 0)!=6: return false
+  if state[4]!=1: return false
+  if oa_finish_refresh(edit state: state.as_mut_slice(), session: 0, generation: 0, flight: f.as_slice(), authority: 2)!=4: return false
+  if state[4]!=0: return false
+  if oa_finish_refresh(edit state: state.as_mut_slice(), session: 0, generation: 0, flight: f.as_slice(), authority: 1)!=5: return false
+  if oa_begin_refresh(edit state: state.as_mut_slice(), session: 1, generation: 2, request: 3)!=2: return false
+  if oa_retire(edit state: state.as_mut_slice(), session: 1, generation: 2): return false
+  if not oa_retire(edit state: state.as_mut_slice(), session: 1, generation: 3): return false
+  if not oa_publish(edit state: state.as_mut_slice(), op: 4, rotation: 0): return false
+  return oa_finish_refresh(edit state: state.as_mut_slice(), session: 0, generation: 0, flight: f.as_slice(), authority: 1)==2
+
+pub fn test_oa_revocation() -> bool:
+  var s: FixedArray[u64, 3]=fixed_new()
+  if oa_client(edit state: s.as_mut_slice(), op: 1, flag: false, present: false)!=0: return false
+  if oa_client(edit state: s.as_mut_slice(), op: 2, flag: false, present: false)!=1: return false
+  if s[0]!=1 or s[1]!=1 or s[2]!=0: return false
+  if oa_client(edit state: s.as_mut_slice(), op: 3, flag: true, present: true)!=2: return false
+  if oa_client(edit state: s.as_mut_slice(), op: 2, flag: true, present: false)!=0: return false
+  if s[0]!=0 or s[1]!=0 or s[2]!=1: return false
+  if oa_client(edit state: s.as_mut_slice(), op: 4, flag: true, present: false)!=4: return false
+  if oa_logout(stage: 0, configured: true, refresh: true, access: true, end_session: true, failed: false, denied: false)!=1: return false
+  if oa_logout(stage: 1, configured: true, refresh: false, access: false, end_session: true, failed: true, denied: false)!=4: return false
+  return oa_logout(stage: 2, configured: true, refresh: false, access: false, end_session: true, failed: true, denied: false)==6
+
+pub fn test_oa_storage() -> bool:
+  var a: FixedArray[u8, 32]=fixed_new()
+  var b: FixedArray[u8, 64]=fixed_new()
+  let n=oa_pending(state: b"s", verifier: b"v", challenge: b"c", url: b"u", nonce: b"", present: true, edit dst: a.as_mut_slice())
+  if n!=24: return false
+  if oa_table(op: 0, old: b"", key: b"s", value: a.as_slice().take(24), edit dst: b.as_mut_slice())!=33: return false
+  if oa_table(op: 2, old: b.as_slice().take(33), key: b"s", value: b"", edit dst: a.as_mut_slice())!=24: return false
+  if oa_table(op: 1, old: b.as_slice().take(33), key: b"s", value: b"", edit dst: a.as_mut_slice())!=0: return false
+  if oa_table(op: 2, old: b"", key: b"s", value: b"", edit dst: a.as_mut_slice())!=-3: return false
+  return oa_admitted(1) and oa_admitted(2) and not oa_admitted(0) and oa_entropy_size()==32

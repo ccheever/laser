@@ -1,6 +1,6 @@
 import os,re,pathlib
 s=pathlib.Path(os.environ['TMPDIR'])
-src=(pathlib.Path(os.environ['LANE_ROOT'])/'rust/sdui/wire/tests/sdui_wire.rs').read_text()
+src=(pathlib.Path(os.environ['RUST_TREE'])/'sdui/wire/tests/sdui_wire.rs').read_text()
 names=re.findall(r'#\[test\]\s*fn (\w+)\(',src)
 assert len(names)==src.count('#[test]')==6
 src=src.replace('//!','//').replace('#[test]','').replace('use exact_sdui_wire::','use crate::tap::')

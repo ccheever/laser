@@ -1,0 +1,9 @@
+fn mg_byte(x: f32) -> u32:
+	let scale: f32=255.0
+	if not (x>0.0): return 0
+	if x>=1.0: return 255
+	return as_u32(f64_to_i32_sat(f32_to_f64(gm_round(x*scale))))
+
+@export_abi
+pub fn mg_rgba(r,g,b,a: f32) -> u32:
+	return mg_byte(r)|(mg_byte(g)<<8)|(mg_byte(b)<<16)|(mg_byte(a)<<24)

@@ -1,0 +1,10 @@
+record FxEntry:
+	tick: u64
+	source: u64
+	pose: GMPose
+	density: u32
+	flags: u32
+
+record FxLast:
+	entry: FxEntry
+	value_tick: u64

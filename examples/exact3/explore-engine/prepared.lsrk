@@ -1,0 +1,43 @@
+// Policy tags 0 and 1 are the two Rust variants. Tag 2 selects the diagnostic.
+@export_abi
+pub fn ee_policy(s: Slice[u8]) -> u32:
+	if s.len==7 and s.eq_at(0, b"discard"): return 0
+	if s.len==4 and s.eq_at(0, b"keep"): return 1
+	return 2
+
+fn ee_copy(edit dst: Slice[u8], text: Slice[u8]) -> u32:
+	if text.len<=dst.len:
+		for i in 0..<text.len:
+			dst[i]=text[i]
+	return text.len
+
+@export_abi
+pub fn ee_policy_text(tag: u32, edit dst: Slice[u8]) -> u32:
+	if tag==0: return ee_copy(edit dst:, text: b"discard")
+	if tag==1: return ee_copy(edit dst:, text: b"keep")
+	return ee_copy(edit dst:, text: b"Use host discard or keep.")
+
+// known.toml at the pin uses the empty-array production. Fail closed if
+// the table grows. Do not confuse recovery gaps with findings.
+fn ee_empty_findings(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if base_validate(s)!=as_u64(s.len): return false
+	let at=base_find(s:, needle: b"\nfinding = []\n", start: 0)
+	return at>=0 and base_find(s:, needle: b"[[finding]]", start: 0)<0
+
+@export_abi
+pub fn ee_config(app, policy: u32) -> u32:
+	if app>=10 or policy>1: return 4294967295
+	return app+policy*16
+
+@export_abi
+pub fn ee_cannot_take(transition, lacks: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(transition)!=as_u64(transition.len) or base_validate(lacks)!=as_u64(lacks.len): return 0
+	let n=14+transition.len+lacks.len
+	if n>dst.len: return n
+	let a=ee_copy(edit dst:, text: b"Cannot take ")
+	let b=ee_copy(edit dst: dst.tail_mut(a), text: transition)
+	let c=ee_copy(edit dst: dst.tail_mut(a+b), text: b": ")
+	let d=ee_copy(edit dst: dst.tail_mut(a+b+c), text: lacks)
+	return n

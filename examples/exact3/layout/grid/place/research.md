@@ -1,0 +1,36 @@
+# Placement port study
+
+The section baseline is absolute grid edge resolution over a deterministic
+mixture of spans, negative, equal, reversed and out-of-range lines. Alternate
+optimized Rust and K, check both edge values, retain all paired wall-clock
+samples and record peak process RSS. This includes the K call boundary.
+No result here establishes parity for a complete solver.
+
+## Edge slice
+
+156 Rust cases include the three grid_solver absolute placements, the
+cross-product of extreme and ordinary lines and 32 seeded implicit cases.
+They compare the presence and value of both edges and in-flow start and
+span. Both equality mutations failed. The first paired run took about
+10 ms in Rust and 24 ms via K per 992,000 calls. The mixed process peaked
+at 2,240 KiB. No per-call allocation is needed in either arm. See
+[raw pairs](oracle/bench.csv). The adapter and compiler costs are combined.
+
+## Repeat
+
+The 54 records use the public Rust count and an independent instantiation
+of the original private repeat module. The recorded states include partially
+accumulated sizes, gap and breadth failures, min-only and max-only offers,
+exact track limit, no offer and malformed groups. Each record also tests
+nine index lookups against the identity of the selected Rust track.
+The standalone Rust adapter supplies the existing BoxGeometry, resolve_length
+and counting_breadth calls as external producer operations. K chooses the
+basis, indices, operation order, transitions and decisions. No gap or track
+resolver has been credited to this group. A suspended plan borrows no host
+pointer. We use the shared grid declarations in one join because functions
+take and return records and the editable plan crosses helper calls.
+
+With repeat.rs replaced, all 65 grid tests and 192 dependent block tests
+passed. Twenty-one dependent tests were ignored by their own suite. The initial
+combined replay killed 13 mutations. The host still provides placement
+apart from the edge slice at this checkpoint.

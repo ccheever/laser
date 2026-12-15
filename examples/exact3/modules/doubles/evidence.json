@@ -1,0 +1,118 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "setup": [
+    "cargo tree --offline",
+    "cargo run --offline --locked --quiet -p exact-module-doubles --example vectors"
+  ],
+  "source_sha256": "1f8b86ca1db53475a6772e22dc2511645d805f33aa5b3f37271996fcf4f5a462",
+  "rung2": {
+    "vectors": 58,
+    "private": 2,
+    "sha256": "6f1c70ef86caef3a3395ad9cd302d7652fc8da5b7b39277bea327e4829cbf482",
+    "commands": [
+      "$LASER test $SCRATCH/doubles/replay.lsrk --json",
+      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
+      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
+      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
+      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
+      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
+      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
+      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
+      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
+      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
+      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
+      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
+      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
+      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
+      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
+      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
+      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
+      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
+      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
+      "$LASER test $SCRATCH/doubles/mutant.lsrk --json"
+    ],
+    "refused": [
+      "var j=i+1|var j=i+2",
+      "i>=bound|i>bound",
+      "times[i]>since|times[i]>=since",
+      "times[last]<times[i]|times[last]>times[i]",
+      "if phase==1: return 6|if phase==1: return 7",
+      "if available: return 12|if available: return 13",
+      "exact-door-snapshot-v1|exact-door-snapshot-v2",
+      "value: b\"false\")|value: b\"true\")",
+      "if tag>13|if tag>12",
+      "b\"operation\"|b\"operationX\"",
+      "b\" (real)\"|b\" (double)\"",
+      "if dst[p]==0: dst[0]=0|if dst[p]==1: dst[0]=1",
+      "phase<3: return phase+1|phase<2: return phase+1",
+      "return now+50|return now+49",
+      "return 127|return 63",
+      "count>callbacks|count>=callbacks",
+      "return previous+dropped|return dropped",
+      "pending_requests\\x22:[|pending_request\\x22:[",
+      "if group==4: p=db_append|if group==3: p=db_append"
+    ],
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 60
+  },
+  "rung1": {
+    "commands": [
+      "$LASER verify $SCRATCH/doubles/port.lsrk --lean --target=native64 --json",
+      "$LASER build $SCRATCH/doubles/port.lsrk --target=native64 --lean --release --emit-abi $SCRATCH/doubles --static-lib $SCRATCH/doubles/libport.a",
+      "$LASER verify $SCRATCH/doubles/port.lsrk --lean --target=wasm32 --json",
+      "$LASER build $SCRATCH/doubles/replay.lsrk --target=wasm32 --lean --release -o replay.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js replay.wasm"
+    ],
+    "native64": {
+      "approved": 796,
+      "residual": 377
+    },
+    "wasm32": {
+      "approved": 796,
+      "residual": 377
+    },
+    "wasm_tests": 60
+  },
+  "rung3": {
+    "commands": [
+      "cargo test --offline --locked --lib -p exact-module-doubles",
+      "cargo test --offline --locked --lib -p exact-pkg-oauth"
+    ],
+    "tests": {
+      "tests.rs": "d96044ff02b76e594d6df5706ae4d67370dc126d37e464dfec6b03d305e1529a"
+    },
+    "adapter": {
+      "lib.rs": "d66f651c8d286be0d49994692691d513c346ba415c6825692b6b5e6cb30580a2",
+      "store.rs": "72beec894e6ad645c0ac06db10c133aa7d3b7340a438bc0dee88970a371758f7",
+      "l0.rs": "69c41448cb1e6bb0559641be71041f60061e31284d930f36b6587de60b59c3e0",
+      "packing.rs": "350a4ebfcb7128e5e7c767cafdb89baeb7abff3007e70003dc176f6410a44322"
+    },
+    "crate": [
+      "tests::l0_schema_interpreter_runs_without_js_vm_and_prints_matching_web_defaults",
+      "tests::seeded_fork_vs_replay_purity_catches_hidden_reducer_state",
+      "tests::door_trace_parity_matches_double_and_real_and_refuses_divergence",
+      "tests::l1_durable_state_survives_crash_relaunch_and_avoids_re_emitting_settled_intent"
+    ],
+    "crate_passed": 4,
+    "crate_ignored": [],
+    "dependent": [
+      "tests::pkce_rfc7636_vector_oauth_flow_refresh_and_ts_codegen",
+      "tests::seeded_refuses_rfc9207_mismatch_expired_token_without_date_and_premature_logout",
+      "tests::regression_authorize_encodes_query_blocks_reserved_overrides_handles_fragments_and_clears_tokens_on_revoke_err",
+      "tests::seeded_account_switch_401_retry_rejects_session_changed_and_signed_out",
+      "tests::oauth_csprng_pkce_epoch_fencing_revocation_origin_and_queue_cancel_no_deadlock",
+      "tests::seeded_oauth_refuses_ungranted_issuer_origin",
+      "tests::seeded_refresh_flight_is_bound_to_its_session_and_redacts_its_token",
+      "tests::seeded_sign_out_end_session_validates_origin_carries_hint_and_state_after_revocation",
+      "tests::native_oauth_host_matches_l1_parity_coalesces_refresh_redacts_debug_and_isolates_sessions"
+    ],
+    "dependent_passed": 9,
+    "dependent_ignored": []
+  }
+}

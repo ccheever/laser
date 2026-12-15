@@ -1,0 +1,44 @@
+as_self	value==LA_ALIGN_ITEMS_FLEX_START	value==LA_ALIGN_ITEMS_FLEX_END
+justify_content	value==LA_JUSTIFY_CONTENT_FLEX_END	value==LA_JUSTIFY_CONTENT_CENTER
+align_content	value==LA_ALIGN_CONTENT_LAST_BASELINE	value==LA_ALIGN_CONTENT_CENTER
+alignment	value: fallback, safe: false	value: LA_ALIGN_SELF_NORMAL, safe: false
+alignment	SELF_END)!=reversed	SELF_END)==reversed
+alignment	at_end=axis==0	at_end=axis==1
+alignment	value: value.align_self, safe: true	value: value.align_self, safe: false
+edges_bits	if rtl!=(mode==LA_WRITING_MODE_SIDEWAYS_LR)	if rtl==(mode==LA_WRITING_MODE_SIDEWAYS_LR)
+size_bits	return LaUnitPair(first: size.height, second: size.width)	return LaUnitPair(first: size.width, second: size.height)
+size_bits	return LaLayoutSize(width: size.second, height: size.first)	return LaLayoutSize(width: size.first, height: size.second)
+point_bits	writing.mode==LA_WRITING_MODE_VERTICAL_RL: b=	writing.mode==LA_WRITING_MODE_VERTICAL_LR: b=
+rect_bits	if b.width<=0 or b.height<=0	if b.width<0 or b.height<=0
+rect_bits	x: 0, y: 0, width: size.width	x: 1, y: 0, width: size.width
+offset_bits	if margins==0: return start	if margins==1: return start
+offset_bits	and free<0: return start	and free>0: return start
+baseline_bits	if last!=reversed: return value	if last==reversed: return value
+item_bits	if gd_auto_alignment(own): own=inherited	if not gd_auto_alignment(own): own=inherited
+keywords_bits	if not ignore_bounds:	if ignore_bounds:
+overflow_bits	overflow.first>LA_OVERFLOW_CLIP	overflow.first>=LA_OVERFLOW_CLIP
+row_bits	leaf!=LA_LEAF_SIZING_REPLACED	leaf==LA_LEAF_SIZING_REPLACED
+cyclic_bits	if line.present: return false	if not line.present: return false
+box_bits	a: extent, b: p.first), b: p.second)	a: extent, b: p.first), b: p.first)
+fit_bits	let padding_border=lu_sub(a: edges, b: gutter)	let padding_border=edges
+fit_bits	value: size, low: low.value.raw, high: high.value.raw	value: size, low: 0, high: high.value.raw
+container_bits	let width=(to_axis==0)==	let width=(to_axis==1)==
+container_bits	if bound_keyword and not fixed_inline:	if not bound_keyword and not fixed_inline:
+container_bits	space.ignore_own_size=LaAxes(x: true	space.ignore_own_size=LaAxes(x: false
+container_bits	if code==LU_SATURATED: return LA_UNIT_DIAGNOSTIC_SATURATED	if code==LU_SATURATED: return LA_UNIT_DIAGNOSTIC_ZERO_DENOMINATOR
+container_bits	draft.start_inline=i.first	draft.start_inline=i.second
+container_bits	if sizing==LA_BOX_SIZING_BORDER_BOX and not content_box: return edges	if sizing==LA_BOX_SIZING_CONTENT_BOX and not content_box: return edges
+container_bits	px=lu_percent(basis: basis.raw	px=lu_percent(basis: 0
+child_bits	if orthogonal: return LaBasis(first: b	if not orthogonal: return LaBasis(first: b
+child_bits	(not replaced or measured)	(not replaced and measured)
+child_bits	if measure: count=1	if not measure: count=1
+child_bits	fixed_block=LaFixed(present: false, raw: 0, definite: false)	fixed_block=LaFixed(present: true, raw: 0, definite: false)
+child_bits	space.fixed_inline.present or space.available.second.tag	space.fixed_block.present or space.available.second.tag
+child_bits	result=gd_smaller(a: result, b: gd_transfer_to_inline	result=gd_larger(a: result, b: gd_transfer_to_inline
+child_bits	if reply.value.present: return 1	if not reply.value.present: return 1
+natural	if tag==LA_GRID_TRACK_SIZE_FR: return false	if tag==LA_GRID_TRACK_SIZE_FR: return true
+natural	if children>left: return left<<1	if children>=left: return left<<1
+natural	if level==0 or (display!=LA_DISPLAY_BLOCK	if level==1 or (display!=LA_DISPLAY_BLOCK
+natural	if (parent&2)==0 or not independent	if (parent&2)!=0 or not independent
+natural	if final_leaf: return (left<<1)|1	if not final_leaf: return (left<<1)|1
+natural	if column and nodes[base+28]	if not column and nodes[base+28]

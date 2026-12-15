@@ -27,20 +27,11 @@ fn num_high(a: FixedArray[u32, 120], n: u32, gap: FixedArray[u32, 120], g: u32, 
 	let size=num_add(edit a: tmp, n:, b: gap, m: g)
 	return num_compare(a: tmp, n: size, b: scale, m:)
 
-record NumDecoded:
-	mant: u64
-	exp: i64
-	subnormal: bool
-
 fn num_decode(mag: u64, f: NumWidth) -> NumDecoded:
 	let unit=as_u64(1)<<f.p
 	let field=as_i64(mag>>f.p)
 	if field==0: return NumDecoded(mant: mag<<1, exp: f.min_e-1, subnormal: true)
 	return NumDecoded(mant: (mag&(unit-1))|unit, exp: field+f.min_e-1, subnormal: false)
-
-record NumDigits:
-	value: u64
-	point: i32
 
 // Dragon's interval test, including the asymmetric gap at powers of
 // two. At the first successful place, both candidate distances are

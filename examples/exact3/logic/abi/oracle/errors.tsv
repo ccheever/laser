@@ -9,13 +9,13 @@
 28	invalid grant scope tag
 29	invalid independent HTTP response limit
 30	exactProtocols: only a WebSocket stream takes protocols
-31	invalid WebSocket protocol 
-32	duplicate WebSocket protocol 
+31	invalid WebSocket protocol
+32	duplicate WebSocket protocol
 33	invalid long poll terms
 34	invalid held HTTP result tag
 35	invalid prefetch HTTP result tag
 36	invalid preload HTTP result tag
-37	invalid cache mode: 
+37	invalid cache mode:
 38	invalid cached HTTP result tag
 39	invalid result tag
 40	invalid canvas quality tag
@@ -26,7 +26,7 @@
 45	unknown logic operation
 46	invalid call target tag
 47	invalid read flag
-48	module wrote ungranted secret 
+48	module wrote ungranted secret
 49	invalid write tag
 50	invalid socket operation
 51	invalid socket overload

@@ -1,0 +1,39 @@
+fn del_expect_reply(hashes,lengths,json: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,512]=fixed_new()
+  var sizes: FixedArray[u64,2]=fixed_new()
+  for i in 0..<lengths.len:
+    sizes[i]=as_u64(lengths[i])
+  let all=sizes.as_slice()
+  let n=del_missing_json(seq: 1,hashes:,sizes: all.take(lengths.len),edit dst: dst.as_mut_slice())
+  if n!=json.len: return false
+  for i in 0..<n:
+    if dst[i]!=json[i]: return false
+  return true
+
+fn del_expect_import(found: bool) -> u32:
+  facets no_gc, fuel
+  var op: u32=0
+  for i in 0..<7:
+    op=del_import(done: op,failed: false,present: found and op==1,matched: found)
+    if op>=6: return op
+  return 0
+
+@export_abi
+pub fn test_del_inspect_order() -> bool:
+  facets no_gc, fuel
+  if del_checkpoints(done: 3,failed: false,present: true,matching: true,installed: 1,stage: 1)!=7: return false
+  if del_reuse(done: 3,present: false,matched: true)!=4: return false
+  if del_store_trust(done: 2,failed: false,exists: true,domain: true,channel: true,checkpoint: true,targets: 10,floor: 9,active: 11)!=7: return false
+  if del_launch_host(done: 2,failed: false,attempt: false)!=4: return false
+  var q: FixedArray[u64,1]=fixed_new()
+  if del_quarantine(edit index: q.as_mut_slice(),count: 2,failed: false,matched: true)!=3: return false
+  var j: FixedArray[u32,2]=fixed_new()
+  var op: u32=0
+  let want: Slice[u8]=b"\x01\x02\x04\x02\x03\x05"
+  for i in 0..<want.len:
+    var status: u32=0
+    if i==2: status=1
+    op=del_inspect(edit j: j.as_mut_slice(),done: op,status:,n: 2)
+    if op!=as_u32(want[i]): return false
+  return true

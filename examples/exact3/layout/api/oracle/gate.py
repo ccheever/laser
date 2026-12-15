@@ -66,6 +66,16 @@ def main(e):
     from storage.marks import tests as mark_tests
     run("rustc",*rust(),API/"oracle/storage/session.rs","-o",OUT/"session",cwd=RUST)
     run(OUT/"session",OUT)
+    from storage.maps import tests as map_tests
+    run("rustc",*rust(),API/"oracle/storage/maps.rs","-o",OUT/"map_stock",cwd=RUST)
+    maps=OUT/"maps.bin"
+    run(OUT/"map_stock",maps)
+    assert maps.read_bytes()==lzma.decompress(Path("oracle/storage/maps.xz").read_bytes())
+    map_source,map_count=map_tests(maps.read_bytes())
+    from storage.pages import tests as page_tests
+    pages=OUT/"pages.bin"
+    assert digest(pages.read_bytes())==Path("oracle/storage/pages.sha256").read_text().strip()
+    page_source,directory=page_tests(pages.read_bytes())
     marks=OUT/"marks.bin"
     assert marks.read_bytes()==lzma.decompress(Path("oracle/storage/marks.xz").read_bytes())
     mark_source, operations=mark_tests(marks.read_bytes())
@@ -84,14 +94,18 @@ def main(e):
             "laser test mutant/layout.lsrk --target=native64 --json for private seeds",
             "rustc --edition=2024 -Copt-level=3 -Lnative=. -lstatic=layout oracle/read.rs -o read",
             "rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 --extern exact_layout=<rlib> oracle/storage/session.rs -o session",
-            "./session .", "./read cases.bin marks.bin", "node oracle/check.mjs layout.wasm cases.bin marks.bin"],
+            "rustc with the same flags against oracle/storage/maps.rs -o map_stock","./map_stock maps.bin","./session .", "./read cases.bin marks.bin pages.bin maps.bin", "node oracle/check.mjs layout.wasm cases.bin marks.bin pages.bin maps.bin",
+            "oracle/storage/sanitize.py compiles the forced-check C with clang -O1 -ffp-contract=off -fsanitize=address,undefined -fno-sanitize-recover=all and runs the same native reader on the entire corpus"],
         "stock":stock,"observed":trace,"vectors":total,"vectors_by_tag":counts,
         "vectors_sha256":digest(data),"marks":operations,"mark_sha256":digest(marks.read_bytes()),
+        "maps":map_count,"maps_sha256":digest(maps.read_bytes()),
+        "directory":directory, "directory_sha256":digest(pages.read_bytes()),
+        "directory_scope":"All tables in both ABI builds and sanitizer. Long Pilot replays are prefixes. No full directory rung 2 claim.",
         "lookup_trace":"Scratch cargo build plus rustc --cfg observed captures resolver queries. Stock lib supplies public results.",
     }
     test=OUT/"replay.lsrk"
-    transport=["oracle/probe.lsrk","oracle/storage/marks.lsrk"]
-    test.write_text(join(transport+["core/tests.lsrk","oracle/replay.lsrk"])+"\n"+source+"\n"+mark_source)
+    transport=["oracle/probe.lsrk","oracle/storage/marks.lsrk","oracle/storage/pages.lsrk","oracle/storage/maps.lsrk"]
+    test.write_text(join(transport+["core/tests.lsrk","oracle/replay.lsrk"])+"\n"+source+"\n"+mark_source+"\n"+page_source+"\n"+map_source)
     report=json.loads(run(LASER,"test",test,"--target=native64","--json",capture=True))
     assert report["ok"] and not report["failed"] and set(report["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     print(report)
@@ -100,7 +114,10 @@ def main(e):
     e["rung2"]["laser_test"]["private_tests"]=Path("core/tests.lsrk").read_text().count("fn test_")
     batches=mark_source.count("fn test_la_marks_")
     e["rung2"]["laser_test"]["mark_batches"]=batches
-    assert report["passed"]==source.count("fn test_la_vectors_")+batches+e["rung2"]["laser_test"]["private_tests"]
+    e["rung2"]["laser_test"]["directory_batches"]=directory["three_arm_batches"]
+    map_batches=map_source.count("fn test_la_buckets_")
+    e["rung2"]["laser_test"]["map_batches"]=map_batches
+    assert report["passed"]==map_batches+source.count("fn test_la_vectors_")+batches+directory["three_arm_batches"]+e["rung2"]["laser_test"]["private_tests"]
 
     core=OUT/"core.lsrk"
     probe=OUT/"layout.lsrk"
@@ -120,11 +137,15 @@ def main(e):
             if target=="native64":
                 build(probe,target,["--emit-abi",OUT,"--static-lib",OUT/"liblayout.a",*extra])
                 reader(OUT)
-                run(OUT/"read",wire,marks)
+                run(OUT/"read",wire,marks,pages,maps)
+                if force:
+                    from storage.sanitize import replay
+                    replay()
+                    e["rung2"]["sanitizer"]={"vectors":total,"marks":operations,"pages":directory["operations"],"maps":map_count}
             else:
                 build(probe,target,["-o",OUT/"layout.wasm",*extra])
-                run("node","oracle/check.mjs",OUT/"layout.wasm",wire,marks)
-            e["rung2"]["cross_target"][target+("_forced" if force else "_release")]={"vectors":total,"marks":operations}
+                run("node","oracle/check.mjs",OUT/"layout.wasm",wire,marks,pages,maps)
+            e["rung2"]["cross_target"][target+("_forced" if force else "_release")]={"vectors":total,"marks":operations,"pages":directory["operations"],"maps":map_count}
     killed=mutations(wire)
     e["rung2"].update(mutations_rejected=len(killed),mutations=killed)
     runs=integrated()
@@ -136,8 +157,10 @@ def main(e):
             "llvm-ar rcs wasm/liblayout.a wasm/layout.o",
             "repeat binding build for --target wasm32-unknown-unknown with the wasm archive",
             "oracle/adapter/integrate.py sets per-target Cargo rustflags to --extern=layout_k=<rlib>",
-            "relink oracle/check.rs against the adapter and compare adapted.bin to cases.bin"],
-        "public_generator_matched":True,
+            "relink oracle/check.rs against the adapter and compare adapted.bin to cases.bin",
+            "relink oracle/storage/session.rs against the adapter and compare both output streams to stock",
+            "relink oracle/storage/maps.rs against the adapter and compare to stock"],
+        "public_generator_matched":True,"storage_generator_matched":True,"maps_generator_matched":True,
         "suites":runs,"scope":"Core method bodies bypassed. All other owners stay Rust.",
         "row_vector_tags":{f"layout/api/src/{m}.rs":tags for m,tags in CLAIMS.items()}
     }

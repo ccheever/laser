@@ -15,6 +15,7 @@ fn encoded(v: &[u64]) -> String {
 }
 fn main() {
     suite();
+    diagnostics();
     cli_cases();
     let mut seed = 11u64;
     for app in Fixture::ALL {
@@ -366,4 +367,25 @@ fn cli_cases() {
         }
         println!("\treturn q[8]=={status} and model_eq(m: m.as_slice(), s: model_span(a: as_u32(q[9]), b: as_u32(q[9]+q[10])), t: b\"{}\")",byte_literal(json.as_bytes()));
     }
+}
+
+// Differential data only. The K library has its own committed diagnostic table.
+fn diagnostics() {
+    let source = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/src/search.rs"));
+    let mut messages: Vec<_> = source
+        .lines()
+        .filter_map(|line| {
+            let (_, tail) = line.split_once('"')?;
+            let (prefix, _) = tail.split_once(".\"")?;
+            Some(format!("{prefix}."))
+        })
+        .collect();
+    messages.push("The fixture's declared state slots must remain present.".into());
+    messages.push(Fixture::from_id(10).unwrap_err());
+    assert_eq!(messages.len(), 52);
+    println!("pub fn test_explore_diagnostics() -> bool:\n\tfacets no_gc, fuel\n\tvar dst: FixedArray[u8, 256]=fixed_new()");
+    for (i, item) in messages.iter().enumerate() {
+        println!("\tif not ex_compare_error(edit dst: dst.as_mut_slice(), issue: {}, expected: b\"{}\"): return false",1701+i,byte_literal(item.as_bytes()));
+    }
+    println!("\treturn true");
 }

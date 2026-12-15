@@ -154,7 +154,17 @@ fn vector() {
     }
 }
 include!("shared_vectors.rs");
+include!("seed.rs");
+include!("pull_vectors.rs");
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("literal_count") {
+        println!("{}", upstream().len());
+        return;
+    }
+    if std::env::args().nth(1).as_deref() == Some("powers") {
+        println!("{}", lit(&power_bytes()));
+        return;
+    }
     println!(
         "fn base_expected(a,b: Slice[u8]) -> bool:\n\tif b.len>a.len: return false\n\tfor i in 0..<b.len:\n\t\tif a[i]!=b[i]: return false\n\treturn true"
     );
@@ -165,7 +175,13 @@ fn main() {
         }
         "radix" => radix(),
         "cursor" => cursor(),
+        "pull" => {
+            number_vectors();
+            event_vectors();
+        }
         "checksum" => checksum(),
+        "ignore" => ignored_vectors(),
+        "bulk" => bulk_vectors(),
         "vector" => vector(),
         "number" => number(),
         "order" => order(),
@@ -399,6 +415,7 @@ fn json() {
     let random = format!("[null,{},-0.0,1.25]", seed(723648));
     for (i, s) in [
         r#"{"z":1,"a":null,"\u0061":[{},2]}"#,
+        r#"{"b":[],"x":[1.0,{},true],"a":{"c":3}}"#,
         "[1,]",
         "1e400",
         "-0",
@@ -419,12 +436,24 @@ fn json() {
             "\tvar tape: FixedArray[u32, 128]=fixed_new()\n\tvar buf: FixedArray[u8, 256]=fixed_new()"
         );
         println!("\tif base_accept({input})!={}: return false", value.is_ok());
+        let pretty = value
+            .as_ref()
+            .map(serde_json::to_vec_pretty)
+            .ok()
+            .map(Result::unwrap);
         let want = value.map(|v| serde_json::to_vec(&v).unwrap());
         println!(
             "\tif base_json(s: {input}, edit tape: tape.as_mut_slice(), edit dst: buf.as_mut_slice())!={}: return false",
             want.as_ref().map_or(-2, |v| v.len() as i64)
         );
         if let Ok(v) = want {
+            bytes("buf", &v);
+        }
+        println!(
+            "\tif base_json_pretty(s: {input}, edit tape: tape.as_mut_slice(), edit dst: buf.as_mut_slice())!={}: return false",
+            pretty.as_ref().map_or(-2, |v| v.len() as i64)
+        );
+        if let Some(v) = pretty {
             bytes("buf", &v);
         }
         let quoted = serde_json::to_vec(s).unwrap();
@@ -438,7 +467,7 @@ fn json() {
 }
 
 fn digest() {
-    use sha2::{Digest, Sha256, Sha512};
+    use sha2::{Digest, Sha256, Sha384, Sha512};
     let random = seed(1498314).to_le_bytes().repeat(16);
     for (i, s) in [
         b"" as &[u8],
@@ -457,6 +486,7 @@ fn digest() {
         println!("\tvar buf: FixedArray[u8, 64]=fixed_new()");
         for (width, v) in [
             (256, Sha256::digest(s).to_vec()),
+            (384, Sha384::digest(s).to_vec()),
             (512, Sha512::digest(s).to_vec()),
         ] {
             println!(

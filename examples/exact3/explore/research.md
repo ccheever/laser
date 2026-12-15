@@ -11,9 +11,10 @@ For each of the ten fixtures it compares one depth-one exhaustion and one
 changed session IDs, owner order and generated keys. Thirteen CLI vectors cover
 options, totals, a valid schedule and file failures.
 
-The 48 groups passed optimized, ASan/UBSan, Pilot and Node wasm32. All 14
+A separate group checks all 52 search diagnostic strings.
+The 49 groups passed optimized, ASan/UBSan, Pilot and Node wasm32. All 15
 source mutations were refused, including a disabled exact-key comparison.
-Lean approved 1,689 of 3,534 sites, leaving 1,845 residual checks. A 32,768-word
+Lean approved 1,697 of 3,546 sites, leaving 1,849 residual checks. A 32,768-word
 test arena stopped the Overlap transcript at a growth request. The fixed replay
 test now supplies 65,536 words. The real adapter grows on demand.
 
@@ -22,11 +23,16 @@ exact-model is a direct source consumer. At model/src/lib.rs line 19 it includes
 explore/src/search.rs. All 58 tests passed, including all 48 seeded faults
 and their single-deletion minimality checks. The depth-three exhaustive gate
 counted 7,589 states and 45,652 edges. It also repeats 80 steps per fixture.
-The binary comparisons check stdout bytes and status on 54 invocations, including
+The binary comparisons check stdout bytes and status on 65 invocations, including
 default model exploration, bad arguments, missing and malformed schedules and
 the entire mutant report. The original CLI invokes Cargo, so a scratch launcher
 adds the required offline and locked flags. The adapter invokes the same model
-test via its K-linked executable.
+test via its K-linked executable. Eleven further process fixtures within
+that count substitute the same missing executable, failing exit, malformed
+output or boundary count for both invocations. No real test is replaced.
+A separate copy containing zero Rust files passed the 49 groups on all three
+arms and wasm. The 280 joined definitions were unique and all call names
+were accounted for. Fixed arrays are confined to the replay scaffolding.
 
 The ordinary Cargo reverse dependency exact-explore-engine passed 95, failed
 6 and ignored 1. All failures are in tests/census.rs. The identical six fail
@@ -73,15 +79,15 @@ Raw nanoseconds on the shared arm64 Mac follow.
 
 ```
 Rust,K
-2044000,7266125
-2002875,15526208
-1994958,8537041
-2032708,7018625
-2024416,6785792
-2185959,6861459
+1850375,6451208
+1547250,5282833
+1538042,5978708
+1761416,6109834
+1801709,5990041
+1828708,6408125
 ```
 
 Combined process peak RSS was 2,293,760 bytes. Separate peaks were 2,162,688
-bytes for Rust and 2,293,760 bytes for K. These measurements include startup.
+bytes for Rust and 2,260,992 bytes for K. These measurements include startup.
 This workload was slower through K. It cannot establish full-search timing
 or the peak memory of a deep frontier.

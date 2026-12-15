@@ -10,15 +10,15 @@ function view(off, at, size) {
 }
 const keep = view(0,128,1024)
 const dst = view(8,2048,2<<20)
-for (let i=0;i<4;i++){
+for (let i=0;i<6;i++){
   bytes.fill(0,ptr+128,ptr+1152)
-  for(const tag of i<2?["und"]:["und","en-US"]){
+  for(const tag of i==2||i==3?["und","en-US"]:["und"]){
     bytes.set(Buffer.from(tag),ptr+64)
     if(w.laser_jp_add(view(16,64,tag.length),keep,ptr+32)||words.getUint32(ptr+32,true))throw Error(tag)
   }
-  if(w.laser_jp_build(i%2,i<2,i<2?-1:1,keep,dst,ptr+32))throw Error("build")
+  if(w.laser_jp_build(i%2,i<2,i<2?-1:i<4?1:0,keep,dst,ptr+32))throw Error("build")
   const n=words.getUint32(ptr+32,true)
   const expected=fs.readFileSync(process.argv[3]+"/"+i+".blob")
   if(!expected.equals(bytes.subarray(ptr+2048,ptr+2048+n)))throw Error(i+" "+n)
 }
-console.log(4)
+console.log(6)

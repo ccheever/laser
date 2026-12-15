@@ -1,4 +1,4 @@
-fn gr_under(host,suffix: Slice[u8]) -> bool:
+pub fn gr_under(host,suffix: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	if gr_empty_label(host) or gr_empty_label(suffix) or host.len<=suffix.len: return false
 	let i=host.len-suffix.len
@@ -108,3 +108,12 @@ fn gr_permits(rows: Slice[u32],count: u32,t: Slice[u8],f,scheme,port,method: u32
 		else:
 			if gr_grant_covers(w: g,n:,wt: t,nt: name): return true
 	return false
+
+// Typed adapter input comes from constructors. One row is eight words.
+pub fn gr_compare(wr,nr: Slice[u32],wt,nt: Slice[u8],single: bool) -> bool:
+	facets no_gc, fuel
+	if wr.len%8!=0 or nr.len%8!=0 or not gr_utf8(wt) or not gr_utf8(nt): return false
+	if single:
+		if wr.len!=8 or nr.len!=8: return false
+		return gr_grant_covers(w: gr_get(rows: wr,i: 0),n: gr_get(rows: nr,i: 0),wt:,nt:)
+	return gr_set_covers(wr:,nr:,wc: wr.len/8,nc: nr.len/8,wt:,nt:)

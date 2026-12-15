@@ -40,3 +40,69 @@ Use u32 indices and lengths, u64 byte charges, tickets and generations.
 A trap discards unpublished work with unknown charge. The host never retains
 a slice across a turn. Run ./check.sh in the sourced lane and ./check.sh bench
 for paired samples. Harness and adapter lines are excluded from coverage.
+
+## What runs
+
+The table above is the interface plan. Several grouped method names
+describe destinations that still lack a callable K equivalent. Consult
+[coverage.csv](coverage.csv) before using one. Only the deadline tree
+and sweep algorithm are classified complete. Twelve source files
+remain partial. Three test files supply vectors. No whole-crate
+integration or production adoption is claimed.
+
+| Actual path | What is owned here | What still crosses the boundary |
+|---|---|---|
+| owner.lsrk, due.lsrk, charges.lsrk | A CdBook session allocates deadline nodes and an ordered charge table. K controls growth, mutation and teardown of each arena. | The generated Session allocates the native owner shell. The Rust overlay creates independent sessions for trees and charge tables. |
+| tickets.lsrk, book.lsrk | K holds ticket history, a private suffix for staging, cancellation marks, event flags, work IDs and pending refusal rows. install exposes a prefix. discard reverts staged marks and releases the suffix. | An issuing record ID must identify the entire immutable capability, including scope and session. The caller owns this ID mapping and payloads. Drain cancellations between batches. |
+| mutations.lsrk, queue.lsrk | Candidate rows, bounded pending journal, active and queued work, supersession, deadline choices, conclusions and refresh counts. | The caller supplies resolved work and owns the common transaction. On refusal discard the journal, row drafts and staged tickets. Rust still combines rows and invokes FetchLink. |
+| family.lsrk, members.lsrk, sweeps.lsrk | A caller-owned K draft retains stable ordinals, duplicate positions, sparse updates and aggregate handles. K computes producer order. | Scope supplies argument reads and interned scalar keys. The replay uses numeric keys. K has no mutable reference to a Rust family. |
+| pages.lsrk, page_store.lsrk, views.lsrk, projection.lsrk | A K candidate owns cursor state, generations, pending decisions, charges and a numeric collection. The Plan reader recognizes projections. | Arbitrary item trees, root execution, lazy borrowed views and the common commit remain with Rust. |
+| polls.lsrk, modules.lsrk | A CdPoll arena retains time, marker, period, resource and sequence. K parses substitutes, selects deadlines and regenerates typed values. | A Rust caller can mutate a public Entry value directly. The regenerated representation cannot lend that value. |
+| fields.lsrk, terminal_surface.lsrk, terminal_reload.lsrk, viewport.lsrk | K builds records from resolved schema loans, handles geometry and old-snapshot replacement, and selects settled resources by ID. | The Book owns external source strings, layout conversion, callback slots and live reload downcasts. |
+| host_facts.lsrk, surface.lsrk | K owns record selection, JSON tree, string and number validation, strict activity projection and default expansion. | Host-supplied facts and the live surface map remain external. Selectors, fields and names must come from a validated plan. |
+| kept.lsrk, image.lsrk, store.lsrk | A K index and byte arena own sorted keys, serialized values and validators. K validates account, membership and types, prints type graphs, hashes declarations and emits images. | The caller supplies plan names and assembled declaration values. Typed decode returns an index into the input. It does not restore a public mutable BTreeMap. Old spans survive until arena drop. |
+| lib.lsrk, plan.lsrk | Failure report bytes, finite validation, scalar ask choices, type bounds and equivalence. | Rust still owns full lowering, scoped reads, account state, canonical book traversal and the common prepare and install transaction. |
+
+The generated scalar ABI is an internal boundary. The caller must
+validate plan indices, shape ranges, counts and name offsets first.
+Input and edited output must be disjoint. A returned zero size or
+sentinel discards uncommitted bytes. Only consume the returned prefix.
+Keep the borrowed input alive for every span derived from it. A native
+trap discards the draft. No queue or owner loan is exported as an arena.
+
+## Reproduction
+
+From this directory in the lane, with the pinned environment available,
+run the following commands.
+
+```sh
+source /Users/ccheever/k-port/lanes/engine-core-data/lane-env.sh
+./check.sh
+./check.sh bench
+python3 -B oracle/ratios.py
+```
+
+The first run copies the pinned Rust checkout to scratch/work. The harness
+builds offline and locked, uses temporary examples and trace probes, then
+restores source and checks test bytes before integration. It joins order,
+then hosted, and separately builds the generated CdBook owner. The
+scalar files include portable projection and value functions. Hosted
+arenas require native builds. Use a single check invocation per scratch
+directory. The Wasm run is limited to the portable test prefix. Native
+replays run optimized, ASan/UBSan and Pilot. The additional Rust oracle
+probes inspect private state. The three named Rust test files remain
+unchanged in the overlay. The source hash covers the joined K module,
+with a separate owner hash. The vector hash includes generated private
+state checks as well as the two tracked replay files.
+
+The overlay replaces selected Rust functions in a disposable copy.
+The generated binding logs which functions each suite reaches. Its
+test counts show partial linkage only. Most Book methods, object
+graphs and side effects remain Rust. See [research.md](research.md)
+for comparison limits, failed attempts and measurements.
+
+Scaffolding counts exclude generated bindings and vendored dependencies.
+The oracle root has 1,053 Rust lines, 353 Python lines and 11 JavaScript
+lines. The adapter has 135 Rust lines and 143 Python lines. K test inputs
+and helpers occupy 2,035 lines, including 1,769 generated public vectors
+in two files. The private trace is 96 lines. None counts as ported code.

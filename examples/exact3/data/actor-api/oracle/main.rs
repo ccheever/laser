@@ -18,7 +18,9 @@ fn words(s: &StrictState) -> [u64; 4] {
 }
 fn main() {
     harvest::cases();
+    harvest::diagnostics();
     harvest::predicates();
+    harvest::ordered_predicates();
     let mut seed = 91u64;
     for op in [1, 0, u64::MAX] {
         let id = DurableOpId(op);

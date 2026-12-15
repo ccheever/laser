@@ -76,3 +76,10 @@ pub fn seam_request_http_error(cache: bool,s: Slice[u8],edit dst: Slice[u8]) -> 
 	if not gr_utf8(s): return SEAM_NONE
 	if cache: return gr_format(edit dst:,p: 0,fmt: b"invalid cache mode: $",a: s,b: b"")
 	return gr_format(edit dst:,p: 0,fmt: b"redirect: follow, manual or error, not $",a: s,b: b"")
+
+// Equality of the HTTP options when the rest of the request is shared.
+// Empty text denotes an absent checked preload (empty names are invalid).
+@export_abi
+pub fn seam_request_http_equal(cache,other: u32,prefetch,prefetched: bool,name,preload: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return cache==other and prefetch==prefetched and gr_eq(a: name,b: preload)

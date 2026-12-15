@@ -10,6 +10,27 @@ pub struct InputQueue<E> {
     #[cfg(all(test, debug_assertions))]
     pub(super) fault: crate::mutations::QueueFault,
 }
+// A tick borrows a contiguous slice of owned Messages. Return moved
+// payloads unless K actually released the delivered prefix.
+struct Delivery<'a, E> {
+    slots: &'a mut [Option<E>],
+    ids: Vec<usize>,
+    messages: Vec<(HostTime, Message<E>)>,
+    committed: bool,
+}
+impl<E> Drop for Delivery<'_, E> {
+    fn drop(&mut self) {
+        if self.committed {
+            return;
+        }
+        let mut ids = self.ids.iter();
+        for (_, msg) in self.messages.drain(..) {
+            if let Message::Device { event, .. } = msg {
+                self.slots[*ids.next().unwrap()] = Some(event);
+            }
+        }
+    }
+}
 impl<E> Default for InputQueue<E> {
     fn default() -> Self {
         Self {
@@ -147,16 +168,20 @@ impl<E> InputQueue<E> {
             admitted: r.admitted as _,
             clamped: r.clamped as _,
         };
-        let mut messages = Vec::new();
-        let mut ids = Vec::new();
+        let mut delivery = Delivery {
+            slots: &mut self.devices,
+            ids: Vec::new(),
+            messages: Vec::new(),
+            committed: false,
+        };
         while k::gh_batch(&self.state, &mut r).unwrap() {
             for i in r.start..r.end {
                 let m = k::gh_peek(&self.state, i).unwrap();
                 let msg = match m.tag {
                     0 => {
-                        ids.push(m.event as usize);
+                        delivery.ids.push(m.event as usize);
                         Message::Device {
-                            event: self.devices[m.event as usize].take().unwrap(),
+                            event: delivery.slots[m.event as usize].take().unwrap(),
                             released: m.released,
                         }
                     }
@@ -167,20 +192,14 @@ impl<E> InputQueue<E> {
                     2 | 3 => Message::Focus(m.tag == 3),
                     _ => unreachable!(),
                 };
-                messages.push((HostTime(m.stamp), msg));
+                delivery.messages.push((HostTime(m.stamp), msg));
             }
-            let batch = &messages[r.start as usize..r.end as usize];
+            let batch = &delivery.messages[r.start as usize..r.end as usize];
             #[cfg(all(test, debug_assertions))]
             self.fault.repeat(r.offset as _, batch, &mut tick)?;
             let result = tick(r.offset as _, batch);
             k::gh_finish_tick(&mut self.state, &mut r, u32::from(result.is_err())).unwrap();
             if let Err(why) = result {
-                let mut ids = ids.into_iter();
-                for (_, msg) in messages {
-                    if let Message::Device { event, .. } = msg {
-                        self.devices[ids.next().unwrap()] = Some(event)
-                    }
-                }
                 return Err(Failed {
                     inputs: counts(&r),
                     why,
@@ -191,6 +210,7 @@ impl<E> InputQueue<E> {
             }
         }
         k::gh_finish_run(&mut self.state, &r).unwrap();
+        delivery.committed = true;
         Ok(counts(&r))
     }
 }

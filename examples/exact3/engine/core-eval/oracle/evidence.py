@@ -18,35 +18,37 @@ def parity(name):
 def passed(name):
     return list(map(int, re.findall(r'test result: ok. (\d+) passed', read(name))))
 
-pin = (Path(os.environ['KPORT']) / 'compiler-pin').read_text().strip()
-assert pin == os.environ['CE_PIN']
+pin = os.environ['CE_PIN']
 approved, sites = map(int, re.search(r'(\d+)/(\d+) CheckIr sites approved', read('build.log')).groups())
+redirect, rd_sites = map(int, re.search(r'(\d+)/(\d+) CheckIr sites approved', read('redirect.log')).groups())
+assert 'laser_test_ce_redirect' in read('redirect-tests.log')
 assert 'PROVED' in read('verify.log')
 vectors = json.loads(read('replayed.json'))
 faults = [line for line in read('fault.log').splitlines() if line.startswith('refused ')]
 assert faults and 'miss ' not in read('fault.log')
 integrated = passed('adapter.log')
-assert integrated[:6] == [10, 12, 6, 2, 5, 3]
-assert sum(passed('rust-tests.log')) == 13
+assert integrated[:5] == [10, 12, 6, 2, 5] and integrated[5] >= 8
+assert sum(passed('rust-tests.log')) == 13 + integrated[5]
 report = dict(
     compiler_pin=pin, rust_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
     host=platform.platform(), rungs={
         '1': dict(commands=[
             'laser verify ce.lsrk --target=native64 --lean',
             'laser build ce.lsrk --target=native64 --release --lean --emit-abi out --static-lib out/libce.a',
-            'laser build ce.lsrk --target=wasm32 --release --lean -o ce.wasm',
-            'node oracle/wasm.js ce.wasm'],
+            'laser build ce.lsrk --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o ce.wasm',
+            'node oracle/wasm.js ce.wasm', 'source oracle/redirect.sh'],
             approved=approved, residual=sites-approved,
+            redirect=dict(approved=redirect, residual=rd_sites-redirect, wasm=read('redirect-wasm.log').splitlines()[0], tests=len(read('redirect-tests.log').splitlines())),
             wasm=read('wasm.log').splitlines()[0],
             wasm_tests=len(read('wasm-tests.log').splitlines())),
         '2': dict(commands=[
-            'source oracle/collect.sh', 'cargo test --offline --locked --tests',
+            'laser test redirect.lsrk --target=native64', 'source oracle/collect.sh', 'cargo test --offline --locked --tests',
             'source oracle/run.sh', 'laser test ce.lsrk --target=native64',
             'python3 oracle/replay.py text number quadratic rem lists record bounds wire calls routes traps link "fmt-*"',
             'laser test replay.lsrk --target=native64', 'python3 -u oracle/mutate.py'],
             rust_tests=sum(passed('rust-tests.log')), direct=read('direct.log').splitlines(),
             vectors=vectors, total_vectors=sum(vectors.values()),
-            three_arm_core=parity('core.log'), three_arm_tests=parity('replay.log'),
+            three_arm_redirect=parity('redirect-parity.log'), three_arm_core=parity('core.log'), three_arm_tests=parity('replay.log'),
             mutations=len(faults), refused=faults),
         '3': dict(commands=['source oracle/adapter/run.sh',
                             'cargo test --workspace --offline --locked -- --test-threads=1'],

@@ -1,6 +1,7 @@
 // Compile the pinned downstream invocation using the unmodified Rust macro.
-#[path = "../../../../../../rust/game/core/src/sampling.rs"]
-mod sampling;
+mod sampling {
+    include!(concat!(env!("O"), "/sampling.rs"));
+}
 
 use crate::ffi as k;
 pub fn check() {
@@ -8,10 +9,21 @@ pub fn check() {
     // Rust checks overflow even in the release profile.
     let hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(|_| {}));
+    let subtract =
+        std::panic::catch_unwind(|| exact_game_math::mix::exact_colour_channel(0, 0, 257));
+    let product =
+        std::panic::catch_unwind(|| exact_game_math::mix::exact_colour_channel(u32::MAX, 0, 0));
     let channel =
         std::panic::catch_unwind(|| exact_game_math::mix::exact_colour_channel(2, 16, 2147483647));
     let past = std::panic::catch_unwind(|| sampling::exact_track_past(0, 1, 2, 16));
     std::panic::set_hook(hook);
+    assert!(subtract.is_err() && product.is_err());
+    for (a, b, w) in [(0, 0, 257), (u32::MAX, 0, 0)] {
+        assert!(matches!(
+            k::gm_exact_colour_channel(a, b, w),
+            Err(k::LaserError::OverflowTrap)
+        ));
+    }
     assert!(channel.is_err() && past.is_err());
     assert!(matches!(
         k::gm_exact_colour_channel(2, 16, 2147483647),
@@ -21,7 +33,7 @@ pub fn check() {
         k::gm_exact_track_past(0, 1, 2, 16),
         Err(k::LaserError::OverflowTrap)
     ));
-    println!("2 out-of-domain overflow refusals matched");
+    println!("4 out-of-domain overflow refusals matched");
     let mut pool = [0; 16384];
     let m = k::gm_mix_text(&mut pool).unwrap();
     let s = k::gm_sampling_text(&mut pool[m.size as usize..]).unwrap();

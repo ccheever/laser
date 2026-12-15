@@ -30,8 +30,16 @@ def overlay(run, rust, root, work):
     url.write_text(public_types+run("./constants")+(adapter/"admit.rs").read_text()+
                    (adapter/"url.rs").read_text()+tests)
     assert url.read_text().endswith(tests)
-    for f in ["frame.rs","frames.rs"]:
+    for f in ["frame.rs","frames.rs","sink.rs","surface_arguments.rs","literals.rs"]:
         shutil.copy(adapter/f,types/"src"/f)
+    shutil.copy(adapter/"ty.rs",types/"src/ct_ty.rs")
+    # The private surface owner has a new storage type. Preserve the
+    # capture decision and only change the constructor of its empty loan.
+    driver=types/"src/lib.rs"
+    code=driver.read_text()
+    old="sink.surfaces = capture_sites.then(BTreeMap::new);"
+    assert code.count(old)==1
+    driver.write_text(code.replace(old,"sink.surfaces = capture_sites.then(SurfaceArguments::default);"))
     return shadow
 
 def integrate(run, rust, root, work, info):

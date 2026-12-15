@@ -5,7 +5,7 @@ fn model_sync(m: Slice[u64], c: u32) -> bool:
 
 fn model_execute(edit m: Slice[u64], r: u32, c: u32) -> u32:
 	facets no_gc, fuel
-	let k=model_ptr(m:, i: c+1)
+	let k=as_u32(m[c+1])
 	let owner=m[c+2]
 	if m[MODEL_DEAD]!=0 and (k<2 or (k>5 and k<14)): return MODEL_ENDED
 	if k==0:
@@ -19,15 +19,15 @@ fn model_execute(edit m: Slice[u64], r: u32, c: u32) -> u32:
 			m[a+1]=owner
 			m[a+2]=m[c+4]
 			return MODEL_QUEUED
-		return model_turn(edit m:, r:, owner:, action: model_ptr(m:, i: c+4), c: 0, cap: 0)
+		return model_turn(edit m:, r:, owner:, action: as_u32(m[c+4]), c: 0, cap: 0)
 	if k==1:
 		if m[MODEL_PAUSED]!=0: return MODEL_SUSPENDED
-		let a=model_ptr(m:, i: MODEL_QUEUE)
+		let a=as_u32(m[MODEL_QUEUE])
 		if a==0: return MODEL_IDLE
 		let v=model_owner_verdict(m:, id: m[a+1])
 		if v!=MODEL_OWNER_PAUSED: m[MODEL_QUEUE]=m[a]
 		if v!=MODEL_ACCEPTED: return v
-		return model_turn(edit m:, r:, owner: m[a+1], action: model_ptr(m:, i: a+2), c: 0, cap: 0)
+		return model_turn(edit m:, r:, owner: m[a+1], action: as_u32(m[a+2]), c: 0, cap: 0)
 	if k==2 or k==5: return model_deliver(edit m:, r:, c:)
 	if k==3:
 		if m[c+4]!=m[MODEL_SESSION]: return MODEL_WRONG_SESSION
@@ -47,12 +47,12 @@ fn model_execute(edit m: Slice[u64], r: u32, c: u32) -> u32:
 		m[MODEL_GEN]+=1
 	if k==12: m[MODEL_REFUSE]=1
 	if k==13: return model_end(edit m:)
-	if k>=14: return model_restore(edit m:, r:, image: model_ptr(m:, i: c+8))
+	if k>=14: return model_restore(edit m:, r:, image: as_u32(m[c+8]))
 	return MODEL_ACCEPTED
 
 fn model_snapshot(edit m: Slice[u64], r: u32) -> u32:
 	facets no_gc, fuel
-	let start=model_ptr(m:, i: 0)
+	let start=as_u32(m[0])
 	let wrote50=model_observe(edit m:, key: false)
 	m[r+9]=model_since(m:, start:)
 	return 0
@@ -66,7 +66,7 @@ fn model_step(edit m: Slice[u64], c: u32, observations: bool) -> u32:
 	if model_sync(m:, c:) and m[MODEL_DEAD]==0 and m[MODEL_PAUSED]==0:
 		var index: u64=0
 		while m[MODEL_QUEUE]!=0 and m[1]==0:
-			let a=model_ptr(m:, i: MODEL_QUEUE)
+			let a=as_u32(m[MODEL_QUEUE])
 			if model_owner_verdict(m:, id: m[a+1])!=MODEL_ACCEPTED: break
 			let w=model_row(edit m:, head: r+7, n: 12)
 			let drain=model_alloc(edit m:, n: 9)
@@ -78,12 +78,12 @@ fn model_step(edit m: Slice[u64], c: u32, observations: bool) -> u32:
 			m[MODEL_TURN]=m[r+12]+index
 			m[w+5]=as_u64(model_execute(edit m:, r: w, c: drain))
 			m[MODEL_TURN]=m[r+12]
-			var t=model_ptr(m:, i: w+6)
+			var t=as_u32(m[w+6])
 			while t!=0:
 				let cap=model_capability(m:, ticket: m[t+1])
 				let q=model_find(m:, head: MODEL_REQUESTS, key: m[cap+4])
 				m[q+2]=m[MODEL_TURN]
-				t=model_ptr(m:, i: t)
+				t=as_u32(m[t])
 			if observations:
 				let wrote80=model_snapshot(edit m:, r: w)
 			index+=1
@@ -96,16 +96,16 @@ fn model_step(edit m: Slice[u64], c: u32, observations: bool) -> u32:
 
 fn model_replay(edit m: Slice[u64], session: u64, press: u32, mode: u32) -> u32:
 	facets no_gc, fuel
-	if model_fixture(edit m:, id: model_ptr(m:, i: 39))==0: return 0
+	if model_fixture(edit m:, id: as_u32(m[39]))==0: return 0
 	if model_new(edit m:, session:, press:)==0: return 0
-	var c=model_ptr(m:, i: 37)
+	var c=as_u32(m[37])
 	while c!=0 and m[1]==0:
 		let wrote93=model_step(edit m:, c:, observations: mode==7)
-		c=model_ptr(m:, i: c)
+		c=as_u32(m[c])
 	if m[1]!=0: return 0
 	if mode==8 and m[MODEL_DEAD]==0:
 		let wrote97=model_end(edit m:)
-	let start=model_ptr(m:, i: 0)
+	let start=as_u32(m[0])
 	if mode==11:
 		let wrote100=model_observe(edit m:, key: false)
 	if mode==8:
@@ -113,13 +113,13 @@ fn model_replay(edit m: Slice[u64], session: u64, press: u32, mode: u32) -> u32:
 	if mode==9:
 		let wrote104=model_state_key(edit m:)
 	if mode==7:
-		var p=model_ptr(m:, i: MODEL_HISTORY)
+		var p=as_u32(m[MODEL_HISTORY])
 		while p!=0:
-			var w=model_ptr(m:, i: p+7)
+			var w=as_u32(m[p+7])
 			while w!=0:
 				let wrote110=model_copy(edit m:, s: m[w+9])
-				w=model_ptr(m:, i: w)
+				w=as_u32(m[w])
 			let wrote112=model_copy(edit m:, s: m[p+9])
-			p=model_ptr(m:, i: p)
+			p=as_u32(m[p])
 		let wrote114=model_write(edit m:, s: b"---\n")
 	return start

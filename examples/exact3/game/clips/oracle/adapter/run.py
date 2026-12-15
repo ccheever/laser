@@ -47,5 +47,7 @@ for name in [package,*dependents]:
     if result.returncode:
         evidence["adapter_code"]=result.returncode
         record["output"]="\n".join(re.findall(r"(?m)^.*(?:FAILED|error:|panicked at|failures:).*$",result.stdout)) or result.stdout[-1800:]
+    if "output" in record:
+        record["output"]=re.sub(r"\(\d{6,}\) panicked","(thread) panicked",record["output"])
     evidence["adapter"][name]=record
     print(name,record,flush=True)

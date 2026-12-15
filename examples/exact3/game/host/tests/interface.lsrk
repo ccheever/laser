@@ -25,3 +25,21 @@ pub fn test_gh_abi() -> bool:
 	if gh_refusal(code: 9, name: b"\xff", edit dst: buf.as_mut_slice())!=0: return false
 	var short: FixedArray[u8, 1]=fixed_new()
 	return gh_refusal(code: 1, name: b"", edit dst: short.as_mut_slice())==0 and short[0]==0
+
+pub fn test_gh_payload_mode() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 66916]=fixed_new()
+	let q=buf.as_mut_slice()
+	if gh_device(edit q:, stamp: 10, event: 65)!=0: return false
+	if gh_free_slot(q: q.tail(0))!=65: return false
+	let missing=gh_peek(q: q.tail(0), i: 1)
+	if missing.tag!=4: return false
+	return gh_take(edit q:, stamp: 0, tag: 0, event: 1, released: false, text: b"", limit: 66)==GH_INVALID
+
+pub fn test_gh_identity() -> bool:
+	facets no_gc
+	var r=GhRecord(has_fields: true, fields: 7, sequence: 1, length: 0)
+	if gh_changed(r:, fields: gh_field_key(r:, equal: true)): return false
+	if not gh_changed(r:, fields: gh_field_key(r:, equal: false)): return false
+	let invalidate=gh_whole(edit r:)
+	return gh_changed(r:, fields: 7) and r.sequence==1

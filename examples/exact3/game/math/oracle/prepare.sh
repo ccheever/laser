@@ -1,5 +1,4 @@
-source /Users/ccheever/k-port/lanes/game-math/lane-env.sh
-cd "$LANE_ROOT/rust/game"
+cd "$RUST_TREE/game"
 cargo build --offline --locked --release -p exact-game-math
 cd "$O"
 source "$here/oracle/compile.sh"
@@ -8,3 +7,5 @@ compile_oracle vectors
 ./vectors
 compile_oracle cases
 ./cases
+compile_oracle audit
+./audit

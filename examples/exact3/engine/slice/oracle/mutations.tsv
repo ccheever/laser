@@ -23,3 +23,16 @@ b: want)!=0: return false	b: want)==0: return false
 (text[start]&192)==128	(text[start]&192)==192
 (text[end]&192)==128	(text[end]&192)==192
 has_seen and want==seen	has_seen or want==seen
+if slice_escaped(cp):	if not slice_escaped(cp):
+if c==85: width=8	if c==85: width=4
+cp>=55296 and cp<=57343	cp>55296 and cp<=57343
+if atom[1]==111: radix=8	if atom[1]==111: radix=9
+if atom[1]==98: radix=2	if atom[1]==98: radix=3
+if d>=radix	if d>radix
+if j!=0 or c!=43:	if j!=0 or c==43:
+if failed: return 65536	if failed: return 200
+if not has_status: return 200	if not has_status: return 201
+!=EA_QUEUED	==EA_QUEUED
+verdict==EA_IDLE	verdict!=EA_IDLE
+if ack: return 3	if not ack: return 3
+if not ok: return 5	if not ok: return 4
