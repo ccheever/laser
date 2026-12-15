@@ -20,6 +20,11 @@ def prepare():
     from scheduler import install
     text=install(text)
     path.write_text(text)
+    import cold
+    path=src/"job/cold.rs"
+    path.write_text(cold.install(path.read_text()))
+    import shape
+    shape.install(src)
     for ref in (RUST/"layout/api/tests").rglob("*.rs"):
         assert ref.read_bytes()==(work/ref.relative_to(RUST)).read_bytes()
     lib=out/("libjobs_k-"+hashlib.sha256((out/"libjobs.a").read_bytes()).hexdigest()[:16]+".rlib")

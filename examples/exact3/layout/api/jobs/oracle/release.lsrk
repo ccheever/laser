@@ -7,18 +7,20 @@ fn la_jobs_release_case(n, units, want, spent: u32, done: bool) -> bool:
 	var b=la_budget_new(units)
 	var rows=n
 	var fresh=true
-	while true:
+	for poll in 0..<21:
 		let slot=la_layout_releases_step(edit links: links.as_mut_slice(), edit budget: b)
 		if slot<5: return (slot==0)==done and b.remaining==want and b.spent==spent
 		var c=la_job_release_begin(fresh)
 		fresh=false
-		while c!=0 and c!=23:
+		for hop in 0..<400:
+			if c==0 or c==23: break
 			let op=c&255
 			var reply=op==22
 			if op==20 and rows!=0:
 				rows=rows-1
 				reply=true
 			c=la_job_release_next(cursor: c, reply:)
+		if c!=0 and c!=23: return false
 		if c==23:
 			if rows!=0 or not la_layout_releases_finish(edit links: links.as_mut_slice(), slot:): return false
 	return false

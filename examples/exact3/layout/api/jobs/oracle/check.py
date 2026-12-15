@@ -9,7 +9,8 @@ laser = os.environ["LASER"]
 mode = sys.argv[1] if len(sys.argv)>1 else "check"
 files = Path("SOURCES").read_text().split()
 inputs = [api/"shared.lsrk",api/"vendor/layout/unit/lib.lsrk",api/"vendor/base/table.lsrk",
-          api/"core/budget.lsrk"]
+          api/"core/budget.lsrk",api/"core/lib.lsrk",api/"core/pages.lsrk",api/"core/marks.lsrk"]
+inputs.extend(api/"text"/name for name in (api/"text/SOURCES").read_text().split())
 source = "\n".join(p.read_text() for p in inputs + list(map(Path,files)))
 commands = []
 
@@ -72,7 +73,7 @@ def main():
         if mode=="harvest": vectors.write_text(actual)
         assert actual==vectors.read_text()
     lines=vectors.read_text().splitlines()
-    tests=Path("oracle/release.lsrk").read_text()+"\n"+Path("oracle/schedule.lsrk").read_text()+"\n"+replay(lines)
+    tests=Path("oracle/release.lsrk").read_text()+"\n"+Path("oracle/schedule.lsrk").read_text()+"\n"+Path("oracle/cold.lsrk").read_text()+"\n"+replay(lines)
     trials=test(source+"\n"+tests)
     print(trials)
     if mode in ("harvest","test"): return

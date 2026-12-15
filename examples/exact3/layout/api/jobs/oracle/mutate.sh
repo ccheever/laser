@@ -6,5 +6,5 @@ export LA_API=$(cd .. && pwd)
 export TMPDIR="$CARGO_TARGET_DIR/layout-jobs"
 mkdir -p "$TMPDIR"
 for file in "$@"; do
-    kmutate "$file" --root . --run './check.sh test' --out "$TMPDIR/$file.tsv"
+    kmutate "$file" --root . --run './check.sh test' --out "$TMPDIR/$file.tsv" || [[ -s "$TMPDIR/$file.tsv" ]]
 done

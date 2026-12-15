@@ -3,22 +3,22 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "sha256": "a46e16ea1c41097717eb746eb1c26928cbc0c8624d7031ca93ea2501577f0ff0",
+  "sha256": "943ab360b90d980b2abfe8cd37bd388c77ed0f532e03e4febbd3be2465678835",
   "rung1": {
     "native64": {
-      "approved": 77,
-      "residual": 17,
-      "total": 94
+      "approved": 233,
+      "residual": 128,
+      "total": 361
     },
     "wasm32": {
-      "approved": 77,
-      "residual": 17,
-      "total": 94
+      "approved": 233,
+      "residual": 128,
+      "total": 361
     }
   },
   "rung2": {
     "tests": {
-      "passed": 75,
+      "passed": 146,
       "failed": 0,
       "arms": [
         "native-o3",
@@ -26,9 +26,36 @@
         "pilot"
       ]
     },
-    "vectors": 75,
-    "mutations": 1
+    "vectors": 138,
+    "mutations": [
+      [
+        "visible.remaining=1",
+        "visible.remaining=0"
+      ],
+      [
+        "LA_JOB_RELEASE_RECORDS: u32=32",
+        "LA_JOB_RELEASE_RECORDS: u32=31"
+      ],
+      [
+        "cancellations>=2",
+        "cancellations>2"
+      ]
+    ]
   },
+  "rung3": [
+    {
+      "command": "cargo test --offline --locked --release -p exact-layout -- --include-ignored",
+      "passed": 112,
+      "ignored": 0,
+      "failed": 0
+    },
+    {
+      "command": "cargo test --offline --locked --release -p exact-layout-columns -- --include-ignored",
+      "passed": 22,
+      "ignored": 0,
+      "failed": 0
+    }
+  ],
   "commands": [
     "cargo build --release --offline --locked -p exact-layout --message-format=json",
     "rustc --edition=2024 -O -Clto -Cpanic=abort --extern exact_layout=$CARGO_TARGET_DIR/release/libexact_layout.rlib -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out ./oracle/main.rs -o make_vectors",
@@ -38,6 +65,8 @@
     "laser build $OUT/jobs.lsrk --target=native64 --release --lean --emit-abi $OUT --static-lib libjobs.a --json",
     "laser verify $OUT/jobs.lsrk --target=wasm32 --lean --json",
     "laser build $OUT/jobs.lsrk --target=wasm32 --release --lean -o jobs.wasm --json",
+    "laser test jobs_test.lsrk --target=native64 --json",
+    "laser test jobs_test.lsrk --target=native64 --json",
     "laser test jobs_test.lsrk --target=native64 --json",
     "rustc --version"
   ]
