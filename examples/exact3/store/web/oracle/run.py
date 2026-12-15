@@ -21,7 +21,7 @@ bench = sys.argv[1:] == ["bench"]
 assert bench or not sys.argv[1:]
 rust = lane / "rust/store/web"
 sources = ["vendor/api/" + n for n in ["utf8", "bytes", "api", "batch"]]
-sources += ["vendor/files/utf8", "vendor/files/files", "types", "A/crc", "A/eight", "A/format", "A/header", "A/manifest", "A/layout", "A/slot", "A/heads", "A/work", "B/rows", "B/order", "C/manifest", "C/log", "C/frame", "C/replay", "E/plan", "E/cut", "E/table"]
+sources += ["vendor/files/utf8", "vendor/files/files", "types", "A/crc", "A/eight", "A/format", "A/header", "A/manifest", "A/layout", "A/slot", "A/heads", "A/work", "B/rows", "B/order", "C/manifest", "C/log", "C/frame", "C/replay", "E/plan", "E/cut", "E/table", "F/segment", "F/group", "F/packet", "F/chain"]
 raw = "\n".join(Path(s + ".lsrk").read_text() for s in sources)
 src = d / "web.lsrk"
 src.write_text(raw)
@@ -88,6 +88,19 @@ page_reader=(rust/"src/native/parts/table.rs").read_text()
     +"struct Child { key:Vec<u8> }\n"
     +page_reader[page_reader.index("fn starting_child("):page_reader.index("/// Visits the part intervals")])
 env.update(SW_TABLE=str(d/"table.rs"))
+
+
+native=(rust/"src/native/mod.rs").read_text()
+group_cases=(rust/"src/native/group_tests.rs").read_text()
+(d/"group.rs").write_text(native[native.index("fn version_of("):native.index("/// CRC-32 under the reflected")]+
+    'mod original { include!("'+str(rust/'src/native/group.rs')+'");\n'
+    'pub(super) fn read(b:&[u8],start:usize) -> Option<([u8;8],u64,usize,Option<usize>,usize,Vec<u8>)> {\n'
+    'let id=super::ids(0); let p=packet(b,&Ids{store:id.store,file:id.file,session:id.session},Chain::Sound,start)?; Some((p.tag,p.session,p.origin,p.logical,p.end,p.data))\n}'
+    +group_cases[group_cases.index("fn ids("):group_cases.index("/// O2 sessions")]+
+    'pub(super) fn history()->Vec<u8>{stale()}\n}\n'
+    +group_cases[group_cases.index("fn ids("):group_cases.index("/// Session A's copied")]+
+    group_cases[group_cases.index("fn frozen_inside_a_group("):group_cases.index("/// Both segments are read")])
+env.update(SW_GROUP=str(d/"group.rs"))
 
 
 def run(section, *args, mutant=False, **kwargs):
@@ -205,7 +218,7 @@ def check():
         assert path.read_bytes()==(tree/"store/web-host"/path.relative_to(dependent)).read_bytes()
     info=proof["rung3"]
     info.update(workspace="$LANE_ROOT/scratch/web/overlay",adapter="oracle/adapter",
-                scope="Part planning, cutting, page codecs and search, families, rows, manifest I/O loop, log validation, head, initialization, repair, framing, codecs, options and native slot selection. Other paths remain Rust.")
+                scope="Native group framing, copies, settlement, packet and chain replay, part planning, cutting, page codecs and search, families, rows, manifest I/O loop, log validation, head, initialization, repair, framing, codecs, options and native slot selection. Other paths remain Rust.")
     log=run("rung3","cargo","test","--offline","--locked","--release","-p",
             "exact-store-web","-p","exact-store-web-host","--","--test-threads=2",cwd=tree)
     (d/"integrated.log").write_text(log)
@@ -227,7 +240,7 @@ if bench:
         "print('combined_maxrss_KiB',resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)",exe/"web-bench")
     print(data,end="")
 else:
-    path=Path("evidence.json")
+    path=d/"evidence.next.json"
     check()
     assert proof["compiler_pin"]==pin.read_text().strip()
     path.write_text(json.dumps(proof,indent=2)+"\n")
