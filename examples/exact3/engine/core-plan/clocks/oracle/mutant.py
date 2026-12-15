@@ -16,6 +16,7 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as dest:
         file = Path(dest)/'mutant.lsrk'
         tests = suite(Path("oracle/vectors.tsv").read_text())
+        tests += Path("oracle/loans.lsrk").read_text()
         file.write_text(source()+tests)
         names = re.findall(r"^pub fn (test_cp_clocks_\w+)\(", tests, re.M)
         assert names

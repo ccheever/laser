@@ -21,3 +21,46 @@ zone offset, due suppression and two timer shapes. A separate K test
 exhausts capacity, retries and drops a generation. Rust provides the
 backing memory, core transaction, name table and evaluator. The K
 effect dispatcher specifies the order of writes to each external target.
+
+## Evidence and limitations
+
+The final harvest extends the 139 formatting cases with a negative
+civil year after offset and a timer at the signed conversion boundary.
+It reuses the three contracts from the inline Rust timer tests and records
+nine step transitions. The 380 vectors also include all 32 flag
+combinations, disabled and enabled slots, normal and rearmed completion,
+signed zero, nonfinite keys, deadline ties, frame rounding, retained
+reservation bytes and 15 successive live snapshots. The reference
+bodies stay unchanged in the scratch workspace. Direct private K probes
+exercise exhausted stores, stale generations, ordering, discarded
+candidates, retry, malformed input, saturation and failed invoke.
+
+The library build approved 364 of 614 sites. The remaining 250 require
+runtime checks. The native import probe constructs all four clock
+descriptors using the lead schema. The portable join uses scalar and
+slice calls and a local relative-time result. No second declaration of a
+shared record is necessary. Verifying the join still does not prove a
+particular output, completeness of the dispatch target or termination.
+
+Live storage costs 104 bytes of words plus 320 bytes of output space per
+slot and an eight-byte prefix count. An open turn also needs up to 48
+bytes of effects per candidate and a second copy of the snapshot.
+Shifting dense rows on insertion costs linear work. This can regress
+sparse, high-churn turns. The timer adapter projects three words per
+candidate for its due scan. Billing and allocation failure of the outer
+session, a real all-K settlement and no-std Rust integration have not
+been measured. Invalid zero intervals and lost unit precision in a beat
+loop return an infinite candidate, which the repeating step refuses.
+The Rust loop can fail to progress on these out-of-contract calls.
+
+## Baseline
+
+[Raw samples](baseline.txt) use one warm-up and nine alternating pairs
+of 500,000 virtual frames. Each input passes through black_box, and the
+Rust harness checks the sums of f64 result bits. Rust and K both ran
+optimized. Rust can inline the operation, while K pays a generated
+ABI call on each iteration. Median elapsed time was 1.51 ms for Rust
+and 9.25 ms for K. K was slower in eight pairs. The process peaked at
+1,536 KiB RSS for both paths together. Neither scalar kernel uses the
+heap. The shared host was busy and this run offers no noise control,
+per-arm RSS or integrated timing. It gives no evidence for replacement.
