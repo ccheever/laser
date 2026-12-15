@@ -374,10 +374,10 @@ def compare(path, files, transcripts, rankings, graphs, cases, products, options
     found_timing=dict(distinct=timing_count,
         wasm=int(run(['node','oracle/timing.js',path/'units.wasm',*obs_timing])),
         command='node oracle/timing.js units.wasm oracle/timing.jsonl timing.jsonl')
-    replay=run(['node','oracle/decode.js',path/'units.wasm','oracle/decode.jsonl',obs_decode]).split('\n')
-    calls,retries,least,numbers,deferred=map(int,replay[0].split())
+    decoded=run(['node','oracle/decode.js',path/'units.wasm','oracle/decode.jsonl',obs_decode]).split('\n')
+    calls,retries,least,numbers,deferred=map(int,decoded[0].split())
     found_decode=dict(distinct=decode_count, k_cases=decode_k, wasm=calls, short_loans=retries, least_loans=least,
-        numbers=dict(rows=numbers, differ=deferred, sources=json.loads(replay[1]), blocker='BLOCKERS.md#vendored-toml-converts-scalars-while-reading'),
+        numbers=dict(rows=numbers, differ=deferred, sources=json.loads(decoded[1]), blocker='BLOCKERS.md#vendored-toml-converts-scalars-while-reading'),
         command='node oracle/decode.js units.wasm oracle/decode.jsonl decode.jsonl')
     found_declared=dict(distinct=declared_count,
         wasm=int(run(['node','oracle/declared.js',path/'units.wasm',*obs_declared])),

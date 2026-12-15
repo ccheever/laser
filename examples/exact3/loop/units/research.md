@@ -1009,3 +1009,45 @@ target count are both 4. Two mutants turn a binary search into an
 endless loop, and one moves a span start out of range so the scan never
 ends. oracle/retry.py reruns these three. Each was stopped after 120 s,
 while the unchanged check finished in about one second.
+
+## Decoding under one million mutated declarations
+
+The first decode sweep refused 397 of 500 seeded faults. Most of the
+102 survivors were capacity guards. A precheck that reserved
+`2*s.len+512` bytes of dst made those guards unreachable. The precheck
+now reserves only the refusal prefix. The Wasm replay searches each
+row's least events, text, rows, dst and unit loans. It requires the
+full answer at that size and a retry request one below. A refusal must
+not need unit words. Two samples that set every Unit field, in both
+orders, make sure a defaulted row no longer ends every projection.
+
+oracle/decode_compare.rs takes the 786 pinned declarations and the
+samples and applies one to three edits at character boundaries:
+deleted ranges, inserted TOML tokens, and repeated or dropped lines.
+It then compares parse_unit with the K decoder on one million inputs.
+The first runs found three behaviors of the vendored TOML modules that
+differ from serde:
+
+* A unit variant given as a table, such as `platform.linux = "p"`, was
+  accepted. serde wants an empty table or array and otherwise reports
+  `expected table, found string` or `expected empty table`. decode.lsrk
+  now retags such a platform table as an integer before projecting, so
+  the projection refuses it exactly where serde visits it in sorted
+  key order. It then writes serde's message for the value.
+* An unknown variant given as a table was located at its value. serde
+  names the key. The reader keeps each key's source span in event
+  words 2 and 3, so decode.lsrk moves the excerpt there. Mutations
+  found dotted keys, headers, arrays, quoted keys with `]`, newlines
+  before `=` and comments. An earlier byte scanner missed several of
+  them. The event span handles all of them.
+* The reader converts integers and floats while reading. toml 1.x
+  converts them only when a field is deserialized, so an unknown or
+  missing field can win. 172 of the million inputs are refusals of
+  this kind. Fixing it needs scalar text in the events, which belongs
+  to base/toml (BLOCKERS.md). The comparison counts these refusals
+  separately and fails on any other difference. lo_decode_numbers
+  keeps 28 Rust cases, and the replay lists the 14 that differ.
+
+The final comparison found no other difference in one million
+inputs. 67 new Rust rows from these classes are in oracle/decode.jsonl
+(1,551 lines).
