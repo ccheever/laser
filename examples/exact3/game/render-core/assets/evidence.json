@@ -310,6 +310,54 @@
         "plans": 1000000,
         "refused": 454637
       }
+    },
+    "3": {
+      "archive_sha256": "eb36ac15a1ebc812379b566746daee87dd4bbaca78f6d653a95beec3bbc644a7",
+      "programs": 38,
+      "packages": {
+        "exact_game_render_core": {
+          "passed": 500,
+          "ignored": 8
+        },
+        "exact_game_2d": {
+          "passed": 236,
+          "ignored": 2
+        }
+      },
+      "exact_game_post_selected": 1,
+      "cases": {
+        "asset_geometry": [
+          "a_long_list_with_an_odd_start_and_base_vertex_stays_compact",
+          "a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+          "capacity_is_not_uploaded_until_arrival_and_replays_afterwards",
+          "list_indices_use_the_highest_reference_and_exclude_padding_from_draws",
+          "near_and_far_faces_share_one_upload",
+          "rewriting_short_indices_preserves_neighbors_and_can_widen_on_demand",
+          "seeded_far_faces_start_at_a_byte_offset",
+          "seeded_padding_is_not_an_extra_index",
+          "seeded_rewrite_invalidates_the_reach_of_a_packed_subrange",
+          "seeded_rewrite_past_the_vertices_is_refused_before_narrowing",
+          "seeded_strip_restart_is_invalid_in_a_triangle_list",
+          "seeded_write_to_the_padding_is_refused",
+          "the_last_vertex_survives_both_index_formats_on_the_device"
+        ],
+        "mips": [
+          "a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+          "drift_atlas_still_uses_one_plain_texture_write",
+          "narrow_partial_chains_upload_each_row_once_and_leave_the_layer_queue_empty",
+          "plain_textures_do_not_displace_a_mip_chain_or_streamed_layers",
+          "sampler_anisotropic_emits_and_replays_anisotropy_and_panics_on_invalid",
+          "seeded_bad_scenery_mips_fail_at_registration",
+          "yard_ground_samples_authored_levels_at_distance_and_after_rebuild"
+        ],
+        "mesh_transfers": [
+          "seeded_tint_claim_before_release_is_refused",
+          "refused_tint_targets_keep_the_previous_frame",
+          "seeded_tint_release_before_refusal_is_refused",
+          "swapping_and_transferring_tint_targets_uses_the_complete_present"
+        ]
+      },
+      "command": "./check.sh at render-core root"
     }
   }
 }

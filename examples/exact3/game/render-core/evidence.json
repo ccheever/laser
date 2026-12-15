@@ -344,12 +344,12 @@
       "log": "fitted_camera"
     },
     {
-      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_5387e94d89f0560f $work/joined-abi/joined.rs -Lnative=$work -lstatic=joined -o $CARGO_TARGET_DIR/rc-ffi/librc_ffi_5387e94d89f0560f.rlib",
+      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_fa13fe0844e839b6 $work/witness.rs -Lnative=$work -lstatic=joined -o $CARGO_TARGET_DIR/rc-ffi/librc_ffi_fa13fe0844e839b6.rlib",
       "exit": 0,
       "log": "log68"
     },
     {
-      "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/rc-ffi/librc_ffi_5387e94d89f0560f.rlib $work/constant.rs -o $work/constant",
+      "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/rc-ffi/librc_ffi_fa13fe0844e839b6.rlib $work/constant.rs -o $work/constant",
       "exit": 0,
       "log": "log69"
     },
@@ -389,12 +389,12 @@
       "log": "log76"
     },
     {
-      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_5387e94d89f0560f $work/baked-abi/baked.rs -Lnative=$work -lstatic=baked -o $work/baked-deps/librc_ffi_5387e94d89f0560f.rlib",
+      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_fa13fe0844e839b6 $work/baked-abi/baked.rs -Lnative=$work -lstatic=baked -o $work/baked-deps/librc_ffi_fa13fe0844e839b6.rlib",
       "exit": 0,
       "log": "log77"
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-render-core/79400978f0ad9f64/out/baked_warnings-79400978f0ad9f64 --ignored --exact baked_shaders_compile_clean_and_probe_links_zero_wgsl_or_naga --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-render-core/2917fa4b47cde448/out/baked_warnings-2917fa4b47cde448 --ignored --exact baked_shaders_compile_clean_and_probe_links_zero_wgsl_or_naga --test-threads=1",
       "exit": 0,
       "log": "baked.log"
     },
@@ -407,6 +407,21 @@
       "command": "cargo test --offline --locked -p exact-game-render-core --test suite spatial_transition:: -- --show-output --test-threads=1",
       "exit": 0,
       "log": "spatial_transition.log"
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-render-core --test suite asset_geometry:: -- --show-output --test-threads=1",
+      "exit": 0,
+      "log": "asset_geometry.log"
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-render-core --test suite mips:: -- --show-output --test-threads=1",
+      "exit": 0,
+      "log": "mips.log"
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-render-core --test suite mesh_transfers:: -- --show-output --test-threads=1",
+      "exit": 0,
+      "log": "mesh_transfers.log"
     }
   ],
   "rungs": {
@@ -447,19 +462,157 @@
         "spatial.rs",
         "spatial/cell.rs",
         "spatial/geometry.rs",
-        "spatial/store.rs"
+        "spatial/store.rs",
+        "records/geometry.rs",
+        "layers.rs",
+        "registrar_samplers.rs"
       ],
+      "refused_bypasses": {
+        "rc_assemble": "phases::depth_tests::deferred_negative_zero_precedes_positive_zero",
+        "rc_attribute": "counted::tests::counted_planning_counts_the_complete_path",
+        "rc_band_key": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_box_union": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_box_valid": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_cell_contains": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_chunks_give": "records::payload_run_tests::payload_runs_use_the_lowest_contiguous_space_and_free_whole",
+        "rc_chunks_take": "counted::tests::counted_planning_counts_the_complete_path",
+        "rc_fault_active": "phases::depth_tests::deferred_negative_zero_precedes_positive_zero",
+        "rc_geometry_reach": "counted::tests::counted_planning_counts_the_complete_path",
+        "rc_geometry_write": "records::tests::geometry_reaches_descending_inserts_stay_within_n_log_n_at_1024_and_8192",
+        "rc_grid_key": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_index_edit": "records::tests::a_scope_lists_its_records_world_entities_included",
+        "rc_index_need": "records::tests::a_scope_lists_its_records_world_entities_included",
+        "rc_index_new": "counted::tests::counted_planning_counts_the_complete_path",
+        "rc_index_plan": "records::tests::geometry_reaches_descending_inserts_stay_within_n_log_n_at_1024_and_8192",
+        "rc_index_read": "records::tests::a_scope_lists_its_records_world_entities_included",
+        "rc_index_size": "records::tests::geometry_reaches_descending_inserts_stay_within_n_log_n_at_1024_and_8192",
+        "rc_instance_slot": "records::tests::a_scope_lists_its_records_world_entities_included",
+        "rc_list_answer": "counted::tests::counted_planning_counts_the_complete_path",
+        "rc_list_insert": "counted::tests::counted_planning_counts_the_complete_path",
+        "rc_list_query": "counted::tests::counted_planning_counts_the_complete_path",
+        "rc_list_rekey": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_list_remove": "records::payload_run_tests::payload_runs_use_the_lowest_contiguous_space_and_free_whole",
+        "rc_mirror_capacity": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_mirror_commit": "counted::tests::counted_planning_counts_the_complete_path",
+        "rc_mirror_count": "records::payload_run_tests::payload_runs_use_the_lowest_contiguous_space_and_free_whole",
+        "rc_mirror_drain": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_mirror_get": "phases::depth_tests::deferred_negative_zero_precedes_positive_zero",
+        "rc_mirror_mark_all": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_mirror_new": "counted::tests::counted_planning_counts_the_complete_path",
+        "rc_mirror_of": "counted::tests::counted_planning_counts_the_complete_path",
+        "rc_mirror_prepare": "counted::tests::counted_planning_counts_the_complete_path",
+        "rc_mirror_range": "counted::tests::counted_planning_counts_the_complete_path",
+        "rc_mirror_replay": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_mirror_required": "counted::tests::counted_planning_counts_the_complete_path",
+        "rc_mirror_set": "counted::tests::counted_planning_counts_the_complete_path",
+        "rc_mirror_set_slice": "records::payload_run_tests::payload_runs_use_the_lowest_contiguous_space_and_free_whole",
+        "rc_mirror_truncate": "records::payload_run_tests::first_run_preserves_single_allocations_and_their_holes",
+        "rc_mirror_upload": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_mirror_uploaded": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_mirrored": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_morton": "spatial::geometry::tests::spatial_codes_interleave_cells_and_isolate_overflow",
+        "rc_order_bytes": "counted::tests::counted_planning_counts_the_complete_path",
+        "rc_order_cmp": "counted::tests::counted_planning_counts_the_complete_path",
+        "rc_order_position": "counted::tests::counted_planning_counts_the_complete_path",
+        "rc_order_probe": "counted::tests::counted_planning_counts_the_complete_path",
+        "rc_order_seek": "counted::tests::counted_planning_counts_the_complete_path",
+        "rc_order_sides": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_order_walk": "records::tests::a_scope_lists_its_records_world_entities_included",
+        "rc_outside": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_owner_bucket": "records::tests::a_scope_lists_its_records_world_entities_included",
+        "rc_owner_probe": "records::tests::a_scope_lists_its_records_world_entities_included",
+        "rc_pass_target_extent": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_pending": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_place_cell": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_planes": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_pose_admit": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_pose_copy": "records::payload_run_tests::payload_runs_use_the_lowest_contiguous_space_and_free_whole",
+        "rc_pose_cover": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_pose_decode": "phases::depth_tests::deferred_negative_zero_precedes_positive_zero",
+        "rc_pose_encode": "counted::tests::counted_planning_counts_the_complete_path",
+        "rc_pose_extent": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_pose_read": "phases::depth_tests::deferred_negative_zero_precedes_positive_zero",
+        "rc_pose_route": "phases::depth_tests::deferred_negative_zero_precedes_positive_zero",
+        "rc_pose_use": "records::tests::a_scope_lists_its_records_world_entities_included",
+        "rc_poses_finish": "records::payload_run_tests::payload_runs_use_the_lowest_contiguous_space_and_free_whole",
+        "rc_poses_set": "phases::depth_tests::deferred_negative_zero_precedes_positive_zero",
+        "rc_poses_turn": "records::payload_run_tests::payload_runs_use_the_lowest_contiguous_space_and_free_whole",
+        "rc_rebind": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_runs_activate": "records::payload_run_tests::first_run_counts_its_free_slot_conversion",
+        "rc_runs_take": "records::payload_run_tests::first_run_counts_its_free_slot_conversion",
+        "rc_scheduled_pass_color": "counted::tests::counted_planning_counts_the_complete_path",
+        "rc_scope_pack": "arrival::tests::cancellation_keeps_the_other_shelf",
+        "rc_scope_unpack": "arrival::tests::seeded_scope_scan_is_refused",
+        "rc_slots_release": "records::payload_run_tests::first_run_counts_its_free_slot_conversion",
+        "rc_slots_route": "records::payload_run_tests::first_run_counts_its_free_slot_conversion",
+        "rc_span_step": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_sparse_apply": "phases::depth_tests::deferred_negative_zero_precedes_positive_zero",
+        "rc_sparse_first": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_sparse_forget": "records::payload_run_tests::payload_runs_use_the_lowest_contiguous_space_and_free_whole",
+        "rc_sparse_has": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_sparse_need": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_spatial_sort": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_vertex_count": "counted::tests::counted_planning_counts_the_complete_path",
+        "rc_view_build": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_view_project": "view::tests::lens_shift_interpolates_without_parallax",
+        "rc_width": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_world_box": "spatial::geometry::tests::swept_box_contains_the_mesh_at_each_phase",
+        "rc_bundle_append": "keys::a_table_reads_back_as_written_and_refuses_disorder",
+        "rc_bundle_begin": "keys::a_table_reads_back_as_written_and_refuses_disorder",
+        "rc_bundle_end": "keys::a_table_reads_back_as_written_and_refuses_disorder",
+        "rc_bundle_row": "keys::a_table_reads_back_as_written_and_refuses_disorder",
+        "rc_camera_at": "frame_buffers::first_capture_uses_current_view",
+        "rc_depth_targets_new": "lit_scheduled::frame_lit_scheduled_edge_cases_and_target_view_lifecycle",
+        "rc_dirty_mark": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+        "rc_fitted_camera": "lit_scheduled::frame_lit_scheduled_edge_cases_and_target_view_lifecycle",
+        "rc_fitted_pass": "lit_scheduled::frame_lit_scheduled_edge_cases_and_target_view_lifecycle",
+        "rc_index_dirty": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+        "rc_kept": "spatial_transition::late_entity_bound_reaches_the_origin",
+        "rc_key_check": "key_refusals::a_late_install_changes_nothing",
+        "rc_key_commit": "key_refusals::a_late_install_changes_nothing",
+        "rc_key_registration": "key_refusals::a_late_install_changes_nothing",
+        "rc_layer_accept": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_layer_plan": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_layer_widest": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_layers_write": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_next_token": "passes::attachments::pixel_clear_prepasses_split_by_a_rewritten_read_keep_the_scene_depth",
+        "rc_owner_forget": "defects::a_view_that_is_forgotten_frees_its_records_its_payloads_and_its_pose_slots",
+        "rc_pass_camera_resolve": "counted::counted_draws_preserve_neighbors_and_upload_nothing",
+        "rc_pass_target_color_format": "counted::counted_pipeline_selects_its_linear_variant",
+        "rc_place_equal": "defects::a_view_that_is_forgotten_frees_its_records_its_payloads_and_its_pose_slots",
+        "rc_pose_holds": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+        "rc_pose_mix": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+        "rc_pose_named": "consumer_laws::free_run_predecessor_descends_once_at_both_sizes",
+        "rc_pose_next": "consumer_laws::free_run_predecessor_descends_once_at_both_sizes",
+        "rc_prepare_keys": "key_refusals::a_late_install_changes_nothing",
+        "rc_record_selections": "key_refusals::a_late_install_changes_nothing",
+        "rc_sampler": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_scheduled_pass_camera": "lit_scheduled::frame_lit_scheduled_edge_cases_and_target_view_lifecycle",
+        "rc_scheduled_pass_clear": "passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+        "rc_scheduled_pass_clear_only": "frame_buffers::scheduled_ranges_follow_resize_and_retry",
+        "rc_scheduled_pass_color_only": "passes::attachments::pixel_clear_depth_passes_raster_like_the_pass_that_loads_their_depth",
+        "rc_scheduled_pass_depth_from": "passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+        "rc_scheduled_pass_depth_only": "passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+        "rc_scheduled_pass_encoded_only": "counted::counted_pipeline_selects_its_linear_variant",
+        "rc_scheduled_pass_named": "lifetime_and_unwind::refused_read_view_preserves_seat_for_forget_and_resync",
+        "rc_scheduled_pass_reads": "lifetime_and_unwind::refused_read_view_preserves_seat_for_forget_and_resync",
+        "rc_scheduled_pass_target": "counted::counted_pipeline_selects_its_linear_variant",
+        "rc_selected_words": "key_refusals::a_late_install_changes_nothing",
+        "rc_shader_line": "hostless::seeded_a_shader_with_an_error_is_refused_by_name_and_line",
+        "rc_text_digest": "key_refusals::a_late_install_changes_nothing",
+        "rc_text_key": "key_refusals::a_late_install_changes_nothing"
+      },
       "group_cases": {
         "values": {
           "view": [
             "confirmation_tests::both_interpolation_inputs_are_validated_before_projection",
+            "confirmation_tests::both_zero_signs_across_lens_kinds_and_phases",
             "confirmation_tests::seeded_signed_zero_is_refused",
             "confirmation_tests::seeded_skipped_input_validation_is_refused",
             "tests::lens_shift_interpolates_without_parallax",
             "tests::seeded_shift_as_world_offset_is_refused",
             "zero_shift_tests::seeded_zero_addition_is_refused",
-            "zero_shift_tests::zero_shift_preserves_projection_bits_including_negative_zero",
-            "confirmation_tests::both_zero_signs_across_lens_kinds_and_phases"
+            "zero_shift_tests::zero_shift_preserves_projection_bits_including_negative_zero"
           ],
           "rig": [
             "rig_and_hand_cuts_reach_every_report_phase",
@@ -483,9 +636,9 @@
             "producers_read_each_endpoints_own_composition",
             "seeded_a_slot_that_keeps_a_removed_pose_is_refused",
             "seeded_flushing_partial_squares_changes_the_midpoint",
+            "seeded_mixing_raw_rotations_changes_the_midpoint_picture",
             "seeded_raw_reads_disagree_with_initial_and_moved_producer_poses",
             "the_shader_keeps_the_squared_length_band_of_the_math",
-            "seeded_mixing_raw_rotations_changes_the_midpoint_picture",
             "tiny_rotations_draw_the_admitted_midpoint_on_the_gpu"
           ],
           "refusal_wire": [
@@ -514,10 +667,10 @@
           ],
           "track_text": [
             "a_constant_expression_has_one_value_in_both_halves",
-            "another_crates_definition_is_valid_text",
             "every_literal_in_the_track_text_is_typed",
-            "seeded_a_definition_outside_the_shared_language_is_refused",
+            "another_crates_definition_is_valid_text",
             "seeded_an_untyped_constant_expression_is_refused",
+            "seeded_a_definition_outside_the_shared_language_is_refused",
             "seeded_track_text_in_the_prelude_is_refused",
             "the_track_text_is_valid_after_the_prelude"
           ],
@@ -555,6 +708,38 @@
             "overflow_flip_keeps_the_previous_scale",
             "recycled_instance_bound_follows_its_first_place"
           ]
+        },
+        "assets": {
+          "asset_geometry": [
+            "a_long_list_with_an_odd_start_and_base_vertex_stays_compact",
+            "a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+            "capacity_is_not_uploaded_until_arrival_and_replays_afterwards",
+            "list_indices_use_the_highest_reference_and_exclude_padding_from_draws",
+            "near_and_far_faces_share_one_upload",
+            "rewriting_short_indices_preserves_neighbors_and_can_widen_on_demand",
+            "seeded_far_faces_start_at_a_byte_offset",
+            "seeded_padding_is_not_an_extra_index",
+            "seeded_rewrite_invalidates_the_reach_of_a_packed_subrange",
+            "seeded_rewrite_past_the_vertices_is_refused_before_narrowing",
+            "seeded_strip_restart_is_invalid_in_a_triangle_list",
+            "seeded_write_to_the_padding_is_refused",
+            "the_last_vertex_survives_both_index_formats_on_the_device"
+          ],
+          "mips": [
+            "a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+            "drift_atlas_still_uses_one_plain_texture_write",
+            "narrow_partial_chains_upload_each_row_once_and_leave_the_layer_queue_empty",
+            "plain_textures_do_not_displace_a_mip_chain_or_streamed_layers",
+            "sampler_anisotropic_emits_and_replays_anisotropy_and_panics_on_invalid",
+            "seeded_bad_scenery_mips_fail_at_registration",
+            "yard_ground_samples_authored_levels_at_distance_and_after_rebuild"
+          ],
+          "mesh_transfers": [
+            "seeded_tint_claim_before_release_is_refused",
+            "refused_tint_targets_keep_the_previous_frame",
+            "seeded_tint_release_before_refusal_is_refused",
+            "swapping_and_transferring_tint_targets_uses_the_complete_present"
+          ]
         }
       },
       "dependent": "exact-game-2d",
@@ -574,19 +759,19 @@
       ],
       "storage_cases": {
         "records::payload_run_tests": [
-          "first_run_preserves_single_allocations_and_their_holes",
           "first_run_counts_its_free_slot_conversion",
+          "first_run_preserves_single_allocations_and_their_holes",
           "payload_runs_use_the_lowest_contiguous_space_and_free_whole",
           "seeded_repeated_conversion_is_refused",
           "seeded_repeated_hole_search_is_refused",
           "seeded_unzeroed_payload_run_is_refused",
-          "seeded_wrong_payload_offset_is_refused",
-          "seeded_split_payload_run_is_refused"
+          "seeded_split_payload_run_is_refused",
+          "seeded_wrong_payload_offset_is_refused"
         ],
         "consumer_laws": [
           "free_run_predecessor_descends_once_at_both_sizes",
-          "seeded_scanning_free_runs_is_refused",
           "seeded_dense_pose_sets_are_refused",
+          "seeded_scanning_free_runs_is_refused",
           "sparse_high_index_pose_move_ignores_the_world_size"
         ],
         "pose_partial": [
@@ -624,7 +809,7 @@
       "passed": 736,
       "ignored": 10,
       "programs": 38,
-      "archive_sha256": "5efc0c9f89934e97a08bd75f1f0c08cc6acf4db811c930fffebcc0ade216b6d5"
+      "archive_sha256": "eb36ac15a1ebc812379b566746daee87dd4bbaca78f6d653a95beec3bbc644a7"
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -666,14 +851,17 @@
       "spatial/geometry.lsrk",
       "spatial/planes.lsrk",
       "spatial/cell.lsrk",
-      "spatial/store.lsrk"
+      "spatial/store.lsrk",
+      "assets/geometry.lsrk",
+      "assets/layers.lsrk",
+      "assets/sampler.lsrk"
     ],
-    "sha256": "fc77ce227da0fb15b953a3e0a14ce02a384f387486d070e11feab76fd4173d93",
+    "sha256": "d6b5ef193858ac425af54e281fc55451d3533b95970856e10d5d95b708f1da5b",
     "native64": {
-      "verified_fns": 244,
-      "lean_approved_sites": 1455,
-      "lean_total_sites": 1729,
-      "residual_sites": 274,
+      "verified_fns": 254,
+      "lean_approved_sites": 1511,
+      "lean_total_sites": 1866,
+      "residual_sites": 355,
       "residuals_by_function": {
         "base_scalar": 4,
         "gd_balance": 8,
@@ -691,6 +879,8 @@
         "gd_remove": 13,
         "gd_replace_node": 4,
         "gd_rotate": 6,
+        "gd_row": 1,
+        "gd_rows": 4,
         "gm_compress": 1,
         "gm_feed": 4,
         "gm_finish": 10,
@@ -698,14 +888,23 @@
         "gm_ror": 1,
         "gm_tan": 1,
         "rc_assemble": 5,
+        "rc_attribute": 1,
         "rc_away": 2,
         "rc_axis": 1,
         "rc_bundle_append": 3,
         "rc_bundle_end": 3,
         "rc_bundle_row": 3,
         "rc_camera_at": 7,
+        "rc_geometry_reach": 2,
+        "rc_geometry_write": 23,
+        "rc_index_dirty": 2,
+        "rc_index_size": 2,
         "rc_key_less": 18,
         "rc_key_offset": 7,
+        "rc_layer_accept": 7,
+        "rc_layer_plan": 10,
+        "rc_layer_widest": 2,
+        "rc_layers_write": 23,
         "rc_mirrored": 2,
         "rc_morton_key": 3,
         "rc_named": 3,
@@ -721,14 +920,16 @@
         "rc_snippet_pack": 9,
         "rc_span_step": 1,
         "rc_token_is": 1,
-        "rc_view_build": 21
+        "rc_unpack": 3,
+        "rc_view_build": 21,
+        "rc_within": 1
       }
     },
     "wasm32": {
-      "verified_fns": 244,
-      "lean_approved_sites": 1455,
-      "lean_total_sites": 1729,
-      "residual_sites": 274,
+      "verified_fns": 254,
+      "lean_approved_sites": 1511,
+      "lean_total_sites": 1866,
+      "residual_sites": 355,
       "residuals_by_function": {
         "base_scalar": 4,
         "gd_balance": 8,
@@ -746,6 +947,8 @@
         "gd_remove": 13,
         "gd_replace_node": 4,
         "gd_rotate": 6,
+        "gd_row": 1,
+        "gd_rows": 4,
         "gm_compress": 1,
         "gm_feed": 4,
         "gm_finish": 10,
@@ -753,14 +956,23 @@
         "gm_ror": 1,
         "gm_tan": 1,
         "rc_assemble": 5,
+        "rc_attribute": 1,
         "rc_away": 2,
         "rc_axis": 1,
         "rc_bundle_append": 3,
         "rc_bundle_end": 3,
         "rc_bundle_row": 3,
         "rc_camera_at": 7,
+        "rc_geometry_reach": 2,
+        "rc_geometry_write": 23,
+        "rc_index_dirty": 2,
+        "rc_index_size": 2,
         "rc_key_less": 18,
         "rc_key_offset": 7,
+        "rc_layer_accept": 7,
+        "rc_layer_plan": 10,
+        "rc_layer_widest": 2,
+        "rc_layers_write": 23,
         "rc_mirrored": 2,
         "rc_morton_key": 3,
         "rc_named": 3,
@@ -776,20 +988,23 @@
         "rc_snippet_pack": 9,
         "rc_span_step": 1,
         "rc_token_is": 1,
-        "rc_view_build": 21
+        "rc_unpack": 3,
+        "rc_view_build": 21,
+        "rc_within": 1
       }
     },
     "group_checks": [
       "values",
       "keys",
       "storage",
-      "spatial"
+      "spatial",
+      "assets"
     ],
     "coverage_by_rung": {
       "0": {
-        "src": 35,
+        "src": 32,
         "test": 58,
-        "lines": 31690
+        "lines": 30789
       },
       "1": {
         "src": 0,
@@ -797,9 +1012,9 @@
         "lines": 0
       },
       "2": {
-        "src": 4,
+        "src": 7,
         "test": 0,
-        "lines": 1076
+        "lines": 1977
       },
       "3": {
         "src": 14,
@@ -2035,7 +2250,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "5efc0c9f89934e97a08bd75f1f0c08cc6acf4db811c930fffebcc0ade216b6d5",
+      "archive_sha256": "eb36ac15a1ebc812379b566746daee87dd4bbaca78f6d653a95beec3bbc644a7",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -2051,13 +2266,13 @@
       "cases": {
         "view": [
           "confirmation_tests::both_interpolation_inputs_are_validated_before_projection",
+          "confirmation_tests::both_zero_signs_across_lens_kinds_and_phases",
           "confirmation_tests::seeded_signed_zero_is_refused",
           "confirmation_tests::seeded_skipped_input_validation_is_refused",
           "tests::lens_shift_interpolates_without_parallax",
           "tests::seeded_shift_as_world_offset_is_refused",
           "zero_shift_tests::seeded_zero_addition_is_refused",
-          "zero_shift_tests::zero_shift_preserves_projection_bits_including_negative_zero",
-          "confirmation_tests::both_zero_signs_across_lens_kinds_and_phases"
+          "zero_shift_tests::zero_shift_preserves_projection_bits_including_negative_zero"
         ],
         "rig": [
           "rig_and_hand_cuts_reach_every_report_phase",
@@ -2081,9 +2296,9 @@
           "producers_read_each_endpoints_own_composition",
           "seeded_a_slot_that_keeps_a_removed_pose_is_refused",
           "seeded_flushing_partial_squares_changes_the_midpoint",
+          "seeded_mixing_raw_rotations_changes_the_midpoint_picture",
           "seeded_raw_reads_disagree_with_initial_and_moved_producer_poses",
           "the_shader_keeps_the_squared_length_band_of_the_math",
-          "seeded_mixing_raw_rotations_changes_the_midpoint_picture",
           "tiny_rotations_draw_the_admitted_midpoint_on_the_gpu"
         ],
         "refusal_wire": [
@@ -2159,7 +2374,7 @@
       }
     },
     "3": {
-      "archive_sha256": "5efc0c9f89934e97a08bd75f1f0c08cc6acf4db811c930fffebcc0ade216b6d5",
+      "archive_sha256": "eb36ac15a1ebc812379b566746daee87dd4bbaca78f6d653a95beec3bbc644a7",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -2194,10 +2409,10 @@
         ],
         "track_text": [
           "a_constant_expression_has_one_value_in_both_halves",
-          "another_crates_definition_is_valid_text",
           "every_literal_in_the_track_text_is_typed",
-          "seeded_a_definition_outside_the_shared_language_is_refused",
+          "another_crates_definition_is_valid_text",
           "seeded_an_untyped_constant_expression_is_refused",
+          "seeded_a_definition_outside_the_shared_language_is_refused",
           "seeded_track_text_in_the_prelude_is_refused",
           "the_track_text_is_valid_after_the_prelude"
         ],
@@ -2261,7 +2476,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "5efc0c9f89934e97a08bd75f1f0c08cc6acf4db811c930fffebcc0ade216b6d5",
+      "archive_sha256": "eb36ac15a1ebc812379b566746daee87dd4bbaca78f6d653a95beec3bbc644a7",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -2305,6 +2520,116 @@
           "late_instance_bound_reaches_the_origin",
           "overflow_flip_keeps_the_previous_scale",
           "recycled_instance_bound_follows_its_first_place"
+        ]
+      },
+      "command": "./check.sh at render-core root"
+    }
+  },
+  "assets": {
+    "1": {
+      "native64": {
+        "verified_fns": 10,
+        "lean_total_sites": 137,
+        "lean_approved_sites": 56,
+        "residual_sites": 81
+      },
+      "wasm32": {
+        "verified_fns": 10,
+        "lean_total_sites": 137,
+        "lean_approved_sites": 56,
+        "residual_sites": 81
+      }
+    },
+    "2": {
+      "cases": {
+        "pixels": 24,
+        "sampler": 288,
+        "layout": 60,
+        "shape": 147,
+        "layer": 864
+      },
+      "native_arms": 3,
+      "tests": 18,
+      "wasm": 18,
+      "refused": [
+        "attribute",
+        "stride",
+        "range",
+        "index",
+        "short",
+        "aligned",
+        "padding",
+        "decode",
+        "reach",
+        "widen",
+        "narrow",
+        "high",
+        "sampler",
+        "compare",
+        "clamp",
+        "mip",
+        "widest",
+        "bound",
+        "level",
+        "edge",
+        "pitch",
+        "room",
+        "progress",
+        "done",
+        "copy",
+        "upload"
+      ],
+      "generated": {
+        "indices": 1000000,
+        "pack": 1000000,
+        "plans": 1000000,
+        "refused": 454637
+      }
+    },
+    "3": {
+      "archive_sha256": "eb36ac15a1ebc812379b566746daee87dd4bbaca78f6d653a95beec3bbc644a7",
+      "programs": 38,
+      "packages": {
+        "exact_game_render_core": {
+          "passed": 500,
+          "ignored": 8
+        },
+        "exact_game_2d": {
+          "passed": 236,
+          "ignored": 2
+        }
+      },
+      "exact_game_post_selected": 1,
+      "cases": {
+        "asset_geometry": [
+          "a_long_list_with_an_odd_start_and_base_vertex_stays_compact",
+          "a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+          "capacity_is_not_uploaded_until_arrival_and_replays_afterwards",
+          "list_indices_use_the_highest_reference_and_exclude_padding_from_draws",
+          "near_and_far_faces_share_one_upload",
+          "rewriting_short_indices_preserves_neighbors_and_can_widen_on_demand",
+          "seeded_far_faces_start_at_a_byte_offset",
+          "seeded_padding_is_not_an_extra_index",
+          "seeded_rewrite_invalidates_the_reach_of_a_packed_subrange",
+          "seeded_rewrite_past_the_vertices_is_refused_before_narrowing",
+          "seeded_strip_restart_is_invalid_in_a_triangle_list",
+          "seeded_write_to_the_padding_is_refused",
+          "the_last_vertex_survives_both_index_formats_on_the_device"
+        ],
+        "mips": [
+          "a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+          "drift_atlas_still_uses_one_plain_texture_write",
+          "narrow_partial_chains_upload_each_row_once_and_leave_the_layer_queue_empty",
+          "plain_textures_do_not_displace_a_mip_chain_or_streamed_layers",
+          "sampler_anisotropic_emits_and_replays_anisotropy_and_panics_on_invalid",
+          "seeded_bad_scenery_mips_fail_at_registration",
+          "yard_ground_samples_authored_levels_at_distance_and_after_rebuild"
+        ],
+        "mesh_transfers": [
+          "seeded_tint_claim_before_release_is_refused",
+          "refused_tint_targets_keep_the_previous_frame",
+          "seeded_tint_release_before_refusal_is_refused",
+          "swapping_and_transferring_tint_targets_uses_the_complete_present"
         ]
       },
       "command": "./check.sh at render-core root"

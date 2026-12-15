@@ -10,10 +10,10 @@ shipping Rust. The whole renderer is incomplete.
 
 | Highest rung | Sources | Tests and fixtures | Files | Rust lines |
 |---|---:|---:|---:|---:|
-| 0 | 32 | 52 | 84 | 29,768 |
+| 0 | 28 | 49 | 77 | 27,064 |
 | 1 | 0 | 0 | 0 | 0 |
-| 2 | 3 | 0 | 3 | 901 |
-| 3 | 18 | 23 | 41 | 10,747 |
+| 2 | 4 | 0 | 4 | 1,666 |
+| 3 | 21 | 26 | 47 | 12,686 |
 | 4 | 0 | 0 | 0 | 0 |
 | Total | 53 | 75 | 128 | 41,416 |
 
@@ -299,3 +299,13 @@ probe passed. All 21 spatial cases ran, including both bound and all
 four transition readbacks on Metal. Lean approved 1455 of 1729 sites
 for each target. Two spatial sources remain partial at rung 3. The
 observer and backing-store ownership limits are in BLOCKERS.md.
+
+## Assets integration
+
+All 24 asset cases passed via the combined K archive. The root run
+also repeated the three modules with visible GPU output. The trace
+of unchanged unit, suite and dependent tests identified 133 K
+entries. Suppressing each entry independently failed its witness.
+The recorded list is a lower bound for subsequent integration runs.
+The retained mirrors, upload queue and device objects remain Rust.
+The sampler descriptor implementation joins the complete sources.
