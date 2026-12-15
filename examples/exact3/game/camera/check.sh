@@ -42,6 +42,8 @@ cmp "$w/rect.tsv" oracle/rect.tsv
 cmp "$w/rigs.tsv" oracle/rigs.tsv
 cmp "$w/rect.errors" oracle/rect.errors
 cmp "$w/rigs.errors" oracle/rigs.errors
+cmp "$w/rect.typed" oracle/rect.typed
+cmp "$w/rigs.typed" oracle/rigs.typed
 cmp "$w/text.tsv" oracle/text.tsv
 cmp "$w/digest.tsv" oracle/digest.tsv
 cat "$w/camera.lsrk" oracle/rect.lsrk oracle/rigs.lsrk oracle/private.lsrk > "$w/tests.lsrk"

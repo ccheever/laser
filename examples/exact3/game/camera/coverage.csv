@@ -1,16 +1,16 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/camera/examples/camera_digest.rs,8,example,complete,2,script.lsrk,K digest and 13 full native and wasm checkpoints. First three prefixes on all three builds
 game/camera/examples/camera_digest_wasm.rs,9,example,complete,2,script.lsrk,K digest and 13 full native and wasm checkpoints. First three prefixes on all three builds
-game/camera/src/blend.rs,240,src,partial,1,blend.lsrk config.lsrk,F2 child lens handling and F4 elapsed boundary
-game/camera/src/director.rs,293,src,partial,1,director.lsrk config.lsrk,F2 child lens handling F3 skipped source F4 elapsed boundary
-game/camera/src/follow.rs,328,src,partial,2,follow.lsrk config.lsrk,F1 shift refusal precedence
-game/camera/src/frame.rs,474,src,complete,3,frame.lsrk config.lsrk,K controls batching and caching and computes both fits and outside counts. Rust lends query storage
-game/camera/src/lib.rs,272,src,partial,1,api.lsrk rig.lsrk types.lsrk codec.lsrk config.lsrk,F2 child lens handling and F4 elapsed boundary
-game/camera/src/math.rs,386,src,partial,2,math.lsrk config.lsrk,F5 independent delegation proof missing
-game/camera/src/orbit.rs,392,src,complete,3,orbit.lsrk config.lsrk,K determines sweeps and cache lifetime. Host calls supplied clearance and aim
+game/camera/src/blend.rs,240,src,complete,3,blend.lsrk rig.lsrk config.lsrk math.lsrk,F2 F4 fixed with vectors and faults. Retained inner blend is built from the pulled motion. Seeded random rig trees and the kmutate sweep run against K
+game/camera/src/director.rs,293,src,complete,3,director.lsrk rig.lsrk config.lsrk,F2 F3 F4 fixed with vectors and faults. Pending projection parked outside the motion as Rust keeps projected_mix. Long arc nested nodes and extrapolated projection have vectors
+game/camera/src/follow.rs,328,src,complete,3,follow.lsrk config.lsrk rig.lsrk,F1 fixed: lens refused before bounds extents. Bounds rounding boundaries dead-zone edge absent targets and stalled look-ahead have vectors
+game/camera/src/frame.rs,474,src,complete,3,frame.lsrk config.lsrk rig.lsrk,K controls batching caching and loan sizes and computes fits and outside counts. Projection adopted only by the next step as in Rust. Tolerance edges have vectors. Rust lends query storage
+game/camera/src/lib.rs,272,src,complete,3,api.lsrk rig.lsrk types.lsrk codec.lsrk config.lsrk,Wrappers forward child shots unvalidated and leaf rigs validate what they build (F2). Saturating elapsed has vectors (F4). Seeded faults replayed
+game/camera/src/math.rs,386,src,complete,3,math.lsrk config.lsrk,Bypass probes cover look_rotation (op 6) and blend_camera (op 9) against a fixed ABI list (F5). 2524288 generated inputs
+game/camera/src/orbit.rs,392,src,complete,3,orbit.lsrk config.lsrk,K determines sweeps and cache lifetime. Host calls supplied clearance and aim. Absent-target projection under DropCut has a vector
 game/camera/src/reframing_tests.rs,1088,test,replayed,3,oracle/adapter,unmodified through K
-game/camera/src/refusal.rs,130,src,complete,3,refusal.lsrk api.lsrk,K selects refusal and argument fields. Host raises native panic or typed payload. Fixed runs compare complete panic text
-game/camera/src/shake.rs,267,src,partial,2,shake.lsrk config.lsrk,F2 zero trauma child lens handling
+game/camera/src/refusal.rs,130,src,complete,3,refusal.lsrk message.lsrk api.lsrk vendor/base/number.lsrk,K selects the refusal renders every byte of its text (f32 Display and Debug integers lens Debug) and lists typed arguments. Host raises the bytes or builds core Refusal from K list. Texts and typed refusals of every vector replayed in K
+game/camera/src/shake.rs,267,src,complete,3,shake.lsrk config.lsrk,Zero-trauma shake forwards the child shot (F2). Maximum skips non-finite trauma; absent source reads zero; odd phase bits have vectors
 game/camera/tests/bounds.rs,413,test,replayed,3,oracle/adapter,unmodified through K
 game/camera/tests/camera.rs,1289,test,replayed,3,oracle/adapter,unmodified through K
 game/camera/tests/clamp_bounds.rs,113,test,replayed,3,oracle/adapter,Follow NaN cases through K. Two game-data-only tests unchanged

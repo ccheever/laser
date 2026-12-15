@@ -65,5 +65,5 @@ data=dict(compiler=pin,rust=os.environ['EXACT3_PIN'],host=platform.platform(),
         text_command='rustc -O oracle/text.rs; K refusal text against format! for five templates',
         text_inputs=text_inputs,
         fuzz_command='rustc -O -Cdebug-assertions=on oracle/fuzz.rs against stock and adapter; equal transcripts',
-        fuzz_scenarios=fuzz_scenarios,fuzz_transcript_lines=fuzz_lines,fuzz_panics=fuzz_panics,text_templates_per_input=5,typed=counts('typed'),skip_entrypoints=bypass,skips_refused=len(bypass)))
+        fuzz_scenarios=fuzz_scenarios,fuzz_transcript_lines=fuzz_lines,fuzz_panics=fuzz_panics,text_templates_per_input=5,typed=counts('typed'),unit=counts('unit'),skip_entrypoints=bypass,skips_refused=len(bypass)))
 (w/'evidence.json').write_text(json.dumps(data,indent=2)+'\n')
