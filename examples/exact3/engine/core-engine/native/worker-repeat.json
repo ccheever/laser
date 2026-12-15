@@ -6,7 +6,7 @@
   "RUSTFLAGS": "--cfg exact_native --cfg exact_typography",
   "RUST_TEST_THREADS": "1",
   "library_sha256": "c4747fbe283e8d84a846c898a9870810e6fe57b05b4a66e559788dd313b5973e",
-  "initial": "evidence.json rungs.3.results.worker",
+  "initial": "5b02d59d8:examples/exact3/engine/core-engine/native/evidence.json rungs.3.results.worker",
   "repeat": {
     "command": "cargo test --offline --locked -p exact-engine-worker",
     "passed": 41,
