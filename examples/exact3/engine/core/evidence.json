@@ -3,7 +3,7 @@
   "scope": "common declarations, lead A, landed group checks and native production join",
   "manifest_sha256": "22bb31a8c3a5effa9af26980c31bd64c1781610fa8232973320497bdd2db4c9e",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "host": {
     "system": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
     "machine": "x86_64",
@@ -19,9 +19,9 @@
         "cwd": "$OUT",
         "command": "$LASER verify joined.lsrk --target=native64 --lean --json",
         "exit": 0,
-        "lean_approved": 415,
-        "lean_residual": 410,
-        "lean_total": 825,
+        "lean_approved": 428,
+        "lean_residual": 435,
+        "lean_total": 863,
         "join": [
           "types",
           "vendor/base/text",
@@ -39,7 +39,7 @@
           "storage/index",
           "storage/table"
         ],
-        "sha256": "1bab23ea64ad091aa4c7e57ed811c68a2fbe98824aa8ec4aa13f2fe97683103b"
+        "sha256": "14de3a16854b68b793a74c22e1c343eae3495aa512e1ef371af600688e1ded19"
       },
       {
         "name": "build-joined",
@@ -154,9 +154,9 @@
         "cwd": "$OUT",
         "command": "$LASER verify engine.lsrk --target=native64 --lean --json",
         "exit": 0,
-        "lean_approved": 560,
-        "lean_residual": 455,
-        "lean_total": 1015,
+        "lean_approved": 634,
+        "lean_residual": 481,
+        "lean_total": 1115,
         "join": [
           "types",
           "vendor/base/text",
@@ -180,7 +180,7 @@
           "lead/slot_tests",
           "lead/window2d_tests"
         ],
-        "sha256": "9cf40d255acfc7d142fdb10c5d39a54bfc3324a09ccc14702a373ce90a0a04a0"
+        "sha256": "e61c8651c043b7b81cd6118a8da4df5c3b54af8e9364340a72304cb777bca3ec"
       },
       {
         "name": "build-native64",
@@ -193,9 +193,9 @@
         "cwd": "$OUT",
         "command": "$LASER verify portable.lsrk --target=wasm32 --lean --json",
         "exit": 0,
-        "lean_approved": 68,
-        "lean_residual": 60,
-        "lean_total": 128,
+        "lean_approved": 81,
+        "lean_residual": 82,
+        "lean_total": 163,
         "join": [
           "types",
           "lead/table_work",
@@ -204,7 +204,7 @@
           "oracle/window_trace",
           "oracle/wasm"
         ],
-        "sha256": "177b75925e96e6fb24ccb8844269513e853635eb039f9dc5cb65e5f8d95bd461"
+        "sha256": "7f2082567105073f9615d09224b9a8521cf32676857801b0651fcd323ee8bbc4"
       },
       {
         "name": "build-wasm32",
@@ -230,12 +230,14 @@
           "Rust column 2064",
           "Rust session slot operations 654",
           "Rust bounds 4104",
-          "Rust viewport 4109 steps, 1366339 words"
+          "Rust viewport 4109 steps, 1366339 words",
+          "Rust exhaustion 72 steps"
         ],
         "vectors": {
           "action.bin": "701b39eba5d2fdac382352d969c9bb87a467eeb1f5b00de95582eba04345255c",
           "columns.bin": "340a9a6b55d3a9604801b5cae23434388155379c27b73d632de62426da4cb99b",
           "debug.bin": "4f8f61fb5b760ef252223ee533814d4e08675d4d563a34418878272bc61150b4",
+          "exhaustion.bin": "aa5c6adab98ecbb12b1f8bb0229cd3f699f7b97206a139d3e1289a2eea6c04fb",
           "held.bin": "db3e954ebc1a9038931cbb77fd5f01275725469fca158ef0b6228d0950e7a8d9",
           "release.bin": "c265fa26517e704733a7856aad576678318601360feda65e4440fdeffb489e9c",
           "slots.bin": "5ede99f51cdf4e6a68f2eaa7a972e4cce517d40b261b15dc0e1dbd0a9d0a1f3c",
@@ -250,6 +252,25 @@
         "exit": 0
       },
       {
+        "name": "contracts",
+        "cwd": "$OUT",
+        "command": "python3 $CORE/oracle/contract.py",
+        "exit": 0,
+        "precondition": "core_fault",
+        "rejected_inputs": [
+          0,
+          35
+        ],
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "before": "requires code>=1 and code<=CORE_LAST_FAULT",
+        "after": "requires code>=1 or code<=CORE_LAST_FAULT",
+        "mutations_rejected": 1
+      },
+      {
         "name": "replay",
         "cwd": "$OUT",
         "command": "$LASER test replay.lsrk --target=native64 --json",
@@ -259,9 +280,9 @@
           "native-asan-ubsan",
           "pilot"
         ],
-        "passed": 52,
+        "passed": 61,
         "failed": 0,
-        "sha256": "b4ec4d8ae194b6b8b0f2c9bde9c55bdc9ead9a6be8fe4516430f73157be64932"
+        "sha256": "3a4c9f82ff8d532f58f20300dc0c2de2fbcae217e7a97e702e4d1a1e1296b4f0"
       },
       {
         "name": "clang",
@@ -336,8 +357,8 @@
           },
           {
             "group": "window",
-            "before": "w.entered=0",
-            "after": "w.entered=1",
+            "before": "\t\tw.entered=0",
+            "after": "\t\tw.entered=1",
             "refused_by": "test_core_traces_0"
           },
           {
@@ -359,6 +380,24 @@
             "refused_by": "test_core_window_refusal_and_retry"
           },
           {
+            "group": "window",
+            "before": "w.count=used/2",
+            "after": "w.count=0",
+            "refused_by": "test_core_window_counters"
+          },
+          {
+            "group": "window",
+            "before": "w.next_id=next_id",
+            "after": "w.next_id=1",
+            "refused_by": "test_core_window_counters"
+          },
+          {
+            "group": "window",
+            "before": "next.left=0\n\t\tw=next",
+            "after": "next.left=0\n\t\tnext.r0=w.r0\n\t\tw=next",
+            "refused_by": "test_core_window_counters"
+          },
+          {
             "group": "column",
             "before": "old.generation!=id.generation",
             "after": "old.generation==id.generation",
@@ -375,6 +414,18 @@
             "before": "cells[i]=core_paged_column_default()",
             "after": "cells[i]=cells.at(i)",
             "refused_by": "test_core_column_vectors"
+          },
+          {
+            "group": "column",
+            "before": "if p>=directory.len: return CORE_NO_SLOT",
+            "after": "if p>directory.len: return CORE_NO_SLOT",
+            "refused_by": "test_core_column_directory_edges"
+          },
+          {
+            "group": "column",
+            "before": "cells.len>base:",
+            "after": "cells.len>base+1:",
+            "refused_by": "test_core_column_budget"
           },
           {
             "group": "column",
@@ -417,6 +468,24 @@
             "before": "a.watermark==b.watermark",
             "after": "a.watermark==a.watermark",
             "refused_by": "test_core_nested_rewind"
+          },
+          {
+            "group": "slots",
+            "before": "if status==0: state.heads=h",
+            "after": "if true: state.heads=h",
+            "refused_by": "test_core_slot_release_budget"
+          },
+          {
+            "group": "slots",
+            "before": "if not undo.push(page): return CORE_ALLOCATION_REFUSED",
+            "after": "if not undo.push(page): return CORE_OUT_OF_BOUNDS",
+            "refused_by": "test_core_slot_budget"
+          },
+          {
+            "group": "slots",
+            "before": "if slot!=base: return CORE_OUT_OF_BOUNDS",
+            "after": "if slot!=base: return CORE_STALE_SLOT",
+            "refused_by": "test_core_slot_invalid_heads"
           },
           {
             "group": "slots",
@@ -480,12 +549,24 @@
           },
           {
             "group": "action",
+            "before": "while names.len>start:",
+            "after": "while names.len>start+1:",
+            "refused_by": "test_core_action_budgets"
+          },
+          {
+            "group": "action",
+            "before": "CoreActionKind.RouterRefused: return 13",
+            "after": "CoreActionKind.RouterRefused: return 12",
+            "refused_by": "test_core_action_tags"
+          },
+          {
+            "group": "action",
             "before": "base_validate(name)!=as_u64(name.len)",
             "after": "false",
             "refused_by": "test_core_action_rejected_names"
           }
         ],
-        "rejected": 30
+        "rejected": 40
       }
     ],
     "3": [
@@ -493,8 +574,176 @@
         "name": "adapter",
         "cwd": "$OUT/integrated",
         "command": "bash $CORE/oracle/adapter/run.sh",
-        "exit": 2,
-        "diagnostic": "ed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.79s\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\ntest result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.35s\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 47.13s\ntest result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s\ntest result: ok. 9 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 98.31s\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s\ntest result: FAILED. 45 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 81.55s\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\ntest result: ok. 195 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 41.15s\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.66s\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\ntest result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.75s\ntest result: ok. 186 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.17s\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\ntest result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s\ntest result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.88s\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\ntest result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.44s\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n$CORE/oracle/adapter/run.sh: line 40: unexpected EOF while looking for matching `\"'\n"
+        "exit": 0,
+        "clone_probe": {
+          "snapshots": 4,
+          "steps": 16,
+          "cell_lookups": 256,
+          "exhaustion_snapshots": 2,
+          "exhaustion_steps": 3
+        },
+        "required_suites": [
+          "exact-core",
+          "exact-sdui-host"
+        ],
+        "supplementary_suites": [
+          "exact-core-eval",
+          "exact-core-data",
+          "exact-core-http",
+          "exact-core-layout",
+          "exact-core-plan"
+        ],
+        "instrumentation": "clang -O3 -ffp-contract=off -fprofile-instr-generate, llvm-profdata merge and show --all-functions --counts",
+        "bypassed": [
+          "src/window2d.rs",
+          "src/table_work.rs",
+          "src/vm/action.rs"
+        ],
+        "bypassed_items": {
+          "src/codec.rs": [
+            "BinaryCodec",
+            "RecordView",
+            "FieldValue width and write",
+            "wire validation and field reads"
+          ]
+        },
+        "mode": "debug assertions, profiled optimized K, unmodified Rust tests",
+        "lean_approved": 234,
+        "lean_residual": 197,
+        "lean_total": 431,
+        "build": "$LASER build bridge.lsrk --release --lean --owner CoreWindow2D --emit-abi bridge",
+        "exact-core": {
+          "exit": 0,
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-core",
+          "passed": 233,
+          "failed": 0,
+          "ignored": 0,
+          "generated_C_calls": {
+            "laser_core_table_read": 42138,
+            "laser_core_wire_decode": 62,
+            "bridge.c:laser___ko12_CoreWindow2D_call_scroll_step": 7,
+            "laser_core_wire_count": 72,
+            "laser_core_action_export": 0,
+            "laser_core_table_publish": 42109,
+            "laser_core_wire_validate": 11,
+            "laser_core_wire_encode": 20,
+            "laser_core_wire_field": 15,
+            "laser_core_held_bits": 6
+          }
+        },
+        "exact-sdui-host": {
+          "exit": 0,
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-sdui-host",
+          "passed": 17,
+          "failed": 0,
+          "ignored": 0,
+          "generated_C_calls": {
+            "laser_core_table_read": 40677,
+            "laser_core_wire_decode": 0,
+            "bridge.c:laser___ko12_CoreWindow2D_call_scroll_step": 0,
+            "laser_core_wire_count": 0,
+            "laser_core_action_export": 0,
+            "laser_core_table_publish": 40677,
+            "laser_core_wire_validate": 0,
+            "laser_core_wire_encode": 0,
+            "laser_core_wire_field": 0,
+            "laser_core_held_bits": 0
+          }
+        },
+        "exact-core-eval": {
+          "exit": 0,
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-core-eval",
+          "passed": 25,
+          "failed": 0,
+          "ignored": 0,
+          "generated_C_calls": {}
+        },
+        "exact-core-data": {
+          "exit": 0,
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-core-data",
+          "passed": 10,
+          "failed": 0,
+          "ignored": 0,
+          "generated_C_calls": {
+            "laser_core_table_read": 0,
+            "laser_core_wire_decode": 0,
+            "bridge.c:laser___ko12_CoreWindow2D_call_scroll_step": 0,
+            "laser_core_wire_count": 0,
+            "laser_core_action_export": 0,
+            "laser_core_table_publish": 0,
+            "laser_core_wire_validate": 0,
+            "laser_core_wire_encode": 0,
+            "laser_core_wire_field": 0,
+            "laser_core_held_bits": 0
+          }
+        },
+        "exact-core-http": {
+          "exit": 101,
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-core-http",
+          "passed": 6,
+          "failed": 1,
+          "ignored": 0,
+          "output": [
+            "---- extra_linear_row_work stdout ----\n\nthread 'extra_linear_row_work' (110451) panicked at engine/core-http/tests/cost_controls.rs:385:21:\nassertion `left == right` failed\n  left: (2, 4, 0, 1)\n right: (2, 10, 0, 1)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+          ],
+          "generated_C_calls": {
+            "laser_core_table_read": 1450,
+            "laser_core_wire_decode": 0,
+            "bridge.c:laser___ko12_CoreWindow2D_call_scroll_step": 0,
+            "laser_core_wire_count": 0,
+            "laser_core_action_export": 0,
+            "laser_core_table_publish": 1450,
+            "laser_core_wire_validate": 0,
+            "laser_core_wire_encode": 0,
+            "laser_core_wire_field": 0,
+            "laser_core_held_bits": 0
+          }
+        },
+        "exact-core-layout": {
+          "exit": 101,
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-core-layout",
+          "passed": 122,
+          "failed": 2,
+          "ignored": 1,
+          "output": [
+            "---- a_long_ascii_run_keeps_one_grapheme_table stdout ----\n\nthread 'a_long_ascii_run_keeps_one_grapheme_table' (309668) panicked at engine/core-layout/tests/turns.rs:576:9:\nassertion `left == right` failed: 65544-byte allocations\n  left: 2\n right: 3\n",
+            "---- census::every_public_call_has_a_place stdout ----\n\nthread 'census::every_public_call_has_a_place' (309673) panicked at engine/core-layout/tests/turns/census.rs:311:9:\nLayoutJob::txn_set_text_style is a public call with no place in engine/core-layout/tests/turns/census.rs\n"
+          ],
+          "generated_C_calls": {
+            "laser_core_table_read": 28397,
+            "laser_core_wire_decode": 0,
+            "bridge.c:laser___ko12_CoreWindow2D_call_scroll_step": 0,
+            "laser_core_wire_count": 0,
+            "laser_core_action_export": 0,
+            "laser_core_table_publish": 28397,
+            "laser_core_wire_validate": 38,
+            "laser_core_wire_encode": 38,
+            "laser_core_wire_field": 190,
+            "laser_core_held_bits": 3
+          }
+        },
+        "exact-core-plan": {
+          "exit": 101,
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan",
+          "passed": 457,
+          "failed": 1,
+          "ignored": 0,
+          "output": [
+            "---- app_and_declared_fixture_plans stdout ----\nnotebook: not read, an origin collection: the ordinary compile has no collection port and the core no origin engine\nnotebook-auth: not read, an origin collection: the ordinary compile has no collection port and the core no origin engine\n\nthread '<unnamed>' (479357) panicked at engine/core-plan/tests/census.rs:344:9:\ncensus differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\nthread 'app_and_declared_fixture_plans' (479356) panicked at engine/core-plan/tests/census.rs:355:10:\ncalled `Result::unwrap()` on an `Err` value: Any { .. }\n"
+          ],
+          "generated_C_calls": {
+            "laser_core_table_read": 169781,
+            "laser_core_wire_decode": 0,
+            "bridge.c:laser___ko12_CoreWindow2D_call_scroll_step": 0,
+            "laser_core_wire_count": 0,
+            "laser_core_action_export": 142,
+            "laser_core_table_publish": 168476,
+            "laser_core_wire_validate": 15404,
+            "laser_core_wire_encode": 15950,
+            "laser_core_wire_field": 77018,
+            "laser_core_held_bits": 28005
+          }
+        }
       }
     ]
   },
@@ -517,7 +766,7 @@
       "failed": 1,
       "ignored": 0,
       "output": [
-        "---- release_observation::release_sampler_storage_is_absent stdout ----\n[(\"CoreSession\", 1552, 1512), (\"CompletionDoor\", 104, 104), (\"LayoutSeam\", 128, 96), (\"DemandGraph\", 48, 48), (\"Scene\", 232, 232), (\"KeyedCollection\", 160, 160), (\"KeyedIndex\", 32, 32), (\"CountedOrderTree\", 40, 40)]\n\nthread 'release_observation::release_sampler_storage_is_absent' (2962125) panicked at engine/core/src/../tests/release_observation/check.rs:48:9:\nCoreSession: 1552 > 1512 bytes\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+        "---- release_observation::release_sampler_storage_is_absent stdout ----\n[(\"CoreSession\", 1552, 1512), (\"CompletionDoor\", 104, 104), (\"LayoutSeam\", 128, 96), (\"DemandGraph\", 48, 48), (\"Scene\", 232, 232), (\"KeyedCollection\", 160, 160), (\"KeyedIndex\", 32, 32), (\"CountedOrderTree\", 40, 40)]\n\nthread 'release_observation::release_sampler_storage_is_absent' (533725) panicked at engine/core/src/../tests/release_observation/check.rs:48:9:\nCoreSession: 1552 > 1512 bytes\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
       ]
     },
     {
@@ -529,7 +778,7 @@
       "failed": 1,
       "ignored": 0,
       "output": [
-        "---- app_and_declared_fixture_plans stdout ----\nnotebook: not read, an origin collection: the ordinary compile has no collection port and the core no origin engine\nnotebook-auth: not read, an origin collection: the ordinary compile has no collection port and the core no origin engine\n\nthread '<unnamed>' (2989321) panicked at engine/core-plan/tests/census.rs:344:9:\ncensus differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\nthread 'app_and_declared_fixture_plans' (2989320) panicked at engine/core-plan/tests/census.rs:355:10:\ncalled `Result::unwrap()` on an `Err` value: Any { .. }\n"
+        "---- app_and_declared_fixture_plans stdout ----\nnotebook: not read, an origin collection: the ordinary compile has no collection port and the core no origin engine\nnotebook-auth: not read, an origin collection: the ordinary compile has no collection port and the core no origin engine\n\nthread '<unnamed>' (585040) panicked at engine/core-plan/tests/census.rs:344:9:\ncensus differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\nthread 'app_and_declared_fixture_plans' (585039) panicked at engine/core-plan/tests/census.rs:355:10:\ncalled `Result::unwrap()` on an `Err` value: Any { .. }\n"
       ],
       "candidate": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
       "first_lines": [
@@ -553,7 +802,7 @@
       "failed": 1,
       "ignored": 0,
       "output": [
-        "---- extra_linear_row_work stdout ----\n\nthread 'extra_linear_row_work' (2991505) panicked at engine/core-http/tests/cost_controls.rs:385:21:\nassertion `left == right` failed\n  left: (2, 4, 0, 1)\n right: (2, 10, 0, 1)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+        "---- extra_linear_row_work stdout ----\n\nthread 'extra_linear_row_work' (594437) panicked at engine/core-http/tests/cost_controls.rs:385:21:\nassertion `left == right` failed\n  left: (2, 4, 0, 1)\n right: (2, 10, 0, 1)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
       ]
     },
     {
@@ -565,26 +814,26 @@
       "failed": 2,
       "ignored": 0,
       "output": [
-        "---- census::every_public_call_has_a_place stdout ----\n\nthread 'census::every_public_call_has_a_place' (2994658) panicked at engine/core-layout/tests/turns/census.rs:311:9:\nLayoutJob::txn_set_text_style is a public call with no place in engine/core-layout/tests/turns/census.rs\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n",
-        "---- a_long_ascii_run_keeps_one_grapheme_table stdout ----\n\nthread 'a_long_ascii_run_keeps_one_grapheme_table' (2994657) panicked at engine/core-layout/tests/turns.rs:576:9:\nassertion `left == right` failed: 65544-byte allocations\n  left: 2\n right: 3\n"
+        "---- census::every_public_call_has_a_place stdout ----\n\nthread 'census::every_public_call_has_a_place' (598384) panicked at engine/core-layout/tests/turns/census.rs:311:9:\nLayoutJob::txn_set_text_style is a public call with no place in engine/core-layout/tests/turns/census.rs\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n",
+        "---- a_long_ascii_run_keeps_one_grapheme_table stdout ----\n\nthread 'a_long_ascii_run_keeps_one_grapheme_table' (598383) panicked at engine/core-layout/tests/turns.rs:576:9:\nassertion `left == right` failed: 65544-byte allocations\n  left: 2\n right: 3\n"
       ]
     }
   ],
   "failures": [
-    "adapter",
-    "integration: adapter",
+    "adapter-exact-core-http",
+    "adapter-exact-core-layout",
+    "adapter-exact-core-plan",
     "rust-release",
     "stock-census",
     "stock-exact-core-http",
-    "stock-exact-core-layout",
-    "inventory: compiler changed during this run"
+    "stock-exact-core-layout"
   ],
   "groups": {
     "storage": {
       "check": 0,
-      "evidence_sha256": "6c0f4a8f29413cf050e132c2ece2bc40d43800f5250b129d83a3c5785ab33d7d",
+      "evidence_sha256": "f36077940d2ed3324bbb366047e213d2fc4309d7cbe55bd299716545d92c761a",
       "tests": {
-        "passed": 10,
+        "passed": 21,
         "failed": 0,
         "arms": [
           "native-o3",
@@ -593,10 +842,10 @@
         ]
       },
       "lean": {
-        "lean_total_sites": 1017,
-        "lean_approved_sites": 528
+        "lean_total_sites": 1091,
+        "lean_approved_sites": 598
       },
-      "mutations_rejected": 29,
+      "mutations_rejected": 41,
       "abi_vector_bytes": 2506631
     }
   },
