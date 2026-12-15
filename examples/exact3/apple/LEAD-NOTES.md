@@ -85,3 +85,32 @@ native read-only and writable slices. The owner still needs its
 executable helpers in the entry module. See PLAN.md. Gestures has no
 additional type request. Keep the application-specific role and kind
 catalogues distinct from the image schema.
+
+## Shared storage on 335a4d45
+
+See SEAMS.tsv and shared/waiting.tsv for every affected path. Copy the
+named shared module and the frozen types.lsrk unchanged into the same
+scratch directory as the importing K file. Import each type directly
+from types.lsrk. Keep the arenas with the caller. A returned index is
+valid until the next edit. A published interface is ready to import.
+Coverage stays partial until the caller and its Rust comparison use it.
+
+### Session, window, calls, text and canvas
+
+Import AppleSession and session_open, session_find, session_turn and
+session_take from sessions.lsrk. Replace the separate SessionState
+identity, turn-retention mode and optional owner slots with one row.
+Use a fresh generation on reuse. Detach once before dropping the loader,
+window, modules and drawing resources. A failed boot can retain an
+error with no engine. Keeping turns survives a read and finish pair.
+
+### Lead, session, snapshot, gestures, text, canvas, calls and window
+
+Import AppleRequest and AppleCompletion. Use hook_begin and hook_finish
+from hooks.lsrk for the pending callback and its completion. Choose
+hook_settings, hook_clipboard, hook_haptic, hook_reorder_visit,
+hook_measure, hook_styled_measure, hook_draw_reply, hook_receive,
+hook_cancel, hook_wake or hook_release for the host operation. These
+replace stored C function pointers in K. The shim maps handles to the
+host operations. It must copy borrowed bytes during the call. Visit
+remains operation 310. A failed reply consumes a matching request.

@@ -1,6 +1,6 @@
 seam	kind	rows_waiting	lines_waiting	state
-sessions	arena	25	9004	planned
-hooks	operation	16	8859	planned
+sessions	arena	25	9004	published
+hooks	operation	16	8859	published
 revisions	arena	11	6419	planned
 wakes	operation	9	4865	planned
 labels	arena	9	4450	planned

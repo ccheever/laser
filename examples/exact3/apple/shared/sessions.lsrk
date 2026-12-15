@@ -1,0 +1,41 @@
+from "types.lsrk" import AppleSession
+
+// Indices are short loans. Re-resolve identity and generation after an edit.
+// A missing engine is valid for a failed boot with a retained error.
+pub fn session_find(rows: Arena[AppleSession], identity, generation: u64) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let item=rows.at(i)
+		if item.identity==identity and item.generation==generation: return i
+	return rows.len
+
+pub fn session_open(edit rows: Arena[AppleSession], item: AppleSession) -> bool:
+	facets fuel
+	if item.identity==0 or item.retention>2: return false
+	for i in 0..<rows.len:
+		if rows.at(i).identity==item.identity: return false
+	return rows.push(item)
+
+// 1 keep, 2 start reading, 3 finish reading. Keeping is sticky.
+pub fn session_turn(edit rows: Arena[AppleSession], identity, generation: u64, action: u32) -> bool:
+	facets fuel
+	let i=session_find(rows:, identity:, generation:)
+	if i==rows.len or action==0 or action>3: return false
+	var item=rows.at(i)
+	if action==1: item.retention=2
+	if action==2 and item.retention!=2: item.retention=1
+	if action==3 and item.retention==1: item.retention=0
+	rows[i]=item
+	return true
+
+// Return the detached row once. The caller releases its host resources.
+pub fn session_take(edit rows: Arena[AppleSession], identity, generation: u64, edit detached: AppleSession) -> bool:
+	facets fuel
+	let i=session_find(rows:, identity:, generation:)
+	if i==rows.len: return false
+	detached=rows.at(i)
+	let end=rows.len-1
+	let last=rows.at(end)
+	rows[i]=last
+	rows.pop()
+	return true

@@ -1,0 +1,44 @@
+from "types.lsrk" import AppleRequest, AppleCompletion
+
+// One outstanding operation per job. A callback body is never retained.
+// Numeric tags are independent of the host function pointer values.
+pub fn hook_settings() -> u32:
+	return 101
+pub fn hook_clipboard() -> u32:
+	return 102
+pub fn hook_haptic() -> u32:
+	return 103
+pub fn hook_reorder_visit() -> u32:
+	return 310
+pub fn hook_measure() -> u32:
+	return 400
+pub fn hook_styled_measure() -> u32:
+	return 401
+pub fn hook_draw_reply() -> u32:
+	return 500
+pub fn hook_receive() -> u32:
+	return 600
+pub fn hook_cancel() -> u32:
+	return 601
+pub fn hook_wake() -> u32:
+	return 700
+pub fn hook_release() -> u32:
+	return 701
+
+pub fn hook_begin(edit pending: AppleRequest, request: AppleRequest, capacity: u32) -> bool:
+	if pending.operation!=0 or request.operation==0 or request.session==0: return false
+	if request.start>capacity or request.len>capacity-request.start: return false
+	pending=request
+	return true
+
+// The result handle is allowed to differ from the borrowed input handle.
+// Failure consumes the request too. Mismatched completions change nothing.
+pub fn hook_finish(edit pending: AppleRequest, reply: AppleCompletion) -> bool:
+	if pending.operation==0 or reply.operation!=pending.operation: return false
+	if reply.session!=pending.session or reply.generation!=pending.generation: return false
+	if reply.ticket!=pending.ticket: return false
+	pending.operation=0
+	pending.handle=0
+	pending.start=0
+	pending.len=0
+	return true
