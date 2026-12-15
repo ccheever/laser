@@ -38,9 +38,9 @@ app=extract(f,'    name_hash(\n        (app_id.len()', '\n}')
 account=extract(f,'    name_hash(\n        b"exact.account', '\n}')
 app_k='    partition_parts(false,&[app_id,name])'
 account_k='    partition_parts(true,&[app_id,issuer,subject,name])'
-support.append('mod original {'+hash_body+regular+scoped+'}')
+support.append('mod original {'+hash_body+regular+scoped+'pub fn leaf(data:&[u8])->u128{name_hash(data.iter().copied())}}')
 support.append('mod ports {'+adapter.replace('CALL','crate::fh_calls::fh_partition_segment('+arguments+')')
-               +regular.replace(app,app_k)+scoped.replace(account,account_k)+'}')
+               +regular.replace(app,app_k)+scoped.replace(account,account_k)+'pub fn leaf(data:&[u8])->u128{name_hash(data.iter().copied())}}')
 case('fh_partition_segment',f,hash_body,arguments,segments,answer=reply,replace=adapter,
      generated='''let mut raw=[0u8;32];
         for j in 0..4 {raw[8*j..8*j+8].copy_from_slice(&seed.rotate_left(j as u32*13).to_le_bytes());}
@@ -48,6 +48,8 @@ case('fh_partition_segment',f,hash_body,arguments,segments,answer=reply,replace=
         let data=&raw[..(seed%33) as usize];let length=if i%3==0 {seed} else {data.len() as u64};
         let low=seed.reverse_bits();let high=seed.rotate_left(29);
         if omit.is_empty() {
+            let leaf=if i<6 {vec![255;254+i]} else {data.to_vec()};
+            assert_eq!(ports::leaf(&leaf),original::leaf(&leaf),"leaf {leaf:?}");
             let value=format!("{seed:016x}");
             let (left,right)=value.split_at((seed%17) as usize);
             let long;

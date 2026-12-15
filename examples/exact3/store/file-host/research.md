@@ -922,3 +922,10 @@ matters only if the product crosses a 64-bit boundary. The suite now
 brackets the first fifteen boundaries of multiplication by 315,
 independently of the random stream. It also runs both public Rust
 partition functions against the complete adapter on generated text.
+
+The first integration then failed with `error[E0425]: cannot find
+function name_hash in this scope` at native/publication.rs:219.
+The long-name fallback also calls this private helper. A bounded
+iterator adapter now sends its unframed bytes through the same
+K multiply with the format offset as the incoming state. Generated
+tests compare the fallback too, including lengths 254 through 259.
