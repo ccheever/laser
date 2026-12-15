@@ -1,0 +1,36 @@
+from "checksum.lsrk" import base_fnv64
+from "radix.lsrk" import base_padded
+
+fn ses_transport_hash(path: Slice[u8]) -> u64:
+	return base_fnv64(prior: 0xcbf29ce484222325, s: path)
+
+@export_abi
+pub fn ses_id(path: Slice[u8], edit dst: Slice[u8]) -> i64:
+	let low=ses_transport_hash(path:)&0xffffffff
+	return base_padded(x: low, hex: true, upper: false, width: 8, at: 0, edit dst:)
+
+fn ses_transport_join(path, leaf: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var n=path.len
+	if n>dst.len: return -1
+	for i in 0..<n: dst[i]=path[i]
+	if n!=0 and path[n-1]!=47:
+		if n==dst.len: return -1
+		dst[n]=47
+		n+=1
+	if leaf.len>dst.len-n: return -1
+	for j in 0..<leaf.len: dst[n+j]=leaf[j]
+	return as_i64(n+leaf.len)
+
+@export_abi
+pub fn ses_socket(path, temp: Slice[u8], edit dst: Slice[u8]) -> i64:
+	let start=ses_transport_join(path: temp, leaf: b"exact-sock-", edit dst:)
+	if start<0: return -1
+	return base_padded(x: ses_transport_hash(path:), hex: true, upper: false, width: 16, at: as_u32(start), edit dst:)
+
+@export_abi
+pub fn ses_default_dir(app, resolved: Slice[u8], edit dst: Slice[u8]) -> i64:
+	let start=ses_transport_join(path: app, leaf: b".exact/", edit dst:)
+	if start<0: return -1
+	if ses_id(path: resolved, edit dst: dst.tail_mut(as_u32(start)))<0: return -1
+	return start+8

@@ -1,0 +1,116 @@
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+from render import replay
+
+root=Path.cwd()
+target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+dest=target/"transport_k"
+dest.mkdir(exist_ok=True)
+laser=os.environ["LASER"]
+tree=Path(os.environ["RUST_TREE"]).resolve()
+mode=sys.argv[1] if len(sys.argv)>1 else "all"
+report={"host":platform.platform(),"rust_pin":os.environ["EXACT3_PIN"],
+        "rustc":subprocess.check_output(["rustc","--version"],text=True).strip(),
+        "compiler":subprocess.check_output([laser,"--version"],text=True).strip()}
+report["compiler_pin"]=re.search(r"git=(\w+)",report["compiler"])[1]
+assert report["compiler_pin"]==os.environ["K_PIN"]
+phase="rung1"
+
+
+def run(*cmd,cwd=root,check=True):
+    command=shlex.join(map(str,cmd)).replace(laser,"$LASER").replace(str(dest),"$BUILD")
+    command=command.replace(str(tree),"$RUST_TREE").replace(str(target),"$TARGET")
+    report.setdefault(phase,{}).setdefault("commands",[]).append(command)
+    p=subprocess.run(cmd,cwd=cwd,text=True,capture_output=True)
+    if p.returncode and check:
+        print(command,p.stdout[-1500:],p.stderr[-2000:],flush=True)
+        raise RuntimeError(command)
+    return p
+
+
+def reference():
+    # Build just the unchanged module and its sole crate-local dependency.
+    src=tree/"session/src"
+    digest=(src/"lib.rs").read_text().split("pub(crate) fn digest(",1)[1].split("\n}",1)[0]
+    shutil.copyfile(src/"directories.rs",dest/"directories.rs")
+    lib=dest/"reference.rs"
+    lib.write_text("mod directories; pub use directories::*;\npub(crate) fn digest("+digest+"\n}\n")
+    run("rustc","--edition=2021","-O","--crate-type=rlib","--crate-name=exact_session",lib,
+        "-o",dest/"libreference.rlib")
+    run("rustc","--edition=2021","oracle/paths.rs","--extern",f"exact_session={dest}/libreference.rlib",
+        "-o",dest/"paths")
+    data=run(dest/"paths",cwd=dest).stdout
+    frozen=Path("oracle/paths.txt")
+    if mode=="record": frozen.write_text(data)
+    assert data==frozen.read_text()
+    report[phase]["path_vectors"]=len(data.splitlines())+1
+
+
+def stage():
+    imports=[]
+    bodies=[]
+    for f in Path("sources.order").read_text().splitlines():
+        for line in Path(f).read_text().splitlines():
+            (imports if line.startswith("from ") else bodies).append(line)
+    for f in Path("vendor/base").glob("*.lsrk"):
+        if mode!="replay":
+            snapshot=sorted(Path("../../base/snapshot").glob("[0-9][0-9][0-9]"))[-1]
+            assert f.read_bytes()==(snapshot/f.name).read_bytes()
+            report.setdefault("base",{})[f.name]=snapshot.name
+        shutil.copyfile(f,dest/f.name)
+    return "\n".join(imports+bodies)+"\n"
+
+
+def main():
+    global phase
+    source=stage()
+    impl=dest/"transport.lsrk"
+    impl.write_text(source)
+    if mode!="replay":
+        for arch in ("native64","wasm32"):
+            v=json.loads(run(laser,"verify",impl,"--lean","--target="+arch,"--json").stdout)
+            assert v["ok"] and v["lean_certify_ok"]
+            a=v["lean_approved_sites"]
+            report[phase][arch]=dict(approved=a,residual=v["lean_total_sites"]-a)
+        run(laser,"build",impl,"--lean","--release","--emit-abi",dest,"--static-lib",dest/"libtransport.a")
+        run(laser,"build",impl,"--lean","--release","--target=wasm32","-o",dest/"transport.wasm")
+    phase="rung2"
+    if mode not in ("replay","k-only"): reference()
+    tests=replay()
+    suite=dest/"suite.lsrk"
+    suite.write_text(source+tests)
+    stats=json.loads(run(laser,"test",suite,"--json").stdout)
+    assert stats["ok"] and stats["passed"]==tests.count("pub fn test_")
+    assert set(stats["arms"])=={"native-o3","native-asan-ubsan","pilot"}
+    print(stats["passed"],stats["arms"],flush=True)
+    if mode=="replay": return
+    run(laser,"build",suite,"--lean","--release","--target=wasm32","-o",dest/"suite.wasm")
+    n=int(run("node","oracle/wasm.js",dest/"suite.wasm").stdout)
+    assert n==stats["passed"]
+    report[phase].update(wasm=n,passed=n,arms=stats["arms"],
+                         replay_sha256=hashlib.sha256(tests.encode()).hexdigest())
+    rejected=[]
+    for seed in Path("oracle/seeds.tsv").read_text().splitlines():
+        old,new=seed.split("\t")
+        assert old in source
+        mutant=dest/"mutant.lsrk"
+        mutant.write_text(source.replace(old,new,1)+tests)
+        p=run(laser,"test",mutant,"--json",check=False)
+        assert p.returncode and json.loads(p.stdout)["failed"],(seed,p.stdout[-200:],p.stderr[-300:])
+        rejected.append(seed)
+    report[phase]["rejected"]=rejected
+    if mode!="k-only":
+        Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+
+
+if __name__=="__main__":
+    main()

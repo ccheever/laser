@@ -1,0 +1,56 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "base": {
+    "radix.lsrk": "007",
+    "checksum.lsrk": "007"
+  },
+  "rung1": {
+    "commands": [
+      "$LASER verify $BUILD/transport.lsrk --lean --target=native64 --json",
+      "$LASER verify $BUILD/transport.lsrk --lean --target=wasm32 --json",
+      "$LASER build $BUILD/transport.lsrk --lean --release --emit-abi $BUILD --static-lib $BUILD/libtransport.a",
+      "$LASER build $BUILD/transport.lsrk --lean --release --target=wasm32 -o $BUILD/transport.wasm"
+    ],
+    "native64": {
+      "approved": 17,
+      "residual": 7
+    },
+    "wasm32": {
+      "approved": 17,
+      "residual": 7
+    }
+  },
+  "rung2": {
+    "commands": [
+      "rustc --edition=2021 -O --crate-type=rlib --crate-name=exact_session $BUILD/reference.rs -o $BUILD/libreference.rlib",
+      "rustc --edition=2021 oracle/paths.rs --extern exact_session=$BUILD/libreference.rlib -o $BUILD/paths",
+      "$BUILD/paths",
+      "$LASER test $BUILD/suite.lsrk --json",
+      "$LASER build $BUILD/suite.lsrk --lean --release --target=wasm32 -o $BUILD/suite.wasm",
+      "node oracle/wasm.js $BUILD/suite.wasm",
+      "$LASER test $BUILD/mutant.lsrk --json",
+      "$LASER test $BUILD/mutant.lsrk --json",
+      "$LASER test $BUILD/mutant.lsrk --json",
+      "$LASER test $BUILD/mutant.lsrk --json"
+    ],
+    "path_vectors": 32,
+    "wasm": 32,
+    "passed": 32,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "replay_sha256": "72d2eddfbe22b896e6b351665a50d4e7deaa521dacadbe01d1d8325e51f88f11",
+    "rejected": [
+      "0xcbf29ce484222325\t0xcbf29ce484222324",
+      "exact-sock-\texact-sick-",
+      ".exact/\t.exact.",
+      "width: 8\twidth: 9"
+    ]
+  }
+}
