@@ -41,3 +41,28 @@ def solver(src):
                              ('bounce',4,'k::settings(c,0.,false)')]:
         row(method,f'''let Some((ids,pair))=transition(self,b,{op},{config},false) else {{return}};
         k::velocities(b,ids,pair);''')
+    from .phase import span
+    add(src/'solver.rs',Path(__file__).with_name('scalar_pass.rs').read_text())
+    span(src,'solver','        for &i in &sequence[skip..]', '    }\n    #[cfg(physics_profile)]\n    {\n        total', '''        let _work=scalar_pass(rows,b,sequence,rolls,c,h,relax,skip,1,with_roll);
+        #[cfg(test)]
+        { *solver_visits+=_work; }
+        #[cfg(physics_profile)]
+        { total+=_work; }''')
+    # Preserve per-iteration timing and the seed_skip_row profile control.
+    # Normal scalar runs keep the entire iteration range inside one call.
+    for head,tail,relax,steps,roll in [
+        ('0..c.velocity_iterations','            if wide {\n                for (body, vel)', 'false','c.velocity_iterations','c.relaxation_iterations==0'),
+        ('1..c.relaxation_iterations','            if episodes {','true','c.relaxation_iterations.saturating_sub(1)','true')]:
+        old='            for _iteration in '+head+' {'
+        text=(src/'solver.rs').read_text()
+        begin=text.index(old)
+        section=text[begin:text.index(tail,begin)]
+        patch(src,'solver',section,'''            if !wide && !cfg!(physics_profile) {
+                let _visits=scalar_pass(rows,b,sequence,rolls,c,h,'''+relax+',0,'+steps+','+roll+''');
+                #[cfg(test)]
+                { self.solver_visits+=_visits; }
+            } else {
+'''+section+'            }\n')
+
+    span(src,'solver','        let minimum = &mut self.minimum;', '        profile_end!(sleep,',
+         Path(__file__).with_name('sleep.rs').read_text())
