@@ -20,72 +20,73 @@
   `wasm-ld-18: error: ...: undefined symbol: __multi3`. I wanted a checked
   multiply. The known bounds allow `*%` and `+%` here. Resolved.
 
-## Function parameters and captures
+## Partial files on 2f0700f0
 
-At compiler 378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe run laser check callbacks.lsrk.
+These are inclusive source ranges that still need the host or a provider
+to finish the item, divided by the assigned ledger lengths. A mixed range
+counts in full even if K owns the decisions in it. The percentages describe
+affected source, not a measured percentage of execution. Run the probes
+from this group with `"$LASER" check repro/NAME.lsrk`. They are deliberately
+outside the production and test joins.
 
-```
-pub fn gc_content_apply(value: u32, make: fn(u32) -> u32) -> u32:
-	return make(value)
-```
+### src/authoring.rs — typed reflection
 
-```
-callbacks.lsrk: K line 1: [LSR0005] expected type; found `fn`
-```
+294/660 lines (44.5%) in 16–53, 80–85, 271–304, 338–399, 419–420, 439,
+446–449, 465–495, 535–627 and 636–658. The missing capability is obtaining
+a game's typed description through the open Listing interface. In
+`repro/authoring.lsrk` a trait declaration produces
+`K line 1: expected fn or pub fn`.
 
-game/core/src/content.rs uses `computed<R, A>(..., make: fn(&A) -> R)`,
-`supplied<R>(..., resolve: fn(R, &Registration) -> Result<R, Fragment>)`
-and a boxed FnOnce to publish into Sim. The adapter can invoke arbitrary
-game callbacks and retain erased values. K can specialize a known plan,
-including the fixture Blob makers and resolvers, without invoking Rust.
-A typed function slot or a generated dispatch table with payload ownership
-would let registrations carry the actual game operations. Arbitrary
-callbacks and deferred publication remain outside this port.
+K handles projected node encoding, interning, tools, keys, eligibility,
+command checks and the export. Rust still calls Game, Authored, shape,
+about, field default encoders and derive implementations. It assembles
+Description, Node and Asset objects and renders outer tool errors. A
+closed descriptor manifest with shape, default and game-finalization
+operations per game would supply the missing inputs. A fixed tag for the
+fixture game alone cannot describe arbitrary new games.
 
-## Generic resource and row data
+### src/content.rs — ownership of typed game callbacks
 
-Run laser check typed.lsrk with the same compiler.
+455/671 lines (67.8%) in 11–25, 34–44, 88–165, 169–200, 203–237, 247–264,
+270–281, 285–339, 347–364, 375–395, 458–475, 511–544, 546–568, 586–595
+and 596–670. The missing capability is carrying the game's open callback
+table with typed captures across histories and deferred publication.
+`repro/content.lsrk` gives `[LSR0005] expected type; found \`fn\``.
 
-```
-pub fn gc_content_value[T](value: T) -> T:
-	return value
-```
+K asks for a source check, chooses each hook and start, consumes success
+or failure, then requests session preparation or a pending check. The
+closed Blob plan executes in K. The open driver still holds Make,
+AnyResource, Rc and the boxed FnOnce that updates Sim. Rust performs
+the typed Data operations, calls the game's maker and resolver, retains
+the queue roots, applies debug effects and constructs and raises host
+Fragments. A generated hook table with typed root retain, release and
+publish operations would let K own these lifetimes. Indices alone do
+not run a previously unseen maker or release its captured resources.
 
-```
-typed.lsrk: K line 1: use fn name(parameters) -> type:
-```
+### src/look_rows.rs — heterogeneous typed storage
 
-game/core/src/look_read.rs reads `look_row<T: LookRow>`, look_rows.rs
-allocates `Rc<dyn Any>`, dispatches T's Data decoder and clones a value
-after downcasting, and content.rs carries `Rc<dyn AnyResource>`. K would
-need specialization over T and a compatible slot table with ownership
-and a registered decoder per game type. K owns byte stores and slot
-selection. Rust supplies the live typed roots, downcasts, Data methods
-and their reference counts. The current world resource pool specializes
-u32. It cannot itself hold the open set of these erased game values.
+53/313 lines (16.9%) in 10–16, 19–23, 34–35, 66–69, 107, 129–137,
+141–154, 158–160 and 204–211. The missing capability is specialization
+of the retained value table for a game's own Data and Clone implementations.
+`repro/look_rows.lsrk` gives `K line 1: use fn name(parameters) -> type:`.
+The in-module tests stay Rust, including Counted, whose decoder has
+observable effects. Re-decoding the bytes on lookup changes that count.
 
-## Authored traits and reflection
+K owns the transport fields, byte store, ordering, counters and reader
+selection. Rust supplies the reader closures and Rc<dyn Any> table,
+downcasts, cloning and retention in the simulation. The outer Part and
+LookBytes derive codecs have been removed from the adapter.
 
-Run laser check trait.lsrk.
+### tests/content.rs — History checkpoint implementation
 
-```
-trait GcAuthoringAuthored:
-	fn gc_list() -> u32
-```
-
-```
-trait.lsrk: K line 1: expected fn or pub fn
-```
-
-game/core/src/authoring.rs needs Authored::list, Listing, LookRow,
-T::shape, T::about, type_name and the derive-generated data of each game.
-The static specialization accepts explicit ordered tool descriptors.
-The Rust game still provides a typed listing, reflects the initial shapes,
-assembles the in-memory Description and supplies bake constants. Generated
-K listings with the registered games' metadata would remove this boundary.
-Sharing plain records across native files cannot express these operations
-or transport the slice-backed session roots. The joined build uses the
-lead's types once.
+8/530 lines (1.5%) in 245–252. One case needs the checkpoint owner's
+runtime implementation of Checkpoint::open. History names
+`gc_checkpoint_open` in its interface but has no such function in its
+join. The probe in `repro/checkpoint.lsrk` gives
+`[LSR0102] unknown K function` for that name. Its scalar argument
+illustrates the missing symbol, without proposing a shared signature.
+This is a provider dependency. The no-content game calls no initializer
+at all, so inserting a synthetic empty request would misstate coverage.
 
 ## Export-only edits and the native cache
 

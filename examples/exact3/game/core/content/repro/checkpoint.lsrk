@@ -1,0 +1,3 @@
+// The History interface names this call, but the join has no implementation.
+pub fn gc_content_checkpoint_probe() -> u64:
+	return gc_checkpoint_open(1)
