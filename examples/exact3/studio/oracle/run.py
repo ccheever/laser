@@ -370,6 +370,7 @@ def main():
         section=report['integration']={}
         raise RuntimeError('\n'.join(errors))
     assert report['rung3']['live']['passed']>0
+    assert hashlib.sha256(Path(laser).read_bytes()).hexdigest()==report['compiler_sha256'], 'compiler changed during check'
 
 if mode==['replay']:
     sys.exit(int(replay_file(tmp,raw,tests(False)+'\n'+Path('oracle/integrated.lsrk').read_text())!=0))

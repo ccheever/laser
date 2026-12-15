@@ -52,6 +52,7 @@ session digest can produce. A different cache key remains visible and stale.
 | 40–42 | Apply the stale test fault, discard stale work or append the finished name |
 | 101–106 | Return Unknown, Declared, NoHost, LiveBound, the worker refusal or Edit |
 | 107 | Grow to the requested word count and retry before a visible effect |
+| 108 | Refuse an unrepresentable batch or byte loan before publishing a slot |
 
 Worker modes cover launch, refresh, input and borrowed preview. The
 worker requests launch, Open, Requests, a fixture comparison, a response
@@ -60,6 +61,29 @@ asks explicitly for close and for publication of observations. A failed
 input preserves the live copy. A failed replay closes the acquired copy.
 A refused edit can leave hosts changed if the external transaction itself
 fails. The board publishes a new revision only after the final read.
+
+## Limits and refusal order
+
+The board uses 18 header words and eight per declaration. The u32
+slice limit allows 536,870,909 rows. The size query returns zero for
+a larger count. K checks the remaining row budget before addition.
+It asks for growth before checking names. For representable inputs,
+declaration visits scenarios in order, rejects a duplicate before
+checking the launcher and publishes the batch only after all checks.
+Lookup precedes admission. A selected copy remains usable at the bound.
+A host diagnostic or rejected verdict takes precedence over the check
+for the expected reply kind.
+
+The carrier checks each byte loan through studio_fits. The message
+writer also requires room for 128 bytes of formatting overhead. An
+oversized loan has an explicit portable refusal with a reduction hint.
+The worker closes an acquired copy on failure and leaves a borrowed
+one with its owner. The limits are tested with size queries and
+continuations, without allocating multi-gigabyte arrays. The Rust
+source has no explicit public panic for a valid Board operation.
+Its selected and live assertions depend on internal ownership.
+Panicking callbacks, allocation failure and forged completions are
+outside this protocol.
 
 ## External boundary
 
