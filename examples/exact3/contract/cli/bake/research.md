@@ -376,3 +376,96 @@ pairs on 100,000 MIDI shape checks was 7,960,961 ns for Rust and
 105,750,522 ns for K. No timed loop allocated through Rust's allocator.
 The K writer used a 441-byte input and 256-byte output. These timings
 exclude marshalling and do not measure an end-to-end bake.
+
+## Update 6 on 335a4d45
+
+Before editing any bake source I ran the whole check on the merged
+checkout b2b5cb8c9d. [The unchanged run](oracle/update6-baseline.json)
+records 1,455 vectors, 74 K guards, 25 million generated comparisons,
+21 bypass refusals and 31 named fault refusals. Native and Wasm each
+reported 878 approvals and 668 residual sites. Stock passed 2,274,
+failed 117 and ignored four contract tests. The adapter passed 2,275,
+failed 116 and ignored four. The extra stock failure was the growth
+budget at growth.rs line 104. It measured 1.449327606 seconds for 250
+uses and 6.936458644 seconds for 1,000. The six scoped failures matched.
+Both dependent runs passed 19/19.
+
+### Storage and interfaces
+
+I started with bake/mod.rs. The old adapter sorted all view IDs and
+scope keys. K now builds an open-addressed index from arbitrary view
+order, and the scope pass already supported unordered membership.
+The fixed input recorder orders its fixtures for repeatability. The
+adapter never orders the rows. [view_index.lsrk](view_index.lsrk)
+defines one public CliBakeEntry record and edits the caller's arena
+through an import. Its key and generation distinguish anonymous nodes
+from ordinary nodes. A vacant entry uses the row field as the sentinel,
+so the entire key space is available. The backing lasts for the K call.
+
+Four retained session vectors became a K-published table of metadata
+and UTF-8 names. It supplies pending rows in declaration order, first
+matching names and the clock exclusion column. The session no longer
+clones the evaluator's resource Values. The evaluator's derived-value
+cache now lends a single K table across calls. K assigns consecutive
+handles, suppresses caching for local bindings and drops all links on
+reset. Rust retains the live evaluator Values behind those handles.
+This keeps the evaluator's borrowing rules for nested payloads, with
+no serialization depth limit added to a cache hit. The Rust probe
+changes an input slot between reads of actual compiled derives and
+observes the original cached numbers. Wasm also checks a sequence of
+separate calls on one backing and malformed table states.
+
+For layout.rs, the adapter enumerates FragmentArena child rows with a
+queue and lends raw layout units. K indexes the original node bindings,
+computes absolute coordinates in parent order and uses its own stack
+to select the last depth-first visit for each view. The Rust oracle
+calls the original walk_fragments. A case where a grandchild and its
+parent's later sibling bind the same view distinguishes traversal
+orders. The published frames enter the Rust map required by the CLI.
+
+For tree.rs the K wire index stays intact through the builder lifetime.
+A five-word query header selects a parent and arm, a slot owner, or
+an Each region. K uses a lower bound on child pairs, retains declaration
+order for the slot suffix and indexes the per-node region column.
+Rust converts the returned rows to the caller's enums. It no longer
+creates the children and slot HashMaps or an Each vector. Values for
+local scopes and the operations consumed by the style kernel still
+belong to Rust. The source rows stay partial.
+
+### Float comparison
+
+The added 8 by 8 grid covers both zeros, both infinities, a NaN, both
+signs of the smallest subnormal and the largest finite positive value.
+It exercises f32 dimensions, viewport basis, leaf sizes, viewport and
+frame sizes for lint, root font size and the f64 clock and viewport
+fields. A single-field numeric record may differ only in a NaN payload,
+with the option and record tags checked exactly. A raw number used as
+an opaque request argument retains its bits.
+
+At generated round 2 the input `060000000000807f00000080` was an
+infinite percentage with a negative-zero pixel term. Rust returned
+NaN for the pixel term. CalcTable::insert in layout/api/src/style.rs
+reserves infinite fractions for comparison expressions. Four new
+fixed cases failed before the K change (1,745/1,749 on the three-arm
+run at 83a8705051). Both infinities now publish a NaN pixel term and
+retain the signed fraction. The adjacent finite extremes still keep
+their pixel bits. The calc_infinite mutation removes that rule.
+
+### Mutation runs by compiler
+
+* On 335a4d45 the seven new or edited files were walk, view_index,
+  catalog, fragments, dimension, members and memo. I used kmutate
+  with seed 2 and 40 changes per file. The command in each private
+  copy was `./oracle/audit.sh`. Of [280 trials](oracle/update6-seeds.tsv),
+  269 failed immediately. [Rechecking all 11 survivors](oracle/update6-recheck.tsv)
+  refused nine more. A bounded arena test checks the first insertion,
+  a full index, lookup in an empty index and the exact largest count
+  before multiplication. An empty resource name at the end of the
+  query covers the four-byte equality. The remaining two equivalent
+  fragment bounds are explained in [the table](mutation-survivors.tsv).
+* For the other 16 implementation files I retained the [91ed8193
+  campaign](oracle/response-seeds.tsv) and its [rechecks](oracle/response-recheck.tsv).
+  Excluding walk and dimension leaves 640 changes, 609 refused on
+  first run, 22 on Wasm recheck, one on the native size test and eight
+  equivalent. These historical figures have their original compiler
+  pin. The native size test also runs on every new whole check.
