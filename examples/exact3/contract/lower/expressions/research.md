@@ -69,8 +69,8 @@ indices, UTF-8 range checks, ABI crossing and reconstruction of borrowed
 references. Median elapsed time in the first seven pairs was 4.71 ms for
 Rust and 63.07 ms for K per 100,000 calls. Median process peak RSS was
 2,228,224 and 2,441,216 bytes respectively. In the final rerun recorded
-in oracle/bench-current.csv the respective medians were 4.03 and 47.28
-ms, and 2,228,224 and 2,473,984 bytes. Other builds were running on this
+in oracle/bench-current.csv the respective medians were 8.78 and 77.80
+ms, and 2,244,608 and 2,490,368 bytes. Other builds were running on this
 shared machine. The result measures a bridge with packing on each call,
 and cannot predict the performance of a K caller retaining its rows.
 
@@ -225,3 +225,24 @@ listing expansions before steps fixed the tests. A standalone mutation
 trial outside the driver also reported "the command does not pass on
 the unchanged copy". With the same SDK discovery as the driver the
 unchanged program passed and all four seed-1243 edits were refused.
+
+## Independent review and compiler update 6
+
+The earlier 60 probes measured a combined executable. Removing all
+example-side calls left 46 reached bindings, 11 of which could return
+defaults without affecting those cases. The live fixtures now exercise
+effects receivers, typed activity sends, canvas messaging, shared
+expressions, origin writes, argument ordering, nonzero slot and field
+indices, inferred carriers and repeated function calls. They compare
+plan bytes with the unmodified crate. The initial action fixture failed
+analysis with `analyze-read-after-assign`. The observe call now uses a
+different slot. The shared expression case uses expanded checking and
+inline lowering so shared reads are materialized in the compared plan.
+See AUDIT-RESPONSE.md for the fallback experiment and the two static
+data mutations.
+
+The combined inventory command at integration b6a8643bd failed with
+`AssertionError: contract/lower/src/termination.rs`. GROUPS.tsv marked
+term done while its own ledger marked that path partial. The expression
+group owns neither file. The group checks the seven assigned physical
+counts and its own inventory separately.

@@ -71,15 +71,17 @@ not a change to the frozen ClStore schema.
 The lead's base snapshot supplies byte, UTF-8, number and table primitives.
 The vendored Plan files supply assembly and decoding, exact-num supplies the
 JavaScript number writer and contract-types supplies the width check. The
-group has 1,629 implementation lines, 2,306 lines of oracle and test code
-including the reproducer, and 1,552 lines of adapter code. Counts exclude
+group has 1,629 implementation lines, 2,456 lines of oracle and test code
+including the reproducer, and 1,594 lines of adapter code. Counts exclude
 vendors, the shell launcher, vectors, CSV data and generated bindings.
 
 The generator compares decoded floating-point NaNs by class. All other
 numbers, including signed zeros, compare by bits. Handles and bytecode
 always compare exactly. A successful stock capture must match the committed
-TSV and the adapted capture byte for byte. The probe skips every reached
-entry separately. A missing trace alone cannot pass the negative check.
+TSV and the adapted capture byte for byte. The live executable uses public APIs without example bindings and checks
+full plan bytes, mapped writes and diagnostics. Its bypass set is pinned
+by oracle/adapter/entries.txt. The mixed control executable runs separately.
+A missing trace alone cannot pass either negative check. See AUDIT-RESPONSE.md.
 
 ## Running the checks
 
@@ -87,7 +89,7 @@ Run `./check.sh` for a fresh oracle, three-arm replay, Lean, Wasm, generated
 decodes, mutation tests, adapter probes and both Cargo suites. The driver
 also runs the three ignored operand tests sequentially. Supply the pinned
 toolchains, EXACT3_PIN, K_PIN, LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
-CARGO_TARGET_DIR and RUST_TREE. A lane can default to its rust directory.
+CARGO_TARGET_DIR and RUST_TREE. The Rust modes require this tree explicitly.
 Use a scratch target outside the checkout. Cargo uses locked offline
 resolution. Python 3, Node and kmutate must be on PATH. On macOS the
 driver respects SDKROOT and can discover a compatible installed SDK.
