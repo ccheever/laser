@@ -63,6 +63,8 @@ def verify(src,target,*opts):
     assert v['ok'] and v['lean_certify_ok']
     log[target]=dict(approved=v['lean_approved_sites'],residual=v['lean_total_sites']-v['lean_approved_sites'],functions=v['total_fns'])
 
+if not __debug__:
+    raise RuntimeError("The comparisons require Python assertions")
 stage(1)
 evidence["rustc"]=run("rustc","--version").strip()
 if sys.argv[1:]==["bench"]:
@@ -174,5 +176,6 @@ wasm(adapt,'browser.wasm')
 calls=run('node',here/'oracle/browser.mjs')
 print(calls)
 log['browser_calls']=int(calls.split()[0])
+log['adapter_sha256']={p.name:digest(p) for p in sorted(Path('oracle/adapter').glob('*.rs'))}
 assert pin()==evidence['compiler'] and digest(laser)==evidence['binary']
 Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

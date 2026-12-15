@@ -75,7 +75,7 @@ Clang, llvm-ar, Python 3 and Node.
 ```sh
 ./check.sh
 ./check.sh bench
-bash oracle/audit.sh
+./check.sh audit
 ```
 
 The first command joins the K sources in sources.order and verifies and
@@ -89,8 +89,10 @@ linked builds share no edited sources. The only modified game/web copy
 is under the build directory.
 
 The second command prints nine raw paired stamp samples. The third is
-the slower independent kmutate audit. It accepts a list of source paths
-to narrow a rerun. Raw results go under CARGO_TARGET_DIR/web_audit.
+the slower independent kmutate audit. It verifies all outcomes against
+the survivor ledger and writes mutation-audit.tsv. To examine one source,
+run `bash oracle/audit.sh bytes.lsrk`. Raw results go under
+CARGO_TARGET_DIR/web_audit.
 See [research](research.md) for limitations and the survivor ledger.
 
 Scaffolding is excluded from coverage. There are 2,101 Rust lines in

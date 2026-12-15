@@ -37,16 +37,16 @@
           "status": 0
         }
       ],
-      "source_sha256": "d417dabbbaccd0dbad7062630f6866bcc639722c82b9d1ca46175b6e3b14eef2",
+      "source_sha256": "0b6947738fc87ba3d51cdc74afd0e91e9da4e32affbb7ad7404676c48d0dde81",
       "native": {
         "approved": 334,
-        "residual": 105,
-        "functions": 79
+        "residual": 107,
+        "functions": 82
       },
       "wasm32": {
         "approved": 334,
-        "residual": 105,
-        "functions": 79
+        "residual": 107,
+        "functions": 82
       }
     },
     "2": {
@@ -228,7 +228,19 @@
       "trace_rows": 865,
       "canvas_replay": 1,
       "canvas_schema": 1,
-      "browser_calls": 16
+      "browser_calls": 16,
+      "adapter_sha256": {
+        "bridge.rs": "23d8f30f6add933cfa0bf530716ee21bf9dad9fca80b8be0ec0fa59a3ee3e8ee",
+        "build.rs": "3f545dd3c601eaebd6b1a63c6f4337072a0d35e1ccfd4efab3399acaab6fa81c",
+        "devices.rs": "b45b8b4e51ddb1c574200b19a626d8eeb7943e2e46d8c2b3edb906071f9cdf77",
+        "exports.rs": "519fa3a508c465433be8558dbe5e98d9a25901b700ca5e86734d163f3f1851da",
+        "lib.rs": "38d03f00586bf5f6518e9b329fa386858a13b9961d42b1ac31715c71dc1c9a83",
+        "names.rs": "fed2e59d3c01e6ecad4335b4196a8a5ac49ee12192a706893deed430a04dbd07",
+        "page.rs": "33215d992a26d7242f2b3e6a164ba79689f050cbbaa0087c36eac487198b3a0d",
+        "panic.rs": "1a021abf7af12941ddaf4fcbad723a711038fb80556d1a1a8866db3c5a555e69",
+        "reload.rs": "7a2d99034d403a6d8303438c7a9f5cbbea53156dcca78a061dcafc2166a929ab",
+        "schema.rs": "cb58c1246c18baef61bf2f6d0c51805c7af7f3ef34c47ac515bbc52f3ff1061c"
+      }
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"

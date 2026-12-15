@@ -8,6 +8,7 @@ mkdir -p "$TMPDIR/oracle"
 if [ "$#" = 0 ]; then set -- *.lsrk oracle/format.lsrk; fi
 for f in "$@"; do
     echo "$f"
+    : > "$TMPDIR/$f.tsv"
     cmd='if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi;'
     kmutate "$f" --root . --out "$TMPDIR/$f.tsv" --jobs 2 --timeout 40 \
         --run "$cmd python3 -B oracle/fault.py '$f'" || echo "review $f"
