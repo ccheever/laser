@@ -386,3 +386,15 @@ pub fn test_cl_styles_store_capacity() -> bool:
   if cl_styles_class_read(name: b"x", omitted: false, index: index.as_slice(), arena: arena.as_slice())!=1: return false
   index[3]=3
   return cl_styles_class_read(name: b"x", omitted: false, index: index.as_slice(), arena: arena.as_slice())==CL_NONE
+
+pub fn test_cl_styles_store_order() -> bool:
+  facets no_gc, fuel
+  var index: FixedArray[u32,12]=fixed_new()
+  var arena: FixedArray[u8,16]=fixed_new()
+  if cl_styles_class_store(name: b"b", action: 2, edit index: index.as_mut_slice(), edit arena: arena.as_mut_slice())!=1: return false
+  if cl_styles_class_store(name: b"a", action: 1, edit index: index.as_mut_slice(), edit arena: arena.as_mut_slice())!=2: return false
+  if cl_styles_class_store(name: b"aa", action: 2, edit index: index.as_mut_slice(), edit arena: arena.as_mut_slice())!=3: return false
+  if index[0]!=3 or index[1]!=16 or index[2]!=2: return false
+  if index[3]!=5 or index[4]!=2 or index[5]!=0: return false
+  if index[6]!=10 or index[7]!=3 or index[8]!=1: return false
+  return index[9]==0 and index[10]==1 and index[11]==1

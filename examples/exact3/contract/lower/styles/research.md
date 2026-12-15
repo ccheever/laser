@@ -1186,3 +1186,11 @@ these cases from the new capture reproduces all 35,593 earlier
 answers byte for byte. The 112 index and 112 storage cases plus the
 private checks passed 73 tests on all three arms. The library build
 approved 5,283 of 8,346 sites.
+
+The registry run passed 2,325 native and portable tests. The portable
+build approved 42,037 of 45,810 sites. The initial storage mutation
+run stopped at `mutations survived all replay cases: [1]`. Reversing
+the comparison in the binary search caused both insertion and lookup
+to use descending order. They still agreed on every handle and row.
+A dedicated test now inserts b, a and aa and checks the physical key
+offsets, omitted bits and handles against ascending UTF-8 order.
