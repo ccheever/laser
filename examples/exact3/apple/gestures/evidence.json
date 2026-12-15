@@ -1,0 +1,56 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "commands": [
+    "rustc --version",
+    "$LASER verify $CARGO_TARGET_DIR/apple-gestures/gestures.lsrk --lean --json",
+    "$LASER build $CARGO_TARGET_DIR/apple-gestures/gestures.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/apple-gestures --static-lib $CARGO_TARGET_DIR/apple-gestures/libgestures.a --json",
+    "cargo build --message-format=json --offline --locked --target-dir $CARGO_TARGET_DIR/gesture-quick --config 'profile.dev.package.\"*\".opt-level=0' --config profile.dev.package.exact-num.opt-level=0 -p exact-motion",
+    "rustc --edition=2021 --cfg 'feature=\"gestures\"' $CARGO_TARGET_DIR/apple-gestures/stock/main.rs --extern exact_motion=$CARGO_TARGET_DIR/gesture-quick/debug/libexact_motion.rlib -Ldependency=$CARGO_TARGET_DIR/gesture-quick/debug -Ldependency=$CARGO_TARGET_DIR/gesture-quick/debug/build/exact-color/dc663533b250548e/out -Ldependency=$CARGO_TARGET_DIR/gesture-quick/debug/build/exact-num/5f627f85f289f39e/out -Ldependency=$CARGO_TARGET_DIR/gesture-quick/debug/build/libm/9320092bfb62646b/out -o $CARGO_TARGET_DIR/apple-gestures/harvest",
+    "$CARGO_TARGET_DIR/apple-gestures/harvest",
+    "$LASER test $CARGO_TARGET_DIR/apple-gestures/traces.lsrk --json"
+  ],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung1": {
+    "scope": "portable-k",
+    "assembly_verified": false,
+    "ok": true,
+    "certify_ok": true,
+    "verification_mode": "lean4",
+    "postconditions_ok": true,
+    "postconditions": [],
+    "certification_details": [],
+    "certification_errors": [],
+    "allocation_traces": [],
+    "elapsed_ms": 189.61,
+    "progress_basis": "tier1",
+    "verified_fns": 1,
+    "total_fns": 1,
+    "errors": 0,
+    "warnings": 0,
+    "progress_score": 1.0,
+    "repair_queue": [],
+    "counterexamples": 0,
+    "lean_ms": 187.109,
+    "lean_approved_sites": 1,
+    "lean_total_sites": 1,
+    "lean_certify_ok": true,
+    "lean_residuals": [],
+    "entry_diagnostics": []
+  },
+  "replay": {
+    "ok": true,
+    "passed": 24,
+    "failed": 0,
+    "pilot_fuel": 5000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 14515.394
+  }
+}

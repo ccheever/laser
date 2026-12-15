@@ -1,0 +1,21 @@
+const APPLE_GESTURE_SCROLL_ALLOW_SIMULTANEOUS: u32=1
+const APPLE_GESTURE_SCROLL_REQUIRE_FAILURE: u32=2
+const APPLE_GESTURE_SCROLL_BLOCK_INTERCEPT: u32=4
+const APPLE_GESTURE_BRIDGE_STATE_POSSIBLE: u32=0
+const APPLE_GESTURE_BRIDGE_STATE_BEGAN: u32=1
+const APPLE_GESTURE_BRIDGE_STATE_CHANGED: u32=2
+const APPLE_GESTURE_BRIDGE_STATE_ENDED: u32=3
+const APPLE_GESTURE_BRIDGE_STATE_CANCELLED: u32=4
+
+// Motion lifecycle tags are zero based. Present, haptic and commit
+// events leave the latest lifecycle intact, even if it was cancelled.
+@export_abi
+fn apple_gesture_state(tags: Slice[u32]) -> u32:
+	var state=APPLE_GESTURE_BRIDGE_STATE_POSSIBLE
+	for i in 0..<tags.len:
+		let tag=tags[i]
+		if tag==0: state=APPLE_GESTURE_BRIDGE_STATE_BEGAN
+		if tag==1: state=APPLE_GESTURE_BRIDGE_STATE_CHANGED
+		if tag==2: state=APPLE_GESTURE_BRIDGE_STATE_ENDED
+		if tag==3: state=APPLE_GESTURE_BRIDGE_STATE_CANCELLED
+	return state
