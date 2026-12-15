@@ -3,6 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 import fcntl, hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
 from observe import observe, track, negative
+from basecheck import check_base
 
 here = Path.cwd()
 api = here.name == "api"
@@ -166,6 +167,7 @@ def test():
     assert count==verdict["passed"]
     section.update(passed=count)
 
+report["base_snapshot"]=check_base(here)
 raw="".join(re.sub(r"(?m)^from .*\n","",Path(f).read_text())+"\n" for f in Path("order").read_text().splitlines())
 names=re.findall(r"(?m)^(?:pub )?(?:fn|const|record|sum|owner) +([A-Za-z_][A-Za-z_0-9]*)",raw)
 assert len(names)==len(set(names)), "duplicate declaration"
