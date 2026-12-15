@@ -143,7 +143,7 @@ def integrated(run,build):
               'dt_batch_label','dt_prepare','dt_directory','dt_corpus','dt_corpus_key','dt_corpus_variant','dt_expectations_on'}
     seen=results['adapter'][packages[0]]['calls']
     results['missing_calls']=sorted(expected.difference(seen))
-    scheduler={'dt_batch_plan','dt_batch_claim','dt_batch_range','dt_batch_slots','dt_batch_result'}
+    scheduler={'dt_lean_split','dt_batch_plan','dt_batch_claim','dt_batch_range','dt_batch_slots','dt_batch_result'}
     live=results['adapter'][packages[0]+'-lean-paths']['calls']
     results['missing_calls']+=sorted(scheduler.difference(live))
     derivation=fresh_gate(run,build,'adapter')

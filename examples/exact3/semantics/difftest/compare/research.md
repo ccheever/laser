@@ -259,3 +259,19 @@ during a successful fresh derivation. The unmodified CLI printed
 The recorded gate passed independently. The integration ran no
 refresh command. The only default failure remains the stock Caltrain
 suggestion in the properties group.
+
+## Joined providers after the solo claims
+
+The library now stages every received implementation in GROUPS order.
+Runtime evidence checks the K generator and scanner, driver printing
+and source key, script comparison and clock, property step and frame
+eligibility, and the Lean digest. The state path fixture must also call
+dt_lean_split after a real Lake run. These are provider calls, so their
+source files stay in the respective group ledgers. The comparison group
+keeps its existing five paths.
+
+The gate reads an unmodified record through serde_json::Value. The
+staleness, case object and line-type checks following that decode remain
+Rust work. A standalone K recording and checksum do not justify promoting
+the reader. Likewise, property companions still need the real frontend
+and the rest of the property evaluator.
