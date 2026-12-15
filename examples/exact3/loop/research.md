@@ -328,3 +328,16 @@ Turning off next_counted failed the scheduler contract. Turning off
 trigger_step failed the original dead-trigger test. The complete root
 command now repeats this after both group checks and the Wasm replay.
 It still covers a subset of the crate. There is no dependent claim.
+
+## Process policy in the joined library
+
+The merge of 49a000de2 brought in the first process slice. On compiler
+9d7587d8 the three-group probe built both targets with 429 Lean approvals
+and 393 residual sites apiece. All three K modes passed the record probe
+for 89 types and 503 fields. Each group returned the loaned LoSpan.
+The joined Wasm module matched the 265 original process vectors for
+environment keys, stop classes and UTF-8 suffix boundaries. The same
+build passed 978 scheduler calls, 4,897 unit queries, 836 budget events,
+71 ranking calls, 185 dependency traversals, 20 trigger runs, 274
+resource checks and 1,065 argument lists. The standalone probe skips
+the Rust overlays. The root check also builds and runs those overlays.

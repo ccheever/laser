@@ -5,7 +5,8 @@ queue and hourly runner. [PLAN.md](PLAN.md) defines the common projections,
 effect protocol, publication and release. [GROUPS.tsv](GROUPS.tsv) lists all
 107 files. [coverage.csv](coverage.csv) tracks the scheduler's three files.
 The lead also owns [units](units/README.md) with its own ten rows. The
-remaining 94 belong to the fourteen other writers. The following table is the
+first [process](process/README.md) slice reports five more paths. The
+other thirteen groups account for the remaining 89. The following table is the
 interface design. A mapping by itself claims no implementation.
 
 ## Public API and intended owner
@@ -139,7 +140,7 @@ and [raw paired times](oracle/bench.csv). Keep shipping Rust.
 
 Physical lines exclude generated build products and reference tests.
 The oracle outside adapter/ uses 753 Rust lines (capture, frozen, bench),
-756 Python lines, 127 JavaScript lines and a 54-line K test template.
+760 Python lines, 153 JavaScript lines and a 54-line K test template.
 The adapter directory contains 270 lines of Rust marshalling, constants
 and forwarding, 34 lines of test code and a 37-line Python installer.
 The 21-line Bash launcher is separate. None counts as ported Rust.

@@ -22,6 +22,13 @@ prefix. Inform the lead of additional imports, staging or host needs so
 the common build can include them. Keep oracle drivers and vendored tests
 out of the shipping source order.
 
+## Process
+
+The first process slice landed at 7ed31baae. No type change was
+requested. The lead will use the three exported policy functions and
+the group's original vectors for joined Wasm replay. The group retains
+its five assigned paths and its own check.
+
 ## Dispatch
 
 Two original scheduler tests exercise hourly.rs without reaching admission.
