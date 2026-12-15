@@ -405,3 +405,22 @@ family fallback, row agreement, inherited axis refusal and all public
 messages. The implementation uses Forma's unmodified kind name function,
 its core files and the existing Plan words helper. Other theme and
 plan services remain open.
+
+## Independent mutations of the scanners and type helpers
+
+The 181-input checkpoint refused all 30 changes in ranges 37–55 and
+226–236 of mutations.py. These include the three length functions,
+type row presence, colour keyframe tokens and bundled faces. The next
+checkpoint refused all 12 token-choice changes (237–248). See the
+failed test names and first input in evidence.json. The file claims
+for type_tokens.rs and keyframes.rs remain partial. The colour token
+substitution results support the latter independently of folding.
+
+The oracle compiles several separately named copies in one module.
+For each edit it copies the edited declaration, its callers and their
+tests under unique names. All other declarations retain their original
+bodies. The original unmutated suite must pass in full. A failing
+test with the corresponding seed number is required for every edit.
+The driver tries the first 48 inputs, the next 192 and the rest until
+it finds a counterexample. A parse or compilation failure stops the
+check. A missing counterexample counts as a survivor.

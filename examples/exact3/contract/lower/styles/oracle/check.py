@@ -176,13 +176,9 @@ if __name__=='__main__':
         *[arg for name in names for arg in ('--wasm-export','laser_'+name)],log='wasm')
     print(run('node',oracle/'wasm.js',str(count),log='wasm_tests').stdout,flush=True)
     from mutations import seeds
-    for i,(tag,before,after) in enumerate(seeds):
-        assert body.count(before)==1,before
-        (work/'mutant.lsrk').write_text(prefix+body.replace(before,after)+replay({tag:cases[tag]}))
-        result=run(laser,'test','mutant.lsrk',success=False,log='mutation'+str(i))
-        if not result.returncode or 'FAIL test_cl_styles_' not in result.stdout:
-            sys.exit(f'mutation {i} {before!r} not refused by replay: {result.stdout[:600]}')
-    print(len(seeds),'mutations refused',flush=True)
+    from faults import exercise
+    witnesses=exercise(work,run,laser,prefix,body,replay,cases,seeds)
+    print(len(witnesses),'mutations refused',flush=True)
     import platform,shutil
     def pin(file,key):
         if 'KPORT' in os.environ:
@@ -199,6 +195,7 @@ if __name__=='__main__':
                     approved=approved,residual=total-approved),
                   rung2=dict(commands=[' '.join(cmd),'rustc -O capture.rs (see capture.py)','./capture','./generate',
                     'laser test test.lsrk','node oracle/wasm.js '+str(count),'laser test mutant.lsrk'],
-                    tests=passed,wasm_tests=count,generated=samples,invalid_utf8=invalid,mutations_refused=len(seeds),
+                    tests=passed,wasm_tests=count,generated=samples,invalid_utf8=invalid,mutations_refused=len(witnesses),
+                    mutation_witnesses=witnesses,
                     vectors={tag:len(v) for tag,v in cases.items()}))
     (src/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

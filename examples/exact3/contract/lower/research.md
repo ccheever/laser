@@ -494,3 +494,10 @@ sources tree the unchanged committed vectors passed all 81 three-arm
 and 81 portable tests locally. The retest used the group's replay,
 parity, Wasm export and Node steps in an isolated target. The fresh
 Rust capture and integration for that group are separate checks.
+
+The 162-file evaluator overlay passed 205 lower tests, 177 origin
+tests, three operand workloads, both origin sessions tests and the
+spelling probe. K executed fold during the default lower suite. The
+first ignored session used seed 1245. The second exercised 200 seeds.
+The subsequent 181-input build approved 9,748 of 16,486 sites. See
+join_eval and join_faces. The repository checks passed on aa1a78cb3.

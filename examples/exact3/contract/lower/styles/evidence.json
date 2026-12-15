@@ -650,7 +650,131 @@
       "type_rows": 288,
       "faces": 1512
     },
-    "generated": "1000000 generated cases per entry, 499968 invalid byte cases, seed 0x112110451081"
+    "generated": "1000000 generated cases per entry, 499968 invalid byte cases, seed 0x112110451081",
+    "mutation_command": "laser test mutant.lsrk using isolated K copies from oracle/faults.py",
+    "mutations_refused": 30,
+    "witnesses": [
+      {
+        "test": "test_cl_styles_seed37_token_boundary",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed38_px_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed39_px_0",
+        "first_input": 48
+      },
+      {
+        "test": "test_cl_styles_seed40_line_width_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed41_token_boundary",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed42_token_boundary",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed43_measure_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed44_type_rows_96",
+        "first_input": 48
+      },
+      {
+        "test": "test_cl_styles_seed45_token_boundary",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed46_type_rows_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed47_type_rows_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed48_type_rows_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed49_faces_boundary",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed50_token_boundary",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed51_tokens_16",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed52_tokens_32",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed53_tokens_16",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed54_tokens_16",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed55_tokens_16",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed226_faces_320",
+        "first_input": 48
+      },
+      {
+        "test": "test_cl_styles_seed227_faces_0",
+        "first_input": 48
+      },
+      {
+        "test": "test_cl_styles_seed228_faces_0",
+        "first_input": 48
+      },
+      {
+        "test": "test_cl_styles_seed229_faces_16",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed230_faces_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed231_faces_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed232_faces_32",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed233_faces_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed234_faces_16",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed235_faces_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed236_faces_0",
+        "first_input": 0
+      }
+    ]
   },
   "named": {
     "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
@@ -667,6 +791,58 @@
     "tests": 67,
     "vectors": {
       "named": 676
-    }
+    },
+    "mutation_command": "laser test mutant.lsrk using isolated K copies from oracle/faults.py",
+    "mutations_refused": 12,
+    "witnesses": [
+      {
+        "test": "test_cl_styles_seed237_named_boundary",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed238_named_boundary",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed239_named_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed240_named_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed241_named_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed242_named_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed243_named_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed244_named_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed245_named_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed246_named_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed247_named_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed248_named_0",
+        "first_input": 0
+      }
+    ]
   }
 }
