@@ -1,15 +1,19 @@
 use crate::session::{ActivePointer, PlaytestSession};
 use crate::types::{PlaytestAdapter, PlaytestError};
-use exact_game_core::{Game, InputEvent, InputKind, Owner, Player, Pointer, PointerPhase, Tick, ViewId};
+use exact_game_core::{
+    Game, InputEvent, InputKind, Owner, Player, Pointer, PointerPhase, Tick, ViewId,
+};
 
 pub(crate) fn flick_error(status: u32) -> PlaytestError {
     use PlaytestError::*;
+    let mut dst = [0; 96];
+    let mut detail = || {
+        let n = pt::pt_flick_detail(status, &mut dst).unwrap();
+        String::from_utf8(dst[..n as usize].to_vec()).unwrap()
+    };
     match status {
-        1 => InvalidScale("tick_hz must be finite and > 0".into()),
-        2 => InvalidJson("specify either steps or duration_ms, not both".into()),
-        3 => InvalidScale("duration_ms must be finite and > 0".into()),
-        4 => InvalidJson("specify either to or velocity_px_s, not both".into()),
-        5 => InvalidJson("flick requires either to ([x, y]) or velocity_px_s ([vx, vy])".into()),
+        1 | 3 => InvalidScale(detail()),
+        2 | 4 | 5 => InvalidJson(detail()),
         6 => NonFiniteInput("flick.velocity_px_s"),
         7 => NonFiniteInput("flick.to"),
         _ => unreachable!(),
@@ -58,7 +62,7 @@ pub(crate) fn plan(
                     dst[1],
                     dst[2..]
                         .chunks_exact(6)
-                        .take(dst[0] as usize)
+                        .take(usize::try_from(dst[0]).expect("capacity overflow"))
                         .map(|r| InputEvent {
                             at: Tick(r[0]),
                             player,
@@ -91,8 +95,18 @@ pub(crate) fn plan(
             )),
             5 => InvalidCoordinate(format!("view_size {size:?} exceeds u32 1/64-pt range")),
             8 => {
-                dst.resize(2 + 6 * dst[0] as usize, 0);
+                dst.resize(
+                    usize::try_from(2 + 6 * dst[0]).expect("capacity overflow"),
+                    0,
+                );
                 continue;
+            }
+            10 => {
+                let cap = steps.saturating_add(if kind == 5 { 2 } else { 1 });
+                if cap > (isize::MAX as u64) / std::mem::size_of::<InputEvent>() as u64 {
+                    panic!("capacity overflow");
+                }
+                InputRefused("gesture exceeds K slice capacity".into())
             }
             _ => unreachable!(),
         });
@@ -100,52 +114,81 @@ pub(crate) fn plan(
 }
 
 impl<G: Game, A: PlaytestAdapter<G>> PlaytestSession<G, A> {
-    fn timed(
+    pub(crate) fn timed(
         &mut self,
         kind: u32,
         player: Player,
         view: ViewId,
-        from: [f32; 2],
-        to: [f32; 2],
+        mut from: [f32; 2],
+        mut to: [f32; 2],
         steps: u64,
         hold: u64,
         release: bool,
-        size: [u32; 2],
-        scale: f32,
+        mut size: [u32; 2],
+        mut scale: f32,
         id: Option<&str>,
-    ) -> Result<(), PlaytestError> {
-        let gid = self.authorize_gesture(player, id)?;
-        let (commit, events) = plan(
-            kind,
-            player,
-            view,
-            from,
-            to,
-            steps,
-            hold,
-            release,
-            size,
-            scale,
-            self.tick(),
-            self.max_step_budget,
-        )?;
-        self.admit_events(events)?;
-        if commit == 0 {
-            self.finish_self_completing_gesture(player, gid);
-        } else {
-            self.pointer_state(
-                player,
-                gid,
-                view,
-                ActivePointer {
-                    pos_px: to,
-                    view_size_px: size,
+        owner: Option<&Owner>,
+        lookup: u32,
+    ) -> Result<[f32; 2], PlaytestError> {
+        let mut previous = 0;
+        let mut reply = Ok(());
+        let mut commit = 0;
+        let mut snap = None;
+        let mut events = vec![];
+        loop {
+            previous = pt::pt_timed(previous, lookup, reply.is_ok(), commit).unwrap();
+            reply = match previous {
+                0 => return Ok(to),
+                1 | 5 => self.authorize_gesture(player, id).map(|_| ()),
+                2 => pt::pt_budget(steps, self.max_step_budget)
+                    .unwrap()
+                    .then_some(())
+                    .ok_or(PlaytestError::BudgetExceeded {
+                        requested: steps,
+                        limit: self.max_step_budget,
+                    }),
+                3 => self.snapshot_looks(view).map(|s| snap = Some(s)),
+                4 => {
+                    let s = snap.as_ref().unwrap();
+                    target(s, owner.unwrap()).map(|point| {
+                        from = point;
+                        to = point;
+                        size = s.view_size_px;
+                        scale = s.view_scale;
+                    })
+                }
+                6 => plan(
+                    kind,
+                    player,
+                    view,
+                    from,
+                    to,
+                    steps,
+                    hold,
+                    release,
+                    size,
                     scale,
-                },
-                PointerPhase::Down,
-            );
+                    self.tick(),
+                    self.max_step_budget,
+                )
+                .map(|pair| (commit, events) = pair),
+                7 => self.admit_events(std::mem::take(&mut events)),
+                8 => Ok(self.finish_self_completing_gesture(player, id)),
+                9 => Ok(self.pointer_state(
+                    player,
+                    id,
+                    view,
+                    ActivePointer {
+                        pos_px: to,
+                        view_size_px: size,
+                        scale,
+                    },
+                    PointerPhase::Down,
+                )),
+                10 => return Err(reply.unwrap_err()),
+                _ => unreachable!(),
+            };
         }
-        Ok(())
     }
     pub fn flick_leased(
         &mut self,
@@ -159,7 +202,8 @@ impl<G: Game, A: PlaytestAdapter<G>> PlaytestSession<G, A> {
         z: f32,
         id: Option<&str>,
     ) -> Result<(), PlaytestError> {
-        self.timed(4, p, v, a, b, n, 0, r, s, z, id)
+        self.timed(4, p, v, a, b, n, 0, r, s, z, id, None, 0)
+            .map(|_| ())
     }
     pub fn detent_drag_leased(
         &mut self,
@@ -174,7 +218,8 @@ impl<G: Game, A: PlaytestAdapter<G>> PlaytestSession<G, A> {
         z: f32,
         id: Option<&str>,
     ) -> Result<(), PlaytestError> {
-        self.timed(5, p, v, a, b, n, h, r, s, z, id)
+        self.timed(5, p, v, a, b, n, h, r, s, z, id, None, 0)
+            .map(|_| ())
     }
     pub fn longpress_leased(
         &mut self,
@@ -187,7 +232,8 @@ impl<G: Game, A: PlaytestAdapter<G>> PlaytestSession<G, A> {
         z: f32,
         id: Option<&str>,
     ) -> Result<(), PlaytestError> {
-        self.timed(6, p, v, a, a, n, 0, r, s, z, id)
+        self.timed(6, p, v, a, a, n, 0, r, s, z, id, None, 0)
+            .map(|_| ())
     }
     pub fn longpress_owner_leased(
         &mut self,
@@ -198,11 +244,21 @@ impl<G: Game, A: PlaytestAdapter<G>> PlaytestSession<G, A> {
         r: bool,
         id: Option<&str>,
     ) -> Result<[f32; 2], PlaytestError> {
-        self.authorize_gesture(p, id)?;
-        let snap = self.snapshot_looks(v)?;
-        let a = target(&snap, owner)?;
-        self.longpress_leased(p, v, a, n, r, snap.view_size_px, snap.view_scale, id)?;
-        Ok(a)
+        self.timed(
+            6,
+            p,
+            v,
+            [0.; 2],
+            [0.; 2],
+            n,
+            0,
+            r,
+            [0; 2],
+            0.,
+            id,
+            Some(owner),
+            1,
+        )
     }
 }
 
@@ -220,6 +276,8 @@ pub(crate) fn target(snap: &crate::LookSnapshot, owner: &Owner) -> Result<[f32; 
         2 => Err(PlaytestError::OwnerOccluded {
             occluders: row.unwrap().occluded_by,
         }),
-        _ => Err(PlaytestError::OwnerNotVisible(format!("{owner:?} clipped empty"))),
+        _ => Err(PlaytestError::OwnerNotVisible(format!(
+            "{owner:?} clipped empty"
+        ))),
     }
 }
