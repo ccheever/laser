@@ -129,6 +129,8 @@ def assemble(work,integrated=True):
         check_trace(out['rung3'])
     if (work/'doc-retry.json').exists():
         out['rung3']['doc_retry']=read('doc-retry')
+    if (work/'storage-retry.json').exists():
+        out['rung3']['storage_retry']=read('storage-retry')
     if 'failure' in whole: out['failure']=whole['failure']
     Path('evidence.json').write_text(json.dumps(out,indent=2)+'\n')
     if 'failure' in out: raise RuntimeError(out['failure'])

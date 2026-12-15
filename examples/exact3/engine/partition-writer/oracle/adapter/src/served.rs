@@ -57,9 +57,9 @@ impl Served {
     ) -> Option<Self> {
         lookups.count();
         let collection =
-            u32::try_from(ffi::pw_collection(app_id.as_bytes(), name.as_bytes()).unwrap()).ok()?;
+            u32::try_from(ffi::pw_collection(app_id.as_bytes(), name.as_bytes()).ok()?).ok()?;
         let mut cursor = [0; 2];
-        let count = schema.sources.len().try_into().unwrap();
+        let count = schema.sources.len().try_into().ok()?;
         let mut action = ffi::pw_find_source(&mut cursor, count, collection, 0, &[], true).unwrap();
         while action == 1 {
             let item = &schema.sources[cursor[0] as usize];
@@ -71,12 +71,15 @@ impl Served {
                 item.collections,
                 false,
             )
-            .unwrap();
+            .ok()?;
         }
         if action == 0 {
             return None;
         }
-        let ranked = schema.collection(collection).ok().and_then(ranked);
+        let ranked = match schema.collection(collection) {
+            Ok(c) => ranked(c)?,
+            Err(_) => None,
+        };
         Some(Self {
             source: cursor[1],
             collection,
@@ -85,7 +88,10 @@ impl Served {
     }
 
     pub(crate) fn ranks(self, rows: &[Row]) -> bool {
-        let slot = self.ranked.map_or(u32::MAX, |slot| slot as u32);
+        let slot = match self.ranked.map(u32::try_from).transpose() {
+            Ok(slot) => slot.unwrap_or(u32::MAX),
+            Err(_) => return false,
+        };
         let mut cursor = [0; 3];
         let count = rows.len() as u64;
         let mut action = ffi::pw_positions(&mut cursor, count, slot, true, false, 0).unwrap();
@@ -244,16 +250,17 @@ impl Served {
     }
 }
 
-fn ranked(c: &Collection<'_>) -> Option<usize> {
+fn ranked(c: &Collection<'_>) -> Option<Option<usize>> {
+    u32::try_from(c.fields.len()).ok()?;
     let fields: Vec<_> = c.fields.iter().map(|f| f.number).collect();
     let slot = ffi::pw_ranked_slot(
-        c.order.len().try_into().unwrap(),
+        c.order.len().try_into().ok()?,
         c.order.first().map_or(0, |p| p.field),
         c.primary,
         &fields,
     )
-    .unwrap();
-    (slot != u32::MAX).then_some(slot as usize)
+    .ok()?;
+    Some((slot != u32::MAX).then_some(slot as usize))
 }
 
 pub(crate) fn port(why: Refusal) -> OriginRefusal {
@@ -282,4 +289,9 @@ pub(crate) fn open_error(why: exact_collection_api::DescriptorError) -> crate::R
         (4, _) => crate::Refused::Partition(OriginRefusal::Descriptor),
         _ => unreachable!(),
     }
+}
+
+#[cfg(test)]
+pub(crate) fn passing(why: &Refusal) -> bool {
+    ffi::pw_passing(crate::failure(why)).unwrap()
 }

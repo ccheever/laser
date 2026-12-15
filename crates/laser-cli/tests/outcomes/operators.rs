@@ -296,3 +296,58 @@ assert.equal(new Uint32Array(e.memory.buffer,p,1)[0],3)
     }
     t.build(ok, true);
 }
+
+// @ref LLP 0041#storage-read-indices — both native arms formerly
+// read element 1 at 1.5, even though Pilot could not execute it.
+#[test]
+fn storage_reads_require_unsigned_offsets() {
+    let t = Trial::new("read-index");
+    for call in [
+        "a[i]",
+        "a.read_u16_le(i)",
+        "xs[i]",
+        "xs.read_u32_le(i)",
+        "xs.take(i).len",
+        "xs.tail(i).len",
+        "b.get(i)",
+        "rows[i].x",
+        "handles.get(i)",
+        "v128_movemask_msb(v128_load_u(xs,i))",
+    ] {
+        let src = format!(
+            "record Row:\n  x:u32\nfn get_one(xs:Slice[u8],i:u32) -> bool:\n  var a:FixedArray[u8,8]=fixed_new()\n  var b:Arena[u8]=arena_new(0)\n  var rows:Arena[Row]=arena_new(0)\n  var handles:Arena[Handle[Row]]=arena_new(0)\n  let item={call}\n  return true\n"
+        );
+        t.write("index.lsrk", &src);
+        t.run(LASER, &["check", "index.lsrk"], true);
+        for ty in ["f64", "u64", "i32", "bool"] {
+            t.write("index.lsrk", &src.replace("i:u32", &format!("i:{ty}")));
+            let log = t.run(LASER, &["check", "index.lsrk"], false);
+            assert!(
+                log.contains("LSR0105")
+                    && log.contains("storage index or extent")
+                    && log.contains(ty),
+                "{call} {log}"
+            );
+        }
+    }
+    let source = "pub fn from_array(i:u8) -> u8:\n  var a:FixedArray[u8,3]=fixed_new()\n  a[1]=71\n  return a[i]\n";
+    t.build(source, true);
+    let bad = source.replace("i:u8", "i:f64");
+    assert!(t.build(&bad, false).contains("LSR0105"));
+    assert!(
+        t.run(
+            LASER,
+            &[
+                "build",
+                "decision.lsrk",
+                "--target=wasm32",
+                "--release",
+                "-o",
+                "index.wasm"
+            ],
+            false
+        )
+        .contains("LSR0105")
+    );
+    t.build(source, true);
+}

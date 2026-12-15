@@ -13,3 +13,12 @@ pending visits. A field layout chooses spelling, optional omission,
 nesting and formatting. Base snapshot 006 supplies binary64 display.
 The Rust adapter still spells property Expr debug strings. Tests that
 hit the driver will not establish ownership of that arm.
+
+Resolution indexes uses by the definition arm. It emits a flat view per
+mount and borrows code and name ranges from the input. K uses a caller
+stack in place of recursion. Constant evaluation reuses exact-core-eval's
+instruction reader, lowering, value encoding, decimal and expression
+operations. The join selects ce_frame and CE_WORDS from the unchanged
+vendored lib. The local scope charges calls and selects caller prefixes.
+Lean approved 1,323 of 2,369 sites in this joined build. Value and use
+order still need an independent oracle.

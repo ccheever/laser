@@ -74,13 +74,16 @@ def build(src):
 
 def main():
     global stage
-    paths = sorted(Path('.').glob('*.lsrk'))
-    text = '\n'.join(p.read_text() for p in paths)
+    from stage import stage_k
+    text = stage_k(work)
     src = work/'pages.lsrk'
     src.write_text(text)
     stage['sha256'] = hashlib.sha256(text.encode()).hexdigest()
     if mode!='replay':
         build(src)
+    if mode=='build':
+        Path(work/'build.json').write_text(json.dumps(result))
+        return
     stage = result['rung2'] = dict(commands=[])
     if mode not in ['k','replay']:
         stock()
@@ -94,7 +97,11 @@ def main():
             print('fragment roots: Rust ns, K ns, checksum')
             print(*rows,sep='\n')
             return
-    tests = cases()
+    import fragments
+    if mode not in ['k','replay']:
+        fragments.harvest(work,run,mode)
+    tests = '\n'.join([cases(),fragments.vectors(literal),Path('oracle/private.lsrk').read_text()])
+    stage['fragments']=len(Path('oracle/fragment.tsv').read_text().splitlines())
     replay = work/'replay.lsrk'
     replay.write_text(text+'\n'+tests)
     info = json.loads(run(laser,'test',replay,'--json'))
@@ -104,7 +111,7 @@ def main():
     if mode=='replay':
         return
     stage['refused'] = []
-    for before,after in [('i==0','i==1')]:
+    for before,after in [('if i==0: return false','if i==1: return false')]:
         assert before in text
         replay.write_text(text.replace(before,after,1)+'\n'+tests)
         bad = json.loads(run(laser,'test',replay,'--json',fail=True))
