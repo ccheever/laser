@@ -58,13 +58,27 @@ publish data. A returned refusal retains its field and numeric details.
 
 ## Running the checks
 
-From this directory, with the pinned lane checkout available, run
-`./check.sh` for differential and integration evidence, `./check.sh bench`
-for the scratch workload or `./check.sh extended` for those correctness
-checks plus both complete downstream test commands and the ignored query and layout checks. The script sources
-the lane environment. It uses Cargo offline with its lockfile, builds
-under the lane scratch directory, and writes the vectors, hashes and
-evidence here. Do not run these commands concurrently in one lane.
+Use the pinned environment. In a lane, source its lane-env.sh before
+running the script. Elsewhere set RUST_TREE to the Exact3 root and
+provide LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR and CARGO_TARGET_DIR.
+LASER_PIN can supply the compiler revision. Without a revision file or
+an explicit pin the script records the executable hash. The default
+scratch directory is physics-core-check under CARGO_TARGET_DIR.
+PC_SCRATCH can select another dedicated scratch directory. Use a fresh
+one when changing Rust pins. Cargo runs offline and locked. Commands
+sharing a scratch directory or this evidence directory must run in series.
+
+* `./check.sh` runs the differential suite, mutation checks and integration
+  with the unmodified core and selected dependent tests.
+* `./check.sh bench` measures the scratch-charge workload in alternating
+  order with the same checksum on each pair.
+* `./check.sh extended` adds the full default 2D and 3D suites, ignored
+  query, layout, load, energy, thin contact and phase cases, reduced and
+  prescribed sweeps, fixture printing, release allocation tests and a
+  seeded skipped solver pass per dimension under physics_profile.
+  See [full results](oracle/extended.json), [solver laws](oracle/supplement.json)
+  and [extra fixtures](oracle/fixtures.json). These groups overlap the
+  default gate. Do not add their counts.
 
 The extended mode returns Cargo's nonzero status on a reference failure
 even when the adapter reproduces it exactly. See
@@ -108,18 +122,18 @@ The adapter is the executable specification of the Rust projections.
 | `pc_tier_boundary`, `pc_read_saved`, `pc_save` | K orders boundary actions and preflights both ID lists before writing. Rust supplies world lookups, clones, callbacks and backing storage. |
 | `pc_impacts`, `pc_contacts`, `pc_observation` | K validates, orders and merges packed events, diffs sorted keys and selects publication. Rust retains map roots, Data wrappers and resource writes. |
 | `pc_cold_begin`, `pc_cold_step` | PcCold carries remaining credit and requests low lookup, candidate lookup, seek or a final probe. The driver returns the query result and publishes one key when emit is set. Generic joint handlers and change enumeration still use Rust. |
-| `pc_convex`, `pc_request_new`, `pc_request_against`, `pc_retain` | K computes hull sizes, features, bounds and rank. Query tags 0–5 follow the enum order. The host provides shape resolution, heap buffers and bounded Vec insertion at the K-selected index. |
+| `pc_convex`, `pc_request_new`, `pc_request_against`, `pc_retain` | K computes hull sizes, features, bounds and rank. Query tags 0–5 follow the enum order. The build evaluates pc_query_filter_all once for the Rust associated constant. The host provides shape resolution, heap buffers and bounded Vec insertion at the K-selected index. |
 | `pc_same_pose`, `pc_same_input`, `pc_pushes`, `pc_query_visit` | The adapter reads the private tier rows. K compares saved values, selects movers, orders pushes and filters candidates. World mutation, geometry construction and index traversal are Rust. |
 | `pc_straight_advance`, `pc_turn_step`, `pc_end_step` | K controls clocks, rounding and subdivision. Rust supplies placements, authored supports and separating axes. The dimension-specific drift and flight storage are external. |
 | `pc_clamp_pair`, `pc_held_component`, `pc_project` | K selects the two-body update or projection, visits held components and solves the binding planes. The host resolves carriers and lends temporary arrays. `pc_projection_words` gives a dense upper bound. |
-| `pc_profile_record`, `pc_profile_relax`, `pc_accounted` | K owns the sorted phase map, histograms, two-word time sums and pile checks. Rust samples Instant, backs the buffers and formats the report. |
+| `pc_profile_record`, `pc_profile_relax`, `pc_accounted` | K owns the sorted phase map, histograms, two-word time sums and the first failed pile check in substep order. Rust samples Instant, backs the buffers and formats the report. |
 
 ## Scaffolding
 
-Line counts include blank lines. The collector and smoke test use 852
-Rust lines. The adapter has 428 Rust lines and 630 Python generator
-lines. The build, capture and evidence scripts add 450 Python lines,
-478 K replay helper lines, eight JavaScript lines and six shell lines.
+Line counts include blank lines. The collectors, constant exporter and smoke test use 871
+Rust lines. The adapter has 437 Rust lines and 630 Python generator
+lines. The build, capture and evidence scripts add 548 Python lines,
+483 K replay helper lines, eight JavaScript lines and 13 shell lines.
 Generated vectors, the generated ABI, temporary overlay sources, test
 logs and vendor files are excluded from these counts and from the
 ported source total.

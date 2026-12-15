@@ -145,8 +145,7 @@ The 301 comparisons also cover near-parallel planes, the full positive
 binary32 inverse-mass range, support states, clocks and closing faces.
 Projection uses dense scratch sized for all planes, which can require
 more memory than Rust's incremental active set. No performance parity
-is claimed. Query filter and leaf choices are integrated but graded
-conservatively pending their own differential evidence.
+is claimed. The final vectors also exercise query filter and leaf choices.
 
 ### Saved rows and authoring
 Thirty-three layouts use raw scalar leaf words in declaration order.
@@ -158,8 +157,7 @@ contract. Pose comparison uses numeric equality and canonical signs. The
 primitive collider stand-in follows collide's sphere, capsule and half-box
 variants and defaults (layer 1, touches all). The vendored collide K has
 placement math and filters but no typed Collider constructor. The shared
-identical-write tests execute in both tiers. The profile, manifests and
-remaining cold traversal are separate steps.
+identical-write tests execute in both tiers. The following section describes the profile, manifests and cold traversal.
 
 ### Registration, profiles and cold traversal
 K emits and validates the shared, dimension and rolling list commands
@@ -216,5 +214,5 @@ total ordering, checked arithmetic, packed cursor actions, dense binding
 storage layout and a sorted profile directory. The original stable
 mappings and typed resource identities require game/core. Some host
 types and collections persist between calls, so their rows stay partial.
-The hand-written K implementation has 3,086 lines excluding vendor
+The hand-written K implementation has 3,091 lines excluding vendor
 and replay scaffolding. The adapter and collector sizes are in README.

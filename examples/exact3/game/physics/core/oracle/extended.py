@@ -2,7 +2,7 @@
 import json,os,re,subprocess,sys
 from pathlib import Path
 s=Path(os.environ['S'])
-original=Path(os.environ['LANE_ROOT'])/'rust'
+original=Path(os.environ['RUST_TREE'])
 def summary(log):
     results=re.findall(r'test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored;',log)
     outcomes=sorted(re.findall(r'^test (.+?) \.\.\. (ok|FAILED|ignored)',log,re.M))

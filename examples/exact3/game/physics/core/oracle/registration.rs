@@ -10,7 +10,7 @@ macro_rules! emit{
             let class=if stringify!($class)=="engine_saved"{512}else{0};
             let values=vec![$(row(stringify!($col))+class,)*$({
                 let n=row(stringify!($res));
-                let paged=include_str!(concat!(env!("LANE_ROOT"),"/rust/game/physics/core/src/registration.rs")).contains(&format!(".paged::<{}>()",stringify!($res)));
+                let paged=include_str!(concat!(env!("RUST_TREE"),"/game/physics/core/src/registration.rs")).contains(&format!(".paged::<{}>()",stringify!($res)));
                 n+class+256+1024*u32::from(paged)
             },)*];
             println!("pc_list_test(group: {i}, expected: b\"{}\")",super::bytes(&values));
