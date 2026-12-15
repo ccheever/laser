@@ -11,3 +11,9 @@ transport/protocol.lsrk	61	1	==	!=	refused	1	if job[0]==1:
 transport/protocol.lsrk	62	1	==	!=	refused	1	if reply[1]==0: return xtc_http_length(header:,limit:,edit job:)
 transport/protocol.lsrk	86	1	tag==11	true	refused	1	if tag==11: return xtc_wire_add(edit dst:,p: 0,s: b"configure an HTTPS origin URL without credentials, query or fragment")
 transport/protocol.lsrk	103	1	tag==9	false	refused	1	if tag==9: return xtc_wire_add(edit dst:,p:,s: b"use an origin with a TLS certificate trusted by this machine")
+transport/read.lsrk	27	1	kind.len==4 and kind.eq_at(0,b"head")	true	refused	1	if kind.len==4 and kind.eq_at(0,b"head"): job[5]=1
+transport/read.lsrk	36	1	==	!=	refused	1	if job[2]==0: job[2]=99
+transport/read.lsrk	40	1	==	!=	refused	1	if op==7:
+transport/read.lsrk	41	1	job[2]==0	true	refused	1	if job[2]==0: job[8]=1
+transport/read.lsrk	45	1	reply[1]!=0	false	refused	1	if reply[1]!=0: return xtc_http_done(edit job:,tag: 1)
+transport/read.lsrk	67	1	tag==2	true	refused	1	if tag==2:

@@ -4,6 +4,10 @@ def lit(value):
 def flag(x):return str(x).lower()
 def check_case(row):
     kind,*args=row
+    if kind=='read':
+        name,absolute,size,limit,exact,tag,text=args
+        path=lit('/obj' if absolute else 'obj')
+        return f'return xtc_read_trial(path: {path},kind: {lit(name)},size: {size},limit: {limit},exact: {flag(exact)},tag: {tag},text: {lit(text)})'
     if kind=='label':
         s,ok=args
         return f'return xtc_release_is_valid_semver_label({lit(s)})=={flag(ok)}'

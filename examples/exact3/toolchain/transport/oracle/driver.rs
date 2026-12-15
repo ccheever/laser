@@ -141,3 +141,97 @@ pub(crate) fn response<R: Read>(
     };
     Err(Refusal::new(code, reason(j[2], limit, label)))
 }
+
+pub(crate) fn read_object(
+    path: &std::path::Path,
+    limit: u64,
+    exact: bool,
+    kind: &str,
+    code: &'static str,
+    open: impl FnOnce(bool, &'static str) -> Result<(std::fs::File, std::fs::Metadata)>,
+) -> Result<Vec<u8>> {
+    use std::os::unix::ffi::OsStrExt;
+    let mut request = Some(open);
+    let mut handle = None;
+    let mut out = vec![];
+    let mut j = [0; 9];
+    let mut r = [0; 3];
+    let mut action = 0;
+    let mut failure = None;
+    let mut os = String::new();
+    let mut invalid = code;
+    loop {
+        let op = xtc::xtc_release_read_step(
+            action,
+            path.as_os_str().as_bytes(),
+            kind.as_bytes(),
+            limit,
+            exact,
+            &mut j,
+            &r,
+        )
+        .unwrap();
+        r = [j[1], 0, 0];
+        action = 1;
+        match op {
+            0 => break,
+            1 | 2 => {
+                invalid = [code, "toolchain.head-invalid"][j[5] as usize];
+                match request.take().unwrap()(op == 1, invalid) {
+                    Ok((f, m)) => {
+                        handle = Some(f);
+                        r[2] = m.len()
+                    }
+                    Err(e) => {
+                        failure = Some(e);
+                        r[1] = 1;
+                    }
+                }
+            }
+            3 => out.clear(),
+            4 => {
+                let at = usize::try_from(j[4]).unwrap();
+                out.resize(at + j[7] as usize, 0);
+                match handle.as_mut().unwrap().read(&mut out[at..]) {
+                    Ok(n) => r[2] = n as u64,
+                    Err(e) => {
+                        r[1] = if e.kind() == ErrorKind::Interrupted {
+                            2
+                        } else {
+                            1
+                        };
+                        os = e.to_string()
+                    }
+                }
+            }
+            5 => crate::release::observe("read", kind, j[4] as usize),
+            6 => match handle.as_ref().unwrap().metadata() {
+                Ok(m) => r[2] = m.len(),
+                Err(e) => {
+                    r[1] = 1;
+                    os = e.to_string()
+                }
+            },
+            7 => drop(handle.take().unwrap()),
+            _ => panic!("invalid read request {op}"),
+        }
+    }
+    assert!(handle.is_none());
+    let selected = match j[2] {
+        0 => {
+            assert_eq!(j[8], 1);
+            out.truncate(j[4] as usize);
+            return Ok(out);
+        }
+        1 => return Err(failure.unwrap()),
+        2 => "toolchain.archive-size",
+        3 | 4 => invalid,
+        5 => code,
+        _ => panic!("unexpected read result"),
+    };
+    let mut dst = vec![0; kind.len() + os.len() + 96];
+    let n = xtc::xtc_release_read_reason(j[2], limit, kind.as_bytes(), os.as_bytes(), &mut dst)
+        .unwrap();
+    dst.truncate(n as usize);
+    Err(Refusal::new(selected, String::from_utf8(dst).unwrap()))
+}

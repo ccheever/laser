@@ -24,5 +24,14 @@
  ["job[4]!=job[5]","job[4]==job[5]"],
  ["if reply[1]==2: return xtc_http_done","if reply[1]==1: return xtc_http_done"],
  ["if limit!=0xffffffffffffffff: room+=1","if limit!=0xffffffffffffffff: room+=0"],
- ["if room>8192: room=8192","if room>8192: room=8193"]
+ ["if room>8192: room=8192","if room>8192: room=8193"],
+ ["if kind.len==4 and kind.eq_at","if kind.len==5 and kind.eq_at"],
+ ["if kind.len==11 and kind.eq_at","if kind.len==10 and kind.eq_at"],
+ ["if path.len!=0 and path[0]==47","if path.len!=0 and path[0]!=47"],
+ ["if exact and job[3]!=limit:","if exact and job[3]==limit:"],
+ ["if job[3]>limit:","if job[3]>=limit:"],
+ ["if left>65536: job[7]=65536","if left>65536: job[7]=65537"],
+ ["if op==4 and reply[1]==2:","if op==4 and reply[1]==3:"],
+ ["if reply[2]!=job[3]: return xtc_read_close","if reply[2]==job[3]: return xtc_read_close"],
+ ["if job[2]==0: job[8]=1","if job[2]!=0: job[8]=1"]
 ]

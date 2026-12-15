@@ -29,7 +29,7 @@ not accept a partial body.
 
 ## Evidence boundary
 
-155 fixed comparisons and a private protocol suite run in the native
+197 fixed comparisons and a private protocol suite run in the native
 optimized, native sanitizer, Pilot and Wasm builds. The generated check
 runs a million cases each for labels, URLs, timeout settings, two
 release hex decoders, commit names and HTTP response headers. The
@@ -38,3 +38,18 @@ and status, length and successful read branches. The header and byte
 source are modeled. The five request paths come from fetch_tests.rs.
 The live crate suite and its runtime call audit are separate checks.
 The group ledger names the decisions still implemented by Rust.
+
+## Local release objects
+
+The nine-word read job borrows its parent directory and owns the
+returned file. Requests 1 and 2 ask storage for an absolute regular
+file or a confined relative one. Supply the observed size with the
+open result. Request 3 starts an empty destination. Request 4 reads
+at word 4 for at most word 7 bytes. Retry an interrupted read with
+the same offset. Request 5 observes the count except for signing keys.
+Request 6 checks the held file size and request 7 drops the handle.
+The terminal publication flag in word 8 stays zero until close has
+completed. Cancellation before a close still requires that close.
+The host retains OS errors and the public Vec backing. The differential
+checks absolute and relative regular files, empty and multi-chunk
+objects, exact and bounded sizes and the full refusal text.

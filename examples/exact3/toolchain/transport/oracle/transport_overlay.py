@@ -8,6 +8,10 @@ def install_transport(base,replace):
     with (src/'lib.rs').open('a') as f:f.write('\nmod xtc_transport;\n')
     s=(src/'release.rs').read_text()
     for name,body in {
+        'read_object':'''crate::xtc_transport::read_object(path,limit,exact,kind,code,|absolute,invalid|{
+        if absolute{regular(parent,path,code,invalid)}
+        else{open_confined(parent,path,code,invalid)}
+    })''',
         'commit_name':'crate::xtc_transport::name(1,commit)',
         'blob_name':'crate::xtc_transport::name(2,hash).unwrap()',
         'signed_message':'crate::xtc_transport::message(head)',

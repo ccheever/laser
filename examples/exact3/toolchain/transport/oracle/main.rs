@@ -82,6 +82,7 @@ fn response(status: u16, headers: &[Vec<u8>], body: &[u8], limit: u64, emit: boo
     a.is_ok()
 }
 fn fixed() {
+    read_cases();
     for s in [
         "",
         "1",
@@ -267,4 +268,74 @@ fn main() {
     } else {
         fixed()
     }
+}
+
+fn read_cases() {
+    use std::{fs, path::Path};
+    let hash = "1".repeat(64);
+    let dir = Path::new("wire-read");
+    fs::create_dir_all(dir).unwrap();
+    let file = dir.join(release::blob_path(&hash));
+    let absolute = std::path::absolute(&file).unwrap();
+    let root = fs::File::open(dir).unwrap();
+    for size in [0, 1, 8, 65536, 65537, 131073] {
+        let raw = (0..size).map(|i| i as u8).collect::<Vec<_>>();
+        fs::write(&file, &raw).unwrap();
+        for (kind, exact, limit, path) in [
+            ("head", false, 7, &absolute),
+            ("record", false, 0, &file),
+            ("signing key", false, size, &absolute),
+            ("archive", true, size + 1, &file),
+            ("archive", true, size, &file),
+            ("archive", true, 5, &file),
+            ("λ", false, u64::MAX, &file),
+        ] {
+            let stock = if exact {
+                release::read_blob(&root, &hash, Some(limit))
+            } else {
+                release::read(path, limit, kind, "unavailable")
+            };
+            let got =
+                driver::read_object(path, limit, exact, kind, "unavailable", |abs, invalid| {
+                    assert_eq!(abs, path.is_absolute());
+                    assert_eq!(
+                        invalid,
+                        if kind == "head" {
+                            "toolchain.head-invalid"
+                        } else {
+                            "unavailable"
+                        }
+                    );
+                    let f = fs::File::open(path).unwrap();
+                    let m = f.metadata().unwrap();
+                    Ok((f, m))
+                });
+            let a = view(stock);
+            assert_eq!(a, view(got), "kind={kind} size={size} limit={limit}");
+            let (tag, reason) = match a {
+                Ok(v) => {
+                    assert_eq!(v, raw);
+                    (0, String::new())
+                }
+                Err(("toolchain.archive-size", s, None)) => (2, s),
+                Err((_, s, None)) => (3, s),
+                _ => unreachable!(),
+            };
+            println!(
+                "{}",
+                json!([
+                    "read",
+                    kind,
+                    path.is_absolute(),
+                    size,
+                    limit,
+                    exact,
+                    tag,
+                    reason
+                ])
+            );
+        }
+    }
+    fs::remove_file(file).unwrap();
+    fs::remove_dir(dir).unwrap();
 }

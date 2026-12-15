@@ -433,3 +433,15 @@ entry was still xtc_admit_step. The fetch test passed with five URL
 calls, six name calls, six validations and 25 HTTP steps, covering the
 single case in fetch_tests.rs. The negative-control executable caught
 all 45 early returns individually and the all-omitted case.
+
+## Bounded release objects
+
+Forty-two additional native comparisons and fixed replays exercise
+file sizes 0, 1, 8, 65,536, 65,537 and 131,073. The K job checks
+exact-size mismatch before the upper bound, skips work-count tracing
+for signing keys and rechecks held metadata only after a full read.
+The private suite injects early EOF, a changed file, an interrupted
+read, stale tickets, errors, cancellation and closing with an existing
+refusal. A sampled close cancellation survived until the suite canceled
+that request explicitly on both the success and failure paths.
+All 18 transport samples and 35 targeted edits now fail checks.

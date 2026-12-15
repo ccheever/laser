@@ -67,6 +67,8 @@ fn xtc_http_fault(kind: u64) -> bool:
 
 pub fn test_xtc_transport_private() -> bool:
 	facets no_gc, fuel
+	for i in 1..<10:
+		if not xtc_read_fault(fault: i): return false
 	var msg: FixedArray[u8, 120]=fixed_new()
 	let tls=b"data: use an origin with a TLS certificate trusted by this machine"
 	let n=xtc_http_reason(tag: 9,limit: 8,label: b"data",edit dst: msg.as_mut_slice())
@@ -84,3 +86,93 @@ pub fn test_xtc_transport_private() -> bool:
 	if xtc_transport_name(kind: 4,value: b"1",edit dst: dst.as_mut_slice())!=0: return false
 	if xtc_transport_name(kind: 6,value: b"F",edit dst: dst.as_mut_slice())!=0: return false
 	return xtc_transport_timeout(present: true,value: b"\xff")==0
+
+fn xtc_read_trial(path, kind: Slice[u8], size, limit: u64, exact: bool, tag: u64, text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64, 9]=fixed_new()
+	var r: FixedArray[u64, 3]=fixed_new()
+	var action: u32=0
+	var observed=false
+	var closed=false
+	var stat=false
+	var actual: u64=0
+	for tick in 0..<16:
+		let op=xtc_release_read_step(action:,path:,kind:,limit:,exact:,edit job: j.as_mut_slice(),reply: r.as_slice())
+		if op==0:
+			if j[2]!=tag or not closed: return false
+			if tag==0: return actual==size and stat and observed==(kind.len!=11) and j[8]==1
+			if stat or observed or actual!=0 or j[8]!=0: return false
+			var dst: FixedArray[u8, 128]=fixed_new()
+			dst[text.len]=211
+			let length=xtc_release_read_reason(tag:,limit:,kind:,error: b"",edit dst: dst.as_mut_slice().take_mut(text.len))
+			return xtc_wire_check(actual: dst.as_slice(),expected: text,length:)
+		if closed or op==255: return false
+		action=1
+		r[0]=j[1]
+		r[2]=0
+		if op<=2:
+			if tick!=0 or (path[0]==47)!=(op==1) or (kind.len==4)!=(j[5]==1): return false
+			r[2]=size
+		else if op==4:
+			if j[4]!=actual or j[7]==0 or j[7]>65536 or actual+j[7]>size: return false
+			r[2]=j[7]
+			actual+=r[2]
+		else if op==5:
+			if observed or j[4]!=size or stat: return false
+			observed=true
+		else if op==6:
+			if stat: return false
+			stat=true
+			r[2]=size
+		else if op==7: closed=true
+		else if op!=3: return false
+	return false
+
+fn xtc_read_fault(fault: u32) -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64, 9]=fixed_new()
+	var r: FixedArray[u64, 3]=fixed_new()
+	var action: u32=0
+	var released=false
+	var traced=false
+	var retried=false
+	var closing=false
+	for i in 0..<16:
+		let op=xtc_release_read_step(action:,path: b"f",kind: b"head",limit: 8,exact: false,edit job: j.as_mut_slice(),reply: r.as_slice())
+		if op==0:
+			if fault==1: return not released and j[2]==1
+			if not released or j[8]!=0: return false
+			if fault==2 or fault==3 or fault==8: return j[2]==4 and traced
+			if fault==4 or fault==5: return j[2]==5
+			return j[2]==99
+		if fault==7 and i==1: return op==255 and j[1]==1
+		if op==255 or released: return false
+		action=1
+		r[0]=j[1]
+		r[1]=0
+		r[2]=0
+		if op==2:
+			r[2]=8
+			if fault==1: r[1]=1
+			if fault==7: r[0]=0
+		else if op==4:
+			if fault==6: action=2
+			else if not retried:
+				r[1]=2
+				retried=true
+			else if fault==4: r[1]=1
+			else if j[4]==0: r[2]=3
+			else if fault!=2: r[2]=5
+		else if op==5: traced=true
+		else if op==6:
+			if fault==2: return false
+			r[2]=9
+			if fault==9: r[2]=8
+			if fault==5: r[1]=1
+		else if op==7:
+			if fault>=8 and not closing:
+				closing=true
+				action=2
+			else: released=true
+		else if op!=3: return false
+	return false
