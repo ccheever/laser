@@ -1,0 +1,14 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+session/web/src/build.rs,61,build,untouched,0,,Interface only
+session/web/src/build_tests.rs,38,test,untouched,0,,Interface only
+session/web/src/lib.rs,1368,src,untouched,0,,Interface only
+session/web/src/lookup_tests.rs,47,test,untouched,0,,Interface only
+session/web/src/undo.rs,138,src,untouched,0,,Interface only
+session/web/tests/cli.rs,666,test,untouched,0,,Interface only
+session/web/tests/conformance.rs,159,test,untouched,0,,Interface only
+session/web/tests/support/carrier.rs,1057,test,untouched,0,,Interface only
+session/web/tests/support/inspection.rs,444,test,untouched,0,,Interface only
+session/web/tests/support/replies.rs,312,test,untouched,0,,Interface only
+session/web/tests/support/tokens.rs,430,test,untouched,0,,Interface only
+session/web/tests/support/transactions.rs,1397,test,untouched,0,,Interface only
+session/web/tests/support/unrouted.rs,218,test,untouched,0,,Interface only
