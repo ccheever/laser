@@ -103,6 +103,11 @@ def write_limits(lit):
         lines.extend([f'omit[0]={omitted}',f'entries[1]={kind}'])
         lines.append(f'let w{i}=gc_saves_write(logic: 0, content: 0, hz: 1, tick: 0, seed: 1, args_shape: b"", args: b"", sealed: b"", allocator: b"", columns: {columns}, entries: entries.as_slice(), shapes: {lit(word(0))}, values: {lit(values)}, omit: omit.as_slice(), compress: false, content_bytes: false, migrating: false, input: b"", messages: b"", cues: b"", digest: 0, caps: b"", edit tags: tags.as_mut_slice(), edit dst: dst.as_mut_slice())')
         lines.append(f'if w{i}.status!={want}: return false')
+        if want==0:
+            # Writer::bool(false) for the omitted resource. The other id
+            # and the column with the same id must keep their own byte.
+            byte=(0,ord('x'),ord('y'))[i]
+            lines.append(f'if w{i}.length!=110 or dst.as_slice().read_u32_le(81)!=1 or dst[85]!={byte}: return false')
     test('omitted_resource',lines)
     lines=['var dst: FixedArray[u8, 16]=fixed_new()']
     for flag,n in [('true',13),('false',4)]:

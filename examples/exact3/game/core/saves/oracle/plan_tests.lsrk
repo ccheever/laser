@@ -131,3 +131,19 @@ pub fn test_gc_saves_half_pair() -> bool:
 	let left=gc_saves_classes(saved: words.as_slice().take(1), registered: words.as_slice(), edit slots: slots.as_mut_slice())
 	let right=gc_saves_classes(saved: words.as_slice(), registered: words.as_slice().take(1), edit slots: slots.as_mut_slice())
 	return left.code==12 and right.code==12
+
+pub fn test_gc_saves_restore_limit() -> bool:
+	// Last valid increment, exhausted counter, and a non-indexed action.
+	for j in 0..<4:
+		var action: u32=2
+		if j==1: action=5
+		if j==2: action=7
+		if j==3: action=8
+		let last=gc_saves_restore(action:, index: 4294967293, ok: true, columns: 4294967295, resources: 4294967295, names: 4294967295, hooks: 4294967295)
+		if last.action!=action or last.index!=4294967294: return false
+		let done=gc_saves_restore(action:, index: 4294967294, ok: true, columns: 4294967295, resources: 4294967295, names: 4294967295, hooks: 4294967295)
+		if done.action!=action+1 or done.index!=0: return false
+		let stop=gc_saves_restore(action:, index: 4294967295, ok: true, columns: 1, resources: 0, names: 0, hooks: 0)
+		if stop.action!=10 or stop.index!=4294967295: return false
+	let start=gc_saves_restore(action: 0, index: 4294967295, ok: true, columns: 1, resources: 0, names: 0, hooks: 0)
+	return start.action==1 and start.index==0
