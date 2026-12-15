@@ -72,7 +72,8 @@ price conflicts now use the same command grouping as the path sweep.
 The command parser checks assignments, Cargo and Bun arguments
 and requests file validation. The budget warnings use shared decimal
 and Unicode data. K decides game step checks, blocking row selection
-and ordered refusals. Product checks use an artifacts check-key presence flag.
+and ordered refusals. The chain walker orders the covered path
+checks. Product checks use an artifacts check-key presence flag.
 Discovery, selection and the rest of the report remain in progress.
 The two stock failures in units/oracle/stock-failures.log are present
 before K. They are separate from group integration failures.
