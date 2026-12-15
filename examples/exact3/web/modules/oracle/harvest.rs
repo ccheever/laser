@@ -8,7 +8,7 @@ use url::Url;
 
 struct Delivery { messages: BTreeMap<String, Value> }
 struct Worlds { bundles: BTreeMap<String, Delivery> }
-struct Facts { worlds: Worlds }
+struct Facts { worlds: Worlds, list_maximum:std::cell::Cell<bool> }
 struct Plan { facts: Facts, plan: exact_plan::Plan }
 impl std::ops::Deref for Plan {
     type Target = exact_plan::Plan;
@@ -20,6 +20,14 @@ mod resource {
 }
 mod message;
 include!("origin.rs");
+use resource::quote;
+include!("shape.rs");
+include!("zero.rs");
+include!("decode.rs");
+mod list_maximum {
+    use super::{Plan,TypesId};
+    include!("limit.rs");
+}
 include!("select.rs");
 
 fn program(doc: &Value) -> Plan {
@@ -41,7 +49,15 @@ fn program(doc: &Value) -> Plan {
     ] {
         plan.types.push(TypesRow { kind, elem:elem.map(TypesId), fields:FieldsRange{start,len}, name:StrId(0) });
     }
-    Plan{facts:Facts{worlds:Worlds{bundles}},plan}
+    plan.types.push(TypesRow{kind:Record,elem:None,fields:FieldsRange{start:5,len:2},name:StrId(0)});
+    plan.types.push(TypesRow{kind:String,elem:None,fields:FieldsRange{start:0,len:2},name:StrId(0)});
+    for (name,ty) in [("items",7),("unit",3)] {
+        let index=plan.strings.len();
+        plan.strings.push(name);
+        plan.fields.push(FieldsRow{name:StrId(index as u32),ty:TypesId(ty)});
+    }
+    plan.list_maxima=(0..plan.types.len()).map(|i|exact_plan::ListMaximaRow{maximum:if i==7 {3} else {0}}).collect();
+    Plan{facts:Facts{worlds:Worlds{bundles},list_maximum:std::cell::Cell::new(false)},plan}
 }
 
 fn send(args: Vec<String>, doc: Value) {
@@ -52,9 +68,20 @@ fn send(args: Vec<String>, doc: Value) {
 
 fn main() {
     let plan=program(&json!({}));
-    let types:Vec<u32>=plan.types.iter().flat_map(|r| [r.kind as u32,r.elem.map_or(u32::MAX, |e|e.0),r.fields.start,r.fields.len,0]).collect();
+    let types:Vec<u32>=plan.types.iter().enumerate().flat_map(|(i,r)| [r.kind as u32,r.elem.map_or(u32::MAX, |e|e.0),r.fields.start,r.fields.len,plan.list_maxima[i].maximum]).collect();
     let fields:Vec<_>=plan.fields.iter().map(|f| (plan.str(f.name),f.ty.0)).collect();
     println!("{}",json!({"op":"types","types":types,"fields":fields}));
+    for params in [vec![], vec![0,1,2,3,4,5],vec![6,7,8,9,12,13,16,17],vec![10],vec![11]] {
+        let schema=params.iter().map(|&ty|shape(&plan,TypesId(ty),0)).collect::<Result<Vec<_>,_>>();
+        println!("{}",json!({"op":"schema","params":params,"answer":schema.ok().map(|v|json!(v).to_string())}));
+    }
+    for id in [6,8,12,14,15,16] {
+        plan.facts.list_maximum.set(false);
+        let zero=zero_value(&plan,TypesId(id),0).unwrap();
+        let decode=surface_decode(&plan,TypesId(id),"v","hud",0).unwrap();
+        let answer=format!("{{world:{},value:{zero},zero:()=>{zero},decode:v=>{decode},pending:false,failed:false,failure:null,active:null,gate:()=>false}}",quote("world"));
+        println!("{}",json!({"op":"surface","id":id,"answer":answer,"bounded":plan.facts.list_maximum.get()}));
+    }
     let row=json!({"record":[["nested",{"option":"U64"}],["label",{"str":3}],["x","I16"]]});
     let data = |id:&str| vec!["\"w\"".into(),"\"go\"".into(),"make(x)".into(),id.to_string()];
     for (ty,shape) in [
@@ -68,7 +95,7 @@ fn main() {
         (9,json!(null)),(10,json!(0)),(11,json!({"seq":"U8"})),(11,json!("Str")),
         (12,json!({"record":[]})),(13,json!({"seq":{"seq":"U16"}})),
         (14,json!({"record":[["y","U8"]]})), (14,json!({"record":[["x"]]})),
-        (15,json!({"record":[["label","Bool"]]})),(16,json!("U8"))
+        (15,json!({"record":[["label","Bool"]]})),(99,json!("U8"))
     ] {
         send(data(&ty.to_string()),json!({"w":{"go":shape}}));
     }

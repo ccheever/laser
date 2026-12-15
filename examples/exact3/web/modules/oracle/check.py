@@ -76,7 +76,7 @@ def main():
         print(samples)
         P('baseline.csv').write_text(samples)
         return
-    tests='\n'.join([*replay(),*vectors.replay()])
+    tests='\n'.join([*replay(),*vectors.replay(),P('oracle/private.lsrk').read_text()])
     path=tmp/'replay.lsrk'
     path.write_text(body+'\n'+tests)
     result=json.loads(run(laser,'test',path,'--json'))
@@ -90,11 +90,15 @@ def main():
         log=run(laser,'build',src,'--release','--lean',*opts)
         a,t=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
         stats['rung1'][target]=dict(approved=a,residual=t-a)
+    wasm=tmp/'replay.wasm'
+    run(laser,'build',path,'--release','--lean','--target=wasm32','-o',wasm)
+    stats['rung2']['wasm32']=json.loads(run('node','oracle/wasm.mjs',wasm,str(result['passed'])))
     if mode=='k': return
+    path=tmp/'fault.lsrk'
     path.write_text(body.replace('worldDestroyAll();','worldDestroy();')+'\n'+tests)
     fault=json.loads(run(laser,'test',path,'--json',reject=True))
     assert fault['failed'] and not fault['ok']
     stats['rung2']['refused']=['omit All in destroy']
     P('evidence.json').write_text(json.dumps(stats,indent=2)+'\n')
 
-main()
+if __name__=='__main__': main()

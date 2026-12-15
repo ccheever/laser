@@ -7,7 +7,7 @@ from pathlib import Path
 def harvest(run, tmp, save):
     root=Path(os.environ["RUST_TREE"])
     src=root/"web/src"
-    for filename, func, name in [("preview","url_origin","origin"),("resource","quote","quote"),("routes","select_template","select")]:
+    for filename, func, name in [("modules/local","shape","shape"),("world","zero_value","zero"),("world","surface_decode","decode"),("list_maximum","limit","limit"),("preview","url_origin","origin"),("resource","quote","quote"),("routes","select_template","select")]:
         text=(src/(filename+".rs")).read_text()
         start=text.index("fn "+func+"(")
         start=text.rfind("\n",0,start)+1
@@ -51,6 +51,7 @@ def replay():
         r=json.loads(line)
         op=r['op']
         if op=='types':
+            layout=r
             names=''.join(n for n,t in r['fields'])
             lengths=[len(n.encode()) for n,t in r['fields']]
             yield 'fn web_modules_message_case(argc: u32, surface, topic, value, id, request, doc, expected: Slice[u8], ok: bool) -> bool:\n\tfacets fuel'
@@ -70,6 +71,21 @@ def replay():
             values=', '.join(k+': '+literal(x) for k,x in zip(('surface','topic','value','id','request'),args+['']*5))
             yield f'\treturn web_modules_message_case(argc: {len(args)}, {values}, doc: {literal(r["doc"])}, expected: {literal(answer)}, ok: {str(r["ok"]).lower()})\n'
             continue
+        if op in ('schema','surface'):
+            yield from array('types',layout['types'])
+            yield from array('fields',[t for n,t in layout['fields']])
+            yield from array('ends',[sum(lengths[:j+1]) for j in range(len(lengths))])
+            rows=f'types: types.as_slice(), fields: fields.as_slice(), names: {literal(names)}, ends: ends.as_slice(), '
+            if op=='schema':
+                yield from array('params',r['params'])
+                call=f'web_modules_local_schema(params: params.as_slice().take({len(r["params"])}), '+rows
+                if answer is None:
+                    yield '\tvar buf: FixedArray[u8, 128]=fixed_new()'
+                    yield '\treturn '+call+'edit dst: buf.as_mut_slice())== '+('-6' if r['params']==[10] else '-7')+'\n'
+                    continue
+            else:
+                yield '\tvar path: FixedArray[u8, 64]=fixed_new()\n\tvar flags: FixedArray[u8, 1]=fixed_new()'
+                call=f'web_world_resource_row(named: 1, present: 1, metrics: 0, valid: 1, name: b"world", resource: b"hud", root: {r["id"]}, '+rows+'edit path: path.as_mut_slice(), edit flags: flags.as_mut_slice(), '
         if op=='origin':
             call=f'web_preview_origin(source: {literal(r["source"])}, '
             if answer is None:
@@ -96,6 +112,8 @@ def replay():
         else:
             yield f'\tvar buf: FixedArray[u8, {n}]=fixed_new()'
         yield '\tlet n='+call+'edit dst: buf.as_mut_slice())'
+        if op=='surface':
+            yield f'\tif flags[0]!={int(r["bounded"])}: return false'
         if op=='digest':
             yield '\tif bounds[3]!=3 or order[0]!=2 or order[1]!=1 or order[2]!=0: return false'
         yield f'\treturn n=={n} and buf.as_slice().eq_at(0,{literal(answer)})\n'

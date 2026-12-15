@@ -28,7 +28,7 @@ def install(work,root):
     s=splice(s,'/// Cold HTML canvas','/// Live view children','')
     s=splice(s,'/// Default positional value','pub(crate) fn runtime(',adapter('resource')+'\n')
     s=s.replace('!self.names.is_empty()', 'crate::kw::k::web_world_enabled(self.names.len().try_into().unwrap()).unwrap()')
-    write('world.rs',s)
+    write('world.rs',s.replace('ResourcesRow, TypeKind, TypesId','ResourcesRow'))
     s=splice(read('modules.rs'),'pub(crate) fn runtime(','pub(crate) fn native_view_tag',adapter('modules')+'\n')
     s=splice(s,'        let mut runtime =','        if needs_auth_callback {','''        let runtime=crate::kw::text("host",|dst|crate::kw::k::web_modules_host(local.into(),dst));
         assets.insert("exact-modules.mjs".into(),runtime.into_bytes());
@@ -46,7 +46,7 @@ def install(work,root):
         initial.as_bytes(),gate.as_bytes(),call.as_bytes(),decode.as_bytes(),name.as_bytes(),dst)))
 }
 '''+adapter('handler')
-    write('modules/local.rs',local)
+    write('modules/local.rs',local.replace('use sha2::{Digest, Sha256};',''))
     s=read('preview.rs')
     write('preview.rs',s[:s.index('    pub fn document_head(')]+adapter('preview')+'}\n')
     for item in ('world.rs','modules.rs'):
@@ -73,8 +73,9 @@ def integrate(work,full):
         trace=work/(key+'.tsv')
         trace.write_text('')
         env['MODULES_TRACE']=str(trace)
+        if base==tree: env['CARGO_TARGET_DIR']=str(work/'linked-target')
         cmd=['cargo','test','--offline','--locked','--no-fail-fast','--manifest-path',str(base/'Cargo.toml'),'-p',package]
-        if not full and package=='exact-static-web':
+        if (not full or key=='stock') and package=='exact-static-web':
             cmd+=['--lib','--test','pinned_modules','--test','products','--test','static_data_pages']
         print(key,cmd,flush=True)
         log=work/(key+'.log')
@@ -86,7 +87,7 @@ def integrate(work,full):
             summary.update(dict(zip(['passed','failed','ignored'],map(int,match))))
         calls=Counter(line.split('\t')[-1] for line in trace.read_text().splitlines())
         tests=sorted(set(line.split('\t')[0] for line in trace.read_text().splitlines()))
-        result=dict(command=' '.join(cmd).replace(str(work),'$TMPDIR').replace(str(root),'$RUST_TREE'),
+        result=dict(target_dir='$TMPDIR/linked-target' if base==tree else '$CARGO_TARGET_DIR',command=' '.join(cmd).replace(str(work),'$TMPDIR').replace(str(root),'$RUST_TREE'),
                     exit=status,counts=dict(summary),calls=dict(calls),test_threads=tests)
         if status:
             parts=re.split(r'(?=^ +Running .+\.rs \()',text,flags=re.M)
