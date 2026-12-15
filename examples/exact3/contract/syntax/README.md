@@ -12,7 +12,7 @@ Shipping Rust still owns the integrated path. The differential program in
 All files join into one K module. The Rust modules in the table map to
 source groups. Re-exports share their definition. Read public fields
 in declaration order with the same spelling, adding a trailing underscore
-for K keywords. Tuple positions become `arg0`, `arg1` and so on. In an
+for K and C keywords. Tuple positions become `arg0`, `arg1` and so on. In an
 enum row the alternatives name the corresponding K sum cases. Each
 payload record adds the case name to the sum type. Raw and cooked tokens
 and errors have dedicated packed representations in the [plan](PLAN.md).
@@ -681,3 +681,19 @@ and alternatives. Associated methods are qualified by receiver.
 | `Expr::operands_mut(self)` | `cs_expr_operands_mut` | cursor |
 | `Expr::scoped_operands_mut(self)` | `cs_expr_scoped_operands_mut` | cursor |
 | `Expr::walk(self)` | `cs_expr_walk` | cursor |
+
+## Reproduction
+
+From a clean lane with its pinned compiler and reference, in Bash run
+
+```bash
+source "$LANE_ROOT/lane-env.sh"
+export TMPDIR="$LANE_ROOT/scratch"
+cd "$LANE_ROOT/rust"
+cargo test --locked --offline -p contract-syntax
+cd "$LANE_ROOT/laser/examples/exact3/contract/syntax"
+bash oracle/check.sh
+```
+
+The check prints its scratch directory first. The seeded negative test
+must fail. Generated ABI files and all build outputs stay in scratch.
