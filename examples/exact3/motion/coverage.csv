@@ -32,9 +32,7 @@ motion/src/lib.rs,76,src,complete,3,join types.lsrk,76-source join with 14 modul
 motion/src/parse.rs,705,src,complete,3,parse.lsrk foundation/word.lsrk transition.lsrk vendor/base/text.lsrk,Declarations and timings including linear stop expansion and diagnostics
 motion/src/path.rs,151,src,complete,3,path.lsrk types.lsrk vendor/num,Arity matching interpolation finiteness and path writing
 motion/src/property.rs,527,src,complete,3,property.lsrk types.lsrk vendor/color,Wire and CSS mapping and value arithmetic. Three const constructors are runtime calls in adapter
-motion/src/spring.rs,363,src,complete,3,spring.lsrk types.lsrk foundation/math.lsrk,"Spring validation, evaluation, rest and lowering with shared libm and caller buffers"
 motion/src/transition.rs,529,src,complete,3,transition.lsrk types.lsrk,Matching validation shortening running samples pending clocks and frame lowering
-motion/src/uikit.rs,374,src,complete,3,uikit.lsrk types.lsrk spring.lsrk,All three resolvers both sampling branches and measured settle behavior
 motion/tests/bounded_motion_1209.rs,38,test,replayed,3,oracle/transition.rs oracle/property.rs,All eight selector inputs and the wire table. Original case integrated
 motion/tests/it/animation.rs,805,test,replayed,3,oracle/animation.rs oracle/players.rs oracle/playback.rs,"All original cases integrated through K engine, playback and hold paths"
 motion/tests/it/cadence.rs,61,test,replayed,3,oracle/players.rs oracle/playback.rs,All original cases integrated through K playback and engine
@@ -56,6 +54,4 @@ motion/tests/it/path.rs,142,test,replayed,3,oracle/path.rs oracle/tracks.rs,"All
 motion/tests/it/played.rs,198,test,replayed,3,oracle/tracks.rs oracle/holds.rs,"All original cases integrated through K engine, playback and hold paths"
 motion/tests/it/presence.rs,239,test,replayed,3,oracle/engine.rs oracle/players.rs oracle/holds.rs,All original cases integrated through K playback and engine
 motion/tests/it/schedule.rs,177,test,replayed,3,oracle/animation.rs oracle/players.rs oracle/playback.rs,All original cases integrated through K playback and engine
-motion/tests/it/spring.rs,465,test,replayed,3,oracle/spring.rs oracle/spring.lsrk oracle/engine.rs,Sampling and frames harvested. Last case exercises K engine spring lowering in integration
 motion/tests/it/transform_hold.rs,462,test,replayed,3,oracle/holds.rs,"All original cases integrated through K engine, playback and hold paths"
-motion/tests/it/uikit.rs,475,test,replayed,3,oracle/uikit.rs oracle/uikit.lsrk,All 14 cases including measured fixture against both integrated K modules

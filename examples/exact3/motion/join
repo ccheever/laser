@@ -40,8 +40,8 @@ foundation/velocity.lsrk
 foundation/word.lsrk
 foundation/easing.lsrk
 foundation/math.lsrk
-spring.lsrk
-uikit.lsrk
+springs/spring.lsrk
+springs/uikit.lsrk
 property.lsrk
 color_css.lsrk
 color.lsrk

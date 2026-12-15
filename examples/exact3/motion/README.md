@@ -923,7 +923,7 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | property.rs | `Value::components` | `motion_value_components` | value holder |
 | property.rs | `Value::Sub::sub` | `motion_value_sub` | value holder |
 | property.rs | `Value::Add::add` | `motion_value_add` | value holder |
-| spring.rs | `spring` | `spring.lsrk` | static |
+| spring.rs | `spring` | `springs/spring.lsrk` | static |
 | spring.rs | `SpringConfig` | `MotionSpringConfig` | spring caller |
 | spring.rs | `SpringConfig.{stiffness, damping, mass}` | `MotionSpringConfig.{stiffness, damping, mass}` | spring caller |
 | spring.rs | `SpringConfig::Default::default` | `motion_spring_config_default` | spring caller |
@@ -991,7 +991,7 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | transition.rs | `Running::end_at` | `motion_running_end_at` | declaration holder |
 | transition.rs | `Running::start_at` | `motion_running_start_at` | declaration holder |
 | transition.rs | `Running::end_time` | `motion_running_end_time` | declaration holder |
-| uikit.rs | `uikit` | `uikit.lsrk` | static |
+| uikit.rs | `uikit` | `springs/uikit.lsrk` | static |
 | uikit.rs | `EPSILON` | `MOTION_UIKIT_EPSILON` | static |
 | uikit.rs | `MIN_DURATION` | `MOTION_UIKIT_MIN_DURATION` | static |
 | uikit.rs | `MAX_END` | `MOTION_UIKIT_MAX_END` | static |
