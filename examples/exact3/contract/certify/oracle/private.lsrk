@@ -215,6 +215,7 @@ pub fn test_cc_output_limits() -> bool:
 	h[2]=65
 	h[3]=66
 	if cc_word(edit d: d.as_mut_slice(), pos: 3, x: 1)!=4294967295: return false
+	if cc_word(edit d: d.as_mut_slice(), pos: 2, x: 1)!=6: return false
 	if cc_text(h: h.as_slice(), edit d: d.as_mut_slice(), pos: 1, a: 1)!=4294967295: return false
 	let n=cc_text(h: h.as_slice(), edit d: d.as_mut_slice(), pos: 0, a: 1)
 	return n==6 and d[4]==65 and d[5]==66
