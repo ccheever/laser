@@ -139,7 +139,7 @@ def shared_checks():
     for driver in sorted((g/'shared').glob('*_test.lsrk')):
         name = driver.stem.removesuffix('_test')
         count = tests(f'shared/{name}.tests')
-        assert text(f'shared/{name}.run') == f'{name} Wasm passed {count} imported tests'
+        assert text(f'shared/{name}.run').splitlines()[0] == f'{name} Wasm passed {count} imported tests'
         targets = {}
         for target, suffix in [('native64', 'native'), ('wasm32', 'build')]:
             match = re.search(r'LEAN (\d+)/(\d+)', text(f'shared/{name}.{suffix}'))
@@ -149,6 +149,13 @@ def shared_checks():
         reports[name] = dict(three_arm=count, wasm=count, lean=targets,
                              sha256=digest(driver), wasm_sha256=digest(f'shared/{name}.wasm'))
     assert reports['look']['three_arm'] >= 5
+    assert reports['arguments']['three_arm'] >= 4
+    reference = digest(g/'oracle/base/arguments.txt')
+    assert reference == digest('arguments-rust.txt') == digest('arguments-k.txt')
+    for fault in ('skip', 'replace'):
+        assert reference != digest(f'arguments-{fault}.txt')
+    assert 'Wasm matched 192 Rust argument observations' in text('shared/arguments.run')
+    reports['arguments'].update(words=192, trace_sha256=reference, refused=['skip', 'replace'])
     manifest = text(g/'shared/join').splitlines()
     for name in manifest:
         assert digest(g/'shared'/name) == digest(Path('shared')/name)

@@ -13,3 +13,19 @@ for (const [, test] of tests) {
   assert.equal(new DataView(k.memory.buffer).getUint8(ret), 1, test)
 }
 console.log(name, 'Wasm passed', tests.length, 'imported tests')
+
+if (name === 'arguments') {
+  const values = readFileSync(new URL('../oracle/base/arguments.txt', import.meta.url), 'utf8')
+    .trim().split(/\s+/).map(BigInt)
+  assert.equal(values.length, 192)
+  for (let offset = 0; offset < values.length; offset += 48) {
+    const view = new DataView(k.memory.buffer)
+    view.setUint32(ret + 8, ret + 16, true)
+    view.setUint32(ret + 12, 48, true)
+    new Uint8Array(k.memory.buffer, ret + 16, 48 * 8).fill(0xff)
+    assert.equal(k.laser_gc_args_trace(values[offset + 1], ret + 8, ret), 0)
+    assert.equal(new DataView(k.memory.buffer).getUint8(ret), 1)
+    assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16, 48)], values.slice(offset, offset + 48))
+  }
+  console.log('Wasm matched', values.length, 'Rust argument observations')
+}

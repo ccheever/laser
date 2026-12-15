@@ -32,3 +32,28 @@ Before publication release only fresh candidates on abort. After commit
 release the old tokens once no reader can observe them. Keep one claim
 for each retained previous value. See [the import tests](shared/look_test.lsrk)
 and [World's Shown producer](world/dense/ordinary.lsrk).
+
+## Decoded game arguments
+
+[shared/arguments.lsrk](shared/arguments.lsrk) holds the argument state
+of one closed game. Its payload is a lossless u64 plus a pause flag.
+Decode and validate before enqueueing. Use separate roots for different
+games and never put a host address in the value word.
+
+| Name | Contract |
+|---|---|
+| `GcQueuedArgs` | `tick, value: u64`, then `paused: bool`. |
+| `GcArgumentState` | `setup, current: GcQueuedArgs`, then `count, limit: u32`. The first count rows are live. |
+| `GcArgumentPreview` | `due: u32`, then `paused, folded: bool`. |
+| `gc_args_new(value, paused, limit)` | Initialize both setup and current. Pair the returned header with an empty `Arena[GcQueuedArgs]`. |
+| `gc_args_insert(edit state, edit rows, now, tick, value, paused)` | Return the stable insertion rank among arguments only. Past tick, full queue or allocation refusal returns u32 maximum and leaves the queue unchanged. |
+| `gc_args_at(state, edit rows, index, edit result)` | Copy one live row. A missing index returns false and leaves result intact. |
+| `gc_args_preview(state, edit rows, now, folded)` | Inspect all due entries. The last flag determines pause. Any intervening pause latches folded. |
+| `gc_args_admit(edit state, edit rows, now, due)` | Require an unpaused tick and the exact number of due argument events. Transfer the final value and compact the suffix once. |
+| `gc_args_copy(source, edit rows, edit target, edit spare)` | Copy to a distinct root. Keep the destination limit. A refusal may reserve spare capacity but preserves live values and the header. |
+
+Keep `count <= rows.len` and `count <= limit`. The arena can retain
+unused slots. Read only the live prefix. The caller owns the game clock
+and coordinates input and argument publication. The module supplies
+decoded storage. Codecs, wire evolution and application callbacks have
+separate providers.

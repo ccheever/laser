@@ -1895,3 +1895,30 @@ bytes. Export counts fell from 1,818 to 819 when arena storage entered
 the join. All 817 public K functions including the 800 with explicit
 ABI tags remained present. The build now instantiates Wasm and checks
 every public name. Do not rely on private linker exports.
+
+## 2026-12-15 · Queued arguments on 335a4d45
+
+[observed] The look build also passed 887 Core cases (19 ignored),
+16 Drift cases, 98 skipped lead calls and 69 skipped Delivery calls.
+The full per-group run is distinct from this runtime check.
+
+[observed] A game linked against the stock release crate enqueued
+ticks 3, 1 and 3, paused, resumed through set_args and continued
+from the live history, an opened checkpoint and a load. All 192
+observations agreed on native and Wasm for four initial values.
+K exercises already decoded roots in the two detached branches.
+Construction and parsing of the save remain outside this check.
+Four three-arm tests and four Wasm tests passed. Both builds
+approved 28 of 48 sites. The native checker refused a skipped
+call and a substituted value.
+
+[observed] 71/75 initial mutations failed. Making the read a checked
+operation exposes the live prefix boundary even after the arena
+retains unused slots. Added initial tick and no-pause coverage.
+78/79 final mutations failed with no timeout. The remaining edit
+only changes the discarded fold bit during admission.
+The 210-source join approved 6,876/12,529 on each target, leaving
+5,653 runtime checks. The production Wasm image retained 817 public
+entries and 543,602 bytes. The new argument provider runs in its
+import tests. No production group has yet replaced its Rust argument
+payloads in the joined entry points.

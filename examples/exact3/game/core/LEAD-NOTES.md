@@ -1737,3 +1737,54 @@ row before reuse, and give a replacement entity a zero current token.
 The same-generation previous value comes from gc_buffer_find. The
 ordinary and dense drivers compare both values with Sim.looks() and
 reject omission, substitution and missed release.
+
+## Queued game arguments · 335a4d45
+
+For a closed game with a one-word argument and a pause flag import
+GcQueuedArgs, GcArgumentState, GcArgumentPreview and the gc_args functions
+from [shared/arguments.lsrk](shared/arguments.lsrk). [EXPORTS.md](EXPORTS.md)
+defines the calls. Eight paths (5,830 lines) wait on this provider.
+The game decoder still owns the canonical value. Declared pause extraction
+happens just once at enqueue. Do not retain Rust references as payloads.
+
+### History
+
+For `src/sim.rs` replace the scalar game's current, setup and queued
+Rc values with one gc_args_new root. Pair gc_args_insert's rank with
+the argument rank in the pending input transaction. gc_args_preview
+replaces refresh_pause for this specialization. Use gc_args_admit
+once per unpaused tick with the count from Input. Reject a mismatch
+before publishing either side. For `src/checkpoints.rs`, gc_args_copy
+into separate candidate storage before changing any live root. Preserve
+two history pins if setup and current alias. For `tests/edges.rs`
+compare a change before and after reload, reject a malformed candidate
+before insertion and run duplicate ticks. `tests/poison.rs` still needs
+the Rust game's throwing destructor specialized in K.
+
+### Queue and Events
+
+In the closed route through `src/sim/inputs.rs` and `src/input.rs`,
+stage the input and decoded argument prefixes separately. Compare the
+rank with gc_queue_position's upper word. Roll back the candidate on
+any mismatch. Continue passing only the live prefix to the input driver.
+
+### Content
+
+Use state.setup in `src/content.rs` for the argument that sealed the
+resources. A later gc_args_admit updates only state.current. For
+`tests/content.rs`, feed Args.bytes to NoContentSetup and the computed
+Blob cases. Keep the one setup call across open and compare with
+History's three existing open and load fixtures.
+
+### Saves
+
+For `src/save.rs`, encode current and setup separately when called for.
+Walk exactly state.count entries through gc_args_at. Decode the input
+prefix before gc_args_insert and install a detached candidate only
+after the complete load succeeds.
+
+### Archives
+
+For `src/save/autosave.rs`, copy the argument root using gc_args_copy
+before the writer takes its capture. Read canonical values through
+gc_args_at. Keep the published prefix stable until capture retirement.
