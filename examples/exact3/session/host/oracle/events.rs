@@ -260,6 +260,14 @@ pub fn events() {
             presented_revision: 0,
             source_revision: s.clone(),
         };
+        if let Err(msg) = selected.presented_node() {
+            let reason = if node.node.is_none() { 1 } else { 2 };
+            output(
+                &format!("no_id_{i}"),
+                &format!("host_no_identity(reason: {reason}, reading: false"),
+                &msg,
+            );
+        }
         case(
             &format!("mounted_{i}"),
             &format!(
@@ -524,5 +532,178 @@ fn enabled(dir: &std::path::Path) {
             ),
             &format!("{expected}\n"),
         );
+    }
+}
+
+struct Stub(About);
+impl Host for Stub {
+    fn about(&self) -> &About {
+        &self.0
+    }
+    fn send(&mut self, _: Record) -> Answer {
+        unreachable!()
+    }
+}
+fn carrier(name: &'static str) -> Launch {
+    std::sync::Arc::new(move |_, _| {
+        Ok(Box::new(Stub(About {
+            host: name.into(),
+            design: String::new(),
+            platform: None,
+            refuses: vec![],
+        })))
+    })
+}
+pub fn launches() {
+    let dir = std::env::temp_dir().join(format!("launch-oracle-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let old = Hosts::default().carrier("é", carrier("wrong"));
+    let bank = old
+        .clone()
+        .carrier("abc", carrier("abc"))
+        .carrier("é", carrier("é"));
+    let mismatch = old.launch("é", &dir, &dir).err().unwrap();
+    let unknown = bank.launch("abc#1", &dir, &dir).err().unwrap();
+    let reported = bank.launch("é", &dir, &dir).unwrap().about().host.clone();
+    for (i, (key, actual, msg)) in [
+        ("é", Some("wrong"), mismatch),
+        ("abc#1", None, unknown),
+        ("é", Some(&reported), String::new()),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        output(
+            &format!("launch_{i}"),
+            &format!(
+                "host_launch_error(key: {}, reported: {}, exists: {}",
+                b(key),
+                b(actual.unwrap_or("")),
+                actual.is_some()
+            ),
+            &msg,
+        );
+    }
+    for (i, key) in ["é", "abc", "abc#1", ""].into_iter().enumerate() {
+        case(
+            &format!("carries_{i}"),
+            &format!(
+                "var table: FixedArray[u32, 8]=fixed_new()\nvar names: FixedArray[u8, 5]=fixed_new()\nif host_register(edit table: table.as_mut_slice(), edit names: names.as_mut_slice(), key: {}, tag: 0)!=0: return false\nif host_register(edit table: table.as_mut_slice(), edit names: names.as_mut_slice(), key: b\"abc\", tag: 0)!=1: return false\nif host_register(edit table: table.as_mut_slice(), edit names: names.as_mut_slice(), key: {}, tag: 0)!=0: return false\nreturn host_carries(table: table.as_slice(), names: names.as_slice(), key: {}, in_place: false)=={} and host_carries(table: table.as_slice(), names: names.as_slice(), key: {}, in_place: true)=={}",
+                b("é"),
+                b("é"),
+                b(key),
+                bank.carries(key),
+                b(key),
+                bank.carries_in_place_style(key)
+            ),
+        );
+    }
+    std::fs::write(dir.join("app.contract"), "src").unwrap();
+    for (i, (manifest, beside)) in [
+        ("{}", false),
+        ("invalid", true),
+        (r#"{"forma":"d"}"#, true),
+        (r#"{"forma":"d","forma":null}"#, false),
+        (r#"{"nested":[{"forma":"a"}],"f\u006frma":"\u00e9"}"#, true),
+        (r#"{"forma":"f","forma":"second"}"#, false),
+        (r#"{"forma":["d"]}"#, true),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let base = dir.join("app.forma");
+        if !beside && base.exists() {
+            std::fs::remove_file(&base).unwrap();
+        }
+        let candidates = ["app.forma", "d", "é", "second", "f", "a", ""];
+        for name in &candidates[usize::from(!beside)..6] {
+            std::fs::write(dir.join(name), name).unwrap();
+        }
+        std::fs::write(dir.join("app.json"), manifest).unwrap();
+        let actual = revision(&dir).unwrap();
+        let selected = candidates
+            .into_iter()
+            .find(|v| revision_of(v.as_bytes(), b"src") == actual)
+            .unwrap();
+        let call = format!("host_design(s: {}, beside: {beside}", b(manifest));
+        if selected.is_empty() {
+            case(
+                &format!("manifest_{i}"),
+                &format!(
+                    "var buf: FixedArray[u8, 128]=fixed_new()\nreturn {call}, edit dst: buf.as_mut_slice()) == -2"
+                ),
+            )
+        } else {
+            output(&format!("manifest_{i}"), &call, selected)
+        }
+    }
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+pub fn displays() {
+    for (i, (keys, use_id)) in [(vec![], None), (vec!["a, b", "", "é"], Some(42))]
+        .into_iter()
+        .enumerate()
+    {
+        let mount = Mount {
+            keys: keys.into_iter().map(String::from).collect(),
+            site: u64::MAX,
+            use_id,
+        };
+        let mut bytes = vec![];
+        for key in &mount.keys {
+            bytes.extend((key.len() as u32).to_le_bytes());
+            bytes.extend(key.as_bytes());
+        }
+        output(
+            &format!("mount_{i}"),
+            &format!(
+                "host_mount(site: {}, keys: {}, has_use: {}, id: {}",
+                mount.site,
+                b(bytes),
+                use_id.is_some(),
+                use_id.unwrap_or(0)
+            ),
+            &mount.to_string(),
+        );
+    }
+    let about = About {
+        host: "web#é".into(),
+        design: String::new(),
+        platform: None,
+        refuses: vec![],
+    };
+    let verb = "read";
+    let d = about.refusal(verb);
+    let e = superseded_edit(
+        Revisions {
+            applied: 1,
+            presented: 2,
+        },
+        verb,
+    )
+    .result
+    .err()
+    .unwrap();
+    for (superseded, d) in [(false, &d), (true, e.as_ref())] {
+        for (field, s) in [
+            d.message.as_str(),
+            d.fixes[0].title.as_str(),
+            d.host_fact.as_ref().map_or("", |f| &f.fact),
+            d.lost.as_deref().unwrap(),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            output(
+                &format!("refusal_{superseded}_{field}"),
+                &format!(
+                    "host_refusal(host: {}, verb: {}, superseded: {superseded}, field: {field}",
+                    b(&about.host),
+                    b(verb)
+                ),
+                s,
+            );
+        }
     }
 }

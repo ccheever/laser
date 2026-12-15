@@ -43,3 +43,14 @@ if previous==6: return 0	if previous==6: return 7
 is_signed: tag==3	is_signed: tag==4
 if comma and tag!=9	if comma and tag!=8
 if tag==2:	if tag==12:
+table[4+3*as_u32(slot)]=tag	table[4+3*as_u32(slot)]=0
+table[0]=count+1	table[0]=count
+b"forma"	b"formB"
+b"app.forma"	b"app.file"
+b"no carrier \x60"	b"carrier \x60"
+if host_equal(a: key, b: reported):	if not host_equal(a: key, b: reported):
+b" use "	b" as "
+b"The selection has no node number. Select a mounted element."	b"missing"
+b"See where "	b"See "
+b"Use the latest value"	b"Use the last value"
+b"Nothing ran."	b"Nothing ran"

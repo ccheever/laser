@@ -46,3 +46,13 @@ pub fn test_host_io_trace() -> bool:
 		if host_timing(enabled: true, previous: i, ok: true)!=i+1: return false
 		if host_timing(enabled: true, previous: i, ok: false)!=7: return false
 	return host_timing(enabled: true, previous: 6, ok: true)==0
+
+pub fn test_host_replacement() -> bool:
+	facets no_gc, fuel
+	var table: FixedArray[u32, 5]=fixed_new()
+	var names: FixedArray[u8, 2]=fixed_new()
+	if host_register(edit table: table.as_mut_slice(), edit names: names.as_mut_slice(), key: b"ab", tag: 0)!=0: return false
+	if host_register(edit table: table.as_mut_slice(), edit names: names.as_mut_slice(), key: b"cd", tag: 0)!= -1: return false
+	if host_register(edit table: table.as_mut_slice(), edit names: names.as_mut_slice(), key: b"ab", tag: 1)!=0: return false
+	if table[0]!=1 or table[1]!=2: return false
+	return host_carries(table: table.as_slice(), names: names.as_slice(), key: b"ab", in_place: true)

@@ -104,3 +104,28 @@ pub fn host_reload(style, token: bool, applied, presented: u64, edit at: Slice[u
 	at[0]=applied
 	at[1]=presented
 	return true
+
+// Render the four text fields of an About or superseded-edit refusal.
+// The caller preserves the diagnostic class from the fixed ID catalog.
+pub fn host_refusal(host, verb: Slice[u8], superseded: bool, field: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if field==3: return host_copy(s: b"Nothing ran.", edit dst:)
+	if superseded:
+		if field==0: return host_copy(s: b"A newer value superseded this edit", edit dst:)
+		if field==1: return host_copy(s: b"Use the latest value", edit dst:)
+		return 0
+	var w=HostWriter(at: 0, failed: false)
+	if field==1:
+		let a=host_write(edit w:, edit dst:, s: b"See where ")
+	let b=host_write(edit w:, edit dst:, s: b"\x60")
+	let c=host_write(edit w:, edit dst:, s: verb)
+	if field==1:
+		let d=host_write(edit w:, edit dst:, s: b"\x60 runs")
+	else:
+		if field==0:
+			let e=host_write(edit w:, edit dst:, s: b"\x60 does not run on \x60")
+		else:
+			let f=host_write(edit w:, edit dst:, s: b"\x60 is not done on \x60")
+		let g=host_write(edit w:, edit dst:, s: host)
+		let h=host_write(edit w:, edit dst:, s: b"\x60")
+	return host_result(w)

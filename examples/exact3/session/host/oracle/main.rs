@@ -24,6 +24,8 @@ fn main() {
         return events::child();
     }
     events::events();
+    events::launches();
+    events::displays();
     let mut cases = vec![
         (String::new(), String::new()),
         ("é日".into(), "ê日".into()),

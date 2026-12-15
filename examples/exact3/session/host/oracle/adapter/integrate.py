@@ -42,6 +42,28 @@ def build(s):
 
 
 def launch(s):
+    s=s.replace("collections::BTreeMap, ","").replace("BTreeMap<String, Carrier>","Bank")
+    s=s.replace(".insert(name.into(),",".insert(name,")
+    s=replace(s,"carries_in_place_style(","        self.0.carries(host,true)")
+    s=replace(s,"carries(","        self.0.carries(host,false)")
+    s=s.replace('format!("no carrier `{host}`; register it before launching")','launch_error(host,None)')
+    a=s.index("        if copy.about().host != host")
+    s=s[:a]+"""
+        let refusal=launch_error(host,Some(&copy.about().host));
+        if !refusal.is_empty(){return Err(refusal)}
+"""+s[s.index("        Ok(copy)",a):]
+    s=replace(s,"design_path(","""
+        let manifest=std::fs::read(app.join("app.json")).unwrap_or_default();
+        let mut buf=vec![0;manifest.len()+16];
+        let n=crate::k::host_design(&manifest,app.join("app.forma").is_file(),&mut buf).unwrap();
+        if n == -2{return None}
+        Some(app.join(std::str::from_utf8(&buf[..n as usize]).unwrap()))""")
+    s+="\n"+Path("oracle/adapter/bank.rs").read_text()
+    s=replace(s,"superseded_edit(","""
+        let text=|field|crate::refusal_field("",verb,true,field);
+        let refusal=Diagnostic::new(exact_diag::ids::SESSION_REFUSED,text(0))
+            .lost(text(3)).fix(exact_diag::Fix::command(text(1),exact_diag::Applicability::None,["exact","help",verb]));
+        Answer{at,result:Err(Box::new(refusal))}""")
     s=replace(s,"revision_of","""
         let mut dst=[0;16];
         assert!(crate::k::host_revision(design,source,&mut dst).unwrap());
@@ -57,6 +79,31 @@ def launch(s):
 
 
 def selection(s):
+    s+="""
+    fn keys(items:&[String])->Vec<u8>{
+        let mut b=vec![];
+        for k in items{b.extend((k.len() as u32).to_le_bytes());b.extend(k.as_bytes());}
+        b
+    }
+    fn mounted_error(node:&Mounted,reading:bool)->Result<(),String>{
+        let code=crate::k::host_presented(node.node.is_some(),node.keys.is_some()).unwrap();
+        let mut dst=[0;96];
+        let n=crate::k::host_no_identity(code,reading,&mut dst).unwrap();
+        if n==0{Ok(())}else{Err(String::from_utf8(dst[..n as usize].into()).unwrap())}
+    }
+    """
+    s=replace(s,"fmt(","""
+        let packed=keys(&self.keys);
+        let mut dst=vec![0;packed.len()+80];
+        let n=crate::k::host_mount(self.site,&packed,self.use_id.is_some(),self.use_id.unwrap_or(0),&mut dst).unwrap();
+        assert!(n>=0);
+        f.write_str(std::str::from_utf8(&dst[..n as usize]).unwrap())""","impl std::fmt::Display for Mount")
+    s=replace(s,"presented_node(","""
+        mounted_error(&self.node,false)?;
+        Ok(PresentedNode{node:self.node.node.unwrap(),site:self.node.site,keys:self.node.keys.clone().unwrap(),
+            presented:self.presented_revision,source_revision:self.source_revision.clone()})""")
+    a=s.index("                if node.node.is_none()")
+    s=s[:a]+"                mounted_error(&node,true)?;\n"+s[s.index("                Ok(Self::Mounted(",a):]
     s=replace(s,"message(","""
         let mut dst=vec![0;self.file.len()+self.from_revision.len()+self.to_revision.len()+160];
         let n=crate::k::host_stale(self.reason==Stale::ComponentUse,self.file.as_bytes(),
@@ -66,8 +113,8 @@ def selection(s):
         String::from_utf8(dst).unwrap()""")
     s=replace(s,"matches(","""
         crate::k::host_matches(self.site,node.site,self.node,node.node.unwrap_or_default(),
-            node.node.is_some(),node.keys.is_some(),&serde_json::to_vec(&self.keys).unwrap(),
-            &serde_json::to_vec(&node.keys).unwrap()).unwrap()""","impl PresentedNode")
+            node.node.is_some(),node.keys.is_some(),&keys(&self.keys),
+            &keys(node.keys.as_deref().unwrap_or_default())).unwrap()""","impl PresentedNode")
     s=replace(s,"matches(","""
         let (tag,id,n)=match self{ Self::TestId(s)=>(0,s.as_str(),0),
             Self::Node(n)=>(1,"",*n), Self::Point(_)=>(2,"",0) };
@@ -84,12 +131,24 @@ def selection(s):
             &serde_json::to_vec(&identity).unwrap(),&serde_json::to_vec(&current).unwrap()).unwrap(){
             1=>Some(None),2=>Some(identity),_=>None
         }""")
-    return s.replace("node.node.is_none() || node.keys.is_none()","crate::k::host_presented(node.node.is_some(),node.keys.is_some()).unwrap()!=0")
+    return s
 
 
 def lib(s):
     s=s.replace("    const LIMIT: usize = 16 * 1024 * 1024;", "")
     s=s.replace('#![forbid(unsafe_code)]','mod k { include!(env!("LANE_ABI")); }')
+    s+="""
+    fn refusal_field(host:&str,verb:&str,superseded:bool,field:u32)->String{
+        let mut dst=vec![0;host.len()+verb.len()+80];
+        let n=k::host_refusal(host.as_bytes(),verb.as_bytes(),superseded,field,&mut dst).unwrap();
+        assert!(n>=0);dst.truncate(n as usize);
+        String::from_utf8(dst).unwrap()
+    }
+    """
+    s=replace(s,"refusal(","""
+        let text=|field|refusal_field(&self.host,verb,false,field);
+        let fix=Fix::command(text(1),Applicability::None,["exact","help",verb]);
+        Diagnostic::new(ids::CLI_HOST_UNSUPPORTED,text(0)).lost(text(3)).host_fact(&self.host,text(2)).fix(fix)""","impl About")
     s=replace(s,"same_request","""
         k::host_same_request(before.target.as_bytes(),before.method.as_bytes(),before.url.as_bytes(),
             &serde_json::to_vec(&before.headers).unwrap(),&before.body,before.forced,
