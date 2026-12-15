@@ -1,0 +1,13 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/render-core/src/adding.rs,61,src,untouched,0,,Pending differential
+game/render-core/src/producer.rs,514,src,untouched,0,,Pending differential
+game/render-core/src/producer/registrar.rs,420,src,untouched,0,,Pending differential
+game/render-core/src/producer/sync.rs,649,src,untouched,0,,Pending differential
+game/render-core/src/rows.rs,65,src,untouched,0,,Pending differential
+game/render-core/src/time.rs,53,src,untouched,0,,Pending differential
+game/render-core/tests/changed_looks.rs,122,test,untouched,0,,Pending differential
+game/render-core/tests/displayed_tick.rs,132,test,untouched,0,,Pending differential
+game/render-core/tests/model_limit.rs,118,test,untouched,0,,Pending differential
+game/render-core/tests/pose_reads.rs,310,test,untouched,0,,Pending differential
+game/render-core/tests/producer_time.rs,200,test,untouched,0,,Pending differential
+game/render-core/tests/refusals.rs,366,test,untouched,0,,Pending differential
