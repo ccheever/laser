@@ -12,11 +12,14 @@ e=dict(rust=os.environ.get('EXACT3_PIN','fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3
 def run(*args,cwd=s,negative=False):
     args=list(map(str,args))
     cmd=shlex.join(args)
+    directory=str(cwd)
     for key,value in [('LASER',laser),('DIR',here),('S',s),('GAME',game),('TARGET',target),('KPORT',os.environ.get('KPORT','__unset__'))]:
         cmd=cmd.replace(str(value),'$'+key)
+        directory=directory.replace(str(value),'$'+key)
     print(cmd[:144],flush=True)
     result=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
-    e['commands'].append(dict(command=cmd,exit=result.returncode))
+    e['commands'].append(dict(command=cmd,cwd=directory,exit=result.returncode))
+    if args[0]=='bash': print(result.stdout[-1400:],flush=True)
     if result.returncode and not negative:
         print(result.stdout[-3500:])
         raise SystemExit(result.returncode)
@@ -52,7 +55,13 @@ def rust(name):
         flags+=['--extern',f'{crate}={dep}/lib{crate}.rlib']
     src=here/'oracle'/f'{name}.rs'
     if name=='vectors':
-        paths=''.join(f'#[path="{game}/collide/rigid/src/{m}.rs"] mod {m};\n' for m in ('patch','exact','tally'))
+        paths=''.join(f'#[path="{game}/collide/rigid/src/{m}.rs"] mod {m};\n' for m in ('patch','tally'))
+        (s/"exact.rs").write_text((game/"collide/rigid/src/exact.rs").read_text()+"""
+pub fn words(x: Dyadic)->[u64;4]{
+    let n=x.m.unsigned_abs();
+    [(n>>64) as u64,n as u64,x.e as u64,x.m.signum() as u64]
+}""")
+        paths+="mod exact;\n"
         (s/"round.rs").write_text((game/"collide/rigid/src/round.rs").read_text()+"\nuse crate::Has;")
         paths+=f'mod round;\n#[path="{game}/collide/rigid/tests/common/script.rs"] mod witness;\n'
         (s/'vectors.rs').write_text(paths+'\n'+Path('oracle/private.rs').read_text()+Path('oracle/public.rs').read_text()+src.read_text())
@@ -85,7 +94,7 @@ assert vectors
 Path('oracle/vectors.txt').write_text('\n'.join(vectors)+'\n')
 vectors=Path('oracle/harvest.txt').read_text().splitlines()+vectors
 e['vectors']=len(vectors)
-suite=Path('oracle/state.lsrk').read_text()+'\n'+Path('oracle/replay.lsrk').read_text()+'\n'
+suite=Path('oracle/guards.lsrk').read_text()+'\n'+Path('oracle/state.lsrk').read_text()+'\n'+Path('oracle/replay.lsrk').read_text()+'\n'
 groups=[vectors[i:i+64] for i in range(0,len(vectors)-1,64)]
 groups[-1]=groups[-1][:(len(vectors)-1)%64 or 64]
 groups.append([vectors[-1]])
@@ -94,7 +103,7 @@ for i,group in enumerate(groups):
     suite+=f'pub fn test_rg_{i}() -> bool:\n\tfacets fuel\n\treturn rg_replay(b"{data}")\n'
 suite+='@export_abi\npub fn rg_vectors() -> u32:\n\tfacets fuel\n'
 for i in range(len(groups)):suite+=f'\tif not test_rg_{i}(): return {i+1}\n'
-suite+='\treturn 0\n'
+suite+='\tif not test_rg_guards(): return 999\n\treturn 0\n'
 tests=s/'suite.lsrk'
 def test(code,negative=False):
     tests.write_text(code+'\n'+suite)
@@ -103,13 +112,19 @@ def test(code,negative=False):
     except ValueError: print(result[:1500]);raise
 r=test(body)
 print(str(r)[:400],flush=True)
-assert r['passed']>=len(groups)
+assert r['passed']==len(groups)+1 and r['ok']
+e['groups']=len(groups)
+e['arms']=r['arms']
 e['three_arm_passed']=r['passed']
 run(laser,'build',tests,'--release','--lean','--target=wasm32','-o',s/'suite.wasm')
 run('node',here/'oracle/wasm.mjs',expected.strip())
 e['wasm_example']=expected.strip()
 e['wasm_passed']=len(vectors)
 if sys.argv[1:]==['quick']: sys.exit()
+from concurrent.futures import ThreadPoolExecutor
+from audit import audit
+worker=ThreadPoolExecutor(max_workers=1)
+sweep=worker.submit(audit,run,here,s)
 e['mutations']=[]
 problems=[]
 for line in Path('oracle/mutations.tsv').read_text().splitlines():
@@ -123,5 +138,7 @@ for line in Path('oracle/mutations.tsv').read_text().splitlines():
     e['mutations'].append([before,after,r['failed']])
 tests.write_text(body+'\n'+suite)
 integrate(run,s,here,game,e)
+e['kmutate']=sweep.result()
+worker.shutdown()
 assert not problems,problems
 Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')

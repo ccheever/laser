@@ -149,3 +149,78 @@ fn private() {
         [[0.; 2], unit],
     );
 }
+
+fn full_width() {
+    use exact::Dyadic as D;
+    let one = D::of(1.);
+    let wide = D::of(2f32.powi(90)).minus(one).unwrap();
+    let vals = [
+        D::of(0.),
+        one,
+        D::of(-3.),
+        D::of(0.125),
+        D::of(2f32.powi(90)),
+        wide,
+        D::of(-2f32.powi(126)),
+    ];
+    for x in vals {
+        for y in vals {
+            for (n, d) in [x.minus(y), x.times(y), x.over(y)].into_iter().enumerate() {
+                let mut a = vec![1 + n as u64];
+                a.extend(exact::words(x));
+                a.extend(exact::words(y));
+                vector(
+                    17,
+                    &a,
+                    &d.map(exact::words).map(Vec::from).unwrap_or_default(),
+                );
+            }
+            let mut a = vec![4];
+            a.extend(exact::words(x));
+            a.extend(exact::words(y));
+            vector(17, &a, &[(x.order(y) as i32 + 1) as u64]);
+        }
+    }
+    for face in 0..6 {
+        for line in [i64::MIN, -1, 0, 1, i64::MAX] {
+            vector(
+                18,
+                &[face, line as u64],
+                &patch::Patch::tile(face as u8, line).words(),
+            );
+        }
+    }
+    let wide = [[-1., 16777216.], [0., 1.]];
+    let level = [[0., 0.], [0., 1.]];
+    for (dx, dz) in [(wide, level), (level, wide)] {
+        let p = Part::cell([7, -12]);
+        let mut a = vec![p.bits(), 1, 0, 0, 0];
+        a.extend(dx.into_iter().chain(dz).flatten().map(f));
+        vector(5, &a, &patch::Patch::facet(p, 1, [0.; 3], dx, dz).words());
+    }
+    for (x, z) in [(0., 16777216.), (16777216., 0.)] {
+        let p = Part::cell([-9, 4]);
+        let slope = [[0., 1.], [0., 1.]];
+        let y = 0.5;
+        let words = patch::Patch::facet(p, 0, [x, y, z], slope, slope).words();
+        vector(
+            5,
+            &[
+                p.bits(),
+                0,
+                f(x),
+                f(y),
+                f(z),
+                0,
+                f(1.),
+                0,
+                f(1.),
+                0,
+                f(1.),
+                0,
+                f(1.),
+            ],
+            &words,
+        );
+    }
+}

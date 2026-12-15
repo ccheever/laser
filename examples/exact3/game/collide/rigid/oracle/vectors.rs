@@ -1,6 +1,8 @@
 use exact_game_rigid_source::Cells;
 fn main() {
     private();
+    full_width();
+    poses();
     public();
     state();
     let (lo, hi) = (i32::MIN, i32::MAX);

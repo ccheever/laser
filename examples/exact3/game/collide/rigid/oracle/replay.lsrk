@@ -108,6 +108,10 @@ fn rg_answer(op: u64,a: Slice[u64],edit b: Slice[u64]) -> u64:
 	if op==13: return rg_test_error(a:,edit b:)
 	if op==14: return rg_test_height(a:,edit b:)
 	if op==15: return rg_test_tile(a:,edit b:)
+	if op==17: return rg_test_wide(a:,edit b:)
+	if op==18:
+		if not rg_patch_tile(face: as_u32(a[0]),line: as_i64(a[1]),edit dst: b): return 0
+		return 2
 	if op==16:
 		var trial: FixedArray[u64,14]=fixed_new()
 		let result=rg_represent(p: a[0],flags: 0,edit b: trial.as_mut_slice())

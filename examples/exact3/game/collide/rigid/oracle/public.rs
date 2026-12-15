@@ -435,3 +435,61 @@ fn state() {
         );
     }
 }
+
+fn poses() {
+    use exact_game_core::math::Pose;
+    use exact_game_rigid_source::Endpoint;
+    let words = |p: Pose| {
+        let (v, q, s) = (p.translation, p.rotation, p.scale);
+        [v.x, v.y, v.z, q.x, q.y, q.z, q.w, s.x, s.y, s.z].map(f)
+    };
+    let current = Pose {
+        translation: Vec3::new(3., 4., 5.),
+        ..Pose::IDENTITY
+    };
+    for (tag, m) in [
+        (0, SourceMotion::Fixed),
+        (
+            1,
+            SourceMotion::Advance {
+                previous: Pose::IDENTITY,
+                current,
+            },
+        ),
+        (
+            2,
+            SourceMotion::Jump {
+                previous: Some(Pose::IDENTITY),
+                current,
+            },
+        ),
+        (
+            3,
+            SourceMotion::Jump {
+                previous: None,
+                current,
+            },
+        ),
+    ] {
+        for (op, at) in [(0, Endpoint::Start), (1, Endpoint::End)] {
+            let mut a = vec![op, 0, tag];
+            a.extend(words(Pose::IDENTITY));
+            a.extend(words(current));
+            let mut b = vec![0];
+            if let Some(p) = m.placement(at) {
+                b[0] = 10;
+                b.extend(words(p));
+            }
+            vector(11, &a, &b);
+            let pt = [4., -5., 8.];
+            a[0] += 2;
+            a.extend(pt.map(f64::to_bits));
+            let mut b = vec![0];
+            if let Some(p) = m.relative(at, pt) {
+                b[0] = 3;
+                b.extend(p.map(f64::to_bits));
+            }
+            vector(11, &a, &b);
+        }
+    }
+}
