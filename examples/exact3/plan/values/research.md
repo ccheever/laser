@@ -445,3 +445,16 @@ the cost of an equivalent Rust arena implementation has been measured.
 [decision] Keep production Rust. This run supports neither parity nor
 a speedup. Profile the integrated consumer and batch crossings in
 a separate comparison, preserving the refusal and ownership tests.
+
+## Verified archive
+
+The final executable sources came from git archive 52eb6dbbf after
+the ff3c572c6 integration merge. With no lane variables the build-only
+run succeeded without RUST_TREE. The full check matched all 4912
+vectors, ran 70 tests per backend, rejected 49 targeted faults and
+matched 290 Wasm page results. The 162 native function counters were
+all positive. Integration passed 167 original and three bridge tests
+with three existing ignores. The 742 files under plan retained their
+hashes and modification times. I copied the successful scratch receipt
+to evidence.json explicitly. The host was macOS arm64. Linux x86-64
+execution was unavailable.
