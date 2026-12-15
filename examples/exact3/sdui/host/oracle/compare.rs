@@ -25,7 +25,7 @@ mod projection {
             for j in 0..29 {
                 if j==5 {continue}
                 if matches!(j,7|8|9|12|13|18|19|27) && x[j]!=NIL {
-                    assert_eq!(span(input,a[j]),span(&bytes,x[j]));
+                    assert_eq!(span(input,a[j]),span(&bytes,x[j]),"{input:?}");
                 } else if !matches!(j,10|15|16|17) || x[j]!=NIL {assert_eq!(a[j],x[j],"column {j} input {input:?}");}
             }
         }
@@ -91,6 +91,11 @@ fn main(){
         ("cos",f64::cos,libm::cos,k::base_cos),
         ("tan",f64::tan,libm::tan,k::base_tan)]{
         let (mut changed,mut max)=(0,0);
+        for x in [f64::INFINITY,f64::NEG_INFINITY,f64::NAN,f64::from_bits(0x7ff0000000000042)] {
+            let a=f64::from_bits(laser(x.to_bits()).unwrap());
+            let b=portable(x);
+            assert!(a.is_nan() && b.is_nan(),"{name} {x:?}");
+        }
         for _ in 0..65536{
             let x=sample(&mut seed) as f64/u64::MAX as f64*8.-2.;
             let y=portable(x).to_bits();
@@ -113,6 +118,8 @@ fn main(){
     }
     println!("120 portable pie records and hit strings matched");
     traces();
+    grammar();
+    ledgers();
 }
 
 // Run after the parser and libm comparisons so their seed sequence stays stable.
