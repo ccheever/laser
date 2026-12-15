@@ -23,7 +23,7 @@ The ninth combined check finished at 03:54 Pacific on Dec 15. It started at e793
 
 Lean approved 348 of 477 sites on each portable target. Native owners approved 24 of 32 for the slab, 15 of 18 for the directory, 27 of 37 for holds and 48 of 61 for work. The full transition library contained 415 declarations. It approved 407 of 569 sites and linked eleven referenced public records through a sibling module. These checks overlap. The five million generated comparisons agreed. All 94 individual binding bypasses failed their checks. The sixteen additional record round trips passed on the three arms and in Node. Their counts are separate from the portable and bounded suites.
 
-The [timing sample on 2f0700f0](bench.json) reports a median paired K change of −20.39% and a rounded control change of 0%. Peak RSS was 1,998,848 bytes for each arm. On 378c10b8 the change was −15.44%, and the [initial sample](bench-initial.json) gave +20.47%. All three ran on the shared host with one million rounded keys. The direction is unstable. Neither supports a whole-store performance conclusion.
+The [timing sample on 2f0700f0](bench.json) reports a median paired K change of −20.40% and a control change of −0.32%. Peak RSS was 1,998,848 bytes for each arm. On 378c10b8 the change was −15.44%, and the [initial sample](bench-initial.json) gave +20.47%. All three ran on the shared host with one million rounded keys. The direction is unstable. Neither supports a whole-store performance conclusion.
 
 The fourth run added 385 inputs covering 289 entity comparisons with individual hash writes, 72 marker tables and 24 generation tables. Standalone three-arm and Wasm replays passed. All nine new mutations failed after adding exact allocation boundaries. The complete dependent rerun passed.
 
@@ -99,3 +99,7 @@ The generated comparison also matched one million normal row hashes and one mill
 ## Ninth merge and renewed audit
 
 The 03:40 Pacific sync was already up to date. No additional writer checks or requests arrived. The repeated [base audit](base/mutations.json) on 2f0700f0 matched each of the 18 prior files by hash, sample count and refusal count. There were 596 refusals including compile failures, eleven known equivalent changes and no timeouts.
+
+## Entity schema trial
+
+The new K descriptor covers the Entity name, two field names, tags, kinds and default and retired metadata. The Rust adapter still interns names for static references. List lookup now crosses the ABI in batches without a second allocation for large registration lists. A separate run with this change passed 33 portable entries on all three arms and Node, the seven additional targeted mutations, 39 of 40 sampled changes with one equivalent, and the release compile and full development tests of both packages. The boundary executable compared the complete record, multi-batch lookups and missing and overflowing registration panics with stock Rust. All 95 deliberate call skips were detected. This change leaves the partial component.rs status unchanged.

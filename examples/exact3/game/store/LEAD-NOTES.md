@@ -65,3 +65,7 @@ The sixteen eligible flat types now pass as arguments and results between siblin
 ## Shared imports in group fragments
 
 The root join now accepts `from "fields.lsrk" import GsEntity` and the same form for each of the other fifteen public records. Keep one line per type and reference it in the file. Generate the sibling provider in scratch using oracle/records.py. Do not list the generated provider in JOIN.txt. No shared declaration changed. No group notes or requests arrived on the 03:40 Pacific merge.
+
+## Entity descriptors
+
+Base now exports gs_entity_schema. The first output loan holds 21 UTF-8 bytes of names. The eleven u32 words start with the record name end, number of fields and retired tag count. Each field follows as its tag, codec, default flag and name end. A short output leaves both loans untouched. The shape identity and wire layout are unchanged.

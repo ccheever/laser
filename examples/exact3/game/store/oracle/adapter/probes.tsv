@@ -37,6 +37,7 @@ store.gs_entity_default	store_boundaries	-
 store.gs_entity_display	dense	a_written_column_is_held_whole_and_an_unrelated_one_is_not
 store.gs_entity_encode	store_boundaries	-
 store.gs_entity_hash	store_boundaries	-
+store.gs_entity_schema	store_boundaries	-
 store.gs_entity_shape	limits	exhausted_generations_never_resolve_stale_handles
 store.gs_finite	tools	a_reduction_over_no_rows_returns_none_and_one_row_is_no_tie
 store.gs_life_visible	lifecycle	allocator_marks_include_spawn_death_reuse_and_restore

@@ -27,6 +27,40 @@ fn main() {
         shape.id
     );
 
+    println!("{shape:?}");
+    // Cross two registration loan boundaries, preserving the earliest match.
+    let mut bases: Vec<_> = (0..=65_u32)
+        .map(|i| (exact_game_store::ListId(u64::from(i)), i * 17))
+        .collect();
+    bases.push((exact_game_store::ListId(32), u32::MAX));
+    for id in [0, 31, 32, 33, 63, 64, 65] {
+        println!(
+            "{}",
+            exact_game_store::listed_slot(&bases, exact_game_store::ListId(id), 9, "Place")
+        );
+    }
+    // Compare the two public diagnostics without emitting paths or locations.
+    let hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    for (length, id, index) in [(0, 0, 0), (32, 32, 0), (67, 66, 4), (67, 65, u32::MAX)] {
+        let error = std::panic::catch_unwind(|| {
+            exact_game_store::listed_slot(
+                &bases[..length],
+                exact_game_store::ListId(id),
+                index,
+                "Place",
+            )
+        })
+        .unwrap_err();
+        let message = error
+            .downcast_ref::<String>()
+            .map(String::as_str)
+            .or_else(|| error.downcast_ref::<&str>().copied())
+            .unwrap();
+        println!("{message}");
+    }
+    std::panic::set_hook(hook);
+
     let mut s = store(512, 577);
     let capture = s.capture();
     let e = s.at(512).unwrap();
