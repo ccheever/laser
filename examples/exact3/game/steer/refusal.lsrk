@@ -1,0 +1,36 @@
+// Numeric suffix of the published E03xx diagnostic, or zero to accept.
+// The caller retains raw values for typed arguments including NaN payloads.
+@export_abi
+pub fn st_scalar(x: u32) -> u32:
+	let f=f32_from_bits(x)
+	if not gm_finite(f) or f<ST_ZERO: return 342
+	return 0
+
+@export_abi
+pub fn st_vector(x,y,z: u32) -> u32:
+	if gm_finite(f32_from_bits(x)) and gm_finite(f32_from_bits(y)) and gm_finite(f32_from_bits(z)): return 0
+	return 341
+
+@export_abi
+pub fn st_rotation(x,y,z,w: u32) -> u32:
+	if st_vector(x:,y:,z:)!=0 or not gm_finite(f32_from_bits(w)): return 344
+	let a=f32_to_f64(f32_from_bits(x))
+	let b=f32_to_f64(f32_from_bits(y))
+	let c=f32_to_f64(f32_from_bits(z))
+	let d=f32_to_f64(f32_from_bits(w))
+	let diff=f64_sqrt(a*a+b*b+c*c+d*d)-1.0
+	let tolerance=f32_to_f64(ST_TOL)
+	if diff< -tolerance or diff>tolerance: return 344
+	return 0
+
+@export_abi
+pub fn st_radial(slow,reached: u32) -> u32:
+	let r=f32_from_bits(slow)
+	if r==ST_ZERO or r>f32_from_bits(reached): return 0
+	return 345
+
+@export_abi
+pub fn st_cursor(n,index: u64) -> u32:
+	if n==0: return 346
+	if index>=n: return 347
+	return 0

@@ -1,0 +1,31 @@
+fn pa_items(s: Slice[u8], row: u32) -> bool:
+	facets no_gc, fuel
+	let c=pa_resolve(s:, row:)
+	var i=c.offset
+	let end=i+c.len
+	var items=true
+	while i<end:
+		let next=pa_step(s:, at: i, end:)
+		if next==0: break
+		let op=s[i]
+		if op!=40:
+			let x=pa_arg(s:, at: i, next:)
+			items=not ((op==14 and x<=1) or (op==33 and x==15))
+		i=next
+	return items
+
+fn pa_repeated(s: Slice[u8], id: u32) -> bool:
+	facets no_gc, fuel
+	var parent=id
+	var arm=PA_FULL
+	while parent!=PA_FULL or arm!=PA_FULL:
+		var r: u32=0
+		if parent!=PA_FULL:
+			r=pa_row(s:, t: 10, i: parent)
+		else:
+			let a=pa_row(s:, t: 13, i: arm)
+			r=pa_row(s:, t: 12, i: s.read_u32_le(a))
+			if s.read_u32_le(r+8)==2 and pa_items(s:, row: r+12): return true
+		parent=s.read_u32_le(r)
+		arm=s.read_u32_le(r+4)
+	return false

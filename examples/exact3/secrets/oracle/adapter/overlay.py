@@ -75,6 +75,7 @@ def prepare(rust,work):
 def desktop(s):
     s=replace(s,'use sha2::{Digest, Sha256};','')
     s=region(s,'impl SecretScope {','/// Probe result',(here/'desktop.rs').read_text()+'\n')
+    s=region(s,'#[cfg(unix)]\nfn write_atomic_private_in(', '#[cfg(not(unix))]\nfn write_atomic_private_in(', '')
     s=region(s,'impl ChecksummedSlot {','/// Journaled','')
     s=replace(s,'struct ChecksummedSlot {','#[cfg(test)]\nstruct ChecksummedSlot {')
     s=replace(s,'use std::collections::BTreeMap;', '#[cfg(test)]\nuse std::collections::BTreeMap;')

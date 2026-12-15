@@ -1,0 +1,60 @@
+fn exact_track_started
+(tick_lo : u32, tick_hi : u32, start_lo : u32, start_hi : u32) -> bool
+{ return tick_hi > start_hi || (tick_hi == start_hi && tick_lo >= start_lo); }
+fn exact_track_past
+(tick_lo : u32, tick_hi : u32, start_lo : u32, start_hi : u32) -> bool
+{
+    let high = tick_hi - start_hi; return high > 1u32 ||
+    (high == 1u32 && tick_lo >= start_lo);
+}
+fn exact_track_ticks (tick_lo : u32, start_lo : u32) -> u32
+{
+    if tick_lo >= start_lo { return tick_lo - start_lo; } return 4294967295u32
+    - start_lo + tick_lo + 1u32;
+}
+fn exact_track_ease (curve : u32, t : f32) -> f32
+{
+    if curve == 1u32 { return t * t; } if curve == 2u32
+    { return t * (2.0f32 - t); } if curve == 3u32
+    { return t * t * (3.0f32 - 2.0f32 * t); } if curve == 4u32
+    { if t >= 1.0f32 { return 1.0f32; } return 0.0f32; } return t;
+}
+fn exact_track_units (whole : u32, part : u32) -> f32
+{
+    return f32(whole & 4294967040u32) * 65536.0f32 +
+    (f32(whole & 255u32) * 65536.0f32 + f32(part));
+}
+fn exact_track_fraction
+(tick_lo : u32, tick_hi : u32, phase : f32, start_lo : u32, start_hi : u32,
+start_phase : u32, ticks : u32, curve : u32, full : bool) -> f32
+{
+    if !exact_track_started(tick_lo, tick_hi, start_lo, start_hi)
+    { return 0.0f32; } if
+    exact_track_past(tick_lo, tick_hi, start_lo, start_hi) { return 1.0f32; }
+    let whole = exact_track_ticks(tick_lo, start_lo); let units =
+    u32(phase * 65536.0f32); if whole > 4294967295u32 - (units >> 16u32)
+    { return 1.0f32; } let moved = whole + (units >> 16u32); let part = units
+    & 65535u32; if moved == 0u32 && part < start_phase { return 0.0f32; } if
+    ticks == 0u32 { return 1.0f32; } let shifted = part + 65536u32 -
+    start_phase; let elapsed = moved - (1u32 - (shifted >> 16u32)); if elapsed
+    >= ticks { return 1.0f32; } let rest = shifted & 65535u32; if
+    (elapsed == 0u32 && rest == 0u32) || curve == 4u32 { return 0.0f32; } let
+    units_t = exact_track_units(elapsed, rest) / (f32(ticks) * 65536.0f32);
+    let full_t = (f32(whole) + phase - f32(start_phase) / 65536.0f32) /
+    f32(ticks); let t = select(units_t, full_t, full); if t >= 1.0f32
+    { return 1.0f32; } return t;
+}
+fn exact_track_f32 (value : f32, goal : f32, fraction : f32, curve : u32) ->
+f32
+{
+    if fraction <= 0.0f32 { return value; } if fraction >= 1.0f32
+    { return goal; } return
+    exact_lerp(value, goal, exact_track_ease(curve, fraction));
+}
+fn exact_track_colour (value : u32, goal : u32, fraction : f32, curve : u32)
+-> u32
+{
+    if fraction <= 0.0f32 { return value; } if fraction >= 1.0f32
+    { return goal; } return
+    exact_colour(value, goal, exact_track_ease(curve, fraction));
+}

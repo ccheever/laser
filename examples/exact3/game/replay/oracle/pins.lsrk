@@ -7,8 +7,9 @@ fn gr_check_pins(row: Slice[u8]) -> bool:
 	let size=as_u32((end-start)/spacing)+1
 	for i in 0..<size:
 		let tick=start+(as_u64(i)*spacing)
-		if gr_due(state:, tick:):
+		if gr_offer(pins:, state:, tick:)!=4294967295:
 			if not gr_keep(edit pins:, edit state:, tick:, thins: true): return false
+			if gr_offer(pins:, state:, tick:)!=4294967295: return false
 	if state.spacing!=row.read_u64_le(32) or as_u64(pins.len)!=row.read_u64_le(40): return false
 	var at: u32=48
 	for i in 0..<pins.len:

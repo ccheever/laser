@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 layout/flex/examples/share_edges.rs,100,example,untouched,0,,edges group. Rust owns the file.
-layout/flex/src/alignment.rs,133,src,partial,2,core/alignment.lsrk,Logical share prefix only. Rust owns packing.
+layout/flex/src/alignment.rs,133,src,complete,3,core/alignment.lsrk,All packing decisions and logical share offsets.
 layout/flex/src/distribution.rs,404,src,untouched,0,,core group. Rust owns the file.
 layout/flex/src/fast_path.rs,353,src,untouched,0,,fast group. Rust owns the file.
 layout/flex/src/geometry.rs,493,src,untouched,0,,geometry group. Rust owns the file.

@@ -72,3 +72,45 @@ and all original tests. 81 engine tests and three balance tests passed.
 single borrowed conversion boundary where Rust needs a Vec. Retain
 the syntax. Further timing work belongs to the integrated pass. The
 current evidence does not measure text layout latency or prove parity.
+
+## Unicode line breaking
+
+[observed] The reader stages one uncommitted token for LB9 and two complete
+lookahead tokens. A positive result publishes the prefix. Each opportunity
+contains the offset, forced bit and two histories. Each history records two
+tokens (21-bit scalar, six-bit class, one ZWJ flag) and non-space class and
+four state flags. The observer reads private fields from the pin's Debug
+output, using the input characters, 'A' for LB10 and property enum names.
+Only the recorder depends on the Debug spelling. The CSS caller requests
+strictness for CJ alone. The token observer appends a recorder to an exact
+copy of the private tokenizer, leaving the oracle crate unchanged.
+
+[observed] Adding the second UTF-8 boundary made the invalid-input mutation
+ambiguous. The driver stopped at "assert tests.count(old)==1". Targeting
+the grapheme check by its complete guard restores the original mutation.
+The token reader also tests invalid input and capacity explicitly.
+
+[observed] The matching Rust scan uses the pinned rules and ASCII class
+table with the same sliding successor window. The shipping public call
+allocates tokens, opportunities and offsets. K uses table lookup even for
+ASCII. Timing and memory use the same protocol as the grapheme study.
+See [paired samples](line-baseline.json).
+
+| Workload | K change, 5th / median / 17th (%) | Rust control median (%) | Rust peak bytes | K peak bytes |
+|---|---|---|---|---|
+| Corpus scan | 22.91 / 30.37 / 32.03 | 1.27 | 0 | 0 |
+| Corpus allocated | 0.03 / 13.75 / 23.32 | -0.76 | 149376 | 29028 |
+| ASCII scan | 60.51 / 88.17 / 118.21 | -1.43 | 0 | 0 |
+| ASCII allocated | 64.75 / 81.87 / 96.62 | -0.57 | 4368 | 1040 |
+
+[inferred] Lower peak allocation does not settle latency. There is no
+parity result. Look first at ASCII lookup and repeated UTF-8 validation
+in the later integrated profile. The current syntax supports the ordered
+tests directly. No language change proposed.
+
+## Work collections protocol
+
+Before measuring, compare gathering u32 IDs after 513 pushes including
+the final partial page, with and without the output Vec. Apply the same
+timing and memory rule. Measure the scheduler separately from the storage
+pass. A host Vec or destructor remains host work wherever used.

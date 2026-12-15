@@ -10,6 +10,7 @@ import sys
 from assemble import assemble, here, scratch
 from workspace import prepare
 from integrate import integrate
+import line_cases
 
 laser = os.environ["LASER"]
 pin_file = Path(os.environ["KPORT"]) / "compiler-pin"
@@ -38,7 +39,10 @@ def record():
     run("cargo", "build", "--release", "--offline", "--locked", "-p", "exact-text",
         "-p", "exact-text-tables", "-p", "exact-layout", cwd=stock)
     run("rustc", "--edition=2021", "-O", "-C", "panic=abort", "-C", "lto=thin", "-C", "codegen-units=1", "-L", f"dependency={release}/deps",
-        "--extern", f"exact_text={release}/libexact_text.rlib", oracle / "record.rs", "-o", "record")
+        "--extern", f"exact_text={release}/libexact_text.rlib",  "--extern", f"exact_text_tables={release}/libexact_text_tables.rlib", oracle / "record.rs", "-o", "record")
+    lb = (stock / "text/engine/src/linebreak.rs").read_text()
+    private = lb[:lb.index("#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]")]
+    (scratch / "token_probe.rs").write_text(private + (oracle / "tokens.rs").read_text())
     (scratch / "schedule.rs").write_bytes((oracle / "schedule.rs").read_bytes())
     run("rustc", "--edition=2021", "-O", "-C", "panic=abort", "-C", "lto=thin", "-C", "codegen-units=1",
         "-L", f"dependency={release}/deps", "--extern", f"exact_text={release}/libexact_text.rlib",
@@ -86,8 +90,10 @@ def build():
         lean[target] = dict(approved=n, residual=v["lean_total_sites"]-n)
         flags = ["--emit-abi", "native"] if target == "native64" else ["-o", "engine.wasm"]
         run(laser, "build", "engine.lsrk", "--lean", "--target="+target, "--release", *flags)
-    run(laser, "build", "replay.lsrk", "--lean", "--target=wasm32", "--release", "-o", "replay.wasm")
-    lean["wasm_tests"] = int(run("node", oracle / "wasm.mjs"))
+    lean["wasm_tests"] = {}
+    for name in ("replay", "lines"):
+        run(laser, "build", name+".lsrk", "--lean", "--target=wasm32", "--release", "-o", "replay.wasm")
+        lean["wasm_tests"][name] = int(run("node", oracle / "wasm.mjs"))
     return lean
 
 
@@ -102,7 +108,14 @@ def main():
     corpus_suite += ('\n@export_abi\nfn test_te_corpus() -> bool:\n\tfacets no_gc, fuel\n'
                      f'\treturn te_replay_graphemes(data: {literal(corpus)}, count: {counts["corpus"]})\n')
     passed += test(corpus_suite, "corpus")
+    lines = line_cases.cases(source, counts, literal)
+    passed += test(lines, "lines")
+    passed += test(line_cases.cases(source, counts, literal, True), "line_corpus")
     mutants = {}
+    for name, old, new in line_cases.mutations():
+        assert lines.count(old)==1, old
+        mutants[name] = test(lines.replace(old, new), name, True)
+
     for name, old, new in [
         ("charge", "return total>=256", "return total>256"),
         ("resume", "if cursor.pending==0:", "if cursor.pending!=0:"),
@@ -111,7 +124,7 @@ def main():
         ("linker", "indic==TT_INCB_Linker", "indic==TT_INCB_None"),
         ("hangul", "prev==TT_GCB_L and", "prev==TT_GCB_T and"),
         ("zwj", "state.pictographic_zwj!=0 and pict", "state.pictographic_zwj==0 and pict"),
-        ("invalid", "base_validate(text)!=", "base_validate(text)=="),
+        ("invalid", "cursor.ascii==0 and base_validate(text)!=", "cursor.ascii==0 and base_validate(text)=="),
         ("capacity", "if count>=dst.len: return -2", "if count>=dst.len: return -1"),
     ]:
         assert tests.count(old)==1
@@ -121,9 +134,9 @@ def main():
     assert pin == pin_file.read_text().strip()
     results = dict(ok=True, crate="exact-text", compiler_pin=pin, rust_pin=os.environ["EXACT3_PIN"],
                    host=platform.platform(), commands=commands,
-                   rungs={"1":lean, "3":{"bypassed":["grapheme", "Work::due", "Work::due_chunk"],"tests":integration},"2":dict(passed_per_arm=passed, vectors=counts,
+                   rungs={"1":lean, "3":{"bypassed":["grapheme", "linebreak (excluding css)", "Work::due", "Work::due_chunk"],"tests":integration},"2":dict(passed_per_arm=passed, vectors=counts,
                          mutations_refused=mutants,
-                         sha256=hashlib.sha256((scratch/"grapheme.bin").read_bytes()).hexdigest())})
+                         sha256={name:hashlib.sha256((scratch/(name+".bin")).read_bytes()).hexdigest() for name in counts})})
     evidence.write_text(json.dumps(results, indent=2)+"\n")
 
 

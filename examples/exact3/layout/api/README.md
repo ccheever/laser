@@ -8,11 +8,16 @@ Shipping and all unported behavior stay in Rust.
 
 ## Lead delivery
 
-The frozen exchange types are in [shared.lsrk](shared.lsrk) at commit 3f127761.
+The original types in [shared.lsrk](shared.lsrk) remain as frozen at
+3f127761. Commit 58e0944f appends three storage records.
 The first core slice owns types.rs, ratio.rs and host.rs. The lead also
 owns pages.rs and lib.rs under [the new assignments](GROUPS.tsv). It also supplies
 Budget::new and charge to jobs and LeafMetrics::fixed and valid to leaf.
 Other tables describe the interfaces reserved for the remaining writers.
+Core owns streaming hasher state, page key packing, the radix mark
+tree and its grow, refusal and reclamation decisions. Callers provide word
+buffers and honor return codes as described in LEAD-NOTES.md. The backing
+storage for Pages and hashbrown's public exports remain Rust.
 Declarations alone earn no port credit. See [the gate](#reproduction) and
 [the evidence](evidence.json) for the distinction between an implemented
 operation and a passing test in an otherwise Rust subsystem.
@@ -1054,7 +1059,11 @@ u32 words. Input occupies 64 words including the operation tag. One word
 gives the output length. The 64 output words include a 0xdeadbeef tail.
 Tags 1 and 12 exercise host measurement and style. Tags 2–5, 8–11 and 13
 exercise types. Tag 6 charges three times on the same budget. Tag 7 uses
-binary32 component bits. Tags 16 and 17 validate and construct leaf metrics.
+binary32 component bits. Tags 16 and 17 validate and construct leaf metrics. Tag 22 packs
+keys and tag 23 resumes hash writes. The separate marks.xz corpus keeps
+stateful operations in order. Each mark record carries five u32 words
+for command, index, generation, result and count after the command. Each
+table starts with a u32 operation count.
 The adapter uses extra tags for single-step calls. oracle/replay.py groups
 consecutive affine rows losslessly for laser test. The native and Wasm
 runners additionally check the untouched output tail.
@@ -1076,13 +1085,14 @@ paired samples and writes CARGO_TARGET_DIR/layout-api/samples.csv. See [research
 
 | Files | Lines |
 |---|---:|
-| check.sh | 15 |
-| oracle/check.rs, style.rs, values.rs, trace.rs, read.rs | 919 |
-| oracle/gate.py, run.py, workspace.py, replay.py, mutate.py | 481 |
-| oracle/probe.lsrk, replay.lsrk, check.mjs | 373 |
-| oracle/adapter/bridge.rs, integrate.py | 485 |
+| check.sh | 18 |
+| oracle/check.rs, style.rs, values.rs, trace.rs, read.rs | 938 |
+| oracle/*.py excluding bench.py | 687 |
+| oracle/probe.lsrk, replay.lsrk, check.mjs | 438 |
+| oracle/adapter/bridge.rs, integrate.py, marks.rs | 559 |
 | oracle/bench.rs, bench.py, bench.lsrk | 172 |
-| core/tests.lsrk | 64 |
+| oracle/storage sources | 558 |
+| core/tests.lsrk | 88 |
 
 Generated bindings, vectors and CSV samples are data or build outputs.
 The 368 vendored lines belong to layout/unit. The adapter implements

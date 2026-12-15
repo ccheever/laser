@@ -3,7 +3,7 @@
   "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rung1": {
-    "laser verify fetch.lsrk --lean": "LEAN CHECKED (13.72 ms, 63/99 sites Lean-certified, fail-closed mask applied)"
+    "laser verify fetch.lsrk --lean": "LEAN CHECKED (412.55 ms, 1021/2155 sites Lean-certified, fail-closed mask applied)"
   },
   "differential": {
     "laser test cases.lsrk": 49

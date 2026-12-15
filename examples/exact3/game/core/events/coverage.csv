@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/core/src/development.rs,85,src,partial,2,development.lsrk,Bounded reserved prefix
+game/core/src/input.rs,1213,src,partial,2,wire.lsrk,InputKind codec and cancellation
+game/core/src/input/contacts.rs,148,src,complete,2,contacts.lsrk wire.lsrk,Optional slot storage and extension
+game/core/tests/development_delivery.rs,95,test,untouched,0,,events
+game/core/tests/input.rs,526,test,untouched,0,,events
+game/core/tests/input_fixes.rs,746,test,untouched,0,,events
+game/core/tests/input_tags.rs,23,test,replayed,2,wire.lsrk,Original five encodings

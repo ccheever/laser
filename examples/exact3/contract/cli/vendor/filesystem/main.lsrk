@@ -1,0 +1,125 @@
+fn fs_list(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], edit js: Arena[FsNode], dir, leaf: u32) -> u32:
+	facets no_gc, fuel
+	let child=fs_child(edit io:, log:, b:, fd: dir, leaf:, create: false, ancestor: false)
+	if io.err!=0: return 0
+	var names: Arena[u32]=arena_new(0)
+	let truncated=fs_names(edit io:, log:, edit b:, edit names:, dir: child, limit: FS_NONE)
+	let closed=fs_close(edit io:, log:, fd: child)
+	let result=fs_result(edit io:, edit js:, node: fs_node(tag: 4, val: 0))
+	for i in 0..<names.len:
+		let added=fs_put(edit io:, b:, edit js:, parent: result, key: 0, node: fs_node(tag: 1, val: names.at(i)))
+	return result
+
+fn fs_blocked(b: Slice[u8], path: u32) -> bool:
+	facets no_gc, fuel
+	let rest=b.tail(path+4)
+	let s=rest.take(fs_len(b:, p: path))
+	return fs_guard(s)
+
+fn fs_operate(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], edit js: Arena[FsNode], root, input: u32, lock: FsLock) -> u32:
+	facets no_gc, fuel
+	if not fs_verify(edit io:, log:, edit b:, lock:): return 0
+	let op=fs_field(edit io:, b:, js:, obj: input, key: b"op", missing: 10043)
+	if io.err!=0: return 0
+	let retain=fs_eq(b:, p: op, s: b"retain")
+	if retain or fs_eq(b:, p: op, s: b"release"): return fs_cache(edit io:, log:, edit b:, edit js:, input:, root:, retain:)
+	if fs_eq(b:, p: op, s: b"inventory"): return fs_tree(edit io:, log:, edit b:, edit js:, root:, input:, mode: 2, copy: false)
+	if fs_eq(b:, p: op, s: b"names"): return fs_tree(edit io:, log:, edit b:, edit js:, root:, input:, mode: 0, copy: false)
+	let copy=fs_eq(b:, p: op, s: b"copy")
+	if copy or fs_eq(b:, p: op, s: b"tree"): return fs_tree(edit io:, log:, edit b:, edit js:, root:, input:, mode: 1, copy:)
+	let path=fs_field(edit io:, b:, js:, obj: input, key: b"path", missing: 10044)
+	let put=fs_eq(b:, p: op, s: b"put")
+	let head=fs_eq(b:, p: op, s: b"head")
+	if put and fs_blocked(b:, path:): return fs_fail(edit io:, code: 10021)
+	let parent=fs_parent(edit io:, log:, edit b:, root:, path:, create: put or head)
+	if io.err!=0: return 0
+	var value: u32=0
+	if put or head:
+		let encoded=fs_field(edit io:, b:, js:, obj: input, key: b"bytes", missing: 10046)
+		let body=fs_decode(edit io:, edit b:, p: encoded)
+		let token=fs_field(edit io:, b:, js:, obj: input, key: b"token", missing: 10045)
+		let immutable=js.at(fs_get(b:, js:, obj: input, key: b"immutable"))
+		let prior=js.at(fs_get(b:, js:, obj: input, key: b"previousDigest"))
+		var digest=prior.val
+		if prior.tag!=1 and prior.tag!=0: digest=FS_NONE
+		let plan=FsCommit(root:, path:, mode: 1+as_u32(head), digest:, immutable: immutable.tag==5, sync: true)
+		let result=fs_write(edit io:, log:, edit b:, lock:, plan:, dir: parent.fd, leaf: parent.leaf, body:, token:)
+		value=fs_result(edit io:, edit js:, node: fs_node(tag: 1, val: result))
+	else:
+		if fs_eq(b:, p: op, s: b"get"):
+			let bytes=fs_read(edit io:, log:, edit b:, dir: parent.fd, leaf: parent.leaf, maximum: FS_MAX)
+			let encoded=fs_encode(edit io:, edit b:, p: bytes)
+			value=fs_result(edit io:, edit js:, node: fs_node(tag: 1, val: encoded))
+		else:
+			if fs_eq(b:, p: op, s: b"list"):
+				value=fs_list(edit io:, log:, edit b:, edit js:, dir: parent.fd, leaf: parent.leaf)
+			else:
+				io.err=10050
+	let closed=fs_close(edit io:, log:, fd: parent.fd)
+	return value
+
+// The host keeps this record opaque. Publish a new session only after
+// acquiring the lock AND constructing the entire first reply.
+pub fn fs_step(edit session: FsSession, line: Slice[u8], log: Slice[u64], edit b: Slice[u8], pid: u32, reads, eof: bool) -> FsIo:
+	facets no_gc, fuel
+	var io=fs_init(pid)
+	let active=session.base!=0
+	var lock=fs_unheld()
+	if active:
+		lock=session.held
+		io.top=session.base
+	if eof:
+		let released=fs_drop(edit io:, log:, lock:)
+		let closed=fs_close(edit io:, log:, fd: lock.root)
+		if io.err==0:
+			session.again=false
+			session.base=0
+		return io
+	var js: Arena[FsNode]=arena_new(0)
+	let raw=fs_text(edit io:, edit b:, s: line)
+	let input=fs_parse(edit io:, edit b:, edit js:, p: raw)
+	if io.err!=0: return io
+	let op=fs_str(b:, js:, obj: input, key: b"op")
+	let get=fs_eq(b:, p: op, s: b"get")
+	var missing=get or fs_eq(b:, p: op, s: b"list")
+	let acquire=not active and not reads and fs_eq(b:, p: op, s: b"lock")
+	var root=lock.root
+	if not active:
+		if reads and not get: io.err=10049
+		let path=fs_field(edit io:, b:, js:, obj: input, key: b"root", missing: 10048)
+		let create=acquire or fs_eq(b:, p: op, s: b"put") or fs_eq(b:, p: op, s: b"retain")
+		root=fs_root(edit io:, log:, edit b:, path:, create:, mac: false)
+		let optional=js.at(fs_get(b:, js:, obj: input, key: b"optionalRoot"))
+		if io.err!=0 and optional.tag==5 and not reads: missing=true
+	var value: u32=0
+	if io.err==0:
+		if acquire:
+			let path=fs_field(edit io:, b:, js:, obj: input, key: b"path", missing: 10044)
+			let token=fs_field(edit io:, b:, js:, obj: input, key: b"token", missing: 10045)
+			lock=fs_acquire(edit io:, log:, edit b:, root:, path:, token:)
+			value=fs_result(edit io:, edit js:, node: fs_node(tag: 5, val: 0))
+		else:
+			value=fs_operate(edit io:, log:, edit b:, edit js:, root:, input:, lock:)
+	if not active and lock.fd==FS_NONE:
+		let closed=fs_close(edit io:, log:, fd: root)
+	// Top-level argument extraction precedes the JSON response boundary.
+	// The reader service instead returns one reply even for a missing root.
+	if not reads and (io.err==10048 or (acquire and (io.err==10044 or io.err==10045))):
+		let code=io.err
+		io.err=0
+		let message=fs_error(edit io:, edit b:, code:)
+		if io.err==0:
+			io.err=code
+			io.a=message+4
+			io.b=fs_len(b:, p: message)
+		return io
+	let base=io.top
+	let start=fs_response(edit io:, log:, edit b:, js:, value:, missing:)
+	if io.err==0:
+		io.a=start
+		io.b=io.top-start
+		session.again=reads or active or lock.fd!=FS_NONE
+		if acquire and lock.fd!=FS_NONE:
+			session.held=lock
+			session.base=base
+	return io

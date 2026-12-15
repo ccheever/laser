@@ -1,0 +1,49 @@
+fn labi_parse(edit r: LabiReader, b: Slice[u8], mode: u32, keys: Slice[u64], names: Slice[u8], edit fields: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if mode==7: return labi_result(edit r:,b:,edit fields:)
+	if mode==8: return labi_read_outcome(edit r:,b:,edit fields:)
+	if not labi_fits(b.len): return labi_fail(edit r:, code: 20)
+	let version=labi_num(edit r:, b:, width: 4)
+	if version!=as_u64(LABI_VERSION): return labi_fail(edit r:, code: 21)
+	if mode==9: return true
+	let op=labi_num(edit r:, b:, width: 1)
+	if r.error!=0: return false
+	if mode==0: return labi_call(edit r:,b:,edit fields:,op:)
+	if mode==1:
+		if op!=5: return labi_fail(edit r:, code: 53)
+		return labi_draw(edit r:,b:,edit fields:)
+	if mode==2:
+		if op!=0: return labi_fail(edit r:, code: 22)
+		let app=labi_read_span(edit r:, b:, text: true)
+		let grants=labi_read_span(edit r:, b:, text: true)
+		let _=labi_emit(edit r:, edit fields:, v: app)
+		let _=labi_emit(edit r:, edit fields:, v: grants)
+		return r.error==0
+	if mode==3:
+		if op!=1: return labi_fail(edit r:, code: 23)
+		if not labi_result(edit r:,b:,edit fields:): return false
+		if fields[3]!=0 or b[as_u32(fields[4])]!=3: return labi_fail(edit r:, code: 54)
+		return true
+	if mode==4:
+		if op!=2: return labi_fail(edit r:, code: 24)
+		return labi_effects(edit r:,b:,edit fields:,keys:,names:)
+	if mode==5:
+		if op!=3: return labi_fail(edit r:, code: 25)
+		return labi_overlay_reply(edit r:,b:,edit fields:)
+	if op!=5: return labi_fail(edit r:, code: 26)
+	return labi_lists(edit r:,b:,edit fields:)
+
+// A nonzero high word refuses publication. On failure the first three
+// slots contain consumed bytes and the error operands. 99 asks for retry.
+@export_abi
+pub fn labi_decode(mode: u32, b: Slice[u8], keys: Slice[u64], names: Slice[u8], edit fields: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	if fields.len<3: return as_u64(99)<<32
+	var r=LabiReader(pos: 0,count: 3,error: 0,x: 0,y: 0)
+	let ok=labi_parse(edit r:,b:,mode:,keys:,names:,edit fields:)
+	if ok and mode<7 and not labi_end(b.len-r.pos): r.error=55
+	fields[0]=as_u64(r.pos)
+	fields[1]=r.x
+	fields[2]=r.y
+	return labi_span(start: r.count,size: r.error)

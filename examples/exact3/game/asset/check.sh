@@ -10,7 +10,7 @@ export PATH="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n "s/host: 
 ln -s "$(command -v wasm-ld)" "$S/wasm-ld-$(clang -dumpversion | cut -d. -f1)"
 export PATH="$S:$PATH"
 echo "$S"
-cat $(cat modules) > "$S/asset.lsrk"
+python3 oracle/join.py > "$S/asset.lsrk"
 profile=debug
 flags=()
 if [[ ${1:-} == bench ]]; then
