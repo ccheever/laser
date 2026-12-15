@@ -29,6 +29,7 @@ python3 "$here/tests/blocks.py" >> legacy.lsrk
 "$LASER" test legacy.lsrk --target=native64 --json | tee legacy.log
 python3 "$here/oracle/mutate.py" | tee mutations.log
 for target in native64 wasm32; do
+    "$LASER" verify core.lsrk --lean --target="$target" --json > "core-$target.json"
     "$LASER" verify math.lsrk --lean --target="$target" --json > "$target.json"
 done
 build_native

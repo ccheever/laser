@@ -30,6 +30,7 @@ def lean(target):
 
 crate = Path(__file__).resolve().parents[1]
 targets = {t: lean(t) for t in ['native64','wasm32']}
+library = {t: lean('core-'+t) for t in targets}
 legacy = json.loads(read('legacy.log'))
 assert legacy['ok'] and legacy['passed']==125
 replays = [json.loads(line.split(' ',1)[1]) for line in read('replay.log').splitlines()
@@ -41,6 +42,7 @@ names = json.loads(read('mutations.json'))
 assert len(names)==len(set(names))==83
 control, mutants = [json.loads(line.split(' ',1)[1]) for line in read('mutations.log').splitlines()]
 assert control['passed']==mutants['failed']==len(names)
+assert '2 out-of-domain overflow refusals matched' in read('differential.log')
 assert 'native 103512 cases' in read('differential.log')
 assert '16384 downstream sampling cases' in read('differential.log')
 assert '20480 codec windows' in read('differential.log')
@@ -62,11 +64,13 @@ receipt = {
             'commands': [
                 '$LASER build expand.lsrk --lean --release --target=wasm32 -o expand.wasm',
                 'node shaders/build.mjs',
+                '$LASER verify core.lsrk --lean --target={native64,wasm32} --json',
                 '$LASER verify math.lsrk --lean --target={native64,wasm32} --json',
                 '$LASER build math.lsrk --target=native64 --lean --release --emit-abi native',
                 'clang -O3 -std=c11 -ffp-contract=off -c native/math.c -o math.o',
                 '$LASER build math.lsrk --target=wasm32 --lean --release -o math.wasm'
             ],
+            'joined_library': library,
             'joined_library_with_packet_probe': targets,
         },
         '2': {
@@ -88,7 +92,7 @@ receipt = {
             'three_arm_vectors': dict(sqrt=1000018, normalization=1001314, mix=2000000,
                                       pairs=54, small_words=88, shader_modules=3, packets=103512, words_per_packet=168),
             'native_and_wasm_packets_each': 103512,
-            'native_only': dict(sqrt_words=2**32, schemas=4, codec_windows=20480, track_cases=16384, joined_shader=1),
+            'native_only': dict(sqrt_words=2**32, schemas=4, codec_windows=20480, track_cases=16384, joined_shader=1, overflow_refusals=2),
             'float_comparison': 'exact words including zero sign, arithmetic NaNs by class',
             'mutation_controls': len(names), 'mutations_rejected': names,
         },
