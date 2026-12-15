@@ -228,10 +228,50 @@ pub fn test_g3_model_frames() -> bool:
 	var dst: FixedArray[u8,256]=fixed_new()
 	var tiny: FixedArray[u8,4]=fixed_new()
 	var short: FixedArray[u32,127]=fixed_new()
+	var exact: FixedArray[u32,128]=fixed_new()
+	if g3_model_frame_size(first_bytes: 0xffffff00, second_bytes: 243, space: 0xffffffff).detail!=0xffffffff: return false
+	if g3_model_frame_size(first_bytes: 0xffffff00, second_bytes: 244, space: 0xffffffff).status!=5: return false
+	if g3_model_frames(first: b"", second:, edit arena: exact.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice()).status!=1: return false
 	let need=g3_model_frames(first:, second:, edit arena: arena.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: tiny.as_mut_slice())
 	if need.status!=10 or need.remaining!=as_u64(src.len): return false
 	if g3_model_frames(first:, second:, edit arena: short.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice()).status!=10: return false
 	if g3_model_frames(first:, second: b"", edit arena: arena.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice()).status!=1: return false
 	if g3_model_frames(first: b"", second:, edit arena: arena.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice()).status!=1: return false
-	let q=g3_model_frames(first:, second:, edit arena: arena.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice())
+	let q=g3_model_frames(first:, second:, edit arena: arena.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(src.len))
 	return q.status==0 and q.detail==src.len and q.completed==2 and dst.as_slice().eq_at(0,src)
+
+@export_abi
+pub fn test_g3_model_factor_masks() -> bool:
+	facets fuel
+	for j in 0..<4:
+		var over=g3_override_default()
+		if j==0: over.base_r=0x7fc00000
+		if j==1: over.base_g=0x3f800001
+		if j==2: over.base_b=0xbf800000
+		if j==3: over.base_a=0x7f800000
+		if not g3_model_factors_valid(over): return false
+		over.mask=1
+		if g3_model_factors_valid(over): return false
+	return true
+
+@export_abi
+pub fn test_g3_model_table_limits() -> bool:
+	facets fuel
+	var plan: FixedArray[u32,20]=fixed_new()
+	var entries: FixedArray[u64,4]=fixed_new()
+	plan[13]=1
+	plan[16]=1
+	plan[19]=1
+	let a=g3_model_assets_entries(cat: G3_MODEL_SCENE.take(92), plan: plan.as_slice(), edit entries: entries.as_mut_slice())
+	if a.status!=0 or a.completed!=3 or entries[0]!=7: return false
+	if g3_model_bounds(plan: plan.as_slice(), index: 1, part: 0, arrival: false).op!=0: return false
+	plan[13]=2
+	if g3_model_bounds(plan: plan.as_slice().take(19), index: 1, part: 0, arrival: false).op!=0: return false
+	plan[17]=1
+	var cat: FixedArray[u8,156]=fixed_new()
+	let _=ga_copy(edit dst: cat.as_mut_slice(), p: 0, src: G3_MODEL_SCENE)
+	let _=ga_put(edit b: cat.as_mut_slice(), p: 76, v: 0xffffffff-256)
+	let max=g3_model_assets_entries(cat: cat.as_slice(), plan: plan.as_slice(), edit entries: entries.as_mut_slice())
+	if max.status!=0 or max.completed!=0xffffffff: return false
+	let _=ga_put(edit b: cat.as_mut_slice(), p: 76, v: 0xffffffff-255)
+	return g3_model_assets_entries(cat: cat.as_slice(), plan: plan.as_slice(), edit entries: entries.as_mut_slice()).status==1

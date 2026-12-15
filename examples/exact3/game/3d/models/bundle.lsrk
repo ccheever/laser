@@ -31,12 +31,17 @@ fn g3_model_recode(src: Slice[u8], edit arena: Slice[u32], edit buf: Slice[u8]) 
 	if err!=0: return err
 	return gd_encode(edit w: arena, edit dst: buf, mode: 0, web: false)
 
+fn g3_model_frame_size(first_bytes, second_bytes, space: u32) -> G3Progress:
+	let size=as_u64(first_bytes)+as_u64(second_bytes)+12
+	if size>0xffffffff: return g3_model_refuse(5)
+	if as_u64(space)<size: return G3Progress(status: 10, detail: 0, completed: 0, remaining: size)
+	return G3Progress(status: 0, detail: as_u32(size), completed: 0, remaining: 0)
+
 @export_abi
 pub fn g3_model_frames(first, second: Slice[u8], edit arena: Slice[u32], edit buf: Slice[u8], edit dst: Slice[u8]) -> G3Progress:
 	facets fuel
-	let size=as_u64(first.len)+as_u64(second.len)+12
-	if size>0xffffffff: return g3_model_refuse(5)
-	if as_u64(dst.len)<size: return G3Progress(status: 10, detail: 0, completed: 0, remaining: size)
+	let fit=g3_model_frame_size(first_bytes: first.len, second_bytes: second.len, space: dst.len)
+	if fit.status!=0: return fit
 	var pos: u32=4
 	let code0=g3_model_recode(src: first, edit arena:, edit buf:)
 	if code0!=0: return g3_model_refuse(code0)

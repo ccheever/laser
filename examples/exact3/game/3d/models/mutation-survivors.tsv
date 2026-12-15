@@ -10,3 +10,4 @@ setup.lsrk	31	r.status!=826 and r.status!=838	false	The other inputs are always 
 arrival.lsrk	48	>=	>	When the written count equals the bound the subtraction on the following line also returns zero.
 arrival.lsrk	99	<	<=	At equality there are no parts. The unsigned part index is always at least the resulting count of zero.
 arrival.lsrk	120	<	<=	An empty picture span yields a zero count. Every unsigned index fails the next comparison.
+bundle.lsrk	53	arena[2]!=second.len	false	The validated device decoder consumes the entire frame. The matching normal-mode encoder preserves the field widths, byte length and checksum width. The guard only detects a broken provider contract.

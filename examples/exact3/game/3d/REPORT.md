@@ -8,9 +8,9 @@ joined evidence through arrival and development evidence for rigid sync.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| Awaiting evidence | 77 | 21,824 | 19 sources, 53 tests and five examples |
+| Awaiting evidence | 75 | 21,634 | 17 sources, 53 tests and five examples |
 | 1 only | 0 | 0 | No rows |
-| 2 only | 3 | 241 | The cluster slack arithmetic test and two model examples |
+| 2 only | 5 | 431 | Two animation sources, cluster slack and two model examples |
 | 3, integrated | 62 | 15,308 | 22 sources (7,064), 39 test files (8,205) and one example (39). Includes partial models.rs. |
 | 4 | 0 | 0 | Reserved for the coordinator |
 
@@ -733,3 +733,28 @@ sanitized native, Pilot and Wasm. All 224 directed mutations were refused.
 Both targets have 1,062 approved sites and 1,131 residual checks. The
 root receipt still refers to the arrival version archived above until
 the joined run with the later implementation finishes.
+
+## Clock and palette bytes
+
+The standalone gate passed four batches on all three arms and Wasm,
+with 156 approvals and 54 residual sites on each target. All 21 directed
+changes were refused. The first repeat failed on `test_g3_refuse_4`.
+The old and new IDs had happened to match during a same-tick edit.
+The replacement test keeps three distinct rows. The independent sweep
+rejected 40/40 clock and 21/23 palette edits. One palette edit leaves
+the row count unchanged at equality. The other now has a 49-row input
+with room for 50. All 264 native early returns were refused.
+
+The development run passed 40 cases, 37 with direct clock or byte
+encoder entries. The ignored paused-owner case failed at the same
+assertion in the overlay and unmodified Rust. See BLOCKERS.md for the
+stock command result and why that test is excluded from the pass count.
+The initial mixed-precedence expression in the K replay failed with
+LSR0010. Parenthesizing the packed selector fixed the build.
+
+The sync, metadata and bundle sweeps rejected 38, 36 and 36 changes
+respectively out of 40 each. The repeat adds disabled colour channels,
+one bad channel at a time, truncated and exact catalogue rows, u32
+vertex totals, slot capacity, an exact device arena and exact frame
+output lengths. Wasm passed these additions. The sole equivalent bundle
+edit is recorded in models/mutation-survivors.tsv.

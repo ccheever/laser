@@ -1,0 +1,2 @@
+file	line	was	became	reason
+palette.lsrk	9	>	>=	When both complete row counts agree assigning the destination count again leaves n unchanged.

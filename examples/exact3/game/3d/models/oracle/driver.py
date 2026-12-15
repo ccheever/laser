@@ -289,7 +289,7 @@ mutations += [
  ('detail: pos+count, completed: digest','detail: pos+count, completed: 0'),
  ('if arena.len<128: return 10','if arena.len<128: return 9'),
  ('return gd_encode(edit w: arena, edit dst: buf, mode: 0','return gd_encode(edit w: arena, edit dst: buf, mode: 1'),
- ('as_u64(second.len)+12','as_u64(second.len)+13'),
+ ('as_u64(second_bytes)+12','as_u64(second_bytes)+13'),
  ('if code0!=0: return g3_model_refuse(code0)','if code0!=0: return g3_model_refuse(2)'),
  ('if code1!=0: return g3_model_refuse(code1)','if code1!=0: return g3_model_refuse(2)'),
  ('p: 0, v: pos-4','p: 0, v: pos'),
