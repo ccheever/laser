@@ -1,0 +1,31 @@
+// game/math/tests/ends.rs, in the original pair order.
+fn gm_pair(i: u32) -> f32:
+	facets no_gc
+	if i==0 or i==3: return 1.0e8
+	if i==1 or i==2: return 1.0
+	if i==4 or i==7: return f32_from_bits(0xff7fffff)
+	if i<10: return f32_from_bits(0x7f7fffff)
+	if i==10: return f32_from_bits(1)
+	if i<=12: return f32_from_bits(2)
+	if i==13: return -1.0e-38
+	if i==14: return 0.1
+	if i==15: return 0.7
+	if i==16: return f32_from_bits(0x80000000)
+	return 5.0
+
+pub fn test_gm_mix_ends() -> bool:
+	facets no_gc
+	let zero: f32=0.0
+	let one: f32=1.0
+	let half: f32=0.5
+	for i in 0..<9:
+		let a=gm_pair(i: i*%2)
+		let b=gm_pair(i: i*%2+%1)
+		if f32_to_bits(gm_lerp(a:, b:, t: zero))!=f32_to_bits(a): return false
+		if f32_to_bits(gm_lerp(a:, b:, t: one))!=f32_to_bits(b): return false
+		for j in 0..<4:
+			var t=f64_to_f32(u32_to_f64(j+%1)*0.25)
+			if j==3: t=f32_from_bits(0x3f7fffff)
+			let m=gm_lerp(a:, b:, t:)
+			if not ((a<=m and m<=b) or (b<=m and m<=a)): return false
+	return gm_lerp(a: gm_pair(i: 4), b: gm_pair(i: 5), t: half)==zero

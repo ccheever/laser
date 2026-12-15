@@ -1,0 +1,8 @@
+@export_abi
+pub fn gm_probe(src: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets no_gc
+	let a=f32_from_bits(src[0])
+	let b=f32_from_bits(src[1])
+	let t=f32_from_bits(src[2])
+	dst[0]=f32_to_bits(gm_lerp(a:, b:, t:))
+	return 1

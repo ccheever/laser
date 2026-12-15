@@ -1,7 +1,7 @@
 rust_path,rust_lines,status,k_paths,evidence,notes
 game/math/src/lib.rs,178,untouched,,,Rust owns all
-game/math/src/mix.rs,52,untouched,,,Rust owns all
+game/math/src/mix.rs,52,partial,mix.lsrk,gm_probe,Rust owns colour and shader text
 game/math/src/shader_fns.rs,239,untouched,,,Rust owns all
 game/math/src/vector.rs,607,untouched,,,Rust owns all
 game/math/tests/bits.rs,303,untouched,,,Rust owns all
-game/math/tests/ends.rs,108,untouched,,,Rust owns all
+game/math/tests/ends.rs,108,partial,tests/ends.lsrk,test_gm_mix_ends,Rust owns remaining three tests
