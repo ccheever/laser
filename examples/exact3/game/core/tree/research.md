@@ -55,3 +55,25 @@ The matching checksums cover iterator order. RSS includes the process
 and the forest. The extra row read at cursor convergence, record conversion,
 link and machine contention confound a comparison of the cursor alone.
 No parity claim follows from seven pairs.
+
+## Live float boundary
+
+The first whole-core experiment with the frame replacement passed the
+hierarchy filter but failed three cases in the full suite. Diagnostics
+from the failing run follow.
+
+```
+error: Bun 1.3.14 is older than the pinned Bun 1.4.5
+assertion `left == right` failed: infinity in t.x
+  left: [2143289344, 2143289344, 2143289344, 1042844295, 1045605674, 1046526132, 1064336059, 1065353216, 1065353216, 1065353216]
+ right: [4290772992, 4290772992, 4290772992, 1042844295, 1045605674, 1046526132, 1064336059, 1065353216, 1065353216, 1065353216]
+pose_now differs: ["infinity in t.x", "infinity in t.y", "infinity in t.z"]
+test result: FAILED. 556 passed; 3 failed; 17 ignored; 0 measured; 0 filtered out; finished in 43.50s
+```
+
+The runner uses the workspace packageManager version of Bun if available
+in its standard home directory. The identity-parent and pose_now tests
+compare raw IEEE results. Returning f32 directly in an output slice keeps
+the sign of the arithmetic NaN. Packed storage still uses the canonical
+conversion. A direct negative-NaN round trip through f32_to_bits lost the
+sign in all three arms. See the reproducer in the lane blockers.
