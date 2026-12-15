@@ -153,7 +153,16 @@ pub fn test_st_invalid_digits() -> bool:
 pub fn test_st_bad_diagnostic() -> bool:
 	facets no_gc, fuel
 	var dst: FixedArray[u8,1024]=fixed_new()
-	return st_diagnostic(file: b"\xff", id: b"a", message: b"b", path: b"", expected: b"", nearest: b"", fix: b"c", line: 0, col: 0, suggested: false, edit dst: dst.as_mut_slice()) == -2
+	let bad=b"\xff"
+	let ok=b"a"
+	if st_diagnostic(file: bad, id: ok, message: ok, path: ok, expected: ok, nearest: ok, fix: ok, line: 0, col: 0, suggested: false, edit dst: dst.as_mut_slice()) != -2: return false
+	if st_diagnostic(file: ok, id: bad, message: ok, path: ok, expected: ok, nearest: ok, fix: ok, line: 0, col: 0, suggested: false, edit dst: dst.as_mut_slice()) != -2: return false
+	if st_diagnostic(file: ok, id: ok, message: bad, path: ok, expected: ok, nearest: ok, fix: ok, line: 0, col: 0, suggested: false, edit dst: dst.as_mut_slice()) != -2: return false
+	if st_diagnostic(file: ok, id: ok, message: ok, path: bad, expected: ok, nearest: ok, fix: ok, line: 0, col: 0, suggested: false, edit dst: dst.as_mut_slice()) != -2: return false
+	if st_diagnostic(file: ok, id: ok, message: ok, path: ok, expected: bad, nearest: ok, fix: ok, line: 0, col: 0, suggested: false, edit dst: dst.as_mut_slice()) != -2: return false
+	if st_diagnostic(file: ok, id: ok, message: ok, path: ok, expected: ok, nearest: bad, fix: ok, line: 0, col: 0, suggested: false, edit dst: dst.as_mut_slice()) != -2: return false
+	if st_diagnostic(file: ok, id: ok, message: ok, path: ok, expected: ok, nearest: ok, fix: bad, line: 0, col: 0, suggested: false, edit dst: dst.as_mut_slice()) != -2: return false
+	return true
 
 fn st_shapes(data: Slice[u8]) -> u32:
 	facets no_gc, fuel

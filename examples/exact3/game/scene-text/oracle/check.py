@@ -63,6 +63,10 @@ if mode!='replay':
         wasm_paths=int(run('node',here/'oracle/wasm.mjs'))
     if mode=='k': sys.exit(0)
     assert 'RUST_TREE' in env
+    if mode=='measurements':
+        from adapter.overlay import integrate
+        integrate(here,out,root,run,env,timings=True)
+        sys.exit(0)
     build=run('cargo','build','--offline','--locked','--release','--message-format=json','-p','exact-game-scene-text',cwd=game)
     dirs={Path(f).parent for l in build.splitlines() if l.startswith('{') for f in json.loads(l).get('filenames',[])}
     env['ST_ABI']=str(out/'abi/st.rs')

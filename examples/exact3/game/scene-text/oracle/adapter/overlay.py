@@ -1,8 +1,8 @@
 """Build a scratch workspace, retaining the pinned manifests and tests."""
-import re, shutil
+import re, shutil, json, hashlib
 from pathlib import Path
 
-def integrate(here, out, root, run, env):
+def integrate(here, out, root, run, env, timings=False):
     adapter=here/'oracle/adapter'
     tree=out/'tree'
     shutil.copytree(root,tree,symlinks=True,copy_function=shutil.copyfile,ignore=shutil.ignore_patterns('.git','target'))
@@ -65,13 +65,29 @@ def integrate(here, out, root, run, env):
     rate=re.search(r'const ST_NEAR_PER_BYTE: u64=(\d+)',(here/'types.lsrk').read_text())[1]
     with (out/'abi/st.rs').open('a') as abi:
         abi.write('\npub const NEAR_PER_BYTE:u64='+rate+';\n')
-    from adapter.runtime import instrument, calls, bypass
+    from adapter.runtime import instrument, calls, bypass, isolate
     instrument(out)
     run('rustc','--edition=2021','--crate-name=st_k','--crate-type=rlib','-O','abi/st.rs','-Lnative=.','-lstatic=st')
     env['CARGO_ENCODED_RUSTFLAGS']='--extern=st_k='+str(out/'libst_k.rlib')+'\x1f-Ldependency='+str(out)
     env['CARGO_ENCODED_RUSTDOCFLAGS']=env['CARGO_ENCODED_RUSTFLAGS']
     env['CARGO_TARGET_DIR']=str(out/'integrated')
     env['CARGO_PROFILE_DEV_DEBUG']='0'
+    timing=here/'oracle/measurements.json'
+    digest=hashlib.sha256((out/'st.lsrk').read_bytes()).hexdigest()
+    if timings:
+        trace=out/'measurements.trace'
+        env['ST_TRACE']=str(trace)
+        raw=run('cargo','test','--offline','--locked','--release','-p','exact-game-scene-text',
+                '--test','measure','--test','resident','--','--ignored','--nocapture','--test-threads=1',cwd=tree/'game')
+        lines=[line for line in raw.splitlines() if 'bar ' in line or 'warm median' in line or ' exported in ' in line]
+        tests=sum(map(int,re.findall(r'test result: ok. (\d+) passed;',raw)))
+        assert tests>0 and lines
+        receipt=dict(source_sha256=digest,rustc=run('rustc','--version',cwd=tree/'game').strip(),
+            compiler_pin=env['K_PIN'],exact3_pin=env['EXACT3_PIN'],passed=tests,output=lines,
+            runtime_entries=sorted({row[2] for row in calls(trace)}))
+        timing.write_text(json.dumps(receipt,indent=2)+'\n')
+        print(receipt)
+        return receipt
     totals={}
     for name in ['exact-game-scene-text','exact-game-lantern-isle']:
         trace=out/(name+'.trace')
@@ -86,4 +102,9 @@ def integrate(here, out, root, run, env):
         totals[name]['runtime_entries']=entries
     env.pop('ST_TRACE')
     totals.update(bypass(out/'exact-game-scene-text.trace',tree,out,env))
+    totals['isolated']=isolate(out/'exact-game-scene-text.trace',tree,out,run)
+    if timing.is_file():
+        receipt=json.loads(timing.read_text())
+        if receipt['source_sha256']==digest and receipt['compiler_pin']==env['K_PIN'] and receipt['exact3_pin']==env['EXACT3_PIN']:
+            totals['separate_release_measurements']=receipt
     return totals
