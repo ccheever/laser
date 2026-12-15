@@ -1,0 +1,19 @@
+# Collection plans
+
+The [item map](../README.md#srccollectionrs) names the public entries
+for collection declarations, write sites and the body gate. The
+declaration uses the shared records in types.lsrk and the generated
+envelope field readers in envelopes/fields.lsrk.
+
+| State | Ownership and transfer |
+|---|---|
+| Input and declaration | The candidate borrows one immutable input. Text, order and pointer spans refer to that slice. The candidate owns the site, entity, served and pointer arrays. Hold the input through error formatting or successful use. |
+| Write sites | PlanWriteSites.rows selects an owned range in Arena[PlanWriteSite]. PlanWriteSites.work indexes a pair of u64 counters in the work arena, visits first and encodes second. PLAN_NONE disables charging. Cloning copies the rows and shares the counter index. A scope owns all copies and releases the work arena last. |
+| Pointer parsing | The caller supplies an output byte arena and a span arena. The parser rolls both back on invalid input. A conflict check uses independent token storage and sorts token sequences in UTF-8 byte order with field place as the final tie breaker. |
+| Envelope | The selected reader checks the declaration and body guard before ordinary plan admission. Keep the encoded and normalized region kinds separate. The private candidate owns decoded tables, cells and spans. Only an admitted result transfers them to a PlanCollectionPlan. |
+| Classification | The account group owns account policy, paging, resource classification and units. It may read the admitted plan through PlanCodecView, Arena[PlanTable], Arena[u64], Arena[PlanText] and the matching input slices. Header strings and pool strings can have distinct stores. The account and paging fields are indices into separate candidate arenas. A missing index is PLAN_NONE. |
+| Failure | The checked result is PlanCollectionError. Tags zero through three mean success, format failure, named collection refusal and product link refusal. The reason number is the one-based Refusal declaration order. Preserve the plan error, name and source spans until reporting is complete. |
+
+The same session supplies the work arena and every site view. Access
+and equality charge all exposed sites even if the first row differs.
+The feature-off path uses no counters. Charges wrap as u64 on native64.
