@@ -1116,3 +1116,16 @@ panic checks and the treatment of text runs. The generated
 oracle uses two streams, advancing the map once per grammar
 iteration. The integration copy keeps the original inputs to
 the schema digest unchanged.
+
+## Compiler 91ed8193
+
+[observed] The combined run through properties and text began
+on 9d7587d8. It exited successfully with 707 changes refused,
+210 binding skips detected, 153 style tests and 30 SVG tests.
+The validation of the pin after the run failed. The installed
+compiler had changed while the suite ran. Its binary digest
+no longer matched the one in the report. The run is excluded
+from published evidence. The new check includes lengths.
+The first fetch at 0b618a2e6 had the new compiler commit on
+the compiler branch only. The test reads the commit by pin
+and uses the installed tools. No local compiler was built.
