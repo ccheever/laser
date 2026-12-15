@@ -366,3 +366,15 @@ The skipped-call probe now checks all four storage operations alongside
 the existing 18 calls. Rust still holds the mutex, the published hits,
 the errors and the carrier count. A single loan is bounded by u32 and
 the free list retains high-water capacity through the run.
+
+The separate payload sample used the same replay command and
+`--max 12 --jobs 1` on payload.lsrk. The [first sample](checks/oracle/payload-initial-mutations.tsv)
+missed five changes. The single-slot test could overwrite the first
+block, the only oversized header exceeded both capacities, no input
+reached the last representable word or byte cursor, and no release
+passed an out-of-range slot. The added assertions open two slots,
+shorten each loan separately and compare a virtual allocation ending
+at u32::MAX with one ending a unit beyond. These refusals need no
+giant allocation. The [same twelve changes](checks/oracle/payload-mutations.tsv)
+then failed the replay. The expanded private storage test passed in
+the standalone 287-case replay on all four arms.

@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+payload.lsrk	15	1	t[p+2]==0 or t[p+7]!=0 or status>65535	false	refused	26	if t[p+2]==0 or t[p+7]!=0 or status>65535: return -2
+payload.lsrk	15	1	>	>=	refused	27	if t[p+2]==0 or t[p+7]!=0 or status>65535: return -2
+payload.lsrk	28	1	slot==0	true	SURVIVED	28	if slot==0: slot=3
+payload.lsrk	31	1	>	>=	SURVIVED	24	if next>4294967295 or end>4294967295: return -2
+payload.lsrk	31	1	>	>=	SURVIVED	21	if next>4294967295 or end>4294967295: return -2
+payload.lsrk	55	1	count==SES_NONE or written>=count	true	refused	19	if count==SES_NONE or written>=count: return false
+payload.lsrk	59	1	or	and	SURVIVED	25	if end>as_u64(rows[slot+6])+as_u64(rows[slot+2]) or end>as_u64(data.len): return false
+payload.lsrk	72	1	or	and	refused	23	if count==SES_NONE or count!=rows[slot+5]: return 18446744073709551615
+payload.lsrk	72	1	==	!=	refused	26	if count==SES_NONE or count!=rows[slot+5]: return 18446744073709551615
+payload.lsrk	72	1	!=	==	refused	18	if count==SES_NONE or count!=rows[slot+5]: return 18446744073709551615
+payload.lsrk	81	1	false	true	SURVIVED	26	if slot<3 or as_u64(slot)+9>as_u64(rows.len): return false
+payload.lsrk	82	1	rows[slot+4]==SES_NONE	true	refused	24	if rows[slot+4]==SES_NONE: return false
