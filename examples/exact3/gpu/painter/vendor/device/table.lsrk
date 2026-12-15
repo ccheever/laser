@@ -1,0 +1,275 @@
+// Session header. 5 generation, 6 capabilities, 7..10 optional adapter,
+// 11 attachments, 12 committed map, 13 rollback mark, 14 delta.
+// 15 refusal, 16 command, 17..20 visited and kept, 21 native, 22 runs.
+// 23..39 pass state. 40..44 diagnostic arguments. 45 validation phase.
+// Phase 0 idle, 1 checking, 2 ready to commit. Word 46 records web mode.
+fn gd_store64(edit w: Slice[u32], p: u32, x: u64) -> bool:
+	facets no_gc, fuel
+	w[p]=as_u32(x)
+	w[p+1]=as_u32(x>>32)
+	return true
+
+fn gd_charge(edit w: Slice[u32], n: u64, kept: bool) -> bool:
+	facets no_gc, fuel
+	let visits=gd_long(w: w, p: 17)+n
+	let a=gd_store64(edit w: w, p: 17, x: visits)
+	if kept:
+		let k=gd_long(w: w, p: 19)+n
+		return gd_store64(edit w: w, p: 19, x: k)
+	return true
+
+pub fn gd_contains(bits, mask: u32) -> bool:
+	facets no_gc, fuel
+	return (bits&mask)==mask
+
+pub fn gd_has(bits, cap: u32) -> bool:
+	facets no_gc, fuel
+	return cap<32 and (bits&(1<<cap))!=0
+
+// Hash maps own a bucket array and a list of entries for commit. Entries
+// contain namespace, key, value, auxiliary index, bucket link and list link.
+fn gd_map(edit w: Slice[u32], buckets: u32) -> u32:
+	facets no_gc, fuel
+	let p=gd_alloc(edit w: w, n: buckets+2)
+	if p==0: return 0
+	w[p]=buckets
+	w[p+1]=0
+	for i in 0..<buckets:
+		w[p+2+i]=0
+	return p
+
+fn gd_bucket(w: Slice[u32], m, kind, key: u32) -> u32:
+	facets no_gc, fuel
+	let hash=(key*%2654435761)^(kind*%2246822519)
+	return m+2+((hash^(hash>>16))%w[m])
+
+fn gd_find(w: Slice[u32], m, kind, key: u32) -> u32:
+	facets no_gc, fuel
+	if m==0: return 0
+	var e=w[gd_bucket(w: w, m: m, kind: kind, key: key)]
+	while e!=0:
+		invariant e<=w.len
+		if w[e]==kind and w[e+1]==key: return e
+		e=w[e+4]
+	return 0
+
+fn gd_lookup(w: Slice[u32], m, kind, key: u32) -> u32:
+	facets no_gc, fuel
+	let p=gd_find(w: w, m: m, kind: kind, key: key)
+	if p==0: return 0
+	return w[p+2]
+
+fn gd_link(edit w: Slice[u32], m, p: u32) -> bool:
+	facets no_gc, fuel
+	let a=gd_bucket(w: w, m: m, kind: w[p], key: w[p+1])
+	w[p+4]=w[a]
+	w[a]=p
+	w[p+5]=w[m+1]
+	w[m+1]=p
+	return true
+
+fn gd_insert(edit w: Slice[u32], m, kind, key, value, aux: u32) -> u32:
+	facets no_gc, fuel
+	let e=gd_find(w: w, m: m, kind: kind, key: key)
+	var p=e
+	if e==0:
+		p=gd_alloc(edit w: w, n: 6)
+		if p==0: return 112
+		w[p]=kind
+		w[p+1]=key
+		let ok=gd_link(edit w: w, m: m, p: p)
+	w[p+2]=value
+	w[p+3]=aux
+	return 0
+
+pub fn gd_init(edit w: Slice[u32], generation, caps: u32) -> bool:
+	facets no_gc, fuel
+	if w.len<gd_start+1026: return false
+	for i in 0..<gd_start:
+		w[i]=0
+	w[0]=gd_start
+	w[5]=generation
+	w[6]=caps
+	w[47]=1
+	let base=gd_map(edit w: w, buckets: 1024)
+	w[12]=base
+	return true
+
+pub fn gd_adapter(edit w: Slice[u32], backend, vendor, device: u32) -> bool:
+	facets no_gc, fuel
+	if w[45]!=0: return false
+	w[7]=1
+	w[8]=backend
+	w[9]=vendor
+	w[10]=device
+	return true
+
+fn gd_attached(w: Slice[u32], id: u32) -> bool:
+	facets no_gc, fuel
+	var p=w[11]
+	while p!=0:
+		invariant p<=w.len
+		if w[p]==id: return true
+		p=w[p+1]
+	return false
+
+pub fn gd_surface(edit w: Slice[u32], id: u32, attach: bool) -> bool:
+	facets no_gc, fuel
+	if w[45]!=0: return false
+	var link: u32=11
+	while w[link]!=0:
+		invariant link<=w.len
+		let p=w[link]
+		if w[p]==id:
+			if not attach: w[link]=w[p+1]
+			return true
+		link=p+1
+	if attach:
+		let p=gd_alloc(edit w: w, n: 2)
+		if p==0: return false
+		w[link]=p
+		w[p]=id
+		w[p+1]=0
+	return true
+
+// Insertion order is allocation order, so compaction never overwrites
+// an unread successor. A bare table has no recorder history.
+pub fn gd_reset(edit w: Slice[u32], generation: u32) -> bool:
+	facets no_gc, fuel
+	if w[45]!=0 or w[48]!=0 or w[49]!=0: return false
+	w[5]=generation
+	w[0]=gd_start
+	let base=gd_map(edit w: w, buckets: 1024)
+	w[12]=base
+	var p=w[11]
+	var link: u32=11
+	while p!=0:
+		invariant link<=w.len
+		let q=gd_alloc(edit w: w, n: 2)
+		let id=w[p]
+		p=w[p+1]
+		w[link]=q
+		w[q]=id
+		link=q+1
+	w[link]=0
+	w[1]=0
+	return true
+
+pub fn gd_cancel(edit w: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if w[45]==0: return false
+	w[0]=w[13]
+	w[1]=0
+	w[14]=0
+	w[45]=0
+	return true
+
+pub fn gd_commit(edit w: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if w[45]!=2 or w[5]!=w[50]: return false
+	let base=w[12]
+	var e=w[w[14]+1]
+	if e==0 and w[51]==0: return gd_cancel(edit w: w)
+	while e!=0:
+		invariant e<=w.len
+		let next=w[e+5]
+		let prev=gd_find(w: w, m: base, kind: w[e], key: w[e+1])
+		if prev==0:
+			let ok=gd_link(edit w: w, m: base, p: e)
+		else:
+			w[prev+2]=w[e+2]
+			w[prev+3]=w[e+3]
+		e=next
+	w[14]=0
+	w[45]=0
+	return true
+
+pub fn gd_kind(tag: u32) -> u32:
+	facets no_gc, fuel
+	if tag<=8: return tag
+	if tag==26: return 1
+	if tag==39: return 2
+	if tag==40: return 3
+	if tag==28: return 4
+	if tag==31: return 9
+	return 10
+
+fn gd_entry(w: Slice[u32], kind, key: u32) -> u32:
+	facets no_gc, fuel
+	let p=gd_find(w: w, m: w[14], kind: kind, key: key)
+	if p!=0: return p
+	return gd_find(w: w, m: w[12], kind: kind, key: key)
+
+fn gd_get(edit w: Slice[u32], kind, h: u32) -> u32:
+	facets no_gc, fuel
+	if w[15]!=0: return 0
+	if w[h+1]!=w[5]:
+		w[40]=kind
+		w[42]=w[h+1]
+		w[15]=38
+		return 0
+	let seen=gd_charge(edit w: w, n: 1, kept: false)
+	let e=gd_entry(w: w, kind: kind, key: w[h])
+	if e==0 or w[e+2]==0:
+		w[40]=kind
+		w[41]=w[h]
+		w[15]=39
+		return 0
+	return w[e+2]
+
+fn gd_add(edit w: Slice[u32], c, aux: u32) -> u32:
+	facets no_gc, fuel
+	let kind=gd_kind(tag: w[c])
+	let h=w[c+1]
+	if w[h+1]!=w[5]:
+		w[42]=w[h+1]
+		return 40
+	let seen=gd_charge(edit w: w, n: 1, kept: false)
+	if gd_entry(w: w, kind: kind, key: w[h])!=0: return 41
+	let m=w[14]
+	let key=w[h]
+	return gd_insert(edit w: w, m: m, kind: kind, key: key, value: c, aux: aux)
+
+fn gd_buffer(edit w: Slice[u32], h, usage: u32, off, size: u64) -> u32:
+	facets no_gc, fuel
+	let c=gd_get(edit w: w, kind: 0, h: h)
+	if c==0: return w[15]
+	let d=w[c+2]
+	let limit=gd_long(w: w, p: w[d])
+	if not gd_contains(bits: w[d+1], mask: usage) or off>limit or size>limit-off: return 42
+	return 0
+
+fn gd_texture(edit w: Slice[u32], h: u32) -> u32:
+	facets no_gc, fuel
+	let c=gd_get(edit w: w, kind: 1, h: h)
+	if c==0: return 0
+	return w[c+2]
+
+fn gd_view(edit w: Slice[u32], h: u32) -> u32:
+	facets no_gc, fuel
+	let v=gd_get(edit w: w, kind: 2, h: h)
+	if v==0: return 0
+	let tex=w[v+2]
+	if gd_texture(edit w: w, h: tex)==0: return 0
+	return v
+
+fn gd_mip(w: Slice[u32], v: u32) -> u32:
+	facets no_gc, fuel
+	if w[v]==39: return w[v+3]
+	return 0
+
+fn gd_count(w: Slice[u32], v: u32) -> u32:
+	facets no_gc, fuel
+	if w[v]==39: return w[v+4]
+	let e=gd_entry(w: w, kind: 2, key: w[w[v+1]])
+	return w[e+3]
+
+fn gd_dim(size, mip: u32) -> u32:
+	facets no_gc, fuel
+	let d=size>>mip
+	if d==0: return 1
+	return d
+
+fn gd_same(w: Slice[u32], a, b: u32) -> bool:
+	facets no_gc, fuel
+	return a!=0 and b!=0 and w[a]==w[b] and w[a+1]==w[b+1]
