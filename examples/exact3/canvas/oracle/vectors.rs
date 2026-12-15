@@ -1,3 +1,4 @@
+include!("pixels.rs");
 include!("curves.rs");
 include!("fonts.rs");
 include!("images.rs");
@@ -30,6 +31,8 @@ fn main() {
     record_cases();
     outlines();
     values();
+    pixels();
+    measured();
     lists();
     seam();
     exact_canvas::color::link_wide();

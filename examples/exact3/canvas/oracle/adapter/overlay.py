@@ -41,3 +41,41 @@ p=p.with_name("path2d.rs")
 s=p.read_text()
 replace("struct Scan<","#[cfg(test)]",Path(__file__).with_name("svg.rs").read_text())
 p.write_text(s)
+p=p.with_name("context")/"image.rs"
+s=p.read_text()
+replace("impl ImageData {", "    /// The same, with",Path(__file__).with_name("image.rs").read_text().rstrip()[:-1])
+replace("        let all = source", "\n    }\n}", """        let mut args = Vec::new();
+        if let Some(v)=source {args.extend(v);}
+        args.extend(dest);
+        if let Some(v)=size {args.extend(v);}
+        if !ffi::canvas_draw_request(&args).unwrap() || !self.paints(){return;}
+        let Some((w,h))=self.image_size(src) else {return};
+        let mut ops=[0.;9];
+        if ffi::canvas_draw_image(w,h,&args,&mut ops[1..]).unwrap(){
+            ops[0]=self.image_id(src) as f64;
+            self.op(Op::DrawImage,&ops);
+        }""")
+mark="        let all = [dx, dy, dirty_x, dirty_y, dirty_width, dirty_height];"
+assert s.count(mark)==1
+s=s.replace(mark, mark+"""
+        if self.color_space()==data.color_space {
+            let mut words=vec![0.;4+data.data.len()/4];
+            let count=ffi::canvas_put_image(data.width,data.height,&data.data,&all,&mut words).unwrap();
+            if count== -1 {return throw("TypeError","Value is not of type 'long'.");}
+            assert!(count>=0);
+            if count>0 {self.g().op(Op::PutImageData,&words[..count as usize]);}
+            return Ok(());
+        }""")
+p.write_text(s)
+p=p.with_name("text.rs")
+s=p.read_text()
+replace("        let squeeze = max_width", "        text_operands(&text, &mut rec);", """        let t=&self.state.text;
+        let mut rec=vec![0.;4];
+        if !port_canvas::ffi::canvas_position(&raw.to_array(),x,y,max_width.unwrap_or(0.),max_width.is_some(),self.rtl(),t.align.into(),t.baseline.into(),&mut rec).unwrap() {return;}
+        self.send_font();
+""")
+p.write_text(s)
+p=p.parent.parent/"lib.rs"
+s=p.read_text()
+replace("    matches!(k, 1 | 2 | 5 | 7 | 9)", "\n}", """    u32::try_from(k).is_ok_and(|n| port_canvas::ffi::canvas_composite_clips_extent(n).unwrap())""")
+p.write_text(s)

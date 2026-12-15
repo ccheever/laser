@@ -100,3 +100,20 @@ the square root by the residual from a double-double sum of squares.
 The five tolerance cases now run in the differential check. These tests
 cannot establish all-input agreement with platform libm, especially for
 atan2 and values near cancellation. No Rust math shim is linked into K.
+
+The next replay adds host metrics and image data. An intermediate build
+failed 169/177 on Pilot with “slice load on Unit”. The native builds
+returned true. After extracting canvas_position the existing raw argument
+was already a slice. Removing as_slice fixed all eight cases. The three
+native builds and Wasm passed 177/177 and the integrated tests passed
+26 + 32. Array length and row validation, draw preflight and clipping,
+same-space pixel writes and the positioning after a host measurement
+now run through K. Rust retains host allocation and handle identity.
+
+Compiling a full replay per canvas mutant spent most of the time on
+unrelated tests. witness.py selects the relevant family, takes its
+verbatim calls and reachable declarations, checks that unmutated build
+first, and falls back to the full module for any survivor. The unmutated
+main check still runs every case together. The earlier composite
+mutation was a context state check. A separate extent mutant now
+targets the operator predicate itself.

@@ -217,3 +217,38 @@ fn canvas_replay_svg(s,want: Slice[u8]) -> bool:
 	let end=canvas_paint_path(edit dst: dst.as_mut_slice(),pos: start,m: canvas_identity(),segments: raw.as_slice().take(used))
 	let pos=canvas_writer_op(edit dst: dst.as_mut_slice(),pos: end,code: 86,values: args.as_slice().take(0))
 	return pos==want.len and base_compare(a: dst.as_slice().take(pos),b: want)==0
+
+fn canvas_replay_array(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,144]=fixed_new()
+	let n=canvas_image_array(bytes: canvas_bits(s:,at: 9),w: s.read_u32_le(1),h: s.read_u32_le(5),has_height: s[0]!=0,edit dst: dst.as_mut_slice())
+	return base_compare(a: dst.as_slice().take(n),b: want)==0
+
+fn canvas_replay_position(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[f64,4]=fixed_new()
+	var raw: FixedArray[f64,11]=fixed_new()
+	for i in 0..<11:
+		raw[i]=canvas_at(s:,at: 11+8*i)
+	if not canvas_position(raw: raw.as_slice(),x: 1.0,y: 12.0,max_width: canvas_at(s:,at: 3),limited: true,rtl: s[2]!=0,align: as_u32(s[0]),baseline: as_u32(s[1]),edit dst: dst.as_mut_slice()): return false
+	return canvas_doubles(v: dst.as_slice(),want:)
+
+fn canvas_replay_draw(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[f64,8]=fixed_new()
+	var a: FixedArray[f64,8]=fixed_new()
+	let n=s.len/8
+	for i in 0..<n:
+		a[i]=canvas_at(s:,at: 8*i)
+	if not canvas_draw_image(w: 4,h: 3,a: a.as_slice().take(n),edit dst: dst.as_mut_slice()): return want.len==0
+	return canvas_doubles(v: dst.as_slice(),want:)
+
+fn canvas_replay_put(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[f64,16]=fixed_new()
+	var a: FixedArray[f64,6]=fixed_new()
+	for i in 0..<6:
+		a[i]=canvas_at(s:,at: 8*i)
+	let n=canvas_put_image(w: 4,h: 3,pixels: s.tail(48),a: a.as_slice(),edit dst: dst.as_mut_slice())
+	if want[0]!=0: return n== -1 and base_compare(a: want.tail(1),b: b"TypeError: Value is not of type 'long'.")==0
+	return n>=0 and canvas_doubles(v: dst.as_slice().take(as_u32(n)),want: want.tail(1))

@@ -42,3 +42,12 @@ mirror	mirror=mirror^3	mirror=mirror^2
 reflect	path.x+(path.x-cx)	path.x-(path.x-cx)
 arc-end	dst[n-2]=px	dst[n-2]=py+1.0
 svg-number	if not any: return bad	if not any: return 0.0
+array-empty	bytes==0 or bytes%4!=0	bytes==1 or bytes%4!=0
+array-width	pixels%as_u64(w)!=0	pixels%as_u64(w)==0
+array-height	has_height and rows!=as_u64(h)	has_height and rows==as_u64(h)
+draw-target	target+(low-start)*scale	target-(low-start)*scale
+draw-negative	start+=span	start-=span
+pixel-order	as_u32(pixels[pos])<<24	as_u32(pixels[pos])<<16
+pixel-dirty	if size>limit-x: size=limit-x	if size>limit-x: size=0.0
+host-position	x-width*canvas_align_fraction	x+width*canvas_align_fraction
+extent	k==7 or k==9	k==7 or k==8
