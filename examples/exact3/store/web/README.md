@@ -9,8 +9,9 @@ the file host, live run registry and portions of maintenance.
 
 Run `./check.sh` after sourcing the lane environment. Scratch contains
 the joined module, generated bindings, native archive and temporary test
-tree. After the ordinary suites, 24 scheduled cases run
-separately. `./check.sh bench` measures CRC-32 of the same 1 MiB SplitMix64
+tree. After the ordinary suites, 52 scheduled cases run
+separately. The profiling feature adds a second ordinary run.
+`./check.sh bench` measures CRC-32 of the same 1 MiB SplitMix64
 buffer, seed 0x5eed, alternating optimized Rust and K calls. Compare paired
 elapsed times after warmup and report both ranges, a Rust repeat for
 noise and memory separately. No production parity claim.
@@ -168,9 +169,9 @@ clock spans and platform-specific instructions. The adapter does not replace
 all store logic. Native read_root uses sw_read_slot with head false
 and head_layout uses sw_read_layout with head true.
 
-The Rust harness has 6,565 lines and the benchmark has 32. The adapter
-has 4,338 lines including its overlay scripts. Python and JS runners
-add 411 lines. K replay helpers use 1,239 lines. These counts exclude
+The Rust harness has 6,871 lines and the benchmark has 32. The adapter
+has 4,438 lines including its overlay scripts. Python and JS runners
+add 442 lines. K replay helpers use 1,268 lines. These counts exclude
 generated bindings, generated vectors and the mutation manifest.
 
 For the manifest pair K drives slot order, bounded length requests,
@@ -352,7 +353,9 @@ only after delivery, including work done by a reentrant visitor.
 The adapter supplies callbacks, cursor lifetimes and result storage.
 
 The extra scheduled run covers open, replay, run, ahead, law,
-room, upgrade, cycle, full, long key and run limit tests. It clears EXACT_STORE_WRITE_FIXTURE so the
+room, upgrade, cycle, full, key limits, run limits, tree and
+level work, policy cuts, space reservations, conformance,
+maintenance instruments and crash exploration. It clears EXACT_STORE_WRITE_FIXTURE so the
 fixture writer produces the images without updating the oracle.
 
 ## Leases and commits
@@ -439,3 +442,20 @@ The adapter opens images and runs the block cursor. K updates
 the output shape as the encoder consumes each row, including
 leading, trailing and longest deletion runs. Rust owns the live
 writer and the remaining maintenance loop.
+
+## Observation and overflow pages
+
+For exclusive read spans K charges the old category at every
+switch. Returning to a parent leaves its span count intact.
+K counts runs and accumulates bytes, calls, elapsed time and
+maximum latency for each write charge. A nested job suspends
+its parent even when the new file is absent. Rust keeps thread
+local storage, host clocks, driver and job maps and callbacks.
+With observation enabled K selects the checksum path for a log
+span. The actual CPU-specific instructions still run in Rust.
+
+K encodes and decodes each 4 KiB list page, checks both sums,
+store identity, kind, padding, count and key order, and chooses
+the packing width and when a pool needs a neighbour. K converts
+the stated end and value flag. Rust still builds the tree,
+retains and moves pages and chooses which files go in the slot.

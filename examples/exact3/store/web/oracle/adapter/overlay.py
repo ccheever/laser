@@ -429,5 +429,9 @@ def install(lane,work):
     change_values(src,forward,replace)
     from adapter.walk import change_walk
     change_walk(src,forward,replace)
+    from adapter.observe import change_observe
+    change_observe(src,forward,replace)
+    from adapter.file_list import change_list
+    change_list(src,forward,replace)
     shutil.copyfile(here/"rows.rs",src/"rows.rs")
     return tree

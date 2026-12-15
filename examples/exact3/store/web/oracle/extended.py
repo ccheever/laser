@@ -7,7 +7,7 @@ import re
 import shlex
 import subprocess as sp
 
-def file_evidence(evidence,schedule):
+def file_evidence(evidence,schedule,observed):
     # The original Rust names distinguish test execution from a code-path claim.
     log=(d/"integrated.log").read_text()
     ordinary=set(re.findall(r"^test (\S+)(?: - should panic)? \.\.\. ok$",log,re.M))
@@ -40,9 +40,10 @@ def file_evidence(evidence,schedule):
             prefix="checks::"+"::".join(Path(key.split("/tests/checks/")[1]).with_suffix("").parts)
         cases=[t for t in ordinary if t.rpartition("::")[0]==prefix]
         extra=sorted(t for t in scheduled if t.rpartition("::")[0]==prefix)
+        profile=sorted(t for t in observed-ordinary if t.rpartition("::")[0]==prefix)
         expected=(lane/"rust"/key).read_text().count("#[test]")
-        assert len(cases)+len(extra)==expected>0,(key,expected,cases,extra)
-        replayed[key]={"ordinary":sorted(cases),"scheduled":extra}
+        assert len(cases)+len(extra)+len(profile)==expected>0,(key,expected,cases,extra)
+        replayed[key]={"ordinary":sorted(cases),"scheduled":extra,"observe_only":profile}
     evidence["rung3"]["replayed_files"]=replayed
     evidence["inventory"]["by_rung"]=totals
 
@@ -54,22 +55,37 @@ args=["cargo","test","--release","--offline","--locked","-p","exact-store-web",
       "-p","exact-store-web-host","--","--ignored","--test-threads=1",
       "checks::open_law::","checks::replay_law::","checks::run_law::",
       "checks::ahead::","checks::law::","checks::room::","checks::upgrade::",
-      "checks::cycle::","checks::full::","checks::jobs::long_keys::","checks::six::"]
+      "checks::cycle::","checks::full::","checks::jobs::long_keys::","checks::six::",
+      "checks::parts::","checks::conformance::","checks::explorer::","checks::tree_law::",
+      "checks::levels::","checks::emptied::long_reservation::","checks::jobs::policy_cuts::",
+      "checks::jobs::spared::"]
 # Exercise the upgrade writer in its normal comparison mode.
-env.pop("EXACT_STORE_WRITE_FIXTURE",None)
+for key in ["EXACT_STORE_WRITE_FIXTURE","EXACT_STORE_PARTS_DUMP","EXACT_STORE_BURST_ROWS"]:
+    env.pop(key,None)
 log=d/"extended.log"
 with log.open("w") as out:
     p=sp.run(args,cwd=d/"overlay",stdout=out,stderr=sp.STDOUT,env=env)
 data=log.read_text()
 if p.returncode:
     raise RuntimeError(data[-3000:])
-tests=re.findall(r"^test (checks::(?:open_law|replay_law|run_law|ahead|law|room|upgrade|cycle|full|jobs::long_keys|six)::\w+) \.\.\. ok$",data,re.M)
-assert len(tests)==24,tests
+tests=re.findall(r"^test (checks::\S+) \.\.\. ok$",data,re.M)
+assert len(set(tests))==len(tests)==52,tests
+profile=args[:args.index("--")]+["--features","exact-store-web/observe","--","--test-threads=2"]
+with (d/"profile.log").open("w") as out:
+    p=sp.run(profile,cwd=d/"overlay",stdout=out,stderr=sp.STDOUT,env=env)
+log=(d/"profile.log").read_text()
+if p.returncode:
+    raise RuntimeError(log[-3000:])
+observed=set(re.findall(r"^test (\S+)(?: - should panic)? \.\.\. ok$",log,re.M))
+counts=re.findall(r"test result: ok. (\d+) passed; 0 failed; (\d+) ignored",log)
+assert counts==[("348","100"),("3","0"),("106","41"),("0","0")],counts
 path=d/"evidence.next.json"
 evidence=json.loads(path.read_text())
 assert evidence["compiler_pin"]==(Path(os.environ["KPORT"])/"compiler-pin").read_text().strip()
 evidence["rung3"]["extended"]={"commands":[shlex.join(args)],"passed":len(tests),"cases":tests}
-file_evidence(evidence,tests)
+evidence["rung3"]["observe"]={"commands":[shlex.join(profile)],"passed":457,
+                                 "store":348,"allocations":3,"web_host":106}
+file_evidence(evidence,tests,observed)
 # Scratch may be on a different filesystem. Rename beside the destination.
 output=Path("evidence.json")
 temporary=output.with_suffix(".json.tmp")

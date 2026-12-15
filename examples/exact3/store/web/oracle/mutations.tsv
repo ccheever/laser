@@ -648,3 +648,36 @@ walkwriter	writerLead	if s[0]==s[1]:	if s[0]!=s[1]:
 walkwriter	writerTrail	s[4]=0	s[4]=1
 walkwriter	writerDetached	s[5]+=as_u64(length)	s[5]+=1
 walkwriter	writerMask	s[6]=s[6]|sw_detached_bit(file:)	s[6]=sw_detached_bit(file:)
+observeread	observeExclusive	nanos[current]+=elapsed	nanos[next]+=elapsed
+observeread	observeCount	if count: spans[next]+=1	if not count: spans[next]+=1
+observeread	observeRestore	return current	return next
+observeread	observeRuns	if merged: totals[1]+=1	if not merged: totals[1]+=1
+observewrite	observeFile	return as_u64(file)+1	return as_u64(file)
+observewrite	observeUnknown	if not listed: return 0	if not listed: return 1
+observewrite	observeBytes	work[0]+=bytes	work[0]+=nanos
+observewrite	observeCalls	work[1]+=1	work[1]+=2
+observewrite	observeTotal	work[2]+=nanos	work[2]=nanos
+observewrite	observePeak	if nanos>work[3]:	if nanos<work[3]:
+observecodec	observeMinimum	return size>=128 and available	return size>128 and available
+observecodec	observeDetect	return size>=128 and available	return size>=128
+filelistpage	listShort	if b.len!=4096: return 0	if b.len==4096: return 0
+filelistpage	listSum	if crc!=sw_checksum(prior: 0, bytes: b.take(4092)): return 0	if crc==0: return 0
+filelistpage	listBound	if sum!=crc or sw_u64_at(b:, pos: 4)!=lo	if sw_u64_at(b:, pos: 4)!=lo
+filelistpage	listStoreLow	or sw_u64_at(b:, pos: 4)!=lo or	or
+filelistpage	listStoreHigh	or sw_u64_at(b:, pos: 12)!=hi: return 0	: return 0
+filelistpage	listTag	if b[0]!=(64|level) or b[1]!=0	if b[1]!=0
+filelistpage	listPad	or b[1]!=0 or count==0	or count==0
+filelistpage	listFull	or count>4072/width: return 0	or count>=4072/width: return 0
+filelistpage	listZero	pos: 20+count*width, end: 4092	pos: 20+count*width, end: 4091
+filelistpage	listOrder	if i!=0 and key<=last: return 0	if i!=0 and key<last: return 0
+filelistpage	listLeafOffset	items[at+2]=sw_u64_at(b:, pos: pos+12)	items[at+2]=sw_u64_at(b:, pos: pos+4)
+filelistpage	listChild	items[at+1]=as_u64(b.read_u32_le(pos+4))	items[at+1]=as_u64(b.read_u32_le(pos+8))
+filelistpage	listEncode	n: 64|as_u32(level)|(count<<16)	n: 64|as_u32(level)|(count<<15)
+filelistpage	listClear	if not sw_clear(edit dst: b, pos:, end: 4092)	if not sw_clear(edit dst: b, pos:, end: 4091)
+filelistpage	listSeal	return sw_seal(edit dst: b, end: 4092, enclosing: false)==4096	return sw_seal(edit dst: b, end: 4092, enclosing: true)==4096
+filelistpack	listPages	let pages=(count-1)/most+1	let pages=count/most+1
+filelistpack	listSize	return (count-1)/pages+1	return count/pages+1
+filelistpack	listQuarter	return count!=0 and count<most/4	return count!=0 and count<=most/4
+filelistkind	listValues	if values: return end|SW_VALUES	if values: return end
+filelistkind	listKind	return (stated&SW_VALUES)!=0	return (stated&SW_VALUES)==0
+filelistkind	listEnd	return stated&(~SW_VALUES)	return stated

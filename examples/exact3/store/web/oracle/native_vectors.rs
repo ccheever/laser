@@ -53,6 +53,7 @@ pub(crate) fn capture() {
     read::cases();
     blocks::cases();
     values::cases();
+    list::cases();
     let mut store = example();
     let mut random = 0xf00dcafeu64;
     let mut next = || {

@@ -531,3 +531,22 @@ xprobe1.log, xmut1.log and xabi1.log. The walk recorder builds
 original encoder images and calls Chain::fill in both directions.
 For the forwarding and read credit decisions it also checks
 individual branches using the original bounds and budget helpers.
+
+## Observer and run-file list
+
+[observed] The deterministic recorder supplies a clock to the
+original read and write observers. The first compilation omitted
+std::mem in that namespace (E0433, scratch/yprobe1.log). A literal
+backslash in generated format.rs:124 stopped the first profiling
+build (scratch/yabi1.log). After correcting the imports and the
+newline, the observer passed 26 cases on all arms and Wasm.
+The 12 mutations were refused. The observe feature passed 348,
+three and 106 cases, including the hardware checksum assertion.
+See scratch/yprobe2.log, ymut1.log and yabi2.log.
+
+[observed] The file-list recorder exercises the original page
+encoder, validator, packing and regrouping at both capacities.
+All 79 cases passed on the three arms and Wasm and all 21 changes
+were refused. The ordinary suites passed 347, three and 106 cases.
+See scratch/zprobe1.log, zmut1.log and zabi1.log. The earlier
+scratch/extraV.log passed 28 further scheduled cases in 456.92 s.
