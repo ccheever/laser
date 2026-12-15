@@ -1396,3 +1396,107 @@ shows parity across both runs that would justify replacing Rust.
 The first full run failed at that release check. The failure turned out
 to be the unmodified tree's own. It is recorded in BLOCKERS.md with its
 reproducer.
+
+## Isolation
+
+K now owns the sub-arena accounting and the poison-pill table
+(`isolation/arena.lsrk`, `isolation/poison.lsrk`):
+
+- the table's state and each arena's entry: incarnation, profile, quotas,
+  live and quarantined slots, live bytes;
+- registration, quota changes, unregistration and the profile scope;
+- a slot's admission and a byte change's check, each refusal in Rust's
+  order;
+- a removal's accounting, the quarantined batches and their release on an
+  acknowledgement, the slot list's detach and each rollback step;
+- the poison table: sorted 4-word entries, the write-ahead mark, blessing,
+  quarantine, the merge of persisted marks, the restore after a refused
+  save, and the 1,024-entry bound with its three evictions.
+
+Rust keeps the slot usage map (each slot's owner, position and field
+lengths), the undo log, the ledger trait object and the turn. See
+`isolation/README.md`.
+
+[observed] Findings:
+
+- **A replay that accepted either answer.** The first quarantine replay
+  checked only that K returned 0 or 1, the "changed" flag that tells the
+  host to save the ledger. A seeded mutation that skipped every first
+  quarantine survived. The probe now records whether Rust's entry was
+  already quarantined, and the replay requires K's flag to match. The
+  crates' tests quarantine exactly one widget. That record fell in the
+  second vector file, so the seed is keyed to the edge test, which
+  quarantines twice and checks 1 and then 0.
+- **The plan crate never reaches the table.** Exact-core-plan keeps its
+  own map of anchored arena ids. The generic audit requires each group's
+  calls in the plan's `hello` test, and it failed with no call. For this
+  group the audit now requires each operation's call from the SDUI host
+  instead: registration, admission, the byte checks, removal, the ack
+  release, detach and the poison operations (`plan_calls = False` in the
+  harvest).
+- **No test refuses a ledger save,** so `core_poison_restore` is reached
+  only by the edge tests and their seeds.
+- **K's eviction order is the map's.** Rust keeps the poison table in a
+  `BTreeMap` keyed by (message, hash) and evicts the first unquarantined
+  entry it iterates to. K's sorted table gives the same order. The edge
+  test fills all 1,024 entries and checks each of the three evictions.
+- **Memory.** [inferred, not measured] An arena entry is seven words plus
+  its slot list in K. Rust's `ArenaEntry` is about the same size. A poison
+  entry is 32 bytes in K's flat table, against a `BTreeMap` entry of 16
+  bytes of key and a few bytes of state, plus node overhead. The
+  quarantined batches are 5 words each in both.
+
+### Timing baseline
+
+`isolation/oracle/bench/bench.rs`, built like keyed's. The workloads were
+fixed before measuring:
+
+- churn: a sandboxed and a first-party arena, then 2,000 sub-arena turns.
+  Each turn creates 4 texts, sets the text of 4 live ones and removes the
+  4 oldest once 64 are live. Each turn is published and acknowledged, and
+  its ack is advanced.
+- refuse: 2,000 turns that create 2 texts and set one past the byte
+  quota. Each is refused and rolled back.
+- poison: 3,000 widgets, each begun, then begun again (which quarantines
+  it). One in 3 is blessed before a third attempt, and one in 5 is
+  quarantined at once. The table passes its 1,024-entry bound.
+
+The timing rule and runs are as for session. Both builds print digest
+`9443c0fe5144d2fe` over every revision, slot count and verdict. Raw
+nanoseconds are in `isolation/oracle/bench/run1/` and `run2/`. The load
+average was 92–94.
+
+| workload | stock median (ms) | K median (ms) | K/stock | 95% interval |
+|---|---|---|---|---|
+| churn (run 1) | 30.7 | 37.7 | 1.227 | 1.098–1.319 |
+| refuse (run 1) | 1.6 | 1.9 | 1.172 | 1.093–1.464 |
+| poison (run 1) | 11.0 | 9.0 | 0.818 | 0.758–1.038 |
+| churn (run 2) | 34.0 | 37.4 | 1.100 | 1.048–1.223 |
+| refuse (run 2) | 1.6 | 1.9 | 1.141 | 1.102–1.266 |
+| poison (run 2) | 10.8 | 9.1 | 0.841 | 0.702–1.151 |
+
+Results:
+
+- **Churn: a loss in both runs,** 10–23%.
+- **Refuse: a loss in both runs,** 14–17%.
+- **Poison: inconclusive.** Both medians are lower, but both intervals
+  cross 1.
+
+[inferred] The adapter keeps Rust's slot usage map and adds K calls
+beside it. Each admission, byte change and removal crosses the boundary
+once or more. A refused turn also runs K's rollback steps, one call
+per undo entry. The
+poison table's flat sorted array may beat the `BTreeMap` on lookups, but
+the evidence does not show it. Rust stays the shipping path.
+
+### Checks
+
+`isolation/check.sh` (`isolation/evidence.json`, run 2026-12-15) passed:
+
+- 8 replay and edge tests on each of the three arms, plus 8 wasm tests;
+- Lean on native64 (500 approved, 353 residual), wasm32 (500 / 353) and
+  the production build (179 / 154);
+- all 41 seeded mutations rejected;
+- adapter integration: exact-core 233, exact-sdui-host 17 and
+  exact-core-plan 186 (`hello`) tests, all passing, with every required
+  call made in exact-core and in the SDUI host.
