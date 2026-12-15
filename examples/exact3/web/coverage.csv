@@ -1,0 +1,3 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+web/src/route_embed.rs,106,src,untouched,0,,Shared descriptors only
+web/tests/multi_window_1212.rs,857,test,untouched,0,,Seven tests including two embed cases
