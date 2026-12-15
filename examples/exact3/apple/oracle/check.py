@@ -1,6 +1,7 @@
 """Run from the crate directory. All generated inputs and builds stay in scratch."""
 import json, os, platform, re, shutil, subprocess, sys
 from pathlib import Path
+import build, overlay, fixtures, integration, suite, recheck
 
 root = Path.cwd()
 work = Path(os.environ['TMPDIR']).resolve()
@@ -22,7 +23,7 @@ def run(args, cwd=work, fail=False, rung=0):
     row = {'command': cmd, 'rung': rung, 'exit': p.returncode}
     record['commands'].append(row)
     print(cmd, p.returncode, flush=True)
-    if (p.returncode == 0) == fail:
+    if fail is not None and (p.returncode == 0) == fail:
         print(log[-4500:])
         raise RuntimeError(cmd)
     return log
@@ -35,14 +36,21 @@ def prepare():
         shutil.copytree(source, tree, symlinks=True, ignore=shutil.ignore_patterns('.git','target'))
         (tree / '.ready').write_text(record['rust_pin'])
     assert (tree / '.ready').read_text() == record['rust_pin']
-    for name in ['src/links.rs','src/revision.rs','src/accessibility.rs','src/identifiers.rs','link_table.rs']:
-        if (source/'apple'/name).read_bytes() != (tree/'apple'/name).read_bytes():
-            shutil.copyfile(source/'apple'/name, tree/'apple'/name)
+    restore()
     examples = tree/'apple/examples'
     examples.mkdir(exist_ok=True)
-    if not (examples/'apple_vectors.rs').exists() or (root/'oracle/vectors.rs').read_bytes() != (examples/'apple_vectors.rs').read_bytes():
-        shutil.copyfile(root/'oracle/vectors.rs', examples/'apple_vectors.rs')
+    fixtures.install(tree/"apple",root/"oracle/adapter")
+    name=examples/'apple_vectors.rs'
+    if not name.exists() or (root/'oracle/vectors.rs').read_bytes() != name.read_bytes():
+        shutil.copyfile(root/'oracle/vectors.rs', name)
 
+def restore():
+    source=Path(os.environ['RUST_TREE']).resolve()
+    assert not (source/'apple/build.rs').exists()
+    (tree/'apple/build.rs').unlink(missing_ok=True)
+    for name in ['src/lib.rs','src/links.rs','src/revision.rs','src/accessibility.rs','src/identifiers.rs','link_table.rs']:
+        if (source/'apple'/name).read_bytes() != (tree/'apple'/name).read_bytes():
+            shutil.copyfile(source/'apple'/name, tree/'apple'/name)
 def oracle():
     prepare()
     run(['cargo','build','--locked','--offline','-p','exact-apple-session','--example','apple_vectors'], tree)
@@ -50,17 +58,20 @@ def oracle():
     path = root/'oracle/vectors.txt'
     if mode == 'refresh':
         path.write_text(data)
-    if data != path.read_text():
+    expected=path.read_text()
+    if sys.platform!='darwin':
+        # Only settings installation is cfg-gated, and is last in both traces.
+        def local(row):
+            if row[0]=='select':
+                row[3]=False
+                if row[1]==4: row[4]=row[2]
+            return row
+        expected=''.join(json.dumps(local(json.loads(line)),separators=(',',':'),ensure_ascii=False)+'\n'
+                         for line in expected.splitlines())
+        record['not_run']=['macOS swift_reader','Apple settings install']
+    if data != expected:
         raise RuntimeError('Rust vectors differ from the committed vectors')
     return data
-
-def replay(data):
-    tests = []
-    for i, line in enumerate(data.splitlines()):
-        kind, selector, before, after = line.split()
-        assert kind == 'access'
-        tests.append(f'pub fn test_apple_{i}() -> bool:\n\treturn apple_accessibility({before})=={after}\n')
-    return '\n'.join(tests)
 
 def bench():
     prepare()
@@ -77,38 +88,63 @@ def bench():
                 dirs.add(str(Path(name).parent))
                 if row['target']['name']=='exact_apple_session':
                     lib=name
-    args = ['rustc','--edition=2021','-O',root/'oracle/bench.rs','-o',work/'bench',
+    args = ['rustc','--edition=2021','-Cpanic=abort','-Clto=thin','-O',root/'oracle/bench.rs','-o',work/'bench',
             '--extern','exact_apple_session='+lib,'-L','native='+str(work)]
     for directory in sorted(dirs):
         args.extend(['-L','dependency='+directory])
     subprocess.run(args,cwd=work,check=True)
     subprocess.run([work/'bench'],cwd=work,check=True)
 
-def main():
-    src = (root/'accessibility.lsrk').read_text()
-    path = work/'apple.lsrk'
-    path.write_text(src)
-    build = run([laser,'build',path,'--release','--lean','--emit-abi',work/'abi','--static-lib',work/'libapple.a','--json'],rung=1)
-    info = json.loads(build)
-    assert info['verification_mode']=='lean4' and info['ok']
-    record['lean'] = {'approved':info['lean_approved'],'residual':info['portable_k']['residual_sites']}
-    if mode == 'build': return
-    if mode == 'bench': return bench()
-    record['rustc'] = run(['rustc','--version']).strip()
-    data = oracle()
-    tests = replay(data)
-    path.write_text(src+'\n'+tests)
-    result = run([laser,'test',path,'--json'],rung=2)
-    result = json.loads(result)
-    assert result['ok'] and result['passed'] == len(data.splitlines())
-    assert set(result['arms'])=={'native-o3','native-asan-ubsan','pilot'}
-    record['replay'] = result
-    record['vectors'] = len(data.splitlines())
-    path.write_text(src.replace('flags | 2','flags | 4')+'\n'+tests)
-    mutation = run([laser,'test',path,'--json'],fail=True,rung=2)
-    assert json.loads(mutation)['failed'] > 0
-    record['mutations_refused'] = 1
-    (root/'evidence.json').write_text(json.dumps(record,indent=2)+'\n')
+def providers():
+    snapshots=sorted((root.parent/'base/snapshot').glob('[0-9][0-9][0-9]'))
+    count=0
+    for file in sorted((root/'vendor').rglob('*')):
+        if not file.is_file(): continue
+        path=file.relative_to(root/'vendor')
+        if path.parts[0]=='base':
+            upstream=snapshots[-1]/path.relative_to('base')
+            print(path, 'snapshot', snapshots[-1].name)
+            record['base_snapshot']=snapshots[-1].name
+        else:
+            upstream=root.parent/path
+        if file.read_bytes()!=upstream.read_bytes():
+            raise RuntimeError(f'vendored provider changed: {path}')
+        count+=1
+    record['unmodified_providers']=count
 
-if __name__ == '__main__':
+def main():
+    if mode=='mutate':
+        return subprocess.run([sys.executable,'-B','oracle/mutate.py',*sys.argv[2:]],check=True)
+    assert mode in ('check','differential','build','bench','refresh')
+    providers()
+    build.build(root,work,laser,run,record)
+    if mode=='build':
+        print(record)
+        return
+    if mode=='bench': return bench()
+    record['rustc']=run(['rustc','--version']).strip()
+    data=oracle()
+    suite.execute(root,work,laser,run,record,data)
+    recheck.run_seeds(work,laser,run,record)
+    integration.generated(root,tree,work,run,record,data)
+    full=mode=='check'
+    if full:
+        stock=integration.tests(tree,work,run,record,'stock')
+    try:
+        overlay.overlay(root,tree,work,run)
+        integration.instrument(work)
+        integration.audit(tree,work,run,record,data)
+        record['differential']='passed'
+        if full:
+            adapted=integration.tests(tree,work,run,record,'adapted')
+            record['rung3']=bool(stock and adapted)
+    finally:
+        restore()
+    if full:
+        (root/'evidence.json').write_text(json.dumps(record,indent=2)+'\n')
+        if not record['rung3']: sys.exit(1)
+    else:
+        (work/'differential.json').write_text(json.dumps(record,indent=2)+'\n')
+
+if __name__=='__main__':
     main()

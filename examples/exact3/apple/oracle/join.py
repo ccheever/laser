@@ -31,7 +31,7 @@ def providers():
         read('vendor/apple/tool/selection/rows')])
 
 def portable():
-    return '\n'.join([providers(),read('accessibility'),read('revision'),
+    return '\n'.join([providers(),read('accessibility'),read('revision'),read('identifier_io'),
                      read('links').split('\n',1)[1],read('seek'),read('link_table')])
 
 def names():
