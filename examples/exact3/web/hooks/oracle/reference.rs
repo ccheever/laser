@@ -30,6 +30,8 @@ fn case(template: &str, pairs: &[(&str, &str)]) {
     println!("parts\t{}\t{}\t{n}\t{}", bytes(template.as_bytes()), bytes(&packed), bytes(result.as_bytes()));
 }
 fn main() {
+    more();
+    if option_env!("EXACT_CONTROL_AUDIT").is_some() {return;}
     let tests = include_str!(concat!(env!("RUST_TREE"), "/web/src/control_hooks_tests.rs"));
     let inputs = tests.split_once("for template in [").unwrap().1.split_once(']').unwrap().0;
     for input in inputs.split(", ") {
@@ -46,3 +48,54 @@ fn main() {
         case(&format!("{}/*control.visit*/end", seed), &[("visit", &"Z".repeat(len))]);
     }
 }
+
+use emission::{owned, parts};
+mod admission { pub fn writer() {} }
+mod text { pub struct Reader; }
+include!(concat!(env!("TMPDIR"),"/control.rs"));
+
+fn emit(op: &str, a: &str, b: &str, result: &str) {
+    println!("{op}\t{}\t{}\t{}\t{}", bytes(a.as_bytes()), bytes(b.as_bytes()), result.len(), bytes(result.as_bytes()));
+}
+fn more() {
+    for s in ["", ".value", ".checked.", ".selectedIndex", "n.value0.a.checked_.checked9.selectedIndexa.valuez.valueZ.valueA.value$.valueé", ".@.Z.0._..checked!.selectedIndex2."] {
+        emit("owned",s,"",&owned(s));
+    }
+    for i in [0,9,10,1000,u32::MAX] {
+        emit(&format!("payload {i}"),"x();","",&emission::routed_payload(i,"x();"));
+    }
+    for (tag,s) in [emission::ROW_PLACEMENT,emission::PAYLOAD,emission::CHECKED,emission::NUMBER,emission::CONTROL].iter().enumerate() {
+        emit(&format!("literal {tag}"),"","",s);
+    }
+    for flags in [0,1,2,3,4,8,16,24,31] {
+        let r=emission::RowHooks {
+            stable_focus:flags&1!=0,row_input:flags&2!=0,native_views:flags&4!=0,window_items:flags&8!=0,window_rows:flags&16!=0,
+            retire:if flags==0 {String::new()} else {"dropPins(node);".into()}, ..Default::default()
+        };
+        emit("remove",&r.retire,"",&r.remove());
+        emit(&format!("runtime {flags}"),&r.retire,"",&r.runtime("in;","click;","inert;").unwrap());
+    }
+    for s in ["", "\n&<>\"'é", "\r\nx", "line\n", "plain"] {
+        let mut html=String::new();
+        textarea_markup(&mut html,Some(s));
+        emit("control 0 0 0",s,"",&html);
+    }
+    emit("control 6 0 0","send","fire",&drain_button("send","fire"));
+    for mask in [0,1,2,8,10,16,18,19,26,258,267,523,1035,4107,8203,0x7ffff,0x1fefa,0x17008] {
+        for mode in [1,2,3] {
+            let mut s="page".to_string();
+            cold_doors(&mut s,cold(mask),&[0,42],mode&1!=0,mode&2!=0);
+            emit(&format!("control 1 {mask} {mode}"),"page","",&s);
+        }
+        emit(&format!("control 3 {mask} 0"),"","",&cold(mask).activation());
+    }
+    for mask in [0,1,513,0x7fffffffffff, (1<<27)|513, (1<<28)|513, (1<<15)|513] {
+        for mode in 0..8 {
+            let mut s=String::new();
+            hot(mask).boot_turn(&mut s,mode&1!=0,mode&2!=0,mode&4!=0);
+            emit(&format!("control 4 {mask} {mode}"),"","",&s);
+        }
+        emit(&format!("control 7 {mask} 0"),"","",hot(mask).retire());
+    }
+}
+
