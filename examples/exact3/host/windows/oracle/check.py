@@ -4,7 +4,6 @@ from startup import startup
 from bypass import bypass
 from recheck import joined, suite
 d = Path(os.environ["TMPDIR"])
-rust = Path(os.environ["RUST_TREE"])
 laser = os.environ["LASER"]
 tree = d/"tree"
 window = tree/"host/windows"
@@ -20,6 +19,14 @@ def identify():
                 host=platform.platform(),commands=[])
 
 
+if sys.argv[1:] == ["k-only"]:
+    source = d / "win.lsrk"
+    source.write_text(joined())
+    for target in (["--static-lib",d/"libwin.a"],["--target=wasm32","-o",d/"win.wasm"]):
+        subprocess.run([laser,"build",source,"--release","--lean",*target],check=True)
+    sys.exit()
+
+rust = Path(os.environ["RUST_TREE"])
 results = identify()
 
 
@@ -36,10 +43,9 @@ def run(*args, cwd=None, reject=False):
 def cargo(*args):
     return run("cargo","test","--offline","--locked","-p","exact-windows",*args,cwd=tree)
 
-if not tree.exists():
-    shutil.copytree(rust,tree,symlinks=True)
-shutil.rmtree(window)
-shutil.copytree(rust/"host/windows",window)
+if tree.exists():
+    shutil.rmtree(tree)
+shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
 (window/"src/lib.rs").touch()
 source=(window/"tests/window.rs").read_text()
 def passing(log):
@@ -52,10 +58,10 @@ log=cargo("--test","harvest","--","--nocapture","--test-threads=1")
 harvest.unlink()
 vectors=re.findall(r"VECTOR (.*)",log)
 assert len(vectors)>=50
-Path("oracle/vectors.txt").write_text("\n".join(vectors)+"\n")
+assert vectors==Path("oracle/vectors.txt").read_text().splitlines(), "dispatch vectors changed"
 results["vectors"]=len(vectors)
 samples = startup(window,tree,d,run)
-Path("oracle/startup.json").write_text(json.dumps(samples,indent=2)+"\n")
+assert samples==json.loads(Path("oracle/startup.json").read_text()), "startup traces changed"
 results["startup"]=len(samples)
 code=joined()
 (d/"win.lsrk").write_text(code)
@@ -89,12 +95,17 @@ log=cargo()
 results["integration"]=sum(map(int,re.findall(r"test result: ok. (\d+) passed",log)))
 assert passing(log)==baseline and results["integration"]==len(baseline)
 results["bypass"]=bypass(window,tree,d,run,samples)
-Path("evidence.json").write_text(json.dumps(results,indent=2)+"\n")
+(d/"evidence.json").write_text(json.dumps(results,indent=2)+"\n")
+print("Evidence written to", d/"evidence.json", flush=True)
 if "bench" in sys.argv:
     (window/"tests/bench.rs").write_text(source[:source.index("#[test]")]+"mod stock {\n"+original[original.index("pub use"):]+"\n}\n"+Path("oracle/bench.rs").read_text())
-    log=cargo("--config",'profile.test.package.exact-windows.opt-level=3',"--test","bench","--","--nocapture")
-    samples=re.findall("SAMPLE (.*)",log)
+    log=cargo("--config",'profile.test.package.exact-windows.opt-level=3',"--test","bench",
+              "--no-run","--message-format=json")
+    artifacts=[json.loads(line) for line in log.splitlines() if line.startswith("{")]
+    exe, = [a["executable"] for a in artifacts if a.get("executable") and a["target"]["name"]=="bench"]
+    log=run("python3","oracle/measure.py",exe,"--nocapture","--test-threads=1")
+    samples=re.findall("SAMPLE (.*)",log)+re.findall("VmHWM.*",log)
     assert len(samples)==17
     print("\n".join(samples))
-    Path("oracle/bench.txt").write_text("\n".join(samples)+"\n")
+    (d/"bench.txt").write_text("\n".join(samples)+"\n")
     (window/"tests/bench.rs").unlink()
