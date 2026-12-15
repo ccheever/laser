@@ -48,10 +48,19 @@ Supplying SC_NONE and sc_flag once in scratch revealed
     [LSR0102] Error line 9872:2 (403126..403204): unknown K function `base_read_decimal`
     [LSR0105] Error line 9875:2 (403264..403322): integer literal 9218868437227405312 does not fit `u32`
 
-The scratch join passed all seven steps after using the full links
-number and fields providers and the system linker. The lead subsequently fixed the
-provider conflict and removed all three copied rows from the parent
-ledger. The current group CSV is the sole owner.
+The earlier scratch join passed all seven steps after using the full
+links number and fields providers and the system linker. A later
+integration at f871cbfb9 supplied the decimal provider but failed at
+oracle/combined.py line 126.
+
+    ValueError: SC_NONE defined in both vendor/kernel/schema/common.lsrk and sites/vendor/schema/selected.lsrk
+
+Removing only identical copies of SC_NONE and sc_flag from the sites
+selection and native/vendor/native0.lsrk in a scratch archive passed
+all nine checks. The lead's change at 2cd2451f3 now compares the
+projections before omitting repeats. An unmodified archive passed all
+nine steps on macOS with the platform linker. The aggregate ledger
+also lists each display path once. Both issues are resolved.
 
 Two candidates for the dependent check already failed on stock Rust.
 The direct dependent exact-engine-origin passed and is used by check.sh.

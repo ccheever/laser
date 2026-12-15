@@ -130,8 +130,9 @@ The ledger checks output equivalence, with no timing claim.
 [Limit] The direct dependent is exact-engine-origin. Other candidates
 failed on the stock tree as detailed in [BLOCKERS.md](BLOCKERS.md).
 The failure of the pinned census prevents a passing integrated result.
-The lead resolved the earlier shared provider conflicts and now
-reads sizes from inventory.tsv. Runtime integration of the entire
+The lead uses inventory.tsv for sizes. The links providers now
+supply base_read_decimal. The join at 2cd2451f3 checks the schema
+projections against the common source before omitting repeats. Runtime integration of the entire
 K session remains outside this evidence.
 
 [Limit] The predicate benchmark includes FFI, measures combined process
@@ -190,3 +191,10 @@ span. The dedicated native probe reports status 2.
 Both decimal and both scope survivors have explanations in the ledger.
 Changing source length changes the sampled sites, so the difference
 from the pre-audit count is not a measure of increased coverage.
+
+[Observed] The [post-audit scan](baseline.audit.txt) found six matches
+in 65,536 IDs in each of 11 pairs. Median times were 33,333 ns for Rust
+and 65,709 ns for K including FFI. The median paired difference was
+32,208 ns. The largest K time was 1,213,333 ns. The shared process
+peaked at 2,031,616 bytes RSS. This scan measures carried-style lookup
+only. It does not measure the increased capacity of the promotion buffer.
