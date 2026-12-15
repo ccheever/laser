@@ -67,3 +67,5 @@ if done==4 and verdict==1: return 5	if done==4 and verdict==1: return 6	delivery
 q[4+last]=slot	q[4+last]=0	pending
 sessions[slot-1]=session	sessions[slot-1]=0	bindings
 if policy!=0: return false	if policy==0: return false	bindings
+if report[3]==0: mask=1	if report[3]==0: mask=2	report_sides
+rows[i+2]=mid	rows[i+2]=start	report_retry

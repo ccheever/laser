@@ -264,3 +264,30 @@ pub fn test_ee_bindings() -> bool:
 	s[1]=4
 	s[2]=7
 	return ee_missing(sorted: s.as_slice(), ticket: 7) and ee_missing(sorted: s.as_slice(), ticket: 1) and not ee_missing(sorted: s.as_slice(), ticket: 8) and not ee_missing(sorted: s.as_slice(), ticket: 3)
+
+pub fn test_ee_report_sides() -> bool:
+	var r: FixedArray[u64, 5]=fixed_new()
+	if ee_sides(r.as_slice())!=3: return false
+	let a=ee_finish_step(edit report: r.as_mut_slice(), step: 0, reference: true, engine: true, witness: false, dropped: false, expected: 2, actual: 0)
+	if a!=5 or r[2]!=1: return false
+	let b=ee_finish_step(edit report: r.as_mut_slice(), step: 1, reference: false, engine: true, witness: true, dropped: false, expected: 0, actual: 0)
+	if b!=0 or ee_sides(r.as_slice())!=2: return false
+	let c=ee_finish_step(edit report: r.as_mut_slice(), step: 2, reference: false, engine: false, witness: false, dropped: false, expected: 0, actual: 0)
+	if c!=0 or ee_sides(r.as_slice())!=0: return false
+	return r[0]==2 and r[1]==0 and r[2]==1 and r[3]==2 and r[4]==3
+
+pub fn test_ee_report_retry() -> bool:
+	facets no_gc, fuel
+	var r: FixedArray[u32, 10]=fixed_new()
+	var d: FixedArray[u8, 64]=fixed_new()
+	if ee_report(edit rows: r.as_mut_slice(), edit text: d.as_mut_slice(), step: 0, channel: 5, expected: b"A", actual: b"B")!=3: return false
+	if ee_report(edit rows: r.as_mut_slice(), edit text: d.as_mut_slice(), step: 0, channel: 4, expected: b"A", actual: b"\x80")!=3: return false
+	if ee_report(edit rows: r.as_mut_slice(), edit text: d.as_mut_slice(), step: 1, channel: 4, expected: b"A", actual: b"A")!=1: return false
+	if ee_report(edit rows: r.as_mut_slice().take_mut(5), edit text: d.as_mut_slice(), step: 2, channel: 1, expected: b"A", actual: b"B")!=0: return false
+	if ee_report(edit rows: r.as_mut_slice(), edit text: d.as_mut_slice().take_mut(22), step: 2, channel: 1, expected: b"A", actual: b"B")!=0: return false
+	if r[0]!=0 or r[1]!=0: return false
+	if ee_report(edit rows: r.as_mut_slice(), edit text: d.as_mut_slice().take_mut(23), step: 2, channel: 1, expected: b"A", actual: b"B")!=2: return false
+	if r[2]!=2 or r[3]!=0 or r[4]!=5 or r[5]!=23 or not d.as_slice().eq_at(0,b"callsoracle A, engine B"): return false
+	if ee_report(edit rows: r.as_mut_slice(), edit text: d.as_mut_slice(), step: 7, channel: 0, expected: b"Idle", actual: b"Yes")!=2: return false
+	if not d.as_slice().eq_at(23,b"verdict/Idle/Yesoracle Idle, engine Yes"): return false
+	return r[0]==2 and r[6]==7 and r[7]==23 and r[8]==39 and r[9]==62

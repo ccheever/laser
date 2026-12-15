@@ -9,7 +9,7 @@ tests = {
     'host': ['delivery_order','directory','action_', 'reply_', 'slots_', 'bad_text', 'arm'],
     'fixture': ['mount', 'controls_', 'controller','names'],
     'subject': ['pending','bindings','queue','gate_','loans','dispatch','publication','bad_text'],
-    'check': ['expect_', 'retention','controller'],
+    'check': ['report_', 'expect_', 'retention','controller'],
 }
 if sys.argv[1]=='run':
     out=Path(os.environ['CARGO_TARGET_DIR'])/'ee_verified'
