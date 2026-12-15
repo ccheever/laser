@@ -27,8 +27,8 @@ shown revision. Input never retains a borrowed row across a call.
 | dispatch_published_shown | ce_dispatch_published_shown | Input checks order and generation before action or enqueue |
 | dispatch, navigable, displayed, mask | ce_dispatch, ce_input_navigable, ce_input_displayed, ce_input_mask | Input routes events, guards stale work and masks journal |
 | parse_core_gesture_commit, height_release_allowed | ce_parse_core_gesture_commit, ce_input_height_release_allowed | Input owns numeric scratch, field order and ancestor validation |
-| collect_host_commands, resolve_host_commands | ce_collect_host_commands, ce_input_resolve_host_commands | Input stages command payloads then resolves against projection |
-| dispatch_native_reorder_drop, publish_reorder | ce_dispatch_native_reorder_drop, ce_input_publish_reorder | Input checks list and item identity then builds ordered side rows |
+| collect_host_commands, resolve_host_commands | ce_collect_host_commands, ce_input_host_project | Input stages command payloads then resolves against projection |
+| dispatch_native_reorder_drop, publish_reorder | ce_dispatch_native_reorder_drop, ce_input_project_reorder, ce_input_render_reorder | Input checks list and item identity then builds ordered side rows |
 | routing_tests/local_drag.rs | Rust oracle | Original two cases retain scene expectations |
 
 Build from this directory with the port environment and RUST_TREE pointing
@@ -44,13 +44,13 @@ for the timing and memory baseline. The oracle and adapter are scaffolding.
 | texts | ce_input_password and ce_input_mask | Reader's shown_texts walk and role query stay in Rust |
 | drain | Engine run loop | Rust repeats run to idle |
 | sample_turn_clock | State clock arm | Rust picks the retained sample or invokes the clock |
-| deliver_key, deliver_action | ce_input_key_args, ce_input_delivery | Session supplies parameter types and performs the invocation |
-| collect_window_commit, collect_surface_messages, apply_window_commit | ce_input_delivery, ce_input_reuse, ce_input_window_effects | K schedules drains and fence changes. Rust transfers typed objects |
+| deliver_key, deliver_action | ce_input_key_args, ce_input_delivery_batch | Session supplies parameter types and performs the invocation |
+| collect_window_commit, collect_surface_messages, apply_window_commit | ce_input_delivery_batch, ce_input_reuse, ce_input_window_effects | K schedules drains and fence changes. Rust transfers typed objects |
 | scroll, observed | ce_input_motion, ce_input_window, ce_input_settle, ce_input_observed_shown, ce_input_observed | Session and view supply live frames and observations |
-| Receiver fields epoch, captured, refused, held_visits | CeReceiver plus ce_input_overlay, ce_input_lookup, ce_input_release | Rust retains authority, capture flag, refused revisions and the test visit counter |
-| text_record, native_flags, field_flags | ce_input_native_flags, ce_input_field_flags, ce_input_literal | The plan supplies handlers and selectability. Rust also sets the selectable bit |
+| Receiver fields epoch, captured, refused, held_visits | CeReceiver and CeInputHolds | Rust retains authority, capture flag, refused revisions and the test visit counter |
+| text_record, native_flags, field_flags | ce_input_native_flags, ce_input_field_flags, ce_input_is_literal | The plan supplies handlers and selectability. Rust also sets the selectable bit |
 | dispatch_native_size, live_native_slot | ce_input_size, ce_input_live_native | Reader supplies disabled and inert facts |
-| dispatch_captured_key | ce_input_key_args, ce_input_live_native | The modal ancestry walk and key callback loop stay with the reader |
+| dispatch_captured_key | ce_input_captures, ce_input_key_args, ce_input_live_native | Reader supplies ancestors. K stops at a modal and orders keys. Rust calls the handler |
 | validate_refresh_input, dispatch_native_refresh | ce_input_validate_refresh | Session supplies the scroll site and refresh handler |
 | queue_shown, admit_shown_input, field_observation | ce_post_shown, ce_input_admit, ce_input_field_observation | Engine supplies authority and queue, publisher supplies shown text |
 
@@ -63,11 +63,11 @@ a remaining Rust owner.
 
 | Module | K owns today | Rust and session owners still needed |
 | --- | --- | --- |
-| input | Posting, display and navigation checks, drag routing, password and mask decisions, key argument selection, event admission, link modes, dialog filtering, journal order and acknowledgement | Scene reprojection, typed event unpacking, remaining specialized handlers, actual action and route calls, journal entries and window intents |
-| input_scroll | Range parsing, axis, motion, extent, clipping and corrected shifts, settlement and retry bound, observation routing and action geometry | Measurement, session mutation, window and viewport storage, edge callbacks and action dispatch |
-| submit | Sorted composition rows and compacting UTF-8 pool, first-hold and retirement decisions, literal bytecode scan, field and native flags, post and shown checks, refresh and size validation | Construction authority, live epoch, refused revisions, reader and binding access, event queue, submission and publication effects |
-| host_commands | Platform and arity selection, scheme, opacity, picture, reveal and ID ambiguity rules | Argument and command objects, preorder reader walk, named window and share publication, platform queues |
-| reorder | Payload reader from scene, liveness gates, group uniqueness, membership and anchor choice, three ordered publication phases | Reader and slot handles, string interning, pending drops, handler invocation, publication inserts |
+| input | Posting, display and navigation checks, drag routing, password and mask decisions, key argument selection, event admission, link modes, haptic selection, named window construction, revision search, complete publication batches and acknowledgement | Scene reprojection, typed event unpacking, remaining specialized handlers, actual action and route calls, journal entries and window intents |
+| input_scroll | Range parsing, axis, motion, extent, clipping and corrected shifts, settlement and retry bound, observation routing, argument arity and geometry, repeated write coalescing | Measurement, session mutation, window and viewport storage, edge callbacks and action dispatch |
+| submit | Sorted composition rows and compacting UTF-8 pool, first-hold and retirement decisions, literal bytecode work queue, capture path, field and native flags, post and shown checks, refresh and size validation | Construction authority, live epoch, refused revisions, reader and binding access, event queue, submission and publication effects |
+| host_commands | Platform and arity selection, scheme, opacity, picture, reveal, scroll delta, projected preorder, ID lookup and ambiguity | Reader row conversion, argument and command objects, named window and share publication, platform queues |
+| reorder | Payload reader from scene, liveness gates, group uniqueness, membership and anchor choice, slot and generation index, property equality, key prefixes, payload formatting, three ordered publication phases | Reader properties, pending drops, handler invocation, publication inserts |
 
 The top-level K sources use the lead's shared types. The standalone
 test joins the base functions and the native group's local transfer
@@ -75,11 +75,12 @@ reader. It also brings in the vendored scene reader. The lead supplies
 the state and viewport groups in the full join. Engine calls in the
 standalone Rust harness go through the pinned reader and session.
 
-The adapter and its installer total 805 lines. The driver, oracle,
-replay and test sources total 1,496 lines including both shell scripts.
-These scaffolding counts exclude generated artifacts and data vectors.
-The group owns 1,073 lines in six production K files. The unchanged
-vendor copies contain another 1,083 lines.
+The native build also emits libholds.a with the generated owner
+binding. It retains typed rows between turns. The other archive and
+the Wasm tests exercise the same owner implementation in a K call.
+The portable two-loan entry points remain available for callers that
+hold their own storage. oracle/stock_reorder.rs records inputs for
+the unmodified publication oracle only. It never enters the bridge.
 
 ## Reproduction
 
@@ -92,6 +93,7 @@ match their integrated diagnostics. A successful check of that comparison
 still reports `passed: false` for integration in evidence.json.
 `./check.sh k` runs the K checks without a Rust tree. `./check.sh bench`
 runs the separate paired baseline. To repeat the broader sampled fault
-search, use `./oracle/sweep.sh *.lsrk`. It runs each source independently
-and writes the observations under oracle/sweeps. Review the equivalent
-case in mutation-survivors.tsv when interpreting its exit status.
+search, pass the implementation filenames to `./oracle/sweep.sh`.
+input_records.lsrk contains only declarations. Each sweep writes a
+TSV and its compiler version under oracle/sweeps. Run
+`python3 -B oracle/remaining.py` for the retained-line counts.
