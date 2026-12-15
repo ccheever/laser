@@ -747,12 +747,17 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 self.elab.used_imports.insert(name.clone());
                 return self.lower_constructor(Ty::Record(rid), None, args, span, out);
             }
-            if let Some(&cid) = self.elab.fn_by_name.get(name) {
-                self.check_named_arg_rule(name, cid, args, span);
+            let resolved = match self.local_call(name, args, span) {
+                Ok(call) => call,
+                Err(()) => return PureExpr::Hole { expected: Ty::Hole, span },
+            };
+            if let Some((cid, skip)) = resolved {
                 let sig_params = self.elab.fn_sigs[cid.0 as usize].params.clone();
                 let sig_ret = self.elab.fn_sigs[cid.0 as usize].ret_ty;
                 let mut cargs = Vec::new();
-                for (i, a) in args.iter().enumerate() {
+                let runtime = args.iter().enumerate()
+                    .filter_map(|(j, arg)| (Some(j) != skip).then_some(arg));
+                for (i, a) in runtime.enumerate() {
                     let exp = sig_params.get(i).map(|p| p.2);
                     let mode = a.mode.or_else(|| sig_params.get(i).map(|p| p.1)).unwrap_or(ParamMode::In);
                     let boundary = out.len();
