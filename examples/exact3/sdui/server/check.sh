@@ -16,4 +16,6 @@ linker=$(command -v wasm-ld)
 if test -x "$(dirname "$linker")/../rust-lld"; then linker="$(dirname "$linker")/../rust-lld"; fi
 ln -sf "$linker" "$TMPDIR/bin/wasm-ld-$(clang -dumpversion | cut -d. -f1)"
 export PATH="$TMPDIR/bin:$PATH"
+if test "${1:-}" = seeds; then exec python3 -B oracle/seeds.py; fi
+if test "${1:-}" = all; then python3 -B oracle/seeds.py; fi
 exec python3 -B oracle/check.py "$@"

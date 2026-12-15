@@ -15,3 +15,11 @@ record GaWrite:
 	surface: GaSurface
 	index: u32
 	sampling: u32
+
+sum GaInstall:
+	Finished
+	List
+	Supply
+record GaRegistration:
+	op: GaInstall
+	id: u64

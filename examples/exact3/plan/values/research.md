@@ -410,3 +410,51 @@ modification time of that attempt and one link each. I verified their
 contents against a fresh scratch join, removed only those new files and
 verified their absence. The retry set the destination after sourcing
 the environment. This staging issue did not change the compiler.
+
+## Update 2 measurements
+
+[observed] Both benchmark commands ran with compiler 378c10b8 and
+rustc 1.100.1 on the same shared macOS arm64 host as the group tests.
+The five oracle/*_audit.csv files retain each of the 15 alternating
+pairs and its Rust control. These are elapsed times. The comparison is
+with the optimized shipping library. K times include the ABI cost
+described for each workload above. No tuning or shipping change was made.
+
+| Workload | Median K / Rust | Middle interval | Full range | Rust repeat / Rust range | Slower pairs |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Page background | 1.61 | 1.61–1.62 | 0.38–5.99 | 0.23–1.49 | 14/15 |
+| Value round trip | 2.96 | 2.53–3.60 | 2.50–4.32 | 0.79–2.43 | 15/15 |
+| Nested mismatch | 2.40 | 2.35–3.19 | 0.46–7.51 | 0.20–4.54 | 13/15 |
+| Direct shared string | 5.59 | 5.58–5.61 | 1.53–5.62 | 0.09–1.01 | 15/15 |
+| Shared string through adapter | 26,652.60 | 12,078.86–58,700.95 | 5,830.72–149,828.85 | 0.21–1.30 | 15/15 |
+
+The interval uses ordered ratios 4 through 12. A two-sided sign
+interval for a continuous median with independent pairs at these
+ranks covers about 96.5 percent. Scheduling and control scatter make
+independence uncertain. Treat the intervals as descriptive. For the
+adapter, the median 256-operation sample took 113.03 ms. Its ratio
+depends heavily on scheduling and a short Rust denominator.
+
+The wire fixture again reported 66 slots, 160 cells and 1189 encoded
+bytes. Logical data storage remains 4672 bytes for K versus 3152 for
+Rust before buffers and rounding. The mismatch fixture carried 110
+schema bytes, 59 input bytes and a 55-byte result. Page and string
+storage assumptions above are unchanged. Neither peak memory nor
+the cost of an equivalent Rust arena implementation has been measured.
+
+[decision] Keep production Rust. This run supports neither parity nor
+a speedup. Profile the integrated consumer and batch crossings in
+a separate comparison, preserving the refusal and ownership tests.
+
+## Verified archive
+
+The final executable sources came from git archive 52eb6dbbf after
+the ff3c572c6 integration merge. With no lane variables the build-only
+run succeeded without RUST_TREE. The full check matched all 4912
+vectors, ran 70 tests per backend, rejected 49 targeted faults and
+matched 290 Wasm page results. The 162 native function counters were
+all positive. Integration passed 167 original and three bridge tests
+with three existing ignores. The 742 files under plan retained their
+hashes and modification times. I copied the successful scratch receipt
+to evidence.json explicitly. The host was macOS arm64. Linux x86-64
+execution was unavailable.

@@ -85,6 +85,10 @@ fn core_keyed_index_lookup(edit index: CoreKeyedIndex, nodes: Arena[CoreDirNode]
 	let entry=entries.at(id-1)
 	return CoreColumnRead(value: entry.value, present: true)
 
+fn core_index_fits(mark, size: u32) -> bool:
+	facets no_gc
+	return size<=4294967295-mark
+
 fn core_index_alloc(edit store: CoreIndexStore, edit entries: Arena[CoreIndexEntry], edit keys: Arena[u8], size: u32, value: u64) -> u32:
 	facets no_gc, fuel
 	var prev: u32=0
@@ -103,7 +107,7 @@ fn core_index_alloc(edit store: CoreIndexStore, edit entries: Arena[CoreIndexEnt
 		prev=id
 		id=old.next
 	let mark=keys.len
-	if size>4294967295-mark: return 0
+	if not core_index_fits(mark:, size:): return 0
 	let fresh=CoreIndexEntry(value:, refs: 1, offset: mark, size:, capacity: size, next: 0)
 	if not entries.push(fresh): return 0
 	for i in 0..<size:

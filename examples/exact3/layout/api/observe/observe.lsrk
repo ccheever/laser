@@ -151,7 +151,7 @@ fn la_obs_replay_match(edit row: Slice[u64], e: Slice[u64], edit ops: Slice[u64]
 				row[2]=e[14]
 				row[3]=e[15]
 				row[7]=0
-				if e[26]!=0: ops[0]=2
+				if e[26]==1: ops[0]=2
 			else:
 				row[5]=e[14]
 				row[6]=e[15]

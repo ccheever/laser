@@ -26,6 +26,13 @@ def boundaries(src,body):
         });
         normalize_names(&mut actions);
         Self{player,actions}""")
+    code=body(code,'pub fn new(id:', '        frozen_view(id,width,height,scale,&[],Vec::new())')
+    code=body(code,'pub fn safe_area(', '        frozen_view(self.id,self.size[0],self.size[1],self.scale,&[top,right,bottom,left].map(f32::to_bits),self.anchors)')
+    code=body(code,'pub fn new<A: Data>', '        frozen(0,seed,identity,vec![],||data::encode(arguments),None)')
+    code=body(code,'pub fn save(', '        frozen(1,0,Identity::default(),bytes,||unreachable!(),None)')
+    code=body(code,'pub fn save_with(', '        frozen(3,0,Identity::default(),bytes,||unreachable!(),Some(source))')
+    code=body(code,'pub fn capsule(', '        frozen(2,tick,identity,vec![],||capsule.encode(),None)')
+    code+=(here/'freeze.rs').read_text()
     code=body(code,'pub(crate) fn make(',(here/'view.rs').read_text())
     code=body(code,'fn from(value: PersonSettings)',"""
         let flags=scenario_k::sc_settings(value.reduced_motion,value.increased_contrast,value.dark).unwrap();

@@ -91,3 +91,57 @@ pub fn test_bg_missing_tail() -> bool:
 	var r: FixedArray[u8, 32]=fixed_new()
 	let m=bg_concat(edit r: r.as_mut_slice(), p: 0, left: b"[[3,4]]", at: 0, pop: false, right: b"", other: 0)
 	return gr_eq(a: r.as_slice().take(m), b: b"[[3,4]]")
+
+pub fn test_bg_capacity_edges() -> bool:
+	var dst: FixedArray[u8, 3]=fixed_new()
+	let end=bg_put(edit dst: dst.as_mut_slice(), p: 1, s: b"xy")
+	if end!=3 or dst[1]!=120 or dst[2]!=121: return false
+	if bg_put(edit dst: dst.as_mut_slice(), p: 3, s: b"")!=3: return false
+	if bg_put(edit dst: dst.as_mut_slice(), p: 2, s: b"zz")!=BG_FULL: return false
+	if bg_put(edit dst: dst.as_mut_slice(), p: 4, s: b"")!=BG_FULL: return false
+	if bg_dec(edit dst: dst.as_mut_slice(), p: 2, x: 10)!=BG_FULL: return false
+	if dst[2]!=121: return false
+	return bg_dec(edit dst: dst.as_mut_slice(), p: 2, x: 0)==3 and dst[2]==48
+
+pub fn test_bg_missing_member() -> bool:
+	var dst: FixedArray[u8, 32]=fixed_new()
+	if bg_nth(s: b"{}", at: 0, n: 0)!=2: return false
+	if bg_nth(s: b"[[]]", at: 1, n: 2)!=4: return false
+	if bg_number(s: b"{}", at: 2, neg: false, fallback: 17)!=17: return false
+	if bg_copy(edit dst: dst.as_mut_slice(), p: 1, s: b"{}", at: 2)!=BG_FULL: return false
+	return bg_change(edit dst: dst.as_mut_slice(), p: 0, s: b"{\"abc", at: 0, key: b"x", value: b"0")==BG_FULL
+
+pub fn test_bg_missing_state() -> bool:
+	var dst: FixedArray[u8, 256]=fixed_new()
+	var tmp: FixedArray[u8, 256]=fixed_new()
+	var v: FixedArray[u8, 128]=fixed_new()
+	let missing=b"[{\"session\":{}},{\"Call\":{\"request_id\":1,\"operation\":\"registerSync\",\"args\":{}}}]"
+	if bg_step(s: missing, edit value: v.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!=4294967294: return false
+	let no_session=b"[{\"durable\":{}},{\"Call\":{\"request_id\":1,\"operation\":\"enqueueTransfer\",\"args\":{}}}]"
+	return bg_step(s: no_session, edit value: v.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())==4294967294
+
+pub fn test_bg_temporary_capacity() -> bool:
+	let s=b"[1,1,[20,2],false,{},[],{},[]]"
+	let registered=b"[1,1,[20,2],false,{\"x\":[\"a\",15000,false,false,false]},[],{},[]]"
+	let a=b"[\"schedule\",[\"a\",\"registerSync\",{\"taskId\":\"x\"}]]"
+	var tmp28: FixedArray[u8, 28]=fixed_new()
+	var tmp29: FixedArray[u8, 29]=fixed_new()
+	var tmp30: FixedArray[u8, 30]=fixed_new()
+	var tmp: FixedArray[u8, 31]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	var r: FixedArray[u8, 128]=fixed_new()
+	let short=bg_native(s:, a:, edit tmp: tmp28.as_mut_slice(), edit dst: dst.as_mut_slice(), edit reply: r.as_mut_slice())
+	if short!=0xffffffffffffffff: return false
+	let ok=bg_native(s:, a:, edit tmp: tmp29.as_mut_slice(), edit dst: dst.as_mut_slice(), edit reply: r.as_mut_slice())
+	if not gr_eq(a: dst.as_slice().take(as_u32(ok>>32)), b: registered): return false
+	let wake=b"[\"wake\",\"x\",1,10,null]"
+	let small=bg_native(s: registered, a: wake, edit tmp: tmp30.as_mut_slice(), edit dst: dst.as_mut_slice(), edit reply: r.as_mut_slice())
+	if small!=0xffffffffffffffff: return false
+	let result=bg_native(s: registered, a: wake, edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice(), edit reply: r.as_mut_slice())
+	if not gr_eq(a: r.as_slice().take(as_u32(result)), b: b"{\"Ok\":{\"Drained\":{\"drained_count\":1}}}"): return false
+	return bg_native(s:, a: b"[\"missing\"]", edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice(), edit reply: r.as_mut_slice())==0xfffffffffffffffe
+
+pub fn test_bg_missing_head() -> bool:
+	var r: FixedArray[u8, 32]=fixed_new()
+	let m=bg_concat(edit r: r.as_mut_slice(), p: 0, left: b"", at: 0, pop: false, right: b"[[5,7]]", other: 0)
+	return gr_eq(a: r.as_slice().take(m), b: b"[[5,7]]")

@@ -62,16 +62,24 @@ def build(prod):
     assert data["verification_mode"] == "lean4"
     evidence["rung1"]=dict(approved=data["lean_approved"],residual=data["lean_total"]-data["lean_approved"],
                            sha256=hashlib.sha256(src.read_bytes()).hexdigest())
+    build_session(prod,abi)
+    print(evidence["rung1"], flush=True)
+    return abi
+
+def build_session(prod,abi):
     session=work/"session.lsrk"
     session.write_text(prod.replace("@export_abi\n","").replace("pub fn ","fn ")+"\n"+Path("owner.lsrk").read_text())
     owner=json.loads(run(laser,"build",session,"--release","--lean","--owner","GdTrackSession",
                          "--emit-abi",abi,"--static-lib",abi/"libsession.a","--json"))
     assert owner["verification_mode"]=="lean4"
     a=owner["lean_ir"]["approved"]
-    evidence["rung1"]["owner"]=dict(approved=a,residual=owner["lean_ir"]["total"]-a,
+    evidence.setdefault("rung1",{})["owner"]=dict(approved=a,residual=owner["lean_ir"]["total"]-a,
         sha256=hashlib.sha256(session.read_bytes()).hexdigest())
-    print(evidence["rung1"], flush=True)
-    return abi
+
+def session_replay(abi):
+    run("rustc","--edition=2021",root/"oracle/session.rs","-Lnative="+str(abi),"-lstatic=session",
+        "-o",work/"session-probe",env=dict(os.environ,GD_SESSION=str(abi/"session.rs")))
+    return int(run(work/"session-probe").strip())
 
 def capture():
     dst=work/"overlay"
@@ -138,6 +146,9 @@ def suite(rows):
             call=f'gd_check_unit(b"{blob}")' if op==0 else f'gd_check_math(buf: b"{blob}", op: {op}, stride: {8*len(row)})'
             yield kind,f'pub fn test_gd_{kind}_{i}() -> bool:\n\tfacets fuel\n\treturn {call}\n'
 
+def private_tests():
+    return Path("oracle/replay.lsrk").read_text().count("pub fn test_gd_")
+
 def replay(prod,rows):
     from collections import Counter
     counts=Counter(r.split()[0] for r in rows)
@@ -147,7 +158,7 @@ def replay(prod,rows):
     file=work/"replay.lsrk"
     file.write_text(prod+"\n"+"\n".join(t for _,t in tests))
     data=json.loads(run(laser,"test",file,"--json"))
-    assert data["ok"] and data["passed"]==len(tests)+1
+    assert data["ok"] and data["passed"]==len(tests)+private_tests()
     print(data,flush=True)
     rejected=[]
     for line in Path("oracle/mutations.tsv").read_text().splitlines():
@@ -181,13 +192,14 @@ if __name__=="__main__":
         "-Lnative="+str(abi),"-lstatic=tracks","-o",lib,cwd=rust)
     run("rustc","--edition=2021","-O",root/"oracle/abi.rs","--extern=gd_tracks="+str(lib),"-o",work/"probe",cwd=rust)
     evidence["abi_guards"]=int(run(work/"probe").strip())
+    evidence["owner_traces"]=session_replay(abi)
     rows=harvest(capture())
     from wasm import wasm
-    evidence["wasm"]=wasm(run,laser,work,prod,list(suite(rows)))
+    evidence["wasm"]=wasm(run,laser,work,prod,list(suite(rows)),private_tests())
     replay(prod,rows)
     from integration import integrate
     evidence["rung3"]=integrate(run,rust,work,abi)
     from extra_checks import mixed
-    evidence["additional_ignored_block"]=mixed(run,rust,work,compare)
+    evidence["additional_ignored_block"]=mixed(run,rust,work)
     print("Results",work,flush=True)
     (work/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")

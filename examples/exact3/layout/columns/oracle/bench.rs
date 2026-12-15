@@ -5,7 +5,21 @@ use std::hint::black_box;
 #[path = "adapter/lib.rs"]
 #[allow(dead_code)]
 mod bridge;
+unsafe extern "C" {
+    fn columns_peak_kib() -> std::ffi::c_long;
+}
 fn main() {
+    // Exec from a small Rust parent. On Linux the Python process's
+    // resident pages would otherwise set a floor on the child's peak.
+    if std::env::args().len() == 2 {
+        let status = std::process::Command::new(std::env::current_exe().unwrap())
+            .arg(std::env::args().nth(1).unwrap())
+            .arg("measure")
+            .status()
+            .unwrap();
+        assert!(status.success());
+        return;
+    }
     let mut tree = SimpleTree::default();
     let root = tree.insert(None, BoxStyle::default());
     for _ in 0..64 {
@@ -54,5 +68,8 @@ fn main() {
     }
     let elapsed = start.elapsed().as_nanos();
     assert_eq!(steps, 40000 * 64);
-    println!("{elapsed} {steps}");
+    // No arguments or borrowed memory cross the C boundary.
+    let rss = unsafe { columns_peak_kib() };
+    assert!(rss > 0);
+    println!("{elapsed} {rss} {steps}");
 }

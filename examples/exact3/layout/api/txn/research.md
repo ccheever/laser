@@ -52,3 +52,76 @@ charge is recorded in roots.txt but not inferred from this projection.
 admission projections. The same tests pass with both services routed
 through K. The solver registry, writes, steps and Rust Send + Sync check
 remain in the host. The style projection alone cannot establish jobs parity.
+
+[observed] The paired products agree on stdout for five invocations,
+including argc 8 and 9. Native dead stripping left 0, 2 and 2 symbols
+matching the leaf family in no_leaf, seeded and with_leaf. The product
+uses a one-frame K driver while waiting on jobs. Its fixed-size loans
+cover exactly this workload. A second join changed the leaf service to
+require an undo loan. The old call gave `la_leaf_table_edit mutates
+result. Use edit result: at the call`. Passing undo and the new links
+argument fixed the service boundary.
+
+[observed] The first 79 transaction cases passed in three arms and
+Wasm. That run picked up a newer adapter after compiling its library
+and failed with `error[E0425]: cannot find function la_txn_wide_credit
+in crate txn_k` for both suites. Rebuild the library before retesting.
+The credit decision now follows child restoration, matching Rust's
+order even when the current record cannot start a wide reorder.
+
+[observed] A clean rebuild of the two sides passed 83 transaction tests
+in optimized, sanitizer, Pilot and Wasm builds, 130 in the separate style
+replay, 115 upstream exact-layout tests and 65 dependent grid tests.
+Including ignored cases matters for the release symbol check. These runs
+substitute only the operations named in the adapter.
+
+## Full tree and queue replay
+
+[observed] The prior-limit fixture has been removed. The current replay
+builds three real K slots and journals every paragraph-limit write in the
+44 Rust turns. It checks the no-op duplicate, parent epoch, current
+value after each poll, budget and final replay count. This exercises the
+landed tree's snapshot and restoration code. No transcription of the
+Rust source runs during the K build.
+
+[observed] The 20 root lists now use a K tree, dirty buffer, Patricia
+marks, depth cursor and heap. The fixture supplies the Fixed solver's
+one charge, an initial diff charge and a consumed-root batch charge.
+The full charged total, including duplicate keys, is now compared with
+Rust. The fixture does not demonstrate a general scene diff or solver.
+Cancellation and growth tests cover short marks, escalation, retained
+fragment zero, partial restoration of 65 ancestors and retirement at
+4, 5, 32 and 33 children. The graph root pins the child lists while
+the retirement cursor walks one fragment or one chunk at a time.
+
+[observed] A first audit missed the short end cursor, parent dirties,
+failed field writes, snapshot discard, wide move, refusal before the
+first answer, malformed retirement continuations, marks growth and
+frame completion. Tests now exercise these paths. An early fault that
+skipped ancestor advancement looped in the optimized arm and sanitizer.
+The two hung test children were stopped. The audit now fails if a run
+exceeds its local timeout. It compares six deterministic edits per file,
+a sample of possible faults. Two equivalent changes are documented in
+mutation-survivors.tsv. The probes retain only declarations reachable
+from the relevant K tests and committed turn and root cases. The full
+suite always runs on the unmodified join.
+
+[observed] K needs explicit handoffs for retained observation clones,
+bookmark updates and solver callbacks. The job and observation groups
+are absent. Private K state includes saved handles, fragment and space
+retention, staged boundary replies and chain restore. The external
+owner must complete transfers and service the graph release queue.
+The tree-only poller refuses non-tree tags. The Rust adapter still owns
+these job effects and Rust undo payloads. The leaf symbol test uses
+the corresponding K families and checks that the K driver survives
+dead stripping. It cannot establish the full generic job link surface.
+
+[observed] The group uses core, including vendored layout/unit and
+base table snapshot 002, lengths, text (UTF-8 validator), lists, tree,
+graph, scene, views and leaf from the lead's join. No additional external
+library or copied Rust algorithm is needed. The local compatibility
+code consists of the ordered pair heap, journal loans and single-frame
+product driver. Native imports cannot express nested optional state
+or share the record arguments of these functions with Wasm. The joined
+translation unit remains necessary. See the lane BLOCKERS.md for the
+Lean cutpoint and mutable-prefix reproducers and the original failures.

@@ -1,0 +1,90 @@
+// Canonical shapes are adjacent in the order Args, saved slots, resources.
+// The work loan has three words per named shape at the front. The stack
+// at the back holds child count, kind, and the index of the open record.
+fn gc_schema_index_layouts(src: Slice[u8], edit work: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var at: u32=0
+	var used: u32=0
+	var top=work.len
+	while at<src.len:
+		var variant=false
+		if top<work.len:
+			let parent=work[top+1]
+			work[top]=work[top]-1
+			if parent>=15:
+				if src.len-at<4: return GC_SCHEMA_NONE
+				at+=4
+				variant=parent==16
+		let start=at
+		var kind: u32=17
+		if not variant:
+			if at==src.len: return GC_SCHEMA_NONE
+			kind=as_u32(src[at])
+			if kind>16: return GC_SCHEMA_NONE
+			at+=1
+		var children: u32=0
+		var mark=GC_SCHEMA_NONE
+		if kind>=12:
+			children=1
+			if kind==13:
+				if src.len-at<4: return GC_SCHEMA_NONE
+				at+=4
+			if kind==15 or kind==16:
+				if src.len-at<8 or top-used<3: return GC_SCHEMA_NONE
+				mark=used
+				work[used]=src.read_u64_le(at)
+				work[used+1]=as_u64(start)
+				used+=3
+				at+=8
+			if kind>=15:
+				if src.len-at<4: return GC_SCHEMA_NONE
+				children=src.read_u32_le(at)
+				at+=4
+		if children!=0:
+			if top-used<3: return GC_SCHEMA_NONE
+			top=top-3
+			work[top]=as_u64(children)
+			work[top+1]=as_u64(kind)
+			work[top+2]=as_u64(mark)
+			continue
+		if mark!=GC_SCHEMA_NONE: work[mark+2]=as_u64(at-start)
+		while top<work.len:
+			if work[top]!=0: break
+			let index=as_u32(work[top+2])
+			if index!=GC_SCHEMA_NONE:
+				work[index+2]=as_u64(at)-work[index+1]
+			top+=3
+	if top!=work.len: return GC_SCHEMA_NONE
+	return used/3
+
+// Traversal order matters. An enclosing incompatible record takes
+// precedence over the first incompatible field inside that record.
+@export_abi
+pub fn gc_schema_check_layouts(src: Slice[u8], one_map: bool, edit work: Slice[u64]) -> GcSchemaResult:
+	facets no_gc, fuel
+	certify no_alloc
+	let count=gc_schema_index_layouts(src:, edit work:)
+	if count==GC_SCHEMA_NONE: return gc_schema_failure(code: GC_SCHEMA_BAD, first: 0, second: 0)
+	return gc_schema_layout_pairs(src:, one_map:, edit work:, count:)
+
+fn gc_schema_layout_pairs(src: Slice[u8], one_map: bool, edit work: Slice[u64], count: u32) -> GcSchemaResult:
+	facets no_gc, fuel
+	let map_id=gd_fnv1a(b"exact.paged.map")
+	let entry_id=gd_fnv1a(b"exact.paged.entry")
+	for i in 0..<count:
+		let at=i*3
+		var id=work[at]
+		let a=as_u32(work[at+1])
+		let na=as_u32(work[at+2])
+		if not one_map and (id==map_id or id==entry_id):
+			let record_bytes=src.tail(a)
+			id=gd_fnv1a(record_bytes.take(na))
+			work[at]=id
+		for j in 0..<i:
+			if work[j*3]!=id: continue
+			let b=as_u32(work[j*3+1])
+			let nb=as_u32(work[j*3+2])
+			if gc_schema_compare(text: src, a:, na:, b:, nb:)!=0:
+				return gc_schema_failure(code: 4, first: i, second: j)
+			break
+	return gc_schema_failure(code: 0, first: count, second: 0)

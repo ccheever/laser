@@ -3,7 +3,7 @@
 Exact3 fa6a2bcc. The 28 directories in [GROUPS.tsv](GROUPS.tsv) partition
 186 files and 76,949 lines including tests and build code. The count follows
 the assignment's newline split. Each directory has one writer. The lead
-writes foundation, tags, types.lsrk and the aggregate files at this level. Put
+writes foundation, tags, styles, types.lsrk and the aggregate files at this level. Put
 each other group's source, join order, oracle, check, evidence, coverage
 rows and research in its own directory. Integrate by Rust path. Preserve the
 unmodified Rust tests. A group can start with constructed input rows when

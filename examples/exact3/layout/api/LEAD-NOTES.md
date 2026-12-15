@@ -172,3 +172,21 @@ A separate diagnostic join of core, text, lists, graph and
 text/oracle/graph.lsrk passed test_la_text_graph_transfer on all three
 arms. This confirms the missing dependency. The isolated group command
 still needs the manifest change above.
+
+## tree
+
+At ff3c572c6 with core f2e46b332 or later, tree/check.sh passed both
+Lean builds and then failed in tree/oracle/run_tree.py:148. The command
+`laser test replay.lsrk --json` exited 1 with
+
+```
+replay.lsrk: K line 7887: la_leaf_table_edit mutates result. Use `edit result:` at the call
+```
+
+In tree/oracle/rollback.lsrk:339–360 the calls already spell edit result.
+They lack the new edit undo parameter immediately before it. Retain one
+u64 undo word for this fixture, pass its zero-length prefix on the
+refusal trial, and remove the obsolete capacity argument. Pass links
+after pool in la_simple_tree_measured_leaf too. See leaf/table.lsrk
+and leaf/oracle/private.lsrk. Keep the full save, retry, removal,
+restoration and retirement assertions.

@@ -62,11 +62,31 @@ environment for this port. The audit runner can pass `COMPILER_PIN` and
 The first command builds the joined native module without consulting
 Exact3. The second runs the reference suite, harvest, three-arm batches,
 mutants, Lean, full native comparisons, integration and Wasm checks.
-It writes evidence.json here and all other output under
-`$CARGO_TARGET_DIR/js-value`. It runs up to four heavy processes. A
+It writes `evidence.json` and all other output under
+`$CARGO_TARGET_DIR/js-value`. The checked-in evidence is a snapshot. It runs up to four heavy processes. A
 successful run records the expected full Wasm compiler failure. The index
 module runs in Node. The single timing workload is `./check.sh bench`.
 See research.md for the original samples.
+
+The caller supplies the toolchain through `RUSTUP_TOOLCHAIN`. For
+distributed builds, supply the commit that produced `LASER` as
+`COMPILER_PIN` and the reference as `EXACT3_PIN`. The coordinator's
+pin files or local Git checkouts can supply missing pins. The check
+also hashes the executable, records `rustc --version`, and rechecks
+identity at the end. Provide `WASM_LD` for a custom linker if needed.
+
+From the crate directory a single independent fault sweep is
+
+```bash
+kmutate index.lsrk --root . --run 'python3 -B oracle/fault.py'
+```
+
+The fault runner joins the copy under test, builds with Lean and all
+checks forced, and runs the K unit probes and compact `oracle/vectors.gz`
+sample. The full check regenerates the sample in memory from the current
+Rust harvest and requires byte equality after decompression. Only an
+explicit `python3 oracle/sample.py --freeze` with `JV_OUT` set to the
+harvest directory replaces that fixture.
 
 ## Boundaries
 
