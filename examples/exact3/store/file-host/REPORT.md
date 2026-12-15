@@ -1,14 +1,14 @@
 # File-host integration
 
-Results recorded for core, identity, disk, handles, log, segments, recovery, fill, volume. Next in dependency order is native. See each group's coverage.csv and NOTES.md for exact ownership and remaining Rust.
+Results recorded for core, identity, disk, handles, log, segments, recovery, fill, volume, native, store, probes. See each group's coverage.csv and NOTES.md for exact ownership and remaining Rust.
 The table counts whole Rust files including the full length of partial files.
 Rust cases that have no evidence for every input remain uncredited.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 76 | 36,328 |
+| 0 | 72 | 33,389 |
 | 1 | 0 | 0 |
-| 2 | 3 | 1,816 |
+| 2 | 7 | 4,755 |
 | 3 | 31 | 12,308 |
 | 4 | 0 | 0 |
 | Total | 110 | 50,452 |
@@ -179,7 +179,54 @@ priority over unwinding a failed operation. Only failed calls without a
 stop roll back newly made paths.
 
 Rust still computes the web reservation and owns the volume, maps,
-leases, manifest decoding, file I/O, error payloads and unwind loop.## Core integration
+leases, manifest decoding, file I/O, error payloads and unwind loop.## Native
+
+The partition accumulator uses two u64 limbs. The next high limb
+includes the old low limb shifted by 24 and the carry from multiplying
+by 315. The adapter loans at most 65,536 bytes of one segment at a
+time and reassembles the result as u128. K adds the account domain,
+chooses which lengths to include, writes their little-endian bytes
+into the hash and selects the offset or prior state. Empty strings
+still have a first loan. Each generated hash case also runs both full
+public functions against their originals, including text split within
+a UTF-8 scalar, empty names and control characters.
+
+K recognizes selector and incarnation leaves, rejects the reserved
+stage suffix, chooses republication and marker cleanup and determines
+the pass in which directories must be judged before removal. Rust
+retains directory handles, leases, path resolution, the callback and
+batch contents, web initialization and I/O.## Store
+
+K decides whether a debt-only probe waits and whether a bulk offer
+must consult run space. It evaluates the log and space thresholds and
+the reserved replay room. The maintenance controller counts held
+turns, recognizes the transition out of service and chooses the flush
+path. After a slice it requests the due probe, idle work, or a fresh
+due result in order. A refused rest settles its original failure
+without another probe.
+
+The log, service cells and web handle remain in Rust. The adapter
+performs each callback, stores the updated cells and propagates error
+payloads. The browser debt path is external to this crate.## Probes
+
+K reads the decimal edit grammar as a byte stream. Each field accepts
+one optional leading plus and at least one digit. A delete uses a
+single minus in place of length and word. State 12 refuses a malformed
+token, a key above u32::MAX, a length above 8192 or a word above
+u64::MAX. The adapter stores three running field values and returns
+the Rust Edit with K's chosen shape. This interface does not depend
+on the total string length fitting u32.
+
+K selects findings for each matching prefix and compares the two
+readers' verdicts. Rust supplies map equality and error classification,
+matches the durable prefix, maps results to the public strings and
+performs the actual guest I/O. The integration includes the pinned
+guest as a test module so its original ledger and reader cases run
+without a power cut. It leaves the deliberately failing ignored seed
+ignored. There is no claim of hardware power-loss testing.
+
+The remaining rows cover host measurements, profiling, SQLite sync
+and benchmark drivers without an all-case replay.## Core integration
 
 K owns pacing and admission in src/debt.rs and the tear unit in
 src/pool.rs. It also selects numbered file failures, computes tears,
