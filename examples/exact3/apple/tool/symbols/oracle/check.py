@@ -128,7 +128,7 @@ def main():
     if mode==["harvest"]: return
     from generate import generated
     from audit import bypass,seeds
-    count=generated(work,tree,flags,run)
+    counts=generated(work,tree,flags,run)
     probe=bypass(work,flags,run)
     directed=seeds(work,laser,len(tests),run)
     record = dict(**identity,host=platform.platform(),rustc=run(["rustc","--version"]).strip(),
@@ -144,9 +144,8 @@ def main():
                       "laser build fault.lsrk --release --lean --target=wasm32 -o fault.wasm and node oracle/wasm.js"],
                       oracle_tests=oracle_count,original_tests=original,vectors=len(rows.splitlines())+len(actual.splitlines()),
                       native_per_arm=len(tests),wasm=len(tests),wasm_approved=a,wasm_residual=b-a,
-                      generated_per_entry=count,generated_entries=["rust_crate","v0","group","product path","of_link_map",
-                      "live_symbols","forbidden","findings","copied_engine_findings","named_only","table","components",
-                      "executable_bytes","check"],adapter_probe=probe,directed_rejected=directed))
+                      generated_per_entry=min(counts.values()),generated_entries=sorted(counts),
+                      adapter_probe=probe,directed_rejected=directed))
     if mode==["all"]:
         subprocess.run([sys.executable,"-B","oracle/join.py"],check=True)
         from automatic import automatic

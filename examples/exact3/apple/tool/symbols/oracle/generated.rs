@@ -25,25 +25,101 @@ impl Seed {
         &items[self.next() as usize % items.len()]
     }
 }
-fn compare(
-    i: usize,
-    op: &str,
-    input: &[u8],
-    expected: &[u8],
-    f: impl Fn(&mut [u8]) -> std::result::Result<i64, k::LaserError>,
-) {
-    let mut data = [0; 4096];
-    let n = f(&mut data);
-    if n != Ok(expected.len() as i64) || expected != &data[..expected.len()] {
-        panic!(
-            "case {i} {op} {input:?} result {n:?}, expected {expected:?}, got {:?}",
-            &data[..n.unwrap_or(0).max(0) as usize]
+#[derive(Default)]
+struct Checks(std::collections::BTreeMap<&'static str, usize>);
+impl Checks {
+    fn hit(&mut self, op: &'static str) {
+        *self.0.entry(op).or_default() += 1;
+    }
+    fn compare(
+        &mut self,
+        i: usize,
+        op: &'static str,
+        input: &[u8],
+        expected: &[u8],
+        f: impl Fn(&mut [u8]) -> std::result::Result<i64, k::LaserError>,
+    ) {
+        let mut data = vec![0; expected.len()];
+        let n = f(&mut data);
+        if n != Ok(expected.len() as i64) || expected != &data[..expected.len()] {
+            panic!(
+                "case {i} {op} {input:?} result {n:?}, expected {expected:?}, got {:?}",
+                &data
+            );
+        }
+        self.hit(op);
+    }
+
+    // Vary the host paths as well as the map bytes checked below. Drive the
+    // real Rust and K jobs to completion in an isolated, read-only fixture.
+    fn files(&mut self, i: usize, seed: u64) {
+        use exact_apple_tool::ledger as reference;
+        use std::os::unix::ffi::OsStringExt;
+        let mut raw = b"jobs/".to_vec();
+        for bit in 0..8 {
+            if seed & (1 << bit) != 0 {
+                raw.extend(b"./");
+            }
+            if seed & (256 << bit) != 0 {
+                raw.push(b'/');
+            }
+        }
+        match i % 16 {
+            0 | 1 => (),
+            2 => raw.extend(b"invalid/"),
+            3 => raw.extend(b"bundle/../"),
+            _ => {
+                raw.extend(b"absent/");
+                raw.extend_from_slice(&seed.to_le_bytes());
+                raw.extend(b"/");
+            }
+        }
+        let root = PathBuf::from(std::ffi::OsString::from_vec(raw));
+        let map = root.join("link.map");
+        let bundle = root.join(if seed & 1 == 0 { "bundle/./" } else { "bundle" });
+        let exe = bundle.join(if seed & 2 == 0 { "demo" } else { "./demo" });
+        let product = build::Product {
+            bundle,
+            executable: exe,
+            identifier: String::new(),
+            executable_bytes: 4,
+            bundle_bytes: 5,
+            ledger: Default::default(),
+        };
+        assert_eq!(
+            reference::product_link_map(&product).map_err(|e| e.to_string()),
+            adapter::product_link_map(&product).map_err(|e| e.to_string()),
+            "product {i} {:?}",
+            product.bundle
         );
+        self.hit("product_link_map");
+        assert_eq!(
+            reference::of_bundle(&map, &product.bundle, &product.executable)
+                .map_err(|e| e.to_string()),
+            adapter::of_bundle(&map, &product.bundle, &product.executable)
+                .map_err(|e| e.to_string()),
+            "bundle {i} {map:?} {:?} {:?}",
+            product.bundle,
+            product.executable
+        );
+        self.hit("of_bundle");
     }
 }
 fn main() {
+    fs::create_dir_all("jobs/bundle/nested").unwrap();
+    fs::write("jobs/bundle/demo", b"demo").unwrap();
+    fs::write("jobs/bundle/nested/asset", b"a").unwrap();
+    fs::write(
+        "jobs/link.map",
+        b"# Object files:\n[1] x.o\n# Symbols:\nx\t1\t[1] \xff\n",
+    )
+    .unwrap();
+    fs::create_dir_all("jobs/invalid/bundle").unwrap();
+    fs::write("jobs/invalid/bundle/demo", b"demo").unwrap();
+    fs::write("jobs/invalid/link.map", b"# Symbols:\nx\t1\t[1] n").unwrap();
     let mut g = Seed(0x1172006);
-    let mut checked = 0;
+    let mut checks = Checks::default();
+    let mut paths = Seed(0x1172007);
     for i in 0..1_000_000 {
         let key = g.pick(&[
             "exact_kernel",
@@ -117,7 +193,8 @@ fn main() {
             ((s.as_ptr() as u64 - sym.as_ptr() as u64) << 32) | s.len() as u64
         });
         assert_eq!(k::at_ledger_rust_crate(sym), Ok(expected), "{i} {name:?}");
-        compare(i, "v0", sym, &named(&name), |dst| k::at_ledger_v0(sym, dst));
+        checks.hit("rust_crate");
+        checks.compare(i, "v0", sym, &named(&name), |dst| k::at_ledger_v0(sym, dst));
         let object = g.pick(&[
             "linker synthesized",
             "libExactTransport.a(x)",
@@ -148,7 +225,7 @@ fn main() {
         let mut args = vec![];
         string(&mut args, label.as_bytes());
         args.extend(object.as_bytes());
-        compare(i, "group", &args, key.as_bytes(), |dst| {
+        checks.compare(i, "group", &args, key.as_bytes(), |dst| {
             k::at_ledger_group(&args, dst)
         });
         let path = format!(
@@ -169,7 +246,7 @@ fn main() {
         } else {
             [vec![1], b"product has no build directory".to_vec()].concat()
         };
-        compare(i, "product", path.as_bytes(), &request, |dst| {
+        checks.compare(i, "product_path", path.as_bytes(), &request, |dst| {
             k::at_ledger_product_link_map(path.as_bytes(), &[], 7, dst)
         });
         let end = g.pick(&["\r\n", "\n", "\n", "\n"]);
@@ -206,20 +283,20 @@ fn main() {
         }
         let total = g.next() % 256;
         let m = lt::of_link_map(&map, total);
-        compare(i, "map", &map, &reply(&m, ledger_bytes), |dst| {
+        checks.compare(i, "of_link_map", &map, &reply(&m, ledger_bytes), |dst| {
             k::at_ledger_of_link_map(&map, total, dst)
         });
         let l = lt::live_symbols(&map);
-        compare(
+        checks.compare(
             i,
-            "live",
+            "live_symbols",
             &map,
             &reply(&l, |names| live_bytes(&map, names)),
             |dst| k::at_ledger_live_symbols(&map, dst),
         );
         let f = lt::forbidden(&map);
         let bytes = report(&f);
-        compare(i, "forbidden", &map, &bytes, |dst| {
+        checks.compare(i, "forbidden", &map, &bytes, |dst| {
             k::at_ledger_forbidden(&map, dst)
         });
         for (mode, output) in [
@@ -231,9 +308,13 @@ fn main() {
         .iter()
         .enumerate()
         {
-            compare(i, "render", &bytes, output, |dst| {
-                k::at_ledger_render(&bytes, mode as u32, dst)
-            });
+            checks.compare(
+                i,
+                ["findings", "copied_engine_findings", "named_only", "table"][mode],
+                &bytes,
+                output,
+                |dst| k::at_ledger_render(&bytes, mode as u32, dst),
+            );
         }
         let measured: lt::Ledger = [
             (name.clone(), total),
@@ -242,16 +323,16 @@ fn main() {
         ]
         .into();
         let bytes = ledger_bytes(&measured);
-        compare(
+        checks.compare(
             i,
             "components",
             &bytes,
             &ledger_bytes(&lt::components(&measured)),
             |dst| k::at_ledger_components(&bytes, dst),
         );
-        compare(
+        checks.compare(
             i,
-            "executable",
+            "executable_bytes",
             &bytes,
             &lt::executable_bytes(&measured).to_le_bytes(),
             |dst| k::at_ledger_executable_bytes(&bytes, dst),
@@ -261,10 +342,12 @@ fn main() {
         string(&mut data, &bytes);
         data.extend(&bytes);
         let v = lt::check("app", &measured, &measured, total, total);
-        compare(i, "check", &data, &strings(&v), |dst| {
+        checks.compare(i, "check", &data, &strings(&v), |dst| {
             k::at_ledger_check(&data, total, total, dst)
         });
-        checked += 1;
+        checks.files(i, paths.next());
     }
-    println!("{checked} generated inputs per entry");
+    for (name, count) in checks.0 {
+        println!("{name} {count}");
+    }
 }

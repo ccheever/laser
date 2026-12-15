@@ -16,6 +16,10 @@ def generated(work, tree, flags,run):
     run(["rustc","--edition=2021","-O","generated.rs",*flags,"-Lnative=.","-lstatic=symbols"],cwd=work)
     line=run(["./generated"],cwd=work)
     print(line,flush=True)
-    count=int(line.split()[0])
-    assert count>=1000000
-    return count
+    counts={op:int(value) for op,value in (row.split() for row in line.splitlines())}
+    required={"rust_crate","v0","group","product_path","product_link_map","of_bundle",
+              "of_link_map","live_symbols","forbidden","findings","copied_engine_findings",
+              "named_only","table","components","executable_bytes","check"}
+    if set(counts)!=required or min(counts.values())<1000000 or len(set(counts.values()))!=1:
+        raise RuntimeError("incomplete generated comparison: "+str(counts))
+    return counts
