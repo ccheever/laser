@@ -328,3 +328,67 @@ fn zz_validation_order() {
     assert!(m.gesture_advance(1.).is_ok());
     assert!(m.gesture_advance(0.).is_err());
 }
+
+#[test]
+fn zz_audit_clock() {
+    let mut m = Motion::new();
+    assert!(m.transitions(7, "translate 100ms, scale 100ms"));
+    m.observe(7, [0., 0., 0., 0., 1., 0., 1.], None, 0.5)
+        .unwrap();
+    let pair = [0., 0., 1.];
+    assert!(matches!(
+        m.begin_pair(7, pair, f64::from_bits(0.5f64.to_bits() - 1)),
+        Err(EngineError::ClockWentBackwards)
+    ));
+    let (a, b, values) = m.begin_pair(7, pair, 0.5).unwrap().unwrap();
+    assert_eq!(b, a + 1);
+    assert_eq!(values, pair);
+}
+
+#[test]
+fn zz_audit_springs() {
+    for translate in [true, false] {
+        let mut m = Motion::new();
+        let name = if translate { "translate" } else { "opacity" };
+        assert!(m.transitions(1, &format!("{name} -exact-spring(180, 12, 1)")));
+        let mut out = Vec::new();
+        let values = |w, opacity| [0., 0., 0., w, 1., 0., opacity];
+        let (start, end, first, next, time, lower) = if translate {
+            (
+                values(10., 1.),
+                values(50., 1.),
+                0.,
+                values(90., 1.),
+                0.2,
+                0.2,
+            )
+        } else {
+            (
+                values(0., 0.),
+                values(0., 1.),
+                0.5,
+                values(0., 0.8),
+                0.1,
+                0.5,
+            )
+        };
+        m.observe(1, start, None, 0.).unwrap();
+        m.observe(1, end, None, 0.).unwrap();
+        m.lower(first, &mut out).unwrap();
+        out.clear();
+        m.observe(1, next, None, time).unwrap();
+        m.lower(lower, &mut out).unwrap();
+        assert!(!out.is_empty());
+    }
+}
+
+#[test]
+fn zz_audit_exclusive() {
+    let mut m = Motion::new();
+    assert!(matches!(
+        m.register_gesture_dsl(1, "tap; tap; exclusive(0, 1); exclusive(1, 0)"),
+        Err(GestureError::ConflictingRelation(
+            "opposite Exclusive relation already registered"
+        ))
+    ));
+}

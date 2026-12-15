@@ -1,0 +1,11 @@
+// Inputs from the first review. These are private math checks, independent
+// of the domain restrictions of a particular gesture program.
+@export_abi
+pub fn test_wm_math_limits() -> u32:
+	facets no_gc, fuel
+	var bad=0
+	if f64_to_bits(color_exp( -1000000000000000.0))!=0: bad+=1
+	if f64_to_bits(color_log(0.0))!=0xfff0000000000000: bad+=2
+	if f64_to_bits(color_pow(x: 0.0,y: 0.0))!=0x3ff0000000000000: bad+=4
+	if f64_to_bits(color_sincos(f64_from_bits(0x3fd7c24ea20edd40)).y)!=0x3fd7378fa11c70a0: bad+=8
+	return bad
