@@ -36,6 +36,6 @@ reads the positive script and six refusals. These functions are limited to the f
 
 The final suite comparison found no new failures. All 27 assigned cases
 and all 19 dependent tests passed in both suites. Cargo still returned
-101 with 115 adapted failures and 116 stock failures. A five-second
-forma_limits timing assertion accounts for the difference. See the
+101 with 116 adapted failures and 118 stock failures. Two
+forma_limits timing assertions account for the difference. See the
 two suite entries in evidence.json for the original output.

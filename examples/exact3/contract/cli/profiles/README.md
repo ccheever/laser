@@ -123,10 +123,19 @@ Equivalent changes are listed in mutation-survivors.tsv.
 
 ## Accounting
 
-The eight implementation files contain 899 lines of K. Excluded from
-that count are all unchanged dependencies, the 585 lines of Rust under
-oracle/adapter and all oracle and test sources. The projection packer,
-projection writer, lower tables, Forma and libm helpers under oracle/vendor
-are unchanged dependencies. The profile tab-separated inputs store hex payloads with a
-dash for a zero-length answer. An empty field within a row is an empty
-input. Only the implementation is counted as port work.
+The eight production files contain 899 lines of K. The following counts
+are excluded from port work.
+
+| Scaffolding | Lines |
+|---|---:|
+| Rust adapter | 585 |
+| Rust oracle | 1,006 |
+| Python harness | 1,154 |
+| K fixtures and tests | 576 |
+| JavaScript Wasm replay | 61 |
+| Vendored Rust projection packer | 812 |
+| Vendored K test dependencies | 1,722 |
+| Vendored K production dependencies | 4,724 |
+
+The profile tab-separated inputs store hex payloads with a dash for a
+zero-length answer. An empty field within a row is an empty input.
