@@ -1321,3 +1321,11 @@ builds agreed on 78 type tests and two analyzer tests. Of 480
 sampled mutations, 470 failed checks, 4 timed out in Wasm and
 6 were equivalent. See [evidence](facts/evidence.json),
 [audit](facts/oracle/mutation-audit.tsv) and [measurements](facts/research.md).
+
+## Holes and verification syntax
+
+Claimed holes after the merge and start of the eleven-group root
+gate at 631bb77b0. The two source files contain 2,466 lines. Start
+with structured diagnostics, candidate visibility and expectations.
+Check the authored and expanded views in order, then the child,
+action, assertion and preview checks. Driver stays open.

@@ -1,0 +1,3 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/types/src/holes.rs,1440,src,untouched,0,,Original Rust body remains.
+contract/types/src/vnext.rs,1026,src,untouched,0,,Original Rust body remains.
