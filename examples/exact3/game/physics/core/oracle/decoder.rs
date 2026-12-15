@@ -145,6 +145,7 @@ fn saved() {
 fn main() {
     println!("seed {SEED}");
     saved();
+    impacts();
     rows::<MotionKind>(0);
     rows::<CcdMode>(1);
     rows::<EntityKey>(2);
@@ -178,4 +179,75 @@ fn main() {
     rows::<AcceptedSettings>(30);
     rows::<SolverDiagnostics>(31);
     rows::<RollingResistance>(32);
+}
+
+fn impacts() {
+    let mut seed = SEED ^ 59;
+    let mut totals = [0u32;5];
+    let mut words = [0u32; 48];
+    let mut rows = words;
+    let mut tmp = words;
+    let mut bytes = [0u8; 197];
+    for i in 0..SAMPLES {
+        let n = (i / 32) % 5;
+        let mut end = 4 + 48*n;
+        bytes[..4].copy_from_slice(&u32::try_from(n).unwrap().to_le_bytes());
+        for j in 0..n {
+            let mut e = [0u32;12];
+            e[0] = u32::try_from(j).unwrap();
+            e[1] = (next(&mut seed) as u32) % (1f32.to_bits()+1);
+            e[2] = 1;
+            e[4] = 2;
+            for k in [3,5,6,7,8,9,10] {e[k] = next(&mut seed) as u32;}
+            e[11] = 1f32.to_bits();
+            if j == 0 {
+                match i%16 {
+                    0 => e[11] = 0x80000000,
+                    1 => e[4] = 0,
+                    2 => e[1] = 0x80000000,
+                    3 => e[11] = 0,
+                    4 => e[0] = 9,
+                    5 => e[10] = 0x80000000,
+                    6 => e[11] = 0x7f800000,
+                    7 => e[1] = 0x3f800001,
+                    _ => {}
+                }
+            }
+            for (k,v) in e.iter().enumerate(){
+                let at = 4 + j*48 + k*4;
+                bytes[at..at+4].copy_from_slice(&v.to_le_bytes());
+            }
+        }
+        match (i/16)%6 {
+            0 => end = (next(&mut seed) as usize)%end,
+            1 => end -= 1,
+            2 => bytes[..4].fill(255),
+            3 => end += 1,
+            _ => {}
+        }
+        let src = &bytes[..end];
+        let mut r = Reader::new(src);
+        let k = ffi::pc_impact_read(src,&mut words,&mut rows,&mut tmp)
+            .unwrap_or_else(|e| panic!("impacts i={i} {src:02x?} {e:?}"));
+        let (code,at) = match Impacts::decode(&mut r) {
+            Ok(v) => {
+                let mut encoded=(k.written/12).to_le_bytes().to_vec();
+                for w in &rows[..k.written as usize]{encoded.extend(w.to_le_bytes());}
+                assert_eq!(encoded,encode(&v),"impacts i={i} {src:02x?}");
+                (0,0)
+            }
+            Err(DecodeError::End{at}) => (1,at),
+            Err(DecodeError::Invalid{at,what}) => (match what {
+                "a count within the bytes"=>2,
+                "expected canonical impact impulse"=>3,
+                "expected canonical ordered impacts"=>4,
+                _=>panic!("impacts i={i} {src:02x?} {what}"),
+            },at),
+            Err(e)=>panic!("impacts i={i} {src:02x?} {e:?}"),
+        };
+        assert_eq!((k.code,k.at as usize,k.pos as usize),(code,at,r.position()),"impacts i={i} {src:02x?}");
+        totals[code as usize]+=1;
+    }
+    assert!(totals.iter().all(|&n|n>0));
+    println!("impacts {totals:?}");
 }

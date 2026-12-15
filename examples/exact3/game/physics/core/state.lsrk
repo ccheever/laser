@@ -89,3 +89,33 @@ pub fn pc_contacts(before, after: Slice[u64], edit events: Slice[u64]) -> u32:
 			j=j+%2
 		at=at+%3
 	return at/3
+
+// Read all wire fields before checking the list. A truncated later record
+// takes precedence over a bad sort key, but not over a negative-zero impulse.
+// Code 5 requests scratch for complete records only, even for malformed counts.
+@export_abi
+pub fn pc_impact_read(src: Slice[u8], edit words: Slice[u32], edit rows: Slice[u32], edit tmp: Slice[u32]) -> GDReader:
+	facets no_gc, fuel
+	var r=gd_reader()
+	let count=gd_length(edit r:, src:, count: true)
+	if r.code!=0: return r
+	var full=(src.len-r.pos)/48
+	if count<full: full=count
+	r.written=full*%12
+	if words.len<r.written or rows.len<r.written or tmp.len<r.written:
+		r.code=5
+		return r
+	for i in 0..<count:
+		let start=r.pos
+		for j in 0..<12:
+			let value=as_u32(gd_read(edit r:, src:, kind: 3))
+			if r.code!=0: return r
+			if j==11 and value==0x80000000:
+				r.at=start
+				r.code=3
+				return r
+			if i<full: words[12*%i+%j]=value
+	if pc_impacts(src: words, count:, decoding: true, edit rows:, edit tmp:)!=count:
+		r.code=4
+		r.at=0
+	return r

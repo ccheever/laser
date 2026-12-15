@@ -9,9 +9,7 @@ def overlay(src):
     s=replace(s,"pub fn keep_first(","""let n=self.len();
         let dropped=crate::ffi::pc_keep_first(n.try_into().unwrap(),limit).unwrap();
         self.0.0.truncate(n-dropped as usize); dropped""")
-    s=replace(s,"fn decode(",'''let at=r.position();
-        let events=Vec::<Impact>::decode(r)?;
-        pc_events(&events,true).map(Self).map_err(|_| DecodeError::Invalid{at,what:"expected canonical ordered impacts"})''')
+    s=replace(s,"fn decode(",'''pc_read_impacts(r).map(Self)''')
     p.write_text(s+(Path(__file__).parent/"state.rs").read_text())
     p=src/"boundary.rs"
     s=p.read_text()
