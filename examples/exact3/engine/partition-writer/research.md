@@ -210,3 +210,43 @@ All 18 checksums equal 14,000,000.
 The median paired slowdown was 9.22×. The shared machine was also
 running the extended tests and mutation checks. The loop calls K once
 per admission. A batch interface would measure a different workload.
+
+## Integrated result
+
+The [evidence](evidence.json) and [coverage](coverage.csv) record the
+result on Exact3 fa6a2bcc and Laser 9d7587d8 with Rust 1.100.1.
+The native library passed Lean with 364 approved and 247 residual
+sites. These counts match the previous build. The Wasm replay build
+reported 833 approved sites out of 1,243. The 1,736 distinct recorded
+vectors matched the saved set in this run. All 44 checks passed under
+native optimization, forced checks with sanitizers, Pilot and Wasm.
+The 16 targeted changes each caused a replay assertion to fail.
+
+The scratch writer linked the generated bindings and replaced all six
+implementation files and the example. All 22 Rust test files matched
+the pin byte for byte. The 203 default unit cases, 10 device host cases
+and three compile-fail doctests passed. All 20 optional cases passed in
+a separate release run in 7,988.13 seconds. The helper file
+worker_probe_tests.rs contributes private probes to other cases.
+The direct-port control in cost_tests.rs deliberately bypasses the
+writer. It supplies the comparison for the writer workload. The
+compile-fail tests check the shape of the Rust facade. Neither the
+control nor those doctests establish an additional K execution.
+
+The exact-origin-start suite passed all 45 cases including its three
+optional checks. Both the writer and the dependent had two test
+executables containing 88 laser_pw_ definitions each. Linkage checks
+guard against loading a stock copy of the writer. Actual calls follow
+the typed adapter. Both the original and the K-driven device worker
+completed on fresh directories. The two suites establish native
+integration with real Rust dependencies. Wasm covers the decisions
+and recorded completions only.
+
+## Authoring friction
+
+The join had to convert indentation in a disposable copy because K
+requires the same indentation style throughout one file. Native ABI
+generation could not be used with the Wasm target. The runner enumerates
+the exported tests instead. A reserved name produced a lowered syntax
+error during replay development. All three diagnostics are also in the
+lane's BLOCKERS.md. None prevents running the complete check.
