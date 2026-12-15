@@ -1,0 +1,207 @@
+fn ah_text_guard(tag: u32,x,want: Slice[u8]) -> bool:
+	facets fuel
+	var op: u32=1
+	if tag==2: op=12
+	if tag==3: op=15
+	var stage: u32=0
+	var env: u32=0
+	var i: u32=0
+	while op>0 and op<20:
+		var action: u32=0
+		var ok=false
+		if op==1:
+			action=1
+			stage=1
+			ok=x[1]==0
+		if op==2 or op==3 or op==5 or op==8 or op==13:
+			action=2
+			ok=stage==as_u32(x[0])
+		if op==4:
+			action=3
+			stage=2
+		if op==6 or op==11: action=4
+		if op==9 or op==10 or op==14: action=5
+		if op==7:
+			action=6
+			stage=3
+		if op==12:
+			action=7
+			stage=1
+		if op==15:
+			action=8
+			ok=x[1]==0
+			if ok: env=1
+		if op==16:
+			action=9
+			ok=x[0]==0
+			if ok: env=2
+		if op==17 or op==18: action=10
+		if op==19: action=11
+		if i>=want.len or as_u32(want[i])!=action: return false
+		op=ah_jni_step(op:,yes: ok)
+		i+=1
+	if tag==2: return i+1==want.len and (op==22)==(want[i]==1)
+	if tag==3: return i+1==want.len and (op==22)==(env!=0) and as_u32(want[i])==env
+	if i+12!=want.len: return false
+	var output: FixedArray[u32,3]=fixed_new()
+	if op==20:
+		if not ah_jni_fallback(size: x.read_u32_le(2),edit metrics: output.as_mut_slice()): return false
+	else:
+		if op!=21: return false
+		output[0]=0x42c80000
+		output[1]=0x41a00000
+		output[2]=0x41800000
+	for j in 0..<3:
+		if output[j]!=want.read_u32_le(i+4*j): return false
+	return true
+
+fn ah_text_case(tag: u32,x,want: Slice[u8],edit st: Slice[u64],edit store: Slice[u8]) -> bool:
+	facets fuel
+	if tag==4: return ah_text_key(x:,want:,edit store:)
+	if tag==5: return ah_text_fixed_case(x:,want:)
+	if tag==6: return ah_text_glyph_case(x:,want:)
+	return ah_text_guard(tag:,x:,want:)
+
+pub fn test_ah_guard_misuse() -> bool:
+	var a: FixedArray[u32,2]=fixed_new()
+	if ah_jni_fallback(size: 0,edit metrics: a.as_mut_slice()): return false
+	return ah_jni_step(op: 0,yes: true)==0 and ah_jni_step(op: 20,yes: false)==0
+
+fn ah_text_key(x,want: Slice[u8],edit store: Slice[u8]) -> bool:
+	facets fuel
+	var styles: FixedArray[u32,256]=fixed_new()
+	let n=x.read_u32_le(8)
+	for i in 0..<n:
+		styles[i]=x.read_u32_le(12+4*i)
+	let size=ah_measure_measure_paragraph(text: x.tail(12+4*n),styles: styles.as_slice().take(n),offer: x.read_u32_le(0),width: x.read_u32_le(4),edit key: store)
+	return size==as_i64(want.len) and store.eq_at(0,want)
+
+fn ah_text_fixed_case(x,want: Slice[u8]) -> bool:
+	facets fuel
+	var m: FixedArray[u32,3]=fixed_new()
+	if not ah_measure_fixed(text: x.tail(12),size: x.read_u32_le(0),line: x.read_u32_le(4),width: x.read_u32_le(8),edit output: m.as_mut_slice()): return false
+	for i in 0..<3:
+		if m[i]!=want.read_u32_le(4*i): return false
+	return true
+
+pub fn test_ah_cache_ownership() -> bool:
+	facets fuel
+	var table: FixedArray[u32,40964]=fixed_new()
+	var store: FixedArray[u8,8192]=fixed_new()
+	var result: FixedArray[u32,3]=fixed_new()
+	var key: FixedArray[u8,2]=fixed_new()
+	// Fill the final two slots over a cold prefix. Full sessions run
+	// through the original 4096 and 8192 row workloads in the adapter.
+	table[2]=4094
+	table[3]=8188
+	for i in 4094..<4096:
+		key[0]=as_u8(i)
+		key[1]=as_u8(i>>8)
+		if ah_measure_lookup(edit table: table.as_mut_slice(),bytes: store.as_slice(),key: key.as_slice(),edit output: result.as_mut_slice())!=0: return false
+		result[0]=i
+		if ah_measure_insert(edit table: table.as_mut_slice(),edit bytes: store.as_mut_slice(),key: key.as_slice(),values: result.as_slice())!=1: return false
+	if table[2]!=4096 or table[3]!=8192: return false
+	table[0]=0xfffffffe
+	if ah_measure_lookup(edit table: table.as_mut_slice(),bytes: store.as_slice(),key: key.as_slice(),edit output: result.as_mut_slice())!=1 or result[0]!=4095: return false
+	if ah_measure_lookup(edit table: table.as_mut_slice(),bytes: store.as_slice(),key: b"",edit output: result.as_mut_slice())!=0 or table[0]!=1025: return false
+	if ah_measure_insert(edit table: table.as_mut_slice(),edit bytes: store.as_mut_slice(),key: b"",values: result.as_slice())!=1: return false
+	if table[2]!=2 or table[3]!=2 or table[1]!=1024: return false
+	return ah_measure_lookup(edit table: table.as_mut_slice(),bytes: store.as_slice(),key: key.as_slice(),edit output: result.as_mut_slice())==1 and result[0]==4095
+
+pub fn test_ah_text_key_boundaries() -> bool:
+	facets fuel
+	var s: FixedArray[u32,14]=fixed_new()
+	var dst: FixedArray[u8,33]=fixed_new()
+	var metrics: FixedArray[u32,3]=fixed_new()
+	if ah_measure_fixed(text: b"\xff",size: 0,line: 0,width: 0,edit output: metrics.as_mut_slice()): return false
+	if ah_measure_fixed(text: b"",size: 0,line: 0,width: 0,edit output: metrics.as_mut_slice().take_mut(2)): return false
+	s[4]=2
+	if ah_measure_measure_paragraph(text: b"",styles: s.as_slice().take(6),offer: 0,width: 7,edit key: dst.as_mut_slice())!=-2: return false
+	if ah_measure_measure_paragraph(text: b"",styles: s.as_slice().take(7),offer: 1,width: 7,edit key: dst.as_mut_slice().take_mut(32))!=32: return false
+	if dst[12]!=1 or dst[24]!=0: return false
+	if ah_measure_measure_paragraph(text: b"",styles: s.as_slice().take(7),offer: 2,width: 7,edit key: dst.as_mut_slice())!=32 or dst.as_slice().read_u32_le(24)!=0x7f800000: return false
+	if ah_measure_measure_paragraph(text: b"",styles: s.as_slice().take(7),offer: 3,width: 7,edit key: dst.as_mut_slice())!=-2: return false
+	s[7]=2
+	if ah_measure_measure_paragraph(text: b"a",styles: s.as_slice(),offer: 0,width: 0,edit key: dst.as_mut_slice())!=-2: return false
+	s[7]=1
+	if ah_measure_measure_paragraph(text: b"a",styles: s.as_slice(),offer: 0,width: 0,edit key: dst.as_mut_slice().take_mut(32))!=-1: return false
+	return ah_measure_measure_paragraph(text: b"\xff",styles: s.as_slice(),offer: 0,width: 0,edit key: dst.as_mut_slice())==-2
+
+fn ah_text_glyph_case(x,want: Slice[u8]) -> bool:
+	facets fuel
+	var rows: FixedArray[u32,4096]=fixed_new()
+	var workspace: FixedArray[u32,2459]=fixed_new()
+	var cursor: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,65536]=fixed_new()
+	cursor[0]=x.read_u32_le(2)
+	let n=x.read_u32_le(6)
+	if n>rows.len or want.len>65540: return false
+	for i in 0..<n:
+		rows[i]=x.read_u32_le(10+i*4)
+	let got=ah_tier2_text_encode_glyph_lines_tail(whole: x[0]==1,revision: x[1]==1,rows: rows.as_slice().take(n),data: x.tail(10+n*4),edit cursor: cursor.as_mut_slice(),edit work: workspace.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return got==as_i64(want.len-4) and cursor[0]==want.read_u32_le(0) and dst.as_slice().eq_at(0,want.tail(4))
+
+pub fn test_ah_text_members() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,12]=fixed_new()
+	if ah_tier2_text_invalidate_env(revision: 0xffffffffffffffff)!=0: return false
+	if ah_tier2_member(stack: 7,kind: 0,name: b"word",edit dst: dst.as_mut_slice())!=0: return false
+	if ah_tier2_member(stack: 8,kind: 0,name: b"",edit dst: dst.as_mut_slice())!=0: return false
+	if ah_tier2_member(stack: 8,kind: 0,name: b"family",edit dst: dst.as_mut_slice())!=-1: return false
+	if ah_tier2_member(stack: 8,kind: 0,name: b"a",edit dst: dst.as_mut_slice().take_mut(8))!=8 or not dst.as_slice().eq_at(0,b"family:a"): return false
+	for k in 1..<6:
+		let size=ah_tier2_member(stack: 8,kind: k,name: b"",edit dst: dst.as_mut_slice())
+		if k<=2 and (size!=5 or not dst.as_slice().eq_at(0,b"serif")): return false
+		if (k==3 or k==4) and (size!=9 or not dst.as_slice().eq_at(0,b"monospace")): return false
+		if k==5 and (size!=10 or not dst.as_slice().eq_at(0,b"sans-serif")): return false
+	return true
+
+pub fn test_ah_cache_small_loans() -> bool:
+	facets fuel
+	var t: FixedArray[u32,40964]=fixed_new()
+	var b: FixedArray[u8,2]=fixed_new()
+	var m: FixedArray[u32,3]=fixed_new()
+	if ah_measure_lookup(edit table: t.as_mut_slice().take_mut(40963),bytes: b.as_slice(),key: b"x",edit output: m.as_mut_slice())!=-1: return false
+	if ah_measure_lookup(edit table: t.as_mut_slice(),bytes: b.as_slice(),key: b"x",edit output: m.as_mut_slice().take_mut(2))!=-1: return false
+	if ah_measure_insert(edit table: t.as_mut_slice().take_mut(40963),edit bytes: b.as_mut_slice(),key: b"x",values: m.as_slice())!=-1: return false
+	if ah_measure_insert(edit table: t.as_mut_slice(),edit bytes: b.as_mut_slice(),key: b"xyz",values: m.as_slice())!=-1: return false
+	t[2]=4097
+	if ah_measure_lookup(edit table: t.as_mut_slice(),bytes: b.as_slice(),key: b"x",edit output: m.as_mut_slice())!=-2: return false
+	if ah_measure_insert(edit table: t.as_mut_slice(),edit bytes: b.as_mut_slice(),key: b"x",values: m.as_slice())!=-2: return false
+	t[2]=0
+	t[3]=3
+	if ah_measure_lookup(edit table: t.as_mut_slice(),bytes: b.as_slice(),key: b"x",edit output: m.as_mut_slice())!=-2: return false
+	if ah_measure_insert(edit table: t.as_mut_slice(),edit bytes: b.as_mut_slice(),key: b"x",values: m.as_slice())!=-2: return false
+	t[3]=0
+	m[1]=7
+	m[2]=9
+	if ah_measure_insert(edit table: t.as_mut_slice(),edit bytes: b.as_mut_slice(),key: b"x",values: m.as_slice())!=1: return false
+	m[0]=42
+	if ah_measure_insert(edit table: t.as_mut_slice(),edit bytes: b.as_mut_slice(),key: b"x",values: m.as_slice())!=1: return false
+	if t[2]!=1 or t[3]!=1 or b[0]!=120: return false
+	m[0]=0
+	m[1]=0
+	m[2]=0
+	if ah_measure_lookup(edit table: t.as_mut_slice(),bytes: b.as_slice(),key: b"x",edit output: m.as_mut_slice())!=1: return false
+	if m[0]!=42 or m[1]!=7 or m[2]!=9: return false
+	if ah_text_rebase(t: 0xfffffbfe)!=0 or ah_text_rebase(t: 0xfffffbff)!=0 or ah_text_rebase(t: 0xfffffc00)!=1: return false
+	return t[0]==1 and t[1]==1 and t[8200]==1
+
+pub fn test_ah_cache_collision_and_recent() -> bool:
+	facets fuel
+	var t: FixedArray[u32,40964]=fixed_new()
+	var b: FixedArray[u8,16]=fixed_new()
+	var m: FixedArray[u32,3]=fixed_new()
+	if ah_text_hash(key: b"costarring")!=ah_text_hash(key: b"liquid"): return false
+	t[0]=1
+	if ah_measure_insert(edit table: t.as_mut_slice(),edit bytes: b.as_mut_slice(),key: b"costarring",values: m.as_slice())!=1: return false
+	if ah_measure_lookup(edit table: t.as_mut_slice(),bytes: b.as_slice(),key: b"liquid",edit output: m.as_mut_slice())!=0: return false
+	if ah_measure_insert(edit table: t.as_mut_slice(),edit bytes: b.as_mut_slice(),key: b"liquid",values: m.as_slice())!=1: return false
+	t[0]=1026
+	t[1]=2
+	ah_text_evict(edit table: t.as_mut_slice(),edit bytes: b.as_mut_slice())
+	if t[2]!=1 or t[3]!=6 or not b.as_slice().eq_at(0,b"liquid"): return false
+	t[0]=1027
+	t[8200]=1027
+	ah_text_evict(edit table: t.as_mut_slice(),edit bytes: b.as_mut_slice())
+	return t[2]==0 and t[3]==0

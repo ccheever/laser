@@ -36,7 +36,7 @@ def build():
     ]:
         out = c.run([c.LASER,"build","hybrid.lsrk","--release","--lean",*flags])
         print(out,flush=True)
-        a,b = map(int,re.search(r"LEAN (\d+)/(\d+)",out).groups())
+        a,b = map(int,re.search(r"(?:LEAN )?(\d+)/(\d+)(?: CheckIr sites approved by Lean|\))",out).groups())
         lean[target] = dict(approved=a,residual=b-a)
     return lean
 
@@ -95,6 +95,9 @@ def main():
     if mode=="build":
         return
     config = runpy.run_path(str(oracle/"setup.py"))
+    if config.get("FLAGS"):
+        c.FLAGS+=" "+config["FLAGS"]
+    c.FEATURES=[*c.FEATURES,*config.get("FEATURES",[])]
     if mode=="faults":
         review.directed(c,replay()[1],config["CHANGES"])
         return

@@ -1,5 +1,6 @@
 """Reproduce the hybrid lead differential outside either source tree."""
 import csv
+import fcntl
 import json
 import os
 from pathlib import Path
@@ -70,10 +71,22 @@ def assignments():
                 lead_lines=sum(int(r["rust_lines"]) for r in rows))
 
 
+_lease = None
+
+
 def workspace():
+    # Cargo can drop its build lock before rustdoc reads the dependency
+    # artifacts. Keep one stable path and one writer until the process
+    # has finished all tests, including any subsequent adapter rebuild.
+    global _lease
+    shared = Path(os.environ["CARGO_TARGET_DIR"]).resolve() / "android_hybrid"
+    shared.mkdir(parents=True, exist_ok=True)
+    if _lease is None:
+        _lease = (shared / "oracle.lock").open("a")
+        fcntl.flock(_lease, fcntl.LOCK_EX)
     # Keep paths seen by env! and include_str! identical relative to the workspace.
     source = Path(os.environ["RUST_TREE"]).resolve()
-    tree = WORK / "stock"
+    tree = shared / "stock"
     if tree.exists():
         shutil.rmtree(tree)
     tree.mkdir()

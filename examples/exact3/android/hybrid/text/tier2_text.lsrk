@@ -1,0 +1,130 @@
+const AH_GLYPH_TAIL_MAGIC: u32=0x4c475845
+
+@export_abi
+pub fn ah_tier2_text_invalidate_env(revision: u64) -> u64:
+	return revision+%1
+
+// Stack members are requested in plan order. Omit anonymous families.
+@export_abi
+pub fn ah_tier2_member(stack,kind: u32,name: Slice[u8],edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if stack<8: return 0
+	if kind==0 and name.len==0: return 0
+	if kind==0: return ah_text_member_copy(prefix: b"family:",name:,edit dst:)
+	if kind==1 or kind==2: return ah_text_member_copy(prefix: b"serif",name: b"",edit dst:)
+	if kind==3 or kind==4: return ah_text_member_copy(prefix: b"monospace",name: b"",edit dst:)
+	return ah_text_member_copy(prefix: b"sans-serif",name: b"",edit dst:)
+
+fn ah_text_member_copy(prefix,name: Slice[u8],edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var need=as_u64(prefix.len)
+	need+=as_u64(name.len)
+	if need>as_u64(dst.len): return -1
+	for i in 0..<prefix.len:
+		dst[i]=prefix[i]
+	for i in 0..<name.len:
+		dst[prefix.len+i]=name[i]
+	return as_i64(need)
+
+// Rows lend kind, id, mask, offset and size. Faces precede changed,
+// mounted and removed glyph rows. K owns order and duplicates. Only
+// changed and fully mounted rows enter the seen set on incremental deltas.
+fn ah_text_seen(edit work: Slice[u32],rows: Slice[u32],idx,n: u32,insert: bool) -> bool:
+	facets fuel
+	let id=rows[idx+1]
+	let size=2*n+1
+	var slot=(id*%2654435761)%size
+	for i in 0..<size:
+		let at=n+slot
+		let entry=work[at]
+		if entry==0:
+			if insert: work[at]=idx+1
+			return false
+		if rows[entry]==id: return true
+		slot+=1
+		if slot==size: slot=0
+	return true
+
+@export_abi
+pub fn ah_tier2_text_encode_glyph_lines_tail(whole,revision: bool,rows: Slice[u32],data: Slice[u8],edit cursor: Slice[u32],edit work: Slice[u32],edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if rows.len%5!=0 or cursor.len<1: return -2
+	let n=rows.len/5
+	if work.len<3*n+1: return -1
+	for i in 0..<3*n+1:
+		work[i]=0
+	var start=cursor[0]
+	if whole: start=0
+	var faces: u32=0
+	var high=start
+	var updates: u32=0
+	var removals: u32=0
+	var size: u64=16
+	for i in 0..<n:
+		let pos=i*5
+		let kind=rows[pos]
+		let id=rows[pos+1]
+		let offset=rows[pos+3]
+		let len=rows[pos+4]
+		if kind>3 or offset>data.len or len>data.len-offset: return -2
+		if kind==0:
+			if id<start: continue
+			if id==0xffffffff: return -2
+			high=id+1
+			work[i]=1
+			faces+=1
+		else:
+			if whole or not revision:
+				if kind!=2 or len==0: continue
+			else:
+				if kind==2 and rows[pos+2]!=255: continue
+				if ah_text_seen(edit work:,rows:,idx: pos,n:,insert: kind!=3): continue
+				if kind==3 or (kind==1 and len==0):
+					work[i]=3
+					removals+=1
+					size+=4
+					continue
+				if len==0: continue
+			work[i]=2
+			updates+=1
+		size+=8+as_u64(len)
+	if size==16:
+		cursor[0]=start
+		return 0
+	if size>as_u64(dst.len): return -1
+	let written=ah_tier2_write(rows:,data:,work:,faces:,updates:,removals:,edit dst:)
+	cursor[0]=high
+	return written
+
+fn ah_tier2_write(rows: Slice[u32],data: Slice[u8],work: Slice[u32],faces,updates,removals: u32,edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let n=rows.len/5
+	scene_put32(edit dst:,i: 0,v: AH_GLYPH_TAIL_MAGIC)
+	var at: u32=4
+	for phase in 1..<4:
+		var count=faces
+		if phase==2: count=updates
+		if phase==3: count=removals
+		scene_put32(edit dst:,i: at,v: count)
+		at+=4
+		at=ah_tier2_rows(rows:,data:,work:,phase:,start: at,edit dst:)
+	return as_i64(at)
+
+fn ah_tier2_rows(rows: Slice[u32],data: Slice[u8],work: Slice[u32],phase,start: u32,edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let n=rows.len/5
+	var at=start
+	for i in 0..<n:
+		if work[i]!=phase: continue
+		let pos=i*5
+		scene_put32(edit dst:,i: at,v: rows[pos+1])
+		at+=4
+		if phase==3: continue
+		let len=rows[pos+4]
+		scene_put32(edit dst:,i: at,v: len)
+		at+=4
+		let offset=rows[pos+3]
+		for j in 0..<len:
+			dst[at+j]=data[offset+j]
+		at+=len
+	return at
