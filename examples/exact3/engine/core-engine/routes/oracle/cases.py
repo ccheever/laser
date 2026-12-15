@@ -22,10 +22,10 @@ def expressions(words):
             yield f'ce_routes_check_coverage(tabs: {flag(t)}, start: {a}, end: {b}, data: {words(rows)}, expected: {words(result)})'
         elif op=='empty':
             enabled,result=data
-            yield f'(ce_routes_projection({flag(enabled)}, false, false)=={result})'
+            yield f'(ce_routes_projection(linked: {flag(enabled)}, session_route: false, spelled: false)=={result})'
         elif op=='nav':
             a,b,c,d,result=map(flag,data)
-            yield f'(ce_routes_navigates({a}, {b}, {c}, {d})=={result})'
+            yield f'(ce_routes_navigates(native_bar: {a}, navigation: {b}, routes: {c}, router: {d})=={result})'
         elif op=='links':
             names='selected properties bit tabs bar key chrome scroll'.split()
             assert len(data)==len(names)+1
