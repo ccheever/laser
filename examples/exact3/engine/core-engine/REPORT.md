@@ -48,8 +48,29 @@ InputQueue::iter. The retry passed 94 development library cases
 with four ignored, eight multi-window cases and nine regressions.
 The subsequent 96-input build with cp_tabs passed on both targets
 with 6,531 approved sites and 7,284 residuals each. Five tab faults
-were rejected. The independent group checks are still running.
-Next widen the catalogue comparison and check declaration bindings.
+were rejected. The state differential passed 321 tests per arm. The
+first worker run failed a shutdown timeout, 40 passed and one failed.
+The same command passed all 41 on retry. Details are in research.md.
+The 96-input run stopped at the second Windows check to avoid concurrent
+writes in the group scratch directory. The lead now locks each directory.
+
+## Current lead comparisons
+
+The new scene visitor matched one million generated documents, including
+414,590 refusals. It corrected the recursion threshold and the overflow
+of a JSON exponent. The 37 tests passed on three arms and Wasm, with
+18 faults refused. The stacking reader now reduces the declaration's
+bindings. The paint archive matched one million assembler expressions
+after correcting the generator's empty string pool. All 68 stacking tests
+passed on three arms and Wasm. Four new binding faults were refused.
+See oracle/catalogue-comparison.json and oracle/expression-comparison.json.
+Both files describe isolated comparisons.
+
+npm run check passed, including 22 budget tests. A fresh differential
+check is running. The older sampled mutation audit covers different
+sources. It needs refreshing for the new files. The worker timeout
+and the earlier stock contract failure remain in the history. No
+full integrated pass or independent review is claimed.
 
 ## Earlier runs at 57ddbe47c
 

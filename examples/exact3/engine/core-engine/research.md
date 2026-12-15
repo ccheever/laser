@@ -746,3 +746,8 @@ in the state scratch workspace passed all 41 on the next attempt.
 The retry used the existing two test threads and unchanged timeout.
 The cause of the first timeout is unknown. The full command remains
 unsuccessful. npm run check passed with 22 budget tests.
+
+[observed] The updated paint archive has 452 approved and 225 residual
+checks in the native build. Across all three test arms and Wasm 68
+stacking cases passed. Mutating the extent, stride, style bit or code
+slice failed a value test. See oracle/expression-comparison.json.
