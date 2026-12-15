@@ -14,6 +14,9 @@ def integrated(lane, work, run):
     os.environ['TIE_BINDINGS'] = str(work/'queue/ties.rs')
     os.environ['HOLD_BINDINGS'] = str(work/'loans/holds.rs')
     game = install(lane, work)
+    release = run('cargo', 'check', '--locked', '--offline', '--release',
+                  '-p', 'exact-game-store', '-p', 'exact-game-core', cwd=game)
+    (work/'release-check.log').write_text(release)
     output = run('cargo', 'test', '--locked', '--offline', '-p', 'exact-game-store',
                  '-p', 'exact-game-core', cwd=game)
     (work/'integrated.log').write_text(output)
@@ -31,4 +34,4 @@ def integrated(lane, work, run):
                 counts[active][key] += int(n)
     for p in counts.values():
         assert p['passed'] and not p['failed']
-    return dict(scope='Base operations, tie queue, page slots, atomic table retention, masks, header reads, page ranges, row offsets and table budgets, hold decisions and fallback diagnostics, allocator, marks, query matching, run boundaries, row hashing and paged directory paths. Other Rust bodies still linked.', tests=counts)
+    return dict(release_check='passed', scope='Base operations, tie queue, page slots, atomic table retention, masks, header reads, page ranges, row offsets and table budgets, hold decisions and fallback diagnostics, allocator, marks, query matching, run boundaries, row hashing and paged directory paths. Other Rust bodies still linked.', tests=counts)
