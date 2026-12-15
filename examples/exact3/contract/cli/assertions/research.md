@@ -150,3 +150,51 @@ Only scalars and slices cross the ABI. Remaining integrations need
 the upstream checked-file and plan producers described in NOTES.md.
 No local duplicate schema or fallback implementation was installed.
 No separate reviewer or performance panel ran in this lane.
+
+## Verification
+
+The full joined tests gave 831/831 passes in Native -O3, ASan/UBSan
+and Pilot. The oracle checks 838 vectors. The twenty path operations
+share one stateful test and twelve additional K tests cover refusal,
+retry, handle checks and undersized loans. Node replayed all 838
+vectors through the wasm32 ABI. Lean approved 883 of 1,392 sites on
+the joined verification unit and 1,350 of 2,225 in the complete
+release and Wasm builds. The remaining 509 and 875 respectively keep
+their runtime checks. Many of the latter come from indexed loans in
+the joined dependencies and cursor arithmetic. A successful build
+does not establish that all accesses were statically certified.
+
+Early audits admitted changes to corrupt chain handling, the distinction
+between NaN and infinity, bad syntax ranges and propagation across
+unrelated graph roles. Regression cases now cover short chains,
+non-finite preview numbers, skipped node events, malformed reader
+tails and a name used by different edge kinds. Mutation runs are
+scoped by source and the associated vector families. The whole join
+is tested separately. The audit uses 40 faults per source with seed 1.
+The specific unchanged outcomes are in mutation-survivors.tsv.
+
+## Results and limits
+
+The linked Rust harvest matched all 838 committed vectors byte for
+byte. All 21 manually selected changes were refused. The seeded audit
+rejected 317 of 320 changes in the eight group implementations. One
+scenario phase check and two snapshot bounds checks are equivalent
+under earlier or later guards. See [the three cases](mutation-survivors.tsv).
+The differential run, independent module audits and two suite runs
+were collected separately under the same pins. Each staged module was
+compared byte for byte with the checked-in implementation before
+combining the observations in [evidence.json](evidence.json).
+
+| Cargo run | Contract passed | Failed | Ignored | exact-agent-mcp passed | Failed |
+|---|---:|---:|---:|---:|---:|
+| Unmodified reference | 2275 | 116 | 4 | 19 | 0 |
+| Scratch adapter | 2275 | 116 | 4 | 19 | 0 |
+
+Both Cargo invocations exited with 101. All ten assigned integration
+cases and the inline scenario action test passed in both. The failed
+test names matched exactly. The five failing targets were it (108),
+llp1248_wave1 (1), pages (1), ported (2) and vnext (4). The first
+failure reported a Table refusal for regions.container. This is one
+observed symptom. No common cause for all 116 failures was established.
+The repository gate passed, including 22 caps tests and the issue and
+reference checks. The group remains partial on rung 2.
