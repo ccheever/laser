@@ -5,13 +5,21 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-import carried_tests
+import carried_tests, site_tests, publication_tests, join
 
 
 def run(group,output):
     root=Path('oracle')
-    tests,_=carried_tests.group_cases(list(csv.reader((root/'vectors.tsv').open(),delimiter='\t')),group)
-    original=carried_tests.source(group)
+    rows=list(csv.reader((root/'vectors.tsv').open(),delimiter='\t'))
+    if group=='publication':
+        original=join.join('publication_helpers')
+        tests=publication_tests.generate(rows)
+    elif group=='sites':
+        original=join.sites
+        tests=site_tests.generate([r for r in rows if r[0] in ('site','sha')])
+    else:
+        tests,_=carried_tests.group_cases(rows,group)
+        original=carried_tests.source(group)
     path=Path(os.environ['TMPDIR'])/(group+'_retest.lsrk')
     def test(code):
         path.write_text(code+tests)

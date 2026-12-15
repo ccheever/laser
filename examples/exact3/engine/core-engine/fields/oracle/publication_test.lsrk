@@ -37,7 +37,7 @@ pub fn test_ce_fields_keyed_patch() -> bool:
 	if ce_fields_keyed_patch(node:77,walked:true,back:true,was_back:false,was_keyed:true,previous:8,old_outlet:6,members:1,has_key:true,key:0,has_outlet:true,outlet:3,edit result:patch.as_mut_slice())!=0: return false
 	if patch[0]!=15 or patch[1]!=8 or patch[2]!=0 or patch[3]!=3: return false
 	if ce_fields_keyed_patch(node:77,walked:false,back:false,was_back:true,was_keyed:true,previous:8,old_outlet:6,members:2,has_key:false,key:0,has_outlet:false,outlet:3,edit result:patch.as_mut_slice())!=0: return false
-	if patch[0]!=2: return false
+	if patch[0]!=2 or patch[2]!=0 or patch[3]!=0: return false
 	if ce_fields_keyed_patch(node:77,walked:true,back:false,was_back:false,was_keyed:true,previous:8,old_outlet:6,members:1,has_key:false,key:2,has_outlet:false,outlet:3,edit result:patch.as_mut_slice())!=0: return false
 	if patch[0]!=0 or patch[2]!=8 or patch[3]!=6: return false
 	if ce_fields_keyed_patch(node:77,walked:true,back:false,was_back:false,was_keyed:true,previous:8,old_outlet:6,members:2,has_key:true,key:0,has_outlet:false,outlet:3,edit result:patch.as_mut_slice())!=0: return false
@@ -82,3 +82,16 @@ pub fn test_ce_fields_sort_shapes() -> bool:
 		for i in 0..<n:
 			if keys[i]!=as_u64(i+1) or tables[i]!=10+n-i: return false
 	return true
+
+@export_abi
+pub fn test_ce_fields_publication_limits() -> bool:
+	var dst: FixedArray[u8,26]=fixed_new()
+	if ce_fields_message(prefix:b"x",name:b"",edit dst:dst.as_mut_slice().take_mut(1))!=1 or dst[0]!=120: return false
+	if ce_fault(tag:0,reason:14,edit dst:dst.as_mut_slice())!=26: return false
+	if not dst.as_slice().eq_at(0,b"published scene: DivByZero"): return false
+	if ce_fault(tag:0,reason:0,edit dst:dst.as_mut_slice().take_mut(25))!=0: return false
+	if ce_fault(tag:0,reason:0,edit dst:dst.as_mut_slice().take_mut(16))!=0: return false
+	var patch: FixedArray[u64,4]=fixed_new()
+	if ce_fields_bind_step(parsed:0,literal:b"",edit values:patch.as_mut_slice().take_mut(3))!=1: return false
+	if ce_fields_keyed_patch(node:77,walked:true,back:false,was_back:true,was_keyed:false,previous:8,old_outlet:6,members:0,has_key:false,key:2,has_outlet:false,outlet:3,edit result:patch.as_mut_slice())!=0: return false
+	return patch[0]==0 and patch[1]==8 and patch[2]==0 and patch[3]==0
