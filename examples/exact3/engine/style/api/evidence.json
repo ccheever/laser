@@ -51,16 +51,16 @@
       "passed": 3,
       "ignored": 0,
       "suites": [
-        "     Running unittests src/lib.rs (/Users/ccheever/k-port/lanes/engine-small/scratch/target/release/deps/exact_session_host-8cf434444650e356)",
-        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
-        "     Running tests/k_style.rs (/Users/ccheever/k-port/lanes/engine-small/scratch/target/release/deps/k_style-0d14283e559d366b)",
-        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
-        "     Running unittests src/lib.rs (/Users/ccheever/k-port/lanes/engine-small/scratch/target/release/deps/exact_style_api-ee90832c086134f4)",
-        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
-        "   Doc-tests exact_session_host",
-        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s",
-        "   Doc-tests exact_style_api",
-        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+        "Running unittests src/lib.rs ($LANE_ROOT/scratch/target/release/deps/exact_session_host-8cf434444650e356)",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+        "Running tests/k_style.rs ($LANE_ROOT/scratch/target/release/deps/k_style-0d14283e559d366b)",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+        "Running unittests src/lib.rs ($LANE_ROOT/scratch/target/release/deps/exact_style_api-ee90832c086134f4)",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+        "Doc-tests exact_session_host",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
+        "Doc-tests exact_style_api",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out"
       ]
     }
   }
