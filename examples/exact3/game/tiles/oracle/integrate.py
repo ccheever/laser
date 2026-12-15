@@ -35,6 +35,10 @@ def capture(s,game,adapter):
             linked.append(target)
     if not counts or (adapter and len(linked)!=3):
         raise RuntimeError(raw[-2000:])
+    # A truncated transcript must not compare equal to another empty one.
+    assert sum(sum(row) for row in counts.values()) == len(outcomes)
+    for package in ('tiles','rigid-source','physics-sources'):
+        assert any(key.startswith(package+'/') for key in outcomes),package
     failures=sorted(k for k,v in outcomes.items() if v=='FAILED')
     print(name,counts,flush=True)
     total=sum(x[1] for x in counts.values())
