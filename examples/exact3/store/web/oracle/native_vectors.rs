@@ -59,6 +59,7 @@ pub(crate) fn capture() {
     values::cases();
     list::cases();
     clean::cases();
+    clean::turns();
     hold::cases();
     relocate::cases();
     walk::cases();

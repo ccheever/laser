@@ -701,3 +701,30 @@ because the checkout subsequently added more K sources.
 The ordinary Cargo cases passed. The skipped-K control made the
 checksum case fail as intended. Scheduled and profiling results
 for this version are tracked independently.
+
+## Cleaning turns and publication
+
+[observed] On 2f0700f0 the first ledger declaration wrote
+`edit pins, bytes: Slice[u64]`. Only the first loan was writable.
+The replay rejected the second with LSR0107 and LSR1003. Repeating
+`edit` on both parameters passed. See scratch/aprobe1.log.
+
+[observed] One mutation survived the first 48 cleaning slices.
+Four-kibibyte parts under the chosen seals reached the exact byte
+boundary only at the end of a run. With two 3,072-byte parts and
+a 6,144-byte stop, an incorrect inclusive comparison copies a third
+part. One of the six new inputs rejected it. The revised 97 cases
+rejected all 44 mutations. The publication fixtures used the real
+reference table writer and checked partial charges on refusal,
+the order of files to sync and the committed sequence. They passed
+50 cases and rejected 17 changes. The 147 focused cases passed
+on Wasm. See scratch/aprobe3.log, amut2.log, pubprobe1.log,
+pubmut1.log and pubwasm1.log.
+
+[observed] The profiled multipart adapter had been returning the
+right sum without counting individual spans. The new comparison
+checks every accumulator and byte category against the observed
+reference. An unavailable processor path can still be tested with
+a recorded accumulator. The combined overlay passed the 456
+ordinary and 457 profiling tests with 3,696 approvals of 5,944
+sites on both targets in scratch/pubabi1.log.

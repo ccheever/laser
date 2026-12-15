@@ -95,7 +95,7 @@ def change_format(src):
         drop(span);"""+text[end:]
     path.write_text(text)
     path=src/"format/native.rs"
-    text=replace(path.read_text(),"checksum","""parts.iter().fold(0,|c,p|crate::k::sw_checksum(c,p).unwrap())""")
+    text=replace(path.read_text(),"checksum",(here/"format_parts.rs").read_text())
     text=replace(text,"crc32_instructions","""let selected=available();
         if crate::k::sw_ieee_instructions(cfg!(target_arch="aarch64"),selected.is_some()).unwrap(){
             selected

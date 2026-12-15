@@ -173,9 +173,9 @@ clock spans and platform-specific instructions. The adapter does not replace
 all store logic. Native read_root uses sw_read_slot with head false
 and head_layout uses sw_read_layout with head true.
 
-The Rust harness has 8,404 lines and the benchmark has 32. The adapter
-has 5,403 lines including its overlay scripts. Python and JS runners
-add 555 lines. K replay helpers use 1,361 lines. These counts exclude
+The Rust harness has 8,919 lines and the benchmark has 32. The adapter
+has 5,664 lines including its overlay scripts. Python and JS runners
+add 573 lines. K replay helpers use 1,418 lines. These counts exclude
 generated bindings, generated vectors and the mutation manifest.
 
 For the manifest pair K drives slot order, bounded length requests,
@@ -472,8 +472,10 @@ at a time, verifies every separator and checks global leaf order.
 The rebuild cursor can keep an unchanged page, write the pending
 pool or absorb the last kept page at the tail. K selects the
 sealed files to move out of the slot while preserving open files.
-Rust holds the tree vectors, compares borrowed page contents,
-performs write callbacks and keeps the published page byte map.
+K compares every entry field and counts the bytes of all live
+list pages per file in a hash table. The holder keeps its own
+snapshot across a suspended publication. Rust holds the tree
+vectors and executes the requested writes.
 
 ## Cleaning and slice boundaries
 
@@ -482,7 +484,12 @@ comparison. Continued fractions avoid overflowing u64 products.
 A sealed file has priority over an open file and the oldest file
 wins a tie. The physical length includes any tail past the last
 publication. K tests the total dead bytes as well as their ratio
-to the live bytes. Rust issues copies and publishes the new pages.
+to the live bytes. K loads all inputs before requesting the
+output stream, stops at the byte limit, reuses copies by source
+address, asks for page reachability and requests table rewrites.
+The starting waste survives each slice until the victim retires.
+Rust holds part loans, follows page references and applies the
+requested copies and table edits.
 
 K checks a merge's input interval against the suspended one and
 searches the frozen keys and each input for the restart position.
@@ -585,3 +592,16 @@ charge, or reports full when no file exists. The caller queues
 the bytes before K records the touched end and per-cause totals.
 The writer charges each row for its entry, and the first row
 of each block for the checksum, index entry and key as well.
+
+K adopts the touched ends, preserves physical tails and selects
+which open stream to keep. It charges reachable parts and pages
+in order and stops at a missing or wrong-kind file. Value files
+retain their own reference counts. K chooses the files to retire
+and orders value writes before part writes before the root. Rust
+applies the requests to the file map and prepares the root loans.
+
+The multipart checksum cursor returns one request per part.
+With profiling enabled the host applies available processor
+instructions and returns the accumulator. Without profiling the
+cursor uses K's Castagnoli table. A wide step closes its span
+before counting the scalar remainder.

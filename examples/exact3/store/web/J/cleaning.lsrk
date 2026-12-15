@@ -1,0 +1,95 @@
+// One slice owns the progress record, a job hash and one result
+// loan per distinct source. Progress holds the phase, run index,
+// part index, number of edits in this run, victim, starting waste,
+// budget, run count and most recent copy handle.
+@export_abi
+pub fn sw_clean_start(edit c: Slice[u64], victim: u32, previous, waste, used, live, stop: u64, runs: u32) -> bool:
+	facets no_gc, fuel
+	if c.len!=9: return false
+	for i in 0..<9: c[i]=0
+	c[4]=as_u64(victim)
+	if used>live: c[5]=used-live
+	if previous==c[4]+1: c[5]=waste
+	c[6]=stop
+	c[7]=as_u64(runs)
+	return true
+
+@export_abi
+pub fn sw_clean_seal(c: Slice[u64], opened: u64) -> bool:
+	return c.len==9 and opened==c[4]+1
+
+// Preload every run before taking the output stream.
+@export_abi
+pub fn sw_clean_load(edit c: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if c.len!=9 or c[0]!=0: return SW_NONE
+	if c[1]<c[7]:
+		c[1]+=1
+		return as_u32(c[1]-1)
+	c[1]=0
+	c[0]=1
+	return SW_NONE
+
+// 0 publish, 1 borrow run, 2 advance, 3 copy, 4 reuse,
+// 5 check page reachability, 6 rewrite, 7 release unchanged.
+// The caller supplies the requested part and cumulative charges.
+// Only a successful copy commits a new hash entry.
+@export_abi
+pub fn sw_clean_step(edit c: Slice[u64], state: Slice[u32], pins: Slice[u64], count, file: u32, offset, written: u64, pages, reached: bool) -> u32:
+	facets no_gc, fuel
+	if c.len!=9 or c[0]==0 or c[0]>4: return SW_NONE
+	if c[0]==4:
+		c[1]+=1
+		c[0]=1
+	if c[0]==1:
+		if c[1]>=c[7] or written>=c[6]:
+			c[0]=5
+			return 0
+		c[2]=0
+		c[3]=0
+		c[0]=2
+		return 1
+	if c[0]==3:
+		c[0]=4
+		if reached: return 6
+		return 7
+	if c[2]<as_u64(count) and written<c[6]:
+		c[2]+=1
+		if as_u64(file)!=c[4]: return 2
+		c[3]+=1
+		let slot=sw_job_lookup(state:, pins:, file:, offset:)
+		c[8]=as_u64(slot)
+		if slot==SW_NONE: return 3
+		return 4
+	c[0]=4
+	if c[3]!=0: return 6
+	if not pages: return 7
+	c[0]=3
+	return 5
+
+// 0 victim still reachable, 1 retired, 2 retired with no gain.
+@export_abi
+pub fn sw_clean_finish(c: Slice[u64], present: bool, used, live: u64) -> u32:
+	if c.len!=9 or c[0]!=5: return SW_NONE
+	if present: return 0
+	if c[5]==0 or (used>live and used-live>=c[5]): return 2
+	return 1
+
+@export_abi
+pub fn sw_clean_progress(edit counts: Slice[u64], written, emptied: u64) -> bool:
+	facets no_gc, fuel
+	if counts.len!=5: return false
+	counts[0]+=written
+	counts[1]+=1
+	counts[2]+=emptied
+	counts[3]+=1
+	if counts[4]<written: counts[4]=written
+	return true
+
+@export_abi
+pub fn sw_clean_peak(edit held: Slice[u64], rows, bytes: u64) -> bool:
+	facets no_gc, fuel
+	if held.len<2: return false
+	if held[0]<rows: held[0]=rows
+	if held[1]<bytes: held[1]=bytes
+	return true

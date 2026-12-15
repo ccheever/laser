@@ -29,7 +29,7 @@ bench = sys.argv[1:] == ["bench"]
 assert bench or not sys.argv[1:]
 rust = lane / "rust/store/web"
 sources = ["vendor/api/" + n for n in ["utf8", "bytes", "api", "batch"]]
-sources += ["vendor/files/utf8", "vendor/files/files", "types", "A/crc", "A/eight", "A/format", "A/header", "A/manifest", "A/layout", "A/slot", "A/heads", "A/work", "B/rows", "B/order", "C/manifest", "C/log", "C/frame", "C/replay", "D/index", "D/open", "D/points", "D/cache", "D/build", "D/pointers", "E/plan", "E/cut", "E/table", "E/parts", "E/tree", "E/edit", "F/segment", "F/group", "F/packet", "F/chain", "G/space", "G/files", "G/quota", "G/policy", "G/trigger", "H/batch", "H/scan", "H/leases", "H/commit", "K/policy", "J/budget", "J/spare", "I/cache", "I/window", "I/blocks", "H/open", "I/values", "I/chain", "J/write", "H/observe", "I/list", "J/clean", "J/slice", "J/hold", "J/relocate", "J/walk", "J/registry", "J/jobpins", "H/clock", "H/recording", "H/requests", "G/retire", "I/charges", "I/levels", "I/relist", "J/append"]
+sources += ["vendor/files/utf8", "vendor/files/files", "types", "A/crc", "A/eight", "A/format", "A/header", "A/manifest", "A/layout", "A/slot", "A/heads", "A/work", "B/rows", "B/order", "C/manifest", "C/log", "C/frame", "C/replay", "D/index", "D/open", "D/points", "D/cache", "D/build", "D/pointers", "E/plan", "E/cut", "E/table", "E/parts", "E/tree", "E/edit", "F/segment", "F/group", "F/packet", "F/chain", "G/space", "G/files", "G/quota", "G/policy", "G/trigger", "H/batch", "H/scan", "H/leases", "H/commit", "K/policy", "J/budget", "J/spare", "I/cache", "I/window", "I/blocks", "H/open", "I/values", "I/chain", "J/write", "H/observe", "I/list", "J/clean", "J/slice", "J/hold", "J/relocate", "J/walk", "J/registry", "J/jobpins", "H/clock", "H/recording", "H/requests", "G/retire", "I/charges", "I/levels", "I/relist", "J/append", "J/cleaning", "J/publish"]
 raw = "\n".join(Path(s + ".lsrk").read_text() for s in sources)
 src = d / "web.lsrk"
 src.write_text(raw)
@@ -148,6 +148,24 @@ shutil.copytree(rust/"src/native",native,dirs_exist_ok=True)
 # observed library. The reference algorithms are unchanged.
 block_file=native/"runs/blocks.rs"
 block_file.write_text(block_file.read_text().replace('feature = "observe"','all()'))
+# Replay the two observer methods with their original counter
+# definitions without enabling the other development-only seeds.
+original_counts=(rust/"src/native/runs/mod.rs").read_text()
+start=original_counts.index("pub struct Counts {")
+counts=original_counts[start:original_counts.index("\n}",start)+2]
+original_clean=(rust/"src/native/runs/clean.rs").read_text()
+start=original_clean.index("    fn note_copy(")
+methods=original_clean[start:original_clean.index("\n}",start)].replace('feature = "observe"','all()')
+original_list=(rust/"src/native/runs/list.rs").read_text()
+start=original_list.index("    pub(crate) fn count_list(")
+methods+="\n"+original_list[start:original_list.index("\n    }",start)+6].replace('feature = "observe"','all()')
+# Expose the original in-place seed to the fixture without
+# selecting it during any other publication.
+list_file=native/"runs/list.rs"
+list_file.write_text(original_list.replace('#[cfg(any(test, feature = "observe"))]\n    fn in_place', 'fn in_place'))
+(space/"clean_meter.rs").write_text("#[derive(Default,Copy,Clone)]\n"+counts+
+    "\nstruct Meter {counts:std::cell::Cell<Counts>}\nimpl Meter {\n"+methods+"\n}\n")
+env.update(SW_CLEAN_METER=str(space/"clean_meter.rs"))
 for mod,observer in [("mod","native_vectors"),("spare","spare_vectors"),("slice","slice_vectors"),("read","window_vectors"),("blocks","block_vectors"),("values","value_vectors"),("read/chain","walk_vectors"),("list","list_vectors"),("clean","clean_vectors"),("hold","hold_vectors"),("relocate","movement_vectors"),("walk","merge_vectors"),("budget","job_vectors"),("write","append_vectors")]:
     with (native/"runs"/(mod+".rs")).open("a") as f:
         f.write('\ninclude!("'+str(Path("oracle",observer+".rs").resolve())+'");\n')
@@ -356,7 +374,7 @@ def check():
         assert path.read_bytes()==(tree/"store/web-host"/path.relative_to(dependent)).read_bytes()
     info=proof["rung3"]
     info.update(workspace="$LANE_ROOT/scratch/web/overlay",adapter="oracle/adapter",
-                scope="Block charges and promotion, list read and rebuild, append placement, exclusive clock, driver and job profiles, point batch requests, inventory filtering, job pin hash and pending page stack, read completion, staging registry, native list fullness, held write queue, value relocation, component merge, cleaning choices and merge slices, run-file list pages and packing, observer span counters, detached pointers and extent plans, listed part walks, writer statistics, directory admission and publication, destruction, native block hash and eviction, decoded-page cache, read windows, staging, job policy, call budgets, directory leases, epoch fencing, file requests, commit decisions, append publication, read batch compaction, heap order, bounded scan merging, quota, inventory, job selection, freeze and replay triggers, run index decoding, filters, open, cache, index builder, point batches and native pointer rows, native group framing, copies, settlement, packet and chain replay, part planning, cutting, queued output, page traversal and rewrite, family storage, rows, manifest I/O loop, log validation, head, initialization, repair, framing, codecs, options and native slot selection. Other paths remain Rust.")
+                scope="Cleaning turns, publication and list page accounting, multipart checksums, block charges and promotion, list read and rebuild, append placement, exclusive clock, driver and job profiles, point batch requests, inventory filtering, job pin hash and pending page stack, read completion, staging registry, native list fullness, held write queue, value relocation, component merge, cleaning choices and merge slices, run-file list pages and packing, observer span counters, detached pointers and extent plans, listed part walks, writer statistics, directory admission and publication, destruction, native block hash and eviction, decoded-page cache, read windows, staging, job policy, call budgets, directory leases, epoch fencing, file requests, commit decisions, append publication, read batch compaction, heap order, bounded scan merging, quota, inventory, job selection, freeze and replay triggers, run index decoding, filters, open, cache, index builder, point batches and native pointer rows, native group framing, copies, settlement, packet and chain replay, part planning, cutting, queued output, page traversal and rewrite, family storage, rows, manifest I/O loop, log validation, head, initialization, repair, framing, codecs, options and native slot selection. Other paths remain Rust.")
     log=run("rung3","cargo","test","--offline","--locked","--release","-p",
             "exact-store-web","-p","exact-store-web-host","--","--test-threads=2",cwd=tree)
     (d/"integrated.log").write_text(log)

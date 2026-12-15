@@ -11,6 +11,7 @@ fn main() {
     println!("{}", include_str!("list_tests.lsrk"));
     println!("{}", include_str!("levels_tests.lsrk"));
     println!("{}", include_str!("job_tests.lsrk"));
+    println!("{}", include_str!("clean_tests.lsrk"));
     println!("{}", include_str!("directory_tests.lsrk"));
     space::vectors();
     meter::cases();

@@ -1,6 +1,21 @@
+from pathlib import Path
+
 def change_clean(src,forward,replace):
     path=src/"native/runs/clean.rs"
     s=forward(path.read_text(),{
+        "clean":Path(__file__).with_name("cleaning.rs").read_text(),
+        "note_copy":"""#[cfg(any(test,feature="observe"))] {
+            let mut counts=self.counts.get();
+            assert!(crate::k::sw_clean_peak(&mut counts.held,_rows,_bytes).unwrap());
+            self.counts.set(counts);
+        }""",
+        "count_cleaning":"""#[cfg(any(test,feature="observe"))] {
+            let mut counts=self.counts.get();
+            let mut c=[counts.cleaned,counts.cleanings,counts.emptied,counts.slices,counts.largest];
+            assert!(crate::k::sw_clean_progress(&mut c,_written,_emptied).unwrap());
+            [counts.cleaned,counts.cleanings,counts.emptied,counts.slices,counts.largest]=c;
+            self.counts.set(counts);
+        }""",
         "totals":"let state=self.reclaim_state(); (state[0],state[1])",
         "victim":"self.reclaim_state()[2].checked_sub(1).map(|id|id as u32)",
         "cleaning_owed":"""#[cfg(any(test,feature="observe"))]
@@ -9,6 +24,7 @@ def change_clean(src,forward,replace):
             let disabled=false;
             crate::k::sw_clean_due(&self.reclaim_state(),self.seal,self.stalled,self.merging.is_some(),self.relocating.is_some(),disabled).unwrap()"""
     })
+    s=s.replace("use std::collections::BTreeMap;", "")
     s=s.replace("f.end.max(physical).saturating_sub(crate::format::UNIT)","crate::k::sw_clean_used(f.end,physical).unwrap()")
     path.write_text(s+"""
 impl Parts{

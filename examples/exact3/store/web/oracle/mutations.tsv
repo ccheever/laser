@@ -862,3 +862,64 @@ appendcost	costBlock	used[0]=entry	used[0]=0
 appendcost	costSum	used[0]+=entry	used[0]+=0
 childkey	listFirst	return child and needed==seen	return child and needed!=seen
 listlive	listLive	return referenced+listed	return referenced
+cleanturn	cleanPrevious	previous==c[4]+1	previous==c[4]+2
+cleanturn	cleanDead	c[5]=used-live	c[5]=used
+cleanturn	cleanStream	opened==c[4]+1	opened==c[4]
+cleanturn	cleanLoads	if c[1]<c[7]:	if c[1]+1<c[7]:
+cleanturn	cleanRewind	c[1]=0	c[1]=1
+cleanturn	cleanRunEnd	c[1]>=c[7]	c[1]+1>=c[7]
+cleanturn	cleanBudget	written>=c[6]	written>c[6]
+cleanturn	cleanPartCharge	written<c[6]	written<=c[6]
+cleanturn	cleanPartFile	as_u64(file)!=c[4]	as_u64(file)==c[4]
+cleanturn	cleanCopies	if slot==SW_NONE: return 3	if slot==SW_NONE: return 2
+cleanturn	cleanReuse	c[8]=as_u64(slot)	c[8]=as_u64(slot)+1
+cleanturn	cleanVisit	if not pages: return 7	if pages: return 7
+cleanturn	cleanReached	if reached: return 6	if not reached: return 6
+cleanturn	cleanRewrite	if c[3]!=0: return 6	if c[3]!=0: return 7
+cleanturn	cleanRetire	if present: return 0	if present: return 2
+cleanturn	cleanStall	used-live>=c[5]	used-live<c[5]
+cleanstep	cleanTotals	counts[0]+=written	counts[0]=written
+cleanstep	cleanTurns	counts[1]+=1	counts[1]+=2
+cleanstep	cleanEmptied	counts[2]+=emptied	counts[2]=emptied
+cleanstep	cleanSlices	counts[3]+=1	counts[3]+=2
+cleanstep	cleanLargest	counts[4]<written	counts[4]>written
+cleanstep	cleanRows	held[0]<rows	held[0]>rows
+cleanstep	cleanBytes	held[1]<bytes	held[1]>bytes
+listledger	listPageCost	bytes[id]+=4096	bytes[id]+=4095
+listledger	listForgotten	if id>=bytes.len: return referenced	if id>=bytes.len: return 0
+listledger	listRefBytes	listed: bytes[id]	listed: 0
+listledger	listResetPage	bytes[i]=0	bytes[i]=4096
+listledger	listResetHash	pins[i*4+3]=0	pins[i*4+3]=1
+listfields	listSameSize	if left.len!=right.len: return false	if left.len!=right.len: return true
+listfields	listSameField	if left[i]!=right[i]: return false	if left[i]!=right[i]: return true
+listreplace	listReplaceFile	and exists and not sw_list_same	and not sw_list_same
+listreplace	listReplaceEqual	and exists and not sw_list_same	and exists and sw_list_same
+listmeter	listPublication	counts[0]+=bytes	counts[0]=bytes
+listmeter	listMaximum	counts[1]<bytes	counts[1]>bytes
+listmeter	listChanges	if bytes>0: counts[2]+=1	if bytes==0: counts[2]+=1
+listmeter	listTouches	counts[3]+=files	counts[3]=files
+crcprefix	crcSpan	return size-size%16	return size-size%8
+crcparts	crcState	state[2]=SW_NONE	state[2]=0
+crcparts	crcContinue	prior: ~state[2]	prior: state[2]
+crcparts	crcAnswer	state[2]=reply	state[2]=~reply
+crcparts	crcStreamEnd	state[1]==count	state[1]+1>=count
+crcparts	crcStreamPart	state[1]+=1	state[1]+=0
+crcparts	crcSelect	if available: state[0]=2	if not available: state[0]=2
+crcparts	crcStreamFinish	state[2]=sw_finish(raw: state[2])	state[2]=state[2]
+publishpaths	pubEnd	if physical>committed: return physical	if physical<committed: return physical
+publishpaths	pubClosed	if file==0: return current	if file!=0: return current
+publishpaths	pubLimit	live>=used-used/3	live>used-used/3
+publishpaths	pubDensity	live>=used-used/3	live>=used-used/2
+publishturn	pubUse	return live!=0 or sw_in_use	return live!=0 and sw_in_use
+publishturn	pubOpen	return live!=0 or sw_in_use	return live==0 or sw_in_use
+publishturn	pubFrozen	if frozen and known: return pending	if frozen or known: return pending
+publishturn	pubValues	order[a+i]=values[i]	order[a+i]=0
+publishturn	pubParts	order[b+i]=parts[i]	order[b+i]=0
+publishturn	pubSync	if early: return 0	if not early: return 0
+publishcharge	pubClear	if value: return referenced	if not value: return referenced
+publishcharge	pubIndex	if key==file: return mid	if key==file: return SW_NONE
+publishcharge	pubEarlier	if key<file: lo=mid+1	if key>file: lo=mid+1
+publishcharge	pubMissing	if id==SW_NONE: return false	if id==SW_NONE: return true
+publishcharge	pubKind	if files[at+1]!=0: return false	if files[at+1]==0: return false
+publishcharge	pubTotal	files[at+2]+=reached[2*i+1]	files[at+2]=reached[2*i+1]
+publishcharge	pubPage	return not parts_only or emptying!=as_u64(file)+1	return parts_only or emptying!=as_u64(file)+1
