@@ -104,7 +104,7 @@ the difference in ratios to that change.
 ## Comparison and disposition
 
 [observed] Each sample renders 4,207,700 bytes across 100 passes over
-52 verbs. The revised run is [bench.json](oracle/bench.json). Changes
+52 verbs. The revised run is [pin4.json](oracle/pin4.json). Changes
 use within-round ratios. Interval endpoints are percentiles of 10,000
 median resamples, seed 20261215. RSS is the maximum child process high
 water mark over 15 runs. It includes startup, the 92,102-byte grammar
@@ -322,3 +322,44 @@ originals and ruling out links to them. Only the adapter receives
 XCLI_BUILD. A previously compiled adapter cannot use this variable
 to link an archive during the stock run. No test or source bytes in
 the stock copy change. The original Rust checkout remains read-only.
+
+## Library comparisons on 91ed8193
+
+[observed] All four benchmarks finished. Each workload has 15
+paired trials. The table gives independent medians in milliseconds,
+paired percentage changes with a bootstrap 95% interval and the
+largest process RSS in bytes. The control repeats the Rust run.
+The samples include scheduling delays on a shared machine.
+Read the [manual](oracle/bench.json), [parser](parse/oracle/bench.json),
+[catalog](catalog/oracle/bench.json) and [fix](fix/oracle/bench.json)
+data for every timing. The manual includes projection and a separate
+prepared-table variant. The row comparison includes projection into
+the K loan. Its envelope comparison covers five typed functions over
+decided edits and excludes disk I/O.
+
+| Work | Rust / K ms | K change in % | Control in % | Peak bytes, Rust / K / control |
+|---|---:|---:|---:|---:|
+| Help, prepared | 10.809 / 2.835 | -74.4 [-77.9, -59.1] | -4.4 [-39.5, +6.8] | 9,404,416 / 8,994,816 / 9,388,032 |
+| Help, project | 10.809 / 6.036 | -54.7 [-65.2, -39.5] | -4.4 [-39.5, +6.8] | 9,404,416 / 9,109,504 / 9,388,032 |
+| Parser, prepared | 1.204 / 1.076 | -8.6 [-15.2, +4.4] | -1.8 [-12.7, +14.0] | 9,666,560 / 9,732,096 / 9,650,176 |
+| Parser, project | 1.204 / 1.382 | -11.4 [-14.3, +50.9] | -1.8 [-12.7, +14.0] | 9,666,560 / 9,928,704 / 9,650,176 |
+| Catalog, version | 0.605 / 0.991 | +62.3 [+35.6, +68.7] | +1.1 [-20.2, +5.2] | 30,277,632 / 30,179,328 / 30,277,632 |
+| Catalog, help | 2.036 / 6.237 | +167.0 [+63.1, +465.1] | -2.5 [-3.9, +46.7] | 30,179,328 / 30,343,168 / 30,113,792 |
+| Catalog, input | 1.465 / 3.669 | +152.5 [+94.1, +214.3] | +11.6 [-16.1, +27.5] | 30,162,944 / 30,179,328 / 30,294,016 |
+| Catalog, output | 13.252 / 83.381 | +444.6 [+181.6, +626.5] | +90.8 [-29.3, +201.3] | 30,097,408 / 30,441,472 / 30,261,248 |
+| Catalog, ops | 19.943 / 28.645 | +41.0 [+5.0, +89.6] | -5.2 [-28.2, +4.0] | 30,392,320 / 30,736,384 / 30,474,240 |
+| Catalog, explain | 1.619 / 3.998 | +152.0 [+139.8, +173.7] | +0.2 [-19.5, +25.2] | 30,375,936 / 30,310,400 / 30,179,328 |
+| Fix, rows | 1.833 / 6.637 | +118.2 [+57.6, +512.2] | +39.0 [-34.5, +249.1] | 3,096,576 / 3,686,400 / 3,080,192 |
+| Fix, envelope | 85.366 / 106.945 | -9.7 [-33.4, +95.1] | -15.2 [-22.0, +23.2] | 4,063,232 / 4,210,688 / 4,079,616 |
+
+[observed] The optimized two-pass Rust help control took 1.047 ms
+and used 9,011,200 bytes at peak. The K variants were 153.16%
+[128.36, 175.65] and 253.77% [144.31, 785.31] slower than that
+implementation on the paired samples.
+
+[inferred] Retain shipping Rust. The source formatter alone
+overstates the benefit of the K writer. Both parser variants and the
+fix envelope have wide intervals that include a slowdown. The median
+paired change for the latter shifts sign across runs. Every catalog
+handler still shows a regression. Profile the integrated path before
+choosing a rewrite.
