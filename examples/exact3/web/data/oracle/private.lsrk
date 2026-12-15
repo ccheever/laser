@@ -414,3 +414,21 @@ pub fn test_web_data_checker_sources() -> bool:
 	rows[5]=1
 	if web_data_type_sources(store: b"exactPageab\xff", rows: rows.as_slice(), edit selected: indices.as_mut_slice())!=-2: return false
 	return web_data_type_plan(true)==1 and web_data_type_plan(false)==0
+
+pub fn test_web_data_refusal_object() -> bool:
+	var scratch: FixedArray[u8,32]=fixed_new()
+	var text: FixedArray[u8,4]=fixed_new()
+	var fields: FixedArray[u32,6]=fixed_new()
+	let line=b"{\x22detail\x22:\x22x\\ny\x22,\x22source\x22:null,\x22i\\u0064\x22:\x22a\x22}"
+	if web_data_refusal(line:, edit scratch: scratch.as_mut_slice(), edit decoded: text.as_mut_slice(), edit fields: fields.as_mut_slice())!=0: return false
+	if fields[0]!=3 or fields[1]!=1 or fields[2]!=0 or fields[3]!=3 or fields[4]!=PLAN_NONE: return false
+	if not text.as_slice().eq_at(0,b"x\x0aya"): return false
+	let full=b"{\x22id\x22:\x22a\x22,\x22detail\x22:\x22xy\x22,\x22source\x22:\x22z\x22}"
+	if web_data_refusal(line: full, edit scratch: scratch.as_mut_slice(), edit decoded: text.as_mut_slice(), edit fields: fields.as_mut_slice())!=0: return false
+	if fields[4]!=3 or fields[5]!=1: return false
+	var short_buf: FixedArray[u8,3]=fixed_new()
+	if web_data_refusal(line: full, edit scratch: scratch.as_mut_slice(), edit decoded: short_buf.as_mut_slice(), edit fields: fields.as_mut_slice())!=1: return false
+	if web_data_refusal(line: full, edit scratch: short_buf.as_mut_slice(), edit decoded: text.as_mut_slice(), edit fields: fields.as_mut_slice())!=1: return false
+	let duplicate=b"{\x22id\x22:\x22x\x22,\x22id\x22:\x22y\x22}"
+	if web_data_refusal(line: duplicate, edit scratch: scratch.as_mut_slice(), edit decoded: text.as_mut_slice(), edit fields: fields.as_mut_slice())!=2: return false
+	return web_data_refusal(line: b"{}", edit scratch: scratch.as_mut_slice(), edit decoded: text.as_mut_slice(), edit fields: fields.as_mut_slice())==2

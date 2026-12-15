@@ -21,6 +21,7 @@ def install(web,replace,part):
     p.write_text(s.replace('    mut remove: Vec','    remove: Vec'))
     p=web/'src/app_data_rust.rs'
     s=p.read_text().replace('use super::rust_plan','use super::k;\nuse super::rust_plan')
+    s=replace(s,'    let mut child = evaluator(app)?','    let mut response = output.stdout',part('invoke'))
     s=replace(s,'    let mut response = output.stdout','    let plan = exact_plan::Plan::decode',part('protocol'))
     s=s.replace('if d.id.starts_with("toolchain.") {','if k::web_data_fix(d.id.as_bytes()).unwrap()==1 {').replace('if d.id == "web.rust-bake-tool" {','if k::web_data_fix(d.id.as_bytes()).unwrap()==2 {')
     s=s.replace('if let Some(executable) = std::env::var_os("EXACT_WEB_BAKE") {','''let explicit=std::env::var_os("EXACT_WEB_BAKE");

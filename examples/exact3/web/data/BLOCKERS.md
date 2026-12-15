@@ -132,3 +132,9 @@ An earlier request loop used `elif operation==5 or operation==8:`
 after a one-line if. The compiler reported "K line 16: invalid assignment
 target". Separate guarded if statements now express the branches. A
 diagnostic identifying the unsupported elif would have saved a retry.
+* app_data_rust.rs needs a complete K evaluator exchange codec. Lines
+  69–87 cover 19 of 153 lines (12%). See repro/evaluator.lsrk. A
+  successful process still requires plan decoding. K decodes the
+  digest and ordinary refusal object. Rust retains Plan::encode,
+  Plan::decode, serde compatibility forms and JSON error rendering,
+  packed toolchain discovery and the final diagnostic record.
