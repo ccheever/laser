@@ -189,3 +189,8 @@ reference cache now projects every field from the stable K slot. The
 identity, kind, binding, owner, counts and release order are all K data.
 The cache supplies only the Rust address required by a borrowed return.
 A private test seeds the count at u32::MAX minus one to exercise overflow.
+
+The view projection now reads the matched key and payload from K,
+including frozen maps after a second freeze without any writes. The
+new view_targets trace varies each part of the incarnation tuple and
+interleaves multiple coalescing keys, Once and ReplaySafe.

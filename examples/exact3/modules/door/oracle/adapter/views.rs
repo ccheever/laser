@@ -138,7 +138,8 @@ impl PublishedSnapshots {
     }
     pub fn read(&self, pkg: &str, name: &str) -> Option<&Json> {
         let i = self.k.call(49, &[self.k.name(pkg), self.k.name(name)]);
-        (i != 0).then(|| &self.frozen[&(pkg.to_owned(), name.to_owned())])
+        (i != 0)
+            .then(|| &self.frozen[&(self.k.text(self.k.answer(0)), self.k.text(self.k.answer(1)))])
     }
     pub fn snapshot_map(&self) -> &BTreeMap<(String, String), Json> {
         &self.frozen

@@ -7,4 +7,4 @@ modules/door/src/lib.rs,1376,src,partial,3,lib.lsrk owner.lsrk session.lsrk sche
 modules/door/src/reply.rs,135,src,complete,3,reply.lsrk session.lsrk values.lsrk messages.lsrk vendor/modules/schema/predicates.lsrk,Predicate registration and evaluation plus retry and single resolution and lease wake. Adapter transfers schema loans and projects outcomes
 modules/door/src/streams.rs,310,src,partial,3,types.lsrk streams.lsrk,Token ring and delivery state in K. Host owns arbitrary T and invokes its traits and callbacks
 modules/door/src/tests.rs,1086,test,replayed,3,owner.lsrk,12 unmodified cases through K
-modules/door/src/views.rs,228,src,partial,3,views.lsrk messages.lsrk values.lsrk,Journal and payloads and frozen snapshots in K. Rust exposes borrowed maps and slices and serde types
+modules/door/src/views.rs,228,src,complete,3,views.lsrk messages.lsrk values.lsrk,Journal and payloads and frozen snapshots in K. Rust only materializes indexed results as borrowed maps and slices

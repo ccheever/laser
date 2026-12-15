@@ -363,8 +363,69 @@ fn views() {
             },
         );
     }
+    start("view_targets");
+    let mut gate = ViewCommandGate::default();
+    let targets = [
+        t,
+        ViewIncarnation { session_id: 2, ..t },
+        ViewIncarnation { generation: 2, ..t },
+        ViewIncarnation { view_id: 0, ..t },
+        ViewIncarnation {
+            incarnation: 2,
+            ..t
+        },
+    ];
+    for (i, v) in targets.iter().enumerate() {
+        step(
+            40,
+            &[v.session_id, v.generation, v.view_id, v.incarnation],
+            1 + i as u64,
+        );
+    }
+    for (id, name, replay) in [
+        (1, 10, CoalesceLatest),
+        (2, 10, CoalesceLatest),
+        (1, 11, CoalesceLatest),
+        (1, 10, Once),
+        (3, 10, ReplaySafe),
+        (4, 10, CoalesceLatest),
+        (5, 10, CoalesceLatest),
+        (1, 11, CoalesceLatest),
+    ] {
+        let v = gate
+            .record_on_commit(true, targets[id - 1], 1, name.to_string(), json!(1), replay)
+            .unwrap();
+        step(
+            41,
+            &[id as u64, 1, name, 1, replay as u64, 1],
+            v.command_seq,
+        );
+        step(46, &[], gate.pending_len() as u64);
+    }
+    for (i, v) in targets.into_iter().enumerate() {
+        for (op, items) in [
+            (45, gate.replay_for_restore(v)),
+            (42, gate.acknowledge_mount_revision(v, 1)),
+        ] {
+            step(op, &[1 + i as u64, 1], items.len() as u64);
+            for (j, item) in items.iter().enumerate() {
+                step(5, &[44, j as u64, 0], item.command_seq);
+            }
+        }
+    }
     start("snapshot");
     let mut snapshots = PublishedSnapshots::default();
+    snapshots.publish("p", "x", json!(77));
+    step(47, &[1, 99, 77], 0);
+    snapshots.freeze_turn();
+    step(48, &[], 0);
+    snapshots.freeze_turn();
+    step(48, &[], 0);
+    step(
+        49,
+        &[1, 99],
+        snapshots.read("p", "x").unwrap().as_u64().unwrap(),
+    );
     for i in [3, 4, 5] {
         snapshots.publish("p", "n", json!(i));
         step(47, &[1, 2, i], 0);
