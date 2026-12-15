@@ -1008,3 +1008,10 @@ pub fn test_cp_terminal_refresh() -> bool:
 	msg[1]=1
 	if cp_session_refresh(text: b"exactAccount", ends: empty.as_slice().take(0), edit msg: msg.as_mut_slice())!=0: return false
 	return msg[0]==1
+
+pub fn test_cp_candidate_errors() -> bool:
+	if cp_session_verdict(use_case: 1, status: 3)!=3: return false
+	for i in 2..<4:
+		if cp_session_verdict(use_case: i, status: 3)!=0: return false
+		if cp_session_verdict(use_case: i, status: CE_WORDS)!=CE_WORDS: return false
+	return true

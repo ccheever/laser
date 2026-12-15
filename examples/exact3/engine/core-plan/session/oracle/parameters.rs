@@ -65,6 +65,38 @@ component App:
                     Err(ValueError::NonFinite) => 2,
                     Err(ValueError::StringTooLong) => 3,
                 };
+                if !capture {
+                    for kind in 1..=3 {
+                        let outcome = match kind {
+                            1 => status,
+                            2 if value.conforms(&p, param.ty) => 0,
+                            2 if value.typed(&p, param.ty) => 2,
+                            2 => 1,
+                            3 if value.conforms(&p, param.ty) => 0,
+                            _ => 4,
+                        };
+                        let mut visits = 0;
+                        if kind == 3 {
+                            let ty = p.type_(param.ty);
+                            if let (exact_plan::TypeKind::List, Value::List(items), Some(elem)) =
+                                (ty.kind, &value, ty.elem)
+                            {
+                                if p.list_length_violation(param.ty, items.len()).is_none() {
+                                    for item in items.iter() {
+                                        visits += 1;
+                                        if !item.conforms(&p, elem) { break; }
+                                    }
+                                }
+                            }
+                        }
+                        let mut bytes = value.to_bytes();
+                        let len = bytes.len() as u64;
+                        bytes.extend_from_slice(&schema.names);
+                        record_bytes("candidate_values", 75, &bytes, &table, &[
+                            param.ty.0 as u64, schema.rows.len() as u64, 0, len, kind,
+                        ], 0, &[outcome, visits]);
+                    }
+                }
                 let mut bytes = key.as_bytes().to_vec();
                 let raw = value.to_bytes();
                 bytes.extend_from_slice(&raw);
@@ -76,4 +108,36 @@ component App:
             }
         }
     }
+}
+
+fn candidate_turns() {
+    let source = r#"component App:
+  state kept = 5
+  state other = 1
+  resource result = read() as shape number
+  view:
+    text kept.toString()
+"#;
+    let p = contract::compile(source).unwrap();
+    let mut s = launch("candidate_turns", &p, 0., true).unwrap();
+    let first = s.take_revision().unwrap();
+    s.acknowledge(first.epoch).unwrap();
+    let call = s.take_calls().pop().unwrap();
+    let id = exact_plan::SlotsId(0);
+    let other = exact_plan::SlotsId(1);
+    for value in [Value::Bool(true), Value::NONE, Value::Number(f64::NAN), Value::Number(f64::INFINITY)] {
+        let got = s.write_slots(vec![(id, Value::Number(12.)), (other, value.clone())], vec![]);
+        match got {
+            Err(ActionError::SlotType { slot }) if !matches!(value, Value::Number(_)) => assert_eq!(slot, "other"),
+            Err(ActionError::NonFiniteValue { name }) if matches!(value, Value::Number(_)) => assert_eq!(name, "other"),
+            x => panic!("write result {x:?} for {value:?}"),
+        }
+        assert_eq!(s.slot(id), Some(&Value::Number(5.)));
+        assert_eq!(s.slot(other), Some(&Value::Number(1.)));
+        let reply = s.settle_work(call.capability, Some(value));
+        assert!(matches!(reply, Err(ActionError::Core(exact_core::CoreVerdict::Door(
+            exact_core::door::DoorVerdict::WrongClass)))), "reply {reply:?}");
+    }
+    s.settle_work(call.capability, Some(Value::Number(9.))).unwrap();
+    assert_eq!(s.resource_value(0), Some(&Value::Number(9.)));
 }

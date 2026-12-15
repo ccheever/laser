@@ -207,6 +207,7 @@ def install(root):
     install_order(hooks)
     install_canvas(hooks)
     install_window(directory)
+    install_value_checks(directory / "settlement.rs")
     replace(hooks, "    fn component_use_chain(", "slot: SlotId) -> Vec<u32>",
             "    pub fn component_use_chain(&self, ")
     replace(hooks, "        let digits = |text: &str|", "\n    }",
@@ -606,3 +607,24 @@ def install_window(directory):
             .enumerate().filter(|(_, row)| self.port.refresh(self.plan.str(row.source), DATA, sources))
             .map(|(i, _)| (i, Demand::Refresh)).collect();
 """)
+
+
+def install_value_checks(path):
+    source = path.read_text()
+    for before, after, count in [
+        ("        let mut next_size = None;", "        let checker = port::TypeCheck::default();\n        let mut next_size = None;", 1),
+        ("match (cap, delivered::door(&reply, &self.core))", "match (cap, reply.as_ref())", 1),
+        ("is_ok_and(|v| !v.conforms(&self.plan, ty))", """is_ok_and(|v| {
+                    let refused = checker.check(&self.plan, 3, ty, v) == 4;
+                    #[cfg(debug_assertions)]
+                    self.core.table_work().count(|c| c.rows_visited += u64::from(checker.1.get()));
+                    refused
+                })""", 1),
+        ("check_value(&self.plan, row.ty, &value, false)", "checker.write(&self.plan, row.ty, &value)", 1),
+        ("if !v.conforms(&self.plan, ty) {", "if let code @ 1..=2 = checker.check(&self.plan, 2, ty, &v) {", 2),
+        ("let cause = if v.typed(&self.plan, ty)", "let cause = if code == 2", 2),
+    ]:
+        if source.count(before) != count:
+            raise ValueError(before)
+        source = source.replace(before, after)
+    path.write_text(source)

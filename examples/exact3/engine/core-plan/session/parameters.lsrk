@@ -28,3 +28,45 @@ pub fn cp_session_param(name: Slice[u8], ty: u32, rows, fields: Slice[u32], name
 			else: value[at]=13
 	let capture=name.len>0 and name[0]==64
 	return ce_check_value(s: value, ty:, capture:, rows:, fields:, names:, edit stack:)
+
+// Authored writes also obey the text limit. A derive or delivery
+// checks conformance only. Delivery exposes one wrong-class refusal.
+fn cp_session_verdict(use_case, status: u32) -> u32:
+	if use_case==1 or status==CE_WORDS: return status
+	if status==3: return 0
+	if use_case==3 and status!=0: return 4
+	return status
+
+// The debug counter includes the first rejected item. A valid list
+// visits all items. On a type error, replay only to the first failed
+// child since a prior nonfinite item can precede the shape mismatch.
+fn cp_session_count_list(status, ty: u32, rows, fields: Slice[u32], names, data: Slice[u8], edit stack: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if ty>=rows.len/5 or rows[ty*5]!=14 or data.len<5 or data[0]!=14: return 0
+	let n=data.read_u32_le(1)
+	let limit=rows[ty*5+4]
+	if limit!=0 and n>limit: return 0
+	let elem=rows[ty*5+1]
+	if elem>=rows.len/5: return 0
+	if status==0: return n
+	var pos: u32=5
+	for i in 0..<n:
+		let end=ce_end(s: data, at: pos)
+		if end==CE_BAD: return 0
+		let item=data.tail(pos).take(end-pos)
+		let code=ce_check_value(s: item, ty: elem, capture: false, rows:, fields:, names:, edit stack:)
+		if code==CE_WORDS: return CE_WORDS
+		if code!=0 and code!=3: return i+1
+		pos=end
+	return n
+
+pub fn cp_session_candidate(use_case, ty: u32, rows, fields: Slice[u32], names: Slice[u8], edit value: Slice[u8], edit stack: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if use_case<1 or use_case>3: return 8
+	let status=cp_session_param(name: b"", ty:, rows:, fields:, names:, edit value:, edit stack:)
+	if use_case==3 and status!=CE_WORDS:
+		if stack.len==0: return CE_WORDS
+		let visited=cp_session_count_list(status:, ty:, rows:, fields:, names:, data: value, edit stack:)
+		if visited==CE_WORDS: return CE_WORDS
+		stack[0]=visited
+	return cp_session_verdict(use_case:, status:)

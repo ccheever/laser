@@ -226,6 +226,12 @@ def adapted_session(work, dest, env, records):
     for row in resources:
         if row[1] == "54":
             wanted.extend([("0", row[6])] * 2)
+    candidates = re.findall(r"^K candidate ([123]) (\d+) (\d+)$", log, re.M)
+    verdicts = {kind: [int(status) for k, _, status in candidates if k == kind] for kind in "123"}
+    if not {0, 1, 2}.issubset(verdicts["1"]) or not {0, 2}.issubset(verdicts["2"]) or not {0, 4}.issubset(verdicts["3"]):
+        raise RuntimeError(f"missing write, derive or reply statuses { {k: sorted(set(v)) for k, v in verdicts.items()} }")
+    item.update(candidate_checks={k: len(v) for k, v in verdicts.items()},
+                candidate_errors={k: sum(x != 0 for x in v) for k, v in verdicts.items()})
     refresh = [(bytes.fromhex(r[2])[:int(r[4].split(",")[0])].decode(), r[6]) for r in
                (line.split("\t") for line in expected.splitlines()) if r[1] == "74"]
     if not refresh or re.findall(r"^K refresh (\S+) (\d+)$", log, re.M) != refresh:

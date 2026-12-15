@@ -1138,3 +1138,16 @@ changes and three equivalents among 176 samples. The lists results
 raise two more files to rung 2. Three refreshed plan kernel helpers
 match the new upstream sources. All 434 K dependencies and both
 regions adapter files compare byte for byte.
+
+## Settlement conformance
+
+The type checker now serves authored writes and both derive passes
+before commit, as well as the door's live replies. One million
+values passed through each of the three modes. K also accounts
+for visited list elements, including the first failed element.
+All 3,270 mounted operations matched, including repeated use of
+a capability after four invalid values. The session-only change
+joined on the pre-lists snapshot in all ten stages with 5,248
+certified sites of 10,371. joined-evidence.json instead records
+the later lists graph through op 74. Recheck both together at
+the next stage.

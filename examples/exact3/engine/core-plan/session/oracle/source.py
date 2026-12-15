@@ -133,13 +133,14 @@ def tests(data):
         name, op, key, payload, arg, status, result = line.split("\t")
         key = bytes.fromhex(key)
         payload, arg, result = ([int(x) for x in v.split(",") if x != "-"] for v in [payload, arg, result])
-        if op == "70":
+        if op in ("70", "75"):
             # Variable-size projections exercise the public typed ABI directly.
-            assert name == "param_values" and status == "0" and len(result) == 1
-            ty, rows, prefix, size = arg
+            assert name in ("param_values", "candidate_values") and status == "0" and len(result) == (2 if op == "75" else 1)
+            ty, rows, prefix, size = arg[:4]
+            kind = arg[4] if op == "75" else 0
             width = len(key) - prefix - size
             assert rows <= len(payload) and width >= 0
-            parameters.extend(struct.pack("<7I", ty, rows, prefix, size, len(payload), width, result[0]))
+            parameters.extend(struct.pack("<9I", ty, rows, prefix, size, len(payload), width, result[0], kind, result[1] if kind else 0))
             for word in payload:
                 parameters.extend(struct.pack("<I", word))
             parameters.extend(key)

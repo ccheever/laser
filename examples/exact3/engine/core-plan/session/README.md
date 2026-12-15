@@ -571,3 +571,20 @@ source names and their exclusive ends. Words 0 and 1 supply the
 length of the source and whether data is linked. Word 0 returns
 membership in the refresh set. An empty list selects all eligible
 sources. The runner exclusion comes from plan_runner_owned_source.
+
+## Settlement values
+
+The adapter lends the schema at most once per turn and serializes
+each candidate into its own scratch loan. Trace op 75 enters the same
+cp_session_candidate ABI directly. Use 1 for an authored write, 2
+for a derive and 3 for a delivered value. A write distinguishes a
+type mismatch, a nonfinite number and excessive text. A derive
+distinguishes the first two. A reply collapses these to the door's
+wrong-class verdict. A short stack returns CE_WORDS. The adapter
+retries with a larger stack and a fresh copy of the value bytes.
+
+On a delivered list the first stack word returns the number of row
+checks, including a rejected item. A length refusal inspects no rows.
+A valid list returns its length in constant time after the evaluator
+has checked its contents. A failed list walks only as far as the
+first refused child to recover the original diagnostic counter.

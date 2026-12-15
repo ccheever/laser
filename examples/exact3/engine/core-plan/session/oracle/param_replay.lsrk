@@ -15,7 +15,9 @@ pub fn test_cp_session_param_values() -> u32:
 		let count=data.read_u32_le(pos+16)
 		let width=data.read_u32_le(pos+20)
 		let want=data.read_u32_le(pos+24)
-		pos+=28
+		let kind=data.read_u32_le(pos+28)
+		let visits=data.read_u32_le(pos+32)
+		pos+=36
 		for i in 0..<count:
 			table[i]=data.read_u32_le(pos)
 			pos+=4
@@ -26,6 +28,9 @@ pub fn test_cp_session_param_values() -> u32:
 		let names=data.tail(pos).take(width)
 		pos+=width
 		let words=table.as_slice().take(count)
-		let status=cp_session_param(name:, ty:, rows: words.take(rows), fields: words.tail(rows), names:, edit value: raw.as_mut_slice().take_mut(size), edit stack: stack.as_mut_slice())
+		var status: u32=0
+		if kind==0: status=cp_session_param(name:, ty:, rows: words.take(rows), fields: words.tail(rows), names:, edit value: raw.as_mut_slice().take_mut(size), edit stack: stack.as_mut_slice())
+		else: status=cp_session_candidate(use_case: kind, ty:, rows: words.take(rows), fields: words.tail(rows), names:, edit value: raw.as_mut_slice().take_mut(size), edit stack: stack.as_mut_slice())
 		if status!=want: return step
+		if kind==3 and stack[0]!=visits: return step
 	return 0

@@ -869,3 +869,19 @@ terminal mutations changed replay outcomes. The first page in the
 private continuation test omits an unrelated source, fills all eight
 output positions and leaves one matching source to fetch on resume.
 Both targets passed 223/223 and the scalar subset passed 221 cases.
+
+## Candidate writes, derives and replies
+
+Native and wasm32 passed 225/225, with 3,270 operations, trace SHA-256
+719fed633ff42d2b7abb4eaa43dab627aa51672906449bd504bc1f6b336434a7.
+For each of one million generated values, the harness compared all
+three K decisions with Rust. It compared 329,883 row visits as well.
+All eight targeted changes to the status or visit logic were detected.
+
+The mounted run recorded 458 write checks with nine errors, 12 derive
+checks with two errors and 22 reply checks with four errors. Four
+refusals on the same live ticket left it usable for the valid reply.
+An earlier write to another slot stayed invisible on all four
+refusals. The unchanged capability misuse, nonfinite division and
+10,000-row list matching tests each passed. The mounted adapter
+retains Rust storage for the actual values and the capability book.

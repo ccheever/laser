@@ -93,7 +93,8 @@ readback across multiple calls. For a dense numeric snapshot the
 adapter asks K for ordered action stores and their program counters.
 It handles up to 256 root slots and 512 parameter and declared-write
 words. Before evaluation K checks typed parameters and capture rules
-against the declared plan schema. Hooks, mixed action bodies and graph settlement
+against the declared plan schema. The same evaluator checks writes, derives
+and replies before publication. Hooks, mixed action bodies and graph settlement
 still use Rust. The reharvest counts K evaluations and stores. The adapter
 selects journal lines at mount, settlement and list feedback through
 cp_session_once. The owner reserves and publishes the selected
@@ -170,9 +171,9 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 3,733 lines and the index Rust adapter has 598. The
-session oracle has 5,535 lines and its adapter has 1,238 lines of Rust
-and 608 lines of Python. The unchanged regions fixture adds 134 lines
+root oracle has 3,739 lines and the index Rust adapter has 598. The
+session oracle has 5,663 lines and its adapter has 1,278 lines of Rust
+and 630 lines of Python. The unchanged regions fixture adds 134 lines
 of Rust and 10 lines of Python. Shell launchers are separate. These counts
 earn no source coverage.
 

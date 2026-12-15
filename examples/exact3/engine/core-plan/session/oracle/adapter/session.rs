@@ -1169,3 +1169,43 @@ impl Port {
         msg[0] != 0
     }
 }
+
+// At most one immutable type projection per settlement. No projection
+// is retained across plan replacement or allocated for an empty turn.
+#[derive(Default)]
+pub(super) struct TypeCheck(core::cell::OnceCell<ParamSchema>, pub(super) core::cell::Cell<u32>);
+
+impl TypeCheck {
+    pub(super) fn check(&self, p: &super::Plan, kind: u32, ty: exact_plan::TypesId, v: &super::Value) -> u32 {
+        let table = self.0.get_or_init(|| ParamSchema::new(p));
+        let mut stack = [0; 192];
+        let mut extra = Vec::new();
+        loop {
+            let frames = if extra.is_empty() { &mut stack[..] } else { &mut extra[..] };
+            let status = native::ffi::cp_session_candidate(
+                kind, ty.0, &table.rows, &table.fields, &table.names, &mut v.to_bytes(), frames,
+            ).unwrap();
+            if status != u32::MAX - 7 {
+                assert!(matches!((kind, status), (1, 0..=3) | (2, 0..=2) | (3, 0 | 4)));
+                if kind == 3 { self.1.set(frames[0]); }
+                if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+                    std::eprintln!("K candidate {kind} {} {status}", ty.0);
+                }
+                return status;
+            }
+            let size = frames.len()*2;
+            extra.resize(size, 0);
+        }
+    }
+
+    pub(super) fn write(&self, p: &super::Plan, ty: exact_plan::TypesId, v: &super::Value) -> Result<(), exact_core_eval::ValueError> {
+        use exact_core_eval::ValueError;
+        Err(match self.check(p, 1, ty, v) {
+            0 => return Ok(()),
+            1 => ValueError::Type,
+            2 => ValueError::NonFinite,
+            3 => ValueError::StringTooLong,
+            n => panic!("write status {n}"),
+        })
+    }
+}

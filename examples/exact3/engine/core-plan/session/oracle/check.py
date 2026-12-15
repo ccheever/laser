@@ -67,7 +67,11 @@ def main():
     (WORK / "session.lsrk").write_text(source + Path("owner.lsrk").read_text())
     run(1, LASER, "build", "session.lsrk", "--release", "--lean", "--owner", "CpSession",
         "--emit-abi", "abi", "--static-lib", "abi/libsession.a")
-    refresh, keep, reads, ignored, selected, skipped, literals, expressions, total, valid, mismatch, nonfinite, invalid = generated(run, RUST, WORK)
+    (writes, derives, replies, inspected, refresh, keep, reads, ignored, selected, skipped,
+     literals, expressions, total, valid, mismatch, nonfinite, invalid) = generated(run, RUST, WORK)
+    if min(writes, derives, replies) < 1_000_000 or inspected == 0:
+        raise ValueError("incomplete settlement comparison")
+    evidence["rungs"]["2"][-1].update(writes=writes, derives=derives, replies=replies, inspected=inspected)
     if refresh + keep < 1_000_000 or min(refresh, keep) <= 0:
         raise ValueError("incomplete terminal comparison")
     evidence["rungs"]["2"][-1].update(terminal_refresh=refresh, terminal_skip=keep)

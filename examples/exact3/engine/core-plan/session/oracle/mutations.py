@@ -432,3 +432,17 @@ EDITS.update({
     "terminal_new_names": ("let included=ends.len==0 or msg[0]!=0xffffffff", "let included=ends.len==0"),
     "terminal_new_empty": ("let included=ends.len==0 or msg[0]!=0xffffffff", "let included=msg[0]!=0xffffffff"),
 })
+
+EDITS.update({
+    "refuse_new_text": ("if use_case==1 or status==CE_WORDS", "if false or status==CE_WORDS"),
+    "refuse_new_limits": ("if status==3: return 0\n\tif use_case", "if status==3: return 3\n\tif use_case"),
+    "refuse_new_nonfinite": ("if use_case==3 and status!=0", "if use_case>=2 and status!=0"),
+    "refuse_new_wrong": ("if use_case==3 and status!=0: return 4", "if use_case==3 and status!=0: return 1"),
+    "refuse_new_stack": ("if use_case==1 or status==CE_WORDS", "if use_case==1"),
+})
+
+EDITS.update({
+    "refuse_new_prefix": ("if code!=0 and code!=3: return i+1", "if code!=0 and code!=3: return i"),
+    "refuse_new_valid": ("if status==0: return n\n\tvar pos", "if status==0: return 0\n\tvar pos"),
+    "refuse_new_clear": ("stack[0]=visited", "stack[0]=0"),
+})

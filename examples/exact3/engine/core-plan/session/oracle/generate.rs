@@ -89,6 +89,8 @@ fn main() {
     }
     let mut rng = Seed(0xa6c017aa7018);
     let mut counts = [0usize; 4];
+    let mut candidates = [0; 3];
+    let mut inspected = 0u64;
     let mut invalid = 0;
     for i in 0..1_000_000 {
         let kind = (rng.next() % 4) as usize;
@@ -109,6 +111,35 @@ fn main() {
         let got = check(&mut raw);
         assert_eq!(got, wanted, "case {i} kind {kind} capture {capture} bytes {:?}", value.to_bytes());
         counts[got as usize] += 1;
+        let row = plan.type_(ty);
+        let mut visited = 0;
+        if let (exact_plan::TypeKind::List, Value::List(items), Some(elem)) = (row.kind, &value, row.elem) {
+            if plan.list_length_violation(ty, items.len()).is_none() {
+                for item in items.iter() {
+                    visited += 1;
+                    if !item.conforms(&plan, elem) { break; }
+                }
+            }
+        }
+        let write = match check_value(&plan, ty, &value, false) {
+            Ok(()) => 0,
+            Err(ValueError::Type) => 1,
+            Err(ValueError::NonFinite) => 2,
+            Err(ValueError::StringTooLong) => 3,
+        };
+        let derive = if value.conforms(&plan, ty) { 0 } else if value.typed(&plan, ty) { 2 } else { 1 };
+        let reply = if value.conforms(&plan, ty) { 0 } else { 4 };
+        for (index, want) in [write, derive, reply].into_iter().enumerate() {
+            let mut frames = [0; 96];
+            let got = ffi::cp_session_candidate(index as u32 + 1, ty.0, &schema.rows, &schema.fields,
+                &schema.names, &mut value.to_bytes(), &mut frames).unwrap();
+            assert_eq!(got, want, "candidate {i} use {index} type {ty:?} value {value:?}");
+            if index == 2 {
+                assert_eq!(frames[0], visited, "reply {i} type {ty:?} value {value:?}");
+                inspected += u64::from(visited);
+            }
+            candidates[index] += 1;
+        }
         if i % 16 == 0 {
             let mut bad = value.to_bytes();
             match (i / 16) % 4 {
@@ -123,6 +154,7 @@ fn main() {
             invalid += 1;
         }
     }
+    println!("{} {} {} {inspected}", candidates[0], candidates[1], candidates[2]);
     let (selected, skipped, literals, expressions) = canvas_cases(&mut rng);
     let (reads, ignored) = window_cases(&mut rng);
     let (refresh, keep) = terminal_cases(&mut rng);
