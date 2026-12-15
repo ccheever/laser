@@ -44,6 +44,10 @@ def publication(code):
 
 def carried(code):
     from . import reader
+    from pathlib import Path
+    for fragment in Path('oracle/adapter/native.rs').read_text().split('// @')[1:]:
+        name,replacement=fragment.rstrip().split('\n',1)
+        code=body(code,name+'(',replacement)
     code=reader.install(code,body)
     code=columns(code)
     code=body(code,'button_policy', '''

@@ -24,6 +24,12 @@ for name, source, begin, end in [
     lines=Path('vendor/'+source+'.lsrk').read_bytes().splitlines(keepends=True)
     assert Path('integration/'+name+'.lsrk').read_bytes()==b''.join(lines[begin-1:end])
 
+# The state group also takes part of integral.lsrk. Only the private
+# helper is renamed. Check the three ranges before every combined run.
+math=Path('vendor/base/libm/integral.lsrk').read_bytes().splitlines(keepends=True)
+local=b''.join(math[:24]+math[36:40]+math[44:48]).replace(b'base_m_integral',b'ce_fields_integral')
+assert Path('integration/integral.lsrk').read_bytes()==local
+
 order=[]
 os.chdir(here.parent)
 groups=[g for g in combined.manifest() if g['group'] in ('paint','fields','engine')]

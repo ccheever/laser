@@ -1,6 +1,6 @@
 # Lead supplies types.lsrk, base text and number, schema types, common and paint_order.
 vendor/base/003/digest.lsrk
-vendor/base/libm/integral.lsrk
+integration/integral.lsrk
 vendor/base/004/codec.lsrk
 integration/whitespace.lsrk
 vendor/engine/core-plan/sites/clock.lsrk
