@@ -24,3 +24,16 @@ pub fn test_gc_proof_trace() -> bool:
 	facets no_gc, fuel
 	return gc_proof_replay(b"{encoded}")==0
 ''')
+
+world = here.parents[1]
+common = ''.join((world / (name + '.lsrk')).read_text() for name in [
+    '../vendor/game/data/text', '../vendor/game/data/digest',
+    'vendor/game/store/types', 'vendor/game/store/query/dense', 'vendor/game/store/store/allocator',
+    'dense/geometry', 'dense/twins', 'dense/digest',
+])
+games = common + source + (here/'games.lsrk').read_text()
+Path('games_driver.lsrk').write_text(games)
+Path('games_test.lsrk').write_text(games + f'''
+pub fn test_gc_proof_games() -> bool:
+	return gc_proof_games(b"{encoded}")==0
+''')
