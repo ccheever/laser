@@ -404,3 +404,19 @@ pub fn test_sc_window_bounds() -> bool:
   if sc_derive_at(pbkdf: true,hash: 256,key: b"",salt: b"",info: b"",iterations: 1,amount: 1,offset: 137438953472,edit dst:)!=99: return false
   if sc_derive_at(pbkdf: true,hash: 256,key: b"",salt: b"",info: b"",iterations: 1,amount: 33,offset: 137438953408,edit dst:)!=99: return false
   return sc_derive_at(pbkdf: false,hash: 256,key: b"",salt: b"",info: b"",iterations: 1,amount: 1,offset: 32,edit dst:)==99
+
+@export_abi
+pub fn test_sc_compact_even() -> bool:
+  facets no_gc, fuel
+  // At X=0, the smaller square root of B is even. An odd-parity
+  // interpretation of tag 05 would select the opposite valid point.
+  var words: FixedArray[u32,160]=fixed_new()
+  let w=words.as_mut_slice()
+  let _=sc_context(edit w:,n: 8,modulus: SC_P)
+  var key: FixedArray[u8,33]=fixed_new()
+  key[0]=5
+  if not sc_public(edit w:,key: key.as_slice()): return false
+  let _=sc_mont(edit w:,n: 8,d: 128,a: 112,b: 16)
+  var y: FixedArray[u8,32]=fixed_new()
+  let _=sc_store(w:,a: 128,edit dst: y.as_mut_slice())
+  return y.as_slice().eq_at(0,b"\x66\x48\x5c\x78\x0e\x2f\x83\xd7\x24\x33\xbd\x5d\x84\xa0\x6b\xb6\x54\x1c\x2a\xf3\x1d\xae\x87\x17\x28\xbf\x85\x6a\x17\x4f\x93\xf4")

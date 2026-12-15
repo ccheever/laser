@@ -3,7 +3,7 @@ import fcntl
 import os, platform, subprocess, sys, json, shlex, hashlib
 from workspace import Path, prepare, shutil, re
 
-from mutate import canonical, join, tests
+from mutate import canonical, join, suites, tests
 
 mode = sys.argv[1:] or ['full']
 if mode not in (['full'], ['bench'], ['k'], ['vectors']):
@@ -121,9 +121,12 @@ if not bench:
             old,new,selector = line.split('|')
             chosen=[v for v in vectors.split('@export_abi') if 'fn test_sc_'+selector+'(' in v]
             assert len(chosen)==1,selector
-            assert old in body,old
+            # Select the test's transitive declarations before replacing text.
+            # The segmented HMAC and vendored SHA-512 have identical padding lines.
+            part, = suites(body+'\n@export_abi'+chosen[0])
+            assert old in part,old
             m=d/'mutant.lsrk'
-            m.write_text(body.replace(old,new,1)+'\n@export_abi'+chosen[0])
+            m.write_text(part.replace(old,new,1))
             run(laser,'test',m,'--json',mutant=True)
             two['refused'].append(line)
         assert two['refused']

@@ -51,4 +51,4 @@ The crypto mutation driver splits the joined declarations by algorithm, compiles
 
 ## Scaffolding
 
-The Rust vector and comparison harnesses use 658 lines, the benchmark 14, the adapter 325 and its supplemental tests 88. The three Python drivers use 347 lines, the Node runner 15 and the supplemental K tests 406. Generated ABI bindings stay in the build directory.
+The Rust vector and comparison harnesses use 659 lines, the benchmark 14, the adapter 325 and its supplemental tests 88. The three Python drivers use 350 lines, the Node runner 15 and the supplemental K tests 422. Generated ABI bindings stay in the build directory.
