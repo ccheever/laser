@@ -13,6 +13,7 @@ Swift compiler and UIKit remain external. The Rust tests remain the oracle.
 | SeedRegistry::apply_to_source, apply_to_source | at_seed_registry_apply_to_source, at_apply_to_source | K selects hunks and owns evolving text and first diagnostic. Caller adopts the final bytes. |
 | stage_file, stage_file_with | at_stage_file | K validates path, chooses I/O, patches and publishes a changed path only after write success. |
 | stage_sources, stage_development_sources | at_stage_sources, at_stage_development_sources | Build retains the list. Each completed entry commits in order. K owns filtering, directory names, cursor and stop decisions. |
+| Invalid UTF-8 and write-zero errors from stage_file_with | at_seed_failure_text | K owns protocol diagnostics. The operating system supplies errors from primitive calls. |
 | emit_release_session_stubs, emit_release_image_stub | at_emit_release_session_stubs, at_emit_release_image_stub | K owns Swift literals and checks room before writing into the build's append window. |
 
 The benchmark rotates matched batches of Rust and K, checks the returned
@@ -82,6 +83,12 @@ credit. Submit the correct completion for the same request.
 | −1, −2 | Return the original I/O failure or the diagnostic of job[18] bytes |
 | −3, −5, −6, −7 | Cancelled, invalid frame, invalid file UTF-8 or zero write |
 
+Call `at_seed_failure_text` with −3 through −7 or the invalid-frame
+sentinel. It returns the required capacity as a negative value without
+changing a short window. On success it writes the UTF-8 message and
+returns its byte length. Other codes return zero. Status −1 carries
+the saved OS error and −2 already has its diagnostic in the patch window.
+
 Request arguments 0–3 mean input path, read window, patch window and
 target path. Terminal failure discards private state. A file already
 written remains visible, including a partial write on error, as in Rust.
@@ -96,7 +103,9 @@ with the caller.
 The K data table represents the only embedded JSON input. Every registry
 field is compared against the original crate. Registry cloning is ordinary
 value copying. The bridge reconstructs the Rust public field types and
-accepts edited values on later calls. It does not expose general-purpose
+accepts edited values on later calls. For files(), it checks that the
+K offsets already name strictly increasing file names before inserting
+the borrowed references into the Rust return type. It does not expose general-purpose
 Serde Deserialize implementations for arbitrary third-party formats.
 There is no Rust registry parser in the adapter. The Apple command, build
 and prebuilt callers remain the responsibility of their groups.
@@ -112,9 +121,9 @@ identical before-and-after pairs for portable replay. See
 
 ## Scope of the counts
 
-The five production K files total 473 lines, including a four-line table
-of byte literals. The oracle has 1,243 top-level lines of Python, Rust, K
-and JavaScript. The Rust adapter adds 348 lines. These counts exclude
+The five production K files total 485 lines, including a four-line table
+of byte literals. The oracle has 1,330 top-level lines of Python, Rust, K
+and JavaScript. The Rust adapter adds 358 lines. These counts exclude
 fixtures, manifests, generated bindings and the unchanged base 006 text
 module. Only the original Rust rows count toward coverage.
 

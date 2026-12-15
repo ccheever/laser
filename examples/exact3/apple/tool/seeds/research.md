@@ -145,3 +145,47 @@ declarations. The scratch join gives private helpers access to each
 other. No Exact3 dependency needed a local replacement. The template
 data and escaped scalar ranges are K literals. A change to the pinned
 table or the Rust Unicode tables needs a new comparison.
+
+## Update 6 ownership check
+
+[observed] The integration branch still held the hook-only version.
+Before making changes I ran the unchanged checker at 5d5ea4350's
+parent with compiler 335a4d45. The evidence committed at 5d5ea4350
+includes both simulator binaries, the original Swift ratchet and a
+second library failure in the launch fixture. The held case returned
+the generic phone refusal instead of the app-did-not-end message.
+Both unmodified and adapted executables passed the isolated launch
+test with their original timeout. The prebuilt stamp test passed in
+the full run after scratch Git initialization.
+
+[observed] The registry already lives in the K table. The adapter
+converts editable Rust fields to the ABI and converts the K offsets
+back to borrowed field references. It now checks strict order before
+each BTreeSet insertion and has no intermediate vector of file names.
+The staging adapter used to own the two stream failure messages, the
+invalid-frame message and the fallback formatting of three protocol
+errors. The K function at_seed_failure_text now emits all six. An
+undersized destination stays unmodified. No new language feature was
+needed. Shared imports already supply all four layout types and
+the stage function drives all transitions between host calls.
+
+[observed] The new build added eleven Lean approvals and no residual
+checks. The combined graph now has 7,432 approvals of 11,894 sites.
+The three native arms and Wasm each passed the additional diagnostic
+test, including exact capacity, one byte short and codes with no
+message. Calling K for the length and again for the text adds two calls
+and an output allocation on these failure paths. The timed workloads
+succeed, so they do not measure those calls. There are no floating
+point arguments. The shared source and vectors still use portable u32
+lengths. A larger frame remains outside the ABI.
+
+[observed] The new stage text changed the five sampled kmutate sites.
+All five initially survived. The tests now distinguish a final parent
+component from three dots, a request for 2^32 bytes from one byte less,
+a parent path ending in repeated separators, excessive or inconsistent
+read completions and a shortened loan on close. See the [same faults
+before and after](oracle/stage-mutations.tsv) and the [guard
+tests](oracle/state.lsrk). All five were rejected on rerun. This tests
+the buffer request arithmetic without allocating a four-gigabyte array.
+The other four production files retained their sweeps from 5d5ea4350
+after checking source bytes, reference inputs and compiler pin.

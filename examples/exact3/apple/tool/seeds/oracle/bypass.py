@@ -21,5 +21,5 @@ def bypass():
         run=subprocess.run(['./main'],cwd=folder,env=dict(env,BYPASS=name),capture_output=True,timeout=30)
         if run.returncode==0 or b'panicked' not in run.stderr: raise ValueError('missed bypass '+name)
         refused.append(name)
-    assert len(refused)==10
+    assert len(refused)==11 and "at_seed_failure_text" in refused
     return refused

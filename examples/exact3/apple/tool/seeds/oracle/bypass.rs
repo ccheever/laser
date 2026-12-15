@@ -34,8 +34,14 @@ fn main() {
     let mut paths = [source.clone()];
     stage_sources(&mut paths, &target, SeedSelection::All).unwrap();
     assert_eq!(paths[0], expected);
-    paths[0] = source;
+    paths[0] = source.clone();
     stage_development_sources(true, &mut paths, &target).unwrap();
     assert_eq!(paths[0], target.join("seeded_swift/Head.swift"));
     assert_eq!(fs::read_to_string(&paths[0]).unwrap(), all);
+    fs::write(&source, [0xff]).unwrap();
+    let invalid = fs::read_to_string(&source).unwrap_err().to_string();
+    assert_eq!(
+        stage_file(&source, &target, SeedSelection::All).unwrap_err(),
+        invalid
+    );
 }

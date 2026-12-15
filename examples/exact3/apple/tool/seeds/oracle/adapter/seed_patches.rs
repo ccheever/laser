@@ -78,6 +78,14 @@ pub fn registry() -> SeedRegistry {
         patches,
     }
 }
+fn failure_text(status: i64) -> String {
+    let mut bytes = Vec::new();
+    let n = at_seed_failure_text(status, &mut bytes).unwrap();
+    assert!(n < 0);
+    bytes.resize((-n).try_into().unwrap(), 0);
+    assert_eq!(at_seed_failure_text(status, &mut bytes).unwrap(), -n);
+    String::from_utf8(bytes).unwrap()
+}
 fn render(
     cap: usize,
     call: impl Fn(&mut [u8]) -> std::result::Result<i64, LaserError>,
@@ -86,7 +94,7 @@ fn render(
     loop {
         let n = call(&mut dst).expect("K seed call");
         if n == -(1 << 32) {
-            return Err("invalid seed frame".into());
+            return Err(failure_text(n).into());
         }
         if n < 0 {
             assert!((-n as usize) > dst.len());
@@ -110,20 +118,24 @@ impl SeedRegistry {
         let data = wire::wire(self);
         let mut slots = vec![0; self.patches.len()];
         let n = usize::try_from(at_seed_registry_files(&data, &mut slots).unwrap()).unwrap();
-        let names: Vec<_> = slots[..n]
-            .iter()
-            .map(|&offset| {
-                let name = text(&mut &data[offset as usize..]);
-                self.patches
-                    .iter()
-                    .find(|p| p.file == name)
-                    .unwrap()
-                    .file
-                    .as_str()
-            })
-            .collect();
-        assert!(names.windows(2).all(|p| p[0] < p[1]));
-        names.into_iter().collect()
+        // K has already ordered and deduplicated the file names. Reborrow
+        // from the public Rust fields and verify order before insertion.
+        let mut names = BTreeSet::new();
+        let mut previous = None;
+        for &offset in &slots[..n] {
+            let name = text(&mut &data[offset as usize..]);
+            let borrowed = self
+                .patches
+                .iter()
+                .find(|p| p.file == name)
+                .unwrap()
+                .file
+                .as_str();
+            assert!(previous.is_none_or(|p| p < borrowed));
+            previous = Some(borrowed);
+            assert!(names.insert(borrowed));
+        }
+        names
     }
     pub fn apply_to_source(
         &self,
@@ -251,9 +263,7 @@ fn stage(mode: Mode, paths: &mut [PathBuf], dir: &Path, s: SeedSelection<'_>) ->
                     .unwrap()
                     .into())
             }
-            -6 => return Err("stream did not contain valid UTF-8".into()),
-            -7 => return Err("failed to write whole buffer".into()),
-            n if n < 0 => return Err(format!("K stage refused {n}").into()),
+            n if n < 0 => return Err(failure_text(n).into()),
             _ => {}
         }
         let start = job[14] as usize;

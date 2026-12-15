@@ -1,0 +1,6 @@
+file	line	was	became	before	after	test
+stage.lsrk	15	stop-p==2 and path.eq_at(p,b"..")	false	SURVIVED	refused	test_seed_parent_component
+stage.lsrk	53	size>4294967295	false	SURVIVED	refused	test_seed_capacity_limit
+stage.lsrk	98	<	<=	SURVIVED	refused	test_seed_mkdir_separator
+stage.lsrk	148	==	!=	SURVIVED	refused	test_seed_read_completion_bounds
+stage.lsrk	189	(phase==4 or phase==5) and job[17]<=as_u64(clean.len)	true	SURVIVED	refused	test_seed_shortened_loan

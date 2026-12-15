@@ -203,3 +203,15 @@ pub fn at_stage_development_sources(development: bool, path, dir, clean: Slice[u
 	var mode: u32=3
 	if development: mode=2
 	return at_seeds_step(mode:, path:, dir:, clean:, seed: b"", only: false, done:, edit job:, edit bytes:, edit target:)
+
+// OS failures retain the host's original error. Anchor failures already
+// carry bytes. All other terminal diagnostics belong to the K protocol.
+@export_abi
+pub fn at_seed_failure_text(status: i64, edit dst: Slice[u8]) -> i64:
+	if status== -6: return at_seeds_emit(emit: true, data: b"stream did not contain valid UTF-8", edit dst:)
+	if status== -7: return at_seeds_emit(emit: true, data: b"failed to write whole buffer", edit dst:)
+	if status==at_seeds_bad: return at_seeds_emit(emit: true, data: b"invalid seed frame", edit dst:)
+	if status== -3: return at_seeds_emit(emit: true, data: b"K stage refused -3", edit dst:)
+	if status== -4: return at_seeds_emit(emit: true, data: b"K stage refused -4", edit dst:)
+	if status== -5: return at_seeds_emit(emit: true, data: b"K stage refused -5", edit dst:)
+	return 0

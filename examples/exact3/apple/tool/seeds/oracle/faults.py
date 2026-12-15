@@ -14,6 +14,7 @@ faults=[
     ('publication','job[8]=as_u64(published)','job[8]=0'),
     ('lost write','job[21]+=n','job[21]+=0'),
     ('cancel','job[4]=3','job[4]=1'),
+    ('failure text','stream did not contain valid UTF-8','stream did not contain valid UTF-9'),
     ('release stub','var seedOverride','var seedOverridden'),
 ]
 
