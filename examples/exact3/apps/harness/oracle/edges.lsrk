@@ -73,3 +73,33 @@ pub fn test_ha_segment_bounds() -> bool:
 	w.pos=0
 	if ha_table(edit b: b.as_mut_slice(),edit w:,s: b"A\x00B\x00\nC\x00",edit widths: widths.as_mut_slice(),reader: false): return false
 	return ha_blocks(tag: 65,label: b"",s: b"unclosed",edit widths: widths.as_mut_slice(),edit b: b.as_mut_slice())==0
+
+pub fn test_ha_approval_without_queue() -> bool:
+	var m: FixedArray[u32,64]=fixed_new()
+	var b: FixedArray[u8,256]=fixed_new()
+	var queue: FixedArray[u8,16]=fixed_new()
+	m[5]=1
+	if not ha_start(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),s: b"run demo"): return false
+	if m[7]!=3 or m[18]!=0: return false
+	if not ha_approve(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),edit queue: queue.as_mut_slice(),id: b"appr-3",choice: b"yes"): return false
+	return m[1]==3 and m[6]==0 and m[7]==0 and m[18]==0
+
+pub fn test_ha_entry_payloads() -> bool:
+	var m: FixedArray[u32,7]=fixed_new()
+	var b: FixedArray[u8,256]=fixed_new()
+	var w=HaWriter(pos: 0,failed: false)
+	m[0]=1
+	m[1]=2
+	if not ha_entry(edit b: b.as_mut_slice(),edit w:,m: m.as_slice(),p: 0,s: b"xyz"): return false
+	// A user message has a text block, a blank image field and no second copy.
+	let hit=base_find(s: b.as_slice().take(w.pos),needle: b"xyz",start: 0)
+	if hit<0 or as_u32(hit)+6!=w.pos: return false
+	w.pos=0
+	m[1]=3
+	m[3]=1
+	if not ha_entry(edit b: b.as_mut_slice(),edit w:,m: m.as_slice(),p: 0,s: b"xyz"): return false
+	if base_find(s: b.as_slice().take(w.pos),needle: b"ran ",start: 0)<0: return false
+	w.pos=0
+	m[1]=4
+	if not ha_entry(edit b: b.as_mut_slice(),edit w:,m: m.as_slice(),p: 0,s: b"xyz"): return false
+	return w.pos>=10 and b[w.pos-10]==11
