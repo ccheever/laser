@@ -230,3 +230,13 @@ bytes to the archive check. The replay passed all 351 tests and
 Wasm matched 2,165 observations, 192 grammar cases, 80 surface
 cases and 1,016 supplementary cases. All 28 seeded faults failed
 their designated tests. I also checked R1, R2 and R11 individually.
+
+The clean archive of b0331c011 retained all 65 expr file hashes.
+All 56 audit cases agreed with Rust. The 1.2 million mixed cases
+included 998,354 refusals. Each of the 38 direct comparisons passed
+one million inputs and detected an early return. The two substitutions
+of a Rust header were detected. One million UTF-8 comparisons passed.
+Cargo passed 167 syntax tests and one contract-validate test. The ten
+test files and the inline module matched the pinned checkout. The
+sweep rejected both sampled mutations in each of 16 files, with no
+timeouts. See oracle/mutations.tsv for the individual changes.

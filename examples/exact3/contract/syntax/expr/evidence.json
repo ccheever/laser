@@ -4,10 +4,10 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "hashes": {
-    "joined.lsrk": "4af9c6a8ce5accd2ad2e5124a979c2158d7c43c2f3b1d07126776835fbc1fe83",
-    "tests.lsrk": "475cf1b755496d78e0598292e639f4526eed354e8648f07f58da6c79a0ff167e",
+    "joined.lsrk": "c0652330227d7289376da79223759dbfbeab1d3f99d2d1b2b0909faac54973e9",
+    "tests.lsrk": "bbf3278e64e1a3528041dbc739847cef4352a9d083b40a0e3a4708a3574a0d74",
     "vectors.txt": "46d8c1fbc5046ef8a44a8c484629313b1c865624d92fee5c8b406c8703f58261",
-    "grammar.out": "406d33424b991d3ed3d27d26669ad870a6569c889e55bcb835d9497ef52aa830",
+    "grammar.out": "391d5e4ae703cc646ad6ca3ea1ae445d94247b93904f1877067aeeac9c136b41",
     "surface.out": "acf0c6350698bf3778b6881803c2bca3235cbccc1123a4224859317c86578f33",
     "seeded.out": "2ff4a38795a9b51eaf4905ac722d9609c3255d5a98f23035d1d9a14e930e2800"
   },
@@ -26,9 +26,9 @@
         "laser build joined.lsrk --release --lean --target=native64 --emit-abi \"abi\" --static-lib \"libjoined.a\"",
         "laser build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_lex --wasm-export laser_cs_ex_look --wasm-export laser_cs_ex_parse --wasm-export laser_cs_ex_expand --wasm-export laser_cs_ex_next --wasm-export laser_cs_p_canonical_html_tag --wasm-export laser_cs_ex_bound"
       ],
-      "approved": 3648,
-      "sites": 5575,
-      "residual": 1927
+      "approved": 3818,
+      "sites": 5783,
+      "residual": 1965
     },
     "2": {
       "commands": [
@@ -40,15 +40,21 @@
         "node oracle/wasm.js",
         "python3 oracle/mutate.py"
       ],
-      "tests": 329,
+      "tests": 351,
       "lookahead_inputs": 75,
       "unique_streams": 55,
       "wasm_observations": 2165,
       "wasm_extra": 1016,
-      "grammar": 171,
+      "grammar": 192,
       "surface": 80,
-      "private_tests": 23,
+      "private_tests": 24,
       "batched_faults": [
+        "R1 nullish right precedence refused by ast_180",
+        "R2 logical precedence refused by ast_181",
+        "R11 percent before list close refused by ast_186",
+        "nullish completion refused by ast_172",
+        "unary completion refused by ast_189",
+        "bare style name refused by style_shorthand",
         "ternary completion refused by ast_152",
         "percent column adjacency refused by ast_158",
         "fragment holes refused by ast_155",
@@ -85,9 +91,9 @@
         "contract-syntax": 167,
         "contract-validate": 1
       },
-      "audit_regressions": 30,
+      "audit_regressions": 56,
       "mixed_inputs": 1200000,
-      "mixed_refusals": 952416,
+      "mixed_refusals": 998354,
       "generated_per_entry": {
         "apply_optional_suffix": 1000000,
         "apply_physical_unit": 1000000,
@@ -128,6 +134,10 @@
         "view_rest_let": 1000000,
         "wrap_for_empty": 1000000
       },
+      "rust_header_bypasses": [
+        "parse_view_let_header",
+        "view_rest_let"
+      ],
       "skipped_calls_detected": 38,
       "byte_inputs": 1000000
     }

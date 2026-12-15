@@ -74,6 +74,21 @@ checks explicit assignments. The native audit compares both argument
 orders, strings, templates, repeated names and public view parsing.
 The bare style fault must fail style_shorthand.
 
+### Second audit verification
+
+The clean archive of b0331c011 passed on Linux x86-64 with compiler
+9d7587d8 and Rust 1.100.1. All 65 files under expr kept their hashes.
+The native and Wasm builds also passed without RUST_TREE. The shared
+base files matched 006 without replacements. macOS arm64 was unavailable.
+
+The replay passed 351/351. All 28 targeted faults and all 32 sampled
+mutations across 16 files were rejected with zero timeouts. The 56
+directed comparisons, 1,200,000 mixed cases including 998,354 refusals,
+38 million direct calls and one million UTF-8 cases matched Rust.
+All 38 early returns and both Rust header substitutions were detected.
+Cargo passed 167 syntax tests and one contract-validate test. The two
+reopened rows returned to rung 3 following these checks.
+
 ## First audit of f871cbfb9
 
 The original verdict was REFUTED. Before changing the parser, I ran
