@@ -85,7 +85,7 @@ Needs only the shared types. The scanner owns this work. Lead. Span coordinates,
 
 Pass a TypeExpr root ID and packed rows (type, variant, cell start,
 cell end), u64 cells, range pairs, edges and UTF-8 bytes to
-\`cs_type_expr_fmt\`. Each child precedes its parent. Field types
+`cs_type_expr_fmt`. Each child precedes its parent. Field types
 distinguish byte and edge range IDs. Action's first cell is CS_NONE
 for a bare action, otherwise a range ID. A span ID occupies the last
 cell and has no effect on spelling. The printer loans two stack words
