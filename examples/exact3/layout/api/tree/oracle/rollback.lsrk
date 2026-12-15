@@ -109,3 +109,34 @@ pub fn test_la_tree_refuse_before_publish() -> bool:
 	if la_simple_tree_begin_turn(edit m: m.as_mut_slice()): return false
 	if not la_layout_tree_retire_slot(edit m: m.as_mut_slice(), edit h: h.as_mut_slice()): return false
 	return h[1]!=0 and not la_layout_tree_retire_slot(edit m: m.as_mut_slice(), edit h: h.as_mut_slice())
+
+fn la_tree_fixture_undo(edit m: Slice[u64], edit h: Slice[u64], edit c: Slice[u64], edit dst: Slice[u8], units: u32, edit seen: Slice[u32]) -> u32:
+	facets fuel
+	let _=la_simple_tree_new(edit m:, edit h:, identity: 7)
+	let s=la_box_style_default()
+	var v=s
+	v.writing=LaWriting(mode: 3, direction: 0)
+	let root=la_simple_tree_insert(edit m:, edit h:, parent: la_tree_none(), style: s, edit crossed: c, local: false)
+	let moved=la_simple_tree_insert(edit m:, edit h:, parent: root, style: v, edit crossed: c, local: false)
+	let middle=la_simple_tree_insert(edit m:, edit h:, parent: root, style: s, edit crossed: c, local: false)
+	let last=la_simple_tree_insert(edit m:, edit h:, parent: root, style: v, edit crossed: c, local: false)
+	if not last.present: return 1
+	let before=la_tree_fixture_dump(m:, h:, edit dst:)
+	if not la_simple_tree_reparent(edit m:, edit h:, key: moved.node, parent: middle.node, index: 0, edit crossed: c, local: true): return 2
+	seen[0]=as_u32(la_tree_bit(la_tree_fixture_dump(m:, h:, edit dst:)!=before))
+	var w=la_tree_idle()
+	for i in 0..<2:
+		if la_simple_tree_undo_reparent(edit m:, edit h:, key: moved.node, former: root, index: 0, edit walk: w)!=1-i: return 3
+		if not la_tree_fixture_drain(edit m:, edit h:, edit w:, edit c:, units:): return 4
+	seen[1]=as_u32(la_tree_bit(la_tree_fixture_dump(m:, h:, edit dst:)==before))
+	seen[2]=as_u32(la_tree_bit(la_layout_tree_check_subtree(m:, h:, node: root.node)!=0))
+	let span=la_layout_tree_children(m:, node: root.node)
+	if span.count!=3: return 5
+	for i in 0..<3:
+		let k=la_tree_unpack(h[span.start+i])
+		seen[3+i*2]=k.index
+		seen[4+i*2]=as_u32(la_tree_bit(la_layout_tree_check_subtree(m:, h:, node: k)!=0))
+	let _=la_simple_tree_set_style(edit m:, edit h:, key: moved.node, style: s, edit crossed: c, local: false)
+	if la_tree_next(m:, h:, r: la_tree_row(root.node.index), start: 0)!=2: return 6
+	if la_layout_tree_check_subtree(m:, h:, node: root.node)!=1: return 7
+	return 0

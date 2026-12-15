@@ -40,3 +40,32 @@ def trace(line):
     for i,x in enumerate(line.split()[1:]):
         s+=f"\tif seen[{i}]!={x}: return {i+10}\n"
     return s+"\treturn 0\n"
+
+def lengths(line,i):
+    kind,*vals=line.split()
+    s=f"pub fn test_la_tree_length_{i}() -> bool:\n"
+    if kind=="length":
+        tag,w,has,b,px,f,lo,hi,exp,answer=vals
+        s+=f"\tlet p=LaAuthoredPercentage(coeff_lo: {lo}, coeff_hi: {hi}, exponent: {exp})\n"
+        s+=f"\treturn la_tree_fixture_length(tag: {tag}, word: {w}, definite: {str(has=='1').lower()}, basis: {b}, px: {px}, fraction: {f}, p:)=={answer}\n"
+    else:
+        mode,*words=vals
+        for j,word in enumerate(words):
+            s+=f"\tif la_tree_fixture_edge(i: {j}, signed: {str(mode=='1').lower()}, invalid: {str(word=='nan').lower()})!={4294967297 if word=='nan' else word}: return false\n"
+        s+="\treturn true\n"
+    return s
+
+def undo(line):
+    _,units,*values=line.split()
+    s=f"""pub fn test_la_tree_undo_{units}() -> u32:
+	var m: FixedArray[u64, 512]=fixed_new()
+	var h: FixedArray[u64, 2048]=fixed_new()
+	var c: FixedArray[u64, 64]=fixed_new()
+	var dst: FixedArray[u8, 4096]=fixed_new()
+	var seen: FixedArray[u32, 9]=fixed_new()
+	let err=la_tree_fixture_undo(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit c: c.as_mut_slice(), edit dst: dst.as_mut_slice(), units: {units}, edit seen: seen.as_mut_slice())
+	if err!=0: return err
+"""
+    for i,x in enumerate(values):
+        s+=f"\tif seen[{i}]!={x}: return {i+10}\n"
+    return s+"\treturn 0\n"

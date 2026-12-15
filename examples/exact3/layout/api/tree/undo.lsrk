@@ -208,3 +208,29 @@ fn la_tree_discard_removed(edit h: Slice[u64], edit saved: LaRemovedNode) -> boo
 	let _=la_tree_drop(edit h:, id: r)
 	saved.row=0
 	return true
+
+// Failure is LA_TREE_NONE. Children are returned in source order. No
+// rollback payload is needed by this non-capturing operation.
+fn la_simple_tree_remove_one_local(edit m: Slice[u64], edit h: Slice[u64], key: LaNodeKey, edit crossed: Slice[u64], edit removed: Slice[u64], edit children: Slice[u64]) -> u32:
+	facets fuel
+	if not la_tree_writable(m:, key:) or not la_tree_room(m:, crossed:, local: true): return LA_TREE_NONE
+	if key.generation==0x7fffffff or (m[6]!=0 and m[7]>=as_u64(removed.len)): return LA_TREE_NONE
+	let r=la_tree_row(key.index)
+	let n=as_u32(m[r+18])
+	if n>children.len: return LA_TREE_NONE
+	let _=la_tree_detach(edit m:, edit h:, key:, edit crossed:, local: true)
+	let base=as_u32(m[r+17])
+	for i in 0..<n:
+		children[i]=h[base+i]
+		let child=la_tree_child(h:, base:, i:)
+		m[child+2]=0
+		m[child+3]=m[0]
+	let _=la_tree_drop_fields(edit h:, m:, r:)
+	let _=la_tree_drop(edit h:, id: base)
+	m[r]=m[r]+1
+	m[r+1]=0
+	m[r+2]=m[2]
+	m[2]=as_u64(key.index+1)
+	let _=la_tree_journal(edit m:, edit removed:, key:)
+	m[3]=m[3]+%1
+	return n

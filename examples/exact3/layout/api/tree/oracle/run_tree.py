@@ -37,13 +37,27 @@ def sources():
     return "\n".join(f.read_text() for f in files+[here/p for p in Path("SOURCES").read_text().split()])
 
 def vectors():
-    run("rustc",*flags(),here/"oracle/answers.rs","-o",out/"answers",cwd=rust)
+    args=flags()
+    run("rustc",*args,here/"oracle/answers.rs","-o",out/"answers",cwd=rust)
     raw=run("./answers")
+    stock=(rust/"layout/api/src/style/tests.rs").read_text()
+    part=stock[stock.index("fn authored_lengths_"):stock.index("fn whole_tree_state_")]
+    (out/"lengths.rs").write_text(Path("oracle/lengths.rs").read_text()+part.replace("#[test]",""))
+    run("rustc",*args,out/"lengths.rs","-o",out/"lengths",cwd=rust)
+    raw+=run("./lengths")
     (out/"answers.txt").write_text(raw)
     if "record" in sys.argv: Path("oracle/answers.txt").write_text(raw)
     assert raw==Path("oracle/answers.txt").read_text()
     tests=[]
     for i,line in enumerate(raw.splitlines()):
+        if line.startswith(("length","edges")):
+            from fixtures import lengths
+            tests.append(lengths(line,i))
+            continue
+        if line.startswith("undo"):
+            from fixtures import undo
+            tests.append(undo(line))
+            continue
         if line.startswith("tree"):
             from fixtures import trace
             tests.append(trace(line))
@@ -92,7 +106,7 @@ def check():
         run("rustc",*flags(),here/"oracle/bench.rs",f"-Lnative={out}","-lstatic=tree","-o",out/"bench",cwd=rust)
         print(run("./bench"))
         return
-    replay=src+"\n"+Path("oracle/trace.lsrk").read_text()+"\n"+Path("oracle/rollback.lsrk").read_text()+"\n"+Path("oracle/children.lsrk").read_text()+"\n"+vectors()
+    replay=src+"\n"+Path("oracle/lengths.lsrk").read_text()+"\n"+Path("oracle/trace.lsrk").read_text()+"\n"+Path("oracle/rollback.lsrk").read_text()+"\n"+Path("oracle/children.lsrk").read_text()+"\n"+vectors()
     (out/"replay.lsrk").write_text(replay)
     r=json.loads(run(laser,"test","replay.lsrk","--json"))
     assert r["ok"] and r["passed"]==replay.count("pub fn test_la_") and len(r["arms"])==3
