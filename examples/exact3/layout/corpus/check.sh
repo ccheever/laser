@@ -16,7 +16,7 @@ if [[ $# != 0 ]]; then exec python3 -B oracle/check.py "$@"; fi
 status=0
 python3 -B oracle/check.py || status=$?
 if [[ $status == 0 || $status == 3 ]]; then
-    python3 -B oracle/observer.py || status=1
+    python3 -B oracle/observer.py || status=$?
 fi
-python3 -B oracle/aggregate.py || status=1
+LC_LEAD_STATUS="$status" python3 -B oracle/aggregate.py || status=1
 exit "$status"

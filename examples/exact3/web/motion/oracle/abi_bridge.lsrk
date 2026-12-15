@@ -1,7 +1,7 @@
 // Test transport between two Wasm memories. Suspend at wm_call with
 // the translated request. The runner invokes the real K session once,
 // then reenters with its actual result length and words in the same loan.
-fn wm_call(edit s: Slice[u64],a: Slice[u64],text: Slice[u8],edit b: Slice[u64]) -> u32:
+fn wm_call(edit s: Slice[u64],a: Slice[u64],text: Slice[u8],edit b: Slice[u64], edit edges: Slice[f64]) -> u32:
 	if s[0]==2: return as_u32(s[2])
 	s[0]=1
 	s[3]=as_u64(text.len)

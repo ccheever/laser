@@ -1,12 +1,12 @@
 // The failure link and the page envelope use the same error format.
 // For a rejected page the reader already projected data and charged it.
-fn fetch_envelope(body, source, name, path: Slice[u8], graphql: bool, maximum: u32, edit message: Arena[u8], edit code: Arena[u8], edit dst: Arena[u8]) -> bool:
+fn fetch_envelope(body, source, name, path: Slice[u8], graphql: bool, maximum, pool_limit: u32, edit message: Arena[u8], edit code: Arena[u8], edit dst: Arena[u8]) -> bool:
 	if maximum!=0:
 		if not dst.push(1) or not jv_prefix(edit dst:, source:): return false
 		if not jv_append(edit buf: dst, s: b"list exceeds the declared maximum "): return false
 		return jv_uint(edit buf: dst, x: as_u64(maximum))
 	var t: Arena[JvNode]=arena_new(0)
-	var pool: Arena[u8]=arena_new(0)
+	var pool: Arena[u8]=arena_new(pool_limit)
 	var c=JvCursor(native: true, at: 0, back: 0)
 	let e=jv_parse(s: body, edit t:, edit pool:, edit c:)
 	if e==JV_END: return false
@@ -37,7 +37,7 @@ pub fn fetch_failure(spec, name, source, path, body: Slice[u8], ty: u32, graphql
 	if page:
 		var message: Arena[u8]=arena_new(0)
 		var code: Arena[u8]=arena_new(0)
-		if not fetch_envelope(body:, source:, name:, path:, graphql:, maximum:, edit message:, edit code:, edit dst: buf): return 0
+		if not fetch_envelope(body:, source:, name:, path:, graphql:, maximum:, pool_limit: 0, edit message:, edit code:, edit dst: buf): return 0
 	else:
 		let mode=b"graphql"
 		var count: u32=0
@@ -54,6 +54,8 @@ pub fn fetch_failure(spec, name, source, path, body: Slice[u8], ty: u32, graphql
 // the byte arena carries js/value's own diagnostic instead of field names.
 @export_abi
 pub fn fetch_plan(spec: Slice[u8], root, start, offset: u32, edit w: Slice[u32], edit b: Slice[u8], edit info: Slice[u32]) -> u32:
+	// Handles 0 and 1 are reserved for refusal and a plan diagnostic.
+	if info.len<3 or start<2 or start>w.len or offset>b.len: return 0
 	var types: Arena[JvType]=arena_new(0)
 	var fields: Arena[JvField]=arena_new(0)
 	if not jv_types(ordered: false, s: spec, edit types:, edit fields:): return 0

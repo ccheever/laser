@@ -1,0 +1,177 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "groups": {
+    "core": {
+      "exit": 0,
+      "evidence_sha256": "f307e62d3a3a6b3277e07404a49a93d61daa11cd490071d939a5272d27281356"
+    },
+    "workers": {
+      "exit": 0,
+      "evidence_sha256": "67dc01081b078cd435fb3968cfbfd5052f64259e1dc17f31e98d75cf37b2db42"
+    },
+    "access": "not landed",
+    "admission": "not landed",
+    "adapter": "not landed",
+    "objects": "not landed",
+    "commands": "not landed",
+    "windows": "not landed",
+    "clock": "not landed",
+    "present": "not landed",
+    "queue": "not landed",
+    "walk": "not landed",
+    "corpus": "not landed",
+    "processor": "not landed",
+    "readings": "not landed"
+  },
+  "coverage": {
+    "by_rung": {
+      "2": {
+        "files": 12,
+        "lines": 2583
+      },
+      "0": {
+        "files": 108,
+        "lines": 45438
+      }
+    },
+    "by_status": {
+      "complete": {
+        "files": 7,
+        "lines": 1323
+      },
+      "replayed": {
+        "files": 3,
+        "lines": 591
+      },
+      "partial": {
+        "files": 2,
+        "lines": 669
+      },
+      "untouched": {
+        "files": 2,
+        "lines": 1341
+      },
+      "not landed": {
+        "files": 106,
+        "lines": 44097
+      }
+    }
+  },
+  "joined": {
+    "order": [
+      "core",
+      "workers"
+    ],
+    "sources": [
+      "core/convert.lsrk",
+      "core/timing.lsrk",
+      "core/slots.lsrk",
+      "core/profile.lsrk",
+      "workers/thread_join.lsrk",
+      "workers/kept.lsrk",
+      "workers/cache.lsrk",
+      "workers/messages.lsrk",
+      "workers/warm.lsrk",
+      "workers/pipelines.lsrk"
+    ],
+    "providers": [
+      "base/006/radix",
+      "device/gd_has",
+      "manifest/space",
+      "manifest/hash"
+    ],
+    "schema": {
+      "records": 64,
+      "fields": 407,
+      "passed": 64,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    "approved": 795,
+    "sites": 940,
+    "sha256": "f72b24debbc49b9d6bd36592fa4bb3ad35bf3089124649bbb5975a235249885d",
+    "archive_tests": {
+      "threads": 12,
+      "android": {
+        "target": "aarch64-linux-android",
+        "executed": false,
+        "adapters": [
+          "kept",
+          "thread_join",
+          "cache"
+        ],
+        "interfaces": [
+          "exact-gpu-vulkan",
+          "exact-game-android --lib",
+          "exact-game-android-surface-ffi --tests"
+        ]
+      }
+    }
+  },
+  "commands": [
+    {
+      "directory": ".",
+      "command": "python3 oracle/check.py check",
+      "exit": 0
+    },
+    {
+      "directory": "workers",
+      "command": "./check.sh",
+      "exit": 0
+    },
+    {
+      "directory": ".",
+      "command": "$LASER test $JOIN/consumer.lsrk --json",
+      "exit": 0
+    },
+    {
+      "directory": "$JOIN",
+      "command": "$LASER build $JOIN/consumer.lsrk --target=native64 --release --lean",
+      "exit": 0
+    },
+    {
+      "directory": ".",
+      "command": "$LASER build $JOIN/vulkan.lsrk --lean --release --emit-abi $JOIN/abi --static-lib $JOIN/libvulkan.a",
+      "exit": 0
+    },
+    {
+      "directory": ".",
+      "command": "rustc --edition=2024 --crate-type=rlib --crate-name worker_bridge $JOIN/abi/vulkan.rs -L native=$JOIN -lstatic=vulkan -o $JOIN/libworker_bridge.rlib",
+      "exit": 0
+    },
+    {
+      "directory": ".",
+      "command": "rustc --edition=2024 --test $CARGO_TARGET_DIR/vulkan_workers/overlay/src/lib.rs --cfg feature=\"surface-tests\" --extern worker_bridge=$JOIN/libworker_bridge.rlib -o $JOIN/archive-tests",
+      "exit": 0
+    },
+    {
+      "directory": ".",
+      "command": "$JOIN/archive-tests --test-threads=1",
+      "exit": 0
+    },
+    {
+      "directory": ".",
+      "command": "rustc --target aarch64-linux-android --edition=2024 --crate-type=rlib --crate-name worker_bridge --emit=metadata $JOIN/abi/vulkan.rs -o $JOIN/libworker_bridge.rmeta",
+      "exit": 0
+    },
+    {
+      "directory": ".",
+      "command": "cargo check --offline --locked --target aarch64-linux-android --manifest-path $CARGO_TARGET_DIR/vulkan_core/overlay/gpu/Cargo.toml -p exact-gpu-vulkan --features frame-pacing,runtime-creation,borrowed-presentation",
+      "exit": 0
+    },
+    {
+      "directory": ".",
+      "command": "cargo check --offline --locked --target aarch64-linux-android --manifest-path $CARGO_TARGET_DIR/vulkan_core/overlay/game/Cargo.toml -p exact-game-android --lib",
+      "exit": 0
+    },
+    {
+      "directory": ".",
+      "command": "cargo check --offline --locked --target aarch64-linux-android --manifest-path $CARGO_TARGET_DIR/vulkan_core/overlay/game/Cargo.toml -p exact-game-android-surface-ffi --tests",
+      "exit": 0
+    }
+  ]
+}

@@ -134,5 +134,25 @@
   [
     "return 32",
     "return 16"
+  ],
+  [
+    "checked: false",
+    "checked: true"
+  ],
+  [
+    "checked: true",
+    "checked: false"
+  ],
+  [
+    "goal-%at",
+    "goal+%at"
+  ],
+  [
+    "target+%",
+    "target-%"
+  ],
+  [
+    "at+%step",
+    "at-%step"
   ]
 ]

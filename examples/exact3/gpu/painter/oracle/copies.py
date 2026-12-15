@@ -24,7 +24,7 @@ def check(s,r,target,run,test,e,laser):
         "-L",s,"-lstatic=copy_plan","-o",s/"libgp_copy.rlib")
     harness=Path("oracle/copy_replay.lsrk").read_text()
     test(src+harness+"\n".join(cases),"copy_test")
-    seeds=[("return op+6","return op+5",0),("pieces[end+3]=width","pieces[end+3]=0",1),
+    seeds=[("gp_COPY_LIMIT: u64=4096","gp_COPY_LIMIT: u64=4095",29),("return op+6","return op+5",0),("pieces[end+3]=width","pieces[end+3]=0",1),
            ("i: right,tile:)<gp_square","i: right,tile:)<=gp_square",1),
            ("if scratch:","if false and scratch:",6),("if split and","if false and split and",3),
            ("s[2]>gp_PIXEL_LIMIT","s[2]>gp_PIXEL_LIMIT+1",11),

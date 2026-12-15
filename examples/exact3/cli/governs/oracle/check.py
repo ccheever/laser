@@ -1,5 +1,7 @@
 from record_inputs import fixtures
 from replay import replay
+from mutate import mutations
+from integrate import integrated
 import os, platform, sys, json, subprocess, pathlib, re
 from pathlib import Path
 root = Path(os.environ["LANE_ROOT"])
@@ -23,6 +25,8 @@ def lit(x):
 
 def harvest(bench):
     (s/"record_inputs.rs").write_text(fixtures(rust))
+    discovery=(rust/"cli/governs/src/discover.rs").read_text().split("let dir = scratch(")[1].split(");\n        let targets")[0]
+    (s/"discovery_inputs.rs").write_text(discovery)
     raw=run("cargo","build","--release","--offline","--locked","--message-format=json","-p","exact-governs",cwd=rust)
     libs={}
     for row in map(json.loads,raw.splitlines()):
@@ -30,7 +34,7 @@ def harvest(bench):
             libs[row['target']['name']]=row['filenames'][0]
     flags=["--edition=2021","-O","-Cpanic=abort","-Clto=thin","-L",s/"target/release/deps"]
     for path in sorted(set(Path(x).parent for x in libs.values())): flags.extend(["-L",path])
-    for name in ['serde_json','exact_governs']:
+    for name in ['serde_json','exact_governs','exact_op']:
         flags.extend(['--extern',name+'='+libs[name]])
     if bench: flags.extend(["--cfg","bench","-L",s,"-lstatic=gv"])
     run("rustc",Path("oracle/harvest.rs").resolve(),*flags,"-o",s/"oracle",cwd=rust)
@@ -94,18 +98,20 @@ def main():
     k=s/"all.lsrk"
     k.write_text(joined)
     run(laser,"build",k,"--release","--lean","--emit-abi",s/"abi","--static-lib",s/"liball.a")
+    build=json.loads(run(laser,"build",k,"--release","--lean","--target=wasm32","-o",s/"all.wasm","--json"))
+    e["wasm"]=json.loads(run("node","oracle/wasm.mjs"))
+    e["wasm"]["bytes"]=build["wasm_bytes"]
+    print(e["wasm"],flush=True)
     test.write_text(joined+replay(rows))
     v=json.loads(run(laser,"verify",k,"--lean","--json"))
     assert v["ok"] and v["lean_certify_ok"]
     e["rung1"]["joined"]=dict(approved=v["lean_approved_sites"],residual=v["lean_total_sites"]-v["lean_approved_sites"])
     e["rung2"]["joined"]=json.loads(run(laser,"test",test,"--json"))
-    for row in Path("oracle/mutations.tsv").read_text().splitlines():
-        name,old,new=row.split("\t")
-        file=Path(name+".lsrk").read_text()
-        assert old in file,old
-        test.write_text(joined.replace(file,file.replace(old,new,1))+replay(rows))
-        result=run(laser,"test",test,"--json",reject=True)
-        assert json.loads(result)["failed"]>0,result
-        e["rung2"]["mutations"].append([name,old,new])
+    passed=integrated(s,rust,e)
+    edits=mutations(s,joined,laser)
+    e["rung2"]["mutations"].extend(edits)
+    e["commands"].append(dict(cmd="$LASER build mutant{i}.lsrk --release --lean --target=wasm32 -o mutant{i}.wasm --json && node oracle/wasm.mjs mutant{i}.wasm",count=len(edits),expected=[0,1],refused=sum(m[-1]!=None for m in edits)))
     Path("evidence.json").write_text(json.dumps(e,indent=2)+"\n")
+    if any(m[-1] is None for m in edits): sys.exit("mutation survived")
+    if not passed: sys.exit("integration failed, see oracle/failures")
 if __name__=="__main__": main()

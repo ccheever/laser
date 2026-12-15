@@ -1,0 +1,24 @@
+{
+  "workload": "lane-cold",
+  "pairs": 15,
+  "k_change_percent": [
+    -26.09,
+    24.86,
+    30.98
+  ],
+  "rust_control_change_percent": [
+    -4.55,
+    -0.59,
+    38.01
+  ],
+  "rust_rss_bytes": [
+    4046848,
+    4046848,
+    4014080
+  ],
+  "k_rss_bytes": [
+    4128768,
+    4145152,
+    4112384
+  ]
+}

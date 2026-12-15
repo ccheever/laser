@@ -1,0 +1,126 @@
+// One retained path. A frame holds level, child or part count and
+// next offset in visitation order. At most 33 levels are valid.
+// Results are 0 end, 1 request root, 2 request child, 3 yield part,
+// 4 release the last page, 5 reject the level, 6 found moving file.
+@export_abi
+pub fn sw_tree_walk(edit c: Slice[u32], edit path: Slice[u32], level, count, start: u32, reverse, pages, moving: bool) -> u32:
+	if c.len!=4 or path.len<99: return SW_NONE
+	if c[0]==0:
+		c[0]=1
+		return 1
+	let depth=c[1]
+	if depth>33: return SW_NONE
+	if c[0]==1:
+		if moving: return 6
+		if depth==33 or level>32: return 5
+		if c[3]!=SW_NONE and level!=c[3]: return 5
+		if depth>0 and path[3*depth-3]!=level+1: return 5
+		let at=3*depth
+		path[at]=level
+		path[at+1]=count
+		path[at+2]=start
+		if pages and level==0: path[at+2]=count
+		c[1]+=1
+		c[0]=2
+	if c[1]==0: return 0
+	let pos=3*(c[1]-1)
+	let n=path[pos+1]
+	let next=path[pos+2]
+	if next>=n:
+		c[1]-=1
+		return 4
+	path[pos+2]+=1
+	c[2]=next
+	if reverse: c[2]=n-1-next
+	if path[pos]==0: return 3
+	c[3]=path[pos]-1
+	c[0]=1
+	return 2
+
+// A checked point lookup can issue extra reads only for the ScanLeaves
+// seed. Its selected child is already the predecessor of the key.
+@export_abi
+pub fn sw_tree_lookup(edit c: Slice[u32], level, below: u32, scan: bool) -> u32:
+	if c.len!=4 or level>32: return SW_NONE
+	if below==0: return 0
+	if level==0:
+		c[0]=below-1
+		return 1
+	c[1]=level-1
+	if scan and c[2]<below-1:
+		c[0]=c[2]
+		c[2]+=1
+		return 2
+	c[0]=below-1
+	c[2]=0
+	return 3
+
+@export_abi
+pub fn sw_tree_inclusive(inner, reverse, included: bool) -> bool:
+	if reverse: return included
+	return inner or not included
+
+@export_abi
+pub fn sw_tree_before(inner, boundary: bool) -> bool:
+	return inner or not boundary
+
+// Sorted requests are partitioned by a child fence or a leaf interval.
+// K requests binary searches, then yields a half-open range. State is
+// phase, next request, page index, low and high. Op 1 asks how many
+// page endpoints lie before the next key. Ops 2,3 ask the count of
+// request keys below the next fence or current start. Op 4 asks the
+// count through the leaf's last key. Op 5 visits a nonempty interval.
+@export_abi
+pub fn sw_tree_group(edit c: Slice[u32], inner: bool, entries, keys, result: u32) -> u32:
+	if c.len!=5: return SW_NONE
+	var answer=result
+	if c[0]==1:
+		if answer>entries: return SW_NONE
+		c[2]=answer
+		if not inner:
+			if answer==entries: return 0
+			c[0]=3
+			return 3
+		if answer!=entries:
+			c[0]=2
+			return 2
+		c[0]=2
+		answer=keys-c[1]
+	if c[0]==3:
+		if answer>keys-c[1]: return SW_NONE
+		c[1]+=answer
+		c[0]=4
+		return 4
+	if c[0]==2 or c[0]==4:
+		if answer>keys-c[1]: return SW_NONE
+		c[3]=c[1]
+		c[1]+=answer
+		c[4]=c[1]
+		c[0]=0
+		if inner and c[2]==0:
+			if answer==0: return SW_NONE
+		else:
+			if inner: c[2]-=1
+			if answer!=0: return 5
+	if c[1]>=keys: return 0
+	c[0]=1
+	return 1
+
+@export_abi
+pub fn sw_tree_push(i, count, level: u32) -> u32:
+	if i>=count or level==0: return SW_NONE
+	return count-i-1
+
+@export_abi
+pub fn sw_tree_matches(sum, expected: u32) -> bool:
+	return sum==expected
+
+@export_abi
+pub fn sw_tree_resident(base, word, cap, width, keys: u64) -> u64:
+	return base+2*word+cap*%width+keys
+
+@export_abi
+pub fn sw_tree_visit_file(moving: u64, file: u32) -> u32:
+	if moving==SW_LIMIT: return 0
+	if as_u64(file)==moving: return 1
+	return 2

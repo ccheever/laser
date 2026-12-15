@@ -283,3 +283,57 @@ fn callback_drains(plan: &Plan) {
         read_rows(trace, 10, s.journal().iter().map(|l| (l.as_str(), &[][..])));
     }
 }
+
+fn command_batches() {
+    let source = "component App\n  state a = true\n  action dismiss\n    close()\n  view\n    text \"commands\"\n";
+    let p = contract::compile(source).unwrap();
+    let trace = "command_batches";
+    let mut s = launch(trace, &p, 0., true).unwrap();
+    let inspect = |s: &Session| {
+        read_rows(trace, 13, s.commands().iter().map(|(n, v)| (n.as_str(), v.as_slice())));
+    };
+    for rows in [
+        vec![("run", 1.), ("run!", 2.), ("", 3.)],
+        vec![("run", 4.), ("水", 5.), ("run", 6.)],
+        vec![],
+    ] {
+        let mut names = String::new();
+        let mut batch = Vec::new();
+        let mut prior = Vec::new();
+        for (name, value) in rows {
+            names.push_str(name);
+            batch.push((name.len() as u64) << 32 | 1);
+            let number = Value::Number(value);
+            batch.push(value.to_bits());
+            prior.push((name.to_owned(), vec![number]));
+        }
+        s.restore_commands(prior);
+        record(trace, 47, &names, &batch, &[0], 0, &[]);
+        inspect(&s);
+    }
+    s.action(ActionsId(0), &[]).unwrap();
+    record(trace, 47, "close", &[5 << 32], &[1], 0, &[]);
+    inspect(&s);
+    for (mode, key) in [(1, "ru"), (1, "run"), (2, ""), (1, ""), (0, ""), (0, "")] {
+        let prior = s.commands().to_vec();
+        let mut answers = vec![];
+        let picked = match mode {
+            0 => s.drain_commands(),
+            1 => s.drain_named_commands(key).into_iter().map(|v| (key.to_owned(), v)).collect(),
+            _ => s.drain_command_overloads(|name, _| {
+                let yes = name == "水" || name == "close";
+                answers.push(yes as u64);
+                yes
+            }),
+        };
+        let mut order = vec![picked.len() as u64];
+        for row in picked.iter().chain(s.commands()) {
+            let at = prior.iter().position(|v| v == row).unwrap();
+            assert!(!order[1..].contains(&(at as u64)));
+            order.push(at as u64);
+        }
+        record(trace, 48, key, &answers, &[mode], 0, &order);
+        read_rows(trace, 14, picked.iter().map(|(n, v)| (n.as_str(), v.as_slice())));
+        inspect(&s);
+    }
+}

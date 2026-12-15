@@ -45,7 +45,7 @@ fn project(v: u32, spec: &str) -> Key {
 }
 
 pub struct Decoder {
-    words: [u32; 20],
+    words: [u32; 23],
     paste: Vec<u8>,
 }
 impl Default for Decoder {
@@ -56,25 +56,26 @@ impl Default for Decoder {
 impl Decoder {
     pub fn new() -> Self {
         Self {
-            words: [0; 20],
+            words: [0; 23],
             paste: Vec::new(),
         }
     }
     pub fn set_expect_cursor_pos(&mut self, expect: bool) {
-        self.words[3] = expect.into();
+        assert!(crate::k::term_keys_set_expect(&mut self.words, expect).unwrap());
     }
     pub fn has_pending_escape(&self) -> bool {
-        self.words[0] != 0
+        crate::k::term_keys_pending(&self.words).unwrap()
     }
     pub fn is_in_interaction(&self) -> bool {
-        self.words[..3].iter().any(|i| *i != 0)
+        crate::k::term_keys_interaction(&self.words).unwrap()
     }
     pub fn flush_escape(&mut self) -> Option<TermInput> {
         let v = crate::k::term_keys_decoder_flush_escape(&mut self.words).unwrap();
         (v != 0).then(|| TermInput::Key(project(v, "")))
     }
     pub fn feed(&mut self, bytes: &[u8]) -> Vec<TermInput> {
-        let cap = (self.words[16] as usize + bytes.len() * 3 + 4).min(MAX_PASTE_BYTES);
+        let cap = crate::k::term_keys_room(&self.words, bytes.len().try_into().unwrap()).unwrap()
+            as usize;
         if self.paste.len() < cap {
             self.paste.resize(cap, 0);
         }

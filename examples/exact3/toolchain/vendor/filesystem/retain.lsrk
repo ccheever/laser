@@ -1,0 +1,221 @@
+fn fs_generation(b: Slice[u8], p: u32) -> bool:
+	facets no_gc, fuel
+	let n=fs_len(b:, p:)
+	if n<34 or b[p+36]!=47: return false
+	for i in 0..<32:
+		if fs_digit(b[p+4+i])>=16: return false
+	for i in 33..<n:
+		if fs_digit(b[p+4+i])>=10: return false
+	return true
+
+fn fs_previous(b: Slice[u8], record_at, token: u32) -> u64:
+	facets no_gc, fuel
+	if fs_len(b:, p: record_at)!=68 or fs_len(b:, p: token)!=48: return 0
+	for i in 0..<48:
+		let c=b[token+4+i]
+		if c>=128 or c!=b[record_at+4+i]: return 0
+	let n=fs_uint(b:, start: record_at+52, end: record_at+72)
+	if n.tag!=2 or n.num<68: return 0
+	return n.num
+
+fn fs_indexed(edit io: FsIo, edit b: Slice[u8], edit js: Arena[FsNode], edit named: Arena[u32], p: u32) -> bool:
+	facets no_gc, fuel
+	if io.err!=0: return false
+	let index=fs_parse(edit io:, edit b:, edit js:, p:)
+	if io.err==FS_BAD: io.err=10040
+	if io.err!=0: return false
+	let assets=js.at(fs_get(b:, js:, obj: index, key: b"assets"))
+	if assets.tag!=4:
+		io.err=10040
+		return false
+	var j=assets.first
+	while j!=0:
+		let digest=fs_str(b:, js:, obj: j, key: b"sha256")
+		if not fs_hex(b:, p: digest, n: 64):
+			io.err=10040
+			return false
+		if not named.push(digest):
+			io.err=FS_FULL
+			return false
+		let item=js.at(j)
+		j=item.next
+	return true
+
+fn fs_blob_exists(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], js: Arena[FsNode], blobs, digest: u32) -> bool:
+	facets no_gc, fuel
+	let list=js.at(blobs)
+	var j=list.first
+	while j!=0 and list.tag==3:
+		let item=js.at(j)
+		if fs_cmp(b:, x: item.key, y: digest)==0: return true
+		j=item.next
+	return false
+
+fn fs_check_index(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], edit js: Arena[FsNode], root, blobs, index: u32) -> bool:
+	facets no_gc, fuel
+	var named: Arena[u32]=arena_new(0)
+	if not fs_indexed(edit io:, edit b:, edit js:, edit named:, p: index): return false
+	for i in 0..<named.len:
+		let digest=named.at(i)
+		if fs_blob_exists(edit io:, log:, edit b:, js:, blobs:, digest:): continue
+		let path=fs_join(edit io:, edit b:, left: 0, sep: b"blobs/", right: digest)
+		let parent=fs_parent(edit io:, log:, edit b:, root:, path:, create: false)
+		let info=fs_stat(edit io:, log:, b:, fd: parent.fd, leaf: parent.leaf)
+		let closed=fs_close(edit io:, log:, fd: parent.fd)
+		if io.err!=0:
+			if io.err!=FS_MORE and io.err!=FS_FULL: io.err=10039
+			return false
+	return true
+
+fn fs_retain(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], edit js: Arena[FsNode], input: u32, lock: FsLock) -> u32:
+	facets no_gc, fuel
+	let root=lock.root
+	let quota=js.at(fs_get(b:, js:, obj: input, key: b"quota"))
+	if quota.tag!=2: return fs_fail(edit io:, code: 10031)
+	let prefix=fs_field(edit io:, b:, js:, obj: input, key: b"path", missing: 10044)
+	if not fs_generation(b:, p: prefix): return fs_fail(edit io:, code: 10032)
+	let files=fs_get(b:, js:, obj: input, key: b"files")
+	let blobs=fs_get(b:, js:, obj: input, key: b"blobs")
+	let own=js.at(files)
+	let shared=js.at(blobs)
+	if own.tag!=3 and (shared.tag!=3 or shared.first==0): return fs_fail(edit io:, code: 10033)
+	if own.tag==3 and own.first!=0 and fs_get(b:, js:, obj: files, key: b"exact.json")==0: return fs_fail(edit io:, code: 10034)
+	let previous=fs_str(b:, js:, obj: input, key: b"previousToken")
+	var total=fs_previous(b:, record_at: lock.previous, token: previous)
+	if total==0:
+		total=fs_visit(edit io:, log:, edit b:, edit js:, root:, prefix: 0, obj: 0, mode: 3, limit: FS_MAX)
+		if io.err!=0: return 0
+		if total>FS_MAX-20: return fs_fail(edit io:, code: 10030)
+		total+=20
+	var candidates: Arena[FsCandidate]=arena_new(0)
+	var index: u32=0
+	for group in 0..<2:
+		var list=own
+		if group==1: list=shared
+		if list.tag!=3: continue
+		var j=list.first
+		while j!=0:
+			let item=js.at(j)
+			j=item.next
+			var path: u32=0
+			if group==0:
+				path=fs_join(edit io:, edit b:, left: prefix, sep: b"/", right: item.key)
+			else:
+				path=fs_join(edit io:, edit b:, left: 0, sep: b"blobs/", right: item.key)
+			if item.tag!=1: return fs_fail(edit io:, code: 10035)
+			let body=fs_decode(edit io:, edit b:, p: item.val)
+			if io.err!=0: return 0
+			if group==1:
+				let hash=fs_sha(edit io:, edit b:, p: body)
+				if fs_cmp(b:, x: hash, y: item.key)!=0: return fs_fail(edit io:, code: 10036)
+			let parent=fs_parent(edit io:, log:, edit b:, root:, path:, create: false)
+			let old=fs_read(edit io:, log:, edit b:, dir: parent.fd, leaf: parent.leaf, maximum: FS_MAX)
+			let closed=fs_close(edit io:, log:, fd: parent.fd)
+			if io.err==0:
+				if fs_cmp(b:, x: old, y: body)==0: continue
+				return fs_fail(edit io:, code: 10037)
+			if io.err!=2: return 0
+			io.err=0
+			let n=as_u64(fs_len(b:, p: body))
+			if n>FS_MAX-total: return fs_fail(edit io:, code: 10030)
+			total+=n
+			if group==0 and fs_eq(b:, p: item.key, s: b"assets.json"): index=body
+			let envelope=group==0 and fs_eq(b:, p: item.key, s: b"exact.json")
+			if not candidates.push(FsCandidate(path:, body:, envelope:)): return fs_fail(edit io:, code: FS_FULL)
+	let reserve=js.at(fs_get(b:, js:, obj: input, key: b"reserve"))
+	if total>quota.num: return fs_fail(edit io:, code: 10038)
+	if reserve.tag==2 and reserve.num>quota.num-total: return fs_fail(edit io:, code: 10038)
+	if index!=0 and not fs_check_index(edit io:, log:, edit b:, edit js:, root:, blobs:, index:): return 0
+	// A stable partition keeps every payload ahead of the envelope.
+	for pass in 0..<2:
+		for i in 0..<candidates.len:
+			let entry=candidates.at(i)
+			if entry.envelope!=(pass==1): continue
+			let parent=fs_parent(edit io:, log:, edit b:, root:, path: entry.path, create: true)
+			let plan=FsCommit(root:, path: entry.path, mode: 0, digest: 0, immutable: true, sync: false)
+			let result=fs_write(edit io:, log:, edit b:, lock:, plan:, dir: parent.fd, leaf: parent.leaf, body: entry.body, token: lock.token)
+			let closed=fs_close(edit io:, log:, fd: parent.fd)
+			if io.err!=0: return 0
+	if not fs_verify(edit io:, log:, edit b:, lock:): return 0
+	let seek=fs_call(edit io:, log:, op: 15, fd: lock.fd, a: 48, b: 0, c: 0, d: 0)
+	let text=fs_decimal(edit io:, edit b:, value: total, width: 20)
+	if not fs_all(edit io:, log:, b:, fd: lock.fd, body: text): return 0
+	let obj=fs_result(edit io:, edit js:, node: fs_node(tag: 3, val: 0))
+	let bytes=fs_member(edit io:, edit b:, edit js:, obj:, key: b"bytes", node: fs_num(total))
+	let name=fs_member(edit io:, edit b:, edit js:, obj:, key: b"token", node: fs_node(tag: 1, val: lock.token))
+	return obj
+
+fn fs_collect(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], edit js: Arena[FsNode], edit named: Arena[u32], dir: u32) -> bool:
+	facets no_gc, fuel
+	let envelope=fs_text(edit io:, edit b:, s: b"exact.json")
+	let present=fs_stat(edit io:, log:, b:, fd: dir, leaf: envelope)
+	if io.err!=0:
+		if io.err!=FS_MORE and io.err!=FS_FULL: io.err=0
+		return false
+	let asset=fs_text(edit io:, edit b:, s: b"assets.json")
+	let index=fs_read(edit io:, log:, edit b:, dir:, leaf: asset, maximum: FS_MAX)
+	if io.err==2:
+		io.err=0
+		return false
+	return fs_indexed(edit io:, edit b:, edit js:, edit named:, p: index)
+
+fn fs_release(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], edit js: Arena[FsNode], input, root: u32) -> u32:
+	facets no_gc, fuel
+	var named: Arena[u32]=arena_new(0)
+	var epochs: Arena[u32]=arena_new(0)
+	var seq: Arena[u32]=arena_new(0)
+	let all=fs_names(edit io:, log:, edit b:, edit names: epochs, dir: root, limit: FS_NONE)
+	for i in 0..<epochs.len:
+		if io.err!=0: return 0
+		let leaf=epochs.at(i)
+		if not fs_hex(b:, p: leaf, n: 32): continue
+		let epoch=fs_child(edit io:, log:, b:, fd: root, leaf:, create: false, ancestor: false)
+		if io.err!=0: return 0
+		let from_index=seq.len
+		let listed=fs_names(edit io:, log:, edit b:, edit names: seq, dir: epoch, limit: FS_NONE)
+		for j in from_index..<seq.len:
+			if io.err!=0: break
+			let dir=fs_child(edit io:, log:, b:, fd: epoch, leaf: seq.at(j), create: false, ancestor: false)
+			if io.err!=0: break
+			let scanned=fs_collect(edit io:, log:, edit b:, edit js:, edit named:, dir:)
+			let closed=fs_close(edit io:, log:, fd: dir)
+		let done=fs_close(edit io:, log:, fd: epoch)
+	if io.err!=0: return 0
+	let candidates=js.at(fs_get(b:, js:, obj: input, key: b"blobs"))
+	if candidates.tag!=4: return fs_fail(edit io:, code: 10041)
+	var count: u64=0
+	var j=candidates.first
+	while j!=0:
+		let item=js.at(j)
+		j=item.next
+		if item.tag!=1 or not fs_hex(b:, p: item.val, n: 64): return fs_fail(edit io:, code: 10042)
+		var keep=false
+		for i in 0..<named.len:
+			if fs_cmp(b:, x: named.at(i), y: item.val)==0:
+				keep=true
+				break
+		if keep: continue
+		let path=fs_join(edit io:, edit b:, left: 0, sep: b"blobs/", right: item.val)
+		let parent=fs_parent(edit io:, log:, edit b:, root:, path:, create: false)
+		if io.err!=0: return 0
+		let removed=fs_unlink(edit io:, log:, b:, fd: parent.fd, leaf: parent.leaf, directory: false)
+		if io.err==0: count+=1
+		if io.err==2: io.err=0
+		let closed=fs_close(edit io:, log:, fd: parent.fd)
+		if io.err!=0: return 0
+	return fs_result(edit io:, edit js:, node: fs_num(count))
+
+fn fs_cache(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], edit js: Arena[FsNode], input, root: u32, retain: bool) -> u32:
+	facets no_gc, fuel
+	let token=fs_field(edit io:, b:, js:, obj: input, key: b"token", missing: 10045)
+	if retain and not fs_hex(b:, p: token, n: 48): return fs_fail(edit io:, code: 10025)
+	let path=fs_text(edit io:, edit b:, s: b".retained/.lock")
+	let lock=fs_acquire(edit io:, log:, edit b:, root:, path:, token:)
+	if io.err!=0: return 0
+	var value: u32=0
+	if retain:
+		value=fs_retain(edit io:, log:, edit b:, edit js:, input:, lock:)
+	else:
+		value=fs_release(edit io:, log:, edit b:, edit js:, input:, root:)
+	let released=fs_drop(edit io:, log:, lock:)
+	return value

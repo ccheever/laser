@@ -1,7 +1,7 @@
 from pathlib import Path as P
 import shutil
 
-def install(root,abi):
+def link(root,abi):
     package=root/'engine/core-engine'
     src=package/'src'
     dep=package/'ce-native-abi'
@@ -28,6 +28,10 @@ path="lib.rs"
         text=lock.read_text()
         at=text.index('dependencies = [',text.index('name = "exact-core-engine"'))+len('dependencies = [')
         lock.write_text(text[:at]+'\n "ce-native-abi",'+text[at:]+'\n[[package]]\nname = "ce-native-abi"\nversion = "0.1.0"\n')
+
+def install(root,abi):
+    link(root,abi)
+    src=root/'engine/core-engine/src'
     shutil.copy('oracle/adapter/packet.rs',src/'ce_packet.rs')
     path=src/'native.rs'
     text=path.read_text()

@@ -22,4 +22,4 @@ data=dict(host=platform.platform(),compiler=os.environ['LASER_PIN'],rust=os.envi
           rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),
           workload='camera_digest 600 ticks including process startup',digest=baseline,
           warmup=samples[0],pairs=samples[1:])
-Path('benchmark.json').write_text(json.dumps(data,indent=2)+'\n')
+(w/'benchmark.json').write_text(json.dumps(data,indent=2)+'\n')

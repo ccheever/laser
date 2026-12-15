@@ -65,6 +65,70 @@ fn main() {
             }
             continue;
         }
+        // Each change leaves the outer catalogue intact. Check exact errors and publication.
+        for (pos, old, new, tag) in [
+            (1090331, 0x9e, 0x9c, "en"),
+            (1090331, 0x9e, 0x9d, "en"),
+            (1099787, 40, 38, "en"),
+            (1100295, 100, 101, "en"),
+            (1100295, 100, 111, "en"),
+            (1090493, 0x9e, 0x9c, "vi"),
+            (1090493, 0x9e, 0x9d, "vi"),
+            (1090493, 0x9e, 0x00, "vi"),
+            (1091691, 25, 57, "vi"),
+            (1091701, 1, 17, "en"),
+            (1091701, 1, 33, "en"),
+            (1091701, 1, 9, "en"),
+        ] {
+            assert_eq!(bytes[pos], old);
+            let mut b = bytes.clone();
+            b[pos] = new;
+            let mut r = CollatorCatalogue::from_postcard(&b).unwrap();
+            let mut k = port::CollatorCatalogue::from_postcard(&b).unwrap();
+            let x = r.compare(tag, &CollatorOptions::default(), "a", "b");
+            let y = k.compare(tag, &port::CollatorOptions::default(), "a", "b");
+            assert_eq!(x, y, "offset {pos} with {new}");
+            assert_eq!(
+                (r.cache_len(), r.formatter_builds()),
+                (k.cache_len(), k.formatter_builds())
+            );
+        }
+        let mut malformed = bytes.clone();
+        assert_eq!(&malformed[46911..46913], &[0xf4, 0x3b]);
+        malformed[46911] = 0xf3;
+        let mut original = CollatorCatalogue::from_postcard(&malformed).unwrap();
+        let mut ported = port::CollatorCatalogue::from_postcard(&malformed).unwrap();
+        let failure = original
+            .compare("en", &CollatorOptions::default(), "a", "b")
+            .unwrap_err();
+        assert_eq!(
+            ported
+                .compare("en", &port::CollatorOptions::default(), "a", "b")
+                .unwrap_err(),
+            failure
+        );
+        assert_eq!((ported.cache_len(), ported.formatter_builds()), (0, 0));
+        for tag in [
+            "en",
+            "en-u-kf-lower",
+            "en-u-kf-upper",
+            "da",
+            "da-u-kf-false",
+        ] {
+            check(tag, 3, false, "ᵃ", "A");
+        }
+        check("en-u-co-emoji", 3, false, "1", "0");
+        check("en-u-co-emoji", 3, false, "👩‍👩‍👧", "👩‍💻");
+        for invalid in [
+            "en-1901-1901-u",
+            "en-t-zh-1901-1901-u",
+            "en-1901-1901-u-nu-fooo-u",
+            "en-t-zh-1901-1901",
+        ] {
+            check(invalid, 3, false, "a", "b");
+        }
+        check("en-!", 3, false, "a", "b");
+        check("fr-CA", 3, false, "é\u{fffe}e", "e\u{fffe}é");
         for marker in [
             0xee2aab00u32,
             0x1b97d363,
@@ -94,8 +158,11 @@ fn main() {
             assert_eq!((ported.cache_len(), ported.formatter_builds()), (0, 0));
         }
         for (a, b) in [
-            ("73", "74"), ("10233", "10234"), ("1042489", "1042490"),
-            ("1042490", "1042500"), ("10000000", "10000001"),
+            ("73", "74"),
+            ("10233", "10234"),
+            ("1042489", "1042490"),
+            ("1042490", "1042500"),
+            ("10000000", "10000001"),
             ("999999999999999", "1000000000000000"),
         ] {
             check("en", 3, true, a, b);

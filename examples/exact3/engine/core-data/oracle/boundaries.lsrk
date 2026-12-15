@@ -69,16 +69,18 @@ pub fn test_cd_sweep_frontier() -> bool:
 	return cd_earliest(roots:, sweeps:, producers: sources, first: 1, count: 1, kind: 2, index: 2)==7
 
 pub fn test_cd_need_roots() -> bool:
-	var edits: FixedArray[u32, 6]=fixed_new()
+	var edits: FixedArray[u64, 7]=fixed_new()
 	edits[0]=2
 	edits[1]=2
 	edits[2]=1
-	edits[3]=1
-	if cd_need_roots(edits.as_slice()): return false
+	edits[3]=3
+	edits[4]=1
+	if cd_need_roots(candidates: edits.as_slice(), slots: 3): return false
 	edits[0]=3
-	if not cd_need_roots(edits.as_slice()): return false
+	if cd_need_roots(candidates: edits.as_slice(), slots: 10): return false
+	if not cd_need_roots(candidates: edits.as_slice(), slots: 3): return false
 	edits[2]=0
-	return not cd_need_roots(edits.as_slice())
+	return not cd_need_roots(candidates: edits.as_slice(), slots: 0)
 
 pub fn test_cd_terminal_failures() -> bool:
 	var dst: FixedArray[u8, 16]=fixed_new()

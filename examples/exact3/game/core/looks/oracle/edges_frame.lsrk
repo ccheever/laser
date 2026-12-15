@@ -1,0 +1,58 @@
+// The Frames owner stages dependency edits in a second bank. Interrupt
+// publication after interning the replacement, then retry with full space.
+fn gc_looks_frame_attempt(edit scope: GcFramesScopes, edit s: GcLooks, old: Slice[u64], edit next: Slice[u64], edit pool: Slice[u64], edit rows: Slice[u64], edit order: Slice[u32], edit log: Slice[u64], first: bool) -> bool:
+	facets fuel
+	var turns: FixedArray[u64, 2]=fixed_new()
+	var groups: FixedArray[u64, 2]=fixed_new()
+	var marks: FixedArray[u64, 3]=fixed_new()
+	var active: FixedArray[u64, 3]=fixed_new()
+	var runs: FixedArray[u64, 21]=fixed_new()
+	var holes: FixedArray[u32, 3]=fixed_new()
+	var edits: FixedArray[u64, 60]=fixed_new()
+	var retired: FixedArray[u64, 6]=fixed_new()
+	var revision: u64=2
+	var pending: u32=1
+	if first:
+		revision=1
+		pending=0
+	var p=gc_frames_begin(edit s: scope, old:, marks: marks.as_slice(), now: 0, revision:, reset: 0, settings: 0)
+	if not gc_frames_group(edit p:, s: scope, old: groups.as_slice(), edit next: turns.as_mut_slice(), component: 0, site: 0, debug: true): return false
+	for i in 0..<3:
+		if i!=0 and not p.all: continue
+		let writer=gc_present_each(edit p:, edit active: active.as_mut_slice(), edit next:, entity: GcEntity(index: i, generation: 0), live: true)
+		var phase: u64=0
+		var look: u64=1
+		if i==0:
+			phase=3
+			if first: phase=1
+		if i==1: phase=2
+		if i==2: look=2
+		if not gc_frames_record(edit p:, edit next:, scope: writer.scope, tag: GC_READ_LIFE, a: 100+phase, b: 0): return false
+		if not gc_out_look(edit p:, edit runs: runs.as_mut_slice(), keys: b"", writer:, look:, value: as_u64(i+1)*10+phase, deadline: 0): return false
+	if not gc_frames_publish(edit p:, edit s: scope, old:, active: active.as_slice(), runs: runs.as_slice(), edit next:, keys: b"", edit looks: s, edit pool:, edit rows:, edit order:, edit free_slots: holes.as_mut_slice(), edit edits: edits.as_mut_slice(), edit log:, edit retired: retired.as_mut_slice(), breaks: GcSpan(first: 0, count: pending)):
+		return log.len==1 and p.status==2 and scope.unfinished and s.cursor==s.releases
+	if log.len==1 or not gc_frames_retire(edit looks: s, retired: retired.as_slice(), edit pool:): return false
+	if scope.unfinished or scope.entries!=6 or s.live!=3: return false
+	if first: return p.report.added==3 and p.report.changed==0
+	return p.all and p.report.changed==1 and p.report.kept==2
+
+pub fn test_gc_looks_frame_rollback() -> bool:
+	var scope=gc_frames_new()
+	var s=gc_looks_default()
+	var left: FixedArray[u64, 24]=fixed_new()
+	var right: FixedArray[u64, 24]=fixed_new()
+	var rows: FixedArray[u64, 30]=fixed_new()
+	var order: FixedArray[u32, 3]=fixed_new()
+	var pool: FixedArray[u64, 12]=fixed_new()
+	var log: FixedArray[u64, 48]=fixed_new()
+	var short: FixedArray[u64, 1]=fixed_new()
+	if not gc_looks_frame_attempt(edit scope:, edit s:, old: left.as_slice(), edit next: right.as_mut_slice(), edit pool: pool.as_mut_slice(), edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit log: log.as_mut_slice(), first: true): return false
+	if not scope.bank or right[6]!=101 or s.serial!=1: return false
+	if not gc_looks_frame_attempt(edit scope:, edit s:, old: right.as_slice(), edit next: left.as_mut_slice(), edit pool: pool.as_mut_slice(), edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit log: short.as_mut_slice(), first: false): return false
+	if not scope.bank or scope.since!=1 or right[6]!=101 or s.serial!=1 or s.breaks.count!=0: return false
+	if pool[10]!=0 or pool[0]!=11 or pool[1]!=1: return false
+	if not gc_looks_frame_attempt(edit scope:, edit s:, old: right.as_slice(), edit next: left.as_mut_slice(), edit pool: pool.as_mut_slice(), edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit log: log.as_mut_slice(), first: false): return false
+	if scope.bank or scope.since!=2 or left[6]!=103 or s.serial!=2 or s.breaks.count!=1: return false
+	let row=gc_looks_probe(s:, rows: rows.as_slice(), slot: 0)
+	if not row.has_before or pool[as_u32(row.before)*3]!=11 or pool[as_u32(row.value)*3]!=13: return false
+	return pool[1]==1 and pool[4]==1 and pool[7]==1 and pool[10]==1

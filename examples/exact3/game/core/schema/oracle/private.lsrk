@@ -336,3 +336,22 @@ pub fn test_gc_schema_policy_first() -> bool:
 	var table: FixedArray[u32, 8]=fixed_new()
 	let bad=gc_schema_new(hz: 0, page_rows: 1, rows: words.as_slice(), text: b"", makers: 0, edit table: table.as_mut_slice())
 	return bad.code==1
+
+pub fn test_gc_schema_descriptor_sequence() -> bool:
+	var words: FixedArray[u64, 8]=fixed_new()
+	var table: FixedArray[u32, 16]=fixed_new()
+	words[0]=1
+	let early=gc_schema_new(hz: 60, page_rows: 64, rows: words.as_slice(), text: b"", makers: 0, edit table: table.as_mut_slice())
+	if early.code!=GC_SCHEMA_BAD or early.first!=0: return false
+	words[0]=0
+	words[4]=8
+	let extra=gc_schema_new(hz: 60, page_rows: 64, rows: words.as_slice(), text: b"", makers: 0, edit table: table.as_mut_slice())
+	if extra.code!=GC_SCHEMA_BAD or extra.first!=2: return false
+	let matched=gc_schema_new(hz: 60, page_rows: 64, rows: words.as_slice(), text: b"", makers: 1, edit table: table.as_mut_slice())
+	return matched.code==0 and matched.capabilities==1
+
+pub fn test_gc_schema_kind_limit() -> bool:
+	var work: FixedArray[u64, 9]=fixed_new()
+	let ok=gc_schema_check_layouts(src: b"\x10\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", one_map: false, edit work: work.as_mut_slice())
+	let bad=gc_schema_check_layouts(src: b"\x11\x00\x00\x00\x00", one_map: false, edit work: work.as_mut_slice())
+	return ok.code==0 and bad.code==GC_SCHEMA_BAD

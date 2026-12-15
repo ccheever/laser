@@ -19,8 +19,10 @@ def modules(work,run,laser,code):
         text=Path(f'values/{name}.lsrk').read_text()
         imports=''.join(re.findall(r'(?m)^from .*\n',text))
         (work/(name+'.lsrk')).write_text(imports+pre+'\n'+text[len(imports):])
-    (work/'graph.lsrk').write_text('''from "types.lsrk" import G3Material, G3Override
-from "lib.lsrk" import g3_material_new
+    shutil.copy('sun/shadow_quality.lsrk',work)
+    (work/'graph.lsrk').write_text('''from "types.lsrk" import G3Material, G3Override, G3Shadows
+from "lib.lsrk" import g3_material_new, g3_shadows_new, g3_shadows_quality, g3_shadows_filter_radius
+from "shadow_quality.lsrk" import g3_cascade_room, g3_sun_constant
 from "finishes.lsrk" import g3_finish, g3_override_apply
 from "encode.lsrk" import g3_check
 from "text.lsrk" import g3_keep
@@ -29,6 +31,11 @@ from "data.lsrk" import g3_override_width
 @export_abi
 pub fn test_g3_graph() -> bool:
 	var dst: FixedArray[u8, 128]=fixed_new()
+	let standard=g3_shadows_new()
+	if g3_cascade_room(standard)!=0x40a00000: return false
+	let high=g3_shadows_quality(value: standard, quality: 1)
+	let limit=g3_shadows_filter_radius(value: high, filter_radius: g3_sun_constant(2))
+	if g3_cascade_room(limit)!=0x41140000: return false
 	let v=g3_finish(0)
 	let m=g3_material_new(r: 0, g: 0, b: 0)
 	let applied=g3_override_apply(over: v, material: m)

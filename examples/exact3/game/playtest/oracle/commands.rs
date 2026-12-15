@@ -107,6 +107,11 @@ pub fn run() {
         field(&mut row, line.as_bytes());
         row.extend(field_name.as_bytes());
         emit("invalid", &row);
+        let mut detail=vec![];
+        field(&mut detail,line.as_bytes());
+        let message=reply.split_once("invalid JSON request: ").unwrap().1.split('"').next().unwrap();
+        detail.extend(message.as_bytes());
+        emit("input_detail",&detail);
     }
     let mut s = new_session();
     for (tag, op) in [(6, "checkpoint"), (7, "restore")] {

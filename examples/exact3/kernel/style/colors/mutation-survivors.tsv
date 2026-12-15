@@ -1,0 +1,5 @@
+file	line	change	reason
+reclaim.lsrk	39	interns<=GRACE becomes interns<GRACE	At equality recent starts at zero and can only decrease as an unsigned minimum. The returned value is still zero.
+reclaim.lsrk	42	interns>SPAN becomes interns>=SPAN	At equality span starts at zero and the extra subtraction assigns exactly zero.
+reclaim.lsrk	48	before<recent becomes before<=recent	At equality the extra assignment copies the same integer.
+profiled.lsrk	14	p<declared.len becomes p<=declared.len	At equality the remaining length is zero. The four-byte length guard immediately returns zero, the same value as falling out of the loop.

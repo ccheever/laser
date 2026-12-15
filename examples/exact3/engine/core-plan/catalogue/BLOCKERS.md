@@ -4,7 +4,8 @@
 
 The unmodified reference at fa6a2bcc fails the admission census. The
 pinned fixture begins with 81 apps and 101 plans. The reference tests
-produce 83 and 103. The count of fixtures is 16 in both. The changed
+produce 83 and 103. The count of fixtures is 16 in both. The two
+additional apps are frame and web-fixture/routes/appearance. The
 apple-appearance row now reports three missing scroll properties.
 The gate compares complete candidate ledgers and keeps the original
 assertion enabled. Updating reference expectations belongs upstream.
@@ -31,23 +32,56 @@ error: could not compile `exact-core-link` (example "product_style") due to 1 pr
 
 ## Group boundaries
 
-The shared build at 9a723f226 stopped before compilation with
-`ValueError: SC_NONE defined in both sites/vendor/schema/selected.lsrk and native/vendor/join0.lsrk`.
-A diagnostic join excluding those two groups reported LSR0102 for
-base_read_decimal, base_padded and PLAN_CODE_LAYOUT and LSR0107 for
-two uses of the latter. The join with index, catalogue, bytecode,
-clocks and session passed check with zero diagnostics. The other
-manifests and shared build belong to their writers and the lead.
+At 9a723f226, sites and native both supplied SC_NONE and sc_flag.
+At aa1a78cb3, neither includes them. The lead script still expects
+two copies. Calling joined(groups()) in oracle/combined.py stops at
+line 117.
 
-The K data snapshot is tied to the immutable schema and tables at
-fa6a2bcc. It owns the pinned target selection, masks, constants, fields,
-names and lookup rules. It does not parse a replacement schema and
-generate Rust files or report new unknown schema fields. The build.rs
-row is partial. Schema changes require new pinned data from the schema
-and plan owners and a fresh oracle. The adapter formats K constants
-and gives them to the Rust consumers in scratch.
+```text
+ValueError: not enough values to unpack (expected 1, got 0)
+```
+
+With those two symbols supplied once, the next conflict was
+a duplicate decimal type.
+
+```text
+ValueError: base_Decimal defined in both vendor/base/004/fields.lsrk and links/vendor/base/004/fields.lsrk
+```
+
+In scratch, using one pair of schema helpers and the current links and
+display manifests as the sole sources of their declarations produced
+a ten-group library source that passed laser check with zero diagnostics.
+The five-group check of index, catalogue, bytecode, clocks and session
+passed unchanged. The lead owns the combined build. See NOTES.md for
+the diagnostic recipe.
+
+## Scope of the block
+
+No missing K capability holds back implementation lines (0 of 819).
+The remaining integration block affects the evidence rung for all six
+paths. It reproduces without invoking any K. In the unmodified Exact3
+tree, with a scratch output path, run the following command.
+
+```sh
+EXACT_CORE_PLAN_CENSUS_OUTPUT="$CARGO_TARGET_DIR/repro.tsv" \
+  cargo test --offline --locked -p exact-core-plan --test census
+```
+
+Even the other fixtures (fields, images and native) begin at 80 apps
+and 100 plans. The reference census walks real app directories
+independently of target selection. Do not edit the tests or suppress
+this failure. The direct dependent exact-core-cost can run normally.
+
+The former schema-generation gap is resolved by generator.lsrk and
+the base 005 JSON reader. File reads and Cargo's output remain host
+operations. Changed kernel ids and new Plan field types require the
+same coordinated schema and consumer changes as in the original build.
 
 ## Friction
+
+The minimal compiler probes are [callback.lsrk](repro/callback.lsrk)
+and [borrows.lsrk](repro/borrows.lsrk), both outside the runtime and
+test joins. These are resolved limitations and hold back zero lines.
 
 The Links::supports lookup and terminal::surface_fields_ok projector
 are function arguments in Rust. A direct translation would lend a

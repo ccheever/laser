@@ -1,0 +1,116 @@
+--- a/geometry/natural.lsrk
++++ b/geometry/natural.lsrk
+@@ -31,0 +32,13 @@
++@export_abi
++fn gd_hint_answer(height,unproved,budget: u32) -> u32:
++	if height==LA_LENGTH_VALUE_AUTO and unproved==0: return (budget<<1)|1
++	return 0
++
++// The traversal owns 2 words of metadata and a 65-entry stack. A frame
++// contains a node, remaining depth and two parent flags. A request leaves
++// the top in place. Only a full sibling reservation spends child credit.
++fn gd_walk_suspend(edit stack: Slice[u32], used,left,request: u32) -> u32:
++	stack[0]=used+1
++	stack[1]=left
++	return request
++
+@@ -34 +47 @@
+-fn gd_natural_scan(nodes, rows: Slice[u32], root, depth, budget: u32, check_hint, live: bool) -> u32:
++fn gd_natural_scan(nodes, rows: Slice[u32], root, depth, budget: u32, check_hint, live: bool, edit stack: Slice[u32]) -> u32:
+@@ -39,7 +52,2 @@
+-	var stack: FixedArray[u32, 65]=fixed_new()
+-	var levels: FixedArray[u32, 65]=fixed_new()
+-	var parents: FixedArray[u32, 65]=fixed_new()
+-	stack[0]=root
+-	levels[0]=depth
+-	parents[0]=4
+-	var used: u32=1
++	if stack.len!=197: return 0
++	var used=stack[0]
+@@ -46,0 +55,9 @@
++	if used==0:
++		stack[2]=root
++		stack[3]=depth
++		stack[4]=4
++		used=1
++	else:
++		left=stack[1]
++		if used>65 or left>budget or used+left>65: return 0
++	stack[0]=0
+@@ -50,3 +67,4 @@
+-		let id=stack[used]
+-		let level=levels[used]
+-		let parent=parents[used]
++		let id=stack[2+3*used]
++		let level=stack[3+3*used]
++		let parent=stack[4+3*used]
++		if id>=node_count or level>depth: return 0
+@@ -54 +72 @@
+-		if live and nodes[base]==4294967295: return 0x80000000|id
++		if live and nodes[base]==4294967295: return gd_walk_suspend(edit stack:,used:,left:,request: 0x80000000|id)
+@@ -70 +88,2 @@
+-			if block_auto and nodes[base+37]==0: return (left<<1)|1
++			let answer=gd_hint_answer(height: nodes[base+6],unproved: nodes[base+37],budget: left)
++			if answer!=0: return answer
+@@ -104 +123 @@
+-			if live and nodes[base+35]==4294967295: return 0x20000000|id
++			if live and nodes[base+35]==4294967295: return gd_walk_suspend(edit stack:,used:,left:,request: 0x20000000|id)
+@@ -116 +135 @@
+-		if live and first==4294967295: return 0x40000000|id
++		if live and first==4294967295: return gd_walk_suspend(edit stack:,used:,left:,request: 0x40000000|id)
+@@ -123,3 +142,3 @@
+-			stack[used]=first+children-1-i
+-			levels[used]=level-1
+-			parents[used]=flags
++			stack[2+3*used]=first+children-1-i
++			stack[3+3*used]=level-1
++			stack[4+3*used]=flags
+@@ -132 +151,2 @@
+-	return gd_natural_scan(nodes:,rows:,root:,depth:,budget:,check_hint:,live: false)
++	var stack: FixedArray[u32,197]=fixed_new()
++	return gd_natural_scan(nodes:,rows:,root:,depth:,budget:,check_hint:,live: false,edit stack: stack.as_mut_slice())
+@@ -142 +162 @@
+-// The caller refreshes one slot per request and retries on this prefix.
++// The caller refreshes one slot per request and resumes at the suspended node.
+@@ -144 +164 @@
+-fn gd_natural_request(nodes, rows: Slice[u32], depth,budget,item: u32) -> u32:
++fn gd_natural_request(nodes, rows: Slice[u32], depth,budget,item: u32, edit stack: Slice[u32]) -> u32:
+@@ -146 +166 @@
+-	return gd_natural_scan(nodes:,rows:,root: 0,depth:,budget:,check_hint: item!=0,live: true)
++	return gd_natural_scan(nodes:,rows:,root: 0,depth:,budget:,check_hint: item!=0,live: true,edit stack:)
+--- a/geometry/oracle/adapter/natural.rs
++++ b/geometry/oracle/adapter/natural.rs
+@@ -44,0 +45,12 @@
++    if check_item {
++        let answer = ffi::gd_hint_answer(
++            length_tag(style.size[1]),
++            (tree.hints(root).unproven_natural_height != 0) as u32,
++            budget.into(),
++        )
++        .unwrap();
++        if answer != 0 {
++            return answer;
++        }
++    }
++    let mut stack = [0u32; 197];
+@@ -56,0 +69 @@
++            &mut stack,
+--- a/geometry/oracle/boundary.lsrk
++++ b/geometry/oracle/boundary.lsrk
+@@ -219,0 +220 @@
++	var stack: FixedArray[u32,197]=fixed_new()
+@@ -224 +225 @@
+-		let reply=gd_natural_request(nodes: staged.as_slice().take(nodes.len),rows:,depth:,budget:,item:)
++		let reply=gd_natural_request(nodes: staged.as_slice().take(nodes.len),rows:,depth:,budget:,item:,edit stack: stack.as_mut_slice())
+--- a/geometry/oracle/mutations.tsv
++++ b/geometry/oracle/mutations.tsv
+@@ -46,3 +46,6 @@
+-natural	return 0x80000000|id	return 0x40000000|id
+-natural	return 0x40000000|id	return 0x20000000|id
+-natural	return 0x20000000|id	return 0x80000000|id
++natural	request: 0x80000000|id	request: 0x40000000|id
++natural	request: 0x40000000|id	request: 0x20000000|id
++natural	request: 0x20000000|id	request: 0x80000000|id
++natural	stack[1]=left	stack[1]=0
++natural	stack[0]=used+1	stack[0]=used+2
++natural	if height==LA_LENGTH_VALUE_AUTO and unproved==0:	if height==LA_LENGTH_VALUE_AUTO and unproved!=0:

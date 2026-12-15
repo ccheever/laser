@@ -13,17 +13,27 @@
         "laser build joined.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libview.a",
         "laser build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_view_end --wasm-export laser_cs_view_step --wasm-export laser_cs_view_probe"
       ],
-      "approved": 3133,
-      "residual": 1979,
-      "builds": 2
+      "graph_commands": [
+        "laser verify graph.lsrk --lean --target=native64",
+        "laser build graph.lsrk --release --lean --target=native64 --emit-abi \"$here/graph-abi\" --static-lib \"$here/libgraph.a\"",
+        "laser build graph.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_view_end --wasm-export laser_cs_view_step --wasm-export laser_cs_view_probe"
+      ],
+      "approved": 3355,
+      "residual": 2015,
+      "builds": 4
     },
     "2": {
       "commands": [
         "cargo test --offline --locked -p contract-syntax",
-        "cargo build --offline --locked --release -p contract-syntax",
+        "cargo build --offline --locked --release --message-format=json -p contract-syntax",
         "./vectors",
         "source oracle/compare.sh",
+        "python3 oracle/edges.py",
         "node oracle/wasm.js",
+        "node oracle/wasm.js graph.wasm",
+        "source oracle/generate.sh",
+        "./generate 1000000",
+        "python3 oracle/limits.py",
         "laser test tests.lsrk",
         "laser test requests.lsrk",
         "laser test mutant.lsrk",
@@ -35,8 +45,33 @@
       "extent_vectors": 224,
       "harvested_raw": 13142,
       "extra_raw_and_cst": 447,
-      "three_arm_checks": 3905,
+      "additional_raw": 7737,
+      "rust_without_result": [
+        "memory allocation of 100663296 bytes failed",
+        "timeout after 1 seconds",
+        "timeout after 1 seconds",
+        "timeout after 1 seconds",
+        "timeout after 1 seconds",
+        "timeout after 1 seconds",
+        "timeout after 1 seconds",
+        "timeout after 1 seconds",
+        "timeout after 1 seconds",
+        "timeout after 1 seconds",
+        "timeout after 1 seconds",
+        "timeout after 1 seconds",
+        "timeout after 1 seconds",
+        "timeout after 1 seconds",
+        "timeout after 1 seconds",
+        "timeout after 1 seconds",
+        "timeout after 1 seconds",
+        "timeout after 1 seconds"
+      ],
+      "three_arm_checks": 4111,
       "wasm": [
+        "224 wasm extents passed",
+        "3886 wasm requests passed"
+      ],
+      "graph_wasm": [
         "224 wasm extents passed",
         "3886 wasm requests passed"
       ],
@@ -77,6 +112,57 @@
           "21": 8
         }
       },
+      "boundaries": 203,
+      "guard_tests": 7,
+      "generated": {
+        "skips": 34,
+        "seed": 1139,
+        "raw": 1000000,
+        "mixed": 1000000,
+        "cst": 1000000,
+        "probes": 1000000,
+        "bytes": 1000000,
+        "invalid": 677851,
+        "errors": 466955,
+        "mixed_errors": 773253,
+        "hits": [
+          0,
+          1000000,
+          1000000,
+          1000000,
+          1000000,
+          1000000,
+          1000000,
+          1000000,
+          1000000,
+          1000000,
+          1000000,
+          1000000,
+          1000000,
+          1000000,
+          1000000,
+          1000000,
+          1000000,
+          1000000,
+          1000000,
+          1000000,
+          1000000,
+          1000000,
+          1000000,
+          1000000,
+          1000000,
+          1000000,
+          1000000,
+          1000000,
+          1000000,
+          1000000,
+          1000000,
+          1000000,
+          1000000,
+          1000000,
+          1000000
+        ]
+      },
       "mutations_rejected": 50,
       "extent_mutations": 1,
       "operation_mutations": 30,
@@ -89,8 +175,8 @@
         },
         {
           "file": "base.lsrk",
-          "line": "109",
-          "was": "head.status!=CS_OK",
+          "line": "111",
+          "was": "name.status!=CS_OK",
           "became": "true"
         },
         {
@@ -125,7 +211,7 @@
         },
         {
           "file": "parts.lsrk",
-          "line": "22",
+          "line": "19",
           "was": "==",
           "became": "!="
         },
@@ -156,7 +242,7 @@
         {
           "file": "view.lsrk",
           "line": "76",
-          "was": "cs_view_continuation(p:, tokens:, text:)",
+          "was": "cs_p_at_continuation(p:, tokens:, text:)",
           "became": "false"
         },
         {
@@ -191,9 +277,9 @@
         },
         {
           "file": "entry.lsrk",
-          "line": "8",
-          "was": "op==7",
-          "became": "false"
+          "line": "73",
+          "was": "byte_count>=limit",
+          "became": "true"
         }
       ]
     },
@@ -218,7 +304,11 @@
     }
   },
   "sha256": {
-    "joined.lsrk": "34b9cb4be10f291f1eb1117b58b31f14d35dda3e1da0b9ed0b68ccdca6cdbe56",
+    "joined.lsrk": "83a7bfd03b1a3561baa592a170003981616c25719dc3b9525a733fdd45d4a07d",
+    "graph.lsrk": "43edab6f1df80062608c827489c32a57ee1ad9e2b67c5d9758a947c759f835bc",
+    "syntax_fields.lsrk": "1009cdb5d614e93102463f5bcdb3674e614e6e76df9ed8858924b1ede32a36e9",
+    "generated.log": "995630fdcb46fd1c4ff4ea5452e8e371ba2df491baa908e50c21f032d9488c00",
+    "tight.lsrk": "2a7a092896d17d80360bba99654cd23a8534e6a2e09879fc04e9d301b369ffa0",
     "extents.txt": "550b040c5d1a8ac9cce9b5c02637e599a4ba1991bb064d8cae1fad5b898cb242",
     "inputs.bin": "47548298b30fb502723735617ab944d7d2cbccfcaadfa4e2ec9e6f9f1821d8c7",
     "stock.out": "ddf41ecf925e3bd446046a4581eca2567012f11a5486299ae33f2d40693cb9f0",

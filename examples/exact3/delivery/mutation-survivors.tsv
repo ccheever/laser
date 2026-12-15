@@ -2,3 +2,6 @@ file	line	was	became	equivalence
 assets.lsrk	227	>=	>	At position equal to length the subtraction yields zero and both clamps leave zero unchanged.
 assets.lsrk	230	>	>=	Assigning 16777216 to a value already equal to 16777216 leaves it unchanged.
 store.lsrk	95	done==25	false	For done 25 the default next is already 26. No earlier branch of del_activate assigns another value for this completion.
+manifest.lsrk	109	<	<=	At equal root versions the added branch only assigns the unchanged version to its own floor. No request or other field changes.
+wire.lsrk	36	>	>=	First comparison (pos > dst.len). At equality no space remains and the next check refuses because decimal output always needs at least one byte. The change to the second comparison fails the exact-fit test.
+wire.lsrk	45	>	>=	At p equal to dst.len the remaining capacity is zero. The next check refuses fewer than 64 bytes before any write.

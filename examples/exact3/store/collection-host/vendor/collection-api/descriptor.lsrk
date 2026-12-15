@@ -197,7 +197,7 @@ fn ca_parts(edit h: Slice[u64], c, values, start, count, limit: u32, primary: bo
 fn ca_key_with_limit(edit h: Slice[u64], c, key, limit: u32) -> u32:
 	if h[key]==0 or h[key]!=h[as_u32(h[c+5])]: return ca_fail(edit h:, code: CA_PROJECTION)
 	var room=limit
-	if room>CA_MAX_KEY: room=CA_MAX_KEY
+	if room>as_u32(SAPI_MAX_KEY_BYTES): room=as_u32(SAPI_MAX_KEY_BYTES)
 	return ca_parts(edit h:, c:, values: key, start: 0, count: as_u32(h[key]), limit: room, primary: true)
 
 fn ca_key(edit h: Slice[u64], c, key: u32) -> u32:

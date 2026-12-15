@@ -325,7 +325,7 @@ fn wm_pointer(edit s: Slice[u64],a: Slice[u64],edit b: Slice[u64]) -> u32:
 				s[q+25]=0
 	return pos
 
-fn wm_gesture(edit s: Slice[u64],node: u32,a: Slice[u64],text: Slice[u8],edit b: Slice[u64]) -> u32:
+fn wm_gesture(edit s: Slice[u64],node: u32,a: Slice[u64],text: Slice[u8],edit b: Slice[u64],edit edges: Slice[f64]) -> u32:
 	let op=a[0]
 	b[0]=1
 	let arena=wm_arena(s)
@@ -339,7 +339,7 @@ fn wm_gesture(edit s: Slice[u64],node: u32,a: Slice[u64],text: Slice[u8],edit b:
 			let saved=s[58]
 			let last=s[56]
 			let charged=s[59]
-			let ids=wm_clauses(edit s:,node:,text:,edit b:)
+			let ids=wm_clauses(edit s:,node:,text:,edit b:,edit edges:)
 			if ids!=0: return ids+1
 			s[58]=saved
 			s[56]=last
@@ -359,6 +359,10 @@ fn wm_gesture(edit s: Slice[u64],node: u32,a: Slice[u64],text: Slice[u8],edit b:
 			let next=motion_gesture_arena_next_deadline(s.tail(arena))
 			if next!=MOTION_ARENA_NO_TIME: b[1]=next
 		return 2
+	return wm_detach(edit s:,node:,arena:,a:,edit b:)
+
+fn wm_detach(edit s: Slice[u64],node,arena: u32,a: Slice[u64],edit b: Slice[u64]) -> u32:
+	let op=a[0]
 	var pos=1
 	let count=as_u32(s[0])
 	for j in 0..<count:

@@ -1,0 +1,65 @@
+use std::{num::NonZeroU32,sync::{Arc,Mutex},thread::Thread};
+#[test]
+fn phase(){
+    for hz in [0,1,2,60,125000000,125000001,u32::MAX]{
+        for (last,target) in [(None,0),(Some(0),0),(Some(5),4),(Some(1),2),(Some(0),16666664),(Some(0),16666665),
+            (Some(0),16666666),(Some(0),16666668),(Some(0),16666669),(Some(0),999999997),(Some(0),999999998),
+            (Some(0),999999999),(Some(0),1000000000),(Some(0),1000000001),(Some(1),u64::MAX)]{
+            for carry in [0,999999999]{
+                let s=State{last_taken:last,rate:NonZeroU32::new(hz),phase:carry,..Default::default()};
+                let q=[last.is_some() as u64,last.unwrap_or_default(),hz as u64,carry,target,77];
+                let mut out=q;
+                let answer=s.target_phase(target); if let Some(v)=answer{out[5]=v;}
+                compare!(gv_clock_target,q,out,answer.is_some() as u32);
+            }
+        }
+    }
+    for phase in [0,1,2,3,249999999,250000000,250000001,499999999,500000000,500000001,999999999]{
+        for hz in [1,125000000,250000000]{
+            let s=State{last_taken:Some(0),rate:NonZeroU32::new(hz),phase,..Default::default()};
+            let q=[1,0,hz as u64,phase,1000000000,77];let mut out=q;
+            let answer=s.target_phase(q[4]);if let Some(v)=answer{out[5]=v;}
+            compare!(gv_clock_target,q,out,answer.is_some() as u32);
+        }
+    }
+}
+#[test]
+fn observations(){
+    for last in [None,Some(4)]{for pending in [None,Some(6)]{for n in [0,2,3]{
+        for update in [None,Some(2),Some(4),Some(6),Some(7),Some(1000000000)]{
+            for hz in [0,60]{
+                let at=if n==0{9}else if n==2{10}else{11};
+                let mut s=State{thread:Some(std::thread::current()),last_taken:last,rate:NonZeroU32::new(hz),
+                    pending:pending.map(|target|DisplayUpdate{target,at:8,period:33}),untaken:n,last_display:10,..Default::default()};
+                let q=[last.is_some() as u64,last.unwrap_or_default(),hz as u64,0,pending.is_some() as u64,pending.unwrap_or_default(),
+                    n as u64,10,0,at,update.is_some() as u64,update.unwrap_or_default(),s.pending.map_or(0,|p|p.at),s.pending.map_or(0,|p|p.period),17];
+                s.observe(at,update.map(|target|DisplayUpdate{target,at,period:17}));
+                let mut out=q;out[4..9].copy_from_slice(&[s.pending.is_some() as u64,s.pending.map_or(0,|p|p.target),s.untaken as u64,s.last_display,s.display_unparks as u64]);
+                out[12]=s.pending.map_or(0,|p|p.at);out[13]=s.pending.map_or(0,|p|p.period);
+                compare!(gv_clock_observe,q,out,s.display_unparks as u32);
+            }
+        }
+    }}}
+}
+#[test]
+fn rearm_and_poll(){
+    for n in 0..=4{
+        for run in [0,3,u64::MAX]{
+            let mut s=State{untaken:n,run,enabled_at:15,..Default::default()};
+            s.timeline.previous=Some(33);s.timeline.greatest=Some(42);
+            let q=[n as u64,run,15,44,1,33,42];
+            let result=s.rearm(44);
+            let out=[s.untaken as u64,s.run,s.enabled_at,44,s.timeline.previous.is_some() as u64,s.timeline.previous.unwrap_or_default(),s.timeline.greatest.unwrap()];
+            compare!(gv_clock_rearm,q,out,result as u32);
+        }
+    }
+    for result in [-5,-4,-3,-2,-1,0,1] {for old in [false,true]{
+        let sink=UpdateSink::default();if old{sink.fail("prior".into());}
+        let q=[result as u32 as u64,0,old as u64,2];
+        let good=poll_continues(result,&sink);
+        let s=sink.0.lock().unwrap();
+        let mut out=q;out[1]=s.terminal as u64;
+        out[2]=match s.fault.as_deref(){None=>0,Some("prior")=>1,Some("ALooper_pollOnce failed; fix: recover the Android pacing thread")=>2,_=>unreachable!()};
+        compare!(gv_clock_poll,q,out,good as u32);
+    }}
+}

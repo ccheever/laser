@@ -1,14 +1,5 @@
 // The release carries a frozen table. Verify both source documents against
 // that snapshot rather than silently regenerating a different ABI.
-fn ast_annotation(raw: Slice[u8]) -> u32:
-	if ast_eq(a: raw,b: b"stamp-plist"): return 1
-	if ast_eq(a: raw,b: b"stamp-entitlements"): return 2
-	if ast_eq(a: raw,b: b"stamp-payload"): return 3
-	if ast_eq(a: raw,b: b"native-binary"): return 4
-	if ast_eq(a: raw,b: b"metadata-only"): return 5
-	if ast_eq(a: raw,b: b"scoped"): return 6
-	return 0
-
 // Roles 1..4 are enclosing objects, 5..8 are their properties maps.
 // 9 marks a leaf, 10 an annotation, and 0 an unrelated subtree.
 fn ast_role(role: u32, key: Slice[u8]) -> u32:
@@ -77,3 +68,95 @@ pub fn ast_schema(s: Slice[u8], apple: bool) -> u32:
 		if counts[0]!=AST_INDEX_0.len/2-1 or counts[1]!=AST_INDEX_1.len/2-1: return 7
 		if counts[2]!=AST_INDEX_2.len/2-1 or counts[3]!=AST_INDEX_3.len/2-1: return 7
 	return 0
+
+// Object lookup on the shared JSON tape. Its object links are in decoded
+// key order, and later duplicate members replace earlier ones.
+fn ast_member(s: Slice[u8], tape: Slice[u32], obj: u32, name: Slice[u8], edit buf: Slice[u8]) -> u32:
+	facets fuel
+	if obj>=s.len or s[obj]!=123: return s.len
+	var next: FixedArray[u32,1]=fixed_new()
+	var at=tape[obj]
+	while at<s.len and s[at]!=125:
+		let n=base_unquote(s:,start: at,edit next: next.as_mut_slice(),edit dst: buf)
+		if n>=0 and ast_eq(a: buf.take(as_u32(n)),b: name):
+			let colon=base_space(s:,start: next[0])
+			return base_space(s:,start: colon+1)
+		at=tape[at]
+	return s.len
+
+fn ast_properties(s: Slice[u8], tape: Slice[u32],obj: u32, edit buf: Slice[u8]) -> u32:
+	facets fuel
+	let props=ast_member(s:,tape:,obj:,name: b"properties",edit buf:)
+	if props<s.len and s[props]==123: return props
+	return s.len
+
+fn ast_emit_table(s: Slice[u8], tape: Slice[u32],obj: u32,name: Slice[u8],edit key: Slice[u8],edit buf: Slice[u8],edit w: AstWriter,edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if obj>=s.len: return -4
+	let _=ast_put(edit w:,edit dst:,s: b"pub const ")
+	let _=ast_put(edit w:,edit dst:,s: name)
+	let _=ast_put(edit w:,edit dst:,s: b"_IMPACT: &[(&str, ManifestImpact)] = &[\n")
+	var next: FixedArray[u32,1]=fixed_new()
+	var at=tape[obj]
+	while at<s.len and s[at]!=125:
+		let n=base_unquote(s:,start: at,edit next: next.as_mut_slice(),edit dst: key)
+		if n<0: return -1
+		let val=base_space(s:,start: base_space(s:,start: next[0])+1)
+		let prop=ast_member(s:,tape:,obj: val,name: b"x-ios-impact",edit buf:)
+		if prop==s.len or s[prop]!=34: return -5
+		let m=base_unquote(s:,start: prop,edit next: next.as_mut_slice(),edit dst: buf)
+		if m<0: return -1
+		let tag=ast_annotation(buf.take(as_u32(m)))
+		if tag==0: return -6
+		let _=ast_put(edit w:,edit dst:,s: b"    (")
+		let _=ast_debug(s: key.take(as_u32(n)),fold: false,edit w:,edit dst:)
+		let _=ast_put(edit w:,edit dst:,s: b", ManifestImpact::")
+		if tag==1: let _=ast_put(edit w:,edit dst:,s: b"StampPlist")
+		if tag==2: let _=ast_put(edit w:,edit dst:,s: b"StampEntitlements")
+		if tag==3: let _=ast_put(edit w:,edit dst:,s: b"StampPayload")
+		if tag==4: let _=ast_put(edit w:,edit dst:,s: b"NativeBinary")
+		if tag==5: let _=ast_put(edit w:,edit dst:,s: b"MetadataOnly")
+		if tag==6: let _=ast_put(edit w:,edit dst:,s: b"Scoped")
+		let _=ast_put(edit w:,edit dst:,s: b"),\n")
+		at=tape[at]
+	let _=ast_put(edit w:,edit dst:,s: b"];\n\n")
+	return 0
+
+@export_abi
+pub fn ast_generate(s,apple,admission: Slice[u8],edit tape: Slice[u32],edit subset: Slice[u32],edit key: Slice[u8],edit buf: Slice[u8],edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if tape.len<s.len or subset.len<apple.len or key.len<s.len or key.len<apple.len or buf.len<s.len or buf.len<apple.len: return -1
+	if not base_index(s:,edit tape:): return -2
+	if not base_index(s: apple,edit tape: subset): return -3
+	let top=ast_properties(s:,tape:,obj: base_space(s:,start: 0),edit buf:)
+	if top==s.len: return -4
+	let other=ast_properties(s: apple,tape: subset,obj: base_space(s: apple,start: 0),edit buf:)
+	if other!=apple.len:
+		var next: FixedArray[u32,1]=fixed_new()
+		var at=subset[other]
+		while at<apple.len and apple[at]!=125:
+			let n=base_unquote(s: apple,start: at,edit next: next.as_mut_slice(),edit dst: key)
+			if n<0: return -1
+			if ast_member(s:,tape:,obj: top,name: key.take(as_u32(n)),edit buf:)==s.len: return -7
+			at=subset[at]
+	var w=AstWriter(n: 0)
+	var digest: FixedArray[u8,64]=fixed_new()
+	if ast_sha(s: admission,edit dst: digest.as_mut_slice())!=64: return -1
+	let _=ast_put(edit w:,edit dst:,s: b"pub const CORE_ADMISSION_DIGEST: &str = \"")
+	let _=ast_put(edit w:,edit dst:,s: digest.as_slice())
+	let _=ast_put(edit w:,edit dst:,s: b"\";\n\n")
+	let a=ast_emit_table(s:,tape:,obj: top,name: b"TOP_LEVEL",edit key:,edit buf:,edit w:,edit dst:)
+	if a<0: return a
+	let app=ast_member(s:,tape:,obj: top,name: b"app",edit buf:)
+	let props=ast_properties(s:,tape:,obj: app,edit buf:)
+	let b=ast_emit_table(s:,tape:,obj: props,name: b"APP_KEY",edit key:,edit buf:,edit w:,edit dst:)
+	if b<0: return b
+	let host=ast_member(s:,tape:,obj: top,name: b"host",edit buf:)
+	let platforms=ast_properties(s:,tape:,obj: host,edit buf:)
+	let c=ast_emit_table(s:,tape:,obj: platforms,name: b"HOST_PLATFORM",edit key:,edit buf:,edit w:,edit dst:)
+	if c<0: return c
+	let ios=ast_member(s:,tape:,obj: platforms,name: b"ios",edit buf:)
+	let settings=ast_properties(s:,tape:,obj: ios,edit buf:)
+	let d=ast_emit_table(s:,tape:,obj: settings,name: b"HOST_IOS_KEY",edit key:,edit buf:,edit w:,edit dst:)
+	if d<0: return d
+	return as_i64(w.n)

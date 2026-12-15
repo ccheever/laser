@@ -17,8 +17,8 @@ pub fn cr_runs(old, size, places: u32, runs: Slice[u32]) -> bool:
 
 // Collision with a removed row does not force a full walk. A surviving
 // identity or an earlier fresh key does. Probe fresh identities by bytes.
-@export_abi
-pub fn cr_survivor(runs: Slice[u32], old: u32) -> bool:
+
+fn cr_survivor(runs: Slice[u32], old: u32) -> bool:
 	let count=runs.len/3
 	for i in 0..<count:
 		let a=runs[i*3]

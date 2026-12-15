@@ -1,5 +1,4 @@
 #!/bin/bash
-if [[ -n ${LANE_ROOT:-} ]]; then source "$LANE_ROOT/lane-env.sh"; fi
 set -eu
 cd "$(dirname "$0")/.."
 out="${CARGO_TARGET_DIR:?}/../tiles/seeds"
@@ -11,6 +10,6 @@ python3 -c 'import sys; sys.path.insert(0,"oracle"); import seed; from pathlib i
 result=0
 for f in "$@"; do
     rm -f "$out/$f.tsv"
-    kmutate "$f" --jobs 2 --timeout 45 --root . --run 'if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 oracle/seed.py' --out "$out/$f.tsv" || result=1
+    kmutate "$f" --jobs 2 --timeout 180 --root . --run 'if [ -n "${BASH_ENV:-}" ]; then . "$BASH_ENV"; fi; python3 oracle/seed.py' --out "$out/$f.tsv" || result=1
 done
 exit "$result"

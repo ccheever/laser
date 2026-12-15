@@ -5,6 +5,14 @@ fn pc_charge_test(limit: u32, used, n, width: u64, code: u32, size: u64) -> bool
 	let result=pc_limits_scratch_bytes(limit:, used:, count: n, stride: width, edit total: slot.as_mut_slice())
 	return result==code and slot[0]==size
 
+// Arithmetic NaNs have no portable payload. Signed zero, masks, encoded
+// floats, permutations and integer outputs are still compared bit by bit.
+fn pc_same32(a, b: u32) -> bool:
+	return a==b or ((a&0x7fffffff)>0x7f800000 and (b&0x7fffffff)>0x7f800000)
+
+fn pc_same64(a, b: u64) -> bool:
+	return a==b or ((a&0x7fffffffffffffff)>0x7ff0000000000000 and (b&0x7fffffffffffffff)>0x7ff0000000000000)
+
 fn pc_vector(op: u32, src: Slice[u8], status: u32, expected: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var xs: FixedArray[u32, 64]=fixed_new()
@@ -23,7 +31,11 @@ fn pc_vector(op: u32, src: Slice[u8], status: u32, expected: Slice[u8]) -> bool:
 	if code!=status: return false
 	let ny=expected.len/4
 	for i in 0..<ny:
-		if ys[i]!=expected.read_u32_le(i*4): return false
+		let want=expected.read_u32_le(i*4)
+		if (op>0 and op<20 and op!=8) or (op>=30 and op<=33) or op==46 or op==50:
+			if not pc_same32(a: ys[i], b: want): return false
+		else:
+			if ys[i]!=want: return false
 	return true
 
 fn pc_batch_test(held: u64, bodies, count: u32, rows, expected: Slice[u8]) -> bool:
@@ -53,19 +65,19 @@ fn pc_batch_test(held: u64, bodies, count: u32, rows, expected: Slice[u8]) -> bo
 	return true
 
 fn pc_wide_scalar(a: f64, bits: u64) -> bool:
-	return f64_to_bits(a)==bits
+	return pc_same64(a: f64_to_bits(a), b: bits)
 
 fn pc_wide_lower(a: f64, bits: u32) -> bool:
-	return f32_to_bits(pc_lower(a))==bits
+	return pc_same32(a: f32_to_bits(pc_lower(a)), b: bits)
 
 fn pc_wide_point(a, b: PcPoint) -> bool:
-	return f64_to_bits(a.x)==f64_to_bits(b.x) and f64_to_bits(a.y)==f64_to_bits(b.y) and f64_to_bits(a.z)==f64_to_bits(b.z)
+	return pc_same64(a: f64_to_bits(a.x), b: f64_to_bits(b.x)) and pc_same64(a: f64_to_bits(a.y), b: f64_to_bits(b.y)) and pc_same64(a: f64_to_bits(a.z), b: f64_to_bits(b.z))
 
 fn pc_wide_vec(a, b: GMV3) -> bool:
-	return f32_to_bits(a.x)==f32_to_bits(b.x) and f32_to_bits(a.y)==f32_to_bits(b.y) and f32_to_bits(a.z)==f32_to_bits(b.z)
+	return pc_same32(a: f32_to_bits(a.x), b: f32_to_bits(b.x)) and pc_same32(a: f32_to_bits(a.y), b: f32_to_bits(b.y)) and pc_same32(a: f32_to_bits(a.z), b: f32_to_bits(b.z))
 
 fn pc_wide_axis(a: PcSupportAxis, dir: PcPoint, offset, length: u64) -> bool:
-	return pc_wide_point(a: a.direction, b: dir) and f64_to_bits(a.offset)==offset and f64_to_bits(a.length)==length
+	return pc_wide_point(a: a.direction, b: dir) and pc_same64(a: f64_to_bits(a.offset), b: offset) and pc_same64(a: f64_to_bits(a.length), b: length)
 
 fn pc_wide_anchor(a, b, c: GMPose, translating: bool, n: PcPoint, pos: GMV3, ori: GMQuat) -> bool:
 	let at: f32=0.125
@@ -198,7 +210,7 @@ fn pc_retain_test(keys: Slice[u8], d, id, budget: u32, slots: Slice[u8], expecte
 	for i in 0..<n: x[i]=as_u64(keys.read_u32_le(i*4))
 	let src=x.as_slice()
 	var order: FixedArray[u32, 7]=fixed_new()
-	if pc_hit_order(keys: src.take(n), distance: d, collider: as_u64(id), budget:, edit order: order.as_mut_slice())!=expected: return false
+	if pc_hit_order(keys: src.take(n), distance: d, collider: as_u64(id), budget: as_u64(budget), edit order: order.as_mut_slice())!=expected: return false
 	for i in 0..<slots.len:
 		if order[i]!=as_u32(slots[i]): return false
 	return true

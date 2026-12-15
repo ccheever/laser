@@ -1,0 +1,123 @@
+fn lc_controls_wrapping_paragraph(edit w: Slice[i32], text: Slice[u8], font, width: i32) -> i32:
+	facets fuel
+	let _=lci_node(edit w:, depth: 0, span: 0, s: text)
+	let _=lci_prop(edit w:, key: LCI_FONT, value: font)
+	let _=lci_prop(edit w:, key: LCI_UNITS, value: width)
+	return w[0]
+
+fn lci_line(edit w: Slice[i32], d, a, font, width, m: i32, text: Slice[u8]) -> i32:
+	facets fuel
+	let _=lci_direction(edit w:, d: d)
+	let _=lci_text(edit w:, s: b" ")
+	if a==0:
+		let _=lci_text(edit w:, s: b"Start")
+	if a==1:
+		let _=lci_text(edit w:, s: b"End")
+	if a==2:
+		let _=lci_text(edit w:, s: b"Center")
+	if a==3:
+		let _=lci_mode(edit w:, m: m)
+	let _=lci_text(edit w:, s: b" ")
+	let _=lci_num(edit w:, value: font)
+	let _=lci_text(edit w:, s: b"px ")
+	let _=lci_num(edit w:, value: width)
+	let _=lci_text(edit w:, s: b"u ")
+	let _=lci_quote(edit w:, s: text)
+	let _=lc_controls_wrapping_paragraph(edit w:, text:, font:, width:)
+	let _=lci_prop(edit w:, key: LCI_ALIGN, value: a)
+	let _=lci_prop(edit w:, key: LCI_DIR, value: d)
+	let _=lci_prop(edit w:, key: LCI_WS, value: m)
+	return w[0]
+
+fn lc_controls_wrapping_pre_wrap(edit w: Slice[i32], i: i32) -> i32:
+	facets fuel
+	let a=i/18
+	let r=i/6%3
+	let d=i%2
+	let font=lci_pick(i: r, a: 7, b: 23, c: 91)
+	let width=lci_pick(i: i/2%3, a: font*64*3+1, b: font*64*5-1, c: font*64*6+31)
+	if r==0: return lci_line(edit w:, d:, a:, font:, width:, m: 4, text: b"    ")
+	if r==1: return lci_line(edit w:, d:, a:, font:, width:, m: 4, text: b"xx   ")
+	return lci_line(edit w:, d:, a:, font:, width:, m: 4, text: b"x   \nx    ")
+
+fn lc_controls_wrapping_justify(edit w: Slice[i32], i: i32) -> i32:
+	facets fuel
+	let k=i/6
+	let r=i/2%3
+	let d=i%2
+	let font=lci_pick(i: r, a: 7, b: 23, c: 91)
+	let width=lci_pick(i: r, a: 3201, b: 7455, c: 30017)
+	if k==0: return lci_line(edit w:, d:, a: 3, font:, width:, m: 0, text: b"xxxx xxxxx xxxx xxxx")
+	if k==1: return lci_line(edit w:, d:, a: 3, font:, width:, m: 0, text: b"xxx")
+	if k==2: return lci_line(edit w:, d:, a: 3, font:, width:, m: 2, text: b"xx xx\nxxxx xxxxx")
+	if k==3: return lci_line(edit w:, d:, a: 3, font:, width:, m: 5, text: b"xxx    xxx")
+	return lci_line(edit w:, d:, a: 3, font:, width:, m: 5, text: b"xx       xxxxx")
+
+fn lc_controls_wrapping_long_words(edit w: Slice[i32], i: i32) -> i32:
+	facets fuel
+	var m=i/24
+	if m==2 or m==3: m=5-m
+	let word=i/6%4
+	let overflow=i/2%3
+	let d=i%2
+	let _=lci_direction(edit w:, d: d)
+	let _=lci_text(edit w:, s: b" ")
+	let _=lci_mode(edit w:, m: m)
+	let _=lci_text(edit w:, s: b" ")
+	if word==0:
+		let _=lci_text(edit w:, s: b"Normal")
+	if word==1:
+		let _=lci_text(edit w:, s: b"BreakAll")
+	if word==2:
+		let _=lci_text(edit w:, s: b"KeepAll")
+	if word==3:
+		let _=lci_text(edit w:, s: b"BreakWord")
+	if overflow==0:
+		let _=lci_text(edit w:, s: b" Normal")
+	if overflow==1:
+		let _=lci_text(edit w:, s: b" Anywhere")
+	if overflow==2:
+		let _=lci_text(edit w:, s: b" BreakWord")
+	let _=lc_controls_wrapping_paragraph(edit w:, text: b"xx xxxxxxx\nxx  xxxx x", font: 7+84*d, width: 1823+9890*d)
+	let _=lci_prop(edit w:, key: LCI_DIR, value: d)
+	let _=lci_prop(edit w:, key: LCI_WS, value: m)
+	let _=lci_prop(edit w:, key: LCI_WORD, value: word)
+	let _=lci_prop(edit w:, key: LCI_OVERFLOW, value: overflow)
+	return w[0]
+
+fn lc_controls_wrapping_last_space(edit w: Slice[i32], i: i32) -> i32:
+	facets fuel
+	let d=i/21
+	let font=70-3*d
+	let leading=lci_pick(i: i/7%3, a: 0, b: 1, c: 3)
+	let k=i%7
+	var trailing: i32=1
+	if k>0: trailing=2+3*((k-1)/2)
+	var fitted: i32=1
+	if k%2==0: fitted=trailing
+	var gaps=leading+fitted-1
+	if gaps<1: gaps=1
+	let width=font*64*(leading+2+fitted)+293*gaps
+	let _=lci_direction(edit w:, d: d)
+	let _=lci_text(edit w:, s: b" ")
+	let _=lci_num(edit w:, value: leading)
+	let _=lci_text(edit w:, s: b" leading ")
+	let _=lci_num(edit w:, value: trailing)
+	let _=lci_text(edit w:, s: b" trailing ")
+	let _=lci_num(edit w:, value: fitted)
+	let _=lci_text(edit w:, s: b" fit")
+	let _=lci_node(edit w:, depth: 0, span: 0, s: b"")
+	let before=as_u32(leading)
+	for j in 0..<before:
+		let _=lci_extra(edit w:, s: b" ")
+	let _=lci_extra(edit w:, s: b"xx")
+	let after=as_u32(trailing)
+	for j in 0..<after:
+		let _=lci_extra(edit w:, s: b" ")
+	let _=lci_extra(edit w:, s: b"x")
+	let _=lci_prop(edit w:, key: LCI_FONT, value: font)
+	let _=lci_prop(edit w:, key: LCI_UNITS, value: width)
+	let _=lci_prop(edit w:, key: LCI_DIR, value: d)
+	let _=lci_prop(edit w:, key: LCI_WS, value: 5)
+	let _=lci_prop(edit w:, key: LCI_ALIGN, value: 3)
+	return w[0]

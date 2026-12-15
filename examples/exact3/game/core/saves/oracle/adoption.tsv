@@ -1,0 +1,6 @@
+continued None None 6223388478634059075
+refused Some(Identity { logic: 1, content: 7 }) true held save identity Identity { logic: 1, content: 7 } does not match candidate Identity { logic: 2, content: 7 } and no migration upgraded it
+restored Some(LoadReport { records: [RecordChange { id: 0, migrated: 0, visited: 1, changed: 0, defaulted: 0, removed: 0 }], fields: [] }) None 6223388478634059075
+refused Some(Identity { logic: 1, content: 7 }) true the save's tick rate is 60; the game registers 30
+refused Some(Identity { logic: 1, content: 7 }) false the save's tick rate is 60; the game registers 30
+refused None false the bytes end at offset 12, inside a value

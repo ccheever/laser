@@ -5,9 +5,15 @@ use std::io::{Read as _, Write as _};
 mod audit;
 #[path = "adapter/common.rs"]
 mod common;
+mod edges;
+#[cfg(sweep)]
+mod generated;
 #[path = "extra.rs"]
 mod extra;
 mod values {
+    macro_rules! lend_object {
+        ($($unused:tt)*) => {};
+    }
     include!("adapter/values.rs");
     include!("value_vectors.rs");
 }
@@ -195,6 +201,11 @@ fn store(op: u32, cfg: u32, s: &[u8], case: &str, flag: u32, b: Vec<u8>) -> Vec<
     [&[flag as u8][..], &b].concat()
 }
 fn main() {
+    #[cfg(sweep)]
+    if std::env::args().nth(1).as_deref() == Some("sweep") {
+        extra::sweep();
+        return;
+    }
     let a: Vec<_> = std::env::args().collect();
     if a.len() == 1 {
         extra::more();

@@ -147,17 +147,38 @@ The parent owns previously built children and enclosing lists.
 
 ## Reproduction
 
-Run `./check.sh` for both builds, the independent Rust captures,
-three-arm parity, Wasm, batched fault checks and the integrated syntax
-and validation suites. All build artifacts go under CARGO_TARGET_DIR.
-The only generated file written here is evidence.json. Run
-`./check.sh mutate` for the separate per-file kmutate sweep with
-seed 1196. EX_FILES selects files and EX_MAX changes the sample count.
-Unchanged controls share a successful replay only within the sweep
-and only for an identical SHA-256 digest of the joined test program.
+Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR and CARGO_TARGET_DIR.
+For the reference checks also provide RUST_TREE, K_PIN and EXACT3_PIN
+and select the pinned Rust toolchain. Run `./check.sh build` for Lean
+verification and both K builds with RUST_TREE unset. Run `./check.sh`
+for the complete comparison. The first output line names a fresh
+scratch directory inside CARGO_TARGET_DIR. It contains evidence.json
+after success. The copy here records a completed run. The check leaves
+the source checkout alone.
+
+The fixed vectors compare the returned tree fields, exact diagnostics,
+cursor and side effects. NaNs compare by class. All other floating
+point values in these vectors compare bit for bit, including signed
+zeros. The Wasm driver also tests a separate generated corpus.
+
+The native generator uses seed 0x5ca1e1196000f00d. It runs one million
+comparisons for each of the 38 retained adapter entries. Inputs include
+the token stream, source origin and production arguments. Spellings
+repeat for small grammars such as the empty node. A lexer error does
+not count as a parser call. A separate million byte sequences exercise
+the UTF-8 boundary of the joined lexer. See research.md for what each
+comparison observes. The two workers write even.log and odd.log.
+A mismatch prints the entry, index, random word and input. To replay
+from the scratch directory, run `./generated` with no arguments.
+
+Run `./check.sh mutate` for the separate per-file kmutate sweep with
+seed 1196. EX_FILES selects files and EX_MAX changes the sample count
+from one per file. Controls share a successful replay only within
+the sweep and only for an identical SHA-256 digest of the joined test
+program.
 
 Scaffolding is excluded from coverage. The capture and test harness
-has 196 Rust, 153 Python, 47 shell, 166 JavaScript and 311 K lines.
-The adapter has 423 Rust, 153 Python and 11 shell lines. The group
-launcher adds 33 shell lines. Generated bindings, derived codecs,
+has 658 Rust, 229 Python, 62 shell, 172 JavaScript and 376 K lines.
+The adapter has 428 Rust, 160 Python and 12 shell lines. The group
+launcher adds 44 shell lines. Generated bindings, derived codecs,
 fixtures and logs are excluded from those counts.

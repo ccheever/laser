@@ -1,0 +1,251 @@
+// Nodes use indices so growth never leaves borrowed children dangling.
+// Tags 0..6 are null, string, unsigned, object, array, true, other.
+fn fs_node(tag, val: u32) -> FsNode:
+	return FsNode(tag:, key: 0, val:, num: 0, parent: 0, first: 0, last: 0, next: 0)
+
+fn fs_put(edit io: FsIo, b: Slice[u8], edit js: Arena[FsNode], parent, key: u32, node: FsNode) -> u32:
+	facets no_gc, fuel
+	if io.err!=0: return 0
+	var obj=js.at(parent)
+	var item=node
+	item.key=key
+	item.parent=parent
+	var prev=obj.last
+	if obj.tag==3:
+		prev=0
+		var j=obj.first
+		while j!=0:
+			let found=js.at(j)
+			let cmp=fs_cmp(b:, x: key, y: found.key)
+			if cmp==0:
+				item.next=found.next
+				js[j]=item
+				return j
+			if cmp<0:
+				item.next=j
+				break
+			prev=j
+			j=found.next
+	let at=js.len
+	if not js.push(item): return fs_fail(edit io:, code: FS_FULL)
+	if prev==0:
+		obj.first=at
+	else:
+		var old=js.at(prev)
+		old.next=at
+		js[prev]=old
+	if item.next==0: obj.last=at
+	js[parent]=obj
+	return at
+
+fn fs_get(b: Slice[u8], js: Arena[FsNode], obj: u32, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let parent=js.at(obj)
+	if parent.tag!=3: return 0
+	var at=parent.first
+	while at!=0:
+		let child=js.at(at)
+		if fs_eq(b:, p: child.key, s: key): return at
+		at=child.next
+	return 0
+
+fn fs_str(b: Slice[u8], js: Arena[FsNode], obj: u32, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let v=js.at(fs_get(b:, js:, obj:, key:))
+	if v.tag==1: return v.val
+	return 0
+
+fn fs_field(edit io: FsIo, b: Slice[u8], js: Arena[FsNode], obj: u32, key: Slice[u8], missing: u32) -> u32:
+	facets no_gc, fuel
+	let v=fs_str(b:, js:, obj:, key:)
+	if v==0: return fs_fail(edit io:, code: missing)
+	return v
+
+fn fs_skip(b: Slice[u8], start, end: u32) -> u32:
+	facets no_gc, fuel
+	for i in start..<end:
+		let c=b[i]
+		if c!=32 and c!=9 and c!=10 and c!=13: return i
+	return end
+
+fn fs_unit(b: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	var x: u32=0
+	for i in 0..<4:
+		let v=fs_digit(b[at+i])
+		if v>=16: return 65536
+		x=x*16+v
+	return x
+
+fn fs_scalar(edit b: Slice[u8], at, cp: u32) -> u32:
+	if cp<128:
+		b[at]=as_u8(cp)
+		return at+1
+	var j=at
+	if cp>=65536:
+		b[j]=as_u8(240|(cp>>18))
+		j+=1
+		b[j]=as_u8(128|((cp>>12)&63))
+		j+=1
+	else:
+		if cp>=2048:
+			b[j]=as_u8(224|(cp>>12))
+			j+=1
+	if cp>=2048:
+		b[j]=as_u8(128|((cp>>6)&63))
+	else:
+		b[j]=as_u8(192|(cp>>6))
+	b[j+1]=as_u8(128|(cp&63))
+	return j+2
+
+fn fs_string(edit io: FsIo, edit b: Slice[u8], edit cur: FsCursor, end: u32) -> u32:
+	facets no_gc, fuel
+	var i=cur.at+1
+	let start=i
+	var stop=start
+	while stop<end:
+		if b[stop]==34: break
+		if b[stop]==92: stop+=1
+		if stop>=end: return fs_fail(edit io:, code: FS_BAD)
+		stop+=1
+	if stop==end: return fs_fail(edit io:, code: FS_BAD)
+	let p=fs_space(edit io:, cap: b.len, n: stop-start)
+	if p==0: return 0
+	var j=p+4
+	while i<stop:
+		var c=b[i]
+		i+=1
+		if c<32: return fs_fail(edit io:, code: FS_BAD)
+		if c==92:
+			c=b[i]
+			i+=1
+			if c==117:
+				if stop-i<4: return fs_fail(edit io:, code: FS_BAD)
+				var cp=fs_unit(b:, at: i)
+				i+=4
+				if cp>=65536 or (cp>=56320 and cp<57344): return fs_fail(edit io:, code: FS_BAD)
+				if cp>=55296 and cp<56320:
+					if stop-i<6: return fs_fail(edit io:, code: FS_BAD)
+					if b[i]!=92 or b[i+1]!=117: return fs_fail(edit io:, code: FS_BAD)
+					let lo=fs_unit(b:, at: i+2)
+					if lo<56320 or lo>=57344: return fs_fail(edit io:, code: FS_BAD)
+					cp=65536+(cp-55296)*1024+(lo-56320)
+					i+=6
+				j=fs_scalar(edit b:, at: j, cp:)
+				continue
+			if c!=34 and c!=47 and c!=92 and c!=98 and c!=102 and c!=110 and c!=114 and c!=116: return fs_fail(edit io:, code: FS_BAD)
+			if c==98: c=8
+			if c==102: c=12
+			if c==110: c=10
+			if c==114: c=13
+			if c==116: c=9
+		b[j]=c
+		j+=1
+	cur.at=stop+1
+	return fs_finish(edit b:, p:, n: j-p-4)
+
+fn fs_uint(b: Slice[u8], start, end: u32) -> FsNode:
+	facets no_gc, fuel
+	var v=fs_node(tag: 2, val: 0)
+	if end==start: return fs_node(tag: 6, val: 0)
+	for i in start..<end:
+		let d=as_u64(fs_digit(b[i]))
+		if d>9 or v.num>(FS_MAX-d)/10: return fs_node(tag: 6, val: 0)
+		v.num=v.num*10+d
+	return v
+
+fn fs_number(edit io: FsIo, b: Slice[u8], edit cur: FsCursor, end: u32) -> FsNode:
+	facets no_gc, fuel
+	let start=cur.at
+	var i=start
+	if b[i]==45: i+=1
+	var other=false
+	for part in 0..<3:
+		if part==1:
+			if i==end or b[i]!=46: continue
+			i+=1
+			other=true
+		if part==2:
+			if i==end or (b[i]!=69 and b[i]!=101): break
+			i+=1
+			if i<end and (b[i]==43 or b[i]==45): i+=1
+			other=true
+		let first=i
+		while i<end:
+			if b[i]<48 or b[i]>57: break
+			i+=1
+		if first==i or (part==0 and i-first>1 and b[first]==48):
+			io.err=FS_BAD
+			break
+	cur.at=i
+	if other: return fs_node(tag: 6, val: 0)
+	return fs_uint(b:, start:, end: i)
+
+// The root has a synthetic array parent. A comma requires another value.
+fn fs_parse(edit io: FsIo, edit b: Slice[u8], edit js: Arena[FsNode], p: u32) -> u32:
+	facets no_gc, fuel
+	if io.err!=0: return 0
+	if not fs_valid(b:, p:): return fs_fail(edit io:, code: FS_BAD)
+	if js.len==0:
+		if not js.push(fs_node(tag: 0, val: 0)): return fs_fail(edit io:, code: FS_FULL)
+	let root=js.len
+	if not js.push(fs_node(tag: 4, val: 0)): return fs_fail(edit io:, code: FS_FULL)
+	var parent=root
+	var cur=FsCursor(at: p+4)
+	let end=p+4+fs_len(b:, p:)
+	var depth: u32=0
+	while io.err==0:
+		cur.at=fs_skip(b:, start: cur.at, end:)
+		let obj=js.at(parent)
+		if parent==root and obj.first!=0:
+			if cur.at!=end: return fs_fail(edit io:, code: FS_BAD)
+			return obj.first
+		if cur.at>=end: return fs_fail(edit io:, code: FS_BAD)
+		let ch=b[cur.at]
+		if parent!=root and ((obj.tag==3 and ch==125) or (obj.tag==4 and ch==93)):
+			cur.at=cur.at+1
+			parent=obj.parent
+			depth=depth-1
+			continue
+		if obj.first!=0:
+			if ch!=44: return fs_fail(edit io:, code: FS_BAD)
+			cur.at=fs_skip(b:, start: cur.at+1, end:)
+		var key: u32=0
+		if obj.tag==3:
+			if cur.at>=end or b[cur.at]!=34: return fs_fail(edit io:, code: FS_BAD)
+			key=fs_string(edit io:, edit b:, edit cur:, end:)
+			if io.err!=0: return 0
+			cur.at=fs_skip(b:, start: cur.at, end:)
+			if cur.at>=end or b[cur.at]!=58: return fs_fail(edit io:, code: FS_BAD)
+			cur.at=fs_skip(b:, start: cur.at+1, end:)
+		if cur.at>=end: return fs_fail(edit io:, code: FS_BAD)
+		let i=cur.at
+		let c=b[i]
+		var item=fs_node(tag: 0, val: 0)
+		if c==123 or c==91:
+			cur.at=i+1
+			item.tag=3
+			if c==91: item.tag=4
+		else:
+			if c==34:
+				item.tag=1
+				item.val=fs_string(edit io:, edit b:, edit cur:, end:)
+			else:
+				if end-i>=4 and b.eq_at(i,b"true"):
+					cur.at=i+4
+					item.tag=5
+				else:
+					if end-i>=5 and b.eq_at(i,b"false"):
+						cur.at=i+5
+						item.tag=6
+					else:
+						if end-i>=4 and b.eq_at(i,b"null"):
+							cur.at=i+4
+						else:
+							item=fs_number(edit io:, b:, edit cur:, end:)
+		let at=fs_put(edit io:, b:, edit js:, parent:, key:, node: item)
+		if item.tag==3 or item.tag==4:
+			parent=at
+			depth+=1
+			if depth>=128: return fs_fail(edit io:, code: FS_BAD)
+	return 0

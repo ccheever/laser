@@ -1,0 +1,10 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/cli/tests/it/borders.rs,671,test,untouched,0,,style_cases
+contract/cli/tests/it/color_scheme.rs,102,test,untouched,0,,style_cases
+contract/cli/tests/it/color_spaces.rs,67,test,untouched,0,,style_cases
+contract/cli/tests/it/disabled_look.rs,96,test,untouched,0,,style_cases
+contract/cli/tests/it/shadow_and_case.rs,141,test,untouched,0,,style_cases
+contract/cli/tests/it/style_hosts.rs,108,test,untouched,0,,style_cases
+contract/cli/tests/it/styles.rs,1487,test,untouched,0,,style_cases
+contract/cli/tests/it/styles_rows.rs,1409,test,untouched,0,,style_cases
+contract/cli/tests/it/theme.rs,562,test,untouched,0,,style_cases

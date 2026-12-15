@@ -156,7 +156,6 @@ pub fn gr_shape_match(a, b: Slice[u8], edit left: Slice[u64], edit right: Slice[
 		if kind==15 or kind==17: result.id=gd_record_id(nodes: right, p: q)
 		if kind!=16 and left[p+2]!=right[q+2]: return result
 		if kind<12: continue
-		if kind==15 or kind==17: result.id=gd_record_id(nodes: right, p: q)
 		if kind>=15:
 			let count=as_u32(left[p+2])
 			var u=p+8
@@ -177,3 +176,14 @@ pub fn gr_shape_match(a, b: Slice[u8], edit left: Slice[u64], edit right: Slice[
 			pairs[2*i+3]=result.id
 	result.code=0
 	return result
+
+// A failed host call cannot query the poisoned world. The attempted
+// tick is retained by the caller. Bit 0 latches its refusal, bit 1
+// reopens the good checkpoint and bit 2 constructs the panic refusal.
+@export_abi
+pub fn gr_recovery(panicked, refused, forget, poisoned: bool) -> u32:
+	if panicked:
+		if poisoned: return 5
+		return 7
+	if refused and not forget: return 1
+	return 0

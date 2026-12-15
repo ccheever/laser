@@ -1,0 +1,387 @@
+pub use crate::callback::{
+    LoopbackOAuthServer, OAuthCallbackHit, CONNECTION_DEADLINE, MAX_HTTP_REQUEST_BYTES,
+    MAX_REDIRECT_URI_BYTES,
+};
+
+use crate::{loopback_origin, LocalServerError, LocalServerSession, PACKAGE_ID};
+use exact_module_door::lease::{Admission, HostCoordinatorRegistry, LeaseId};
+use exact_module_door::{CallOrigin, DoorError, ModuleDoor};
+use serde_json::{json, Value as Json};
+use std::collections::BTreeMap;
+use std::time::Duration;
+
+/// A host call's outcome: its reply, or the request still pending in the door
+/// (queued behind a held resource, or awaiting a host event).
+#[derive(Clone, Debug, PartialEq)]
+pub enum HostReply {
+    Done(Json),
+    Pending { request_id: u64 },
+}
+
+/// An admitted operation with its arguments, run once its lease is held.
+enum Operation {
+    BindLoopback {
+        host: String,
+        port: u16,
+    },
+    CloseListener {
+        listener_id: u64,
+    },
+    BindOAuth {
+        host: String,
+        callback_path: String,
+        expected_state: String,
+    },
+}
+
+use crate::{k::*, Slots};
+type Reply = Result<Json, DoorError>;
+type Woken = Vec<(u64, LeaseId)>;
+#[derive(Default)]
+pub struct LocalServerNativeHost {
+    state: [u64; 2],
+    session: LocalServerSession,
+    servers: Slots<LoopbackOAuthServer>,
+    queued: Slots<Operation>,
+    resumed: Slots<Reply>,
+    #[cfg(test)]
+    pub(crate) refused_oauth: Vec<std::net::SocketAddr>,
+}
+impl LocalServerNativeHost {
+    pub fn new_real() -> Self {
+        Self::default()
+    }
+    pub fn is_destroyed(&self) -> bool {
+        ls_native(&mut self.state.clone(), 0, 0, 0).unwrap() != 0
+    }
+    pub fn active_listener_count(&self) -> usize {
+        ls_native(
+            &mut self.state.clone(),
+            1,
+            self.session.active_listener_count() as u64,
+            self.servers.count(),
+        )
+        .unwrap() as usize
+    }
+    pub fn queued_call_count(&self) -> usize {
+        self.queued.count() as usize
+    }
+    pub fn take_resumed(&mut self, request_id: u64) -> Option<Reply> {
+        self.resumed.take(request_id)
+    }
+    pub fn bind_loopback(
+        &mut self,
+        d: &mut ModuleDoor,
+        c: &mut HostCoordinatorRegistry,
+        owner: u64,
+        host: &str,
+        port: u16,
+    ) -> Result<HostReply, DoorError> {
+        self.call(
+            d,
+            c,
+            owner,
+            Operation::BindLoopback {
+                host: host.into(),
+                port,
+            },
+        )
+    }
+    pub fn close_listener(
+        &mut self,
+        d: &mut ModuleDoor,
+        c: &mut HostCoordinatorRegistry,
+        owner: u64,
+        listener_id: u64,
+    ) -> Result<HostReply, DoorError> {
+        self.call(d, c, owner, Operation::CloseListener { listener_id })
+    }
+    pub fn bind_oauth_callback(
+        &mut self,
+        d: &mut ModuleDoor,
+        c: &mut HostCoordinatorRegistry,
+        owner: u64,
+        host: &str,
+        path: &str,
+        nonce: &str,
+    ) -> Result<HostReply, DoorError> {
+        match ls_preflight(host.as_bytes(), path.as_bytes(), nonce.is_empty(), true).unwrap() {
+            0 => self.call(
+                d,
+                c,
+                owner,
+                Operation::BindOAuth {
+                    host: host.into(),
+                    callback_path: path.into(),
+                    expected_state: nonce.into(),
+                },
+            ),
+            5 => Err(DoorError::Custom {
+                code: "NON_LOOPBACK_REFUSED".into(),
+                message: format!("refused non-loopback bind host {host:?}"),
+            }),
+            6 => Err(DoorError::InvalidArgument {
+                field: "expectedState".into(),
+                reason: "OAuth state nonce must not be empty".into(),
+            }),
+            _ => {
+                let ip = crate::validate_loopback_ip(host).unwrap();
+                let LocalServerError::InvalidArgument(reason) =
+                    crate::callback::validate_redirect(ip, path).unwrap_err()
+                else {
+                    unreachable!()
+                };
+                Err(DoorError::InvalidArgument {
+                    field: "callbackPath".into(),
+                    reason,
+                })
+            }
+        }
+    }
+    pub fn await_oauth_callback(
+        &self,
+        id: u64,
+        timeout: Duration,
+    ) -> Result<OAuthCallbackHit, LocalServerError> {
+        let server = self.servers.get(id);
+        match ls_await(self.is_destroyed(), server.is_some()).unwrap() {
+            1 => Err(LocalServerError::Destroyed),
+            2 => Err(crate::io("unknown OAuth listener id")),
+            3 => server.unwrap().await_callback(timeout),
+            _ => unreachable!(),
+        }
+    }
+    pub fn resume(
+        &mut self,
+        d: &mut ModuleDoor,
+        c: &mut HostCoordinatorRegistry,
+        woken: Woken,
+    ) -> Vec<(u64, Reply)> {
+        let mut ready: Vec<_> = woken.into_iter().map(|i| i.0).collect();
+        let mut cursor = [0];
+        let mut replies = vec![];
+        loop {
+            let slot = ls_resume(&mut self.queued.ids, &ready, &mut cursor).unwrap();
+            if slot == 0 {
+                break;
+            }
+            let id = ready[cursor[0] as usize - 1];
+            let op = self.queued.values.remove(slot as usize - 1);
+            let (r, more) = self.execute(d, c, id, op);
+            ready.extend(more.into_iter().map(|i| i.0));
+            replies.push((id, r));
+        }
+        replies
+    }
+    pub fn destroy(&mut self, d: &mut ModuleDoor, c: &mut HostCoordinatorRegistry) {
+        let mut phase = 0;
+        loop {
+            phase = ls_destroy(
+                &mut self.state,
+                phase,
+                self.queued.count(),
+                self.servers.count(),
+            )
+            .unwrap();
+            match phase {
+                1 => {
+                    self.queued.take(self.queued.ids[1]);
+                }
+                2 => self.session.destroy(),
+                3 => self.servers.take(self.servers.ids[1]).unwrap().shutdown(),
+                4 => {
+                    d.destroy(c);
+                    break;
+                }
+                _ => unreachable!(),
+            }
+        }
+    }
+    pub fn run_canonical_scenario(
+        &mut self,
+        d: &mut ModuleDoor,
+        c: &mut HostCoordinatorRegistry,
+    ) -> Result<(Json, Json), DoorError> {
+        let mut step = 0;
+        let mut replies: Vec<Json> = vec![];
+        let mut pending = None;
+        loop {
+            step = ls_scenario(step, pending.is_some()).unwrap();
+            let r = match step {
+                1 => self.bind_loopback(d, c, 1, "127.0.0.1", 0)?,
+                2 => {
+                    self.close_listener(d, c, 1, replies[0]["listenerId"].as_u64().unwrap_or(1))?
+                }
+                3 => {
+                    self.destroy(d, c);
+                    return Ok((replies.remove(0), replies.remove(0)));
+                }
+                _ => {
+                    return Err(DoorError::Custom {
+                        code: "UNEXPECTED_PENDING".into(),
+                        message: format!(
+                            "request {} is queued behind a held lease",
+                            pending.unwrap()
+                        ),
+                    })
+                }
+            };
+            match r {
+                HostReply::Pending { request_id } => pending = Some(request_id),
+                HostReply::Done(v) => replies.push(v),
+            }
+        }
+    }
+    fn call(
+        &mut self,
+        d: &mut ModuleDoor,
+        c: &mut HostCoordinatorRegistry,
+        owner: u64,
+        op: Operation,
+    ) -> Result<HostReply, DoorError> {
+        let mut name_buf = [0; 32];
+        let (tag, port) = match &op {
+            Operation::BindLoopback { port, .. } => (1, *port),
+            Operation::CloseListener { .. } => (2, 0),
+            Operation::BindOAuth { .. } => (3, 0),
+        };
+        let spec = ls_operation(tag, port.into(), &mut name_buf).unwrap();
+        let name = std::str::from_utf8(&name_buf[..spec as u32 as usize]).unwrap();
+        let args = match &op {
+            Operation::BindLoopback { host, .. } | Operation::BindOAuth { host, .. } => {
+                BTreeMap::from([
+                    ("host".into(), json!(host)),
+                    ("port".into(), json!(spec >> 32)),
+                ])
+            }
+            Operation::CloseListener { listener_id } => {
+                BTreeMap::from([("listenerId".into(), json!(listener_id))])
+            }
+        };
+        let (ctx, admit) = d.admit_call(
+            c,
+            PACKAGE_ID,
+            name,
+            &args,
+            owner,
+            CallOrigin::App,
+            false,
+            true,
+            false,
+            None,
+            None,
+        )?;
+        let id = ctx.request_id;
+        if !ls_admit(match admit {
+            Admission::Acquired(_) => 1,
+            Admission::Inherited(_) => 2,
+            Admission::Queued(_) => 3,
+        })
+        .unwrap()
+        {
+            self.queued.put(id, op);
+            return Ok(HostReply::Pending { request_id: id });
+        }
+        let (r, ready) = self.execute(d, c, id, op);
+        for (rid, value) in self.resume(d, c, ready) {
+            self.resumed.put(rid, value)
+        }
+        r.map(HostReply::Done)
+    }
+    fn execute(
+        &mut self,
+        d: &mut ModuleDoor,
+        c: &mut HostCoordinatorRegistry,
+        req: u64,
+        op: Operation,
+    ) -> (Reply, Woken) {
+        let (tag, host, port, path, nonce, mut id) = match &op {
+            Operation::BindLoopback { host, port } => (1, host.as_str(), *port, "", "", 0),
+            Operation::CloseListener { listener_id } => (2, "", 0, "", "", *listener_id),
+            Operation::BindOAuth {
+                host,
+                callback_path,
+                expected_state,
+            } => (
+                3,
+                host.as_str(),
+                0,
+                callback_path.as_str(),
+                expected_state.as_str(),
+                0,
+            ),
+        };
+        let mut step = 0;
+        let mut ready = vec![];
+        let mut error = None;
+        let mut server = None;
+        let mut value = Json::Null;
+        let mut accepted = Ok(());
+        loop {
+            step = ls_execute(tag, step, error.is_none() && accepted.is_ok()).unwrap();
+            match step {
+                1 => match self.session.bind_loopback(host, port) {
+                    Ok((i, a)) => {
+                        id = i;
+                        value = json!({"listenerId":id,"address":loopback_origin(a)});
+                    }
+                    Err(e) => error = Some(e),
+                },
+                2 => value = json!(self.session.close_listener(id)),
+                3 => match LoopbackOAuthServer::bind(host, 0, path, nonce) {
+                    Ok(s) => {
+                        id = ls_native(&mut self.state, 2, 0, 0).unwrap();
+                        value = json!({"listenerId":id,"address":s.redirect_uri()});
+                        server = Some(s);
+                    }
+                    Err(e) => error = Some(e),
+                },
+                4 => {
+                    if let Some(mut s) = self.servers.take(id) {
+                        s.shutdown();
+                        value = json!(true)
+                    }
+                }
+                5 => (accepted, ready) = d.deliver_reply_waking(c, req, &Ok(value.clone())),
+                6 => {
+                    let e = error.take().unwrap();
+                    let mut text = [0; 32];
+                    let end = ls_refusal(
+                        matches!(e, LocalServerError::NonLoopbackRefused(_)),
+                        &mut text,
+                    )
+                    .unwrap();
+                    let code = std::str::from_utf8(&text[..end as usize]).unwrap();
+                    let message = match e {
+                        LocalServerError::NonLoopbackRefused(h) => {
+                            format!("refused non-loopback bind host {h:?}")
+                        }
+                        e => format!("binding {host:?} failed: {e:?}"),
+                    };
+                    let (r, w) = d.deliver_reply_waking(c, req, &Err(code.into()));
+                    ready = w;
+                    accepted = r.and(Err(DoorError::Custom {
+                        code: code.into(),
+                        message,
+                    }));
+                }
+                7 => {
+                    self.session.close_listener(id);
+                }
+                8 => {
+                    let mut s = server.take().unwrap();
+                    s.shutdown();
+                    #[cfg(test)]
+                    self.refused_oauth.push(s.local_addr());
+                }
+                9 => {
+                    ls_native(&mut self.state, 3, 0, 0).unwrap();
+                    self.servers.put(id, server.take().unwrap());
+                }
+                10 => return (Err(accepted.unwrap_err()), ready),
+                11 => return (Ok(value), ready),
+                _ => unreachable!(),
+            }
+        }
+    }
+}
