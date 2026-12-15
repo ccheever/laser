@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/modules.rs,746,src,partial,0,scripts.lsrk,Provider host asset.
-web/src/modules/local.rs,239,src,partial,0,local.lsrk,Exports and asset pinning. Schema and provider effects pending.
+web/src/modules.rs,746,src,partial,1,modules.lsrk runtime.lsrk scripts.lsrk,Package selection and runtime. Publication effects pending.
+web/src/modules/local.rs,239,src,partial,1,local.lsrk,Exports and asset pinning. Schema and provider effects pending.
 web/src/modules/local_tests.rs,199,test,untouched,0,,Pending
-web/src/preview.rs,210,src,partial,0,preview.lsrk scripts.lsrk,ASCII origins and frame policy. IDNA and manifest decoding pending.
-web/src/world.rs,530,src,partial,0,world.lsrk scripts.lsrk,Canvas and runtime. Recheck after expansion.
-web/src/world_bundle.rs,223,src,partial,0,bundle.lsrk,Selection and address emission. Bridge decoding and file effects pending.
+web/src/preview.rs,210,src,partial,1,preview.lsrk scripts.lsrk,ASCII origins and frame policy. IDNA and manifest decoding pending.
+web/src/world.rs,530,src,partial,1,world.lsrk runtime.lsrk scripts.lsrk,Canvas and runtime. Resource decoder pending.
+web/src/world_bundle.rs,223,src,partial,1,bundle.lsrk,Selection and address emission. Bridge decoding and file effects pending.
 web/src/world_message.rs,109,src,untouched,0,,Pending
 web/tests/pinned_modules.rs,71,test,untouched,0,,Pending
 web/tests/products.rs,358,test,untouched,0,,Pending
