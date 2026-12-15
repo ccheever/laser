@@ -226,3 +226,36 @@ pub fn test_oa_missing_credentials() -> bool:
   var dst: FixedArray[u8, 96]=fixed_new()
   if oa_redact(tag: 4, edit dst: dst.as_mut_slice())<=0 or not oa_is(s: dst.as_slice(), at: 0, word: b"NoRefreshToken"): return false
   return oa_redact(tag: 11, edit dst: dst.as_mut_slice())>0 and oa_is(s: dst.as_slice(), at: 0, word: b"MissingCode")
+
+pub fn test_oa_pop_first() -> bool:
+  var dst: FixedArray[u8, 20]=fixed_new()
+  let old=b"\x01\x00\x00\x00x\x01\x00\x00\x00a\x01\x00\x00\x00y\x01\x00\x00\x00b"
+  if oa_table(op: 10, old:, key: b"", value: b"", edit dst: dst.as_mut_slice())!=10: return false
+  return base_compare(a: dst.as_slice().take(10), b: old.tail(10))==0
+
+pub fn test_oa_origin_guards() -> bool:
+  let grants=b"\x05\x00\x00\x00https\x01\x00\x00\x00a\x05\x00\x00\x0065535"
+  if oa_validate_endpoint_origin(url: b"https://a:65535", grants:, lan: false)!=0: return false
+  if oa_validate_endpoint_origin(url: b"https://b:65535", grants:, lan: true)!=-1: return false
+  if oa_validate_endpoint_origin(url: b"https://a", grants: b"\x05\x00\x00\x00https\x01\x00\x00\x00a\x04\x00\x00\x00+443", lan: true)!=-1: return false
+  if oa_validate_endpoint_origin(url: b"ftp://a", grants:, lan: true)!=-2: return false
+  if oa_validate_endpoint_origin(url: b"ftp://@", grants:, lan: true)!=-1: return false
+  if oa_validate_endpoint_origin(url: b"ftp://a\x01", grants:, lan: true)!=-1: return false
+  if oa_validate_endpoint_origin(url: b"ftp://a\x7f", grants:, lan: true)!=-1: return false
+  return oa_validate_endpoint_origin(url: b"ftp://a ", grants:, lan: true)==-1
+
+pub fn test_oa_encoding_space() -> bool:
+  var dst: FixedArray[u8, 3]=fixed_new()
+  if oa_encode(s: b" ", edit dst: dst.as_mut_slice().take_mut(2), start: 0)!=OA_FULL: return false
+  if oa_encode(s: b" ", edit dst: dst.as_mut_slice(), start: 0)!=3: return false
+  if base_compare(a: dst.as_slice(), b: b"%20")!=0: return false
+  if oa_param(key: b"", value: b"", sep: 63, edit dst: dst.as_mut_slice(), start: 3)!=OA_FULL: return false
+  return oa_param(key: b"a", value: b"", sep: 63, edit dst: dst.as_mut_slice(), start: 1)==OA_FULL
+
+pub fn test_oa_optional_nonce() -> bool:
+  var dst: FixedArray[u8, 256]=fixed_new()
+  if oa_query(logout: false, endpoint: b"", client: b"", redirect: b"", state: b"", challenge: b"", optional: b"\xff", present: false, extra: b"", edit dst: dst.as_mut_slice())!=-2: return false
+  if oa_query(logout: false, endpoint: b"", client: b"", redirect: b"", state: b"", challenge: b"\xff", optional: b"", present: false, extra: b"", edit dst: dst.as_mut_slice())!=-2: return false
+  let n=oa_query(logout: false, endpoint: b"", client: b"", redirect: b"", state: b"", challenge: b"", optional: b"", present: false, extra: b"", edit dst: dst.as_mut_slice())
+  if n<=0: return false
+  return base_find(s: dst.as_slice().take(as_u32(n)), needle: b"nonce=", start: 0)<0

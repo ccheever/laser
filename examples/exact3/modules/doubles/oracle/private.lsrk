@@ -182,3 +182,9 @@ pub fn test_db_unequal_json() -> bool:
   if db_reducer_equal(a: b"\x22-0.0,\x22", b: b"\x220.0,\x22"): return false
   if db_reducer_equal(a: b"1", b: b"10"): return false
   return not db_reducer_equal(a: b"10", b: b"1")
+
+pub fn test_db_pop_first() -> bool:
+  var dst: FixedArray[u8, 20]=fixed_new()
+  let old=b"\x01\x00\x00\x00x\x01\x00\x00\x00a\x01\x00\x00\x00y\x01\x00\x00\x00b"
+  if db_table(op: 10, old:, key: b"", value: b"", edit dst: dst.as_mut_slice())!=10: return false
+  return base_compare(a: dst.as_slice().take(10), b: old.tail(10))==0
