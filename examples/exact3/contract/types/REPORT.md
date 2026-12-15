@@ -1,16 +1,16 @@
 # Contract types integration
 
-**Lead group complete.** Ten of 67 Rust files passed rung 3. The
-other 57 files belong to 12 separate group writers. No other group
-sources, checks or requests arrived through local merge d45a2a5d3.
-Full crate integration is blocked on those groups. Keep shipping Rust.
+**Algebra in progress.** The lead now owns the open groups one
+at a time. Ten lead files and two algebra files passed their respective
+rung 3 checks. Next are list maximum proofs and type operations.
+Full assembly and the remaining groups are pending. Keep shipping Rust.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 57 | 25,088 |
+| 0 | 55 | 24,801 |
 | 1 | 0 | 0 |
 | 2 | 0 | 0 |
-| 3 | 10 | 1,635 |
+| 3 | 12 | 1,922 |
 | 4 | 0 | 0 |
 | Total | 67 | 26,723 |
 
@@ -25,7 +25,7 @@ All groups can start with the frozen schema. Commit b60484f5f marked
 the lead done. See PLAN.md for assembly and LEAD-NOTES.md for merge
 decisions. Under WORKAROUNDS R6 each file has one coverage writer.
 Root coverage.csv holds the ten lead rows. inventory.tsv retains all
-67 paths, kinds and line counts, including the 57 unclaimed paths.
+67 paths, kinds and line counts, including all paths outside the first group.
 Each group runs its own check.sh before the combined assembly.
 
 The ten replacements are url, frame, frames, sink, surface_arguments,
@@ -95,11 +95,8 @@ controls and all intervals.
 
 ## Blockers
 
-* The absent groups are algebra, events, routes, collections, data,
-  checks, calls, patterns, components, facts, holes and driver.
-  BLOCKERS.md gives file and line counts and the missing functions.
-  Shared-type requests are decided at each merge. There are none
-  awaiting a decision.
+* The latest lane instructions assign unstaffed groups to this lead.
+  BLOCKERS.md lists pending work separately from compiler limits.
 * Full assembly still needs syntax expansion, hygiene and Plan value
   operations. The lead uses the upstream argument renderer and spelling
   comparisons directly on borrowed inputs. Plan performs shadow-name

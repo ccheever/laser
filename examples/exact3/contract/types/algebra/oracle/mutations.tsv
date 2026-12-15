@@ -2,3 +2,10 @@ compare	p[1]!=11 or p[2]!=11	p[1]!=11 and p[2]!=11
 typed	p[1]!=2 and (p[2]!=0	p[1]!=1 and (p[2]!=0
 storage	named=p[2]==1	named=p[2]==0
 derive	if i==p[2]: return 0	if i>p[2]: return 0
+primitive	b"number"): t=3	b"number"): t=4
+record_first	else if p[1]!=0: t=10	else if p[1]!=0: t=2
+wrappers	p[p.len-i-1]	p[i+3]
+depth	depth<=CT_AG_LIMIT	depth<CT_AG_LIMIT
+nested	if p[i]==7 and i>4	if p[i]==8 and i>4
+graph	depth+=as_u64(z[held])	depth+=1
+cycle	if z[n+held]==1: return 4	if z[n+held]==1: return 3

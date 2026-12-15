@@ -103,6 +103,8 @@ def overlay():
     src=types/"src"
     for p in (oracle/"adapter").glob("*.rs"):
         shutil.copy(p,src/p.name)
+    limit=re.search(r"const CT_AG_LIMIT: u32=(\d+)",(group/"bounds.lsrk").read_text())[1]
+    with (src/"bounds.rs").open("a") as f:f.write(f"\n/// Maximum nesting of a value.\npub const MAX_TYPE_DEPTH:u32={limit};\n")
     with (src/"lib.rs").open("a") as f:f.write("\nmod ag;\n")
     return tree
 
