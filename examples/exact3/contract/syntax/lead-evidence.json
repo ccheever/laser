@@ -1,5 +1,5 @@
 {
-  "scope": "Compiler 9d7587d8 and base 006. Joined through assembly at a8f5b5be5. Focused cursor and lexical runs at 39a698bc3, subsequent parser slices through 746a1a017. Earlier sections retain their own revisions. No full combined pass.",
+  "scope": "Compiler 9d7587d8 and base 006. Full combined pass at 39a698bc3. The nineteenth cursor run is at e03ed7bd3. Joined through assembly at a8f5b5be5. Later entries retain their own revisions.",
   "upstream": "49a000de2",
   "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
@@ -2990,16 +2990,20 @@
     }
   },
   "base006_stages": {
-    "revision": "39a698bc3",
+    "revision": "39a698bc37c83ddcebb0a0f8040c415a2207979d",
     "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
     "status": {
-      "cursor": 0,
-      "members": 0,
-      "decl": 0,
       "tree": 0,
+      "members": 0,
       "walk": 0,
-      "expr": 0
-    }
+      "cursor": 0,
+      "expr": 0,
+      "decl": 0,
+      "view": 0
+    },
+    "exit": 0,
+    "all_groups": true,
+    "sha256": "80804f2acff4ff559bc47ae822333e967b485cb0d4fd04290c07cccbcd9d34b2"
   },
   "nineteenth_stages": {
     "revision": "e03ed7bd3",
@@ -3008,7 +3012,13 @@
       "members": 0,
       "tree": 0,
       "walk": 0
-    }
+    },
+    "cursor_sha256": "91d80d0afb4bfbe3d12e9ca6698b91d3f6be664343ec4418b40c1e33dc0b4c60",
+    "cursor_exit": 0,
+    "cursor_parity": 81,
+    "cursor_mutations": 396,
+    "cursor_integrated": 168,
+    "aggregate": "retired after cursor under disk pressure"
   },
   "expression_effects": {
     "revision": "d36774249",

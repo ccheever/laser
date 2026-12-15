@@ -1,8 +1,1610 @@
 {
   "crate": "contract-syntax",
-  "scope": "lex group. Integrated bodies replaced in grammar_table.rs, lex_raw.rs and lexer.rs. Rust retains parsing and downstream operations.",
+  "combined": {
+    "commands": [
+      "python3 oracle/join.py .",
+      "laser verify joined.lsrk --lean --target=native64",
+      "laser build joined.lsrk --release --lean --target=native64 --emit-abi all_abi --static-lib libjoined.a",
+      "laser build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_lex"
+    ],
+    "sources": [
+      "vendor/base/fields.lsrk",
+      "vendor/base/text.lsrk",
+      "vendor/base/radix.lsrk",
+      "vendor/base/number.lsrk",
+      "shared.lsrk",
+      "lex/grammar_table.lsrk",
+      "lex/text.lsrk",
+      "lex/lib.lsrk",
+      "lex/debug_ranges.lsrk",
+      "lex/type_display.lsrk",
+      "lex/lex_raw.lsrk",
+      "lex/literals.lsrk",
+      "lex/rows.lsrk",
+      "lex/cook.lsrk",
+      "lex/lexer.lsrk",
+      "lex/queries.lsrk",
+      "tree/state.lsrk",
+      "tree/spelling.lsrk",
+      "tree/schema.lsrk",
+      "tree/store.lsrk",
+      "tree/controls.lsrk",
+      "tree/collections.lsrk",
+      "tree/vnext.lsrk",
+      "tree/merge.lsrk",
+      "tree/ast.lsrk",
+      "tree/transfer.lsrk",
+      "members/tool.lsrk",
+      "members/idioms.lsrk",
+      "members/test_steps.lsrk",
+      "members/params.lsrk",
+      "members/anatomy.lsrk",
+      "members/members.lsrk",
+      "members/payload.lsrk",
+      "walk/binds.lsrk",
+      "walk/walk.lsrk",
+      "walk/spans.lsrk",
+      "cursor/parser.lsrk",
+      "cursor/blocks.lsrk",
+      "cursor/declarations.lsrk",
+      "cursor/names.lsrk",
+      "cursor/cst_build.lsrk",
+      "cursor/cst.lsrk",
+      "cursor/migration.lsrk",
+      "cursor/resolution.lsrk",
+      "cursor/attributes.lsrk",
+      "cursor/signatures.lsrk",
+      "cursor/nodes.lsrk",
+      "cursor/statements.lsrk",
+      "cursor/branches.lsrk",
+      "cursor/matches.lsrk",
+      "cursor/side.lsrk",
+      "expr/look.lsrk",
+      "expr/store.lsrk",
+      "expr/enums.lsrk",
+      "expr/vnext.lsrk",
+      "expr/frames.lsrk",
+      "expr/expr.lsrk",
+      "expr/items.lsrk",
+      "expr/match.lsrk",
+      "expr/template.lsrk",
+      "expr/driver.lsrk",
+      "expr/flow.lsrk",
+      "expr/slate.lsrk",
+      "expr/annotations.lsrk",
+      "expr/arguments.lsrk",
+      "expr/nodes.lsrk",
+      "expr/dispatch.lsrk",
+      "decl/clause.lsrk",
+      "decl/store.lsrk",
+      "decl/types.lsrk",
+      "decl/params.lsrk",
+      "decl/source_decl.lsrk",
+      "decl/mutation.lsrk",
+      "decl/tool.lsrk",
+      "decl/sequence.lsrk",
+      "decl/task.lsrk",
+      "decl/resource.lsrk",
+      "decl/properties.lsrk",
+      "decl/collections.lsrk",
+      "decl/route_path.lsrk",
+      "decl/route_fields.lsrk",
+      "decl/routes.lsrk",
+      "decl/binding.lsrk",
+      "decl/component.lsrk",
+      "decl/entry.lsrk",
+      "view/extent.lsrk",
+      "view/base.lsrk",
+      "view/anatomy.lsrk",
+      "view/theme.lsrk",
+      "view/color_profile.lsrk",
+      "view/decorations.lsrk",
+      "view/keyframes.lsrk",
+      "view/parts.lsrk",
+      "view/states.lsrk",
+      "view/blocks.lsrk",
+      "view/imports.lsrk",
+      "view/members.lsrk",
+      "view/view.lsrk",
+      "view/regions.lsrk",
+      "view/function.lsrk",
+      "view/assertions.lsrk",
+      "view/style.lsrk",
+      "view/api.lsrk",
+      "view/entry.lsrk",
+      "cursor/assembly.lsrk"
+    ],
+    "sha256": "e233f374f592ccc5d37c2c351b2e75e6dab0addba65bf7a12a65207b1dbeda76",
+    "groups": {
+      "lex": "See root rungs",
+      "tree": {
+        "command": "cd tree && ./check.sh",
+        "exit": 0,
+        "sha256": "eb8abaa55ef7844fe706f4731b98ef4f67289df5088ad6773a0661fb18f33dac",
+        "detail": {
+          "reference_lines": {
+            "contract/syntax/src/ast.rs": 1424,
+            "contract/syntax/src/ast/collections.rs": 259,
+            "contract/syntax/src/ast/controls.rs": 242,
+            "contract/syntax/src/ast/spelling.rs": 54,
+            "contract/syntax/src/ast/vnext.rs": 520,
+            "contract/syntax/src/ast_routes.rs": 118,
+            "contract/syntax/src/colours.rs": 54,
+            "contract/syntax/src/module_decl.rs": 94,
+            "contract/syntax/src/part.rs": 11,
+            "contract/syntax/src/state.rs": 20
+          },
+          "scope": "tree",
+          "compiler_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
+          "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+          "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+          "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+          "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+          "module_sha256": "c4567aa7cb649585fcca0be16d6d291af99852636a7e07651e55e6b17adf6506",
+          "tests_sha256": "e68d4db256ca19dc6c79e6d990ece362f5a0a40baef982325d42a62a1d2a2006",
+          "rungs": {
+            "3": {
+              "commands": [
+                "python3 oracle/adapter/install.py",
+                "python3 oracle/adapter/trace.py",
+                "cargo test --offline --locked -p contract-syntax -p contract-validate",
+                "cargo test --offline --locked -p contract-analyze -p contract-types -p contract-lower",
+                "cargo test --offline --locked -p contract --no-default-features --test control_names --test declarative_routing_1209 --test llp1249_record_updates --test multi_window_1212 --test plan_bytes --test tree_it",
+                "cargo test --offline --locked -p contract --no-default-features --no-fail-fast --test pages --test tree_miswiring --test tree_contextual (stock and adapter)",
+                "python3 oracle/adapter/compare.py",
+                "cargo test --offline --locked -p contract-syntax --lib ast::tree_probe",
+                "python3 oracle/adapter/skip.py"
+              ],
+              "contract-syntax": 167,
+              "contract-validate": 1,
+              "supplemental_tests": 7,
+              "analyze_types_lower": 285,
+              "driver": 126,
+              "separate_driver_comparison": {
+                "passed": 28,
+                "failure_sha256": {
+                  "plain_plans_keep_their_wire_image": "7876067b38033392957dd499ac2bb5a19990713a4a8a0209a5264cb3466cb636",
+                  "contextual_attributes_are_refused_elsewhere": "9a03a61a137714dd0d997935c3bd677816e448c2ade19b31ad31af3ddcee2479",
+                  "miswiring::a_template_location_names_its_path": "18895671b637fdf9064b202fb9b7478b62bff62d9b7c6248ba455a198441a89b"
+                }
+              },
+              "stock_behavior_probes": 5,
+              "early_returns_rejected": {
+                "assertion": 59,
+                "trace": 9
+              },
+              "exports": 68,
+              "syntax_validate_calls": [
+                "cs_action_effects",
+                "cs_collection_decl_forms",
+                "cs_collection_form_example",
+                "cs_collection_form_tail",
+                "cs_collection_form_word",
+                "cs_expr_expression_id",
+                "cs_expr_mark_expression",
+                "cs_expr_site",
+                "cs_expr_span",
+                "cs_file_collections",
+                "cs_file_data_decls",
+                "cs_file_vnext",
+                "cs_is_input_multiple",
+                "cs_is_input_switch",
+                "cs_is_scroll_document",
+                "cs_match_pattern_bindings",
+                "cs_name_spans_collection_reads",
+                "cs_name_spans_collection_writes",
+                "cs_name_spans_expression",
+                "cs_name_spans_extend",
+                "cs_name_spans_name",
+                "cs_name_spans_vnext",
+                "cs_name_spans_vnext_mut",
+                "cs_node_span",
+                "cs_outcome_variant_from_name",
+                "cs_part_attr",
+                "cs_source_word_visit_spans",
+                "cs_state_attr",
+                "cs_state_of",
+                "cs_stmt_rename_resource",
+                "cs_stmt_span",
+                "cs_tree_concat",
+                "cs_tree_load",
+                "cs_tree_merge_map",
+                "cs_tree_order_sources",
+                "cs_type_expr_contains_enum",
+                "cs_type_expr_span"
+              ],
+              "additional_suite_calls": [
+                "cs_action_effects",
+                "cs_authored_attribute_attribute",
+                "cs_authored_attribute_condition_range",
+                "cs_collection_form_tail",
+                "cs_collection_form_word",
+                "cs_component_persists",
+                "cs_expr_expression_id",
+                "cs_expr_mark_expression",
+                "cs_expr_site",
+                "cs_expr_span",
+                "cs_file_app_decl",
+                "cs_file_assert_scenarios",
+                "cs_file_asserts",
+                "cs_file_authored_attributes",
+                "cs_file_collections",
+                "cs_file_data_decls",
+                "cs_file_route_static_pages",
+                "cs_file_typed_holes",
+                "cs_file_vnext",
+                "cs_id_carrier_fmt",
+                "cs_input_control",
+                "cs_is_input_multiple",
+                "cs_is_input_switch",
+                "cs_is_scroll_document",
+                "cs_match_pattern_bindings",
+                "cs_name_spans_collection_reads",
+                "cs_name_spans_collection_writes",
+                "cs_name_spans_expression",
+                "cs_name_spans_extend",
+                "cs_name_spans_name",
+                "cs_name_spans_vnext",
+                "cs_name_spans_vnext_mut",
+                "cs_node_span",
+                "cs_one_spelling_edit",
+                "cs_payload_control",
+                "cs_refinement_target_describe",
+                "cs_source_form_example",
+                "cs_source_form_word",
+                "cs_source_word_visit_spans",
+                "cs_state_attr",
+                "cs_state_of",
+                "cs_stmt_span",
+                "cs_suggestion_step",
+                "cs_text_input_type",
+                "cs_tree_concat",
+                "cs_tree_load",
+                "cs_tree_merge_map",
+                "cs_tree_order_sources",
+                "cs_type_expr_contains_enum",
+                "cs_type_expr_span",
+                "cs_unsupported_input_type",
+                "cs_use_name_local"
+              ],
+              "original_suite_calls": [
+                "cs_action_effects",
+                "cs_authored_attribute_attribute",
+                "cs_authored_attribute_condition_range",
+                "cs_collection_decl_forms",
+                "cs_collection_form_example",
+                "cs_collection_form_tail",
+                "cs_collection_form_word",
+                "cs_component_persists",
+                "cs_expr_expression_id",
+                "cs_expr_mark_expression",
+                "cs_expr_site",
+                "cs_expr_span",
+                "cs_file_app_decl",
+                "cs_file_assert_scenarios",
+                "cs_file_asserts",
+                "cs_file_authored_attributes",
+                "cs_file_collections",
+                "cs_file_data_decls",
+                "cs_file_route_static_pages",
+                "cs_file_typed_holes",
+                "cs_file_vnext",
+                "cs_id_carrier_fmt",
+                "cs_input_control",
+                "cs_is_input_multiple",
+                "cs_is_input_switch",
+                "cs_is_scroll_document",
+                "cs_match_pattern_bindings",
+                "cs_name_spans_collection_reads",
+                "cs_name_spans_collection_writes",
+                "cs_name_spans_expression",
+                "cs_name_spans_extend",
+                "cs_name_spans_name",
+                "cs_name_spans_vnext",
+                "cs_name_spans_vnext_mut",
+                "cs_node_span",
+                "cs_one_spelling_edit",
+                "cs_outcome_variant_from_name",
+                "cs_part_attr",
+                "cs_payload_control",
+                "cs_refinement_target_describe",
+                "cs_source_form_example",
+                "cs_source_form_word",
+                "cs_source_word_visit_spans",
+                "cs_state_attr",
+                "cs_state_of",
+                "cs_stmt_rename_resource",
+                "cs_stmt_span",
+                "cs_suggestion_step",
+                "cs_text_input_type",
+                "cs_tree_concat",
+                "cs_tree_load",
+                "cs_tree_merge_map",
+                "cs_tree_order_sources",
+                "cs_type_expr_contains_enum",
+                "cs_type_expr_span",
+                "cs_unsupported_input_type",
+                "cs_use_name_local"
+              ],
+              "supplemental_only_calls": [
+                "cs_component_missing_props_message",
+                "cs_edits_text",
+                "cs_file_previews",
+                "cs_file_prop_default",
+                "cs_file_remap_source_id",
+                "cs_file_unknown_component_message",
+                "cs_match_pattern_variant_name",
+                "cs_outcome_variant_as_str",
+                "cs_suggestion",
+                "cs_tree_clear_vnext",
+                "cs_v_next_syntax_extend"
+              ]
+            },
+            "1": {
+              "commands": [
+                "python3 ../oracle/join.py . lex tree",
+                "python3 oracle/schema.py",
+                "laser verify joined.lsrk --lean --target=native64",
+                "laser build joined.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libtree.a",
+                "laser build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_state_of",
+                "node oracle/wasm.js"
+              ],
+              "sites": 1779,
+              "approved": 1045,
+              "residual": 734,
+              "wasm_queries": 4
+            },
+            "2": {
+              "commands": [
+                "cargo test --offline --locked -p contract-syntax",
+                "cargo build --offline --locked --release -p contract-syntax --message-format=json-render-diagnostics",
+                "python3 oracle/link.py fuzz",
+                "./fuzz",
+                "python3 oracle/link.py vectors",
+                "./vectors",
+                "cmp vectors.lsrk oracle/vectors.lsrk",
+                "laser test checks.lsrk",
+                "python3 oracle/wasm.py",
+                "python3 oracle/mutations.py"
+              ],
+              "harvest_tests": 167,
+              "calls": 2505,
+              "unique": 1250,
+              "conflict_timings": {
+                "growth_2000_ordered_ns": 2895,
+                "growth_2000_unordered_ns": 36375,
+                "growth_10000_ordered_ns": 17125,
+                "growth_10000_unordered_ns": 183065,
+                "growth_30000_ordered_ns": 42974,
+                "growth_30000_unordered_ns": 569445
+              },
+              "generated_per_entry": {
+                "cs_component_missing_props_message": 1000000,
+                "cs_component_persists": 1000000,
+                "cs_edits_text": 1000000,
+                "cs_file_prop_default": 1000000,
+                "cs_file_route_static_pages": 1000000,
+                "cs_file_unknown_component_message": 1000000,
+                "cs_input_control": 1000000,
+                "cs_is_input_multiple": 1000000,
+                "cs_is_input_switch": 1000000,
+                "cs_is_scroll_document": 1000000,
+                "cs_name_spans_extend": 1000000,
+                "cs_name_spans_name": 1000000,
+                "cs_one_spelling_edit": 1000000,
+                "cs_outcome_variant_from_name": 1000000,
+                "cs_part_attr": 1000000,
+                "cs_payload_control": 1000000,
+                "cs_refinement_target_describe": 1000000,
+                "cs_state_attr": 1000000,
+                "cs_state_of": 1000000,
+                "cs_suggestion": 1000000,
+                "cs_suggestion_step": 1000000,
+                "cs_text_input_type": 1000000,
+                "cs_tree_load": 1000000,
+                "cs_tree_merge_map": 1000000,
+                "cs_tree_order_sources": 1000000,
+                "cs_unsupported_input_type": 1000000,
+                "cs_v_next_syntax_extend": 1000000
+              },
+              "seed": 14228199358415966249,
+              "invalid_utf8": 553560,
+              "calls_by_api": {
+                "extent": 1215,
+                "forms": 7,
+                "is_input_multiple": 8,
+                "is_input_multiple_other": 166,
+                "is_input_switch": 8,
+                "is_input_switch_other": 166,
+                "is_scroll_document": 8,
+                "is_scroll_document_other": 166,
+                "outcome": 12,
+                "part_attr": 39,
+                "state_attr": 349,
+                "state_of": 361
+              },
+              "unique_by_api": {
+                "extent": 1191,
+                "forms": 7,
+                "is_input_multiple": 2,
+                "is_input_multiple_other": 1,
+                "is_input_switch": 2,
+                "is_input_switch_other": 1,
+                "is_scroll_document": 2,
+                "is_scroll_document_other": 1,
+                "outcome": 2,
+                "part_attr": 1,
+                "state_attr": 10,
+                "state_of": 30
+              },
+              "vectors": 1880,
+              "assertions": 727,
+              "wasm_tests": 70,
+              "parity_tests": 70,
+              "rejected": [
+                "col",
+                "end_col",
+                "nested_list",
+                "merge_empty",
+                "wide_rebase",
+                "right_half",
+                "published",
+                "range_start",
+                "range_end",
+                "source_isolation",
+                "wide_index",
+                "malformed_control",
+                "short_output",
+                "app_count",
+                "empty_key",
+                "mark",
+                "wide_cell",
+                "range_count",
+                "u16",
+                "byte",
+                "transfer_header",
+                "arm_order",
+                "visitor",
+                "edges",
+                "effects",
+                "send",
+                "enum",
+                "source",
+                "remap",
+                "occurrence",
+                "span",
+                "authored",
+                "local",
+                "missing",
+                "carrier",
+                "rebase",
+                "publish",
+                "load",
+                "routes",
+                "colours",
+                "modules",
+                "forms",
+                "word",
+                "outcome",
+                "refine",
+                "pattern",
+                "vnext",
+                "first_app",
+                "collections",
+                "metadata",
+                "prop",
+                "store",
+                "control",
+                "arms",
+                "text",
+                "part",
+                "state",
+                "spelling",
+                "suggest"
+              ]
+            }
+          }
+        }
+      },
+      "members": {
+        "command": "cd members && ./check.sh",
+        "exit": 0,
+        "sha256": "e96704a5c6bcabaf4ab48fa831c8694e7bbb5d6c08c70f804fe320b73473133f",
+        "detail": {
+          "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+          "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+          "laser_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
+          "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+          "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+          "module": "f5b6b95abe1d3a01c026f3b56b7e52f9dc61c9fffcca781ca708282c0faa86f0",
+          "vectors": "f579567ef35f2fad54896e42a02117fd1ffe76c9f09963066355ccfb1838df00",
+          "build": {
+            "rung": 1,
+            "command": "./check.sh build",
+            "targets": [
+              "native64",
+              "wasm32"
+            ],
+            "sources": 23,
+            "lean_approved": 972,
+            "residual": 572
+          },
+          "replay": {
+            "rung": 2,
+            "command": "./check.sh (laser test cases.lsrk, node oracle/wasm.js)",
+            "tests": 567,
+            "wasm32": 567,
+            "vectors": 2017,
+            "rust_test_inputs": 1394,
+            "capture_calls": 137307,
+            "rust_tests": 167,
+            "supplemental_schema_rows": 91
+          },
+          "mutations": {
+            "command": "./check.sh (laser test negative.lsrk)",
+            "targeted_refused": 38,
+            "negative_tests": 65,
+            "sweep_command": "./check.sh sweep (kmutate --max 12 --seed 41)",
+            "sweep_refused": {
+              "tool.lsrk": 12,
+              "idioms.lsrk": 12,
+              "test_steps.lsrk": 12,
+              "params.lsrk": 12,
+              "anatomy.lsrk": 12,
+              "members.lsrk": 12,
+              "payload.lsrk": 12
+            },
+            "survived": 0
+          },
+          "integrated": {
+            "rung": 3,
+            "command": "./check.sh (cargo test --offline --locked -p contract-syntax -p contract-validate)",
+            "layouts": 91,
+            "step_kinds": 47,
+            "panic_checks": 3,
+            "contract_syntax": 167,
+            "contract_validate": 1,
+            "adapter_driver": "./adapted > adapted.tsv && cmp answers.tsv adapted.tsv",
+            "answers_sha256": "b85caf09df56be41e7625eb7ad72a5746496d26446da345893edcb4a44689250"
+          }
+        }
+      },
+      "walk": {
+        "command": "cd walk && ./check.sh",
+        "exit": 0,
+        "sha256": "62f80757ad697220eecee161a0eb09c1bb1adec45c4b4d346467260c009e3e80",
+        "detail": {
+          "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+          "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+          "scope": "walk",
+          "compiler_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
+          "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+          "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+          "reproduce": "./check.sh",
+          "rungs": {
+            "1": {
+              "commands": [
+                "laser verify walk.lsrk --lean --target=native64",
+                "laser build walk.lsrk --release --lean --target=native64 --emit-abi \"$here/abi\" --static-lib \"$here/libwalk.a\"",
+                "laser build walk.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_walk_collect --wasm-export laser_cs_step_span --wasm-export laser_cs_visit_spans --wasm-export laser_cs_span_request --wasm-export laser_cs_spans_commit",
+                "laser verify joined.lsrk --lean --target=native64",
+                "laser build joined.lsrk --release --lean --target=native64 --emit-abi joined_abi --static-lib libjoined.a",
+                "laser build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_walk_collect --wasm-export laser_cs_visit_spans"
+              ],
+              "walk": {
+                "approved": 174,
+                "residual": 259,
+                "total": 433,
+                "sha256": "c3654bf581a4dda19f3f10f91bd67e8e29e725e11e017979847e47c084c4ee98",
+                "wasm_bytes": 18375
+              },
+              "joined": {
+                "approved": 1539,
+                "residual": 1067,
+                "total": 2606,
+                "sha256": "98588024ae5e4dba0185a519618679fddc60098d478daa5b1b07713705cc1332",
+                "wasm_bytes": 15812
+              },
+              "join": "python3 -B ../oracle/join.py <scratch> lex tree members walk"
+            },
+            "2": {
+              "commands": [
+                "cargo build --offline --locked --release -p contract-syntax --message-format=json",
+                "./driver vectors",
+                "./driver locations",
+                "./driver binds",
+                "node oracle/wasm.js",
+                "laser test cases.lsrk",
+                "python3 -B oracle/seeds.py",
+                "cargo test --offline --locked -p contract-syntax (boundary capture)",
+                "./driver corpus",
+                "./driver probe (reference)"
+              ],
+              "frozen": {
+                "binds.txt": {
+                  "lines": 39,
+                  "sha256": "fe9f47ffeaba952d09877e9a06adf957acabd760cd708c477a385b263a73c0a9"
+                },
+                "vectors.txt": {
+                  "lines": 13,
+                  "sha256": "96ba7ea9ce5a345e4621c0dcc21a27a9d4a737f4ee1c9ca91a4096ce0c76bd15"
+                },
+                "locations.txt": {
+                  "lines": 6,
+                  "sha256": "98bfa8b78df64c34f62e1fe1592452a2bbd0b47e77664f18242cfc7eb19963a7"
+                }
+              },
+              "three_arm": 28,
+              "output": "3-arm parity test cases.lsrk: 28/28 passed (Native -O3 == ASan/UBSan == Pilot) in 9166.22 ms",
+              "wasm": {
+                "queries": 309,
+                "locations": 158
+              },
+              "mutations": {
+                "count": 31,
+                "names": [
+                  "empty",
+                  "order",
+                  "spelling",
+                  "padding",
+                  "fixed_limit",
+                  "fixed_recovery",
+                  "opposite",
+                  "match",
+                  "arm",
+                  "gate",
+                  "attr",
+                  "template",
+                  "arrow",
+                  "slot",
+                  "preorder",
+                  "stack",
+                  "step",
+                  "component",
+                  "capability",
+                  "map",
+                  "occurrence",
+                  "empty_source",
+                  "source_cmp",
+                  "source",
+                  "replies",
+                  "list_exact",
+                  "list_full",
+                  "request_limit",
+                  "maps_limit",
+                  "opaque_map",
+                  "dispatch"
+                ]
+              },
+              "capture": {
+                "calls": 159284,
+                "unique": 13142,
+                "producers": 162,
+                "bytes": 535990
+              },
+              "native_corpus": {
+                "inputs": 13142,
+                "trees": 13086,
+                "nodes": 21625,
+                "exprs": 190486,
+                "spans": 315517
+              },
+              "spelling": {
+                "endpoints": 6,
+                "comparisons": 1000000
+              }
+            },
+            "3": {
+              "commands": [
+                "python3 -B oracle/adapter/install.py",
+                "python3 -B oracle/adapter/bypass.py inject",
+                "cargo test --offline --locked -p contract-syntax -p contract-validate",
+                "cargo build --offline --locked -p contract-syntax --example walk_probe --message-format=json",
+                "python3 -B oracle/adapter/bypass.py compare"
+              ],
+              "replaced": [
+                "contract/syntax/src/spans.rs",
+                "contract/syntax/src/walk.rs"
+              ],
+              "syntax": 167,
+              "validate": 1,
+              "dependent_tests": [
+                "empty_write_allowlist_refuses_store_slot_in_actions_and_derives"
+              ],
+              "skipped_calls_refused": {
+                "count": 13,
+                "names": [
+                  "cs_binds_is_empty",
+                  "cs_binds_at",
+                  "cs_binds_contains",
+                  "cs_walk_arm",
+                  "cs_walk_fixed_pop",
+                  "cs_walk_pop",
+                  "cs_walk_collect",
+                  "cs_step_span",
+                  "cs_span_request",
+                  "cs_visit_spans",
+                  "cs_spans_commit",
+                  "cs_walk_dispatch",
+                  "cs_walk_map_step"
+                ]
+              },
+              "matched_panics": [
+                "front",
+                "back"
+              ]
+            }
+          },
+          "reference_lines": {
+            "contract/syntax/src/spans.rs": 632,
+            "contract/syntax/src/walk.rs": 676
+          }
+        }
+      },
+      "cursor": {
+        "command": "cd cursor && ./check.sh",
+        "exit": 0,
+        "sha256": "014bc9766720268f579e0bf1d67dc14c2afbe9bd04f1fe642c4b8a2180890096",
+        "detail": {
+          "scope": "cursor. K builds CST intervals, projects leaves, queries edited trees and measures edit geometry, dispatches view nodes and statement heads and conditional suffixes, checks item ends, checks names and property placement, produces source repairs, and orders file and lexer diagnostics. Rust still parses the full grammar.",
+          "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+          "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+          "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+          "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+          "module_sha256": "98ea8d3ab6e37f90d0fe518ebd3ca87a068c5c60ddcd95e979e19bacf174cc0f",
+          "vectors_sha256": {
+            "trees.bin": "6af0f0e7ec2df621bc77f02bd0c60e3701d3f6b9bd9545017cf34537fe81e10c",
+            "edited.bin": "91219bc1d19d6d1b4889e64f947ee551b94cfc07ef045d10756fba823b62cb28",
+            "digits.bin": "aaba3efd7095c1d7ba907c769a8fdeaeb49b1a79010379815c213a3ba4db9685",
+            "methods.bin": "2ffe942b4d1b6997895c1c7657fca0f78a6a90f3ef1891f89cb9bf416000d03b",
+            "hints.bin": "02c1ef623d09e6d7fffd3b4ba8ed74b5bea7258ead2e37d408342c7d0171701a",
+            "blocks.bin": "5608c3ef412375a8853ecfcdfea822165685a306cf65013b8d170bfec1603651",
+            "errors.bin": "5b49fd87f2e0ff6b02bdcff08b59aa97574a2ffb64eaaaa922405e2016d62d07",
+            "uses.bin": "c86a6e1f43b3dd1a9f3d77f2b3d0277a7327fad835790cbb35b572f76ada4fb3",
+            "names.bin": "387098e7351bf9c6e8f452777af86debfaa328fbee18bc2dd483bd80165e8c9c",
+            "expected.bin": "e73c203c5e45ae560433d149c5bf33547f7090e0f3b54b6247afacf4c4f03b15",
+            "dups.bin": "fdb8822dd5b042ed0e3eb94076e245a03b522ae3186da9fa0798aee2d62f8dcc",
+            "declarations.bin": "2be4af1d67655d239dd40305949c2ec8fa3e0bfd096a8763ae6addd1eb36ec3a",
+            "args.bin": "226fc9b390f4daf4dd7ccbc69c92fe84f97b63efc18b7f19a8038556597aed83",
+            "after_else.bin": "2d4d000875790f94f731f0e4bb4d3da7f9458559b48669431e26b522c70c2cf8",
+            "margins.bin": "6682bfe8d7321b71789a16b6155d8c5a91ffec0a19cd1fffea2de76a016f578f",
+            "retired.bin": "ff254b070a6adee714cfa00cc72747e8f847a9a671537d98312f09006b4e7fe4",
+            "resolve.bin": "f5c2cd5df9d1accb93718d099376dde8f08ddeb907545255a5108af9ccc9a6bd",
+            "closing.bin": "d0be93fc79934cd4ad30ea6d00a4ac75c418160dcd9fcc619134d8387053cbcd",
+            "literals.bin": "6d9a028932ba51c27c657778a033957b5edd904f12740561aa1b9b452670957f",
+            "signatures.bin": "e14e1c47d63056524e542400623670623a0ca9872f786d44db6e816a29d04efe",
+            "nodes.bin": "85a2177da561b67957eca0ba6df38e655a919565c55207638028af4d72523287",
+            "statements.bin": "1da99d5bd0932cebed7b4267a4c1a268c8c86fde6eb67eb1b8f5429b7c2872d1",
+            "branches.bin": "c691e870e9380c4bbf2b70dad68685a86b5d763e54bbab031f628a6fc1987e86",
+            "matches.bin": "2184f1c780527c0913c1de041c70ede547b27185542c91333a84b512886e39c6",
+            "intervals.bin": "a2c3bd9bfecdb4c36f6e6ba02b9b1cd2e75799efce74e768f918333b169785be"
+          },
+          "rungs": {
+            "1": {
+              "commands": [
+                "laser verify syntax.lsrk --lean --target=native64",
+                "laser build syntax.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libsyntax.a"
+              ],
+              "sites": 2943,
+              "approved": 1796,
+              "residual": 1147
+            },
+            "2": {
+              "commands": [
+                "cargo build --offline --locked --release -p contract-syntax",
+                "./trees",
+                "./repairs",
+                "./control",
+                "python3 oracle/pack.py",
+                "laser test cursor_tests.lsrk",
+                "python3 oracle/negative.py"
+              ],
+              "tests": 78,
+              "cst_vectors": 117,
+              "public_queries": 266,
+              "geometry_vectors": 117,
+              "repair_vectors": {
+                "method": 36,
+                "number": 38,
+                "hint": 21
+              },
+              "block_vectors": 78,
+              "diagnostics": 65,
+              "file_close": 66,
+              "literal_lines": 126,
+              "node_requests": 88,
+              "statements": 115,
+              "branches": 87,
+              "matches": 91,
+              "intervals": 979,
+              "emitted": 345,
+              "signatures": 54,
+              "use_declarations": 99,
+              "names": 120,
+              "expectations": 145,
+              "duplicate_messages": 10,
+              "declarations": 140,
+              "arguments": 58,
+              "after_else": 9,
+              "margins": 60,
+              "multiline_margins": 24,
+              "retired_views": 6,
+              "resolved_calls": 128,
+              "mutations_rejected": 372
+            },
+            "3": {
+              "commands": [
+                "python3 ../oracle/adapter/install.py",
+                "python3 oracle/install.py",
+                "cargo test --offline --locked -j 1 -p contract-syntax -p contract-validate",
+                "source ../oracle/adapter/compare.sh",
+                "source oracle/check_matches.sh"
+              ],
+              "installed_match_vectors": 91,
+              "installed_branch_vectors": 87,
+              "installed_argument_lists": 58,
+              "installed_else": 9,
+              "optional": 10,
+              "attribute_ends": 108,
+              "coordinate_pairs": 64,
+              "event_selections": 48,
+              "type_displays": 110,
+              "contract-syntax": 167,
+              "contract-validate": 1
+            }
+          },
+          "wasm": {
+            "commands": [
+              "laser build syntax.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_p_import_line --wasm-export laser_cs_p_element_next --wasm-export laser_cs_p_element_name --wasm-export laser_cs_p_literal_step --wasm-export laser_cs_p_attr_fold --wasm-export laser_cs_p_attr_unit --wasm-export laser_cs_p_call_step --wasm-export laser_cs_p_optional_pass --wasm-export laser_cs_p_recovery_result --wasm-export laser_cs_p_attribute_boundary --wasm-export laser_cs_p_position --wasm-export laser_cs_p_lookahead --wasm-export laser_cs_p_word --wasm-export laser_cs_p_side_frame --wasm-export laser_cs_p_if_return --wasm-export laser_cs_p_if_chain --wasm-export laser_cs_p_if_then --wasm-export laser_cs_p_body_step --wasm-export laser_cs_cst_query --wasm-export laser_cs_p_source_text --wasm-export laser_cs_p_method_plan --wasm-export laser_cs_p_view_plan --wasm-export laser_cs_p_name_policy --wasm-export laser_cs_p_read_key --wasm-export laser_cs_p_named_row --wasm-export laser_cs_is_platform --wasm-export laser_cs_timer_hint --wasm-export laser_cs_unique_attrs --wasm-export laser_cs_p_duplicate_attr --wasm-export laser_cs_section_hint --wasm-export laser_cs_reserved_message --wasm-export laser_cs_p_consume --wasm-export laser_cs_p_line --wasm-export laser_cs_p_option_binder --wasm-export laser_cs_p_if_suffix --wasm-export laser_cs_p_interval_mark --wasm-export laser_cs_p_interval_end --wasm-export laser_cs_p_merge_refusals --wasm-export laser_cs_p_file_refusals --wasm-export laser_cs_p_property_errors --wasm-export laser_cs_is_reserved --wasm-export laser_cs_build_cst --wasm-export laser_cs_cst_address --wasm-export laser_cs_p_statement --wasm-export laser_cs_p_statement_close --wasm-export laser_cs_p_node --wasm-export laser_cs_lex --wasm-export laser_cs_lex_cst --wasm-export laser_cs_measure_edit_geometry --wasm-export laser_cs_wrap_diff_lines --wasm-export laser_cs_scan_raw",
+              "node oracle/wasm.js"
+            ],
+            "blocks": 78,
+            "short_blocks": 11,
+            "discarded_items": 56,
+            "edited": 266,
+            "spelling_cases": 38,
+            "numbers": 74,
+            "margins": 60,
+            "retired_views": 6,
+            "methods": 36,
+            "name_cases": 120,
+            "short_names": 65,
+            "token_expectations": 100,
+            "short_tokens": 93,
+            "line_modes": 14,
+            "binder_ids": 9,
+            "suffixes": 12,
+            "intervals": 979,
+            "emitted": 345,
+            "statement_requests": 115,
+            "statement_closes": 53,
+            "cancelled": 1,
+            "node_requests": 88,
+            "trees": 117,
+            "nodes": 378,
+            "geometry": 117,
+            "file_close": 66,
+            "diagnostics": 65
+          }
+        }
+      },
+      "expr": {
+        "command": "cd expr && ./check.sh",
+        "exit": 0,
+        "sha256": "6920b7aea3d1899cdbbf26250a2035556639d849ff65fdd3ba40a7af44eaeffb",
+        "detail": {
+          "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+          "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+          "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+          "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+          "hashes": {
+            "joined.lsrk": "575b16365b7d4a18828bf0735663534236d1af2ec8a23c84093bb648a267f4ef",
+            "tests.lsrk": "31212c97719d23485cccca09e605dd5a32bf49fc46ea7db42a1371a79ff7b6f7",
+            "vectors.txt": "46d8c1fbc5046ef8a44a8c484629313b1c865624d92fee5c8b406c8703f58261",
+            "grammar.out": "406d33424b991d3ed3d27d26669ad870a6569c889e55bcb835d9497ef52aa830",
+            "surface.out": "0bfc6c69a18fc7733eb490167ed9cc33ae7fb141b8ad0df1a34097cc1ba27fbd",
+            "seeded.out": "2ff4a38795a9b51eaf4905ac722d9609c3255d5a98f23035d1d9a14e930e2800"
+          },
+          "base_snapshot": "006",
+          "base_sha256": {
+            "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+            "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+            "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+            "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+          },
+          "command": "./check.sh",
+          "rungs": {
+            "1": {
+              "commands": [
+                "laser verify joined.lsrk --lean --target=native64",
+                "laser build joined.lsrk --release --lean --target=native64 --emit-abi \"abi\" --static-lib \"libjoined.a\"",
+                "laser build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_lex --wasm-export laser_cs_ex_look --wasm-export laser_cs_ex_parse --wasm-export laser_cs_ex_expand --wasm-export laser_cs_ex_next --wasm-export laser_cs_p_canonical_html_tag --wasm-export laser_cs_ex_bound"
+              ],
+              "approved": 3734,
+              "sites": 5681,
+              "residual": 1947
+            },
+            "2": {
+              "commands": [
+                "cargo build --offline --locked --release --message-format=json -p contract-syntax",
+                "./grammar < oracle/grammar.txt",
+                "./grammar < oracle/surface.txt",
+                "python3 oracle/inputs.py | ./vectors",
+                "laser test tests.lsrk",
+                "node oracle/wasm.js",
+                "python3 oracle/mutate.py"
+              ],
+              "tests": 316,
+              "lookahead_inputs": 75,
+              "unique_streams": 55,
+              "wasm_observations": 2165,
+              "wasm_extra": 1016,
+              "grammar": 171,
+              "surface": 74,
+              "private_tests": 16,
+              "batched_faults": [
+                "ternary completion refused by ast_152",
+                "percent column adjacency refused by ast_158",
+                "fragment holes refused by ast_155",
+                "retired arm edit refused by ast_171",
+                "arrow lookahead refused by look_0",
+                "boolean literal refused by ast_3",
+                "numeric carrier refused by ast_111",
+                "duration conversion refused by ast_115",
+                "template text refused by ast_49",
+                "marker limit refused by template_capacity",
+                "deferred method refused by ast_134",
+                "match bindings refused by ast_39",
+                "source depth refused by source_limits",
+                "tree depth refused by build_limits",
+                "empty Slate enum refused by surface_15",
+                "tag adjacency refused by surface_19",
+                "optional type refused by surface_28",
+                "signed bound refused by surface_32",
+                "vocabulary default refused by surface_41",
+                "positional slot refused by positional_request",
+                "slot lowering refused by surface_70",
+                "empty loop branches refused by constructor_capacity"
+              ]
+            },
+            "3": {
+              "commands": [
+                "python3 oracle/adapter/install.py",
+                "./audit",
+                "./generated 1000000 0",
+                "./generated 1000000 1",
+                "cargo test --offline --locked --no-fail-fast -p contract-syntax -p contract-validate"
+              ],
+              "passed": {
+                "contract-syntax": 167,
+                "contract-validate": 1
+              },
+              "audit_regressions": 24,
+              "mixed_inputs": 1200000,
+              "mixed_refusals": 952416,
+              "generated_per_entry": {
+                "apply_optional_suffix": 1000000,
+                "apply_physical_unit": 1000000,
+                "arrow": 1000000,
+                "arrow_ahead": 1000000,
+                "arrow_params": 1000000,
+                "at_slashdash": 1000000,
+                "built": 1000000,
+                "canonical_html_tag": 1000000,
+                "eat_block_colon": 1000000,
+                "eat_block_colon_newline": 1000000,
+                "eat_tag_hash_id": 1000000,
+                "expr": 1000000,
+                "finalize_element": 1000000,
+                "format_unit_number": 1000000,
+                "id_type": 1000000,
+                "is_enum_match_ahead": 1000000,
+                "is_slate_enum_eq_ahead": 1000000,
+                "node_empty": 1000000,
+                "node_hole": 1000000,
+                "node_section": 1000000,
+                "node_with_style": 1000000,
+                "parse_action_type": 1000000,
+                "parse_component_call_args": 1000000,
+                "parse_component_inline_params": 1000000,
+                "parse_directional_member": 1000000,
+                "parse_duration_expr": 1000000,
+                "parse_enum_vocab": 1000000,
+                "parse_match_pattern": 1000000,
+                "parse_optional_refinement": 1000000,
+                "parse_paren_element_args": 1000000,
+                "parse_slate_style_when": 1000000,
+                "parse_view_let_header": 1000000,
+                "record_expression": 1000000,
+                "skip_slashdash_node": 1000000,
+                "slate_enum_eq_decl": 1000000,
+                "slate_type_decl": 1000000,
+                "view_rest_let": 1000000,
+                "wrap_for_empty": 1000000
+              },
+              "skipped_calls_detected": 38,
+              "byte_inputs": 1000000
+            }
+          }
+        }
+      },
+      "decl": {
+        "command": "cd decl && ./check.sh",
+        "exit": 0,
+        "sha256": "fca3ab20a4f440691d70313de74972d345f94218ff26968421319e6ac1d8a8bc",
+        "detail": {
+          "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+          "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+          "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+          "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+          "module_sha256": "a5d1d3049b87814ec374054639c3df035cdd9365eadefa75cb515c8bbb019c33",
+          "rungs": {
+            "1": {
+              "commands": [
+                "\"$LASER\" build joined.lsrk --release --lean --target=native64 --emit-abi abi --static-lib \"$here/libdecl.a\" >build.log",
+                "\"$LASER\" build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_decl_clause --wasm-export laser_cs_decl_parse --wasm-export laser_cs_decl_query | tee wasm.log"
+              ],
+              "approved": 3710,
+              "sites": 6009,
+              "residual": 2299
+            },
+            "2": {
+              "commands": [
+                "cargo build --offline --locked --release -p contract-syntax",
+                "./clauses",
+                "python3 oracle/harvest.py",
+                "source oracle/diff.sh",
+                "python3 oracle/corpus.py",
+                "python3 oracle/frozen.py",
+                "node oracle/wasm.js",
+                "laser test tests.lsrk",
+                "source oracle/generate.sh",
+                "source oracle/mutate.sh",
+                "python3 oracle/semantic.py"
+              ],
+              "harvest_tests": 167,
+              "parser_calls": 15141,
+              "distinct_parser_sources": 4168,
+              "focused_sources": 470,
+              "byte_inputs": 1000000,
+              "invalid_utf8": 786764,
+              "panics": 3,
+              "generated": {
+                "type_expr": 1000000,
+                "clause_ahead": 1000000,
+                "params_section": 1000000,
+                "mutation": 1000000,
+                "source_decl": 1000000,
+                "requires_clause": 1000000,
+                "action_body": 1000000,
+                "property_decl": 1000000,
+                "tool": 1000000,
+                "sequence": 1000000,
+                "task": 1000000,
+                "resource": 1000000,
+                "at_write": 1000000,
+                "implicit_collection_key": 1000000,
+                "view_write_error": 1000000,
+                "collection_write": 1000000,
+                "collection": 1000000,
+                "routes_decl": 1000000,
+                "component": 1000000,
+                "members_block": 1000000
+              },
+              "skips_rejected": 20,
+              "tests": 2115,
+              "trace_calls": 2109,
+              "clause_windows": 98,
+              "wasm_calls": 2207,
+              "wasm_capacity": 76075,
+              "mutations_refused": 52,
+              "semantic_seeds": 34,
+              "kmutate_files": 18,
+              "mutations": [
+                {
+                  "file": "clause.lsrk",
+                  "line": "20",
+                  "was": "!=",
+                  "became": "=="
+                },
+                {
+                  "file": "store.lsrk",
+                  "line": "110",
+                  "was": "==",
+                  "became": "!="
+                },
+                {
+                  "file": "types.lsrk",
+                  "line": "191",
+                  "was": "ty==CS_NONE",
+                  "became": "false"
+                },
+                {
+                  "file": "params.lsrk",
+                  "line": "40",
+                  "was": "cs_decl_index(tokens:, text:, id: at, table: CS_ATTRIBUTES)==CS_NONE",
+                  "became": "false"
+                },
+                {
+                  "file": "source_decl.lsrk",
+                  "line": "89",
+                  "was": "cs_decl_indent(edit p:, tokens:)",
+                  "became": "false"
+                },
+                {
+                  "file": "mutation.lsrk",
+                  "line": "9",
+                  "was": "name_result.status!=CS_OK",
+                  "became": "false"
+                },
+                {
+                  "file": "tool.lsrk",
+                  "line": "65",
+                  "was": "binding==CS_NONE",
+                  "became": "false"
+                },
+                {
+                  "file": "sequence.lsrk",
+                  "line": "42",
+                  "was": "gate==CS_NONE",
+                  "became": "false"
+                },
+                {
+                  "file": "task.lsrk",
+                  "line": "80",
+                  "was": "item==CS_NONE",
+                  "became": "false"
+                },
+                {
+                  "file": "resource.lsrk",
+                  "line": "14",
+                  "was": "cursor_mark==CS_NONE",
+                  "became": "false"
+                },
+                {
+                  "file": "properties.lsrk",
+                  "line": "247",
+                  "was": "cs_p_at_punct(p:, tokens:, text:, word: b\"{\")",
+                  "became": "true"
+                },
+                {
+                  "file": "collections.lsrk",
+                  "line": "256",
+                  "was": "check201.status!=CS_OK",
+                  "became": "false"
+                },
+                {
+                  "file": "route_path.lsrk",
+                  "line": "158",
+                  "was": "not cs_p_eat_punct(edit p:, tokens:, text:, word: b\"&\")",
+                  "became": "false"
+                },
+                {
+                  "file": "route_fields.lsrk",
+                  "line": "115",
+                  "was": "res88.status!=CS_OK",
+                  "became": "false"
+                },
+                {
+                  "file": "routes.lsrk",
+                  "line": "11",
+                  "was": "name_result.status!=CS_OK",
+                  "became": "false"
+                },
+                {
+                  "file": "binding.lsrk",
+                  "line": "108",
+                  "was": "v_result.status!=CS_OK",
+                  "became": "false"
+                },
+                {
+                  "file": "component.lsrk",
+                  "line": "147",
+                  "was": "res122.status!=CS_OK",
+                  "became": "true"
+                },
+                {
+                  "file": "entry.lsrk",
+                  "line": "9",
+                  "was": "op==42",
+                  "became": "true"
+                }
+              ]
+            },
+            "3": {
+              "commands": [
+                "source oracle/adapter/run.sh",
+                "cargo test --offline --locked --no-fail-fast -p contract-syntax",
+                "cargo test --offline --locked --no-fail-fast -p contract-validate"
+              ],
+              "contract-syntax": 167,
+              "contract-validate": 1
+            }
+          }
+        }
+      },
+      "view": {
+        "command": "cd view && ./check.sh",
+        "exit": 0,
+        "sha256": "25889338fe71dacd75226b140b9f6d6f3c88571a1b44190fc7e97658c4a393c9",
+        "detail": {
+          "crate": "contract-syntax",
+          "group": "view",
+          "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+          "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+          "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+          "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+          "rungs": {
+            "1": {
+              "commands": [
+                "python3 ../oracle/join.py . lex tree members cursor view",
+                "laser verify joined.lsrk --lean --target=native64",
+                "laser build joined.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libview.a",
+                "laser build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_view_end --wasm-export laser_cs_view_step --wasm-export laser_cs_view_probe"
+              ],
+              "graph_commands": [
+                "laser verify graph.lsrk --lean --target=native64",
+                "laser build graph.lsrk --release --lean --target=native64 --emit-abi \"$here/graph-abi\" --static-lib \"$here/libgraph.a\"",
+                "laser build graph.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_view_end --wasm-export laser_cs_view_step --wasm-export laser_cs_view_probe"
+              ],
+              "approved": 3703,
+              "residual": 2130,
+              "builds": 4
+            },
+            "2": {
+              "commands": [
+                "cargo test --offline --locked -p contract-syntax",
+                "cargo build --offline --locked --release --message-format=json -p contract-syntax",
+                "./vectors",
+                "source oracle/compare.sh",
+                "python3 oracle/edges.py",
+                "node oracle/wasm.js",
+                "node oracle/wasm.js graph.wasm",
+                "source oracle/generate.sh",
+                "./generate 1000000",
+                "python3 oracle/limits.py",
+                "laser test tests.lsrk",
+                "laser test requests.lsrk",
+                "laser test mutant.lsrk",
+                "laser test changes.lsrk",
+                "kmutate FILE --root . --run \"python3 -B oracle/trial.py\" --max 1 --seed 1139"
+              ],
+              "harvest": "boundary calls 159284 unique 13142 producers 162 max bytes 535990",
+              "stock_tests": 167,
+              "extent_vectors": 224,
+              "harvested_raw": 13142,
+              "extra_raw_and_cst": 465,
+              "additional_raw": 8060,
+              "rust_without_result": [
+                "memory allocation of 100663296 bytes failed",
+                "timeout after 1 seconds",
+                "timeout after 1 seconds",
+                "timeout after 1 seconds",
+                "timeout after 1 seconds",
+                "timeout after 1 seconds",
+                "timeout after 1 seconds",
+                "timeout after 1 seconds",
+                "timeout after 1 seconds",
+                "timeout after 1 seconds",
+                "timeout after 1 seconds",
+                "timeout after 1 seconds",
+                "timeout after 1 seconds",
+                "timeout after 1 seconds",
+                "timeout after 1 seconds",
+                "timeout after 1 seconds",
+                "timeout after 1 seconds",
+                "timeout after 1 seconds"
+              ],
+              "three_arm_checks": 4297,
+              "wasm": [
+                "224 wasm extents passed",
+                "4072 wasm requests passed"
+              ],
+              "graph_wasm": [
+                "224 wasm extents passed",
+                "4072 wasm requests passed"
+              ],
+              "frames": {
+                "requests": 4072,
+                "selected": 990,
+                "rust_exits": 1478,
+                "per_op": {
+                  "1": 84,
+                  "2": 38,
+                  "3": 32,
+                  "4": 38,
+                  "5": 38,
+                  "8": 268,
+                  "6": 156,
+                  "28": 272,
+                  "29": 348,
+                  "7": 188,
+                  "16": 376,
+                  "19": 652,
+                  "17": 58,
+                  "20": 128,
+                  "9": 20,
+                  "11": 24,
+                  "15": 46,
+                  "14": 26,
+                  "12": 24,
+                  "13": 46,
+                  "10": 16,
+                  "25": 94,
+                  "26": 118,
+                  "27": 40,
+                  "18": 16,
+                  "22": 56,
+                  "23": 48,
+                  "24": 84,
+                  "30": 730,
+                  "21": 8
+                }
+              },
+              "boundaries": 203,
+              "guard_tests": 7,
+              "generated": {
+                "skips": 34,
+                "seed": 1139,
+                "raw": 1000000,
+                "mixed": 1000000,
+                "cst": 1000000,
+                "probes": 1000000,
+                "bytes": 1000000,
+                "invalid": 677851,
+                "errors": 466955,
+                "mixed_errors": 787626,
+                "hits": [
+                  0,
+                  1000000,
+                  1000000,
+                  1000000,
+                  1000000,
+                  1000000,
+                  1000000,
+                  1000000,
+                  1000000,
+                  1000000,
+                  1000000,
+                  1000000,
+                  1000000,
+                  1000000,
+                  1000000,
+                  1000000,
+                  1000000,
+                  1000000,
+                  1000000,
+                  1000000,
+                  1000000,
+                  1000000,
+                  1000000,
+                  1000000,
+                  1000000,
+                  1000000,
+                  1000000,
+                  1000000,
+                  1000000,
+                  1000000,
+                  1000000,
+                  1000000,
+                  1000000,
+                  1000000,
+                  1000000
+                ]
+              },
+              "mutations_rejected": 50,
+              "extent_mutations": 1,
+              "operation_mutations": 30,
+              "kmutate": [
+                {
+                  "file": "extent.lsrk",
+                  "line": "15",
+                  "was": ">",
+                  "became": ">="
+                },
+                {
+                  "file": "base.lsrk",
+                  "line": "111",
+                  "was": "name.status!=CS_OK",
+                  "became": "true"
+                },
+                {
+                  "file": "anatomy.lsrk",
+                  "line": "19",
+                  "was": "==",
+                  "became": "!="
+                },
+                {
+                  "file": "theme.lsrk",
+                  "line": "12",
+                  "was": "==",
+                  "became": "!="
+                },
+                {
+                  "file": "color_profile.lsrk",
+                  "line": "22",
+                  "was": "!=",
+                  "became": "=="
+                },
+                {
+                  "file": "decorations.lsrk",
+                  "line": "10",
+                  "was": "==",
+                  "became": "!="
+                },
+                {
+                  "file": "keyframes.lsrk",
+                  "line": "46",
+                  "was": "not",
+                  "became": "(removed)"
+                },
+                {
+                  "file": "parts.lsrk",
+                  "line": "19",
+                  "was": "==",
+                  "became": "!="
+                },
+                {
+                  "file": "states.lsrk",
+                  "line": "33",
+                  "was": "!=",
+                  "became": "=="
+                },
+                {
+                  "file": "blocks.lsrk",
+                  "line": "75",
+                  "was": "!=",
+                  "became": "=="
+                },
+                {
+                  "file": "imports.lsrk",
+                  "line": "25",
+                  "was": "rows.len<3 or count>=(rows.len-3)/2",
+                  "became": "false"
+                },
+                {
+                  "file": "members.lsrk",
+                  "line": "187",
+                  "was": "not cs_p_finish(edit p:, tokens:, mark: f[12], kind: 16, edit events:)",
+                  "became": "true"
+                },
+                {
+                  "file": "view.lsrk",
+                  "line": "76",
+                  "was": "cs_p_at_continuation(p:, tokens:, text:)",
+                  "became": "false"
+                },
+                {
+                  "file": "regions.lsrk",
+                  "line": "87",
+                  "was": "f[0]==3 and f[5]==0",
+                  "became": "true"
+                },
+                {
+                  "file": "function.lsrk",
+                  "line": "74",
+                  "was": "f[0]==3 and cs_p_at_ident(p:, tokens:, text:, word: b\"let\") and cs_p_peek2(p:, tokens:)==CS_T_IDENT",
+                  "became": "true"
+                },
+                {
+                  "file": "assertions.lsrk",
+                  "line": "61",
+                  "was": "end.status!=0",
+                  "became": "true"
+                },
+                {
+                  "file": "style.lsrk",
+                  "line": "32",
+                  "was": "f[14]!=CS_NONE",
+                  "became": "false"
+                },
+                {
+                  "file": "api.lsrk",
+                  "line": "119",
+                  "was": "cs_view_same(tokens:, text:, i: key, j: other)",
+                  "became": "false"
+                },
+                {
+                  "file": "entry.lsrk",
+                  "line": "73",
+                  "was": "byte_count>=limit",
+                  "became": "true"
+                }
+              ]
+            },
+            "3": {
+              "commands": [
+                "python3 oracle/adapter/install.py",
+                "cargo test --offline --locked -p contract-syntax -p contract-validate"
+              ],
+              "syntax_tests": 167,
+              "validate_tests": 1,
+              "bypassed": [
+                "contract/syntax/src/parser/anatomy.rs",
+                "contract/syntax/src/parser/color_profile.rs",
+                "contract/syntax/src/parser/decorations.rs",
+                "contract/syntax/src/parser/keyframes.rs",
+                "contract/syntax/src/parser/parts.rs",
+                "contract/syntax/src/parser/states.rs",
+                "contract/syntax/src/parser/theme.rs",
+                "contract/syntax/src/parser/view.rs",
+                "contract/syntax/src/parser/vnext_decls.rs"
+              ]
+            }
+          },
+          "sha256": {
+            "joined.lsrk": "c18fc8cf141751ae77a9206e89d51acdb5399177712fb26d61e64dfa23c95097",
+            "graph.lsrk": "e882abd8bcba8b71fee105a307a4f02b62baf1f458ae768e1da35c76ed2fd103",
+            "syntax_fields.lsrk": "1009cdb5d614e93102463f5bcdb3674e614e6e76df9ed8858924b1ede32a36e9",
+            "generated.log": "ca54449bb4d9305e4cf3676507d30656fe704d8d8eed4e50e45987365ae08a75",
+            "tight.lsrk": "2a7a092896d17d80360bba99654cd23a8534e6a2e09879fc04e9d301b369ffa0",
+            "extents.txt": "550b040c5d1a8ac9cce9b5c02637e599a4ba1991bb064d8cae1fad5b898cb242",
+            "inputs.bin": "47548298b30fb502723735617ab944d7d2cbccfcaadfa4e2ec9e6f9f1821d8c7",
+            "stock.out": "ddf41ecf925e3bd446046a4581eca2567012f11a5486299ae33f2d40693cb9f0",
+            "cases.bin": "a81a783b505d351d3fecbba50f68164820fe3665b95aeb03febd604ed2b30c94",
+            "expected.out": "e068bce27d19ac7e2a095a35ba43f81f6cd96b91787bb811a758c8d24a80ff66",
+            "exits.txt": "c58eb652224c15908f953b85d5451df113bfd73d16b95ab49ff69a1d7f6a75b5",
+            "calls.bin": "e37de675331bafd99d2a62db0805f2b534b971ae8c291606939cfd98d10c29a9"
+          }
+        }
+      }
+    },
+    "graph": {
+      "approved": 6821,
+      "sites": 10762,
+      "residual": 3941,
+      "imports": [
+        "CsRange",
+        "CsSpan",
+        "CsDocument",
+        "CsResult",
+        "CsRawToken",
+        "CsRawResult",
+        "CsLexResult",
+        "CsEscape",
+        "CsCstToken",
+        "CsBinds",
+        "CsWalk"
+      ],
+      "sha256": {
+        "graph.lsrk": "f23a7166634369c2dbc0856bfe6a96e8e6af08c7560d8e3e09020422cd8881ab",
+        "syntax_fields.lsrk": "1009cdb5d614e93102463f5bcdb3674e614e6e76df9ed8858924b1ede32a36e9"
+      },
+      "commands": [
+        "laser verify graph.lsrk --lean --target=native64",
+        "laser build graph.lsrk --release --lean --target=native64 --emit-abi graph_abi --static-lib libgraph.a",
+        "laser build graph.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_known_unit_static --wasm-export laser_cs_scan_raw --wasm-export laser_cs_lex --wasm-export laser_cs_p_action_line"
+      ],
+      "replay": "node oracle/wasm.js graph.wasm",
+      "actions": {
+        "commands": [
+          "node oracle/actions.js actions.bin",
+          "K_ACTION_ABI=$PWD/graph_abi/graph.rs rustc --edition 2024 -O -L $PWD -l static=graph oracle/actions.rs -o actions",
+          "./actions"
+        ],
+        "rows": 44,
+        "refusals": 69,
+        "requests": 2,
+        "native": 115,
+        "trace_sha256": "5bd71f7cc458c3d8f4ac77b9a809377ff440c8f5d174d746cc61d762c7cd8920"
+      },
+      "assembly": {
+        "commands": [
+          "laser test assembled.lsrk",
+          "python3 oracle/assembly.py"
+        ],
+        "sha256": "2af382f4ec02ee359db9edbd73819e408a15ed580f800edc2162a33b94db222b",
+        "tests": 11,
+        "mutations_rejected": 29
+      }
+    },
+    "approved": 6821,
+    "sites": 10762,
+    "residual": 3941
+  },
+  "scope": "Root rungs cover the lex group. Integrated bodies replaced in grammar_table.rs, lex_raw.rs and lexer.rs. K also handles span coordinates, type display and typed events. Rust retains parsing and downstream operations.",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "host": {
     "system": "Linux",
     "release": "6.8.0-149-generic",
@@ -11,26 +1613,30 @@
     "node": "v24.13.1"
   },
   "sha256": {
-    "syntax.lsrk": "0734ccda90c51e0924882a45b96cc6dd2c26e1b41f8aebcb49b9eb4d9c5fc2fa",
+    "syntax.lsrk": "801c7ab842b0c05ed1e8b65964aa7cae9389e978fa2be0d6002d03922ad95c54",
     "cases.bin": "841215787e251c2ff08fed218ccd0cd28439de12f8a01d73e52fcbfaf6c3a42d",
     "types.bin": "72e1084c067cf874093ee9689cf1f63e63162bae46abba0548a43e43247d8374"
   },
   "coverage": {
-    "untouched at rung 0": {
-      "files": 78,
-      "lines": 35564
-    },
-    "replayed at rung 3": {
-      "files": 11,
-      "lines": 3979
-    },
     "complete at rung 3": {
-      "files": 3,
-      "lines": 1269
+      "files": 43,
+      "lines": 10856
     },
-    "partial at rung 2": {
-      "files": 1,
-      "lines": 369
+    "complete at rung 2": {
+      "files": 3,
+      "lines": 2189
+    },
+    "untouched at rung 0": {
+      "files": 40,
+      "lines": 23317
+    },
+    "partial at rung 3": {
+      "files": 3,
+      "lines": 1096
+    },
+    "partial at rung 1": {
+      "files": 4,
+      "lines": 3723
     }
   },
   "rungs": {
@@ -39,10 +1645,10 @@
         "laser verify syntax.lsrk --lean --target=native64",
         "laser build syntax.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libsyntax.a"
       ],
-      "joined_names": 336,
-      "sites": 1101,
-      "approved": 637,
-      "residual": 464
+      "joined_names": 351,
+      "sites": 1138,
+      "approved": 650,
+      "residual": 488
     },
     "2": {
       "commands": [
@@ -74,9 +1680,10 @@
       "native_vectors": 17332,
       "three_arm_vectors": 17332,
       "shards": 52,
-      "corpus_checks_including_repeated_base_tests": 2595,
+      "reused_shards": 52,
+      "corpus_checks_including_repeated_base_tests": 2439,
       "replay_batches": 2439,
-      "focused_checks": 54,
+      "focused_checks": 62,
       "focused_vectors_also_in_corpus": 262,
       "focused_batches": 27,
       "focused_producer_names": 161,
@@ -91,9 +1698,13 @@
     "3": {
       "commands": [
         "python3 oracle/adapter/install.py",
-        "rustc --edition 2024 --crate-name syntax_ffi --crate-type rlib abi/syntax.rs -O -L . -l static=syntax -o libsyntax_ffi.rlib",
-        "cargo test --offline --locked -p contract-syntax -p contract-validate"
+        "rustc --edition 2024 --crate-name syntax_ffi --crate-type rlib ffi/abi/syntax.rs -O -L . -l static=syntax -o libsyntax_ffi.rlib",
+        "cargo test --offline --locked -j 1 -p contract-syntax -p contract-validate",
+        "source oracle/adapter/compare.sh"
       ],
+      "coordinate_pairs": 64,
+      "event_selections": 48,
+      "type_displays": 110,
       "contract-syntax": 167,
       "contract-validate": 1,
       "lexical_replay_by_file": {
@@ -160,10 +1771,10 @@
       "laser build syntax.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_known_unit_static --wasm-export laser_cs_scan_raw --wasm-export laser_cs_lex",
       "node oracle/wasm.js"
     ],
-    "bytes": 36065,
+    "bytes": 77521,
     "unit_queries": 4,
     "vectors": 17332,
-    "approved": 637,
-    "residual": 464
+    "approved": 650,
+    "residual": 488
   }
 }

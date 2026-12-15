@@ -1524,3 +1524,25 @@ bringing the replay to 21 runs. All 21 failed a named test. The two
 unchanged programs passed 62 and 88 tests respectively. The list
 of failing tests is in lead-evidence.json. This bounded sample leaves
 other possible mutations untested.
+
+## Full check at 39a698bc3 on base 006
+
+At 16:25 UTC the combined check exited 0 with compiler 9d7587d8
+and reference fa6a2bcc. The evidence file includes the seven
+fresh group results and the lexer run. The two build forms approved
+6,821/10,762 sites, leaving 3,941 runtime checks. The graph matched
+115 actions. All 11 parity tests and 29 assembly mutations passed.
+For the lexical comparison, the generated programs matched 52 cached
+parity shards from the independent base 006 check. All 62 focused
+checks, 25 seeded changes and 168 integration tests passed. Native
+and Wasm agreed with Rust on 17,332 inputs. The stock CLI failures
+remain recorded in the tree comparison.
+
+The nineteenth cursor passed 81 tests, rejected 396 mutations,
+matched 117 trees and passed 168 integrations. Its 1,848/3,006
+approvals leave 1,158 residual sites. This older aggregate was
+retired after the group succeeded. The twenty-second and
+twenty-third merges were up to date at 49a000de2. Rebuilt and
+compared the ledger, both forms, shared fields, assembly, group
+list, test inputs and pins with a8f5b5be5. They matched, so these
+revisions share the same running combined check.
