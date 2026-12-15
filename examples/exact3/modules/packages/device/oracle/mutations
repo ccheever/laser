@@ -3,3 +3,5 @@ clock0	>=dev_bound_ms	>dev_bound_ms
 bat0	level/100.0	level/101.0
 getInfo	arm64	arm65
 network3_0	: b"cellular"	: b"wifi"
+routes	if event==2:	if event==9:
+routes	incoming>now	incoming<now

@@ -1,0 +1,11 @@
+pub fn test_routes() -> bool:
+	var q: FixedArray[u64,3]=fixed_new()
+	var a: FixedArray[u64,3]=fixed_new()
+	if dev_route(edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 4, action: 2, event: 0)!=0: return false
+	if dev_route(edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 3, action: 2, event: 0)!=4: return false
+	if dev_route(edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 4, action: 0, event: 2)!=2: return false
+	if dev_route(edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 4, action: 0, event: 2)!=0: return false
+	if dev_route(edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 4, action: 0, event: 3)!=0: return false
+	if a[0]!=1 or q[0]!=0: return false
+	if dev_route(edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 0, action: 0, event: 4)!=0: return false
+	return a[0]==0 and dev_clock(now: 3, incoming: 2)==3 and dev_logical_cpus(0)==1

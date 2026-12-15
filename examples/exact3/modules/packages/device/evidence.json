@@ -16,6 +16,10 @@
     "commands": [
       "cargo run --offline --locked -p exact-pkg-device -q --example vectors",
       "$LASER test replay.lsrk --json",
+      "$LASER build wasmtest.lsrk --target=wasm32 --lean --release --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o test.wasm",
+      "node wasm.js",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
       "$LASER test mutant.lsrk --json",
       "$LASER test mutant.lsrk --json",
       "$LASER test mutant.lsrk --json",
@@ -27,14 +31,17 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 44,
+    "passed": 45,
     "refused": {
       "@exact/device": 1,
       ">=dev_bound_ms": 1,
       "level/100.0": 1,
       "arm64": 1,
-      ": b\"cellular\"": 1
-    }
+      ": b\"cellular\"": 1,
+      "if event==2:": 1,
+      "incoming>now": 1
+    },
+    "wasm_passed": 45
   },
   "rung3": {
     "commands": [
