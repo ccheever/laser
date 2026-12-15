@@ -557,6 +557,8 @@
         "shared/patches_tests.lsrk": "d5fb91745ec0eab861ac7966fa752cf106328c1dda15fa56c0bc7f0734c53faa",
         "shared/solvers.lsrk": "fcbd91fa9207722a25f847e5f70c181c6e12d273672860a3b6dea0e863682182",
         "shared/solvers_tests.lsrk": "f01191c98064add4e51cbfcfe0096e7cff6056e747c41bad869c9812a92b64e3",
+        "shared/styles.lsrk": "36fd80acd0bf2dc58d6fa6ceea5f48e3c505786c5292d18830c178e1e5784aa1",
+        "shared/styles_tests.lsrk": "21ed54123626b4c4d3cde8a2305164f528e3c57240de50e8401c9f1e91f02c0d",
         "shared/tree.lsrk": "f1b231243fb740fdf33b0069f771c1cd057047bb237a9406056b3ea9ea01348a",
         "shared/tree_tests.lsrk": "99504e95f46e29b3261e03722fb5c0063a80d045b667b101f8b172ca49e97b4d"
       },
@@ -578,6 +580,9 @@
         "test_la_patch_snapshot_full",
         "test_la_solver_offer",
         "test_la_solver_steps",
+        "test_la_style_restore",
+        "test_la_style_refusals",
+        "test_la_style_plain",
         "test_la_tree_slots_undo",
         "test_la_tree_foreign_or_exhausted",
         "test_la_tree_last_free_link",
@@ -588,7 +593,8 @@
         "test_la_stock_tree_keys",
         "test_la_saved_leaf_memo",
         "test_la_shared_job_frames",
-        "test_la_solver_stack"
+        "test_la_solver_stack",
+        "test_la_shared_styles"
       ],
       "arms": [
         "native-o3",
@@ -596,14 +602,14 @@
         "pilot"
       ],
       "native64": {
-        "approved": 1233,
-        "total": 1925,
-        "residual": 692
+        "approved": 1830,
+        "total": 2935,
+        "residual": 1105
       },
       "wasm32": {
-        "approved": 1233,
-        "total": 1925,
-        "residual": 692
+        "approved": 1830,
+        "total": 2935,
+        "residual": 1105
       },
       "stock_pages": 822,
       "stock_tree": 23,
@@ -613,6 +619,7 @@
         "replace_generation",
         "replace_frame",
         "replace_step",
+        "replace_style",
         "replace_memo",
         "skip_counter",
         "replace_cache",
@@ -644,7 +651,7 @@
     }
   },
   "joined_passed": true,
-  "source_revision": "465a7282a2c8f04d02d0bd85f9bd23c4274c71d3",
+  "source_revision": "9a46705b15728f485854a0526b069bf782ed6202",
   "host": {
     "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
     "machine": "x86_64",
