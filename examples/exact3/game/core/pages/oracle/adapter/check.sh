@@ -4,6 +4,9 @@ if [[ -x "$HOME/.bun-$pin/bin/bun" ]]; then export PATH="$HOME/.bun-$pin/bin:$PA
 export CARGO_TARGET_DIR="$w/integrated-target" CARGO_PROFILE_DEV_DEBUG=0
 export PROJECTION_ABI="$w/projection/projection.rs"
 export PAGES_ABI="$w/abi/pages.rs" RUSTFLAGS="-Lnative=$w"
+export PAGES_CONSTANTS="$w/page_constants.rs"
+rustc --edition 2021 -Lnative="$w" -lstatic=pages "$g/oracle/adapter/constants.rs" -o "$w/constants"
+"$w/constants" > "$PAGES_CONSTANTS"
 python3 "$g/oracle/adapter/overlay.py" "$w"
 cd "$w/integrated/game"
 for profile in debug release; do

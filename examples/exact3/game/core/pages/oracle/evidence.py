@@ -23,7 +23,7 @@ def lean(target):
     return dict(approved=approved, residual=x["lean_total_sites"]-approved)
 
 a,b = re.search(r'3-arm parity test [^:]+: (\d+)/(\d+) passed',Path("tests.log").read_text()).groups()
-assert int(a)==int(b)==len(re.findall(r"^pub fn test_gc_pages_",Path("tests.lsrk").read_text(),re.M))>=46
+assert int(a)==int(b)==len(re.findall(r"^pub fn test_gc_pages_",Path("tests.lsrk").read_text(),re.M))>=48
 compiler=Path("compiler.log").read_text().strip()
 assert compiler==pin("compiler") and re.fullmatch("[a-f0-9]{40}",compiler)
 rustc=Path("rustc.log").read_text().strip()
@@ -59,7 +59,7 @@ reg=re.findall(r"^test paged::registration_tests::(\w+) \.\.\. ok$",core,re.M)
 assert len(reg)==2
 trace=Path('order.bin').read_bytes()
 assert trace.count(255)==101 and len(trace)==101+2*685
-assert len(set(receipt['rung2']['mutations']))==36
+assert len(set(receipt['rung2']['mutations']))==41
 assert all(m.startswith('refused ') for m in receipt['rung2']['mutations'])
 receipt['rung2'].update(comparisons=(len(trace)-101)//2,map_traces=8,wasm=Path('wasm.log').read_text().strip(),
                          oracle_cases=results('cases'),inputs=Path('inputs.txt').read_text().splitlines())
@@ -74,7 +74,8 @@ receipt['rung2']['native_numeric']=Path('numeric.log').read_text().strip()
 assert receipt['rung2']['native_numeric']=='34815 numeric operations and signed boundary round trip matched'
 assert receipt['rung2']['wasm']=='672 wasm32 edits matched'
 packages=['exact-game-core','exact-game-physics-kinematic']
-commands=['python3 oracle/adapter/overlay.py WORK']
+commands=['rustc --edition 2021 -Lnative=WORK -lstatic=pages oracle/adapter/constants.rs -o WORK/constants',
+          './constants > page_constants.rs','python3 oracle/adapter/overlay.py WORK']
 profiles={}
 for profile in ['debug','release']:
     profiles[profile]={}
@@ -97,6 +98,7 @@ assert sum(int(r['rust_lines']) for r in ledger)==3101
 for row in ledger:
     for source in row['k_paths'].split():
         assert (group/source).is_file()
+receipt['rung3']['constants']=Path('page_constants.rs').read_text().splitlines()
 receipt['coverage']={}
 for rung in [0,1,2,3]:
     rows=[row for row in ledger if int(row['rung'])==rung]

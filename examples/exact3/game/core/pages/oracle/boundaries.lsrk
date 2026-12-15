@@ -488,3 +488,45 @@ pub fn test_gc_pages_filter_retry() -> bool:
 	if done.status!=0 or done.written!=1 or not gc_paged_map_is_empty(p: p.as_slice(), m:): return false
 	if not gc_pages_drop(edit p: p.as_mut_slice(), m:): return false
 	return p[0]==p[2]
+
+pub fn test_gc_pages_typed_slots() -> bool:
+	let rows=gc_pages_control(false)
+	let units=gc_pages_control(true)
+	let blocked=gc_pages_window(state: rows, active: true)
+	if gc_pages_diff_stream(state: rows, before: rows, depth: 1, previous: 2)!=1: return false
+	if gc_pages_diff_stream(state: rows, before: units, depth: 1, previous: 1)!=0: return false
+	if gc_pages_diff_stream(state: blocked, before: rows, depth: 1, previous: 1)!=0: return false
+	if gc_pages_diff_stream(state: rows, before: blocked, depth: 1, previous: 1)!=0: return false
+	if gc_pages_diff_stream(state: units, before: units, depth: 2, previous: 1)!=2: return false
+	let fault=gc_paged_map_inject(state: units, fault: 10)
+	if gc_pages_diff_stream(state: fault, before: units, depth: 2, previous: 1)!=3: return false
+	if gc_pages_diff_stream(state: fault, before: units, depth: 2, previous: 2)!=2: return false
+	if gc_pages_borrow_key(command: 1, present: false)!=2: return false
+	if gc_pages_borrow_key(command: 1, present: true)!=3: return false
+	if gc_pages_borrow_key(command: 3, present: false)!=2: return false
+	if gc_pages_borrow_key(command: 2, present: true)!=4: return false
+	if gc_pages_borrow_key(command: 2, present: false)!=0: return false
+	if gc_pages_borrow_key(command: 4, present: true)!=0: return false
+	if gc_pages_borrow_key(command: 0, present: false)!=0: return false
+	let from=gc_pages_range_plan(state: rows, bounded: true)
+	if from.bound!=1 or from.reseek!=0: return false
+	if gc_pages_range_plan(state: rows, bounded: false).bound!=0: return false
+	if gc_pages_range_plan(state: gc_paged_map_inject(state: rows, fault: 8), bounded: true).bound!=0: return false
+	let again=gc_pages_range_plan(state: gc_paged_map_inject(state: rows, fault: 9), bounded: true)
+	return again.bound==1 and again.reseek==1 and not gc_pages_inline()
+
+pub fn test_gc_pages_observation() -> bool:
+	let s=gc_pages_control(false)
+	let add=gc_pages_observe(state: s, now: b"a", was: b"", current: true, previous: false, held: false)
+	if add.visit!=1 or add.left!=1 or add.right!=1: return false
+	let del=gc_pages_observe(state: s, now: b"", was: b"b", current: false, previous: true, held: false)
+	if del.visit!=2 or del.left!=2 or del.right!=2: return false
+	let both=gc_pages_observe(state: s, now: b"a", was: b"b", current: true, previous: true, held: false)
+	if both.visit!=1 or both.left!=1 or both.right!=2: return false
+	let next=gc_pages_observe(state: s, now: b"a", was: b"b", current: true, previous: true, held: true)
+	if next.visit!=1 or next.left!=0 or next.right!=0: return false
+	let same=gc_pages_observe(state: s, now: b"b", was: b"b", current: true, previous: true, held: false)
+	if same.visit!=0 or same.left!=0 or same.right!=0: return false
+	let force=gc_paged_map_inject(state: s, fault: 4)
+	let none=gc_pages_observe(state: force, now: b"", was: b"", current: false, previous: false, held: false)
+	return none.visit==0 and none.left==0 and none.right==0
