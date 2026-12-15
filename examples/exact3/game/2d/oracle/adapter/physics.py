@@ -63,8 +63,37 @@ def patch(src):
         let part=info[0];
         let [_,gw,gh,u0,u1,x,y]=info.map(f32::from_bits);
         let at=Vec2::new(x,y);''')
-    replace('numbers','if !pos(number.size)','opaque_alpha','''
-        if !crate::g2::g2_size_valid(number.size.to_bits()).unwrap(){refusal::number(number.size);}''')
+    from pathlib import Path
+    replace('numbers','impl Number {','#[derive(Default)]',Path(__file__).with_name('number.rs').read_text())
+    replace('numbers','while let Some(old) = out.remove','\n    }\n}', '''
+        let mut action=crate::g2::g2_number_drop(idx,0).unwrap();
+        while action!=0 {
+            idx=action as u32;
+            let old=out.remove(owner,idx);
+            let id=old.as_ref().and_then(|r|r.payload);
+            let reply=match (old.is_some(),id.is_some()){(false,_)=>1,(true,false)=>2,_=>3};
+            action=crate::g2::g2_number_drop(idx,reply).unwrap();
+            if action>>32!=0 {
+                let id=id.unwrap();
+                self.cache.remove(id);
+                out.free_payload(id);
+            }
+        }''')
+    replace('numbers','if !shared {','        #[cfg(not(exact_baked_shaders))]', '''
+        let plan=crate::g2::g2_number_register(shared).unwrap();
+        if plan>>8!=0 {r.texture(plan>>8,FONT_ATLAS_SIZE,font::font_atlas_rgba());}
+        r.shader_part(plan&255,&[shared as u32]);
+''')
+    replace('numbers','let Some(number) = number else','let glyphs = font::format_number','''
+        let w=number.map(Number::words).unwrap_or_default();
+        match crate::g2::g2_number_plan(number.is_some(),w[2],w[9],w[3]).unwrap(){
+            0=>{self.remove_from(out,owner,0);continue;},
+            204=>refusal::alpha("Number colour"),
+            212=>refusal::number(f32::from_bits(w[2])),
+            1=>{},
+            _=>unreachable!()
+        }
+        let number=number.unwrap();''')
     replace('sync','let faults = self.faults();','    }\n\n    pub(crate) fn parallax_bits','''
         let (mode,w)=match order{Order::Y=>(0,y.to_bits()),Order::Key(k)=>(1,k as u32)};
         let flags=if cfg!(debug_assertions){self.faults()}else{0};
