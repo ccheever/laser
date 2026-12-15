@@ -6,7 +6,7 @@ from native import dependencies, native, schedules
 
 def packet_test(raw):
     all_rows=list(map(json.loads,raw.splitlines()))
-    spec,reason,*rows=all_rows[7:]
+    spec,reason,*rows,bare=all_rows[7:]
     assert reason=="declare collection 999 listed by source 1"
     tests="""pub fn test_ch_descriptor() -> bool:
 	var spec: FixedArray[u32, 24]=fixed_new()
@@ -86,6 +86,30 @@ pub fn test_ch_applies() -> bool:
 	if ch_apply(command: 2, outcome: 0, commit: 0)!=16: return false
 	return ch_source(op: 2, data: b"", text: false, light: false, edit h: h.as_mut_slice().take_mut(4))==63
 """
+    fields,absent,found,hole,loaded,committed=bare
+    tests+="""
+pub fn test_ch_bare() -> bool:
+	var dst: FixedArray[u8, 64]=fixed_new()
+	var h: FixedArray[u64, 128]=fixed_new()
+	var c: FixedArray[u64, 3]=fixed_new()
+"""
+    for cmd,present,data,reply in [(1,False,[],absent),(1,True,fields,found),(4,False,[],hole),(4,True,[],loaded)]:
+        tests+=f"\tif ch_bare(command: {cmd}, present: {str(present).lower()}, shape: 1, version: 1, fields: {literal(data)}, edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!={len(reply)<<32}: return false\n"
+        tests+=f"\tif true:\n\t\tif not dst.as_slice().eq_at(0, {literal(reply)}): return false\n"
+    tests+=f"\tif ch_lifetime(op: 27, phase: 2, success: true, commit: 0)!={int(committed)}: return false\n"
+    tests+="""	if ch_batch_result(over: true, a: 1048577, b: 1048576, edit commit: c.as_mut_slice())!=3: return false
+	if c[0]!=2 or c[1]!=1048577 or c[2]!=1048576: return false
+	if ch_lifetime(op: 24, phase: 1, success: false, commit: 0)!=51: return false
+	if ch_lifetime(op: 26, phase: 0, success: true, commit: 0)!=26: return false
+	if ch_lifetime(op: 27, phase: 1, success: false, commit: 0)!=28: return false
+	if ch_lifetime(op: 27, phase: 2, success: false, commit: 1)!=1: return false
+	if ch_lifetime(op: 27, phase: 2, success: true, commit: 2)!=0: return false
+	if ch_applied(command: 2, variant: 2, refusal: 20, commit: 0)!=20: return false
+	if ch_applied(command: 14, variant: 2, refusal: 15, commit: 0)!=18: return false
+	if ch_applied(command: 14, variant: 2, refusal: 20, commit: 0)!=16: return false
+	if ch_bare(command: 1, present: true, shape: 1, version: 1, fields: b"", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=53: return false
+	return ch_bare(command: 1, present: false, shape: 0, version: 0, fields: b"", edit dst: dst.as_mut_slice().take_mut(0), edit h: h.as_mut_slice())==13
+"""
     return tests
 
 
@@ -102,6 +126,13 @@ def portable(d,run,rustc,env,root,libs,laser,verify,replay):
     run(laser,"build",src,"--lean","--release","--emit-abi",d/"so","--static-lib",d/"libsource.a")
     tests=packet_test(raw)+Path("oracle/directives.lsrk").read_text()
     seeds=[
+        ("dst[0]=as_u8(present)","dst[0]=0"),
+        ("h[p+1]=as_u64(version)","h[p+1]=0"),
+        ("if command==CH_COVERAGE or not present","if command==CH_COVERAGE or present"),
+        ("commit[0]=2","commit[0]=1"),
+        ("if commit==1: return 1","if commit==2: return 1"),
+        ("if refusal==20: outcome=4","if refusal==19: outcome=4"),
+        ("if refusal==15: outcome=2","if refusal==14: outcome=2"),
         ("if port[1]==0: return CH_EMPTY","if port[1]!=0: return CH_EMPTY"),
         ("return CH_CREDIT","return CH_MOVE_VIEW"),
         ("if op==CH_MOVE_VIEW: return CH_MOVE_VIEW","if op==CH_MOVE_VIEW: return CH_OPEN_VIEW"),

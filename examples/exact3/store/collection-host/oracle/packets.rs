@@ -149,6 +149,43 @@ fn main() {
             .unwrap_or_default();
         println!("[{op},{b:?},{reason:?},{tag},{},{bytes:?}]", view.lease());
     }
+    let row = Row {
+        shape: 1,
+        version: 1,
+        fields: vec![Value::Unsigned(9), Value::Bytes(vec![55, 0])],
+    };
+    let mut fields = Vec::new();
+    row.fields.write(&mut fields).unwrap();
+    let mut lookup = id.to_vec();
+    vec![Value::Unsigned(9)].write(&mut lookup).unwrap();
+    let mut question = id.to_vec();
+    Vec::<Value>::new().write(&mut question).unwrap();
+    Cut::Low.write(&mut question).unwrap();
+    true.write(&mut question).unwrap();
+    let absent = src.read(1, &lookup).unwrap();
+    let hole = src.coverage(&question).unwrap();
+    let mut loaded = Vec::new();
+    Coverage::Loaded.write(&mut loaded).unwrap();
+    let batch = Batch {
+        source: 1,
+        seq: 1,
+        state: SourceState::Keep,
+        durability: Durability::Strict,
+        deltas: vec![Delta {
+            collection: 1,
+            edit: DeltaEdit::Put(row),
+        }],
+    };
+    let data = encode(&SCHEMA, &batch).unwrap();
+    assert!(matches!(
+        src.apply(17, &data, false, &mut false),
+        queue::Applied::Answer { reply: Ok(_), .. }
+    ));
+    let found = src.read(1, &lookup).unwrap();
+    let (more, committed) = src.reclaim();
+    more.unwrap();
+    src.end_grant(17);
+    println!("[{fields:?},{absent:?},{found:?},{hole:?},{loaded:?},{committed}]");
 }
 
 struct Fault(Memory, u32, std::cell::Cell<Commit>);
