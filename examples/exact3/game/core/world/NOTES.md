@@ -526,3 +526,10 @@ the seed, a zero-sized set and three callback failures. Twelve
 targeted changes each returned a mismatch on Wasm. A zero high word
 changed only the seed's first digest. The large three-arm test is
 still running and has no receipt yet.
+
+[observed] Thirteen public first_difference calls produced nine
+typed comparisons. Both absent and both shared avoided the callback.
+The two one-sided rows gave opposite label orders. Replacing with an
+equal value still called the typed comparator, which returned None.
+The adapter matched the public trace byte for byte. Two three-arm
+tests passed, Wasm matched and all ten targeted edits failed.

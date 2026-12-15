@@ -8,7 +8,8 @@ proof = json.loads((root/'evidence.json').read_text())['rungs']
 with (root/'coverage.csv').open() as stream:
     rows = list(csv.DictReader(stream))
 assert len(rows) == 14 and {r['rust_path'] for r in rows} == set(proof['2']['files'])
-assert proof['3']['public_replays'] == dict(resources=6, capabilities=4)
+replays = proof['3']['public_replays']
+assert replays['resources'] == 6 and replays['capabilities'] == 4
 changes = {
     'src/world.rs': ('capabilities.lsrk liveness.lsrk',
         'Clock, hook dispatch and ordered capability searches use K at runtime. Empty and Transform bundles, leaf removal, breaks and Value lending have narrower replays. Rust keeps generic storage and callbacks.'),
@@ -27,6 +28,12 @@ changes = {
     'tests/cow_paging_020.rs': ('liveness.lsrk oracle/entities/replay.lsrk oracle/ergonomics/wide.lsrk oracle/ergonomics/callbacks.lsrk',
         'Hot copy attribution, reset and restoration. Map forks, updates, retain, poison, set membership and EntityMap generation pruning. The full copy audit and Sim hash remain in Rust.'),
 }
+if 'map_snapshots' not in proof['2']:
+    changes['tests/cow_paging_020.rs'] = ('liveness.lsrk oracle/entities/replay.lsrk',
+        'Hot copy attribution, reset and restoration. EntityMap round trip and generation pruning. The full copy audit and Sim hash remain in Rust.')
+if replays.get('differences') == 1:
+    paths, notes = changes['src/resources.rs']
+    changes['src/resources.rs'] = (paths + ' difference.lsrk', notes + ' K compares retained identities and emits presence labels.')
 for name in ('scratch', 'scratch_boundaries'):
     changes[f'tests/{name}.rs'] = ('oracle/proof/replay.lsrk',
         'Epochs, callback loans, unwind retry and proof history operations. Rust runs the histories and typed game. The upstream scratch ignore remains.')

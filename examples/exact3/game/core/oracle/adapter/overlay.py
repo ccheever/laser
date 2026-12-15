@@ -81,6 +81,9 @@ if joined:
     start = s.index('        let mut replaced = Vec::new();', s.index('pub fn restore('))
     end = s.index('\n    }', start)
     s = s[:start] + (here / 'restore.rs').read_text().rstrip() + s[end:]
+    start = s.index('        match (a.as_ref(), b.as_ref()) {', s.index('pub fn retained_difference('))
+    end = s.index('\n    }', start)
+    s = s[:start] + (here / 'difference.rs').read_text().rstrip() + s[end:]
     from writes import write_bridge
     s = write_bridge(s)
     p.write_text(s.replace('use crate::data::{Hasher, Writer};', 'use crate::data::Writer;'))

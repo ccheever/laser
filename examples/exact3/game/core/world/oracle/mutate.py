@@ -153,6 +153,20 @@ if sys.argv[1:] == ['directory']:
         'list_index': ('return base+as_u64(index)', 'return base'),
         'list_absent': ('return 4294967296', 'return 4294967297'),
     }
+if sys.argv[1:] == ['difference']:
+    suite = 'difference_tests'
+    edits = {
+        'alias': ('left==right', 'left!=right'),
+        'dispatch': ('left!=0 and right!=0', 'left!=0 or right!=0'),
+        'absent_pair': ('if left==right:', 'if left!=0 and left==right:'),
+        'mask': ('left==right', 'as_u32(left)==as_u32(right)'),
+        'short': ('if labels.len<13: return 2', 'if labels.len<13: return 1'),
+        'exact': ('labels.len<13', 'labels.len<=13'),
+        'orientation': ('if left==0:', 'if right==0:'),
+        'offset': ('split=6', 'split=7'),
+        'present_end': ('0..<7:', '0..<6:'),
+        'absent_end': ('0..<6:', '0..<5:'),
+    }
 if sys.argv[1:] == ['capabilities']:
     suite = 'capabilities_test'
     edits = {

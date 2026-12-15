@@ -11,6 +11,7 @@ access.lsrk
 hash_plan.lsrk
 columns.lsrk
 restore.lsrk
+difference.lsrk
 writes.lsrk
 vendor/game/store/base/listed_slot.lsrk
 directory.lsrk

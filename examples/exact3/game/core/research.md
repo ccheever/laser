@@ -594,3 +594,14 @@ three tests, 32 recorded observations, 177 Wasm prefix cases and
 four mutations. The initial ledger reader rejected that alternate
 key. The new reader checks all four counts and the replay command.
 Motion's six claims now use rung 1. The combined check is pending.
+
+[observed] The retained difference adapter supplies two opaque
+identities pinned by the live borrows, plus a 13-byte stack loan.
+K compares the identities and writes the two presence labels when
+exactly one resource is set. No backing pointer enters the trace.
+The original typed callback still produces the field path and the
+value-specific text for distinct present rows. The comparison
+replay approved 21/23 sites on Wasm. The full isolated World build
+approved 703/1,270 and emitted 87,413 bytes of Wasm. The integrated
+subset passed 19 tests with one upstream ignore and the added
+comparison test. The complete World and group suites are pending.

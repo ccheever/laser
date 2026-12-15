@@ -27,7 +27,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 6,214 lines of oracle code include the Rust observers, K replay driver,
+Its 6,412 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -379,3 +379,15 @@ suites and the receipt writer. It updates the World rows from the
 actual file lists under rungs 2 and 3. The aggregate reader then
 compares those lists to the group CSV. Focused runs leave both
 published files alone.
+
+
+## Comparing retained resources
+
+Lend the two identities to [gc_resource_difference](difference.lsrk)
+only while both references remain pinned. Use zero for an absent
+row. Equal identities produce zero. A result of one asks for the
+registered typed comparator. If only one value is present, lend at
+least 13 bytes for both labels. The return value splits the output
+into left and right UTF-8 strings. A short output returns two
+without writing. The Rust probe normalizes identities before
+recording them and checks how many times the callback runs.
