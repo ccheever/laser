@@ -5,15 +5,15 @@
   },
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "k_sha256": "971759f1d25aec396bdf91dbeaffeacfee432796fd56485493c22e1f3bfda325",
+  "k_sha256": "96658d554e1eddb1706ee485098fcbfeba8eac84500a900748f31b7c29573174",
   "vectors_sha256": "bc5fa0889e157030327fd9de904a602896760030659c7e3048ff00f94c0a05aa",
   "rung1": {
     "commands": [
       "laser verify assets.lsrk --lean",
       "laser build assets.lsrk --lean --release --emit-abi abi --static-lib libassets.a"
     ],
-    "approved": 2968,
-    "residual": 1631
+    "approved": 2984,
+    "residual": 1643
   },
   "rung3": {
     "contract-lower": {
