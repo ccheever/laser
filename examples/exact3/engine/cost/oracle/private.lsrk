@@ -278,7 +278,7 @@ pub fn test_ec_report_limits() -> bool:
 	m[7]=1
 	if ec_report(meta: m.as_slice(), stats: s.as_slice().take(3), pubs: s.as_slice().take(0), names: b"\x00\x00\x00\x00", edit d: dst.as_mut_slice())==EC_SHORT: return false
 	if ec_quote(edit d: dst.as_mut_slice(), p: 513, names: b"\x00\x00\x00\x00", at: 0)!=EC_SHORT: return false
-	return ec_quote(edit d: dst.as_mut_slice(), p: 1, names: b"\x01\x00\x00\x00\xff", at: 0)==EC_SHORT
+	return ec_quote(edit d: dst.as_mut_slice(), p: 0, names: b"\x01\x00\x00\x00\xff", at: 0)==EC_SHORT
 
 pub fn test_ec_fixture_limit() -> bool:
 	var d: FixedArray[u8, 8]=fixed_new()
@@ -325,3 +325,41 @@ pub fn test_ec_cells() -> bool:
 	if ec_press_label(index: 5, edit d: d.as_mut_slice())!=14 or not d.as_slice().eq_at(0,b"snapshot apply"): return false
 	if ec_press_label(index: 6, edit d: d.as_mut_slice())!=15 or not d.as_slice().eq_at(0,b"acknowledgement"): return false
 	return ec_press_label(index: 7, edit d: d.as_mut_slice())==EC_SHORT and ec_press_bound()==1.25
+
+pub fn test_ec_cursor() -> bool:
+	var a: FixedArray[u32, 4]=fixed_new()
+	if ec_next(ops: b"zPpd.", edit cursor: a.as_mut_slice().take_mut(3))!=2: return false
+	if ec_next(ops: b".", edit cursor: a.as_mut_slice())!=2: return false
+	if ec_next(ops: b"P.", edit cursor: a.as_mut_slice())!=2: return false
+	if ec_next(ops: b"Pp", edit cursor: a.as_mut_slice())!=2: return false
+	if ec_next(ops: b"PpV.", edit cursor: a.as_mut_slice())!=2 or a[0]!=0: return false
+	if ec_next(ops: b"zPpd.", edit cursor: a.as_mut_slice())!=1 or a[0]!=1 or a[1]!=0 or a[2]!=1 or a[3]!=0: return false
+	if ec_next(ops: b"zPpd.", edit cursor: a.as_mut_slice())!=1 or a[0]!=5 or a[1]!=2 or a[2]!=4 or a[3]!=80: return false
+	if ec_next(ops: b"zPpd.", edit cursor: a.as_mut_slice())!=0 or ec_next(ops: b"", edit cursor: a.as_mut_slice())!=2: return false
+	a[0]=0
+	if ec_next(ops: b"Av.", edit cursor: a.as_mut_slice())!=1 or a[3]!=65: return false
+	a[0]=0
+	if ec_next(ops: b"Zv.", edit cursor: a.as_mut_slice())!=1 or a[3]!=90: return false
+	var d: FixedArray[u8, 5]=fixed_new()
+	if ec_method(op: 103, edit dst: d.as_mut_slice())!=3 or not d.as_slice().eq_at(0,b"GET"): return false
+	if ec_method(op: 100, edit dst: d.as_mut_slice())!=3 or not d.as_slice().eq_at(0,b"GET"): return false
+	if ec_method(op: 109, edit dst: d.as_mut_slice())!=5 or not d.as_slice().eq_at(0,b"PATCH"): return false
+	if ec_method(op: 104, edit dst: d.as_mut_slice())!=5 or not d.as_slice().eq_at(0,b"PATCH"): return false
+	if ec_method(op: 0, edit dst: d.as_mut_slice())!=EC_SHORT: return false
+	return ec_reply_kind(0)==0 and ec_reply_kind(108)==1 and ec_reply_kind(120)==2 and ec_reply_kind(121)==3 and ec_reply_kind(105)==4 and ec_reply_kind(106)==4
+
+pub fn test_ec_frames() -> bool:
+	if ec_frame(left: 1, right: 0, index: 0, equal: true, a: b"", b: b"")!=2: return false
+	if ec_frame(left: 1, right: 1, index: 2, equal: true, a: b"", b: b"")!=2: return false
+	if ec_frame(left: 0, right: 0, index: 0, equal: false, a: b"", b: b"")!=0: return false
+	if ec_frame(left: 1, right: 1, index: 0, equal: true, a: b"", b: b"")!=1: return false
+	if ec_frame(left: 1, right: 1, index: 1, equal: true, a: b"x", b: b"y")!=2: return false
+	if ec_frame(left: 2, right: 2, index: 1, equal: false, a: b"x", b: b"x")!=2: return false
+	return ec_frame(left: 1, right: 1, index: 1, equal: true, a: b"x", b: b"x")==0
+
+pub fn test_ec_rows_extra() -> bool:
+	var d: FixedArray[u8, 64]=fixed_new()
+	if not ec_row_text(turn: 2, s: b"arbitrary"): return false
+	if ec_press_key(i: 0, edit d: d.as_mut_slice())!=32 or not d.as_slice().eq_at(0,b"rows.core.1.press-first.10-10000"): return false
+	if ec_press_key(i: 2, edit d: d.as_mut_slice())!=31 or not d.as_slice().eq_at(0,b"rows.core.1.press-last.10-10000"): return false
+	return ec_press_key(i: 4, edit d: d.as_mut_slice())==33 and d.as_slice().eq_at(0,b"rows.core.1.press-positions.10000")

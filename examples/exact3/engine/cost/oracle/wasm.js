@@ -19,6 +19,12 @@ if (e.laser_ec_waiting) {
   view.setUint32(p+12,2,true)
   if (e.laser_ec_waiting(p,1n,0n,1,p+8,p+16) !== 4) throw Error("short pool precondition")
 }
+if (e.laser_ec_ratio) {
+  const view = new DataView(e.memory.buffer)
+  view.setUint32(p,p+32,true)
+  view.setUint32(p+4,6,true)
+  if (e.laser_ec_ratio(p,5,p+16) !== 4) throw Error("bad ratio index")
+}
 for (const name of tests) {
   data[p] = 0
   if (e[name](p) !== 0 || data[p] !== 1) throw Error(name)
