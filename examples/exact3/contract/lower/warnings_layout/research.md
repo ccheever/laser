@@ -31,5 +31,81 @@ Geometry and row analysis add projected action expressions from theme
 scan, binding edges from syntax, and component-scope type replies. K
 matches the same ID case before trying an ASCII spelling edit. Receiver
 propagation memoizes one bit per parameter per remaining call depth.
-The 215-batch run passed three arms and Wasm. Its results are in the
-checkpoint entry until the mutation and integration runs replace it.
+The eight-file run passed 215 tests on the three arms and Wasm.
+
+## Transform ownership and integration
+
+For each handle K walks the ancestors, rejects uncertain names, interns
+location-free expressions and filters candidate row indices under the
+enclosing guards. Equality of guards and opposite branch polarity can
+exclude two bindings. Unknown repetitions remain distinct from known
+singletons. The drag visitor applies fixed, authored and state rows in
+order to a 31-slot property index. Unknown values revoke knowledge of a
+property. State parts come last even if the corresponding base style
+was authored later. Path repairs use a separate set of span, target and
+repair keys. Nothing about active ownership is stored in the adapter.
+
+The quoted text and numeric functions come from the num and contract
+syntax snapshots in the manifest. The common base supplies scalar UTF-8
+decoding, whitespace and byte operations. Local helpers in `access.lsrk`
+implement token splitting, exact or folded membership and ordered lookup.
+`reads.lsrk` supplies local structural interning and the part of the
+other warning group's name-overlap logic that the visitors need.
+There are no platform math calls requiring a libm comparison.
+
+Standalone input is a loan of typed rows as in the lead's plan. The
+adapter asks the existing Rust producers for inputs, including scoped
+type inference, class and box expansion, style setters, shorthand
+components and tag and action metadata. The scratch capture redirects
+call sites and leaves the assigned reference bodies and original tests
+intact. Integration replaces all ten module contents. The one public Rust
+constant is read from the K declaration. The remaining entry points go
+through the generated ABI at runtime. The group relies on upstream
+producers and the diagnostics scheduler for a complete lowering pipeline.
+
+## Misses and feedback
+
+The first owner build failed with `cl_wl_binding (function 275) failed
+Lean cutpoint check`. Binding the two endpoints before iterating and
+moving eligibility into its own function resolved it. In a separate
+experiment I inlined the function again. Reading the two fields in
+the range reproduced the failure. With the bounds in locals, the same
+inline version built with 1,820 approvals out of 2,475. The lead's
+shared records import from one frozen file. Private functions and frames
+join in manifest order. The 225-input combined library also built with
+Lean, with 12,455 approvals out of 20,431 sites.
+
+The first kmutate sample for template matching replaced the interior
+search's stop predicate with true. It survived. Adding two handles to
+the same target still let that fault pass, because a single target
+cannot compete with itself. In that run the diagnostic was
+`Seeds without a three-arm rejection: {'reads'}`. The additional
+sibling target makes ambiguity observable. A later sample changed
+`x.kind==33 and y.kind==33` to disjunction. This survived until the
+guard inputs covered unknown operands alongside constant booleans. The
+examples retain both the shared-target and sibling-target cases.
+
+## Paired line-height workload
+
+Use seven pairs of processes, alternating order. Each timed loop calls
+the public multiplier 10,000 times on one ternary producing two warnings,
+builds and drops the results each time, and black-boxes both input and
+output. Both paths check IDs, spans and text before timing. The Rust
+test package uses opt-level 3, test assertions on, no LTO. K uses the
+release static library. The adapter cost includes environment checks,
+allocation, producer projection, copying and publication. This measures
+one hosted path. It cannot isolate compiler or visitor time.
+
+The first [raw run](oracle/bench-first.tsv) reported a uniform 44,372 KiB
+peak inherited from the Python driver. The [repeat](oracle/bench.tsv)
+uses GNU time to measure the same compiled test binary and adds a
+second Rust timing to show noise. Both runs use the same multiplier
+body. Use the median paired ratio and report the full range. The
+repeat median was 34.32 ms for Rust and 227.68 ms for K. The paired
+K/Rust median was 7.38 with a range of 2.75 to 9.87. The repeated Rust
+control ran from 23.34 to 58.38 ms. Median process peaks were 9,856 KiB
+for Rust and 9,728 KiB for K. Both processes run both correctness checks
+before the timed loop, so the peaks include the test executable and
+startup. They do not measure marginal arena bytes. K was slower on every
+pair. Keep shipping Rust. Reusing the checked syntax loan across passes
+would be worth measuring before changing the compiler.

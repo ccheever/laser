@@ -4,35 +4,44 @@
   "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
   "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "compiler_sha256": "188edfbe1ee7b6a7431f3b819ae9c5719d3f175851bedd9ead837aa2aa796b68",
-  "source": "3263a6111656dd09e8322dad4b9e8d315a99f0e09f6559fbd27941a703b3ba20",
-  "vectors": "1ed63b4a558aa1669ecfd77c4673b284f67570d5ac27925781f32e468dee14d3",
+  "source": "e05390391ca876ecd78fc9738be2dd83103625a97f6d06486e362bb8fcafb40e",
+  "vectors": "da3fa1c94f1e073d253bdf5328557f64fb5604e8f6c9ea114c7a99607e9007b4",
   "rung1": {
     "commands": [
       "laser build layout.lsrk --lean --release --emit-abi abi --static-lib liblayout.a",
-      "laser build wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cl_wl_empty --wasm-export laser_test_cl_wl_0 --wasm-export laser_test_cl_wl_1 --wasm-export laser_test_cl_wl_2 --wasm-export laser_test_cl_wl_3 --wasm-export laser_test_cl_wl_4 --wasm-export laser_test_cl_wl_5 --wasm-export laser_test_cl_wl_6 --wasm-export laser_test_cl_wl_7 --wasm-export laser_test_cl_wl_8 --wasm-export laser_test_cl_wl_9 --wasm-export laser_test_cl_wl_10 --wasm-export laser_test_cl_wl_11 --wasm-export laser_test_cl_wl_12 --wasm-export laser_test_cl_wl_13 --wasm-export laser_test_cl_wl_14 --wasm-export laser_test_cl_wl_15 --wasm-export laser_test_cl_wl_16 --wasm-export laser_test_cl_wl_17 --wasm-export laser_test_cl_wl_18 --wasm-export laser_test_cl_wl_19 --wasm-export laser_test_cl_wl_20 --wasm-export laser_test_cl_wl_21 --wasm-export laser_test_cl_wl_22 --wasm-export laser_test_cl_wl_23 --wasm-export laser_test_cl_wl_24 --wasm-export laser_test_cl_wl_25 --wasm-export laser_test_cl_wl_26 --wasm-export laser_test_cl_wl_27 --wasm-export laser_test_cl_wl_28 --wasm-export laser_test_cl_wl_29 --wasm-export laser_test_cl_wl_30 --wasm-export laser_test_cl_wl_31 --wasm-export laser_test_cl_wl_32 --wasm-export laser_test_cl_wl_33 --wasm-export laser_test_cl_wl_34 --wasm-export laser_test_cl_wl_35 --wasm-export laser_test_cl_wl_36 --wasm-export laser_test_cl_wl_37 --wasm-export laser_test_cl_wl_38 --wasm-export laser_test_cl_wl_39 --wasm-export laser_test_cl_wl_40 --wasm-export laser_test_cl_wl_41 --wasm-export laser_test_cl_wl_42 --wasm-export laser_test_cl_wl_43 --wasm-export laser_test_cl_wl_44 --wasm-export laser_test_cl_wl_45 --wasm-export laser_test_cl_wl_46 --wasm-export laser_test_cl_wl_47 --wasm-export laser_test_cl_wl_48 --wasm-export laser_test_cl_wl_49 --wasm-export laser_test_cl_wl_50 --wasm-export laser_test_cl_wl_51 --wasm-export laser_test_cl_wl_52 --wasm-export laser_test_cl_wl_53 --wasm-export laser_test_cl_wl_54 --wasm-export laser_test_cl_wl_55 --wasm-export laser_test_cl_wl_56 --wasm-export laser_test_cl_wl_57 --wasm-export laser_test_cl_wl_58 --wasm-export laser_test_cl_wl_59 --wasm-export laser_test_cl_wl_60 --wasm-export laser_test_cl_wl_61 --wasm-export laser_test_cl_wl_62 --wasm-export laser_test_cl_wl_63 --wasm-export laser_test_cl_wl_64 --wasm-export laser_test_cl_wl_65 --wasm-export laser_test_cl_wl_66 --wasm-export laser_test_cl_wl_67 --wasm-export laser_test_cl_wl_68 --wasm-export laser_test_cl_wl_69 --wasm-export laser_test_cl_wl_70 --wasm-export laser_test_cl_wl_71 --wasm-export laser_test_cl_wl_72 --wasm-export laser_test_cl_wl_73 --wasm-export laser_test_cl_wl_74 --wasm-export laser_test_cl_wl_75 --wasm-export laser_test_cl_wl_76 --wasm-export laser_test_cl_wl_77 --wasm-export laser_test_cl_wl_78 --wasm-export laser_test_cl_wl_79 --wasm-export laser_test_cl_wl_80 --wasm-export laser_test_cl_wl_81 --wasm-export laser_test_cl_wl_82 --wasm-export laser_test_cl_wl_83 --wasm-export laser_test_cl_wl_84 --wasm-export laser_test_cl_wl_85 --wasm-export laser_test_cl_wl_86 --wasm-export laser_test_cl_wl_87 --wasm-export laser_test_cl_wl_88 --wasm-export laser_test_cl_wl_89 --wasm-export laser_test_cl_wl_90 --wasm-export laser_test_cl_wl_91 --wasm-export laser_test_cl_wl_92 --wasm-export laser_test_cl_wl_93 --wasm-export laser_test_cl_wl_94 --wasm-export laser_test_cl_wl_95 --wasm-export laser_test_cl_wl_96 --wasm-export laser_test_cl_wl_97 --wasm-export laser_test_cl_wl_98 --wasm-export laser_test_cl_wl_99 --wasm-export laser_test_cl_wl_100 --wasm-export laser_test_cl_wl_101 --wasm-export laser_test_cl_wl_102 --wasm-export laser_test_cl_wl_103 --wasm-export laser_test_cl_wl_104 --wasm-export laser_test_cl_wl_105 --wasm-export laser_test_cl_wl_106 --wasm-export laser_test_cl_wl_107 --wasm-export laser_test_cl_wl_108 --wasm-export laser_test_cl_wl_109 --wasm-export laser_test_cl_wl_110 --wasm-export laser_test_cl_wl_111 --wasm-export laser_test_cl_wl_112 --wasm-export laser_test_cl_wl_113 --wasm-export laser_test_cl_wl_114 --wasm-export laser_test_cl_wl_115 --wasm-export laser_test_cl_wl_116 --wasm-export laser_test_cl_wl_117 --wasm-export laser_test_cl_wl_118 --wasm-export laser_test_cl_wl_119 --wasm-export laser_test_cl_wl_120 --wasm-export laser_test_cl_wl_121 --wasm-export laser_test_cl_wl_122 --wasm-export laser_test_cl_wl_123 --wasm-export laser_test_cl_wl_124 --wasm-export laser_test_cl_wl_125 --wasm-export laser_test_cl_wl_126 --wasm-export laser_test_cl_wl_127 --wasm-export laser_test_cl_wl_128 --wasm-export laser_test_cl_wl_129 --wasm-export laser_test_cl_wl_130 --wasm-export laser_test_cl_wl_131 --wasm-export laser_test_cl_wl_132 --wasm-export laser_test_cl_wl_133 --wasm-export laser_test_cl_wl_134 --wasm-export laser_test_cl_wl_135 --wasm-export laser_test_cl_wl_136 --wasm-export laser_test_cl_wl_137 --wasm-export laser_test_cl_wl_138 --wasm-export laser_test_cl_wl_139 --wasm-export laser_test_cl_wl_140 --wasm-export laser_test_cl_wl_141 --wasm-export laser_test_cl_wl_142 --wasm-export laser_test_cl_wl_143 --wasm-export laser_test_cl_wl_144 --wasm-export laser_test_cl_wl_145 --wasm-export laser_test_cl_wl_146 --wasm-export laser_test_cl_wl_147 --wasm-export laser_test_cl_wl_148 --wasm-export laser_test_cl_wl_149 --wasm-export laser_test_cl_wl_150 --wasm-export laser_test_cl_wl_151 --wasm-export laser_test_cl_wl_152 --wasm-export laser_test_cl_wl_153 --wasm-export laser_test_cl_wl_154 --wasm-export laser_test_cl_wl_155 --wasm-export laser_test_cl_wl_156 --wasm-export laser_test_cl_wl_157 --wasm-export laser_test_cl_wl_158 --wasm-export laser_test_cl_wl_159 --wasm-export laser_test_cl_wl_160 --wasm-export laser_test_cl_wl_161 --wasm-export laser_test_cl_wl_162 --wasm-export laser_test_cl_wl_163 --wasm-export laser_test_cl_wl_164 --wasm-export laser_test_cl_wl_165 --wasm-export laser_test_cl_wl_166 --wasm-export laser_test_cl_wl_167 --wasm-export laser_test_cl_wl_168 --wasm-export laser_test_cl_wl_169 --wasm-export laser_test_cl_wl_170 --wasm-export laser_test_cl_wl_171 --wasm-export laser_test_cl_wl_172 --wasm-export laser_test_cl_wl_173 --wasm-export laser_test_cl_wl_174 --wasm-export laser_test_cl_wl_175 --wasm-export laser_test_cl_wl_176 --wasm-export laser_test_cl_wl_177 --wasm-export laser_test_cl_wl_178"
+      "laser build wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cl_wl_empty --wasm-export laser_test_cl_wl_0 --wasm-export laser_test_cl_wl_1 --wasm-export laser_test_cl_wl_2 --wasm-export laser_test_cl_wl_3 --wasm-export laser_test_cl_wl_4 --wasm-export laser_test_cl_wl_5 --wasm-export laser_test_cl_wl_6 --wasm-export laser_test_cl_wl_7 --wasm-export laser_test_cl_wl_8 --wasm-export laser_test_cl_wl_9 --wasm-export laser_test_cl_wl_10 --wasm-export laser_test_cl_wl_11 --wasm-export laser_test_cl_wl_12 --wasm-export laser_test_cl_wl_13 --wasm-export laser_test_cl_wl_14 --wasm-export laser_test_cl_wl_15 --wasm-export laser_test_cl_wl_16 --wasm-export laser_test_cl_wl_17 --wasm-export laser_test_cl_wl_18 --wasm-export laser_test_cl_wl_19 --wasm-export laser_test_cl_wl_20 --wasm-export laser_test_cl_wl_21 --wasm-export laser_test_cl_wl_22 --wasm-export laser_test_cl_wl_23 --wasm-export laser_test_cl_wl_24 --wasm-export laser_test_cl_wl_25 --wasm-export laser_test_cl_wl_26 --wasm-export laser_test_cl_wl_27 --wasm-export laser_test_cl_wl_28 --wasm-export laser_test_cl_wl_29 --wasm-export laser_test_cl_wl_30 --wasm-export laser_test_cl_wl_31 --wasm-export laser_test_cl_wl_32 --wasm-export laser_test_cl_wl_33 --wasm-export laser_test_cl_wl_34 --wasm-export laser_test_cl_wl_35 --wasm-export laser_test_cl_wl_36 --wasm-export laser_test_cl_wl_37 --wasm-export laser_test_cl_wl_38 --wasm-export laser_test_cl_wl_39 --wasm-export laser_test_cl_wl_40 --wasm-export laser_test_cl_wl_41 --wasm-export laser_test_cl_wl_42 --wasm-export laser_test_cl_wl_43 --wasm-export laser_test_cl_wl_44 --wasm-export laser_test_cl_wl_45 --wasm-export laser_test_cl_wl_46 --wasm-export laser_test_cl_wl_47 --wasm-export laser_test_cl_wl_48 --wasm-export laser_test_cl_wl_49 --wasm-export laser_test_cl_wl_50 --wasm-export laser_test_cl_wl_51 --wasm-export laser_test_cl_wl_52 --wasm-export laser_test_cl_wl_53 --wasm-export laser_test_cl_wl_54 --wasm-export laser_test_cl_wl_55 --wasm-export laser_test_cl_wl_56 --wasm-export laser_test_cl_wl_57 --wasm-export laser_test_cl_wl_58 --wasm-export laser_test_cl_wl_59 --wasm-export laser_test_cl_wl_60 --wasm-export laser_test_cl_wl_61 --wasm-export laser_test_cl_wl_62 --wasm-export laser_test_cl_wl_63 --wasm-export laser_test_cl_wl_64 --wasm-export laser_test_cl_wl_65 --wasm-export laser_test_cl_wl_66 --wasm-export laser_test_cl_wl_67 --wasm-export laser_test_cl_wl_68 --wasm-export laser_test_cl_wl_69 --wasm-export laser_test_cl_wl_70 --wasm-export laser_test_cl_wl_71 --wasm-export laser_test_cl_wl_72 --wasm-export laser_test_cl_wl_73 --wasm-export laser_test_cl_wl_74 --wasm-export laser_test_cl_wl_75 --wasm-export laser_test_cl_wl_76 --wasm-export laser_test_cl_wl_77 --wasm-export laser_test_cl_wl_78 --wasm-export laser_test_cl_wl_79 --wasm-export laser_test_cl_wl_80 --wasm-export laser_test_cl_wl_81 --wasm-export laser_test_cl_wl_82 --wasm-export laser_test_cl_wl_83 --wasm-export laser_test_cl_wl_84 --wasm-export laser_test_cl_wl_85 --wasm-export laser_test_cl_wl_86 --wasm-export laser_test_cl_wl_87 --wasm-export laser_test_cl_wl_88 --wasm-export laser_test_cl_wl_89 --wasm-export laser_test_cl_wl_90 --wasm-export laser_test_cl_wl_91 --wasm-export laser_test_cl_wl_92 --wasm-export laser_test_cl_wl_93 --wasm-export laser_test_cl_wl_94 --wasm-export laser_test_cl_wl_95 --wasm-export laser_test_cl_wl_96 --wasm-export laser_test_cl_wl_97 --wasm-export laser_test_cl_wl_98 --wasm-export laser_test_cl_wl_99 --wasm-export laser_test_cl_wl_100 --wasm-export laser_test_cl_wl_101 --wasm-export laser_test_cl_wl_102 --wasm-export laser_test_cl_wl_103 --wasm-export laser_test_cl_wl_104 --wasm-export laser_test_cl_wl_105 --wasm-export laser_test_cl_wl_106 --wasm-export laser_test_cl_wl_107 --wasm-export laser_test_cl_wl_108 --wasm-export laser_test_cl_wl_109 --wasm-export laser_test_cl_wl_110 --wasm-export laser_test_cl_wl_111 --wasm-export laser_test_cl_wl_112 --wasm-export laser_test_cl_wl_113 --wasm-export laser_test_cl_wl_114 --wasm-export laser_test_cl_wl_115 --wasm-export laser_test_cl_wl_116 --wasm-export laser_test_cl_wl_117 --wasm-export laser_test_cl_wl_118 --wasm-export laser_test_cl_wl_119 --wasm-export laser_test_cl_wl_120 --wasm-export laser_test_cl_wl_121 --wasm-export laser_test_cl_wl_122 --wasm-export laser_test_cl_wl_123 --wasm-export laser_test_cl_wl_124 --wasm-export laser_test_cl_wl_125 --wasm-export laser_test_cl_wl_126 --wasm-export laser_test_cl_wl_127 --wasm-export laser_test_cl_wl_128 --wasm-export laser_test_cl_wl_129 --wasm-export laser_test_cl_wl_130 --wasm-export laser_test_cl_wl_131 --wasm-export laser_test_cl_wl_132 --wasm-export laser_test_cl_wl_133 --wasm-export laser_test_cl_wl_134 --wasm-export laser_test_cl_wl_135 --wasm-export laser_test_cl_wl_136 --wasm-export laser_test_cl_wl_137 --wasm-export laser_test_cl_wl_138 --wasm-export laser_test_cl_wl_139 --wasm-export laser_test_cl_wl_140 --wasm-export laser_test_cl_wl_141 --wasm-export laser_test_cl_wl_142 --wasm-export laser_test_cl_wl_143 --wasm-export laser_test_cl_wl_144 --wasm-export laser_test_cl_wl_145 --wasm-export laser_test_cl_wl_146 --wasm-export laser_test_cl_wl_147 --wasm-export laser_test_cl_wl_148 --wasm-export laser_test_cl_wl_149 --wasm-export laser_test_cl_wl_150 --wasm-export laser_test_cl_wl_151 --wasm-export laser_test_cl_wl_152 --wasm-export laser_test_cl_wl_153 --wasm-export laser_test_cl_wl_154 --wasm-export laser_test_cl_wl_155 --wasm-export laser_test_cl_wl_156 --wasm-export laser_test_cl_wl_157 --wasm-export laser_test_cl_wl_158 --wasm-export laser_test_cl_wl_159 --wasm-export laser_test_cl_wl_160 --wasm-export laser_test_cl_wl_161 --wasm-export laser_test_cl_wl_162 --wasm-export laser_test_cl_wl_163 --wasm-export laser_test_cl_wl_164 --wasm-export laser_test_cl_wl_165 --wasm-export laser_test_cl_wl_166 --wasm-export laser_test_cl_wl_167 --wasm-export laser_test_cl_wl_168 --wasm-export laser_test_cl_wl_169 --wasm-export laser_test_cl_wl_170 --wasm-export laser_test_cl_wl_171 --wasm-export laser_test_cl_wl_172 --wasm-export laser_test_cl_wl_173 --wasm-export laser_test_cl_wl_174 --wasm-export laser_test_cl_wl_175 --wasm-export laser_test_cl_wl_176 --wasm-export laser_test_cl_wl_177 --wasm-export laser_test_cl_wl_178 --wasm-export laser_test_cl_wl_179 --wasm-export laser_test_cl_wl_180 --wasm-export laser_test_cl_wl_181 --wasm-export laser_test_cl_wl_182 --wasm-export laser_test_cl_wl_183 --wasm-export laser_test_cl_wl_184 --wasm-export laser_test_cl_wl_185 --wasm-export laser_test_cl_wl_186 --wasm-export laser_test_cl_wl_187 --wasm-export laser_test_cl_wl_188 --wasm-export laser_test_cl_wl_189 --wasm-export laser_test_cl_wl_190 --wasm-export laser_test_cl_wl_191 --wasm-export laser_test_cl_wl_192 --wasm-export laser_test_cl_wl_193 --wasm-export laser_test_cl_wl_194 --wasm-export laser_test_cl_wl_195 --wasm-export laser_test_cl_wl_196 --wasm-export laser_test_cl_wl_197 --wasm-export laser_test_cl_wl_198 --wasm-export laser_test_cl_wl_199 --wasm-export laser_test_cl_wl_200 --wasm-export laser_test_cl_wl_201 --wasm-export laser_test_cl_wl_202 --wasm-export laser_test_cl_wl_203 --wasm-export laser_test_cl_wl_204 --wasm-export laser_test_cl_wl_205 --wasm-export laser_test_cl_wl_206 --wasm-export laser_test_cl_wl_207 --wasm-export laser_test_cl_wl_208 --wasm-export laser_test_cl_wl_209 --wasm-export laser_test_cl_wl_210 --wasm-export laser_test_cl_wl_211 --wasm-export laser_test_cl_wl_212 --wasm-export laser_test_cl_wl_213 --wasm-export laser_test_cl_wl_214 --wasm-export laser_test_cl_wl_215 --wasm-export laser_test_cl_wl_216 --wasm-export laser_test_cl_wl_217 --wasm-export laser_test_cl_wl_218 --wasm-export laser_test_cl_wl_219 --wasm-export laser_test_cl_wl_220 --wasm-export laser_test_cl_wl_221 --wasm-export laser_test_cl_wl_222 --wasm-export laser_test_cl_wl_223 --wasm-export laser_test_cl_wl_224 --wasm-export laser_test_cl_wl_225 --wasm-export laser_test_cl_wl_226 --wasm-export laser_test_cl_wl_227 --wasm-export laser_test_cl_wl_228 --wasm-export laser_test_cl_wl_229 --wasm-export laser_test_cl_wl_230 --wasm-export laser_test_cl_wl_231 --wasm-export laser_test_cl_wl_232 --wasm-export laser_test_cl_wl_233 --wasm-export laser_test_cl_wl_234 --wasm-export laser_test_cl_wl_235 --wasm-export laser_test_cl_wl_236 --wasm-export laser_test_cl_wl_237 --wasm-export laser_test_cl_wl_238 --wasm-export laser_test_cl_wl_239 --wasm-export laser_test_cl_wl_240 --wasm-export laser_test_cl_wl_241 --wasm-export laser_test_cl_wl_242 --wasm-export laser_test_cl_wl_243 --wasm-export laser_test_cl_wl_244 --wasm-export laser_test_cl_wl_245 --wasm-export laser_test_cl_wl_246 --wasm-export laser_test_cl_wl_247 --wasm-export laser_test_cl_wl_248 --wasm-export laser_test_cl_wl_249 --wasm-export laser_test_cl_wl_250 --wasm-export laser_test_cl_wl_251 --wasm-export laser_test_cl_wl_252 --wasm-export laser_test_cl_wl_253 --wasm-export laser_test_cl_wl_254 --wasm-export laser_test_cl_wl_255 --wasm-export laser_test_cl_wl_256 --wasm-export laser_test_cl_wl_257 --wasm-export laser_test_cl_wl_258 --wasm-export laser_test_cl_wl_259 --wasm-export laser_test_cl_wl_retry_1 --wasm-export laser_test_cl_wl_retry_11 --wasm-export laser_test_cl_wl_retry_12 --wasm-export laser_test_cl_wl_retry_13 --wasm-export laser_test_cl_wl_retry_14 --wasm-export laser_test_cl_wl_retry_15 --wasm-export laser_test_cl_wl_retry_2 --wasm-export laser_test_cl_wl_retry_3 --wasm-export laser_test_cl_wl_retry_4 --wasm-export laser_test_cl_wl_retry_5 --wasm-export laser_test_cl_wl_retry_6 --wasm-export laser_test_cl_wl_retry_7 --wasm-export laser_test_cl_wl_retry_8 --wasm-export laser_test_cl_wl_bad"
     ],
-    "approved": 1224,
-    "residual": 513,
-    "wasm_approved": 1412,
-    "wasm_residual": 522
+    "approved": 1821,
+    "residual": 655,
+    "wasm_approved": 2158,
+    "wasm_residual": 677
   },
   "rung2": {
     "commands": [
       "cargo test --offline --locked -p contract-lower",
       "laser test tests.lsrk --pilot-fuel 200000000",
-      "node oracle/wasm.js 180"
+      "node oracle/wasm.js 275",
+      "laser test faults.lsrk --pilot-fuel 200000000"
     ],
     "vectors": {
       "1": 226,
+      "11": 279,
+      "12": 96,
       "13": 6813,
+      "14": 207,
+      "15": 306,
       "2": 278,
       "3": 303,
       "4": 279,
       "5": 48,
-      "7": 289
+      "6": 332,
+      "7": 289,
+      "8": 285
     },
-    "tests": 180,
-    "wasm": 180,
+    "tests": 275,
+    "wasm": 275,
+    "calls": 48456,
+    "distinct": 9741,
     "refused": [
       "line_height",
       "width",
@@ -40,24 +49,19 @@
       "scroll_bound",
       "fixed_beside",
       "text_width",
-      "axis"
+      "geometry",
+      "own_list",
+      "rows",
+      "axis",
+      "transform",
+      "drag",
+      "refs",
+      "last",
+      "reads",
+      "lookup",
+      "tree",
+      "dispatch"
     ]
   },
-  "checkpoint": {
-    "command": "./check.sh k",
-    "source": "5407e1523721c9920b4d4be2683ea53dca5211578d859b560c20f561d44fe33f",
-    "approved": 1473,
-    "residual": 552,
-    "tests": "3-arm parity test tests.lsrk: 215/215 passed (Native -O3 == ASan/UBSan == Pilot) in 38604.28 ms",
-    "wasm": "215 Wasm tests passed",
-    "vectors": "aef559b46d123ba4c8587b3c393a30b1c8f540f86307cd12d9304fdbb9f8802a"
-  },
-  "checkpoint10": {
-    "command": "./check.sh build",
-    "approved": 1814,
-    "residual": 651,
-    "source": "9763ca406a360d8e3f8307b7fc1a4fa8ca7d36fa26cbb6da8aa84723d6d2bdad",
-    "focused": "./check.sh sample 11 12 14 15",
-    "passed": 23
-  }
+  "types": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638"
 }
