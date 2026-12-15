@@ -107,6 +107,8 @@ view=splice(view,'pub fn edges_or(', """
     r.map(f32::from_bits)
 """)
 view=splice(view,'pub fn is_valid(', 'ea_k::ea_valid_segment(self.x.to_bits(),self.y.to_bits(),self.width.to_bits(),self.height.to_bits()).unwrap()')
+for ty,expr in [('ViewportFold','ea_default_sample(true).fold'),('LayoutEnv','ea_default_sample(true).layout_env()'),('ViewportSample','ea_default_sample(false)')]:
+    view=splice(view,'fn default()',expr,view.index('impl Default for '+ty+' {'))
 (api/'viewport.rs').write_text(view)
 
 auth = (stock/'reply_authority.rs').read_text()

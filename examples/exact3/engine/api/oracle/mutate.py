@@ -7,6 +7,8 @@ scratch = Path(os.environ['EA_BUILD'])
 source = (scratch / 'api.lsrk').read_text()
 source += Path('oracle/replay.lsrk').read_text() + (scratch/'small.lsrk').read_text()
 mutants = [
+    ("staged sample", "if err==0: staged=sample", "if err!=0: staged=sample"),
+    ("default fold", "w[1]=as_u32(f.cols)", "w[1]=0"),
     ("scope", "if scope!=requested:", "if scope==requested:"),
     ("store refusal", "send the missing successor", "skip the missing successor"),
     ("origin refusal", "preserve the rows and reopen", "discard the rows and reopen"),
