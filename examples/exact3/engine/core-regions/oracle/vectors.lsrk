@@ -1487,3 +1487,12 @@ pub fn test_cr_template() -> bool:
 	if cr_next(data: b"\x2f\x31\x33\x35\x30\x39\x37\x37\x34\x37\x33\x3a\x31\x35\x3a\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78", start: 0)!=64424509470: return false
 	if cr_next(data: b"\x2f\x31\x33\x35\x30\x39\x37\x37\x34\x37\x33\x3a\x31\x35\x3a\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78\x78", start: 30)!=0: return false
 	return true
+pub fn test_cr_end_edits() -> bool:
+	if not cr_end_case(items: b"abcdx", old: 0, new: 0, len: 4): return false
+	if not cr_end_case(items: b"xabcd", old: 0, new: 1, len: 4): return false
+	if not cr_end_case(items: b"ab", old: 0, new: 0, len: 2): return false
+	if not cr_end_case(items: b"cd", old: 2, new: 0, len: 2): return false
+	if not cr_end_case(items: b"axc", old: 0, new: 0, len: 0): return false
+	if not cr_end_case(items: b"abcd", old: 0, new: 0, len: 0): return false
+	if not cr_end_case(items: b"", old: 0, new: 0, len: 0): return false
+	return true
