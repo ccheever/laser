@@ -129,7 +129,7 @@ failure, trap, missing test or disagreement between arms fails this gate.
 
 ## Costs and dependencies
 
-The final raw [samples](oracle/bench.csv) have median times of
+The Update 4 [samples](oracle/bench-update4.csv) have median times of
 1,819,152 ns for Rust and 5,907,039 ns for K per 128,000 lookups.
 The median paired K/Rust ratio was 3.25. This is a shared-host measurement. Each checksum was 688,000.
 The 960 bytes are 30 descriptors of four u64 words. This is a working
@@ -506,3 +506,55 @@ output. Both million-line saved-run logs have SHA-256
 The core ledger accepted 166 unique paths. The six group rows are
 unique across the port. The Python scripts parsed with 3.9 grammar
 on a Linux host running 3.12. I did not run macOS.
+
+## Capacity and store checks on 91ed8193
+
+The review of 513a16a27 found a boundary the replay missed. I applied
+N2 to the old replay before adding cases. The mutant passed 186/186
+under O3, sanitizers and Pilot. The [new Rust test](oracle/values.rs)
+uses the empty string, the maximum Unicode scalar, a sequence of
+zero-width units and one of bytes. The eleven new vectors add
+under-limit, exact and excessive lengths where possible. The original
+K passed 199/199 and the same N2 substitution passed 195/199. The
+four false results were rows 140, 143, 147 and 148 on each arm.
+
+The suspected equivalent N3 substitution drops the extra call to
+gd_schema_node when the node table is exactly full. That call reads
+the next shape tag before checking workspace. For Option of u8 with
+one slot the original returns code 8 at 1 with position 2. A missing
+child returns end at 1. The mutant falls through at position 1 with
+code 8 and offset 0. This distinguishes both the allocation error
+and the malformed input. N6 changes a large saturation value after
+which neither comparison can change. The new private test covers
+lengths just below, at and above u32::MAX with a small count and a
+count already refused by the generation limit.
+
+A second possible blind spot is the Camp sample comparison. A loop
+now checks all bytes up to the encoded length. Same-length negatives
+flip the first and last byte separately. Mutations omit the comparison
+and change one label byte without changing row length.
+
+### Toolchain and joined builds
+
+The explicit pins now take priority over a moving shared pin file.
+The Rust-free release build passed with a deliberately stale compiler
+file. The whole run checks the executable hashes again at publication.
+A scratch test simulated successful lld, a failing link followed by a
+successful SDK link, and two failed links. It confirmed the retry
+resolves the selected linker and propagates a second failure. This
+Linux run cannot validate the macOS SDK itself.
+
+Lean approved 595 of 1,002 sites on each target, leaving 407. The
+two newly approved arithmetic sites in gc_schema_run_budget compute
+the page count and ratio budget. In gc_lz_emit the same arithmetic
+site changed reason from LEAN_NONLINEAR_OR_WRAP to LEAN_CERT_MISSING.
+No additional site became residual. The full joined core build at
+513a16a27 passed on both targets with 6,727 of 12,230 sites approved,
+5,503 residual and an 801,003-byte Wasm binary. This includes the
+World rename from 06c95271d.
+
+The [paired lookup samples](oracle/bench.csv) have median times of
+6,760,037 ns for Rust and 8,959,509 ns for K per 128,000 lookups.
+The median of the nine paired K/Rust ratios was 1.49. Every checksum
+was 688,000. The lookup loops had zero heap scratch and used the
+same 960 bytes of K descriptors. Shared-host variation was substantial.
