@@ -2,6 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 source oracle/env.sh
+python3 oracle/snapshot.py
 if [[ ${1:-} == faults ]]; then
     shift
     exec bash oracle/faults.sh "$@"

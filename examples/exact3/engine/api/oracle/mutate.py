@@ -7,6 +7,9 @@ scratch = Path(os.environ['EA_BUILD'])
 source = (scratch / 'api.lsrk').read_text()
 source += Path('oracle/replay.lsrk').read_text() + (scratch/'small.lsrk').read_text()
 mutants = [
+    ("M4 reserved ack", "if ack.stamp==0 or ack.stamp!=", "if false or ack.stamp!="),
+    ("M5 half clear", "let clear=r.width==0.0 and r.height==0.0", "let clear=r.width==0.0 or r.height==0.0"),
+    ("M6 reserved generation", "if stamp==0 or stamp>=4294967295:", "if false or stamp>=4294967295:"),
     ("active receiver", "receiver!=state.receiver", "receiver==state.receiver"),
     ("reentry", "if state.outstanding: return EA_OUT_OF_ORDER", "if not state.outstanding: return EA_OUT_OF_ORDER"),
     ("request storage", "payload.count>storage.len-payload.start", "payload.count>storage.len-payload.start+8"),

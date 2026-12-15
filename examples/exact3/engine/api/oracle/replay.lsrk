@@ -74,7 +74,7 @@ fn ea_image_vector(p: Slice[u8]) -> bool:
 	let n=ea_image_wire(item:, bytes:, edit dst: dst.as_mut_slice())
 	var rows: FixedArray[u64,6]=fixed_new()
 	var src: FixedArray[u8,256]=fixed_new()
-	if ea_decode_image(s: p.tail(56+bytes.len), edit words: rows.as_mut_slice(), edit bytes: src.as_mut_slice())!=as_i64(bytes.len): return false
+	if ea_sample_decode_image(s: p.tail(56+bytes.len), edit words: rows.as_mut_slice(), edit bytes: src.as_mut_slice())!=as_i64(bytes.len): return false
 	if ea_encode_image(words: rows.as_slice(), bytes: src.as_slice().take(bytes.len), edit dst: dst.as_mut_slice())!=n: return false
 	return n>=0 and base_compare(a: dst.as_slice().take(as_u32(n)), b: p.tail(56+bytes.len))==0
 
@@ -281,7 +281,7 @@ fn ea_image_read_vector(p: Slice[u8]) -> bool:
 	let json=p.tail(64).take(size)
 	var words: FixedArray[u64,6]=fixed_new()
 	var value: FixedArray[u8,256]=fixed_new()
-	let n=ea_decode_image(s: json, edit words: words.as_mut_slice(), edit bytes: value.as_mut_slice())
+	let n=ea_sample_decode_image(s: json, edit words: words.as_mut_slice(), edit bytes: value.as_mut_slice())
 	if p[8]==0: return n==-2
 	if n<0: return false
 	for i in 0..<4:
@@ -306,14 +306,14 @@ fn ea_draw_wire_vector(p: Slice[u8]) -> bool:
 		return n>=0 and base_compare(a: dst.as_slice().take(as_u32(n)), b: wire)==0
 	if p[0]==1:
 		var words: FixedArray[u32,4]=fixed_new()
-		if not ea_box_read(s: body, edit words: words.as_mut_slice()): return false
+		if not ea_sample_box_read(s: body, edit words: words.as_mut_slice()): return false
 		for i in 0..<4:
 			if words[i]!=p.read_u32_le(8+8*i): return false
 		let n=ea_box_wire(words: words.as_slice(), edit dst: dst.as_mut_slice())
 		return n>=0 and base_compare(a: dst.as_slice().take(as_u32(n)), b: body)==0
 	var ends: FixedArray[u32,8]=fixed_new()
 	let wire=body.tail(b+c)
-	let result=ea_list_read(s: wire, edit ends: ends.as_mut_slice(), edit bytes: bytes.as_mut_slice())
+	let result=ea_sample_list_read(s: wire, edit ends: ends.as_mut_slice(), edit bytes: bytes.as_mut_slice())
 	if result!=as_i64(b)*2+as_i64(a): return false
 	if not ea_list_offsets(ends: ends.as_slice(), sizes: body.take(b)): return false
 	if base_compare(a: bytes.as_slice().take(c), b: body.tail(b).take(c))!=0: return false

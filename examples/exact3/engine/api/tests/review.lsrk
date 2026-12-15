@@ -13,17 +13,17 @@ pub fn test_ea_review_invisible() -> bool:
 pub fn test_ea_review_round_0() -> bool:
 	facets no_gc, fuel
 	var w: FixedArray[u32,4]=fixed_new()
-	return ea_box_read(s: b"{\x22x\x22:16777217.0000000001,\x22y\x22:0,\x22width\x22:0,\x22height\x22:0}", edit words: w.as_mut_slice()) and w[0]==0x4b800000
+	return ea_sample_box_read(s: b"{\x22x\x22:16777217.0000000001,\x22y\x22:0,\x22width\x22:0,\x22height\x22:0}", edit words: w.as_mut_slice()) and w[0]==0x4b800000
 
 pub fn test_ea_review_round_1() -> bool:
 	facets no_gc, fuel
 	var w: FixedArray[u32,4]=fixed_new()
-	return ea_box_read(s: b"{\x22x\x22:16777217.000000001,\x22y\x22:0,\x22width\x22:0,\x22height\x22:0}", edit words: w.as_mut_slice()) and w[0]==0x4b800000
+	return ea_sample_box_read(s: b"{\x22x\x22:16777217.000000001,\x22y\x22:0,\x22width\x22:0,\x22height\x22:0}", edit words: w.as_mut_slice()) and w[0]==0x4b800000
 
 pub fn test_ea_review_round_2() -> bool:
 	facets no_gc, fuel
 	var w: FixedArray[u32,4]=fixed_new()
-	return ea_box_read(s: b"{\x22x\x22:7.0064923216240854e-46,\x22y\x22:0,\x22width\x22:0,\x22height\x22:0}", edit words: w.as_mut_slice()) and w[0]==0
+	return ea_sample_box_read(s: b"{\x22x\x22:7.0064923216240854e-46,\x22y\x22:0,\x22width\x22:0,\x22height\x22:0}", edit words: w.as_mut_slice()) and w[0]==0
 
 pub fn test_ea_review_arrival() -> bool:
 	facets no_gc, fuel
@@ -33,32 +33,51 @@ pub fn test_ea_review_arrival() -> bool:
 pub fn test_ea_review_skip_0() -> bool:
 	facets no_gc, fuel
 	var w: FixedArray[u32,4]=fixed_new()
-	return ea_box_read(s: b"{\x22x\x22:1,\x22y\x22:2,\x22width\x22:3,\x22height\x22:4,\x22u\x22:[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}", edit words: w.as_mut_slice()) and w[0]==0x3f800000
+	return ea_sample_box_read(s: b"{\x22x\x22:1,\x22y\x22:2,\x22width\x22:3,\x22height\x22:4,\x22u\x22:[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}", edit words: w.as_mut_slice()) and w[0]==0x3f800000
 
 pub fn test_ea_review_skip_1() -> bool:
 	facets no_gc, fuel
 	var w: FixedArray[u32,4]=fixed_new()
-	return ea_box_read(s: b"{\x22height\x22:-0.0,\x22width\x22:1e-324,\x22x\x22:256,\x22y\x22:18446744073709551615,\x22long_unknown_field_name_99\x22:\x22\x5cuD800\x22}", edit words: w.as_mut_slice()) and w[0]==0x43800000
+	return ea_sample_box_read(s: b"{\x22height\x22:-0.0,\x22width\x22:1e-324,\x22x\x22:256,\x22y\x22:18446744073709551615,\x22long_unknown_field_name_99\x22:\x22\x5cuD800\x22}", edit words: w.as_mut_slice()) and w[0]==0x43800000
 
 pub fn test_ea_review_skip_2() -> bool:
 	facets no_gc, fuel
 	var w: FixedArray[u32,4]=fixed_new()
-	return ea_box_read(s: b"{\x22y\x22:256,\x22height\x22:-1e40,\x22width\x22:1e40,\x22x\x22:256,\x22extra\x22:1e309}", edit words: w.as_mut_slice()) and w[0]==0x43800000
+	return ea_sample_box_read(s: b"{\x22y\x22:256,\x22height\x22:-1e40,\x22width\x22:1e40,\x22x\x22:256,\x22extra\x22:1e309}", edit words: w.as_mut_slice()) and w[0]==0x43800000
 
 pub fn test_ea_review_image() -> bool:
 	facets no_gc, fuel
 	var w: FixedArray[u64,6]=fixed_new()
 	var buf: FixedArray[u8,8]=fixed_new()
-	return ea_decode_image(s: b"{\x22height\x22:1e-45,\x22width\x22:-3.5,\x22source\x22:\x22b\xc3\xbccher\x22,\x22extra\x22:\x22\x5cuD800\x22,\x22generation\x22:0,\x22node\x22:7,\x22revision\x22:1,\x22session\x22:0}", edit words: w.as_mut_slice(), edit bytes: buf.as_mut_slice())==7 and w[5]==0x1c0600000
+	return ea_sample_decode_image(s: b"{\x22height\x22:1e-45,\x22width\x22:-3.5,\x22source\x22:\x22b\xc3\xbccher\x22,\x22extra\x22:\x22\x5cuD800\x22,\x22generation\x22:0,\x22node\x22:7,\x22revision\x22:1,\x22session\x22:0}", edit words: w.as_mut_slice(), edit bytes: buf.as_mut_slice())==7 and w[5]==0x1c0600000
 
 pub fn test_ea_review_list_0() -> bool:
 	facets no_gc, fuel
 	var w: FixedArray[u32,1]=fixed_new()
 	var buf: FixedArray[u8,1]=fixed_new()
-	return ea_list_read(s: b"{\x22wants_frame\x22:true,\x22lists\x22:[],\x22extra\x22:\x22\x5cuD800\x22}", edit ends: w.as_mut_slice(), edit bytes: buf.as_mut_slice())==1
+	return ea_sample_list_read(s: b"{\x22wants_frame\x22:true,\x22lists\x22:[],\x22extra\x22:\x22\x5cuD800\x22}", edit ends: w.as_mut_slice(), edit bytes: buf.as_mut_slice())==1
 
 pub fn test_ea_review_list_1() -> bool:
 	facets no_gc, fuel
 	var w: FixedArray[u32,1]=fixed_new()
 	var buf: FixedArray[u8,1]=fixed_new()
-	return ea_list_read(s: b"{\x22wants_frame\x22:true,\x22lists\x22:[[1]],\x22extra\x22:1e309}", edit ends: w.as_mut_slice(), edit bytes: buf.as_mut_slice())==3
+	return ea_sample_list_read(s: b"{\x22wants_frame\x22:true,\x22lists\x22:[[1]],\x22extra\x22:1e309}", edit ends: w.as_mut_slice(), edit bytes: buf.as_mut_slice())==3
+
+pub fn test_ea_review_reserved_identities() -> bool:
+	facets no_gc
+	if ea_scene_generation(0)!=0 or ea_scene_generation(1)!=2: return false
+	return ea_canvas_check(session: 7, revision: 1, generation: 1, stamp: 0, current_session: 7, current_stamp: 0)==EA_STALE_GENERATION
+
+pub fn test_ea_review_half_clear() -> bool:
+	facets no_gc, fuel
+	var report: FixedArray[u64,6]=fixed_new()
+	var live: FixedArray[u64,6]=fixed_new()
+	report[1]=1
+	live[5]=0x3f8000003f800000
+	for i in 0..<4:
+		report[5]=0x42c8000000000000
+		if i==1: report[5]=0x7fc0000000000000
+		if i==2: report[5]=0xc0a0000000000000
+		if i==3: report[5]=0x42c80000
+		if ea_image_request(scope: 7, requested: 7, session: 0, revision: 1, reports: report.as_slice(), edit live: live.as_mut_slice(), bytes: b"")!=EA_APP_REFUSED: return false
+	return live[5]==0x3f8000003f800000

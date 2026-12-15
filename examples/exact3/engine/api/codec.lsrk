@@ -17,10 +17,27 @@ fn ea_encode_arrival(a: EaArrival, edit dst: Slice[u8]) -> i64:
 	buf[as_u32(n)]=125
 	return ea_copy(src: buf.as_slice().take(as_u32(n)+1), edit dst:)
 
+// serde_json default parses a decimal into binary64 before narrowing.
+// Integer events carry the magnitude or signed two's-complement value.
+fn ea_json_float(s: Slice[u8], single: bool, edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var state: FixedArray[u32,8]=fixed_new()
+	let tag=base_read_number(s:, start: 0, edit state: state.as_mut_slice())
+	if tag>=16 or state[0]!=s.len or dst.len==0: return 2
+	let bits=as_u64(state[5])|(as_u64(state[6])<<32)
+	var v=f64_from_bits(bits)
+	if tag!=11:
+		if tag==9 and (bits>>63)!=0:
+			v=i64_to_f64(as_i64((bits>>1)|(bits&1)))*2.0
+		else: v=i64_to_f64(as_i64(bits))
+	if single: dst[0]=as_u64(f32_to_bits(f64_to_f32(v)))
+	else: dst[0]=f64_to_bits(v)
+	return 0
+
 fn ea_parse_reading(bytes: Slice[u8]) -> EaArrival:
 	facets no_gc, fuel
 	var dst: FixedArray[u64, 1]=fixed_new()
-	if base_float(s: bytes, single: false, edit dst: dst.as_mut_slice())!=0: return ea_absent()
+	if ea_json_float(s: bytes, single: false, edit dst: dst.as_mut_slice())!=0: return ea_absent()
 	return ea_arrival(f64_from_bits(dst[0]))
 
 fn ea_decode_arrival(bytes: Slice[u8]) -> EaArrival:
@@ -37,3 +54,13 @@ fn ea_decode_arrival(bytes: Slice[u8]) -> EaArrival:
 	let b=ea_parse_reading(bytes.take(r[3]).tail(r[2]))
 	if b.ingress==0: return ea_absent()
 	return ea_with_observation(a:, ms: ea_ms(b))
+
+@export_abi
+pub fn ea_arrival_read(s: Slice[u8], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if dst.len!=2: return false
+	let a=ea_decode_arrival(s)
+	if a.ingress==0: return false
+	dst[0]=a.ingress
+	dst[1]=a.observed
+	return true

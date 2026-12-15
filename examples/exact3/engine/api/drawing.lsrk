@@ -71,7 +71,8 @@ fn ea_failure_wire(tag: u32, bytes: Slice[u8], edit dst: Slice[u8]) -> i64:
 	dst[end]=125
 	return as_i64(end)+1
 
-fn ea_failure_read(s: Slice[u8], edit text: Slice[u8]) -> i64:
+@export_abi
+pub fn ea_failure_read(s: Slice[u8], edit text: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	if not base_accept(s): return -2
 	let start=base_space(s:, start: 0)
@@ -115,14 +116,15 @@ fn ea_box_wire(words: Slice[u32], edit dst: Slice[u8]) -> i64:
 	dst[n]=125
 	return as_i64(n)+1
 
-fn ea_box_read(s: Slice[u8], edit words: Slice[u32]) -> bool:
+@export_abi
+pub fn ea_box_read(s: Slice[u8], edit words: Slice[u32], edit stack: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var ranges: FixedArray[u32,8]=fixed_new()
-	if words.len!=4 or not ea_json_fields(schema: 1, s:, edit ranges: ranges.as_mut_slice()): return false
+	if words.len!=4 or not ea_fields_in(schema: 1, s:, edit ranges: ranges.as_mut_slice(), edit stack:): return false
 	var tmp: FixedArray[u64,4]=fixed_new()
 	for i in 0..<4:
 		let v=s.take(ranges[2*i+1]).tail(ranges[2*i])
-		if base_float(s: v, single: true, edit dst: tmp.as_mut_slice().tail_mut(i))!=0: return false
+		if ea_json_float(s: v, single: true, edit dst: tmp.as_mut_slice().tail_mut(i))!=0: return false
 	for i in 0..<4: words[i]=as_u32(tmp[i])
 	return true
 
@@ -152,10 +154,11 @@ fn ea_list_wire(ends: Slice[u32], bytes: Slice[u8], frame: bool, edit dst: Slice
 	if n==GM_NONE: return -1
 	return as_i64(n)
 
-fn ea_list_read(s: Slice[u8], edit ends: Slice[u32], edit bytes: Slice[u8]) -> i64:
+@export_abi
+pub fn ea_list_read(s: Slice[u8], edit ends: Slice[u32], edit bytes: Slice[u8], edit stack: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	var ranges: FixedArray[u32,4]=fixed_new()
-	if not ea_json_fields(schema: 2, s:, edit ranges: ranges.as_mut_slice()): return -2
+	if not ea_fields_in(schema: 2, s:, edit ranges: ranges.as_mut_slice(), edit stack:): return -2
 	let flag=s.take(ranges[3]).tail(ranges[2])
 	var frame: i64=0
 	if base_compare(a: flag, b: b"true")==0: frame=1

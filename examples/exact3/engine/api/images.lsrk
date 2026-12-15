@@ -111,11 +111,11 @@ pub fn ea_encode_image(words: Slice[u64], bytes: Slice[u8], edit dst: Slice[u8])
 	return ea_image_wire(item: ea_image_row(rows: words, index: 0), bytes:, edit dst:)
 
 @export_abi
-pub fn ea_decode_image(s: Slice[u8], edit words: Slice[u64], edit bytes: Slice[u8]) -> i64:
+pub fn ea_decode_image(s: Slice[u8], edit words: Slice[u64], edit bytes: Slice[u8], edit stack: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	if words.len!=6: return -1
 	var ranges: FixedArray[u32,14]=fixed_new()
-	if not ea_json_fields(schema: EA_IMAGE_SCHEMA, s:, edit ranges: ranges.as_mut_slice()): return -2
+	if not ea_fields_in(schema: EA_IMAGE_SCHEMA, s:, edit ranges: ranges.as_mut_slice(), edit stack:): return -2
 	var parts: FixedArray[u64,7]=fixed_new()
 	var n: i64=0
 	for i in 0..<7:
@@ -127,7 +127,7 @@ pub fn ea_decode_image(s: Slice[u8], edit words: Slice[u64], edit bytes: Slice[u
 			n=ea_unquote(s: value, edit dst: bytes)
 			if n<0: return n
 		else:
-			if base_float(s: value, single: true, edit dst: parts.as_mut_slice().tail_mut(i))!=0: return -2
+			if ea_json_float(s: value, single: true, edit dst: parts.as_mut_slice().tail_mut(i))!=0: return -2
 	for i in 0..<4: words[i]=parts[i]
 	words[4]=as_u64(n)<<32
 	words[5]=parts[5]|(parts[6]<<32)
