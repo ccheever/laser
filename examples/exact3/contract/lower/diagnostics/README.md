@@ -31,7 +31,7 @@ to their producers. The Rust oracle and integration adapter earn no coverage.
 
 ## Ownership and the host boundary
 
-The ten production K modules contain 1,742 lines, excluding the vendored
+The ten production K modules contain 1,746 lines, excluding the vendored
 colour parser. The host supplies ordered borrowed syntax and declarations,
 spans, checked identities, and answers from sibling passes. The host can
 reconstruct a Rust expression for a requested check from K's postfix
@@ -116,7 +116,8 @@ and requires a hit in each production K function. This copy never
 enters the Rust link. The integrated suites link the original archive.
 The colour interface reports classifications and text, with no public
 floating-point output or NaN payload comparison.
-The differential harness, tests and benchmark total 1,622 lines. The
+
+The differential harness, tests and benchmark total 1,631 lines. The
 adapter and its staging script total 1,251 lines. Both counts exclude
 generated bindings, sibling scaffolding, logs and data files. No
 scaffolding counts toward port coverage.

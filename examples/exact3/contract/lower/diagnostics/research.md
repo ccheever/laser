@@ -141,3 +141,37 @@ In a scratch parent assembly, aligning the colour sources exposed
 duplicate motion definitions between groups and graphics. Selecting
 one provider for each allowed the parent to compile. The experiment
 in [the lead notes](NOTES.md) is outside the integrated test counts.
+
+## Audit follow-up
+
+A probe with one space on each side of `light-dark(red,red)` returned
+zero where Rust returned one. The Rust contrast helper trims before
+looking for a pair. The ordinary function guard inspects the original
+spelling, so applying trim to every colour would have admitted
+` rgb(1 2 3) ` too. K now takes a trimmed slice only for the pair.
+Seven new Rust answers cover spaces, Unicode whitespace, mixed case,
+unequal and transparent colours, extra arguments, trailing text and the
+ordinary-function distinction. The generator also pads a subset of its
+equal pairs. One targeted fault removes the trim.
+
+The older compiler scan mentions route invariants in other copies under
+lower. The diagnostics library uses none of those loops. It also
+describes missed byte comparisons with dynamic needles. The replay now
+checks every output byte explicitly, rejects a deliberately wrong byte
+of the right length, and exercises all 16 bytes of a span separately.
+Production prefix, family and span tests compare ranges. The opacity
+calculation uses typed single-precision operands.
+
+The reference check traces all 27 operations through the same adapter
+as the integration run. Bypassing each operation in turn must break both
+a focused ABI comparison and the native reference suite. A separate
+replay counts each function call in a scratch copy of emitted C and
+requires all the committed answers again. The copies linked into the
+Cargo tests carry no function counters. A visit proves execution only.
+It cannot establish that every branch was reached.
+
+An [audit repeat](oracle/audit-bench.tsv) of the event benchmark gave
+37.93 ms for Rust, 55.43 ms for K and 30.10 ms for the Rust control
+with 4,608 KiB median peak RSS in both arms. Both implementations ran
+more slowly on this shared host. This sample predates the colour-only
+correction and uses the same event path.

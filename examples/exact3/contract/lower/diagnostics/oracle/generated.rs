@@ -144,6 +144,7 @@ fn generated() {
         let right = pick(&mut seed, &colours);
         let v = match i % 10 {
             0 => format!("light-dark({left},{right})"),
+            1 if i % 20 == 1 => format!("\u{2003}LiGht-DarK({left},{left})\t"),
             1 => format!("LiGht-DarK({left},{left})"),
             2 => format!(
                 "rgb({} {} {} / {}%)",

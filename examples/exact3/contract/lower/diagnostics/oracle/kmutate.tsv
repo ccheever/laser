@@ -5,8 +5,8 @@ compiler	seed	file	line	class	was	became	result	source
 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	clock.lsrk	335	1	==	!=	refused	if v==CL_NONE: return CL_NONE
 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	colour.lsrk	50	1	s.len<15 or s[s.len-1]!=41	true	refused	if s.len<15 or s[s.len-1]!=41: return 0
 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	colour.lsrk	57	1	comma!=0	true	refused	if comma!=0: return 0
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	colour.lsrk	102	1	or	and	refused	if cl_same(a: spelling, b: word) or (cl_wl_x(d:, i: j)!=0 and cs_tree_case_eq(a: spelling, b: word)):
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	colour.lsrk	102	1	cl_same(a: spelling, b: word) or (cl_wl_x(d:, i: j)!=0 and cs_tree_case_eq(a: spelling, b: word))	true	refused	if cl_same(a: spelling, b: word) or (cl_wl_x(d:, i: j)!=0 and cs_tree_case_eq(a: spelling, b: word)):
+335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	colour.lsrk	106	1	or	and	refused	if cl_same(a: spelling, b: word) or (cl_wl_x(d:, i: j)!=0 and cs_tree_case_eq(a: spelling, b: word)):
+335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	colour.lsrk	106	1	cl_same(a: spelling, b: word) or (cl_wl_x(d:, i: j)!=0 and cs_tree_case_eq(a: spelling, b: word))	true	refused	if cl_same(a: spelling, b: word) or (cl_wl_x(d:, i: j)!=0 and cs_tree_case_eq(a: spelling, b: word)):
 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	dispatch.lsrk	54	1	==	!=	refused	if op==26:
 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	dispatch.lsrk	55	1	not cl_text(d)	true	refused	if not cl_text(d): return CL_NONE-1
 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	dispatch.lsrk	57	1	==	!=	refused	if answer==CL_NONE or dst.len==0: return CL_NONE

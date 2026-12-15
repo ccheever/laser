@@ -33,6 +33,7 @@ edits=[
 (25,'leaf','depth>0 and (k==36','depth>4 and (k==36'),
 (25,'repair','the same colour in light and dark','a different colour in light and dark'),
 (26,'pair','x.rgb!=y.rgb','x.rgb==y.rgb'),
+(26,'pair_space','let pair=value.take(bounds.hi).tail(bounds.lo)','let pair=value'),
 (27,'short_circuit','request<17 and response==0','request<17 and response!=0'),
 ]
 def variant(source, name, before, after):

@@ -79,7 +79,11 @@ fn cl_diagnostics_colour(s: Slice[u8]) -> u32:
     if c>=65 and c<=90: c+=32
     if not lower.push(c): return CL_NONE
   let value=lower.as_slice()
-  if cl_diagnostics_starts(s: value, prefix: b"light-dark("): return cl_diagnostics_pair_colour(value)
+  // The contrast helper trims pairs. The ordinary function-name guard
+  // below deliberately uses the untrimmed spelling.
+  let bounds=cl_wl_trim(value)
+  let pair=value.take(bounds.hi).tail(bounds.lo)
+  if cl_diagnostics_starts(s: pair, prefix: b"light-dark("): return cl_diagnostics_pair_colour(pair)
   for i in 0..<s.len:
     if s[i]!=40: continue
     if not cl_wl_one(s: value.take(i), words: b"rgb|rgba|hsl|hsla|hwb|lab|lch|oklab|oklch|color", fold: false): return 0
