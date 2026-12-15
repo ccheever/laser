@@ -73,4 +73,40 @@ fn main() {
         } else {assert_eq!(n,u32::MAX,"{path}");}
     }
     println!("2048 paths matched");
+    use reference::process::*;
+    let mut tmp=[0;1024];
+    let mut req=[0;1024];
+    for _ in 0..512 {
+        let mut spec=String::new();
+        for _ in 0..10 {
+            let line=["process.spawn path:ssh","process.spawn home:/","env.read login:A","env.read login:B","secret.hold key","secret.keep key","process.spawn /usr","secret.hold Bad","env.read login:1","env.read login:A extra","process.spawn doc:/x","process.spawn path:/","process.spawn xyz","secret.hold exact.presence.x"][next() as usize%14];
+            assert_eq!(ffi::gr_process_line(line.as_bytes()).unwrap(),is_process_line(line));
+            let c=ffi::gr_validate(line.as_bytes(),&mut tmp).unwrap();
+            match validate(line) {
+                Ok(())=>assert_eq!(c,0),
+                Err(e)=>{
+                    let token=if c==1 {line} else {line.split_whitespace().nth(1).unwrap()};
+                    let n=ffi::gr_process_message(token.as_bytes(),c,&mut req).unwrap();
+                    assert_eq!(&req[..n as usize],e.as_bytes());
+                }
+            }
+            spec.push_str(line); spec.push('\n');
+        }
+        let mut query=|m,idx|{
+            let v=ffi::gr_process(spec.as_bytes(),b"/usr/a",m,idx,&mut tmp,&mut req).unwrap();
+            let p=(v>>32) as usize;
+            (v!=0).then(|| &spec[p..p+v as u32 as usize])
+        };
+        assert_eq!(query(0,0),admitting(&spec,"/usr/a"));
+        assert_eq!(query(1,0).is_some(),spawns(&spec));
+        for (m,vals) in [(2,login_variables(&spec)),(3,held_secrets(&spec))] {
+            for i in 0..=vals.len(){assert_eq!(query(m,i as u32),vals.get(i).copied());}
+        }
+        let conflict=query(4,0).map(|name|{
+            let n=ffi::gr_process_message(name.as_bytes(),9,&mut tmp).unwrap();
+            String::from_utf8(tmp[..n as usize].to_vec()).unwrap()
+        });
+        assert_eq!(conflict,named_twice(&spec));
+    }
+    println!("512 process specs matched");
 }
