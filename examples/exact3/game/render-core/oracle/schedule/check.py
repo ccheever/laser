@@ -100,7 +100,7 @@ def bench(kind):
         boot = sorted(stats.median(rng.choices(change,k=len(rows))) for _ in range(10000))
         print(a,b,'paired median %',stats.median(change),'95% CI',boot[250],boot[9750])
 
-def compile_frame(workspace, output):
+def compile_frame(workspace, output, harness=oracle/'frame_bench.rs'):
     report = run('cargo','build','--offline','--locked','--release','--message-format=json',
                  '-p','exact-game-render-core',cwd=workspace/'game')
     deps = {}
@@ -114,7 +114,7 @@ def compile_frame(workspace, output):
     for name in ['exact_game_core','exact_gpu_device','exact_game_render_core']:
         flags += ['--extern', name+'='+deps[name]]
     run('rustc','--edition=2021','-O','-C','overflow-checks=yes','-C','codegen-units=1',
-        *flags,'-L'+str(target/'rc-ffi'),oracle/'frame_bench.rs','-o',work/output,cwd=workspace/'game')
+        *flags,'-L'+str(target/'rc-ffi'),harness,'-o',work/output,cwd=workspace/'game')
 
 def frame_bench():
     import statistics
@@ -162,7 +162,10 @@ def check():
         run(laser,'build','rc.lsrk','--release','--lean','--emit-abi','abi','--static-lib','librc.a')
         run(laser,'build','rc.lsrk','--release','--lean','--target=wasm32','-o','rc.wasm')
         return
-    if sys.argv[2] not in ('check','bench'): sys.exit('expected check, build or bench')
+    if sys.argv[2]=='profile':
+        from call_counts import profile
+        return profile(run, work, rust, target, laser, prepare, compile_frame, oracle)
+    if sys.argv[2] not in ('check','bench'): sys.exit('expected check, build, profile or bench')
     data = harvest()
     assert data == (oracle/'defaults.txt').read_text(), 'Rust vectors changed'
     if sys.argv[2]=='bench':
