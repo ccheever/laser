@@ -47,9 +47,16 @@ def campaign(work):
             command='. "$LANE_ROOT/lane-env.sh" && '+command
         path=work/(file.stem+".tsv")
         limit=80 if file.stem=="chunk_api" else 40
-        sp.run(["kmutate",file,"--root",".","--jobs","2","--max",str(limit),"--run",command,"--out",path],env=env,check=True)
-        rows=list(csv.DictReader(path.open(),delimiter="\t"))
-        assert rows
+        path.unlink(missing_ok=True)
+        run=sp.run(["kmutate",file,"--root",".","--jobs","2","--max",str(limit),"--run",command,"--out",path],env=env)
+        # kmutate returns 1 for every survivor, including equivalent changes.
+        # Require a fresh, complete report and account for every row below.
+        if run.returncode not in (0,1) or not path.is_file():
+            raise RuntimeError(f"kmutate {file} failed ({run.returncode})")
+        with path.open() as stream:
+            rows=list(csv.DictReader(stream,delimiter="\t"))
+        if not rows or run.returncode!=int(any(r["result"]!="refused" for r in rows)):
+            raise RuntimeError(f"inconsistent kmutate output for {file}")
         counts[file.name]=dict(seeded=len(rows),refused=sum(row["result"]=="refused" for row in rows))
         for row in rows:
             if row["result"]=="refused": continue

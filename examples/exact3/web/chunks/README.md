@@ -61,11 +61,15 @@ trees go under the scratch Cargo target. Run from this group directory.
   on optimized native, sanitized native and Pilot. `js-replay` selects
   only closure tests. `joined` checks the lead build with embed.
 * `./check.sh mutate` runs kmutate on every production implementation.
-  See [mutation-survivors.tsv](mutation-survivors.tsv) for equivalences.
+  Each site runs a checked native build of the affected replay family
+  from the mutated copy. The clean and combined-seed replays still use
+  laser test. See [mutation-survivors.tsv](mutation-survivors.tsv) for equivalences.
+* `./check.sh repro` separately demonstrates the open escaped-identifier
+  failure. Its Rust control passes and its K comparison fails.
 * `./check.sh bench` prints raw pairs for ratchets256.
 
-Scaffolding outside coverage includes 901 Rust lines for probes, oracle,
-generators and benchmark, 502 Python lines for harnesses, 149 K fixture
-lines, 14 JavaScript lines for Wasm, and an adapter of 179 Rust and eight
-Python lines. Counts exclude generated bindings, vector data and the
-shell launcher.
+Scaffolding outside coverage includes 1,001 Rust lines for probes, oracle,
+generators and benchmark, 558 Python lines for harnesses, 169 K fixture
+lines, 14 JavaScript lines for Wasm, and an adapter of 190 Rust and ten
+Python lines. The separate reproducer adds seven Rust and five K lines.
+Counts exclude generated bindings, vector data and the shell launcher.

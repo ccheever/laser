@@ -96,6 +96,9 @@ build(["embed","chunks"],d,log)
     sp.run([sys.executable,"-B","-c",script,d],cwd="..",check=True)
     return json.loads((d/"joined.json").read_text())
 
+def save(evidence):
+    Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+
 def main(d):
     src = source(d)
     if mode=="repro":
@@ -145,15 +148,20 @@ def main(d):
     result["generated_per_closure_entry"]=integrate.generate_js(d,rust,libs)
     assert result["generated_per_closure_entry"]>=1000000
     evidence["rung2"] = result
+    save(evidence)
     if mode=="check":
         evidence["joined"]=joined(d)
+        evidence["joined"]["command"]="./check.sh joined"
+        evidence["adapter_scope"]=["chunk_api.rs","chunk_policy.rs"]
+        save(evidence)
         from concurrent.futures import ThreadPoolExecutor
         with ThreadPoolExecutor(max_workers=1) as pool:
             campaign=pool.submit(mutations.campaign,work)
             evidence["rung3"]=integrate.integrated(d,rust,work)
+            save(evidence)
             result["kmutate"]=campaign.result()
     print(json.dumps(evidence,indent=2))
-    Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+    save(evidence)
 
     if result.get("kmutate",{}).get("findings"): raise SystemExit(1)
     if any(x["code"] or not x["passed"] for x in evidence.get("rung3",{}).values()):
