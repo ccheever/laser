@@ -36,7 +36,7 @@ def run(*cmd,cwd=work,rung=2,negative=False):
         label=label.replace(str(folder),'$'+key)
     print(label,flush=True)
     p=subprocess.run(cmd,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
-    row=dict(command=label,cwd='$WORK' if cwd==work else '$RUST_TREE',exit=p.returncode)
+    row=dict(command=label,cwd=str(cwd).replace(str(work),"$WORK").replace(str(rust),"$RUST_TREE"),exit=p.returncode)
     evidence['rungs'][str(rung)].append(row)
     if bool(p.returncode)!=negative:
         (work/'failure.log').write_text(p.stdout)
@@ -124,6 +124,9 @@ test('scenario',scenario,[
     ('_order','let at=looks.len-1-i','let at=i'),
     ('_initial','initial.len!=0 and args.len==0','initial.len!=0 and args.len>0'),
     ('_gate','if keyed:\n','if not keyed:\n')])
+from integrate import integrated
+integrated(run,work,oracle,rust,evidence)
+evidence['files']['plan/src/builder.rs']=3
 assert evidence['compiler_sha256']==sha(binary)
 assert evidence['compiler_pin']==(Path(env['KPORT'])/'compiler-pin').read_text().strip()
 evidence['ok']=True

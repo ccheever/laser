@@ -57,3 +57,18 @@ are rebased on append. set_looks preserves order among equal states.
 
 The differential harness has 871 lines of Rust, Python and K and a
 five-line launcher. Generated ABI bindings are scratch outputs.
+
+## Persistent session
+
+The integration gate replaces the scratch builder module, including
+its HashMaps, with an owner session. The Rust forwarders reuse only
+the public signatures. The K argument projections receive primitive
+arrays, string spans, values and completed bodies. Rust caches an
+immutable projection while a caller holds plan(). Each subsequent
+edit drops that projection. The owner supplies the arena sizes for
+validation, resolves pending values and decides whether to publish.
+
+The negative build inserts an early return in each of 93 generated
+session bindings in turn. Its unchanged scenario must still reproduce
+the stock bytes before the negative cases run. The adapter templates
+and generator have 638 lines, excluding generated methods and ABI.

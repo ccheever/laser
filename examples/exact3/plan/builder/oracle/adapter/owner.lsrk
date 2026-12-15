@@ -1,0 +1,67 @@
+// The session retains every private store. The Rust side can request a
+// projection but never writes an ID chain, a range, or a plan cell.
+owner PlanConstruction:
+	b: PlanBuilder=PlanBuilder(types_indexed: 0, delayed: 0, finished: false)
+	headers: Arena[PlanHeader]=arena_new(0)
+	pool: PlanStrings=PlanStrings(id: 1, epoch: 0, pooled: 0, count: 0)
+	tables: Arena[PlanTable]=arena_new(0)
+	cells: Arena[u64]=arena_new(0)
+	capacity: Arena[u32]=arena_new(0)
+	spans: Arena[PlanText]=arena_new(0)
+	text: Arena[u8]=arena_new(0)
+	index: Arena[u32]=arena_new(0)
+	code: Arena[u8]=arena_new(0)
+	bodies: Arena[PlanText]=arena_new(0)
+	links: Arena[u32]=arena_new(0)
+	bytes: Arena[u8]=arena_new(0)
+	labels: Arena[u8]=arena_new(0)
+	keys: Arena[u32]=arena_new(0)
+	pending: Arena[PlanText]=arena_new(0)
+	targets: Arena[u64]=arena_new(0)
+	saved: Arena[u8]=arena_new(0)
+
+	fn begin(kernel, compiler: u64) -> bool:
+		facets no_gc, fuel
+		var header=plan_codec_empty_header()
+		if not plan_builder_new(edit b:, edit header:, edit tables:, edit cells:, edit capacity:, kernel_schema_digest: kernel, compiler_identity: compiler): return false
+		return headers.push(header)
+
+	fn resume(fields: Slice[u64], rows, strings, raw, instructions: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		if tables.len!=0 or fields.len!=6: return false
+		if not plan_adapter_load(data: rows, edit tables:): return false
+		if not plan_bridge_materialize(edit tables:, edit cells:, data: rows): return false
+		var h=plan_codec_empty_header()
+		if not plan_adapter_header(fields:, text: strings, edit h:, edit spans:): return false
+		var view=plan_codec_view()
+		view.header=h
+		if not plan_codec_detach(data: strings, edit candidate: view, edit spans:, edit labels:, edit text:, edit bytes:, edit code:): return false
+		if not headers.push(view.header): return false
+		if not plan_writer_bytes(edit dst: bytes, b: raw) or not plan_writer_bytes(edit dst: code, b: instructions): return false
+		var next=pool
+		next.count=spans.len
+		next.pooled=spans.len
+		pool=next
+		return plan_builder_from_plan(edit b:, tables:, cells:, edit capacity:, pool:, spans:, text:, edit index:, bodies:, links:)
+
+	fn snapshot(edit result, edit payload: Slice[u64], edit storage: Slice[u8]) -> u32:
+		facets no_gc, fuel
+		if result.len<24+PLAN_TABLE_COUNT*3: return PLAN_INVALID
+		var view=plan_codec_view()
+		view.header=headers.at(0)
+		return plan_bridge_export(view:, tables:, cells:, spans:, labels:, text:, code:, bytes:, edit result:, edit payload:, edit storage:)
+
+	fn need(edit result: Slice[u64]) -> bool:
+		facets no_gc, fuel
+		if tables.len!=PLAN_TABLE_COUNT or result.len<4: return false
+		result[0]=as_u64(text.len)+as_u64(saved.len)+as_u64(labels.len)
+		result[1]=as_u64(bytes.len)
+		result[2]=as_u64(code.len)
+		result[3]=plan_codec_scratch(tables)
+		return true
+
+	fn publish(edit strings, edit raw, edit instructions: Slice[u8], edit scratch: Slice[u32], edit result: Slice[u64]) -> u32:
+		facets no_gc, fuel
+		if result.len<10: return PLAN_INVALID
+		let e=plan_builder_finish(edit b:, edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, edit pending:, edit targets:, edit saved:, header: headers.at(0), labels:, bytes:, code:, edit strings:, edit raw:, edit instructions:, edit scratch:)
+		return plan_adapter_result(e:, edit result:)
