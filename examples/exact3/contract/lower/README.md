@@ -413,9 +413,14 @@ The check discovers group drivers in [manifest order](GROUPS.tsv),
 runs each one, tests imported record calls on native and Wasm,
 and builds a single library for the adapter. The four foundation modules,
 the four modules in [tags](tags/README.md), the eight partial
-[styles](styles/README.md) modules and the [values](values/README.md)
-adapter use the same library. Each stock suite must reach K through
-both the tag and values interfaces. The styles installer obtains the
+[styles](styles/README.md) modules and the [values](values/README.md),
+[locales](locales/README.md) and [expressions](expressions/README.md)
+adapters use the same library. Each stock suite must reach K through
+tag and value calls, locale services and shape declarations. The width
+suite must also reach the collection width, local and field limits.
+The driver records the SHA-256 of every changed Rust source before
+appending private probes. It traces completed calls in a scratch copy
+of the generated bindings. The styles installer obtains the
 seven PAIRS from the values declaration so the remaining Rust callers
 see the same row order as K. The original
 tag match patterns remain input data for the unported Rust build script.
@@ -442,8 +447,8 @@ Data, generated bindings and constant projections are excluded.
 
 | Directory | Rust | Python | K | JavaScript | Shell including check.sh |
 |---|---:|---:|---:|---:|---:|
-| oracle | 824 | 858 | 220 | 36 | 26 |
-| oracle/adapter | 212 | 175 | 0 | 0 | 0 |
+| oracle | 824 | 859 | 220 | 36 | 26 |
+| oracle/adapter | 212 | 243 | 0 | 0 | 0 |
 | tags/oracle | 1,384 | 359 | 267 | 13 | 28 |
 | tags/oracle/adapter | 584 | 80 | 0 | 0 | 0 |
 | styles/oracle | 8,062 | 1,697 | 2,125 | 13 | 27 |

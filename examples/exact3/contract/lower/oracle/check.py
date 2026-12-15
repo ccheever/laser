@@ -207,7 +207,8 @@ ev = dict(pins=pins, compiler_sha256=compiler_sha, checker_sha256=checker_sha, i
                      generated=generated, tests=passed, vectors={t:len(v) for t,v in cases.items()},
                      mutations_refused=len(mutations),
                      wasm_tests=total,wasm_approved=wa,wasm_residual=wt-wa),
-          rung3=dict(adapter='python3 oracle/adapter/run.py in scratch after building liblower.a',
+          rung3=dict(adapter='python3 oracle/adapter/run.py in scratch after building libcombined.a',
+                     overlay_sha256=json.loads((work/'overlay.json').read_text()),
                      library='combined.lsrk',
                      replaced=['contract/lower/src/'+f.name for f in sorted((oracle/'adapter').glob('*.rs'))]
                               +['contract/lower/src/'+p for p in ('tags.rs','tags/valued.rs','spelling.rs','roles.rs')],

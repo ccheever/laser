@@ -994,3 +994,16 @@ twice, six calls across five distinct names and a cycle. The trace
 and the callback counts both matched the single lookup per name rule.
 The inventory includes the newer 513a16a27 ledgers, whose groups keep
 their own results and pins.
+
+## Installing locale and expression adapters
+
+The combined driver installs expression projections first, including
+the collection width check in contract-types and the Plan interning
+boundary. Foundation then installs the error module with its original
+tests and the same K local counter. The locale installer uses the same
+media constants as the values projections. A dry installation over a
+copy of the pinned tree referenced 233 distinct exported functions.
+The new trace inserts one observation after successful status conversion
+in each generated lower binding and the collection shape binding. The
+test counts are pinned to 205, 177, three and two. The probes run after
+these stock tests. The standalone group replays remain mandatory.

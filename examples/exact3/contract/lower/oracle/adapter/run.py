@@ -1,8 +1,9 @@
 """Install forwarding modules into a private copy. Keep all test bytes."""
 from pathlib import Path
-import json, os, re, runpy, shutil, subprocess, sys
+import hashlib, json, os, re, runpy, shutil, subprocess, sys
 sys.dont_write_bytecode = True
 from rom import rom, string, tables
+from observed import observed
 
 adapter = Path(__file__).resolve().parent
 work = Path.cwd()
@@ -11,9 +12,15 @@ overlay = work / "exact3"
 shutil.copytree(tree, overlay, symlinks=True, ignore=shutil.ignore_patterns(".git","target"))
 lower = overlay / "contract/lower/src"
 
+# Widen on the original sources. Foundation then installs the whole
+# error module, including the same K next_local and the pinned tests.
+expressions=runpy.run_path(str(adapter.parents[1]/'expressions/oracle/adapter/run.py'))
+expressions['install'](lower)
+expressions['widen'](lower)
+
 for name,marker in [("identity",None),("error","#[cfg(test)]"),("warning_rank","#[cfg(test)]"),("style_names","#[test]")]:
     f=lower/(name+".rs")
-    before=f.read_text()
+    before=(tree/"contract/lower/src"/f.name).read_text()
     tests=before[before.index(marker):] if marker else ""
     contents="//! Contract lowering through the K library.\n"+(adapter/f.name).read_text()
     if name=="style_names":
@@ -29,13 +36,26 @@ install(lower)
 sys.path.insert(0,str(adapter.parents[1]/'styles/oracle/adapter'))
 from install_styles import install_styles
 install_styles(lower,constant('tables','TAGS_DATA'))
-# Both groups have an install.py. Keep the values installer's module
-# namespace separate from the tag installer.
-values=adapter.parents[1]/'values/oracle/adapter/install.py'
-runpy.run_path(str(values))['install'](lower)
+# Each installer has a private Python namespace.
+for group in ('locales','values'):
+    path=adapter.parents[1]/group/'oracle/adapter/install.py'
+    runpy.run_path(str(path))['install'](lower)
+bindings=work/'observed.rs'
+bindings.write_text(observed((work/'combined_abi/combined.rs').read_text()))
+# Record the stock build inputs before appending any supplemental probes.
+manifest={}
+for package in ('contract/lower','contract/types','plan'):
+    for path in sorted((overlay/package).rglob('*.rs')):
+        rel=path.relative_to(overlay)
+        data=path.read_bytes()
+        original=tree/rel
+        if original.is_file() and original.read_bytes()==data:
+            continue
+        manifest[str(rel)]=hashlib.sha256(data).hexdigest()
+(work/"overlay.json").write_text(json.dumps(manifest,indent=2)+"\n")
 ffi=work/"libcl_ffi.rlib"
 subprocess.run(["rustc","--edition=2024","--crate-type=rlib","--crate-name","cl_ffi",
-                work/"combined_abi/combined.rs","-O","-L",work,"-l","static=combined","-o",ffi],
+                bindings,"-O","-L",work,"-l","static=combined","-o",ffi],
                cwd=overlay,check=True)
 flags=f"-L dependency={work} --extern cl_ffi={ffi}"
 env=dict(os.environ,RUSTFLAGS=flags,RUSTDOCFLAGS=flags,RUST_TEST_THREADS="2")
@@ -50,6 +70,12 @@ def suite(name, args, *, binary=None):
     env["CL_LOOKUP_TRACE"]=str(trace)
     values_trace=work/(name+".values")
     env["CL_VALUES_TRACE"]=str(values_trace)
+    calls=work/(name+".calls")
+    locales=work/(name+".locales")
+    calls.mkdir()
+    locales.mkdir()
+    env["CL_JOIN_TRACE"]=str(calls)
+    env["CL_LOCALES_TRACE"]=str(locales)
     with log.open("w") as out:
         p=subprocess.run(cmd,cwd=overlay if binary is None else lower.parent,
                          env=env,stdout=out,stderr=subprocess.STDOUT)
@@ -61,14 +87,34 @@ def suite(name, args, *, binary=None):
     assert results and sum(int(a) for a,b,c in results)>0
     passed,failed,ignored=[sum(map(int,col)) for col in zip(*results)]
     print(name,passed,"passed,",ignored,"ignored",flush=True)
-    if binary is not None:
-        assert (passed,failed,ignored)==(1,0,0), name
+    if binary is None:
+        expected={"integrated":(205,0,3),"dependent":(177,0,2),
+                  "width":(3,0,0),"sessions":(2,0,0)}[name]
+    else:
+        expected=(1,0,0)
+    if (passed,failed,ignored)!=expected:
+        sys.exit(f"{name} expected {expected}, got {(passed,failed,ignored)}")
     reached=trace.read_text() if trace.exists() else None
     markers=sorted(f.read_text() for f in work.glob(name+".trace.*"))
     values_calls=sorted(set(values_trace.read_text().splitlines())) if values_trace.exists() else []
+    bindings_called=sorted(p.name for p in calls.iterdir())
+    locale_modules=sorted(p.name for p in locales.iterdir())
+    print("Completed bindings",len(bindings_called),"locale modules",locale_modules,flush=True)
+    if not bindings_called:
+        sys.exit(f"{name} did not complete a K call")
+    if name=="width":
+        required={"ct_collections_shape","cl_next_local","cl_expr_field_operand"}
+        if missing:=required.difference(bindings_called):
+            sys.exit(f"{name} did not reach width checks {sorted(missing)}")
     print("K calls",markers,flush=True)
     print("Values calls",values_calls,flush=True)
     if name in ("dependent","integrated"):
+        if "cl_declare_shapes" not in bindings_called:
+            sys.exit(f"{name} did not declare shapes")
+        expected_locales={"frames","live_time","media","strings"}
+        expected_locales.add("formats" if name=="integrated" else "intersect")
+        if missing:=expected_locales.difference(locale_modules):
+            sys.exit(f"{name} did not reach locale modules {sorted(missing)}")
         expected_values={"prop"}
         if name=="integrated":
             expected_values.update({"arms","metric","overflow","positioned","syntax"})
@@ -87,7 +133,8 @@ def suite(name, args, *, binary=None):
         if missing:
             sys.exit(f"{name} did not reach K calls {sorted(missing)}")
     command=" ".join(cmd) if binary is None else " ".join([*compile_probes,"&&","$TEST_BINARY",*cmd[1:]])
-    return dict(command=command,passed=passed,failed=failed,ignored=ignored,style_trace=reached,tag_traces=markers,values_calls=values_calls)
+    return dict(command=command,passed=passed,failed=failed,ignored=ignored,style_trace=reached,tag_traces=markers,values_calls=values_calls,
+                locale_modules=locale_modules,bindings_called=bindings_called)
 checks={}
 checks["lower"]=suite("integrated",["contract-lower"])
 checks["dependent"]=suite("dependent",["exact-engine-origin"])
