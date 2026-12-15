@@ -4,22 +4,22 @@ s=p.read_text()
 s=body(s,'pub fn take(&mut self, n:', '''let span=self.gd_span(0,n)?;
     Ok(span)''')
 for name,op in [('len',1),('count',2)]:
-    s=body(s,f'pub fn {name}(&mut self) -> Result<usize,',f'''let value=gd_ffi::gd_boundary(self.bytes,self.at as u32,{op},0).unwrap();
+    s=body(s,f'pub fn {name}(&mut self) -> Result<usize,',f'''let value=gd_ffi::gd_boundary(self.bytes,crate::codec::index(self.at),{op},0).unwrap();
     self.at=value.pos as usize;
     status(value)?;
     Ok(value.written as usize)''')
-s=body(s,'pub fn bool(&mut self) -> Result<bool,','''let result=gd_ffi::gd_inspect(self.bytes,0,self.at as u32).unwrap();
+s=body(s,'pub fn bool(&mut self) -> Result<bool,','''let result=gd_ffi::gd_inspect(self.bytes,0,crate::codec::index(self.at)).unwrap();
     self.at=result.pos as usize;
     status(result)?;
     Ok(result.ty!=0)''')
 s=body(s,'pub fn bytes(&mut self) -> Result<','self.gd_span(3,0)')
 s=body(s,'pub fn str(&mut self) -> Result<','Ok(std::str::from_utf8(self.gd_span(4,0)?).unwrap())')
-s=body(s,'pub fn finish(&self) -> Result<(),','status(gd_ffi::gd_boundary(self.bytes,self.at as u32,6,0).unwrap())')
+s=body(s,'pub fn finish(&self) -> Result<(),','status(gd_ffi::gd_boundary(self.bytes,crate::codec::index(self.at),6,0).unwrap())')
 s=s.replace('bytes: self.bytes()?,','bytes: self.gd_span(5,0)?,')
 s+="""
 impl<'a> Reader<'a>{
     fn gd_span(&mut self,op:u32,n:usize)->Result<&'a[u8],DecodeError>{
-        let span=gd_ffi::gd_boundary(self.bytes,self.at as u32,op,n as u64).unwrap();
+        let span=gd_ffi::gd_boundary(self.bytes,crate::codec::index(self.at),op,n as u64).unwrap();
         self.at=span.pos as usize;
         status(span)?;
         Ok(&self.bytes[self.at-span.written as usize..self.at])
@@ -28,26 +28,30 @@ impl<'a> Reader<'a>{
 """
 for name,kind,arg in [('raw',0,'bytes'),('bytes',1,'bytes'),('str',2,'s.as_bytes()')]:
     s=body(s,f'pub fn {name}(&mut self, ',f'''let data={arg};
+    let _=crate::codec::index(data.len());
     let start=self.bytes.len();
     self.bytes.resize(start+data.len()+{0 if kind==0 else 4},0);
     let n=gd_ffi::gd_append(&mut self.bytes[start..],data,{kind}).unwrap();
     assert_eq!(n as usize,self.bytes.len()-start);''')
-s=body(s,'fn close_section(&mut self, at:', '''let end=self.bytes.len() as u32;
-    assert!(gd_ffi::gd_section_size(&mut self.bytes,at as u32,end).unwrap());''')
+s=body(s,'fn close_section(&mut self, at:', '''let size=self.bytes.len()-at-4;
+    if !gd_ffi::gd_limit(size as u64).unwrap(){panic!("a section fits in 32 bits: {:?}",u32::try_from(size).unwrap_err());}
+    let end=crate::codec::index(self.bytes.len());
+    assert!(gd_ffi::gd_section_size(&mut self.bytes,crate::codec::index(at),end).unwrap());''')
 s=body(s,'fn fmt(&self, f:', '''use DecodeError::*;
     let mut r=gd_ffi::GDReader::default();
     let mut reason="";
+    let (mut offset,mut length)=(0,0);
     r.code=match *self{
-      End{at}=>{r.at=at as u32;1},
-      Invalid{at,what}=>{r.at=at as u32;reason=what;2},
+      End{at}=>{offset=at as u64;1},
+      Invalid{at,what}=>{offset=at as u64;reason=what;2},
       UnknownField{ty,tag}=>{r.ty=ty;r.tag=tag;3},
       MissingField{ty,tag}=>{r.ty=ty;r.tag=tag;4},
       UnknownVariant{ty,tag}=>{r.ty=ty;r.tag=tag;5},
-      TooLong{capacity,len}=>{r.at=capacity as u32;r.why=len as u32;6},
+      TooLong{capacity,len}=>{offset=capacity as u64;length=len as u64;6},
       Reshaped{ty}=>{r.ty=ty;7},
     };
     let mut buf=vec![0;256+reason.len()];
-    let len=gd_ffi::gd_describe(&r,reason.as_bytes(),&mut buf).unwrap();
+    let len=gd_ffi::gd_describe(&r,offset,length,reason.as_bytes(),&mut buf).unwrap();
     f.write_str(std::str::from_utf8(&buf[..len as usize]).unwrap())''')
 s=s.replace('pub struct Wire {','pub struct Wire {\n    table:Vec<u64>,\n    skips:Vec<crate::Shape>,')
 s=body(s,'pub fn record_fields(','''let mut ids=Vec::with_capacity(fields.len()*2);
@@ -63,7 +67,7 @@ s=body(s,'pub fn record_fields(','''let mut ids=Vec::with_capacity(fields.len()*
     }
     let n=self.table.len();
     self.table.resize(n+2+ids.len(),0);
-    let r=gd_ffi::gd_wire_add(&mut self.table,n as u32,ty,&ids).unwrap();
+    let r=gd_ffi::gd_wire_add(&mut self.table,crate::codec::index(n),ty,&ids).unwrap();
     self.table.truncate(r.written as usize);
     status(r)?;
     if self.table.len()!=n{self.records.push((ty,fields.into()));}

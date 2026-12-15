@@ -111,7 +111,9 @@ pub fn web_window_mode_emit(plan: Slice[u8], enabled, simple, validate, pins, fr
 	let floating=pins!=0 and web_modes_floating(enabled:,axes:kh_count(p:plan,t:14))
 	if validate!=0 or floating or fragment!=0:
 		web_modes_put(edit dst:, edit p:, s:b"const modeWords=[")
-		let count=kh_tuples(plan)
+		let product=kh_tuples(plan)
+		if product>4294967295: return -3
+		let count=as_u32(product)
 		for tuple in 0..<count:
 			if p<0: return -1
 			if tuple!=0: web_modes_put(edit dst:, edit p:, s:b",")

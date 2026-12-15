@@ -8,3 +8,17 @@ pub fn test_ibx_options() -> bool:
 	if ibx_option(6,true,b"conjunction")!=1 or ibx_option(6,true,b"disjunction")!=2 or ibx_option(6,true,b"unit")!=3: return false
 	if ibx_option(7,true,b"long")!=1 or ibx_option(7,true,b"short")!=2 or ibx_option(7,true,b"narrow")!=3: return false
 	return ibx_option(8,true,b"auto")==2 and ibx_option(8,true,b"always")==1
+
+@export_abi
+pub fn test_ibx_display_namespace() -> bool:
+	facets no_gc, fuel
+	return ibx_option(5,true,b"code")==0 and ibx_option(4,true,b"code")==3
+
+// A valid word in a different option table must not override a default.
+@export_abi
+pub fn test_ibx_option_groups() -> bool:
+	facets no_gc, fuel
+	if ibx_option(0,false,b"")!=0 or ibx_option(9,false,b"")!=0: return false
+	if ibx_option(8,true,b"currency")!=0 or ibx_option(8,true,b"ordinal")!=0: return false
+	if ibx_option(8,true,b"unit")!=0 or ibx_option(8,true,b"narrow")!=0: return false
+	return ibx_option(7,true,b"auto")==0 and ibx_option(7,true,b"percent")==0

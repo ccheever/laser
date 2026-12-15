@@ -105,17 +105,367 @@ impl Pack for Span {
         )
     }
 }
+impl<T: Pack> Pack for Box<T> {
+    fn pack(&self, s: &mut Store) -> u64 {
+        (**self).pack(s)
+    }
+}
+impl Pack for std::num::NonZeroU32 {
+    fn pack(&self, _: &mut Store) -> u64 {
+        self.get() as u64
+    }
+}
+impl Pack for IdCarrier {
+    fn pack(&self, s: &mut Store) -> u64 {
+        match self {
+            IdCarrier::String => {
+                let cells = [];
+                s.row(36, 0, &cells)
+            }
+            IdCarrier::Number => {
+                let cells = [];
+                s.row(36, 1, &cells)
+            }
+        }
+    }
+}
+impl Pack for TypeExpr {
+    fn pack(&self, s: &mut Store) -> u64 {
+        match self {
+            TypeExpr::Enum(arg0, arg1) => {
+                let cells = [arg0.pack(s), arg1.pack(s)];
+                s.row(38, 0, &cells)
+            }
+            TypeExpr::Id(arg0, arg1, arg2) => {
+                let cells = [arg0.pack(s), arg1.pack(s), arg2.pack(s)];
+                s.row(38, 1, &cells)
+            }
+            TypeExpr::Named(arg0, arg1) => {
+                let cells = [arg0.pack(s), arg1.pack(s)];
+                s.row(38, 2, &cells)
+            }
+            TypeExpr::Option(arg0, arg1) => {
+                let cells = [arg0.pack(s), arg1.pack(s)];
+                s.row(38, 3, &cells)
+            }
+            TypeExpr::List(arg0, arg1) => {
+                let cells = [arg0.pack(s), arg1.pack(s)];
+                s.row(38, 4, &cells)
+            }
+            TypeExpr::BoundedList(arg0, arg1, arg2) => {
+                let cells = [arg0.pack(s), arg1.pack(s), arg2.pack(s)];
+                s.row(38, 5, &cells)
+            }
+            TypeExpr::Action(arg0, arg1) => {
+                let cells = [arg0.pack(s), arg1.pack(s)];
+                s.row(38, 6, &cells)
+            }
+            TypeExpr::Infer(arg0) => {
+                let cells = [arg0.pack(s)];
+                s.row(38, 7, &cells)
+            }
+        }
+    }
+}
+impl Pack for BinOp {
+    fn pack(&self, s: &mut Store) -> u64 {
+        match self {
+            BinOp::Add => {
+                let cells = [];
+                s.row(56, 0, &cells)
+            }
+            BinOp::Sub => {
+                let cells = [];
+                s.row(56, 1, &cells)
+            }
+            BinOp::Mul => {
+                let cells = [];
+                s.row(56, 2, &cells)
+            }
+            BinOp::Div => {
+                let cells = [];
+                s.row(56, 3, &cells)
+            }
+            BinOp::Rem => {
+                let cells = [];
+                s.row(56, 4, &cells)
+            }
+            BinOp::Eq => {
+                let cells = [];
+                s.row(56, 5, &cells)
+            }
+            BinOp::Ne => {
+                let cells = [];
+                s.row(56, 6, &cells)
+            }
+            BinOp::Lt => {
+                let cells = [];
+                s.row(56, 7, &cells)
+            }
+            BinOp::Le => {
+                let cells = [];
+                s.row(56, 8, &cells)
+            }
+            BinOp::Gt => {
+                let cells = [];
+                s.row(56, 9, &cells)
+            }
+            BinOp::Ge => {
+                let cells = [];
+                s.row(56, 10, &cells)
+            }
+            BinOp::And => {
+                let cells = [];
+                s.row(56, 11, &cells)
+            }
+            BinOp::Or => {
+                let cells = [];
+                s.row(56, 12, &cells)
+            }
+        }
+    }
+}
+impl Pack for UnOp {
+    fn pack(&self, s: &mut Store) -> u64 {
+        match self {
+            UnOp::Neg => {
+                let cells = [];
+                s.row(57, 0, &cells)
+            }
+            UnOp::Not => {
+                let cells = [];
+                s.row(57, 1, &cells)
+            }
+        }
+    }
+}
 impl Pack for Expr {
     fn pack(&self, s: &mut Store) -> u64 {
-        let (tag, fields) = match self {
-            Expr::Number(n, p) => (0, vec![n.pack(s), p.pack(s)]),
-            Expr::Str(t, p) => (1, vec![t.pack(s), p.pack(s)]),
-            Expr::Bool(b, p) => (3, vec![b.pack(s), p.pack(s)]),
-            Expr::List(xs, p) => (5, vec![xs.pack(s), p.pack(s)]),
-            Expr::None(p) => (4, vec![p.pack(s)]),
-            _ => (19, vec![self.span().pack(s)]),
-        };
-        s.row(58, tag, &fields)
+        match self {
+            Expr::Number(arg0, arg1) => {
+                let cells = [arg0.pack(s), arg1.pack(s)];
+                s.row(58, 0, &cells)
+            }
+            Expr::Str(arg0, arg1) => {
+                let cells = [arg0.pack(s), arg1.pack(s)];
+                s.row(58, 1, &cells)
+            }
+            Expr::Template(arg0, arg1) => {
+                let cells = [arg0.pack(s), arg1.pack(s)];
+                s.row(58, 2, &cells)
+            }
+            Expr::Bool(arg0, arg1) => {
+                let cells = [arg0.pack(s), arg1.pack(s)];
+                s.row(58, 3, &cells)
+            }
+            Expr::None(arg0) => {
+                let cells = [arg0.pack(s)];
+                s.row(58, 4, &cells)
+            }
+            Expr::List(arg0, arg1) => {
+                let cells = [arg0.pack(s), arg1.pack(s)];
+                s.row(58, 5, &cells)
+            }
+            Expr::Some(arg0, arg1) => {
+                let cells = [arg0.pack(s), arg1.pack(s)];
+                s.row(58, 6, &cells)
+            }
+            Expr::Ident(arg0, arg1) => {
+                let cells = [arg0.pack(s), arg1.pack(s)];
+                s.row(58, 7, &cells)
+            }
+            Expr::Member(arg0, arg1, arg2) => {
+                let cells = [arg0.pack(s), arg1.pack(s), arg2.pack(s)];
+                s.row(58, 8, &cells)
+            }
+            Expr::RecordUpdate { base, fields, span } => {
+                let cells = [base.pack(s), fields.pack(s), span.pack(s)];
+                s.row(58, 9, &cells)
+            }
+            Expr::Call(arg0, arg1, arg2) => {
+                let cells = [arg0.pack(s), arg1.pack(s), arg2.pack(s)];
+                s.row(58, 10, &cells)
+            }
+            Expr::NamedArg(arg0, arg1, arg2) => {
+                let cells = [arg0.pack(s), arg1.pack(s), arg2.pack(s)];
+                s.row(58, 11, &cells)
+            }
+            Expr::Unary(arg0, arg1, arg2) => {
+                let cells = [arg0.pack(s), arg1.pack(s), arg2.pack(s)];
+                s.row(58, 12, &cells)
+            }
+            Expr::Binary(arg0, arg1, arg2, arg3) => {
+                let cells = [arg0.pack(s), arg1.pack(s), arg2.pack(s), arg3.pack(s)];
+                s.row(58, 13, &cells)
+            }
+            Expr::Ternary(arg0, arg1, arg2, arg3) => {
+                let cells = [arg0.pack(s), arg1.pack(s), arg2.pack(s), arg3.pack(s)];
+                s.row(58, 14, &cells)
+            }
+            Expr::Match {
+                subject,
+                var,
+                some,
+                none,
+                span,
+            } => {
+                let cells = [
+                    subject.pack(s),
+                    var.pack(s),
+                    some.pack(s),
+                    none.pack(s),
+                    span.pack(s),
+                ];
+                s.row(58, 15, &cells)
+            }
+            Expr::ParseId {
+                entity,
+                carrier,
+                expr,
+                span,
+            } => {
+                let cells = [entity.pack(s), carrier.pack(s), expr.pack(s), span.pack(s)];
+                s.row(58, 16, &cells)
+            }
+            Expr::EnumVariant {
+                enum_name,
+                variant,
+                args,
+                span,
+            } => {
+                let cells = [
+                    enum_name.pack(s),
+                    variant.pack(s),
+                    args.pack(s),
+                    span.pack(s),
+                ];
+                s.row(58, 17, &cells)
+            }
+            Expr::EnumMatch {
+                subject,
+                outcome,
+                arms,
+                span,
+            } => {
+                let cells = [subject.pack(s), outcome.pack(s), arms.pack(s), span.pack(s)];
+                s.row(58, 18, &cells)
+            }
+            Expr::Hole(arg0) => {
+                let cells = [arg0.pack(s)];
+                s.row(58, 19, &cells)
+            }
+            Expr::OutcomeIs {
+                subject,
+                variant,
+                span,
+            } => {
+                let cells = [subject.pack(s), variant.pack(s), span.pack(s)];
+                s.row(58, 20, &cells)
+            }
+            Expr::Arrow { params, body, span } => {
+                let cells = [params.pack(s), body.pack(s), span.pack(s)];
+                s.row(58, 21, &cells)
+            }
+            Expr::Let {
+                name,
+                value,
+                body,
+                span,
+            } => {
+                let cells = [name.pack(s), value.pack(s), body.pack(s), span.pack(s)];
+                s.row(58, 22, &cells)
+            }
+            Expr::Typed(arg0, arg1, arg2) => {
+                let cells = [arg0.pack(s), arg1.pack(s), arg2.pack(s)];
+                s.row(58, 23, &cells)
+            }
+        }
+    }
+}
+impl Pack for TemplatePart {
+    fn pack(&self, s: &mut Store) -> u64 {
+        match self {
+            TemplatePart::Text(arg0) => {
+                let cells = [arg0.pack(s)];
+                s.row(59, 0, &cells)
+            }
+            TemplatePart::Expr(arg0) => {
+                let cells = [arg0.pack(s)];
+                s.row(59, 1, &cells)
+            }
+        }
+    }
+}
+impl Pack for OutcomeVariant {
+    fn pack(&self, s: &mut Store) -> u64 {
+        match self {
+            OutcomeVariant::Ok => {
+                let cells = [];
+                s.row(78, 0, &cells)
+            }
+            OutcomeVariant::Pending => {
+                let cells = [];
+                s.row(78, 1, &cells)
+            }
+            OutcomeVariant::Failed => {
+                let cells = [];
+                s.row(78, 2, &cells)
+            }
+            OutcomeVariant::Idle => {
+                let cells = [];
+                s.row(78, 3, &cells)
+            }
+        }
+    }
+}
+impl Pack for OutcomeSubject {
+    fn pack(&self, s: &mut Store) -> u64 {
+        match self {
+            OutcomeSubject {
+                name,
+                is_mutation,
+                gate,
+            } => {
+                let cells = [name.pack(s), is_mutation.pack(s), gate.pack(s)];
+                s.row(79, 0, &cells)
+            }
+        }
+    }
+}
+impl Pack for MatchPattern {
+    fn pack(&self, s: &mut Store) -> u64 {
+        match self {
+            MatchPattern::Variant {
+                qualifier,
+                variant,
+                bindings,
+            } => {
+                let cells = [qualifier.pack(s), variant.pack(s), bindings.pack(s)];
+                s.row(80, 0, &cells)
+            }
+            MatchPattern::StrLits(arg0) => {
+                let cells = [arg0.pack(s)];
+                s.row(80, 1, &cells)
+            }
+            MatchPattern::Wildcard => {
+                let cells = [];
+                s.row(80, 2, &cells)
+            }
+        }
+    }
+}
+impl Pack for EnumMatchArm {
+    fn pack(&self, s: &mut Store) -> u64 {
+        match self {
+            EnumMatchArm {
+                pattern,
+                body,
+                span,
+            } => {
+                let cells = [pattern.pack(s), body.pack(s), span.pack(s)];
+                s.row(81, 0, &cells)
+            }
+        }
     }
 }
 impl Pack for TestDecl {
@@ -698,7 +1048,7 @@ impl Pack for PropertyForm {
                 s.row(74, 0, &cells)
             }
             PropertyForm::Expr(arg0) => {
-                let cells = [format!("{arg0:?}").pack(s)];
+                let cells = [arg0.pack(s)];
                 s.row(74, 1, &cells)
             }
             PropertyForm::OnlyWrites(arg0) => {

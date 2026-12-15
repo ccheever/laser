@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/derive.rs,767,src,partial,1,derives/runtime.lsrk,Scoped and journaled runtime. Isolated Rust comparison only
-web/src/derive_tests.rs,246,test,untouched,0,,
-web/src/leaf_updates.rs,338,src,partial,1,derives/leaf.lsrk derives/selection.lsrk,Slot selection and hooks. Plan extraction and cache integration pending
-web/src/leaf_updates_tests.rs,92,test,untouched,0,,
-web/src/visit_writes.rs,733,src,untouched,0,,
-web/src/visit_writes_tests.rs,158,test,untouched,0,,
-web/tests/modal_derive.rs,68,test,untouched,0,,
-web/tests/state_inputs.rs,109,test,untouched,0,,
-web/tests/support/state_inputs-test.rs,3,test,untouched,0,,
+web/src/derive.rs,767,src,partial,1,call.lsrk checks.lsrk inputs.lsrk runtime.lsrk validation.lsrk,Body and route decisions and output. Rust retains plan traversal and publication cache
+web/src/derive_tests.rs,246,test,replayed,1,oracle/focused-calls.json,Six cases including four hourly. Cache constant also replayed by cache_template
+web/src/leaf_updates.rs,338,src,partial,1,leaf.lsrk selection.lsrk,All seven entry points call K. Rust supplies active reads and retains the plan cache
+web/src/leaf_updates_tests.rs,92,test,replayed,1,oracle/focused-calls.json,Four cases. Passive release inputs additionally passed through passive_lists
+web/src/visit_writes.rs,733,src,partial,1,visit.lsrk graph.lsrk,K stack and closure and field classifier. Rust maps attachments and sites and orders diagnostics
+web/src/visit_writes_tests.rs,158,test,replayed,1,oracle/focused-calls.json,All three tests including the eighteen-alternative limit
+web/tests/modal_derive.rs,68,test,replayed,1,oracle/fixtures-calls.json oracle/focused-calls.json,Both modes. Engine-only fixture also exercised through modal_plan
+web/tests/state_inputs.rs,109,test,replayed,1,oracle/fixtures-calls.json,Both activation initializer cases run through K with the Rust publisher
+web/tests/support/state_inputs-test.rs,3,test,replayed,1,oracle/fixtures-calls.json,Test entry includes state_inputs.rs and adds no cases

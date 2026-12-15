@@ -173,6 +173,28 @@ pub fn theme_rows(p:&Plan)->Vec<u32> {
     p.theme.iter().flat_map(|r|[r.name.0,r.value.0,r.role.0,r.kind as u32,r.slices.len]).collect()
 }
 
+// Used only by the stock diagnostic_labels Cargo example. The linked
+// application calls style_catalogue, theme_words and presentation_flags
+// in K. Never supply those application answers from the reference.
+#[allow(dead_code)]
+pub fn stamp_inputs(p:&Plan,jobs:&[u32])->(Vec<u8>,Vec<u8>) {
+    use exact_schema::{metrics, MetricValue};
+    let providers=jobs.chunks_exact(3).map(|j|{
+        let b=p.bindings.get(j[1] as usize).unwrap();
+        let id=b.id as u32;
+        let (_,basic,heading,_)=exact_scene_images::uikit_style(id).unwrap();
+        let scene=exact_scene::uikit_style(id).is_some_and(|r|r.1);
+        u8::from(basic) | u8::from(heading)<<1 | u8::from(scene)<<2
+    }).collect();
+    let words=p.strings.iter().map(|s|{
+        let fixed=exact_core_plan::theme_fixed_literal(p,s).is_some();
+        let unset=metrics::named(s).is_some_and(|m|matches!(
+            metrics::value(m,metrics::Column::Web),MetricValue::Text("unset")));
+        u8::from(fixed) | u8::from(unset)<<1
+    }).collect();
+    (providers,words)
+}
+
 // Static field spellings in schema bit order. K returns the bit.
 pub const STYLE_LABELS:[&str;256]=[
     "width","height","min_width","min_height","max_width","max_height",

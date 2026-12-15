@@ -14,6 +14,7 @@ def run(stage, *cmd, reject=False, **options):
     label = shlex.join(list(map(str,cmd)))
     for name in ('EXPR_HARVEST','LASER','TMPDIR','RUST_TREE','CARGO_TARGET_DIR'):
         if env.get(name): label=label.replace(env[name],'$'+name)
+    if options.get('env',{}).get('EXPR_SKIP'): label='EXPR_SKIP='+options['env']['EXPR_SKIP']+' '+label
     stage['commands'].append(label)
     print(label,flush=True)
     p = subprocess.run(cmd,text=True,capture_output=True,**options)
@@ -23,8 +24,21 @@ def run(stage, *cmd, reject=False, **options):
 
 def tree_copy():
     tree = work/'reference'
-    if tree.exists(): shutil.rmtree(tree)
-    shutil.copytree(env['RUST_TREE'],tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    # A fresh checkout gets a full physical copy. Subsequent invocations
+    # restore every input edited by either harness from the same pinned tree.
+    stamp=work/'reference.pin'
+    identity=env['EXACT3_PIN']+' '+str(Path(env['RUST_TREE']).resolve())
+    if not stamp.exists() or stamp.read_text()!=identity or not tree.is_dir():
+        if tree.exists(): shutil.rmtree(tree)
+        shutil.copytree(env['RUST_TREE'],tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+        stamp.write_text(identity)
+    else:
+        for name in ['build.rs','src/active.rs','src/lib.rs','src/expr.rs','src/expr_script.rs',
+                     'src/expr_helpers.rs','src/expr_print.rs','src/dataset.rs','src/dataset-format.rs',
+                     'src/number-retain.js','src/number_rows.rs']:
+            shutil.copy2(Path(env['RUST_TREE'])/'web'/name,tree/'web'/name)
+        for name in ['read_harvest.rs','web_harvest.rs','script_start.txt']:
+            (tree/'web/src'/name).unlink(missing_ok=True)
     return tree
 
 def harvest():
@@ -33,10 +47,25 @@ def harvest():
     from inject import inject
     inject(src)
     path=work/'vectors.tsv'
+    paint=path.with_suffix('.paint.tsv')
+    program=path.with_suffix('.program.tsv')
+    if mode in ['controls','check']:
+        from controls import controls
+        controls(work,tree,run,two)
+        assert program.read_bytes()==Path('oracle/program.tsv').read_bytes()
+        assert paint.read_bytes()==Path('oracle/paint.tsv').read_bytes()
+        assert path.read_bytes()==vectors.read_bytes()
+        (work/'controls.json').write_text(json.dumps(two,indent=2)+'\n')
+        return
     result=run(two,'cargo','test','--offline','--locked','--manifest-path',tree/'Cargo.toml','-p',
                'exact-static-web','--lib','web_expressions_harvest',env=dict(env,EXPR_VECTORS=str(path)))
     assert '1 passed' in result
-    if mode=='harvest': shutil.copyfile(path,vectors)
+    if mode=='harvest':
+        shutil.copyfile(path,vectors)
+        shutil.copyfile(paint,'oracle/paint.tsv')
+        shutil.copyfile(program,'oracle/program.tsv')
+    assert program.read_bytes()==Path('oracle/program.tsv').read_bytes()
+    assert paint.read_bytes()==Path('oracle/paint.tsv').read_bytes()
     assert path.read_bytes()==vectors.read_bytes()
 
 from vectors import tests
@@ -48,38 +77,23 @@ def main():
         from combined import combined
         combined(work,report.setdefault('joined',dict(commands=['./check.sh combined'])))
         if mode=='combined': return
+    if mode=='compare-turns':
+        from turn import turns,compare_turns
+        turns(work,run,two,False)
+        two['generated']={'counts':{}}
+        compare_turns(work,run,two)
+        (work/'turn_comparison.json').write_text(json.dumps(two,indent=2)+'\n')
+        return
+    if mode=='controls-linked':
+        from controls import controls
+        controls(work,work/'quick',run,two,quick=True)
+        for name in ['vectors','vectors.paint','vectors.program']:
+            assert (work/(name+'.tsv')).read_bytes()==Path('oracle',name.split('.')[-1]+'.tsv').read_bytes()
+        (work/'linked.json').write_text(json.dumps(two,indent=2)+'\n')
+        return
+    if mode=='controls': return harvest()
     if mode=='focused':
         return run(two,'python3','-B','oracle/quick.py','focused')
-    if mode=='collect':
-        previous=json.loads((work/'replay.json').read_text())
-        assert previous['compiler_pin']==env['K_PIN'] and previous['rust_pin']==env['EXACT3_PIN']
-        report.update(previous)
-        assert 'failure' not in previous
-        report['joined']=json.loads((work/'combined.json').read_text())
-        trace=json.loads(Path('oracle/calls.json').read_text())
-        report['focused']=dict(command=trace['command'],passed=trace['passed'],
-                               direct=len(trace['observed']),trace='oracle/calls.json',
-                               constant='The retained-row hourly fixture reads the identical JS constant from number_rows.lsrk.')
-
-        from audit import summarize
-        from join import files
-        stage=report.setdefault('mutations',dict(commands=['./check.sh mutate']))
-        count=summarize(work,files,stage)
-        report['rung3']=json.loads((work/'integrated.json').read_text())
-        report['rung3']['note']='Partial forwarding. Original crate run interrupted for disk usage. Earlier batches precede the lower merge. Relinked results use the updated archive.'
-        report['rung3']['routes_initial']=dict(passed=83,failed=8,ignored=21,output='oracle/failures/routes-initial.txt')
-        report['rung3']['matched_stock']={}
-        for label in ['library','web00','web04','dependent','relinked_library','relinked_dependent']:
-            result=report['rung3'].get(label,{})
-            if not result.get('output'): continue
-            data=Path(result['output']).read_text()
-            control='stock-exact-'+('web-routes-check' if label.endswith('dependent') else 'static-web')+'.txt'
-            stock=Path('../oracle/failures',control).read_text()
-            names=re.findall(r'(?m)^test (.+) \.\.\. FAILED$',data)
-            report['rung3']['matched_stock'][label]=dict(control=control,observed=len(names),
-                missing=[name for name in names if f'test {name} ... FAILED' not in stock])
-        if count: raise RuntimeError(f'{count} unreviewed mutation survivors')
-        return
     if mode in ['turn','check','harvest','vectors','replay']:
         from turn import turns
         turns(work,run,two,mode in ['turn','harvest'])
@@ -103,7 +117,7 @@ def main():
         tree_copy()
         from integration import integrate
         return integrate(work,run,report.setdefault('rung3',dict(commands=[])))
-    if mode in ['check','harvest','vectors']: harvest()
+    if mode in ['harvest','vectors']: harvest()
     if mode=='harvest': return
     assert mode in ['check','k','fast','bench','vectors','replay']
     source=join(work)
@@ -116,6 +130,12 @@ def main():
         one[target]=dict(approved=n,residual=log['lean_total_sites']-n)
     run(one,laser,'build',path,'--release','--lean','--emit-abi',work,'--static-lib',work/'libexpressions.a')
     run(one,laser,'build',path,'--release','--lean','--target=wasm32','-o',work/'expressions.wasm')
+    if mode=='check':
+        harvest()
+        from turn import compare_turns
+        compare_turns(work,run,two)
+        from bench import benchmark
+        benchmark(run,report.setdefault('benchmark',dict(commands=[])),work)
     if mode=='bench':
         from bench import benchmark
         return benchmark(run,two,work)
@@ -128,15 +148,27 @@ def main():
     two.update(passed=log['passed'],arms=log['arms'])
     print(log,flush=True)
     two["wasm"]=json.loads(run(two,"node","oracle/wasm.mjs",work/"expressions.wasm"))
+    if mode=='k': (work/'k.json').write_text(json.dumps(report,indent=2)+'\n')
     if mode in ['fast','k','replay']: return
     from audit import sweep, summarize
     from join import files
+    if mode=='check':
+        (work/'checked.json').write_text(json.dumps(report,indent=2)+'\n')
     stage=report.setdefault('mutations',dict(commands=['./check.sh mutate']))
-    sweep(work,files)
-    count=summarize(work,files,stage)
     if mode=='check':
         from integration import integrate
-        integrate(work,run,report.setdefault('rung3',dict(commands=[])))
+        from concurrent.futures import ThreadPoolExecutor
+        # One mutation job, two Cargo jobs. Collect diagnostics from both.
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            mutations=pool.submit(sweep,work,files)
+            try:
+                integrate(work,run,report.setdefault('rung3',dict(commands=[])))
+            finally:
+                mutations.result()
+                count=summarize(work,files,stage)
+    else:
+        sweep(work,files)
+        count=summarize(work,files,stage)
     if count: raise RuntimeError(f'{count} unreviewed mutation survivors')
 
 try:
@@ -146,4 +178,4 @@ except Exception as e:
     raise
 finally:
     if mode=='replay': (work/'replay.json').write_text(json.dumps(report,indent=2)+'\n')
-    if mode in ['vectors','check','collect']: Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+    if mode in ['vectors','check']: Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')

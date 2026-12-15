@@ -1,0 +1,27 @@
+{
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_sha256": "1f6ab31c7e745abf89d6b8d653bdbb8b99ff57018796332e3dfd0cdea9995c0a",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rung1": {
+    "approved": 35,
+    "residual": 12,
+    "source": "74c9bcb0de2818ea8d5159b0535889a7905c677eb7bce6500dd669611a842a13",
+    "commands": [
+      "laser build graphics.lsrk --release --lean --static-lib libgraphics.a --emit-abi abi"
+    ]
+  },
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung2": {
+    "commands": [
+      "rustc --version",
+      "rustc --edition=2024 driver.rs",
+      "./driver",
+      "laser test test.lsrk",
+      "laser test test.lsrk"
+    ],
+    "vectors": 1760,
+    "tests": 74,
+    "rejected": 1
+  }
+}

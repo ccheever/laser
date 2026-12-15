@@ -160,3 +160,60 @@ pub fn test_lo_process_reader_limit() -> bool:
 	var bytes: FixedArray[u8,8]=fixed_new()
 	if lo_process_small_includes(doc: b"", path: b"", offset: 4294967287, edit frames: bytes.as_mut_slice())!=0: return false
 	return lo_process_test_channel(doc: b"channel='root'", expected: b"", result: -2)
+
+pub fn test_lo_process_config_components() -> u32:
+	facets no_gc, fuel
+	var state: FixedArray[u64,48]=fixed_new()
+	var buf: FixedArray[u8,1024]=fixed_new()
+	var reply: FixedArray[u64,6]=fixed_new()
+	let input=b"\x0b\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00/root/child"
+	let s=state.as_mut_slice()
+	let b=buf.as_mut_slice()
+	let r=reply.as_mut_slice()
+	var op=lo_process_step(action: 0, operation: 5, input:, edit state: s, edit bytes: b, reply: r)
+	for i in 0..<6:
+		if op!=6 or s[4]!=80: return 1
+		let start=as_u32(s[7])
+		if i==0 and not b.eq_at(start,b"/root/child/.cargo/config"): return 2
+		if i==2 and not b.eq_at(start,b"/root/.cargo/config"): return 3
+		if i==4 and not b.eq_at(start,b"/.cargo/config"): return 4
+		r[0]=s[1]
+		r[2]=1
+		r[3]=s[2]
+		r[4]=s[3]
+		op=lo_process_step(action: 1, operation: 5, input:, edit state: s, edit bytes: b, reply: r)
+	if op!=0 or s[15]!=0 or s[12]!=4 or not b.eq_at(0,b"none"): return 5
+	return 0
+
+pub fn test_lo_process_digest_completion() -> u32:
+	facets no_gc, fuel
+	for i in 0..<4:
+		var state: FixedArray[u64,48]=fixed_new()
+		var buf: FixedArray[u8,64]=fixed_new()
+		var reply: FixedArray[u64,6]=fixed_new()
+		state[4]=89
+		state[10]=32
+		reply[5]=31+as_u64(i)
+		if i==3:
+			reply[2]=1
+			reply[5]=32
+		let op=lo_process_config_reply(edit s: state.as_mut_slice(), edit b: buf.as_mut_slice(), r: reply.as_slice())
+		if op!=0: return 1
+		if (i==0 or i==3) and state[15]!=89: return 2
+		if i==1 and (state[15]!=0 or state[12]!=64): return 3
+		if i==2 and state[15]!=85: return 4
+	return 0
+
+pub fn test_lo_process_reader_exact_frame() -> u32:
+	facets no_gc, fuel
+	var exact: FixedArray[u8,7]=fixed_new()
+	var short: FixedArray[u8,6]=fixed_new()
+	let doc=b"include='/x'"
+	if lo_process_small_includes(doc:, path: b"/a/c", offset: 0, edit frames: exact.as_mut_slice())!=7: return 1
+	if not exact.as_slice().eq_at(0,b"/x") or exact[6]!=2: return 2
+	if lo_process_small_includes(doc:, path: b"/a/c", offset: 0, edit frames: short.as_mut_slice())!=7 or short[0]!=0: return 3
+	var events: FixedArray[u32,2]=fixed_new()
+	var text: FixedArray[u8,8]=fixed_new()
+	let size=lo_process_channel(data: b" nightly ", toml: false, edit events: events.as_mut_slice(), edit text: text.as_mut_slice(), edit dst: short.as_mut_slice())
+	if size!=7 or short[0]!=0: return 4
+	return 0

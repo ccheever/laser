@@ -49,3 +49,20 @@ and LASER_CACHE_DIR set as in PORTING.md. The named benchmark for
 ./check.sh bench is repeated link normalization on the same input corpus.
 Measure alternating optimized calls, check bytes, report elapsed nanoseconds
 and peak process RSS. No timing gate.
+
+## Evidence modes
+
+The default check regenerates the isolated oracle from the pin and
+compares it with committed vectors, builds with Lean on both targets,
+runs the wasm link checks and exercises all three native test arms.
+Use ./check.sh mutate for a separate kmutate pass on each top-level file.
+WEB_NODES_MUTATIONS controls the per-file sample size (default one).
+A small sample cannot establish mutation completeness.
+
+Use ./check.sh stock for the additional test-only module that calls
+the actual crate tables and attribute printer. Use ./check.sh linked
+for the scratch adapter and dependent. Use ./check.sh full for both
+and the full web suite. The adapter replaces only the bodies listed in
+oracle/adapter and the IdText edge predicate. Rust still owns plan
+extraction, publication, component source-map decoding, detailed
+diagnostics and the paths not covered by those replacements.

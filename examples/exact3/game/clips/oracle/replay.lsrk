@@ -743,3 +743,23 @@ fn gcx_bound_limits() -> bool:
 	v[0]=0.25
 	v[4]=0.25
 	return gcx_cubic_bound(kind: 3, ticks: 1, v: v.as_slice()).status==0
+
+fn gcx_replay_rotations(data: Slice[u8]) -> bool:
+	facets fuel
+	var v: FixedArray[f32, 12]=fixed_new()
+	var weights: FixedArray[f32, 3]=fixed_new()
+	var steps: FixedArray[u8, 3]=fixed_new()
+	var at: u32=0
+	while at<data.len:
+		let n=as_u32(data[at])
+		at+=1
+		if n!=2 and n!=3: return false
+		for i in 0..<n:
+			for j in 0..<4:
+				v[i*4+j]=gcx_float(d: data, at: at+j*4)
+			weights[i]=gcx_float(d: data, at: at+16)
+			at+=20
+		let r=gcx_curve_blend(kind: 3, values: v.as_slice().take(n*4), weights: weights.as_slice().take(n), steps: steps.as_slice().take(n), seed: 0)
+		if r.steps or not gcx_same_value(r:, d: data.tail(at)): return false
+		at+=16
+	return at==data.len
