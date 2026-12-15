@@ -1,0 +1,100 @@
+// Error tuple [leaf tag, pc, opcode, detail, reader tag, reader id,
+// question tag, argument]. A reader name and leaf text are borrowed.
+pub fn ce_at(edit err: Slice[u32], reader, id: u32) -> bool:
+	if err.len<8 or reader==0 or reader>4: return false
+	if err[4]==0 and err[0]!=23:
+		err[4]=reader
+		err[5]=id
+	return true
+
+pub fn ce_asking(edit err: Slice[u32], question, arg: u32) -> bool:
+	if err.len<8 or question==0 or question>6: return false
+	err[6]=question
+	err[7]=arg
+	return true
+
+pub fn ce_constraint(code: u32, text: Slice[u8]) -> u32:
+	if code!=22 or not ce_valid(text): return CE_BAD
+	for i in 0..<text.len:
+		if ce_match(s: text, t: b". ", i:): return i
+	return text.len
+
+fn ce_bound(code: u32, edit dst: Slice[u8], edit w: CeWriter) -> bool:
+	if code==10: return ce_put(edit dst:, edit w:, s: b": past the 64 MiB a string may hold")
+	if code==11: return ce_put(edit dst:, edit w:, s: b": past 64 derive call levels")
+	if code==12: return ce_put(edit dst:, edit w:, s: b": past the 16,777,216 nodes or 64 MiB a value may hold")
+	if code==13: return ce_put(edit dst:, edit w:, s: b": past 64 levels")
+	if code==14: return ce_put(edit dst:, edit w:, s: b": past the 65,536 list steps one evaluation may take")
+	if code==18: return ce_put(edit dst:, edit w:, s: b": past the 65,536 derive calls one evaluation may take")
+	return true
+
+fn ce_site(err: Slice[u32], name: Slice[u8], edit dst: Slice[u8], edit w: CeWriter) -> bool:
+	let site=err[4]
+	if site==1 or site==3:
+		if site==1 and not ce_put(edit dst:, edit w:, s: b"derive \x60"): return false
+		if site==3 and not ce_put(edit dst:, edit w:, s: b"resource \x60"): return false
+		if not ce_put(edit dst:, edit w:, s: name): return false
+		if not ce_byte(edit dst:, edit w:, b: 96): return false
+	else:
+		if site==2 and not ce_put(edit dst:, edit w:, s: b"binding "): return false
+		if site==4 and not ce_put(edit dst:, edit w:, s: b"region "): return false
+		if not ce_uint(edit dst:, edit w:, value: as_u64(err[5]), width: 1): return false
+	return ce_put(edit dst:, edit w:, s: b" refused because ")
+
+fn ce_leaf(err: Slice[u32], text: Slice[u8], edit dst: Slice[u8], edit w: CeWriter) -> bool:
+	let code=err[0]
+	if code==22: return ce_put(edit dst:, edit w:, s: text)
+	if code==23:
+		if not ce_put(edit dst:, edit w:, s: b"slot \x60"): return false
+		if not ce_put(edit dst:, edit w:, s: text): return false
+		if not ce_put(edit dst:, edit w:, s: b"\x60 initialized with "): return false
+		if err[3]!=0: return ce_put(edit dst:, edit w:, s: b"a number that is not finite")
+		return ce_put(edit dst:, edit w:, s: b"a value of the wrong type")
+	if code==21:
+		if not ce_put(edit dst:, edit w:, s: b"source argument "): return false
+		if not ce_uint(edit dst:, edit w:, value: as_u64(err[3])+1, width: 1): return false
+		if not ce_put(edit dst:, edit w:, s: b" contains a non-finite number"): return false
+		if err[1]==CE_BAD: return true
+	if code==24 and not ce_put(edit dst:, edit w:, s: text): return false
+	if code==15 and not ce_put(edit dst:, edit w:, s: b"range requires a finite, nonnegative whole count"): return false
+	if code==16 and not ce_put(edit dst:, edit w:, s: b"the path parameter is empty or a dot segment"): return false
+	if code==19 and not ce_put(edit dst:, edit w:, s: b"the row key contains a non-finite number"): return false
+	if code!=15 and code!=16 and code!=19 and code!=21 and code!=24:
+		return ce_debug_trap(edit dst:, edit w:, code:, pc: err[1], op: err[2], detail: err[3])
+	if not ce_put(edit dst:, edit w:, s: b" at byte "): return false
+	return ce_uint(edit dst:, edit w:, value: as_u64(err[1]), width: 1)
+
+const CE_QUESTIONS: Slice[u8]=b"\x00gate\x00argument \x00each subject\x00each key\x00query identity\x00next cursor\x00"
+
+fn ce_request_message(err: Slice[u32], name: Slice[u8], edit dst: Slice[u8], edit w: CeWriter) -> bool:
+	if err[4]==4:
+		if not ce_put(edit dst:, edit w:, s: b"Instance(KeyKind { region: RegionsId("): return false
+		if not ce_uint(edit dst:, edit w:, value: as_u64(err[5]), width: 1): return false
+		return ce_put(edit dst:, edit w:, s: b") })")
+	if err[4]==3 and err[6]==0:
+		if not ce_put(edit dst:, edit w:, s: b"ResourceKey { resource: "): return false
+		if not ce_quote(edit dst:, edit w:, s: name, a: 0, z: name.len): return false
+		return ce_put(edit dst:, edit w:, s: b" }")
+	if not ce_put(edit dst:, edit w:, s: b"Trap("): return false
+	if not ce_debug_trap(edit dst:, edit w:, code: err[0], pc: err[1], op: err[2], detail: err[3]): return false
+	if err[4]==1 and not ce_put(edit dst:, edit w:, s: b") in derive "): return false
+	if err[4]==3 and not ce_put(edit dst:, edit w:, s: b") in resource "): return false
+	if not ce_quote(edit dst:, edit w:, s: name, a: 0, z: name.len): return false
+	if err[4]==3:
+		if not ce_byte(edit dst:, edit w:, b: 32): return false
+		if not ce_named(edit dst:, edit w:, names: CE_QUESTIONS, id: err[6]): return false
+		if err[6]==2 and not ce_uint(edit dst:, edit w:, value: as_u64(err[7])+1, width: 1): return false
+	return ce_bound(code: err[0], edit dst:, edit w:)
+
+pub fn ce_message(err: Slice[u32], name, text: Slice[u8], request: bool, edit dst: Slice[u8]) -> u32:
+	if err.len<8 or err[4]>4 or err[6]>6 or err[0]==0 or err[0]>24: return CE_BAD
+	if not ce_valid(name) or not ce_valid(text): return CE_BAD
+	var w=ce_writer(4294967295)
+	if request and (err[4]==1 or (err[4]==3 and (err[6]!=0 or err[0]==19)) or (err[4]==4 and err[0]==19)):
+		if not ce_request_message(err:, name:, edit dst:, edit w:):
+			if w.err==0: return CE_BAD
+			return w.err
+	else:
+		if err[4]!=0 and not ce_site(err:, name:, edit dst:, edit w:): return w.err
+		if not ce_leaf(err:, text:, edit dst:, edit w:): return w.err
+	return w.pos

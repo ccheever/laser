@@ -37,3 +37,11 @@ changes += [
     ('deduplicate','y: issue.argument)==0: return true','y: issue.argument)==0: return false'),
     ('surface_name','return issue.surface','return issue.argument'),
 ]
+changes += [
+    ('locale_owner', 'locale.kind!=2 or locale.owned', 'locale.kind!=2 or false'),
+    ('format_slot','format.owned or format.late','format.owned or false'),
+    ('format_persist','format.persist or format.id','false or format.id'),
+    ('slot_kind','locale.kind!=2','locale.kind==2'),
+    ('prefix_budget','if n<=result.len:', 'if n<result.len and n!=5:'),
+    ('constant','return PLAN_MAX_STRING','return PLAN_MAX_STRING-1'),
+]

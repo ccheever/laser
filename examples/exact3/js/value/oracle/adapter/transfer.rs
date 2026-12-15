@@ -73,7 +73,7 @@ pub fn encode(v: &Value, ty: &Shape) -> Result<Json, String> {
     let spec = shape(ty);
     let value = v.to_bytes();
     let b = call(|dst| k::jv_transfer(2, &value, &spec, dst).unwrap())?;
-    Ok(tree(&b, None).unwrap().fields)
+    Ok(receive(&mut &b[1..], b[0]))
 }
 fn loan(b: &mut Vec<u8>, key: &str, j: &Json) {
     blob(b, key.as_bytes());

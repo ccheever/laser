@@ -9,3 +9,8 @@ s=pathlib.Path('canvas/src/font.rs').read_text().split('#[cfg(test)]')[1]
 args=re.findall(r'\b(?:s|parse)\(("(?:\\.|[^"\\])*")\)',s)
 assert len(args)==16
 pathlib.Path(os.environ['FONTS']).write_text('&['+','.join(args)+']')
+s=pathlib.Path('canvas/src/path2d.rs').read_text().split('#[cfg(test)]')[-1]
+paths=re.findall(r'"([ML][^"\n]+)"',s)
+paths+=re.findall(r'new Path2D\("([^"]*)"\)',pathlib.Path('canvas/tests/cases.txt').read_text())
+assert len(paths)>=18
+pathlib.Path(os.environ['PATHS']).write_text('&['+','.join('"'+p+'"' for p in paths)+']')

@@ -162,6 +162,7 @@ fn artifacts() {
     m.libraries.clear();
     emit(24, 0, &pack(&vec![m]), "metal-missing");
     let mut vk: BakedVulkanShader = unpack(&fixture(15));
+    audit::imports(&vk);
     vk.reflection.entries[0]
         .bindings
         .push(ShaderBindingReflection {

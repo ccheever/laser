@@ -3,7 +3,6 @@
 for label, args in [
     ('release_hourly', ['--release','-p','exact-store-sqlite','--lib','--','--ignored']),
     ('debug_hourly', ['-p','exact-store-sqlite','--lib','--','--ignored']),
-    ('schema_cost', ['--release','-p','exact-store-sqlite','--test','schema_cost','--','--ignored','--test-threads=1']),
     ('driver', ['--release','-p','exact-store-conformance']),
     ('cuts', ['--release','-p','exact-store-file-host','--lib','store_kind_creation']),
     ('race', ['--release','-p','exact-store-file-host','--test','conformance','--','--ignored']),
@@ -16,3 +15,13 @@ try:
     evidence['rung3']['schedules']=suite('schedules','--release','-p','exact-store-conformance','--test','lane_sqlite')
 finally:
     test.unlink()
+
+# Preserve the completed suites if a timing assertion fails. Keep the
+# original exit status and diagnostics from the unmodified schema suite.
+schema=['--release','-p','exact-store-sqlite','--test','schema_cost','--','--ignored','--test-threads=1']
+try:
+    evidence['rung3']['schema_cost']=suite('schema_cost',*schema)
+except SystemExit:
+    evidence['rung3']['schema_cost']=dict(status='failed')
+    (here/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    raise

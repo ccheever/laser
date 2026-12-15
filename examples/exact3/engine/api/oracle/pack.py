@@ -7,9 +7,9 @@ import os
 import sys
 import struct
 
-scratch = Path(os.environ['LANE_ROOT']) / 'scratch'
+scratch = Path(os.environ['EA_BUILD'])
 codes = ['arrival','mint','check','admit','scene','view','text','scroll','draw',
-         'collection','reason','image','wire','shown','issue','mapping','defaults','location','collection_id','batch']
+         'collection','reason','image','wire','shown','issue','mapping','defaults','location','collection_id','batch','sip','origin']
 totals = Counter()
 chunks = [bytearray()]
 small = "--small" in sys.argv

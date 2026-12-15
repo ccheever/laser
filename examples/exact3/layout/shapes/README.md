@@ -45,18 +45,21 @@ minimum, whichever is larger. See [the retry loop](oracle/compare.rs).
 
 ## Rebuild and replay
 
-Start in the lane root. The pinned toolchain needs the Lean checker,
-offline Cargo cache, Clang, wasm-ld, Node and Python 3. The separate
-benchmark uses macOS `/usr/bin/time -l`.
+From this crate in any Laser checkout, set `LASER`, `LASER_LEAN_CHECK`,
+`CARGO_TARGET_DIR` and `LASER_CACHE_DIR` to absolute paths. For comparison
+and benchmarking set `RUST_TREE` to the pinned Exact3 checkout. The
+compiler revision defaults to dc92ac9b. Supply `K_PIN` when testing
+another compiler. The full check needs the offline Cargo cache, rustc,
+Clang, wasm-ld, Node, npm, shasum and Python 3.8 or later.
 
 ```bash
-source "$PWD/lane-env.sh"
-cd "$LANE_ROOT/laser/examples/exact3/layout/shapes"
-./check.sh
-./check.sh bench
+./check.sh k      # native and Wasm libraries and standalone K tests, no Rust tree
+./check.sh        # full differential, mutations, integration and repository gate
+./check.sh bench  # one pair of optimized measurements, including process RSS
 ```
 
-[check.sh](check.sh) runs the following stages in scratch. A successful
+[check.sh](check.sh) runs the following stages under
+`$CARGO_TARGET_DIR/shapes-check`. A successful
 run writes [evidence.json](evidence.json) here. The benchmark prints one
 pair of samples and leaves the evidence alone.
 
@@ -71,11 +74,12 @@ pair of samples and leaves the evidence alone.
    Each JSON line contains width, top, bottom, row words, xy words, mask
    bytes, both next-edge answers and ordered gap pairs. The expanded
    corpus includes extreme values, seeded random inputs and benchmark
-   inputs. Regenerate it in `scratch/cases.jsonl` with the same command.
+   inputs. Regenerate it in `cases.jsonl` under that directory with the same command.
    [vectors.py](oracle/vectors.py) encodes every line in little-endian
    form for [K replay](oracle/vectors.lsrk) under `laser test`.
-3. K checks the existing nine tests and the harness runs 41 source
-   mutations. Lean verifies library and test builds for both targets.
+3. Seven K tests exercise private behavior and arithmetic. The harness
+   runs 74 source mutations on macOS arm64, including two specific
+   to its rounding rule, and 72 elsewhere. Lean verifies library and test builds for both targets.
    [The adapter](oracle/adapter/lib.rs) replaces the entire shapes source
    directory in a second scratch workspace. It reuses only the public
    Rust data declarations, marshals rows, and calls K for constructor
@@ -84,21 +88,39 @@ pair of samples and leaves the evidence alone.
    and cause a panic. The Rust signatures have no refusal channel.
    The original test files and all layout-block tests stay unchanged.
 4. Native and Node replay the corpus in normal and forced builds.
-   Native checks retry and guarding words. Node checks every published
-   word and a trailing canary. The repository gate runs offline.
+   Both start at zero capacity, grow on refusal and check both canaries.
+   The release driver additionally compares three million polygons
+   with Pythagorean edge slopes. The repository gate runs offline.
 
 [The layout-unit snapshot](vendor/unit/SNAPSHOT) identifies the merged
 commit containing the unchanged [vendored file](vendor/unit/lib.lsrk).
 The shared shape records are in [model.lsrk](model.lsrk). The join order
-is in [check.sh](check.sh). Use `scratch/library.lsrk` for the library
+is in [check.sh](check.sh). Use the joined `library.lsrk` in the output directory for the library
 alone. Its core needs no host operations beyond access to the loans.
+
+## Rounding and reuse
+
+[The standalone function](hypot.lsrk) implements correctly rounded
+binary64 `sh_hypot(a,b)`. Join it with [its tests](hypot_vectors.lsrk)
+to reuse it independently. The polygon query follows the platform
+being compared. On macOS arm64, [darwin.lsrk](darwin.lsrk) reproduces
+the measured intermediate rounding of the system library. On other
+build hosts [portable.lsrk](portable.lsrk) uses the correctly rounded
+function. Both targets in one run follow the same choice. The archived
+Linux x86-64 stream used Zig libc. Other C libraries can differ, so
+rerun the differential before claiming support on a new host.
+
+[The stream check](oracle/hypot_check.py) verifies 3,000,042 slopes
+against two archived Rust results and 100,000 more finite pairs against
+integer arithmetic. See [research.md](research.md) for the generator,
+platform differences and limits. No Rust data generation is needed to
+build either K library.
 
 ## Scaffolding excluded from coverage
 
 The adapter contains 89 Rust lines plus the 75-line shared
-[batch encoder](oracle/batch.rs). Its workspace and runner add 78 lines.
-The rest of the oracle and evidence harness has 858 lines, including 456
-Rust lines for comparison and measurement. The top-level driver has 62
-lines. These counts exclude data, generated bindings, the copied type
-declarations and vendored K. [Coverage](coverage.csv) counts the four
-assigned files alone. See [research.md](research.md) for limitations.
+[batch encoder](oracle/batch.rs). Its workspace and runner add 75 lines.
+The other oracle files contain 1,275 lines of code, including 722 Rust
+lines. The top-level driver has 77 lines. These counts exclude data,
+generated bindings, copied declarations and vendored K. The
+[ledger](coverage.csv) counts the four assigned files alone.

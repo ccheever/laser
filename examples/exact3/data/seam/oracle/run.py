@@ -21,6 +21,7 @@ def run(*args, bad=False):
 def rust(name, *extra):
     run("rustc","--edition=2021","-O","-Clto=thin","-Ccodegen-units=1","-Cpanic=abort","-L",f"dependency={target}/deps",
         "--extern",f"exact_data_seam={target}/libexact_data_seam.rlib",
+        "--extern","serde_json="+artifacts["serde_json"],
         f"oracle/{name}.rs","-o",d/name,*extra)
 
 reference = run("bash","oracle/stock.sh")
@@ -28,9 +29,11 @@ counts = [int(x) for x in re.findall(r"test result: ok. (\d+) passed",reference)
 assert counts[:5] == [5,60,2,31,28] and sum(counts)==127,counts
 print("Reference",counts)
 target = Path(os.environ["CARGO_TARGET_DIR"])/"release"
-run("cargo","build","--offline","--locked","--manifest-path",stock/"Cargo.toml","--release","-p","exact-data-seam")
+messages=run("cargo","build","--message-format=json","--offline","--locked","--manifest-path",stock/"Cargo.toml","--release","-p","exact-data-seam")
+artifacts={j["target"]["name"]:j["filenames"][0] for j in map(json.loads,messages.splitlines())
+           if j.get("reason")=="compiler-artifact" and j["profile"]["opt_level"]=="3"}
 order = Path("order").read_text().split()
-files = {name: Path(name+".lsrk").read_text() for name in order}
+files = {name: re.sub(r"(?m)^from .* import .*","",Path(name+".lsrk").read_text()) for name in order}
 source = "\n".join(files.values())
 lib = d/"seam.lsrk"
 lib.write_text(source)

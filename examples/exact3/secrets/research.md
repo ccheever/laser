@@ -86,3 +86,90 @@ absolute path. The decimal boundary probe is a private fixture, since inode
 numbers differ on each run. The public error strings and prefix selection
 now come from K. Rust keeps the static projections needed for &'static str.
 The stock and adapted Cargo runs matched the same 89 Linux test names.
+
+## Final Linux boundary
+
+[observed] The preceding notes are chronological. The current K code
+also selects the OAuth platform response, constructs flight names,
+checks the reopened flight identity before pruning, decides discard
+retry, rejects terminal parent components, sequences ancestry checks,
+deduplicates synced ancestor keys and drives Unix scope checks.
+Rust retains the real lock, directory, link trace, callback and pin
+lifetimes. A Table can move exclusively between threads. The adapter's
+unsafe Send assertion depends on generated sessions retaining no loans
+and having no thread-affine resources. The test-only probe vector mirrors
+instrumented fixture inserts and their linear control walk. The K binary
+search returns actual probed indices, including the sizing pass.
+
+[observed] Linux desktop slot replacement now uses sec_commit. The
+request carries the attempt number. The host supplies pid, a per-store
+atomic nonce and file descriptors. A collision advances the attempt.
+The 64th collision preserves prior files. A chmod, write, file sync or
+rename failure requests unlink while preserving the original error.
+A failed second symlink check leaves the temporary behind, matching the
+Rust control flow. Once renamed, a failed audit append cannot roll back
+the slot. The publication probe fills the candidate namespace and then
+uses a directory at the audit path to force that failure. It checks the
+published value, removes the obstruction and sees sequence 2 on retry.
+The separate probe is excluded from the upstream test totals.
+
+### Dependencies and tooling
+
+[observed] The grants text, codec and sha256 sources under vendor/grants
+compare byte-for-byte with their checkout counterparts. No local port of
+a missing Exact3 dependency was needed. Base snapshot 001 did not supply
+the typed slot or event codecs. Local helpers in fields, slot and journal
+implement the schema, JSON output, field dispatch, map editing and record
+validation using grants primitives. The Android scanner is local.
+Directory and line_hash were patterns only. No shared examples were
+changed. The scratch manifest still declares unused dependencies such
+as sha2 and exact-grants, so Cargo warns on the adapted build.
+
+[observed] The later compiler pin permits some public record imports.
+A bool field still fails the import probe in BLOCKERS.md. The join
+retains one private declaration and permits arena arguments. The
+small-arena discrepancy and missing Wasm emission reproduced again.
+A private spill test covers rollback when a real growth request fails.
+Native production arenas have no configured byte budget.
+
+### Limits of the evidence
+
+[observed] The differential suite harvests name literals and raw backup
+fixtures and reconstructs selected public operations against the pinned
+crate. Its test count is per K test function. One function can contain
+many operations. It is not an exhaustive extraction of every fixture,
+OS schedule, cancellation or error. The six test files stay in Rust.
+Only the Linux Cargo comparison exercises the full set enabled here.
+Mutations are targeted examples. They do not establish sensitivity to
+every implementation change. Lean counts concern checked sites under
+entry assumptions. They do not prove system calls, adapter behavior,
+resource erasure, timing, concurrency or semantic equivalence.
+
+[observed] A record update can shift a linear suffix despite logarithmic
+lookup. Portable slot operations borrow a decoded buffer, an index and
+up to six times the input plus 128 bytes for escaped output. The adapter
+rejects larger workspaces than its signed 32-bit bound. Provisioning can
+still fail earlier. Neither large allocations nor exact malformed-input
+diagnostics have exhaustive coverage. Platform limits and retained Rust
+work are itemized in BLOCKERS.md. No adoption decision follows.
+
+## Final measurement and inventory
+
+[observed] All 12 coverage paths, kinds and counts match BRIEF.md.
+The initial physical-line assertion failed on desktop.rs (752 versus
+753). The inventory counts the terminal empty line of every file.
+Splitting on newline reproduces all 7,542 listed lines.
+
+[observed] On compiler dc92ac9b, 149 vector functions and nine private
+cases passed on optimized native, ASan/UBSan and Pilot. All 58 seeded
+mutations caused failed tests. Node ran 154 portable cases. Lean approved
+510 sites with 230 residual on each portable target and 19 with 50
+residual in the native owner. The original and adapted inventories
+matched 86 crate and three exact-pkg-local-auth tests. The separate
+publication probe passed in both.
+
+[observed] The final repeat in oracle/final-bench.txt ranged from 4.836
+to 5.077 ms for Rust and 1.581 to 1.677 ms for K. Peak combined RSS
+was 2,324 KiB. Both were slower than the first sample set. All eight
+checksums still matched. Shared-host noise and differing error allocation
+make a speedup claim inappropriate.

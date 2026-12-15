@@ -1,12 +1,12 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/kinematic/examples/kinematic_bench.rs,99,example,untouched,0,,pending
-game/kinematic/examples/kinematic_digest.rs,9,example,untouched,0,,pending
-game/kinematic/examples/kinematic_digest_wasm.rs,12,example,untouched,0,,pending
-game/kinematic/src/character.rs,1108,src,untouched,0,,pending
-game/kinematic/src/character/placement.rs,91,src,untouched,0,,pending
-game/kinematic/src/lib.rs,451,src,untouched,0,,pending
-game/kinematic/src/refusal.rs,89,src,untouched,0,,pending
-game/kinematic/src/touching.rs,697,src,partial,2,touching.lsrk,Pair low endpoint only
+game/kinematic/examples/kinematic_bench.rs,99,example,partial,1,walk.lsrk,Motion generator. Rust owns timers simulation and queries
+game/kinematic/examples/kinematic_digest.rs,9,example,partial,2,walk.lsrk,Final digest only. Host supplies simulated world and script hashes
+game/kinematic/examples/kinematic_digest_wasm.rs,12,example,partial,2,walk.lsrk,Wasm replay of final digest only
+game/kinematic/src/character.rs,1108,src,partial,2,character.lsrk walk.lsrk,K drives walks slides steps and pushes. Rust serves world queries and anchors
+game/kinematic/src/character/placement.rs,91,src,partial,1,walk.lsrk,Placement via K from admitted world translation. Unit tests retained
+game/kinematic/src/lib.rs,451,src,partial,1,lib.lsrk,Restore policy and seeds. Core owns registration and snapshot storage
+game/kinematic/src/refusal.rs,89,src,partial,1,refusal.lsrk,K checks parameters and returns codes. Rust formats and raises
+game/kinematic/src/touching.rs,697,src,partial,2,touching.lsrk,K handles pair sort phases and limit. Rust still owns paged maps and observation lifetime
 game/kinematic/tests/allocations.rs,343,test,untouched,0,,pending
 game/kinematic/tests/common/script.rs,246,test,untouched,0,,pending
 game/kinematic/tests/kinematic/bodies.rs,540,test,untouched,0,,pending

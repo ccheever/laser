@@ -56,3 +56,43 @@ fn fixtures(){
         }
     }
 }
+
+#[allow(dead_code)]
+#[path = "../../../../../../rust/game/asset/tests/models/mod.rs"]
+mod models;
+
+fn model_cases() {
+    use exact_game_asset::{animation::AnimatedModel, model::ModelRecord};
+    let bytes=models::triangle();
+    for end in 0..=bytes.len(){
+        let b=&bytes[..end];
+        send("model",&[&[code(ModelRecord::read(b))][..],b].concat());
+    }
+    for (p,v) in [(8,u32::MAX),(148,3),(164,4),(172,2),(176,1),(196,0),(40,f32::NAN.to_bits()),(60,0),(256,0),(248,3),(252,2),(296,1f32.to_bits()),(312,0)]{
+        let mut b=bytes.clone();
+        models::word(&mut b,p,v);
+        send("model",&[&[code(ModelRecord::read(&b))][..],&b].concat());
+    }
+    let mut moving=models::animated_triangle();
+    for b in [&bytes,&moving] {
+        send("motion",&[&[code(AnimatedModel::read(b))][..],b].concat());
+    }
+    models::word(&mut moving,40+bytes.len()+56,1);
+    send("motion",&[&[code(AnimatedModel::read(&moving))][..],&moving].concat());
+    let indexed:Vec<_>=include_str!("../../../../../../rust/game/clips/tests/fixtures/indexed.hex")
+        .split_whitespace().flat_map(|line|(0..line.len()).step_by(2).map(move|i|u8::from_str_radix(&line[i..i+2],16).unwrap())).collect();
+    let node=40+u32::from_le_bytes(indexed[8..12].try_into().unwrap()) as usize;
+    let joint=node+64*56;
+    let clip=joint+64*56;
+    let curve=clip+24+8;
+    let key=curve+64*24;
+    for (p,v) in [(36,1),(node,0),(joint,64),(clip+20,1),(curve,1),(key+8,f32::NAN.to_bits()),(key+56,0),(16,257),(curve+4,0x1000_0000),(curve+4,0x2000_0002),(curve+4,u32::MAX),(36,0)]{
+        let mut b=indexed.clone();
+        models::word(&mut b,p,v);
+        send("motion",&[&[code(AnimatedModel::read(&b))][..],&b].concat());
+    }
+    for end in [0,5,39,40,node,clip,indexed.len()-1] {
+        let b=&indexed[..end];
+        send("motion",&[&[code(AnimatedModel::read(b))][..],b].concat());
+    }
+}

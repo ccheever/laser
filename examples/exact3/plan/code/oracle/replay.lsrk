@@ -143,3 +143,70 @@ pub fn test_plan_code_generate() -> bool:
 	for i in 0..<n:
 		if dst[i]!=PLAN_CODE_LAYOUT[i]: return false
 	return plan_write_check_code(data: PLAN_CODE_SCHEMA.take(10), edit dst: dst.as_mut_slice())==0
+
+pub fn test_plan_code_sugar() -> bool:
+	facets no_gc, fuel
+	var state=plan_asm_new()
+	var dst: Arena[u8]=arena_new(0)
+	var labels: Arena[u64]=arena_new(0)
+	var patches: Arena[PlanCodePatch]=arena_new(0)
+	let label=plan_asm_label(edit state:, edit labels:)
+	if not plan_asm_number(state:, edit dst:, value: 0xfff8000000000042): return false
+	if not plan_asm_bool(state:, edit dst:, value: true): return false
+	if not plan_asm_str(state:, edit dst:, value: 7): return false
+	if not plan_asm_load_slot(state:, edit dst:, value: 8): return false
+	if not plan_asm_load_derive(state:, edit dst:, value: 9): return false
+	if not plan_asm_load_resource(state:, edit dst:, value: 10): return false
+	if not plan_asm_load_param(state:, edit dst:, value: 65535): return false
+	if not plan_asm_load_item(state:, edit dst:, value: 2): return false
+	if not plan_asm_load_index(state:, edit dst:, value: 3): return false
+	if not plan_asm_load_bound(state:, edit dst:, value: 4): return false
+	if not plan_asm_field(state:, edit dst:, value: 5): return false
+	if not plan_asm_record(state:, edit dst:, value: 11): return false
+	if not plan_asm_list(state:, edit dst:, value: PLAN_NONE): return false
+	if not plan_asm_native_props(state:, edit dst:, value: 2): return false
+	if not plan_asm_call(state:, edit dst:, value: 28): return false
+	if not plan_asm_store_slot(state:, edit dst:, value: 12): return false
+	if not plan_asm_command(state:, edit dst:, name: 13, n: 300): return false
+	if not plan_asm_send(state:, edit dst:, mutation: 14, source: 15, n: 400): return false
+	if not plan_asm_refresh(state:, edit dst:, value: 16): return false
+	if not plan_asm_pending_resource(state:, edit dst:, value: 17): return false
+	if not plan_asm_pending_mutation(state:, edit dst:, value: 18): return false
+	if not plan_asm_failed_mutation(state:, edit dst:, value: 19): return false
+	if not plan_asm_failure_mutation(state:, edit dst:, value: 20): return false
+	if not plan_asm_failed_resource(state:, edit dst:, value: 21): return false
+	if not plan_asm_failure_resource(state:, edit dst:, value: 22): return false
+	if not plan_asm_current_resource(state:, edit dst:, value: 23): return false
+	if not plan_asm_bind_local(state:, edit dst:): return false
+	if not plan_asm_load_local(state:, edit dst:, value: 6): return false
+	if not plan_asm_drop_local(state:, edit dst:): return false
+	if not plan_asm_jump_if_none(edit state:, edit dst:, edit patches:, label:): return false
+	if plan_asm_each_item(edit state:, edit dst:, edit patches:, op: 29, label:): return false
+	if not plan_asm_each_item(edit state:, edit dst:, edit patches:, op: 48, label:): return false
+	if not plan_asm_each_item(edit state:, edit dst:, edit patches:, op: 49, label:): return false
+	if not plan_asm_place(state:, dst:, edit labels:, label:): return false
+	if not plan_asm_simple(state:, edit dst:, op: 4): return false
+	if not plan_asm_place(state:, dst:, edit labels:, label:): return false
+	if not plan_asm_finish(edit state:, edit dst:, labels:, patches:): return false
+	return plan_code_same(dst:, bytes: PLAN_CODE_SUGAR)
+
+pub fn test_plan_code_retry() -> bool:
+	facets no_gc, fuel
+	var state=plan_asm_new()
+	var dst: Arena[u8]=arena_new(0)
+	var labels: Arena[u64]=arena_new(0)
+	var patches: Arena[PlanCodePatch]=arena_new(0)
+	if plan_asm_jump(edit state:, edit dst:, edit patches:, label: PlanLabel(index: 0)): return false
+	let label=plan_asm_label(edit state:, edit labels:)
+	if not plan_asm_place(state:, dst:, edit labels:, label:): return false
+	if not plan_asm_is_placed(labels:, label:): return false
+	if not plan_asm_jump(edit state:, edit dst:, edit patches:, label:): return false
+	if not plan_asm_finish(edit state:, edit dst:, labels:, patches:): return false
+	if plan_asm_finish(edit state:, edit dst:, labels:, patches:): return false
+	var short: FixedArray[u8,5]=fixed_new()
+	short[0]=123
+	if plan_writer_into_vec(edit dst:, edit result: short.as_mut_slice()): return false
+	if short[0]!=123 or plan_asm_position(dst)!=6: return false
+	var enough: FixedArray[u8,6]=fixed_new()
+	if not plan_writer_into_vec(edit dst:, edit result: enough.as_mut_slice()): return false
+	return dst.len==0 and enough[0]==29 and enough[1]==0 and enough[5]==40

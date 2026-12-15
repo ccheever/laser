@@ -34,6 +34,21 @@ format	if j+1==n:	if j==n:
 format	let grouped=grouping	let grouped=false
 format	secondary==0: secondary	secondary!=0: secondary
 format	let j=as_u32(value[i]-48)*2	let j=as_u32(value[i]-48)*0
-format	scale: style*2	scale: style*1
+format	scale: style*2, minimum:, maximum: fraction	scale: style*1, minimum:, maximum: fraction
 format	if style==0: return intl_token	if style==1: return intl_token
 format	minus=(code&1)!=0	minus=(code&1)==0
+format	if auto and n==1	if false and n==1
+format	if negative: return intl_interpolate	if not negative: return intl_interpolate
+format	if next_pattern!=0	if next_pattern==2
+format	var round=a[keep]>5	var round=a[keep]>=5
+format	if style==1: return intl_percent	if style==0: return intl_percent
+format	tmp[point+1+precision]>=53	tmp[point+1+precision]>53
+format	if i<start: start=i	if i>start: start=i
+format	if (i==1)==alpha:	if (i==0)==alpha:
+format	if upper and cp==105	if upper and cp==106
+format	if not upper and cp==73	if not upper and cp==74
+format	if hit!=0: return as_i64(hit)	if hit==99: return as_i64(hit)
+format	state[first+j+INTL_STRIDE]	state[first+j]
+format	if n==1 and ext!=120:	if n==1 and ext==120:
+format	state[0]=state[0]+1	state[0]=state[0]+2
+format	first+next_power==319	first+next_exp==319
