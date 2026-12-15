@@ -66,20 +66,22 @@ or host effect. The crate targets Unix.
 K now selects numbered fault positions and refusals, computes the
 torn prefix, classifies names and accounts for observed work. It advances
 seeded identity words, latches the first failure and issues the ordered
-publication requests in [core/NOTES.md](core/NOTES.md). Rust still owns
+publication requests in [core/NOTES.md](core/NOTES.md). K also derives
+the staging name from Unix bytes and handles interrupted, short and
+zero-length positioned writes. Rust still owns
 the trace vectors, file model callbacks, temporary path storage, raw
-host calls, individual transfer loops, error text and the surrounding
+host calls, error text and the surrounding
 store and disk. The native names and fault files are partial.
 
-The 557 lines of core K use the frozen 349-line shared schema.
+The 641 lines of core K use the frozen 349-line shared schema.
 Scaffolding counts exclude fixtures, manifests, bindings and vendored code.
 
 | Scaffolding | Lines |
 |---|---:|
-| Rust observer, oracle and benchmark | 834 |
-| Rust adapter and constant exporter | 525 |
-| K replay decoder and tests | 218 |
-| Python capture, replay, integration, measurement and runner | 661 |
+| Rust observer, oracle and benchmark | 996 |
+| Rust adapter and constant exporter | 570 |
+| K replay decoder and tests | 344 |
+| Python capture, replay, integration, measurement and runner | 707 |
 | Darwin compiler driver | 8 |
 | Shell entry points | 23 |
 
@@ -101,7 +103,9 @@ In this lane source the lane environment and run these commands here.
 In another checkout set LASER and LASER_LEAN_CHECK to the pinned tools,
 LASER_CACHE_DIR and CARGO_TARGET_DIR to writable scratch directories and
 RUST_TREE to the pinned Exact3 root. LASER_PIN can supply the compiler
-revision when the coordinator’s compiler-pin file is unavailable. The driver records the binary digest and checks rustc against rust-toolchain.toml. Cargo needs the registry packages in oracle/Cargo.lock cached
+revision when the coordinator’s compiler-pin file is unavailable. The
+driver records the binary digest and checks rustc against rust-toolchain.toml.
+Cargo needs the registry packages in oracle/Cargo.lock cached
 under CARGO_HOME. The driver uses Python 3, rustc, Cargo and a native
 toolchain. On macOS it also uses xcrun for the system linker.
 

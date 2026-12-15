@@ -251,3 +251,71 @@ only debt.rs, pool.rs, fault.rs and native/names.rs. The pinned compiler
 version was captured on the command line for this run and is now
 recorded automatically. Two partial source files and their four
 test files join the original three pacing paths at rung 3.
+
+## Staging names and positioned writes
+
+`Names::bytes` now passes a Unix path byte loan to fh_stage_path. Rust
+converts the returned bytes to its owned path. K finds the file component
+and extension and computes the required capacity. A short loan remains
+unchanged. Raw Unix path bytes include non-UTF8 names. In a first run
+the three arms agreed on two wrong answers, with `178/180 passed` and
+failures `test_fh_case_24` and `test_fh_case_70`. Rust retains the last
+component of `a.b/..foo/.` differently from `a.b/..foo`. The former
+becomes `a.b/..stage` and the latter `a.b/..`. Checking for a trailing
+separator or dot before applying the special case fixed both. In addition
+to 95 Rust vectors the adapter enumerates all 87,381 names of length
+zero through eight over `a`, dot, slash and byte 255. All results matched
+the pinned standard library. An invalid fixture first produced
+`error: unknown character escape: \`b\``. A Rust raw string now carries
+the literal backslash. The K parser rejected `out` as a parameter name,
+and take on a mutable slice lost write access. The two diagnostics and
+the smaller fixed loan are recorded in BLOCKERS.md.
+
+The positioning probe supplies only the write_at primitive to FileExt.
+The original write_all_at method decides all retries, offsets, sizes
+and final errors. Seven choices at each of three steps across five
+sizes give 1,715 comparisons including short writes, EINTR, ENOSPC,
+permission errors, no progress and zero-length requests. The new adapter
+leaves kernel writes to Rust. K advances the cursor after partial success
+and rejects oversized results and completions after cancellation.
+Native event payloads, allocation of the byte loan, file model and growth
+checks stay Rust. This still leaves src/native/names.rs partial.
+All 18 selected integration cases passed in scratch after both additions.
+
+The 378c10b8 system-ar recheck passed. The system linker is still
+necessary on this SDK. The driver checks the Rust compiler version
+against the pin and records the content hash of the running K binary.
+The admission timing with the new code gave medians of 1,987,625 ns
+for Rust and 3,210,333 ns for K over 592,896 calls. The process peaks
+were 2,260,992 and 2,228,224 bytes. These samples were collected on the
+shared machine during integration and have large outliers.
+
+## Independent mutation sample on 378c10b8
+
+With seed 1 and the default cap of 40 faults per source, kmutate tried
+280 faults in eight core files. The pool reexport offered no mutation.
+Every unchanged copy passed. No invocation timed out. In the initial
+sample 261 changes were refused and 19 survived.
+
+| Source | Seeded | Initially refused | Equivalent | New regression cases |
+|---|---:|---:|---:|---:|
+| pool | 0 | 0 | 0 | 0 |
+| request | 40 | 36 | 4 | 0 |
+| service | 40 | 38 | 1 | 1 |
+| fault | 40 | 36 | 1 | 3 |
+| names | 40 | 39 | 0 | 1 |
+| publication | 40 | 35 | 0 | 5 |
+| transfer | 40 | 39 | 0 | 1 |
+| stage | 40 | 38 | 0 | 2 |
+
+The six equivalences are in mutation-survivors.tsv. The fixture-only
+command missed a paid slice with work still owed despite 573 instances
+in the longer service trace. Four new stock observations now distinguish
+one and two remaining calls with and without a read split. New private
+checks exercise operation 9, invalid ordinals, an exhausted call counter,
+nonwrites, an empty leaf, exclusive creation mode, cancellation without
+ownership, EMFILE and ENFILE handling and exact and overflowing byte
+windows. A one-byte sentinel detects a short output loan. An exact loan
+and a sentinel after a parent component distinguish both remaining path
+mutations. The regression set includes these targeted changes. This
+sample covers a subset of the mutations available to the generator.

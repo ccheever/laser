@@ -180,7 +180,7 @@ def check():
     print("Three arms passed", len(ordered), "vectors. Mutations rejected", len(evidence["rung2"]["rejected"]), flush=True)
     info = evidence["rung3"]
     info.update(scope="core pacing, selected native names and numbered fault operations", whole_crate=False)
-    root = integrate.prepare(work, workspace, run)
+    root = integrate.prepare(work, workspace, run, info)
     integrate.suite(work, root, False, run, info)
     integrate.suite(work, root, True, run, info)
     integrate.suite(work, root, False, run, info, hourly=True)
