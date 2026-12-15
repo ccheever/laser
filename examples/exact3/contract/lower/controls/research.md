@@ -158,3 +158,11 @@ payload. A raw git diff --check reports the required final tab on those
 34,424 records. The other files pass that check. The checked-in reader
 splits each line into exactly three fields. Trimming these tabs corrupts
 the data.
+
+Seed 41 across the 18 implementation files refused 53 of 54 changes.
+The only survivor changed less-than to less-than-or-equal in the second
+hr guard. For that tag equality already returned in the first guard.
+Every other tag skips the comparison. The grandchild-end fixture now
+rejects the inverted stack-pop condition. No seeded behavioral survivor
+remains in this sample. See [the recorded counts](evidence.json) and
+[the equivalent change](mutation-survivors.tsv).
