@@ -321,3 +321,73 @@ The nine batches in oracle/update4.csv have median times of
 1,168,194 ns for Rust, 4,276 ns for K and 1,158,720 ns for the Rust
 control. The allocator still recorded 1,005,056 bytes per Rust batch
 and zero on the K path. These figures apply only to the closed Scene.
+
+## Shared payloads and arguments
+
+The unchanged Update 6 run in oracle/update6-baseline.json used an
+isolated checkout at 3dfd1fda9d and the archived 335a4d45 compiler.
+Its primary and edge replays passed 184 and 13 cases on each target.
+The native audit rejected 19 bypasses, Core passed 887 with 19 ignored
+and Drift passed 16. The group had 470 approved and 196 residual
+sites on each target. The shared binary changed during an earlier
+run. The receipt comes from a repeat under a stable executable.
+
+The new sources import five providers using oracle/imports.lsrk and
+the lead's manifest. The same declarations enter the aggregate through
+the lead's shared.py projection. The graph and aggregate builds have
+different visibility rules. The graph exercises cross-file loans of
+typed arenas. A loan lasts one invocation. The host cannot use an arena
+as persistent storage for an arbitrary Rust Game.
+
+Argument events occupy two ordered streams. The pending stream also
+contains unrelated inputs. Inserting a value at the absolute position
+in both would corrupt the decoded stream. K compares its rank with the
+argument-only rank returned by Queue before committing either change.
+A paused preview may set folded without draining the prefix. On a
+running tick a mismatched due count leaves both prefixes intact. A
+checkpoint stages a separate decoded root before acquiring the pins.
+Aliased setup and current references take two pins per owner.
+
+The Signed oracle uses the pinned game's own saved event bytes. The
+decoder also compares raw f32 bit patterns and refusals on a million
+seeded inputs. The save writer canonicalizes NaNs. The input decoder
+itself preserves their payloads. Keeper tests use the shared byte pool.
+A restored slot that already names the capture preserves its mark. A
+replacement receives the requested revision and the saved digest.
+The multi-slot driver tests a late kind mismatch with both a displaced
+first slot and an unchanged first slot. A failure releases only new
+claims. On success it installs all slots before releasing displaced
+claims, since release can compact the byte pool.
+
+Brittle stages five Shown values. A failed second entity clears only
+the new prefix. A failed view callback leaves the camera in place.
+A failed Touchy comparison consumes the latch and schedules a reset.
+The next successful empty view clears the overlay. K checks tokens,
+claims, anchors, serials and reset behavior. The recorder also checks
+the original Rust panic messages. The tests cover the explicit failure
+channel. Rust still owns stack unwinding and erased game components.
+
+The paired measurement in oracle/3214567e.csv uses the unchanged
+physics implementation at 36a2227070. The medians for nine batches
+of 128 fresh Scenes were 1,165,360 ns for Rust, 3,605 ns for K
+and 2,676,017 ns for the Rust control. The allocator saw 1,005,056
+bytes on the Rust path and zero on the K path. The spread between
+the Rust trials on the shared machine limits timing comparisons.
+
+## Mutation evidence for shared storage
+
+On 3214567e the sweep of the three changed implementations used
+the Pilot driver and both frozen vector sets. The first run exposed
+missing assertions about mixed suffix movement, terminal look values,
+capacity and the untouched prefix of a failed restore. After the new
+tests, all surviving edits matched mutation-survivors.tsv exactly.
+
+| Implementation | Tried | Refused | Equivalent | Timed out |
+|---|---:|---:|---:|---:|
+| arguments.lsrk | 86 | 78 | 8 | 0 |
+| retries.lsrk | 82 | 77 | 5 | 0 |
+| resources.lsrk | 74 | 70 | 4 | 0 |
+
+The other seven implementation files retain their 9d7587d8 sweep.
+Their text is unchanged. The fixed regressions still run in every
+default check, with a named test failure required for each mutation.
