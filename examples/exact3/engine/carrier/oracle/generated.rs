@@ -132,9 +132,41 @@ fn envelope(seed: u32, i: u32, reply: bool) -> Vec<u8> {
 use std::path::{Path, PathBuf};
 include!(concat!(env!("K_ABI"), "/paths.rs"));
 
+// A TOML basic string, escaped so any generated text parses.
+fn basic(text: &str) -> String {
+    let mut out = String::from("\"");
+    for c in text.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            c if (c as u32) < 32 || c as u32 == 127 => out.push_str(&format!("\\u{:04X}", c as u32)),
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+    out
+}
+
+// Text built from atoms that steer toml_writer's string and key choice.
+fn atoms(seed: u32, salt: u32) -> String {
+    const ATOMS: [&str; 18] = [
+        "a", "'", "\"", "\\", "\n", "\t", "\u{1}", "\u{7f}", "雪", " ", "-", "_", ".", "/", ":", "'''", "\"\"\"", "\r",
+    ];
+    let mut x = seed ^ salt.wrapping_mul(0x9e37_79b9);
+    let mut out = String::new();
+    for _ in 0..(x % 7) {
+        x = x.wrapping_mul(1664525).wrapping_add(1013904223);
+        out.push_str(ATOMS[(x >> 24) as usize % ATOMS.len()]);
+    }
+    out
+}
+
 fn projections(seed: u32) {
     let p = seed.to_string();
-    let manifest=match (seed>>16)%10 {
+    let manifest=match (seed>>16)%12 {
+        10=>format!("[patch.crates-io]\n{} = {{ path = {}, version = {} }}\n{} = {{ git = {} }}\n{} = {}",
+            basic(&atoms(seed,1)),basic(&atoms(seed,2)),basic(&atoms(seed,3)),basic(&format!("k{}",atoms(seed,4))),basic(&atoms(seed,5)),basic(&format!("s{}",atoms(seed,6))),basic(&atoms(seed,7))),
+        11=>format!("[patch.crates-io.{}]\npath = {}\nbranch = {}",basic(&atoms(seed,8)),basic(&atoms(seed,9)),basic(&atoms(seed,10))),
         0=>format!("[patch.crates-io]\nz={{path='z{p}'}}\na={{path='a{p}'}}\n"),
         1=>format!("patch.crates-io.n{p}.path='/abs/{p}'"),
         2=>format!("[patch.crates-io.n{p}]\npath='local'\noptional=true\nversion='1'"),
