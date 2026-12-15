@@ -61,7 +61,7 @@ def functions(report, work):
         file, case, before, _ = line.split("\t")
         source = Path(file).read_text()
         # reject_mutant already required a unique site and a failed case.
-        name = re.findall(r"(?m)^(?:pub )?fn (cr_\w+)\(", source[:source.index(before)])[-1]
+        name = re.findall(r"(?m)^(?:pub )?fn (cr_\w+)\(", source[:source.index(before.replace(r"\n", "\n").replace(r"\t", "\t"))])[-1]
         seeds.setdefault(name, set()).add(case)
 
     counts = Counter()

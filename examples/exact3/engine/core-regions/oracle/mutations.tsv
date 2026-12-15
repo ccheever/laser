@@ -33,7 +33,7 @@ event.lsrk	named_capacity	if n>spans.len/2: return -3	if n>spans.len/2: return -
 landing.lsrk	delivery_abort	if places[state[0]]>=size: return 0	if places[state[0]]>size: return 0
 lib.lsrk	limits	if pos>as_u64(dst.len): return -3	if pos>as_u64(dst.len): return -2
 landing.lsrk	admission	fields==5 and (bits&16)!=0	fields>=5 and (bits&16)!=0
-landing.lsrk	admission	if not ok: return 0	if not ok: return 1
+landing.lsrk	admission	if phase==0: return 1\n\tif not ok: return 0	if phase==0: return 1\n\tif not ok: return 1
 landing.lsrk	admission	if not number: return CR_NONE	if not number: return 0
 calls.lsrk	enter_call	if done<row[2]: return 1	if done<=row[2]: return 1
 calls.lsrk	enter_call	if flags==2 or row[4]!=CR_NONE	if flags==2 and row[4]!=CR_NONE

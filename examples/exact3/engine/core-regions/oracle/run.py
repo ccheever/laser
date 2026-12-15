@@ -157,7 +157,7 @@ assert set(verdict["arms"])=={"native-o3","native-asan-ubsan","pilot"}
 section.update(tests=verdict["passed"],arms=verdict["arms"],rejected=[])
 def reject_mutant(pair):
     index,line=pair
-    file,case,old,new=line.split("\t")
+    file,case,old,new=(s.replace(r"\n", "\n").replace(r"\t", "\t") for s in line.split("\t"))
     assert file in Path("order").read_text().split()
     unit=Path(file).read_text()
     assert unit.count(old)==1 and raw.count(unit)==1, (file,old)
