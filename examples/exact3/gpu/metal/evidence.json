@@ -24,6 +24,10 @@
       "pacing": {
         "files": 6,
         "physical_lines": 2695
+      },
+      "surfaces": {
+        "files": 8,
+        "physical_lines": 3749
       }
     }
   },
@@ -33,7 +37,8 @@
       "archive",
       "validation",
       "native",
-      "pacing"
+      "pacing",
+      "surfaces"
     ],
     "modules": [
       "ticks",
@@ -51,11 +56,12 @@
       "native_present",
       "native_host",
       "native_draw",
-      "gm_pacing"
+      "gm_pacing",
+      "gm_surfaces"
     ],
-    "exports": 92,
-    "approved": 284,
-    "residual": 229,
+    "exports": 99,
+    "approved": 289,
+    "residual": 240,
     "schema": {
       "records": 50,
       "fields": 261,
@@ -118,7 +124,7 @@
       },
       "rung2": {
         "vectors": {
-          "validation": 235
+          "validation": 238
         },
         "generated": {},
         "refused": {
@@ -127,9 +133,10 @@
           "<=as_u64(width) -> <as_u64(width)": 1,
           "x>a -> x>=a": 4,
           "<=cap/as_u64(z) -> <cap/as_u64(z)": 4,
-          "bytes>size -> bytes>=size": 6,
-          "width>room-offset -> width>=room-offset": 6,
-          "last=as_u64(instances) -> last=as_u64(end)": 6
+          "bytes>size -> bytes>=size": 9,
+          "width>room-offset -> width>=room-offset": 9,
+          "last=as_u64(instances) -> last=as_u64(end)": 6,
+          "rows.len/4 -> rows.len/5": 1
         },
         "arms": [
           "native-o3",
@@ -139,7 +146,7 @@
         "passed": 24,
         "failed": 0
       },
-      "evidence_sha256": "ff5626b4edac26966694c1de08ff24504301a9fbbe13a23e2b015400b0293c49"
+      "evidence_sha256": "01c02aaf3b42859e1caceddb3c713633d33b29a1ed4048890749c581de996ab3"
     },
     "native": {
       "exit": 0,
@@ -253,7 +260,36 @@
         "passed": 19,
         "failed": 0
       },
-      "evidence_sha256": "9d14762b6c87418f453a7e890b5e031751b2f4ddff506a10e88ca1f9d731c369"
+      "evidence_sha256": "3c099ab1b48c9ebcbee5ef6a74da660be5574900ebb3879c696bd56402b150bd"
+    },
+    "surfaces": {
+      "exit": 0,
+      "rung1": {
+        "approved": 5,
+        "residual": 11
+      },
+      "rung2": {
+        "vectors": {
+          "surfaces": 268
+        },
+        "generated": {},
+        "refused": {
+          "width<=maximum -> width<maximum": 3,
+          "enabled and w!=0 -> enabled or w!=0": 3,
+          "source==0 -> source==1": 6,
+          "misses[0]>4 -> misses[0]>=4": 2,
+          "if not console -> if console": 3,
+          "host and main -> host or main": 2
+        },
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "passed": 27,
+        "failed": 0
+      },
+      "evidence_sha256": "8d802a0b5623d696522d40a33ea7fe951194417a0d32a9ca5948aa0ae9717f5e"
     }
   },
   "vendor_blobs": 45,
@@ -299,6 +335,10 @@
     },
     {
       "command": "cd $GM_WORK/groups/pacing && bash ./check.sh",
+      "exit": 0
+    },
+    {
+      "command": "cd $GM_WORK/groups/surfaces && bash ./check.sh",
       "exit": 0
     },
     {
@@ -506,6 +546,14 @@
       "exit": 101
     },
     {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib gm_observe_scheduled_range",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib gm_observe_scheduled_range",
+      "exit": 101
+    },
+    {
       "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib a_callback_begun_before_a_pause_is_retired_after_the_resume",
       "exit": 101
     },
@@ -514,7 +562,27 @@
       "exit": 101
     },
     {
-      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib missed_updates_release_drawables_and_the_idle_link_pauses",
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib another_host_device_is_refused_before_claiming_its_layer",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib a_session_off_the_console_or_asleep_is_named_and_one_that_can_be_seen_is_not",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test surface layer_presents_on_the_frame_command_buffer",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test surface scaled_present_preserves_layer_drawable_size_and_refuses_oversized",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test surface layer_presents_on_the_frame_command_buffer",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test surface layer_presents_on_the_frame_command_buffer",
       "exit": 101
     },
     {
@@ -634,9 +702,15 @@
       "seeded_two_close_failures_end_the_session_without_repeated_retains",
       "texture_upload_spans_two_staging_runs_with_padding",
       "steady_indexed_indirect_frames_make_zero_allocations",
+      "rate: gm_observe_scheduled_range",
       "pacing: a_callback_begun_before_a_pause_is_retired_after_the_resume",
       "pacing: m3_preferred_frame_latency_validation_and_delivery",
-      "pacing: missed_updates_release_drawables_and_the_idle_link_pauses"
+      "surfaces: another_host_device_is_refused_before_claiming_its_layer",
+      "surfaces: a_session_off_the_console_or_asleep_is_named_and_one_that_can_be_seen_is_not",
+      "surfaces: layer_presents_on_the_frame_command_buffer",
+      "surfaces: scaled_present_preserves_layer_drawable_size_and_refuses_oversized",
+      "surfaces: layer_presents_on_the_frame_command_buffer",
+      "surfaces: layer_presents_on_the_frame_command_buffer"
     ]
   }
 }
