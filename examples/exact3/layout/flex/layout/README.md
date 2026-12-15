@@ -138,14 +138,12 @@ out-of-flow entries also use K source queues. A live queue stores
 slot indices in arrival order and a spare queue recycles the indices
 of consumed entries. The backing records are copyable API values.
 
-Positioning uses the API's static offer, static offset, forwarding,
-length and scroll functions. The local PositionedBox implementation
-covers the part of the block dependency reached from flex. It owns
-the measured offer, physical insets and margins, fixed sizes and
-the transition from Start to Shrink or Place. The adapter supplies
-the layout tree and arena observations and forwards the questions.
-The block observer exposes raw fields in a separate scratch copy.
-The linked flex path does not call the block positioning algorithm.
+The shared block implementation now supplies PositionedBox. Flex
+translates physical edges, static entries, style and calculation rows
+into block's loan. For each child the initializer needs 712 bytes plus
+32 per calculation entry. A step takes 192 bytes. The original K
+constraint space normalizer selects active percentage bases. The
+observer exposes raw Rust state only in a separate scratch copy.
 
 At the driver checkpoint the group contains 1,517 lines of Rust
 adapter files and templates, 2,257 of Rust observation and timing
@@ -163,18 +161,16 @@ four comparison arms and rotate order after each pair.
 
 ## Check results
 
-The reference suite contributes 67 cases. Sixteen supplemental cases
-cover internal state and failure boundaries. The combined trace has
+At 9716deaf9 the 67 original and 16 supplemental cases produced
 191,150 distinct comparisons, replayed in 1,863 native blocks and
 as a single Wasm stream. Each native block runs under native-o3,
 native-asan-ubsan and pilot. Lean approved 2,726 of 4,739 sites on
 each target. The other 2,013 retain runtime checks.
 
-Every one of 168 explicit faults failed its replay. Across the staged
-development runs each of the 14 implementation files had 40 sampled
-faults with seed 1. The [result table](oracle/kmutate.tsv) records
-554 rejections. The [equivalence notes](mutation-survivors.tsv)
-cover the other six. For the two comparisons on positioned.lsrk
-line 19, a separate probe changed each one individually. Changing
-the static rectangle test failed. Changing the redundant presence
-bit on a temporary containing block passed all 191,150 vectors.
+The block refresh added 80 calculated inset cases to the position
+matrix. Its expanded stream has 191,947 distinct comparisons. Across
+the staged development runs each of the 14 implementation files had
+40 sampled faults with seed 1. The [result table](oracle/kmutate.tsv)
+records 554 rejections. The [equivalence notes](mutation-survivors.tsv)
+cover the other six. The replacement loan was sampled again on the
+expanded stream.

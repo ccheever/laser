@@ -82,9 +82,18 @@ for (const arg of process.argv.slice(2)) {
             w.set([start+32,n,start+1280,k])
             assert.equal(e.laser_fx_layout_position(255,start,start+8),4,'position capacity')
         }
-        for (const [n,k] of [[174,24],[175,23]]) {
-            w.set([start+32,n,start+1280,k])
-            assert.equal(e.laser_fx_layout_positioned(255,start,start+8),4,'positioned capacity')
+        for (const [n,k,r] of [[174,24,192],[175,23,192],[175,24,191],[175,24,192]]) {
+            w.fill(0)
+            w.set([start+32,n,start+800,r,start+1280,k])
+            w.fill(0xffffffff,320,344)
+            const ok = n===175 && k===24 && r===192
+            assert.equal(e.laser_fx_layout_positioned(255,start,start+8,start+16),ok ? 0 : 4,'positioned capacity')
+            if (ok) assert.ok(w.subarray(320,344).every(v=>v===0),'positioned unknown tag')
+        }
+        for (const [n,r,expected] of [[175,711,4],[175,712,0],[182,743,4],[182,744,0]]) {
+            w.fill(0)
+            w.set([start+32,n,start+800,r,start+1600,24])
+            assert.equal(e.laser_fx_layout_positioned(60,start,start+8,start+16),expected,'positioned calc loan')
         }
         for (const [n,k] of [[3,1],[4,0]]) {
             w.set([start+32,n,start+1280,k])
@@ -92,7 +101,7 @@ for (const arg of process.argv.slice(2)) {
         }
         for (const [fn,n,k] of [
             ['advance',168,10], ['dispatch',48,10], ['inline',137,6],
-            ['cold',64,8], ['position',98,11], ['positioned',175,24], ['route',4,6]
+            ['cold',64,8], ['position',98,11], ['route',4,6]
         ]) {
             w.fill(0)
             w.set([start+32,n,start+1280,k])

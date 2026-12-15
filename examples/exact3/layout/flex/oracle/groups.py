@@ -12,7 +12,9 @@ from workspace import HERE, OUT, LASER, run
 
 
 def source(name):
-    code = geo_gate.source()+"".join(Path(p).read_text()+"\n" for p in Path(name,"DEPS").read_text().splitlines())
+    deps = Path(name,"DEPS").read_text().splitlines()
+    code = geo_gate.source()+"".join(s+"\n" for p in deps for s in Path(p).read_text().splitlines()
+                                     if not s.startswith('from "'))
     for p in Path(name, "SOURCES").read_text().splitlines():
         code += Path(name, p).read_text()+"\n"
     return code

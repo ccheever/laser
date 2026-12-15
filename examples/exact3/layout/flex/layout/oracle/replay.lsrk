@@ -108,7 +108,9 @@ fn fx_layout_phases(op: u32, d,e: Slice[u32]) -> bool:
 		return true
 	if op>=60 and op<=61:
 		var reply: FixedArray[u32, 24]=fixed_new()
-		let _=fx_layout_positioned(op:, d:, edit q: reply.as_mut_slice())
+		if 712+32*((d.len-175)/7)>4096: return false
+		var row: FixedArray[u8,4096]=fixed_new()
+		let _=fx_layout_positioned(op:, d:, edit row: row.as_mut_slice(), edit q: reply.as_mut_slice())
 		for j in 0..<24:
 			if reply[j]!=e[j]: return false
 		return true

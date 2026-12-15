@@ -16,7 +16,9 @@ impl PositionedBox {
         tree: &dyn LayoutTree,
     ) -> Result<Self, UnitDiagnostic> {
         let mut state = [0; 24];
-        flex_k::fx_layout_positioned(60, &abs_words(entry, cb, cl, tree), &mut state).unwrap();
+        let d = abs_words(entry, cb, cl, tree);
+        let mut row = vec![0; 712+32*((d.len()-175)/7)];
+        flex_k::fx_layout_positioned(60, &d, &mut row, &mut state).unwrap();
         check(state[0])?;
         Ok(Self {
             entry,
@@ -31,7 +33,8 @@ impl PositionedBox {
         let mut d = abs_words(self.entry, self.cb, self.cl, ctx.tree);
         let id = abs_answer(&mut d, ctx, &self.state);
         let mut q = [0; 24];
-        flex_k::fx_layout_positioned(61, &d, &mut q).unwrap();
+        let mut row = [0; 192];
+        flex_k::fx_layout_positioned(61, &d, &mut row, &mut q).unwrap();
         let node = self.entry.node;
         let writing = ctx.tree.style(node).writing;
         let env = self.env;

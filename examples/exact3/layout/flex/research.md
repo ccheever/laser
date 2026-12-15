@@ -670,13 +670,16 @@ pay in their own loops. A refused or suspended action leaves the
 unpublished frame with its owner. Returning a fragment transfers the
 lists. Cancellation retires any unconsumed final holds.
 
-The block position group was open at the dependency snapshot. The
-local stand-in is layout/positioned.lsrk. Its scope is
-PositionedBox::new_with_clearance, inline_offer, offset, step and
-the two alignment helpers. Replace it when block publishes that
-service. It uses the real API length, writing, scroll and static
-space services. The debug seed for resolving a position in the
-exporter is private to block and is never requested by flex.
+At 9716deaf9 a local stand-in handled positioning. Merge f871cbfb9
+supplied block's K implementation. The joined dependency set now
+has 131 unchanged files, including block's flow alignment and
+positioned box, and API work, journal, roots and shaping. The flex
+projection calls lb_positioned_box_new_with_clearance and
+lb_positioned_box_step. The first replay exposed stale width on 597
+intrinsic requests. Width is returned only for layout. The normalized
+intrinsic basis now comes from la_constraint_space_normalize_for.
+The old answer stream and the expanded calculated inset sample pass
+on Wasm. The extra 797 calls include opaque entry and child states.
 
 A binary heap replaces the ordered map on the nonzero-order path.
 Collection finishes before draining. The discovery index therefore

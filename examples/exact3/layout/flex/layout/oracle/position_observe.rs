@@ -1,7 +1,7 @@
 #[test]
 fn absolute_phases() {
     let mut seed = 47631u32;
-    for i in 0..1580 {
+    for i in 0..1660 {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
         let mut t = SimpleTree::default();
         let mut p = BoxStyle {
@@ -162,6 +162,16 @@ fn absolute_phases() {
                     2 => s.max_size[1] = LengthValue::Px(f32::NAN),
                     _ => (),
                 }
+            }
+        }
+        if i >= 1580 {
+            for j in 0..4 {
+                let id = t.calc.insert(CalcExpression {
+                    px: (j as f64 + 1.) / 8.,
+                    fraction: (j as f64 + 1.) / 16.,
+                    percent: Default::default(),
+                });
+                s.inset[j] = LengthValue::Calc(id);
             }
         }
         s.border = p.border;
