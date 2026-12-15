@@ -75,6 +75,7 @@ impl<T> BatchQueue<T>{
     file=src/'gpu.rs'
     with file.open('a') as f:
         f.write((here/'commands.rs').read_text())
+        f.write((here/'publish.rs').read_text())
     splice(file,'        for cmd in &list.0 {','            let clip = if OVERLAY', '''        let mut records=vec![0;2];
         assert!(gp_engine::gp_list_init(&mut records).unwrap());
         for (i,c) in list.0.iter().enumerate(){
