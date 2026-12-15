@@ -34,7 +34,7 @@ snapshot adapter into the same process as the lead adapter.
 The harness has 488 Python lines and 267 Rust lines including the
 103-line adapter, 15-line observation bridge and shared 22-line
 projection. These, the 63 K test lines and the 246 data rows are
-scaffolding. The six local implementation files total 314 K lines.
+scaffolding. The six local implementation files total 312 K lines.
 The vendored providers are excluded from this tally.
 
 The visitor imports AppleReorderRow directly from ../types.lsrk through

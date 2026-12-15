@@ -52,3 +52,9 @@ parent cannot be its own child. That equivalent change is listed in
 mutation-survivors.tsv. The longer per-file check builds the mutated
 source for Wasm and runs it in Node. The ordinary check runs the clean
 source and the focused negative suite under all three laser test arms.
+
+The seed-1 reruns across the six implementation files refused 64 of
+65 mutations, with only the bounded search equivalent above. See
+[per-fault results](oracle/mutations.tsv). The row helper now takes
+the mounted projection once. Removing its redundant second role test
+reduced its candidate count from eleven to five, all five refused.
