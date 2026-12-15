@@ -145,3 +145,9 @@ The update accepts more record imports and checks edits of fields and
 elements. The crate already uses local variables or writable slices.
 The existing source join preserves the original vendored files, their
 private helper names and the single ABI used by the adapter.
+
+The full run on 2f0700f0 passed all six unmodified schema cases on
+CPU 76 in 878.95 seconds. The wall-clock and read-time caveats above
+still apply. Nine additional paired samples on that pin are in
+oracle/paired-2f0700f0.csv. Placement medians were 3.631 ms Rust and
+4.670 ms K. Both sides requested zero heap bytes.
