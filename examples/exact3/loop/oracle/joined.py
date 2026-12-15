@@ -163,6 +163,9 @@ def combined(run, evidence, work, launch=True):
         report['wasm_validation'] = ['node oracle/wasm.js loop.wasm oracle/vectors.jsonl']
         if 'units' in hooks:
             report['wasm_validation'].append('node units/oracle/wasm.js loop.wasm units/oracle/vectors.jsonl')
+            report['price_events'] = int(run(['node','units/oracle/budget.js',folder/'loop.wasm',
+                                              'units/oracle/events.jsonl']))
+            report['wasm_validation'].append('node units/oracle/budget.js loop.wasm units/oracle/events.jsonl')
         print('Joined', list(hooks), report['records'], 'records,', report['fields'], 'fields,',
               report['observations'], 'scheduler observations', flush=True)
     if failed:

@@ -14,6 +14,7 @@ import tempfile
 import fixture
 import driver
 import faults
+import budget
 import replay
 
 root = Path.cwd()
@@ -53,26 +54,36 @@ def build(path):
 def observe():
     dest = work/'harvest'
     fixture.overlay(tree,dest)
+    budget.instrument(dest)
+    events = work/'events.jsonl'
+    events.write_text('')
     live = work/'live.jsonl'
     live.write_text('')
-    cmd = cargo+['units::lo_boundaries',*filters,'--test-threads=1']
+    cmd = cargo+['units::budget::lo_price_cases','units::lo_boundaries',*filters,'--test-threads=1']
     env = dict(os.environ,CARGO_TARGET_DIR=str(work/'harvest-target'),
-               CARGO_PROFILE_TEST_DEBUG='0',LOOP_UNIT_OBSERVATIONS=str(live))
+               CARGO_PROFILE_TEST_DEBUG='0',LOOP_UNIT_OBSERVATIONS=str(live),
+               LOOP_PRICE_OBSERVATIONS=str(events))
     output = run(cmd,cwd=dest,env=env)
     names = re.findall(r'^test (units::\S+) \.\.\. ok$',output,re.M)
     assert 'units::lo_boundaries' in names and all(any(c.startswith(f) for c in names) for f in filters)
-    return live,dict(command=' '.join(cmd),passed=len(names),cases=names,
+    assert 'units::budget::lo_price_cases' in names
+    return live,events,dict(command=' '.join(cmd),passed=len(names),cases=names,
                      recorded=len(live.read_text().splitlines()))
 
 
-def compare(path, files):
+def compare(path, files, transcripts):
     count, tests = replay.tests(files)
+    prices, additions = budget.events(transcripts)
+    tests += additions
     (path/'replay.lsrk').write_text(source+'\n'+tests)
     out = json.loads(run([laser,'test','replay.lsrk','--json'],cwd=path))
     assert out['ok'] and out['passed'] and len(out['arms'])==3
     observations = int(run(['node','oracle/wasm.js',path/'units.wasm',*files]))
     assert observations==sum(len(f.read_text().splitlines()) for f in files)
+    prices['wasm_events'] = int(run(['node','oracle/budget.js',path/'units.wasm',*transcripts]))
+    prices['wasm_command'] = 'node oracle/budget.js units.wasm oracle/events.jsonl events.jsonl'
     return dict(command='laser test replay.lsrk --json',passed=out['passed'],arms=out['arms'],
+                budget=prices,
                 distinct=count,wasm=observations,wasm_command='node oracle/wasm.js units.wasm '+
                 ' '.join(f.name for f in files))
 
@@ -92,16 +103,20 @@ def main():
     evidence = dict(passed=False,host=platform.platform(),laser=os.environ['K_PIN'],
                     exact3=os.environ['EXACT3_PIN'],rustc=run(['rustc','--version']).strip(),
                     source_sha256=hashlib.sha256(source.encode()).hexdigest(),
+                    events_sha256=hashlib.sha256(Path('oracle/events.jsonl').read_bytes()).hexdigest(),
                     vectors_sha256=hashlib.sha256(vectors.read_bytes()).hexdigest())
     try:
         with tempfile.TemporaryDirectory(dir=work) as tmp:
             path = Path(tmp)
             evidence['rung1'] = build(path)
-            live, evidence['oracle'] = observe()
-            evidence['comparison'] = compare(path,[vectors,live])
+            live,events,evidence['oracle'] = observe()
+            evidence['comparison'] = compare(path,[vectors,live],[Path('oracle/events.jsonl'),events])
             print(evidence['comparison'],flush=True)
-            evidence['prior_sweep'] = faults.ledger(paths)
-            evidence['mutations'] = faults.refusals(run,laser,path,source,vectors)
+            assert paths[-1]==Path('budget.lsrk')
+            evidence['prior_sweep'] = faults.ledger(paths[:-1])
+            evidence['budget_faults'] = budget.faults(run,laser,path,source)
+            projections = ''.join(p.read_text() for p in paths[:-1])
+            evidence['mutations'] = faults.refusals(run,laser,path,projections,vectors)
             print('Named mutations refused',len(evidence['mutations']['refused']),flush=True)
             evidence['generated'] = driver.driver(run,tree,work,path,'compare')
             print('Generated',evidence['generated']['iterations'],flush=True)

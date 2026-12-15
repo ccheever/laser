@@ -1,5 +1,6 @@
 #[test]
 fn lo_contract() {
+    budget::lo_budget_contract();
     let u = Unit {
         gate: Some(true),
         measured_ms: Some(9),

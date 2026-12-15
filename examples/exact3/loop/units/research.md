@@ -88,3 +88,41 @@ full comparison. Its 44 approved and 13 residual unit sites per target
 were unchanged. The earlier raw timing and broad mutation sweep above
 were collected with the preceding compiler. The joined graph uses the
 same source. The root check executes the group in a disposable copy.
+
+## State for the active budget sweep
+
+The projection sends every unit's optional prepare, check and measured
+or declared prices. Equality compares bytes at their own offsets. An
+absent prepare and an empty prepare are distinct. At initialization a
+stable merge sort groups equal commands. Each input keeps its group's
+interval and its own position in that interval. The merge scratch then
+becomes a segment tree. Each node stores one plus the greatest active
+row index, or zero. A change to a command queries the old winner and
+the two ranges on either side of the edited leaf, then repairs its
+ancestors. Depth tracks nested entries. Only the outer close increases
+coverage. K computes the new price before changing any visible state.
+A checked overflow refuses the edit. The optimized path wraps as Rust
+does. K borrows exactly 1 + 8n initialized u64 cells through the sweep.
+The caller can drop them together. No tree reference escapes the loan.
+
+The pinned Active::apply recorded 24 traces including one duplicate.
+They contain 828 events from a real margin and command-deduplication case
+and a seeded sequence of up to seventeen rows. The comparison checks
+the running sum, first entry while active, depth and accumulated coverage.
+The 23 distinct traces passed native O3, sanitizers, Pilot and Wasm.
+The release cross-check passed 1,000,000 additional events over 10,000
+catalogs. The adapter replaced Active::apply in scratch and reused
+Rust's row iterator over the K state. The three original tests and
+the contract passed. All eleven bypasses failed the contract test.
+Prefix construction, event generation, command diagnostics and final
+ranking remain Rust. Full budget coverage is still open.
+
+A scratch benchmark launcher was edited while Bash was reading it. The
+process printed its samples and then failed with the following output.
+
+```
+check.sh: line 29: unexpected EOF while looking for matching `"'
+```
+
+The stable file passed bash -n. Those samples were discarded and a
+separate run was started with the checked launcher undisturbed.

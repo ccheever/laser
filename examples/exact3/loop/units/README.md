@@ -59,8 +59,41 @@ For a full sweep run the following for each source in order.
 kmutate "$FILE" --root . --run 'bash check.sh fault' --max 500 --jobs 2 --timeout 40
 ```
 
-Scaffolding outside the K port totals 298 Rust lines of capture and
-measurement, 47 adapter lines, 17 contract lines, 387 Python lines,
-54 JavaScript lines and 19 Bash lines. The installer wraps private
+Scaffolding outside the K port totals 610 Rust lines of capture and
+measurement, 107 lines of adapter and budget contract, 18 lines of query
+contract, 514 Python lines, 140 JavaScript lines and 27 Bash lines.
+The 40-line price_data.rs is shared by the adapter and the oracle. It is
+included once in the measurement count. The installer wraps private
 functions in scratch only. Generated ABI declarations and unmodified
 tests are excluded.
+
+
+## Active budget sweep
+
+lo_units_price_start borrows a table of five u64 words per unit. It
+contains an optional prepare byte span, check byte span, a measured flag,
+measured milliseconds and budget milliseconds. Missing prepare uses all
+ones. Other spans pack byte start and count as in the schedule interface.
+The UTF-8 loan need only last through initialization. Use the same price
+rows for all events. The caller lends 1 + 8n initialized state words for n
+units. A short loan reports the required size without changing any bytes.
+Retry initialization on a larger loan. The active sweep owns the state
+until the caller drops it.
+
+lo_units_price_event receives the position, original row index, entering
+flag and checked-arithmetic flag. It updates the chosen price of one
+command group. Status 1 requests a valid index or sufficient state,
+2 rejects an unmatched or backward close and 3 reports sum overflow.
+Each refusal preserves the prior state. On success word 0 gives the
+new total. At 1 + 6i the first three words per row i give the start
+when active, nesting depth and completed coverage. The remaining words
+and tree are private. The caller must pass the initialized state.
+The Rust overlay projects the active rows into the iterator shape that
+the existing report consumes. Rust still constructs path and copy events,
+emits errors, ranks the cases and publishes the final distribution.
+
+Use `bash check.sh price-fault` for the sweep-specific mutation oracle.
+The second timed workload will run complete 512-event batches over 128
+rows and 32 distinct commands. Compare the same checksums after each
+batch. Include initialization, updates and release. Measure projection
+separately. Report requested allocation bytes and a Rust repeat.
