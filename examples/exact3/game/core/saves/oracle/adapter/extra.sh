@@ -19,3 +19,13 @@ for name in argument_routes arguments content_headers default_codec delivery_lay
         "save-check/tests/$name.rs" -o "$out/extra_$name"
     "$out/extra_$name" --test-threads=1
 done
+# Compare all terminal results, including the candidate hash, borrowed
+# report and a refusal that arrives only after identity acceptance.
+stock=()
+while IFS= read -r arg; do stock+=("$arg"); done < "$out/libs"
+rustc --edition 2021 -C overflow-checks=yes "${stock[@]}" "$adapter/../adoption.rs" -o "$out/probe_stock"
+rustc --edition 2021 -C overflow-checks=yes -L "$out" "${libs[@]}" "$adapter/../adoption.rs" -o "$out/probe_integrated"
+"$out/probe_stock" > "$out/probe_stock.tsv"
+"$out/probe_integrated" > "$out/probe_integrated.tsv"
+cmp "$out/probe_stock.tsv" "$adapter/../adoption.tsv"
+cmp "$out/probe_stock.tsv" "$out/probe_integrated.tsv"

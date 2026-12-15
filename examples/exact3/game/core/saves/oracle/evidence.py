@@ -89,6 +89,7 @@ for path in ['inspect','save/resource_work','save_evolution_017','save_loading']
         assert re.search(r'^test (?:\w+::)*'+name+r' \.\.\. ok$', core, re.M),name
     assigned[path+'.rs'] = len(names)
 assert digest('routes.tsv')==digest(integration/'adoption.tsv')
+assert digest(integration/'probe_stock.tsv')==digest(integration/'probe_integrated.tsv')==digest(here/'oracle/adoption.tsv')
 extra_files=re.findall(r'^(\w+)$',(integration/'extra.log').read_text(),re.M)
 extra_files=[f for f in extra_files if (integration/('extra_'+f)).is_file()]
 assert extra_files and len(extra_files)==(integration/'extra.log').read_text().count('test result: ok.')
@@ -101,6 +102,7 @@ evidence['rung3']=dict(commands=['cargo test --offline --locked -p '+p for p in 
                dependent=results((integration/'exact-game-drift.log').read_text()),
                extra_save_check_files=len(extra_files),bypasses_refused=len(bypass),bypass_cases=bypass,
                extra_save_check=results((integration/'extra.log').read_text()),
-               assigned=assigned, adoption_rows=len(lines('routes')),
+               assigned=assigned, registration_and_adoption_rows=len(lines('routes')),
+               candidate_results=len((integration/'probe_integrated.tsv').read_text().splitlines()),
                scope='K adoption requests and partial save and migration paths. Typed game hooks, world construction and publication remain Rust.')
 (here/'evidence.json').write_text(json.dumps(evidence, indent=2)+'\n')
