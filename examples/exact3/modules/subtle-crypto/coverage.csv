@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-modules/subtle-crypto/src/lib.rs,373,src,complete,3,lib.lsrk aes.lsrk kdf.lsrk ed.lsrk bigint.lsrk point.lsrk p256.lsrk rsa.lsrk error.lsrk,All primitives in K. Host supplies entropy and buffers. Variable time research only
+modules/subtle-crypto/src/lib.rs,373,src,partial,3,lib.lsrk aes.lsrk kdf.lsrk ed.lsrk bigint.lsrk point.lsrk p256.lsrk rsa.lsrk error.lsrk,Compact SEC1 verification missing. K slice lengths limited to u32
 modules/subtle-crypto/src/tests.rs,168,test,replayed,3,lib.lsrk aes.lsrk kdf.lsrk ed.lsrk p256.lsrk rsa.lsrk,6 crate and 10 registry tests
