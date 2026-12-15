@@ -28,3 +28,24 @@ pub fn test_ca_seeded_one_edit_number_lexemes_are_refused() -> bool:
 		if not ca_inexact(s: b"0e+", tag: i): return false
 		if not ca_inexact(s: b"+0", tag: i): return false
 	return true
+
+// The second mantissa is halfway above an odd quotient. The fourth
+// is halfway above an even one. The neighbours are one decimal unit away.
+pub fn test_ca_rounding_tie_parity() -> bool:
+	if not ca_expect(s: b"11623350096792203749e-4", tag: 3, expected: 0x4310848cd5729dd1): return false
+	if not ca_expect(s: b"11623350096792203750e-4", tag: 3, expected: 0x4310848cd5729dd2): return false
+	if not ca_expect(s: b"11623350096792203751e-4", tag: 3, expected: 0x4310848cd5729dd2): return false
+	return ca_expect(s: b"11623350096792201250e-4", tag: 3, expected: 0x4310848cd5729dd0)
+
+// Exercise the internal overflow sentinel before the public converter
+// folds all nonfinite bit patterns into the same refusal.
+pub fn test_ca_exponent_saturates_at_infinity() -> bool:
+	let f=ca_format_width(single: false)
+	var a: FixedArray[u32, 120]=fixed_new()
+	a[31]=0x80000000
+	a[30]=2048
+	if ca_exact(edit a:, used: 32, scale: 0, tail: false, f:)!=0x7fe0000000000001: return false
+	var b: FixedArray[u32, 120]=fixed_new()
+	b[32]=1
+	b[30]=4096
+	return ca_exact(edit a: b, used: 33, scale: 0, tail: false, f:)==f.inf
