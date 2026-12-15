@@ -3,6 +3,7 @@ import re
 
 # Select one existing oracle result (or private transition check) per fault.
 seeds = [
+    ("scaled test_ppm", "dst[pos]=src[start+x]", "dst[pos]=0", "ppm 0 "),
     ("line_end", "lines[i]==10", "lines[i]!=10", "test_lx_font_bounds"),
     ("run", "if first:", "if not first:", "test_lx_font_bounds"),
     ("empty", "w<=0", "w<0", "contains 0 1 "),
@@ -26,7 +27,7 @@ seeds = [
     ("opaque", "0xff000000", "0x00000000", "colour 0 "),
     ("faded", "/255", "/254", "colour 4294967295 255 "),
     ("raster test_draw", "colours[3]", "colours[1]", "draw 1 "),
-    ("scaled test_ppm", "if k==0: k=1", "if k==0: k=2", "ppm 0 "),
+    ("scaled_size test_ppm", "if scale==0: return n", "if scale==0: return 2*n", "ppm 0 "),
     ("answer", "if dropped:", "if not dropped:", "test_lx_once"),
     ("pass", "index==63", "index==62", "test_lx_pass_limit"),
     ("strike", "if tag==5:", "if tag==7:", "test_lx_session_requests"),

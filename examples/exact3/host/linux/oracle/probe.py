@@ -6,6 +6,7 @@ import re
 import sys
 
 groups={
+    'frame':('draw inner ppm colour snap contains','frame_bounds'),
     'font':('glyph scale width wrap','font_bounds'),
     'keymap':('key','keymap_bounds'),
     'keys':('bit held chord name','key_bounds'),
@@ -27,10 +28,28 @@ def packed(rows):
             groups[kind].append(word(a[0])+word(a[1])+b''.join(int(v).to_bytes(2,'little') for v in a[2:]))
         elif kind=='wrap': groups[kind].append(word(a[1])+word(a[2])+blob(a[0])+blob(a[3]))
         elif kind=='width': groups[kind].append(word(a[1])+blob(a[0]))
+        elif kind=='contains':
+            groups[kind].append(b''.join(map(word,a[:4]))+bytes([x=='true' for x in a[4:]]))
+        elif kind in ('draw','inner'):
+            groups['draw'].append(word(a[0] if kind=='draw' else 6)+blob('x'+a[-2])+blob('x'+a[-1]))
         elif kind=='remote':
             groups[kind].append(word(a[0])+word(int(a[1])>>32)+word(a[1])+word(len(a)-6)+b''.join(map(word,a[2:])))
         else: raise ValueError(kind)
     bodies={
+        "contains": """    let w=as_i32(lx_test_word(data: t,i: 0))
+    let h=as_i32(lx_test_word(data: t,i: 1))
+    let x=as_i32(lx_test_word(data: t,i: 2))
+    let y=as_i32(lx_test_word(data: t,i: 3))
+    if lx_empty(w:,h:)!=(t[16]==1): return false
+    if lx_contains(l: 1,t: 2,w:,h:,x:,y:)!=(t[17]==1): return false
+    p+=18""",
+        "draw": """    let n=lx_test_word(data: t,i: 1)
+    let args=t.tail(8)
+    let rest=args.tail(n)
+    let m=lx_test_word(data: rest,i: 0)
+    let expect=rest.tail(4)
+    if not lx_test_draw(op: lx_test_word(data: t,i: 0),args: args.take(n),expected: expect.take(m)): return false
+    p+=12+n+m""",
         "glyph": """    let next=t.tail(8)
     if not lx_test_glyph(c: lx_test_word(data: t,i: 0),advance: lx_test_word(data: t,i: 1),expected: next.take(36)): return false
     p+=44""",
@@ -58,8 +77,9 @@ def packed(rows):
     }
     tests=[]
     for kind,values in groups.items():
-        for index in range(0,len(values),48):
-            data=literal('x'+b''.join(values[index:index+48]).hex())
+        count=5 if kind=="draw" else 48
+        for index in range(0,len(values),count):
+            data=literal('x'+b''.join(values[index:index+count]).hex())
             tests.append(f'''
 pub fn test_lx_pack_{kind}_{index}() -> bool:
   facets fuel
@@ -77,8 +97,8 @@ def probe(name):
     rows=[line for line in Path("oracle/vectors.txt").read_text().splitlines()
           if line.split()[0] in kinds.split()]
     assert rows
-    batch=[r for r in rows if r.split()[0] in {"width","wrap","glyph","remote"}]
-    plain=[r for r in rows if r.split()[0] not in {"width","wrap","glyph","remote"}]
+    batch=[r for r in rows if r.split()[0] in {"width","wrap","glyph","remote","contains","draw","inner"}]
+    plain=[r for r in rows if r.split()[0] not in {"width","wrap","glyph","remote","contains","draw","inner"}]
     full=sources()+"\n"+replay("\n".join(plain))+packed(batch)
     # Resolve the dependency closure from the actual joined source. Mutations
     # change a callee or body in the copy, never a precompiled test object.

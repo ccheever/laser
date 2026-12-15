@@ -284,24 +284,51 @@ pub fn lx_scaled_size(n,scale: u32) -> u32:
   if scale==0: return n
   return n*scale
 
+// Public Frames can have a partial last row. The number of pixels
+// follows the supplied storage, independently of the reported height.
+@export_abi
+pub fn lx_scaled_count(n,scale: u32) -> u64:
+  let k=as_u64(lx_scaled_size(n: 1,scale:))
+  if n!=0 and k*k>4294967295/as_u64(n): return 4294967296
+  return as_u64(n)*k*k
+
 @export_abi
 pub fn lx_scaled(src: Slice[u32],w,h,scale: u32, edit dst: Slice[u32]) -> bool:
   facets fuel
-  if not lx_valid(w:,h:,n: src.len): return false
-  var k=scale
-  if k==0: k=1
-  let width=w*k
-  if not lx_valid(w: width,h: h*k,n: dst.len): return false
-  var i: u32=0
-  while i<dst.len:
-    dst[i]=src[(i/width/k)*w+(i%width)/k]
-    i+=1
+  if lx_scaled_count(n: src.len,scale:)!=as_u64(dst.len): return false
+  let k=lx_scaled_size(n: 1,scale:)
+  var start: u32=0
+  var pos: u32=0
+  while start<src.len:
+    var n=w
+    if n==0: n=1
+    if n>src.len-start: n=src.len-start
+    for y in 0..<k:
+      for x in 0..<n:
+        for j in 0..<k:
+          dst[pos]=src[start+x]
+          pos+=1
+    start+=n
   return true
+
+@export_abi
+pub fn lx_frame_bounds(w,h: u32,edit dst: Slice[i32]) -> bool:
+  return lx_put(edit dst:,r: lx_bounds(w:,h:))
+
+// Allocation requests are element counts, including the largest P6
+// header for two decimal u32s. The host only supplies the actual loan.
+@export_abi
+pub fn lx_pixels_needed(w,h: u32) -> u64:
+  return as_u64(w)*as_u64(h)
+
+@export_abi
+pub fn lx_ppm_room(n: u32) -> u64:
+  return 29+3*as_u64(n)
 
 @export_abi
 pub fn lx_ppm(pixels: Slice[u32],w,h: u32,edit dst: Slice[u8]) -> u32:
   facets fuel
-  if dst.len<29 or pixels.len>(dst.len-29)/3: return 0
+  if lx_ppm_room(pixels.len)>as_u64(dst.len): return 0
   dst[0]=80
   dst[1]=54
   dst[2]=10

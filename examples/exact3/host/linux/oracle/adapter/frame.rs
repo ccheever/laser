@@ -109,7 +109,8 @@ pub struct Frame {
 }
 impl Frame {
     pub fn new(width: u32, height: u32, ground: u32) -> Self {
-        let mut pixels = vec![0; (width * height) as usize];
+        let mut pixels =
+            vec![0; u32::try_from(k::lx_pixels_needed(width, height).unwrap()).unwrap() as usize];
         assert!(k::lx_new(&mut pixels, width, height, ground).unwrap());
         Self {
             width,
@@ -118,12 +119,9 @@ impl Frame {
         }
     }
     pub fn bounds(&self) -> Rect {
-        Rect {
-            x: 0,
-            y: 0,
-            w: self.width as i32,
-            h: self.height as i32,
-        }
+        let mut rect = [0; 4];
+        assert!(k::lx_frame_bounds(self.width, self.height, &mut rect).unwrap());
+        Rect::unpack(&rect)
     }
     pub fn pixel(&self, x: i32, y: i32) -> Option<u32> {
         let p = k::lx_pixel(&self.pixels, self.width, self.height, x, y).unwrap();
@@ -177,7 +175,11 @@ impl Frame {
     pub fn scaled(&self, scale: u32) -> Self {
         let width = k::lx_scaled_size(self.width, scale).unwrap();
         let height = k::lx_scaled_size(self.height, scale).unwrap();
-        let mut pixels = vec![0; (width * height) as usize];
+        let mut pixels = vec![
+            0;
+            u32::try_from(k::lx_scaled_count(self.pixels.len().try_into().unwrap(), scale).unwrap())
+                .unwrap() as usize
+        ];
         assert!(k::lx_scaled(&self.pixels, self.width, self.height, scale, &mut pixels).unwrap());
         Self {
             width,
@@ -186,7 +188,8 @@ impl Frame {
         }
     }
     pub fn ppm(&self) -> Vec<u8> {
-        let mut dst = vec![0; 29 + 3 * self.pixels.len()];
+        let mut dst =
+            vec![0; k::lx_ppm_room(self.pixels.len().try_into().unwrap()).unwrap() as usize];
         let n = k::lx_ppm(&self.pixels, self.width, self.height, &mut dst).unwrap();
         assert!(n > 0);
         dst.truncate(n as usize);
