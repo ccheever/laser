@@ -190,7 +190,18 @@ def suite(focus=None):
         body+="\treturn true\n"
     return body
 
-edits={"M1_open_opacity":("tag==0 or tag==8 or (tag>=13","tag==0 or (tag>=13"),
+edits={"A1_initial":(' or word.eq_at(start,b"initial")',''),
+       "A2_mount_end":("bindings[low]<nodes[base+1]","bindings[low]<=nodes[base+1]"),
+       "A3_pivot_order":("(point*factor)*size","(point*size)*factor"),
+       "A4_shadow_pair":("data.len-pos<5: return CP_PAINT_MISSING","data.len-pos<4: return CP_PAINT_MISSING"),
+       "A5_translate_mask":("if (mask&4)!=0: n+=16","if (mask&4)!=0: n+=12"),
+       "A6_hash_wrap":("*%0x7feb352d","*0x7feb352d"),
+       "A7_warning_width":("for i in 0..<10:\n\t\tdecimal[i]","for i in 0..<9:\n\t\tdecimal[i]"),
+       "A10_percent_cap":("return 0x7f7fffff","return 0x7f800000"),
+       "A11_sift_limit":("while i<n/2:","while i+1<n/2:"),
+       "A12_ordinal_order":("return rows[a+1]<rows[b+1]","return rows[b+1]<rows[a+1]"),
+       "A13_placeholder_dark":("return ops[at+2]==ops[other+2]","return true"),
+       "M1_open_opacity":("tag==0 or tag==8 or (tag>=13","tag==0 or (tag>=13"),
        "M3_anim_infinite":("data[props+12]>1","data[props+12]>2"),
        "M4_percent_swap":("y=cp_paint_percent(extent: height, bits: x)\n\t\tx=cp_paint_percent(extent: width, bits: x)","y=cp_paint_percent(extent: width, bits: x)\n\t\tx=cp_paint_percent(extent: height, bits: x)"),
        "M5_clear_x":("if tag<=1: x=0","if tag==0: x=0"),
