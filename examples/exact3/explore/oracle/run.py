@@ -63,13 +63,13 @@ def main():
     evidence['cargo']=run('cargo','--version',cwd=rust).strip()
     evidence['release_lto']=os.environ['CARGO_PROFILE_RELEASE_LTO']
     assert evidence['rustc'].split()[1] in (rust/'rust-toolchain.toml').read_text()
-    log=run('cargo','build','--offline','--locked','--release','--lib','--message-format=json','-p',crate,'-p','exact-model',cwd=rust)
+    log=run('cargo','build','--offline','--locked','--release','--lib','--message-format=json','-p',crate,cwd=rust)
     for line in log.splitlines():
         if not line.startswith('{'): continue
         item=json.loads(line)
         if item['reason']=='compiler-artifact':
             for path in item['filenames']:
-                if path.endswith('.rlib'):
+                if path.endswith(('.rlib','.dylib','.so')):
                     rlibs[item['target']['name']]=Path(path)
     print(evidence['rustc'],name,flush=True)
     if sys.argv[1:]==['bench']:
