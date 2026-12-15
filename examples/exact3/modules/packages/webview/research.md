@@ -107,27 +107,27 @@ mismatch. The survey prompted new checks for empty frames, truncated
 records after a valid pair, output just short of a record header,
 malformed UTF-8, CSS spaces, bracket suffixes and diagnostic buffers.
 
-## Optimized sample
+## Initial integrated sample
 
 On compiler 378c10b84, 100,000 four-decision batches took a median
 27,657,795 ns in Rust and 180,292,545 ns in K (6.52 times as long).
 Median peak process RSS was 2,359,296 and 2,342,912 bytes respectively.
-See oracle/baseline.json for seven raw pairs. The earlier run used
+See oracle/pre-audit-baseline.json for those pairs. The earlier run used
 dc92ac9bd. The shared host varied between runs. Each arm checks 200,000
 admissions and 200,000 refusals, with UTF-8 validation and ABI crossing
 on K and Rust error construction on Rust. RSS covers the whole process.
 This workload says little about the cost of large live session images,
 filesystem work or retained projections.
 
-## Integration evidence
+## Evidence before the audit rerun
 
-The final harness includes malformed caller state, committed URL
+The initial integrated harness included malformed caller state, committed URL
 retention, refusal and retry, queue cancellation after a grant, release
 on destruction, source probes and generated Swift, Kotlin and TypeScript
 inputs. The reference catches Rust panics for invalid viewport caps and
 scalar durable state on deletion. K returns a status before publication
-and the compatibility adapter reproduces the panic. Missing partitions
-on an object now inserts the null field in canonical key order.
+and the compatibility adapter reproduces the panic. When the partitions key is absent, deletion inserts the null field
+in canonical key order.
 
 On Linux with rustc 1.100.1, 478 Rust answers matched and 11 private
 tests passed on native O3, native sanitizer with forced checks, Pilot
@@ -150,3 +150,58 @@ remaining comparisons and oracle/survey.json for per-file counts.
 This sample uses a native development build, separate from the
 88 targeted three-arm checks. The survey totals combine the per-file
 runs, with reruns after fixes. They do not establish exhaustive coverage.
+
+## Audit rerun
+
+The first check after merging the coordinator and reading compiler
+Update 2 had 489 tests per build. No WebView entry was present in
+SILENT-FINDINGS. Arithmetic already used typed factors. The minimum
+viewport, zero and minimum clamped height are now typed constants too.
+The CLI returned "unknown subcommand `--version`". With the pinned
+checkout the evidence now obtains the compiler revision from git
+rev-parse at the actual executable and hashes the executable itself.
+
+A git archive of 465094e47 ran the full check, K-only check with
+RUST_TREE unset and benchmark under Linux x86-64. SHA-256 comparison
+covered all 43 archived files in the crate. No file changed. The K
+source hash and both proof and differential results matched between
+the two checks. The tests used the same compiler and Rust toolchain as
+the prior integrated sample. Apple Silicon was unavailable. The macOS
+timer branch and upstream Swift probes remain untested on this host.
+
+The Rust harness had never called set_zoom or delegate_permission.
+It now exercises each permission, boundary zooms, stale handles and
+an out-of-range view ID. Rust exposes the result but hides the fields.
+Private K tests inspect the stored words. The first diagnostic probe
+returned GrantDenied for webview.partition.attach at admission. Granting
+the door both required capabilities and passing empty execution grants
+let the same probe check the intended administration denial at runtime.
+All 33 direct WebView bindings returned in the instrumented adapter run.
+The additional CSS export runs internally from wv_style. Both Cargo
+suites use the original generated bindings with tracing removed.
+
+K checks the reserved framing sentinel before the adapter allocates
+output storage. The signed Android result cannot carry an origin length
+with the sign bit set. K refuses that case before packing. Checked
+conversions replace narrowing in the harness and adapter. The new tests
+cover exhausted view counts, exhausted ephemeral serials, invalid input
+after destruction and competing errors for grants, identifiers, iframe
+settings, event delivery and reducer state. One early private test failed
+with "[LSR0010] mixing operator precedence classes requires explicit
+parentheses". Comparing the packed value to its tag boundary fixed the
+expression. The scalar length probes exercise limits without exhausting
+memory. They give no evidence of successful multi-gigabyte allocations.
+
+All 513 Rust answers matched on each build and through the adapter.
+Together with 14 private tests that gives 527 passes per Laser build
+and on Wasm. All 98 named mutations failed. Lean approved 632 sites and
+retained 323 on each target. The Cargo results remained 12 and 41 passed,
+with 23 ignored in registry. The two ignored Swift probes are still
+excluded by the Linux target.
+
+The first portable timing trial using wait4 inherited a 24,510,464-byte
+launcher peak on both arms. That trial is excluded. Using the system
+time executable from PATH, the final seven pairs in oracle/baseline.json
+gave a Rust median of 37,006,663 ns and K median of 120,455,856 ns
+(3.25 times as long). Median peak process RSS was 2,330,624 bytes Rust
+and 2,363,392 bytes K. The host was shared with other builds.
