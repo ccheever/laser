@@ -12,15 +12,19 @@ import tempfile
 
 from audit import audit, joined, helper_source
 s = Path(os.environ["TMPDIR"]).resolve()
+# Keep scratch paths consistent with the physical paths returned for open files.
+os.environ["TMPDIR"] = str(s)
 rust = Path(os.environ.get("RUST_TREE",".")).resolve()
 laser = os.environ["LASER"]
 os.environ["CARGO_MANIFEST_DIR"] = str(rust / "fs")
 os.environ["K_BINDINGS"] = str(s / "efs.rs")
 report = {"host": platform.platform(), "entry": "./check.sh",
-          "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-          "compiler_pin": sp.check_output(["git", "-C", Path(laser).resolve().parent,
-                                            "rev-parse", "HEAD"], text=True).strip(),
+          "rust_pin": os.environ["EXACT3_PIN"],
+          "compiler_pin": os.environ.get("LASER_PIN") or os.environ["K_PIN"],
           "compiler_command": 'git -C "$(dirname "$(realpath "$LASER")")" rev-parse HEAD'}
+compiler_head = sp.check_output(["git", "-C", Path(laser).resolve().parent,
+                                 "rev-parse", "HEAD"], text=True).strip()
+assert report["compiler_pin"] == compiler_head, "compiler checkout and advertised pin differ"
 steps = {key: {"commands": []} for key in ["baseline", "rung1", "rung2", "wasm", "integration"]}
 report.update(steps)
 phase = steps["baseline"]
@@ -32,6 +36,7 @@ def run(*args, reject=False, **kw):
         cmd=cmd.replace(str(root),token)
     if "RUST_SYSROOT" in report:
         cmd=cmd.replace(report["RUST_SYSROOT"],"$RUST_SYSROOT")
+    cmd = cmd.replace(str(Path(os.environ["CARGO_TARGET_DIR"]).resolve()), "$CARGO_TARGET_DIR")
     phase["commands"].append(cmd)
     p = sp.run(args, text=True, capture_output=True, **kw)
     if bool(p.returncode) != reject or (reject and not p.stdout.startswith("{")):
@@ -81,6 +86,10 @@ def private_vectors():
 
 
 def integrate():
+    if platform.system() != "Linux":
+        phase["skipped"] = "Linux host adapter requires procfs and Linux syscalls"
+        print(phase["skipped"], flush=True)
+        return
     # Keep Rust value layouts and names, excluding all reference functions.
     specs = {"lib":"FsError", "fs":"ResultLimits FsOp FsResult Stat FsContext",
              "documents":"DocumentAccess DocumentErrorKind DocumentError",
@@ -196,7 +205,7 @@ def check():
         if line.startswith("{"):
             row = json.loads(line)
             for path in row.get("filenames", []):
-                if path.endswith((".rlib",".so")):
+                if path.endswith((".rlib",".so",".dylib")):
                     libs[row["target"]["name"]] = path
                     link = s/"deps"/Path(path).name
                     if not link.exists():
@@ -268,6 +277,10 @@ def check():
     with ThreadPoolExecutor(max_workers=2) as pool:
         phase["refused"] = list(pool.map(mutate,rows))
     print("Mutations refused",len(phase["refused"]),flush=True)
+    run("python3", "-B", "oracle/sweep.py", "all")
+    results = Path(os.environ["CARGO_TARGET_DIR"]) / "fs-sweep" / "summary.json"
+    phase["kmutate"] = json.loads(results.read_text())
+    print("kmutate", phase["kmutate"], flush=True)
     for target, key in [("native64","rung1"), ("wasm32","wasm")]:
         phase = steps[key]
         proof = json.loads(run(laser,"verify",s/"efs.lsrk","--target="+target,"--lean","--json"))

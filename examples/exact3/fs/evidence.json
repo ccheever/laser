@@ -2,9 +2,11 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "entry": "./check.sh",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_command": "git -C \"$(dirname \"$(realpath \"$LASER\")\")\" rev-parse HEAD",
   "baseline": {
     "commands": [
+      "rustc --version",
       "cargo test --offline --locked --release -p exact-fs --message-format=json"
     ],
     "passed": 7
@@ -27,8 +29,8 @@
       "rustc --edition=2021 -O ./oracle/private.rs -Ldependency=$TMPDIR/deps --extern exact_grants=$CARGO_TARGET_DIR/release/build/exact-grants/5d05ed88cc438915/out/libexact_grants-5d05ed88cc438915.rlib --extern tempfile=$CARGO_TARGET_DIR/release/build/tempfile/2ad627456e0395e7/out/libtempfile-2ad627456e0395e7.rlib --extern libc=$CARGO_TARGET_DIR/release/build/libc/c1c6729465d976ec/out/liblibc-c1c6729465d976ec.rlib --extern sha2=$CARGO_TARGET_DIR/release/build/sha2/8b9561639e0dfe9e/out/libsha2-8b9561639e0dfe9e.rlib --extern getrandom=$CARGO_TARGET_DIR/release/build/getrandom/1b2c92d33ed21fd6/out/libgetrandom-1b2c92d33ed21fd6.rlib --extern serde_json=$CARGO_TARGET_DIR/release/build/serde_json/74e86bc5c6beee97/out/libserde_json-74e86bc5c6beee97.rlib -o $TMPDIR/private_stock",
       "$TMPDIR/private_stock",
       "$LASER test $TMPDIR/replay.lsrk --json",
-      "$LASER test $TMPDIR/mutant1.lsrk --json",
       "$LASER test $TMPDIR/mutant0.lsrk --json",
+      "$LASER test $TMPDIR/mutant1.lsrk --json",
       "$LASER test $TMPDIR/mutant2.lsrk --json",
       "$LASER test $TMPDIR/mutant3.lsrk --json",
       "$LASER test $TMPDIR/mutant4.lsrk --json",
@@ -119,13 +121,14 @@
       "$LASER test $TMPDIR/mutant89.lsrk --json",
       "$LASER test $TMPDIR/mutant90.lsrk --json",
       "$LASER test $TMPDIR/mutant91.lsrk --json",
-      "$LASER test $TMPDIR/mutant92.lsrk --json"
+      "$LASER test $TMPDIR/mutant92.lsrk --json",
+      "python3 -B oracle/sweep.py all"
     ],
     "observed_calls": 27,
     "private_module_vectors": 27,
-    "vectors": 529,
+    "vectors": 536,
     "audit": {
-      "symbols": 803,
+      "symbols": 829,
       "max_local_array_bytes": 4096,
       "unresolved": 0,
       "duplicates": 0
@@ -135,7 +138,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 536,
+    "passed": 562,
     "refused": [
       "operation mask",
       "second operand",
@@ -230,7 +233,69 @@
       "read failure",
       "directory collision",
       "document atomic"
-    ]
+    ],
+    "kmutate": {
+      "app_fs.lsrk": {
+        "seeded": 40,
+        "failed_tests": 39,
+        "invalid": 0,
+        "survived": 1
+      },
+      "app_fs_create.lsrk": {
+        "seeded": 40,
+        "failed_tests": 40,
+        "invalid": 0,
+        "survived": 0
+      },
+      "app_fs_publish.lsrk": {
+        "seeded": 40,
+        "failed_tests": 40,
+        "invalid": 0,
+        "survived": 0
+      },
+      "app_fs_unix.lsrk": {
+        "seeded": 40,
+        "failed_tests": 40,
+        "invalid": 0,
+        "survived": 0
+      },
+      "documents.lsrk": {
+        "seeded": 40,
+        "failed_tests": 39,
+        "invalid": 0,
+        "survived": 1
+      },
+      "fs.lsrk": {
+        "seeded": 40,
+        "failed_tests": 40,
+        "invalid": 0,
+        "survived": 0
+      },
+      "fs_more.lsrk": {
+        "seeded": 40,
+        "failed_tests": 39,
+        "invalid": 0,
+        "survived": 1
+      },
+      "fs_roots.lsrk": {
+        "seeded": 40,
+        "failed_tests": 38,
+        "invalid": 0,
+        "survived": 2
+      },
+      "lib.lsrk": {
+        "seeded": 40,
+        "failed_tests": 40,
+        "invalid": 0,
+        "survived": 0
+      },
+      "windows_path.lsrk": {
+        "seeded": 40,
+        "failed_tests": 38,
+        "invalid": 2,
+        "survived": 0
+      }
+    }
   },
   "wasm": {
     "commands": [
@@ -241,7 +306,7 @@
     ],
     "approved": 1463,
     "residual": 694,
-    "passed": 536
+    "passed": 562
   },
   "integration": {
     "commands": [
@@ -282,7 +347,7 @@
       "passed": 1
     },
     "windows_path_unit": 3,
-    "matched_vectors": 475,
+    "matched_vectors": 482,
     "extra_observations": 58,
     "private_creates": 9
   },
@@ -292,5 +357,6 @@
     "max_local_array_bytes": 4096,
     "unresolved": 0,
     "duplicates": 0
-  }
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }

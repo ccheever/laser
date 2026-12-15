@@ -375,3 +375,115 @@ required 950000 operations per sample, Rust_ns K_ns RSS_KiB
 636836 8134263 2368
 632730 8211339 2368
 ```
+
+## Compiler update 2
+
+[observed] After fast-forwarding to e1c90be60 the silent findings file
+contained no exact-fs entries. The environment's K_PIN still named
+dc92ac9b. The executable's Git checkout reported 378c10b8. The driver
+now reads that checkout's HEAD and the actual rustc version. The command
+`laser --version` printed `error: unknown subcommand \`--version\``.
+The joined no-Rust build passed with a nonexistent RUST_TREE. The
+static scan found no suspect calls, duplicated definitions, eq_at,
+f32 arithmetic or signed i64 slices. The 4,096-byte maximum for
+local arrays remains well below the configured 1 MiB Wasm stack.
+
+[observed] The 13 vendored files match the source snapshot at e1ddc7ec
+byte for byte. The later upstream international-host changes in grants
+are outside this toolchain and mutation rerun. The adapter receives
+typed grants from the Rust API. Base snapshot 003 still offers one-shot
+hashing and integer-key sorting. The local streaming digest and the
+permutation of variable-length directory entries still need separate
+algorithms.
+
+[observed] The first Pilot preparation attempted git archive relative
+to target/release and printed `fatal: pathspec 'Cargo.toml' did not
+match any files`. Using the compiler repository root fixed that.
+Pointing rustc at a presumed release/deps directory then gave
+`error[E0463]: can't find crate for laser_pilot`. Changing LTO made
+no difference. Cargo supplied the three named rlibs directly under
+release. Linking against that output with the original profile ran
+all 536 original cases. No compiler file was changed.
+
+[observed] The first sweep at seed 1 tried 40 changes in each of the
+ten implementation files. It returned 145 survivors, 253 failed tests
+and two syntactically invalid mutants. The latter changed the exclusive
+range token in windows_path.lsrk at lines 9 and 55. The compiler printed
+`expected exclusive upper bound '..<'`. The sweep preserves the distinction
+between a failing test and an invalid mutant. The original cases took
+the old paths correctly but left many other outcomes unobserved.
+
+[observed] Added Rust-derived comparisons for 255 non-ASCII UTF-16
+units, normalized dot components and precedence when controls occur
+after valid or invalid names. Added private probes for malformed loans,
+invalid state tags, parent traversal boundaries, quota restoration,
+signed numeric limits, callback order and short buffers. In particular,
+a changed digest flag could publish intermediate hex yet still pass
+the final digest equality. An assertion now checks the output loan
+immediately after the non-final chunk. Checking the removal return
+code alone also missed a change to the depth after a malformed pop.
+The regression checks both the status and the retained header.
+
+[observed] The second sweep left eight survivors. Three still changed
+behavior. Added regressions for a completion on a terminal transfer,
+a removal frame exactly one past capacity and early digest publication.
+The remaining five conditional changes are explained per site in
+mutation-survivors.tsv. The cursor argument for efs_parts applies to
+supported paths whose length leaves a representable one-past offset.
+
+[observed] After the fast-forward to 57ddbe47c, K_PIN and LASER_PIN both
+reported 378c10b8 and matched the compiler checkout. The first full run
+stopped after `Three arms 562` while the build directory was relocated.
+The clean rebuild reached oracle/policy.rs line 286 and failed with
+
+```
+called `Result::unwrap()` on an `Err` value: StripPrefixError(())
+```
+
+The lease path used the physical directory while tempfile used a
+symlink spelling. Resolve TMPDIR before handing it to the subprocesses.
+The original comparison now runs unchanged. All four regenerated
+vector files match their checked-in contents byte for byte.
+
+[observed] The final sweep tested the same multiset of 400
+(file, line, old text, new text, source) entries as the first.
+Of the 145 initial survivors, 140 now fail a test. No new fault
+survived. The Pilot driver classified 393 test failures, two
+ill-formed ranges and five survivors. Each rejected change produced
+a matching test or parser diagnostic. All 93 focused mutations
+separately produced a failing test under the three-arm runner.
+The main replay contains 536 harvested vectors and 26 private
+K tests. None of the added probes changes an implementation.
+
+[observed] Both the original library and the K adapter passed all seven tests
+with rustc 1.100.1. Six are functional. The source contract also
+passed a separate replay after ten K-directed reads populated seven
+byte-checked fixtures. The Linux adapter matched 482 vectors, 58
+additional observations and nine private creates. The three portable
+Windows path tests passed. Cargo's reverse tree contained only
+exact-fs. No dependent test ran.
+
+All 562 cases passed on native O3, ASan/UBSan, Pilot and Node Wasm32.
+They include 482 general vectors, 27 observed calls, 18 fallback
+cases, nine private create cases and 26 private K tests. On both
+native64 and Wasm32 Lean approved 1,463 sites and retained 694 runtime
+checks. The host was Linux x86-64. macOS and NT I/O were untested.
+
+[observed] The median time for 950,000 operation masks over nine alternating
+pairs was 611,258 ns for Rust and 8,268,442 ns for K. K took 13.53
+times as long. The shared process peaked at 2,328 KiB. Each K call
+crosses the ABI. These results do not measure file throughput or
+isolate each library's memory use.
+
+```
+required 950000 operations per sample, Rust_ns K_ns RSS_KiB
+598648 8115442 2328
+597907 8327541 2328
+611258 9080471 2328
+616506 8181973 2328
+559089 8278928 2328
+622595 8165198 2328
+612619 8169083 2328
+589054 8323044 2328
+612970 8268442 2328
+```

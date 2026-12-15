@@ -46,9 +46,14 @@ Run `./check.sh` here with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR
 and CARGO_TARGET_DIR set. RUST_TREE points to the pinned Exact3 tree
 and defaults to `../../../../rust`. The lane environment supplies the
 tools and caches. The full command uses Cargo offline and locked, Lean,
-rustc, its installed wasm32 compiler builtins and Node. All build output
-is placed under the configured target and cache directories. The runner
-regenerates the differential vectors and evidence.json.
+rustc 1.100.1, its installed wasm32 compiler builtins, Node and kmutate.
+The environment also supplies EXACT3_PIN and LASER_PIN (or K_PIN).
+LASER points to the built executable inside its Git checkout. The runner
+checks HEAD against the compiler pin and records the output of
+`rustc --version` in RUST_TREE. On other hosts it records the Linux
+adapter step as skipped. The RSS benchmark needs Linux procfs.
+Build output stays under the configured target and cache directories.
+The full run regenerates vectors, oracle/kmutate.tsv and evidence.json.
 
 * `./check.sh k` audits the join and builds the native library with Lean.
   This mode works with the Rust tree absent.
@@ -58,6 +63,27 @@ regenerates the differential vectors and evidence.json.
   and replaces the evidence file.
 * `./check.sh bench` prints nine paired operation-mask samples and shared
   process peak RSS.
+
+## Mutation checks
+
+The full command first replays the joined library and all cases with
+laser test. It checks the hand-selected mutations with the same three
+arms. The additional sweep uses the unmodified syntax, IR and Pilot
+libraries from the running compiler's commit. The runner extracts that
+commit under CARGO_TARGET_DIR and builds those libraries offline. The
+small Rust driver evaluates the zero-argument K tests with the same
+five-million-step allowance per case as laser test. It stops on the
+first false value or trap. It evaluates no Rust filesystem code.
+
+Run `python3 -B oracle/sweep.py all` for just the sweep. To investigate
+one file with the same toolchain, run `python3 -B oracle/sweep.py prepare`,
+then `kmutate fs.lsrk --root . --run 'python3 -B oracle/sweep.py'`.
+In a lane, setting FS_ENV to the lane environment file lets the sweep
+source it inside each command. Every copy joins its own source,
+oracle/trace.lsrk, oracle/edges.lsrk and the four checked-in vector files.
+The seed is 1 with 40 faults per implementation. The full command checks
+the observed survivor list against mutation-survivors.tsv, including
+multiplicity. It counts rejected syntax separately from failed tests.
 
 ## Delivered boundary
 
@@ -97,10 +123,11 @@ at the pin. The seven unchanged crate tests alone cannot establish rung 3.
 
 The local port has 1,851 K lines plus 2,310 vendored lines. Only the
 integer API of base 002 number.lsrk enters the join. Scaffolding is
-excluded. The oracle has 1,902 Rust lines outside adapter/ and 2,800
-inside, including 97 checked-in declaration lines. It also has 258 K
-trace lines, 336 Python lines, 11 JavaScript lines, 10 shell lines,
-93 mutation rows and 2,611 generated vector lines. The six-line host
-probe in repro/ is separate. Generated bindings stay in scratch.
+excluded. The oracle has 1,939 Rust lines outside adapter/ and 2,800
+inside, including 97 checked-in declaration lines. It also has 519 K
+trace and boundary test lines, 464 Python lines, 11 JavaScript lines,
+10 shell lines, 93 focused mutation rows, 400 sweep rows and 2,644
+generated vector lines. The six-line host probe in repro/ is separate.
+Generated bindings stay in scratch.
 Coverage totals count the original Rust rows using the brief's line
 numbers. They measure file coverage, with no production parity claim.
