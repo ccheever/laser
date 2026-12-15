@@ -10,7 +10,7 @@ def motion_source(source,body,entries):
     # Select full declarations from the same unchanged motion snapshot as wire.
     files=['types','foundation/word','foundation/easing','foundation/math','foundation/velocity','springs/spring','paint/property',
            'transitions/transition','transitions/parse','animation/animation','animation/animation_parse']
-    text=source(['vendor/kernel/schema/vocabulary']+['vendor/base/snapshot/007/libm/'+p for p in ('single','trig','elementary','binary','fused','roots','logarithm','power')]+['vendor/motion/'+p for p in files])
+    text=source(['vendor/kernel/schema/vocabulary','vendor/kernel/schema/build/rows','vendor/kernel/schema/metrics','vendor/kernel/schema/build/scale']+['vendor/base/snapshot/007/libm/'+p for p in ('single','trig','elementary','binary','fused','roots','logarithm','power')]+['vendor/motion/'+p for p in files])
     marker='\n// Imported motion declarations.\n'
     text=focus(text+marker,marker,entries)
     seen=set(m[1] for m in decl.finditer(body))

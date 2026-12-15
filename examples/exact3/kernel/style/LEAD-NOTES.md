@@ -234,3 +234,11 @@ ks_style_op_set and ks_style_tree_apply, then expose roots with
 ks_style_tree_root in bake/mod.rs and bake/tree.rs. Keep the
 existing ks_tree_apply per-operation behavior in style_tree.rs.
 The caller requesting atomic batches publishes only on success.
+
+### lengths and contract/lower
+
+Import ks_scale_column, ks_scale_lookup, ks_scale_evaluate and
+ks_scale_all from the scale entry of shared/vendor.py. Use these
+for the column loop and first failure in collection.rs and scale.rs.
+In style/scale.rs call the evaluator after applying custom overrides.
+Keep custom substitution and environment-dependent units separate.

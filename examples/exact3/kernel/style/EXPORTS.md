@@ -152,3 +152,31 @@ ks_style_tree_error renders the matching kernel error. Status
 malformed storage or input, and 14 requests more actions.
 ks_style_tree_find returns a one-based slot or zero. A valid
 root has bit 32 set above its full u32 ID. Zero means absent.
+
+### Column order and scale::evaluate for contract/lower
+
+Vendor entry `scale` from [scale.lsrk](shared/linked/scale.lsrk).
+The [example](shared/oracle/scale_tests.lsrk) imports KsScaleResult,
+ks_scale_column, ks_scale_lookup, ks_scale_evaluate and ks_scale_all.
+This request covers 1,121 lines. Exact schema owns Column and the
+scale cell data. This API indexes scale::COLUMNS in order from zero
+through four, for ios, mac, neutral, material and terminal. These
+indices differ from the schema metric column numbers.
+
+ks_scale_column writes the column name and returns its required
+length, zero for unknown. ks_scale_lookup takes a name, index and
+nonempty f64 buffer. Result 0 means px, 1 means cells, 2 means
+full and u32::MAX means no entry. ks_scale_evaluate takes a length
+expression and a column. ks_scale_all takes the same expression
+and five output u32s. It writes raw f32 bits in order and stops
+before changing the failing slot. KsScaleResult holds four u32s
+in order, status, column, byte offset at and result bits. A full
+success returns column 5. Status 1 rejects UTF-8 or an invalid
+column, 2 rejects syntax or dimensions, 3 reports nesting or term
+limits, 4 reports saturation and 5 reports short output.
+
+The folding input is a math function, including calc products,
+min, max and clamp. Absolute lengths, cells and the schema base
+names are supported. A standalone base name goes through lookup.
+This reader does not resolve arbitrary CSS variables, relative
+fonts, container or environmental units.

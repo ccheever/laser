@@ -57,7 +57,7 @@ StyleProps::set_resolved	callback	kernel/style/src/generated.rs,kernel/style/src
 relative::unit_px	callback	kernel/style/src/style/relative.rs,kernel/style/src/style_tree.rs	2047	open
 metrics::override	callback	kernel/style/src/style/metrics.rs,kernel/style/src/style/roles.rs	1920	open
 roles::REPORTED	map	kernel/style/src/style/metrics.rs,kernel/style/src/style/roles.rs	1920	open
-scale::evaluate	callback	contract/lower/src/collection.rs,contract/lower/src/scale.rs,kernel/style/src/style/scale.rs	1917	open
+scale::evaluate	callback	contract/lower/src/collection.rs,contract/lower/src/scale.rs,kernel/style/src/style/scale.rs	1917	published
 calc::environment_lookup	callback	kernel/style/src/style/calc/mod.rs,kernel/style/src/style/calc/substitute.rs,kernel/style/src/style/env.rs	1856	open
 exact_color::Wide	payload	kernel/style/src/gradient.rs,kernel/style/src/style/border.rs,kernel/style/src/style/wide.rs	1741	open
 roles::RolesScope	storage	kernel/style/src/style/roles.rs,kernel/style/src/style/roles/session.rs	1701	open
