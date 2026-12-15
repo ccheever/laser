@@ -136,3 +136,36 @@ fn audit_alpha() -> bool:
 	if rgba.at(0)!=9: return false
 	a.inv=0.0
 	return not idp_triangle(a:, b:, c:, width: 1, height: 1, pixel: 9, mask:, alpha: b"\x07", edit depth: z.as_mut_slice(), edit rgba: rgba.as_mut_slice())
+
+fn audit_frame_lengths() -> bool:
+	let spec=IdpTargetSpec(width: 1, height: 1, texture: 3, view: 4, readback: 5)
+	var frame: FixedArray[u8, 32]=fixed_new()
+	var dst: FixedArray[u8, 170]=fixed_new()
+	var small: FixedArray[u8, 169]=fixed_new()
+	if idp_build_id_readback_frame(spec:, frame: frame.as_slice(), payload: 0, edit dst: dst.as_mut_slice())!=170: return false
+	if idp_build_id_readback_frame(spec:, frame: frame.as_slice(), payload: 0, edit dst: small.as_mut_slice())!=0: return false
+	if idp_build_id_readback_frame(spec:, frame: frame.as_slice(), payload: 1, edit dst: dst.as_mut_slice())!=0: return false
+	frame[8]=1
+	if idp_build_id_readback_frame(spec:, frame: frame.as_slice(), payload: 0, edit dst: dst.as_mut_slice())!=0: return false
+	var words: FixedArray[u32, 24]=fixed_new()
+	var bad: FixedArray[u32, 17]=fixed_new()
+	return idp_uniform(matrix: bad.as_slice(), id: 1, cutoff: 0, edit dst: words.as_mut_slice())==0
+
+fn audit_frame_commands() -> bool:
+	var ops: FixedArray[u8, 18]=fixed_new()
+	var exact: FixedArray[u8, 19]=fixed_new()
+	var handles: FixedArray[u32, 11]=fixed_new()
+	var short: FixedArray[u32, 10]=fixed_new()
+	let no=idp_frame_begin(base: 1, baked: true, supplied: true, edit ops: ops.as_mut_slice(), edit handles: short.as_mut_slice())
+	if no.status!=2: return false
+	let s=idp_frame_begin(base: 1, baked: true, supplied: true, edit ops: ops.as_mut_slice(), edit handles: handles.as_mut_slice())
+	let d=idp_draw(first: 12, vertices: 3, indices: 3, masked: false)
+	let empty=idp_draw(first: 12, vertices: 0, indices: 0, masked: false)
+	if idp_prepare(state: s, d: empty, mask_bytes: 0, edit ops: ops.as_mut_slice()).commands!=12: return false
+	if idp_prepare(state: no, d:, mask_bytes: 0, edit ops: ops.as_mut_slice()).commands!=0: return false
+	if idp_prepare(state: s, d:, mask_bytes: 0, edit ops: ops.as_mut_slice()).status!=2: return false
+	let r=idp_prepare(state: s, d:, mask_bytes: 0, edit ops: exact.as_mut_slice())
+	if r.commands!=19 or r.status!=0: return false
+	if idp_finish(state: no, edit ops: ops.as_mut_slice()).commands!=0: return false
+	if idp_finish(state: r, edit ops: exact.as_mut_slice()).status!=2: return false
+	return idp_finish(state: s, edit ops: ops.as_mut_slice()).commands==18
