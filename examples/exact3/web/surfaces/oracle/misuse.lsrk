@@ -179,3 +179,24 @@ pub fn test_web_surfaces_update_capacity() -> bool:
 	if not web_surfaces_insert(edit heap: heap.as_mut_slice(), edit table: table.as_mut_slice(), edit draft:, path: b"a", data: b"x"): return false
 	if not web_surfaces_update(edit heap: heap.as_mut_slice(), edit table: table.as_mut_slice(), edit draft:, slot: 0, data: b"yz"): return false
 	return draft.used==4 and draft.count==1 and table[2]==2 and table[3]==2 and heap.as_slice().eq_at(2,b"yz")
+
+pub fn test_web_surfaces_entity_digit_edges() -> bool:
+	if web_surfaces_entity(b"#x/")!=0xffffffff: return false
+	if web_surfaces_entity(b"#x0")!=0: return false
+	if web_surfaces_entity(b"#x9")!=9: return false
+	if web_surfaces_entity(b"#x:")!=0xffffffff: return false
+	if web_surfaces_entity(b"#x@")!=0xffffffff: return false
+	if web_surfaces_entity(b"#xA")!=10 or web_surfaces_entity(b"#xF")!=15: return false
+	if web_surfaces_entity(b"#xG")!=0xffffffff: return false
+	if web_surfaces_entity(b"#xa")!=10 or web_surfaces_entity(b"#xf")!=15: return false
+	return web_surfaces_entity(b"#xg")==0xffffffff
+
+pub fn test_web_surfaces_existing_class_capacity() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,19]=fixed_new()
+	for cap in 0..<19:
+		var n: u32=0
+		if web_surfaces_class(tag: b"<p class='a'>", id: 0, edit dst: dst.as_mut_slice().take_mut(cap), edit n:): return false
+	var pos: u32=0
+	if not web_surfaces_class(tag: b"<p class='a'>", id: 0, edit dst: dst.as_mut_slice(), edit n: pos): return false
+	return pos==19 and dst.as_slice().eq_at(0,b"<p class='x3s-0 a'>")
