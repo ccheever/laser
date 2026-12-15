@@ -38,10 +38,17 @@ def compare(code,rows,directory):
         out=ctype(result)()
         fn=getattr(library,'laser_p2_'+name)
         decl=re.search('laser_p2_'+name+r'\((.*)\);',header)[1].split(',')
-        values=[pack(t) for k,t in params]
+        def value(k,t):
+            if k.startswith('edit '):
+                n=next(inputs)
+                return Slice((c.c_uint32*n)(),n)
+            return pack(t)
+        values=[value(k,t) for k,t in params]
         assert len(decl)==len(values)+1 and not list(inputs)
         status=fn(*[c.byref(v) if '*' in d else v for v,d in zip(values,decl)],c.byref(out))
         actual=list(unpack(result,out if result in types else out.value))
+        if name=='schedule':
+            actual=[actual]+[values[k].ptr[:len(expected)] for k,expected in zip([6,11,12],want[1:])]
         if status or actual!=want:
             print(i,name,status,args,want,actual)
             failures+=1

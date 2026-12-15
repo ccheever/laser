@@ -8,6 +8,7 @@ laser=os.environ['LASER']
 e=dict(rust=os.environ['EXACT3_PIN'],laser=os.environ['K_PIN'],host=platform.platform(),commands=[])
 def run(*args,cwd=s,negative=False,env=None):
     cmd=shlex.join(list(map(str,args)))
+    if args[0]=='rustc' and '--test' in args:args=(*args,'--error-format=short')
     p=subprocess.run(args,cwd=cwd,capture_output=True,text=True,env=env)
     if args[0]=="cargo" and args[1]=="test":(s/(args[6]+".err")).write_text(p.stderr)
     for path,token in [(laser,'$LASER'),(str(s),'$S'),(os.environ['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR'),(str(game),'$RUST_TREE/game'),(str(root),'$PWD')]:
@@ -15,6 +16,7 @@ def run(*args,cwd=s,negative=False,env=None):
     e['commands'].append([cmd,p.returncode])
     if negative and p.returncode and not p.stdout:print(p.stderr[-1600:])
     if p.returncode and not negative:
+        (s/'error.log').write_text(p.stderr)
         print(cmd,p.stdout[-1800:],p.stderr[-1800:])
         raise SystemExit(p.returncode)
     return p.stdout
@@ -35,7 +37,7 @@ def rust():
             flags+=['--extern',f'{name}={path}']
     return flags
 
-def harvest():
+def harvest(plan=False):
     tests=game/'physics/2d/tests'
     squares=re.findall(r'points\(&\[(.*?)\]\)',(tests/'topology.rs').read_text(),re.S)
     huge=re.findall(r'Vec2::new\((.*?), (.*?)\)',(tests/'durable_save.rs').read_text().split('let huge_poly =')[1].split('];')[0])
@@ -56,6 +58,9 @@ def harvest():
     add(src/"ccd.rs",search(src))
     add(src/"solver/lanes.rs",Path("oracle/lanes.rs").read_text())
     add(src/'solver.rs',Path("oracle/solver.rs").read_text())
+    if plan:
+        add(src/'solver.rs',Path('oracle/schedule.rs').read_text())
+        path.write_text(path.read_text().replace('solver::probe_limits();','solver::probe_limits();solver::probe_schedule();'))
     for name in ['geometry','broadphase']:
         add(src/(name+'.rs'),Path('oracle/'+name+'.rs').read_text())
     (s/'square.rs').write_text('['+squares[0]+']')
@@ -100,13 +105,9 @@ def faults(code,rows):
     assert r.get('passed')==len(seeds),r
     return dict(rejected=len(seeds),seeds=seeds)
 def main():
-    code=join()
+    mode=sys.argv[1] if len(sys.argv)>1 else 'all'
+    code=join(contacts=mode!='integrate',plan=mode not in ('integrate','contacts'))
     path=Path('oracle/vectors.jsonl')
-    if sys.argv[1:]==['contacts']:
-        from contact_tests import exercise
-        assert (s/'p2.lsrk').read_text()==code
-        (s/'contact_tests.json').write_text(json.dumps(exercise(run),indent=2))
-        return
     if sys.argv[1:]==['audit']:
         from audit import compare
         (s/'p2.lsrk').write_text(code)
@@ -129,11 +130,11 @@ def main():
         return
     if sys.argv[1:]==['test-adapter']:
         from overlay import integration
-        assert (s/'p2.lsrk').read_text()==code
+        assert (s/'p2.lsrk').read_text() in [code,join(),join(False)]
         integration(run)
         return
     if sys.argv[1:]==['harvest']:
-        Path('oracle/extra.tmp').write_text(harvest())
+        Path('oracle/extra.tmp').write_text(harvest(True))
         return
     e['rustc']=run('rustc','--version').strip()
     (s/'p2.lsrk').write_text(code)
@@ -145,12 +146,19 @@ def main():
     run(laser,'build','p2.lsrk','--release','--lean','--emit-abi','abi')
     bindings()
     if sys.argv[1:]==['build']:return
-    if sys.argv[1:]==["integrate"]:
+    if mode=='contacts':
+        from contact_tests import exercise
+        results=exercise(run)
+        if not results['counts'] or results['counts'][1]: raise SystemExit(1)
+        return
+    if mode=='integrate':
         from overlay import integration
-        print(integration(run))
+        result=integration(run)
+        if any(not result[key]['counts'] or result[key]['counts'][1] for key in ['physics-2d','wharf']):
+            raise SystemExit(1)
         return
     if sys.argv[1:]==['bench']:return bench()
-    text=harvest()
+    text=harvest(True)
     assert text==path.read_text(),'Rust oracle changed'
     e['vectors_sha256']=hashlib.sha256(text.encode()).hexdigest()
     rows=list(map(json.loads,text.splitlines()))
@@ -165,6 +173,17 @@ def main():
     e['wasm_passed']=len(rows)
     (s/'differential.json').write_text(json.dumps(e,indent=2))
     e['mutations']=faults(code,rows)
-    print(e['native64'],len(rows),'vectors',e['mutations'])
+    print(e['native64'],len(rows),'vectors',e['mutations']['rejected'],'faults rejected',flush=True)
     Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')
+    if mode=='all':
+        from results import report
+        subprocess.run([root/'oracle/sample.sh'],check=True)
+        stock=s/'stock.log'
+        with stock.open('w') as stream:
+            subprocess.run(['cargo','test','--offline','--locked','--no-fail-fast','-p','exact-game-physics-2d',
+                '-p','exact-game-wharf','--','--test-threads=2'],cwd=game,stdout=stream,stderr=subprocess.STDOUT)
+        for job in ['integrate','contacts']:
+            folder=s/job
+            subprocess.run([root/'check.sh',job],env=dict(os.environ,P2_SCRATCH=str(folder)))
+        report(e,stock,s/'integrate',s/'contacts',s/'samples')
 if __name__=='__main__':main()

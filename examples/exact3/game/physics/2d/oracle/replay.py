@@ -20,6 +20,10 @@ def suite(code,vectors):
     for name,args,expected in vectors:
         lines=[]
         args=iter(args)
+        changes={}
+        if name=='schedule':
+            expected,roots,sequence,groups=expected
+            changes={'edit roots':roots,'edit sequence':sequence,'edit groups':groups}
         want=iter(expected)
         def literal(t):
             if t in types:
@@ -42,9 +46,20 @@ def suite(code,vectors):
                 if t in ('f32','f64'):path=f'{t}_to_bits({path})'
                 lines.append(f'if {path}!={n}: return false')
         params,result=api[name]
-        call=', '.join(f'{label}: {literal(t)}' for label,t in params)
+        def param(label,t):
+            if label.startswith('edit '):
+                n=next(args)
+                var=label.split()[1]
+                lines.append(f'var {var}: FixedArray[u32, {max(1,n)}]=fixed_new()')
+                return f'{label}: {var}.as_mut_slice().take_mut({n})'
+            return f'{label}: {literal(t)}'
+        call=', '.join(param(label,t) for label,t in params)
         lines.append(f'let r=p2_{name}({call})')
         compare(result,'r')
+        for key,words in changes.items():
+            var=key.split()[1]
+            for i,word in enumerate(words):
+                lines.append(f'if {var}[{i}]!={word}: return false')
         assert not list(args) and not list(want),name
         lines.append('return true')
         cases.append(f'pub fn test_p2_{len(cases)}() -> bool:\n\tfacets fuel\n\t'+'\n\t'.join(lines))

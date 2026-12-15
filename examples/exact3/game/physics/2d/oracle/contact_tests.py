@@ -14,7 +14,7 @@ def exercise(run):
     contacts(src)
     flags=['rustc','--edition=2021','--crate-name=exact_game_physics_2d','--test',
            '-Copt-level=1','-Cdebug-assertions=yes','-Coverflow-checks=yes']
-    for path in sorted({p.parent for p in root.rglob('*.rlib')}):
+    for path in sorted({p.parent for pattern in ['*.rlib','*.so','*.rmeta'] for p in root.rglob(pattern)}):
         flags+=['-L','dependency='+str(path)]
     for name in ['collide','core','math','spatial','data','replay','physics_core','physics_sources']:
         key='exact_game_'+name
@@ -22,7 +22,11 @@ def exercise(run):
         flags+=['--extern',key+'='+str(lib)]
     flags+=['--extern','p2_bridge=libp2_bridge.rlib']
     run(*flags,src/'lib.rs','-o','contact_tests',env=dict(os.environ,CARGO_PKG_NAME='exact-game-physics-2d',CARGO_MANIFEST_DIR=str(src.parent)))
-    out=run(s/'contact_tests','--include-ignored','--test-threads=2','geometry_corpus::','relax::','closed_form::',negative=True)
-    (s/'contact_tests.log').write_text(out)
+    filters=['--include-ignored','--test-threads=2','geometry_corpus::','relaxation_tests::','closed_form::','solver::lanes::tests::']
+    stock,=[p for p in root.rglob('exact_game_physics_2d-*') if p.is_file() and os.access(p,os.X_OK)]
+    reference=run(stock,*filters,negative=True)
+    (s/'contact_reference.log').write_text(reference)
+    out=run(s/'contact_tests',*filters,negative=True)
+    (s/'contact_expanded.log').write_text(out)
     print(out[-750:])
     return counts(out)

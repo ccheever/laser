@@ -1,20 +1,20 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/physics/2d/examples/physics_planar.rs,60,example,untouched,0,,Rust
-game/physics/2d/src/assembly.rs,113,src,partial,1,assembly.lsrk types.lsrk,Ordered moment reduction and compound inverse mass. Rust traverses and sorts the hierarchy.
-game/physics/2d/src/authored.rs,210,src,partial,1,authored.lsrk types.lsrk,"Mass validation scaling and density recovery, velocity, prescription. Rust owns world access and authoring."
+game/physics/2d/src/assembly.rs,113,src,partial,2,assembly.lsrk types.lsrk,Ordered moment reduction and compound inverse mass. Rust traverses and sorts the hierarchy.
+game/physics/2d/src/authored.rs,210,src,partial,2,authored.lsrk types.lsrk,"Mass validation scaling and density recovery, velocity, prescription. Rust owns world access and authoring."
 game/physics/2d/src/body.rs,175,src,partial,2,body.lsrk types.lsrk,Planar validation sync motion flags acceleration and drift. Rust reads world rows and computes targets.
 game/physics/2d/src/broadphase.rs,934,src,partial,2,broadphase.lsrk types.lsrk,Bounds prediction and layer filtering. Rust retains proxies grid and edit tracking.
-game/physics/2d/src/ccd.rs,778,src,partial,1,ccd.lsrk types.lsrk,Carrier velocity and displacement. Rust still visits candidates and handles events.
-game/physics/2d/src/ccd/search.rs,601,src,partial,1,ccd/search.lsrk types.lsrk,"Turning bracket and gap, clearance and advance decisions. Rust samples poses and selects events."
-game/physics/2d/src/commit.rs,280,src,partial,1,commit.lsrk types.lsrk,Contact transitions and admission counts. Rust still publishes and tracks observations.
-game/physics/2d/src/geometry.rs,836,src,partial,2,geometry.lsrk hull.lsrk sweep.lsrk types.lsrk,"Validation moments parts placement closest point. Support, patches, sweep and obstacle clipping at rung 1. Rust owns tables, separation queries and source construction."
+game/physics/2d/src/ccd.rs,778,src,partial,2,ccd.lsrk types.lsrk,Carrier velocity and displacement. Rust still visits candidates and handles events.
+game/physics/2d/src/ccd/search.rs,601,src,partial,2,ccd/search.lsrk types.lsrk,"Turning bracket and gap, clearance and advance decisions. Rust samples poses and selects events."
+game/physics/2d/src/commit.rs,280,src,partial,2,commit.lsrk types.lsrk,Contact transitions and admission counts. Rust still publishes and tracks observations.
+game/physics/2d/src/geometry.rs,836,src,partial,2,geometry.lsrk hull.lsrk sweep.lsrk types.lsrk,"Validation moments parts placement closest point. Support, patches, sweep and obstacle clipping. Rust owns tables, separation queries and source construction."
 game/physics/2d/src/lib.rs,247,src,partial,2,lib.lsrk types.lsrk,Vector rotation and cross product. Rust owns capability registration and reports.
 game/physics/2d/src/query_shapes.rs,70,src,partial,2,query_shapes.lsrk types.lsrk,Binary64 vertex placement only. Rust owns queries and geometry collection.
-game/physics/2d/src/solver.rs,1088,src,partial,2,solver.lsrk types.lsrk,Rolling resistance and wide scratch size. Rust owns solver ordering iteration and scratch.
-game/physics/2d/src/solver/lanes.rs,1032,src,partial,1,solver/lanes.lsrk types.lsrk,Active lane kernel. Rust fills and scatters packs and controls scheduling.
+game/physics/2d/src/solver.rs,1088,src,partial,2,solver.lsrk solver/plan/schedule.lsrk types.lsrk,"Resistance and wide charge. Island joining, row permutation and batch grouping verified on native ABI. Rust retains the live schedule, substeps and scratch."
+game/physics/2d/src/solver/lanes.rs,1032,src,partial,2,solver/lanes.lsrk types.lsrk,Active lane kernel. Rust fills and scatters packs and controls scheduling.
 game/physics/2d/src/solver/row.rs,465,src,partial,2,solver/row.lsrk types.lsrk,Scalar row arithmetic including contact and joint refresh solve warm capture bounce. Rust stores rows and selects active endpoints.
-game/physics/2d/src/source_geometry.rs,194,src,partial,1,source_geometry.lsrk types.lsrk,Feature ordinals and witness reduction. Rust owns producer windows and obstacle sampling.
-game/physics/2d/src/step.rs,961,src,partial,1,step.lsrk types.lsrk,"Pair activation, anchor placement, impulse transfer and scratch charging. Rust drives the step."
+game/physics/2d/src/source_geometry.rs,194,src,partial,2,source_geometry.lsrk types.lsrk,Feature ordinals and witness reduction. Rust owns producer windows and obstacle sampling.
+game/physics/2d/src/step.rs,961,src,partial,2,step.lsrk types.lsrk,"Pair activation, anchor placement, impulse transfer and scratch charging. Rust drives the step."
 game/physics/2d/tests/architecture/native.rs,16,test,untouched,0,,Rust
 game/physics/2d/tests/architecture/packs.rs,72,test,untouched,0,,Rust
 game/physics/2d/tests/architecture/scene.rs,134,test,untouched,0,,Rust

@@ -107,4 +107,21 @@ pub(super) fn probe_hulls(){
             }
         }
     }
+    // A closed disc against the first endpoint. Place each of the three
+    // directions of the corner cone exactly on the f32 tolerance.
+    let edge=[p(-1.,0.),p(1.,0.)];
+    for (delta,ghost) in [
+        (p(-0.5,-1e-6),V::Y),
+        (p(-0.5,0.),p(-2e-6,1.)),
+        (p(-0.5,0.),p(2e-6,1.)),
+        (p(-0.5,0.000001),-V::Y),
+    ]{
+        let a=Hull{ghosts:Some([edge[0]+ghost,V::X*2.]),..hull(6,&edge)};
+        let disc=[edge[0]+delta];
+        let b=hull(0,&disc);
+        let params=[hull_words(&a),hull_words(&b),words!(V::Y)].concat();
+        let params=params.iter().map(u64::to_string).collect::<Vec<_>>().join(",");
+        let answer=obstacle(&a,&b,V::Y,0,false);
+        println!(r#"["obstacle",[{:?},{:?},{params},false,false],{:?}]"#,bits(&edge),bits(&disc),patch_words(answer));
+    }
 }

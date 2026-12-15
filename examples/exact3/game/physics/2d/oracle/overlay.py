@@ -9,7 +9,7 @@ def copy_source(name):
     base=ws/'physics/2d'
     if base.exists():shutil.rmtree(base)
     shutil.copytree(game/'physics/2d',base)
-    for dep in ('core','sources'):
+    for dep in ('core','sources','scripts'):
         dst=base.parent/dep
         if not dst.exists():dst.symlink_to(game/'physics'/dep,target_is_directory=True)
     return base/'src'

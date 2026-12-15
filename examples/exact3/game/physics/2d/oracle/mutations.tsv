@@ -75,3 +75,10 @@ if front.gap==zero	if front.gap!=zero	patch	108 109 110
 result.bounded=true	result.bounded=false	sweep_patch	2 6
 if p.count>0: p.first	if p.count==0: p.first	obstacle	0 4 7 8 11 16 20 24 25 26 27
 if clipped.count>0	if clipped.count==0	obstacle	24 25 26 27 30 34
+if x<y: roots[y]=x	if x>y: roots[y]=x	schedule	16 19
+if open.count==4:	if open.count==3:	schedule	34
+if rows[id*12+9]!=0	if rows[id*12+9]==0	schedule	16
+span<=4096	span<=1	schedule	16 25
+plan.charge=used	plan.charge=0	schedule	16
+if forced or rolls	if forced or not rolls	schedule	16
+if open.count==1: groups	if open.count==2: groups	schedule	16
