@@ -6,7 +6,7 @@ fn low(a:u64,b:u64)->u64 {
     (e.index as u64)<<32|e.generation as u64
 }
 fn main(){
-    fixtures::run();script_digest();placement();bench();
+    fixtures::run();script_digest();placement();bench();raw_args();
     let mut seed=17u64;
     for (a,b) in [(0,1<<32),(2<<32,0),(1,0),(7,7),(u64::MAX,1<<32)]
         .into_iter().chain((0..16).map(|_|{seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1);(seed,seed.rotate_left(43))})) {
@@ -124,5 +124,13 @@ fn bench(){
     for i in [0u32,6,7,252,253,63999] {
         let (x,y,z)=((i%253) as f32-126.5,0.5+(i%7) as f32*0.02,(i/253) as f32-126.5);
         println!("kin_bench_vector(i: {i}, x: {}, y: {}, z: {}, median_hi: {})",x.to_bits(),y.to_bits(),z.to_bits(),samples[15].to_bits()>>32);
+    }
+}
+
+fn raw_args(){
+    use exact_game_core::data::refusal::Argument;
+    for bits in [0x7f800001,0xffc34567,0x80000000,0x7fc00000] {
+        let Argument::Float(stored)=Argument::from(f32::from_bits(bits)) else{unreachable!()};
+        println!("kin_raw_case(bits: {bits}, stored: {stored})");
     }
 }

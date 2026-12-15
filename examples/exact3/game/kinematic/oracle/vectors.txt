@@ -52,6 +52,10 @@ kin_bench_vector(i: 7, x: 3270443008, y: 1056964608, z: 3271360512, median_hi: 1
 kin_bench_vector(i: 252, x: 1123745792, y: 1056964608, z: 3271360512, median_hi: 1090750464)
 kin_bench_vector(i: 253, x: 3271360512, y: 1057300152, z: 3271229440, median_hi: 1090750464)
 kin_bench_vector(i: 63999, x: 1122566144, y: 1058642330, z: 1123745792, median_hi: 1090750464)
+kin_raw_case(bits: 2139095041, stored: 2139095041)
+kin_raw_case(bits: 4290987367, stored: 4290987367)
+kin_raw_case(bits: 2147483648, stored: 2147483648)
+kin_raw_case(bits: 2143289344, stored: 2143289344)
 kin_pair_of(a: 0, b: 4294967296)==0
 kin_pair_of(a: 8589934592, b: 0)==0
 kin_pair_of(a: 1, b: 0)==0

@@ -16,7 +16,9 @@ fn issue(code:u32,a:u64,b:u64,c:k::KinCharacter,motion:k::GMV3)->!{
     let mut args=[0;12];
     let delivery=cfg!(any(exact_delivery_refusals,exact_kinematic_delivery_refusals,
         all(target_arch="wasm32",not(debug_assertions))));
-    let r=k::kin_reason(code,a,b,&c,motion,delivery&&cfg!(exact_kinematic_seed_refusal),&mut args).unwrap();
+    let raw=[c.radius,c.height,c.slope,c.step,c.snap,c.skin,c.plane.x,c.plane.y,c.plane.z,
+        motion.x,motion.y,motion.z].map(f32::to_bits);
+    let r=k::kin_reason(code,a,b,&raw,c.touches,c.planar!=0,delivery&&cfg!(exact_kinematic_seed_refusal),&mut args).unwrap();
     if delivery {
         use exact_game_core::data::refusal::{raise_refusal,Argument,Refusal};
         let arguments=(0..r.count as usize).map(|i|{

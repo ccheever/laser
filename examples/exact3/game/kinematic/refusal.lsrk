@@ -19,9 +19,9 @@ pub fn kin_refusal(c: KinCharacter, motion: GMV3, present, parent, transform: bo
 // including signed zero and NaN payloads. A nested plane occupies the
 // tenth argument. Its own zero or three arguments follow in the loan.
 @export_abi
-pub fn kin_reason(code: u32, a, b: u64, c: KinCharacter, motion: GMV3, seed: bool, edit args: Slice[u64]) -> KinReason:
+pub fn kin_reason(code: u32, a, b: u64, raw: Slice[u32], touches: u32, planar, seed: bool, edit args: Slice[u64]) -> KinReason:
 	var r=KinReason(code:, count: 2, float_mask: 0, fragment: 0, nested: 0)
-	if seed or args.len<12 or code<320 or code>325:
+	if seed or raw.len<12 or args.len<12 or code<320 or code>325:
 		r.count=0
 		return r
 	args[0]=a
@@ -29,26 +29,26 @@ pub fn kin_reason(code: u32, a, b: u64, c: KinCharacter, motion: GMV3, seed: boo
 	if code==322:
 		r.count=5
 		r.float_mask=28
-		args[2]=as_u64(f32_to_bits(motion.x))
-		args[3]=as_u64(f32_to_bits(motion.y))
-		args[4]=as_u64(f32_to_bits(motion.z))
+		args[2]=as_u64(raw.at(9))
+		args[3]=as_u64(raw.at(10))
+		args[4]=as_u64(raw.at(11))
 	if code==320:
 		r.count=10
 		r.float_mask=252
-		args[2]=as_u64(f32_to_bits(c.radius))
-		args[3]=as_u64(f32_to_bits(c.height))
-		args[4]=as_u64(f32_to_bits(c.slope))
-		args[5]=as_u64(f32_to_bits(c.step))
-		args[6]=as_u64(f32_to_bits(c.snap))
-		args[7]=as_u64(f32_to_bits(c.skin))
-		args[8]=as_u64(c.touches)
+		args[2]=as_u64(raw.at(0))
+		args[3]=as_u64(raw.at(1))
+		args[4]=as_u64(raw.at(2))
+		args[5]=as_u64(raw.at(3))
+		args[6]=as_u64(raw.at(4))
+		args[7]=as_u64(raw.at(5))
+		args[8]=as_u64(touches)
 		r.fragment=326
-		if c.planar!=0:
+		if planar:
 			r.fragment=327
 			r.nested=3
-			args[9]=as_u64(f32_to_bits(c.plane.x))
-			args[10]=as_u64(f32_to_bits(c.plane.y))
-			args[11]=as_u64(f32_to_bits(c.plane.z))
+			args[9]=as_u64(raw.at(6))
+			args[10]=as_u64(raw.at(7))
+			args[11]=as_u64(raw.at(8))
 	return r
 
 @export_abi

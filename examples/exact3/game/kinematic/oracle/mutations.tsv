@@ -18,5 +18,6 @@ return done.argument	return done.argument^1
 order.at(15)	order.at(14)
 i%253	i%252
 r.fragment=327	r.fragment=326
-args[8]=as_u64(c.touches)	args[8]=0
+args[8]=as_u64(touches)	args[8]=0
 48+code-320	48+code-319
+args[2]=as_u64(raw.at(9))	args[2]=as_u64(raw.at(10))

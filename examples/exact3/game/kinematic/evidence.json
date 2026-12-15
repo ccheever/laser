@@ -141,6 +141,10 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
       "command": "python3 oracle/adapter/run.py",
       "exit": 0
     }
@@ -152,23 +156,23 @@
     "largest_fixed_locals_bytes": 1920,
     "wasm_stack_bytes": 1048576
   },
-  "source_sha256": "8ef77bf62800ecea99f28e539507d317a1272bf4dc518c56fe9f9c60c1fe34ed",
+  "source_sha256": "47ae06eb6cf4dd053532065e76a508c613d85e17cdb90d23f7f437c710960322",
   "native64": {
-    "lean_approved_sites": 886,
-    "lean_total_sites": 1320,
+    "lean_approved_sites": 898,
+    "lean_total_sites": 1332,
     "lean_certify_ok": true,
     "residual": 434
   },
   "wasm32": {
-    "lean_approved_sites": 886,
-    "lean_total_sites": 1320,
+    "lean_approved_sites": 898,
+    "lean_total_sites": 1332,
     "lean_certify_ok": true,
     "residual": 434
   },
   "reference_passed": 116,
-  "vectors": 75,
+  "vectors": 79,
   "replay_audit": {
-    "declarations": 451,
+    "declarations": 456,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 1920,
@@ -179,8 +183,8 @@
     "native-asan-ubsan",
     "pilot"
   ],
-  "three_arm_passed": 75,
-  "wasm_passed": 75,
+  "three_arm_passed": 79,
+  "wasm_passed": 79,
   "mutations": [
     [
       "a<b",
@@ -283,7 +287,7 @@
       2
     ],
     [
-      "args[8]=as_u64(c.touches)",
+      "args[8]=as_u64(touches)",
       "args[8]=0",
       10
     ],
@@ -291,6 +295,11 @@
       "48+code-320",
       "48+code-319",
       14
+    ],
+    [
+      "args[2]=as_u64(raw.at(9))",
+      "args[2]=as_u64(raw.at(10))",
+      5
     ]
   ],
   "integration": {
