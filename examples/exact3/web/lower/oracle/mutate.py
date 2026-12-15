@@ -6,6 +6,8 @@ from stage import stage_k
 
 def groups(name):
     src=name+'.lsrk'
+    if name=='witness_plan':
+        return groups('web_decode')+['vendor/base/006/pull.lsrk','vendor/base/006/json.lsrk','lowering.lsrk']+groups('witness_build')+[src]
     if name=='web_decode': return ['vendor/base/006/text.lsrk','vendor/plan/types.lsrk','vendor/plan/reader.lsrk','vendor/plan/code/layout.lsrk','vendor/plan/code/decode.lsrk',src]
     if name=='expr_helpers': return ['expr_calls.lsrk','vendor/plan/code/bytecode.lsrk',src]
     if name=='expr_calls': return ['expr_helpers.lsrk','vendor/plan/code/bytecode.lsrk',src]
@@ -30,6 +32,7 @@ def sweep(work, target):
         'expr_calls': ['map'],
         'expr_finite': ['facts'],
         'web_decode': ['decode_bytes'],
+        'witness_plan': ['plan_records'],
         'lowering': ['body'],
         'lower_print': ['body'],
         'lower_stage': ['stage_branch'],

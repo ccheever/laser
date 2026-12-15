@@ -279,15 +279,15 @@ pub fn web_lower_refusal(op, arg: u32, bits: u64, scalar: bool) -> i64:
 // Each instruction carries pc, opcode, operand and literal bits (or UTF-8
 // length). The root precedes derive ranges. Slots contain one scalar flag
 // per plan slot. The returned prefix is private until the body succeeds.
-fn web_lower_run(code: Slice[u64], root: u32, derives: Slice[u32], slots: Slice[u8], args: u32, routed, checked: bool, edit dst: Slice[u64]) -> i64:
+fn web_lower_run(code: Slice[u64], start, root: u32, derives: Slice[u32], slots: Slice[u8], args: u32, routed, checked: bool, edit dst: Slice[u64]) -> i64:
 	facets fuel
-	if code.len%4!=0 or derives.len%2!=0 or root>code.len/4: return -3
+	if code.len%4!=0 or derives.len%2!=0 or start>root or root>code.len/4: return -3
 	var nodes: Arena[WebLowerNode]=arena_new(0)
 	var calls: Arena[WebLowerFrame]=arena_new(0)
 	var choices: Arena[WebLowerFrame]=arena_new(0)
 	var joins: Arena[WebLowerFrame]=arena_new(0)
 	if not nodes.push(web_lower_blank()): return -1
-	var frame=web_lower_frame(start: 0, end: root, depth: 0)
+	var frame=web_lower_frame(start:, end: root, depth: 0)
 	var used: u32=0
 	while true:
 		if frame.start>=frame.end:
@@ -484,9 +484,9 @@ fn web_lower_run(code: Slice[u64], root: u32, derives: Slice[u32], slots: Slice[
 @export_abi
 pub fn web_lower(code: Slice[u64], root: u32, derives: Slice[u32], slots: Slice[u8], routed: bool, edit dst: Slice[u64]) -> i64:
 	facets fuel
-	return web_lower_run(code:, root:, derives:, slots:, args: 0, routed:, checked: false, edit dst:)
+	return web_lower_run(code:, start: 0, root:, derives:, slots:, args: 0, routed:, checked: false, edit dst:)
 
 @export_abi
 pub fn web_lower_parameters(code: Slice[u64], root: u32, derives: Slice[u32], slots: Slice[u8], args: u32, routed: bool, edit dst: Slice[u64]) -> i64:
 	facets fuel
-	return web_lower_run(code:, root:, derives:, slots:, args:, routed:, checked: not routed, edit dst:)
+	return web_lower_run(code:, start: 0, root:, derives:, slots:, args:, routed:, checked: not routed, edit dst:)

@@ -38,3 +38,14 @@ pub fn test_web_lower_alt_items() -> bool:
 	if web_lower_item_js(item: b"r", text: b"123", spans: spans.as_slice().take(6), bounded: true, edit dst: dst.as_mut_slice().take_mut(s.len-1))!=-1: return false
 	if web_lower_item_js(item: b"r", text: b"123", spans: spans.as_slice(), bounded: true, edit dst: dst.as_mut_slice())!=-4: return false
 	return web_lower_item_js(item: b"r", text: b"123", spans: spans.as_slice().take(2), bounded: false, edit dst: dst.as_mut_slice())==1
+
+pub fn test_web_lower_alt_invalid() -> bool:
+	facets fuel
+	var spans: FixedArray[u32,4]=fixed_new()
+	var result: FixedArray[u32,6]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	if web_lower_concat(text: b"", left: spans.as_slice().take(0), right: spans.as_slice(), edit dst: dst.as_mut_slice(), edit spans: result.as_mut_slice())!=-3: return false
+	if web_lower_item_js(item: b"r", text: b"", spans: spans.as_slice().take(0), bounded: false, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_lower_item_js(item: b"r", text: b"", spans: spans.as_slice().take(3), bounded: false, edit dst: dst.as_mut_slice())!=-3: return false
+	spans[0]=1
+	return web_lower_item_js(item: b"r", text: b"", spans: spans.as_slice(), bounded: false, edit dst: dst.as_mut_slice())==-1

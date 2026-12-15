@@ -24,6 +24,7 @@ def seed(work,stage,run,laser,tests):
         ('finite_visit','if dimension and direction==0:', 'if false:', ['visit_']),
         ('web_decode','raw=as_u64(lengths[as_u32(arg)])', 'raw=arg', ['decode_bytes']),
         ('alternative_values','b"==="', 'b"=="', ['alt_']),
+        ('witness_plan','let action=i>=derives', 'let action=i>derives', ['plan_records']),
     ]
     from mutate import groups
     stage['refused']=[]
@@ -34,12 +35,15 @@ def seed(work,stage,run,laser,tests):
         paths=groups(name)
         p=stage_k(folder,paths)
         src=p.read_text()
-        assert good in src,good
+        body=Path(name+'.lsrk').read_text().expandtabs(2)
+        impl='\n'.join(line for line in body.splitlines() if not line.startswith('from '))
+        assert good in impl and impl in src,good
+        mutated=src.replace(impl,impl.replace(good,bad,1),1)
         selected=[prefix+x for x in tests.split(prefix)[1:] if any(x.startswith(label) for label in labels)]
         assert selected
         if 'body' in labels:
             selected.insert(0,Path('oracle/body_test.lsrk').read_text())
-        p.write_text(src.replace(good,bad,1)+'\n'+'\n'.join(selected).expandtabs(2))
+        p.write_text(mutated+'\n'+'\n'.join(selected).expandtabs(2))
         result=json.loads(run(laser,'test',p,'--json',reject=True))
         assert not result['ok'] and result['failed']>0
         stage['refused'].append(dict(file=name,original=good,fault=bad,failed=result['failed']))

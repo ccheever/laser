@@ -1,0 +1,64 @@
+// Candidates are (name offset, name length, code offset, code length,
+// parameter count), with derives preceding actions. Keep one instruction
+// tape for all bodies. The scratch index holds string sizes, body ranges
+// and candidate spans. The private store extends the original byte store
+// with the formatted JS. A refusal publishes neither the tape nor the draft.
+fn web_lower_plan_decode(text: Slice[u8], strings, candidates: Slice[u32], edit code: Slice[u64], edit scratch: Slice[u32]) -> i64:
+	facets fuel
+	let count=candidates.len/5
+	let sizes=strings.len/2
+	if sizes>scratch.len or count>(scratch.len-sizes)/8: return -1
+	for i in 0..<sizes:
+		let off=strings[i*2]
+		let n=strings[i*2+1]
+		if not web_lower_span_ok(store: text, start: off, count: n): return -3
+		if base_validate(text.tail(off).take(n))!=as_u64(n): return -2
+		scratch[i]=n
+	var used: u32=0
+	for i in 0..<count:
+		let off=candidates[i*5+2]
+		let n=candidates[i*5+3]
+		if not web_lower_span_ok(store: text, start: off, count: n): return -3
+		let length=web_lower_decode(data: text.tail(off).take(n), lengths: scratch.take(sizes), edit code: code.tail_mut(used*4))
+		if length== -1: return -1
+		let d=sizes+2*i
+		scratch[d]=used
+		if length<0:
+			// A reversed range propagates the refusal to any referring derive.
+			scratch[d]=1
+			scratch[d+1]=0
+		else:
+			used+=as_u32(length)
+			scratch[d+1]=used
+	return as_i64(used)
+
+@export_abi
+pub fn web_lower_plan_witness(artifact, recipe, text: Slice[u8], strings, candidates: Slice[u32], derives: u32, slots: Slice[u8], routed: bool, edit code: Slice[u64], edit graph: Slice[u64], edit scratch: Slice[u32], edit store: Slice[u8], edit dst: Slice[u8], edit index: Slice[u32]) -> i64:
+	facets fuel
+	let count=candidates.len/5
+	if candidates.len%5!=0 or strings.len%2!=0 or derives>count: return -3
+	let used=web_lower_plan_decode(text:, strings:, candidates:, edit code:, edit scratch:)
+	if used<0: return used
+	let offset=strings.len/2
+	let rows=offset+count*2
+	var p=web_lower_put(edit dst: store, pos: 0, s: text)
+	if p<0: return p
+	for i in 0..<count:
+		let at=rows+6*i
+		for j in 0..<4: scratch[at+j]=candidates[i*5+j]
+		scratch[at+4]=0xffffffff
+		scratch[at+5]=0
+		let start=scratch[offset+2*i]
+		let end=scratch[offset+2*i+1]
+		let action=i>=derives
+		var args: u32=0
+		if action: args=candidates[i*5+4]
+		let n=web_lower_run(code: code.take(as_u32(used)*4), start:, root: end, derives: scratch.tail(offset).take(derives*2), slots:, args:, routed:, checked: action and not routed, edit dst: graph)
+		if n== -1: return -1
+		if n<0: continue
+		let size=web_lower_witness_js(graph: graph.take(as_u32(n)), action:, text:, spans: strings, edit dst: store.tail_mut(as_u32(p)))
+		if size<0: return size
+		scratch[at+4]=as_u32(p)
+		scratch[at+5]=as_u32(size)
+		p+=size
+	return web_build_witness(artifact:, recipe:, store: store.take(as_u32(p)), rows: scratch.tail(rows).take(count*6), derives:, edit dst:, edit index:)

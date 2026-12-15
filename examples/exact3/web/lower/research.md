@@ -81,3 +81,21 @@ expects evaluation frame, execution storage, encoded values and an
 engine plan. Its full program interface is different from a checked
 web fold over borrowed Entry rows. Consequently attachment of values,
 folded literals and the associated JS remain outside the measured port.
+
+The parent join exposed a cross-group indentation failure. The digest
+vendor uses a two-space indent while the plan reader uses a tab. The
+unmodified joiner originally reported mixed indentation at line 2924.
+Changing only the digest indentation for the join, then comparing all
+expanded bytes with the upstream snapshot, resolved it without touching
+any shared source. This change preserves the streaming implementation.
+
+The witness driver reads each raw instruction once and retains an
+ordered range per candidate. A reversed range keeps unreadable code
+unavailable to referring derives. One graph buffer is reused after
+each candidate's JS has been copied. All retryable capacity failures
+abort the operation. An unsupported instruction instead puts its
+body label in the ordered unknown list. The private replay includes
+a malformed derive adjacent to a good one and an action that reads
+the good derive. This does not establish equivalence for arbitrary
+compiled plans. In particular general folding and diagnostic strings
+still depend on Rust.

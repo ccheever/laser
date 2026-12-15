@@ -9,6 +9,9 @@ def stage_k(work, paths):
         assert file.read_bytes()==(latest/file.name).read_bytes(),file
         print(file.name,'matches base',latest.name)
         shutil.copy(file,work)
+    # The lead concatenates production sources literally. Retain a tabbed
+    # join copy and verify the complete upstream source after expansion.
+    assert Path('joined/digest.lsrk').read_bytes().expandtabs(2)==Path('vendor/base/006/digest.lsrk').read_bytes()
     imports={}
     body=[]
     for p in paths:

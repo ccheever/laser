@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+lower_stage.lsrk	19	1	active==0	false	refused	24	if active==0: continue
+lower_stage.lsrk	49	1	==	!=	refused	15	if frame.phase==2:
+lower_stage.lsrk	51	1	pos<0	false	refused	15	if pos<0: return pos
+lower_stage.lsrk	65	1	frame.phase==0	false	refused	17	if frame.phase==0:
+lower_stage.lsrk	83	1	base_validate(name)!=as_u64(size)	true	refused	13	if base_validate(name)!=as_u64(size): return -2
+lower_stage.lsrk	89	1	<	<=	refused	0	for j in 0..<as_u32(graph[5])-id:
+lower_stage.lsrk	92	1	graph[cell]!=16 or graph[cell+2]>=link or graph[cell+3]>=link	true	refused	18	if graph[cell]!=16 or graph[cell+2]>=link or graph[cell+3]>=link: return -3
+lower_stage.lsrk	109	1	not	(removed)	refused	28	if not web_lower_print_push(edit stack:, index: 0, phase: 3): return -1

@@ -109,6 +109,8 @@ try:
     if mode!='bench': replay(source)
     if mode=="check": Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
     if mode=='check':
+        from combined import combined
+        evidence['combined']=combined(work)
         from integration import integrate
         stage=evidence['rung3']=dict(commands=[])
         failed=integrate(work,rust,stage,clean)
