@@ -17,3 +17,7 @@ count>callbacks|count>=callbacks
 return previous+dropped|return dropped
 pending_requests\x22:[|pending_request\x22:[
 if group==4: p=db_append|if group==3: p=db_append
+return -slot|return slot
+if outcome==1 or|if outcome==2 or
+tag: b"F", data:)|tag: b"I", data:)
+if op==11: p=db_append(edit dst:, p:, value: b"{")|if op==12: p=db_append(edit dst:, p:, value: b"{")

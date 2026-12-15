@@ -86,3 +86,21 @@ fn gap_and_callback_deadline() {
         .unwrap();
     assert_eq!(h.pending_callbacks[&ctx.request_id].deadline_ms, 50);
 }
+
+#[test]
+fn preserve_float_min() {
+    let v = f64::from_bits(15270209699236307230);
+    assert_eq!(
+        default_value_for_type(
+            &sample_schema(),
+            &TypeRef::Float {
+                min: Some(v),
+                max: None
+            }
+        )
+        .as_f64()
+        .unwrap()
+        .to_bits(),
+        v.to_bits()
+    );
+}
