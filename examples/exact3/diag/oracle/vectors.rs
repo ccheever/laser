@@ -205,6 +205,31 @@ fn extra() {
         .consequence(Diagnostic::new(rust::ids::CLI_UNKNOWN_VERB, "child"));
     render(&d);
     builders();
+    render_argv(&["09AZaz".into()]);
+    render(
+        &d.clone()
+            .consequence(Diagnostic::new(rust::ids::CLI_UNKNOWN_VERB, "second")),
+    );
+    for pairs in [
+        [(2, 3), (0, 1)],
+        [(1, 1), (1, 2)],
+        [(1, 1), (2, 2)],
+        [(0, 1), (2, 2)],
+    ] {
+        let file = FileEdit {
+            file: "f".into(),
+            revision: rust::revision(b"abc"),
+            replacements: pairs
+                .into_iter()
+                .map(|(start, end)| Replacement {
+                    start,
+                    end,
+                    text: "x".into(),
+                })
+                .collect(),
+        };
+        let _ = plan_edits(&[&file], |_| Ok::<_, String>(b"abc".to_vec()));
+    }
 }
 
 fn builders() {
