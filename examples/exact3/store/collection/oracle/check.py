@@ -38,7 +38,7 @@ def literal(b):
     return 'b"'+''.join('\\x%02x'%v for v in b)+'"'
 
 ex=workspace(stock)
-src='\n'.join(Path(f+'.lsrk').read_text() for f in 'vendor/base/003/digest vendor/collection-api/lib vendor/collection-api/digest storage layout checkpoint vendor/base/003/text vendor/base/003/radix coverage window_run origin_records served_page space job engine reclaim window window_read window_origin origin pages window_change tickets'.split())
+src='\n'.join(Path(f+'.lsrk').read_text() for f in 'vendor/base/003/digest vendor/collection-api/lib vendor/collection-api/digest storage layout checkpoint vendor/base/003/text vendor/base/003/radix coverage window_run origin_records served_page space job engine reclaim window window_read window_origin origin pages window_change tickets probe_rows probe_store probe_drive probe_output'.split())
 module=s/'col.lsrk'
 def check_names(code):
     names=re.findall(r'^(?:pub )?(?:fn|const|record|owner|sum) (\w+)',code,re.M)
@@ -153,12 +153,14 @@ seeds.extend([('if count>=64: return 2','if count>=63: return 2'),('nonce+=1','n
     ('if newer!=0: return newer>capture','if newer!=0: return newer>=capture'),
     ('at: p+4)>col_ticket_oldest','at: p+4)>=col_ticket_oldest'),
     ('if stamp>col_ticket_oldest','if stamp<col_ticket_oldest')])
+seeds.extend([('if pages: return 480','if pages: return 481'),('id%2==0): return 100','id%2==1): return 100'),('state[2]=id%16+1','state[2]=id%16+2'),('upper: false,width: 8','upper: false,width: 9'),('pattern%127','pattern%126'),('if end==rows: code','if end!=rows: code'),('i)*%7919','i)*%7920'),('if cursor==0 or dst.len<8','if cursor==1 or dst.len<8'),('seconds*%1000000000','seconds*%1000000001'),('key[6]==6: counts','key[6]!=6: counts'),('asked[1]+ranges','asked[1]+keys'),('totals[i]+given[i]','totals[i]+given[0]'),('worker[i]<=arrival','worker[i]<arrival')])
+seeds.extend([('view[0]=target','view[0]=old'),('return physical.len-5','return physical.len-6'),('state[8]=1001','state[8]=1000'),('if space==active or space==target','if space!=active or space!=target'),('state[9]=1','state[9]=0'),('span[0]=at+4','span[0]=at+3')])
 # Compile independent copies of the changed definitions and their callers
 # together. Each copy must fail its own named test on the real vectors.
 targets=('key key key key read start start start start start start rank declaration digest '
     'cover cover trim trim shape origin paged paged bounds space slice slice slice '
     'job job job job delivery delivery committed committed reclaim reclaim reclaim reclaim cut '
-    'credit credit near projection projection origin_edit origin_edit origin_edit page_rules page_rules diff diff diff diff').split()+['ticket']*10
+    'credit credit near projection projection origin_edit origin_edit origin_edit page_rules page_rules diff diff diff diff').split()+['ticket']*10+['probe_row']*6+['probe_drive']*3+['probe_counts']*4+['visible']*2+['space_scan']*4
 assert len(targets)==len(seeds)
 decls=list(re.finditer(r'^(?:@export_abi\n)?(?:(?:pub )?fn |const )(\w+)',src+test,re.M))
 blocks={m[1]:(src+test)[m.start():decls[i+1].start() if i+1<len(decls) else None] for i,m in enumerate(decls)}
@@ -166,7 +168,7 @@ dependencies={k:set(re.findall(r'\b\w+\b',body))&blocks.keys()-{k} for k,body in
 def variant(i):
     before,after=seeds[i]
     assert src.count(before)==1,before
-    changed,=[k for k,v in blocks.items() if before in v]
+    changed,=[k for k,v in blocks.items() if before in v and not k.startswith(("test_","col_case_","col_ticket_step"))]
     target='test_col_'+targets[i]
     def reaches(k):
         return k==changed or any(reaches(d) for d in dependencies[k])
@@ -198,10 +200,14 @@ counts=re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored;', (s
 assert len(counts)==13,counts
 def totals(indices):
     return dict(passed=sum(int(counts[i][0]) for i in indices),ignored=sum(int(counts[i][1]) for i in indices))
+run('cargo','test','--offline','--locked','-p','exact-store-file-host','--features','profile-reads','--test','collection_probe','--test','collection','--no-fail-fast',cwd=root,log='file-host.log')
+file_counts=re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored;', (s/'file-host.log').read_text())
+assert len(file_counts)==2,file_counts
+def results(pair): return dict(passed=int(pair[0]),ignored=int(pair[1]))
 assert pin.read_text().strip()==start
 evidence=dict(compiler_pin=start,rust_pin=(Path(os.environ['KPORT'])/'exact3-pin').read_text().strip(),
     host=platform.platform(),rungs={1:dict(commands=r1,lean=lean),
     2:dict(commands=r2,by_case={k:len(v) for k,v in cases.items()},three_arm_tests=int(re.search(r'(\d+)/\d+ passed',(s/'test.log').read_text())[1]),
         writes_tests=1,spans_tests=1,wasm_tests=wasm,vectors=len(vectors.splitlines()),sha256=hashlib.sha256(vectors.encode()).hexdigest(),mutations=len(seeds)+len(span_seeds)+len(wseeds)),
-    3:dict(commands=commands,collection=totals([*range(8),11]),collection_host=totals([8,9,10,12]),scope="partial K replacements in oracle/adapter")})
+    3:dict(commands=commands,collection=totals([*range(8),11]),collection_host=totals([8,9,10,12]),file_host=results(file_counts[0]),probe=results(file_counts[1]),scope="partial K replacements in oracle/adapter")})
 Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

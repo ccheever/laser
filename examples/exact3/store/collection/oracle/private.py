@@ -41,3 +41,16 @@ use super::vector;
     with (ex/'private.inc').open('a') as f: f.write(changes)
     (ex/'tickets.inc').write_text(section('tickets','use crate::coverage','#[cfg(test)]')+open('oracle/tickets.rs').read())
     (ex/'covers.inc').write_text('impl SpanKeys {'+section('coverage','    pub(crate) fn covers','fn prefix_key'))
+    probe='use super::vector; use std::time::Duration;use exact_store_api::Batch;'
+    probe+=section('../probe/rows','use exact_collection_api')
+    probe+=section('../probe/drive','fn token','fn page')
+    probe+=section('../probe/output','pub(super) fn ns','pub(super) fn event')
+    probe+=section('../probe/store','#[derive(Clone, Copy, Debug, Default','#[derive(Clone, Copy, Debug)]')
+    for marker,file,start,end in [
+        ('id','drive','let id = ((index * width','                let version ='),
+        ('asked','store','fn ask(&self','    pub fn take_io'),
+        ('totals','output','self.given.puts +=','        count_io('),
+        ('first','output','while first + 1 < worker.len()','        fields.push')]:
+        probe+=('\n' if marker!='id' else '\n'+open('oracle/probe.rs').read())
+        probe=probe.replace('/*'+marker+'*/',section('../probe/'+file,start,end))
+    (ex/'probe.inc').write_text(probe)

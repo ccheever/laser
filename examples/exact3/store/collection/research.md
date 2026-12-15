@@ -165,3 +165,22 @@ the coordinator merge and base moved to 003 text, digest and radix.
 The joined builds now check for duplicate declarations and absent helper
 definitions. Native record imports cannot replace joins containing arena
 functions or the single-file portable build.
+
+### Space requests and file-host probes
+
+Retired-space scans now start with a K request for a job. K validates
+the returned job and cursor, requests a bounded range, packs accepted
+delete keys, charges the batch and streams key offsets to the host.
+The host lends buffers and constructs store operations for these commands.
+Temporary visibility, restoration and logical names also run in K.
+The original space test now exercises the integrated path.
+
+The profile-reads collection suite in exact-store-file-host runs against
+the same engine as exact-collection-host. The probe uses K versions,
+body masks, edit IDs, cursor tokens, counters and worker boundaries.
+For large bodies, vectors compare both ends and the size. The integrated
+probe tests exercise whole bodies. Rust still drives benchmarks and
+backend I/O and formats output. The first grouped probe mutation matched
+a string in both K and its replay. The selector now excludes test helpers.
+A manual replay without SDKROOT repeated the documented TAPI linker error.
+The scripted SDK selection and a repeat on that SDK passed.
