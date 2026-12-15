@@ -225,3 +225,41 @@ pub fn test_ct_ag_id_loans() -> bool:
 	if ct_ag_mark(key: p.as_slice().take(3), used: 0, insert: true, edit marks: z.as_mut_slice())!=0xfffffffe: return false
 	if ct_ag_mark(key: p.as_slice().take(4), used: 9, insert: false, edit marks: z.as_mut_slice())!=0xfffffffe: return false
 	return ct_ag_mark(key: p.as_slice().take(4), used: 3, insert: false, edit marks: z.as_mut_slice())==0xfffffffe
+
+fn ct_ag_test_variant(raw,a,b,c,d: Slice[u8], code: u32, expected: Slice[u8], edit dst: Slice[u8]) -> bool:
+	var p: FixedArray[u32, 128]=fixed_new()
+	let n=raw.len/4
+	for i in 0..<n:
+		p[i]=raw.read_u32_le(4*i)
+	let word=ct_ag_variant(p: p.as_slice().take(n), a:, b:, c:, d:, edit dst:)
+	return as_u32(word>>32)==code and as_u32(word)==expected.len and base_compare(a: dst.take(expected.len), b: expected)==0
+
+
+fn ct_ag_test_cycles(raw,a,b,c,d: Slice[u8], code: u32, expected: Slice[u8], edit dst: Slice[u8]) -> bool:
+	var p: FixedArray[u32, 128]=fixed_new()
+	let n=raw.len/4
+	for i in 0..<n:
+		p[i]=raw.read_u32_le(4*i)
+	var z: FixedArray[u32, 128]=fixed_new()
+	let word=ct_ag_cycles(p: p.as_slice().take(n), pool: a, edit z: z.as_mut_slice(), edit dst:)
+	return as_u32(word>>32)==code and as_u32(word)==expected.len and base_compare(a: dst.take(expected.len), b: expected)==0
+
+
+fn ct_ag_test_plan(raw,a,b,c,d: Slice[u8], code: u32, expected: Slice[u8], edit dst: Slice[u8]) -> bool:
+	var p: FixedArray[u32, 128]=fixed_new()
+	let n=raw.len/4
+	for i in 0..<n:
+		p[i]=raw.read_u32_le(4*i)
+	var z: FixedArray[u32, 128]=fixed_new()
+	let size=ct_ag_plan(sizes: p.as_slice().take(n), edit z: z.as_mut_slice())
+	if size!=expected.len/4: return false
+	for i in 0..<size:
+		if z[i]!=expected.read_u32_le(i*4): return false
+	return ct_ag_plan(sizes: p.as_slice().take(n), edit z: z.as_mut_slice().take_mut(size-1))==0xffffffff
+
+pub fn test_ct_ag_holder() -> bool:
+	var p: FixedArray[u32, 5]=fixed_new()
+	var dst: FixedArray[u8, 18]=fixed_new()
+	p[0]=1
+	if ct_ag_variant(p: p.as_slice(), a: b"E", b: b"V", c: b"x", d: b"", edit dst: dst.as_mut_slice())!=18: return false
+	return ct_ag_eq(a: dst.as_slice(), b: b"field `x` of `E.V`")

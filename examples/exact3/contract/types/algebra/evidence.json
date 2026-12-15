@@ -15,7 +15,8 @@
     "bounds.lsrk": "83ce5d7b1622dc8d7b1baa940bf5295031114dde1521d243f3ff969a5dbee322",
     "list_maximum.lsrk": "31ca2e2c95eb060eced95dd784e948ce6a132e8bf292ddb55c70c3dd5e00825d",
     "escape.lsrk": "6e6aea758a835fe8d554b496da7f0f6197fc150d1ac8dc68b2f47962f4e73cfe",
-    "ids.lsrk": "2e9de74e9bd398aa6117acfda4828897a4cc12cee9a3fe52d9cea54c581aace7"
+    "ids.lsrk": "2e9de74e9bd398aa6117acfda4828897a4cc12cee9a3fe52d9cea54c581aace7",
+    "tagged_enums.lsrk": "a9acc9adf944f485691f7967439c80ce066240dfe33fae6c8f15dc2f10725323"
   },
   "reference": {
     "commands": [
@@ -65,10 +66,18 @@
       "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
       "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
       "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
       "(cd $WORK && $LASER test $WORK/cases.lsrk --json)"
     ],
-    "vectors": 1058,
-    "tests": 182,
+    "vectors": 1142,
+    "tests": 197,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -108,9 +117,17 @@
       "parse_id",
       "format_id",
       "format_arity",
-      "refuse_op"
+      "refuse_op",
+      "tagged_duplicate",
+      "tagged_cycles",
+      "tagged_register",
+      "tagged_choices",
+      "tagged_arity",
+      "tagged_offset",
+      "tagged_argument",
+      "tagged_layout"
     ],
-    "sha256": "21284b5002be83a22d87ced5062bff9db19789531a6f24b768689c18e7c62dff"
+    "sha256": "dba2723dc02609f6eb3e7d0591566720e526ff81347f8c081f8c71054192ae6f"
   },
   "target": {
     "commands": [
@@ -120,9 +137,9 @@
     ]
   },
   "wasm": {
-    "approved": 1767,
-    "residual": 526,
-    "passed": 182
+    "approved": 1979,
+    "residual": 657,
+    "passed": 197
   },
   "rung1": {
     "commands": [
@@ -131,8 +148,8 @@
       "(cd $RUST_TREE && rustc --edition=2021 --crate-type=rlib --crate-name algebra_ffi -O $WORK/abi/algebra.rs -Lnative=$WORK -lstatic=algebra -o $WORK/libalgebra_ffi.rlib)"
     ],
     "native": {
-      "approved": 530,
-      "residual": 454
+      "approved": 641,
+      "residual": 569
     }
   },
   "rung3": {
@@ -144,14 +161,16 @@
       "bounds.rs",
       "held.rs",
       "ids.rs",
-      "list_maximum.rs"
+      "list_maximum.rs",
+      "tagged_enums.rs"
     ],
     "adapter": {
       "ag.rs": "fb072c8b13ab4686fba85c0edf1f457602d1ec82dc96532eee31947b31fa3ef1",
       "bounds.rs": "a4437225d50221a0407d039f8edae74d0ee5b0ec4f4245870e96ff282f116d72",
       "held.rs": "189b627c329350ab7138910809c2e584d726b7a67590bdb8bf85e9ded729ef12",
       "ids.rs": "7c077b9f5d1e0030f782fdc7a6ad4248669acf182051259f31c2f8e7e63e4171",
-      "list_maximum.rs": "d44de758eefd57bad1a31b554286d3a7e65f17808ffd11b590d57ebb0fd5695e"
+      "list_maximum.rs": "d44de758eefd57bad1a31b554286d3a7e65f17808ffd11b590d57ebb0fd5695e",
+      "tagged_enums.rs": "2f5abb37c4093f064a459b5579d8e2d30529f04b959c3969edf0c594ed84bb21"
     },
     "contract-types": 78,
     "contract-analyze": 2

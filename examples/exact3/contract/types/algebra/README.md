@@ -30,9 +30,9 @@ counts. Run `./check.sh audit` for the independent seeded mutations.
 No floating-point results cross the interface. The literal classifier
 consumes raw bits, including both zero signs, and refuses all NaNs.
 The group uses the parent oracle's runner, Wasm launcher, checker
-benchmark and allocation meter. Local scaffolding is 792 Rust oracle
-lines, 580 Rust adapter lines, 209 Rust lines of shared input projection,
-58 Rust benchmark lines, 227 Python lines, 227 K test lines and 24 shell
+benchmark and allocation meter. Local scaffolding is 967 Rust oracle
+lines, 741 Rust adapter lines, 281 Rust lines of shared input projection,
+58 Rust benchmark lines, 234 Python lines, 265 K test lines and 24 shell
 lines. Generated bindings and vectors are excluded.
 
 `Ty::fmt` delegates to `ct_ag_display`, `Ty::unify` to `ct_ag_unify`
@@ -42,3 +42,10 @@ Rust supplies mutex exclusion, typed values and borrowed text. K
 owns the mark table prefix, full type display including Unicode
 escaping, compatibility, diagnostics and operand choice. The overlay
 replaces the private backing set in lib.rs with word storage.
+
+`Shapes::enum_record_fields` and `Shapes::enum_variant_offset` read
+the K layout from `ct_ag_variant`. The adapter provides a name-to-row
+projection of the existing declarations. K checks cycles in enum order,
+prepares the field resolution plan and requests constructor arguments.
+The driver retains the shape map. The check preserves the inline
+mixed-cycle test byte for byte in the replacement.

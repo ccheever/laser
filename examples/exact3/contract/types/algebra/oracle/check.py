@@ -31,6 +31,7 @@ def harvest():
     shutil.copy(oracle/"harvest.rs",src)
     shutil.copy(oracle/"length_input.rs",src)
     shutil.copy(oracle/"ty_input.rs",src)
+    shutil.copy(oracle/"tag_input.rs",src)
     with (src/"lib.rs").open("a") as stream:
         stream.write("\nmod harvest;\nfn main(){harvest::run();}\n")
     args=[x for lib in ctx.REFERENCE[1:] for x in ("--extern",ctx.external(lib.replace("-","_")))]
@@ -111,6 +112,12 @@ def overlay():
         shutil.copy(p,src/p.name)
     shutil.copy(oracle/"length_input.rs",src)
     shutil.copy(oracle/"ty_input.rs",src)
+    shutil.copy(oracle/"tag_input.rs",src)
+    tagged="tagged_enums.rs"
+    original=(ctx.src/tagged).read_text()
+    marker="#[test]\nfn mixed_cycles_follow_resolved_field_types()"
+    assert original.count(marker)==1
+    with (src/tagged).open("a") as f:f.write("\n"+original[original.index(marker):])
     lib=src/"lib.rs"
     marks="id_prints: Arc<std::sync::Mutex<std::collections::BTreeSet<Span>>>"
     assert lib.read_text().count(marks)==1

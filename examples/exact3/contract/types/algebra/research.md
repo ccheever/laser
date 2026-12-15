@@ -89,3 +89,18 @@ private scalars and escaped punctuation. The original 78 type and two
 analyzer tests passed with the four replacements. Repeated builds
 copy a substantial amount of text at the boundary. The first baseline
 predates this section, so its timings cannot establish ID performance.
+
+## Tagged declarations
+
+A bounded path stack records the next field and active position.
+Cycle diagnostics start at the first active occurrence and carry
+the final field span. Extracting the path renderer and binding the
+first row before the loop resolved `failed Lean cutpoint check` on
+ct_ag_cycles. A literal backslash-n in a directed mutation joined two
+records and produced `too many values to unpack` in the first local
+test. The repaired full check rejects 42 mutations in total.
+The 1,142 vectors include the original mixed cycle through string,
+action and Row. All 197 tests pass per arm. The layout adapter still
+serializes names and displays for offset-only reads. Retaining an
+index in the final driver could avoid those copies. Timing parity
+remains open. The 78 type tests and two analyzer tests pass.

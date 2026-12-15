@@ -5,4 +5,4 @@ contract/types/src/held.rs,89,src,complete,3,algebra/held.lsrk algebra/support.l
 contract/types/src/ids.rs,270,src,complete,3,algebra/ids.lsrk algebra/escape.lsrk,K merges and formats types and owns identifier checks and mark storage.
 contract/types/src/list_maximum.rs,199,src,complete,3,algebra/list_maximum.lsrk,K proves list limits and orders external inference requests.
 contract/types/src/lists.rs,654,src,untouched,0,,Algebra pending replay.
-contract/types/src/tagged_enums.rs,232,src,untouched,0,,Algebra pending replay.
+contract/types/src/tagged_enums.rs,232,src,complete,3,algebra/tagged_enums.lsrk,K checks mixed cycles and variant calls and publishes ordered field layouts.
