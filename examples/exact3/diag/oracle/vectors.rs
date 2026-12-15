@@ -281,6 +281,9 @@ fn extra() {
     file.replacements.truncate(2);
     let _ = plan_edits(&[&file], |_| Ok::<_, String>(b"abc".to_vec()));
     reviewer();
+    let data = archive(ENTRIES);
+    send(15, &data, b"", ids.as_bytes());
+    vector(format!("dg_runtime_sources(data: {})", blob(&data)));
 }
 
 fn builders() {

@@ -15,6 +15,12 @@ pub fn test_dg_escape_boundaries() -> bool:
 	if not dg_literal(s: b"'\t'", want: b"\t", json: false): return false
 	if not dg_rejects(s: b"\"\\q\"", code: 1) or not dg_rejects(s: b"\"\t\"", code: 1): return false
 	var p=dg_state()
+	var pool: FixedArray[u8,16]=fixed_new()
+	if dg_escape(edit p:, s: b"", edit b: pool.as_mut_slice(), json: true) or p.err!=2: return false
+	p=dg_state()
+	if not dg_literal(s: b"\"\\f\"", want: b"\x0c", json: true): return false
+	if not dg_literal(s: b"\"\\x61\"", want: b"a", json: false): return false
+	if not dg_literal(s: b"\x27\x27\x27a\r\nb\x27\x27\x27", want: b"a\nb", json: false): return false
 	if dg_hex(edit p:, s: b"", count: 1)!=0xffffffff: return false
 	if dg_hex(edit p:, s: b"g", count: 1)!=0xffffffff or p.i!=0: return false
 	var w=dg_writer()
