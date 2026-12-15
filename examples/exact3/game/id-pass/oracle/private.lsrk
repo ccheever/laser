@@ -226,3 +226,25 @@ fn audit_report_limits() -> bool:
 	if idp_table_credit(t:, producer: true, bytes: 2, accepted: true).ranges!=t.ranges: return false
 	if idp_table_credit(t:, producer: false, bytes: 1, accepted: true).keys!=4294967295: return false
 	return idp_table_credit(t:, producer: false, bytes: 2, accepted: true).rows==t.rows
+
+fn audit_wire_limits() -> bool:
+	if idp_scene_credit(306783376)!=4294967282 or idp_scene_credit(306783377)!=0: return false
+	if idp_upload_credit(357913940)!=4294967292 or idp_upload_credit(357913941)!=0: return false
+	var s=IdpFrame(next: 0, offset: 4294967263, commands: 0, prepared: 0, status: 0)
+	if idp_wire_credit(s)!=4294967295: return false
+	s.offset+=1
+	if idp_wire_credit(s)!=0: return false
+	let d=idp_draw(first: 0, vertices: 214748364, indices: 1073741823, masked: false)
+	if d.vbytes!=4294967280 or d.ibytes!=4294967292: return false
+	let bad=idp_draw(first: 0, vertices: 214748365, indices: 1073741824, masked: false)
+	if bad.vbytes!=4294967295 or bad.ibytes!=4294967295: return false
+	var ops: FixedArray[u8, 7]=fixed_new()
+	s.offset=0
+	if idp_prepare(state: s, d: bad, mask_bytes: 0, edit ops: ops.as_mut_slice()).status!=2: return false
+	let small=idp_draw(first: 0, vertices: 1, indices: 3, masked: false)
+	s.offset=4294967167
+	if idp_prepare(state: s, d: small, mask_bytes: 0, edit ops: ops.as_mut_slice()).offset!=4294967295: return false
+	s.offset+=1
+	if idp_prepare(state: s, d: small, mask_bytes: 0, edit ops: ops.as_mut_slice()).status!=2: return false
+	s.commands=4294967295
+	return idp_finish(state: s, edit ops: ops.as_mut_slice()).status==2
