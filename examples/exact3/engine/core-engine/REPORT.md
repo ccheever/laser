@@ -39,8 +39,10 @@ lookup passed 67 stacking tests per arm including Wasm, with three
 faults rejected. The session history replay covers 307 observations
 including five suspended wake attempts. It passed 17 tests on all
 three arms and Wasm, with 200 approvals and 167 residuals per target.
-The 95-input graph with these changes is building. The independent
-mutation run, adapter checks and renewed full gate are pending.
+All 68 targeted faults failed value tests. The standalone evidence
+has the earlier inventory because the run began before 9a723f226.
+The 95-input graph built on both targets with 6,527 approvals and
+7,278 residuals each. Adapter checks and the renewed full gate are pending.
 Next replace the local tab query with the new core-plan provider.
 
 ## Earlier runs at 57ddbe47c

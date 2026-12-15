@@ -37,10 +37,12 @@ are listed in PLAN.md and GROUPS.tsv.
   resolution, raster tint and development diagnostics.
 * stacking.rs needs the same live reader. The K index borrows physical
   storage. Rust still supplies the backing Vec, Rc counter identity and
-  map conversion into scene sides. At 57ddbe47c the core-plan writer
-  has a paint field name classifier and a clock slice. The required
-  live paint reader is still unported. Local K
-  predicates are listed in research.md. Retained slot edits and the
+  map conversion into scene sides. At 9a723f226 core-plan provides
+  cp_reader_paint for prepared K rows. The live Rust Reader hides the
+  PaintRows store and its scalar operations contain function pointers.
+  Supplying equivalent prepared K operations, property rows and dynamic
+  stores from the session still needs an interface. The reader bridge
+  continues to lend the observed paint facts. Retained slot edits and the
   actual reverse traversal have independent oracle comparisons.
 
 * lib.rs still needs the plan admission and boot implementations, router,
@@ -96,6 +98,13 @@ from "provider.lsrk" import lookup
 @export_abi
 fn test_ce_lookup() -> bool:
 	return lookup(3)==3
+```
+
+Running `laser test caller.lsrk` at 2f0700f0 gives
+
+```text
+caller.lsrk: K line 5: [LSR0102] unknown K function `lookup`
+caller.lsrk: K line 1: [LSR0203] module `provider` does not export public symbol `lookup`
 ```
 
 ### Rust bindings
