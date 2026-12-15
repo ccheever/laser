@@ -58,6 +58,17 @@ for method in ['roll', 'roll_n', 'roll_at', 'roll_n_at']:
          f'{str(explicit).lower()}, {str(numbered).lower()}, {fault}, purpose)' + s[end:])
 p.write_text(s)
 if joined:
+    from owner import build
+    binding = build(out.resolve())
+    with (src/'lib.rs').open('a') as f:
+        f.write(f"""
+#[allow(unsafe_code, unused_imports, dead_code)]
+mod break_owner {{
+    #[link(name = "breaks", kind = "static")]
+    extern "C" {{}}
+    include!(r#"{binding}"#);
+}}
+""")
     # World supplies the queue that Tree drains. Leave hierarchy
     # traversal, generation filtering and publication in their owner.
     s += '\n' + (here/'breaks.rs').read_text()

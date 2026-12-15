@@ -50,7 +50,7 @@ postorder for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 17,640 lines of oracle code include the Rust observers, K replay driver,
+Its 17,783 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. The current runtime
@@ -862,29 +862,36 @@ with the byte string obtained from the unmodified crate.
 
 ### Pending pose breaks
 
-[The queue](pending_breaks.lsrk) is shared by ordinary spawns,
-staging commits, parent changes and teleports. Each physical
-page holds up to 256 requests. Its first u64 counts active requests.
-Each subsequent word stores the index below the generation.
-[gc_pending_break_span](break_pages.lsrk) accepts a u64 offset
-and the number still to append. It gives the page, slot, count on
-that page and the next offset. A nonempty request gets zero count
-if its final offset would overflow. Request the backing length
-from gc_pending_break_words before each run. Preserve its prefix on
-growth. Zero indicates an invalid header or unrepresentable
-length. A failed push leaves every word unchanged.
+Ordinary spawns, staging commits, parent changes and teleports
+append to the same queue. [gc_pending_break_span](break_pages.lsrk)
+accepts a u64 offset and the number still to append. It gives the
+page, slot, count on that page and the next offset. A nonempty
+request gets zero count if its final offset would overflow.
 
-gc_pending_break_take consumes the prefix without deallocating
-storage. Hold the loan exclusively while reading the returned
-number of requests through gc_pending_break_entity. The new
-queue is empty even if the caller stops reading early. Tree still
-filters dead generations and determines unique roots. The host
-keeps the typed Entity conversion and provides backing storage.
+Each [GcBreakPage](break_owner.lsrk) owns an arena for 256
+[GcEntity](../types.lsrk) rows. The [native adapter](../oracle/adapter/breaks.rs)
+keeps the session directory and the u64 cursor between calls.
+The generated host API constructs and drops each page. The K
+owner refuses an append past the last slot. Its take method
+retains a readable prefix for one exclusive loan. Further appends
+reuse the arena and discard even an unread suffix. A second take
+returns zero. Reads before take, past the prefix or into a short
+buffer fail without writing. Tree filters dead generations and
+determines unique roots.
+
+The [packed ABI](pending_breaks.lsrk) also runs in a separate
+control executable. The first u64 counts active requests. Each
+subsequent word stores the index below the generation. Request
+the backing length from gc_pending_break_words before each run.
+Preserve the prefix on growth. A failed push leaves every word
+unchanged. Hold the loan exclusively after gc_pending_break_take
+while reading its prefix through gc_pending_break_entity.
 [The replay](oracle/pending_breaks/replay.lsrk) compares every
 queued handle with the bounded World owner and checks the six
 flat-world presentations from the original Rust game.
 
-The [page comparison](oracle/break_pages/replay.lsrk) checks
+The [packed](oracle/break_pages/replay.lsrk) and
+[arena](oracle/break_pages/owner_replay.lsrk) comparisons check
 1,032 returned handles over six drains, including an empty
 drain and one stopped after its first row. The largest batch
 spans three pages. The [offset tests](oracle/break_pages/limits.lsrk)

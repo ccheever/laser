@@ -444,6 +444,12 @@ assert '2/2 passed' in Path('break_pages/tests.log').read_text()
 paged_edits = [line.split()[1] for line in Path('break_pages/mutations.log').read_text().splitlines()
                if line.startswith('rejected ')]
 assert len(set(paged_edits)) == len(paged_edits) == 10
+assert digest('break_pages/owner/requests.bin') == digest('break_pages/requests.bin')
+assert 'Wasm matched 8328 paged break bytes' in Path('break_pages/owner/wasm.log').read_text()
+assert '2/2 passed' in Path('break_pages/owner/tests.log').read_text()
+page_owner_edits = [line.split()[1] for line in Path('break_pages/owner/mutations.log').read_text().splitlines()
+                    if line.startswith('rejected ')]
+assert len(set(page_owner_edits)) == len(page_owner_edits) == 15
 break_rows = Path('pending_breaks/observed.txt').read_text().splitlines()
 assert break_rows == (root/'oracle/pending_breaks/observed.txt').read_text().splitlines()
 assert len(break_rows) == 103 and sum(row.startswith('7 ') for row in break_rows) == 33
@@ -643,6 +649,7 @@ mutations += [f'epoch_{name}' for name in epoch_edits]
 mutations += [f'stage_key_{name}' for name in key_edits]
 mutations += [f'cursor_{name}' for name in pose_edits]
 mutations += [f'ordinal_{name}' for name in ordinal_edits]
+mutations += [f'break_owner_{name}' for name in page_owner_edits]
 mutations += [f'paged_break_{name}' for name in paged_edits]
 mutations += [f'pending_break_{name}' for name in break_edits]
 mutations += [f'missing_{name}' for name in missing_edits]
@@ -663,7 +670,7 @@ assert tests and tests[1] == tests[2]
 # Include the separate order controls. Keep the per-log counts in the
 # receipt so adding a suite cannot silently change the meaning of the sum.
 native_tests = {}
-for path in ('tests', 'res-tests', 'lend-tests', 'dense/dense-tests', 'ordinary/tests', 'permuted/tests', 'interrupt/tests', 'readers/tests', 'checkpoints/tests', 'checkpoints/wire-tests', 'checkpoints/load-tests', 'diagnostics/tests', 'attribution/tests', 'emission/tests', 'resource_text/tests', 'missing/tests', 'pending_breaks/tests', 'break_pages/tests', 'ordinals/tests', 'propagation/tests', 'staging_keys/tests', 'epochs/tests', 'clone_failure/tests', 'cells/tests', 'seals/tests', 'order/tests',
+for path in ('tests', 'res-tests', 'lend-tests', 'dense/dense-tests', 'ordinary/tests', 'permuted/tests', 'interrupt/tests', 'readers/tests', 'checkpoints/tests', 'checkpoints/wire-tests', 'checkpoints/load-tests', 'diagnostics/tests', 'attribution/tests', 'emission/tests', 'resource_text/tests', 'missing/tests', 'pending_breaks/tests', 'break_pages/tests', 'break_pages/owner/tests', 'ordinals/tests', 'propagation/tests', 'staging_keys/tests', 'epochs/tests', 'clone_failure/tests', 'cells/tests', 'seals/tests', 'order/tests',
              'order/control', 'fallback/fallback-tests', 'fallback/cost-tests', 'cow/tests', 'cow/large', 'entities/tests', 'entities/wide', 'notes/tests', 'transform/tests', 'transform_guard/tests', 'drift/tests', 'drift/frame-tests', 'drift/published-tests', 'anchors/tests', 'guards/tests', 'page_reason/tests', 'maps/map-tests', 'owned/tests',
              'callbacks/tests', 'construct/tests', 'capabilities/tests', 'difference/tests', 'games-tests', 'scratch_restore/tests', 'scratch_edges/tests', 'stage_frames_check/tests', 'proof-tests', 'hash-tests', 'restore-tests', 'columns-tests', 'fixed_rows/tests', 'text_rows/tests', 'string_resources/tests',
              'writes-tests', 'directory-tests'):
@@ -683,6 +690,8 @@ assert digest('bypass/factories.txt') == digest('construct/factories.txt')
 assert bypasses['gc_staging_bounds']
 for operation in ('set','swap','cache'):
     assert bypasses[f'gc_cell_{operation}'] == 'resource_cells'
+for method in ('new','create','append','take','read'):
+    assert bypasses['owner_'+method] == 'paged_breaks'
 assert bypasses['gc_pending_break_span'] == 'paged_breaks'
 assert bypasses['gc_resource_unlisted'] == 'resource_refusals'
 assert bypasses['gc_seal_claim'] == 'resource_seals'
@@ -809,6 +818,9 @@ evidence = {
               'ordinals': {'rows': len(ordinal_rows), 'accepted': ordinal_kinds.count('-'),
                            'borrowed': ordinal_kinds.count('b'), 'owned': ordinal_kinds.count('s'),
                            'sha256': digest('ordinals/requests.bin'), 'mutations': len(ordinal_edits)},
+              'break_owner': {'rows': sum(drains), 'mutations': len(page_owner_edits),
+                              'wasm_bytes': Path('break_pages/owner/driver.wasm').stat().st_size,
+                              'sha256': digest('break_pages/owner/requests.bin')},
               'break_pages': {'rows': sum(drains), 'mutations': len(paged_edits), 'drains': drains,
                               'sha256': digest('break_pages/requests.bin')},
               'pending_breaks': {'rows': len(break_rows), 'frames': 6, 'published': 33,

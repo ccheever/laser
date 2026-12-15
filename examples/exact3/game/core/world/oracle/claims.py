@@ -182,6 +182,12 @@ if proof['2'].get('break_pages', {}).get('rows') == 1032 and 'gc_pending_break_s
     for source in ('src/world.rs', 'src/staged.rs'):
         paths, notes = changes[source]
         changes[source] = (paths + ' break_pages.lsrk', notes + ' K pages the queue using a u64 position.')
+if proof['2'].get('break_owner', {}).get('rows') == 1032 and all(
+        'owner_'+method in proof['3']['adapter_bypasses_refused'] for method in ('new','create','append','take','read')):
+    for source in ('src/world.rs', 'src/staged.rs'):
+        paths, notes = changes[source]
+        changes[source] = (paths + ' break_owner.lsrk',
+            notes + ' Each live page retains its entities in a K arena. Rust holds the session directory.')
 if proof['2'].get('propagation', {}).get('rows') == 26 and all(
         f'gc_world_{op}_pose' in proof['3']['adapter_bypasses_refused'] for op in ('begin','finish','adopt')):
     paths, notes = changes['src/world.rs']

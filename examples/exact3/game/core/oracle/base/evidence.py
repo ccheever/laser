@@ -92,6 +92,9 @@ assert graph_edits and int(graph_edits[1]) > 0
 bypasses = read('bypass/refused.json')
 assert bypasses and all(v for v in bypasses.values())
 assert {'gs_allocator_matches', 'gs_listed_slot'} <= bypasses.keys()
+for method in ('new','create','append','take','read'):
+    assert bypasses['owner_'+method] == 'paged_breaks'
+assert digest('break-owner/break_owner.lsrk') == digest(g/'world/break_owner.lsrk')
 core = rust('exact-game-core.log')
 assert core == rust('harvest.log')
 groups = collect(Path('receipts'), text('checks').splitlines(), text('compiler-pin'), text('exact3-pin'))
@@ -115,6 +118,12 @@ receipt = {
     'compiler_sha256': laser_hash, 'lean_checker_sha256': checker_hash,
     'crate': 'exact-game-core',
     'group': 'base',
+    'break_page': {
+        'owner_sha256': digest('break-owner/break_owner.lsrk'),
+        'source_fields_sha256': digest('break-owner/fields.lsrk'),
+        'binding_sha256': digest('break-owner/abi/break_owner.rs'),
+        'archive_sha256': digest('libbreaks.a'),
+    },
     'joined': {
         'sources': read('sources.json'),
         'source_sha256': digest('joined.lsrk'),

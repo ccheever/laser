@@ -1675,3 +1675,34 @@ of the unchanged GcCue type passed 1/1 on all three arms, both
 builds approved 3/3 and the 1,556-byte Wasm module matched six
 edits. The compiler and checker copied to scratch for the long
 combined check were each compared byte for byte with the pin.
+
+[observed] On 335a4d45 the [pending pose break page](world/break_owner.lsrk)
+stores 256 GcEntity rows in an arena with a 2,048-byte budget.
+The host directory retains session handles between calls. K
+appends, closes a page to writers and serves reads of the closed
+prefix. On reuse it discards the whole prefix, even after an
+early return from the reader. A sibling declaration generated
+from types.lsrk supplies GcEntity. The owner build keeps the
+methods in its entry file.
+
+The [replay](world/oracle/break_pages/owner_replay.lsrk) passed
+two tests on three arms. Both targets approved 33/51 with 18
+residual. Wasm used 5,493 bytes. The first run failed in the
+JavaScript reader because arena growth detached its DataView.
+The harness now reserves the old end of memory, reacquires the
+view after the call and compares the unchanged 8,328 input
+bytes too. It matched six drains with 1,032 returned handles.
+All 15 targeted edits failed. The native control linked the
+owner and the 1,031/1,946 World archive, passed 38 tests with one
+ignored and refused 67 omissions. Five are owner construction
+and method calls. Four exercise the packed API in the original
+adapter in a second executable. The combined suite and the next
+World receipt remain pending.
+
+[observed] The automatic page-owner sweep refused 24 of 29
+changes with zero timeouts and exited 1. The five
+[survivors](world/mutation-survivors.tsv) affect the byte budget
+by one spare byte, the initial flag of the empty page or an
+explicit guard duplicated by the checked arena push. The test
+that fills 256 rows and refuses a further append also refused
+a 2,047-byte arena.

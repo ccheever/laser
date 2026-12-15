@@ -26,23 +26,52 @@ for file in [*here.glob('*.rs'), *here.glob('*.py')]:
 assert {'gs_allocator_matches', 'gs_listed_slot'} <= sites
 abi = (out/'combined/joined.rs').read_text()
 assert sites, 'no adapter calls identified'
+
+
+def omit(name, error):
+    # Keep one early return per process. A destructor called during
+    # unwinding must still be able to release its own loans normally.
+    return f'''
+    static SKIP: std::sync::OnceLock<std::sync::atomic::AtomicBool> = std::sync::OnceLock::new();
+    if SKIP.get_or_init(|| std::sync::atomic::AtomicBool::new(
+        std::env::var("GC_OMIT").as_deref() == Ok("{name}")))
+        .swap(false, std::sync::atomic::Ordering::Relaxed) {{
+        std::fs::write("omitted", "{name}").unwrap();
+        return Err({error});
+    }}
+'''
+
+
+# The native owner is separate from the joined scalar ABI. Instrument
+# every explicit method and both construction calls before they run.
+binding = out/'break-owner/abi/break_owner.rs'
+owner = binding.read_text()
+methods = set(re.findall(r'pub fn r#(\w+)\(', owner)) | {'new','create'}
+assert methods == {'new','create','append','take','read'}
+owner_sites = set()
+for method in sorted(methods):
+    name = 'owner_' + method
+    owner_sites.add(name)
+    prefix = '' if method in ('new','create') else 'r#'
+    start = owner.index('{', owner.index(f'pub fn {prefix}{method}(')) + 1
+    marker = f'''
+        static HIT: std::sync::Once = std::sync::Once::new();
+        HIT.call_once(|| std::fs::write("{name}.hit", std::thread::current().name().unwrap_or("")).unwrap());
+    '''
+    owner = owner[:start] + omit(name, 'Error::Trap') + marker + owner[start:]
+instrumented = work/'owner.rs'
+instrumented.write_text(owner)
+lib = src/'lib.rs'
+assert lib.read_text().count(str(binding)) == 1
+lib.write_text(lib.read_text().replace(str(binding), str(instrumented)))
+
 for name in sorted(sites):
     assert f'pub fn {name}(' in abi, f'joined library lacks {name}'
     start = abi.index('{', abi.index(f'pub fn {name}(')) + 1
     end = abi.index('\n}', start)
     body = abi[start:end]
     assert body.count('Ok(out_ret)') == 1, name
-    # Keep one early return per process. A destructor called during
-    # unwinding must still be able to release its own loans normally.
-    guard = f'''
-    static SKIP: std::sync::OnceLock<std::sync::atomic::AtomicBool> = std::sync::OnceLock::new();
-    if SKIP.get_or_init(|| std::sync::atomic::AtomicBool::new(
-        std::env::var("GC_OMIT").as_deref() == Ok("{name}")))
-        .swap(false, std::sync::atomic::Ordering::Relaxed) {{
-        std::fs::write("omitted", "{name}").unwrap();
-        return Err(LaserError::OverflowTrap);
-    }}
-'''
+    guard = omit(name, 'LaserError::OverflowTrap')
     hit = f'''static HIT: std::sync::Once = std::sync::Once::new();
     HIT.call_once(|| std::fs::write("{name}.hit", std::thread::current().name().unwrap_or("")).unwrap());
     Ok(out_ret)'''
@@ -113,26 +142,58 @@ assert libs.keys() == required, libs.keys()
 flags = ['rustc', '--edition', '2021', f'-L{out}']
 flags.extend(f'--extern={name}={path}' for name, path in sorted(libs.items()))
 flags.extend(f'-Ldependency={path}' for path in sorted(dirs))
-library = work/'libexact_game_core.rlib'
-subprocess.run([*flags, '--crate-name', 'exact_game_core', '--crate-type', 'rlib',
-                str(src/'lib.rs'), '-o', str(library)], cwd=game, check=True)
-subprocess.run([*flags, '--test', '--extern', f'exact_game_core={library}',
-                str(work/'bypass.rs'), '-o', str(work/'run')], cwd=game, check=True)
+
+
+def compile_control(target):
+    library = work/f'lib{target}.rlib'
+    subprocess.run([*flags, '--crate-name', 'exact_game_core', '--crate-type', 'rlib',
+                    str(src/'lib.rs'), '-o', str(library)], cwd=game, check=True)
+    subprocess.run([*flags, '--test', '--extern', f'exact_game_core={library}',
+                    str(work/'bypass.rs'), '-o', str(work/target)], cwd=game, check=True)
+
+
+compile_control('run')
 os.environ.pop('GC_OMIT', None)
 
-def invoke(label, *args):
+
+def invoke(label, *args, target='run'):
     with Path(label+'.log').open('w') as stream:
-        return subprocess.run(['./run', '--test-threads=1', *args], stdout=stream, stderr=subprocess.STDOUT).returncode
+        return subprocess.run(['./'+target, '--test-threads=1', *args], stdout=stream, stderr=subprocess.STDOUT).returncode
 
 if invoke('control'):
     raise SystemExit(Path('control.log').read_text()[-1600:])
 assert Path('factories.txt').read_bytes() == (world/'construct/factories.txt').read_bytes()
-unseen = sorted(s for s in sites if not Path(s+'.hit').is_file())
-assert not unseen, unseen
-# Freeze control hits before a failing process overwrites another
-# binding's marker. Exercise the dedicated queue observer on all
-# four operations, including the empty drain during setup.
-hits = {s: Path(s+'.hit').read_text() for s in sites}
+# Preserve all four checks of the packed ABI in a second executable
+# with the original page adapter. The ordinary suites use live owners.
+packed = set(re.findall(r'gc::(gc_pending_break_\w+)', (here/'packed.rs').read_text()))
+packed.remove('gc_pending_break_span')
+assert packed == {'gc_pending_break_'+s for s in ('words','push','take','entity')}
+assert packed <= sites
+
+
+def recorded(names):
+    unseen = sorted(s for s in names if not Path(s+'.hit').is_file())
+    assert not unseen, unseen
+    return {s: Path(s+'.hit').read_text() for s in names}
+
+
+# Freeze each control's own observations before the next executable.
+hits = recorded((sites - packed) | owner_sites)
+world_file = src/'world.rs'
+code = world_file.read_text()
+active = (here/'breaks.rs').read_text()
+assert code.count(active) == 1
+world_file.write_text(code.replace(active, (here/'packed.rs').read_text()))
+try:
+    compile_control('packed')
+finally:
+    world_file.write_text(code)
+    lib.write_text(lib.read_text().replace(str(instrumented), str(binding)))
+for test in ('break_publication','paged_breaks'):
+    assert not invoke('packed_'+test, '--exact', test, target='packed')
+sites.update(owner_sites)
+hits.update(recorded(packed))
+assert set(hits) == sites
 refused = {}
 for name in sorted(sites):
     test = 'break_publication' if name.startswith('gc_pending_break_') else hits[name]
@@ -156,7 +217,9 @@ for name in sorted(sites):
         test = 'paged_breaks'
     assert test
     os.environ['GC_OMIT'] = name
-    status = invoke(name, '--exact', test)
+    if name in owner_sites:
+        test = 'paged_breaks'
+    status = invoke(name, '--exact', test, target='packed' if name in packed else 'run')
     assert Path('omitted').read_text() == name
     assert status != 0 and 'test result: FAILED' in Path(name+'.log').read_text(), (name, test, status)
     refused[name] = test

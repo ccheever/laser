@@ -1,8 +1,8 @@
-// K chooses a run within one page. Host vectors back the directory
-// and page loans. A two-word Entity never crosses a page boundary.
+// The directory holds one live K owner per page. Rust retains only
+// session handles and the position the span planner returned.
 #[derive(Default)]
 pub(crate) struct PendingBreaks {
-    pages: Vec<Vec<u64>>,
+    pages: Vec<crate::break_owner::host::Session>,
     len: u64,
 }
 
@@ -17,18 +17,14 @@ impl PendingBreaks {
             assert_ne!(span.count, 0, "pose break capacity exhausted");
             let index = usize::try_from(span.page).unwrap();
             if index == self.pages.len() {
-                self.pages.push(Vec::new());
+                let mut owner = crate::break_owner::host::Session::new(1).unwrap();
+                owner.create(0).unwrap();
+                self.pages.push(owner);
             }
             let page = &mut self.pages[index];
-            let words = crate::gc::gc_pending_break_words(page, span.count).unwrap();
-            assert_ne!(words, 0);
-            page.resize(words as usize, 0);
-            assert_eq!(page[0], u64::from(span.slot));
             let (run, rest) = batch.split_at(span.count as usize);
             for entity in run {
-                assert!(crate::gc::gc_pending_break_push(
-                    page, entity.index, entity.generation,
-                ).unwrap());
+                assert!(page.append(0, entity.index, entity.generation).unwrap());
             }
             self.len = span.end;
             batch = rest;
@@ -40,7 +36,7 @@ impl PendingBreaks {
         while offset < self.len {
             let span = crate::gc::gc_pending_break_span(offset, self.len - offset).unwrap();
             let page = &mut self.pages[usize::try_from(span.page).unwrap()];
-            let count = crate::gc::gc_pending_break_take(page).unwrap();
+            let count = page.take(0).unwrap();
             assert_ne!(span.count, 0);
             assert_eq!(count, span.count);
             offset = span.end;
@@ -53,9 +49,10 @@ impl PendingBreaks {
     pub(crate) fn drain(&mut self, _: std::ops::RangeFull) -> impl Iterator<Item = Entity> + '_ {
         (0..self.take()).map(move |i| {
             let span = crate::gc::gc_pending_break_span(i, 1).unwrap();
-            let page = &self.pages[usize::try_from(span.page).unwrap()];
-            let e = crate::gc::gc_pending_break_entity(page, span.slot).unwrap();
-            Entity { index: e.index, generation: e.generation }
+            let page = &mut self.pages[usize::try_from(span.page).unwrap()];
+            let mut row = [0; 2];
+            assert!(page.read(0, span.slot, &mut row).unwrap());
+            Entity { index: row[0], generation: row[1] }
         })
     }
 }

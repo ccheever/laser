@@ -69,7 +69,10 @@ files are vendored unchanged for gd_utf8 and gd_fnv1a.
 The integration adapter links the joined production library. The
 root check starts from the [Schema overlay](schema/oracle/adapter)
 and installs World and [Delivery](delivery/oracle/adapter) in the same
-scratch tree. All three use a single generated ABI and archive.
+scratch tree. All three use the joined ABI and archive. World
+also links the generated session binding for [pending pose
+breaks](world/break_owner.lsrk). A K arena holds the entities on
+each page across native calls. Rust holds the session directory.
 Only Delivery's separate names helper uses RUSTC_BOOTSTRAP=gc_names
 for const_eval_select. Its runtime constructors call K. The game,
 Cargo tests and rustdoc use their normal settings. World still has
@@ -991,8 +994,10 @@ supplementary to the three-arm and Wasm counts.
 
 The [adapter audit](oracle/adapter/bypass.py) compiles a separate
 test executable against the same native archive. Each lead binding
-records the first test to reach a successful K call. The check runs
-that test again with an early error on the first invocation of
+records the first test to reach it. A second executable preserves
+the packed queue controls alongside the live page owner checks.
+The audit runs the first test or a dedicated observer again with
+an early error on the first invocation of
 the binding, requires the omission marker and a failed test, and
 records the test name. Any unexercised binding fails the audit.
 The full Cargo suites use uninstrumented bindings. The
@@ -1000,11 +1005,11 @@ The full Cargo suites use uninstrumented bindings. The
 joined archive in a separate target with Delivery's probes and
 skip controls. It restores the private exposures after the run.
 
-The 1,512 lines of oracle/base code and 1,425 lines of oracle/adapter
-code are scaffolding, excluded from Rust coverage. Of the latter, 808
-lines bridge Rust calls, 108 exercise the adapter and 509 prepare
+The 1,521 lines of oracle/base code and 1,590 lines of oracle/adapter
+code are scaffolding, excluded from Rust coverage. Of the latter, 866
+lines bridge Rust calls, 108 exercise the adapter and 616 prepare
 and run the overlay and bypass checks.
-Another 393 lines in oracle/ build and diagnose the join, probe imports,
+Another 394 lines in oracle/ build and diagnose the join, probe imports,
 verify the tools and count scaffolding. The 173 lines in oracle/ledger.py
 validate group coverage against receipts and print a new aggregate CSV.
 The combined check emits coverage.csv in its output directory. The

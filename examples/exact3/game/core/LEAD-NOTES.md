@@ -1494,3 +1494,24 @@ and lists. Import each nested declaration from the same provider.
 Keep the phase constructor private and keep sum-bearing layouts
 in the join. The three-file GcCue test edits the source index and
 presence flag across files on both targets. No layout changed.
+
+## 19:58 UTC merge at b6a8643bd7
+
+### All groups
+
+No new shared requests. The Update 6 join at 8400fc740e passed
+on both targets, with 6,848 of 12,452 approved and 5,604 residual.
+The Wasm module used 813,209 bytes. Delivery is running in the
+combined 19:48 check. The older 13:38 snapshot passed Events,
+including 1,115 tests, 967 admissions and 38 refused mutations.
+
+### Tree
+
+World now keeps each live pending break page in a K owner.
+The public queue and hierarchy behavior are unchanged. Rust
+retains a directory of generated host sessions. For the build
+and layout extraction see oracle/adapter/owner.py. The native
+session and Wasm replay both consume the shared GcEntity fields.
+The observer compares all 1,032 returned handles across six
+drains, including one stopped after the first row. No change
+to Tree is required.

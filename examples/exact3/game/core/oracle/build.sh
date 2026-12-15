@@ -6,6 +6,7 @@ python3 "$GC_ROOT/oracle/join.py" "$out"
 python3 "$GC_ROOT/oracle/imports.py" "$out"
 cat locations
 bash "$GC_ROOT/oracle/record_graph/check.sh" "$out"
+python3 "$GC_ROOT/oracle/adapter/owner.py" "$out"
 verify_joined() {
     local target=$1
     local report="joined-$target.json"
