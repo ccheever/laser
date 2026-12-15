@@ -122,15 +122,17 @@ pub fn present<E: Engine>(e: &mut E, snapshot: &mut Snapshot, s: &mut Sample, o:
             3 => {
                 let x = r.as_ref().unwrap();
                 let mut totals = [s.bytes as u64, s.changed as u64, s.revisions as u64];
-                assert!(cc_publish(
+                let success = cc_publish_mode(
+                    cfg!(debug_assertions),
                     x.size() as u64,
                     *s.publications.last().unwrap() as u64,
                     &mut totals
                 )
-                .unwrap());
+                .unwrap();
                 s.bytes = totals[0].try_into().unwrap();
                 s.changed = totals[1].try_into().unwrap();
                 s.revisions = totals[2].try_into().unwrap();
+                assert!(success, "attempt to add with overflow");
                 phase(s, APPLICATION, || snapshot.apply(x).unwrap());
             }
             4 => {

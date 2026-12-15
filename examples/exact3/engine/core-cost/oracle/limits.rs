@@ -49,6 +49,14 @@ fn main() {
         eprintln!("layout capture {captured:?}, dirty width {widened:?}");
         errors += 1;
     }
+    assert!(matches!(
+        cc_capture_mode(true, 1, true, max, 1),
+        Err(LaserError::OverflowTrap)
+    ));
+    assert!(matches!(
+        cc_dirty_mode(true, true, true, true, width),
+        Err(LaserError::OverflowTrap)
+    ));
     assert_eq!(errors, 0);
     let mut count = 0;
     for c in (0..=0x10ffff).filter_map(char::from_u32) {
