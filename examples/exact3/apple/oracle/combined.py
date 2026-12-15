@@ -130,7 +130,7 @@ def run_group(name):
             # observations, including a failed unfiltered suite.
             replay=data.get('rung2',{})
             state['build']=data.get('rung1')
-            state['replay']={k:replay.get(k) for k in ('vectors','native','wasm32','adapted_rows')}
+            state['replay']={k:replay.get(k) for k in ('vectors','native','wasm32','adapted_rows','skip_adapter','generated')}
             state['mutations']={k:len(rows)-1 for k,rows in replay.get('mutations',{}).items()}
             state['integration']=data.get('rung3')
             state['failures']=data.get('failures',[])

@@ -60,24 +60,35 @@ def prepare(name, mode):
     return folder
 
 def gesture_sample(cwd):
-    # The group runner always requests a sweep. In the isolated clone
-    # supply only the previously measured TSVs, after checking every
-    # source, test and vector. Its original refusal checks still run.
-    record = json.loads((root/'oracle/gesture-samples.json').read_text())
-    for path, expected in record['inputs'].items():
-        if hashlib.sha256((cwd/path).read_bytes()).hexdigest() != expected:
-            raise ValueError('Gesture mutation inputs changed: '+path)
-    assert cwd.resolve() != (root/'gestures').resolve()
-    module = cwd/'oracle/mutations.py'
-    assert not module.is_symlink()
-    module.write_text("""import json, os
-from pathlib import Path
-data = json.loads(Path('../oracle/gesture-samples.json').read_text())
-for name, lines in data['samples'].items():
-    (Path(os.environ['TMPDIR'])/(name+'.tsv')).write_text(chr(10).join(lines)+chr(10))
-print('Reusing verified gesture samples from',data['compiler'])
-""")
-    return dict(compiler=record['compiler'], reused=True, verified_inputs=len(record['inputs']))
+    # Use the group's existing cache format and runner. Recompute its
+    # fingerprints in the disposable copy before staging the exact TSVs.
+    # No group file is rewritten, even in the clone.
+    import runpy
+    record=json.loads((root/'gestures/evidence.json').read_text())
+    assert record['rust_pin']==os.environ['EXACT3_PIN']
+    replay=record['rung2']
+    cache=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'apple-gestures/sweeps'
+    cache.mkdir(exist_ok=True,parents=True)
+    before=Path.cwd()
+    try:
+        os.chdir(cwd)
+        audit=runpy.run_path('oracle/mutations.py')
+        names=audit['names']
+        assert set(names)==set(replay['mutations'])==set(replay['mutation_provenance'])
+        for name in names:
+            meta=replay['mutation_provenance'][name]
+            key=audit['fingerprint'](name)
+            lines=replay['mutations'][name]
+            raw='\n'.join(lines)+'\n'
+            assert meta['seed']==audit['seed'] and meta['limit']==audit['limit']
+            assert meta['inputs']==key and meta['result']==audit['digest'](raw.encode()), name
+            assert len(lines)==meta['limit']+1
+            assert all(row.split('\t')[0]==name+'.lsrk' and row.split('\t')[5]=='refused'
+                       for row in lines[1:])
+            (cache/(key+'.json')).write_text(json.dumps(dict(meta,tsv=raw)))
+    finally:
+        os.chdir(before)
+    return dict(reused=True,files=replay['mutation_provenance'])
 
 def digest(folder):
     return {f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(folder.iterdir())
