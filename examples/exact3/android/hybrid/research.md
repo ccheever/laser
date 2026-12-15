@@ -845,3 +845,26 @@ Two of the ten source files in the membership inventory moved to
 complete, video.rs with 165 lines and vectors.rs with 308.
 They remain at rung 2. Totals across the 74 paths are eight
 complete, six replayed, 42 partial and 18 untouched.
+
+## Session frame storage on compiler update 6
+
+The retained delta_buf now consists of a raw loan and an
+[AhFrameStore](EXPORTS.md#frame-bytes) header. The first adapter
+substitution missed the tier2 writer because the pattern excluded
+digits. The installer checks that all nine delegated writers receive
+an independent section. Those temporary buffers introduce an extra
+allocation and copy for nonempty tails. Direct wire writers borrow
+the exact range reserved by K and report how many bytes they filled.
+Flight reads only the length returned by K. The scene and change
+caches still keep delta.rs partial. No row gained a rung.
+
+The isolated adapter passed 52 tests with one ignored and refused
+all 24 bypasses. Five new bypasses cover reset, reservation, direct
+completion, section copy and readback. The storage harness passed
+five tests in all three modes and on wasm32. Lean approved 110 of
+120 sites on each target. One million native transitions agreed
+with Rust including 76,619 excessive completions, 59,154 cancelled
+writes, 52,772 duplicate reservation attempts and seven growths.
+Of 157 edits, 154 were rejected. Changing the growth comparison on
+equality assigns the same value. Two weakened private preconditions
+have no effect after their callers reject headers under three words.

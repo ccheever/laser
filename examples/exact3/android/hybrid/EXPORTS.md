@@ -33,3 +33,28 @@ Run `./shared/check.sh` to check the sibling calls in optimized,
 sanitized and Pilot execution and on wasm32, compare native results
 with Rust and review the recorded mutations. The combined check
 embeds the report in evidence.json under combined.seams.
+
+## Frame bytes
+
+[shared/frame_store.lsrk](shared/frame_store.lsrk) defines
+`AhFrameStore(used: u32, limit: u32, pending: u32)`. Retain one header
+and a distinct byte bank per session. A pending extent prevents a
+second reservation and hides the frame from readers. No pointer
+survives a call. Grow only in response to a request and preserve
+the published prefix.
+
+| Function | Contract |
+|---|---|
+| `ah_frame_create` | Start an empty draft. Both lengths and the pending bit start at zero. |
+| `ah_frame_find` | Check a start and length against the committed prefix. Only expose the prefix when pending is zero. |
+| `ah_frame_request` | Lend at least used bytes. A low word gives the write offset. A nonzero high word requests total capacity and a retry. All ones refuses overflow or a second outstanding writer. |
+| `ah_frame_complete` | Report the number written within the reserved extent. Success commits exactly that count. A valid cancellation leaves the old prefix intact. Excess length leaves the reservation pending. |
+| `ah_frame_copy` | Copy an independent byte slice into the reservation and commit its exact length. Supply a destination through limit. |
+
+[shared/frame_api.lsrk](shared/frame_api.lsrk) exports the same
+operations on three words in field order. Call `ah_buffer_begin`,
+then `ah_buffer_reserve` and either `ah_buffer_finish` for direct
+writes or `ah_buffer_write` for a separate section. The readable
+suffix length comes from `ah_buffer_view`. All ones rejects an
+invalid offset, a short loan or an unfinished frame. Release both
+loans on session drop.

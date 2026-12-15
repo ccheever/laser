@@ -35,7 +35,7 @@ def trials(path):
         return list(csv.DictReader(stream,delimiter="\t",quoting=csv.QUOTE_NONE))
 
 
-def audit(path):
+def audit(path,kind):
     relative=str(path.relative_to(root))
     archive=oracle/(path.stem+".tsv")
     recorded=trials(archive)
@@ -45,7 +45,7 @@ def audit(path):
             for name in ("shared","vendor"):
                 shutil.copytree(root/name,dst/name)
             log=work/archive.name
-            cmd=["kmutate",relative,"--root",".","--run","./shared/oracle/mutant.sh",
+            cmd=["kmutate",relative,"--root",".","--run","./shared/oracle/mutant.sh "+kind,
                  "--jobs","2","--max",str(len(recorded)),"--out",str(log)]
             rc=subprocess.run(cmd,cwd=dst).returncode
             sample=trials(log)
@@ -69,31 +69,37 @@ def key(row):
     return tuple(row[k] for k in ("file","line","was","became"))
 
 
-for file in folder.glob("*.lsrk"):
-    shutil.copyfile(file,work/file.name)
-shutil.copyfile(root/"vendor/base/order.lsrk",work/"order.lsrk")
-(work/"cases.lsrk").write_text((folder/"nodes_api.lsrk").read_text()+"\n"+(oracle/"nodes.lsrk").read_text())
-out=run(laser,"test","cases.lsrk")
-passed,total=map(int,re.search(r"(\d+)/(\d+) passed",out).groups())
-assert passed==total>0 and "Native -O3 == ASan/UBSan == Pilot" in out
-lean={}
-for target,args in (("native",["--static-lib","libsets.a","--emit-abi","abi"]),
-                    ("wasm32",["--target=wasm32","-o","cases.wasm"])):
-    out=run(laser,"build","cases.lsrk","--release","--lean",*args)
-    a,n=map(int,re.search(r"LEAN (\d+)/(\d+)",out).groups())
-    lean[target]=dict(approved=a,residual=n-a)
-wasm=int(run("node",oracle/"tests.js"))
-assert wasm==passed
-run("rustc","--edition=2021","-O",oracle/"compare.rs","-L",".","-l","static=sets","-o","compare",
-    env=dict(os.environ,AH_ABI=str(work/"abi")))
-n,short,clears,growths=map(int,run("./compare").split())
+def build(kind,compare):
+    for file in folder.glob("*.lsrk"):
+        shutil.copyfile(file,work/file.name)
+    shutil.copyfile(root/"vendor/base/order.lsrk",work/"order.lsrk")
+    (work/"cases.lsrk").write_text((folder/(kind+"_api.lsrk")).read_text()+"\n"+(oracle/(kind+".lsrk")).read_text())
+    out=run(laser,"test","cases.lsrk")
+    passed,total=map(int,re.search(r"(\d+)/(\d+) passed",out).groups())
+    assert passed==total>0 and "Native -O3 == ASan/UBSan == Pilot" in out
+    lean={}
+    for target,args in (("native",["--static-lib","libsets.a","--emit-abi","abi"]),
+                        ("wasm32",["--target=wasm32","-o","cases.wasm"])):
+        out=run(laser,"build","cases.lsrk","--release","--lean",*args)
+        a,n=map(int,re.search(r"LEAN (\d+)/(\d+)",out).groups())
+        lean[target]=dict(approved=a,residual=n-a)
+    wasm=int(run("node",oracle/"tests.js"))
+    assert wasm==passed
+    run("rustc","--edition=2021","-O",oracle/compare,"-L",".","-l","static=sets","-o","compare",
+        env=dict(os.environ,AH_ABI=str(work/"abi")))
+    return dict(tests=passed,wasm=wasm,lean=lean),list(map(int,run("./compare").split()))
+
+nodes,(n,short,clears,growths)=build("nodes","compare.rs")
 assert n>=1000000 and min(short,clears,growths)>0
+nodes["native"]=dict(comparisons=n,short=short,clears=clears,growths=growths)
+frame,(n,short,cancelled,growths,repeated)=build("frame","frame_compare.rs")
+assert n>=1000000 and min(short,cancelled,growths,repeated)>0
+frame["native"]=dict(comparisons=n,short=short,cancelled=cancelled,growths=growths,repeated=repeated)
 if mode=="probe":
     sys.exit(0)
 reasons=trials(folder/"mutation-survivors.tsv")
 assert all(x["reason"].strip() for x in reasons)
-mechanical={file.name:audit(file) for file in sorted(folder.glob("*.lsrk"))}
-report=dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],tests=passed,wasm=wasm,
-            lean=lean,native=dict(comparisons=n,short=short,clears=clears,growths=growths),
+mechanical={file.name:audit(file,file.stem.split("_")[0]) for file in sorted(folder.glob("*.lsrk"))}
+report=dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],nodes=nodes,frame=frame,
             mechanical=mechanical,fresh=mode=="audit",commands=commands)
 (work/"evidence.json").write_text(json.dumps(report,indent=2)+"\n")

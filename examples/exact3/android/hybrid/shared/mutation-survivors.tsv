@@ -7,3 +7,6 @@ shared/nodes.lsrk	34	0	1	The loop runs only while at least one source remains. T
 shared/nodes.lsrk	38	<	<=	For equal IDs the chosen stream changes. Both streams are sorted and the next identical key is coalesced before output.
 shared/nodes.lsrk	44	>	>=	Equality already continued in the preceding statement. Remaining pairs are strictly unequal.
 shared/nodes.lsrk	75	<	<=	The caller establishes count < length before lending storage. Equality would leave no room for the header.
+shared/frame_api.lsrk	4	3	2	All callers reject a loan shorter than three words before calling this private function.
+shared/frame_api.lsrk	8	3	2	All callers reject a loan shorter than three words before calling this private function.
+shared/frame_store.lsrk	23	<	<=	When end equals grow the assignment leaves grow unchanged.

@@ -180,3 +180,41 @@ Import `shared/nodes.lsrk` for seen glyph node IDs in tier2_text.rs.
 Use a scratch set initialized by `ah_nodes_create` and query it with
 `ah_nodes_find`. Keep the face cursor distinct from per-frame IDs.
 The shaper still belongs to the Android text provider.
+
+## Session frame bytes
+
+### Delta
+
+Import `shared/frame_store.lsrk` through `shared/frame_api.lsrk`.
+In delta.rs use `ah_buffer_begin` for clear, `ah_buffer_reserve` for
+a writable section and `ah_buffer_finish` for the emitted length.
+Use `ah_buffer_write` for sections returned in a separate loan.
+The integrated adapter uses this path. Its scene lookup and change
+caches still need other owners.
+
+### Session
+
+Import `shared/frame_store.lsrk`. In lib.rs keep one
+`ah_frame_create` header for delta_buf and an independent byte loan.
+Preserve the used prefix when `ah_frame_request` requests growth.
+The engine still owns session and snapshot objects.
+
+### Dialogs
+
+Import `shared/frame_api.lsrk`. In dialogs.rs keep the previous
+tail independent from the current frame. Append its completed bytes
+with `ah_buffer_reserve` and `ah_buffer_write`. The open stack and
+cached tail remain separate pieces of state.
+
+### Flight
+
+Import `shared/frame_api.lsrk`. In flight.rs return only the prefix
+reported by `ah_buffer_view` at offset zero. The integrated loan
+performs that query for a repeat delivery as well as a fresh one.
+The snapshot and engine acknowledgement are still separate calls.
+
+### JNI
+
+Import `shared/frame_api.lsrk`. In jni.rs use `ah_buffer_view` on
+the selected flight before lending bytes to the VM. Never expose
+spare capacity. Java references and copying remain host operations.
