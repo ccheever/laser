@@ -194,6 +194,7 @@ def check():
         "m[r+4]=snap.style_epoch":("m[r+4]=m[0]","restyle"),
         'text: b"Some(0x"':('text: b"Some(0X"',"state_values"),
         "done==1 and was!=now":("done==1 and was==now","write_requests"),
+        "if done==1 and table:":("if done==2 and table:","undo_services"),
         "if stage==14:":("if stage==13:","debug_text"),
         "if x>=size.width or y>=size.height":("if x>size.width or y>=size.height","local_style"),
     }
@@ -230,7 +231,7 @@ def check():
     if "quick" in sys.argv: return
     sys.modules["run_tree"]=sys.modules[__name__]
     from adapter.integrate import integrate
-    evidence["rung3"]={"suites":integrate(),"bypassed":["style/children.rs","TextScan","renders_text","LengthValue predicates","FlexItemKeywords","text and limit edits","dependency walks","job_tree.rs","style/order.rs","RefusingChildren","style/admission.rs projections","style/tree.rs selectors and reads","style/state.rs cursor and field writer","Display"]}
+    evidence["rung3"]={"suites":integrate(),"bypassed":["style/children.rs","TextScan","renders_text","LengthValue predicates","FlexItemKeywords","text and limit edits","dependency walks","ancestor scheduling","undo reparent and field restore requests","job_tree.rs","style/order.rs","RefusingChildren","style/admission.rs projections","style/tree.rs selectors and reads","style/state.rs cursor and field writer","Display"]}
     assert evidence["compiler_sha256"]==digest()
     (out/"main.json").write_text(json.dumps(evidence,indent=2)+"\n")
 

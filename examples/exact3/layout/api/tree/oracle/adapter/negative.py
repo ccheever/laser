@@ -36,7 +36,7 @@ def check_calls(src):
     for name in ["all","la_rendered_text","la_text_scan_step","la_tree_project_admission",
                  "la_tree_mutations_begin_turn","la_tree_project_index","la_box_children_step",
                  "la_tree_state_step","la_tree_state_value","la_tree_project_node","la_tree_project_length",
-                 "la_tree_text_request","la_tree_project_deps","la_tree_project_limit","la_tree_project_flex"]:
+                 "la_tree_text_request","la_tree_project_deps","la_tree_project_limit","la_tree_project_flex","la_tree_undo_place","la_tree_restore_request"]:
         p=subprocess.run(["./calls"],cwd=probe,env={**os.environ,"LA_TREE_SKIP":name},
                          capture_output=True,text=True,timeout=30)
         assert p.returncode!=0 or p.stdout!=expected,("adapter accepted skipped call",name)

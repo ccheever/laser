@@ -26,6 +26,7 @@ fn main() {
     println!("{dump}");
     let mut job=LayoutReleases::default().into_job(1,1,t,SolverRegistry::new(|_,_|unreachable!()));
     job.begin_txn();
+    job.txn_set_text(a,"other".into());
     job.txn_reparent(b,a,0);
     for _ in 0..32 {
         if job.rollback_txn(&mut Budget::new(1)).is_some(){break}
