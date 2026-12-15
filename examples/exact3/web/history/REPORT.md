@@ -1,8 +1,10 @@
 # Static web history
 
-The eleven assigned source modules reached rung 2. I replaced the
-remaining seven partial implementations and linked the history K library
-into a scratch copy of the web crate. Rung 3 requires passing the full
+All eleven assigned source modules reached rung 2. The audit found
+an incorrect empty-token result in route_instances. The new
+vectors failed first, then passed with the fix. K still refuses an empty
+needle at an unquoted byte where Rust would loop. AUDIT-RESPONSE.md
+maps all six findings to their checks. Rung 3 requires passing the full
 crate and dependent suites. The tests, expected bytes, size ceilings
 and Rust reference tree are unchanged.
 
@@ -25,32 +27,33 @@ the raw Value tree to K before reconstructing a typed result.
 
 ## Compiler and comparison
 
-The compiler pin is 91ed8193 and the Rust pin is fa6a2bcc with rustc
+The compiler pin is 335a4d45 and the Rust pin is fa6a2bcc with rustc
 1.100.1. Both native and wasm32 release builds verified with Lean.
 Each approved 3,155 sites and kept 1,966 runtime checks. The standalone
 build verifies every vendored base file against snapshot 006.
 
-* The Rust harvest matched all 1,275 committed vectors. Optimized
-  native, ASan/UBSan and Pilot passed all 1,296 tests, including the
-  private state, capacity and misuse tests. The wasm32 runner matched
-  the 1,275 vector answers. All 52 exported writers have vectors.
-* The optimized native comparison generated 1,000,000 cases each for
-  nine script, fragment, width, visit and session operations and
-  1,000,000 for settings. All ten million matched. The inputs included
-  55,552 invalid script byte sequences and 654,979 rejected settings
-  shapes. The check regenerated the diagnostic escape table across all
-  Unicode scalars.
+* The Rust harvest matched 1,491 committed answers from 52 writers.
+  The separate empty-needle refusal brought the ABI total to 1,492.
+  Optimized native, ASan/UBSan and pilot passed all 1,526 tests,
+  including 34 private, capacity and misuse tests. The wasm32 ABI
+  replay matched all 1,492 results. The WebAssembly-only audit built
+  and passed all 1,526 K tests with RUST_TREE unset.
+* Twelve million generated comparisons passed across twelve entries,
+  one million each. The generated script cases included 55,552 invalid
+  UTF-8 sequences. The settings shape test compared 654,979 rejection
+  messages. Another 34,704 malformed width inputs tested UTF-8 refusal.
+  The new plan probes compare all site masks and all four slot flags
+  against Rust. The check also regenerated the Unicode escape table.
 * The early-return control skipped each of the 52 writers in turn.
   All 52 caused the expected byte mismatch. It tests the actual
   forwarding loop on committed vectors. The full suites remain the
   test of how the typed adapter constructs those arguments.
-* The initial audit of the full run exposed three undetected edits in
-  the list bound, digest exhaustion and path metadata guards. Two new
-  tests now catch all three. The original failure remains recorded.
-  On the current pin the tests rejected 35 targeted edits and 64 of
-  66 sampled kmutate edits across 22 files. There were no timeouts.
-  The two equivalent edits are explained in mutation-survivors.tsv.
-  The sample is deterministic and covers only three mutations per file.
+* The expanded mutation survey left 19 edits alive before the extra
+  tests. The native and wasm32 samples produced identical results.
+  Each rejected 42 targeted edits and 145 of 150 sampled edits
+  across 22 files, with zero timeouts. mutation-survivors.tsv explains
+  the five equivalent changes. The sample is deterministic and does
+  not exhaust possible edits.
 
 ## Integration
 
@@ -60,15 +63,28 @@ and linked. Both ran the unmodified crate and dependent tests with
 
 | Suite | Stock passed / failed / ignored | Linked passed / failed / ignored | Completed K calls |
 |---|---:|---:|---:|
-| exact-static-web | 1,038 / 46 / 250 | 1,038 / 46 / 250 | 9,653,232 |
+| exact-static-web | 1,038 / 46 / 250 | 1,037 / 47 / 250 | 9,657,819 |
 | exact-web-routes-check | 86 / 5 / 21 | 86 / 5 / 21 | 190,716 |
 
-All failing names matched. Of 51 normalized failure messages, 49
-matched. The linked seeded_text_geometry log has one extra Cargo line
-about waiting for the package cache lock. The routes source limit
-counted 5,723 lines with the adapter and 5,944 in stock Rust. Both
-exceeded the limit. Matching failures cannot prove equivalence on
-the failed paths.
+All 51 stock failures recurred with the adapter. The normalized
+diagnostics matched in 50 cases. Only the routes source count differed,
+at 5,723 lines with the adapter and 5,944 in stock Rust. Both exceeded
+the limit. Matching failures cannot prove equivalence on the failed paths.
+
+The linked web suite also failed every_mechanism_and_pair_publishes.
+The native-select+design-mode pair reported Style(BadColor) for
+TextColor at app/app.contract line 11. The suite accepted 2,693
+cases, one short of the required count after seven expected refusals.
+This additional failure remains in the totals and in the original log.
+
+I reran the exact matrix test on the same binaries from their respective
+web directories. Three alternating pairs produced one failure on each
+side. Three extra stock runs produced another failure. The isolated
+totals were 4/6 stock passes and 2/3 linked passes. Stock reported the
+same BadColor for head+design-mode and nontext-input+design-token.
+The linked retry failed on conditional-region+design-mode. Successful
+runs checked 6,486 documents each. See oracle/matrix-retries.log.txt.
+The cause is unresolved and occurs in stock Rust too.
 
 The failures include missing TypeScript tools and Playwright, stale
 or absent publication records, size and hash checks, a missing host
@@ -78,10 +94,14 @@ lack an awaited region record. The other three check the release
 split byte delta, a keyboard seed and the source line limit.
 BLOCKERS.md and repro/browser.log.txt describe the unavailable tools.
 
-The ignored routed_turn_batch ran twice. All 26 publications for
-13 fixtures were accepted, with 252,213 calls to K. The other Rust
-phase returned 648 journey answers with zero K calls. Chromium did
-not run, so routed_turn_differential.rs has no replay credit.
+I ran both phases of the ignored routed_turn_batch in both trees.
+All 26 publications for 13 fixtures were accepted. The linked build
+made 252,213 K calls and all 313 published files matched stock Rust
+byte for byte. The 648 journeys and 2,783 frames match too, but both
+engine runs made those decisions in Rust. The linked journey phase
+made zero K calls. The original driver requires rolldown/parseAst and
+playwright-core. Chromium did not run, so routed_turn_differential.rs
+has no replay credit.
 
 The exact commands, pins, comparison and counts are in evidence.json.
 integration.json holds the same run. stock.json holds the control.
@@ -89,31 +109,31 @@ The four current failure logs under oracle are named for the two
 packages with the stock- prefix for the control. Run
 `python3 -B oracle/compare.py` to reproduce the failure comparison.
 
-The updated lead join at 513a16a27 exported 52 history functions, ten
+The lead join on compiler 335a4d45 exported 52 history functions, ten
 embed functions and sixteen sanitizer functions on both targets. Lean
 approved 3,221 sites and retained 2,001 checks on each. The wasm32
-embed smoke test made 189 calls on a 419,623-byte module. The web
+embed smoke test made 189 calls on a 419,763-byte module. The web
 sanitizer and routing helper are unchanged copies from the integration branch. See research.md
 for the differences between the dependency revisions.
 
-The three back_hint cases, ten mechanism_matrix cases and seven
-multi_window_1212 cases passed with the adapter. The omitted target
-passed twenty of twenty-one. It checked window keys in 215 documents
+All three back_hint and seven multi_window_1212 cases passed with
+the adapter. Nine of ten mechanism_matrix cases passed in the full run.
+The omitted target passed twenty of twenty-one. It checked window keys in 215 documents
 before release_publications_keep_every_byte reached the stale archive
 assertion. The window test helper stays Rust.
 
-In the current run both suites passed the shadow case. I repeated
+Both current runs passed the shadow case. On compiler 91ed8193 I repeated
 `source_shadow_edit_prepares_the_candidate_document_scheme` using
 `--exact` on the two shadow test binaries from the Cargo logs in
 their respective web directories. In 32 alternating pairs, only stock
-Rust failed once. The latest rows of oracle/shadow-retries.log.txt
+Rust failed once. The last rows of oracle/shadow-retries.log.txt
 capture that failure. The variation across runs remains unexplained.
 
 ## Measurement
 
 The seven alternating pairs in baseline.txt measure 10,000 first
-acceptance insertions. Median elapsed time was 182.41 ms for K and
-4.94 ms for Rust. Median process peak RSS was 2,064,384 bytes for K
+acceptance insertions. Median elapsed time was 68.48 ms for K and
+3.95 ms for Rust. Median process peak RSS was 2,064,384 bytes for K
 and 2,113,536 for Rust. K checks UTF-8 and crosses an ABI per call.
 These samples include scheduling delays on a heavily loaded shared
 machine. They describe one workload only.
@@ -127,7 +147,7 @@ matched. It also failed a shadow-edit refusal at shadow.rs line 246.
 Both routes builds passed 86, failed five and ignored 21. The failing
 source limit measured 5,944 lines in stock Rust and 5,723 in the
 scratch adapter. All 26 routed publications and both Rust test phases
-passed. The unresolved mutations in that run are discussed above.
+passed. The original list bound, digest exhaustion and path metadata mutations were caught by the subsequent private tests.
 
 I ran the exact shadow case on those two binaries, first in two groups
 of 30 and then alternating them for 32 pairs. The stock binary failed

@@ -150,3 +150,17 @@ bun --no-install -e "await import('./web/tests/routed-turn-differential/run.mjs'
 See repro/driver-preflight.log.txt. Both dependencies are absent in the
 archive. The Rust publication and engine batches can run independently.
 No installs or changes to the pinned driver were made.
+
+## Matrix publication
+
+The full linked mechanism matrix failed one additional publication with
+Style(BadColor) on native-select+design-mode. Both binaries sometimes
+pass all 2,701 inputs including the seven expected refusals. Repeating
+the original test also reproduced BadColor in stock Rust. Run the
+mechanism_matrix test executable named in the corresponding Cargo log
+from that build's web directory with
+`--exact every_mechanism_and_pair_publishes --nocapture`.
+The paired runs and additional stock repeats are recorded in
+oracle/matrix-retries.log.txt. The cause is open. This blocks integrated
+credit even though an isolated linked pass exercised all the document
+checks in support/window_keys.rs.

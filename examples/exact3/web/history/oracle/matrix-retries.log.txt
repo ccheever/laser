@@ -1,0 +1,121 @@
+1 stock $TMPDIR/stock-target/debug/build/exact-static-web/a929bb219e8b00b3/out/mechanism_matrix-a929bb219e8b00b3 --exact every_mechanism_and_pair_publishes --nocapture
+
+running 1 test
+test every_mechanism_and_pair_publishes has been running for over 60 seconds
+MATRIX mechanisms=73 pairs=2628 accepted=2694/2701 documents=6486 wall_ms=64364
+test every_mechanism_and_pair_publishes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 64.37s
+
+stock 0
+1 linked $TMPDIR/linked-target/debug/build/exact-static-web/a929bb219e8b00b3/out/mechanism_matrix-a929bb219e8b00b3 --exact every_mechanism_and_pair_publishes --nocapture
+
+running 1 test
+test every_mechanism_and_pair_publishes has been running for over 60 seconds
+MATRIX mechanisms=73 pairs=2628 accepted=2694/2701 documents=6486 wall_ms=61106
+test every_mechanism_and_pair_publishes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 61.11s
+
+linked 0
+2 linked $TMPDIR/linked-target/debug/build/exact-static-web/a929bb219e8b00b3/out/mechanism_matrix-a929bb219e8b00b3 --exact every_mechanism_and_pair_publishes --nocapture
+
+running 1 test
+test every_mechanism_and_pair_publishes has been running for over 60 seconds
+MATRIX mechanisms=73 pairs=2628 accepted=2693/2701 documents=6484 wall_ms=63023
+
+thread 'every_mechanism_and_pair_publishes' (22885471) panicked at web/tests/mechanism_matrix.rs:208:5:
+assertion `left == right` failed: conditional-region+design-mode: [Diagnostic { id: "web.static-required", class: Finding, severity: Error, message: "Style(BadColor { style: TextColor })", range: Some(Range { file: "app/app.contract", start: 194, end: 199, line: 10, column: 20 }), lost: Some("No site is published."), expected: None, actual: Some("style `color` (binding:6)"), related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Remove the named requirement or add its web lowering", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
+  left: 2700
+ right: 2701
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test every_mechanism_and_pair_publishes ... FAILED
+
+failures:
+
+failures:
+    every_mechanism_and_pair_publishes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 9 filtered out; finished in 63.03s
+
+linked 101
+2 stock $TMPDIR/stock-target/debug/build/exact-static-web/a929bb219e8b00b3/out/mechanism_matrix-a929bb219e8b00b3 --exact every_mechanism_and_pair_publishes --nocapture
+
+running 1 test
+test every_mechanism_and_pair_publishes has been running for over 60 seconds
+MATRIX mechanisms=73 pairs=2628 accepted=2694/2701 documents=6486 wall_ms=63445
+test every_mechanism_and_pair_publishes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 63.45s
+
+stock 0
+3 stock $TMPDIR/stock-target/debug/build/exact-static-web/a929bb219e8b00b3/out/mechanism_matrix-a929bb219e8b00b3 --exact every_mechanism_and_pair_publishes --nocapture
+
+running 1 test
+test every_mechanism_and_pair_publishes has been running for over 60 seconds
+MATRIX mechanisms=73 pairs=2628 accepted=2693/2701 documents=6484 wall_ms=62383
+
+thread 'every_mechanism_and_pair_publishes' (22943436) panicked at web/tests/mechanism_matrix.rs:208:5:
+assertion `left == right` failed: head+design-mode: [Diagnostic { id: "web.static-required", class: Finding, severity: Error, message: "Style(BadColor { style: TextColor })", range: Some(Range { file: "app/app.contract", start: 205, end: 210, line: 10, column: 20 }), lost: Some("No site is published."), expected: None, actual: Some("style `color` (binding:7)"), related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Remove the named requirement or add its web lowering", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
+  left: 2700
+ right: 2701
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test every_mechanism_and_pair_publishes ... FAILED
+
+failures:
+
+failures:
+    every_mechanism_and_pair_publishes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 9 filtered out; finished in 62.39s
+
+stock 101
+3 linked $TMPDIR/linked-target/debug/build/exact-static-web/a929bb219e8b00b3/out/mechanism_matrix-a929bb219e8b00b3 --exact every_mechanism_and_pair_publishes --nocapture
+
+running 1 test
+MATRIX mechanisms=73 pairs=2628 accepted=2694/2701 documents=6486 wall_ms=52494
+test every_mechanism_and_pair_publishes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 52.50s
+
+linked 0
+
+1 stock $TMPDIR/stock-target/debug/build/exact-static-web/a929bb219e8b00b3/out/mechanism_matrix-a929bb219e8b00b3 --exact every_mechanism_and_pair_publishes --nocapture
+
+running 1 test
+test every_mechanism_and_pair_publishes has been running for over 60 seconds
+MATRIX mechanisms=73 pairs=2628 accepted=2693/2701 documents=6484 wall_ms=65559
+
+thread 'every_mechanism_and_pair_publishes' (22912922) panicked at web/tests/mechanism_matrix.rs:208:5:
+assertion `left == right` failed: nontext-input+design-token: [Diagnostic { id: "web.static-required", class: Finding, severity: Error, message: "Style(BadColor { style: TextColor })", range: Some(Range { file: "app/app.contract", start: 251, end: 256, line: 10, column: 20 }), lost: Some("No site is published."), expected: None, actual: Some("style `color` (binding:8)"), related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Remove the named requirement or add its web lowering", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
+  left: 2700
+ right: 2701
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test every_mechanism_and_pair_publishes ... FAILED
+
+failures:
+
+failures:
+    every_mechanism_and_pair_publishes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 9 filtered out; finished in 65.56s
+
+stock 101
+2 stock $TMPDIR/stock-target/debug/build/exact-static-web/a929bb219e8b00b3/out/mechanism_matrix-a929bb219e8b00b3 --exact every_mechanism_and_pair_publishes --nocapture
+
+running 1 test
+MATRIX mechanisms=73 pairs=2628 accepted=2694/2701 documents=6486 wall_ms=58264
+test every_mechanism_and_pair_publishes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 58.27s
+
+stock 0
+3 stock $TMPDIR/stock-target/debug/build/exact-static-web/a929bb219e8b00b3/out/mechanism_matrix-a929bb219e8b00b3 --exact every_mechanism_and_pair_publishes --nocapture
+
+running 1 test
+MATRIX mechanisms=73 pairs=2628 accepted=2694/2701 documents=6486 wall_ms=51425
+test every_mechanism_and_pair_publishes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 51.43s
+
+stock 0
