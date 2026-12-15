@@ -1,0 +1,321 @@
+// Build-time compiler. The host supplies both files in request order and
+// retains the staged output until the publish request succeeds. The runtime
+// graph needs only the compiled tables. All indices here are u32 words.
+@export_abi
+pub fn cp_catalogue_build_step(stage, reply: u32) -> u32:
+	if stage>3 or reply!=0: return CP_CATALOGUE_NONE
+	if stage==3: return 0
+	return stage+1
+
+// One node is [tag, next sibling, start or integer low, size or high].
+// Node zero represents missing. Use the validated pull stream's depth to
+// close each container, and unquote strings including object keys.
+fn cp_catalogue_parse(src: Slice[u8], edit tree: Slice[u32], edit pool: Slice[u8]) -> u32:
+	var state: FixedArray[u32,135]=fixed_new()
+	var parents: FixedArray[u32,128]=fixed_new()
+	var next: FixedArray[u32,1]=fixed_new()
+	var n: u32=4
+	var used: u32=0
+	if tree.len<4: return 1
+	for z in 0..<4: tree[z]=0
+	while true:
+		let tag=base_pull(s: src,edit state: state.as_mut_slice())
+		if tag==0: return 0
+		if tag>=16: return tag
+		let depth=state[1]
+		if tag==2 or tag==4:
+			tree[parents[depth]+1]=n
+		else:
+			if tree.len-n<4: return 1
+			tree[n]=tag
+			tree[n+1]=n+4
+			tree[n+2]=0
+			tree[n+3]=0
+			if tag==1 or tag==3: parents[depth-1]=n
+			if tag==9:
+				tree[n+2]=state[5]
+				tree[n+3]=state[6]
+			if tag==5 or tag==6:
+				let size=base_unquote(s: src,start: state[3],edit next: next.as_mut_slice(),edit dst: pool.tail_mut(used))
+				if size<0: return 1
+				tree[n+2]=used
+				tree[n+3]=as_u32(size)
+				used+=as_u32(size)
+			n+=4
+	return 1
+
+fn cp_catalogue_is(t: Slice[u32], p: Slice[u8], at: u32, word: Slice[u8]) -> bool:
+	if t[at]!=5 and t[at]!=6: return false
+	return t[at+3]==word.len and p.eq_at(t[at+2],word)
+
+fn cp_catalogue_get(t: Slice[u32], p: Slice[u8], obj: u32, key: Slice[u8]) -> u32:
+	if t[obj]!=3: return 0
+	var at=obj+4
+	var found: u32=0
+	while at<t[obj+1]:
+		if cp_catalogue_is(t:,p:,at:,word: key): found=at+4
+		at=t[at+5]
+	return found
+
+fn cp_catalogue_item(t: Slice[u32], arr, number: u32) -> u32:
+	if t[arr]!=1: return 0
+	var at=arr+4
+	for i in 0..<number:
+		if at>=t[arr+1]: return 0
+		at=t[at+1]
+	if at>=t[arr+1]: return 0
+	return at
+
+// Two cursor words then rows [group, offset, length, value, auxiliary].
+// Failure leaves a private prefix. Only success publishes the whole table.
+fn cp_catalogue_emit(edit meta: Slice[u32], edit dst: Slice[u8], group, value, aux: u32, a,b,c: Slice[u8], dot: bool) -> bool:
+	let n=meta[0]
+	let start=meta[1]
+	if n>=(meta.len-2)/5: return false
+	if as_u64(a.len)+as_u64(b.len)+as_u64(c.len)+as_u64(start)>as_u64(dst.len): return false
+	var pos=start
+	for i in 0..<a.len:
+		dst[pos]=a[i]
+		pos+=1
+	for j in 0..<b.len:
+		dst[pos]=b[j]
+		pos+=1
+	for k in 0..<c.len:
+		dst[pos]=c[k]
+		pos+=1
+	if dot:
+		if pos>=dst.len: return false
+		dst[pos]=46
+		pos+=1
+	let at=2+n*5
+	meta[at]=group
+	meta[at+1]=start
+	meta[at+2]=pos-start
+	meta[at+3]=value
+	meta[at+4]=aux
+	meta[0]=n+1
+	meta[1]=pos
+	return true
+
+fn cp_catalogue_label(edit m: Slice[u32], edit d: Slice[u8], g,v,w: u32, name: Slice[u8]) -> bool:
+	return cp_catalogue_emit(edit meta: m,edit dst: d,group: g,value: v,aux: w,a: name,b: b"",c: b"",dot: false)
+
+// Compile the visitor predicate from the authored field codec. 1 = presence,
+// 2 = enum, 3 = decimal wait, 4 = non-GET, 5 = graphql, 6/7 = gate/key
+// aliases. 8 = a boolean and 9 = an optional index.
+fn cp_catalogue_rule(tab,key,codec: Slice[u8]) -> u32:
+	if cp_catalogue_prefix(key: codec,word: b"enum:"):
+		if not cp_catalogue_eq(key: tab,word: b"bindings") and not cp_catalogue_eq(key: tab,word: b"stack_members"): return 2
+	if cp_catalogue_eq(key: tab,word: b"fetches"):
+		if cp_catalogue_eq(key:,word: b"method"): return 4
+		if cp_catalogue_eq(key:,word: b"document"): return 5
+		if cp_catalogue_eq(key:,word: b"params") or cp_catalogue_eq(key:,word: b"headers"): return 1
+		if cp_catalogue_eq(key:,word: b"body") or cp_catalogue_eq(key:,word: b"pointer"): return 1
+		return 0
+	let timed=cp_catalogue_eq(key: tab,word: b"timers") or cp_catalogue_eq(key: tab,word: b"sequences")
+	if timed:
+		if cp_catalogue_eq(key:,word: b"gate"): return 6
+		if cp_catalogue_eq(key:,word: b"key"): return 7
+	else:
+		let data=cp_catalogue_eq(key: tab,word: b"resources") or cp_catalogue_eq(key: tab,word: b"mutations")
+		let app=cp_catalogue_eq(key: tab,word: b"routes") or cp_catalogue_eq(key: tab,word: b"modules")
+		if not data and not app and not cp_catalogue_eq(key: tab,word: b"slots"): return 0
+	if cp_catalogue_eq(key: codec,word: b"bool"): return 8
+	if cp_catalogue_prefix(key: codec,word: b"opt:"): return 9
+	if cp_catalogue_prefix(key: codec,word: b"range:"): return 1
+	if cp_catalogue_eq(key: codec,word: b"bytes") or cp_catalogue_eq(key: codec,word: b"code"): return 1
+	if cp_catalogue_eq(key: codec,word: b"u16") or cp_catalogue_eq(key: codec,word: b"u32"): return 1
+	if cp_catalogue_eq(key: codec,word: b"str"):
+		if cp_catalogue_eq(key:,word: b"pages") or cp_catalogue_eq(key:,word: b"request"): return 1
+		if cp_catalogue_eq(key:,word: b"sync") or cp_catalogue_eq(key:,word: b"substitute"): return 1
+	if cp_catalogue_eq(key: codec,word: b"u8") and cp_catalogue_eq(key:,word: b"wait"): return 3
+	return 0
+
+fn cp_catalogue_fields(t: Slice[u32],p: Slice[u8],arr,tab,id: u32,edit m: Slice[u32],edit d: Slice[u8]) -> u32:
+	if t[arr]!=1: return 3
+	var i=arr+4
+	while i<t[arr+1]:
+		let name=cp_catalogue_get(t:,p:,obj: i,key: b"name")
+		let codec=cp_catalogue_get(t:,p:,obj: i,key: b"codec")
+		if t[name]!=6 or t[codec]!=6: return 3
+		let key=p.tail(t[name+2]).take(t[name+3])
+		let spec=p.tail(t[codec+2]).take(t[codec+3])
+		if tab==0:
+			var kind: u32=1
+			if cp_catalogue_prefix(key: spec,word: b"opt:"): kind=9
+			else:
+				if not cp_catalogue_eq(key: spec,word: b"string"): return 5
+			if not cp_catalogue_emit(edit meta: m,edit dst: d,group: CP_HEADERS,value: kind,aux: 0,a: b"header.",b: key,c: b"",dot: false): return 1
+		else:
+			let table=p.tail(t[tab+2]).take(t[tab+3])
+			let rule=cp_catalogue_rule(tab: table,key:,codec: spec)
+			if rule!=0:
+				if not cp_catalogue_emit(edit meta: m,edit dst: d,group: CP_FEATURES,value: rule,aux: id,a: table,b: b".",c: key,dot: rule==2 or rule==3): return 1
+		i=t[i+1]
+	return 0
+
+fn cp_catalogue_plan(t: Slice[u32],p: Slice[u8],edit m: Slice[u32],edit d: Slice[u8]) -> u32:
+	let ver=cp_catalogue_get(t:,p:,obj: 4,key: b"formatVersion")
+	if t[ver]!=9 or t[ver+2]!=7 or t[ver+3]!=0: return 4
+	let tables=cp_catalogue_get(t:,p:,obj: 4,key: b"tables")
+	if t[tables]!=1: return 3
+	let header=cp_catalogue_get(t:,p:,obj: 4,key: b"header")
+	let status=cp_catalogue_fields(t:,p:,arr: header,tab: 0,id: 0,edit m:,edit d:)
+	if status!=0: return status
+	var i=tables+4
+	var id: u32=0
+	var modules: u32=0
+	var module_id: u32=0
+	while i<t[tables+1]:
+		let name=cp_catalogue_get(t:,p:,obj: i,key: b"name")
+		if t[name]!=6: return 3
+		let word=p.tail(t[name+2]).take(t[name+3])
+		let page=cp_catalogue_get(t:,p:,obj: i,key: b"paginated_extension")
+		var flag: u32=0
+		if t[page]==8: flag=1
+		if not cp_catalogue_emit(edit meta: m,edit dst: d,group: CP_SECTIONS,value: id,aux: flag,a: b"table.",b: word,c: b"",dot: false): return 1
+		let fields=cp_catalogue_get(t:,p:,obj: i,key: b"fields")
+		if t[fields]!=1: return 3
+		if cp_catalogue_eq(key: word,word: b"modules"):
+			modules=i
+			module_id=id
+		else:
+			let result=cp_catalogue_fields(t:,p:,arr: fields,tab: name,id:,edit m:,edit d:)
+			if result!=0: return result
+		id+=1
+		i=t[i+1]
+	if not cp_catalogue_label(edit m:,edit d:,g: CP_SECTIONS,v: id,w: 0,name: b"pool.strings"): return 1
+	if not cp_catalogue_label(edit m:,edit d:,g: CP_SECTIONS,v: id+1,w: 0,name: b"pool.code"): return 1
+	if not cp_catalogue_label(edit m:,edit d:,g: CP_SECTIONS,v: id+2,w: 0,name: b"pool.data"): return 1
+	if modules==0: return 0
+	let module=cp_catalogue_get(t:,p:,obj: modules,key: b"name")
+	let last=cp_catalogue_get(t:,p:,obj: modules,key: b"fields")
+	return cp_catalogue_fields(t:,p:,arr: last,tab: module,id: module_id,edit m:,edit d:)
+
+fn cp_catalogue_roles(t: Slice[u32],p: Slice[u8],flags: u32,edit m: Slice[u32],edit d: Slice[u8]) -> u32:
+	let arr=cp_catalogue_get(t:,p:,obj: 4,key: b"roles")
+	if t[arr]!=1: return 3
+	var i=arr+4
+	var index: u32=0
+	while i<t[arr+1]:
+		let name=cp_catalogue_get(t:,p:,obj: i,key: b"name")
+		let feature=cp_catalogue_get(t:,p:,obj: i,key: b"feature")
+		let vector=(flags&16)!=0 and cp_catalogue_is(t:,p:,at: name,word: b"image")
+		if vector or (flags&8)!=0 or not cp_catalogue_is(t:,p:,at: feature,word: b"images"):
+			if t[name]!=6: return 3
+			if not cp_catalogue_label(edit m:,edit d:,g: CP_ROLES,v: index,w: 0,name: p.tail(t[name+2]).take(t[name+3])): return 1
+			let aliases=cp_catalogue_get(t:,p:,obj: i,key: b"aliases")
+			if t[aliases]==1:
+				var j=aliases+4
+				while j<t[aliases+1]:
+					if t[j]!=6: return 3
+					if not cp_catalogue_label(edit m:,edit d:,g: CP_ROLES,v: index,w: 0,name: p.tail(t[j+2]).take(t[j+3])): return 1
+					j=t[j+1]
+			index+=1
+		i=t[i+1]
+	return 0
+
+fn cp_catalogue_prop_index(key: Slice[u8]) -> u32:
+	let count=cp_catalogue_count(CP_PROPS)
+	for j in 0..<count:
+		if cp_catalogue_matches(group: CP_PROPS,i: j,key:): return cp_catalogue_row(group: CP_PROPS,i: j,flags: 0)
+	return CP_CATALOGUE_NONE
+
+fn cp_catalogue_states(t: Slice[u32],p: Slice[u8],edit m: Slice[u32],edit d: Slice[u8]) -> u32:
+	let arr=cp_catalogue_get(t:,p:,obj: 4,key: b"states")
+	if t[arr]!=1: return 3
+	var i=arr+4
+	var bit: u32=0
+	var valued: u32=0
+	while i<t[arr+1]:
+		let prop=cp_catalogue_get(t:,p:,obj: i,key: b"prop")
+		let key=cp_catalogue_get(t:,p:,obj: i,key: b"name")
+		if valued==0 and cp_catalogue_is(t:,p:,at: key,word: b"valued"):
+			if bit>=32: return 8
+			valued=1<<bit
+		if t[prop]==6:
+			if bit>=32: return 8
+			let id=cp_catalogue_prop_index(p.tail(t[prop+2]).take(t[prop+3]))
+			if id==CP_CATALOGUE_NONE: return 7
+			var word=cp_catalogue_get(t:,p:,obj: i,key: b"word")
+			if t[word]!=6: word=0
+			if not cp_catalogue_label(edit m:,edit d:,g: CP_STATES,v: id,w: 1<<bit,name: p.tail(t[word+2]).take(t[word+3])): return 1
+		bit+=1
+		i=t[i+1]
+	if valued==0: return 8
+	if not cp_catalogue_label(edit m:,edit d:,g: 17,v: valued,w: 0,name: b"valued"): return 1
+	return 0
+
+fn cp_catalogue_heading(t: Slice[u32],p: Slice[u8],edit m: Slice[u32],edit d: Slice[u8]) -> u32:
+	let tables=cp_catalogue_get(t:,p:,obj: 4,key: b"tables")
+	if t[tables]!=1: return 3
+	var i=tables+4
+	while i<t[tables+1]:
+		let name=cp_catalogue_get(t:,p:,obj: i,key: b"name")
+		if cp_catalogue_is(t:,p:,at: name,word: b"Heading"):
+			let fields=cp_catalogue_get(t:,p:,obj: i,key: b"fields")
+			if t[fields]!=1: return 3
+			var j=fields+4
+			while j<t[fields+1]:
+				let key=cp_catalogue_item(t:,arr: j,number: 0)
+				if cp_catalogue_is(t:,p:,at: key,word: b"level"):
+					let bounds=cp_catalogue_item(t:,arr: j,number: 2)
+					let lo=cp_catalogue_item(t:,arr: bounds,number: 0)
+					let hi=cp_catalogue_item(t:,arr: bounds,number: 1)
+					if t[lo]!=9 or t[hi]!=9 or t[lo+3]!=0 or t[hi+3]!=0 or t[hi+1]!=t[bounds+1]: return 6
+					if not cp_catalogue_label(edit m:,edit d:,g: 16,v: t[lo+2],w: t[hi+2],name: b"level"): return 1
+					return 0
+				j=t[j+1]
+			return 6
+		i=t[i+1]
+	return 6
+
+fn cp_catalogue_space(c: u8) -> bool:
+	return c==32 or c==9 or c==10 or c==12 or c==13
+
+fn cp_catalogue_keyboard(t: Slice[u32],p: Slice[u8],edit m: Slice[u32],edit d: Slice[u8]) -> u32:
+	let traits=cp_catalogue_get(t:,p:,obj: 4,key: b"field_traits")
+	let board=cp_catalogue_get(t:,p:,obj: traits,key: b"keyboard")
+	if t[board]!=1: return 3
+	var i=board+4
+	while i<t[board+1]:
+		let tokens=cp_catalogue_item(t:,arr: i,number: 0)
+		if t[tokens]!=6: return 3
+		var j=t[tokens+2]
+		let limit=j+t[tokens+3]
+		while j<limit:
+			if cp_catalogue_space(p[j]):
+				j+=1
+			else:
+				let start=j
+				while j<limit and not cp_catalogue_space(p[j]): j+=1
+				if not cp_catalogue_label(edit m:,edit d:,g: CP_KEYBOARDS,v: 0,w: 0,name: p.tail(start).take(j-start)): return 1
+		i=t[i+1]
+	return 0
+
+// 1 short workspace, 2 invalid request, 3 schema shape, 4 version,
+// 5 unknown header codec, 6 heading, 7 unknown property, 8 valued/bit.
+// 16..35 retain the JSON reader error. Discard all scratch on failure.
+@export_abi
+pub fn cp_catalogue_generate(request,flags: u32,src: Slice[u8],edit tree: Slice[u32],edit pool: Slice[u8],edit meta: Slice[u32],edit dst: Slice[u8]) -> u32:
+	if flags>=128 or (request!=1 and request!=2): return 2
+	if meta.len<2: return 1
+	meta[0]=0
+	meta[1]=0
+	let parsed=cp_catalogue_parse(src:,edit tree:,edit pool:)
+	if parsed!=0: return parsed
+	if request==1: return cp_catalogue_plan(t: tree,p: pool,edit m: meta,edit d: dst)
+	let bounds=cp_catalogue_heading(t: tree,p: pool,edit m: meta,edit d: dst)
+	if bounds!=0: return bounds
+	if (flags&1)!=0:
+		let keyboard=cp_catalogue_keyboard(t: tree,p: pool,edit m: meta,edit d: dst)
+		if keyboard!=0: return keyboard
+	if (flags&16)!=0:
+		let version=cp_catalogue_get(t: tree,p: pool,obj: 4,key: b"vector_version")
+		let kinds=cp_catalogue_get(t: tree,p: pool,obj: 4,key: b"kinds")
+		let replace=cp_catalogue_get(t: tree,p: pool,obj: 4,key: b"vector_kinds")
+		if tree[version]!=9 or tree[kinds]!=1: return 3
+		if tree[kinds+1]>kinds+4 and tree[replace]!=1: return 3
+	let roles=cp_catalogue_roles(t: tree,p: pool,flags:,edit m: meta,edit d: dst)
+	if roles!=0: return roles
+	return cp_catalogue_states(t: tree,p: pool,edit m: meta,edit d: dst)

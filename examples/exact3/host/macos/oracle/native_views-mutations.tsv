@@ -11,9 +11,9 @@ native_views.lsrk	12	1	not modules	false	refused	2	if not modules:
 native_views.lsrk	12	1	not modules	true	refused	2	if not modules:
 native_views.lsrk	14	1	views	false	refused	2	if views:
 native_views.lsrk	14	1	views	true	refused	2	if views:
-native_views.lsrk	19	1	worker	true	refused	2	if worker:
-native_views.lsrk	19	1	worker	false	refused	1	if worker:
-native_views.lsrk	21	1	views	false	refused	1	if views:
-native_views.lsrk	21	1	views	true	refused	1	if views:
+native_views.lsrk	19	1	worker	true	refused	1	if worker:
+native_views.lsrk	19	1	worker	false	refused	2	if worker:
+native_views.lsrk	21	1	views	false	refused	2	if views:
+native_views.lsrk	21	1	views	true	refused	2	if views:
 native_views.lsrk	24	1	modules	true	refused	2	if modules:
 native_views.lsrk	24	1	modules	false	refused	2	if modules:

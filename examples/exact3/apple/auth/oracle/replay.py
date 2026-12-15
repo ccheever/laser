@@ -3,7 +3,16 @@ import json, os, subprocess, sys, tempfile
 from pathlib import Path
 
 def joined():
-    return '\n'.join(Path(p+'.lsrk').read_text() for p in Path('sources').read_text().splitlines())
+    chunks=[]
+    for p in Path('sources').read_text().splitlines():
+        data=Path(p+'.lsrk').read_text()
+        if p=='vendor/oauth/config':
+            # The rest of config opens the controller and requires its frame.
+            data, marker, _ = data.partition('@export_abi\npub fn oa_field(')
+            assert marker and 'pub fn oa_url(' in data
+            data='\n'.join('\t'*((len(l)-len(l.lstrip(' ')))//2)+l.lstrip(' ') for l in data.splitlines())+'\n'
+        chunks.append(data)
+    return '\n'.join(chunks)
 
 def cases():
     return '\n'.join(Path('oracle',p+'.lsrk').read_text() for p in ['vectors','cases','hold_cases'])

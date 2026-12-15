@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+toolchain/web-bake/src/interpreter.rs,287,src,partial,2,types.lsrk admission.lsrk decode.lsrk numeric.lsrk memory.lsrk vm.lsrk interpreter.lsrk errors.lsrk bytes.lsrk,K VM and replay for admitted subset. Incomplete validation opcode coverage error text and fuel equivalence
+toolchain/web-bake/src/lib.rs,56,src,complete,3,lib.lsrk refusal.lsrk,Limits counters constructors JSON and Debug
+toolchain/web-bake/src/main.rs,222,src,partial,2,main.lsrk metadata.lsrk,K command package trace and hash. Host sequences publisher and invokes Rust dependency endpoints
+toolchain/web-bake/src/selection.rs,622,src,partial,2,selection.lsrk rust.lsrk metadata.lsrk manifest.lsrk,K projection subset and cache. Host paths and Cargo effects. Incomplete syntax and diagnostics
+toolchain/web-bake/src/wasm_abi.rs,39,src,partial,1,wasm_abi.lsrk,K layouts and input split. Rust guest allocator and app call
+toolchain/web-bake/tests/cargo_reuse.rs,182,test,replayed,3,oracle/cli.rs,Original test through executable
+toolchain/web-bake/tests/refusals.rs,183,test,replayed,3,oracle/modules.lsrk,Original tests through K library

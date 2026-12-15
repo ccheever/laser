@@ -1,0 +1,129 @@
+const PA_VIEWPORT_SOURCE: Slice[u8]=b"exactViewport"
+const PA_VIEWPORT_FIELDS: Slice[u8]=b"width|height|devicePixelRatio|safeAreaTop|safeAreaRight|safeAreaBottom|safeAreaLeft|segments|keyboardHeight|prefersReducedMotion|prefersReducedTransparency|prefersContrast|prefersColorScheme|colorGamut|dynamicRange|displayMode|devicePosture|horizontalViewportSegments|verticalViewportSegments|pointer|hover|gpuTier|accessibilityTextSize|update"
+const PA_CONTRAST: Slice[u8]=b"no-preference|more|less|custom"
+const PA_POINTER: Slice[u8]=b"fine|coarse|none"
+const PA_HOVER: Slice[u8]=b"hover|none"
+const PA_DISPLAY: Slice[u8]=b"standalone|browser|fullscreen|minimal-ui|window-controls-overlay|picture-in-picture|tabbed"
+const PA_POSTURE: Slice[u8]=b"continuous|folded"
+const PA_SHIFTS: Slice[u8]=b"\x00\x01\x02\x04\x05\x07\x08\x0a\x0b\x0e\x0f"
+const PA_MASKS: Slice[u8]=b"\x01\x01\x03\x01\x03\x01\x03\x01\x07\x01\x03"
+
+fn pa_preferences(bits, id: u32) -> u32:
+	let x=(bits>>as_u32(PA_SHIFTS[id]))&as_u32(PA_MASKS[id])
+	if id==8 and x==7: return 0
+	if id!=2 and id!=8 and x==3: return 2
+	return x
+
+fn pa_keyword(edit d: Slice[u8], id, x: u32) -> u32:
+	if id==11: return pa_pick(edit d:, p: 0, s: PA_CONTRAST, id: x)
+	if id==12: return pa_pick(edit d:, p: 0, s: b"light|dark", id: x)
+	if id==13: return pa_pick(edit d:, p: 0, s: b"srgb|p3|rec2020", id: x)
+	if id==14: return pa_pick(edit d:, p: 0, s: b"standard|high", id: x)
+	if id==15: return pa_pick(edit d:, p: 0, s: PA_DISPLAY, id: x)
+	if id==16: return pa_pick(edit d:, p: 0, s: PA_POSTURE, id: x)
+	if id==19: return pa_pick(edit d:, p: 0, s: PA_POINTER, id: x)
+	if id==20: return pa_pick(edit d:, p: 0, s: PA_HOVER, id: x)
+	if id==23: return pa_pick(edit d:, p: 0, s: b"fast|slow|none", id: x)
+	return 0
+
+fn pa_field(s: Slice[u8], id: u32, edit d: Slice[u8]) -> u32:
+	if id<2: return pa_number(edit d:, p: 0, v: f64_from_bits(s.read_u64_le(id*8)))
+	if id==2:
+		if s[32]==0: return pa_byte(edit d:, p: 0, v: 4)
+		let p=pa_byte(edit d:, p: 0, v: 5)
+		return pa_number(edit d:, p:, v: f64_from_bits(s.read_u64_le(16)))
+	if id==8: return pa_number(edit d:, p: 0, v: f64_from_bits(s.read_u64_le(24)))
+	let bits=s.read_u32_le(33)
+	if id==9 or id==10: return pa_bool(edit d:, p: 0, v: pa_preferences(bits:, id: id-9)!=0)
+	if id==16: return pa_keyword(edit d:, id:, x: as_u32(s[37]))
+	if id==17 or id==18: return pa_number(edit d:, p: 0, v: u32_to_f64(s.read_u32_le(38+(id-17)*4)))
+	if id<11 or id>23: return 0
+	let map=b"\x02\x03\x06\x07\x08\x00\x00\x00\x04\x05\x00\x00\x0a"
+	return pa_keyword(edit d:, id:, x: pa_preferences(bits:, id: as_u32(map[id-11])))
+
+fn pa_finite(x: f64) -> bool:
+	return ((f64_to_bits(x)>>52)&2047)!=2047
+
+fn pa_valid(s: Slice[u8]) -> bool:
+	for i in 0..<4:
+		if i==2 and s[32]==0: continue
+		let x=f64_from_bits(s.read_u64_le(i*8))
+		if not pa_finite(x) or x<0.0 or (i!=3 and x==0.0): return false
+	return true
+
+fn pa_fold(cols, rows: u32) -> bool:
+	return cols>0 and rows>0
+
+fn pa_grid(edit d: Slice[u8], cols, rows: u32) -> u32:
+	var p=pa_add(edit d:, p: 0, s: b"\x01segments ")
+	p=pa_decimal(edit d:, p:, v: as_u64(cols))
+	p=pa_byte(edit d:, p:, v: 120)
+	return pa_decimal(edit d:, p:, v: as_u64(rows))
+
+fn pa_segments(s: Slice[u8], edit d: Slice[u8]) -> u32:
+	let width=f64_from_bits(s.read_u64_le(0))
+	let height=f64_from_bits(s.read_u64_le(8))
+	let gap=f64_from_bits(s.read_u64_le(16))
+	let cols=s.read_u32_le(24)
+	let rows=s.read_u32_le(28)
+	if not pa_fold(cols:, rows:):
+		let p=pa_grid(edit d:, cols:, rows:)
+		return pa_add(edit d:, p:, s: b": each count is at least 1")
+	if not pa_finite(gap) or gap<0.0:
+		var p=pa_add(edit d:, p: 0, s: b"\x01segments: gap ")
+		p=pa_float(edit d:, p:, v: gap)
+		return pa_add(edit d:, p:, s: b" is not a non-negative length")
+	let cells=as_u64(cols)*as_u64(rows)
+	if not pa_fits(cells): return PA_LIMIT
+	if cols==1 and rows==1: return pa_byte(edit d:, p: 0, v: 0)
+	let bx=u32_to_f64(cols-1)*gap
+	let by=u32_to_f64(rows-1)*gap
+	if bx>=width or by>=height:
+		var p=pa_grid(edit d:, cols:, rows:)
+		p=pa_add(edit d:, p:, s: b" gap ")
+		p=pa_float(edit d:, p:, v: gap)
+		p=pa_add(edit d:, p:, s: b": the gap is wider than the viewport (")
+		p=pa_float(edit d:, p:, v: width)
+		p=pa_add(edit d:, p:, s: b" \xc3\x97 ")
+		p=pa_float(edit d:, p:, v: height)
+		return pa_byte(edit d:, p:, v: 41)
+	if cells>134217727: return PA_LIMIT
+	if d.len==0 or cells>as_u64((d.len-1)/32): return PA_FULL
+	let dx=(width-bx)/u32_to_f64(cols)
+	let dy=(height-by)/u32_to_f64(rows)
+	var pos=pa_byte(edit d:, p: 0, v: 0)
+	for y in 0..<rows:
+		for x in 0..<cols:
+			pos=pa_long(edit d:, p: pos, v: f64_to_bits(u32_to_f64(x)*(dx+gap)))
+			pos=pa_long(edit d:, p: pos, v: f64_to_bits(u32_to_f64(y)*(dy+gap)))
+			pos=pa_long(edit d:, p: pos, v: f64_to_bits(dx))
+			pos=pa_long(edit d:, p: pos, v: f64_to_bits(dy))
+	return pos
+
+@export_abi
+pub fn pa_viewport(op: u32, s: Slice[u8], edit d: Slice[u8], edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if op==0:
+		if d.len<11: return PA_FULL
+		for i in 0..<11: d[i]=as_u8(pa_preferences(bits: s.read_u32_le(0), id: i))
+		return 11
+	if op==1:
+		var bits: u32=0
+		for i in 0..<11: bits=bits|(as_u32(s[i])<<as_u32(PA_SHIFTS[i]))
+		return pa_word(edit d:, p: 0, v: bits)
+	if op==2: return pa_field(s:, id: pa_find(s: PA_VIEWPORT_FIELDS, key: s.tail(46)), edit d:)
+	if op==3: return pa_segments(s:, edit d:)
+	if op==4: return pa_byte(edit d:, p: 0, v: pa_flag(pa_valid(s)))
+	if op==5: return pa_byte(edit d:, p: 0, v: pa_flag(pa_fold(cols: s.read_u32_le(0), rows: s.read_u32_le(4))))
+	if op==6: return pa_keyword(edit d:, id: as_u32(s[0]), x: as_u32(s[1]))
+	if op==7: return pa_word(edit d:, p: 0, v: pa_find(s: PA_POSTURE, key: s))
+	if op==8: return pa_byte(edit d:, p: 0, v: pa_flag(s.read_u32_le(0)!=0))
+	var p: u32=0
+	if s.len==0:
+		p=pa_long(edit d:, p:, v: f64_to_bits(390.0))
+		p=pa_long(edit d:, p:, v: f64_to_bits(844.0))
+	else:
+		p=pa_add(edit d:, p:, s:)
+	for i in 0..<22: p=pa_byte(edit d:, p:, v: 0)
+	p=pa_word(edit d:, p:, v: 1)
+	return pa_word(edit d:, p:, v: 1)

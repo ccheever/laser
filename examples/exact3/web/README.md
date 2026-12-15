@@ -212,11 +212,20 @@ in full. There is no filesystem, network or browser request in this owner.
 
 Set LASER, LASER_LEAN_CHECK, K_PIN or LASER_PIN, EXACT3_PIN, RUST_TREE,
 CARGO_TARGET_DIR and LASER_CACHE_DIR. Use the Rust tree's pinned toolchain.
-Build outputs go under CARGO_TARGET_DIR/webcheck. The commands require
+The standalone oracle links release rlibs with CARGO_PROFILE_RELEASE_LTO
+disabled, as required for linking with rustc on macOS. K and the Rust
+code retain release optimization. Build outputs go under CARGO_TARGET_DIR/webcheck. The commands require
 Python 3, Node, kmutate, the K toolchain and the local Cargo cache. The
 original integration tests have further tool and platform requirements.
 
-* `./check.sh` verifies native64 and wasm32 with Lean, links stock Rust,
+* `./check.sh` checks the inventory and interfaces, runs all landed
+  groups in dependency order and builds one native library and one Wasm
+  module. Group failures survive in combined.json and the exit code.
+  Other writers' checks run in scratch mirrors. The combined build
+  replays the embed ABI from the same Wasm module as the other groups.
+  `./check.sh joined` runs the inventory, interface and combined build
+  steps alone. Its log is under CARGO_TARGET_DIR/webcheck/joined.json.
+* The embed check verifies native64 and wasm32 with Lean, links stock Rust,
   regenerates and checks vectors, runs native comparisons and bypass
   controls, replays all three K arms, runs Wasm and sweeps mutations. It
   also links the adapter into a scratch copy of exact-static-web and runs
@@ -250,5 +259,5 @@ original integration tests have further tool and platform requirements.
 The Rust adapter is 126 lines. The three Rust oracle drivers are 448 lines
 including the bypass probe. The private K replay is 156 lines, Python
 orchestration is 779, the Wasm and Node probes are 84 and the shell entry
-is 11. Generated bindings and temporary test sources stay in scratch.
+is 12. Generated bindings and temporary test sources stay in scratch.
 All of this scaffolding is excluded from coverage.

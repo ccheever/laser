@@ -1,4 +1,6 @@
+include!("detached_vectors.rs");
 pub(super) fn cases() {
+    detached();
     use super::{case, example, Fixture};
     use crate::space::literal;
     let mut native = example();

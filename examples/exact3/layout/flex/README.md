@@ -6,7 +6,9 @@ The [core table](coverage.csv) and the per-group tables named by
 [item mapping](item/README.md), its [comparison](item/research.md),
 the [fast-path mapping](fast/README.md) and [timings](fast/research.md),
 the [intrinsic frame](measure/README.md) and [study](measure/research.md),
-and the [layout group](layout/README.md) and [study](layout/research.md).
+the [layout group](layout/README.md) and [study](layout/research.md),
+[inline support](support/README.md) with its [costs](support/research.md),
+and [incremental patches](patch/README.md) with their [costs](patch/research.md).
 The table below specifies
 the target API, including unfinished calls. Paths are relative to layout/flex.
 
@@ -99,7 +101,26 @@ Clang, llvm-ar, Node and Bun.
 * `./check.sh bench` prints paired times and memory costs. See
   [the study](research.md) for workloads, uncertainty and limitations.
 
-Scratch outputs live under CARGO_TARGET_DIR/layout-flex. The oracle,
-including replay, mutation and timing drivers, has 3,649 source lines
-directly under oracle/ and 697 lines in oracle/adapter/. Counts exclude
-generated bindings, inputs, samples and the shell entry point.
+Scratch outputs live under CARGO_TARGET_DIR/layout-flex. A second
+integration run rejects calls skipped in the generated native binding
+for each group. The guard is absent from benchmarks and shipping code.
+The base check prints matching upstream snapshots for each dependency
+and rejects any private change.
+
+## Scaffolding
+
+Line counts include handwritten source and exclude fixtures, generated
+bindings, shell launchers and recorded results. The adapter column
+counts the files in each oracle/adapter directory. The first column
+also includes scripts that insert wrappers into scratch copies. None
+of these lines count as ported code.
+
+| Directory | Harness and replay | Adapter |
+| --- | ---: | ---: |
+| oracle | 3,941 | 754 |
+| item/oracle | 970 | 406 |
+| fast/oracle | 644 | 263 |
+| measure/oracle | 720 | 142 |
+| layout/oracle | 3,745 | 1,778 |
+| support/oracle | 1,822 | 844 |
+| patch/oracle | 1,679 | 731 |

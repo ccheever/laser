@@ -32,3 +32,37 @@ water with fixed Rust storage. The full array costs 5,120 bytes versus
 2,560 bytes for four scalar arrays plus the borrowed vector. Keep the
 current runner if simplification costs excessive stack or weakens checks.
 This is a local proposal. No compiler change or speedup is claimed.
+
+## Compiler 9d7587d8 follow-up
+
+[observed] Both native64 and wasm32 compiled a 32-element local
+array of the flat FxTarget fields with two of two sites approved.
+The original 128-row reproduction now reports LSR1003 on both
+targets, "local record arrays exceed 4096 bytes in this function
+(5120 requested, 4096 left)". The compiler now covers smaller
+arrays. Keep the scalar distribution replay for the full capacity.
+The following body uses a local copy of the fields in shared.lsrk
+and compiles with `laser build trial32.lsrk --release --lean`.
+Repeat with `--target=wasm32`. Replace both 32 bounds with 128
+to reproduce the limit.
+
+```text
+record FxTarget:
+	through: u64
+	sign: i32
+	base: i32
+	low: i32
+	high: i32
+	grow: u32
+	shrink: u32
+	size: i32
+	frozen: u32
+
+@export_abi
+fn trial(index: u32) -> i32:
+	facets no_gc
+	requires index<32
+	var rows: FixedArray[FxTarget,32]=fixed_new()
+	rows[index]=FxTarget(through: 0, sign: 1, base: 1, low: 0, high: 1, grow: 0, shrink: 0, size: 1, frozen: 0)
+	return rows[index].size
+```

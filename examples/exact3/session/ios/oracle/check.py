@@ -1,6 +1,7 @@
 from pathlib import Path
 import hashlib,json,os,platform,re,shlex,subprocess,sys
 env=os.environ
+env["CARGO_NET_OFFLINE"]="true"
 root=Path.cwd()
 work=Path(env["CARGO_TARGET_DIR"]).resolve()/"ios-check"
 work.mkdir(exist_ok=True,parents=True)
@@ -14,6 +15,9 @@ report=dict(compiler_pin=env["K_PIN"],rust_pin=env["EXACT3_PIN"],host=platform.p
 phase="rung1"
 def run(*args,fail=True,cwd=root):
     cmd=shlex.join(map(str,args)).replace(str(work),"$WORK").replace(laser,"$LASER")
+    cmd=cmd.replace(str(Path(env["CARGO_TARGET_DIR"]).resolve()),"$CARGO_TARGET_DIR")
+    if cwd!=root: cmd="(cd $WORK/workspace && "+cmd+")"
+    print(cmd,flush=True)
     log=report.setdefault(phase,{})
     log.setdefault("commands",[]).append(cmd)
     p=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
@@ -25,6 +29,9 @@ def build():
     global phase
     from source import joined
     src.write_text(joined(True))
+    plan=work/"iosplan.lsrk"
+    plan.write_text(joined(True,True))
+    report['plan_sha256']=hashlib.sha256(plan.read_bytes()).hexdigest()
     report["sha256"]=hashlib.sha256(src.read_bytes()).hexdigest()
     for t in ["native64","wasm32"]:
         v=json.loads(run(laser,"verify",src,"--lean","--target="+t,"--json").stdout)
@@ -32,6 +39,14 @@ def build():
         a=v["lean_approved_sites"]
         report[phase][t]=dict(approved=a,residual=v["lean_total_sites"]-a)
     run(laser,"build",src,"--lean","--release","--static-lib",work/"libios.a","--emit-abi",work)
+    if not bench:
+        for t in ["native64","wasm32"]:
+            v=json.loads(run(laser,"verify",plan,"--lean","--target="+t,"--json").stdout)
+            assert v["ok"] and v["lean_certify_ok"]
+            a=v["lean_approved_sites"]
+            report[phase]["plan_"+t]=dict(approved=a,residual=v["lean_total_sites"]-a)
+        run(laser,"build",plan,"--lean","--release","--static-lib",work/"libiosplan.a","--emit-abi",work)
+        run(laser,"build",plan,"--lean","--release","--target=wasm32","-o",work/"iosplan.wasm")
     env["IOS_ABI"]=str(work/"ios.rs")
     run(laser,"build",src,"--lean","--release","--target=wasm32","-o",work/"ios.wasm")
 def expiry():
@@ -61,6 +76,7 @@ def test(body,vectors):
 def main():
     global phase
     build()
+    save()
     if mode==["k-only"]: return
     phase="baseline" if bench else "rung2"
     data=expiry()
@@ -68,6 +84,21 @@ def main():
     frozen=Path("oracle/vectors.txt")
     if mode==["capture"]: frozen.write_text(data)
     assert data==frozen.read_text(),"Rust oracle changed"
+    from linked import prepare
+    from workspace import workspace,config
+    args=prepare()
+    lib=run("cargo","build",*config,"-p","exact-session-ios","--lib","--message-format=json",cwd=workspace)
+    (work/"cargo.jsonl").write_text(lib.stdout)
+    harvest,plans=run(*args,cwd=workspace).stdout.split("// PLAN\n")
+    plan_vectors=Path("oracle/plan.txt")
+    if mode==["capture"]: plan_vectors.write_text(plans)
+    assert plans==plan_vectors.read_text(),"plan vectors changed"
+    linked=Path("oracle/linked.txt")
+    if mode==["capture"]: linked.write_text(harvest)
+    assert linked.read_text()==harvest,"linked Rust oracle changed"
+    data+=harvest
+    report[phase]["linked_vectors"]=harvest.count("pub fn test_")
+    report[phase]["stress"]=json.loads(run("python3","-B","oracle/fuzz.py").stdout)
     body=src.read_text()
     private=Path("oracle/private.lsrk").read_text()
     data+=private
@@ -82,13 +113,37 @@ def main():
     count=int(run("node","oracle/wasm.js",wasm).stdout.split()[-1])
     assert count==v["passed"]
     report[phase]["wasm"]=count
-    for before,after in [(">=600000",">600000"),("if released: return 0","if released: return 1")]:
-        assert body.count(before)==1
-        m=test(body.replace(before,after),data)
-        assert m.returncode and json.loads(m.stdout)["failed"]>0
-        report[phase]["rejected"].append([before,after])
-    report["rung3"]=dict(commands=[],passed=0)
-    print(v["passed"],"three-arm tests")
+    plan_suite=work/"plan-suite.lsrk"
+    plan_wasm=work/"plan-suite.wasm"
+    plan_suite.write_text((work/"iosplan.lsrk").read_text()+plans)
+    plan=json.loads(run(laser,"test",plan_suite,"--json").stdout)
+    assert plan["ok"] and plan["arms"]==v["arms"] and plan["passed"]==plans.count("pub fn test_")>0
+    run(laser,"build",plan_suite,"--target=wasm32","--release","--lean","-o",plan_wasm)
+    assert int(run("node","oracle/wasm.js",plan_wasm).stdout.split()[-1])==plan["passed"]
+    report[phase]["plan_vectors"]=plan["passed"]
+    report[phase]["plan_wasm"]=plan["passed"]
+    from seeds import mutants,changes
+    seeds=work/"mutated.lsrk"
+    seeds.write_text(mutants(body,data))
+    run(laser,"build",seeds,"--target=wasm32","--release","--lean","-o",work/"mutated.wasm")
+    run("node","oracle/refuse.js",work/"mutated.wasm",str(len(changes)))
+    report[phase]["rejected"]=list(changes)
+    faulty=work/"badplan.lsrk"
+    fault=work/"badplan.wasm"
+    before,after="if not publish:","if publish:"
+    faulty.write_text(plan_suite.read_text().replace(before,after))
+    run(laser,"build",faulty,"--target=wasm32","--release","--lean","-o",fault)
+    check=run("node","oracle/wasm.js",fault,fail=False)
+    assert check.returncode and "laser_test_ios_plan_" in check.stderr
+    report[phase]["rejected"].append(["plan",before,after,"plan_0"])
+    print(v["passed"],"three-arm tests",flush=True)
+    save()
+    phase="rung3"
+    from runtime import integrated
+    integrated(run,report.setdefault(phase,{}))
+
+def save():
+    if mode!=["k-only"]: out.write_text(json.dumps(report,indent=2)+"\n")
 try:
     main()
     report["ok"]=True
@@ -96,4 +151,4 @@ except Exception as error:
     report.update(ok=False,error=str(error)[-4000:])
     raise
 finally:
-    if mode!=["k-only"]: out.write_text(json.dumps(report,indent=2)+"\n")
+    save()

@@ -1,0 +1,51 @@
+@export_abi
+pub fn web_assets_hashed_path(name, digest: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if base_validate(name)!=as_u64(name.len) or base_validate(digest)!=as_u64(digest.len): return -2
+	var n=digest.len
+	if n>12: n=12
+	if base_validate(digest.take(n))!=as_u64(n): return -2
+	var file: u32=0
+	var dot=name.len
+	for i in 0..<name.len:
+		if name[i]==47:
+			file=i+1
+			dot=name.len
+		if name[i]==46 and i>file and i+1<name.len: dot=i
+		if name[i]==46 and i+1==name.len: dot=name.len
+	var p=web_images_put(edit dst:, pos: 0, data: name.take(dot))
+	p=web_images_put(edit dst:, pos: p, data: b".")
+	p=web_images_put(edit dst:, pos: p, data: digest.take(n))
+	return web_images_put(edit dst:, pos: p, data: name.tail(dot))
+
+fn web_images_local(name: Slice[u8]) -> bool:
+	return name.len>=7 and name.eq_at(0,b"assets/")
+
+@export_abi
+pub fn web_assets_url(source: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if base_validate(source)!=as_u64(source.len): return -2
+	var p: i64=0
+	if web_images_local(source): p=web_images_put(edit dst:, pos: p, data: b"/")
+	return web_images_put(edit dst:, pos: p, data: source)
+
+@export_abi
+pub fn web_assets_url_for(source, published: Slice[u8], edit dst: Slice[u8]) -> i64:
+	let span=web_images_name(source)
+	let start=as_u32(span>>32)
+	let size=as_u32(span)
+	if published.len==0 or not web_images_local(source.tail(start).take(size)):
+		return web_assets_url(source:, edit dst:)
+	if base_validate(published)!=as_u64(published.len): return -2
+	var p=web_images_put(edit dst:, pos: 0, data: b"/")
+	p=web_images_put(edit dst:, pos: p, data: published)
+	return web_images_put(edit dst:, pos: p, data: source.tail(start+size))
+
+@export_abi
+pub fn web_assets_digest(data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	let hex=b"0123456789abcdef"
+	if dst.len<64: return -1
+	var buf: FixedArray[u8,32]=fixed_new()
+	if base_sha256(s: data, edit dst: buf.as_mut_slice())!=32: return -1
+	for i in 0..<32:
+		dst[i*2]=hex[as_u32(buf[i])>>4]
+		dst[i*2+1]=hex[as_u32(buf[i])&15]
+	return 64

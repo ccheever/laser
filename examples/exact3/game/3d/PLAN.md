@@ -46,9 +46,11 @@ The current compiler accepts shared fixed-integer records in read-only,
 contract-free calls on both native and Wasm. See oracle/modules.py for a
 working graph. Import each type explicitly in the consumer. Calls that
 take both a record and an edited slice still give LSR0203. Keep those
-with their callers or join for the ABI build. The same applies to the
-game math provider's float records, private state, arenas and nested
-types. Join only the required vendor units in provider order, types.lsrk
+with their callers or join for the ABI build. Update 4 also accepts
+flat public float records in native modules. The math provider declares
+its float records privately. Stage those definitions with their callers
+and leave the frozen integer transport unchanged. Join only the required
+vendor units in provider order, types.lsrk
 once, groups in table order, then test suffix. Strip resolved imports only
 in scratch. Reuse existing dependency schemas unchanged. Use indices
 into provider rows for a model, pose, clip, renderer, device or asset.

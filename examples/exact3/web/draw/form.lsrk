@@ -1,0 +1,180 @@
+from "json.lsrk" import base_quote
+from "digest.lsrk" import base_sha256
+from "types.lsrk" import WebSpan
+
+const WEB_DRAW_SECTION: Slice[u8]=b"exact.drawer.layout"
+
+fn web_draw_num(edit buf: Arena[u8], x: u64) -> bool:
+	var place: u64=1
+	while place<=x/10: place=place*10
+	while place!=0:
+		if not buf.push(as_u8(48+(x/place)%10)): return false
+		place=place/10
+	return true
+
+fn web_draw_quote(edit buf: Arena[u8], s: Slice[u8]) -> bool:
+	var tmp: Arena[u8]=arena_new(0)
+	if s.len>715827882: return false
+	for i in 0..<s.len*6+2:
+		if not tmp.push(0): return false
+	let n=base_quote(s:, edit dst: tmp.as_mut_slice())
+	if n<0: return false
+	let text=tmp.as_slice()
+	return web_draw_put(edit buf:, s: text.take(as_u32(n)))
+
+fn web_draw_id(s: Slice[u8]) -> u64:
+	var buf: Arena[u8]=arena_new(0)
+	if not web_draw_put(edit buf:, s: b"exact-rectangle-drawer\x00"): return 4294967296
+	if not web_draw_put(edit buf:, s: s): return 4294967296
+	var hash: FixedArray[u8,32]=fixed_new()
+	if base_sha256(s: buf.as_slice(), edit dst: hash.as_mut_slice())!=32: return 4294967296
+	return as_u64(hash.read_u32_le(0))
+
+fn web_draw_equal(a,b: Slice[u8]) -> bool:
+	return a.len==b.len and a.eq_at(0,b)
+
+// Strings and counts are prefixed by a little-endian u32. Offsets index
+// the current call only. A record occupies one header followed by its fields.
+record WebDrawPart:
+	ty: u32
+	list: u32
+	name: WebSpan
+	words: u32
+	fields: u32
+
+fn web_draw_span(s: Slice[u8], edit pos: u32) -> WebSpan:
+	let bad=WebSpan(start: 0, count: 0)
+	if s.len-pos<4: return bad
+	let n=s.read_u32_le(pos)
+	pos+=4
+	if n>s.len-pos: return bad
+	let at=pos
+	pos+=n
+	let rest=s.tail(at)
+	if not web_draw_text(rest.take(n)): return bad
+	return WebSpan(start: at, count: n)
+
+fn web_draw_put_span(edit buf: Arena[u8], s: Slice[u8], span: WebSpan) -> bool:
+	let tail=s.tail(span.start)
+	return web_draw_put(edit buf:, s: tail.take(span.count))
+
+fn web_draw_field(edit buf: Arena[u8], s: Slice[u8], span: WebSpan) -> bool:
+	for i in 0..<span.count:
+		var b=s[span.start+i]
+		if b==45: b=95
+		if not buf.push(b): return false
+	return true
+
+fn web_draw_kind(edit buf: Arena[u8], tag: u32) -> bool:
+	if tag==0: return web_draw_put(edit buf:, s: b"number")
+	if tag==1: return web_draw_put(edit buf:, s: b"string")
+	if tag==2: return web_draw_put(edit buf:, s: b"enum")
+	if tag==3: return web_draw_put(edit buf:, s: b"bool")
+	if tag==4: return web_draw_put(edit buf:, s: b"unit")
+	if tag==5: return web_draw_put(edit buf:, s: b"option")
+	if tag==6 or tag==9: return web_draw_put(edit buf:, s: b"nested list")
+	if tag==8: return web_draw_put(edit buf:, s: b"nested record")
+	if tag==10: return web_draw_put(edit buf:, s: b"action reference")
+	if tag==11: return web_draw_put(edit buf:, s: b"unknown type")
+	return web_draw_put(edit buf:, s: b"expected number, string, bool, list or flat record")
+
+fn web_draw_at(edit buf: Arena[u8], arg,list: u32) -> bool:
+	if not web_draw_put(edit buf:, s: b"argument "): return false
+	if not web_draw_num(edit buf:, x: as_u64(arg)): return false
+	if list!=0: return web_draw_put(edit buf:, s: b"[]")
+	return true
+
+fn web_draw_bad(edit buf: Arena[u8], s: Slice[u8], arg,list,tag: u32, name: WebSpan) -> i32:
+	if not web_draw_at(edit buf:, arg:, list:): return 1
+	if name.start!=0:
+		if not web_draw_put(edit buf:, s: b"."): return 1
+		if not web_draw_put_span(edit buf:, s:, span: name): return 1
+		if tag==12:
+			if not web_draw_put(edit buf:, s: b" cannot be a raw Rust identifier"): return 1
+			return 5
+	if not web_draw_put(edit buf:, s: b" refuses "): return 1
+	if tag==7 and name.start==0:
+		if not web_draw_put(edit buf:, s: b"empty record"): return 1
+	else if tag==9 and list==0 and name.start!=0:
+		if not web_draw_put(edit buf:, s: b"list in a record"): return 1
+	else:
+		if not web_draw_kind(edit buf:, tag:): return 1
+	return 5
+
+fn web_draw_check_name(edit buf: Arena[u8], s: Slice[u8], parts: Arena[WebDrawPart], first,arg,list: u32, name: WebSpan) -> i32:
+	var mapped: Arena[u8]=arena_new(0)
+	if not web_draw_field(edit buf: mapped, s:, span: name): return 1
+	let field=mapped.as_slice()
+	if web_draw_equal(a: field,b: b"_") or web_draw_equal(a: field,b: b"self") or web_draw_equal(a: field,b: b"Self") or web_draw_equal(a: field,b: b"super") or web_draw_equal(a: field,b: b"crate"):
+		return web_draw_bad(edit buf:, s:, arg:, list:, tag: 12, name:)
+	for i in first..<parts.len:
+		let other=parts.at(i)
+		if other.name.count!=name.count: continue
+		var same=true
+		for j in 0..<name.count:
+			var c=s[other.name.start+j]
+			if c==45: c=95
+			if c!=field[j]:
+				same=false
+				break
+		if same:
+			if not web_draw_at(edit buf:, arg:, list:): return 1
+			if not web_draw_put(edit buf:, s: b": fields `"): return 1
+			if not web_draw_put_span(edit buf:, s:, span: other.name): return 1
+			if not web_draw_put(edit buf:, s: b"` and `"): return 1
+			if not web_draw_put_span(edit buf:, s:, span: name): return 1
+			if not web_draw_put(edit buf:, s: b"` both map to Rust field `"): return 1
+			if not web_draw_put(edit buf:, s: field): return 1
+			if not web_draw_put(edit buf:, s: b"`"): return 1
+			return 5
+	return 0
+
+fn web_draw_scalar(s: Slice[u8], edit pos: u32, edit parts: Arena[WebDrawPart], tag,list: u32, name: WebSpan) -> i32:
+	let words=pos
+	if tag==2:
+		if s.len-pos<4: return 3
+		let n=s.read_u32_le(pos)
+		pos+=4
+		for i in 0..<n:
+			let word=web_draw_span(s:, edit pos:)
+			if word.start==0: return 3
+	if not parts.push(WebDrawPart(ty: tag,list:,name:,words:,fields: 0)): return 1
+	return 0
+
+fn web_draw_scan(s: Slice[u8], edit parts: Arena[WebDrawPart], edit buf: Arena[u8]) -> i32:
+	var pos: u32=0
+	var arg: u32=0
+	let empty=WebSpan(start: 0,count: 0)
+	while pos<s.len:
+		arg+=1
+		var tag=as_u32(s[pos])
+		pos+=1
+		var list: u32=0
+		if tag==6:
+			if pos==s.len: return 3
+			tag=as_u32(s[pos])
+			pos+=1
+			list=1
+		if tag>11: return 3
+		if tag<=3:
+			let rc=web_draw_scalar(s:,edit pos:,edit parts:,tag:,list:,name: empty)
+			if rc!=0: return rc
+			continue
+		if tag!=7: return web_draw_bad(edit buf:,s:,arg:,list:,tag:,name: empty)
+		if s.len-pos<4: return 3
+		let count=s.read_u32_le(pos)
+		pos+=4
+		if count==0: return web_draw_bad(edit buf:,s:,arg:,list:,tag:,name: empty)
+		if not parts.push(WebDrawPart(ty: 7,list:,name: empty,words: 0,fields: count)): return 1
+		let first=parts.len
+		for i in 0..<count:
+			let name=web_draw_span(s:, edit pos:)
+			if name.start==0 or pos>=s.len: return 3
+			let valid=web_draw_check_name(edit buf:,s:,parts:,first:,arg:,list:,name:)
+			if valid!=0: return valid
+			let t=as_u32(s[pos])
+			pos+=1
+			if t>3: return web_draw_bad(edit buf:,s:,arg:,list:,tag: t,name:)
+			let rc=web_draw_scalar(s:,edit pos:,edit parts:,tag: t,list: 0,name:)
+			if rc!=0: return rc
+	return 0

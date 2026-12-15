@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/validate/src/dag.rs,195,src,complete,2,dag.lsrk arena.lsrk compare.lsrk,typed node IDs within the portable word store
-contract/validate/src/lib.rs,742,src,complete,2,ast.lsrk vm.lsrk roster.lsrk report.lsrk entry.lsrk store.lsrk,typed Expanded and Plan inputs
+contract/validate/src/dag.rs,195,src,partial,2,dag.lsrk arena.lsrk compare.lsrk,under review V-F1 and V-F2 unconstructed and wide IDs
+contract/validate/src/lib.rs,742,src,partial,2,ast.lsrk vm.lsrk roster.lsrk report.lsrk entry.lsrk store.lsrk,under review V-F3 through V-F5 pool errors and replay
 contract/validate/tests/allowlist_regressions.rs,91,test,replayed,2,oracle/main.rs,original plan fixture both modes
