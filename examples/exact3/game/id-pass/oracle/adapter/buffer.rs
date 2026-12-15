@@ -34,8 +34,10 @@ impl IdBuffer {
         Ok(Self{width,height,rgba})
     }
     pub fn from_readback(reply:&ReplyBody)->Result<Self,IdError>{
+        let status=k::idp_readback(matches!(reply,ReplyBody::Readback{..}),
+            matches!(reply,ReplyBody::Readback{format:Format::Rgba8Unorm,..})).unwrap();
         match reply {
-            ReplyBody::Readback{width,height,format,bytes,..} if *format==Format::Rgba8Unorm=>Self::from_rgba8(*width,*height,bytes.clone()),
+            ReplyBody::Readback{width,height,format,bytes,..} if status==0=>Self::from_rgba8(*width,*height,bytes.clone()),
             ReplyBody::Readback{format,..}=>Err(IdError::WrongFormat(*format)),
             _=>Err(IdError::InvalidDimensions{width:0,height:0})
         }
@@ -93,7 +95,7 @@ impl IdBuffer {
     }
 }
 pub fn audit_visibility(report:&LookReport,id_buffer:&IdBuffer,table:&ProducerIdTable,target:OwnerRef<'_>)->Result<ExactVisibility,IdError>{
-    if id_buffer.dimensions()!=report.pixels{return Err(IdError::ViewportMismatch{buffer:id_buffer.dimensions(),report:report.pixels})}
+    if !k::idp_viewport(id_buffer.width,id_buffer.height,report.pixels[0],report.pixels[1]).unwrap(){return Err(IdError::ViewportMismatch{buffer:id_buffer.dimensions(),report:report.pixels})}
     let mut bins=vec![0;1+6*table.records.len()];
     let mut extent=None;
     for rec in report.seen.iter().filter(|r|target.matches(&r.owner)){

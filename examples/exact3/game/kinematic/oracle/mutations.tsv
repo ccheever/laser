@@ -3,3 +3,11 @@ v_kin_steps, snap	v_kin_skin, snap
 sensor_a or sensor_b	sensor_a and sensor_b
 if s.iteration>=4	if s.iteration>=0
 word: world	word: script
+i%50<25	i%50<=25
+c.skin>=c.radius	c.skin>c.radius
+c.slope>=v_kin_right	c.slope>v_kin_right
+if not present: return 321	if not present: return 320
+if parent: return 323	if parent: return 324
+if not transform: return 324	if not transform: return 321
+if not gm_finite3(motion): return 322	if not gm_finite3(motion): return 320
+c.height<c.radius+c.radius	c.height<=c.radius+c.radius
