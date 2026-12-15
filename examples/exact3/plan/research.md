@@ -157,3 +157,20 @@ are separate from case conversion in the snapshot. Group launchers
 target their authors' environments. Run their unchanged checks in
 isolated copies, substituting only this lane's shell setup and supplying
 the reader's newly vendored dependency to older join recipes.
+
+## Envelope generator
+
+The source of the three generated files is K. The test corpus runs the
+stock Cargo binary on isolated schema inputs and compares the stock
+pin with the original build directory before replay. K uses snapshot
+002 text, number, JSON and digest modules and plan_schema_hash. It
+removes prose and filters root fields per digest domain. It checks
+frame names and order, distinct authority, order, operation and paging
+constraints, header masks, row widths, field offsets and List property
+IDs. The native job has fixed 8192-byte canonical JSON and tape bounds
+for collection declarations. Pinned schema identifiers are ASCII.
+The whole kernel and format JSON loans run in the full replay. The
+group gate approved 968/1332 sites. The first mutation driver stopped
+at `AssertionError: ('omit', 2)` because two predicates shared a suffix.
+Anchoring the edit to the start of the intended guard isolated it and
+all ten mutations now fail their designated tests.
