@@ -1,6 +1,7 @@
 """Derive counts from this run and refuse stale or incomplete evidence."""
 import collections
 import csv
+import gzip
 import hashlib
 import json
 import os
@@ -48,6 +49,7 @@ assert f"{approved}/{total} sites Lean-certified" in (S/"verify.txt").read_text(
 assert f"LEAN {approved}/{total}" in log("wasm")
 assert f"{approved}/{total} CheckIr sites approved by Lean" in log("forced")
 vectors=(S/"vectors.jsonl").read_bytes()
+assert gzip.decompress(Path("oracle/vectors.jsonl.gz").read_bytes())==vectors
 n=len(vectors.splitlines())
 assert n == count("harvest","Rust vectors") == count("compare","native differential")
 assert n == count("wasm-run","Wasm32 responses") == count("asan","forced responses")
