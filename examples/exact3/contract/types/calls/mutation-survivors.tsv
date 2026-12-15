@@ -3,3 +3,4 @@ play.lsrk	30	<	<=	base_display returns -1 on insufficient space and a positive l
 names.lsrk	33	n==0xffffffff	false	After an ambiguous standard match, no status word is one edit away. The unchanged sentinel reaches the next guard. oracle/neighbors.py verifies disjoint neighborhoods on each run.
 names.lsrk	58	prefix==0xffffffffffffffff	false	The retry word truncates to 0xffffffff. All suffix writers propagate this failed position and the no-suggestion path wraps it back into the retry word. The new five-byte probe observes this for a resource.
 invoke.lsrk	41	i==spec.len	false	At the end of the final alternative the output is complete. Advancing the cursor three bytes beyond the short fixed roster word simply exits the loop at the next guard.
+locals.lsrk	13	p[0]==0	false	When there are no later names every inner scan has zero iterations. Walking all reads still returns zero on every well-formed loan.

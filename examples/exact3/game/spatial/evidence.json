@@ -1,7 +1,7 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "host": "Darwin 27.2.0 arm64",
   "crate": "exact-game-spatial",
   "command": "bash check.sh",
@@ -14,18 +14,18 @@
         "node oracle/wasm.mjs"
       ],
       "native64": {
-        "approved": 976,
-        "residual": 723,
+        "approved": 975,
+        "residual": 724,
         "total": 1699,
         "functions": 287
       },
-      "wasm_checks": 226,
+      "wasm_checks": 227,
       "wasm_lean": {
-        "approved": 412,
-        "total": 418,
-        "residual": 6
+        "approved": 1258,
+        "total": 2016,
+        "residual": 758
       },
-      "wasm_scope": "Geometry, root streams and order. Dynamic arena batches are native only.",
+      "wasm_scope": "Geometry, root streams and order. Also replays a Rust batch using growing arenas.",
       "digest_wasm": {
         "checks": 1,
         "approved": 94,
@@ -33,8 +33,8 @@
         "residual": 22
       },
       "example_lean": {
-        "approved": 129,
-        "residual": 102,
+        "approved": 128,
+        "residual": 103,
         "total": 231,
         "functions": 34
       },
@@ -76,6 +76,7 @@
         "source oracle/layer_cases.sh",
         "bash oracle/sqrt.sh",
         "laser test boundaries.lsrk --target=native64",
+        "bash oracle/refused_query.sh",
         "bash oracle/turn.sh spatial",
         "bash oracle/generated.sh"
       ],
@@ -86,7 +87,7 @@
         "16583 requests across 146 snapshots matched",
         "1000 exclusive scans matched"
       ],
-      "portable_three_arm_tests": 226,
+      "portable_three_arm_tests": 227,
       "mutation_control_tests": 10,
       "script": {
         "ticks": 60,
@@ -119,19 +120,19 @@
         "mutations_rejected": 1
       },
       "persistent_graph": {
-        "three_arm_tests": 4,
-        "mutations_rejected": 2
+        "three_arm_tests": 6,
+        "mutations_rejected": 3
       },
       "search": {
-        "three_arm_tests": 10,
-        "mutations_rejected": 3,
+        "three_arm_tests": 11,
+        "mutations_rejected": 4,
         "ring_traces": 96,
         "ray_traces": 48
       },
       "front": {
-        "three_arm_tests": 33,
-        "offers": 768,
-        "mutations_rejected": 4
+        "three_arm_tests": 34,
+        "offers": 771,
+        "mutations_rejected": 5
       },
       "meter": {
         "three_arm_tests": 1,
@@ -159,10 +160,15 @@
         "debug_cases": 13
       },
       "sqrt": "sqrt, 400000 exact libm matches, 0 platform differences, max 0 ULP",
-      "additional_boundary_tests": 34,
+      "additional_boundary_tests": 47,
+      "fault_injection_controls": 2,
+      "refused_query_mutant_rejected": 2,
       "cycle_mutant_rejected": 1,
-      "total_three_arm_tests_excluding_controls": 682,
-      "total_mutations_rejected": 52,
+      "total_three_arm_tests_excluding_controls": 699,
+      "portable_repeats": [
+        "test_space_answers_every0"
+      ],
+      "total_mutations_rejected": 57,
       "libm": "libm v0.2.16",
       "trig": [
         "sinf, 1000014 exact libm matches, 59 platform differences, max 1 ULP",
@@ -182,7 +188,8 @@
         "cargo run --release --offline --locked -p exact-game-spatial --example digest_abi",
         "cargo test --offline --locked --no-fail-fast -p exact-game-spatial -p exact-game-steer",
         "cargo run --release --offline --locked -p exact-game-spatial --example check_readings -- lines.bin",
-        "cargo run --release --offline --locked -p exact-game-spatial --example geometry"
+        "cargo run --release --offline --locked -p exact-game-spatial --example geometry",
+        "PORT_SKIP_K=1 PORT_STOP_AT_ENTRY=1 cargo test --no-fail-fast (expected failures)"
       ],
       "scope": "Shape, grid arithmetic and persistent overlap graph, cell tables, membership runs, shared query jobs, nearest frontiers and ray traversal. Also mask filters, packed ordering, revision and row action decisions, simulated swarm and formatting. Rust maintains the ECS, index and query callbacks.",
       "comparison_driver_repeat": 13,
@@ -192,9 +199,6 @@
       "meter_adapter_cases": 1,
       "exact_adapter_cases": 9,
       "swarm_adapter_cases": 2,
-      "passed": 201,
-      "spatial": 123,
-      "steer": 65,
       "ignored_in_steer": 2,
       "bypass_rejected": [
         "game_space_graph_init",
@@ -215,7 +219,19 @@
         "oracle/adapter/spatial_digest.rs",
         "oracle/adapter/near.rs",
         "oracle/adapter/live.patch"
-      ]
+      ],
+      "cargo_passes_including_repeats": 201,
+      "primary_cargo_passes": {
+        "spatial": 123,
+        "steer": 65
+      },
+      "passed": 135,
+      "failed_at_disabled_entry": {
+        "spatial": 108,
+        "steer": 27
+      },
+      "outside_entry_count": 53,
+      "count_scope": "Primary cases and music supplements that passed and then failed at a disabled K binding. Excludes repeated spatial drivers."
     }
   },
   "native_only": {

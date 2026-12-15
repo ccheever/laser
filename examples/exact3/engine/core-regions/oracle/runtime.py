@@ -20,6 +20,9 @@ def instrument(abi):
     static SKIP: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     if *SKIP.get_or_init(|| std::env::var("REGIONS_SKIP").as_deref() == Ok("NAME")) {
         std::fs::write(std::env::var_os("REGIONS_BYPASS").unwrap(), "NAME").unwrap();
+        if std::env::var_os("REGIONS_SILENT_DEFAULT").is_some() {
+            return Ok(Default::default());
+        }
         return Err(LaserError::ContractViolation);
     }
 """.replace("NAME", name)
@@ -91,7 +94,10 @@ def functions(report, work):
                 rung = 1
                 if stages or any("pub fn test_cr_" + c + "(" in vectors for c in cases):
                     rung = 2
-                if any(stage.startswith("exact-core-") for stage in stages):
+                # The second audit ran every unchanged caller with the
+                # binding defaulted. These five had no observable effect.
+                differential_only={"cr_binding","cr_fill","cr_cut","cr_held","cr_literal_argument"}
+                if name not in differential_only and any(stage.startswith("exact-core-") for stage in stages):
                     rung = 3
                 writer.writerow([file, name, rung, " ".join(stages), " ".join(cases)])
                 counts[rung] += 1
@@ -146,10 +152,20 @@ def challenge(section, ws, work):
             cwd = ws / "engine" / stage.removeprefix("exact-")
             if test and test != "main":
                 command += ["--exact", test]
+        env.pop("REGIONS_SILENT_DEFAULT",None)
         result = subprocess.run(command, cwd=cwd, env=env, capture_output=True, timeout=180)
         (log/(name+".log")).write_bytes(result.stdout+result.stderr)
         assert flag.exists() and flag.read_text()==name, (stage, name, test, result.stderr[-400:])
         assert not (path/name).exists()
         assert result.returncode != 0, ("bypass survived", name, stage, test)
         rejected[name] = [stage, test, result.returncode]
+        if name in {"cr_binding", "cr_cut", "cr_fill"}:
+            assert stage=="app-modules"
+            flag.unlink()
+            env["REGIONS_SILENT_DEFAULT"]="1"
+            wrong=subprocess.run(command,cwd=cwd,env=env,capture_output=True,timeout=180)
+            (log/(name+".default.log")).write_bytes(wrong.stdout+wrong.stderr)
+            assert flag.read_text()==name and not (path/name).exists()
+            assert wrong.returncode!=0 and b"assertion" in wrong.stderr, (name,wrong.stderr[-500:])
+            section.setdefault("silent_defaults_rejected",{})[name]=wrong.returncode
     section["early_returns_rejected"] = rejected

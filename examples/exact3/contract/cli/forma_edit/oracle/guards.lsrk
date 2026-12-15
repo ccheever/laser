@@ -30,3 +30,154 @@ pub fn test_cli_fe_invalid_state_or_diff() -> bool:
 	if cli_state_edit(text: b"", names: b"", attrs: attrs.as_slice().take(0), header: 0, state: b"x", row: b"\xff", value: b"1", setting: true, edit dst: dst.as_mut_slice())!=-2: return false
 	if cli_file_diff(path: b"\xff", a: b"", b: b"", edit dst: dst.as_mut_slice())!=-2: return false
 	return cli_file_diff(path: b"a", a: b"\xff", b: b"", edit dst: dst.as_mut_slice())==-2
+
+pub fn test_cli_fe_offset_limits() -> bool:
+	if cli_fe_replace_size(size: 0xffffffff, capacity: 0xffffffff)!=0: return false
+	if cli_fe_replace_size(size: 0x100000000, capacity: 0xffffffff)!=-3: return false
+	if cli_fe_replace_size(size: 0xffffffff, capacity: 0xfffffffe)!=-1: return false
+	if cli_fe_order_length(0xffffffff): return false
+	if not cli_fe_order_length(0xfffffffe): return false
+	return not cli_param_word(b"a.b")
+
+// A supplied projection with no matching header cannot authorize taking a
+// header comment. An unrelated line must leave the prior header result alone.
+pub fn test_cli_fe_absent_header() -> bool:
+	var attrs: FixedArray[u32, 7]=fixed_new()
+	attrs[0]=2
+	attrs[6]=8
+	let keys=b"\x02\x1b\x00\x00\x00\x02\x16\x00\x00\x00\x01\x01\x00\x00\x00S\x01\x05\x00\x00\x00hover\x01\x01\x00\x00\x00x"
+	return cli_history_commented(text: b"style S\n  x=1", names: b":hover x", attrs: attrs.as_slice(), style: b"S", state: b"hover", row: b"x", removed: keys)==0
+
+pub fn test_cli_fe_invalid_source_list() -> bool:
+	var dst: FixedArray[u8, 192]=fixed_new()
+	if cli_edit_files(s: b"\x03\x00\x00\x00\x00", path: b"x.contract", edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_edit_files(s: b"\x02\x01\x00\x00\x00", path: b"x.contract", edit dst: dst.as_mut_slice())!=-2: return false
+	return cli_edit_files(s: b"\x02\x00\x00\x00\x00", path: b"\xfe", edit dst: dst.as_mut_slice())==-2
+
+pub fn test_cli_fe_dynamic_window() -> bool:
+	let bytes=b"Ab\x00\xc3\xa9"
+	let word=bytes.tail(1)
+	if not cli_fe_window(s: bytes, offset: 1, needle: word): return false
+	if cli_fe_window(s: b"Ab\x00\xc3\xa8", offset: 1, needle: word): return false
+	if cli_fe_window(s: bytes, offset: 2, needle: word): return false
+	if cli_fe_window(s: bytes, offset: 0xffffffff, needle: b""): return false
+	return cli_fe_window(s: bytes, offset: bytes.len, needle: b"")
+
+pub fn test_cli_fe_written_place() -> bool:
+	var xs: FixedArray[u32, 9]=fixed_new()
+	for i in 0..<3:
+		xs[3*i+1]=2
+		xs[3*i+2]=9
+	xs[3]=1
+	xs[6]=1
+	if cli_attr_at(spans: xs.as_slice(), line: 2, col: 9)!=2: return false
+	if cli_attr_at(spans: xs.as_slice(), line: 2, col: 8)!=0: return false
+	if cli_attr_at(spans: xs.as_slice().take(8), line: 2, col: 9)!=-2: return false
+	xs[6]=2
+	if cli_attr_at(spans: xs.as_slice(), line: 2, col: 9)!=-2: return false
+	return cli_plain(tag: 1, child: 0) and cli_plain(tag: 2, child: 0) and cli_plain(tag: 3, child: 1) and not cli_plain(tag: 3, child: 2) and not cli_plain(tag: 0, child: 1)
+
+pub fn test_cli_fe_written_style() -> bool:
+	var a: FixedArray[u32, 21]=fixed_new()
+	var ids: FixedArray[u32, 3]=fixed_new()
+	ids[0]=9
+	ids[1]=8
+	ids[2]=8
+	for i in 0..<3:
+		a[i*7]=1
+		a[i*7+2]=1
+		a[i*7+4]=2
+		a[i*7+5]=2
+		a[i*7+6]=1
+	a[15]=1
+	if cli_style_attr(names: b"xy", row: b"x", attrs: a.as_slice(), ids: ids.as_slice())!=2: return false
+	if cli_style_attr(names: b"xy", row: b"z", attrs: a.as_slice(), ids: ids.as_slice())!=3: return false
+	a[16]=8
+	if cli_style_attr(names: b"x:hover y", row: b"z", attrs: a.as_slice(), ids: ids.as_slice())!=2: return false
+	a[7]=0
+	a[0]=0
+	if cli_style_attr(names: b"x:hover y", row: b"x", attrs: a.as_slice(), ids: ids.as_slice())!=0: return false
+	return cli_style_attr(names: b"x", row: b"x", attrs: a.as_slice(), ids: ids.as_slice())==-2
+
+pub fn test_cli_fe_history_context() -> bool:
+	var rows: FixedArray[u32, 36]=fixed_new()
+	var result: FixedArray[u32, 2]=fixed_new()
+	for i in 0..<4: rows[9*i+5]=6
+	rows[14]=11
+	rows[23]=11
+	let s=b"border-left"
+	if cli_history_context(s:, rows: rows.as_slice(), before: 2, edit result: result.as_mut_slice())!=2: return false
+	if result[0]!=CLI_FE_NONE or result[1]!=1: return false
+	rows[5]=11
+	rows[14]=6
+	if cli_history_context(s:, rows: rows.as_slice(), before: 2, edit result: result.as_mut_slice())!=2: return false
+	if result[1]!=0: return false
+	rows[23]=6
+	if cli_history_context(s:, rows: rows.as_slice(), before: 2, edit result: result.as_mut_slice())!=2: return false
+	if result[0]!=0 or result[1]!=0: return false
+	if cli_history_context(s:, rows: rows.as_slice(), before: 4, edit result: result.as_mut_slice())!=-2: return false
+	return cli_history_context(s:, rows: rows.as_slice(), before: 0, edit result: result.as_mut_slice().take_mut(1))==-1
+
+pub fn test_cli_fe_kept() -> bool:
+	let paths=b"\x01\x00\x00\x00z\x01\x00\x00\x00a\x01\x00\x00\x00z"
+	var log: FixedArray[u64, 18]=fixed_new()
+	var req: FixedArray[u64, 9]=fixed_new()
+	var dst: FixedArray[u8, 16]=fixed_new()
+	if cli_owned_kept(paths:, split: 15, whole: true, session: 3, generation: 7, log: log.as_slice().take(0), edit request: req.as_mut_slice(), edit dst: dst.as_mut_slice())!=16: return false
+	if dst[0]!=1 or dst[5]!=122 or dst[10]!=97 or dst[15]!=122: return false
+	for i in 0..<2:
+		if cli_owned_kept(paths:, split: 5, whole: false, session: 3, generation: 7, log: log.as_slice().take(i*9), edit request: req.as_mut_slice(), edit dst: dst.as_mut_slice())!=-4: return false
+		if req[0]!=3 or req[1]!=7 or req[2]!=as_u64(i) or req[3]!=21 or req[6]!=as_u64(9+5*i) or req[7]!=1: return false
+		log[i*9]=3
+		log[i*9+1]=7
+		log[i*9+2]=as_u64(i)
+		log[i*9+3]=1
+	if cli_owned_kept(paths:, split: 5, whole: false, session: 3, generation: 7, log: log.as_slice(), edit request: req.as_mut_slice(), edit dst: dst.as_mut_slice())!=11: return false
+	if req[3]!=0 or not dst.as_slice().eq_at(0,b"\x00\x01\x00\x00\x00a\x01\x00\x00\x00z"): return false
+	log[3]=0
+	if cli_owned_kept(paths:, split: 5, whole: false, session: 3, generation: 7, log: log.as_slice(), edit request: req.as_mut_slice(), edit dst: dst.as_mut_slice())!=6: return false
+	if dst[5]!=122: return false
+	log[11]=0
+	if cli_owned_kept(paths:, split: 5, whole: false, session: 3, generation: 7, log: log.as_slice(), edit request: req.as_mut_slice(), edit dst: dst.as_mut_slice())!=-6: return false
+	return cli_owned_kept(paths:, split: 4, whole: false, session: 3, generation: 7, log: log.as_slice(), edit request: req.as_mut_slice(), edit dst: dst.as_mut_slice())==-2
+
+pub fn test_cli_fe_spelling() -> bool:
+	let s=b"ftasFb"
+	var rows: FixedArray[u32, 52]=fixed_new()
+	var result: FixedArray[u32, 8]=fixed_new()
+	for i in 0..<4:
+		for j in 0..<5:
+			rows[i*13+j*2]=j
+			rows[i*13+j*2+1]=1
+		rows[i*13+10]=1
+		rows[i*13+11]=1
+	rows[12]=2
+	rows[25]=1
+	rows[39]=5
+	rows[49]=0
+	rows[50]=0
+	if cli_param_names(s:, rows: rows.as_slice(), edit choices: result.as_mut_slice())!=8: return false
+	if result[0]!=6 or result[1]!=CLI_FE_NONE: return false
+	if result[2]!=21 or result[3]!=6: return false
+	if result[4]!=21 or result[5]!=CLI_FE_NONE: return false
+	if result[6]!=43 or result[7]!=CLI_FE_NONE: return false
+	if cli_param_names(s:, rows: rows.as_slice(), edit choices: result.as_mut_slice().take_mut(7))!=-1: return false
+	rows[12]=3
+	if cli_param_names(s:, rows: rows.as_slice(), edit choices: result.as_mut_slice())!=-2: return false
+	rows[12]=1
+	rows[0]=6
+	return cli_param_names(s:, rows: rows.as_slice(), edit choices: result.as_mut_slice())==-2
+
+pub fn test_cli_fe_component_projection() -> bool:
+	var spans: FixedArray[u32, 9]=fixed_new()
+	for i in 0..<3:
+		spans[i*3+1]=i+1
+		spans[i*3+2]=1
+	spans[6]=1
+	let c=cli_fe_component(total: 3, names: b"CCx", spans: spans.as_slice(), component: b"C", name: b"x")
+	if c.header!=1 or c.count!=0: return false
+	if cli_fe_component(total: 2, names: b"CCx", spans: spans.as_slice(), component: b"C", name: b"x").header!=CLI_FE_NONE: return false
+	if cli_fe_component(total: 3, names: b"CCxy", spans: spans.as_slice(), component: b"C", name: b"x").header!=CLI_FE_NONE: return false
+	if cli_fe_component(total: 3, names: b"C\xc3\xa9", spans: spans.as_slice(), component: b"C", name: b"x").header!=CLI_FE_NONE: return false
+	spans[0]=1
+	return cli_fe_component(total: 3, names: b"CCx", spans: spans.as_slice(), component: b"C", name: b"x").header==CLI_FE_NONE

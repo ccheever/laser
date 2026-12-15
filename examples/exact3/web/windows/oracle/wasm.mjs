@@ -1,3 +1,4 @@
+import {brotliCompressSync} from 'node:zlib'
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 const {instance:{exports:k}}=await WebAssembly.instantiate(readFileSync(process.argv[2]))
@@ -33,6 +34,12 @@ for (const row of fixture('runtime.tsv').split('\n')) {
     const bits=args.splice(-2).map(BigInt)
     const api=kind==='w'?'window':'reach'
     bytes(api+'_runtime',[...args.map(Number),...bits],expected)
+    if (kind==='r' && args.join(' ')==='2 0') {
+        const limits=JSON.parse(fixture('ratchets.json')).reach_helper
+        const emitted=ram.subarray(data,data+expected.length)
+        stats.helper={raw:emitted.length,brotli:brotliCompressSync(emitted).length}
+        assert.ok(stats.helper.raw<=limits.raw && stats.helper.brotli<=limits.brotli)
+    }
     stats[api]++
 }
 const {config,displacement,velocities,rows}=JSON.parse(fixture('height.json'))
@@ -41,4 +48,5 @@ for (const [t,values] of rows) for (const [i,v] of velocities.entries()) {
     assert.ok(Math.abs(ram.readDoubleLE(result)-values[i])<1e-9)
     stats.sample++
 }
+assert.ok(stats.helper)
 console.log(JSON.stringify(stats))

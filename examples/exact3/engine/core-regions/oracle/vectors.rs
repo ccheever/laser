@@ -39,6 +39,7 @@ fn parse_case(s: &str) {
 }
 
 fn main() {
+    decision_cases();
     member_cases();
     descending();
     audit_edges();
@@ -989,6 +990,33 @@ fn named() {
         );
     }
     println!("\treturn true");
+    // An absent option still requires validation of its child graph.
+    p.types[0].kind = TypeKind::Option;
+    p.types.push(TypesRow{kind:TypeKind::Record,elem:None,fields:FieldsRange{start:0,len:2},name:StrId(0)});
+    p.types.push(TypesRow{kind:TypeKind::Number,elem:None,fields:Default::default(),name:StrId(0)});
+    for _ in 0..2 { p.fields.push(FieldsRow{name:StrId(0),ty:TypesId(2)}); }
+    for (i,(elem,child,name,count)) in [
+        (1,2,0,2), (1,0,0,2), (1,2,7,2), (1,2,0,3), (1,3,0,2),
+        (2,0,7,3), (0,2,0,2), (3,2,0,2), (u32::MAX,2,0,2),
+    ].into_iter().enumerate() {
+        p.types[0].elem=(elem!=u32::MAX).then_some(TypesId(elem));
+        p.types[1].fields.len=count;
+        p.fields[1].ty=TypesId(child);
+        p.fields[1].name=StrId(name);
+        let result=sites.invocation(&p,exact_core::SlotId::initial(3),Some(NodesId(0)),EventKind::Message,
+            Some(Value::str(r#"{"exact:event":"ping","args":[null]}"#)),&mut Scope,None);
+        let expect=exact_js_value::PlanShapes::new(&p).shape(TypesId(0)).is_ok();
+        match result {
+            Ok((_,v))=>assert!(expect && matches!(&v[..], [Value::Option(None)])),
+            Err(EventError::ControlPayload(msg))=>{assert!(!expect);assert_eq!(msg,"invalid typed view event");}
+            other=>panic!("{other:?}"),
+        }
+        println!("pub fn test_cr_shape_{i}() -> bool:");
+        array("t",&[5,elem,0,0,7,0,0,count,1,0,0,0]);
+        array("f",&[2,0,1,child,if name==0 {0} else {u32::MAX},1]);
+        array("r",&[0]);
+        println!("\tif cr_shapes(types: t_view, fields: f_view, roots: r_view)!={expect}: return false\n\treturn true");
+    }
 }
 
 struct Prefix;
@@ -1162,6 +1190,56 @@ fn descending() {
     for i in 0..64 {
         let node = sites.node(exact_core::SlotId::initial(i)).unwrap().0;
         println!("\tif cr_node(rows: rows.as_slice(), slot: {i}, gen: 0)!={}: return false",u64::from(node)+1);
+    }
+    println!("\treturn true");
+}
+
+mod decisions {
+    include!("harvest/decisions.rs");
+}
+
+#[allow(unexpected_cfgs)]
+fn decision_cases() {
+    use exact_core::scene_delta::Field;
+    use exact_plan::Code;
+    println!("pub fn test_cr_decisions() -> bool:");
+    let prior = Code { offset: 3, len: 4 };
+    for field in [Field::Text, Field::Role, Field::HostStyle(0)] {
+        let text=field.unsets_on_refusal();
+        for cached in [false, true] {
+            for (offset,len) in [(3,4),(3,5),(2,4)] {
+                let expr=Code {offset,len};
+                let expect=decisions::binding(field,cached.then_some((prior,())),expr);
+                #[cfg(regions_decisions)]
+                assert_eq!(regions_k::ffi::cr_binding(text,cached,3,4,offset,len).unwrap(),expect);
+                println!("\tif cr_binding(text: {text}, cached: {cached}, prior: 3, size: 4, offset: {offset}, len: {len})!={expect}: return false");
+            }
+        }
+    }
+    let wire=|r:Option<u32>| r.map_or(1u64<<32,u64::from);
+    for own in [None,Some(7),Some(u32::MAX)] {
+        for wanted in [None,Some(7),Some(u32::MAX)] {
+            for outer in [0,1,65534,65535] {
+                let expect=decisions::depth(own,wanted,outer).map_or(u32::MAX,u32::from);
+                #[cfg(regions_decisions)]
+                assert_eq!(regions_k::ffi::cr_cut(wire(own),wire(wanted),outer.into()).unwrap(),expect);
+                println!("\tif cr_cut(region: {}, wanted: {}, outer: {outer})!={expect}: return false",wire(own),wire(wanted));
+            }
+        }
+    }
+    for (i,rows) in [
+        [(1,None),(2,Some(3)),(1,Some(9))],
+        [(1,Some(1)),(1,Some(3)),(0,None)],
+        [(3,None),(1,None),(2,Some(0))],
+    ].iter().enumerate() {
+        let flat:Vec<_>=rows.iter().flat_map(|&(id,a)| [id,a.unwrap_or(u32::MAX)]).collect();
+        let view=array(&format!("links{i}"),&flat);
+        for id in 0..=4 {
+            let expected=decisions::lookup(rows,id);
+            #[cfg(regions_decisions)]
+            assert_eq!(regions_k::ffi::cr_fill(&flat,id).unwrap(),expected);
+            println!("\tif cr_fill(links: {view}, def: {id})!={expected}: return false");
+        }
     }
     println!("\treturn true");
 }
