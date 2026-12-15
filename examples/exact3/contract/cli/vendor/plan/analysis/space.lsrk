@@ -1,0 +1,39 @@
+// Rust char::is_whitespace for UTF-8. Return the next byte or leave
+// the cursor in place for non-whitespace.
+fn pa_space(s: Slice[u8], i: u32) -> u32:
+	if i>=s.len: return i
+	let c=s[i]
+	if c==32 or (c>=9 and c<=13): return i+1
+	if c==194 and s.len-i>=2 and (s[i+1]==133 or s[i+1]==160): return i+2
+	if s.len-i<3: return i
+	let b=s[i+1]
+	let a=s[i+2]
+	if c==225 and b==154 and a==128: return i+3
+	if c==226 and b==128 and ((a>=128 and a<=138) or a==168 or a==169 or a==175): return i+3
+	if c==226 and b==129 and a==159: return i+3
+	if c==227 and b==128 and a==128: return i+3
+	return i
+
+fn pa_skip(s: Slice[u8], i: u32) -> u32:
+	facets no_gc, fuel
+	var p=i
+	while p<s.len:
+		let next=pa_space(s:, i: p)
+		if next==p: break
+		p=next
+	return p
+
+fn pa_trim(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p=s.len
+	while p>0:
+		var j=p-1
+		while j>0 and (s[j]&192)==128: j-=1
+		if pa_space(s:, i: j)!=p: break
+		p=j
+	return p
+
+fn pa_until(s: Slice[u8], i, c: u32) -> u32:
+	for p in i..<s.len:
+		if as_u32(s[p])==c: return p
+	return s.len

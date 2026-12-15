@@ -1,0 +1,22 @@
+@export_abi
+pub fn gmsh_limit(count, faults: u32, edit args: Slice[u64]) -> u32:
+	if count<65536 or (faults&16)!=0: return 0
+	args[0]=as_u64(count)
+	args[1]=65536
+	return 1200
+
+@export_abi
+pub fn gmsh_model(registered: bool, vertices: u32, indices, ranges: Slice[u32], edit reason: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if registered: return 1
+	for i in 0..<indices.len:
+		if indices[i]>=vertices: return 2
+	let n=ranges.len/2
+	if n==0 or n>256: return 3
+	for i in 0..<n:
+		let start=ranges[i*2]
+		let end=ranges[i*2+1]
+		if start>=end or end>indices.len or (end-start)%3!=0:
+			reason[0]=i
+			return 4
+	return 0

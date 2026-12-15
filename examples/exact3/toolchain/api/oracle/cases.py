@@ -72,3 +72,24 @@ file=dict(sha256='x',bytes=2**64-1,executable=True)
 m=dict(files={'Ω':file,'a':file},parts={},commit='sha',version=1,component='javascript',target='any')
 for typ,v in [('File',file),('Manifest',m),('Manifest',m|dict(other='bad')),('File',file|dict(bytes=-1)),('ReleaseReceipt',dict(sequence=1,signed_at=5,head_sha256='a')),('CatalogReleasePin',{k:v for k,v in pins[0].items() if k not in ('version','parts')}),('CohortRefusal',dict(WithdrawnRelease=dict(selector='a',sequence=2))),('Component','bad')]:
     emit('wire',v,type=typ)
+for home,first in [([47,255],None),([47,255,47],None),([47,255],[240,140])]:
+    emit('root',home=home,ANDROID_HOME=first,ANDROID_SDK_ROOT=None)
+emit('jar',[],allow=True)
+for t in ['a\0\u0301\u200b','ä🚀','ß\x7f','\x1c',"a'b"]:
+    emit('artifact',t)
+    emit('profile',t)
+for ty,v in [
+    ('Part',parts['ios-dev-host']),('CatalogPartPin',parts['ios-dev-host']),
+    ('ReleaseHead',dict(sequence=2**64-1,signed_at=0,target='x',commit='y',record_sha256='a',core_sha256='b',signature='z')),
+    ('Packed',dict(hash='h',raw_bytes=9,archive_bytes=8,files={'z':[2,4],'a':[0,9]})),
+    ('Installed',dict(directory='test',fetched_bytes=2**64-1)),('CohortReceipt',rows[0]),
+    ('CohortBuildPlan',dict(binary_version='1',toolchain_release='2',toolchain_sha256='c',bundle_id='d')),
+    ('CatalogReleaseStatus','withdrawn'),('HostBuildMode','local-stamp'),('StabilityStatus','experimental'),
+    ('ManualStep',dict(file='f',line=42,reason='test')),('CodemodEdit',dict(file='x',description='d',updated_content='')),
+    ('UpdatePlan',dict(from_version='1',to_version='2',edits=[],manual_steps=[])),
+    ('HostEnvironment',dict(has_xcode=True,has_android_sdk=False,has_remote_ios_host=True,game_module=True)),
+    ('DistributionProfile','app-store'),('ReleasePlatform','macos'),('CohortRefusal','NoCohorts')]:
+    emit('wire',v,type=ty)
+emit('sdk_version')
+for name,n in [('tag-at',8),('profile-at',5),('status-at',2)]:
+    for i in range(n+1):emit(name,i)

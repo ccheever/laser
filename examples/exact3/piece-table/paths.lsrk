@@ -1,0 +1,44 @@
+// Escape NUL, the section separator and the escape byte inside path fields.
+// Ordinary UTF-8 paths stay byte-for-byte identical.
+fn pt_path(edit w: PtWriter, edit dst: Slice[u8], b: Slice[u8], a: u64) -> bool:
+	facets no_gc, fuel
+	if not w.framed: return pt_write(edit w:, edit dst:, b:, a:)
+	let size=pt_len(a)
+	for i in 0..<size:
+		let x=b[as_u32(a)+i]
+		if x<3:
+			if not pt_byte(edit w:, edit dst:, x: 2): return false
+			if not pt_byte(edit w:, edit dst:, x: x+48): return false
+		else if not pt_byte(edit w:, edit dst:, x:): return false
+	return true
+
+fn pt_path_eq(b: Slice[u8], a: u64, v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let size=pt_len(a)
+	var j: u32=0
+	for i in 0..<size:
+		let x=b[as_u32(a)+i]
+		if j>=v.len: return false
+		if x<3:
+			if v.len-j<2 or v[j]!=2 or v[j+1]!=x+48: return false
+			j+=2
+		else:
+			if v[j]!=x: return false
+			j+=1
+	return j==v.len
+
+fn pt_query(edit p: PtState, edit b: Slice[u8], v: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let start=p.used
+	var j: u32=0
+	while j<v.len:
+		var x=v[j]
+		j+=1
+		if x==2:
+			if j==v.len or v[j]<48 or v[j]>50:
+				let invalid=pt_fail(edit p:, code: 2)
+				return 0
+			x=v[j]-48
+			j+=1
+		if not pt_save(edit p:, edit b:, x:): return 0
+	return pt_span(lo: start, hi: p.used)

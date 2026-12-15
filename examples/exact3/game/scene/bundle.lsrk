@@ -1,0 +1,96 @@
+// Wire representation of Vec<T> for fixed-width elements. Check count
+// before multiplication, including on malformed short input.
+fn gs_vector(data: Slice[u8], at, width: u32) -> u32:
+	if at>data.len: return GS_NONE
+	if data.len-at<4: return GS_NONE
+	let count=data.read_u32_le(at)
+	let base=at+4
+	if count>(data.len-base)/width: return GS_NONE
+	return base+count*width
+
+fn gs_nodes(data: Slice[u8], at: u32) -> u32:
+	if at>data.len: return GS_NONE
+	if data.len-at<4: return GS_NONE
+	let n=data.read_u32_le(at)
+	var pos=at+4
+	if n>(data.len-pos)/11: return GS_NONE
+	for i in 0..<n:
+		if data.len-pos<11: return GS_NONE
+		let key=data[pos]
+		if key>1: return GS_NONE
+		pos+=11
+		if key==1:
+			if data.len-pos<8: return GS_NONE
+			pos+=8
+	return pos
+
+// Schema, path and row all have a fixed prefix and a byte vector.
+fn gs_blobs(data: Slice[u8], at, prefix: u32) -> u32:
+	if at>data.len: return GS_NONE
+	if data.len-at<4: return GS_NONE
+	let n=data.read_u32_le(at)
+	var pos=at+4
+	for i in 0..<n:
+		if data.len-pos<prefix: return GS_NONE
+		pos=gs_vector(data:, at: pos+prefix, width: 1)
+		if pos==GS_NONE: return GS_NONE
+	return pos
+
+fn gs_holes(data: Slice[u8], at: u32) -> u32:
+	if at>data.len: return GS_NONE
+	if data.len-at<4: return GS_NONE
+	let n=data.read_u32_le(at)
+	var pos=at+4
+	for i in 0..<n:
+		if data.len-pos<4: return GS_NONE
+		pos=gs_vector(data:, at: pos+4, width: 4)
+		if pos==GS_NONE: return GS_NONE
+		if data.len-pos<4: return GS_NONE
+		let tag=data.read_u32_le(pos)
+		if tag>2: return GS_NONE
+		pos+=4
+		if tag!=1:
+			if data.len-pos<4: return GS_NONE
+			pos+=4
+	return pos
+
+fn gs_part_end(data: Slice[u8], at: u32) -> u32:
+	if at>data.len: return GS_NONE
+	if data.len-at<17: return GS_NONE
+	if data[at+8]>1: return GS_NONE
+	let nodes=gs_nodes(data:, at: at+17)
+	let paths=gs_blobs(data:, at: nodes, prefix: 4)
+	let rows=gs_blobs(data:, at: paths, prefix: 2)
+	return gs_holes(data:, at: rows)
+
+fn gs_table_end(data: Slice[u8], at: u32) -> u32:
+	if at>data.len: return GS_NONE
+	if data.len-at<8: return GS_NONE
+	let keys=gs_vector(data:, at: at+8, width: 8)
+	let offsets=gs_vector(data:, at: keys, width: 4)
+	let order=gs_vector(data:, at: offsets, width: 4)
+	return gs_vector(data:, at: order, width: 1)
+
+// A nonzero status publishes no offsets. The three offsets point at
+// length prefixes. Row and shape payloads remain in their original loan.
+@export_abi
+pub fn gs_bundle(data: Slice[u8]) -> GsBundle:
+	let bad=GsBundle(format: 0, hz: 0, schemas: 0, parts: 0, tables: 0, end: 0, status: 1)
+	if data.len>GD_CONTENT_BYTES or data.len<20: return bad
+	let parts=gs_blobs(data:, at: 8, prefix: 8)
+	if parts==GS_NONE: return bad
+	if data.len-parts<4: return bad
+	let np=data.read_u32_le(parts)
+	var pos=parts+4
+	for i in 0..<np:
+		pos=gs_part_end(data:, at: pos)
+		if pos==GS_NONE: return bad
+	let tables=pos
+	if data.len-pos<4: return bad
+	let nt=data.read_u32_le(pos)
+	pos+=4
+	for i in 0..<nt:
+		pos=gs_table_end(data:, at: pos)
+		if pos==GS_NONE: return bad
+	if pos!=data.len: return bad
+	return GsBundle(format: data.read_u32_le(0), hz: data.read_u32_le(4), schemas: 8, parts:, tables:, end: pos, status: 0)

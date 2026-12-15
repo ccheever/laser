@@ -1,0 +1,5 @@
+// laser check 40-mixed-indentation.lsrk -> K line 5: mixed indentation. Use one tab or two spaces per level throughout the file.
+pub fn mi_a() -> u32:
+	return 1
+pub fn mi_b() -> u32:
+  return 2

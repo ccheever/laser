@@ -12,3 +12,10 @@ for(const name of tests){
   if(status || result[0]!==1) throw Error(name+" status "+status+" value "+result[0])
 }
 console.log("wasm32",tests.length,"passed")
+const expected=readFileSync(process.env.S+"/digests","utf8").split(" ")
+for(const [i,name] of ["laser_ga_audio_digest","laser_ga_audio_heard_digest"].entries()){
+  const status=e[name](ptr)
+  const value=new DataView(e.memory.buffer).getBigUint64(ptr,true).toString(16).padStart(16,"0")
+  if(status || value!==expected[i]) throw Error(name+" status "+status+" value "+value+" expected "+expected[i])
+  console.log(name,value)
+}

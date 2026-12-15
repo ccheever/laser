@@ -1,0 +1,32 @@
+del_window(first: 10,now: 9)==false
+del_window(first: 10,now: 10)==true
+del_window(first: 10,now: 30009)==true
+del_window(first: 10,now: 30010)==false
+del_window(first: 10,now: 30011)==false
+del_window(first: 10,now: 18446744073709551615)==false
+del_expect_change(action: 1,now: 9,code: 1,crash: false,stable: false)
+del_expect_change(action: 1,now: 10,code: 1,crash: false,stable: false)
+del_expect_change(action: 1,now: 30009,code: 1,crash: false,stable: false)
+del_expect_change(action: 1,now: 30010,code: 1,crash: false,stable: false)
+del_expect_change(action: 2,now: 9,code: 2,crash: false,stable: false)
+del_expect_change(action: 2,now: 10,code: 0,crash: true,stable: false)
+del_expect_change(action: 2,now: 30009,code: 0,crash: true,stable: false)
+del_expect_change(action: 2,now: 30010,code: 0,crash: false,stable: false)
+del_expect_change(action: 5,now: 9,code: 2,crash: false,stable: false)
+del_expect_change(action: 5,now: 10,code: 2,crash: false,stable: false)
+del_expect_change(action: 5,now: 30009,code: 2,crash: false,stable: false)
+del_expect_change(action: 5,now: 30010,code: 0,crash: false,stable: true)
+del_expect_change(action: 6,now: 9,code: 2,crash: false,stable: false)
+del_expect_change(action: 6,now: 10,code: 0,crash: false,stable: false)
+del_expect_change(action: 6,now: 30009,code: 0,crash: false,stable: false)
+del_expect_change(action: 6,now: 30010,code: 2,crash: false,stable: false)
+del_expect_prior(mode: 0,pass: 0,embedded: false,streak: 1,epoch: 1,last: 2)
+del_expect_prior(mode: 0,pass: 1,embedded: true,streak: 0,epoch: 2,last: 2)
+del_expect_prior(mode: 1,pass: 0,embedded: false,streak: 0,epoch: 1,last: 2)
+del_expect_prior(mode: 1,pass: 1,embedded: false,streak: 0,epoch: 1,last: 3)
+del_expect_prior(mode: 2,pass: 0,embedded: false,streak: 0,epoch: 1,last: 2)
+del_expect_prior(mode: 2,pass: 1,embedded: false,streak: 0,epoch: 1,last: 3)
+del_expect_prior(mode: 3,pass: 0,embedded: false,streak: 1,epoch: 1,last: 2)
+del_expect_prior(mode: 3,pass: 1,embedded: true,streak: 0,epoch: 2,last: 2)
+del_expect_prior(mode: 4,pass: 0,embedded: false,streak: 0,epoch: 1,last: 2)
+del_expect_prior(mode: 4,pass: 1,embedded: false,streak: 0,epoch: 1,last: 3)

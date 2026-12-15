@@ -1,0 +1,140 @@
+// Return base-tag length below, cache-key length above. Date keys retain
+// Unicode extensions. The other categories keep only the numbering system.
+fn intl_alpha(b: u8) -> bool:
+	return (b>=65 and b<=90) or (b>=97 and b<=122)
+
+fn intl_lower(b: u8) -> u8:
+	if b>=65 and b<=90: return b+32
+	return b
+
+fn intl_upper(b: u8) -> u8:
+	if b>=97 and b<=122: return b-32
+	return b
+
+@export_abi
+pub fn intl_locale(tag: Slice[u8], all_unicode: bool, edit key: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if tag.len==0: return 0
+	var start: u32=0
+	var written: u32=0
+	var base: u32=0
+	var phase: u32=0
+	var ext: u8=0
+	var body=false
+	var nu=false
+	var seen_nu=false
+	var seen: u64=0
+	while start<tag.len:
+		var stop=start
+		var letters=true
+		var digits=true
+		while stop<tag.len:
+			let b=tag[stop]
+			if b==45: break
+			if intl_alpha(b):
+				digits=false
+			else:
+				if b<48 or b>57: return 0
+				letters=false
+			stop+=1
+		let n=stop-start
+		if n==0 or n>8: return 0
+		let first=intl_lower(tag[start])
+		var script=false
+		var region=false
+		var keep=true
+		if start==0:
+			if n<2 or n>3 or not letters: return 0
+		else:
+			if n==1 and ext!=120:
+				if ext!=0 and not body: return 0
+				let bit=as_u64(1)<<(as_u32(first)&63)
+				if (seen&bit)!=0: return 0
+				seen=seen|bit
+				ext=first
+				body=false
+				nu=false
+				keep=ext==117 and all_unicode
+			else:
+				if ext==0:
+					script=phase==0 and n==4 and letters
+					region=phase<=1 and ((n==2 and letters) or (n==3 and digits))
+					if script:
+						phase=1
+					else:
+						if region:
+							phase=2
+						else:
+							if n<5 and (n!=4 or first>57): return 0
+							phase=3
+				else:
+					body=true
+					keep=ext==117 and all_unicode
+					if ext==117 and n==2:
+						if not intl_alpha(tag[start+1]): return 0
+						nu=not seen_nu and first==110 and intl_lower(tag[start+1])==117
+						if nu:
+							seen_nu=true
+							if not all_unicode:
+								if written>key.len or key.len-written<2: return 0
+								key[written]=45
+								key[written+1]=117
+								written+=2
+					if nu: keep=true
+		if keep:
+			if start!=0:
+				if written>=key.len: return 0
+				key[written]=45
+				written+=1
+			if n>key.len-written: return 0
+			for i in start..<stop:
+				var value=intl_lower(tag[i])
+				if region or (script and i==start): value=intl_upper(value)
+				key[written]=value
+				written+=1
+			if ext==0: base=written
+		if stop==tag.len: break
+		start=stop+1
+		if start==tag.len: return 0
+	if ext!=0 and not body: return 0
+	return as_u64(base)|(as_u64(written)<<32)
+
+// Default case pairs, expansions and final sigma are from base 002.
+// Dotted I needs locale context before using the default mappings.
+@export_abi
+pub fn intl_case(locale, text: Slice[u8], upper: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var key: FixedArray[u8, 512]=fixed_new()
+	let n=intl_locale(tag: locale, all_unicode: false, edit key: key.as_mut_slice())
+	if n==0: return -2
+	let language=intl_tag(key.as_slice().take(as_u32(n)))
+	if language.lang!=0x7274 and language.lang!=0x7a61:
+		return base_case(s: text, upper:, edit dst:)
+	if base_validate(text)!=as_u64(text.len): return -2
+	var at: u32=0
+	var start: u32=0
+	var pos: u32=0
+	while at<text.len:
+		let next=base_scalar(s: text, at:)
+		let cp=as_u32(next)
+		var end=as_u32(next>>32)
+		var replacement: u32=0
+		if upper and cp==105: replacement=304
+		if not upper and cp==304: replacement=105
+		if not upper and cp==73:
+			replacement=305
+			if text.len-end>=2 and text.eq_at(end, b"\xcc\x87"):
+				replacement=105
+				end+=2
+		if replacement!=0:
+			let len=base_case(s: text.tail(start).take(at-start), upper:, edit dst: dst.tail_mut(pos))
+			if len<0: return len
+			pos+=as_u32(len)
+			let after=base_emit(edit dst:, at: pos, x: replacement)
+			if pos==after: return -1
+			pos=after
+			start=end
+		at=end
+	let tail=base_case(s: text.tail(start), upper:, edit dst: dst.tail_mut(pos))
+	if tail<0: return tail
+	return as_i64(pos)+tail
