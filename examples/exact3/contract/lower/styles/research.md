@@ -1098,3 +1098,15 @@ also reached stack publication. These two rows are partial at rung 3.
 The adapter still supplies syntax and type projections, theme values,
 expression compilation and storage of materialized selections.
 See join_co in the parent evidence for the per-suite traces.
+
+## Row order regression
+
+Seed 748 inverted membership at every step in the family scanner.
+The original named inputs still found an unequal entry, even for
+an admitted family. The 80-edit run stopped with local seed 62
+surviving. It also crossed a compiler update. It provides no full
+mutation count. The direct Rust predicate supplied eleven additional
+answers including reversed, repeated and wrong-width row sequences.
+On 91ed8193 the focused original passed 58 tests. The altered copy
+failed test_cl_styles_seed748_family_order on all three arms. Its
+other 62 tests passed.

@@ -924,3 +924,15 @@ fields on native, sanitizer, Pilot and Wasm. Its source hashes match
 the earlier import experiment. The first 244-file dependent build
 failed on the shared scratch volume with OS error 28 before the
 origin tests could run.
+
+## 277-file library on 91ed8193
+
+The combined library at f456d45e3 built with 14,825 approved sites
+of 23,982. Its imports and the fresh foundation checks are in
+join_0b6. The latter passed 111 native and 111 portable cases,
+1,109 Rust vectors, 58 mutations and 19 bypasses, one million generated
+samples and 499,968 ill-formed byte cases. The foundation library
+approved 305 of 458 sites. Its Wasm suite approved 1,630 of 1,791.
+The repository gate passed 299 LLP documents and 2,028 references
+in 45,964 files. The staged combined run also includes a new family
+order regression in styles, added before the driver started.
