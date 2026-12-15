@@ -181,6 +181,7 @@ def replay():
     payload = ''.join('\\x%02x'%int(x) for line in trace for x in line.split())
     tests.append((oracle/'replay.lsrk').read_text().replace('WORLD_DATA',payload))
     tests.extend(fold_tests())
+    tests.append((oracle/"limits.lsrk").read_text())
     rows=(oracle/'outside.txt').read_text().splitlines()
     assert len(rows)==28
     for i in range(7):

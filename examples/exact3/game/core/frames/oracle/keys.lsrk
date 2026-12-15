@@ -30,12 +30,12 @@ pub fn test_gc_frames_key_edges() -> bool:
 	return true
 
 pub fn test_gc_frames_key_limits() -> bool:
-	if not gc_frames_key_fit(at: 4294967290, size: 0, capacity: 4294967295, ordered: false): return false
-	if gc_frames_key_fit(at: 4294967291, size: 0, capacity: 4294967295, ordered: false): return false
-	if gc_frames_key_fit(at: 4294967295, size: 4294967295, capacity: 4294967295, ordered: false): return false
-	if not gc_frames_key_fit(at: 0, size: 4294967286, capacity: 4294967294, ordered: true): return false
-	if gc_frames_key_fit(at: 1, size: 4294967286, capacity: 4294967295, ordered: true): return false
-	if gc_frames_key_fit(at: 0, size: 0, capacity: 3, ordered: false): return false
+	if gc_frames_key_start(at: 4294967290, size: 0, capacity: 4294967295, ordered: false)!=4294967290: return false
+	if gc_frames_key_start(at: 4294967291, size: 0, capacity: 4294967295, ordered: false)!=GD_NONE: return false
+	if gc_frames_key_start(at: 4294967295, size: 4294967295, capacity: 4294967295, ordered: false)!=GD_NONE: return false
+	if gc_frames_key_start(at: 0, size: 4294967286, capacity: 4294967294, ordered: true)!=0: return false
+	if gc_frames_key_start(at: 1, size: 4294967286, capacity: 4294967295, ordered: true)!=GD_NONE: return false
+	if gc_frames_key_start(at: 0, size: 0, capacity: 3, ordered: false)!=GD_NONE: return false
 	var dst: FixedArray[u8, 8]=fixed_new()
 	dst[0]=91
 	if gc_frames_name(edit dst: dst.as_mut_slice(), at: 0, name: b"\xff")!=GD_NONE: return false

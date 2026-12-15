@@ -104,7 +104,7 @@ def replay(actual,keysizes,sparse):
     run(laser,'build','settle_wasm.lsrk','--target=wasm32','--release','--lean','-o','settle-wasm/tests.wasm')
     print(run('node',here/'wasm.mjs',str(total),cwd=directory))
     witnesses=[]
-    for file,line,old,new,name in [('publish.lsrk',61,'not trim or d.j==d.right','trim or d.j==d.right','settle'),
+    for file,line,old,new,name in [('publish.lsrk',71,'not trim or d.j==d.right','trim or d.j==d.right','settle'),
                               ('publish.lsrk',11,'(peak-1)/4>=bound','(peak-1)/4==bound','scratch'),
                               ('oracle/sparse.lsrk',7,'index%512','index%511','pages')]:
         assert old in (home/file).read_text().splitlines()[line-1] and src.count(old)==1
