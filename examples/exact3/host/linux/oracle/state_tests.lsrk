@@ -200,6 +200,7 @@ pub fn test_lx_frame_bounds() -> bool:
 
 pub fn test_lx_pointer_edges() -> bool:
   facets fuel
+  if lx_aim(target: 4294967296,disabled: false,takes: true)!=4294967296: return false
   var state: FixedArray[u64,10]=fixed_new()
   var reply: FixedArray[u64,2]=fixed_new()
   if lx_contact_boot(edit state: state.as_mut_slice().take_mut(9)): return false
@@ -237,6 +238,7 @@ pub fn test_lx_release() -> bool:
   var reply: FixedArray[u64,2]=fixed_new()
   for cancel in 0..<3:
     if lx_pointer(edit state: state.as_mut_slice(),event: 0,id: 0,x: 0.0,y: 0.0,hit: 5,edit reply: reply.as_mut_slice())!=2: return false
+    if lx_pointer(edit state: state.as_mut_slice(),event: 10,id: -1,x: 15.0,y: 0.0,hit: 0,edit reply: reply.as_mut_slice())!=0: return false
     if cancel==1:
       if lx_pointer(edit state: state.as_mut_slice(),event: 2,id: 0,x: 0.0,y: 0.0,hit: 5,edit reply: reply.as_mut_slice())!=0: return false
     var hit: u64=5
@@ -246,6 +248,7 @@ pub fn test_lx_release() -> bool:
     if lx_pointer(edit state: state.as_mut_slice(),event: 1,id: 0,x: 0.0,y: 0.0,hit: 5,edit reply: reply.as_mut_slice())!=0: return false
     if lx_pointer(edit state: state.as_mut_slice(),event: 3,id: -1,x: 3.0,y: 3.0,hit: 4,edit reply: reply.as_mut_slice())!=0: return false
     if lx_pointer(edit state: state.as_mut_slice(),event: 3,id: 2,x: 1.0,y: 2.0,hit: 6,edit reply: reply.as_mut_slice())!=0: return false
+    if lx_pointer(edit state: state.as_mut_slice(),event: 10,id: -1,x: 15.0,y: 0.0,hit: 0,edit reply: reply.as_mut_slice())!=0: return false
     if cancel==1:
       if lx_pointer(edit state: state.as_mut_slice(),event: 6,id: 2,x: 1.0,y: 2.0,hit: 6,edit reply: reply.as_mut_slice())!=0: return false
     let tap=lx_pointer(edit state: state.as_mut_slice(),event: 5,id: -1,x: 0.0,y: 0.0,hit: 0,edit reply: reply.as_mut_slice())
