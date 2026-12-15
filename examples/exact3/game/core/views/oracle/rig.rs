@@ -160,11 +160,15 @@ fn trace(initial: u32, ops: &[(u32, u32)]) {
 pub fn record() {
     let sim = Sim::new::<Scene>(mode(1), 1, Identity::default()).unwrap();
     let tiny = f32::from_bits(1);
+    let quarter_ulp = f32::from_bits(0x3300_0000);
     for (width, first, last) in [
         (-0.0, 0.0, 0.0),
         (0., 0., 0.),
         (-tiny, 0., 0.),
         (tiny, 0., 0.),
+        (1., quarter_ulp, quarter_ulp),
+        (1., 2. * quarter_ulp, 0.),
+        (1., 0., 2. * quarter_ulp),
         (3., 1., 2.),
         (3., 1., 1.),
         (3., 1., 3.),

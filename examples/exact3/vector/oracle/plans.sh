@@ -4,4 +4,4 @@ python3 "$src/oracle/deps.py" "$work/lower.jsonl" contract exact_vector exact_pl
 libs=()
 while IFS= read -r arg; do libs+=("$arg"); done < "$work/plan-deps"
 rustc --edition 2021 -A dead_code -C opt-level=0 "${libs[@]}" "$src/oracle/plans.rs" -o "$work/plans"
-"$work/plans" >> "$work/vectors.tsv" 2>> "$work/math.log" || { tail -20 "$work/math.log" >&2; exit 1; }
+python3 "$src/oracle/capture.py" plans >> "$work/vectors.tsv"

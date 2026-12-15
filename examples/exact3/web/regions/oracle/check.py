@@ -3,6 +3,10 @@ import json, os, platform, re, shutil, subprocess as sp, sys, tempfile
 
 env=os.environ
 mode=sys.argv[1] if len(sys.argv)>1 else "check"
+if mode not in {"check","harvest","verify","replay","bench"}:
+    raise SystemExit("usage: ./check.sh [check|harvest|verify|replay|bench]")
+if mode!="replay" and not env.get("RUST_TREE"):
+    raise SystemExit("Set RUST_TREE to the pinned Exact3 workspace")
 laser=env["LASER"]
 root=Path(env.get("RUST_TREE",".")).resolve()
 web=root/"web/src"
@@ -40,7 +44,7 @@ def tests():
     import replay as cases
     yield from cases.replay(json.loads(Path("oracle/regions.json").read_text()))
     if Path("oracle/ownership.lsrk").exists():
-        yield Path("oracle/ownership.lsrk").read_text()
+        yield from re.split(r"(?=^pub fn test_web_regions_)",Path("oracle/ownership.lsrk").read_text(),flags=re.M)
     yield """pub fn test_web_regions_loader_misuse() -> bool:
 	var dst: FixedArray[u8,1]=fixed_new()
 	var info: FixedArray[u32,1]=fixed_new()
@@ -61,7 +65,13 @@ def tests():
 def stage(d):
     shutil.copyfile(env.get("WEB_TYPES","../types.lsrk"),d/"types.lsrk")
     for f in Path("vendor").glob("*/*.lsrk"):
-        shutil.copy(f,d)
+        shutil.copy(f,d/'routing_bytes.lsrk' if f.parent.name=='routing' else d)
+    policy=(d/"chunk_policy.lsrk").read_text()
+    imports=('from "types.lsrk" import WebChunkCapabilities\n'
+             'from "text.lsrk" import base_validate, base_compare\n'
+             'from "digest.lsrk" import base_sha256\n'
+             'from "codec.lsrk" import base_decode64, base_encode64\n')
+    (d/"chunk_policy.lsrk").write_text(imports+policy)
     return "\n".join(p.read_text() for p in sorted(Path(".").glob("*.lsrk")))
 
 def replay(d,src,wasm=False):
@@ -122,18 +132,25 @@ def main(d):
     result=replay(d,src,True)
     result["generated_per_entry"]=generated
     result["generated_entries"]=["sri","overlap","template","loader_from"]
-    result["refused"]=[]
-    for old,new in [("i<as_i64(at)","i<=as_i64(at)"),("needle.len)>=0","needle.len)>99999")]:
-        assert src.count(old)==1
-        f=d/"mutant.lsrk"
-        f.write_text(src.replace(old,new)+"\n"+"\n".join(tests()))
-        m=sp.run([laser,"test",f,"--json"],stdout=sp.PIPE,text=True)
-        assert m.returncode and json.loads(m.stdout)["failed"]>0
-        result["refused"].append(old+" -> "+new)
+    import mutations
+    result["refused"]=mutations.check(src,d,list(tests()))
+    result["rust_oracle_rows"]=len(json.loads(Path("oracle/regions.json").read_text()))
+    result["rust_harvest"]="cargo test --offline --locked --no-fail-fast -p exact-static-web --lib web_regions_harvest"
     result.update(command="rustc -O oracle.rs && oracle + laser test replay.lsrk --json + node oracle/wasm.mjs tests.wasm",vectors=len(vectors.read_text().splitlines()))
     ev["rung2"]=result
-    print(ev)
+    if mode=="check":
+        Path("evidence.json").write_text(json.dumps(ev,indent=2)+"\n")
+        ev["rung3"]=integrate.integrated(d)
+        ev["runtime_seed"]=integrate.runtime_seed(d)
+        import bypass
+        ev["skip_probe"]=bypass.run(d)
+    print(json.dumps(ev,indent=2))
     Path("evidence.json").write_text(json.dumps(ev,indent=2)+"\n")
+
+    if "unchanged" in ev.get("skip_probe",{}).get("early_return",{}).values():
+        raise SystemExit("A skipped K call gave the same observations")
+    if any(r["code"] or not r["passed"] for r in ev.get("rung3",{}).values()):
+        raise SystemExit(1)
 
 with tempfile.TemporaryDirectory(dir=work) as temp:
     main(Path(temp))

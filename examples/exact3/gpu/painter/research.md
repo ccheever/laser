@@ -8,8 +8,8 @@ All 26 tags including the operators in gpu_tests.rs agreed on both predicates.
 The oracle uses the entire Rust enumeration in declaration order. The two
 threshold mutations fail the same replay. No bounds or overflow obligations.
 [Paired times](oracle/bench.csv) for 1.3 million unbounded calls after one warmup
-give medians of 2.44 ms for Rust and 3.12 ms for K. The second Rust control
-takes 2.47 ms. Both predicates have zero heap and retained bytes and a
+give medians of 1.98 ms for Rust and 3.23 ms for K. The second Rust control
+takes 1.97 ms. Both predicates have zero heap and retained bytes and a
 one-byte result. K includes a foreign call per tag. This microbenchmark
 does not estimate frame cost or demonstrate replacement parity.
 
@@ -337,9 +337,46 @@ and requests samples for opaque shader loans. It folds emitted batch
 descriptors after clipping to determine which resources the executor must
 create. The bridge still has typed batch construction and storage.
 
+## Compiler 9d7587d8 and the second audit
+
+The nine paired rounds span 1.88–2.04 ms for Rust and 3.05–3.29 ms
+for K. The second Rust control spans 1.95–3.03 ms. The K median is
+slower on this scalar workload. Peak process memory remains tied at the
+granularity of the measurement. The test does not measure a GPU replay.
+
+All 408 geometry inputs now run in Wasm. Separate entry points for the
+modes avoid a Lean loop cutpoint failure. Node must obtain a fresh view
+of Wasm memory after calls that grow an arena. The overflow guard in
+gp_blur_samples triggered an unresolved __multi3 on this target. For
+positive factors the bound on height minus one is exactly the original
+bound minus one. This form links and keeps zero products and the maximum
+u64 charge available. The fit proof precedes the wrapping product.
+
+A short loan exercises the deep rounded rectangle without allocating
+76,692 output words in the replay buffer. It checks the full word count
+and unchanged budget on retry. It does not compare the coordinates in
+that case. The five new triangle variants compare contours and remaining
+credit. Direct blur guard tests use narrow synthetic loans. The u32
+area cap limits the internal K buffer even when a host pointer is wider.
+
+The EXGL error strings moved to K. The adapter now obtains the message
+bytes for each refusal as well as the status. The host still dispatches
+raster callbacks and owns Arc bitmaps. gp_turn advances the driving phase
+across poll, encode, submit and yield. gp_atlas_base sets the origin of
+each submission partition. gp_extend changes the byte count only after
+a complete copy, leaving both prefix and cursor intact on refusal.
+The adapter still owns the frame backing store and typed steps.
+
+The first instrumented run saw 104 of 106 direct sites. Passing a resident
+glyph to insert_with and a populated raster cache to prepare_doc reached
+the other two. The instrumented bindings now record Rust source locations
+after successful returns. Reverting the blur module also drops a gp_ink
+site even though the glyph module keeps using that binding.
+
+
 ## Verification after the audit
 
-The full command ran from a fresh build directory with the pins and
+The full command used the compiler and Rust pins and the Linux
 host recorded in [evidence.json](evidence.json). All vendored base files
 match snapshot 006. K joins only the reachable shared math declarations.
 Each archive was also built without the Rust checkout variables. The
@@ -348,17 +385,17 @@ apart from blank lines.
 
 | Library | Fixed vectors | Changes refused | Wasm | Lean approved | Residual |
 |---|---:|---:|---:|---:|---:|
-| Predicates and geometry | 428 | 38 | 26 | 825 | 383 |
-| EXGL | 318 | 7 | 318 | 208 | 81 |
-| Engine | 511 | 46 | 511 | 504 | 342 |
+| Predicates and geometry | 434 | 39 | 434 | 828 | 382 |
+| EXGL | 318 | 8 | 318 | 225 | 81 |
+| Engine | 511 | 46 | 511 | 494 | 352 |
 | Copies | 30 | 9 | 30 | 94 | 117 |
-| Driver and producer | 156 | 26 | 156 | 262 | 95 |
-| Private depth and handle guards | 0 | 2 | 0 | — | — |
-| Total | 1,443 | 128 | 1,041 | 1,893 | 1,018 |
+| Driver and producer | 156 | 26 | 156 | 266 | 98 |
+| Boundary controls | 0 | 9 | 0 | — | — |
+| Total | 1,449 | 137 | 1,449 | 1,907 | 1,030 |
 
-The 50 boundary tests in 23 files are additional to the fixed vectors.
+The 60 boundary tests in 23 files are additional to the fixed vectors.
 Lean counts shared declarations once per archive. Residuals keep runtime
-checks. See [the audit response](AUDIT-RESPONSE.md) for all ten audit
+checks. See [the audit response](AUDIT-RESPONSE.md) for the two rounds of audit
 changes and the separate kmutate sample.
 
 The generated EXGL comparison matched 1,200,000 encodes and
@@ -380,15 +417,18 @@ spotting growth in the sort, with limited value as throughput estimates.
 
 | Edges | Rust ms | K ms | Mask words |
 |---:|---:|---:|---:|
-| 2,000 | 11.571 | 29.576 | 103,010 |
-| 8,000 | 34.313 | 120.274 | 103,010 |
-| 20,000 | 110.686 | 379.621 | 103,010 |
+| 2,000 | 4.705 | 16.852 | 103,010 |
+| 8,000 | 19.471 | 60.941 | 103,010 |
+| 20,000 | 59.116 | 167.112 | 103,010 |
 
-The live probe and the internal test run exercised 93 distinct K bindings.
+The live probe and the internal test run exercised 96 distinct K bindings
+across 106 call sites.
 Replacing the five reviewed modules with their original Rust bodies left
 the probe answers correct and removed 12 required calls. The runtime
 check detected the missing calls. In separate scratch runs each of the
-three audited early returns failed the probe.
+three audited early returns failed the probe. Restoring premul_color
+alone kept all 49 probe bindings visible. The trace lost exactly one
+gp_ink site, gpu_blur.rs line 122, column 17.
 
 The adapter passed 46 regular painter tests, all seven ignored tests run
 explicitly and 51 dependent tests. Six painter tests failed at the same

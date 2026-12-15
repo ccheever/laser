@@ -1740,3 +1740,30 @@ than the default and remains an experiment.
 testing before changing the traversal algorithm. Compare it against
 both measured variants and inspect every returned diagnostic as well
 as the charged work. Keep the shipping solver in Rust.
+
+## Base snapshot refresh after 74a884c05
+
+[observed] The root check at abbec50ed still selected two files
+from snapshot 002. The full files differ from the current publication
+even though this directory was absent from the old stale-file list.
+I stopped the in-progress check and restarted from 51e9d9f94 with the
+unmodified text and number modules from snapshot 006 and the companion
+fields module. Grid uses only the UTF-8 prefix before the case tables
+and the integer reader. The 2,757 selected bytes from each snapshot
+have the same SHA-256.
+
+```text
+4edb04237803097e30828ef6b1ff609d7ed956038e9d619b0c13512634cf0a60
+```
+
+[observed] A [source check](oracle/base_snapshot.py) now compares
+complete files with the published digests and, where the repository
+is present, the newest numbered snapshot. I substituted the old text
+module, added a comment to the number module and simulated a newer
+published fields module in a separate scratch directory. Each build
+stopped before compilation. The unchanged copies passed. The native
+owner source and production join kept their hashes. The joined build
+without a Rust source directory approved 3,859 sites and retained
+2,114 checks. Shared API declarations still match upstream. The
+[layout dependency experiment](#dependency-experiment) concerns
+the separate pinned layout implementation.

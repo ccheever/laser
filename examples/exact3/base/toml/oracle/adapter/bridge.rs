@@ -132,3 +132,41 @@ fn sorted_conversion_start() {
         }
     }
 }
+
+#[test]
+fn reference_diagnostics() {
+    let errors: &[(&str, Option<std::ops::Range<usize>>, &str, &str)] =
+        include!("diagnostics.rs");
+    assert!(errors.iter().any(|e| e.0 == "a=1e999\na.b=1"));
+    for (doc, span, message, display) in errors {
+        for error in [
+            doc.parse::<crate::Table>().unwrap_err(),
+            crate::from_str::<crate::Value>(doc).unwrap_err(),
+        ] {
+            assert_eq!(error.span().as_ref(), span.as_ref(), "{doc:?}");
+            assert_eq!(error.message(), *message, "{doc:?}");
+            assert_eq!(error.to_string(), *display, "{doc:?}");
+        }
+    }
+}
+
+#[test]
+fn numeric_extensions() {
+    for (doc, kind, start) in [
+        ("a=1e999\na.b=1", "float", 8),
+        ("a=1e999\n[a.b]", "float", 9),
+        ("a=0x\na.b=1", "integer", 5),
+    ] {
+        let err = doc.parse::<crate::Table>().unwrap_err();
+        assert_eq!(err.span(), Some(start..start + 1));
+        assert_eq!(err.message(), format!("cannot extend value of type {kind} with a dotted key"));
+    }
+}
+
+#[test]
+fn parsed_table_values() {
+    let table = "z=[true, false]\n[a]\nb=17\nx=-0.0".parse::<crate::Table>().unwrap();
+    assert_eq!(table["a"]["b"].as_integer(), Some(17));
+    assert_eq!(table["a"]["x"].as_float().unwrap().to_bits(), (-0.0_f64).to_bits());
+    assert_eq!(table["z"][1].as_bool(), Some(false));
+}

@@ -21,6 +21,7 @@ import clock
 import turn
 import resources
 import selection
+import configure
 import query
 import dispatch
 import usage
@@ -28,7 +29,7 @@ from sides import literal
 from stack import boolean, driver
 
 base = Path('engine/oracle')
-source = join.base + join.tabs + ce_providers.kept_declaration() + join.join(*ce_providers.viewport, 'vendor/scene/types', 'vendor/scene/row_pairs', 'paint/index', 'windows/bounds', *('engine/'+Path(name).stem for name in Path('engine/join.list').read_text().splitlines()))
+source = join.base + join.tabs + ce_providers.column_index() + ce_providers.kept_declaration() + join.join(*ce_providers.viewport, 'vendor/scene/types', 'vendor/scene/row_pairs', 'paint/index', 'windows/bounds', *('engine/'+Path(name).stem for name in Path('engine/join.list').read_text().splitlines()))
 
 
 def harvest():
@@ -122,7 +123,7 @@ fn test_ce_life_read_effects() -> bool:
 		if not ce_check_reads(flags:data.read_u32_le(at),count:data.read_u64_le(at+4),expected:data.read_u32_le(at+12),order:data.read_u64_le(at+16)): return false
 	return true
 """
-    return tests + measure.tests() + post.tests() + enqueue.tests() + pairs.tests() + direct.tests() + retire.tests() + product.tests() + clock.tests() + turn.tests() + resources.tests() + selection.tests() + query.tests() + dispatch.tests() + usage.tests()
+    return tests + measure.tests() + post.tests() + enqueue.tests() + pairs.tests() + direct.tests() + retire.tests() + product.tests() + clock.tests() + turn.tests() + resources.tests() + configure.tests() + selection.tests() + query.tests() + dispatch.tests() + usage.tests()
 
 
 def mutations():
@@ -140,7 +141,7 @@ def mutations():
         ('suspended arm', 'if op==10: return 7 // no arm', 'if op==10: return 3 // no arm'),
         ('suspended reply', 'return 8 // session check', 'return 4 // session check'),
         ('hold completions', 'if op==13: return 9 // hold', 'if op==13: return 10 // hold'),
-    ] + retire.mutations() + direct.mutations() + pairs.mutations() + enqueue.mutations() + usage.mutations() + dispatch.mutations() + query.mutations() + selection.mutations() + resources.mutations() + turn.mutations() + [
+    ] + retire.mutations() + direct.mutations() + pairs.mutations() + enqueue.mutations() + usage.mutations() + dispatch.mutations() + query.mutations() + configure.mutations() + selection.mutations() + resources.mutations() + turn.mutations() + [
         ('session tag', 'if tag==3: return 9', 'if true: return 9'),
         ('reserve sentinel', 'if start>=SC_NONE-size:', 'if start>SC_NONE-size:'),
         ('double or copy', 'capacity<2147483647 and capacity*2>=end', 'capacity<2147483647 or capacity*2>=end'),
@@ -284,6 +285,8 @@ def main():
     assert query.capture(c) == answers
     chosen = (base / 'selection.jsonl').read_text()
     assert selection.capture(c) == chosen
+    settings = (base / 'configure.jsonl').read_text()
+    assert configure.capture(c) == settings
     saved = (base / 'resources.jsonl').read_text()
     assert resources.capture(c) == saved
     journals = (base / 'turn.jsonl').read_text()
@@ -307,6 +310,7 @@ def main():
     assert dispatch.capture(c, adapted=True) == queued
     assert query.capture(c, adapted=True) == answers
     assert selection.capture(c, adapted=True) == chosen
+    assert configure.capture(c, adapted=True) == settings
     assert resources.capture(c, adapted=True) == saved
     assert turn.capture(c, adapted=True) == journals
     assert clock.capture(c, adapted=True) == turns
@@ -324,6 +328,7 @@ def main():
         dispatches=sum(record["rows"] for record in json.loads(queued)["digests"]),
         queries=len(answers.splitlines()),
         lifecycle_requests=counts.count("request"),
+        settings_traces=len(settings.splitlines()),
         selection_traces=len(chosen.splitlines()),
         resource_traces=len(saved.splitlines()),
         journal_traces=len(journals.splitlines()),
@@ -345,6 +350,7 @@ def main():
     entry['commands'] += ['rustc engine/oracle/usage.rs with stock predicates then K',
                           'rustc engine/oracle/dispatch.rs with stock run then K in eight configurations',
                           'rustc engine/oracle/query.rs with stock sync then K in four products',
+                          'rustc engine/oracle/configure.rs with stock and adapted settings with and without canvas',
                           'rustc engine/oracle/selection.rs with stock product and projection then adapter',
                           'rustc engine/oracle/resources.rs with stock open methods and resource predicate then adapter',
                           'rustc engine/oracle/turn.rs with stock methods then adapter in eight configurations',

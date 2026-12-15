@@ -339,3 +339,70 @@ variable length key storage. This is a cost for short sessions.
 The generated ABI comparison also checked a million non-NaN binary32
 inputs against libm 0.2.16 ceilf. The Rust platform implementation
 differed on zero inputs.
+
+## Motion
+
+The upstream Exact Motion graph provides the engine, recognizer, DSL
+and reorder algorithms through its own typed bridge. The Android layer
+uses that graph unchanged. The separate symbol prefix lets both K
+archives supply their own helper sets. The Wasm replay checks the Android
+decisions with borrowed results. The native adapter also calls the K
+engine. Frame and registration sequencing and the historical snapshot
+maps still live in Rust. A complete replacement depends on delta and
+session carrying those maps into the K owner.
+
+The 64-slot frame generated from seed 0x75b3a80712aa355d occupies 1,520
+bytes. Its K scratch loan is 6,080 bytes, including both merge runs.
+Both adapters also allocate the returned descriptor lists and strings.
+For 5,000 decodes per sample the median elapsed time on the shared Linux
+host was 64.89 ms for Rust and 135.87 ms through the K bridge. The nine
+paired elapsed times in nanoseconds were
+
+```
+50851458 108484969
+53200064 145019525
+76830930 167031318
+78883831 190179549
+106692949 196433658
+64886488 135865683
+79923972 129497983
+51696908 131636984
+50219600 111526214
+```
+
+The raw benchmark includes the K descriptor to provider conversion.
+The command is `./motion/check.sh bench`. Signed zeros and infinities
+compare by bits. Floating NaNs compare by class. During capture two
+signaling NaNs became quiet when widened to Rust doubles.
+
+## Dynamic colours and material
+
+The schema image supplies every material and neutral role. The engine
+inset provider supplies border shading. Luminance uses the single
+precision power routine from base 006. An independent native comparison
+uses the Cargo graph's libm 0.2.16. All one million results matched. The
+platform powf path produced 81,866 different luminance words, with at
+most three units in the last place between the floating point results
+on this machine. Both ends of the contrast switch between grey channel
+117 and 118 are exercised.
+
+For 200,000 palette imports per sample the medians were 2.226 ms in
+Rust and 3.535 ms through the generated K ABI. The input and result
+each take 96 bytes. The session lends another 96 bytes when comparing
+a previous palette. Each material record takes five words. A projection
+loans twelve words per ancestor, bounded by the original depth of 256.
+The unoptimized snapshot bridge also retains the original ancestor
+maps, dirty sets and scene accesses. The paired nanosecond samples from
+`./colours/check.sh bench` were
+
+```
+1419000 3426715
+1427373 3842489
+2485692 3404191
+1494103 5077243
+1406692 3381026
+2953504 3504591
+2282917 3608597
+2225581 3614026
+2295996 3534606
+```

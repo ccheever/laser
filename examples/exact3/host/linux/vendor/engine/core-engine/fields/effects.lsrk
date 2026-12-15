@@ -45,7 +45,7 @@ pub fn ce_material_row(node: u32, material, style: Slice[u8], button: bool, grou
 				else: spacing=r
 			else if display==3:
 				spacing=r
-				if c<r: spacing=c
+				if c<=r: spacing=c
 		else:
 			group=2
 			spacing=ce_fields_spacing(f64_to_f32(v))

@@ -1,0 +1,4 @@
+// Link probe for the source graph used to resolve spans and typed matches.
+pub fn cli_probe_provenance(path: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return cli_source_graph(path:)

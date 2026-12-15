@@ -1,0 +1,120 @@
+// Header words 0..99 are shared with geometry. Words 100..137
+// carry the incoming and previous root identities, charge and key.
+// The variable tail holds only Calc terms.
+fn fx_p_border(d: Slice[u32], at: u32, basis: LaOptionalUnit, edge: i32, rows: Slice[u32]) -> LaResolvedLength:
+	facets fuel
+	return fx_s_border(value: fx_length_value(d:, at:), basis:, sizing: d[2], edge:, table: fx_table(d:, calc: rows), rows:)
+
+fn fx_p_metrics(d: Slice[u32], edit q: Slice[u32]) -> bool:
+	facets fuel
+	let col=d[4]==LA_FLEX_DIRECTION_COLUMN and d[5]==LA_FLEX_WRAP_NOWRAP
+	let row=d[4]==LA_FLEX_DIRECTION_ROW and d[5]==LA_FLEX_WRAP_WRAP
+	let a=d[100]
+	let aligned=a==LA_ALIGN_ITEMS_STRETCH or a==LA_ALIGN_ITEMS_FLEX_START or a==LA_ALIGN_ITEMS_NORMAL
+	if not col and not (row and aligned): return false
+	if la_box_style_is_scroll_container(fx_scroll_style(d)) or d[6]!=0: return false
+	if d[68]!=0 or (d[96]&2)!=0: return false
+	if (d[93]&2)==0 and ((d[60]!=0 and not fx_s_zero(d:, i: 60)) or d[76]!=0): return false
+	let basis=fx_inline_basis(d)
+	let rows=d.tail(138)
+	let pad=la_resolve_nonneg_edges(values: fx_length_sides(d:, at: 24), basis:, table: fx_table(d:, calc: rows), rows:)
+	if pad.diagnostic!=0: return false
+	q[7]=as_u32(col)
+	q[8]=as_u32(pad.values.top)
+	q[9]=as_u32(pad.values.right)
+	q[10]=as_u32(pad.values.bottom)
+	q[11]=as_u32(pad.values.left)
+	for i in 0..<2:
+		let lo=3*(1-i)
+		let hi=1+i
+		let both=lu_add(a: as_i32(q[8+lo]), b: as_i32(q[8+hi]))
+		let edge=lu_add(a: lu_add(a: both, b: as_i32(d[16+lo])), b: as_i32(d[16+hi]))
+		q[12+i]=as_u32(edge)
+	let edge=as_i32(q[12])
+	var low=edge
+	var high=LU_MAX
+	if (d[93]&1)==0:
+		if d[56]!=0 and not fx_s_zero(d:, i: 56):
+			let min=fx_p_border(d:, at: 56, basis:, edge:, rows:)
+			if not min.ok: return false
+			if min.value.present: low=min.value.raw
+		if d[72]!=0:
+			let max=fx_p_border(d:, at: 72, basis:, edge:, rows:)
+			if not max.ok: return false
+			if max.value.present:
+				high=max.value.raw
+				q[17]=as_u32(high)
+				q[18]=1
+	q[16]=as_u32(low)
+	var has=false
+	var w=as_i32(d[99])
+	if d[64]!=0 and (d[92]&1)==0:
+		let size=fx_p_border(d:, at: 64, basis:, edge:, rows:)
+		if not size.ok: return false
+		if size.value.present:
+			has=true
+			w=size.value.raw
+	if (d[96]&1)!=0:
+		w=as_i32(d[94])
+	else:
+		if not has and (d[98]==0 or (d[92]&1)!=0): return false
+		w=fx_larger(a: low, b: fx_smaller(a: high, b: w))
+	q[14]=as_u32(w)
+	q[15]=as_u32(fx_larger(a: 0, b: lu_sub(a: w, b: edge)))
+	return true
+
+fn fx_p_same_root(d,q: Slice[u32]) -> bool:
+	if d[101]!=d[109] or d[102]!=d[110] or d[105]!=d[113]: return false
+	if as_u64(fx_s_long(d:, i: 103))>as_u64(fx_s_long(d:, i: 111)): return false
+	for j in 0..<4:
+		if d[114+j]!=q[8+j] or d[118+j]!=d[16+j]: return false
+	if d[122]!=q[14] or d[124]!=LA_HEIGHT_PROOF_MEASURED: return false
+	for j in 0..<3:
+		if d[106+j]!=d[125+j]: return false
+	if d[128]!=0 or d[129]!=0 or d[130]!=0 or d[131]!=d[122] or d[132]!=d[123]: return false
+	return d[133]!=0
+
+@export_abi
+fn fx_p_clean(row: Slice[u32]) -> bool:
+	facets no_gc
+	requires row.len>=9
+	if row[4]!=0: return false
+	for i in 0..<4:
+		if row[i]!=row[5+i]: return false
+	return true
+
+// Step once per observed child. A column can touch four changes
+// spanning eight positions. A wrapped row may touch only one.
+@export_abi
+fn fx_p_head(d: Slice[u32], clean: bool, edit q: Slice[u32]) -> void:
+	facets no_gc, fuel
+	requires d.len>=138 and q.len>=21
+	if q[0]==0:
+		for j in 1..<21: q[j]=0
+		if not fx_p_metrics(d:, edit q:): return
+		if not fx_p_same_root(d:, q:): return
+	else:
+		q[0]=0
+		if not clean:
+			let n=q[2]
+			if n>=4 or (q[7]==0 and n==1): return
+			q[3+n]=q[1]
+			q[2]=n+1
+		q[1]=q[1]+1
+	if q[1]<d[105]:
+		q[0]=1
+		return
+	if q[2]==0: return
+	if q[7]!=0 and q[2+q[2]]-q[3]>=8: return
+	if d[134]!=0 and d[135]==0: return
+	q[19]=d[134]
+	q[20]=d[137]
+	var needed: u32=48
+	if q[7]!=0: needed=24
+	q[0]=2
+	if d[136]>=needed: q[0]=4-q[7]
+
+@export_abi
+fn fx_p_rollback(published: bool) -> bool:
+	facets no_gc
+	return not published

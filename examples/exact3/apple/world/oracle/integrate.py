@@ -10,7 +10,7 @@ REQUIRED={
         'store::tests::failed_set_aside_inhibits_overwriting_the_existing_save':'aw_failure_part',
         'ffi::tests::hid_usage_maps_letters_digits_arrows_and_rejects_unknown':'aw_hid',
         'ffi::tests::a_relaunch_reads_the_save_its_directory_holds':'aw_open aw_run aw_inbox',
-        'hosted::tests::a_waiting_post_is_saved_and_replays_on_the_restored_first_tick':'aw_read aw_write aw_post aw_ticks aw_anchors'}}
+        'hosted::tests::a_waiting_post_is_saved_and_replays_on_the_restored_first_tick':'aw_head aw_tail aw_metadata aw_post aw_ticks aw_anchors'}}
 def missing(pkg,calls):
     return {test:sorted(set(required.split())-calls.get(test,set()))
             for test,required in REQUIRED[pkg].items() if set(required.split())-calls.get(test,set())}
@@ -24,6 +24,8 @@ def skipped(src):
 from pathlib import Path
 
 def exercise(tree,work,run):
+    from influence import challenge
+    controls=challenge(tree,work,run)
     dst=tree('integrated')
     prepare(dst,work)
     results={}
@@ -66,6 +68,9 @@ def exercise(tree,work,run):
             named_threads=len(calls),no_direct_call=sorted(set(tests+failed)-calls.keys()),
             calls={key:sorted(calls[key]) for key in sorted(calls)},
             diagnostics=[line.replace(str(work),'$WORK') for line in log.splitlines() if 'panicked at' in line or line.startswith(('M3:', 'M4:', 'assertion', '  left:', ' right:', 'error:','error['))])
+    apple=results['exact-apple-world']
+    apple['adapter_results']=controls
+    apple['ok']=apple['ok'] and controls['ok']
     return results
 
 def baseline(work,run):
