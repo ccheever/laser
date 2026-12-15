@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
-export PYTHONDONTWRITEBYTECODE=1 RUST_TEST_THREADS=2
+export PYTHONDONTWRITEBYTECODE=1 RUST_TEST_THREADS=2 CARGO_PROFILE_RELEASE_LTO=false
 if [[ -z ${CARGO_TARGET_DIR:-} ]]; then
     export CARGO_TARGET_DIR="$(mktemp -d)"
 fi
