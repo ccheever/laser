@@ -4,3 +4,4 @@ lib.lsrk	22	<	<=	On equality the extra assignment sets limit to its current valu
 matching.lsrk	29	<	<=	Run starts are distinct old ranks. Each old row can be consumed only once from its key queue, so adjacent starts cannot be equal.
 matching.lsrk	37	>	>=	On equality the extra assignment writes the same u64 to prior.
 json.lsrk	100	>19	>20	After leading zero handling the significand is positive. The per-digit overflow check refuses before a twentieth multiplication by ten.
+json.lsrk	64	c<32	c<=32	ASCII space is already appended by the plain run and returns HTTP_MORE before this rejection. The other less-than on this line is covered by U+0080.

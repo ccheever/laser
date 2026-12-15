@@ -17,6 +17,8 @@ fn main() {
     skip_cases();
     matching::harvest();
     let mut cases = vec![
+        b"\" \xc2\x80\"".to_vec(),
+        b"\"\xc1\x80\"".to_vec(),
         br#""\u009f""#.to_vec(),
         br#""\uD800xudfff""#.to_vec(),
         br#""la\u0062el""#.to_vec(),
