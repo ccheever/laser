@@ -34,3 +34,51 @@ timer projection, child index and view lookup, route-arm lookup and
 constant hash are now available. See [the facts interface](facts/README.md)
 for row shapes. Use the same frozen WebPlan and WebTimers. The published
 slice does not yet include engine boot, settlement or the list writer.
+
+## chunks
+
+Keep WebChunkRatchetError, WebChunkCapabilities and WebSpan unchanged.
+Order chunk_api, chunk_policy and chunk_documents. The lead supplies one
+codec and one text body and imports the unchanged digest module. Preserve
+the documented script, style and origin ordering and the first error row.
+
+## draw
+
+Accepted the existing layouts. The lead uses bytes, turn, form, layout,
+writers, signature and difference in that order. Keep the Contract field
+order and three layout result words. The caller must pass validated
+modules to the limited reader.
+
+## edits
+
+Keep WebEditsShift private. The combined unit includes the syntax lexer's
+shared declarations and dependencies in the order used by oracle/join.py.
+The number reader is joined for its private base_read_decimal function.
+
+## styles
+
+Use the existing WebLayoutDefaults.rows mask. The projection owner lends
+immutable plan rows, lowering facts and an exclusive output slice. No
+layout change.
+
+## modes
+
+Keep the existing facts descriptor and synchronous decision, byte and
+style results. No shared change.
+
+## sanitize
+
+Accepted the slice signatures and status codes. The facts list writer
+will use web_escape_inline_script on base-quoted bytes. Contract URL
+records remain the contract owner's definitions.
+
+## images
+
+No shared change requested. The lead follows imports, bytes, img_dims,
+paths and media in that order, with WebImgPolicy from types.lsrk.
+
+## records
+
+No shared change requested. The lead includes the same dependency
+closure for host, op and diag as the records join. Base declarations
+come from the common graph.

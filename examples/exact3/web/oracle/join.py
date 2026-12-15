@@ -7,13 +7,14 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+from owners import inputs, order as order_files, record_helpers
 
 
 def sources(group):
     folder = Path(group)
     order = folder/'order'
     if not order.is_file():
-        return sorted(folder.glob('*.lsrk'))
+        return order_files(group, sorted(folder.glob('*.lsrk')))
     paths = []
     for line in order.read_text().splitlines():
         name = line.partition('#')[0].strip()
@@ -27,14 +28,14 @@ def sources(group):
 
 
 def assemble(groups, dest, log):
-    local = [path for group in groups for path in sources(group)]
+    local = inputs(groups,[path for group in groups for path in sources(group)])
     # When a dependency must be joined for a private definition or an
     # effects proof, also join its importers. Otherwise the module loader
     # emits a second copy of the same native exports (e.g. JSON -> text).
     vendors = defaultdict(list)
     for folder in [Path('vendor'), *(Path(g)/'vendor' for g in groups)]:
         for path in sorted(folder.rglob('*.lsrk')):
-            if path not in local:
+            if path not in local and not (path.parts[0]=='records' and 'base' not in path.parts):
                 vendors[path.name].append(path)
     digests = set()
     joined = []
@@ -66,9 +67,10 @@ def assemble(groups, dest, log):
     chunks = []
     # Detect even duplicate private constants before the compiler can silently
     # select the wrong one. Generated tests live outside the production unit.
-    for path in local:
+    helpers = record_helpers() if 'records' in groups else []
+    for path, content in helpers+[(p,p.read_text()) for p in local]:
         body = []
-        for line in path.read_text().splitlines():
+        for line in content.splitlines():
             match = re.fullmatch(r'from "([^"]+)" import (.+)', line)
             if match:
                 file, names = match.groups()
@@ -98,6 +100,14 @@ def assemble(groups, dest, log):
         shutil.copyfile(files[0], out)
         for dep in re.findall(r'(?m)^from "([^"]+)" import ', out.read_text()):
             vendor(dep)
+    # Some earlier group checks concatenate the private unit and refer
+    # to Web types without imports. Resolve them against one frozen file.
+    tokens = set(re.findall(r'\bWeb\w+\b', '\n'.join(chunks)))
+    for name in re.findall(r'(?m)^pub record (Web\w+):',Path('types.lsrk').read_text()):
+        if name in tokens:
+            imports['types.lsrk'][name] = Path('types.lsrk')
+    if 'chunks' in groups:
+        imports['digest.lsrk']['base_sha256'] = Path('chunks')
     header = []
     staged = {path.name for path in local}
     for file, names in imports.items():
@@ -109,8 +119,9 @@ def assemble(groups, dest, log):
         vendor(file)
         header.append(f'from "{file}" import '+', '.join(names))
     src = dest/'webjoined.lsrk'
-    src.write_text('\n'.join(header+chunks)+'\n')
-    log['sources'] = list(map(str, local))
+    body = '\n'.join(header+chunks)+'\n'
+    src.write_text(re.sub(r'^\t+',lambda m:'  '*len(m[0]),body,flags=re.M))
+    log['sources'] = list(dict.fromkeys(str(p) for p in [*(h[0] for h in helpers), *local]))
     log['sha256'] = {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
                      for p in sorted(dest.glob('*.lsrk'))}
     return src
