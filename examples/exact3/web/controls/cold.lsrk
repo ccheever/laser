@@ -1,0 +1,35 @@
+// The Exact3 format-7 instruction and standard library wire ordinals are
+// compared with the pinned schema by the Rust expression oracle. The scope
+// lends presence bits, not an evaluator or a borrowed Value.
+@export_abi
+pub fn web_control_pure(op, arg, flags, init: u8) -> bool:
+	if op==6: return init==0 and (flags&1)!=0
+	if op==7: return init==0 and (flags&14)==2
+	if op==8 or (op>=43 and op<=45) or (op>=50 and op<=53) or (op>=56 and op<=60): return false
+	if init!=0: return true
+	if op==9 or op==10 or op==11 or op==47: return false
+	if op!=33: return true
+	// Host time, query, fragment, file, geometry and hit testing calls.
+	if arg==0 or arg==15 or arg==16 or arg==19 or arg==31 or arg==32: return false
+	if (arg>=42 and arg<=44) or (arg>=59 and arg<=61): return false
+	return true
+
+@export_abi
+pub fn web_control_initial(routed, resources, router, owned, persist: u8) -> bool:
+	return routed!=0 and resources==0 and router==0 and owned==0 and persist==0
+
+// Region 1 is When, 2 is Match. The value tags distinguish Booleans
+// (1,2) from Options (3,4). An unknown result cannot exclude a subtree.
+@export_abi
+pub fn web_control_unmatched(region, value: u8, arm: u32) -> bool:
+	if region==1: return (value==1 and arm==0) or (value==2 and arm==1)
+	if region==2: return (value==3 and arm==0) or (value==4 and arm==1)
+	return false
+
+@export_abi
+pub fn web_control_literal(first, second, extra: u8) -> bool:
+	return first==2 and second==40 and extra==0
+
+@export_abi
+pub fn web_control_reference(awaited: u32) -> bool:
+	return web_control_outside(WebDecision(classification: 0, awaited:, clause: 0))

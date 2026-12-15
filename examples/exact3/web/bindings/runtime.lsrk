@@ -1,0 +1,109 @@
+fn web_bindings_finish(buf: Arena[u8], rc: u32, edit status: Slice[u32], edit dst: Slice[u8]) -> i64:
+	if rc==1 or buf.len>dst.len or status.len==0: return -1
+	for i in 0..<buf.len: dst[i]=buf.at(i)
+	status[0]=rc
+	return as_i64(buf.len)
+
+fn web_bindings_dom_hooks(edit buf: Arena[u8], sheet, scans: bool, pins, placement: Slice[u8]) -> u32:
+	facets fuel
+	var old: Arena[u8]=arena_new(0)
+	if not web_bindings_put(edit buf: old, s: b"const old=new Map();for(const n of parent.children)"): return 1
+	if scans and not web_bindings_put(edit buf: old, s: b"{$work.domScans++;"): return 1
+	if sheet and not web_bindings_put(edit buf: old, s: b"if(n!==modeSheet)"): return 1
+	if not web_bindings_put(edit buf: old, s: b"old.set(old.has(n.dataset.k)?Symbol():n.dataset.k,n);"): return 1
+	if scans and not old.push(125): return 1
+	let map=web_bindings_once(edit buf:, anchor: b"const old=new Map(Array.from(parent.children,n=>[n.dataset.k,n]));", text: old.as_slice())
+	if map!=0: return map
+	let rows=b"for(const row of rows){let node="
+	if sheet:
+		let skip=web_bindings_once(edit buf:, anchor: rows, text: b"for(const row of rows){if(cursor===modeSheet)cursor=cursor.nextElementSibling;let node=")
+		if skip!=0: return skip
+	else:
+		let check=web_bindings_once(edit buf:, anchor: rows, text: rows)
+		if check!=0: return check
+	let header=web_bindings_once(edit buf:, anchor: b"function patch(parent,rows){", text: b"function patch(parent,rows){if(parent._rows===rows)return;parent._rows=rows;")
+	if header!=0: return header
+	var keep: Arena[u8]=arena_new(0)
+	if not web_bindings_put(edit buf: keep, s: b"old.delete(row.key);if(node&&node._row===row){"): return 1
+	if not web_bindings_put(edit buf: keep, s: placement): return 1
+	if not web_bindings_put(edit buf: keep, s: b"continue;}if(!node)"): return 1
+	let reuse=web_bindings_once(edit buf:, anchor: b"old.delete(row.key);if(!node)", text: keep.as_slice())
+	if reuse!=0: return reuse
+	var press: Arena[u8]=arena_new(0)
+	if not web_bindings_put(edit buf: press, s: pins): return 1
+	if not web_bindings_put(edit buf: press, s: b"node._row=row;node._press=row.press;"): return 1
+	let bind=web_bindings_once(edit buf:, anchor: b"node._press=row.press;", text: press.as_slice())
+	if bind!=0: return bind
+	return web_bindings_once(edit buf:, anchor: b"if(row.text!==undefined){if(node.textContent!==String(row.text))node.textContent=String(row.text);}", text: b"if(row.text!==undefined){const value=String(row.text);node._text??=node.firstChild;if(node._text){if(node._text.data!==value)node._text.data=value;}else if(node.textContent!==value){node.textContent=value;node._text=node.firstChild;}}")
+
+@export_abi
+pub fn web_bindings_dom(source, pins, placement: Slice[u8], flags: u32, edit status: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if flags>3: return -3
+	if base_validate(source)!=as_u64(source.len) or base_validate(pins)!=as_u64(pins.len) or base_validate(placement)!=as_u64(placement.len): return -2
+	var buf: Arena[u8]=arena_new(0)
+	if not web_bindings_put(edit buf:, s: source): return -1
+	let rc=web_bindings_dom_hooks(edit buf:, sheet: (flags&1)!=0, scans: (flags&2)!=0, pins:, placement:)
+	return web_bindings_finish(buf:, rc:, edit status:, edit dst:)
+
+// Scope hooks run in the same order as the emitter. A refusal replaces
+// the draft with the diagnostic belonging to the first bad hook.
+fn web_bindings_scope_header(edit buf: Arena[u8], flags, nodes: u32) -> u32:
+	facets fuel
+	let fast=(flags&32)==0 and ((flags&64)!=0 or ((flags&128)==0 and nodes>=48))
+	let viewport=(flags&8)!=0
+	if not web_bindings_put(edit buf:, s: WEB_BINDINGS_SCOPES): return 1
+	let marker=b"/*scope.entry.retired*/"
+	var rc: u32=0
+	if fast:
+		if not web_bindings_put(edit buf:, s: WEB_BINDINGS_FAST): return 1
+		let forget=b"if(k.startsWith('b|viewport-list:'))viewportForget(k.slice(2));"
+		var end: u32=0
+		if viewport: end=forget.len
+		rc=web_bindings_once(edit buf:, anchor: marker, text: forget.take(end))
+	else:
+		if not web_bindings_put(edit buf:, s: WEB_BINDINGS_RETIRE): return 1
+		let forget=b"if(key.startsWith('b|viewport-list:'))viewportForget(key.slice(2));"
+		var end: u32=0
+		if viewport: end=forget.len
+		rc=web_bindings_once(edit buf:, anchor: marker, text: forget.take(end))
+	if rc!=0: return rc
+	if (flags&257)==0: return 0
+	let first=web_bindings_once(edit buf:, anchor: b"function scopeCapture(identity,compute){", text: b"function scopeCapture(identity,compute,site,key,inputs){")
+	if first!=0: return first
+	return web_bindings_once(edit buf:, anchor: b"return {value:compute(),scope};", text: b"return {value:compute(site,key,inputs),scope};")
+
+fn web_bindings_scope_members(edit buf: Arena[u8], flags: u32) -> u32:
+	facets fuel
+	if (flags&2)==0: return 0
+	if not web_bindings_put(edit buf:, s: WEB_BINDINGS_MEMBERS): return 1
+	let rc=web_bindings_reader(edit buf:, flags: (flags&1)|((flags&4)>>1))
+	if rc!=0: return rc
+	if (flags&4)!=0:
+		if not web_bindings_put(edit buf:, s: b"function cacheMembership(entry,inputs){const previous=entry.memberInputs;if(previous.length===inputs.length&&inputs.every((v,i)=>v===previous[i]))return;cacheUndo?.push([Object.assign,entry,{memberInputs:previous}]);entry.memberInputs=inputs;}"): return 1
+	if (flags&24)==24: return web_bindings_viewport(edit buf:)
+	return 0
+
+@export_abi
+pub fn web_bindings_scope_runtime(source: Slice[u8], flags, nodes, slots: u32, edit status: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if flags>511: return -3
+	if base_validate(source)!=as_u64(source.len): return -2
+	var membership: Arena[u8]=arena_new(0)
+	let mr=web_bindings_scope_members(edit buf: membership, flags:)
+	if mr!=0: return web_bindings_finish(buf: membership, rc: mr, edit status:, edit dst:)
+	var buf: Arena[u8]=arena_new(0)
+	let header=web_bindings_scope_header(edit buf:, flags:, nodes:)
+	if header!=0: return web_bindings_finish(buf:, rc: header, edit status:, edit dst:)
+	if not web_bindings_put(edit buf:, s: membership.as_slice()): return -1
+	if not web_bindings_put(edit buf:, s: b"let bindingVersions=Array("): return -1
+	var count: FixedArray[u8,10]=fixed_new()
+	let n=base_padded(x: as_u64(slots), hex: false, upper: false, width: 0, at: 0, edit dst: count.as_mut_slice())
+	if n<0 or not web_bindings_put(edit buf:, s: count.as_slice().take(as_u32(n))): return -1
+	if not web_bindings_put(edit buf:, s: b").fill(0);"): return -1
+	var body: Arena[u8]=arena_new(0)
+	if not web_bindings_put(edit buf: body, s: source): return -1
+	let rc=web_bindings_instance(edit buf: body)
+	if rc!=0: return web_bindings_finish(buf: body, rc:, edit status:, edit dst:)
+	if not web_bindings_put(edit buf:, s: body.as_slice()): return -1
+	return web_bindings_finish(buf:, rc: 0, edit status:, edit dst:)

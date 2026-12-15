@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+press_haptic.lsrk	5	1	==	!=	refused	0	return style==1 and id==166 and not (literal.len==4 and literal.eq_at(0,b"none"))
+press_haptic.lsrk	5	1	and	or	refused	1	return style==1 and id==166 and not (literal.len==4 and literal.eq_at(0,b"none"))
+press_haptic.lsrk	5	1	and	or	refused	1	return style==1 and id==166 and not (literal.len==4 and literal.eq_at(0,b"none"))
+press_haptic.lsrk	5	1	==	!=	refused	1	return style==1 and id==166 and not (literal.len==4 and literal.eq_at(0,b"none"))
+press_haptic.lsrk	5	1	==	!=	refused	0	return style==1 and id==166 and not (literal.len==4 and literal.eq_at(0,b"none"))
+press_haptic.lsrk	5	1	not	(removed)	refused	0	return style==1 and id==166 and not (literal.len==4 and literal.eq_at(0,b"none"))
+press_haptic.lsrk	10	1	base_validate(tag)!=as_u64(tag.len)	false	refused	0	if base_validate(tag)!=as_u64(tag.len): return 4
+press_haptic.lsrk	10	1	!=	==	refused	1	if base_validate(tag)!=as_u64(tag.len): return 4
+press_haptic.lsrk	10	1	base_validate(tag)!=as_u64(tag.len)	true	refused	0	if base_validate(tag)!=as_u64(tag.len): return 4
+press_haptic.lsrk	11	1	==	!=	refused	0	let native=(tag.len==6 and (tag.eq_at(0,b"button") or tag.eq_at(0,b"select"))) or (tag.len==1 and tag[0]==97) or (tag.len==5 and tag.eq_at(0,b"input")) or (tag.len==8 and tag.eq_at(0,b"textarea")) or (tag.len==7 and tag.eq_at(0,b"summary"))
+press_haptic.lsrk	11	1	or	and	refused	0	let native=(tag.len==6 and (tag.eq_at(0,b"button") or tag.eq_at(0,b"select"))) or (tag.len==1 and tag[0]==97) or (tag.len==5 and tag.eq_at(0,b"input")) or (tag.len==8 and tag.eq_at(0,b"textarea")) or (tag.len==7 and tag.eq_at(0,b"summary"))
+press_haptic.lsrk	11	1	or	and	refused	1	let native=(tag.len==6 and (tag.eq_at(0,b"button") or tag.eq_at(0,b"select"))) or (tag.len==1 and tag[0]==97) or (tag.len==5 and tag.eq_at(0,b"input")) or (tag.len==8 and tag.eq_at(0,b"textarea")) or (tag.len==7 and tag.eq_at(0,b"summary"))
+press_haptic.lsrk	11	1	and	or	refused	1	let native=(tag.len==6 and (tag.eq_at(0,b"button") or tag.eq_at(0,b"select"))) or (tag.len==1 and tag[0]==97) or (tag.len==5 and tag.eq_at(0,b"input")) or (tag.len==8 and tag.eq_at(0,b"textarea")) or (tag.len==7 and tag.eq_at(0,b"summary"))
+press_haptic.lsrk	11	1	or	and	refused	1	let native=(tag.len==6 and (tag.eq_at(0,b"button") or tag.eq_at(0,b"select"))) or (tag.len==1 and tag[0]==97) or (tag.len==5 and tag.eq_at(0,b"input")) or (tag.len==8 and tag.eq_at(0,b"textarea")) or (tag.len==7 and tag.eq_at(0,b"summary"))
+press_haptic.lsrk	11	1	and	or	refused	1	let native=(tag.len==6 and (tag.eq_at(0,b"button") or tag.eq_at(0,b"select"))) or (tag.len==1 and tag[0]==97) or (tag.len==5 and tag.eq_at(0,b"input")) or (tag.len==8 and tag.eq_at(0,b"textarea")) or (tag.len==7 and tag.eq_at(0,b"summary"))
+press_haptic.lsrk	11	1	and	or	refused	0	let native=(tag.len==6 and (tag.eq_at(0,b"button") or tag.eq_at(0,b"select"))) or (tag.len==1 and tag[0]==97) or (tag.len==5 and tag.eq_at(0,b"input")) or (tag.len==8 and tag.eq_at(0,b"textarea")) or (tag.len==7 and tag.eq_at(0,b"summary"))
+press_haptic.lsrk	11	1	or	and	refused	0	let native=(tag.len==6 and (tag.eq_at(0,b"button") or tag.eq_at(0,b"select"))) or (tag.len==1 and tag[0]==97) or (tag.len==5 and tag.eq_at(0,b"input")) or (tag.len==8 and tag.eq_at(0,b"textarea")) or (tag.len==7 and tag.eq_at(0,b"summary"))
+press_haptic.lsrk	11	1	==	!=	refused	0	let native=(tag.len==6 and (tag.eq_at(0,b"button") or tag.eq_at(0,b"select"))) or (tag.len==1 and tag[0]==97) or (tag.len==5 and tag.eq_at(0,b"input")) or (tag.len==8 and tag.eq_at(0,b"textarea")) or (tag.len==7 and tag.eq_at(0,b"summary"))
+press_haptic.lsrk	11	1	and	or	SURVIVED	1	let native=(tag.len==6 and (tag.eq_at(0,b"button") or tag.eq_at(0,b"select"))) or (tag.len==1 and tag[0]==97) or (tag.len==5 and tag.eq_at(0,b"input")) or (tag.len==8 and tag.eq_at(0,b"textarea")) or (tag.len==7 and tag.eq_at(0,b"summary"))
+press_haptic.lsrk	11	1	and	or	refused	0	let native=(tag.len==6 and (tag.eq_at(0,b"button") or tag.eq_at(0,b"select"))) or (tag.len==1 and tag[0]==97) or (tag.len==5 and tag.eq_at(0,b"input")) or (tag.len==8 and tag.eq_at(0,b"textarea")) or (tag.len==7 and tag.eq_at(0,b"summary"))
+press_haptic.lsrk	11	1	==	!=	refused	1	let native=(tag.len==6 and (tag.eq_at(0,b"button") or tag.eq_at(0,b"select"))) or (tag.len==1 and tag[0]==97) or (tag.len==5 and tag.eq_at(0,b"input")) or (tag.len==8 and tag.eq_at(0,b"textarea")) or (tag.len==7 and tag.eq_at(0,b"summary"))
+press_haptic.lsrk	11	1	or	and	refused	0	let native=(tag.len==6 and (tag.eq_at(0,b"button") or tag.eq_at(0,b"select"))) or (tag.len==1 and tag[0]==97) or (tag.len==5 and tag.eq_at(0,b"input")) or (tag.len==8 and tag.eq_at(0,b"textarea")) or (tag.len==7 and tag.eq_at(0,b"summary"))
+press_haptic.lsrk	12	1	not	(removed)	refused	1	if not native and not web_events_has(kinds:, kind: 0): return 0
+press_haptic.lsrk	12	1	not native and not web_events_has(kinds:, kind: 0)	false	refused	1	if not native and not web_events_has(kinds:, kind: 0): return 0
+press_haptic.lsrk	12	1	and	or	refused	1	if not native and not web_events_has(kinds:, kind: 0): return 0
+press_haptic.lsrk	12	1	not native and not web_events_has(kinds:, kind: 0)	true	refused	0	if not native and not web_events_has(kinds:, kind: 0): return 0
+press_haptic.lsrk	12	1	not	(removed)	refused	1	if not native and not web_events_has(kinds:, kind: 0): return 0
+press_haptic.lsrk	13	1	!=	==	refused	0	if local!=0: return 1
+press_haptic.lsrk	13	1	local!=0	true	refused	0	if local!=0: return 1
+press_haptic.lsrk	14	1	native	true	refused	1	if native: return 0
+press_haptic.lsrk	14	1	native	false	refused	0	if native: return 0
+press_haptic.lsrk	16	1	==	!=	refused	0	if global==2: return 3
+press_haptic.lsrk	16	1	global==2	false	refused	1	if global==2: return 3
+press_haptic.lsrk	16	1	global==2	true	refused	0	if global==2: return 3
+press_haptic.lsrk	17	1	global==1	false	refused	0	if global==1: return 2
+press_haptic.lsrk	17	1	global==1	true	refused	0	if global==1: return 2
+press_haptic.lsrk	17	1	==	!=	refused	1	if global==1: return 2
+press_haptic.lsrk	23	1	base_validate(args)!=as_u64(args.len)	false	refused	1	if base_validate(args)!=as_u64(args.len): return -2
+press_haptic.lsrk	23	1	base_validate(args)!=as_u64(args.len)	true	refused	1	if base_validate(args)!=as_u64(args.len): return -2
+press_haptic.lsrk	23	1	!=	==	refused	1	if base_validate(args)!=as_u64(args.len): return -2

@@ -1,0 +1,46 @@
+// JSON Pointer errors use the active stack before the failing value
+// joins its parent. Existing strings precede the temporary message.
+fn ct_data_append_key(key,pos: u32,escaped: bool,edit dst: Slice[u8]) -> u32:
+	let n=ct_data_read(src: dst,pos: key)
+	var next=pos
+	for j in 0..<n:
+		let x=dst[key+4+j]
+		if next>=dst.len: return 0xffffffff
+		if escaped and (x==47 or x==126):
+			dst[next]=126
+			if next+1>=dst.len: return 0xffffffff
+			dst[next+1]=as_u8(48+as_u32(x==47))
+			next+=2
+		else:
+			dst[next]=x
+			next+=1
+	return next
+
+fn ct_data_context(path: Slice[u8],frames: Slice[u32],depth,start: u32,edit dst: Slice[u8]) -> u32:
+	var pos=ct_ag_put(edit dst:,pos: start,s: b"`")
+	pos=ct_ag_put(edit dst:,pos:,s: path)
+	pos=ct_ag_put(edit dst:,pos:,s: b"` at `")
+	if depth==0: pos=ct_ag_put(edit dst:,pos:,s: b"/")
+	for i in 0..<depth:
+		pos=ct_ag_put(edit dst:,pos:,s: b"/")
+		if dst[frames[i*3]]==5:
+			pos=ct_ag_decimal(n: frames[i*3+1],pos:,edit dst:)
+		else:
+			pos=ct_data_append_key(key: frames[i*3+2],pos:,escaped: true,edit dst:)
+	return ct_ag_put(edit dst:,pos:,s: b"`: ")
+
+fn ct_data_problem(path,raw: Slice[u8],frames: Slice[u32],depth,start,code: u32,edit dst: Slice[u8]) -> u64:
+	var pos=ct_data_context(path:,frames:,depth:,start:,edit dst:)
+	if code==2:
+		pos=ct_ag_put(edit dst:,pos:,s: b"duplicate JSON object key `")
+		pos=ct_data_append_key(key: frames[depth*3-1],pos:,escaped: false,edit dst:)
+		pos=ct_ag_put(edit dst:,pos:,s: b"`")
+	else if code==3:
+		pos=ct_ag_put(edit dst:,pos:,s: b"JSON nesting exceeds maximum depth (64)")
+	else:
+		pos=ct_ag_put(edit dst:,pos:,s: b"number `")
+		pos=ct_ag_put(edit dst:,pos:,s: raw)
+		pos=ct_ag_put(edit dst:,pos:,s: b"` overflows IEEE-754 finite range")
+	if pos==0xffffffff: return 0xffffffffffffffff
+	for i in 0..<pos-start: dst[i]=dst[start+i]
+	return ct_ag_result(code:,n: pos-start)

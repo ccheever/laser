@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-session.lsrk	5	1	not loaded	false	refused	4	if not loaded:
-session.lsrk	5	1	not loaded	true	refused	4	if not loaded:
-session.lsrk	8	1	and	or	refused	4	if policy and open: return 1
-session.lsrk	8	1	policy and open	true	refused	4	if policy and open: return 1
-session.lsrk	13	1	and	or	refused	4	return same and (skip or (resolved and live))
+session.lsrk	5	1	not loaded	false	refused	6	if not loaded:
+session.lsrk	13	1	and	or	refused	6	return same and (skip or (resolved and live))
 session.lsrk	17	1	and	or	refused	4	return field and (captured or (item and hints))
-session.lsrk	24	1	not native or held==0	true	refused	4	if not native or held==0: return 0
-session.lsrk	24	1	not native or held==0	false	refused	3	if not native or held==0: return 0
-session.lsrk	25	1	and	or	refused	4	if reserved<held and previous==EA_QUEUED: return 1
-session.lsrk	25	1	reserved<held and previous==EA_QUEUED	true	refused	3	if reserved<held and previous==EA_QUEUED: return 1
-session.lsrk	34	1	not shown	false	refused	4	if not shown: return 1
-session.lsrk	44	1	or	and	refused	5	return pending!=0 or posted!=0
-session.lsrk	44	1	!=	==	refused	3	return pending!=0 or posted!=0
-session.lsrk	48	1	false	true	refused	3	var action=ai_turn(verdict:,draining: false)
-session.lsrk	49	1	or	and	refused	4	if previous or recorded: action=action|4
-session.lsrk	49	1	previous or recorded	true	refused	4	if previous or recorded: action=action|4
-session.lsrk	56	1	==	!=	refused	4	if tag==2: return engine and (not known or generation==wanted)
-session.lsrk	56	1	and	or	refused	4	if tag==2: return engine and (not known or generation==wanted)
-session.lsrk	56	1	tag==2	false	refused	4	if tag==2: return engine and (not known or generation==wanted)
-session.lsrk	56	1	==	!=	refused	4	if tag==2: return engine and (not known or generation==wanted)
-session.lsrk	58	1	==	!=	refused	4	if tag==1 or tag==3: return true
-session.lsrk	58	1	tag==1 or tag==3	false	refused	4	if tag==1 or tag==3: return true
-session.lsrk	58	1	==	!=	refused	3	if tag==1 or tag==3: return true
-session.lsrk	58	1	true	false	refused	3	if tag==1 or tag==3: return true
-session.lsrk	60	1	==	!=	refused	4	if kind==4: return phase==0 or phase==1 or phase==3
-session.lsrk	60	1	==	!=	refused	4	if kind==4: return phase==0 or phase==1 or phase==3
-session.lsrk	65	1	empty	false	refused	3	if empty: return 0
-session.lsrk	66	1	and	or	refused	4	if not records or (not arena and bytes!=0): return 1
-session.lsrk	76	1	==	!=	refused	4	return verdict==EA_ACCEPTED or verdict==EA_IDLE or verdict==EA_DROPPED
-session.lsrk	76	1	==	!=	refused	4	return verdict==EA_ACCEPTED or verdict==EA_IDLE or verdict==EA_DROPPED
-session.lsrk	83	1	session!=current or not aim_finite(offset) or not aim_finite(maximum) or maximum<0.0	true	refused	3	if session!=current or not aim_finite(offset) or not aim_finite(maximum) or maximum<0.0: return 0
-session.lsrk	83	1	or	and	refused	4	if session!=current or not aim_finite(offset) or not aim_finite(maximum) or maximum<0.0: return 0
-session.lsrk	86	1	seed==4	true	refused	4	if seed==4: return 4
-session.lsrk	91	1	verdict==EA_ACCEPTED or verdict==EA_IDLE	true	refused	4	if verdict==EA_ACCEPTED or verdict==EA_IDLE: return 1
-session.lsrk	91	1	==	!=	refused	4	if verdict==EA_ACCEPTED or verdict==EA_IDLE: return 1
-session.lsrk	91	1	==	!=	refused	3	if verdict==EA_ACCEPTED or verdict==EA_IDLE: return 1
-session.lsrk	92	1	verdict==EA_DROPPED and seed!=3	false	refused	4	if verdict==EA_DROPPED and seed!=3: return 2
-session.lsrk	92	1	==	!=	refused	5	if verdict==EA_DROPPED and seed!=3: return 2
-session.lsrk	92	1	and	or	refused	3	if verdict==EA_DROPPED and seed!=3: return 2
-session.lsrk	92	1	!=	==	refused	4	if verdict==EA_DROPPED and seed!=3: return 2
+session.lsrk	24	1	not	(removed)	refused	16	if not native or held==0: return 0
+session.lsrk	32	1	not pending	false	refused	5	if not pending: return 0
+session.lsrk	32	1	not pending	true	refused	9	if not pending: return 0
+session.lsrk	34	1	not shown	true	refused	6	if not shown: return 1
+session.lsrk	34	1	not	(removed)	refused	5	if not shown: return 1
+session.lsrk	35	1	seed==6	true	refused	6	if seed==6: return 4
+session.lsrk	48	1	false	true	refused	5	var action=ai_turn(verdict:,draining: false)
+session.lsrk	49	1	or	and	refused	5	if previous or recorded: action=action|4
+session.lsrk	49	1	previous or recorded	false	refused	5	if previous or recorded: action=action|4
+session.lsrk	56	1	tag==2	false	refused	7	if tag==2: return engine and (not known or generation==wanted)
+session.lsrk	56	1	==	!=	refused	6	if tag==2: return engine and (not known or generation==wanted)
+session.lsrk	57	1	generation!=wanted	true	refused	6	if generation!=wanted: return false
+session.lsrk	58	1	==	!=	refused	5	if tag==1 or tag==3: return true
+session.lsrk	59	1	tag!=4 or session!=current	false	refused	7	if tag!=4 or session!=current: return false
+session.lsrk	60	1	==	!=	refused	7	if kind==4: return phase==0 or phase==1 or phase==3
+session.lsrk	60	1	==	!=	refused	7	if kind==4: return phase==0 or phase==1 or phase==3
+session.lsrk	61	1	and	or	refused	13	return kind==1 and phase==3
+session.lsrk	65	1	empty	true	refused	9	if empty: return 0
+session.lsrk	66	1	!=	==	refused	5	if not records or (not arena and bytes!=0): return 1
+session.lsrk	66	1	and	or	refused	5	if not records or (not arena and bytes!=0): return 1
+session.lsrk	76	1	==	!=	refused	5	return verdict==EA_ACCEPTED or verdict==EA_IDLE or verdict==EA_DROPPED
+session.lsrk	76	1	or	and	refused	6	return verdict==EA_ACCEPTED or verdict==EA_IDLE or verdict==EA_DROPPED
+session.lsrk	76	1	or	and	refused	6	return verdict==EA_ACCEPTED or verdict==EA_IDLE or verdict==EA_DROPPED
+session.lsrk	83	1	session!=current or not aim_finite(offset) or not aim_finite(maximum) or maximum<0.0	false	refused	7	if session!=current or not aim_finite(offset) or not aim_finite(maximum) or maximum<0.0: return 0
+session.lsrk	83	1	or	and	refused	5	if session!=current or not aim_finite(offset) or not aim_finite(maximum) or maximum<0.0: return 0
+session.lsrk	83	1	session!=current or not aim_finite(offset) or not aim_finite(maximum) or maximum<0.0	true	refused	4	if session!=current or not aim_finite(offset) or not aim_finite(maximum) or maximum<0.0: return 0
+session.lsrk	83	1	!=	==	refused	4	if session!=current or not aim_finite(offset) or not aim_finite(maximum) or maximum<0.0: return 0
+session.lsrk	84	1	==	!=	refused	6	if seed==1: return 1
+session.lsrk	84	1	seed==1	false	refused	6	if seed==1: return 1
+session.lsrk	85	1	==	!=	refused	6	if seed==2: return 2
+session.lsrk	85	1	seed==2	false	refused	8	if seed==2: return 2
+session.lsrk	86	1	==	!=	refused	5	if seed==4: return 4
+session.lsrk	91	1	==	!=	refused	6	if verdict==EA_ACCEPTED or verdict==EA_IDLE: return 1
+session.lsrk	91	1	==	!=	refused	5	if verdict==EA_ACCEPTED or verdict==EA_IDLE: return 1
+session.lsrk	92	1	==	!=	refused	6	if verdict==EA_DROPPED and seed!=3: return 2
+session.lsrk	100	1	published	false	refused	6	if published: return 1
+session.lsrk	107	1	present	true	refused	5	if present: return 1

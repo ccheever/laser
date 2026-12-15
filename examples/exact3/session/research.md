@@ -208,3 +208,24 @@ must advance the cursor. The only reachable completion with no
 advance has already returned. The [ledger](sources/mutation-survivors.tsv)
 explains why relaxing that defensive comparison cannot change a
 result using the current shared reader.
+
+
+## Combined replay
+
+The archive holder key uses the capability kind ordinal plus one.
+No ticket or generation value means absence. An independent flag carries
+the generation option. This agrees with the existing SesCapability
+layout. No record name or field changed. One declaration provider
+serves archive and waits as well as the lead groups.
+
+The join copies dependencies before assembling group bodies. Repeated
+vendor entries in sources.order become public import providers. A
+scratch regression exercises a nested import with the same basename
+and different bytes. The assembler refuses the conflict. The joined
+replay uses the checks and sources vector renderers, the archive
+trace and private cases, and the waits presentation renderer. All
+626 tests run against the same implementation. The archive test
+loans require a 1 MiB stack for the wasm test binary. The production
+library builds with the default stack. The unfiltered Rust adapter
+currently routes checks and sources. Linking the other exports gives
+no integration credit for the corresponding Rust bodies.

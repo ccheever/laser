@@ -1,0 +1,156 @@
+// Header is serial, active count, end of queued bytes, activation,
+// remaining pump credit. Ordered eight-word slots hold ticket, opaque
+// capability, live, sequence, frame start, size, script and request.
+fn ah_local_valid(st: Slice[u64]) -> bool:
+	return st.len>=5 and st[1]<=as_u64((st.len-5)/8)
+
+fn ah_local_find(st: Slice[u64], id: u64) -> u32:
+	facets fuel
+	for i in 0..<as_u32(st[1]):
+		if st[5+8*i]==id: return 5+8*i
+	return 0
+
+@export_abi
+pub fn ah_local_next(edit st: Slice[u64]) -> u64:
+	if not ah_local_valid(st) or st[0]>=0x7fffffffffffffff: return 0
+	st[0]+=1
+	return st[0]
+
+@export_abi
+pub fn ah_local_activate(edit st: Slice[u64], accepted: bool) -> bool:
+	if not ah_local_valid(st): return false
+	if accepted:
+		let serial=ah_local_next(edit st:)
+		if serial==0: return false
+		st[3]=serial
+	st[4]=16
+	return true
+
+// One grant per synchronous drain. A later turn cannot inherit activation.
+@export_abi
+pub fn ah_local_drain(edit st: Slice[u64], progressed: bool, edit activation: Slice[u64]) -> bool:
+	if not ah_local_valid(st) or activation.len==0 or st[4]==0: return false
+	if st[4]<16 and not progressed: return false
+	st[4]-=1
+	activation[0]=st[3]
+	st[3]=0
+	return true
+
+// 0 skip, 1 issue locally, 2 answer, 3 start script, 4 unavailable,
+// 5 abandon the released batch after a fence change.
+@export_abi
+pub fn ah_local_route(fenced, admitted, module_row, carrier, modules: bool, package: Slice[u8]) -> u32:
+	if fenced: return 5
+	if not admitted: return 0
+	if module_row and package.len>=6 and package.eq_at(0,b"local/"): return 1
+	if not carrier: return 4
+	if modules: return 3
+	return 2
+
+fn ah_effects_put64(edit dst: Slice[u8], i: u32, v: u64) -> unit:
+	let _=scene_put32(edit dst:,i:,v: as_u32(v))
+	let _=scene_put32(edit dst:,i: i+4,v: as_u32(v>>32))
+
+@export_abi
+pub fn ah_local_issue(edit st: Slice[u64], edit frames: Slice[u8], cap, activation: u64, mutation, live: bool, package, name, args: Slice[u8], script, request: u64) -> i32:
+	facets fuel
+	if not ah_local_valid(st) or st[2]>as_u64(frames.len): return -2
+	if st[1]==as_u64((st.len-5)/8): return -1
+	let len=24+as_u64(package.len)+as_u64(name.len)+as_u64(args.len)
+	if len>as_u64(frames.len)-st[2]: return -1
+	let serial=ah_local_next(edit st:)
+	if serial==0: return -3
+	let at=5+8*as_u32(st[1])
+	st[at]=serial
+	st[at+1]=cap
+	st[at+2]=0
+	if live: st[at+2]=1
+	st[at+3]=0
+	st[at+4]=st[2]
+	st[at+5]=len
+	st[at+6]=script
+	st[at+7]=request
+	var p=as_u32(st[2])
+	let _=ah_effects_put64(edit dst: frames,i: p,v: serial)
+	var grant: u64=0
+	if mutation: grant=activation
+	let _=ah_effects_put64(edit dst: frames,i: p+8,v: grant)
+	let _=scene_put32(edit dst: frames,i: p+16,v: package.len)
+	p+=20
+	let _=ms_put(edit dst: frames,edit n: p,v: package)
+	let _=scene_put32(edit dst: frames,i: p,v: name.len)
+	p+=4
+	let _=ms_put(edit dst: frames,edit n: p,v: name)
+	let _=ms_put(edit dst: frames,edit n: p,v: args)
+	st[1]+=1
+	st[2]=as_u64(p)
+	return 1
+
+@export_abi
+pub fn ah_local_calls_take_local_calls(edit st: Slice[u64], frames, admitted: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not ah_local_valid(st) or st[1]!=as_u64(admitted.len) or st[2]>as_u64(frames.len): return -2
+	var size: u64=0
+	for i in 0..<admitted.len:
+		let at=5+8*i
+		if admitted[i]==0:
+			size+=12
+		else:
+			if st[at+4]>st[2] or st[at+5]>st[2]-st[at+4]: return -2
+			if st[at+5]!=0: size+=4+st[at+5]
+	if size>as_u64(dst.len): return -1
+	var p: u32=0
+	for i in 0..<admitted.len:
+		if admitted[i]!=0: continue
+		let _=scene_put32(edit dst:,i: p,v: 8)
+		let _=ah_effects_put64(edit dst:,i: p+4,v: 0-%st[5+8*i])
+		p+=12
+	var kept: u32=0
+	for i in 0..<admitted.len:
+		if admitted[i]==0: continue
+		let at=5+8*i
+		let n=as_u32(st[at+5])
+		if n!=0:
+			let _=scene_put32(edit dst:,i: p,v: n)
+			p+=4
+			let _=ms_put(edit dst:,edit n: p,v: frames.tail(as_u32(st[at+4])).take(n))
+		st[at+4]=0
+		st[at+5]=0
+		for j in 0..<8:
+			st[5+8*kept+j]=st[at+j]
+		kept+=1
+	st[1]=as_u64(kept)
+	st[2]=0
+	return as_i64(p)
+
+// Phase 0 requests value decoding and publication. Phase 1 consumes
+// a refusal. Phase 2 consumes acceptance and only then advances sequence.
+@export_abi
+pub fn ah_local_calls_publish_local_sample(edit st: Slice[u64], id, sequence: u64, phase: u32) -> bool:
+	facets fuel
+	if not ah_local_valid(st): return false
+	let at=ah_local_find(st:,id:)
+	if at==0 or st[at+2]==0 or st[at+3]==0xffffffffffffffff: return false
+	if st[at+3]+1!=sequence: return false
+	if phase==0: return true
+	if phase!=2: return false
+	st[at+3]=sequence
+	return true
+
+// Consume first. The returned capability must be checked at the engine
+// fence even if the caller is about to report a decoding failure.
+@export_abi
+pub fn ah_local_calls_complete_local_call(edit st: Slice[u64], id: u64, edit released: Slice[u64]) -> i32:
+	facets fuel
+	if not ah_local_valid(st): return -2
+	let at=ah_local_find(st:,id:)
+	if at==0: return 0
+	if released.len<3: return -1
+	released[0]=st[at+1]
+	released[1]=st[at+6]
+	released[2]=st[at+7]
+	let end=5+8*as_u32(st[1])
+	for i in at+8..<end:
+		st[i-8]=st[i]
+	st[1]-=1
+	return 1

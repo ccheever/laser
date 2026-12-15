@@ -1,0 +1,144 @@
+// Return absence for computed values. A literal null has its own row.
+fn cli_m_literal_value(edit d: Slice[u64], b: Slice[u8], expr: u32) -> u32:
+	facets fuel
+	let stack=cli_m_list(edit d:)
+	cli_m_task(edit d:, stack:, mode: 0, node: expr, obj: CLI_M_NONE, key: CLI_M_NONE)
+	var root: u32=CLI_M_NONE
+	while cli_m_len(d:, id: stack)>0 and d[3]==0:
+		let key=cli_m_pop(edit d:, id: stack)
+		let parent=cli_m_pop(edit d:, id: stack)
+		let node=cli_m_pop(edit d:, id: stack)
+		let mode=cli_m_pop(edit d:, id: stack)
+		let k=cli_m_tag(d:, id: node)
+		let first=cli_m_get(d:, id: node, i: 0)
+		var v: u32=CLI_M_NONE
+		if k==0:
+			let raw=cli_m_bits(d:, v: node)
+			if ((raw>>52)&2047)==2047: v=cli_m_json(edit d:, event: 7)
+			else: v=cli_m_jnum(edit d:, event: 11, bits: raw)
+		else if k==1: v=first
+		else if k==3:
+			if first==0: v=cli_m_json(edit d:, event: 12)
+			else: v=cli_m_json(edit d:, event: 8)
+		else if k==4: v=cli_m_json(edit d:, event: 7)
+		else if k==6:
+			cli_m_task(edit d:, stack:, mode:, node: first, obj: parent, key:)
+			continue
+		else if k==5 or k==10:
+			var items=first
+			if k==10:
+				items=cli_m_get(d:, id: node, i: 1)
+				if cli_m_len(d:, id: items)==0: return CLI_M_NONE
+				v=cli_m_json(edit d:, event: 3)
+			else: v=cli_m_json(edit d:, event: 1)
+			let n=cli_m_len(d:, id: items)
+			for i in 0..<n:
+				let item=cli_m_get(d:, id: items, i: n-1-i)
+				if k==5: cli_m_task(edit d:, stack:, mode: 1, node: item, obj: v, key: CLI_M_NONE)
+				else if cli_m_tag(d:, id: item)==11: cli_m_task(edit d:, stack:, mode: 3, node: cli_m_get(d:, id: item, i: 1), obj: v, key: cli_m_get(d:, id: item, i: 0))
+				else: return CLI_M_NONE
+		else: return CLI_M_NONE
+		if mode==0: root=v
+		else if mode==1: cli_m_push(edit d:, id: parent, value: v)
+		else: cli_m_insert(edit d:, b:, obj: parent, key:, value: v)
+	return root
+
+const CLI_M_DECLARED: Slice[u8]=b"contract-module-declared"
+
+fn cli_m_notifications(edit d: Slice[u64], edit b: Slice[u8], actions, span: u32) -> unit:
+	facets fuel
+	if cli_m_len(d:, id: actions)>4:
+		cli_m_report(edit d:, edit b:, code: CLI_M_DECLARED, span:, fmt: b"a notification declares at most four actions", a: CLI_M_NONE, c: CLI_M_NONE, e: CLI_M_NONE, f: CLI_M_NONE)
+	let seen=cli_m_list(edit d:)
+	let stop_i=cli_m_len(d:, id: actions)
+	for i in 0..<stop_i:
+		let name=cli_m_lookup(d:, b:, obj: cli_m_get(d:, id: actions, i:), key: b"action")
+		if cli_m_tag(d:, id: name)!=0: continue
+		var invalid=cli_m_len(d:, id: name)==0 or cli_m_has(d:, b:, items: seen, name:)
+		let stop_j=cli_m_len(d:, id: name)
+		for j in 0..<stop_j:
+			let c=b[cli_m_at(d:, id: name)+j]
+			if c==44 or c==61: invalid=true
+		if invalid:
+			cli_m_report(edit d:, edit b:, code: CLI_M_DECLARED, span:, fmt: b"notification action names must be nonempty, contain neither `,` nor `=`, and be unique within their list", a: CLI_M_NONE, c: CLI_M_NONE, e: CLI_M_NONE, f: CLI_M_NONE)
+		else: cli_m_push(edit d:, id: seen, value: name)
+
+fn cli_m_define(edit d: Slice[u64], edit b: Slice[u8], m, declared, defined, key, option, v, span: u32) -> unit:
+	facets fuel
+	if cli_m_tag(d:, id: v)==1:
+		if cli_m_is(d:, b:, id: cli_m_get(d:, id: m, i: 2), word: b"@exact/notifications") and cli_m_is(d:, b:, id: option, word: b"actions"):
+			cli_m_notifications(edit d:, edit b:, actions: v, span:)
+		var table=cli_m_keyed(d:, b:, obj: defined, key: option)
+		if table==CLI_M_NONE:
+			table=cli_m_json(edit d:, event: 3)
+			cli_m_insert(edit d:, b:, obj: defined, key: option, value: table)
+		let stop_j=cli_m_len(d:, id: v)
+		for j in 0..<stop_j:
+			let item=cli_m_get(d:, id: v, i: j)
+			let id=cli_m_keyed(d:, b:, obj: item, key:)
+			if cli_m_tag(d:, id:)!=0: continue
+			let before=cli_m_keyed(d:, b:, obj: table, key: id)
+			if before==CLI_M_NONE:
+				cli_m_insert(edit d:, b:, obj: table, key: id, value: item)
+				continue
+			let stack=cli_m_list(edit d:)
+			if not cli_m_json_equal(edit d:, b:, stack:, left: before, right: item):
+				let old=cli_m_encode(edit d:, edit b:, root: before)
+				let fresh=cli_m_encode(edit d:, edit b:, root: item)
+				let msg=cli_m_format(edit d:, edit b:, fmt: b"`$1`'s `$2` declares `$3` twice, differently: an $4 means one thing in the app, so write it the same way each time", a: cli_m_get(d:, id: m, i: 1), c: option, e: id, f: key)
+				cli_m_report(edit d:, edit b:, code: CLI_M_DECLARED, span:, fmt: b"$1: first $2, here $3", a: msg, c: old, e: fresh, f: CLI_M_NONE)
+	var values=cli_m_keyed(d:, b:, obj: declared, key: option)
+	if values==CLI_M_NONE:
+		values=cli_m_json(edit d:, event: 1)
+		cli_m_insert(edit d:, b:, obj: declared, key: option, value: values)
+	if cli_m_tag(d:, id: v)!=7: cli_m_unique(edit d:, edit b:, items: values, v:)
+
+// The outer object restores BTreeMap order. The inner lists preserve
+// source order across components and arms for each declaration.
+fn cli_m_declare(edit d: Slice[u64], edit b: Slice[u8], modules, bodies, subs: u32) -> unit:
+	facets fuel
+	let groups=cli_m_json(edit d:, event: 3)
+	let stop_i=cli_m_len(d:, id: modules)
+	for i in 0..<stop_i:
+		let m=cli_m_get(d:, id: modules, i:)
+		let meta=cli_m_get(d:, id: subs, i:)
+		let entry=cli_m_two(edit d:, kind: 0, tag: 3, a: m, c: meta)
+		cli_m_insert(edit d:, b:, obj: groups, key: cli_m_get(d:, id: m, i: 0), value: entry)
+	let stop_i=cli_m_len(d:, id: groups)
+	for i in 0..<stop_i:
+		let pair=cli_m_get(d:, id: groups, i:)
+		let name=cli_m_get(d:, id: pair, i: 0)
+		let entry=cli_m_get(d:, id: pair, i: 1)
+		let m=cli_m_get(d:, id: entry, i: 0)
+		let keys=cli_m_lookup(d:, b:, obj: cli_m_get(d:, id: entry, i: 1), key: b"declares")
+		if cli_m_tag(d:, id: keys)!=3: continue
+		let declared=cli_m_json(edit d:, event: 3)
+		let defined=cli_m_json(edit d:, event: 3)
+		let stop_j=cli_m_len(d:, id: bodies)
+		for j in 0..<stop_j:
+			let body=cli_m_get(d:, id: bodies, i: j)
+			let stop_k=cli_m_len(d:, id: body)
+			for k in 0..<stop_k:
+				let stmt=cli_m_get(d:, id: body, i: k)
+				let pos=cli_m_tag(d:, id: stmt)-2
+				if not cli_m_equal(d:, b:, x: cli_m_get(d:, id: stmt, i: pos), y: name): continue
+				let args=cli_m_get(d:, id: stmt, i: pos+1)
+				let stop_p=cli_m_len(d:, id: args)
+				for p in 0..<stop_p:
+					let arg=cli_m_get(d:, id: args, i: p)
+					if cli_m_tag(d:, id: arg)!=11: continue
+					let option=cli_m_get(d:, id: arg, i: 0)
+					var key=cli_m_keyed(d:, b:, obj: keys, key: option)
+					if key==CLI_M_NONE: continue
+					if cli_m_tag(d:, id: key)!=0: key=cli_m_text(edit d:, edit b:, word: b"")
+					let value=cli_m_literal_value(edit d:, b:, expr: cli_m_get(d:, id: arg, i: 1))
+					if value!=CLI_M_NONE: cli_m_define(edit d:, edit b:, m:, declared:, defined:, key:, option:, v: value, span: cli_m_get(d:, id: arg, i: 2))
+		if cli_m_len(d:, id: declared)==0: continue
+		let stop_j=cli_m_len(d:, id: modules)
+		for j in 0..<stop_j:
+			let item=cli_m_get(d:, id: modules, i: j)
+			if cli_m_equal(d:, b:, x: cli_m_get(d:, id: item, i: 0), y: name):
+				let sub_id=cli_m_get(d:, id: subs, i: j)
+				cli_m_prop(edit d:, edit b:, obj: sub_id, key: b"declared", value: declared)
+				let encoded=cli_m_encode(edit d:, edit b:, root: sub_id)
+				cli_m_set(edit d:, id: item, i: 19, value: encoded)

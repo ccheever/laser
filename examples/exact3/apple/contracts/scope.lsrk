@@ -1,0 +1,27 @@
+// One-based row in the NON_APPLIER table. Zero means absent.
+@export_abi
+pub fn apple_contracts_index(name: Slice[u8]) -> u32:
+	if name.len==9 and name.eq_at(0,b"App.swift"): return 1
+	if name.len==17 and name.eq_at(0,b"AppliedTree.swift"): return 2
+	if name.len==17 and name.eq_at(0,b"Observation.swift"): return 3
+	if name.len==16 and name.eq_at(0,b"LaunchMark.swift"): return 4
+	if name.len==19 and name.eq_at(0,b"OriginStartup.swift"): return 5
+	if name.len==15 and name.eq_at(0,b"Reference.swift"): return 6
+	if name.len==15 and name.eq_at(0,b"ImageView.swift"): return 7
+	if name.len==17 and name.eq_at(0,b"ImageLoader.swift"): return 8
+	if name.len==15 and name.eq_at(0,b"ImageLoad.swift"): return 9
+	if name.len==19 and name.eq_at(0,b"Accessibility.swift"): return 10
+	if name.len==21 and name.eq_at(0,b"TestIdentifiers.swift"): return 11
+	if name.len==13 and name.eq_at(0,b"Reports.swift"): return 12
+	if name.len==10 and name.eq_at(0,b"Wake.swift"): return 13
+	if name.len==19 and name.eq_at(0,b"GestureBridge.swift"): return 14
+	if name.len==15 and name.eq_at(0,b"LinkOffer.swift"): return 15
+	if name.len==16 and name.eq_at(0,b"WindowHost.swift"): return 16
+	if name.len==15 and name.eq_at(0,b"SplitHost.swift"): return 17
+	if name.len==14 and name.eq_at(0,b"FoldHost.swift"): return 18
+	if name.len==15 and name.eq_at(0,b"FoldHinge.swift"): return 19
+	if name.len==20 and name.eq_at(0,b"FoldContinuous.swift"): return 20
+	if name.len==18 and name.eq_at(0,b"KeyboardHost.swift"): return 21
+	if name.len==19 and name.eq_at(0,b"GlyphTextView.swift"): return 22
+	if name.len==17 and name.eq_at(0,b"IbexCarrier.swift"): return 23
+	return 0

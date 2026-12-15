@@ -10,3 +10,100 @@ pub fn at_activity(product, part: u32, edit dst: Slice[u8]) -> i64:
 		if part==1: return at_write(s: b"package com.exact.android.reference;\npublic final class MainActivity extends android.app.Activity {\n    @Override public void onCreate(android.os.Bundle state) {\n        super.onCreate(state);\n        android.widget.TextView text = new android.widget.TextView(this);\n        text.setText(\"Hello world\");\n        setContentView(text);\n    }\n}\n",edit dst:)
 		if part==2: return at_write(s: b"Reference",edit dst:)
 	return -2
+
+// 1 write Activity, 2 create dir, 3 strings, 4 manifest, 5 compile,
+// 6 link, 7 copy Java source at high-word cursor, 8 javac, 9 d8.
+// Errors terminate the sequence without issuing a later effect.
+@export_abi
+pub fn at_class_step(activity: bool, count: u32, state: u64, ok: bool) -> u64:
+	let op=as_u32(state)
+	let index=as_u32(state>>32)
+	if op>9 or (op==7 and index>=count): return 31
+	if op==0:
+		if activity: return 1
+		return 2
+	if not ok: return as_u64(op+16)
+	if op==6 and count==0: return 8
+	if op==7:
+		if index+1==count: return 8
+		return at_span(start: index+1,end: 7)
+	if op==9: return 0
+	return as_u64(op+1)
+
+@export_abi
+pub fn at_java_file(path: Slice[u8]) -> u64:
+	facets fuel
+	var pos: u32=0
+	var result: u64=0x100000000
+	while pos<path.len:
+		let part=at_path_part(path:,pos:)
+		let start=as_u32(part>>32)
+		if start==path.len: break
+		pos=as_u32(part)
+		result=part
+	let a=as_u32(result>>32)
+	let b=as_u32(result)
+	if a>b: return result
+	let name=path.tail(a).take(b-a)
+	if at_eq(a: name,b: b".") or at_eq(a: name,b: b"..") or at_eq(a: name,b: b"/"): return 0x100000000
+	if base_validate(name)!=as_u64(name.len): return 0x100000000
+	return result
+
+@export_abi
+pub fn at_class_name(source: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(source)!=as_u64(source.len): return -2
+	var n: u32=0
+	var i: u32=0
+	while i<source.len:
+		if source.len-i>=5 and source.eq_at(i,b".java"):
+			if dst.len-n<6: return -1
+			let suffix=b".class"
+			for j in 0..<6: dst[n+j]=suffix[j]
+			i+=5
+			n+=6
+		else:
+			if n==dst.len: return -1
+			dst[n]=source[i]
+			i+=1
+			n+=1
+	return as_i64(n)
+
+fn at_copy_chunk(text: Slice[u8], pos: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	for j in 0..<text.len: dst[pos+j]=text[j]
+	return pos+text.len
+
+@export_abi
+pub fn at_strings_xml(label: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let before=b"<resources><string name=\"app_name\">"
+	let after=b"</string></resources>\x0a"
+	if base_validate(label)!=as_u64(label.len): return -2
+	let overhead=before.len+after.len
+	if dst.len<overhead or dst.len-overhead<label.len: return -1
+	let start=at_copy_chunk(text: before,pos: 0,edit dst:)
+	let end=at_copy_chunk(text: label,pos: start,edit dst:)
+	return as_i64(at_copy_chunk(text: after,pos: end,edit dst:))
+
+@export_abi
+pub fn at_class_text(op: u32, edit dst: Slice[u8]) -> i64:
+	if op==1: return at_write(s: b"MainActivity.java",edit dst:)
+	if op==2: return at_write(s: b"res/values",edit dst:)
+	if op==3: return at_write(s: b"res/values/strings.xml",edit dst:)
+	if op==4: return at_write(s: b"AndroidManifest.xml",edit dst:)
+	if op==5: return at_write(s: b"aapt2\x00compile\x00--dir\x00res\x00-o\x00resources.zip",edit dst:)
+	if op==6: return at_write(s: b"aapt2\x00link\x00-I\x00@jar\x00--manifest\x00AndroidManifest.xml\x00-o\x00unsigned.apk\x00resources.zip",edit dst:)
+	if op==7: return at_write(s: b"name the Java source ",edit dst:)
+	if op==8: return at_write(s: b"javac\x00--release\x008\x00-classpath\x00@jar\x00@sources",edit dst:)
+	if op==9: return at_write(s: b"d8\x00--release\x00--min-api\x00@min\x00--lib\x00@jar\x00--output\x00.\x00@classes",edit dst:)
+	if op==17: return at_write(s: b"write Android Activity",edit dst:)
+	if op==18: return at_write(s: b"create Android resources directory",edit dst:)
+	if op==19: return at_write(s: b"write Android string resources",edit dst:)
+	if op==20: return at_write(s: b"write Android manifest",edit dst:)
+	if op==21: return at_write(s: b"compile Android resources",edit dst:)
+	if op==22: return at_write(s: b"link Android resources and manifest",edit dst:)
+	if op==23: return at_write(s: b"copy a Java source",edit dst:)
+	if op==24: return at_write(s: b"compile the Java Activity",edit dst:)
+	if op==25: return at_write(s: b"compile classes.dex",edit dst:)
+	return -2

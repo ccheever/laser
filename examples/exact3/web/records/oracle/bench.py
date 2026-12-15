@@ -20,13 +20,13 @@ def bench(run, rust, work):
                 _, status, usage = os.wait4(p.pid,0)
                 p.returncode = status
                 assert not status
-            ns, value = (work/'sample').read_text().split()
+            ns, value, hwm = (work/'sample').read_text().split()
             if checksum is None: checksum = value
             assert value==checksum
-            pair[tag] = dict(ns=int(ns),rss=usage.ru_maxrss)
+            pair[tag] = dict(ns=int(ns),rss=int(hwm) or usage.ru_maxrss)
         data.append(pair)
         print(pair)
     result = dict(workload='500000 publication keys', host=os.uname().sysname,
                   rss_units='bytes' if os.uname().sysname=='Darwin' else 'KiB',
-                  checksum=checksum, warmup=data[0], pairs=data[1:])
+                  rss_source='VmHWM' if int(hwm) else 'wait4', checksum=checksum, warmup=data[0], pairs=data[1:])
     Path('bench.json').write_text(json.dumps(result,indent=2)+'\n')

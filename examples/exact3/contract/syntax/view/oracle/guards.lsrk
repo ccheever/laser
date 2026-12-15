@@ -145,3 +145,67 @@ pub fn test_cs_view_keys() -> bool:
   if context.status!=CS_UTF8: return false
   let cursor=cs_view_test_key(keys: keys.as_slice(), names: b"", context: b"\xff", pos: 1)
   return cursor.status==CS_TOKEN_FULL
+
+pub fn test_cs_view_growth() -> bool:
+  let tiny=cs_view_more(status: CS_TEXT_FULL, current: 7)
+  let first=cs_view_more(status: CS_TOKEN_FULL, current: 8)
+  let next=cs_view_more(status: CS_STACK_FULL, current: 9)
+  if tiny.value!=16 or first.value!=16 or next.value!=18: return false
+  let half=cs_view_more(status: CS_TEXT_FULL, current: (CS_NONE-1)/2)
+  let capped=cs_view_more(status: CS_TOKEN_FULL, current: (CS_NONE-1)/2+1)
+  let final=cs_view_more(status: CS_STACK_FULL, current: CS_NONE-2)
+  let exhausted=cs_view_more(status: CS_STACK_FULL, current: CS_NONE-1)
+  return half.value==CS_NONE-1 and capped.value==CS_NONE-1 and final.value==CS_NONE-1 and exhausted.value==0
+
+pub fn test_cs_view_packed_step() -> bool:
+  var t: FixedArray[u32, 44]=fixed_new()
+  t[0]=CS_T_PUNCT
+  t[7]=1
+  t[11]=CS_T_IDENT
+  t[17]=1
+  t[18]=2
+  t[22]=CS_T_PUNCT
+  t[28]=2
+  t[29]=3
+  t[33]=CS_T_EOF
+  var rows: FixedArray[u32, 10]=fixed_new()
+  var f: FixedArray[u32, 32]=fixed_new()
+  var keys: FixedArray[u32, 1]=fixed_new()
+  var dst: FixedArray[u8, 128]=fixed_new()
+  var events: FixedArray[u32, 8]=fixed_new()
+  let bad_frame=cs_view_packed_step(validated: false, op: 9, pos: 0, tokens: t.as_slice(), text: b"{x}", edit f: f.as_mut_slice().take_mut(31), edit rows: rows.as_mut_slice(), keys: keys.as_slice().take(0), names: b"", context: b"", edit dst: dst.as_mut_slice(), edit events: events.as_mut_slice())
+  if bad_frame.status!=CS_STACK_FULL or bad_frame.value!=0: return false
+  let bad_mod=cs_view_packed_step(validated: false, op: 9, pos: 0, tokens: t.as_slice().take(43), text: b"{x}", edit f: f.as_mut_slice(), edit rows: rows.as_mut_slice(), keys: keys.as_slice().take(0), names: b"", context: b"", edit dst: dst.as_mut_slice(), edit events: events.as_mut_slice())
+  if bad_mod.status!=CS_TOKEN_FULL or bad_mod.value!=0: return false
+  let bad_pos=cs_view_packed_step(validated: false, op: 9, pos: 4, tokens: t.as_slice(), text: b"{x}", edit f: f.as_mut_slice(), edit rows: rows.as_mut_slice(), keys: keys.as_slice().take(0), names: b"", context: b"", edit dst: dst.as_mut_slice(), edit events: events.as_mut_slice())
+  if bad_pos.status!=CS_TOKEN_FULL or bad_pos.value!=0: return false
+  let bad_eof=cs_view_packed_step(validated: false, op: 9, pos: 0, tokens: t.as_slice().take(33), text: b"{x}", edit f: f.as_mut_slice(), edit rows: rows.as_mut_slice(), keys: keys.as_slice().take(0), names: b"", context: b"", edit dst: dst.as_mut_slice(), edit events: events.as_mut_slice())
+  if bad_eof.status!=CS_TOKEN_FULL or bad_eof.value!=0: return false
+  let grow_rows=cs_view_packed_step(validated: false, op: 9, pos: 0, tokens: t.as_slice(), text: b"{x}", edit f: f.as_mut_slice(), edit rows: rows.as_mut_slice().take_mut(4), keys: keys.as_slice().take(0), names: b"", context: b"", edit dst: dst.as_mut_slice(), edit events: events.as_mut_slice())
+  if grow_rows.status!=CS_TOKEN_FULL or grow_rows.value!=16: return false
+  var f2: FixedArray[u32, 32]=fixed_new()
+  let grow_dst=cs_view_packed_step(validated: false, op: 20, pos: 0, tokens: t.as_slice().tail(33), text: b"", edit f: f2.as_mut_slice(), edit rows: rows.as_mut_slice(), keys: keys.as_slice().take(0), names: b"", context: b"h1", edit dst: dst.as_mut_slice().take_mut(10), edit events: events.as_mut_slice())
+  if grow_dst.status!=CS_TEXT_FULL or grow_dst.value!=20: return false
+  var f3: FixedArray[u32, 32]=fixed_new()
+  let grow_events=cs_view_packed_step(validated: false, op: 9, pos: 0, tokens: t.as_slice(), text: b"{x}", edit f: f3.as_mut_slice(), edit rows: rows.as_mut_slice(), keys: keys.as_slice().take(0), names: b"", context: b"", edit dst: dst.as_mut_slice(), edit events: events.as_mut_slice().take_mut(0))
+  var eof: FixedArray[u32, 11]=fixed_new()
+  eof[0]=CS_T_EOF
+  var f4: FixedArray[u32, 32]=fixed_new()
+  let bad_text=cs_view_packed_step(validated: false, op: 20, pos: 0, tokens: eof.as_slice(), text: b"\xff", edit f: f4.as_mut_slice(), edit rows: rows.as_mut_slice(), keys: keys.as_slice().take(0), names: b"", context: b"h1", edit dst: dst.as_mut_slice(), edit events: events.as_mut_slice())
+  if bad_text.status!=CS_UTF8: return false
+  var f5: FixedArray[u32, 32]=fixed_new()
+  let skip_text=cs_view_packed_step(validated: true, op: 20, pos: 0, tokens: eof.as_slice(), text: b"\xff", edit f: f5.as_mut_slice(), edit rows: rows.as_mut_slice(), keys: keys.as_slice().take(0), names: b"", context: b"h1", edit dst: dst.as_mut_slice(), edit events: events.as_mut_slice())
+  if skip_text.status!=CS_OK or skip_text.value!=1: return false
+  var f6: FixedArray[u32, 32]=fixed_new()
+  let bad_ctx=cs_view_packed_step(validated: true, op: 20, pos: 0, tokens: eof.as_slice(), text: b"", edit f: f6.as_mut_slice(), edit rows: rows.as_mut_slice(), keys: keys.as_slice().take(0), names: b"", context: b"\xff", edit dst: dst.as_mut_slice(), edit events: events.as_mut_slice())
+  if bad_ctx.status!=CS_UTF8: return false
+  var f7: FixedArray[u32, 32]=fixed_new()
+  let bad_names=cs_view_packed_step(validated: true, op: 20, pos: 0, tokens: eof.as_slice(), text: b"", edit f: f7.as_mut_slice(), edit rows: rows.as_mut_slice(), keys: keys.as_slice().take(0), names: b"\xff", context: b"h1", edit dst: dst.as_mut_slice(), edit events: events.as_mut_slice())
+  if bad_names.status!=CS_UTF8: return false
+  var f8: FixedArray[u32, 32]=fixed_new()
+  var t2: FixedArray[u32, 22]=fixed_new()
+  t2[0]=CS_T_IDENT
+  t2[7]=6
+  t2[11]=CS_T_EOF
+  let ev_full=cs_view_packed_step(validated: false, op: 12, pos: 0, tokens: t2.as_slice(), text: b"chrome", edit f: f8.as_mut_slice(), edit rows: rows.as_mut_slice(), keys: keys.as_slice().take(0), names: b"", context: b"", edit dst: dst.as_mut_slice(), edit events: events.as_mut_slice().take_mut(0))
+  return grow_events.status==CS_OK and ev_full.status==CS_STACK_FULL and ev_full.value==16

@@ -1,0 +1,79 @@
+// The source map and plan retain their identities. This private table
+// stores only offsets into the immutable sequence of nominated calls.
+record WebDrawCall:
+	name: WebSpan
+	args: WebSpan
+
+fn web_draw_check_call(edit buf: Arena[u8],s: Slice[u8],args: WebSpan,flags: u8,first: WebSpan) -> i32:
+	if flags==1:
+		if not web_draw_put(edit buf:, s: b"use positional surface arguments"): return 1
+		return 5
+	if flags==2:
+		if not web_draw_put(edit buf:, s: b"missing a checked Contract signature"): return 1
+		return 5
+	if flags!=0: return 3
+	let raw=s.tail(args.start)
+	let input=raw.take(args.count)
+	var parts: Arena[WebDrawPart]=arena_new(0)
+	let code=web_draw_scan(s: input,edit parts:,edit buf:)
+	if code!=0: return code
+	if first.start!=0:
+		let data=s.tail(first.start)
+		if not web_draw_compare_args(edit buf:,s: input,other: data.take(first.count),first: true): return 1
+		if buf.len!=0: return 5
+	return 0
+
+fn web_draw_select_one(s: Slice[u8],edit calls: Arena[WebDrawCall],edit pos: u32,edit buf: Arena[u8]) -> i32:
+	let name=web_draw_span(s:,edit pos:)
+	if name.start==0 or pos>=s.len: return 3
+	let flags=s[pos]
+	pos+=1
+	let args=web_draw_binary(s:,edit pos:)
+	if args.start==0: return 3
+	var first=WebSpan(start: 0,count: 0)
+	var index=calls.len
+	while index>0:
+		let prev=calls.at(index-1)
+		let order=web_draw_before(s:,a: prev.name,b: name)
+		if order==0: first=prev.args
+		if order<=0: break
+		index=index-1
+	var err: Arena[u8]=arena_new(0)
+	let code=web_draw_check_call(edit buf: err,s:,args:,flags:,first:)
+	if code==5:
+		if not web_draw_put(edit buf:, s: b"Drawer "): return 1
+		if not web_draw_put_span(edit buf:,s:,span: name): return 1
+		if not web_draw_put(edit buf:, s: b": "): return 1
+		if not web_draw_put(edit buf:, s: err.as_slice()): return 1
+	if code!=0 or first.start!=0: return code
+	let row=WebDrawCall(name:,args:)
+	var i=calls.len
+	if not calls.push(row): return 1
+	while i>index:
+		let prev=calls.at(i-1)
+		calls[i]=prev
+		i=i-1
+	calls[index]=row
+	return 0
+
+@export_abi
+pub fn web_draw_select_calls(s: Slice[u8],edit info: Slice[u32],edit dst: Slice[u8]) -> i64:
+	if info.len==0: return -1
+	var pos: u32=0
+	var calls: Arena[WebDrawCall]=arena_new(0)
+	var buf: Arena[u8]=arena_new(0)
+	while pos<s.len:
+		let code=web_draw_select_one(s:,edit calls:,edit pos:,edit buf:)
+		if code==1: return -1
+		if code==3: return -3
+		if code==5:
+			info[0]=5
+			return web_draw_copy(s: buf.as_slice(),edit dst:)
+	for i in 0..<calls.len:
+		let call=calls.at(i)
+		let name=s.tail(call.name.start)
+		let args=s.tail(call.args.start)
+		if not web_draw_blob(edit buf:,s: name.take(call.name.count)): return -1
+		if not web_draw_blob(edit buf:,s: args.take(call.args.count)): return -1
+	info[0]=0
+	return web_draw_copy(s: buf.as_slice(),edit dst:)

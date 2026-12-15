@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+lib.lsrk	1	3	8192	8191	refused	1	const GS_MOST: u32=8192
+lib.lsrk	4	1	<	<=	refused	1	return x>0.0 and f32_to_bits(x)<2139095040
+lib.lsrk	4	1	and	or	refused	2	return x>0.0 and f32_to_bits(x)<2139095040
+lib.lsrk	4	1	>	>=	refused	1	return x>0.0 and f32_to_bits(x)<2139095040
+lib.lsrk	4	3	2139095040	2139095041	refused	1	return x>0.0 and f32_to_bits(x)<2139095040
+lib.lsrk	4	3	2139095040	2139095039	refused	1	return x>0.0 and f32_to_bits(x)<2139095040
+lib.lsrk	8	1	and	or	refused	1	return gs_positive(w) and gs_positive(h) and gs_positive(scale)
+lib.lsrk	8	1	and	or	refused	1	return gs_positive(w) and gs_positive(h) and gs_positive(scale)
+lib.lsrk	13	1	not truncate	false	refused	2	if not truncate: return gc_views_pixels(points:, scale:)
+lib.lsrk	13	1	not truncate	true	refused	1	if not truncate: return gc_views_pixels(points:, scale:)
+lib.lsrk	13	1	not	(removed)	refused	2	if not truncate: return gc_views_pixels(points:, scale:)
+lib.lsrk	15	1	>	>=	SURVIVED	4	if not (v>0.0): return 0
+lib.lsrk	15	1	not (v>0.0)	false	refused	1	if not (v>0.0): return 0
+lib.lsrk	15	1	not (v>0.0)	true	refused	2	if not (v>0.0): return 0
+lib.lsrk	15	1	not	(removed)	refused	2	if not (v>0.0): return 0
+lib.lsrk	15	3	0	1	refused	1	if not (v>0.0): return 0
+lib.lsrk	16	1	v>=4294967296.0	true	refused	1	if v>=4294967296.0: return 4294967295
+lib.lsrk	16	1	>=	>	refused	1	if v>=4294967296.0: return 4294967295
+lib.lsrk	16	1	v>=4294967296.0	false	refused	1	if v>=4294967296.0: return 4294967295
+lib.lsrk	16	3	4294967295	4294967296	refused	0	if v>=4294967296.0: return 4294967295
+lib.lsrk	16	3	4294967295	4294967294	refused	1	if v>=4294967296.0: return 4294967295
+lib.lsrk	21	1	x==0 or y==0 or x>GS_MOST or y>GS_MOST	false	refused	1	if x==0 or y==0 or x>GS_MOST or y>GS_MOST: return 0
+lib.lsrk	21	1	or	and	refused	1	if x==0 or y==0 or x>GS_MOST or y>GS_MOST: return 0
+lib.lsrk	21	1	==	!=	refused	1	if x==0 or y==0 or x>GS_MOST or y>GS_MOST: return 0
+lib.lsrk	21	1	>	>=	refused	2	if x==0 or y==0 or x>GS_MOST or y>GS_MOST: return 0
+lib.lsrk	21	1	or	and	refused	2	if x==0 or y==0 or x>GS_MOST or y>GS_MOST: return 0
+lib.lsrk	21	1	==	!=	refused	1	if x==0 or y==0 or x>GS_MOST or y>GS_MOST: return 0
+lib.lsrk	21	1	>	>=	refused	1	if x==0 or y==0 or x>GS_MOST or y>GS_MOST: return 0
+lib.lsrk	21	1	or	and	refused	1	if x==0 or y==0 or x>GS_MOST or y>GS_MOST: return 0
+lib.lsrk	21	1	x==0 or y==0 or x>GS_MOST or y>GS_MOST	true	refused	1	if x==0 or y==0 or x>GS_MOST or y>GS_MOST: return 0
+lib.lsrk	21	3	0	1	refused	1	if x==0 or y==0 or x>GS_MOST or y>GS_MOST: return 0
+lib.lsrk	21	3	0	1	refused	1	if x==0 or y==0 or x>GS_MOST or y>GS_MOST: return 0
+lib.lsrk	22	2	|	&	refused	1	return as_u64(x)|(as_u64(y)<<32)
+lib.lsrk	22	2	<<	>>	refused	1	return as_u64(x)|(as_u64(y)<<32)
+lib.lsrk	22	3	32	31	refused	1	return as_u64(x)|(as_u64(y)<<32)
+lib.lsrk	26	1	not	(removed)	refused	1	if not gs_size(w:, h:, scale:): return 0
+lib.lsrk	26	1	not gs_size(w:, h:, scale:)	false	refused	3	if not gs_size(w:, h:, scale:): return 0
+lib.lsrk	26	1	not gs_size(w:, h:, scale:)	true	refused	3	if not gs_size(w:, h:, scale:): return 0
+lib.lsrk	27	1	false	true	refused	3	return gs_within(x: gs_side(points: w, scale:, truncate: false), y: gs_side(points: h, scale:, truncate: false))
+lib.lsrk	27	1	false	true	refused	1	return gs_within(x: gs_side(points: w, scale:, truncate: false), y: gs_side(points: h, scale:, truncate: false))

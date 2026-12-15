@@ -1,0 +1,41 @@
+"""Seed faults in the smallest closed unit containing the real replay."""
+from pathlib import Path
+import json
+from stage import stage_k
+
+def seed(work,stage,run,laser,tests):
+    faults=[
+        ('expr_calls','extent(f): return 3','extent(f): return 2',['map']),
+        ('expr_calls','return web_call_check(f)!=0','return false',['map']),
+        ('expr_helpers','selected&6144','selected&0',['defs']),
+        ('expr_helpers','return web_lower_concat_js(a:, b:, checked: true','return web_lower_concat_js(a:, b:, checked: false',['checked_concat']),
+        ('expr_helpers','if helper==14:','if helper==99:',['source']),
+        ('expr_analysis','if read or end!=0','if read and end!=0',['reuse']),
+        ('expr_alternatives','if leaves==WEB_LOWER_LIMIT','if leaves==63',['lift']),
+        ('expr_alternatives','count=65','count=64',['evidence']),
+        ('witness','if pos>=56','if pos>56',['digest']),
+        ('witness','return as_i64(pos)','return as_i64(pos)+1',['bytes']),
+        ('expr_finite','if op==6 or','if op==61 or',['facts']),
+        ('lowering','if frame.stack==0: return -6','if frame.stack==0: return -7',['body']),
+        ('lowering','or op==19 or (op==33','or op==17 or (op==33',['body']),
+        ('lower_print','b"e.target.value"','b"e.value"',['body']),
+    ]
+    from mutate import groups
+    stage['refused']=[]
+    prefix='pub fn test_web_lower_'
+    for name,good,bad,labels in faults:
+        folder=work/'seeded'
+        folder.mkdir(exist_ok=True)
+        paths=groups(name)
+        p=stage_k(folder,paths)
+        src=p.read_text()
+        assert good in src,good
+        selected=[prefix+x for x in tests.split(prefix)[1:] if any(x.startswith(label) for label in labels)]
+        assert selected
+        if 'body' in labels:
+            selected.insert(0,Path('oracle/body_test.lsrk').read_text())
+        p.write_text(src.replace(good,bad,1)+'\n'+'\n'.join(selected).expandtabs(2))
+        result=json.loads(run(laser,'test',p,'--json',reject=True))
+        assert not result['ok'] and result['failed']>0
+        stage['refused'].append(dict(file=name,original=good,fault=bad,failed=result['failed']))
+        print(name,good,result['failed'],flush=True)

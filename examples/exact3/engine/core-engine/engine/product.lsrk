@@ -2,11 +2,13 @@
 // the font refusal. Zero (including negative zero) means no body size.
 // 0 accepted, 1 unrepresentable sample, 2 layout.font-range.
 @export_abi
-fn ce_product(width, height, font: u32) -> u32:
-	if not ce_windows_point(width) or not ce_windows_point(height): return 1
-	if (font&0x7fffffff)==0: return 1
-	if font>0x4a4ccccc: return 2
-	return 0
+fn ce_product(width, height, font: u32, edit sample: Slice[u32]) -> u32:
+	facets no_gc
+	let result=ce_sample(width:,height:,font:,edit dst:sample)
+	if result==0: return 0
+	if result==CE_VIEWPORT_INVALID: return 1
+	if result==CE_VIEWPORT_FONT_RANGE: return 2
+	return SC_NONE
 
 // A zeroed sites header followed by one word per route. Never write
 // through the borrowed plan. Only the route table is projected here.

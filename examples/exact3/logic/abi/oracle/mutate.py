@@ -28,12 +28,12 @@ if __name__=='__main__':
         result=run(laser,'run','test.lsrk','--entry','labi_trial')
         if result!='0':
             sys.exit('vector group failed: '+result[:240])
-        if 'header' in sys.argv:
-            header='\n'.join(Path(x+'.lsrk').read_text() for x in ['types','header'])
-            (work/'header.lsrk').write_text(header)
-            run(laser,'build','header.lsrk','--lean','--release','--emit-abi','header','--static-lib','libheader.a')
-            run('rustc','--edition=2021',str(Path('oracle/boundary.rs').resolve()),'-L','.', '-l','static=header','-o','bounds',
-                env=dict(os.environ,LABI_HEADER=str(work/'header/header.rs')))
+        if 'header' in sys.argv or 'encode' in sys.argv:
+            logic='\n'.join(Path(x+'.lsrk').read_text() for x in Path('order').read_text().split())
+            (work/'logic.lsrk').write_text(logic)
+            run(laser,'build','logic.lsrk','--lean','--release','--emit-abi','bindings','--static-lib','liblogic.a')
+            run('rustc','--edition=2021',str(Path('oracle/boundary.rs').resolve()),'-L','.', '-l','static=logic','-o','bounds',
+                env=dict(os.environ,LABI_HEADER=str(work/'bindings/logic.rs')))
             run(work/'bounds')
         if 'owner' in sys.argv:
             state='\n'.join(Path(x+'.lsrk').read_text() for x in ['types','session','owner'])

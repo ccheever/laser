@@ -1,0 +1,121 @@
+// exact-core-eval prefix values. Validation precedes all operand reads.
+// Stack frames hold a closing character and the number of unstarted
+// children. Empty containers close immediately.
+fn cli_write_value(s: Slice[u8], edit stack: Slice[u32], edit dst: Slice[u8], edit w: CeWriter) -> bool:
+	facets no_gc, fuel
+	var p: u32=0
+	var depth: u32=0
+	while p<s.len:
+		let tag=s[p]
+		p+=1
+		var children: u32=0
+		var close: u32=0
+		if tag==0:
+			let pos=num_float(edit dst:,pos: as_u64(w.pos),bits: s.read_u64_le(p),mode: 5,frac: 0)
+			if pos>as_u64(dst.len): return false
+			w.pos=as_u32(pos)
+			p+=8
+		if tag==1:
+			if s[p]==1:
+				if not ce_put(edit dst:,edit w:,s: b"true"): return false
+			else:
+				if not ce_put(edit dst:,edit w:,s: b"false"): return false
+			p+=1
+		if tag==2:
+			let n=s.read_u32_le(p)
+			p+=4
+			let text=s.tail(p)
+			if not ce_debug_string(s: text.take(n),edit dst:,edit w:): return false
+			p+=n
+		if tag==3 and not ce_put(edit dst:,edit w:,s: b"none"): return false
+		if tag==4 and not ce_put(edit dst:,edit w:,s: b"()"): return false
+		if tag==5:
+			if not ce_put(edit dst:,edit w:,s: b"some("): return false
+			children=1
+			close=41
+		if tag==13 or tag==14:
+			children=s.read_u32_le(p)
+			p+=4
+			close=93
+			if tag==13: close=125
+			if not ce_byte(edit dst:,edit w:,b: close-2): return false
+		if children!=0:
+			if stack.len-depth<2: return false
+			stack[depth]=close
+			stack[depth+1]=children-1
+			depth+=2
+			continue
+		if close!=0 and not ce_byte(edit dst:,edit w:,b: close): return false
+		while depth>0:
+			if stack[depth-1]!=0:
+				stack[depth-1]=stack[depth-1]-1
+				if not ce_put(edit dst:,edit w:,s: b", "): return false
+				break
+			depth-=2
+			if not ce_byte(edit dst:,edit w:,b: stack[depth]): return false
+	return depth==0
+
+@export_abi
+pub fn cli_format_value(s: Slice[u8], edit stack: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ce_valid_value(s): return -2
+	var w=ce_writer(0xffffffff)
+	if not cli_write_value(s:,edit stack:,edit dst:,edit w:): return -1
+	return as_i64(w.pos)
+
+fn cli_assert_nan(s: Slice[u8]) -> bool:
+	if s[0]!=0: return false
+	return (s.read_u64_le(1)&0x7fffffffffffffff)>0x7ff0000000000000
+
+// An empty RHS means a condition. 0 passes, 1 differs, 2 incomparable,
+// 3 false condition, 4 both NaN, 5 malformed encoding.
+@export_abi
+pub fn cli_assert_compare(lhs, rhs: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if rhs.len==0:
+		if not ce_valid_value(lhs): return 5
+		if lhs[0]==1 and lhs[1]==1: return 0
+		return 3
+	let equal=ce_equal(a: lhs,b: rhs,bits: false)
+	if equal==CE_BAD: return 5
+	if equal==1: return 0
+	if equal==2: return 2
+	if cli_assert_nan(lhs) and cli_assert_nan(rhs): return 4
+	return 1
+
+@export_abi
+pub fn cli_eval_asserts(lhs, rhs: Slice[u8], edit stack: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let code=cli_assert_compare(lhs:,rhs:)
+	if code==0: return 0
+	if code==5: return -2
+	var w=ce_writer(0xffffffff)
+	if not ce_put(edit dst:,edit w:,s: b"compile-time assertion "): return -1
+	if code==3:
+		if not ce_put(edit dst:,edit w:,s: b"evaluated to `"): return -1
+		if not cli_write_value(s: lhs,edit stack:,edit dst:,edit w:): return -1
+		if not ce_put(edit dst:,edit w:,s: b"` (expected `true`)"): return -1
+		return as_i64(w.pos)
+	if code==2:
+		if not ce_put(edit dst:,edit w:,s: b"failed: incomparable values `"): return -1
+		if not cli_write_value(s: lhs,edit stack:,edit dst:,edit w:): return -1
+		if not ce_put(edit dst:,edit w:,s: b"` and `"): return -1
+		if not cli_write_value(s: rhs,edit stack:,edit dst:,edit w:): return -1
+	else:
+		if not ce_put(edit dst:,edit w:,s: b"failed: expected `"): return -1
+		if not cli_write_value(s: rhs,edit stack:,edit dst:,edit w:): return -1
+		if not ce_put(edit dst:,edit w:,s: b"`, got `"): return -1
+		if not cli_write_value(s: lhs,edit stack:,edit dst:,edit w:): return -1
+	if not ce_byte(edit dst:,edit w:,b: 96): return -1
+	if code==4:
+		if not ce_put(edit dst:,edit w:,s: b"; note: under IEEE-754, NaN === NaN is always false; use `assert (x) != (x)` to check for NaN"): return -1
+	return as_i64(w.pos)
+
+@export_abi
+pub fn cli_assert_slot(name: Slice[u8]) -> bool:
+	return name.len==7 and (name.eq_at(0,b"#locale") or name.eq_at(0,b"#format"))
+
+@export_abi
+pub fn cli_assert_derive(name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return name.len>=6 and name.eq_at(0,b"@data_") and base_validate(s: name)==as_u64(name.len)

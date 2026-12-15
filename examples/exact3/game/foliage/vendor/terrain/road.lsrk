@@ -24,7 +24,7 @@ pub fn tr_center(r: TrRoad, z: f32) -> f32:
 	return r.curve*gm_sin(z*f)
 
 fn tr_max(a,b: f32) -> f32:
-	if a>=b: return a
+	if a>b: return a
 	return b
 
 fn tr_smooth(a,b,x: f32) -> f32:

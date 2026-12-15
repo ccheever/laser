@@ -42,28 +42,48 @@ fn source(depth: usize, siblings: usize, bytes: usize) -> String {
     }
     s
 }
+fn run<T>(parse: impl Fn() -> T) -> (u128, usize, usize, T) {
+    let prior = LIVE.load(Relaxed);
+    PEAK.store(prior, Relaxed);
+    TOTAL.store(0, Relaxed);
+    let start = Instant::now();
+    let out = parse();
+    let ns = start.elapsed().as_nanos();
+    (ns, TOTAL.load(Relaxed), PEAK.load(Relaxed) - prior, out)
+}
+// Columns: label, bytes, then best ns, largest total allocation and largest
+// live peak for K, then the same three for the unmodified Rust parser.
+// Only the K columns are asserted; the Rust columns are the baseline.
 fn measure(label: &str, src: &str) -> (u128, usize, usize) {
-    let stock = contract_syntax::parse_source_partial_raw(src, 77).expect("valid scale case");
-    let expected = format!("{stock:?}");
-    drop(stock);
-    let mut best = u128::MAX;
-    let mut allocated = 0;
-    let mut high = 0;
+    let mut expected = String::new();
+    let mut k = (u128::MAX, 0, 0);
+    let mut stock = (u128::MAX, 0, 0);
     for round in 0..5 {
-        let prior = LIVE.load(Relaxed);
-        PEAK.store(prior, Relaxed);
-        TOTAL.store(0, Relaxed);
-        let start = Instant::now();
-        let file = adapted::parse_source_partial_raw(src, 77).expect("adapted scale case");
-        best = best.min(start.elapsed().as_nanos());
-        allocated = allocated.max(TOTAL.load(Relaxed));
-        high = high.max(PEAK.load(Relaxed) - prior);
+        let (ns, total, high, file) = run(|| contract_syntax::parse_source_partial_raw(src, 77));
+        let file = file.expect("valid scale case");
+        stock = (stock.0.min(ns), stock.1.max(total), stock.2.max(high));
+        if round == 0 {
+            expected = format!("{file:?}");
+        }
+        drop(file);
+        let (ns, total, high, file) = run(|| adapted::parse_source_partial_raw(src, 77));
+        let file = file.expect("adapted scale case");
+        k = (k.0.min(ns), k.1.max(total), k.2.max(high));
         if round == 0 {
             assert!(format!("{file:?}") == expected, "{label} output differs");
         }
     }
-    println!("{label} {} {best} {allocated} {high}", src.len());
-    (best, allocated, high)
+    println!(
+        "{label} {} {} {} {} {} {} {}",
+        src.len(),
+        k.0,
+        k.1,
+        k.2,
+        stock.0,
+        stock.1,
+        stock.2
+    );
+    k
 }
 fn main() {
     let small = measure("flat500", &source(0, 500, 0));

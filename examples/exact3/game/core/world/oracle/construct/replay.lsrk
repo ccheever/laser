@@ -1,0 +1,41 @@
+// Each header supplies the registration count, optional listed
+// ordinal, factory refusal index, number of observed calls, list id,
+// pose id, seed and resulting tick. Each call records slot and key.
+@export_abi
+pub fn gc_construct_replay(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var ids: FixedArray[u64, 3]=fixed_new()
+	var present: FixedArray[u8, 3]=fixed_new()
+	var pos: u32=0
+	while pos<data.len:
+		if data.len-pos<36: return pos+1
+		let count=as_u32(data[pos])
+		let listed=as_u32(data[pos+1])
+		let refuse=as_u32(data[pos+2])
+		let calls=as_u32(data[pos+3])
+		let id=data.read_u64_le(pos+4)
+		let pose=data.read_u64_le(pos+12)
+		let seed=data.read_u64_le(pos+20)
+		let tick=data.read_u64_le(pos+28)
+		if count>3 or refuse>count: return pos+1
+		for i in 0..<count:
+			ids[i]=id
+			present[i]=0
+			if i==listed: present[i]=1
+		let keys=ids.as_slice().take(count)
+		let flags=present.as_slice().take(count)
+		var plan=gc_world_construct(ids: keys, present: flags, pose:, seed:)
+		let start=pos+1
+		pos+=36
+		for i in 0..<calls:
+			if data.len-pos<10 or plan.action!=1: return pos+1
+			if plan.slot!=as_u32(data[pos]) or plan.listed!=(data[pos+1]!=0): return pos+1
+			if plan.list!=data.read_u64_le(pos+2): return pos+1
+			if not gc_world_constructed(edit plan:, ids: keys, present: flags, pose:, slot: i, success: i!=refuse): return pos+1
+			pos+=10
+		if tick==18446744073709551615:
+			if plan.action!=3 or plan.slot!=refuse or plan.listed or plan.list!=0: return start
+		else:
+			if plan.action!=2 or plan.slot!=count or not plan.listed or plan.list!=pose: return start
+			if plan.seed!=seed or plan.tick!=tick or plan.posed!=0: return start
+	return 0

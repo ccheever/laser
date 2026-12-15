@@ -1,0 +1,98 @@
+// Child placement carries a 64-bit main cursor and an independent
+// auto-margin index. Baselines use the flow point before relative shift.
+fn fx_i_main(d,m,line: Slice[u32], a,main: u32, edit q: Slice[u32]) -> i64:
+	let before=fx_i_before(a)
+	let after=a+1
+	let free=fx_i_sum(d:, j: 112+a)-fx_s_long(d: line, i: 2)-fx_s_long(d: line, i: 15)
+	let cursor=fx_s_long(d:, i: 108)+fx_i_sum(d:, j: 12+before)
+	let index=d[110]+as_u32(fx_has(mask: d[26], axis: before))
+	var delta: i64=0
+	if line[10]>0 and free>0:
+		if index>line[10]: return 0
+		delta=fx_share_prefix(free:, index:, count: line[10], reverse: false)
+	else:
+		delta=fx_before(pack: fx_justify(keyword: d[111], reverse: false), index: d[107]-line[0], count: line[1]-line[0], free:)
+	q[9]=index+as_u32(fx_has(mask: d[26], axis: after))
+	fx_s_put(edit q:, i: 7, x: cursor+as_i64(as_i32(main))+fx_i_sum(d:, j: 12+after)+fx_i_sum(d: m, j: 20+a))
+	return cursor+delta
+
+fn fx_i_cross_position(d,line: Slice[u32], b,cross: u32) -> i64:
+	let before=fx_i_before(b)
+	let free=fx_i_sum(d: line, j: 11)-as_i64(as_i32(cross))-fx_s_margins(d: d.tail(12), a: b)
+	let start=fx_has(mask: d[26], axis: before)
+	let end=fx_has(mask: d[26], axis: b+1)
+	var delta: i64=0
+	if start or end:
+		if start and free>0:
+			delta=free
+			if end: delta=free/2
+	else if b==1 and d[22]==LA_ALIGN_ITEMS_BASELINE:
+		let bl=fx_i_baseline(it: d, alt: cross)
+		delta=as_i64(as_i32(fx_p_sub(x: fx_p_sub(x: line[13], y: bl), y: d[12])))
+	else: delta=fx_cross_offset(alignment: d[22], reverse: false, free:)
+	return fx_s_long(d: line, i: 17)+fx_i_sum(d:, j: 12+before)+delta
+
+fn fx_i_shift(d,m: Slice[u32], edit q: Slice[u32]) -> bool:
+	facets fuel
+	q[5]=q[3]
+	q[6]=q[4]
+	if d[118]!=LA_POSITION_RELATIVE or (d[120]|d[124]|d[128]|d[132])==0: return true
+	let rows=d.tail(137)
+	let table=LaCalcTable(count: rows.len/7, compare: d[119]!=0)
+	let basis=LaBasis(first: LaOptionalUnit(present: true, raw: as_i32(d[112])), second: LaOptionalUnit(present: (m[16]&2)!=0, raw: as_i32(d[113])))
+	let shift=la_relative_offset(inset: fx_length_sides(d:, at: 120), basis:, writing: LaWriting(mode: 0, direction: 0), table:, rows:)
+	if shift.diagnostic!=0: return false
+	q[5]=fx_p_add(x: q[3], y: as_u32(shift.point.x))
+	q[6]=fx_p_add(x: q[4], y: as_u32(shift.point.y))
+	return true
+
+fn fx_i_leaf_box(d,m: Slice[u32], a,cross: u32, edit q: Slice[u32]) -> void:
+	let leaf=(d[25]&4)!=0
+	let stretch=(d[25]&1)!=0
+	let ratio=(d[25]&64)!=0
+	q[12]=d[58]
+	q[13]=d[59]
+	if leaf and a==0 and stretch and cross!=d[41] and d[58]!=0:
+		let cap=fx_s_content(v: q[2], edge: d[11])
+		let top=fx_p_add(x: d[2], y: d[6])
+		let v=fx_smaller(a: as_i32(fx_p_sub(x: d[59], y: top)), b: cap)
+		q[13]=fx_p_add(x: as_u32(v), y: top)
+	let unchanged=ratio and a==0 and (d[136]==0 or (m[15]&2)==0) and cross==d[41]
+	q[11]=FX_OPT_NONE
+	if stretch and not unchanged: q[11]=cross
+	let definite=fx_has(mask: m[16], axis: a) or (d[25]&2)!=0
+	var fixed=definite
+	if a==0: fixed=q[11]!=FX_OPT_NONE or d[40]!=FX_OPT_NONE
+	q[14]=LA_HEIGHT_PROOF_MEASURED
+	if fixed or d[21]!=FX_OPT_NONE or (a==0 and ratio and not leaf and definite): q[14]=LA_HEIGHT_PROOF_DEFINITE
+	q[15]=as_u32(not leaf and d[23]==LA_DISPLAY_BLOCK)
+
+@export_abi
+fn fx_i_place(d: Slice[u32], edit q: Slice[u32]) -> void:
+	facets no_gc, fuel
+	requires d.len>=137 and q.len>=16
+	for j in 0..<16: q[j]=0
+	let m=d.tail(60)
+	let line=d.tail(88)
+	let a=m[1]
+	if a>1 or line[0]>d[107] or d[107]>=line[1]: return
+	let b=1-a
+	let main=fx_p_add(x: d[39], y: d[10+a])
+	var cross=d[41]
+	if (d[25]&1)!=0: cross=fx_i_stretch(it: d, b:, line: line[11])
+	q[1+a]=main
+	q[1+b]=cross
+	let pos=fx_i_main(d:, m:, line:, a:, main:, edit q:)
+	let side=fx_i_cross_position(d:, line:, b:, cross:)
+	q[3+a]=as_u32(fx_unit(pos))
+	q[3+b]=as_u32(fx_unit(side))
+	for j in 0..<2:
+		let k=fx_i_before(j)
+		q[3+j]=fx_p_add(x: fx_p_add(x: m[2+k], y: d[114+k]), y: q[3+j])
+	if not fx_i_shift(d:, m:, edit q:): return
+	if (d[25]&8)!=0:
+		q[0]=2
+		return
+	q[0]=1
+	q[10]=main
+	fx_i_leaf_box(d:, m:, a:, cross:, edit q:)
