@@ -26,6 +26,6 @@ engine/core-cost/tests/judge.rs,482,test,replayed,2,judge.lsrk rows.lsrk calibra
 engine/core-cost/tests/laws.rs,352,test,untouched,0,,Requires calibrated arm64 macOS instruction counter and control leg
 engine/core-cost/tests/notes.rs,117,test,replayed,2,notes.lsrk compare.lsrk classes.lsrk,3 cases. Three builds check actions. Native compares complete lines and frames on actual engines
 engine/core-cost/tests/peak.rs,91,test,partial,1,drive.lsrk rows.lsrk,8 child operations in a separate probe. macOS physical footprint unavailable
-engine/core-cost/tests/phases.rs,277,test,partial,1,lib.lsrk drive.lsrk accounting.lsrk,4 ordinary cases. K selects sessions. Release marks pending
+engine/core-cost/tests/phases.rs,277,test,replayed,1,lib.lsrk drive.lsrk accounting.lsrk,4 ordinary cases through session selection and 1 release test through the 5-mark K driver
 engine/core-cost/tests/product.rs,447,test,untouched,0,,Portable symbol test has no crate calls. Other cases require macOS linker maps and launch readings
 engine/core-cost/tests/table.rs,823,test,partial,1,lib.lsrk drive.lsrk rows.lsrk,All four run. Two ignored cases fail on stock and adapter including one before the K call

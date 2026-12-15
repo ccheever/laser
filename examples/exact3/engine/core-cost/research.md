@@ -4,7 +4,7 @@ The first slice uses the unmodified grid module at its original binary64
 width. Fractional units necessarily fit a signed 64-bit truncation.
 Adjacent integers give exact dyadic bounds, so this needs no floor,
 ceil or fract library calls. Signed zero, NaN and infinities matter.
-Fourteen three-arm tests passed and the inverted integral guard failed.
+Fourteen initial three-arm tests passed and the inverted integral guard failed.
 No heap is needed for classification. Whole-scene comparison and the
 Rust call boundary have separate costs. Shipping Rust remains in place.
 
@@ -17,8 +17,8 @@ validates before writing. Press replaces the first occurrence, all other
 modes require exactly one. The harness includes the pinned source unchanged.
 Two grid mutations survived until a zero core against NaN and a saturated
 integer against infinity exercised the finite guard. baseline.txt records
-process peaks (including startup) and raw timings for the initial grid
-corpus before those two extra cases. Both loops allocate only the common
+process peaks (including startup) and raw timings for the final grid
+corpus of 166 cases. Both loops allocate only the common
 input array before timing. Timings include the generated ABI on the K side.
 
 ## Drivers and judgment
@@ -35,8 +35,11 @@ from before this separation.
 The observer builds a second copy of tests/judge.rs as an example to
 intercept both judge callbacks, keeping the real crate unchanged. Its
 27 distinct four-size groups give ordered bracket errors. Pilot compares
-the error class, size and attempt. The native adapter also compares text
-and duplicates, including floating ratios. The bulk bound specializes
+the error class, size and attempt. The native observer compares text
+and duplicates, including floating ratios. With tracing enabled each
+series produces two additional five-word records. They carry the four
+readings even on success. This restored the per-bracket printout, which
+was missing from the first adapter. All 5,197 lines matched. The bulk bound specializes
 the Rust power of twelve to exponent one because each adjacent ratio is
 exactly ten. No general power function is needed. The Rust Notes match
 runs against a recorder as well as both actual engines. The recorder
@@ -84,3 +87,70 @@ The other failure precedes the crate call. The test seeks the row loop
 without the colon in the checked-in Rows fixture. The command keeps this
 failure, compares the emitted counter lines, and returns nonzero. No
 counter bound, fixture or test in the reference was changed.
+
+## Workloads and memory
+
+The paired grid run in baseline.txt alternates process order and uses
+10,000 passes over the same 166 binary64 pairs. The checksum was 1,810,000
+for each run. The two median times were 28.98 ms for Rust and 20.66 ms
+for K. Both processes reported 12,288 KiB maximum RSS. Process peaks
+include launch overhead and may include the parent process high water
+mark. Ten pairs on a shared machine with no separate noise control cannot
+establish a performance win. This workload excludes plan, scene and
+allocation costs. The Rust benchmark calls the pinned module directly
+and the K benchmark links the generated ABI into the same Rust program.
+
+The unmodified release allocator test reads five phases at 10, 1,000
+and 10,000 notes. All 15 live readings matched. Growth after typing was
+8,232 bytes per note for both. List-reply peak growth per note was
+9,223 bytes for the Rust build and 9,219 for the adapter. Absolute peaks
+differed at two marks, both list replies. The adapter required 15,282
+more bytes at 1,000 rows and 44,238 fewer at 10,000. These differences
+equal the excess of the adapter's 48 * (n + 1) + 2 byte reply storage
+over 32,768 and 524,288 bytes respectively. Truncating a Vec leaves
+its capacity live through the delivery. This measures a mixed engine
+and adapter path with the pinned Rust allocator.
+
+## Local helpers and evidence limits
+
+Base snapshot 005 supplies the map, numeric and UTF-8 helpers in
+vendor/base. The byte and law helpers are from engine/cost. The
+viewport is from engine/api alongside its original model and types.
+No shared type was redefined. The local cc_member and cc_kinds build the
+phase object in sorted key order and cc_body writes the Rows array.
+The adapter converts the returned phase object to the public serde_json
+Value. The K library has no serde dependency. The preorder index,
+merge sort over string ranges, first difference, counter field scanner
+and source replacement are local. They use borrowed storage. The
+adapter owns vectors and the original engine capability slots. The K
+entry points assume slice sizes and indices representable as u32.
+Malformed source anchors give a refusal. The exact Rust panic text
+is not part of the K status and is not compared.
+
+Full K replay includes 64 Rust phase objects, one for each presence
+mask, and bounded, sorted, refusal and short-buffer probes. The native
+generated corpus compares eight million source inputs including errors
+against the source module. A further million generated text inputs
+test the counter, renumbering, ordering, difference and held suffix
+helpers against computed expectations. Those composite probes are
+separate from crate differential results. The 48 native schedules
+compare lines, URLs and frame verdicts. The recorder supplies the
+16 independent expected action sequences. Neither the engine nor
+host scheduling of callbacks runs under Pilot or Wasm.
+
+An early cheapest-sample test had its minimum in the first eligible
+slot. A seeded always-false improvement condition survived. The replay
+now also requires a later slot to win. Two remaining seeded changes
+are ties. The merge end is already n when the two expressions coincide,
+and the decoder minimum on equal instructions returns the same integer.
+See mutation-survivors.tsv. Eight mutations per module is a sample.
+The bypass control substitutes early returns for generated runtime
+calls in a separate Cargo feature. This must change the observations
+or fail a running example. The build script still needs real products.
+
+The Linux probes run the peak test's child operations and exercise
+press, reply, tail insert, move and typing for two turns at 10,000.
+This does not reproduce the timed hold, the macOS launch, linker or
+peak policy, or the deciding and law readings. Test files with such
+gaps remain partial or untouched. There is no dependent manifest for
+rung 3. No shipping implementation was changed.

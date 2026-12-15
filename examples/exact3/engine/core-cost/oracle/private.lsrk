@@ -33,6 +33,8 @@ pub fn test_cc_events() -> bool:
 	var slots: FixedArray[u64, 7]=fixed_new()
 	if cc_changed(ids: ks.as_slice(), edit slots: slots.as_mut_slice())!=5: return false
 	if cc_changed(ids: ks.as_slice(), edit slots: slots.as_mut_slice().take_mut(6))!=EC_SHORT: return false
+	cost[4]=9
+	if cc_minimum(costs: cost.as_slice(), skip: 0)!=4: return false
 	cost[4]=12
 	return cc_minimum(costs: cost.as_slice(), skip: 2)==2 and cc_minimum(costs: cost.as_slice(), skip: 7)==EC_SHORT
 
