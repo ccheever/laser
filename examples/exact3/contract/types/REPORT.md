@@ -7,10 +7,10 @@ evidence.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 36 | 19,610 |
+| 0 | 35 | 19,381 |
 | 1 | 0 | 0 |
 | 2 | 0 | 0 |
-| 3 | 31 | 7,113 |
+| 3 | 32 | 7,342 |
 | 4 | 0 | 0 |
 | Total | 67 | 26,723 |
 
@@ -411,3 +411,8 @@ over 4,466 observations. Independent sampling reported
 `lookup.lsrk 40 seeded 1 survived 0 timeouts`. The surviving shortcut
 at line 52 is equivalent for positive owner IDs. Its proof is in
 collections/mutation-survivors.tsv.
+
+The first integrated snapshot passed 750 tests per arm and Wasm,
+one million generated pairs per count and message entry, all 78
+type tests and both analyzer tests. The bindings file reached rung
+3. Registration, window placement and writes still have Rust bodies.
