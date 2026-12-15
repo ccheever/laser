@@ -83,3 +83,155 @@ pub fn test_cp_clear_loan() -> bool:
 	h[10]=777
 	let _=cp_box_words(edit h: h.as_mut_slice(),at: 1,x: gp_zero,y: gp_zero,right: gp_one,bottom: gp_one)
 	return h[9]==5 and h[10]==0
+
+pub fn test_cp_coordinates() -> bool:
+	let p=cp_point(4719772410574798848)
+	return p.x==gp_float(8) and p.y==gp_float(16)
+
+pub fn test_cp_saved_pattern() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64,512]=fixed_new()
+	var reply: FixedArray[u64,2]=fixed_new()
+	if cp_new(edit h: h.as_mut_slice(),w: 32,y: 32,unit_present: false)!=0: return false
+	if cp_accept(edit h: h.as_mut_slice(),n: 0,reply: reply.as_slice().take(0))!=0: return false
+	let _=cp_with_dashes(edit h: h.as_mut_slice())
+	reply[1]=91
+	if cp_accept(edit h: h.as_mut_slice(),n: 4,reply: reply.as_slice())!=0: return false
+	if cp_state(s: b"",op: 1,edit h: h.as_mut_slice())!=0: return false
+	reply[1]=92
+	if cp_accept(edit h: h.as_mut_slice(),n: 2,reply: reply.as_slice())!=0 or h[55]!=6: return false
+	if not cp_live(h: h.as_slice(),id: 91) or not cp_live(h: h.as_slice(),id: 92): return false
+	if cp_live(h: h.as_slice(),id: 93): return false
+	reply[1]=0
+	if cp_accept(edit h: h.as_mut_slice(),n: 2,reply: reply.as_slice())!=0 or h[55]!=4: return false
+	return not cp_live(h: h.as_slice(),id: 92)
+
+pub fn test_cp_dash_exchange() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64,512]=fixed_new()
+	if cp_new(edit h: h.as_mut_slice(),w: 32,y: 32,unit_present: true)!=0: return false
+	h[54]=7
+	h[11]=16
+	var verbs: Arena[gp_Verb]=arena_new(0)
+	let shift=canvas_Point(x: 2.0,y: 3.0)
+	if cp_cut(edit h: h.as_mut_slice(),verbs:,matrix: canvas_identity(),shift:,rectangle: true)!=1002: return false
+	let at=as_u32(h[25])
+	if h[at]!=7 or h[at+1]!=16 or h[at+4]!=1: return false
+	var raw: Arena[gp_P]=arena_new(0)
+	var runs: Arena[gp_Contour]=arena_new(0)
+	var dots: Arena[gp_P]=arena_new(0)
+	var reply: FixedArray[u64,5]=fixed_new()
+	var left: u64=16
+	reply[0]=1
+	if cp_dashed(reply: reply.as_slice(),edit left:,edit raw:,edit runs:,edit dots:)!=43: return false
+	reply[0]=2
+	if cp_dashed(reply: reply.as_slice(),edit left:,edit raw:,edit runs:,edit dots:)!=58: return false
+	reply[0]=0
+	reply[1]=10
+	reply[2]=1
+	reply[3]=2
+	reply[4]=4719772410574798848
+	if cp_dashed(reply: reply.as_slice(),edit left:,edit raw:,edit runs:,edit dots:)!=0: return false
+	return left==10 and dots.len==1 and runs.len==0 and raw.len==0
+
+pub fn test_cp_partial_header() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64,299]=fixed_new()
+	return cp_new(edit h: h.as_mut_slice(),w: 2,y: 2,unit_present: false)==1000
+
+pub fn test_cp_cache_on_retry() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64,400]=fixed_new()
+	if cp_new(edit h: h.as_mut_slice(),w: 1,y: 1,unit_present: false)!=0: return false
+	h[73]=308
+	h[74]=321
+	h[81]=307
+	h[82]=310
+	h[88]=91
+	if cp_begin(edit h: h.as_mut_slice())!=0: return false
+	let _=cp_abort(edit h: h.as_mut_slice(),retry: true)
+	if h[73]!=308 or h[74]!=321 or h[81]!=307 or h[82]!=310: return false
+	let _=cp_abort(edit h: h.as_mut_slice(),retry: false)
+	return h[73]==0 and h[74]==0 and h[81]==0 and h[82]==0 and h[88]==91
+
+pub fn test_cp_compaction() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64,800]=fixed_new()
+	if cp_new(edit h: h.as_mut_slice(),w: 1,y: 1,unit_present: false)!=0: return false
+	// One dead block then shared children. Only live roots should relocate.
+	let dead=cp_alloc(edit h: h.as_mut_slice(),n: 2,refs: 0)
+	let child=cp_alloc(edit h: h.as_mut_slice(),n: 1,refs: 0)
+	let parent=cp_alloc(edit h: h.as_mut_slice(),n: 2,refs: 3)
+	h[child]=99
+	h[parent]=as_u64(child)
+	h[parent+1]=as_u64(child)
+	h[68]=as_u64(parent)
+	if cp_collect(edit h: h.as_mut_slice())!=0: return false
+	if h[0]!=309 or h[68]!=307 or h[307]!=303 or h[308]!=303 or h[303]!=99: return false
+	for i in 0..<84:
+		let table=i==5 or i==6 or i==7 or i==8
+		let path=i==68 or i==73 or i==74 or i==76 or i==81 or i==82
+		if cp_root(i)!=(table or path or i==66 or i==67): return false
+	return dead==303
+
+// Every failed block must suspend, with the first unavailable word
+// beyond this loan. Increase the available suffix to that exact boundary.
+fn cp_probe_growth(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64,2048]=fixed_new()
+	var reply: FixedArray[u64,1]=fixed_new()
+	var room: u64=0
+	for j in 0..<64:
+		if cp_new(edit h: h.as_mut_slice(),w: 8,y: 8,unit_present: false)!=0: return false
+		if cp_add_image(edit h: h.as_mut_slice(),source: b"a",width: 1,height: 1,count: 1,handle: 0)!=0: return false
+		if room>1700: return false
+		h[0]=2048-room
+		var status=cp_begin(edit h: h.as_mut_slice())
+		if status==0:
+			status=cp_translate(edit h: h.as_mut_slice(),s:,reply: reply.as_slice().take(0))
+		if status==0: return h[24]==0 and h[0]<=2048
+		if status!=1000 or h[24]<=2048: return false
+		let extra=h[24]-2048
+		let _=cp_abort(edit h: h.as_mut_slice(),retry: true)
+		if h[0]!=2048-room: return false
+		room=room+extra
+	return false
+
+pub fn test_cp_held_shadow() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64,512]=fixed_new()
+	if cp_new(edit h: h.as_mut_slice(),w: 32,y: 32,unit_present: true)!=0: return false
+	h[54]=7
+	h[11]=16
+	var verbs: Arena[gp_Verb]=arena_new(0)
+	let shift=canvas_Point(x: 0.0,y: 0.0)
+	var reply: FixedArray[u64,2]=fixed_new()
+	reply[1]=10
+	for k in 0..<3:
+		reply[0]=as_u64(k)
+		let status=cp_outlines(edit h: h.as_mut_slice(),verbs:,matrix: canvas_identity(),shadow: canvas_identity(),shift:,rectangle: true,shade: true,held: 91,reserve: 0,reply: reply.as_slice())
+		if k==0 and (status!=0 or h[86]!=91 or h[87]==0): return false
+		if k==1 and status!=43: return false
+		if k==2 and status!=58: return false
+	return true
+
+pub fn test_cp_midpoints() -> bool:
+	let x: f32=1.5
+	let y=f32_from_bits(1065353217)
+	let z: f32= -1.6653345369377348e-16
+	let tiny: f32= -7.888609052210118e-31
+	return f32_to_bits(cp_fma(x:,y:,z:))==1069547521 and f32_to_bits(cp_fma(x:,y:,z: tiny))==1069547521
+
+pub fn test_cp_texture_boundaries() -> bool:
+	if cp_tex_index(x: -2.0,n: 2,repeat: true,clamp: false)!=0: return false
+	if cp_tex_index(x: 2.0,n: 2,repeat: false,clamp: false)!=2: return false
+	if cp_tex_index(x: -1.0,n: 2,repeat: false,clamp: true)!=0: return false
+	return cp_tex_index(x: -1.0,n: 2,repeat: true,clamp: false)==1
+
+pub fn test_cp_scalar_bytes() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64,512]=fixed_new()
+	if cp_new(edit h: h.as_mut_slice(),w: 1,y: 1,unit_present: false)!=0: return false
+	if cp_begin(edit h: h.as_mut_slice())!=0: return false
+	if cp_image_record(edit h: h.as_mut_slice(),op: 70,s: b"\x00\x00\x00\x00\x00\x00\xf0\x3f\x00\x00\x00\x00\x00\x00\x60\x40\x00\x00\x00\x00\x00\x00\xa0\x40\x00\x00\x00\x00\x00\x00\xf0\x40\x00\x00\x00\x00\x00\x00\xeb\x40\x00\x00\x00\x00\x00\x00\xec\x40\x00\x00\x00\x00\xff\xff\x30\x41\x00\x00\x00\x00\x00\x00\x31\x41")!=0: return false
+	return h[4]==16

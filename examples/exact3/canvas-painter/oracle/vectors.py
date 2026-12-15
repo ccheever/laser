@@ -25,3 +25,25 @@ def diagnostics():
         code,reason=row.split("\t")
         calls.append(f"\tif not cp_reason_is(code: {code},expected: {bytes_k(reason.encode())}): return false\n")
     return ("\npub fn test_cp_reasons() -> bool:\n\tfacets no_gc, fuel\n"+''.join(calls)+"\treturn true\n")
+
+def growth():
+    import struct
+    from replay import bytes_k
+    path=[(41,[1,1]),(42,[2,1]),(42,[2,2])]
+    rect=[(53,[0,0,3,3])]
+    image=[(70,[1,97])]
+    cases=[
+        [(1,[]),(2,[]),(3,[])],
+        path+[(52,[0]),(51,[])],
+        image+[(71,[1,0,0,1,1,0,0,3,3])],
+        image+[(34,[2,1,0]),(36,[2])]+rect,
+        [(55,[0,0,3,5])],
+        [(22,[0,0,0,1]),(24,[2,1])]+rect,
+        [(72,[0,0,1,1,255])],
+        [(30,[1,0,0,1,1]),(32,[1,1,1,2,3,1]),(32,[1,0,0,2,3,1]),(11,[1])]+rect,
+    ]
+    for i,ops in enumerate(cases):
+        data=b'EC2D\x01\0\0\0'
+        for op,v in ops:
+            data+=struct.pack('<II'+'d'*len(v),op,len(v),*v)
+        yield f'\npub fn test_cp_growth{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn cp_probe_growth({bytes_k(data)})\n'

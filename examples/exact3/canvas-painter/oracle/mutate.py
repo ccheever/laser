@@ -2,7 +2,7 @@
 K replay functions through the C ABI to avoid compiling hundreds of mains."""
 import os, re, subprocess, sys, tempfile
 from pathlib import Path
-from vectors import files, join, inks, diagnostics
+from vectors import files, join, inks, diagnostics, growth
 
 def driver(cases):
     yield '''#include "abi/trial.h"
@@ -33,7 +33,7 @@ int main(void){
 def run(s):
     os.environ['S']=str(s)
     import limits, replay
-    src=join(files+' oracle/replay oracle/limits oracle/private oracle/edges')+diagnostics()
+    src=join(files+' oracle/replay oracle/limits oracle/private oracle/edges')+diagnostics()+''.join(growth())
     src+=inks(Path('oracle/solid.txt').read_text())
     src+=''.join(limits.replay())
     src=src.replace('\nfn cp_replay(', '\n@export_abi\npub fn cp_replay(')
