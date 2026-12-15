@@ -2,11 +2,28 @@
 
 Use sources.txt in order. Supply the lead's base, types, foundation,
 Forma core/name, assets' vendor/kernel/style/words and params/text
-once. The standalone driver uses the same files, imports ClRange and
-ClDesignScan from the staged sibling via join.import_records and omits
+once. The standalone driver uses the same files, imports ClRange, ClSynthetic,
+ClProfiled, ClThemeOrigin and ClDesignScan from the staged sibling via join.import_records and omits
 unrelated groups. No ABI pointer may escape the call.
 
 ## For the lead
+
+On 335a4d45 keep the frozen fields. Please supply these backing stores
+from the owners, with an explicit end of generation. See [negative
+examples](repro/README.md) for exactly where each handle stops.
+
+* Entry and params need to lend expanded expression ordinals with the
+  ClTyping shape table, plus a writable ClLowerer.theme and its vocabulary
+  through lint and declaration. Entry must retain the Plan builder
+  identified by ClLowering.l until all scale and stack replies finish.
+* Lend the merged Forma packet and band-ordered sources from
+  ClLowerCx.package_sources. Retain each retry's checked tokens, values,
+  alpha bits and CSS through the last scheme or plan read. A phase code
+  alone cannot supply a checked value. Keep original spelling and
+  normalized identity separate.
+* Have design_rows lend the ClDesignDeclared fonts and file snapshot
+  behind ClDesignScan.declared, the grouped rows and read.left through
+  the last capture. Release a replaced generation exactly once.
 
 No layout change requested. The group borrows the declared font, view,
 attribute and expansion generations. Intern structurally equal payloads
@@ -49,8 +66,10 @@ invalidates the request. Keep the input generation live through bind.
 * Scheme rows use the eight words documented in scheme.lsrk. Supply
   2 × key count + 3 × token count temporary words and three result
   words per token. Answers are (declaration ordinal, flat value ordinal,
-  every tuple is One). The owner lends per-generation IDs, including
-  role normalization, and keeps original spelling and CSS available.
+  every tuple is One). K interns spelling and role IDs. Value ends
+  count tuples. Each tuple stores a u64 One tag and a separate raw
+  alpha word. All NaN payloads are representable. The owner keeps
+  original spelling and CSS available.
 * Binder rows lend exact CSS IDs, an inheritance flag per tuple and an
   optional profile ID. Read mapped IDs only after admission. Pass the
   default first for distinct measure selection. Plan selection returns
@@ -106,3 +125,20 @@ read (start, length, literal ordinal) triples while the pool is live.
 The read owns deduplication, byte order, token resolution and promotion.
 The original Rust BTreeSet is a destination for already ordered unique
 words required by the unported consumer.
+
+
+cl_theme_profile_mentions takes token names, then default and conditional
+values in declaration order. Limits count cumulative ends. The active
+pairs name each token and its originating profile. cl_theme_profile_error
+takes exact axis/value ID pairs and cumulative condition word ends.
+Its high word is the selected one-based when, zero for a mention. The
+low word counts diagnostic bytes. Zero suppresses the diagnostic.
+
+For cl_theme_retained_job the first three offer fields are difference
+bits for declared fonts, JSON defaults and carried attributes. The
+last two are offered read and row slots. The adapter assigns one to
+the offer and reserves two for fresh storage. Pass both ordered view
+packets with lengths, props, required keys and events. K compares
+them and writes the retained read slot followed by published rows and
+the read that supplies left. Zero publication slots preserve both
+caller fields. The opaque snapshots must stay valid through bind.

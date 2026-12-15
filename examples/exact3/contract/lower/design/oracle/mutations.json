@@ -635,5 +635,54 @@
         "source": "if found:"
       }
     ]
+  },
+  "conditions.lsrk": {
+    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "source": "1c8e532931b0a0e4e45df1e68bd9b9c00546be16530ef92c5df292a595101caf",
+    "tests": "bf8d3148fe653a98d199baec3a6862c706289c47537974b4986ea6d83c04cf90",
+    "vectors": "58dc03869ca6b4b79162e85754ee6eceaf18a1a854ad0d1f85077b1fe66d597a",
+    "command": "kmutate conditions.lsrk --root . --seed 1121 --max 4 --out $WORK/conditions.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk index.lsrk read.lsrk origins.lsrk messages.lsrk mentions.lsrk conditions.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk",
+    "cases": [
+      {
+        "file": "conditions.lsrk",
+        "line": "12",
+        "class": "1",
+        "was": "not cl_text(name) or defaults.len%2!=0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "10",
+        "source": "if not cl_text(name) or defaults.len%2!=0: return 0xffffffffffffffff"
+      },
+      {
+        "file": "conditions.lsrk",
+        "line": "12",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "9",
+        "source": "if not cl_text(name) or defaults.len%2!=0: return 0xffffffffffffffff"
+      },
+      {
+        "file": "conditions.lsrk",
+        "line": "17",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "11",
+        "source": "if end<start or end>conditions.len or end%2!=0: return 0xffffffffffffffff"
+      },
+      {
+        "file": "conditions.lsrk",
+        "line": "17",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "10",
+        "source": "if end<start or end>conditions.len or end%2!=0: return 0xffffffffffffffff"
+      }
+    ]
   }
 }
