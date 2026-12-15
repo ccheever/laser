@@ -130,7 +130,7 @@ revision in vendor/schema/SNAPSHOT. The ABI uses offsets for UTF-8,
 raw float bits, ordered tag pairs and a tagged inline box. The platform
 still measures. No shipping Rust file changed.
 
-## Compiler findings
+## Historical compiler findings
 
 The port moved from an unnumbered base snapshot to 002 and then 003.
 The present files match snapshot 006. base_validate
@@ -218,7 +218,7 @@ misuse tests can catch an out-of-bounds trap as well as a wrong value.
 The check driver validates the ledger and links each rung 2 row to
 its replay groups and tested modules before invoking Cargo integration.
 
-## Audit after the compiler update
+## Historical audit after compiler update 2
 
 Scanned both joins for unknown calls, duplicate names, eq_at, f32, arena
 construction and Slice[i64]. The only f32 declarations are data fields
@@ -258,8 +258,9 @@ coverage that the core resolve packet cannot carry. The entry-aware reader handl
 The producer trace now models loans, missing projections and restoration.
 It cannot validate a walked table set before publication because its
 input contains only identities.
-The ordered entry path still rebuilds all effects. Five small failing
-capability probes and the affected line ranges are in the lane report.
+The old ordered entry path rebuilt all effects. The retained index below
+now updates individual entries. The remaining scaling gaps and affected
+line ranges are recorded in the lane report.
 
 The Kotlin layout test imports build.rs, and the core-plan build script
 imports vector_build.rs. Both also need the K library. The first
@@ -355,3 +356,21 @@ command still returned 101 with 180 passes, five failures and five
 ignored tests. The two Switch assertions and the painted pixel test
 also failed on stock Rust. Both iOS checks need the absent target.
 The evidence preserves all five failures and grants no integrated rung.
+
+## Update 5 and the two independent audits
+
+The production and replay joins contain 315 and 397 declarations. The
+native three-arm replay passed 72 tests. The Wasm runner checks all
+67 exported scene tests. Five base smoke tests run in the native join.
+Lean approved 1,740 of 2,973 production sites on both targets, with
+1,233 remaining runtime checks. The production library and Wasm module
+are 361,292 and 354,872 bytes. They matched the files built separately
+with RUST_TREE unset. Release artifacts include the generated Rust
+string Debug data. The replay Wasm with fixtures was 1,364,000 bytes.
+
+The full standalone run rejected all 121 fixed mutations, including
+the 16 independent audit examples. It rejected 50 binding skips. The
+112 mutations from an independent kmutate pass are recorded separately
+in mutation-audit.tsv. See AUDIT-RESPONSE.md for the guard tests,
+the single equivalent test edit and the remaining ownership and
+scaling gaps. No timing baseline was rerun for this update.
