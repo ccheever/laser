@@ -483,3 +483,30 @@ names are absent on the element. Use raw before binding and kept
 afterward. A missing class, invalid ID or short destination returns
 the absent count. Discard scratch on failure. Ternary choices still
 need the styles arm merge. See [the tests](shared/filters_test.lsrk).
+
+## Checked jobs and regions
+
+Stage [checked_job.lsrk](shared/checked_job.lsrk) with types, locals,
+occurrences and typed. Use stage_expressions from oracle/shared.py
+for the expression assembler. Import ClJob and ClTyping from types.
+A ClCheckedJob owns the active region stack and the outstanding body
+ID of one invocation. Keep one set of private ClCheckedRegion, lexical
+frame, visit, body and byte arenas per checked job. The syntax, checked
+file, shapes, lowerer, private Plan builder and optional sites handles
+come from their owners. Use a fresh generation for a fallback.
+
+* Open with cl_checked_open. Push a lexical snapshot with cl_locals_push
+  and enter its owner and assembler with cl_checked_enter. A region ID
+  stays unique through return. cl_checked_active rejects stale access.
+* Resolve visits under the active ClTyping. cl_checked_emit compiles
+  with that region's scope and local count. Give the resulting complete
+  body to this builder. cl_checked_admit requires the matching builder,
+  generation, region, visit, body and a valid code ID. No nested entry
+  or region exit is allowed until admission or abandonment.
+* cl_checked_leave restores the previous region. Use cl_checked_finish
+  after the private builder has produced a validated result. An absent
+  result aborts outstanding work and drops capture and site access.
+  Release the arena set together. The diagnostics survive either outcome.
+
+The [tests](shared/checked_job_test.lsrk) lower and admit a resolved
+local load and reject stale, duplicate and cross-builder completions.

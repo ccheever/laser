@@ -1536,3 +1536,37 @@ Both can start under [PLAN](PLAN.md#elements-and-entry-can-start-at-e8e8008207).
 No other group owns the job lifetime or the node dispatcher. The
 checked builder and its dependent snapshots require one generation
 until the last site or capture read.
+
+## Checked jobs and regions
+
+Import ClJob and ClTyping from types, ClCheckedJob and ClCheckedRegion
+from [shared/checked_job.lsrk](shared/checked_job.lsrk). Stage the
+[expression dependencies](EXPORTS.md#checked-jobs-and-regions) with it.
+
+### entry and elements
+
+Use cl_checked_open once per invocation and cl_checked_finish on
+publication or abort. Never reuse IDs across fallback generations.
+Enter and leave a region around its owner and assembler. Entry
+supplies the actual checked file and builder. Those foreign producers
+remain in NEEDS.
+
+### attributes and components
+
+Use cl_checked_enter for the local frame of an arm or specialized
+body. Use cl_checked_active before reading its typing or assembler.
+Restore the previous frame with cl_checked_leave. Retain the same
+site table within each builder generation.
+
+### expressions and collections
+
+Use cl_checked_emit and cl_checked_admit for a complete projected
+body. The pending body ID stays live until the builder returns its
+code ID. The expression compiler still needs the general visitor for
+unprojected expressions. Do not treat an emitted length as a code ID.
+
+### design and design_rows
+
+Use the active ClTyping scope and shapes on each request. Preserve
+that pairing with the retained record. Use an independent job for a
+lazy before check and keep its results out of the active builder.
