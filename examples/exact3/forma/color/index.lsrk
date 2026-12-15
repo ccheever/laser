@@ -1,0 +1,36 @@
+// A zero value marks a vacant bucket. Nonzero values are one-based row ids.
+// Spans refer to a single immutable input loan for the index's lifetime.
+fn forma_bucket(data,key: Slice[u8], table: Slice[u32], start,count: u32) -> u32:
+	facets no_gc, fuel
+	var h: u32=2166136261
+	for i in 0..<key.len:
+		h=as_u32(as_u64(h^as_u32(key[i]))*16777619)
+	var j=h%count
+	for i in 0..<count:
+		let p=start+3*j
+		if table[p+2]==0: return p
+		if table[p+1]==key.len and data.eq_at(table[p],key): return p
+		j+=1
+		if j==count: j=0
+	return FORMA_SHORT
+
+fn forma_bucket_set(edit table: Slice[u32], p,off,size,value: u32) -> u32:
+	table[p]=off
+	table[p+1]=size
+	table[p+2]=value
+	return value
+
+fn forma_string_pos(data: Slice[u8], field: u32) -> u32:
+	return data.read_u32_le(field)+4
+
+fn forma_string_len(data: Slice[u8], field: u32) -> u32:
+	return data.read_u32_le(data.read_u32_le(field))
+
+fn forma_word_end(s: Slice[u8], start,end: u32) -> u32:
+	facets no_gc, fuel
+	var at=start
+	while at<end:
+		let next=forma_next(s:, at:)
+		if forma_white(as_u32(next)): break
+		at=as_u32(next>>32)
+	return at

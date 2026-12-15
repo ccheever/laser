@@ -1,0 +1,19 @@
+icon	source_start	not s.eq_at(begin,b"icon(")	false
+icon	component_end	s[end-1]!=41	s[end-1]==41
+icon	whitespace	if forma_skip(s:, start:, stop:)==stop:	if false:
+icon	quote	if s[i]==34:	if s[i]==39:
+icon	svg_dot	or forma_equal(a: piece,b: b".")	or false
+icon	svg_parent	or forma_equal(a: piece,b: b"..")	or false
+icon	windows	if c==92 or c==58:	if c==92:
+icon	symbol	slot==0 and c==46	slot==0 and c==47
+icon	material	slot==1 and c==95	slot==1 and c==94
+icon	duplicate_source	if fields[2*slot]!=0:	if false:
+icon	requires_source	fields[0]==0 and fields[4]==0	fields[0]==0 or fields[4]==0
+icon	misplaced	text.len-start>=5	text.len-start>5
+icon	icon_alias	if result==0xfffffffe: result=i+1	if result==0xfffffffe: result=1
+icon	first_valid	work[prior-1]==0 and work[i]!=0	work[prior-1]==0 and work[i]==0
+icon	name_check	byte: 46)==name.len	byte: 46)!=name.len
+icon	duplicates	if prior!=0: work[i]=1	if prior==0: work[i]=1
+icon	reject_whens	if s.read_u32_le(row+12)!=0:	if s.read_u32_le(row+12)==0:
+icon	asset_location	pos: a,v: s.read_u32_le(row+24)	pos: a,v: s.read_u32_le(row+16)
+icon	diagnostic_at_value	if code==5: field+=8	if code==5: field+=0

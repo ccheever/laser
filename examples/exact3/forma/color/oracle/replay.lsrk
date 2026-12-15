@@ -1,0 +1,32 @@
+fn forma_color_replay(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,32768]=fixed_new()
+	var at: u32=0
+	while at<data.len:
+		let op=data.read_u32_le(at)
+		let len=data.read_u32_le(at+4)
+		let s=data.tail(at+8).take(len)
+		at+=8+len
+		let size=data.read_u32_le(at)
+		let x=data.tail(at+4).take(size)
+		at+=4+size
+		let want=data.read_u32_le(at)
+		at+=4
+		var work: FixedArray[u32,2048]=fixed_new()
+		var tmp: FixedArray[u8,4096]=fixed_new()
+		let actual=forma_icons(op:,s:,edit work: work.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())
+		if actual!=want: return false
+		for i in 0..<want:
+			if data[at+i]!=dst[i]: return false
+		at+=want
+	return true
+
+@export_abi
+pub fn test_forma_icon_loans() -> bool:
+	var work: FixedArray[u32,3]=fixed_new()
+	var tmp: FixedArray[u8,8]=fixed_new()
+	var dst: FixedArray[u8,4]=fixed_new()
+	let packet=b"\x00\x00\x00\x00\x00\x00\x00\x00"
+	if forma_icons(op: 3, s: packet, edit work: work.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	if forma_icons(op: 0, s: b"icon(sf \"a\")", edit work: work.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=FORMA_SHORT: return false
+	return true
