@@ -53,4 +53,5 @@ node oracle/wasm.mjs | tee "$S/wasm.log"
 (cd "$R"; cargo test --offline --locked --no-fail-fast -p exact-game-audio -p exact-game-music) > "$S/reference.log" 2>&1 || { tail -60 "$S/reference.log"; exit 1; }
 bash oracle/adapter/run.sh
 bash oracle/harvest.sh
+bash oracle/profile.sh
 python3 oracle/check.py
