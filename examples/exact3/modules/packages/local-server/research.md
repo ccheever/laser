@@ -105,8 +105,8 @@ in the repeated five-fault sample. That first scan used up to five faults per fi
 See baseline.json for raw samples.
 
 Eight alternating pairs of 800,000 Host checks accepted 500,000 inputs
-in every arm. Median times per call were 214.81 ns for Rust and 86.18 ns
-for K including its binding. Peak RSS in KiB was 1,872 to 1,888 for Rust and
+in every arm. Median times per call were 158.57 ns for Rust and 94.01 ns
+for K including its binding. Peak RSS in KiB was 1,872 for Rust and
 1,888 for K. K was faster in seven of eight pairs. Process startup contributes
 to RSS. These samples on a loaded machine do not measure server throughput,
 stack usage of workers or listener setup.
