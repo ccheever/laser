@@ -30,9 +30,9 @@ replay. checks/evidence.json retains unfiltered Cargo failure output.
   This includes 109 archive cases, 140 waits cases, 21 carriers
   cases and 602 cases across the three lead groups.
 
-### Update 4 measurements pending replacement on update 5
+### Lead checks and benchmarks
 
-* For checks, native64 and wasm32 each had 247 Lean approvals and 252 residual sites.
+* For checks, native64 and wasm32 each had 248 Lean approvals and 251 residual sites.
   All 283 tests passed on native O3, ASan/UBSan, Pilot and wasm32 via Node.
   There were 273 regenerated Rust vectors and ten private checks.
 * All three request entry points matched one million generated inputs
@@ -41,7 +41,7 @@ replay. checks/evidence.json retains unfiltered Cargo failure output.
   The separate kmutate sample refused 19 of 20. The equivalent
   survivor is accounted for in checks/mutation-survivors.tsv.
 * The 11 paired samples for owned failure messages gave a median
-  paired overhead of 58.1% for K. Each process peaked at 1.5 MiB RSS.
+  paired overhead of 58.6% for K. Each process peaked at 1.5 MiB RSS.
   See checks/bench.json for raw samples.
 * The source suite regenerated 245 stock vectors and ran 250 cases
   per arm, including wasm32. Lean approved 195 sites and retained
@@ -52,7 +52,7 @@ replay. checks/evidence.json retains unfiltered Cargo failure output.
   including 484,911 with names. The separate source mutation sample caught
   37 of 38 changes. The remaining case is documented in
   sources/mutation-survivors.tsv.
-* The range workload gave medians of 40.03 ms for Rust and 87.70 ms
+* The range workload gave medians of 47.75 ms for Rust and 107.32 ms
   for K. Each peaked at 1.5 MiB. See sources/bench.json.
 * Editing matched 63 stock vectors, including 14 real file traces.
   All 69 cases passed on the four targets. The suite caught 35 seeds
@@ -61,20 +61,18 @@ replay. checks/evidence.json retains unfiltered Cargo failure output.
   mutations, 34 were rejected directly, one loop stopped making
   progress and one equivalent return was ignored. The loop's native
   workers were terminated. See editing/mutation-survivors.tsv. The median for 50,000
-  changed_lines calls was 67.20 ms in Rust and 102.75 ms in K. Both
+  changed_lines calls was 22.99 ms in Rust and 41.42 ms in K. Both
   peaked at 1.5 MiB. See editing/bench.json.
 * The last repository gate passed 22 cap tests, issue formatting
   and 2,028 references with zero errors or unchecked items.
 
 ## Open integration gate
 
-The Cargo comparison exits 1. With the K overlay and with stock Rust,
-the original exact-session tally included 433 passes, 11 failures and
-73 ignored. This included a passing origin_session child. The separate
-archive control confirmed 432 passes, 11 failures and 73 ignored. The dependent
-exact-session-verify had 114 passes, six failures and 16 ignored.
-The failure names match on both paths. A filtered child failure
-captured in the output of one failed parent is reported separately.
+The Cargo comparison exits 1. Stock Rust and the K overlay each
+reported 432 passes, 11 failures and 73 ignored for exact-session.
+The dependent exact-session-verify had 114 passes, six failures and
+16 ignored. The failure names match on both paths. The passing and
+failing filtered child summaries are recorded separately.
 All 31 edit and six archive tests, four test_faults tests and pinned_sources passed on
 both paths. The shared library serves checks, archive, sources and editing.
 A pinned playwright-core 1.65.2 cache cleared the five web failures

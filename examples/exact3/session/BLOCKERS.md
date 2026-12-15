@@ -218,7 +218,8 @@ RuntimeError: cargo run --offline --locked --quiet -p exact-session --example se
 checks no new group evidence
 ```
 
-The retry uses the same joined archive and the same complete group
-command after removing the failed Cargo build. The lead now runs
+The same complete group command succeeded through linking after
+removing the failed Cargo build. It used the same joined archive.
+The comparison still failed on the stock cases above. The lead now runs
 the mutation cases before the Cargo comparisons to avoid overlapping
 their workers.

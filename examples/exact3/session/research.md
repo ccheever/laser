@@ -130,9 +130,9 @@ includes the commands, full failure lists and differences. See
 
 The [paired baseline](checks/bench.json) alternates two implementations
 of eight owned failure messages. Each measured sample covers 160,000
-replies. After two warmups, eleven triples had medians of 11.47 ms
-for Rust, 18.10 ms for K and 11.57 ms for the Rust control. The median
-of paired percentage differences was +58.1% for K. Each standalone
+replies. After two warmups, eleven triples had medians of 12.88 ms
+for Rust, 20.41 ms for K and 12.77 ms for the Rust control. The median
+of paired percentage differences was +58.6% for K. Each standalone
 process peaked at 1,572,864 bytes RSS. This includes the FFI call,
 name validation and message projection. It excludes general session
 startup. The noisy Rust control and high machine load make this a
@@ -177,8 +177,8 @@ now reject all three. No session code executes in the two style tests.
 
 The [range benchmark](sources/bench.json) exercises 100,000 lookups
 across 32 lines of UTF-8 with CRLF, consecutive newlines and non-ASCII
-text. Eleven triples gave median Rust, K and control times of 40.03,
-87.70 and 43.98 ms. Peak RSS was 1.5 MiB on either side. K checks the
+text. Eleven triples gave median Rust, K and control times of 47.75,
+107.32 and 45.85 ms. Peak RSS was 1.5 MiB on either side. K checks the
 UTF-8 loan on every call. Rust already holds a validated string.
 
 The source adapter is compiled next to stock Rust in a disposable
@@ -273,7 +273,11 @@ JSON string, so the renderer now splits on LF alone. The generated run
 compares cuts, line starts, removals, candidates and diffs on one million
 inputs. An independent sample rejected all 12 staging mutations and
 all 12 range mutations. The timing report includes allocator cost for
-the Rust Vec of lines on both arms.
+the Rust Vec of lines on both arms. For 50,000 calls the medians were
+22.99 ms in Rust, 41.42 ms in K and 23.19 ms in the Rust control.
+Both processes peaked at 1.5 MiB. All three benchmarks took place under
+heavy shared load. In particular, the absolute timings changed widely
+between compiler runs. The samples do not isolate compiler effects.
 
 ## Component call index
 
@@ -292,7 +296,7 @@ had no installed module. The waits group identified the pinned Bun
 cache entry. The root check verifies its name and version and links
 it in the private control. The same link remains present for the
 adapted tests. No package was installed. Five web fixtures now pass
-on both paths. At 74a884c05 the joined adapter covers the 31 edit tests,
+on both paths. At 0b618a2e6 the joined adapter covers the 31 edit tests,
 six archive tests, four fault tests and pinned source test. The tests
 run unfiltered with the two packages. The comparison excludes the filtered
 origin_session and named-host subprocess totals. Both runs
