@@ -15,10 +15,10 @@ including failures that changed the test strategy.
 
 | Highest rung | Sources | Tests and fixtures | Files | Rust lines |
 |---|---:|---:|---:|---:|
-| 0 | 0 | 17 | 17 | 6,536 |
+| 0 | 0 | 13 | 13 | 3,841 |
 | 1 | 0 | 0 | 0 | 0 |
-| 2 | 10 | 0 | 10 | 3,862 |
-| 3 | 43 | 58 | 101 | 31,018 |
+| 2 | 5 | 0 | 5 | 1,829 |
+| 3 | 48 | 62 | 110 | 35,746 |
 | 4 | 0 | 0 | 0 | 0 |
 | Total | 53 | 75 | 128 | 41,416 |
 
@@ -462,3 +462,10 @@ executable units. All original fragments still match their sites.
 The replay checks rejected 2,479. The other 95 have per-site
 equivalence notes. The frozen types and prelude have no executable
 mutation sites.
+
+## Pass integration
+
+The pass root check rejected 245 early returns through the unchanged
+test programs. The suite included 23 direct pass cases, 15 attachment
+cases and eight round3 cases. Both signed-depth unit tests passed.
+The two Draw calls first appear in the following frame integration.

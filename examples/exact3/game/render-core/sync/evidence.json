@@ -295,7 +295,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "5dfccf5f71f5538ffe7dd910e2b052c0bc1a537f5016a797307a47f3bd453557",
+      "archive_sha256": "512d3926343ec845eb658923b78f33ebc36a8e21ffceedc546f8009600444695",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -323,9 +323,9 @@
           "seeded_eager_pose_notification_is_refused_on_remove_and_key_replacement"
         ],
         "notification_cost": [
-          "key_ordered_movers_receive_no_notifications",
           "seeded_owner_subscription_is_refused",
           "seeded_unchanged_order_lookup_is_refused",
+          "key_ordered_movers_receive_no_notifications",
           "x_only_moves_do_no_record_lookup_or_order_upload",
           "y_moves_reorder_only_subscribed_records"
         ],
@@ -353,8 +353,8 @@
           "seeded_breaks_overlays_and_retained_upload_tails_are_refused"
         ],
         "told_pose": [
-          "equal_break_does_no_ordinary_sync_or_order_work",
           "first_subscribed_record_reads_its_pose",
+          "equal_break_does_no_ordinary_sync_or_order_work",
           "repeated_first_pose_reaches_each_subscriber",
           "seeded_equal_break_notifies_every_subscriber_is_refused",
           "seeded_equal_break_orders_unmoved_subscribers_is_refused",

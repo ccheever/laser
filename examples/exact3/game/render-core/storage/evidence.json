@@ -62,7 +62,7 @@
       "log": "log11"
     },
     {
-      "command": "node $CARGO_TARGET_DIR/render.8EbbKfxq/examples/exact3/game/render-core/storage/oracle/wasm.js",
+      "command": "node $CARGO_TARGET_DIR/render.yPOAJnP2/examples/exact3/game/render-core/storage/oracle/wasm.js",
       "exit": 0,
       "log": "log12"
     },

@@ -300,7 +300,7 @@
       }
     },
     "3": {
-      "archive_sha256": "5dfccf5f71f5538ffe7dd910e2b052c0bc1a537f5016a797307a47f3bd453557",
+      "archive_sha256": "512d3926343ec845eb658923b78f33ebc36a8e21ffceedc546f8009600444695",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -338,8 +338,8 @@
           "another_crates_definition_is_valid_text",
           "every_literal_in_the_track_text_is_typed",
           "seeded_a_definition_outside_the_shared_language_is_refused",
-          "seeded_track_text_in_the_prelude_is_refused",
           "seeded_an_untyped_constant_expression_is_refused",
+          "seeded_track_text_in_the_prelude_is_refused",
           "the_track_text_is_valid_after_the_prelude"
         ],
         "baked_probe": 1
