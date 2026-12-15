@@ -3,6 +3,13 @@ import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 root = Path.cwd()
+# Direct rustc links must contain machine code even with Apple's system linker.
+os.environ["CARGO_PROFILE_RELEASE_LTO"]="false"
+if sys.platform=="darwin" and not os.getenv("SDKROOT"):
+    sdk=Path(subprocess.check_output(["xcrun","--sdk","macosx","--show-sdk-path"],text=True).strip())
+    # Prefer the compatible 26.x SDK when Xcode also provides a 27.x SDK.
+    versions=sorted(sdk.parent.glob("MacOSX26.*.sdk"))
+    os.environ["SDKROOT"]=str(versions[-1] if versions else sdk)
 # A clean checkout may only have the shared compiler and reference pins.
 if not os.environ.get("CARGO_TARGET_DIR"):
     os.environ["CARGO_TARGET_DIR"]=tempfile.mkdtemp(prefix="cp_paint_target_")
@@ -24,7 +31,7 @@ rust = Path(os.environ.get("RUST_TREE",os.environ.get("EXACT3_BASE","."))).resol
 report = dict(host=platform.platform(), rust_pin=os.getenv("EXACT3_PIN") or (commit(rust) if mode!="replay" else None),
               laser_pin=os.getenv("K_PIN") or os.getenv("LASER_PIN") or (pin.read_text().strip() if pin.exists() else commit(Path(laser).resolve().parent)),
               laser_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
-              rustc=subprocess.check_output(["rustc","--version"],text=True).strip(),
+              release_lto=os.environ["CARGO_PROFILE_RELEASE_LTO"], rustc=subprocess.check_output(["rustc","--version"],text=True).strip(),
               rungs={"1":[],"2":[],"3":[]})
 
 def run(rung,*cmd,cwd=work,refuse=False,**info):
@@ -248,7 +255,16 @@ def linked(source):
 def check(focus=focus):
     if mode not in ("all","linked","integrate","replay","bench","probe","differential"):
         raise ValueError(mode)
-    base=Path("vendor/base/004/text.lsrk").read_text()
+    snapshots=Path(os.environ.get("PAINT_SNAPSHOTS","../../../base/snapshot"))
+    for file in sorted(Path("vendor/base").rglob("*")):
+        if not file.is_file(): continue
+        rel=Path(*file.parts[3:])
+        candidates=sorted(s for s in snapshots.iterdir() if s.name.isdigit())
+        matches=[s.name for s in candidates if (s/rel).is_file() and (s/rel).read_bytes()==file.read_bytes()]
+        print(file,"matches",matches,flush=True)
+        if not matches or matches[-1]!=candidates[-1].name: raise ValueError(f"stale base file {file}")
+        report.setdefault("base",{})[str(file)]=matches
+    base=Path("vendor/base/006/text.lsrk").read_text()
     # The same whole provider functions are selected by the lead join.
     provider=base[:base.index("// Case data")]+base[base.index("pub fn base_whitespace("):]
     schema=Path(os.getenv("PAINT_TYPES","../types.lsrk")).read_text()
