@@ -56,4 +56,4 @@ for mode in ['fit','rust','k','structure']:
         assert not p.returncode and 'bytes matched' in p.stdout,(mode,p.stderr)
         results[mode]=p.stdout.strip()
 (work/'limits.json').write_text(json.dumps(results))
-print(json.dumps(codes))
+(work/"binding_refusals.json").write_text(json.dumps(codes))

@@ -262,7 +262,8 @@ def integrated(original):
     entry='\n'.join((adapter/(name+'.lsrk')).read_text() for name in ['encode','decode','catalog'])
     build('image',source(entry,['plan_table_name','plan_codec_table_digest']),'native64')
     run(3,'python3',adapter/'overlay.py')
-    bypass=json.loads(run(3,'python3',adapter/'bypass.py'))
+    run(3,'python3',adapter/'bypass.py')
+    bypass=json.loads((work/'binding_refusals.json').read_text())
     assert len(bypass)==7 and all(bypass.values())
     evidence['row_limits']=json.loads((work/'limits.json').read_text())
     flags=f'--extern plan_codec_k={work}/libplan_codec_k.rlib -L dependency={work}'
