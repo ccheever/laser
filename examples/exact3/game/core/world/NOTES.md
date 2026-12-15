@@ -577,3 +577,16 @@ Every lead adapter source matched as well. The updated receipt names
 the eight integrated paths. The two order controls count separately
 in its 121 tests and per-suite breakdown. The public resource and
 capability traces reproduced the unmodified Rust calls.
+
+[observed] The Count watch on Step number 100 selected index 116
+and reported the values 128, 465364992, 2006773888 and 2545809408.
+The dense and ordinary Rust traversals reported all three transitions.
+The omitted-watch fault produced zero entries. The panic at tick
+three preserved hash 18259018510607673203 in the open checkpoint.
+The smaller 12-row layout held hash 16391321307849929855.
+The four Rust controls passed. K matched both layouts on native and
+Wasm. The two 12-row controls passed the three arms. Fourteen
+mutations built and failed a comparison. The first row in this game
+has zero Count and Step. The checkpoint comparison alone cannot
+show where its write occurred, so the control watches that first
+write as well as checking refusal of subsequent ticks and reads.

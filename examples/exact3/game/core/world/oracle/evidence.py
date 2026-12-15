@@ -207,6 +207,13 @@ assert order_tests and order_tests[1] == order_tests[2] == '36'
 order_edits = [line.split()[1] for line in Path('order/mutations.log').read_text().splitlines()
                if line.startswith('rejected ')]
 assert len(set(order_edits)) == len(order_edits) == 18
+assert '4 passed; 0 failed' in Path('interrupt/rust.log').read_text()
+assert '2/2 passed' in Path('interrupt/tests.log').read_text()
+for log in ('native-replay', 'wasm'):
+    assert 'matched watches, skipped events and poison in two layouts' in Path(f'interrupt/{log}.log').read_text()
+interrupt_edits = [line.split()[1] for line in Path('interrupt/mutations.log').read_text().splitlines()
+                   if line.startswith('rejected ')]
+assert len(set(interrupt_edits)) == len(interrupt_edits) == 14
 dense = json.loads(Path('dense/counts.json').read_text())
 dense_tests = re.search(r'(\d+)/(\d+) passed', Path('dense/dense-tests.log').read_text())
 assert dense_tests and dense_tests[1] == dense_tests[2] == '16'
@@ -267,13 +274,14 @@ mutations += [f'map_{name}' for name in map_edits]
 mutations += [f'guard_{name}' for name in guard_edits]
 mutations += [f'cow_{name}' for name in cow_edits]
 mutations += [f'order_{name}' for name in order_edits]
+mutations += [f'interrupt_{name}' for name in interrupt_edits]
 mutations += [f'dense_{name}' for name in dense_edits]
 tests = re.search(r'(\d+)/(\d+) passed', Path('tests.log').read_text())
 assert tests and tests[1] == tests[2]
 # Include the separate order controls. Keep the per-log counts in the
 # receipt so adding a suite cannot silently change the meaning of the sum.
 native_tests = {}
-for path in ('tests', 'res-tests', 'lend-tests', 'dense/dense-tests', 'order/tests',
+for path in ('tests', 'res-tests', 'lend-tests', 'dense/dense-tests', 'interrupt/tests', 'order/tests',
              'order/control', 'fallback/fallback-tests', 'fallback/cost-tests', 'cow/tests', 'entities/tests', 'entities/wide', 'transform/tests', 'transform_guard/tests', 'drift/tests', 'guards/tests', 'maps/map-tests', 'owned/tests',
              'callbacks/tests', 'capabilities/tests', 'difference/tests', 'proof-tests', 'hash-tests', 'restore-tests', 'columns-tests',
              'writes-tests', 'directory-tests'):
@@ -329,6 +337,8 @@ evidence = {
               'order': order, 'order_vectors_sha256': digest('order/trace.bin'),
               'dense': dense, 'dense_sha256': digest('dense/dense.txt'),
               'dense_mutations_wasm': len(dense_edits),
+              'dense_interrupt': {'layouts': [12, 1600], 'three_arm': [12], 'watch_sha256': digest('interrupt/watch.txt'),
+                                  'panic_sha256': digest('interrupt/panic.txt'), 'mutations_wasm': len(interrupt_edits)},
               'scratch_events': loan_events, 'scratch_vectors_sha256': digest('loans.bin'),
               'scratch_rust': {'passed': 10, 'ignored': 1},
               'scratch_traces': loans, 'staging_events': sum(sum(row.values()) for row in traces.values()),
@@ -341,7 +351,7 @@ evidence = {
               'native_tests': sum(native_tests.values()), 'native_tests_by_suite': native_tests,
               'mutations_rejected': len(mutations),
               'mutations_survived': 0, 'rejected': mutations,
-              'commands': ['bash oracle/record.sh $out', 'bash oracle/dense/check.sh $out',
+              'commands': ['bash oracle/record.sh $out', 'bash oracle/dense/check.sh $out', 'bash oracle/interrupt/check.sh $out',
                            'bash oracle/callbacks/record.sh $out', 'python3 oracle/callbacks/vectors.py',
                            'laser test callback_tests.lsrk --target=native64',
                            'laser build callbacks.lsrk --lean --release --target=wasm32 -o callbacks.wasm',

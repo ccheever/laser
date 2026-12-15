@@ -27,7 +27,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 7,649 lines of oracle code include the Rust observers, K replay driver,
+Its 7,962 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -164,6 +164,20 @@ The [recorder](oracle/dense/record.rs) links the unmodified example
 and compares ordinary and dense hashes after every step. Native and
 Wasm run all layouts. Pilot and the two other laser test arms use
 the smaller layouts. The receipt gives the counts separately.
+
+## Dense watches and failed ticks
+
+Hold one GcTwinWrite across calls to gc_twin_advance. Its index names
+the watched Count row and GS_NONE disables recording. A successful
+tick resets seen and records the before and after values for the
+matching slot. A nonzero panic_at stops the first loop after the
+first write on that tick. A poisoned instance refuses both another
+advance and gc_twin_read. The [checkpoint test](oracle/interrupt/replay.lsrk)
+copies the allocator and the whole backing loan before the failed
+tick and opens the copy with a fresh watch. The ordinary digest
+entry has neither a watch nor a panic tick. The fixtures compare
+numeric Count fields, the rejection and the hash. Unwinding, the
+rendered diagnostic and source locations stay in the Rust oracle.
 
 ## Copy-on-write column
 
@@ -485,6 +499,6 @@ suite passed 887 cases with 19 ignored. Drift passed 16. The replaced
 adapter also matched six resource and four capability probes.
 
 The later wide map, retained differences, Drift checkpoint, direct
-and guarded Transform edits and dense pose fixtures have separate
+and guarded Transform edits, dense pose and panic fixtures have separate
 focused results. Their new scopes stay out of coverage.csv until
 another complete group run confirms them.

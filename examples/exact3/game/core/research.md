@@ -710,3 +710,12 @@ rung 2 to 3, giving 46 at rung 2 and 103 at rung 3. Five groups
 retain 378c10b8 receipts. Twelve now use 2f0700f0. The independent
 Pages adapter failed on duplicate text exports in Core and Store.
 See [the exact symbols](LEAD-NOTES.md#pages-linker-failure-on-2f0700f0).
+
+[observed] The 173-source join at 2f09adfe2 built for native64 and
+wasm32 with 5,980 of 10,876 sites approved and 4,896 residual on
+each. The separate [watch and panic control](world/oracle/interrupt/replay.lsrk)
+compared the Count change stream and pre-panic and reopened hashes
+in two layouts. Native and Wasm matched both and detected the
+missing-event seed. The 12-row case passed both three-arm tests.
+Wasm rejected all 14 compiled mutations. K has a poison state and
+separate retained backing. Rust owns unwinding and formats the reason.

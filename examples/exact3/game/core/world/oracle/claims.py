@@ -39,6 +39,13 @@ if proof['2'].get('guarded_transforms') == 293:
 if proof['2'].get('fallback_rows') == 16380:
     changes['tests/dense.rs'] = ('oracle/fallback/replay.lsrk oracle/fallback/cost.lsrk',
         'Summing order and first divergence, four ticks of WorldPose reads and three copy and propagation cost cases. Readers, watch, checkpoint and poison remain Rust.')
+if 'dense_interrupt' in proof['2']:
+    paths, notes = changes['tests/dense.rs']
+    changes['tests/dense.rs'] = (paths + ' oracle/interrupt/replay.lsrk',
+        notes.replace('Readers, watch, checkpoint and poison remain Rust.',
+                      'Count watches, refusal after panic and opening the prior checkpoint. Readers and repeated save and restore remain Rust.'))
+    changes['tests/dense/twins.rs'] = ('oracle/interrupt/replay.lsrk',
+        'Dense setup, ticks, replaced slots, uncached hash fold and panic after a write. Rust owns ordinary traversal, present and unwinding.')
 if proof['2'].get('drift_bodies') == 1800:
     paths, notes = changes['tests/miri.rs']
     changes['tests/miri.rs'] = (paths + ' body_pages.lsrk oracle/drift/move.lsrk oracle/drift/replay.lsrk',
