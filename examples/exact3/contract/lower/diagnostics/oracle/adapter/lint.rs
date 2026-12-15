@@ -122,19 +122,26 @@ fn project<'a>(
                 flags |= u32::from(dataset::paint_part(&a.name)) << 3;
                 flags |= u32::from(dataset::word(&a.name).is_some()) << 4;
                 flags |= u32::from(err.is_some()) << 5;
-                flags |= u32::from(
-                    matches!(&checked.value,Expr::Str(name,_) if inherited.iter().any(|(n,k)|n==name && theme::unsaid_kind(*k,&checked))),
-                ) << 6;
                 flags |= u32::from(matches!(raw.value, Expr::Number(..) | Expr::Str(..))) << 7;
                 let id = t.open(20, &a.name, a.span, flags, target(&checked.name, &a.value));
                 t.attrs[id] = Some(a);
                 t.expr(&a.value);
+                t.leaf(65, &checked.name, a.span, 0, 0);
+                for (n, k) in inherited {
+                    t.leaf(
+                        66,
+                        n,
+                        a.span,
+                        u32::from(theme::unsaid_kind(*k, &checked)),
+                        0,
+                    );
+                }
                 let mut leaves = vec![];
                 theme::literal_leaves(&a.value, &mut leaves);
                 for (s, span) in leaves {
                     let token = theme::words(&s).any(exact_kernel_style::style::theme::names);
                     let k = target(&checked.name, &Expr::Str(s.clone(), span));
-                    t.leaf(31, &s, span, u32::from(token && s.contains('(')), k);
+                    t.leaf(31, &s, span, u32::from(token), k);
                 }
                 t.close();
             }
@@ -174,6 +181,39 @@ fn syntax(t: &Tree, i: usize) -> Expr {
         t.spans[i],
     )
 }
+fn resume(code: usize, response: u32) -> usize {
+    let mut t = Tree::new();
+    t.rows[0][10] = word(code);
+    t.rows[0][11] = response;
+    read(&call(27, &t.pack()))
+}
+fn shown(message: &str, params: &[crate::params::ParamToken]) -> String {
+    let mut data = vec![];
+    for p in params {
+        data.extend(word(p.token.len()).to_le_bytes());
+        data.extend(word(p.full.len()).to_le_bytes());
+        data.extend(p.token.as_bytes());
+        data.extend(p.full.as_bytes());
+    }
+    let mut slots = vec![0; 5 * (2 * params.len() + 1)];
+    let mut lengths = vec![0; params.len()];
+    let mut bytes = vec![0; message.len().max(64)];
+    loop {
+        let n = cd_ffi::cl_params_shown(
+            message.as_bytes(),
+            &data,
+            &mut slots,
+            &mut lengths,
+            &mut bytes,
+        )
+        .unwrap();
+        if n != u32::MAX {
+            bytes.truncate(n as usize);
+            return String::from_utf8(bytes).unwrap();
+        }
+        bytes.resize(bytes.len().checked_mul(2).unwrap(), 0);
+    }
+}
 fn run(op: u32, file: &File, views: Option<&Views>) -> Vec<LowerError> {
     let mut cx = Cx::default();
     if let Some(v) = views {
@@ -183,15 +223,11 @@ fn run(op: u32, file: &File, views: Option<&Views>) -> Vec<LowerError> {
     let (_theme, inherited) = theme::lint_scope(&mut cx, file);
     let mut t = Tree::new();
     for u in &file.uses {
+        t.open(61, &u.path, Span::default(), 0, 0);
         for n in &u.names {
-            t.leaf(
-                if u.path.starts_with('@') { 61 } else { 64 },
-                n.local(),
-                Span::default(),
-                0,
-                0,
-            );
+            t.leaf(64, n.local(), Span::default(), 0, 0);
         }
+        t.close();
     }
     let coerced: Vec<_> = file
         .components
@@ -229,7 +265,7 @@ fn run(op: u32, file: &File, views: Option<&Views>) -> Vec<LowerError> {
     let mut errors = vec![];
     let mut filter = Tree::new();
     let mut arms: Vec<Expr> = vec![];
-    let mut failed = None;
+
     for req in requests.chunks_exact(12) {
         let (code, i, j) = (read(req), read(&req[4..]), read(&req[8..]));
         let span = t.spans[i];
@@ -262,24 +298,28 @@ fn run(op: u32, file: &File, views: Option<&Views>) -> Vec<LowerError> {
                     value: arms.pop().unwrap(),
                     ..state(attr()).0
                 };
-                let token = if code == 8 {
-                    crate::type_tokens::tokens_named(
+                let mut next = code;
+                if code == 8 {
+                    let reply = crate::type_tokens::tokens_named(
                         &cx,
                         &a,
                         exact_forma::Kind::Type,
                         &[],
                         &Default::default(),
                         false,
-                    )
-                } else {
-                    Ok(None)
-                };
-                match token {
-                    Err(e) => errors.push(e),
-                    Ok(Some(_)) => {}
-                    Ok(None) => {
-                        errors.extend(crate::shorthands::component(&a.value, &a.name, 0).err())
-                    }
+                    );
+                    let status = match reply {
+                        Err(e) => {
+                            errors.push(e);
+                            2
+                        }
+                        Ok(Some(_)) => 1,
+                        Ok(None) => 0,
+                    };
+                    next = resume(code, status);
+                }
+                if next == 7 {
+                    errors.extend(crate::shorthands::component(&a.value, &a.name, 0).err())
                 }
             }
             9 => errors.extend(state(attr()).1),
@@ -291,21 +331,16 @@ fn run(op: u32, file: &File, views: Option<&Views>) -> Vec<LowerError> {
                 filter.leaf(70, "", span, 0, 0);
             }
             12 => errors.extend(crate::anatomy::platform(file)),
-            15..=17 => {
-                if code == 15 {
-                    failed = None;
-                }
-                if failed.is_some() {
-                    continue;
-                }
-                let a = checked();
-                let index = code - 15;
-                let id = [StyleId::FlexGrow, StyleId::FlexShrink, StyleId::FlexBasis][index];
-                let reply = values::flex_component(&a.value, index)
-                    .and_then(|value| check(&cx, &Attr { value, ..a }, &[id]));
-                if let Err(e) = reply {
-                    failed = Some(i);
-                    errors.push(e);
+            15 => {
+                let mut next = code;
+                while next != 0 {
+                    let a = checked();
+                    let index = next - 15;
+                    let id = [StyleId::FlexGrow, StyleId::FlexShrink, StyleId::FlexBasis][index];
+                    let reply = values::flex_component(&a.value, index)
+                        .and_then(|value| check(&cx, &Attr { value, ..a }, &[id]));
+                    next = resume(next, reply.is_err().into());
+                    errors.extend(reply.err());
                 }
             }
             20 => arms.push(syntax(&t, i)),
@@ -338,7 +373,7 @@ fn run(op: u32, file: &File, views: Option<&Views>) -> Vec<LowerError> {
             let e = &errors[read(id)];
             LowerError {
                 id: e.id,
-                message: crate::params::shown(&e.message, &params),
+                message: shown(&e.message, &params),
                 span: e.span,
             }
         })

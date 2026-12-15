@@ -33,7 +33,14 @@ def install(src, test=False):
     path=src/'warnings.rs'
     orig=path.read_text()
     if not test:
+        lower=layout.parents[2]
+        runpy.run_path(str(lower/'tags/oracle/adapter/install.py'))['install'](src)
+        for file in [src/'tags.rs',src/'roles.rs',src/'spelling.rs',*(src/'tags').glob('*.rs')]:
+            text=file.read_text()
+            if 'cl_ffi::' in text:file.write_text(text.replace('cl_ffi::','cd_ffi::'))
         front=orig[:orig.index('/// What V11')]
+        cap=re.search(r'const CL_MAX_WARNINGS: u32=(\d+)',(here.parents[1]/'clock.lsrk').read_text())[1]
+        front=re.sub(r'pub const MAX_WARNINGS: usize = \d+;',f'pub const MAX_WARNINGS: usize = {cap};',front)
         boxes=re.search(r'fn cl_wl_box.*?b"([^"]+)"',(layout.parents[1]/'access.lsrk').read_text(),re.S)[1]
         front+='const BOXES:&[&str]=&'+json.dumps(boxes.split('|'))+';\n'
         path.write_text(front+(here/'warnings.rs').read_text()+orig[orig.index('#[cfg(test)]'):])
@@ -47,7 +54,8 @@ def install(src, test=False):
     with path.open('a') as f:f.write('\n#[allow(dead_code)] mod schedule;\n')
     shutil.copyfile(here/'warn_rows.rs' ,src/'warnings/warn_rows.rs')
     with (src/'warnings.rs').open('a') as f:f.write('\n#[allow(unused_imports,dead_code)] mod warn_rows;\n')
-    shutil.copyfile(here/'rows.rs',src/'diagnostics_rows.rs')
+    rows=(here/'rows.rs').read_text()
+    (src/'diagnostics_rows.rs').write_text(rows if test else rows.split('#[test]')[0])
     with (src/'lib.rs').open('a') as f:
         f.write('\n#[allow(dead_code,unused_imports)] mod diagnostics_rows;\n')
         if test:f.write('#[allow(dead_code)] mod cd_lint;\n')

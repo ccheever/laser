@@ -239,3 +239,30 @@ impl<'a> Tree<'a> {
         i
     }
 }
+
+#[test]
+fn abi_guard() {
+    let path = std::env::var("CD_INPUT").unwrap();
+    let op = std::env::var("CD_PROBE").unwrap().parse::<u32>().unwrap();
+    let hex = |s: &str| {
+        s.as_bytes()
+            .chunks_exact(2)
+            .map(|p| u8::from_str_radix(std::str::from_utf8(p).unwrap(), 16).unwrap())
+            .collect::<Vec<_>>()
+    };
+    for line in std::fs::read_to_string(path).unwrap().lines() {
+        let mut fields = line.split('\t');
+        let id = fields.next().unwrap().parse::<u32>().unwrap();
+        let data = fields.next().unwrap();
+        let expected = fields.next().unwrap();
+        if id == op && expected != "-" {
+            assert_eq!(
+                call(op, &hex(data)),
+                hex(expected),
+                "bypass detected for operation {op}"
+            );
+            return;
+        }
+    }
+    panic!("empty operation {op}")
+}

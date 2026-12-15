@@ -1,7 +1,7 @@
 use super::*;
 use std::io::Write;
 
-fn record(op: u32, input: &[u8], reply: &[u8]) {
+pub(crate) fn record(op: u32, input: &[u8], reply: &[u8]) {
     fn hex(bytes: &[u8]) -> String {
         bytes.iter().map(|b| format!("{b:02x}")).collect()
     }
@@ -223,23 +223,83 @@ fn edges() {
     }
 }
 
-fn file(src:&str)->File{
-    let f=contract_syntax::parse(src).unwrap_or_else(|e|panic!("{src:?} {e:?}"));
-    let views=Default::default();
-    assert_eq!(crate::cd_lint::lint(&f),lint(&f),"{src}");
-    assert_eq!(crate::cd_lint::lint_unused(&f),lint_unused(&f),"{src}");
-    assert_eq!(crate::cd_lint::lint_with_views(&f,&views),lint_with_views(&f,&views));
-    assert_eq!(crate::cd_lint::lint_unused_with_views(&f,Some(&views)),lint_unused_with_views(&f,Some(&views)));
+fn file(src: &str) -> File {
+    let f = contract_syntax::parse(src).unwrap_or_else(|e| panic!("{src:?} {e:?}"));
+    let views = Default::default();
+    assert_eq!(crate::cd_lint::lint(&f), lint(&f), "{src}");
+    assert_eq!(crate::cd_lint::lint_unused(&f), lint_unused(&f), "{src}");
+    assert_eq!(
+        crate::cd_lint::lint_with_views(&f, &views),
+        lint_with_views(&f, &views)
+    );
+    assert_eq!(
+        crate::cd_lint::lint_unused_with_views(&f, Some(&views)),
+        lint_unused_with_views(&f, Some(&views))
+    );
     f
 }
 #[test]
-fn lint_cases(){
-    for s in ["button \"a\" click=go", "column margin-x=8","div x=\"1\"","column a11y-merge=1","text \"x\" color=\"notacolor\"","column flex=\"none\"","column flex=\"x\"","column border=\"bad\"","column style=\"a:b\"","column font-family=\"abc\"","column padding=\"bad\"","column gesture=1","column data-id=1"]{
+fn lint_cases() {
+    for s in [
+        "button \"a\" click=go",
+        "column margin-x=8",
+        "div x=\"1\"",
+        "column a11y-merge=1",
+        "text \"x\" color=\"notacolor\"",
+        "column flex=\"none\"",
+        "column flex=\"x\"",
+        "column border=\"bad\"",
+        "column style=\"a:b\"",
+        "column font-family=\"abc\"",
+        "column padding=\"bad\"",
+        "column gesture=1",
+        "column data-id=1",
+    ] {
         file(&format!("component App:\n  view:\n    {s}\n"));
     }
-    for count in [0,1,19,20,21]{
-        file(&format!("component App:\n  view:\n    text \"root\"\ncomponent Spare:\n  view:\n{}    text \"x\" color=\"notacolor\"\n","    column zz=1\n".repeat(count)));
+    for count in [0, 1, 19, 20, 21] {
+        file(&format!(
+            "component App:\n  view:\n    text \"root\"\ncomponent Spare:\n  view:\n{}    text \"x\" color=\"notacolor\"\n",
+            "    column zz=1\n".repeat(count)
+        ));
     }
-    file("component App:\n  view:\n    Other()\ncomponent Other:\n  view:\n    text \"x\" color=\"notacolor\"\n");
-    file("component App:\n  view:\n    text \"root\"\ncomponent Spare:\n  derive choice = true ? \"bad\" : \"good\"\n  view:\n    column border=choice\n");
+    file(
+        "component App:\n  view:\n    Other()\ncomponent Other:\n  view:\n    text \"x\" color=\"notacolor\"\n",
+    );
+    file(
+        "component App:\n  view:\n    text \"root\"\ncomponent Spare:\n  derive choice = true ? \"bad\" : \"good\"\n  view:\n    column border=choice\n",
+    );
+}
+#[test]
+fn computed_rename() {
+    let a = attr("old", None, 0);
+    record(
+        2,
+        &attribute("view", &a, Some(Some("new"))),
+        &response(&attr_refusal("view", &a, Some("new"))),
+    );
+}
+#[test]
+fn arm_budget() {
+    for count in [1, 63, 64, 65] {
+        let mut s = "component App:\n  view:\n    text \"root\"\ncomponent Spare:\n".to_string();
+        for j in 0..count {
+            s += &format!("  derive a{j} = a{}\n", j + 1)
+        }
+        s += "  view:\n    column border=a0\n";
+        file(&s);
+    }
+    for body in [
+        "font=\"16px sans-serif\"",
+        "font=\"not a font\"",
+        "padding=unknown",
+        "border=\"1px solid red\"",
+        "margin=\"5px 6px\"",
+        "padding=\"calc(1px + 2px)\"",
+    ] {
+        file(&format!("component App:\n  view:\n    column {body}\n"));
+    }
+    file(
+        "component App:\n  view:\n    text \"x\"\ncomponent Spare:\n  derive choice = \"bad\"\n  view:\n    for choice in [3] key=choice:\n      column border=choice\n",
+    );
 }

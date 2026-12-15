@@ -18,7 +18,9 @@ laser=env['LASER']
 evidence=dict(compiler=env['K_PIN'],exact3=env['EXACT3_PIN'],host=platform.platform())
 commands=[]
 def run(tag, cmd, cwd=work, fail=False):
-    commands.append(' '.join(str(x).replace(laser,'laser').replace(str(work),'.').replace(str(here),'oracle') for x in cmd))
+    if '::abi_guard' in cmd:
+        if 'oracle/adapter/rows.rs abi_guard per operation with and without CD_BYPASS' not in commands:commands.append('oracle/adapter/rows.rs abi_guard per operation with and without CD_BYPASS')
+    else: commands.append(' '.join(str(x).replace(laser,'laser').replace(str(work),'.').replace(str(here),'oracle') for x in cmd))
     p=subprocess.run(cmd,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     (work/(tag+'.log')).write_text(p.stdout)
     if bool(p.returncode)!=fail:
@@ -31,6 +33,11 @@ def stage():
     ref=work/'rust'
     if ref.exists(): shutil.rmtree(ref)
     shutil.copytree(tree,ref,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    # Cargo shares the package build-script cache across staged roots.
+    # The tags adapter reads a patterns file containing the original match data.
+    crate=ref/"contract/lower"
+    shutil.copyfile(crate/"src/tags.rs",crate/"src/patterns.txt")
+    (crate/"build.rs").touch()
     return ref,ref/'contract/lower/src'
 
 cargo=['cargo','test','--offline','--locked','-p','contract-lower']
@@ -52,19 +59,53 @@ mod authored {
     }
     '''+case+'\n}\n'
     (path/'capture.rs').write_text((here/'harvest.rs').read_text()+case)
-    with (src/'lint.rs').open('a') as f:f.write('\n#[cfg(test)] mod capture;\n')
+    with (src/'lint.rs').open('a') as f:f.write('\n#[cfg(test)] pub(crate) mod capture;\n')
     w=src/'warnings'
     case=re.search(r'clock_warnings_need_room.*?parse\(\s*(".*?"),', (src/'warnings.rs').read_text(),re.S)[1]
     (w/'clock_case.rs').write_text(case)
     shutil.copyfile(here/'warning_cases.rs',w/'capture.rs')
-    with (src/'warnings.rs').open('a') as f:f.write('\n#[cfg(test)] mod capture;\n')
-    capture=work/'capture.tsv' 
+    with (src/'warnings.rs').open('a') as f:f.write('\n#[cfg(test)] pub(crate) mod capture;\n')
+    if mode in ('generated','check'):
+        shutil.copyfile(here/'generated.rs',w/'generated.rs')
+        with (src/'warnings.rs').open('a') as f:f.write('\n#[cfg(test)] mod generated;\n')
+        counts=work/'counts'
+        counts.unlink(missing_ok=True)
+        env['CD_GENERATED']=str(counts)
+        log=run('generated',cargo+['--lib','warnings::generated::generated'],ref)
+        seed,n,literal=map(int,counts.read_text().split())
+        assert n>=1000000 and 0<literal<n
+        evidence['generated']=dict(seed=seed,style=n,colour=n,literal=literal,malformed_tree=n,invalid_utf8=n)
+        print(evidence['generated'],flush=True)
+        if mode=='generated':sys.exit()
+    capture=work/'capture.tsv'
     capture.unlink(missing_ok=True)
     env['CD_CAPTURE']=str(capture)
-    env['CD_PROTOCOL']=str(capture)
+    trace=work/'protocol.tsv'
+    trace.unlink(missing_ok=True)
+    env['CD_PROTOCOL']=str(trace)
     log=run('reference',cargo+['--lib','::capture::'],ref)
     assert 'harvest_authoring ... ok' in log
-    return ''.join(sorted(set(capture.read_text().splitlines(True))))
+    for key in ('CD_CAPTURE','CD_PROTOCOL'):env.pop(key)
+    rust=set(capture.read_text().splitlines(True))
+    traces=set(trace.read_text().splitlines(True))
+    raw=''.join(sorted(l[:-1]+'-\n' if l.endswith('\t\n') else l for l in rust|traces))
+    evidence['oracle']=dict(tests=int(re.search(r'test result: ok. (\d+) passed',log)[1]),rust_answers=len(rust),additional_protocol=len(traces-rust))
+    print(evidence['oracle'],flush=True)
+    if mode=='check':
+        binary=re.search(r'Running unittests src/lib.rs \((.+)\)',log)[1]
+        args=[binary,'--exact','diagnostics_rows::abi_guard']
+        env['CD_INPUT']=str(vectors)
+        ops=sorted({int(l.split('\t')[0]) for l in raw.splitlines() if not l.endswith('\t-')})
+        assert ops==list(range(1,28)),ops
+        for op in ops:
+            env['CD_PROBE']=str(op)
+            assert '1 passed' in run('guard'+str(op),args,ref)
+            env['CD_BYPASS']=str(op)
+            assert 'bypass detected for operation '+str(op) in run('bypass'+str(op),args,ref,fail=True)
+            del env['CD_BYPASS']
+        evidence['bypass_refusals']=ops
+        for key in ('CD_INPUT','CD_PROBE'):env.pop(key)
+    return raw
 
 def digest(b):return hashlib.sha256(b).hexdigest()
 def join_group(path):
@@ -91,6 +132,7 @@ def suite(raw):
     batches=[]
     for i,line in enumerate(raw.splitlines(),1):
         op,d,want=line.split('\t')
+        if want=='-':want=''
         if not batches or len(batches[-1])>16000 or i%48==0:batches.append(bytearray())
         batches[-1].extend(struct.pack('<IIII',int(op),i,len(d)//2,len(want)//2))
         batches[-1].extend(bytes.fromhex(d+want))
@@ -102,6 +144,9 @@ vectors=here/'vectors.tsv'
 source=library()
 (work/'diagnostics.lsrk').write_text(source)
 build=[laser,'build','diagnostics.lsrk','--lean','--release','--emit-abi','abi','--static-lib','libdiagnostics.a']
+if mode=='faults':
+    import faults
+    faults.refuse(work,laser,source,vectors.read_text(),suite);sys.exit()
 if mode=='probe':
     import probe
     probe.replay(work,here,source,vectors.read_text(),literal,lambda cmd,tag:run(tag,cmd));sys.exit()
@@ -116,7 +161,7 @@ if mode=='bench':
     bench.benchmark(work,run,stage);sys.exit()
 if mode=='integration':
     integrate.integration(work,run,stage);sys.exit()
-if mode in ('record','check'):
+if mode in ('record','check','generated'):
     raw=harvest()
     if mode=='record':
         vectors.write_text(raw)
@@ -138,12 +183,11 @@ wa,wt=map(int,re.search(r'LEAN (\d+)/(\d+)',run('wasm',wasm)).groups())
 print(run('node',['node',here/'wasm.js',str(total)]))
 evidence['rung1'].update(wasm_approved=wa,wasm_residual=wt-wa)
 if mode=='k':sys.exit()
-mutated=source.replace('a handler is named','a handlex is named')
-assert mutated!=source
-(work/'mutant.lsrk').write_text(mutated+'\n'+tests)
-fault=run('mutation',[laser,'test','mutant.lsrk'],fail=True)
-assert 'test_cl_diagnostics_' in fault
+import faults
+commands.append('laser test faults.lsrk --pilot-fuel 200000000')
+refused=faults.refuse(work,laser,source,raw,suite)
+evidence['rung3']=integrate.integration(work,run,stage)
 evidence.update(rust=run('rustc',['rustc','--version']).strip(),compiler_sha256=digest(Path(laser).read_bytes()),
     source=digest(source.encode()),types=digest((work/'types.lsrk').read_bytes()),vectors=digest(raw.encode()),commands=commands)
-evidence['rung2']=dict(tests=total,wasm=total,vectors=Counter(l.split('\t')[0] for l in raw.splitlines()),refused=['event wording'])
+evidence['rung2']=dict(tests=total,wasm=total,vectors=Counter(l.split('\t')[0] for l in raw.splitlines()),refused=refused)
 (group/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

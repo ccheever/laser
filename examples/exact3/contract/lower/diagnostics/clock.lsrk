@@ -200,6 +200,7 @@ fn cl_diagnostics_clock_body(d: Slice[u8], action: u32, names: Arena[u32], edit 
     if k==89:
       let arm=cl_wl_up(d:, i:)
       let owner=cl_wl_up(d:, i: arm)
+      if cl_wl_kind(d:, i: owner)==93 and cl_wl_is(d:, i:, s: b"_"): continue
       let subject=cl_wl_val(d:, i: owner)
       if subject==0: return false
       let v=cl_diagnostics_eval(d:, id: subject, names:, edit locals:)

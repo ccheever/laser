@@ -7,11 +7,18 @@ record ClDiagnosticsSwatch:
 
 fn cl_diagnostics_paint(name: Slice[u8]) -> u32:
   facets no_gc, fuel
-  if cl_style_names_lookup(name)==CL_NONE: return 0
+  let ordinal=cl_style_names_lookup(name)
+  if ordinal==CL_NONE: return 0
   var rows: FixedArray[u8,256]=fixed_new()
-  let size=cl_diagnostics_rows(name:, edit dst: rows.as_mut_slice())
+  var size=cl_tags_entry(ordinal: CL_TAGS_STYLE+ordinal, edit dst: rows.as_mut_slice())
+  var start: u32=1
+  if rows[0]==5:
+    let shorthand=cl_tags_find(family: 6, name:)
+    size=cl_tags_entry(ordinal: shorthand, edit dst: rows.as_mut_slice())
+    start=0
+  else if rows[0]!=0: return 0
   if size==CL_NONE: return 0
-  for i in 0..<size:
+  for i in start..<size:
     let r=rows[i]
     if r==75 or r==58 or r==155: return 1
     if r==47: return 2

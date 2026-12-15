@@ -89,24 +89,35 @@ fn cl_diagnostics_check(d: Slice[u8], comp, a, value, target, pos: u32, edit dst
   let kind=target&255
   if kind==1: return cl_diagnostics_request(edit dst:, pos:, op: 2, i: a, j: value)
   if kind==2 and (target>>8)!=67: return cl_diagnostics_request(edit dst:, pos:, op: 6, i: a, j: value)
-  if kind==3:
-    var n=pos
-    for part in 0..<3:
-      n=cl_diagnostics_request(edit dst:, pos: n, op: 15+part, i: a, j: value)
-    return n
+  if kind==3: return cl_diagnostics_request(edit dst:, pos:, op: 15, i: a, j: value)
   if kind!=4: return pos
   let end=cl_diagnostics_known(d:, comp:, value:, pos:, edit dst:)
   if end==pos or end>=CL_NONE-1: return end
   var op: u32=7
-  if cl_wl_is(d:, i: a, s: b"font"): op=8
+  let checked=cl_wl_sub(d:, i: a, kind: 65)
+  if cl_wl_is(d:, i: checked, s: b"font"): op=8
   return cl_diagnostics_request(edit dst:, pos: end, op:, i: a, j: value)
+
+fn cl_diagnostics_folded(d: Slice[u8], i: u32) -> bool:
+  facets no_gc, fuel
+  if cl_wl_kind(d:, i:)!=31 or cl_wl_x(d:, i:)==0: return false
+  let s=d.tail(cl_wl_start(d:, i:)).take(cl_wl_len(d:, i:))
+  return base_find(s:, needle: b"(", start: 0)>=0
+
+fn cl_diagnostics_imported(d: Slice[u8], a: u32) -> bool:
+  facets no_gc, fuel
+  var i: u32=1
+  while i<cl_wl_end(d:, i: 0):
+    if cl_wl_kind(d:, i:)==61 and cl_wl_len(d:, i:)>0 and d[cl_wl_start(d:, i:)]==64 and cl_diagnostics_find(d:, root: i, kind: 64, name: a)!=0: return true
+    i=cl_wl_end(d:, i:)
+  return false
 
 fn cl_diagnostics_lint_attr(d: Slice[u8], comp, a, pos: u32, views: bool, edit dst: Slice[u8]) -> u32:
   facets no_gc, fuel
   if cl_wl_in(d:, i: a, s: b"class|delete|slot|-exact-row-look"): return pos
   let flags=cl_wl_x(d:, i: a)
   if (flags&1)!=0 or (views and (flags&2)!=0): return pos
-  if cl_diagnostics_find(d:, root: 0, kind: 61, name: a)!=0: return pos
+  if cl_diagnostics_imported(d:, a:): return pos
   let value=cl_wl_val(d:, i: a)
   if value==0: return CL_NONE-1
   if cl_wl_is(d:, i: a, s: b"a11y-merge"):
@@ -116,19 +127,19 @@ fn cl_diagnostics_lint_attr(d: Slice[u8], comp, a, pos: u32, views: bool, edit d
   if (flags&24)!=0 or cl_wl_is(d:, i: a, s: b"gesture"):
     return cl_diagnostics_request(edit dst:, pos:, op: 5, i: a, j: 0)
   if (flags&32)!=0: return cl_diagnostics_request(edit dst:, pos:, op: 9, i: a, j: 0)
-  if (flags&64)!=0: return pos
   var j=cl_wl_end(d:, i: value)
   let end=cl_wl_end(d:, i: a)
   var folded=false
   while j<end:
-    if cl_wl_x(d:, i: j)!=0: folded=true
+    if cl_wl_kind(d:, i: j)==66 and cl_wl_x(d:, i: j)!=0 and cl_wl_kind(d:, i: value)==31 and cl_wl_same(d:, i: j, j: value): return pos
+    if cl_diagnostics_folded(d:, i: j): folded=true
     j=cl_wl_end(d:, i: j)
   if not folded:
     return cl_diagnostics_check(d:, comp:, a:, value:, target: cl_wl_y(d:, i: a), pos:, edit dst:)
   var n=pos
   j=cl_wl_end(d:, i: value)
   while j<end:
-    if cl_wl_x(d:, i: j)==0:
+    if cl_wl_kind(d:, i: j)==31 and not cl_diagnostics_folded(d:, i: j):
       n=cl_diagnostics_check(d:, comp:, a:, value: j, target: cl_wl_y(d:, i: j), pos: n, edit dst:)
       if n>=CL_NONE-1: return n
     j=cl_wl_end(d:, i: j)
@@ -256,3 +267,14 @@ fn cl_diagnostics_lint_finish(d: Slice[u8], unused: bool, edit dst: Slice[u8]) -
           break
     if keep: n=cl_wl_word(edit o: dst, at: n, v: count-1)
   return n
+
+
+// A style service may short-circuit a sequence. Only K decides whether
+// to ask for the next component or for the ordinary shorthand fallback.
+fn cl_diagnostics_resume(d: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let request=cl_wl_x(d:, i: 0)
+  let response=cl_wl_y(d:, i: 0)
+  if request==8 and response==0: return cl_wl_word(edit o: dst, at: 0, v: 7)
+  if request>=15 and request<17 and response==0: return cl_wl_word(edit o: dst, at: 0, v: request+1)
+  return cl_wl_word(edit o: dst, at: 0, v: 0)
