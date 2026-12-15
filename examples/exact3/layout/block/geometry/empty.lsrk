@@ -1,0 +1,54 @@
+// A declined shortcut does not spend credit or change the graph. A
+// length refusal after eligibility retains its charge. The caller owns
+// the temporary answer until it transfers one reference into the graph.
+record LbEmptyAnswer:
+	attempted: bool
+	diagnostic: u32
+	size: LaLayoutSize
+	padding: LaLayoutSides
+	border: LaLayoutSides
+	offset: i32
+	proof: u32
+
+fn lb_empty_decline(diagnostic: u32) -> LbEmptyAnswer:
+	return LbEmptyAnswer(attempted: diagnostic!=0,diagnostic:,size: LaLayoutSize(width: 0,height: 0),padding: lb_zero_sides(),border: lb_zero_sides(),offset: 0,proof: 0)
+
+fn lb_empty_eligible(kind: u32, sp: LaConstraintSpace, display: u32, columns: bool, s: LbSizing) -> bool:
+	if kind!=LA_CACHE_KIND_LAYOUT and kind!=LA_CACHE_KIND_MEASURE: return false
+	if not sp.new_formatting_context or sp.has_fragmentainer or sp.incoming_break.present or sp.writing.mode!=LA_WRITING_MODE_HORIZONTAL_TB: return false
+	if display!=LA_DISPLAY_BLOCK or s.has_ratio or columns: return false
+	if lb_scrollable(s.overflow.first) or lb_scrollable(s.overflow.second) or lb_intrinsic_keyword(s): return false
+	return true
+
+fn lb_try_answer_empty_block(kind: u32, sp: LaConstraintSpace, display: u32, columns,children,text: bool, s: LbSizing, calc: Slice[u8],edit budget: LaBudget) -> LbEmptyAnswer:
+	facets no_gc, fuel
+	if not lb_empty_eligible(kind:,sp:,display:,columns:,s:) or children or text: return lb_empty_decline(0)
+	let _=la_budget_charge(edit budget:,units: 1)
+	let result=lb_metrics_for(s:,sp:,calc:)
+	if result.diagnostic!=0: return lb_empty_decline(result.diagnostic)
+	let m=result.metrics
+	let width=lb_metrics_used(m:,axis: 0,content: 0)
+	let height=lb_metrics_used(m:,axis: 1,content: 0)
+	let size=LaLayoutSize(width:,height:)
+	let padding=LaLayoutSides(top: m.padding_top,right: m.padding_right,bottom: m.padding_bottom,left: m.padding_left)
+	var proof=LA_HEIGHT_PROOF_MEASURED
+	if m.has_size_block!=0 and m.size_block==height and m.definite_block!=0: proof=LA_HEIGHT_PROOF_DEFINITE
+	var offset=lb_sum(sp.margin_strut)
+	if sp.has_bfc_offset: offset=sp.bfc_offset.y
+	return LbEmptyAnswer(attempted: true,diagnostic: 0,size:,padding:,border: s.border,offset:,proof:)
+
+fn lb_publish_empty(answer: LbEmptyAnswer, node: LaNodeKey, key: LaFragmentKey, provisional: LaOptionalRevision,edit slots: Slice[u32],edit rows: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if not answer.attempted or answer.diagnostic!=0 or slots.len<9: return LA_GRAPH_NONE
+	var f=la_graph_blank()
+	f.node=node
+	f.key=key
+	f.size=answer.size
+	f.padding=answer.padding
+	f.border=answer.border
+	f.provisional=provisional
+	f.bfc_block_offset=lb_some(answer.offset)
+	f.proof=answer.proof
+	f.overflow=LaLayoutRect(x: 0,y: 0,width: f.size.width,height: f.size.height)
+	var empty: FixedArray[u32,1]=fixed_new()
+	return la_fragment_arena_insert(edit slots:,edit rows:,fragment: f,children: empty.as_slice().take(0),reserved: true)

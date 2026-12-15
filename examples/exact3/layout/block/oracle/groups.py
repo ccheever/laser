@@ -110,7 +110,7 @@ def combined(check_groups=False):
         included[name] = list(map(str,paths))
         sources.extend(included[name])
     assert included["bands"]==production[len(units)+1:]
-    sources.extend(["geometry/oracle/wire.lsrk","geometry/oracle/sizing.lsrk","geometry/oracle/values.lsrk"])
+    sources.extend(["geometry/oracle/wire.lsrk","geometry/oracle/sizing.lsrk","geometry/oracle/values.lsrk","geometry/oracle/frame.lsrk"])
     assert len(sources)==len(set(sources))
     (tmp/"combined").mkdir(exist_ok=True)
     combined = tmp/"combined.lsrk"

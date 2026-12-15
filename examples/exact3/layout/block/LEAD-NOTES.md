@@ -61,3 +61,13 @@ lb_finalize_vertical_flow and lb_rebuild_vertical_overflow_and_scroll use
 read-only u32 input and an exclusive u32 output. See geometry/vertical.lsrk
 for row order and the capacity protocol. The adapter is under
 geometry/oracle/adapter/vertical.rs. Both use the published La helpers.
+
+## Intrinsic measurement and empty blocks
+
+As of ff3c572c6 no sibling block group has submitted a request. The frame
+group can use the helpers in geometry/intrinsics.lsrk and geometry/empty.lsrk.
+Pass a projection of the frame's two intrinsic sizes, left and right run
+and peak. Commit all five fields only on success. A decline from
+lb_try_answer_empty_block has attempted=false. An attempted answer spends
+credit even on a length error. Use lb_publish_empty only on success and
+transfer the returned reference to the job. See geometry/README.md.

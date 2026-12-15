@@ -97,3 +97,5 @@ if sys.argv[1]=="parity":
     values(dst, False)
     from vertical_overlay import vertical
     vertical(dst, False)
+    from frame_overlay import frame
+    frame(dst, False)

@@ -16,8 +16,11 @@ now also owns 21 pure operations across geometry.rs and logical.rs,
 including the child constraint transform, margin and style predicates,
 plus Metrics construction and 13 dimension and signed-margin operations.
 The vertical pass maps descendants and computes scroll geometry.
-Frame methods in geometry.rs remain partial. Both cases in tests/features/margin_trim.rs
-exercise the K resolver. Cold and resumed layout still use Rust scheduling.
+K also advances intrinsic runs and computes empty-block answers, including
+budget, length failures and the height proof. Rust passes borrowed tree
+fields on request and stores successful answers in the caller's graph.
+Cold and resumed layout still use Rust scheduling. See the geometry
+README for the per-operation protocols and excluded scaffolding.
 
 ## Public interface
 
@@ -104,7 +107,7 @@ Rust, Clang, LLVM ar and Node. The native measurements use macOS time.
 | `./check.sh paragraph` | Reproduce two known paragraph corpus failures on both implementations. Returns nonzero. |
 | `./check.sh corpus` | Run the additional full corpus comparison, including the same failures. Returns nonzero. |
 
-The differential, build and measurement harness under oracle has 1,156 source lines
+The differential, build and measurement harness under oracle has 1,254 source lines
 excluding data and generated bindings. The forwarding adapter has 89.
 None count as K ownership. See [research](research.md) for the results,
 limits and the separate corpus failure.

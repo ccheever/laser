@@ -70,5 +70,28 @@ seeded driver runs 500 placement and 504 overflow cases on stock Rust and
 through the native adapter. Compare the extra trace by its own digest.
 Two Wasm runs check truncation, short capacity and exact capacity as well.
 
-The 2,146 lines of harness code and 340 adapter lines in oracle are excluded
-from the port. The remaining frame methods in geometry.rs are in progress.
+## Intrinsic runs and empty answers
+
+[Intrinsic measurement](intrinsics.lsrk) advances the current float run
+or commits a non-floating child's contribution. The parent supplies a
+borrowed metrics value, writing mode and constraint space. Convert the
+child's LaBoxStyle with lb_sizing. The run contains the two intrinsic
+sizes, two side totals and peak. Diagnostics preserve the previous run.
+
+[Empty layout](empty.lsrk) checks style and space before requesting
+children, then requests text only for a childless node. The native bridge
+uses 0xffffffff for unread fields. Response word 10 requests children
+with 2 and text with 3. A decline (0) preserves the budget. An attempt
+(1) returns the updated budget and either a length error or the complete
+geometry, offset and height proof. The API graph owns the resulting node.
+lb_publish_empty inserts one retained reference in the K graph. The
+private test covers short storage, full storage, refusal and release.
+The native Rust graph remains the caller's store on the integrated path.
+
+The recorder retains the full inputs, all five run fields, the contribution,
+the budget and the active answer fields. A seeded driver adds 800 iterations
+to stock coverage. Each of 15,113 distinct rows starts with its input byte
+count and ends with 25 reply words. The checks compare every word.
+
+The 2,631 lines of harness code and 435 adapter lines in oracle are
+excluded from ported source.
