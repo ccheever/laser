@@ -27,26 +27,46 @@ pub fn ses_wait_source(edit dst: Slice[u8]) -> u64:
 ```
 
 reports `wait_host.lsrk: K line 1: expected fn or pub fn`.
-Workarounds item 17 describes the split. The host currently reads the
-file and lends it to K. In observed.rs, ses_wait_next returns a request
-for each typed operation and success advances a synchronous cursor.
-The bridge still owns the handles. No compiler edits.
+Workarounds item 17 gives a working split. ses_wait_read now emits
+a request and ses_wait_receive checks each completion. The host owns the
+actual read. This compiler restriction no longer prevents a wait.
 
-## Integration blockers
+### Loans, linking and mutation tests
 
-* condition.rs still needs a complete K implementation of the Contract
-  parser and compile_path_source returning an executable Plan together
-  with native diagnostics. The current syntax and compiler CLI groups
-  explicitly retain Rust. The wait port handles the local lexer,
-  admission and augmentation operations. Rust retains the Until object.
-* observed.rs still takes a Rust-decoded Plan. The K Plan instruction
-  reader works on projected rows. The route and evaluator adapter
-  representations are incompatible. The evaluator bridge needs the
-  concrete names, redirects, queries and typed_params from Routes.
-  The published K route adapter retains different private fields.
-  The Rust owner of the decoded Plan, Rc steps and scope stays visible.
-* The dedicated iOS simulator in the last ignored wait_conditions test
-  is unavailable on this Linux host. The engine and web versions run.
-* Unfiltered Cargo tests fail at the Rust pin. The control failed eleven
-  tests across six targets. See the waits report for output. No change
-  to unrelated session assertions or reference fixtures is in scope.
+A rebindable local for a slice in the test produced
+`LSR1013 ... derived slice/view p must be a non-rebindable let`.
+I used separate immutable loans. A call-local loan whose last use
+precedes the next assignment would also work if permitted.
+Separate K archives exported duplicate names for five shared helpers,
+including `rust-lld: error: duplicate symbol: laser_base_compare`.
+I prefixed the overlapping imports in the private Plan join. Module-local
+linkage for helpers outside the exported ABI would remove this step.
+
+## Remaining capabilities
+
+* **condition.rs needs the complete Contract frontend in K.** The
+  direct AST and compiler dependencies are lines 16, 17, 31 and 53
+  (4 of 182 lines, 2.2%). Both parse calls need native diagnostics.
+  The second tree supplies the line of the next component. The
+  augmented text must compile with the app path and produce a Plan.
+  The published syntax and CLI interfaces reserve `cs_parse` and
+  `cli_compile_path_source`. Neither entry has a K definition in
+  the merged Contract directory. See `repro/contract.lsrk` for the
+  minimal proposed byte interface. Running
+  `laser verify repro/contract.lsrk --lean` gives
+  `[LSR0102] Error line 4:2 (219..277): unknown K function`
+  for `cli_compile_path_source`. This is a missing dependency.
+  A stub returning a precompiled fixture would skip admission errors.
+* **wait_conditions.rs needs a dedicated iOS simulator.** The iOS
+  wrapper is lines 161–165 (5 of 238 lines, 2.1%, one of six cases).
+  The remaining schema test code runs with engine and browser hosts.
+  `repro/ios.lsrk` emits the first two argument lists. The test
+  must open a real app, preserve its running schema across an edit
+  and check the checkpoint after the original source is restored.
+  This Linux machine has no xcrun. Cargo reports
+  `hourly_ios_wait_refuses_a_running_plan_with_reordered_fields ... ignored, requires a dedicated iOS simulator`.
+
+The rung 3 gate applies to every row. The original, unfiltered Rust
+suite fails eleven tests across six targets. See REPORT.md and
+oracle/stock.json for the failed assertions. No changes to those tests,
+unrelated session implementations or reference fixtures are in scope.
