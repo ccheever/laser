@@ -120,6 +120,9 @@ impl RefreshRequest {
                 help = Some(e);
             }
         }
+        // The completion owns the answer. Release the consumed request bank.
+        refresh.0.m[14] = 10;
+        refresh.0.compact();
         RefreshCompletion {
             refresh,
             _flight: flight,

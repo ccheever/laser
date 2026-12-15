@@ -216,11 +216,13 @@ pub fn oa_compact(edit m: Slice[u64],d: Slice[u8],edit dst: Slice[u8]) -> bool:
     if i<108 and (i-48)%12<7: continue
     let x=m[i]
     var keep=i<=OA_SCOPE or i==OA_ACCOUNT
-    if m[9]!=0 and (i==OA_STATE or i==OA_VERIFIER): keep=true
+    if m[9]!=0 and i==OA_STATE: keep=true
+    if m[9]==1 and i==OA_VERIFIER: keep=true
     if m[9]==2 and i>=OA_CODE and i<=OA_PROVIDER: keep=true
     if op==4 and i==OA_FORM and m[2]==0: keep=true
     if (op==7 or op==8) and i==OA_HEADER and m[2]==0: keep=true
-    if (op==9 or op==10) and (i==OA_STORE or i==OA_FORM or i==134): keep=true
+    if op==9 and i==OA_FORM: keep=true
+    if (op==9 or op==10) and (i==OA_STORE or i==134): keep=true
     m[i]=0
     if keep and x!=0:
       if not oa_save(edit m:,edit d: dst,k: i,s: d.tail(oa_at(x)).take(oa_len(x))): return false

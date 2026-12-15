@@ -14,3 +14,5 @@ browser.lsrk	141	oa_len(code)==0	false	refused	refused
 config.lsrk	28	false	true	refused	refused
 refresh.lsrk	188	or	and	refused	refused
 transport.lsrk	6	v==0	false	refused	refused
+session.lsrk	88	==	!=	refused	refused
+frame.lsrk	85	y!=0	false	refused	refused

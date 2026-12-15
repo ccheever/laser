@@ -92,6 +92,8 @@ def test():
     traces=run("cargo","run",*cargo,"--quiet","--example","traces",cwd=ws)
     assert traces==P("oracle/traces.lsrk").read_text()
     section["traces"]=traces.count("pub fn test_")
+    section["trace_sha256"]=hashlib.sha256(traces.encode()).hexdigest()
+    section["private"]=P("oracle/private.lsrk").read_text().count("pub fn test_")
     tests=work/"cases.lsrk"
     tests.write_text(raw+vectors())
     result=json.loads(run(laser,"test",tests,"--json"))
@@ -128,7 +130,13 @@ def suites(name):
     stage(name)
     counts={}
     for pkg in ["exact-auth-oauth","exact-apple-auth"]:
-        log=run("cargo","test","--offline","--locked","-p",pkg,"--no-fail-fast","--","--test-threads=2",cwd=ws)
+        flags=["--test-threads=2"]
+        if pkg=="exact-apple-auth" and sys.platform=="darwin":
+            # Include the upstream hourly Swift harness and seven host mutants.
+            env["CLANG_MODULE_CACHE_PATH"]=str(work/"clang-cache")
+            env["SWIFT_MODULECACHE_PATH"]=str(work/"swift-cache")
+            flags=["--test-threads=1","--include-ignored"]
+        log=run("cargo","test","--offline","--locked","-p",pkg,"--no-fail-fast","--",*flags,cwd=ws)
         (work/(name+"-"+pkg+".log")).write_text(log)
         totals=re.findall(r"test result: ok\. (\d+) passed; 0 failed; (\d+) ignored",log)
         assert totals

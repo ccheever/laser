@@ -128,3 +128,52 @@ and the second succeeded, the saved error was treated as a new uncertain
 write. The slot continuation now records that the deletion is complete.
 All 82 traces then passed. The last mutation restores the stale action.
 These doubles cannot establish filesystem or crash behavior.
+
+## Ownership audit
+
+After a successful exchange followed by a retryable storage failure,
+the old bank still held the verifier. A sent refresh also retained its
+request form until the completion was dropped. The final compaction rule
+keeps a verifier only while awaiting the exchange, and a refresh form
+only while the request is unsent. A private case checks both byte ranges.
+Release means the allocation is dropped. No memory erasure guarantee
+has been established. The state comparison visits every byte of equal
+length inputs. Its machine-code timing has not been audited.
+
+Exact3 dependencies are caller-supplied backend implementations and
+the application-name predicate. The latter comes from secrets/lib.lsrk
+and the text helper in secrets/vendor/grants. The IPv6 helper under
+vendor/secrets/local.lsrk is grants/local.lsrk. Base files match
+snapshot 005. The other grants files provide host parsing, Unicode
+mapping, Punycode and digits. No vendor file was edited. No replacement
+backend or temporary Exact3 implementation is shipped. The memory
+journal is an oracle double only.
+
+The local K alternatives to external crate operations are the SHA field
+framing, URL-safe unpadded Base64, query and form codecs, callback tuple
+comparison, equality reduction, JSON schema visitors, canonical record
+writer, and the HTTP request/response policy. getrandom, wall time,
+delays, TLS and actual POST calls cross the host boundary. The adapter
+also projects native enum and borrowed types. The harness uses a subset
+workspace because the original workspace resolves an unrelated offline
+Git package. The original Cargo package source files are copied without
+changes before the reference run.
+
+The portable vector suite samples fixtures and boundary cases. The
+unmodified Cargo suites provide case-by-case integration evidence for
+every enabled test. There is no separate portable transcript for each
+individual Cargo test, especially the concurrent and real network
+fixture tests. The 24 excluded file tests and unsampled mutations remain
+evidence gaps. The mutation log records original line numbers per run.
+A later edit can move the same expression.
+
+## Timing and memory
+
+The final [paired sample](oracle/final-bench.csv) repeats the original
+workload. Across eight rounds, Rust's median elapsed time per identity
+was 159 ns and K's was 289 ns. The median of the eight paired K/Rust
+ratios was 1.81. Both processes in the two benchmark runs reported
+5,616 KiB peak RSS each for the combined workload. The host was shared
+and verification work ran concurrently. These observations do not
+isolate the cost of the generated ABI, the extra UTF-8 check, or the
+hash loop. No end-to-end speed or memory improvement is established.

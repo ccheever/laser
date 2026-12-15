@@ -115,3 +115,21 @@ pub fn test_oa_loopback_request() -> bool:
   if policy[6]-policy[5]!=14 or not dst.as_slice().eq_at(target.len,b"localhost:8181"): return false
   if not dst.as_slice().eq_at(as_u32(policy[6]),b"application/x-www-form-urlencoded"): return false
   return dst.as_slice().eq_at(as_u32(policy[7]),b"application/json")
+
+pub fn test_oa_release_after_exchange() -> bool:
+  facets no_gc, fuel
+  var m: FixedArray[u64,135]=fixed_new()
+  var dst: FixedArray[u8,16]=fixed_new()
+  m[9]=2
+  m[OA_STATE]=oa_span(p: 0,n: 1)
+  m[OA_VERIFIER]=oa_span(p: 1,n: 1)
+  m[OA_CODE]=oa_span(p: 2,n: 1)
+  if not oa_compact(edit m: m.as_mut_slice(),d: b"svc",edit dst: dst.as_mut_slice()): return false
+  if m[0]!=2 or m[OA_VERIFIER]!=0 or not dst.as_slice().eq_at(0,b"sc"): return false
+  m[9]=0
+  m[14]=10
+  m[OA_STORE]=oa_span(p: 0,n: 1)
+  m[OA_FORM]=oa_span(p: 1,n: 1)
+  m[OA_ANSWER]=oa_span(p: 2,n: 1)
+  if not oa_compact(edit m: m.as_mut_slice(),d: b"sfa",edit dst: dst.as_mut_slice()): return false
+  return m[0]==2 and m[OA_FORM]==0 and dst.as_slice().eq_at(0,b"sa")
