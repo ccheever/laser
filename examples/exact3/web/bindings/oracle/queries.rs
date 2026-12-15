@@ -135,6 +135,7 @@ fn queries() -> Vec<serde_json::Value> {
         let compiled = contract::compile(&source).unwrap();
         let plan = Plan::new(&compiled);
         plan_inputs(&mut results, &compiled);
+        probe_selection(&mut results, &compiled);
         results.push(serde_json::json!([
             5,
             0,
@@ -188,6 +189,12 @@ fn queries() -> Vec<serde_json::Value> {
                 ]));
             }
         }
+    }
+    for source in [
+        "component App\n  state x = 1\n  derive twice = x + x\n  view\n    text `${twice}`\n",
+        "component App\n  view\n    text \"Hello\"\n",
+    ] {
+        probe_selection(&mut results, &contract::compile(source).unwrap());
     }
     probe_styles(&mut results);
     probe_rows(&mut results);
