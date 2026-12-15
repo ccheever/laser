@@ -90,7 +90,7 @@ Predicate calls are observed across two runs. A rejected attempt loses
 unpublished storage. The frame needs more memory than Rust for large
 temporary values because the backing buffer keeps all intermediates.
 
-## Final differential and integration
+## Initial differential and integration before independent review
 
 The two modules contain 5,013 local K lines including tests. The
 base Unicode table and case mapper come from snapshot 002. The shared
@@ -235,8 +235,7 @@ field ranges, callback stack discipline and missing output storage.
 For fault isolation, the native runner in `oracle/km.py` builds the
 actual copied K sources. The harness can run without Rust inputs.
 `oracle/corpus.py` compares the committed corpus with fresh reference
-output during the full check. The only normalization is the NaN result
-of a floating remainder. The route projection uses a separate module,
+output during the full check. At that checkpoint only NaN remainder results were normalized. The route projection uses a separate module,
 so its tests contain their own tables and expected URLs.
 
 Comparing marker dispatch against the unmodified reference exposed two
@@ -262,10 +261,7 @@ leaves many arithmetic and literal faults outside the campaign.
 The second run covered the same 22 files and rejected 165 of 168
 faults without timeouts. The declaration file has no mutation sites.
 The remaining three changes affect an unused legacy flag, an invalid
-UTF-8 lead byte and a zero assignment. See mutation-survivors.tsv for
-the conditions that make them equivalent. The per-file counts in
-mutation-results.tsv cover local implementations and the locally
-modified route dependency. Unchanged upstream snapshots are separate
+UTF-8 lead byte and a zero assignment. The new campaign below supersedes the old aggregate report. Unchanged upstream snapshots are separate
 crates and are excluded from the sample.
 
 ## One baseline run
