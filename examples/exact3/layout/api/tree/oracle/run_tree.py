@@ -1,8 +1,8 @@
-import hashlib, json, os, platform, subprocess, sys
+import shutil, hashlib, json, os, platform, subprocess, sys
 from pathlib import Path
 
 here = Path.cwd()
-api = Path(os.environ.get("TREE_API",here.parent))
+api = Path(os.environ.get("TREE_API",here.parent)).resolve()
 out = Path(os.environ["TMPDIR"]).resolve()
 laser = os.environ["LASER"]
 rust = Path(os.environ.get("RUST_TREE", ".")).resolve()
@@ -32,6 +32,27 @@ def flags():
     return ["--edition=2024","-Copt-level=3","-Cpanic=abort","--extern",f"exact_layout={libs['exact_layout']}",
             *sorted({f"-Ldependency={lib.parent}" for lib in libs.values()})]
 
+def production():
+    paths=Path("SOURCES").read_text().split()
+    if not os.environ.get("TREE_PORTABLE"):
+        paths[paths.index("portable.lsrk")]="session.lsrk"
+    return paths
+
+def siblings():
+    if os.environ.get("TREE_PORTABLE"): return []
+    return ["tree.lsrk"]
+
+def stage(folder):
+    for name in siblings():
+        src=api/"shared"/name
+        dst=folder/name
+        # The compiler requires regular sibling files. Stage build inputs
+        # in scratch only. Never publish another copy of a shared module.
+        assert dst.resolve()!= (here/name).resolve()
+        shutil.copyfile(src,dst)
+        assert dst.read_bytes()==src.read_bytes()
+        evidence.setdefault("modules",{})[name]=hashlib.sha256(src.read_bytes()).hexdigest()
+
 def sources():
     import ast
     recipe=ast.parse((api/"oracle/run.py").read_text())
@@ -39,7 +60,12 @@ def sources():
     files=[api/n for n in core]
     files.append(here/"vendor/base/002/text.lsrk")
     files.extend(api/"lengths"/n for n in (api/"lengths/SOURCES").read_text().split())
-    return "\n".join(f.read_text() for f in files+[here/p for p in Path("SOURCES").read_text().split()])
+    stage(out)
+    items=[f.read_text() for f in files+[here/p for p in production()]]
+    # Import directives must precede all joined private declarations.
+    body="\n".join(items)
+    import re
+    return "\n".join(re.findall("^from .+$",body,re.M))+"\n"+re.sub("^from .+\n","",body,flags=re.M)
 
 def vendor_check():
     root=Path(os.environ.get("BASE_SNAPSHOTS",api.parents[1]/"base/snapshot"))
@@ -140,6 +166,8 @@ def implementation():
     return src
 
 def replay_source(src):
+    if not os.environ.get("TREE_PORTABLE"):
+        src+="\n"+Path("oracle/session.lsrk").read_text()
     src+="\n"+(api/"leaf/table.lsrk").read_text()
     return src+"\n"+"\n".join(Path(f"oracle/{p}.lsrk").read_text() for p in ["lengths","trace","rollback","children","boundaries","regressions"])+"\n"+vectors()
 
@@ -155,7 +183,7 @@ def check():
     src=implementation()
     if "audit" in sys.argv:
         replay=replay_source(src)+"\n"+Path("oracle/limits.lsrk").read_text()
-        stamp=Path(os.environ["TREE_AUDIT"])/hashlib.sha256(replay.encode()).hexdigest()
+        stamp=Path(os.environ["TREE_AUDIT"])/hashlib.sha256((digest()+str(evidence.get("modules"))+replay).encode()).hexdigest()
         if not stamp.exists():
             Path(out/"fault.lsrk").write_text(replay)
             result=json.loads(run(laser,"test","fault.lsrk","--json"))
@@ -163,7 +191,7 @@ def check():
             stamp.touch()
         return
     vendor_check()
-    Path(out/"tree.lsrk").write_text(src)
+    Path(out/"owner.lsrk").write_text(src)
     evidence["compiler_sha256"]=digest()
     evidence["compiler_commit"]=evidence["laser"]
     assert pin.read_text().strip()==evidence["compiler_commit"]==evidence["laser"]
@@ -176,15 +204,16 @@ def check():
     evidence["rung1"]={}
     for target in ["native64","wasm32"]:
         arg="--target="+target
-        v=json.loads(run(laser,"verify","tree.lsrk",arg,"--lean","--json"))
+        v=json.loads(run(laser,"verify","owner.lsrk",arg,"--lean","--json"))
         assert v["lean_certify_ok"] and v["ok"]
         opts=["--emit-abi",".","--static-lib","libtree.a"] if target=="native64" else ["-o","tree.wasm"]
-        run(laser,"build","tree.lsrk",arg,"--release","--lean",*opts)
+        run(laser,"build","owner.lsrk",arg,"--release","--lean",*opts)
         total=v["lean_total_sites"]
         good=v["lean_approved_sites"]
         evidence["rung1"][target]=dict(approved=good,residual=total-good)
         print(target,good,total)
     if "build" in sys.argv: return
+    shutil.copyfile(out/"owner.rs",out/"tree.rs")
     if "bench" in sys.argv:
         os.environ["TREE_ABI"]=str(out/"tree.rs")
         run("rustc",*flags(),here/"oracle/bench.rs",f"-Lnative={out}","-lstatic=tree","-o",out/"bench",cwd=rust)
@@ -231,6 +260,7 @@ def check():
         "let join=g.count<=64 and end<n":("let join=g.count<64 and end<n","group_limit"),
         "if nibble>9: ch=nibble+87":("if nibble>=9: ch=nibble+87","state_values"),
         "as_u64(i)==m[r+18] or as_u64(i)>=size":("as_u64(i)==m[r+18] or as_u64(i)>size","sparse_insert"),
+        "result[1]=ticket.generation":("result[1]=0","directory"),
         "if stage==14:":("if stage==13:","debug_text"),
         "if x>=size.width or y>=size.height":("if x>size.width or y>=size.height","local_style"),
     }

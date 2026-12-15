@@ -1,7 +1,7 @@
 """Use the lead's scratch-only workspace copy and stock suite runner."""
 import os, sys, shutil
 from pathlib import Path
-from run_tree import api, here, out, rust, run
+from run_tree import api, here, out, rust, run, siblings
 sys.path.append(str(api/"oracle"))
 import workspace as ws
 
@@ -35,9 +35,14 @@ def integrate():
     wasm=out/"wasm"
     wasm.mkdir(exist_ok=True)
     target="wasm32-unknown-unknown"
-    run("clang","--target="+target,"-ffreestanding","-DLASER_FREESTANDING",
-        "-ffp-contract=off","-std=c11","-O3","-c","tree.c","-o",wasm/"tree.o")
-    run("llvm-ar","rcs",wasm/"libtree.a",wasm/"tree.o")
+    objects=[]
+    for stem in ["owner",*(Path(f).stem for f in siblings())]:
+        obj=wasm/(stem+".o")
+        run("clang","--target="+target,"-ffreestanding","-DLASER_FREESTANDING",
+            "-ffp-contract=off","-std=c11","-O3","-c",stem+".c","-o",obj)
+        objects.append(obj)
+    (wasm/"libtree.a").unlink(missing_ok=True)
+    run("llvm-ar","rcs",wasm/"libtree.a",*objects)
     def binding(path,*args):
         lib=path/"libtree_k.rlib"
         run("rustc","--edition=2024","--crate-type=rlib","--crate-name=tree_k","-Copt-level=3",
@@ -106,5 +111,7 @@ def projected(src):
     writes(src,here/"oracle/adapter",ws.method)
     from adapter.undo import install as undo
     undo(src,here/"oracle/adapter",ws.method)
+    from adapter.directory import install as directory
+    directory(src,here/"oracle/adapter",ws.method)
     p=src/"style/state.rs"
     p.write_text(ws.method(p.read_text(),"state_text",body=(here/"oracle/adapter/state.rs").read_text()))

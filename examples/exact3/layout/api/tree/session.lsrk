@@ -1,0 +1,70 @@
+from "tree.lsrk" import LaTreeSlot, la_slot_key, la_slot_writable, la_slot_insert, la_slot_take, la_slot_restore
+
+fn la_tree_ticket(m: Slice[u64], key: LaNodeKey) -> LaTreeSlot:
+	return la_slot_key(identity: m[4], turn: m[0], index: key.index, generation: key.generation)
+
+fn la_tree_claim(edit m: Slice[u64], edit row: Slice[u64]) -> LaOptionalNode:
+	var ticket=la_slot_key(identity: m[4], turn: m[0], index: 0, generation: 0)
+	if not la_slot_insert(edit m:, edit row:, edit key: ticket): return la_tree_none()
+	return LaOptionalNode(present: true, node: LaNodeKey(index: ticket.index, generation: ticket.generation))
+
+fn la_tree_transfer(edit m: Slice[u64], key: LaNodeKey, undo, grew: bool, edit row: Slice[u64]) -> bool:
+	var ticket=la_tree_ticket(m:, key:)
+	if grew: ticket.grew=1
+	return la_slot_take(edit m:, key: ticket, undo_insert: undo, edit saved: row)
+
+fn la_tree_recover(edit m: Slice[u64], key: LaNodeKey, edit row: Slice[u64]) -> bool:
+	let ticket=la_tree_ticket(m:, key:)
+	return la_slot_restore(edit m:, key: ticket, edit saved: row)
+
+// Stable directory for the stock job. The host supplies typed views in
+// the order requested by the returned key. No host free stack is needed.
+@export_abi
+pub fn la_tree_issue(edit m: Slice[u64], turn: u64, parent: u32, edit result: Slice[u32]) -> bool:
+	if m.len<24 or result.len<3: return false
+	m[0]=turn
+	var row: FixedArray[u64, 56]=fixed_new()
+	row[2]=as_u64(parent)
+	var ticket=la_slot_key(identity: m[4], turn:, index: 0, generation: 0)
+	if not la_slot_insert(edit m:, edit row: row.as_mut_slice(), edit key: ticket): return false
+	result[0]=ticket.index
+	result[1]=ticket.generation
+	result[2]=ticket.grew
+	return true
+
+@export_abi
+pub fn la_tree_withdraw(edit m: Slice[u64], index,generation: u32, undo,grew: bool, edit row: Slice[u64]) -> bool:
+	if m.len<24 or row.len!=56: return false
+	let key=LaNodeKey(index:, generation:)
+	if not la_slot_writable(m:, key: la_tree_ticket(m:, key:)): return false
+	return la_tree_transfer(edit m:, key:, undo:, grew:, edit row:)
+
+@export_abi
+pub fn la_tree_reinstate(edit m: Slice[u64], index,generation: u32, edit row: Slice[u64]) -> bool:
+	if m.len<24 or row.len!=56: return false
+	return la_tree_recover(edit m:, key: LaNodeKey(index:, generation:), edit row:)
+
+// Count and write the stack in insertion order, with the head last.
+@export_abi
+pub fn la_tree_free_stack(m: Slice[u64], edit dst: Slice[u32]) -> u32:
+	facets fuel
+	if m.len==0: return 0
+	var head=m[2]
+	var n: u32=0
+	while head!=0:
+		if head>m[1] or n>=dst.len: return LA_TREE_NONE
+		let i=as_u32(head-1)
+		dst[n]=i
+		head=m[la_tree_row(i)+2]
+		n=n+1
+	for j in 0..<n/2:
+		let other=n-1-j
+		let item=dst[j]
+		dst[j]=dst[other]
+		dst[other]=item
+	return n
+
+@export_abi
+pub fn la_tree_overflow(first,second: u32) -> u32:
+	let pair=la_tree_computed(LaIndexPair(first:, second:))
+	return 0x10000|(pair.second<<8)|pair.first

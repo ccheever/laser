@@ -22,7 +22,7 @@ if not os.environ.get("KMUTATE_ROOT"):
     path=tree.out/"evidence.json"
     data=json.loads((tree.out/"main.json").read_text())
     assert data["compiler_sha256"]==tree.digest()
-    assert (tree.out/"tree.lsrk").read_text()==source
+    assert (tree.out/"owner.lsrk").read_text()==source
     data["limits"]={k:result[k] for k in ["passed","failed","arms"]}
     data["limits"]["repeated"]=1
     data["limits"]["txn_peer_tests"]=peer_count
