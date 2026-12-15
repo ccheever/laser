@@ -28,3 +28,10 @@ from the same source unit. at_catalogue_feed accepts raw or framed
 bytes. Keep one u64 count, eight u32 words and 64 tail bytes per stream.
 Zero the count to start. at_catalogue_finish takes read-only windows
 and a 32-byte output. Both return false for invalid loan lengths.
+
+The five Rust harvests match all 377 observations and the K replay
+passes 458 checks per build. All 29 runtime bypasses were detected.
+The group ran 22 enabled cases and all 12 opt-in metadata cases. The
+dispatcher loader fixture needs current_exe under the workspace target
+directory. Keep the other two test rows at zero until catalogue.rs
+supplies root_manifest_input and host_artifacts over K.

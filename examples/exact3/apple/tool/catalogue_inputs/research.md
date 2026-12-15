@@ -128,3 +128,25 @@ sources to join and certify with 7,998 approvals and 4,734 residual
 checks. The bridge dry build found 29 runtime calls and 30 uses of the K
 framer in catalogue_inputs.rs. The unmodified outer crate retains its
 original frame signature.
+
+## Linked stream and SDK fixtures
+
+[observed] Five Rust harvest tests reproduced all 377 saved vectors
+before the adapter was installed. The independent probe then refused
+29 of 29 individual runtime bypasses. It runs the original worker
+assertions and the recorded vectors, plus success, snapshot, job and
+closure observations. The enabled group run passed 22 cases. All 12
+ignored SDK metadata tests passed from the private target directory.
+The SHA-256 of that copy matches the linked group executable. The
+dependent's test log reports 13 passed, one ignored. This run replaced
+the earlier scheduler before a redundant SDK invocation at the known
+incorrect path. The dependent's exit code was not collected. Its test
+summary is preserved in evidence.json.
+
+[observed] A fresh uninstrumented Rust control still failed the Swift
+size test. The bounded controls prove that those forwards matter to
+the observations. They cannot establish ownership of metadata,
+serialization, paths or host lifetimes. The two larger Rust test files
+contain direct calls to root_manifest_input and host_artifacts owned
+by catalogue.rs. Keep those test rows at zero until the missing
+provider calls also reach K.
