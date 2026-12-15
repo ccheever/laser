@@ -1,1 +1,12 @@
 return 3|return 0
+text.len==0 and url.len==0|text.len!=0 and url.len==0
+(mask&1)!=0|(mask&1)==0
+b"file"|b"film"
+if c==58|if c==59
+grant): return 0|grant): return 1
+if ok: return 0|if ok: return 1
+state[2]+1|state[2]+2
+state[j+4]==arg|state[j+4]!=arg
+if state[3]>0|if state[3]>1
+state[1]=1|state[1]=0
+apple-idle-timer|apple-idle-times
