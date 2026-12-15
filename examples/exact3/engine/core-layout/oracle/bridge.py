@@ -77,6 +77,7 @@ pub fn check_limits() { text_edit::check_size(); undo::check_settle(); }
             "cl_undo_transfer":"out_ret=0;",
             "cl_columns_query":"out_ret=1;",
             "cl_sizes":"if op==0 && out_ret!=0 {out_ret^=1;}",
+            "cl_order":"out_ret=0;",
             "cl_lines":"if op==0 && out_ret!=0 {out_ret^=1;}",
             "cl_hist_words":"out_ret=0;",
             "cl_window_slots":"out_ret=0;",

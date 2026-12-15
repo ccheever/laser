@@ -11,6 +11,42 @@ mod generated {
         *s ^= *s << 17;
         *s as u32
     }
+    fn section_checks() -> usize {
+        let mut seed = SEED;
+        for i in 0..4096 {
+            let mut items = vec![];
+            let mut src = vec![];
+            for _ in 0..i%19 {
+                let kind = 16+draw(&mut seed)%5;
+                let children = if (17..=19).contains(&kind) {draw(&mut seed)%4} else {0};
+                src.push(kind | children<<8);
+                items.push(ClSection{kind,children,slot:items.len() as u32+2,generation:0});
+                for _ in 0..children {
+                    items.push(ClSection{kind:20,children:0,slot:items.len() as u32+2,generation:0});
+                }
+            }
+            let mut plan=vec![0;items.len()*3+4];
+            let n=cl_order(15,items.len() as u32,&items,&mut plan).unwrap();
+            let mut words=plan[..n as usize].iter().copied();
+            let mut got=vec![];
+            let mut y=0;
+            let count=words.next().unwrap();
+            for cap in words.by_ref().take(count as usize) {
+                got.extend([items[cap as usize].slot,y,1]);
+                y+=1;
+            }
+            while let Some(group)=words.next() {
+                let len=words.next().unwrap();
+                if group!=u32::MAX {got.extend([items[group as usize].slot,y,len]);}
+                for index in words.by_ref().take(len as usize) {
+                    got.extend([items[index as usize].slot,y,1]);
+                    y+=1;
+                }
+            }
+            assert_eq!(got,exact_core_layout::section_order(&src),"{i} {src:?}");
+        }
+        4096
+    }
     fn size_checks() -> usize {
         let mut seed=SEED;
         let mut model=exact_core_layout::size_driver();
@@ -529,9 +565,10 @@ mod generated {
             cases += 1;
             invalids += usize::from(std::str::from_utf8(&raw).is_err());
         }
+        let sections = section_checks();
         let sizes = size_checks();
         let lines = line_checks();
         let (ops, bytes) = index();
-        println!("{{\"seed\":\"{SEED:x}\",\"per_entry\":{cases},\"extra_invalid\":{invalids},\"size_operations\":{sizes},\"line_operations\":{lines},\"index_operations\":{ops},\"index_bytes\":{bytes},\"tables\":{groups},\"deep_keys\":{deep}}}");
+        println!("{{\"seed\":\"{SEED:x}\",\"per_entry\":{cases},\"extra_invalid\":{invalids},\"size_operations\":{sizes},\"section_orders\":{sections},\"line_operations\":{lines},\"index_operations\":{ops},\"index_bytes\":{bytes},\"tables\":{groups},\"deep_keys\":{deep}}}");
     }
 }

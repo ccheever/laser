@@ -23,7 +23,12 @@ modules = {
 }
 
 
+def section_source():
+    return Path("section_types.lsrk").read_text()+"\n"+Path("section.lsrk").read_text().split("\n",1)[1]
+
 def suite(name, selected=None):
+    if name=="section":
+        return section_source()+"\n"+Path("oracle/section_replay.lsrk").read_text()
     if name=="sizes":
         import size_cases
         return size_cases.owner_source()+"\n"+size_cases.cases()

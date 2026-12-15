@@ -11,7 +11,15 @@ crate = root.parent if (root.parent/"vendor").is_dir() else root.parent/"laser/e
 vendor = crate/"vendor"
 rust = Path(os.environ["RUST_TREE"])
 with (crate/"coverage.csv").open() as f:
-    partial = {Path(row["rust_path"]).stem for row in csv.DictReader(f) if row["status"]=="partial" and row["kind"]=="src"}
+    ledger=list(csv.DictReader(f))
+    assert all(None not in row and all(v is not None for v in row.values()) for row in ledger)
+    inventory={str(p.relative_to(rust)):len(p.read_bytes().splitlines())
+               for d in ("src","tests") for p in (rust/"engine/core-layout"/d).rglob("*.rs")}
+    assert len(ledger)==len(inventory)==50 and sum(inventory.values())==27053
+    assert {r["rust_path"]:int(r["rust_lines"]) for r in ledger}==inventory
+    for row in ledger:
+        assert all((crate/name).is_file() for name in row["k_paths"].split())
+    partial = {Path(row["rust_path"]).stem for row in ledger if row["status"]=="partial" and row["kind"]=="src"}
 paths = sorted(root.glob("*.lsrk"))
 assert partial == {p.stem for p in paths}
 table = (crate/"BLOCKERS.md").read_text().splitlines()

@@ -41,6 +41,7 @@ t=substitute(t,"fn breadth(","impl super::CoreLayoutDriver",tracks.replace("pub 
 save("templates.rs",t.split("impl super::CoreLayoutDriver")[0]+(adapter/"columns.rs").read_text())
 t=source("table.rs")
 t=substitute(t,"            // Active downward-growing","        }\n        let parts = out.iter()", (adapter/"group.rs").read_text())
+t=substitute(t,"        for &c in children.iter().filter(|&&c| of(c, Part::Caption))", "let mut input = vec![rows.len() as u32];", (adapter/"section.rs").read_text())
 t=substitute(t,"fn place(area","fn anonymous_style(",(adapter/"place.rs").read_text())
 save("table.rs",t)
 save("terminal.rs",substitute(source("terminal.rs"),"const COL_PX","pub(crate) struct TerminalLayoutDriver",(adapter/"terminal.rs").read_text()))
