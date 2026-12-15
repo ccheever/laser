@@ -68,7 +68,7 @@ assert public==120 and sha(scratch/'public.rust')==sha(scratch/'public.k')
 origins,=numbers('adapter',r'(\d+) URL results matched')
 assert origins==869 and sha(scratch/'origins.rust')==sha(scratch/'origins.k')
 data = dict(
-    exact3_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f', compiler_pin=pin,
+    exact3_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f', compiler_pin=pin, compiler_sha256=os.environ['GR_LASER_HASH'],
     rustc=subprocess.check_output(['rustc','--version'],cwd=root,text=True).strip(),
     host=dict(system=platform.system(), arch=platform.machine(), macos=platform.mac_ver()[0]),
     command='./check.sh', source_sha256=sha(scratch/'grants.lsrk'),
@@ -104,5 +104,5 @@ data = dict(
                     'namespace_refusal','is_scheme_source','origin_of'],
                  remaining_rust='Rust API layout, constructors of empty storage, reads of published fields, transport and host callback invocation')
     })
-Path('evidence.json').write_text(json.dumps(data,indent=2,ensure_ascii=False)+'\n')
+(scratch/'evidence.json').write_text(json.dumps(data,indent=2,ensure_ascii=False)+'\n')
 print('Recorded',len(vectors),'vectors,',len(refused),'refused mutations and 139 integrated tests.')
