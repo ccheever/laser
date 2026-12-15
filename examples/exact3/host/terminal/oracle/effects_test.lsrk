@@ -375,5 +375,28 @@ pub fn test_term_body() -> bool:
 	if term_handlers_reply(method: b"get",url: b"/",data: b"GET/",ends: ends.as_slice(),bodies: b"xyz",entries: rows.as_slice(),edit dst: dst.as_mut_slice().take_mut(1))!=0xffffffffffffffff: return false
 	if term_handlers_reply(method: b"get",url: b"/",data: b"GET/",ends: ends.as_slice(),bodies: b"xy",entries: rows.as_slice(),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
 	if term_handlers_reply(method: b"put",url: b"/",data: b"GET/",ends: ends.as_slice(),bodies: b"xy",entries: rows.as_slice(),edit dst: dst.as_mut_slice().take_mut(1))!=0xffffffffffffffff: return false
+	if term_handlers_find(method: b"a",url: b"/",data: b"",ends: ends.as_slice().take(1))!=0xffffffff: return false
+	if term_handlers_text(op: 0,method: b"az",url: b"",edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"AZ"): return false
+	if term_handlers_reply(method: b"get",url: b"/",data: b"G",ends: ends.as_slice(),bodies: b"xyz",entries: rows.as_slice(),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	rows[0]=TermResponse(status: 65536,at: 1,size: 2)
+	if term_handlers_reply(method: b"get",url: b"/",data: b"GET/",ends: ends.as_slice(),bodies: b"xyz",entries: rows.as_slice(),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	rows[0]=TermResponse(status: 65535,at: 3,size: 0)
+	if term_handlers_reply(method: b"get",url: b"/",data: b"GET/",ends: ends.as_slice(),bodies: b"xyz",entries: rows.as_slice(),edit dst: dst.as_mut_slice())!=(as_u64(131071)<<32): return false
+	let want=b"{\x22error\x22:\x22no fixture for PUT /\x22}"
+	if term_handlers_reply(method: b"put",url: b"/",data: b"GET/",ends: ends.as_slice(),bodies: b"xyz",entries: rows.as_slice(),edit dst: dst.as_mut_slice().take_mut(want.len))==0xffffffffffffffff: return false
 	let miss=term_handlers_reply(method: b"put",url: b"/",data: b"GET/",ends: ends.as_slice(),bodies: b"xyz",entries: rows.as_slice(),edit dst: dst.as_mut_slice())
 	return (miss>>32)==404 and dst.as_slice().eq_at(0,b"{\x22error\x22:\x22no fixture for PUT /\x22}")
+
+// Real echo, missing export and thrown exception outcomes are harvested
+// from IbexModule. The VM remains an external effect at this boundary.
+fn term_carrier(echo: bool,before: u64,success: bool,after: u64) -> bool:
+	var faults: FixedArray[u64,1]=fixed_new()
+	faults[0]=before
+	if term_ibex_next(edit faults: faults.as_mut_slice(),done: 0,ok: true,retired: false)!=1: return false
+	var reply=term_ibex_next(edit faults: faults.as_mut_slice(),done: 1,ok: echo,retired: false)
+	if echo:
+		if reply!=2: return false
+		reply=term_ibex_next(edit faults: faults.as_mut_slice(),done: 2,ok: true,retired: false)
+	if success and reply!=4: return false
+	if not success and reply!=5: return false
+	return faults[0]==after

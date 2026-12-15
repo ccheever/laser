@@ -5,7 +5,7 @@ def subset(code,tests,name):
     entry = dict(
         lib="snap columns",raster="sextant fit",color="color digit env",grid="axis intersection url edge pointer sgr screen",paint="snap field",
         measure="columns wrap cluster offer",pointer="edge pointer",surface="frame format slot",image="evict pixel half header emit protocol",
-        keys="decode key",handlers="fixture",unix="osc poll",reload="overlay",input="paste",ibex="",
+        keys="decode key",handlers="fixture",unix="osc poll",reload="overlay",input="paste",ibex="ibex",
         inline="view",vt="queries",host="scroll")
     focused=dict(
         handlers="route_edges body",unix="unix_edges guard startup",keys="paste_capacity window_bounds decoder_room decoder_partial",raster="bad_fit scalars blit",measure="bad_wrap bad_metrics measure_edges",grid="bad_planes bad_url bad_screen grid_store grid_edges link_store", paint="paint_edges snap_short bad_field insets viewport",pointer="bad_planes",image="image_limits image_paths protocol_capacity image_edges",

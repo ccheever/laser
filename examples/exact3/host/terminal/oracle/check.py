@@ -199,6 +199,20 @@ if mode!="harvest":
     assert min(evidence["generated"].values())>=1_000_000
     (crate/"examples/generated.rs").unlink()
     if mode=="generated": sys.exit()
+# Compile a carrier fixture in the existing sibling Cargo package. The
+# terminal package and its dependency graph are left unchanged.
+env["TERM_MODULE"]=str(work/"terminal.ibc")
+builder=tree/"js/ibex-compile/examples/terminal_fixture.rs"
+builder.parent.mkdir(exist_ok=True)
+shutil.copyfile("oracle/ibex_build.rs",builder)
+run("cargo","run","--offline","--locked","-p","exact-js-ibex-compile","--example","terminal_fixture",cwd=tree)
+builder.unlink()
+shutil.copyfile("oracle/ibex_calls.rs",crate/"examples/ibex_calls.rs")
+def vm_calls():
+    return cargo("run","--features","ibex","--example","ibex_calls").splitlines()
+carrier=vm_calls()
+assert carrier and all(row.startswith("ibex ") for row in carrier)
+assert {row.split()[1] for row in carrier}=={"echo","missing","fail"}
 cargo("run","--features","png-images","--example","harvest")
 # Use the exact method bodies under the two reference arithmetic profiles.
 probe=work/"rect.rs"
@@ -220,6 +234,9 @@ with Path(env["TERM_VECTORS"]).open("a") as f:
             fault={2**64-1:1,2**64-2:2}.get(checked,0)
             assert fault or a==b
             print(a,fault,file=f)
+with Path(env["TERM_VECTORS"]).open("a") as f:
+    for call in carrier:
+        print(*call.split()[:5],file=f)
 vectors = Path(env["TERM_VECTORS"]).read_text()
 if mode=="harvest": sys.exit()
 assert committed.read_text()==vectors, "reference drift"
@@ -262,6 +279,11 @@ evidence["answer_controls"]=answer_controls(evidence["integration"],work,run)
 # Additional opt-in path. Keep the default Cargo counts separate.
 env["TERM_WITNESS"]=str(work/"ibex.calls")
 (work/"ibex.calls").write_text("")
+actual=vm_calls()
+assert actual==carrier, "Ibex return, public error or fault count differs"
+assert "term_ibex_next" in (work/"ibex.calls").read_text()
+evidence["ibex_calls"]=dict(Counter(call.split()[1] for call in actual))
+(crate/"examples/ibex_calls.rs").unlink()
 ibex_log=cargo("test","--features","ibex")
 evidence["with_ibex_feature"]=sum(map(int,re.findall(r"test result: ok\. (\d+) passed",ibex_log)))
 assert evidence["with_ibex_feature"]

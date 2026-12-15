@@ -11,6 +11,7 @@ seeds = {
     "host_armed": ("age=old[idx-1].frame", "age=frame"),
     "host_wrap": ("if p==old.len: p=0", "if p==old.len: p=1"),
     "host_cap": ("st[1]>=64","st[1]>64"),
+    "ibex_counter": ("faults[0]=faults[0]+1", "faults[0]=faults[0]+2"),
     "ibex": ("status==2 and retired","status==1 and retired"),
     "image": ("<=67108864","<67108864"),
     "inline": ("flags[i]&2","flags[i]&1"),
