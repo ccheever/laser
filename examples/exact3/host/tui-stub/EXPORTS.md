@@ -74,3 +74,4 @@ The VM or platform supplies the actual completion.
 | listener_commands.lsrk | TuiListenerCommandsRow | tui_listener_commands_create, tui_listener_commands_find, tui_listener_commands_edit | kind, server_id, listener, scheme_host, policy, connections, request_limit, budget, max_buffer, shutdown, events, wake, next_request |
 | serve_event.lsrk | TuiServeEventRow | tui_serve_event_create, tui_serve_event_find, tui_serve_event_edit | kind, server_id, request_id, socket_id, method, url, headers, body, guard, remote, ws_key, reply, outbound, permit, code, reason |
 | upgrade_config.lsrk | TuiUpgradeConfigRow | tui_upgrade_config_create, tui_upgrade_config_find, tui_upgrade_config_edit | ingress, max_pending, max_payload, max_outbound |
+| ws_outbound.lsrk | TuiWsOutboundRow | tui_ws_outbound_create, tui_ws_outbound_find, tui_ws_outbound_edit | kind, bytes, code, reason |
