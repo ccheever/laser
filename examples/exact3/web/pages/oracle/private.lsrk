@@ -363,3 +363,37 @@ pub fn test_web_pages_segments() -> bool:
 	for i in 0..<data.len:
 		if web_pages_segments(name: b"@static", data: data.take(i), edit spans: spans.as_mut_slice())!=-2: return false
 	return true
+
+pub fn test_web_pages_refusal_prefix() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	var kind: FixedArray[u32,1]=fixed_new()
+	kind[0]=99
+	let wrong=b"{\"code\":\"route-unknowX\",\"message\":\"bad\"}"
+	if web_pages_answer(raw: wrong, edit kind: kind.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	let missing=b"{\"code\":\"route-unknown\",\"message\":\"bad\"!"
+	if web_pages_answer(raw: missing, edit kind: kind.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	if web_pages_answer(raw: b"", edit kind: kind.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if web_pages_answer(raw: b"\"x\"", edit kind: kind.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!= -1: return false
+	return kind[0]==99
+
+pub fn test_web_pages_wire_capacity() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	for tag in 0..<4:
+		let n=web_pages_row(tag:, url: b"/a", file: b"b", independent: true, edit dst: dst.as_mut_slice())
+		if n<=0: return false
+		let count=as_u32(n)
+		for i in 0..<count:
+			if web_pages_row(tag:, url: b"/a", file: b"b", independent: true, edit dst: dst.as_mut_slice().take_mut(i))!= -1: return false
+		if web_pages_row(tag:, url: b"/a", file: b"b", independent: true, edit dst: dst.as_mut_slice().take_mut(count))!=n: return false
+	if web_pages_row(tag: 4, url: b"", file: b"", independent: true, edit dst: dst.as_mut_slice())!= -3: return false
+	return web_pages_row(tag: 0, url: b"", file: b"\xff", independent: true, edit dst: dst.as_mut_slice())== -2
+
+pub fn test_web_pages_timer_shape() -> bool:
+	var due: FixedArray[u32,1]=fixed_new()
+	if web_pages_timer(due: due.as_slice().take(0), change: b"", gate: b"")!= -1: return false
+	if web_pages_timer(due: due.as_slice().take(0), change: b"\x00", gate: b"")!= -3: return false
+	if web_pages_timer(due: due.as_slice().take(0), change: b"", gate: b"\x01")!= -3: return false
+	if web_pages_timer(due: due.as_slice(), change: b"", gate: b"\x01")!= -3: return false
+	if web_pages_timer(due: due.as_slice(), change: b"\x00", gate: b"")!= -3: return false
+	return web_pages_timer(due: due.as_slice(), change: b"\x00", gate: b"\x01")==0

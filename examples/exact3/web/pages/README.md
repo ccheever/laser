@@ -61,7 +61,8 @@ On macOS the Laser test linker uses the installed SDK 26 if SDKROOT is
 unset. Full Cargo runs disable networking, including loopback.
 
 * `./check.sh` verifies and builds native and Wasm, compares Rust vectors,
-  runs mutations, then runs the reference and linked crate and dependent.
+  runs one fault per export and five kmutate seeds per production file,
+  then runs the reference and linked crate and dependent.
   It writes [evidence.json](evidence.json) even on failure. The integration
   gate currently exits nonzero. Failure excerpts are in [oracle/failures](oracle/failures).
 * `./check.sh k` uses committed vectors without the Exact3 tree.
@@ -87,7 +88,7 @@ all of the following handwritten test and bridge code.
 | oracle/adapter installer and embedded templates | 148 |
 | oracle Rust drivers and observer fragments | 484 |
 | oracle Python drivers | 882 |
-| oracle private K tests | 365 |
+| oracle private K tests | 399 |
 | Node Wasm runner | 15 |
 | check.sh and mutation script | 17 |
 | repro K and Python | 23 and 14 |
