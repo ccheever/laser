@@ -73,8 +73,9 @@ if mode!='portable':
         if integrated:
             deps+=['--extern','ast='+str(libs['ast']),'-Lnative='+str(work)]
         run('rustc','--edition=2021','-Aunused_imports',*(['-O'] if mode=='bench' else []),*deps,*([] if integrated else ['--extern',f'ast={work}/libast.rlib']),'oracle/harvest.rs','-o',exe)
+        return libs,deps
     exe=work/'harvest'
-    link(artifacts,exe)
+    rust_libs,rust_deps=link(artifacts,exe)
     if mode=='bench':
         import resource
         pairs=[]
@@ -157,6 +158,8 @@ if mode=='check':
     calls=set(watch.read_text().splitlines())
     required=entries(overlay/'apple/stamp/src')
     assert required==calls,(sorted(required-calls),sorted(calls-required))
+    from generated import compare
+    evidence['generated']=compare(work,rust_libs,rust_deps)
     evidence['integration']['withheld']=withhold(work,adapted,calls)
     assert ''.join(row[2:] for row in output.splitlines(keepends=True) if row.startswith('V\t'))==actual,'adapter vectors differ'
     assert compared.read_bytes()==trace.read_bytes(),'adapter trace differs'

@@ -462,3 +462,20 @@ pub fn test_ast_build_depth() -> bool:
 	s[257]=93
 	s[258]=125
 	return ast_schema(s: s.as_slice(),apple: true)==1
+
+fn ast_impact_roundtrip(index: u64, data: Slice[u8]) -> bool:
+	facets fuel
+	var dest: FixedArray[u8,20]=fixed_new()
+	let tag=ast_impact_index(index)
+	if tag!=as_u32(index)+1 or ast_impact_decode(data)!=tag: return false
+	let n=ast_impact_encode(tag:, edit dst: dest.as_mut_slice())
+	return n==as_i64(data.len) and ast_eq(a: dest.as_slice().take(data.len),b: data)
+
+@export_abi
+pub fn test_ast_manifest_impact_wire() -> bool:
+	facets fuel
+	var dest: FixedArray[u8,19]=fixed_new()
+	if ast_impact_index(6)!=0 or ast_impact_index(4294967296)!=0: return false
+	if ast_impact_encode(tag: 0, edit dst: dest.as_mut_slice())!=-2: return false
+	if ast_impact_encode(tag: 7, edit dst: dest.as_mut_slice())!=-2: return false
+	return ast_impact_encode(tag: 2, edit dst: dest.as_mut_slice())==-1

@@ -98,6 +98,7 @@ fn main() {
         cases::path_vectors();
         cases::privacy_vectors();
         schema_vectors();
+        impact_wire();
     }
     if let Some(arm) = std::env::args().nth(1) {
         return bench(&arm);
@@ -211,4 +212,56 @@ fn schema_vectors() {
             ),
         );
     }
+}
+
+fn impact_wire() {
+    use ManifestImpact::*;
+    for v in [
+        StampPlist,
+        StampEntitlements,
+        StampPayload,
+        NativeBinary,
+        MetadataOnly,
+        Scoped,
+    ] {
+        let data = serde_json::to_vec(&v).unwrap();
+        vector(
+            "manifest_impact",
+            format!(
+                "ast_impact_roundtrip(index: {}, data: {})",
+                v as u32,
+                lit(data)
+            ),
+        );
+    }
+    for data in [
+        b"\"sc\\u006fp ed\"".as_slice(),
+        br#""sc\u006fped""#,
+        br#"{"scoped":null}"#,
+        br#"{"scoped":null,"x":0}"#,
+        br#""native-binary" 0"#,
+        br#"{}"#,
+        b"null",
+        b"\"\xff\"",
+        br#"{"scoped":1}"#,
+        br#""stamp-entitlementsx""#,
+        br#""scoped"x"#,
+    ] {
+        let answer = serde_json::from_slice::<ManifestImpact>(data);
+        trace_impact(data, &answer);
+        vector(
+            "manifest_impact",
+            format!(
+                "ast_impact_decode({})=={}",
+                lit(data),
+                answer.map_or(0, |x| x as u32 + 1)
+            ),
+        );
+    }
+}
+fn trace_impact(data: &[u8], answer: &Result<ManifestImpact, serde_json::Error>) {
+    cases::trace(
+        "impact",
+        &format!("{data:?} {:?}", answer.as_ref().map_err(|e| e.to_string())),
+    );
 }

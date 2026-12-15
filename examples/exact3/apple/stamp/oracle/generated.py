@@ -1,0 +1,13 @@
+"""The original and adapted crate share the original Cargo dependencies."""
+import json,subprocess
+def compare(work,libs,deps,n=1_000_000):
+    args=['rustc','--edition=2021','-O','-Ldependency='+str(work),*deps,'--extern',f'ast={work}/libast.rlib']
+    more=[]
+    for name in 'rustix libc serde exact_core_link exact_scene exact_scene_images exact_session_host'.split():
+        more.extend(['--extern',f'{name}={libs[name]}'])
+    adapted=work/'libadapted.rlib'
+    subprocess.run([*args,*more,work/'overlay/apple/stamp/src/lib.rs','--crate-name','adapted','--crate-type=rlib','-o',adapted],check=True)
+    subprocess.run([*args,'--extern',f'adapted={adapted}','oracle/generate.rs','-o',work/'generated'],check=True)
+    report=json.loads(subprocess.check_output([work/'generated',str(n)]))
+    assert min(report['comparisons'].values())>=1_000_000
+    return dict(command=f'rustc -O oracle/generate.rs && generated {n}',**report)

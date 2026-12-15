@@ -57,4 +57,10 @@ fn main() {
         println!("{:?},", std::str::from_utf8(&key[..n as usize]).unwrap());
     }
     println!("];");
+    println!("const IMPACT_NAMES:[&str;6]=[");
+    for tag in 1..=6 {
+        let n = ast::ast_impact_encode(tag, &mut key).unwrap() as usize;
+        println!("{},", std::str::from_utf8(&key[..n]).unwrap());
+    }
+    println!("];");
 }

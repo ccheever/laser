@@ -1,14 +1,5 @@
 // The release carries a frozen table. Verify both source documents against
 // that snapshot rather than silently regenerating a different ABI.
-fn ast_annotation(raw: Slice[u8]) -> u32:
-	if ast_eq(a: raw,b: b"stamp-plist"): return 1
-	if ast_eq(a: raw,b: b"stamp-entitlements"): return 2
-	if ast_eq(a: raw,b: b"stamp-payload"): return 3
-	if ast_eq(a: raw,b: b"native-binary"): return 4
-	if ast_eq(a: raw,b: b"metadata-only"): return 5
-	if ast_eq(a: raw,b: b"scoped"): return 6
-	return 0
-
 // Roles 1..4 are enclosing objects, 5..8 are their properties maps.
 // 9 marks a leaf, 10 an annotation, and 0 an unrelated subtree.
 fn ast_role(role: u32, key: Slice[u8]) -> u32:

@@ -35,7 +35,8 @@ p.write_text(lock[:i]+'\n "ast",'+lock[i:]+'\n[[package]]\nname = "ast"\nversion
 p=stamp/'src/lib.rs'
 p.write_text(p.read_text()+'\nextern crate ast;\n')
 p=stamp/'src/manifest_impact.rs'
-prefix=p.read_text().split('include!')[0]
+prefix=p.read_text().split('include!')[0].replace(', Serialize, Deserialize)]',')]')
+prefix=prefix.replace('#[serde(rename_all = "kebab-case")]','')
 subprocess.run(['rustc','--edition=2021',here/'constants.rs','--extern',f'ast={work}/libast.rlib','-o',work/'constants'],check=True)
 constants=subprocess.check_output([work/'constants'],text=True)
 p.write_text(prefix+constants+(here/p.name).read_text())

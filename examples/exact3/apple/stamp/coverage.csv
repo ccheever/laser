@@ -5,7 +5,7 @@ apple/stamp/src/fs_confined.rs,204,src,partial,2,fs_confined.lsrk,Unix path norm
 apple/stamp/src/gesture.rs,32,src,complete,2,gesture.lsrk,K owns both decisions. Loaned rows and upstream core-plan queries.
 apple/stamp/src/host_manifest.rs,436,src,partial,2,host_manifest.lsrk,Contract masks and SDK defaults and surface and digest checks. Rust serde and host loading remain.
 apple/stamp/src/lib.rs,146,src,partial,2,lib.lsrk,SDK and labels and events and error display. Rust error types and serde and clipboard reexport remain.
-apple/stamp/src/manifest_impact.rs,47,src,partial,2,manifest_impact.lsrk,Four tables and digest and lookups. Rust owns serde derives.
+apple/stamp/src/manifest_impact.rs,47,src,complete,2,manifest_impact.lsrk,Tables and digest and lookups and unit variant codec in K. Generic serde token transport in adapter.
 apple/stamp/src/plist.rs,794,src,partial,2,plist.lsrk info.lsrk privacy.lsrk,XML and grants and validation and font filtering. Rust options and font discovery remain.
 apple/stamp/src/publication.rs,87,src,partial,2,publication.lsrk,Prior admission and allowed entries. Rust owns staging and lock and rename.
 apple/stamp/src/stamp.rs,462,src,partial,2,stamp.lsrk,Signing decision and vector mode and charge and PNG filtering. Rust controls orchestration and publication.
