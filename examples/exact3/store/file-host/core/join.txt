@@ -4,3 +4,7 @@ service.lsrk
 fault.lsrk
 names.lsrk
 publication.lsrk
+stage.lsrk
+transfer.lsrk
+made.lsrk
+account.lsrk

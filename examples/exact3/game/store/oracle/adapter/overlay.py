@@ -1,6 +1,7 @@
 """Install forwarding bodies only in a scratch copy. Keep Rust tests intact."""
 from .page import page
 from .ties import queue
+from .stats import counters, snapshots
 from .holds import holds
 from .life import life
 from .query import queries
@@ -24,21 +25,58 @@ def body(text, method, code):
 
 
 def stats(s):
+    s = counters(s, replace)
     s = body(s, 'occupancy', '''
-        f32::from_bits(crate::k::gs_column_stats_occupancy(
-            self.live_rows.try_into().unwrap(), self.allocated_pages.try_into().unwrap(),
-            self.page_rows.try_into().unwrap()).unwrap())''')
+        let bits = crate::k::gs_stats_occupancy(self.live_rows as u64, self.allocated_pages as u64,
+            self.page_rows as u64, usize::MAX as u64).unwrap();
+        assert!(bits != u32::MAX, "attempt to multiply with overflow");
+        f32::from_bits(bits)''')
     s = body(s, 'copy_amplification', '''
         f32::from_bits(crate::k::gs_column_stats_copy_amplification(
             self.rows_written, self.row_bytes as u64, self.bytes_copied).unwrap())''')
     return body(s, 'projected_64_row_bytes', '''
-        let r = crate::k::gs_column_stats_projected_64_row_bytes(
-            self.page_rows.try_into().unwrap(), self.pages_copied,
+        let r = crate::k::gs_stats_projected(
+            self.page_rows as u64, self.pages_copied,
             self.copied_subpages_64, self.row_bytes as u64).unwrap();
         (r.present != 0).then_some(r.value)''')
 
 
 def component(s):
+    traits = 'Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash'
+    assert s.count(traits) == 1
+    s = s.replace(traits, 'Debug, Eq')
+    s += '''
+impl Default for Entity {
+    fn default() -> Self {
+        let e = crate::k::gs_entity_default().unwrap();
+        Self { index: e.index, generation: e.generation }
+    }
+}
+impl Ord for Entity {
+    fn cmp(&self, b: &Self) -> std::cmp::Ordering {
+        use std::cmp::Ordering::*;
+        match crate::k::gs_entity_compare(self.index, self.generation, b.index, b.generation).unwrap() {
+            0 => Less,
+            1 => Equal,
+            2 => Greater,
+            _ => unreachable!(),
+        }
+    }
+}
+impl PartialOrd for Entity {
+    fn partial_cmp(&self, b: &Self) -> Option<std::cmp::Ordering> { Some(self.cmp(b)) }
+}
+impl PartialEq for Entity {
+    fn eq(&self, b: &Self) -> bool { self.cmp(b).is_eq() }
+}
+impl std::hash::Hash for Entity {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        let feed = crate::k::gs_entity_hash(self.index, self.generation).unwrap();
+        state.write_u32((feed >> 32) as u32);
+        state.write_u32(feed as u32);
+    }
+}
+'''
     s = body(s, 'fmt', '''
         let mut bytes = [0; 21];
         let n = crate::k::gs_entity_display(&mut bytes, self.index, self.generation).unwrap();
@@ -219,6 +257,7 @@ fn main() {
 ''')
     queries(src, stock, replace, body)
     paged(src, stock, replace, body)
+    snapshots(src, replace)
     (src/"refusal.rs").write_text(advice((stock/"refusal.rs").read_text(), replace))
     for crate in ('store', 'core'):
         for p in (original/'game'/crate/'tests').rglob('*'):

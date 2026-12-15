@@ -27,16 +27,18 @@ impl SpawnTarget {
         })
     }
     pub fn admits(&self, program: &str) -> bool {
-        let s = match self {
-            Self::Name(n) => format!("path:{n}"),
-            Self::Path(p) => crate::views::raw(p),
-        };
-        gr_admits(
-            s.as_bytes(),
-            program.as_bytes(),
-            &mut vec![0; s.len()],
-            &mut vec![0; program.len()],
-        )
+        let mut request = vec![0; program.len()];
+        match self {
+            Self::Name(name) => {
+                gr_target_admits(true, name.as_bytes(), program.as_bytes(), &mut request)
+            }
+            Self::Path(p) => gr_target_admits(
+                false,
+                crate::views::raw(p).as_bytes(),
+                program.as_bytes(),
+                &mut request,
+            ),
+        }
         .unwrap()
     }
 }

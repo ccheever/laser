@@ -27,7 +27,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 2,108 lines of oracle code include the Rust observers, K replay driver,
+Its 3,634 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. No Rust
@@ -48,6 +48,11 @@ Only a successful return makes the contents live for the current epoch.
 The vector specialization partitions a separate stable u64 loan evenly
 among all available slots. Keep its capacity fixed across calls. Clear
 resets logical length. A fresh request also resets retained capacity.
+gc_scratch_resize refuses stale tickets and sizes past the partition
+before writing. On growth it fills only the newly visible suffix.
+Shrink keeps the high-water capacity. The [callback replay](oracle/callbacks/replay.lsrk)
+specializes CostGame and Panics. It advances epochs, applies the fault
+flag for repeated clears and checks retry after both kinds of failure.
 The proof comparison receives the three hash words from history and
 returns all type keys used at the first mismatch. A short key output
 reports the full count for retry. The simulation caller creates and
@@ -135,3 +140,88 @@ mask without changing either bank. The fixture obtains the occupancy
 and amplification calculations from the vendored store. Arbitrary
 component destruction, nested checkpoints and general allocation
 remain outside this specialization.
+
+## Anchor guards
+
+[Guard operations](guards.lsrk) use the [bounded store stack](holds.lsrk)
+projected by the store's own tool from its unchanged vendored sources.
+For the Anchor type lend a column of generation and value pairs in
+dense index order. Prevent structural changes while any guard is live.
+Initialize a stack with one u32 length header and nine words per
+simultaneous guard, one u32 term count for the unfiltered query, and
+a u64 serial followed by one ticket per guard. All headers start at
+zero. Keep the loans private and stable. The owner checks the complete
+handle and then acquires a row hold. A whole-column hold uses GS_NONE.
+
+Status 1 is absent or stale, 2 a conflict and 3 a full or exhausted
+owner. Use gc_guard_read or gc_guard_write with the returned value.
+Release once with gc_guard_release. A stale ticket cannot release the
+next occupant of its stack slot. The whole-column checks assume all
+rows participate. Query filters, optional columns and fallback selection
+need their actual presence probes in a general query engine.
+
+## Dense traversal in the order test
+
+Supply the matching entity indices in ordinary traversal order and
+two u32 words per matching row to gc_world_query_order. The shift is
+the log base two of the page size. The returned bank offset names
+one source position per row, valid until the next use of the loan.
+The function rejects an invalid shift or a short loan with u32 max
+and leaves the entire loan unchanged. The default order is the identity.
+For a permuted walk the K merge passes compare seeded page and row keys
+with the vendored game/store comparator. The Summing test uses singleton
+loans in this order. The store's unstable sort comparison count remains
+outside this implementation.
+
+## Runtime scratch bridge
+
+The World check joins the base and World libraries and reuses the
+[lead adapter](../oracle/adapter/test.sh) with --joined. The same
+bridge serves the full combined build. Allocate gc_scratch_words(n)
+words for n types. A zero result refuses the allocation. Keep all
+metadata private to the World. The adapter interns Rust type identities
+and borrows the associated Box only after K grants its ticket. The
+loan's Drop forwards its success flag on normal exit and unwind.
+Rust issues the game's clear and callback calls, charges the shared
+work counter when K requests a clear, and renders names for the keys
+K reports. The proof still creates and steps three Sim histories in
+Rust. K compares their hashes and selects all used keys in slot order.
+The standalone Delivery check links its own base without these calls.
+
+## Resource digests
+
+The [hash plan](hash_plan.lsrk) selects the operation for each registered
+resource. Pass whether the slot is sealed content, whether its debug
+rehash fault is active, whether this is a cached hash, whether the cell
+has a memo, whether a paged callback exists, and the memo word. Zero
+refuses a missing seal. Actions 1 and 2 return a digest without a borrow.
+Action 3 requests the typed page hash. If the page value is absent,
+ask again with paged false. Action 4 requests the canonical encoded
+value including its presence byte. Hash that slice with gc_resource_digest.
+Only that action supplies a byte count to gc_resource_hash_finish.
+Honor the returned validity, byte charge and publication bit. Rust
+supplies the registered serializer or paged callback and the storage
+for the memo, and posts charges to the original work counters.
+
+## Resource checkpoint metadata
+
+Use [gc_resource_capture_digest](restore.lsrk) on each slot when
+retaining a reference. It drops ordinary cached digests and preserves
+both the presence bit and value of a sealed digest. Keep the captured
+reference and current reference live during gc_resource_restore_list.
+For each slot supply five u64 words in this order.
+
+1. Current identity, with zero for an empty slot.
+2. Captured identity, in the same namespace.
+3. Content bit.
+4. Captured digest presence.
+5. Captured digest, or zero when absent.
+
+The function compacts the loan in place. A partial input row returns
+u32 max and leaves the loan untouched. Otherwise the result counts
+ordered four-word writes. Each names a slot, its revision and the new
+digest presence and value. Install that slot's captured reference and
+retain the displaced one, even for an empty slot. Do not drop these
+references until all parts of the history have been installed. The
+debug skip flag suppresses content restoration only. The planner never
+dereferences a token or owns the typed resource.

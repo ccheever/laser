@@ -86,29 +86,39 @@ calls supply their own Display strings and wire bytes. The adapter
 replaces the format expression while preserving the Rust Fragment and
 its allocation. The delivery target can exclude the text path.
 
+## Compiler update 2
+
+The joined source and replay pass the unknown-name and duplicate
+checks. The join has no eq_at calls, signed i64 slices, arena exports
+or nonzero arena budgets. I checked f32 arithmetic against workaround
+03. The duration and coefficient calculations that use inline decimal
+literals operate in f64. The Wasm library and replay request a one MiB
+stack and the runtime checks the heap base. The harness reads the
+coordinator's pin files because the exported K_PIN can lag the binary.
+
+All original field, wire, text and index replays still pass after
+refreshing the shared data codec, refusal, index, types and text files.
+The field projection reserves 40,800 bytes in the test stack for cells.
+Both Wasm builds request a one MiB stack using two linker arguments.
+The runtime checks the memory layout and replays the longest fixture.
+
 ## Recorded run
 
-The run covers 12 groups and 4,640 comparison units. Units include
-individual fields, stream records and sampled words. All groups passed
-the optimized native, ASan/UBSan, Pilot and Wasm runs. The check rejected
-26 K mutations. The production Lean report has 685 approved and
-457 residual sites per target. A residual site still needs a check.
-No row claims integration through a complete adapter.
+The full check used Laser 378c10b8 and rustc 1.100.1 (20ddd0171 2026-11-25).
+It passed 12 groups on optimized native, ASan/UBSan, Pilot and Wasm,
+with 4,640 comparison units including fields, records and calls.
+All 26 targeted K edits caused replay failures. Lean reported
+713 approved and 470 residual sites per target. The remaining
+checks run at runtime.
 
 | Implementation | Median ns per million calls | Median maximum RSS in bytes |
 |---|---:|---:|
-| Rust | 2,317,791.5 | 1,982,464 |
-| K | 9,867,250.0 | 1,982,464 |
+| Rust | 2,720,271.0 | 1,982,464 |
+| K | 11,766,562.5 | 1,982,464 |
 
-The K median here was 4.26 times the Rust median. These are
-single-function samples on a shared machine. The maximum process RSS
-does not isolate allocations by the measured routine. Samples include
-the generated ABI on the K side.
-
-The frozen core declarations are unchanged. Compiler update 1 supports
-public integer-only records in native files. This does not remove the
-source join for private records, float fields, record parameters and
-Wasm. See the lane blocker log for reproductions.
+These measurements include K ABI overhead and whole-process RSS.
+They do not predict the cost of a game tick. Both implementations
+produced matching checksums in all six pairs.
 
 ## Rust integration results
 

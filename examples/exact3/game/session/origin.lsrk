@@ -1,0 +1,8 @@
+// Save prefix length below the table, or a value beyond every valid slice.
+@export_abi
+pub fn gs_split_blob(blob: Slice[u8]) -> u64:
+	if blob.len<4: return 0
+	let end=blob.len-4
+	let n=blob.read_u32_le(end)
+	if n>end: return 4294967296
+	return as_u64(end-n)

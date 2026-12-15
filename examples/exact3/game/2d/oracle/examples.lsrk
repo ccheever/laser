@@ -1,0 +1,19 @@
+fn g2_check_example(s: Slice[u8]) -> bool:
+	facets fuel
+	if g2_text_layout_hash()!=g2_wide(s:, i: 0): return false
+	var dst: FixedArray[u8, 19]=fixed_new()
+	if not g2_hash_line(edit dst: dst.as_mut_slice()): return false
+	for i in 0..<19:
+		if dst[i]!=s[8+i]: return false
+	return true
+
+fn g2_check_packet(s: Slice[u8]) -> bool:
+	facets fuel
+	let n=g2_w(s:, i: 0)
+	var dst: FixedArray[u8, 264]=fixed_new()
+	if g2_frame_packet(bytes: s.tail(4).take(n), edit dst: dst.as_mut_slice().take_mut(n+3)): return false
+	if not g2_frame_packet(bytes: s.tail(4).take(n), edit dst: dst.as_mut_slice().take_mut(n+4)): return false
+	let size=n+4
+	for j in 0..<size:
+		if dst[j]!=s[4+n+j]: return false
+	return true

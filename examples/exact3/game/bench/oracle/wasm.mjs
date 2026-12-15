@@ -3,6 +3,7 @@ import { strict as assert } from 'node:assert'
 const { instance } = await WebAssembly.instantiate(readFileSync('suite.wasm'))
 const k = instance.exports
 const dst = k.__heap_base.value
+assert.ok(dst >= 1048576, "expected a one MiB replay stack")
 k.memory.grow(1)
 for (const name of process.argv.slice(2)) {
   const memory = new Uint8Array(k.memory.buffer)

@@ -58,7 +58,10 @@ impl crate::World {
         )
         .unwrap();
         #[cfg(debug_assertions)]
-        self.pose_admissions.set(_next);
+        {
+            assert!(!_next.overflow, "attempt to add with overflow");
+            self.pose_admissions.set(_next.count);
+        }
         unpack(&dst)
     }
 }
@@ -113,7 +116,7 @@ value!(WorldPose);
 // The K decoder tells the reader exactly how much of that field to consume.
 struct Field<const WORLD: bool>(Pose);
 fn consume(r: &mut d::Reader, n: u32) -> Result<(), d::DecodeError> {
-    r.take(n as usize)?;
+    r.take(usize::try_from(n).unwrap())?;
     if n == 40 {
         Ok(())
     } else {
@@ -153,7 +156,7 @@ impl<const WORLD: bool> Data for Field<WORLD> {
     fn skip(r: &mut d::Reader) -> Result<(), d::DecodeError> {
         consume(
             r,
-            gc::gc_data_skip_pose(r.rest().len().min(40) as u32).unwrap(),
+            gc::gc_data_skip_pose(u32::try_from(r.rest().len().min(40)).unwrap()).unwrap(),
         )
     }
 }
@@ -219,3 +222,28 @@ macro_rules! wire {
 wire!(Transform, false);
 #[cfg(debug_assertions)]
 wire!(WorldPose, true);
+
+// The marker impls and function pointers are static. Resolve the registration
+// through the K list on every call, checking the typed backing table.
+pub fn list() -> &'static crate::List {
+    use crate::{By, Class};
+    let typed = TYPED_LIST();
+    assert_eq!(typed.id.0, gc::gc_pose_list_id().unwrap());
+    for (i, c) in typed.columns.iter().enumerate() {
+        let i = u32::try_from(i).unwrap();
+        assert_eq!(c.id, gc::gc_pose_column_id(i).unwrap());
+        let (class, writer) = match gc::gc_list(i).unwrap() {
+            1 => (Class::Saved, By::Game),
+            2 => (Class::Saved, By::Engine),
+            3 => (Class::Derived, By::Engine),
+            _ => unreachable!(),
+        };
+        assert_eq!(c.class, class);
+        assert_eq!(c.writer, writer);
+    }
+    assert_eq!(
+        gc::gc_list(u32::try_from(typed.columns.len()).unwrap()).unwrap(),
+        0
+    );
+    typed
+}

@@ -3,9 +3,10 @@ pub fn gt_crosses_top(down: bool, bottom, top: f64) -> bool:
 	return down and bottom>=top-0.00001
 
 fn gt_floor(x: f64) -> i32:
-	let i=f64_to_i32_sat(x)
-	if i32_to_f64(i)>x: return i-1
-	return i
+	return f64_to_i32_sat(f64_from_bits(base_floor(f64_to_bits(x))))
+
+fn gt_ceil(x: f64) -> i32:
+	return f64_to_i32_sat(f64_from_bits(base_ceil(f64_to_bits(x))))
 
 fn gt_narrow(x: i32) -> f32:
 	return f64_to_f32(i32_to_f64(x))
@@ -100,7 +101,7 @@ fn gt_scan(rows: Slice[i32],shape: CoPlaced,m: CoW,down: bool,seeds,op: u32,edit
 	if state[17]==0:
 		state[12]=0
 		state[13]=0
-		state[14]= -gt_floor(1.0-low)-1
+		state[14]= gt_ceil(low-1.0)-1
 		state[17]=1
 		state[18]=0
 		for i in 0..<16: state[i*3+19]= -2147483647
@@ -120,7 +121,7 @@ fn gt_scan(rows: Slice[i32],shape: CoPlaced,m: CoW,down: bool,seeds,op: u32,edit
 				continue
 			let a=m.x*enter
 			let b=m.x*exit
-			state[15]= -gt_floor(-(lo.x-1.0+co_min(a:,b:)))-1
+			state[15]= gt_ceil(lo.x-1.0+co_min(a:,b:))-1
 			state[16]=gt_floor(hi.x+1.0+co_max(a:,b:))
 			state[17]=2
 		while state[15]<=state[16]:
@@ -156,8 +157,13 @@ pub fn gt_query(rows: Slice[i32],placed: Slice[u64],seeds,op: u32,x,y,hx,hy,dx,d
 		if placed.len==17: shape=co_unpack(placed)
 		else:
 			if placed.len!=0: return 400
-			if not co_finite(hx) or not co_finite(hy) or hx<zero or hy<zero: return 403
-			if not co_finite(x) or not co_finite(y): return 403
+			if state.len<67: return 400
+			if not co_finite(hx) or not co_finite(hy) or hx<zero or hy<zero:
+				state[11]=1
+				return 403
+			if not co_finite(x) or not co_finite(y):
+				state[11]=2
+				return 403
 		if op!=4 and op!=5 and (not co_finite(dx) or not co_finite(dy) or not co_finite(dz)): return 407
 	return gt_scan(rows:,shape:,m:,down: op==0 or op==6 or dy<zero,seeds:,op:,edit state:)
 
@@ -165,12 +171,13 @@ pub fn gt_query(rows: Slice[i32],placed: Slice[u64],seeds,op: u32,x,y,hx,hy,dx,d
 pub fn gt_region(x,y: i32,edit region: Slice[f32]) -> bool:
 	if region.len<6: return false
 	let n=gt_narrow(GT_CHUNK)
+	let depth: f32=GT_HALF_DEPTH
 	region[0]=gt_narrow(x*GT_CHUNK)
 	region[1]=gt_narrow(y*GT_CHUNK)
-	region[2]= -GT_HALF_DEPTH
+	region[2]= -depth
 	region[3]=region[0]+n
 	region[4]=region[1]+n
-	region[5]=GT_HALF_DEPTH
+	region[5]=depth
 	return true
 
 @export_abi
@@ -183,3 +190,23 @@ pub fn gt_retain(previous,changed,exclusive: bool) -> u32:
 @export_abi
 pub fn gt_least(chunk: i32) -> i32:
 	return chunk*GT_CHUNK
+
+// The listed-sweep fault deliberately retains all contacts. A short
+// window returns the requested word count without publishing the hit.
+@export_abi
+pub fn gt_append(hit: Slice[i32],edit list: Slice[i32],used: u32) -> i32:
+	if used>list.len or used%11!=0 or hit.len<11 or used>=720896: return -1
+	if list.len-used<11: return as_i32(used+11)
+	for j in 0..<11: list[used+j]=hit[j]
+	return 0
+
+@export_abi
+pub fn gt_best(list: Slice[i32]) -> u32:
+	facets fuel
+	if list.len==0 or list.len%11!=0: return GT_NONE
+	var first: u32=0
+	let n=list.len/11
+	for i in 1..<n:
+		let at=i*11
+		if gt_select(d: as_u32(list[at+2]),old: as_u32(list[first+2]),x: list[at],y: list[at+1],a: list[first],b: list[first+1]): first=at
+	return first

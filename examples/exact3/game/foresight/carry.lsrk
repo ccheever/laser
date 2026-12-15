@@ -53,3 +53,33 @@ pub fn fs_carry_complete(request: u32,ok: bool) -> u32:
 @export_abi
 pub fn fs_window_len(ticks: Slice[u64]) -> u32:
 	return ticks.len
+
+@export_abi
+pub fn fs_window_empty(ticks: Slice[u64]) -> bool:
+	return ticks.len==0
+
+fn fs_tag(edit dst: MutSlice[u8],at: u32,n: u64) -> u32:
+	var buf: FixedArray[u8,16]=fixed_new()
+	let end=gd_hex16(edit dst: buf.as_mut_slice(),n:)
+	var start: u32=0
+	for i in 0..<15:
+		if buf[i]==48 and i==start: start+=1
+	return gd_copy(edit dst:,at:,src: buf.as_slice().take(end).tail(start))
+
+// Values and opaque error details are loaned by the Data / Sim bridge.
+@export_abi
+pub fn fs_reason(code: u32,expected,found: u64,detail: Slice[u8],edit dst: MutSlice[u8]) -> u32:
+	if code==6:
+		let head=gd_copy(edit dst:,at: 0,src: b"carry schema mismatch: expected 0x")
+		let a=fs_tag(edit dst:,at: head,n: expected)
+		let b=gd_copy(edit dst:,at: a,src: b", found 0x")
+		return fs_tag(edit dst:,at: b,n: found)
+	if code==8:
+		var buf: FixedArray[u8,20]=fixed_new()
+		let n=gd_decimal(edit dst: buf.as_mut_slice(),n: expected)
+		let head=gd_copy(edit dst:,at: 0,src: b"no checkpoint retained at or before tick ")
+		return gd_copy(edit dst:,at: head,src: buf.as_slice().take(n))
+	var head: u32=GD_NONE
+	if code==7: head=gd_copy(edit dst:,at: 0,src: b"carry decode failed: ")
+	if code==9: head=gd_copy(edit dst:,at: 0,src: b"carry send refused: ")
+	return gd_copy(edit dst:,at: head,src: detail)

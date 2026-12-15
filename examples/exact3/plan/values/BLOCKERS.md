@@ -10,11 +10,11 @@ identities and releases. The K implementation uses indices exclusively.
 
 | Capability | Probe in repro/ | Consequence at the current pin | Native Rust lines blocked |
 | --- | --- | --- | ---: |
-| Arena slice loan | read_loan.lsrk | Cache the host view by index | 0 / 345 shared, 0 / 1033 value |
-| Owner plus imported records | import_owner.lsrk and fields.lsrk | Build the owner from the standalone join | 0 / 1378 |
-| Freestanding growable storage | arena_wasm.lsrk | Page and scalar Wasm only, arena consumers require native builds | 0 / 1688 |
+| Arena slice loan | read_loan.lsrk | Cache the host view by index | 0 / 344 shared, 0 / 1032 value |
+| Owner plus imported records | import_owner.lsrk and fields.lsrk | Build the owner from the standalone join | 0 / 1376 |
+| Freestanding growable storage | arena_wasm.lsrk | Page and scalar Wasm only, arena consumers require native builds | 0 / 1684 |
 
-All three probes were rerun on dc92ac9b. In repro/ the command
+All three probes were rerun on 378c10b8. In repro/ the command
 `laser build import_owner.lsrk --release --lean --owner PlanValuesProbe --emit-abi "$TMPDIR/probeabi" --static-lib "$TMPDIR/libprobe.a"`
 produced the following diagnostic.
 
@@ -25,6 +25,14 @@ Both the native imported variant and the standalone owner build are now
 gated. The other two diagnostic outputs are recorded below.
 
 ## For the lead
+
+At ff3c572c6 the aggregate coverage table still counts one extra line
+per file and marks shared and value partial. Its groups.py requires
+identical line counts before merging group results. The required wc -l
+counts here are 85, 223, 344 and 1032 for mismatch, page, shared and
+value. Please refresh the lead table from the pin before aggregating
+the four rung 3 rows. This lane owns only values/.
+
 No layout changes requested. The group order file includes unchanged
 numeric support via relative links. Use the lead's base/text once. The
 native build imports PlanPage and PlanValue along with 24 other frozen
@@ -35,6 +43,47 @@ At merge 5da7b1d2 the 68-file join of schema, envelopes, code, values
 and texts with lead dependencies passed Lean verification and a release
 static-library build. Lean certified 3036 of 4465 sites with 1429
 residual checks. The old texts failures are resolved.
+
+### Update 2 integration check
+
+The lead's unmodified groups.combine(groups.sources()) stopped on
+the 81-file set after semantics landed. The exact exception follows.
+
+```text
+joined definitions: duplicates set(), unresolved {'plan_families_read', 'plan_regions_read', 'plan_locales_read', 'plan_slots_read', 'plan_resource_pages_read', 'plan_surfaces_read', 'plan_routes_read', 'plan_list_maxima_read', 'plan_schema_optional_mask', 'plan_stack_members_read', 'plan_schema_frames_mask', 'plan_activity_slots_read', 'plan_route_inspectors_read', 'plan_schema_all_mask', 'plan_arms_read', 'plan_schema_paginated_mask', 'plan_fields_read', 'plan_texts_read', 'plan_component_use_frames_read', 'plan_stacks_read', 'plan_derives_read', 'plan_resources_read', 'plan_schema_base_mask', 'plan_nodes_read', 'plan_component_uses_read', 'plan_schema_component_mask', 'plan_mutations_read', 'plan_types_read', 'plan_looks_read', 'plan_faces_read', 'plan_component_def_frames_read', 'plan_component_slots_read', 'plan_surface_args_read', 'plan_component_defs_read', 'plan_timers_read', 'plan_schema_core_mask'}
+```
+
+Include semantics/oracle/typed.lsrk as in semantics/oracle/check.py
+until the generated readers land in a shared location. Exclude comments
+and byte literals when scanning for unresolved calls. The seven
+plan_schema_*_mask names above occur in emitted source strings in
+schema/constants.lsrk. They are not calls in the compiled program.
+
+In scratch I added the typed readers to the source list and left K
+source literals unchanged. This eliminated duplicate or missing symbols
+in the code. Lean verified it but clang refused the envelope call.
+
+```text
+clang failed (exit status: 1):
+<stdin>:21400:16: error: invalid operands to binary expression ('PlanSchemaDigest' and 'unsigned int')
+ 21400 |     if ((l_20) == (0u)) {
+       |         ~~~~~~ ^  ~~~~
+<stdin>:21406:20: error: operand of type 'PlanSchemaDigest' where arithmetic or pointer type is required
+ 21406 |     if (((uint64_t)(l_20) > (uint64_t)(l_22.len))) { return LASER_TRAP_BOUNDS; }
+       |                    ^~~~~~
+<stdin>:21407:48: error: operand of type 'PlanSchemaDigest' where arithmetic or pointer type is required
+ 21407 |     l_23 = (LaserSliceU8){ l_22.ptr, (uint32_t)(l_20) };
+       |                                                ^~~~~~
+```
+
+In envelopes/digest.lsrk line 34 the caller needs a message length.
+Use plan_schema_message from schema/digest.lsrk line 20 with the
+same arguments. The caller hashes the resulting bytes itself.
+plan_digest at line 27 returns a PlanSchemaDigest record. With only
+this change to the scratch join the 82-file diagnostic verified and
+built a native release static library. Lean approved 4528 of 6246
+sites, leaving 1718 residual checks. The lead and other groups' files
+are untouched. This diagnostic does not establish aggregate test passage.
 
 ### Historical aggregate failure
 
@@ -124,7 +173,7 @@ fn plan_values_read_loan(data: Arena[u8]) -> u32:
 	facets no_gc
 	return plan_values_accept(data.as_slice())
 
-check read_loan.lsrk: FAILED (0.29 ms, 1 diags, 0/0 checks deleted)
+check read_loan.lsrk: FAILED (1.33 ms, 1 diags, 0/0 checks deleted)
   [LSR0107] Error line 7:2 (138..180): unknown Arena method `as_slice`
 ```
 
@@ -142,69 +191,69 @@ pub fn plan_values_probe_byte(c: u8) -> bool:
 	var bytes: Arena[u8]=arena_new(0)
 	return bytes.push(c)
 wasm32 clang failed (exit status: 1):
-<stdin>:1302:5: error: use of undeclared identifier 'LaserArena'
- 1302 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
+<stdin>:1309:5: error: use of undeclared identifier 'LaserArena'
+ 1309 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
       |     ^~~~~~~~~~
-<stdin>:1302:21: error: use of undeclared identifier 'l_1'; did you mean 'l_0'?
- 1302 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
+<stdin>:1309:21: error: use of undeclared identifier 'l_1'; did you mean 'l_0'?
+ 1309 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
       |                     ^~~
       |                     l_0
-<stdin>:1301:47: note: 'l_0' declared here
- 1301 | uint32_t laser_plan_values_probe_byte(uint8_t l_0, bool *out_ret) {
+<stdin>:1308:47: note: 'l_0' declared here
+ 1308 | uint32_t laser_plan_values_probe_byte(uint8_t l_0, bool *out_ret) {
       |                                               ^
-<stdin>:1302:24: error: member reference base type 'uint8_t' (aka 'unsigned char') is not a structure or union
- 1302 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
+<stdin>:1309:24: error: member reference base type 'uint8_t' (aka 'unsigned char') is not a structure or union
+ 1309 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
       |                     ~~~^~~~~
-<stdin>:1302:38: error: use of undeclared identifier 'l_1'; did you mean 'l_0'?
- 1302 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
+<stdin>:1309:38: error: use of undeclared identifier 'l_1'; did you mean 'l_0'?
+ 1309 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
       |                                      ^~~
       |                                      l_0
-<stdin>:1301:47: note: 'l_0' declared here
- 1301 | uint32_t laser_plan_values_probe_byte(uint8_t l_0, bool *out_ret) {
+<stdin>:1308:47: note: 'l_0' declared here
+ 1308 | uint32_t laser_plan_values_probe_byte(uint8_t l_0, bool *out_ret) {
       |                                               ^
-<stdin>:1302:41: error: member reference base type 'uint8_t' (aka 'unsigned char') is not a structure or union
- 1302 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
+<stdin>:1309:41: error: member reference base type 'uint8_t' (aka 'unsigned char') is not a structure or union
+ 1309 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
       |                                      ~~~^~~~
-<stdin>:1302:52: error: use of undeclared identifier 'l_1'; did you mean 'l_0'?
- 1302 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
+<stdin>:1309:52: error: use of undeclared identifier 'l_1'; did you mean 'l_0'?
+ 1309 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
       |                                                    ^~~
       |                                                    l_0
-<stdin>:1301:47: note: 'l_0' declared here
- 1301 | uint32_t laser_plan_values_probe_byte(uint8_t l_0, bool *out_ret) {
+<stdin>:1308:47: note: 'l_0' declared here
+ 1308 | uint32_t laser_plan_values_probe_byte(uint8_t l_0, bool *out_ret) {
       |                                               ^
-<stdin>:1302:55: error: member reference base type 'uint8_t' (aka 'unsigned char') is not a structure or union
- 1302 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
+<stdin>:1309:55: error: member reference base type 'uint8_t' (aka 'unsigned char') is not a structure or union
+ 1309 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
       |                                                    ~~~^~~~
-<stdin>:1302:66: error: use of undeclared identifier 'l_1'; did you mean 'l_0'?
- 1302 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
+<stdin>:1309:66: error: use of undeclared identifier 'l_1'; did you mean 'l_0'?
+ 1309 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
       |                                                                  ^~~
       |                                                                  l_0
-<stdin>:1301:47: note: 'l_0' declared here
- 1301 | uint32_t laser_plan_values_probe_byte(uint8_t l_0, bool *out_ret) {
+<stdin>:1308:47: note: 'l_0' declared here
+ 1308 | uint32_t laser_plan_values_probe_byte(uint8_t l_0, bool *out_ret) {
       |                                               ^
-<stdin>:1302:69: error: member reference base type 'uint8_t' (aka 'unsigned char') is not a structure or union
- 1302 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
+<stdin>:1309:69: error: member reference base type 'uint8_t' (aka 'unsigned char') is not a structure or union
+ 1309 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
       |                                                                  ~~~^~~~~
-<stdin>:1304:5: error: call to undeclared function 'laser_arena_init'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
- 1304 |     laser_arena_init(&l_1, (LaserLayoutDesc){ (uint32_t)sizeof(uint8_t), (uint32_t)_Alignof(uint8_t), NULL }, (size_t)(0u));
+<stdin>:1311:5: error: call to undeclared function 'laser_arena_init'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
+ 1311 |     laser_arena_init(&l_1, (LaserLayoutDesc){ (uint32_t)sizeof(uint8_t), (uint32_t)_Alignof(uint8_t), NULL }, (size_t)(0u));
       |     ^
-<stdin>:1304:23: error: use of undeclared identifier 'l_1'
- 1304 |     laser_arena_init(&l_1, (LaserLayoutDesc){ (uint32_t)sizeof(uint8_t), (uint32_t)_Alignof(uint8_t), NULL }, (size_t)(0u));
+<stdin>:1311:23: error: use of undeclared identifier 'l_1'
+ 1311 |     laser_arena_init(&l_1, (LaserLayoutDesc){ (uint32_t)sizeof(uint8_t), (uint32_t)_Alignof(uint8_t), NULL }, (size_t)(0u));
       |                       ^~~
-<stdin>:1304:29: error: use of undeclared identifier 'LaserLayoutDesc'
- 1304 |     laser_arena_init(&l_1, (LaserLayoutDesc){ (uint32_t)sizeof(uint8_t), (uint32_t)_Alignof(uint8_t), NULL }, (size_t)(0u));
+<stdin>:1311:29: error: use of undeclared identifier 'LaserLayoutDesc'
+ 1311 |     laser_arena_init(&l_1, (LaserLayoutDesc){ (uint32_t)sizeof(uint8_t), (uint32_t)_Alignof(uint8_t), NULL }, (size_t)(0u));
       |                             ^~~~~~~~~~~~~~~
-<stdin>:1305:11: error: call to undeclared function 'laser_arena_push_u8'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
- 1305 |     l_2 = laser_arena_push_u8(&l_1, (uint8_t)(l_0));
+<stdin>:1312:11: error: call to undeclared function 'laser_arena_push_u8'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
+ 1312 |     l_2 = laser_arena_push_u8(&l_1, (uint8_t)(l_0));
       |           ^
-<stdin>:1305:32: error: use of undeclared identifier 'l_1'
- 1305 |     l_2 = laser_arena_push_u8(&l_1, (uint8_t)(l_0));
+<stdin>:1312:32: error: use of undeclared identifier 'l_1'
+ 1312 |     l_2 = laser_arena_push_u8(&l_1, (uint8_t)(l_0));
       |                                ^~~
-<stdin>:1306:5: error: call to undeclared function 'laser_arena_drop'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
- 1306 |     laser_arena_drop(&l_1);
+<stdin>:1313:5: error: call to undeclared function 'laser_arena_drop'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
+ 1313 |     laser_arena_drop(&l_1);
       |     ^
-<stdin>:1306:23: error: use of undeclared identifier 'l_1'
- 1306 |     laser_arena_drop(&l_1);
+<stdin>:1313:23: error: use of undeclared identifier 'l_1'
+ 1313 |     laser_arena_drop(&l_1);
       |                       ^~~
 16 errors generated.
 ```

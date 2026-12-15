@@ -1,0 +1,45 @@
+fn game_space_law_observations(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	while p<data.len:
+		let tag=data[p]
+		if tag==2:
+			if not game_space_expected_fallback(sparse: data[p+1]!=0, cells: data.read_u64_le(p+2)): return p+1
+			p+=10
+		else:
+			let alone=data.read_u64_le(p+1)
+			let batch=data.read_u64_le(p+9)
+			let code=data.read_u32_le(p+17)
+			let left=data.read_u32_le(p+21)
+			let right=data.read_u32_le(p+25)
+			p+=29
+			let a: Slice[u8]=data.tail(p).take(left)
+			let b: Slice[u8]=data.tail(p+left).take(right)
+			if game_space_compare_answers(a:, b:, alone:, batch:, charge: tag==1)!=code: return p
+			p+=left+right
+	return data.len-p
+
+pub fn test_space_law_framing() -> u32:
+	facets no_gc
+	let a: Slice[u8]=b"\x00\x00\x00\x00"
+	if game_space_compare_answers(a:, b: a.take(3), alone: 5, batch: 4, charge: true)!=0xffffffff: return 1
+	if game_space_compare_answers(a:, b: a.take(0), alone: 5, batch: 4, charge: true)!=0xfffffffd: return 2
+	if game_space_compare_answers(a:, b: a, alone: 4, batch: 4, charge: true)!=0xfffffffe: return 3
+	if game_space_compare_answers(a:, b: a, alone: 4, batch: 4, charge: false)!=0: return 4
+	if game_space_expected_fallback(sparse: false, cells: 2): return 5
+	return 0
+
+pub fn test_space_law_edge_bounds() -> u32:
+	facets no_gc
+	let p=SpaceWide3(x: 0.5, y: 0.5, z: 0.5)
+	let f=game_space_front(p:, size: 1.0, max: 0.0, k: 0, occupied: false)
+	var words: FixedArray[u64, 2]=fixed_new()
+	let bad=game_space_finish_front(f:, select: true, cut: true, empty_bound: true, edit words: words.as_mut_slice())
+	if bad.status!=3: return 1
+	let g=game_space_front(p:, size: 1.0, max: 0.0, k: 1, occupied: true)
+	let b=SpaceCellSpan(lo: g.c, hi: g.c, ok: 1)
+	let plan=game_space_nearest_round(bounds: b, c: g.c, radius: 0, size: 1.0, budget: 1, scan_all: false, unbudgeted: false)
+	let open=game_space_open(f: g, plan:, radius: 0, closed: false)
+	let closed=game_space_open(f: g, plan:, radius: 0, closed: true)
+	if not open.open or closed.open: return 2
+	return 0

@@ -35,3 +35,17 @@ Path(os.environ['S'],'diagnostics.rs').write_text(repr([(i,len(args.split(',')) 
 Path(os.environ['S'],'wide_cases.rs').write_text(wide[wide.index('use exact_game_core'):wide.index('/// A list of at most')])
 pair=(Path(os.environ['RUST_TREE'])/'game/collide/src/pair.rs').read_text()
 Path(os.environ['S'],'seeds.rs').write_text(extract_item(pair,pair.index('fn seeds(')))
+# Link the private reference geometry directly from the pinned source tree.
+root=Path(os.environ['RUST_TREE'],'game/collide/src').resolve()
+Path(os.environ['S'],'geometry.rs').write_text(
+    ''.join(f'#[path=r"{root}/{module}.rs"] mod {module};\n' for module in ('wide','near')))
+
+# Evaluate the reference format strings with distinct argument sentinels.
+# Display and Debug differ for a string, so this also checks the format mask.
+formats=[]
+for _,args,code,msg in re.findall(r'^    (\w+)\((.*?)\) = "E0(\d+)": "(.*)";$',decl,re.M):
+    names=[a.split(':')[0].strip() for a in args.split(',') if a]
+    fields=''.join(f'let {key}="{chr(65+i)}";' for i,key in enumerate(names))
+    formats.append('{'+fields+' emit('+code+','+str(len(names))+',format!("'+msg+'")); }')
+assert len(formats)==18
+Path(os.environ['S'],'formats.rs').write_text('{\n'+'\n'.join(formats)+'\n}')

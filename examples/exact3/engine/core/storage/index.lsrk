@@ -20,7 +20,10 @@ record CoreIndexEntry:
 	capacity: u32
 	next: u32
 
+// A successful value edit can lend its one-based entry until the next
+// operation on the same root. An erase never lends an entry.
 record CoreIndexResult:
+	entry: u32
 	value: u64
 	status: u32
 	present: bool
@@ -85,6 +88,10 @@ fn core_keyed_index_lookup(edit index: CoreKeyedIndex, nodes: Arena[CoreDirNode]
 	let entry=entries.at(id-1)
 	return CoreColumnRead(value: entry.value, present: true)
 
+fn core_storage_fits(mark, size: u32) -> bool:
+	facets no_gc
+	return size<=4294967295-mark
+
 fn core_index_alloc(edit store: CoreIndexStore, edit entries: Arena[CoreIndexEntry], edit keys: Arena[u8], size: u32, value: u64) -> u32:
 	facets no_gc, fuel
 	var prev: u32=0
@@ -103,7 +110,7 @@ fn core_index_alloc(edit store: CoreIndexStore, edit entries: Arena[CoreIndexEnt
 		prev=id
 		id=old.next
 	let mark=keys.len
-	if size>4294967295-mark: return 0
+	if not core_storage_fits(mark:, size:): return 0
 	let fresh=CoreIndexEntry(value:, refs: 1, offset: mark, size:, capacity: size, next: 0)
 	if not entries.push(fresh): return 0
 	for i in 0..<size:
@@ -253,8 +260,8 @@ fn core_keyed_index_insert(edit index: CoreKeyedIndex, edit store: CoreIndexStor
 // ordinal of the match across a copy of a shared collision chain.
 fn core_index_update(edit index: CoreKeyedIndex, edit store: CoreIndexStore, edit nodes: Arena[CoreDirNode], edit links: Arena[u32], edit entries: Arena[CoreIndexEntry], edit keys: Arena[u8], key: Slice[u8], erase: bool, value: u64) -> CoreIndexResult:
 	facets no_gc, fuel
-	let absent=CoreIndexResult(value: 0, status: 0, present: false)
-	let refused=CoreIndexResult(value: 0, status: CORE_ALLOCATION_REFUSED, present: false)
+	let absent=CoreIndexResult(entry: 0, value: 0, status: 0, present: false)
+	let refused=CoreIndexResult(entry: 0, value: 0, status: CORE_ALLOCATION_REFUSED, present: false)
 	let hash=core_index_hash(edit index:, key:)
 	let bucket=core_directory_get(tree: index.buckets, nodes:, links:, key: hash)
 	let head=as_u32(bucket.value)
@@ -269,7 +276,7 @@ fn core_index_update(edit index: CoreKeyedIndex, edit store: CoreIndexStore, edi
 		id=entry.next
 	if id==0: return absent
 	let old=entries.at(id-1)
-	let result=CoreIndexResult(value: old.value, status: 0, present: true)
+	var result=CoreIndexResult(entry: 0, value: old.value, status: 0, present: true)
 	if erase and head==id and old.next==0:
 		if not core_index_link(edit index:, edit store:, edit nodes:, edit links:, hash:, head: 0): return refused
 		let released=core_index_release(edit store:, edit entries:, head:)
@@ -285,6 +292,7 @@ fn core_index_update(edit index: CoreKeyedIndex, edit store: CoreIndexStore, edi
 		ordinal-=1
 	var matched=entries.at(id-1)
 	if not erase:
+		result.entry=id
 		matched.value=value
 		entries[id-1]=matched
 		return result

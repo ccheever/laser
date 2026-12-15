@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-http/examples/http_decoder_size.rs,52,example,complete,2,http_decoder_size.lsrk lib.lsrk,K owns probe requests and terminal status. Process and core services via host
-engine/core-http/src/json.rs,396,src,complete,2,json.lsrk,K owns lookahead and bounded writes. Iterator and callback are host requests
-engine/core-http/src/lib.rs,275,src,complete,2,lib.lsrk index.lsrk matching.lsrk json.lsrk,127 row traces. K owns staging and publication. Core applies receipts
-engine/core-http/src/matching.rs,193,src,complete,2,matching.lsrk index.lsrk,K owns rank cache and cursor requests. 127 ordered traces plus missing slot refusal
-engine/core-http/tests/cost_controls.rs,482,test,replayed,1,json.lsrk lib.lsrk matching.lsrk index.lsrk,58 stock and candidate counter rows match. Original debug assertion fails at 385
-engine/core-http/tests/streaming.rs,366,test,replayed,1,json.lsrk lib.lsrk matching.lsrk index.lsrk,adapter debug 5 release 6
-engine/core-http/tests/token_capacity/check.rs,83,test,replayed,1,json.lsrk lib.lsrk,adapter debug and release. K requests test reservation
+engine/core-http/examples/http_decoder_size.rs,51,example,complete,2,http_decoder_size.lsrk lib.lsrk,K owns probe requests and terminal status. Process and core services via host
+engine/core-http/src/json.rs,395,src,complete,2,json.lsrk,K owns lookahead and bounded writes. Iterator and callback are host requests
+engine/core-http/src/lib.rs,274,src,complete,2,lib.lsrk index.lsrk matching.lsrk json.lsrk,127 row traces. K owns staging and publication. Core applies receipts
+engine/core-http/src/matching.rs,192,src,complete,2,matching.lsrk index.lsrk,K owns rank cache and cursor requests. 127 ordered traces plus missing slot refusal
+engine/core-http/tests/cost_controls.rs,481,test,replayed,1,json.lsrk lib.lsrk matching.lsrk index.lsrk,58 stock and candidate counter rows match. Original debug assertion fails at 385
+engine/core-http/tests/streaming.rs,365,test,replayed,1,json.lsrk lib.lsrk matching.lsrk index.lsrk,adapter debug 5 release 6
+engine/core-http/tests/token_capacity/check.rs,82,test,replayed,1,json.lsrk lib.lsrk,adapter debug and release. K requests test reservation

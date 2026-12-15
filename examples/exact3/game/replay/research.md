@@ -1,5 +1,10 @@
 # Replay port study
 
+This is a chronological log. Initial coverage, compiler behavior and
+provider gaps below describe the first pass. The current surface is in
+[README](README.md), [coverage](coverage.csv) and [evidence](evidence.json).
+The steering work starts at the [silent result audit](#silent-result-audit-after-the-steering-update).
+
 ## Digest and envelope
 
 The primary workload for this stage is 10,000 length-prefixed hashes of
@@ -9,7 +14,7 @@ storage and allocate no heap per hash. Each streaming state comprises six
 64-bit words. This is a logical memory baseline, excluding stack spills,
 allocator and process RSS. K includes the checked native call. The first
 run took about 6.7 ms per K sample versus 5.7 ms
-in optimized Rust. In the [repeat](oracle/bench.csv) median elapsed time
+in optimized Rust. In the [initial repeat](oracle/bench-initial.csv) median elapsed time
 was 4,566,944 ns for K and 3,925,228 ns for Rust. Both showed substantial
 variation under concurrent load. The benchmark covers this digest only.
 For a process baseline I ran the paired bench's stock executable five
@@ -24,7 +29,7 @@ envelope up to its digest. A zero there does not validate a capsule.
 Vendored game/data supplies streaming SipHash and byte matching. The core
 types file is frozen. Both providers use private records or sums across
 functions, requiring a fixed join even with native record import support.
-The compiler pin comes from COMPILER.md. The source pin is supplied by
+The current harness queries the compiler checkout and hashes its binary. The source pin is supplied by
 the lane because the reference tree has no .git directory.
 
 Initial harness failures were missing transitive rlibs (E0463), missing
@@ -199,9 +204,9 @@ These sizes include the vendored code. The production Wasm module still
 excludes the native session owner. The source joins matched those of the
 differential run byte for byte.
 
-## Results at the pin
+## First-pass results before steering
 
-The final run regenerated 1,017 answers. It passed 38 batches on the
+The first-pass run regenerated 1,017 answers. It passed 38 batches on the
 three builds, 36 on Wasm and rejected all 49 seeded changes. Lean
 approved 950 sites with 564 residual on each portable target and
 26 with 19 residual for the native owner. The tests ran without
@@ -333,3 +338,181 @@ the codec module for the resulting parts. Every original valid line
 probe now has a reverse probe carrying its part and external event text.
 Seven identity probes include missing and extra fields, overflow, plus
 and whitespace. Both directions passed on all three builds.
+
+### Binary codec
+
+GrEmit requests header and tick fields in canonical order, including
+optional saves, crash and pending markers. GrParts supplies decode actions
+and required header lookups. The host projects the selected values into
+the capsule graph and calls core inspect for save ticks. A bottom-up K
+merge counts comparisons and sorts handles without moving save bodies.
+The debug insertion seed retains its extra work. Six original decodes
+exercise descending and duplicate saves. Four original encode traces
+exercise the part writer. An invalid generator setup first hit the Rust
+assertion "checkpoint spacing must be a multiple of the hash interval".
+The spacing for the valid round trip now equals the hash interval.
+
+### Archive and history
+
+K publishes a four-word entry per committed chunk and requests overlapping
+reads, rejects short or corrupt reads, encodes and reads the archive facts,
+and drives sparse history playback. Keeper owns retained checkpoints. The
+bridge supplies Sink, opaque objects, Recorder, game/data FrameData and
+simulator effects. Six chunk vectors reuse the original round test's chunk
+constructors and private decoder. Eight stock at() calls cover sparse
+steps and out-of-range requests. Short reads are terminal even under the
+digest fault. The integration still needs the real recorder and Sim.
+
+### Recorder
+
+The K queue cursor assigns a new ordinal only at a category change.
+Log requests distinguish detach with and without access to the simulator,
+resume, replacement, and history mismatch. The K growth and publication
+records choose the lengths, destinations and state published on success.
+Four queue runs and four attachment runs supplement the 330 growth rows.
+The Rust recording and lifetime token still span calls, including the
+RAII release of its shared simulator trace.
+
+### Staged rollback
+
+K now selects a duplicate ordinal, orders the merged handles, chooses the
+stalled restore source, and drives content validation, growth measurement,
+confirmation, publication and release. Fifteen stock traces cover empty,
+repeated and advancing confirmations. Failed measurement cannot advance
+to the confirm request. The initial test binding named fail was reserved.
+Renaming it and disambiguating the tick mutation from gr_folded got both
+negative controls to the intended assertion. The host still holds the two
+live KeyMap instances of owned frames and simulator checkpoints.
+
+### Replay
+
+GrRun selects feed, step, verify and checkpoint actions. gr_restore
+chooses the nearest save newer than the retained checkpoint. gr_shape_match
+pairs fields by ordinal and variants by tag and reports an owner id.
+The original private same() and content_shapes mutation helper produced
+five schema comparisons, including a removed variant and reordered Ray.
+Three request mutations and the field-order mutation were caught. Game
+construction, load callback ownership and panic recovery remain in Rust.
+
+### Event words and metadata
+
+The K cursor follows preorder node indices, retaining repetition counters
+on the borrowed schema. It requests discriminants, scalar values, byte
+payloads and string loans. The shared base parser and Display formatter
+handle floating point through unsigned bits. The 39 scalar rows include
+signed limits, narrow overflow, NaN, negative zero and subnormals. Walks
+use real event types and nested sequence / option / array values. Twenty
+one metadata rows cover both generations of fingerprints. Rust still
+collects the named declarations and maintains the sorted name index.
+
+### Root and updated toolchain
+
+Test builds send the actual selected and requested Fault discriminants
+through gr_fault. Production requests the disabled branch. The oracle
+runs the two cfg expansions of the original macro for all 71 tags,
+including mismatches. A first call lacked named arguments (LSR0108).
+The module list joins the exports, including partial providers.
+
+After the provider refresh all 62 prior batches passed on all three
+arms and Wasm. The mutation runner then stopped on a nonunique target
+(q.comparisons increment in both search and checkpoint validation).
+Commuting the search increment distinguishes the sites. The new check
+queries the compiler checkout at the executable and records rustc output.
+
+The independent mutation run removed the early return in gr_release.
+A valid populated directory always has enough storage. The additional
+loan checks release a newly created empty directory and lend only one
+slot for two live handles. Both must preserve the caller's state.
+
+Two recorder mutations exposed missing calls in the vector driver.
+The detached log vector now checks observe as well as before. Every growth
+case checks eligibility of its recording and checkpoint intervals. The K
+misuse checks also cover zero and the first over-ceiling interval.
+
+The replay driver used to assign the requested tick on any zero status.
+Removing the continue request could then hide skipped work. It now uses
+the completed run's actual tick, including the already-there path.
+
+Independent codec mutations weakened the required flag on checkpoints
+and the unknown-tag check. The harness now reseals seven extra part lists
+using the Rust malformed fixture's own writer. They include required and
+optional extensions, misplaced crash and pending facts, and optional tick
+and event tags. The test compares the original Capsule::decode status.
+
+### Event declarations
+
+The game/data update supplies gd_sort_step. K answers each comparison
+on two-word (id, tag) keys and borrows the permutation buffers. The
+adapter projects static labels in preorder because Shape::encode drops
+them. K selects distinct enum subtrees, print rows and variant names.
+Both header fixtures and their reversed prefixes exercise the directory.
+The first version missed a second edit marker (LSR0105). An 8448-byte
+test frame tripped the size audit. Reducing the nodes to 768 words keeps
+it below the limit. All 25 new rows pass and three changes are rejected.
+
+## Mutation audit and rerun
+
+The full suite consumes oracle/mutations.tsv. Each old expression must
+have exactly one match in the production join. A failed compile cannot
+pass this check. Each mutant must fail its named K batch. The regenerated
+stock vectors must also equal the committed bytes before testing.
+
+The separate [kmutate sample](oracle/independent.tsv) has 44 refusals
+across the 15 implementation files. The types file contains records only.
+Each command used the default seed and one worker. To repeat on one file
+in a sourced lane, set FILE to its relative path and use
+
+```sh
+kmutate "$FILE" --root . --max 3 --run '. "$LANE_ROOT/lane-env.sh" && python3 oracle/probe.py '"$FILE"
+```
+
+The probe takes each vector family whose call graph touches the file,
+then runs the three-arm comparison on those batches in the mutant copy.
+The tool counts nonzero exits including traps and build failures. This
+small sample does not establish mutation completeness. The final sample
+has no survivor or timeout. Previous samples exposed required-bit handling,
+empty and short keeper release, detached observe, interval eligibility,
+stalled replay, confirmation ordering, first supply and rolling retention.
+The last keeps a record at the new start and drops a checkpoint there.
+All received checks. Reseeding after the recorder edit exposed the rolling
+case. Explicit controls in the regular suite preserve the earlier cases.
+
+The current build uses the shared game/data and game/core files listed in
+modules at ff3c572c6 and the unchanged four base 003 files (identical in
+004). The earlier local event wire implementation is gone. The save
+prefix test in gr_structure and the comparison of projected save metadata
+are limited stand-ins. The replay-specific cause tags bridge to core
+refusal records. Real world inspection and capture remain provider calls.
+The six reductions in repro/ check the shared name inventory and LSR0102.
+No new compiler feature is inferred from an absent provider.
+
+## Case attribution
+
+The crate's 19 Rust test files include 16 files with 142 uniquely named
+tests and three supporting files. The default profiles omit the
+two-contact steering and jumping case in tests/input.rs. The supplemental
+release library run sets exact_game_two_contacts across its dependency
+graph. Its trace requires this case to reach gr_enum_next, gr_walk_begin
+and gr_run. oracle/cases.py matches names across all configurations and
+refuses a missing Rust case. The counts in its output are distinct
+successful entry points per named test thread. The adapter instruments
+only generated wrappers after their checked return. It leaves Rust tests,
+fixtures and assertions alone. Calls from unnamed worker threads are
+excluded from individual test evidence. A named test can reach an export
+while a different part of its workload still depends on a Rust owner.
+
+The first trace join treated libtest's display suffix " - should panic"
+as part of the worker name. The raw logs use the function name alone.
+The final join removes this suffix for lookup and retains it in the test
+list. For example, the seeded seek panic reached 54 K entries. This fixes
+attribution without changing any test, result or wrapper.
+
+## Baseline at 378c10b8
+
+The [new digest samples](oracle/bench.csv) use rustc 1.100.1. The median
+of eleven pairs of 10,000 calls was 5,111,582 ns in Rust and 6,262,315 ns
+in K, including the checked boundary. K took about 22.5% longer on this
+workload. Five more executions of the paired binary under GNU time with
+format %M peaked at 3152, 3012, 2960, 3164 and 3024 KiB (median 3024).
+These are whole-process values for both arms. Scheduling changed during
+the run and neither time nor memory isolates replay of a full game.

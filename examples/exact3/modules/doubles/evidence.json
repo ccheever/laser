@@ -1,16 +1,19 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "setup": [
+    "rustc --version",
     "cargo tree --offline",
     "cargo run --offline --locked --quiet -p exact-module-doubles --example vectors"
   ],
-  "source_sha256": "1f8b86ca1db53475a6772e22dc2511645d805f33aa5b3f37271996fcf4f5a462",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
+  "source_sha256": "9bff6f73fd05d458efdca5eb5fdef48c58026a5c76208a5298c150c53bea8fc3",
   "rung2": {
     "vectors": 58,
-    "private": 2,
-    "sha256": "6f1c70ef86caef3a3395ad9cd302d7652fc8da5b7b39277bea327e4829cbf482",
+    "private": 6,
+    "sha256": "0b7e6c2e7cbbc0c8508a9b151dc25ba9732ee3e0729c9fe3afbe5c3ff17b629f",
     "commands": [
       "$LASER test $SCRATCH/doubles/replay.lsrk --json",
       "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
@@ -59,7 +62,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 60
+    "passed": 64
   },
   "rung1": {
     "commands": [
@@ -70,14 +73,14 @@
       "node $CRATE/oracle/wasm.js replay.wasm"
     ],
     "native64": {
-      "approved": 796,
-      "residual": 377
+      "approved": 899,
+      "residual": 423
     },
     "wasm32": {
-      "approved": 796,
-      "residual": 377
+      "approved": 899,
+      "residual": 423
     },
-    "wasm_tests": 60
+    "wasm_tests": 64
   },
   "rung3": {
     "commands": [
@@ -94,20 +97,20 @@
       "packing.rs": "350a4ebfcb7128e5e7c767cafdb89baeb7abff3007e70003dc176f6410a44322"
     },
     "crate": [
-      "tests::l0_schema_interpreter_runs_without_js_vm_and_prints_matching_web_defaults",
       "tests::seeded_fork_vs_replay_purity_catches_hidden_reducer_state",
+      "tests::l0_schema_interpreter_runs_without_js_vm_and_prints_matching_web_defaults",
       "tests::door_trace_parity_matches_double_and_real_and_refuses_divergence",
       "tests::l1_durable_state_survives_crash_relaunch_and_avoids_re_emitting_settled_intent"
     ],
     "crate_passed": 4,
     "crate_ignored": [],
     "dependent": [
-      "tests::pkce_rfc7636_vector_oauth_flow_refresh_and_ts_codegen",
       "tests::seeded_refuses_rfc9207_mismatch_expired_token_without_date_and_premature_logout",
+      "tests::pkce_rfc7636_vector_oauth_flow_refresh_and_ts_codegen",
       "tests::regression_authorize_encodes_query_blocks_reserved_overrides_handles_fragments_and_clears_tokens_on_revoke_err",
       "tests::seeded_account_switch_401_retry_rejects_session_changed_and_signed_out",
-      "tests::oauth_csprng_pkce_epoch_fencing_revocation_origin_and_queue_cancel_no_deadlock",
       "tests::seeded_oauth_refuses_ungranted_issuer_origin",
+      "tests::oauth_csprng_pkce_epoch_fencing_revocation_origin_and_queue_cancel_no_deadlock",
       "tests::seeded_refresh_flight_is_bound_to_its_session_and_redacts_its_token",
       "tests::seeded_sign_out_end_session_validates_origin_carries_hint_and_state_after_revocation",
       "tests::native_oauth_host_matches_l1_parity_coalesces_refresh_redacts_debug_and_isolates_sessions"

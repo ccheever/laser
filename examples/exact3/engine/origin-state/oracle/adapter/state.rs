@@ -63,17 +63,20 @@ pub fn notebook_write_stamps(opened: &CollectionPlan) -> bool {
 }
 impl DrawRefusal {
     pub fn capability(self) -> &'static str {
-        message(match self {
-            Self::Missing { .. } => 21,
-            Self::Extra { .. } => 22,
-            Self::Truncated { .. } => 23,
-            Self::Order { .. } => 24,
-        })
+        message(Vm::new().call(
+            52,
+            &[match self {
+                Self::Missing { .. } => 0,
+                Self::Extra { .. } => 1,
+                Self::Truncated { .. } => 2,
+                Self::Order { .. } => 3,
+            }],
+        ))
     }
 }
 pub struct OriginState {
     vm: Vm,
-    declaration: Declaration,
+    declarations: BTreeMap<u32, Declaration>,
     markers: BTreeMap<u32, (Vec<u32>, Vec<usize>)>,
     sites: Vec<u32>,
     live: RefCell<Option<Box<dyn FnMut() -> [u8; 16]>>>,
@@ -108,7 +111,7 @@ impl OriginState {
     ) -> Self {
         let v = Vm::new();
         let d = &declaration;
-        v.set(OS_KEY, key_index.try_into().unwrap());
+        v.set(OS_KEY, v.index(key_index));
         v.set(OS_NAME, v.text(&d.name));
         v.set(OS_PITCH, v.number(d.pitch));
         v.wide(6, &[OS_EPOCH], epoch);
@@ -155,8 +158,8 @@ impl OriginState {
         }
         v.wide(9, &[], viewport.to_bits());
         Self {
+            declarations: BTreeMap::from([(v.get(OS_NAME), declaration)]),
             vm: v,
-            declaration,
             markers,
             sites,
             live: RefCell::new(live),
@@ -205,7 +208,7 @@ impl OriginState {
         s: Option<(usize, bool, &'static ProjectedOrderLinks)>,
     ) -> Self {
         self.vm
-            .set(OS_ORDER, s.map_or(u32::MAX, |x| x.0.try_into().unwrap()));
+            .set(OS_ORDER, s.map_or(u32::MAX, |x| self.vm.index(x.0)));
         self.vm.set(OS_DESC, s.is_some_and(|x| x.1) as u32);
         self
     }
@@ -284,7 +287,7 @@ impl OriginState {
         (p != 0).then(|| self.vm.head(p))
     }
     pub fn declaration(&self) -> &Declaration {
-        &self.declaration
+        &self.declarations[&self.vm.get(OS_NAME)]
     }
     pub fn superseded(&self, r: u64) -> bool {
         self.vm.wide(12, &[], r) != 0
@@ -302,9 +305,15 @@ impl OriginState {
         self.vm.call(24, &[refused as u32]);
     }
     pub fn markers(&self, a: ActionsId) -> Option<&[u32]> {
+        if self.vm.call(51, &[a.0]) == 0 {
+            return None;
+        }
         self.markers.get(&a.0).map(|x| x.0.as_slice())
     }
     pub fn marker_sites(&self, a: ActionsId) -> Option<&[usize]> {
+        if self.vm.call(51, &[a.0]) == 0 {
+            return None;
+        }
         self.markers.get(&a.0).map(|x| x.1.as_slice())
     }
     pub fn window_slot(&self) -> SlotsId {
@@ -335,6 +344,9 @@ impl OriginState {
         }
     }
     pub fn projection_reads_ref<T: 'static>(&self) -> Option<&T> {
+        if self.vm.get(OS_TRACKER) == 0 {
+            return None;
+        }
         self.tracker.as_deref()?.downcast_ref()
     }
     pub fn set_projection_reads<T: 'static>(&mut self, t: Option<Box<T>>) {
@@ -346,6 +358,9 @@ impl OriginState {
         self.tracker.take()?.downcast().ok()
     }
     pub fn reply_status_ref<T: 'static>(&self) -> Option<&T> {
+        if self.vm.get(OS_REPLY) == 0 {
+            return None;
+        }
         self.reply.as_deref()?.downcast_ref()
     }
     pub fn set_reply_status<T: 'static>(&mut self, t: Option<Box<T>>) {
@@ -370,7 +385,7 @@ impl OriginState {
     }
     #[cfg(debug_assertions)]
     pub fn set_limit(&mut self, n: usize) {
-        self.vm.set(OS_LIMIT, n.try_into().unwrap())
+        self.vm.set(OS_LIMIT, self.vm.size(n))
     }
     #[cfg(debug_assertions)]
     pub fn force_demand_read(&mut self) {
@@ -395,6 +410,9 @@ impl OriginState {
         let v = self.sync();
         let a = v.answer(&answer);
         let due = v.call(19, &[a, current as u32]);
+        if due == 2 {
+            panic!("fits");
+        }
         let log = v.get(OS_LOG);
 
         (
@@ -438,13 +456,13 @@ impl OriginState {
         ) -> Result<(), E>,
         on_refusal: impl Fn(usize, &'static str) -> E,
     ) -> Result<Vec<(SlotsId, Value)>, E> {
-        let Some((offsets, sites)) = self.markers.get(&action.0) else {
+        let Some((offsets, sites)) = self.markers(action).zip(self.marker_sites(action)) else {
             return Ok(vec![]);
         };
         let v = &self.vm;
         let kinds = v.vec(
             0,
-            plan.type_(self.declaration.shape)
+            plan.type_(self.declaration().shape)
                 .fields
                 .iter()
                 .map(|id| kind(plan.type_(plan.field(id).ty).kind)),
@@ -458,14 +476,17 @@ impl OriginState {
             &[(SlotsId, Value)],
             &[Value],
         ) -> Result<Value, E>| {
+            if v.wide(54, &[v.size(sites.len())], at as u64) != 0 {
+                panic!("index out of bounds");
+            }
             let i = sites[at];
-            let site = &self.declaration.sites[i];
+            let site = &self.declaration().sites[i];
             let pc = site.statement_offset as usize;
-            let mut status = v.call(27, &[i as u32]);
+            let mut status = v.call(27, &[v.index(i)]);
             if status == 100 {
                 let bytes = self.live.borrow_mut().as_mut().unwrap()();
                 let live = v.vec(0, bytes.into_iter().map(u32::from));
-                status = v.call(27, &[i as u32, live]);
+                status = v.call(27, &[v.index(i), live]);
             }
             if status != 0 {
                 return Err(on_refusal(pc, message(status)));
@@ -475,11 +496,14 @@ impl OriginState {
                 self.sites[i] + 6,
                 v.text(plan.str(plan.action(action).name)),
             );
-            let old = |slot: Option<SlotsId>| slot.map_or(0, |s| v.put_value(&slots[s.0 as usize]));
+            let old = |slot: Option<SlotsId>| {
+                slot.map_or(0, |s| slots.get(s.0 as usize).map_or(0, |x| v.put_value(x)))
+            };
+            let missing = v.call(55, &[v.index(i), v.size(slots.len())]);
             let status = v.call(
                 28,
                 &[
-                    i as u32,
+                    v.index(i),
                     v.put_value(&arg),
                     old(site.pending),
                     old(site.result),
@@ -489,11 +513,15 @@ impl OriginState {
             if status != 0 {
                 return Err(on_refusal(pc, message(status)));
             }
+            if missing != 0 {
+                panic!("index out of bounds");
+            }
             let made = v.get(v.get(OS_JOB) + 6);
             Ok((made != 0).then(|| v.value(made)))
         };
         eval_body(offsets, &mut hook)?;
         let p = v.call(29, &[]);
+        Vm::stamp_status(v.get(OS_PANIC));
         if p == 0 {
             Err(on_refusal(body_len, message(22)))
         } else {

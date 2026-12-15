@@ -20,7 +20,7 @@
         let (ident,path,file,facts)=(text(0),text(1),text(2),text(3));
         let facts=facts.split_terminator('\0').collect::<Vec<_>>();
         // Aliases are resolved by Rust's type checker at constant evaluation.
-        let status=ga_ffi::ga_declare(kind.max(1),d.code as _,d.line as _,ident.as_bytes(),path.as_bytes(),file.as_bytes(),facts.len() as _,&mut row).unwrap();
+        let status=ga_ffi::ga_declare(kind.max(1),d.code as _,u32::try_from(d.line).expect("source line exceeds u32"),ident.as_bytes(),path.as_bytes(),file.as_bytes(),u32::try_from(facts.len()).expect("fact count exceeds u32"),&mut row).unwrap();
         if status!=0{return Err(syn::Error::new(name.span(),"a rectangle is written `<picture path>#<name>`"));}
         let (id,key,tag,code,line)=(row[0],row[1] as u32,row[2] as u8,row[3]!=0,row[5] as u32);
         let facts=&facts[..row[4] as usize];

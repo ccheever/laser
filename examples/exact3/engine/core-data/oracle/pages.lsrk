@@ -77,3 +77,11 @@ fn cd_cache_case(previous, old, n: u32, result: u64) -> bool:
 	let code=cd_cache_project(previous:, prefix: prefix.as_slice(), counts: counts.as_slice(), views: views.as_slice(), edit lengths: lengths.as_mut_slice())
 	if result==4294967296: return code==8589934608
 	return code==0 and as_u64(lengths[1])==result and lengths[0]==previous+1 and lengths[2]==0
+
+pub fn test_cd_flatten_nested_values() -> bool:
+	let pages=b"\x06\x02\x00\x00\x00\x07\x01\x00\x00\x00\x06\x01\x00\x00\x00\x02\x10\x00\x00\x00abcdefghijklmnop\x07\x01\x00\x00\x00\x06\x01\x00\x00\x00\x05\x01\x01"
+	let expected=b"\x06\x02\x00\x00\x00\x02\x10\x00\x00\x00abcdefghijklmnop\x05\x01\x01"
+	var dst: FixedArray[u8, 32]=fixed_new()
+	if cd_collect_projection(pages:, field: 1, edit dst: dst.as_mut_slice())!=0: return false
+	if cd_collect_projection(pages:, field: 0, edit dst: dst.as_mut_slice())!=expected.len: return false
+	return cd_eq(a: dst.as_slice().take(expected.len), b: expected)

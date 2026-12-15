@@ -199,6 +199,8 @@ p=src/'refusal.rs'
 t=p.read_text().replace('raise($code, vec![$($arg.into()),*]);','{let args=vec![$($arg.into()),*];raise(diagnostic(stringify!($name),args.len()),args);}')
 t=t.replace('Fragment::new(format!($message), $code, vec![$($arg.into()),*])','{let text=format!($message);let args=vec![$($arg.into()),*];Fragment::new(text,diagnostic(stringify!($name),args.len()),args)}')
 t=t.replace('Fragment::delivery($code, vec![$($arg.into()),*])','{let args=vec![$($arg.into()),*];Fragment::delivery(diagnostic(stringify!($name),args.len()),args)}')
+t=t.replace('panic!($message);','panic!("{}",render(stringify!($name),&[$((&$arg,&$arg)),*]));')
+t=t.replace('let text=format!($message);','let text=render(stringify!($name),&[$((&$arg,&$arg)),*]);')
 p.write_text(t+Path('oracle/adapter/diagnostic.rs').read_text())
 p=src/'wide.rs'
 t=p.read_text()

@@ -1,0 +1,5 @@
+// A short date calls the catalogue date formatter.
+@export_abi
+pub fn test_ibx_intl_gap() -> bool:
+	facets no_gc, fuel
+	return ibx_style(b"short")==4

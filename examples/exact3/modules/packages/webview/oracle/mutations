@@ -1,7 +1,7 @@
 313|if quarantined: return 14|if quarantined: return 0
 311|if main_frame: return 0|if main_frame: return 6
 282|url.len==11|url.len>=11
-275|return b+32|return b
+275|db_lower(s[i])!=prefix[i]|s[i]!=prefix[i]
 285|if s.len<prefix.len: return false|if s.len<prefix.len: return true
 108|if a.scheme!=8|if a.scheme==8
 117|port>65535|port>=65535
@@ -27,7 +27,7 @@
 249|bytes>WV_EVENT_BYTES|bytes>=WV_EVENT_BYTES
 259|count>=WV_RATE|count>WV_RATE
 250|if not wv_member|if wv_member
-245|if h<48.0|if h<1.0
+245|if h<WV_MIN_HEIGHT|if h<WV_ZERO
 245|WV_HEIGHT: f32=0.60|WV_HEIGHT: f32=0.50
 245|now-state[4]<WV_INTERVAL|now-state[4]<=WV_INTERVAL
 245|state[5]=0|state[5]=1
@@ -63,3 +63,36 @@ private|if z<25: z=25|if z<25: z=24
 private|if z>500: z=500|if z>500: z=499
 private|1<<value|2<<value
 private|state[29]!=0 and persistent|state[29]!=0 and not persistent
+447|let host=as_u32(sep)+3|let host=as_u32(sep)+4
+365|if not wv_member(rows: origins|if wv_member(rows: origins
+384|if https:|if not https:
+398|s.len>4096|s.len>=4096
+390|if p==host or user|if p==host and user
+419|if p<queued.len and queued.read_u64_le(p)==id|if p<queued.len and queued.read_u64_le(p)!=id
+421|if event==3 and flag|if event==3 and not flag
+422|if queued.len!=0|if queued.len==0
+424|if op==1: return 6|if op==1: return 7
+425|if op==2: return 7|if op==2: return 6
+426|if flag: return 3|if not flag: return 3
+426|if event==4 and flag|if event==4 and not flag
+427|if event==0:|if event==6:
+426|if flag: return 11|if flag: return 12
+image_edges|if op==1:|if op==0:
+432|if wv_css(name:,value:)!=0|if wv_css(name:,value:)==0
+435|if cmp==0: break|if cmp!=0: break
+429|if detent==0: return 0|if detent==1: return 0
+439|if app:|if not app:
+444|GrantDenied(|grantDenied(
+465|if not (cap>=WV_MIN_HEIGHT)|if cap>=WV_MIN_HEIGHT
+467|durable[0]!=123 and durable[0]!=110|durable[0]==123 and durable[0]!=110
+470|if obj[p]!=125:|if obj[p]==125:
+capacity|bytes<as_u64(DB_FULL)|bytes<=as_u64(DB_FULL)
+capacity|length<=2147483623|length<2147483623
+exhaustion|if count==4294967295: return -4|if count==4294967295: return -1
+exhaustion|if serial==18446744073709551615: return -4|if serial==18446744073709551615: return -1
+refusal_order|if count!=0: return 27|if count==1: return 27
+478|if id==0 or id>as_u64|if id==0 or id>=as_u64
+494|if code==1:|if code==2:
+505|if not gesture: return 8|if not gesture: return 9
+507|if not wv_member|if wv_member
+509|if a.scheme!=8|if a.scheme==8

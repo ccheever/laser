@@ -6,7 +6,7 @@ pins	return at-1	return 0
 chain	word: frame_hash	word: previous
 event	if kind==4: return 21	if kind==4: return 22
 search	q.low=mid+1	q.low=mid
-search	q.comparisons=q.comparisons+1	q.comparisons=q.comparisons+2
+search	q.comparisons=1+q.comparisons	q.comparisons=q.comparisons+2
 structure	if unordered: return 917	if unordered: return 918
 structure	if as_u64(count)>left/least: return 929	if as_u64(count)>left/least: return 901
 encode	pos: end, tag: 255	pos: end, tag: 254
@@ -67,3 +67,34 @@ event	bits: ordinal)	bits: ordinal+1)
 printed	pos=gr_label(edit dst:, pos:, tag:)	pos=gr_label(edit dst:, pos:, tag: 30)
 identity	pair.code=949	pair.code=945
 identity	if base_compare(a: version, b: b"exact3-capsule-4")!=0	if base_compare(a: version, b: b"exact3-capsule-5")!=0
+emit	q.tag=41	q.tag=40
+checkpoint	q.code=910	q.code=909
+checkpoint	take=ticks[order[a]]<=ticks[order[b]]	take=ticks[order[a]]>=ticks[order[b]]
+archive	if tag==22: return 2	if tag==22: return 0
+archive	chunks[1]=offset	chunks[1]=offset+1
+play	q.steps=state.steps+1	q.steps=state.steps+2
+archive	if not success or read!=as_u64(data.len)	if not success or read==as_u64(data.len)
+queued	state.tag!=tag	state.tag==tag
+log	if not world: return 3	if world: return 3
+grow	if keep: q.publish=1	if not keep: q.publish=1
+confirm	q.tick=q.tick+1	q.tick=q.tick+2
+confirm	if through>=now: return 998	if through>now: return 998
+shape	if left[u+3]!=right[v+3]	if left[u+3]==right[v+3]
+request	s.steps=state.steps+1	s.steps=state.steps+2
+walk	if nodes[parent+7]>1	if nodes[parent+7]>2
+atom	if word>=limit/2: word=word|(0-%limit)	if word>=limit/2: word=word
+variant	if printed: return 16	if printed: return 8
+fault	testing and selected==requested	testing or selected==requested
+slots	if size==0 or size>store.len/3: return next	if false: return next
+log	if not attached: return 514	if attached: return 514
+grow	if every==0 or every>GR_HASH_INTERVAL_CEILING: return false	if every!=0 or every>GR_HASH_INTERVAL_CEILING: return false
+request	if target>now: return 2	if false: return 2
+confirm	(q.flags&1)!=0 and (q.flags&4)!=0 and q.tick<=q.through	(q.flags&1)!=0 or (q.flags&4)!=0 and q.tick<=q.through
+supply	else if s.started==0 or s.fed!=tick:	else if false:
+structure	if tag==30 and not required: return p	if tag==30 or not required: return p
+structure	if required or frame or	if required and frame or
+structure	if required or frame or	if required or frame and
+enumdir	if not known: return p	if known: return p
+named	if a<id or (a==id and b<tag)	if a>id or (a==id and b<tag)
+named	return prints[3*i+2]	return 0
+grow	return tick>=start	return tick>start

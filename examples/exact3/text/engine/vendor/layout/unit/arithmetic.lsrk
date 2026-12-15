@@ -196,3 +196,43 @@ fn test_lu_geometry() -> bool:
 		LuAvailability.MaxContent: return false
 		LuAvailability.MinContent: return false
 		LuAvailability.Definite: return true
+
+fn test_lu_conversion_capacity() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,36]=fixed_new()
+	dst[0]=89
+	dst[35]=90
+	if true:
+		let bytes=dst.as_mut_slice()
+		let short=lu_conversion(index: 0,edit dst: bytes.take_mut(35))
+		if short.rounding!=LU_INVALID_BUFFER or short.site!=0 or short.source!=0: return false
+	if dst[0]!=89 or dst[35]!=90: return false
+	let exact=lu_conversion(index: 0,edit dst: dst.as_mut_slice())
+	return exact.site==15 and exact.source==21 and exact.rounding==LU_TRUNC and dst[0]==97 and dst[35]==52
+
+fn test_lu_value_keys() -> bool:
+	if lu_order(a: LU_SUM_MIN,b: LU_SUM_MAX)!=-1 or lu_order(a: LU_SUM_MAX,b: LU_SUM_MIN)!=1: return false
+	if lu_order(a: LU_SUM_ZERO,b: 0)!=0: return false
+	let zero=lu_scalar_key(0)
+	if not lu_equal(x: lu_size_key(lu_default_size()),y: zero): return false
+	if not lu_equal(x: lu_point_key(lu_default_point()),y: zero): return false
+	if not lu_equal(x: lu_rect_key(lu_default_rect()),y: zero): return false
+	if not lu_equal(x: lu_sides_key(lu_default_sides()),y: zero): return false
+	let point=lu_point_key(LuPoint(x: -1,y: 2))
+	let size=lu_size_key(LuSize(width: 9,height: 11))
+	if point.a!=-1 or point.b!=2 or size.a!=9 or size.b!=11: return false
+	let rect=lu_rect_key(LuRect(x: -1,y: 2,width: 9,height: 11))
+	let sides=lu_sides_key(LuSides(top: 1,right: -2,bottom: 3,left: -4))
+	if rect.a!=-1 or rect.b!=2 or rect.c!=9 or rect.d!=11: return false
+	if sides.a!=1 or sides.b!=-2 or sides.c!=3 or sides.d!=-4: return false
+	let maxc=lu_available_key(lu_default_available())
+	let minc=lu_available_key(lu_min_content())
+	let def=lu_available_key(lu_definite(-1))
+	if maxc.a!=2 or minc.a!=1 or def.a!=0 or def.b!=-1: return false
+	if lu_equal(x: maxc,y: minc) or lu_equal(x: def,y: zero): return false
+	if lu_equal(x: rect,y: LuKey(a: -1,b: 2,c: 10,d: 11)): return false
+	if lu_equal(x: rect,y: LuKey(a: -1,b: 2,c: 9,d: 12)): return false
+	let alias=lu_available_key(LuAvailable(kind: LuAvailability.MaxContent,raw: 9))
+	if not lu_equal(x: maxc,y: alias): return false
+	if lu_hash(key: maxc,seed: 7)!=lu_hash(key: alias,seed: 7): return false
+	return lu_hash(key: sides,seed: 7)==15071518469344836571

@@ -230,3 +230,61 @@ owner CpOwner:
 
 Supply the schema once inside the standalone build input for these two
 targets. Native helper builds read the one shared file directly.
+
+### Mutated loops and native integration
+
+An index preview saves tree ancestors before replacing a height.
+Changing `while p>0` to `while p>=0` in the preview fault set leads to
+unbounded undo allocation on the native arms. The initial run was
+stopped by PID. The fast mutation commands now set a process CPU
+limit. A bounded fuel budget honored across all three test arms would
+avoid this difference. The production loop halves a positive integer.
+
+A pair of standalone owner libraries both exported laser_base_scalar
+and laser_base_validate. Wanted to link unchanged independent owner
+archives. Passing `--symbol-prefix cp_CpSession_` and a different prefix
+for every owner permits an all-members native link.
+
+### Session dependencies
+
+The pinned upstream census still stops rung 3. At 95645d51d six groups
+added production fragments and display supplied its interface.
+None yet provides a complete mounted session dependency. Admitted plans, route and column links, the
+mounted graph and layout turn, clocks, tabs, windows and data are
+needed to replace the remaining linked Rust paths. The native session
+experiment owns the independently testable operations described in
+session/README.md. K still needs a shared full-graph staging path to
+replace the integrated settlement. The local conversion of modal
+dimensions depends on exact-core Constraints::from_points.
+
+### Clock harness
+
+The per-group check at 95645d51d fails with LSR0102 on base_floor and
+base_validate at lines 710 and 755 of clocks.lsrk. The lead join passes
+with snapshot 005 math, snapshot 004 UTF-8 and the number helpers.
+The group owns its standalone script. See LEAD-NOTES.md.
+
+### Native harness
+
+At 95645d51d the native check asks rustc to create an executable named
+words in the same directory as the ABI directory called words. It
+reports `error: the generated executable for the input file "$PORT/oracle/words.rs" conflicts with the existing directory "words"`.
+The isolated slice passed and the full pinned Rust harvest produced
+the expected 113 rows when compiled to scan_words. Asked the group
+writer to change the executable name in LEAD-NOTES.md.
+
+### Replay cutpoint and retained owner storage
+
+Two additional local preview arenas in the general byte-frame
+interpreter passed all three arms but verify reported
+`[LEAN_CUTPOINT_FAIL] cp_trace ... Lean Checker rejected function
+cp_trace cutpoints or acyclicity check (entire function mask revoked fail-closed)`.
+Moving the two calls to a helper still failed. A generated sequence of
+calls outside the main loop passed the full verifier.
+
+The cost test for a single revision failed at phases.rs:158 with
+`156072 bytes at one row` on the third overlay. The limit is 155000.
+The generated native CpSession storage grew by 1072 bytes when one
+empty root arena was added. An owner with fewer persistent arena
+descriptors can still retain independent sequences in a single
+allocation. See session/research.md for sizes and the compact layout.

@@ -25,4 +25,27 @@ pub fn test_cp_private() -> bool:
 	if cp_index_push(edit s:, edit nodes:, edit bytes:, edit undo:, key: b"x", front: false)!=0: return false
 	if cp_index_push(edit s:, edit nodes:, edit bytes:, edit undo:, key: b"y", front: false)!=7: return false
 	if cp_size_index_invalidate_row(edit s:, edit nodes:, bytes:, edit undo:, key: b"x", edit msg: msg.as_mut_slice())!=7: return false
-	return s.length==1 and s.generation==CP_UNUSED and bytes.len==1
+	if undo.len!=0: return false
+	if s.zeros!=1: return false
+	var buffer: FixedArray[u8,1]=fixed_new()
+	if cp_size_index_key(s:, nodes:, bytes:, i: s.length, edit dst: buffer.as_mut_slice()): return false
+	ends[0]=s.length
+	if cp_height_preview_total_height(edit s:, nodes:, positions: ends.as_slice(), heights: b"\x00\x00\x00\x00\x00\x00\x00\x00", edit msg: msg.as_mut_slice())!=8: return false
+	if s.length!=1 or s.generation!=CP_UNUSED or bytes.len!=1: return false
+	s.generation=1
+	if cp_index_push(edit s:, edit nodes:, edit bytes:, edit undo:, key: b"y", front: false)!=0: return false
+	// The first path requires three nodes after end growth. A second
+	// path crosses the root. Reserve one node too few and retry.
+	var view: Arena[CpIndexPreview]=arena_new(64)
+	if cp_preview_set(edit s:, nodes:, edit view:, row: 0, value: 0)!=0 or view.len!=0: return false
+	if cp_preview_set(edit s:, nodes:, edit view:, row: 2, value: 0)!=8: return false
+	if cp_preview_set(edit s:, nodes:, edit view:, row: 0, value: f64_to_bits(3.0))!=0: return false
+	if view.len!=3: return false
+	if cp_preview_set(edit s:, nodes:, edit view:, row: 1, value: f64_to_bits(4.0))!=6: return false
+	if view.len!=3 or cp_preview_total(edit s:, nodes:, view:)!=f64_to_bits(3.0): return false
+	if cp_preview_set(edit s:, nodes:, edit view:, row: 0, value: f64_to_bits(5.0))!=0: return false
+	if cp_preview_total(edit s:, nodes:, view:)!=f64_to_bits(5.0): return false
+	let mark=nodes.len
+	let largest=f64_from_bits(0x7fefffffffffffff)
+	if cp_index_resize(edit s:, edit nodes:, edit bytes:, estimate: largest, gap: 0.0, kept: ends.as_slice().take(0))!=5: return false
+	return nodes.len==mark and s.estimate==0 and s.length==2

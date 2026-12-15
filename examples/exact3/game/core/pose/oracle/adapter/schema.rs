@@ -4,7 +4,7 @@ fn main() {
     let list = core_game::list();
     assert_eq!(list.id.0, gc_pose_list_id().unwrap());
     for (i, c) in list.columns.iter().enumerate() {
-        let index = i as u32;
+        let index = u32::try_from(i).unwrap();
         let class = gc_list(index).unwrap();
         assert_eq!(c.id, gc_pose_column_id(index).unwrap());
         assert_eq!(

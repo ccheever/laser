@@ -1,0 +1,165 @@
+@export_abi
+pub fn kin_update(seeds: u64, sourced, seen, fresh, since, indexed: bool, saved, count: u64) -> KinUpdate:
+	var r=KinUpdate(reset: 0, all: 0, rebuild: 0, layered: 0, scan: 0)
+	if not sourced and seen and not kin_has(seeds:, seed: 29): r.reset=1
+	if kin_refresh(has_since: since, fresh: fresh or r.reset==1, all: kin_has(seeds:, seed: 4)): r.all=1
+	if kin_has(seeds:, seed: 0) or not indexed or saved!=count: r.rebuild=1
+	if kin_has(seeds:, seed: 15): r.layered=1
+	if kin_has(seeds:, seed: 5): r.scan=1
+	return r
+
+@export_abi
+pub fn kin_unique(keys: Slice[u64], edit order: Slice[u32]) -> u32:
+	if not base_sort64(keys:, edit p: order): return 0
+	var used: u32=0
+	for i in 0..<keys.len:
+		let slot=order.at(i)
+		if used>0 and keys.at(order.at(used-1))==keys.at(slot): continue
+		order[used]=slot
+		used+=1
+	return used
+
+@export_abi
+pub fn kin_partner(low, high: u64, index: u32) -> bool:
+	return as_u32(low>>32)==index or as_u32(high>>32)==index
+
+// Request 1 asks the two colliders, 2 asks a source at slot, 3 is a
+// witnessed overlap, 0 is disjoint. A source can share an owner.
+@export_abi
+pub fn kin_query(q: KinQuery, owners: Slice[u64], low, high: u64, paired, overlap: bool) -> KinQuery:
+	if q.action==0 and paired: return KinQuery(action: 1, slot: 0, other: 0)
+	if q.action!=0 and overlap: return KinQuery(action: 3, slot: q.slot, other: 0)
+	var first: u32=0
+	if q.action==2: first=q.slot+1
+	for i in first..<owners.len:
+		let owner=owners.at(i)
+		if owner==low: return KinQuery(action: 2, slot: i, other: high)
+		if owner==high: return KinQuery(action: 2, slot: i, other: low)
+	return KinQuery(action: 0, slot: 0, other: 0)
+
+@export_abi
+pub fn kin_changes(prev: KinDelta, pairs: Slice[u64], was, now: bool) -> KinDelta:
+	var r=prev
+	if prev.action==1:
+		let delta=kin_phase(was:, now:)
+		r.grows+=as_i64(delta)
+		r.index+=1
+		if delta!=0:
+			r.action=2
+			if delta<0: r.action=3
+			return r
+	r.action=0
+	if r.index<pairs.len/2:
+		r.action=1
+		r.low=pairs.at(r.index*2)
+		r.high=pairs.at(r.index*2+1)
+	return r
+
+@export_abi
+pub fn kin_publish_mode(changes: u32, outside, whole, early: bool) -> u32:
+	if changes==0: return 0
+	var op: u32=1
+	if whole: op=2
+	if early: op=3
+	if outside: op=op|4
+	return op
+
+@export_abi
+pub fn kin_each_limit(total, most: u64, began: bool) -> u64:
+	if began and total>=most: return total+1
+	return 0
+
+// Observation slots are indexed by (owner, rank). The opaque RC value
+// is retained only when the owner and rank survive the source update.
+@export_abi
+pub fn kin_gone(owners: Slice[u64], owner: u64, rank: u32, by_owner, kept: bool) -> bool:
+	return not kept and rank>=kin_rank(owners:, owner:, by_owner:)
+
+@export_abi
+pub fn kin_remember(same, kept, held: bool) -> bool:
+	return (same or kept) and held
+
+@export_abi
+pub fn kin_find_seen(rows: Slice[u64], owner: u64, rank: u32) -> u32:
+	let n=rows.len/2
+	for i in 0..<n:
+		if rows.at(i*2)==owner and rows.at(i*2+1)==as_u64(rank): return i
+	return n
+
+@export_abi
+pub fn kin_observed(present, kept, same, identical: bool) -> u32:
+	if not present: return 2
+	if kin_seen(keep: kept, same_layer: same, same_handle: identical): return 0
+	return 1
+
+@export_abi
+pub fn kin_seen_edit(unique, exists: bool) -> u32:
+	if unique: return 0
+	if exists: return 1
+	return 2
+
+@export_abi
+pub fn kin_diff(a, b: bool, x, y, u, v: u64) -> u32:
+	if not a and not b: return 0
+	if not a: return 3
+	if not b: return 2
+	if x==u and y==v: return 1
+	if x<u or (x==u and y<v): return 2
+	return 3
+
+fn kin_entity_text(edit dst: Slice[u8], pos, key: u64) -> u64:
+	let i=num_unsigned(edit dst:, pos:, v: key>>32)
+	let j=num_byte(edit dst:, pos: i, c: 118)
+	return num_unsigned(edit dst:, pos: j, v: key&0xffffffff)
+
+@export_abi
+pub fn kin_pair_text(present: bool, low, high: u64, edit dst: Slice[u8]) -> u32:
+	if not present: return as_u32(num_bytes(edit dst:, pos: 0, s: b"absent"))
+	let i=kin_entity_text(edit dst:, pos: 0, key: low)
+	let j=num_byte(edit dst:, pos: i, c: 32)
+	return as_u32(kin_entity_text(edit dst:, pos: j, key: high))
+
+// Each PagedMap key is a pair of store entities. The unit value adds
+// no bytes. Generation follows index in the wire format.
+@export_abi
+pub fn kin_pair_bytes(low, high: u64, edit dst: Slice[u8]) -> u32:
+	if dst.len<16: return 0
+	for i in 0..<4:
+		let shift=as_u64(i*8)
+		dst[i]=as_u8(low>>(32+shift))
+		dst[i+4]=as_u8(low>>shift)
+		dst[i+8]=as_u8(high>>(32+shift))
+		dst[i+12]=as_u8(high>>shift)
+	return 16
+
+@export_abi
+pub fn kin_map_entry(previous: bool, a, b, low, high: u64) -> bool:
+	return not previous or a<low or (a==low and b<high)
+
+// The Core range service enumerates one index at a time. Tag 1 scans
+// the saved map, 2 requests a low range and 3 the reversed high range.
+@export_abi
+pub fn kin_range(scan: bool, completed: u32) -> u32:
+	if completed==2: return 3
+	if completed!=0: return 0
+	if scan: return 1
+	return 2
+
+// Publication order is significant. A refusal during a per-change save
+// leaves the derived high index untouched. The last pass finishes by
+// publishing that index only after the saved write has completed.
+@export_abi
+pub fn kin_pages(mode, completed: u32) -> u32:
+	if mode==0 or completed==5: return 0
+	if completed==0 and (mode&4)!=0: return 1
+	if completed<=1: return 1+(mode&3)
+	return 5
+
+@export_abi
+pub fn kin_edit(low, high: u64, began, reverse: bool) -> KinEdit:
+	var e=KinEdit(first: low, second: high, action: 2)
+	if reverse:
+		e.first=high
+		e.second=low
+	if began: e.action=1
+	return e

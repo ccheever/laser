@@ -36,6 +36,7 @@ pub fn gh_take(edit q: Slice[u8], stamp: u64, tag: u32, event: u64, released: bo
 	facets no_gc
 	if q[2]!=0: return GH_RETIRED
 	let i=as_u32(q[0])
+	if limit>GH_MAX_INPUTS_WITH_LOSS: return GH_INVALID
 	if i>=limit:
 		if released: return GH_DISCARD
 		return GH_FULL
@@ -197,25 +198,39 @@ pub fn gh_finish_tick(edit q: Slice[u8], edit run: GhRun, failure: u32) -> unit:
 	run.start=run.end
 	return
 
-// A partial drain may remove discontiguous post ranges. Rebuild the
-// remaining suffix in delivery order before returning its storage.
+// The sorted index gives delivery order. Physical slots and post ranges
+// remain in insertion order, so every retained row and byte can slide
+// toward zero without overwriting an unread source. Remap indices last.
 fn gh_keep(edit q: Slice[u8], start: u32) -> unit:
 	facets no_gc, fuel
-	var tmp: FixedArray[u8, 66916]=fixed_new()
+	var remap: FixedArray[u8, 65]=fixed_new()
 	let n=as_u32(q[0])
 	for i in start..<n:
-		let p=gh_row(q: q.tail(0), i:)
-		let tag=as_u32(q[p+8])
-		var pos: u32=0
-		var len: u32=0
-		if tag==1:
-			pos=q.read_u32_le(p+12)
-			len=q.read_u32_le(p+16)
-		let tail=q.tail(pos)
-		let saved=gh_take(edit q: tmp.as_mut_slice(), stamp: q.read_u64_le(p), tag:, event: q.read_u64_le(p+12), released: q[p+9]!=0, text: tail.take(len), limit: 65)
-	let size=GH_TEXT+tmp.read_u32_le(4)
-	for i in 0..<size:
-		q[i]=tmp[i]
+		remap[as_u32(q[8+i])]=1
+	var count: u32=0
+	var used: u32=0
+	for i in 0..<n:
+		if remap[i]==0: continue
+		remap[i]=as_u8(count)
+		let old=80+20*i
+		let row=80+20*count
+		for j in 0..<20:
+			q[row+j]=q[old+j]
+		if q[row+8]==1:
+			let src=q.read_u32_le(row+12)
+			let len=q.read_u32_le(row+16)
+			let dst=GH_TEXT+used
+			if dst!=src:
+				for j in 0..<len:
+					q[dst+j]=q[src+j]
+				let moved=gh_put(edit b: q, pos: row+12, n: 4, word: as_u64(dst))
+			used+=len
+		count+=1
+	for i in 0..<count:
+		q[8+i]=remap[as_u32(q[8+start+i])]
+	q[0]=as_u8(count)
+	q[1]=0
+	let charge=gh_put(edit b: q, pos: 4, n: 4, word: as_u64(used))
 	return
 
 @export_abi
@@ -233,6 +248,8 @@ pub fn gh_finish_run(edit q: Slice[u8], run: GhRun) -> unit:
 @export_abi
 pub fn gh_peek(q: Slice[u8], i: u32) -> GhMessage:
 	facets no_gc
+	if i>=as_u32(q[0]):
+		return GhMessage(stamp: 0, tag: 4, released: false, event: 0, start: 0, length: 0)
 	let p=gh_row(q:, i:)
 	return GhMessage(stamp: q.read_u64_le(p), tag: as_u32(q[p+8]), released: q[p+9]!=0, event: q.read_u64_le(p+12), start: q.read_u32_le(p+12), length: q.read_u32_le(p+16))
 
@@ -245,7 +262,9 @@ pub fn gh_free_slot(q: Slice[u8]) -> u32:
 	let n=as_u32(q[0])
 	for i in 0..<n:
 		let m=gh_peek(q:, i:)
-		if m.tag==0: live[as_u32(m.event)]=1
+		if m.tag==0:
+			if m.event>=65: return 65
+			live[as_u32(m.event)]=1
 	for i in 0..<65:
 		if live[i]==0: return i
 	return 65

@@ -64,30 +64,40 @@ pub fn columns() {
 }
 
 #[derive(Default)]
-struct Log(Vec<u8>);
+struct Log(Vec<u8>, String);
 impl Log {
-    fn emit(&mut self, code: u8, id: SlotId, epoch: u64, mount: u32, number: u32) {
+    fn emit(&mut self, s: &CoreSession, code: u8, id: SlotId, epoch: u64, mount: u32, number: u32) {
         self.0.push(code);
         self.0.extend(id.slot.to_le_bytes());
         self.0.extend(id.generation.to_le_bytes());
         self.0.extend(epoch.to_le_bytes());
         self.0.extend(mount.to_le_bytes());
         self.0.extend(number.to_le_bytes());
+        #[cfg(debug_assertions)]
+        {
+            let step = self.0.len() / 25;
+            if step <= 16 || step % 32 == 0 || code == 5 || step == 654 {
+                self.1.push_str(&format!("step {step}\n"));
+                self.1.push_str(&s.slot_image());
+            }
+        }
+        #[cfg(not(debug_assertions))]
+        let _ = s;
     }
     fn create(&mut self, s: &mut CoreSession, text: &str) -> SlotId {
         let id = s.turn(|t| t.create_text(text)).unwrap();
         let node = s.reader().get(id).unwrap();
-        self.emit(1, id, 0, node.mount_generation, node.number);
+        self.emit(s, 1, id, 0, node.mount_generation, node.number);
         id
     }
     fn remove(&mut self, s: &mut CoreSession, id: SlotId, visible: bool) {
         s.turn(|t| t.remove(id)).unwrap();
         assert!(s.reader().get(id).is_none());
-        self.emit(if visible { 2 } else { 3 }, id, s.reader().epoch(), 0, 0);
+        self.emit(s, if visible { 2 } else { 3 }, id, s.reader().epoch(), 0, 0);
     }
     fn ack(&mut self, s: &mut CoreSession, epoch: u64) {
         s.acknowledge(epoch).unwrap();
-        self.emit(4, SlotId::initial(0), epoch, 0, 0);
+        self.emit(s, 4, SlotId::initial(0), epoch, 0, 0);
     }
     fn cancel(&mut self, s: &mut CoreSession) {
         let mut got = None;
@@ -97,7 +107,7 @@ impl Log {
         });
         let id = got.unwrap();
         assert!(result.is_err() && s.reader().get(id).is_none());
-        self.emit(5, id, 0, 0, 0);
+        self.emit(s, 5, id, 0, 0, 0);
     }
 }
 pub fn session() {
@@ -119,8 +129,8 @@ pub fn session() {
     let epoch = s.take_revision().unwrap().epoch;
     log.ack(&mut s, epoch);
     log.create(&mut s, "reused b");
-    log.emit(0, SlotId::initial(0), 0, 0, 0);
     s = CoreSession::new(3);
+    log.emit(&s, 0, SlotId::initial(0), 0, 0, 0);
     for _ in 0..100 {
         let id = log.create(&mut s, "temporary");
         log.remove(&mut s, id, false);
@@ -143,5 +153,11 @@ pub fn session() {
         log.cancel(&mut s);
     }
     println!("Rust session slot operations {}", log.0.len() / 25);
-    std::fs::write("slots.bin", log.0).unwrap();
+    if cfg!(debug_assertions) {
+        std::fs::write("slots-debug.bin", log.0).unwrap();
+        std::fs::write("slot_images.txt", log.1).unwrap();
+    } else {
+        assert_eq!(std::fs::read("slots-debug.bin").unwrap(), log.0);
+        std::fs::write("slots.bin", log.0).unwrap();
+    }
 }

@@ -40,3 +40,33 @@ pub fn ph_queue(edit q: Slice[u64], op: u32, id, action: u64) -> u64:
 	q[i+1]=action
 	q[0]+=1
 	return 0
+
+// FIFO of wake grants. An empty queue resets its cursors. A growing
+// batch reclaims the consumed prefix before asking for another loan.
+// Slots 0 and 1 are the head and tail. The caller borrows the row at
+// the returned offset for one command, before enqueueing further work.
+@export_abi
+pub fn ph_wakes(edit q: Slice[u64], push: bool, id, lease: u64) -> u32:
+	facets no_gc, fuel
+	if q.len<4 or q[0]>q[1] or q[1]>as_u64((q.len-2)/2): return 1
+	let head=as_u32(q[0])
+	let end=as_u32(q[1])
+	if not push:
+		if head==end: return 0
+		q[0]+=1
+		if q[0]==q[1]:
+			q[0]=0
+			q[1]=0
+		return 2+2*head
+	if end==(q.len-2)/2:
+		if head==0: return 1
+		let live=(end-head)*2
+		for i in 0..<live:
+			q[2+i]=q[2+i+head*2]
+		q[0]=0
+		q[1]=as_u64(end-head)
+	let pos=2+2*as_u32(q[1])
+	q[pos]=id
+	q[pos+1]=lease
+	q[1]+=1
+	return 0

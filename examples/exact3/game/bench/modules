@@ -1,3 +1,5 @@
+vendor/game/math/types.lsrk
+vendor/game/math/turn.lsrk
 types.lsrk
 lib.lsrk
 joins.lsrk

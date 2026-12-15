@@ -1,0 +1,92 @@
+// One descriptor per table. Only the validating decoder may install a loan.
+// Layout bytes are ASCII field widths, emitted from the schema in field order.
+fn plan_rows_new(layout: Slice[u8]) -> PlanTable:
+	facets no_gc
+	var bytes: u32=0
+	for i in 0..<layout.len:
+		let c=layout[i]
+		if c!=49 and c!=50 and c!=52 and c!=56:
+			bytes=0
+			break
+		let width=as_u32(c)-48
+		if width>PLAN_NONE-bytes:
+			bytes=0
+			break
+		bytes+=width
+	return PlanTable(first: 0, rows: 0, width: layout.len, lent: false, source: PlanBytes(offset: 0, len: 0), wire_size: bytes)
+
+fn plan_rows_lent(edit t: PlanTable, data: Slice[u8], span: PlanBytes, layout: Slice[u8]) -> bool:
+	facets no_gc
+	if span.offset>data.len or span.len>data.len-span.offset: return false
+	var fresh=plan_rows_new(layout)
+	if fresh.wire_size==0 or span.len%fresh.wire_size!=0: return false
+	fresh.rows=span.len/fresh.wire_size
+	fresh.lent=true
+	fresh.source=span
+	t=fresh
+	return true
+
+fn plan_rows_iter(t: PlanTable) -> PlanRowsIter:
+	facets no_gc
+	return PlanRowsIter(front: 0, back: t.rows)
+
+fn plan_rows_next(edit it: PlanRowsIter) -> u32:
+	facets no_gc
+	if it.front>=it.back: return PLAN_NONE
+	let id=it.front
+	it.front+=1
+	return id
+
+fn plan_rows_next_back(edit it: PlanRowsIter) -> u32:
+	facets no_gc
+	if it.front>=it.back: return PLAN_NONE
+	it.back-=1
+	return it.back
+
+fn plan_schema_little(data: Slice[u8], pos, width: u32) -> u64:
+	facets no_gc
+	var v: u64=0
+	for j in 0..<width:
+		v=v|(as_u64(data[pos+j])<<(j*8))
+	return v
+
+// The Rust adapter uses the same index check and little endian projection.
+@export_abi
+pub fn plan_schema_wire_row(data, layout: Slice[u8], index: u32, edit row: Slice[u64]) -> bool:
+	facets no_gc
+	if row.len<layout.len: return false
+	let t=plan_rows_new(layout)
+	if t.wire_size==0 or index>=data.len/t.wire_size: return false
+	var pos=index*t.wire_size
+	for field in 0..<layout.len:
+		let width=as_u32(layout[field])-48
+		row[field]=plan_schema_little(data:, pos:, width:)
+		pos+=width
+	return true
+
+@export_abi
+pub fn plan_schema_rows_length(layout: Slice[u8], size: u32) -> u32:
+	facets no_gc
+	let t=plan_rows_new(layout)
+	if t.wire_size==0: return PLAN_NONE
+	return size/t.wire_size
+
+@export_abi
+pub fn plan_schema_rows_step(edit cursor: Slice[u32], reverse: bool) -> u32:
+	facets no_gc
+	if cursor.len!=2: return PLAN_NONE
+	var it=PlanRowsIter(front: cursor[0], back: cursor[1])
+	var id=PLAN_NONE
+	if reverse:
+		id=plan_rows_next_back(edit it:)
+	else:
+		id=plan_rows_next(edit it:)
+	cursor[0]=it.front
+	cursor[1]=it.back
+	return id
+
+@export_abi
+pub fn plan_schema_remaining(front, back: u32) -> u32:
+	facets no_gc
+	if front>=back: return 0
+	return back-front

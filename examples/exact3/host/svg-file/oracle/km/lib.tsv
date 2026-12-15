@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+lib.lsrk	10	1	svg_at(s:,p: i,t: b"\xef\xbb\xbf")	false	refused	2	while svg_at(s:,p: i,t: b"\xef\xbb\xbf"):
+lib.lsrk	17	1	<	<=	SURVIVED	1	while pos<s.len:
+lib.lsrk	17	1	pos<s.len	false	refused	2	while pos<s.len:
+lib.lsrk	18	1	svg_at(s:,p: pos,t: b"<svg:svg")	true	refused	1	if svg_at(s:,p: pos,t: b"<svg:svg"): return true
+lib.lsrk	18	1	svg_at(s:,p: pos,t: b"<svg:svg")	false	refused	2	if svg_at(s:,p: pos,t: b"<svg:svg"): return true
+lib.lsrk	18	1	true	false	refused	2	if svg_at(s:,p: pos,t: b"<svg:svg"): return true
+lib.lsrk	19	1	svg_at(s:,p: pos,t: b"<svg")	false	refused	2	if svg_at(s:,p: pos,t: b"<svg"):
+lib.lsrk	19	1	svg_at(s:,p: pos,t: b"<svg")	true	refused	2	if svg_at(s:,p: pos,t: b"<svg"):
+lib.lsrk	20	2	+	-	refused	3	let p=pos+4
+lib.lsrk	21	1	or	and	refused	2	return p<s.len and (s[p]==62 or s[p]==47 or svg_white(as_u32(base_scalar(s:,at: p))))
+lib.lsrk	21	1	==	!=	refused	2	return p<s.len and (s[p]==62 or s[p]==47 or svg_white(as_u32(base_scalar(s:,at: p))))
+lib.lsrk	21	1	or	and	refused	2	return p<s.len and (s[p]==62 or s[p]==47 or svg_white(as_u32(base_scalar(s:,at: p))))
+lib.lsrk	21	1	==	!=	refused	2	return p<s.len and (s[p]==62 or s[p]==47 or svg_white(as_u32(base_scalar(s:,at: p))))
+lib.lsrk	21	1	<	<=	refused	2	return p<s.len and (s[p]==62 or s[p]==47 or svg_white(as_u32(base_scalar(s:,at: p))))
+lib.lsrk	21	1	and	or	refused	2	return p<s.len and (s[p]==62 or s[p]==47 or svg_white(as_u32(base_scalar(s:,at: p))))
+lib.lsrk	22	1	svg_at(s:,p: pos,t: b"<!--")	false	refused	2	if svg_at(s:,p: pos,t: b"<!--"):
+lib.lsrk	22	1	svg_at(s:,p: pos,t: b"<!--")	true	refused	2	if svg_at(s:,p: pos,t: b"<!--"):
+lib.lsrk	23	2	+	-	refused	2	let end=base_find(s:,needle: b"-->",start: pos+4)
+lib.lsrk	24	1	<	<=	SURVIVED	1	if end<0: return false
+lib.lsrk	24	1	end<0	true	refused	2	if end<0: return false
+lib.lsrk	24	1	false	true	refused	2	if end<0: return false
+lib.lsrk	24	1	end<0	false	refused	2	if end<0: return false
+lib.lsrk	25	2	+	-	refused	3	pos=svg_trim(s:,i: as_u32(end)+3)
+lib.lsrk	27	1	or	and	refused	2	if not (svg_at(s:,p: pos,t: b"<?") or svg_at(s:,p: pos,t: b"<!DOCTYPE") or svg_at(s:,p: pos,t: b"<!doctype")): return false
+lib.lsrk	27	1	not (svg_at(s:,p: pos,t: b"<?") or svg_at(s:,p: pos,t: b"<!DOCTYPE") or svg_at(s:,p: pos,t: b"<!doctype"))	true	refused	2	if not (svg_at(s:,p: pos,t: b"<?") or svg_at(s:,p: pos,t: b"<!DOCTYPE") or svg_at(s:,p: pos,t: b"<!doctype")): return false
+lib.lsrk	27	1	not	(removed)	refused	2	if not (svg_at(s:,p: pos,t: b"<?") or svg_at(s:,p: pos,t: b"<!DOCTYPE") or svg_at(s:,p: pos,t: b"<!doctype")): return false
+lib.lsrk	27	1	not (svg_at(s:,p: pos,t: b"<?") or svg_at(s:,p: pos,t: b"<!DOCTYPE") or svg_at(s:,p: pos,t: b"<!doctype"))	false	refused	2	if not (svg_at(s:,p: pos,t: b"<?") or svg_at(s:,p: pos,t: b"<!DOCTYPE") or svg_at(s:,p: pos,t: b"<!doctype")): return false
+lib.lsrk	27	1	or	and	refused	2	if not (svg_at(s:,p: pos,t: b"<?") or svg_at(s:,p: pos,t: b"<!DOCTYPE") or svg_at(s:,p: pos,t: b"<!doctype")): return false
+lib.lsrk	27	1	false	true	refused	2	if not (svg_at(s:,p: pos,t: b"<?") or svg_at(s:,p: pos,t: b"<!DOCTYPE") or svg_at(s:,p: pos,t: b"<!doctype")): return false
+lib.lsrk	29	1	false	true	refused	2	if end<0: return false
+lib.lsrk	29	1	end<0	false	refused	2	if end<0: return false
+lib.lsrk	29	1	<	<=	SURVIVED	1	if end<0: return false
+lib.lsrk	29	1	end<0	true	refused	2	if end<0: return false
+lib.lsrk	31	1	false	true	refused	2	return false
+lib.lsrk	37	1	n>4096	false	refused	1	if n>4096: n=4096
+lib.lsrk	37	1	n>4096	true	refused	1	if n>4096: n=4096
+lib.lsrk	37	1	>	>=	SURVIVED	1	if n>4096: n=4096
+lib.lsrk	38	1	as_u32(base_validate(s.take(n)))!=n	true	refused	2	if as_u32(base_validate(s.take(n)))!=n: n=as_u32(base_validate(s))
+lib.lsrk	38	1	!=	==	refused	2	if as_u32(base_validate(s.take(n)))!=n: n=as_u32(base_validate(s))
+lib.lsrk	38	1	as_u32(base_validate(s.take(n)))!=n	false	SURVIVED	1	if as_u32(base_validate(s.take(n)))!=n: n=as_u32(base_validate(s))

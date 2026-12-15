@@ -1,0 +1,258 @@
+fn la_layout_job_paint_order(edit a: Slice[u32], revision: u64, root: LaOptionalId) -> u32:
+	facets fuel
+	return la_views_begin(edit a:, revision:, root:, sticky: false, viewport: LaLayoutSize(width: 0, height: 0), origin: LaLayoutPoint(x: 0, y: 0))
+
+// Lists store head and tail. Each element starts with next and a pair
+// of ascending unsigned keys. Insert after equal keys for stable ordering.
+// The append path handles runs already in document order.
+fn la_paint_before(a: Slice[u32], first,second: u32) -> bool:
+	if a[first+1]!=a[second+1]: return a[first+1]<a[second+1]
+	return a[first+2]<a[second+2]
+
+fn la_paint_insert(edit a: Slice[u32], list,row: u32) -> bool:
+	facets fuel
+	let last=a[list+1]
+	var link=list
+	if last!=0 and not la_paint_before(a:, first: row, second: last):
+		link=last
+	else:
+		while a[link]!=0:
+			let here=a[link]
+			if la_paint_before(a:, first: row, second: here): break
+			link=here
+	let next=a[link]
+	a[row]=next
+	a[link]=row
+	if next==0: a[list+1]=row
+	return true
+
+fn la_paint_rect(x,y,w,h: i32) -> LaLayoutRect:
+	return LaLayoutRect(x:, y:, width: w, height: h)
+
+fn la_paint_fragment(edit a: Slice[u32], s: Slice[u32]) -> u32:
+	facets fuel
+	if s.len<7: return LA_V_INVALID
+	if not la_views_current(s): return LA_V_SPACE
+	if s.len<23 or (s.len-23)%3!=0: return LA_V_INVALID
+	let n=(s.len-23)/3
+	let room=la_views_room(a:, fixed: 15, count: n, stride: 8)
+	if room!=0: return room
+	let frame=a[7]
+	let x=as_i32(a[frame+2])
+	let y=as_i32(a[frame+3])
+	let clip=la_views_edges(s: a, i: frame+4)
+	let w=as_i32(s[7])
+	let h=as_i32(s[8])
+	let left=la_views_max(a: x, b: clip.x0)
+	let top=la_views_max(a: y, b: clip.y0)
+	let right=la_views_min(a: lu_add(a: x, b: w), b: clip.x1)
+	let bottom=la_views_min(a: lu_add(a: y, b: h), b: clip.y1)
+	let width=la_views_max(a: 0, b: lu_sub(a: right, b: left))
+	let height=la_views_max(a: 0, b: lu_sub(a: bottom, b: top))
+	let key=LaNodeKey(index: s[0], generation: s[1])
+	let piece=LaPaintFragment(node: key, index: s[9], bounds: la_paint_rect(x:, y:, w:, h:), visible_bounds: la_paint_rect(x: left, y: top, w: width, h: height))
+	let row=a[0]
+	let bucket=la_views_bucket(index: key.index, generation: key.generation)
+	a[row]=a[bucket]
+	a[bucket]=row
+	a[row+1]=0
+	a[row+2]=piece.index
+	a[row+3]=0
+	a[row+4]=key.index
+	a[row+5]=key.generation
+	a[row+6]=piece.index
+	let _=la_views_store_rect(edit d: a, i: row+7, r: piece.bounds)
+	let _=la_views_store_rect(edit d: a, i: row+11, r: piece.visible_bounds)
+	a[11]=a[11]+1
+	let style=la_views_style(s:, i: 10)
+	let port=la_box_style_scrollport(style:, size: LaLayoutSize(width: w, height: h))
+	var child=clip
+	var ox=style.overflow.first
+	var oy=style.overflow.second
+	if style.mode!=LA_WRITING_MODE_HORIZONTAL_TB:
+		ox=style.overflow.second
+		oy=style.overflow.first
+	if ox!=LA_OVERFLOW_VISIBLE:
+		let start=lu_add(a: x, b: port.x)
+		child.x0=la_views_max(a: start, b: clip.x0)
+		child.x1=la_views_min(a: lu_add(a: start, b: port.width), b: clip.x1)
+	if oy!=LA_OVERFLOW_VISIBLE:
+		let start=lu_add(a: y, b: port.y)
+		child.y0=la_views_max(a: start, b: clip.y0)
+		child.y1=la_views_min(a: lu_add(a: start, b: port.height), b: clip.y1)
+	var stack=a[frame]
+	var p=row+15
+	for j in 0..<n:
+		let i=23+j*3
+		a[p]=stack
+		a[p+1]=s[i]
+		a[p+2]=as_u32(lu_add(a: x, b: as_i32(s[i+1])))
+		a[p+3]=as_u32(lu_add(a: y, b: as_i32(s[i+2])))
+		a[p+4]=as_u32(child.x0)
+		a[p+5]=as_u32(child.y0)
+		a[p+6]=as_u32(child.x1)
+		a[p+7]=as_u32(child.y1)
+		stack=p
+		p+=8
+	a[0]=p
+	a[7]=stack
+	if stack==0:
+		let root=a[6]
+		return la_views_request(edit a:, action: LA_V_ROOT, x: root, y: 0)
+	let id=a[stack+1]
+	return la_views_request(edit a:, action: LA_V_FRAGMENT, x: id, y: 0)
+
+// Pop a group by splicing its already sorted entries in front of the
+// remaining stack. No recursion, nested contexts stay contiguous.
+fn la_paint_finish(edit a: Slice[u32]) -> u32:
+	facets fuel
+	if a[11]!=0: return LA_V_ANONYMOUS
+	var entry=a[12]
+	while entry!=0:
+		let next=a[entry]
+		let group=a[entry+3]
+		if group==0:
+			let _=la_views_publish(edit a:, row: entry)
+			entry=next
+		else:
+			let last=a[group+1]
+			if last!=0:
+				a[last]=next
+				entry=a[group]
+			else: entry=next
+	return LA_V_DONE
+
+fn la_paint_next(edit a: Slice[u32]) -> u32:
+	facets fuel
+	let frame=a[7]
+	if frame==0: return la_paint_finish(edit a:)
+	let index=a[frame+3]
+	let generation=a[frame+4]
+	return la_views_request(edit a:, action: LA_V_NODE, x: index, y: generation)
+
+fn la_paint_root(edit a: Slice[u32], s: Slice[u32]) -> u32:
+	facets fuel
+	if s.len!=2: return LA_V_INVALID
+	let room=la_views_room(a:, fixed: 8, count: 0, stride: 0)
+	if room!=0: return room
+	let p=a[0]
+	a[p]=0
+	a[p+3]=s[0]
+	a[p+4]=s[1]
+	a[p+5]=12
+	a[p+6]=12
+	a[p+7]=0
+	a[7]=p
+	a[0]=p+8
+	return la_paint_next(edit a:)
+
+fn la_paint_node(edit a: Slice[u32], s: Slice[u32]) -> u32:
+	facets fuel
+	if s.len!=4: return LA_V_INVALID
+	let display=s[0]
+	if display==LA_DISPLAY_NONE:
+		let frame=a[7]
+		a[7]=a[frame]
+		return la_paint_next(edit a:)
+	let items=display==LA_DISPLAY_FLEX or display==LA_DISPLAY_GRID
+	if s[1]!=LA_FLOAT_SIDE_NONE or (display!=LA_DISPLAY_BLOCK and not items) or s[2]!=0: return LA_V_INLINE
+	a[18]=la_views_bit(items)
+	a[19]=s[3]
+	a[1]=LA_V_PAINT
+	return LA_V_PAINT
+
+// Remove every matching piece from the hash chain. Chains are newest
+// first. Reverse once before sorting to preserve ties in traversal order.
+fn la_paint_pieces(edit a: Slice[u32], frame,flow,phase: u32) -> bool:
+	facets fuel
+	let x=a[frame+3]
+	let y=a[frame+4]
+	var link=la_views_bucket(index: x, generation: y)
+	var pieces: u32=0
+	while a[link]!=0:
+		let row=a[link]
+		if a[row+4]==x and a[row+5]==y:
+			a[link]=a[row]
+			a[row]=pieces
+			pieces=row
+			a[11]=a[11]-1
+		else: link=row
+	a[20]=0
+	a[21]=0
+	while pieces!=0:
+		let next=a[pieces]
+		let _=la_paint_insert(edit a:, list: 20, row: pieces)
+		pieces=next
+	var row=a[20]
+	while row!=0:
+		let next=a[row]
+		a[row+1]=phase
+		a[row+2]=0
+		let _=la_paint_insert(edit a:, list: flow, row:)
+		row=next
+	return true
+
+fn la_paint_style(edit a: Slice[u32], s: Slice[u32]) -> u32:
+	facets fuel
+	if s.len<3 or (s.len-3)%4!=0: return LA_V_INVALID
+	let n=(s.len-3)/4
+	let frame=a[7]
+	var context=a[frame+5]
+	var flow=a[frame+6]
+	let item=a[frame+7]!=0
+	let position=a[19]
+	let positioned=position!=LA_POSITION_STATIC
+	let paint=LaPaintStyle(z_index: la_views_optional(s:, i: 0), isolates: s[2]!=0)
+	let level=paint.z_index.present and (positioned or item)
+	let isolates=level or paint.isolates or position==LA_POSITION_FIXED or position==LA_POSITION_STICKY
+	var fixed: u32=0
+	if positioned or isolates or item: fixed=6
+	let room=la_views_room(a:, fixed:, count: n, stride: 8)
+	if room!=0: return room
+	var p=a[0]
+	var phase: u32=2
+	if fixed!=0:
+		var parent=flow
+		var z: i32=0
+		var rank: u32=3
+		if positioned or isolates:
+			parent=context
+			if level: z=paint.z_index.raw
+			rank=4
+			if z<0: rank=1
+			if z>0: rank=5
+		a[p+1]=rank
+		a[p+2]=as_u32(z)^0x80000000
+		a[p+3]=p+4
+		a[p+4]=0
+		a[p+5]=0
+		let _=la_paint_insert(edit a:, list: parent, row: p)
+		flow=p+4
+		if isolates: context=flow
+		phase=0
+		p+=6
+	let _=la_paint_pieces(edit a:, frame:, flow:, phase:)
+	a[20]=0
+	a[21]=0
+	let items=a[18]
+	for j in 0..<n:
+		let i=3+j*4
+		let pos=s[i+2]
+		var order: u32=0
+		if items!=0 and pos!=LA_POSITION_ABSOLUTE and pos!=LA_POSITION_FIXED: order=s[i+3]
+		a[p+1]=0
+		a[p+2]=order^0x80000000
+		a[p+3]=s[i]
+		a[p+4]=s[i+1]
+		a[p+5]=context
+		a[p+6]=flow
+		a[p+7]=items
+		let _=la_paint_insert(edit a:, list: 20, row: p)
+		p+=8
+	let last=a[21]
+	if last==0: a[7]=a[frame]
+	else:
+		a[last]=a[frame]
+		a[7]=a[20]
+	a[0]=p
+	return la_paint_next(edit a:)
