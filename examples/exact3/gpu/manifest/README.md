@@ -172,7 +172,7 @@ supplies header fixture bytes and maps K's span lengths to Rust ranges.
 K chooses all record spans and count minima. The dependent is
 exact-gpu-bake with default features.
 
-Scaffolding excluded from coverage includes 1,286 lines of harness
+Scaffolding excluded from coverage includes 1,304 lines of harness
 code directly in oracle/, 568 lines in oracle/adapter/ including the
 capture and integration generator, and 61 lines in check.sh. The
 mutations table and compressed trace are data. The scratch overlays,

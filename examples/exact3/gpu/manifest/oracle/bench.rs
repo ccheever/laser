@@ -24,6 +24,10 @@ fn round_trip(file: &[u8], k: bool) -> Vec<u8> {
         encode_metal_manifest(&decode_metal_manifest(file).unwrap()).unwrap()
     }
 }
+unsafe extern "C" {
+    fn gm_peak_kib() -> u64;
+}
+
 fn main() {
     let k = std::env::args().nth(1).unwrap() == "K";
     let file = std::fs::read(concat!(env!("S"), "/two-metal")).unwrap();
@@ -34,5 +38,8 @@ fn main() {
         assert_eq!(black_box(round_trip(black_box(&file), k)), file);
     }
     let elapsed = start.elapsed().as_nanos();
-    println!("{},{elapsed}", file.len());
+    // The C helper takes no pointers and reads only this process's statistics.
+    let peak = unsafe { gm_peak_kib() };
+    assert_ne!(peak, 0);
+    println!("{},{elapsed},{peak}", file.len());
 }

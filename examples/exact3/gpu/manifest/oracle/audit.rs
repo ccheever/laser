@@ -231,7 +231,7 @@ pub fn more(m: &BakedMetalVariant, vk: &BakedVulkanShader) {
         b[p] = x;
         emit(25, 0, &b, "tag-upper-bound");
     }
-    for i in 0..9 {
+    for i in 0..11 {
         let mut a = m.clone();
         let stage = &mut a.stages[0];
         match i {
@@ -252,7 +252,11 @@ pub fn more(m: &BakedMetalVariant, vk: &BakedVulkanShader) {
                     a.stages.push(stage);
                     a.libraries.push(a.libraries[0].clone());
                 }
-                a.stages[3].entry_msl = a.stages[1].entry_msl.clone();
+                let duplicate = if i == 9 { 4 } else { 3 };
+                a.stages[duplicate].entry_msl = a.stages[1].entry_msl.clone();
+                if i == 10 {
+                    a.stages[duplicate].max_sampler_slot = 1;
+                }
                 if i == 7 {
                     a.stages[2].max_sampler_slot = 2;
                 }
