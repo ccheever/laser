@@ -1,0 +1,3 @@
+rust_path,rust_lines,status,k_paths,evidence,notes
+text/typeset/src/lib.rs,438,untouched,,,Interface only
+text/typeset/tests/boundary.rs,570,untouched,,,Interface only

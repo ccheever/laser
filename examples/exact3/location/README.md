@@ -1,0 +1,49 @@
+# Exact Location in Laser K
+
+Experimental port from Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
+The shipping crate stays unchanged. This interface plan fixes ownership before
+implementation. See coverage.csv for the implemented subset at each checkpoint.
+
+## Interface and ownership
+
+Names in a row correspond in order. K uses the loc_ prefix. The crate root
+and url module re-export these operations. The two canonical functions are distinct.
+The trial module is private to tests. The host supplies input bytes and lends
+capacity for one synchronous request. K allocates text, maps and tree nodes
+within that loan, validates before publication and releases temporary storage
+when the request ends. Only a successful result or an explicit refusal is
+published. Discard the entire loan on a trap. No singleton or asynchronous work.
+
+| Rust type or operation | K counterpart | Owner |
+|---|---|---|
+| MAX_DEPTH, MAX_NODES, SAFE_INT_MAX, SAFE_INT_MIN | LOC_DEPTH, LOC_NODES, LOC_SAFE and its negative | constants |
+| Reason (Table, Syntax, Escape, Utf8, UnknownRoute, UnknownParameter, Duplicate, Missing, Type, Placement, Limit), serde Serialize / Deserialize | loc_reason, loc_reason_id, ordered unit variant names and indices | K refusal codec |
+| Refusal {reason,detail,fix}, Display, Error | loc_refuse, loc_display | first failure in request |
+| Kind, Parameter (Text, Uint, SafeUint, SafeInt, Bool, Enum), Param {name,kind,required} | tagged loc_param definitions and loc_value entries | table owns definitions, destination owns typed values |
+| Place (Main, Context, Outlet), Presentation (Column, Modal, ModalOnPhone), Route {name,pattern,params,places,contexts,default_context,outlets,parent,presentation} | loc_route with placement, context, outlet and parent links | K table |
+| Destination::route, params | loc_route_of, loc_params | read-only destination |
+| Location::destination, context, outlets, fragment | loc_dest, loc_context, loc_outlets, loc_fragment | read-only tree |
+| Location::with_fragment, without_fragment, same_identity | loc_with_fragment, loc_without_fragment, loc_same_identity | value owns encoded fragment, identity excludes fragments |
+| VisitHistory {visits} | loc_visits list | calling K session |
+| StaticPages::new, PathPattern {name,pattern,params}, check_path_patterns | loc_pages, loc_pattern, loc_check_patterns | table owns sorted domains and index |
+| Routes::new, with_static_pages, observed, observed_with_static_pages, path_visits | loc_check_table with pages and observation options, loc_path_visits | checked table and its counters |
+| Routes::rows, row, destination, location, validate | loc_rows, loc_row, loc_destination, loc_location, loc_validate | table constructs checked tree |
+| Spelling::name, extra_forms, read, write, parse, encode, Query, Wire {path,query,context,outlets} | loc_name, loc_extra_forms, loc_read, loc_write, loc_parse, loc_encode with codec selector | K codec owns ordered maps and traversal |
+| web_entry_query, Routes::unmatched_url, open, open_with_fragment, url, url_with_fragment | loc_web_entry_query, loc_unmatched_url, loc_open and loc_url with fragment flag | codec, caller supplies declared names |
+| Location::serialize, Routes::restore | loc_serialize, loc_restore | K ELV writer and reader |
+| Width (Phone, Wide), Pane {address,stack}, Projection {columns,modals}, active, pop | loc_project with width flag, loc_pane entries, loc_active, loc_pop | projection owns pane stacks |
+| Routes::declared_chain, project, cold_back | loc_chain, loc_project, loc_cold_back | K projection |
+| Redirect {from_pattern,to_route,param_map,status}, RedirectTable::new, rewrite, resolve, ResolvedRedirect {url,location,redirected,status} | loc_redirect, loc_check_redirects, loc_rewrite, loc_resolve | table owns rules, result owns spelling, status and tree |
+| Declared {name,pattern,parent,tab,notfound,pages}, DeclaredParam {route_index,name,kind,required,identity,default_value} | loc_declared and typed parameter rows | declaration builder |
+| canonical, canonical_with_fragment, canonical_typed, canonical_resolved, match_route_names, undeclared | loc_canonical with typed, fragment and redirect options, loc_match_route_names, loc_undeclared | K builder and fallback codec |
+| WindowPolicy (Current, Reuse, Single, New)::from_u32, as_u32 | loc_policy (normalized u32 is its representation) | pure value |
+| canonical_entity_key, canonical_entity_key_for_policy | loc_entity with optional override | K entity filter |
+| url::canonical, fragment_of, encode_fragment, location_of, protocol_location_of | loc_url_canonical, loc_fragment_of, loc_encode_fragment, loc_location_of, loc_protocol | URL writer |
+| encode_uri_component, encode_route_segment, fragment_id, decode_url, search_param_url | loc_component, loc_segment, loc_fragment_id, loc_decode, loc_search | URL writer |
+
+Rust in oracle/ is test scaffolding only. The orchestrator joins K files
+in dependency order so private representation can stay local.
+
+Run `source /Users/ccheever/k-port/lanes/location/lane-env.sh` and
+`bash check.sh` from this directory. The script uses the installed 26.5 SDK
+for the native test linker. Rust's pinned toolchain links its own LTO objects.
