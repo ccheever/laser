@@ -19,13 +19,13 @@ K owns reduction choices, entity bytes, work transitions, statistics, page refer
 
 ## Current integrated checkpoint
 
-The rerun on Laser 378c10b8 and Rust 1.100.1 passed 370 store tests and 887 dependent core tests. Five store and 19 core tests remain ignored. The 3,895 portable vectors passed 24 replay tests and the 24 matching isolated controls. The native owners passed 16 more three-arm tests. Nineteen bounded variants also passed all three arms. Node ran 43 exported Wasm tests. All 133 mutations compiled and failed as required, including the 13 page mutations whose earlier isolated results I withdrew. The three dynamic Wasm builds remain blocked by LaserArena. No staffed group checks or requests had landed at the second merge.
+The rerun on Laser 378c10b8 and Rust 1.100.1 passed 370 store tests and 887 dependent core tests. Five store and 19 core tests remain ignored. The 4,280 portable vectors passed 27 replay tests and the 27 matching isolated controls. The native owners passed 16 more three-arm tests. Nineteen bounded variants also passed all three arms. Node ran 46 exported Wasm tests. All 142 manual mutations compiled and failed as required, including the 13 page mutations whose earlier isolated results I withdrew. The three dynamic Wasm builds remain blocked by LaserArena. No staffed group checks or requests had landed at the third merge.
 
-Lean approved 325 of 436 sites on each portable target. Native owners approved 19 of 25 for the slab, 27 of 37 for holds and 47 of 59 for work. The full transition library contains 388 declarations. It approved 370 of 508 sites and linked the ten referenced public records through a sibling module. These checks overlap.
+Lean approved 327 of 438 sites on each portable target. Native owners approved 19 of 25 for the slab, 27 of 37 for holds and 47 of 59 for work. The full transition library contains 391 declarations. It approved 372 of 510 sites and linked the ten referenced public records through a sibling module. These checks overlap.
 
 The [new timing sample](bench.json) reports a median paired K change of −15.44% and a rounded control change of 0%. Peak RSS was 1,998,848 bytes for each arm. The previous [initial sample](bench-initial.json) had a positive paired change. Both ran on the shared host with one million rounded keys. The direction is unstable. Neither supports a whole-store performance conclusion.
 
-The next group of 385 inputs covers 289 entity comparisons with individual hash writes, 72 marker tables and 24 generation tables. Standalone three-arm and Wasm replays passed. All nine new mutations failed after adding exact allocation boundaries. The complete dependent rerun is scheduled at the next merge.
+This run includes 385 additional inputs covering 289 entity comparisons with individual hash writes, 72 marker tables and 24 generation tables. Standalone three-arm and Wasm replays passed. All nine new mutations failed after adding exact allocation boundaries. The complete dependent rerun passed.
 
 ## Coordinated port
 

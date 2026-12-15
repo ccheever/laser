@@ -152,12 +152,12 @@
     ]
   },
   "joined": {
-    "declarations": 388,
-    "source_sha256": "d9cdaf045877d97003d330ab6c6a5098848e5937954b0bef1a2da3d18bbbce26",
+    "declarations": 391,
+    "source_sha256": "c6edee60727617ce90e00d59e0cf1273cf90eafaefe5453ab0750d637eda063b",
     "native64": {
-      "approved": 370,
+      "approved": 372,
       "residual": 138,
-      "functions": 144
+      "functions": 147
     },
     "imports": [
       "GsSpan",
@@ -173,7 +173,7 @@
     ],
     "built": true
   },
-  "source_sha256": "143859962ee09a442036c9b8b101f3221e52b4e20eccc3094d6e14bd4e324f8e",
+  "source_sha256": "7fee4b3164c1a28a249d03554a9bc67d1bc462d3187efaf4aec16fd2e6435898",
   "rung2": {
     "vectors": {
       "rounded": 281,
@@ -199,10 +199,13 @@
       "paged": 108,
       "page_bits": 192,
       "table": 314,
-      "layout": 48
+      "layout": 48,
+      "identity": 289,
+      "marker": 72,
+      "generations": 24
     },
-    "sha256": "387f5b8b6187dec61ffd3afde46d8a5000feef32e33b691659c9007eab89c30a",
-    "tests": 24,
+    "sha256": "ea4a28e1ba9b3cdb8499c0d378c9d70d53b4f79e71ea25bdcae9aac139f65354",
+    "tests": 27,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -310,7 +313,16 @@
       "layout_rows",
       "layout_half",
       "layout_mask",
-      "layout_payload"
+      "layout_payload",
+      "identity_default",
+      "identity_hash",
+      "identity_gen",
+      "identity_tie",
+      "marker_prior",
+      "marker_slot",
+      "marker_equal",
+      "generation_exact",
+      "generation_short"
     ],
     "controls": [
       "rounded",
@@ -336,19 +348,22 @@
       "cursor",
       "page_bits",
       "table",
-      "layout"
+      "layout",
+      "identity",
+      "marker",
+      "generations"
     ]
   },
   "rung1": {
     "native64": {
-      "approved": 325,
+      "approved": 327,
       "residual": 111,
-      "functions": 120
+      "functions": 123
     },
     "wasm32": {
-      "approved": 325,
+      "approved": 327,
       "residual": 111,
-      "functions": 120
+      "functions": 123
     }
   },
   "native_imports": [
@@ -363,7 +378,7 @@
     "GsAllocator",
     "GsPresentWork"
   ],
-  "wasm_tests": 24,
+  "wasm_tests": 27,
   "page": {
     "vectors_sha256": "c1556ff45a36cddd5b99c4ed135394eabaf20b7bf5f52e56bca209bcf505af5c",
     "rejected": [
@@ -528,11 +543,11 @@
     }
   },
   "totals": {
-    "portable_rows": 3895,
-    "three_arm_tests": 40,
+    "portable_rows": 4280,
+    "three_arm_tests": 43,
     "bounded_three_arm_tests": 19,
-    "wasm_tests": 43,
-    "rejected": 133
+    "wasm_tests": 46,
+    "rejected": 142
   },
   "commands": {
     "setup": [
@@ -718,7 +733,19 @@
       "$LASER test $LANE_ROOT/scratch/store-check/layout_rows.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-check/layout_half.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-check/layout_mask.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/store-check/layout_payload.lsrk --json"
+      "$LASER test $LANE_ROOT/scratch/store-check/layout_payload.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/control_identity.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/identity_default.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/identity_hash.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/identity_gen.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/identity_tie.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/control_marker.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/marker_prior.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/marker_slot.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/marker_equal.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/control_generations.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/generation_exact.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/generation_short.lsrk --json"
     ],
     "wasm32": [
       "$LASER build $LANE_ROOT/scratch/store-check/replay.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-check/replay.wasm",
