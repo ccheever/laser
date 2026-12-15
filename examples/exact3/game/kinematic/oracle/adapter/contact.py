@@ -144,3 +144,72 @@ t=replace(t,'fn decode(r:', '''        let mut out=PagedMap::new();
         }
         Ok(Pairs(out))''')
 path.write_text(t)
+# Core performs the page operations in the order returned by K.
+a=t.index('        #[cfg(debug_assertions)]\n        if plan.scan')
+b=t.index('    }\n    drop(saved)',a)
+t=t[:a]+'''        let mut op=0;
+        loop {
+            op=laser_k::kin_range(plan.scan!=0,op).unwrap();
+            match op {
+                0=>break,
+                1=>for (p,_) in pairs.range(&Pair::default()) {
+                    work.bump(1,1);
+                    if laser_k::kin_partner(word(p.low),word(p.high),index).unwrap() {
+                        d.tested.push(words(*p));
+                    }
+                },
+                2=>each(pairs,index,&work,|p|d.tested.push(words(p))),
+                3=>each(by_high,index,&work,|p|d.tested.push(words(p.swapped()))),
+                _=>unreachable!()
+            }
+        }
+'''+t[b:]
+t=replace(t,'fn apply(','''    let e=laser_k::kin_edit(word(pair.low),word(pair.high),phase==Phase::Began,reverse).unwrap();
+    let p=Pair{low:entity(e.first),high:entity(e.second)};
+    match e.action {
+        1=>{map.insert(p,());}
+        2=>{map.remove(&p);}
+        _=>unreachable!()
+    }''')
+t=t.replace('pair: Pair, phase: Phase) {','pair: Pair, phase: Phase, reverse:bool) {')
+a=t.index('    let mut saved = w.resource_mut::<Touching>();',t.index('fn publish('))
+b=t.index('    let _ = most;',a)
+t=t[:a]+'''    let mut saved=w.resource_mut::<Touching>();
+    work.bump(3,d.changes.len() as u64);
+    let mut pass=laser_k::kin_pages(mode,0).unwrap();
+    let write=|map:&mut PagedMap<Pair,()>,reverse| {
+        for c in &d.changes {
+            apply(map,Pair::of(c.low,c.high),c.phase,reverse);
+        }
+    };
+    if pass==1 {
+        write(d.outside.get_or_insert_with(PagedMap::new),false);
+        pass=laser_k::kin_pages(mode,pass).unwrap();
+    }
+    match pass {
+        2=>{
+            write(&mut saved.pairs,false);
+            work.bump(4,published(0));
+        }
+        3=>{
+            let mut all=PagedMap::new();
+            for (p,_) in saved.pairs.range(&Pair::default()) {all.insert(*p,());}
+            write(&mut all,false);
+            work.bump(4,published(all.len() as u64));
+            saved.pairs=Pairs(all);
+        }
+        4=>{
+            drop(saved);
+            #[cfg(debug_assertions)]
+            publish_each(w,&d.changes,most);
+        }
+        _=>unreachable!()
+    }
+    if laser_k::kin_pages(mode,pass).unwrap()==5 {
+        write(d.by_high.get_or_insert_with(PagedMap::new),true);
+    }
+'''+t[b:]
+t=t.replace('            c.phase,\n        );','            c.phase,false,\n        );')
+# The outside table is a fault-injection service only present in debug.
+t=t.replace('    if pass==1 {','    #[cfg(debug_assertions)]\n    if pass==1 {')
+path.write_text(t)

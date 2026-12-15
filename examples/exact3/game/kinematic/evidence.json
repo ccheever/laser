@@ -1,6 +1,6 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "compiler_sha256": "4bd3d621cac88c05863048f557ace12b06827a60294c50681a8778b4bc0e0075",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
@@ -165,34 +165,54 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
       "command": "python3 oracle/adapter/run.py",
       "exit": 0
     }
   ],
   "audit": {
-    "declarations": 427,
+    "declarations": 431,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 1920,
     "wasm_stack_bytes": 1048576
   },
-  "source_sha256": "d7f39496db46bb7c63d9acd9dde6752a3f558e22b971d7e0c0f5fd90cc60988d",
+  "source_sha256": "1200b8ddafed500f9dc7e814c1cc9b3669690a4823c9cd19bb417819364ac6e8",
   "native64": {
     "lean_approved_sites": 1010,
-    "lean_total_sites": 1471,
+    "lean_total_sites": 1472,
     "lean_certify_ok": true,
-    "residual": 461
+    "residual": 462
   },
   "wasm32": {
     "lean_approved_sites": 1010,
-    "lean_total_sites": 1471,
+    "lean_total_sites": 1472,
     "lean_certify_ok": true,
-    "residual": 461
+    "residual": 462
   },
   "reference_passed": 116,
   "vectors": 87,
   "replay_audit": {
-    "declarations": 530,
+    "declarations": 535,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 1920,
@@ -345,6 +365,31 @@
       "pos: i, c: 118",
       "pos: i, c: 119",
       2
+    ],
+    [
+      "if completed==2: return 3",
+      "if completed==2: return 0",
+      2
+    ],
+    [
+      "if mode==0 or completed==5: return 0",
+      "if mode==0 or completed==4: return 0",
+      2
+    ],
+    [
+      "e.first=high",
+      "e.first=low",
+      2
+    ],
+    [
+      "if q.action==2: first=q.slot+1",
+      "if q.action==2: first=q.slot",
+      2
+    ],
+    [
+      "a==low and b<high",
+      "a==low and b<=high",
+      2
     ]
   ],
   "integration": {
@@ -374,6 +419,7 @@
         "kin_direction",
         "kin_each_limit",
         "kin_eased",
+        "kin_edit",
         "kin_extended",
         "kin_extent",
         "kin_find_seen",
@@ -391,6 +437,7 @@
         "kin_mover",
         "kin_name",
         "kin_observed",
+        "kin_pages",
         "kin_pair_bytes",
         "kin_pair_of",
         "kin_pair_text",
@@ -403,6 +450,7 @@
         "kin_publish_mode",
         "kin_push",
         "kin_query",
+        "kin_range",
         "kin_rank",
         "kin_reach",
         "kin_reason",
@@ -559,17 +607,20 @@
         "kin_bump",
         "kin_changes",
         "kin_create",
+        "kin_edit",
         "kin_has",
         "kin_limit",
         "kin_load",
         "kin_map_entry",
         "kin_name",
+        "kin_pages",
         "kin_pair_bytes",
         "kin_pair_of",
         "kin_pairing",
         "kin_publish",
         "kin_publish_mode",
         "kin_query",
+        "kin_range",
         "kin_tested",
         "kin_unique",
         "kin_update",

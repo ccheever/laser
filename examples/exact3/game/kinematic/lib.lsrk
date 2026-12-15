@@ -39,28 +39,6 @@ pub fn kin_work(a, b: KinWork) -> KinWork:
 pub fn kin_load(outside: bool) -> bool:
 	return not outside
 
-// Core retains its own map and observation objects. Slots 1 and 2 in
-// the checkpoint loan refer to these objects, zero means absent.
-record KinMark:
-	since: u64
-	bodies: u64
-	seeds: u64
-	valid: u32
-	pairs: u32
-	seen: u32
-
-record KinConfig:
-	most: u64
-	hooks: u32
-	reach: f32
-
-record KinBody:
-	on: u32
-
-record KinRiding:
-	ground: u64
-	local: GMV3
-
 @export_abi
 pub fn kin_create(most: u64, bodies, riding: bool) -> KinConfig:
 	return KinConfig(most:, hooks: kin_register(most:, bodies:, riding:), reach: kin_zero)

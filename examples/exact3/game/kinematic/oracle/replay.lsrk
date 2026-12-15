@@ -150,6 +150,7 @@ fn kin_ride_vector(data: Slice[u8]) -> bool:
 	return by.action==1 and f32_to_bits(by.direction.x)==data.read_u32_le(16) and f32_to_bits(by.direction.y)==data.read_u32_le(20)
 
 fn kin_transition(low, high: u64, begin, end: u32, encoded, label: Slice[u8]) -> bool:
+	if not kin_page_trace(low:, high:): return false
 	var pairs: FixedArray[u64, 2]=fixed_new()
 	pairs[0]=low
 	pairs[1]=high
@@ -168,3 +169,33 @@ fn kin_transition(low, high: u64, begin, end: u32, encoded, label: Slice[u8]) ->
 	for i in 0..<label.len:
 		if buf.at(i)!=label.at(i): return false
 	return true
+
+// Check private service requests against the two ordered entities
+// harvested from a genuine began/ended pair.
+fn kin_page_trace(low, high: u64) -> bool:
+	if kin_range(scan: false, completed: 0)!=2 or kin_range(scan: false, completed: 2)!=3: return false
+	if kin_range(scan: true, completed: 0)!=1 or kin_range(scan: true, completed: 1)!=0: return false
+	if kin_pages(mode: 0, completed: 0)!=0: return false
+	for i in 0..<3:
+		let mode=kin_publish_mode(changes: 1, outside: true, whole: i==1, early: i==2)
+		if kin_pages(mode:, completed: 0)!=1: return false
+		let saved=kin_pages(mode:, completed: 1)
+		if saved!=2+i or kin_pages(mode:, completed: saved)!=5: return false
+		if kin_pages(mode:, completed: 5)!=0: return false
+	let saved=kin_edit(low:, high:, began: true, reverse: false)
+	let index=kin_edit(low:, high:, began: false, reverse: true)
+	if saved.first!=low or saved.second!=high or saved.action!=1: return false
+	if index.first!=high or index.second!=low or index.action!=2: return false
+	if kin_map_entry(previous: true, a: low, b: high, low:, high:): return false
+	var owners: FixedArray[u64, 2]=fixed_new()
+	owners[0]=high
+	owners[1]=high
+	let start=KinQuery(action: 0, slot: 0, other: 0)
+	let placed=kin_query(q: start, owners: owners.as_slice(), low:, high:, paired: true, overlap: false)
+	if placed.action!=1: return false
+	let one=kin_query(q: placed, owners: owners.as_slice(), low:, high:, paired: true, overlap: false)
+	if one.action!=2 or one.other!=low or one.slot!=0: return false
+	let two=kin_query(q: one, owners: owners.as_slice(), low:, high:, paired: true, overlap: false)
+	if two.action!=2 or two.slot!=1: return false
+	if kin_query(q: two, owners: owners.as_slice(), low:, high:, paired: true, overlap: true).action!=3: return false
+	return kin_query(q: two, owners: owners.as_slice(), low:, high:, paired: true, overlap: false).action==0

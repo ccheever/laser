@@ -1,35 +1,3 @@
-// All world objects stay in the current loan. Branches return requests
-// and entity indices, never pointers to a hit or a component.
-record KinMover:
-	half: f32
-	radius: f32
-	least: f32
-	cosine: f32
-	plane: GMV3
-
-record KinProbe:
-	action: u32
-	origin: GMV3
-	direction: GMV3
-	distance: f32
-
-record KinRide:
-	action: u32
-	local: GMV3
-	moved: GMV3
-
-record KinLeave:
-	action: u32
-	iteration: u32
-	position: GMV3
-	least: f32
-	first: u64
-	named: u32
-
-record KinBounds:
-	lo: GMV3
-	hi: GMV3
-
 @export_abi
 pub fn kin_mover(c: KinCharacter, fixed: bool) -> KinMover:
 	let half: f32=kin_half

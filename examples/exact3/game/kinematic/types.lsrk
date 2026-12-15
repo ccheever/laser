@@ -72,3 +72,104 @@ record KinReason:
 	float_mask: u32
 	fragment: u32
 	nested: u32
+
+// Core retains its own map and observation objects. Slots 1 and 2 in
+// the checkpoint loan refer to these objects, zero means absent.
+record KinMark:
+	since: u64
+	bodies: u64
+	seeds: u64
+	valid: u32
+	pairs: u32
+	seen: u32
+
+record KinConfig:
+	most: u64
+	hooks: u32
+	reach: f32
+
+record KinBody:
+	on: u32
+
+record KinRiding:
+	ground: u64
+	local: GMV3
+
+// All world objects stay in the current loan. Branches return requests
+// and entity indices, never pointers to a hit or a component.
+record KinMover:
+	half: f32
+	radius: f32
+	least: f32
+	cosine: f32
+	plane: GMV3
+
+record KinProbe:
+	action: u32
+	origin: GMV3
+	direction: GMV3
+	distance: f32
+
+record KinRide:
+	action: u32
+	local: GMV3
+	moved: GMV3
+
+record KinLeave:
+	action: u32
+	iteration: u32
+	position: GMV3
+	least: f32
+	first: u64
+	named: u32
+
+record KinBounds:
+	lo: GMV3
+	hi: GMV3
+
+// The high and low maps are Core page services. The K update owns the
+// observation keys, range selection, pair stream and publication order.
+record KinQuery:
+	action: u32
+	slot: u32
+	other: u64
+
+record KinDelta:
+	low: u64
+	high: u64
+	grows: i64
+	action: u32
+	index: u32
+
+record KinUpdate:
+	reset: u32
+	all: u32
+	rebuild: u32
+	layered: u32
+	scan: u32
+
+// Start a pinned script, step it, then fold the two observations returned
+// by the Core host. Only phase 3 exposes a digest.
+record KinScript:
+	request: u32
+	argument: u64
+
+// The three benchmark operations are closed tags. The host lends World,
+// performs the requested query, and reports monotonic elapsed seconds.
+record KinBench:
+	action: u32
+	origin: GMV3
+	vector: GMV3
+	size: f32
+	height: f32
+
+record KinRun:
+	action: u32
+	batch: u32
+	index: u32
+	op: u32
+
+record KinEdit:
+	first: u64
+	second: u64
+	action: u32

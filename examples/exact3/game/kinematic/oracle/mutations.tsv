@@ -26,3 +26,8 @@ dst[i+4]=as_u8(index>>shift)	dst[i+4]=as_u8(generation>>shift)
 r.local=kin_anchor(end:	r.local=kin_anchor(end: gm_v3_zero()
 if delta<0: r.action=3	if delta>0: r.action=3
 pos: i, c: 118	pos: i, c: 119
+if completed==2: return 3	if completed==2: return 0
+if mode==0 or completed==5: return 0	if mode==0 or completed==4: return 0
+e.first=high	e.first=low
+if q.action==2: first=q.slot+1	if q.action==2: first=q.slot
+a==low and b<high	a==low and b<=high
