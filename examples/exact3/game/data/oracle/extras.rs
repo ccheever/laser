@@ -561,3 +561,52 @@ pub fn evolution(){
         }
     }
 }
+
+pub fn containers(){
+    let mut seq=Seq::<u32,2>::new();
+    let mut w=Writer::new();
+    for op in [0,1,1,1,0,1,2,0]{
+        w.u32(op);
+        let mut ret=None;
+        let err=match op{
+            0=>{ret=seq.pop();None}
+            1=>seq.push(12).err(),
+            _=>{seq.clear();None}
+        };
+        outcome(&mut w,err,seq.len());w.u32(ret.unwrap_or(u32::MAX));
+        w.bytes(&encode(&seq));
+    }
+    emit("seq",w);
+    for bytes in [&[][..],&[2,0,0,0],&[1,0,0,0,1],&[3,0,0,0,1,2,3],&[2,0,0,0,1,0]]{
+        let mut r=Reader::new(bytes);
+        let result=Seq::<bool,2>::skip(&mut r);
+        let mut w=Writer::new();w.bytes(bytes);outcome(&mut w,result.err(),r.position());
+        emit("seqskip",w);
+    }
+    for storage in 0..5{
+        let about=match storage {
+            0=>u8::about(),1=>Str::<13>::about(),2=>Seq::<bool,7>::about(),
+            3=>Option::<u16>::about(),_=>Shared::<Str<6>>::about()
+        };
+        let (tag,cap)=match about{
+            About::Plain=>(0,u32::MAX),About::Capped(n,_)=>(2,n),About::Items(_)=>(3,u32::MAX),_=>unreachable!()
+        };
+        let mut w=Writer::new();w.u32(storage);w.u32(tag);w.u32(cap);emit("about",w)
+    }
+}
+pub fn chunks(){
+    use refusal::{Refusal,Argument::*};
+    let body=Refusal{code:"E0007",arguments:vec![Signed(-7),Unsigned(77),Float(1),Float64(2),
+        Text("é"),Owned("abc".into()),Nested(Box::new(Refusal{code:"E1000",arguments:vec![Formats(vec![0,255])]}))]};
+    for stop in 0..=22{
+        let mut w=Writer::new();w.u32(stop);
+        let mut index=0;
+        let result=body.write(|chunk|{
+            w.bytes(chunk);
+            if index==stop{return Err(())}
+            index+=1;
+            Ok(())
+        });
+        w.bool(result.is_ok());w.u32(index);emit("chunks",w)
+    }
+}

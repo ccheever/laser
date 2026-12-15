@@ -228,6 +228,7 @@ fn main() {
     }
 
     extras::cases();
+    extras::containers(); extras::chunks();
     extras::evolution();
     extras::lists();
     extras::boundaries();

@@ -2,6 +2,8 @@
 from pathlib import Path
 import os, subprocess, tempfile
 edits = [
+    ('rows[4*j+1]==rows[p+1]','rows[4*j+1]!=rows[p+1]'),
+
     ("if found<0: return GD_NONE","if found<0: return 0"),
     ("rows[p+4]+=1\n\treport.work","rows[p+4]+=2\n\treport.work"), ("defaulted: rows[p+3]+=1","defaulted: rows[p+3]+=2"),
     ("t.code=12\n\t\treturn GD_NONE","t.code=0\n\t\treturn GD_NONE"),("if mode==2: found=p","if mode==1: found=p"),

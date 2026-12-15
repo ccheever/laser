@@ -71,3 +71,14 @@ fn gd_replay_merge(v: Slice[u8]) -> bool:
 		if merged[p+1]!=as_u64(v.read_u32_le(start+8+i*8)): return false
 		p=gd_next(nodes: merged, at: p)
 	return p==GD_NONE
+
+fn gd_replay_about(v: Slice[u8]) -> bool:
+	let storage=v.read_u32_le(0)
+	var kind: u32=2
+	var cap: u32=6
+	if storage==0: kind=0
+	if storage==1: cap=13
+	if storage==2: cap=7
+	if storage==3: kind=3
+	let a=gd_about(kind:, name: 0, cap:, child: 1, count: 0, hint: 0)
+	return a.kind==v.read_u32_le(4) and a.cap==v.read_u32_le(8)

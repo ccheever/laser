@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/data/src/about.rs,121,src,partial,2,about.lsrk,Marker plain and inline vectors plus private row checks. Rust retains authored! expansion and typed listings.
+game/data/src/about.rs,121,src,partial,2,about.lsrk,K tagged descriptions and role validation. Rust retains authored! expansion and static generic assertions.
 game/data/src/codec.rs,612,src,partial,2,codec.lsrk digest.lsrk wire.lsrk,K byte streams spans error display wire decisions and runtime hashes. Static Rust const evaluation still required by generated tables.
 game/data/src/fixed.rs,221,src,partial,2,fixed.lsrk,Str vectors plus private scalar Seq and shared slot checks. Rust retains generic derives and automatic Rc drop.
 game/data/src/index.rs,662,src,partial,2,index.lsrk,Scalar AVL walks stable sort and merge. Vectors cover exhaustion and merge. Rust retains generic comparators drops unwind Vec capacity and debug faults.
