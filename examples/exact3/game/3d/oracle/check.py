@@ -48,6 +48,11 @@ def harvest():
     if sun:
         driver.harvest(run,work,src,flags,mode=='harvest')
         return flags
+    if mode=='check':
+        ref=(src/'cascade.rs').read_text()
+        (work/'original.rs').write_text(ref[ref.index('pub(crate) fn fit('):]+'\nfn original_sweep(_: &mut Vec<u8>) {}\n')
+        for name in ['fit.rs','trace.rs']:shutil.copy(root/'sun/oracle'/name,work)
+        run('rustc','--edition=2021','-O','-C','overflow-checks=yes',*flags,'trace.rs','-o','trace')
     fixture=re.search(r'const SOURCE: &str = .*?;', (src/'text/tests.rs').read_text())[0]
     (work/'fixtures.rs').write_text(f'#[path="{src}/text.rs"] mod text;\n'+fixture+'\n')
     cases=(src/'finishes_tests.rs').read_text()
@@ -75,6 +80,17 @@ def harvest():
             path.write_text(''.join(raw[i:i+400].hex()+'\n' for i in range(0,len(raw),400)))
         assert bytes.fromhex(path.read_text())==raw, key+' Rust oracle drift'
     return flags
+
+def generated(flags):
+    for name in ('generated.rs','wire.rs'): shutil.copy(oracle/name,work)
+    fault=(src/'shadow_quality.rs').read_text()
+    (work/'fault.rs').write_text(fault[fault.index('pub(crate) fn apply_high_shadow_fault'):fault.index('/// Deterministic CPU')])
+    run('rustc','--edition=2021','-O','-C','overflow-checks=yes',*flags,
+        '--extern','k=libg3_native.rlib','generated.rs','-o','generated')
+    rows,valid,utf8,missing=map(int,run('./generated').split())
+    assert rows>=1_000_000 and 0<valid<rows and utf8>0 and missing>0
+    return dict(seed='d6195e33c1f2450b',inputs_per_call=rows,wire_ok=valid,invalid_utf8=utf8,
+                missing_anchor=missing,entries=['keep','kept','shader','shader_baked','decode','skip','sun_fault'])
 
 def literal(name,data):
     return 'const '+name+': Slice[u8]=b"'+''.join('\\x%02x'%b for b in data)+'"\n'
@@ -203,6 +219,9 @@ if mode!='integrate': replay(code,tests)
 if not sun and mode in ('integrate','check'):
     from adapter.overlay import integrate
     info['rungs'][3]=integrate(run,work,tree)
+    if mode=='check':
+        info['rungs'][3]['live_fits']=int(run('./trace','sun-trace.bin'))
+        info['rungs'][2]['generated']=generated(flags)
 if mode=='check':
     Path('sun/evidence.json' if sun else 'evidence.json').write_text(json.dumps(info,indent=2)+'\n')
 print(info['rungs'])

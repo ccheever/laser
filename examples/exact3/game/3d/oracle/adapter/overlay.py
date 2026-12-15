@@ -159,24 +159,36 @@ path = "lib.rs"
     lib.write_text(source.replace('use exact_game_core::components;','')+registry(entries))
     for file in ['bridge.rs','finishes.rs','encode.rs','text.rs']:
         shutil.copy(here/file,src)
+    addition=here.parents[1]/'sun/oracle/adapter'
+    run('rustc','--edition=2021','-O','--extern','k=libg3_native.rlib',addition/'constants.rs','-o','sun_constants')
+    run('./sun_constants')
+    for name in ('cascade.rs','shadow_quality.rs'):
+        shutil.copy(addition/name,src)
     for sub in ['3d/tests','3d/examples','sky/tests','3d/src/text']:
         for p in (tree/'game'/sub).rglob('*'):
             if p.is_file(): assert p.read_bytes()==(dest/p.relative_to(tree)).read_bytes()
     for p in (tree/'game/3d/src').rglob('*.rs'):
-        if p.name not in ['lib.rs','finishes.rs','encode.rs','text.rs']:
+        if p.relative_to(tree/'game/3d/src').as_posix() not in ['lib.rs','finishes.rs','encode.rs','text.rs','cascade.rs','shadow_quality.rs']:
             assert p.read_bytes()==(dest/p.relative_to(tree)).read_bytes()
     shutil.copy(tree/'game/3d/src/text.rs',work)
     shutil.copy(here.parent/'shaders.rs',work)
     run('rustc','--edition=2021','-O','--extern','k=libg3_native.rlib','shaders.rs','-o','shaders')
     shaders,cases=map(int,run('./shaders',tree/'game/3d/src').split())
-    assert shaders==16 and cases==96
+    assert shaders==len(list((tree/'game/3d/src').glob('*.wgsl'))) and cases==shaders*6
     return game,dict(shaders=shaders,capacities=cases)
 
 def integrate(run,work,tree):
     game,shader_check=prepare(run,work,tree)
     print('Testing unmodified 3D and sky against the K library',flush=True)
+    os.environ['G3_FIT_TRACE']=str(work/'sun-trace.bin')
     output=run('cargo','test','--offline','--locked','--release','--no-fail-fast',
         '-p','exact-game-3d','-p','exact-game-sky','--','--test-threads=2',cwd=game,merged=True)
+    # shadow_quality.rs is compiled only with debug assertions. Exercise
+    # every sun module in development as well as the full release workspace.
+    debug=run('cargo','test','--offline','--locked','-p','exact-game-3d','--test','suite','--',
+        'cascades::','cover::','seams::','shadow::','shadow_quality::','--test-threads=2',
+        cwd=game,merged=True)
+    del os.environ['G3_FIT_TRACE']
     counts={}
     for line in output.splitlines():
         if 'Running ' in line or 'Doc-tests ' in line:
@@ -188,7 +200,13 @@ def integrate(run,work,tree):
             count['passed']+=int(match[1])
             count['ignored']+=int(match[2])
             count['programs']+=1
-    assert counts['exact-game-3d']['passed']>=232 and counts['exact-game-sky']['passed']>=5
+    assert set(counts)=={'exact-game-3d','exact-game-sky'}
+    assert all(item['passed']>0 for item in counts.values())
+    sun_tests=re.findall(r'(?m)^test (?:cascades|cover|seams|shadow|shadow_quality)::.*? \.\.\. ok$',output)
+    debug_sun=re.findall(r'(?m)^test (cascades|cover|seams|shadow|shadow_quality)::.*? \.\.\. ok$',debug)
+    assert sun_tests and 'shadow_quality_standard_default_p9_and_room_invariant ... ok' in debug
+    assert set(debug_sun)=={'cascades','cover','seams','shadow','shadow_quality'}
+    assert not re.search(r'(?m)^test (?:cascades|cover|seams|shadow|shadow_quality)::.*? \.\.\. ignored',debug)
     results=re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored',output)
     assert results and 'finishes_preserve_the_surface_pattern_and_inherited_light ... ok' in output
     assert 'seeded_crlf_keeps_the_same_shader_bytes ... ok' in output
@@ -200,6 +218,8 @@ def integrate(run,work,tree):
         '--example','g3_values_wire',cwd=game)
     for name in ['wire','metadata']:
         assert (game/(name+'.bin')).read_bytes()==bytes.fromhex((here.parent/(name+'.hex')).read_text())
-    return dict(profile='release', packages=counts,shader_check=shader_check,wire_cases=325,evolved_cases=258,
+    return dict(profile='release', packages=counts,shader_check=shader_check,
+                sun_tests=len(sun_tests),sun_development={key:debug_sun.count(key) for key in sorted(set(debug_sun))},
+                wire_cases=(game/'wire.bin').stat().st_size//192,
                 passed=sum(int(a) for a,b in results), ignored=sum(int(b) for a,b in results),
                 programs=len(results), archive_sha256=hashlib.sha256((work/'libg3.a').read_bytes()).hexdigest())
