@@ -24,7 +24,7 @@ def joined(validate=False,plan=False,registry=False):
             declarations[m[1]]=body[m.start():end]
     own="\n".join(p.read_text() for p in sorted(Path.cwd().glob("*.lsrk")))+"\n"
     if plan: own=Path("design/plan.lsrk").read_text()+"\n"
-    if registry: own=Path("registry/registry.lsrk").read_text()+"\n"
+    if registry: own=Path("registry/registry.lsrk").read_text()+Path("registry/launch.lsrk").read_text()+"\n"
     names=set()
     todo=[own]
     while todo:

@@ -162,3 +162,20 @@ Both plan and core export the base text functions. Native integration
 joins the declarations once to avoid duplicate symbols. The K source
 for each shared definition must agree apart from leading or trailing
 comments and blank lines. No binding files are checked in.
+
+## Launch and reinstallation
+
+A three-word setup job holds the pending command, the prior failure and
+device ownership. A mismatched completion cannot release the device.
+Failure before the simulator lease stage has no lease cleanup. A later
+failure releases the device before removing the lease. The setup tests
+inject failures at all fifteen steps. The restart controller preserves
+the old publication and open marker on a failed start. These are
+protocol tests. The hardware cancellation, background listener retry and
+the actual UIKit publication still need a real simulator.
+
+The canvas test includes pool.rs directly. The generated binding scope
+in the scratch pool module works there as well as inside the library.
+A trial metadata build of the Rust test interface caught a missing Debug
+implementation on Tickets. The generated ABI stays private and the Rust
+test files remain untouched.

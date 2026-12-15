@@ -55,7 +55,10 @@ def audit(run,report,work,laser,k_only=False):
     mutated=work/"registry-faults.wasm"
     items=decls(suite.read_text())
     body=suite.read_text()
-    defects=[("read_row","key==6","key==5","read_row_0"),
+    defects=[("setup","completed==10","completed==11","setup"),
+             ("reinstall","if not ok:","if ok:","restart_effects"),
+             ("stop","if pid!=0","if pid==0","restart_effects"),
+             ("read_row","key==6","key==5","read_row_0"),
              ("inputs","at==4294967296","at!=4294967296","captured"),
              ("check_input","if not regular:","if regular:","input_trace")]
     for i,(name,before,after,witness) in enumerate(defects):

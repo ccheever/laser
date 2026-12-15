@@ -54,7 +54,11 @@ def install(tree,crate):
     assert src.resolve()!=(tree/"session/ios/src").resolve()
     for file in ("pool","lib","carrier","edit","replay","design","main"):
         s=(tree/f"session/ios/src/{file}.rs").read_text()
-        if file=="pool": s=processes(pool(s))
+        if file=="pool":
+            # The canvas integration target includes pool.rs directly,
+            # outside the library's module tree. Keep the ABI local.
+            s=processes(pool(s)).replace("crate::k::","ios_pool_abi::")
+            s+='\n#[allow(unsafe_code,dead_code)]\nmod ios_pool_abi { include!(env!("IOS_ABI")); }\n'
         if file=="carrier": s=carrier(s)
         if file=="replay": s=replay(s)
         if file=="edit": s=edit(s)
@@ -99,10 +103,14 @@ def library(s):
     s=s.replace("exact_session_host::read_reply(listener,", "read_ios_reply(listener,")
     s=s.replace("exact_session_host::read_reply(stream,", "read_ios_reply(stream,")
     s+=(here/"reader.rs").read_text()
-    s=once(s,'let draft_key = draft_key.iter().map(|byte| format!("{byte:02x}")).collect();',
-        '''let mut hex=[0;64];
-        let n=k::ios_key(&draft_key,&mut hex).unwrap();
-        let draft_key=std::str::from_utf8(&hex[..n as usize]).unwrap().to_owned();''')
+    s=bodies(s,"reinstall")
+    a=s.index('        exact_session_host::stage::advance(root, "bundle assembly")')
+    b=s.index("        let mut host = Self {",a)
+    s=s[:a]+(here/"launch.rs").read_text()+s[b:]
+    s=once(s,"if matches!(answer, Ok(Answered::Revisions)) && background && !foregrounded {",
+            "if k::ios_verify_previous(false,matches!(answer,Ok(Answered::Revisions)),background,foregrounded,self.at==at).unwrap()==3 {")
+    s=once(s,"Ok(Answered::Revisions) if self.at == at => Ok(()),",
+            "Ok(Answered::Revisions) if k::ios_verify_previous(false,true,background,true,self.at==at).unwrap()==0 => Ok(()),")
     s=once(s,"let until = Instant::now() + Duration::from_secs(30);","let started=Instant::now();")
     s=once(s,"Err(e) if Instant::now() >= until => {","Err(e) if k::ios_connect(false,started.elapsed().as_millis() as u64).unwrap()==1 => {")
     a=s.index('        if let Some(error) = value["frameRefusal"]')
