@@ -109,6 +109,10 @@
     "offscreen": {
       "source": "93e5b9846b0ddb6217ae66de4119e8099bcd58c3488cd41381360c2f3041fbee",
       "test": "2156dc138900fdab6d74d5e1dbbf3ff23ab48f3e52deb860d656d737775bd19f"
+    },
+    "provider": {
+      "source": "5908005bdf73d39e6a442e4d5a4c72a13e273a4118c5c3af3b9194ffe0c4a6de",
+      "test": "4fa737d0c2304ea3f2e35d42fd0da4869bf3f697165f222b1f56b0a4ce02e837"
     }
   },
   "commands": [
@@ -125,17 +129,17 @@
       "exit": 0
     }
   ],
-  "tests": 28,
+  "tests": 29,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "wasm": 28,
-  "contracts": 31,
+  "wasm": 29,
+  "contracts": 32,
   "wasm_lean": [
-    132,
-    169
+    137,
+    175
   ],
-  "sweeps_sha256": "aae9cce865d1338c37f9c03e8504eea3bf8800cede104eb6bddcf8e30ea8cf56"
+  "sweeps_sha256": "f36579d3f48db243374a79f3efb38c4c45897279fb7be118a49d269d246bb431"
 }

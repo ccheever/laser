@@ -174,3 +174,9 @@ Replace the timestamp free list. Reuse the first available pool that fits the ro
 Replace GraphicsQueue.offscreen. Refuse an invalid extent or an existing native surface before changing the target.
 
 `GvOffscreenTarget`, `gv_offscreen_find`, `gv_offscreen_store`, `gv_offscreen_resize`
+
+## [provider](shared/provider.lsrk)
+
+Replace VulkanProvider callback state. Dispatch stored API, instance, physical device and device calls and reject foreign adapter identities.
+
+`GvProviderCall`, `gv_provider_find`, `gv_provider_store`, `gv_provider_accept`

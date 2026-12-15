@@ -118,6 +118,8 @@ Import [shared/adapter.lsrk](shared/adapter.lsrk) for `src/ffi.rs`, `src/ffi/ada
 
 Import [shared/transient_image.lsrk](shared/transient_image.lsrk) for `src/ffi/adapter.rs`. Replace TransientImage and LazyMemory ownership. Release the image before the bound allocation and never free either twice. Use `GvTransientAllocation`, `gv_transient_image_find`, `gv_transient_image_store`, `gv_transient_image_take`.
 
+Import [shared/provider.lsrk](shared/provider.lsrk) for `src/ffi.rs`, `src/ffi/adapter.rs`, `src/ffi/provider.rs`. Replace VulkanProvider callback state. Dispatch stored API, instance, physical device and device calls and reject foreign adapter identities. Use `GvProviderCall`, `gv_provider_find`, `gv_provider_store`, `gv_provider_accept`.
+
 The native_result.rs replacement uses gv_native_render for failure, reason, loss, submission diagnostics and point names. The real and both damaged bindings are checked in adapter/oracle/native.py. This frees the 118-line row. Other consumers still need their device and queue adapters.
 
 ### objects
