@@ -396,6 +396,14 @@ remain necessary.
 
 ## locations
 
+For src/map.rs import `shared/development.lsrk`. After
+locations/map/table.lsrk validates and sorts the portable XST index,
+replace the BTreeMap with `cli_development_begin` and
+`cli_development_add` in index order. Store the path length field
+offset, range offset and position offset on that byte lease. Save
+the final row count and pass it to `cli_development_find` for get.
+Retire the bytes only after the last location query.
+
 For src/map.rs replace publication_declarations with
 `cli_declarations_begin` in `shared/declarations.lsrk`. Pass the
 design export list ID, including an empty present list. For stage 1
@@ -577,3 +585,6 @@ The audit rejected 39 of 40 changes with no timeouts. See the shared ledger.
 
 The `scenario_scope.lsrk` join on 335a4d45 passed 53 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.
+
+The `development.lsrk` join on 335a4d45 passed 54 cases on each target.
+The audit rejected 39 of 40 changes with no timeouts. See the shared ledger.

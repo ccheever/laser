@@ -10,23 +10,23 @@
         "command": "$LASER verify cli_shared_test.lsrk --lean",
         "exit": 0,
         "approved": 139,
-        "residual": 83
+        "residual": 84
       },
       {
         "name": "native_join",
         "cwd": "$WORK",
         "command": "$LASER build cli_shared_test.lsrk --lean --release --static-lib libcli_shared.a",
         "exit": 0,
-        "approved": 258,
-        "residual": 157
+        "approved": 260,
+        "residual": 163
       },
       {
         "name": "wasm_join",
         "cwd": "$WORK",
-        "command": "$LASER build cli_shared_test.lsrk --lean --release --target=wasm32 --wasm-export laser_test_cli_budget_roots --wasm-export laser_test_cli_budget_completion --wasm-export laser_test_cli_parameters --wasm-export laser_test_cli_param_cache --wasm-export laser_test_cli_bake_resource_state --wasm-export laser_test_cli_bake_cache --wasm-export laser_test_cli_bake_shadow --wasm-export laser_test_cli_bake_frames_rejected --wasm-export laser_test_cli_bake_depth_bound --wasm-export laser_test_cli_bake_dispatch --wasm-export laser_test_cli_session_settings --wasm-export laser_test_cli_fact_failure --wasm-export laser_test_cli_compile_modes --wasm-export laser_test_cli_compile_file --wasm-export laser_test_cli_compile_path --wasm-export laser_test_cli_compile_warning_order --wasm-export laser_test_cli_canonical_or_authored --wasm-export laser_test_cli_design_revision --wasm-export laser_test_cli_overlay_isolation --wasm-export laser_test_cli_overlay_budget --wasm-export laser_test_cli_declaration_choices --wasm-export laser_test_cli_declaration_widgets --wasm-export laser_test_cli_diagnostic_order --wasm-export laser_test_cli_diagnostic_suffix --wasm-export laser_test_cli_diagnostic_invalid --wasm-export laser_test_cli_diagnostic_growth --wasm-export laser_test_cli_fragment_coordinates --wasm-export laser_test_cli_fractional_offsets --wasm-export laser_test_cli_lean_formats --wasm-export laser_test_cli_lean_locales --wasm-export laser_test_cli_lean_output --wasm-export laser_test_cli_pure_cache --wasm-export laser_test_cli_pure_admission --wasm-export laser_test_cli_retention_offer --wasm-export laser_test_cli_retention_skip --wasm-export laser_test_cli_scenario_scope --wasm-export laser_test_cli_scenario_boot --wasm-export laser_test_cli_scenario_action --wasm-export laser_test_cli_session_entry --wasm-export laser_test_cli_session_publish --wasm-export laser_test_cli_session_budget --wasm-export laser_test_cli_graph_tail --wasm-export laser_test_cli_graph_empty --wasm-export laser_test_cli_graph_short_directory --wasm-export laser_test_cli_map_commands --wasm-export laser_test_cli_map_snapshots --wasm-export laser_test_cli_resolve_files --wasm-export laser_test_cli_relocate --wasm-export laser_test_cli_source_budget --wasm-export laser_test_cli_view_ids --wasm-export laser_test_cli_builder_commit --wasm-export laser_test_cli_view_boundary --wasm-export laser_test_cli_site_table -o cli_shared.wasm",
+        "command": "$LASER build cli_shared_test.lsrk --lean --release --target=wasm32 --wasm-export laser_test_cli_budget_roots --wasm-export laser_test_cli_budget_completion --wasm-export laser_test_cli_parameters --wasm-export laser_test_cli_param_cache --wasm-export laser_test_cli_bake_resource_state --wasm-export laser_test_cli_bake_cache --wasm-export laser_test_cli_bake_shadow --wasm-export laser_test_cli_bake_frames_rejected --wasm-export laser_test_cli_bake_depth_bound --wasm-export laser_test_cli_bake_dispatch --wasm-export laser_test_cli_session_settings --wasm-export laser_test_cli_fact_failure --wasm-export laser_test_cli_compile_modes --wasm-export laser_test_cli_compile_file --wasm-export laser_test_cli_compile_path --wasm-export laser_test_cli_compile_warning_order --wasm-export laser_test_cli_canonical_or_authored --wasm-export laser_test_cli_design_revision --wasm-export laser_test_cli_overlay_isolation --wasm-export laser_test_cli_overlay_budget --wasm-export laser_test_cli_declaration_choices --wasm-export laser_test_cli_declaration_widgets --wasm-export laser_test_cli_development_sites --wasm-export laser_test_cli_diagnostic_order --wasm-export laser_test_cli_diagnostic_suffix --wasm-export laser_test_cli_diagnostic_invalid --wasm-export laser_test_cli_diagnostic_growth --wasm-export laser_test_cli_fragment_coordinates --wasm-export laser_test_cli_fractional_offsets --wasm-export laser_test_cli_lean_formats --wasm-export laser_test_cli_lean_locales --wasm-export laser_test_cli_lean_output --wasm-export laser_test_cli_pure_cache --wasm-export laser_test_cli_pure_admission --wasm-export laser_test_cli_retention_offer --wasm-export laser_test_cli_retention_skip --wasm-export laser_test_cli_scenario_scope --wasm-export laser_test_cli_scenario_boot --wasm-export laser_test_cli_scenario_action --wasm-export laser_test_cli_session_entry --wasm-export laser_test_cli_session_publish --wasm-export laser_test_cli_session_budget --wasm-export laser_test_cli_graph_tail --wasm-export laser_test_cli_graph_empty --wasm-export laser_test_cli_graph_short_directory --wasm-export laser_test_cli_map_commands --wasm-export laser_test_cli_map_snapshots --wasm-export laser_test_cli_resolve_files --wasm-export laser_test_cli_relocate --wasm-export laser_test_cli_source_budget --wasm-export laser_test_cli_view_ids --wasm-export laser_test_cli_builder_commit --wasm-export laser_test_cli_view_boundary --wasm-export laser_test_cli_site_table -o cli_shared.wasm",
         "exit": 0,
-        "approved": 258,
-        "residual": 157
+        "approved": 260,
+        "residual": 163
       }
     ],
     "2": [
@@ -98,15 +98,15 @@
         "cwd": "$WORK",
         "command": "$LASER test cli_shared_test.lsrk",
         "exit": 0,
-        "passed": 53,
-        "tests": 53
+        "passed": 54,
+        "tests": 54
       },
       {
         "name": "wasm_tests",
         "cwd": "$WORK",
-        "command": "node $SHARED/oracle/wasm.js cli_shared.wasm test_cli_budget_roots test_cli_budget_completion test_cli_parameters test_cli_param_cache test_cli_bake_resource_state test_cli_bake_cache test_cli_bake_shadow test_cli_bake_frames_rejected test_cli_bake_depth_bound test_cli_bake_dispatch test_cli_session_settings test_cli_fact_failure test_cli_compile_modes test_cli_compile_file test_cli_compile_path test_cli_compile_warning_order test_cli_canonical_or_authored test_cli_design_revision test_cli_overlay_isolation test_cli_overlay_budget test_cli_declaration_choices test_cli_declaration_widgets test_cli_diagnostic_order test_cli_diagnostic_suffix test_cli_diagnostic_invalid test_cli_diagnostic_growth test_cli_fragment_coordinates test_cli_fractional_offsets test_cli_lean_formats test_cli_lean_locales test_cli_lean_output test_cli_pure_cache test_cli_pure_admission test_cli_retention_offer test_cli_retention_skip test_cli_scenario_scope test_cli_scenario_boot test_cli_scenario_action test_cli_session_entry test_cli_session_publish test_cli_session_budget test_cli_graph_tail test_cli_graph_empty test_cli_graph_short_directory test_cli_map_commands test_cli_map_snapshots test_cli_resolve_files test_cli_relocate test_cli_source_budget test_cli_view_ids test_cli_builder_commit test_cli_view_boundary test_cli_site_table",
+        "command": "node $SHARED/oracle/wasm.js cli_shared.wasm test_cli_budget_roots test_cli_budget_completion test_cli_parameters test_cli_param_cache test_cli_bake_resource_state test_cli_bake_cache test_cli_bake_shadow test_cli_bake_frames_rejected test_cli_bake_depth_bound test_cli_bake_dispatch test_cli_session_settings test_cli_fact_failure test_cli_compile_modes test_cli_compile_file test_cli_compile_path test_cli_compile_warning_order test_cli_canonical_or_authored test_cli_design_revision test_cli_overlay_isolation test_cli_overlay_budget test_cli_declaration_choices test_cli_declaration_widgets test_cli_development_sites test_cli_diagnostic_order test_cli_diagnostic_suffix test_cli_diagnostic_invalid test_cli_diagnostic_growth test_cli_fragment_coordinates test_cli_fractional_offsets test_cli_lean_formats test_cli_lean_locales test_cli_lean_output test_cli_pure_cache test_cli_pure_admission test_cli_retention_offer test_cli_retention_skip test_cli_scenario_scope test_cli_scenario_boot test_cli_scenario_action test_cli_session_entry test_cli_session_publish test_cli_session_budget test_cli_graph_tail test_cli_graph_empty test_cli_graph_short_directory test_cli_map_commands test_cli_map_snapshots test_cli_resolve_files test_cli_relocate test_cli_source_budget test_cli_view_ids test_cli_builder_commit test_cli_view_boundary test_cli_site_table",
         "exit": 0,
-        "passed": 53
+        "passed": 54
       },
       {
         "name": "audit_active_policy",
@@ -308,6 +308,31 @@
         "timeouts": []
       },
       {
+        "name": "audit_development",
+        "cwd": "$WORK/audit",
+        "command": "kmutate development.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/development-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test development_test.lsrk'",
+        "exit": 1,
+        "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "inputs_sha256": "7147ed47633f196b99325751fe39b1a197226f99155579ea58911511dbc5ad99",
+        "replay_sha256": "6319fd27f8b89b1a3d8467c494f3ff6d3ea4f705cd628d7ac7f93258c6f4ca95",
+        "possible": 51,
+        "seeded": 40,
+        "refused": 39,
+        "survivors": [
+          {
+            "file": "development.lsrk",
+            "line": "34",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "1",
+            "source": "if entry.kind<kind or (entry.kind==kind and entry.id<id): lo=mid+1"
+          }
+        ],
+        "timeouts": []
+      },
+      {
         "name": "audit_diagnostics",
         "cwd": "$WORK/audit",
         "command": "kmutate diagnostics.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/diagnostics-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test diagnostics_test.lsrk'",
@@ -432,9 +457,9 @@
         "cwd": "$WORK/audit",
         "command": "kmutate scenario_scope.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/scenario_scope-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test scenario_scope_test.lsrk'",
         "exit": 0,
-        "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "reused": true,
         "inputs_sha256": "db72164b41cf274ad052ab8a01be56caf3ac7fa4c0aa2e16505f6bc590bd90f6",
-        "replay_sha256": "d832fc9c6b281d6ad33997c980a6f94b216fda4826f5a12baf8093f8e4222570",
+        "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "possible": 88,
         "seeded": 40,
         "refused": 40,
@@ -565,6 +590,7 @@
     "compile_call",
     "context",
     "declarations",
+    "development",
     "diagnostics",
     "layout_frames",
     "lean_emitter",
@@ -603,6 +629,7 @@
     "test_cli_overlay_budget",
     "test_cli_declaration_choices",
     "test_cli_declaration_widgets",
+    "test_cli_development_sites",
     "test_cli_diagnostic_order",
     "test_cli_diagnostic_suffix",
     "test_cli_diagnostic_invalid",

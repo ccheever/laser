@@ -363,3 +363,15 @@ cut (3), param (4) or store (5). A missing region uses the absent ID.
 A successful store changes only the staged value. Answers preserve the
 queried index and wide fault location. Status 0 succeeds, 1 reports
 malformed, 2 absence, 3 bad parameter and 4 an undeclared write.
+
+## Development site storage
+
+[development.lsrk](shared/development.lsrk) uses `CliDevelopmentTable`,
+`CliDevelopmentLocation` and `CliDevelopmentEntry` (u8 kind, u64 id and
+location). Keep the verified XST bytes live for all three offsets.
+
+| Operation | Contract |
+| --- | --- |
+| `cli_development_begin` | Bind the plan digest and optional revision to a fresh suffix. The entries field holds the suffix start. |
+| `cli_development_add` | Append one verified location in strictly increasing (kind, id) order. Duplicate, descending and unknown keys fail before insertion. |
+| `cli_development_find` | Binary search the table up to its captured exclusive end, preserving all 64 bits of the ID. |
