@@ -41456,10 +41456,11 @@
       "kmutate bindings.lsrk with three Wasm cases and unchanged private Plan join",
       "kmutate theme.lsrk with two Wasm cases using frozen lower and Forma records",
       "kmutate design.lsrk with two Wasm cases and the params fold selector. Full params library for both sibling tests and contract probes.",
-      "kmutate classes.lsrk with two Wasm cases and two isolated weakened preconditions"
+      "kmutate classes.lsrk with two Wasm cases and two isolated weakened preconditions",
+      "kmutate expansion.lsrk with three Wasm cases and 15 second cutoff"
     ],
-    "guard_cases": 27,
-    "capacity_cases": 7,
+    "guard_cases": 30,
+    "capacity_cases": 8,
     "functions": {
       "seeded": 40,
       "refused": 37,
@@ -41489,6 +41490,13 @@
       "refused": 38,
       "extra_refused": 2,
       "equivalent": 0
+    },
+    "expansion": {
+      "seeded": 40,
+      "refused": 37,
+      "extra_refused": 2,
+      "equivalent": 0,
+      "timed_out": 1
     }
   },
   "join_functions": {
@@ -44046,5 +44054,11 @@
     "occurrences_wasm": "4 wasm tests passed",
     "theme_wasm": "2 wasm tests passed",
     "typed_wasm": "4 wasm tests passed"
+  },
+  "expansion_attempt": {
+    "paths": 444,
+    "sibling_cases_per_target": 23,
+    "schema_cases_per_target": 143,
+    "failed": "ar failed (exit status: 1), No such file or directory for cached core d7eb865a5840849b16e49b5500f79c5708b0ffe28e306ef1e2fd29a2645e4142"
   }
 }

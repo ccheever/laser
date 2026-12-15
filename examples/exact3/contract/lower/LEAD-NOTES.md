@@ -1241,3 +1241,12 @@ different snapshot. Identical copies need no alias.
 The source join qualifies the private reuse predicate in
 `design/retained.lsrk` so it can coexist with the shared design
 state's variable-fold operation. No caller or group file changes.
+
+## Component ownership
+
+Use [the expansion index](EXPORTS.md#component-expansion-and-original-literal-owners)
+in components/sharing for ordered thunk deduplication by instance and
+canonical span, in params/rewrite for the sole owner of a class in a
+file, and in design/var_tokens for original literal membership. The
+syntax owner supplies equality classes and the traversal for anatomy
+and scan. Equal source spans alone do not imply equal expressions.

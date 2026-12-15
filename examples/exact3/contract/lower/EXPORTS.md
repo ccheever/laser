@@ -200,3 +200,28 @@ handle arenas private. Use a single canonical span table per job.
 
 [The tests](shared/classes_test.lsrk) show replacement with an empty
 omitted list and retention of the original source.
+
+## Component expansion and original literal owners
+
+Vendor [shared/expansion.lsrk](shared/expansion.lsrk) and
+[vendor/base/table.lsrk](vendor/base/table.lsrk) as siblings. Import
+`ClExpansionOwner` and the operations below. Use a fresh arena and
+zeroed u64 slots for each purpose and generation. Allow at least two
+slots per distinct key. The absent handle is 4294967295.
+
+* `cl_expansion_add` indexes a context and a subject. It preserves
+  the first original occurrence per owner and expression. For thunks
+  supply the instance, canonical span, component, structural expression
+  ID and original syntax ID. The result is a stable link ID. On failure
+  the arena and index retain their prior contents.
+* `cl_expansion_find` returns the head of the corresponding list.
+  Follow `next` in encounter order to visit distinct pairs.
+* For class ownership use file, class name, owning component, absent
+  expression and declaration ID. `cl_expansion_sole` returns the
+  component only when there is a unique owner.
+* For original literals use file and span as the key. Supply all style
+  sites in component and member bodies. `cl_expansion_carried` takes
+  spans mentioning a variable in value position and in let initializers.
+  Any foreign initializer precludes carrying the row.
+
+[Tests](shared/expansion_test.lsrk) exercise these three uses.

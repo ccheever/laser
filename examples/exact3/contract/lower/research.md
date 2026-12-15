@@ -1427,3 +1427,16 @@ had completed verification and native compilation. I repeated the
 portable build and Node probe on the identical source and got the same
 site counts and three successful calls. The earlier combined group
 driver stopped during params. No all-group pass is claimed.
+
+## Original sources after expansion
+
+A private index preserves the first location for each distinct owner
+and structural expression at one span. A separate index per purpose
+keeps one file's original style membership independent of its class
+ownership and of per-instance thunk reuse. Three native parity and
+three Wasm tests passed, including repeated and differing owners.
+The 40 sampled edits produced 37 ordinary refusals, two more on
+contract probes and a timeout on accepting a self-link. The timeout
+is separate from refusals. The 444-source assembly verified, then
+archive creation failed on a missing cache object during concurrent
+builds. Subsequent aggregate checks use an isolated scratch cache.
