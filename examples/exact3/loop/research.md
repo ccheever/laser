@@ -228,3 +228,15 @@ Public functions can import plain records directly. Private functions
 and constants cannot be imported into a separate module. The minimal
 probes gave LSR0203 plus LSR0102 at the use. Keep a group's private
 fragments together. No frozen declaration was moved, renamed or changed.
+
+## Catalog queries in the joined graph
+
+The lead claimed units in 504c96560 before implementation. This adds
+nine portable queries, three partial files and no complete file. See
+[unit findings](units/research.md) for differential results and baseline
+failures. The group has two stock failures in the indexed workspace.
+Only the named passing inputs are used for the query adapter claim. The
+first joined build of schedule and units had 122 approvals and 53 residual
+sites on each target. Its Wasm replay covered both groups' frozen inputs.
+The root coverage file remains specific to schedule. The other ten
+lead-owned rows are in [units/coverage.csv](units/coverage.csv).

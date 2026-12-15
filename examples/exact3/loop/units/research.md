@@ -70,3 +70,15 @@ was 1.80, with a range of 1.38 to 2.35. Repeat/Rust ranged from 0.63 to
 per-query heap allocation in either body. There is no allocator trace
 or peak memory reading. Call and ABI costs are part of the K sample.
 This is a loss on a small predicate. Keep the shipping Rust.
+
+## Comparison checkpoint
+
+The [group run](evidence.json) now covers 4,897 stable rows and 4,899
+fresh observations. The live two additional rows use temporary paths.
+All 4,899 distinct cases passed 205 batches per arm. The Wasm runner
+matched 9,796 inputs including repetitions. The seeded generator matched
+the pinned Rust bodies for a million inputs per query. All eighteen
+named faults built and failed a comparison. The adapter passed three
+unaltered cases and the contract. Nine early returns failed the contract.
+Those checks leave three source rows partial at rung 2. They give no
+full-file replay or downstream claim.
