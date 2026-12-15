@@ -248,5 +248,18 @@
   "doc_errors": [
     "exact-session: E0463",
     "exact-session-host-engine: E0463"
-  ]
+  ],
+  "failure_output": {
+    "every_session_id_is_produced_by_its_fixture": "verify.incomplete: exact produces\n{\n\"actual\": \"termination: app.contract:10:3: main entry `app`: Carried state `items` can change the list-step work in timer `poll`. The compiler cannot establish that it stays within 65,536 steps. Cap each list before iterating, for example `items.slice(0, 1)`. Or declare a bounded list type on the state slot, for example `state items: Item[256] = ...`.\",\n\"class\":",
+    "notes_cli": "assertion `left == right` failed\nleft: Err((\"lookup what is not mounted\", \"{\\\"artifacts\\\":[],\\\"envelope\\\":1,\\\"exit_code\\\":1,\\\"findings\\\":[{\\\"actual\\\":null,\\\"class\\\":\\\"finding\\\",\\\"consequences\\\":[],\\\"doc\\\":\\\"diag/REFERENCE.md#session.no-target\\\",\\\"expected\\\":null,\\\"fixes\\\":[{\\\"action\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"kind\\\":\\\"command\\\"},\\\"applicability\\\":\\\"none\\\",\\\"title\\\"",
+    "record_cli": "assertion `left == right` failed\nleft: Err((\"the record, whole\", \"turn 0 at 1.28d22cfba3fbec81\\n  input open /\\n  handler router\\n  write nav absent -> [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"]]]],1] at absent\\n  write draft absent -> [\\\"Clean\\\",\\\"\\\",\\\"\\\"] at absent\\n  write saved absent -> null at absent\\n  issued 1 GET https://notes.example/notes for list\\n  mounted site ",
+    "seeded_a_nodes_mount_attributed_to_the_wrong_turn": "assertion `left == right` failed\nleft: Some(\"the record, whole\")\nright: Some(\"why a row's title names the turn that mounted it\")",
+    "seeded_a_why_answered_from_current_state": "assertion `left == right` failed\nleft: Some(\"the record, whole\")\nright: Some(\"why draft names the last write\")",
+    "seeded_an_absent_node_explained_by_a_condition_that_is_true": "assertion `left == right` failed\nleft: Some(\"the record, whole\")\nright: Some(\"why the save's error is absent names the condition that keeps it out\")\nfailures:",
+    "state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge": "the first badge must be selectable",
+    "state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call": "Absent { reason: Ambiguous }",
+    "test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes": "assertion `left == right` failed\nleft: \"4 tests, 0 failed\"\nright: \"3 tests, 0 failed\"\nfailures:",
+    "the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine": "web token edit: \"kept\"\nweb CLI walk: 50 commands, 4.078s; Err((\"lookup what is not mounted\", \"{\\\"artifacts\\\":[],\\\"envelope\\\":1,\\\"exit_code\\\":1,\\\"findings\\\":[{\\\"actual\\\":null,\\\"class\\\":\\\"finding\\\",\\\"consequences\\\":[],\\\"doc\\\":\\\"diag/REFERENCE.md#session.no-target\\\",\\\"expected\\\":null,\\\"fixes\\\":[{\\\"action\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"kind\\\":\\\"command\\\"},\\\"applicability\\\"",
+    "verifying_accepts_a_concrete_launcher_in_an_arc": "called `Result::unwrap()` on an `Err` value: Refused { code: Missed, message: \"not within the bound; last seen: no node has test id module-failed\" }"
+  }
 }

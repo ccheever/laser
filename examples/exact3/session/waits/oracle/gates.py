@@ -31,3 +31,17 @@ def integrated(w):
     counts['web']['exit']=run.code
     print({k:v for k,v in counts.items() if k!='targets'},flush=True)
     return counts
+
+def failure_output(log):
+    """Keep the useful first lines while omitting addresses and huge dumps."""
+    failures={}
+    for name in set(re.findall(r'^test (\S+) \.\.\. FAILED$',log,re.M)):
+        marker="thread '"+name+"'"
+        if marker not in log:continue
+        region=log.split(marker,1)[1].split('---- ',1)[0].split('note: run with',1)[0]
+        lines=[s.strip() for s in region.splitlines()[1:] if s.strip()]
+        excerpt='\n'.join(lines[:4])[:400]
+        for var in ['OUT_DIR','RUST_TREE','CARGO_TARGET_DIR','TMPDIR','HOME']:
+            if var in env:excerpt=excerpt.replace(env[var],'$'+var)
+        failures[name]=excerpt
+    return dict(sorted(failures.items()))

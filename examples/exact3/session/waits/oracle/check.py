@@ -138,6 +138,8 @@ def save():
     baseline=json.loads(Path('oracle/stock.json').read_text())
     def failures(r):
         return sorted(t['target']+' '+name for t in r['targets'] for name in t['failures'])
+    from gates import failure_output
+    result['failure_output']=failure_output((d/'workspace.log').read_text())
     result['stock_control']='oracle/stock.json'
     result['new_failures']=sorted(set(failures(result))-set(failures(baseline)))
     result['missing_stock_failures']=sorted(set(failures(baseline))-set(failures(result)))

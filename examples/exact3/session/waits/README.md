@@ -73,7 +73,7 @@ The runner uses Python 3, Node, Clang, Cargo, rustc and kmutate.
 
 The four implementation files contain 467 K lines. Scaffolding comprises
 349 Rust adapter lines, 467 other Rust lines including 88 for measurement,
-623 Python lines, 14 JavaScript lines and 164 K test lines. In addition
+639 Python lines, 14 JavaScript lines and 164 K test lines. In addition
 the harness uses the unchanged 200-line observation adapter and assembles
 a 1,673-line evaluator bridge in scratch. Generated bindings and vendor
 code are excluded from port totals.
