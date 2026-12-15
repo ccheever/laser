@@ -529,3 +529,11 @@ imports-only library root still failed in isolation. The previous
 combined check exited with diagnostics, symbols and a changed
 compiler. See merge-rollout-update6.json for the two Swift failures,
 the stale symbols receipt and the excluded filter results.
+
+The 335a4d45 rebuild after merging b6a8643bd passed every build
+command for controls, diagnostics, symbols, selection and seeds.
+The 237-source archive had 8,242 approved and 4,957 residual sites.
+All 4,604 selection checks passed per native arm and on Wasm. Controls
+passed 240 vectors and 127 plan comparisons per target. See
+merge-build-update6.json. The first archive tests ran on a previous
+joined build and remain outside this build-only result.
