@@ -29,6 +29,7 @@ def wasm(name,source,raw,words,tag="check",bad=False):
     path.write_text(source)
     out=path.with_suffix(".wasm")
     args=["--force-all-checks"] if tag=="forced" else []
+    if name=="shaping": args+=["--wasm-ld-arg=-zstack-size=262144"]
     r=json.loads(run(laser,"build",path,"--target=wasm32","--release","--lean",*args,"-o",out,"--json"))
     cases=tmp/(tag+".bin")
     cases.write_bytes(raw)
