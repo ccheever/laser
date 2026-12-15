@@ -9,3 +9,7 @@ The two ignored macOS tests fail in swiftc on the same source line in both confi
 ## Verification
 
 The runner verifies base snapshot 006, records the current compiler hash and Rust version and reruns all three native and Pilot arms plus Wasm. Compiler 91ed8193 and Rust 1.100.1 were used for this pass. The full measurements and vector counts live in evidence.json and oracle/baseline.json. The benchmark measures only the workload named there. The reported memory is peak process RSS.
+
+## Boundary checks
+
+The tests cover the VAPID alphabet boundaries, insufficient quoting space, maximum unsigned session IDs and invalid action data. The path decoder accepts a leading plus in a two-byte hex pair as Rust does. nt_is and nt_copy are private test helpers. The ignored Swift cases and static platform fixtures have no K runtime coverage.
