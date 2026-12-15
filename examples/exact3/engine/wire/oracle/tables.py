@@ -14,6 +14,15 @@ cases=[
  ('quotes',table.replace('"seq:u64"',"'seq:u64'")),
  *((bad,table.replace('seq:u64','seq:'+bad)) for bad in ('u128','bogus','tiny')),
  ('eleven',table.replace('"Retired"','"Retired", "Z", "T", "Y", "X", "W", "U"')),
+ ('radix',table.replace('4096','0x10_00').replace('id = 1','id = 0b1001').replace('id = 7','id = 0o13')),
+ ('wrap', table.replace('version = 2','version = 65539').replace('id = 7','id = -1').replace('max_depth = 64','max_depth = -1')),
+ ('dotted', 'message.Zed.fields = ["key:text"]\nmessage.Zed.id = 12\n'+table),
+ ('inline',table+'\n[message]\nZed = { fields = ["ok:bool"], id = 12 }\n'),
+ ('quoted',table.replace('message.StreamDeltaMsg', '"message" . "StreamDeltaMsg"').replace('max_text =','"max_text" =')),
+ ('escape',table.replace('seq:u64',r'seq:\u007564')),
+ ('wide',table+'\n[message.Wide]\nid = 9\nfields = ['+','.join(f'"f{i}:u8"' for i in range(12))+']\n'),
+ ('bad_suffix',table.replace('seq:u64','seq:u64:extra')),
+ ('noise',table.replace('version = 2','note = "version=99"\nversion = 2')),
 ]
 out=Path.cwd()
 (out/'tables').mkdir(exist_ok=True)
