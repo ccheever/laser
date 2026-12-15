@@ -1,0 +1,114 @@
+// Input is compact JSON projected from a typed serde_json::Value.
+// The scanner skips a complete nested value without changing escapes,
+// numbers, or keys. Only the outer object and partitions array are edited.
+fn wv_json_end(s: Slice[u8], start: u32) -> u32:
+	facets fuel
+	var depth: u32=0
+	var quoted=false
+	var p=start
+	while p<s.len:
+		let c=s[p]
+		if quoted:
+			if c==92:
+				p+=1
+			else:
+				if c==34: quoted=false
+		else:
+			if depth==0 and (c==44 or c==125 or c==93 or c==58): return p
+			if c==34: quoted=true
+			if c==91 or c==123: depth+=1
+			if c==93 or c==125: depth=depth-1
+		p+=1
+	return p
+
+fn wv_field(obj,field: Slice[u8]) -> u32:
+	facets fuel
+	if obj.len==0 or obj[0]!=123: return obj.len
+	var i: u32=1
+	while i<obj.len and obj[i]!=125:
+		let end=wv_json_end(s: obj,start: i)
+		if end>=obj.len: break
+		if wv_same(a: obj.tail(i).take(end-i),b: field): return end+1
+		i=wv_json_end(s: obj,start: end+1)
+		if i<obj.len: i+=1
+	return obj.len
+
+@export_abi
+pub fn wv_initial(durable: bool, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var n: u32=0
+	if durable:
+		if not ms_put(edit dst:,edit n:,v: b"{\"partitions\":[]}"): return 0
+	else:
+		if not ms_put(edit dst:,edit n:,v: b"{\"ephemeral\":[]}"): return 0
+	return n
+
+fn wv_operation(operation: Slice[u8]) -> u32:
+	facets fuel
+	if wv_same(a: operation,b: b"listPartitions"): return 1
+	if wv_same(a: operation,b: b"deletePartition"): return 2
+	return 0
+
+fn wv_id(args: Slice[u8]) -> u32:
+	facets fuel
+	let p=wv_field(obj: args,field: b"\"partitionId\"")
+	if p==args.len or args[p]!=34: return args.len
+	return p
+
+// Low word is published length. High word is 0 no effect, 1 list,
+// 2 replace durable and reply null, 3 declared refusal. No result on -1.
+@export_abi
+pub fn wv_reduce(call,web: bool, operation,args,durable: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not call: return 0
+	if not wv_valid(operation) or not wv_valid(args) or not wv_valid(durable): return -2
+	var n: u32=0
+	if web:
+		if not ms_put(edit dst:,edit n:,v: WV_WEB_REFUSAL): return -1
+		return 12884901888+as_i64(n)
+	let op=wv_operation(operation)
+	if op==0: return 0
+	let p=wv_field(obj: durable,field: b"\"partitions\"")
+	let id=wv_id(args)
+	let end=wv_json_end(s: args,start: id)
+	let token=args.tail(id).take(end-id)
+	let array=p<durable.len and durable[p]==91
+	if op==2:
+		if not array:
+			if p==durable.len:
+				if durable.len>2 and durable[0]==123:
+					if not ms_put(edit dst:,edit n:,v: durable.take(durable.len-1)): return -1
+					if not ms_put(edit dst:,edit n:,v: b",\"partitions\":null}"): return -1
+				else:
+					if not ms_put(edit dst:,edit n:,v: b"{\"partitions\":null}"): return -1
+			else:
+				if not ms_put(edit dst:,edit n:,v: durable): return -1
+			return 8589934592+as_i64(n)
+		if not ms_put(edit dst:,edit n:,v: durable.take(p)): return -1
+	if not ms_put(edit dst:,edit n:,v: b"["): return -1
+	var first=true
+	var i=p
+	if array:
+		i+=1
+		while i<durable.len and durable[i]!=93:
+			let e=wv_json_end(s: durable,start: i)
+			if e==i or e>=durable.len: return -2
+			let item=durable.tail(i).take(e-i)
+			var remove=wv_same(a: item,b: token)
+			if id==args.len: remove=wv_same(a: item,b: b"\"\"")
+			if op==1 or not remove:
+				if not first:
+					if not ms_put(edit dst:,edit n:,v: b","): return -1
+				first=false
+				if op==1:
+					if not ms_put(edit dst:,edit n:,v: b"{\"partitionId\":"): return -1
+				if not ms_put(edit dst:,edit n:,v: item): return -1
+				if op==1:
+					if not ms_put(edit dst:,edit n:,v: b"}"): return -1
+			i=e
+			if durable[i]==44: i+=1
+	if op==2:
+		if not ms_put(edit dst:,edit n:,v: durable.tail(i)): return -1
+		return 8589934592+as_i64(n)
+	if not ms_put(edit dst:,edit n:,v: b"]"): return -1
+	return 4294967296+as_i64(n)

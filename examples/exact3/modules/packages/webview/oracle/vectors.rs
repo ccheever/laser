@@ -75,6 +75,7 @@ fn ios() {
     }
 }
 fn main() {
+    core_cases();
     jail();
     ios();
 }
@@ -468,5 +469,292 @@ fn bridge() {
             _ => panic!(),
         };
         check(format!("return wv_event(actions: {}, action: {}, bytes: {n}, gesture: {gesture}, count: {count})=={tag}",packed(&["export_result"]),lit(act)));
+    }
+}
+
+use exact_module_door::SessionGrants;
+use exact_module_schema::Target;
+use exact_pkg_webview::*;
+use serde_json::json;
+use std::collections::{BTreeMap, BTreeSet};
+fn core_cases() {
+    use exact_module_doubles::{L1Reducer, ReducerEffect, ReducerInput, ReducerState, StepEnv};
+    let s = serde_json::to_string(&schema()).unwrap();
+    eq_buf("wv_schema(edit dst: dst.as_mut_slice())".into(), &s);
+    let init = WebViewReducer.initial_state();
+    for (d, v) in [(true, &init.durable), (false, &init.session)] {
+        eq_buf(
+            format!("wv_initial(durable: {d}, edit dst: dst.as_mut_slice())"),
+            &v.to_string(),
+        );
+    }
+    for (web, op, durable, id) in [
+        (true, "listPartitions", json!({"partitions":[]}), None),
+        (false, "listPartitions", json!({"partitions":[]}), None),
+        (
+            false,
+            "listPartitions",
+            json!({"partitions":[1,{"a":[",",2]},"b"]}),
+            None,
+        ),
+        (false, "listPartitions", json!({"partitions":"z"}), None),
+        (
+            false,
+            "deletePartition",
+            json!({"partitions":[]}),
+            Some(json!("checkout-auth")),
+        ),
+        (
+            false,
+            "deletePartition",
+            json!({"a":[],"partitions":["x","y",1,"x",null],"z":1}),
+            Some(json!("x")),
+        ),
+        (
+            false,
+            "deletePartition",
+            json!({"partitions":["a\"b",""]}),
+            Some(json!("a\"b")),
+        ),
+        (
+            false,
+            "deletePartition",
+            json!({"partitions":["",1]}),
+            Some(json!(2)),
+        ),
+        (false, "deletePartition", json!({"partitions":["",1]}), None),
+        (false, "deletePartition", json!({}), None),
+        (false, "deletePartition", json!({"partitions":1}), None),
+        (false, "no", json!({}), None),
+        (true, "", json!({}), None),
+    ] {
+        let args: BTreeMap<String, _> = id.into_iter().map(|v| ("partitionId".into(), v)).collect();
+        let input = if op.is_empty() {
+            ReducerInput::Timer { wake_id: 42 }
+        } else {
+            ReducerInput::Call {
+                request_id: 42,
+                operation: op.into(),
+                args: args.clone(),
+            }
+        };
+        let (next, effects) = WebViewReducer.step(
+            &ReducerState {
+                session: json!({}),
+                durable: durable.clone(),
+            },
+            &input,
+            &StepEnv {
+                target: if web { Target::Web } else { Target::Ios },
+                now_ms: 0,
+                grants: BTreeSet::new(),
+                binding: exact_module_door::Binding::Double,
+                provider: "default".into(),
+            },
+        );
+        let (tag, want) = match effects.as_slice() {
+            [] => (0u64, String::new()),
+            [ReducerEffect::Reply {
+                request_id: 42,
+                result: Ok(v),
+            }] if v.is_null() => (2, next.durable.to_string()),
+            [ReducerEffect::Reply {
+                request_id: 42,
+                result: Ok(v),
+            }] => (1, v.to_string()),
+            [ReducerEffect::Reply {
+                request_id: 42,
+                result: Err(s),
+            }] => (3, s.clone()),
+            _ => panic!(),
+        };
+        check(format!("var b: FixedArray[u8, 256]=fixed_new()\n\tlet n=wv_reduce(call: {}, web: {web}, operation: {}, args: {}, durable: {}, edit dst: b.as_mut_slice())\n\treturn n=={} and b.as_slice().eq_at(0,{})",!op.is_empty(),lit(op),lit(&json!(args).to_string()),lit(&durable.to_string()),(tag<<32)+want.len() as u64,lit(&want)));
+    }
+    let root = std::env::temp_dir().join(format!("wv-oracle-{}", std::process::id()));
+    std::fs::create_dir(&root).unwrap();
+    let store = PartitionStore::new(&root);
+    for (caller, app, key, grant) in [
+        ("app.alpha", "app.alpha", "profile-main", 3),
+        ("app.beta", "app.alpha", "vault", 3),
+        ("app.alpha", "app.alpha", "vault", 1),
+        ("app.alpha", "app.alpha", "vault", 0),
+        ("app.shop", "app.shop", "checkout-auth", 3),
+        ("app.shop", "app.shop", "keep-me", 3),
+        ("com.example.app", "com.example.app", "main", 3),
+        (".", ".", ".", 3),
+        ("", "", "a", 3),
+        ("a", "a", "", 3),
+        ("a", "a", "a/0", 3),
+        ("a", "a", "a..b", 3),
+        ("a", "a", "a-é", 3),
+        ("a", "a", &"a".repeat(128), 3),
+        ("a", "a", &"a".repeat(129), 3),
+        ("app.alpha", "app.alpha", "<ephemeral>", 3),
+    ]
+    .into_iter()
+    .chain([".", "..", ".hidden", "trail."].map(|s| ("com.example.app", "com.example.app", s, 3)))
+    {
+        let mut g = SessionGrants::default();
+        if grant & 1 != 0 {
+            g.allow_capability(GRANT_ATTACH);
+        }
+        if grant & 2 != 0 {
+            g.allow_capability(GRANT_ADMIN);
+        }
+        let k = PartitionKey {
+            app_id: app.into(),
+            partition_id: key.into(),
+        };
+        let ep = key == "<ephemeral>";
+        let partition = if ep {
+            PartitionKind::Ephemeral {
+                session_id: 7,
+                ephemeral_id: 1,
+            }
+        } else {
+            PartitionKind::Persistent(k.clone())
+        };
+        for op in 0..4 {
+            if ep && op < 2 {
+                continue;
+            }
+            let result = match op {
+                0 => store
+                    .ensure_persistent_for_attach(caller, &g, &k)
+                    .map(|_| ()),
+                1 => store.list_partitions(caller, &g, app).map(|_| ()),
+                2 => store.clear_partition_data(caller, &g, &partition),
+                _ => store.delete_partition(caller, &g, &partition),
+            };
+            use WebViewError::*;
+            let t = match result {
+                Ok(_) => {
+                    if op == 0 {
+                        11
+                    } else {
+                        12
+                    }
+                }
+                Err(EphemeralAdminRefused) => 1,
+                Err(CrossAppPartitionRefused { .. }) => 2,
+                Err(GrantDenied(GRANT_ATTACH)) => 3,
+                Err(GrantDenied(GRANT_ADMIN)) => 4,
+                Err(InvalidIdentifier(s)) => {
+                    if s.starts_with("invalid app_id") {
+                        5
+                    } else {
+                        6
+                    }
+                }
+                _ => panic!(),
+            };
+            let path = if op == 1 {
+                app.to_owned()
+            } else {
+                format!("{app}/{key}")
+            };
+            let contents = if t >= 11 {
+                format!(" and dst.as_slice().eq_at(0,{})", lit(&path))
+            } else {
+                String::new()
+            };
+            check(format!("var dst: FixedArray[u8, 260]=fixed_new()\n\tlet r=wv_store(op: {op}, ephemeral: {ep}, caller: {}, app: {}, key: {}, grants: {}, edit path: dst.as_mut_slice())\n\treturn r=={t}{contents}",lit(caller),lit(app),lit(key),packed(&g.capabilities.iter().map(String::as_str).collect::<Vec<_>>())));
+        }
+    }
+    let mut g = SessionGrants::default();
+    g.allow_capability(GRANT_ATTACH);
+    g.allow_capability(GRANT_ADMIN);
+    let mut previous = vec![];
+    for key in ["z", "a", "aa", "a-b", "a_b"] {
+        let k = PartitionKey {
+            app_id: "order".into(),
+            partition_id: key.into(),
+        };
+        store.ensure_persistent_for_attach("order", &g, &k).unwrap();
+        let ordered = store.list_partitions("order", &g, "order").unwrap();
+        let pack = |v: &Vec<String>| packed(&v.iter().map(String::as_str).collect::<Vec<_>>());
+        check(format!("var b: FixedArray[u8, 64]=fixed_new()\n\tlet n=wv_names(rows: {}, name: {}, unique: false, lower: false, edit dst: b.as_mut_slice())\n\treturn n=={} and b.as_slice().eq_at(0,{})",pack(&previous),lit(key),ordered.iter().map(|s|s.len()+4).sum::<usize>(),pack(&ordered)));
+        previous = ordered;
+    }
+    sessions(&store, &g);
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+fn sessions(store: &PartitionStore, g: &SessionGrants) {
+    let app = "app.alpha";
+    let mut s = WebViewSession::new(app, 1, 1);
+    let h = s
+        .attach_persistent(
+            store,
+            g,
+            PartitionKey {
+                app_id: app.into(),
+                partition_id: "profile-main".into(),
+            },
+            "https://app.example",
+        )
+        .unwrap();
+    s.post_isolated_message(h, "https://app.example", "sync", json!({"ok":true}))
+        .unwrap();
+    let m = &s.messages(h).unwrap()[0];
+    let mut test=format!("var a: FixedArray[u8, 320]=fixed_new()
+	var b: FixedArray[u8, 320]=fixed_new()
+	let n=wv_init(sid: 1, generation: 1, web: false, app: b\"app.alpha\", edit dst: a.as_mut_slice())
+	let k=wv_mount(state: a.as_slice().take(n), ephemeral: false, key: b\"profile-main\", origin: b\"https://app.example\", policy: b\"\", url: b\"\", edit dst: b.as_mut_slice())
+	if k<=0 or wv_info(state: b.as_slice(), field: 3)!={}: return false
+	let p=wv_session(state: b.as_slice(), sid: {}, generation: {}, id: {})
+	if p!=n or b.read_u32_le(p+12)!=100: return false
+	let size=wv_update(state: b.as_slice().take(as_u32(k)), sid: 1, generation: 1, id: 1, op: 2, value: 0, origin: b\"https://app.example\", data: b\"sync\", payload: b\"{{\\x22ok\\x22:true}}\", edit dst: a.as_mut_slice())
+	if size<=k or not a.as_slice().eq_at(as_u32(k),{}): return false\n\t",s.live_count(),h.session_id,h.generation,h.view_id,packed(&[&m.origin,&m.channel,&m.payload.to_string()]));
+    let (e, part) = s.create_ephemeral("x").unwrap();
+    let PartitionKind::Ephemeral { ephemeral_id, .. } = part else {
+        panic!()
+    };
+    test+=&format!("let next=wv_mount(state: a.as_slice().take(as_u32(size)), ephemeral: true, key: b\"\", origin: b\"x\", policy: b\"\", url: b\"\", edit dst: b.as_mut_slice())
+	if next<=size or wv_info(state: b.as_slice(), field: 4)!={ephemeral_id} or wv_session(state: b.as_slice(), sid: 1, generation: 1, id: {})!=as_u32(size): return false\n\t",e.view_id);
+    for (sid, generation, id) in [(1, 2, 1), (2, 1, 1), (1, 1, 0), (1, 1, 3)] {
+        assert_eq!(
+            s.partition_of(WebViewHandle {
+                session_id: sid,
+                generation,
+                view_id: id
+            }),
+            None
+        );
+        test+=&format!("if wv_session(state: b.as_slice(), sid: {sid}, generation: {generation}, id: {id})!=0: return false\n\t");
+    }
+    s.destroy();
+    test+=&format!("let end=wv_destroy(edit state: b.as_mut_slice())\n\treturn end==n and wv_info(state: b.as_slice(), field: 3)=={} and wv_mount(state: b.as_slice().take(end), ephemeral: true, key: b\"\", origin: b\"x\", policy: b\"\", url: b\"\", edit dst: a.as_mut_slice())==-2",s.live_count());
+    check(test);
+    for (sid, generation, app, origin) in [
+        (7, 2, "app.alpha", "https://trusted.example"),
+        (8, 1, "app.alpha", "https://trusted.example"),
+        (1, 1, "com.example.app", "https://a.example"),
+    ] {
+        let mut session = WebViewSession::new(app, sid, generation);
+        let (h, _) = session.create_ephemeral(origin).unwrap();
+        let expected = if sid == 1 {
+            "https://a.example"
+        } else {
+            "https://attacker.example"
+        };
+        let new = if sid == 1 {
+            "https://b.example"
+        } else {
+            origin
+        };
+        session.set_current_origin(h, new).unwrap();
+        let Err(WebViewError::MessageOriginRefused { actual, .. }) =
+            session.post_isolated_message(h, expected, "ch", json!({}))
+        else {
+            panic!()
+        };
+        check(format!("var a: FixedArray[u8, 256]=fixed_new()
+	var b: FixedArray[u8, 256]=fixed_new()
+	let n=wv_init(sid: {sid}, generation: {generation}, web: false, app: {}, edit dst: a.as_mut_slice())
+	let k=wv_mount(state: a.as_slice().take(n), ephemeral: true, key: b\"\", origin: {}, policy: b\"\", url: b\"\", edit dst: b.as_mut_slice())
+	let m=wv_update(state: b.as_slice().take(as_u32(k)), sid: {sid}, generation: {generation}, id: 1, op: 0, value: 0, origin: {}, data: b\"\", payload: b\"\", edit dst: a.as_mut_slice())
+	let r=wv_update(state: a.as_slice().take(as_u32(m)), sid: {sid}, generation: {generation}, id: 1, op: 2, value: 0, origin: {}, data: b\"ch\", payload: b\"{{}}\", edit dst: b.as_mut_slice())
+	return r<=-6 and a.as_slice().eq_at(as_u32(-6-r)+4,{})",lit(app),lit(origin),lit(new),lit(expected),lit(&actual)));
     }
 }

@@ -72,6 +72,10 @@ if not bench:
     count = vectors.count('pub fn test_')
     two = report['rung2'] = dict(vectors=count,sha256=sha(vectors.encode()),commands=[],refused=[])
     commands = two['commands']
+    private=(oracle/'private.lsrk').read_text().expandtabs(2)
+    two['private']=private.count('pub fn test_')
+    count+=two['private']
+    vectors+='\n'+private
     test = d/'replay.lsrk'
     test.write_text(body+'\n'+vectors)
     verdict = json.loads(run(laser,'test',test,'--json'))
@@ -79,13 +83,16 @@ if not bench:
     assert set(verdict['arms'])=={'native-o3','native-asan-ubsan','pilot'}
     two.update(arms=verdict['arms'],passed=count)
     print(pkg,'three arms',count,flush=True)
-    for line in (oracle/'mutations').read_text().splitlines():
-        old,new = line.split('|')
-        assert old in body,old
-        mutant=d/'mutant.lsrk'
-        mutant.write_text(body.replace(old,new,1)+'\n'+vectors)
-        run(laser,'test',mutant,'--json',mutant=True)
-        two['refused'].append(line)
+    from mutate import copies
+    seeds=(oracle/'mutations').read_text().splitlines()
+    mutant=d/'mutant.lsrk'
+    mutant.write_text(copies(body,vectors,seeds))
+    fail=json.loads(run(laser,'test',mutant,'--json',mutant=True))
+    if fail['failed']!=len(seeds) or fail['passed']:
+        p=subprocess.run([laser,'test',mutant],cwd=d,capture_output=True,text=True)
+        found=set(map(int,re.findall(r'FAIL test_seed_(\\d+)',p.stdout+p.stderr)))
+        raise RuntimeError('Survived: '+repr([s for i,s in enumerate(seeds) if i not in found]))
+    two['refused']=seeds
     one = report['rung1'] = dict(commands=[])
     commands = one['commands']
     one['native64']=proof('native64')
