@@ -49,16 +49,34 @@ the public Rust caller also discards that candidate. Compaction reports
 the public offset or reason. K builds the archive error text using the
 supplied store or data error detail.
 
-Two files remain partial. The Rust host projects the typed world and
-dirty-page iterator, invokes component, resource, args and capability
-encoders and retains the detached ABI rows. Sim creation and reconstruction
-still require the caller's game, Content and save/load implementation.
-The frozen descriptor in K publishes the ranges, identity, tick and
-opening mode. Rust holds the immutable bytes and supplied bundles.
-The worker uses native threads, synchronization and a caller-provided
-move-only transform. There is no generic K save/load provider in the joined
-sources and a function argument fails at the parser. See NOTES.md. These
-are runtime dependencies of the partial rows.
+[observed] The callback workaround in WORKAROUNDS 15–17 removes the
+earlier need to pass a Rust function through the ABI. capture.lsrk keeps
+the current row, page index, page limit, next free word, full flag and
+section index. The host resolves a typed provider at that index. K
+distinguishes an omitted page on a full capture from an explicit deletion
+on an incremental capture. It also distinguishes a digest, absence, new
+bytes and an unchanged resource. The backing vectors hold K tables and
+opaque encoded bytes. The column schema and saved dirty page lists
+belong to the external Sim and Store providers. K computes the capture
+layout and the order of effects, including the delta and root puts.
+
+effects.lsrk controls enumeration of attached content, adoption of an
+explicit bundle list, saving, construction of Content and typed loading.
+It holds no Rust pointer. For a transform the worker dispatches get,
+calls the pinned user function on a successful read and requests put or
+drop on success. A failed operation supplies its refusal to K immediately.
+The worker releases its mutex before invoking an effect. Rust supplies
+the native synchronization objects, the caller's game, the arbitrary
+builder and transform, Store calls and the save and load routines
+belonging to other files. The archive production build has no Rust input.
+
+[observed] The comparison audit found four dynamic eq_at sites. Name,
+capability and queue comparisons check lengths first. Adoption checks
+the remaining bytes before comparing a complete id and shape. Tests
+distinguish equal-length keys and shapes that differ in one byte and
+shorter buffers. The archive group uses no f32 arithmetic, Slice[i64]
+or arenas. The largest production scratch array in the joined providers
+is the 16 KiB LZ table. Both targets build with the default stack.
 
 ## Evidence and limits
 
@@ -79,20 +97,28 @@ complete successful bytes, and observed reads for assembly and open.
 Open compares the exposed uncertainty and reclaim flags. Its hidden
 baseline and next-attempt values are covered separately through commits
 and the private K replay. The four streams have 1,000,000 cases each.
-The 38 skip controls use the same client with one entry bypassed. One
+The 48 skip controls use the same client with one entry bypassed. One
 control initially reset the state instead of preserving it. That change
 itself invalidated history, so a no-op became the distinguishing fault.
 Flush between sequential control submissions isolates each bypass.
 
-The 19 K tests require equality on optimized native, sanitizer and Pilot.
-Sixteen targeted changes require a named failed test. The additional
-kmutate check samples two faults on each of nine files. All 18 are now
-refused. Earlier survivors led to cases for both root names, malformed
+The 27 K tests require equality on optimized native, sanitizer and Pilot.
+Twenty targeted changes require a named failed test. The additional
+kmutate check samples six faults on each of eleven files. Of the 66,
+64 are refused. Two equivalent changes remain in the receipt. One
+returns the same maximum u32 on the equality boundary. The other
+defers a sticky decode failure to the next guard. The exact locations
+and reasoning are in mutation-survivors.tsv. The independent audit
+compares the result at each site and rejects timeouts.
+
+Earlier survivors prompted cases for both root names, malformed
 suffixes, repeated-length capability names, content arguments, resource
-order, short output, adoption, row counts, empty capability values and
-premature fallback. This sample leaves untested mutation sites. The
-auditor can run oracle/audit.sh with a larger MUTATIONS value and a
-separate output directory.
+order and duplicates, short output, adoption, row counts, empty
+capabilities, premature fallback, exact queue capacity, malformed run
+sizes, past-end offsets, wrong blob keys and store and decode error
+messages. The sample leaves untested mutation sites. A larger run can
+set MUTATIONS and invoke oracle/audit.sh with a joined base and separate
+output directory.
 
 ## Authoring
 
@@ -104,14 +130,16 @@ The lead's ordered join remains the build contract. The emitted Rust
 binding takes small records by value and larger records by reference.
 A mismatched borrow produced E0308 in the first integrated build with
 archive error text. The adapter step was rerun on the same K library
-after correcting the argument. An early manual -L dependency=debug/deps
+after correcting the argument. SnapshotOp is also passed by value.
+The focused compile exposed the same E0308 on three new calls before
+the clean check. An early manual -L dependency=debug/deps
 failed with E0463. Reading cargo --message-format=json fixed it.
 
 A truncated capability initially gave "a count whose entries fit in the
 remaining bytes" at 657 instead of End at 662. Save parsing now uses the
 ordinary count there and the root keeps its stronger eight-byte check.
 The small fixture includes every proper prefix and selected byte changes.
-The verification reports 676 approved and 550 residual checks on each
+The verification reports 700 approved and 607 residual checks on each
 target. Residual sites retain runtime checks.
 
 ## Timing and memory

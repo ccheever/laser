@@ -58,15 +58,17 @@ a standalone build and `./check.sh bench` for raw optimized sample pairs.
 ## Checking the archive boundary
 
 Run `./check.sh audit` for the additional deterministic kmutate sample.
-It compares two faults per production file with oracle/audit.tsv. The
+It compares six faults per production file with oracle/audit.tsv.
+A timeout or an unexplained survivor fails the command. The two
+equivalent mutations are described in mutation-survivors.tsv. The
 ordinary command runs the selected behavioral mutations, the generated
 comparison, the bypass controls, and both Cargo suites. An independent
 production build needs only the K sources and compiler. The comparison
 also uses the pinned Rust tree, Cargo, Python 3, Node and the workspace’s pinned Bun.
 
-The production manifest contains 1,259 K lines. The adapter has 1,033 Rust
+The production manifest contains 1,467 K lines. The adapter has 1,129 Rust
 lines and 66 script lines. Other oracle sources, including vector literals,
-replay and measurement, occupy 1,714 lines. None of the adapter or oracle
+replay and measurement, occupy 1,897 lines. None of the adapter or oracle
 lines count toward port coverage. The original Rust tests remain in place.
 Their input copies supply the recording harness. In an isolated workspace
 the overlay replaces the four implementation files, retaining the public
@@ -90,12 +92,42 @@ candidate never becomes the baseline. Queue submissions pin a payload by
 slot until K replaces it or dispatches it to the worker. A successful
 completion publishes the tick. Flush acknowledges the first error once.
 
-Two typed boundaries remain in Rust. Capture walks the concrete world,
-obtains dirty pages and asks game-specific encoders to populate ABI rows.
-Snapshot creation and opening use the concrete save and load providers.
-The host owns the supplied bundles, FnOnce transforms, synchronization,
-and thread lifetime. `gc_frozen_snapshot_to_save_bytes` and the adapter
-share `gc_compact_save` as the compaction body. See research.md for limits.
+### Capture and publication
+
+`gc_archives_capture` allocates row numbers and gives the host the two
+table sizes. Lend zeroed entry and part tables for one capture. A group
+request supplies a column shape or an allocator count. For incremental
+captures `gc_archives_dirty` selects the matching dirty list. Page replies
+record either a span or a deletion. A missing page in a full capture
+consumes no table space. Resource replies carry a digest, absence, new
+bytes or the unchanged tag. Small-section requests visit args, optional
+content args, pending input, messages, cues and capability pairs. K
+records offsets and finalizes metadata after the last reply. The
+provider lends the Sim and calls the requested type-specific encoder.
+The detached delta owns the resulting loans until commit or release.
+
+`gc_archives_scan` chooses old attempts in order. K selects sparse and
+additional blobs, patches references, and requests the mandatory root
+write after any required delta write. A failed write moves the tracker
+to uncertain state. The host performs Store operations and retains the
+pinned roots, payloads and native error values.
+
+### Snapshot and worker
+
+`gc_archives_freezing` selects enumeration or adoption of explicit
+bundles. Each visited bundle is copied into its assigned loan by K.
+The save provider supplies the uncompressed bytes on request. On open,
+K selects plain load, a sequence of Content additions, or the caller's
+builder followed by load. The caller implements the game and builder.
+`gc_frozen_snapshot_to_save_bytes` and the adapter share
+`gc_compact_save` as the compaction body.
+
+`gc_archives_effect` consumes the result of each worker operation. K
+orders get, transform and put or drop. On refusal it returns the first
+failure without dispatching the remaining operations. A compression
+failure maps to Unavailable. The host holds the caller's move-only
+callback by slot, invokes it once on request and performs native thread,
+lock and condition variable operations.
 
 Root and delta loans use the layouts documented in format.lsrk. The
 parser returns a validated index tied to its source. Use it only with
