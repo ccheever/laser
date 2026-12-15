@@ -507,3 +507,12 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
     body("paint","fn pick_color(", """
         let [none,r,g,b]=crate::k::term_paint_color(light,dark,is_dark).unwrap().to_be_bytes();
         (none==0).then_some(Rgb(r,g,b))""",0)
+    section("reload","let mut x = 0i32;","\n    };\n    let head_style", """
+        let mut ends=vec![0;text.len()];
+        let mut spans=vec![0;3*text.len()];
+        let n=crate::k::term_reload_line(text.as_bytes(),cols as u32,&mut ends,&mut spans).unwrap();
+        let mut x=0;
+        for t in spans[..n as usize].chunks_exact(3){
+            grid.put(x,y,&text[t[0] as usize..t[1] as usize],t[2] as usize,style,clip);
+            x+=t[2] as i32;
+        }""")

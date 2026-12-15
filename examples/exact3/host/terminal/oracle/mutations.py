@@ -27,6 +27,7 @@ seeds.update({
     "grid_reset": ("if not prior: n=", "if prior: n="),
     "grid_store": ("row[left]!=0","row[left]==0"),
     "grid_cursor": ("if cursor:", "if not cursor:"),
+    "reload_clip": ("if w>cols-x:", "if w>=cols-x:"),
     "paint_mask": ("if secure:", "if not secure:"),
     "paint_inner": ("if left>zero:", "if left<zero:"),
     "paint_vertical": ("if up:", "if not up:"),
