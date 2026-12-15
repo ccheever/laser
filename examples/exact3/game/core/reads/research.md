@@ -293,3 +293,41 @@ print its marker and the test must fail or produce a different vector.
 The harness treats a missing marker as an audit failure. Nonzero
 answers are used where a default value already equals the correct one.
 The scratch copy restores read.rs after building that test executable.
+
+[observed] The [automatic mutation report](mutation-results.tsv)
+collects the final pass for each of the five files. Clock has one
+possible edit. Each other file used the default 40, seed 1. The
+unchanged copy passed for each run. Of 161 faults 159 were refused,
+two were equivalent, and zero timed out. The command returned nonzero
+for the two files with surviving edits. The recorded line and source
+of each edit match the final implementation.
+
+[observed] The next merge at aa1a78cb3 added liveness.lsrk before
+World staging. The reads group takes this unchanged prefix through
+staged.lsrk. In a new git archive of 9be568c25, both builds without
+RUST_TREE approved 193 of 326 Lean sites with 133 residual. The
+earlier 140-source result belongs to the preceding parent snapshot.
+
+[observed] The 170-source combined build at 9be568c25 passed native64
+and wasm32 with 5,943 of 10,804 sites approved and 4,861 residual.
+The release measurements passed as tests. Marks measured 44.3, 468.8
+and 21,850.5 µs for 8,000, 64,000 and 512,000 entities. The timing
+fixture reported
+
+```
+N=64000 cell=rerun median=35044989ns per_scope=547ns bar=7680000ns MISSED
+N=64000 cell=rest median=450ns per_scope=0ns bar=2000ns met
+N=64000 cell=unread median=1332ns per_scope=0ns bar=2000ns met
+```
+
+[observed] The full archive run on Linux x86-64 passed 40 three-arm
+tests and rejected all 95 explicit changes. The additional adapter
+probe reproduced the stock trace and boundary results. Every one of
+the 27 exports under reads/join was reached and its early return was
+refused. The core suite passed 887 active tests with 19 ignored. Drift
+passed 16. The 24 active and two separately measured assigned cases
+all passed. Comparing the complete reads directory before and after the
+run found identical names and SHA-256 hashes. I copied evidence.json
+from the printed output directory. Running the lead's ledger script
+with --groups in scratch returned one matching aggregate claim for
+each of the six assigned paths, using its own terminal-line convention.
