@@ -44,3 +44,23 @@ There is no allocator failure simulation or real host measurement here.
 Compiler update dc92ac9b permits importing flat integer records in native
 code. The join still serves Wasm and functions passing records between
 files. There are no duplicate declarations to remove.
+
+Attempting to parse the entire case language as numeric arguments failed
+with "number `createLinearGradient(0`", "number `ctx.createImageData(2`"
+and "number `new Path2D(...)`". The numeric harvest selects supported
+calls before tokenizing their operands. It does not cover the skipped
+calls. Whole Rust lists still feed the validator. Two new bad escapes
+exercise cursor continuation after a non-ASCII escape.
+
+The first full recorder verification failed with 29 Lean cutpoint errors,
+including "canvas.function 19 failed Lean cutpoint check". Naming loop
+bounds and isolating a capacity check in canvas_write_call fixed that.
+The successful check still leaves residual arithmetic and access sites.
+The outline comparison observes counts, closed state and active point
+bits after each step. Unused slots have no visible meaning.
+
+At dc92ac9b, 1,424 harvested vectors passed 123 tests on all three
+native arms and Wasm, 28 source mutations failed, and the linked lists
+passed 4,096 additional checks. The adapter passed 26 original and 32
+painter dash tests. The context and detached path rows stay at rung 2
+because their entire call surfaces were not replaced.

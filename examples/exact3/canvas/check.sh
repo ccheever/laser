@@ -6,6 +6,8 @@ crate=$(basename "$src")
 export TMPDIR="$LANE_ROOT/scratch"
 work="$TMPDIR/$crate"
 mkdir -p "$work"
+export PIN=$(cat "$KPORT/compiler-pin")
+export DEPENDENT=exact-canvas-painter-dash
 cd "$LANE_ROOT/rust"
 export PATH="$work:$(rustc --print sysroot)/lib/rustlib/x86_64-unknown-linux-gnu/bin/gcc-ld:$PATH"
 ln -sf "$(command -v wasm-ld)" "$work/wasm-ld-$(clang -dumpversion | cut -d. -f1)"
@@ -22,6 +24,8 @@ deps=()
 for dir in "$CARGO_TARGET_DIR"/release/build/*/*/out "$CARGO_TARGET_DIR/release/deps"; do deps+=(-L "dependency=$dir"); done
 deps+=(--extern "exact_$crate=$rlib")
 export BAD_CASES="$work/bad_cases.rs"
+export OUTLINE="$work/outline.rs"
+printf '#[path="%s/canvas/src/outline.rs"] mod outline;\n' "$PWD" > "$OUTLINE"
 export CASES="$work/inputs.rs" CARGO_MANIFEST_DIR="$PWD/$crate"
 python3 "$src/oracle/prepare.py" "$CASES"
 rustc --edition 2021 -A dead_code -C opt-level=2 -C panic=abort -C lto=fat "${deps[@]}" "$src/oracle/vectors.rs" -o "$work/harvest"
@@ -59,4 +63,5 @@ if [[ ${1:-} == bench ]]; then
   exit
 fi
 "$work/check" | tee "$work/diff.log"
+bash "$src/oracle/adapter/run.sh" "$abi" "$DEPENDENT"
 python3 "$src/oracle/evidence.py" "$src" "$work"

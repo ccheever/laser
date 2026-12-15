@@ -17,3 +17,12 @@ baseline	(raw[7]-raw[8])	(raw[7]+raw[8])
 estimate	n*size*0.5	n*size*0.25
 squeeze	scale=max_width/width	scale=width/max_width
 pixels	pixels*4	pixels*3
+rectangle	if ok: return true	if ok: return false
+through	u=(x*a+y*c)+e	u=(x*a+y*c)-e
+opposite	dst[0]=t.d/det	dst[0]=t.a/det
+save	frame+=12	frame+=0
+style	k<8 and v<=0.0	k<8 and v<0.0
+dash	n%2==1	n%2==0
+transform	step.d=a[1]	step.d=a[0]
+path	code: code+39	code: code+38
+rect	i==1 or i==2	i==1 or i==3
