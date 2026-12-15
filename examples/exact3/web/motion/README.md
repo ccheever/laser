@@ -173,8 +173,8 @@ selects reachable declarations. Rust coverage is counted separately.
 
 | Excluded scaffolding | Lines |
 |---|---:|
-| Rust harvest, comparisons, additional cases and benchmark in oracle | 1,245 |
-| K replay and private checks in oracle | 342 |
+| Rust harvest, comparisons, additional cases and benchmark in oracle | 1,247 |
+| K replay and private checks in oracle | 354 |
 | JavaScript Wasm comparison and packing | 508 |
 | Python build, joining and verification | 574 |
 | check.sh | 16 |

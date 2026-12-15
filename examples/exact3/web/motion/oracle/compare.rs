@@ -4,6 +4,8 @@ fn main() {
     #[cfg(browser_trace)]
     assert_eq!(test_wm_abi().unwrap(), 0);
     #[cfg(browser_trace)]
+    assert_eq!(test_wm_capacity().unwrap(), 0);
+    #[cfg(browser_trace)]
     assert_eq!(test_wm_owners().unwrap(), 0);
     #[cfg(browser_trace)]
     assert_eq!(test_wm_registration().unwrap(), 0);

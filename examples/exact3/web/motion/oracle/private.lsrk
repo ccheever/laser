@@ -25,6 +25,18 @@ pub fn test_wm_capacity() -> u32:
 	if short_edge!=0xfffffffe or b[0]!=10 or s[58]!=0: return 5
 	let exact_edge=wm_call(edit s: s.as_mut_slice(),a: a.as_slice(),text: b"tap;pan",edit b: b.as_mut_slice(),edit edges: edges.as_mut_slice().take_mut(10))
 	if exact_edge!=0 or b[1]!=257 or s[58]!=0: return 6
+	// A fifth index would read the following row. A missing node
+	// would read the header as if it were the node.
+	a[0]=22
+	a[3]=5
+	s[WM_HEADER+WM_ROW]=1
+	let bad=wm_call(edit s: s.as_mut_slice(),a: a.as_slice(),text: b"",edit b: b.as_mut_slice(),edit edges: edges.as_mut_slice())
+	if bad!=1 or b[0]!=0: return 7
+	a[1]=8
+	a[3]=0
+	s[WM_FIRST]=1
+	let missing=wm_call(edit s: s.as_mut_slice(),a: a.as_slice(),text: b"",edit b: b.as_mut_slice(),edit edges: edges.as_mut_slice())
+	if missing!=1 or b[0]!=0: return 8
 	return 0
 
 // A newer manual hold can invalidate either half of a transform pair.
