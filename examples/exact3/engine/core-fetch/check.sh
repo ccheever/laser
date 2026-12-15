@@ -7,7 +7,7 @@ if [ -z "${CARGO_TARGET_DIR:-}" ]; then
 fi
 mkdir -p "$CARGO_TARGET_DIR/fetch"
 export CARGO_TARGET_DIR="$(cd "$CARGO_TARGET_DIR" && pwd -P)"
-export PYTHONDONTWRITEBYTECODE=1
+export PYTHONDONTWRITEBYTECODE=1 PYTHONOPTIMIZE=0
 export TMPDIR="$CARGO_TARGET_DIR/fetch"
 if [ "${1:-}" != k-only ]; then
     export RUST_TREE="${RUST_TREE:-$EXACT3_BASE}"
