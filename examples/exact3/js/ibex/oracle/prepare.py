@@ -92,6 +92,10 @@ def replace_bodies(stem):
 def extra_harvest(names):
     for name in names:
         extra = Path('oracle',name+'.rs').read_text()
+        if name=='methods':
+            with (src/'capsec_carriers.rs').open('a') as f:
+                print('#[cfg(test)] mod methods_harvest {',extra,'}',file=f)
+            continue
         if name=='bindings':
             extra=extra.replace('// INSERT_BINDING_TABLES',binding_vectors())
             with (src/'web_events.rs').open('a') as f:
@@ -432,6 +436,7 @@ pub(crate) fn ibx_has_location(name: &str) -> bool {
         print(Path("oracle/reader.rs").read_text().split("use super::*;")[0],
               Path("oracle/generated_reader.rs").read_text(),file=f)
         print(Path("oracle/generated_numeric.rs").read_text(),file=f)
+        print(Path("oracle/generated_methods.rs").read_text(),file=f)
         print(Path("oracle/generated.rs").read_text(), Path("oracle/generated_names.rs").read_text(),'}',file=f)
 
 
