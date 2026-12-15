@@ -75,8 +75,8 @@ are listed in PLAN.md and GROUPS.tsv.
   carries a private resolver and the root settings store is a plan-owned
   trait object. These two setters still need typed plan support. K now decodes
   saved images and checks resource conformance. The Rust boot interface
-  requires typed Value and BTreeMap materialization. A dirty take still
-  uses the Rust image encoder and store. The loan assumes a valid plan
+  requires typed Value and BTreeMap materialization. A dirty take uses K
+  framing and still needs the sorted Rust store and Value::to_bytes. The loan assumes a valid plan
   whose projected name bytes and table words fit the u32 slice ABI.
 * The row-pair owner now uses the scene matcher. The Rust bridge
   still supplies host numbering and indexes. The scene packet copies

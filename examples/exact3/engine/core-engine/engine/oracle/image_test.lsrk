@@ -35,3 +35,23 @@ fn test_ce_image_rows() -> bool:
 		if rows[i]!=spans.read_u32_le(i*4): return false
 	resources[6]=13
 	return ce_image_decode(s:wire,account:b"",scoped:false,types:types.as_slice(),fields:fields.as_slice().take(0),resources:resources.as_slice(),names:,edit rows:rows.as_mut_slice())==CD_NONE
+
+@export_abi
+fn test_ce_image_encoding() -> bool:
+	facets fuel
+	if ce_image_begin(65536)!=0 or ce_image_begin(4294967296)!=0: return false
+	let header=ce_image_begin(65535)
+	if as_u32(header)!=65545 or (header>>32)!=65543: return false
+	let empty=ce_image_begin(0)
+	if as_u32(empty)!=8 or (empty>>32)!=6: return false
+	if ce_image_reserve(pos:7,name:1,tag:1,modified:1,value:0)!=CD_NONE: return false
+	if ce_image_reserve(pos:8,name:65535,tag:65535,modified:65535,value:262144)!=458799: return false
+	if ce_image_reserve(pos:8,name:65536,tag:1,modified:1,value:1)!=8: return false
+	if ce_image_reserve(pos:8,name:1,tag:65536,modified:1,value:1)!=8: return false
+	if ce_image_reserve(pos:8,name:1,tag:1,modified:65536,value:1)!=8: return false
+	if ce_image_reserve(pos:8,name:1,tag:1,modified:1,value:262145)!=8: return false
+	if ce_image_reserve(pos:524246,name:0,tag:0,modified:0,value:0)!=524288: return false
+	if ce_image_reserve(pos:524246,name:0,tag:0,modified:0,value:1)!=524246: return false
+	var dst: FixedArray[u8,16]=fixed_new()
+	if cd_kept_begin(account:b"abc",edit dst:dst.as_mut_slice())!=13: return false
+	return dst.as_slice().eq_at(0,b"EXKP\x04\x00\x03\x00abc\x00\x00")

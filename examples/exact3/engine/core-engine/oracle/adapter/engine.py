@@ -131,7 +131,7 @@ def install(package):
             1 => {
                 let store = self.kept.as_mut().unwrap();
                 store.dirty = dirty[0] != 0;
-                Some(store.image.encode())
+                Some(ce_image::encode(&store.image))
             }
             other => panic!("bad image action {other}"),
         }

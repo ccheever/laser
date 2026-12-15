@@ -995,3 +995,9 @@ approvals and 599 residuals per target. The 58 tests passed per
 native arm and Wasm and all nine focused saved-image changes were
 refused. See engine/oracle/saved-comparison.json. The 130-input
 aggregate and group checks have started on the same pin.
+
+The joined e2dd0c5af check exited 1 on the compiler pin change after
+the diagnostic run. It is also excluded from current evidence. The
+new 083fae14e aggregate has 10,669 approvals and 6,749 residuals on
+both targets. The latest output bridge compared 101,981 encodings
+with the stock Rust method. All 59 tests passed per native arm.

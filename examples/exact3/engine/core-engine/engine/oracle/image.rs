@@ -13,6 +13,9 @@ fn verify(plan: &Plan, wire: &[u8], account: Option<&str>) -> bool {
     let stock = KeptImage::decode_for_account(plan, wire, account);
     let replay = ce_image::decode(plan, wire, account);
     assert_eq!(stock, replay, "account={account:?} bytes={wire:?}");
+    if let Some(image) = &stock {
+        assert_eq!(image.encode(), ce_image::encode(image));
+    }
     stock.is_some()
 }
 
@@ -114,6 +117,34 @@ fn main() {
             _ => wire[at..].fill(255),
         }
         check(&wire, *key);
+    }
+    for len in [0, 1, 65535, 65536] {
+        let header = KeptImage {
+            account_key: Some("a".repeat(len)),
+            ..Default::default()
+        };
+        assert_eq!(header.encode(), ce_image::encode(&header));
+        for field in 0..3 {
+            let mut item = KeptImage::default();
+            let mut row = entry(0, Value::Bool(false));
+            let mut name = "item".to_owned();
+            let long = "x".repeat(len);
+            match field {
+                0 => name = long,
+                1 => row.etag = Some(long),
+                _ => row.last_modified = Some(long),
+            }
+            item.entries.insert(name, row);
+            assert_eq!(item.encode(), ce_image::encode(&item));
+        }
+    }
+    for len in [262138, 262139, 262140, 524288] {
+        let mut item = KeptImage::default();
+        for name in ["alpha", "beta"] {
+            item.entries.insert(name.into(), entry(0, Value::str(&"x".repeat(len))));
+        }
+        item.entries.insert("last".into(), entry(1, Value::Bool(true)));
+        assert_eq!(item.encode(), ce_image::encode(&item));
     }
     println!("{cases} {valid}");
 }

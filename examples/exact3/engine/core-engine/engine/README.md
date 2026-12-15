@@ -217,7 +217,14 @@ the offset of a 32-byte key, then three offset and length pairs for
 ETag, last modified and the validated plan value. Zero-length validators
 are absent. Copy the typed entries before releasing the bytes and index.
 The adapter still materializes Rust Values and a sorted map for the
-session and uses the Rust encoder on a dirty take.
+session. A dirty take uses ce_image_begin to size the header. The
+high word locates the count and the low word gives the header length.
+Zero means the account cannot be represented, returning an empty
+result. Write the header with cd_kept_begin. Visit the map in key
+order. Give ce_image_reserve the four wide field lengths and written
+length. On no growth skip the entry. Otherwise grow the buffer and
+call cd_kept_append with the original count offset. The Rust bridge
+still supplies each plan Value as bytes for this transfer.
 
 ## Product links and refusal text
 

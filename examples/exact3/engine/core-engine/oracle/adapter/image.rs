@@ -7,7 +7,7 @@ use ce_bindings as k;
 // K admits each value against the resource, type and list maximum.
 pub(super) fn decode(plan: &Plan, bytes: &[u8], account: Option<&str>) -> Option<KeptImage> {
     let room = k::ce_image_room(bytes.len() as u64).unwrap();
-    if room == u32::MAX {
+    if room == u32::MAX || k::ce_image_begin(account.unwrap_or_default().len() as u64).unwrap() == 0 {
         return None;
     }
     let mut rows = vec![0; room as usize];
@@ -50,4 +50,36 @@ pub(super) fn decode(plan: &Plan, bytes: &[u8], account: Option<&str>) -> Option
         assert!(entries.insert(text(r[0], r[1]), entry).is_none());
     }
     Some(KeptImage { account_key: account.map(str::to_owned), entries })
+}
+
+pub(super) fn encode(image: &KeptImage) -> Vec<u8> {
+    let account = image.account_key.as_deref().unwrap_or_default();
+    let header = k::ce_image_begin(account.len() as u64).unwrap();
+    let len = header as u32;
+    let mut dst = vec![0; len as usize];
+    if len == 0 {
+        return dst;
+    }
+    let mut pos = k::cd_kept_begin(account.as_bytes(), &mut dst).unwrap();
+    assert_eq!(pos, len);
+    let count_at = (header >> 32) as u32;
+    for (name, entry) in &image.entries {
+        let etag = entry.etag.as_deref().unwrap_or_default();
+        let modified = entry.last_modified.as_deref().unwrap_or_default();
+        let value = entry.value.to_bytes();
+        let next = k::ce_image_reserve(
+            pos, name.len() as u64, etag.len() as u64, modified.len() as u64, value.len() as u64,
+        ).unwrap();
+        assert_ne!(next, u32::MAX);
+        if next == pos {
+            continue;
+        }
+        dst.resize(next as usize, 0);
+        pos = k::cd_kept_append(
+            &mut dst, pos, count_at, name.as_bytes(), &entry.key, etag.as_bytes(),
+            modified.as_bytes(), &value,
+        ).unwrap();
+        assert_eq!(pos, next);
+    }
+    dst
 }

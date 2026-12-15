@@ -84,6 +84,17 @@ def saved_image(shared=''):
     for start in ('const CE_BAD:', 'fn ce_width(', 'fn ce_scalar(', 'fn ce_valid('):
         at = strings.index(start)
         add(strings[at:strings.index('\n\n', at)], start)
+    for name in ('CE_LONG', 'CE_SPACE', 'CE_UNCHANGED'):
+        line = next(r for r in strings.splitlines() if r.startswith('const ' + name + ':'))
+        add(line, 'const ' + name + ':')
+    for start in ('fn ce_writer(', 'fn ce_byte(', 'fn ce_copy(', 'fn ce_put('):
+        at = strings.index(start)
+        add(strings[at:strings.index('\n\n', at)], start)
+    writer = join('vendor/engine/core-eval/types').split('\n\n', 1)[0]
+    add(writer, 'record CeWriter:')
+    value = join('vendor/engine/core-eval/value')
+    at = value.index('fn ce_word(')
+    add(value[at:value.index('\n\n', at)], 'fn ce_word(')
     for name in ('types', 'entry', 'reader'):
         text = join('vendor/plan/' + name)
         first = re.search(r'^(?:pub )?(?:fn|const|record) (\w+)', text, re.M)
@@ -104,7 +115,7 @@ def saved_image(shared=''):
     units.append(kept[:kept.index('fn cd_ascii_word(')])
     units.append(kept[kept.index('@export_abi\npub fn cd_fetch_uses_secret('):
                       kept.index('// declaration contains')])
-    units.append(kept[kept.index('fn cd_read_text('):])
+    units.append(kept[kept.index('fn cd_write16('):])
     image = join(data + 'image')
     units.append(image[:image.index('fn cd_emit_name(')])
     return '\n'.join(units) + '\n'

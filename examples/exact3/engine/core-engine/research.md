@@ -1356,3 +1356,19 @@ scope, secret-bearing fetches, nested lists with a maximum, truncations
 and an LCG sample of byte edits. It compares all four entry fields and
 the account on success. The separate 960-case scheduler probe still
 uses a synthetic decoder peer to observe the order of effects.
+
+## Dirty image output
+
+[observed] cd_kept_begin and cd_kept_append write the wire header,
+counts and entries. ce_image_begin and ce_image_reserve size their
+loans using the wide host lengths before passing any field bytes.
+The evaluator writer helpers match the copies used by state.
+The original values remain Rust objects in the live plan. The
+adapter borrows a serialized value from Value::to_bytes and asks
+K for its place in the output. This preserves the ability to omit
+an oversize row and include a later small row in key order.
+
+[observed] The accepted 101,961 images in the decoder probe matched
+on re-encoding. Another 20 constructed images matched at the field
+and value bounds. The probe checks the complete output including
+empty headers, scoped headers and the contents after a skipped row.
