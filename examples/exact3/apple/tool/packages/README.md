@@ -104,6 +104,13 @@ an offline Cargo cache. Leave SDKROOT unset for Cargo and Swift.
   these fixtures. The product checks can take substantially longer than
   the scoped replay.
 
-The 604 adapter lines and 1,639 other lines of check scripts, Rust
+The 604 adapter lines and 1,853 other lines of check scripts, Rust
 probes and private tests are scaffolding. These counts exclude the
 vector data, generated bindings and measured results.
+
+The linked check uses the lead graph for symbols and packages in that
+order. The extra ledger adapter only forwards live_symbols and converts
+the returned spans. The separate package probes invoke the original
+fixture builders for both platforms. They stage the PDF framework in
+temporary probe bundles, use ad hoc signatures and call the unmodified
+verifier. They do not drive a display or launch a simulator.

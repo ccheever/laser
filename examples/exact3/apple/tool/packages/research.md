@@ -252,3 +252,22 @@ the per-field Rust allocation and reconstruction. The reference still
 uses Operation in the unmodified Rust generator. A call can retain
 the buffer across the compiler process without a K borrow crossing
 the ABI. No measurement yet isolates that saving.
+
+## Repeated samples and integration
+
+[observed] The staging archive passed 329 native and Wasm checks, 35
+hand-seeded changes and the four scoped tool runs (8, 5, 2 and 1).
+The active dependent passed 128. The five ignored Swift cases were
+run separately. Their ordinary run lists them as ignored. The last
+two passes in the tool count include one Rust-only link-map fixture
+before connecting the symbols group.
+
+[observed] Resampled reuse, cache and interfaces with seed 1024 and
+SWEEP_TIMEOUT=240. The Swift cache-flag guard at reuse.lsrk line 17
+survived changing false to true on malformed UTF-8. The existing help
+test exercised a different guard in the Clang probe. Added byte ff to
+the Swift test and repeated the same sample. All twelve current
+changes failed, including the interface completion guard on line 33.
+The current 75 samples have 71 refusals, two equivalent variants and
+two timeouts. The discarded cache writer result in mutation-survivors.tsv
+was from the earlier sample. Commit 6128412780 retains that table.
