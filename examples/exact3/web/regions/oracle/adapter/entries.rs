@@ -209,3 +209,23 @@ for d in plan.derives.iter(){
 let needed=regions_k::web_regions_needs(router_id(plan),plan.slots.len() as u32,stack,url,&ops,&spans,&bodies).unwrap();
 assert!(needed>=0);
 needed==1
+// scalar_region.rs visible
+let mut handles=runner.roots().to_vec();
+let mut pending=vec![0;handles.len()];
+let mut n=regions_k::web_regions_visit(0,0,handles.len().try_into().unwrap(),false,&mut pending).unwrap();
+let mut nodes=vec![];
+loop {
+    let request=regions_k::web_regions_visit_request(n.try_into().unwrap(),&pending).unwrap();
+    if request== -1 {break;}
+    let id=handles[usize::try_from(request).unwrap()];
+    let inactive=runner.inactive(id);
+    let start=handles.len();
+    if !inactive {
+        nodes.push(id);
+        handles.extend(runner.view_node(id).unwrap().child_nodes().map(|c|c.id));
+    }
+    pending.resize(handles.len(),0);
+    n=regions_k::web_regions_visit(n.try_into().unwrap(),start.try_into().unwrap(),
+        (handles.len()-start).try_into().unwrap(),inactive,&mut pending).unwrap();
+}
+nodes

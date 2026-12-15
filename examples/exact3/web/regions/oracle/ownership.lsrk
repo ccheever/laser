@@ -405,3 +405,14 @@ pub fn test_web_regions_draft_stages() -> bool:
 	ids[1]=4294967295
 	ids[2]=1
 	return not web_regions_press(route: 0, targets: ids.as_slice().take(2)) and web_regions_press(route: 0, targets: ids.as_slice())
+
+pub fn test_web_regions_pending_views() -> bool:
+	var stack: FixedArray[u32,3]=fixed_new()
+	if web_regions_visit(count: 0, start: 0, children: 2, inactive: false, edit pending: stack.as_mut_slice())!=2: return false
+	if web_regions_visit_request(count: 2, pending: stack.as_slice())!=1: return false
+	if web_regions_visit(count: 2, start: 2, children: 3, inactive: false, edit pending: stack.as_mut_slice())!=-1: return false
+	if web_regions_visit(count: 2, start: 2, children: 2, inactive: false, edit pending: stack.as_mut_slice())!=3: return false
+	if web_regions_visit_request(count: 3, pending: stack.as_slice())!=3: return false
+	if web_regions_visit(count: 3, start: 4, children: 3, inactive: true, edit pending: stack.as_mut_slice())!=2: return false
+	if web_regions_visit_request(count: 2, pending: stack.as_slice())!=2: return false
+	return web_regions_visit_request(count: 0, pending: stack.as_slice())==-1
