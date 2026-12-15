@@ -771,3 +771,21 @@ pub fn test_web_events_chords() -> bool:
 	if web_events_chords(data: b"a", rows: rows.as_slice(), state: state.as_slice(), edit scratch: scratch.as_mut_slice(), edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
 	state[0]=15
 	return web_events_chords(data: b"a", rows: rows.as_slice(), state: state.as_slice(), edit scratch: scratch.as_mut_slice(), edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())==-3
+
+pub fn test_web_events_provider_reads() -> bool:
+	facets fuel
+	if not web_events_gesture_request(kind: 0, value: 2) or web_events_gesture_request(kind: 0, value: 219): return false
+	if not web_events_gesture_request(kind: 1, value: 219) or web_events_gesture_request(kind: 1, value: 65755): return false
+	if web_events_gesture_request(kind: 2, value: 2): return false
+	if web_events_pan_request(b"")!=0 or web_events_pan_request(b"\x27")!=2 or web_events_pan_request(b"\x27\x22")!=1: return false
+	if web_events_edge(b"\x01")!=0 or web_events_edge(b"\x12")!=3: return false
+	var dst: FixedArray[u8, 256]=fixed_new()
+	var scratch: FixedArray[u8, 256]=fixed_new()
+	var value: FixedArray[u8, 256]=fixed_new()
+	if web_events_anchor(mode: 0, step: 4, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_events_anchor(mode: 1, step: 7, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_events_patch(mode: 2, a: 0, b: 0, c: 0, source: b"", edit scratch: scratch.as_mut_slice(), edit value: value.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_events_patch(mode: 0, a: 0, b: 0, c: 0, source: b"x", edit scratch: scratch.as_mut_slice().take_mut(0), edit value: value.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	if web_events_patch(mode: 0, a: 0, b: 0, c: 0, source: b"/*events.begin*//*events.begin*/", edit scratch: scratch.as_mut_slice(), edit value: value.as_mut_slice(), edit dst: dst.as_mut_slice())!=-10: return false
+	if web_events_patch(mode: 0, a: 0, b: 0, c: 0, source: b"/*events.begin*/", edit scratch: scratch.as_mut_slice(), edit value: value.as_mut_slice(), edit dst: dst.as_mut_slice())!=-11: return false
+	return web_events_patch(mode: 1, a: 0, b: 0, c: 0, source: b"/*turn.command-entry*/", edit scratch: scratch.as_mut_slice(), edit value: value.as_mut_slice(), edit dst: dst.as_mut_slice())==-11

@@ -84,6 +84,11 @@ def cases(rows):
             elif isinstance(value,str): val=literal(value)
             else: val=str(value)
             actual.append(name+': '+val)
+        if op=='patch':
+            size=max(len(args[-1].encode()),len(expected.encode()))+256
+            for buf in ('scratch','value'):
+                tests+=f'\tvar {buf}: FixedArray[u8, {size}]=fixed_new()\n'
+                actual.append(f'edit {buf}: {buf}.as_mut_slice()')
         if op=='chords':
             tests+=f'\tvar scratch: FixedArray[u8, {len(args[0].encode())}]=fixed_new()\n'
             tests+=f'\tvar ends: FixedArray[u32, {len(args[1]["words"])//5}]=fixed_new()\n'
@@ -104,7 +109,7 @@ def cases(rows):
         else:
             assert len(actual)+1==len(labels) and labels[-1]=='dst', (fn,labels)
             n=len(expected.encode()) if isinstance(expected,str) else 0
-            tests+=f'\tvar dst: FixedArray[u8, {max(n,1)}]=fixed_new()\n'
+            tests+=f'\tvar dst: FixedArray[u8, {size if op=="patch" else max(n,1)}]=fixed_new()\n'
             call+=(', ' if actual else '')+'edit dst: dst.as_mut_slice()'
             if n:
                 tests+=f'\tif {call}.take_mut({n-1}))!=-1: return false\n'
