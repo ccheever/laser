@@ -33,6 +33,14 @@ fn gr_policy_vector(id: u32,a,b: Slice[u8],num: u32,z: Slice[u8]) -> bool:
 	var work: FixedArray[u8,2048]=fixed_new()
 	var doc=gr_doc()
 	var r: u64=0
+	if id==34:
+		var cursor: FixedArray[u32,3]=fixed_new()
+		let left=gr_typed(source: a,graph: b"[{},{}]",rows:,t:,edit state: cursor.as_mut_slice(),edit j:,edit d:,edit buf: work.as_mut_slice(),edit dst:)
+		if (left>>32)!=0 or not gr_eq(a: z.take(64),b: dst.take(64)): return false
+		let right=gr_typed(source: b,graph: b"[{},{}]",rows:,t:,edit state: cursor.as_mut_slice(),edit j:,edit d:,edit buf: work.as_mut_slice(),edit dst:)
+		if (right>>32)!=0 or not gr_eq(a: z.tail(64).take(64),b: dst.take(64)): return false
+		let delta=gr_diff(j:,d:,before: as_u32(left),after: as_u32(right),rows:,t:,edit dst:)
+		return as_u32(delta>>32)==num and gr_eq(a: z.tail(128),b: dst.take(as_u32(delta)))
 	if id==28:
 		if a.len>=7 and gr_eq(a: a.take(7),b: b"manual:"):
 			let manual=gr_json(s: a.tail(7),edit j:,edit d:,edit doc:)

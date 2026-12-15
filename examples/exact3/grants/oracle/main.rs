@@ -278,6 +278,7 @@ fn main() {
         }
     }
     for source in [
+        format!("https://%61{}", "a".repeat(4000)),
         format!("https://%61.{}test", "abc.".repeat(1024)),
         format!("htt\tps://{}test", "a.".repeat(2400)),
     ] {
@@ -295,5 +296,5 @@ fn main() {
             format!("{}://{}:{}", expected.scheme, expected.host, expected.port).as_bytes()
         );
     }
-    println!("11 origins matched");
+    println!("12 origins matched");
 }

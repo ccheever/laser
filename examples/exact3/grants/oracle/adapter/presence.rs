@@ -58,21 +58,24 @@ impl Presence {
             words,
         }
     }
-    fn pack(&self) -> u32 {
-        let mut v = self.policy as u32 + 1 | ((self.optional as u32) << 3);
-        for (i, w) in self.words.iter().enumerate() {
-            v |= gr_platform(w.as_bytes()).unwrap() << (4 * (i + 1));
+    fn project(&self, query: &str) -> (String, bool) {
+        let code = (self.policy as u32 + 1) | ((self.optional as u32) << 3);
+        let mut words = Vec::new();
+        for word in &self.words {
+            words.extend(word.bytes());
+            words.push(255);
         }
-        v
+        let mut out = vec![0; words.len() + 64];
+        let v = gr_presence_public(code, &words, query.as_bytes(), &mut out).unwrap();
+        assert_ne!(v as u32, u32::MAX);
+        out.truncate(v as u32 as usize);
+        (String::from_utf8(out).unwrap(), v >> 32 != 0)
     }
     pub fn line_words(&self) -> String {
-        let mut buf = vec![0; 256];
-        let n = gr_line_words(self.pack(), &mut buf).unwrap();
-        buf.truncate(n as usize);
-        String::from_utf8(buf).unwrap()
+        self.project("").0
     }
     pub fn has(&self, word: &str) -> bool {
-        gr_has(self.pack(), word.as_bytes()).unwrap()
+        self.project(word).1
     }
 }
 pub fn presence_words(words: &[&str]) -> Result<Option<Presence>, String> {

@@ -2,7 +2,7 @@
 from collections import Counter
 from hashlib import sha256
 from pathlib import Path
-import json, os, platform, re
+import json, os, platform, re, subprocess
 
 root = Path(os.environ['RUST_TREE'])
 scratch = Path(os.environ['GR_WORK'])
@@ -43,20 +43,33 @@ assert len(refused) == len(mutants)
 for i,(number,tag,failed,event) in enumerate(refused,1):
     assert int(number)==i and tag==failed==mutants[i-1].split('\t')[-1]
     assert int(event)>0 and vectors[int(event)-1][1]==tag
-files = ['local','presence','process','sha256','subsumes','windows_path','policy_parse']
+files = ['local','presence','process','sha256','subsumes','windows_path','policy_parse','policy']
 for name in files:
     original = (root/f'grants/src/{name}.rs').read_text()
     integrated = (scratch/f'integration/grants/src/{name}.rs').read_text()
+    if name == 'policy':
+        assert integrated.endswith(Path('oracle/adapter/engine.inc').read_text())
+        assert 'gr_typed(' in integrated and 'fn compute_compile_policy_digest(' not in integrated
+        continue
     if '#[cfg(test)]' in original:
         assert integrated.endswith(original[original.index('#[cfg(test)]'):])
+integrated = (scratch/'integration/grants/src/lib.rs').read_text()
+lib = (root/'grants/src/lib.rs').read_text()
+assert 'url::Url::parse(' not in integrated and 'gr_position(' in integrated
+assert lib[lib.index('#[cfg(test)]\nmod tests {'):] in integrated
 for name in ['quoted_tests','policy_tests']:
     assert sha(root/f'grants/src/{name}.rs') == sha(scratch/f'integration/grants/src/{name}.rs')
 direct = {name:int(n) for n,name in re.findall(r'^(\d+) (.+) matched$',log('direct'),re.M)}
 assert len(direct)==7
 typed,=numbers('adapter',r'(\d+) typed policy results matched')
 assert typed==tags['policy']
+public,=numbers('adapter',r'(\d+) public policy results matched')
+assert public==120 and sha(scratch/'public.rust')==sha(scratch/'public.k')
+origins,=numbers('adapter',r'(\d+) URL results matched')
+assert origins==869 and sha(scratch/'origins.rust')==sha(scratch/'origins.k')
 data = dict(
     exact3_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f', compiler_pin=pin,
+    rustc=subprocess.check_output(['rustc','--version'],cwd=root,text=True).strip(),
     host=dict(system=platform.system(), arch=platform.machine(), macos=platform.mac_ver()[0]),
     command='./check.sh', source_sha256=sha(scratch/'grants.lsrk'),
     vectors_sha256=sha('oracle/vectors.jsonl'),
@@ -81,14 +94,15 @@ data = dict(
                            'source oracle/adapter/test.sh',
                            'cargo test --offline --locked --release --manifest-path "$GR_WORK/integration/Cargo.toml" --workspace'],
                  exact_grants=56, exact_secrets_unit=80, exact_secrets_seeded=3,
-                 typed_policy_results=typed, replaced_modules=[x+'.rs' for x in files], quoted_tests=7,
-                 lib_redirects=['valid_name','PathPrefix::new','PathPrefix::covers','PathPrefix::fmt',
+                 typed_policy_results=typed, public_policy_results=public, policy_tests=10,
+                 url_inputs=origins, url_inputs_sha256=sha(scratch/"urltestdata.json"), replaced_modules=[x+'.rs' for x in files], quoted_tests=7,
+                 lib_redirects=['GrantSet::none','GrantSet::with','valid_name','PathPrefix::new','PathPrefix::covers','PathPrefix::fmt',
                     'GrantSet::parse','GrantSet::permits','GrantSet::map_fs','GrantSet::kv_scopes',
                     'GrantSet::kept_secrets','GrantSet::readable_env',
                     'Origin::new','HttpMethod::parse','HttpMethod::as_str','FetchTarget::admits_origin',
                     'Grant::admits','Grant::family_name','GrantSet::capability_specifiers',
                     'namespace_refusal','is_scheme_source','origin_of'],
-                 remaining_rust='Other lib.rs bodies and the Rust policy engine')
+                 remaining_rust='Rust API layout, constructors of empty storage, reads of published fields, transport and host callback invocation')
     })
 Path('evidence.json').write_text(json.dumps(data,indent=2,ensure_ascii=False)+'\n')
 print('Recorded',len(vectors),'vectors,',len(refused),'refused mutations and 139 integrated tests.')
