@@ -81,16 +81,19 @@ three dependents are unchanged. A generated bindings crate links the native
 static archive. The driver verifies test text against the source copy.
 After running the seam and logic ABI tests it relinks the vector collector
 against the overlay and checks every record against the stock output.
-A matching output still includes unreplaced Rust code. The final
+A matching output still includes unreplaced Rust code. The next
 stage runs the Caltrain data and plan analysis tests on the same
 integrated workspace. Their counts appear in
-`rung3.additional_dependents` in the evidence.
+`rung3.additional_dependents` in the evidence. The last stage runs the
+standalone DataSource comparison.
 
 The portable source order is in `order`. The hosted build appends
 `order-native`. The internal library records are in `types.lsrk`.
 The existing library build joins the sources for its single ABI and
-removes the individual imports. The separate CLI interface defines all
-its public records in `shared/data.lsrk` and uses direct sibling imports. It rejects duplicate declarations and unresolved prefixed calls. The selected
+removes the individual imports. The join rejects duplicate declarations
+and unresolved prefixed calls. The separate CLI interface defines all
+its public records in `shared/data.lsrk` and uses direct sibling imports.
+The selected
 vendored sources come from the integrated tree at 513a16a27. Every direct
 and nested base copy must match snapshot 007. Both library builds check
 these copies against the repository's base inventory. Hosted replay runs
@@ -109,7 +112,8 @@ a module such as `store/socket` to run a single file. The default list covers ev
 The command copies the crate per fault and runs a focused join in that copy. It uses the
 transitive callers and callees of the module, committed Rust vectors
 and direct K tests for ABI boundaries. For `shared/data` the audit runs
-the sibling caller against the copied module. A separate test copy lowers the byte limit to exercise allocation refusals. The audit checks each survivor
+the sibling caller against the copied module. A separate test copy lowers
+the byte limit to exercise allocation refusals. The audit checks each survivor
 against [the equivalence notes](mutation-survivors.tsv). See
 [the sampled mutations](oracle/kmutate.tsv) for the results. The
 [compiler probes](repro/README.md) are outside both build orders.

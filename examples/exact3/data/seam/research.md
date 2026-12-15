@@ -780,7 +780,7 @@ query wrapper, and reads a real Store. It checks three reserved prefixes,
 an absent key, invalid text, a locked name, entropy and an external read.
 It emits 15 rows. Placeholder and flag expectations encode the branches
 in contract/cli/src/bake/mod.rs in the collector. These expectations
-are a model of those branches, not a run of the CLI. The test request
+model those branches. The CLI itself stays outside the test. The test request
 uses its URL as the payload. The K interface carries arbitrary payload
 bytes. The probe uses text arguments and does not test a full Plan codec.
 
@@ -801,3 +801,16 @@ The 18 ordinary tests comprise 15 stock cases and three direct K tests.
 They passed under optimized native, ASan/UBSan, Pilot and Wasm. The
 capacity probe runs on the first three. Evidence for this interface is
 reported separately under `shared`. No original Rust file changes rung.
+
+Using the stock dependencies, ABI and release archive from the full
+check under 335a4d45, I reran [the same preload benchmark](oracle/bench-335a4d45.txt)
+while the checks were active. Each batch accepted 200,000 of 550,000
+names on each side. K took less elapsed time in four of nine measured
+pairs. The combined process peaked at 2,129,920 bytes RSS. The variation
+between runs and shared-machine load preclude a speed claim.
+
+The rerun of `./oracle/audit.sh shared/data` rejected all 40 edits
+with seed 1 and no timeouts. The 30 unchanged modules retain the
+91ed8193 sweep (1,153 refused of 1,175 with 22 explained survivors).
+[The combined sample](oracle/kmutate.tsv) identifies the module for
+each change. Only shared/data.lsrk was sampled under 335a4d45.
