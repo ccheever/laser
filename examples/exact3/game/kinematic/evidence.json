@@ -105,6 +105,10 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
       "command": "python3 oracle/adapter/run.py",
       "exit": 0
     }
@@ -130,9 +134,9 @@
     "residual": 188
   },
   "reference_passed": 116,
-  "vectors": 52,
+  "vectors": 53,
   "replay_audit": {
-    "declarations": 359,
+    "declarations": 361,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 96,
@@ -143,8 +147,8 @@
     "native-asan-ubsan",
     "pilot"
   ],
-  "three_arm_passed": 52,
-  "wasm_passed": 52,
+  "three_arm_passed": 53,
+  "wasm_passed": 53,
   "mutations": [
     [
       "a<b",
@@ -210,10 +214,61 @@
       "c.height<c.radius+c.radius",
       "c.height<=c.radius+c.radius",
       1
+    ],
+    [
+      "GMPose(t: translation, q: gm_identity()",
+      "GMPose(t: gm_v3_zero(), q: gm_identity()",
+      1
     ]
   ],
   "integration": {
     "physics-kinematic": {
+      "k_bodies": [
+        "kin_anchor",
+        "kin_blocking",
+        "kin_body_placement",
+        "kin_carry",
+        "kin_character_in_plane",
+        "kin_character_new",
+        "kin_commit_direct",
+        "kin_ease",
+        "kin_far",
+        "kin_flat",
+        "kin_ground",
+        "kin_grow",
+        "kin_has",
+        "kin_inject",
+        "kin_level",
+        "kin_limit",
+        "kin_load",
+        "kin_out",
+        "kin_pair_of",
+        "kin_pairing",
+        "kin_phase",
+        "kin_publish",
+        "kin_push",
+        "kin_rank",
+        "kin_reach",
+        "kin_refresh",
+        "kin_refusal",
+        "kin_register",
+        "kin_reset_work",
+        "kin_restore",
+        "kin_round_push",
+        "kin_seen",
+        "kin_sensing",
+        "kin_slide",
+        "kin_slide_new",
+        "kin_step",
+        "kin_step_new",
+        "kin_tested",
+        "kin_toward",
+        "kin_walk",
+        "kin_walk_each",
+        "kin_walk_new",
+        "kin_walkable",
+        "kin_work"
+      ],
       "k_threads": [
         "a_tick_of_resting_pairs_allocates_nothing",
         "a_walk_allocates_nothing_after_a_warm_up",
@@ -336,6 +391,19 @@
       "ignored": 0
     },
     "physics-core": {
+      "k_bodies": [
+        "kin_has",
+        "kin_limit",
+        "kin_load",
+        "kin_pair_of",
+        "kin_pairing",
+        "kin_phase",
+        "kin_publish",
+        "kin_refresh",
+        "kin_register",
+        "kin_tested",
+        "kin_work"
+      ],
       "k_threads": [
         "triggers_continue_after_an_edit_save_and_load"
       ],
@@ -344,6 +412,10 @@
       "ignored": 0
     },
     "test_files": {
+      "src/character/placement.rs": {
+        "cases": 2,
+        "unobserved": []
+      },
       "tests/allocations.rs": {
         "cases": 5,
         "unobserved": []

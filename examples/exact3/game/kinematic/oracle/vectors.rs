@@ -6,7 +6,7 @@ fn low(a:u64,b:u64)->u64 {
     (e.index as u64)<<32|e.generation as u64
 }
 fn main(){
-    fixtures::run();script_digest();
+    fixtures::run();script_digest();placement();
     let mut seed=17u64;
     for (a,b) in [(0,1<<32),(2<<32,0),(1,0),(7,7),(u64::MAX,1<<32)]
         .into_iter().chain((0..16).map(|_|{seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1);(seed,seed.rotate_left(43))})) {
@@ -94,4 +94,14 @@ fn script_digest(){
     let mut sim=Sim::new::<script::Crowd>((),7,Identity::default()).unwrap();
     sim.step(script::TICKS);
     println!("kin_digest(script: {}, world: {})=={}",sim.world().resource::<script::Digest>().0,sim.hash(),script::digest());
+}
+
+fn placement(){
+    use exact_game_core::math::{Pose,Vec3,Quat};
+    let blocker=Pose{translation:Vec3::new(2.0,-0.0,0.0),rotation:Quat{w:2.0,..Quat::IDENTITY},..Pose::IDENTITY};
+    let p=Pose{translation:blocker.admitted().translation,..Pose::IDENTITY};
+    let (t,q,s)=(p.translation,p.rotation,p.scale);
+    let bits=[t.x,t.y,t.z,q.x,q.y,q.z,q.w,s.x,s.y,s.z];
+    let raw:String=bits.into_iter().flat_map(f32::to_le_bytes).map(|b|format!("\\x{b:02x}")).collect();
+    println!("kin_placement_vector(b\"{raw}\")");
 }

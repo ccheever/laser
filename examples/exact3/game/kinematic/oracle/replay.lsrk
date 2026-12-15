@@ -74,3 +74,7 @@ fn kin_check_case(data: Slice[u8], planar, present, parent, transform: bool) -> 
 	var motion=gm_v3_zero()
 	motion.x=kin_value(data:, i: 9)
 	return kin_refusal(c:, motion:, present:, parent:, transform:)
+
+fn kin_placement_vector(bytes: Slice[u8]) -> bool:
+	let p=kin_body_placement(translation: GMV3(x: f32_from_bits(bytes.read_u32_le(0)), y: f32_from_bits(bytes.read_u32_le(4)), z: f32_from_bits(bytes.read_u32_le(8))))
+	return f32_to_bits(p.t.x)==bytes.read_u32_le(0) and f32_to_bits(p.t.y)==bytes.read_u32_le(4) and f32_to_bits(p.t.z)==bytes.read_u32_le(8) and f32_to_bits(p.q.x)==bytes.read_u32_le(12) and f32_to_bits(p.q.y)==bytes.read_u32_le(16) and f32_to_bits(p.q.z)==bytes.read_u32_le(20) and f32_to_bits(p.q.w)==bytes.read_u32_le(24) and f32_to_bits(p.s.x)==bytes.read_u32_le(28) and f32_to_bits(p.s.y)==bytes.read_u32_le(32) and f32_to_bits(p.s.z)==bytes.read_u32_le(36)

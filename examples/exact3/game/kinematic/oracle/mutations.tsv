@@ -11,3 +11,4 @@ if parent: return 323	if parent: return 324
 if not transform: return 324	if not transform: return 321
 if not gm_finite3(motion): return 322	if not gm_finite3(motion): return 320
 c.height<c.radius+c.radius	c.height<=c.radius+c.radius
+GMPose(t: translation, q: gm_identity()	GMPose(t: gm_v3_zero(), q: gm_identity()

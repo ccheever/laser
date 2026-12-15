@@ -45,7 +45,7 @@ std::thread_local! { static ENTERED: std::cell::Cell<bool> = const {std::cell::C
 for fn,args,ret in re.findall(r'^pub fn (\w+)\(([^)]*)\) -> (Result<[^\n]+>) \{', (ffi/'port.rs').read_text(),re.M):
     if not fn.startswith(('idp_','kin_','ply_','game_music_')): continue
     names=','.join(a.split(':')[0].strip() for a in args.split(',') if a)
-    wrapper+=f'pub fn {fn}({args})->{ret}{{let r=port::{fn}({names});if r.is_ok(){{entered();}}r}}\n'
+    wrapper+=f'pub fn {fn}({args})->{ret}{{let r=port::{fn}({names});if r.is_ok(){{entered();static SEEN:std::sync::atomic::AtomicBool=std::sync::atomic::AtomicBool::new(false);if !SEEN.swap(true,std::sync::atomic::Ordering::Relaxed){{eprintln!("K_BODY[{fn}]");}}}}r}}\n'
 (ffi/'lib.rs').write_text(wrapper)
 run('ar','rcs',ffi/'liblaser_port.a',s/'port.o')
 (ffi/'build.rs').write_text('fn main(){println!("cargo:rerun-if-changed=liblaser_port.a");println!("cargo:rustc-link-search=native={}",env!("CARGO_MANIFEST_DIR"));println!("cargo:rustc-link-lib=static=laser_port");}')
@@ -78,10 +78,13 @@ for package in [pkg,dependent]:
     assert counts and sum(int(a) for a,b in counts)
     visited=sorted(set(re.findall(r'K_ENTER\[([^\]]+)\]',result)))
     assert visited, (package,'no K calls observed')
-    results[package]=dict(k_threads=visited,command=' '.join(cmd),passed=sum(int(a) for a,b in counts),ignored=sum(int(b) for a,b in counts))
+    bodies=sorted(set(re.findall(r'K_BODY\[(\w+)\]',result)))
+    assert bodies
+    results[package]=dict(k_bodies=bodies,k_threads=visited,command=' '.join(cmd),passed=sum(int(a) for a,b in counts),ignored=sum(int(b) for a,b in counts))
 # Match the public test inventory to the trace, including submodules.
 tests={}
-for f in sorted((base/'tests').rglob('*.rs')):
+for f in [base/'src/character/placement.rs',*sorted((base/'tests').rglob('*.rs'))]:
+    assert f.read_bytes()==(target/f.relative_to(base)).read_bytes()
     cases=re.findall(r'#\[test\]\s*(?:#\[[^\n]+\]\s*)*fn (\w+)',f.read_text())
     names=results[pkg]['k_threads']
     if cases:

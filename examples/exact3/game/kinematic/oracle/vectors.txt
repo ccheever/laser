@@ -29,6 +29,7 @@ kin_flat_course(n: 20, x: 1073741825, y: 1065437102)
 kin_flat_course(n: 50, x: 1084227579, y: 1065437102)
 kin_sensors(expected: b"\x00\x01\x02\x03\x04\x05", again: 0)
 kin_digest(script: 17304985434366681886, world: 7673856958234486092)==11507865375826531226
+kin_placement_vector(b"\x00\x00\x00\x40\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x80\x3f\x00\x00\x80\x3f\x00\x00\x80\x3f\x00\x00\x80\x3f")
 kin_pair_of(a: 0, b: 4294967296)==0
 kin_pair_of(a: 8589934592, b: 0)==0
 kin_pair_of(a: 1, b: 0)==0
