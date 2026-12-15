@@ -15,3 +15,8 @@ stage suffix, chooses republication and marker cleanup and determines
 the pass in which directories must be judged before removal. Rust
 retains directory handles, leases, path resolution, the callback and
 batch contents, web initialization and I/O.
+
+The inventory labels four nested r4_tests files as src. They compile
+only under cfg(test) on the parent explore_tests module. Preserve the
+inventory kind. A replayed status here describes the Rust cases only.
+The reference history generator and oracle remain in Rust.

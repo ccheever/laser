@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-store/file-host/src/native/fill.rs,264,src,partial,2,fill.lsrk,"K chooses room, alignment and fill shortage. Rust owns eligibility, scheduling, allocation and recovery ranges, the stream, optional I/O and platform effects."
-store/file-host/src/native/fill_tests.rs,1132,test,untouched,0,,No complete replay claim while integration runs.
-store/file-host/src/native/witness.rs,211,src,partial,2,fill.lsrk,"K identifies a fresh window, counts served requests and maintenance, and sets deadlines. Rust retains window storage, stream state, debt and seed probes, headers, idle/slice scheduling and barrier effects."
-store/file-host/tests/native/fill.rs,222,test,untouched,0,,No complete replay claim while integration runs.
-store/file-host/tests/native/fill_checks.rs,266,test,untouched,0,,No complete replay claim while integration runs.
-store/file-host/tests/native/witness.rs,673,test,untouched,0,,No complete replay claim while integration runs.
+store/file-host/src/native/fill.rs,264,src,partial,3,fill.lsrk,"K chooses room, alignment and fill shortage. Rust owns eligibility, scheduling, allocation and recovery ranges, the stream, optional I/O and platform effects."
+store/file-host/src/native/fill_tests.rs,1132,test,untouched,0,,"A full-file replay would need evidence for every case, including platform-specific fill behavior and tests behind observe or ignore."
+store/file-host/src/native/witness.rs,211,src,partial,3,fill.lsrk,"K identifies a fresh window, counts served requests and maintenance, and sets deadlines. Rust retains window storage, stream state, debt and seed probes, headers, idle/slice scheduling and barrier effects."
+store/file-host/tests/native/fill.rs,222,test,untouched,0,,"A full-file replay would need evidence for every case, including platform-specific fill behavior and tests behind observe or ignore."
+store/file-host/tests/native/fill_checks.rs,266,test,untouched,0,,"A full-file replay would need evidence for every case, including platform-specific fill behavior and tests behind observe or ignore."
+store/file-host/tests/native/witness.rs,673,test,untouched,0,,"A full-file replay would need evidence for every case, including platform-specific fill behavior and tests behind observe or ignore."
