@@ -66,3 +66,11 @@ sequence. The harness resolves each expected ID by comparing all
 message and position fields. It covers the 20-error cap and the
 retired-spelling exception. The migration group owns the predicate
 supplied to the ordering stage.
+
+Timer suggestions and type annotation diagnostics use base_display on
+the token's binary64 value. Raw numeric spelling still borrows the
+source when a type suffix or wire assertion needs the original digits.
+The message writers return CS_NONE on insufficient space. The platform
+key reader publishes its name and advances across the equals sign only
+after the entire key fits. The first token and third token supply the
+start and end positions of the name.

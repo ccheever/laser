@@ -304,3 +304,12 @@ the correct scratch parent and reran from adapter installation.
 Installation now exits explicitly on failure and evidence checks the
 actual adapter sources present in the scratch workspace. The regular
 check creates its working directory under TMPDIR as before.
+
+[observed] Verified all 118 timer, naming, annotation and continuation
+inputs against the corresponding unchanged methods in scratch. The
+full cursor replay now passed 23/23 three-arm checks. The digit
+spelling follows Rust Display via snapshot 002 base_display in
+non-JSON mode. Test loans are the exact message length and one byte
+shorter. A scratch subset script initially reported
+'SyntaxError: unmatched ]' in its generated slice. I fixed the
+subset runner and kept the committed loop over all mutations.

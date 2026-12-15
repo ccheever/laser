@@ -140,3 +140,76 @@ fn cs_verify_uses(data: Slice[u8]) -> bool:
     let short=cs_p_use_decl(edit p: retry, tokens:, text: bytes, edit decl: decl.as_mut_slice().take_mut(2+count*2))
     if short.status!=CS_TOKEN_FULL or retry.pos!=0: return false
   return pos==data.len
+
+fn cs_check_name(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], mode: u32, edit dst: Slice[u8]) -> u32:
+  if mode==0: return cs_timer_hint(word: b"timer", tokens:, text:, edit dst:)
+  if mode==1: return cs_timer_hint(word: b"interval", tokens:, text:, edit dst:)
+  if mode>=2 and mode<=5:
+    var r=CsResult(status: 0, value: 0)
+    if mode==2:
+      r=cs_p_type_annotation(p:, tokens:, text:, w: b"state", name: b"count", form: b":", edit dst:)
+    else if mode==3:
+      r=cs_p_type_annotation(p:, tokens:, text:, w: b"derive", name: b"count", form: b"as", edit dst:)
+    else if mode==4:
+      r=cs_p_type_annotation(p:, tokens:, text:, w: b"state", name: b"count", form: b"as none", edit dst:)
+    else:
+      r=cs_p_type_annotation(p:, tokens:, text:, w: b"state", name: b"count", form: b"as", edit dst:)
+    if r.value==0 and r.status!=0: return CS_NONE
+    if r.value!=0:
+      if mode==2 and r.status!=CS_P_EXPECTED: return CS_NONE
+      if mode!=2 and r.status!=CS_P_NEWLINE: return CS_NONE
+    return r.value
+  if mode==6 or mode==7:
+    var r=CsResult(status: 0, value: 0)
+    if mode==6:
+      r=cs_p_persist_word(edit p:, tokens:, text:, w: b"state", name: b"count", edit dst:)
+    else:
+      r=cs_p_persist_word(edit p:, tokens:, text:, w: b"derive", name: b"count", edit dst:)
+    if r.status==CS_P_PERSIST: return r.value
+    if r.value==CS_NONE: return 0
+    return cs_bytes(edit dst:, pos: 0, src: b"persist")
+  if mode==8:
+    let head=cs_p_next(edit p:, tokens:)
+    let start=cs_p_skip_newlines(edit p:, tokens:)
+    return cs_p_continued_expression(p:, tokens:, text:, edit dst:)
+  if mode==9:
+    let head=cs_p_next(edit p:, tokens:)
+    return cs_p_on_its_line(p:, tokens:, what: b"derive", edit dst:)
+  if not cs_p_platform_attr_ahead(p:, tokens:, text:): return 0
+  let r=cs_p_platform_attr_name(edit p:, tokens:, text:, edit dst:)
+  if r.status!=0: return CS_NONE
+  let end=tokens[(p.pos-2)*11+3]
+  let at=cs_bytes(edit dst:, pos: r.value, src: b" ")
+  return cs_append_number(edit dst:, pos: at, num: end)
+
+fn cs_verify_names(data: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var raw: FixedArray[u32, 400]=fixed_new()
+  var toks: FixedArray[u32, 380]=fixed_new()
+  var errors: FixedArray[u32, 70]=fixed_new()
+  var stack: FixedArray[u32, 80]=fixed_new()
+  var text: FixedArray[u8, 160]=fixed_new()
+  var dst: FixedArray[u8, 512]=fixed_new()
+  var pos: u32=0
+  while pos<data.len:
+    let n=data.read_u32_le(pos)
+    let rest=data.tail(pos+4)
+    let src=rest.take(n)
+    pos+=4+n
+    let mode=data.read_u32_le(pos)
+    let cursor=data.read_u32_le(pos+4)
+    let size=data.read_u32_le(pos+8)
+    let expected=data.tail(pos+12)
+    pos+=12+size
+    let r=cs_tokenize(src:, first_line: 1, edit raw: raw.as_mut_slice(), edit tokens: toks.as_mut_slice(), edit errors: errors.as_mut_slice(), edit text: text.as_mut_slice(), edit stack: stack.as_mut_slice())
+    if r.status!=0 or r.errors!=0: return false
+    var p=cs_p_init(r.count)
+    let tokens=toks.as_slice()
+    let bytes=text.as_slice()
+    let count=cs_check_name(edit p:, tokens: tokens.take(11*r.count), text: bytes, mode:, edit dst: dst.as_mut_slice().take_mut(size))
+    if count!=size or p.pos!=cursor or not cs_matches(data: dst.as_slice(), pos: 0, word: expected.take(size)): return false
+    if size>0:
+      var again=cs_p_init(r.count)
+      let short=cs_check_name(edit p: again, tokens: tokens.take(11*r.count), text: bytes, mode:, edit dst: dst.as_mut_slice().take_mut(size-1))
+      if short!=CS_NONE: return false
+  return pos==data.len

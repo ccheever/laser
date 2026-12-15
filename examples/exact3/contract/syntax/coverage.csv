@@ -55,7 +55,7 @@ contract/syntax/src/parser/layout_step.rs,161,src,untouched,0,,steps
 contract/syntax/src/parser/media_session.rs,116,src,untouched,0,,steps
 contract/syntax/src/parser/midi.rs,192,src,untouched,0,,steps
 contract/syntax/src/parser/migration.rs,315,src,partial,1,shared.lsrk cursor/parser.lsrk cursor/migration.lsrk,"Lazy line indexing, number spellings, method rewrites and refusal merge. Rust retains attribute reparsing and margin values."
-contract/syntax/src/parser/names.rs,351,src,partial,1,shared.lsrk cursor/names.lsrk,"Reserved and platform keys, identifier consumption and dotted lookahead. K emits reserved and section hints. Rust retains expression parsing and timer repairs."
+contract/syntax/src/parser/names.rs,351,src,partial,1,shared.lsrk cursor/names.lsrk,"Binders, platform names, typed diagnostics, persistence, continuation and timer hints. Rust retains named argument expressions and duplicate attributes."
 contract/syntax/src/parser/params.rs,97,src,untouched,0,,decl
 contract/syntax/src/parser/parts.rs,95,src,untouched,0,,view
 contract/syntax/src/parser/properties.rs,220,src,untouched,0,,decl

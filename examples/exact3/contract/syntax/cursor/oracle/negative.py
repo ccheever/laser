@@ -44,6 +44,15 @@ seeds=[
     ('import','ext: b".mjs"','ext: b".mjsx"','uses'),
     ('alias','alias=local.value','alias=name.value','uses'),
     ('retry','p.pos=head.value','p.pos=head.value+1','uses'),
+    ('timer','if id<4:', 'if id<2:', 'names'),
+    ('gate','if gate!=CS_NONE:', 'if gate==CS_NONE:', 'names'),
+    ('default_ms','fallback: b"1000"', 'fallback: b"100"', 'names'),
+    ('typename','if form.len==7 and','if form.len==8 and','names'),
+    ('printed_type','single: false, json: false, edit dst: dst.tail_mut(pos)', 'single: false, json: true, edit dst: dst.tail_mut(pos)', 'names'),
+    ('persist','a derive is recomputed','a derive is transformed','names'),
+    ('platform','p.pos=p.pos+4','p.pos=p.pos+3','names'),
+    ('continue','above, and a declaration','above, and each declaration','names'),
+    ('same_line','parentheses opened there','parentheses nearby','names'),
 ]
 for name,old,new,test in seeds:
     assert tests.count(old)==1,old
