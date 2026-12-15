@@ -1004,7 +1004,7 @@ with length and arithmetic preconditions. The oracle's gs_run_hash
 uses both. store/allocator.lsrk edits a six-field GsAllocator
 under preconditions on three fields. Dash pattern.lsrk uses a
 u32 arena alongside editable scalars. Its cursor stores
-gp_Verb records containing four gp_P values. Removing declarations
+gp_Verb records containing three gp_P values. Removing declarations
 from a join does not move any of these function bodies.
 
 [observed] The K checker already requires explicit edit labels.
@@ -1086,3 +1086,154 @@ in pattern.lsrk. A single K source graph builds the units
 with the same runtime. Do not link external arena descriptors.
 Assess nested elements separately only after all the stronger
 checks in 0043.021. Retain the scalar trial if that fails.
+
+### Executing across files
+
+[observed] Compiler 898d84cde, port
+[74a884c05](https://github.com/ccheever/laser/tree/74a884c05/examples/exact3),
+Apple Arm64. The same store, Dash and request sources were present
+at 5caf518f0. In scratch copies, all three 10-* signature
+reproductions now check unchanged. The nested and boolean
+declaration cases were covered by LLP 0043.017 and 0043.018.
+The two examples in the README selection section pass together
+on all three test arms. This covers the ordinary K signatures
+in request 10. It does not measure how many joins can go away.
+
+[observed] For the store use the pinned fa6a2bcc Rust tree,
+the port's oracle/base/harvest.py prepare step, the five
+environment paths set by oracle/run.py and the original
+store-vectors binary. Compare stdout to oracle/base/vectors.csv.
+Use generate from oracle/run.py to make the four tests below.
+Use the following six K files to reproduce the split build.
+Keep provider bodies and test logic unchanged.
+
+- fields.lsrk contains GsSpan and GsAllocator from types.lsrk
+  with pub added.
+- dense.lsrk and staged.lsrk are query/dense and save/staged
+  with imports of GsSpan. allocator.lsrk is store/allocator
+  with an import of GsAllocator. Copy the GS_NONE constant
+  where referenced.
+- mask.lsrk is query/mask.
+- app.lsrk imports both records in reverse order and all public
+  functions of those providers. Append oracle/query/replay,
+  the beginning of oracle/life/replay up to gs_replay_visible
+  (exclusive) and the generated tests. The joined control uses
+  the same text with declarations first and one GS_NONE.
+
+| Rust observation | Count | Joined and split |
+|---|---:|---|
+| dense | 13 | pass |
+| query | 48 | pass |
+| permute | 184 | pass |
+| alloc | 316 | pass |
+
+[observed] laser test app.lsrk --json ran Pilot, native O3
+and instrumented native. Release --lean wasm32 ran all four
+exports under Node. In a negative control, change one bit at
+byte 8 of dense, 40 of query and 28 of alloc. Replace the
+first permute pair's second index by the first. All four
+tests then fail on all three laser test arms. Flipping only
+byte 28 in the first permute row has no effect because
+gs_replay_permute reads the index at byte 24 as u32.
+
+[observed] Release --lean native build reports 107 elided and
+85 emitted checks for each graph. Joined reports 139/239
+Lean sites, split 119/204 across all six modules. The 35
+moved calls account for the difference. The joined residual
+list includes 15 call_requires. In laser-verify/src/witness_stmt.rs
+a local Call has a proof site. An imported BuiltinCall visits
+operands and forgets outputs and edits. lean_mask.rs keeps
+its preconditions checked. Inspecting emitted app.c confirms
+checked arithmetic and preconditions before gs_dense_piece.
+The split verify command alone reports the root, 94/152.
+Do not compare that number to the whole graph.
+
+[observed] Start the Dash trial from the two type files and
+the remaining replay and subset in [Dash replay](#dash-replay).
+Move accept.lsrk and pattern.lsrk together, leaving local
+copies of the constants. Expose dash_single, dash_active,
+dash_extend and dash_accept. Move cp_point, dash_verb,
+dash_load_verbs, dash_extent and dash_authored to staging.lsrk,
+which imports gp_P and gp_Verb. Expose the last three functions.
+Import only referenced names. Use the same frozen replay,
+release options and C caller. The five-file graph passed
+1,520/1,520 frames, then 844 u32 status and 30 bool tests on
+all three arms. The release Lean Wasm subset was 1,069,816
+bytes and ran the same 874 tests in Node. None of the five
+borrowed helpers was a Wasm export. This moves executable
+bodies for ordinary K builds. The selected native owner build
+still requires type-only dependencies.
+
+[observed] Also import only dash_extend. Feed 2.0 then -1.0
+to a four-byte arena, limit two, sound true and total holding
+the bits of 4.0. Expect false, one retained 2.0, sound false
+and the original total. All three test arms and 32 calls on
+one Wasm instance passed. Unused dash_accept remained hidden.
+
+### Comparing the dense query loop
+
+[observed] This measures gs_run_hash, not a shipping store.
+Use only the two dense functions, GsSpan and a public copy
+of gs_run_hash. Compare one file and a separate dense provider.
+Use --release --lean. The measured static archives compare
+byte for byte with the final compiler's builds. The Rust
+comparison is a local translation of the same algorithm
+with assertions matching requires, checked arithmetic,
+explicit wrapping hash operations and a status plus output
+entry. Use rustc 1.100.1, opt-level 3, overflow-checks yes,
+panic abort, lto no, one codegen unit. Use a separate rlib
+for the split dense helpers. Rust internal calls return
+pairs directly and the optimization boundaries may differ.
+Both variants use borrowed u64 slices with no heap work in
+the loop. The independent reference scans one bit at a time.
+
+[observed] For i from zero to 511 generate eight mask words
+and eight source words. Start state 17. Each draw updates
+state modulo 2^64 by multiplying by 6364136223846793005
+and adding one. For i modulo four use one draw, all ones,
+the intersection of three draws, or zero respectively.
+Draw one source word after each mask word. Pass the first
+(i/4) modulo nine words using integer division. Split unless
+i is divisible by seven, primary unless divisible by three.
+Check each answer against the reference on every iteration.
+The Rust port oracle above independently tests shipping
+behavior, without a shipping timing comparison here.
+
+[observed] Eleven alternating Rust/K/Rust and K/Rust/K
+triples for each boundary. Each process checks 128 passes
+through the 512 inputs. CPU is process user plus system time
+from wait4. Wall time covers only the measured loop. Divide
+K by Rust using the average of the two outer observations
+for the repeated implementation. Report median and full
+observed range. Last column is median absolute difference
+between outer CPU times divided by their mean.
+
+| Boundary | CPU K/Rust | Wall K/Rust | CPU variation |
+|---|---|---|---:|
+| Joined | 1.474 (1.392–1.575) | 1.942 (1.188–3.457) | 2.6% |
+| Split | 1.468 (1.433–1.580) | 1.498 (1.063–3.790) | 1.2% |
+
+[observed] Median process peak RSS was 2,656 KiB for each
+arm. Wall variation was 26% joined and 46% split. A shorter
+in-process trial also varied widely. No Wasm timings.
+
+[inferred] Keep Rust in production. Both CPU ranges favor the
+comparison implementation. We cannot attribute the gap to
+the module boundary from these numbers. Test eliminating
+redundant checks under verified facts and measure the cost
+of the status ABI before considering more language features.
+
+### Independent review of the changes
+
+[observed] [Astra](reviews/0043-sigcode254.astra.md) and
+[Neon](reviews/0043-sigcode254.neon.md) challenged warm reuse
+and argument capture. The revised regression checks a caller
+rebuild, executes a newly valid input, and puts an observable
+nontrapping edit after an earlier trapping argument. Direct
+native and Wasm entry checks observe unchanged state on
+precondition failure. [Astra](reviews/0043-sigcode256.astra.md)
+and [Neon](reviews/0043-sigcode256.neon.md) also reviewed the
+Wasm amendment. The arena-origin test now requires a caller
+miss by name and executes the relinked native library. Eighteen
+focused CLI tests passed across signatures, shared records,
+record calls and Wasm storage.

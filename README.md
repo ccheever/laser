@@ -190,11 +190,38 @@ pub fn test_choice() -> bool:
 	return choose(Selection(span: p, active: true))==2
 ```
 
-Run `laser test selected.lsrk`. A function imported with a shared record
-argument or result takes read-only inputs and has no contracts or
-projections. Use private records for checked constructors. Imported
-records cannot serve as slice rows. Foreign callers must provide valid,
-initialized fields, including [boolean values](llp/0043.018-boolean-fields.rfc.md#revised-foreign-contract).
+Run `laser test selected.lsrk`. Ordinary K files can also share
+[functions that edit their arguments](llp/0043.019-cross-file-edits.rfc.md#edited-arguments).
+For example, add this function to selection.lsrk.
+
+```text
+pub fn mark(edit s: Selection, edit dst: Slice[u32]) -> bool:
+	requires dst.len>0
+	dst[0]=s.span.right
+	s.active=true
+	return true
+```
+
+Add `mark` to the import from selection.lsrk. With a mutable
+`Selection` named `s` and a mutable fixed array named `buffer`, call
+`mark(edit s:, edit dst: buffer.as_mut_slice())`. A false return can still
+leave edits in place. A failed precondition stops the call before edits.
+
+These cross-file signatures can borrow an arena of scalar or shared
+Copy values, take scalar slices and return a scalar or shared Copy value.
+Use `requires` with u32 or bool parameters, fields, lengths, comparisons,
+logic and checked u32 addition, subtraction or multiplication.
+Keep postconditions, projected parameters and transfers of ownership
+outside this subset. Use private records for checked constructors.
+Imported records cannot serve as slice rows. Foreign callers must supply
+valid, initialized fields, including [boolean values](llp/0043.018-boolean-fields.rfc.md#revised-foreign-contract).
+
+[Borrowed arenas](llp/0043.021-borrowed-arenas.rfc.md#internal-calls-and-host-names)
+stay within a Wasm invocation. Create the arena in the root or a private
+helper. A sibling can take `edit gaps: Arena[u32]` and update the
+caller's storage. Such functions are internal to the linked module.
+Graphs using these loans exclude custom C shims and linker arguments.
+Explicit exports must be host-callable functions.
 
 [observed] For large native projects, try [batched proof replay](llp/0034.004-k-frontend-and-incrementality.rfc.md#parallel-source-processing).
 `--batch-lean` allows up to eight simultaneous Lean processes.
