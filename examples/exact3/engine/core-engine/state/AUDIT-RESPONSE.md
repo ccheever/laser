@@ -39,6 +39,10 @@ The exhaustive Unicode interval test covers a different path.
   notation. The fixed test now replays samples 80903, 4283, 16843
   and 12703 from the Rust stream at decimal exponents −7, −6, 20
   and 21. The targeted fault repeats the exact mode switch.
+  The repeat run rejected 39 journal faults. The only survivor
+  rejects an empty value at the range check instead of at validation,
+  before copying the name in either case. The other three modules
+  rejected all 120 faults. No mutation timed out.
 * `oracle/generated.rs` exercises Debug strings and the decimal
   navigation-key parser against Rust. `oracle/value_stream.rs` emits
   nested values and the pinned evaluator's untyped output in scratch.
