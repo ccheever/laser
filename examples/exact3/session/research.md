@@ -592,3 +592,59 @@ reruns the shared consumer on every target. It rebuilds the group
 sources and replay text in scratch, requiring the same hashes, compiler,
 provider set and counts before carrying forward the group results.
 The default check never uses this shortcut.
+
+## Publishing the other interfaces
+
+The [40 interfaces](SEAMS.tsv) refer to 5,822 distinct lines. The first
+two adopted calls for the writer share one file. Counting every
+interface separately would include the same 133 lines three times.
+The accepted name offset starts after two header words. A path store
+uses (offset - 2) / 7, while a path lookup returns rank + 1 and reserves
+zero for absence. The source consumer tests both conventions.
+
+A caller places a mapped node, source binding, target, ID, call site,
+hit or error in its own arena. That arena stays inside one invocation.
+For later calls, use retained byte ranges and the owner's generation.
+Known operations for visiting calls, formatting target names, requesting
+compilation and admitting a delivery have private function parameters.
+A stored process or module choice retains a tag and resolves it with
+match. The test driver can settle the same fault ticket only once.
+The provenance reader checks both the snapshot and the request serial
+before accepting an engine reference. The reference itself belongs to
+the engine. See [the requests to other owners](NEEDS.md).
+
+The final shared consumer has 41 portable cases and 56 deliberately
+invalid native and Pilot calls. It checks row borrowing through the
+Rust and Node bindings as well. Across 39 K modules, 316 changes were
+rejected and [seven](shared/mutation-survivors.tsv) were equivalent.
+Three changes to body_view initially survived. The added cases
+distinguish a count larger than the tape, a misaligned node and a
+byte extent outside the data. The final body_view sample refused all
+eight. The 12 path wrapper changes were refused. Ten of 12 storage
+wrapper changes were refused. A u32 process id cannot be negative when
+widened and base_digits cannot return zero. No original layout changed.
+
+## Joined library identity
+
+The leading group and jobs reused a Cargo target across scratch trees.
+Two nested bindings packages had the same relative path. A stale
+build script linked the earlier archive. The first repair selected
+the manifest directory at run time, but the cached executable still
+contained the earlier path. Both [linker failures](checks/oracle/stale-link.json)
+are retained. The installer now names the package and static library
+from the archive and generated interface together. The overlay still
+imports ses_bindings. The generated build output selected session_oracle
+and the archive actually linked contained both laser_ses_edit_image
+and laser_ses_sources_path_add. The repeat of both unfiltered suites
+matched the stock failure lists. The browser case passed separately
+on both paths.
+
+The run begun with three shared tests was stopped after sources, ahead
+of a second automatic sweep of unchanged waits code. The writer's
+previous 293 mutations were reproduced on 335a4d45 in ecd0d75589.
+The lead checks the digest of the code, vendor tree, shared records,
+test inputs, replay driver and sample. The waits writer's own
+summarizer must accept every entry and both equivalent results. The
+lead still runs the portable build, all 14 audit edits, generated
+workloads, adapter checks and unfiltered gate. A different digest
+selects the original group command.

@@ -245,12 +245,12 @@
   "sha256": "726010bc167065a266599ee15547c665e0c5650ac9208a1009848406e6cf20b9",
   "shared": "6d669eebcbb66a0a225fb81e3bee9aea5ecea3c3172505b36f1282af687e9cde",
   "replay_sha256": "225441b4a5d4ec5a558e0e3ae2ca9742e6ced1ac1f26ba6cdd3e4264dbf63a8f",
+  "group_passed": 964,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "group_passed": 964,
   "group_wasm": 964,
   "passed": 1005,
   "wasm": 1005

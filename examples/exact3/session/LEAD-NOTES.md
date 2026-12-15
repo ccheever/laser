@@ -131,8 +131,8 @@ File discovery and selection projections still need the owners in NEEDS.md.
 
 Use SesSourceIndex and ses_index_store from shared/source_index.lsrk
 with SesSourcePath rows. Replace the path vector insertion in authored.rs
-with a store at the rank returned by ses_sources_accept. The row count
-before and after that call determines replacement. Replace name_at's
+with a store at the zero-based rank (offset - 2) / 7 from a successful
+ses_sources_accept. An unchanged row count means replacement. Replace name_at's
 linear search over Rust PathBuf values with ses_index_find. It returns
 a one-based rank. A later store invalidates all borrowed path slices.
 

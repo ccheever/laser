@@ -63,6 +63,27 @@ def archive_helper():
         os.chdir(before)
 
 
+def waits_inputs():
+    from wait_replay import inputs
+    root=Path("test_waits")
+    group=root/"waits"
+    frozen=root/"types.lsrk"
+    files=[frozen,group/"a.lsrk",group/"vendor/b.lsrk",group/"oracle/cases.jsonl",
+           group/"oracle/mutations.tsv",group/"oracle/check.py",group/"mutation-survivors.tsv"]
+    for f in files:
+        f.parent.mkdir(parents=True,exist_ok=True)
+        f.write_text("original")
+    prior=inputs(group)
+    for f in files:
+        f.write_text("changed")
+        assert inputs(group)!=prior,f
+        f.write_text("original")
+    (group/"REPORT.md").write_text("new report")
+    (group/"evidence.json").write_text("{}")
+    assert inputs(group)==prior
+    print("Changing waits source, vendor, records, replay or sample invalidates the digest")
+
+
 def matched_replay():
     build=dict(ok=True,compiler_pin="pin",sha256="src",modules={"a":[]},inputs={"base":"digest"},groups=["a"])
     suite=dict(build,group_wasm=2,group_passed=2,shared="digest",replay_sha256="hash",cases={"shared":1,"a":2},wasm=3,passed=3,arms=["native-o3","native-asan-ubsan","pilot"])
@@ -85,5 +106,6 @@ if __name__=="__main__":
             exercise()
             archive_helper()
             matched_replay()
+            waits_inputs()
         finally:
             os.chdir(root)
