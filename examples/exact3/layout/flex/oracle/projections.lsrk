@@ -1,0 +1,62 @@
+
+// The original Rust harness never observes the K frame's slot numbers or
+// the nested API records. Check those boundaries in their actual callers.
+fn test_fx_projection() -> bool:
+	var s=fx_zero_LaBoxStyle()
+	var c=fx_zero_LaConstraintSpace()
+	s.writing=LaWriting(mode: 2, direction: 0)
+	var host=s.host
+	host.border=LaLayoutSides(top: -7, right: 11, bottom: 29, left: 31)
+	s.scrollbar_gutter=LaLayoutSides(top: 0, right: 0, bottom: 0, left: 43)
+	var pad=host.padding
+	let pct=LaAuthoredPercentage(coeff_lo: 17, coeff_hi: 21, exponent: -5)
+	pad.right=LaLengthValue(tag: LA_LENGTH_VALUE_AUTHORED_PERCENT, word: 0, percent: pct)
+	host.padding=pad
+	let px=LaLengthValue(tag: LA_LENGTH_VALUE_PX, word: 0x40800000, percent: fx_zero_LaAuthoredPercentage())
+	var margin=host.margin
+	margin.top=px
+	margin.bottom=px
+	host.margin=margin
+	s.host=host
+	s.gap=LaLengthPair(first: fx_zero_LaLengthValue(), second: px)
+	c.fixed_block=LaFixed(present: true, raw: 83, definite: true)
+	c.ignore_own_bounds=LaAxes(x: true, y: false)
+	c.ignore_own_size=LaAxes(x: false, y: true)
+	c.percent_basis=LaBasis(first: LaOptionalUnit(present: true, raw: 67), second: fx_zero_LaOptionalUnit())
+	c.available=LaOffer(first: LaAvailable(tag: LA_AVAILABLE_DEFINITE, raw: 101), second: fx_zero_LaAvailable())
+	var d: FixedArray[u32, 100]=fixed_new()
+	if fx_container_words(s:, space: c, comparisons: true, edit d: d.as_mut_slice().tail_mut(1)): return false
+	if not fx_container_words(s:, space: c, comparisons: true, edit d: d.as_mut_slice()): return false
+	if d[0]!=2 or d[13]!=1 or d[15]!=1 or d[23]!=43: return false
+	let border=fx_outer(d.as_slice().tail(16))
+	if border.top!= -7 or border.right!=11 or border.bottom!=29 or border.left!=31: return false
+	if d[28]!=3 or d[29]!=17 or d[30]!=21 or as_i32(d[31])!= -5: return false
+	if d[84]!=1 or d[85]!=0x40800000 or d[90]!=5 or d[91]!=67: return false
+	if d[92]!=2 or d[93]!=1 or d[95]!=83 or d[96]!=2 or d[97]!=2: return false
+	if d[98]!=1 or d[99]!=101: return false
+	if fx_side_array(s: border, edit dst: d.as_mut_slice().tail_mut(97)): return false
+	if fx_write_length(v: s.gap.first, at: 100, edit dst: d.as_mut_slice()): return false
+	if fx_write_length(v: s.gap.first, at: 101, edit dst: d.as_mut_slice()): return false
+	let a=fx_cross_alignment(parent: s, item: s, cross: 0)
+	if a.alignment!=0 or a.stretch!=1: return false
+	s.flex_item_keywords=LaFlexItemKeywords(bits: 1)
+	let b=fx_cross_alignment(parent: s, item: s, cross: 0)
+	return b.stretch==0
+
+fn test_fx_slots() -> bool:
+	var m: FixedArray[u32, 33]=fixed_new()
+	m[8]=101
+	m[13]=71
+	m[16]=2
+	m[20]=1
+	m[21]=37
+	m[23]=1
+	m[25]=2
+	m[27]=3
+	m[30]=97
+	let b=fx_box_metrics(m: m.as_slice(), padding: 23, border: 31, ratio: 83)
+	if b.padding!=23 or b.border!=31 or b.ratio!=83 or b.has_ratio!=1: return false
+	if b.edge_inline!=101 or b.size_block!=71 or b.has_size!=2: return false
+	let c=fx_container(m: m.as_slice(), metrics: 59, writing: 89)
+	if c.metrics!=59 or c.writing!=89 or c.ratio_axes!=2 or c.reverse!=3: return false
+	return c.inner_inline==37 and c.has_inner==1 and c.gap_block==97

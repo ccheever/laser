@@ -32,3 +32,23 @@ formatting and panic infrastructure. Native debug integration passed 40 web,
 setup run, appending the test suffix before the new bridge adapter existed
 gave E0428 duplicate packet_tests and deferred_tests. Rebuilding with the
 adapter restored exactly one unchanged copy of each test module.
+
+## Devices, reload and schema
+
+K owns the binding scanner, Unicode whitespace, pad bits, line offsets,
+header cuts, refusal quoting, action spans, per-table duplicate and name
+checks, scoped id paths, sorted permutation and shape tokens. Rust lends
+typed Game and Data reflections. Its callbacks still traverse registration
+and supply Shape equality, Debug strings and printer I/O. The web-fixture
+example includes page.rs at crate root. A first build had E0433, too many
+leading super keywords. pub(crate) allows both its inclusion and the
+library module. The adapter now passes both sets of collision tests.
+The Walk game has no camera. Driving live with an attached view in the
+trace poisoned it (E0004), then E0001. Preserve that trace and use a
+fresh Walk for staged adoption.
+
+The Rust reference trace records ordered packets, held credit, refusal
+bytes, staged adoption, fork hash and fixture state. 865 lines matched.
+Base 003 shortest digits also match all 214,336 native formatting pairs
+with a local K Debug presentation rule. The float test does not call web.
+Bulk execution is a separate native replay, not Pilot evidence.

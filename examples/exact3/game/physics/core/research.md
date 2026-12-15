@@ -179,3 +179,42 @@ in the failure at shared/durable_save.rs:132. This comparison is recorded
 as a failure on each side in evidence.json. The default check compares
 outcomes without counting either as passing. Extended runs return Cargo's
 failing status and preserve all paired assertions.
+
+### Held contacts and rounding
+The initial binary32 impulse, the fallback projection, opposite incident
+planes and the loaded contact walk now run in K. One pass builds row
+adjacency in reverse visitation order. A breadth-first walk stops at
+fixed bodies, which may occur in more than one component. A 64-body
+loaded column exercises this through the unmodified tier tests.
+The projection compares all output bits on 250 direct cases. The
+temporary held graph uses separate host allocations on entry. A caller
+still supplies carrier speeds, body properties and the live loaded flag.
+
+K controls the 64 turning intervals, bisection, the last adjacent pair
+of clocks and prescribed endpoint walk. World lookups, support geometry
+and dimension-specific placement remain in Rust. The first probe of
+terminal work reported 33 failures out of 50 cases because the harness
+compiled a private test-only increment out of its Rust capture. The
+collector now retains that increment. The K comparisons and count
+expectations stayed in place. Time and operation-count results agree.
+
+### What the evidence covers
+The original source is immutable. The Rust collector links the original
+crate for public items. For private functions included in the dependent
+tiers, the collector extracts function bodies or decisions from the pin.
+A scripted clock, supplied support values and minimal projected bodies
+let these computations run independently. The scripts live in oracle.
+The tier tests and step traces are the checks with the actual solver,
+world and shape data. They test a mixed system. They cannot establish
+a Rust-free world, steady-state allocation bounds, or tick-by-tick
+agreement on every host. The native machine and Node Wasm replay are
+the only platform executions here.
+
+The newest imported K sources were copied at a4758abd. Base order
+snapshot 003 supplies the mover permutation. K owns compound-key sorting,
+total ordering, checked arithmetic, packed cursor actions, dense binding
+storage layout and a sorted profile directory. The original stable
+mappings and typed resource identities require game/core. Some host
+types and collections persist between calls, so their rows stay partial.
+The hand-written K implementation has 3,086 lines excluding vendor
+and replay scaffolding. The adapter and collector sizes are in README.

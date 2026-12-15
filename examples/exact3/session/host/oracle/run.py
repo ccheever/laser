@@ -12,10 +12,13 @@ target_dir = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
 tmp = target_dir / "exact3-proofs"
 dest = tmp / module
 dest.mkdir(parents=True, exist_ok=True)
-workspace = tmp / "reference"
+workspace = tmp / "host-reference"
 laser = os.environ["LASER"]
 src = dest / (module + ".lsrk")
 os.environ["EXACT_ORACLE"] = str(root / "oracle")
+# Use the short caller-provided temporary directory for session sockets.
+# With long checkout paths keep them relative to the disposable crate.
+socket_tmp = os.environ.get("TMPDIR", str(dest))
 os.environ["TMPDIR"] = str(dest)
 os.environ["CARGO_TARGET_DIR"] = str(target_dir)
 archiver = shutil.which("llvm-ar")
@@ -94,8 +97,7 @@ def audit(text):
 
 def main():
     global phase
-    # The three overlays borrow one Cargo workspace. Serialize restoration
-    # as well as compilation so a dependent never sees an unrelated patch.
+    # Serialize Cargo users of a shared target, including doctests.
     lock = (tmp / "workspace.lock").open("a")
     fcntl.flock(lock, fcntl.LOCK_EX)
     raw = "\n".join(p.read_text() for p in sorted(root.glob("*.lsrk")))
@@ -191,6 +193,7 @@ def main():
     report[phase]["passed"] = count
     print("Wasm", count, "mutations", len(group["rejected"]))
     phase="integration"
+    os.environ["TMPDIR"] = socket_tmp if len(os.fsencode(socket_tmp)) <= 55 else "."
     from adapter.integrate import integrate
     report[phase]={}
     integrate(cargo,workspace,tree,crate,dest,report[phase])

@@ -1,0 +1,9 @@
+// A suspended gate passes a candidate and a hook that can consult
+// that same candidate before returning. The two offsets are distinct.
+fn invoke(edit live: Slice[u32], edit hook: Slice[u32], current, retained: u32) -> bool:
+	live[current]=hook[retained]
+	return true
+
+pub fn render(edit store: Slice[u32]) -> bool:
+	if store.len<2: return false
+	return invoke(edit live: store, edit hook: store, current: 0, retained: 1)

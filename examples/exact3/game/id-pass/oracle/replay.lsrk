@@ -108,3 +108,36 @@ fn idp_message_vector(code: u32, expected: Slice[u8]) -> bool:
 	let e=idp_scene_error(code:, id: 1)
 	let size=idp_geometry_message(code: as_u32(e.a), edit dst: buf.as_mut_slice())
 	return e.tag==15 and size==expected.len and idp_equal(bytes: buf.as_slice(), start: 0, key: expected)
+
+fn idp_predicate_case(accept, calls, size: u32, matched: bool) -> bool:
+	var rows: FixedArray[u32, 12]=fixed_new()
+	rows[5]=1
+	var p=IdpPredicate(request: 0, slot: 0)
+	var answer=false
+	var n: u32=0
+	let a=idp_table_credit(t: idp_table_new(), producer: true, bytes: size, accepted: true)
+	let b=idp_table_credit(t: a, producer: false, bytes: 0, accepted: false)
+	let failure=idp_registration(id: 0, size:)
+	if b.names!=size or b.ranges!=5 or b.keys!=0 or b.rows!=0 or failure.tag!=9 or failure.length!=size: return false
+	for i in 0..<4:
+		p=idp_predicate(rows: rows.as_slice(), previous: p, matched: answer)
+		if p.request!=1: return n==calls and (p.request==2)==matched
+		answer=p.slot+1==accept
+		n+=1
+	return false
+
+fn idp_audit_vector(slot: u32, empty: bool, tag: u32, total: u64) -> bool:
+	var rows: FixedArray[u32, 8]=fixed_new()
+	var keys: FixedArray[u8, 18]=fixed_new()
+	for i in 0..<2:
+		let a: MutSlice[u32]=rows.as_mut_slice()
+		let b: MutSlice[u8]=keys.as_mut_slice()
+		let n=idp_record(edit row: a.tail_mut(i*4), edit dst: b.tail_mut(i*9), start: i*9, id: i+1, kind: 0, a: i+1, b: 1, key: b"", opaque: true)
+	var bins: FixedArray[u64, 13]=fixed_new()
+	if not empty:
+		bins[0]=4
+		if slot>0:
+			bins[1]=as_u64(slot-1)
+			bins[2]=4
+	let v=idp_resolve(rows: rows.as_slice(), keys: keys.as_slice(), edit bins: bins.as_mut_slice(), kind: 0, a: 1, b: 1, key: b"", geometry: true, extent: 0, width: 2, height: 2)
+	return v.tag==tag and v.total==total

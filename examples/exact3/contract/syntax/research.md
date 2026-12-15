@@ -275,3 +275,58 @@ leaf streams and line counts. Integration passed 167 syntax tests and
 one dependent test. The differential evidence for cst.rs covers
 consumer behavior with grammar events and a slip result as inputs.
 No replacement of the Rust expression grammar is implied.
+
+[observed] The twenty-source join now scans for calls with the shared
+cs_ prefix before verification. At 5652c1ea there were 414 declarations
+and 97 distinct called cs_ names. In a scratch copy a deliberately
+undefined call failed with 'cursor/parser.lsrk:161: unresolved call to
+cs_absent'. A duplicate failed with 'cursor/parser.lsrk:162: CS_NONE
+already declared at shared.lsrk:2'. The guard checks names only. It
+does not validate the layout of a group's private buffers.
+
+[observed] Differential development run at 5652c1ea passed 22 checks
+and rejected 12 additional mutations. Inputs included 78 block
+transactions, 65 pairs of error streams and 99 use declarations. One
+stream contained 32 diagnostics, 30 of them retired, which must keep
+all 32 rows. An ordinary 21-row stream was truncated to 20. The
+parser's filter removes parsed errors on a refused lexical line.
+Only the public original supplies the expected ID order. Diagnostic
+input streams come from projections of the original parser before
+the merge. The block capture uses unchanged private methods in the
+scratch copy. Grouped imports await the vNext declarations producer.
+
+[observed] During a manual resume of the development check, the
+installer refused an unexpected scratch parent with
+'AssertionError' at 'assert here.is_relative_to(Path(os.environ["TMPDIR"]).resolve())'.
+A surrounding shell conditional suppressed errexit and let the next
+step start. I stopped that Cargo process, retained the output, set
+the correct scratch parent and reran from adapter installation.
+Installation now exits explicitly on failure and evidence checks the
+actual adapter sources present in the scratch workspace. The regular
+check creates its working directory under TMPDIR as before.
+
+[observed] Verified all 118 timer, naming, annotation and continuation
+inputs against the corresponding unchanged methods in scratch. The
+full cursor replay now passed 23/23 three-arm checks. The digit
+spelling follows Rust Display via snapshot 002 base_display in
+non-JSON mode. Test loans are the exact message length and one byte
+shorter. A scratch subset script initially reported
+'SyntaxError: unmatched ]' in its generated slice. I fixed the
+subset runner and kept the committed loop over all mutations.
+
+[observed] While the first combined sweep was replaying lex shards,
+the coordinator pin moved from dc92ac9b to 378c10b8. Running cmp
+against the starting pin reported 'differ: byte 1, line 1'. Discard
+the mixed cycle for evidence. The opt-in shard cache uses the starting
+pin and program bytes, so it cannot substitute a prior-pin pass for a
+fresh result. The cursor check now also snapshots and compares pins.
+
+[observed] At e1c90be60 the coordinator documented update 2, 378c10b8.
+The pin file and the compiler's LSR0102 rejection of cs_absent confirm
+the update. The lane environment K_PIN still named dc92ac9b. Use
+the coordinator pin files in preference to that fallback. No entry
+for this crate was present in SILENT-FINDINGS.md. The previous lexical
+sweep was terminated with status 143 after the pin mismatch. A
+scratch launcher then passed its cycle number through to check.sh
+and got 'usage: ./check.sh [bench]' and exit 2. Clear the launcher's
+positional arguments before running the full checks.
