@@ -1,15 +1,15 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-delivery/src/assets.rs,237,src,partial,2,assets.lsrk transfer.lsrk files.lsrk,K requests own source lookup snapshots receipt checks temporary names file order and cursor. Borrowed backing and provider handles.
-delivery/src/boot.rs,592,src,partial,2,boot.lsrk lifecycle.lsrk host.lsrk,Launch suspension lease and rollback transitions. Rust holds locks and record projections.
+delivery/src/assets.rs,237,src,partial,2,assets.lsrk transfer.lsrk files.lsrk,K owns source lookup snapshots receipt checks temporary names I/O order and cursor. Rust lends buffers and performs provider and OS calls.
+delivery/src/boot.rs,592,src,partial,2,boot.lsrk lifecycle.lsrk host.lsrk record.lsrk boot_bytes.lsrk,Boot state and marker requests. Rust retains launch handles and serde for BootId Attempt and BootStage.
 delivery/src/boot_tests.rs,52,test,replayed,2,boot_bytes.lsrk,Maximum width captured from test. Original integrated assertion exercises Rust serde with K hex.
-delivery/src/collection.rs,180,src,partial,2,collection.lsrk,K traversal retention canonical checkpoints batching and failures. Rechecking cleanup order and mutations.
-delivery/src/directory.rs,214,src,complete,3,directory.lsrk,K requests and completions for every operation. OS handles and syscall translation in the shim. Unix integrated. Path fallback K protocol tested.
-delivery/src/evolution.rs,355,src,partial,2,wire.lsrk evolution.lsrk,K admission and remediation. Rust carriers serde diagnostic rendering. Runtime range methods.
-delivery/src/faults.rs,273,src,partial,2,faults.lsrk,Identity site selection summaries FIFO eviction and telemetry keys. Rust holds payload storage and serde.
-delivery/src/host.rs,553,src,partial,2,host.lsrk files.lsrk handoff.lsrk,Session lifecycle status and bundle sequencing. Rust owns bootstrap decode and embedded lookup.
-delivery/src/lib.rs,557,src,partial,2,transfer.lsrk vendor/trust/verify.lsrk manifest.lsrk startup.lsrk,Streaming codec origin signature envelope index. Rust JSON trust projection and carrier storage remain.
-delivery/src/record.rs,388,src,partial,2,record.lsrk files.lsrk boot_bytes.lsrk,Boot JSON write replacement bounded read protocol and lease results. Rust retains deserialization and file handles.
-delivery/src/store.rs,1065,src,partial,2,store.lsrk record.lsrk manifest.lsrk startup.lsrk handoff.lsrk,Open binary change staging activation migration recovery and floors. Rust owns typed fields and I/O helpers.
+delivery/src/collection.rs,180,src,partial,2,collection.lsrk directory.lsrk,K orders traversal leases retention canonical checkpoints and failures. Rust holds handles names and backing slots.
+delivery/src/directory.rs,214,src,complete,3,directory.lsrk,K requests flags recursion and completions. Rust performs OS calls and holds handles. Unix integrated. Fallback protocol tested in K.
+delivery/src/evolution.rs,355,src,partial,2,wire.lsrk evolution.lsrk,K admission remediation and surface names. Rust retains serde and refusal formatting. Runtime range methods cannot preserve const callers.
+delivery/src/faults.rs,273,src,partial,2,faults.lsrk,K selects archives matches frames and orders queues. Rust owns payload storage and serde of fault archive and telemetry types.
+delivery/src/host.rs,553,src,partial,2,host.lsrk files.lsrk handoff.lsrk startup.lsrk,K sequences marker access session status and bundle operations. Rust retains mutex provider and config metadata and bundle JSON decoding.
+delivery/src/lib.rs,557,src,partial,2,transfer.lsrk vendor/trust/verify.lsrk manifest.lsrk startup.lsrk assets.lsrk,K streams and checks digests origin signatures and envelope. Rust owns public serde traits bootstrap and manifest JSON config defaults and typed errors.
+delivery/src/record.rs,388,src,partial,2,record.lsrk files.lsrk boot_bytes.lsrk manifest.lsrk,K boot writer bounded read replacement and lease results. Rust retains generic serde checkpoint coding and OS lock handles.
+delivery/src/store.rs,1065,src,partial,2,store.lsrk record.lsrk manifest.lsrk startup.lsrk handoff.lsrk assets.lsrk files.lsrk,K staging trust repairs activation migration recovery and floors. Rust retains receipt and trust JSON typed comparisons paths and lock slots.
 delivery/src/store_tests.rs,380,test,replayed,1,store.lsrk files.lsrk,All 9 cases reached K in native mixed run. No full differential replay on three arms. See cases.tsv.
 delivery/tests/acceptance.rs,1483,test,replayed,1,store.lsrk boot.lsrk,All 35 cases reached K in native mixed run. No full differential replay on three arms. See cases.tsv.
 delivery/tests/clean_machine.rs,503,test,untouched,0,,Three fixtureless returns. Prebuilt release inputs unavailable and network forbidden.
