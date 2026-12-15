@@ -149,3 +149,63 @@ let mut ids=vec![0;cache.tags.len()+1];
 let n=regions_k::web_regions_guards(&cache.tags,&mut ids).unwrap();
 ids.truncate(usize::try_from(n).unwrap());
 ids
+// regions/eligibility.rs data_eligible
+#[cfg(test)]
+if plan.facts.publication_work.exclude_data_regions {return supports_deferred_regions(plan)&&plan.router.is_some();}
+if plan.router.is_none(){return false;}
+let routes=plan.routes.iter().map(|r|r.render as u8 | (r.notfound as u8)<<7).collect::<Vec<_>>();
+let slots=vec![0;plan.slots.len()];
+regions_k::web_regions_read(router_id(plan),&slots,&routes,!plan.resources.is_empty(),!plan.mutations.is_empty(),
+    false,crate::window_mode::enabled(plan),route_addressed(plan),crate::commands::requires_sync_activation(plan),
+    crate::height_drag::releases(plan),crate::static_pages::has_static_pages(plan)).unwrap()&2!=0
+// regions/eligibility.rs route_addressed
+#[cfg(test)]
+if plan.facts.publication_work.admit_local_reads {return !plan.resources.is_empty();}
+let routes=plan.routes.iter().map(|r|r.render as u8).collect::<Vec<_>>();
+let inputs=plan.resources.iter().flat_map(|r|active::resource_inputs(plan,r)).collect();
+regions_k::web_regions_addressed(router_id(plan),&routes,&wire(&active::walk(plan,inputs))).unwrap()
+// regions/eligibility.rs guarded_frames
+let frames=plan.nodes.iter().enumerate().filter_map(|(i,n)|crate::routes::entry_frame(plan,&n).then_some(i as u32)).collect::<Vec<_>>();
+let (nodes,arms)=region_ancestry(plan,true);
+regions_k::web_regions_frames(&nodes,&arms,&frames).unwrap()==1
+// regions/eligibility.rs stack_views
+let mut sites=vec![];
+let mut subjects=vec![];
+for (i,r) in plan.regions.iter().enumerate(){
+    sites.extend([r.parent.map_or(0,|p|p.0+1),r.arm.map_or(0,|a|a.0+1)]);
+    subjects.push(crate::route_scroll::entry_tabs(plan,exact_plan::RegionsId(i as u32)).map_or(0,|x|x.map_or(u32::MAX,|id|id.0+1)));
+}
+let (nodes,arms)=region_ancestry(plan,false);
+let mut bits=vec![0;subjects.len()];
+let n=regions_k::web_regions_views(&nodes,&arms,&sites,&subjects,&mut bits).unwrap();
+assert_eq!(n,bits.len() as i64);
+bits.iter().enumerate().filter_map(|(i,&v)|(v!=0).then_some(i)).collect()
+// regions/eligibility.rs own_selection
+#[cfg(test)]
+if plan.facts.publication_work.restrict_kept_documents {return Some(selection(plan,runner));}
+if !regions_k::web_regions_own(guarded_frames(plan),false,false).unwrap(){return None;}
+let arms=selection(plan,runner);
+let mut selected=plan.selection();
+selected.facts.route_arms=Some(arms.clone());
+let views=stack_views(&selected);
+let timers=(0..plan.timers.iter().count()).collect::<Vec<_>>();
+let needs=views.is_empty()&&needs_router(&selected,&timers,&views);
+regions_k::web_regions_own(false,!views.is_empty(),needs).unwrap().then_some(arms)
+// regions/eligibility.rs needs_router
+let mut codes=node_codes(plan,true,stack_views);
+codes.extend(timers.iter().flat_map(|&i|timer_codes(plan,&plan.timers[i])));
+let stack=!stack_views.is_empty();
+let url=stack && codes.iter().any(|&c|crate::url_inputs::reads(plan,c,false).is_some());
+let ops=wire(&active::walk(plan,codes));
+let mut spans=vec![];
+let mut bodies=vec![];
+for d in plan.derives.iter(){
+    let candidate=d.owner.is_none() && !d.unsettled && crate::derive::validation_candidate(plan,d.body);
+    let flags=d.owner.is_some() as u32 | (d.unsettled as u32)<<1 | (candidate as u32)<<2;
+    let start=bodies.len();
+    if candidate {bodies.extend(wire(&active::walk(plan,vec![d.body])));}
+    spans.extend([flags,start.try_into().unwrap(),(bodies.len()-start).try_into().unwrap()]);
+}
+let needed=regions_k::web_regions_needs(router_id(plan),plan.slots.len() as u32,stack,url,&ops,&spans,&bodies).unwrap();
+assert!(needed>=0);
+needed==1

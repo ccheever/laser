@@ -316,3 +316,81 @@ pub fn test_web_regions_quiet_site() -> bool:
 	if web_regions_site(tags:, store: b"ab", rows: rows.as_slice(), keys: keys.as_slice(), parent: 0, arm: 0, scan: true, edit dst: dst.as_mut_slice())!=-2: return false
 	if web_regions_site(tags:, store: b"a", rows: rows.as_slice(), keys: keys.as_slice(), parent: 0, arm: 0, scan: false, edit dst: dst.as_mut_slice())!=-3: return false
 	return web_regions_guard_test(tags:, id: 3, request: 1) and not web_regions_guard_test(tags:, id: 4, request: 0)
+
+pub fn test_web_regions_ancestors() -> bool:
+	var nodes: FixedArray[u32,4]=fixed_new()
+	var arms: FixedArray[u32,3]=fixed_new()
+	var ids: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u32,2]=fixed_new()
+	nodes[1]=1
+	nodes[2]=1
+	ids[1]=1
+	arms[1]=1
+	if web_regions_frames(nodes: nodes.as_slice(), arms: arms.as_slice(), frames: ids.as_slice())!=1: return false
+	arms[2]=1
+	if web_regions_frames(nodes: nodes.as_slice(), arms: arms.as_slice(), frames: ids.as_slice())!=0: return false
+	ids[0]=2
+	if web_regions_frames(nodes: nodes.as_slice(), arms: arms.as_slice(), frames: ids.as_slice())!=-3: return false
+	ids[1]=4294967295
+	if web_regions_views(nodes: nodes.as_slice(), arms: arms.as_slice(), sites: nodes.as_slice(), subjects: ids.as_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	if dst[0]!=0 or dst[1]!=1: return false
+	ids[0]=3
+	return web_regions_views(nodes: nodes.as_slice(), arms: arms.as_slice(), sites: nodes.as_slice(), subjects: ids.as_slice(), edit dst: dst.as_mut_slice())==-3
+
+pub fn test_web_regions_router_derive() -> bool:
+	var spans: FixedArray[u32,3]=fixed_new()
+	var ops: FixedArray[u32,3]=fixed_new()
+	var body: FixedArray[u32,6]=fixed_new()
+	ops[0]=34
+	ops[1]=1
+	body[0]=6
+	body[1]=1
+	body[3]=6
+	spans[0]=4
+	spans[2]=6
+	if not web_regions_addressed(router: 0, routes: b"\x01", ops: body.as_slice()): return false
+	if web_regions_addressed(router: 0, routes: b"\x83", ops: body.as_slice()): return false
+	if web_regions_needs(router: 0, slots: 2, stack: false, url: true, ops: ops.as_slice(), spans: spans.as_slice(), bodies: body.as_slice())!=1: return false
+	spans[0]=5
+	if web_regions_needs(router: 0, slots: 2, stack: false, url: false, ops: ops.as_slice(), spans: spans.as_slice(), bodies: body.as_slice())!=0: return false
+	spans[0]=4
+	spans[2]=7
+	if web_regions_needs(router: 0, slots: 2, stack: false, url: false, ops: ops.as_slice(), spans: spans.as_slice(), bodies: body.as_slice())!=-3: return false
+	return web_regions_needs(router: 0, slots: 2, stack: true, url: true, ops: ops.as_slice(), spans: spans.as_slice(), bodies: body.as_slice())==1
+
+pub fn test_web_regions_trim_compact() -> bool:
+	var dst: FixedArray[u8,24]=fixed_new()
+	let n=web_regions_select(src: b" \ta \t\r\n  b \t\n c\r ", flags: 0, compact: true, edit dst: dst.as_mut_slice())
+	if n!=3 or not dst.as_slice().eq_at(0,b"abc"): return false
+	if web_regions_alternatives(template: b"/*aliases{*/yes", flags: 31, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_regions_alternatives(template: b"/*single{*/yes/*}else{*/no", flags: 1, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_regions_alternatives(template: b"x", flags: 32, edit dst: dst.as_mut_slice())!=-3: return false
+	return web_regions_alternatives(template: b"\xff", flags: 0, edit dst: dst.as_mut_slice())==-2
+
+pub fn test_web_regions_quote_short() -> bool:
+	var dst: FixedArray[u8,3]=fixed_new()
+	var pos: u32=0
+	var buf: Arena[u8]=arena_new(0)
+	if web_regions_quote_space(length: 0, available: 3)!=2: return false
+	if web_regions_quote_space(length: 1, available: 8)!=8: return false
+	if web_regions_quote_space(length: 4294967295, available: 8)!=8: return false
+	if web_regions_pad(edit buf:, size: 3, available: 2): return false
+	if buf.len!=2: return false
+	if web_regions_quote(edit dst: dst.as_mut_slice(), edit pos:, text: b"ab"): return false
+	if pos!=0: return false
+	if not web_regions_quote(edit dst: dst.as_mut_slice(), edit pos:, text: b"a"): return false
+	return pos==3 and dst.as_slice().eq_at(0,b"\"a\"")
+
+pub fn test_web_regions_seeded_address() -> bool:
+	// The oracle can override route_addressed. Do not apply the
+	// request-render exclusion a second time to that answer.
+	let flags=web_regions_read(router: 0, slots: b"\x00", routes: b"\x03", resources: true, mutations: false, browser: false, windowed: false, addressed: true, synchronous: false, drag: false, pages: false)
+	return flags==2
+
+pub fn test_web_regions_incomplete_cell() -> bool:
+	var dst: FixedArray[u8,24]=fixed_new()
+	var words: FixedArray[u32,10]=fixed_new()
+	if web_regions_quote_rows(store: b"", values: words.as_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_regions_quote_rows(store: b"", values: words.as_slice().take(9), edit dst: dst.as_mut_slice())!=18: return false
+	if web_regions_quote_rows(store: b"", values: words.as_slice().take(1), edit dst: dst.as_mut_slice())!=-3: return false
+	return web_regions_alternatives(template: b"", flags: 0, edit dst: dst.as_mut_slice())==0

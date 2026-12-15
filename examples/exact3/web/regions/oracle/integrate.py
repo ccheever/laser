@@ -64,8 +64,6 @@ def install(d):
     with (tree/"web/src/regions.rs").open("a") as f:
         f.write("\n"+(adapter/"bridge.rs").read_text())
     patch("regions/name_guards.rs","#[derive(Default)]","pub(super) fn direct_name_guard",(adapter/"guards.rs").read_text())
-    patch("regions/eligibility.rs","guards.indexed.contains","\n                {",
-          "regions_k::web_regions_guard_test(&guards.tags,region.0,2).unwrap()")
     patch("region_cold.rs","    let body = page","    Ok((\n        script,",'''
     let ids=resource::slots(&cold_plan).iter().map(|id|resource::slots(plan).binary_search(id).unwrap() as u32).collect::<Vec<_>>();
     let mut handoff=String::new();
@@ -115,6 +113,14 @@ def install(d):
     }
     regions_k::web_regions_literal(router.0,plan.slots.len() as u32,plan.derives.len() as u32,&events).unwrap()==1''')
     patch("regions.rs","    let mut live = vec![false;", "\n}\n\nfn written_slots", (adapter/"timers.rs").read_text())
+    patch("regions/eligibility.rs","    let (why, fix) = if reads_entry_fragment","        (\n            \"A keyed stack view needs", """
+    let fragment=reads_entry_fragment(plan,codes.clone());
+    let stateful=!fragment && crate::routes::stateful(plan);
+    let url=!fragment && !stateful && codes.iter().any(|&code|crate::url_inputs::reads(plan,code,false).is_some());
+    let status=regions_k::web_regions_admit_stack(true,fragment,stateful,url).unwrap();
+    let (why,fix)=if status==1 {
+""")
+    patch("regions/eligibility.rs","    } else if !crate::routes::stateful","        (\n            \"A keyed stack view that","    } else if status==2 {\n")
     patch("regions/eligibility.rs","    std::iter::once(None)", "\n}\n\n// A cold entry",'''
     let types=plan.derives.iter().map(|d|d.ty.0).collect::<Vec<_>>();
     regions_k::web_regions_fragment(entry as u32,fragment as u32,unique,&types,&wire(&ops)).unwrap()''')
