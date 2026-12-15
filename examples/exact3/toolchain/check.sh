@@ -12,4 +12,7 @@ export CARGO_PROFILE_TEST_DEBUG="${CARGO_PROFILE_TEST_DEBUG:-0}"
 export XTC_SESSION_TMP="${XTC_SESSION_TMP:-${TMPDIR:-$CARGO_TARGET_DIR/xtc/tmp}}"
 export TMPDIR="$CARGO_TARGET_DIR/xtc/tmp" PYTHONDONTWRITEBYTECODE=1
 export XTC_SDK="${SDKROOT:-}"
+case "${1:-full}" in
+  full|joined) exec python3 -B oracle/combined.py "$@" ;;
+esac
 exec python3 -B oracle/check.py "$@"
