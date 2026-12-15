@@ -1,0 +1,20 @@
+pub fn test_aa_answer_0() -> bool:
+	var dst: FixedArray[u8, 64]=fixed_new()
+	let n=aa_answer(ending: 1, callback: b"", edit dst: dst.as_mut_slice())
+	return n==-1 and dst.as_slice().eq_at(0, b"") and dst[0]==0
+pub fn test_aa_answer_1() -> bool:
+	var dst: FixedArray[u8, 64]=fixed_new()
+	let n=aa_answer(ending: 1, callback: b"com.exact.notebook:/oauth?code=c", edit dst: dst.as_mut_slice())
+	return n==-1 and dst.as_slice().eq_at(0, b"") and dst[0]==0
+pub fn test_aa_answer_2() -> bool:
+	var dst: FixedArray[u8, 64]=fixed_new()
+	let n=aa_answer(ending: 2, callback: b"", edit dst: dst.as_mut_slice())
+	return n==-2 and dst.as_slice().eq_at(0, b"") and dst[0]==0
+pub fn test_aa_answer_3() -> bool:
+	var dst: FixedArray[u8, 64]=fixed_new()
+	let n=aa_answer(ending: 0, callback: b"", edit dst: dst.as_mut_slice())
+	return n==-2 and dst.as_slice().eq_at(0, b"") and dst[0]==0
+pub fn test_aa_answer_4() -> bool:
+	var dst: FixedArray[u8, 64]=fixed_new()
+	let n=aa_answer(ending: 0, callback: b"x:/y", edit dst: dst.as_mut_slice())
+	return n==4 and dst.as_slice().eq_at(0, b"x:/y") and dst[4]==0
