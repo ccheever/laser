@@ -39,3 +39,25 @@ cl_tags lookup to obtain its immutable descriptor ordinal.
   takes a kernel bit number. cl_vocab_style_hosts takes the bit and
   zero-based entry, writing host, NUL, scope, NUL, none byte and reason.
   The schema image supplies defaults, image hints and hosts directly.
+
+## Optional standalone providers
+
+The lead can continue joining sources.txt. A caller that owns motion and
+kernel style already has the provider side of the reply interface. The
+standalone harness also stages the selected motion, number and paint
+declarations from vendor, followed by motion.lsrk. oracle/motion.py
+uses whole declarations reachable from that file in dependency order.
+The shared base text functions are identical to motion's copy. Do not
+include them twice. All motion records are private to this provider.
+
+* cl_dataset_transition expects 99 + twice the text length f64 lanes.
+  It returns whether motion parsed one shadow with easing. The normal
+  cl_dataset_part_value safety test also applies.
+* For cl_dataset_gesture reserve 121 f64 lanes per possible recognizer
+  up to 256, plus 5 lanes per possible relation. The high word of
+  motion_dsl_capacity is the clause bound. Zero means accepted, CL_NONE
+  signals provider storage failure, other values are diagnostic lengths.
+* cl_dataset_shadow accepts a sequence of prior color replies. Return
+  3 requests the next byte range. Answer 1 for a valid light-dark or
+  fixed color and 0 otherwise. Zero status accepts the complete shadow
+  and 1 refuses. Row validation and order belong to the paint reader.

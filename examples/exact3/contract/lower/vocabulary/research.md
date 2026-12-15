@@ -110,3 +110,30 @@ constant edit ended at a semicolon in a comment and failed with an
 unexpected closing delimiter in vocab.rs. Matching the end of the array
 fixed it. The crate also denied missing documentation for part_colors.
 The scratch module now carries its own documentation.
+
+## Motion and paint dependencies
+
+The shared lower vendor snapshot contains the earlier motion reader.
+The integration branch also contains the completed motion programs group.
+For the standalone adapter I copied the required source files unchanged,
+including motion's number reader. The focused join follows motion's
+oracle/isolated.py approach. It preserves whole declarations and skips
+the base text functions already supplied by the lead. Kernel style's
+effects paint reader, pixel lengths, SVG whitespace and unit matching
+are copied the same way. This adds a bounded replay for shadow colors.
+The gesture provider keeps its clause and relation scratch unpublished
+and converts the error category and reason to the original message.
+
+The provider build at 335a4d45 approved 2,780 of 4,437 Lean sites. The
+additional 45 answers are 20 gesture declarations, 11 transitions and
+14 shadow values. The development Wasm run passed 108 exports. Application
+comparison links the original compiler once and the adapter over K once.
+The 77 output lines matched, including both host warning messages with a
+real fixture manifest, all gesture examples from dataset.rs, reserved key
+diagnostics, the original spans, shorthand order and detent order.
+
+Earlier integration with the original parser providers passed 205 tests
+across 13 test reports including doc tests. Three full-width operand tests
+are ignored in the unmodified suite. The repository check hit its time
+budget after caps. Its output included ETIMEDOUT for caps tests, issues and
+reference validation and "Gate exceeded its 60-second budget."

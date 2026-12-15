@@ -38,7 +38,10 @@ def integrated(work,tree,lib):
             r=subprocess.run(cmd,cwd=base,stdout=f,stderr=subprocess.STDOUT)
         text=logfile.read_text()
         passed=sum(map(int,re.findall(r'test result: \w+\. (\d+) passed',text)))
-        results[pkg]=dict(command=' '.join(cmd),status=r.returncode,passed=passed)
+        failed=sum(map(int,re.findall(r' (\d+) failed;',text)))
+        ignored=sum(map(int,re.findall(r' (\d+) ignored;',text)))
+        results[pkg]=dict(command=' '.join(cmd),status=r.returncode,passed=passed,
+                          failed=failed,ignored=ignored)
         print(pkg,r.returncode,passed,text[-500:],flush=True)
     return results
 

@@ -10,7 +10,7 @@ work.mkdir(parents=True,exist_ok=True)
 command='python3 -B oracle/mutant.py'
 if os.environ.get('LANE_ROOT'):
     command='. "$LANE_ROOT/lane-env.sh" && '+command
-for name in Path('sources.txt').read_text().splitlines():
+for name in Path('sources.txt').read_text().splitlines()+['motion.lsrk']:
     if name.startswith('vendor/'): continue
     result=subprocess.run(['kmutate',name,'--root','.','--max','1','--timeout','1500','--seed','1',
                            '--out',work/(name+'.tsv'),'--run',command])

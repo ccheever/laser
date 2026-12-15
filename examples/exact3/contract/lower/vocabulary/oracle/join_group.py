@@ -13,7 +13,9 @@ def assemble(work):
     for group in [root/'tags',here]:
         chunks.extend(joined(group/path).expandtabs(2) for path in
                       (group/'sources.txt').read_text().splitlines())
-    return import_records('\n'.join(chunks))
+    from motion import provider
+    base='\n'.join(chunks)
+    return import_records(base+'\n'+provider(here,base))
 
 if __name__=='__main__':
     work=Path(sys.argv[1])
