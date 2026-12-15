@@ -80,8 +80,11 @@ an offline Cargo cache. Leave SDKROOT unset for Cargo and Swift.
 * `./check.sh extended device` and `./check.sh extended tool` use
   the already installed overlay. The tool run omits the unrelated
   test that targets PID 1. Both preserve the exit code in separate
-  evidence files.
+  evidence files. If the scratch device catalogue is missing,
+  `./oracle/device.sh` builds the 50 offline archive recipes before
+  rerunning the device check. This can take substantially longer than
+  the scoped replay.
 
-The 492 adapter lines and 1,224 other lines of check scripts, Rust
+The 492 adapter lines and 1,243 other lines of check scripts, Rust
 probes and private tests are scaffolding. These counts exclude the
 vector data, generated bindings and measured results.

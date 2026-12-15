@@ -128,3 +128,23 @@ lifetime of a provider list across compilation, signing and cleanup.
 The five entry points named by the lead are useful at different
 granularities. The local and signing calls do not own a whole build.
 No integrated parity result or language change follows.
+
+## Faults
+
+[observed] All 25 deliberate changes failed a named native test.
+The additional seed-1024 kmutate sample spanned all 15 implementation
+files. It refused 60 of 63 seeded changes. One survivor changes a
+comparison against 2³¹ − 1. The stage takes only powers of two. See
+mutation-survivors.tsv. Removing the arena push and removing the
+malformed-field progress check each timed out after 100 seconds. Neither
+timeout earns a refusal. The earlier 80-second call-writer timeout
+failed a test on retry with the larger nested-layout corpus. The final
+sample, including elapsed seconds, is in oracle/mutations.tsv. It is
+a sample, not exhaustive boundary evidence.
+
+The sample used five seeds per file for hooks, registry and routes,
+four each elsewhere, all on compiler 335a4d45. Checks were run as
+the corpus grew. To repeat, use LIMIT=5 with oracle/sweep.sh for
+those three names, then the default for the remaining non-vendor
+basenames from order. The sample and the hand-seeded checks share
+the committed replay generator. They are not independent oracles.

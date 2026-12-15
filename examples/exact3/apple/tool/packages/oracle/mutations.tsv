@@ -1,0 +1,64 @@
+file	line	class	was	became	result	seconds	source
+hooks.lsrk	29	1	kind==1	true	refused	5	if kind==1: return at_packages_parts(a: AT_PACKAGES_WORKER, b: b"", c: b"", edit dst:)
+hooks.lsrk	30	1	kind==2	false	refused	7	if kind==2: return at_packages_parts(a: AT_PACKAGES_HEADER, b: b"", c: b"", edit dst:)
+hooks.lsrk	37	1	and	or	refused	6	if modules and js: return at_packages_parts(a: prefix, b: ack, c: AT_PACKAGES_BOTH, edit dst:)
+hooks.lsrk	47	1	(flags&4)!=0	true	refused	10	if (flags&4)!=0:
+hooks.lsrk	48	1	modules	false	refused	7	if modules: return at_packages_with_pump(prefix: AT_PACKAGES_HOOKS, ack: b"", modules:, js:, edit dst:)
+writer.lsrk	8	1	next<=as_u64(dst.len)	false	refused	12	if next<=as_u64(dst.len):
+writer.lsrk	8	1	next<=as_u64(dst.len)	true	refused	9	if next<=as_u64(dst.len):
+writer.lsrk	8	1	<=	<	refused	9	if next<=as_u64(dst.len):
+writer.lsrk	23	1	p==0	false	timeout	100	if p==0: return 0xffffffff
+routes.lsrk	13	1	>	>=	refused	7	if fields==0xffffffff or count>fields/2: return 0
+routes.lsrk	72	1	<	<=	refused	11	if mode<4 or mode>=6:
+routes.lsrk	74	1	not	(removed)	refused	8	if not at_packages_route_write(s:, split:, separate:, edit dst: dst.take_mut(0), edit n: length): return AT_PACKAGES_INVALID
+routes.lsrk	76	1	mac	true	refused	11	if mac:
+routes.lsrk	84	1	mac	false	refused	9	if mac:
+registry.lsrk	19	1	not	(removed)	refused	12	if not separate:
+registry.lsrk	56	1	>	>=	refused	11	if mode>1 or count%4!=1: return AT_PACKAGES_INVALID
+registry.lsrk	56	1	mode>1 or count%4!=1	true	refused	9	if mode>1 or count%4!=1: return AT_PACKAGES_INVALID
+registry.lsrk	59	1	size>as_u64(dst.len)	true	refused	9	if size>as_u64(dst.len): return -as_i64(size)
+registry.lsrk	59	1	size>as_u64(dst.len)	false	refused	8	if size>as_u64(dst.len): return -as_i64(size)
+layout.lsrk	64	1	level==stack.len	false	refused	10	if level==stack.len:
+layout.lsrk	69	1	n!=saved	false	refused	13	else if n!=saved:
+layout.lsrk	73	1	>	>=	refused	10	while level>0:
+layout.lsrk	94	1	not	(removed)	refused	3	if not ms_put(edit dst:, edit n:, v: b")"): return false
+views.lsrk	33	1	false	true	refused	18	if not ms_put(edit dst:, edit n:, v: b": "): return false
+views.lsrk	62	1	not	(removed)	refused	13	if not ms_put(edit dst:, edit n:, v: b"    case \""): return false
+views.lsrk	108	1	false	true	refused	12	if not at_packages_pascal(s:, p: name, edit dst:, edit n:): return false
+views.lsrk	137	1	false	true	refused	13	if not ms_put(edit dst:, edit n:, v: b") }\n"): return false
+calls.lsrk	51	1	not at_packages_pascal(s:, p: name, edit dst:, edit n:)	true	refused	9	if not at_packages_pascal(s:, p: name, edit dst:, edit n:): return false
+calls.lsrk	91	1	false	true	refused	9	var latest=false
+calls.lsrk	126	1	not	(removed)	refused	8	if not ms_write(edit dst:, edit n:, s:, p: name): return false
+calls.lsrk	128	1	not at_packages_conversion(s:, shapes:, root: ty, fields: false, edit dst:, edit n:)	false	refused	10	if not at_packages_conversion(s:, shapes:, root: ty, fields: false, edit dst:, edit n:): return false
+schema.lsrk	5	1	or	and	refused	12	if not ms_rows(s) or s[4]!=7: return AT_PACKAGES_INVALID
+schema.lsrk	10	1	ms_at(s:, p: 5, i: 13)==MS_NONE	true	refused	17	if ms_at(s:, p: 5, i: 13)==MS_NONE: return AT_PACKAGES_INVALID
+schema.lsrk	15	1	not stage.push(0)	false	timeout	100	if not stage.push(0): return AT_PACKAGES_INVALID
+schema.lsrk	24	1	>	>=	refused	11	if n>dst.len: return -as_i64(n)
+local.lsrk	8	1	next==0	true	refused	9	if next==0: return AT_PACKAGES_INVALID
+local.lsrk	15	1	!=	==	refused	9	return providers!=0 or legacy!=0
+local.lsrk	19	1	!=	==	refused	10	return bindings!=0
+local.lsrk	39	1	mode>=4	false	refused	10	if mode>=4:
+frameworks.lsrk	10	1	<	<=	refused	8	while p<s.len:
+frameworks.lsrk	17	1	>	>=	refused	11	if c<48 or c>57: return false
+frameworks.lsrk	27	1	p==s.len	false	refused	9	if p==s.len: return false
+frameworks.lsrk	52	1	length>as_u64(dst.len)	true	refused	7	if length>as_u64(dst.len): return -as_i64(length)
+reuse.lsrk	23	1	false	true	refused	10	if base_validate(help)!=as_u64(help.len): return false
+reuse.lsrk	46	1	<	<=	refused	8	while p<s.len:
+reuse.lsrk	97	1	and	or	refused	9	else if s[p]==46 and p>0 and (p+1==s.len or s[p+1]==47): p+=1
+reuse.lsrk	103	1	false	true	refused	10	if (a.len>0 and a[0]==47)!=(b.len>0 and b[0]==47): return false
+directory.lsrk	61	1	not s.eq_at(path+4,s.tail(root+4).take(n))	false	refused	11	if not s.eq_at(path+4,s.tail(root+4).take(n)): return false
+directory.lsrk	115	1	==	!=	refused	15	if root==0 or ms_end(s:, p: root)==0:
+directory.lsrk	134	1	false	true	refused	12	if base==MS_NONE: return false
+directory.lsrk	167	1	swift	false	refused	18	if swift:
+compile.lsrk	5	1	>	>=	refused	10	let slash=dir.len>0 and dir[dir.len-1]!=47
+compile.lsrk	7	1	slash	true	refused	10	if slash: size+=1
+compile.lsrk	13	1	slash	false	refused	10	if slash:
+compile.lsrk	62	1	count==MS_NONE or count<4 or s.read_u32_le(0)>count-4	false	refused	13	if count==MS_NONE or count<4 or s.read_u32_le(0)>count-4: return AT_PACKAGES_INVALID
+sdk.lsrk	23	1	i==b.len	false	refused	10	if i==b.len: return 1
+sdk.lsrk	110	1	<	<=	refused	10	while p<s.len:
+sdk.lsrk	170	1	start<0	false	refused	10	if start<0: return -1
+sdk.lsrk	191	1	>	>=	SURVIVED	9	if cap>0x7fffffff: return AT_PACKAGES_INVALID
+provider.lsrk	80	1	not at_packages_cases(s:, id:, module:, views:, commands: false, edit dst:, edit n:)	false	refused	11	if not at_packages_cases(s:, id:, module:, views:, commands: false, edit dst:, edit n:): return false
+provider.lsrk	88	1	<	<=	refused	13	while row<ms_next(s:, p: files):
+provider.lsrk	106	1	not ms_write(edit dst:, edit n:, s:, p: id)	false	refused	9	if not ms_write(edit dst:, edit n:, s:, p: id): return false
+provider.lsrk	108	1	not ms_write(edit dst:, edit n:, s:, p: name)	false	refused	8	if not ms_write(edit dst:, edit n:, s:, p: name): return false
