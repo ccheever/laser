@@ -6,7 +6,7 @@ include!("adapter/native.rs");
 fn main(){
     let table:Value=serde_json::from_slice(&std::fs::read(concat!(env!("RUST_TREE"),"/scene/tables/scene.json")).unwrap()).unwrap();
     let mut f=std::fs::File::create("ui.bin").unwrap();
-    for variant in 0..4 {
+    for variant in 0..6 {
         let mut t=table.clone();
         let fields=variant==2;
         if fields {env::set_var("CARGO_CFG_EXACT_CANVAS_FIELD_EVENTS","1")}
@@ -22,6 +22,15 @@ fn main(){
             t["native_commands"]=Value::Null;
             t["native_events"]=Value::Null;
             t["field_traits"]=json!({});
+        }
+        if variant>=4 {
+            t["tables"]=json!([]);
+            t["native_events"]=json!([]);
+            t["native_commands"]=json!({"a\"b\\c":7});
+            t["field_traits"]=json!({"keyboard":[["a\"q","default"]]});
+            if variant==5 {
+                t["native_commands"]=json!({"a\"b\\c":1,"tab\there":2,"line\nbreak":3,"soft\u{ad}hyphen":4,"é":5,"'\0\r\u{7f}\u{301}\u{200d}":6});
+            }
         }
         let (mut rust,mut swift)=(String::new(),String::new());
         native_build::generate(&t,&mut rust,&mut swift);

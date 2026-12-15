@@ -99,6 +99,25 @@ mod motions {
         run();
         let mut seed=765;
         let x=WireAnim{name:"a🌸".into(),duration_ms:1.,delay_ms:0.,iterations:6.,infinite:true,paused:true,direction:1,fill_mode:0,easing:WireEasing::EaseOut,stops:vec![]};
+        let stop=|offset,easing|WireStop{offset,easing,opacity:None,translate:None,scale:None,rotate:None,background:None};
+        let curve=|x1|Some(WireEasing::CubicBezier{x1,y1:0.,x2:0.5,y2:1.});
+        for stops in [vec![stop(2.,curve(2.))],vec![stop(0.8,None),stop(0.2,curve(f32::NAN))]] {
+            let bad=WireAnim{stops,..x.clone()};
+            encode_wire(std::slice::from_ref(&bad),&[]).unwrap_err();
+            encode_base64_wire(&[bad],&[]).unwrap_err();
+        }
+        let good=WireAnim{iterations:-0.,infinite:false,stops:vec![stop(-0.,None),stop(0.,None)],..x.clone()};
+        let signed=encode_wire(&[good],&[]).unwrap();
+        decode_wire(&signed).unwrap();
+        for (index,value) in [(signed.len()-2,2),(signed.len()-1,32),(signed.len()-1,31),(9,255)] {
+            let mut buf=signed.clone();
+            buf[index]=value;
+            let _=decode_wire(&buf);
+        }
+        for count in [8,9] {
+            let _=encode_wire(&[],&vec![x.clone();count]);
+            let _=decode_wire(&[69,88,75,65,1,0,count as u8]);
+        }
         let raw=encode_wire(&[],&[x]).unwrap();
         let _=decode_wire(&raw);
         for i in 0..raw.len() {
