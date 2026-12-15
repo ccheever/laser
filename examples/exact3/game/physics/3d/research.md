@@ -468,3 +468,14 @@ caught immediately. Reading the placed ordinal and probing non-mesh
 placement with an empty store reject two further edits. The other six
 are documented in shared/mutation-survivors.tsv and
 terrain/mutation-survivors.tsv. No trial timed out.
+
+## Provider refresh after the Geometry join
+
+At 549c1a092f the seven providers supply 324 K files. The refresh changed
+or added 47. The closure selects the physics-core PC_IEEE_ZERO declaration
+with pc_contact_bias and keeps its upstream value. The batch guard and
+level clearing come from the same provider. The new game/data GDReader
+carries a u64 absolute offset. The mesh and geometry decoders start with
+the provider's gd_reader, so neither exporter needs a duplicate layout.
+These changes invalidate earlier source digests wherever the selected
+reader, contact bias or batching code appears.

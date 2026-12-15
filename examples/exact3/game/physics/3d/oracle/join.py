@@ -59,6 +59,9 @@ def library(extra="",groups=("rotation",)):
     while unseen := set().union(*(calls(deps[f]) for f in used)) - used:
         used.update(unseen)
     types = [schema()]
+    if "pc_contact_bias" in used:
+        zero,=re.findall(r"(?m)^const PC_IEEE_ZERO:.*$", (core/"math.lsrk").read_text())
+        types.append(zero)
     if any(f.startswith("gd_") for f in used):
         types.append((data/"types.lsrk").read_text())
         for filename in ("text.lsrk","shape.lsrk"):
