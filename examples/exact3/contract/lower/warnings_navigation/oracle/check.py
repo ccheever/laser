@@ -46,9 +46,16 @@ def harvest():
 def literal(h):return 'b"'+''.join('\\x%02x'%b for b in bytes.fromhex(h))+'"'
 def suite(raw):
     tests=(src/'tests.lsrk').read_text()
-    for i,line in enumerate(raw.splitlines()):
-        op,w,t,r,d=line.split('\t')
-        tests+=f'\npub fn test_cl_wn_{i}() -> bool:\n  facets fuel\n  return cl_wn_case(op:{op}, raw:{literal(w)}, t:{literal(t)}, rows:{literal(r)}, data:{literal(d)})\n'
+    import struct
+    groups=[]
+    for line in raw.splitlines():
+        op,*args=line.split('\t')
+        args=list(map(bytes.fromhex,args))
+        entry=struct.pack('<IIIII',int(op),*map(len,args))+b''.join(args)
+        if not groups or len(groups[-1])+len(entry)>24000:groups.append(bytearray())
+        groups[-1].extend(entry)
+    for i,g in enumerate(groups):
+        tests+=f'\npub fn test_cl_wn_{i}() -> bool:\n  facets fuel\n  return cl_wn_batch({literal(g.hex())})\n'
     return tests
 
 mode=sys.argv[1] if len(sys.argv)>1 else ''
@@ -58,18 +65,23 @@ Path('nav.lsrk').write_text(source)
 build=[laser,'build','nav.lsrk','--release','--lean','--static-lib','libnav.a','--emit-abi','abi']
 if mode=='build':
     print(run('native',*build));sys.exit()
-if mode not in ('replay','k'):
+if mode not in ('replay','k','wasm','probe'):
     raw=harvest()
     if mode=='record':
         Path('vectors.tsv').write_text(raw);sys.exit()
     assert raw==(src/'vectors.tsv').read_text(),'Rust answers changed'
 else:raw=(src/'vectors.tsv').read_text()
+if mode=='probe':
+    import probe
+    run('mutated',laser,'build','nav.lsrk','--dev','--lean','--emit-abi','abi','--static-lib','libnav.a')
+    probe.replay(raw)
+    sys.exit()
 tests=suite(raw)
 Path('suite.lsrk').write_text(source+tests)
 log=run('parity',laser,'test','suite.lsrk','--pilot-fuel','200000000')
 print(log[-240:],flush=True)
 passed,total=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
-assert passed==total and total>=len(raw.splitlines())>0
+assert passed==total and total>=tests.count('pub fn test_cl_wn_')>0
 if mode=='replay':sys.exit()
 native=run('native',*build)
 approved,sites=map(int,re.search(r'LEAN (\d+)/(\d+)',native).groups())
