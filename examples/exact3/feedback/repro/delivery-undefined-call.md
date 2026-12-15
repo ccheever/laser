@@ -1,6 +1,6 @@
 # A missing function silently leaves a zero array
 
-On Laser 335a4d45, Linux x86-64, copy delivery-undefined-call.lsrk into
+On Linux x86-64 with Laser 335a4d45 or 3214567e, copy delivery-undefined-call.lsrk into
 a temporary directory as probe.lsrk and run the following there.
 
 ```sh

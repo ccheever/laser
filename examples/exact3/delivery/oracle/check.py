@@ -103,6 +103,16 @@ def suite_tests(name,vectors):
     return tests
 
 
+def test_report(src,mutant=False):
+    report=json.loads(run(laser,"test",src,"--json",mutant=mutant))
+    assert report["test_report_version"]==2 and report["entry_errors"]==0,report
+    item,=report["entries"]
+    assert item["status"]=="complete" and Path(item["path"]).resolve()==src.resolve(),item
+    assert item["tests"] and all(t["status"] in ("passed","failed") for t in item["tests"])
+    assert report["ok"] == (not mutant) and bool(report["failed"])==mutant
+    return report
+
+
 def check(name, sources):
     global commands
     report = {"rung1": {"commands": []}, "rung2": {"commands": [], "rejected": []}}
@@ -129,7 +139,7 @@ def check(name, sources):
     checks = vectors.splitlines()
     tests = suite_tests(name,vectors)
     suite = source(name+"_suite",raw+tests)
-    verdict = json.loads(run(laser, "test", suite, "--json"))
+    verdict = test_report(suite)
     assert verdict["ok"] and verdict["passed"] == tests.count("pub fn test_del_") + {"trust":2,"transfer":1}.get(name,0) and checks
     assert set(verdict["arms"]) == {"native-o3","native-asan-ubsan","pilot"}
     diff.update(vectors=len(checks),tests=verdict["passed"], arms=verdict["arms"],
@@ -140,7 +150,7 @@ def check(name, sources):
             continue
         assert old in raw or (name=="trust" and old in tests), old
         mutated = source(name+"_mutant",(raw+tests).replace(old,new,1))
-        answer = json.loads(run(laser, "test", mutated, "--json", mutant=True))
+        answer = test_report(mutated,mutant=True)
         assert answer["failed"]
         diff["rejected"].append([old,new,answer["failed"]])
     assert diff["rejected"]
@@ -177,7 +187,7 @@ if entry[:1] in (["replay"],["sample"],["k"]):
                 assert count==suite_tests(name,vectors).count("pub fn test_del_") and count>0
                 print(name,count)
                 continue
-            result=json.loads(run(laser,"test",src,"--json"))
+            result=test_report(src)
             assert result["ok"] and result["passed"]>=len(vectors.splitlines())>0
             print(name,result["passed"])
     sys.exit(0)

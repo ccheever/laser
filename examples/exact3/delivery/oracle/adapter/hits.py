@@ -91,6 +91,9 @@ def compare(work,rust,baseline,result):
             raise MissingCall(sorted(required-observed))
     actual_calls={symbol for name in tests for symbol in hits.get(name,())}
     enforce(actual_calls)
+    # Include newly linked entries on their first run, before refreshing
+    # cases.tsv. Keep the prior inventory as an independent minimum.
+    required.update(symbol for name in delivery & tests.keys() for symbol in hits.get(name,()))
     # Negative controls for bypassing one observed entry while all Rust
     # answers continue to match stock. The other entries must not mask it.
     rejected=[]
