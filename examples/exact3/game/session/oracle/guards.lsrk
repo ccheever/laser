@@ -138,3 +138,14 @@ pub fn test_gs_key_guard() -> bool:
 	if gs_key_message(action: 0, edit dst: full.as_mut_slice())!=0: return false
 	if gs_key_request(op: 4, made: true, recording: true)!=264: return false
 	return gs_key_request(op: 99, made: true, recording: false)==8
+
+pub fn test_gs_rebuild_terminal() -> bool:
+	var state=gs_rebuild_start(held: 1, generation: 2, views: 0, native: false, early: false, forget: false, arriving: false, shelved: false, leave_open: false)
+	if state.effect!=2 or state.driver!=2 or state.count!=0 or state.at!=0: return false
+	if state.forget!=0 or state.gate!=0: return false
+	if gs_rebuild_done(edit state:, refused: true)!=9: return false
+	if gs_rebuild_done(edit state:, refused: false)!=9: return false
+	state.effect=8
+	if gs_rebuild_done(edit state:, refused: false)!=8: return false
+	state.effect=0
+	return gs_rebuild_done(edit state:, refused: false)==0

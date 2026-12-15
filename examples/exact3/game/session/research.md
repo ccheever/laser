@@ -381,3 +381,14 @@ all four methods on a recording renderer and without a renderer, checks
 the payload passed through and captures messages including the panic.
 The first mutation sample found that a tiny destination made a spurious
 message invisible. Retest absent and invalid tags with ample room.
+
+## Rebuilding a device
+
+The page method and its native companion share one K transition record.
+A stale generation emits no renderer request. A native refusal skips all
+normal publication. The early-commit fault is observable even on failure.
+The original Rust transaction drives a renderer and view fixture in 60
+cases with zero, one or three views. The K replay checks request tags,
+generation arguments, target indices, clearing, invalidation, the optional
+forget request and arrival gate. The wider Session still owns its call
+boundary, renderer and seats.

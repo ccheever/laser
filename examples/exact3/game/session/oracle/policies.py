@@ -34,6 +34,10 @@ def harvest(src,w):
     lib=file('lib')
     code+='fn rebuild(s:&mut World,generation:u32)->Result<bool,u32>{'+span(lib,'if generation <= s.generation','            rebuild(s.renderer')+'Ok(s.pending.is_empty())}\n'
     code+='fn reopen(s:&mut World){'+span(lib,'s.arriving |= s.arrive.is_some()', '            Ok(())')+'}\n'
+    # Identical page and transaction bodies. Adapt the fixture's type names
+    # and widen the native refusal into its public String result.
+    driver=body(file('hosted/native'),'    pub fn rebuild_for(').replace('crate::Renderer','Renderer').replace('generation, rebuild)?','generation, rebuild).map_err(|e|e.to_string())?')
+    (w/'rebuild.rs').write_text('impl World {\n'+body(lib,'    pub(crate) fn rebuild_inner(')+body(file('hosted'),'    pub fn rebuild(')+driver+'}\n')
     pubs=file('publications')
     code+='impl History{\n'+body(pubs,'    fn history(')+'}\n'
     code+='fn changed(reset:bool,held:Value,value:Value)->bool{!('+span(pubs,'!reset && held.born()', ' {')+')}\n'
@@ -63,6 +67,37 @@ def replay(op,args):
 	return dst.as_slice().eq_at(0, b"{encoded}")
 '''
         return op,test
+    if op=='rebuild_trace':
+        n,count,native,fail,early,forget,arriving,shelved,leave,refusal,final,cleared,gate,*trace=args
+        code=f'''	var state=gs_rebuild_start(held: 17, generation: {n}, views: {count}, native: {native}, early: {early}, forget: {forget}, arriving: {arriving}, shelved: {shelved}, leave_open: {leave})
+	var generation: u32=17
+	var pending=true
+	var opened={arriving}
+'''
+        def check(tag):
+            return f'\tif state.effect!={tag}: return false\n'
+        def finish(failed='false'):
+            return f'\tif gs_rebuild_done(edit state:, refused: {failed})!=state.effect: return false\n'
+        def publish(tag):
+            return check(tag)+'\tgeneration=state.generation\n\tpending=false\n'+finish()
+        if not trace:
+            code+=check(0)
+        else:
+            if early=='true':code+=publish(1)
+            driver,g,*trace=trace
+            code+=check(driver)+f'\tif state.generation!={g}: return false\n'+finish(fail)
+            if refusal=='true':
+                code+=check(9)
+                assert not trace
+            else:
+                code+=publish(4)
+                while trace:
+                    tag=trace.pop(0)
+                    code+=check(tag)
+                    if tag=='6':code+=f'\tif state.at!={trace.pop(0)}: return false\n'
+                    code+=finish()
+                code+=check(8)+'\topened=state.gate!=0\n'
+        return op,code+f'\treturn generation=={final} and pending!={cleared} and opened=={gate}\n'
     if op=='check':
         name,v,*args=args
         src='\n'.join(P(f).read_text() for f in P('join').read_text().split() if 'vendor/' not in f)

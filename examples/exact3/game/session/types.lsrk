@@ -51,3 +51,12 @@ record GsLevel:
 	elapsed: u64
 	position: u32
 	phase: u32
+
+record GsRebuild:
+	generation: u32
+	effect: u32
+	driver: u32
+	at: u32
+	count: u32
+	forget: u32
+	gate: u32

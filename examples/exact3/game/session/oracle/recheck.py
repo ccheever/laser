@@ -11,7 +11,7 @@ modules = {
     'held': ('held', 'hold|take', 'sparse'),
     'settings': ('vendor/game/core/vendor/game/data/text settings', 'settings|volume|restore|no_capacity', 'restore'),
     'keys': ('keys seed', 'keys|key_request', 'disabled_faults|key_guard'),
-    'hosted': ('hosted', 'supported|rebuild|reopen', 'rebuild'),
+    'hosted': ('hosted', 'supported|rebuild|rebuild_trace|reopen', 'rebuild'),
 }
 order, match, guards = modules[name]
 if name=='held':

@@ -128,9 +128,28 @@ assert path.read_text().count(test)==2
 path.write_text(path.read_text().replace(test,'if crate::ffi::gs_open(a.written,a.written && renderer.writing(),copied).unwrap()'))
 replace('arrive.rs','[a.bound, BOUND][usize::from(ignored)]','crate::ffi::gs_bound(a.bound,ignored).unwrap()')
 replace('hosted/native.rs','Format::Rgba8Unorm | Format::Bgra8Unorm => Ok(())','f if crate::ffi::gs_supported(f as u32).unwrap() => Ok(())')
-replace('lib.rs','if generation <= s.generation {','let action=ffi::gs_rebuild(s.generation,generation,s.seeded(Seed::RebuildCommitsFirst)).unwrap(); if action==0 {')
-replace('lib.rs','if s.seeded(Seed::RebuildCommitsFirst) {','if action==2 {')
-replace('lib.rs','s.arriving |= s.arrive.is_some() && !s.seeded(Seed::RebuildLeavesGateOpen);','s.arriving=ffi::gs_reopen(s.arriving,s.arrive.is_some(),s.seeded(Seed::RebuildLeavesGateOpen)).unwrap();')
+section('lib.rs','    pub(crate) fn rebuild_inner(', '    /// The world, to read;',Path('oracle/adapter/rebuild.rs').read_text())
+section('hosted/native.rs','        let rebuild = |renderer:', '    /// The world', '''        Ok(self.rebuild_inner(generation,Some(format))?)
+    }
+
+''')
+with (src/'hosted/native.rs').open('a') as file:
+    file.write('''
+pub(crate) fn rebuild_for(renderer:&mut crate::Renderer,generation:u32,format:Format)->Result<(),Refusal>{
+    renderer.rebuild_for(generation, format).map_err(rebuild_refused)
+}
+''')
+(src/'hosted.rs').write_text('''
+#[cfg(not(target_arch="wasm32"))]
+mod native;
+#[cfg(not(target_arch="wasm32"))]
+pub(crate) use native::rebuild_for;
+impl<V: crate::ViewStorage> crate::Session<V> {
+    pub fn rebuild(&mut self,generation:u32)->Result<(),crate::Refusal>{
+        self.rebuild_inner(generation,None)
+    }
+}
+''')
 shutil.copyfile('oracle/adapter/keys.rs',src/'keys.rs')
 replace('publications.rs','if !reset && held.born() == value.born() && held.bytes() == value.bytes() {',
     'if !crate::ffi::gs_changed(reset,held.born(),value.born(),held.bytes(),value.bytes()).unwrap() {')

@@ -169,6 +169,7 @@ fn hex(b: &[u8]) -> String {
 }
 pub fn record(w: &mut impl Write) {
     key_rows(w);
+    rebuild_trace::record(w);
     for (hz, cap) in [(0, 0), (0, 2), (1, 0), (1, 1), (u32::MAX, u64::MAX)] {
         let valid = std::panic::catch_unwind(|| exact_game_session::Clock::live(hz, cap)).is_ok();
         writeln!(w, "check clock_can_live {valid} {hz} {cap}").unwrap();
@@ -446,5 +447,123 @@ pub fn record(w: &mut impl Write) {
             .unwrap();
         }
         writeln!(w).unwrap();
+    }
+}
+mod rebuild_trace {
+    use super::{refusal, Format, Refusal, Seed};
+    use std::{cell::RefCell, io::Write, rc::Rc};
+    type Trace = Rc<RefCell<Vec<u32>>>;
+    struct Renderer(Trace, bool);
+    impl Renderer {
+        fn rebuild(&mut self, g: u32) {
+            self.0.borrow_mut().extend([2, g]);
+        }
+        fn rebuild_for(&mut self, g: u32, f: Format) -> Result<(), String> {
+            assert_eq!(f, Format::Bgra8Unorm);
+            self.0.borrow_mut().extend([3, g]);
+            if self.1 {
+                Err(String::new())
+            } else {
+                Ok(())
+            }
+        }
+    }
+    fn rebuild_refused(_: String) -> Refusal {
+        3
+    }
+    fn supported(_: Format) -> Result<(), String> {
+        Ok(())
+    }
+    struct Target {
+        index: u32,
+    }
+    struct Seat {
+        target: Target,
+    }
+    struct World {
+        generation: u32,
+        pending: Vec<u8>,
+        arriving: bool,
+        arrive: Option<()>,
+        renderer: Option<Renderer>,
+        seats: Vec<Seat>,
+        seed: Option<Seed>,
+        trace: Trace,
+    }
+    mod devices {
+        pub(super) fn forget(s: &mut super::World) {
+            s.trace.borrow_mut().push(7);
+        }
+    }
+    macro_rules! call {
+        ($w:expr, |$s:ident| $b:block) => {{
+            let $s = $w;
+            $b
+        }};
+    }
+    impl World {
+        fn healthy(&self) -> Result<(), String> {
+            Ok(())
+        }
+        fn ready(&self) -> Result<(), Refusal> {
+            Ok(())
+        }
+        fn seeded(&self, seed: Seed) -> bool {
+            self.seed == Some(seed)
+        }
+        fn invalidate_view_work(&mut self) {
+            self.trace.borrow_mut().push(5);
+        }
+        fn make_target(&mut self, i: usize, id: u32) {
+            assert_eq!(id, 91 + i as u32);
+            self.trace.borrow_mut().extend([6, i as u32]);
+        }
+    }
+    include!("rebuild.rs");
+    pub fn record(w: &mut impl Write) {
+        for &(n, views, arriving, shelved) in &[
+            (16, 1, false, false),
+            (17, 1, true, false),
+            (18, 0, false, false),
+            (19, 1, true, true),
+            (u32::MAX, 3, false, true),
+        ] {
+            for seed in [
+                None,
+                Some(Seed::RebuildCommitsFirst),
+                Some(Seed::RebuildForgetsHeld),
+                Some(Seed::RebuildLeavesGateOpen),
+            ] {
+                for (native, fail) in [(false, false), (true, false), (true, true)] {
+                    let trace = Trace::default();
+                    let mut s = World {
+                        generation: 17,
+                        pending: vec![1],
+                        arriving,
+                        arrive: shelved.then_some(()),
+                        renderer: Some(Renderer(trace.clone(), fail)),
+                        seats: (0..views)
+                            .map(|i| Seat {
+                                target: Target { index: 91 + i },
+                            })
+                            .collect(),
+                        seed,
+                        trace,
+                    };
+                    let refused = if native {
+                        s.rebuild_for(n, Format::Bgra8Unorm).is_err()
+                    } else {
+                        s.rebuild(n).is_err()
+                    };
+                    write!(w,"rebuild_trace {n} {views} {native} {fail} {} {} {arriving} {shelved} {} {refused} {} {} {}",
+                        s.seeded(Seed::RebuildCommitsFirst),s.seeded(Seed::RebuildForgetsHeld),s.seeded(Seed::RebuildLeavesGateOpen),
+                        s.generation,s.pending.is_empty(),s.arriving).unwrap();
+                    for event in s.trace.borrow().iter() {
+                        write!(w, " {event}").unwrap();
+                    }
+                    writeln!(w).unwrap();
+                }
+            }
+        }
     }
 }

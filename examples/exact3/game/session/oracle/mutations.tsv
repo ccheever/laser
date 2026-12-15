@@ -124,3 +124,6 @@ restore-atomic	if failed: return 4	if failed: return 3
 commit-keys	if made: return keep+4	if made: return keep+3
 keys-origin	if made: return keep+1	if made: return keep+4
 record-state	record: true): return 258	record: true): return 2
+rebuild-failure	if refused: state.effect=9	if refused: state.effect=4
+rebuild-target	if state.at<state.count: state.effect=6	if state.at<=state.count: state.effect=6
+page-driver	var driver: u32=2	var driver: u32=3

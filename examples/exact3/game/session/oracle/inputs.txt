@@ -441,6 +441,66 @@ key_request 0 true true 257 x
 key_request 1 true true 261 x7368616465722073656c656374696f6e7320617265207265636f726465642066726f6d206265666f7265206d616b653b206669783a2061736b20666f72207468656d206265666f72652074686520776f726c64206973206d616465
 key_request 2 true true 259 x
 key_request 3 true true 260 x
+rebuild_trace 16 1 false false false false false false false true 17 false false
+rebuild_trace 16 1 true false false false false false false true 17 false false
+rebuild_trace 16 1 true true false false false false false true 17 false false
+rebuild_trace 16 1 false false true false false false false true 17 false false
+rebuild_trace 16 1 true false true false false false false true 17 false false
+rebuild_trace 16 1 true true true false false false false true 17 false false
+rebuild_trace 16 1 false false false true false false false true 17 false false
+rebuild_trace 16 1 true false false true false false false true 17 false false
+rebuild_trace 16 1 true true false true false false false true 17 false false
+rebuild_trace 16 1 false false false false false false true true 17 false false
+rebuild_trace 16 1 true false false false false false true true 17 false false
+rebuild_trace 16 1 true true false false false false true true 17 false false
+rebuild_trace 17 1 false false false false true false false true 17 false true
+rebuild_trace 17 1 true false false false true false false true 17 false true
+rebuild_trace 17 1 true true false false true false false true 17 false true
+rebuild_trace 17 1 false false true false true false false true 17 false true
+rebuild_trace 17 1 true false true false true false false true 17 false true
+rebuild_trace 17 1 true true true false true false false true 17 false true
+rebuild_trace 17 1 false false false true true false false true 17 false true
+rebuild_trace 17 1 true false false true true false false true 17 false true
+rebuild_trace 17 1 true true false true true false false true 17 false true
+rebuild_trace 17 1 false false false false true false true true 17 false true
+rebuild_trace 17 1 true false false false true false true true 17 false true
+rebuild_trace 17 1 true true false false true false true true 17 false true
+rebuild_trace 18 0 false false false false false false false false 18 true false 2 18 5
+rebuild_trace 18 0 true false false false false false false false 18 true false 3 18 5
+rebuild_trace 18 0 true true false false false false false true 17 false false 3 18
+rebuild_trace 18 0 false false true false false false false false 18 true false 2 18 5
+rebuild_trace 18 0 true false true false false false false false 18 true false 3 18 5
+rebuild_trace 18 0 true true true false false false false true 18 true false 3 18
+rebuild_trace 18 0 false false false true false false false false 18 true false 2 18 5 7
+rebuild_trace 18 0 true false false true false false false false 18 true false 3 18 5 7
+rebuild_trace 18 0 true true false true false false false true 17 false false 3 18
+rebuild_trace 18 0 false false false false false false true false 18 true false 2 18 5
+rebuild_trace 18 0 true false false false false false true false 18 true false 3 18 5
+rebuild_trace 18 0 true true false false false false true true 17 false false 3 18
+rebuild_trace 19 1 false false false false true true false false 19 true true 2 19 5 6 0
+rebuild_trace 19 1 true false false false true true false false 19 true true 3 19 5 6 0
+rebuild_trace 19 1 true true false false true true false true 17 false true 3 19
+rebuild_trace 19 1 false false true false true true false false 19 true true 2 19 5 6 0
+rebuild_trace 19 1 true false true false true true false false 19 true true 3 19 5 6 0
+rebuild_trace 19 1 true true true false true true false true 19 true true 3 19
+rebuild_trace 19 1 false false false true true true false false 19 true true 2 19 5 6 0 7
+rebuild_trace 19 1 true false false true true true false false 19 true true 3 19 5 6 0 7
+rebuild_trace 19 1 true true false true true true false true 17 false true 3 19
+rebuild_trace 19 1 false false false false true true true false 19 true true 2 19 5 6 0
+rebuild_trace 19 1 true false false false true true true false 19 true true 3 19 5 6 0
+rebuild_trace 19 1 true true false false true true true true 17 false true 3 19
+rebuild_trace 4294967295 3 false false false false false true false false 4294967295 true true 2 4294967295 5 6 0 6 1 6 2
+rebuild_trace 4294967295 3 true false false false false true false false 4294967295 true true 3 4294967295 5 6 0 6 1 6 2
+rebuild_trace 4294967295 3 true true false false false true false true 17 false false 3 4294967295
+rebuild_trace 4294967295 3 false false true false false true false false 4294967295 true true 2 4294967295 5 6 0 6 1 6 2
+rebuild_trace 4294967295 3 true false true false false true false false 4294967295 true true 3 4294967295 5 6 0 6 1 6 2
+rebuild_trace 4294967295 3 true true true false false true false true 4294967295 true false 3 4294967295
+rebuild_trace 4294967295 3 false false false true false true false false 4294967295 true true 2 4294967295 5 6 0 6 1 6 2 7
+rebuild_trace 4294967295 3 true false false true false true false false 4294967295 true true 3 4294967295 5 6 0 6 1 6 2 7
+rebuild_trace 4294967295 3 true true false true false true false true 17 false false 3 4294967295
+rebuild_trace 4294967295 3 false false false false false true true false 4294967295 true false 2 4294967295 5 6 0 6 1 6 2
+rebuild_trace 4294967295 3 true false false false false true true false 4294967295 true false 3 4294967295 5 6 0 6 1 6 2
+rebuild_trace 4294967295 3 true true false false false true true true 17 false false 3 4294967295
 check clock_can_live false 0 0
 check clock_can_live false 0 2
 check clock_can_live false 1 0
