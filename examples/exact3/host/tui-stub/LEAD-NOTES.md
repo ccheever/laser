@@ -190,6 +190,7 @@ not free the rest of a source file.
 | SettledReply | settled_reply.lsrk | tui_settled_reply | worker.rs |
 | SourceSets | source_sets.lsrk | tui_source_sets | worker.rs |
 | StagingInvalidations | staging_invalidations.lsrk | tui_staging_invalidations | worker.rs |
+| WorkerCmd | worker_cmd.lsrk | tui_worker_cmd | worker.rs |
 
 ### driver
 

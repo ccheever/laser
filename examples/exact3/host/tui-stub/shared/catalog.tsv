@@ -37,3 +37,4 @@ PromiseHook	promise_hook	TuiPromiseHookRow
 SettledReply	settled_reply	TuiSettledReplyRow
 SourceSets	source_sets	TuiSourceSetsRow
 StagingInvalidations	staging_invalidations	TuiStagingInvalidationsRow
+WorkerCmd	worker_cmd	TuiWorkerCmdRow
