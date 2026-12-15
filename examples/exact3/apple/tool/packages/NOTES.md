@@ -22,3 +22,13 @@ takes provider count, legacy source count and legacy-root presence. A
 present legacy root with no source still rules out reuse. In the host job
 call at_packages_interfaces on the public staging directory before
 at_host_object. Its single file slot is local to the copy operation.
+
+On merge 8e25cd1c66 the lead's combined.build with all 12 landed
+groups failed on 328 sources. See joined-failure.json for all diagnostics.
+Deduplicate PLAN_RUNNER_OWNED_SOURCES and its four plan helpers
+between vendor/plan/semantics/sources.lsrk and the selected bytecode
+declarations. Reconcile catalogue_inputs/vendor/base/toml/reader.lsrk
+and world/vendor/toml/reader.lsrk. They redeclare bt_Cursor and the
+base_toml writers. The diagnostics include a bt_first_error arity
+mismatch. Neither reader is a packages dependency. No shared edits
+in this lane.

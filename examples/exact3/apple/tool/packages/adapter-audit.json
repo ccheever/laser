@@ -29,7 +29,10 @@
     "at_packages_embed",
     "at_host_object",
     "at_packages_sdk_directory",
+    "at_packages_driver",
+    "at_packages_cached",
     "at_discover_swift_sources",
-    "at_packages_entries"
+    "at_packages_entries",
+    "at_packages_interfaces"
   ]
 }
