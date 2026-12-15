@@ -1,0 +1,174 @@
+// Exercise the same name sets through the three namespaces. The Rust
+// side uses the pin's is_key, fnv1a, HashMap and stable tuple ordering.
+use crate::{k, parse, random, Seed, Seeds};
+use exact_game_core::data::fnv1a;
+use std::collections::{HashMap, HashSet};
+
+pub fn run(save: bool) {
+    let mut seed = 0xf001u64;
+    let corpus = [
+        "",
+        "x",
+        "a",
+        "abc",
+        "α",
+        "a.b",
+        "32",
+        "z",
+        "_",
+        "0z",
+        ".",
+        "x/",
+        "x/y",
+        "k123e9a837ed6c9ad",
+        "k20f3c45db681bbef",
+        "a.b.c.d.e.f.g.h.i.j.k.l.m.n.o.p",
+        "a.b.c.d.e.f.g.h.i.j.k.l.m.n.o.p.q",
+        "foo::X",
+        "ab",
+        "a\0",
+        "9",
+        "1.2",
+    ];
+    let mut count = 0;
+    for round in 0..if save { 144 } else { 1_000_000 } {
+        let flags = round % 8;
+        let mode = round % 3;
+        let size = if save { 10 } else { random(&mut seed) % 13 };
+        let mut names: Vec<_> = (0..size)
+            .map(|_| corpus[random(&mut seed) % corpus.len()])
+            .collect();
+        if round < 24 {
+            names = vec![
+                corpus[13], corpus[14], corpus[14], corpus[13], "x", "x", ".", ".", corpus[15],
+                corpus[16],
+            ];
+        }
+        let query = if names.is_empty() || round % 2 == 0 {
+            corpus[random(&mut seed) % corpus.len()]
+        } else {
+            names[random(&mut seed) % names.len()]
+        };
+        let mut bytes = Vec::new();
+        let mut rows = Vec::new();
+        let words = [0, 0, 1, 2, u64::MAX, 1 << 32];
+        for &s in &names {
+            let at = bytes.len() as u32;
+            bytes.extend_from_slice(s.as_bytes());
+            rows.push(k::StKey {
+                at,
+                past: bytes.len() as u32,
+                major: words[random(&mut seed) % 6],
+                minor: words[random(&mut seed) % 6],
+            });
+        }
+        let n = rows.len();
+        let mut perm: Vec<u32> = (0..n as u32).collect();
+        perm.sort_by_key(|&i| {
+            let j = i as usize;
+            (names[j], rows[j].major, rows[j].minor)
+        });
+        let lo = perm.partition_point(|&i| names[i as usize] < query) as u32;
+        let hi = perm.partition_point(|&i| names[i as usize] <= query) as u32;
+        let mut order = vec![u32::MAX; n];
+        assert!(k::st_order(&bytes, &rows, &mut order).unwrap());
+        assert_eq!(order, perm, "{round} {names:?}");
+        let mut pair = [0; 2];
+        assert!(k::st_range(&bytes, &rows, &order, query.as_bytes(), &mut pair).unwrap());
+        assert_eq!(pair, [lo, hi], "{round} {names:?} {query}");
+        let seeds = Seeds((flags & 4 != 0).then_some(Seed::SegmentsUnbounded));
+        let mut keys = HashSet::new();
+        let mut ids = HashMap::<u64, usize>::new();
+        let mut answer = vec![];
+        let mut probes = 0i64;
+        for (i, &s) in names.iter().enumerate() {
+            let id = fnv1a(s.as_bytes());
+            let other = ids.get(&id).copied();
+            let code = match mode {
+                0 => {
+                    probes += 2;
+                    if keys.contains(s) {
+                        1 << 32
+                    } else if let Some(first) = other.filter(|_| flags & 2 == 0) {
+                        (3 << 32) | first as u64
+                    } else {
+                        keys.insert(s);
+                        ids.insert(id, i);
+                        0
+                    }
+                }
+                1 => {
+                    let taken = if flags & 1 != 0 {
+                        probes += i as i64;
+                        names[..i].contains(&s)
+                    } else {
+                        probes += 1;
+                        keys.contains(s)
+                    };
+                    if taken {
+                        1 << 32
+                    } else if !parse::is_key(s, seeds) {
+                        2 << 32
+                    } else {
+                        probes += 2;
+                        keys.insert(s);
+                        if let Some(first) = other.filter(|_| flags & 2 == 0) {
+                            (3 << 32) | first as u64
+                        } else {
+                            ids.insert(id, i);
+                            0
+                        }
+                    }
+                }
+                _ => {
+                    probes += 1;
+                    match other {
+                        Some(first) if names[first] != s => (3 << 32) | first as u64,
+                        Some(_) => 0,
+                        None => {
+                            ids.insert(id, i);
+                            0
+                        }
+                    }
+                }
+            };
+            answer.push(code);
+        }
+        let mut decisions = vec![u64::MAX; n];
+        let got = k::st_scene_keys(&bytes, &rows, mode, flags, &mut decisions).unwrap();
+        assert_eq!(
+            (got, &decisions),
+            (probes, &answer),
+            "{round} {names:?} flags={flags} mode={mode}"
+        );
+        if save {
+            let mut record = vec![
+                mode as u8,
+                flags as u8,
+                n as u8,
+                query.len() as u8,
+                lo as u8,
+                hi as u8,
+            ];
+            record.extend((bytes.len() as u32).to_le_bytes());
+            record.extend(probes.to_le_bytes());
+            record.extend(query.as_bytes());
+            record.extend(bytes);
+            for (i, r) in rows.iter().enumerate() {
+                record.extend(r.past.to_le_bytes());
+                record.extend(r.major.to_le_bytes());
+                record.extend(r.minor.to_le_bytes());
+                record.extend(perm[i].to_le_bytes());
+                record.extend(answer[i].to_le_bytes());
+            }
+            for b in record {
+                print!("{b:02x}")
+            }
+            println!();
+        }
+        count += 1;
+    }
+    if !save {
+        println!("{count}")
+    }
+}

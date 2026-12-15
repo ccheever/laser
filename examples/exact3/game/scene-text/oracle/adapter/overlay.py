@@ -62,6 +62,23 @@ def integrate(here, out, root, run, env, timings=False):
     replace('bake','    let mut emits = vec![None;', '    let mut parts = Vec::new();')
     replace('bake','/// Whether each checked part makes an entity', "impl<'a> Baker<'a>",'empty')
     replace('bake','        let mut hash = exact_game_core::data::Hasher::new();',None,'digest')
+    shutil.copyfile(adapter/'index.rs',src/'index.rs')
+    with lib.open('a') as f: f.write('\nmod index;\n')
+    replace('scene','    let mut order: Vec<usize>', '    let bytes = files.iter()', 'scene_files')
+    replace('scene','        let mut ids: HashMap<u64, usize>', '        let mut declared', 'scene_declare')
+    replace('scene','            self.probe(2);', '            if let Some(fault) = refused', 'scene_declared')
+    replace('scene','        let mut keys: HashSet<&str>', '            let mut ctx = Ctx::new(self.desc, Err("a table', 'scene_rows')
+    replace('scene','    /// Whether a row\'s key', '    /// Refuses each include', 'empty')
+    replace('scene','        let mut seen: HashMap<u64, usize>', '        self.infos[i].paths = paths;', 'scene_ids')
+    scene=src/'scene.rs'
+    body=scene.read_text().replace('names: HashMap<String, usize>,','names: crate::index::Index,').replace('names: HashMap::new(),','names: crate::index::Index::default(),')
+    body=body.replace('ids.insert(id, index);','accepted[ordinal] = index;').replace('self.names.insert(name.clone(), index);','self.names.push(name, 0, 0);')
+    body=body.replace('        declared\n', '        self.names.build();\n        declared\n')
+    body=body.replace('self.names.get(&u.name.text).copied()', 'self.names.find(&u.name.text).first().map(|&i| i as usize)')
+    for name in ('assets','diagnostics'):
+        body=body.replace(name+'.sort_by(|a, b| (&a.file, a.pos).cmp(&(&b.file, b.pos)));',
+                          name+' = crate::index::ordered('+name+', |v| (&v.file, v.pos.line as u64, v.pos.col as u64));')
+    scene.write_text(body.replace('use std::collections::{HashMap, HashSet};','use std::collections::HashMap;'))
     replace('scene','        let n = self.infos.len();','        for (i, u, chain) in found','cycles')
     replace('scene','            let (mut depth, mut made', '                    let message = format!(', 'expand')
     replace('scene','                    refused = true;', '                let message = format!(', 'charge')

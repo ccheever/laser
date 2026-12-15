@@ -5,6 +5,7 @@ vendor/base/text.lsrk
 vendor/base/radix.lsrk
 lex.lsrk
 near.lsrk
+index.lsrk
 value.lsrk
 desc.lsrk
 bake.lsrk

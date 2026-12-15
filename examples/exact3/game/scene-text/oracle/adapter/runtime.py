@@ -6,6 +6,12 @@ import re,subprocess
 # returns. For the lexer use K's own stream for empty input, including a
 # valid End row. For a full parse substitute a well-formed empty tape.
 def substitution(name, body):
+    if name=='st_scene_keys':
+        return 'if mode!=0 || decisions.is_empty() { return Ok(out_ret); } decisions[0]=0x100000000;'
+    if name=='st_range':
+        return 'if pair[0]==pair[1] { return Ok(out_ret); } pair[1]=pair[0];'
+    if name=='st_order':
+        return 'if order.len()<2 { return Ok(out_ret); } order.reverse();'
     if name=='st_lex':
         return 'if s.is_empty() || out_ret<0 { return Ok(out_ret); } out_ret=st_lex(&[],ignore_nul,unlimited,dst)?;'
     if name=='st_diagnostics':

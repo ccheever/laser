@@ -5,13 +5,13 @@ by tests of the selected file, retaining that file's entire implementation.
 """
 import os, re, subprocess, sys, tempfile
 from pathlib import Path
-from join import providers
+from join import joined
 
 target=sys.argv[1].removesuffix('.lsrk')+'.lsrk'
 modules=Path('modules').read_text().split()
 assert target in modules and '/' not in target
-unit=providers()+'\n'.join(Path(f).read_text() for f in modules)
-tests='\n'.join(Path('oracle',f).read_text() for f in ('replay.lsrk','transport.lsrk'))
+unit=joined()
+tests='\n'.join(Path('oracle',f).read_text() for f in ('replay.lsrk','transport.lsrk','keychecks.lsrk'))
 pattern=r'^(?:@export_abi\n)?(?:pub )?(?:record|fn|const) (\w+).*?(?=^(?:@export_abi|(?:pub )?(?:record|fn|const) )|\Z)'
 def declarations(text):
     return {m[1]:m[0] for m in re.finditer(pattern,text,re.M|re.S)}
