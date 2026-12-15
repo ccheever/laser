@@ -79,6 +79,9 @@ for row in raw.splitlines():
     cases.extend([f'cl_svg_is_element({s})=={e}', f'cl_svg_in_svg(inside: true,parent: {s})=={i}',
                   f'cl_svg_in_svg(inside: false,parent: {s})=={o}', f'cl_svg_is_length_prop({s})=={l}'])
 import overlay,replay
+if 'explore' in sys.argv:
+    overlay.integrate(tree,work,run,explore=True)
+    sys.exit()
 fixture=Path('oracle/vectors.jsonl')
 rows=fixture.read_text().splitlines()
 if not {'portable','quick'}.intersection(sys.argv):

@@ -1,22 +1,23 @@
 # Graphics integration
 
-Use sources.txt after the shared prefix. All inputs belong to the caller's
-checked UTF-8 generation. An absent parent is an empty window for in_svg
-and a false presence bit for content. Content codes 1, 2 and 3 denote bad
-parent, missing enclosing SVG and non-element respectively.
+Use `sources.txt` in order. The shared base and num definitions precede
+the vendored color and motion modules. The root join already deduplicates
+their shared paths. `base.txt` requests table for styles' fold index.
+The standalone check selects reachable declarations in the same order.
 
 ## For the lead
 
-No layout change requested. The expression producer is absent in this checkout.
+No change to types.lsrk. `oracle/adapter/install.py` exposes `install(lower)`
+for a scratch crate's src directory. It expects `cl_ffi` bindings for
+the joined library. Install on the pinned SVG and symbol source files.
+The standalone harness separately installs the shared styles graph
+and modes 0 and 3. Skip that step when styles is already installed.
+Sharing owns the decision memo and icon use belongs to the lowering job.
+No dynamic bytecode is emitted here. Computed expressions retain their
+syntax for the next lowering stage.
 
-## For the lead (integration)
-
-Use the existing tags, transforms, assets, num and kernel schema
-declarations. The standalone builder selects reachable declarations
-from the same ordered files. No change to types.lsrk. The adapter
-installer has entry point `install(lower)`, where lower is the scratch
-crate's src directory and cl_ffi is the generated binding. Run it on
-the original graphics modules. Condition requests go to the supplied
-evaluator, which sharing owns. Mode 3 of cl_styles_fold supplies the
-same replies for a projected graph. The Rust adapter still passes the
-original closure when the sharing group is absent.
+The motion paths also reach params' folded tokens, values' edit clauses
+and foundation's renamed-token table. The aggregate can resolve them
+after concatenation. Keep those sources in the joined build. All nine
+local base files match snapshot 006. Run with a 256 KiB Wasm test stack
+for local keyframe test arrays. Production accepts that storage by loan.

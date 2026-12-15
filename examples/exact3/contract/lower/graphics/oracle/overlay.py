@@ -46,7 +46,7 @@ pub(super) fn graphics_plain(nodes:&[Node],owners:&BTreeSet<u32>)->bool{
     log=run('adapter_capture' if installed else 'capture','cargo','test','--offline','--locked','-p','contract-lower','--lib','graphics_','--','--nocapture','--test-threads=1',cwd=workspace)
     return re.findall('VECTOR ([^\n]+)',log)
 
-def integrate(tree,work,run):
+def integrate(tree,work,run,explore=False):
     from adapter.install import install
     stage_dir,lower=stage(tree,work)
     install(lower)
@@ -66,20 +66,27 @@ def integrate(tree,work,run):
     flags=f'-L dependency={work} --extern cl_ffi={ffi}'
     os.environ.update(RUSTFLAGS=flags,RUSTDOCFLAGS=flags,RUST_TEST_THREADS='2')
     results={}
-    for package in ('contract-lower','exact-core-eval','exact-explore-engine'):
+    # The two complete suites include a real consumer of formats. Also
+    # require a separate consumer that calls the graphics ABI at runtime.
+    # Keep the full explorer run available independently, including its
+    # stock census failures, with the original Cargo exit status.
+    packages=['exact-explore-engine'] if explore else ['contract-lower','exact-core-eval','exact-explore-engine']
+    for package in packages:
+        args=[] if explore or package!='exact-explore-engine' else ['--test','findings']
+        label=package+('-findings' if args else '')
         marker=work/(package+'.called')
         marker.unlink(missing_ok=True)
         os.environ['GRAPHICS_MARKER']=str(marker)
-        log=run(package,'cargo','test','--offline','--locked','--no-fail-fast','-p',package,cwd=stage_dir)
+        log=run(label,'cargo','test','--offline','--locked','--no-fail-fast','-p',package,*args,cwd=stage_dir)
         counts=re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored',log)
         passed,failed,ignored=[sum(map(int,x)) for x in zip(*counts)]
         assert passed and not failed
         if package=='contract-lower':
             tests=re.findall(r'#\[test\]\s+fn (\w+)',(lower.parent/'tests/svg_conditions.rs').read_text())
             assert len(tests)==4 and all('test '+name+' ... ok' in log for name in tests)
-        results[package]=dict(passed=passed,failed=failed,ignored=ignored,in_svg=marker.exists())
+        results[label]=dict(passed=passed,failed=failed,ignored=ignored,in_svg=marker.exists())
         if package!='exact-core-eval': assert marker.exists(),package+' did not call in_svg'
-        print(package,results[package],flush=True)
+        print(label,results[label],flush=True)
     copied=harvest(tree,work,run,(stage_dir,lower))
     expected=(here/'vectors.jsonl').read_text().splitlines()
     for i,(r,k) in enumerate(zip(expected,copied)):
