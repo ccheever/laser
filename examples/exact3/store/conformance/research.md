@@ -82,8 +82,8 @@ supplementary counts overlap. They are separate executions.
 
 The joined sources contain no dynamic eq_at needles, duplicate names,
 f32 arithmetic, i64 slices or exported arenas. The compiler checks
-unresolved calls. Record-valued helpers still need a fixed source join.
-The Wasm test build has two separate linker arguments for a 2 MiB
+unresolved calls. At this pin, record-valued helpers required a fixed source join.
+The Wasm test build used two separate linker arguments for a 2 MiB
 stack. The 112,000-byte output scratch array is confined to the replay.
 
 The kmutate sample uses seed 1 and 12 faults per implementation file.
@@ -114,3 +114,14 @@ The initial sample and the separate replay of each survivor are in
 oracle/kmutate.tsv. The replay edits one line in a fresh source copy
 and runs `./check.sh mutate`. A dash means the initial check already
 refused the edit. The recheck refused every behavior-changing survivor.
+
+## Third compiler update
+
+The shared compiler changed while the earlier checks were running.
+The replacement runs use a byte-identical scratch copy of the binary
+named by the environment so that every invocation uses the same pin.
+The update accepts more record imports and checks edits of fields and
+elements. The crate already uses local variables or writable slices.
+The existing source join preserves the original vendored files, their
+private helper names and the single ABI used by the adapter.
+The Wasm replay now uses a single linker argument for the 2 MiB stack.
