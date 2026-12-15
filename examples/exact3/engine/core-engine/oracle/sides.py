@@ -186,6 +186,18 @@ fn ce_example(src, expected: Slice[u8], status: i64) -> bool:
 """
     tests += r"""
 @export_abi
+fn test_ce_catalogue_stop() -> bool:
+	facets fuel
+	var db: FixedArray[u8,48]=fixed_new()
+	var refs: FixedArray[u32,4]=fixed_new()
+	refs[0]=17
+	refs[1]=19
+	if ce_catalogue(s:b"[]",edit dst:db.as_mut_slice().take_mut(1),edit refs:refs.as_mut_slice()): return false
+	if refs[0]!=17: return false
+	if ce_catalogue(s:b"[",edit dst:db.as_mut_slice(),edit refs:refs.as_mut_slice()): return false
+	return refs[0]==1 and refs[1]==19 and db[10]==0
+
+@export_abi
 fn test_ce_catalogue_capacity() -> bool:
 	facets fuel
 	var db: FixedArray[u8,48]=fixed_new()
@@ -227,6 +239,7 @@ fn test_ce_field_length() -> bool:
         tests += f'\n@export_abi\nfn test_ce_catalogue_{i}() -> bool:\n\tfacets fuel\n'
         tests += f'\treturn ce_example(src:{literal(s.encode())},expected:{literal((result or "").encode())},status:{code})\n'
     entry = c.replay('sides', src, tests, [
+        ('unfinished array', 'if event>=16: return false', 'if event>16: return false'),
         ('array close', 'if event==2 or event==4:', 'if event==2 or event==3:'),
         ('terminal status', 'if event==0: return count==1', 'if event==0: return count==0'),
         ('collection bytes', 'if dst.len-n<9:', 'if dst.len-n<=9:'),
