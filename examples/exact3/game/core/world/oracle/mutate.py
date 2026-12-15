@@ -205,9 +205,11 @@ if sys.argv[1:] == ['difference']:
         'short': ('if labels.len<13: return 2', 'if labels.len<13: return 1'),
         'exact': ('labels.len<13', 'labels.len<=13'),
         'orientation': ('if left==0:', 'if right==0:'),
-        'offset': ('split=6', 'split=7'),
-        'present_end': ('0..<7:', '0..<6:'),
-        'absent_end': ('0..<6:', '0..<5:'),
+        'offset': ('return 6', 'return 7'),
+        'present_end': ('0..<13:\n\t\tlabels[i]=first', '0..<12:\n\t\tlabels[i]=first'),
+        'absent_end': ('0..<13:\n\t\t\tlabels[i]=second', '0..<12:\n\t\t\tlabels[i]=second'),
+        'present': ('b"presentabsent"', 'b"presentabsett"'),
+        'absent': ('b"absentpresent"', 'b"absentpresenx"'),
     }
 if sys.argv[1:] == ['capabilities']:
     suite = 'capabilities_test'

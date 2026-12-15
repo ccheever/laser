@@ -910,3 +910,23 @@ targeted changes. In the independent load test the original save
 matched all 492 bytes, then all 27 hashes. Two earlier Lean failures
 in the nested restore loop cleared after splitting the forward
 steps from the rewind and sharing the hash comparison.
+
+[observed] The 184-source 16de8e801 build at 9d7587d8 approved
+6,311 of 11,422 sites per target, with 5,111 residual checks.
+Wasm size 751,958 bytes. A comparison by function and site kind
+with 880a95fb7 found 42 added checks and 29 removed. This spans
+both a compiler update and new code. Schema's run budget, row
+shape and next value accounted for 29 additions. Two bounds
+checks appeared in gc_resource_difference. Local indices alone
+left both. Selecting the complete pair of presence labels and
+copying at the same index removed both in standalone verification
+on native and Wasm. The Rust control, two three-arm tests and
+the Wasm replay matched 13 requests. All 12 targeted edits failed.
+
+[observed] All five additional float records imported through a
+single provider. A sibling function takes GcVec3, GcQuat, GcSize
+and GcInsets and returns GcRect. The caller imported the same
+declarations directly. Native three-arm and Wasm tests preserved
+the bit patterns for negative zero, the smallest positive f32
+subnormal and the largest finite positive f32. Both builds
+approved three of three sites. Shared declarations stayed frozen.

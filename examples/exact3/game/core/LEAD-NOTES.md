@@ -560,3 +560,20 @@ AssertionError
 This process started at 2f0700f0 and finished under 9d7587d8.
 Keep the assertion. Regenerate on a single pin. No change to
 Reads behavior or shared types is warranted by this failure.
+
+### looks
+
+The 11:38 snapshot passed 33 three-arm fixture tests. It failed
+in looks/oracle/fixtures.py line 42 on the new compiler.
+
+```text
+error: wasm32 Lean certify gate failed (876/1459 sites Lean-certified)
+fixture.gc_looks_test_cleanup (function 201), declared on K line 2514: Lean cutpoint check failed. Function not proved. See loops on K lines 2527, 2544, 2546, 2569.
+```
+
+All four test_gc_looks_cleanup_0 through _3 calls failed transitively.
+The older helper has a nested loop and computed range ends. I ran
+those four calls against the current retirement.lsrk and its current
+providers. All four passed the three arms and the Wasm Lean build
+approved 638 of 1,187 sites. Keep the current split helper and
+local bounds. Please rerun the full fixture at 9d7587d8.

@@ -92,7 +92,7 @@ diff_count = len(Path('difference/differences.txt').read_text().splitlines())
 assert diff_count == 13
 diff_edits = [line.split()[1] for line in Path('difference/mutations.log').read_text().splitlines()
               if line.startswith('rejected ')]
-assert len(set(diff_edits)) == len(diff_edits) == 10
+assert len(set(diff_edits)) == len(diff_edits) == 12
 assert '1 passed; 0 failed' in Path('drift/rust.log').read_text()
 assert '2/2 passed' in Path('drift/tests.log').read_text()
 assert 'Drift replay result 0' in Path('drift/wasm.log').read_text()
