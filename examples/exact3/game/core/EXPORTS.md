@@ -208,3 +208,24 @@ Use an independent Arena[GcRegisteredList] per registry and maintain
 count within its length. The four shapes are unit, u32, the one-field
 content-test.Args struct and bool in game tag order. List summaries
 do not carry the typed column values or resolve arbitrary user code.
+
+## Derived column callbacks
+
+Use shared/rebuild.lsrk once per registered column, in schema order.
+Keep the source pass immutable, including the frame arena owned by
+Tree. Only lend frame indices from that same pass. Caller holds the
+scratch epoch and publishes the final posed revision after success.
+
+| Name | Contract |
+|---|---|
+| GcRebuildSource | One entity, presence of Transform, parent link, computed pose and matrix, and the frame index. Supply each entity at most once. |
+| GcRebuildCell | Destination entity and value. The value is zero for Cache or membership, a frame index for a pose or matrix. |
+| GcRebuildColumn, gc_rebuild_new | Per-column body, active count and row limit. 0 saved, 1 empty, 2 zero cache, 3 membership, 4 pose, 5 matrix. |
+| gc_rebuild_run | Execute the body over n source rows. Requires n within the source and count within the destination. 1 committed, 3 invalid tag, 4 allocation refused. |
+| gc_rebuild_get | Read one cell in the live prefix. A miss leaves the result unchanged. |
+
+Zero preserves a saved column. The derived bodies clear first. After
+an allocation refusal the selected column is empty, including when
+the spare arena contains partially written cells. Retain the source
+and retry or discard the enclosing transaction. A frame index cannot
+outlive the computed pose data it names.

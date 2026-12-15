@@ -2136,3 +2136,38 @@ in shared/registration.lsrk for the active game's expected wire
 shape. Check for 4294967295 before lending its encoded bytes.
 Keep the historical shape and migrations separate. Compare the
 retained lists via gc_game_register_list and the matching schema.
+
+## Derived column callbacks
+
+### Schema
+
+For src/registry.rs replace ColumnEntry.rebuild in the supported
+closed lists with a GcRebuildColumn from shared/rebuild.lsrk.
+Construct via gc_rebuild_new. Use 0 for no callback and 1 for an
+actual empty callback. Keep the existing READS checks. In particular
+the empty list of reads in tests/edges.rs must fail before dispatch.
+
+### History
+
+For src/sim.rs keep the schema traversal inside the change guard.
+Start one scratch epoch. Call gc_rebuild_run from shared/rebuild.lsrk
+once per column with separate destination arenas. On success assign
+the final posed revision. Leave the external boundary to the caller
+on load. For tests/edges.rs reject unread::Cache during registration
+even though there is an empty-body binding.
+
+### Saves
+
+For src/save.rs borrow the detached world's source pass including
+the Tree frame indices. Run gc_rebuild_run before installation and
+use gc_rebuild_get to consume committed cells. Abort the load on
+refusal. The fallback Transform is visible to a WorldPose query and
+must not be inserted as a separate stored pose.
+
+### World
+
+For tests/dense.rs give shared/rebuild.lsrk the independently
+computed K frame pass. Keep tag 3 membership separate from tags 4
+and 5, which need a computed pose. In the adapter compare an
+inherited value or the real column. Counting all public WorldPose
+query rows would also count unparented local transforms.

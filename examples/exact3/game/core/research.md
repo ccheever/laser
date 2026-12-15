@@ -2113,3 +2113,30 @@ against that driver. The waiting list has five overlapping rows
 totaling 4,449 Rust lines.
 The two new assertions brought the standalone result to 304/453
 approved with 149 residual checks on each target.
+
+## Derived column dispatch
+
+[observed] The registration owns a stored tag. Each materializing
+body supplies a named K predicate to a private writer. Its four
+boolean inputs need labels in the signature and the call. A saved
+column has no callback and retains its prefix. A derived column
+clears before its body runs. On a failed write the prefix stays
+empty and the destination can be retried. Tree still owns frame
+calculation and must retain that storage until consumers finish.
+
+[observed] Public WorldPose queries include the Transform fallback.
+Counting these alone returns the same total after detachment. Moving
+the root to x=1 distinguishes children that really inherit a pose
+from unparented local transforms. The original scratch-boundary game
+also verifies a clean scratch epoch inside its Cache rebuild. Six
+child counts before and after detaching alternate children and
+loading the save gave 72 matching observations on each target.
+The native comparison refused the skipped call and a substituted
+answer. The 17-child case retained eight inherited poses after
+detachment and eight after load. The three tests passed on every
+native arm and Wasm at 33/55 approved, 22 residual. The automatic
+sweep rejected all 82 changes with no timeouts.
+The production build in core.43kKiTUR approved 7,044/12,739 checks
+per target with 5,695 residual checks. It exported the same 825 public
+Wasm functions in 542,358 bytes. The affected five files account for
+4,422 lines already present in the union of waiting paths.

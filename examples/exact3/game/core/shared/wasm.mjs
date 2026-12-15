@@ -125,3 +125,19 @@ if (name === 'registration') {
   }
   console.log('Wasm matched', values.length, 'Rust registration observations')
 }
+
+if (name === 'rebuild') {
+  const values = readFileSync(new URL('../oracle/base/rebuild.txt', import.meta.url), 'utf8')
+    .trim().split(/\s+/).map(BigInt)
+  assert.equal(values.length, 72)
+  for (const [i, children] of [0, 1, 2, 5, 9, 17].entries()) {
+    const view = new DataView(k.memory.buffer)
+    view.setUint32(ret + 8, ret + 16, true)
+    view.setUint32(ret + 12, 12, true)
+    new Uint8Array(k.memory.buffer, ret + 16, 12 * 8).fill(0xff)
+    assert.equal(k.laser_gc_rebuild_trace(children, ret + 8, ret), 0)
+    assert.equal(new DataView(k.memory.buffer).getUint8(ret), 1)
+    assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16, 12)], values.slice(i * 12, i * 12 + 12))
+  }
+  console.log('Wasm matched', values.length, 'Rust rebuild observations')
+}

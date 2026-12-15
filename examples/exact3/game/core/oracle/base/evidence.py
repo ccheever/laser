@@ -176,6 +176,7 @@ def shared_checks():
     verify_trace('declaration', 3, 'words', 144, 'declaration observations')
     verify_trace('calls', 3, 'words', 528, 'setup and tick observations')
     verify_trace('registration', 3, 'words', 128, 'registration observations')
+    verify_trace('rebuild', 3, 'words', 72, 'rebuild observations')
     verify_trace('arguments', 4, 'words', 192, 'argument observations')
     verify_trace('equality', 3, 'cases', 378, 'comparison and retry cases', 'compare/', 'compare')
     verify_trace('boxes', 4, 'cases', 29, 'clone and cleanup histories', 'compare/box-')
