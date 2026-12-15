@@ -90,7 +90,7 @@ pairs with the same graph as reach and emits one selection byte per
 chain. Its span and reason helpers receive ordered diagnostics with
 canonical IDs. The caller supplies both candidate and previous fold graphs.
 
-The oracle's Rust scaffolding has 1,261 lines including benchmark code.
+The oracle's Rust scaffolding has 1,304 lines including benchmark code.
 The adapter has 100 Rust and 126 Python lines. Neither is part of the
 ported line count.
 
@@ -115,7 +115,13 @@ The held array supplies the current viewport facts. The seen buffer
 needs one byte per component. Only the first provision on each path
 can satisfy the request. A writer in a different package ends that
 path. Return one for a viewport, zero otherwise and five for invalid
-input. The caller must repeat after new inject facts become available.
+input. cl_anatomy_injections repeats the lookup after each newly held inject.
+Inject triples give component, name and destination register. Use one
+register per lexical identity across the entire component graph and
+order read ordinals by component and source location. The graph scratch
+needs the original fact words plus four words per inject. Each round
+adds only new seeds. The final result is the distinct read count or
+CL_NONE. Size seen and held by components and registers respectively.
 
 ## Namespace expressions
 
@@ -203,7 +209,9 @@ from params/scale.lsrk.
 cl_anatomy_library_literal checks one string or a template leaf with
 no holes. Bindings use cl_params_table format. List exact matches
 with an empty payload and case-insensitive role names with a nonempty
-payload. Scale bases use the shared scale lookup. The caller lends
+payload. The schema supplies static roles through design/roles.lsrk
+and supplies the lengths and lengthRamps groups directly. Scale bases
+use the shared scale lookup. The caller lends
 three scratch words per nesting level, including the outer function.
 Results are 0 for accepted, 1 for a literal, 2 for a short stack and
 5 for invalid input. The caller still supplies the theme generation,

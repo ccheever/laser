@@ -16,3 +16,11 @@ adapter entry is oracle/adapter.install(lower) where lower is the
 disposable contract/lower/src directory. It expects the cl_ffi crate.
 It replaces rows_of, word, holds, control_rows, knob, reads and reach.
 The optional ANATOMY_TRACE file counts successful rows_of calls.
+
+The isolated literal checker now joins design/theme and design/roles
+with the parent vendor/kernel/style/words and the schema types, ROM,
+common and build/rows fragments. Stage each once for the combined
+build. The standalone design script's path via assets/vendor is absent
+at 549c1a092f. The parent vendor path works for the anatomy join.
+The live theme and measure names still have to share a generation with
+the expression leaves being checked.

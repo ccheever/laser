@@ -31,7 +31,7 @@ def literal(data):
 
 def replay(raw):
     tests = ''.join((here/file).read_text() for file in
-                    ['replay.lsrk','read_test.lsrk','provider_test.lsrk','written_test.lsrk','parameter_test.lsrk','ir_test.lsrk','policy_test.lsrk','location_test.lsrk','declarations_test.lsrk','literal_test.lsrk'])
+                    ['replay.lsrk','read_test.lsrk','provider_test.lsrk','written_test.lsrk','parameter_test.lsrk','ir_test.lsrk','policy_test.lsrk','location_test.lsrk','declarations_test.lsrk','literal_test.lsrk','rounds_test.lsrk'])
     bodies=[]
     for index,line in enumerate(raw.splitlines()):
         kind,*xs = line.split('\t')
@@ -44,10 +44,14 @@ def replay(raw):
         elif kind=='snapshot':
             mask,want=xs
             body=f'cl_anatomy_test_snapshot(mask: {mask},want: {literal(bytes(json.loads(want)))})'
+        elif kind=='rounds':
+            packages,uses,provisions,injects,facts,want=map(json.loads,xs)
+            body=(f'cl_anatomy_test_rounds(packages: {literal(packages)},uses: {literal(uses)},'
+                  f'provisions: {literal(provisions)},injects: {literal(injects)},'
+                  f'facts: {literal(facts)},want: {want})')
         elif kind=='literal':
             text,want=xs
-            bindings=b''.join(struct.pack('<II',len(k),len(v))+k+v
-                              for k,v in [(b'-exact-hairline',b''),(b'CanvasText',b'r')])
+            bindings=b''
             body=f'cl_anatomy_test_literal(text: {literal(text.encode())},bindings: {literal(bindings)},want: {want})'
         elif kind=='declarations':
             data,keys,parts,groups,marks,want=map(json.loads,xs)

@@ -177,8 +177,27 @@ The 32 literal observations use parsed library components and run
 check_all, analysis and lower_all in the linked Rust libraries. The
 observer counts only lower-library-literal for one margin-top row.
 The 2px control requires exactly one diagnostic. This isolates D1
-from the independent validation of CSS values. The K fixture supplies
-one named length and one role. The numeric parser and scale lookup
+from the independent validation of CSS values. The first K fixture supplied
+one named length and one role. The next join drops those answers and
+reads both from the shared kernel schema with empty theme bindings. The numeric parser and scale lookup
 come from the shared assembly. K tracks nested function and group
 cursors explicitly and accumulates whether any named knob occurred.
 A percentage can be a mix weight but cannot stand for a calc length.
+
+## Provider rounds
+
+The original provider cases test a single inject. In the next 32
+parsed graphs the middle component derives a name from an inject
+and passes it to the target under a different name. The destination
+is queried first. The total can only become one after propagation
+from the root, the middle derive and the second provision. The
+mask changes the first value, the second provision's name, a cycle
+and two package bits. The original Rust platform visitor supplies
+the diagnostic count. Register and span assignment stay external.
+
+The 1,604-vector intermediate run passed 233 native, sanitizer and
+Pilot tests. The Wasm Lean gate rejected cl_anatomy_test_declarations
+and eight callers. Splitting the ordered owner and line comparisons
+into separate traversals preserved the successful-mark witness checks
+and the one-word-short retries. The Wasm preflight then built. The
+declaration range fault was refused after adding the short-pool case.

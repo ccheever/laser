@@ -47,7 +47,7 @@ def stage(tree, work, here):
         +array(lib,'const ROLES:')+item(lib,'fn text<')+item(lib,'fn has(')
         +item(lib,'pub(crate) struct Controls {')+item(lib,'fn check_control(')
         +(here/'private.rs').read_text()+(here/'reads.rs').read_text()
-        +(here/'provider.rs').read_text()+(here/'written.rs').read_text()+(here/'literal.rs').read_text())
+        +(here/'provider.rs').read_text()+(here/'written.rs').read_text()+(here/'literal.rs').read_text()+(here/'rounds.rs').read_text())
     (work/'vectors.rs').write_text((here/'vectors.rs').read_text())
     (work/'denied.rs').write_bytes((here/'denied.rs').read_bytes())
     (work/'snapshot.rs').write_bytes((here/'snapshot.rs').read_bytes())

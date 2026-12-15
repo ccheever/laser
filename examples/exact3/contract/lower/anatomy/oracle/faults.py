@@ -5,6 +5,7 @@ faults={
     'style':('or id==86 or id==145','or id==87 or id==145'),
     'word':('if c>=97 and c<=122: continue','if c>97 and c<=122: continue'),
     'control':('if code==5: mask=48','if code==5: mask=16'),
+    'rounds':('if result==0 or held[register]!=0','if result==1 or held[register]!=0'),
     'literal':('if named: return 0','if named: return 1'),
     'declarations':('if not cl_anatomy_part_find(marks:,name: id):', 'if cl_anatomy_part_find(marks:,name: id):'),
     'location':('if before.len!=0:', 'if before.len==0:'),
