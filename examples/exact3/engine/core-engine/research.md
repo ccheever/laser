@@ -420,3 +420,13 @@ The expanded graph built on both targets with 6,026 approved and
 failed on duplicate symbol laser_route_hinge, present in both the
 combined graph and separate route library. The route build now uses
 a separate C symbol prefix with the compiler's generated Rust bindings.
+
+After applying --symbol-prefix window_route_, all eight unmodified
+multi-window cases passed in development on the 75-input graph. The
+carrier probe imports seven frozen records and crosses the end of the
+physical ring and the 64-bit fence in one transfer. It passed the
+three-arm test. The prior 53-input adapter report is archived in
+[previous-join.json](oracle/adapter/previous-join.json) with its
+source hash. That check reproduced the fixture failure on both
+trees and passed 326 tests with six ignored only after replacing the
+external fixture in scratch. Its results do not cover the later join.
