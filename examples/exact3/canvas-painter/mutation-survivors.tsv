@@ -8,3 +8,5 @@ shapes.lsrk	139	<	<=	At equality assigning top to first stores its current value
 errors.lsrk	187	p==4294967295	false	Once the cursor is u32::MAX every remaining nonempty append or direct write fails its bounds check, including the closing quote. The same prefix and error result remain. The input has already been validated in full, and the mutant may walk more of it.
 shapes.lsrk	126	>	>=	Swapping endpoints with equal y leaves top equal to bottom. Both orders skip the horizontal edge before computing a slope or adding any edge.
 dashes.lsrk	83	>	>=	At equality left and limit already hold the same u64. Assigning limit to left preserves all later credit decisions.
+records.lsrk	7	<=	<	At the end of the slice the remaining length is zero. The eight-byte header condition is false and neither loop enters.
+shapes.lsrk	112	>	>=	When row equals height either return path yields that same i64.
