@@ -15,6 +15,10 @@ def pointer(code,read,swapped,capture):
     b=code.index('        let steps = lower_eval',a)
     code=code[:a]+read('accept.rs')+code[b:]
     if not capture:
+        code=code.replace('    resources: [Vec<Option<Value>>; 3],','')
+        a=code.index('        let resources = POINTERS.map')
+        b=code.index('        Self {',a)
+        code=code[:a]+code[b:].replace('            resources,','',1)
         a=code.index('        struct PointerScope')
         b=code.index('        let bytes=self.plan.code')
         code=code[:a]+code[b:]

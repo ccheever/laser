@@ -76,3 +76,43 @@ orders. Direct comparisons cover calendar fields and byte spans.
 The tree index and performance measurements are described in
 [research.md](research.md). The checked-multiplication reproducer and
 its subsequent resolution are in [BLOCKERS.md](BLOCKERS.md).
+
+## Additional mutation sampling
+
+[The seven raw samples](oracle/audit4/) use kmutate seed 1, 40 changes
+per implementation. The command joined the K sources and committed
+vectors in each copy. The reader sample preceded the equivalent
+header-recovery simplification. The map sample preceded the last two
+map tests. The named suite checks the final implementation and tests.
+
+| File | Replay group | Nonzero exit | Timeout | Passed initially |
+|---|---|---:|---:|---:|
+| reader | reader | 37 | 0 | 3 |
+| diagnostic | reader | 40 | 0 | 0 |
+| position | position | 40 | 0 | 0 |
+| projection | project | 37 | 2 | 1 |
+| map | map | 27 | 1 | 12 |
+| render | render | 38 | 1 | 1 |
+| encode | encode | 37 | 0 | 3 |
+
+For the first three files use `kmutate FILE.lsrk --root . --run 'python3 -B oracle/recheck.py GROUP' --timeout 600`.
+The remaining four use `python3 -B oracle/recheck.py --wasm GROUP`
+with the outer kmutate timeout set to 75 seconds. Their unmutated
+Wasm builds and tests took 4 to 7 seconds. Preliminary three-arm trials
+of map and render were stopped after loop mutations stalled. Only
+the completed samples are counted here. A nonzero exit can include a
+compilation failure. The separate named suite requires runtime failures.
+
+Four trials timed out. One makes the map ancestor loop condition always
+true, two prevent projection from finishing a binary search or exiting
+at the root, and one forces the renderer to descend into a missing child.
+These are inconclusive timings. They are excluded from refusal counts.
+
+Nine of the 20 passes are equivalent for reasons in
+[mutation-survivors.tsv](mutation-survivors.tsv). The other eleven
+occurred in map. The last eleven entries of [map.tsv](oracle/map.tsv)
+repeat those changes. `test_map_constructor_words` checks string extent,
+unsupported kind, table and boolean payloads, and ordinal access to a
+table. `test_map_parent_bounds` checks alignment, exact and short windows,
+empty and array parents, and appending to a parsed array of tables.
+All eleven changes failed runtime replay in a separate Wasm retest.

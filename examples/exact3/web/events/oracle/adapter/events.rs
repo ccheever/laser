@@ -42,10 +42,12 @@ pub(crate) fn extended(kind: EventKind) -> bool {
     k::web_events_extended(kind as u32).unwrap()
 }
 fn hook_result(result: Result<Vec<u8>, i64>, anchor: &str) -> Result<String, String> {
-    result.map(|v|String::from_utf8(v).unwrap()).map_err(|code|{
-        assert_eq!(code,-4);
-        format!("event attachment needs exactly one {anchor:?} hook; restore the DOM attachment seam")
-    })
+    result
+        .map(|v| String::from_utf8(v).unwrap())
+        .map_err(|code| {
+            assert_eq!(code, -4);
+            k::text(|dst| k::web_events_hook_error(anchor.as_bytes(), dst))
+        })
 }
 pub(crate) fn replace_once(
     source: &str,
@@ -134,7 +136,7 @@ pub(crate) fn kinds(p: &Plan) -> Vec<EventKind> {
 pub(crate) fn binding_declares_gesture(p: &Plan, code: exact_plan::Code) -> bool {
     exact_plan::bytecode::instructions(p.code(code))
         .flatten()
-        .filter(|i| i.op == exact_plan::Opcode::Str)
+        .filter(|i| k::web_events_gesture_request(0, i.op as u32).unwrap())
         .any(|i| {
             k::web_events_declares(p.str(exact_plan::StrId(i.args[0] as u32)).as_bytes()).unwrap()
         })
@@ -145,8 +147,9 @@ pub(crate) fn node_has_gesture(p: &Plan, site: usize) -> bool {
         .iter()
         .any(|i| {
             let b = p.binding(i);
-            let dataset = b.kind == exact_plan::BindingKind::Prop
-                && b.id == exact_kernel_style::PropId::Dataset as u16;
+            let dataset =
+                k::web_events_gesture_request(1, ((b.kind as u32) << 16) | u32::from(b.id))
+                    .unwrap();
             k::web_events_gesture(
                 dataset as u32,
                 (dataset && binding_declares_gesture(p, b.expr)) as u32,
@@ -156,15 +159,14 @@ pub(crate) fn node_has_gesture(p: &Plan, site: usize) -> bool {
 }
 pub(crate) fn layout_pan(p: &Plan) -> bool {
     let list = codes(p.handlers.iter().map(|h| h.event));
-    let mut unmarked = Vec::new();
-    if k::web_events_has(&list, EventKind::Panrelease as u8).unwrap() {
-        for (i, n) in p.nodes.iter().enumerate() {
-            if n.handlers.len != 0 && !node_has_gesture(p, i) {
-                unmarked.extend(n.handlers.iter().map(|h| p.handler(h).event as u8));
-            }
-        }
+    match k::web_events_pan_request(&list).unwrap() {
+        0 => false,
+        1 => true,
+        _ => p.nodes.iter().enumerate().any(|(i, n)| {
+            let local = codes(n.handlers.iter().map(|h| p.handler(h).event));
+            k::web_events_pan(&[39], &local).unwrap() && !node_has_gesture(p, i)
+        }),
     }
-    k::web_events_pan(&list, &unmarked).unwrap()
 }
 pub(crate) fn keyboard(e: EventKind) -> bool {
     k::web_events_keyboard(e as u32).unwrap()
@@ -213,16 +215,14 @@ fn runtime_for(
     h: &RowHooks,
 ) -> String {
     let kinds = codes(ks.iter().copied());
-    let edge = if ks
-        .iter()
-        .any(|e| admit_for(*e, true).is_ok_and(|r| r.attachment == Attachment::Edge))
-    {
+    let request = k::web_events_edge(&kinds).unwrap();
+    let edge = if request & 1 != 0 {
         reach::runtime(
             h.window_reach,
             h.contained_reach,
             h.retired_events,
             h.window_measured_reach,
-            ks.contains(&EventKind::Reachstart),
+            request & 2 != 0,
             h.window_margin.0,
             h.window_margin.1,
         )
@@ -265,27 +265,35 @@ pub(crate) fn runtime(p: &Plan, input: bool) -> String {
         },
     )
 }
+pub(crate) fn patch(mode: u32, a: u32, b: u32, c: u32, source: &str) -> Result<String, String> {
+    let result = k::bytes(|dst| {
+        let size = dst.len().max(source.len());
+        k::web_events_patch(
+            mode,
+            a,
+            b,
+            c,
+            source.as_bytes(),
+            &mut vec![0; size],
+            &mut vec![0; size],
+            dst,
+        )
+    });
+    result
+        .map(|bytes| String::from_utf8(bytes).unwrap())
+        .map_err(|status| {
+            let step = u32::try_from(-10 - status).unwrap();
+            let anchor = k::text(|dst| k::web_events_anchor(mode, step, dst));
+            k::text(|dst| k::web_events_hook_error(anchor.as_bytes(), dst))
+        })
+}
 pub(crate) fn retirement_turn(
-    mut src: String,
+    src: String,
     hover: bool,
     blur: bool,
     dialog: bool,
 ) -> Result<String, String> {
-    for (step, anchor) in [
-        "/*events.begin*/",
-        "/*events.commit*/",
-        "/*events.after-dialog*/",
-        "/*events.refuse*/",
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        let value = k::text(|dst| {
-            k::web_events_retirement(step as u32, hover as u32, blur as u32, dialog as u32, dst)
-        });
-        src = replace_once(&src, anchor, &value)?;
-    }
-    Ok(src)
+    patch(0, hover as u32, blur as u32, dialog as u32, &src)
 }
 pub(crate) fn wire(p: &Plan, src: &str, anchor: &str) -> Result<String, String> {
     let helper = runtime(p, true);

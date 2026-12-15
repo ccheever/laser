@@ -33,3 +33,5 @@ web_control_writer
 web_control_index
 web_control_complete
 web_control_token
+web_control_code
+web_control_verdict

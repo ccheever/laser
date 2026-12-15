@@ -40,7 +40,17 @@ fn public_rows() {
     }
     let _ = writeln!(rows, "max {MAX_RANDOM_BYTES}");
     // A destination and digest inputs longer than a 32-bit length, and the
-    // lengths on each side of the adapter's first part.
+    // lengths on each side of the adapter's first part. PUBLIC_LONG=0 leaves
+    // them out (skipk.sh, for entries these rows do not reach).
+    if std::env::var("PUBLIC_LONG").as_deref() != Ok("0") {
+        long_rows(&mut rows);
+    }
+    let rows_count = rows.lines().count();
+    std::fs::write(std::env::var("PUBLIC_OUT").unwrap(), rows).unwrap();
+    println!("{rows_count} rows");
+}
+
+fn long_rows(rows: &mut String) {
     let mut s = AgentStream::new(5, "long");
     let mut out = vec![0u8; (1usize << 32) + 77];
     s.fill(&mut out);
@@ -50,7 +60,4 @@ fn public_rows() {
             let _ = writeln!(rows, "long {sha:?} {len} {:?}", digest(sha, &out[..len]));
         }
     }
-    let rows_count = rows.lines().count();
-    std::fs::write(std::env::var("PUBLIC_OUT").unwrap(), rows).unwrap();
-    println!("{rows_count} rows");
 }

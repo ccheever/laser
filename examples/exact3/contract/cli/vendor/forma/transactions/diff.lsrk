@@ -1,0 +1,90 @@
+// Keep newlines in the compared lines, even a CR before LF. A missing
+// terminator on the last line of either side is significant.
+fn forma_diff_next(s: Slice[u8],i: u32) -> u32:
+	facets no_gc, fuel
+	var j=i
+	while j<s.len:
+		j+=1
+		if s[j-1]==10: break
+	return j
+
+fn forma_diff_prev(s: Slice[u8],end: u32) -> u32:
+	facets no_gc, fuel
+	var i=end-1
+	while i>0 and s[i-1]!=10:
+		i-=1
+	return i
+
+fn forma_diff_span(s: Slice[u8],start: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	var count: u32=0
+	var i: u32=0
+	while i<s.len:
+		count+=1
+		i=forma_diff_next(s:,i:)
+	var line=start
+	if count!=0: line+=1
+	var p=forma_check_count(edit dst:,pos:,n: as_u64(line))
+	p=forma_add(edit dst:,pos: p,s: b",")
+	return forma_check_count(edit dst:,pos: p,n: as_u64(count))
+
+fn forma_diff_body(s,sign: Slice[u8],edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	var i: u32=0
+	var p=pos
+	while i<s.len:
+		let end=forma_diff_next(s:,i:)
+		p=forma_add(edit dst:,pos: p,s: sign)
+		p=forma_add(edit dst:,pos: p,s: s.tail(i).take(end-i))
+		if s[end-1]!=10: p=forma_add(edit dst:,pos: p,s: b"\n\\ No newline at end of file\n")
+		i=end
+	return p
+
+@export_abi
+pub fn forma_file_diff(path,a,b: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i: u32=0
+	var start: u32=0
+	while i<a.len and i<b.len:
+		let end=forma_diff_next(s: a,i:)
+		if end!=forma_diff_next(s: b,i:) or not b.eq_at(i,a.tail(i).take(end-i)): break
+		i=end
+		start+=1
+	var x=a.len
+	var y=b.len
+	while x>i and y>i:
+		let u=forma_diff_prev(s: a,end: x)
+		let v=forma_diff_prev(s: b,end: y)
+		if x-u!=y-v or not b.eq_at(v,a.tail(u).take(x-u)): break
+		x=u
+		y=v
+	let old=a.tail(i).take(x-i)
+	let new=b.tail(i).take(y-i)
+	var p=forma_add(edit dst:,pos: 0,s: b"--- ")
+	p=forma_add(edit dst:,pos: p,s: path)
+	p=forma_add(edit dst:,pos: p,s: b"\n+++ ")
+	p=forma_add(edit dst:,pos: p,s: path)
+	p=forma_add(edit dst:,pos: p,s: b"\n@@ -")
+	p=forma_diff_span(s: old,start:,edit dst:,pos: p)
+	p=forma_add(edit dst:,pos: p,s: b" +")
+	p=forma_diff_span(s: new,start:,edit dst:,pos: p)
+	p=forma_add(edit dst:,pos: p,s: b" @@\n")
+	p=forma_diff_body(s: old,sign: b"-",edit dst:,pos: p)
+	return forma_diff_body(s: new,sign: b"+",edit dst:,pos: p)
+
+@export_abi
+pub fn forma_changed_lines(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i: u32=0
+	var p: u32=0
+	while i<s.len:
+		let end=forma_diff_next(s:,i:)
+		var j=end
+		if s[end-1]==10:
+			j-=1
+			if j>i and s[j-1]==13: j-=1
+		let line=s.tail(i).take(j-i)
+		if line.len>0 and ((line[0]==43 and (line.len<3 or not line.eq_at(0,b"+++"))) or (line[0]==45 and (line.len<3 or not line.eq_at(0,b"---")))):
+			p=forma_string(edit dst:,pos: p,s: line)
+		i=end
+	return p

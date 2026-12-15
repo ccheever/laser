@@ -1,0 +1,8 @@
+// Only the route-pattern provider knows which document is a sample.
+// Assuming unmatched silently assigns it to the fallback instead.
+pub fn test_web_regions_repro_drafts() -> bool:
+	var routes: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u32,2]=fixed_new()
+	if web_regions_samples(matches: routes.as_slice(), fallback: 1, edit samples: dst.as_mut_slice())!=2 or dst[0]!=1: return false
+	routes[0]=4294967295
+	return web_regions_samples(matches: routes.as_slice(), fallback: 1, edit samples: dst.as_mut_slice())==2 and dst[0]==0 and dst[1]==1

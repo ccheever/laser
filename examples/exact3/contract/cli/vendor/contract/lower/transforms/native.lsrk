@@ -1,4 +1,4 @@
-// The only hyphenated built-in tags at the pin are the two surfaces.
+// Check reserved names here and ask the shared tag table about builtins.
 @export_abi
 pub fn cl_is_module_tag(name: Slice[u8]) -> bool:
   facets no_gc, fuel
@@ -22,11 +22,11 @@ pub fn cl_is_module_tag(name: Slice[u8]) -> bool:
     if name.eq_at(0,b"font-face-src") or name.eq_at(0,b"font-face-uri"): return false
   if name.len==14:
     if name.eq_at(0,b"annotation-xml") or name.eq_at(0,b"font-face-name"): return false
-    if name.eq_at(0,b"remote-surface") or name.eq_at(0,b"widget-surface"): return false
-  return name.len!=16 or not name.eq_at(0,b"font-face-format")
+  if name.len==16 and name.eq_at(0,b"font-face-format"): return false
+  return cl_tags_tag(name)==CL_NONE
 
-// Word tables here have no empty key. A temporary projection of svg.rs
-// supplies the owners and length props until graphics joins.
+// Word tables have no empty key. The Rust harvest checks membership
+// against svg.rs, native.rs and plan/src/lib.rs.
 fn cl_tx_in(name, keys: Slice[u8]) -> bool:
   facets no_gc, fuel
   var start: u32=0
@@ -91,6 +91,14 @@ pub fn cl_native_split_declared(data: Slice[u8], rows: Slice[u32], tag: Slice[u8
   dst[n]=mount
   return props+1
 
+// StyleId bits are dense. A control row takes precedence over text.
+fn cl_tx_style(r: u8) -> u32:
+  facets no_gc, fuel
+  if r==58 or r==145 or r==146: return 1
+  if r==42 or (r>=64 and r<=75) or r==77 or r==80 or r==87 or r==140 or r==177 or r==178: return 2
+  if (r>=200 and r<=202) or r==204 or (r>=216 and r<=218) or r==220 or r==221 or r==224 or r==233: return 2
+  return 0
+
 fn cl_tx_what(name: Slice[u8]) -> u32:
   facets no_gc, fuel
   let ordinal=cl_tags_attr(name)
@@ -102,10 +110,9 @@ fn cl_tx_what(name: Slice[u8]) -> u32:
     if n==CL_NONE: return CL_NONE
     var what: u32=0
     for i in 1..<n:
-      let r=descriptor[i]
-      if r==58 or r==145 or r==146: return 1
-      if r==42 or (r>=64 and r<=75) or r==77 or r==80 or r==87 or r==140 or r==177 or r==178: what=2
-      if (r>=200 and r<=202) or r==204 or (r>=216 and r<=218) or r==220 or r==221 or r==224 or r==233: what=2
+      let row=cl_tx_style(descriptor[i])
+      if row==1: return 1
+      if row==2: what=2
     return what
   if kind==3:
     if cl_tx_in(name:, keys: b"press change hover focus blur keydown submit load message"): return 0

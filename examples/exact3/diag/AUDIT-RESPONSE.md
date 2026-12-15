@@ -46,6 +46,27 @@ gap as F1b. The six build operation checks still measure calls. Rust
 continues to own direct serde traits and typed transport for the eleven
 public types listed under DG-1. The library row stays partial.
 
+## Round 3 verification
+
+The clean source archive at 60711c986 passed 16 Rust tests and
+regenerated 276 vectors byte for byte. All 315 tests passed on
+native O3, ASan/UBSan, Pilot and Wasm with zero Pilot fuel exhaustions.
+Lean approved 1,264 of 2,619 sites on each target. All 35 named
+faults were refused. The check matched 24 million generated cases.
+The archive file hashes and modification times were unchanged.
+
+All 22 integration tests passed, including both adapter probes and
+the four exact-op tests. The check exited 0. The default-stack release
+builds passed for both the runtime port and the hosted replay. D6 and
+D10 separately failed Wasm vectors 250 and 256 in scratch copies.
+
+The new search in `oracle/round3-faults.tsv` supplements the earlier
+per-file campaign. Of 120 faults, 117 were refused and three were
+equivalent. A successful reader always produces a root, the immutable
+catalogue fits its ID budget, and a bad initial length frame would
+still fail the integer parser on empty input. See
+`mutation-survivors.tsv` for the individual sites. No timeout occurred.
+
 # Earlier audit and historical check results
 
 ## DG-1. Rust serde remains in the interface
