@@ -1562,3 +1562,157 @@ Use identical per-poll traces, including refusals and last-credit
 completion. Measure both the narrow section and the full solve again.
 A faster name parser and a noisy tie in the name-only block comparison
 do not establish solver parity. Keep Rust in production.
+
+## Geometry and placement handoffs on 9d7587d8
+
+[observed] The merge of 49a000de2 brought in two broader group
+checks. The assigned paths and the shared records stayed fixed.
+The root now counts [names](coverage.csv) and the eleven other
+[ledgers](oracle/groups.py) once per path. The production join
+approved 3,859 proof sites and kept 2,114 run-time checks. The prior
+join had 3,769 and 2,108. These are totals over different programs.
+The seven geometry files plus guards, codec and entry point have
+1,185 approvals and 508 residual sites on each of native and Wasm.
+None of the new counts justify disabling a bounds or arithmetic check.
+
+### Comparing the live geometry operations
+
+The earlier retained stack minimized transfers, but used a narrower
+projection of lengths and errors. The new [interface](geometry/README.md)
+provides raw ratio bits, authored percentages and calculation table
+fields in the disposable API. These readers contain no grid branches.
+K now handles the order of fallible lookups, including an invalid
+second operand that a successful first operand can skip. Rust retains
+typed inputs and translates an empty answer back to a panic. A private
+panic message can differ from the Rust index panic. The geometry group
+checks all 27 operation tags. The parent uses the direct K style
+bindings and the full call interface for geometry. A missing-root
+[guard](geometry/oracle/full/guards.lsrk) checks the bounded traversal.
+
+The cost of that interface includes temporary Rust vectors, projecting
+style fields and returning to K for a requested child. K replays a
+bounded prefix each time. The two natural-height timings now call the
+same private item decision on each side, on trees with 0, 1, 2, 7,
+31, 32, 64 and 65 children. One uses default hints and the other forces
+unproven hints on both arms. Every decision matches before timing.
+The checksum now covers the item answer. The private budget still has
+a separate targeted test. The previous natural-height timings measured
+a different entry point and cannot establish a change in cost here.
+
+### Cancellation and ownership
+
+[observed] The earlier placement test checked order, charged work and
+publication, yet missed deferred release work. Dropping the unpublished
+K session left the Rust arena with too few items to retire. After ten
+steps the reference queued ten and the adapter queued zero. The first
+run failed with the following comparison.
+
+```text
+assertion `left == right` failed: unequal release queue lengths
+  left: 370
+ right: 0
+```
+
+That count combined 190 of 225 sparse prefixes and 180 of 215 dense
+ones. The corrected [owner](place/owner.lsrk) checks the reply loan,
+counts pending heap entries, wide entries, cursors and both key sets,
+and consumes the live session once. The host transfers exactly those
+batches to the arena. Published items remain with the caller. After
+dropping each object, the [comparison](place/oracle/stock/retirement.json)
+drained the queues one step at a time. All 440 prefixes matched,
+including the two completed trees. Each of the five
+[omission tests](place/oracle/stock/mutations.tsv) independently
+reproduced a mismatch. The native placement overlay also passed 65
+grid and 192 enabled block tests.
+
+[observed] The first combined rerun stopped after the 472 placement
+replays. The isolated runner had omitted two files from its scratch
+copy. The Python diagnostic was `FileNotFoundError: [Errno 2] No such
+file or directory` for `oracle/arena_replay.py`. The checked-in runner
+now stages that module and its Node driver, `oracle/table.js`.
+
+### Sub-RFC for checked batch returns
+
+[inferred] The current `edit dst: Slice[u32]` interface makes a
+five-count reply concise. A synchronously borrowed result still
+requires handwritten checks for length, field order, aliases and use
+after retirement. A typed, fixed-size owner reply could reuse the
+shared numeric record layout. Have the generated binding validate its
+storage before the first state change. Require one atomic transition
+from live to retired. Keep all five fields separate, including zero
+counts. Reject a second call and short storage without modifying state.
+Test this with the same 440 queues and each omission before comparing
+owner release latency and peak memory against both current baselines.
+
+[inferred] The geometry interface would benefit from a checked borrow
+of the initialized prefix and a continuation with explicit depth and
+remaining visits. Preserve lookup order on every resumed child and
+invalidate the loan before consulting the host. Validate all 27
+missing-call controls and the two hint regimes. Measure the complete
+solver before proposing any language change. The requested panel
+seats remain open because the lane brief excludes reviewers.
+
+### Paired measurements after both handoffs
+
+[observed] These are fresh native comparisons at f33ada5af on the
+same pins and with the same pairing, controls and RSS procedure as
+the preceding table. The natural-height driver uses the private
+method shim in 077963594. The 28 rows contain 420 alternating pairs.
+Each median and both ranks were recomputed from its CSV. Each
+summary includes three peak process readings per arm. The ten joined
+checksums match the preceding run. The unchanged track and sizing
+providers retain their separate 22 pairs on compiler 9d7587d8
+[above](#paired-measurements-before-the-last-two-handoffs).
+
+Both arms use the same layout API. The control compiles the shipping
+grid source. The joined run uses optimized Rust with ThinLTO for the
+reference and carrier. The isolated geometry build disables Cargo LTO
+for both arms. The measurements include the cost of getting data to
+and from K. A Rust rewrite using exactly the K storage choices remains
+unmeasured. Microbenchmarks can be dominated by timer noise. In
+particular, the hinted Rust loop often took only a few microseconds
+for 2,048 calls. The rank range is correspondingly wide.
+
+| Workload | Median change | Ranks 4 and 12 | Rust control median | Rust RSS in bytes | K RSS in bytes |
+|---|---|---|---|---|---|
+| [repeat-template](oracle/repeat-template.csv) | -18.61% | -24.23 to -16.69% | +2.09% | 3,112,960 | 2,752,512 |
+| [block](oracle/block.csv) | +0.50% | -12.08 to +27.28% | -0.83% | 5,128,192 | 5,160,960 |
+| [alignment](geometry/oracle/alignment.csv) | +221.71% | +156.07 to +233.30% | +0.03% | 2,637,824 | 2,654,208 |
+| [solve](geometry/oracle/solve.csv) | +212.35% | +205.57 to +258.57% | -0.21% | 3,866,624 | 4,014,080 |
+| [natural-item](geometry/oracle/natural-item.csv) | +4725.00% | +2221.88 to +28959.96% | -1.79% | 2,867,200 | 2,949,120 |
+| [natural-walk](geometry/oracle/natural-walk.csv) | +2632.48% | +2599.79 to +2950.35% | -0.14% | 2,867,200 | 3,194,880 |
+| [placement](place/oracle/placement.csv) | +76.40% | +64.43 to +150.94% | -0.14% | 3,096,576 | 3,031,040 |
+| [waterfall](lanes/oracle/waterfall.csv) | +448.34% | +203.06 to +664.24% | +18.93% | 2,490,368 | 2,506,752 |
+| [columns](support/oracle/columns.csv) | +185.63% | +183.63 to +201.28% | -1.28% | 2,506,752 | 2,523,136 |
+| [section-append](lane_updates/oracle/section-append.csv) | +9.23% | +7.91 to +9.78% | -0.79% | 5,750,784 | 5,521,408 |
+| [section-resize](lane_updates/oracle/section-resize.csv) | +17.26% | -14.46 to +48.68% | -0.31% | 5,849,088 | 5,849,088 |
+| [section-sparse](patch/oracle/section-sparse.csv) | +13.72% | -60.50 to +23.86% | -0.88% | 5,341,184 | 5,472,256 |
+| [section-dense](patch/oracle/section-dense.csv) | +6.97% | -9.44 to +36.47% | +1.51% | 5,390,336 | 5,488,640 |
+| [section-position](position/oracle/section-position.csv) | +18.06% | -31.89 to +76.86% | -22.22% | 3,784,704 | 3,817,472 |
+| [section-fixed](simple/oracle/section-fixed.csv) | +45.36% | +22.45 to +77.09% | -1.88% | 5,046,272 | 5,095,424 |
+| [section-flex](simple/oracle/section-flex.csv) | +31.97% | +22.82 to +70.40% | +2.95% | 4,964,352 | 5,259,264 |
+| [section-flow](frame/oracle/section-flow.csv) | +15.38% | +8.98 to +61.32% | +2.38% | 3,784,704 | 3,866,624 |
+| [section-frame](frame/oracle/section-frame.csv) | +16.30% | -3.35 to +52.62% | -8.94% | 3,850,240 | 3,817,472 |
+| [joined-solve](oracle/joined-solve.csv) | +282.49% | +238.85 to +625.94% | -0.77% | 3,801,088 | 4,227,072 |
+| [lane-resume](oracle/lane-resume.csv) | +249.59% | +243.60 to +413.14% | +0.11% | 4,161,536 | 4,489,216 |
+| [lane-cold](oracle/lane-cold.csv) | +173.23% | +165.37 to +179.62% | -1.06% | 4,128,768 | 4,341,760 |
+| [joined-append](lane_updates/oracle/joined-append.csv) | +323.12% | +256.01 to +359.00% | +0.80% | 5,734,400 | 6,275,072 |
+| [joined-resize](lane_updates/oracle/joined-resize.csv) | +217.85% | +185.11 to +285.43% | -0.77% | 6,029,312 | 6,258,688 |
+| [joined-sparse](patch/oracle/joined-sparse.csv) | +229.20% | +226.26 to +349.33% | -1.45% | 5,193,728 | 5,799,936 |
+| [joined-dense](patch/oracle/joined-dense.csv) | +228.95% | +169.09 to +379.66% | -0.55% | 5,308,416 | 5,849,088 |
+| [joined-position](position/oracle/joined-position.csv) | +212.54% | +146.86 to +249.77% | -0.63% | 3,768,320 | 4,063,232 |
+| [joined-fixed](simple/oracle/joined-fixed.csv) | +883.84% | +820.77 to +1322.07% | -0.70% | 5,062,656 | 5,619,712 |
+| [joined-flex](simple/oracle/joined-flex.csv) | +1094.58% | +865.74 to +1301.00% | -1.29% | 4,997,120 | 5,652,480 |
+
+[observed] All ten joined workloads have a positive lower rank. Their
+medians range from +173.23% to +1,094.58%. The repeat-template section
+was faster. The name-only dependent block edit is inconclusive. Large
+Rust control changes in individual runs limit any claim to precision.
+
+The new [binding profile](oracle/binding-calls.csv) has 141,056
+entries for the ordinary batch, including 23,168 geometry calls.
+Resumed lanes made 316,928 calls and full-credit lanes 38,656. The
+fixed and flexible batches made 220,112 and 247,872, with 87,552 and
+94,272 through the general geometry entry. Lower total call counts
+coincide with slower solves. The counts omit the number of fields
+packed and the cost of each call.
