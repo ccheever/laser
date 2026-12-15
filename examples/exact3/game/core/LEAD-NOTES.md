@@ -1009,3 +1009,12 @@ against the 12:38 original and its gc_look_rows_work_seed_82.
 The original passed 1/1 and the inverted decode branch failed
 0/1 on Native, ASan/UBSan and Pilot. The first call must leave
 nine decodes. Checking only the final count of ten missed the edit.
+
+### Looks
+
+12:38 reproduced the 12:18 failure on 9d7587d8. All 138 three-arm
+tests, 48 fixtures and 48 Wasm replays passed first. At
+instrumented.rs:3281:8 the call to looks_skip for gc_looks_declaration
+gave ``error[E0425]: cannot find function `looks_skip` in this scope``.
+The compiler reported 18 previous errors. Retain the qualification
+in looks/oracle/adapter/skip.py line 40 as requested above.
