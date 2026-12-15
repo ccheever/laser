@@ -23,7 +23,7 @@ def prepare(work,run):
     original=asset.read_text()
     def part(a,b): return original[original.index(a):original.index(b)]
     body=original[:original.index('impl Stamp')]+part('#[derive(Clone)]\npub(crate) struct Fingerprint','impl Fingerprint')
-    body+=part('pub(crate) type Cache','/// Content-hashed immutable path')
+    body+=part('pub(crate) type Cache','impl Collected')
     body+=read('collect')+'\n'+read('paths')+'\n'
     body+=read('plan')+read('walk')
     body=body.replace('use exact_kernel_style::PropId;', '').replace('instructions, MAX_VALUE_DEPTH','instructions').replace('ActionsId, ArmsId, BindingKind,','ArmsId,').replace('Opcode, RegionKind,','Opcode,')

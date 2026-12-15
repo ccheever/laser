@@ -106,3 +106,226 @@ fn web_images_hits(now, prior: Slice[u64], edit totals: Slice[u64]) -> u32:
 		if result!=as_u32((flags&4)!=0 and not hit): return 13
 		if web_images_trial(edit job: job.as_mut_slice(), stamp: now, prior: prior, flags:, status: 0)!=2: return 14
 	return 0
+
+pub fn test_web_images_metadata() -> u32:
+	var raw: FixedArray[u64,6]=fixed_new()
+	var dst: FixedArray[u64,6]=fixed_new()
+	if not web_images_inside(app: b"/app", path: b"/app"): return 1
+	if not web_images_inside(app: b"/", path: b"/file"): return 2
+	if web_images_inside(app: b"", path: b"/app") or web_images_inside(app: b"/app", path: b"/a"): return 3
+	if web_assets_stamp(raw: raw.as_slice().take(5), windows: false, edit stamp: dst.as_mut_slice()): return 4
+	if web_assets_stamp(raw: raw.as_slice(), windows: false, edit stamp: dst.as_mut_slice().take_mut(5)): return 5
+	raw[5]=2
+	if web_assets_stamp(raw: raw.as_slice(), windows: false, edit stamp: dst.as_mut_slice()): return 6
+	if web_images_same_stamp(a: dst.as_slice(), b: raw.as_slice().take(5)): return 7
+	let a=b"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+	if web_assets_installed(digest: a, before: a.take(63)) or web_assets_installed(digest: a.take(63), before: a): return 8
+	if web_assets_installed(digest: a, before: b"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcde0"): return 9
+	if not web_assets_installed(digest: a, before: a): return 10
+	return 0
+
+pub fn test_web_images_accounting() -> u32:
+	var job: FixedArray[u64,12]=fixed_new()
+	var totals: FixedArray[u64,2]=fixed_new()
+	if web_assets_commit(emit: false, edit totals: totals.as_mut_slice(), job: job.as_slice().take(11))!=2: return 1
+	if web_assets_commit(emit: false, edit totals: totals.as_mut_slice().take_mut(1), job: job.as_slice())!=2: return 2
+	if web_assets_commit(emit: false, edit totals: totals.as_mut_slice(), job: job.as_slice())!=2: return 3
+	job[2]=6
+	job[5]=11
+	totals[1]=0xfffffffffffffff5
+	if web_assets_commit(emit: true, edit totals: totals.as_mut_slice(), job: job.as_slice())!=2: return 4
+	totals[1]-=1
+	if web_assets_commit(emit: true, edit totals: totals.as_mut_slice(), job: job.as_slice())!=1: return 5
+	if totals[0]!=1 or totals[1]!=0xffffffffffffffff: return 6
+	totals[0]=0xffffffffffffffff
+	totals[1]=0
+	if web_assets_commit(emit: true, edit totals: totals.as_mut_slice(), job: job.as_slice())!=2: return 7
+	return 0
+
+fn web_images_message(reason: u32, expected: Slice[u8]) -> bool:
+	var buf: FixedArray[u8,128]=fixed_new()
+	let n=web_assets_error(reason:, name: b"assets/a", detail: b"err", edit dst: buf.as_mut_slice().take_mut(expected.len))
+	if n!=as_i64(expected.len) or not buf.as_slice().eq_at(0,expected): return false
+	return web_assets_error(reason:, name: b"assets/a", detail: b"err", edit dst: buf.as_mut_slice().take_mut(expected.len-1))==-1
+
+pub fn test_web_images_errors() -> u32:
+	if not web_images_message(reason: 1, expected: b"Local asset assets/a needs a path without empty or dot segments"): return 1
+	if not web_images_message(reason: 2, expected: b"Cannot open local asset assets/a: err; add it to the app or correct its source"): return 2
+	if not web_images_message(reason: 3, expected: b"Local asset assets/a escapes the app; put its bytes inside the app directory"): return 3
+	if not web_images_message(reason: 4, expected: b"Cannot read local asset assets/a: err; restore its readable bytes"): return 4
+	if not web_images_message(reason: 5, expected: b"Local asset assets/a changed while reading it; save the asset and retry"): return 5
+	var buf: FixedArray[u8,128]=fixed_new()
+	if web_assets_error(reason: 0, name: b"x", detail: b"", edit dst: buf.as_mut_slice())!=-3: return 6
+	if web_assets_error(reason: 6, name: b"x", detail: b"", edit dst: buf.as_mut_slice())!=-3: return 7
+	if web_assets_error(reason: 1, name: b"\xff", detail: b"", edit dst: buf.as_mut_slice())!=-2: return 8
+	return 0
+
+pub fn test_web_images_frames() -> u32:
+	var buf: FixedArray[u8,64]=fixed_new()
+	if web_assets_fingerprint(name: b"x", len: 7, digest: b"y", input: true, edit dst: buf.as_mut_slice())!=0: return 1
+	if web_assets_fingerprint(name: b"\xff", len: 7, digest: b"", input: false, edit dst: buf.as_mut_slice())!=-2: return 2
+	if web_assets_fingerprint(name: b"x", len: 7, digest: b"\xff", input: false, edit dst: buf.as_mut_slice())!=-2: return 3
+	for n in 0..<36:
+		if web_assets_fingerprint(name: b"x", len: 7, digest: b"", input: false, edit dst: buf.as_mut_slice().take_mut(n))!=-1: return 4
+	if web_assets_fingerprint(name: b"x", len: 7, digest: b"", input: false, edit dst: buf.as_mut_slice().take_mut(36))!=36: return 5
+	if not buf.as_slice().eq_at(0,b"exact-static-asset\x00\x01\x00\x00\x00\x00\x00\x00\x00x\x07\x00\x00\x00\x00\x00\x00\x00"): return 6
+	return 0
+
+pub fn test_web_images_projection() -> u32:
+	var rows: FixedArray[u32,15]=fixed_new()
+	var output: FixedArray[u32,6]=fixed_new()
+	for i in 0..<3:
+		rows[i*5]=i+1
+		rows[i*5+1]=3-i
+		rows[i*5+2]=i
+	rows[13]=640
+	rows[14]=480
+	if web_assets_dims(rows: rows.as_slice(), edit output: output.as_mut_slice().take_mut(3))!=1: return 1
+	if output[0]!=3 or output[1]!=640 or output[2]!=480: return 2
+	if web_assets_dims(rows: rows.as_slice(), edit output: output.as_mut_slice().take_mut(2))!=-1: return 3
+	if web_assets_urls(rows: rows.as_slice(), edit output: output.as_mut_slice())!=3: return 4
+	for i in 0..<3:
+		if output[i*2]!=i+1 or output[i*2+1]!=3-i: return 5
+	if web_assets_urls(rows: rows.as_slice(), edit output: output.as_mut_slice().take_mut(5))!=-1: return 6
+	if web_assets_urls(rows: rows.as_slice().take(1), edit output: output.as_mut_slice())!=-3: return 7
+	if web_assets_dims(rows: rows.as_slice().take(1), edit output: output.as_mut_slice())!=-3: return 8
+	rows[2]=3
+	if web_assets_dims(rows: rows.as_slice(), edit output: output.as_mut_slice())!=-3: return 9
+	rows[2]=0
+	rows[0]=0
+	if web_assets_dims(rows: rows.as_slice(), edit output: output.as_mut_slice())!=-3: return 10
+	if web_assets_urls(rows: rows.as_slice(), edit output: output.as_mut_slice())!=-3: return 11
+	rows[0]=1
+	rows[1]=0
+	if web_assets_urls(rows: rows.as_slice(), edit output: output.as_mut_slice())!=-3: return 12
+	return 0
+
+pub fn test_web_images_install() -> u32:
+	var raw: FixedArray[u64,6]=fixed_new()
+	for i in 0..<5: raw[i]=as_u64(i)+7
+	raw[5]=1
+	var row: FixedArray[u64,9]=fixed_new()
+	if web_assets_install(path: 9, stamp: raw.as_slice(), compressed: true, bytes: 42, edit installed: row.as_mut_slice())!=0: return 1
+	for i in 0..<6:
+		if row[i]!=raw[i]: return 2
+	if row[6]!=9 or row[7]!=1 or row[8]!=42: return 3
+	if web_assets_install(path: 9, stamp: raw.as_slice(), compressed: false, bytes: 42, edit installed: row.as_mut_slice())!=0: return 4
+	if row[7]!=0 or row[8]!=0: return 5
+	if web_assets_install(path: 0, stamp: raw.as_slice(), compressed: false, bytes: 0, edit installed: row.as_mut_slice())!=2: return 6
+	if web_assets_install(path: 9, stamp: raw.as_slice().take(5), compressed: false, bytes: 0, edit installed: row.as_mut_slice())!=2: return 7
+	if web_assets_install(path: 9, stamp: raw.as_slice(), compressed: false, bytes: 0, edit installed: row.as_mut_slice().take_mut(8))!=1: return 8
+	raw[5]=2
+	if web_assets_install(path: 9, stamp: raw.as_slice(), compressed: false, bytes: 0, edit installed: row.as_mut_slice())!=2: return 9
+	if row[6]!=9: return 10
+	return 0
+
+pub fn test_web_images_inspect() -> u32:
+	var facts: FixedArray[u64,2]=fixed_new()
+	var dst: FixedArray[u8,96]=fixed_new()
+	let name=b"assets/a"
+	let data=b"GIF89a\x11\x00\x02\x00"
+	if web_assets_inspect(name:, data:, old: b"", edit dst: dst.as_mut_slice().take_mut(85), edit facts: facts.as_mut_slice())!=85: return 1
+	if facts[0]!=73014444034 or facts[1]!=0: return 2
+	if not dst.as_slice().eq_at(64,b"assets/a."): return 3
+	for i in 0..<12:
+		if dst[73+i]!=dst[i]: return 4
+	var old: FixedArray[u8,64]=fixed_new()
+	for i in 0..<64: old[i]=dst[i]
+	if web_assets_inspect(name:, data:, old: old.as_slice(), edit dst: dst.as_mut_slice(), edit facts: facts.as_mut_slice())!=85 or facts[1]!=1: return 5
+	for i in 0..<85:
+		if web_assets_inspect(name:, data:, old: b"", edit dst: dst.as_mut_slice().take_mut(i), edit facts: facts.as_mut_slice())!=-1: return 6
+	if web_assets_inspect(name:, data:, old: b"", edit dst: dst.as_mut_slice(), edit facts: facts.as_mut_slice().take_mut(1))!=-1: return 7
+	if web_assets_inspect(name: b"\xff", data:, old: b"", edit dst: dst.as_mut_slice(), edit facts: facts.as_mut_slice())!=-2: return 8
+	return 0
+
+pub fn test_web_images_joins() -> u32:
+	var atoms: Arena[WebImagesAtom]=arena_new(0)
+	var cells: Arena[WebImagesCell]=arena_new(0)
+	var pending: Arena[WebImagesPair]=arena_new(0)
+	let empty=web_images_empty()
+	if not atoms.push(web_images_atom(kind: 0, id: 0, size: 0)): return 1
+	if not cells.push(WebImagesCell(f: empty, prev: 0, height: 0)): return 2
+	let a=web_images_load(edit atoms:, op: 2, id: 0, off: 0, len: 8, text: b"assets/A")
+	if a.head!=1: return 3
+	if web_images_merge(edit atoms:, left: empty, right: a).head!=1: return 4
+	if web_images_load(edit atoms:, op: 2, id: 0, off: 1, len: 8, text: b"assets/A").head!=0: return 5
+	let b=web_images_load(edit atoms:, op: 7, id: 7, off: 0, len: 0, text: b"")
+	let first=web_images_push(edit cells:, prev: 0, f: a)
+	let second=web_images_push(edit cells:, prev: 0, f: b)
+	if web_images_join(edit atoms:, edit cells:, left: 0, right: first)!=first: return 6
+	if web_images_join(edit atoms:, edit cells:, left: first, right: first)!=first: return 7
+	if not pending.push(WebImagesPair(stack: first, locals: second)): return 8
+	if not web_images_schedule(edit atoms:, edit cells:, edit pending:, index: 0, stack: second, locals: first): return 9
+	let p=pending.at(0)
+	if cells.at(p.stack).height!=1 or cells.at(p.locals).height!=1: return 10
+	if atoms.at(cells.at(p.stack).f.head).link==0 or atoms.at(cells.at(p.locals).f.head).link==0: return 11
+	var top=first
+	let none=web_images_composite(edit atoms:, cells:, edit top:, op: 33, id: 0, n: 1)
+	if none.head!=0 or top!=0: return 12
+	top=first
+	let same=web_images_composite(edit atoms:, cells:, edit top:, op: 33, id: 4, n: 1)
+	if same.head!=a.head or atoms.at(same.head).transform!=0: return 13
+	top=first
+	let lower=web_images_composite(edit atoms:, cells:, edit top:, op: 33, id: 38, n: 1)
+	if atoms.at(lower.head).transform!=1: return 14
+	top=first
+	if web_images_composite(edit atoms:, cells:, edit top:, op: 33, id: 56, n: 1).head!=0: return 15
+	return 0
+
+pub fn test_web_images_stack() -> u32:
+	var atoms: Arena[WebImagesAtom]=arena_new(0)
+	var cells: Arena[WebImagesCell]=arena_new(0)
+	var rows: FixedArray[u8,32]=fixed_new()
+	let empty=web_images_empty()
+	if not atoms.push(web_images_atom(kind: 0, id: 0, size: 0)): return 1
+	if not cells.push(WebImagesCell(f: empty, prev: 0, height: 0)): return 2
+	var f=web_images_frame(end: 1, locals: 0, original: empty, filter: false)
+	var stored=empty
+	let a=web_images_load(edit atoms:, op: 6, id: 0, off: 0, len: 0, text: b"")
+	f.stack=web_images_push(edit cells:, prev: 0, f: a)
+	for op in 0..<42:
+		if op!=5 and op!=32 and op!=12: continue
+		rows[4]=as_u8(op)
+		if not web_images_step(rows: rows.as_slice(), text: b"", i: 0, edit atoms:, edit cells:, edit frame: f, slot: 0, edit stored:): return 3
+		if cells.at(f.stack).height!=1 or cells.at(f.stack).f.head==0: return 4
+	for op in 0..<47:
+		if op!=15 and op!=35 and op!=41 and op!=46: continue
+		rows[4]=as_u8(op)
+		rows[12]=1
+		rows[16]=2
+		rows[20]=2
+		let one=web_images_push(edit cells:, prev: 0, f: a)
+		f.stack=web_images_push(edit cells:, prev: one, f: a)
+		if not web_images_step(rows: rows.as_slice(), text: b"", i: 0, edit atoms:, edit cells:, edit frame: f, slot: 0, edit stored:): return 5
+		if op==35 or op==41:
+			if f.stack!=0: return 6
+		else:
+			if cells.at(f.stack).height!=1 or cells.at(f.stack).f.head!=0: return 7
+	return 0
+
+pub fn test_web_images_callbacks() -> u32:
+	// Source, map a constant, then drop the map result. No input survives.
+	var rows: FixedArray[u8,192]=fixed_new()
+	rows[0]=15
+	rows[4]=5
+	for i in 1..<6:
+		rows[i*32]=16
+		rows[i*32+8]=as_u8(i)
+	rows[36]=6
+	rows[68]=48
+	rows[76]=4
+	rows[100]=7
+	rows[132]=36
+	rows[164]=40
+	var atoms: Arena[WebImagesAtom]=arena_new(0)
+	if not atoms.push(web_images_atom(kind: 0, id: 0, size: 0)): return 1
+	if web_images_analyze(rows: rows.as_slice(), text: b"", code: 0, slot: WEB_IMAGES_FAILED, edit atoms:).head!=0: return 2
+	for bound in 1..<7:
+		let trial=web_images_budget(rows: rows.as_slice(), text: b"", code: 0, slot: WEB_IMAGES_FAILED, budget: bound*16, edit atoms:)
+		if (trial.head==WEB_IMAGES_FAILED)!=(bound<6): return 3
+	// A forward jump skips a different producer.
+	rows[68]=29
+	rows[76]=5
+	let result=web_images_analyze(rows: rows.as_slice(), text: b"", code: 0, slot: WEB_IMAGES_FAILED, edit atoms:)
+	if atoms.at(result.head).kind!=6: return 4
+	return 0

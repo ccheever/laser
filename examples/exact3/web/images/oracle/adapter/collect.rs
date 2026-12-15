@@ -63,11 +63,30 @@ impl Fingerprint {
         brotli: Option<usize>,
     ) -> io::Result<()> {
         let stamp = Stamp::read(staged, true)?;
+        let mut row = [0; 9];
+        assert_eq!(
+            k::web_assets_install(
+                1,
+                &stamp.wire(),
+                brotli.is_some(),
+                brotli.unwrap_or_default() as u64,
+                &mut row
+            )
+            .unwrap(),
+            0
+        );
+        let [dev, ino, s, n, len, dir, path, present, size] = row;
+        assert_eq!(path, 1);
         self.emitted = Some(Emitted {
-            stamp,
+            stamp: Stamp {
+                key: (dev, ino, s as i64, n as i64),
+                len,
+                is_dir: dir != 0,
+            },
             path: published,
-            brotli,
+            brotli: (present != 0).then_some(size.try_into().unwrap()),
         });
+        crate::image_call("install");
         Ok(())
     }
 }
@@ -174,13 +193,26 @@ pub(crate) fn collect(
         let fingerprint = match job[2] {
             5 => prior.unwrap().clone(),
             6 => {
-                let digest = digest_hex(&bytes);
-                let published_path = hashed_path(name, &digest);
-                let dims = Some(crate::img_dims::decode(&bytes));
+                let mut facts = [0; 2];
+                let mut buf = vec![0; name.len() + 77];
+                let old = prior.map_or("", |a| &*a.digest);
+                let len = k::web_assets_inspect(
+                    name.as_bytes(),
+                    &bytes,
+                    old.as_bytes(),
+                    &mut buf,
+                    &mut facts,
+                )
+                .unwrap();
+                crate::image_call("inspect");
+                let (hex, published) = buf[..usize::try_from(len).unwrap()].split_at(64);
+                let digest = String::from_utf8(hex.into()).unwrap();
+                let published_path = String::from_utf8(published.into()).unwrap();
+                let [pair, retain] = facts;
+                assert_ne!(pair, u64::MAX, "invalid character boundary in SVG");
+                let dims = Some((pair != 0).then_some(((pair >> 32) as u32, pair as u32)));
                 let emitted = prior
-                    .filter(|a| {
-                        k::web_assets_installed(digest.as_bytes(), a.digest.as_bytes()).unwrap()
-                    })
+                    .filter(|_| retain != 0)
                     .and_then(|a| a.emitted.clone());
                 if save == 1 {
                     result.files.insert(published_path.clone(), bytes);
@@ -213,5 +245,47 @@ pub(crate) fn fingerprint(digest: &mut Sha256, assets: &Cache, inputs: &BTreeMap
         )
         .unwrap();
         digest.update(&frame[..n as usize]);
+    }
+}
+
+impl Collected {
+    fn table(&self) -> (Vec<(&String, &Fingerprint)>, Vec<u32>) {
+        let data: Vec<_> = self.fingerprints.iter().collect();
+        let mut rows = vec![];
+        for (i, (_, fp)) in data.iter().enumerate() {
+            let id = u32::try_from(i + 1).unwrap();
+            let (state, w, h) = match fp.dims {
+                None => (0, 0, 0),
+                Some(None) => (1, 0, 0),
+                Some(Some((w, h))) => (2, w, h),
+            };
+            rows.extend([id, id, state, w, h]);
+        }
+        (data, rows)
+    }
+    pub(crate) fn dims(&self) -> BTreeMap<String, (u32, u32)> {
+        let (data, rows) = self.table();
+        let mut out = vec![0; data.len() * 3];
+        let n = usize::try_from(k::web_assets_dims(&rows, &mut out).unwrap()).unwrap();
+        crate::image_call("dims");
+        out[..3 * n]
+            .chunks_exact(3)
+            .map(|p| (data[p[0] as usize - 1].0.clone(), (p[1], p[2])))
+            .collect()
+    }
+    pub(crate) fn urls(&self) -> BTreeMap<String, String> {
+        let (data, rows) = self.table();
+        let mut out = vec![0; data.len() * 2];
+        let n = usize::try_from(k::web_assets_urls(&rows, &mut out).unwrap()).unwrap();
+        crate::image_call("urls");
+        out[..2 * n]
+            .chunks_exact(2)
+            .map(|p| {
+                (
+                    data[p[0] as usize - 1].0.clone(),
+                    data[p[1] as usize - 1].1.published_path.clone(),
+                )
+            })
+            .collect()
     }
 }

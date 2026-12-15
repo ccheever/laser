@@ -290,13 +290,13 @@ fn web_images_finish(edit atoms: Arena[WebImagesAtom], cells: Arena[WebImagesCel
 
 // All plan jumps are forward. At most one execution per instruction,
 // including a shared tail. Nested Map and Filter callbacks use frames.
-fn web_images_analyze(rows, text: Slice[u8], code, slot: u32, edit atoms: Arena[WebImagesAtom]) -> WebImagesFlow:
+fn web_images_budget(rows, text: Slice[u8], code, slot, budget: u32, edit atoms: Arena[WebImagesAtom]) -> WebImagesFlow:
 	facets fuel
 	let fail_flow=WebImagesFlow(head: WEB_IMAGES_FAILED, flags: 0)
 	if code>=rows.len/32 or web_images_word(rows:, i: code, col: 0)!=15: return fail_flow
 	let count=web_images_word(rows:, i: code, col: 1)
 	if count>=rows.len/32-code: return fail_flow
-	var cells: Arena[WebImagesCell]=arena_new(0)
+	var cells: Arena[WebImagesCell]=arena_new(budget)
 	var pending: Arena[WebImagesPair]=arena_new(0)
 	var frames: Arena[WebImagesFrame]=arena_new(0)
 	let empty=web_images_empty()
@@ -357,3 +357,6 @@ fn web_images_analyze(rows, text: Slice[u8], code, slot: u32, edit atoms: Arena[
 		i+=1
 	if slot!=WEB_IMAGES_FAILED: return stored
 	return f.result
+
+fn web_images_analyze(rows, text: Slice[u8], code, slot: u32, edit atoms: Arena[WebImagesAtom]) -> WebImagesFlow:
+	return web_images_budget(rows:, text:, code:, slot:, budget: 0, edit atoms:)
