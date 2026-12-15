@@ -40,3 +40,14 @@ pub fn test_op_seeded_invalid_state_is_a_fault() -> bool:
 	cache[1]=14
 	let verdict=op_evaluate(data:, cache: cache.as_slice(), args: empty.take(0), rows: empty.take(0), edit ev: ev.as_mut_slice(), observe: false, edit s: hash.as_mut_slice())
 	return verdict==6 and ev[0]==6 and ev[3]==0 and ev[4]==0
+
+fn op_check_footprint(data, want, digest: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64,24]=fixed_new()
+	var hash: FixedArray[u8,32]=fixed_new()
+	if op_footprint(data:, edit fp: words.as_mut_slice(), edit digest: hash.as_mut_slice())!=0: return false
+	for i in 0..<24:
+		if words[i]!=want.read_u64_le(i*8): return false
+	for i in 0..<32:
+		if hash[i]!=digest[i]: return false
+	return true

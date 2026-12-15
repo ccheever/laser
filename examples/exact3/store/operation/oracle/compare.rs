@@ -52,18 +52,22 @@ impl<'a,R:Reads<'a>> Reads<'a> for Tap<'a,'_,R> where R::Row:Eq {
  type Error=R::Error;
  fn key(&self,c:u16,k:&[Value<'a>])->Result<Held<Option<R::Row>>,R::Error>{
     let answer=self.0.key(c,k);
+    let old=crate::ALLOCATIONS.replace(None);
     self.1.borrow_mut().push((c,k.to_vec(),answer.as_ref().ok().copied(),vec![]));
+    crate::ALLOCATIONS.set(old);
     answer
  }
  fn field(&self,row:R::Row,f:u32)->Option<Value<'a>>{
     let value=self.0.field(row,f);
     let mut entries=self.1.borrow_mut();
     let entry=entries.iter_mut().find(|e|e.2==Some(Held::Yes(Some(row)))).unwrap();
+    let old=crate::ALLOCATIONS.replace(None);
     entry.3.push((f,value));
+    crate::ALLOCATIONS.set(old);
     value
  }
 }
-trait Handle {fn word(self)->u64;}
+pub trait Handle {fn word(self)->u64;}
 macro_rules! handles {($($t:ty),*)=>{$(impl Handle for $t{fn word(self)->u64{self as u64}})*}}
 handles!(i64,u64,u32,usize);
 impl Handle for (){fn word(self)->u64{0}}
@@ -176,10 +180,123 @@ where R::Row:Eq+Handle{
 }
 pub fn evaluate<'a,R:Reads<'a>>(form:&Form<'a>,args:&[Value<'a>],r:&R,ev:&mut Evaluation<'a,R::Row>)->Result<Verdict,R::Error>
 where R::Row:Eq+Handle{
-    let old=crate::ALLOCATIONS.replace(None);
     let tap=Tap(r,RefCell::new(vec![]));
     let result=exact_operation::evaluate(form,args,&tap,ev);
+    let old=crate::ALLOCATIONS.replace(None);
     check(form,args,&tap,ev,Mode::default());
     crate::ALLOCATIONS.set(old);
     result
+}
+
+pub fn footprint(f:&Form)->exact_operation::Footprint{
+    let result=f.footprint();
+    let mut fp=[0;24];
+    let mut digest=[0;32];
+    assert_eq!(ffi::op_footprint(f.bytes(),&mut fp,&mut digest).unwrap(),0);
+    assert_eq!(digest,result.form_digest);
+    assert_eq!(&fp[..6],&[(result.effect==EffectClass::Mutating) as u64,result.params as u64,result.codes as u64,result.key_reads as u64,result.set_count as u64,result.total_set_fields as u64]);
+    for (p,cols) in [(6,result.read_collections()),(15,result.write_collections())]{
+        assert_eq!(fp[p],cols.len() as u64);
+        assert!(fp[p+1..p+1+cols.len()].iter().copied().eq(cols.iter().map(|&x| x as u64)));
+    }
+    record(||format!("if not op_check_footprint(data: b\"{}\", want: b\"{}\", digest: b\"{}\"): return false",literal(f.bytes()),packed(&fp),literal(&digest)),64);
+    result
+}
+
+pub fn preview<'a,R:Reads<'a>>(f:&Form<'a>,args:&[Value<'a>],r:&R,nonce:Option<u64>,ev:&mut Evaluation<'a,R::Row>)->Result<DryRun,R::Error>
+where R::Row:Eq+Handle{
+    let tap=Tap(r,RefCell::new(vec![]));
+    let result=exact_operation::dry_run_with_nonce(f,args,&tap,nonce,ev)?;
+    let old=crate::ALLOCATIONS.replace(None);
+    check(f,args,&tap,ev,Mode{mode:1,nonce,dry:Some(result),..Default::default()});
+    crate::ALLOCATIONS.set(old);
+    Ok(result)
+}
+pub fn verify<'a,R:Reads<'a>>(f:&Form<'a>,args:&[Value<'a>],r:&R,expected:CommitReceipt,nonce:Option<u64>,ev:&mut Evaluation<'a,R::Row>)->Result<ReceiptCheck,R::Error>
+where R::Row:Eq+Handle{
+    let tap=Tap(r,RefCell::new(vec![]));
+    let result=exact_operation::verify_receipt_with_nonce(f,args,&tap,expected,nonce,ev)?;
+    let old=crate::ALLOCATIONS.replace(None);
+    let mut m=Mode{mode:3,nonce,expected:Some(expected),..Default::default()};
+    match result{
+        ReceiptCheck::Valid(d)=>m.dry=Some(d),
+        ReceiptCheck::Drifted{actual_verdict,actual_changed_rows,actual_changed_fields}=>m.denied=Some(DelegationDenial::ReceiptDrifted{actual_verdict,actual_changed_rows,actual_changed_fields})
+    }
+    check(f,args,&tap,ev,m);
+    crate::ALLOCATIONS.set(old);
+    Ok(result)
+}
+pub fn authorize<'a,R:Reads<'a>>(f:&Form<'a>,args:&[Value<'a>],r:&R,p:&DelegationPolicy,expected:Option<CommitReceipt>,nonce:Option<u64>,commit:bool,ev:&mut Evaluation<'a,R::Row>)->Result<Result<DryRun,DelegationDenial>,R::Error>
+where R::Row:Eq+Handle{
+    let tap=Tap(r,RefCell::new(vec![]));
+    let result=if commit{exact_operation::authorize_and_evaluate_with_nonce(f,args,&tap,p,expected,nonce,ev)?}
+    else{exact_operation::dry_run_authorized_with_nonce(f,args,&tap,p,nonce,ev)?};
+    let old=crate::ALLOCATIONS.replace(None);
+    check(f,args,&tap,ev,Mode{mode:if commit{4}else{2},nonce,expected,policy:Some(p),dry:result.ok(),denied:result.err()});
+    crate::ALLOCATIONS.set(old);
+    Ok(result)
+}
+
+use exact_operation::{Candidate,ProbeEntry,Affordance};
+pub fn probe<'a,R:Reads<'a>>(candidates:&[Candidate<'a>],r:&R,p:Option<&DelegationPolicy>,nonce:Option<u64>,eval:&mut Evaluation<'a,R::Row>,out:&mut[ProbeEntry])->Result<usize,R::Error>
+where R::Row:Eq+Handle{
+    let tap=Tap(r,RefCell::new(vec![]));
+    let n=exact_operation::probe_affordances_with_nonce(candidates,&tap,p,nonce,eval,out)?;
+    let old=crate::ALLOCATIONS.replace(None);
+    let mut data=vec![];
+    let mut rows=vec![];
+    let mut args=vec![];
+    let mut catalog=vec![];
+    let mut policy=vec![if p.is_some(){2}else{1},nonce.is_some() as u64,nonce.unwrap_or(0),0,0,0,0];
+    if let Some(list)=p.and_then(|x|x.allowed_collections){
+        policy[6]=1;
+        policy.extend(list.iter().map(|&x|x as u64));
+    }
+    let mut want=vec![0;9*n];
+    let mut hashes=vec![0;32*n];
+    for (i,can) in candidates[..n].iter().enumerate(){
+        let mut bytes=can.form.bytes().to_vec();
+        let start=rows.len();
+        catalog.extend([can.id as u64,data.len() as u64,bytes.len() as u64,args.len() as u64,can.arguments.len() as u64*2,start as u64]);
+        for &v in can.arguments{args.extend(value(&mut bytes,v));}
+        for (c,k,f,fields) in tap.1.borrow().iter(){
+            rows.extend([*c as u64,k.len() as u64]);
+            rows.extend(found(*f));
+            rows.push(fields.iter().filter(|x|x.1.is_some()).count() as u64);
+            for &v in k{rows.extend(value(&mut bytes,v));}
+            for &(field,v) in fields{if let Some(v)=v{rows.push(field as u64);rows.extend(value(&mut bytes,v));}}
+        }
+        catalog.push((rows.len()-start) as u64);
+        data.extend(bytes);
+        let w=&mut want[9*i..9*i+9];
+        w[0]=out[i].id as u64;
+        match out[i].affordance{
+            Affordance::Ready{effect,changes,changed_rows,changed_fields,receipt}=>{
+                w[1]=(!changes) as u64;
+                w[6]=(effect==EffectClass::Mutating) as u64;
+                w[7]=changed_rows as u64;
+                w[8]=changed_fields as u64;
+                hashes[i*32..i*32+32].copy_from_slice(&receipt.0);
+            },
+            Affordance::Denied(DelegationDenial::CollectionNotAllowed{collection})=>{w[1]=7;w[4]=4;w[5]=collection as u64;},
+            Affordance::Denied(_)=>panic!("unexpected denial"),
+            Affordance::Refused{code}=>{w[1]=2;w[2]=code as u64;},
+            Affordance::NotHeld=>w[1]=3,
+            Affordance::InvalidArguments=>w[1]=4,
+            Affordance::StoredMismatch{slot,field}=>{w[1]=5;w[2]=slot as u64;w[3]=field as u64;},
+            Affordance::Fault=>w[1]=6,
+        }
+    }
+    for limit in 0..=n{
+        let mut got=vec![999;9*limit];
+        let mut receipts=vec![99;32*limit];
+        let mut progress=[99;2];
+        assert_eq!(ffi::op_probe(&data,&catalog,&args,&rows,&policy,&mut [0;452],&mut got,&mut receipts,&mut progress).unwrap(),0);
+        assert_eq!(progress,[limit as u32,0]);
+        assert_eq!(got,want[..9*limit]);
+        assert_eq!(receipts,hashes[..32*limit]);
+    }
+    record(||format!("if not op_check_catalog(data: b\"{}\", catalog: b\"{}\", args: b\"{}\", rows: b\"{}\", policy: b\"{}\", entries: b\"{}\", receipts: b\"{}\"): return false",literal(&data),packed(&catalog),packed(&args),packed(&rows),packed(&policy),packed(&want),literal(&hashes)),64);
+    crate::ALLOCATIONS.set(old);
+    Ok(n)
 }
