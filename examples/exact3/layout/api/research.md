@@ -816,3 +816,17 @@ All arms used 40,960 bytes of input and requested zero measured heap
 bytes in the loop. The K library had no unresolved symbols. The counter
 does not measure stack frames or process memory. This workload excludes
 storage, cold work, callbacks into Rust solvers and the session driver.
+
+## Mark header and chunk boundaries
+
+On 2f0700f0 the four-stream audit rejected 35 of 40 marks edits.
+Five survived. The reader now has a test for a header-only count and
+one word of a two-word header. An exact first chunk can shrink to
+770 words. A large clear must enqueue nothing even where reclaim would
+return nine logical chunks. Extracting the next-size arithmetic allows
+a test on either side of the final u32 request without a 32 GiB loan.
+
+All 25 private tests passed on three arms. Replaying the same five
+edits individually against that control left 24 passes and one failure
+each. The extracted arithmetic now has a named mutation at the last
+safe growth request. The lead gate carries 151 named core mutations.
