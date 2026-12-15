@@ -1,0 +1,2 @@
+file	line	change	equivalence
+decode.lsrk	10	w==0 or h==0 to w==0 and h==0	For either single zero dimension the product is zero. It gives the same invalid length 0 even if the remaining packet length also equals 0. The independent 255 by 1 and 1 by 255 vectors cover the other ORs.
