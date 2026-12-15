@@ -1282,3 +1282,19 @@ replay helper had unconditionally included the Cargo harvest in the
 command list. I moved that entry to the full test path that actually
 runs the harvest and corrected oracle/stack-owned.json to identify
 the input. The integrated checks regenerate and compare the vectors.
+
+## Engine result at c391f1fedd on 335a4d45
+
+The complete engine check exited zero. All four initial-value and
+61 lifecycle tests passed per native arm and Wasm, rejecting four
+and 228 targeted changes respectively. The initial-value builds each
+had 145 approvals and 51 residual checks. Lifecycle had 1,039 and
+629. The image comparison matched 101,961 accepted and 898,408
+refused inputs with 101,982 encodings and one million additional
+typed values. The engine sources are unchanged. See engine/evidence.json.
+
+Fields passed 310 per arm and Wasm, rejecting 39 targeted changes,
+plus 41 worker, 89 library with four ignored, and 159 other engine
+tests with two ignored. The stock and adapted contract failed with
+E0063. The group exited 1. The native inventory now passes in the
+full check and the suite proceeded to its sample.
