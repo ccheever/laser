@@ -265,6 +265,26 @@ def edit_timing(s):
     return Path("oracle/adapter/timing.rs").read_text()
 
 
+
+def fault(src, entry, answer):
+    """Enable an early return only in the copied adapter under test."""
+    start = src.index("{", src.index("fn "+entry+"(")) + 1
+    hook = 'if std::env::var("LANE_SKIP_K").as_deref()==Ok("'+entry+'"){return '+answer+';}'
+    return src[:start]+hook+src[start:]
+
+
+def negative(cargo, report, name, *args, expected=None):
+    env = dict(os.environ, LANE_SKIP_K=name)
+    p = cargo(*args, env=env, check=False)
+    failure = p.stdout+p.stderr
+    if p.returncode:
+        assert "panicked at" in failure and "could not compile" not in failure, failure[-1000:]
+        reason = "assertion or unwrap failed"
+    else:
+        assert expected is not None and p.stdout != expected, "skipped K survived: "+name
+        reason = "differs from stock trace"
+    report.setdefault("skipped_k", {})[name] = reason
+
 def integrate(cargo,workspace,tree,crate,dest,report):
     os.environ["HOST_RECORD"]=str(Path("oracle/adapter/record.rs").resolve())
     orig=tree/crate
@@ -274,7 +294,17 @@ def integrate(cargo,workspace,tree,crate,dest,report):
     try:
         for f in files:
             path=Path("src")/(f.__name__+".rs")
-            (target/path).write_text(f((orig/path).read_text()))
+            code=f((orig/path).read_text())
+            skips={edit_timing:[("start","None"),("finish","()")],
+                   build:[("without_timings","self.clone()")],
+                   stage:[("read",'Err("skipped".into())')],
+                   selection:[("candidate","None")],
+                   launch:[("revision_of","String::new()")],
+                   lease:[("list","Ok(Vec::new())")],
+                   lib:[("reply_verdict","None")]}
+            for name,answer in skips[f]:
+                code=fault(code,name,answer)
+            (target/path).write_text(code)
         (target/"build.rs").write_text('fn main(){println!("cargo:rustc-link-search=native='+str(dest)+'");println!("cargo:rustc-link-lib=static=host");println!("cargo:rerun-if-changed='+str(dest/'libhost.a')+'");}')
         for pkg in ["exact-session-host","exact-session-host-engine"]:
             p=cargo("test","-p",pkg,"--no-fail-fast",check=False)
@@ -290,6 +320,9 @@ def integrate(cargo,workspace,tree,crate,dest,report):
             (dest/"overlay-vectors.txt").write_text(replay.stdout)
             raise RuntimeError("adapter trace diverged from the unmodified oracle")
         report["overlay_vectors"]=expected.count("pub fn test_")
+        for entries in skips.values():
+            for name,_ in entries:
+                negative(cargo,report,name,"run","-q","-p","exact-session-host","--example","lane_host",expected=expected)
     finally:
         for f in files:
             path=Path("src")/(f.__name__+".rs")

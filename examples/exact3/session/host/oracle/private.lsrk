@@ -184,3 +184,28 @@ pub fn test_host_lease_listing() -> bool:
 	if host_lease_order(keys: b"za", offsets: bounds.as_slice(), edit order: order.as_mut_slice()): return false
 	if not host_lease_order(keys: b"zaa", offsets: bounds.as_slice(), edit order: order.as_mut_slice()): return false
 	return order[0]==1 and order[1]==2 and order[2]==0
+
+pub fn test_host_short_fields() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 4]=fixed_new()
+	var w=HostWriter(at: 3, failed: false)
+	if host_write(edit w:, edit dst: dst.as_mut_slice(), s: b"xy"): return false
+	if not w.failed or w.at!=3: return false
+	w=HostWriter(at: 1, failed: false)
+	if not host_advance(edit w:, n: 0) or w.failed: return false
+	if host_advance(edit w:, n: -1) or not w.failed: return false
+	var r=HostReader(pos: 0, bad: false)
+	if host_count(src: b"\x04\x00\x00\x00", edit r:)!=4 or r.bad: return false
+	if host_count(src: b"abcd123", edit r:)!=0 or not r.bad: return false
+	r=HostReader(pos: 0, bad: false)
+	w=HostWriter(at: 0, failed: false)
+	if host_field(src: b"\x02\x00\x00\x00x", edit r:, edit w:, edit dst: dst.as_mut_slice()): return false
+	return r.bad and w.at==0
+
+pub fn test_host_timing_transport() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 128]=fixed_new()
+	if host_timing_json(stage: b"\xff", work: b"{}", elapsed: 0.0, epoch: 0.0, edit dst: buf.as_mut_slice())!= -2: return false
+	if host_timing_json(stage: b"x", work: b"\xff", elapsed: 0.0, epoch: 0.0, edit dst: buf.as_mut_slice())!= -2: return false
+	let n=host_work(src: b"\x05\x00\x00\x00\x00\x00\x00\xf0\x3f", edit dst: buf.as_mut_slice())
+	return n==3 and buf.as_slice().eq_at(0,b"1.0")
