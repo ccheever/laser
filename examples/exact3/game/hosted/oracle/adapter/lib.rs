@@ -1,4 +1,6 @@
 #![cfg(not(target_arch = "wasm32"))]
+#[link(name = "hosted", kind = "static")]
+unsafe extern "C" {}
 mod k;
 use k::*;
 mod slots;
@@ -27,9 +29,7 @@ pub use observer::WorkCounters;
 pub use observer::{FrameTimingLog, FrameTimingSample, TickSample, MAX_TIMING_SAMPLES};
 pub use publications::Field;
 use std::{cell::Cell, num::NonZeroU32, sync::Arc};
-pub const VIEW: ViewId = ViewId(0);
-pub const ABSENCE_TOPIC: &str = "exact.absence";
-pub const POST_TOPIC: &str = "exact.post";
+pub use slots::{ABSENCE_TOPIC, POST_TOPIC, VIEW};
 pub type Post = fn(Origin, &str) -> Result<Inbound, Refusal>;
 
 pub type Absence = fn(u64) -> Inbound;

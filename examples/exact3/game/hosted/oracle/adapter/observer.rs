@@ -14,7 +14,7 @@ pub struct WorkCounters {
     pub observer_visits: u64,
     pub frame_encodes: u64,
 }
-pub const MAX_TIMING_SAMPLES: usize = 1024;
+pub use slots::MAX_TIMING_SAMPLES;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FrameTimingSample {
     pub frame_index: u64,

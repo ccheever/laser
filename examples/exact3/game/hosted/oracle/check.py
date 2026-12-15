@@ -1,21 +1,51 @@
-import os, pathlib, json, platform, shutil, subprocess, sys, re
-P=pathlib.Path
-env=os.environ
-root=P.cwd()
-work=P(env['CARGO_TARGET_DIR']).resolve()/'hosted'
-work.mkdir(parents=True,exist_ok=True)
-env['TMPDIR']=str(work)
-laser=env['LASER']
-def run(*args,cwd=work,log=None):
-    print(*args,flush=True)
-    child=env.copy()
-    if args[0]==laser and platform.system()=='Darwin':
-        sdk=sorted(P('/Library/Developer/CommandLineTools/SDKs').glob('MacOSX26*.sdk'))
-        if sdk:child['SDKROOT']=str(sdk[0])
-    p=subprocess.run(args,cwd=cwd,env=child,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
-    if log: (work/log).write_text(p.stdout)
-    if p.returncode: print(p.stdout[-5000:]);p.check_returncode()
-    return p.stdout
+"""Run the K suite, regenerate the oracle in disposable workspaces and verify integration."""
+import gzip
+import hashlib
+import json
+import os
+import pathlib
+import platform
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+
+from fast import suite
+from harvest import collect
+from integrate import prepare
+from join import join
+from mutate import survey
+
+P = pathlib.Path
+env = os.environ
+root = P.cwd()
+work = P(env['CARGO_TARGET_DIR']).resolve() / 'hosted'
+work.mkdir(parents=True, exist_ok=True)
+env['TMPDIR'] = str(work)
+laser = env['LASER']
+commands = []
+
+
+def run(*args, cwd=work, log=None):
+    cmd = shlex.join(args).replace(laser, '$LASER').replace(str(work), '$WORK')
+    commands.append(cmd)
+    print(cmd, flush=True)
+    child = env.copy()
+    if args[0] == laser and platform.system() == 'Darwin':
+        sdk = sorted(P('/Library/Developer/CommandLineTools/SDKs').glob('MacOSX26*.sdk'))
+        if sdk:
+            child['SDKROOT'] = str(sdk[0])
+    p = subprocess.run(args, cwd=cwd, env=child, capture_output=True, text=True)
+    if log:
+        (work/log).write_text(p.stdout)
+        (work/(log+'.stderr')).write_text(p.stderr)
+    if p.returncode:
+        print(p.stdout[-1800:], p.stderr[-2600:], flush=True)
+        p.check_returncode()
+    return p.stdout if args[0] == 'cargo' else p.stdout + p.stderr
+
+
 def workspace(name):
     tree=P(env['RUST_TREE']).resolve()
     dst=work/name
@@ -27,54 +57,98 @@ def workspace(name):
     if game.exists():shutil.rmtree(game)
     shutil.copytree(tree/'game',game,ignore=shutil.ignore_patterns('target','.git'),symlinks=True)
     return game
-def harvest():
-    game=workspace('stock')
-    examples=game/'hosted/src/bin'
-    examples.mkdir(exist_ok=True,parents=True)
-    shutil.copyfile('oracle/vectors.rs',examples/'vectors.rs')
-    return run('cargo','run','--offline','--locked','--quiet','--features','dev-observer','-p','exact-game-hosted','--bin','vectors',cwd=game,log='oracle.log')
-def replay(rows):
-    lines=['pub fn test_hw_ring() -> bool:', '\tfacets fuel','\tvar log: FixedArray[u64, 3]=fixed_new()']
-    for row in rows.splitlines():
-        kind,n,size,total,lost=row.split()
-        if n=='0': lines.append('\tif hw_timing(edit log: log.as_mut_slice(), clear: true)!=2: return false')
-        else:
-            lines.extend([f'\tfor i in 0..<{n}:','\t\tlet before=log[2]','\t\tlet evict=hw_timing(edit log: log.as_mut_slice(), clear: false)','\t\tif as_u64(evict)!=log[2]-before: return false'])
-        lines.append(f'\tif log[0]!={size} or log[1]!={total} or log[2]!={lost}: return false')
-    return '\n'.join(lines+['\treturn true',''])
+
+
+def cases(game, label, package, *options):
+    out = run('cargo', 'test', '--offline', '--locked', '-p', 'exact-game-'+package,
+              *options, cwd=game, log=label+'.log')
+    counts = re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored;', out)
+    total = sum(int(n) for n, _, _ in counts)
+    assert total and all(f == i == '0' for _, f, i in counts), counts
+    print(label, total, 'passed', flush=True)
+    return dict(command=commands[-1], passed=total, groups=[int(x[0]) for x in counts])
+
+
+def original():
+    game = workspace('reference')
+    examples = game/'hosted/examples'
+    examples.mkdir(exist_ok=True)
+    answers = {}
+    for name in ('vectors', 'answers', 'plain'):
+        path = examples/(name+'.rs')
+        shutil.copyfile('oracle/'+name+'.rs', path)
+        out = run('cargo', 'run', '--offline', '--locked', '--quiet', '--features',
+                  'dev-observer', '-p', 'exact-game-hosted', '--example', name,
+                  cwd=game, log=name+'.log')
+        assert out == P('oracle/'+name+'.txt').read_text(), name
+        answers[name] = dict(command=commands[-1], rows=len(out.splitlines()))
+        path.unlink()
+    trace = collect(game, work, run, 'rust')
+    assert trace == gzip.decompress(P('oracle/trace.gz').read_bytes())
+    return answers, trace, commands[-1]
+
+
+def integrated(trace):
+    game = workspace('integrated')
+    prepare(game, work)
+    fresh = collect(game, work, run, 'new')
+    assert trace == fresh and trace.count(b' begin\n') > 0
+    result = dict(trace_command=commands[-1], trace_cases=trace.count(b' begin\n'),
+                  trace_lines=len(trace.splitlines()), trace_sha256=hashlib.sha256(trace).hexdigest())
+    for project in ('hosted', 'fixtures/drift', 'fixtures/greybox'):
+        reference = P(env['RUST_TREE'])/'game'/project
+        for path in reference.rglob('*.rs'):
+            rel = path.relative_to(reference)
+            if project != 'hosted' or rel.parts[0] == 'tests':
+                assert path.read_bytes() == (game/project/rel).read_bytes(), path
+    obs = ('--features', 'dev-observer')
+    result['debug_observer'] = cases(game, 'debug_observer', 'hosted', *obs)
+    result['release'] = cases(game, 'release', 'hosted', '--release')
+    result['release_observer'] = cases(game, 'release_observer', 'hosted', '--release', *obs)
+    result['drift'] = cases(game, 'drift', 'drift')
+    result['greybox_gamepad'] = cases(game, 'gamepad', 'greybox', '--test', 'gamepad')
+    return result
+
+
 def main():
-    mode=sys.argv[1] if len(sys.argv)>1 else 'check'
-    data=P('oracle/vectors.txt')
-    if mode!='k':
-        raw=harvest()
-        if mode=='record':data.write_text(raw)
-        assert raw==data.read_text(),'oracle changed'
-    rows=data.read_text()
-    from join import join
-    code=join()
-    (work/'hosted.lsrk').write_text(code)
-    (work/'suite.lsrk').write_text(code+'\n'+replay(rows)+P('oracle/edge.lsrk').read_text())
-    test=run(laser,'test','suite.lsrk',log='test.log')
-    print(test[-500:])
-    if mode=='k':return
-    verify=run(laser,'verify','hosted.lsrk','--lean','--json',log='verify.json')
-    print(verify[:500])
-    build=run(laser,'build','hosted.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libhosted.a',log='native.log')
-    print(build[:400])
-    if mode=='bench':
-        game=work/'stock/game'
-        shutil.copyfile('oracle/bench.rs',game/'hosted/src/bin/bench.rs')
-        env['HW_ABI']=str(work/'abi/hosted.rs')
-        (game/'hosted/build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native='+str(work)+'");}')
-        bench=run('cargo','run','--offline','--locked','--quiet','--release','--features','dev-observer','-p','exact-game-hosted','--bin','bench',cwd=game,log='bench.log')
-        print(bench)
+    mode = sys.argv[1] if len(sys.argv) > 1 else 'check'
+    assert mode in ('check', 'k', 'bench', 'mutations')
+    if mode == 'mutations':
+        print(survey(work))
         return
-    from mutate import refuse
-    if platform.system()=='Darwin':
-        sdk=sorted(P('/Library/Developer/CommandLineTools/SDKs').glob('MacOSX26*.sdk'))
-        if sdk:env['SDKROOT']=str(sdk[0])
-    killed=refuse(laser,work,code,replay(rows)+P('oracle/edge.lsrk').read_text(),[('>=HW_MAX_TIMING_SAMPLES','>HW_MAX_TIMING_SAMPLES')])
-    evidence=dict(mutations=killed,rust=env['EXACT3_PIN'],compiler=env['K_PIN'],rustc=run('rustc','--version').strip(),host=platform.platform(),
-        lean=re.search(r'\d+/\d+ CheckIr sites approved by Lean, \d+ residual',build).group(),commands=['cargo run --offline --locked --quiet --features dev-observer -p exact-game-hosted --bin vectors','laser test suite.lsrk','laser verify hosted.lsrk --lean --json','laser build hosted.lsrk --release --lean --emit-abi abi --static-lib libhosted.a'],tests=test.splitlines()[-3:],vectors=len(rows.splitlines()))
-    P('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
-if __name__=='__main__':main()
+    (work/'hosted.lsrk').write_text(join())
+    if mode != 'bench':
+        (work/'suite.lsrk').write_text(suite())
+        test = run(laser, 'test', 'suite.lsrk', log='test.log')
+        print(test[-300:], flush=True)
+        counts = re.search(r'3-arm parity test .*: (\d+)/(\d+) passed', test)
+        assert counts and counts[1] == counts[2]
+        parity = dict(command=commands[-1], passed=int(counts[1]), arms=['-O3', 'ASan/UBSan', 'Pilot'])
+        if mode == 'k':
+            return
+    verify = json.loads(run(laser, 'verify', 'hosted.lsrk', '--lean', '--json', log='verify.json'))
+    assert verify['ok'] and verify['verification_mode'] == 'lean4'
+    build = run(laser, 'build', 'hosted.lsrk', '--release', '--lean', '--emit-abi', 'abi',
+                '--static-lib', 'libhosted.a', log='native.log')
+    sites = re.search(r'(\d+)/(\d+) CheckIr sites approved by Lean, (\d+) residual', build)
+    assert sites and int(sites[1]) + int(sites[3]) == int(sites[2])
+    lean = dict(commands=commands[-2:], mode=verify['verification_mode'], ok=verify['ok'],
+                approved=int(sites[1]), total=int(sites[2]), residual=int(sites[3]))
+    print(lean, flush=True)
+    if mode == 'bench':
+        from benchmark import bench
+        bench(work, workspace, run)
+        return
+    version = run('rustc', '--version').strip()
+    answers, trace, trace_command = original()
+    native = integrated(trace)
+    native['reference_trace_command'] = trace_command
+    mutations = survey(work)
+    result = dict(rust=env['EXACT3_PIN'], compiler=env['K_PIN'], rustc=version, host=platform.platform(),
+                  rung1=lean, rung2=dict(parity=parity, vectors=answers, mutations=mutations),
+                  rung3=native)
+    P('evidence.json').write_text(json.dumps(result, indent=2)+'\n')
+
+
+if __name__ == '__main__':
+    main()
