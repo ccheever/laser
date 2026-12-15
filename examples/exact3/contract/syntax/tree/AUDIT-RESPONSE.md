@@ -57,14 +57,23 @@ selected ordinal. The K interface allows repeated queries on one loan.
 
 ## 4. Runtime coverage and assertion quality
 
+Seven rows (610 Rust lines) have integrated evidence. The other three
+(2,186 lines) have differential evidence. All ten implementations are
+complete. No test file is assigned to tree.
+
+The 579 original passing tests consist of 167 syntax, one validation,
+285 analysis/types/lowering and 126 driver tests. Their calls cover 57
+of 68 exports, up from 36 of 66 before the audit. The seven probes
+cover all 68 separately. Of 68 bypasses, 59 caused test failures and
+nine were caught by the missing-call gate.
+
 The original syntax and validation runs remain separate from the new
 analysis, type, lowering and compiler tests. The driver uses unmodified
-integration targets, six modules from the driver test suite and one
-stand-alone contextual vocabulary test copied verbatim. The reduced
-manifest omits the engine test runner and TypeScript feature. The K
-implementation now drives a streaming spelling iterator, including early
-termination and cloning for the edit pass. The packed K selector remains
-available for direct loans.
+integration targets, six modules in the passing driver target, a separate
+miswiring module and one stand-alone contextual vocabulary test copied
+verbatim. The reduced manifest omits the engine test runner and TypeScript
+feature. K controls early termination and requests a new iterator for the
+edit pass. The packed K selector remains available for direct loans.
 
 The same five behavior probes run against stock and adapted syntax.
 They assert expression ranges, source isolation and remapping, node
@@ -75,13 +84,20 @@ fault. The check requires an assertion failure or a missing return
 marker and requires proof that the fault site ran. Only successful
 calls from original passing suites qualify for integrated credit.
 
-The separate driver comparison includes three tests with mismatched
-expectations. The hello plan digest starts with 5e1cbc29 where the fixture
+The original Rust spelling API now calls cs_suggestion_step for each
+loan and the original edit API calls cs_one_spelling_edit. The additional
+cs_suggestion entry accepts prepacked buffers for native callers. The
+integrated suite reaches both original methods. Supplemental-only entry
+points for ast.rs, ast/controls.rs and ast/vnext.rs are named in
+coverage.csv. Those files stay at differential rung 2.
+
+The separate driver comparison matched 28 passes and three failures on
+both runs. The hello plan digest starts with 5e1cbc29 where the fixture
 expects 394a5da3. A routing test expects refusal and receives an Ok plan.
 The vocabulary fixture lacks -exact-lift-shape and -exact-lift-background.
-The comparison runs all three targets on stock Rust and K, checks the case outcomes
-and hashes the panic messages after removing process-specific thread IDs.
-Any other failure or changed message fails the check. None of those targets
+The comparison checks every outcome in the three targets and hashes the
+panic messages after removing process-specific thread IDs. Any other
+failure or changed message fails the check. None of those targets
 contributes to the integrated call list.
 
 ## 5. Generated differential

@@ -222,7 +222,7 @@ K can reuse an existing projection for repeated queries.
 
 [The paired baseline](oracle/baseline.csv) used 200,000 state_of calls
 per sample, alternating order for ten pairs. Median Rust elapsed time
-was 1.433 ms per batch and K took 11.504 ms. K was slower in every
+was 0.662 ms per batch and K took 5.920 ms. K was slower in every
 pair. Every batch produced checksum 429496730380000. This workload
 includes the ABI and K's explicit UTF-8 validation. Both routines use
 borrowed bytes with zero heap allocation by inspection. This says

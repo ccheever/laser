@@ -288,7 +288,7 @@ times per batch. A shared-host sample does not establish parity.
 
 ## Scaffolding
 
-The harness under oracle/ has 2,291 lines of Rust, Python, JS and shell
+The harness under oracle/ has 2,292 lines of Rust, Python, JS and shell
 outside the adapter. The adapter and its generators have another 1,467.
 The launcher has 54 lines. There are 789 lines of committed K vectors
 and 1,120 lines of K tests. None count toward coverage.
