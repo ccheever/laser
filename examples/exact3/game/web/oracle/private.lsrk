@@ -275,11 +275,13 @@ pub fn test_reload_limits() -> bool:
 	var state: FixedArray[u64, 3]=fixed_new()
 	if gw_adopt(src: b"\x00\x00\x00\x00abcdefgh", narrow: true, edit parts: state.as_mut_slice())!=0: return false
 	var b: FixedArray[u8, 40]=fixed_new()
+	if gw_diagnostic(code: 4, edit dst: b.as_mut_slice())!=39 or not b.as_slice().eq_at(0,b"reconcile_actions payload must be UTF-8"): return false
 	if gw_diagnostic(code: 2, edit dst: b.as_mut_slice())!=29 or not b.as_slice().eq_at(0,b"adopt payload header overflow"): return false
 	if gw_quote(edit dst: b.as_mut_slice().take_mut(1), start: 0, text: b"x")!=GW_BAD: return false
 	if gw_quote(edit dst: b.as_mut_slice(), start: 0, text: b" ")!=3 or b[1]!=32: return false
 	if gw_holding(edit dst: b.as_mut_slice(), pos: 0, player: 0, name: b"\xff")!=GW_BAD: return false
 	var a: FixedArray[u32, 6]=fixed_new()
+	if gw_actions(src: b"0", edit triples: a.as_mut_slice())!=0: return false
 	if gw_actions(src: b"0\t\n2550\tbad\n1\tx\r", edit triples: a.as_mut_slice())!=6: return false
 	return a[2]==2 and a[5]==16
 
@@ -362,3 +364,26 @@ pub fn test_sink_effects() -> bool:
 	if gw_sink(edit dst: b.as_mut_slice(), state: 0, op: 3, chunk: b"")!=GW_BAD: return false
 	if gw_sink(edit dst: b.as_mut_slice(), state: 1023, op: 2, chunk: b"\xff")!=1024 or b[1023]!=255: return false
 	return gw_sink(edit dst: b.as_mut_slice(), state: 1024, op: 2, chunk: b"x")==131077 and b.as_slice().eq_at(0,b"E0002")
+
+pub fn test_reload_steps() -> bool:
+	let paths=b"\x01\x02\x03\x04\x06\x07\x08\x09\x00\x01\x02\x03\x05\x06\x07\x08\x09\x00\x0a\x17\x00\x0b\x14\x00\x0c\x00\x0d\x0e\x0f\x14\x00\x10\x11\x00\x12\x13\x13\x14\x00"
+	var op: u32=0
+	var last: u32=0
+	for i in 0..<paths.len:
+		if gw_reload(op:, completed: last, failed: true, malformed: false, more: false)!=21: return false
+		let next=gw_reload(op:, completed: last, failed: false, malformed: false, more: i==35 or i==36)
+		if next!=as_u32(paths[i]): return false
+		last=next
+		if next==0: op=op+1
+	if gw_reload(op: 7, completed: 18, failed: false, malformed: false, more: false)!=20: return false
+	if gw_reload(op: 6, completed: 16, failed: false, malformed: true, more: false)!=22: return false
+	if gw_reload(op: 8, completed: 0, failed: false, malformed: false, more: false)!=GW_BAD: return false
+	return gw_reload(op: 0, completed: 24, failed: false, malformed: false, more: false)==GW_BAD and op==8
+
+pub fn test_reload_loans() -> bool:
+	var b: FixedArray[u8, 5]=fixed_new()
+	if gw_reload_code(edit dst: b.as_mut_slice())!=5 or not b.as_slice().eq_at(0,b"E0198"): return false
+	if gw_restart(0) or not gw_restart(1) or not gw_restart(2): return false
+	if gw_reload_room(request: 9, a: 2, b: 3)!=190 or gw_reload_room(request: 16, a: 10, b: 3)!=13: return false
+	if gw_reload_room(request: 19, a: GW_BAD, b: 5)!=4294967305 or gw_reload_room(request: 23, a: 2, b: 3)!=128: return false
+	return gw_reload_room(request: 0, a: 0, b: 0)==0

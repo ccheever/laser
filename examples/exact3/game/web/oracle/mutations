@@ -106,3 +106,8 @@ hook hook_effects|if immediate: return 3|if immediate: return 2
 hook hook_effects|and not dropped|and dropped
 sink sink_effects|E0001|E0003
 sink sink_effects|131072|262144
+reload reload_steps|if failed|if not failed
+reload reload_steps|return 14|return 15
+reload_room reload_loans|160|161
+restart reload_loans|!=0|==0
+reload_code reload_loans|E0198|E0197

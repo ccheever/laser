@@ -13,6 +13,7 @@ def install(game,work):
             manifest.write_text(manifest.read_text().replace("[package]", '[package]\nbuild = "web_link.rs"'))
         else:
             shutil.copyfile(f,src/f.name)
+    shutil.copyfile(work/"reload_code.rs",src/"reload_code.rs")
     bridge=src/'bridge.rs'
     stock=Path(os.environ["RUST_TREE"])/'game/web/src/bridge.rs'
     rust=stock.read_text()
