@@ -1,0 +1,61 @@
+file	line	class	was	became	result	seconds	source
+graph.lsrk	10	1	words.len<4	true	refused	6	if words.len<4: return STYLE_BAD
+graph.lsrk	10	1	words.len<4	false	SURVIVED	6	if words.len<4: return STYLE_BAD
+graph.lsrk	13	1	==	!=	refused	5	if op==1:
+graph.lsrk	13	1	op==1	true	refused	5	if op==1:
+graph.lsrk	13	1	op==1	false	refused	6	if op==1:
+graph.lsrk	14	1	>=	>	refused	6	if words[2]>=count: return 0
+graph.lsrk	17	1	op==2	false	refused	6	if op==2:
+graph.lsrk	18	1	>=	>	refused	6	if words[3]>=count: return 0
+graph.lsrk	18	1	words[3]>=count	false	refused	6	if words[3]>=count: return 0
+graph.lsrk	22	1	==	!=	refused	6	if op==3:
+graph.lsrk	22	1	op==3	true	refused	6	if op==3:
+graph.lsrk	22	1	op==3	false	refused	6	if op==3:
+graph.lsrk	25	1	!=	==	refused	6	while j<count and words[6+j*3]!=count: j+=1
+graph.lsrk	25	1	and	or	refused	6	while j<count and words[6+j*3]!=count: j+=1
+graph.lsrk	26	1	j+1<count	false	refused	6	while j+1<count:
+graph.lsrk	26	1	<	<=	refused	6	while j+1<count:
+graph.lsrk	34	1	<	<=	refused	6	while lo<hi:
+graph.lsrk	34	1	lo<hi	false	refused	6	while lo<hi:
+graph.lsrk	38	1	cmp==0	false	refused	6	if cmp==0:
+graph.lsrk	39	1	op==4	true	refused	6	if op==4: return words[6+mid*3]
+graph.lsrk	39	1	==	!=	refused	6	if op==4: return words[6+mid*3]
+graph.lsrk	39	1	op==4	false	refused	6	if op==4: return words[6+mid*3]
+graph.lsrk	41	1	cmp<0	true	refused	6	if cmp<0: lo=mid+1
+graph.lsrk	41	1	<	<=	SURVIVED	6	if cmp<0: lo=mid+1
+graph.lsrk	43	1	==	!=	refused	6	if op==4: return 0
+graph.lsrk	43	1	op==4	false	refused	6	if op==4: return 0
+graph.lsrk	44	1	>=	>	refused	6	if count>=(words.len-4)/3 or p>bytes.len or name.len>bytes.len-p: return STYLE_BAD
+graph.lsrk	44	1	count>=(words.len-4)/3 or p>bytes.len or name.len>bytes.len-p	true	refused	5	if count>=(words.len-4)/3 or p>bytes.len or name.len>bytes.len-p: return STYLE_BAD
+graph.lsrk	44	1	count>=(words.len-4)/3 or p>bytes.len or name.len>bytes.len-p	false	refused	6	if count>=(words.len-4)/3 or p>bytes.len or name.len>bytes.len-p: return STYLE_BAD
+graph.lsrk	44	1	or	and	refused	6	if count>=(words.len-4)/3 or p>bytes.len or name.len>bytes.len-p: return STYLE_BAD
+graph.lsrk	44	1	>	>=	SURVIVED	6	if count>=(words.len-4)/3 or p>bytes.len or name.len>bytes.len-p: return STYLE_BAD
+graph.lsrk	45	1	<	<=	refused	0	for i in 0..<name.len:
+graph.lsrk	48	1	>	>=	refused	6	while j>lo:
+graph.lsrk	62	1	kind==3	false	SURVIVED	5	if kind==3: return 3
+graph.lsrk	62	1	kind==3	true	refused	6	if kind==3: return 3
+graph.lsrk	63	1	kind==1 and symlink	true	refused	6	if kind==1 and symlink:
+graph.lsrk	63	1	kind==1 and symlink	false	refused	6	if kind==1 and symlink:
+graph.lsrk	63	1	==	!=	refused	6	if kind==1 and symlink:
+graph.lsrk	64	1	cycle	false	refused	6	if cycle: return 0
+graph.lsrk	71	1	drawing	true	SURVIVED	5	if drawing: p=style_write(edit dst:, p:, s: b"_drawing")
+graph.lsrk	78	1	==	!=	refused	6	if style_parse(s:, edit buf: b, edit t: t)==0: return STYLE_BAD
+graph.lsrk	78	1	style_parse(s:, edit buf: b, edit t: t)==0	false	refused	6	if style_parse(s:, edit buf: b, edit t: t)==0: return STYLE_BAD
+graph.lsrk	78	1	style_parse(s:, edit buf: b, edit t: t)==0	true	refused	6	if style_parse(s:, edit buf: b, edit t: t)==0: return STYLE_BAD
+graph.lsrk	80	1	not style_is(b:, t:, a: reason, key: b"\"compiler-artifact\"")	true	refused	6	if not style_is(b:, t:, a: reason, key: b"\"compiler-artifact\""): return STYLE_BAD
+graph.lsrk	80	1	not style_is(b:, t:, a: reason, key: b"\"compiler-artifact\"")	false	SURVIVED	5	if not style_is(b:, t:, a: reason, key: b"\"compiler-artifact\""): return STYLE_BAD
+graph.lsrk	83	1	not	(removed)	refused	6	if not style_is(b:, t:, a: name, key: b"\"exact-carrier\""): return STYLE_BAD
+graph.lsrk	83	1	not style_is(b:, t:, a: name, key: b"\"exact-carrier\"")	true	refused	6	if not style_is(b:, t:, a: name, key: b"\"exact-carrier\""): return STYLE_BAD
+graph.lsrk	91	1	!=	==	refused	6	if end!=0 and s[end-1]==10: end-=1
+graph.lsrk	91	1	end!=0 and s[end-1]==10	true	SURVIVED	6	if end!=0 and s[end-1]==10: end-=1
+graph.lsrk	91	1	and	or	SURVIVED	6	if end!=0 and s[end-1]==10: end-=1
+graph.lsrk	95	1	s[start-1]==10	false	refused	6	if s[start-1]==10:
+graph.lsrk	95	1	s[start-1]==10	true	refused	6	if s[start-1]==10:
+graph.lsrk	97	1	==	!=	refused	6	if lines==20: break
+graph.lsrk	97	1	lines==20	true	refused	6	if lines==20: break
+graph.lsrk	101	1	==	!=	refused	6	if s[i]==13 and i+1<s.len and s[i+1]==10: continue
+graph.lsrk	101	1	and	or	refused	6	if s[i]==13 and i+1<s.len and s[i+1]==10: continue
+graph.lsrk	101	1	s[i]==13 and i+1<s.len and s[i+1]==10	false	refused	6	if s[i]==13 and i+1<s.len and s[i+1]==10: continue
+graph.lsrk	101	1	and	or	refused	6	if s[i]==13 and i+1<s.len and s[i+1]==10: continue
+graph.lsrk	101	1	<	<=	SURVIVED	6	if s[i]==13 and i+1<s.len and s[i+1]==10: continue
+graph.lsrk	102	1	p>=dst.len	false	refused	6	if p>=dst.len: return STYLE_BAD

@@ -33,7 +33,7 @@ def skip(binary,case,name,var="GV_TRACES"):
 def build():
     fields=Path("../vendor/manifest/bytes.lsrk").read_text().splitlines()
     space=next(line for line in fields if line.startswith("const GM_SPACE:"))
-    prefix=Path("../vendor/base/006/radix.lsrk").read_text()+space+"\n"+Path("../vendor/manifest/hash.lsrk").read_text()+"\n"
+    prefix=Path("../vendor/base/006/radix.lsrk").read_text()+space+"\n"+Path("../vendor/manifest/hash.lsrk").read_text().split("\n// Opaque continuation",1)[0]+"\n"
     (S/"cache.prefix").write_text(prefix)
     src=prefix+"\n".join(Path(f).read_text() for f in Path("join.txt").read_text().splitlines())
     (S/"wcore.lsrk").write_text(src)
@@ -110,8 +110,14 @@ def replay():
     return dict(**sizes,cache=n,batch_steps=sum(map(len,batches))//44,joins=len(joins),tests=result["passed"],arms=result["arms"])
 
 def mutations():
+    sys.path.insert(0,str(Path("../oracle").resolve()))
+    from sweeps import previous
     counts={}
     for name in ("thread_join","kept","cache","messages","warm","pipelines"):
+        saved=previous("workers",name)
+        if saved:
+            counts[name]=saved
+            continue
         if name in ("cache","messages"):
             inputs='"$S/cache.prefix" cache.lsrk messages.lsrk "$S/cache.tests"'
         else:

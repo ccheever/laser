@@ -1,0 +1,10 @@
+pub fn test_web_mutation_unrelated_style_binding() -> bool:
+	var ids: FixedArray[u32, 2]=fixed_new()
+	ids[0]=76
+	ids[1]=111
+	var bindings: FixedArray[u32, 1]=fixed_new()
+	bindings[0]=84
+	let row=WebMutationStyle(id: 111, start: 0, middle: 0, end: 0, flag: 0)
+	if web_mutation_has_css(row:, ids: ids.as_slice(), bindings: bindings.as_slice(), transition: 1): return false
+	bindings[0]=111
+	return web_mutation_has_css(row:, ids: ids.as_slice(), bindings: bindings.as_slice(), transition: 0)

@@ -88,13 +88,13 @@ The bridge calls K for runtime choices. It borrows a projected syntax tree,
 resolved style declarations, target descriptions, parser replies, diagnostic
 hints and checked expression types. It owns FFI storage and interns returned
 static str and StyleId slices for the Rust API. The providers still implement
-motion, shadows, TextColor, syntax, typing, analysis, expression and plan
+shadow color resolution, TextColor, syntax, typing, analysis, expression and plan
 assembly and lower_all. K emits the complete JSON byte stream. The Rust
 adapter decodes it into serde_json::Value for existing consumers. The build
 bridge renders Rust constants from K's scanner and immutable kernel image.
 The schema is frozen at the supplied pin. It does not re-parse an arbitrary
 replacement schema. See NOTES.md for field layouts and publication rules.
 
-The oracle and check driver contain 940 lines including K test code.
-Adapter scaffolding adds 870 lines. Neither count includes vectors,
+The oracle and check driver contain 1,015 lines including K test code.
+Adapter scaffolding adds 903 lines. Neither count includes vectors,
 compiler output or vendor sources. These lines receive no port credit.

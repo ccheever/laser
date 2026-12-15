@@ -1,11 +1,14 @@
 file	line	class	was	became	result	seconds	source
 bytes.lsrk	21	1	p<0	false	refused	53	if p<0: return p
-cold.lsrk	8	1	ratio>=u32_to_f64(count)	false	refused	49	if ratio>=u32_to_f64(count): return count
+cache.lsrk	60	1	site!=0xffffffff or arm!=0xffffffff	false	refused	29	while site!=0xffffffff or arm!=0xffffffff:
+choices.lsrk	142	1	t.first>spans.len or t.count>spans.len-t.first	false	refused	46	if t.first>spans.len or t.count>spans.len-t.first: return -2
+cold.lsrk	7	1	not present	false	refused	27	if not present: height=960.0
 grouped.lsrk	75	1	site<pc or site>program.len or site%3!=0	false	refused	49	if site<pc or site>program.len or site%3!=0: return -2
+guards.lsrk	46	1	==	!=	refused	34	if (flags&2)==0: continue
 height_drag.lsrk	155	1	rows[at+2]==0	false	refused	40	if rows[at+2]==0: continue
 height_style.lsrk	81	1	comma	true	refused	86	"if comma: p=web_windows_put(edit dst:, p:, s: b"","")"
 index.lsrk	27	1	n<0	true	refused	38	if n<0: return -1
-lazy.lsrk	9	1	==	!=	refused	56	let itemOnly=(pages and (flags&2)!=0) or (not pages and (flags&4)==0)
+lazy.lsrk	12	1	itemOnly	false	refused	33	if itemOnly: result=4
 lazy_runtime.lsrk	54	1	qualified	false	refused	49	if qualified:
 literal.lsrk	7	1	value.len==0	true	refused	54	if value.len==0: return -1
 neutral.lsrk	205	1	"web_windows_eq(a: name, b: b""-exact-grouped-symbol-lead"")"	false	refused	63	"if web_windows_eq(a: name, b: b""-exact-grouped-symbol-lead""):"
@@ -16,4 +19,4 @@ restore.lsrk	6	1	part==0	true	refused	53	if part==0:
 runtime.lsrk	62	1	kept	false	refused	38	if kept:
 selection.lsrk	30	1	!=	==	refused	50	return (mask&12)!=0
 sheet.lsrk	101	1	leading	true	refused	44	"if leading: p=web_windows_put(edit dst:, p:, s: b"" + 0.5225rem)"")"
-specialize.lsrk	47	1	plan_code_decode(data: code, pos: pc, edit dst: fields.as_mut_slice())!=0	true	refused	45	if plan_code_decode(data: code, pos: pc, edit dst: fields.as_mut_slice())!=0: return -2
+specialize.lsrk	127	1	start>owners.len or size>owners.len-start	false	refused	28	if start>owners.len or size>owners.len-start: return -2

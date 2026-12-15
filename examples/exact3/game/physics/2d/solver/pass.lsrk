@@ -1,0 +1,87 @@
+from "fields.lsrk" import P2PassBody, P2PassRow
+
+fn p2_pass_row(r: P2PassRow) -> P2Row:
+	let zero: f32=0.0
+	let one: f32=1.0
+	let normal=P2Axis(a: GMV2(x: r.nax, y: r.nay), b: GMV2(x: r.nbx, y: r.nby), diag: GMV2(x: r.ndx, y: r.ndy), off: r.noff)
+	let tangent=P2Axis(a: GMV2(x: r.tax, y: r.tay), b: GMV2(x: r.tbx, y: r.tby), diag: GMV2(x: r.tdx, y: r.tdy), off: r.toff)
+	var coeff=PcSoftCoeffs(mass_scale: one, impulse_scale: zero, bias_rate: zero)
+	if r.custom!=0: coeff=PcSoftCoeffs(mass_scale: r.scale, impulse_scale: r.decay, bias_rate: r.bias)
+	return P2Row(n: GMV2(x: r.nx, y: r.ny), normal:, tangent:, mu: r.mu, depth: r.depth, coeff:, gap: GMV2(x: r.gx, y: r.gy), two: r.count==2, joint: r.joint!=0, swept: r.swept!=0)
+
+fn p2_pass_seed(r: P2PassRow) -> P2Impulses:
+	return P2Impulses(j: GMV2(x: r.jx, y: r.jy), t: GMV2(x: r.tx, y: r.ty), first: r.first!=0, second: r.second!=0)
+
+fn p2_pass_velocity(b: P2PassBody) -> P2BodyVel:
+	return P2BodyVel(v: GMV2(x: b.vx, y: b.vy), spin: b.spin, mass: b.mass, inertia: b.inertia)
+
+fn p2_pass_write(edit dst: Slice[u32], i: u32, j: P2Impulses, spent: f32) -> bool:
+	let k=i*7
+	dst[k]=f32_to_bits(j.j.x)
+	dst[k+1]=f32_to_bits(j.j.y)
+	dst[k+2]=f32_to_bits(j.t.x)
+	dst[k+3]=f32_to_bits(j.t.y)
+	dst[k+4]=0
+	dst[k+5]=0
+	if j.first: dst[k+4]=1
+	if j.second: dst[k+5]=1
+	dst[k+6]=f32_to_bits(spent)
+	return true
+
+// The scalar walk keeps the most recent velocities, impulses and
+// resistance across every iteration. Only publish after the last pass.
+pub fn p2_pass(rows: Slice[P2PassRow], bodies: Slice[P2PassBody], order: Slice[u32], c: P2Config, skip, steps: u32, rolling: bool, edit impulses: Slice[u32], edit motion: Slice[u32]) -> P2Charge:
+	facets fuel
+	requires skip<=order.len
+	requires impulses.len>=rows.len*7
+	requires motion.len>=bodies.len*3
+	let zero: f32=0.0
+	let bad=P2Charge(status: 1, amount: 0)
+	let full=P2Charge(status: 2, amount: 0)
+	var live: Arena[P2BodyVel]=arena_new(0)
+	var held: Arena[P2Impulses]=arena_new(0)
+	var rolls: Arena[f32]=arena_new(0)
+	for i in 0..<bodies.len:
+		if not live.push(p2_pass_velocity(bodies[i])): return full
+	for i in 0..<rows.len:
+		let r=rows[i]
+		if not held.push(p2_pass_seed(r)): return full
+		if not rolls.push(r.spent): return full
+	var work: u64=0
+	for iteration in 0..<steps:
+		for k in skip..<order.len:
+			let i=order[k]
+			if i>=rows.len: return bad
+			let src=rows[i]
+			let r=p2_pass_row(src)
+			work=work+p2_width(count: src.count, joint: r.joint)
+			if r.joint and c.relax and r.coeff.bias_rate>zero: continue
+			if src.a>=live.len or src.b>=live.len: return bad
+			var a=live.at(src.a)
+			var b=live.at(src.b)
+			let same=src.a==src.b
+			let solved=p2_solve(r:, c:, old: held.at(i), a:, b:, shared: same)
+			let j=solved.impulses
+			held[i]=j
+			a.v=solved.pair.a.v
+			a.spin=solved.pair.a.spin
+			b.v=solved.pair.b.v
+			b.spin=solved.pair.b.spin
+			if rolling and src.arm>zero and not r.joint:
+				let spent=rolls.at(i)
+				let next=p2_resist(arm: src.arm, spent:, jx: j.j.x, jy: j.j.y, a: a.spin, b: b.spin, ia: a.inertia, ib: b.inertia)
+				rolls[i]=next.spent
+				a.spin=next.first
+				b.spin=next.second
+				if same: b.spin=next.first-(next.spent-spent)*b.inertia
+			live[src.a]=a
+			live[src.b]=b
+	for i in 0..<rows.len:
+		let _=p2_pass_write(edit dst: impulses, i:, j: held.at(i), spent: rolls.at(i))
+	for i in 0..<bodies.len:
+		let b=live.at(i)
+		let k=i*3
+		motion[k]=f32_to_bits(b.v.x)
+		motion[k+1]=f32_to_bits(b.v.y)
+		motion[k+2]=f32_to_bits(b.spin)
+	return P2Charge(status: 0, amount: work)

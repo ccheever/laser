@@ -1,0 +1,53 @@
+// The first five words describe a query over the unchanged output of
+// cli_tree_builder_new. Child keys are sorted by (parent, arm). An
+// owner's slots keep their declaration order across unrelated arms.
+fn cli_children_begin(rows: Slice[u8], parent, arm: u32) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=rows.len/16
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let key=rows.read_u32_le(mid*16)
+		let sub=rows.read_u32_le(mid*16+4)
+		if key<parent or (key==parent and sub<arm): lo=mid+1
+		else: hi=mid
+	return lo
+
+@export_abi
+pub fn cli_tree_members(s: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if s.len<20: return -2
+	let op=s.read_u32_le(0)
+	let parent=s.read_u32_le(4)
+	let arm=s.read_u32_le(8)
+	let nodes=s.read_u32_le(12)
+	let items=s.read_u32_le(16)
+	if op>2 or nodes>(s.len-20)/4: return -2
+	let start=20+nodes*4
+	if items>(s.len-start)/16: return -2
+	let end=start+items*16
+	if (s.len-end)%8!=0: return -2
+	var p: u32=0
+	if op==0:
+		let rows=s.tail(start).take(items*16)
+		let first=cli_children_begin(rows:, parent:, arm:)
+		for i in first..<items:
+			let row=i*16
+			if rows.read_u32_le(row)!=parent or rows.read_u32_le(row+4)!=arm: break
+			let tag=rows.read_u32_le(row+8)
+			if tag>3: return -2
+			p=pa_word(edit d:, p:, v: tag)
+			p=pa_word(edit d:, p:, v: rows.read_u32_le(row+12))
+			if p==PA_FULL: return -1
+	else if op==1:
+		for i in 0..<(s.len-end)/8:
+			let row=end+i*8
+			if s.read_u32_le(row)==arm:
+				p=pa_word(edit d:, p:, v: s.read_u32_le(row+4))
+				if p==PA_FULL: return -1
+	else if parent<nodes:
+		let each=s.read_u32_le(20+parent*4)
+		if each!=PA_FULL:
+			p=pa_word(edit d:, p:, v: each)
+			if p==PA_FULL: return -1
+	return as_i64(p)

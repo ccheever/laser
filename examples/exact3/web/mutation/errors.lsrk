@@ -27,4 +27,13 @@ pub fn web_mutation_error(code: i64, edit dst: Slice[u8]) -> i64:
 	if code== -33: return web_mutation_put(edit dst:, pos: 0, text: b"mutation actions cannot mix sends and mutation assignments; put the assignment in a separate action")
 	if code== -34: return web_mutation_put(edit dst:, pos: 0, text: b"mutation routes")
 	if code== -35: return web_mutation_put(edit dst:, pos: 0, text: b"Cold entry and continuation have different slot layouts")
+	if code== -37: return web_mutation_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"/*resource.mount*/\" hook; restore the DOM attachment seam")
+	if code== -38: return web_mutation_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"/*request.factory*/\" hook; restore the DOM attachment seam")
+	if code== -39: return web_mutation_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"/*request.encode*/\" hook; restore the DOM attachment seam")
+	if code== -40: return web_mutation_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"/*request.transport*/\" hook; restore the DOM attachment seam")
+	if code== -41: return web_mutation_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"/*request.startup*/\" hook; restore the DOM attachment seam")
+	if code== -42: return web_mutation_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"/*request.grant*/\" hook; restore the DOM attachment seam")
+	if code== -43: return web_mutation_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"/*request.send*/\" hook; restore the DOM attachment seam")
+	if code== -44: return web_mutation_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"/*request.decode*/\" hook; restore the DOM attachment seam")
+	if code== -45: return web_mutation_put(edit dst:, pos: 0, text: b"Restore both request retirement hooks")
 	return -3

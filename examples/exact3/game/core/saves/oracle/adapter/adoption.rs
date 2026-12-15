@@ -7,15 +7,16 @@ impl AdoptOutcome {
         }
     }
     pub fn as_str(&self) -> &'static str {
-        // K chooses and writes the label on every call. Intern only its storage.
-        static LABELS: [std::sync::OnceLock<String>; 3] = [const { std::sync::OnceLock::new() }; 3];
+        // Convert K's bytes to a static reference without retaining a cache.
         let mut bytes = [0; 32];
         let tag = self.tag();
         let n = crate::ks::gc_saves_label(tag, &mut bytes).unwrap();
-        let text = std::str::from_utf8(&bytes[..n as usize]).unwrap();
-        let entry = LABELS[usize::try_from(tag).unwrap()].get_or_init(|| text.to_owned());
-        assert_eq!(text, entry);
-        entry.as_str()
+        match &bytes[..n as usize] {
+            b"continued" => "continued",
+            b"restored" => "restored",
+            b"restarted" => "restarted",
+            _ => unreachable!(),
+        }
     }
     pub fn refusal(&self) -> Option<&str> {
         if !crate::ks::gc_saves_payload(self.tag(), 2).unwrap() {
@@ -37,21 +38,8 @@ impl AdoptOutcome {
     }
 }
 
-fn wire(d: &crate::Description) -> Vec<u8> {
-    let mut w = Writer::new();
-    w.u32(d.tick_rate);
-    w.u64(d.chance);
-    d.content.encode(&mut w);
-    d.arguments.encode(&mut w);
-    for group in [&d.columns, &d.resources] {
-        w.len(group.len());
-        for (id, shape) in group {
-            w.u64(*id);
-            shape.encode(&mut w);
-        }
-    }
-    w.into_bytes()
-}
+use crate::{Description, ks as k, ks::GcSavesDeclaration};
+// DECLARATION_LOAN
 
 impl Sim {
     pub fn adopt_save<G: Game>(
@@ -59,7 +47,6 @@ impl Sim {
         now: Identity,
         content: Option<&crate::Content>,
     ) -> Result<(Sim, AdoptOutcome), AdoptRefusal> {
-        use crate::ks as k;
         let mut old = Identity {
             logic: 0,
             content: 0,

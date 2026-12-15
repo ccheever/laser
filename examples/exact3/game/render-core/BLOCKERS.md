@@ -589,3 +589,46 @@ source declarations and negative fixtures. A trace of the test
 contains no call to K. Keep that helper in the host and give it no
 renderer replay credit. The two renderer examples in tests/suite.rs
 have their own calls to the K schedule and draw builders.
+
+## Update 6 registration and remaining callback limits
+
+The sibling edit limitation above changed in 335a4d45. The new
+[registration test](shared/test.lsrk) checks an editable shared
+record and a borrowed arena on native64 and wasm32.
+
+### Arena visibility
+
+In shared/registered.lsrk the smallest affected signature is
+`pub fn rc_registration_find(edit rows: Arena[RcRegistrationState], renderer: u64, owner: u32) -> bool`.
+An imported sibling can use this function. Copy it into a file
+called joined.lsrk and run `laser build joined.lsrk --release --lean --target=wasm32 -o joined.wasm`.
+Leaving this helper public at the root produced the following error.
+
+```text
+error: joined.rc_registration_find: Wasm Arena, Pool and Handle values must stay inside a call. Export a function that operates on caller slices.
+```
+
+The host entry build keeps arena borrowers internal, as they are in
+the sibling graph. A source-level module visibility modifier would
+let a single module preserve the same boundary directly. Attempting
+`rows.as_slice()` for an arena of record rows first gave
+``[LSR0107] unknown Arena method `as_slice` ``. Borrow the arena itself
+and use rows.at(owner) after the length guard. A nonzero arena_new
+argument creates initialized elements. Starting the two-append test
+with arena_new(2) returned false in all three native arms and Wasm.
+The test now starts with arena_new(0) and checks the first append at
+slot zero.
+
+### Open producer implementations
+
+The header's five selectors and the displayed-time writer no longer
+need callbacks. The rest of Registered includes resource owners and
+producer-specific hooks. To see why the named operation rule alone
+cannot replace every producer, compare tests/producer_time.rs Idle
+with tests/displayed_tick.rs Probe. Idle::until mutates an Rc<Cell>
+even through a shared reference. Probe does not implement until.
+A producer may instead return its own mutable layer or modify Records
+while borrowing a view of Sim. A stored request can select such an
+operation. Its external implementation still has to hold the mutable
+payload and furnish that loan. Keep the trait calls in the host until
+those owners have a K contract. See NEEDS.md for dependencies.

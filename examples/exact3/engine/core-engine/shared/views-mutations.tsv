@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/views.lsrk	33	1	not views.push(view)	false	refused	2	if not views.push(view): return 0
+shared/views.lsrk	33	1	not	(removed)	refused	2	if not views.push(view): return 0
+shared/views.lsrk	37	1	and	or	refused	2	requires id>0 and id<=views.len
+shared/views.lsrk	41	1	and	or	refused	3	requires id>0 and id<=views.len
+shared/views.lsrk	53	1	row.style==style	false	refused	2	if row.style==style: return link
+shared/views.lsrk	58	1	and	or	refused	3	requires id>0 and id<=views.len
+shared/views.lsrk	61	1	!=	==	refused	2	if hit!=0:
+shared/views.lsrk	61	1	hit!=0	true	refused	2	if hit!=0:
+shared/views.lsrk	61	1	hit!=0	false	refused	2	if hit!=0:
+shared/views.lsrk	66	1	true	false	refused	2	return true
+shared/views.lsrk	68	1	not	(removed)	refused	2	if not tokens.push(item): return false
+shared/views.lsrk	71	1	true	false	refused	2	return true
+shared/views.lsrk	74	1	>	>=	refused	3	requires id>0 and id<=views.len
+shared/views.lsrk	74	1	and	or	refused	2	requires id>0 and id<=views.len
+shared/views.lsrk	76	1	false	true	refused	2	if view.list!=0: return false
+shared/views.lsrk	76	1	!=	==	refused	2	if view.list!=0: return false
+shared/views.lsrk	80	1	true	false	refused	2	return true
+shared/views.lsrk	87	1	row.index>=view.collection.count or row.index>=32	true	refused	2	if row.index>=view.collection.count or row.index>=32: return false
+shared/views.lsrk	87	1	>=	>	refused	2	if row.index>=view.collection.count or row.index>=32: return false
+shared/views.lsrk	88	1	view.last!=0	false	refused	2	if view.last!=0:
+shared/views.lsrk	90	1	>=	>	refused	2	if previous.row.index>=row.index: return false
+shared/views.lsrk	91	1	or	and	refused	2	if row.root==0 or row.root>views.len or not links.push(CeCollectionLink(row:,next:0)): return false
+shared/views.lsrk	91	1	or	and	refused	2	if row.root==0 or row.root>views.len or not links.push(CeCollectionLink(row:,next:0)): return false
+shared/views.lsrk	91	1	false	true	refused	2	if row.root==0 or row.root>views.len or not links.push(CeCollectionLink(row:,next:0)): return false
+shared/views.lsrk	92	1	view.last==0	true	refused	2	if view.last==0:
+shared/views.lsrk	92	1	view.last==0	false	refused	2	if view.last==0:
+shared/views.lsrk	103	1	>	>=	refused	3	requires id>0 and id<=links.len
+shared/views.lsrk	103	1	<=	<	refused	2	requires id>0 and id<=links.len
+shared/views.lsrk	108	1	a.region!=b.region	false	refused	2	if a.region!=b.region: return a.region<b.region
+shared/views.lsrk	110	1	!=	==	refused	2	if a.present!=b.present: return a.present<b.present
+shared/views.lsrk	110	1	<	<=	SURVIVED	2	if a.present!=b.present: return a.present<b.present
+shared/views.lsrk	110	1	a.present!=b.present	true	refused	2	if a.present!=b.present: return a.present<b.present
+shared/views.lsrk	111	1	!=	==	refused	2	return a.present!=0 and a.caller<b.caller
+shared/views.lsrk	111	1	<	<=	refused	2	return a.present!=0 and a.caller<b.caller
+shared/views.lsrk	111	1	and	or	refused	2	return a.present!=0 and a.caller<b.caller
+shared/views.lsrk	117	1	<	<=	refused	2	while low<high:
+shared/views.lsrk	129	1	not ce_region_before(a:key,b:regions.at(index))	true	refused	2	if not ce_region_before(a:key,b:regions.at(index)): return 2
+shared/views.lsrk	129	1	not ce_region_before(a:key,b:regions.at(index))	false	refused	2	if not ce_region_before(a:key,b:regions.at(index)): return 2
+shared/views.lsrk	131	1	not regions.push(key)	true	refused	2	if not regions.push(key): return 0
+shared/views.lsrk	132	1	end>index	false	refused	2	while end>index:

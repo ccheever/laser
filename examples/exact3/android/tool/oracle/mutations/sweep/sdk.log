@@ -1,0 +1,5 @@
+kmutate: sdk.lsrk: 107 possible faults, trying 107; unchanged copy passed in 1 s
+kmutate: sdk.lsrk: 107 seeded, 104 refused, 0 timed out, 3 SURVIVED
+  SURVIVED sdk.lsrk:18  `<` -> `<=`   while pos<s.len:
+  SURVIVED sdk.lsrk:33  `stop==s.len` -> `false`   if stop==s.len: break
+  SURVIVED sdk.lsrk:39  `12` -> `11`   return name.len>=12 and name.eq_at(0,b"libstd-") and name.eq_at(name.len-5,b".rlib")

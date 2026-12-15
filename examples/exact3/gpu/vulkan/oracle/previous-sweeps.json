@@ -1,0 +1,328 @@
+{
+  "core/convert": {
+    "inputs_sha256": "d2323e2cb588457f449c9ab2412570b70c8db1e35db238c6419fb6e0c9e560dc",
+    "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "results": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0,
+      "timed_out": 0
+    },
+    "command": {
+      "command": "kmutate core/convert.lsrk --root core --jobs 2 --max 40 --seed 1 --timeout 60 --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat \"$S/convert.prefix\" convert.lsrk \"$S/convert.tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json' --out $S/convert.tsv",
+      "exit": 0
+    }
+  },
+  "core/timing": {
+    "inputs_sha256": "801d54864b7277ac819c6bba25fabb0e20d940fcd227da22bf1e4d93a53bdea9",
+    "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "results": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0,
+      "timed_out": 0
+    },
+    "command": {
+      "command": "kmutate core/timing.lsrk --root core --jobs 2 --max 40 --seed 1 --timeout 60 --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat \"$S/timing.prefix\" timing.lsrk \"$S/timing.tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json' --out $S/timing.tsv",
+      "exit": 0
+    }
+  },
+  "core/slots": {
+    "inputs_sha256": "6e1d066ffbc49f29ccc658e7f28542a41f4dbdd47f73b0530b6b4f789d9eb140",
+    "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "results": {
+      "seeded": 40,
+      "refused": 39,
+      "equivalent": 1,
+      "timed_out": 0
+    },
+    "command": {
+      "command": "kmutate core/slots.lsrk --root core --jobs 2 --max 40 --seed 1 --timeout 60 --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat \"$S/slots.prefix\" slots.lsrk \"$S/slots.tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json' --out $S/slots.tsv",
+      "exit": 1
+    }
+  },
+  "core/profile": {
+    "inputs_sha256": "79ff142dba6741fb1f0a4a84db084431e9d2bcc7b826c2f05656a2ea07cf7708",
+    "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "results": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0,
+      "timed_out": 0
+    },
+    "command": {
+      "command": "kmutate core/profile.lsrk --root core --jobs 2 --max 40 --seed 1 --timeout 60 --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat \"$S/profile.prefix\" profile.lsrk \"$S/profile.tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json' --out $S/profile.tsv",
+      "exit": 0
+    }
+  },
+  "workers/thread_join": {
+    "inputs_sha256": "59fef8d35a4bf84c5a3920379c8a211353026618506b34a202e1ffdc97c9ec44",
+    "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "results": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": []
+    },
+    "command": {
+      "command": "kmutate thread_join.lsrk --root . --jobs 2 --timeout 45 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat thread_join.lsrk \"$S/thread_join.tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json --out $W/thread_join.tsv",
+      "exit": 0
+    }
+  },
+  "workers/kept": {
+    "inputs_sha256": "462daa7e1cfa0068c93228d7b86a021cf59f40a206bf9a6eaa841d313d3d0841",
+    "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "results": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": []
+    },
+    "command": {
+      "command": "kmutate kept.lsrk --root . --jobs 2 --timeout 45 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat kept.lsrk \"$S/kept.tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json --out $W/kept.tsv",
+      "exit": 0
+    }
+  },
+  "workers/cache": {
+    "inputs_sha256": "ab763526d430e33af6f7cfc39a5d9777eb66739f2c4ccf2e3b0831ad2fb3617c",
+    "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "results": {
+      "seeded": 40,
+      "refused": 39,
+      "equivalent": [
+        [
+          "cache.lsrk",
+          "8",
+          "<",
+          "<=",
+          "SURVIVED",
+          "if limit<72: return 0"
+        ]
+      ]
+    },
+    "command": {
+      "command": "kmutate cache.lsrk --root . --jobs 2 --timeout 45 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat \"$S/cache.prefix\" cache.lsrk messages.lsrk \"$S/cache.tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json --out $W/cache.tsv",
+      "exit": 1
+    }
+  },
+  "workers/messages": {
+    "inputs_sha256": "c9d5e5cc4a38e175b329eb2dcf531d7f54a74480aa1aa78425f5083a0ae44623",
+    "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "results": {
+      "seeded": 40,
+      "refused": 39,
+      "equivalent": [
+        [
+          "messages.lsrk",
+          "61",
+          "<",
+          "<=",
+          "SURVIVED",
+          "if code<0:"
+        ]
+      ]
+    },
+    "command": {
+      "command": "kmutate messages.lsrk --root . --jobs 2 --timeout 45 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat \"$S/cache.prefix\" cache.lsrk messages.lsrk \"$S/cache.tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json --out $W/messages.tsv",
+      "exit": 1
+    }
+  },
+  "workers/warm": {
+    "inputs_sha256": "ade5e37ff4d8a34efdcabe802e68bbec4f85cce172873ee68e57f25466efbbae",
+    "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "results": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": []
+    },
+    "command": {
+      "command": "kmutate warm.lsrk --root . --jobs 2 --timeout 45 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat warm.lsrk \"$S/warm.tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json --out $W/warm.tsv",
+      "exit": 0
+    }
+  },
+  "workers/pipelines": {
+    "inputs_sha256": "b5e7373cae8ac05518e7d8d0b5eb18ba6b157be07043d7450ea2c8b3ad96f9af",
+    "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "results": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": []
+    },
+    "command": {
+      "command": "kmutate pipelines.lsrk --root . --jobs 2 --timeout 45 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat pipelines.lsrk \"$S/pipelines.tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json --out $W/pipelines.tsv",
+      "exit": 0
+    }
+  },
+  "access/access": {
+    "inputs_sha256": "d7a305993b0e8c89810240534ebc364b3b65c82fd96be4d91fbbb4d649053db8",
+    "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "results": {
+      "total": 40,
+      "refused": 40,
+      "equivalent": []
+    },
+    "command": {
+      "command": "kmutate access.lsrk --root . --jobs 2 --timeout 60 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat \"$S/prefix\" access.lsrk \"$S/tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json --out $S/mutations.tsv",
+      "exit": 0
+    }
+  },
+  "adapter/adapter": {
+    "inputs_sha256": "9d29f355b9b1dc6bd391a883ba56414f3a415382023875302557a2fe9f1c3f81",
+    "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "results": {
+      "total": 40,
+      "refused": 40,
+      "equivalent": []
+    },
+    "command": {
+      "command": "kmutate adapter.lsrk --root . --jobs 2 --timeout 60 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat \"$S/prefix\" adapter.lsrk \"$S/tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json --out $S/mutations.tsv",
+      "exit": 0
+    }
+  },
+  "admission/admission": {
+    "inputs_sha256": "dc4a18f742a077a430f82ce9e8f4f5dbc5fa86493ebf97a7429f6b2f51fbaab4",
+    "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "results": {
+      "total": 40,
+      "refused": 39,
+      "equivalent": [
+        [
+          "20",
+          "<",
+          "<=",
+          "SURVIVED",
+          "if align<256: align=256"
+        ]
+      ]
+    },
+    "command": {
+      "command": "kmutate admission.lsrk --root . --jobs 2 --timeout 60 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat \"$S/prefix\" admission.lsrk \"$S/tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json --out $S/mutations.tsv",
+      "exit": 1
+    }
+  },
+  "clock/clock": {
+    "inputs_sha256": "a94c91f4ec4eb2a41ba32c82a08e0321d16f99a95fc69731740a953c21a92731",
+    "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "results": {
+      "total": 40,
+      "refused": 39,
+      "equivalent": [
+        [
+          "31",
+          ">",
+          ">=",
+          "SURVIVED",
+          "if at>q[7]: q[7]=at"
+        ]
+      ]
+    },
+    "command": {
+      "command": "kmutate clock.lsrk --root . --jobs 2 --timeout 60 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat \"$S/prefix\" clock.lsrk \"$S/tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json --out $S/mutations.tsv",
+      "exit": 1
+    }
+  },
+  "commands/commands": {
+    "inputs_sha256": "d34c994f30449096b0f3c86db2d7e4e720902a48f0b28eccf0b7457bbfe1bb5a",
+    "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "results": {
+      "total": 40,
+      "refused": 40,
+      "equivalent": []
+    },
+    "command": {
+      "command": "kmutate commands.lsrk --root . --jobs 2 --timeout 60 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat \"$S/prefix\" commands.lsrk \"$S/tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json --out $S/mutations.tsv",
+      "exit": 0
+    }
+  },
+  "objects/objects": {
+    "inputs_sha256": "5d87576461760e141d6bfc50b83a56e52aef9e69253b5776a97392613973d96e",
+    "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "results": {
+      "total": 40,
+      "refused": 40,
+      "equivalent": []
+    },
+    "command": {
+      "command": "kmutate objects.lsrk --root . --jobs 2 --timeout 60 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat \"$S/prefix\" objects.lsrk \"$S/tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json --out $S/mutations.tsv",
+      "exit": 0
+    }
+  },
+  "present/present": {
+    "inputs_sha256": "ae452df73c482a42bccdc0e89cafe880b0f84d6a3de52046e0c468ce02ef9228",
+    "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "results": {
+      "total": 40,
+      "refused": 40,
+      "equivalent": []
+    },
+    "command": {
+      "command": "kmutate present.lsrk --root . --jobs 2 --timeout 60 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat \"$S/prefix\" present.lsrk \"$S/tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json --out $S/mutations.tsv",
+      "exit": 0
+    }
+  },
+  "processor/processor": {
+    "inputs_sha256": "92571b7af943643fd7af254f2932de843320bff1f701ba4e5ef79e57cf3d018a",
+    "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "results": {
+      "total": 40,
+      "refused": 38,
+      "equivalent": [
+        [
+          "45",
+          "<=",
+          "<",
+          "SURVIVED",
+          "if gv_processor_key(bits: q[j-1])<=gv_processor_key(bits: x): break"
+        ],
+        [
+          "54",
+          "median!=median",
+          "false",
+          "SURVIVED",
+          "if median!=median: q[0]=9221120237041090560"
+        ]
+      ]
+    },
+    "command": {
+      "command": "kmutate processor.lsrk --root . --jobs 2 --timeout 60 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat \"$S/prefix\" processor.lsrk \"$S/tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json --out $S/mutations.tsv",
+      "exit": 1
+    }
+  },
+  "queue/queue": {
+    "inputs_sha256": "345e50c110001bf29e2c1e59d83b700e558ba626920cc0561606fd5d8f4f802f",
+    "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "results": {
+      "total": 40,
+      "refused": 40,
+      "equivalent": []
+    },
+    "command": {
+      "command": "kmutate queue.lsrk --root . --jobs 2 --timeout 60 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat \"$S/prefix\" queue.lsrk \"$S/tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json --out $S/mutations.tsv",
+      "exit": 0
+    }
+  },
+  "readings/readings": {
+    "inputs_sha256": "b0421d496730f1ca093c3ff3e70ef45166c3cea90a2426bf8e5b2d4a7ebc0c7f",
+    "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "results": {
+      "total": 40,
+      "refused": 40,
+      "equivalent": []
+    },
+    "command": {
+      "command": "kmutate readings.lsrk --root . --jobs 2 --timeout 60 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat \"$S/prefix\" readings.lsrk \"$S/tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json --out $S/mutations.tsv",
+      "exit": 0
+    }
+  },
+  "windows/windows": {
+    "inputs_sha256": "df12b3c160eb8681eeb1dd0b10460d95077a3885b3925841f8d5cb0f282b5822",
+    "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "results": {
+      "total": 40,
+      "refused": 40,
+      "equivalent": []
+    },
+    "command": {
+      "command": "kmutate windows.lsrk --root . --jobs 2 --timeout 60 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat \"$S/prefix\" windows.lsrk \"$S/tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json --out $S/mutations.tsv",
+      "exit": 0
+    }
+  }
+}

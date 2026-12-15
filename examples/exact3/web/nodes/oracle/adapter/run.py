@@ -102,6 +102,9 @@ def suites():
             from cases import observe
             executable=re.search(r'Running unittests src/lib.rs \((.+)\)',text).group(1)
             stats['individual']=observe((root/executable).resolve(),work)
+        if name=='nodes' and not code:
+            from cases import standalone
+            stats['individual']=standalone(work)
         Path('individual.json' if 'observe' in sys.argv else 'integration.json').write_text(json.dumps(result,indent=2)+'\n')
     return any('error' in s for s in result.values())
 

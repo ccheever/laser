@@ -1342,3 +1342,144 @@ the viewport verdict and yielded six blocked groups. Eight synthetic
 controls covered missing and invalid evidence, process errors, true
 success and explicit failure. This reporting change does not alter
 the production build or the overall failure.
+
+## Shared interfaces, Update 6
+
+SEAMS.tsv lists 80 Rust-held interfaces across seven partial rows. It
+counts a waiting file once per interface using the owning ledger. The
+group counts for the two snapshot files omit their final newlines.
+The two largest engine rows hold 1,928 lines together. Do not add row
+counts across interfaces. The owning crates and their outstanding K
+operations are in NEEDS.md.
+
+The joined engine now posts and releases CeQueuedInput records through
+shared/posted.lsrk. The Rust payload slots retain only Event, Arrival and
+the armed deadline with its reading. Storage loans remain live between
+FFI calls. Inside K the arena implementation uses the same slot order.
+The K cursor controls all requests. The standalone state worker keeps
+its two-word grant interface for its own comparison. No row promotion
+follows from replacing the queue alone.
+
+The first sweep caught 34 of 40 mutations. Six weakened cursor contracts
+survived. I isolated slot calculations from the public checks and added
+malformed cursor calls in Rust and Wasm. The next sweep rejected 40 of
+40, with no timeouts. Five Rust adapter omissions also failed in a
+1,088-transfer control with real Event, Arrival and stamp objects. The
+first joined Wasm build rejected public arena parameters after flattening.
+The assembler now keeps borrowed-arena functions internal to the combined
+module. The sibling modules retain their published signatures.
+
+The native integration run with the typed queue matched 551 engine
+observations and passed 41 worker tests and 90 library tests, with four
+ignored. The stock and adapted contract targets still fail with E0063
+in core-link/tests/fixtures/body.expr because Links.clipboard is missing.
+
+`./check.sh seams` passed on 335a4d4504 for 131 joined inputs. Both
+targets had 10,820 Lean-approved and 6,805 residual sites. All 68 layout
+checks, the state carrier test and three sibling queue tests passed.
+Both joined targets replayed 99 queue cases. The narrower check writes
+shared/evidence.json without replacing the full check's evidence.
+
+### CoreEngine
+
+Published CeEngine construction, lifecycle lookup, session publication and
+detachment in shared/shell.lsrk. The adapter uses a one-entry table per
+external singleton. Retiring changes the K shell before scheduling the
+release callback. Three new tests passed on native, ASan/UBSan, Pilot
+and Wasm. A first Wasm probe failed because memory growth detached the
+Node view. Refreshing the view after each call fixed the runner.
+The first shell sweep left the arena allocation failure result and a
+handle boundary untested. ce_shell_add now returns the arena result
+directly and the tests detach handle one. All 34 final mutations failed.
+
+The 132-input joined check passed on both targets with 10,820 approved
+and 6,810 residual sites each. The 128 retirement traces matched and
+four skipped K transitions were rejected. The independent regenerated
+fixture diagnostic from the queue run passed 327 tests with six ignored.
+It does not change the stock contract failure. Neither partial engine row
+has full K ownership of its dependent session and publisher.
+
+### TurnLog.turns
+
+Published CeTurnStore and its handle arena in shared/journal_store.lsrk.
+The API still owes a borrow of retained Turn payloads. The 133-input
+combined check passed on an isolated copy with identical K inputs and
+test drivers. Native64 and wasm32 each had 10,825 approved and 6,822
+residual sites. Both new sibling tests passed on all arms. The joined
+native suffix agreed with 4,752 Rust slice cases. The first mutation
+sweep caught 35 of 40. Reusing the arena length after growth and testing
+an exactly full prefix closed three gaps. Of the final 40, 38 were
+refused and two equality cases return the same span on either path.
+See mutation-survivors.tsv. No row promoted.
+
+### ClockState.clock
+
+Published the typed reader, request and completion path. An actual host
+clock remains a host operation. The reader calls the state group's K
+read policy directly. The joined adapter holds the request and its
+serial in CeClockReader. All three native arms and Wasm passed the three
+new tests. The clock driver checked 950 completions against the pinned
+clamp. The initial mutation pass left six survivors, including a real
+zero-epoch case. Adding a stale completion at epoch zero gave 35
+refusals and five equivalent changes in the final 40. Explanations are
+in mutation-survivors.tsv. The combined check passed with 134 inputs
+and 10,840 approved and 6,824 residual sites on each target.
+
+With the shell and reader installed, the real engine trace still matched
+551 observations. The worker passed 41 tests and the library passed
+90 with four ignored. E0063 still blocks the unmodified contract test.
+
+### CoreLifecycle
+
+The hooks in shared/hooks.lsrk borrow the selected engine and its
+posted queue, wake reference and turn span. The drawing target receives
+a commit only on an accepted resize. The joined adapter selects core
+and drawing targets separately and uses ce_turn_suffix for the live
+turn loan. Three additional tests passed on all arms and Wasm, with
+10,843 approved and 6,826 residual sites on both targets in the
+135-input check. The initial mutation pass caught 34 of 40. Probes for
+a full ring, head 15, short storage and malformed cursors now reject
+all 40. The actual engine API and publisher remain external.
+
+### Snapshot lexical frames
+
+Published one K arena for frame chains and another for slot, code and
+argument-value bindings. These four interfaces overlap on builder.rs
+and mod.rs (1,841 group-ledger lines). The registered snapshot lane
+has exact import and migration instructions in LEAD-NOTES.md. No
+snapshot group source or coverage has been changed. The evaluator,
+theme conversion and tree operations still need their owners.
+
+The isolated 136-input check with identical joined K and shared tests
+passed with 11,043 approved and 6,680 residual sites on each target.
+Four frame tests passed on all native arms and Wasm. They include
+the existing snapshot scope reader over exported K tables. The first
+sweep caught 39 of 40. A misplaced argument on a noncomponent frame
+now tests the named predicate. The final sweep caught all 40.
+
+### Snapshot view tables
+
+The six view, token, tuple, collection, region and journal interfaces
+in shared/views.lsrk serve the same two rows (1,841 group lines). The
+first sweep rejected 38 changes. A test of an invalid root now detects
+a dropped insertion refusal. The final sweep rejected 39 of 40. The
+remaining ordering comparison is equivalent for distinct operands.
+The combined native and Wasm builds on the pre-merge inputs had 11,079
+approved and 6,691 residual sites each. The 549c1a092f merge changed
+group sources during the run, so retain that evidence in scratch.
+A new joined check includes the merged implementations. Every base
+copy is byte-identical to a file in 007. The seven partial rows remain.
+Three view tests passed on all arms and Wasm. The scratch evidence says
+passed. The outer command exited 1 with “Source changed during check”
+and correctly declined to replace the evidence for the current tree.
+
+### Snapshot construction
+
+The builder, slot links, operation journal and snapshot with its two
+lookup directions are published in shared/projection_store.lsrk.
+The pre-merge 138-input check passed with 11,084 approved and 6,692
+residual sites on both targets and three new tests on all arms and
+Wasm. The first sweep rejected 39 of 40. Reading the last slot now
+catches the stricter upper bound and the rerun rejected all 40.
+The shared operation table holds handles to the style owner's objects.
+These two rows overlap the 1,841 lines above. No coverage promotion.

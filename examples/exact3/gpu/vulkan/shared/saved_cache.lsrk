@@ -1,0 +1,57 @@
+// Replace the directory and saved file request state. Dispatch named creation, open, stat and relative file effects with a retained descriptor.
+pub record GvCacheOpen:
+	ticket: u64
+	directory: u64
+	path_start: u32
+	path_count: u32
+	file: u64
+	operation: u32
+
+pub fn gv_saved_cache_find(rows: Arena[GvCacheOpen], ticket: u64) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.ticket==ticket: return i
+	return rows.len
+
+pub fn gv_saved_cache_store(edit rows: Arena[GvCacheOpen], item: GvCacheOpen) -> bool:
+	facets fuel
+	requires item.operation<5
+	let i=gv_saved_cache_find(rows:, ticket: item.ticket)
+	if i==rows.len: return rows.push(item)
+	rows[i]=item
+	return true
+
+sum GvCacheEffect:
+	Make
+	Directory
+	Stat
+	Read
+	Write
+
+fn gv_cache_effect(tag: u32) -> GvCacheEffect:
+	if tag==0: return GvCacheEffect.Make
+	if tag==1: return GvCacheEffect.Directory
+	if tag==2: return GvCacheEffect.Stat
+	if tag==3: return GvCacheEffect.Read
+	return GvCacheEffect.Write
+
+// Flags are abstract host requests. Create=1, directory=2, nofollow=4,
+// close-on-exec=8, write=16, truncate=32. The read-only flag is zero.
+pub fn gv_saved_cache_flags(row: GvCacheOpen) -> u32:
+	let effect=gv_cache_effect(row.operation)
+	match effect:
+		GvCacheEffect.Make: return 1
+		GvCacheEffect.Directory: return 14
+		GvCacheEffect.Stat: return 0
+		GvCacheEffect.Read: return 12
+		GvCacheEffect.Write: return 61
+
+pub fn gv_saved_cache_mode(row: GvCacheOpen) -> u32:
+	let effect=gv_cache_effect(row.operation)
+	match effect:
+		GvCacheEffect.Make: return 448
+		GvCacheEffect.Directory: return 0
+		GvCacheEffect.Stat: return 0
+		GvCacheEffect.Read: return 384
+		GvCacheEffect.Write: return 384

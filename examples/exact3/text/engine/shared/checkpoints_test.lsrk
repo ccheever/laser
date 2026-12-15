@@ -1,0 +1,17 @@
+from "checkpoints.lsrk" import TeSchedule, te_schedule, te_charge_poll, te_resume_poll
+
+@export_abi
+fn test_te_checkpoints() -> bool:
+	var work=te_schedule(false)
+	if not te_charge_poll(edit work:, n: 256) or work.steps!=0: return false
+	work=te_schedule(true)
+	if not te_charge_poll(edit work:, n: 255) or work.steps!=255: return false
+	if te_charge_poll(edit work:, n: 1) or work.steps!=0: return false
+	if te_charge_poll(edit work:, n: 1) or work.steps!=0: return false
+	if not te_resume_poll(edit work:) or te_resume_poll(edit work:): return false
+	if te_charge_poll(edit work:, n: 256) or not te_resume_poll(edit work:): return false
+	if te_charge_poll(edit work:, n: 4294967295) or work.steps!=255: return false
+	if not te_resume_poll(edit work:): return false
+	if te_charge_poll(edit work:, n: 258) or work.pending!=1 or work.steps!=1: return false
+	work.pending=2
+	return not te_resume_poll(edit work:)

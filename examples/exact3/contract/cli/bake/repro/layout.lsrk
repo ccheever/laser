@@ -1,3 +1,3 @@
-// measure a run list at one of the three axis offers
-pub fn cli_repro_measure(runs, paragraph, offer: u32) -> u32:
-	return ks_monospace_measure(runs, paragraph, offer)
+// Direction and font size may come from an ancestor's style row.
+pub fn cli_repro_computed(node, property: u32) -> u32:
+	return ks_style_node_ref_computed_row(node, property)

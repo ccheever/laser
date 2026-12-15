@@ -65,25 +65,34 @@ a trusted caller and validated plan tables.
 | Rust work | K entries and state | Still in Rust |
 |---|---|---|
 | wire/strings.rs | measure, reservation, string. Choose exact or conservative capacity, check limits, decode scalars, replace unpaired surrogates and commit the UTF-8 frame. | The caller in wire.rs lends a Vec tail and truncates unused capacity. |
-| wire.rs | list, typed, args, count_ok, number_ok, reserve, element_width, room, collection, charge, index. Fixed traversal stacks, error precedence, growth and charge policy. | Lend plan rows, allocate storage, perform guest conversions and consume VM charges. |
-| actor.rs | open_actor, schedule, cancel, advance, delivery, shutdown, can_turn, actor_result, origin, insert_origin, grant. Six-word clock, slot triples, due label actions and length-prefixed grant keys. | Labels, backing buffers and engine lifetime. The vendored grants implementation normalizes host labels. |
-| capsec.rs | admit, apply, turn_reset, drop_lease, epoch, live, commit. Five in-place counters per account and epoch-aware release. | Grant store, account lookup, lock, lease lifetime and VM bindings. |
-| capsec_carriers.rs | http_step, follow, receive, redirect, location, sensitive, ipv4, ipv6. Four-word response cursor orders read, debit, reservation and publication. | Backend handles, URL joins, grants, transport, Vec and session. |
-| host.rs | seed, fill, draw, refilled, view, prelude, algorithm, digest, entropy, console, line and vendored crypto_format_uuid. K evolves stream words and checks log capacity before writing log bytes. | OS entropy, synchronization, VM callbacks and heap loans. |
-| lib.rs | cache, promise, ibc_end, trailing, turn_fuel, frames, exc, message. Check section extent, compute limits, choose fault precedence and escape diagnostics. | Instruction verification, exception facts, realm, GC, evaluation and execution. |
-| carrier.rs and runtime.rs | app_source, invoke, worker, signature, row, param, answer, name_find, name_add. K maintains the sorted source index and sequences validation, retirement, execution, worker requests and signature traversal. | Plans, shapes, dispatcher, worker thread and engine. |
-| carrier/local.rs | local_allowed, local_op, local_ticket, local_reply, local_wait, name_find, name_add. K manages allowed keys, pending IDs, slot reuse and reply frames. | JSON conversion, backing storage, result shapes and VM roots. |
-| turn_host.rs | binding, arguments, callback, install, pump, pending. Two words order drain, inspection, charge, resolution and call. | Callback loan, guest primitives and fault values. |
-| web_events.rs | poll, stored, listener, visit, propagate, abort. Poll cadence, snapshot limit, removal and fault policy. | GC-traced slots, properties, events and callbacks. |
-| intl.rs | locale, style, option, currency, fraction, digits, truth. Interpret formatter options, defaults and numeric bounds. | Guest coercion, catalogue and caches. |
+| wire.rs | list, typed, args, read, read_error, count_ok, number_ok, reserve, element_width, room, collection, charge, index. IbxRead reports token bits, consumed bytes and faults. K selects diagnostics, traversal, growth and charging. | Lend plan rows, allocate storage, perform guest conversions and consume VM charges. |
+| actor.rs | open_actor, schedule, cancel, advance, delivery, shutdown, can_turn, actor_result, origin, insert_origin, grant, set_label. Six-word clock, slot triples, packed label bytes, IbxLabel descriptors and grant keys. | Vec backing, URL parsing, returned String and engine lifetime. The vendored grants implementation normalizes host labels. |
+| capsec.rs | admit, apply, turn_reset, drop_lease, epoch, live, commit, name_find, name_add. Family and principal indexes, five in-place counters per account and epoch-aware release. | Grant store, backing, lock, lease lifetime and VM bindings. |
+| capsec_carriers.rs | method, http_step, follow, receive, redirect, location, sensitive, ipv4, ipv6. Four-word response cursor orders read, debit, reservation and publication. | Backend handles, URL joins, grants, transport, Vec and session. |
+| host.rs | seed, fill, draw, refilled, view, prelude, host_binding, algorithm, digest, entropy, console, line and vendored crypto_format_uuid. K evolves stream words and checks log capacity before writing log bytes. | OS entropy, synchronization, VM callbacks and heap loans. |
+| lib.rs | cache, promise, ibc_end, trailing, turn_fuel, frames, exc, message, meter. IbxMeter owns capture, reuse, fallback, fuel, heap and pump counters. Check section extent, compute limits, choose fault precedence and escape diagnostics. | Instruction verification, exception facts, realm, GC, evaluation and execution. |
+| carrier.rs and runtime.rs | app_source, invoke, worker, signature, row, param, params, answer, name_find, name_add, diagnostic. IbxParams borrows a validated plan window. K maintains the sorted source index and sequences validation, retirement, execution, worker requests and signature traversal. | Plans, shapes, returned BTreeMap, dispatcher, worker thread and engine. |
+| carrier/local.rs | local_key, parts, local_allowed, local_op, local_ticket, local_reply, local_wait, name_find, name_add. K manages allowed keys, pending IDs, slot reuse and reply frames. | JSON conversion, backing storage, result shapes and VM roots. |
+| turn_host.rs | binding, open_call, arguments, callback, install, pump, pending, diagnostic. Two words order drain, inspection, charge, resolution and call. | Callback loan, guest primitives and fault values. |
+| web_events.rs | receiver, registration, poll, stored, listener, visit, propagate, abort. Poll cadence, snapshot limit, removal and fault policy. | GC-traced slots, properties, events and callbacks. |
+| intl.rs | intl_binding, locale, style, option, currency, fraction, digits, truth. Interpret formatter options, defaults and numeric bounds. | Guest coercion, catalogue and caches. |
 
-The source and local-operation indexes use IbxName records. K writes
+Source, signature, local-operation and budget indexes use IbxName records. K writes
 the sorted descriptors, appends key bytes and returns stable indices
-for opaque Rust shapes. A duplicate replaces the value in its old
+for caller-lent values. A duplicate replaces the value in its old
 slot. Rust allocates the three buffers and lends initialized rows to K
 for each operation. The index cannot represent a key pool larger than
 u32 or more than u32::MAX rows. This restriction, live VM operations
-and the remaining Rust shape graph keep both rows partial.
+and the remaining Rust shape graph keep these rows partial.
+
+IbxLabel records are private to the actor. Rust supplies initialized
+rows and a byte buffer. K checks capacity before writing, closes the
+gap on removal and adjusts offsets. Empty labels use a zero descriptor.
+Keep all live label bytes within a u32 slice. Releasing many one-shot
+timers in a single batch can take quadratic work. The public Rust API
+has no equivalent aggregate limit. The engine and actor own their
+respective backing allocations until drop or shutdown. The callback
+tables choose names and tags. Rust still constructs live VM closures.
 
 ## Reproduction
 
@@ -117,7 +126,8 @@ The recorded run used the following environment.
 * `./check.sh bench` builds the optimized mixed-text comparison and
   writes `$CARGO_TARGET_DIR/ibx-check/paired.txt`. See the
   [recorded timings](oracle/paired.txt). Next run
-  `python3 oracle/bench_names.py` for the [name index](oracle/paired-names.txt).
+  `python3 oracle/bench_names.py` for the [name index](oracle/paired-names.txt)
+  and `python3 oracle/bench_reader.py` for [reader timings](oracle/paired-reader.txt).
   Use `python3 oracle/ratios.py` to summarize the committed pairs.
 
 All check modes leave tracked files unchanged. Rust writes fresh answers
@@ -135,6 +145,8 @@ git archive HEAD | tar -x -C "$snapshot"
 cd "$snapshot/examples/exact3/js/ibex"
 env -u RUST_TREE ./check.sh build
 ./check.sh bench
+python3 oracle/bench_names.py
+python3 oracle/bench_reader.py
 ./check.sh
 ```
 
@@ -174,12 +186,20 @@ successful native return and checks their effects on the caller.
 It also rejects a control that invokes both bindings and publishes
 the Rust result. It checks that a trap surfaces with its original
 kind and that the caller keeps the old prefix.
+The [reader control](oracle/read_publication.rs) varies returned bits,
+consumption and error text. [Storage controls](oracle/storage.json)
+alter seven more successful results. A skipped call or a replacement
+Rust answer must change the outcome of the corresponding probe.
+A trace alone cannot establish consumption at every partial call site.
 
 [Generated inputs](oracle/generated.rs) exercise typed and untyped frames,
 Latin-1, UTF-16, URL keys with grant decisions, section extents after
 Rust header validation, sensitive header names, app source selection,
 runtime signatures, [local operations](oracle/generated_local.rs),
-[Location fields and sorted name lookups](oracle/generated_names.rs).
+[Location fields and sorted name lookups](oracle/generated_names.rs),
+[six reader operations](oracle/generated_reader.rs),
+[receiver and fraction inputs](oracle/generated_numeric.rs) and
+[HTTP method tokens](oracle/generated_methods.rs).
 The UTF-16 run also compares complete eight-unit blocks around U+0080.
 Each has at least one million comparisons. Two
 more sweeps compare diagnostics on every Unicode scalar. Check bytes,
@@ -192,6 +212,8 @@ Latin-1 to exactly 64 MiB and then tries one extra output byte.
 The list reader receives an actual string one byte below, at and
 one byte over the same cap. A separate Wasm fixture checks name
 insertion in initialized storage including the bytes on refusal.
+The [timer probe](oracle/label_rows.js) verifies row edits and packed
+bytes after scheduled label replacement, deletion and refusal.
 
 ## Mutation checks
 
@@ -201,11 +223,11 @@ Only unchanged dependency definitions are shared. It requires a common
 failed test on all three Laser arms for each edit.
 
 For the wider sample, the following commands run the audit examples,
-seed 40 faults per implementation file and replay earlier survivors.
+seed up to 40 faults per implementation file and replay earlier survivors.
 
 ```sh
 python3 oracle/audit_faults.py
-python3 oracle/sample.py "$CARGO_TARGET_DIR/ibx-sample" *.lsrk
+python3 oracle/sample.py "$CARGO_TARGET_DIR/ibx-sample" reader telemetry bindings methods payloads
 python3 oracle/recheck.py
 ```
 
@@ -231,10 +253,18 @@ the [documented equivalents](mutation-survivors.tsv). These samples
 are separate from the always-on directed tests and the
 [dependency witnesses](repro/README.md).
 
-Scaffolding includes 2,483 lines of Rust oracle code, 266 of benchmarking,
-1,430 of Rust adapter templates, 1,336 of Python including adapter assembly,
-828 of K replay support, 89 of JavaScript, 12 of shell and 122 mutation
-manifest rows. More directed changes are in oracle/run.py. Generated
-case files add 2,886 lines. Separate dependency probes add 83 K,
-41 Python and 10 Rust lines. The implementation has 1,438 K lines
+The 640 historical edits were recorded with compiler
+`91ed8193ec878057442a32463ff2c33e4a7b57be` at commit `a1aead027c`.
+The 680 audit edits for the 17 unchanged files and the five new files'
+[170 edits](oracle/storage-sample.tsv) use the update 6 pin above.
+Two extra controls [reject both callback edits](oracle/storage-rechecked.tsv).
+The [final sample](oracle/storage-final.tsv) retains the four unchanged
+method and two unchanged label outcomes with reasons in the same ledger.
+
+Scaffolding includes 2,951 lines of Rust oracle code, 349 of benchmarking,
+1,580 of Rust adapter templates, 1,614 of Python including adapter assembly,
+956 of K replay support, 138 of JavaScript, 12 of shell and 167 directed
+mutation rows. More directed changes are in oracle/run.py. Generated
+case files add 3,859 lines. Separate dependency probes add 128 K,
+41 Python and 10 Rust lines. The implementation has 1,686 K lines
 before dependencies.

@@ -10,8 +10,11 @@ import sys
 groups = list(csv.DictReader(open('GROUPS.tsv'), delimiter='\t'))
 if sys.argv[1:] == ['bench']:
     raise SystemExit(subprocess.call(['./render/check.sh', 'bench']))
-if sys.argv[1:]:
-    raise SystemExit('usage: ./check.sh [bench]')
+if sys.argv[1:] == ['--shared']:
+    raise SystemExit(subprocess.call(['./shared/check.sh']))
+lead_only = sys.argv[1:] == ['--lead']
+if sys.argv[1:] and not lead_only:
+    raise SystemExit('usage: ./check.sh [bench | --shared | --lead]')
 
 # Only these groups share the cli_k library. Other groups run their
 # own complete checks, including independent integration when present.
@@ -80,6 +83,7 @@ def record(name, result):
 
 # These independent drivers have separate scratch directories and take
 # at most two workers apiece in the lane. Other writers run serially.
+shared = run_group('shared')
 order = ('agent','paths','grants','render')
 workers = 2 if os.environ.get('CARGO_BUILD_JOBS') in ('1','2') else 1
 suite = Path(os.environ['CARGO_TARGET_DIR'])/'contract-check/suites.json'
@@ -101,6 +105,7 @@ with ThreadPoolExecutor(max_workers=workers) as pool:
 
 render = json.loads(Path('render/evidence.json').read_text())
 index = {k: render[k] for k in ('host', 'exact3_pin', 'compiler_pin', 'rustc_version', 'inventory')}
+record('shared', shared)
 for name in adapters:
     record(name, checked[name].result())
 if integration is not None:
@@ -120,10 +125,18 @@ if integration is not None:
 else:
     index['failed_steps'] = ['a group exited before its audit']
     failed.append('integration')
-for group in groups:
-    name = group['group']
-    if name not in adapters and (Path(name)/'check.sh').is_file():
-        record(name, run_group(name))
-index.update(groups=results, failed_groups=failed)
+# A delegated check can take hours. Preserve the completed joined run
+# and explicitly list any drivers which have yet to produce evidence.
+pending = [g['group'] for g in groups if g['group'] not in adapters
+           and (Path(g['group'])/'check.sh').is_file()]
+index.update(groups=results, failed_groups=failed, pending_groups=pending)
+Path('lead-evidence.json').write_text(json.dumps(index, indent=2)+'\n')
+if lead_only:
+    raise SystemExit(int(bool(failed)))
+while pending:
+    Path('evidence.json').write_text(json.dumps(index, indent=2)+'\n')
+    name = pending[0]
+    record(name, run_group(name))
+    pending.pop(0)
 Path('evidence.json').write_text(json.dumps(index, indent=2)+'\n')
 raise SystemExit(int(bool(failed)))

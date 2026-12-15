@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rungs": {
     "1": {
@@ -9,12 +9,12 @@
         "laser build --release --lean --target=wasm32"
       ],
       "native64": {
-        "approved": 1233,
-        "residual": 772
+        "approved": 1478,
+        "residual": 871
       },
       "wasm32": {
-        "approved": 1233,
-        "residual": 772
+        "approved": 1478,
+        "residual": 871
       }
     },
     "2": {
@@ -22,22 +22,25 @@
         "cargo run --offline --locked -p exact-style --example k_style_vectors",
         "laser test replay.lsrk --target=native64 --json",
         "node oracle/wasm.js replay.wasm",
-        "laser test mutant_<index>.lsrk --target=native64 --json"
+        "laser test mutant_<index>.lsrk --target=native64 --json",
+        "laser build mutant_<index>.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576",
+        "node oracle/wasm.js mutant_<index>.wasm --mutant <tests>"
       ],
-      "tests": 172,
+      "tests": 259,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "wasm": 172,
-      "mutations": 107
+      "wasm": 259,
+      "mutations": 122,
+      "wasm_refused": 122
     },
     "3": {
       "suites": {
         "suite": {
           "command": "cargo test --offline --locked --no-fail-fast -p exact-style -p exact-engine-origin-development",
-          "passed": 17,
+          "passed": 19,
           "ignored": 0
         },
         "selection": {
@@ -46,11 +49,12 @@
         },
         "linked_vectors": {
           "command": "cargo run --offline --locked -p exact-style --example k_style_vectors",
-          "matched": 131
+          "matched": 210
         }
       },
       "completed_native_calls": {
         "suite": [
+          "base_extent",
           "es_binding",
           "es_context",
           "es_counted",
@@ -58,11 +62,15 @@
           "es_install",
           "es_key",
           "es_links",
+          "es_lookup",
           "es_omitted_error",
           "es_origin",
           "es_parse",
           "es_property",
+          "es_ranges",
+          "es_ranges_error",
           "es_select",
+          "es_selection_error",
           "es_site",
           "es_string",
           "es_theme",
@@ -71,6 +79,7 @@
           "es_value"
         ],
         "selection": [
+          "base_extent",
           "es_binding",
           "es_completion",
           "es_context",
@@ -93,6 +102,7 @@
           "es_walk"
         ],
         "linked_vectors": [
+          "base_extent",
           "es_counted",
           "es_decode",
           "es_install",
@@ -102,6 +112,7 @@
           "es_origin",
           "es_parse",
           "es_program",
+          "es_program_error",
           "es_property",
           "es_select",
           "es_site",
@@ -113,35 +124,62 @@
         ]
       },
       "skipped_entries_refused": [
+        "base_extent",
+        "es_binding",
+        "es_completion",
+        "es_context",
         "es_counted",
         "es_decode",
         "es_install",
         "es_key",
+        "es_links",
         "es_lookup",
         "es_omitted_error",
+        "es_order",
         "es_origin",
         "es_parse",
         "es_program",
+        "es_program_error",
         "es_property",
+        "es_ranges",
+        "es_ranges_error",
         "es_select",
+        "es_selection_error",
         "es_site",
         "es_string",
+        "es_theme",
         "es_token",
         "es_trace_error",
         "es_trace_start",
-        "es_value"
+        "es_value",
+        "es_walk"
       ],
       "scope": "Only paths exercised through K. See coverage.csv."
     }
   },
+  "clang": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "vendored_base": {
+    "base/digest.lsrk": "006",
+    "base/fields.lsrk": "006",
+    "base/json.lsrk": "006",
+    "base/narrow.lsrk": "006",
+    "base/number.lsrk": "006",
+    "base/pull.lsrk": "006",
+    "base/radix.lsrk": "006",
+    "base/text.lsrk": "006"
+  },
+  "debug_table": "rustc oracle/debug_data.rs, every non-ASCII scalar compared",
   "generated": {
     "command": "cargo rustc --offline --locked --release -p exact-style --example k_style_generated, then run the linked example",
     "compared": {
-      "install": 1100000,
-      "property": 1100000,
-      "row_token_and_omitted": 1022654
+      "install": 1700000,
+      "mixed_chains": 1059139,
+      "program_errors": 1059139,
+      "property": 1700000,
+      "range_debug": 1112064,
+      "row_token_and_omitted": 1059139
     }
   }
 }

@@ -1,0 +1,197 @@
+from providers import native,scene
+import mutate
+import os,sys,platform,hashlib,subprocess,re,shutil,json,resource,csv,tempfile
+from pathlib import Path as P
+from cases import replay,gesture_inputs,domains,domain_tests,captures
+
+laser=os.environ['LASER']
+work=P(os.environ['TMPDIR']).resolve()
+tree=P(os.environ.get('RUST_TREE','.')).resolve()
+abi=work/'abi'
+src=work/'input.lsrk'
+flags='--cfg exact_native --cfg exact_typography --cfg exact_tier2_text --cfg exact_host_appkit'
+report=dict(host=platform.platform(),exact3=os.environ['EXACT3_PIN'],compiler=os.environ['K_PIN'],rungs={},passed=False)
+stage={}
+def run(*cmd,cwd=None,negative=False,env=None):
+    command=' '.join(map(str,cmd)).replace(str(work)+'/','').replace(laser,'laser').replace(str(tree),'$RUST_TREE')
+    if cmd[0]=='rustc' and '-L' in cmd: command=command.split(' -L')[0]+' -L abi -lstatic=input [Cargo artifact paths]'
+    print(command,flush=True)
+    stage.setdefault('commands',[]).append(command)
+    p=subprocess.run(cmd,cwd=cwd,env=env,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    if negative:
+        if p.returncode and 'FAIL test_ce_' in p.stdout: return p.stdout
+    elif p.returncode==0: return p.stdout
+    raise RuntimeError(f'{command} exit {p.returncode}\n{p.stdout[-2800:]}')
+
+def build():
+    latest=max(p for p in P('../../../base/snapshot').iterdir() if p.name.isdigit())
+    for file in sorted(P('vendor/base/006').rglob('*.lsrk')):
+        assert file.read_bytes()==(latest/file.relative_to('vendor/base/006')).read_bytes()
+        print(file,'matches',latest)
+    stage['base']=latest.name
+    stage['scene']={}
+    for file in sorted(P('vendor/scene').glob('*.lsrk')):
+        upstream=P('../../../scene')/file.name
+        if upstream.exists(): assert file.read_bytes()==upstream.read_bytes()
+        stage['scene'][file.name]=hashlib.sha256(file.read_bytes()).hexdigest()
+    stage['laser']=run(laser,'--version').strip()
+    assert report['compiler'] in stage['laser']
+    abi.mkdir(exist_ok=True)
+    run(laser,"build","holds.lsrk","--owner","CeInputHolds","--release","--lean","--emit-abi",abi,"--static-lib",abi/"libholds.a")
+    src.write_text(production()+native()+scene())
+    report['source_sha256']=hashlib.sha256(src.read_bytes()).hexdigest()
+    for arch in ['native64','wasm32']:
+        args=['-o',work/'input.wasm'] if arch=='wasm32' else ['--emit-abi',abi,'--static-lib',abi/'libinput.a']
+        log=run(laser,'build',src,'--lean','--target='+arch,'--release',*args)
+        data=json.loads(run(laser,"verify",src,"--lean","--target="+arch,"--json"))
+        assert data["ok"] and data["lean_certify_ok"]
+        approved,total=data["lean_approved_sites"],data["lean_total_sites"]
+        residual=total-approved
+        assert approved+residual==total
+        stage[arch]=dict(approved=approved,residual=residual)
+
+def production():
+    return P(os.environ.get("CE_HOME",".."),"types.lsrk").read_text()+"\n"+re.sub("^from .* import .*$", "", "\n".join(P(p).read_text() for p in P("join.list").read_text().splitlines()),flags=re.M)+"\n"
+
+def oracle(cargo):
+    libs={}
+    for line in cargo.splitlines():
+        if line.startswith('{'):
+            event=json.loads(line)
+            for path in event.get('filenames',[]):
+                if path.endswith(('.rlib','.so','.dylib')): libs[event['target']['name']]=P(path)
+    body=(tree/'engine/core-engine/src/gesture_commit.rs').read_text()
+    (work/'parser.rs').write_text(body[body.index('pub(super) fn parse_core_gesture_commit'):body.index('#[cfg(test)]')])
+    (work/'cases.tsv').write_text(gesture_inputs(tree))
+    shutil.copy('oracle/gesture.rs',work)
+    domains(tree,work)
+    shutil.copy('oracle/domains.rs',work)
+    args=[]
+    for parent in sorted(set(p.parent for p in libs.values())):
+        args+=['-L','dependency='+str(parent)]
+    for name in ['exact_core_engine','exact_plan','exact_scene','exact_engine_api']:
+        args+=['--extern',name+'='+str(libs[name])]
+    run('rustc','--edition=2021','-O','--cfg','exact_host_appkit','gesture.rs','-L','abi','-lstatic=input',*args,cwd=work)
+    return work/'gesture'
+
+def scroll_bits():
+    source=(tree/'engine/core-engine/src/input_scroll.rs').read_text()
+    start=source.index('        let apply = |old, max|')
+    stop=source.index('        if const { SELECT & exact_core_plan::WINDOWS',start)
+    (work/'motion.rs').write_text('fn stock_motion(motion:ScrollMotion,old:f64,limit:f64)->f64{\n'+source[start:stop]+'apply(old,limit)\n}\n')
+    shutil.copy('oracle/scroll_bits.rs',work)
+    run('rustc','--edition=2021','-O','scroll_bits.rs','-L','abi','-lstatic=input',cwd=work)
+    count=int(run(work/'scroll_bits',cwd=work))
+    assert count==1000000
+    stage['scroll_bits']=count
+
+def replay_source():
+    return production()+native()+scene()+replay(P('oracle/gesture.tsv').read_text())+domain_tests(P('oracle/domains.tsv').read_text())+captures(P('oracle/traces.tsv').read_text())+P('oracle/private.lsrk').read_text()+P('oracle/boundaries.lsrk').read_text()
+
+def test():
+    probe=work/'test.lsrk'
+    code=replay_source()
+    probe.write_text(code)
+    log=run(laser,'test',probe)
+    n,total=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
+    assert n==total and n
+    stage.update(tests=n,arms=['native -O3','forced checks ASan/UBSan','Pilot'])
+    wasm=work/'test.wasm'
+    run(laser,'build',probe,'--lean','--target=wasm32','--release','-o',wasm)
+    stage['wasm']=int(run('node','../oracle/wasm_test.js',wasm))
+    assert n==stage['wasm']
+    stage['refused']=[]
+    for line in P('oracle/mutations.tsv').read_text().splitlines():
+        old,new=line.split('\t')
+        assert code.count(old)==1,old
+        mutant=work/'mutant.lsrk'
+        change={k for k,v in mutate.definitions(code).items() if old in v}
+        probe_code=mutate.slice_for(code,change)
+        assert old in probe_code,old
+        mutant.write_text(probe_code.replace(old,new))
+        run(laser,'test',mutant,negative=True)
+        stage['refused'].append(line)
+
+def main():
+    global stage
+    if 'mutate' in sys.argv:
+        with tempfile.TemporaryDirectory(dir=work) as tmp:
+            path=P(tmp)/'mutation.lsrk'
+            subset=mutate.mutant(replay_source(),P(os.environ['CE_HOME']),os.environ['CE_SOURCE'])
+            if not subset: return
+            path.write_text(subset)
+            run(laser,'test',path)
+        return
+    stage=report['rungs'][1]={}
+    build()
+    stage=report['rungs'][2]={}
+    if 'k' not in sys.argv:
+        assert 'RUST_TREE' in os.environ
+        report['rustc']=run('rustc','--version').strip()
+        for row in csv.DictReader(open('coverage.csv')):
+            assert (tree/row['rust_path']).read_bytes().count(b'\n')==int(row['rust_lines'])
+        stage['RUSTFLAGS']=flags
+        cargo=run('cargo','build','--offline','--locked','--target-dir',work/'reference','-p','exact-core-engine','--message-format=json',cwd=tree,env=dict(os.environ,RUSTFLAGS=flags))
+        exe=oracle(cargo)
+        if 'bench' in sys.argv:
+            script='import subprocess,resource,sys;subprocess.run(["./gesture","bench"],check=True);print("combined peak RSS",resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss,"bytes" if sys.platform=="darwin" else "KiB")'
+            print('calls rust_ns k_ns checksum')
+            print(run(sys.executable,'-c',script,cwd=work))
+            return
+        scroll_bits()
+        vectors=run(exe)
+        path=P('oracle/gesture.tsv')
+        if 'record' in sys.argv: path.write_text(vectors)
+        assert vectors==path.read_text()
+        stage['vectors']=len(vectors.splitlines())
+        count,valid,invalid=map(int,run(exe,'campaign').split())
+        assert count>=1000000 and valid and invalid
+        stage['gesture']=dict(compared=count,accepted=valid,invalid_utf8=invalid)
+        values=run(exe,'domains')
+        path=P('oracle/domains.tsv')
+        if 'record' in sys.argv: path.write_text(values)
+        assert path.read_text()==values
+        stage['domain_vectors']=len(values.splitlines())
+        n,invalid,*hits=map(int,run(exe,'mixed').split())
+        assert n>=1000000 and invalid and len(hits)==5 and min(hits)>0
+        stage['mixed']=dict(per_entry=n,invalid_utf8=invalid,accepted=dict(zip(['scroll','size','scheme','password','reorder'],hits)))
+        import integrate
+        integrate.harvest(tree,work,flags,stage,'record' in sys.argv)
+    test()
+    report.update(verified_rung=2)
+    if 'k' not in sys.argv:
+        stage['sweeps']={}
+        for path in sorted(P('.').glob('*.lsrk')):
+            if path.name=="input_records.lsrk":
+                assert not re.search(r"\b(fn|owner|const)\b",path.read_text())
+                continue
+            results=P('oracle/sweeps',path.stem+'.tsv')
+            with results.open() as stream: faults=list(csv.DictReader(stream,delimiter='\t'))
+            assert len(faults)==40 and all(row['source'] in path.read_text().splitlines()[int(row['line'])-1] for row in faults)
+            refused=sum(f['result']=='refused' for f in faults)
+            stage["sweeps"][path.name]=dict(compiler="335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",command='./oracle/sweep.sh '+path.name,
+                seeded=len(faults),refused=refused,survived=len(faults)-refused)
+            for fault in faults:
+                if fault['result']!='refused':
+                    raise AssertionError(fault)
+    if 'k' in sys.argv: return
+    stock=stage['stock_native']
+    stage=report['rungs'][3]={}
+    integrate.exercise(tree,work,flags,abi,stage)
+    assert stage['native_targets']==stock
+    if stock['exit']:
+        assert stock['failed']==1 and 'navigationDetent' in stock['diagnostics']
+    integrate.bypass(work,flags,stage)
+    report.update(passed=stage['passed'])
+    if not stage['passed']:
+        print('Rung 3 blocked. See stock_contract and stock_native diagnostics.')
+
+
+if __name__=='__main__':
+    try: main()
+    except Exception as e:
+        stage['failure']=str(e).replace(str(work),'$WORK').replace(str(tree),'$RUST_TREE')
+        raise
+    finally:
+        if not set(sys.argv)&{'bench','k','mutate'}:
+            P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')

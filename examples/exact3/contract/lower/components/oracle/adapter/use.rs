@@ -1,0 +1,46 @@
+        let Some(def) = self.components.defs.get(&(name.to_owned(), context)) else {
+            return component_error(1,name,"",span);
+        };
+        let component=def.component;
+        let mut book=Occurrences::default();
+        for p in &component.props {book.add(p.name.as_bytes());}
+        for a in args {book.add(a.name.as_bytes());}
+        let (ids,_)=book.resolve(false);
+        let (keys,names)=ids.split_at(component.props.len());
+        let mut props=Vec::new();
+        let id=def.id;
+        for (i,&key) in keys.iter().enumerate(){
+            props.extend([key,u32::from(def.props[i].is_some())+2*u32::from(def.action_props[i].is_some())]);
+        }
+        let mut jobs=vec![0;4+component.props.len()*3];
+        let n=cl_ffi::ffi::cl_components_use(&props,&names,!children.is_empty(),
+            self.sites.as_ref().is_some_and(|s|s.capture_uses),&mut vec![0;props.len()/2],&mut jobs).unwrap() as usize;
+        let mut codes=Vec::new();
+        let mut action_bindings=Vec::new();
+        let mut handle=None;
+        for job in jobs[1..n].chunks_exact(3){
+            if job[0]==0{
+                handle=Some(self.b.component_use(ComponentUsesRow{def:id,parent,arm,order,args:ArgsRange::default()},&codes));
+                continue;
+            }
+            let prop=&component.props[job[1] as usize].name;
+            let Some(arg)=args.get(job[2] as usize) else{
+                return component_error(job[0]+1,name,prop,span);
+            };
+            if job[0]==1 {
+                codes.push(self.expr_code(&arg.value,scope,locals)?);
+                continue;
+            }
+            let Some((action,curried))=crate::components_frames::split_action_arg(&arg.value) else{
+                return component_error(4,name,prop,arg.span);
+            };
+            let Some(&i)=self.action_names.get(action) else{
+                return component_error(5,name,action,arg.span);
+            };
+            let target=self.actions[i];
+            let mut bound=Vec::new();
+            for expr in curried {bound.push(self.expr_code(expr,scope,locals)?);}
+            action_bindings.push((target,bound));
+        }
+        let use_id=handle.expect("component binding schedule");
+        let slot_arm = if jobs[0]&1!=0 {

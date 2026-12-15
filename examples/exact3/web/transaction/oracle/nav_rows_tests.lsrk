@@ -1,0 +1,35 @@
+pub fn test_web_transaction_nav_rows() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,15]=fixed_new()
+	var ends: FixedArray[u32,3]=fixed_new()
+	var flags: FixedArray[u8,2]=fixed_new()
+	var tmp: FixedArray[u8,32]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	rows[0]=4
+	rows[1]=6
+	rows[4]=1
+	rows[5]=7
+	rows[6]=8
+	rows[7]=1
+	rows[10]=9
+	rows[11]=10
+	rows[13]=1
+	if web_transaction_nav_rows(text: b"<-->:xx/a/",rows: rows.as_slice().take(15),emit: true,edit ends: ends.as_mut_slice(),edit flags: flags.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(32))!=1: return false
+	if flags[0]!=1 or flags[1]!=0 or ends[0]!=16: return false
+	if not dst.as_slice().eq_at(0,b"\"\\u003c--\\u003e\""): return false
+	if web_transaction_nav_rows(text: b"<-->:xx/a/",rows: rows.as_slice().take(15),emit: true,edit ends: ends.as_mut_slice(),edit flags: flags.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(15))!=-1: return false
+	if web_transaction_nav_rows(text: b"<-->:xx/a/",rows: rows.as_slice().take(14),emit: true,edit ends: ends.as_mut_slice(),edit flags: flags.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(32))!=-3: return false
+	if web_transaction_nav_rows(text: b"<-->:xx/a/",rows: rows.as_slice().take(10),emit: true,edit ends: ends.as_mut_slice(),edit flags: flags.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(32))!=-3: return false
+	if web_transaction_nav_rows(text: b"",rows: rows.as_slice().take(15),emit: true,edit ends: ends.as_mut_slice(),edit flags: flags.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(32))!=-3: return false
+	if web_transaction_nav_rows(text: b"\xff-->:xx/a/",rows: rows.as_slice().take(15),emit: true,edit ends: ends.as_mut_slice(),edit flags: flags.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(32))!=-2: return false
+	rows[4]=0
+	if web_transaction_nav_rows(text: b"<-->:xx/a/",rows: rows.as_slice().take(15),emit: false,edit ends: ends.as_mut_slice(),edit flags: flags.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(32))!=0: return false
+	if flags[1]!=1: return false
+	rows[4]=1
+	rows[3]=1
+	if web_transaction_nav_rows(text: b"<-->:xx/a/",rows: rows.as_slice().take(15),emit: true,edit ends: ends.as_mut_slice(),edit flags: flags.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(32))!=0: return false
+	if flags[1]!=1: return false
+	rows[3]=0
+	rows[13]=0
+	if web_transaction_nav_rows(text: b"<-->/xx/a/",rows: rows.as_slice().take(15),emit: true,edit ends: ends.as_mut_slice(),edit flags: flags.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(32))!=2: return false
+	return flags[0]==0 and flags[1]==0 and ends[1]==19

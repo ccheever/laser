@@ -1,0 +1,87 @@
+@export_abi
+pub fn test_ce_projection_flag_edges() -> bool:
+	var f: FixedArray[u32,15]=fixed_new()
+	for i in 0..<15: f[i]=1
+	f[0]=4
+	f[1]=8
+	f[2]=2
+	let all=4|8|2|262144|16777216|2147483648
+	if ce_projection_flags(f.as_slice())!=all: return false
+	f[10]=0
+	f[7]=2
+	let both=4|8|2|262144|8388608|2147483648|33554432|67108864
+	if ce_projection_flags(f.as_slice())!=both: return false
+	f[4]=0
+	f[12]=0
+	f[7]=3
+	f[14]=0
+	if ce_projection_flags(f.as_slice())!=(4|8|262144|33554432): return false
+	f[3]=0
+	f[8]=0
+	if ce_projection_flags(f.as_slice())!=12: return false
+	return ce_projection_flags(f.as_slice().take(14))==0
+
+@export_abi
+pub fn test_ce_projection_sites() -> bool:
+	var req: FixedArray[u8,17]=fixed_new()
+	var marks: FixedArray[u8,3]=fixed_new()
+	var roots: FixedArray[u32,2]=fixed_new()
+	for i in 0..<17: req[i]=1
+	marks[0]=1
+	marks[2]=1
+	let flags=ce_sites_new(select: 4294967295, mask: 4294967295, needs: req.as_slice(), authored: marks.as_slice(), edit roots: roots.as_mut_slice())
+	if as_u32(flags>>32)!=1023 or as_u32(flags)!=2 or roots[0]!=0 or roots[1]!=2: return false
+	if ce_sites_new(select: 0, mask: 0, needs: req.as_slice(), authored: marks.as_slice(), edit roots: roots.as_mut_slice().take_mut(1))!=18446744073709551615: return false
+	let limited=ce_sites_new(select: 0, mask: 0, needs: req.as_slice(), authored: marks.as_slice(), edit roots: roots.as_mut_slice())
+	if as_u32(limited>>32)!=1000: return false
+	if ce_projection_site(slot: 0, authored: 1, select: 65536, decl: 1, view: 1)!=0: return false
+	if ce_projection_site(slot: 1, authored: 1, select: 65536, decl: 1, view: 1)!=1: return false
+	return ce_projection_site(slot: 1, authored: 1, select: 0, decl: 1, view: 1)==2
+
+@export_abi
+pub fn test_ce_projection_paint() -> bool:
+	if ce_projection_image_paint(kind: 1, button: true, current: true, paired: true, role: true)!=0: return false
+	if ce_projection_image_paint(kind: 2, button: true, current: false, paired: true, role: true)!=1: return false
+	if ce_projection_image_paint(kind: 2, button: true, current: true, paired: true, role: true)!=5: return false
+	if ce_projection_image_paint(kind: 2, button: false, current: false, paired: false, role: true)!=2: return false
+	if ce_projection_image_paint(kind: 2, button: false, current: true, paired: true, role: false)!=6: return false
+	return ce_projection_image_paint(kind: 2, button: true, current: true, paired: false, role: false)==3
+
+@export_abi
+pub fn test_ce_projection_authored() -> bool:
+	if ce_projection_columns(flags: 8, inert: true, focus: true, image: true, lazy: true)!=3276808: return false
+	if ce_projection_columns(flags: 1, inert: false, focus: false, image: false, lazy: true)!=1: return false
+	if ce_projection_state(flags: 1, value: 2, hidden: true, progress: false, valued: false, scaled: 0)!=8589935617: return false
+	if ce_projection_state(flags: 33, value: 1, hidden: false, progress: true, valued: false, scaled: 0)!=1: return false
+	if ce_projection_state(flags: 0, value: 2, hidden: false, progress: true, valued: true, scaled: 1)!=4294967328: return false
+	if ce_projection_menu(flags: 16, state: 4)!=3 or ce_projection_menu(flags: 1, state: 8)!=0: return false
+	if ce_projection_row(kind: 23, has_children: true, hidden: true, text: false)!=5: return false
+	if ce_projection_row(kind: 23, has_children: false, hidden: false, text: false)!=1: return false
+	if ce_projection_row(kind: 0, has_children: true, hidden: true, text: true)!=2: return false
+	return ce_projection_row(kind: 0, has_children: false, hidden: false, text: true)==0
+
+@export_abi
+pub fn test_ce_projection_single_requirement() -> bool:
+	var req: FixedArray[u8,17]=fixed_new()
+	var roots: FixedArray[u32,1]=fixed_new()
+	var expected: FixedArray[u32,17]=fixed_new()
+	expected[0]=1
+	expected[1]=2
+	expected[2]=4
+	expected[3]=8
+	expected[4]=8
+	expected[5]=8
+	expected[6]=16
+	expected[7]=32
+	expected[8]=64
+	expected[9]=64
+	expected[10]=64
+	expected[14]=256
+	expected[15]=512
+	expected[16]=512
+	for i in 0..<17:
+		req[i]=1
+		let flags=ce_sites_new(select: 4294967295, mask: 4294967295, needs: req.as_slice(), authored: b"", edit roots: roots.as_mut_slice())
+		if flags!=(as_u64(expected[i])<<32): return false
+		req[i]=0
+	return true

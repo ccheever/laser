@@ -1,0 +1,107 @@
+# Publication experiment
+
+**Type:** Research
+**Status:** Draft
+**Systems:** Exact3, Language, Interop
+**Author:** Codex
+**Date:** 2026-12-15
+
+[observed] Scope is the publish group of LLP 0042. LLP 0041 §What the
+ports taught us motivates keeping a refused candidate separate from
+the published prefix. LLP 0041.004 §Why reopen this keeps sequences
+u64 and table indices u32. The engine plan fixes the ownership boundary.
+
+[inferred] First workload is a repeating acknowledgement cycle with
+current, duplicate, wrong-session and out-of-order receipts. Compare
+optimized direct Rust with the release K ABI, same trace and checksum.
+Alternate order, retain raw times, control repeats and state bytes.
+Use paired median elapsed ratios and their bootstrap interval. A lower
+time is evidence for adoption only if the entire interval favors K and
+integrated time and ownership also pass. Keep shipping Rust in place.
+Astra, Fable and Neon seats remain open under the lane's no-review rule.
+
+[observed] The publisher test starts with one acknowledged whole and
+applies groups of three, two, one and two deltas. Acknowledging a
+previous nonzero base can succeed again during a later flight. Looking
+only at the most recent publication would lose this behavior. The
+development stamp is independent of the presentation verdict.
+
+[inferred] Keep a fixed-size loan for this state. The private arena
+examples in directory.lsrk and layout_graph.lsrk demonstrate checked
+reservation before mutation. Here the receipt itself needs no growth.
+A lexical slice gives a simple lifetime across native and Wasm calls.
+No syntax or compiler change is warranted for these fixed words.
+
+[observed] The first timing experiment (receipt-status-only.txt)
+gave a median elapsed ratio of 0.1993. It charged allocation and
+formatting of refusal messages only to Rust. Reject this as a comparison.
+The corrected benchmark returns and inspects the same error text on both
+paths. The storage measurement covers 40 bytes of live Rust fields
+including Option<u64>, and a 48-byte loan that also includes the sequence
+and stamp. Both allocate error strings on failure. No snapshot, reader,
+projection, session, or caller allocation is included.
+
+[observed] The corrected first run, 15 alternating pairs after warmup,
+had median K/Rust 2.2614 with paired 95% percentile bootstrap limits
+[1.0996, 3.8318]. The repeat Rust/Rust limits [0.7147, 1.8436] show
+substantial noise. This is a regression signal. Do not adopt. The
+raw matched samples are in receipt-matched.txt. Regenerating bench
+updates baseline.txt. Recheck after integration on an isolated host.
+
+## Revision state and row selection
+
+[observed] K now prepares a five-word candidate before encoding, checks
+the identity and sequence at commit, and keeps the base and outstanding
+receipt separate. The layout pass handles the saturated table bit,
+ordered offsets and the two distinct u32 errors. A keyed fold inserts
+events into sorted rows, emitting either a payload index or the held
+generation to remove, sometimes both. A node uses its low key word,
+whereas an entry uses all 64 bits. The fold skips transient removals.
+The gate checks an output buffer one word short and the 63/64 delta
+boundary. The adapter retains Rust snapshots, typed equality, the
+row payload pool and text conversion. The sorted insertion and linear
+lookup paths are quadratic in the worst case. Keep this gap open.
+
+[observed] The projection directory was still absent after the local
+integration refresh. The adapter uses the Rust sites and session.
+Native scene producer calls remain on the native platform path.
+The lead already supplies the row collector and the scene matching
+dependency. There is no local replacement for those packages.
+The separate receipt timing rerun in baseline.txt also had a median
+ratio above one. Neither measurement covers the combined path.
+
+[inferred] No proposed language change. A stored callback must survive
+the call that configures it. PLAN.md's handles work for this interface.
+A private function parameter alone cannot retain a Rust closure.
+Keep the callback in the engine and return an explicit invocation request.
+
+## Integrated measurement plan
+
+[inferred] Measure a 128-child projection with four sequential changes to
+the same child. Publish and acknowledge the whole, diff and acknowledge
+each changed projection, then read the shown snapshot once. Construct the
+five input tables before timing. Include destruction of each publisher,
+snapshot and revision, and require equal checksums and final tables. Run
+optimized Rust and release K in alternating order alongside a Rust
+repeat. Collect wall time ratios with the same median bootstrap rule as
+the receipt benchmark. Count Rust allocator requests and bytes separately
+from timed runs. The measurement includes concrete Rust row transport
+and scene application. It excludes the engine's contract compiler and
+layout. Check the full suite before drawing adoption conclusions.
+
+## Native decisions and additional failure probes
+
+[observed] The K header merge uses generation-high keys but orders on
+slot first, like SlotId::Ord. Equal slot with changed generation
+therefore yields a leave and an enter. Empty, equal, short and
+replaced loans are covered. The controller requests a menu stage only
+for direct installation with dialogs. The stamp logic now rejects
+mismatched identities and invalid candidate and state lengths as
+ordinary failures. Those tests guard the gaps found by kmutate.
+The initial sweep passed eight bad edits. The next publish sweep
+found one short covered-header loan. Added a dedicated guard probe.
+
+[inferred] Retain explicit status returns for invalid loans. No change to
+the language. The stored collector probe is documented in the lane
+blockers. Its intended public interface can use an opaque registry
+grant. No independent review has taken place.

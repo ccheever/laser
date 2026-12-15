@@ -20,29 +20,37 @@ def install(tree, work, rust):
        +(adapter/'pitch.rs').read_text()
        +s[s.index('pub(crate) fn lazy_parent'):s.index('fn descendants(')]
        +(adapter/'index.rs').read_text()
-       +s[s.index("fn windows<'"):s.index('fn contains(')]
-       +s[s.index('pub(crate) fn enabled'):s.index('enum Retention')]
+       +(adapter/'cache.rs').read_text()
+       +s[s.index('pub(crate) fn contains_region'):s.index('fn contains(')]
+       +s[s.index('pub(crate) fn enabled'):s.index('fn has_enclosing_repeat')]
        +s[s.index('#[derive(Default, Clone, Copy)]'):s.index('impl Selection')]
        +(adapter/'selection.rs').read_text()
        +s[s.index('#[allow('):s.index('    let counter = |body|')]+(adapter/'window.rs').read_text()
        +s[s.index('#[cfg(test)]'):])
-    s=s.replace('fn admit(plan: &Plan, id:', 'fn admit(index:&WindowIndex, plan: &Plan, id:')
-    s=s.replace('list_windows.get_or_init(|| {','list_windows.get_or_init(|| { let mut index=None;')
-    s=s.replace('admit(plan, NodesId(i as u32), &node)','admit(index.get_or_insert_with(||WindowIndex::new(plan)),plan, NodesId(i as u32), &node)')
+    s=s.replace('fn admit(plan: &Plan, id:', 'fn admit(index:&WindowIndex, table:&WindowRows, plan: &Plan, id:')
+    s=s.replace('node: &NodesRow) -> Option<Window> {\n    use StyleId::*;', 'node: &NodesRow) -> Option<(u32,[u64;6],u32,u64,u64)> {\n    use StyleId::*;')
+    field='OnceCell<BTreeMap<usize, crate::list_window::Window>>'
+    assert read('plan').count(field)==1
+    (src/'plan.rs').write_text(read('plan').replace(field,'OnceCell<crate::list_window::WindowRows>'))
     (src/'list_window.rs').write_text(s)
     s=read('list_window_lazy')
-    s=s[:s.index('pub(super) struct LazyParts')]+s[s.index('pub(super) fn classify'):s.index('    let parent = Some(')]+(adapter/'lazy.rs').read_text()+s[s.index('#[cfg(test)]'):]
+    s=s[:s.index('pub(super) struct LazyParts')]+(adapter/'lazy.rs').read_text()+s[s.index('#[cfg(test)]'):]
     (src/'list_window_lazy.rs').write_text(s)
     s=read('grouped')
     s=(s[:s.index('const LOOK_PAST')]+s[s.index('pub(crate) fn neutral'):s.index('// Walk backwards')]
        +(adapter/'neutral.rs').read_text()+s[s.index('fn is_prop'):s.index('fn length_metric')]+s[s.index('fn symbol('):])
-    s=s[:s.index('    let mut resolved =')]+(adapter/'bodies.rs').read_text()+s[s.index('    if !removed.is_empty()'):]
-    s=s.replace('at - removed.partition_point(|&index| index < at) as u32','crate::windows_k::web_grouped_remap(&removed,at).unwrap()')
+    s=s[:s.index('    let mut resolved =')]+(adapter/'bodies.rs').read_text()+s[s.index('fn specialize('):]
+    s=s[:s.index('fn css_length(')]+s[s.index('fn symbol('):]
     s=(s[:s.index('fn symbol(')]+s[s.index('pub(crate) fn symbol_mark'):s.index('pub(crate) fn row(')]
        +s[s.index('pub(crate) fn document_sheet'):s.index('fn stylesheet(')]
        +s[s.index('fn marked('):s.index('/// A bit per possible')]+(adapter/'grouped.rs').read_text())
-    s=(s[:s.index('        let can_hide = census')]+(adapter/'pointer.rs').read_text()
-       +s[s.index('            media.entry'):])
+    for name in ('cards','leading_rows'):
+        i=s.index('fn '+name+'(')
+        j=s.index('\n}',i)
+        f=s[i:j].replace('BTreeSet<NodesId>', 'Vec<NodesId>').replace('    plan.nodes','    ordered_sites(plan,plan.nodes').replace('        .collect()', '    )')
+        s=s[:i]+f+s[j:]
+    s=s[:s.index('#[derive(Default)]\npub(crate) struct PointerChecks')]+(adapter/'pointer.rs').read_text()+s[s.index('fn visibility('):]
+    s=s[:s.index('    let mut media = BTreeMap::new();')]+(adapter/'media.rs').read_text()+s[s.index('        refuse(census, map, app, site,'):]
     s=(s[:s.index('        if node.node_type == NodeType::Image')]+"""
         let flags=crate::windows_k::flags(&[true,false,node.node_type==NodeType::Image as u8,
             crate::projection::props::literal(plan,site,PropId::ImageSource).is_some_and(|s|s.starts_with("symbol:")),
@@ -81,6 +89,19 @@ def install(tree, work, rust):
     s=(s[:s.index('fn literal')]+(adapter/'drag_table.rs').read_text()
         +s[s.index('fn transition_choices'):s.index('pub(crate) fn selected')]
         +s[s.index('impl HeightDrags'):])
+    s=s.replace('targets: BTreeMap<u32, Vec<Transitions>>,',"""targets: Vec<crate::windows_k::WebWindowsTarget>,
+        data: Vec<f64>, spans: Vec<crate::windows_k::WebWindowsWord>,""")
+    s=s[:s.index('    fn dynamic_choices(')]+s[s.index('    pub(crate) fn choice_declaration'):]
+    s=s.replace('self.dynamic_choices().position(|t| t == transition)','self.find_choice(transition)')
+    s=s.replace('let mut words = std::collections::BTreeSet::new();','let mut words = Words::default();')
+    s=s.replace('words.insert(word.to_owned());','words.push(word);')
+    s=s.replace('    for word in words {',"""    let mut seen=HeightDrags::default();
+    for index in words.ordered().0 {
+        let span=words.spans[index as usize];
+        let word=std::str::from_utf8(&words.text[span.start as usize..][..span.size as usize]).unwrap();""")
+    s=s.replace('if !choices.contains(&transition) {',"""if crate::windows_k::web_height_match(&seen.data,&seen.spans,&encode_transitions(&transition)).unwrap()==0 {
+            seen.append(&transition);""")
+    s+=(adapter/'choices.rs').read_text()
     (src/'height_drag.rs').write_text(s)
     os.environ.update(WINDOWS_LIB=str(work),BINDINGS=str(work/'windows.rs'))
     subprocess.run(['rustc','--edition=2021','--crate-type=rlib','--crate-name','windows_k','-O',
