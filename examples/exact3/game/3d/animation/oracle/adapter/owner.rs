@@ -16,7 +16,7 @@
         self.refused.remove(&key);
         let old=at.ok().map(|j|self.keys[j].1);
         let previous=old.map_or(u32::MAX,|i|self.instances[i].as_ref().unwrap().model as u32);
-        let model=model.map_or(u32::MAX,|h|self.models.binary_search_by_key(&h,|m|m.handle).unwrap() as u32);
+        let model=model.map_or(u32::MAX,|h|self.index(h).unwrap() as u32);
         let n=self.free.len();
         self.free.push(0);
         let q=k::g3_animation_slot(old.map_or(u32::MAX,|i|i as u32),previous,model,self.instances.len() as u32,self.capacity,n as u32,&mut self.free).unwrap();

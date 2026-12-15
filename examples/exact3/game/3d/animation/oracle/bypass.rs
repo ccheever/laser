@@ -3,6 +3,30 @@ fn check_animation() {
     check_animation_rig();
     check_animation_owners();
     assert_eq!(
+        k::g3_animation_bake(&[], 0, 0, 0, 0, 0).unwrap().status,
+        820
+    );
+    assert_eq!(k::g3_animation_setup(true, true, false).unwrap(), 1);
+    assert_eq!(k::g3_animation_notify(&[4, 14], 14, 0).unwrap(), 1);
+    assert_eq!(
+        k::g3_animation_work(3, 2, 1, 1, false, false, false)
+            .unwrap()
+            .completed,
+        4
+    );
+    assert_eq!(k::g3_animation_index(&[2, 4, 5], 4).unwrap(), 1);
+    assert_eq!(
+        k::g3_animation_invalidate(3, true, false, true)
+            .unwrap()
+            .detail,
+        5
+    );
+    assert_eq!(
+        k::g3_animation_refusal(1, 1, false, false, 0, 2, 3).unwrap(),
+        3
+    );
+    assert_eq!(k::g3_animation_node(7, 8, true).unwrap(), 7);
+    assert_eq!(
         k::g3_animation_cpu(3, 1, 9, 23, true).unwrap().completed,
         32
     );

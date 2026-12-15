@@ -916,3 +916,20 @@ tests passed with their original inputs. Of these, the 120-frame
 device test reached K and the default 1,000-frame timing loop stayed
 in Rust. The direct comparison now also asks for 1,000 frames. The
 three workload rows remain at rung 1 until this path is integrated.
+
+## Session check at 10:07
+
+The standalone animation gate now passes 30 replay batches on all three
+arms, with 863 approvals and 919 residual checks per target and all
+197 directed changes refused. An independent native check rejected 304
+early returns across the eight-group build. In the first adapter run the
+required notification witness was missing. Original models arrived
+before any owner existed. Moving slot iteration into K made empty
+arrivals observable and added checks for holes and repeated matches.
+The rerun passed all 40 animation cases and five extra clients, including
+the native 1,000-frame checksum comparison. The joined receipt trails
+this step. The paused-owner failure is unchanged.
+
+The first placement sweep caught 26 of 40 edits. The shader sweep caught
+34 of 40. Added malformed spans, short outputs and incomplete shader
+inputs to exercise the surviving guards. Repeat sweeps are in progress.

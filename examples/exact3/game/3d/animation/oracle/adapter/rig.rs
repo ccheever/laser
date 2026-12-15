@@ -1,10 +1,11 @@
     fn pair(&mut self, i:usize) {
         let s=self.instances[i].as_mut().unwrap();
         let model=&self.models[s.model];
-        s.revision=s.revision.wrapping_add(1);
+        let reset=k::g3_animation_invalidate(s.revision,true,false,model.record.is_some()).unwrap();
+        s.revision=reset.completed;
         s.sampled=None;
         s.error=[None;2];
-        if model.record.is_some() {s.rows.clone_from(&model.rest);}
+        if reset.detail&4!=0 {s.rows.clone_from(&model.rest);}
         if let Some(clips)=s.clips {
             let bytes=model.record.as_ref().map_or(&[][..],|v|v.bytes());
             for (side,clocks) in clips.states().into_iter().enumerate() {

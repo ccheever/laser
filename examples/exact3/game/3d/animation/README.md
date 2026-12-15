@@ -89,3 +89,17 @@ separate 64-owner pose, world, skin, socket and staging buffers. K samples,
 composes, serializes and constructs one palette write and 64 socket writes.
 The data buffers are borrowed only during a call. The renderer owns the
 device and the lifetime of any returned browser storage.
+
+## Catalogue, arrivals and frame accounting
+
+The sorted catalogue is independent of view and slot order.
+`g3_animation_index` resolves a handle. `g3_animation_notify` takes
+the slot-to-model index vector, with an all-ones vacancy, and returns
+successive owners for re-pairing. An empty catalogue or empty slot
+vector schedules nothing. `g3_animation_bake` checks both storage
+bounds before committing a revision. `g3_animation_invalidate` selects
+cache reset and rebind actions. `g3_animation_refusal` orders the
+capacity, motion and playback failures and suppresses socket duplicates.
+`g3_animation_node` guards reads of published node rows. The typed
+adapter carries the catalogue references and borrowed matrices across
+calls. Work deltas are computed by `g3_animation_work`.

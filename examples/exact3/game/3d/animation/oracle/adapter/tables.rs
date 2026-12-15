@@ -96,3 +96,45 @@ impl Palettes {
         k::g3_animation_locate(u64::from(id.0), &self.scratch.ids).unwrap() as usize
     }
 }
+impl Palettes {
+    fn index(&self, handle: u64) -> Result<usize, ()> {
+        let i = k::g3_animation_index(&self.handles, handle).unwrap();
+        if i == u32::MAX {
+            Err(())
+        } else {
+            Ok(i as usize)
+        }
+    }
+}
+fn scope_id(v: Option<ViewId>) -> u64 {
+    v.map_or(0, |i| u64::from(i.0) + 1)
+}
+const REASONS: [Option<&str>; 6] = [
+    None,
+    Some("A-animate-capacity"),
+    Some("A-animate-motion"),
+    Some("A-animate-clip"),
+    Some("A-animate-length"),
+    Some("A-animate-values"),
+];
+fn reason(code: Option<&'static str>) -> u32 {
+    REASONS.iter().position(|&c| c == code).unwrap() as u32
+}
+fn message(i: u32) -> Option<&'static str> {
+    REASONS[i as usize]
+}
+
+impl Palettes {
+    fn notify(&mut self, target: usize) {
+        let handles: Vec<_> = self.instances.iter().map(|s| {
+            s.as_ref().map_or(u32::MAX, |row| row.model as u32)
+        }).collect();
+        let mut first = 0;
+        loop {
+            let at = k::g3_animation_notify(&handles, target as u32, first).unwrap();
+            if at == u32::MAX { break }
+            self.pair(at as usize);
+            first = at + 1;
+        }
+    }
+}

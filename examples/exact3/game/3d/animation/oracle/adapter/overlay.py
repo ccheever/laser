@@ -110,6 +110,37 @@ def install(src):
     }
     """+s[s.index('    #[cfg(not(exact_baked_shaders))]',s.index('    fn pick(')):]
     s+='\n'+(here/'tables.rs').read_text()
+    s=s.replace('models: Vec<Model>,','models: Vec<Model>, handles: Vec<u64>,')
+    s=s.replace('let models = assets','let models:Vec<Model> = assets')
+    s=s.replace('            models,\n            instances:', '            handles:models.iter().map(|m|m.handle).collect(), models,\n            instances:')
+    s=s.replace('self\n            .models\n            .binary_search_by_key(&handle, |m| m.handle)','self.index(handle)')
+    s=s.replace('self.models.binary_search_by_key(&h,|m|m.handle)','self.index(h)')
+    s=s.replace('self.models.binary_search_by_key(&handle,|m|m.handle)','self.index(handle)')
+    s=s.replace('if bytes[5] == 1 {','''let plan=k::g3_animation_bake(&bytes,self.models[i].weights,self.capacity,self.models.len() as u32,self.draw_stride,self.weight_revision).unwrap();
+        if plan.status==838 {return Err(Refused::Bound);}
+        if plan.detail==1 {''')
+    # Ask K for each affected slot, including arrivals before any owner.
+    for width in (12,8):
+        pad=' '*width
+        start=s.index(pad+'for n in 0..self.instances.len() {')
+        end=s.index('\n'+pad+'}',start)+width+2
+        s=s[:start]+pad+'self.notify(i);'+s[end:]
+    s=s.replace('self.staged.resize(\n            (self.capacity as usize + self.models.len()) * self.draw_stride as usize * 48,','''let publish=k::g3_animation_bake(owner.bytes(),self.models[i].weights,self.capacity,self.models.len() as u32,self.draw_stride,self.weight_revision).unwrap();
+        assert_eq!(publish.status,0);
+        self.staged.resize(publish.completed as usize,''')
+    s=s.replace('self.weight_revision.wrapping_add(1)','publish.remaining')
+    s=s.replace('if instance.clips.as_mut().is_some_and(|c| c.turn(tick)) {','''let update=k::g3_animation_invalidate(instance.revision,false,instance.clips.as_mut().is_some_and(|c|c.turn(tick)),false).unwrap();
+        if update.detail&2!=0 {''').replace('instance.revision.wrapping_add(1)','update.completed')
+    s=s.replace('(node < model.node_count()).then(|| instance.rows[node as usize])','''let row=k::g3_animation_node(node,model.node_count(),true).unwrap();
+        (row!=u32::MAX).then(||instance.rows[row as usize])''')
+    s=s.replace('self.work.composed += u64::from(model.joint_count());\n            self.work.nodes += u64::from(model.node_count());','''let q=k::g3_animation_work(self.work.composed,self.work.nodes,model.joint_count().into(),model.node_count(),false,false,false).unwrap();
+            self.work.composed=q.completed;
+            self.work.nodes=q.remaining;''')
+    s=s.replace('if *view == scope && !socket(key) {','if k::g3_animation_refusal(scope_id(scope),scope_id(*view),true,*view==scope && socket(key),0,0,0).unwrap()==1 {')
+    s=s.replace('self.instances.iter().flatten().filter(|s| s.scope == scope)','self.instances.iter().flatten()')
+    s=s.replace('if let Some(code) = s.error[side].and(s.error[1]) {','''let result=k::g3_animation_refusal(scope_id(scope),scope_id(s.scope),false,false,side as u32,reason(s.error[0]),reason(s.error[1])).unwrap();
+            if let Some(code) = message(result) {''')
+    s=s.replace('if solids.lamps.is_some() {','if k::g3_animation_setup(true,solids.lamps.is_some(),false).unwrap()==1 {')
     animated(src)
     path.write_text(s)
     return ['animate_clock.rs','palette_bytes.rs','animate_upload.rs','animate_draw.rs','model_animated.rs','animate.rs']
@@ -146,7 +177,7 @@ def scenes(run,work,game):
         entries[test].add(entry)
     assert sum('clock::tests::' in t for t in entries)==2
     assert all(any(t.startswith(prefix) for t in entries) for prefix in names)
-    assert {'g3_clock_pair_new','g3_clock_pair_set','g3_clock_pair_turn','g3_clock_pair_at','g3_clock_pair_flags','g3_clock_pair_key','g3_palette_stage','g3_palette_run','g3_palette_write','g3_animation_mark','g3_animation_write','g3_animation_visible','g3_animation_frame','g3_animation_build','g3_animation_open','g3_animation_pose','g3_animation_pair','g3_animation_playing','g3_animation_evaluate','g3_animation_material','g3_animation_bind','g3_animation_fragment','g3_animation_shader','g3_animation_report','g3_animation_active','g3_animation_playback','g3_animation_seek','g3_animation_slot','g3_animation_sync','g3_animation_changed','g3_animation_pipeline','g3_animation_registration','g3_animation_locate','g3_animation_until','g3_animation_wait'}<=set().union(*entries.values())
+    assert {'g3_clock_pair_new','g3_clock_pair_set','g3_clock_pair_turn','g3_clock_pair_at','g3_clock_pair_flags','g3_clock_pair_key','g3_palette_stage','g3_palette_run','g3_palette_write','g3_animation_mark','g3_animation_write','g3_animation_visible','g3_animation_frame','g3_animation_build','g3_animation_open','g3_animation_pose','g3_animation_pair','g3_animation_playing','g3_animation_evaluate','g3_animation_material','g3_animation_bind','g3_animation_fragment','g3_animation_shader','g3_animation_report','g3_animation_active','g3_animation_playback','g3_animation_seek','g3_animation_slot','g3_animation_sync','g3_animation_changed','g3_animation_pipeline','g3_animation_registration','g3_animation_locate','g3_animation_until','g3_animation_wait','g3_animation_index','g3_animation_invalidate','g3_animation_notify','g3_animation_work','g3_animation_bake','g3_animation_setup','g3_animation_refusal','g3_animation_node'}<=set().union(*entries.values())
     failure=sorted(entries.pop(paused))
     assert failure
     return dict(passed=len(entries),entries={t:sorted(entries[t]) for t in sorted(entries)},

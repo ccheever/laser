@@ -50,7 +50,7 @@ pub(super) fn report_at(
     view: &ViewMath,
     world: Matrix,
 ) -> Option<Option<Placed>> {
-    let slot = p.models.binary_search_by_key(&handle, |m| m.handle).ok()?;
+    let slot = p.index(handle).ok()?;
     p.models[slot].record.as_ref()?;
     let i = p.find(at.0, posed.owner);
     if let Some(i) = i {
