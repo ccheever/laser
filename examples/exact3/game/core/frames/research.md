@@ -511,3 +511,18 @@ and exports scalar tests. Both the Rust-free build and full check
 compile and verify the imported graph separately on both targets.
 The corpus leaves other games, dependency snapshots, seeded internal
 faults and staged allocation measurements outside this projection.
+
+## Staged cleanup in present.rs
+
+The linked adapter now takes the next action and row from
+[gc_frames_cleanup](cleanup.lsrk). A destructor can unwind between
+requests. The active scope stays available until K requests completion.
+The adapter performs the typed operation on the designated slot.
+It still holds the erased buffers and performs their actual disposal.
+The closed game above instead implements disposal directly in K.
+
+The scratch harvester runs the original cleanup loop against logging
+buffers. Its 256 traces cover every flag combination at lengths 0
+through 3. Additional tests reach the final u64 cursor and malformed
+completions. All 18 binding bypasses failed, and the linked preparation
+and machine test filter passed 47 cases, including nested modules.

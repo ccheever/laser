@@ -3,6 +3,8 @@
 mod k { include!(env!("FRAME_ABI")); }
 use k::*;
 fn main() {
+    let first=gc_frames_cleanup(0,0,1,true,true,false,true,false,false).unwrap();
+    assert_eq!((first.action, first.index),(1,0));
     let mut ids=[9,2,9];
     let order=gc_frames_order(&mut ids,false).unwrap();
     assert_eq!((order.count,&ids[..2]), (2,&[2,9][..]));

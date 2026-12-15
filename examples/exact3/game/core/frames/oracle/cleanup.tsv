@@ -1,0 +1,5 @@
+file	line	was	became
+cleanup.lsrk	17	action==1 and spares	false
+cleanup.lsrk	21	action<3 and drops and local and not keep	false
+cleanup.lsrk	25	action<4 and not retain	false
+cleanup.lsrk	28	action<5 and not live	false

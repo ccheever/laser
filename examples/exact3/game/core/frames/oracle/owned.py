@@ -11,7 +11,7 @@ from extra import literals
 
 here=Path(__file__).resolve().parent
 home=here.parent
-subjects=['copies']
+subjects=['copies','cleanup']
 
 
 def fixture(name, game):
@@ -23,6 +23,10 @@ def fixture(name, game):
         scene=scene.replace('use crate::*;', 'use exact_game_core::*;')
         control=s[s.index('#[derive(Default)]\nstruct Control'):s.index('fn preparation_atomic')]
         return src.replace('// SCENE',scene).replace('// CONTROL',control)
+    if name=='cleanup':
+        s=(game/'core/src/present.rs').read_text()
+        start=s.index('while let Some(&i) = self.active.last()')
+        return src.replace('// LOOP',s[start:s.index('self.staging.retire();',start)])
     raise ValueError(name)
 
 
@@ -46,6 +50,16 @@ def replay(name):
     tests=[(here/(name+'.lsrk')).read_text()]
     if name=='copies':
         calls=copy_cases(list(map(json.loads,lines)))
+    elif name=='cleanup':
+        trace=[]
+        for i,line in enumerate(lines):
+            flags,n,drops,actions=line.split(' ',3)
+            assert (int(flags),int(n))==divmod(i,4)
+            ops=json.loads(actions)
+            assert len(ops)<=8
+            trace.extend([int(drops),len(ops),*ops,*([0]*(8-len(ops)))])
+        assert len(trace)==2560
+        return tests[0].replace('CLEANUP_DATA',literals(trace))
     else:
         raise ValueError(name)
     for i,call in enumerate(calls):
@@ -114,7 +128,9 @@ def sample(name, witnesses):
         return int(r['line']),r['was'],r['became']
     live=set(map(key,witnesses))
     survivors=[key(r) for r in rows if r['result']=='SURVIVED']
-    assert set(survivors)<=live
+    ledger=csv.DictReader((home/'mutation-survivors.tsv').open(),delimiter='\t')
+    same={key(r) for r in ledger if r['file']==name+'.lsrk' and r['reason'].strip()}
+    assert same.isdisjoint(live) and set(survivors)-live==same
     return dict(compiler_pin=(here/'mutations/update6/pin').read_text().strip(),
                 sampled=len(rows),initially_refused=len(rows)-len(survivors),
-                refused_on_replay=len(survivors))
+                refused_on_replay=sum(k in live for k in survivors),equivalent=sum(k in same for k in survivors))

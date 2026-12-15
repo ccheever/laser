@@ -121,3 +121,34 @@ for p in (root/'game/core').rglob("*.rs"):
     if p.parent == src/'present' or p == src/'present.rs':
         continue
     assert p.read_bytes()==(tree/p.relative_to(root)).read_bytes()
+
+# K orders the buffer, spare, contraction and release calls. The game
+# owns each erased value and may unwind after clear() takes it.
+section('present','let drops = self.drops && !self.seeded(PresentSeed::KeepStaged);',
+    'self.staging.retire();',"""let keep = self.seeded(PresentSeed::KeepStaged);
+        let spares = !self.seeded(PresentSeed::KeepSpares);
+        let retain = self.fault(PresentFault::RetainDeclarations);
+        while let Some(&i) = self.active.last() {
+            let run = &self.staging[i];
+            let (local, live, count) = (run.drops, run.live, run.rows.len() as u64);
+            let (mut action, mut index) = (0, 0);
+            loop {
+                let r = k::gc_frames_cleanup(action, index, count, self.drops, local,
+                    keep, spares, retain, live).unwrap();
+                (action, index) = (r.action, r.index);
+                match action {
+                    1 => self.staging[i].rows[index as usize].1.clear(),
+                    2 => drop(self.staging[i].rows[index as usize].2.spare.take()),
+                    3 => self.staging[i].drops = false,
+                    4 => {
+                        let run = &mut self.staging[i];
+                        contract(&mut run.rows, run.used);
+                    }
+                    5 => self.staging.release(i),
+                    6 => break,
+                    _ => panic!("invalid cleanup request {action}"),
+                }
+            }
+            self.active.pop();
+        }
+        """)
