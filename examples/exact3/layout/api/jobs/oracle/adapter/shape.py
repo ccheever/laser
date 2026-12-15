@@ -31,6 +31,10 @@ impl Default for ShapeTables {
         for (t,(index,input)) in self.tickets {assert_eq!(t.job_id,job_id);tables.issue(t,index,input);}
         self.batch
     """)
+    s=s.replace("!input.request().is_valid()", "!k::la_jobs_request_valid(&key(&input), input.paragraph.as_bytes()).unwrap()")
+    s=s.replace("!req.is_valid()", "!k::la_jobs_request_valid(&key(&input), input.paragraph.as_bytes()).unwrap()")
+    s=s.replace("req.accepts(&run)", "check_all(&input,&run)")
+    s=s.replace("if valid && end < check.run.glyphs.len()", "if k::la_jobs_shape_stage(end.try_into().unwrap(),check.run.glyphs.len().try_into().unwrap(),valid).unwrap()==1")
     s=s.replace("0..32 {","0..k::la_jobs_limit(2).unwrap() {")
     s=s.replace("tables.texts.get(&input.paragraph.hash()).map(|t| &t.0)","tables.standing(input.paragraph.hash())")
     s=span(s,"let end = (compared + TEXT_A_POLL)","                // A reply between",'''let comparison=k::la_jobs_compare(text,held,compared.try_into().unwrap()).unwrap();
@@ -40,6 +44,18 @@ impl Default for ShapeTables {
                 }
                 let equal=comparison==1;
 ''')
+    s=span(s,"match tables.standing(input.paragraph.hash())","            // A text that differs", """
+                let stands=tables.standing(input.paragraph.hash());
+                match k::la_jobs_compare_result(equal,stands.is_some_and(|v|v.ptr_eq(&input.paragraph)),
+                    stands.is_some_and(|v|!v.ptr_eq(&cached))).unwrap() {
+                    1=>{},
+                    2=>{posting.held=Some((node,input,stands.unwrap().clone(),0)); return None;},
+                    3=>{let own=core::mem::replace(&mut input.paragraph,cached.clone());posting.shared_text=Some((own,cached));},
+                    4=>{posting.distinct=Some(input.paragraph.clone());differs=true;},
+                    _=>unreachable!()
+                }
+            }
+""")
     s=s.replace("tables.shapes.get_key_value(&input)","tables.lookup(&input)")
     s=span(s,"let tickets = tables.pending.get_mut","        let live = self.shape_is_current",'''let slot=k::la_jobs_pending(&mut tables.directory,&ticket_words(ticket),0,false).unwrap().checked_sub(1).ok_or(Stale)?;
         let (index,input)=tables.pending[slot as usize].take().unwrap();
