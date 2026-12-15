@@ -3,16 +3,17 @@
 pub record LbAlignmentDispatch:
 	tag: u32
 
+fn lb_alignment_tag(factory: u32) -> u32:
+	if factory>=5: return 1
+	return 0
+
 pub fn lb_alignment_configure(edit rules: LbAlignmentDispatch, factory: u32) -> void:
 	requires factory<=6
-	rules.tag=0
-	if factory>=5: rules.tag=1
+	rules.tag=lb_alignment_tag(factory)
 
 pub fn lb_alignment_for(factory: u32) -> LbAlignmentDispatch:
 	requires factory<=6
-	var rules=LbAlignmentDispatch(tag: 0)
-	let _=lb_alignment_configure(edit rules:,factory:)
-	return rules
+	return LbAlignmentDispatch(tag: lb_alignment_tag(factory))
 
 sum LbAlignmentMode:
 	Omitted

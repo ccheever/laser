@@ -17,3 +17,13 @@ pub fn test_lb_dispatch() -> bool:
 	if lb_alignment_slot(rules: stale,request: 3)!=0xffffffff: return false
 	let _=lb_alignment_configure(edit rules: edited,factory: 4)
 	return edited.tag==0
+
+// Pass the factory from outside the graph so a bad caller cannot
+// bypass either public precondition through constant folding.
+pub fn lb_dispatch_probe(factory: u32, rebind: bool) -> u32:
+	var rules=LbAlignmentDispatch(tag: 0)
+	if rebind:
+		let _=lb_alignment_configure(edit rules:,factory:)
+	else:
+		rules=lb_alignment_for(factory)
+	return rules.tag
