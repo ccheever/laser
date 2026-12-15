@@ -121,34 +121,38 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
       "command": "python3 oracle/adapter/run.py",
       "exit": 0
     }
   ],
   "audit": {
-    "declarations": 61,
+    "declarations": 69,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 0,
     "wasm_stack_bytes": 1048576
   },
-  "source_sha256": "964d0abd24e49d4c944e203ab18cbca0d110144349c8cf92019e0f0f527f02bc",
+  "source_sha256": "4848307f94562d8ee13811f7b639c6e0671b662a6bd11f5f4eff7dfbdeb90fc1",
   "native64": {
-    "lean_approved_sites": 189,
-    "lean_total_sites": 400,
+    "lean_approved_sites": 201,
+    "lean_total_sites": 420,
     "lean_certify_ok": true,
-    "residual": 211
+    "residual": 219
   },
   "wasm32": {
-    "lean_approved_sites": 189,
-    "lean_total_sites": 400,
+    "lean_approved_sites": 201,
+    "lean_total_sites": 420,
     "lean_certify_ok": true,
-    "residual": 211
+    "residual": 219
   },
   "reference_passed": 8,
-  "vectors": 105,
+  "vectors": 115,
   "replay_audit": {
-    "declarations": 174,
+    "declarations": 194,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 33248,
@@ -159,8 +163,8 @@
     "native-asan-ubsan",
     "pilot"
   ],
-  "three_arm_passed": 105,
-  "wasm_passed": 105,
+  "three_arm_passed": 115,
+  "wasm_passed": 115,
   "mutations": [
     [
       "id>idp_max_object_id",
@@ -170,7 +174,7 @@
     [
       "!=255",
       "==255",
-      38
+      42
     ],
     [
       "base<ranges.at",
@@ -246,10 +250,51 @@
       "raw>idp_max_object_id",
       "raw>=idp_max_object_id",
       1
+    ],
+    [
+      "e.b=e.a>>24",
+      "e.b=e.a>>23",
+      3
     ]
   ],
   "integration": {
     "id-pass": {
+      "k_bodies": [
+        "idp_build_id_readback_frame",
+        "idp_bytes",
+        "idp_decode_id",
+        "idp_draw",
+        "idp_encode_id",
+        "idp_finish",
+        "idp_frame_begin",
+        "idp_geometry_id_selection",
+        "idp_geometry_id_vertex_layouts",
+        "idp_get",
+        "idp_header",
+        "idp_matches",
+        "idp_order",
+        "idp_pick",
+        "idp_prepare",
+        "idp_rasterize_geometry_id",
+        "idp_readback",
+        "idp_readback_size",
+        "idp_record",
+        "idp_rect",
+        "idp_register",
+        "idp_registration",
+        "idp_reply_error",
+        "idp_reserve",
+        "idp_result",
+        "idp_scan",
+        "idp_scene_error",
+        "idp_size",
+        "idp_size_error",
+        "idp_translucent",
+        "idp_uniform",
+        "idp_validate",
+        "idp_view_error",
+        "idp_visibility"
+      ],
       "k_threads": [
         "audit_visibility_exact_occlusion_and_multi_record",
         "id_encoding_picking_and_coverage",
@@ -265,6 +310,28 @@
       "ignored": 0
     },
     "playtest": {
+      "k_bodies": [
+        "idp_encode_id",
+        "idp_get",
+        "idp_matches",
+        "idp_order",
+        "idp_pick",
+        "idp_rasterize_geometry_id",
+        "idp_record",
+        "idp_rect",
+        "idp_register",
+        "idp_registration",
+        "idp_reserve",
+        "idp_result",
+        "idp_scan",
+        "idp_scene_error",
+        "idp_size",
+        "idp_size_error",
+        "idp_translucent",
+        "idp_validate",
+        "idp_view_error",
+        "idp_visibility"
+      ],
       "k_threads": [
         "input_click_owner_and_drive_parity",
         "run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel",

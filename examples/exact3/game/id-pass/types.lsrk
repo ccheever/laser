@@ -46,3 +46,14 @@ record IdpTargetSpec:
 	texture: u64
 	view: u64
 	readback: u64
+
+// IdError is a tagged value. The producer payload is an offset into the
+// producer loan. Device formats are handles into the caller's format list.
+record IdpError:
+	tag: u32
+	a: u64
+	b: u64
+	c: u32
+	d: u32
+	offset: u32
+	length: u32

@@ -98,3 +98,13 @@ fn idp_credit(step, id: u32, translucent: bool) -> bool:
 			n+=4
 	let all: Slice[u32]=rows.as_slice()
 	return last==id and (idp_translucent(rows: all.take(n), first: 0)<n/4)==translucent
+
+fn idp_alpha_payload(pixel, id, alpha: u32) -> bool:
+	let e=idp_result(code: idp_decode_id(pixel), producer_size: 0)
+	return e.tag==4 and e.a==as_u64(id) and e.b==as_u64(alpha)
+
+fn idp_message_vector(code: u32, expected: Slice[u8]) -> bool:
+	var buf: FixedArray[u8, 64]=fixed_new()
+	let e=idp_scene_error(code:, id: 1)
+	let size=idp_geometry_message(code: as_u32(e.a), edit dst: buf.as_mut_slice())
+	return e.tag==15 and size==expected.len and idp_equal(bytes: buf.as_slice(), start: 0, key: expected)
