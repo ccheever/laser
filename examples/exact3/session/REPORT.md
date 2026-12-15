@@ -40,6 +40,15 @@ replay. checks/evidence.json retains unfiltered Cargo failure output.
   Session totals and failing names matched the lead controls below.
   See [the archive run](oracle/runs/archive.json).
 
+* Waits passed all 140 portable cases. Its native comparison matched
+  14 Plan images and rejected all eight missing adapter calls. Six
+  generated workloads ran one million trials each. The mutation
+  run rejected 198 of 200 changes, with the two equivalent survivors
+  described in waits/mutation-survivors.tsv. Session and host-engine
+  together reported 446 passes, 11 failures and 73 ignored. Both
+  hourly web cases passed separately. The failure list matched the
+  stock control. See [the waits run](oracle/runs/waits.json).
+
 ### Lead checks and benchmarks
 
 * For checks, native64 and wasm32 each had 248 Lean approvals and 251 residual sites.
