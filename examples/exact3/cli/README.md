@@ -98,6 +98,6 @@ unchanged diag files in parse/vendor/diag supply the range implementation.
 
 The root harness, benchmarks and integration drivers have 1,163 lines
 under oracle/ plus 319 in oracle/adapter/ including its probes.
-The parser adds 1,341 lines in parse/oracle/ plus 335 lines in
+The parser adds 1,347 lines in parse/oracle/ plus 335 lines in
 parse/oracle/adapter/. These counts exclude generated bindings and
 vectors. None of this scaffolding earns source credit.

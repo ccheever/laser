@@ -1,4 +1,4 @@
-# The Exact command manual in K
+# The Exact command manual and parser in K
 
 **Type:** Research
 
@@ -201,3 +201,37 @@ handler, app contract, diagnostic fixture and verifier stay untouched.
 paths. They do not meet the passing integration requirement. Recheck
 after the pin's fixture and Notes discrepancies are resolved and after
 the other writers' bodies are joined. Keep the shipping implementation.
+
+
+## Shared types and the parser
+
+[observed] Every one of the 13 shared records crosses modules by value
+in both directions. The [probe](oracle/records.py) exercises 67 fields
+in a second module. Public functions can use these types without a
+source join. The single generated binding still requires exported
+bodies in the root file. Private helpers stay in the same module.
+[PLAN.md](PLAN.md) gives the staged import and join order.
+
+[observed] The second implementation uses the same grammar, with a
+fresh loan for custom tables. The [parser study](parse/research.md)
+records the two comparisons. Caching the static grammar lowered the
+warm adapter median from 8,326,000 to 1,072,541 ns for 760 commands.
+The paired time change against Rust was −4.67% [−7.72, +13.09].
+The interval includes a slowdown. Integrated CLI startup is still
+unmeasured. Keep the shipping parser.
+
+[observed] The combined native adapter also replaces parse.rs and
+both helpers in ops/mod.rs while retaining the original parser tests.
+A binding lookup assumed manual.rs even for the joined entry file,
+which produced FileNotFoundError for combined/abi/manual.rs. Copying
+the generated joined.rs to the bridge's include path fixed that failure.
+The next run matched all 200 named outcomes with both groups active.
+All three stock failures remain. The platform-only refusal is also
+checked in isolation by lifting both private function bodies unchanged
+from the original source. Its native comparison on macOS does not
+constitute a non-Unix system test.
+
+[observed] A new oracle executable named ops made a generated pathname
+exist. Stock and K still agreed but the count of accepted commands rose
+by 78. The probe now uses an empty private directory. The counts returned
+to 86,014 requests and 913,986 refusals with the same seed.
