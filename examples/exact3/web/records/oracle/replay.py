@@ -71,7 +71,8 @@ def tests(rows):
                     check(f'begin{j}!=-1')
                 else:
                     check(f'begin{j}<0')
-                    check(f'not web_records_eq(a: path.tail(as_u32(begin{j})),b: {q(result)})')
+                    lines.append(f'\tlet end{j}=web_records_path_end(path:,begin: as_u32(begin{j}),display: {flag})')
+                    check(f'not web_records_eq(a: path.tail(as_u32(begin{j})).take(end{j}-as_u32(begin{j})),b: {q(result)})')
         elif tag=='consult':
             name,result=args
             check(f'web_records_consulted(name: {q(name)},absent: true)!={bool_literal(result)}')
