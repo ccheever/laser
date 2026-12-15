@@ -391,3 +391,15 @@ roots or UTF-8 and query dispatch. One comparison at the vendor
 prefix boundary is equivalent, as recorded in mutation-survivors.tsv.
 Results are from seed 1 with at most five candidates per file. This
 sample does not establish exhaustive mutation coverage.
+
+[observed] Cursor integration from the fourth merge's snapshot
+(20 sources before declaration requests) passed 26 focused checks.
+All 55 seeded mutations failed their intended checks. Wasm matched
+117 trees and 378 nodes. All 167 original syntax cases and a dependent
+validation case passed over the runtime K lexer and CST builder.
+The module hash and toolchain are in cursor/evidence.json. Subsequent
+declaration and argument work has separate development results.
+The first compilation of the scratch argument projection failed with
+“error: missing documentation for a function” at arg_position and
+after_else_capture. Documented both projections. The rerun captured
+58 argument lists and nine else continuations.
