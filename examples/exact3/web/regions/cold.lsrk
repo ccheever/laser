@@ -75,7 +75,7 @@ pub fn web_region_cold_emit(activation, handoff, stop, hooks: Slice[u8], targets
 	if not web_regions_valid(activation) or not web_regions_valid(handoff) or not web_regions_valid(stop) or not web_regions_valid(hooks): return -2
 	let open=b"<script>(()=>{"
 	let close=b"})();</script>"
-	if activation.len<open.len+close.len or not activation.eq_at(0,open) or not activation.eq_at(activation.len-close.len,close): return -3
+	if activation.len<open.len+close.len or not web_regions_at(s: activation, off: 0, word: open) or not web_regions_at(s: activation, off: activation.len-close.len, word: close): return -3
 	var pos: u32=0
 	if not module_url and not web_regions_put(edit dst:, edit pos:, s: open): return -1
 	if not web_regions_put(edit dst:, edit pos:, s: b"const regionState={slots:[]"): return -1
@@ -168,7 +168,9 @@ pub fn web_regions_capture(key, roots, selector, pattern: Slice[u8], tabs, scrol
 		if not web_regions_put(edit dst:, edit pos:, s: pattern): return -1
 		if not web_regions_put(edit dst:, edit pos:, s: b";"): return -1
 	if not web_regions_put(edit dst:, edit pos:, s: WEB_REGIONS_PATH): return -1
-	var tmp: FixedArray[u8,4096]=fixed_new()
+	var tmp: Arena[u8]=arena_new(0)
+	for i in 0..<4096:
+		if not tmp.push(0): return -1
 	let k=web_regions_select(src: WEB_REGIONS_CAPTURE, flags:, compact: true, edit dst: tmp.as_mut_slice())
 	if k<0: return k
 	let s=tmp.as_slice().take(as_u32(k))

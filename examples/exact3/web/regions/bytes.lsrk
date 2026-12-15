@@ -52,3 +52,12 @@ fn web_regions_quote(edit dst: Slice[u8], edit pos: u32, text: Slice[u8]) -> boo
 	if k<0: return false
 	pos+=as_u32(k)
 	return true
+
+// Dynamic needles can be empty or point into another store. Check the
+// remaining extent before adding the offset, even on a 32-bit target.
+fn web_regions_at(s: Slice[u8], off: u32, word: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if off>s.len or word.len>s.len-off: return false
+	for i in 0..<word.len:
+		if s[off+i]!=word[i]: return false
+	return true

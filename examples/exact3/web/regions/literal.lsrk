@@ -24,9 +24,9 @@ pub fn web_regions_view(factory: Slice[u8], edit dst: Slice[u8]) -> i64:
 pub fn web_regions_overlap(path, file: Slice[u8]) -> i32:
 	facets no_gc, fuel
 	if not web_regions_valid(path) or not web_regions_valid(file): return -2
-	if path.len==file.len and path.eq_at(0,file): return 1
-	if path.len>file.len and path[file.len]==47 and path.eq_at(0,file): return 1
-	if file.len>path.len and file[path.len]==47 and file.eq_at(0,path): return 1
+	if path.len==file.len and web_regions_at(s: path, off: 0, word: file): return 1
+	if path.len>file.len and path[file.len]==47 and web_regions_at(s: path, off: 0, word: file): return 1
+	if file.len>path.len and file[path.len]==47 and web_regions_at(s: file, off: 0, word: path): return 1
 	return 0
 
 fn web_regions_alpha(c: u8) -> bool:
