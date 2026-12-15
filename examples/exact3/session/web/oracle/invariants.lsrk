@@ -139,3 +139,32 @@ pub fn test_sw_signed_delta() -> bool:
 	if d[0]!=-3 or d[1]!=12345678901: return false
 	if not ses_shift_new(before: b"xy",after: b"abcde",edit revisions: revisions.as_mut_slice(),edit delta: d.as_mut_slice()): return false
 	return d[0]==3 and d[1]==12345678901
+
+pub fn test_sw_overlay_slots() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,8]=fixed_new()
+	rows[0]=99
+	if sw_overlays(design: false,same_path: b"",edit rows: rows.as_mut_slice())!=-1: return false
+	if sw_overlays(design: false,same_path: b"\x00\x00",edit rows: rows.as_mut_slice())!=-1: return false
+	if sw_overlays(design: false,same_path: b"\x01\x00",edit rows: rows.as_mut_slice().take_mut(3))!=-2: return false
+	if rows[0]!=99: return false
+	if sw_overlays(design: true,same_path: b"",edit rows: rows.as_mut_slice())!=0: return false
+	if sw_overlays(design: true,same_path: b"\x01",edit rows: rows.as_mut_slice())!=0: return false
+	if sw_overlays(design: true,same_path: b"\x00\x01\x01",edit rows: rows.as_mut_slice().take_mut(4))!=2: return false
+	if rows[0]!=2 or rows[1]!=2 or rows[2]!=3 or rows[3]!=3: return false
+	if sw_overlays(design: false,same_path: b"\x00\x01\x01\x00",edit rows: rows.as_mut_slice())!=4: return false
+	if rows[0]!=1 or rows[1]!=1 or rows[2]!=2 or rows[3]!=0: return false
+	if rows[4]!=3 or rows[5]!=3 or rows[6]!=4 or rows[7]!=4: return false
+	if sw_overlays(design: false,same_path: b"\x01",edit rows: rows.as_mut_slice().take_mut(2))!=1: return false
+	if rows[0]!=1 or rows[1]!=0: return false
+	if sw_restorable(token: false,ranged: false) or sw_restorable(token: false,ranged: true): return false
+	return sw_restorable(token: true,ranged: false) and not sw_restorable(token: true,ranged: true)
+
+pub fn test_sw_splice_refusal_keeps_range() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,8]=fixed_new()
+	var span: FixedArray[u32,2]=fixed_new()
+	span[0]=7
+	span[1]=8
+	if sw_splice(before: b"abc",was: b"b",written: b"B",sha: b"wrong",start: 1,edit dst: dst.as_mut_slice(),edit range: span.as_mut_slice())>=0: return false
+	return span[0]==7 and span[1]==8

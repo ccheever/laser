@@ -1,5 +1,9 @@
 def mutations():
     return [
+        ('overlay substitution','if index==replace: rows[2*i+1]=0','if index!=replace: rows[2*i+1]=0'),
+        ('source path equality','a.len==b.len and a.eq_at(0,b)','a.len==b.len'),
+        ('source uniqueness','if not text.eq_at(first,needle): continue','if first==start: continue'),
+        ('signed source shift','as_i64(after.len)-as_i64(before.len)','as_i64(before.len)-as_i64(after.len)'),
         ("restart reap","if last==6: return 0","if last==6: return 7"),
         ("held claim","if host_equal(a: resource,b: held): return 1","if host_equal(a: resource,b: held): return 2"),
         ("missing capture","fields[12]=1","fields[12]=0"),
