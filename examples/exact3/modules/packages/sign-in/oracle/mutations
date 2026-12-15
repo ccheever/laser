@@ -34,3 +34,5 @@ fragment_ends	if i>=s.len or s[i]!=44: break	if i>s.len or s[i]!=44: break
 fragment_ends	i>=s.len or s[i]!=44: break	i>=s.len and s[i]!=44: break
 input_order	not si_valid(durable)	false
 input_order	base_validate(target)!=as_u64(target.len)	false
+apple_projection	if n<0: return 4294967295	if false: return 4294967295
+apple_projection	provider==0: n=si_put	false: n=si_put

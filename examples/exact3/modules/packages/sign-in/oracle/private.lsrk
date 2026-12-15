@@ -262,3 +262,12 @@ pub fn test_input_order() -> bool:
 	if not dst.as_slice().eq_at(0,b"[{},[]]"): return false
 	if si_step(tag: 1, name: b"signInWithApple", id: 0, now: 0, target: b"ios", session: b"{}", durable: b"{}", payload: b"{}", edit dst: dst.as_mut_slice())!=4294967295: return false
 	return si_step(tag: 2, name: b"signInWithApple", id: 0, now: 0, target: b"ios", session: b"{}", durable: b"{}", payload: b"{}", edit dst: dst.as_mut_slice())==7
+
+pub fn test_apple_projection() -> bool:
+	var dst: FixedArray[u8,96]=fixed_new()
+	let want=b"{\"identityToken\":\"x\",\"provider\":\"apple\",\"userId\":\"a\"}"
+	let n=si_assertion(provider: 0, token: b"x", user: b"a", edit dst: dst.as_mut_slice())
+	if n!=want.len or not dst.as_slice().eq_at(0,want): return false
+	if si_quote(edit dst: dst.as_mut_slice(), at: 0, s: b"\xff")!=4294967295: return false
+	if si_quote(edit dst: dst.as_mut_slice(), at: 95, s: b"")!=4294967295: return false
+	return si_quote(edit dst: dst.as_mut_slice(), at: 94, s: b"")==96
