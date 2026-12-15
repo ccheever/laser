@@ -30,6 +30,23 @@ fn paths(p: &Plan, names: &[&str]) {
     );
 }
 fn read(p: &Plan, names: &[&str], paths: &[&str], values: &[&str]) {
+    for (path, value) in paths.iter().zip(values) {
+        let Some(slot) = p.slots.iter().find(|r| p.str(r.name) == *path) else {
+            continue;
+        };
+        let c = columns::Columns::read(p).unwrap();
+        let mut meta = 0;
+        let result =
+            exact_plan_observe::decode_observed(p, slot.ty, value, |examined| meta = examined + 1);
+        let (mut data, mut text) = (vec![], vec![]);
+        if let Some(v) = result {
+            columns::pack(&v, &mut data, &mut text).unwrap();
+        }
+        println!(
+            "{}",
+            json!(["decode", value, slot.ty.0, c.types, c.fields, c.names, meta, data, text])
+        );
+    }
     let result = observed::observed(
         &p.encode(),
         &strings(names),

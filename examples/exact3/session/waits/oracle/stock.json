@@ -1,0 +1,252 @@
+{
+  "targets": [
+    {
+      "target": "exact_session",
+      "passed": 270,
+      "failed": 3,
+      "ignored": 17,
+      "failures": [
+        "state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge",
+        "state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call",
+        "test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes"
+      ]
+    },
+    {
+      "target": "tests/build_why.rs",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 2,
+      "failures": []
+    },
+    {
+      "target": "tests/build_why_standalone.rs",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 1,
+      "failures": []
+    },
+    {
+      "target": "tests/calls_cli.rs",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 2,
+      "failures": []
+    },
+    {
+      "target": "tests/descriptors.rs",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
+    },
+    {
+      "target": "tests/engine_client.rs",
+      "passed": 21,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
+    },
+    {
+      "target": "tests/fixtures.rs",
+      "passed": 7,
+      "failed": 1,
+      "ignored": 1,
+      "failures": [
+        "every_session_id_is_produced_by_its_fixture"
+      ]
+    },
+    {
+      "target": "tests/handles.rs",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
+    },
+    {
+      "target": "tests/handles_ios.rs",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 1,
+      "failures": []
+    },
+    {
+      "target": "tests/handles_web.rs",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 1,
+      "failures": []
+    },
+    {
+      "target": "tests/held_style_seeds.rs",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
+    },
+    {
+      "target": "tests/hosts_cli.rs",
+      "passed": 18,
+      "failed": 1,
+      "ignored": 10,
+      "failures": [
+        "the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine"
+      ]
+    },
+    {
+      "target": "tests/interfaces_cli.rs",
+      "passed": 12,
+      "failed": 0,
+      "ignored": 14,
+      "failures": []
+    },
+    {
+      "target": "tests/isolation.rs",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
+    },
+    {
+      "target": "leases_tmp.rs",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 1,
+      "failures": []
+    },
+    {
+      "target": "tests/lifecycle.rs",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
+    },
+    {
+      "target": "tests/notebook.rs",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 1,
+      "failures": []
+    },
+    {
+      "target": "tests/notes_cli.rs",
+      "passed": 1,
+      "failed": 1,
+      "ignored": 10,
+      "failures": [
+        "notes_cli"
+      ]
+    },
+    {
+      "target": "tests/notes_slice.rs",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
+    },
+    {
+      "target": "tests/origin_module.rs",
+      "passed": 17,
+      "failed": 1,
+      "ignored": 0,
+      "failures": [
+        "verifying_accepts_a_concrete_launcher_in_an_arc"
+      ]
+    },
+    {
+      "target": "tests/origin_plain.rs",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
+    },
+    {
+      "target": "tests/origin_session.rs",
+      "passed": 16,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
+    },
+    {
+      "target": "tests/pinned_sources.rs",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
+    },
+    {
+      "target": "tests/record_cli.rs",
+      "passed": 4,
+      "failed": 4,
+      "ignored": 0,
+      "failures": [
+        "record_cli",
+        "seeded_a_nodes_mount_attributed_to_the_wrong_turn",
+        "seeded_a_why_answered_from_current_state",
+        "seeded_an_absent_node_explained_by_a_condition_that_is_true"
+      ]
+    },
+    {
+      "target": "tests/scroll_clock.rs",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
+    },
+    {
+      "target": "tests/scroll_geometry.rs",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
+    },
+    {
+      "target": "tests/served_session.rs",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
+    },
+    {
+      "target": "tests/style_cost.rs",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
+    },
+    {
+      "target": "tests/style_origins.rs",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
+    },
+    {
+      "target": "tests/style_selection.rs",
+      "passed": 11,
+      "failed": 0,
+      "ignored": 9,
+      "failures": []
+    },
+    {
+      "target": "tests/wait_conditions.rs",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 3,
+      "failures": []
+    },
+    {
+      "target": "exact_session_host_engine",
+      "passed": 14,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
+    }
+  ],
+  "passed": 446,
+  "failed": 11,
+  "ignored": 73,
+  "doc_errors": [
+    "exact-session: E0463",
+    "exact-session-host-engine: E0463"
+  ]
+}

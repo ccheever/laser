@@ -141,3 +141,24 @@ pub fn test_ses_forbidden_loads() -> bool:
 		else:
 			if not dst.as_slice().eq_at(0,b"a state wait reads state and derives of state; `a` is a mutation: wait on the text it shows"): return false
 	return true
+
+pub fn test_ses_read_order() -> bool:
+	var bindings: FixedArray[u32,2]=fixed_new()
+	bindings[0]=SES_WAIT_MISSING
+	bindings[1]=7
+	var expected: FixedArray[u64,9]=fixed_new()
+	expected[0]=0x100000000
+	expected[1]=0x200000007
+	expected[2]=0x300000000
+	expected[3]=0x300000001
+	expected[4]=0x400000000
+	expected[5]=0x500000000
+	expected[6]=0x500000001
+	expected[8]=0x600000000
+	for i in 0..<9:
+		if ses_wait_next(step: as_u64(i), bindings: bindings.as_slice(), derives: 2, names: 2, router: true)!=expected[i]: return false
+	for i in 0..<8:
+		var j=i
+		if i>=4: j+=1
+		if ses_wait_next(step: as_u64(i), bindings: bindings.as_slice(), derives: 2, names: 2, router: false)!=expected[j]: return false
+	return ses_wait_next(step: 0, bindings: bindings.as_slice().take(0), derives: 0, names: 0, router: false)==0

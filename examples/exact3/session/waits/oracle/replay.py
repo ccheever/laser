@@ -29,6 +29,14 @@ def check(a,expected):
 
 def case(row):
     op,*args,res=row
+    if op=='decode':
+        source,ty,types,fields,names,meta,data=args
+        lines=[array('rows',3*33*(len(source.encode())+1)),array('meta',1)]
+        for label,seq in [('ty',types),('fields',fields)]:
+            lines.append(array(label,len(seq)))
+            lines.extend(f'{label}[{i}]={v}' for i,v in enumerate(seq) if v)
+        lines.append(f'let size=obs_decode(s: {literal(source)}, root: {ty}, observed: true, types: ty.as_slice(), fields: fields.as_slice().take({len(fields)}), names: {literal(names)}, edit rows: rows.as_mut_slice(), edit text: dst.as_mut_slice(), edit meta: meta.as_mut_slice())')
+        return lines+[f'if meta[0]!={meta} or size!={len(data)}: return false']+check('rows',data)+check('dst',res)
     if op=='observation':
         x,v=args
         return output(f'ses_observation(expression: {literal(x)}, {values(v)}, ',res)
@@ -90,8 +98,9 @@ def case(row):
         lines+=output(call,res if i==0 and kinds[ix]!=1 else {'Ok':''})
     return lines
 
-def suite():
+def suite(small=False):
     for i,line in enumerate(Path('oracle/cases.jsonl').read_text().splitlines()):
         row=json.loads(line)
+        if small and row[0]=="decode": continue
         lines=[array('dst',512,'u8')]+case(row)+['return true']
         yield f'pub fn test_ses_{row[0]}_{i}() -> bool:\n\t'+'\n\t'.join(lines)+'\n'

@@ -34,6 +34,7 @@ def harvest(rust,adapted=False):
         if module=='condition':
             src+='\npub fn checked(app:&Path,x:&str,b:bool)->Result<Until,String>{compile_checked(app,x,b)}\n'
         parts.append('mod '+module+' {\n'+src+'\n}')
+    parts.append('mod columns {\n'+Path('vendor/observe/oracle/adapter/wire.rs').read_text()+'\n}')
     parts.append(Path('oracle/cases.rs').read_text())
     source=d/(a+'.rs')
     source.write_text('\n'.join(parts))
@@ -60,3 +61,39 @@ def generated(rust):
     n=int(run(d/'generated'))
     assert n==1000000
     return n
+
+def bypass():
+    """Inject one early return per adapter entry, only in a scratch executable."""
+    src=(d/'adapter.rs').read_text()
+    names=['compile','compile_checked','values','observation','presented','evaluate','paths','observed']
+    for name in names:
+        pattern=r'((?:pub )?fn '+name+r'\([^{}]*?\) -> Result<[^{}]*?> \{)'
+        seed='if std::env::var("SKIP_WAIT").as_deref()==Ok("'+name+'"){return Err("skipped K".into());}'
+        src,n=re.subn(pattern,lambda m:m[1]+seed,src,count=1)
+        assert n==1,name
+    src=src.replace('let result = condition::checked(app, x, boolean);',
+                    'let result = if boolean {condition::compile(app,x)} else {condition::checked(app,x,boolean)};')
+    # Also exercise the actual scalar adapter for all revision vectors.
+    revs=[]
+    for line in Path('oracle/revisions.tsv').read_text().splitlines():
+        a,b,c,w,h,tag,text=line.split('\t')
+        revs.append(f'let r=condition::presented({a},{b},{c},{w},{h});println!("{{}}\\t{{}}",if r.is_ok(){{0}}else{{5}},r.unwrap_or_else(|s|s));')
+    src=src.replace('fn main() {','fn main() {'+'\n'.join(revs),1)
+    (d/'skipped.rs').write_text(src)
+    args=(d/'adapter.flags').read_text().splitlines()
+    args[2]=str(d/'skipped.rs')
+    args[-1]=str(d/'skipped')
+    (d/'skipped.flags').write_text('\n'.join(args)+'\n')
+    env['CARGO_MANIFEST_DIR']=str(d/'workspace/session')
+    run('rustc','@'+str(d/'skipped.flags'),cwd=d/'workspace')
+    expected=''.join(line.split('\t',5)[5]+'\n' for line in Path('oracle/revisions.tsv').read_text().splitlines())
+    expected+=Path('oracle/cases.jsonl').read_text()
+    assert run(d/'skipped',cwd=d/'workspace')==expected
+    for name in names:
+        env['SKIP_WAIT']=name
+        try:
+            actual=run(d/'skipped',cwd=d/'workspace')
+            assert actual!=expected and 'skipped K' in actual,name
+        finally:
+            del env['SKIP_WAIT']
+    return names

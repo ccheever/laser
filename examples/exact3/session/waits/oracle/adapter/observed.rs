@@ -87,51 +87,66 @@ pub fn observed(
     for (row, fresh) in p.derives.iter_mut().zip(unsettled) {
         row.unsettled = fresh != 0;
     }
-    let mut slots = vec![];
-    for (s, ix) in p.slots.iter().zip(bindings) {
-        let v = match ix {
-            u32::MAX => Value::Unit,
-            i => persist::decode_observed(&p, s.ty, &values[i as usize], |_| {}).ok_or_else(
-                || {
-                    text(|dst| k::ses_wait_decode_error(paths[i as usize].as_bytes(), dst))
-                        .unwrap_err()
-                },
-            )?,
-        };
-        slots.push(v);
-    }
-    let steps: Vec<_> = p
-        .derives
-        .iter()
-        .map(|row| exact_core_eval::lower(p.code(row.body)).ok().map(Rc::from))
-        .collect();
-    let lowered: Vec<_> = steps.iter().map(|v| v.is_some() as u8).collect();
-    let routes = p.router.is_some().then(|| Routes::new(&p)).transpose()?;
     let mut scope = ObservedScope {
-        slots,
-        derives: steps,
-        routes,
+        slots: vec![],
+        derives: vec![],
+        routes: None,
     };
+    let mut lowered = vec![];
     let table = derives(&p);
     let mut results = vec![];
-    for name in names {
-        let (id, _) = output(|dst| k::ses_wait_execute(&table, name.as_bytes(), &lowered, dst))?;
-        let steps = scope.executable(id).unwrap();
-        let value = exact_core_eval::run(&steps, &p, &mut scope).map_err(|e| format!("{e:?}"))?;
-        let kind = p.type_(p.derives[id as usize].ty).kind;
-        output(|dst| {
-            k::ses_wait_result(
-                width(results.len()),
-                kind as u32,
-                matches!(value, Value::Bool(_)),
-                dst,
-            )
-        })?;
-        let mut json = String::new();
-        exact_core_eval::untyped(&value, &mut json);
-        results.push(json);
+    for step in 0.. {
+        let request = k::ses_wait_next(
+            step,
+            &bindings,
+            width(p.derives.len()),
+            width(names.len()),
+            p.router.is_some(),
+        )
+        .unwrap();
+        let ix = request as u32 as usize;
+        match request >> 32 {
+            0 => return Ok(results),
+            1 => scope.slots.push(Value::Unit),
+            2 => {
+                let ty = p.slots[scope.slots.len()].ty;
+                let v = persist::decode_observed(&p, ty, &values[ix], |_| {}).ok_or_else(|| {
+                    text(|dst| k::ses_wait_decode_error(paths[ix].as_bytes(), dst)).unwrap_err()
+                })?;
+                scope.slots.push(v);
+            }
+            3 => {
+                let steps = exact_core_eval::lower(p.code(p.derives[ix].body))
+                    .ok()
+                    .map(Rc::from);
+                lowered.push(steps.is_some() as u8);
+                scope.derives.push(steps);
+            }
+            4 => scope.routes = Some(Routes::new(&p)?),
+            5 => {
+                let name = &names[ix];
+                let (id, _) =
+                    output(|dst| k::ses_wait_execute(&table, name.as_bytes(), &lowered, dst))?;
+                let steps = scope.executable(id).unwrap();
+                let value =
+                    exact_core_eval::run(&steps, &p, &mut scope).map_err(|e| format!("{e:?}"))?;
+                let kind = p.type_(p.derives[id as usize].ty).kind;
+                output(|dst| {
+                    k::ses_wait_result(
+                        width(results.len()),
+                        kind as u32,
+                        matches!(value, Value::Bool(_)),
+                        dst,
+                    )
+                })?;
+                let mut json = String::new();
+                exact_core_eval::untyped(&value, &mut json);
+                results.push(json);
+            }
+            _ => return Err("malformed wait request".into()),
+        }
     }
-    Ok(results)
+    unreachable!()
 }
 #[cfg(test)]
 #[path = "observed_tests.rs"]

@@ -1,0 +1,18 @@
+// Dependencies operate synchronously over borrowed plan handles. Request
+// one slot, lowering, route or execution at a time. Only advance after
+// success. Failure drops the entire unpublished scope and result list.
+@export_abi
+pub fn ses_wait_next(step: u64, bindings: Slice[u32], derives, names: u32, router: bool) -> u64:
+	if step<as_u64(bindings.len):
+		let ix=bindings[as_u32(step)]
+		if ix==SES_WAIT_MISSING: return 0x100000000
+		return 0x200000000+as_u64(ix)
+	var i=step-as_u64(bindings.len)
+	if i<as_u64(derives): return 0x300000000+i
+	i-=as_u64(derives)
+	if router:
+		if i==0: return 0x400000000
+		i-=1
+	if i<as_u64(names): return 0x500000000+i
+	if i==as_u64(names): return 0
+	return 0x600000000

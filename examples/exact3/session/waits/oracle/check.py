@@ -16,6 +16,7 @@ def run(*args, cwd=root, allow=False):
     for var in ['LASER','OUT_DIR','RUST_TREE','CARGO_TARGET_DIR']:
         if var in env:
             cmd = cmd.replace(env[var], '$'+var)
+    if 'SKIP_WAIT' in env: cmd='SKIP_WAIT='+env['SKIP_WAIT']+' '+cmd
     commands.append(cmd)
     print(cmd,flush=True)
     p = subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
@@ -48,8 +49,11 @@ def replay(lines):
 def library():
     from shutil import copyfile
     copyfile('../types.lsrk',d/'types.lsrk')
-    for f in Path('vendor/base').glob('*.lsrk'):
-        assert f.read_bytes()==(Path('../../base/snapshot/006')/f.name).read_bytes()
+    snapshot=sorted(Path('../../base/snapshot').glob('[0-9]*'))[-1]
+    for base in sorted(Path('vendor').rglob('base')):
+        for f in sorted(base.rglob('*.lsrk')):
+            assert f.read_bytes()==(snapshot/f.relative_to(base)).read_bytes(),f
+            print(f,'snapshot',snapshot.name)
     code=(d/'types.lsrk').read_text()+'\n'+join()
     (d/'waits.lsrk').write_text(code)
     log=run(laser,'build',d/'waits.lsrk','--release','--lean','--emit-abi',d,'--static-lib',d/'libwaits.a')
@@ -64,3 +68,108 @@ def bench():
     log=run(d/'bench')
     print(log)
     (d/'samples.csv').write_text(log)
+
+def triple():
+    import replay as cases
+    v=Path('oracle/revisions.tsv').read_text()
+    suite=d/'suite.lsrk'
+    suite.write_text('\n'.join([(d/'waits.lsrk').read_text(),*replay(v.splitlines()),*cases.suite(),Path('oracle/edges.lsrk').read_text()]))
+    log=run(laser,'verify',suite,'--lean','--json')
+    (d/'verify.json').write_text(log)
+    verify=json.loads(log)
+    assert verify['ok'] and verify['lean_certify_ok']
+    lean={'approved':verify['lean_approved_sites'],'residual':verify['lean_total_sites']-verify['lean_approved_sites']}
+    log=run(laser,'test',suite,'--json')
+    (d/'test.json').write_text(log)
+    tests=json.loads(log)
+    assert tests['ok'] and tests['passed']==suite.read_text().count('pub fn test_')>0
+    assert set(tests['arms'])=={'native-o3','native-asan-ubsan','pilot'}
+    counts={k:tests[k] for k in ('arms','passed','failed','fuel_exhausted')}
+    run(laser,'build',suite,'--release','--lean','--target=wasm32','--wasm-ld-arg','-zstack-size=1048576','-o',d/'suite.wasm')
+    counts['wasm32']=int(run('node','oracle/wasm.js',d/'suite.wasm',str(tests['passed'])))
+    print(lean,counts,flush=True)
+    return lean,counts
+
+def runtime(rust):
+    import reference, integrate, gates, evaluator
+    reference_source(rust)
+    run('rustc','--edition=2021','oracle/harvest.rs','-o',d/'harvest')
+    v=run(d/'harvest')
+    assert v==Path('oracle/revisions.tsv').read_text() and v
+    expected=Path('oracle/cases.jsonl').read_text()
+    assert reference.harvest(rust)==expected
+    generated=reference.generated(rust)
+    libs=evaluator.build()
+    w=integrate.install()
+    assert reference.harvest(w,True)==expected
+    skipped=reference.bypass()
+    from collections import Counter
+    counts=Counter(json.loads(l)[0] for l in expected.splitlines())
+    counts['revisions']=len(v.splitlines())
+    diff=dict(native=counts,skips_refused=skipped,dependencies=libs,generated_operands=generated,generated_utf8=generated,commands=commands.copy())
+    (d/'native.json').write_text(json.dumps(diff,indent=2))
+    print(diff,flush=True)
+    commands.clear()
+    env.pop('CARGO_MANIFEST_DIR',None)
+    result=gates.integrated(w)
+    result['commands']=commands.copy()
+    (d/'integrated.json').write_text(json.dumps(result,indent=2))
+
+def capture(mode, result):
+    result['commands']=commands.copy()
+    commands.clear()
+    (d/(mode+'.json')).write_text(json.dumps(result,indent=2))
+
+def save():
+    import hashlib
+    facts=dict(exact3=env['EXACT3_PIN'],compiler=env['K_PIN'],
+               compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
+               host=platform.platform(),rustc=run('rustc','--version').strip(),
+               environment={'OUT_DIR':'realpath($CARGO_TARGET_DIR)/waits','CARGO_PROFILE_DEV_DEBUG':'0',
+                            'CARGO_PROFILE_RELEASE_LTO':'false','CARGO_NET_OFFLINE':'true',
+                            'EXACT_SESSION_TEST_PREBUILT':'1 after building CLI'})
+    def stage(key):
+        return json.loads((d/(key+'.json')).read_text())
+    facts['rung1']=stage('portable')
+    facts['rung2']=dict(portable=stage('triple'),native=stage('native'),mutations=stage('mutants'))
+    result=stage('integrated')
+    facts['rung3']=result
+    baseline=json.loads(Path('oracle/stock.json').read_text())
+    def failures(r):
+        return sorted(t['target']+' '+name for t in r['targets'] for name in t['failures'])
+    result['new_failures']=sorted(set(failures(result))-set(failures(baseline)))
+    result['missing_stock_failures']=sorted(set(failures(baseline))-set(failures(result)))
+    result['passed_gate']=not (result['exit'] or result['web']['exit'] or result['failed'])
+    Path('evidence.json').write_text(json.dumps(facts,indent=2)+'\n')
+    print('Rust suite:',result['passed'],'passed',result['failed'],'failed',result['ignored'],'ignored')
+    for failure in failures(result): print('FAILED',failure)
+    if not result['passed_gate']: sys.exit(1)
+
+def main():
+    mode=sys.argv[1] if len(sys.argv)>1 else 'all'
+    if mode=='stock':
+        from stock import prepare
+        from gates import integrated
+        stock=integrated(prepare())
+        capture('stock-run',stock)
+        sys.exit(stock['exit'] or stock['web']['exit'])
+    if mode in ('all','build','bench'):
+        capture('portable',dict(library=library()))
+        if mode=='bench':
+            reference_source(Path(env['RUST_TREE']))
+            bench()
+            return
+        lean,tests=triple()
+        capture('triple',dict(lean=lean,tests=tests))
+        if mode=='build':return
+    if mode in ('all','mutations'):
+        import mutate
+        capture('mutants',dict(files=mutate.suite(),seed=41))
+        if mode=='mutations':return
+    if mode=='all':
+        runtime(Path(env['RUST_TREE']).resolve())
+        save()
+    else:
+        sys.exit('usage: ./check.sh [build|mutations|stock|bench]')
+
+if __name__=='__main__': main()
