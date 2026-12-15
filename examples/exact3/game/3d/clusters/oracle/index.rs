@@ -180,6 +180,21 @@ fn index_cases() {
             vec![(59, 1, false), (50, 1, false), (59, 2, false)],
         );
     }
+    step(
+        None,
+        vec![(1, 1, true), (2, 1, true), (4, 1, true), (58, 2, true)],
+    );
+    step(None, vec![(58, 1, true)]);
+    step(
+        None,
+        vec![
+            (1, 1, false),
+            (2, 1, false),
+            (4, 1, false),
+            (58, 1, false),
+            (58, 2, false),
+        ],
+    );
     step(None, (0..68).rev().map(|i| (i, 1, true)).collect());
     step(None, (0..51).map(|i| (i, 1, false)).collect());
     step(None, vec![(65, 1, true), (68, 1, true), (65, 2, true)]);

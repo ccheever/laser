@@ -82,6 +82,7 @@ pub fn test_g3_index_refusal() -> bool:
 	var bank: FixedArray[u32, 21]=fixed_new()
 	var pool: FixedArray[u8, 4]=fixed_new()
 	var actions: FixedArray[u32, 1]=fixed_new()
+	if not g3_lamp_sync(keys: keys.as_slice().take(0), bytes: bytes.as_slice().take(0), rows: rows.as_slice().take(0), edit bank: bank.as_mut_slice().take_mut(3), edit pool: pool.as_mut_slice().take_mut(0), edit actions: actions.as_mut_slice().take_mut(0)): return false
 	for i in 0..<14:
 		var room: u32=21
 		var action: u32=1

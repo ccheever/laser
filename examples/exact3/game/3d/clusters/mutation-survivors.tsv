@@ -8,3 +8,5 @@ projection.lsrk	173	<	<=	Equal finite operands differ only for signed zero. The 
 grid.lsrk	178	n<old	true	Nonresident bounds are empty. New banks start at zero and every removal resets all six words. Visiting an empty previous box changes no masks, work counts or commands.
 lamps.lsrk	32	>=	>	At exactly one the fallback compares candidates up to 255 against 255 and sets every bit.
 lamps.lsrk	32	v>=one	false	For any validated value at least one, the scaled result is at least 255 or positive infinity. Each candidate is at most 255 so the fallback always yields 255.
+index.lsrk	26	<	<=	When m and n are equal the assignment keeps the same common length.
+index.lsrk	118	false	true	The count of occupied entries is the live counter. Only an insertion into a missing slot increments it and only a hit decrements it. Compaction visits each occupied row once and cannot mismatch on an owner-created bank.
