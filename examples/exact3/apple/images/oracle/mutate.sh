@@ -13,6 +13,7 @@ for file in "$@"; do
   limit=40
   if [ "$file" = build.lsrk ] || [ "$file" = export.lsrk ]; then export AIM_MODE=generation; limit=10000; fi
   if [ "$file" = wide.lsrk ]; then export AIM_MODE=wide; fi
+  if [ "$file" = storage.lsrk ]; then export AIM_MODE=storage; fi
   if [ "$file" = owner.lsrk ]; then export AIM_MODE=owner; fi
   status=0
   case "$file" in
@@ -21,7 +22,7 @@ for file in "$@"; do
     *) exit 2 ;;
   esac
   rm -f "$TMPDIR/$file.tsv"
-  kmutate "$file" --root . --max "$limit" --jobs "${KMUTATE_JOBS:-1}" --timeout 90 --out "$TMPDIR/$file.tsv" --run 'if [ -n "${K_SHELL_ENV:-}" ]; then . "$K_SHELL_ENV"; fi; ./check.sh "$AIM_MODE"' || status=$?
+  kmutate "$file" --root . --max "$limit" --jobs "${KMUTATE_JOBS:-1}" --timeout 90 --out "$TMPDIR/$file.tsv" --run 'if [ -n "${K_SHELL_ENV:-}" ]; then . "$K_SHELL_ENV"; fi; ./check.sh "$AIM_MODE" && { [ "$AIM_MODE" != storage ] || ./check.sh sample; }' || status=$?
   if [ "$status" != 0 ]; then
     [ "$status" = 1 ] || exit "$status"
     python3 - "$file" "$TMPDIR" <<'PYTHON'

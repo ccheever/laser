@@ -54,7 +54,7 @@ fn aim_grow(rows: Arena[AimDimension], edit slots: Arena[u32]) -> bool:
 	let old=slots.len
 	var cap: u32=8
 	if old!=0: cap=old*2
-	while slots.len<cap:
+	for i in old..<cap:
 		if not slots.push(0):
 			let used=slots.len
 			for j in old..<used: slots.pop()

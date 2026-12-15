@@ -41,10 +41,16 @@ def seed(before,after):
     assert result.returncode!=0 and 'passed' in result.stdout+result.stderr,(result.stdout[-500:],result.stderr[-500:])
     return before
 
+def replay_wasm(program):
+    wasm=work/'generation.wasm'
+    run(laser,'build',program,'--lean','--target=wasm32','-o',wasm)
+    count=int(run('node','oracle/wasm.js',wasm))
+    assert count==len(re.findall(r"^(?:pub )?fn test_",program.read_text(),re.M))
+
 def replay():
     lines=Path('oracle/exports.tsv').read_text().splitlines()
     tests=build.cases()
-    if mode not in ('generation','wide'): tests+=runtime.cases()+[Path('oracle/private.lsrk').read_text()]
+    if mode not in ('generation','wide'): tests+=runtime.cases()+[Path('oracle/storage_cases.lsrk').read_text(),Path('oracle/private.lsrk').read_text()]
     if mode!='generation': tests.append(Path('oracle/wide_cases.lsrk').read_text())
     for i,line in enumerate(lines):
         src,err,dst=line.split('\t')
@@ -67,10 +73,7 @@ def replay():
     program=work/'cases.lsrk'
     program.write_text(source+'\n'.join(tests))
     if mode in ('generation','wide','sample'):
-        wasm=work/'generation.wasm'
-        run(laser,'build',program,'--lean','--target=wasm32','-o',wasm)
-        count=int(run('node','oracle/wasm.js',wasm))
-        assert count==len(re.findall(r"^(?:pub )?fn test_",program.read_text(),re.M))
+        replay_wasm(program)
         return
     log=run(laser,'test',program,'--pilot-fuel','200000000')
     print(log[-500:])
@@ -84,6 +87,15 @@ def replay():
     return dict(three_arm=passed,wasm=count)
 
 source='\n'.join(Path(n).read_text() for n in Path('order').read_text().splitlines())+'\n'
+if mode=='storage':
+    # Check every storage vector first, including the committed Rust queue
+    # trace. The mutation driver retries survivors on the complete replay.
+    program=work/'storage.lsrk'
+    parts=[Path(n).read_text() for n in ['types.lsrk','storage.lsrk','oracle/storage_cases.lsrk']]
+    parts.append(runtime.queue_cases())
+    program.write_text('\n'.join(parts))
+    replay_wasm(program)
+    sys.exit()
 if mode in ('generation','wide'):
     source='\n'.join(Path(n).read_text() for n in ['vendor/base/text.lsrk','types.lsrk','export.lsrk','build.lsrk'])+'\n'
 if mode=='wide': source+=Path('wide.lsrk').read_text()+'\n'
@@ -229,8 +241,11 @@ if mode=='compare':
     sys.exit()
 results.update(replay())
 results['runtime']=len(data.splitlines())
-results['refused']=[seed('if code==as_u64(data.len): return 0','if code!=as_u64(data.len): return 0'),seed('exact_images_', 'wrong_images_'),seed('phase+1','phase+2'),seed('if code>=6','if code>6'),seed('if count==cap','if count!=cap'),seed('not aim_finite(offset)','aim_finite(offset)'),seed('if role!=1: return as_u64(first)','if role==1: return as_u64(first)')]
+results['refused']=[seed('if code==as_u64(data.len): return 0','if code!=as_u64(data.len): return 0'),seed('phase+1','phase+2'),seed('if code>=6','if code>6'),seed('if count==cap','if count!=cap'),seed('not aim_finite(offset)','aim_finite(offset)'),seed('if role!=1: return as_u64(first)','if role==1: return as_u64(first)')]
 results['refused'].extend([
+    seed('pos=aim_emit(edit dst:,pos:,bytes: b"#[export_name = \\"exact_images_")','pos=aim_emit(edit dst:,pos:,bytes: b"#[export_name = \\"wrong_images_")'),
+    seed('let code=aim_parts(edit s:,edit dst:,head: b"#[export_name = \\"exact_images_",tail: b"\\"]\\n",start: start+6,end:)','let code=aim_parts(edit s:,edit dst:,head: b"#[export_name = \\"wrong_images_",tail: b"\\"]\\n",start: start+6,end:)'),
+    seed('rows[index]=tail','rows[index]=rows.at(index)'),
     seed('return found and actual==expected','return found and actual>=expected'),
     seed('if s.len!=10: return EA_OUT_OF_ORDER','if false: return EA_OUT_OF_ORDER'),
     seed('as_u64(lazy[i]),clear: false): return false','as_u64(lazy[i]),clear: false): return true'),
