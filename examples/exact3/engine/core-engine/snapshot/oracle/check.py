@@ -118,7 +118,7 @@ def tests(part):
         'snapshot':{'resource_scope':'inputs values opcodes','scope':'f p b leaf expected root_depth','slots':'s o expected l reads','modes':'tuple data expected'},
         'builder':{'builder':'d r sub expected paths list region pairs'},
         'index':{'index':'n a data d e p'},
-        'code':{'uncached':'raw count error','cache':'raw requests expected','constants':'meta data flags','find':'raw flags expected result_steps','lookup':'data key result_id'},
+        'code':{'uncached':'raw expected error','cache':'raw requests expected','constants':'meta data flags','find':'raw flags expected result_steps','lookup':'data key result_id'},
         'viewport':{'candidate':'plan ty kind source names kinds vp initial default_bytes expected','viewport':'kind names kinds vp expected'},
         'helpers':{'keys':'address valid text ends','resources':'data expected flags'}
     }[part]
@@ -129,7 +129,8 @@ def tests(part):
         tag,*args=json.loads(line)
         if tag not in labels :
             continue
-        params=', '.join(k+': '+literal(bytes(v) if k in blobs and tag!='lookup' else v) for k,v in zip(labels[tag].split(),args,strict=True))
+        assert len(args)==len(labels[tag].split()),tag
+        params=', '.join(k+': '+literal(bytes(v) if k in blobs and tag!='lookup' else v) for k,v in zip(labels[tag].split(),args))
         text+=f'\npub fn test_ce_snapshot_{tag}_{i}() -> bool:\n\treturn ce_snapshot_replay_{tag}({params})\n'
     return text
 
@@ -189,6 +190,17 @@ mutations['snapshot'] += [
     ('root name','if roots and rows[p]!=0','if roots and rows[p]==0')]
 
 
+# Reproduce each independent audit fault in the regular check.
+mutations['helpers'].append(('decimal key length','n=n*10','n=n*16'))
+mutations['index'] += [
+    ('last arm','limit=nodes+arms+1','limit=nodes+arms'),
+    ('last Each wins','if each[parent-1]==0: each[parent-1]=id+1','each[parent-1]=id+1')]
+mutations['code'] += [
+    ('cache length','directory[i*4]==offset and directory[i*4+1]==length','directory[i*4]==offset'),
+    ('key return','(as_u64(key.len)<<32)|40','(as_u64(key.len)<<32)|36')]
+mutations['harness'].append(('attempt exhaustion','if state[1]==4294967295: return 1',''))
+
+
 def replay(part):
     src=work/('replay_'+part+'.lsrk')
     code=source(part)
@@ -219,7 +231,18 @@ def integrate():
     return result
 
 
+def verify_base():
+    newest=max(p for p in Path('../../../base/snapshot').iterdir() if p.name.isdecimal())
+    copies=sorted(Path('vendor/base').glob('*/*.lsrk'))
+    assert copies
+    for path in copies:
+        assert path.read_bytes()==(newest/path.name).read_bytes(), f'refresh {path} from {newest}'
+    return dict(snapshot=newest.name, files=[p.name for p in copies])
+
+
 def main():
+    if mode!='test':
+        base=verify_base()
     if mode=='harvest':
         harvest()
         return
@@ -250,7 +273,7 @@ def main():
             '-lstatic=snapshot_index','-o',work/'bench')
         print(run(work/'bench'))
         return
-    one={'commands':['laser verify snapshot_PART.lsrk --lean --target=ARCH --json',
+    one={'base':base,'commands':['laser verify snapshot_PART.lsrk --lean --target=ARCH --json',
                      'laser build snapshot_PART.lsrk --lean --target=ARCH --release (native ABI archive or wasm)']}
     two={'commands':['laser test replay_PART.lsrk (also each seeded mutation)',
                      'laser build replay_PART.lsrk --lean --target=wasm32 --release --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576',

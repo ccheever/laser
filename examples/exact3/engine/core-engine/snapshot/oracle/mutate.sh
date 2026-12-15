@@ -5,7 +5,7 @@ fi
 set -eu
 cd "$(dirname "$0")/.."
 export TMPDIR="$CARGO_TARGET_DIR/snapshot"
-export CE_TYPES="$(realpath ../types.lsrk)"
+export CE_TYPES="$(cd .. && pwd)/types.lsrk"
 mkdir -p "$TMPDIR"
 for part in "$@"; do
     n=40
