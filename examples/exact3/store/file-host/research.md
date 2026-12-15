@@ -816,3 +816,28 @@ The updated delivery guide retains one request per effect, with K
 choosing flags, interruption retries and directory cleanup order.
 Host handles remain bound to frames. The streaming reader uses the
 same outstanding operation rule with a fixed-size cursor.
+
+## Integrated read cursor on 2f0700f0
+
+The final 18-source check ran in an isolated copy while the previous
+control run finished. The native implementation, schema, fixture,
+adapter, tests and benchmark inputs were compared byte for byte with
+the worktree. The optional wasm command and 13 new unused provider
+files arrived separately. The native source digest is
+`2f0a186501f0d9c3a982541669ae5e0b018b7c62deea9a984b051f1907136bbb`.
+
+The native root passed 72 cross-module record calls and 652 K tests
+on all three arms with 39,178 observations. All 241 targeted changes
+were refused. The Rust suites passed 1,007 and 56 tests respectively.
+All 1,187 default outcomes matched stock by name. The two extra
+hourly cases raised the total to 1,065 passes with 122 ignored.
+The explorer injected 5,459 failures and found zero violations. The
+observer, million-pair path and 28-entry omission checks passed in
+the same run. The earlier ledger simulation rejected a duplicate
+with `expected 110 coverage rows, found 114` and rejected a probes
+path supplied by identity. Retiring exactly the four identity
+placeholders in that simulation preserved the complete inventory.
+
+No additional file-host group or request appeared through aa1a78cb3.
+The lead ledger retains two complete sources, two partial sources
+and five replayed test files. The 101 waiting paths stay at rung 0.

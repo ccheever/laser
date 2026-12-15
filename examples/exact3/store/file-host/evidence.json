@@ -8,11 +8,11 @@
       "cd $CARGO_TARGET_DIR/fh && $LASER verify $CARGO_TARGET_DIR/fh/host.lsrk --lean --json",
       "cd $CARGO_TARGET_DIR/fh && $LASER build $CARGO_TARGET_DIR/fh/host.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/fh --static-lib $CARGO_TARGET_DIR/fh/libfh.a"
     ],
-    "verified_functions": 36,
-    "total_functions": 68,
+    "verified_functions": 37,
+    "total_functions": 70,
     "counterexamples": 0,
-    "approved": 269,
-    "residual": 193
+    "approved": 284,
+    "residual": 194
   },
   "rung2": {
     "commands": [
@@ -245,7 +245,22 @@
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/ctl_cancel.lsrk --json",
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/ctl_replay.lsrk --json",
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/ctl_done.lsrk --json",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/ctl_after_growth.lsrk --json"
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/ctl_after_growth.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/stream_mode.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/stream_start.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/stream_index.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/stream_progress.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/stream_open.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/stream_intr.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/stream_cancel.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/stream_size.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/stream_identity.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/stream_limit.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/stream_short.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/stream_latch.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/stream_close.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/stream_max.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/stream_bad_identity.lsrk --json"
     ],
     "observed": {
       "service_tests::a_commit_call_pays_only_for_itself_at_24_000_mixed_rows": 24027,
@@ -452,8 +467,8 @@
       "read_full": 1,
       "read_ceiling": 1,
       "read_remaining": 6,
-      "read_window": 7,
-      "read_open": 11,
+      "read_window": 8,
+      "read_open": 12,
       "read_cursor": 10,
       "read_status": 5,
       "read_limit": 1,
@@ -487,9 +502,24 @@
       "ctl_cancel": 1,
       "ctl_replay": 4,
       "ctl_done": 1,
-      "ctl_after_growth": 1
+      "ctl_after_growth": 1,
+      "stream_mode": 10,
+      "stream_start": 10,
+      "stream_index": 10,
+      "stream_progress": 10,
+      "stream_open": 10,
+      "stream_intr": 10,
+      "stream_cancel": 10,
+      "stream_size": 5,
+      "stream_identity": 6,
+      "stream_limit": 6,
+      "stream_short": 5,
+      "stream_latch": 9,
+      "stream_close": 10,
+      "stream_max": 1,
+      "stream_bad_identity": 1
     },
-    "tests": 651,
+    "tests": 652,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -509,14 +539,19 @@
       "cd $CARGO_TARGET_DIR/fh/integration && cargo test --offline --locked --release --no-fail-fast -p exact-store-sqlite",
       "cd $CARGO_TARGET_DIR/fh/integration && cargo test --offline --locked --release --no-fail-fast -p exact-store-file-host --lib service_tests:: -- --ignored",
       "cd $CARGO_TARGET_DIR/fh/integration && cargo test --offline --locked --release -p exact-store-file-host --lib native::explore_tests::errors_tests::hourly_every_failed_operation_keeps_the_api_promises -- --exact --ignored --nocapture",
-      "cd $CARGO_TARGET_DIR/fh/lookup-probe && cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR/fh/lookup-target -p exact-store-file-host --lib native::names::fh_core_"
+      "cd $CARGO_TARGET_DIR/fh/lookup-probe && cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR/fh/lookup-target -p exact-store-file-host --lib native::names::fh_core_",
+      "cd $CARGO_TARGET_DIR/fh/paths && cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR/fh/paths-target -p exact-store-file-host --features observe --lib fh_core_paths",
+      "cd $CARGO_TARGET_DIR/fh && rustc --edition=2021 -O --crate-name fh_k --crate-type=rlib observed.rs -Lnative=. -lstatic=fh -o $CARGO_TARGET_DIR/fh/libobserved.rlib",
+      "cd $CARGO_TARGET_DIR/fh/bypass && cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR/fh/bypass-target -p exact-store-file-host --lib --no-run --message-format=json",
+      "cd $CARGO_TARGET_DIR/fh && rustc --edition=2021 -O --extern fh_k=$CARGO_TARGET_DIR/fh/libobserved.rlib -Ldependency=$CARGO_TARGET_DIR/fh $CRATE/oracle/adapter/constants.rs -o $CARGO_TARGET_DIR/fh/observed_constants",
+      "cd $CARGO_TARGET_DIR/fh && $CARGO_TARGET_DIR/fh/constants"
     ],
     "passed": 1065,
     "scope": "core pacing, selected native names and numbered fault operations",
     "whole_crate": false,
     "stage_paths": 87381,
     "parent_paths": 87381,
-    "file_reads": 35,
+    "file_reads": 37,
     "identity_reads": 1,
     "raw_filename_errno": 92,
     "exact-store-file-host": {
@@ -544,10 +579,87 @@
     "lookup_probe": {
       "test": "native::names::fh_core_metadata",
       "observations": 45
+    },
+    "generated_paths": 1000000,
+    "bypass": {
+      "cases": [
+        "constants",
+        "fault::fh_core_fault_vectors",
+        "debt::fh_checked_options",
+        "native::names::fh_core_names_vectors",
+        "native::names::fh_live_draw",
+        "native::create_tests::creation_costs_what_its_steps_write",
+        "service_tests::a_strict_commit_on_an_empty_segment_writes_one_frame_pair",
+        "service_tests::a_commit_replies_before_its_worker_charge",
+        "held_tests::a_light_request_is_32_entries_and_65_536_request_bytes",
+        "held_tests::replay_refusal_does_not_seal_the_preceding_strict_group",
+        "native::names::fh_live_put"
+      ],
+      "witnesses": {
+        "fh_constant": "constants",
+        "fh_fault_matches": "fault::fh_core_fault_vectors",
+        "fh_fault_model": "fault::fh_core_fault_vectors",
+        "fh_fault_refusal": "fault::fh_core_fault_vectors",
+        "fh_fault_step": "fault::fh_core_fault_vectors",
+        "fh_fault_visible": "fault::fh_core_fault_vectors",
+        "fh_native_options": "debt::fh_checked_options",
+        "fh_draw_word": "native::names::fh_core_names_vectors",
+        "fh_name_class": "native::names::fh_core_names_vectors",
+        "fh_names_state": "native::names::fh_core_names_vectors",
+        "fh_tally": "native::names::fh_core_names_vectors",
+        "fh_draw_valid": "native::names::fh_live_draw",
+        "fh_stream_step": "native::names::fh_live_draw",
+        "fh_control_step": "native::create_tests::creation_costs_what_its_steps_write",
+        "fh_made": "native::create_tests::creation_costs_what_its_steps_write",
+        "fh_metadata_step": "native::create_tests::creation_costs_what_its_steps_write",
+        "fh_name_account": "native::create_tests::creation_costs_what_its_steps_write",
+        "fh_names_step": "native::create_tests::creation_costs_what_its_steps_write",
+        "fh_parent_len": "native::create_tests::creation_costs_what_its_steps_write",
+        "fh_service_default": "native::create_tests::creation_costs_what_its_steps_write",
+        "fh_stage_path": "native::create_tests::creation_costs_what_its_steps_write",
+        "fh_write_step": "native::names::fh_live_put",
+        "fh_admit": "held_tests::replay_refusal_does_not_seal_the_preceding_strict_group",
+        "fh_begin": "service_tests::a_strict_commit_on_an_empty_segment_writes_one_frame_pair",
+        "fh_light": "held_tests::a_light_request_is_32_entries_and_65_536_request_bytes",
+        "fh_measure": "service_tests::a_strict_commit_on_an_empty_segment_writes_one_frame_pair",
+        "fh_record": "service_tests::a_strict_commit_on_an_empty_segment_writes_one_frame_pair",
+        "fh_service": "service_tests::a_strict_commit_on_an_empty_segment_writes_one_frame_pair"
+      },
+      "rejected": {
+        "fh_admit": "changed outcome",
+        "fh_begin": "changed outcome",
+        "fh_constant": "changed outcome",
+        "fh_control_step": "changed outcome",
+        "fh_draw_valid": "missing call",
+        "fh_draw_word": "changed outcome",
+        "fh_fault_matches": "changed outcome",
+        "fh_fault_model": "changed outcome",
+        "fh_fault_refusal": "changed outcome",
+        "fh_fault_step": "changed outcome",
+        "fh_fault_visible": "changed outcome",
+        "fh_light": "changed outcome",
+        "fh_made": "changed outcome",
+        "fh_measure": "changed outcome",
+        "fh_metadata_step": "changed outcome",
+        "fh_name_account": "changed outcome",
+        "fh_name_class": "changed outcome",
+        "fh_names_state": "changed outcome",
+        "fh_names_step": "changed outcome",
+        "fh_native_options": "changed outcome",
+        "fh_parent_len": "changed outcome",
+        "fh_record": "changed outcome",
+        "fh_service": "changed outcome",
+        "fh_service_default": "missing call",
+        "fh_stage_path": "changed outcome",
+        "fh_stream_step": "changed outcome",
+        "fh_tally": "changed outcome",
+        "fh_write_step": "changed outcome"
+      }
     }
   },
   "joined": {
     "commands": [
+      "cd $CARGO_TARGET_DIR/fh/joined && $LASER check types.lsrk",
       "cd $CARGO_TARGET_DIR/fh/joined && $LASER test records.lsrk --json",
       "cd $CARGO_TARGET_DIR/fh/joined && $LASER verify joined.lsrk --lean --json",
       "cd $CARGO_TARGET_DIR/fh/joined && $LASER build joined.lsrk --release --lean --emit-abi . --static-lib libjoined.a",
@@ -574,6 +686,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
+    "record_calls": 72,
     "sources": [
       "vendor/faults/types.lsrk",
       "vendor/faults/disk.lsrk",
@@ -591,13 +704,14 @@
       "core/parent.lsrk",
       "core/read.lsrk",
       "core/metadata.lsrk",
-      "core/control.lsrk"
+      "core/control.lsrk",
+      "core/stream.lsrk"
     ],
-    "sha256": "df690e0401be6c2b16f3b2d58959bcfa945499923580893a398569e2a167dba0",
-    "approved": 269,
-    "residual": 193,
+    "sha256": "e96cb45694d0d8cc74a64c88560b92c746f16dadf67b6231dd26b5a213fb598e",
+    "approved": 284,
+    "residual": 194,
     "group_evidence": {
-      "core": "36c9a4111b519976d1400f73dd49d029ae6dab4cd6005b02976abffbf94634d4"
+      "core": "fc5764f7990c31fea8d249ded78ec9a28edd90b109add819df0fcfaf1d48e249"
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -621,7 +735,8 @@
     "core/parent.lsrk",
     "core/read.lsrk",
     "core/metadata.lsrk",
-    "core/control.lsrk"
+    "core/control.lsrk",
+    "core/stream.lsrk"
   ],
-  "sha256": "16730fc3bebed1aa1e6dded9fef80675a99b8579da035b4fcd592194cac8f1cd"
+  "sha256": "2f0a186501f0d9c3a982541669ae5e0b018b7c62deea9a984b051f1907136bbb"
 }

@@ -1,53 +1,11 @@
 # File-host integration
 
-Twelve launch groups partition all 110 files. The lead owns core and
-the common records. GROUPS.tsv was committed at f4712c07. No other
-file-host group had landed through 9a723f226. The shared import probe
-passed 36 records and all 273 fields. All 67 dependency files match
-their providers. The new compiler accepts the system archive tool.
-
-## Current build
-
-The 18-source release build on compiler 2f0700f0 verified with
-284 approved sites, 194 residual sites and zero counterexamples.
-All 652 K tests passed on 39,178 observations. The new reader
-crosses 4 GiB in a synthetic boundary case. It uses one frame and
-a u64 cursor in the native adapter. The separate path check matched
-one million pairs and 87,381 exhaustive spellings. The focused
-omission audit caught 28 skipped K calls. The call marker alone
-detected two of them. The combined rerun on this compiler is in
-progress. The Unix library builds natively. The additional full
-wasm32 attempt failed with unknown type name LaserArena.
-
-The committed 17-source check on 2f0700f0 passed 651 tests on 39,178
-observations, rejected all 226 targeted changes, passed 1,065 Rust
-cases and reported zero findings with 5,459 injected faults. The
-additional wasm32 check runs 543 tests on 39,071 rows without the
-numbered disk model. It requires -O0. The release build also failed
-to link the guarded wide multiplication in service pricing.
-
-The 15- and 16-source checks matched all 1,187 default Rust outcomes
-and passed both additional cases. The 16-source run spanned the
-compiler change. The prior observer mismatch on NotFound now passes
-the isolated 45-case check. The 74 file and directory observations
-also agree between stock and adapter. Earlier results below reflect
-the older provider before the K read adapter was introduced.
-
-## Historical 14-source check on 378c10b8
-
-The reference is fa6a2bcc with rustc 1.100.1 (20ddd0171 2026-11-25). The core
-join has zero counterexamples and 223 approved and 181 residual sites.
-38,035 rows passed 634 tests on optimized native, forced checks
-under ASan/UBSan and Pilot. Each of 184 targeted changes failed a test.
-
-The adapter matched staging names and parents on 87,381 raw Unix paths against the Rust
-standard library. It passed 1,007 file-host cases and 56 SQLite cases. The
-default suites ignored 117 and 7 respectively. The hourly service
-case and hourly error explorer also passed. The explorer injected
-5,459 failed operations with 0 findings. This brings the
-total to 1,065 passed and 122 still ignored. All 1,187 default outcomes
-match the stock test names and verdicts. Only four files differ in
-the overlaid store sources. The dependent and both suites are unchanged.
+The core group has 9 paths with rung 3 evidence. Two are complete
+source files, two are partial source files and five are replayed Rust
+test files. The 11 other groups have 101 paths pending. Their
+implementations and requests had not appeared in the coordinator's
+branch through aa1a78cb3. The coordinator handles staffing. No status
+of an unmerged lane can be inferred from this checkout.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
@@ -56,99 +14,93 @@ the overlaid store sources. The dependent and both suites are unchanged.
 | 2 | 0 | 0 |
 | 3 | 9 | 3,844 |
 | 4 | 0 | 0 |
+| Total | 110 | 50,452 |
 
-Two source files are complete. The fault and native names files are
-partial, with only the methods listed in the README covered. Five
-Rust test files were replayed. These results cover core alone.
-The numbered file model now returns K answers and checks every reply
-against Rust. Remaining work includes name event payloads, observer storage,
-instrumented medium, host effects and the eleven other groups. See
-BLOCKERS.md for compiler restrictions and research.md for failed probes.
-The previous timing and coverage below describe an earlier checkout.
+The counts are physical Rust lines in files at the indicated rung.
+Partial files are included at their full length. The lead's
+coverage.csv and pending.csv account for each original path once.
+GROUPS.tsv at f4712c07 established the twelve assignments. The schema
+frozen in 2790c8c3 is unchanged. All 80 vendored files match their
+upstream copies. The 13 additions at aa1a78cb3 left the joined
+production source and schema byte-identical.
 
-## Earlier pacing checkpoint
+## What runs in K
 
-Group A reached rung 3. The whole crate has not reached rung 3.
-K owns request measurement, record and extent accounting, admission
-and refusal, the tear unit, fractional worker charges, waits, jumps,
-slices and service snapshots. The consuming Rust handle, disk, native
-volume, host effects and probes remain outside this integration.
+K owns pacing and admission in src/debt.rs and the tear unit in
+src/pool.rs. It also selects numbered file failures, computes tears,
+replays the disk model, classifies names, accounts for work and
+orders publication, reads, positioned writes, creation, metadata,
+resizing and sync. The reader holds a u64 cursor and a single
+previous effect. It crossed 4 GiB in a synthetic boundary test.
+The largest real file tested directly was 1,048,583 bytes.
 
-Exact3 is pinned to fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
-Laser is dc92ac9bdf9c69cb80b57c2959c232341494323a. The branch is
-lane/store-file-host-lead. The lead froze types at 2790c8c3 and
-committed the ownership plan at 9a790044, the public API at 50399e91
-and the first differential at a004b12b. The first integration was
-1edc9ac8. Refreshes 8e24ba29 and 162a8c57 brought the provider copies
-through a4758abd. The subsequent audit covers runtime initialization, snapshots
-and rollover.
+Two source files remain partial.
 
-## Coverage
+* In src/fault.rs, Rust keeps the callback, trace, test schedules and
+  reference model. Reconstructing the K image from its history has
+  quadratic cumulative cost. The current provider limits writes
+  and truncation to 16 MiB.
+* In src/native/names.rs, Rust still retains OS handles, paths,
+  error text, event payloads, the simulated medium, lease and
+  platform operations including allocation and read advice. Tests
+  exercised macOS on arm64. Linux-specific effects remain unverified.
 
-| Highest rung | Files | Rust lines | Status |
-|---|---:|---:|---|
-| 0 | 107 | 49,775 | Untouched, groups B–L |
-| 1 | 0 | 0 | |
-| 2 | 0 | 0 | |
-| 3 | 3 | 677 | Complete src/debt.rs and src/pool.rs, replayed src/service_tests.rs |
-| 4 | 0 | 0 | |
-| Total | 110 | 50,452 | |
+## Native evidence
 
-Every Rust path matches the brief once in coverage.csv and once in
-PLAN.md. The schema hash still matches the initial freeze. All 55 K
-files from API, files, faults, reader, SQLite and web match their
-providers byte for byte. Scaffolding and vendored code receive no credit.
+The 18-source native join used Laser 2f0700f0, Exact3 fa6a2bcc and
+rustc 1.100.1. Run ./check.sh from examples/exact3/store/file-host.
+The results below are in evidence.json and core/evidence.json.
 
-## Results
+* Lean approved 284 sites and left 194 runtime checks with zero
+  counterexamples. All 36 records and 273 fields passed the import
+  probe, including 72 argument and return calls across modules.
+* The 652 tests replayed 39,178 observations on optimized native,
+  ASan/UBSan with forced checks and Pilot. All 241 targeted changes
+  failed at least one test. The separate independent sample on the
+  revised reader rejected all 40 changes.
+* The Rust file-host suite passed 1,007 tests with 117 ignored.
+  The SQLite dependent passed 56 with seven ignored. All 1,187
+  default names and outcomes matched stock. Running two hourly
+  cases separately brought the total to 1,065 passes and 122 still
+  ignored. The error explorer reported 5,459 failed operations and
+  zero findings.
+* The integrated probe matched 45 metadata and read observations and
+  74 creation, resize, directory and sync observations. It compared
+  37 real reads, one live identity, 87,381 exhaustive path spellings
+  and one million generated path pairs.
+* The omission check covered 28 K binding entries. Early returns
+  changed 26 outcomes. The guard detected the absent calls to
+  fh_draw_valid and fh_service_default even when the return values
+  matched. Only the four named production files changed in the Rust
+  overlay. The 514 remaining files and all 51 projected registry
+  entries matched the pin.
+* Eleven admission pairs ran 592,896 calls each. Median time was
+  1,831,000 ns in Rust and 3,015,875 ns in K. The Rust repeat median
+  was 1,833,458 ns. Peak process sizes were 2,260,992 and 2,244,608
+  bytes respectively. This is a pacing benchmark on a shared host.
+  See benchmark.json and ./check.sh bench.
 
-From examples/exact3/store/file-host, run ./check.sh build, ./check.sh
-and ./check.sh bench. README.md gives the environment. The machine used
-macOS on arm64. The crate's cfg(unix) backend has no wasm32 target.
+## Portability and next integration
 
-* K built without the Rust tree. Lean approved 62 of 108 sites, verified
-  13 of 23 functions and produced zero counterexamples. The 46 residual
-  checks stay active.
-* The observer ran all five service tests. The order-preserving trace
-  includes 33,147 calls. With 1,118 additional rows, 34,265 comparisons
-  passed under native-o3, native-asan-ubsan and Pilot in 281 tests.
-  All 60 seeded K mutations failed a check.
-* The unmodified default tests passed through the adapter with 1,007
-  file-host passes and 117 ignored, plus 56 passes and seven ignored
-  for the SQLite dependent. The separately run hourly service case
-  passed. Total 1,064 passes, zero failures and 123 still ignored.
-  These match the default stock totals plus that additional case.
-* The admission benchmark compared 11 pairs of 592,896 calls. Median
-  time was 2,318,625 ns in Rust and 3,035,500 ns in K including the
-  binding. The median paired increase was 30.93%. Both children peaked
-  at 2,260,992 bytes. Each child validated both implementations first.
-  This measures the process, including common allocations.
-* The repository check passed 22 of 22 cap tests, issue format and
-  reference validation. The Rust scaffolding passed rustfmt.
+The native build works without a Rust checkout via ./check.sh build.
+Read-only shared records can cross sibling function boundaries.
+Mutable record arguments, arena parameters and shared private helpers
+still need a common root. Pricing uses local K arithmetic because
+u128 is unavailable. See the lane BLOCKERS.md for minimal cases.
 
-The two machine-readable records are evidence.json and benchmark.json.
-They identify the same K source. The Rust oracle and shipping Rust
-tree remain unchanged. An isolated store workspace avoids the unrelated
-git dependency. All 51 registry entries match the reference lock.
+The crate targets Unix. The extra ./check.sh wasm replay passed 543
+tests on 39,071 observations at -O0. All 36 record probes also ran in
+wasm32. The full build failed with `unknown type name 'LaserArena'`.
+The 107 disk-model observations excluded from wasm.json stay in the
+native tests. The optimized subset also failed with
+`undefined symbol: __multi3` on a guarded product.
 
-## Blockers and next integration
-
-The lead owns group A and integration. Group B is the next provider
-for fault injection, names and the effect loop. The 107 files in groups
-B–L await their designated writers' implementations, tests and adapters.
-No such group output was present in the shared branch through a4758abd.
-The next joins need C identity and ancestors, D legacy disk, E descriptors
-and retirement, F logs and segments, G heads and recovery, H fill and
-witnesses, I volume, J native directory, K store orchestration and L guest
-and probes. Keep their file assignments disjoint. Host support still
-needs effect, refusal, cancellation and crash traces.
-
-Web has groups A and C at this merge. Its log group, native layout and
-run publication, directory and store operations are missing. The
-web-host browser debt included from src/lib.rs also lacks a K provider.
-Group A needs no Exact3 stand-in. K supplies integer ceiling, saturation
-and scaled division locally because base snapshot 003 lacks these helpers.
-See the lane BLOCKERS.md for the per-group counts and compiler probes.
-There is no remaining compiler blocker for A.
+Identity and handles can start directly on core. Disk also needs
+identity. PLAN.md gives the remaining ordering, including native
+store and probe integration. Web groups A through F have sources.
+Web directory H and native store K and the web-host debt include
+still lack complete K providers. No completed whole-crate result
+is claimed. The lead remains the sole writer of the frozen records.
 
 ## Earlier failed checks and recovery
 
@@ -164,10 +116,10 @@ input changes and limitations.
   The Rust answers are now committed and regenerated for comparison.
 * Darwin rejected `ar: illegal option -- D` and
   `ld64.lld: error: could not load TAPI file` with `unknown architecture`
-  for arm64e.x1-macos. Use llvm-ar and the Apple linker in scratch.
+  for arm64e.x1-macos. The current compiler accepts the system archive tool. The driver selects the Apple linker.
   The first transitive adapter link gave `error[E0463]: can't find crate for fh_k`.
   Supplying the dependency search path resolved it.
-* The compiler probes reported `[LSR0203]` for a record argument across
+* Earlier compiler probes reported `[LSR0203]` for a record argument across
   modules, `[LSR0101]` for u128, `[LSR0105]` for a mixed-width shift
   and `function 0 failed Lean cutpoint check` for a quotient used as
   a loop bound. A joined function root, local K pricing arithmetic,
@@ -181,3 +133,10 @@ input changes and limitations.
   eliminated both. The extra counter-limit replay originally returned
   `{"ok":false,"passed":2,"failed":1}`. Explicit release rollover now
   agrees with Rust. Nine vectors and five mutations guard those edges.
+
+* The isolated metadata check found a refused NotFound callback
+  incorrectly treated as a missing file. The observed result was
+  `Ok(())` instead of `Err(NotFound)`. K now separates observation
+  failures from operating-system lookup results. Using separate Cargo
+  targets also removed a synthetic observer test from the stock
+  test binary. research.md records the failures and corrected counts.
