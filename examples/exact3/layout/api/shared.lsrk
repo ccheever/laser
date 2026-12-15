@@ -1223,3 +1223,32 @@ record LaRevalidationResult:
 	spent: u32
 	child_questions: u32
 	measured_leaf_questions: u32
+
+// Host sizing and forwarding request values. A query borrows no service.
+// The caller supplies exactly one completion, then resumes with the same draft.
+record LaHostResolution:
+	top: LaResolvedLength
+	right: LaResolvedLength
+	bottom: LaResolvedLength
+	left: LaResolvedLength
+	inset_top: LaResolvedLength
+	inset_bottom: LaResolvedLength
+	max_inline: LaResolvedLength
+	max_block: LaResolvedLength
+
+record LaHostAction:
+	request: u32
+	length: LaLengthValue
+	basis: i32
+	diagnostic: u32
+
+record LaForwardStyle:
+	position: u32
+	writing: LaWriting
+	border: LaLayoutSides
+	gutter: LaLayoutSides
+	overflow: LaIndexPair
+
+record LaStaticSpace:
+	low: i32
+	size: i32
