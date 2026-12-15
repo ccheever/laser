@@ -37,6 +37,7 @@ fn sh_compiler_edges(url,candidate: Slice[u8]) -> bool:
 	return f32_to_bits(x*0.72)==0x3f3851ec and f32_to_bits(x*0.65)==0x3f266666 and f32_to_bits(sh_offset(0x3f800000))==0x41100000
 
 pub fn test_sh_private_boundaries() -> bool:
+	if not sh_prj_revision_edges(): return false
 	if not sh_chart_guards(): return false
 	if not sh_compiler_edges(url: b"a\x00c",candidate: b"a\x00c"): return false
 	if not sh_json_optional_fields(): return false
@@ -80,3 +81,15 @@ fn sh_chart_guards() -> bool:
 	var t: FixedArray[u64,14]=fixed_new()
 	var v: FixedArray[u8,65536]=fixed_new()
 	return sh_lower_chart(mark: 0,series: 0,name: name.as_slice(),raw: raw.as_slice(),fmt: 0,vw: 10.0,vh: 15.0,edit m: m.as_mut_slice(),edit t: t.as_mut_slice(),edit b: b.as_mut_slice(),edit wire: v.as_mut_slice())==15
+
+// The profile span must be checked even on a revision hit. For a hit
+// there is no previous buffer to consult and no node payload to emit.
+fn sh_prj_revision_edges() -> bool:
+	var cur: FixedArray[u64,33]=fixed_new()
+	var dst: FixedArray[u8,25]=fixed_new()
+	cur[1]=sw_span(p: 1,n: 11)
+	cur[3]=7
+	if sh_prj_encode(cur: cur.as_slice(),old: cur.as_slice().take(0),data: b"first_party",since: 7,edit b: dst.as_mut_slice())!=3: return false
+	cur[1]=sw_span(p: 0,n: 11)
+	let status=sh_prj_encode(cur: cur.as_slice(),old: cur.as_slice().take(0),data: b"first_party",since: 7,edit b: dst.as_mut_slice())
+	return status==0x1900000000 and dst[5]==2 and dst[6]==1 and dst[23]==0 and dst[24]==0
