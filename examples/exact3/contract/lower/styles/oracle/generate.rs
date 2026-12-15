@@ -359,7 +359,86 @@ mod state_reference {
     }
 }
 
+mod placement {
+    use contract_syntax::{Attr, Expr};
+    include!("state_place_cases.rs");
+
+    // Consume the same output stream that capture.rs commits. The
+    // reference reports the original positions of each press call,
+    // including the calls whose rows are later overwritten.
+    fn emit(group: &str, _: &str, input: &[u8], count: u64, expected: &[u8]) {
+        assert_eq!(group, "state_place");
+        let folds = input[1] as usize;
+        let mut plan = [0; 5 + 3 * 16];
+        let n = k::cl_styles_state_place(
+            &input[3..],
+            input[0].into(),
+            input[1].into(),
+            input[2] == 1,
+            &mut plan,
+        )
+        .unwrap() as usize;
+        assert!(n <= 16, "{input:?}");
+        let plan = &plan[..5 + 3 * n];
+        assert_eq!(count, plan[0] as u64, "{input:?}");
+        for (i, &v) in expected[..5].iter().enumerate() {
+            assert_eq!(plan[i], u32::from(v), "{input:?}");
+        }
+        let size = plan[0] as usize;
+        let base = plan[2] as usize;
+        let flags = &mut [2; 20][..size - base];
+        let mut early = [u32::MAX; 16];
+        let source = [1, 0, 0, 0];
+        let used = k::cl_styles_state_finish(plan, &source[..folds], &mut early, flags).unwrap();
+        assert_eq!(used, u32::from(expected[5]), "{input:?}");
+        let start = 7 + size;
+        let stop = start + flags.len();
+        assert_eq!(flags, &expected[start..stop], "{input:?}");
+        for (i, &v) in early[..used as usize].iter().enumerate() {
+            assert_eq!(v, u32::from(expected[stop + i]), "{input:?}");
+        }
+        let mut trace = stop + used as usize;
+        for (i, row) in plan[5..].chunks_exact(3).enumerate() {
+            if !matches!(row[1], 0 | 3) {
+                assert_eq!(expected[trace] as usize, i, "{input:?}");
+                trace += 1;
+            }
+            if row[1] >= 2 {
+                assert_eq!(expected[7 + row[2] as usize] as usize, i, "{input:?}");
+            }
+        }
+        assert_eq!(trace, expected.len(), "{input:?}");
+    }
+
+    pub fn compare(rng: &mut Rng) {
+        let mut names = [""; 16];
+        let n = rng.next() % 17;
+        for name in &mut names[..n] {
+            *name = rng.pick(&[
+                ":active scale",
+                ":active color",
+                ":active scale",
+                ":active opacity",
+                ":disabled color",
+                ":hover color",
+                ":checked color",
+                ":active",
+                "disabled",
+                "opacity",
+                "x",
+                "x",
+                "雪",
+                "",
+                ":active 雪",
+                "::placeholder color",
+            ]);
+        }
+        sample(&names[..n], rng.next() % (n + 2), rng.next() % 5);
+    }
+}
+
 fn main() {
+    let mut place_rng = Rng(0x1121_2030);
     let mut choice_rng = Rng(0x1121_2029);
     let mut state_rng = Rng(0x1121_2028);
     let mut component_rng = Rng(0x1121_2027);
@@ -502,6 +581,7 @@ fn main() {
         compare_components(&mut component_rng);
         compare_state_slots(&mut state_rng);
         state_reference::compare(&mut choice_rng);
+        placement::compare(&mut place_rng);
         let mut bad = value.into_bytes();
         bad.push(i as u8);
         if std::str::from_utf8(&bad).is_err() {
@@ -576,6 +656,13 @@ fn main() {
                 "{i} state match {bad:?}"
             );
             assert_eq!(unpublished, [99; 8]);
+            let mut keys = (bad.len() as u32).to_le_bytes().to_vec();
+            keys.extend(&bad);
+            assert_eq!(
+                k::cl_styles_state_place(&keys, 0, 0, false, &mut [0; 8]).unwrap(),
+                u32::MAX,
+                "{i} placement {bad:?}"
+            );
             invalid += 1;
         }
         count += 1;

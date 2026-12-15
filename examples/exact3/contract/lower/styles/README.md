@@ -821,6 +821,14 @@ class boundary. The adapter supplies the separate disabled-look
 service and reconstructs syntax values and spans. See coverage.csv
 for the remaining Rust and evidence.json for each replay snapshot.
 
+`cl_styles_state_finish` takes the exact header and placement triples
+from cl_styles_state_place and one byte per folded row for class
+provenance. Lend one u32 per base row for early press indices and a
+byte per row after the base. K checks contiguous output positions,
+copies the fold flags and appends the late press flags in output order.
+The return value counts the early indices. On CL_NONE discard both
+outputs. Rust converts the two completed views to the syntax types.
+
 `cl_styles_state_choose` receives preorder triples of kind, variable
 offset and variable length. K stores the subtree end and unset bit in
 a local arena of ClStateShape records. The path, inherited bindings

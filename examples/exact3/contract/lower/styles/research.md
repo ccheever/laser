@@ -1401,3 +1401,12 @@ were refused as match names with the output unchanged. All 17 binding
 bypasses failed the comparison. The focused run used the same library
 as this generator, with 207 native tests and 5,316/8,367 library sites
 certified on 335a4d45.
+
+K now publishes both early press positions and class attribution.
+The previous adapter accumulated the indices in a Vec and set late
+flags while rebuilding press expressions. Rust now lends both outputs
+and converts the finished words and bytes. The 204 Rust placement
+vectors compare both projections and the original press evaluation
+trace. The isolated suite passed 15 native and Wasm tests including
+two controls and certified 395 of 550 Wasm sites. All 28 seeded
+changes failed named tests. The million-case comparison is pending.

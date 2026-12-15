@@ -281,6 +281,23 @@ fn cl_styles_test_press_slots(plan: Slice[u32], expected: Slice[u8], count, fold
     if not cl_styles_test_press_entry(plan:, expected:, i:, edit cursor: cursor.as_mut_slice()): return false
   return cursor[2]+folds==size and cursor[1]==expected.len and cursor[0]==trace
 
+fn cl_styles_test_state_origins(plan: Slice[u32], expected: Slice[u8], folds: u32) -> bool:
+  facets no_gc, fuel
+  var input: FixedArray[u8,32]=fixed_new()
+  var flags: FixedArray[u8,32]=fixed_new()
+  var early: FixedArray[u32,32]=fixed_new()
+  // The Rust fixture gives the first folded row class provenance.
+  input[0]=1
+  let used=cl_styles_state_finish(plan:, folded: input.as_slice().take(folds), edit early: early.as_mut_slice(), edit classes: flags.as_mut_slice())
+  if used!=as_u32(expected[5]): return false
+  let count=plan[0]-plan[2]
+  let start=7+plan[0]
+  for i in 0..<count:
+    if flags[i]!=expected[start+i]: return false
+  for i in 0..<used:
+    if early[i]!=as_u32(expected[start+count+i]): return false
+  return true
+
 fn cl_styles_test_state_place(input, expected: Slice[u8]) -> bool:
   facets no_gc, fuel
   var plan: FixedArray[u32,50]=fixed_new()
@@ -292,7 +309,8 @@ fn cl_styles_test_state_place(input, expected: Slice[u8]) -> bool:
   if as_u32(expected[2])!=plan[2]: return false
   if as_u32(expected[3])!=plan[3]: return false
   if as_u32(expected[4])!=plan[4]: return false
-  return cl_styles_test_press_slots(plan: plan.as_slice(), expected:, count:, folds:)
+  if not cl_styles_test_press_slots(plan: plan.as_slice(), expected:, count:, folds:): return false
+  return cl_styles_test_state_origins(plan: plan.as_slice().take(5+3*count), expected:, folds:)
 
 pub fn test_cl_styles_state_place_capacity() -> bool:
   facets no_gc, fuel
@@ -302,6 +320,36 @@ pub fn test_cl_styles_state_place_capacity() -> bool:
   if cl_styles_state_place(names:, inherited: 0, folded: CL_NONE, styled: false, edit plan: plan.as_mut_slice())!=CL_NONE: return false
   if cl_styles_state_place(names:, inherited: 1, folded: 0, styled: true, edit plan: plan.as_mut_slice())!=1: return false
   return plan[0]==1 and plan[1]==1 and plan[2]==1 and plan[3]==1 and plan[4]==1
+
+pub fn test_cl_styles_state_finish_bounds() -> bool:
+  facets no_gc, fuel
+  var plan: FixedArray[u32,8]=fixed_new()
+  var flags: FixedArray[u8,1]=fixed_new()
+  var early: FixedArray[u32,1]=fixed_new()
+  if cl_styles_state_finish(plan: plan.as_slice().take(4), folded: b"", edit early: early.as_mut_slice(), edit classes: flags.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_state_finish(plan: plan.as_slice().take(7), folded: b"", edit early: early.as_mut_slice(), edit classes: flags.as_mut_slice())!=CL_NONE: return false
+  plan[0]=1
+  plan[2]=1
+  plan[3]=1
+  plan[6]=4
+  if cl_styles_state_finish(plan: plan.as_slice(), folded: b"", edit early: early.as_mut_slice().take_mut(0), edit classes: flags.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_state_finish(plan: plan.as_slice(), folded: b"", edit early: early.as_mut_slice(), edit classes: flags.as_mut_slice().take_mut(0))!=1: return false
+  plan[1]=1
+  if cl_styles_state_finish(plan: plan.as_slice(), folded: b"", edit early: early.as_mut_slice(), edit classes: flags.as_mut_slice())!=CL_NONE: return false
+  plan[1]=0
+  plan[2]=0
+  plan[6]=0
+  plan[7]=CL_NONE
+  if cl_styles_state_finish(plan: plan.as_slice(), folded: b"\x02", edit early: early.as_mut_slice(), edit classes: flags.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_state_finish(plan: plan.as_slice(), folded: b"", edit early: early.as_mut_slice(), edit classes: flags.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_state_finish(plan: plan.as_slice(), folded: b"\x01", edit early: early.as_mut_slice(), edit classes: flags.as_mut_slice())!=0 or flags[0]!=1: return false
+  plan[3]=0
+  plan[6]=2
+  plan[7]=0
+  if cl_styles_state_finish(plan: plan.as_slice(), folded: b"", edit early: early.as_mut_slice(), edit classes: flags.as_mut_slice())!=0 or flags[0]!=0: return false
+  if cl_styles_state_finish(plan: plan.as_slice(), folded: b"", edit early: early.as_mut_slice(), edit classes: flags.as_mut_slice().take_mut(0))!=CL_NONE: return false
+  plan[6]=6
+  return cl_styles_state_finish(plan: plan.as_slice(), folded: b"", edit early: early.as_mut_slice(), edit classes: flags.as_mut_slice())==CL_NONE
 
 fn cl_styles_test_state_conditions(input, expected: Slice[u8], request: u32) -> bool:
   facets no_gc, fuel

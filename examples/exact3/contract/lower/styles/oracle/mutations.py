@@ -1034,3 +1034,21 @@ seeds += [
     ('state_choose','plan[i]=commands.at(i)', 'plan[i]=commands.at(0)'),
     ('state_choose','if (action>>32)!=1: return action\n  let size=commands.len', 'if (action>>32)!=1: return CL_TAGS_BAD\n  let size=commands.len'),
 ]
+seeds += [
+    ('state_place', 'if plan.len<5 or (plan.len-5)%3!=0:', 'if plan.len<5 or (plan.len-5)%3==0:'),
+    ('state_place', 'if base>pressed or pressed>size', 'if base>=pressed or pressed>size'),
+    ('state_place', 'if folded.len!=pressed-base or classes.len<size-base:', 'if classes.len<size-base:'),
+    ('state_place', 'if folded.len!=pressed-base or classes.len<size-base:', 'if folded.len!=pressed-base or classes.len<=size-base:'),
+    ('state_place', 'if folded[i]>1:', 'if folded[i]>2:'),
+    ('state_place', 'classes[i]=folded[i]', 'classes[i]=0'),
+    ('state_place', 'if op<2:\n      if dest!=CL_NONE:', 'if op<2:\n      if dest==CL_NONE:'),
+    ('state_place', 'if dest!=first or first>=base:', 'if dest==first or first>=base:'),
+    ('state_place', 'if op==4:\n        if written>=early.len:', 'if op==3:\n        if written>=early.len:'),
+    ('state_place', 'if written>=early.len: return CL_NONE', 'if written>=early.len: return written'),
+    ('state_place', 'early[written]=first', 'early[written]=first+1'),
+    ('state_place', 'if op!=2 and op!=5: return CL_NONE', 'if op!=2 and op!=6: return CL_NONE'),
+    ('state_place', 'if dest!=next or next>=size:', 'if dest==next or next>=size:'),
+    ('state_place', 'classes[next-base]=0', 'classes[next-base]=1'),
+    ('state_place', 'if op==5: classes[next-base]=1', 'if op==5: classes[next-base]=0'),
+    ('state_place', 'plan[1]>first-written: return CL_NONE', 'plan[1]>first: return CL_NONE'),
+]
