@@ -141,6 +141,7 @@ include!("witnesses.rs");
 fn main() {
     engine_samples();
     witness_cases();
+    wire_limits_are_refused_before_encoding_and_boundaries_round_trip();
     conditions::exercise();
     shapes::exercise();
     test_arcs();

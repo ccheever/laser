@@ -537,7 +537,7 @@ fn test_vector_private_plan_entries() -> bool:
 fn test_vector_private_plan_limits() -> bool:
 	facets no_gc, fuel
 	var text: FixedArray[u8,96]=fixed_new()
-	if vector_lower_limit(kind: 0,count: 65534,tag: b"",edit dst: text.as_mut_slice())!=0: return false
+	if vector_lower_limit(kind: 0,count: 65534,tag: b"01234567890123456789012345678901",edit dst: text.as_mut_slice())!=0: return false
 	let n=vector_lower_limit(kind: 0,count: 65535,tag: b"",edit dst: text.as_mut_slice())
 	if base_compare(a: text.as_slice().take(n),b: b"svg has more than 65535 nodes")!=0: return false
 	if vector_lower_limit(kind: 1,count: 65535,tag: b"",edit dst: text.as_mut_slice())!=0: return false
@@ -627,3 +627,17 @@ fn vector_replay_witness(s,want: Slice[u8]) -> bool:
 	if (s[2]!=1)!=(want[4]!=0): return false
 	let wrong=s[2]==0 or actual+as_u32(s[3])!=6 or s[4]!=expected
 	return wrong==(want[5]!=0) and (s[5]!=expected)==(want[6]!=0)
+
+fn vector_replay_ceiling(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let kind=s.read_u32_le(0)
+	let count=s.read_u32_le(4)
+	var dst: FixedArray[u8,96]=fixed_new()
+	if kind==4:
+		var slots: FixedArray[u32,3]=fixed_new()
+		let result=vector_dynamic_row(site: 0,kind: 0,count:,refused: false,edit slots: slots.as_mut_slice())
+		return result==0x20000 and base_compare(a: want,b: b"svg has more than 65535 dynamic paint rows")==0
+	var n=0
+	if kind==3: n=vector_lower_limit(kind:,count:,tag: b"polygon",edit dst: dst.as_mut_slice())
+	else: n=vector_lower_limit(kind:,count:,tag: b"path",edit dst: dst.as_mut_slice())
+	return n>0 and base_compare(a: dst.as_slice().take(n),b: want)==0

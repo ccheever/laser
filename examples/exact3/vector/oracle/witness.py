@@ -10,6 +10,7 @@ import subprocess
 import os
 
 families = {
+    'ceiling': 'limit-tag',
     'witness': 'row-site',
     'snapshot': 'snapshot-channel',
     'region': 'loop-reason when-reason',
