@@ -23,7 +23,7 @@ cd "$VIEWS"
 source oracle/harvest.sh
 if [[ ${1:-check} == record ]]; then cp vectors "$VIEWS/oracle/vectors"; fi
 cmp vectors "$VIEWS/oracle/vectors"
-cat views.lsrk "$VIEWS/oracle/replay.lsrk" "$VIEWS/oracle/rig.lsrk" > tests.lsrk
+cat views.lsrk "$VIEWS/oracle/replay.lsrk" "$VIEWS/oracle/rig.lsrk" "$VIEWS/oracle/overlay.lsrk" "$VIEWS/oracle/private.lsrk" > tests.lsrk
 python3 "$VIEWS/oracle/replay.py" vectors >> tests.lsrk
 "$LASER" test tests.lsrk | tee tests.log
 python3 "$VIEWS/oracle/evidence.py"

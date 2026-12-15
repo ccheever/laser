@@ -1,3 +1,4 @@
+mod overlay;
 #[allow(dead_code)] mod rig;
 mod audit;
 #[allow(dead_code)] mod lens;
@@ -19,6 +20,8 @@ fn main() {
     let hook=std::panic::take_hook();
     std::panic::set_hook(Box::new(|_|{}));
     rig::record();
+    overlay::record();
+    overlay::proof();
     std::panic::set_hook(hook);
     include!(concat!(env!("TMPDIR"),"/sizes.rs"));
     pixels(0.,0.,0.);

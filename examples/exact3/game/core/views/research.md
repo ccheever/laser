@@ -32,3 +32,12 @@ current, visible predecessor, motion and refusal at every command.
 The replay keeps distinct attachment and presentation stamps and
 checks the step clock across restore. Native record imports cannot
 carry the nested floats, flags or tags, so the join is still required.
+
+The immutable overlay path stages ordered declarations then departures
+through the shared Looks provider. It reserves release capacity before
+publishing. The K retry path drains rejected claims and then clears
+prior rows. A failed Rust comparison can expose a partial overlay
+until retry. The portable specialization instead keeps the last
+committed rows until retry and never rolls back the camera that
+finished before apply. Tests check the completed camera, one step,
+post-retry rows and the report, not arbitrary mid-comparison visibility.

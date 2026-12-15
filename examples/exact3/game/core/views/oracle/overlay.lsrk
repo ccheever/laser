@@ -1,0 +1,118 @@
+fn gc_views_fixture_declare(edit view: GcView, rows: Slice[u64], order, free_slots: Slice[u32], keys: Slice[u8], edit edits: Slice[u64], mode: u32) -> bool:
+	facets fuel
+	if mode==0: return true
+	if mode<=2:
+		for i in 0..<2:
+			var look: u64=1
+			var value=as_u64(i)+1
+			if mode==2:
+				value=2-as_u64(i)
+				if i==0: look=2
+			let key=gc_view_tick_instance(key: GcSpan(first: i*12, count: 12), look:)
+			if gc_views_declare(edit view:, rows:, order:, free_slots:, keys:, edit edits:, key:, value:)!=0: return false
+		return true
+	var key=gc_view_tick_look(entity: GcEntity(index: 1024, generation: 2), look: 1)
+	var value: u64=1
+	if mode==4:
+		key=gc_view_tick_instance(key: GcSpan(first: 24, count: 4), look: 1)
+		value=7
+	return gc_views_declare(edit view:, rows:, order:, free_slots:, keys:, edit edits:, key:, value:)==0
+
+fn gc_views_replay_overlay(data: Slice[u8]) -> bool:
+	facets fuel
+	var view=gc_views_fixture_view()
+	var rows: FixedArray[u64, 80]=fixed_new()
+	var order: FixedArray[u32, 8]=fixed_new()
+	var free_slots: FixedArray[u32, 8]=fixed_new()
+	var keys: FixedArray[u8, 28]=fixed_new()
+	var edits: FixedArray[u64, 60]=fixed_new()
+	var log: FixedArray[u64, 128]=fixed_new()
+	var retired: FixedArray[u64, 12]=fixed_new()
+	var run=gc_views_tick()
+	for i in 0..<2:
+		if gc_view_tick_ordered_instance(edit run:, edit bytes: keys.as_mut_slice(), first: i*12, channel: b"post")!=12: return false
+		if keys[i*12]!=4 or as_u32(keys[i*12+8])!=i: return false
+	let count=data.len/28
+	var claim=GcLooksClaim(token: 0)
+	var report=GcViewReport(added: 0, changed: 0, removed: 0, kept: 0)
+	for i in 0..<count:
+		let at=i*28
+		let mode=data.read_u32_le(at)
+		if gc_views_begin(edit view:, rows: rows.as_slice(), order: order.as_slice(), edit retired: retired.as_mut_slice())!=0: return false
+		if not gc_views_fixture_declare(edit view:, rows: rows.as_slice(), order: order.as_slice(), free_slots: free_slots.as_slice(), keys: keys.as_slice(), edit edits: edits.as_mut_slice(), mode:): return false
+		if not gc_views_apply(edit view:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit free_slots: free_slots.as_mut_slice(), keys: keys.as_slice(), edit edits: edits.as_mut_slice(), edit log: log.as_mut_slice(), edit retired: retired.as_mut_slice(), edit report:): return false
+		if report.added!=as_u64(data.read_u32_le(at+4)) or report.changed!=as_u64(data.read_u32_le(at+8)): return false
+		if report.removed!=as_u64(data.read_u32_le(at+12)) or report.kept!=as_u64(data.read_u32_le(at+16)): return false
+		let s=gc_view_looks(view)
+		if s.live!=data.read_u32_le(at+20) or s.serial!=as_u64(data.read_u32_le(at+24)): return false
+		for j in 0..<s.releases:
+			if not gc_views_retire(edit view:, retired: retired.as_slice(), edit claim:): return false
+			if claim.token==0: return false
+		if gc_views_retire(edit view:, retired: retired.as_slice(), edit claim:): return false
+	return true
+
+fn gc_views_replay_resize(data: Slice[u8]) -> bool:
+	facets fuel
+	let n=data.len/32
+	for i in 0..<n:
+		let at=i*32
+		let id=GcViewId(value: 7)
+		var view=gc_view_new(id:, size: GcSize(width: 100.0, height: 80.0), scale: 1.0)
+		var issuer=GcViewsIssuer(last: 0)
+		var table: FixedArray[u32, 6]=fixed_new()
+		var names: FixedArray[u8, 4]=fixed_new()
+		let rect=GcRect(x: 3.0, y: 0.0, width: 0.0, height: 0.0)
+		if gc_view_with_anchor(edit view:, edit issuer:, edit table: table.as_mut_slice(), edit names: names.as_mut_slice(), name: b"edge", rect:)!=0: return false
+		let _=gc_view_with_safe_area(edit view:, area: GcInsets(top: 4.0, right: 0.0, bottom: 0.0, left: 0.0))
+		var run=gc_views_tick()
+		if gc_view_tick_camera(edit run:, camera: GcCamera(pose: gc_views_identity(), lens: gc_lens_orthographic(12.0)))!=0: return false
+		let key=gc_views_key(view:, world: gc_views_fixture_world(), settings: gc_views_settings())
+		let done=gc_views_finish(edit view:, run:, key:, step: true, fallback: false, request: 0)
+		var looks=gc_looks_default()
+		looks.live=1
+		view.looks=looks
+		let size=GcSize(width: 200.0, height: 120.0)
+		if data.read_u32_le(at)!=0:
+			view=gc_view_new(id:, size:, scale: 2.0)
+		else:
+			let ok=gc_view_resize(edit view:, size:, scale: 2.0)
+		let anchor=gc_view_tick_anchor(view:, table: table.as_slice(), names: names.as_slice(), name: b"edge")
+		let pixels=gc_view_tick_size_pixels(view)
+		let area=gc_view_tick_safe_area(view)
+		let pair=gc_view_camera(view)
+		let actual=gc_view_id(view)
+		if actual.value!=data.read_u32_le(at+8) or pixels.width!=data.read_u32_le(at+12) or pixels.height!=data.read_u32_le(at+16): return false
+		if pair.showing!=(data.read_u32_le(at+20)!=0) or f32_to_bits(area.top)!=data.read_u32_le(at+24): return false
+		if view.looks.live!=data.read_u32_le(at+28): return false
+		if anchor.found!=(data.read_u32_le(at+4)==0): return false
+		if anchor.found and (anchor.rect.x!=3.0 or pair.camera.lens.height!=12.0): return false
+	return true
+
+fn gc_views_replay_proof(data: Slice[u8]) -> bool:
+	facets fuel
+	let n=data.len/24
+	var serial: u32=0
+	for i in 0..<n:
+		let at=i*24
+		let prove=data.read_u32_le(at)!=0
+		let different=data.read_u32_le(at+4)!=0
+		let interrupt=data.read_u32_le(at+8)!=0
+		var calls: u32=0
+		var phase: u32=0
+		for j in 0..<7:
+			let stopped=phase==2 and interrupt
+			phase=gc_sim_present(phase:, development: false, prove:, poisoned: false, interrupted: stopped, different:)
+			if phase==2 or phase==4: calls+=1
+			if phase==2 and not interrupt: serial+=1
+			if phase>=6: break
+		if calls!=data.read_u32_le(at+12) or phase!=data.read_u32_le(at+16) or serial!=data.read_u32_le(at+20): return false
+	return true
+
+pub fn test_gc_views_proof_sequence() -> bool:
+	facets fuel
+	var phase: u32=0
+	for i in 1..<7:
+		phase=gc_sim_present_all(phase:, development: true, poisoned: false, interrupted: false, different: false)
+		if phase!=i: return false
+	if gc_sim_present_all(phase: 0, development: false, poisoned: true, interrupted: false, different: false)!=8: return false
+	return gc_sim_present_all(phase: 6, development: true, poisoned: false, interrupted: false, different: false)==9

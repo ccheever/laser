@@ -35,6 +35,8 @@ p.write_text(method(p.read_text(),'pub fn advance_around(', 'around.rs'))
 p=src/'sim/presentation.rs'
 s=method(p.read_text(),'pub fn copy_audit(', 'audit.rs')
 s=replace(s,'    pub fn present(', "    /// Runs the game's `view`", (here/'present.rs').read_text())
+s=sub(s,"self.run_view(view, settings, true)","self.run_view(view, settings, crate::kv::gc_views_run_mode(false,true).unwrap()==2)")
+s=sub(s,"if view.attach(self) {","if crate::kv::gc_views_run_mode(true,view.attach(self)).unwrap()==1 {")
 p.write_text(s)
 p=src/'view.rs'
 s=method(p.read_text(),'pub fn validate(', 'lens.rs')
@@ -105,6 +107,12 @@ s=replace(s,'        if let Some(camera) = camera {','        self.view.kept.con
             _=>unreachable!(),
         }
 ''')
+s=sub(s,"if !kept.rig.as_mut().is_some_and(|r| r.any().is::<T>()) {","""let install=crate::kv::gc_views_install(kept.rig.is_some(),
+            kept.rig.as_mut().is_some_and(|r|r.any().is::<T>())).unwrap();
+        if install!=0 {""")
+s=sub(s,"kept.cut |= kept.rig.is_some();","kept.cut |= install==2;")
+s=sub(s,"self.ordered.wrapping_add(1)","crate::kv::gc_views_ordinal(self.ordered).unwrap()")
+s=sub(s,"std::mem::replace(&mut self.unfinished, true) && !keeps","crate::kv::gc_views_recover(std::mem::replace(&mut self.unfinished,true),keeps).unwrap()")
 assert s.split('mod reframing_tests {')[1]==p.read_text().split('mod reframing_tests {')[1]
 p.write_text(s)
 for file in (dest/'game').rglob('*.rs'):

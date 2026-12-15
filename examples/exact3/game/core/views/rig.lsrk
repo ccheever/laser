@@ -105,8 +105,9 @@ fn gc_views_rebind(edit view: GcView, world: GcViewsBoundary, reset: GcRig) -> b
 fn gc_view_tick_rig(edit view: GcView, fresh: GcRig) -> bool:
 	if fresh.kind==0: return false
 	var kept=view.kept
-	if kept.rig.kind==fresh.kind: return false
-	kept.cut=kept.cut or kept.rig.kind!=0
+	let decision=gc_views_install(installed: kept.rig.kind!=0, same_type: kept.rig.kind==fresh.kind)
+	if decision==0: return false
+	kept.cut=kept.cut or decision==2
 	kept.rig=fresh
 	kept.stepped=false
 	view.kept=kept

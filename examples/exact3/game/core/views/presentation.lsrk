@@ -45,3 +45,9 @@ fn gc_sim_present_all(phase: u32, development, poisoned, interrupted, different:
 
 fn gc_sim_looks(committed: GcLooks) -> GcLooks:
 	return committed
+
+@export_abi
+pub fn gc_views_run_mode(prepare, attach: bool) -> u32:
+	if not prepare: return 2
+	if attach: return 1
+	return 0

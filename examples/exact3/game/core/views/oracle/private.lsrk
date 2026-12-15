@@ -1,0 +1,112 @@
+pub fn test_gc_views_anchor_admission() -> bool:
+	var a=gc_views_fixture_view()
+	var issuer=GcViewsIssuer(last: 19)
+	var table: FixedArray[u32, 12]=fixed_new()
+	var names: FixedArray[u8, 6]=fixed_new()
+	let rect=GcRect(x: 1.0, y: 2.0, width: 3.0, height: 4.0)
+	if gc_view_with_anchor(edit view: a, edit issuer:, edit table: table.as_mut_slice(), edit names: names.as_mut_slice(), name: b"\xff", rect:)!=1: return false
+	if gc_view_with_anchor(edit view: a, edit issuer:, edit table: table.as_mut_slice(), edit names: names.as_mut_slice(), name: b"toolong", rect:)!=2: return false
+	if gc_view_with_anchor(edit view: a, edit issuer:, edit table: table.as_mut_slice(), edit names: names.as_mut_slice(), name: b"abc", rect:)!=0: return false
+	if gc_view_with_anchor(edit view: a, edit issuer:, edit table: table.as_mut_slice(), edit names: names.as_mut_slice(), name: b"abc", rect: gc_views_empty_rect())!=0: return false
+	if issuer.last!=21 or a.anchor!=21 or a.bytes!=6 or a.anchors!=2: return false
+	if gc_view_with_anchor(edit view: a, edit issuer:, edit table: table.as_mut_slice(), edit names: names.as_mut_slice(), name: b"", rect:)!=2: return false
+	let first=gc_view_tick_anchor(view: a, table: table.as_slice(), names: names.as_slice(), name: b"abc")
+	let missing=gc_view_tick_anchor(view: a, table: table.as_slice(), names: names.as_slice(), name: b"abd")
+	let partial=gc_view_tick_anchor(view: a, table: table.as_slice(), names: names.as_slice(), name: b"ab")
+	let invalid=gc_view_tick_anchor(view: a, table: table.as_slice().take(11), names: names.as_slice(), name: b"abc")
+	let truncated=gc_view_tick_anchor(view: a, table: table.as_slice(), names: names.as_slice().take(5), name: b"abc")
+	if not first.found or missing.found or partial.found or invalid.found or truncated.found: return false
+	if first.rect.x!=1.0 or first.rect.y!=2.0 or first.rect.width!=3.0 or first.rect.height!=4.0: return false
+	var other=gc_views_fixture_view()
+	issuer.last=18446744073709551615
+	return gc_view_with_anchor(edit view: other, edit issuer:, edit table: table.as_mut_slice(), edit names: names.as_mut_slice(), name: b"", rect:)==3 and other.anchors==0
+
+pub fn test_gc_views_scene() -> bool:
+	var view=gc_views_fixture_view()
+	if gc_view_linear_scene(view) or not gc_view_check_scene(view:, supported: false): return false
+	let _=gc_view_lit(edit view:)
+	if not gc_view_linear_scene(view) or gc_view_check_scene(view:, supported: false): return false
+	if not gc_view_check_scene(view:, supported: true): return false
+	let size=gc_view_tick_size_points(view)
+	if size.width!=100.0 or gc_view_tick_scale(view)!=1.0: return false
+	if gc_views_run_mode(prepare: false, attach: false)!=2: return false
+	if gc_views_run_mode(prepare: true, attach: false)!=0: return false
+	return gc_views_run_mode(prepare: true, attach: true)==1
+
+pub fn test_gc_views_private_rig() -> bool:
+	var v=gc_views_fixture_view()
+	let world=gc_views_fixture_world()
+	let settings=gc_views_settings()
+	if gc_sim_view(view: v, world:, poisoned: true)!=3: return false
+	let rig=GcRig(kind: 8, a: 10, b: 0, c: 0, d: 0)
+	let other=GcRig(kind: 9, a: 0, b: 0, c: 0, d: 0)
+	if gc_view_tick_rig(edit view: v, fresh: gc_views_empty_rig()): return false
+	if not gc_view_tick_rig(edit view: v, fresh: rig): return false
+	if v.kept.cut or gc_view_cut_rig(edit view: v, reset: other): return false
+	if not gc_view_tick_rig(edit view: v, fresh: other) or not v.kept.cut: return false
+	let key=gc_views_key(view: v, world:, settings:)
+	let bad=GcCamera(pose: gc_views_identity(), lens: gc_lens_perspective(fov_y: 1.0, near: 0.0))
+	var run=gc_views_tick()
+	if gc_view_tick_camera(edit run:, camera: bad)!=3 or run.hand: return false
+	let shot=gc_shot_new(camera: bad, cut: true, moving: true)
+	if gc_rig_step(edit view: v, key:, motion: other, shot:)!=3 or v.kept.stepped: return false
+	if gc_rig_step(edit view: v, key:, motion: rig, shot:)!=6: return false
+	let good=gc_views_fixture_camera(1.0)
+	let old=gc_rig_reframe(previous: shot, replace: false, camera: good)
+	let next=gc_rig_reframe(previous: shot, replace: true, camera: good)
+	if old.camera.lens.near!=0.0 or not next.cut or not next.moving: return false
+	if gc_rig_step(edit view: v, key:, motion: other, shot: next)!=0: return false
+	if gc_views_request(view: v, key:)!=0: return false
+	if not gc_views_finish(edit view: v, run:, key:, step: true, fallback: true, request: 1): return false
+	if not v.kept.showing or not v.kept.moving or v.kept.cut or v.kept.predecessor: return false
+	if gc_views_restore(id: 1, target: 1, same_history: true, stepped: 1, published: 0, configured: 0, now: 0)!=3: return false
+	if gc_views_restore(id: 1, target: 1, same_history: true, stepped: 0, published: 1, configured: 0, now: 0)!=3: return false
+	if gc_views_restore(id: 1, target: 1, same_history: true, stepped: 0, published: 0, configured: 1, now: 0)!=3: return false
+	if gc_views_transfer(same_history: true, current_generation: false, configured: true)!=4: return false
+	return gc_views_restore(id: 1, target: 1, same_history: true, stepped: 1, published: 1, configured: 1, now: 1)==0
+
+pub fn test_gc_views_comparison() -> bool:
+	let a=gc_views_empty_camera()
+	var b=a
+	b.lens=gc_lens_perspective(fov_y: 1.0, near: 0.125)
+	if gc_views_same_camera(a:, b:) or gc_views_same_camera(a: b, b: a): return false
+	let c=b
+	if not gc_views_same_camera(a: b, b: c): return false
+	b.lens=gc_lens_perspective(fov_y: 1.0, near: 0.25)
+	if gc_views_same_camera(a: b, b: c): return false
+	var p=a.pose
+	p.rotation=GcQuat(x: 1.0, y: 0.0, z: 0.0, w: 0.0)
+	b=a
+	b.pose=p
+	if gc_views_same_camera(a:, b:): return false
+	p=a.pose
+	p.scale=GcVec3(x: 2.0, y: 1.0, z: 1.0)
+	b.pose=p
+	return not gc_views_same_camera(a:, b:)
+
+pub fn test_gc_views_overlay_cancel() -> bool:
+	var view=gc_views_fixture_view()
+	var run=gc_views_tick()
+	var rows: FixedArray[u64, 10]=fixed_new()
+	var order: FixedArray[u32, 1]=fixed_new()
+	var free_slots: FixedArray[u32, 1]=fixed_new()
+	var edits: FixedArray[u64, 10]=fixed_new()
+	var log: FixedArray[u64, 7]=fixed_new()
+	var retired: FixedArray[u64, 1]=fixed_new()
+	var bytes: FixedArray[u8, 8]=fixed_new()
+	if gc_view_tick_ordered_instance(edit run:, edit bytes: bytes.as_mut_slice(), first: 0, channel: b"x")!=0: return false
+	if gc_view_tick_ordered_instance(edit run:, edit bytes: bytes.as_mut_slice(), first: 0, channel: b"\xff")!=0: return false
+	if gc_view_tick_ordered_instance(edit run:, edit bytes: bytes.as_mut_slice(), first: 1, channel: b"")!=0: return false
+	if gc_view_tick_ordered_instance(edit run:, edit bytes: bytes.as_mut_slice(), first: 0, channel: b"")!=8 or run.ordered!=1: return false
+	let key=gc_view_tick_look(entity: GcEntity(index: 0, generation: 1), look: 3)
+	if gc_views_begin(edit view:, rows: rows.as_slice(), order: order.as_slice(), edit retired: retired.as_mut_slice())!=0: return false
+	if gc_views_declare(edit view:, rows: rows.as_slice(), order: order.as_slice(), free_slots: free_slots.as_slice(), keys: b"", edit edits: edits.as_mut_slice(), key:, value: 42)!=0: return false
+	var report=GcViewReport(added: 99, changed: 0, removed: 0, kept: 0)
+	if gc_views_apply(edit view:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit free_slots: free_slots.as_mut_slice(), keys: b"", edit edits: edits.as_mut_slice(), edit log: log.as_mut_slice(), edit retired: retired.as_mut_slice(), edit report:): return false
+	if not view.unfinished or view.looks.serial!=0 or report.added!=99: return false
+	if not gc_views_cancel(edit view:, edits: edits.as_slice(), edit retired: retired.as_mut_slice()): return false
+	var claim=GcLooksClaim(token: 0)
+	if gc_views_begin(edit view:, rows: rows.as_slice(), order: order.as_slice(), edit retired: retired.as_mut_slice())!=2: return false
+	if not gc_views_retire(edit view:, retired: retired.as_slice(), edit claim:) or claim.token!=42: return false
+	if gc_views_begin(edit view:, rows: rows.as_slice(), order: order.as_slice(), edit retired: retired.as_mut_slice())!=1: return false
+	return not view.unfinished and view.looks.emptied==1
