@@ -78,11 +78,11 @@ pub fn clip_plain(s: Slice[u8], edit dst: Slice[u8]) -> u64:
 	var n: u32=0
 	var separate=false
 	while p<s.len:
+		if s[p]==60: p+=1
 		let start=p
 		while p<s.len and s[p]!=60: p+=1
 		let t=s.tail(start)
 		let part=t.take(p-start)
-		if p<s.len: p+=1
 		let gt=base_find(s: part, needle: b">", start: 0)
 		var line=false
 		var first: u32=0

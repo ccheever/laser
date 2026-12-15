@@ -33,11 +33,8 @@ fn grow(cap: usize) -> usize {
     next as usize
 }
 
-pub fn schema() -> ModuleSchema {
-    let mut bytes = [0; 8192];
-    let n = clip_schema(&mut bytes).unwrap();
-    serde_json::from_slice(&bytes[..n as usize]).unwrap()
-}
+mod projection;
+pub use projection::schema;
 #[derive(Default)]
 pub struct ClipboardTempTracker {
     rows: Vec<u64>,
@@ -108,9 +105,7 @@ impl ClipboardTempTracker {
 pub struct ClipboardReducer;
 impl L1Reducer for ClipboardReducer {
     fn initial_state(&self) -> ReducerState {
-        let mut buf = [0; 128];
-        let n = clip_initial(&mut buf).unwrap();
-        serde_json::from_slice(&buf[..n as usize]).unwrap()
+        projection::initial()
     }
     fn step(
         &self,
@@ -143,17 +138,22 @@ impl L1Reducer for ClipboardReducer {
         let result = loop {
             let mut clean = vec![0; cap];
             let mut plain = vec![0; cap];
-            let action = clip_reduce(
-                op,
-                text.as_bytes(),
-                array.is_some(),
-                &numbers,
-                &mut scratch,
-                &mut clean,
-                &mut plain,
-                &mut lengths,
-            )
-            .unwrap();
+            let action =
+                if clip_text_action(text.len() as u64, op).unwrap() == 5 && matches!(op, 2 | 3) {
+                    5
+                } else {
+                    clip_reduce(
+                        op,
+                        text.as_bytes(),
+                        array.is_some(),
+                        &numbers,
+                        &mut scratch,
+                        &mut clean,
+                        &mut plain,
+                        &mut lengths,
+                    )
+                    .unwrap()
+                };
             if action == 7 {
                 cap = grow(cap);
                 continue;

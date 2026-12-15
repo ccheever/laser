@@ -18,9 +18,9 @@ a trap. A synchronous host request has exactly one completion.
 | ffi::ExactClipboardBuffer {ptr,len}, exact_clipboard_buffer_free | buffer. Host holds and releases ABI storage, K decides release and reset |
 | ffi::sanitize_html_bytes, sanitize_png_bytes, exact_clipboard_sanitize_html, exact_clipboard_sanitize_png, exact_clipboard_status_code | buffer, html, png, code. Host crosses raw pointers |
 | Java_exact_modules_exact_1clipboard_ExactClipboardSanitizer_sanitizeHtml and _sanitizePng | bridge, exception and byte calls. JNI performs VM requests |
-| schema | schema. K owns the ordered declaration. Caller receives ModuleSchema |
+| schema | schema, declaration. K owns the declaration, JSON reader and scalar slots. Caller receives ModuleSchema |
 | ClipboardTempTracker::default, track, paths, discard, sweep_expired, destroy | tracker. K orders keys, replaces expiry and requests unlink. Host provides path storage and OS calls |
-| ClipboardReducer, L1Reducer::initial_state, step | initial, op, reserve, reduce, publish. K selects current item, state publication, effects and errors. Session retains durable values |
+| ClipboardReducer, L1Reducer::initial_state, step | initial, declaration, op, text_action, reserve, reduce, publish. K selects current item, state publication, effects and errors. Session retains durable values |
 | writer::Target, ClipboardWriter::open, begin, finish, Drop | writer_open, begin, finish, close_writer. One isolated serial session owns request counter and pending id |
 | exact_clipboard_writer_open, _begin, _finish, _close | apple_target, apple, begin, finish, close_writer. K checks arguments, host owns opaque pointer lifetime |
 | native::HostReply::{Done,Pending}, ClipboardNativeHost::new_real, new, edge, is_destroyed | host. Adapter owns injected trait object and typed Rust return storage |
@@ -33,7 +33,7 @@ a trap. A synchronous host request has exactly one completion.
 ## Build and boundary
 
 The standalone source order is [order](order). It joins the local files with
-unchanged Base 005 checksum, text, radix and ASCII, and the module schema
+unchanged Base 005 checksum, text, radix, ASCII and JSON reader, and the module schema
 wire writer. The private tag record contains a bool and stays local to the
 joined compilation unit. No Exact3 source is needed to build the K library.
 The vendored Door and Doubles files document the adjacent interfaces. The
