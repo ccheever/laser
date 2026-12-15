@@ -12,3 +12,5 @@ if not gr_ci(a: dst.tail(n).take(len),b: b"Bearer"): return false	if not gr_ci(a
 if pc==83:	if pc!=83:
 if standing!=0: return oa_finished	if standing==0: return oa_finished
 if m[14]==2:	if m[14]!=2:
+if port==standard: return p	if port!=standard: return p
+t[OA_SECRET]=t[55]	t[OA_SECRET]=t[59]

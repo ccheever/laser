@@ -21,3 +21,8 @@ session.lsrk
 install.lsrk
 refresh.lsrk
 flow.lsrk
+vendor/grants/sha256.lsrk
+vendor/grants/codec.lsrk
+vendor/grants/ucd.lsrk
+vendor/grants/unicode.lsrk
+vendor/grants/origin.lsrk

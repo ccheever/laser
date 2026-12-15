@@ -32,6 +32,8 @@ fn config_cases() {
         "X-test://a/b?from=42",
         "x:/foo?st%61te=1",
         "x:/?a&a",
+        "x:/?%ff=1&%fe=2",
+        "x:/?%ef%bf%bd&%f0%91",
         "x:/?b=1&%62=2",
         "x:///",
         "a://",
@@ -124,5 +126,28 @@ fn config_cases() {
                 println!("  return (n!=0)=={ok}");
             }
         }
+    }
+    for (i, raw) in [
+        "HTTPS://EXAMPLE.TEST:443/a/../b?q=x y",
+        "https://127.1",
+        "https://é.example",
+        "https://[2001:db8:0:0::1]:8080",
+        "https://example.org/a/%2e%2E/b//c?a='é'",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let url = url::Url::parse(raw).unwrap();
+        let normalized = url.as_str();
+        println!("pub fn test_oa_normal_{i}() -> bool:\n  facets no_gc, fuel");
+        for name in ["decoded", "mapped", "result"] {
+            println!("  var {name}: FixedArray[u8,512]=fixed_new()");
+        }
+        println!("  let n=oa_http(s: {},edit decoded: decoded.as_mut_slice(),edit mapped: mapped.as_mut_slice(),edit dst: result.as_mut_slice())",bytes(raw.as_bytes()));
+        println!(
+            "  return n=={} and result.as_slice().eq_at(0,{})",
+            normalized.len(),
+            bytes(normalized.as_bytes())
+        );
     }
 }

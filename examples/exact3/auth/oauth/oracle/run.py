@@ -15,8 +15,23 @@ laser = env["LASER"]
 abi = work/"abi"
 env["K_ABI"] = str(abi)
 src = work/"oauth.lsrk"
-raw = "".join(re.sub(r"(?m)^from .*\n", "", P(f).read_text()).replace("\t","  ")+"\n"
-              for f in P("order").read_text().split())
+# Import whole private declarations, keeping the shared snapshots unchanged.
+# OAuth does not use grants' origin-policy parser or its second SHA engine.
+imports = {
+    "vendor/grants/origin.lsrk": {"gr_ipv6_text","gr_ipv4_url","gr_puny_digit","gr_label_ascii",
+                                  "gr_domain","gr_host_bytes","gr_puny_payload"},
+    "vendor/grants/sha256.lsrk": {"gr_HEX"},
+    "vendor/grants/codec.lsrk": {"gr_number","gr_utf8_put"},
+}
+def module(f):
+    text=P(f).read_text()
+    if f in imports:
+        parts=re.split(r"(?m)(?=^(?:pub )?(?:fn|const) )",text)
+        defs={m[1]:part for part in parts if (m:=re.match(r"(?:pub )?(?:fn|const) (\w+)",part))}
+        text="".join(defs[name] for name in sorted(imports[f]))
+    return re.sub(r"(?m)^from .*\n", "", text).replace("\t","  ")+"\n"
+
+raw = "".join(module(f) for f in P("order").read_text().split())
 src.write_text(raw)
 report = dict(host=platform.platform(), compiler_pin=env["LASER_PIN"],
               source_sha256=hashlib.sha256(raw.encode()).hexdigest())

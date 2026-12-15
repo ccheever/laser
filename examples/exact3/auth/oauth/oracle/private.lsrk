@@ -66,3 +66,21 @@ pub fn test_oa_transport_policy() -> bool:
   if oa_response(status: 200,read_ok: false,s: b"")!=22: return false
   if oa_response(status: 299,read_ok: true,s: b"")!=0: return false
   return oa_response(status: 300,read_ok: true,s: b"")==65836
+
+pub fn test_oa_detach() -> bool:
+  facets no_gc, fuel
+  var m: FixedArray[u64,135]=fixed_new()
+  var t: FixedArray[u64,135]=fixed_new()
+  var dst: FixedArray[u8,32]=fixed_new()
+  if oa_detach(m: m.as_slice(),d: b"",edit t: t.as_mut_slice(),edit dst: dst.as_mut_slice()): return false
+  m[48]=1
+  m[49]=42
+  m[55]=oa_span(p: 0,n: 1)
+  m[59]=oa_span(p: 1,n: 1)
+  m[OA_ENDPOINT]=oa_span(p: 2,n: 3)
+  m[OA_CLIENT]=oa_span(p: 5,n: 2)
+  m[OA_VERIFIER]=oa_span(p: 7,n: 1)
+  m[9]=1
+  if not oa_detach(m: m.as_slice(),d: b"abcdefg!",edit t: t.as_mut_slice(),edit dst: dst.as_mut_slice()): return false
+  if t[0]!=7 or t[9]!=0 or t[OA_VERIFIER]!=0 or t[49]!=42: return false
+  return t[OA_SECRET]==t[55] and dst.as_slice().eq_at(0,b"abcdefg")

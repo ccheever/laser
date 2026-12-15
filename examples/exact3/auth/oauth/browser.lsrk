@@ -116,10 +116,11 @@ fn oa_callback(raw,expected,state,issuer: Slice[u8],edit w: Slice[u8],edit info:
   facets no_gc, fuel
   let sep=oa_target(s: raw,role: 4)
   if sep==0 or sep!=oa_scheme_end(expected): return OA_InvalidCallback
-  let a=gr_find(s: raw,c: 63)
-  let b=gr_find(s: expected,c: 63)
-  if a!=b or not gr_ci(a: raw.take(sep),b: expected.take(sep)): return OA_InvalidCallback
-  if not raw.eq_at(sep,expected.tail(sep).take(b-sep)): return OA_InvalidCallback
+  if not gr_ci(a: raw.take(sep),b: expected.take(sep)): return OA_InvalidCallback
+  let a=oa_custom(s: raw,sep:,edit dst: w)
+  if a==gr_NONE: return OA_InvalidCallback
+  let b=oa_custom(s: expected,sep:,edit dst: w.tail_mut(a))
+  if a!=b or not w.eq_at(a,w.take(a)): return OA_InvalidCallback
   let n=oa_pairs(s: raw,role: 4,edit dst: w)
   if n==0: return OA_InvalidCallback
   let size=oa_pairs(s: expected,role: 3,edit dst: w.tail_mut(n))

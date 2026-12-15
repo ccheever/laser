@@ -130,10 +130,10 @@ impl Frame {
         transport: Option<&dyn TokenTransport>,
         now: Clock<'_>,
         mut hook: Hook<'_>,
+        mut help: Option<AuthError>,
     ) -> Result<Option<Flight>, AuthError> {
         let mut lease: Option<Box<dyn CredentialLease + '_>> = None;
         let mut flight = None;
-        let mut help = None;
         let mut work = Vec::new();
         self.m[14] = op;
         loop {
@@ -235,12 +235,12 @@ pub struct AuthSessionController<'a, B: LeasedBackend, T: TokenTransport> {
 }
 impl<'a, B: LeasedBackend, T: TokenTransport> AuthSessionController<'a, B, T> {
     pub fn new(c: AuthConfig, backend: &'a B, transport: T) -> Result<Self, AuthError> {
-        let scopes = c.checked()?;
+        let (scopes, auth, token) = c.checked()?;
         let mut frame = Frame::empty();
         for (k, v) in [
             (108, c.issuer),
-            (109, c.authorization_endpoint),
-            (110, c.token_endpoint),
+            (109, auth),
+            (110, token),
             (111, c.client_id),
             (112, c.callback_uri),
             (113, c.access_secret),
@@ -266,6 +266,7 @@ impl<'a, B: LeasedBackend, T: TokenTransport> AuthSessionController<'a, B, T> {
             Some(&self.transport),
             self.test_clock,
             hook,
+            None,
         );
         self.snapshot = self.frame.view();
         r.map(drop)
@@ -335,7 +336,7 @@ impl<'a, B: LeasedBackend, T: TokenTransport> AuthSessionController<'a, B, T> {
     fn header(&self, name: &str, op: u64) -> Result<Option<String>, AuthError> {
         let mut f = self.frame.clone();
         f.put(122, name.as_bytes());
-        f.drive(op, self.backend, None, self.test_clock, None)?;
+        f.drive(op, self.backend, None, self.test_clock, None, None)?;
         Ok(f.opt(132).map(str::to_owned))
     }
     pub fn read_secret_for_header(&self, name: &str) -> Result<Option<String>, AuthError> {

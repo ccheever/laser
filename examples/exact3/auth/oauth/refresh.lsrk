@@ -155,3 +155,21 @@ fn oa_refresh_step(edit m: Slice[u64],edit d: Slice[u8],edit w: Slice[u8]) -> u3
   let name=m[55]
   let slot=m[50]
   return oa_clear(edit m:,edit d:,binding: name,slot:,after: 130)
+
+// A detached refresh has no pending sign-in, access bytes or controller
+// history. Copy the login and client/endpoint into a canonical fresh bank.
+@export_abi
+pub fn oa_detach(m: Slice[u64],d: Slice[u8],edit t: Slice[u64],edit dst: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if not oa_available(m): return false
+  for i in 0..<135:
+    t[i]=0
+  for i in OA_LIVE..<55:
+    t[i]=m[i]
+  for i in 55..<112:
+    if i>=60 and i!=OA_CLIENT and i!=OA_ENDPOINT: continue
+    let x=m[i]
+    if x!=0:
+      if not oa_save(edit m: t,edit d: dst,k: i,s: d.tail(oa_at(x)).take(oa_len(x))): return false
+  t[OA_SECRET]=t[55]
+  return true

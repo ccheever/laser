@@ -28,6 +28,10 @@ fn main() {
     let mut r = Rng(0xd14a_6775_bc93_9919);
     let mut tmp = vec![0; 4096];
     let mut words = [0; 12];
+    let mut decoded = vec![0; 4096];
+    let mut mapped = vec![0; 4096];
+    let mut endpoint = vec![0; 4096];
+    let mut sizes = [0; 2];
     let store = OAuthMemoryStore::new();
     let lease = store.lease().unwrap();
     let mut cfg = AuthConfig {
@@ -138,6 +142,8 @@ fn main() {
             "iss",
             "error_uri",
             "from&from",
+            "%ff&%fe",
+            "%EF%BF%BD&%e2%80",
             "%ff",
         ]);
         let s = format!("{scheme}:{path}?{query}={val}");
@@ -163,6 +169,15 @@ fn main() {
             "x\\z",
             "127.0.0.2",
             "é.example",
+            "127.0.0.999",
+            "0x7f000001",
+            "bad.123",
+            "%ff",
+            "xn--",
+            "0x1a.012.12",
+            "x.y.",
+            "a..b",
+            "%65xample.test",
         ]);
         let key = r.one(&[
             "code",
@@ -185,7 +200,38 @@ fn main() {
         };
         let old = std::mem::replace(field, s.clone());
         let rust = cfg.validate().is_ok();
-        let k = ffi::oa_url(s.as_bytes(), role, &mut tmp).unwrap() != 0;
+        let k = ffi::oa_config(
+            cfg.issuer.as_bytes(),
+            cfg.authorization_endpoint.as_bytes(),
+            cfg.token_endpoint.as_bytes(),
+            cfg.callback_uri.as_bytes(),
+            cfg.client_id.as_bytes(),
+            cfg.access_secret.as_bytes(),
+            &[],
+            &mut tmp,
+            &mut decoded,
+            &mut mapped,
+            &mut endpoint,
+            &mut sizes,
+        )
+        .unwrap()
+            >= 8;
+        if k && rust {
+            let a = sizes[0] as usize;
+            let b = sizes[1] as usize;
+            let auth = url::Url::parse(&cfg.authorization_endpoint).unwrap();
+            let token = url::Url::parse(&cfg.token_endpoint).unwrap();
+            assert_eq!(
+                auth.as_str().as_bytes(),
+                &endpoint[..a],
+                "authorize {i} {s}"
+            );
+            assert_eq!(
+                token.as_str().as_bytes(),
+                &endpoint[a..a + b],
+                "token URL {i} {s}"
+            );
+        }
         assert_eq!(rust, k, "endpoint {i} {role} {s}");
         match role {
             0 => cfg.issuer = old,

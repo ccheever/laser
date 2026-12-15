@@ -23,7 +23,7 @@ impl AuthConfig {
     pub fn validate(&self) -> Result<(), AuthError> {
         self.checked().map(drop)
     }
-    pub(crate) fn checked(&self) -> Result<Vec<u8>, AuthError> {
+    pub(crate) fn checked(&self) -> Result<(Vec<u8>, String, String), AuthError> {
         let mut scopes = Vec::new();
         for s in &self.scopes {
             scopes.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
@@ -38,6 +38,10 @@ impl AuthConfig {
                     + self.token_endpoint.len()
                     + self.callback_uri.len())
         ];
+        let mut urls = [0; 2];
+        let mut endpoint = vec![0; tmp.len() * 2];
+        let mut decoded = vec![0; tmp.len()];
+        let mut mapped = vec![0; tmp.len() * 2];
         let result = ffi::oa_config(
             self.issuer.as_bytes(),
             self.authorization_endpoint.as_bytes(),
@@ -47,13 +51,22 @@ impl AuthConfig {
             self.access_secret.as_bytes(),
             &scopes,
             &mut tmp,
+            &mut decoded,
+            &mut mapped,
+            &mut endpoint,
+            &mut urls,
         )
         .unwrap() as usize;
         if result < 8 {
             return Err(AuthError::InvalidConfig(HELP[result]));
         }
         tmp.truncate(result - 8);
-        Ok(tmp)
+        let (a, b) = endpoint.split_at(urls[0] as usize);
+        Ok((
+            tmp,
+            String::from_utf8(a.to_vec()).unwrap(),
+            String::from_utf8(b[..urls[1] as usize].to_vec()).unwrap(),
+        ))
     }
 }
 pub fn callback_scheme(raw: &str) -> Result<String, AuthError> {

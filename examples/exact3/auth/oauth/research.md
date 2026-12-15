@@ -86,3 +86,23 @@ coverage. The regular gate replays explicit seeds in oracle/mutations.tsv.
 The optimized grammar harness compares a million inputs per reader for
 five families. These grammar distributions do not span arbitrary URLs or
 serde values. They exercise output and refusal, not allocation failure.
+
+## URL normalization and detached state
+
+The joined module now uses the grants host parser and Unicode tables.
+The build selects complete private declarations from the grants snapshot
+and excludes the unrelated grant-origin policy. The session stores K's
+canonical endpoint bytes. The host creates a typed Url for TokenTransport.
+K maps malformed percent-encoded UTF-8 to the replacement character,
+compares normalized callback paths and removes default ports and dot
+segments. Five Rust URL outputs cover numeric IPv4, IPv6, IDNA, path and
+query spelling. The grammar additionally compares both accepted endpoints.
+This supersedes the first URL trial. The grants Unicode workspace and
+portable u32 lengths still limit the input domain.
+
+A refresh first cloned the whole controller bank, accidentally retaining
+pending data and transient timing in equality. The detached K bank now
+contains only the committed login, client and endpoint. A private test
+checks the copied range. An error returned by a custom transport can
+carry a static diagnostic. The adapter keeps that borrow through commit.
+The integration run after these changes passed 85 plus 32 tests.

@@ -92,7 +92,7 @@ impl Refresh {
     }
     fn prepare(&self, backend: &impl LeasedBackend) -> Result<Prepared, AuthError> {
         let mut refresh = self.clone();
-        let flight = refresh.0.drive(9, backend, None, None, None)?;
+        let flight = refresh.0.drive(9, backend, None, None, None, None)?;
         Ok(if refresh.0.m[20] != 0 {
             Prepared::Done(refreshed(refresh.0.m[20]))
         } else {
@@ -137,7 +137,7 @@ impl RefreshCompletion {
     }
     fn drive(mut self, backend: &impl LeasedBackend, hook: Hook<'_>) -> Commit {
         let frame = &mut self.refresh.0;
-        let r = frame.drive(10, backend, None, None, hook);
+        let r = frame.drive(10, backend, None, None, hook, self.help);
         match r {
             Err(e) if frame.m[16] != 0 => Commit::Again(e, self),
             Err(e) => Commit::Done(Err(e)),
@@ -204,9 +204,14 @@ pub(super) fn standing(_: &Option<Stored>, login: &Login, same: bool) -> Standin
 }
 impl<B: LeasedBackend, T: TokenTransport> AuthSessionController<'_, B, T> {
     pub fn refresh(&self) -> Option<Refresh> {
-        ffi::oa_available(&self.frame.m)
+        let mut f = Frame::empty();
+        f.d.resize(self.frame.d.len(), 0);
+        ffi::oa_detach(&self.frame.m, &self.frame.d, &mut f.m, &mut f.d)
             .unwrap()
-            .then(|| Refresh(self.frame.clone()))
+            .then(|| {
+                f.d.truncate(f.m[0] as usize);
+                Refresh(f)
+            })
     }
     pub fn turn(&self) -> u64 {
         self.frame.m[51]

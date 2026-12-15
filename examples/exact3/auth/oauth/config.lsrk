@@ -86,6 +86,7 @@ fn oa_decode(s: Slice[u8],edit dst: Slice[u8]) -> u32:
   facets no_gc, fuel
   var i: u32=0
   var n: u32=0
+  let start=dst.len-s.len
   while i<s.len:
     var b=s[i]
     if b==43: b=32
@@ -95,10 +96,29 @@ fn oa_decode(s: Slice[u8],edit dst: Slice[u8]) -> u32:
       if a<16 and c<16:
         b=as_u8(a*16+c)
         i+=2
-    dst[n]=b
+    dst[start+n]=b
     n+=1
     i+=1
-  return n
+  // form_urlencoded decodes invalid percent-encoded UTF-8 lossily.
+  // Input text is valid UTF-8, so each replacement fits its encoded bytes.
+  i=0
+  var p: u32=0
+  while i<n:
+    let u=base_scalar(s: dst.tail(start).take(n),at: i)
+    let next=as_u32(u>>32)
+    if as_u32(u)==0xffffffff:
+      dst[p]=239
+      dst[p+1]=191
+      dst[p+2]=189
+      p+=3
+      if next==0: return p
+      i+=next
+    else:
+      while i<next:
+        dst[p]=dst[start+i]
+        i+=1
+        p+=1
+  return p
 
 // A row contains two little endian lengths and the decoded bytes.
 // Return 0 for malformed input, otherwise one plus the occupied size.
@@ -113,7 +133,7 @@ fn oa_pairs(s: Slice[u8],role: u32,edit dst: Slice[u8]) -> u32:
     let pair=s.tail(i).take(size)
     i+=size
     let eq=gr_find(s: pair,c: 61)
-    if dst.len-p<8 or dst.len-p-8<size: return 0
+    if dst.len-p<8 or (dst.len-p-8)/2<size: return 0
     let a=oa_decode(s: pair.take(eq),edit dst: dst.tail_mut(p+8))
     var b: u32=0
     if eq<size: b=oa_decode(s: pair.tail(eq+1),edit dst: dst.tail_mut(p+8+a))
@@ -159,11 +179,18 @@ pub fn oa_field(s: Slice[u8],role: u32) -> bool:
   return any
 
 @export_abi
-pub fn oa_config(issuer,auth,token,callback,client,secret,scopes: Slice[u8],edit tmp: Slice[u8]) -> u32:
+pub fn oa_config(issuer,auth,token,callback,client,secret,scopes: Slice[u8],edit tmp: Slice[u8],edit decoded: Slice[u8],edit mapped: Slice[u8],edit endpoint: Slice[u8],edit urls: Slice[u32]) -> u32:
   facets no_gc, fuel
   if oa_url(s: issuer,role: 0,edit tmp:)==0: return 1
+  if oa_http(s: issuer,edit decoded:,edit mapped:,edit dst: endpoint)==0: return 1
   if oa_url(s: auth,role: 1,edit tmp:)==0: return 2
+  let size=oa_http(s: auth,edit decoded:,edit mapped:,edit dst: endpoint)
+  if size==0: return 2
+  urls[0]=size
   if oa_url(s: token,role: 2,edit tmp:)==0: return 3
+  let nbytes=oa_http(s: token,edit decoded:,edit mapped:,edit dst: endpoint.tail_mut(size))
+  if nbytes==0: return 3
+  urls[1]=nbytes
   if oa_url(s: callback,role: 3,edit tmp:)==0: return 4
   if not oa_field(s: client,role: 5): return 5
   var i: u32=0
@@ -180,3 +207,148 @@ pub fn oa_config(issuer,auth,token,callback,client,secret,scopes: Slice[u8],edit
     i+=n
   if not oa_field(s: secret,role: 7): return 7
   return p+8
+
+// Canonicalize special hosts after the raw loopback and userinfo checks.
+// The grants snapshot supplies IDNA mapping, numeric IPv4 and IPv6.
+fn oa_domain(host: Slice[u8],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  for i in 0..<host.len:
+    let c=host[i]
+    if c<=32 or c==127 or gr_find(s: b"@<>[]^|%/:?#\\",c:)<13: return 0
+  let ip=gr_ipv4_url(s: host,edit dst:)
+  if ip==1 or ip>dst.len: return 0
+  if ip!=0: return ip
+  let n=gr_domain(s: host,edit dst:)
+  if n>dst.len: return 0
+  return n
+
+fn oa_special_host(s: Slice[u8],edit decoded: Slice[u8],edit mapped: Slice[u8],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  for i in 0..<s.len:
+    if s[i]>=128 or s[i]==37 or (i>0 and s[i]==45 and s[i-1]==45):
+      let n=gr_host_bytes(raw: s,edit decoded:)
+      if n==gr_NONE: return 0
+      let k=gr_normalize_host(host: decoded.take(n),edit dst: mapped)
+      if k==gr_NONE: return 0
+      return oa_domain(host: mapped.take(k),edit dst:)
+  return oa_domain(host: s,edit dst:)
+
+fn oa_url_escape(s: Slice[u8],part,p: u32,edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var n=p
+  for i in 0..<s.len:
+    let c=s[i]
+    var escape=c>=127 or c<32
+    if part!=0 and (c==32 or c==34 or c==60 or c==62): escape=true
+    if part==1 and (c==94 or c==96 or c==123 or c==125): escape=true
+    if part==2 and c==39: escape=true
+    if escape:
+      if dst.len-n<3: return gr_NONE
+      dst[n]=37
+      dst[n+1]=base_hex_digit(n: as_u32(c)>>4,upper: true)
+      dst[n+2]=base_hex_digit(n: as_u32(c)&15,upper: true)
+      n+=3
+    else:
+      if n==dst.len: return gr_NONE
+      dst[n]=c
+      n+=1
+  return n
+
+fn oa_dots(s: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var n: u32=0
+  var i: u32=0
+  while i<s.len:
+    if s[i]==46:
+      i+=1
+    else if s.len-i>=3 and gr_ci(a: s.tail(i).take(3),b: b"%2e"):
+      i+=3
+    else:
+      return 0
+    n+=1
+  return n
+
+fn oa_path(s: Slice[u8],start: u32,edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var p=gr_put(edit dst:,p: start,s: b"/")
+  if p==gr_NONE: return gr_NONE
+  var i: u32=1
+  while i<s.len:
+    let n=gr_find(s: s.tail(i),c: 47)
+    let segment=s.tail(i).take(n)
+    let dots=oa_dots(segment)
+    if dots==2 and p>start+1:
+      p-=1
+      while p>start+1 and dst[p-1]!=47:
+        p-=1
+    if dots!=1 and dots!=2:
+      p=oa_url_escape(s: segment,part: 1,p:,edit dst:)
+      if p==gr_NONE: return gr_NONE
+      if i+n<s.len:
+        p=gr_put(edit dst:,p:,s: b"/")
+        if p==gr_NONE: return gr_NONE
+    i+=n
+    if i<s.len: i+=1
+  return p
+
+fn oa_host_end(s: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if s.len!=0 and s[0]==91: return gr_find(s:,c: 93)+1
+  return gr_find(s:,c: 58)
+
+fn oa_port(auth: Slice[u8],end,standard,p: u32,edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if end>=auth.len or end+1==auth.len: return p
+  var port: u32=0
+  for i in end+1..<auth.len:
+    port=port*10+as_u32(auth[i])-48
+  if port==standard: return p
+  let n=gr_put(edit dst:,p:,s: b":")
+  return oa_digits(v: as_u64(port),p: n,edit dst:)
+
+fn oa_http(s: Slice[u8],edit decoded: Slice[u8],edit mapped: Slice[u8],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let colon=oa_scheme_end(s)
+  let start=colon+3
+  if dst.len<start: return 0
+  for i in 0..<start:
+    dst[i]=gr_lower(s[i])
+  let q=gr_find(s:,c: 63)
+  let rest=s.tail(start).take(q-start)
+  let n=gr_find(s: rest,c: 47)
+  let auth=rest.take(n)
+  let end=oa_host_end(auth)
+  var size: u32=0
+  if auth[0]==91:
+    size=gr_ipv6_text(s: auth.tail(1).take(end-2),edit dst: dst.tail_mut(start))
+  else:
+    size=oa_special_host(s: auth.take(end),edit decoded:,edit mapped:,edit dst: dst.tail_mut(start))
+  if size==0 or size>dst.len-start: return 0
+  var standard: u32=443
+  if colon==4: standard=80
+  var p=oa_port(auth:,end:,standard:,p: start+size,edit dst:)
+  p=oa_path(s: rest.tail(n),start: p,edit dst:)
+  if p==gr_NONE: return 0
+  p=oa_url_escape(s: s.tail(q),part: 2,p:,edit dst:)
+  if p==gr_NONE: return 0
+  return p
+
+// Compare the callback tuple, without its query. Opaque hosts preserve
+// case. An absent authority and an empty authority both have no host.
+fn oa_custom(s: Slice[u8],sep: u32,edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let q=gr_find(s:,c: 63)
+  let rest=s.tail(sep+1).take(q-sep-1)
+  if not gr_starts(s: rest,p: b"//"): return oa_path(s: rest,start: 0,edit dst:)
+  let n=gr_find(s: rest.tail(2),c: 47)
+  let auth=rest.tail(2).take(n)
+  let end=oa_host_end(auth)
+  var p: u32=0
+  if n!=0 and auth[0]==91:
+    p=gr_ipv6_text(s: auth.tail(1).take(end-2),edit dst:)
+  else:
+    p=oa_url_escape(s: auth.take(end),part: 0,p: 0,edit dst:)
+  if p==gr_NONE: return gr_NONE
+  p=oa_port(auth:,end:,standard: 65536,p:,edit dst:)
+  if n+2==rest.len: return p
+  return oa_path(s: rest.tail(n+2),start: p,edit dst:)
