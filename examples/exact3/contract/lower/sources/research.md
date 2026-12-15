@@ -183,3 +183,38 @@ The supplemental adapter probes run after the original suites. The
 trace check requires a post-call marker from every assigned module
 across the three invocations. Suppressing any one marker fails that
 check. Markers establish module reach, not every execution path.
+
+## Supplemental limits
+
+In the temporary integration copy I also ran
+`cargo test --offline --locked -p contract-lower --test operand_limits -- --ignored`
+with `RUST_TEST_THREADS=1` and the same library flags as the default
+suite. All three full-width probes passed in 200.76 seconds. They
+cover the 65,537-field collection, the large set and the ordinary
+field read. These are supplementary to the default Cargo counts.
+
+To reproduce supplementary tests after the main check, use the
+integration copy with the generated library in its parent. Set
+`work` to the physical path of `$CARGO_TARGET_DIR/sources-check`,
+`RUSTFLAGS` to `-L dependency=$work --extern cl_ffi=$work/libcl_ffi.rlib`
+and `RUSTDOCFLAGS` to that same string. Run Cargo in
+`$work/integration`. The bridge only changes the copy. A fresh
+check replaces it.
+
+## Final replay
+
+The standalone build on the pin in evidence.json passed 81 three-arm
+tests and 81 Wasm exports. All 735 vectors matched. Lean approved
+1,775 sites with 1,158 residual checks. The integrated targets passed
+205, 177 and 3 tests respectively. The two unchanged default suites
+reached six distinct module markers. The added target covered pages
+and captured surface signatures as well. Rust continues to own the
+other groups' bodies, including expression code, type services, Plan
+building and origin services.
+
+Both ignored origin model tests passed separately in 65.79 seconds
+with `ORIGIN_MODEL_SEED=1162 RUST_TEST_THREADS=1 cargo test --offline --locked -p exact-engine-origin --test origin_model -- --ignored`.
+The first replayed one session. The second exercised all 200 seeds
+and validated the case floors. With these supplementary invocations
+the two original suites passed 208 and 179 cases including their
+normally ignored tests.
