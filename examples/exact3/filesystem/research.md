@@ -40,3 +40,29 @@ harvest passed 1 library and 18 binary tests including seeded cases.
 The racing test records calls without snapshots because a pathname
 snapshot cannot track a held descriptor through atomic exchanges.
 Direct library-only cases also require live adapter tests.
+
+[observed] 121 pre-retention responses and resulting disk images matched.
+The first vector test failed "FAIL test_fs_vector_0: pilot=Ok(0)
+arm1=`test_fs_vector_0 0 0` arm2=`test_fs_vector_0 0 0`". A diagnostic
+returned 100001 (grow request). Reserving the actual completed read
+length and sizing the harness for the largest body gave 126/126 across
+the three arms. The harness stores OS-provided byte ranges and completion
+rows, never the derived K workspace. Rust produces the expected replies.
+
+[observed] All 158 captured stock images and replies including
+retention matched natively. The replay suite passed 163/163 across
+all three arms, with 749/1153 sites certified in the joined library.
+Cache totals reuse only the immediately prior valid 68-byte completion.
+Payload creation occurs after admission and prior to the envelope.
+Failed writes can leave linked payloads. Captured snapshots check these
+partial effects and the live lock record.
+
+[observed] The first integration run failed at the bounded test's root
+open with "Os { code: 9, kind: Uncategorized, message: \"Bad file
+descriptor\" }". Assigning the return slot on suspension overwrote
+the pending call's fd. Publish fd and offsets only on ordinary success.
+All 18 live filesystem tests and all 110 contract library tests then
+passed. Rust owns the API conversion (including the lifetime of Files
+returned to clients), syscall and callback execution. The caller lends
+the session and buffer to K. Replaying a callback consumes its receipt,
+so a FnOnce runs exactly once.
