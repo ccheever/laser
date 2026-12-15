@@ -1,0 +1,3 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core-plan/src/native_tables.rs,798,src,partial,1,words.lsrk,Settings and popover predicates. Isolated Rust replay.
+engine/core-plan/src/presentation.rs,524,src,untouched,0,,Interface only

@@ -3,9 +3,14 @@ set -euo pipefail
 s="$EA_BUILD"
 export TMPDIR="$s"
 linker="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/host: //p')/bin/gcc-ld/wasm-ld"
-ln -sf "$linker" "$s/wasm-ld-$(clang -dumpversion | cut -d. -f1)"
+export LASER_WASM_CC="${LASER_WASM_CC:-$(command -v clang)}"
+if [[ -x $linker ]]; then
+    ln -sf "$linker" "$s/wasm-ld"
+    ln -sf "$linker" "$s/wasm-ld-$("$LASER_WASM_CC" -dumpversion | cut -d. -f1)"
+fi
 export PATH="$s:$PATH"
-grep -hv '^from ' $(cat order) tests/*.lsrk | unexpand --first-only -t2 > "$s/api.lsrk"
+python3 oracle/rejections.py
+python3 oracle/join.py "$s/api.lsrk"
 python3 oracle/audit.py "$s/api.lsrk"
 if [[ ${1:-} == replay ]]; then
     cat "$s/api.lsrk" oracle/replay.lsrk "$s/replay.lsrk" > "$s/replay_all.lsrk"

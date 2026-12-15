@@ -7,6 +7,9 @@ mod alignment {
 }
 
 mod distribution;
+mod integral;
+#[cfg(exact_core_no_std)]
+mod no_std_prelude {}
 mod packing;
 mod geometry {
     pub type U = exact_layout_unit::LayoutUnit;
@@ -33,6 +36,7 @@ fn main() {
         .collect();
     let dist = cases.split_off(&vec![7]);
     distribution::write(dist);
+    integral::write();
     for count in [1, 2, 3, 7, 64, u32::MAX as u64] {
         for index in [0, count / 2, count - 1, count] {
             for free in [i64::MIN, -5, -1, 0, 1, 5, i64::MAX] {

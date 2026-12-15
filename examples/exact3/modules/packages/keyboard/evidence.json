@@ -1,10 +1,15 @@
 {
   "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "environment_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "commands": [
-    "rustc oracle/main.rs with Cargo artifacts",
     "clang -dumpversion",
+    "rustc --print sysroot",
+    "clang -dumpversion",
+    "git rev-parse --verify 378c10b8^{commit}",
+    "rustc --version",
     "laser build $WORK/package.lsrk --release --lean --emit-abi abi --static-lib libpkg.a",
     "cargo run --quiet --offline --locked -p exact-pkg-keyboard --example harvest",
     "laser test $WORK/replay.lsrk --lean",
@@ -38,18 +43,25 @@
     "node ./oracle/wasm.cjs seed.wasm",
     "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
     "node ./oracle/wasm.cjs seed.wasm",
+    "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
+    "node ./oracle/wasm.cjs seed.wasm",
+    "kmutate lib.lsrk --root . --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh replay --seed 1 --max 40 --timeout 45 --out $WORK/lib.tsv",
+    "kmutate native.lsrk --root . --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh replay --seed 1 --max 40 --timeout 45 --out $WORK/native.tsv",
+    "kmutate schema.lsrk --root . --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh replay --seed 1 --max 40 --timeout 45 --out $WORK/schema.tsv",
     "cargo run --quiet --offline --locked -p exact-pkg-keyboard --example harvest",
     "cargo test --offline --locked -p exact-pkg-keyboard",
     "cargo test --offline --locked -p exact-module-registry"
   ],
+  "binary_sha256": "a5e1950cb552a0fff5a088db47a7cf276e2780b98db41599d5bf427ae3d69395",
+  "kernel_sha256": "542c12987b290ec868ee1a6628fc72e0a7736ce661ca9448d984eddc74251bec",
   "rung1": {
-    "approved": 35,
-    "residual": 49
+    "approved": 37,
+    "residual": 53
   },
   "rung2": {
-    "vectors": 37,
-    "parity": "38/38 passed (Native -O3 == ASan/UBSan == Pilot)",
-    "wasm": 38,
+    "vectors": 38,
+    "parity": "45/45 passed (Native -O3 == ASan/UBSan == Pilot)",
+    "wasm": 45,
     "refused": [
       "kind==1 => kind==0",
       "kind==2 => kind==0",
@@ -64,8 +76,27 @@
       "if flag: return 2 => if flag: return 1",
       "if flag: return 3 => if flag: return 4",
       "ids[i]=ids[n] => ids[i]=id",
-      "end>=ids.len => end>ids.len"
-    ]
+      "end>=ids.len => end>ids.len",
+      "if slot!=0: return pos+1 => if slot==0: return pos+1"
+    ],
+    "kmutate": {
+      "lib.lsrk": {
+        "seeded": 40,
+        "refused": 39,
+        "equivalent": 1
+      },
+      "native.lsrk": {
+        "seeded": 40,
+        "refused": 39,
+        "equivalent": 1
+      },
+      "schema.lsrk": {
+        "seeded": 40,
+        "refused": 40,
+        "equivalent": 0
+      }
+    },
+    "adapted_vectors": 38
   },
   "rung3": {
     "exact-pkg-keyboard": {

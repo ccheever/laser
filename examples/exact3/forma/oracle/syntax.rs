@@ -135,6 +135,11 @@ fn inputs() -> BTreeSet<String> {
         inputs.insert(src.to_owned());
     }
     inputs.insert(format!("forma p\ntheme\n  {} = x\n", "é".repeat(600)));
+    for src in ["forma 8x\n", "forma p\naxes\n  mode\u{2003} = a\u{2003} | b\n",
+        "forma p\ntheme\n  x=y\n    z\n    wrongmode=dark: y\n",
+        "forma p\ncomponent Map\n  params\n    when : number = 1\n"] {
+        inputs.insert(src.to_owned());
+    }
     let mut seed=14u32;
     for i in 0..24 {
         seed=seed.wrapping_mul(1103515245).wrapping_add(12345);

@@ -1,0 +1,3 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/syntax/src/spans.rs,632,src,untouched,0,,Interface only
+contract/syntax/src/walk.rs,676,src,partial,1,walk/binds.lsrk,Binds is_empty only

@@ -47,7 +47,11 @@ for fn,args,ret in re.findall(r'^pub fn (\w+)\(([^)]*)\) -> (Result<[^\n]+>) \{'
     names=','.join(a.split(':')[0].strip() for a in args.split(',') if a)
     visit="" if fn.startswith("ga_") else "entered();"
     wrapper+=f'pub fn {fn}({args})->{ret}{{let r=port::{fn}({names});if r.is_ok(){{{visit}static SEEN:std::sync::atomic::AtomicBool=std::sync::atomic::AtomicBool::new(false);if !SEEN.swap(true,std::sync::atomic::Ordering::Relaxed){{eprintln!("K_BODY[{fn}]");}}}}r}}\n'
-(ffi/'lib.rs').write_text(wrapper)
+# Audio uses const_eval_select for const callers of named() and mode_bank().
+# Restrict its opt-in to the generated binding crate.
+bridge=(here/'vendor/audio/oracle/adapter/const.rs').read_text()
+os.environ['RUSTC_BOOTSTRAP']='laser_k'
+(ffi/'lib.rs').write_text(bridge.replace('include!(env!("K_BINDINGS"));',wrapper))
 run('ar','rcs',ffi/'libjoined_player.a',s/'joined_audio.o')
 (ffi/'build.rs').write_text('fn main(){println!("cargo:rerun-if-changed=libjoined_player.a");println!("cargo:rustc-link-search=native={}",env!("CARGO_MANIFEST_DIR"));println!("cargo:rustc-link-lib=static=joined_player");}')
 (target/'Cargo.toml').write_text((base/'Cargo.toml').read_text().replace('[dependencies]','[dependencies]\nlaser-k = {path="bindings"}'))
@@ -57,7 +61,7 @@ pos=lock.index('dependencies = [',lock.index(f'name = "exact-game-{pkg}"'))+len(
 # The vendored audio adapter translates the genuine bank, ledger,
 # batches and mixer calls to the same generated K binding crate.
 os.environ['R']=str(rust/'game/audio')
-run('python3','vendor/audio/oracle/adapter/overlay.py')
+run('python3','oracle/adapter/overlay.py',cwd=here/'vendor/audio')
 audio_toml=(rust/'game/audio/Cargo.toml').read_text()
 (game/'audio/Cargo.toml').write_text(audio_toml.replace('[dependencies]', '[dependencies]\naudio_ffi = { package="laser-k", path="../player/bindings" }'))
 lock=(game/'Cargo.lock').read_text()

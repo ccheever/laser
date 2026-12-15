@@ -127,3 +127,9 @@ for key in ['target','commit']:
 update('1.0.0','.0.0')
 update('1.0.0','2.1.')
 update('1.0.0-rc','1.0.0-rc\x00')
+# Nested schema failures must invalidate the complete record.
+emit('wire',m|dict(parts={'broken':dict(sha256='x')}),type='Manifest')
+emit('wire',h|dict(core_sha256=False),type='ReleaseHead')
+emit('wire',pins[0]|dict(status='invalid'),type='CatalogReleasePin')
+emit('wire',dict(WithdrawnRelease=dict(selector='a',sequence=-1)),type='CohortRefusal')
+emit('wire',dict(ReleaseNotFound=['selector','a']),type='CohortRefusal')

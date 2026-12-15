@@ -1,12 +1,8 @@
-fn wv_fold(b: u8) -> u8:
-	if b>=65 and b<=90: return b+32
-	return b
-
 fn wv_prefix(s, prefix: Slice[u8]) -> bool:
 	facets fuel
 	if s.len<prefix.len: return false
 	for i in 0..<prefix.len:
-		if wv_fold(s[i])!=prefix[i]: return false
+		if db_lower(s[i])!=prefix[i]: return false
 	return true
 
 @export_abi
@@ -88,21 +84,18 @@ fn wv_origin(raw: Slice[u8]) -> WvOrigin:
 	if bracket and not closed: return bad
 	if host_end<limit:
 		if s[host_end]!=58 or host_end+1==limit: return bad
-		port=0
-		for i in host_end+1..<limit:
-			if s[i]<48 or s[i]>57: return bad
-			port=port*10+as_u32(s[i])-48
-			if port>65535: return bad
+		port=db_port(s: s.tail(host_end+1).take(limit-host_end-1),plus: false)
+		if port>65535: return bad
 	return WvOrigin(scheme:,start: start+scheme,end: start+host_end,port:)
 
 fn wv_directive(name: Slice[u8]) -> u32:
 	facets fuel
-	if wv_ci(a: name,b: b"default-src"): return 1
-	if wv_ci(a: name,b: b"connect-src"): return 2
-	if wv_ci(a: name,b: b"frame-src"): return 4
-	if wv_ci(a: name,b: b"object-src"): return 8
-	if wv_ci(a: name,b: b"base-uri"): return 16
-	if wv_ci(a: name,b: b"form-action"): return 32
+	if db_eq(a: name,b: b"default-src"): return 1
+	if db_eq(a: name,b: b"connect-src"): return 2
+	if db_eq(a: name,b: b"frame-src"): return 4
+	if db_eq(a: name,b: b"object-src"): return 8
+	if db_eq(a: name,b: b"base-uri"): return 16
+	if db_eq(a: name,b: b"form-action"): return 32
 	return 0
 
 fn wv_csp(s: Slice[u8]) -> bool:
@@ -124,7 +117,7 @@ fn wv_csp(s: Slice[u8]) -> bool:
 		if bit!=0 and (mask&bit)==0:
 			let v=wv_skip(s: dir,pos: b)
 			let z=wv_trim_end(s: dir,start: v)
-			if not wv_ci(a: dir.tail(v).take(z-v),b: b"'none'"): return false
+			if not db_eq(a: dir.tail(v).take(z-v),b: b"'none'"): return false
 			mask=mask|bit
 		if e==s.len: break
 		p=e+1
@@ -137,7 +130,7 @@ pub fn wv_iframe(parent,sandbox,attr,referrer,allow,csp: Slice[u8]) -> u32:
 	let b=wv_origin(parent)
 	if a.scheme!=8 or b.scheme==0: return 1
 	if a.scheme==b.scheme and a.port==b.port:
-		if wv_ci(a: sandbox.tail(a.start).take(a.end-a.start),b: parent.tail(b.start).take(b.end-b.start)): return 2
+		if db_eq(a: sandbox.tail(a.start).take(a.end-a.start),b: parent.tail(b.start).take(b.end-b.start)): return 2
 	if not wv_valid(attr): return 255
 	let start=wv_skip(s: attr,pos: 0)
 	let end=wv_trim_end(s: attr,start:)
@@ -247,6 +240,9 @@ pub fn wv_resize(height: f32, now: u64, edit state: Slice[u64]) -> u32:
 	let fraction: f32=WV_HEIGHT
 	let view=f32_from_bits(as_u32(state[0]))
 	let cap=view*fraction
+	// A caller may overwrite the public viewport after construction.
+	// Rust clamp panics if max is below min or is NaN.
+	if not (cap>=48.0): return 254
 	var h=height
 	if h<48.0: h=48.0
 	if h>cap: h=cap

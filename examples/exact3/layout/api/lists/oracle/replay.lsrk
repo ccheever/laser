@@ -34,7 +34,7 @@ fn la_lists_interner_cases(data: Slice[u8]) -> u32:
 			row[33]=as_u64(10-id)
 			row[34]=as_u64(id)
 			if la_lists_lookup(a: a.as_slice(), data: row.as_slice(), hash: 0)!=x: return i+1
-			if la_lists_offer(edit a: a.as_mut_slice(), domain: 0, data: row.as_slice(), hash: 0)!=y: return i+1
+			if la_lists_offer(edit a: a.as_mut_slice(), domain: 0, data: row.as_slice(), hash: 0)!=as_u64(y): return i+1
 			let v=la_space_interner_get(a: a.as_slice(), id: y)
 			if not v.ok or v.value.env!=as_u64(z): return i+1
 			if not la_constraint_space_partial_eq(a: v.value, b: la_space_read(row.as_slice())): return i+1
@@ -134,10 +134,40 @@ pub fn test_la_lists_intern_chains() -> bool:
 	var key: FixedArray[u64, 1]=fixed_new()
 	for i in 0..<70:
 		key[0]=as_u64(i)
-		if la_intern_offer(edit a: a.as_mut_slice(), data: key.as_slice(), hash: 1, limit: 500)!=i: return false
+		if la_intern_offer(edit a: a.as_mut_slice(), data: key.as_slice(), hash: 1, limit: 500).id!=i: return false
 	for i in 0..<70:
 		key[0]=as_u64(i)
 		let p=la_intern_find(a: a.as_slice(), hash: 1, data: key.as_slice())
 		if p==0 or p!=la_intern_id(a: a.as_slice(), id: i): return false
 		if la_intern_release(edit a: a.as_mut_slice(), id: i)!=2: return false
 	return a[0]==195 and a[1]==0
+
+pub fn test_la_lists_intern_precedence() -> bool:
+	facets fuel
+	var mem: FixedArray[u64, 204]=fixed_new()
+	var key: FixedArray[u64, 5]=fixed_new()
+	let blank=la_exclusion_space_interner_intern_try(edit a: mem.as_mut_slice().take_mut(0), rects: key.as_slice().take(0))
+	if blank.status!=5: return false
+	key[4]=5
+	let invalid=la_exclusion_space_interner_intern_try(edit a: mem.as_mut_slice().take_mut(0), rects: key.as_slice())
+	if invalid.status!=4: return false
+	key[4]=4
+	let short_space=la_exclusion_space_interner_intern_try(edit a: mem.as_mut_slice(), rects: key.as_slice())
+	if short_space.status!=1 or mem[2]!=0: return false
+	let first=la_break_interner_intern_try(edit a: mem.as_mut_slice(), data: key.as_slice().take(1))
+	if first.status!=0 or first.id!=0: return false
+	mem[2]=0xffffffff
+	let again=la_break_interner_intern_try(edit a: mem.as_mut_slice(), data: key.as_slice().take(1))
+	if again.status!=0 or again.id!=0: return false
+	let p=la_intern_id(a: mem.as_slice(), id: 0)
+	mem[p+1]=0xffffffffffffffff
+	let limit=la_break_interner_intern_try(edit a: mem.as_mut_slice(), data: key.as_slice().take(1))
+	if limit.status!=3 or mem[p+1]!=0xffffffffffffffff: return false
+	key[0]=255
+	let exhausted=la_break_interner_intern_try(edit a: mem.as_mut_slice(), data: key.as_slice().take(1))
+	if exhausted.status!=2 or exhausted.id!=LA_LISTS_NONE: return false
+	key[0]=256
+	let byte_error=la_break_interner_intern_try(edit a: mem.as_mut_slice(), data: key.as_slice().take(1))
+	if byte_error.status!=4 or mem[2]!=0xffffffff: return false
+	let missing=la_space_interner_release_edges(edit a: mem.as_mut_slice(), id: 99)
+	return missing.status==0 and not missing.exclusions.present and not missing.token.present

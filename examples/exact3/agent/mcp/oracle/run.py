@@ -1,78 +1,190 @@
+"""Rebuild the ports and exercise real Rust sessions and the CLI consumer."""
+import hashlib
+import json
+import os
 from pathlib import Path
-import json, os, platform, subprocess, sys
+import platform
+import subprocess
+import sys
+
+import vectors
+import mutate
 
 root = Path.cwd()
 work = Path(os.environ['TMPDIR']).resolve()
-rust = Path(os.environ['RUST_TREE']).resolve()
+rust = Path(os.environ.get('RUST_TREE', '.')).resolve()
+target = Path(os.environ['CARGO_TARGET_DIR']).resolve()
 laser = os.environ['LASER']
-e = dict(compiler='dc92ac9bdf9c69cb80b57c2959c232341494323a',
+os.environ['S'] = str(work)
+os.environ.pop('MCP_TRACE', None)
+mode = sys.argv[1] if len(sys.argv)>1 else 'all'
+e = dict(compiler='378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe',
          exact3='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
          host=platform.platform(), rungs={'1':[], '2':[], '3':[]})
-os.environ['S']=str(work)
-def save():
-    Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')
 
-def run(level,*cmd,cwd=work,mutation=False):
+def save():
+    if mode == 'all':
+        Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')
+
+def run(level,*cmd,cwd=work,mutation=None,stdin=None):
     cmd=list(map(str,cmd))
-    p=subprocess.run(cmd,cwd=cwd,text=True,capture_output=True)
+    p=subprocess.run(cmd,cwd=cwd,text=True,capture_output=True,input=stdin)
     log=p.stdout+p.stderr
-    short=' '.join(cmd).replace(laser,'laser').replace(str(root),'.').replace(str(work),'$WORK').replace(str(rust),'$RUST_TREE').replace(os.environ['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR')
+    short=' '.join(cmd).replace(laser,'laser').replace(str(root),'.').replace(str(work),'$WORK').replace(str(rust),'$RUST_TREE').replace(str(target),'$CARGO_TARGET_DIR')
     row=dict(command=short,exit=p.returncode)
-    if mutation: row['expected']='test failure'
-    row['counts']=[x.split(' in ')[0] for x in log.splitlines() if x.startswith(('3-arm','test result:','matched ','replayed '))]
+    if cwd==rust: row['cwd']='$RUST_TREE'
+    if cwd==work/'overlay': row['cwd']='$WORK/overlay'
+    if mutation: row['mutation']=mutation
+    row['counts']=[x.split(' in ')[0] for x in log.splitlines() if x.startswith(('3-arm','test result:','matched ','replayed ','capture '))]
     e['rungs'][str(level)].append(row)
     ok=p.returncode==0 if not mutation else p.returncode!=0 and 'FAIL test_' in log
-    if not ok: row['output']=log[-1600:]
-    print(short[:95],*row['counts'],flush=True)
+    if isinstance(mutation,list):
+        failures=[s.strip() for s in log.splitlines() if 'FAIL test_' in s]
+        expected=[f'FAIL test_mut_{n}: pilot=Ok(0) arm1=`test_mut_{n} 0 0` arm2=`test_mut_{n} 0 0`'
+                  for n in mutation]
+        ok=p.returncode!=0 and sorted(failures)==sorted(expected)
+        row['negative_tests']=len(failures)
+    if not ok:
+        row['output']=log[-1600:]
+        (work/'failed.log').write_text(log)
+    if mutation:
+        row['refused']=ok
+        row['failures']=[s.strip()[:95] for s in log.splitlines() if 'FAIL test_' in s]
+    print(short[:95],('batch' if isinstance(mutation,list) else mutation or ''),*row['counts'],flush=True)
     save()
-    if not ok: raise SystemExit(log[-3000:])
+    if not ok: raise SystemExit(log[-3000:] or f'Unexpected exit {p.returncode} for {mutation}')
     return p.stdout
 
 def join():
     sources=[Path(x+'.lsrk').read_text() for x in Path('order').read_text().split()]
-    # Do not export duplicate copies of the operation ABI when linked together.
+    # Leave the operation archive as the only exporter of the receipt ABI.
     return '\n'.join(line.replace('pub fn op_', 'fn op_') for src in sources
                      for line in src.splitlines() if not line.startswith('from '))+'\n'
 
+def operation():
+    vendor=root/'vendor/operation'
+    def source(files):
+        return '\n'.join((vendor/(x+'.lsrk')).read_text() for x in files.split())
+    (work/'table.lsrk').write_text(source('sha256 schema'))
+    run(1,laser,'build','table.lsrk','--lean','--release','--emit-abi','gen')
+    run(1,'clang','-O3','-ffp-contract=off','-Igen','gen/table.c',vendor/'table.c','-o','table')
+    constants=run(1,'./table','types.rs',stdin=(vendor/'operation.json').read_text())
+    (work/'constants.lsrk').write_text(constants)
+    base=''.join((root/'vendor/base/004'/(name+'.lsrk')).read_text() for name in ['text','codec'])
+    joined=constants+base.replace('pub fn base_', 'fn base_').replace('@export_abi\n','')+source('receipt sha256 wire form snapshot evaluate agent bridge')
+    (work/'operation.lsrk').write_text(joined.replace('base_', 'op_base_'))
+    run(1,laser,'build','operation.lsrk','--release','--lean','--emit-abi','integration','--static-lib','liboperation.a')
+
+def harvest():
+    artifacts=run(2,'cargo','build','--offline','--locked','-p','exact-agent-mcp','--message-format=json',cwd=rust)
+    run(2,'python3',root/'oracle/process.py','capture')
+    libs={}
+    deps=work/'deps'
+    deps.mkdir(exist_ok=True)
+    for row in map(json.loads,artifacts.splitlines()):
+        for f in row.get('filenames',[]):
+            if f.endswith('.rlib'): libs[row['target']['name']]=f
+            if f.endswith(('.rlib','.so','.dylib')):
+                link=deps/Path(f).name
+                if link.is_symlink(): link.unlink()
+                link.symlink_to(f)
+    def compile_rs(src,*args):
+        run(2,'rustc','--edition=2021',src,'-L','dependency='+str(deps),
+            '--extern','contract='+libs['contract'],'--extern','serde_json='+libs['serde_json'],
+            '--extern','exact_operation='+libs['exact_operation'],*args,cwd=rust)
+    compile_rs(root/'oracle/ref.rs','--extern','exact_agent_mcp='+libs['exact_agent_mcp'],'-o',work/'ref')
+    empty=work/'empty'
+    empty.mkdir(exist_ok=True)
+    raw=run(2,work/'ref',cwd=empty)
+    assert raw==Path('oracle/vectors.txt').read_text()
+    compile_rs(root/'oracle/errors.rs','--extern','exact_agent_mcp='+libs['exact_agent_mcp'],'-o',work/'errors')
+    errors=run(2,work/'errors',cwd=empty)
+    (work/'errors.jsonl').write_text(errors)
+    compile_rs(root/'oracle/harvest.rs','--crate-type=rlib','--extern','stock='+libs['exact_agent_mcp'],'-o',work/'libharvest.rlib')
+    os.environ['CARGO_MANIFEST_DIR']=str(rust/'agent/mcp')
+    binary='CARGO_BIN_EXE_exact-agent-mcp'
+    os.environ[binary]=str(target/'debug/exact-agent-mcp')
+    os.environ['MCP_REF']=str(work/'ref.jsonl')
+    (work/'ref.jsonl').write_text('')
+    files=sorted([*(rust/'agent/mcp/tests').glob('*.rs'),root/'oracle/extra.rs'],key=lambda x:x.name)
+    for f in files:
+        compile_rs(f,'--test','--extern','exact_agent_mcp='+str(work/'libharvest.rlib'),'-o',work/f.stem)
+        run(2,work/f.stem,'--test-threads=1',cwd=rust)
+    del os.environ[binary],os.environ['CARGO_MANIFEST_DIR']
+    return vectors.load(work/'ref.jsonl'),raw
+
+def replay(ref,raw):
+    packets=vectors.frozen(ref)
+    tests=list(vectors.tests(packets))
+    formats=0
+    rejected=0
+    for case in vectors.load(work/'errors.jsonl'):
+        if len(case)==1:
+            formats+=1
+            call=f'mcp_rendered(tag: {formats}, expected: {vectors.literal(case[0])})'
+        else:
+            rejected+=1
+            call=f'mcp_rejected(line: {vectors.literal(case[0])}, expected: {vectors.literal(case[1])})'
+        tests.append(f'\npub fn test_mcp_{len(tests)}() -> bool:\n\treturn {call}\n')
+    assert formats==12 and rejected==21
+    support=Path('oracle/replay.lsrk').read_text()
+    limits='\npub fn test_mcp_limits() -> bool:\n'
+    for line in raw.splitlines():
+        listing,n,expected=line.split()
+        limits+=f'\tif mcp_limit(listing: {listing}, n: {n})!={expected}: return false\n'
+    limits+='\treturn true\n'
+    e['vectors']=dict(limit_cases=len(raw.splitlines()),displays=formats,malformed=rejected,stock_calls=672,streams=2,stream_replies=9,
+                      supplemental=len(ref)-674,replayed=len(packets))
+    (work/'cases.lsrk').write_text(body+support+limits+''.join(tests))
+    run(2,laser,'test','cases.lsrk')
+    run(2,laser,'build','cases.lsrk','--release','--lean','--target=wasm32','-o','cases.wasm',
+        '--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576')
+    run(2,'node',root/'oracle/wasm.js')
+    e['mutations']=0
+    for line in Path('oracle/mutations').read_text().splitlines():
+        before,after=line.split('|')
+        code=Path('limits.lsrk').read_text()
+        assert before in code
+        (work/'mut.lsrk').write_text(code.replace(before,after,1)+limits)
+        run(2,laser,'test','mut.lsrk',mutation=before)
+        e['mutations']+=1
+    mutants,names=mutate.batch(body,support,tests)
+    (work/'mut.lsrk').write_text(mutants)
+    run(2,laser,'test','mut.lsrk',mutation=names)
+    e['mutations']+=len(names)
+    save()
+
+def integrate(ref):
+    run(3,'python3',root/'oracle/overlay.py')
+    overlay=work/'overlay'
+    trace=work/'actual.jsonl'
+    trace.write_text('')
+    os.environ['MCP_TRACE']=str(trace)
+    run(3,'cargo','test','--offline','--locked','--no-fail-fast','-p','exact-agent-mcp','--','--test-threads=1',cwd=overlay)
+    del os.environ['MCP_TRACE']
+    run(3,'python3',root/'oracle/process.py','matched')
+    records=vectors.load(trace)
+    packets=vectors.compare(ref,records)
+    assert packets==vectors.frozen(ref)
+    e['live']=dict(compared=len(packets),step_calls=sum(v[0]=='step' for v in records))
+    print('matched',len(packets),'live replies including state and audit tails on handle_line',flush=True)
+    run(3,'cargo','test','--offline','--locked','-p','exact-cli','--test','dev_preflight','--','--test-threads=1',cwd=overlay)
+    save()
+
 body=join()
+e['k_sha256']=hashlib.sha256(body.encode()).hexdigest()
 (work/'mcp.lsrk').write_text(body)
 v=json.loads(run(1,laser,'verify','mcp.lsrk','--lean','--json'))
-e['lean']=dict(approved=v['lean_approved_sites'],residual=v['lean_total_sites']-v['lean_approved_sites'],functions=v['verified_fns'])
+e['lean']=dict(approved=v['lean_approved_sites'],residual=v['lean_total_sites']-v['lean_approved_sites'],
+               functions=v['total_fns'],fully_verified=v['verified_fns'])
 run(1,laser,'build','mcp.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libmcp.a')
-if 'k' in sys.argv:
-    run(1,laser,'build','mcp.lsrk','--release','--lean','--target=wasm32','-o','mcp.wasm')
+if mode=='bench':
+    subprocess.run([sys.executable,'oracle/bench.py'],check=True)
     sys.exit()
-artifacts=run(2,'cargo','build','--offline','--locked','--lib','-p','exact-agent-mcp','--message-format=json',cwd=rust)
-libs={}
-for row in map(json.loads,artifacts.splitlines()):
-    for f in row.get('filenames',[]):
-        if f.endswith('.rlib'): libs[row['target']['name']]=f
-deps=work/'deps'
-deps.mkdir(exist_ok=True)
-for row in map(json.loads,artifacts.splitlines()):
-    for f in row.get('filenames',[]):
-        if f.endswith(('.rlib','.so','.dylib')):
-            link=deps/Path(f).name
-            if not link.is_symlink(): link.symlink_to(f)
-run(2,'rustc','--edition=2021',root/'oracle/ref.rs','-L','dependency='+str(deps),
-    '--extern','exact_agent_mcp='+libs['exact_agent_mcp'],'--extern','serde_json='+libs['serde_json'],'-o',work/'ref',cwd=rust)
-vectors=run(2,'./ref')
-Path('oracle/vectors.txt').write_text(vectors)
-test='\npub fn test_mcp_limits() -> bool:\n'
-for line in vectors.splitlines():
-    listing,n,expected=line.split()
-    test+=f'\tif mcp_limit(listing: {listing}, n: {n})!={expected}: return false\n'
-test+='\treturn true\n'
-e['vectors']=len(vectors.splitlines())
-(work/'cases.lsrk').write_text(body+test)
-run(2,laser,'test','cases.lsrk')
-run(2,laser,'build','cases.lsrk','--release','--lean','--target=wasm32','-o','cases.wasm')
-run(2,'node',root/'oracle/wasm.js')
-mutations=Path('oracle/mutations').read_text().splitlines()
-for line in mutations:
-    before,after=line.split('|')
-    assert before in body
-    (work/'mut.lsrk').write_text(body.replace(before,after,1)+test)
-    run(2,laser,'test','mut.lsrk',mutation=True)
-e['mutations']=len(mutations)
-save()
+run(1,laser,'build','mcp.lsrk','--release','--lean','--target=wasm32','-o','mcp.wasm')
+operation()
+if mode=='k':sys.exit()
+if mode!='all':raise SystemExit('expected k, bench, or no argument')
+ref,raw=harvest()
+replay(ref,raw)
+integrate(ref)

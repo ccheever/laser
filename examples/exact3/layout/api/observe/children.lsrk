@@ -1,0 +1,262 @@
+// Keys and bookmark payloads are parallel loans. One word per live key,
+// one extra word reserved before insertion. No sentinel is a valid index.
+const LA_OBS_NONE: u32=4294967295
+
+record LaBookmark:
+	fragment: u32
+	serial: u64
+	first: u32
+	end: u32
+	overlays: LaSpan
+
+record LaBookmarks:
+	keys: LaSpan
+	marks: LaSpan
+
+record LaCompletedChildren:
+	node: LaNodeKey
+	fragment: u32
+	serial: u64
+
+record LaChildAnswers:
+	serial: u64
+	caches: u32
+
+record LaSavedChildren:
+	node: LaNodeKey
+	space: u32
+	mark: LaBookmark
+	read: u32
+
+@export_abi
+pub fn la_bookmarks_get(keys: Slice[u64], node: u64) -> u32:
+	facets fuel
+	for i in 0..<keys.len:
+		if keys[i]==node: return i
+	return LA_OBS_NONE
+
+fn la_bookmarks_get_mut(keys: Slice[u64], node: u64) -> u32:
+	facets fuel
+	return la_bookmarks_get(keys:, node:)
+
+// Publish the returned index only after retiring the displaced overlays.
+@export_abi
+pub fn la_bookmarks_keep(edit keys: Slice[u64], count: u32, node: u64) -> u32:
+	facets fuel
+	if count>keys.len: return LA_OBS_NONE
+	let old=la_bookmarks_get_mut(keys: keys.take(count), node:)
+	if old!=LA_OBS_NONE: return old
+	if count==keys.len: return LA_OBS_NONE
+	keys[count]=node
+	return count
+
+// Move the matching payload out and the last one into its place.
+@export_abi
+pub fn la_bookmarks_remove(edit keys: Slice[u64], node: u64) -> u32:
+	facets fuel
+	let at=la_bookmarks_get(keys:, node:)
+	if at!=LA_OBS_NONE: keys[at]=keys[keys.len-1]
+	return at
+
+@export_abi
+pub fn la_bookmarks_is_empty(count: u32) -> bool:
+	return count==0
+
+// Retirement transfers the table without walking the sets. Each callback
+// consumes one marker or one overlay. A zero result ends the iterator.
+@export_abi
+pub fn la_bookmarks_clear(edit cursor: Slice[u32], counts: Slice[u32]) -> u32:
+	if cursor[1]>0:
+		cursor[1]=cursor[1]-1
+		return 2
+	if cursor[0]>=counts.len: return 0
+	cursor[1]=counts[cursor[0]]
+	cursor[0]=cursor[0]+1
+	return 1
+
+fn la_obs_lower(values: Slice[u32], needle: u32) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=values.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if values[mid]<needle: lo=mid+1
+		else: hi=mid
+	return lo
+
+// Sorted set insertion. Duplicate and growth refusal leave storage intact.
+@export_abi
+pub fn la_bookmarks_overlay(edit values: Slice[u32], count, child: u32) -> u32:
+	facets fuel
+	if count>values.len: return LA_OBS_NONE
+	let at=la_obs_lower(values: values.take(count), needle: child)
+	if at<count and values[at]==child: return count
+	if count==values.len: return LA_OBS_NONE
+	var i=count
+	while i>at:
+		values[i]=values[i-1]
+		i=i-1
+	values[at]=child
+	return count+1
+
+fn la_bookmark_new(fragment: u32, serial: u64) -> LaBookmark:
+	return LaBookmark(fragment:, serial:, first: LA_OBS_NONE, end: 0, overlays: LaSpan(start: 0, count: 0))
+
+@export_abi
+pub fn la_bookmark_changed(first, end, start, stop: u32) -> u64:
+	var lo=first
+	var hi=end
+	if start<lo: lo=start
+	if stop>hi: hi=stop
+	return (as_u64(lo)<<32)|as_u64(hi)
+
+fn la_bookmark_dirty_range(mark: LaBookmark) -> LaIndexPair:
+	return LaIndexPair(first: mark.first, second: mark.end)
+
+fn la_completed_children_keep(run: LaCompletedChildren) -> LaBookmark:
+	return la_bookmark_new(fragment: run.fragment, serial: run.serial)
+
+@export_abi
+pub fn la_active_frame_finished_children(serial: u64) -> bool:
+	return serial!=0
+
+@export_abi
+pub fn la_step_context_previous_child(row: Slice[u64], parent, serial, fragment_epoch, epoch: u64) -> u64:
+	if row.len<14 or row[0]==0 or row[1]!=parent or row[3]!=serial: return 0
+	if row[9]!=0 or row[8]!=0 or row[11]!=0 or fragment_epoch!=epoch: return 0
+	return row[13]
+
+fn la_obs_min(a, b: u32) -> u32:
+	if a<b: return a
+	return b
+
+// Cursor: first, end, prefix to clone, suffix, length, next index,
+// credit in this call and last chunk. A changed length drops the suffix.
+@export_abi
+pub fn la_saved_children_begin(edit c: Slice[u32], accepted, run: u64, fragment: u32, serial: u64, space, asked, first, end, len, old: u32) -> bool:
+	if c.len<8 or accepted!=(LA_OBS_SOME|as_u64(fragment)) or run!=serial or space!=asked or first==LA_OBS_NONE: return false
+	c[0]=la_obs_min(a: first, b: len)
+	c[1]=la_obs_min(a: end, b: len)
+	c[2]=old
+	c[3]=c[1]
+	if len!=old:
+		c[2]=la_obs_min(a: c[0], b: old)
+		c[3]=len
+	c[4]=len
+	c[5]=0
+	c[6]=256
+	c[7]=LA_OBS_NONE
+	return true
+
+// Result 0 transfers the list. 1 yields before reading the next overlay.
+// Otherwise the high word is 1 and the low word names a child to resolve.
+@export_abi
+pub fn la_saved_children_placements(edit c: Slice[u32], values: Slice[u32]) -> u64:
+	facets fuel
+	var at=la_obs_lower(values:, needle: c[5])
+	if at<values.len and values[at]>=c[0] and values[at]<c[3]:
+		at=la_obs_lower(values:, needle: c[3])
+	if at==values.len or values[at]>=c[4]: return 0
+	let i=values[at]
+	if c[6]==0:
+		c[5]=i
+		c[6]=256
+		c[7]=LA_OBS_NONE
+		return 1
+	let chunk=i/32
+	var cost: u32=1
+	if c[7]!=chunk: cost=5
+	c[7]=chunk
+	if cost>c[6]: c[6]=0
+	else: c[6]=c[6]-cost
+	c[5]=i+1
+	return LA_OBS_SOME|as_u64(i)
+
+// 1 in the high word means replace. 2 aborts and drops the draft.
+@export_abi
+pub fn la_saved_children_resolve(placed: bool, actual, expected, patched, parent, serial: u64, row: Slice[u64]) -> u64:
+	if not placed or actual!=expected: return 8589934592
+	if patched!=0: return patched
+	if row.len>=14 and row[0]!=0 and row[1]==parent and row[3]==serial: return row[13]
+	return 0
+
+// 0 waits, 1 consumes without recording, 2 invokes the solver, 3 enters.
+// While waiting neither the bookmark nor the isolated serial is consumed.
+@export_abi
+pub fn la_job_state_enter(recording, layout, marked, polled, waiting, resumed: bool, serial: u64, edit state: Slice[u64]) -> u32:
+	if not recording or not layout: return 1
+	if marked and not polled: return 2
+	if waiting: return 0
+	if marked and resumed: state[1]=serial
+	else:
+		state[0]=la_obs_next(state[0])
+		state[1]=state[0]
+	return 3
+
+@export_abi
+pub fn la_job_state_abandoned(current, waiting: bool) -> u32:
+	if not current: return 0
+	if waiting: return 2
+	return 1
+
+fn la_observed_node_covers_descendants(row: Slice[u64]) -> bool:
+	facets fuel
+	if row[8]!=0: return false
+	let n=as_u32(row[10])
+	if n<=1: return true
+	for i in 0..<n:
+		let p=la_obs_at(i)
+		if row[p+1]==0 and (LA_OBS_SOME|row[p+9])!=row[13]: return false
+	return true
+
+// The caller resolves each node anew after a checkpoint. 0 refuses,
+// 1 accepts the root, 2 requests another level, 3 first charges one unit.
+@export_abi
+pub fn la_layout_job_asked_by_accepted_layout(row: Slice[u64], isolating, root, live: bool, epoch, above_run, above_id, above_epoch: u64) -> u32:
+	facets fuel
+	if row.len<74: return 0
+	if row[0]==0:
+		if root: return 1
+		return 0
+	if isolating and not la_observed_node_covers_descendants(row): return 0
+	if not live or above_run!=row[3]: return 0
+	if epoch!=row[2] and (row[3]==0 or above_id==0 or above_epoch!=epoch): return 0
+	return 2
+
+@export_abi
+pub fn la_layout_job_isolates(edit walked: Slice[u32], decision: u32) -> u32:
+	if decision!=2: return decision
+	walked[0]=walked[0]+1
+	if walked[0]!=64: return 2
+	walked[0]=0
+	return 3
+
+@export_abi
+pub fn la_layout_job_forget_parent_run(edit row: Slice[u64]) -> bool:
+	if row.len<14: return false
+	row[0]=0
+	row[1]=0
+	row[3]=0
+	return true
+
+// Every existing parent is touched with undo and marked dirty. Bit 1
+// additionally repeats the operation one level higher.
+@export_abi
+pub fn la_layout_job_changed_leaf_membership(parent: bool, available: u64, added: bool) -> u32:
+	if not parent: return 0
+	if available==la_obs_flag(added): return 3
+	return 1
+
+@export_abi
+pub fn la_layout_job_child_changed(empty, live, parent, marked: bool) -> bool:
+	return not empty and live and parent and marked
+
+@export_abi
+pub fn la_obs_initial_range(index, generation, fragment: u32, serial: u64) -> u64:
+	let node=LaNodeKey(index:, generation:)
+	let mark=la_completed_children_keep(LaCompletedChildren(node:, fragment:, serial:))
+	let pair=la_bookmark_dirty_range(mark)
+	return (as_u64(pair.first)<<32)|as_u64(pair.second)
+
+fn la_obs_resume_result(saved: LaSavedChildren, tree, arena: u32, children: LaChildList, c: Slice[u32]) -> LaChildResume:
+	return LaChildResume(tree:, arena:, node: saved.node, children:, first: c[0], end: c[1])

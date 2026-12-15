@@ -1,0 +1,17 @@
+// A host may reuse the packet of a synchronous call. The typed entry
+// accepts only the first seven words and the final diagnostic switch.
+@export_abi
+pub fn test_buffer_stale_flags() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[DoorRow]=arena_new(0)
+	let result=door_put(edit r: rows,v: door_row(t: 0,a: 0,b: 0))
+	let session=door_put(edit r: rows,v: door_row(t: 80,a: 1,b: 1))
+	let pkg=door_put(edit r: rows,v: door_row(t: 81,a: 1,b: 0))
+	var op=door_row(t: 82,a: 1,b: 2)
+	op.d=1
+	let added=door_put(edit r: rows,v: op)
+	var x: FixedArray[u64,12]=fixed_new()
+	x[0]=1
+	x[1]=2
+	x[7]=1
+	return door_step(edit r: rows,op: 119,x: x.as_slice())==14

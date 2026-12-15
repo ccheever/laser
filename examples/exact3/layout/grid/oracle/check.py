@@ -27,8 +27,12 @@ def harness(bench=False):
         crates.append("exact-layout-block")
     packages=[arg for crate in crates for arg in ("-p",crate)]
     evidence["rustc"]=run("rustc","--version",cwd=rust).strip()
-    if os.environ.get("K_PIN"):
-        evidence["compiler"]=run("printenv","K_PIN").strip()
+    pin="GRID_COMPILER_COMMIT" if os.environ.get("GRID_COMPILER_COMMIT") else "K_PIN"
+    if os.environ.get(pin):
+        evidence["compiler"]=run("printenv",pin).strip()
+        assert re.fullmatch("[a-f0-9]{40}",evidence["compiler"])
+    if os.environ.get("EXACT3_PIN"):
+        evidence["rust"]=run("printenv","EXACT3_PIN").strip()
     raw = run("cargo", "build", "--offline", "--locked", "--release", *packages,
               "--message-format=json", cwd=rust)
     deps = {}
@@ -67,7 +71,7 @@ def differentials(rows, suite):
     src = work/"replay.lsrk"
     src.write_text(source()+Path("oracle/private.lsrk").read_text()+"\n".join(suite))
     result = json.loads(run(laser, "test", src, "--json"))
-    assert result["ok"] and result["passed"] == len(suite)+2
+    assert result["ok"] and result["passed"] == len(suite)+Path("oracle/private.lsrk").read_text().count("pub fn test_gd_")
     print(result, flush=True)
     return dict(vectors=sum(not row.startswith("case\t") for row in rows),
                 fixtures=7, tests=result["passed"], arms=result["arms"],
@@ -141,15 +145,10 @@ def targets(rows):
     assert proof["lean_certify_ok"]
     blocked=run(laser,"build",src,"--target=wasm32","--lean","--release","-o",work/"table.wasm",reject=True)
     assert "LaserArena" in blocked
-    # The old pin ignored this budget in native code. New builds must refuse it.
-    old=evidence["compiler"] and evidence["compiler"].startswith("dc92ac9b")
-    result=run(laser,"test","oracle/arena-limit.lsrk",reject=bool(old))
-    if old:
-        assert "pilot=Ok(1)" in result and "test_gd_refusal 0 0" in result
-    else:
-        assert "test_gd_refusal" in result or "1 passed" in result,result
+    arena=json.loads(run(laser,"test","oracle/arena-limit.lsrk","--json"))
+    assert arena["ok"] and arena["passed"]==1
     return dict(wasm_identifiers=count,wasm_table_error=blocked.splitlines()[:2],
-                arena_limit_error=result.splitlines()[0].strip() if old else None)
+                arena_limit_passed=arena["passed"],arena_limit_arms=arena["arms"])
 
 def integration(abi):
     from integration import overlay
@@ -162,6 +161,10 @@ def integration(abi):
     if (abi/'place.rs').exists():
         assert 'gd_repeat_plan_step' in (abi/'place.rs').read_text()
         info["bypassed"].append("layout/grid/src/repeat.rs")
+        info.setdefault("partial",{})["layout/grid/src/placement.rs"]=["extent_after","placement","positioned_lines","Occupancy","Candidate.advance","Placement.probe","Placement.mark"]
+    for group in ('tracks','sizing'):
+        if (abi/(group+'.rs')).exists():
+            info['bypassed'].append('layout/grid/src/'+group+'.rs')
     for crate in ["exact-layout-grid","exact-layout-block"]:
         extra=["--","--include-ignored"] if crate=="exact-layout-grid" else []
         # Keep generated crate fingerprints specific to this adapter assembly.
@@ -174,23 +177,51 @@ def integration(abi):
             assert "named_grid_lines::editing_a_named_placement_matches_fresh_and_numeric_placement ... ok" in log
         else:
             assert not ignored and "repeated_lines::repeated_names_follow_the_count_before_collapse ... ok" in log
+            assert log.count("test repeated_lines::")==2
+            assert log.count("test fractional_tracks::")==2
         info[crate]=dict(passed=passed,failed=failed,ignored=ignored)
         print(crate,info[crate],flush=True)
     return info
 
+def provider_checks():
+    counts = {}
+    for group in ('tracks', 'sizing'):
+        counts[group] = {}
+        for mode in ('replay', 'owner'):
+            raw = run('python3', 'oracle/provider_check.py', group, mode)
+            result = raw.splitlines()[-1]
+            name, kind, count = result.split()
+            assert (name, kind) == (group, mode) and int(count) > 0
+            counts[group][mode] = int(count)
+            print(result, flush=True)
+    return counts
+
 def main():
-    if sys.argv[1:] not in ([],["bench"],["build"],["stress"]):
-        raise SystemExit("Usage: ./check.sh [build|bench|stress]")
+    if sys.argv[1:] == ["providers"]:
+        provider_checks()
+        return
+    if sys.argv[1:] not in ([],["bench"],["joined-bench"],["build"],["stress"]):
+        raise SystemExit("Usage: ./check.sh [build|bench|joined-bench|stress|providers]")
     abi=build()
     if sys.argv[1:] in ([],["build"]):
         import groups
         landed=groups.inventory(rust if not sys.argv[1:] else None)
         evidence["schema"]=groups.imports(run,laser,work)
         evidence["joined"]=groups.joined(run,laser,work,landed,source())
+        evidence["providers"]=groups.provider_libraries(run,laser,work,abi)
     if sys.argv[1:]==["build"]:
         print(abi)
         return
     flags=harness(sys.argv[1:]==["bench"])
+    if sys.argv[1:]==["joined-bench"]:
+        import groups
+        from bench import joined_benchmark
+        os.environ["GRID_STAGE"]=str(abi)
+        groups.provider_libraries(run,laser,work,abi)
+        for group in ("geometry","place"):
+            run("bash",group+"/check.sh","build")
+        joined_benchmark(run,root,rust,abi,work)
+        return
     if sys.argv[1:]==["bench"]:
         from bench import benchmark
         benchmark(run,flags,root,rust,abi,work)
@@ -199,8 +230,10 @@ def main():
         print(native_checks(abi,flags))
         return
     os.environ["GRID_STAGE"]=str(abi)
-    evidence["groups"]=groups.checks(landed,work)
+    evidence["group_evidence"]={}
+    evidence["groups"]=groups.checks(landed,work,evidence["group_evidence"])
     assert (abi/"geo.rs").exists() and (abi/"place.rs").exists()
+    evidence["provider_checks"]=provider_checks()
     rows,suite=harvest(flags)
     evidence["targets"]=targets(rows)
     evidence["native"]=native_checks(abi,flags)

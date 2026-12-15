@@ -330,3 +330,76 @@ sweep was terminated with status 143 after the pin mismatch. A
 scratch launcher then passed its cycle number through to check.sh
 and got 'usage: ./check.sh [bench]' and exit 2. Clear the launcher's
 positional arguments before running the full checks.
+
+[observed] The 378c10b8 rerun of oracle/imports.py still accepted
+100/123 records with 100/100 tests. Repeated all seven refusal probes
+under Friction. Nested fields, bool, sums, cross-module record arguments
+and results and the two explicit targets still require the join.
+The nonliteral eq_at miscompile is fixed on this pin. The byte loop
+remains useful because its contract returns false on a short window.
+
+[observed] Sampled mutation audit at 378c10b8. The initial cst_build
+sample accepted replacing events[j+2]>43 with false. The grammar table
+accepted replacing the disjunction in the word window guard with a
+conjunction. Cook accepted ignoring a lower matching opener, and the
+parser accepted setting first_refused for a component even when a
+prior component survived. Added tests for malformed ranges, exact and
+short windows, crossing delimiters and first vs later refusals.
+Reapplied those four changes in fresh copies. They failed
+test_cs_cst_crossing_reject_invalid, test_cs_word_window_bounds,
+test_cs_mismatched_closer_stack and test_cs_cursor_hidden respectively.
+The changed word window also traps on an out-of-range subtraction.
+The corresponding unchanged modules passed 56 lex and 24 cursor checks.
+
+[observed] Added 145 messages and 10 duplicate-name checks from
+unchanged parser methods in the scratch exposure. All 26 focused
+cursor checks passed across three builds, including status, error ID,
+message bytes, position and a short output loan. The parser now renders
+units via the lexical table and base_display. The duplicate-attribute
+search compares UTF-8 by range and reports the first repeated row.
+The dotted-name audit found one equivalent mutation. Reading the
+required EOF at the end of the token prefix fails the identifier
+test before consuming anything. See mutation-survivors.tsv.
+
+[observed] The fourth merge at ff3c572c6 built for native64 and
+wasm32 without Rust. The focused lexer replay passed 57/57 on three
+builds, including control characters immediately outside the whitespace
+range and a refused string write retried into a larger loan at a
+nonzero offset. The short loan may retain unpublished bytes.
+
+[observed] With 21 sources the development verifier certified 1,051
+of 1,957 sites, retaining 906 checks. The 38 cursor tests passed on
+three builds. The 140 additional declaration cases compare recovering
+and fail-fast modes on the same 70 inputs. Public parse_source_partial_raw
+independently checks kept roots and diagnostics in recovering mode.
+A scratch projection observes parser position, hidden names, timelines
+and completed events on either exit. Cases include 19, 20 and 21
+refusals, failures that consumed no input, nested slashdash prefixes
+and a disabled duplicate of a live timeline. The production request
+selects the next child without K recursion. The test driver supplies
+only the timeline and ungrouped import productions. The complete
+AST producer and deferred method resolution are still outstanding.
+
+[observed] The focused lex check passed 61/61. The sampled mutation
+audit now includes every file in lex/sources.txt. The generated
+debug_ranges table has no candidate operators. Its Rust generator
+and the committed bytes are compared by the full check. Two changes
+to literals that the earlier sample accepted failed the new string
+test. Of nine further survivors, eight failed dedicated tests for
+empty attribute prefixes, nested template exhaustion, invalid type
+roots or UTF-8 and query dispatch. One comparison at the vendor
+prefix boundary is equivalent, as recorded in mutation-survivors.tsv.
+Results are from seed 1 with at most five candidates per file. This
+sample does not establish exhaustive mutation coverage.
+
+[observed] Cursor integration from the fourth merge's snapshot
+(20 sources before declaration requests) passed 26 focused checks.
+All 55 seeded mutations failed their intended checks. Wasm matched
+117 trees and 378 nodes. All 167 original syntax cases and a dependent
+validation case passed over the runtime K lexer and CST builder.
+The module hash and toolchain are in cursor/evidence.json. Subsequent
+declaration and argument work has separate development results.
+The first compilation of the scratch argument projection failed with
+“error: missing documentation for a function” at arg_position and
+after_else_capture. Documented both projections. The rerun captured
+58 argument lists and nine else continuations.

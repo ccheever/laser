@@ -97,3 +97,13 @@ record GDReport:
 	fields: u32
 	work: u64
 	code: u32
+
+record GDOrder:
+	width: u32
+	start: u32
+	a: u32
+	b: u32
+	at: u32
+	left: u32
+	right: u32
+	request: u32

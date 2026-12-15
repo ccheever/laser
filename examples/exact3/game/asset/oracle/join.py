@@ -20,4 +20,4 @@ for file in Path('modules').read_text().split():
 joined='\n'.join(parts)
 from audit import audit
 audit(joined)
-print(joined)
+if __name__=="__main__": print(joined)
