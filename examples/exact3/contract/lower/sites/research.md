@@ -159,3 +159,14 @@ dependent passed 176 ordinary tests but rustdoc failed with
 Cargo invocation had begun rebuilding the same target from a different
 source copy. The final gate runs the reference and the two adapter
 suites in sequence. The supplemental CLI check uses a separate target.
+
+## Repeat measurement
+
+A [second set of nine rounds](oracle/final.csv) on 2f0700f0 gave
+6,466,677 ns median for Rust, 1,366,892 ns for K and 4,633,796 ns for
+the Rust control. The shared process peaked at 2,304 KiB. Median paired
+K minus Rust time was −5,265,614 ns, with inclusive quartiles of
+−7,373,117 and −4,199,024 ns. A single round was 1,935,897 ns slower
+in K. The Rust control alone varied from 6,847,287 ns faster to
+2,864,831 ns slower than its pair. The workload and byte counts stayed
+fixed. Neither sample separates compiler effects from shared load.

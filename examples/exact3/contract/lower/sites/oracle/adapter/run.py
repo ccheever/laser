@@ -41,7 +41,17 @@ def integrate(work,run):
             assert '3 passed; 0 failed; 0 ignored' in limits
             results['operand_limits']=dict(command='operand_limits --ignored --test-threads=1',
                                             passed=3,failed=0,ignored=0)
+    results['origin_model']=model_sessions(work,run)
     return results
+
+def model_sessions(work,run):
+    log=(work/'exact-engine-origin.log').read_text()
+    path=re.search(r'Running tests/origin_model.rs \((.*)\)',log).group(1)
+    os.environ['ORIGIN_MODEL_SEED']='1243'
+    result=run('model_sessions',path,'--ignored','--test-threads=1',cwd=work/'origin/engine/origin')
+    assert '2 passed; 0 failed; 0 ignored' in result
+    return dict(command='ORIGIN_MODEL_SEED=1243 origin_model --ignored --test-threads=1',
+                passed=2,failed=0,ignored=0)
 
 def install(lower):
     sites = lower/'sites.rs'

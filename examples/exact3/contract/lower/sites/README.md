@@ -91,6 +91,6 @@ No generated binding or Rust fixture is needed to build the K library.
 
 The four production sources contain 589 lines. Scaffolding counts from
 `wc -l` are 1,500 lines of oracle code outside adapter, including
-352 K replay lines, and 1,056 lines in adapter, including its Python
+352 K replay lines, and 1,066 lines in adapter, including its Python
 installer and wrapper. These exclude vectors, reports, the shell entry
 point and compiler-generated bindings. None count toward the port.
