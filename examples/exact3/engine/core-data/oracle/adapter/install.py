@@ -66,6 +66,16 @@ def install(src):
         k::cd_stand_in_fits(&types,&fields,ty.0).unwrap()''')
     body("lib.rs","same_type",'''let (types,fields,_)=cd_tables(plan);
         k::cd_same_type(&types,&fields,a.0,b.0).unwrap()''')
+    body("members.rs","param", """let i=crate::k::cd_parameter(index.into(),self.1.len().try_into().unwrap()).unwrap();
+        self.1.get(i as usize).cloned().ok_or(Trap::BadParam{pc,index})""")
+    replace("lib.rs","match args.iter().position(|arg| !finite(arg)) {","""let mut pool=vec![];
+        let mut bounds=vec![];
+        for arg in args{
+            pool.extend(arg.to_bytes());
+            bounds.push(pool.len().try_into().unwrap());
+        }
+        let invalid=k::cd_first_invalid(&bounds,&pool).unwrap();
+        match (invalid!=u32::MAX).then_some(invalid as usize) {""")
     body("lib.rs","finite","k::cd_finite(&value.to_bytes()).unwrap()")
     p=src/"host_facts.rs"
     s=p.read_text()

@@ -1,0 +1,47 @@
+pub fn test_cd_effect_order() -> bool:
+	var args: Arena[u64]=arena_new(0)
+	var r=cd_begin_eval(gate: true, mounted: true, paged: false, argc: 2)
+	if cd_complete_eval(edit run: r, edit args:, stage: 4, index: 0, tag: 0, error: 0, value: 7, finite: true): return false
+	if not cd_complete_eval(edit run: r, edit args:, stage: 1, index: 0, tag: 1, error: 0, value: 0, finite: true): return false
+	if r.stage!=2 or not cd_complete_eval(edit run: r, edit args:, stage: 2, index: 0, tag: 1, error: 0, value: 0, finite: true): return false
+	if r.stage!=6 or r.question!=5 or args.len!=0: return false
+	r=cd_begin_eval(gate: false, mounted: false, paged: false, argc: 2)
+	for i in 0..<2:
+		if not cd_complete_eval(edit run: r, edit args:, stage: 4, index: i, tag: 0, error: 0, value: as_u64(i), finite: false): return false
+	if r.stage!=7 or r.bad!=0 or r.error!=4 or args.len!=2: return false
+	var bounds: FixedArray[u32, 2]=fixed_new()
+	bounds[0]=2
+	bounds[1]=11
+	return cd_first_invalid(bounds: bounds.as_slice(), pool: b"\x01\x01\x00\x00\x00\x00\x00\x00\x00\xf0\x7f")==1
+
+pub fn test_cd_page_effects() -> bool:
+	var args: Arena[u64]=arena_new(0)
+	var state=cd_pages(3)
+	var r=cd_begin_eval(gate: true, mounted: false, paged: true, argc: 1)
+	if not cd_complete_eval(edit run: r, edit args:, stage: 1, index: 0, tag: 1, error: 0, value: 1, finite: true): return false
+	if not cd_complete_eval(edit run: r, edit args:, stage: 3, index: 0, tag: 6, error: 0, value: 41, finite: true): return false
+	if cd_page_resume(edit run: r, edit state:, prior: 0, demand: 0)!=1: return false
+	if not cd_complete_eval(edit run: r, edit args:, stage: 4, index: 0, tag: 4, error: 0, value: state.token, finite: true): return false
+	if not cd_finish_eval(edit run: r, unmounted: false, closed: false, force: true, sample: false, asked: false, same: false, baked: false, http: true): return false
+	if not cd_complete_eval(edit run: r, edit args:, stage: 5, index: 1, tag: 0, error: 0, value: 9, finite: true): return false
+	if r.question!=7 or cd_page_complete_request(edit state:, generation: 0, index: 0, failure: 9): return false
+	if not cd_page_complete_request(edit state:, generation: 1, index: 0, failure: 9): return false
+	return not state.pending and state.head_error==9
+
+pub fn test_cd_scope() -> bool:
+	var args: Arena[u64]=arena_new(0)
+	if not args.push(55): return false
+	var request: FixedArray[u64, 3]=fixed_new()
+	if not cd_scope_request(args:, site: 7, kind: 0, index: 0, edit request: request.as_mut_slice()): return false
+	if request[2]!=55: return false
+	if cd_scope_request(args:, site: 11, kind: 0, index: 1, edit request: request.as_mut_slice()): return false
+	if request[0]!=11 or request[2]!=1: return false
+	for i in 1..<11:
+		if not cd_scope_request(args:, site: 4, kind: i, index: 19, edit request: request.as_mut_slice()): return false
+		if request[0]!=4 or request[1]!=as_u64(i) or request[2]!=19: return false
+	return true
+
+pub fn test_cd_parameter_bounds() -> bool:
+	if cd_parameter(index: 0, count: 0)!=CD_NONE: return false
+	if cd_parameter(index: 2, count: 2)!=CD_NONE: return false
+	return cd_parameter(index: 1, count: 2)==1
