@@ -68,14 +68,14 @@ stock and adapted exact-governs runs. It preserves a failing integration
 exit status. See `evidence.json` for the host, compiler, replay and suite
 results. No integration credit is claimed for this crate.
 
-## Observed rerun at compiler 2f0700f0
+## Observed rerun at compiler 9d7587d8
 
 A clean macOS arm64 archive regenerated 151 vectors. All 169 tests passed
 on optimized native, ASan/UBSan, Pilot and Wasm. Lean verified both
-targets with 799 of 1,480 sites approved. All 20 named faults failed
+targets with 797 of 1,480 sites approved. All 20 named faults failed
 compiled tests and all nine generated million-case comparisons matched.
 
-The per-file search in `oracle/review-faults.tsv` seeded 303 faults
+The per-file search at 2f0700f0 in `oracle/review-faults.tsv` seeded 303 faults
 across the nine authored implementation files. The unchanged declaration
 file offered zero candidates. There were 288 initial refusals, one
 non-advancing scan timeout and 14 survivors. Six survivors now fail on
@@ -87,3 +87,10 @@ file. Vendored snapshots and the replay harness are outside this count.
 The stock and adapted tests both passed 45 of 48. The failures were
 `a_check_that_names_nothing_is_refused`, `every_tracked_path_is_governed`
 and `every_header_parses`. The check exited 1 with the archive unchanged.
+
+Update 4 left two additional checked multiplications in
+`vendor/base/number.lsrk` at lines 94 and 95. They convert limb counts
+to bit counts. Lean no longer establishes the upper bounds on n and m
+at this point in `base_exact`. The 120-word backing arrays and runtime
+checks remain. Both targets showed the same change. The 169-test
+replay had zero Pilot fuel exhaustions.
