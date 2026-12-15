@@ -198,3 +198,10 @@ each implementation file. oracle/initial237.tsv preserves superseded
 samples, including the faults that led to new checks. A refusal in a
 kmutate sample can include a compile error. Each directed mutation in
 oracle/mutations.tsv must produce a positive failed-test count.
+
+## Compiler update 4
+
+On the same joined source, 9d7587d8 retains two more runtime arithmetic
+checks than 2f0700f0. Both are in base_exact at the two significant bit
+counts. I compared the residuals by function, span and kind. The shared
+number converter remains identical to snapshot 006.

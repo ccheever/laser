@@ -57,7 +57,7 @@ oracle/vectors.lsrk and checked against fresh answers before each run.
 Both integrated suites passed, with 14 and 36 cases. See evidence.json
 for verification, replay commands and mutation failures. Each of the
 46 directed mutations failed at least one test. Wasm ran all 180 tests.
-Lean approved 1,052 sites and retained 582 runtime checks.
+Lean approved 1,050 sites and retained 584 runtime checks.
 
 The observer compares journal length, first secure index, applied and
 presented watermarks after successful actions. It supplies outcome facts,
@@ -173,3 +173,10 @@ each implementation file. oracle/initial237.tsv preserves superseded
 samples, including the faults that led to new checks. A refusal in a
 kmutate sample can include a compile error. Each directed mutation in
 oracle/mutations.tsv must produce a positive failed-test count.
+
+## Compiler update 4
+
+On the same joined source, 9d7587d8 retains two more runtime arithmetic
+checks than 2f0700f0. Both are in base_exact at the two significant bit
+counts. I compared the residuals by function, span and kind. The shared
+number converter remains identical to snapshot 006.
