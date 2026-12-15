@@ -50,9 +50,13 @@ no libm equivalent and uses Rust std as reference.
 | acos | libm::acos → base_acos | libm::acosf → base_acosf | x |
 | atan | libm::atan → base_atan | libm::atanf → base_atanf | x |
 | atan2 | libm::atan2 → base_atan2 | libm::atan2f → base_atan2f | y, x |
+| min | libm::fmin → base_fmin | libm::fminf → base_fminf | x, y |
+| max | libm::fmax → base_fmax | libm::fmaxf → base_fmaxf | x, y |
 | rem_euclid | std::f64::rem_euclid → base_rem_euclid | std::f32::rem_euclid → base_rem_euclidf | x, y |
 | fract | std::f64::fract → base_fract | std::f32::fract → base_fractf | x |
 | signum | std::f64::signum → base_signum | std::f32::signum → base_signumf | x |
 | powi | std::f64::powi → base_powi | std::f32::powi → base_powif | x, n |
 | to_degrees | std::f64::to_degrees → base_to_degrees | std::f32::to_degrees → base_to_degreesf | x |
 | to_radians | std::f64::to_radians → base_to_radians | std::f32::to_radians → base_to_radiansf | x |
+| next_up | std::f64::next_up → base_next_up | std::f32::next_up → base_next_upf | x |
+| next_down | std::f64::next_down → base_next_down | std::f32::next_down → base_next_downf | x |
