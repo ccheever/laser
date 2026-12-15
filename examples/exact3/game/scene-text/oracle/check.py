@@ -100,6 +100,9 @@ if mode!='replay':
     env['ST_SHAPE']=str(out/'shape.rs')
     (out/'shape.rs').write_text("impl View<'_>{"+desc[desc.index('    pub fn node('):desc.index('    pub fn hz(')]+"} impl Calc<'_>{"+bake[bake.index('    fn shape_size('):bake.index('    fn record_id(')]+"}")
     private+='use exact_game_core::authoring::{Node,Description};\n'+desc[desc.index("fn well_formed"):desc.index("impl Desc {")]
+    with (out/'shape.rs').open('a') as f:
+        f.write("impl View<'_>{"+desc[desc.index('    pub fn type_name('):desc.index('    /// Fields as')]+desc[desc.index('    pub fn fills('):desc.index('\n}\n\n/// Under the seed')]+"}\n")
+        f.write("struct KView<'a>(&'a View<'a>); impl KView<'_>{fn node(&self,i:u32)->&Node{self.0.node(i)}"+Path('oracle/adapter/type.rs').read_text()+Path('oracle/adapter/fit.rs').read_text()+"}\n")
     render=(src/'describe.rs').read_text()
     private+='fn render_string(input:&str)->String{'+render[render.index('            let mut s = String::from'):render.index('        Node::Option(item)')].replace('r.str()?','input')
     dev=(src/'development.rs').read_text()
@@ -153,7 +156,7 @@ if mode!='replay':
     assert grammar>=1000000
     genlex=int(run('./probe','genlex'))
     assert genlex>=1000000
-    for name in ['projection','panel','reasons','exact','cycles','shapes','edits','grammar','transport','near','numbers']:
+    for name in ['types','projection','panel','reasons','exact','cycles','shapes','edits','grammar','transport','near','numbers']:
         data=run('./probe',name)
         file=Path('oracle',name+'.hex')
         if mode=='record': file.write_text(data)
@@ -174,7 +177,7 @@ tests+='\npub fn test_paths() -> u32:\n\tfacets no_gc, fuel\n\treturn st_paths('
 lexical=Path('oracle/lex.hex').read_text().splitlines()
 tests+='\npub fn test_lex() -> u32:\n\tfacets no_gc, fuel\n\treturn st_lex_vectors('+literal(bytes.fromhex(''.join(lexical)))+')\n'
 counts={}
-for name,fn in [('projection','st_projection_vectors'),('panel','st_panel_vectors'),('reasons','st_reasons'),('exact','st_exact'),('cycles','st_graphs'),('shapes','st_shapes'),('edits','st_edits'),('grammar','st_grammar_vectors'),('transport','st_transport'),('near','st_near_vectors'),('numbers','st_numbers')]:
+for name,fn in [('types','st_types'),('projection','st_projection_vectors'),('panel','st_panel_vectors'),('reasons','st_reasons'),('exact','st_exact'),('cycles','st_graphs'),('shapes','st_shapes'),('edits','st_edits'),('grammar','st_grammar_vectors'),('transport','st_transport'),('near','st_near_vectors'),('numbers','st_numbers')]:
     answers=Path('oracle',name+'.hex').read_text()
     counts[name]=len(answers.splitlines())
     tests+=f'\npub fn test_{name}() -> u32:\n\tfacets no_gc, fuel\n\treturn {fn}('+literal(bytes.fromhex(answers))+')\n'
@@ -196,6 +199,8 @@ mutants=[
     ('shapes', 'if paths[i]>ST_TYPE_PATH', 'if paths[i]>=ST_TYPE_PATH'),
     ('shapes', 'if tag==5: d+=1', 'if tag==6: d+=1'),
     ('shapes', 'v: tag)\n\tif base_hex', 'v: 0)\n\tif base_hex'),
+    ('types','a==0 or a>b','a==0 or a>=b'),
+    ('types','if k==1: return st_emit','if k==9: return st_emit'),
     ('projection','if role==3:', 'if role==4:'),
     ('projection','a.len==b.len and a.eq_at(0,b)','a.len==b.len'),
     ('panel','tool and tags[i]!=6','tool and tags[i]==6'),
@@ -232,7 +237,7 @@ mutants=[
     ('paths', 'return as_i64(written)\n\t\tdst', 'return -1\n\t\tdst'),
 ]
 for family,before,after in mutants:
-    tests=re.sub(r'(?m)^pub fn test_(projection|panel|reasons|paths|lex|exact|shapes|cycles|edits|grammar|transport|near|numbers)\(\) -> u32:\n\t[^\n]+\n\t[^\n]+\n',lambda m:m[0] if m[1]==family else '',all_tests)
+    tests=re.sub(r'(?m)^pub fn test_(types|projection|panel|reasons|paths|lex|exact|shapes|cycles|edits|grammar|transport|near|numbers)\(\) -> u32:\n\t[^\n]+\n\t[^\n]+\n',lambda m:m[0] if m[1]==family else '',all_tests)
     assert source.count(before)==1,before
     print("mutate",repr(before),flush=True)
     mutations[before]=dict(family=family,change=after,failures=test(source.replace(before,after),True))

@@ -1,4 +1,4 @@
-use crate::{k, random, reference};
+use crate::{k, k as st_k, random, reference};
 use exact_game_core::authoring::{Description, Form, Member, Node};
 #[path = "../vendor/game/core/content/oracle/adapter/pack.rs"]
 mod pack;
@@ -116,6 +116,18 @@ pub fn run(save: bool) {
             let mut work = [0];
             let mut memo = vec![0; d.nodes.len()];
             for root in (0..d.nodes.len()).rev() {
+                let other = (root + 1) % d.nodes.len();
+                let v = &source.desc;
+                assert_eq!(
+                    v.type_name(root as u32),
+                    KView(v).type_name(root as u32),
+                    "{d:?}"
+                );
+                assert_eq!(
+                    v.fills(root as u32, other as u32),
+                    KView(v).fills(root as u32, other as u32),
+                    "{d:?}"
+                );
                 let expected = source.shape_size(root as u32).unwrap();
                 assert_eq!(
                     k::st_shape_size(
@@ -202,6 +214,57 @@ pub fn run(save: bool) {
                 _ => crate::command_result(text, 0x1032aaff, raw.to_vec()),
             };
             field(&mut data, answer.as_bytes());
+            send(data);
+        }
+    }
+}
+
+pub fn types() {
+    let mut d = Description {
+        format: 2,
+        hz: 60,
+        chance: 0,
+        lists: vec![],
+        columns: vec![],
+        tools: vec![],
+        nodes: vec![],
+        assets: vec![],
+    };
+    d.nodes.push(Node::Record(
+        0,
+        vec!["X".into(), "path::X".into()],
+        Form::Named,
+        vec![],
+    ));
+    for tag in 0..=6 {
+        for n in [0, 1, 2, 10, 11, 256, u32::MAX as u64, u32::MAX as u64 + 1] {
+            if tag == 0 && n > 10 || tag == 3 && n > u32::MAX as u64 {
+                continue;
+            }
+            let cap = (n != 0).then(|| (n - 1) as u32);
+            let node = match tag {
+                0 => Node::Leaf(n as u8),
+                1 => Node::Str(cap),
+                2 => Node::Seq { item: 0, cap },
+                3 => Node::Array {
+                    item: 0,
+                    n: n as u32,
+                },
+                4 => Node::Option(0),
+                5 => d.nodes[0].clone(),
+                _ => Node::Enum(1, vec!["X".into(), "path::X".into()], vec![]),
+            };
+            let mut data = vec![tag];
+            data.extend(n.to_le_bytes());
+            d.nodes.push(node);
+            let v = View { description: &d };
+            let id = (d.nodes.len() - 1) as u32;
+            let text = v.type_name(id);
+            field(&mut data, text.as_bytes());
+            for j in 1..=id {
+                data.push(v.fills(id, j) as u8);
+                data.push(v.fills(j, id) as u8)
+            }
             send(data);
         }
     }

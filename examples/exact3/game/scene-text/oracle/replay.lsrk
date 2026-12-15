@@ -523,3 +523,34 @@ pub fn test_st_view() -> bool:
 	if st_projection(path: b"", role: 5, qualified: b"", key: b"", file: b"", raw: b"", canonical: b"", present: false, first: true, done: false, edit dst: buf.as_mut_slice())!= -2: return false
 	if st_projection(path: b"", role: 0, qualified: b"", key: b"", file: b"", raw: b"", canonical: b"", present: false, first: true, done: true, edit dst: buf.as_mut_slice())!=2: return false
 	return buf.as_slice().eq_at(0,b"[]")
+
+fn st_types(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var tags: FixedArray[u32,64]=fixed_new()
+	var bounds: FixedArray[u64,64]=fixed_new()
+	var buf: FixedArray[u8,48]=fixed_new()
+	var at: u32=0
+	var i: u32=0
+	while at<data.len:
+		let tag=as_u32(data[at])
+		let bound=data.read_u64_le(at+1)
+		tags[i]=tag
+		bounds[i]=bound
+		let want=data.tail(at+13).take(data.read_u32_le(at+9))
+		at+=13+want.len
+		if st_type(tag:, bound:, text: b"X", edit dst: buf.as_mut_slice().take_mut(want.len))!=as_i64(want.len) or not buf.as_slice().eq_at(0,want): return at
+		if st_type(tag:, bound:, text: b"X", edit dst: buf.as_mut_slice().take_mut(want.len-1))!= -1: return at
+		for j in 0..<i+1:
+			let a=st_fit(same: i==j, param: tag, place: tags[j], a: bound, b: bounds[j])
+			let b=st_fit(same: i==j, param: tags[j], place: tag, a: bounds[j], b: bound)
+			if (a!=0)!=(data[at]!=0) or (b!=0)!=(data[at+1]!=0): return at
+			at+=2
+		i+=1
+	return 0
+
+pub fn test_st_fit_edges() -> bool:
+	if st_fit(same: false, param: 2, place: 2, a: 1, b: 1)!=2: return false
+	if st_fit(same: false, param: 1, place: 1, a: 4294967296, b: 4294967296)!=1: return false
+	if st_fit(same: false, param: 3, place: 3, a: 4, b: 4)!=2: return false
+	if st_fit(same: false, param: 3, place: 3, a: 4, b: 5)!=0: return false
+	return st_fit(same: false, param: 4, place: 4, a: 0, b: 0)==2

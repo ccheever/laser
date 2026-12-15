@@ -127,6 +127,7 @@ fn main() {
     if mode == "exact" || mode == "genexact" {
         return exact::run(mode == "exact");
     }
+    if mode=="types" {return shape::types()}
     if mode == "cycles" {
         return cycles::record();
     }
