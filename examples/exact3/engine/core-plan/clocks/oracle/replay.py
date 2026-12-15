@@ -2,11 +2,11 @@ from pathlib import Path
 
 
 def source():
-    files = ["vendor/base/006/text.lsrk", "vendor/base/006/libm/integral.lsrk",
+    files = ["vendor/base/006/fields.lsrk", "vendor/base/006/number.lsrk", "vendor/base/006/text.lsrk", "vendor/base/006/libm/integral.lsrk",
              "vendor/base/006/libm/remainder.lsrk", "vendor/num/records.lsrk", "vendor/num/writer.lsrk",
              "vendor/num/date.lsrk", "timers.lsrk", "format.lsrk", "live_time.lsrk"]
     import os
-    return Path(os.environ.get("CP_SCHEMA","../types.lsrk")).read_text()+"\n".join(Path(f).read_text() for f in files)
+    return Path(os.environ.get("CP_SCHEMA","../types.lsrk")).read_text()+"\n".join(Path(f).read_text().replace('from "fields.lsrk" import base_Decimal, base_Width', "") for f in files)
 
 
 def literal(h):
@@ -92,7 +92,7 @@ def stages(cases):
                 body += check(f'cp_live_times_write(edit rows: rows.as_mut_slice(), edit bytes: bytes.as_mut_slice(), id: 5, op: {op}, present: true, bits: {bits}, text: b"{s}")==0')
         body += check(f'cp_time_context(defaults: false, epoch: {epoch}, offset: {offset}, locale: b"en-US", zone: b"{zone}", edit meta: meta.as_mut_slice(), edit text: right.as_mut_slice())==0')
         contexts = 'a: prev.as_slice(), b: meta.as_slice(), left: left.as_slice().take(as_u32(prev[3])), right: right.as_slice().take(as_u32(meta[3]))'
-        body += check(f'cp_live_times_stage(edit rows: rows.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit effects: effects.as_mut_slice(), at: f64_from_bits({at}), epoch: f64_from_bits({epoch}), offset: f64_from_bits({offset}), changed: cp_clocks_context_changed({contexts}))==0')
+        body += check(f'cp_live_times_stage_context(edit rows: rows.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit effects: effects.as_mut_slice(), at: f64_from_bits({at}), {contexts}, checked: true)==0')
         body += f'\tfor j{i} in 0..<4: prev[j{i}]=meta[j{i}]\n\tfor k{i} in 0..<64: left[k{i}]=right[k{i}]\n'
         body += check(f'cp_clocks_snapshot(rows: rows.as_slice(), bytes: bytes.as_slice(), effects: effects.as_slice(), changed: {boolean(changed)}, count: {count}, due: {0 if due=="-" else due}, has_due: {str(due!="-").lower()}, text: {literal(text)}, reserve: {literal(reserve)}, has_text: {boolean(has)})')
         if count!='0':

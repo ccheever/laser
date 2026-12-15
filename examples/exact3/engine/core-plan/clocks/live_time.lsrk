@@ -4,7 +4,7 @@
 const CP_CLOCKS_BYTES: u32=320
 const CP_CLOCKS_WORDS: u32=13
 
-// Context identity compares epoch and offset by bits, then the original
+// Context identity compares epoch and offset by Display identity, then the original
 // slash-delimited strings. This preserves even ambiguous slash boundaries.
 @export_abi
 pub fn cp_time_context(defaults: bool, epoch, offset: u64, locale, zone: Slice[u8], edit meta: Slice[u64], edit text: Slice[u8]) -> u32:
@@ -27,10 +27,44 @@ pub fn cp_time_context(defaults: bool, epoch, offset: u64, locale, zone: Slice[u
 	meta[3]=num_bytes(edit dst: text, pos: p+1, s: zone)
 	return 0
 
+fn cp_clocks_changed(x, y: u64) -> bool:
+	if x==y: return false
+	let a=f64_from_bits(x)
+	let b=f64_from_bits(y)
+	return a==a or b==b
+
 @export_abi
 pub fn cp_clocks_context_changed(a, b: Slice[u64], left, right: Slice[u8]) -> bool:
 	if a.len!=4 or b.len!=4: return true
-	return a[0]!=b[0] or a[1]!=b[1] or left.len!=right.len or not left.eq_at(0, right)
+	return cp_clocks_changed(x: a[0], y: b[0]) or cp_clocks_changed(x: a[1], y: b[1]) or left.len!=right.len or not left.eq_at(0, right)
+
+// A reservation key ends with /offset/epoch/shape. Its prefix test
+// can succeed even on context change when locale/zone contains slashes.
+// Render the numeric suffixes only on that uncommon shortening path.
+fn cp_clocks_suffix(meta: Slice[u64], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	dst[0]=47
+	let off=as_u32(base_display(bits: meta[1], single: false, json: false, edit dst: dst.tail_mut(1)))
+	dst[1+off]=47
+	let epoch=as_u32(base_display(bits: meta[0], single: false, json: false, edit dst: dst.tail_mut(off+2)))
+	dst[2+off+epoch]=47
+	return 3+off+epoch
+
+fn cp_clocks_prefix(a, b: Slice[u64], left, right: Slice[u8]) -> bool:
+	facets fuel
+	if left.len<=right.len or not left.eq_at(0, right): return false
+	let tail=left.tail(right.len)
+	if tail[0]!=47: return false
+	var old: FixedArray[u8, 704]=fixed_new()
+	var new: FixedArray[u8, 704]=fixed_new()
+	let n=cp_clocks_suffix(meta: a, edit dst: old.as_mut_slice())
+	let m=cp_clocks_suffix(meta: b, edit dst: new.as_mut_slice())
+	for i in 0..<m:
+		if i<tail.len:
+			if new[i]!=tail[i]: return false
+		else:
+			if i-tail.len>=n or new[i]!=old[i-tail.len]: return false
+	return true
 
 // rows[0] counts slots. A row is id, tag, datetime present, datetime bits,
 // format, dirty, due present, due bits, text length, reserve length,
@@ -135,7 +169,7 @@ pub fn cp_live_times_due(rows: Slice[u64], edit due: Slice[u64]) -> bool:
 		if rows[p+6]!=1: continue
 		let t=f64_from_bits(rows[p+7])
 		let best=f64_from_bits(due[0])
-		if not seen or best!=best or t<best: due[0]=rows[p+7]
+		if not seen or best!=best or t<best or (t==0.0 and best==0.0 and rows[p+7]>due[0]): due[0]=rows[p+7]
 		seen=true
 	return seen
 
@@ -167,10 +201,10 @@ fn cp_clocks_replace(edit bytes: Slice[u8], start: u32, length: u64, fresh: Slic
 	for j in 0..<fresh.len: bytes[start+j]=fresh[j]
 	return true
 
-fn cp_clocks_tick(edit rows: Slice[u64], edit bytes: Slice[u8], edit effects: Slice[u64], index: u32, at, now, offset: f64, changed: bool) -> u32:
+fn cp_clocks_tick(edit rows: Slice[u64], edit bytes: Slice[u8], edit effects: Slice[u64], index: u32, at, now, offset: f64, changed, prefix, checked: bool) -> u32:
 	let p=1+index*CP_CLOCKS_WORDS
 	let start=index*CP_CLOCKS_BYTES
-	if not changed and rows[p+5]==0 and (rows[p+6]==0 or f64_from_bits(rows[p+7])>at): return 0
+	if not changed and rows[p+5]==0 and (rows[p+6]==0 or not (f64_from_bits(rows[p+7])<=at)): return 0
 	rows[p+5]=0
 	rows[p+6]=0
 	let dt=f64_from_bits(rows[p+3])
@@ -181,6 +215,9 @@ fn cp_clocks_tick(edit rows: Slice[u64], edit bytes: Slice[u8], edit effects: Sl
 	var text: FixedArray[u8, 64]=fixed_new()
 	var n: u64=0
 	if rows[p+2]==1 and cp_clocks_instant(dt) and fmt<=10:
+		if checked:
+			let status=cp_clocks_overflow(dt:, now: shown, offset:, fmt:)
+			if status!=0: return status
 		n=cp_clocks_english(edit dst: text.as_mut_slice(), dt:, now: shown, offset:, fmt:)
 	if n==0:
 		rows[p+12]=0
@@ -188,10 +225,11 @@ fn cp_clocks_tick(edit rows: Slice[u64], edit bytes: Slice[u8], edit effects: Sl
 			rows[p+9]=0
 			let _=cp_clocks_emit(edit effects:, id: rows[p], op: 1, index:)
 	else:
-		let reset=changed or rows[p+11]!=rows[p+3] or rows[p+12]!=as_u64(fmt)
+		let reset=(changed and not prefix) or rows[p+11]!=rows[p+3] or rows[p+12]!=as_u64(fmt)
 		let shape=as_u64(cp_clocks_shape(cp_clocks_seconds(delta: dt-shown, fmt:)))
-		if reset or (fmt==2 and shape>rows[p+10]):
-			rows[p+10]=shape
+		let grows=fmt==2 and shape>rows[p+10]
+		if reset or grows: rows[p+10]=shape
+		if changed or reset or grows:
 			rows[p+11]=rows[p+3]
 			rows[p+12]=as_u64(fmt)
 			var model: FixedArray[u8, 256]=fixed_new()
@@ -214,8 +252,7 @@ fn cp_clocks_tick(edit rows: Slice[u64], edit bytes: Slice[u8], edit effects: Sl
 		let _=cp_clocks_emit(edit effects:, id: rows[p], op:, index:)
 	return 0
 
-@export_abi
-pub fn cp_live_times_stage(edit rows: Slice[u64], edit bytes: Slice[u8], edit effects: Slice[u64], at, epoch, offset: f64, changed: bool) -> u32:
+fn cp_clocks_stage(edit rows: Slice[u64], edit bytes: Slice[u8], edit effects: Slice[u64], at, epoch, offset: f64, changed, prefix, checked: bool) -> u32:
 	facets fuel
 	if not cp_clocks_store(rows:, bytes:) or effects.len==0: return 1
 	if rows[0]>as_u64((effects.len-1)/6): return 1
@@ -235,7 +272,7 @@ pub fn cp_live_times_stage(edit rows: Slice[u64], edit bytes: Slice[u8], edit ef
 	let now=epoch+at
 	let end=kept
 	for j in 0..<end:
-		let status=cp_clocks_tick(edit rows:, edit bytes:, edit effects:, index: j, at:, now:, offset:, changed:)
+		let status=cp_clocks_tick(edit rows:, edit bytes:, edit effects:, index: j, at:, now:, offset:, changed:, prefix:, checked:)
 		if status!=0: return status
 	return 0
 
@@ -343,3 +380,16 @@ pub fn cp_live_times_observe(edit rows: Slice[u64], edit bytes: Slice[u8], id: u
 	if not live:
 		return cp_live_times_write(edit rows:, edit bytes:, id:, op: 3, present: false, bits: 0, text: b"")
 	return cp_live_times_write(edit rows:, edit bytes:, id:, op:, present:, bits:, text:)
+
+// For callers supplying an explicit reset flag and release arithmetic.
+@export_abi
+pub fn cp_live_times_stage(edit rows: Slice[u64], edit bytes: Slice[u8], edit effects: Slice[u64], at, epoch, offset: f64, changed: bool) -> u32:
+	return cp_clocks_stage(edit rows:, edit bytes:, edit effects:, at:, epoch:, offset:, changed:, prefix: false, checked: false)
+
+@export_abi
+pub fn cp_live_times_stage_context(edit rows: Slice[u64], edit bytes: Slice[u8], edit effects: Slice[u64], at: f64, a, b: Slice[u64], left, right: Slice[u8], checked: bool) -> u32:
+	facets fuel
+	if a.len!=4 or b.len!=4: return 2
+	let changed=cp_clocks_context_changed(a:, b:, left:, right:)
+	let prefix=changed and cp_clocks_prefix(a:, b:, left:, right:)
+	return cp_clocks_stage(edit rows:, edit bytes:, edit effects:, at:, epoch: f64_from_bits(b[0]), offset: f64_from_bits(b[1]), changed:, prefix:, checked:)

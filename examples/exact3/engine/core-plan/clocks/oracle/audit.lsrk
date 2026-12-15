@@ -24,3 +24,12 @@ pub fn test_cp_clocks_wrapping() -> bool:
 	let want=b"Tuesday, June 6, -25252734927764585"
 	let n=cp_clocks_format_into(edit dst: dst.as_mut_slice(), dt: 0.0, now: 0.0, offset: 1.0e30, name: b"date-full", reserve: false)
 	return n==as_u64(want.len) and dst.as_slice().eq_at(0, want)
+
+pub fn test_cp_clocks_checked_format() -> bool:
+	let inf=f64_from_bits(CP_CLOCKS_INF)
+	if cp_clocks_format_status(dt: 0.0, now: 0.0, offset: inf, name: b"time-short")!=3: return false
+	if cp_clocks_format_status(dt: 0.0, now: 0.0, offset: 1.0e30, name: b"date-full")!=3: return false
+	if cp_clocks_format_status(dt: 0.0, now: 0.0, offset: -1.0e30, name: b"date-full")!=0: return false
+	if cp_clocks_format_status(dt: inf, now: 0.0, offset: inf, name: b"date-short")!=0: return false
+	if cp_clocks_format_status(dt: 0.0, now: inf, offset: 0.0, name: b"relative")!=4: return false
+	return cp_clocks_format_status(dt: 0.0, now: inf, offset: inf, name: b"timer")==0
