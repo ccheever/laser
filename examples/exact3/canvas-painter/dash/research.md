@@ -92,12 +92,19 @@ expected eight steps. The interval arrival at the end brings the count to
 nine. The final set changes four acceptance rules, one published credit,
 39 geometry and metering rules and eight session rules. Every mutant
 must compile. Owner mutants must reach a failed assertion. The piece
-cursor mutant skips the first paid arrival. Bounded K arenas
+cursor mutant skips the first paid arrival and fails with
+`frame 0 trap 0 mismatch 3`. Bounded K arenas
 test allocation refusal for intervals, output headers and segment points.
 System allocator failure was not injected. An ordinary exhaustion is covered separately
 from a trap.
 
 ## Audit additions
+
+The native check passed from clean Git archives on Laser 378c10b8 and
+then on its successor 2f0700f0. Both used rustc 1.100.1. The first run
+predated the scalar math observer and had nine private K tests. The
+1,514-frame stream had the same digest in both runs. The stock and
+adapter versions of the four additional private Rust tests all passed.
 
 The coordinator flagged three expressions in vendored GPU stroke and
 raster code. The cutter itself joins only GPU types and path. The current
@@ -134,13 +141,47 @@ change. An unconditional split timed out on a curve. A flat quadratic
 with exactly nine units of credit now rejects it immediately at the
 measurement boundary. The invalid-tag return also has a direct check.
 
+## Independent mutation search
+
+The [raw results](oracle/kmutate.tsv) record seed 1 and at most 40
+changes per production file. The command in README.md joins each copy
+and checks its owner, private tests, acceptance vectors and geometry
+against committed data. During the search a short unoptimized replay
+was added to reject early mismatches. Passing copies still had to replay
+all 1,514 frames at O3. A refusal here includes compiler errors, traps
+and failed assertions. The separate 52 deliberate mutations in check.sh
+have stricter failure checks. The two searches overlap.
+
+| File | Seeded | Refused | Timed out | Survived |
+|---|---:|---:|---:|---:|
+| types | 0 | 0 | 0 | 0 |
+| pattern | 5 | 5 | 0 | 0 |
+| accept | 38 | 36 | 0 | 2 |
+| cursor | 40 | 40 | 0 | 0 |
+| unit | 40 | 35 | 2 | 3 |
+| measure | 40 | 38 | 1 | 1 |
+| walk | 40 | 39 | 0 | 1 |
+| dash | 40 | 33 | 1 | 6 |
+| Total | 243 | 226 | 4 | 13 |
+
+The declaration file yielded no candidates. Three timeouts changed
+pop loops to continue even at unsigned length zero. The other timeout
+and one survivor now fail the two new measurement tests described
+above. Reapplying those exact edits in scratch copies produced failed
+assertions in test_dash_flat_quadratic and test_dash_unpaid_verb.
+The [remaining 12 changes](mutation-survivors.tsv) have the same
+observable behavior. For dash line 36 the selected false literal is
+the wrap argument inside the call. It leaves the refusal return intact.
+This search sampled the available faults and added tests along the way.
+
 ## Compiler and harness friction
 
 The latest record imports accept fixed-width integer fields. Floating
 point, nested records and arena arguments here still require the ordered
 join. The Lean check of the joined owner includes the vendor code and
-approves 425 of 550 sites, leaving 125 dynamic checks. The core without
-the owner has 421 approved and 123 residual sites. This measures runtime
+approves 442 of 570 sites, leaving 128 dynamic checks. The core without
+the owner has 438 approved and 126 residual sites. All nine pattern
+sites passed. Both compiler versions returned these counts. This measures runtime
 checks. Geometry is tested through differential replay.
 
 - A loop-local interval arena gave `[LSR1005] cannot consume outer moved value`.
