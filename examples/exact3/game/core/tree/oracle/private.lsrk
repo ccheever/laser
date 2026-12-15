@@ -15,7 +15,14 @@ pub fn test_gc_tree_runs() -> bool:
 	let bad=gc_tree_relation(bytes: b"\x01\x00\x00\x00", edit indices: ids.as_mut_slice())
 	let wrap=gc_tree_relation(bytes: b"\x01\x00\x00\x00\xff\xff\xff\xff\x01\x00\x00\x00", edit indices: ids.as_mut_slice())
 	let tiny=gc_tree_relation(bytes: b"abc", edit indices: ids.as_mut_slice())
-	return bad.status==1 and wrap.status==1 and tiny.status==1 and ids[0]==1
+	if bad.status!=1 or wrap.status!=1 or tiny.status!=1 or ids[0]!=1: return false
+	// Reader::count refuses only a count above the bytes left: no runs in
+	// four bytes is an empty relation, and one run counted in one byte
+	// passes the count and stops at the first short read.
+	let none=gc_tree_relation(bytes: b"\x00\x00\x00\x00", edit indices: ids.as_mut_slice())
+	if none.code!=0 or none.status!=0 or none.count!=0 or none.checked!=0 or none.offset!=4: return false
+	let even=gc_tree_relation(bytes: b"\x01\x00\x00\x00x", edit indices: ids.as_mut_slice())
+	return even.code==1 and even.offset==4
 
 pub fn test_gc_tree_reserve() -> bool:
 	var store: FixedArray[u32, 108]=fixed_new()

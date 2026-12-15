@@ -34,9 +34,11 @@ the new function returns 0 for no rows and otherwise the smaller of
 - Rung 3: the probe loads a save of 0..40, 63..65, 127..129, 255..257,
   500, 1000 and 1025 rows under `CollectedByQuery`, `ReachedByIndex` and
   plain, and four sizes behind 1, 3 and 5,000 dead entities (more than
-  one page). Stock Rust and Rust over K print the same 214 lines.
+  one page). Stock Rust and Rust over K print the same 171 lines.
 - The audit's mutation `n<4` to `n<3` no longer has a line to apply to.
-  The new loop's boundaries were in the kmutate sweep below.
+  The sweep below seeded two faults in the new capacity function
+  (`n==0` to `n!=0`, and the doubling loop's condition to `false`), and the
+  replay refused both.
 
 ## F2 (both audits). A forged all-ones handle read as `None`
 
@@ -92,9 +94,9 @@ water) zeroing both audits noted.
   `set_parent` and `set_parent_keep_world` direction, both despawns, and
   `set_parent` to and from the forged handle). Each case also prints the
   reads of all five entities and a following step. Stock Rust and Rust
-  over K print identical bytes. In 173 lines both sides panic (Rust
-  writes to the dead forged entity), and the probe records that as a
-  result. 140 cases are left out on both sides: those where stock Rust
+  over K print identical bytes. 173 lines record a panic on both sides
+  (Rust writes to the dead forged entity), and the probe compares those
+  as results. 140 cases are left out on both sides: those where stock Rust
   itself allocates 16 GiB (operations 4, 5, 8 and 9 when the forged
   handle is a first child of index u32::MAX). The probe stops if either
   program passes 4 GiB resident.
@@ -116,8 +118,14 @@ thin-LTO linking failure in WORKAROUNDS R2. I have no Mac to run it on.
 
 ## F4 (both audits). Stale `evidence.json`
 
-The committed receipt is regenerated on compiler `91ed8193` (`$K_PIN`)
-after merging `origin/port/exact3`. `run.py` now also requires the
+The committed receipt is regenerated after merging `origin/port/exact3`.
+The round was asked to rerun on `91ed8193`. During the round the pin
+moved to `335a4d45` (COMPILER.md update 6), whose notes ask for a rerun
+under it, so the receipt and every count here are from `335a4d45`. A
+complete run on `91ed8193` passed every step: 155/155 replay tests,
+the Rust suites and 109 seeded edits refused. Its last assertion then
+failed because the pin file changed mid-run. That log is not
+committed evidence. `run.py` now also requires the
 receipt's compiler to equal `LASER_PIN` when that is set, not only when
 `$KPORT/compiler-pin` exists.
 
@@ -148,8 +156,127 @@ receipt's compiler to equal `LASER_PIN` when that is set, not only when
 
 ## Mutation sweep (kmutate, this round)
 
-SWEEP
+`oracle/faults.sh` ran kmutate (seed 1, 30 faults per file, on 335a4d45)
+on each implementation file. Each mutated copy was checked with
+`python3 oracle/replay.py`, the K replay of the committed Rust vectors
+with no Rust tree. A fault that the replay accepted needed a vector or
+test that refuses it, or a line saying why the program is the same. The
+raw results are [oracle/sample4.tsv](oracle/sample4.tsv).
+
+| File | Seeded | Refused | Timed out | Accepted | Now refused | Same program |
+|---|---:|---:|---:|---:|---:|---:|
+| validate.lsrk | 30 | 27 | 0 | 3 | 3 | 0 |
+| api.lsrk | 30 | 28 | 1 | 1 | 1 | 0 |
+| hier.lsrk | 30 | 20 | 0 | 10 | 10 | 0 |
+| roots.lsrk | 30 | 25 | 0 | 5 | 4 | 1 |
+| copy.lsrk | 30 | 27 | 0 | 3 | 3 | 0 |
+| frames.lsrk | 30 | 25 | 0 | 5 | 3 | 2 |
+| world.lsrk | 30 | 23 | 0 | 7 | 3 | 4 |
+| batch.lsrk | 30 | 19 | 0 | 11 | 9 | 2 |
+| error.lsrk | 30 | 29 | 0 | 1 | 0 | 1 |
+| index_types.lsrk | 0 | 0 | 0 | 0 | 0 | 0 |
+| vendor/game/data/index.lsrk | 30 | 8 | 0 | 22 | 8 | 14 |
+| Total | 300 | 231 | 1 | 68 | 44 | 24 |
+
+`index_types.lsrk` holds only declarations, so kmutate found nothing to
+seed in it.
+
+The 44 refusals come from what this round added:
+- **Rust-recorded load vectors** (`oracle/validation.rs`, two `v` lines):
+  - a first child whose row names another parent (Rust: entity 1,
+    `NotInItsParentsList`);
+  - a sibling list that stops before its declared last child (Rust:
+    entity 0, `NotAnEnd`).
+- **Relation boundaries** (`private.lsrk`): Rust's `Reader::count`
+  refuses only a count above the bytes left. Four bytes of zero
+  runs is an empty relation, and one run counted in one byte stops at
+  the first short read.
+- **Presence in `forge_links`** (`branches.lsrk`): Rust's `update`
+  compares `Links` with presence, so a forged all-ones parent over `None`
+  is a write even though its bits equal the absent word.
+- **The step drivers run end to end** (`stream.lsrk`):
+  - restore for each sink with and without the seeded root frame;
+  - changed-subtrees feeds;
+  - `tick` after the seeded exit;
+  - `despawn` of a dead entity;
+  - fault bits above 35.
+- **The sparse ancestor memo** (`stream.lsrk`): its exact charge for
+  two walks (`gd_lookup` and `gd_insert` each cost the nodes visited
+  plus one), its seeded variants and a short state block. It also
+  checks the AVL shape the charge depends on: seven ascending and
+  seven descending keys balance under 4 for 17 comparisons.
+- **The World specialization** (`stream.lsrk`):
+  - loans too short for reduce, membership and breaks;
+  - an unparented row losing a stored pose and matrix;
+  - placement with nothing to do;
+  - a break whose only root is gone;
+  - keep-world under ancestors with no Transform;
+  - a posed grandchild under two bare ancestors.
+
+Each of these was shown to refuse its fault. kmutate records a line, not
+a column, so `oracle/exact.py` reran kmutate's own selection with the
+sweep's seed and rebuilt each accepted fault at its exact offset. The replay passed unchanged (168/168), and
+each rebuilt fault failed at least one test. The 24 lines that are the
+same program are in [mutation-survivors.tsv](mutation-survivors.tsv),
+each with its reason:
+- 14 in the vendored data index: 12 in functions the tree never
+  reaches, one in a lookup mode it never uses, and one in a free list
+  it never fills;
+- five whose return value or count no caller reads;
+- three identical replacements;
+- the order of equal sort keys, which never reaches the keys returned;
+- an index bound that the liveness check repeats.
+
+The ordinary check now repeats every accepted fault of the three samples
+that is not listed as the same program. `oracle/mutate.py` used to apply
+a sample row at its first textual match, so `or` could hit `world`. It
+now matches word operators whole and gives the k-th row of a line its
+k-th occurrence.
 
 ## The check
 
-CHECK
+`RUST_TREE=<rust> ./check.sh` ran from this checkout on compiler `335a4d45`
+with rustc 1.100.1, on Linux x86-64. It passed, and
+[evidence.json](evidence.json) is its receipt. I had no macOS arm64
+machine to run it on.
+
+- **Rung 1.** `laser verify --lean` and release builds passed for native64
+  and wasm32, each with 1,958 approved and 1,532 residual sites.
+- **Rung 2.**
+  - The replay passed 168/168 tests in all three arms (Native -O3,
+    ASan/UBSan, Pilot).
+  - The replay covers:
+    - 261 cursor steps (also on Wasm through Node);
+    - 19 saved-load refusals;
+    - 10 messages and 31 interpolations;
+    - 2 registrations and 3 source checks;
+    - 60 edit transitions from two traces;
+    - 74 forged scenes and 14 query-collected load charges;
+    - 84 Vec capacities;
+    - the private probe and driver tests.
+  - The generated decoder comparisons agreed on 1,000,000 inputs each:
+    - rows: 590,363 accepted and 409,637 refused;
+    - relations: 413,166 accepted and 586,834 refused.
+  - Mutants: 153 seeded edits were refused, each by a named test. That
+    covers every accepted fault of the three kmutate samples that is not
+    the same program, plus the check's own targeted edits.
+- **Rung 3.** The unmodified Rust tests ran over K, and all passed:
+  - 88 hierarchy suite cases with ignored ones included;
+  - 887 core tests, with 19 ignored;
+  - 147 camera tests.
+
+  The 90 hierarchy case names match the reference. The probe printed
+  1,322 identical lines from stock Rust and from Rust over K:
+  - 45 lines of public reads and loads;
+  - 171 of query-collected charges;
+  - 1,106 forged-row cases.
+- **R9.** Each of the 47 K entries was skipped in turn, and the check
+  failed every time. 45 skips changed a result. `gc_tree_reset` and
+  `gc_tree_resume` were caught by their missing call markers.
+
+The checks also run from any checkout:
+- `check.sh` and the scripts it calls name no lane path.
+- The vendored math files equal the published ones.
+- `STALE-BASE.tsv` has no row for this directory.
+- With no Rust tree, `python3 oracle/replay.py` replays the committed
+  vectors.

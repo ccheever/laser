@@ -106,7 +106,7 @@ Bun are needed for the full check.
   overlaps the core count.
   The check also generates one million single-row and one million
   multi-run inputs, comparing result, error, reader progress and work.
-  It compares public reads and all 17 load vectors against both crates.
+  It compares public reads and all 19 load vectors against both crates.
   Each ABI entry needs a successful call and a separate test that skips it. The
   receipt distinguishes a changed result from a missing call.
 * `./check.sh replay` stops after writing replay.json in the printed
@@ -126,7 +126,7 @@ Bun are needed for the full check.
   lists the equivalent ones, [oracle/restated.tsv](oracle/restated.tsv)
   the lines a later fix rewrote).
 * The probe (`oracle/adapter/probe.rs` with `edges.rs`) runs the same
-  program against stock Rust and Rust over K: public reads, the 17 load
+  program against stock Rust and Rust over K: public reads, the 19 load
   vectors, the CollectedByQuery charge for 0..40 and around each power of
   two up to 1025 rows, and 1106 forged-row cases (all-ones and low-index
   forged handles in every field of a root, a middle child and a lone
@@ -148,18 +148,21 @@ oracle, checks and unchanged dependency snapshots earn no coverage.
 
 | Files | Lines |
 |---|---:|
-| Tree K including the private index declaration | 1,516 |
+| Tree K including the private index declaration | 1,609 |
 | Vendored game/data and game/math snapshots | 1,395 |
-| Rust harness and benchmark in oracle | 583 |
-| Private K probes and vector drivers in oracle | 782 |
-| Python, Node and shell harness including check.sh | 508 |
-| Rust transport and generic store drivers in oracle/adapter | 828 |
-| Python overlay and integration runner in oracle/adapter | 453 |
+| Rust harness and benchmark in oracle | 732 |
+| Private K probes and vector drivers in oracle | 1,227 |
+| Python, Node and shell harness including check.sh | 630 |
+| Rust transport and generic store drivers in oracle/adapter | 1,038 |
+| Python overlay and integration runner in oracle/adapter | 466 |
 
 [Research](research.md) records the cases, mutation sample, failures
 and limits of the timing comparison. The raw sample in
 [oracle/sample.tsv](oracle/sample.tsv) predates the initial private
-probes. [oracle/sample3.tsv](oracle/sample3.tsv) records the compiler update sweep. The
-[latest sample](oracle/audit.tsv) retains only two equivalent edits,
-listed in
-[mutation-survivors.tsv](mutation-survivors.tsv).
+probes. [oracle/sample3.tsv](oracle/sample3.tsv) records the compiler update sweep.
+[oracle/sample4.tsv](oracle/sample4.tsv) records the audit fix sweep on
+335a4d45: 30 faults in each of ten files, 68 accepted by the replay of
+that day. Each is now refused by a Rust-recorded vector or a K test, or
+listed with the reason it is the same program in
+[mutation-survivors.tsv](mutation-survivors.tsv). The check repeats every
+fault of the three samples that is not listed there.
