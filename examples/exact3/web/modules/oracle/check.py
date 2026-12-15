@@ -53,7 +53,7 @@ def replay():
 
 def main():
     for p in P('vendor/base').glob('*/*.lsrk'):
-        latest=max(P('../../base/snapshot').glob('[0-9]*'))
+        latest=P('../../base/snapshot')/p.parent.name
         assert p.read_bytes()==(latest/p.name).read_bytes()
         print(p.name,latest.name)
         shutil.copy(p,tmp/p.name)
@@ -66,8 +66,9 @@ def main():
     if mode not in ['k','test']:
         stats['rustc']=run('rustc','--version').strip()
         harvest()
-        vectors.harvest(run,tmp,mode=='harvest')
+        if mode!='bench': vectors.harvest(run,tmp,mode=='harvest')
     if mode=='bench':
+        run(laser,'build',src,'--release','--lean','--emit-abi',tmp,'--static-lib',tmp/'libwebmodules.a')
         bench=tmp/'bench.rs'
         bench.write_text(P('oracle/wire.rs').read_text().split('fn hex')[0]+P('oracle/bench.rs').read_text())
         run('rustc','--edition=2021','-O',bench,'-L',tmp,'-lstatic=webmodules','-o',tmp/'bench',
@@ -99,6 +100,24 @@ def main():
     fault=json.loads(run(laser,'test',path,'--json',reject=True))
     assert fault['failed'] and not fault['ok']
     stats['rung2']['refused']=['omit All in destroy']
-    P('evidence.json').write_text(json.dumps(stats,indent=2)+'\n')
+    from controls import directed
+    from sampling import summarize
+    stats['rung2']['directed']=directed(run,laser,tmp,body,tests)
+    stats['rung2']['vectors']=sum(1 for _ in P('oracle/vectors.jsonl').open())-1+len(P('oracle/wire.tsv').read_text().splitlines())
+    stats['rung2']['private']=P('oracle/private.lsrk').read_text().count('pub fn test_')
+    def record():
+        P('evidence.json').write_text(json.dumps(stats,indent=2)+'\n')
+    record()
+    if mode=='check':
+        run('python3','-B','oracle/mutate.py','1')
+        stats['rung2']['kmutate']=summarize(tmp)
+        record()
+        from integration import integrate
+        stats['rung3']=integrate(tmp,True)
+        record()
+        if any(t['exit'] for t in stats['rung3']['targets'].values()): sys.exit(1)
+    elif mode in ('harvest','evidence'):
+        stats['rung2']['kmutate']=summarize(tmp)
+        record()
 
 if __name__=='__main__': main()

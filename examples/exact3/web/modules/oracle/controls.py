@@ -1,0 +1,33 @@
+"""Each directed edit must change an observable answer in the designated suite."""
+import json
+
+SEEDS=[
+    ('payload depth', 'if depth>64:', 'if depth>65:', 'send'),
+    ('message number conversion','Number.isSafeInteger(', 'Number.isInteger(', 'send'),
+    ('message field diagnostics','game payload has no field ', 'missing field ', 'send'),
+    ('message list projection','b".map(item=>"', 'b".map(v=>"', 'send'),
+    ('message optional request','if argc==5:', 'if argc==6:', 'send'),
+    ('preview default port','secure and port!=443','secure and port!=444','origin'),
+    ('bridge files','length==5 and key.as_slice()', 'length==6 and key.as_slice()', 'bridge'),
+    ('grants','if not all and (part.count','if all and (part.count','grants'),
+    ('surface defaults','s: b",zero:()=>"', 's: b",zero:()="', 'surface'),
+    ('local schema','s: b"[\\"record\\","','s: b"[\\"tuple\\","','schema'),
+    ('loader prefix','dst[slash]=47','dst[slash]=34','loader'),
+    ('module command','h?.command(ext,op,args)','h?.command(op,ext,args)','runtime'),
+    ('local handler','b",{moduleEvent:"','b",{moduleEvents:"','event'),
+    ('metrics branch','if metrics:', 'if true:', 'mount'),
+    ('bundle framing','as_u64(s.len)>>(i*8)','as_u64(s.len)>>(i*4)','digest'),
+]
+
+def directed(run,laser,tmp,body,tests):
+    results=[]
+    path=tmp/'mutant.lsrk'
+    wasm=tmp/'mutant.wasm'
+    for name,before,after,suite in SEEDS:
+        assert before in body,name
+        path.write_text(body.replace(before,after,1)+'\n'+tests)
+        run(laser,'build',path,'--release','--lean','--target=wasm32','-o',wasm)
+        result=json.loads(run('node','oracle/wasm.mjs',wasm,str(tests.count('pub fn test_')),reject=True))
+        assert any(test.startswith('laser_test_web_modules_'+suite) for test in result['failures']), (name,result)
+        results.append({'edit':name,'rejections':len(result['failures'])})
+    return results

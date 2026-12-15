@@ -13,8 +13,38 @@
     "$LASER build $TMPDIR/webmodules.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebmodules.a",
     "$LASER build $TMPDIR/webmodules.lsrk --release --lean --target=wasm32 -o $TMPDIR/webmodules.wasm",
     "$LASER build $TMPDIR/replay.lsrk --release --lean --target=wasm32 -o $TMPDIR/replay.wasm",
-    "node oracle/wasm.mjs $TMPDIR/replay.wasm 147",
-    "$LASER test $TMPDIR/fault.lsrk --json"
+    "node oracle/wasm.mjs $TMPDIR/replay.wasm 152",
+    "$LASER test $TMPDIR/fault.lsrk --json",
+    "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 152",
+    "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 152",
+    "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 152",
+    "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 152",
+    "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 152",
+    "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 152",
+    "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 152",
+    "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 152",
+    "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 152",
+    "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 152",
+    "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 152",
+    "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 152",
+    "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 152",
+    "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 152",
+    "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
+    "node oracle/wasm.mjs $TMPDIR/mutant.wasm 152"
   ],
   "rung1": {
     "native": {
@@ -29,7 +59,7 @@
   "rung2": {
     "isolated": {
       "ok": true,
-      "passed": 147,
+      "passed": 152,
       "failed": 0,
       "pilot_fuel": 5000000,
       "fuel_exhausted": 0,
@@ -39,15 +69,85 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 11394.106
+      "elapsed_ms": 12050.083
     },
     "wasm32": {
-      "passed": 147,
+      "passed": 152,
       "failures": []
     },
     "refused": [
       "omit All in destroy"
-    ]
+    ],
+    "directed": [
+      {
+        "edit": "payload depth",
+        "rejections": 1
+      },
+      {
+        "edit": "message number conversion",
+        "rejections": 7
+      },
+      {
+        "edit": "message field diagnostics",
+        "rejections": 2
+      },
+      {
+        "edit": "message list projection",
+        "rejections": 4
+      },
+      {
+        "edit": "message optional request",
+        "rejections": 10
+      },
+      {
+        "edit": "preview default port",
+        "rejections": 2
+      },
+      {
+        "edit": "bridge files",
+        "rejections": 1
+      },
+      {
+        "edit": "grants",
+        "rejections": 1
+      },
+      {
+        "edit": "surface defaults",
+        "rejections": 6
+      },
+      {
+        "edit": "local schema",
+        "rejections": 1
+      },
+      {
+        "edit": "loader prefix",
+        "rejections": 3
+      },
+      {
+        "edit": "module command",
+        "rejections": 2
+      },
+      {
+        "edit": "local handler",
+        "rejections": 1
+      },
+      {
+        "edit": "metrics branch",
+        "rejections": 6
+      },
+      {
+        "edit": "bundle framing",
+        "rejections": 1
+      }
+    ],
+    "vectors": 140,
+    "private": 12,
+    "kmutate": {
+      "files": 12,
+      "sampled": 12,
+      "refused": 12,
+      "seed": 1241
+    }
   },
   "rung3": {},
   "sha256": "0425eb56b58d8db64f7bffccca154ff1cba5f96b6e1fba079b6bca4bb7b27aa5",
