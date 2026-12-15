@@ -1137,3 +1137,10 @@ after a missed theme lookup, CSS and Unicode whitespace, and
 comparison requests in relative rows. The integration build
 selects sibling modules for relative units and the wire reader
 to preserve the input to the schema digest.
+
+[observed] The benchmark on 91ed8193 matched all position-try
+outputs. Across nine pairs of 140,000 calls after 7,000 warmups,
+the median paired time change was -16.39%. Median peak resident
+bytes were 2,326,528 for stock and 2,211,840 for integrated.
+Other jobs were active on the shared machine and individual
+samples varied widely. See [the raw values](baseline.json).
