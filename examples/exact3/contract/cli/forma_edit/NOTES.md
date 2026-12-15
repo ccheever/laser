@@ -70,3 +70,14 @@ in the Rust AppParams API. Please expose immutable table storage with a
 lifetime tied to the token list and a path-to-load store shared by the
 compiler and resolver. The temporary bridge keeps those buffers in a
 OnceLock. The loader, design fold and entry diagnostics remain providers.
+
+### forma_rows_bound.rs
+
+Direct compile_path, compile_path_all, retention_build and
+check_path_reusing now enter the same shared session control path as
+the server. The refusal tests cover both unused and unknown IDs, exact
+parameter boundaries and mismatched components. Please provide the
+driver callback returning a real ordered diagnostic batch from the
+same source IDs as the compiled edit, plus checked style rows and
+lowering results. The current records store the results of those calls.
+They cannot compile or judge the authored bindings.

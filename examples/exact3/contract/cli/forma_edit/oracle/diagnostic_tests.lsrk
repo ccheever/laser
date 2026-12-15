@@ -28,3 +28,12 @@ tif cli_fe_diagnostics(data:,input: rows.as_slice(),ours: ours.as_slice(),edit d
 	if cli_fe_diagnostics(data:,input: rows.as_slice().take(13),ours: ours.as_slice(),edit dst: d.as_mut_slice())!=-2: return false
 	rows[1]=CLI_FE_NONE
 	return cli_fe_diagnostics(data:,input: rows.as_slice(),ours: ours.as_slice(),edit dst: d.as_mut_slice())==-2
+
+pub fn test_cli_fe_bound_unknown() -> bool:
+	let data=b"\x13\x00\x00\x00forma-param-unknown\x0d\x00\x00\x00\x60Card\x60 \x60fill\x60\x04\x00\x00\x00Card\x04\x00\x00\x00fill"
+	var pair: FixedArray[u32,2]=fixed_new()
+	pair[0]=40
+	pair[1]=48
+	if not cli_fe_hint(data:,ours: pair.as_slice(),key: 0,msg: 23): return false
+	pair[1]=40
+	return not cli_fe_hint(data:,ours: pair.as_slice(),key: 0,msg: 23)

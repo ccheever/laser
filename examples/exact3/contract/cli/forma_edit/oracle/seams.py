@@ -78,3 +78,19 @@ def install():
 '''+body[body.index('                })',a):]
     body=body.replace('        },\n        // Its packages','        }),\n        // Its packages').replace('Err(_) => AppParams {','Err(_) => fe_load(app_contract,3,AppParams {').replace('            failed: true,','').replace('        },\n    }','        }),\n    }')
     p.write_text(s[:i]+body+s[j:]+(ad/'app.rs').read_text())
+    # Direct compilation and retained checks in the integration fixtures
+    # must enter the same overlay and cache scope as the server.
+    p=src/'lib.rs'
+    s=p.read_text()
+    for name,args in [('compile_path','path'),('compile_path_all','path, mapped')]:
+        before='    let mut cx = cx::CompileCx::empty();\n    '+name+'_in(&mut cx, '+args+')'
+        assert s.count(before)==1
+        s=s.replace(before,'    CompileSession::new().'+name+'('+args+')')
+    p.write_text(s)
+    p=src/'retained.rs'
+    s=p.read_text()
+    for name,args in [('retention_build','path, offered'),('check_path_reusing','path, kept, stop')]:
+        before='    let mut cx = CompileCx::empty();\n    '+name+'_in(&mut cx, '+args+')'
+        assert s.count(before)==1
+        s=s.replace(before,'    crate::CompileSession::new().'+name+'('+args+')')
+    p.write_text(s)
