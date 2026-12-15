@@ -1,5 +1,5 @@
 """Run intact test sources and identify successful K calls on each test thread."""
-import os,re
+import os,re,controls
 from pathlib import Path
 
 def trace(work,out):
@@ -15,6 +15,7 @@ def trace(work,out):
             lines.append('#[cfg(test)] if std::env::var_os("AO_SKIP_BOOT").is_some() { return Ok(0) }')
         if 'LaserError::from_status(st)?;' in line:
             lines.append(f'#[cfg(test)] crate::observed("{symbol}");')
+            lines.append(controls.inject(symbol))
     observed.write_text('\n'.join(lines)+'\n')
     original=work/'qabi/queue.rs'
     traced=work/'observed_queue.rs'
@@ -25,6 +26,7 @@ def trace(work,out):
         lines.append(line)
         if line.strip().startswith('status(') and line.endswith('?;'):
             lines.append(f'#[cfg(test)] crate::observed("queue_{method}");')
+            lines.append(controls.inject('queue_'+method))
     traced.write_text('\n'.join(lines)+'\n')
     lib=out/'src/lib.rs'
     lib.write_text(lib.read_text().replace(str(binding),str(observed)).replace(str(original),str(traced))+'''
@@ -37,7 +39,7 @@ fn observed(symbol:&str) {
         log.write_all(row.as_bytes()).unwrap();
     }
 }
-''')
+'''+controls.HOOK)
 
 def docs(work,args,run,env):
     lib=work/'libexact_apple_origin.rlib'
@@ -50,13 +52,14 @@ def docs(work,args,run,env):
                 '--extern','exact_apple_origin='+str(lib),*tail],env=env)
     return int(re.search(r'ok\. (\d+) passed',result).group(1))
 
-def run_matrix(tree, work, run, overlay, report):
+def run_matrix(tree, work, run, overlay, report, compact=False):
     results=report['integration']={}
     cases=[]
-    reverse=run(['cargo','tree','--offline','--locked','--workspace','-i','exact-apple-origin','--depth','1'],tree)
-    report['dependent_tree']=reverse.replace(str(tree),'$RUST_TREE').splitlines()
-    assert len(report['dependent_tree'])==1,'A dependent is available. Add its integration suite.'
-    report['rung3']='Unavailable. No dependent in the pinned workspace.'
+    if not compact:
+        reverse=run(['cargo','tree','--offline','--locked','--workspace','-i','exact-apple-origin','--depth','1'],tree)
+        report['dependent_tree']=reverse.replace(str(tree),'$RUST_TREE').splitlines()
+        assert len(report['dependent_tree'])==1,'A dependent is available. Add its integration suite.'
+        report['rung3']='Unavailable. No dependent in the pinned workspace.'
     matrix=[[],['projected-order','timer'],['notebook-write-stamps'],
             ['startup-probe','timer','notebook-write-stamps']]
     for features in matrix:
@@ -99,6 +102,7 @@ def run_matrix(tree, work, run, overlay, report):
             bypass=run([exe,'--exact',case],tree,env=dict(os.environ,AO_SKIP_BOOT='1'),negative=True)
             assert case+' ... FAILED' in bypass and '1 failed' in bypass
             report['adapter_bypass_refused']=case
+            controls.exercise(tree,work,exe,report)
         calls={}
         for line in log.read_text().splitlines():
             thread,func=line.rsplit(' ',1)
@@ -118,8 +122,11 @@ def run_matrix(tree, work, run, overlay, report):
         queue_push queue_size""".split())
     observed={symbol for row in cases for symbol in row.split('\t')[2].split()}
     assert required<=observed,required-observed
+    active=observed|set(report['probe_bindings'])|set(report['native_probe']['bindings'])
+    assert active<=set(report['answer_controls']),active-set(report['answer_controls'])
     report['original_test_bindings']=sorted(observed)
-    Path('oracle/cases.tsv').write_text('features\ttest\tobserved_K_calls\n'+'\n'.join(cases)+'\n')
+    cases_path=work/'cases.tsv' if compact else Path('oracle/cases.tsv')
+    cases_path.write_text('features\ttest\tobserved_K_calls\n'+'\n'.join(cases)+'\n')
 
 FLAGS='--cfg exact_typography --cfg exact_native --cfg exact_canvas_images'
 
@@ -128,7 +135,7 @@ def native(tree,work,run,overlay,report,cases):
     import unittest.mock
     target=Path(os.environ['CARGO_TARGET_DIR'])/'apple_origin_native'
     report['native_flags']=FLAGS
-    with unittest.mock.patch.dict(os.environ,RUSTFLAGS=FLAGS,CARGO_TARGET_DIR=str(target)):
+    with unittest.mock.patch.dict(os.environ,RUSTFLAGS=(os.environ.get('RUSTFLAGS','')+' '+FLAGS).strip(),CARGO_TARGET_DIR=str(target)):
         cmd=['cargo','test','--locked','--offline','-p','exact-apple-origin','--','--test-threads=2']
         stock=run(cmd,tree)
         expected=set(re.findall(r'^test (\S+) \.\.\. ok$',stock,re.M))
@@ -149,6 +156,7 @@ def native(tree,work,run,overlay,report,cases):
             assert rows==reference and rows[-1].startswith('optional ')
             observed={line.split()[-1] for line in log.read_text().splitlines()}
             assert {'ao_native','ao_image','ao_images'}<=observed
+            controls.exercise(tree,work,exe,report,native=True)
             report['native_probe']={'answers':rows,'bindings':sorted(observed)}
             log.write_text('')
             actual=run([exe,'--test-threads=2','--exact',*sorted(expected)],tree,env=env)

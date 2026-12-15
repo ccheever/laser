@@ -159,7 +159,7 @@ impl Presentation {
                     success = self.arrive(a);
                     #[cfg(test)]
                     if !success && self.clock.seed == Some(Seed::StopAtRefusal) {
-                        self.clock.waiting.0.get_mut().cancel(0).unwrap();
+                        assert!(self.clock.waiting.0.get_mut().cancel(0).unwrap());
                     }
                 }
                 2 => saved = std::mem::take(&mut self.error),

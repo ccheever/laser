@@ -80,7 +80,6 @@ def check(src,tests,test,report):
     missed=[name for i,(name,_,_) in enumerate(SEEDS) if i not in seen]
     assert not missed,missed
     report['seeds']={'refused':len(seen),'failures':len(failures)}
-    report['previous_kmutate']=sweep('mutation-sweep.tsv')
 
 def sweep(path):
     def identity(r):
