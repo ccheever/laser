@@ -69,7 +69,13 @@ fn generated() {
         } else {
             [0, 1, 2, 3, 55, 56, 63, 64, 65, 127, 128, pick(512)][pick(12)]
         };
-        let bytes = &random[off..off + len];
+        let bytes: &'static [u8] = match i % 1024 {
+            256 => b"\r\n",
+            257 => b"x\r\n",
+            258 => b"\r",
+            259 => b"\n",
+            _ => &random[off..off + len],
+        };
         let mut text = i.to_string();
         for _ in 0..pick(16) {
             text.push_str(tokens[pick(tokens.len())]);
@@ -156,7 +162,13 @@ fn generated() {
             &[],
             reference::render_argv(&argv).as_bytes(),
         );
-        let path = if pick(2) == 0 { "command" } else { "a.txt" };
+        let path = if i % 1024 == 256 {
+            "p"
+        } else if pick(2) == 0 {
+            "command"
+        } else {
+            "a.txt"
+        };
         let mut frame = vec![];
         part(&mut frame, path.as_bytes());
         part(&mut frame, bytes);

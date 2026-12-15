@@ -1,0 +1,103 @@
+// Compile the same public adapter bodies as the mixed Cargo packages.
+// A second invocation substitutes stock union while preserving its answer.
+#![allow(dead_code, unused_imports)]
+include!(concat!(env!("ASH_ABI"), "/traced.rs"));
+use exact_android_shell as stock;
+use stock::{Input, PadButtonSample, PadAxisSample};
+mod mixed {
+    use crate as ash;
+    use super::{Input, PadButtonSample, PadAxisSample};
+    use std::sync::Arc;
+    include!(concat!(env!("ASH_ABI"), "/public-view.rs"));
+    include!(concat!(env!("ASH_ABI"), "/public-clock.rs"));
+    include!("adapter/input.rs");
+
+    pub fn time(seconds: u64, nanos: u64) -> u64 {
+        stamp_ns(seconds, nanos)
+    }
+    pub fn max_words(pads: &PadReservations) -> usize {
+        pads.root.iter().flatten()
+            .flat_map(|dir| dir.iter().flatten())
+            .flat_map(|dir| dir.iter().flatten())
+            .map(|page| page.len()).max().unwrap_or(0)
+    }
+}
+include!(concat!(env!("ASH_ABI"), "/stock-clock.rs"));
+
+fn union(bypass: bool) {
+    for (a, b) in [
+        ([0, 1, 7, u32::MAX], [1, 0, 7, 2]),
+        ([3, 42, 1, 2], [1, 40, u32::MAX, 0]),
+    ] {
+        let expected = stock::Insets(a).union(stock::Insets(b)).0;
+        let result = if bypass {
+            stock::Insets(a).union(stock::Insets(b)).0
+        } else {
+            mixed::Insets(a).union(mixed::Insets(b)).0
+        };
+        assert_eq!(expected, result);
+    }
+}
+
+fn clocks() {
+    for (sec, ns) in [(2, 7), (18446744073, 709551615), (18446744073, 709551616),
+                      (18446744074, 0), (18446744074, 999999999)] {
+        let expected = std::panic::catch_unwind(|| stock_time(sec as i64, ns as i64));
+        let actual = std::panic::catch_unwind(|| mixed::time(sec, ns));
+        assert_eq!(expected.ok(), actual.ok(), "seconds={sec} nanos={ns}");
+    }
+}
+
+fn button(device: i32, down: bool) -> Input {
+    Input::PadButton(PadButtonSample {device, button:31, down, at_ns:0})
+}
+fn scale(n: i32) {
+    let mut reference = stock::PadReservations::default();
+    let mut pads = mixed::PadReservations::default();
+    for device in (0..n).rev() {
+        let event = button(device, true);
+        assert_eq!(reference.admit(event, usize::MAX), pads.admit(event, usize::MAX));
+        assert_eq!(reference.count(), pads.count());
+    }
+    assert!(reference.devices().eq(pads.devices()));
+    assert!(mixed::max_words(&pads) <= 2 + 2 * 256);
+    let snapshot = pads.clone();
+    for device in (0..n).step_by(2) {
+        assert_eq!(reference.remove(device), pads.remove(device));
+    }
+    assert_eq!(reference.count(), pads.count());
+    assert!(reference.devices().eq(pads.devices()));
+    assert!(snapshot.devices().eq(0..n));
+    assert!(snapshot.count() == 2 * usize::try_from(n).unwrap());
+}
+fn boundaries() {
+    let mut reference = stock::PadReservations::default();
+    let mut pads = mixed::PadReservations::default();
+    for device in [i32::MAX, 0, 255, 256, 65535, 65536, 16777215, 16777216, -1] {
+        let event = button(device,true);
+        assert_eq!(reference.admit(event, 3), pads.admit(event, 3));
+        assert!(reference.devices().eq(pads.devices()));
+    }
+    let release = button(0,false);
+    use std::panic::{catch_unwind, AssertUnwindSafe};
+    let a = catch_unwind(AssertUnwindSafe(||reference.admit(release,usize::MAX)));
+    let b = catch_unwind(AssertUnwindSafe(||pads.admit(release,usize::MAX)));
+    assert!(a.is_err() && b.is_err());
+    assert_eq!(reference.count(), pads.count());
+    assert_eq!(reference.admit(release,0),pads.admit(release,0));
+    assert_eq!(reference.count(),pads.count());
+}
+fn main() {
+    let bypass = std::env::args().nth(1).as_deref() == Some("bypass");
+    union(bypass);
+    if bypass { return; }
+    let hook=std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    clocks();
+    boundaries();
+    std::panic::set_hook(hook);
+    for n in [20000, 40000, 80000] {
+        scale(n);
+        println!("{n}");
+    }
+}

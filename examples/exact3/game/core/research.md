@@ -1132,3 +1132,81 @@ loans for retained and published rows keep the default stack.
 Both targets verified 350 of 578 driver sites with 228 residual.
 The comparison covers the fixture and the previous look of each
 live Count. The generic renderer remains outside this claim.
+
+[observed] The twelve Drift snapshots now also compare 1,800
+Reach values. After the direct edit 125 distances still describe
+the previous positions. One tick later 40 stationary rows still
+carry the old value. The K step refreshes movers and the wide
+load rebuilds all rows. Two tests passed on three arms and Wasm
+matched the extended 65,184-byte trace. A separate three-arm and
+Wasm comparison checks the first Looks transaction from Narrow.
+Its default callback emits no looks. The serial advances to one
+and the 150 pending breaks appear in spawn order. Six distance
+edits and six publication edits reached their intended mismatches.
+A first publication build missed the game/data text provider
+which the Looks code uses. The driver now includes it.
+
+[observed] The 12:38 World snapshot at 2f09adfe2 completed in
+the combined check on 9d7587d8. Its individual receipt is now the
+published World receipt. Both targets approved 735 of 1,336 sites.
+The group passed 139 three-arm tests with 25,994 events per arm,
+427 targeted mutations, 887 core tests with 19 ignored, 16 Drift
+tests and eleven adapter probes. The stronger receipt changes
+neither the aggregate file counts nor the highest rungs. Seven
+group receipts now use 9d7587d8, ten use 2f0700f0. The whole
+combined check is still pending.
+
+[observed] Two page reads while Anchor was held for writing
+produced different messages. A row selected borrow. The live
+query selected query. Eight rustc tests and 373 hold observations
+passed. Two three-arm tests and Wasm matched the 303-byte
+fixture, including both source locations. The observer normalizes
+the temporary path and retains line and column. The Wasm driver
+verified 152 of 252 sites with 100 residual. Ten targeted edits
+failed. One of the first 27 automatic edits shortened the required
+capacity of a query by a byte and survived. A short buffer and a
+sentinel on each refusal caught all 27 in the next run. This K
+formatter has no connection to unwinding the host call.
+
+[observed] The World check at b7979ac57 finished on 9d7587d8.
+Both targets verified 804 of 1,474 sites and retained 670. All
+169 three-arm tests passed, with 26,077 observations per arm and
+585 rejected mutations. All 41 bypasses failed. The adapter passed
+887 Core tests with 19 ignored, all 16 Drift tests and eleven
+public probes. Three saved frames, 35 boundary events and 193
+callback events now support replayed for scratch_boundaries.rs.
+Across the 166 rows the change moves 126 lines from partial to
+replayed. The assigned line total remains 55,081. The latest merge
+at c1139142e updates Events and Archives without moving a rung.
+
+[observed] The 13:18 combined snapshot failed to assemble the
+Schema private fixture. The isolated copy lacked game/data.
+The source at d07548364 already contained the needed files.
+Copying game/data at each corresponding revision and the shared
+base/snapshot tree restored assembly on all ten affected snapshots.
+The newer copies include those siblings at capture time.
+
+[observed] The 16:38 join at c1139142e covers 194 sources. Both
+targets approved 6,642 of 12,077 sites, leaving 5,435 checks.
+The freestanding Wasm binary contains 791,619 bytes.
+
+[observed] A poisoned tick in Twins prevents a hash and explains
+how to open the last checkpoint. The full 180-byte refusal matched
+for the ordinary and dense loops in the small and full layouts.
+Both native and Wasm matched the watch events, poison, message
+and checkpoint digest. Four Rust controls and two three-arm tests
+passed. The Wasm driver approved 294 of 438 sites. The ordinary
+driver passed 25 three-arm tests, 1,912 steps and 9,092 Shown
+records for each traversal. Its Wasm driver approved 363 of 591
+sites. All 18 dense edits and 16 ordinary edits were refused.
+
+[observed] The Summing recorder took no callback from Twins. A
+separate recorder now compares the original five seeded permutations
+and a short control. Three Rust tests and one three-arm test passed.
+Native and Wasm matched 73,640 visits over 48 ticks and 24 paired
+hash comparisons. The driver approved 312 of 499 sites. Forcing
+linear traversal failed on every seed despite agreement on the
+saved game. Changing the page shift failed only on the large
+inputs. The first selector for Spin matched two multiplies. With
+the selector limited to the intended call all twelve edits failed
+at a comparison. The ledger awaits the full World check.

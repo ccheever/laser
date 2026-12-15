@@ -17,7 +17,7 @@ selection arms, omitted spans, calls and budgets.
 | decorations::check_field, declare_decorations | cl_styles_decorations_check_field and cl_styles_paint. K selects the diagnostic and ordered paint descriptors. |
 | type_tokens::tokens_named, theme_stacks | cl_styles_tokens_named and cl_styles_theme_stacks. The job owns family stacks and tuple bindings. |
 | keyframes::constant, constant_template, computed_string, condition, tokens, Limit | cl_styles_constant, cl_styles_constant_template, cl_styles_computed_string, cl_styles_condition, cl_styles_tokens and ClLimit. K owns visits, depth, text storage and first exhausted budget. |
-| atoms::check_field, scheme, declare_atoms, AtomStyle | cl_styles_atoms_check_field, cl_styles_scheme, cl_styles_atom_form, cl_styles_atom_style and cl_styles_atom_store. K checks forms and constructs ordered paint and measured fields. Rust retains the declaration map and checks color values. |
+| atoms::check_field, scheme, declare_atoms, AtomStyle | cl_styles_atoms_check_field, cl_styles_scheme, cl_styles_atom_form, cl_styles_atom_style and cl_styles_atom_store. K checks forms and constructs ordered paint and measured fields. K maintains the atom index. Rust projects declarations and checks color values. |
 
 These are target interfaces. See coverage.csv for current scope.
 
@@ -758,3 +758,70 @@ replaces an earlier equal key with the latest rows. Two u32 plan
 words per entry and twice the input size in each byte buffer suffice.
 The result is the number of bytes to send to cl_styles_decor_json.
 The maximum u32 rejects malformed descriptors or short buffers.
+
+## State parts
+
+The routing entry point consumes names with little-endian lengths.
+It selects the target refusal, source position and list checks before
+evaluating the press opacity conflict. The expansion and base entry
+points request component and side expressions by ordinal. The choice
+entry point consumes an expression graph and emits the constructor
+sequence, including capture avoidance. The press entry point
+computes the scale quotient. The placement plan holds the order of
+press checks, discarded duplicates, output slots, early indices and
+class boundary. The adapter supplies the separate disabled-look
+service and reconstructs syntax values and spans. See coverage.csv
+for the remaining Rust and evidence.json for each replay snapshot.
+
+### Conditions and folded rows
+
+`cl_styles_state_conditions` reads the base attribute stream. Five
+pairs hold a one-based row ordinal and an instruction in the order
+disabled, checked, aria-checked, aria-selected, aria-pressed. Zero
+means absent. Instructions 1 to 4 copy, use false, use true or
+compare with the string true. Bit 3 appends the term to an OR at the
+first state span. A nonzero result asks for the expression type of
+the indicated row. Reply 1 for Boolean or 2 for another type. Return
+a compile error immediately. Ignore the partial pairs until success.
+
+`cl_styles_state_order` takes counted state names and two condition
+presence bits. It publishes triples of part ordinal, phase and bucket.
+Host looks run in source order using buckets 1 and 2, assigned on
+first encounter. Checked and disabled run in that order using bucket 0.
+A missing condition suppresses only that phase. Press rows use their
+own placement plan. For each visited row, expand the longhands in the
+order returned by `cl_styles_state_part`. Stop on a service error.
+
+`cl_styles_state_write` maintains one ordered table per fold operation.
+Its first four bytes count occupied bytes after the header. Each entry
+contains a bucket byte, a class flag byte and a u32-length-prefixed
+name. Provide six bytes plus the name length for a new key. Replacement
+moves the key to the end and needs no growth. The low word returns
+the old one-based position in this bucket, or zero. The high word says
+whether all contributions are class rows. Rust holds parallel Attr,
+Expr and Fold values while K determines their order and provenance.
+
+`cl_styles_state_under` takes a previous index, counted implicit names
+and a base service reply. Initially pass CL_NONE as the reply. A zero
+result asks for base_of. Reply zero for absent or a one-based index.
+The high word of a final result selects a previous fold, a base, an
+implicit value or an unset row (1 to 4). The low word supplies the
+ordinal. An earlier fold suppresses both other lookups.
+
+`cl_styles_state_source` receives the original row name and phase.
+Input bits 0 through 5 mean written base, written row, metric, mapped,
+prior selection and class. A nonzero high word requests the selection
+with the returned UTF-8 key. Reply 1 for found and 2 for missing.
+Output bits 0 and 1 retain base and row attribution. Values 4, 8 and
+16 select an existing choice, base row or unwritten origin. Values 32
+and 64 select the authored row or a class choice. A metric removes
+written attribution while preserving any pre-existing selection.
+All scratch belongs to this call chain. A refusal drops it before
+returning the error. No output borrow outlives the source generation.
+
+### Direct class rows
+
+`cl_styles_class_single` receives counted names of the node and the
+resolved declaration. It returns zero-based source ordinals, keeping
+duplicate declarations in order and suppressing every occurrence of
+a name the node supplies. This path does not split shorthand rows.

@@ -37,3 +37,11 @@ pub fn test_pt_unknown_row() -> bool:
 	p.at=5
 	let ok=pt_syntax(s: b"xpath=wrong\n", p:, edit w:, edit dst: dst.as_mut_slice())
 	return not ok and pt_at(s: dst.as_slice(), i: 0, v: b"pieces.toml#piece[unknown]")
+
+pub fn test_pt_row_at_failure() -> bool:
+	facets no_gc, fuel
+	var p=pt_state()
+	var w=pt_writer()
+	var dst: FixedArray[u8,512]=fixed_new()
+	let ok=pt_syntax(s: b"[[piece]]\npath='later'\n", p:, edit w:, edit dst: dst.as_mut_slice())
+	return not ok and pt_at(s: dst.as_slice(), i: 0, v: b"pieces.toml#piece[unknown]")

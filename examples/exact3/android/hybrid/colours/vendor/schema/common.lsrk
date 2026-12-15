@@ -1,0 +1,115 @@
+const SC_NONE: u32=4294967295
+const SC_SHORT: u32=4294967294
+
+fn sc_eq(a,b: Slice[u8]) -> bool:
+	return base_compare(a:,b:)==0
+
+fn sc_lower(c: u8) -> u8:
+	if c>=65 and c<=90: return c+32
+	return c
+
+fn sc_ci(a,b: Slice[u8]) -> bool:
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if sc_lower(a[i])!=sc_lower(b[i]): return false
+	return true
+
+fn sc_space(c: u8) -> bool:
+	return c==32 or c==9 or c==10 or c==12 or c==13
+
+fn sc_digit(c: u8) -> bool:
+	return c>=48 and c<=57
+
+fn sc_hex(c: u8) -> u32:
+	if sc_digit(c): return as_u32(c)-48
+	let h=sc_lower(c)
+	if h>=97 and h<=102: return as_u32(h)-87
+	return 16
+
+fn sc_at(s: Slice[u8], i: u32) -> u8:
+	if i<s.len: return s[i]
+	return 0
+
+@export_abi
+fn sc_utf8(s: Slice[u8]) -> bool:
+	return base_validate(s)==as_u64(s.len)
+
+
+fn sc_skip(s: Slice[u8], pos: u32) -> u32:
+	for i in pos..<s.len:
+		if not sc_space(s[i]): return i
+	return s.len
+
+fn sc_word(s: Slice[u8], pos: u32) -> ScSpan:
+	let a=sc_skip(s:,pos:)
+	for i in a..<s.len:
+		if sc_space(s[i]): return ScSpan(a:,b:i)
+	return ScSpan(a:,b:s.len)
+
+fn sc_delim(s: Slice[u8], pos: u32, c: u8) -> u32:
+	for i in pos..<s.len:
+		if s[i]==c: return i
+	return s.len
+
+fn sc_ws_width(s: Slice[u8], i: u32) -> u32:
+	let c=s[i]
+	if sc_space(c) or c==11: return 1
+	if s.len-i<2: return 0
+	let d=s[i+1]
+	if c==194 and (d==133 or d==160): return 2
+	if s.len-i<3: return 0
+	let e=s[i+2]
+	if c==225 and d==154 and e==128: return 3
+	if c==226 and d==128 and ((e>=128 and e<=138) or e==168 or e==169 or e==175): return 3
+	if c==226 and d==129 and e==159: return 3
+	if c==227 and d==128 and e==128: return 3
+	return 0
+
+fn sc_trim(s: Slice[u8]) -> ScSpan:
+	var a=s.len
+	var b=s.len
+	var next: u32=0
+	for i in 0..<s.len:
+		if i<next: continue
+		let w=sc_ws_width(s:,i:)
+		if w>0:
+			next=i+w
+		else:
+			if a==s.len: a=i
+			b=i+1
+	return ScSpan(a:,b:)
+
+fn sc_fits(pos,limit,size: u32) -> bool:
+	if pos>=SC_SHORT or pos>limit or size>limit-pos or size>=SC_SHORT-pos: return false
+	return true
+
+@export_abi
+fn test_sc_capacity() -> bool:
+	if sc_fits(pos:SC_SHORT-1,limit:SC_NONE,size:1) or sc_fits(pos:SC_SHORT,limit:SC_NONE,size:0): return false
+	return sc_fits(pos:SC_SHORT-1,limit:SC_NONE,size:0) and sc_fits(pos:3,limit:4,size:1) and sc_fits(pos:4,limit:4,size:0)
+
+fn sc_copy(edit dst: Slice[u8], pos: u32, s: Slice[u8]) -> u32:
+	if pos==SC_NONE: return SC_NONE
+	if not sc_fits(pos:,limit:dst.len,size:s.len): return SC_SHORT
+	for i in 0..<s.len:
+		dst[pos+i]=s[i]
+	return pos+s.len
+
+fn sc_byte(edit dst: Slice[u8], pos: u32, c: u8) -> u32:
+	if pos==SC_NONE: return SC_NONE
+	if pos>=SC_SHORT-1 or pos>=dst.len: return SC_SHORT
+	dst[pos]=c
+	return pos+1
+
+fn sc_flag(on: bool, mask: u32) -> u32:
+	if on: return mask
+	return 0
+
+fn sc_finite(x: f32) -> bool:
+	return (f32_to_bits(x)&0x7f800000)!=0x7f800000
+
+@export_abi
+fn test_sc_unicode() -> bool:
+	if sc_utf8(b"\xc0\x80") or sc_utf8(b"\xed\xa0\x80") or sc_utf8(b"\xf4\x90\x80\x80") or sc_utf8(b"\xe2\x80"): return false
+	let p=sc_trim(b"\xc2\xa0x\xe2\x80\x82")
+	return p.a==2 and p.b==3 and sc_utf8(b"\xf4\x8f\xbf\xbf")

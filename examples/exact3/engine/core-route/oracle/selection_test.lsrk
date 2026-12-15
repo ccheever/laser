@@ -32,6 +32,9 @@ pub fn test_cr_selected_records() -> bool:
   if cr_return(stack:, rooted: false, edit h: h.as_mut_slice())!=0: return false
   let _=rtAdd(a: stack, v: entry, edit h: h.as_mut_slice())
   if cr_back(stack:, group: true, root: 18, edit h: h.as_mut_slice())!=0: return false
+  let _=rtSet(a: entry, i: 1, v: id, edit h: h.as_mut_slice())
+  let suffix=cr_back(stack:, group: true, root: 19, edit h: h.as_mut_slice())
+  if rtLen(a: suffix, h: h.as_slice())!=1: return false
   let bad=rtNew(kind: RT_MAP, edit h: h.as_mut_slice())
   let _=rtPair(a: bad, k: name, v: id, edit h: h.as_mut_slice())
   let _=rtSet(a: tabs, i: 0, v: bad, edit h: h.as_mut_slice())

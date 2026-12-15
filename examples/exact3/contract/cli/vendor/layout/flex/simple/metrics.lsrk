@@ -1,0 +1,102 @@
+// The geometry projection ends at word 100. Additional inputs are
+// max-content mode, percentage and Calc dependencies, sole-child
+// flag, absolute count, child count and three words per child.
+fn fx_i_clamp(m: Slice[u32], axis,value: u32) -> u32:
+	var top=LU_MAX
+	if fx_has(mask: m[12], axis:): top=as_i32(m[10+axis])
+	return as_u32(fx_larger(a: as_i32(m[8+axis]), b: fx_smaller(a: top, b: as_i32(value))))
+
+fn fx_i_dimension(d,rows: Slice[u32], axis: u32, edit q: Slice[u32]) -> bool:
+	facets fuel
+	let basis=LaOptionalUnit(present: fx_has(mask: d[90], axis:), raw: as_i32(d[88+axis]))
+	let a=3*(1-axis)
+	let b=axis+1
+	let edge=fx_p_add(x: fx_p_add(x: fx_p_add(x: q[2+a], y: q[2+b]), y: d[16+a]), y: d[16+b])
+	q[6+axis]=edge
+	q[8+axis]=edge
+	let j=4*axis
+	let bit=as_u32(1)<<axis
+	if (d[93]&bit)==0:
+		if d[56+j]!=0 and not fx_s_zero(d:, i: 56+j):
+			let min=fx_p_border(d:, at: 56+j, basis:, edge: as_i32(edge), rows:)
+			if not min.ok: return false
+			if min.value.present: q[8+axis]=as_u32(min.value.raw)
+		if d[72+j]!=0:
+			let max=fx_p_border(d:, at: 72+j, basis:, edge: as_i32(edge), rows:)
+			if not max.ok: return false
+			if max.value.present:
+				q[12]=q[12]|bit
+				q[10+axis]=as_u32(max.value.raw)
+	let size=fx_p_border(d:, at: 64+j, basis:, edge: as_i32(edge), rows:)
+	if not size.ok: return false
+	var value=d[94+axis]
+	if (d[96]&bit)!=0:
+		q[16]=q[16]|(d[97]&bit)
+	else:
+		if not size.value.present or (d[92]&bit)!=0: return true
+		value=fx_i_clamp(m: q, axis:, value: as_u32(size.value.raw))
+		q[16]=q[16]|bit
+	q[15]=q[15]|bit
+	q[13+axis]=as_u32(fx_s_content(v: value, edge:))
+	return true
+
+fn fx_i_reads(d,rows: Slice[u32]) -> bool:
+	if d[80]==2 or d[80]==3: return true
+	if d[80]!=4: return false
+	if d[81]>=rows.len/7: return true
+	return la_lengths_reads(la_lengths_read_expr(data: rows, at: d[81]*7))
+
+fn fx_i_flow(d,rows: Slice[u32], edit q: Slice[u32]) -> bool:
+	let a=q[1]
+	if (q[15]&1)==0 and d[98]!=0:
+		if (d[92]&1)!=0:
+			q[17]=d[99]
+			q[18]=1
+		else:
+			let w=fx_i_clamp(m: q, axis: 0, value: d[99])
+			q[13]=fx_p_sub(x: w, y: q[6])
+			q[15]=q[15]|1
+			q[16]=q[16]|1
+	let known=(q[15]&1)!=0
+	let definite=(q[16]&1)!=0
+	if d[5]==LA_FLEX_WRAP_WRAP and (not fx_has(mask: q[15], axis: a) or (a==1 and not definite)): return false
+	let max=d[100]!=0 or q[18]!=0
+	q[19]=as_u32(a==1 and not known and max)
+	if (a==0 and not known) or (a==1 and not definite):
+		if not max or (a==1 and known): return false
+		if d[101]!=0 or d[102]!=0 or fx_i_reads(d:, rows:): return false
+		if a==0:
+			for j in 0..<d[105]:
+				let i=106+3*j
+				if d[i]!=LA_DISPLAY_NONE and d[i+1]!=LA_POSITION_ABSOLUTE and d[i+2]!=0: return false
+	return true
+
+@export_abi
+fn fx_i_metrics(d: Slice[u32], edit q: Slice[u32]) -> void:
+	facets no_gc, fuel
+	requires d.len>=106 and q.len>=28
+	for i in 0..<28: q[i]=0
+	if d[105]>(d.len-106)/3: return
+	let rows=d.tail(106+d[105]*3)
+	let pad=la_resolve_nonneg_edges(values: fx_length_sides(d:, at: 24), basis: fx_inline_basis(d), table: fx_table(d:, calc: rows), rows:)
+	if pad.diagnostic!=0: return
+	let a=as_u32(d[4]==LA_FLEX_DIRECTION_COLUMN)
+	q[1]=a
+	q[2]=as_u32(pad.values.top)
+	q[3]=as_u32(pad.values.right)
+	q[4]=as_u32(pad.values.bottom)
+	q[5]=as_u32(pad.values.left)
+	for j in 0..<2:
+		if not fx_i_dimension(d:, rows:, axis: j, edit q:): return
+	if not fx_i_flow(d:, rows:, edit q:): return
+	for j in 0..<2:
+		let v=fx_length(d:, at: 80+4*j, has: fx_has(mask: q[16], axis: j), basis: as_i32(q[13+j]), calc: rows)
+		if not v.ok: return
+		q[20+j]=as_u32(fx_larger(a: v.value.raw, b: 0))
+		if fx_has(mask: q[15], axis: j) and (j==0 or (q[16]&2)!=0):
+			q[24]=q[24]|(as_u32(1)<<j)
+			q[22+j]=q[13+j]
+	if fx_has(mask: q[16], axis: a) and d[5]==LA_FLEX_WRAP_NOWRAP: q[25]=d[103]
+	q[26]=d[104]
+	q[27]=1-a
+	q[0]=1

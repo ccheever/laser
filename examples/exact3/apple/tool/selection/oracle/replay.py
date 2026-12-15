@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import link_tests
+import origin_tests
 import registry_tests
 import parent_tests
 import viewport_tests
@@ -203,7 +204,10 @@ fn at_test_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
         if "registry_case" in row or "grid_fragment" in row:
             parts.append(registry_tests.test_lines(i, row, byte_literal))
             continue
-        if "link_case" in row or "opener" in row:
+        if "origin_fixture" in row or "opener" in row:
+            parts.append(origin_tests.test_lines(i, row, byte_literal))
+            continue
+        if "link_case" in row:
             parts.append(link_tests.test_lines(i, row, byte_literal))
             continue
         lines = [f"pub fn test_at_selection_{i}() -> bool:", "\tfacets fuel"]

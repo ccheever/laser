@@ -532,3 +532,13 @@ equivalent survivors in 1,116 attempts across 72 files. The 23rd
 geometry helper test keeps the missing-root case in addition to
 the separate full guards. The placement scratch copy now includes
 both parent files needed for its 472-case arena replay.
+
+## Merge of 74a884c05
+
+No group requested a new field. The current layout API and unit
+declarations match the frozen copies. All 22 published assignments
+are unchanged. The lead refreshed the grid base dependency to snapshot
+006 under R13. Keep the unmodified fields, number and text files
+together. The selected UTF-8 and integer code has the same bytes as
+before. The geometry, tracks and sizing groups still use the pinned
+layout lengths graph described above.

@@ -1,0 +1,21 @@
+pair,binary,exit,result
+0,reference,101,a breaking write: 12.027575ms
+0,adapter,101,a breaking write: 12.27666ms
+1,adapter,101,a breaking write: 10.952553ms
+1,reference,101,a breaking write: 11.887666ms
+2,reference,101,a breaking write: 13.540516ms
+2,adapter,101,a breaking write: 12.336988ms
+3,adapter,101,a breaking write: 12.048457ms
+3,reference,101,a breaking write: 11.105602ms
+4,reference,0,pass
+4,adapter,101,a breaking write: 11.637961ms
+5,adapter,101,a breaking write: 10.230892ms
+5,reference,0,pass
+6,reference,101,a breaking write: 11.295879ms
+6,adapter,101,a breaking write: 10.964501ms
+7,adapter,101,a passing write: 10.67797ms
+7,reference,101,a breaking write: 10.948236ms
+8,reference,101,a breaking write: 11.156608ms
+8,adapter,101,a breaking write: 11.691152ms
+9,adapter,101,a breaking write: 11.911712ms
+9,reference,101,a breaking write: 12.008296ms

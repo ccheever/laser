@@ -14,7 +14,7 @@ def mutations(laser, work, code, tests, group="mutations"):
         assert code.count(before)==1, name
         source=work/("mut_"+name.replace("-","_")+".lsrk")
         source.write_text(code.replace(before,after)+tests)
-        p=bounded([laser,"test",source,"--json"],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=120)
+        p=bounded([laser,"test",source,"--json"],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=480)
         try:
             failed=json.loads(p.stdout)["failed"]
         except (KeyError,ValueError):

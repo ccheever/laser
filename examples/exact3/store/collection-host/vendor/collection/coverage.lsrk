@@ -295,3 +295,31 @@ pub fn col_mark_scan(host,budget: bool,value: Slice[u8],edit result: Slice[u64])
 	if host: return 3
 	if budget: return 4
 	return col_cover_read(src: value,edit dst: result)
+
+// The scan includes every version of the high cut. Both endpoints
+// are built before asking the Store for a range.
+@export_abi
+pub fn col_mark_range(prefix,lo,hi: Slice[u8],edit lower: Slice[u8],edit upper: Slice[u8]) -> bool:
+	let a=col_mark_key(prefix:,cut: lo,version: 0,numbered: false,edit dst: lower)
+	let b=col_mark_key(prefix:,cut: hi,version: 18446744073709551615,numbered: true,edit dst: upper)
+	return a!=0 and b!=0 and a==lower.len and b==upper.len
+
+// Write a cover (1), retire it in the Store (2) or forget an
+// unpublished write (3). Update the point index only on completion.
+@export_abi
+pub fn col_mark_write(mode: u32,completed,failed: bool) -> u32:
+	if failed: return 0
+	if completed: return 4
+	if mode==0: return 1
+	if mode==3: return 2
+	if mode==4: return 3
+	return 0
+
+// Only accept a Store entry after the budget and codec succeeded.
+// A previously retired entry does not enter the staged overlay.
+@export_abi
+pub fn col_mark_overlay(status: u32,retired: bool) -> u32:
+	if status==4: return 4
+	if status!=1 and status!=2: return 0
+	if retired: return 3
+	return status

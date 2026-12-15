@@ -43,6 +43,7 @@ fn main() {
     audit::record();
     let hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(|_| {}));
+    audit::overflow();
     rig::record();
     overlay::record();
     overlay::proof();

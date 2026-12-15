@@ -25,5 +25,12 @@ fn main(){
     assert_ne!(a,b);
     std::fs::write(path.join("child"),"foo=1").unwrap();
     assert_eq!(a,check(&root,None).unwrap());
-    println!("Record probe and three joined include traversals passed.");
+    // Require both a larger reader tape and growing live regions after a read.
+    let large=format!("#{}\ninclude=[{}]","x".repeat(90000),"'child',".repeat(1100));
+    std::fs::write(path.join("config.toml"),large).unwrap();
+    let c=check(&root,None).unwrap();
+    assert_ne!(c,a);
+    std::fs::write(path.join("child"),"foo=9").unwrap();
+    assert_ne!(c,check(&root,None).unwrap());
+    println!("Record probe and five joined traversals passed, including 1100 aliases.");
 }
