@@ -1,3 +1,4 @@
+mod queries;
 use exact_core_link as link;
 use exact_plan::Plan;
 use std::{env, fs, path::Path};
@@ -34,6 +35,7 @@ fn main() {
         image(&path, &plan);
     }
     let mut p = contract::compile("component App\n  view\n    text \"Hello\"\n").unwrap();
+    queries::cases();
     bodies::cases();
     nodes::cases(root);
     cli::cases();

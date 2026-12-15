@@ -98,3 +98,15 @@ pub fn test_cl_nodes_invalid_gesture() -> bool:
 	if cl_gesture(code: bad_value,ends: ends.as_slice(),pool:): return false
 	if cl_node_flag(id: 65596,code: b"\x03\x28",ends: ends.as_slice(),pool:)!=0: return false
 	return cl_node_flag(id: 65596,code: b"\x06\x00\x00\x00\x00\x28",ends: ends.as_slice(),pool:)==16
+
+@export_abi
+pub fn test_cl_queries_invalid() -> bool:
+	facets fuel
+	var p: FixedArray[u32, 64]=fixed_new()
+	var w: FixedArray[u32, 64]=fixed_new()
+	var dst: FixedArray[u64, 64]=fixed_new()
+	if cl_queries(p: p.as_slice(), text: b"", pool: b"", edit w: w.as_mut_slice(),edit dst: dst.as_mut_slice())!=CP_BC_NONE: return false
+	for i in 0..<28:
+		p[i]=64
+	if cl_queries(p: p.as_slice(), text: b"", pool: b"", edit w: w.as_mut_slice().take_mut(63),edit dst: dst.as_mut_slice())!=CP_BC_NONE-1: return false
+	return cl_queries(p: p.as_slice(), text: b"", pool: b"", edit w: w.as_mut_slice(),edit dst: dst.as_mut_slice())==0

@@ -20,11 +20,19 @@ def prepare(root,rust,work):
     lib=lib[:start]+(adapter/'driver.rs').read_text()+lib[end:]
     from .product import product
     lib=product(lib)
+    lib=body(lib,'emit_collection',"""
+    let mut dst=[0;160];
+    let n=bridge::ffi::cl_emit_collection(&bridge::product::collection(plan),&mut dst).unwrap();
+    String::from_utf8(dst[..n as usize].to_vec()).unwrap()""")
     (src/'lib.rs').write_text(lib+'\nmod bridge;\n')
     shutil.copyfile(adapter/'development.rs',src/'development.rs')
     (src/'bridge.rs').write_text('pub(crate) use cl_abi::ffi;\n'+(root/'oracle/projection.rs').read_text()+(adapter/'caps.rs').read_text())
     shutil.copyfile(adapter/'tier2.rs',src/'tier2.rs')
+    with (src/'bridge.rs').open('a') as f:
+        f.write('mod columns { extern crate alloc;\n'+(root/'vendor/engine/core-plan/bytecode/oracle/adapter/tables.rs').read_text()+'}\n')
     pred=(base/'predicates.rs').read_text()
+    pred=body(pred,'plan_uses_dialogs','crate::bridge::command(p,256)')
+    pred=body(pred,'plan_uses_hrefs','crate::bridge::command(p,512)')
     for suffix,fields in [('images','kinds'),('vectors','kinds'),('native_views','kinds'),
                           ('paragraphs','kinds parents'),('color_scheme','styles'),('accent_color','styles')]:
         name='plan_uses_'+suffix
@@ -51,6 +59,7 @@ def prepare(root,rust,work):
     native=body((base/'native.rs').read_text(),'clipboard_writer','crate::bridge::clipboard(plan,manifest)')
     native=body(native,'clipboard_admission_link','crate::bridge::clipboard_link(plan)')
     native=body(native,'body_links','crate::bridge::bodies(p,session,development)')
+    native=native.replace('!exact_core_plan::clipboard_writer_required(plan)','!crate::bridge::command(plan,4096)')
     (src/'native.rs').write_text(native)
     fonts=(base/'fonts.rs').read_text()
     counts='p.faces.len() as u32,p.families.len() as u32,p.stacks.len() as u32'

@@ -69,6 +69,7 @@ fn driver(p: &Plan) {
     }
 }
 pub fn cases(root: &Path) {
+    collections(root);
     for name in ["requests", "src3-items"] {
         let file = root.join(format!("apps/web-fixture/{name}/app.contract"));
         let p = contract::compile(&std::fs::read_to_string(file).unwrap()).unwrap();
@@ -162,4 +163,37 @@ pub fn cases(root: &Path) {
     empty.nodes.to_mut().clear();
     empty.bindings.to_mut().clear();
     driver(&empty);
+}
+
+fn collections(root: &Path) {
+    let run = |path: &Path| {
+        let p = contract::compile_path_collection_mapped(path).unwrap().plan;
+        println!(
+            "{}",
+            serde_json::json!([
+                "collection",
+                super::product::collection(&p),
+                link::emit_collection(&p)
+            ])
+        );
+    };
+    for f in [
+        "engine/core-link/tests/fixtures/served_two_key.contract",
+        "session/tests/fixtures/served-products/app.contract",
+        "engine/origin/tests/fixtures/mapped_served.contract",
+        "engine/origin/tests/fixtures/paged_served.contract",
+        "apple/tool/tests/origin/default-order/app.contract",
+        "engine/origin/tests/fixtures/notebook_projected.contract",
+        "apps/notebook/app.contract",
+    ] {
+        run(&root.join(f));
+    }
+    let text = std::fs::read_to_string(
+        root.join("engine/core-link/tests/fixtures/served_two_key.contract"),
+    )
+    .unwrap();
+    std::fs::create_dir_all("collection").unwrap();
+    let file = Path::new("collection/served.contract");
+    std::fs::write(file, text.replace("order (org, id)", "order served")).unwrap();
+    run(file)
 }

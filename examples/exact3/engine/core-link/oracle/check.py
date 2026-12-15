@@ -69,7 +69,7 @@ def rust_build():
         'grid':'pub fn canonical(s:&str)->Option<Vec<Track>>{let mut v=vec![];lower(s,&mut v,&mut false)?;Some(v)}',
         'box_values':'pub(crate) fn oracle_units(n:f32,s:f64)->Option<i32>{units(n,s)}',
         'style':'pub(crate) use box_values::oracle_units; pub(crate) fn oracle_placement(s:&str)->Option<[u32;2]>{pack_grid_placement(s)}',
-        'lib':'pub fn bodies(p:&Plan,s:bool,d:bool)->Result<String,String>{native::body_links(p,s,d)} pub fn units(n:f32,s:f64)->Option<i32>{style::oracle_units(n,s)} pub fn placement(s:&str)->Option<[u32;2]>{style::oracle_placement(s)} pub use grid::{tracks,canonical}; pub fn format_op(op:exact_core_layout::math::MathOp)->String{style::math::format_op(op)} pub fn reads_env(ops:&[exact_core_layout::math::MathOp])->bool{style::math::reads_env(ops)} pub fn combine(kind:u32,size:usize,fixed:u16)->(Option<u16>,Vec<exact_core_layout::math::MathOp>){use style::math::Combine::*;let mut ops=vec![exact_core_layout::math::MathOp::Auto;size];let root=[Sum,Min,Max][kind as usize].apply(&mut ops,fixed);(root,ops.split_off(size))}'
+        'lib':'pub fn clip(p:&Plan)->&str{native::clipboard_admission_link(p)} pub fn bodies(p:&Plan,s:bool,d:bool)->Result<String,String>{native::body_links(p,s,d)} pub fn units(n:f32,s:f64)->Option<i32>{style::oracle_units(n,s)} pub fn placement(s:&str)->Option<[u32;2]>{style::oracle_placement(s)} pub use grid::{tracks,canonical}; pub fn format_op(op:exact_core_layout::math::MathOp)->String{style::math::format_op(op)} pub fn reads_env(ops:&[exact_core_layout::math::MathOp])->bool{style::math::reads_env(ops)} pub fn combine(kind:u32,size:usize,fixed:u16)->(Option<u16>,Vec<exact_core_layout::math::MathOp>){use style::math::Combine::*;let mut ops=vec![exact_core_layout::math::MathOp::Auto;size];let root=[Sum,Min,Max][kind as usize].apply(&mut ops,fixed);(root,ops.split_off(size))}'
     }.items():
         with (copy/(name+'.rs')).open('a') as f: print('\n'+accessor,file=f)
     crates='exact_core exact_core_fetch exact_core_layout exact_core_eval exact_core_plan exact_kernel_style exact_motion exact_num exact_plan exact_scene serde_json'.split()
@@ -118,6 +118,8 @@ def main():
     for name in (root/'join.txt').read_text().splitlines():
         path=root/name
         contents=provider(path) if name.startswith('vendor/engine/core-eval/') or '/native/' in name or name.endswith('/motion.lsrk') else path.read_text()
+        if name.endswith('/bytecode/vendor/selected.lsrk'):
+            contents=contents[contents.index('const PLAN_NONE:'):] # base_compare is already in snapshot 005
         src+='\n'.join(line for line in contents.splitlines() if not line.startswith('from '))+'\n'
     if mode!='replay':
         (work/'cl.lsrk').write_text(src)

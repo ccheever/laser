@@ -55,6 +55,14 @@ def case(row):
         ends=array(lines,'ends',[0]*(sid+1)+[len(name)])
         check(f'cl_scan_commands(ends: {ends}, text: {literal(name)}, code: {literal(code)})',sum(1<<i for i,x in enumerate(flags) if x))
         check(f'cl_command(name: {literal(name)}, argc: {argc})',sum(1<<i for i,x in enumerate(flags) if x))
+    elif op=='queries':
+        rows,text,pool,want=args
+        words=array(lines,'rows',rows)
+        cap=2*(len(rows)+len(pool))+8
+        lines+=[f'var w: FixedArray[u32, {len(rows)}]=fixed_new()',f'var dst: FixedArray[u64, {cap}]=fixed_new()']
+        call=f'cl_queries(p: {words},text: {literal(text)},pool: {literal(pool)},edit w: w.as_mut_slice(),edit dst: dst.as_mut_slice()'
+        check(call+'.take_mut(0))',4294967294)
+        check(call+')',want)
     elif op=='bodies':
         rows,pool,session,dev,result=args
         spans=array(lines,'rows',rows)
@@ -78,6 +86,14 @@ def case(row):
         check('count',len(sites)//3)
         check('(count!=0)',flags[2])
         for i,x in enumerate(sites): check(f'sites[{i}]',x)
+    elif op=='collection':
+        facts,answer=args
+        lines.append(f'var dst: FixedArray[u8, {len(answer)}]=fixed_new()')
+        call=f'cl_emit_collection(f: {literal(facts)},edit dst: dst.as_mut_slice()'
+        check(call+f'.take_mut({len(answer)-1}))',4294967295)
+        check(call+')',len(answer))
+        lines.append(f'return dst.as_slice().eq_at(0,{literal(answer)})')
+        return lines
     elif op=='product':
         facts,data,mask,answer=args
         fields=array(lines,'facts',facts)
@@ -132,6 +148,8 @@ def case(row):
         if 'Ok' in result: want=int(result['Ok'])
         else: want={'copyText takes one text argument':2,'copyText(text) requires the clipboard.write grant in app.json':3}[result['Err']]
         check(f'cl_clipboard_writer(required: {flag(required)}, arities: {arities}, manifest: {literal(manifest)})',want)
+        flags=(4096 if required else 0)|(8192 if any(x!=1 for x in counts) else 0)
+        check(f'cl_manifest(flags: {flags}, manifest: {literal(manifest)})',want)
     elif op=='layers':
         rows,offsets,pool,flags,ids,press,needed=args
         ends=array(lines,'ends',offsets)
@@ -182,7 +200,7 @@ def case(row):
 def replay(root,only=None):
     tests=[]
     for line in (root/'oracle/vectors.jsonl').read_text().splitlines():
-        groups={'bodies.lsrk':['bodies'],'nodes.lsrk':['nodes'],'press.lsrk':['layers'],'scan.lsrk':['layers','command'],'product.lsrk':['product'],'cli.lsrk':['cli'],'math.lsrk':['math','combine'],'style.lsrk':['placement'],'box_values.lsrk':['units'],'grid.lsrk':['tracks'],'predicates.lsrk':['images','features','tags'],'tier2.lsrk':['tier','dictionary'],
+        groups={'collection.lsrk':['collection'],'queries.lsrk':['queries','grant'],'bodies.lsrk':['bodies'],'nodes.lsrk':['nodes'],'press.lsrk':['layers'],'scan.lsrk':['layers','command'],'product.lsrk':['product'],'cli.lsrk':['cli'],'math.lsrk':['math','combine'],'style.lsrk':['placement'],'box_values.lsrk':['units'],'grid.lsrk':['tracks'],'predicates.lsrk':['images','features','tags'],'tier2.lsrk':['tier','dictionary'],
                 'fonts.lsrk':['features','font','tags'],'development.lsrk':['dev'],'links.lsrk':['layout'],'native.lsrk':['grant','clipboard'],'commands.lsrk':['command'],'paint_values.lsrk':['layers']}
         if only in groups and json.loads(line)[0] not in groups[only]: continue
         body='\n\t'.join(case(json.loads(line)))

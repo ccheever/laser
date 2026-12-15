@@ -7,9 +7,9 @@ The [evidence](evidence.json) records the two blocked full builds
 alongside the independently runnable checks. No whole-crate
 integration is claimed.
 
-K can classify node tables, command bodies, grants, paint declarations,
+K can classify node tables, command bodies, grants, URLs, dialogs, paint declarations,
 fonts, SVG exclusions and promotions. It can emit evaluator bodies,
-property masks, data links, driver names, font JSON and math operands.
+property masks, data links, collection links, driver names, font JSON and math operands.
 The grid lowering consumes canonical CSS. The command-line controller
 keeps request order, answer bytes and exit state across calls. Rust
 still holds the plan and the parts of admission, style, generation and
@@ -25,7 +25,7 @@ plan. No borrowed pointer may survive a yield.
 
 | Rust public item | K destination | State owner |
 |---|---|---|
-| `emit_collection` | `cl_emit_collection` (planned) | Rust retains collection selection. |
+| `emit_collection` | `cl_emit_collection` | K selects and writes links from six Rust collection facts. |
 | `DYNAMIC` | `cl_DYNAMIC` (planned) | Link selection owns flags and output. Core plan owns sessions. |
 | `dynamic` | `cl_dynamic` (planned) | Link selection owns flags and output. Core plan owns sessions. |
 | `dynamic_images` | `cl_dynamic_images` (planned) | Link selection owns flags and output. Core plan owns sessions. |
@@ -53,21 +53,21 @@ plan. No borrowed pointer may survive a yield.
 | `plan_uses_images` | `cl_plan_uses_images` | Plan scan owns decisions and site order. |
 | `plan_uses_native_tab_bar` | `cl_nodes` | Plan scan owns decisions and site order. |
 | `plan_uses_material` | `cl_plan_uses_material` (planned) | Plan scan owns decisions and site order. |
-| `plan_uses_element_scroll` | `cl_scan_commands, cl_command` | Plan scan owns decisions and site order. |
-| `plan_uses_field_commands` | `cl_scan_commands, cl_command` | Plan scan owns decisions and site order. |
-| `plan_uses_window_commands` | `cl_scan_commands, cl_command` | Plan scan owns decisions and site order. |
-| `plan_uses_host_commands` | `cl_scan_commands, cl_command` | Plan scan owns decisions and site order. |
-| `plan_uses_set_scheme` | `cl_scan_commands, cl_command` | Plan scan owns decisions and site order. |
-| `plan_uses_open_window` | `cl_scan_commands, cl_command` | Plan scan owns decisions and site order. |
+| `plan_uses_element_scroll` | `cl_queries, cl_command` | Plan scan owns decisions and site order. |
+| `plan_uses_field_commands` | `cl_queries, cl_command` | Plan scan owns decisions and site order. |
+| `plan_uses_window_commands` | `cl_queries, cl_command` | Plan scan owns decisions and site order. |
+| `plan_uses_host_commands` | `cl_queries, cl_command` | Plan scan owns decisions and site order. |
+| `plan_uses_set_scheme` | `cl_queries, cl_command` | Plan scan owns decisions and site order. |
+| `plan_uses_open_window` | `cl_queries, cl_command` | Plan scan owns decisions and site order. |
 | `plan_uses_color_scheme` | `cl_plan_uses_color_scheme` | Plan scan owns decisions and site order. |
 | `plan_uses_accent_color` | `cl_plan_uses_accent_color` | Plan scan owns decisions and site order. |
 | `plan_uses_colour_roles` | `cl_plan_uses_colour_roles` (planned) | Plan scan owns decisions and site order. |
-| `plan_uses_dialogs` | `cl_plan_uses_dialogs` (planned) | Plan scan owns decisions and site order. |
+| `plan_uses_dialogs` | `cl_queries` | Plan scan owns decisions and site order. |
 | `plan_uses_video` | `cl_plan_uses_video` | Plan scan owns decisions and site order. |
 | `plan_uses_native_views` | `cl_plan_uses_native_views` | Plan scan owns decisions and site order. |
 | `plan_uses_paragraphs` | `cl_plan_uses_paragraphs` | Plan scan owns decisions and site order. |
 | `plan_uses_vectors` | `cl_plan_uses_vectors` | Plan scan owns decisions and site order. |
-| `plan_uses_hrefs` | `cl_plan_uses_hrefs` (planned) | Plan scan owns decisions and site order. |
+| `plan_uses_hrefs` | `cl_queries` | Plan scan owns decisions and site order. |
 | `plan_uses_standalone_translate` | `cl_nodes` | Plan scan owns decisions and site order. |
 | `plan_uses_android_transforms` | `cl_plan_uses_android_transforms` (planned) | Plan scan owns decisions and site order. |
 | `plan_uses_scroll_edge` | `cl_plan_uses_scroll_edge` (planned) | Plan scan owns decisions and site order. |
@@ -88,8 +88,8 @@ plan. No borrowed pointer may survive a yield.
 | `emit_appkit` | `cl_emit_appkit` (planned) | Rust composes the product. K handles bodies, masks, sources and drivers. |
 | `emit_appkit_development` | `cl_emit_appkit_development` (planned) | Rust composes the product. K handles bodies, masks, sources and drivers. |
 | `emit_module_development` | `cl_emit_module_development` (planned) | Rust composes the product. K handles bodies, masks, sources and drivers. |
-| `clipboard_writer` | `cl_clipboard_writer` | Native selector owns target policy and grant errors. |
-| `app_clipboard_writer` | `cl_app_clipboard_writer` (planned) | Native selector owns target policy and grant errors. |
+| `clipboard_writer` | `cl_queries, cl_manifest` | K selects live clipboard calls, checks arity and tests grants. |
+| `app_clipboard_writer` | `cl_queries, cl_manifest` (partial) | K decides whether to read. Rust reads files, parses JSON and reports file and parse errors. |
 | `tier2::promotions_skipping` | `cl_promotions_skipping` | K owns subtree exclusion and core plan produces promotions. |
 | `plan_tier2_text_promotions` | `cl_plan_tier2_text_promotions` | K owns subtree exclusion and core plan produces promotions. |
 | `plan_needs_tier2_text` | `cl_plan_needs_tier2_text` | K owns subtree exclusion and core plan produces promotions. |
@@ -122,6 +122,11 @@ The caller discards all unpublished output on a trap.
   body. Status 2 means grow the output and retry before publication.
   Status 1 returns the reference error bytes. The successful output is
   the product prefix through its opcodes field.
+* For `cl_queries`, lend the core-plan bytecode [tables](vendor/engine/core-plan/bytecode/oracle/adapter/tables.rs),
+  string bytes and code. Scratch needs one u32 per table word. Start
+  with twice the sum of table words and code bytes plus eight u64 words
+  for results. Grow the latter on 0xfffffffe. The value 0xffffffff
+  refuses the descriptor. Other results are the flags in [queries.lsrk](queries.lsrk).
 * The scalar mask and data-link inputs are documented by
   [product.rs](oracle/product.rs). Grid records match the five-word
   core-layout input. The projection of a MathOp uses its tag and four
@@ -149,7 +154,8 @@ E0063 before the full tests can run. The independent targets run
 without edits to the tests or fixtures. See [research](research.md)
 for the mixed boundary, failure details and performance results.
 
-Scaffolding totals 2,825 physical lines. The harness and check script
-account for 1,982, shared projection files for 251 and the adapter
-directory for 592. This excludes vectors, result tables, vendored
-dependencies and compiler-generated bindings. None counts as ported K.
+Scaffolding totals 3,024 physical lines. The harness and check script
+account for 2,175, shared projection files for 264 and the adapter
+directory for 585. The unchanged vendored bytecode projection adds
+216 lines. These counts exclude vectors, result tables, vendored K
+and generated bindings. None counts as ported K.
