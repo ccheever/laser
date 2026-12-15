@@ -365,3 +365,14 @@ was running other builds. The regular Darwin archive and a separate
 object compiled with function and data sections both gave 0, 2 and 11
 leaf symbols, zero unrelated matches and five matching outputs. The
 ELF link step was not executed on this Darwin arm64 host.
+
+[observed] The full ./check.sh run in git archive b33899d7a passed
+on 2f0700f0 and rustc 1.100.1. All 623 files under layout/api kept
+their digests and modification times. Both adapter configurations
+passed 115 exact-layout and 65 exact-layout-grid tests with zero
+ignored. All 54 skip trials failed after their normal invocations
+passed. The 20 private observations and three example panic messages
+agreed. The 260-mutation sample refused 249, timed out on none and
+matched all eleven entries in mutation-survivors.tsv. Three additional
+faults failed 20, 1 and 26 tests respectively. The committed evidence
+is a copy of the completed run's output in the scratch target.
