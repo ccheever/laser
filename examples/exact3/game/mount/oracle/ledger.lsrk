@@ -1,0 +1,46 @@
+fn gm_fold(h, v: u64) -> u64:
+	facets no_gc
+	return h*%257+%v
+
+fn gm_replay(data: Slice[u8]) -> u64:
+	facets fuel
+	var s: FixedArray[u64, 1728]=fixed_new()
+	var h: u64=0
+	var id: u64=0
+	for i in 0..<data.len:
+		let x=as_u64(data[i])
+		if x<2:
+			id+=1
+			let accept=gm_accept(edit s: s.as_mut_slice(), stamp: id)
+			let admit=gm_admit(edit s: s.as_mut_slice(), n: 1)
+			if x==0: continue
+			let pic=gm_picture(edit s: s.as_mut_slice(), id:, began: id, target: id+1, period: 1, kind: 0, command: 1, surface: 1)
+			let commit=gm_commit(edit s: s.as_mut_slice(), id:, expiry: 18446744073709551615)
+			continue
+		let grade=x%4
+		let sub=id-(x/4-1)
+		var at: u64=0
+		if grade==3: at=sub+7
+		if not gm_answer(edit s: s.as_mut_slice(), id: sub, grade:, at:): return 0
+		for k in 143..<147:
+			h=gm_fold(h:, v: s[k])
+		h=gm_fold(h:, v: s[GM_RESULT])
+		h=gm_fold(h:, v: s[GM_AT])
+		for q in 0..<as_u32(s[GM_EMIT]):
+			h=gm_fold(h:, v: s[GM_PAIRS+q])
+			h=gm_fold(h:, v: s[GM_MEASURED])
+		if gm_answer(edit s: s.as_mut_slice(), id: sub, grade:, at:): return 0
+	for j in GM_SHOWN..<136:
+		h=gm_fold(h:, v: s[j])
+	return gm_fold(h:, v: s[GM_LIVE])
+
+// A partial sort may never reach back into the waiting prefix.
+pub fn test_gm_partition() -> bool:
+	facets fuel
+	var s: FixedArray[u64, 1728]=fixed_new()
+	let a=gm_accept(edit s: s.as_mut_slice(), stamp: 900)
+	let b=gm_admit(edit s: s.as_mut_slice(), n: 1)
+	let c=gm_accept(edit s: s.as_mut_slice(), stamp: 300)
+	let d=gm_accept(edit s: s.as_mut_slice(), stamp: 100)
+	let e=gm_admit(edit s: s.as_mut_slice(), n: 1)
+	return s[320]==900 and s[321]==100 and s[322]==300 and s[GM_ACCEPT]==1 and s[GM_WAITING]==2

@@ -1,0 +1,224 @@
+// CRC increments are finalized at every part boundary.
+@export_abi
+pub fn ab_crc32(prior: u32, s: Slice[u8]) -> u32:
+	return base_crc32(prior:, s:, castagnoli: false)
+
+fn ab_mag(x: i32) -> i32:
+	if x<0: return 0-x
+	return x
+
+@export_abi
+pub fn ab_paeth(a,b,c: u8) -> u8:
+	let da=as_i32(b)-as_i32(c)
+	let db=as_i32(a)-as_i32(c)
+	let pc=ab_mag(da+db)
+	if ab_mag(da)<=ab_mag(db) and ab_mag(da)<=pc: return a
+	if ab_mag(db)<=pc: return b
+	return c
+
+fn ab_unfilter(edit raw: Slice[u8], start, stride, bpp: u32) -> u32:
+	let filter=raw[start]
+	if filter==0 or stride==0: return 0
+	if filter>4: return as_u32(filter)
+	for i in 0..<stride:
+		let p=start+1+i
+		var a: u8=0
+		var b: u8=0
+		var c: u8=0
+		if i>=bpp: a=raw[p-bpp]
+		if start!=0:
+			b=raw[p-stride-1]
+			if i>=bpp: c=raw[p-stride-1-bpp]
+		var add=a
+		if filter==2: add=b
+		if filter==3: add=as_u8((as_u32(a)+as_u32(b))/2)
+		if filter==4: add=ab_paeth(a:, b:, c:)
+		raw[p]=as_u8(as_u32(raw[p])+as_u32(add))
+	return 0
+
+fn ab_png_sample(line: Slice[u8], i, depth: u32) -> u32:
+	if depth==16: return (as_u32(line[i*2])<<8)|as_u32(line[i*2+1])
+	if depth==8: return as_u32(line[i])
+	let bit=i*depth
+	return (as_u32(line[bit/8])>>(8-depth-bit%8))&((as_u32(1)<<depth)-1)
+
+fn ab_convert(src: Slice[u8], img: AbImage, line: Slice[u8], truncate: bool, edit dst: Slice[u8]) -> bool:
+	let maxval=(as_u32(1)<<img.depth)-1
+	var v: FixedArray[u8,4]=fixed_new()
+	for x in 0..<img.width:
+		let p=x*4
+		if img.colour==3:
+			let idx=ab_png_sample(line:, i: x, depth: img.depth)
+			if idx>=img.entries: return false
+			for j in 0..<3:
+				dst[p+j]=src[img.palette+idx*3+j]
+			dst[p+3]=255
+			if idx<img.alphas: dst[p+3]=src[img.alpha+idx]
+		else:
+			var keyed=img.key!=0
+			for c in 0..<img.channels:
+				let sample=ab_png_sample(line:, i: x*img.channels+c, depth: img.depth)
+				if keyed and sample!=ab_png_sample(line: src.tail(img.key), i: c, depth: 16): keyed=false
+				v[c]=as_u8((sample*255+maxval/2)/maxval)
+				if truncate and img.depth==16: v[c]=as_u8(sample>>8)
+			dst[p]=v[0]
+			dst[p+1]=v[0]
+			dst[p+2]=v[0]
+			dst[p+3]=255
+			if keyed: dst[p+3]=0
+			if img.channels>=3:
+				dst[p+1]=v[1]
+				dst[p+2]=v[2]
+			if img.channels==2: dst[p+3]=v[1]
+			if img.channels==4: dst[p+3]=v[3]
+	return true
+
+const AB_SIG: Slice[u8]=b"\x89PNG\x0d\x0a\x1a\x0a"
+const AB_NO_PNG: Slice[u8]=b"is not a PNG file: its first eight bytes are not PNG's signature"
+const AB_NO_HDR: Slice[u8]=b"does not begin with its header (IHDR)"
+
+fn ab_empty_image() -> AbImage:
+	return AbImage(width: 0, height: 0, depth: 0, colour: 0, channels: 0, palette: 0, entries: 0, alpha: 0, alphas: 0, key: 0)
+
+fn ab_header(b: Slice[u8], seed: u32, edit img: AbImage, edit msg: Slice[u8]) -> u32:
+	if b.len!=13: return ab_text(edit dst: msg, pos: 0, s: b"has a header (IHDR) that is not 13 bytes")
+	let w=ab_be(src: b, at: 0)
+	let h=ab_be(src: b, at: 4)
+	let d=as_u32(b[8])
+	let c=as_u32(b[9])
+	if c==0 or c==3: img.channels=1
+	if c==2: img.channels=3
+	if c==4: img.channels=2
+	if c==6: img.channels=4
+	if img.channels==0:
+		let pos=ab_text(edit dst: msg, pos: 0, s: b"has colour type ")
+		let p=ab_decimal(edit dst: msg, pos:, value: c)
+		return ab_text(edit dst: msg, pos: p, s: b", which PNG does not define")
+	let packed=img.channels==1 and (d==1 or d==2 or d==4)
+	if not packed and d!=8 and not (d==16 and c!=3):
+		var p=ab_text(edit dst: msg, pos: 0, s: b"has bit depth ")
+		p=ab_decimal(edit dst: msg, pos: p, value: d)
+		p=ab_text(edit dst: msg, pos: p, s: b", which colour type ")
+		p=ab_decimal(edit dst: msg, pos: p, value: c)
+		return ab_text(edit dst: msg, pos: p, s: b" does not allow")
+	if b[10]!=0 or b[11]!=0: return ab_text(edit dst: msg, pos: 0, s: b"names a compression or filter method PNG does not define")
+	if b[12]!=0: return ab_text(edit dst: msg, pos: 0, s: b"is interlaced; export it with interlacing off (the setting named \x22interlaced\x22, \x22Adam7\x22 or \x22progressive\x22)")
+	if (w==0 or h==0) and seed!=8: return ab_text(edit dst: msg, pos: 0, s: b"has a zero width or height")
+	if as_u64(w)*as_u64(h)>268435456:
+		var p=ab_text(edit dst: msg, pos: 0, s: b"is ")
+		p=ab_decimal(edit dst: msg, pos: p, value: w)
+		p=ab_text(edit dst: msg, pos: p, s: b" by ")
+		p=ab_decimal(edit dst: msg, pos: p, value: h)
+		return ab_text(edit dst: msg, pos: p, s: b" pixels, more than the 16,384-pixel square a picture may hold")
+	img.width=w
+	img.height=h
+	img.colour=c
+	img.depth=d
+	return 0
+
+// The header-only query intentionally checks IHDR length before CRC.
+@export_abi
+pub fn ab_size(src: Slice[u8], seed: u32, edit size: Slice[u32], edit msg: Slice[u8]) -> u32:
+	if size.len<2 or msg.len<160: return 4294967295
+	if src.len<8 or not src.eq_at(0,AB_SIG): return ab_text(edit dst: msg, pos: 0, s: AB_NO_PNG)
+	if src.len<33 or ab_be(src:, at: 8)!=13 or not src.eq_at(12,b"IHDR"): return ab_text(edit dst: msg, pos: 0, s: AB_NO_HDR)
+	if seed!=7 and ab_be(src:, at: 29)!=ab_crc32(prior: 0, s: src.tail(12).take(17)):
+		return ab_text(edit dst: msg, pos: 0, s: b"has a chunk (IHDR) whose checksum is not its data's")
+	var img=ab_empty_image()
+	let err=ab_header(b: src.tail(16).take(13), seed:, edit img:, edit msg:)
+	if err==0:
+		size[0]=img.width
+		size[1]=img.height
+	return err
+
+// Nonzero values below 256 are UTF-8 diagnostic lengths. Codes 256 and
+// 257 request IDAT and pixel loans respectively. info[2..5] are the
+// corresponding capacities. No caller allocates from IHDR alone.
+fn ab_pixels(src: Slice[u8], img: AbImage, idat: Slice[u8], seed: u32, edit info: Slice[u32], edit raw: Slice[u8], edit dst: Slice[u8], edit msg: Slice[u8]) -> u32:
+	if img.colour==3 and (img.entries==0 or img.alphas>img.entries):
+		return ab_text(edit dst: msg, pos: 0, s: b"has a palette colour type and no palette, or more alphas than colours")
+	let bits=img.channels*img.depth
+	let row=(as_u64(img.width)*as_u64(bits)+7)/8
+	let n=(row+1)*as_u64(img.height)
+	let rgba=img.width*img.height*4
+	info[0]=img.width
+	info[1]=img.height
+	info[3]=as_u32(n)
+	info[4]=rgba
+	let err=ab_zlib(src: idat, expect: n, unchecked: seed==7, edit dst: raw)
+	if err==17: return 257
+	if err!=0:
+		let pos=ab_text(edit dst: msg, pos: 0, s: b"cannot be read: ")
+		return ab_zlib_text(code: err, edit msg:, pos:)
+	if dst.len<rgba: return 257
+	let stride=as_u32(row)
+	for y in 0..<img.height:
+		let start=y*(stride+1)
+		let bad=ab_unfilter(edit raw:, start:, stride:, bpp: (bits+7)/8)
+		if bad!=0:
+			let pos=ab_text(edit dst: msg, pos: 0, s: b"has a row of filter type ")
+			let p=ab_decimal(edit dst: msg, pos:, value: bad)
+			return ab_text(edit dst: msg, pos: p, s: b", which PNG does not define")
+		if not ab_convert(src:, img:, line: raw.tail(start+1).take(stride), truncate: seed==9, edit dst: dst.tail_mut(y*img.width*4)):
+			return ab_text(edit dst: msg, pos: 0, s: b"names a colour past its palette")
+	return 0
+
+fn ab_bad_chunk(kind: Slice[u8], issue: u32, edit msg: Slice[u8]) -> u32:
+	var p: u32=0
+	if issue==3:
+		p=ab_text(edit dst: msg, pos: 0, s: b"has a critical chunk (")
+	else:
+		p=ab_text(edit dst: msg, pos: 0, s: b"has a chunk (")
+	p=ab_chunk_name(edit dst: msg, pos: p, id: kind)
+	if issue==1: return ab_text(edit dst: msg, pos: p, s: b") whose length runs past the end of the file")
+	if issue==2: return ab_text(edit dst: msg, pos: p, s: b") whose checksum is not its data's")
+	return ab_text(edit dst: msg, pos: p, s: b") this decoder does not read")
+
+@export_abi
+pub fn ab_png_decode(src: Slice[u8], seed: u32, edit info: Slice[u32], edit idat: Slice[u8], edit raw: Slice[u8], edit dst: Slice[u8], edit msg: Slice[u8]) -> u32:
+	facets fuel
+	if info.len<5 or msg.len<160: return 258
+	if src.len<8 or not src.eq_at(0,AB_SIG): return ab_text(edit dst: msg, pos: 0, s: AB_NO_PNG)
+	var at: u32=8
+	var img=ab_empty_image()
+	var total: u32=0
+	while src.len-at>=12:
+		let n=ab_be(src:, at:)
+		let kind=src.tail(at+4).take(4)
+		if n>2147483647 or n>src.len-at-12: return ab_bad_chunk(kind:, issue: 1, edit msg:)
+		let pos=at+8
+		if seed!=7 and ab_be(src:, at: pos+n)!=ab_crc32(prior: 0, s: src.tail(at+4).take(n+4)):
+			return ab_bad_chunk(kind:, issue: 2, edit msg:)
+		at=pos+n+4
+		if img.channels==0:
+			if not kind.eq_at(0,b"IHDR"): return ab_text(edit dst: msg, pos: 0, s: AB_NO_HDR)
+			let error=ab_header(b: src.tail(pos).take(n), seed:, edit img:, edit msg:)
+			if error!=0: return error
+			continue
+		if kind.eq_at(0,b"IHDR"): return ab_text(edit dst: msg, pos: 0, s: b"has two headers (IHDR)")
+		if kind.eq_at(0,b"PLTE"):
+			if n%3!=0 or n>768 or n==0:
+				return ab_text(edit dst: msg, pos: 0, s: b"has a palette (PLTE) that is not whole entries of three bytes")
+			img.palette=pos
+			img.entries=n/3
+			continue
+		if kind.eq_at(0,b"tRNS"):
+			if img.colour==3:
+				img.alpha=pos
+				img.alphas=n
+			else:
+				if (img.colour!=0 and img.colour!=2) or n!=2*img.channels:
+					return ab_text(edit dst: msg, pos: 0, s: b"has transparency (tRNS) its colour type does not allow")
+				img.key=pos
+			continue
+		if kind.eq_at(0,b"IDAT"):
+			if total+n<=idat.len:
+				let _=ab_text(edit dst: idat, pos: total, s: src.tail(pos).take(n))
+			total+=n
+			continue
+		if kind.eq_at(0,b"IEND"):
+			info[2]=total
+			if total>idat.len: return 256
+			return ab_pixels(src:, img:, idat: idat.take(total), seed:, edit info:, edit raw:, edit dst:, edit msg:)
+		if kind[0]>=65 and kind[0]<=90: return ab_bad_chunk(kind:, issue: 3, edit msg:)
+	return ab_text(edit dst: msg, pos: 0, s: b"ends before its last chunk (IEND)")

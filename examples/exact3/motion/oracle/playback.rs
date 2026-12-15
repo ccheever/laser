@@ -217,12 +217,58 @@ mod playback_probe {
     }
     #[test]
     fn seeded_boundaries() {
+        for (now, shown) in [(-0., 0.), (0., -0.), (-0., -0.), (0., 0.)] {
+            let mut e = Engine::new();
+            e.now = now;
+            e.shown = shown;
+            e.capture_set_start_on_frame(true, 0.).unwrap();
+        }
+        let mut waiting = Engine::new();
+        waiting.capture_set_start_on_frame(true, 0.).unwrap();
+        waiting
+            .set_transitions(1, crate::Transitions::parse("opacity 1s 0.2s").unwrap())
+            .unwrap();
+        for x in [0., 1.] {
+            waiting
+                .observe(crate::Change {
+                    node: 1,
+                    property: Property::Opacity,
+                    value: Value::scalar(x),
+                    velocity: None,
+                })
+                .unwrap();
+        }
+        waiting.capture_next_change();
+        waiting.capture_present_frame(0.25).unwrap();
+        waiting.capture_next_change();
         let mut seed = 310877u64;
         let mut rand = || {
             seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
             seed
         };
         let mut a = crate::Animation::default();
+        // A negative integral number of periods has remainder -0.0.
+        // With a -0.0 clock, subtracting that remainder changes the sign.
+        for direction in 0..4 {
+            a.direction = crate::Direction::from_wire(direction).unwrap();
+            for duration in [1., 0.5, f64::from_bits(1), 1.0e-9] {
+                a.duration = duration;
+                for now in [0., -0.] {
+                    for origin in [0., -0., 2., -2.] {
+                        emit(
+                            0,
+                            &[
+                                a.duration,
+                                a.direction as u8 as f64,
+                                now,
+                                origin,
+                                super::clock::boundary(&a, now, origin),
+                            ],
+                        );
+                    }
+                }
+            }
+        }
         for i in 0..640 {
             a.duration = match i % 8 {
                 0 => 0.,

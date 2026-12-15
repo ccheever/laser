@@ -1,0 +1,57 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "lead_revision": "147d1b400",
+  "scope": "24 direct URL cases and location policy",
+  "replay": {
+    "commands": [
+      "laser test urls_test.lsrk",
+      "repeat for each source mutation",
+      "laser build urls_test.lsrk --lean --target=wasm32 --release -o urls_test.wasm",
+      "node oracle/wasm_test.js urls_test.wasm",
+      "rustc oracle/urls.rs against stock artifact list then urls"
+    ],
+    "tests": 25,
+    "arms": [
+      "Native -O3",
+      "forced ASan/UBSan",
+      "Pilot"
+    ],
+    "refused": [
+      "strict URL",
+      "fragment",
+      "path selection"
+    ],
+    "wasm_tests": 25
+  },
+  "generated": {
+    "lead_revision": "0ff3ea538",
+    "harness_sha256": "4f72ba462dc878d32d56806832eabd227c98a4230bf981b98cf127f7788e2a92",
+    "archive_source_sha256": "45dd7008517c67100f2b8099ad79f4a8afc6119cfc67ca829c45ff93d0b1977c",
+    "command": "rustc -O --cfg generated oracle/urls.rs against stock artifacts and joined libcombined.a as liblifecycle.a then urls",
+    "seed": "71d89b55",
+    "accepted": 53659,
+    "refusals": [
+      0,
+      532757,
+      154389,
+      114532,
+      95387,
+      20598,
+      25916,
+      0,
+      2762,
+      0,
+      0
+    ],
+    "admission": [
+      329201,
+      489182,
+      6866,
+      7065,
+      83838,
+      83848
+    ]
+  }
+}

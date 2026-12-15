@@ -43,3 +43,44 @@ pub fn term_input_focus(ids: Slice[u32],allowed: Slice[u8],has: bool,current: u3
 		if allowed[i]!=0: return i+1
 		if not back: i+=1
 	return 0
+
+// Resolve grapheme indices before replacing bytes. Resolve the caret
+// again on the joined value since both seams can merge clusters.
+@export_abi
+pub fn term_input_edit(text,replacement: Slice[u8],first,last: u64,edit ends: Slice[u32],edit dst: Slice[u8]) -> u64:
+	facets fuel
+	let count=term_measure_boundaries(text:,paragraph: false,edit ends:)
+	if count>ends.len or base_validate(replacement)!=as_u64(replacement.len): return 0xffffffffffffffff
+	var a: u32=0
+	if first>as_u64(count):
+		a=text.len
+	else:
+		if first>0: a=ends[as_u32(first)-1]
+	var b=a
+	if last>first:
+		b=text.len
+		if last<=as_u64(count): b=ends[as_u32(last)-1]
+	if a==b and replacement.len==0: return 0xfffffffffffffffe
+	let need=as_u64(text.len-(b-a))+as_u64(replacement.len)
+	if need>as_u64(dst.len) or need>as_u64(ends.len): return 0xffffffffffffffff
+	for i in 0..<a: dst[i]=text[i]
+	for i in 0..<replacement.len: dst[a+i]=replacement[i]
+	let after=a+replacement.len
+	for i in b..<text.len: dst[after+(i-b)]=text[i]
+	let n=term_measure_boundaries(text: dst.take(as_u32(need)),paragraph: false,edit ends:)
+	if n>ends.len: return 0xffffffffffffffff
+	var caret: u32=0
+	while caret<n and (caret==0 or ends[caret-1]<after) and after>0: caret+=1
+	return (as_u64(caret)<<32)|need
+
+@export_abi
+pub fn term_input_shortcut(list,chord: Slice[u8]) -> bool:
+	facets fuel
+	if chord.len==0 or base_validate(list)!=as_u64(list.len) or base_validate(chord)!=as_u64(chord.len): return false
+	var start: u32=0
+	for i in 0..<list.len:
+		let c=list[i]
+		if c==32 or c==9 or c==10 or c==12 or c==13:
+			if i-start==chord.len and list.eq_at(start,chord): return true
+			start=i+1
+	return list.len-start==chord.len and list.eq_at(start,chord)

@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-summary.lsrk	8	1	or	and	refused	4	if style.len<4 or a.len<26 or a.len!=b.len: return false
+summary.lsrk	8	1	or	and	refused	5	if style.len<4 or a.len<26 or a.len!=b.len: return false
 summary.lsrk	8	1	style.len<4 or a.len<26 or a.len!=b.len	false	refused	5	if style.len<4 or a.len<26 or a.len!=b.len: return false
 summary.lsrk	8	1	style.len<4 or a.len<26 or a.len!=b.len	true	refused	5	if style.len<4 or a.len<26 or a.len!=b.len: return false
 summary.lsrk	8	1	false	true	refused	6	if style.len<4 or a.len<26 or a.len!=b.len: return false
 summary.lsrk	8	1	<	<=	refused	5	if style.len<4 or a.len<26 or a.len!=b.len: return false
-summary.lsrk	8	1	or	and	refused	4	if style.len<4 or a.len<26 or a.len!=b.len: return false
-summary.lsrk	11	1	!=	==	refused	5	if style[3]!=as_u64(LA_WRITING_MODE_HORIZONTAL_TB):
+summary.lsrk	8	1	or	and	refused	7	if style.len<4 or a.len<26 or a.len!=b.len: return false
+summary.lsrk	11	1	!=	==	refused	3	if style[3]!=as_u64(LA_WRITING_MODE_HORIZONTAL_TB):
 summary.lsrk	11	1	style[3]!=as_u64(LA_WRITING_MODE_HORIZONTAL_TB)	true	refused	5	if style[3]!=as_u64(LA_WRITING_MODE_HORIZONTAL_TB):
-summary.lsrk	11	1	style[3]!=as_u64(LA_WRITING_MODE_HORIZONTAL_TB)	false	refused	4	if style[3]!=as_u64(LA_WRITING_MODE_HORIZONTAL_TB):
-summary.lsrk	14	1	==	!=	refused	3	let edges=(style[0]>>32)==as_u64(LA_LEAF_SIZING_BUTTON) or ((style[0]&4294967295)==as_u64(LA_DISPLAY_BLOCK) and x==0 and y==0) or a[22]!=0 or b[22]!=0
-summary.lsrk	14	1	and	or	refused	5	let edges=(style[0]>>32)==as_u64(LA_LEAF_SIZING_BUTTON) or ((style[0]&4294967295)==as_u64(LA_DISPLAY_BLOCK) and x==0 and y==0) or a[22]!=0 or b[22]!=0
-summary.lsrk	14	1	or	and	refused	5	let edges=(style[0]>>32)==as_u64(LA_LEAF_SIZING_BUTTON) or ((style[0]&4294967295)==as_u64(LA_DISPLAY_BLOCK) and x==0 and y==0) or a[22]!=0 or b[22]!=0
-summary.lsrk	14	1	!=	==	refused	3	let edges=(style[0]>>32)==as_u64(LA_LEAF_SIZING_BUTTON) or ((style[0]&4294967295)==as_u64(LA_DISPLAY_BLOCK) and x==0 and y==0) or a[22]!=0 or b[22]!=0
-summary.lsrk	14	1	and	or	refused	5	let edges=(style[0]>>32)==as_u64(LA_LEAF_SIZING_BUTTON) or ((style[0]&4294967295)==as_u64(LA_DISPLAY_BLOCK) and x==0 and y==0) or a[22]!=0 or b[22]!=0
+summary.lsrk	11	1	style[3]!=as_u64(LA_WRITING_MODE_HORIZONTAL_TB)	false	refused	6	if style[3]!=as_u64(LA_WRITING_MODE_HORIZONTAL_TB):
+summary.lsrk	14	1	==	!=	refused	4	let edges=(style[0]>>32)==as_u64(LA_LEAF_SIZING_BUTTON) or ((style[0]&4294967295)==as_u64(LA_DISPLAY_BLOCK) and x==0 and y==0) or a[22]!=0 or b[22]!=0
+summary.lsrk	14	1	and	or	refused	3	let edges=(style[0]>>32)==as_u64(LA_LEAF_SIZING_BUTTON) or ((style[0]&4294967295)==as_u64(LA_DISPLAY_BLOCK) and x==0 and y==0) or a[22]!=0 or b[22]!=0
+summary.lsrk	14	1	or	and	refused	3	let edges=(style[0]>>32)==as_u64(LA_LEAF_SIZING_BUTTON) or ((style[0]&4294967295)==as_u64(LA_DISPLAY_BLOCK) and x==0 and y==0) or a[22]!=0 or b[22]!=0
 summary.lsrk	14	1	!=	==	refused	5	let edges=(style[0]>>32)==as_u64(LA_LEAF_SIZING_BUTTON) or ((style[0]&4294967295)==as_u64(LA_DISPLAY_BLOCK) and x==0 and y==0) or a[22]!=0 or b[22]!=0
-summary.lsrk	14	1	==	!=	refused	4	let edges=(style[0]>>32)==as_u64(LA_LEAF_SIZING_BUTTON) or ((style[0]&4294967295)==as_u64(LA_DISPLAY_BLOCK) and x==0 and y==0) or a[22]!=0 or b[22]!=0
-summary.lsrk	14	1	==	!=	refused	4	let edges=(style[0]>>32)==as_u64(LA_LEAF_SIZING_BUTTON) or ((style[0]&4294967295)==as_u64(LA_DISPLAY_BLOCK) and x==0 and y==0) or a[22]!=0 or b[22]!=0
-summary.lsrk	14	1	==	!=	refused	4	let edges=(style[0]>>32)==as_u64(LA_LEAF_SIZING_BUTTON) or ((style[0]&4294967295)==as_u64(LA_DISPLAY_BLOCK) and x==0 and y==0) or a[22]!=0 or b[22]!=0
+summary.lsrk	14	1	and	or	refused	6	let edges=(style[0]>>32)==as_u64(LA_LEAF_SIZING_BUTTON) or ((style[0]&4294967295)==as_u64(LA_DISPLAY_BLOCK) and x==0 and y==0) or a[22]!=0 or b[22]!=0
+summary.lsrk	14	1	!=	==	refused	7	let edges=(style[0]>>32)==as_u64(LA_LEAF_SIZING_BUTTON) or ((style[0]&4294967295)==as_u64(LA_DISPLAY_BLOCK) and x==0 and y==0) or a[22]!=0 or b[22]!=0
+summary.lsrk	14	1	==	!=	refused	5	let edges=(style[0]>>32)==as_u64(LA_LEAF_SIZING_BUTTON) or ((style[0]&4294967295)==as_u64(LA_DISPLAY_BLOCK) and x==0 and y==0) or a[22]!=0 or b[22]!=0
+summary.lsrk	14	1	==	!=	refused	6	let edges=(style[0]>>32)==as_u64(LA_LEAF_SIZING_BUTTON) or ((style[0]&4294967295)==as_u64(LA_DISPLAY_BLOCK) and x==0 and y==0) or a[22]!=0 or b[22]!=0
+summary.lsrk	14	1	==	!=	refused	6	let edges=(style[0]>>32)==as_u64(LA_LEAF_SIZING_BUTTON) or ((style[0]&4294967295)==as_u64(LA_DISPLAY_BLOCK) and x==0 and y==0) or a[22]!=0 or b[22]!=0
 summary.lsrk	15	1	<	<=	refused	0	for i in 0..<a.len:
-summary.lsrk	16	1	==	!=	refused	4	if (i==3 or i==5) and x!=0: continue
+summary.lsrk	16	1	==	!=	refused	5	if (i==3 or i==5) and x!=0: continue
 summary.lsrk	16	1	!=	==	refused	4	if (i==3 or i==5) and x!=0: continue
 summary.lsrk	16	1	and	or	refused	5	if (i==3 or i==5) and x!=0: continue
-summary.lsrk	16	1	(i==3 or i==5) and x!=0	true	refused	5	if (i==3 or i==5) and x!=0: continue
-summary.lsrk	16	1	(i==3 or i==5) and x!=0	false	refused	4	if (i==3 or i==5) and x!=0: continue
+summary.lsrk	16	1	(i==3 or i==5) and x!=0	true	refused	6	if (i==3 or i==5) and x!=0: continue
+summary.lsrk	16	1	(i==3 or i==5) and x!=0	false	refused	7	if (i==3 or i==5) and x!=0: continue
 summary.lsrk	17	1	or	and	refused	4	if (i==4 or i==6) and y!=0: continue
-summary.lsrk	17	1	(i==4 or i==6) and y!=0	false	refused	4	if (i==4 or i==6) and y!=0: continue
-summary.lsrk	17	1	and	or	refused	5	if (i==4 or i==6) and y!=0: continue
-summary.lsrk	17	1	(i==4 or i==6) and y!=0	true	refused	4	if (i==4 or i==6) and y!=0: continue
-summary.lsrk	17	1	==	!=	refused	4	if (i==4 or i==6) and y!=0: continue
-summary.lsrk	17	1	!=	==	refused	4	if (i==4 or i==6) and y!=0: continue
+summary.lsrk	17	1	(i==4 or i==6) and y!=0	false	refused	5	if (i==4 or i==6) and y!=0: continue
+summary.lsrk	17	1	and	or	refused	4	if (i==4 or i==6) and y!=0: continue
+summary.lsrk	17	1	(i==4 or i==6) and y!=0	true	refused	6	if (i==4 or i==6) and y!=0: continue
+summary.lsrk	17	1	==	!=	refused	6	if (i==4 or i==6) and y!=0: continue
+summary.lsrk	17	1	!=	==	refused	5	if (i==4 or i==6) and y!=0: continue
 summary.lsrk	18	1	>=	>	refused	4	if i>=9 and i<17 and not edges: continue
-summary.lsrk	18	1	i>=9 and i<17 and not edges	false	refused	5	if i>=9 and i<17 and not edges: continue
+summary.lsrk	18	1	i>=9 and i<17 and not edges	false	refused	3	if i>=9 and i<17 and not edges: continue
 summary.lsrk	18	1	i>=9 and i<17 and not edges	true	refused	4	if i>=9 and i<17 and not edges: continue
 summary.lsrk	18	1	<	<=	refused	4	if i>=9 and i<17 and not edges: continue
-summary.lsrk	18	1	not	(removed)	refused	5	if i>=9 and i<17 and not edges: continue
-summary.lsrk	18	1	and	or	refused	5	if i>=9 and i<17 and not edges: continue
-summary.lsrk	19	1	a[i]!=b[i]	true	refused	5	if a[i]!=b[i]: return false
-summary.lsrk	19	1	!=	==	refused	4	if a[i]!=b[i]: return false
-summary.lsrk	19	1	a[i]!=b[i]	false	refused	4	if a[i]!=b[i]: return false
+summary.lsrk	18	1	not	(removed)	refused	6	if i>=9 and i<17 and not edges: continue
+summary.lsrk	18	1	and	or	refused	6	if i>=9 and i<17 and not edges: continue
+summary.lsrk	19	1	a[i]!=b[i]	true	refused	4	if a[i]!=b[i]: return false
+summary.lsrk	19	1	!=	==	refused	5	if a[i]!=b[i]: return false
+summary.lsrk	19	1	a[i]!=b[i]	false	refused	5	if a[i]!=b[i]: return false
 summary.lsrk	20	1	true	false	refused	4	return true

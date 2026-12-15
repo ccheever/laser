@@ -50,7 +50,7 @@ if n==4 and i>=2	if n==4 and i>2	request_test
 and distance!=nil	and distance==nil	request_test
 if hit.travel<=r.distance	if hit.travel>r.distance	request_test
 r.length*hit.travel	r.length+hit.travel	request_test
-if lo>=budget:	if lo>budget:	retain_test
+if as_u64(lo)>=budget:	if as_u64(lo)>budget:	retain_test
 if debug: cell=value	if not debug: cell=value	work_test
 if r.code==0: r.code=4	if r.code==0: r.code=3	owed_test
 if i>=result.edited: off=9	if i>result.edited: off=9	owed_test

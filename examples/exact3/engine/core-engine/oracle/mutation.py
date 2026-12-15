@@ -6,6 +6,7 @@ import subprocess
 import json
 import sys
 import check
+import linear
 import join
 import stack
 import palette
@@ -24,19 +25,22 @@ class Suite:
 
 def source(group):
     case = Suite()
+    if group == 'channel':
+        words = json.loads(Path('oracle/srgb/words.json').read_text())
+        return linear.source_code() + linear.channel_cases(words)
     if group in ('inset', 'linear'):
         return join.inset + check.inset_cases(Path('oracle/inset.tsv').read_text().splitlines())
-    if group == 'border':
+    if group in ('border', 'diagnostics'):
         paint.replay(case, join.paint, Path('oracle/paint.jsonl').read_text())
         palette.replay(case, join.paint, Path('oracle/palette.jsonl').read_text())
         return join.paint + '\n'.join(case.parts)
-    if group in ('catalogue', 'sides'):
+    if group in ('catalogue', 'build_errors', 'sides'):
         sides.replay(case, join.sides, json.loads(Path('oracle/sides.json').read_text()))
         return join.sides + '\n'.join(case.parts)
     if group in ('packing', 'index', 'stacking', 'stacking_absent'):
         stack.replay(case, join.stack, Path('oracle/stack.jsonl').read_text())
         return join.stack + '\n'.join(case.parts)
-    if group in ('lib', 'lifecycle', 'session', 'queue', 'launch', 'run', 'revision', 'product'):
+    if group in ('lib', 'lifecycle', 'session', 'queue', 'launch', 'run', 'revision', 'product', 'measure'):
         sys.path.insert(0, 'engine/oracle')
         import run
         return run.source + run.suite(Path('engine/oracle/cases.jsonl').read_text())
@@ -55,7 +59,9 @@ def audit(names):
     results = {}
     for name in names:
         path = Path('paint', name + '.lsrk')
-        if not path.exists():
+        if name == 'channel':
+            path = Path('oracle/srgb/channel.lsrk')
+        elif not path.exists():
             path = Path('engine', name + '.lsrk')
         lines = path.read_text().splitlines()
         with (Path(os.environ['TMPDIR']) / (name + '.tsv')).open() as stream:

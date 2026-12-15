@@ -1,0 +1,397 @@
+// Grouped by the repaired behavior. The flattened schedule repeats once
+// per direction and preserves the order of the block-rule witnesses.
+fn lci_across(edit w: Slice[i32], d: i32, before, after: Slice[u8]) -> i32:
+	facets fuel
+	let _=lci_text(edit w:, s: before)
+	let _=lci_text(edit w:, s: b"/")
+	let _=lci_text(edit w:, s: after)
+	let _=lci_node(edit w:, depth: 0, span: 0, s: before)
+	let _=lci_prop(edit w:, key: LCI_DIR, value: d)
+	let _=lci_prop(edit w:, key: LCI_FONT, value: 20)
+	let _=lci_prop(edit w:, key: LCI_WIDTH, value: 300)
+	let _=lci_node(edit w:, depth: 1, span: 1, s: b"")
+	let _=lci_node(edit w:, depth: 1, span: 1, s: after)
+	return w[0]
+
+fn lci_repair_early(edit w: Slice[i32], d, k: i32) -> i32:
+	facets fuel
+	if k<6:
+		let label=k/2
+		let decorated=k%2==1
+		let _=lci_text(edit w:, s: b"enclose ")
+		if label==0:
+			let _=lci_text(edit w:, s: b"padding-top 1px")
+		if label==1:
+			let _=lci_text(edit w:, s: b"border-bottom 2px")
+		if label==2:
+			let _=lci_text(edit w:, s: b"padding-bottom 5px border-top 3px")
+		let _=lci_text(edit w:, s: b" outer decorated ")
+		let _=lci_bool(edit w:, yes: decorated)
+		let _=lci_node(edit w:, depth: 0, span: 0, s: b"b ")
+		let _=lci_prop(edit w:, key: LCI_DIR, value: d)
+		let _=lci_prop(edit w:, key: LCI_FONT, value: 20)
+		let _=lci_prop(edit w:, key: LCI_WIDTH, value: 300)
+		let _=lci_node(edit w:, depth: 1, span: 1, s: b"a ")
+		if decorated:
+			let _=lci_prop(edit w:, key: LCI_BT, value: 1)
+		let _=lci_node(edit w:, depth: 2, span: 1, s: b"XX")
+		if label==0:
+			let _=lci_prop(edit w:, key: LCI_PT, value: 1)
+		if label==1:
+			let _=lci_prop(edit w:, key: LCI_BB, value: 2)
+		if label==2:
+			let _=lci_prop(edit w:, key: LCI_PB, value: 5)
+			let _=lci_prop(edit w:, key: LCI_BT, value: 3)
+		return w[0]
+	if k<9:
+		let _=lci_text(edit w:, s: b"collapse across empty span ")
+		if k==6: return lci_across(edit w:, d:, before: b"a ", after: b" b")
+		if k==7: return lci_across(edit w:, d:, before: b"a", after: b" b")
+		return lci_across(edit w:, d:, before: b"a ", after: b"b")
+	if k<12:
+		let _=lci_text(edit w:, s: b"bidi across empty span ")
+		if k==9: return lci_across(edit w:, d:, before: b"1", after: b"2")
+		if k==10: return lci_across(edit w:, d:, before: b"a$", after: b"5")
+		return lci_across(edit w:, d:, before: b"1,", after: b"5")
+	if k<14:
+		let pad=8-7*(k-12)
+		let _=lci_text(edit w:, s: b"soft hyphen span padding ")
+		let _=lci_num(edit w:, value: pad)
+		let _=lci_text(edit w:, s: b"px")
+		let _=lci_node(edit w:, depth: 0, span: 0, s: b"a ")
+		let _=lci_prop(edit w:, key: LCI_DIR, value: d)
+		let _=lci_prop(edit w:, key: LCI_FONT, value: 20)
+		let _=lci_prop(edit w:, key: LCI_WIDTH, value: 300)
+		let _=lci_node(edit w:, depth: 1, span: 1, s: b"\xc2\xad")
+		let _=lci_prop(edit w:, key: LCI_PL, value: pad)
+		let _=lci_prop(edit w:, key: LCI_PR, value: pad)
+		let _=lci_node(edit w:, depth: 1, span: 1, s: b"X")
+		return w[0]
+	if k<18:
+		let margin=20-26*((k-14)/2)
+		if k%2==1:
+			let _=lci_text(edit w:, s: b"anonymous ")
+		let _=lci_text(edit w:, s: b"phantom line after margin ")
+		let _=lci_num(edit w:, value: margin)
+		let _=lci_text(edit w:, s: b"px")
+		let _=lci_node(edit w:, depth: 0, span: 0, s: b"")
+		let _=lci_prop(edit w:, key: LCI_DIR, value: d)
+		let _=lci_prop(edit w:, key: LCI_FONT, value: 20)
+		let _=lci_node(edit w:, depth: 1, span: 0, s: b"")
+		let _=lci_prop(edit w:, key: LCI_HEIGHT, value: 10)
+		let _=lci_prop(edit w:, key: LCI_MB, value: margin)
+		if k%2==0:
+			let _=lci_node(edit w:, depth: 1, span: 0, s: b"")
+			let _=lci_node(edit w:, depth: 2, span: 1, s: b"")
+		else:
+			let _=lci_node(edit w:, depth: 1, span: 1, s: b"")
+		let _=lci_node(edit w:, depth: 1, span: 0, s: b"")
+		let _=lci_prop(edit w:, key: LCI_HEIGHT, value: 10)
+		return w[0]
+	if k<21:
+		let m=k-16
+		let _=lci_text(edit w:, s: b"empty span before newline ")
+		let _=lci_mode(edit w:, m: m)
+		let _=lci_node(edit w:, depth: 0, span: 0, s: b"")
+		let _=lci_prop(edit w:, key: LCI_DIR, value: d)
+		let _=lci_prop(edit w:, key: LCI_FONT, value: 20)
+		let _=lci_prop(edit w:, key: LCI_WS, value: m)
+		let _=lci_prop(edit w:, key: LCI_WIDTH, value: 300)
+		let _=lci_node(edit w:, depth: 1, span: 1, s: b"")
+		let _=lci_node(edit w:, depth: 1, span: 1, s: b"\nX")
+		return w[0]
+	if k<23:
+		let left=12-19*(k-21)
+		let top=5*(k-21)
+		let _=lci_text(edit w:, s: b"relative span left ")
+		let _=lci_num(edit w:, value: left)
+		let _=lci_text(edit w:, s: b"px top ")
+		let _=lci_num(edit w:, value: top)
+		let _=lci_text(edit w:, s: b"px")
+		let _=lci_node(edit w:, depth: 0, span: 0, s: b"a ")
+		let _=lci_prop(edit w:, key: LCI_DIR, value: d)
+		let _=lci_prop(edit w:, key: LCI_FONT, value: 20)
+		let _=lci_prop(edit w:, key: LCI_WIDTH, value: 70)
+		let _=lci_node(edit w:, depth: 1, span: 1, s: b"bb cc dd ee")
+		let _=lci_prop(edit w:, key: LCI_POSITION, value: 0)
+		let _=lci_prop(edit w:, key: LCI_LEFT, value: left)
+		let _=lci_prop(edit w:, key: LCI_TOP, value: top)
+		let _=lci_prop(edit w:, key: LCI_BL, value: 2)
+		let _=lci_prop(edit w:, key: LCI_BR, value: 3)
+		return w[0]
+	let percent=50-75*(k-23)
+	let _=lci_text(edit w:, s: b"vertical-align ")
+	let _=lci_num(edit w:, value: percent)
+	let _=lci_text(edit w:, s: b"%")
+	let _=lci_node(edit w:, depth: 0, span: 0, s: b"a ")
+	let _=lci_prop(edit w:, key: LCI_DIR, value: d)
+	let _=lci_prop(edit w:, key: LCI_FONT, value: 20)
+	let _=lci_prop(edit w:, key: LCI_LINE, value: 20)
+	let _=lci_prop(edit w:, key: LCI_WIDTH, value: 300)
+	let _=lci_node(edit w:, depth: 1, span: 1, s: b"bb")
+	let _=lci_prop(edit w:, key: LCI_PERCENT, value: percent)
+	return w[0]
+
+fn lci_culled(edit w: Slice[i32], d, k: i32) -> i32:
+	facets fuel
+	let visible=k>=39 or k%2==1
+	let _=lci_text(edit w:, s: b"culled parent text ")
+	if visible:
+		let _=lci_quote(edit w:, s: b"a ")
+	else:
+		let _=lci_quote(edit w:, s: b"")
+	let _=lci_text(edit w:, s: b" child ")
+	var style=(k-25)/2
+	if k>=39: style=7+k-39
+	if style==0:
+		let _=lci_text(edit w:, s: b"margin-left 5px")
+	if style==1:
+		let _=lci_text(edit w:, s: b"padding-left 5px")
+	if style==2:
+		let _=lci_text(edit w:, s: b"border-left 5px")
+	if style==3:
+		let _=lci_text(edit w:, s: b"padding-top 3px")
+	if style==4:
+		let _=lci_text(edit w:, s: b"border-bottom 3px")
+	if style==5:
+		let _=lci_text(edit w:, s: b"margin-left 5px padding-top 3px")
+	if style==6:
+		let _=lci_text(edit w:, s: b"padding-left 2px padding-top 3px")
+	if style==7:
+		let _=lci_text(edit w:, s: b"same font super")
+	if style==8:
+		let _=lci_text(edit w:, s: b"same font offset 4px")
+	if style==9:
+		let _=lci_text(edit w:, s: b"font 30px")
+	if style==10:
+		let _=lci_text(edit w:, s: b"grandchild margin-left 5px")
+	if style==11:
+		let _=lci_text(edit w:, s: b"grandchild font 12px")
+	let _=lci_node(edit w:, depth: 0, span: 0, s: b"b ")
+	let _=lci_prop(edit w:, key: LCI_DIR, value: d)
+	let _=lci_prop(edit w:, key: LCI_FONT, value: 20)
+	let _=lci_prop(edit w:, key: LCI_WIDTH, value: 300)
+	let _=lci_node(edit w:, depth: 1, span: 1, s: b"")
+	if visible:
+		let _=lci_extra(edit w:, s: b"a ")
+	if style>=10:
+		let _=lci_node(edit w:, depth: 2, span: 1, s: b"c ")
+		let _=lci_node(edit w:, depth: 3, span: 1, s: b"XX")
+	else:
+		let _=lci_node(edit w:, depth: 2, span: 1, s: b"XX")
+	if style==0 or style==5 or style==10:
+		let _=lci_prop(edit w:, key: LCI_ML, value: 5)
+	if style==1:
+		let _=lci_prop(edit w:, key: LCI_PL, value: 5)
+	if style==2:
+		let _=lci_prop(edit w:, key: LCI_BL, value: 5)
+	if style==3 or style==5 or style==6:
+		let _=lci_prop(edit w:, key: LCI_PT, value: 3)
+	if style==4:
+		let _=lci_prop(edit w:, key: LCI_BB, value: 3)
+	if style==6:
+		let _=lci_prop(edit w:, key: LCI_PL, value: 2)
+	if style==7:
+		let _=lci_prop(edit w:, key: LCI_VERTICAL, value: 2)
+	if style==8:
+		let _=lci_prop(edit w:, key: LCI_OFFSET, value: 4)
+	if style==9:
+		let _=lci_prop(edit w:, key: LCI_FONT, value: 30)
+	if style==11:
+		let _=lci_prop(edit w:, key: LCI_FONT, value: 12)
+	return w[0]
+
+fn lci_repair_wrap(edit w: Slice[i32], d, k: i32, text: Slice[u8]) -> i32:
+	facets fuel
+	let side=k%2
+	var mode: i32=4
+	if k==50: mode=0
+	if k<48:
+		if side==0:
+			let _=lci_text(edit w:, s: b"float Left")
+		else:
+			let _=lci_text(edit w:, s: b"float Right")
+		let _=lci_text(edit w:, s: b" inside an inline after ")
+		let _=lci_quote(edit w:, s: text)
+	else:
+		let _=lci_text(edit w:, s: b"culled span wrapped at a space ")
+		let _=lci_mode(edit w:, m: mode)
+		let _=lci_text(edit w:, s: b" ")
+		let _=lci_quote(edit w:, s: text)
+	let _=lci_node(edit w:, depth: 0, span: 0, s: b"")
+	let _=lci_prop(edit w:, key: LCI_DIR, value: d)
+	let _=lci_prop(edit w:, key: LCI_FONT, value: 20)
+	let _=lci_prop(edit w:, key: LCI_WS, value: mode)
+	let _=lci_prop(edit w:, key: LCI_WIDTH, value: 200)
+	let _=lci_node(edit w:, depth: 1, span: 1, s: text)
+	if k<48:
+		let _=lci_node(edit w:, depth: 2, span: 0, s: b"")
+		let _=lci_prop(edit w:, key: LCI_FLOAT, value: side)
+		let _=lci_prop(edit w:, key: LCI_WIDTH, value: 30)
+		let _=lci_prop(edit w:, key: LCI_HEIGHT, value: 30)
+	return w[0]
+
+fn lci_closing(edit w: Slice[i32], d, width, font, border: i32, text: Slice[u8]) -> i32:
+	facets fuel
+	let _=lci_text(edit w:, s: b"closing edge ")
+	let _=lci_num(edit w:, value: width)
+	let _=lci_text(edit w:, s: b"px font ")
+	let _=lci_num(edit w:, value: font)
+	let _=lci_text(edit w:, s: b"px border ")
+	let _=lci_num(edit w:, value: border)
+	let _=lci_text(edit w:, s: b"px ")
+	let _=lci_quote(edit w:, s: text)
+	let _=lci_node(edit w:, depth: 0, span: 0, s: b"")
+	let _=lci_prop(edit w:, key: LCI_DIR, value: d)
+	let _=lci_prop(edit w:, key: LCI_FONT, value: 20)
+	let _=lci_prop(edit w:, key: LCI_FONT, value: font)
+	let _=lci_prop(edit w:, key: LCI_WIDTH, value: width)
+	let _=lci_node(edit w:, depth: 1, span: 1, s: text)
+	let _=lci_prop(edit w:, key: LCI_BR, value: border)
+	return w[0]
+
+fn lc_controls_repairs_controls(edit w: Slice[i32], i: i32) -> i32:
+	facets fuel
+	let d=i/79
+	let k=i%79
+	let _=lci_direction(edit w:, d: d)
+	let _=lci_text(edit w:, s: b" ")
+	if k<25: return lci_repair_early(edit w:, d:, k:)
+	if k<44: return lci_culled(edit w:, d:, k:)
+	if k==44: return lci_repair_wrap(edit w:, d:, k:, text: b"aa\nbb\n")
+	if k==45: return lci_repair_wrap(edit w:, d:, k:, text: b"aa\nbb\ncc ")
+	if k==47: return lci_repair_wrap(edit w:, d:, k:, text: b"aaaaaaa bbbbbb ")
+	if k==49: return lci_repair_wrap(edit w:, d:, k:, text: b"aa bb cc dd")
+	if k<51: return lci_repair_wrap(edit w:, d:, k:, text: b"aa bb cc dd ")
+	if k<56:
+		var outer: i32=0
+		var inner: i32=0
+		if k==51 or k==55: inner=2
+		if k==52: outer=2
+		if k==54: outer=5
+		let offset=k==51 or k==53
+		let _=lci_text(edit w:, s: b"culled outer ")
+		if offset:
+			let _=lci_text(edit w:, s: b"Offset(10)")
+		else:
+			let _=lci_vertical(edit w:, a: outer)
+		let _=lci_text(edit w:, s: b" inner ")
+		let _=lci_vertical(edit w:, a: inner)
+		let _=lci_node(edit w:, depth: 0, span: 0, s: b"a ")
+		let _=lci_prop(edit w:, key: LCI_DIR, value: d)
+		let _=lci_prop(edit w:, key: LCI_FONT, value: 20)
+		let _=lci_prop(edit w:, key: LCI_WIDTH, value: 300)
+		let _=lci_node(edit w:, depth: 1, span: 1, s: b"zz ")
+		if offset:
+			let _=lci_prop(edit w:, key: LCI_OFFSET, value: 10)
+		else:
+			let _=lci_prop(edit w:, key: LCI_VERTICAL, value: outer)
+		let _=lci_node(edit w:, depth: 2, span: 1, s: b"y")
+		let _=lci_prop(edit w:, key: LCI_VERTICAL, value: inner)
+		let _=lci_prop(edit w:, key: LCI_FONT, value: 12)
+		return w[0]
+	if k==56:
+		let _=lci_text(edit w:, s: b"tab in raised span")
+		let _=lci_node(edit w:, depth: 0, span: 0, s: b"a")
+		let _=lci_prop(edit w:, key: LCI_DIR, value: d)
+		let _=lci_prop(edit w:, key: LCI_FONT, value: 20)
+		let _=lci_prop(edit w:, key: LCI_WS, value: 3)
+		let _=lci_prop(edit w:, key: LCI_WIDTH, value: 300)
+		let _=lci_prop(edit w:, key: LCI_HEIGHT, value: 10)
+		let _=lci_node(edit w:, depth: 1, span: 1, s: b"x\tb")
+		let _=lci_prop(edit w:, key: LCI_FONT, value: 40)
+		let _=lci_prop(edit w:, key: LCI_OFFSET, value: 30)
+		return w[0]
+	if k==57: return lci_closing(edit w:, d:, width: 32, font: 8, border: 1, text: b"XXX X XX ")
+	if k==58: return lci_closing(edit w:, d:, width: 82, font: 20, border: 3, text: b"XX XX")
+	if k<61: return lci_closing(edit w:, d:, width: k+1, font: 20, border: 1, text: b"XXX")
+	if k<65:
+		var width: i32=151
+		if k>62: width=151-(k-62)
+		let following=k!=62
+		let _=lci_text(edit w:, s: b"closing edge after a trailing space ")
+		let _=lci_num(edit w:, value: width)
+		let _=lci_text(edit w:, s: b"px following ")
+		let _=lci_bool(edit w:, yes: following)
+		let _=lci_node(edit w:, depth: 0, span: 0, s: b"")
+		let _=lci_prop(edit w:, key: LCI_DIR, value: d)
+		let _=lci_prop(edit w:, key: LCI_FONT, value: 20)
+		let _=lci_prop(edit w:, key: LCI_WIDTH, value: width)
+		let _=lci_node(edit w:, depth: 1, span: 1, s: b"XXX XXX ")
+		let _=lci_prop(edit w:, key: LCI_ML, value: 5)
+		let _=lci_prop(edit w:, key: LCI_PL, value: 4)
+		let _=lci_prop(edit w:, key: LCI_BR, value: 1)
+		let _=lci_prop(edit w:, key: LCI_MR, value: 2)
+		if following:
+			let _=lci_node(edit w:, depth: 1, span: 1, s: b"YY")
+		return w[0]
+	if k<68:
+		let width=lci_pick(i: k-65, a: 80, b: 80, c: 100)
+		let following=k!=65
+		let _=lci_text(edit w:, s: b"pre-wrap padded span ending in a space ")
+		let _=lci_num(edit w:, value: width)
+		let _=lci_text(edit w:, s: b"px following ")
+		let _=lci_bool(edit w:, yes: following)
+		let _=lci_node(edit w:, depth: 0, span: 0, s: b"")
+		let _=lci_prop(edit w:, key: LCI_DIR, value: d)
+		let _=lci_prop(edit w:, key: LCI_FONT, value: 20)
+		let _=lci_prop(edit w:, key: LCI_WS, value: 4)
+		let _=lci_prop(edit w:, key: LCI_WIDTH, value: width)
+		let _=lci_node(edit w:, depth: 1, span: 1, s: b"XXX ")
+		let _=lci_prop(edit w:, key: LCI_PR, value: 4)
+		if following:
+			let _=lci_node(edit w:, depth: 1, span: 1, s: b"YY")
+		return w[0]
+	if k<71:
+		let _=lci_text(edit w:, s: b"overflow of a closing edge, ")
+		if k==68:
+			let _=lci_text(edit w:, s: b"normal end padding 40px")
+			let _=lci_node(edit w:, depth: 0, span: 0, s: b"")
+			let _=lci_prop(edit w:, key: LCI_DIR, value: d)
+			let _=lci_prop(edit w:, key: LCI_FONT, value: 20)
+			let _=lci_prop(edit w:, key: LCI_WS, value: 0)
+			let _=lci_prop(edit w:, key: LCI_WIDTH, value: 80)
+			let _=lci_node(edit w:, depth: 1, span: 1, s: b"XXX")
+			let _=lci_prop(edit w:, key: LCI_PR, value: 40)
+		if k==69:
+			let _=lci_text(edit w:, s: b"pre-wrap end padding 30px")
+			let _=lci_node(edit w:, depth: 0, span: 0, s: b"")
+			let _=lci_prop(edit w:, key: LCI_DIR, value: d)
+			let _=lci_prop(edit w:, key: LCI_FONT, value: 20)
+			let _=lci_prop(edit w:, key: LCI_WS, value: 4)
+			let _=lci_prop(edit w:, key: LCI_WIDTH, value: 80)
+			let _=lci_node(edit w:, depth: 1, span: 1, s: b"XXX ")
+			let _=lci_prop(edit w:, key: LCI_PR, value: 30)
+		if k==70:
+			let _=lci_text(edit w:, s: b"pre-wrap two spaces end padding 4px")
+			let _=lci_node(edit w:, depth: 0, span: 0, s: b"")
+			let _=lci_prop(edit w:, key: LCI_DIR, value: d)
+			let _=lci_prop(edit w:, key: LCI_FONT, value: 20)
+			let _=lci_prop(edit w:, key: LCI_WS, value: 4)
+			let _=lci_prop(edit w:, key: LCI_WIDTH, value: 80)
+			let _=lci_node(edit w:, depth: 1, span: 1, s: b"XX  ")
+			let _=lci_prop(edit w:, key: LCI_PR, value: 4)
+		return w[0]
+	if k<76:
+		let width=83+k-71
+		let _=lci_text(edit w:, s: b"justify break-spaces ")
+		let _=lci_num(edit w:, value: width)
+		let _=lci_text(edit w:, s: b"px")
+		let _=lci_node(edit w:, depth: 0, span: 0, s: b"XXXX  XXX XXXXX   XXXX \n XXXX\nX\nXX \n X   XXXXX   XXX \n ")
+		let _=lci_prop(edit w:, key: LCI_DIR, value: d)
+		let _=lci_prop(edit w:, key: LCI_FONT, value: 20)
+		let _=lci_prop(edit w:, key: LCI_FONT, value: 13)
+		let _=lci_prop(edit w:, key: LCI_WS, value: 5)
+		let _=lci_prop(edit w:, key: LCI_ALIGN, value: 3)
+		let _=lci_prop(edit w:, key: LCI_WIDTH, value: width)
+		return w[0]
+	let width=lci_pick(i: k-76, a: 101, b: 103, c: 107)
+	let _=lci_text(edit w:, s: b"justify remainder ")
+	let _=lci_num(edit w:, value: width)
+	let _=lci_text(edit w:, s: b"px")
+	let _=lci_node(edit w:, depth: 0, span: 0, s: b"a b c d e f g h")
+	let _=lci_prop(edit w:, key: LCI_DIR, value: d)
+	let _=lci_prop(edit w:, key: LCI_FONT, value: 20)
+	let _=lci_prop(edit w:, key: LCI_ALIGN, value: 3)
+	let _=lci_prop(edit w:, key: LCI_WIDTH, value: width)
+	return w[0]

@@ -35,10 +35,11 @@ for(const [kind,...row] of rows) {
         let state=''
         for(const [input,answer,steps] of value) {
             let cmd=input
-            for(const [tag,completion] of steps) {
+            for(const [tag,completion,request] of steps) {
                 let args=[slice(0,state),slice(1,cmd)]
                 if(tag) {
                     assert.equal(JSON.parse(cmd)[0],tag)
+                    if(tag==='admit') assert.equal(cmd,request)
                     args.push(slice(2,completion))
                 }
                 const m=call(tag?'door':'native',...args,slice(3),slice(4),slice(5))

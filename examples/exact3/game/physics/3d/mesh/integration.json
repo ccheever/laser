@@ -1,0 +1,73 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "source_sha256": "d7ad9c5f064f88c99db18d180c261fceeaf6f44d68ed9f851504b549d19d15ad",
+  "adapter_sha256": "cc12e768946c5e5df8b0559e9b274c946f8d6b792b5bf4485a6c2c6343c2c05d",
+  "binding_sha256": "81ba4ec549d4ab4b410a442fa61e6e788734805a22cd0e8de8e704d4f65e84e2",
+  "object_sha256": "ac4ef6a6c903255021bc3831e9de591237ef6410a860acf3ed6b0ff07aaaef83",
+  "results": {
+    "unit": {
+      "commands": [
+        {
+          "command": [
+            "cargo",
+            "test",
+            "--offline",
+            "--locked",
+            "--no-fail-fast",
+            "-p",
+            "exact-game-physics-3d",
+            "--lib",
+            "--",
+            "--include-ignored",
+            "--test-threads=1",
+            "geometry::mesh::compatibility::",
+            "geometry::poly::seam_tests::",
+            "geometry_corpus::meshes::"
+          ],
+          "exit": 0
+        }
+      ],
+      "exit": 0,
+      "totals": [
+        29,
+        0,
+        0
+      ],
+      "tests_sha256": "56f68fd067278406bf164eb8c976f877fe8fe6245fae1aafd0defadd13d7f609",
+      "rotation": [],
+      "failures": []
+    },
+    "integration": {
+      "commands": [
+        {
+          "command": [
+            "cargo",
+            "test",
+            "--offline",
+            "--locked",
+            "--no-fail-fast",
+            "-p",
+            "exact-game-physics-3d",
+            "--test",
+            "mesh_saves",
+            "--test",
+            "interior_edges",
+            "--",
+            "--test-threads=1"
+          ],
+          "exit": 0
+        }
+      ],
+      "exit": 0,
+      "totals": [
+        10,
+        0,
+        4
+      ],
+      "tests_sha256": "0333db76792938c1cf43e8abbb04ced03744e9adfd33906288e822e6f99176d9",
+      "rotation": [],
+      "failures": []
+    }
+  }
+}

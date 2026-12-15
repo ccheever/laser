@@ -134,3 +134,18 @@ fn gv_worker_traces() {
         }
     }
 }
+
+#[test]
+fn gv_one_worker() {
+    let mut pool: kept::Kept = Default::default();
+    pool.grow(1, || None, || Ok(()));
+    assert_eq!(pool.count(), 1);
+    pool.end();
+    assert_eq!(pool.count(), 0);
+}
+
+#[test]
+fn gv_one_join() {
+    let mut thread = thread_join::ThreadJoin::new(std::thread::spawn(|| {}));
+    thread.collect(None, None).unwrap().unwrap().unwrap();
+}

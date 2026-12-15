@@ -40,7 +40,20 @@ fn ce_trace(wire, plan, slots: Slice[u8], initial, reads: u64, edit dst: Slice[u
 	if observed!=reads: return CE_BAD
 	if code==0:
 		if not ce_byte(edit dst:, edit w:, b: 0): return CE_SPACE
-		if not ce_copy(edit dst:, edit w:, s: h.as_slice(), a: as_u32(state[12]), z: as_u32(state[13])): return w.err
+		// Only result NaNs compare by class. Skip over counted text verbatim.
+		var p=as_u32(state[12])
+		while p<as_u32(state[13]):
+			var q=p+1
+			let t=h[p]
+			if t==13 or t==14: q=p+5
+			else:
+				if t!=5: q=ce_end(s: h.as_slice(), at: p)
+			if t==0:
+				let raw=ce_held_bits(h.as_slice().read_u64_le(p+1))
+				if not ce_value_number(edit dst:, edit w:, raw:): return w.err
+			else:
+				if not ce_copy(edit dst:, edit w:, s: h.as_slice(), a: p, z: q): return w.err
+			p=q
 	else:
 		if not ce_byte(edit dst:, edit w:, b: 2): return CE_SPACE
 		if not ce_debug_trap(edit dst:, edit w:, code:, pc: as_u32(state[10]), op: as_u32(state[11]), detail: as_u32(state[12])): return CE_BAD

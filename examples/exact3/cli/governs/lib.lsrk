@@ -1,4 +1,4 @@
-fn gv_dispatch(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, rc: u32, s: Slice[u8]) -> u32:
+fn gv_dispatch(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, rc: u32, s: Slice[u8], edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	let op=as_u32(t[f])
 	let stage=as_u32(t[f+1])
@@ -41,13 +41,29 @@ fn gv_dispatch(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, r
 		return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 6, val: matched))
 	if op==19:
 		let a=gv_first(t:, n: gv_arg(t:, f:))
-		let text=gv_render(edit p:, edit t:, edit b:, a:, asked: t[gv_next(t:, n: a)+2])
+		let text=gv_render(edit p:, edit t:, edit b:, a:, asked: t[gv_next(t:, n: a)+2], edit dst:)
 		return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 1, val: text))
-	if op==20: return gv_run(edit p:, edit t:, edit b:, f:, stage:)
+	if op==20: return gv_run(edit p:, edit t:, edit b:, f:, stage:, edit dst:)
 	if op==21:
 		let a=gv_first(t:, n: gv_arg(t:, f:))
 		let value=gv_pattern_for(edit p:, edit b:, path: t[a+2], kind: t[gv_next(t:, n: a)+2])
 		return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 1, val: value))
+	if op==106:
+		let pkg=gv_package(t:, b:, ws: as_u32(t[14]), name: t[f+2])
+		if pkg!=0: return gv_done(edit t:, f:, result: pkg)
+		return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 5, val: 0))
+	if op==22:
+		let tag=t[gv_arg(t:, f:)+2]
+		var word: u64=0
+		if tag==0: word=gv_str(edit p:, edit b:, v: b"holds")
+		if tag==1: word=gv_str(edit p:, edit b:, v: b"fails")
+		if tag==2: word=gv_str(edit p:, edit b:, v: b"unmeasured")
+		if tag==3: word=gv_str(edit p:, edit b:, v: b"file")
+		if tag==4: word=gv_str(edit p:, edit b:, v: b"directory")
+		if tag==5: word=gv_str(edit p:, edit b:, v: b"absent")
+		if tag==6: word=gv_str(edit p:, edit b:, v: b"git")
+		if tag==7: word=gv_str(edit p:, edit b:, v: b"walk")
+		return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 1, val: word))
 	if op==100:
 		let docs=gv_get(t:, b:, n: as_u32(t[14]), key: b"documents")
 		var i=gv_first(t:, n: docs)
@@ -66,8 +82,8 @@ fn gv_dispatch(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, r
 pub fn gv_step(command: u32, rc: u32, s: Slice[u8], edit t: Slice[u64], edit b: Slice[u8], edit dst: Slice[u8]) -> u64:
 	facets no_gc, fuel
 	var p=dg_state()
+	if t.len<64: return ~0
 	if command!=0:
-		if t.len<64: return ~0
 		if command<100:
 			for j in 0..<32:
 				t[j]=0
@@ -87,7 +103,7 @@ pub fn gv_step(command: u32, rc: u32, s: Slice[u8], edit t: Slice[u64], edit b: 
 	var tag: u32=0
 	while p.err==0 and t[9]!=0:
 		let f=as_u32(t[9])
-		tag=gv_dispatch(edit p:, edit t:, edit b:, f:, rc:, s:)
+		tag=gv_dispatch(edit p:, edit t:, edit b:, f:, rc:, s:, edit dst:)
 		if tag!=0: break
 	if p.err==1: return ~0
 	if p.err!=0: return ~1

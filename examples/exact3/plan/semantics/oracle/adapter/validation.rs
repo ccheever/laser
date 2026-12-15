@@ -74,6 +74,10 @@ pub(super) fn validate(p: &Plan, mutation: Option<u32>) -> Result<(), PlanError>
         &mut words,
     )
     .unwrap();
+    outcome(tag, words)
+}
+
+pub(super) fn outcome(tag: u32, words: [u64; 5]) -> Result<(), PlanError> {
     let [table, row, field, x, y] = words;
     let table = if table == u32::MAX as u64 {
         "header"

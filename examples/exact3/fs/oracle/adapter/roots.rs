@@ -205,16 +205,7 @@ impl Protected {
     fn refresh(&mut self) {
         for at in self.settings.indices() {
             let links = self.settings.path(at).metadata().map_or(0, |m| m.nlink());
-            assert!(efs_guard_check(
-                &mut self.settings.rows,
-                at as u32,
-                links,
-                b"",
-                b"",
-                b"",
-                b""
-            )
-            .unwrap());
+            assert!(efs_guard_refresh(&mut self.settings.rows, at as u32, links).unwrap());
         }
     }
 }

@@ -26,6 +26,11 @@ for line in sys.stdin:
         if bits=='256': begin()
         print(f'  if crypto_digest(sha: {bits},data: {data},edit dst: dst.as_mut_slice())!={int(bits)//8}: return false')
         print(f'  if not crypto_bytes(a: dst.as_slice(),b: {want}): return false')
+        # The same digest from parts: all of it as the last part, and its
+        # whole 128-byte blocks first.
+        size = (len(data) - 3) // 4
+        for cut in sorted({0, size // 128 * 128}):
+            print(f'  if not crypto_split_is(sha: {bits},cut: {cut},data: {data},want: {want}): return false')
     elif op=='uuid':
         print(f'  if not crypto_uuid_is(bytes: {args[0]},expected: {args[1]}): return false')
     else:

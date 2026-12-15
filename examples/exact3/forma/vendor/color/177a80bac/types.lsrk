@@ -1,0 +1,110 @@
+record ColorTriple:
+	x: f64
+	y: f64
+	z: f64
+
+record ColorPixel:
+	alpha: f64
+	rgb: u32
+
+record ColorFields:
+	x: u64
+	y: u64
+	z: u64
+	w: u64
+	alpha: u64
+	profile: u64
+	space: u32
+	units: u32
+	count: u32
+	legacy: u32
+
+record ColorValue:
+	x: f64
+	y: f64
+	z: f64
+	w: f64
+	alpha: f64
+	missing: u32
+	rgb: u32
+
+record ColorStep:
+	x: f64
+	y: f64
+	z: f64
+	param: f64
+	op: u32
+	mask: u32
+	signs: u32
+	phase: u32
+
+record ColorLane:
+	v: f64
+	pending: u32
+
+record ColorWide:
+	x: f64
+	y: f64
+	z: f64
+	alpha: f64
+	space: u32
+	missing: u32
+
+record ColorParsed:
+	x: f64
+	y: f64
+	z: f64
+	w: f64
+	alpha: f64
+	space: u32
+	missing: u32
+	rgb: u32
+	tag: u32
+	count: u32
+	length: u32
+
+record ColorReduced:
+	r: f64
+	tail: f64
+	quadrant: u32
+
+record ColorAnglePart:
+	top: u32
+	n: u32
+	neg: bool
+
+record ColorOptional:
+	x: f64
+	y: f64
+	z: f64
+	valid: u32
+
+record ColorEndpoint:
+	x: f64
+	y: f64
+	z: f64
+	alpha: f64
+	chroma: f64
+	source: u32
+	missing: u32
+
+record ColorMixedColor:
+	x: f64
+	y: f64
+	z: f64
+	alpha: f64
+
+record ColorInterpolation:
+	space: u32
+	hue: u32
+
+record ColorMatrix:
+	a: f64
+	b: f64
+	c: f64
+	d: f64
+	e: f64
+	f: f64
+	g: f64
+	h: f64
+	i: f64

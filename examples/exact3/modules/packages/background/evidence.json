@@ -1,28 +1,32 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
-  "compiler_sha256": "a5e1950cb552a0fff5a088db47a7cf276e2780b98db41599d5bf427ae3d69395",
-  "source_sha256": "01e17249f6cb97b99832a95b25b9ec65c05f0e759f7d82211e1b4f17d977af86",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_sha256": "32796f7e57be70bbce14478848abbc95202e4c64caf04a6797527a74990443fa",
+  "source_sha256": "d26bdb3d9cdd4cc50b3f199991ff8b35684de1b44703af11ffd8de624900f9a5",
   "lean_sha256": "687ec7527ea977e874becf9d7aa3f01c99f04f31a58405a5c9040fcfdbdb5da5",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "rung1": {
     "commands": [
       "$LASER verify background.lsrk --lean --json",
       "$LASER build background.lsrk --release --lean --emit-abi abi --static-lib libbg.a"
     ],
     "functions": 126,
-    "approved": 1022,
-    "residual": 362
+    "approved": 1038,
+    "residual": 363
   },
   "rung2": {
     "commands": [
+      "rustc --edition=2021 -O debug_table.rs -o debug_table",
+      "./debug_table",
       "cargo run --offline --locked -q -p exact-pkg-background --example bg_vectors",
       "$LASER test replay.lsrk",
       "cargo run --offline --locked -q -p exact-pkg-background --example bg_source",
       "$LASER test source.lsrk",
       "$LASER build background.lsrk --target=wasm32 --release --lean -o bg.wasm",
       "node wasm.js",
+      "cargo rustc --offline --locked --release --example bg_generated -- '-Lnative=$WORK' -lstatic=bg",
+      "../release/examples/bg_generated",
       "$LASER test seed0.lsrk",
       "$LASER test seed16.lsrk",
       "$LASER test seed32.lsrk",
@@ -33,14 +37,24 @@
       "$LASER test seed112.lsrk",
       "$LASER test seed128.lsrk"
     ],
-    "vectors": 155,
-    "vector_sha256": "fe4bcb42a7e83976a785d98862d2290784dcbdce388e31f11e4eaec9aab2f9ec",
+    "vectors": 170,
+    "vector_sha256": "1cbcf46c91ce29ad4f41c5017c9d60841e79b701d7544f89e6d5e2bbc6ae9556",
     "host_commands": 346,
-    "private": 16,
+    "private": 19,
     "source_searches": 288,
-    "passed_per_arm": 459,
-    "wasm_vectors": 155,
-    "refused_mutations": 130
+    "passed_per_arm": 477,
+    "generated": {
+      "bg_door": 1112064,
+      "bg_ids": 1112064,
+      "bg_native": 1112064,
+      "bg_redirect": 1112064,
+      "bg_settled_reply": 1112064,
+      "bg_step": 1112064,
+      "bg_validate": 1112064
+    },
+    "debug_table_sha256": "7538088e0e36a9958611bf17842b51b241c1834d4f83ee227310826b6876fc98",
+    "wasm_vectors": 170,
+    "refused_mutations": 143
   },
   "rung3": {
     "commands": [
@@ -62,7 +76,19 @@
       }
     },
     "limit_tests": 4,
-    "adapter_vectors": 155,
+    "skipped_entries_refused": [
+      "bg_default",
+      "bg_door",
+      "bg_ids",
+      "bg_initial",
+      "bg_native",
+      "bg_redirect",
+      "bg_schema",
+      "bg_settled_reply",
+      "bg_step",
+      "bg_validate"
+    ],
+    "adapter_vectors": 170,
     "functions_hit": [
       "bg_admitted",
       "bg_after",

@@ -106,3 +106,24 @@ pub fn test_plan_schema_absent_tokens() -> bool:
 	if plan_schema_same(s:, ends: ends.as_slice(), a: s.len, b: 5): return false
 	if plan_schema_same(s:, ends: ends.as_slice(), a: 1, b: s.len): return false
 	return plan_schema_same(s:, ends: ends.as_slice(), a: s.len, b: s.len)
+
+// The parser's depth limit applies to source bytes only. A constructed
+// Value has already been decoded and owns its own nesting.
+pub fn test_plan_schema_value_depth() -> bool:
+	facets no_gc, fuel
+	var tape: FixedArray[u32,257]=fixed_new()
+	var data: FixedArray[u8,257]=fixed_new()
+	var tmp: FixedArray[u8,320]=fixed_new()
+	var answer: FixedArray[u64,1]=fixed_new()
+	for i in 0..<128:
+		data[i]=91
+		data[256-i]=93
+	data[128]=48
+	answer[0]=123
+	if plan_schema_value_digest(edit canonical: data.as_mut_slice(), mode: 0, edit ends: tape.as_mut_slice().take_mut(256), edit tmp: tmp.as_mut_slice(), edit result: answer.as_mut_slice())!=1: return false
+	if plan_schema_value_digest(edit canonical: data.as_mut_slice(), mode: 0, edit ends: tape.as_mut_slice(), edit tmp: tmp.as_mut_slice().take_mut(127), edit result: answer.as_mut_slice())!=1: return false
+	if plan_schema_value_digest(edit canonical: data.as_mut_slice().take_mut(256), mode: 0, edit ends: tape.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit result: answer.as_mut_slice())!=2: return false
+	if plan_schema_value_digest(edit canonical: data.as_mut_slice(), mode: 0, edit ends: tape.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit result: answer.as_mut_slice().take_mut(0))!=1: return false
+	if answer[0]!=123: return false
+	if plan_schema_value_digest(edit canonical: data.as_mut_slice(), mode: 0, edit ends: tape.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit result: answer.as_mut_slice())!=0: return false
+	return answer[0]==0x0b90a248fc540a73

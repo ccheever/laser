@@ -1,0 +1,36 @@
+fn gn_run_turn(bits, seed, action, owed, turns, idle, frames, rests: u32, live: bool, uploads, draws: u32) -> bool:
+	var s: FixedArray[u32, 21]=fixed_new()
+	s[0]=bits>>20
+	s[1]=bits&1
+	s[2]=(bits>>1)&1
+	s[3]=(bits>>2)&1
+	s[4]=(bits>>3)&1
+	s[5]=(bits>>4)&3
+	s[6]=(bits>>6)&1
+	s[7]=seed
+	var request: u32=0
+	var response: u32=0
+	var ticked=false
+	var sent: u32=0
+	var drew: u32=0
+	for i in 0..<12:
+		request=gn_turn(request:, reply: response, edit s: s.as_mut_slice())
+		if request>=11:
+			if request!=action or s[4]!=owed or s[8]!=turns or s[9]!=idle: return false
+			if s[10]!=frames or s[11]!=rests: return false
+			return ticked==live and sent==uploads and drew==draws
+		response=0
+		if request==2: response=(bits>>7)&1
+		if request==3: response=(bits>>8)&1
+		if request==4 and (bits&1536)==512: response=1
+		if request==5:
+			ticked=true
+			response=(bits>>12)&1
+			if (bits&2048)==0: response=response|2
+		if request==7: response=(bits>>14)&1
+		if request==8: sent=sent+1
+		if request==9:
+			drew=drew+1
+			response=1+((bits>>15)%3)
+		if request==10: response=(bits>>13)&1
+	return false

@@ -4,7 +4,7 @@
 set -euo pipefail
 out=$1
 adapter=$(cd "$(dirname "$0")" && pwd -P)
-export TMPDIR="$out" SAVES_ABI="$out/abi/saves.rs"
+export TMPDIR="$out" SAVES_ABI="$out/audit.rs"
 export CARGO_TARGET_DIR="$out/integrated-target" CARGO_PROFILE_DEV_DEBUG=0
 export CARGO_ENCODED_RUSTFLAGS="-L$out" CARGO_ENCODED_RUSTDOCFLAGS="-L$out"
 cd "$out/integrated/game"
@@ -19,3 +19,24 @@ for name in argument_routes arguments content_headers default_codec delivery_lay
         "save-check/tests/$name.rs" -o "$out/extra_$name"
     "$out/extra_$name" --test-threads=1
 done
+# Compare all terminal results, including the candidate hash, borrowed
+# report and a refusal that arrives only after identity acceptance.
+bash "$adapter/stock.sh" "$out"
+stock=()
+while IFS= read -r arg; do stock+=("$arg"); done < "$out/stock-libs"
+rustc --edition 2021 -C overflow-checks=yes "${stock[@]}" "$adapter/../adoption.rs" -o "$out/probe_stock"
+rustc --edition 2021 -C overflow-checks=yes -L "$out" "${libs[@]}" "$adapter/../adoption.rs" -o "$out/probe_integrated"
+"$out/probe_stock" > "$out/probe_stock.tsv"
+"$out/probe_integrated" > "$out/probe_integrated.tsv"
+cmp "$out/probe_stock.tsv" "$adapter/../adoption.tsv"
+cmp "$out/probe_stock.tsv" "$out/probe_integrated.tsv"
+rustc --edition 2021 -C overflow-checks=yes "${stock[@]}" "$adapter/../messages.rs" -o "$out/messages_stock"
+rustc --edition 2021 -C overflow-checks=yes -L "$out" "${libs[@]}" "$adapter/../messages.rs" -o "$out/messages_integrated"
+"$out/messages_stock" > "$out/messages.tsv"
+"$out/messages_integrated" > "$out/messages_integrated.tsv"
+cmp "$out/messages.tsv" "$adapter/../messages.tsv"
+cmp "$out/messages.tsv" "$out/messages_integrated.tsv"
+cd "$out"
+python3 "$adapter/../messages.py" > message_vectors.lsrk
+cat saves.lsrk message_vectors.lsrk > messages.lsrk
+"$LASER" test messages.lsrk | tee messages.log

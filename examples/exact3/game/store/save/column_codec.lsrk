@@ -7,8 +7,9 @@ fn gs_fold_word(state, word: u64) -> u64:
 pub fn gs_row_hash(index: u32, encoding: Slice[u8], fold: bool) -> u64:
 	if fold:
 		var h=gs_fold_word(state: 0x9e3779b97f4a7c15, word: as_u64(index))
-		var at: u32=0
-		while at<encoding.len:
+		let chunks=as_u32((as_u64(encoding.len)+7)/8)
+		for i in 0..<chunks:
+			var at=i*8
 			var word: u64=0
 			for j in 0..<8:
 				if at>=encoding.len: break

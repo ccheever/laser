@@ -6,29 +6,30 @@
     "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede"
   },
   "laser_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
-  "source_sha256": "7f0f4ce9d546688409fdf7fc75e1e1b176c71631328bc06617e37d7cf25524fb",
+  "source_sha256": "1475924c65e5e0583f9e7556e2bd2f157d5a61f36056f7e90b6cb1cefcc5e1e1",
   "rung1": {
     "commands": [
       "laser verify sites.lsrk --lean",
       "laser build sites.lsrk --release --lean --static-lib libsites.a --emit-abi abi"
     ],
-    "approved": 551,
-    "residual": 263
+    "approved": 553,
+    "residual": 272
   },
   "rung2": {
     "commands": [
-      "cargo test --locked --offline -p contract-lower --lib sites_vectors::harvest_sites -- --nocapture",
+      "cargo test --locked --offline -p contract-lower --lib sites_vectors:: -- --nocapture --test-threads=1",
       "laser test parity.lsrk",
       "laser test faults.lsrk"
     ],
-    "wasm_tests": 33,
+    "wasm_tests": 39,
     "wasm_commands": [
-      "laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_sites_invalid --wasm-export laser_test_cl_sites_declaration_limits --wasm-export laser_test_cl_sites_index --wasm-export laser_test_cl_sites_pending --wasm-export laser_test_cl_sites_result_tree --wasm-export laser_test_cl_sites_choice_capacity --wasm-export laser_test_cl_sites_arm_limits --wasm-export laser_test_cl_sites_rebase_non_numeric --wasm-export laser_test_cl_sites_arms_0 --wasm-export laser_test_cl_sites_arms_8 --wasm-export laser_test_cl_sites_arms_16 --wasm-export laser_test_cl_sites_arms_24 --wasm-export laser_test_cl_sites_arms_32 --wasm-export laser_test_cl_sites_arms_40 --wasm-export laser_test_cl_sites_arms_48 --wasm-export laser_test_cl_sites_arms_56 --wasm-export laser_test_cl_sites_arms_64 --wasm-export laser_test_cl_sites_painted_0 --wasm-export laser_test_cl_sites_evaluator_0 --wasm-export laser_test_cl_sites_lazy_0 --wasm-export laser_test_cl_sites_lazy_8 --wasm-export laser_test_cl_sites_choices_0 --wasm-export laser_test_cl_sites_capture_0 --wasm-export laser_test_cl_sites_capture_8 --wasm-export laser_test_cl_sites_origin_0 --wasm-export laser_test_cl_sites_owner_0 --wasm-export laser_test_cl_sites_body_0 --wasm-export laser_test_cl_sites_styles_0 --wasm-export laser_test_cl_sites_node_0 --wasm-export laser_test_cl_sites_declared_0 --wasm-export laser_test_cl_sites_bindings_0 --wasm-export laser_test_cl_sites_region_0 --wasm-export laser_test_cl_sites_region_8",
-      "node oracle/wasm.js 33"
+      "laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_sites_invalid --wasm-export laser_test_cl_sites_declaration_limits --wasm-export laser_test_cl_sites_index --wasm-export laser_test_cl_sites_pending --wasm-export laser_test_cl_sites_result_tree --wasm-export laser_test_cl_sites_choice_capacity --wasm-export laser_test_cl_sites_arm_limits --wasm-export laser_test_cl_sites_rebase_non_numeric --wasm-export laser_test_cl_sites_failure_order --wasm-export laser_test_cl_sites_gap_projection --wasm-export laser_test_cl_sites_competition --wasm-export laser_test_cl_sites_arms_0 --wasm-export laser_test_cl_sites_arms_8 --wasm-export laser_test_cl_sites_arms_16 --wasm-export laser_test_cl_sites_arms_24 --wasm-export laser_test_cl_sites_arms_32 --wasm-export laser_test_cl_sites_arms_40 --wasm-export laser_test_cl_sites_arms_48 --wasm-export laser_test_cl_sites_arms_56 --wasm-export laser_test_cl_sites_arms_64 --wasm-export laser_test_cl_sites_ranges_0 --wasm-export laser_test_cl_sites_painted_0 --wasm-export laser_test_cl_sites_evaluator_0 --wasm-export laser_test_cl_sites_lazy_0 --wasm-export laser_test_cl_sites_lazy_8 --wasm-export laser_test_cl_sites_choices_0 --wasm-export laser_test_cl_sites_capture_0 --wasm-export laser_test_cl_sites_capture_8 --wasm-export laser_test_cl_sites_origin_0 --wasm-export laser_test_cl_sites_owner_0 --wasm-export laser_test_cl_sites_body_0 --wasm-export laser_test_cl_sites_styles_0 --wasm-export laser_test_cl_sites_node_0 --wasm-export laser_test_cl_sites_declared_0 --wasm-export laser_test_cl_sites_requests_0 --wasm-export laser_test_cl_sites_requests_8 --wasm-export laser_test_cl_sites_bindings_0 --wasm-export laser_test_cl_sites_region_0 --wasm-export laser_test_cl_sites_region_8",
+      "node oracle/wasm.js 39"
     ],
-    "tests": 33,
+    "tests": 39,
     "vectors": {
       "arms": 66,
+      "ranges": 4,
       "painted": 5,
       "evaluator": 6,
       "lazy": 10,
@@ -40,18 +41,19 @@
       "styles": 4,
       "node": 4,
       "declared": 1,
+      "requests": 12,
       "bindings": 4,
-      "region": 12
+      "region": 14
     },
-    "mutations_refused": 49,
+    "mutations_refused": 57,
     "kmutate": {
       "command": "python3 -B oracle/mutate.py",
       "seed": 1243,
       "maximum_per_file": 8,
       "results": {
         "regions.lsrk": {
-          "refused": 8,
-          "survived": 0
+          "refused": 7,
+          "survived": 1
         },
         "sites.lsrk": {
           "refused": 8,
@@ -67,9 +69,51 @@
         }
       },
       "explanations": "mutation-survivors.tsv"
+    },
+    "generated": {
+      "seed": 1243,
+      "origin_and_declaration_cases": 1000000,
+      "written": 338118,
+      "invalid_utf8": 31232,
+      "bytecode_cases": 1000000,
+      "accepted": 316308
     }
   },
   "rung3": {
+    "probes": {
+      "compiled_vectors": 10,
+      "build": "cargo test --offline --locked -p contract-lower --lib --no-run --message-format=json",
+      "test": "--exact sites_vectors::harvest_sites --nocapture",
+      "calls": [
+        "cl_capture_sites_from",
+        "cl_capture_sites_is_mapped",
+        "cl_origin_label",
+        "cl_origin_written",
+        "cl_selection_choose",
+        "cl_selection_guard",
+        "cl_selection_index",
+        "cl_selection_lookup",
+        "cl_selection_needs_index",
+        "cl_selection_program",
+        "cl_selection_range",
+        "cl_selection_record",
+        "cl_selection_row",
+        "cl_selection_step",
+        "cl_selection_unwritten",
+        "cl_sites_capture",
+        "cl_sites_captures_callers",
+        "cl_sites_check_regions",
+        "cl_sites_declared",
+        "cl_sites_literal_request",
+        "cl_sites_record",
+        "cl_sites_record_bindings",
+        "cl_sites_region",
+        "cl_sites_shared_body",
+        "cl_sites_style_rows"
+      ],
+      "bypasses_refused": 25,
+      "trace_only": []
+    },
     "adapter": "oracle/adapter/run.py",
     "suites": {
       "contract-lower": {

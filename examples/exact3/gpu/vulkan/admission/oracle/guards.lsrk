@@ -1,0 +1,19 @@
+pub fn test_short_compute() -> bool:
+	var q: FixedArray[u64, 6]=fixed_new()
+	return gv_admission_compute(edit q: q.as_mut_slice())==2
+
+pub fn test_short_image() -> bool:
+	var q: FixedArray[u64, 15]=fixed_new()
+	return gv_admission_image(edit q: q.as_mut_slice())==8
+
+pub fn test_short_index() -> bool:
+	var q: FixedArray[u64, 1]=fixed_new()
+	return gv_admission_index(edit q: q.as_mut_slice())==2
+
+pub fn test_short_footprint() -> bool:
+	var q: FixedArray[u64, 4]=fixed_new()
+	return gv_admission_footprint(edit q: q.as_mut_slice())==2
+
+pub fn test_short_binding() -> bool:
+	var q: FixedArray[u64, 6]=fixed_new()
+	return gv_admission_binding(edit q: q.as_mut_slice())==2

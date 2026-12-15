@@ -1,0 +1,24 @@
+// Select looks for any direct type literal. The other three gates use
+// the scene catalogue, including last writes and at-read expressions.
+@export_abi
+pub fn at_selection_select_control(rows: Slice[u32], pool: Slice[u8], canvas, all_controls: bool) -> bool:
+	facets fuel
+	return not canvas and (all_controls or cl_plan_uses_select(rows:, pool:))
+
+@export_abi
+pub fn at_selection_slider(nodes, bindings: Slice[u8], derives: Slice[u32], pool, spans, text: Slice[u8], canvas, all_controls: bool) -> bool:
+	facets fuel
+	return not canvas and (all_controls or at_selection_native(nodes:, bindings:, derives:, pool:, spans:, text:, name: b"Range"))
+
+@export_abi
+pub fn at_selection_switch_control(nodes, bindings: Slice[u8], derives: Slice[u32], pool, spans, text: Slice[u8], canvas, all_controls: bool) -> bool:
+	facets fuel
+	return not canvas and (all_controls or at_selection_native(nodes:, bindings:, derives:, pool:, spans:, text:, name: b"Switch"))
+
+@export_abi
+pub fn at_selection_date_picker(nodes, bindings: Slice[u8], derives: Slice[u32], pool, spans, text: Slice[u8], canvas, all_controls: bool) -> bool:
+	facets fuel
+	if canvas: return false
+	if all_controls: return true
+	if at_selection_native(nodes:, bindings:, derives:, pool:, spans:, text:, name: b"Date"): return true
+	return at_selection_native(nodes:, bindings:, derives:, pool:, spans:, text:, name: b"Time")

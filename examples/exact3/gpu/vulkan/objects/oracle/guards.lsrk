@@ -1,0 +1,15 @@
+pub fn test_short_gv_objects_evict() -> bool:
+	var q: FixedArray[u64, 33]=fixed_new()
+	return gv_objects_evict(edit q: q.as_mut_slice())==0
+
+pub fn test_short_gv_objects_lazy() -> bool:
+	var q: FixedArray[u64, 33]=fixed_new()
+	return gv_objects_lazy(edit q: q.as_mut_slice())==33
+
+pub fn test_short_gv_objects_feedback() -> bool:
+	var q: FixedArray[u64, 1]=fixed_new()
+	return gv_objects_feedback(edit q: q.as_mut_slice())==1
+
+pub fn test_short_gv_objects_mip() -> bool:
+	var q: FixedArray[u64, 4]=fixed_new()
+	return gv_objects_mip(edit q: q.as_mut_slice())==1

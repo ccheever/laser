@@ -1,0 +1,118 @@
+// Each use or declaration carries a tag, a length-prefixed name, a face
+// count and packed (u16 weight, u8 italic) triples. Declarations follow
+// BTreeMap order. The first known use determines the inherited style.
+fn cl_faces_validate(data: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var style: u32=0
+  var p: u32=0
+  while p<data.len:
+    if data.len-p<9 or data[p]>3: return CL_NONE
+    let size=data.read_u32_le(p+1)
+    if size>data.len-p-9: return CL_NONE
+    if data[p]<3:
+      if size!=0: return CL_NONE
+      if style==0: style=as_u32(data[p])
+    if not cl_text(data.tail(p+5).take(size)): return CL_NONE
+    p+=5+size
+    let count=data.read_u32_le(p)
+    p+=4
+    if count>(data.len-p)/3: return CL_NONE
+    for i in 0..<count:
+      if data[p+2]>1: return CL_NONE
+      p+=3
+  return style
+
+fn cl_faces_generic(name: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if sc_ci(a: name, b: b"-apple-system") or sc_ci(a: name, b: b"system-ui"): return true
+  if sc_ci(a: name, b: b"ui-sans-serif") or sc_ci(a: name, b: b"sans-serif"): return true
+  if sc_ci(a: name, b: b"ui-serif") or sc_ci(a: name, b: b"serif"): return true
+  if sc_ci(a: name, b: b"ui-monospace") or sc_ci(a: name, b: b"monospace"): return true
+  return sc_ci(a: name, b: b"ui-rounded")
+
+fn cl_faces_check(data, member: Slice[u8], named: bool, style, weight: u32) -> u32:
+  facets no_gc, fuel
+  var p: u32=0
+  while p<data.len:
+    let at=p
+    let size=data.read_u32_le(p+1)
+    let name=data.tail(p+5).take(size)
+    p+=5+size
+    let count=data.read_u32_le(p)
+    p+=4
+    if (data[at]==3)==named and (not named or sc_ci(a: name, b: member)):
+      var found=false
+      for i in 0..<count:
+        let face=p+i*3
+        if style!=0 and style!=1+as_u32(data[face+2]): continue
+        if weight<600 or data.read_u16_le(face)>=600:
+          found=true
+          break
+      if not found: return at
+      if named: return CL_NONE
+    p+=count*3
+  return CL_NONE
+
+fn cl_faces_member(data, raw: Slice[u8], style, weight: u32) -> u32:
+  facets no_gc, fuel
+  let bounds=cl_tags_trim(raw)
+  let name=raw.take(as_u32(bounds)).tail(as_u32(bounds>>32))
+  if name.len>=2 and (name[0]==34 or name[0]==39) and name[0]==name[name.len-1]:
+    return cl_faces_check(data:, member: name.take(name.len-1).tail(1), named: true, style:, weight:)
+  if cl_faces_generic(name): return CL_NONE
+  return cl_faces_check(data:, member: name, named: true, style:, weight:)
+
+fn cl_faces_stack(data, family: Slice[u8], style, weight: u32) -> u32:
+  facets no_gc, fuel
+  var start: u32=0
+  var quote: u8=0
+  for i in 0..<family.len:
+    let c=family[i]
+    if quote!=0:
+      if c==quote: quote=0
+    else if c==34 or c==39:
+      quote=c
+    else if c==44:
+      let bad=cl_faces_member(data:, raw: family.take(i).tail(start), style:, weight:)
+      if bad!=CL_NONE: return bad
+      start=i+1
+  return cl_faces_member(data:, raw: family.tail(start), style:, weight:)
+
+fn cl_faces_error(name, value, row: Slice[u8], style, weight: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var n=cl_put(edit dst:, pos: 0, part: b"lower-font-face\x00`")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b"` is `")
+  n=cl_put(edit dst:, pos: n, part: value)
+  if row[0]==3:
+    n=cl_put(edit dst:, pos: n, part: b"`: `")
+    n=cl_put(edit dst:, pos: n, part: row.tail(5).take(row.read_u32_le(1)))
+  else:
+    n=cl_put(edit dst:, pos: n, part: b"`: its `font-family")
+  n=cl_put(edit dst:, pos: n, part: b"` has no real ")
+  if weight>=600: n=cl_put(edit dst:, pos: n, part: b"bold ")
+  if style==1: n=cl_put(edit dst:, pos: n, part: b"normal")
+  if style==2: n=cl_put(edit dst:, pos: n, part: b"italic")
+  return cl_put(edit dst:, pos: n, part: b" face; v1 never synthesizes one")
+
+@export_abi
+pub fn cl_styles_bundled_faces(name, value, data: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(name): return CL_NONE
+  var style=cl_faces_validate(data)
+  if style==CL_NONE: return CL_NONE
+  var info: FixedArray[u32,4]=fixed_new()
+  var rows: FixedArray[u8,5]=fixed_new()
+  let n=cl_styles_type_parts(value:, edit dst: rows.as_mut_slice(), edit info: info.as_mut_slice())
+  if n==0 or n==CL_NONE: return n
+  if info[1]!=0: style=2
+  var weight=info[0]
+  if weight==CL_NONE: weight=400
+  var bad=CL_NONE
+  if info[2]<info[3]:
+    let family=value.take(info[3]).tail(info[2])
+    bad=cl_faces_stack(data:, family:, style:, weight:)
+  else if info[1]!=0 or info[0]!=CL_NONE:
+    bad=cl_faces_check(data:, member: b"", named: false, style:, weight:)
+  if bad==CL_NONE: return 0
+  return cl_faces_error(name:, value:, row: data.tail(bad), style:, weight:, edit dst:)

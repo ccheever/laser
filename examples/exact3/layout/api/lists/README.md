@@ -71,6 +71,9 @@ This group implements the three lists rows of the layout API plan. All three sou
 | `LANE_CHUNK_SIZE` | `LA_LANE_CHUNK_SIZE` |
 | `LaneItemRecord { start_lane, span, stack_start, outer_stack }` | `LaLaneItemRecord` |
 | `LaneItemList` | `LaLaneItemList` |
+| `LaneItemList<Debug>::fmt` | `la_lane_item_list_debug_fmt` |
+| `LaneItemList<PartialEq>::eq` | `la_lane_item_list_partial_eq` |
+| `LaneItemList<Clone>::clone` | `la_lane_item_list_clone` |
 | `LaneItemList::with_capacity` | `la_lane_item_list_with_capacity` |
 | `LaneItemList::len` | `la_lane_item_list_len` |
 | `LaneItemList::is_empty` | `la_lane_item_list_is_empty` |
@@ -103,6 +106,13 @@ while another reader exists. `la_released_take_directory` transfers any
 remaining pins when the last reader disappears between polls. The graph
 charges one step per remaining pin. See [NOTES.md](NOTES.md).
 
+Each interner starts with two 64-bucket directories. K doubles them
+when an insertion would exceed two live entries per bucket on average.
+The lane table grows at one per bucket. It maintains separate links
+for iteration and pop. Both tables free grown directories on final
+removal. A large lane capacity hint reserves up to 4,096 items initially.
+The list grows beyond that on demand.
+
 The tests and adapter are scaffolding. Rust retains the rest of the crate.
 
 ## Reproduction
@@ -111,13 +121,15 @@ From this directory run `./check.sh`. Provide the pinned Laser executable
 and Lean checker in `LASER` and `LASER_LEAN_CHECK`, cache and output
 directories in `LASER_CACHE_DIR` and `CARGO_TARGET_DIR`, the Cargo job limit
 in `CARGO_BUILD_JOBS` and Exact3 at the reference pin in `RUST_TREE`.
-Set RUSTUP_TOOLCHAIN to 1.100.1. Use the Laser build checkout or set
-`LASER_COMMIT_FILE` to its commit file for an installed binary. On macOS
+Set RUSTUP_TOOLCHAIN to 1.100.1. Set `K_PIN` or `LASER_PIN` to the compiler
+commit. The check compares it with the lead's compiler pin. With only
+the shared toolchain environment, the script uses `EXACT3_BASE` as the
+reference and creates a temporary build directory. On macOS
 the paid-by-use example test requires llvm-nm or GNU nm.
-The lane environment also supplies defaults. Use Python 3.9 or newer,
+Use Python 3.9 or newer,
 Node, Rust and a populated offline Cargo cache. The gate uses the lead's
 join, verification and workspace helpers. It writes scratch copies for
-input tracing and for the Rust adapter. It checks all seven vector files,
+input tracing and for the Rust adapter. It compares seven binary streams and the audit transcript,
 runs the tests and mutations, checks the grid dependency path, and writes
 [evidence.json](evidence.json). See [NOTES.md](NOTES.md) for call order
 and status codes.
@@ -126,6 +138,8 @@ and status codes.
 * `./check.sh bench` prints seven paired normalization samples plus a
   repeated Rust control. The process high-water mark includes
   the test process and the input file. See [research.md](research.md).
+* `./check.sh adapter` regenerates the reference inputs, builds the Rust
+  adapter and runs the comparison, skipped-call probes and Cargo suites.
 * `./check.sh vectors` runs the committed vectors and private checks via
   `laser run` without Rust. The full command runs `laser test` on the
   regenerated vectors and checks them byte for byte against the committed
@@ -141,15 +155,15 @@ See [mutation-survivors.tsv](mutation-survivors.tsv) for equivalent changes.
 export LISTS_API="$(cd .. && pwd)" TMPDIR="$CARGO_TARGET_DIR/layout-lists"
 mkdir -p "$TMPDIR"
 while read -r file; do
-    kmutate "$file" --root . --jobs 2 --seed 1 --max 40 --timeout 60 \
-        --run 'if test -n "${LANE_ROOT:-}"; then . "$LANE_ROOT/lane-env.sh"; fi; ulimit -t 5 && ./check.sh vectors' \
+    kmutate "$file" --root . --jobs 2 --seed 23 --max 55 --timeout 45 \
+        --run 'ulimit -t 7 && ./check.sh vectors' \
         --out "$TMPDIR/$file.tsv"
 done < SOURCES
 ```
 
 ## Scope and scaffolding
 
-The four files in SOURCES contain 1,319 K lines. The shared declarations,
+The four files in SOURCES contain 1,516 K lines. The shared declarations,
 core and vendored layout unit are supplied once by the lead. K owns the
 allocator inside each buffer, reference counts, edits, equality and hash
 streams, snapshot contents, validation and release decisions. Its lists
@@ -160,8 +174,12 @@ A snapshot copies its data. These choices affect cost and memory layout.
 The Rust adapter grows the backing buffers after refusal, lends typed
 projections for reference-returning methods, forwards K's ordered graph
 events and drives Rust iterators, hashers and formatters. A mutable point
-loan writes back on the next access or drop. The Rust snapshot table view
-preserves Rc identity at the slot selected by K. Graph, scheduling and
+loan writes back on the next access or drop. Every lane snapshot read decodes the
+K fields, spans, checkpoint vectors and items. K compares the decoded
+value with the original before allowing the adapter to preserve Rc
+identity. The original cannot supply missing fields. K also writes
+compact and pretty LaneItemList debug output. The Rust formatter
+remains the sink. Interner views exist only for live IDs. Graph, scheduling and
 every other group remain the original Rust in these integration tests.
 
 The following scaffolding is excluded from coverage. Counts are physical
@@ -169,11 +187,11 @@ lines and exclude generated bindings, vectors and the lead's tools.
 
 | Component | Lines |
 |---|---:|
-| Rust adapter modules | 1,007 |
+| Rust adapter modules | 1,125 |
 | Shared Rust wire conversion | 105 |
-| K call adapters including the normalization probe | 300 |
-| Rust oracle and benchmark | 457 |
-| K replay helpers and private tests | 855 |
-| Python including adapter setup | 498 |
+| K call adapters including the normalization probe | 399 |
+| Rust oracle and benchmark | 644 |
+| K replay helpers and private tests | 1,117 |
+| Python including adapter setup | 544 |
 | Node Wasm drivers | 35 |
-| Shell launcher | 16 |
+| Shell launcher | 18 |

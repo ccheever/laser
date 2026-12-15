@@ -34,6 +34,8 @@ edits = [
     ('negative offset','x=period-x','x=x'),
     ('offset endpoint','if x>=period:', 'if x>period:'),
     ('gap endpoint','x==gap and gap!=gp_zero','x==gap'),
+    ('M15 phase fallthrough','if m.error==0 and dash_next(edit m:,edit pos:,end: gaps.len,around: false):','if false:'),
+    ('M16 seam fallthrough','return gaps.len%2!=0','return true'),
     ('seam endpoint','if not (end>gap):','if not (end>=gap):'),
     ('seam start','if start.index%2!=0:', 'if start.index%2==0:'),
     ('dot caps','pts.len==1 and not frame.caps','pts.len==1 and frame.caps'),
@@ -69,7 +71,7 @@ def owners(run,laser,src,work,code,evidence):
     edits=[
         ('accept twice','if state!=0: return 3','if state==1: return 3'),
         ('inactive slot','if state!=3: return 3','if state!=3: return 1'),
-        ('verb count','if q[13]>as_u64((q.len-14)/4): return 3','if q[13]>as_u64((q.len-14)/4): return 2'),
+        ('verb count','if not dash_extent(q:,staged:): return 3','if not dash_extent(q:,staged:): return 2'),
         ('trace length','or trace.len!=4: return 3','or trace.len!=4: return 2'),
         ('stale result','return 3\n\t\tready=0','return 3\n\t\tready=ready'),
         ('short read','edit dst:): return false','edit dst:): return true'),
@@ -77,6 +79,15 @@ def owners(run,laser,src,work,code,evidence):
         ('release result','ready=0\n\t\twhile words.len>0:\n\t\t\twords.pop()\n\t\treturn true',
                           'ready=1\n\t\twhile words.len>0:\n\t\t\twords.pop()\n\t\treturn true'),
     ]
+    limit='return n<=2147483645'
+    assert code.count(limit)==1
+    (work/'unit.lsrk').write_text(code.replace(limit,'return n<=3'))
+    run(2,laser,'build','unit.lsrk','--lean','--release','--owner','DashUnit',
+        '--emit-abi','tiny','--static-lib','libtiny.a')
+    os.environ['DASH_ABI']=str(work/'tiny/unit.rs')
+    run(2,'rustc','--edition=2021',src/'oracle/owner.rs','-L',work,'-lstatic=tiny','-o','tiny.test')
+    assert run(2,'./tiny.test','tiny').strip()=='split publication passed'
+    evidence['split_publication']=True
     failed=[]
     for i,(name,old,new) in enumerate(edits):
         assert code.count(old)==1,(name,code.count(old))

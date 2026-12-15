@@ -51,7 +51,7 @@ elif unit in ("lib","types"):
 elif unit=="position_try":
     code=source([base_text,"types","words","position_try"])
 else:
-    code=source([base_text,"vendor/base/snapshot/005/radix","vendor/base/snapshot/005/ignore","vendor/base/snapshot/005/pull"]+numeric+runtime)
+    code=source([base_text,"vendor/base/snapshot/006/radix","vendor/base/snapshot/006/ignore","vendor/base/snapshot/006/pull"]+numeric+runtime)
     if unit in build:
         code+=schema_provider()+source(build)
 for path in ["oracle/vectors.txt","oracle/schema_vectors.txt","oracle/host_vectors.txt"]:

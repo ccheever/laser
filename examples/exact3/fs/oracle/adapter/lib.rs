@@ -149,6 +149,7 @@ impl<'a> FsContext<'a> {
             | ((self.roots.is_some_and(|r| r.home.is_some()) as u32) << 1)
             | ((self.roots.is_some_and(|r| r.bundle.is_some()) as u32) << 2)
             | ((self.documents.is_some() as u32) << 3)
+            | ((!cfg!(any(target_os="linux",target_os="macos",windows)) as u32) << 6)
             | ((self.locks.is_some() as u32) << 4)
             | ((self.roots.is_some_and(|r| r.known_folder.is_some()) as u32) << 5)
     }
@@ -364,7 +365,8 @@ pub fn copy_document(
     p: &str,
     to: &str,
 ) -> Answer<FsResult> {
-    run_with_documents(g, d, docs, FsOp::CopyFile, p, Some(to), None)
+    dispatch(&FsContext { directories:d, documents:docs, ..FsContext::new(g) },
+        FsOp::CopyFile, p, Some(to), None, true)
 }
 fn path_error(status: u32, s: &str) -> FsError {
     let mut dst = vec![0; s.len() + 96];
@@ -489,6 +491,7 @@ fn dispatch(
             p.as_bytes(),
             target.as_bytes(),
             to.is_some(),
+            direct,
             &mut dst,
         )
         .unwrap();
@@ -509,8 +512,6 @@ fn dispatch(
     }
     let dest = to.map(|t| parent(ctx, t, false, 2)).transpose()?;
     if route == 2 {
-        let n = efs_doc_platform(op as u32, true, p.as_bytes(), &mut []).unwrap();
-        debug_assert_eq!(n, 0);
         let mode = if efs_provider(op as u32, dest.is_some()).unwrap() == 2 {
             DocumentAccess::Write
         } else {

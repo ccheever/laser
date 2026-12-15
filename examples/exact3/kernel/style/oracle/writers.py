@@ -1,6 +1,15 @@
 """Group checks use stock examples and the same Cargo overlay as the root."""
 import runpy,hashlib,re,shutil,csv,os,json
 from pathlib import Path
+import contextlib
+
+@contextlib.contextmanager
+def reference(dest):
+    with contextlib.ExitStack() as stack:
+        for group in entries():
+            if (group/"maths.py").exists():
+                stack.enter_context(runpy.run_path(str(group/"maths.py"))["reference"](dest))
+        yield
 
 def entries():
     with open("GROUPS.tsv") as f:
@@ -16,6 +25,10 @@ def install(dest,integrated=False):
         if (folder/"access.rs").exists():
             with (root/"src/style.rs").open("a") as out:
                 out.write("\n"+(folder/"access.rs").read_text())
+        if (folder/"reference.inc").exists():
+            shutil.copy(folder/"reference.inc",root/"examples"/(folder.parent.name+"_reference.inc"))
+        if (folder/"cases.txt").exists():
+            shutil.copy(folder/"cases.txt",root/"examples"/(folder.parent.name+"_cases.inc"))
         shutil.copy(folder/"examples.rs", root/"examples"/(folder.parent.name+".rs"))
 
 def compare(cargo,folder,stage,env=None):
@@ -23,6 +36,10 @@ def compare(cargo,folder,stage,env=None):
     for group in entries():
         name=group.parent.name
         result=cargo(folder,"run","-p","exact-kernel-style","--example",name,env=env)
+        if folder=="stock" and (group/"maths.py").exists():
+            metrics=runpy.run_path(str(group/"maths.py"))["metrics"]
+            result,raw=result.split("platform ")
+            stage.setdefault("platform",{})[name]=[metrics(r) for r in raw.split("|")]
         ref=(group/"vectors.txt").read_text()
         if result!=ref:
             for i,(one,two) in enumerate(zip(result.splitlines(),ref.splitlines())):
@@ -54,13 +71,36 @@ def generated(cargo,stock,stage,env):
         assert accepted and rejected and accepted+rejected>=1000000
         stage["generated_schemas"]=dict(accepted=accepted,refused=rejected,seed="261215")
         print("schema",accepted,rejected,flush=True)
+        for group in entries():
+            if (group/"generated.py").exists():
+                runpy.run_path(str(group/"generated.py"))["generated"](cargo,ex,stage,env)
+            if (group/"maths.py").exists():
+                runpy.run_path(str(group/"maths.py"))["generated"](cargo,ex,stage,env)
     finally:
         # Plain stock tests must not require the candidate library.
         (ex/"grammar.rs").unlink(missing_ok=True)
         (ex/"schema_stress.rs").unlink(missing_ok=True)
 
+def refuse(jobs,run,laser,arms):
+    """Run independent negative tests only after their positive controls."""
+    def check(item):
+        name,path=item
+        response=run(laser,"test",path,"--json",rejected=True)
+        assert response.strip(), f"no test results for {path.name}"
+        result=json.loads(response)
+        assert result["failed"]>0 and result["arms"]==arms and not result["ok"],name
+        return name
+    assert len({path for name,path in jobs})==len(jobs) and jobs
+    count=int(os.environ.get("KS_FAULT_JOBS","1"))
+    assert count in (1,2)
+    if count==1:
+        return list(map(check,jobs))
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=count) as pool:
+        return list(pool.map(check,jobs))
+
 def mutation_pass(directory,body,fixture,run,laser,arms,work):
-    results=[]
+    jobs=[]
     original=work/"group_control.lsrk"
     original.write_text(body+"\n"+fixture)
     control=json.loads(run(laser,"test",original,"--json"))
@@ -70,7 +110,6 @@ def mutation_pass(directory,body,fixture,run,laser,arms,work):
             assert body.count(a)==1 and a!=b,(name,body.count(a))
             mutant=work/("fault_"+name+".lsrk")
             mutant.write_text(body.replace(a,b)+"\n"+fixture)
-            result=json.loads(run(laser,"test",mutant,"--json",rejected=True))
-            assert result["failed"]>0 and result["arms"]==arms and not result["ok"]
-            results.append(name)
+            jobs.append((name,mutant))
+    results=refuse(jobs,run,laser,arms)
     return dict(tests=control["passed"],arms=control["arms"],refused=results)

@@ -38,3 +38,41 @@ pub fn p2_mass(moments: Slice[u32], density, scale: f32, authored: bool) -> P2Ma
 	let angular=one/inertia
 	if not authored and not (gm_finite(inverse) and gm_finite(angular)): return p2_mass_error(1)
 	return P2Mass(status: 0, centre: p2_zero(origin), inverse:, angular:)
+
+// Ascend from a collider or descend from the assembly root. An error is
+// carried along the branch until a contributing solid consumes it. An
+// unowned leaf discards any deferred error.
+pub fn p2_path(old: P2Path, local: GMPose, ascending, rigid, parented: bool) -> P2Path:
+	if rigid:
+		if ascending: return P2Path(action: 0, status: old.status, pose: old.pose)
+		return P2Path(action: 2, status: 0, pose: gm_pose_identity())
+	if ascending and not parented: return P2Path(action: 2, status: 0, pose: gm_pose_identity())
+	if old.status!=0: return P2Path(action: 1, status: old.status, pose: old.pose)
+	let status=p2_planar(local)
+	if status!=0: return P2Path(action: 1, status:, pose: gm_pose_identity())
+	let t=GMV3(x: pc_norm_zero(local.t.x), y: pc_norm_zero(local.t.y), z: pc_norm_zero(local.t.z))
+	let p=GMPose(t:, q: p2_canonical(local.q), s: local.s)
+	if ascending: return P2Path(action: 1, status: 0, pose: gm_compose(a: p, b: old.pose))
+	return P2Path(action: 1, status: 0, pose: gm_compose(a: old.pose, b: p))
+
+pub fn p2_centroid(local: GMPose, offset, centre: GMV2) -> GMV2:
+	return p2_place(origin: p2_xy(local.t), rot: p2_basis(local.q), v: gm_v2_add(a: offset, b: centre))
+
+// Five words per solid. Do not sum in tree traversal order. Sorting only
+// the entity word preserves the order needed for both floating folds.
+// Status 3 means that the root has no contributing child. Status 4 is a
+// transport refusal. Neither scratch array holds live data on return.
+pub fn p2_compound(root: u32, src: Slice[u32], edit data: Slice[u32], edit tmp: Slice[u32]) -> P2Mass:
+	facets fuel
+	let n=src.len/5
+	if src.len%5!=0 or data.len<src.len or tmp.len<src.len: return p2_mass_error(4)
+	var any=false
+	for i in 0..<n:
+		if src[i*5]!=root: any=true
+	if not any: return p2_mass_error(3)
+	for i in 0..<src.len: data[i]=src[i]
+	if not pc_merge_rows(edit data:, edit tmp:, n:, width: 5, key: 1): return p2_mass_error(4)
+	for i in 0..<n:
+		for j in 0..<4: tmp[i*4+j]=data[i*5+1+j]
+	let one: f32=1.0
+	return p2_mass(moments: tmp.take(n*4), density: one, scale: one, authored: false)

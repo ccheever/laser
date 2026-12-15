@@ -789,3 +789,55 @@ separately. A caller-selectable allocator could preserve that test.
 The first focused splice survey also exposed a nonterminating end
 mutation. Require a positive remainder before yielding a leaf suffix.
 The same mutant now fails at the core_rope_remainder precondition.
+
+The private storage tests distinguish live nodes, issued slots and
+the backing capacity. Saving two lengths before a turn lets the
+tree reclaim every new block and directory slot once that turn is
+discarded. Rewind checks both free lists before popping. A separate
+version that still uses the suffix refuses the rewind. Only a paged
+backend can establish whether the allocator sees the returned bytes.
+
+Published rope roots count incoming references in their own arena.
+A scratch Rust include constructs a shared 127-node tree and polls
+the original private async drop. K releases the same 64 unique nodes,
+yields and then skips the surviving half. Dropping that half releases
+63 nodes without another yield. Optimized native, sanitizer and Pilot
+passed the four-word vector. Lean approved 55 sites with 48 residual.
+All five seeded changes were refused. The session still has to call
+the three root walks and retire the arena at a safe point. Shared
+identity runs can keep the earlier allocations alive indefinitely.
+
+### Style
+
+K stores one inverse entry per selector predicate. Lookup partitions
+the sorted input keys and compares only subscribed conjunctions.
+An attribute edit can decide which predicates would change without
+copying every old attribute. The new value becomes visible only after
+a successful insert. The selector and inline replay inspects row
+order and private allocation failures.
+
+The cascade uses an iterative path through custom property references.
+Every token on a cycle is invalid before the first fallback outside
+the cycle. An early eight-draw mutation test missed the parent lookup.
+A dedicated inherited reference now catches that mutation. The debug
+comparison counts come from the K merge sort and searches and need
+not equal Rust's unstable sort counts. The original work-bound test
+passes in the integration overlay.
+
+Splitting the cascade at selection, application and deferred lengths
+resolved two Lean cutpoint failures. Its temporary 232-word style
+is a space tradeoff. Draft arrays support constant-time property
+access and the exact binary32 font words, while Rust's retained box
+is limited to 384 bytes. Session storage and product callback ownership
+remain separate. No end-to-end K session measurement follows from
+the adapter timings. A missing font calculation makes K request the
+winning expression and parent size. A later call can rebuild the
+draft from the answer.
+
+The style wire replay includes a million generated arguments per
+public decode mode. It compares refusal class and all reconstructed
+bytes. One boundary missed by conventional pixel inputs was a binary32
+product of exactly 8388608. At scale 0x3f800347 a width of 0x4afff973
+would lose a bit on division after rounding. K must preserve the
+original width at that threshold. The new case rejects a strict
+greater-than comparison there.

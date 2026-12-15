@@ -1,6 +1,0 @@
-rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/physics/3d/src/spatial_math.rs,116,src,complete,2,rotation/friction.lsrk rotation/spatial_math.lsrk types.lsrk,All five operations including quaternion refusal and signed zero.
-game/physics/3d/src/tumble.rs,251,src,complete,2,rotation/tumble.lsrk types.lsrk,K classifies axes and carries torque-free momentum. 246 private-module vectors and 31 captured turns.
-game/physics/3d/tests/architecture/free.rs,256,test,replayed,2,oracle/replay.lsrk rotation/tumble.lsrk,Free and soft-lock families sampled in the original scenarios. Full families run natively.
-game/physics/3d/tests/tumble.rs,160,test,replayed,2,oracle/replay.lsrk rotation/tumble.lsrk,31 turns from all eight cases on three arms. Every call through the native adapter.
-game/physics/3d/tests/unit/spatial_math.rs,139,test,replayed,2,oracle/replay.lsrk,All six tests harvested with their called core functions.

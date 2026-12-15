@@ -1,0 +1,44 @@
+// Initial local poses, the optional link and a four-tick expectation.
+// This fixture has a single depth-one edge inside one page. Require its
+// parent immediately before the child, including the correct generation.
+@export_abi
+pub fn gc_fallback_replay(input: Slice[u8]) -> u32:
+	facets fuel
+	if input.len==0 or input.len%216!=0: return 1
+	var local: FixedArray[f32, 10]=fixed_new()
+	var prior: FixedArray[f32, 40]=fixed_new()
+	var result: FixedArray[f32, 10]=fixed_new()
+	let one: f32=1.0
+	let first=input.read_u32_le(0)
+	var generation: u32=0
+	var was_child=false
+	for i in 0..<(input.len/216):
+		let at=216*i
+		let index=input.read_u32_le(at)
+		let parent=input.read_u32_le(at+8)
+		if index!=first+i: return at+1
+		let request=gc_pose_stored_request(entity: true, parented: parent!=0)
+		if request==2:
+			if i==0 or was_child or parent!=index: return at+9
+			if generation!=input.read_u32_le(at+12): return at+13
+		generation=input.read_u32_le(at+4)
+		was_child=request==2
+		for j in 0..<10:
+			local[j]=f32_from_bits(input.read_u32_le(at+16+4*j))
+		for tick in 0..<4:
+			let dst=at+56+40*tick
+			if request==2:
+				let source=gc_pose_unpack(prior.as_slice().tail(10*tick))
+				let above=gc_pose_frame_root(local: source, faults: 0)
+				let frame=gc_pose_frame_child(parent: above, local: gc_pose_unpack(local.as_slice()), present: true, root: false, faults: 0)
+				if frame.has_matrix: return dst+1
+				let _=gc_pose_pack(edit dst: result.as_mut_slice(), p: frame.pose)
+			else:
+				for j in 0..<10:
+					result[j]=local.at(j)
+			for j in 0..<10:
+				let word=dst+4*j
+				if input.read_u32_le(word)!=f32_to_bits(result.at(j)): return word+1
+				prior[10*tick+j]=local.at(j)
+			local[1]=local[1]+one
+	return 0

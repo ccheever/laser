@@ -471,7 +471,7 @@ pub fn branch_capture(src: &str, depth: usize) -> (usize, usize, Result<Vec<[usi
 }
 
 /// Capture option or enum statement arms from the original parser.
-pub fn match_capture(src: &str, depth: usize) -> (bool, usize, usize, Result<(String, Vec<usize>), SyntaxError>) {
+pub fn match_capture(src: &str, depth: usize) -> (bool, usize, usize, usize, Result<(String, Vec<usize>), SyntaxError>) {
     let (tokens, errors) = Lexer::tokenize_recovering(src, Span::at(1, 1, 1, 97));
     assert!(errors.is_empty(), "{src:?} {errors:?}");
     let mut p = Parser::for_file(tokens, src);
@@ -500,5 +500,35 @@ pub fn match_capture(src: &str, depth: usize) -> (bool, usize, usize, Result<(St
     let disabled = p.cst.unwrap().events.iter()
         .filter(|event| matches!(event.kind, crate::cst::SyntaxKind::SlashdashItem)).count();
     assert_eq!(p.stmt_depth, depth);
-    (multi, p.pos, disabled, result)
+    let binder = p.names.names.get(&p.tokens[0].span)
+        .map(|span| p.tokens.iter().position(|t| t.span == *span).unwrap())
+        .unwrap_or(u32::MAX as usize);
+    (multi, p.pos, disabled, binder, result)
+}
+
+/// Probe every pair of consumed prefixes, including abandoned markers.
+pub fn interval_capture(src: &str) -> (Vec<u32>, Vec<[u32; 7]>) {
+    let (tokens, _, _) = Lexer::tokenize_with_raw(src, Span::point(1,1));
+    let raw = tokens.iter().map(|t| t.raw_idx.unwrap_or(u32::MAX)).collect();
+    let mut p = Parser::for_file(tokens, src);
+    p.cst = Some(blocks::CstSink::default());
+    let mut rows = vec![];
+    for start in 0..=p.tokens.len() {
+        p.pos = start;
+        let mark = p.mark();
+        for end in 0..=p.tokens.len() {
+            p.pos = end;
+            let seq = p.cst.as_ref().unwrap().events.len();
+            p.finish(mark, crate::cst::SyntaxKind::IndentBlock);
+            let log = &p.cst.as_ref().unwrap().events;
+            let mut row = [start as u32, end as u32, mark.map_or(u32::MAX, |m| m.0),
+                seq as u32, u32::MAX, u32::MAX, u32::MAX];
+            if let Some(item) = log.get(seq) {
+                assert_eq!(item.seq as usize, seq);
+                row[4..].copy_from_slice(&[item.start_raw, item.end_raw, item.kind as u32]);
+            }
+            rows.push(row);
+        }
+    }
+    (raw,rows)
 }

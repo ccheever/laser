@@ -64,7 +64,13 @@ function compare(input,answer) {
   assert.equal(occ,s[5])
   function node(value){
     const op=answer[off++], id=Number(value)
-    if(op===0){assert.equal(BigInt(value),answer.readBigUInt64LE(off));off+=8;return}
+    if(op===0){
+      const bits=answer.readBigUInt64LE(off)
+      if(bits===0x7ff8000000000000n)assert((BigInt(value)&0x7fffffffffffffffn)>0x7ff0000000000000n)
+      else assert.equal(BigInt(value),bits)
+      off+=8
+      return
+    }
     if(op===3){
       const at=id*4
       assert.equal(rows[at],answer[off++])
@@ -158,7 +164,7 @@ const input=execFileSync('python3',[require('node:path').join(__dirname,'seeded.
 const answers=execFileSync('./grammar',[],{input,maxBuffer:8*1024*1024})
 fs.writeFileSync('seeded.out',answers)
 const lines=answers.toString().trimEnd().split('\n')
-assert.equal(lines.length,1016)
+assert.equal(lines.length,input.toString().trimEnd().split("\n").length)
 for(const line of lines){
   const [a,b]=line.split(' ').map(x=>Buffer.from(x,'hex'))
   try{compare(a,b)}catch(e){console.error(a.toString());throw e}

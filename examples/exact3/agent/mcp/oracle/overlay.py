@@ -41,6 +41,6 @@ for name in ['RegisterError','ContextError']:
     lib=lib[:lib.index('impl fmt::Display for '+name)]+lib[lib.index('impl std::error::Error for '+name):]
 dev=(orig/'src/dev_preflight.rs').read_text()
 dev=dev[dev.index('pub const MAX_SOURCE_BYTES'):dev.index('const LOCAL_FILE_CHECK')]
-write(src/'lib.rs',lib+'\npub mod dev_preflight;\n'+code('driver')+'\n'+code('session')+'\n'+code('host'))
+write(src/'lib.rs',lib+'\npub mod dev_preflight;\n'+code('driver')+'\n'+code('codec')+'\n'+code('session')+'\n'+code('host'))
 write(src/'dev_preflight.rs',dev+code('dev'))
 write(src/'bin/exact_agent_mcp.rs',code('main'))

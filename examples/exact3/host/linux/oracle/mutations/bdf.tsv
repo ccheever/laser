@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+bdf.lsrk	11	1	<	<=	refused	4	while i<line.len and not lx_space(line[i]):
+bdf.lsrk	21	1	or	and	refused	5	if s.len==0 or s.len>8 or x>=16: return 65536
+bdf.lsrk	21	1	>=	>	refused	6	if s.len==0 or s.len>8 or x>=16: return 65536
+bdf.lsrk	59	1	<	<=	refused	7	while cursor<src.len:
+bdf.lsrk	72	1	i<line.len and not lx_space(line[i])	false	refused	6	while i<line.len and not lx_space(line[i]):
+bdf.lsrk	72	1	not	(removed)	refused	5	while i<line.len and not lx_space(line[i]):
+bdf.lsrk	77	1	>	>=	SURVIVED	5	if panel and (not bitmap or rows!=18 or advance>255): return lx_bdf_error(tag: 9,line: number)
+bdf.lsrk	77	1	or	and	SURVIVED	6	if panel and (not bitmap or rows!=18 or advance>255): return lx_bdf_error(tag: 9,line: number)
+bdf.lsrk	89	1	size<=0	false	refused	5	if size<=0: return lx_bdf_error(tag: 5,line: number)
+bdf.lsrk	104	1	or	and	SURVIVED	7	if a==0 or b==0 or c==0 or d==0: return lx_bdf_error(tag: 4,line: number)
+bdf.lsrk	109	1	lx_eq(s: key,word: b"FONT_ASCENT") or lx_eq(s: key,word: b"FONT_DESCENT") or lx_eq(s: key,word: b"ENCODING") or lx_eq(s: key,word: b"DWIDTH")	true	refused	4	else if lx_eq(s: key,word: b"FONT_ASCENT") or lx_eq(s: key,word: b"FONT_DESCENT") or lx_eq(s: key,word: b"ENCODING") or lx_eq(s: key,word: b"DWIDTH"):
+bdf.lsrk	109	1	or	and	refused	5	else if lx_eq(s: key,word: b"FONT_ASCENT") or lx_eq(s: key,word: b"FONT_DESCENT") or lx_eq(s: key,word: b"ENCODING") or lx_eq(s: key,word: b"DWIDTH"):
+bdf.lsrk	109	1	or	and	refused	3	else if lx_eq(s: key,word: b"FONT_ASCENT") or lx_eq(s: key,word: b"FONT_DESCENT") or lx_eq(s: key,word: b"ENCODING") or lx_eq(s: key,word: b"DWIDTH"):
+bdf.lsrk	111	1	v==0	false	refused	4	if v==0: return lx_bdf_error(tag: 4,line: number)
+bdf.lsrk	112	1	lx_eq(s: key,word: b"FONT_ASCENT")	true	refused	5	if lx_eq(s: key,word: b"FONT_ASCENT"): ascent=as_i32(as_u32(v))
+bdf.lsrk	116	1	bitmap	true	refused	4	else if bitmap:
+bdf.lsrk	118	1	>	>=	SURVIVED	4	if bits>65535: return lx_bdf_error(tag: 6,line: number)
+bdf.lsrk	118	1	bits>65535	false	refused	6	if bits>65535: return lx_bdf_error(tag: 6,line: number)
+bdf.lsrk	119	1	dx<0 or w+%dx>16	false	refused	4	if dx<0 or w+%dx>16: return lx_bdf_error(tag: 7,line: number)
+bdf.lsrk	120	1	>=	>	refused	3	if top>=0 and as_u32(top)<rows: table[pos+3+as_u32(top)]=bits
+bdf.lsrk	120	1	and	or	refused	6	if top>=0 and as_u32(top)<rows: table[pos+3+as_u32(top)]=bits
+bdf.lsrk	122	1	count==0	true	refused	3	if count==0: return lx_bdf_error(tag: 8,line: number+1)
+bdf.lsrk	123	1	!=	==	refused	7	if panel and (count!=95 or ascent!=13 or descent!=5 or first!=32 or bitmap): return lx_bdf_error(tag: 9,line: number+1)
+bdf.lsrk	138	1	slot>=count or table[pos+slot]!=0	false	refused	5	if slot>=count or table[pos+slot]!=0: return lx_bdf_error(tag: 9,line: number+1)
+bdf.lsrk	138	1	>=	>	refused	5	if slot>=count or table[pos+slot]!=0: return lx_bdf_error(tag: 9,line: number+1)
+bdf.lsrk	146	1	dst.len<3515	true	refused	5	if dst.len<3515: return 1
+bdf.lsrk	146	1	dst.len<3515	false	refused	4	if dst.len<3515: return 1
+bdf.lsrk	151	1	i<95	false	refused	6	while i<95:
+bdf.lsrk	170	1	<=	<	refused	4	if end<=as_u64(dst.len):
+bdf.lsrk	180	1	v<0	true	refused	6	if v<0:
+bdf.lsrk	190	1	status!=0	false	refused	6	if status!=0: return status
+bdf.lsrk	190	1	!=	==	refused	6	if status!=0: return status
+bdf.lsrk	215	1	p>as_u64(dst.len)	true	refused	5	if p>as_u64(dst.len): return lx_bdf_error(tag: 2,line: as_u32(p))
+bdf.lsrk	222	1	not success	true	refused	4	if not success: return 100+done
+bdf.lsrk	222	1	not success	false	refused	6	if not success: return 100+done
+bdf.lsrk	223	1	==	!=	refused	5	if done==0: return 1
+bdf.lsrk	224	1	==	!=	refused	4	if done==1: return 2
+bdf.lsrk	225	1	==	!=	refused	4	if done==2 or done==4 or done==5: return 3
+bdf.lsrk	229	1	==	!=	refused	4	if tag==2: return 5
+bdf.lsrk	232	1	done==6	true	SURVIVED	5	if done==6: return 7

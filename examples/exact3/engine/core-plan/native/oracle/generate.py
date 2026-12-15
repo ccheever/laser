@@ -5,7 +5,10 @@ def generate(libs,scene):
     tables=(rust/'engine/core-plan/src/native_tables.rs').read_text()
     lookup=tables[tables.index('#[derive(Default)]\npub struct CommandTargets'):tables.index('#[cfg(exact_native)]\nmod rows')]
     ac=tables[tables.index('    fn autocomplete('):tables.index('    pub(super) fn viewport(')]
-    (work/'leaves.rs').write_text(lookup+ac)
+    def item(name):
+        return re.search(r'(?ms)^([ \t]*)fn '+name+r'\(.*?^\1\}',tables)[0]+'\n'
+    choices=''.join(item(n) for n in ('closedby_value','grabber','part_value','viewport_cover'))
+    (work/'leaves.rs').write_text(lookup+ac+choices)
     txt=scene.read_text()
     vocab=txt[txt.index('pub fn native_command('):txt.index('pub fn uikit_style(')]
     (work/'vocabulary.rs').write_text(vocab[:vocab.rindex('///')])

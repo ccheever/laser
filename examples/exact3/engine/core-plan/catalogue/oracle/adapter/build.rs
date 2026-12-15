@@ -26,7 +26,10 @@ fn main() {
         cfg("ANDROID_CANVAS"),
         std::env::var("CARGO_CFG_TARGET_OS").unwrap() == "ios",
     ];
+    println!("cargo:rerun-if-changed=../../plan/tables/format.json");
+    println!("cargo:rerun-if-changed=../../scene/tables/scene.json");
     let result = std::process::Command::new(format!("{dir}/../constants"))
+        .env("RUST_TREE", "../..")
         .arg(flags.to_string())
         .args(inputs.map(|v| v.to_string()))
         .output()

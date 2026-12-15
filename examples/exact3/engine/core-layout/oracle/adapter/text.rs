@@ -11,6 +11,9 @@ struct Histogram {
 
 impl TextCopy {
     fn new(len: usize, grid: bool) -> Result<Self, CoreFault> {
+        if len > u32::MAX as usize || (grid && len == u32::MAX as usize) {
+            return Err(CoreFault::IntegerOverflow);
+        }
         let mut value = String::new();
         value.try_reserve_exact(len)?;
         let histogram = if grid {
@@ -33,16 +36,18 @@ impl TextCopy {
         })
     }
 
-    fn advance(&mut self, value: &str) -> bool {
+    fn advance(&mut self, value: &str) -> Result<bool, CoreFault> {
         let mut part = [0; 4096];
         let grid = self.histogram.is_some();
         let hist = self
             .histogram
             .as_mut()
             .map_or(&mut [][..], |h| h.pending.as_mut_slice());
-        let status =
-            cl_abi::cl_copy_edit(value.as_bytes(), grid, &mut self.state, hist, &mut part).unwrap();
-        assert!(status < 2);
+        let status = cl_abi::cl_copy_edit(value.as_bytes(), grid, &mut self.state, hist, &mut part)
+            .map_err(|_| CoreFault::IntegerOverflow)?;
+        if status >= 2 {
+            return Err(CoreFault::IntegerOverflow);
+        }
         let n = self.state[0] as usize - self.value.len();
         self.value
             .push_str(core::str::from_utf8(&part[..n]).unwrap());
@@ -51,7 +56,7 @@ impl TextCopy {
             let end = self.state[5] as usize;
             if begin != end {
                 if begin == 0 {
-                    h.lengths.reserve_exact(self.state[4] as usize);
+                    h.lengths.try_reserve_exact(self.state[4] as usize)?;
                 }
                 h.lengths.extend(
                     h.pending[2 * begin..2 * end]
@@ -60,7 +65,7 @@ impl TextCopy {
                 );
             }
         }
-        status == 1
+        Ok(status == 1)
     }
 
     fn finish(self) -> DriverText {

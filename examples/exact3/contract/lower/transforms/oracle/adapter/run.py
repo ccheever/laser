@@ -24,7 +24,14 @@ path = "transforms.rs"
 ''')
 # Record the names of ABI functions actually called, once per process.
 def traced(m):
+    if m[1] not in entries: return m[0]
     return m[0]+"""
+    static BYPASS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    if *BYPASS.get_or_init(|| std::env::var("TRANSFORMS_BYPASS").as_deref()==Ok(""" + chr(34) + m[1] + chr(34) + """)) {
+        static HIT: std::sync::Once = std::sync::Once::new();
+        HIT.call_once(|| std::fs::write(std::env::var("TRANSFORMS_HIT").unwrap(), """ + chr(34) + m[1] + chr(34) + """).unwrap());
+        return Ok(Default::default());
+    }
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
         use std::io::Write;
@@ -34,6 +41,9 @@ def traced(m):
         }
     });
 """
+body='\n'.join((here.parents[1]/f).read_text() for f in (here.parents[1]/'sources.txt').read_text().split())
+entries=set(re.findall(r'@export_abi\s+pub fn (cl_\w+)',body))
+(work/'entries.json').write_text(json.dumps(sorted(entries)))
 abi=(work/'abi/transforms.rs').read_text()
 (ffi/'transforms.rs').write_text(re.sub(r'^pub fn (cl_\w+)\(.*?\{', traced, abi,flags=re.M))
 with (lower/'Cargo.toml').open('a') as f:

@@ -1,0 +1,51 @@
+fn lc_controls_bidi_wrap_controls(edit w: Slice[i32], i: i32) -> i32:
+	facets fuel
+	let r=i/36
+	let font=lci_pick(i: r, a: 16, b: 31, c: 59)
+	let edge=lci_pick(i: r, a: 2, b: 7, c: 13)
+	var atom: i32=0
+	var cols: i32=6
+	var index=i%36
+	if i>=72:
+		atom=9
+		cols=7
+		index=i-72
+	let d=index/cols/3
+	let decoration=index/cols%3
+	let k=index%cols
+	var width=10*font-1+k%2
+	if k>=2: width+=font
+	if k>=4: width+=edge
+	if k==6: width+=atom+1
+	let _=lci_direction(edit w:, d: d)
+	let _=lci_text(edit w:, s: b" ")
+	let _=lci_num(edit w:, value: width)
+	let _=lci_text(edit w:, s: b"px ")
+	let _=lci_num(edit w:, value: font)
+	let _=lci_text(edit w:, s: b"px ")
+	if decoration==0:
+		let _=lci_text(edit w:, s: b"MarginLeft")
+	if decoration==1:
+		let _=lci_text(edit w:, s: b"MarginRight")
+	if decoration==2:
+		let _=lci_text(edit w:, s: b"PaddingLeft")
+	let _=lci_text(edit w:, s: b"(Px(")
+	let _=lci_num(edit w:, value: edge)
+	let _=lci_text(edit w:, s: b")) atom ")
+	let _=lci_num(edit w:, value: atom)
+	let _=lci_text(edit w:, s: b"px")
+	let _=lci_node(edit w:, depth: 0, span: 0, s: b"")
+	let _=lci_prop(edit w:, key: LCI_DIR, value: d)
+	let _=lci_prop(edit w:, key: LCI_FONT, value: font)
+	let _=lci_prop(edit w:, key: LCI_WIDTH, value: width)
+	let _=lci_node(edit w:, depth: 1, span: 1, s: b"X XXXX XXX ")
+	if decoration==0:
+		let _=lci_prop(edit w:, key: LCI_ML, value: edge)
+	if decoration==1:
+		let _=lci_prop(edit w:, key: LCI_MR, value: edge)
+	if decoration==2:
+		let _=lci_prop(edit w:, key: LCI_PL, value: edge)
+	let _=lci_node(edit w:, depth: 1, span: 0, s: b"")
+	let _=lci_prop(edit w:, key: LCI_DISPLAY, value: 0)
+	let _=lci_prop(edit w:, key: LCI_WIDTH, value: atom)
+	return w[0]

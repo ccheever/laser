@@ -149,3 +149,165 @@ pub fn g2_builtin_layout(text: Slice[u8], size, gap, align, seed, advance: u32, 
 	if not g2_builtin_glyph(ch: 63, seed: 0, advance: 0, edit glyph: table.as_mut_slice().tail_mut(760)): return 2
 	var empty: FixedArray[u32, 1]=fixed_new()
 	return g2_run_layout(text:, size:, gap:, align:, line_height: 0x41000000, baseline: 0x40e00000, replacement: 95, glyphs: table.as_slice(), pairs: empty.as_slice().take(0), edit dst:, searchable: 95)
+
+// Set validation returns the code in the low word and offending
+// character in the high word. Preserve the Rust first-error order.
+@export_abi
+pub fn g2_validate_set(w, h: u32, bytes: u64, line, base: u32, glyphs, pairs: Slice[u32]) -> u64:
+	facets fuel
+	if g2_atlas_new(w:, h:, cols: 1, rows: 1, bytes:)!=0: return 284
+	return g2_validate_rows(w:, h:, line:, base:, glyphs:, pairs:)
+
+fn g2_validate_rows(w, h, line, base: u32, glyphs, pairs: Slice[u32]) -> u64:
+	facets fuel
+	if not g2_positive(line) or not g2_finite(base): return 285
+	if glyphs.len%8!=0 or pairs.len%3!=0: return 1
+	let n=glyphs.len/8
+	for i in 0..<n:
+		for j in 0..<i:
+			if glyphs[j*8]==glyphs[i*8]: return 286
+	for i in 0..<n:
+		let p=i*8
+		let ch=as_u64(glyphs[p])<<32
+		if not g2_inside(at: glyphs[p+1], n: glyphs[p+3], side: w): return ch|287
+		if not g2_inside(at: glyphs[p+2], n: glyphs[p+4], side: h): return ch|287
+		let advance=glyphs[p+5]
+		if not g2_finite(advance) or advance>0x80000000: return ch|288
+		if not g2_finite(glyphs[p+6]) or not g2_finite(glyphs[p+7]): return ch|289
+	let count=pairs.len/3
+	for i in 0..<count:
+		let p=i*3
+		if not g2_finite(pairs[p+2]): return 290
+		if p!=0:
+			if pairs[p-3]>pairs[p]: return 290
+			if pairs[p-3]==pairs[p] and pairs[p-2]>=pairs[p+1]: return 290
+	return 0
+
+// Triples are (set id, width, height). Publish size and upper-left
+// coordinates only after every set has passed validation.
+@export_abi
+pub fn g2_pack_sets(sets: Slice[u32], edit places: Slice[u32]) -> u64:
+	facets fuel
+	let count=sets.len/3
+	if sets.len%3!=0 or places.len<count*2+2: return 1
+	for i in 0..<count:
+		for j in 0..<i:
+			if sets[j*3]==sets[i*3]: return (as_u64(i)<<32)|292
+	var x: u32=0
+	var y: u32=0
+	var row: u32=0
+	var width: u32=1
+	for i in 0..<count:
+		let w=sets[i*3+1]
+		let h=sets[i*3+2]
+		if w>8192 or h>8192: return (as_u64(i)<<32)|297
+		if x+w>8192:
+			y=y+row
+			row=0
+			x=0
+		if y+h>8192: return 298
+		places[i*2+2]=x
+		places[i*2+3]=y
+		x=x+w
+		if row<h: row=h
+		if width<x: width=x
+	places[0]=width
+	places[1]=y+row
+	if places[1]==0: places[1]=1
+	return 0
+
+@export_abi
+pub fn g2_blit_set(x, y, width, w, h: u32, image: Slice[u8], edit atlas: Slice[u8]) -> bool:
+	facets fuel
+	if width==0 or width>8192 or w>width or h>8192 or x>width-w or y>8192-h: return false
+	if image.len!=w*h*4 or atlas.len<(y+h)*width*4: return false
+	let stride=w*4
+	for i in 0..<h:
+		let dst=((y+i)*width+x)*4
+		for j in 0..<stride: atlas[dst+j]=image[i*stride+j]
+	return true
+
+// Work on a private copy. Do not publish if the replacement is absent.
+@export_abi
+pub fn g2_prepare_rows(x, y, replacement: u32, edit glyphs: Slice[u32]) -> u32:
+	facets fuel
+	let count=glyphs.len/8
+	var found: u32=0xffffffff
+	for i in 0..<count:
+		var p=i*8
+		glyphs[p+1]=glyphs[p+1]+x
+		glyphs[p+2]=glyphs[p+2]+y
+		for j in 0..<i:
+			if glyphs[p-8]<=glyphs[p]: break
+			for k in 0..<8:
+				let a=glyphs[p-8+k]
+				glyphs[p-8+k]=glyphs[p+k]
+				glyphs[p+k]=a
+			p=p-8
+	for i in 0..<count:
+		if glyphs[i*8]==replacement: found=i
+	return found
+
+// Inline labels own their UTF-8 bytes. Initialize the entire tail so
+// reconstructing a shorter value cannot retain bytes from its predecessor.
+@export_abi
+pub fn g2_inline(text: Slice[u8], edit bytes: Slice[u8]) -> u32:
+	facets fuel
+	if text.len>128: return 280
+	if bytes.len!=G2_TEXT_BYTES or base_validate(text)!=as_u64(text.len): return 1
+	for i in 0..<128:
+		if i<text.len:
+			bytes[i]=text[i]
+		else:
+			bytes[i]=as_u8(0)
+	return 0
+
+// World text look. The compact inline UTF-8 buffer has independent
+// lifetime from these nine scalar fields.
+@export_abi
+pub fn g2_text_edit(op: u32, value: Slice[u32], edit row: Slice[u32]) -> bool:
+	facets fuel
+	if op==0:
+		if value.len!=2 or row.len!=9: return false
+		row[0]=value[0]
+		row[1]=value[1]
+		for i in 2..<9: row[i]=0
+		row[3]=1
+		row[5]=1
+		return true
+	return g2_set_look(field: op-1, offsets: b"\x00\x01\x02\x03\x05\x06\x07\x08\x09", value:, edit row:)
+
+// The layout supplies the placed cell. Produce the size, normalized UV
+// and auxiliary byte for the retained record, preserving f32 rounding.
+@export_abi
+pub fn g2_text_record(size, line, aw, ah: u32, replacement: bool, cell: Slice[u32], edit words: Slice[u32]) -> bool:
+	if words.len!=7 or cell.len!=4: return false
+	if not g2_uv(x: cell[0], y: cell[1], w: cell[2], h: cell[3], aw:, ah:, flip: 0, edit dst: words): return false
+	let scale=f32_from_bits(size)/f32_from_bits(line)
+	words[4]=f32_to_bits(g2_float(cell[2])*scale)
+	words[5]=f32_to_bits(g2_float(cell[3])*scale)
+	words[6]=0
+	if replacement: words[6]=128
+	return true
+
+@export_abi
+pub fn g2_text_meta(chars, lines, replaced: u32, rect: Slice[u32], edit words: Slice[u32]) -> bool:
+	if words.len!=5 or rect.len!=4: return false
+	words[0]=chars|(lines<<8)|(replaced<<16)
+	for i in 0..<2:
+		words[1+i]=f32_to_bits(f32_from_bits(rect[2+i])-f32_from_bits(rect[i]))
+		words[3+i]=rect[i]
+	return true
+
+@export_abi
+pub fn g2_old_part(part: u32, live: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<live.len:
+		if live[i]==part: return false
+	return true
+
+@export_abi
+pub fn g2_text_source(active: bool, id: u32) -> u32:
+	if not active: return 0
+	if id==0: return 1
+	return 2

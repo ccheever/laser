@@ -29,8 +29,8 @@ records.lsrk	100	op==19	true	test_cp_state_boundaries
 shapes.lsrk	12	or	and	test_cp_degenerate_rectangle
 shapes.lsrk	13	false	true	test_cp_degenerate_rectangle
 shapes.lsrk	131	<	<=	mutation-survivors.tsv
-shapes.lsrk	133	first<0	true	mutation-survivors.tsv
-shapes.lsrk	134	last>as_i64(h[2])	true	mutation-survivors.tsv
+shapes.lsrk	133	first<0	true	test_cp_scan_limits
+shapes.lsrk	134	last>as_i64(h[2])	true	test_cp_scan_limits
 store.lsrk	111	err!=0	true	test_cp_restore_budget
 store.lsrk	111	!=	==	test_cp_restore_budget
 store.lsrk	131	<	<=	mutation-survivors.tsv

@@ -78,3 +78,28 @@ pub fn test_gc_delivery_capacity_edges() -> bool:
 	let run=gc_lz_length(src: b"\xff\x00", pos: 0, nibble: 15)
 	let end=gc_lz_length(src: b"\xff", pos: 0, nibble: 15)
 	return run.valid and run.end==2 and run.bytes==270 and not end.valid and end.end==1
+
+pub fn test_gc_delivery_hostile_header() -> bool:
+	let hostile=b"\x00\x00\x00\x10"
+	if gc_delivery_loan(src: hostile, decode: true, retry: false)!=1048576: return false
+	var dst: FixedArray[u8, 4]=fixed_new()
+	let bad=gc_section_append(src: hostile, edit store: dst.as_mut_slice(), used: 0, decode: true)
+	return bad.status==GC_BLOCK_INVALID and bad.at==4 and bad.length==0
+
+pub fn test_gc_delivery_loan_bounds() -> bool:
+	if gc_delivery_loan(src: b"\xff\xff\x0f\x00", decode: true, retry: false)!=1048575: return false
+	if gc_delivery_loan(src: b"\x00\x00\x10\x00", decode: true, retry: false)!=1048576: return false
+	if gc_delivery_loan(src: b"\x01\x00\x10\x00", decode: true, retry: false)!=1048576: return false
+	if gc_delivery_loan(src: b"\x01\x00\x10\x00", decode: true, retry: true)!=1048577: return false
+	if gc_delivery_loan(src: b"\x01\x00\x00\x10", decode: true, retry: false)!=0: return false
+	return gc_delivery_loan(src: b"\x00\x00\x00\x10", decode: true, retry: true)==268435456
+
+pub fn test_gc_delivery_world_clock() -> bool:
+	let implicit=gc_clock_draw(seed: 1, now: 0, at: 1, kind: 2, value: 0, index: 1, explicit_tick: false, numbered: false, fault: false, purpose: b"growth")
+	if implicit.status!=0 or implicit.kind!=2 or implicit.value!=0 or implicit.draw!=1293872004330071347: return false
+	let numbered=gc_clock_draw(seed: 1, now: 0, at: 1, kind: 2, value: 0, index: 1, explicit_tick: false, numbered: true, fault: false, purpose: b"growth")
+	if numbered.status!=0 or numbered.draw!=18079098529351877707: return false
+	let explicit=gc_clock_draw(seed: 1, now: 1, at: 0, kind: 2, value: 0, index: 1, explicit_tick: true, numbered: false, fault: false, purpose: b"growth")
+	if explicit.status!=0 or explicit.draw!=implicit.draw: return false
+	let wrong=gc_clock_draw(seed: 1, now: 0, at: 1, kind: 2, value: 0, index: 1, explicit_tick: true, numbered: true, fault: true, purpose: b"growth")
+	return wrong.status==0 and wrong.draw==numbered.draw
