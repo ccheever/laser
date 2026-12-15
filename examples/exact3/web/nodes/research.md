@@ -71,3 +71,20 @@ control refusal checks. Retain div as a distinct invalid semantic tag.
 The normal three-arm replay still runs in full. For individual mutations
 the optimized audit driver calls the same functions in a Lean-built K
 library, including one unchanged control run before fault injection.
+
+## URL expansion and interim mutation pass
+
+With the 91ed8193 compiler, the native and wasm builds each reported
+1,311 approvals and 732 residual sites. The 15 test functions passed on
+all three arms with 1,175 isolated rows, including 272 URL admissions.
+The Python driver rejected 11 of 11 hand-picked mutations and wrote the
+evidence. The surrounding shell then printed the following error because
+I edited check.sh while it was running.
+
+    ./check.sh: line 9: unexpected EOF while looking for matching `"'
+
+The updated wrapper passes bash -n. Recheck it without edits. A separate
+kmutate pass started with the 14-test replay, before the semantic case.
+It exposed gaps in editable state, input pairs, widget placement, URL
+printer selection and the loading constant. Keep the initial results
+and add tests before repeating these faults.

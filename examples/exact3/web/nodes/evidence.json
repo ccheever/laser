@@ -1,6 +1,6 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rung1": {
     "commands": [
@@ -8,35 +8,36 @@
       "$LASER build $TMPDIR/webnodes.lsrk --release --lean --target=wasm32 -o $TMPDIR/nodes.wasm"
     ],
     "native": {
-      "approved": 334,
-      "residual": 150
+      "approved": 1311,
+      "residual": 732
     },
     "wasm32": {
-      "approved": 334,
-      "residual": 150
+      "approved": 1311,
+      "residual": 732
     }
   },
-  "source_sha256": "05336e03216b18712b9368959fcfc39a58a2aaa4005b7d04bc81a58a7f7206ca",
+  "source_sha256": "ccaee5534aad43dab92996f95b99a693473423c2dae9a1d09da3d8e9e7c0c0e5",
   "rung2": {
     "commands": [
       "rustc --version",
       "rustc --edition=2021 -O $TMPDIR/links.rs -L $TMPDIR -lstatic=nodes -o $TMPDIR/links",
       "$TMPDIR/links vectors",
+      "node oracle/wasm.mjs $TMPDIR/nodes.wasm",
       "rustc --edition=2021 $TMPDIR/tables.rs -o $TMPDIR/tables",
       "$TMPDIR/tables",
-      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 50000000 --json",
-      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 50000000 --json",
       "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 50000000 --json"
     ],
     "links": 116,
+    "wasm": 116,
     "tables": {
       "rows": 376,
       "values": 235,
-      "edges": 176
+      "edges": 176,
+      "urls": 272
     },
     "replay": {
       "ok": true,
-      "passed": 5,
+      "passed": 15,
       "failed": 0,
       "pilot_fuel": 50000000,
       "fuel_exhausted": 0,
@@ -46,12 +47,55 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 398045.426
+      "elapsed_ms": 460051.707
     },
     "refused": [
-      "token",
-      "window"
-    ]
+      {
+        "mutation": "token",
+        "detected": "web_nodes_case_noopener"
+      },
+      {
+        "mutation": "window",
+        "detected": "web_nodes_case_window"
+      },
+      {
+        "mutation": "edges",
+        "detected": "web_nodes_case_edges"
+      },
+      {
+        "mutation": "void anchor",
+        "detected": "web_nodes_case_runtime_atomic"
+      },
+      {
+        "mutation": "control",
+        "detected": "web_nodes_case_control_state"
+      },
+      {
+        "mutation": "registry",
+        "detected": "web_nodes_case_rows"
+      },
+      {
+        "mutation": "element",
+        "detected": "web_nodes_case_semantic"
+      },
+      {
+        "mutation": "metadata",
+        "detected": "web_nodes_case_metadata"
+      },
+      {
+        "mutation": "dataset",
+        "detected": "web_nodes_case_dataset_state"
+      },
+      {
+        "mutation": "live",
+        "detected": "web_nodes_case_live_writers"
+      },
+      {
+        "mutation": "escape",
+        "detected": "web_nodes_case_values"
+      }
+    ],
+    "mutation_run": "oracle/audit.py, release --lean static library and cc -O3 -ffp-contract=off driver"
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }
