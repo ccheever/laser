@@ -227,13 +227,16 @@ Thirteen prefixes and the complete printed and exported digest agree.
 All 147 camera tests, including both doctests, and 261 dependent session
 tests passed. The two additional typed-delivery checks are reruns.
 
-## Second audit and compiler 9d7587d8
+## Second audit, compilers 9d7587d8 to 335a4d45
 
 The audit of f871cbfb on compiler 2f0700f0 refuted the port with three
 wrong results (F1 to F3), one unguarded saturation (F4) and a bypass
 check that could not fail (F5). The fixes and the check that now covers
-each are in [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md). Everything below ran
-on compiler 9d7587d8 with rustc 1.100.1 on Linux x86-64.
+each are in [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md). The work began on
+compiler 9d7587d8 (update 4); updates 5 (91ed8193) and 6 (335a4d45)
+landed during it, and the final evidence ran on 335a4d45 with rustc
+1.100.1 on Linux x86-64. No result changed between them; Lean approvals
+rose with the larger program (1,317 of 2,082 sites on each target).
 
 Refusal text moved into K. Rust's refusal.rs is message templates and
 their formatting, and the adapter used to hold both. K now renders every

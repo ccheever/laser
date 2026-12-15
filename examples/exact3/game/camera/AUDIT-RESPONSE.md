@@ -1,10 +1,11 @@
 # Response to the audit of f871cbfb (verdict REFUTED)
 
 Audit: `$LANE_ROOT/AUDIT.md`, compiler 2f0700f0, rustc 1.100.1.
-This response: compiler 9d7587d8 (`$K_PIN`), rustc 1.100.1, Linux x86-64.
-Every count below comes from the `evidence.json` committed with it, which
-`./check.sh` regenerates. `@@FINAL@@` marks the commit and run that
-produced them.
+This response: compiler 335a4d45 (`$K_PIN`, update 6; the work began on
+9d7587d8 and updates 5 and 6 landed during it), rustc 1.100.1, Linux
+x86-64. Every count below comes from the committed `evidence.json`, made
+by `./check.sh` in a fresh `git clone` of 32b9eddac8 with no lane variable
+set (exit 0).
 
 ## Findings
 
@@ -93,8 +94,36 @@ Rust tree; all K, including the vendored base files, is committed.
 `check.sh` runs `base/refresh.py vendor/base`, which fails on any edit.
 STALE-BASE.tsv lists nothing for this directory.
 
-**Compiler update 4.** Merged; evidence names 9d7587d8. Lean approvals
-rose with the larger program (see evidence).
+**Compiler updates 4 to 6.** `origin/port/exact3` merged at 335a4d45;
+evidence names 335a4d45. Lean approves 1,317 of 2,082 sites on each
+target (765 residual checks stay).
+
+**Line cap.** `oracle/edges.rs` grew to 1,736 lines, over the
+repository's 1,500. It is split by responsibility into `oracle/edges.rs`
+(original refusal-order and boundary cases, 922 lines),
+`oracle/fixtures.rs` (custom test rigs), `oracle/audit.rs` (F1-F4 and the
+wrapper-transition vectors) and `oracle/boundaries.rs` (sweep
+boundaries). The regenerated vectors are byte-identical, and the clean
+clone check above compiled the split programs against both subjects. No
+other source file exceeds 1,300 lines (the next is `oracle/fuzz.rs`, 585).
+
+## The check as it stands
+
+| Stage | Count |
+|---|---|
+| Lean verify, native64 and wasm32 | 1,317 approved, 765 residual each |
+| K replay on Native -O3, ASan/UBSan and Pilot | 80 tests |
+| Rows replayed (rectangles, rig calls and completions) | 142 + 1,093 |
+| wasm32 rows and texts | 1,235 rows, 325 texts |
+| Digest checkpoints, native and wasm32 | 13, `0x3855fe3868e4e617` |
+| Named faults refused by the K replay | 68 |
+| Panic texts, typed refusals compared | 116, 96 |
+| Camera and session tests through K | 147, 261 |
+| Crate unit tests through K (dynamic) | 33 |
+| Binary traces compared | 139 (23,680,612 bytes) |
+| Generated comparisons | 2 x 1,262,144 geometry, 1,002,604 x 5 texts |
+| Random rig trees, stock against K | 20,000 scenarios, 652,514 lines |
+| Adapter bypass probes refused | 47 |
 
 ## Wrong results found while answering
 
