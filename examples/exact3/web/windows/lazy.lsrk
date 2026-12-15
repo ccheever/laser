@@ -1,0 +1,31 @@
+// Node facts are the wire type in the low byte, then handler count >1,
+// non-press, form, drawing, world, autofocus and mode flags. Slot owners
+// and their enclosing arms are one-based, with zero denoting no arm.
+@export_abi
+pub fn web_window_classify(root: u32, parents, owners, nodes: Slice[u32], flags: u32) -> i32:
+	facets fuel
+	if root==0 or root>parents.len or nodes.len==0: return -1
+	let pages=(flags&1)!=0
+	let itemOnly=(pages and (flags&2)!=0) or (not pages and (flags&4)==0)
+	let composite=nodes.len>1 or (flags&8)!=0
+	var result: i32=0
+	if itemOnly: result=4
+	if (flags&16)!=0 or not (composite or (pages and itemOnly)): return result
+	for i in 0..<owners.len:
+		var arm=owners[i]
+		var steps: u32=0
+		while arm!=0:
+			if arm==root: return result
+			if arm>parents.len or steps>=parents.len: return -1
+			arm=parents[arm-1]
+			steps+=1
+	result+=1
+	if (flags&32)==0: return result
+	for i in 0..<nodes.len:
+		let node=nodes[i]
+		if node>2 and node!=6: return result
+	return result+2
+
+@export_abi
+pub fn web_window_lazy_parent(present, outlet, shell, lazy: bool) -> bool:
+	return present and not (outlet and shell) and lazy

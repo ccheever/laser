@@ -1,58 +1,64 @@
-// Decode the worker's JSON Vec<(String, usize)> in wire order. The Apple
-// worker has 64-bit usize even when a portable replay runs under Wasm.
-// A pair uses three words: begin, exclusive end and unsigned arity.
-// Only a nonnegative row count publishes either output loan.
+// One typed visitor serves the fast success case and the diagnostic
+// retry. A tuple commits only after its closing bracket. A later error
+// invalidates the whole output including any earlier complete tuples.
+fn at_roster_scan(s: Slice[u8], report: bool, edit names: Slice[u8], edit pairs: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var st: FixedArray[u32, 135]=fixed_new()
+	var phase: u32=0
+	var used: u32=0
+	var first: u32=0
+	var count: u32=0
+	var arity: u64=0
+	while true:
+		// The tuple visitor has already returned after the second value.
+		// Reject an extra item before trying to parse its type.
+		if phase==4:
+			let i=base_space(s:, start: st[0])
+			if i<s.len and s[i]!=93:
+				if not report: return -2
+				var at=i
+				if s[i]==44:
+					at=base_space(s:, start: i+1)
+					if at<s.len and s[at]==93: return at_roster_syntax(s:, end: at+1, code: 32, edit dst:)
+				if at<s.len: at+=1
+				return at_roster_syntax(s:, end: at, code: 33, edit dst:)
+		let tag=base_pull(s:, edit state: st.as_mut_slice())
+		if tag>=16:
+			if not report: return -2
+			return at_roster_syntax(s:, end: st[0], code: tag, edit dst:)
+		if tag==0: return as_i64(count)
+		if phase==0 and tag==1: phase=1
+		else if phase==1 and tag==1: phase=2
+		else if phase==1 and tag==2: phase=5
+		else if phase==2 and tag==6:
+			phase=3
+			if report: continue
+			var stop: FixedArray[u32, 1]=fixed_new()
+			let n=base_unquote(s:, start: st[3], edit next: stop.as_mut_slice(), edit dst: names.tail_mut(used))
+			if n<0: return -1
+			first=used
+			used+=as_u32(n)
+		else if phase==3 and tag==9:
+			phase=4
+			arity=as_u64(st[5])|(as_u64(st[6])<<32)
+		else if phase==4 and tag==2:
+			phase=1
+			if report: continue
+			if count>=pairs.len/3: return -1
+			pairs[count*3]=as_u64(first)
+			pairs[count*3+1]=as_u64(used)
+			pairs[count*3+2]=arity
+			count+=1
+		else:
+			if not report: return -2
+			return at_roster_mismatch(s:, st: st.as_slice(), phase:, tag:, edit scratch: names, edit dst:)
+	return -2
+
+// Decode the worker's Vec<(String, usize)> in order with a 64-bit
+// unsigned arity on native and Wasm. Return -1 for room or -2 for
+// invalid input. Only a nonnegative count publishes output.
 @export_abi
 pub fn at_selection_drawer_roster(s: Slice[u8], edit names: Slice[u8], edit pairs: Slice[u64]) -> i64:
-	facets no_gc, fuel
-	var i=base_space(s:, start: 0)
-	if i==s.len or s[i]!=91: return -2
-	i=base_space(s:, start: i+1)
-	if i<s.len and s[i]==93:
-		if base_space(s:, start: i+1)!=s.len: return -2
-		return 0
-	var n: u32=0
-	for row in 0..<s.len:
-		if i==s.len or s[i]!=91: return -2
-		i=base_space(s:, start: i+1)
-		if i==s.len or s[i]!=34: return -2
-		i+=1
-		let lo=n
-		for step in i..<s.len:
-			if step<i: continue
-			let item=base_unit(s:, at: step)
-			if item==0: return -2
-			i=as_u32(item>>32)
-			let code=as_u32(item)
-			if code==0: break
-			let end=base_encode_scalar(x: code-1, at: n, edit dst: names)
-			if end<0: return -1
-			n=as_u32(end)
-		i=base_space(s:, start: i)
-		if i==s.len or s[i]!=44: return -2
-		i=base_space(s:, start: i+1)
-		if i==s.len or s[i]<48 or s[i]>57: return -2
-		var arity: u64=0
-		let first=i
-		for at in first..<s.len:
-			let c=as_u32(s[at])
-			if c<48 or c>57: break
-			if at!=first and arity==0: return -2
-			let digit=as_u64(c-48)
-			if arity>1844674407370955161 or (arity==1844674407370955161 and digit>5): return -2
-			arity=arity*10+digit
-			i=at+1
-		i=base_space(s:, start: i)
-		if i==s.len or s[i]!=93: return -2
-		if row>=pairs.len/3: return -1
-		pairs[row*3]=as_u64(lo)
-		pairs[row*3+1]=as_u64(n)
-		pairs[row*3+2]=arity
-		i=base_space(s:, start: i+1)
-		if i==s.len: return -2
-		if s[i]==93:
-			if base_space(s:, start: i+1)!=s.len: return -2
-			return as_i64(row+1)
-		if s[i]!=44: return -2
-		i=base_space(s:, start: i+1)
-	return -2
+	facets fuel
+	var unused: FixedArray[u8, 1]=fixed_new()
+	return at_roster_scan(s:, report: false, edit names:, edit pairs:, edit dst: unused.as_mut_slice())

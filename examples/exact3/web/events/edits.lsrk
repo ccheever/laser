@@ -1,0 +1,48 @@
+from "text.lsrk" import base_find
+
+// Non-overlapping matches, as for Rust str::matches. An empty pattern
+// matches once only on an empty string. -4 asks for a diagnostic.
+@export_abi
+pub fn web_events_replace(src, hook, value: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(src)!=as_u64(src.len) or base_validate(hook)!=as_u64(hook.len) or base_validate(value)!=as_u64(value.len): return -2
+	if hook.len==0:
+		if src.len!=0: return -4
+		return web_events_copy(s: value, edit dst:)
+	let found=base_find(s: src, needle: hook, start: 0)
+	if found<0: return -4
+	let at=as_u32(found)
+	let end=at+hook.len
+	if base_find(s: src, needle: hook, start: end)>=0: return -4
+	var pos: i64=0
+	let _=web_events_put(edit dst:, edit pos:, s: src.take(at))
+	let _=web_events_put(edit dst:, edit pos:, s: value)
+	let _=web_events_put(edit dst:, edit pos:, s: src.tail(end))
+	return pos
+
+@export_abi
+pub fn web_events_retirement(step, hover, blur, dialog: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if step>3: return -3
+	var pos: i64=0
+	if step==0 or step==3:
+		if blur!=0:
+			let _=web_events_put(edit dst:, edit pos:, s: b"retiredBlur=undefined;")
+		if hover!=0:
+			let _=web_events_put(edit dst:, edit pos:, s: b"retiredHover=undefined;")
+	else:
+		if blur!=0 and ((step==2)==(dialog!=0)):
+			let _=web_events_put(edit dst:, edit pos:, s: b"releaseBlur();")
+		if step==1 and hover!=0:
+			let _=web_events_put(edit dst:, edit pos:, s: b"releaseHover();")
+	return pos
+
+@export_abi
+pub fn web_events_wire(helper, src, hook, attached: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(helper)!=as_u64(helper.len) or base_validate(src)!=as_u64(src.len): return -2
+	if helper.len==0: return web_events_copy(s: src, edit dst:)
+	if web_events_copy(s: helper, edit dst:)<0: return -1
+	let n=web_events_replace(src:, hook:, value: attached, edit dst: dst.tail_mut(helper.len))
+	if n<0: return n
+	return as_i64(helper.len)+n

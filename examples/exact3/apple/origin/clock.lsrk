@@ -43,3 +43,31 @@ pub fn ao_open(mode: u32, opened, supplied: bool) -> u32:
 	if mode>=2: request=request|2
 	if mode!=3 and not supplied: request=request|1
 	return request
+
+// Request the one OS operation after checking the epoch. A completion
+// carries the null flag separately so no uninitialized tm is ever read.
+// 1 requests localtime_r, 0 publishes, 2..4 are diagnostic selectors.
+@export_abi
+pub fn ao_time(before_epoch, unix: bool, epoch: u64, completed, valid: bool) -> u32:
+	if before_epoch: return 2
+	if not unix: return 4
+	if not ao_local(epoch): return 3
+	if not completed: return 1
+	if not valid: return 3
+	return 0
+
+// An absent launch clock reads zero. A supplied -0.0 must survive.
+@export_abi
+pub fn ao_offset(present: bool, value: f64) -> f64:
+	if present: return value
+	return 0.0
+
+// Completion of extending_launch and of installing the live sampler.
+// 0 propagate the provider error, 1 lend, 2 publish, 3 broken contract.
+@export_abi
+pub fn ao_lend(installed, ok: bool) -> u32:
+	if installed:
+		if not ok: return 3
+		return 2
+	if ok: return 1
+	return 0

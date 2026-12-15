@@ -1,0 +1,7 @@
+file	line	was	became	reason
+policy.lsrk	12	>=	>	Each suffix is shorter than a valid CARGO_TARGET_ name or starts with an underscore. Equality cannot match the prefix.
+lease.lsrk	111	stage==53	true	Temporary file cleanup always runs first when owned. At later cleanup steps word 25 is already zero.
+watch.lsrk	28	<	<=	Phase 159 returns from the previous line before this condition can execute.
+commands.lsrk	68	bin<=1	false	An absolute answer always has at least the leading slash. With no other slash the next end<=1 check returns the same code.
+commands.lsrk	71	>	>=	The prior bin<=1 guard and leading slash ensure end stops at 1 or higher.
+reader_services.lsrk	10	<	<=	Every successful base_toml emits a root of 13 words. Late conversion failures point at a conversion event and return a negative position. Zero is unreachable.

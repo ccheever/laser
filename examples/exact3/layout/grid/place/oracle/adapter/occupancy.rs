@@ -2,7 +2,7 @@ use core::cell::RefCell;
 use gd_place::cells::host::Session;
 
 struct Occupancy {
-    session: RefCell<Session>,
+    session: Option<RefCell<Session>>,
 }
 
 impl Default for Occupancy {
@@ -10,7 +10,7 @@ impl Default for Occupancy {
         let mut session = Session::new(1).unwrap();
         session.create(0).unwrap();
         Self {
-            session: RefCell::new(session),
+            session: Some(RefCell::new(session)),
         }
     }
 }
@@ -19,7 +19,13 @@ impl Occupancy {
     // Used only by the stock private probe test to set its initial cells.
     #[cfg(test)]
     fn set(&mut self, [x, y]: [i64; 2]) {
-        assert!(self.session.get_mut().set(0, x as u32, y as u32).unwrap());
+        assert!(self
+            .session
+            .as_mut()
+            .unwrap()
+            .get_mut()
+            .set(0, x as u32, y as u32)
+            .unwrap());
     }
 }
 #[cfg(test)]
@@ -62,6 +68,8 @@ impl Placement {
         let code = self
             .occupied
             .session
+            .as_ref()
+            .unwrap()
             .borrow_mut()
             .scan(0, false, &src, &mut dst)
             .unwrap();

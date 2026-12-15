@@ -19,7 +19,7 @@ pub fn gw_size(edit dst: Slice[u8], w, h: u32) -> u32:
 
 @export_abi
 pub fn gw_turn(edit dst: Slice[u8], draw, rest: bool, phase: u32, ticks: u64) -> u32:
-	if dst.len<9: return GW_BAD
+	if dst.len<9 or ticks>4294967295: return GW_BAD
 	var flags: u8=0
 	if draw: flags=1
 	if rest: flags=flags+2
@@ -40,3 +40,11 @@ pub fn gw_state(edit dst: Slice[u8], tick, hash, cap: u64, game: Slice[u8]) -> u
 	p=gd_copy(edit dst:, at: p, src: b",\"game\":")
 	p=gd_copy(edit dst:, at: p, src: game)
 	return gd_copy(edit dst:, at: p, src: b"}")
+
+// A wide length must be checked before passing a u32 count or offset.
+// The high result is a refusal, distinct from every representable count.
+@export_abi
+pub fn gw_extent(length, extra: u64) -> u64:
+	if length>4294967295: return 4294967296
+	if extra>4294967295-length: return 4294967296
+	return length+extra

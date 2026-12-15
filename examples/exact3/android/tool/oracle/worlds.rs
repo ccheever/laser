@@ -71,6 +71,7 @@ fn app_cases() {
         app_case(s, true);
     }
     let mut state = 0x3723_u64;
+    let mut total = 0;
     for i in 0..1000000 {
         state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
         let key = ["world", "garden", "world", "wor\\u006cd"][i % 4];
@@ -80,5 +81,7 @@ fn app_cases() {
             r#"{{"worlds":{v},"worlds":{{"{key}":"exact-game-{state}"}},"extra":[null,{v}]}}{suffix}"#
         );
         app_case(&value, false);
+        total += 1;
     }
+    eprintln!("COUNT app_json {total}");
 }

@@ -59,6 +59,10 @@ fn ca_view_finish_record(edit h: Slice[u64], state: u32) -> u32:
 		h[state+1]=as_u64(table)
 		let first=as_u32(h[prev])
 		if not ca_remember(edit h:, table:, slots:, fields: as_u32(h[first+2])): return ca_view_fail(edit h:, state:, code: CA_FULL, number: CA_NONE)
+	if index>1:
+		let grown=ca_grow_keys(edit h:, table: as_u32(h[state+1]), slots:, count: as_u32(index))
+		if grown==0: return ca_view_fail(edit h:, state:, code: CA_FULL, number: CA_NONE)
+		h[state+1]=as_u64(grown)
 	if index>0 and not ca_remember(edit h:, table: as_u32(h[state+1]), slots:, fields:):
 		let first=as_u32(h[as_u32(h[plan+2])+1+as_u32(h[slots+1])])
 		return ca_view_fail(edit h:, state:, code: 213, number: as_u32(h[first]))

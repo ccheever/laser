@@ -1,0 +1,4 @@
+file	line	was	became	reason
+orientationlock.lsrk	41	<	<=	At the exclusive end of a typed element there is only another node, a top-level row, a command or the end of input. Attributes precede children and cannot follow an element. The kind guard still stops.
+picker.lsrk	148	<	<=	The extra increment at end of text is discarded by the outer loop guard. The payload is shorter than u32::MAX because the containing row has a 13-byte header.
+compile_watch.lsrk	54	false	true	Deduplication searches the preceding diagnostic prefix. This root error is written at offset zero, so that prefix is empty.

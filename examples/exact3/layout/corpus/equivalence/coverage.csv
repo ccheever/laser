@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/corpus/src/controls/equivalent.rs,579,src,partial,2,equivalent.lsrk,"K plans box sizing swaps, mirror edits, span ownership, eligibility, block traversal, first differences and reflected coordinates. Rust still materializes typed trees and identity maps, reads computed button edges and engine results, dispatches rules and formats diagnostics."
+layout/corpus/src/controls/equivalent_tests.rs,251,test,partial,2,equivalent.lsrk every_solver.lsrk,Three offline cases exercise K rewrites through the integrated adapter. The pinned live browser for the fourth case is unavailable.
+layout/corpus/src/controls/every_solver.rs,410,src,partial,2,every_solver.lsrk,"K selects all eleven sweeps and constructs positioned SVG, text fit, scrollbar offer and cyclic preferred trees. Rust retains the other templates, names, solver and capture checks."

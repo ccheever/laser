@@ -4,11 +4,9 @@ from mutations import reachable
 
 def module(n):
     src=Path(n+".lsrk").read_text()
-    # Base 005 SHA uses two spaces per level. A joined unit needs
+    # Base 006 SHA uses two spaces per level. A joined unit needs
     # one indentation convention across all dependencies.
-    src=re.sub(r'(?m)^(?:  )+',lambda m:"\t"*(len(m[0])//2),src)
-    # Distinct private helpers share a spelling in base 005.
-    return src.replace("base_nibble","base_codec_nibble") if n=="vendor/base/codec" else src
+    return re.sub(r'(?m)^(?:  )+',lambda m:"\t"*(len(m[0])//2),src)
 
 def join(names):
     return '\n'.join(module(n) for n in names)

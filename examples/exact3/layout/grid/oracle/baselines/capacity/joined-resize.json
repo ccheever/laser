@@ -1,0 +1,24 @@
+{
+  "workload": "joined-resize",
+  "pairs": 15,
+  "k_change_percent": [
+    -16.33,
+    102.4,
+    107.7
+  ],
+  "rust_control_change_percent": [
+    -57.83,
+    -2.02,
+    -0.04
+  ],
+  "rust_rss_bytes": [
+    5996544,
+    6062080,
+    5718016
+  ],
+  "k_rss_bytes": [
+    6111232,
+    6504448,
+    5996544
+  ]
+}
