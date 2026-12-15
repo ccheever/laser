@@ -53,3 +53,9 @@ including 1,390 source lines. The assignment inventory adds one terminal
 empty line per file. Keep using the Tree ledger when generating the
 aggregate. Tree writes its fresh evidence.json inside the work directory
 printed by check.sh. The committed receipt is a snapshot.
+
+The combined 170-file build at aa1a78cb3 plus the Tree changes passed
+on both targets with 5,947 of 10,813 sites approved. The standalone
+Tree join passed with 1,613 of 2,806 approved. Validation now checks
+the dead mask when inspecting a later neighbor and returns rule 7
+if a saved owner is missing. Both changes use the existing row layout.

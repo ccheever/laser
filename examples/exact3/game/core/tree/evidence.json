@@ -2,7 +2,7 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-  "joined_sha256": "7130090e77b276c94b08cf7cd3a578ed67e097b80607c0beaeede290be52b0da",
+  "joined_sha256": "2af7f2a2e0900c18645f736e163de1ac8d99830c312dab8b4f1a7a174a9d9be8",
   "rung1": {
     "commands": [
       "laser verify tree.lsrk --target=native64 --lean --json",
@@ -12,12 +12,12 @@
     ],
     "sites": {
       "native64": {
-        "approved": 1604,
-        "residual": 1182
+        "approved": 1613,
+        "residual": 1193
       },
       "wasm32": {
-        "approved": 1604,
-        "residual": 1182
+        "approved": 1613,
+        "residual": 1193
       }
     }
   },
@@ -50,7 +50,7 @@
     },
     "cursors": 261,
     "wasm_cursors": 261,
-    "saved": 14,
+    "saved": 17,
     "messages": 10,
     "between": 31,
     "registrations": 2,
@@ -58,6 +58,13 @@
     "edits": 60,
     "mutants": [
       "dead",
+      "loans",
+      "query",
+      "owner",
+      "total",
+      "sentinel",
+      "predecessor",
+      "successor",
       "sibling",
       "end",
       "list",
@@ -95,6 +102,7 @@
       "word",
       "last",
       "page",
+      "sortspace",
       "stable",
       "merge",
       "short",
@@ -160,9 +168,9 @@
       "sample139",
       "sample143"
     ],
-    "tests": 61,
-    "vectors_sha256": "286b1ba3b20cbe643b294246bc42e3305a283263372faab5901ff7b129e86884",
-    "test_join_sha256": "99e36f84425edd178bc6f3ca6a0d5cd15a197b0fcfbbcacc2ea516569c40461d"
+    "tests": 66,
+    "vectors_sha256": "7b7031ffdf3b724833ecd08373f3da0893fb96950b715be313b223a0da0e1f3a",
+    "test_join_sha256": "c2eb51e1a4a5966f4b689250cef72bcb842977f5f647ab2767ff31866b69d50c"
   },
   "rung3": {
     "wide": {
@@ -182,8 +190,8 @@
     },
     "matching_hierarchy_cases": 90,
     "public_reads": {
-      "lines": 26,
-      "sha256": "57185dc86bd0ceb45ef97b38e6080a2ee2e3eb2e0f53c4532a5fe9a1a5ffc409",
+      "lines": 43,
+      "sha256": "b88253c66dc7e4f016dff0b72baca45cf0de0f6fc6f22b8cd15962d4111e0d73",
       "commands": [
         "cargo build --offline --locked -p exact-game-core --message-format=json",
         "rustc --edition=2021 probe.rs --extern exact_game_core=<cargo-artifact>",
@@ -240,6 +248,7 @@
       "gc_world_pose_now",
       "gc_world_set_parent"
     ],
+    "bypass_driver": "python3 oracle/adapter/bypass.py",
     "bypass": [
       {
         "skipped": "gc_read_epochs_start_over",
@@ -524,8 +533,7 @@
         "detected": "result"
       }
     ],
-    "bypass_driver": "python3 oracle/adapter/bypass.py",
-    "library_sha256": "5f082ad87dd3e1d19cfb95f9fe5a2a7ac69048d8bd58656a00312d99be4428b0",
+    "library_sha256": "b84111f87c9371ddd6258369057bd7dcb6c0b55e79ad2b6494c0d8294b201fd5",
     "driver": "python3 oracle/adapter/run.py"
   }
 }

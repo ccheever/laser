@@ -473,3 +473,26 @@ cursor inputs on Wasm. Both million-input decoder comparisons
 reproduced the exact acceptance and refusal counts above. Across
 the 30,193 archived files, SHA-256 manifests before and after the
 replay were identical.
+
+### Integrated archive check
+
+The full command ran in a git archive of 6df119d02. It passed the
+88-case hierarchy suite with ignored cases enabled, 887 default core
+tests with 19 ignored and 147 camera tests. Both internal cases passed.
+All 90 hierarchy names matched the reference. The hierarchy cases
+overlap the default run. The public probe matched 43 lines including
+the additional load checks. The SHA-256 manifest of all 30,193 files
+in the archive was unchanged.
+
+That run refused 109 seeded changes. The expanded replay from an archive
+of d9865c723 added the second sort disjunction and refused all 110. I
+used `python3 oracle/evidence.py REPLAY INTEGRATED` with the two printed
+work directories. It required byte-identical K joins, generated Rust
+bindings and native libraries, verified fixture and replay hashes, and
+repeated the 47 bypasses against the same executables. The integrated
+results matched the full run exactly. Of 47 skipped calls, 45 changed
+observable results. The reset and resume checks detected the missing
+call as described above. The receipt is written in INTEGRATED and
+copied here after the check. The current default command includes
+the expanded sort test. This run used Linux x86-64. macOS arm64 was
+unavailable for execution.
