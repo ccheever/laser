@@ -80,9 +80,9 @@ impl<S: Store> ServedPage<'_, '_, S> {
         let stage = self.staged.as_ref();
         match k::col_page_commit(
             stage.is_some(),
-            stage.is_some_and(|s| s.next.next),
+            stage.is_some_and(|s| s.state[2] != 0),
             token.is_some(),
-            stage.is_some_and(|s| s.writes.is_some()),
+            stage.is_some_and(|s| s.state[8] != 0),
             self.head,
             &mut seq,
         )
@@ -98,25 +98,43 @@ impl<S: Store> ServedPage<'_, '_, S> {
         let mut writes = staged.writes.unwrap();
         let p = self.owner.admitted;
         let fields: Vec<_> = apart_fields(p.collection).collect();
-        let saved = staged.next.write();
+        let saved =
+            Checkpoint::unpack(staged.state[..8].try_into().unwrap(), staged.digest).write();
         let mut layout = vec![0; fields.len() + saved.len() + 4];
         assert!(k::col_page_layout(&fields, p.source, &saved, &mut layout).unwrap());
         let mut keys = [0; 49];
         assert!(k::col_page_keys(p.collection.id, p.source, &mut keys).unwrap());
-        writes.put(keys[..10].to_vec(), p.encode_head(seq[0])?)?;
-        writes.put(
-            keys[10..21].to_vec(),
-            token.unwrap_or_default().into_bytes(),
-        )?;
-        writes.put(keys[21..28].to_vec(), layout)?;
-        writes.limit_submitted(limit)?;
+        let mut token = token;
+        let mut layout = Some(layout);
+        let mut done = 0;
+        let mut result = Ok(());
+        loop {
+            done = k::col_page_submit(done, result.is_err()).unwrap();
+            result = match done {
+                1 => writes.put(keys[..10].to_vec(), p.encode_head(seq[0])?),
+                2 => writes.put(
+                    keys[10..21].to_vec(),
+                    token.take().unwrap_or_default().into_bytes(),
+                ),
+                3 => writes.put(keys[21..28].to_vec(), layout.take().unwrap()),
+                4 => writes.limit_submitted(limit),
+                5 => break,
+                17 => return result,
+                _ => unreachable!(),
+            };
+        }
         let status = self.owner.engine.commit_marks(
             &writes.finish(false)?,
             Durability::Strict,
             staged.marks.into_jobs(),
             Default::default(),
         );
-        k::col_page_publish(&mut self.owner.reclaim, staged.retires, status.is_ok()).unwrap();
+        k::col_page_publish(
+            &mut self.owner.reclaim,
+            staged.state[9] != 0,
+            status.is_ok(),
+        )
+        .unwrap();
         status
     }
 }

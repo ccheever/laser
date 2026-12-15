@@ -1,5 +1,93 @@
 # Response to the independent Markdown audit
 
+## Second review, December 15
+
+The second reviewer confirmed ten implementation rows and found no
+difference on 1.96 million generated documents. I reopened lib.rs and
+segment.rs for the remaining L, N and O findings. The large probes and
+Unicode regression were committed first in 116aae996. All three large
+tests failed on the old implementation. The scalar comparison counted
+41 differences. The detailed checks below run under `./check.sh`.
+
+### L and R2-1. Workspace and segment limits
+
+* Calling either segmentation function on "x" with limit 2^32 used
+  to panic during narrowing. Accepted distances cannot exceed the byte
+  length of a K input. The adapter now saturates the limit at u32::MAX.
+  [large.rs](oracle/large.rs) compares both APIs with stock at u32::MAX,
+  one more and usize::MAX on "x" and the reviewer's multiblock fixture.
+* The old fixed byte estimate overflowed at 11,184,768 source bytes.
+  The adapter now lends u32 elements and K sizes the operation in u64.
+  Regenerate ABI bindings and pass a **word count** for scratch. The
+  caller starts with at most 12,288 words, then retries on status 1
+  using the larger of the K minimum and a saturated doubling. On native64
+  the byte size of the loan can exceed 4 GiB.
+* The check compares plain output at the former boundary and one byte
+  on either side, JSON append with 12 million NULs and a nonempty prefix,
+  and plain and wire style on a 12 MB structured Unicode document.
+  [refusals.rs](oracle/refusals.rs) no longer expects the former panics.
+  [guards.lsrk](oracle/guards.lsrk) checks exact and short loans and
+  dirty reuse. The original m16 estimate was removed. Its replacement
+  reduces the full parse bound by one word per source byte.
+* Storage remains finite. A K input slice has a u32 byte count and
+  a workspace has at most u32::MAX words including output. A host
+  allocation failure, an unrepresentable slice or exhaustion of that
+  final loan can still prevent a result. Structured parsing is the
+  expensive case. Its minimum is 4,096 + 51 times source bytes + 16
+  times LF count + argument bytes, before configuration and expansion.
+  The comparisons cover specific requests within these resource limits.
+
+### R2-2. Vendored text
+
+I refreshed vendor/base/text.lsrk from snapshot 006 with the shared
+refresh script. Both gate modes check the manifest and published bytes.
+[snapshot.rs](oracle/snapshot.rs) compares validation and uppercase and
+lowercase output on every Unicode scalar with Rust 1.100.1. On 002
+it failed at U+0277 and 40 other mappings. On 006 all 1,112,064
+scalars match. Markdown itself calls base_validate.
+
+### N and R2-3. Newly accepted mutations
+
+[second_audit](oracle/audit_cases.rs) varies line endings in quoted
+prefix atoms and trailing s characters in YouTube times. Dropping the
+carriage return guard in atoms.lsrk fails case 144. Trimming only one
+trailing s in segment.lsrk fails case 157 for a time of 42ss. Both
+faults run as part of [recheck.py](oracle/recheck.py).
+
+### O. Large single lines and nested emphasis
+
+[entry.lsrk](entry.lsrk) checks for single ASCII text blocks before
+allocating general parser state. Segments reject controls, high bytes
+and possible special block starts from this path. Style and plain take
+a smaller alphabet without Markdown delimiters. A short loan test
+requires seven operations on a 9 MB line with only 64 dirty words,
+including a bounded plain range. General segments skip the UTF-16 pass
+and inline columns. [inline.lsrk](inline.lsrk) records paired delimiter
+events in the style column. One pass folds the bold, italic and strike
+depths instead of repainting overlapping ranges for each match.
+
+[stress.rs](oracle/stress.rs) checks equality and times optimized
+calls in the same process. These are individual microsecond samples
+on the same machine and compiler before and after the changes. The
+clock excludes Debug formatting and equality checks.
+
+| Operation and bytes | Rust before | K before | Rust after | K after |
+|---|---:|---:|---:|---:|
+| Style, 8,506,923 | 49,431 | 473,015 | 45,131 | 5,032 |
+| Segments, 9,000,000 | 890 | 302,053 | 604 | 511 |
+| Prose segments, 99,995 | 14 | 1,614 | 9 | 7 |
+| Pipe segments, 100,000 | 7 | 3,359 | 4 | 7 |
+| Nested emphasis style, 996 | 106 | 294 | 85 | 135 |
+| Nested emphasis style, 9,996 | 2,754 | 16,253 | 2,115 | 1,219 |
+| Nested emphasis style, 99,996 | 270,043 | 1,729,361 | 197,392 | 14,519 |
+
+These timings vary with load. Some cases still cost more in K. For
+example, 100,000 backticks in style took 1,877 µs against Rust's 38 µs.
+The gate now exercises the full size series every time and requires
+equal results. It imposes no wall-clock threshold.
+
+## First review and retained checks
+
 The first review refuted the earlier parity claim. The original 84,872
 requests missed interactions among syntax rules. I added the review
 examples to [audit_cases.rs](oracle/audit_cases.rs) before changing the
@@ -33,23 +121,6 @@ generated documents on optimized native, forced-check ASan/UBSan and
 Wasm32. A 48-document sample goes through Pilot too. Repetitions count.
 This is an independent sample, smaller than the reviewer's search.
 
-## L. Large requests
-
-The old 512-byte multiplier failed on the 8,506,923-byte probe with
-`Markdown workspace exceeds u32: TryFromIntError(PosOverflow)`.
-The adapter now uses 4 times (4096 + 96 times source bytes + 64 times
-auxiliary bytes), calculated in u64. It retries on K status 1 up to the
-largest aligned slice. An overlong reply takes the 12-byte rejection path.
-[refusals.rs](oracle/refusals.rs) checks the arithmetic on both sides of
-the limits. [stress.rs](oracle/stress.rs) compares actual style at
-8,506,923 bytes and segments at 9,000,000 bytes through the runtime adapter.
-
-The region still uses a u32 byte length. With empty auxiliary inputs the
-initial region fits through 11,184,767 source bytes. Expansion can exhaust
-space sooner. A request outside this ABI can still panic in the adapter.
-The large probes use plain ASCII and do not demonstrate arbitrary document
-sizes or memory parity.
-
 ## M. Reproducibility and ownership
 
 The old evidence used an earlier compiler and omitted the Rust version.
@@ -80,7 +151,7 @@ a rejection. A build failure alone does not count.
 | m07, m18, m22 | Single and nested parenthesized titles, three and four leading spaces, task marker followed by space, end or a letter |
 | m14, m20 | Maximum u64 label and adjacent values including overflow, plus 31 to 33 reply runs |
 | m01, m02, m11 | Private strict mail and scheme parsing at each length and a trailing hyphen |
-| m16 | Exact and one-byte-short work regions for a single source byte |
+| m16 | Exact and one-word-short work regions for a single source byte |
 | m08 | Equivalent under both flanking conditions. See [the proof](mutation-survivors.tsv). |
 
 The audit inputs and [additional boundaries](oracle/boundaries.rs) use
@@ -88,27 +159,6 @@ the stock Rust crate. [Private tests](oracle/guards.lsrk) also isolate
 conditions such as dirty storage past field ends, reference hash wrap,
 marker length, piece merging and URL parsing where a public result might
 mask an internal difference.
-
-## O. Worst observed performance
-
-The worst elapsed time in my paired probe came from nesting emphasis,
-repeating `*a ` and then `b* ` each floor(n/6) times. Matching delimiters
-and styling overlapping ranges still gives quadratic growth. The runs
-agreed on output. These are individual optimized calls on a shared host.
-
-| Bytes | Rust style, µs | K style, µs |
-|---:|---:|---:|
-| 996 | 106 | 285 |
-| 9,996 | 8,962 | 20,896 |
-| 99,996 | 371,932 | 2,965,068 |
-
-The largest ratio at about 100 KB in this probe was prose segmentation,
-6,821 µs versus 12 µs (about 568 times). A line of pipes took 2,938 µs
-versus 8 µs. Very short Rust calls make these ratios noisy. The review's
-wider search saw about 3,400 times. K initializes per-byte columns even
-on simple segment calls. These results do not establish a speedup.
-Run the stress executable in the check output with argument `time` to
-repeat the paired probe. Setting MD_PROFILE=time includes it in the check.
 
 ## Scope of the mutation search
 
@@ -120,8 +170,24 @@ implementation files plus vendor/base/text.lsrk. The default sample was
 Unicode data supplied none. Of 761 seeded faults, 688 failed immediately
 and 73 passed. There were no timeouts. I mapped each accepted location
 to the corrected source. The [replay list](oracle/mutation-tests.tsv)
-has 54 of these faults and 12 from the reviewer. The equivalence ledger
+includes 54 of these faults and 12 from the first reviewer. The equivalence ledger
 accounts for the other 19 and m08. Sampling leaves untested fault sites.
+
+The [second sweep](oracle/mutation-counts-2.tsv) used a frozen archive of
+bd00545a4, seed 5, a 160-second timeout and four jobs. Each of the same
+21 files was tested with up to ten faults, increased to 24 for entry,
+base and inline. Of 233 seeded changes, 213 failed immediately. None
+timed out. Eight results were equivalent, including one already in the
+ledger. The remaining twelve edits are in the replay list. They cover
+
+* different workspace classes, the atom replacement code and raw
+  selection versus configured wire selection
+* prefix, whitespace and reference bounds
+* malformed figure destinations and escaped final table pipes
+* level-four heading scales, with and without code.
+
+The full regression list now contains 80 edits. The ledger gives 27
+distinct equivalence arguments across both sweeps and the reviews.
 
 ## Additional checks from the updated Rust guidance
 
@@ -141,28 +207,3 @@ then repeats with each adapter binding returning zero before calling K.
 Every comparison must fail in the second run. The integrated test list
 is compared with the stock list on the host including the ignored case.
 The overlay uses no serde decoder or encoder.
-
-## Clean rerun
-
-On December 15 I extracted `git archive a70d1d60428f021937e227de670ecba04ec95027`
-and used new build and Laser cache directories on macOS arm64. The full
-`./check.sh` passed in 20 min 17 s. With RUST_TREE unset, `./check.sh build`
-then verified and built the same joined K source. SHA-256 snapshots of
-the archived crate agreed before and after. Both runs used an identical
-copy of compiler 2f0700f0. Linux was not exercised here. The committed
-[evidence](evidence.json) comes from the full check.
-
-* Both native arms and Wasm matched 84,872 original, 1,016 additional
-  and 198,656 generated requests. All 190 local function entries ran.
-* All 2,215 original-stream Pilot batches passed, with 3,596 smaller
-  companions. So did 74 additional batches and 41 private tests.
-* All 52 original edits and all 66 regression edits were rejected.
-  Fresh Rust output matched all 72,495 stored vectors.
-* The adapter passed 20 unit tests, 69 integration tests, one doctest,
-  three adapter checks and three llp-terminal tests. Both runtime probes
-  observed request 5. Both large requests matched.
-* The million-input run matched all typed entries and the raw byte probes.
-  All five adapter bypasses were rejected.
-
-The seven temporarily partial source rows are restored at rung 3.
-Independent confirmation is pending.

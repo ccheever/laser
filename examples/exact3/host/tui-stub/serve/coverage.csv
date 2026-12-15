@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+host/tui-stub/src/serve_js/helpers.rs,248,src,partial,2,serve.lsrk,K extracts and normalizes authorities. Rust builds policy sets and accesses JS buffers.
+host/tui-stub/src/serve_js/net_rt.rs,871,src,partial,2,serve.lsrk,K owns reservation and latest binary transitions. Rust retains atomic operations and Tokio and HTTP.
+host/tui-stub/src/serve_js.rs,1395,src,partial,2,serve.lsrk,K checks staging and handler admission and upgrade eligibility. Rust still dispatches the VM and transports.
+host/tui-stub/tests/serve_integration.rs,463,test,untouched,0,,The two TCP tests require the net feature and network access.

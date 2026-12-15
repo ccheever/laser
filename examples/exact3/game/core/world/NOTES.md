@@ -722,3 +722,78 @@ loops and sharing the hash comparison passed with 884 of 1,436.
 The original Rust control passed and the K replay matched its 492
 save bytes and 27 hashes on the three native arms and Wasm. Ten
 Wasm edits reached their expected byte or history comparisons.
+
+## Scratch edit boundaries and poison
+
+History's production transitions and the saved-state codec drive the
+two original boundary tests in a separate replay. The callback trace
+matched 35 observations, including the additional rebuild only on
+load. Each path wrote the same 564 bytes. The escaping callback case
+checks both the completed tick count and the Poisoned status. Wasm
+and all three native arms agreed on 1,128 comparison bytes and ten
+targeted changes failed. The earlier caught-panic test continues
+through the existing callback replay. Rust still unwinds the calls.
+
+The automatic scratch_text sweep encountered two nonterminating
+edits in the binary search. Replacing lo<hi by lo<=hi stalls on a
+one-sided interval. Replacing hi-lo by hi+lo can choose a midpoint
+outside the remaining interval. I stopped both native mutant arms
+for edits 30 and 75. They are not successful comparisons.
+
+## Scalar boundaries on 9d7587d8
+
+Two more edits in the first sweep stalled and I stopped their arms
+as well. The original run spanned compiler pins, reported 211
+refusals and 11 survivors, and includes the four manual stops.
+The search now allows at most one step per escape boundary. Tests
+exercise the escape predicate, the output length on error and
+each UTF-8 width directly, including values normally escaped by
+Rust. All 1,112,064 scalar comparisons, three native three-arm
+tests, 1,767 Wasm bytes and 14 targeted changes passed. Of 224
+fresh automatic changes, 222 failed without intervention. The two
+[equivalent edits](mutation-survivors.tsv) change the pivot and
+the last leading-zero check.
+
+The separate full 2,000-entry and 35-entry paging tests also
+completed on all three native arms. This run took 10,011,831 ms
+of wall time including pauses for other checks, so it is unsuitable
+as a timing baseline.
+
+## Tick after a caught panic
+
+The expanded callback observer retained all original assertions.
+It recorded the next step after both caught panic variants. The
+Rust test run passed nine tests with the original ignore. K matched
+193 events on the three native arms and Wasm, with two native
+tests and 19 rejected edits. The two new edits substitute the old
+type or a different next value. The coverage publisher waits for
+a full receipt with both this trace and all scratch edge cases.
+
+## Whole-game results of staging
+
+The five stock and seeded controls passed, with 2,164 unchanged
+events in five traces. The separate replay now matches all six
+Sim hashes and two 524-byte saves in the two original cases that
+use them. One native three-arm test and Wasm matched 2,456 trace
+bytes. All ten targeted edits reached the expected rejection.
+The receipt generator checks the frame digest, hash list and each
+edit before publishing the expanded replay.
+
+## Whole copy trace with Views
+
+World's held-page counters now drive gc_sim_copy_audit from Views.
+All 41 worlds and all 150 snapshots matched on optimized native,
+ASan/UBSan, Pilot and Wasm. The two three-arm batches passed 14
+and 29 tests, including two private controls. All 20 targeted
+changes failed. This extends the 12-world three-arm check. The
+first receipt after b7979ac57 still exercises the earlier scope.
+
+## EntityMapGame frame and load
+
+The debug Rust observation records the 640-byte save and both
+Sim hashes. World and Pages construct the game and write the map.
+Saves writes the whole frame. After a byte comparison the replay
+loads that K frame into fresh storage. One native three-arm test and
+Wasm agreed on 656 bytes, and all 12 targeted mutations reached
+their individual rejection conditions. The claim writer waits for
+a full receipt with the wide map, the Views audit and these hashes.

@@ -1,0 +1,117 @@
+@export_abi
+pub fn core_point_value(units: i32) -> u32:
+	return f32_to_bits(f64_to_f32(i32_to_f64(units))/64.0)
+
+@export_abi
+pub fn core_point_receipt(w, h, baseline: u32, edit dst: Slice[u32]) -> u32:
+	if dst.len<3 or f32_from_bits(baseline)>f32_from_bits(h): return CORE_OUT_OF_BOUNDS
+	let a=core_env_units(w)
+	let b=core_env_units(h)
+	let c=core_env_units(baseline)
+	if a>2147483647 or b>2147483647 or c>2147483647: return CORE_OUT_OF_BOUNDS
+	dst[0]=a
+	dst[1]=b
+	dst[2]=c
+	return CORE_OK
+
+@export_abi
+pub fn core_point_font(kind, whitespace, overflow, weight, start: u32) -> u32:
+	var flags: u32=0
+	if kind==2 or kind==5: flags=1
+	if whitespace>=4: flags+=8
+	else: flags+=whitespace*2
+	if overflow>0: flags+=16
+	if weight!=0: return (weight<<16)|flags
+	if start!=0: return (start<<16)|flags
+	return (400<<16)|flags
+
+// The state carries the two running counts and whether the last
+// scalar belongs to a word. Inputs are split only at scalar boundaries.
+@export_abi
+pub fn core_collapse(part: Slice[u8], edit state: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if state.len!=3: return CORE_OUT_OF_BOUNDS
+	var i: u32=0
+	var inside=state[2]!=0
+	var words=state[1]
+	var chars=state[0]
+	while i<part.len:
+		let item=base_scalar(s: part, at: i)
+		let c=as_u32(item)
+		if c==4294967295: return CORE_INVALID_PLAN
+		i=as_u32(item>>32)
+		if c==32 or c==9 or c==10 or c==13:
+			inside=false
+		else:
+			if not inside: words+=1
+			chars+=1
+			inside=true
+	state[0]=chars
+	state[1]=words
+	state[2]=0
+	if inside: state[2]=1
+	return CORE_OK
+
+@export_abi
+pub fn core_collapsed_length(chars, words: u64) -> u64:
+	if words==0: return chars
+	return chars+(words-1)
+
+// A grid summary stores advance, wrap width in characters, line
+// count and widest line. The unwrapped width is usize::MAX on native.
+@export_abi
+pub fn core_grid_start(font, width: i32, spacing, whitespace: u32, edit grid: Slice[u64]) -> bool:
+	if grid.len!=4: return false
+	let extra=f64_to_i32_sat(f32_to_f64(f32_from_bits(spacing)*64.0))
+	let sum=as_i64(font/2)+as_i64(extra)
+	var advance: i32=1
+	if sum>1 and sum<=2147483647: advance=as_i32(sum)
+	if sum>2147483647: advance=2147483647
+	grid[0]=as_u64(advance)
+	grid[1]=18446744073709551615
+	if whitespace!=2 and whitespace!=4:
+		let fit=width/advance
+		grid[1]=1
+		if fit>1: grid[1]=as_u64(fit)
+	grid[2]=0
+	grid[3]=0
+	return true
+
+@export_abi
+pub fn core_grid_line(length, count: u64, edit grid: Slice[u64]) -> u32:
+	if grid.len!=4 or grid[1]==0: return CORE_OUT_OF_BOUNDS
+	let wrap=grid[1]
+	var widest=length
+	if wrap<length: widest=wrap
+	if widest>grid[3]: grid[3]=widest
+	var lines: u64=1
+	if length>0: lines=(length-1)/wrap+1
+	// Sum repeated lines without an i128 compiler-rt dependency on
+	// freestanding Wasm. Keep the old grid count on overflow.
+	var left=count
+	var total=grid[2]
+	while left!=0:
+		if (left&1)!=0:
+			if lines>18446744073709551615-total: return CORE_INTEGER_OVERFLOW
+			total+=lines
+		left=left>>1
+		if left==0: break
+		if lines>9223372036854775807: return CORE_INTEGER_OVERFLOW
+		lines=lines<<1
+	grid[2]=total
+	return CORE_OK
+
+@export_abi
+pub fn core_grid_finish(font, width: i32, clamp: u32, grid: Slice[u64], edit dst: Slice[i32]) -> u32:
+	if grid.len!=4 or dst.len<3: return CORE_OUT_OF_BOUNDS
+	var lines=grid[2]
+	if clamp!=0 and lines>as_u64(clamp): lines=as_u64(clamp)
+	if grid[3]>2147483647 or grid[0]>2147483647 or lines>2147483647: return CORE_INTEGER_OVERFLOW
+	let widest=grid[0]*grid[3]
+	let height=as_i64(lines)*as_i64(font)
+	if widest>2147483647 or height>2147483647 or height< -2147483648: return CORE_INTEGER_OVERFLOW
+	dst[0]=as_i32(widest)
+	if grid[1]!=18446744073709551615 and width<as_i32(widest): dst[0]=width
+	dst[1]=as_i32(height)
+	dst[2]=font-font/4
+	return CORE_OK

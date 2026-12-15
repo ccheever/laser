@@ -59,8 +59,9 @@ the last listed use.
 
 ## Implemented boundary
 
-The lead owns four source files and replays refusal_tests.rs. The other
-36 files are split among compare (also held by the lead) and eight other groups. Keep shipping Rust. See the
+The lead group owns four source files and replays refusal_tests.rs.
+The lead also ports the five files in compare. Eight other groups own
+the remaining 31 Rust files. Keep shipping Rust. See the
 [lead coverage](coverage.csv), [evidence](evidence.json) and
 [study](research.md) for details. [REPORT.md](REPORT.md) summarizes
 the handoff, results and integration blocker.
@@ -110,7 +111,14 @@ Rust lends physical buffers, packs fields and projects spans, strings
 and sets for Rust consumers. Only K decides membership, order, traversal,
 publication, size requests and refusal. Other files retain their original
 logic, including runner, generation, host, and Lean project management.
-The compare group owns the remaining lib.rs work.
+The [comparison group](compare/README.md) implements shrink.rs,
+case-name seeds, step boundaries, lifted component projection and
+verdict selection. It shares the lead's refusal decoder. It also covers
+property companions, preparation and batch scheduling, corpus ordering,
+expectation steps, variants, exploration and the gate's input selection,
+framing, checksum and publication steps. Rust still runs the compiler,
+providers, thread primitives, directory recursion and gate JSON processing. See
+[comparison coverage](compare/coverage.csv) and [evidence](compare/evidence.json).
 
 ## Reproduction
 
@@ -140,10 +148,10 @@ checks byte identity, runs generated comparisons, builds the K libraries
 with Lean, tests native optimized, sanitizer and Pilot arms, executes
 the Wasm replays, and requires rejection of the selected mutations.
 It runs both unmodified Cargo suites, records completed K calls and
-checks the opt-in live Lean state-path comparison. It runs failed suites
+checks the live Lean state-path and fresh gate refusal tests. It runs failed suites
 again with stock Rust, records failures in evidence.json and exits
 nonzero on integration failure. The k command runs portable builds and
-replays without needing the Rust tree. The bench command prints paired
+replays for lead and compare without needing the Rust tree. The bench command prints paired
 samples for a million changing bounded draws.
 
 The dependent, exact-core-difftest, uses rng::Rng in its operator fixtures.
@@ -168,8 +176,10 @@ for unit in state_path census mirror; do
 done
 ```
 
-The lead implementation has 850 K lines, plus 292 shared declarations
-and 2,096 unchanged vendor lines. Excluded scaffolding comprises 378 Rust
-lines under oracle/adapter (including the entry probe), another 927 Rust
-lines under oracle, 620 Python, 229 K, 16 JavaScript and 27 shell lines.
-These counts exclude generated files and vector data.
+The lead implementation has 857 K lines and compare has 915. They use
+292 shared and 2,446 unchanged vendor lines. Excluded lead scaffolding
+has 378 Rust adapter lines (including the entry probe), another 929 Rust
+lines under oracle, 895 Python, 229 K, 16 JavaScript and 31 shell lines.
+The comparison scaffolding adds 716 Rust adapter lines, another 904 Rust,
+569 Python, 470 K and 19 shell lines. These counts exclude generated
+files and vector data.

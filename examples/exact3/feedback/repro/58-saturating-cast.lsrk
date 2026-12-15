@@ -1,0 +1,2 @@
+fn word(x: f64) -> u32:
+	return f64_to_u32_sat(x)

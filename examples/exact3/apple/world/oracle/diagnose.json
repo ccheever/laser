@@ -1,0 +1,51 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "command": [
+    "cargo",
+    "test",
+    "--offline",
+    "--locked",
+    "-p",
+    "exact-apple-world",
+    "--test",
+    "d33_and_m3_m4",
+    "m3_m4_rendered_world_rests_when_hidden_and_recovers_after_suspend",
+    "--",
+    "--exact",
+    "--nocapture",
+    "--test-threads=1"
+  ],
+  "stock_with_logging": true,
+  "passed": false,
+  "observations": 30,
+  "last": [
+    "return=update",
+    "hidden=false active=true asking=true full=false lost=false deadline=true",
+    "return=deadline",
+    "hidden=false active=true asking=true full=false lost=false deadline=true",
+    "return=deadline",
+    "hidden=false active=true asking=true full=false lost=false deadline=true",
+    "return=deadline",
+    "hidden=false active=true asking=true full=false lost=false deadline=false",
+    "return=update",
+    "hidden=false active=true asking=true full=false lost=false deadline=true",
+    "return=wake",
+    "hidden=true active=true asking=false full=false lost=false deadline=true",
+    "return=deadline",
+    "hidden=true active=true asking=false full=false lost=false deadline=true",
+    "return=deadline",
+    "hidden=true active=true asking=false full=false lost=false deadline=true",
+    "return=deadline",
+    "hidden=true active=true asking=false full=false lost=false deadline=false",
+    "return=wake",
+    "hidden=true active=false asking=false full=false lost=false deadline=false",
+    "return=wake",
+    "hidden=false active=true asking=true full=false lost=false deadline=false",
+    "return=rest",
+    "hidden=false active=true asking=false full=false lost=false deadline=false"
+  ],
+  "diagnostic": [
+    "M4: resumed visible RenderedWorld must resume producing pictures (pics=3, hidden=3, ended=false, refusal=None)"
+  ],
+  "before_assertion": 29
+}

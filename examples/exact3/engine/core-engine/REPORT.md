@@ -8,7 +8,7 @@ Merge 95645d51d brought state, windows, fields, native and snapshot.
 Merge d45a2a5d3 updated all five groups.
 The requests in NOTES.md need no changes to the shared declarations. Neither lead group is marked done.
 
-## Coverage by highest rung at f871cbfb9
+## Coverage by highest rung at 3b5476346
 
 | Rung | Files | Rust lines | Scope |
 | --- | ---: | ---: | --- |
@@ -545,3 +545,221 @@ timeout. kmutate exited 1 after rejecting 39. The sole survivor at line
 38 is the same equivalent capacity comparison. Its tie and adjacent
 values are tested. The equivalence audit exited zero and the result
 is recorded in oracle/index-audit.json with the implementation hash.
+
+## Compiler change during verification
+
+The 108-input graph verified and built on 2f0700f0 with 8,983
+approvals and 7,763 residuals on each target. The concurrent engine
+run reported 31 passes per arm and Wasm and 126 rejected mutations.
+The compiler changed during its mutations. The initial selection
+probe also stopped at the compiler pin assertion. Runs spanning the
+change are historical diagnostics and cannot certify one compiler.
+
+The merge at 2cd2451f3 updated windows and fields with no change in
+rung counts. Four older base files remain, in state, native and
+snapshot. The 109-input graph includes windows/wide.lsrk. A full
+check started with the new compiler.
+
+On 9d7587d8 the engine built for both targets with 251 approvals and
+195 residuals. The 13 product and error observations and 960 resource
+traces matched. All 33 tests passed per native arm and Wasm. All seven
+selection and refusal mutations were rejected. See
+engine/oracle/selection-comparison.json.
+
+The earlier run named all107 actually joined 108 inputs. The hash of
+the reassembled source agrees with the built file. I stopped both
+obsolete full checks between groups after the compiler changed.
+The old state and snapshot commands both exited 1 on E0063. Snapshot
+passed 7 dependent tests, 94 engine library tests with four ignored
+and 160 other engine tests with two ignored. The new full check
+started again from state with one compiler.
+
+The joined run at a03da54d6 passed 242 tests on each arm and Wasm
+and rejected 131 mutations. Its adapters matched 519 observations
+and passed 41 worker tests plus 89 library tests with four ignored.
+The unchanged external contract failed E0063 on both paths. The
+regenerated diagnostic passed 326 with six ignored. The command exited
+1 at the final pin assertion after the compiler changed. The archived
+oracle/join-a03da54d6.json lacks this last exception because that
+runner did not yet record exceptions. Its overall passed field is false.
+
+The first 109-input build on 9d7587d8 verified and built on both
+targets with 9,123 approved checks and 7,967 residuals per target.
+Both consumers passed the 68-record import and return probe. The
+lifecycle extension adds 32 request rows for 551 stock observations.
+The probe initially failed E0433 on Reason. Using exact_location
+from the pinned Cargo artifacts fixed the import. The three native
+arms and Wasm passed all 35 engine tests. The joined adapter and
+mutation checks are still running.
+
+The updated check repeats the pin and binary checks between groups and
+before accepting comparisons. The engine check records exceptions.
+A synthetic pin change and a substituted checksum input both produced
+the expected RuntimeError. The actual pin and binary passed. npm run
+check passed 22 checks, issue formatting and 1,731 references in 271
+LLP documents, with zero unchecked.
+
+## Lifecycle and sync on the new pin
+
+The joined 109-input build with lifecycle requests at 05df1bf53
+passed the disposable ce_capture example. Its 551 rows match the
+stock output byte for byte. The example uses all seven bridges.
+The wider check continues separately.
+
+The sync probe subsequently matched 2,560 observations. The isolated
+engine verified and built with 252 approvals and 196 residual checks
+per target. Both focused tests passed on three arms and Wasm and all
+seven targeted lookup changes failed. This probe uses loan stand-ins.
+See engine/oracle/query-comparison.json.
+
+The full run at 5a4b97627 reached windows and failed before building
+that group. The scratch tree lacked ../../../base/snapshot, causing
+FileNotFoundError in windows/oracle/build.py:25. The lead runner now
+stages each group with its sibling references. Windows verified every
+base and route copy there. Native's text and gradient also match.
+I supplied the reference paths to the older scratch tree before its
+native step. The original windows failure remains in its result. A
+separate windows rerun uses the corrected runner.
+
+The independent engine at 05df1bf53 completed all 143 targeted
+mutations with zero survivors and 35 passes per native arm and Wasm.
+The saved engine/evidence.json for that run predates synchronous
+lookups and the new target probes.
+
+The queued turn probe matched 110,592 traces across eight isolated
+configurations. The new target and fence read order passed 4,096
+comparisons. The engine reported 253 approvals and 196 residuals per
+target. Two focused tests passed on every arm and Wasm. All seven
+targeted changes failed value tests. See
+engine/oracle/dispatch-comparison.json.
+
+## Constructor and data admission
+
+The merge at 3b5476346 brought the compiler sources and additional
+windows audit probes. Group interfaces, manifests, K and ledgers are
+unchanged. The joined graph including synchronous and event lookup
+decisions verified and built on 9d7587d8 with 9,125 approvals and
+7,968 residuals per target. The sync engine run passed 36 tests on
+all arms and Wasm and rejected all 150 changes.
+
+The route comparison with eight table cases passed 33 tests on each
+native arm and Wasm and rejected three changes. It compared one
+million URLs and one million byte admissions again. The K-backed
+constructor validator matched every new table case including four
+refusals. See oracle/admission-comparison.json.
+
+The usage fixture initially failed LSR1002 and LSR1013 on rebinding
+a returned view. The scalar result rewrite is in BLOCKERS.md.
+Three focused tests passed on three arms and Wasm, and all seven
+usage mutations failed value tests. Both builds reported 257 approvals
+and 200 residuals. See engine/oracle/usage-comparison.json.
+
+Seven refreshed vendor files match the upstream bytes at 3b5476346.
+The combined graph still has 109 inputs. All lead-owned vendor files
+outside base match their upstream paths. The new reference snapshot
+and the private group copy had the same fingerprint. The windows
+reference check passed there. The engine run before this dependency
+refresh passed 39 tests on each native arm and Wasm. Its mutation
+run is in progress.
+
+## Joined check at 05df1bf53
+
+The first 109-input join with lifecycle requests exited 1 on E0063.
+The root evidence.json now holds this joined run on 9d7587d8. It
+predates sync, event, usage, route and stacking extensions. The build
+reported 9,124 approvals and 7,968 residuals per target. The seven
+paint and URL suites passed 244 tests on each native arm and Wasm,
+rejecting 136 changes. The example matched 551 engine rows and the
+worker passed 41. The engine library passed 90 with four ignored.
+Both contract compilations failed on the missing clipboard field.
+Regenerating that external fixture alone gave 327 passes and six
+ignored. This run omits the individual group commands.
+
+The lead's 37 Python scripts parse under the Python 3.9 grammar.
+The length check rejects a short fact vector and the streaming compiler
+hash matches the prior implementation. The lane-free shell defaults
+passed with the disposable Rust checkout as EXACT3_BASE. macOS was
+not run. The snapshot zip issue is in LEAD-NOTES.md.
+
+The stacking bridge matched 234 committed observations, including
+112 real input reads. It also checked 1,536 request decisions against
+the schema. All 75 tests passed on three arms and Wasm. All three
+new targeted mutations failed. See oracle/stack-loans-comparison.json.
+
+## Full check with staged references
+
+The 5a4b97627 run on 9d7587d8 completed the state and fields checks
+with 321 and 260 K tests respectively on each arm and Wasm. Each
+group exited 1 on the known stock E0063. The windows group failed
+before testing because the lead runner had omitted base/snapshot
+from its temporary tree. A new copy with the corrected reference
+layout reached the windows mutation checks. I interrupted the older
+run at the lock between groups (exit 254) once the new full run at
+a1c13045c built both targets with 9,146 approvals and 7,973 residuals.
+The full run continues.
+
+Engine evidence at 8578b610c records 39 passes on each native arm and
+Wasm with 164 refused changes, 1,600 data usage traces and 110,592
+dispatches. This precedes the refresh of the shared schema.
+
+The Linux release inset benchmark passed with LTO disabled. All nine
+pairs returned checksum 985408221561424. The bare enqueue comparison
+matched 1,536 calls, passed three tests per native arm and Wasm and
+rejected all six changes. The two builds reported 265 approvals and
+200 residuals. See engine/oracle/enqueue-comparison.json.
+
+## Joined check at e6a260708
+
+The joined run with sync lookups and event selection matched 551 engine
+observations and passed 244 tests on every native arm and Wasm. All 136
+changes were refused. The worker passed 41 and the library passed 90 with
+four ignored. Both stock and integrated contract compilation failed on
+the missing clipboard field. Exit 1 remains in evidence.json. Regenerating
+only the external fixture in scratch gave 327 passes and six ignored.
+This joined run predates the new admission and stacking reader changes.
+It omits individual group scripts. The latest npm run check passed
+22 tests and checked 1,840 references with zero errors.
+
+## Isolated windows retry
+
+The windows rerun passed 144 tests per arm and Wasm and generated
+two million cases. Of 286 sampled mutations 282 were rejected. The
+four survivors match windows/mutation-survivors.tsv. The worker passed
+41 and the library plus noncontract integration tests passed 248 with
+six ignored. The check exited 1 on the fixture E0063. The base path
+failure from the earlier isolated run is resolved.
+
+The new engine audit on 3094322dc refused 40 of 40 changes to run and
+39 of 40 to resources. The surviving success argument at entry is
+unobservable because ce_open_kept returns from its previous==0 branch
+before reading success. The reason is in mutation-survivors.tsv.
+
+## Scene row pairs
+
+The engine check at a1c13045c passed 40 tests per native arm and
+Wasm with 164 refused changes. Its evidence predates bare queue and
+row replacement. The row-pair extension matches 36 calls and 70
+lookup requests including four missing numbers. Both targets built
+with 403 approvals and 360 residuals. Ten tests passed on each native
+arm and Wasm and all ten mutations failed value tests. See
+engine/oracle/pairs-comparison.json. The 111-input graph contains
+a single copy of SceneWindow. Combined verification is pending.
+
+## Diagnostic lengths
+
+Two of the 40 sampled product faults survived at 3094322dc. Both
+changed >= to > in the same expression on line 55. Equality on the
+first length was already caught by the second check. Equality on the
+second length could expose SC_SHORT as a valid required size. The
+new ce_detail_size uses schema sc_fits and tests the combined limit
+directly without a four-gigabyte allocation. All 50 engine tests
+passed per arm and Wasm. Both targeted mutations were rejected. See
+engine/oracle/capacity-comparison.json. A new random sample is pending.
+
+The new compiler sample at 3094322dc also refused all 40 lib changes
+and all 40 lifecycle changes. Of the 160 sampled changes to lib, run,
+resources and lifecycle, 159 were refused and one is equivalent.
+The direct audit initially lacked RUST_TREE. With oracle/env.sh loaded
+the check of these four files passed. The previous three lifecycle
+equivalences moved to research.md because they were absent from this
+sample. The larger frozen audit still uses its initial survivor table.

@@ -1,4 +1,11 @@
-: "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
+: "${LASER:?}" "${LASER_LEAN_CHECK:?}"
+# The shared toolchain environment alone has no per-checkout cache paths.
+if [[ -z ${CARGO_TARGET_DIR:-} ]]; then
+    CARGO_TARGET_DIR=$(python3 -c 'import tempfile;print(tempfile.mkdtemp(prefix="ct-check."))')
+    export CARGO_TARGET_DIR
+fi
+export LASER_CACHE_DIR="${LASER_CACHE_DIR:-$CARGO_TARGET_DIR/laser-cache}"
+export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:-}}"
 export src="$PWD" d="${CT_SCRATCH:-$CARGO_TARGET_DIR/coretext-k}"
 mkdir -p "$d/tmp" "$d/bin"
 export TMPDIR="$d/tmp"

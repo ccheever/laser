@@ -42,11 +42,16 @@ impl<'a> Worker<'a> {
         let mut fields = [empty; 4];
         loop {
             let [m, u, v, t] = fields;
-            let pc = ffi::studio_worker(&mut s, x, y, m, u, v, t).unwrap();
+            let pc = if fields.iter().any(|b| !fits(b.len())) {
+                ffi::studio_worker(&mut s, 2, 0, empty, empty, empty, empty)
+            } else {
+                ffi::studio_worker(&mut s, x, y, m, u, v, t)
+            }
+            .unwrap();
             fields = [empty; 4];
             (x, y) = (0, 0);
             let input = |i: usize| self.input.unwrap_or_else(|| &sc.prefix[i]);
-            let read = || &sc.reads[s[SW_READ] as usize];
+            let read = || &sc.reads[index(s[SW_READ])];
             let record = match pc {
                 1 | 2 => {
                     let result = if s[SW_ERROR] == 0 {
@@ -56,7 +61,13 @@ impl<'a> Worker<'a> {
                         })
                     } else {
                         let why = if s[SW_ERROR] == 10 { &opened } else { &detail };
-                        Err(refuse(s[SW_ERROR] as u32, &sc.name, &context, why, 0))
+                        Err(refuse(
+                            u32::try_from(s[SW_ERROR]).unwrap(),
+                            &sc.name,
+                            &context,
+                            why,
+                            0,
+                        ))
                     };
                     return (result, self.acquired);
                 }
@@ -79,8 +90,8 @@ impl<'a> Worker<'a> {
                 11 => Record::Open(sc.url.clone()),
                 12 => Record::Requests,
                 13 => {
-                    let w = &work[s[SW_WORK] as usize];
-                    let a = &sc.fixture[s[SW_MATCH] as usize];
+                    let w = &work[index(s[SW_WORK])];
+                    let a = &sc.fixture[index(s[SW_MATCH])];
                     fields = [
                         w.method.as_bytes(),
                         w.url.as_bytes(),
@@ -94,8 +105,8 @@ impl<'a> Worker<'a> {
                     continue;
                 }
                 14 | 15 => {
-                    let capability = work[s[SW_WORK] as usize].capability.clone();
-                    let reply = match (pc, &sc.fixture[s[SW_MATCH] as usize].reply) {
+                    let capability = work[index(s[SW_WORK])].capability.clone();
+                    let reply = match (pc, &sc.fixture[index(s[SW_MATCH])].reply) {
                         (14, Reply::Response { status, body }) => Completion::Response {
                             status: *status,
                             headers: vec![],
@@ -110,21 +121,26 @@ impl<'a> Worker<'a> {
                     Record::Reply { capability, reply }
                 }
                 16 => {
-                    x = match input(s[SW_INPUT] as usize) {
+                    x = match input(index(s[SW_INPUT])) {
                         Input::Press(_) => 0,
                         Input::Type { .. } => 1,
                         Input::Back => 2,
                     };
                     continue;
                 }
-                17..=19 => match (pc, input(s[SW_INPUT] as usize - 1).clone()) {
+                17..=19 => match (pc, input(index(s[SW_INPUT]) - 1).clone()) {
                     (17, Input::Press(id)) => Record::Press(id),
                     (18, Input::Type { test_id, text }) => Record::Type { test_id, text },
                     (19, Input::Back) => Record::Back,
                     _ => unreachable!(),
                 },
                 20 => {
-                    design = self.host().about().design.clone();
+                    let key = &self.host().about().design;
+                    if fits(key.len()) {
+                        design = key.clone();
+                    } else {
+                        x = 2;
+                    }
                     continue;
                 }
                 21 => Record::Url,

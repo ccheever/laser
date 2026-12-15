@@ -1,0 +1,72 @@
+const fs = require("node:fs")
+const assert = require("node:assert/strict")
+const w = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync("bake.wasm"))).exports
+const start = w.memory.grow(16) * 65536
+const data = new DataView(w.memory.buffer)
+const vectors = fs.readFileSync(process.argv[2], "utf8").split("\n").filter(Boolean)
+let pos
+function slice(bytes) {
+  const descriptor = pos
+  const p = pos + 8
+  data.setUint32(descriptor, p, true)
+  data.setUint32(descriptor + 4, bytes.length, true)
+  new Uint8Array(w.memory.buffer, p, bytes.length).set(bytes)
+  pos = (p + bytes.length + 7) & ~7
+  return descriptor
+}
+for (const line of vectors) {
+  const [kind, s, ans] = line.split("\t")
+  const input = Buffer.from(s,"hex"), expected = Buffer.from(ans,"hex")
+  for (const n of expected.length ? [expected.length,expected.length-1] : [0]) {
+    pos = start+8
+    const a = slice(input), d = slice(Buffer.alloc(n,0xaa))
+    data.setBigInt64(start,-999n,true)
+    assert.equal(w["laser_cli_"+({clock:"resources_reading_clock",store:"bake_reads_store",ready:"bake_deps_ready"}[kind]||kind+"_shape")](a,d,start),0)
+    assert.equal(Number(data.getBigInt64(start,true)),n===expected.length?n:-1)
+    if (n===expected.length) assert.deepEqual(Buffer.from(w.memory.buffer,d+8,n),expected)
+  }
+}
+console.log("Wasm vectors",vectors.length)
+// Invalid loans are an ABI concern. A Rust Plan cannot represent these.
+function malformed(kind, input) {
+  pos = start+8
+  const a=slice(input),d=slice(Buffer.alloc(256))
+  assert.equal(w["laser_cli_"+kind](a,d,start),0)
+  assert.equal(Number(data.getBigInt64(start,true)),-2)
+}
+const plan=Buffer.from(vectors[0].split("\t")[1],"hex")
+const [strings,types,fields,resources,names]=[4,8,12,16,88].map(i=>plan.readUInt32LE(i))
+const sc=plan.readUInt32LE(strings),tc=plan.readUInt32LE(types),fc=plan.readUInt32LE(fields)
+for(const fn of ["midi_shape","activities_shape"]){
+  for(let n=0;n<plan.length;n++) malformed(fn,plan.subarray(0,n))
+  for(const [off,v] of [[4,plan.length],[88,plan.length+1],[strings+8,255],[resources+4,sc],
+                       [names,sc],[resources+8,tc],[types+8,tc],[types+12,fc+1],
+                       [types+16,fc+1],[types+20,sc],[fields+4,sc],[fields+8,tc]]) {
+    const b=Buffer.from(plan)
+    b.writeUInt32LE(v,off)
+    malformed(fn,b)
+  }
+  // An admitted final string may end at the last byte.
+  const b=Buffer.concat([plan,plan.subarray(strings,types)])
+  b.writeUInt32LE(plan.length,4)
+  pos=start+8
+  assert.equal(w["laser_cli_"+fn](slice(b),slice(Buffer.alloc(256)),start),0)
+  assert.equal(data.getBigInt64(start,true),0n)
+}
+const flow=Buffer.from(vectors.find(x=>x.startsWith("clock\t")).split("\t")[1],"hex")
+for(const fn of ["resources_reading_clock","bake_reads_store","bake_deps_ready"]){
+  const pool=flow.readUInt32LE(28)+4+flow.readUInt32LE(flow.readUInt32LE(28))
+  for(let n=0;n<pool;n++) malformed(fn,flow.subarray(0,n))
+  for(let i=0;i<8;i++){
+    const b=Buffer.from(flow)
+    b.writeUInt32LE(0xffffffff,flow.readUInt32LE(i*4))
+    malformed(fn,b)
+  }
+  for(const off of [flow.readUInt32LE(0)+4,flow.readUInt32LE(4)+8,
+                     flow.readUInt32LE(8)+4,flow.readUInt32LE(8)+8,
+                     flow.readUInt32LE(8)+20,flow.readUInt32LE(24)+4]){
+    const b=Buffer.from(flow)
+    b.writeUInt32LE(0xffffffff,off)
+    malformed(fn,b)
+  }
+}

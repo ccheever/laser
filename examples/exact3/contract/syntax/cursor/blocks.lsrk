@@ -314,3 +314,21 @@ pub fn cs_p_side_frame(active, saved: Slice[u32], edit next: Slice[u32]) -> bool
   next[8]=p.hidden
   next[9]=p.opt_seq
   return true
+
+// The plain block grammar is separate from the slashdash body grammar.
+// It requires at least one completed item for a required construct.
+@export_abi
+pub fn cs_p_required(count: u32, construct: Slice[u8], edit dst: Slice[u8]) -> u32:
+  if count!=0: return 0
+  var n=cs_bytes(edit dst:, pos: 0, src: b"\x60")
+  n=cs_bytes(edit dst:, pos: n, src: construct)
+  return cs_bytes(edit dst:, pos: n, src: b"\x60 needs a non-empty indented body")
+
+@export_abi
+pub fn cs_p_indent(start: u32, tokens: Slice[u32]) -> CsResult:
+  let invalid=CsResult(status: CS_NONE, value: 0)
+  let count=tokens.len/11
+  if tokens.len%11!=0 or start>=count: return invalid
+  if tokens[(count-1)*11]!=CS_T_EOF: return invalid
+  if tokens[start*11]!=CS_T_INDENT: return CsResult(status: 0, value: start)
+  return CsResult(status: 1, value: start+1)

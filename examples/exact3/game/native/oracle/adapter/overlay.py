@@ -53,12 +53,12 @@ def overlay(root,work):
     s=replace(s,'pub fn frame_metrics(', 'pub fn write(',adapter[adapter.index('pub fn frame_metrics'):])
     held.write_text(s)
     install(src)
-    # Preserve the workspace's dev optimization, debug assertions and
-    # overflow checks. Drop only debugger symbols for the many test binaries.
+    # Build the native test targets at opt-level 0 with overflow checks
+    # and debug assertions intact. Dependency profiles stay unchanged.
     cfg=game/'.cargo/config.toml'
     cfg.parent.mkdir(exist_ok=True)
     with cfg.open('a') as out:
-        out.write('[profile.test.package.exact-game-native]\ndebug = 0\n')
+        out.write('[profile.test.package.exact-game-native]\ndebug = 0\nopt-level = 0\n')
     if os.environ.get('GN_STAGE'):
         # Reuse compilation of a byte-identical, privately prebuilt tree.
         # Preserve timestamps only for identical inputs. Cargo owns its
@@ -250,3 +250,15 @@ def install(src):
         body('held.rs','        // Two u32 spans can fill', '\n    }',P('oracle/adapter/work.rs').read_text())
         body('held.rs','        while time.now() < deadline', '        Err("the frame was not shown',P('oracle/adapter/capture.rs').read_text())
         body('held.rs','        loop {\n            while let Some((at, line))', '\n    };\n    let mut frames = vec![];',P('oracle/adapter/capture_loop.rs').read_text())
+    output=P('oracle/adapter/publication.rs').read_text()
+    body('held.rs','fn hash(bytes:', 'fn read(path:', '''fn hash(bytes:&[u8])->u64{
+        gn::gn_frame_hash(bytes).unwrap()
+    }''')
+    body('held.rs','fn json_f32(', '/// The report as JSON',output.split('fn write_capture(')[0])
+    body('held.rs','fn write_capture(', '#[cfg(debug_assertions)]','fn write_capture('+output.split('fn write_capture(')[1])
+    body('held.rs','    let truncated = total_entries', '    let mut parts:', '''    let limit=gn::gn_report_limit(total_entries as u64).unwrap() as usize;
+    let truncated=limit<total_entries;''')
+    body('held.rs','        let on_screen = l.is_finite()', '        format!(', '''        let on_screen=gn::gn_visible(pixels[0],pixels[1],&[l,t,r,b].map(f32::to_bits)).unwrap();''')
+    s=(src/'held.rs').read_text()
+    assert s.count('.take(MAX_REPORT_SEEN)')==1
+    (src/'held.rs').write_text(s.replace('.take(MAX_REPORT_SEEN)', '.take(limit)'))
