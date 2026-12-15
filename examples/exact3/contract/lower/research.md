@@ -662,3 +662,13 @@ run individually. The independent Markdown probe matched both property
 flags and both JSON strings produced by stock Rust. Its trace reached
 K form normalization and default state handling. The 206-file build
 with atom face handling approved 10,969 of 18,352 sites.
+
+The aggregate runner exports the non-LTO release profile for ordinary
+Rust probes. The term driver in the 3b5476346 run failed at link time
+because it explicitly requests ThinLTO. Both that driver and params
+now receive the matching Cargo release setting in their own processes.
+Retain the failing aggregate in the run log.
+
+The 207-file build approved 11,040 of 18,494 sites. Native and Wasm
+styles replay passed 1,534 tests over 23,563 answers. The first 48
+resolver cases rejected all 16 independent edits to the list rules.

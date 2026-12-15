@@ -436,3 +436,13 @@ transform paths remain in your ledger alone. The 626-vector report
 matches the current type, join and vector hashes. This resolves the
 earlier evidence request. The group is marked done at the reported
 compiler, pending aggregate verification with 9d7587d8.
+
+### Term and params release profile
+
+The root 3b5476346 replay failed to link the term driver with
+`error: failed to get bitcode from object file for LTO (Can't find section .llvmbc)`.
+The root had exported a non-LTO Cargo profile for all groups. Both
+term and params pass `-C lto=thin` directly to rustc. The lead now
+runs those two checks with `CARGO_PROFILE_RELEASE_LTO=thin` so their
+release dependencies retain bitcode. No change to either group's
+sources is needed.

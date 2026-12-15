@@ -3780,7 +3780,10 @@
     "commands": [
       "laser verify styles.lsrk --lean",
       "laser build styles.lsrk --release --lean --static-lib libstyles.a --emit-abi abi",
-      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)"
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)",
+      "laser test suite.lsrk",
+      "laser build portable.lsrk --target=wasm32 --release --lean -o suite.wasm --wasm-export laser_test_* (each test)",
+      "node oracle/wasm.js 1534"
     ],
     "source_sha256": "4abfc834f8e06ab70b1c6bc240471bfa91211d2a283a0f3f6531d1254ddc38b3",
     "vectors_sha256": "8758e5475f243ab0c3b25602d6eabff41746cef56baf2588a7e27115e54262b7",
@@ -3789,6 +3792,82 @@
     "tests": 47,
     "vectors": {
       "atom_names": 160
+    },
+    "full_tests": 1534,
+    "full_vectors": 23563,
+    "wasm_tests": 1534,
+    "wasm_approved": 27945,
+    "wasm_residual": 2574,
+    "mutation_replay": {
+      "command": "oracle/faults.py exercise with mutations.py seeds[436:452], numbered locally from 0, laser test mutant.lsrk",
+      "mutations_refused": 16,
+      "first_seed": 436,
+      "mutation_witnesses": [
+        {
+          "test": "test_cl_styles_seed0_atom_names_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed1_atom_names_32",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed2_atom_names_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed3_atom_names_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed4_atom_names_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed5_atom_names_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed6_atom_names_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed7_atom_names_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed8_atom_names_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed9_atom_names_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed10_atom_names_32",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed11_atom_names_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed12_atom_names_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed13_atom_names_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed14_atom_names_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed15_atom_names_0",
+          "first_input": 0
+        }
+      ]
     }
   }
 }
