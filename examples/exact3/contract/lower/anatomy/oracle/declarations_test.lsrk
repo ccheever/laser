@@ -1,0 +1,34 @@
+fn cl_anatomy_test_declarations(text,keys,parts,groups,marks,want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var n: FixedArray[u32,16]=fixed_new()
+  var p: FixedArray[u32,12]=fixed_new()
+  var g: FixedArray[u32,12]=fixed_new()
+  var m: FixedArray[u32,12]=fixed_new()
+  var declared: FixedArray[u32,4]=fixed_new()
+  var steps: FixedArray[u32,64]=fixed_new()
+  let nn=cl_anatomy_unpack(src: keys,edit dst: n.as_mut_slice())
+  let np=cl_anatomy_unpack(src: parts,edit dst: p.as_mut_slice())
+  let ng=cl_anatomy_unpack(src: groups,edit dst: g.as_mut_slice())
+  let nm=cl_anatomy_unpack(src: marks,edit dst: m.as_mut_slice())
+  let size=cl_anatomy_declarations(text:,names: n.as_slice().take(nn),parts: p.as_slice().take(np),groups: g.as_slice().take(ng),marks: m.as_slice().take(nm),edit declared: declared.as_mut_slice(),edit steps: steps.as_mut_slice())
+  if size==CL_NONE: return false
+  var at: u32=0
+  var next: u32=0
+  for i in 0..<size:
+    let code=steps[3*i]
+    let owner=steps[3*i+1]
+    let other=steps[3*i+2]
+    var line=10+owner
+    if code==8: line=30+other
+    if code<=6:
+      if owner!=next: return false
+      next+=1
+      if code==0:
+        if other>=np/3 or declared[other]!=m[3*owner]: return false
+        continue
+      line=60+owner
+    if want.len-at<8 or want.read_u32_le(at)!=code or want.read_u32_le(at+4)!=line: return false
+    at+=8
+  if next!=nm/3 or at!=want.len: return false
+  if size==0: return true
+  return cl_anatomy_declarations(text:,names: n.as_slice().take(nn),parts: p.as_slice().take(np),groups: g.as_slice().take(ng),marks: m.as_slice().take(nm),edit declared: declared.as_mut_slice(),edit steps: steps.as_mut_slice().take_mut(3*size-1))==CL_NONE

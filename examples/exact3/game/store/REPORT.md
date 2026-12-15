@@ -13,32 +13,31 @@ This is a **partial port** on `lane/game-store-lead`. The full crate has no rung
 | 4 | 0 | 0 |
 | Total | 61 | 18,585 |
 
-The ledgers report 1 complete source, 29 partial sources, 2 replayed test files and 29 untouched files. Each file contributes its full input length. A partial claim covers only the operations named in the group ledger. All groups share one integrated build. No partial operation implies that its entire Rust file has been replaced.
+The ledgers report 2 complete sources, 28 partial sources, 2 replayed test files and 29 untouched files. Each file contributes its full input length. Only the operations in a partial ledger row have integrated evidence.
 
 ## Current integrated checkpoint
 
-Checks on compiler `2f0700f0` produced group evidence for base, index, holds, store, save, marks, query, paged. The group check scripts consume the same fresh results after the full Rust and K runs. No Rust test is counted as replayed just because the adapter reached one K call.
+On compiler `335a4d45` the [inventory](SEAMS.tsv) ranks outstanding shared work by Rust lines at the start of this pass. Waiting sets overlap. [Exports](EXPORTS.md) gives the contracts. [Requests to game/data](NEEDS.md) cover types that belong to the dependency. The [K page loan](shared/loan.lsrk) allowed the 82-line paged_cursor.rs to join present_work.rs as complete. This includes the cursor's lazy write, span validation and marks. The underlying PagedVec still uses Rust for generic leaf storage, allocation and the typed borrow at the ABI.
 
 | Check | Result |
 |---|---|
-| Portable replay | 5,736 vectors, 53 entries and 53 isolated positive controls |
-| K replay on optimized native, sanitizers and Pilot | 82 main and 36 bounded entries |
+| Portable replay | 6,776 vectors across 54 families with 54 isolated positive controls |
+| Optimized native, sanitizers and Pilot | 83 main, 36 bounded and 7 shared client entries |
 | Native owner sessions | Slab, directory, holds and work passed |
-| Wasm in Node | 89 exports plus 16 shared record round trips |
-| Dynamic Wasm | All four builds failed with `unknown type name 'LaserArena'` |
+| Wasm in Node | 119 exports including 29 dynamic owner tests, plus 39 record round trips and 7 shared client tests |
 | Generated comparisons | 7,000,000 inputs including refusals |
-| Deliberate faults | 277 targeted K mutations and 123 individual binding bypasses detected |
+| Deliberate faults | 284 targeted K mutations, 126 skipped calls and 5 replaced results detected |
 | Rust store and core | Release checks passed. 370 and 887 tests passed, 5 and 19 ignored, none failed. |
 
-The combined library built 466 declarations with 11 imports. Lean approved 532 of 733 sites in the combined library, 472 of 638 on portable native and 472 of 638 on portable Wasm. Unproved sites retain runtime checks.
+The joined native build compiled 485 declarations with 20 imports. Lean approved 523 of 718 sites in that entry and 463 of 623 on portable native, 463 of 623 on portable Wasm. Unproved sites retain runtime checks. The published modules have separate tests and proof counts in [evidence.json](evidence.json).
 
-The [latest rounded-key sample](bench.json) recorded a median paired K time change of +30.85% and a Rust repeat change of -0.17%. Peak RSS was 1,998,848 bytes for Rust and 1,998,848 bytes for K. The [initial sample](bench-initial.json) gave +20.47%. These figures cover only one million rounded numeric keys. Shared-host timing varies.
+The [latest rounded-key sample](bench.json) recorded a median paired K time change of +17.12% and a Rust repeat change of -0.00%. Peak RSS was 1,998,848 bytes for Rust and 1,998,848 bytes for K. The [initial sample](bench-initial.json) gave +20.47%. These figures cover only one million rounded numeric keys. Shared-host timing varies.
 
 Repository checks passed all 22 cap cases, issue format and 1,707 references. The remaining sections preserve earlier measurements and failed checks. Use [evidence.json](evidence.json) for the current build.
 
 ## Results by group
 
-All eight groups remain assigned to the lead. Each has passed its integrated checks and has [documented blockers](BLOCKERS.md#group-reproductions-on-2f0700f0) for the remaining work. Only present_work.rs is complete. The two full test replays cover tests/hash.rs and tests/lifecycle.rs. The 29 untouched files comprise 27 tests and two examples.
+All eight groups remain assigned to the lead. Each has passed its integrated checks and has [documented blockers](BLOCKERS.md#group-reproductions-on-2f0700f0) for the remaining work. The complete rows cover present_work.rs and paged_cursor.rs. The two full test replays cover tests/hash.rs and tests/lifecycle.rs. The 29 untouched files comprise 27 tests and two examples.
 
 | Group ledger | Files reaching rung 3 | Portable families | Portable rows | Detected call skips |
 |---|---:|---:|---:|---:|
@@ -49,11 +48,11 @@ All eight groups remain assigned to the lead. Each has passed its integrated che
 | [save](save/coverage.csv) | 4 of 10 | 6 | 1,432 | 7 |
 | [marks](marks/coverage.csv) | 5 of 7 | 5 | 204 | 11 |
 | [query](query/coverage.csv) | 3 of 6 | 5 | 281 | 8 |
-| [paged](paged/coverage.csv) | 3 of 8 | 5 | 957 | 7 |
+| [paged](paged/coverage.csv) | 3 of 8 | 6 | 1,997 | 10 |
 
 Store and save both exercise the same 316 allocator vectors. The integrated totals count that family once. The group tables count portable families separately from native owner checks. The shared build also verifies the three files copied from base snapshot 006 against their published bytes before running the checks.
 
-## Coordinated port
+## Earlier coordinated port
 
 The eight groups in GROUPS.tsv cover each path once. The lead handled all eight groups. Base includes the page pool. The notes below preserve previous checkpoints. At the first sync all existing operations passed the combined check. Of 40 shared records, 16 are importable and 24 require local declarations. All 16 constructor and field tests passed, and eleven of those records are now imported into the two native builds. The shared declaration hash has not changed.
 
@@ -86,10 +85,10 @@ Earlier failed probes and their resolutions are in BLOCKERS.md and research.md. 
 ## Blockers and next ownership boundaries
 
 * K cannot retain or return the typed references required by guards, page readers, dense callbacks or sparse entries. It also lacks generic Rust trait and function parameters. The host owns registered native values, Clone, Drop, arbitrary comparisons, callbacks, lifetimes, panic unwinding and poison cleanup. A panicking destructor can leave a quarantined allocation unreclaimed.
-* The adjacent game/data port is partial. The store now uses five unchanged modules from a04b82624 and three supporting files from base snapshot 006. General Data codecs, typed maps and arbitrary shape rendering remain in Rust.
+* The adjacent game/data port is partial. The store now uses five unchanged modules from the merged game/data tree and three supporting files from base snapshot 006. General Data codecs, typed maps and arbitrary shape rendering remain in Rust.
 * The generated native owner binding limits a single debug key loan to i32::MAX bytes. The queue also uses u32 text offsets. Static source locations, panic delivery and refusal hooks remain host responsibilities.
-* Dynamic Arena storage is unavailable in freestanding Wasm. The bounded storage replay establishes behavior for the given capacities. It cannot establish equivalence of dynamic allocation or the full Wasm host.
-* Nested records, sum fields and shared record calls with preconditions still require joining source text. The driver checks for duplicate declarations. Update 2 fixes native arena byte budgets. K enforces logical capacity separately.
+* Dynamic owners now work inside a Wasm invocation. A typed Rust page still needs stable addresses across calls. A host loan cannot be stored in a K record.
+* Update 6 supports nested records and restricted preconditions. GsProgress remains private because its status is a sum. The driver checks for duplicate declarations. Update 2 fixes native arena byte budgets. K enforces logical capacity separately.
 
 Use PLAN.md for writer boundaries, README.md for the public interface, the eight group ledgers for individual ownership and evidence.json for commands, counts and the dynamic Wasm diagnostics. BLOCKERS.md maps the open files to the missing capabilities. The scripts and reproduction files stay under the lane. No review rung was assigned.
 

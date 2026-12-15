@@ -937,14 +937,9 @@ pub(super) fn setting_row(p: &super::Plan, id: super::SlotsId) -> u64 {
     u64::from(id.0) | (u64::from(row.persist) << 32) | (u64::from(row.owner.is_some()) << 33)
 }
 
-#[cfg(not(exact_core_no_std))]
-pub(super) fn settings(stage: &str, attached: bool, rows: &mut [u64]) -> usize {
-    let n = native::ffi::cp_session_settings(attached, u32::try_from(rows.len()).unwrap(), rows).unwrap() as usize;
-    if std::env::var_os("CP_TRACE_NUMBERS").is_some() && attached {
-        std::eprintln!("K settings {stage} {} {:?}", rows.len(), &rows[..n]);
-    }
-    n
-}
+include!("settings_bridge.rs");
+include!("image_bridge.rs");
+include!("run_bridge.rs");
 
 mod viewport { include!("viewport.rs"); }
 

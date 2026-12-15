@@ -1,0 +1,21 @@
+from "types.lsrk" import AtBuilding
+
+// A successful directory creation arms cleanup. Rename does not
+// disarm it. The Rust guard tries the old path even after publication.
+pub fn at_building_new(path: u32) -> AtBuilding:
+	requires path!=4294967295
+	return AtBuilding(path:)
+
+pub fn at_building_find(guards: Arena[AtBuilding], path: u32) -> u32:
+	facets no_gc, fuel
+	requires path!=4294967295
+	for i in 0..<guards.len:
+		if guards.at(i).path==path: return i
+	return 4294967295
+
+// The owner issues one best-effort remove_dir_all for the returned
+// path. A repeated drop returns no path. Cleanup never masks a failure.
+pub fn at_building_release(edit guard: AtBuilding) -> u32:
+	let path=guard.path
+	guard.path=4294967295
+	return path

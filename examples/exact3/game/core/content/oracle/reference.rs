@@ -3,6 +3,7 @@ mod content_initialisers;
 mod look_bake;
 mod look_rows;
 mod parts;
+mod refusals;
 use exact_game_core::{data, Content};
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
@@ -35,6 +36,17 @@ fn main() {
     look_bake::harvest();
     look_bake::listing();
     look_bake::mismatch();
+    let digest = 0xabcdef0123456789;
+    let err = std::panic::catch_unwind(|| {
+        let c = Content::default();
+        c.add_seeded(digest, vec![1]);
+        c.add_seeded(digest, vec![2]);
+    })
+    .unwrap_err();
+    assert_eq!(
+        err.downcast_ref::<String>().unwrap(),
+        &refusals::sample(499, "", digest, 0)
+    );
     std::panic::take_hook();
     parts::harvest();
     let source = Content::default();
@@ -53,6 +65,15 @@ fn main() {
         source.add(data::encode(&vec![value; 1024]));
     }
     source.each(|digest, bytes| println!("hash {digest} {}", hex(bytes)));
+    for code in [121, 490, 491, 492, 493, 494, 495, 496, 497, 498, 499] {
+        let name = "🚀_a";
+        let txt = refusals::sample(code, name, digest, 0x76543210);
+        println!(
+            "refusal {code} {} {digest} 1985229328 {}",
+            hex(name.as_bytes()),
+            hex(txt.as_bytes())
+        );
+    }
 }
 
 use exact_game_core::authoring::{Description, Form, Member, Node, Role, Tool};
@@ -261,7 +282,11 @@ fn commands() {
         } else {
             1
         };
-        println!("extent {node} {} {code} {}", d.numeric_kind(node).unwrap_or(0), hex(e.as_bytes()));
+        println!(
+            "extent {node} {} {code} {}",
+            d.numeric_kind(node).unwrap_or(0),
+            hex(e.as_bytes())
+        );
     }
     let mut numeric = Vec::new();
     for count in 0..=2 {
@@ -273,9 +298,8 @@ fn commands() {
     }
     println!("numeric_record {}", numeric.join(" "));
     for ticks in [vec![], vec![5], vec![0, 5, 5, 6, u64::MAX]] {
-        let answers = [0, 4, 5, 6, u64::MAX].map(|tick| {
-            ticks.partition_point(|&due| due <= tick).to_string()
-        });
+        let answers = [0, 4, 5, 6, u64::MAX]
+            .map(|tick| ticks.partition_point(|&due| due <= tick).to_string());
         println!("due {} {}", words(&ticks), answers.join(" "));
     }
 }

@@ -11,6 +11,8 @@ all outstanding candidates even when their source text still matches.
 |---|---|---|
 | retained | web_design_retained | Design writes the region function into caller storage |
 | EditScripts, Store, Compare, Default, route | WebEditScripts, web_design_route, WebDesignLog | Installed shape owns five parts and optional tab policy per file. Comparison holds a baseline identity, last verdict per file and cumulative byte count |
+| Shape, take_shape, pair_color, sheet_change | WebDesignStyles.add, assess, fork, document | Native K owns the environment, mode CSS, sheets, paired names and shadow alternatives. The census supplies initial rows. |
+| Range, shape, transition, selection and import failures | web_design_error | Native K renders 31 forms into one caller loan. |
 | Design, read, read_fragment, read_session | WebDesign, web_design_read | Session pins launch and current source, imports and selected design. Fragment and selection are session options |
 | launch_copy, accepted_copy, replacement | web_design_copy, web_design_replacement | Fresh session owns new revision and pins the selected immutable inputs and cache |
 | publish | web_design_publish | Publication supplies build results. Design promotes the successful launch and isolates accepted paint |
@@ -18,7 +20,7 @@ all outstanding candidates even when their source text still matches.
 | TokenEdit, table, design, design(), requires_reopen | WebTokenEdit.table, .design, .reopen | Checked candidate pins design, shape, assets, paint and base until consumed |
 | accept_token_edit | web_design_accept_token_edit | Session invalidates siblings and promotes only an in-place edit |
 | selected_design, source, app | WebDesign.design_path, .current, .source, .app | Read-only session views |
-| source_at, source_overlays, check_imports | web_design_source_at, web_design_overlays, web_design_check_imports | Session owns ordered import preimages. Entry comes first |
+| source_at, source_overlays, check_imports | WebDesignImports, web_design_source_at, web_design_overlays, web_design_check_imports | Session owns ordered import preimages. Entry comes first |
 | prepare_source, prepare_source_edit, prepare_checked_source_edit | web_design_prepare_source | Preparation checks selected path, compiled preimages and compatibility before transferring the candidate |
 | SourceEdit, table | WebSourceEdit.table | Candidate pins source, imports, assets, shape and paint at base |
 | accept_source, reset | web_design_accept_source, web_design_reset | Session advances revision and promotes a checked source or restores launch pins |
@@ -28,7 +30,7 @@ all outstanding candidates even when their source text still matches.
 K owns route folding, five-part and viewport equality, per-file verdicts,
 script work counters, dial range parsing and insertion, the retained region
 bytes and the edit table envelope. K also chooses the first shape refusal,
-in-place edit, sheet update or reopen. Source projection uses path handles
+in-place edit, sheet update or reopen. The portable projection uses path handles
 interned in the caller's filesystem namespace. The import map lends rows
 in path order. The first overlay is the entry. K compares pinned bytes,
 chooses the slot to replace and returns a new projection.
@@ -50,11 +52,28 @@ route, keeps the generated session alive and forks on the first write
 to a shared baseline. A copied verdict table inherits its prior charge
 once. The portable variant borrows pinned buffers from its caller.
 
-Rust still holds Arc references, input files, payload tables, canonical
-path identities, the dependency call
-sequence, timing, and public error formatting. It also serializes sibling
-payloads and decodes the table into serde_json::Value. K does not own a
-whole publication. See [notes for the lead](NOTES.md) and the
+The native variant also uses WebDesignImports and WebDesignStyles. Both
+import the numeric row from [design_rows.lsrk](design_rows.lsrk). The
+import owner compares Unix components over raw bytes and binary searches
+its retained row arena. It moves the suffix and updates every displaced
+offset on edits. Bulk collection replaces the spelling of an equivalent
+path. A checked replacement preserves it. The caller pins one packed byte
+buffer because [owner slices cannot escape](repro/source_borrow.lsrk).
+The public read_session still consumes the original map at entry.
+
+WebDesignStyles owns both bytes and rows. The native bridge supplies
+census entries once. The owner keeps field tags separate and compares
+UTF-8 keys as bytes. A comparison uses a transient loan from the second
+owner. A paired edit creates an independent candidate, adds the paired
+name and emits the scheme rule. The caller drops refused candidates.
+No shape map or verdict cache is retained by Rust on this path.
+
+The Rust side still keeps Arc revisions, host paths and borrowed text,
+asset and paint handles. It runs std::fs calls, timing, Contract sessions
+and publication. It converts styles, sites, Shift and dial sites to JSON
+and decodes the envelope into serde_json::Value. Dependency diagnostics
+and file errors also have host formatting. The full web suite exercises
+a smaller adapter. See [notes for the lead](NOTES.md) and the
 [experiment](research.md). Keep shipping Rust.
 
 ## Reproduce
@@ -65,12 +84,13 @@ CARGO_TARGET_DIR and LASER_CACHE_DIR. Run one command at a time.
 
 | Command | Checks |
 |---|---|
-| ./check.sh build | Standalone release with frozen sibling types and unchanged base 006. No Rust source needed. |
+| ./check.sh build | Standalone release with frozen sibling types and unchanged base 007. No Rust source needed. |
 | ./check.sh replay | Committed answers and private boundary checks on native O3, sanitizers and Pilot. |
 | ./check.sh joined | Use the lead’s assembler on embed, edits, publication and design. Check native and wasm32 exports and run the embed calls. |
-| ./check.sh local | Regenerate Rust answers, compare vectors, run the two seeded native sweeps, replay and run the same tests as wasm32 exports in Node. |
+| ./check.sh local | Regenerate Rust answers, compare vectors, run the seeded native comparisons and refusal checks, replay and run the same tests as wasm32 exports in Node. |
 | ./check.sh routes | Measure packed and streaming script comparisons, including separate peak RSS runs, in routes.json. |
-| ./check.sh audit | Sample ten faults per implementation file with kmutate and replay the committed vectors for each. |
+| ./check.sh maps | Run paired map and style timings and peak RSS measurements into imports.json and styles.json. |
+| ./check.sh audit | Reuse pinned mutation samples with matching source, test and vector fingerprints. Run kmutate on changed implementations. |
 | ./check.sh bench | Record alternating paired samples for both region forms in baseline.json. |
 | ./check.sh | Run local checks, linked and reference Cargo suites, bypass control and mutations. Write evidence.json and exit nonzero on any unexpected failure, including a failure shared by both Cargo configurations. |
 
@@ -78,7 +98,7 @@ The broad link replaces the design decisions and uses the edits group's
 K range writer. The supplemental link adds K source projection, direct
 script lookup, verdict storage, the full paint adapter and the Forma
 edit job. A further native variant uses a generated K owner session
-for installed scripts and verdicts. The production code and the test
+for scripts, verdicts, imports and shape data. It also renders refusals in K. The production code and the test
 fixtures stay separate. Every configuration uses a scratch copy of web.
 The supplemental run also stages a private copy of forma. The reference
 and every original Rust test file stay untouched.
@@ -86,9 +106,9 @@ and every original Rust test file stay untouched.
 
 ## Evidence boundaries
 
-There are 698 lines of production K here, excluding vendor copies.
-The adapter has 484 lines of Rust and 199 of Python. The rest of the
-oracle has 837 lines of Rust, 751 of Python, 299 of K test fixtures,
+There are 1,126 lines of production K here, excluding vendor copies.
+The adapter has 662 lines of Rust and 325 of Python. The rest of the
+oracle has 1,265 lines of Rust, 1,021 of Python, 730 of K test fixtures,
 14 of JavaScript and a seven-line shell driver. Sibling scaffolding
 includes edits' 56-line range adapter in the broad build. The extended
 build uses its full 1,067 lines of Rust and Forma's 438 adapter lines.

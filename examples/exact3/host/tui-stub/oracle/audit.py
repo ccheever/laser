@@ -45,7 +45,12 @@ def instrument(tmp, module="tui.rs"):
     ONCE.call_once(|| {{
         let dir=std::env::var_os("TUI_CALLS").unwrap();
         std::fs::write(std::path::Path::new(&dir).join("{name}"),b"returned").unwrap();
-    }});"""
+    }});
+    if std::env::var("TUI_SUBSTITUTE").as_deref()==Ok("{name}") {{
+        let dir=std::env::var_os("TUI_CALLS").unwrap();
+        std::fs::write(std::path::Path::new(&dir).join("substituted"),b"{name}").unwrap();
+        return Ok(Default::default());
+    }}"""
 
     src, count = re.subn(
         r"(^pub fn (tui_\w+)\([^}]+?)(    let st = unsafe [^\n]+\n    LaserError::from_status\(st\)\?;)",

@@ -1,0 +1,4 @@
+// The parser-only control has no plan, operation, slot or WebExpr.
+// This is the whole valid script input at the absent parser boundary.
+fn web_lower_repro_script() -> bool:
+	return web_parse_script(b"const evaluate=1;",true)

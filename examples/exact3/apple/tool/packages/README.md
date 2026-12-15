@@ -1,7 +1,7 @@
 # Apple native packages
 
 This group owns the native_views modules in apple/tool. The table names
-the target interfaces. See coverage.csv for implemented behavior. Shared
+the interfaces and owners. See coverage.csv for the verified subset. Shared
 records and job identity follow ../PLAN.md. The build owns the package
 and byte stores, including all surviving outputs. Each call borrows inputs
 and exclusively edits its own staging window. Release failed staging
@@ -13,18 +13,97 @@ before retry and publish only a successful prefix.
 | discover_swift_sources, walk_swift | at_discover_swift_sources | traversal owns seen paths and sorted source indices, host supplies filesystem observations |
 | select | at_packages_select | iOS build owns admission refusal |
 | calls::{WORKER, HEADER, HOST, VIEW_ONLY_ACK, pump} | at_packages_fragment, at_packages_pump | immutable fragments, links writer owns composition |
-| calls::Operation {key,module,name,grants}, registry | AtOperation, at_packages_registry | registration job owns ordered operations and commands |
-| calls::{input,encode,adapter}, views::emit | at_packages_input, at_packages_encode, at_packages_adapter, at_packages_views | provider owns schema, byte layouts and generated bindings |
-| local::Packages including legacy, legacy_root, purposes, routes, callbacks, views, calls | AtPackages | build retains provider, receipt, graph, lock and text handles |
+| calls::Operation {key,module,name,grants}, registry | framed operation rows, at_packages_registry | registration job owns ordered operations and commands |
+| calls::{input,encode,adapter}, views::emit | at_packages_conversion, at_packages_adapter, at_packages_views | provider owns schema, byte layouts and generated bindings |
+| local::Packages including legacy, legacy_root, purposes, routes, callbacks, views, calls | AtPackages (lead layout, Rust storage) | build retains provider, receipt, graph, lock and text handles |
 | local::{has_calls,has_views} | at_packages_has_local | plan owns package strings |
 | local::{macos,resolve} | at_macos, at_packages_resolve | resolution owns selected package rows and first error |
-| local::Build {out,cache,resources,sdk,sdk_name,triple,clipboard} | AtPackageBuild | build lends inputs through compile completion |
+| local::Build {out,cache,resources,sdk,sdk_name,triple,clipboard} | AtPackageBuild (lead layout, Rust storage) | build lends inputs through compile completion |
 | Packages::{selected,local_views,can_reuse_host} | at_packages_selected, at_packages_local_views, at_packages_can_reuse | package owns lists and flags |
 | Packages::{attach,attach_development} | at_packages_attach | build owns source list, Swift jobs and link arguments |
 | Packages::{url_schemes,route_source} | at_packages_url_schemes, at_packages_route_source | package owns ordered routes and callbacks, writer owns registration and host windows |
-| sdk::{entries,Graph}, Graph::{select,frameworks,link,build} | at_packages_entries, AtGraph, at_packages_sdk_select, at_packages_frameworks, at_packages_link, at_packages_sdk_build | SDK job owns sorted maps, staging and command arguments |
-| frameworks::embed, sign_frameworks (re-exported) | at_packages_embed, at_sign_frameworks | staging owns inspected images, signing job owns next command |
-| reuse::{cache_flags,sdk_directory,clock_object,host_object} | at_packages_cache_flags, at_packages_sdk_directory, at_packages_clock_object, at_host_object | compile job owns arguments, interface copies and object paths |
+| sdk::{entries,Graph}, Graph::{select,frameworks,link,build} | at_packages_entries, ordered path stores, at_packages_sdk_select, at_packages_link, at_packages_sdk_build | SDK job owns sorted maps, staging and command arguments |
+| frameworks::embed, sign_frameworks (re-exported) | at_packages_version, at_packages_image, at_packages_embed, at_packages_nested, at_packages_framework_name, at_sign_frameworks | K owns image rules, first unsatisfied dependency and argv. Rust reads and stages files |
+| reuse::{cache_flags,sdk_directory,clock_object,host_object} | at_packages_cache_flags, at_packages_driver, at_packages_artifact, at_packages_tool_args, at_packages_sdk_directory, at_packages_clock_object, at_packages_interfaces, at_host_object | compile job owns arguments, interface copies and object paths |
 
-Run ./check.sh with the lane environment and RUST_TREE set to the
-pinned Rust tree. Run ./check.sh bench for the paired baseline.
+## Production boundary
+
+The call and view writers borrow validated module-schema rows. K
+computes the Pascal names, Swift type spellings, record layouts, stream
+branches, commands and dispatch. The row reader accepts a projection
+of the schema owner's format. The host lends the fields used by this
+group. It must validate declarations first. The schema tool still
+owns generation of the shared ExactModules declarations. No test
+passes a generated Swift answer into a K call.
+
+The production adapter preserves the framed operations as opaque bytes
+from the provider to the registry. Only the probe creates Rust Operation
+rows. The first path in at_host_object is an OS byte field. The API
+and object display paths, compiler arguments and source paths following
+it are UTF-8. See oracle/paths.rs for non-UTF-8 and trailing separators.
+
+The host supplies ordered, admitted scheme names and URL templates.
+K merges them with the callback set, suppresses duplicates, quotes the
+templates and writes the registration and host sources. The route
+writer rejects control bytes outside that domain. K emits all five
+constant fragments. Only those constants are frozen by the adapter.
+
+The ABI uses borrowed bytes and scalar fields. Repeated text and paths
+use a little-endian u32 byte count followed by the payload. The
+directory job keeps OS paths as bytes. The host sends the request
+identity back with each filesystem result. K checks it, replays prior
+observations without performing effects, then stops at the next request
+or the first error. Abandoning the private log releases the job.
+
+For registration, bit 0 chooses a separate library and bit 1 enables
+the legacy view fallback. Modes 4 and 5 emit host imports without and
+with call forwarding. The build still retains the package list, plan
+checks, schema loading, grants, receipt, framework inspection, filesystem
+effects and subprocess scheduling in Rust. The SDK job owns insertion
+order by folded stem, dependency text and linker flags. The host stages
+the directory and invokes SwiftPM. The framework writer borrows
+tool output. It parses the target, writes the install name and linker
+search path, and drops platform libraries from the dependency list.
+The stage check returns the first missing dependency in input order.
+The cache probes choose compiler
+features. K requests the three interface copies and owns the read, compare, write
+and close sequence. The host lends a single file slot and invokes
+the toolchain. Failures close the current file before publication.
+The interface job preserves any previously written file on error.
+See NOTES.md before connecting the shared records.
+
+## Reproduction
+
+Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
+RUST_TREE, EXACT3_PIN, K_PIN and the pinned Rust toolchain as in
+the lane environment. Run from this group on macOS with Xcode and
+an offline Cargo cache. Leave SDKROOT unset for Cargo and Swift.
+
+* `./check.sh` builds the production archive in order, regenerates the
+  vectors in a private copy of Exact3, compares them byte for byte,
+  runs three native arms and Wasm, rejects the hand-seeded faults,
+  and runs the linked tests. See evidence.json for commands and counts.
+* `./check.sh replay` runs only native replay. `./check.sh verify`
+  includes Wasm and hand-seeded faults without Cargo.
+* `./oracle/sweep.sh reuse sdk` samples four mutations per named
+  implementation file with seed 1024. Use the basenames in order,
+  excluding vendor. Set LIMIT to change the sample size.
+* `./check.sh bench` measures the eight pump flag combinations and
+  replaces baseline.json. See research.md for interpretation.
+* `./check.sh extended ratchet` runs the Swift budget assertion against
+  the Rust probe binary and again against the linked library. It returns
+  failure if either fails. The assertion is unchanged.
+* `./check.sh extended device` and `./check.sh extended tool` use
+  the already installed overlay. The tool run omits the unrelated
+  test that targets PID 1. Both preserve the exit code in separate
+  evidence files. If the scratch device catalogue is missing,
+  `./oracle/device.sh` builds the 50 offline archive recipes before
+  rerunning the device check. `./check.sh extended device-direct`
+  runs the same test binary in the catalogue publisher's environment.
+  `./check.sh extended appkit` selects the ignored dependent cases for
+  these fixtures. The product checks can take substantially longer than
+  the scoped replay.
+
+The 604 adapter lines and 1,639 other lines of check scripts, Rust
+probes and private tests are scaffolding. These counts exclude the
+vector data, generated bindings and measured results.

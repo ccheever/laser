@@ -1,0 +1,20 @@
+pub fn test_ses_slots() -> bool:
+	var domain: Arena[SesSlotText]=arena_new(0)
+	if ses_slot_excludes(edit domain:,text: b"",id: b"a",slot: 0): return false
+	if ses_slot_value(edit domain:,slot: 0,start: 0,size: 1,capacity: 1): return false
+	if ses_slot_begin(edit domain:,slot: 0,late: true,persist: false,declared: true,enumeration: true,written: false,literal: true): return false
+	if ses_slot_begin(edit domain:,slot: 0,late: false,persist: true,declared: true,enumeration: true,written: false,literal: true): return false
+	if ses_slot_begin(edit domain:,slot: 0,late: false,persist: false,declared: false,enumeration: true,written: false,literal: true): return false
+	if ses_slot_begin(edit domain:,slot: 0,late: false,persist: false,declared: true,enumeration: false,written: true,literal: true): return false
+	if ses_slot_begin(edit domain:,slot: 0,late: false,persist: false,declared: true,enumeration: false,written: false,literal: false): return false
+	if not ses_slot_begin(edit domain:,slot: 0,late: false,persist: false,declared: true,enumeration: true,written: true,literal: false): return false
+	if not ses_slot_excludes(edit domain:,text: b"",id: b"",slot: 0): return false
+	if not ses_slot_value(edit domain:,slot: 0,start: 0,size: 1,capacity: 3): return false
+	if not ses_slot_value(edit domain:,slot: 0,start: 1,size: 2,capacity: 3): return false
+	if ses_slot_value(edit domain:,slot: 0,start: 1,size: 3,capacity: 3): return false
+	if ses_slot_begin(edit domain:,slot: 0,late: false,persist: false,declared: true,enumeration: false,written: false,literal: true): return false
+	if not ses_slot_begin(edit domain:,slot: 2,late: false,persist: false,declared: true,enumeration: false,written: false,literal: true): return false
+	if ses_slot_value(edit domain:,slot: 0,start: 1,size: 1,capacity: 3): return false
+	if ses_slot_excludes(edit domain:,text: b"abc",id: b"bc",slot: 0): return false
+	if not ses_slot_excludes(edit domain:,text: b"abc",id: b"b",slot: 0): return false
+	return not ses_slot_excludes(edit domain:,text: b"a",id: b"z",slot: 0) and ses_slot_excludes(edit domain:,text: b"abc",id: b"bc",slot: 2)

@@ -1,10 +1,17 @@
-# Pages on compiler update 4
+# Pages on compiler Update 6
 
-The full check exits 1 on two failures outside the assigned paths.
-The independent review of 48057eb81 confirmed rung 2 with gaps. This
-run addresses G1–G6. It has no new independent verdict. I used the
-debdcaeed core archive after merging port/exact3 at 49a000de2, with
-Laser 9d7587d8, Exact3 fa6a2bcc and rustc 1.100.1 on macOS arm64.
+All assigned tests passed. The full check exits 1 because of the
+development registration check and the release column audit. The
+original Rust release audit fails at the same assertion. No coverage
+row was raised.
+
+The run used Laser 335a4d45, Exact3 fa6a2bcc and rustc 1.100.1 on
+macOS arm64. I merged port/exact3 at 549c1a092f. I ran the unchanged
+check on the new compiler before editing and committed that receipt
+at be1d5232c9. The new full run used a clean core archive at 0d690aa021.
+I ran the receipt writer again on those logs to validate the final
+ledger and include client hashes and a summary of the scalar trace.
+The test counts and outcomes agree with the archive run.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
@@ -18,65 +25,94 @@ The stream is complete at 59 lines. The map and index are partial at
 1,033 lines. Ten test files accounting for 2,009 lines were replayed.
 The parent and sibling ledgers have no duplicate Pages paths.
 
-## Independent audit
+## What moved into K
 
-See AUDIT-RESPONSE.md in examples/exact3/game/core/pages. The supplied
-13-edit batch now runs against a map with an old key just beyond the
-live rows. The inclusive-bound mutation fails in K and against Rust.
-Both process all edits but the mutant returns 251800906 for key 8
-where Rust returns 604510146. The original K agreed with Rust.
+* In paged.rs K stores the actual u32, i32 and f32 fields in two
+  GcPagesCell columns per leaf. K exchanges cells, copies detached
+  columns, selects the backing address and holds pending retain
+  rejections in a separate block tree. Rust supplies backing memory
+  and borrows. Open game values still need a separate typed array.
+* In paged_index.rs the same K record stores ticket keys and vacancy
+  links. One K call updates the free head and the selected cell.
+  K handles u32 and i32 ordering in search and set differences.
+  Arbitrary game keys still need their own storage and Ord.
+* The completed stream also uses K for the numeric reader and hint
+  comparisons. The game supplies other comparison bodies and iterators.
 
-The numeric and typed streams now share a K live-row guard. I removed
-both redundant address resets. Tests cover a cross-leaf alias under
-a short loan, a short path, stale handles and exhaustion. K also now
-selects typed key bindings and computes changed slots. The linked
-tests require successful returns at those sites.
-
-The clean archive ran with the two lane variables unset and an older
-compiler-pin file. The receipt selected the explicit K_PIN and checked
-the compiler binary hash before and after the run. No Pages base copy
-is listed in STALE-BASE.tsv.
+AUDIT-RESPONSE.md covers the earlier review and its fixes. This
+revision has no independent verdict.
 
 ## Checks
 
-Run ./check.sh from examples/exact3/game/core/pages with the variables
-in README.md. See evidence.json for commands, hashes and counts.
+Run ./check.sh in examples/exact3/game/core/pages with the variables
+from README.md. The group receipt is evidence.json.
 
-* Native64 and Wasm32 release builds passed Lean verification with
-  669 approved and 819 residual sites each. The combined 189-source
-  core build passed with 6,550 approved and 5,314 residual sites per
-  target. Both builds also ran with RUST_TREE unset. The Store fixture
-  had 73 approved and 28 residual sites. The two native archives had
-  110 and 10 disjoint global definitions.
-* All 54 public stock tests, 56 assigned development tests and 24
-  enabled release tests passed. The paging filter also selects one
-  unassigned map ergonomics test. It recorded 56 distinct K returns.
-  The release client matched stock answers. The gate detected 29
-  individual stock substitutions and the complete replacement.
-* Native optimized, ASan/UBSan and Pilot agreed on 68 Pages tests
-  and 10 Store tests. The traces covered eight map histories, 672
-  directory edits and 685 ordered comparisons. Native matched 34,815
-  numeric operations and 36,876 typed edits. Wasm matched 672 directory
-  and 18,438 typed edits.
-* The new stock comparison matched 3,072 batches, 39,936 hinted edits
+* Native64 and Wasm32 each approved 683 sites and retained 818 checks.
+  The imported record graph approved all six sites in both builds.
+  The Store projection approved 73 and retained 28. The two native
+  archives have 119 and 10 disjoint definitions. Both standalone
+  and 210-source core builds passed without RUST_TREE. The combined
+  build approved 6,908 sites and retained 5,639 per target. The
+  parent link initially failed with SDK 27 reporting “unknown
+  architecture” for arm64e.x1. I used the installed macOS 26.5 SDK.
+* All 54 stock tests, 56 assigned development cases and 24 enabled
+  release cases passed. The paging filter includes one extra ergonomic test.
+  It recorded 63 distinct successful K returns. Two release clients
+  matched on 31 operations. The gate refused all 31 individual stock
+  substitutions, the whole stock trace and 117 individual omissions.
+* Native optimized, ASan/UBSan and Pilot matched on 74 Pages and ten
+  Store tests. The traces covered eight map histories, 672 directory
+  edits and 685 ordered comparisons. Native matched 34,815 numeric
+  operations and 36,876 typed edits. Wasm matched 672 directory edits,
+  18,438 typed edits and 146 cell edits and refusals. The signed-key
+  client checked 130 rows, retained forks, digests, encodings and f32
+  bits including both zeros, infinities, NaN and subnormals.
+* The stock comparison matched 3,072 batches with 39,936 hinted edits
   and 396,288 probes. All 7,200,000 decoder inputs matched across six
   layouts, including 5,180,630 refusals with public error text.
-* The native sweeps refused 600 of 614 production mutations across
-  16 files and 40 of 40 Store mutations. This includes traps and loops.
-  oracle/samples.py matched each of the 14 survivors to a single
-  explanation. Focused checks required named test failures for 60
-  Pages mutations and two Store mutations.
-* npm run check passed all seven budget categories, 22 budget tests,
-  issue format and 1,889 references in 299 LLP documents.
+* The new cells and keycells samples refused 40 of 40 each at
+  335a4d45. The other 16 files retain the 9d7587d8 sample. The
+  combined result is 680 of 694 refused with 14 documented equivalents.
+  Store retained 40 of 40 refused. Focused checks refused 68 Pages
+  and two Store changes. The revised Wasm caller catches an initially
+  surviving change that allowed arbitrary stream commands.
+* npm run check passed in 42.87 seconds on retry. All seven budget
+  categories, 22 budget tests, issue format and 2,233 references in
+  328 LLP documents passed. The first run reported
+  `LLP references and metadata: spawnSync python3 ETIMEDOUT`
+  and exceeded the 60-second budget. The separate ref-check passed.
+* The core ledger check passed for 166 files. The separate seams
+  check failed outside Pages. Its SEAMS.tsv still lists a completed
+  Archives path. The lead request is in NOTES.md.
+
+```
+AssertionError: ('sim::QueuedArgs / Args', {'game/core/src/save/autosave.rs'})
+```
 
 ## Measurements
 
-The 65,536-key index workload had first-pass median times of 3.66 ms
-in Rust and 17.62 ms in K. Median peak RSS was 3,872 and 4,688 KiB.
-The 64,000-key map retained 200 snapshots per trial. The linked median
-was 15,394 bytes allocated per edit and 1,419 ns, against 663 ns on
-stock. See bench.csv and the update4 rows of retained.csv. The shared
-host adds timing noise. Keep the shipping Rust path.
+The median of seven 65,536-key first passes was 5.75 ms in Rust
+and 16.77 ms in K. Median peak RSS was 3,888 and 4,704 KiB.
+See bench.csv and oracle/before_cells.csv for the raw pairs.
+
+The retained client kept 200 snapshots per trial. These medians
+use three trials at 64,000 entries. Both versions ran on 335a4d45.
+Stock uses unmodified Rust and linked uses the Pages adapter.
+
+| Kind | Client | Column change | ns per edit | Bytes allocated per edit |
+|---|---|---|---:|---:|
+| map | stock | before | 673 | 6,671 |
+| map | linked | before | 1,436 | 15,394 |
+| map | stock | after | 694 | 6,671 |
+| map | linked | after | 2,175 | 26,794 |
+| set | stock | before | 255 | 1,941 |
+| set | linked | before | 565 | 1,344 |
+| set | stock | after | 264 | 1,941 |
+| set | linked | after | 662 | 2,432 |
+
+The new columns increased the bytes allocated per edit. Each cell reserves space for all three numeric fields.
+The shared host adds timing noise. See retained.csv for all four
+sizes. Keep the existing shipping path.
 
 ## Integration
 
@@ -109,13 +145,12 @@ assertion `left == right` failed
 
 ## Remaining scope
 
-K owns the directory, ticket decisions, typed row paths, numeric
-codec, edit decisions and stream state machines. Rust still supplies
-generic typed backing, references, user Ord and Data effects,
-callbacks, unwinding and unsupported diagnostics. Update 4 supports
-numeric record slices. The generic Entry declaration still fails
-on line 1 with "expected fn or pub fn". The enclosing methods cover
-40 of 555 map lines and up to 114 of 478 index lines. Both files
-stay partial. The raw pool has u32 word and root serial limits.
-Serial reuse could revive a stale handle. See the lane BLOCKERS.md
-and repro/entry.lsrk. The Linux link was not rerun on this Mac.
+The missing K capability is borrowing a field of a caller-defined
+Copy type. The enclosing definitions cover up to 40 of 555 map
+lines and 114 of 478 index lines, including some ported work.
+See BLOCKERS.md in the lane and repro/entry.lsrk and repro/borrow.lsrk.
+Rust still maintains Rc backing chunks, lends references, runs user
+Ord, Data, hooks and capturing closures, unwinds and formats unsupported
+diagnostics. K limits raw pool length and root serials to u32.
+Reusing a serial could revive a stale handle. Linux was not rerun
+on this Mac. Keep both source rows partial and the group at rung 2.

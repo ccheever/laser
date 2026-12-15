@@ -1,9 +1,11 @@
 """Build the scratch overlay. Keep Cargo inputs outside these four modules intact."""
 from pathlib import Path
-import re, os
+import re, os, sys
 
 here=Path(__file__).resolve().parent
 src=here.parent.parent
+sys.path.insert(0,str(here.parent))
+from join import k_source  # noqa: E402
 core=Path("workspace/engine/core/src")
 
 def cut(path, delimiter):
@@ -39,12 +41,13 @@ glue=(here/"table.lsrk").read_text().replace("// DECODE",decode).replace("\t// E
 # Record-returning internal views are replaced with scalar ABI projections.
 win=(src/"lead/window_storage.lsrk").read_text()
 win=re.sub(r"\tfn (?:visible_rows|visible_cols|changes)\([^\n]*\n(?:\t\t[^\n]*\n)+","",win)
-joined="".join((src/(p+".lsrk")).read_text() for p in ["types","vendor/base/text","lead/action_bits","lead/action","lead/table_work","lead/window2d"])
+joined="".join(k_source(p) for p in ["types","vendor/base/text","lead/action_bits","lead/action","lead/table_work","lead/window2d"])
 codec=(src/"storage/wire.lsrk").read_text()+(here/"wire.lsrk").read_text()
 Path("bridge.lsrk").write_text(joined+codec+glue+win+(here/"window.lsrk").read_text())
 bits=re.search(r"CORE_ONE_NAN: u64=(\w+)",joined)[1]
 Path("core_k.rs").write_text(f'#![no_std]\npub const CORE_ONE_NAN:u64={bits};\ninclude!("bridge/bridge.rs");\n')
 
-Path("index.lsrk").write_text("".join((src/(p+".lsrk")).read_text() for p in ["types","storage/directory","storage/index","oracle/adapter/index"]))
+# The index links beside the bridge, which holds the shared K already.
+Path("index.lsrk").write_text("".join(k_source(p,private=True) for p in ["types","storage/directory","storage/index","oracle/adapter/index"]))
 with Path("core_k.rs").open("a") as bindings:
     bindings.write('pub mod index { include!("index/index.rs"); }\n')

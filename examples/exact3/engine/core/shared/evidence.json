@@ -1,0 +1,30 @@
+{
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "modules": {
+    "style.lsrk": {
+      "sha256": "281f8487b021b5fa0d4f330624882d5332f2db2df59176f727b1adedb8e967bf",
+      "tests_sha256": "7e81960b8fe6c5b23e2c79c35aba7411ac18135d8903e2fcbc58c16c5645b4e4",
+      "native": {
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "passed": 6,
+        "failed": 0
+      },
+      "lean": {
+        "native64": {
+          "approved": 22,
+          "residual": 15
+        },
+        "wasm32": {
+          "approved": 22,
+          "residual": 15
+        }
+      },
+      "wasm_tests": 6
+    }
+  }
+}

@@ -1,0 +1,52 @@
+from "types.lsrk" import AppleNotice, AppleSpan
+
+// The two offsets in AppleNotice address the batch byte arena. Spans
+// retain independent lengths, including empty targets and embedded NULs.
+pub record AppleOwnedNotice:
+	header: AppleNotice
+	target: AppleSpan
+	args: AppleSpan
+
+sum AppleNoticeKind:
+	Start
+	Cancel
+
+fn apple_notice_append(edit data: Arena[u8], bytes: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<bytes.len:
+		if not data.push(bytes[i]): return false
+	return true
+
+pub fn apple_shared_notice_start(edit rows: Arena[AppleOwnedNotice], edit data: Arena[u8], id, session, generation, holder: u64, stream, gesture: bool, target, args: Slice[u8]) -> bool:
+	facets fuel
+	let first=data.len
+	var flags: u32=0
+	if stream: flags=1
+	if gesture: flags=flags|2
+	if apple_notice_append(edit data:, bytes: target):
+		let second=data.len
+		if apple_notice_append(edit data:, bytes: args):
+			let header=AppleNotice(kind: 1, id:, session:, generation:, holder:, flags:, target: first, args: second)
+			if rows.push(AppleOwnedNotice(header:, target: AppleSpan(start: first, len: target.len), args: AppleSpan(start: second, len: args.len))): return true
+	for i in first..<data.len: data.pop()
+	return false
+
+pub fn apple_shared_notice_cancel(edit rows: Arena[AppleOwnedNotice], id: u64) -> bool:
+	let header=AppleNotice(kind: 2, id:, session: 0, generation: 0, holder: 0, flags: 0, target: 0, args: 0)
+	let empty=AppleSpan(start: 0, len: 0)
+	return rows.push(AppleOwnedNotice(header:, target: empty, args: empty))
+
+pub fn apple_shared_notice_operation(rows: Arena[AppleOwnedNotice], index: u32) -> u32:
+	requires index<rows.len
+	let header=rows.at(index).header
+	var action=AppleNoticeKind.Start
+	if header.kind==2: action=AppleNoticeKind.Cancel
+	else if header.kind!=1: return 0
+	match action:
+		AppleNoticeKind.Start: return 600
+		AppleNoticeKind.Cancel: return 601
+
+pub fn apple_shared_notice_clear(edit rows: Arena[AppleOwnedNotice], edit data: Arena[u8]) -> unit:
+	facets fuel
+	for i in 0..<rows.len: rows.pop()
+	for i in 0..<data.len: data.pop()

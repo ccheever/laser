@@ -44,6 +44,11 @@ one CARGO_TARGET_DIR. The following modes isolate individual stages.
 * `./check.sh k` uses the committed vectors without any Rust source tree.
 * `./check.sh bench` runs the nine alternating pairs in baseline.json.
 * `./check.sh stock` repeats just the public builder check after a build.
+* `./check.sh all` runs the default check and then the mixed tests
+  serially. It collects both results in evidence.json. It exits nonzero
+  on the pinned test failures described in research.md. The committed
+  evidence combines separately run stages. A default check by itself
+  only records isolated and linked title results.
 * `./check.sh mixed` runs after the default build. It copies the Rust
   tree into scratch and replaces only escape and record_region_link
   with calls through the generated ABI. mixed.json records named tests
@@ -54,7 +59,7 @@ one CARGO_TARGET_DIR. The following modes isolate individual stages.
   controls, document and page. Keep the original seed for a rerun.
 
 Scaffolding consists of 280 lines of Rust oracle code and 45 of Rust
-adapter and tracing, plus 340 Python, 20 shell, 34 JavaScript and 250 K fixture
+adapter and tracing, plus 368 Python, 20 shell, 34 JavaScript and 250 K fixture
 lines under oracle. These and the unchanged base snapshot have no
 ported-line credit.
 
@@ -95,6 +100,8 @@ indexes and lengths are u32. The sibling types file remains unchanged.
   wave. Failure restores both seen arrays. Keep the same arrays until the
   active walk has no new expressions.
 
-The isolated checks do not run a browser or the complete static builder.
-The seven assigned Rust test files remain at rung zero. See NOTES.md
-for outstanding data dependencies.
+The linked fixture runs the original Rust publisher, then compares the
+escaped titles of four pages with K. Only the mixed experiment replaces
+Rust bodies in the publisher. Neither check provides a complete K
+builder or runs a browser. The seven assigned Rust test files remain at
+rung zero. See NOTES.md for outstanding data dependencies.

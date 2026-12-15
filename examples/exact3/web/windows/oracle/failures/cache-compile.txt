@@ -1,0 +1,135 @@
+   Compiling exact-static-web v0.1.0 ($TMPDIR/linked/web)
+warning: unused import: `NodeType`
+ --> web/src/list_window.rs:4:37
+  |
+4 | use exact_kernel_style::{Dimension, NodeType, PropId, RowValue, StyleId, StyleProps, StyleValue};
+  |                                     ^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `RegionKind`
+ --> web/src/list_window.rs:5:69
+  |
+5 | use exact_plan::{BindingKind, EventKind, NodesId, NodesRow, Opcode, RegionKind, RegionsId, Value};
+  |                                                                     ^^^^^^^^^^
+
+warning: unused import: `std::collections::BTreeMap`
+ --> web/src/list_window.rs:6:5
+  |
+6 | use std::collections::BTreeMap;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `Selection`
+ --> web/src/list_window_lazy.rs:2:26
+  |
+2 | use crate::list_window::{Selection, Window};
+  |                          ^^^^^^^^^
+
+warning: unused import: `NodeType`
+ --> web/src/list_window_lazy.rs:4:26
+  |
+4 | use exact_kernel_style::{NodeType, PropId};
+  |                          ^^^^^^^^
+
+warning: unused imports: `ColorValue`, `Column`, `generated::MetricValue`, `roles`, and `self`
+  --> web/src/grouped.rs:6:5
+   |
+ 6 |     generated::MetricValue,
+   |     ^^^^^^^^^^^^^^^^^^^^^^
+ 7 |     style::{
+ 8 |         metrics::{self, Column},
+   |                   ^^^^  ^^^^^^
+ 9 |         relative::{self, Unit},
+10 |         roles,
+   |         ^^^^^
+11 |     },
+12 |     ColorValue, NodeType, PropId, StyleId,
+   |     ^^^^^^^^^^
+
+warning: unused imports: `HashMap`, `HashSet`, and `fmt::Write`
+  --> web/src/grouped.rs:18:39
+   |
+18 |     collections::{BTreeMap, BTreeSet, HashMap, HashSet},
+   |                                       ^^^^^^^  ^^^^^^^
+19 |     fmt::Write,
+   |     ^^^^^^^^^^
+
+warning: unused imports: `BindingKind` and `Opcode`
+ --> web/src/height_drag.rs:5:18
+  |
+5 | use exact_plan::{BindingKind, EventKind, NodesId, Opcode};
+  |                  ^^^^^^^^^^^                      ^^^^^^
+
+warning: unused import: `fmt::Write`
+ --> web/src/height_drag.rs:7:34
+  |
+7 | use std::{collections::BTreeMap, fmt::Write};
+  |                                  ^^^^^^^^^^
+
+error[E0599]: no method named `values` found for reference `&WindowRows` in the current scope
+   --> web/src/list_window_lazy.rs:117:61
+    |
+117 |             let window = crate::list_window::windows(&plan).values().next().unwrap();
+    |                                                             ^^^^^^ method not found in `&WindowRows`
+
+error[E0599]: no method named `first_key_value` found for reference `&WindowRows` in the current scope
+   --> web/src/list_window.rs:615:49
+    |
+615 |                 let (&site, _) = windows(&plan).first_key_value().unwrap();
+    |                                                 ^^^^^^^^^^^^^^^ method not found in `&WindowRows`
+
+error[E0599]: no method named `len` found for reference `&WindowRows` in the current scope
+   --> web/src/list_window.rs:637:35
+    |
+637 |         assert_eq!(windows(&plan).len(), 1);
+    |                                   ^^^ method not found in `&WindowRows`
+    |
+    = help: items from traits can only be used if the trait is implemented and in scope
+    = note: the following traits define an item `len`, perhaps you need to implement one of them:
+            candidate #1: `ExactSizeIterator`
+            candidate #2: `Len`
+            candidate #3: `SliceWrapper`
+            candidate #4: `itertools::combinations::PoolIndex`
+            candidate #5: `oxc_data_structures::stack::common::StackCommon`
+            candidate #6: `ring::hkdf::KeyType`
+            candidate #7: `winnow::stream::AsChar`
+help: some of the expressions' fields have a method of the same name
+    |
+637 |         assert_eq!(windows(&plan).arms.len(), 1);
+    |                                   +++++
+637 |         assert_eq!(windows(&plan).entries.len(), 1);
+    |                                   ++++++++
+637 |         assert_eq!(windows(&plan).nodes.len(), 1);
+    |                                   ++++++
+
+warning: associated items `start_only`, `uniform`, and `nonzero` are never used
+  --> web/src/reach.rs:47:19
+   |
+41 | impl EdgeMargin {
+   | --------------- associated items in this implementation
+...
+47 |     pub(crate) fn start_only(m: Option<Self>) -> Self {
+   |                   ^^^^^^^^^^
+...
+51 |     pub(crate) fn uniform(self) -> Option<Self> {
+   |                   ^^^^^^^
+...
+55 |     pub(crate) fn nonzero(self) -> bool {
+   |                   ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `estimated` is never used
+   --> web/src/list_window.rs:455:19
+    |
+361 | impl Selection {
+    | -------------- method in this implementation
+...
+455 |     pub(crate) fn estimated(self) -> bool {
+    |                   ^^^^^^^^^
+
+For more information about this error, try `rustc --explain E0599`.
+warning: `exact-static-web` (lib test) generated 7 warnings (7 duplicates)
+error: could not compile `exact-static-web` (lib test) due to 3 previous errors; 7 warnings emitted
+warning: build failed, waiting for other jobs to finish...
+warning: `exact-static-web` (lib) generated 11 warnings (run `cargo fix --lib -p exact-static-web` to apply 9 suggestions)

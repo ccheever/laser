@@ -1,12 +1,13 @@
 // Lend immutable code ranges from the owners of the selected view, reader
 // and route facts. K selects the roots and follows all reachable edges.
-fn mutation_walk(plan:&Plan, root:Option<exact_plan::Code>, mode:u32, router:u32)->bool {
+fn mutation_walk(plan:&Plan, root:Option<exact_plan::Code>, query:u32, router:u32)->bool {
     let mut rows=Vec::new();
     let mut add=|kind:u32,id:u32,code:exact_plan::Code|{
-        rows.extend([kind,id,code.offset,code.len]);
+        rows.push(k::WebMutationCode{kind,id,offset:code.offset,length:code.len});
     };
     if let Some(code)=root { add(0,0,code); }
-    if mode==1 {
+    let routed=plan.facts.route_arms.is_some();
+    if query==0 && root.is_none() && !routed {
         for b in plan.view_bindings(){add(1,0,b.expr);}
         for r in &plan.regions {add(1,0,r.subject);add(1,0,r.key);}
         for h in plan.view_handlers(){
@@ -21,10 +22,10 @@ fn mutation_walk(plan:&Plan, root:Option<exact_plan::Code>, mode:u32, router:u32
             add(1,0,plan.action(t.action).body);
         }
     }
-    if mode==2 || mode==4 {
+    if query==2 || (query==0 && root.is_none() && routed) {
         for c in crate::regions::codes(plan){add(2,0,c);}
     }
-    if mode==4 {
+    if query==2 {
         for (i,s) in plan.slots.iter().enumerate(){add(3,i.try_into().unwrap(),s.init);}
     }
     for (i,d) in plan.derives.iter().enumerate(){
@@ -33,7 +34,6 @@ fn mutation_walk(plan:&Plan, root:Option<exact_plan::Code>, mode:u32, router:u32
     for (i,r) in plan.resources.iter().enumerate(){
         for c in crate::active::resource_inputs(plan,r){add(6,i.try_into().unwrap(),c);}
     }
-    let n=rows.len()/4;
-    let value=k::web_mutation_walk(&plan.code,&rows,mode,router,&mut vec![0;n],&mut vec![0;n]).unwrap();
+    let value=k::web_mutation_walk(&plan.code,&rows,query,routed as u8,router).unwrap();
     k::checked(value).expect("validated code descriptors")==1
 }

@@ -1,0 +1,3 @@
+// A staged Rust receipt owns a temp file and a borrowed publication root.
+pub record PendingReceipt:
+	stage: fn(u32) -> u32

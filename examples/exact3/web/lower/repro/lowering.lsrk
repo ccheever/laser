@@ -1,0 +1,17 @@
+// Append to the staged weblower.lsrk. Expr::All([Bool(true)]) is a
+// legal input to parameters. Rust returns "(true)" for LoadParam(0).
+// The scalar import currently rejects the variadic argument row.
+pub fn test_web_lower_repro_all() -> bool:
+	facets fuel
+	var params: FixedArray[u64,8]=fixed_new()
+	params[0]=2
+	params[1]=1
+	params[4]=8
+	params[6]=1
+	var ids: FixedArray[u32,3]=fixed_new()
+	ids[0]=1
+	var roots: FixedArray[u32,1]=fixed_new()
+	roots[0]=2
+	var nodes: Arena[WebLowerNode]=arena_new(0)
+	if not nodes.push(web_lower_blank()): return false
+	return web_lower_import(edit nodes:, params: params.as_slice(), links: ids.as_slice(), roots: roots.as_slice())==0

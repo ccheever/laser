@@ -10,10 +10,6 @@ with open("combined.lsrk", "w") as out:
                              (core/"world", "join"), (core/"pose", "join"),
                              (core/"tree", "join")]:
         for rel in (folder/manifest).read_text().splitlines():
-            # Standalone dense twin game programs have their own entry points.
-            # Tree uses the World APIs, never these example implementations.
-            if folder == core/"world" and rel.startswith("dense/"):
-                continue
             path = folder / rel
             assert path not in seen
             seen.add(path)

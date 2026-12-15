@@ -1,0 +1,63 @@
+from "types.lsrk" import AtSpan
+from "recipe_rows.lsrk" import AtRecipeRange, at_recipe_find, at_recipe_word
+
+// BTreeSet<&str> stores a borrowed value. This row lends the bytes
+// without retaining a string pointer or copying them into a second table.
+pub record AtRecipeMember:
+	word: AtSpan
+	recipe: u32
+
+fn at_recipe_compare(data: Arena[u8], a, b: AtSpan) -> i32:
+	facets no_gc, fuel
+	for i in 0..<a.length:
+		if i==b.length: return 1
+		let x=data.at(a.start+i)
+		let y=data.at(b.start+i)
+		if x<y: return -1
+		if x>y: return 1
+	if a.length<b.length: return -1
+	return 0
+
+// The first row at or above the key is also its insertion point.
+pub fn at_recipe_lower_bound(members: Arena[AtRecipeMember], data: Arena[u8], key: AtSpan) -> u32:
+	facets no_gc, fuel
+	requires key.start+key.length<=data.len
+	// Each SDK currently has fifty recipes. Scan to the insertion
+	// point and shift the suffix in a second bounded loop.
+	for i in 0..<members.len:
+		if at_recipe_compare(data:, a: members.at(i).word, b: key)>=0: return i
+	return members.len
+
+pub fn at_recipe_set_put(edit members: Arena[AtRecipeMember], data: Arena[u8], key: AtSpan, recipe: u32) -> bool:
+	facets fuel
+	requires key.start+key.length<=data.len
+	let slot=at_recipe_lower_bound(members:, data:, key:)
+	if slot<members.len and at_recipe_compare(data:, a: members.at(slot).word, b: key)==0: return true
+	let n=members.len
+	let member=AtRecipeMember(word: key, recipe:)
+	if not members.push(member): return false
+	for distance in 0..<n-slot:
+		let i=n-distance
+		let previous=members.at(i-1)
+		members[i]=previous
+	members[slot]=member
+	return true
+
+// The owning job discards both sets if either pass fails. Complete
+// all package checks before testing any target, as load_recipes does.
+fn at_recipe_collect(recipes: Arena[AtRecipeRange], words: Arena[AtSpan], data: Arena[u8], flag: Slice[u8], missing: u32, edit members: Arena[AtRecipeMember]) -> u32:
+	facets fuel
+	for i in 0..<recipes.len:
+		let recipe=recipes.at(i)
+		let index=at_recipe_find(recipe:, words:, data:, name: flag)
+		if index==4294967295: return missing
+		let key=at_recipe_word(recipe:, words:, index:)
+		if not at_recipe_set_put(edit members:, data:, key:, recipe: i): return 3
+	return 0
+
+pub fn at_recipe_sets(recipes: Arena[AtRecipeRange], words: Arena[AtSpan], data: Arena[u8], edit packages, edit targets: Arena[AtRecipeMember]) -> u32:
+	facets fuel
+	requires packages.len==0 and targets.len==0
+	let code=at_recipe_collect(recipes:, words:, data:, flag: b"-p", missing: 1, edit members: packages)
+	if code!=0: return code
+	return at_recipe_collect(recipes:, words:, data:, flag: b"--target", missing: 2, edit members: targets)

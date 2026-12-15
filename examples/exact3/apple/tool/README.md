@@ -82,7 +82,7 @@ to the lane scratch directory when configured. The checks also need Python 3, No
 
 | Command | What it checks |
 | --- | --- |
-| ./check.sh build | Verifies record imports, joins all landed groups in manifest order, invokes each group's build and runs both lead groups' native and Wasm replays with Lean. |
+| ./check.sh build | Verifies record imports, joins all landed groups in manifest order, invokes each group's build and runs all three lead groups' native and Wasm replays with Lean. |
 | ./check.sh joined | Rebuilds the native archive and shared records, reruns the three lead replays, runs the other landed checkers and tests the joined adapters. Writes joined-merge.json under AT_WORK. |
 | ./check.sh | Runs every landed checker, records [controls](evidence.json) and [selection](selection/evidence.json) evidence, verifies run-time adapter calls and runs Apple tool and macOS library tests on the [joined archive](joined.json). |
 | ./check.sh integrate | Adds the broader controls-overlay Apple tool library run, with the PID 1 test excluded. On macOS it also runs date_picker, exact-session-ios library tests and the full default exact-macos suite. Writes integration.json and exits nonzero on a failing suite. |
@@ -98,12 +98,14 @@ individual queries listed in the selection adapter, preserving the
 surrounding original code and every Rust test body. The origin adapter
 passes the immutable envelope to K for account and collection admission,
 clock selection, link decisions and complete C and Swift registration.
-For typed calls the caller retains its plan and resolves static names by ID.
+For typed calls the caller retains its plan. K emits the exact opener,
+link, argument and style spellings. The adapter interns these bytes for
+the Rust reference lifetimes.
 
 The controls and shared harness has 238 Rust lines, 69 Rust adapter
 lines and 1,743 Python, shell and JavaScript lines including adapter
-tools. The selection harness has 3,606 Rust lines, 1,643 Rust adapter
-lines and 3,938 Python lines including adapter tools. Counts cover both
+tools. The selection harness has 3,660 Rust lines, 1,589 Rust adapter
+lines and 4,015 Python lines including adapter tools. Counts cover both
 oracle directories and exclude generated bindings, evidence and vectors.
 The vendored core-plan table adapter adds 216 upstream Rust lines.
 Generated ABI bindings and compiled products stay in scratch. See
