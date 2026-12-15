@@ -81,6 +81,9 @@ for name in ["engine/core-layout","engine/core-plan","engine/core-http","engine/
 (work/"linked").mkdir(exist_ok=True)
 shutil.copyfile(work/"abi/libcl_abi.rlib",work/"linked/libcl_abi.rlib")
 if not tracing:
+    # Path copies can have the same Cargo workspace identity. Never load
+    # the instrumented reference, even when its mtime is newer than stock.
+    os.environ["CARGO_TARGET_DIR"]=str(work/"package-target")
     (work/"stock.json").unlink(missing_ok=True)
     subprocess.run([sys.executable,"oracle/stock.py"],check=True)
 os.environ["RUSTC_WORKSPACE_WRAPPER"]=str(adapter/"rustc")

@@ -4,6 +4,7 @@ from collections import defaultdict
 import os, re, subprocess, json, struct
 
 def capture(tree, work):
+    assert Path(os.environ["CARGO_TARGET_DIR"]).resolve()!=(work/"package-target").resolve()
     module=tree/"engine/core-layout/src/inline.rs"
     rust=Path(os.environ["RUST_TREE"])/"engine/core-layout/src"
     source=(rust/'inline.rs').read_text()
