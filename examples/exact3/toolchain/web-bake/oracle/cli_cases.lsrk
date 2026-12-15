@@ -166,3 +166,9 @@ pub fn test_wb_match_group() -> bool:
 	var info: FixedArray[u32,4]=fixed_new()
 	if not wb_lex(s:, edit ts:): return false
 	return wb_methods(s:, ts:, start: 0, edit info: info.as_mut_slice())==13
+
+pub fn test_wb_dynamic_compare() -> bool:
+	if wb_relative(root: b"abc", path: b"abd/file")!=0: return false
+	if wb_relative(root: b"abc", path: b"ab")!=0: return false
+	if not wb_changed(exists: true, old: b"x", new: b"y"): return false
+	return not wb_changed(exists: true, old: b"x", new: b"x")

@@ -106,6 +106,15 @@ def vectors(name,*args):
 
 run(1,'python3',root/'../../base/refresh.py',root/'vendor/base/006')
 core=join(dict.fromkeys(sections['interp']+sections['cli']))
+# Check the exact release join, including unchanged vendor code. The
+# pinned compiler also rejects unknown calls and oversized Wasm frames.
+names=re.findall(r'^(?:pub )?(?:fn|record|owner|sum|const) (\w+)',core,re.M)
+assert len(names)==len(set(names))
+assert not re.search(r'Slice\[i64\]|\d+\.\d+f32\b',core)
+sizes=[int(bits)*int(n)//8 for bits,n in re.findall(r'FixedArray\[[ui](\d+),\s*(\d+)\]',core)]
+dynamic=[line.strip() for line in core.splitlines() if 'eq_at(' in line and 'b"' not in line]
+assert all('.len' in line for line in dynamic)
+evidence['audit']=dict(declarations=len(names),largest_fixed_array_bytes=max(sizes),dynamic_comparisons=dynamic)
 build('wb',core)
 build('guest',join(sections['guest']))
 run(1,'clang','--target=wasm32-unknown-unknown','-ffreestanding','-ffp-contract=off','-DLASER_FREESTANDING','-Oz','-ffunction-sections','-c','abi/guest.c','-o','guest.o')

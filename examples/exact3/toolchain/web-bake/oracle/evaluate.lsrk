@@ -198,3 +198,9 @@ pub fn test_wb_local_drop_and_branch() -> bool:
 	if not wb_instruction(s:, index: idx.as_slice(), edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit stack:, edit frames:, edit m:): return false
 	if not wb_instruction(s:, index: idx.as_slice(), edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit stack:, edit frames:, edit m:): return false
 	return m.sp==1 and stack.at(0)==9
+
+pub fn test_wb_dynamic_replay() -> bool:
+	if wb_replay(expected: b"ab", got: b"ac")!=18: return false
+	if wb_replay(expected: b"a", got: b"")!=18: return false
+	if wb_replay(expected: b"", got: b"")!=0: return false
+	return wb_replay(expected: b"a\x00", got: b"a\x00")==0
