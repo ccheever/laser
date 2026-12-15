@@ -11,7 +11,7 @@ combined allowances and splits. It answers the whole query batch before
 releasing the index. Rust owns the interface values needed by consumers.
 
 Shared snapshot 006 supplies UTF-8, radix and decimal operations. The
-TOML reader comes from base/toml at e1c90be60. K copies decoded values
+TOML reader comes from base/snapshot/006/toml. K copies decoded values
 into persistent nodes before reusing the reader buffers. Fold checks
 compare packed dates and times, normalized signed zero, IEEE binary64
 values and nested tables by key. NaN compares unequal. Local helpers
@@ -26,11 +26,19 @@ more than retaining a Rust map.
 
 ## Independent audit
 
+The previous event allocation scaled with the full incoming byte count.
+The typed path now passes table values directly to K. The text path retries
+on actual scratch pressure. The new capacity tests cover a 1 MiB comment
+and a 65,537-byte path, plus arithmetic at the u32 event and input bounds.
+The adapter still needs memory for node, event and output arenas. The
+input-length test alone cannot guarantee that a dense document will fit.
+
 The latest results are in [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) and
 [evidence.json](evidence.json). Each crate now verifies its vendored base
 snapshot. Named regressions, generated comparisons and observed FFI
-calls cover different failure modes. A successful adapter return alone
-did not detect a Rust-only substitute in the reviewed version.
+calls cover different failure modes. A second probe now changes
+the reply after a successful K call and checks the public result. This
+also catches an adapter that calls K and discards its reply.
 
 ## Earlier evidence before the independent audit
 

@@ -25,7 +25,10 @@ fn sc_plan(tag: u32) -> ScRequest:
 @export_abi
 pub fn sc_request(tag, previous: u32, failed: bool, index, length, seed: u64) -> u32:
 	if failed: return 99
+	// Validate the independent reference before asking the candidate builder.
+	if tag==1 and previous==0: return 32
 	let plan=sc_plan(tag)
+	if tag==1 and previous==32: return plan.first
 	if previous==0: return plan.first
 	match plan.task:
 		ScTask.Stale:

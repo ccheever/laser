@@ -1,4 +1,4 @@
-# Session assertions study
+# Session port study
 
 ## Scope and ownership
 
@@ -222,10 +222,83 @@ The join copies dependencies before assembling group bodies. Repeated
 vendor entries in sources.order become public import providers. A
 scratch regression exercises a nested import with the same basename
 and different bytes. The assembler refuses the conflict. The joined
-replay uses the checks and sources vector renderers, the archive
-trace and private cases, and the waits presentation renderer. All
-626 tests run against the same implementation. The archive test
-loans require a 1 MiB stack for the wasm test binary. The production
-library builds with the default stack. The unfiltered Rust adapter
-currently routes checks and sources. Linking the other exports gives
+replay uses the checks, sources and editing renderers, archive traces,
+private pool and churn cases, waits revisions and plan boundaries, and
+carriers wake, startup and channel cases. All 870 tests use one archive.
+The archive churn cases require a larger Pilot budget and the wasm suite
+reserves a 1 MiB stack. The production library builds with its default
+stack. The unfiltered Rust adapter routes checks, archive, sources and
+editing over one generated interface. Linking the other exports gives
 no integration credit for the corresponding Rust bodies.
+
+The waits Plan reader requires a locally visible UTF-8 validator to
+certify no_alloc. The imported form failed on both plan_utf8 and
+plan_reader_str. The first six-group assembly also had duplicate public
+grammar exports and missing private declarations. The root now compares
+each syntax file shared by checks and waits, includes the matched bodies
+once with the raw lexer and uses the complete base closure in scratch.
+See BLOCKERS.md for the two-file reproduction. Vendor files are unchanged.
+
+## Checked writer
+
+The stage controller retains progress in seven u32 words. Successful
+creation transfers cleanup of the temporary to the edit. A write error
+or the first preimage mismatch retires the temporary and claim before
+the open file closes. A staged edit closes the file first, then waits
+for commit or cancellation. A second preimage read precedes rename.
+Missing source files and unequal reads produce Moved. Missing candidates
+produce Failed. An unsuccessful removal during cleanup cannot replace
+the first error. No directory sync was added to the stock protocol.
+
+The stock oracle links exact-session and includes its private stage
+module unchanged. Both runs use a fresh HOME for the machine registry.
+Only the private directory name and current process ID are normalized.
+The reclaim fixture changes the process identity of a stored holder.
+The unmodified Rust test uses a real child process. The host still owns
+the registry, process identity, permissions and path handles. Session
+delegates claim and release to exact-session-host. The K lease module in
+that crate has private writer and launch dependencies and is outside
+this archive. No independent lease implementation was introduced here.
+
+The stock range oracle includes the original private functions verbatim
+and the actual expression that constructs the candidate. K validates
+byte boundaries, recognizes Unicode whitespace through base snapshot
+006 and emits signed, LF-terminated diff rows. The caller converts each
+row to a Rust string, preserving CR and embedded NUL. The input corpus
+includes U+2028. Python splitlines also split that character inside a
+JSON string, so the renderer now splits on LF alone. The generated run
+compares cuts, line starts, removals, candidates and diffs on one million
+inputs. An independent sample rejected all 12 staging mutations and
+all 12 range mutations. The timing report includes allocator cost for
+the Rust Vec of lines on both arms.
+
+## Component call index
+
+The unmodified private Calls implementation serves as the reference for
+the authored map. The oracle takes the generated Badge source directly
+from edit_component.rs. It checks every returned attribute loan by
+pointer and verifies each input visit count. This covers the lookup in
+the original component example. Resolving a binding through a compiled
+use, choosing its writable argument and reproving the edited plan still
+rely on Rust. Plan lookup and the AST loans remain outside the K index.
+
+## Joined Cargo control
+
+The workspace lists playwright-core 1.65.2. The original workspace
+had no installed module. The waits group identified the pinned Bun
+cache entry. The root check verifies its name and version and links
+it in the private control. The same link remains present for the
+adapted tests. No package was installed. Five web fixtures now pass
+on both paths. At 74a884c05 the joined adapter covers the 31 edit tests,
+six archive tests, four fault tests and pinned source test. The tests
+run unfiltered with the two packages. The comparison excludes a second
+summary for a filtered child of the failing named-host test. Both runs
+report 11 top-level session failures and six verifier failures with
+empty set differences.
+
+The calls mutation sample found one unused private return. See
+editing/mutation-survivors.tsv. Changing the binary search condition
+from less-than to less-than-or-equal led to a non-advancing loop. The
+optimized and sanitizer workers for that one mutant were stopped by
+PID. The tool counted it among 11 refusals. Only ten of those eleven
+finished without intervention.

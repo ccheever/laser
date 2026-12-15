@@ -25,7 +25,10 @@ See baseline.json. Keep shipping Rust.
 The scratch join uses unchanged exact-plan types, reader, opcode layout,
 decoder and source classification. The view in oracle/adapter/rows.rs
 flattens immutable plan rows and active::resource_inputs spans. The lead join includes facts/baked_arms.lsrk for guard edits.
-The adapter still obtains Plan and list limits from Rust. K walks derives, slots and resource
+The second facts join includes plan.lsrk and list_maximum.lsrk. The
+adapter projects plan fields and maxima into the facts ABI. Mode 4
+selects the first bounded nested field and emits its diagnostic.
+Settlement, a complete Plan and answer transport remain in Rust. K walks derives, slots and resource
 inputs, distinguishing initializer dependencies from direct reads.
 It selects known resources, checks refreshes and writes, tracks the first
 failure row and remaps retained positions and bytecode reads. It builds
@@ -99,3 +102,53 @@ the visited set must distinguish initializer reads from direct reads.
 The explicit upper bound follows from two modes per input, slot or derive
 span. Mutating the duplicate check now terminates with a refusal on the
 cycle test instead of growing the work queue without limit.
+
+The final 197 tests comprise 176 Rust rows and 21 private tests. All
+passed under optimized native, ASan and UBSan, Pilot and Node wasm32.
+The Lean run approved 1,695 sites on each target and retained 923
+runtime checks, including shared dependencies. Of 96 sampled mutations,
+94 were rejected. The remaining comparisons have equivalence arguments
+in mutation-survivors.tsv. The four dedicated Count mutations also failed
+their tests. Passing this sample does not establish file-wide parity.
+
+The original Rust crate reproduces two authored-data failures. The
+reference and adapted build observed the same provenance digest beginning
+e9c94f4f, where the fixture expects 2cdb808e. The other failure requires
+rolldown/parseAst. The local TypeScript alias test fails in both builds
+for missing bin/esbuild. No snapshots or tool versions were changed.
+
+A monolithic cargo test began compiling 86 integration binaries, each of the
+first three measuring 161 to 175 MiB. The older adapter run was stopped
+during that compile. The clean runner now stages four targets at a time.
+Running the original and linked trees against one Cargo target also
+exposed stale build-script link settings (E0463). The scratch manifest
+now selects a separately named adapter build script. The original Rust
+copy is checked after the linked run. Earlier failed build and command
+outputs remain in oracle/failures/retry and retry2. One retry erroneously
+placed a fixture label in the package argument. The corrected command
+appears in suite.py. The manifest and build script changes are confined
+to the scratch copy.
+
+The lead's revised join imports its owners helper. The first rebuild
+failed to locate that sibling. oracle/assemble.py now puts the lead
+oracle directory on the Python import path during assembly and restores
+the caller's path afterwards. The earlier suite continued with its
+already linked archive while the group reran the focused checks in an
+independent Cargo target. The dependency updates in contract/cli/bake
+cover scheduling and finite arguments. The Rust evaluator still owns
+session callbacks and answers. The active group does not yet expose
+the matching resource input spans.
+
+The original join certified 1,445 sites and retained 757 runtime checks
+per target. With the larger facts group the totals rose to 1,695 and
+923. The lead's revised assembly also normalizes leading tabs to pairs
+of spaces. Mixing the new assembly with the original test indentation
+was rejected at the first test body. The replay harness now follows the
+lead's indentation before appending the tests. Native, Pilot and wasm
+all passed the same 197 cases afterwards.
+
+The diagnostic probe links Cargo's exact-plan library and compares the
+original private without_carrier body with the adapter's K call. A
+matrix of six limits, six types, four paths and three reasons gives
+432 native comparisons. The original record field order matters for
+the first refusal. This probe is supplemental to the 197 portable tests.

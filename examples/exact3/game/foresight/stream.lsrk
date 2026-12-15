@@ -1,0 +1,122 @@
+// Slice lengths are u32. Keep total lengths in u64 and lend the header,
+// checksum windows and stored blocks separately. Only K interprets bytes.
+@export_abi
+pub fn fs_png_plan(w,h: u32,rgba,save: u64,prefix: Slice[u8],encode: bool) -> FsResult:
+	let pixels=as_u64(w)*as_u64(h)
+	if encode:
+		if pixels>0x3fffffffffffffff: return fs_result(code: 11,size: 0)
+		if pixels*4!=rgba: return fs_result(code: 10,size: pixels*4)
+	else:
+		if prefix.len<8 or not prefix.eq_at(0,b"\x89PNG\x0d\x0a\x1a\x0a"): return fs_result(code: 1,size: 0)
+	if save>4194270: return fs_result(code: 7,size: save+34)
+	if not encode: return fs_result(code: 0,size: 8)
+	return fs_result(code: 0,size: rgba+as_u64(h))
+
+// Feed CRC windows in order, complementing the state only at the boundary.
+@export_abi
+pub fn fs_crc_more(crc: u32,bytes: Slice[u8]) -> u32:
+	var c=crc
+	for i in 0..<bytes.len:
+		c=c^as_u32(bytes[i])
+		for j in 0..<8: c=(c>>1)^(0xedb88320&(0-%(c&1)))
+	return c
+
+// Before CRC, request length + type + payload + checksum. After CRC,
+// action 0 retains, 1 drops, 2 inserts before IEND and 3 decodes exAc.
+@export_abi
+pub fn fs_chunk(head,tail: Slice[u8],left: u64,crc: u32,inject,inserted: bool) -> FsResult:
+	if head.len<8 or left<12: return fs_result(code: 2,size: 0)
+	let n=fs_be(src: head,p: 0,n: 4)
+	if n>left-12: return fs_result(code: 2,size: 0)
+	if tail.len==0: return fs_result(code: 9,size: n+12)
+	if tail.len!=4: return fs_result(code: 2,size: 0)
+	let kind=as_u32(fs_be(src: head,p: 4,n: 4))
+	if fs_be(src: tail,p: 0,n: 4)!=as_u64(~crc): return fs_result(code: 3,size: as_u64(kind))
+	var action: u32=0
+	if kind==FS_CHUNK:
+		action=1
+		if not inject:
+			if n>4194304: return fs_result(code: 7,size: n)
+			action=3
+	if kind==0x49454e44:
+		if not inject: return fs_result(code: 4,size: 0)
+		if not inserted: action=2
+	return FsResult(code: 0,at: action,size: n,logic: 0,content: 0,tick: 0)
+
+@export_abi
+pub fn fs_end(inject,inserted: bool) -> FsResult:
+	if not inject: return fs_result(code: 4,size: 0)
+	if not inserted: return fs_result(code: 2,size: 0)
+	return fs_result(code: 0,size: 0)
+
+@export_abi
+pub fn fs_payload(data: Slice[u8],check: bool,logic,content: u64) -> FsResult:
+	return fs_parse(data:,pos: 0,check:,logic:,content:)
+
+// Emit an exAc chunk alone for injection, or the PNG prefix through the
+// zlib header for encoding. The caller has validated the total RGBA length.
+@export_abi
+pub fn fs_prefix(w,h: u32,save: Slice[u8],logic,content,tick: u64,encode: bool,edit dst: MutSlice[u8]) -> FsResult:
+	if fs_oversize(count: save.len,header: 34): return fs_result(code: 7,size: as_u64(save.len)+34)
+	var size=as_u64(save.len)+46
+	if encode: size+=43
+	if size>as_u64(dst.len): return fs_result(code: 9,size:)
+	if not encode:
+		let end=fs_envelope(edit dst:,start: 0,logic:,content:,tick:,save:)
+		return fs_result(code: 0,size: as_u64(end))
+	var p=fs_copy(edit dst:,p: 0,src: FS_SIG)
+	p=fs_copy(edit dst:,p: 12,src: b"IHDR")
+	p=fs_put(edit dst:,p:,n: 4,v: as_u64(w))
+	p=fs_put(edit dst:,p:,n: 4,v: as_u64(h))
+	p=fs_copy(edit dst:,p:,src: b"\x08\x06\x00\x00\x00")
+	p=fs_finish(edit dst:,start: 8,end: p)
+	p=fs_envelope(edit dst:,start: p,logic:,content:,tick:,save:)
+	let raw=as_u64(h)*(as_u64(w)*4+1)
+	let compressed=raw+((raw+65534)/65535)*5+6
+	p=fs_put(edit dst:,p:,n: 4,v: compressed)
+	p=fs_copy(edit dst:,p:,src: b"IDAT\x78\x01")
+	let c=fs_crc_more(crc: 0xffffffff,bytes: b"IDAT\x78\x01")
+	return FsResult(code: 0,at: c,size: as_u64(p),logic: 0,content: 0,tick: 0)
+
+// One call per stored block. Raw positions include one filter byte per row.
+// Progress, both checksums and the exact source consumption belong to K.
+@export_abi
+pub fn fs_block(w: u32,pos,left: u64,rgba: Slice[u8],adler,crc: u32,edit dst: MutSlice[u8]) -> FsBlock:
+	let bad=FsBlock(read: 0,written: 0,adler:,crc:)
+	if left==0: return bad
+	var n: u32=65535
+	if left<=65535: n=as_u32(left)
+	if dst.len<n+5: return bad
+	let stride=as_u64(w)*4+1
+	var col=pos%stride
+	var pixel: u32=0
+	var a=adler&65535
+	var b=adler>>16
+	dst[0]=0
+	if as_u64(n)==left: dst[0]=1
+	dst[1]=as_u8(n)
+	dst[2]=as_u8(n>>8)
+	dst[3]=as_u8(~n)
+	dst[4]=as_u8((~n)>>8)
+	for i in 0..<n:
+		var x: u8=0
+		if col!=0:
+			if pixel>=rgba.len: return bad
+			x=rgba[pixel]
+			pixel+=1
+		dst[5+i]=x
+		a=(a+as_u32(x))%65521
+		b=(b+a)%65521
+		col+=1
+		if col==stride: col=0
+	let c=fs_crc_more(crc:,bytes: dst.take(n+5))
+	return FsBlock(read: pixel,written: n+5,adler: (b<<16)|a,crc: c)
+
+@export_abi
+pub fn fs_trailer(adler,crc: u32,edit dst: MutSlice[u8]) -> u32:
+	if dst.len<20: return 0
+	let n=fs_put(edit dst:,p: 0,n: 4,v: as_u64(adler))
+	let c=fs_crc_more(crc:,bytes: dst.take(n))
+	let p=fs_put(edit dst:,p: n,n: 4,v: as_u64(~c))
+	let end=fs_copy(edit dst:,p: p+4,src: b"IEND")
+	return fs_finish(edit dst:,start: p,end:)

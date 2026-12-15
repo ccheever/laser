@@ -1,0 +1,29 @@
+// The high word names a result and the low word counts committed bytes.
+// 0xffffffff means the candidate needs more space. Discard and retry.
+fn ct_ag_put(edit dst: Slice[u8], pos: u32, s: Slice[u8]) -> u32:
+	if pos>dst.len or s.len>dst.len-pos: return 0xffffffff
+	for i in 0..<s.len:
+		dst[pos+i]=s[i]
+	return pos+s.len
+
+fn ct_ag_result(code, n: u32) -> u64:
+	if n==0xffffffff: return 0xffffffffffffffff
+	return (as_u64(code)<<32)|as_u64(n)
+
+// Only the diagnostic template is interpreted. Inserted bytes are opaque.
+fn ct_ag_msg(code: u32, fmt, a, b, c, d: Slice[u8], edit dst: Slice[u8]) -> u64:
+	var pos: u32=0
+	var start: u32=0
+	for i in 0..<fmt.len:
+		if fmt[i]!=36: continue
+		pos=ct_ag_put(edit dst:, pos:, s: fmt.tail(start).take(i-start))
+		let k=fmt[i+1]
+		if k==97: pos=ct_ag_put(edit dst:, pos:, s: a)
+		if k==98: pos=ct_ag_put(edit dst:, pos:, s: b)
+		if k==99: pos=ct_ag_put(edit dst:, pos:, s: c)
+		if k==100: pos=ct_ag_put(edit dst:, pos:, s: d)
+		start=i+2
+	return ct_ag_result(code:, n: ct_ag_put(edit dst:, pos:, s: fmt.tail(start)))
+
+fn ct_ag_eq(a,b: Slice[u8]) -> bool:
+	return base_compare(a:, b:)==0

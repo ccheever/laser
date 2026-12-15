@@ -345,6 +345,10 @@ fn boundaries() {
         );
     }
     let _ = undo(s, &[add("new")], &v);
+    for end in ["", "\n"] {
+        let input = format!("forma p1898\n\ntheme\n  ink = #fff\n\n  bg = #aaa{end}");
+        let _ = apply(&input, &Op::RemoveToken { name: "bg".into() }, &v);
+    }
     let _ = apply_all(s, &[], &v);
     let _ = apply("bad header", &add("new"), &v);
     let param="forma t\n\naxes\n  tone = a | b\n\nparams\n  Card.gap = 2px // test\n    when tone=b: 3px\n\ntheme\n  a = 1px\n";

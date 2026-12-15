@@ -15,6 +15,9 @@ owner GdPlacementCells:
 	values: Arena[GdCursorValue]=arena_new(0)
 	failed: bool=false
 	ready: bool=false
+	retired: bool=false
+	inline_keys: u32=0
+	block_keys: u32=0
 
 	fn init(i,b: i64, maximum: u32, column,dense: bool) -> u32:
 		facets no_gc, fuel
@@ -29,7 +32,15 @@ owner GdPlacementCells:
 		if states.len==0 or failed or dst.len<8: return 3
 		var s=states.at(0)
 		s.coverage=coverage
+		let previous=values.len
 		let code=gd_place_step(edit s:, data:, edit entries:, edit oof:, edit heap:, edit zeros:, edit order:, edit table:, edit values:, edit store:, edit slots:, edit words:)
+		// At most two new endpoints per axis. Updating an existing
+		// endpoint, even back to zero, leaves its key live.
+		for index in previous..<values.len:
+			let value=values.at(index)
+			let key=value.key
+			if key.kind==GD_COVER_I: inline_keys+=1
+			if key.kind==GD_COVER_B: block_keys+=1
 		states[0]=s
 		if code>=2: failed=true
 		if code==1: ready=true
@@ -74,14 +85,16 @@ owner GdPlacementCells:
 
 	fn set(c, r: u32) -> bool:
 		facets fuel
+		if retired: return false
 		return gd_cell_set(edit store:, edit slots:, edit words:, c:, r:)
 
 	fn clear_step() -> bool:
+		if retired: return false
 		return gd_cells_clear_step(edit store:)
 
 	fn scan(mark: bool, src: Slice[u64], edit dst: Slice[u64]) -> u32:
 		facets fuel
-		if src.len!=14 or dst.len!=4 or store.clearing: return 3
+		if retired or src.len!=14 or dst.len!=4 or store.clearing: return 3
 		let s=GdScan(first_i: as_i64(src[0]), first_b: as_i64(src[1]), end_i: as_i64(src[2]), end_b: as_i64(src[3]), span_i: as_i64(src[4]), span_b: as_i64(src[5]), maximum: as_u32(src[6]), column_flow: src[7]!=0, auto_group: src[8]!=0, locked: src[9]!=0)
 		var p=GdCandidate(col: as_i64(src[10]), row: as_i64(src[11]), x: as_i64(src[12]), y: as_i64(src[13]))
 		var code: u32=0
@@ -95,3 +108,49 @@ owner GdPlacementCells:
 		dst[2]=as_u64(p.x)
 		dst[3]=as_u64(p.y)
 		return code
+
+	// Transfer cleanup to the frame. Sparse locks and dense resumes
+	// are mutually exclusive. Published coverage already left the owner.
+	fn retire(edit sizes: Slice[u32]) -> bool:
+		if retired or states.len==0 or sizes.len<5: return false
+		let s=states.at(0)
+		if ready:
+			inline_keys=0
+			block_keys=0
+		sizes[0]=heap.len
+		sizes[1]=store.wide
+		sizes[2]=s.cursors
+		sizes[3]=inline_keys
+		sizes[4]=block_keys
+		retired=true
+		failed=true
+		ready=false
+		return true
+
+	// No table lookup is legal after retirement. The records in each
+	// arena are plain values, so return storage in reverse append order.
+	fn release(which: u32) -> bool:
+		if not retired: return false
+		if which==0:
+			if heap.len==0: return false
+			heap.pop()
+			return true
+		if which==1:
+			if store.wide==0: return false
+			store.wide-=1
+			words.pop()
+			return true
+		if which==2:
+			var s=states.at(0)
+			if s.cursors==0: return false
+			s.cursors-=1
+			states[0]=s
+		else if which==3:
+			if inline_keys==0: return false
+			inline_keys-=1
+		else if which==4:
+			if block_keys==0: return false
+			block_keys-=1
+		else: return false
+		values.pop()
+		return true

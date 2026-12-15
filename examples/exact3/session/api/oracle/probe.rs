@@ -24,6 +24,7 @@ fn main() {
     if let Some(op) = std::env::args().nth(1) {
         return entry(&op);
     }
+    round_two();
     for mode in [0, 1, 3] {
         let mut writer = Writer(mode, vec![]);
         let err = send(&mut writer, &true).unwrap_err();
@@ -87,5 +88,54 @@ fn entry(op: &str) {
             println!("{input}");
         }
         _ => panic!("unknown probe {op}"),
+    }
+}
+
+fn nested(depth: usize) -> serde_json::Value {
+    (0..depth).fold(serde_json::json!(1), |v, _| {
+        serde_json::Value::Array(vec![v])
+    })
+}
+
+fn send_case<T: serde::Serialize>(depth: usize, label: &str, item: &T) {
+    let mut line = Vec::new();
+    let result = send(&mut line, item);
+    println!(
+        "send {depth} {label} {result:?} {:?}",
+        String::from_utf8(line).unwrap()
+    );
+}
+
+fn round_two() {
+    for s in [
+        " {\"verdict\":true}\r\n",
+        "{\"refusal\":\"x\",\"verdict\":1.0}\n",
+        "[\"Qu}eued\"]\n",
+    ] {
+        let mut bytes = s.as_bytes();
+        let err = receive::<DeliveryReport>(&mut bytes).unwrap_err();
+        println!("delivery {:?} {err} {}", err.kind(), bytes.len());
+    }
+    for depth in [126, 127, 128, 129, 200, 512] {
+        let v = nested(depth);
+        send_case(depth, "value", &v);
+        send_case(
+            depth,
+            "open",
+            &OpenVerdict {
+                result: v.clone(),
+                text: "t".into(),
+                findings: vec![],
+            },
+        );
+        send_case(depth, "answer", &Answer::Host(v.clone()));
+        send_case(
+            depth,
+            "op",
+            &Op::Host {
+                host: "h".into(),
+                record: v,
+            },
+        );
     }
 }

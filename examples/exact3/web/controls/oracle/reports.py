@@ -1,6 +1,6 @@
 """Build the private serde types unchanged, using Cargo's pinned dependencies."""
 from pathlib import Path
-import os, itertools, re
+import os, itertools, re, json
 
 def reference(work,rust,run,compare=False):
     c=rust/'web/src/control'
@@ -15,16 +15,27 @@ def reference(work,rust,run,compare=False):
     constants=''.join(re.search(r'const '+name+r': [^\n]+',(c/'admission.rs').read_text())[0]+'\n' for name in ['WRITER_ABSENT','AWAITED'])
     src.write_text(constants+'use std::collections::BTreeSet;\nmod admission {'+decision+'}\n'+
         'mod exact_diag {#[derive(serde::Serialize)]'+location+'}\n'+needs+Path('oracle/reports.rs').read_text())
-    target=Path(os.environ['CARGO_TARGET_DIR'])/'debug'
+    artifacts=run('cargo','test','--offline','--locked','--no-run','--message-format=json',
+                  '-p','exact-static-web','--test=control_slice',cwd=work/'tree')
+    paths={}
     deps=[]
-    for name in ['serde','serde_json','serde_derive','serde_core','itoa','memchr','zmij','indexmap','hashbrown','equivalent','foldhash','ryu']:
-        for d in sorted((target/'build'/name).glob('*/out')):
-            deps+=['-L','dependency='+str(d)]
-    if (target/'deps').is_dir(): deps+=['-L','dependency='+str(target/'deps')]
+    folders=set()
+    for line in artifacts.splitlines():
+        row=json.loads(line)
+        if row['reason']!='compiler-artifact':continue
+        name=row['target']['name']
+        for entry in row['filenames']:
+            path=Path(entry)
+            if path.suffix=='.rlib':paths.setdefault(name,[]).append(path)
+            if name in ['serde','serde_json','serde_derive','serde_core','itoa','memchr','zmij','indexmap','hashbrown','equivalent','foldhash','ryu']:
+                folders.add(path.parent)
+    for folder in sorted(folders):deps+=['-L','dependency='+str(folder)]
     def libs(name):
-        return sorted((target/'build'/name).glob('*/out/lib'+name+'-*.rlib'))+sorted((target/'deps').glob('lib'+name+'-*.rlib'))
+        return paths[name]
     args=['rustc','--edition=2021','-O',src,*deps,'-o',work/'reports']
     if compare:
+        with src.open('a') as f:
+            f.write('\nuse bindings::ffi as k;\n'+Path('oracle/adapter/value.rs').read_text())
         os.environ['BINDINGS']=str(work/'controls.rs')
         args+=['--cfg','compare','-L',str(work),'-lstatic=controls']
     error='Build exact-static-web first'

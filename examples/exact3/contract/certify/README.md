@@ -30,11 +30,16 @@ Run ./check.sh for correctness and ./check.sh bench for paired release samples.
 
 The adapter packs syntax values without parsing the Contract source again.
 It passes the component and property Debug bytes used by the upstream
-cache key, scoped operands and view attributes. K validates text, computes
-both digests, selects and charges the claims, and encodes the complete
-certificate in JSON. The vendored K checker reads that encoding before
-publication. Rust converts published bytes into the external Rust
-Certificate shape with serde_json. The checker and solver run in K.
+cache key, scoped operands and view attributes. Rust still formats those
+two Debug strings (`format!("{c:?}")`, `format!("{p:?}")`); that is the
+one piece of lib.rs Rust owns, and its coverage row is partial for it.
+K validates the text, computes both digests, selects and charges the
+claims and encodes the certificate in JSON, which the vendored K checker
+reads and validates. After the checker accepts it, K publishes the same
+certificate as words in field order (strings length-prefixed, integers
+little-endian, i128 as 16 bytes, node tags 0 Farkas, 1 Equality,
+2 BoolContradiction, 3 SafeArith, 5 FrameOnlyWrites). The adapter only
+assembles the public Certificate value from those words; it has no serde.
 
 The caller supplies 80 header words followed by typed rows and lists.
 See oracle/adapter/project.rs for the projection. All handles are u32
@@ -44,11 +49,19 @@ a decoder for arbitrary untrusted word graphs. The entry is cc_run.
 
 | Operation | Inputs starting at cell 65 | Output |
 |---|---|---|
-| 0 | component, expanded component offset, property name, kind, action, lines, captures, split position, step limit low/high | verdict tag, visit count, 64-bit cost and length-prefixed UTF-8 fields |
+| 0 | component, expanded component offset, property name, kind, action, lines, captures, split position, step limit low/high | verdict tag (0 checked, 1 unknown, 2 cached), visit count, 64-bit cost, then the reason or each certificate as words |
 | 1 | component, action | requires result |
-| 2 | independent checker fixture after the header | diagnostic |
+| 2 | certificate JSON after the header | 0 and `[obligation,steps]` when validate accepts, 1 and the error text when it refuses, the word 0xFFFFFFFE when serde_json would not decode it as a Certificate |
 | 3 | same as 0 | verdict on immediate repeat |
-| 4 | inequalities, variable and limit at 73 | credit, optional bounds and ordered witness |
+| 4 | inequalities, variable and limit at 73 | 0, credit, optional bounds and ordered witness |
+
+Every operation answers `[0xFFFFFFFE, length, message]` where the Rust,
+built as cargo test builds it, panics: the solver's debug overflow checks
+(`attempt to add with overflow` on a duplicate term, `attempt to negate
+with overflow` on an i128::MIN pivot or right-hand side, `attempt to
+subtract with overflow` in infer_bounds). K reaches each one in Rust's
+order and only where Rust evaluates it; the adapter panics with the
+message.
 
 The component is a word handle. Offsets 66, 76 and 77 point into the
 borrowed analyze document at the end of the input. They identify the
@@ -59,25 +72,59 @@ The caller supplies those syntax fields and no read or write sets. K
 selects and traverses the relevant action, computes the sets and checks
 the frame through the vendored analyze implementation.
 
-cc_run returns a byte length or u32::MAX for capacity refusal. Initialize
-the cache with zeros, preserve its bytes between calls and grow by copying
-the used prefix. Only cc_publish advances the committed length. On a
-hit, cc_session copies the original payload, clears both costs and marks
-a successful answer cached. A refused attempt can touch scratch and
+cc_run returns a byte length, u32::MAX to ask for larger workspaces or
+0xFFFFFFFD to ask for a larger cache. Initialize the cache with zeros,
+preserve its bytes between calls and grow it by keeping the prefix and
+zeroing the rest (Vec::resize). The cache is [used, indexed length,
+buckets, records..., bucket heads]: the bucket heads sit at the end of the
+buffer and K rebuilds them whenever the length changes, so a lookup walks
+one short chain (Rust's BTreeMap takes O(log N) comparisons) and growth
+costs one pass over the records. Only cc_publish advances the committed
+length. On a hit, cc_session copies the original payload, clears both
+costs and marks a successful answer cached. A refused attempt can touch scratch and
 output. Discard these before retrying. The K solver represents i128 and
 u128 with two u64 limbs. It discards overflowing elimination candidates
 after charging them.
 
 ## Reproduction
 
-Set RUST_TREE to the pinned workspace and use the pinned LASER,
-LASER_LEAN_CHECK, LASER_CACHE_DIR and CARGO_TARGET_DIR. Run
-`./check.sh` here. It builds K from sources.txt without generating any
-K logic from Rust. It also regenerates oracle/vectors.txt from the
-reference tests and examples. The integration copy retains the public
-Rust types and tests. Only the copy gains the serde_json dependency.
-A nonzero dependent result triggers the stock control and a nonzero exit.
-The evidence includes both sets of diagnostics. `./check.sh bench` runs
+Source `~/k-port/env.sh` (LASER, LASER_LEAN_CHECK, K_PIN, the pinned
+toolchain), set RUST_TREE to the Rust tree at EXACT3_PIN and
+CARGO_TARGET_DIR (and LASER_CACHE_DIR) to scratch directories, then run
+`./check.sh` here from any checkout. The K builds from sources.txt and
+the committed files alone. The stages, each of which fails the check:
+
+1. every vendored file equals its owner's published file, every vendored
+   base file equals the newest snapshot under examples/exact3/base, and
+   the debug-escape table equals this rustc for every scalar;
+2. Lean verification on native64 and wasm32 and the release build;
+3. the stock Rust tests; the vectors harvested from stock Rust must equal
+   the committed oracle/vectors.txt, which K replays natively, on wasm32,
+   under `laser test` with the private tests, with ten smaller workspaces
+   per input and against the seeded mutations;
+4. the generated differential (oracle/fuzz.rs, below);
+5. the crate's Rust tests and exact-session-verify through the adapter,
+   plus the public adapter comparison; a failure runs the stock control;
+6. the same with the binding answering without calling K (Unknown with an
+   empty reason): every public request op must then differ from Rust.
+
+The integration copy gains serde_json only as a dev-dependency, for the
+comparison example that reuses the harvest code; the adapter library does
+not use it.
+
+The generated differential composes components (number, bool and string
+states, persisted state, derives, actions with parameters, requires,
+assignments, lets, branches and calls, always/after/clock/frame/legacy
+properties, captures, step limits from 0 to usize::MAX) and certifies each
+property twice through one CertifySession, so the cache's hits, misses and
+growth are compared too. It runs requires_discharged on every action with
+requires, corrupts serialized certificates (bit flips, numbers past i128
+and u64, strings, duplicated keys, nesting past serde's limit) for op 2,
+and sends random linear systems with i128 extremes through Rust's private
+solver for op 4. Rust is the dev profile, so its overflow panics are
+compared as results. Four seeded shards cover at least a million inputs
+per entry; PORT_FUZZ_INPUTS and PORT_FUZZ_SHARDS change that for a
+development run, and the check fails below a million. `./check.sh bench` runs
 the bounded multiplication workload and writes oracle/bench.csv.
 
 ## Timing control

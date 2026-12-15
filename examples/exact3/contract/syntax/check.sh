@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# Standalone rustc consumers need ordinary object code on Apple ld.
+export CARGO_PROFILE_RELEASE_LTO=false
 src=$(cd "$(dirname "$BASH_SOURCE")" && pwd)
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
 mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
