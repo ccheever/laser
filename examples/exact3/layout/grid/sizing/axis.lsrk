@@ -21,6 +21,8 @@ record GdSzState:
 	first: i64
 	definite: bool
 	simple: bool
+	checked: bool
+	overflow: bool
 	basis: i32
 	lower: i32
 	upper: i32
@@ -61,7 +63,7 @@ fn gd_axis_sizing_new(first: i64, count: u32, gap: i32, definite: bool, basis, l
 	let search=gd_sz_find_new(span: empty, target: 0, gaps: 0)
 	let spread=gd_sz_spread_new(span: empty, stage: 0, target: 0, gap: 0, flexible: false, group: 0)
 	let zero: f32=0.0
-	return GdSzState(axis:, first:, definite:, simple: false, basis:, lower:, upper:, min_content:, align:, phase: GD_SZ_INITIALIZE, index: 0, covered: 0, active: 0, active_index: 0, flags: 0, flexible: false, has_span: false, key: 1, serial: 0, node: GD_SZ_NIL, stage: 0, limit_steps: 0, spreading: false, spread:, sum: 0, growth: 0, next_growth: 0, autos: 0, free: 0, prefix: 0, distributed: 0, grown: 0, offset: 0, searching: false, search:, fraction: search.fraction, carry: zero)
+	return GdSzState(axis:, first:, definite:, simple: false, checked: false, overflow: false, basis:, lower:, upper:, min_content:, align:, phase: GD_SZ_INITIALIZE, index: 0, covered: 0, active: 0, active_index: 0, flags: 0, flexible: false, has_span: false, key: 1, serial: 0, node: GD_SZ_NIL, stage: 0, limit_steps: 0, spreading: false, spread:, sum: 0, growth: 0, next_growth: 0, autos: 0, free: 0, prefix: 0, distributed: 0, grown: 0, offset: 0, searching: false, search:, fraction: search.fraction, carry: zero)
 
 fn gd_sz_gaps(gap: i32, n: u32) -> i64:
 	if n<2: return 0
@@ -107,6 +109,14 @@ fn gd_axis_sizing_positioned_edge(s: GdSzState, tracks: Arena[GdTrack], line: i6
 	let t=tracks[at]
 	return as_i64(lu_narrow(t.start+as_i64(t.base)))
 
+fn gd_sz_include_checked(edit s: GdSzState, b: GdSzFraction) -> bool:
+	let a=s.fraction
+	if s.checked and (gd_sz_overflow(x: a.n, y: b.d) or gd_sz_overflow(x: b.n, y: a.d)):
+		s.overflow=true
+		return false
+	s.fraction=gd_sz_include(a:, b:)
+	return true
+
 fn gd_sz_summarize(edit s: GdSzState, edit tracks: Arena[GdTrack]) -> bool:
 	let a=s.axis
 	if s.index==a.count:
@@ -126,8 +136,8 @@ fn gd_sz_summarize(edit s: GdSzState, edit tracks: Arena[GdTrack]) -> bool:
 	if gd_track_limit(t)>t.base: s.growth=s.growth+1
 	if t.max_tag==1: s.autos=s.autos+1
 	let w=gd_track_bits(gd_track_weight(t))
-	if gd_sz_positive(w):
-		s.fraction=gd_sz_include(a: s.fraction, b: gd_sz_fraction(n: as_i64(t.base), d: w))
+	if not s.simple and gd_sz_positive(w):
+		if not gd_sz_include_checked(edit s:, b: gd_sz_fraction(n: as_i64(t.base), d: w)): return false
 	s.index=i+1
 	return true
 
@@ -179,15 +189,19 @@ fn gd_sz_flex(edit s: GdSzState, edit tracks: Arena[GdTrack], edit candidates: A
 	facets no_gc, fuel
 	if s.searching:
 		var f=s.search
+		f.checked=s.checked
 		let status=gd_sz_find_step(edit f:, edit tracks:, edit candidates:, definite: s.definite)
 		s.search=f
 		if status==2: return false
+		if status==3:
+			s.overflow=true
+			return false
 		if status==1:
 			s.searching=false
 			if s.definite:
 				s.fraction=f.fraction
 				s.phase=GD_SZ_EXPAND
-			else: s.fraction=gd_sz_include(a: s.fraction, b: f.fraction)
+			else: return gd_sz_include_checked(edit s:, b: f.fraction)
 	else:
 		if flexes.len==0: s.phase=GD_SZ_EXPAND
 		else:
@@ -271,8 +285,13 @@ fn gd_sz_finish(edit s: GdSzState, edit tracks: Arena[GdTrack], edit candidates:
 
 fn gd_finalize_simple_tracks(edit tracks: Arena[GdTrack], gap: i32, definite: bool, basis, lower, upper: i32, align: u32) -> i64:
 	facets no_gc, fuel
+	return gd_sz_simple_mode(edit tracks:, gap:, definite:, basis:, lower:, upper:, align:, checked: false)
+
+fn gd_sz_simple_mode(edit tracks: Arena[GdTrack], gap: i32, definite: bool, basis, lower, upper: i32, align: u32, checked: bool) -> i64:
+	facets no_gc, fuel
 	var s=gd_axis_sizing_new(first: 0, count: tracks.len, gap:, definite:, basis:, lower:, upper:, min_content: false, align:)
 	s.simple=true
+	s.checked=checked
 	s.active=tracks.len
 	s.phase=GD_SZ_SUMMARIZE
 	var candidates: Arena[u32]=arena_new(0)
@@ -283,6 +302,8 @@ fn gd_finalize_simple_tracks(edit tracks: Arena[GdTrack], gap: i32, definite: bo
 			let w=gd_track_bits(gd_track_weight(t))
 			if gd_sz_positive(w): s.flexible=true
 	while s.phase!=GD_SZ_DONE:
-		if not gd_sz_finish(edit s:, edit tracks:, edit candidates:, edit flexes:): return GD_SZ_MISSING
+		if not gd_sz_finish(edit s:, edit tracks:, edit candidates:, edit flexes:):
+			if s.overflow: return LU_SUM_MAX
+			return GD_SZ_MISSING
 	let a=s.axis
 	return as_i64(a.inner)

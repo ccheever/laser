@@ -30,7 +30,7 @@ def clean(s):
             s=s.replace(str(path),'$'+name)
     return s
 
-def run(rung, name, args, cwd=w, refuse=False, bypass=False, substitute=False):
+def run(rung, name, args, cwd=w, refuse=False, bypass=False, substitute=False, discard=False):
     print(name,flush=True)
     p=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     (w/(name+'.log')).write_bytes(p.stdout)
@@ -43,16 +43,17 @@ def run(rung, name, args, cwd=w, refuse=False, bypass=False, substitute=False):
         item.update(approved=int(m[1]),residual=int(m[2])-int(m[1]))
     if m:=re.search(r'(\d+)/(\d+) passed \(Native',s):
         item.update(passed=int(m[1]),tests=int(m[2]))
-    if substitute:
-        item['refused']=bool(p.returncode and 'no K call for op 3' in s)
-        if name=='substitute_verified':
+    if substitute or discard:
+        reason='discarded K answer for op 3' if discard else 'no K call for op 3'
+        item['refused']=bool(p.returncode and reason in s)
+        if name.endswith('_verified'):
             item['matching_rows']=sum(line.count('\t')==5 for line in s.splitlines())
     if bypass:
         item["refused"]=bool(p.returncode and "assertion `left == right` failed" in s and "4294967295" in s)
     if refuse:
         item['failed_tests']=re.findall(r'FAIL (test_cli_\w+)',s)
         item['refused']=bool(p.returncode and 'FAIL test_cli_' in s)
-    if not (item['refused'] if (refuse or bypass or substitute) else p.returncode==0):
+    if not (item['refused'] if (refuse or bypass or substitute or discard) else p.returncode==0):
         item['error']=clean(s[-1600:])
         print(s[-2500:])
         raise RuntimeError(name)
@@ -105,7 +106,7 @@ def stage():
     cases=list(csv.reader((oracle/'vectors.tsv').open(),delimiter='\t'))
     evidence['vectors']=len(cases)
     for i,(name,a,c,data,text,expected) in enumerate(cases):
-        op=['same','written','schema','reason','expand','bind','outer','missing_scope'].index(name)
+        op=['same','written','schema','reason','expand','bind','outer','missing_scope','invalid_sub'].index(name)
         replay+=f'\npub fn test_cli_modules_{name}_{i}() -> bool:\n\treturn cli_m_replay(op: {op}, a: {a}, c: {c}, data: {lit(data)}, text: {lit(text)}, expected: {lit(expected)})\n'
     joined=code+'\n'+replay
     names=re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) (\w+)',joined,re.M)

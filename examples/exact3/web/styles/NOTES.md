@@ -16,13 +16,37 @@ the group are selected whole from vendor by oracle/dependencies.py into
 support/printer.lsrk. The joined text module is base/006. The unrelated
 number implementation has the basename num_text.lsrk to avoid shadowing it.
 
-At 74a884c05 both embed plus styles and the combined embed, chunks,
-sanitize, facts, images and styles assembly pass laser check. Private
-number helpers in support/printer.lsrk have group-prefixed names to
-avoid collisions with modes and edits. The larger assembly still fails
-with `edits/vendor/num/records.lsrk: duplicate NumWidth also defined in
-modes/vendor/modes_join.lsrk`. Please coordinate deduplication between
-those two groups.
+The hold at integration revision 7ed7c602af is addressed in b5d4773ae7.
+Please include styles again in the lead join. The dependency selector
+now qualifies every private motion, number and kernel environment
+declaration. The copies under vendor are unchanged. Calling the lead
+assembler on the 39 unheld groups plus styles originally reported nine
+conflicts with edits. The same 40-group assembly now has none.
+
+The native and Wasm join passed with 40 of 42 landed groups. It
+includes styles and omits the independently held windows and modules.
+Both artifacts export all 40 styles functions. The lead Wasm harness
+passed 189 embed calls. The held list is unchanged for the lead to
+update. The counts, source hashes and exact group order are in
+`oracle/lead-join.json`.
+
+Reproduce from the web root using the lead harness at 7ed7c602af with
+the styles fix b5d4773ae7 and its vendored sources.
+
+```bash
+python3 -B - <<'PYTHON'
+import json, os, sys, tempfile
+from pathlib import Path
+sys.path.insert(0, "oracle")
+import join
+saved = json.loads(Path("styles/oracle/lead-join.json").read_text())
+with tempfile.TemporaryDirectory(dir=os.environ["CARGO_TARGET_DIR"]) as work:
+    log = {}
+    join.build(saved["groups"], Path(work), log)
+    for key in ("sha256", "native64", "wasm32", "public_functions", "embed"):
+        assert log[key] == saved[key], key
+PYTHON
+```
 
 The css_sheet GROUPS initializer can use the generated constant table
 from oracle/constants.rs. The scratch adapter scopes an alias to the

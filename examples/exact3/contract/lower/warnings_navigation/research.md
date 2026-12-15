@@ -1,0 +1,122 @@
+# Navigation warnings
+
+## Representation
+
+The parent lends the typed generation. A subtree's end and its parent
+let K skip the inside of a tab, walk back up a chain of wrappers, resume
+after a conditional and distinguish a later sibling from a descendant.
+The visitors retain no references after the synchronous call. K arenas
+hold the mutable visit state, pending omissions, normalized text, action
+stack, launch values and screen candidates. Ordered UTF-8 output and
+nine-word rows preserve exact warning IDs, messages and selected spans.
+The private expression identity survives through a producer occurrence
+index. Two spans with the same displayed source line can name different
+objects. The coordinate tuple alone is insufficient.
+
+The foundation join supplies checked text and writes. The vendor list
+in sources.txt includes num formatting, the kernel schema implementation
+of rel_has, syntax spelling and the Unicode Debug table. The join already
+supplies base and syntax primitives. The syntax producer enumerates
+scoped child lists and operands. Other producer replies include whether
+a node is metadata, whether a tag is a module, NavPlace transitions and
+route chain, path and match lookups. The bridge still obtains those
+replies from the Rust producers in the mixed-language run. Replacing
+them in the whole compiler requires the corresponding producer outputs.
+K owns which predicates matter, traversal, exclusions and decisions.
+
+No shared record change was needed. A conventional recursive visitor
+with partially consumed child lists became loops over word positions.
+The most awkward part was representing branch-local progress without
+aliasing a sibling's state. For example the second arm of an if/else can
+have the very same owner as the first. Marking the owner as an else-if
+could suppress the valid screen warning. The corrective fixture remains
+in the corpus. Duplicate fixture spans also hid which occurrence was
+selected, so attributes and the synthetic pending binding now have their
+own locations.
+
+## Evidence and limits
+
+The Rust harness exposes the private warning visitors in a scratch copy
+of the pinned lower source, links the original library, and preserves
+the visitors' bodies. It extracts complete App literals from lower tests,
+adds CLI launch cases, generated choices, action and pending cases,
+typed headings and seeded tab trees. The shared projection is a source
+of correlated error. The adapter replay therefore reconstructs the
+public results and compares them again, and the integration suites also
+exercise real checked programs. Raw literal extraction alone cannot
+recover dynamically composed programs or the context of every call.
+No Rust test file belongs to this group. No claim is made for unexecuted
+paths of other groups or for all combinations of malformed producer rows.
+
+The first broad three-arm run passed 47 of 49 tests. All three arms
+rejected batches 31 and 36. After the screen and span fixes all 49
+passed on 375 vectors. The first Wasm replay frame exceeded the 65,536
+byte limit. Reducing both fixed replay arrays to 8192 elements retained
+the explicit overflow checks. The production export did not change.
+The first mutation pass caught 7 of 13. The survivors concerned invalid
+dispatch, nested status and tap targets, ignored state initializers,
+opted-out headers, inert buttons and the last sibling mark. Added cases
+exercise these boundaries. The focused native probe compares 465 vectors
+across all eleven operations and includes positive output for all
+fifteen warning IDs. The stock suite remains the broader integration
+check. This finite differential test cannot prove equivalence.
+
+## Two search tabs
+
+Both optimized visitors take a root tablist with two Search buttons and
+return the second-search and out-of-order warnings. The driver first
+checks full ID, message and span equality. Each sample times 20,000
+calls. The K visitor reuses result buffers. The pack column also builds
+the borrowed input at each call. The Rust column uses the original
+visitor and its normal result vector. The process peak includes setup,
+static code and the equality check. Raw times are nanoseconds and peak
+resident sizes are bytes. Order alternates between rows.
+
+| Rust | K | K with packing | Rust peak | K peak | With packing peak |
+|---:|---:|---:|---:|---:|---:|
+| 600207209 | 592689291 | 1401689125 | 2359296 | 2097152 | 2359296 |
+| 703357750 | 736731500 | 1819740208 | 2342912 | 2097152 | 2342912 |
+| 460096916 | 563429667 | 1958159584 | 2326528 | 2097152 | 2359296 |
+| 555188333 | 513999000 | 1469118042 | 2342912 | 2097152 | 2359296 |
+
+Median time per call was 28.9 microseconds for Rust, 28.9 for the K
+visitor and 82.2 including packing. The shared machine was heavily
+loaded and the ranges overlap. These samples support reusing the
+checked generation. They cannot establish a portable speed advantage.
+
+The expanded 465-vector check passed 73/73 under the three-arm driver and
+69/69 exported tests in Node WebAssembly. The other four tests come from
+the joined library. Lean certified 2,247 of 3,814 sites in the native
+library and kept 1,567 runtime checks. All 13 seed-one mutations were
+refused by a compiled output mismatch. A separate build damaged the ID
+literal at each of the 15 emission sites and the check saw every altered
+ID with unaffected spans and text. The first attempt also found IDs in
+the shared ranking table, so the fault injector now addresses only the
+emission module. No shared K file was edited.
+
+The first integrated stock run passed 205 tests with 3 ignored. A runtime
+trace recorded 1,116 calls, six calls on each of 186 checked roots. The
+other interface operations require the additional replay for coverage.
+The dependent test build uses a scratch Cargo profile override for a
+subset of its third-party dependencies to avoid optimizing test-only
+parser libraries. The workspace tests and K build keep their own profiles.
+
+
+## Capturing the stock tests
+
+A second Rust harness exercises the unit suite and each integration
+test file with the original warning bodies. It uses the dependencies
+from Cargo's test build, including exact-plan's account-work feature.
+An observation point beside the warning scheduler projects the checked
+root for each of the six whole-root operations and asks the original
+visitors for their answers. The measured adapter trace confirms the
+sequence of operation kinds the suites exercised. The scratch workspace
+also needs the sibling tests and corpus fixtures. Without them compilation
+reported missing account_work.rs and motion-feel.contract.
+
+The original 205 tests produced 1,116 visitor inputs across 186 checked
+roots. Deduplication leaves 1,091 records, six also present in the 465
+focused vectors. All the stock records expect no navigation warning.
+The extra fixtures are essential for testing message bytes and ordering.
+The rest of the private API is exercised by the supplementary Rust
+adapter replay. No crate test was rewritten.

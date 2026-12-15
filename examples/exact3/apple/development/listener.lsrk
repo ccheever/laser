@@ -53,12 +53,11 @@ pub fn dev_candidate(previous: u32, wanted, issued: Slice[u64]) -> u32:
   return previous
 
 @export_abi
-pub fn dev_missing(legacy: bool,ticket: u64,ended: Slice[u64]) -> u64:
-  facets no_gc, fuel
+pub fn dev_missing(legacy: bool,scan: u64) -> u64:
   if not legacy: return 0
-  for i in 0..<ended.len:
-    if ended[i]==ticket: return (as_u64(i)+1)<<1
-  return (as_u64(ended.len)<<1)|1
+  let visits=as_u64(as_u32(scan))<<1
+  if (scan>>32)!=0: return visits
+  return visits|1
 
 // Classification controls both retirement and the single lookup of the
 // refusing turn. The other verdicts do not spend the ticket.

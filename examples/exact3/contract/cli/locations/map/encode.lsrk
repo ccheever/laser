@@ -1,0 +1,118 @@
+// Position errors remain distinct for the Rust diagnostic adapter.
+fn cli_loc_offset(text: Slice[u8], line, col: u32) -> i64:
+	facets no_gc, fuel
+	if line==0: return -5
+	var current: u32=1
+	var p: u32=0
+	while current<line:
+		if p==text.len: return -5
+		if text[p]==10: current+=1
+		p+=1
+	if col==0: return -6
+	if col-1>text.len-p: return -7
+	return as_i64(p)+as_i64(col)-1
+
+@export_abi
+pub fn cli_source_range(text: Slice[u8], line, col, last, right: u32, edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if base_validate(text)!=as_u64(text.len): return -2
+	let a=cli_loc_offset(text:,line:,col:)
+	if a<0: return a
+	let b=cli_loc_offset(text:,line: last,col: right)
+	if b<0: return b
+	if dst.len<2: return -1
+	dst[0]=as_u32(a)
+	dst[1]=as_u32(b)
+	return 2
+
+@export_abi
+pub fn cli_written_there(text, name: Slice[u8], line,col: u32) -> bool:
+	facets no_gc, fuel
+	if base_validate(text)!=as_u64(text.len) or base_validate(name)!=as_u64(name.len): return false
+	let start=cli_loc_offset(text:,line:,col: 1)
+	if start<0 or col==0: return false
+	var p=as_u32(start)
+	for i in 0..<col-1:
+		if p==text.len or text[p]==10: return false
+		p+=1
+	if p<text.len and (text[p]&192)==128: return false
+	if name.len>text.len-p or not text.eq_at(p,name): return false
+	for i in 0..<name.len:
+		if name[i]==10: return false
+	p+=name.len
+	while p<text.len and text[p]==32: p+=1
+	return p<text.len and text[p]==61
+
+fn cli_loc_word(edit dst: Slice[u8], pos, value: u32) -> u32:
+	for j in 0..<4: dst[pos+j]=as_u8(value>>(8*j))
+	return pos+4
+
+fn cli_loc_copy(edit dst: Slice[u8], pos: u32, src: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<src.len: dst[pos+i]=src[i]
+	return pos+src.len
+
+fn cli_loc_seal(edit dst: Slice[u8], pos: u32) -> i64:
+	facets no_gc, fuel
+	let hash=sha256_digest(dst.take(pos))
+	let size=cli_loc_copy(edit dst:,pos:,src: hash.as_slice())
+	return as_i64(size)
+
+// Source metadata in four-word groups: home start/length, text start/length.
+// Sites are kind, id, source, first line and column, last line and column.
+// The caller supplies revision files independently of which sites are used.
+fn cli_loc_encode(plan, data: Slice[u8], sources: Slice[u32], sites: Slice[u64], files: Slice[u8], uses,revision: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if sources.len%4!=0 or sites.len%7!=0: return -2
+	if dst.len<68: return -1
+	let mark=cli_loc_copy(edit dst:, pos: 0, src: b"XST\x01")
+	let hash=sha256_digest(plan)
+	var pos=cli_loc_copy(edit dst:,pos: mark,src: hash.as_slice())
+	var offsets: FixedArray[u32,2]=fixed_new()
+	let count=sites.len/7
+	for i in 0..<count:
+		let p=i*7
+		if sites[p]==8 and not uses: continue
+		if sites[p]>8 or sites[p+2]>=as_u64(sources.len/4): return -2
+		let s=as_u32(sites[p+2])*4
+		let h=sources[s]
+		let n=sources[s+1]
+		let t=sources[s+2]
+		let m=sources[s+3]
+		if h>data.len or n>data.len-h or t>data.len or m>data.len-t: return -2
+		let path=data.tail(h).take(n)
+		if not cli_public_path(path): return -8
+		for j in 3..<7:
+			if sites[p+j]>0xffffffff: return -3
+		let rc=cli_source_range(text: data.tail(t).take(m), line: as_u32(sites[p+3]),col: as_u32(sites[p+4]),last: as_u32(sites[p+5]),right: as_u32(sites[p+6]),edit dst: offsets.as_mut_slice())
+		if rc<0: return rc
+		if dst.len-pos<37 or n>dst.len-pos-37: return -1
+		dst[pos]=as_u8(sites[p])
+		pos+=1
+		for j in 0..<8: dst[pos+j]=as_u8(sites[p+1]>>(8*j))
+		pos=cli_loc_word(edit dst:,pos: pos+8,value: n)
+		pos=cli_loc_copy(edit dst:,pos:,src: path)
+		for j in 0..<2: pos=cli_loc_word(edit dst:,pos:,value: offsets[j])
+		for j in 3..<7: pos=cli_loc_word(edit dst:,pos:,value: as_u32(sites[p+j]))
+	if revision:
+		if dst.len-pos<33: return -1
+		dst[pos]=9
+		let rc=cli_contract_revision(files:,edit dst: dst.tail_mut(pos+1))
+		if rc<0: return rc
+		pos+=33
+	if dst.len-pos<32: return -1
+	return cli_loc_seal(edit dst:,pos:)
+
+@export_abi
+pub fn cli_source_map_development_table_with_uses(plan, data: Slice[u8], sources: Slice[u32], sites: Slice[u64], files: Slice[u8], uses: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return cli_loc_encode(plan:, data:, sources:, sites:, files:, uses:, revision: true, edit dst:)
+
+pub fn cli_source_map_development_table(plan, data: Slice[u8], sources: Slice[u32], sites: Slice[u64], files: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return cli_source_map_development_table_with_uses(plan:, data:, sources:, sites:, files:, uses: true, edit dst:)
+
+@export_abi
+pub fn cli_source_map_verification_table(plan, data: Slice[u8], sources: Slice[u32], sites: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return cli_loc_encode(plan:,data:,sources:,sites:,files: b"",uses: false, revision: false,edit dst:)

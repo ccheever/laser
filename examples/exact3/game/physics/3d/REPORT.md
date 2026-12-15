@@ -8,10 +8,10 @@ The files are under laser/examples/exact3/game/physics/3d.
 |---|---:|---:|
 | 2, complete source | 9 | 3,173 |
 | 2, replayed tests | 3 | 555 |
-| 1, partial source | 17 | 7,956 |
+| 1, partial source | 20 | 9,660 |
 | 3 or 4 | 0 | 0 |
-| 1, replayed test files | 18 | 5,865 |
-| 0, remaining and unclaimed | 64 | 17,937 |
+| 1, replayed test files | 28 | 7,446 |
+| 0, no replay or port | 51 | 14,652 |
 | Total | 111 | 35,486 |
 
 The 14 groups in GROUPS.tsv are in dependency order. The partition check
@@ -38,10 +38,10 @@ the tag, owns the solve and carries unrounded momentum across the step.
   all three. The first sweep used 633 vectors for friction, including
   the full set of 122 friction cases. Both later modules used 634.
 * All nine pairs of 1,000,012 friction solves matched checksums. Median
-  elapsed times were 6.11 ms Rust and 5.33 ms K. Median process peak
-  memory was 21,045,248 bytes each. The shared host produced wide
+  elapsed times were 13.47 ms Rust and 10.58 ms K. Median process peak
+  memory was 20,856,832 bytes each. The shared host produced wide
   spreads. This is a baseline for one operation.
-* The repository gate passed, including 22 policy tests. The five-group check
+* The earlier repository gate passed, including 22 policy tests. The five-group check
   used compiler 9d7587d8 throughout. Both targets certified the join
   with 1,903 approved and 764 residual sites. Convex, mesh and packs
   passed. Rotation and rows reproduced the failures below. The complete check returns failure when
@@ -76,7 +76,7 @@ limits of the samples and BLOCKERS.md in the lane root for reproducers.
 
 The revised steer assigns open groups to this lane in dependency order.
 Rotation, convex and scalar rows have K providers. Mesh, geometry, bodies, broad and
-packs are partial. Terrain, search, drift and solver are partial. Two groups remain open. No additional group directory was present at
+packs are partial. Terrain, search, drift and solver are partial. Commit and step are partial. All fourteen groups have owners. No additional group directory was present at
 the last merge.
 
 The mesh check
@@ -209,7 +209,7 @@ five tests over 40 shared records. The earlier root runs numbered 8
 through 10 were interrupted at the compiler change. In run 9 a convex
 mutation failed Lean during the change. Rebuilding that exact mutation
 on 91ed8193 approved 1,171 sites and retained 1,757. Its Wasm run failed
-at axis result 867 as intended. The fresh root run is still pending.
+at axis result 867 as intended. The later root run is described below.
 
 For groups with older full mutation evidence, verification.json records
 the new compiler's verification separately. Geometry now has 1,695
@@ -288,3 +288,108 @@ The fixture now sets the budget using the pinned storage constants.
 The first development run caught 26 of 27 edits. To test equality
 at the counting budget I added 16 cases. All 272 passed Wasm and
 the three arms with unchanged production verification totals.
+
+All 272 native schedules matched. The five bypasses changed 272, 254,
+212, 126 and 126 vectors. The counting-budget edit and the six group
+edits were caught in the repeat development run. The projected solver
+passed 28 unit tests, five cost laws, six retained-allocation tests
+and four hulls tests with one ignored. The debug run including ignored
+fixtures failed a_window_of_scattered_impulses_retains_its_eight_hot_pages_an_input
+with 10,882,264 bytes against a 10,485,760 byte bar. This is a release
+fixture. The twelve-group build approved 3,856 and retained 1,551 checks
+on each target.
+
+## Publication
+
+All 508 cases passed WebAssembly and the three arms. Both targets
+approved 26 sites with 37 residual checks. The initial harness used
+the reserved word out (LSR0002). The first native adapter borrowed
+the solver while its removal list was live (E0502). The projection
+passes only the two diagnostic increments now.
+
+The native adapter matched the 508 initial cases. A shortened key
+comparison survived the first development sweep. The added cases
+reverse four subshape keys with identical entity fields. All 524 cases
+passed three-arm, WebAssembly and native replay. Each of the six
+bypasses changed results and all 26 edits were detected in development.
+The thirteen-group production build approved 3,880 sites with 1,582
+residual checks on both targets. The full rotation check on 91ed8193
+again produced the two save failures above, with identical stock and
+projected results. The stock debug allocation fixture also measured
+10,882,264 bytes at shared/heap.rs line 278.
+
+## Step
+
+All 1,132 step cases passed Wasm and the three arms. Both targets
+approved 509 sites with 26 checks retained. The cases cover the
+two scratch admission phases, epoch wrap, wake propagation, contact
+impulse transfer, inverse rotation and retry conditions. The root
+partition now checks all 111 paths and 35,486 source and test lines,
+including the example, with no duplicate or missing coverage rows.
+The step projection leaves live world traversal and the transaction
+in Rust. The example and the remaining tests depend on those callers
+and the partial groups listed in BLOCKERS.md.
+
+## All-group build on 91ed8193
+
+The production join for all fourteen groups verified and built on
+native64 and wasm32. Both reported 3,916 approved sites and 1,597
+residual checks. The stamp bypass initially crashed the observer by
+iterating to the requested size after skipping a resize. Iterating the
+actual length preserves the normal vectors. All 1,132 matched on the
+native projection and all ten bypasses changed the results. The
+development mutation run detected all 38 edits. Individual native
+builds and the independent mutation runs remain separate checks.
+
+The projected tick suites passed 31 tests with seven ignored and the
+pinned save assertion failed. The release Rust allocation fixture
+passed for spreads one and eight, each retaining 9,789,880 bytes.
+The debug failure remains recorded separately.
+
+## Final verification and limits
+
+All 14 groups have a directory, check, coverage table and evidence.
+The inventory checked all production and fixture hashes on 91ed8193
+and counted 9,053 passing three-arm test entries. Mesh passed 103
+WebAssembly and native table comparisons, 309 three-arm tests and
+1,000,000 generated inputs. Both targets approved 452 sites with
+428 checks retained for that group. The 304 vendored K files matched
+their respective providers.
+
+The first publication Cargo run used a pre-fix call in its copied
+module and failed E0061. Reinstalling the projection from the original
+source resolved that error. Both unit runs passed 12 and failed one.
+The ignored every_swept_response_has_a_distinct_publication_trace at
+publication.rs line 30 got 17723435898714071341 for the first digest
+and expected 5522444302239977989. Both save runs passed 51 and failed
+the same durable save test. The projection passed four hulls tests
+with one ignored. The step tick results matched stock including the
+failure text. Four dependent tests passed with one ignored.
+
+The release allocation test also passed on the solver projection.
+Both spreads retained 9,789,880 bytes on each side. In debug both
+exceeded the limit, as recorded above. Coverage counts all cases run
+through the selected callers, including failures. Layout-only and
+fixture generation work in Rust and suites with ignored cases are
+not credited as full replays.
+
+The final root run built all 14 groups and passed five shared-type
+relay tests. I stopped the duplicate rotation audit after confirming
+its K input, vectors, mutation list, adapters and comparison code
+matched the completed rotation run, which failed the two stock save
+assertions. I retired the older overlapping root runs as well. The
+all-group audit did not finish. Root evidence records passed=false
+and pending checks. No group earns rung 3. The earlier group results
+and later verification-only runs are distinguished in inventory.json.
+The historical results above describe individual checkpoints.
+
+All four repository components passed individually, including 22 policy
+tests, the issue check and 2,089 references across 310 LLP documents.
+The final four combined npm runs timed out during the policy tests,
+then reported timeouts on the issue and reference commands. The last
+run exceeded the 60-second gate at 60.09 seconds.
+
+The remaining work requires the World, saved resource, terrain and
+solver ownership boundaries detailed in the lane's BLOCKERS.md and
+the pinned Rust fixture failures to be resolved. The stored scratch
+arrays, callback state and public tick still depend on Rust.

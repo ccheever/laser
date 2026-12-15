@@ -2,7 +2,7 @@
 pub fn test_collection_limits() -> bool:
 	facets no_gc, fuel
 	var rows: Arena[DoorRow]=arena_new(0)
-	var events: Arena[DoorRow]=arena_new(72)
+	var events: Arena[DoorTrace]=arena_new(64)
 	var done: Arena[DoorId]=arena_new(8)
 	var packets: Arena[DoorChar]=arena_new(0)
 	var kept: Arena[DoorChar]=arena_new(2)
@@ -12,6 +12,11 @@ pub fn test_collection_limits() -> bool:
 	let second=door_put(edit r: rows,v: door_row(t: 96,a: 2,b: 0))
 	if door_collect(edit rows:,edit loans: packets,edit events:,edit done:,snapshots: false): return false
 	if events.len!=1: return false
+	if door_history(events:,pos: 0,col: 0)!=1: return false
+	if door_history(events:,pos: 1,col: 0)!=0 or door_history(events:,pos: 4294967296,col: 0)!=0: return false
+	if door_borrow(edit rows:,tag: 96,key: 2)!=2: return false
+	let found=rows.at(0)
+	if found.a!=3 or door_borrow(edit rows:,tag: 131,key: 2)!=0: return false
 	rows[first].t=114
 	rows[second].t=114
 	if door_collect(edit rows:,edit loans: packets,edit events:,edit done:,snapshots: false): return false

@@ -238,3 +238,17 @@ pub fn serve_drawing(data: impl DataSource) {
     }
     output.write_all(b"]\n").unwrap()
 }
+
+#[test]
+fn ignored_deep_fields_through_carrier() {
+    for n in [126, 127, 128, 1024] {
+        let extra = format!("{}0{}", "[".repeat(n), "]".repeat(n));
+        let call = format!(r#"{{"key":1,"source":"s","args":[],"extra":{extra}}}"#);
+        let reply = format!(r#"{{"key":1,"reply":{{"Called":{{"Ok":[]}}}},"extra":{extra}}}"#);
+        assert_eq!(unpack(&call, false), (1, 1, "s".into(), vec![]));
+        assert_eq!(
+            answered(&reply).unwrap(),
+            serde_json::from_str(&reply).unwrap()
+        );
+    }
+}

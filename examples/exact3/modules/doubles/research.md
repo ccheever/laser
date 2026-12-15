@@ -6,8 +6,12 @@ Rust still supplies arbitrary L1Reducer implementations and the mutable host col
 
 ## Verification
 
-The runner verifies base snapshot 006, records the current compiler hash and Rust version and reruns all three native and Pilot arms plus Wasm. Compiler 91ed8193 and Rust 1.100.1 were used for this pass. The full measurements and vector counts live in evidence.json and oracle/baseline.json. The benchmark measures only the workload named there. The reported memory is peak process RSS.
+The runner verifies base snapshot 006, records the current compiler hash and Rust version and reruns all three native and Pilot arms plus Wasm. Compiler 335a4d45 and Rust 1.100.1 were used for this pass. The full measurements and vector counts live in evidence.json and oracle/baseline.json. The benchmark measures only the workload named there. The reported memory is peak process RSS.
 
 ## Boundary checks
 
 The adapter calls db_values for runtime defaults. The compact JSON rendering through db_default_value_for_type exercises the same traversal at rung 2. db_case is a private test helper. Checked addition failures in schedules, gap totals and callback deadlines are reported by K. Release calls use wrapping results. db_reducer_equal handles signed floating zero in compact reducer values without changing quoted bytes, integer tokens or snapshot hashes. The comparison checks finite floating defaults by bits, and non-finite defaults by their Rust JSON null result.
+
+## Update 6
+
+Each db_due call takes a frozen view of the live timer map and builds a typed heap in K. The private db_sift takes db_before as a named function parameter. This closes the timer-ordering cost identified in the audit. An open Rust L1Reducer and its mutable caller-owned state still require the original host interface.

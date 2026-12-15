@@ -67,5 +67,8 @@ fn harvest() {
         }
         path("/base", std::str::from_utf8(&key).unwrap());
     }
+    for byte in ['G', 'a', '0', 'f', '/', ':', '`', 'g'] {
+        path("/x", &format!("{byte}{}", "a".repeat(63)));
+    }
     std::fs::write(std::env::var_os("OST_ROWS").unwrap(), rows).unwrap();
 }

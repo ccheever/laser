@@ -4,12 +4,13 @@ use serde_json::Value;
 
 #[derive(Clone, Copy)]
 pub(crate) struct Policy([u32; 8]);
-pub(crate) fn decode(tooltip: bool, value: &Value) -> Result<(String, Vec<u32>, [u32; 8]), String> {
+pub(crate) fn decode(
+    tooltip: bool,
+    value: &Value,
+) -> Result<(Vec<u8>, Vec<u32>, [u32; 8]), String> {
     let (data, rows) = value_table(value);
     let mut state = [0; 8];
-    let error = k::text(|dst| {
-        k::web_events_policy(tooltip as u32, data.as_bytes(), &rows, &mut state, dst)
-    });
+    let error = k::text(|dst| k::web_events_policy(tooltip as u32, &data, &rows, &mut state, dst));
     if error.is_empty() {
         Ok((data, rows, state))
     } else {

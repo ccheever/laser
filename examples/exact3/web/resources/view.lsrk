@@ -210,4 +210,35 @@ pub fn web_resource_probe(which, known, facts: u32) -> u32:
 		if (known&64)==0: return 8
 		if (facts&64)==0: return 1
 		return 0
+	// Key qualification. These indices match repeat_keys_qualified.
+	if which==3:
+		if (known&2)==0: return 3
+		if (facts&2)!=0:
+			if (known&4)==0: return 4
+			if (facts&4)!=0: return 1
+		if (known&8)==0: return 5
+		if (facts&8)!=0:
+			if (known&16)==0: return 6
+			if (facts&16)==0:
+				if (known&1)==0: return 2
+				return facts&1
+		if (known&32)==0: return 7
+		if (facts&32)!=0: return 1
+		if (known&64)==0: return 8
+		if (facts&64)!=0: return 1
+		if (facts&8)!=0:
+			if (known&128)==0: return 9
+			return (facts>>7)&1
+		if (known&256)==0: return 10
+		return (facts>>8)&1
+	if which==4:
+		if (known&1)==0: return 2
+		if (facts&1)!=0: return 1
+		if (known&2)==0: return 3
+		return (facts>>1)&1
 	return 4294967295
+
+@export_abi
+pub fn web_resource_number_error(edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return web_number_rows(flags: 3, src: b"", diagnose: true, edit dst:)

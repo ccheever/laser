@@ -88,3 +88,13 @@ impl<T> Directory<T> {
         self.pool.iter()
     }
 }
+
+pub(super) fn lower(raw: &[u8]) -> Result<Rc<[Step]>, String> {
+    let mut words = vec![0; 2 * raw.len()];
+    let mut message = [0; 128];
+    let n = snapshot_abi::code::ce_snapshot_uncached(raw, &mut words, &mut message).unwrap();
+    if n < 0 {
+        return Err(String::from_utf8(message[..(-n) as usize].to_vec()).unwrap());
+    }
+    Ok(unpack_steps(&words[..2 * n as usize]))
+}

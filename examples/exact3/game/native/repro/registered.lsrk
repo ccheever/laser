@@ -1,0 +1,2 @@
+pub fn gn_registered[G](args: G) -> G:
+	return args

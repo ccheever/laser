@@ -37,9 +37,19 @@ out of the top-level web source enumeration.
 
 ### Combined assembly
 
-The lead assembler accepts embed, events and controls. At 513a16a27
-the all-group join stops with duplicate NumWidth in
-edits/vendor/num/records.lsrk and modes/vendor/modes_join.lsrk.
-Both definitions have the same ten fields. Please use a single copy
-in the shared numeric dependency. Removing controls from the group
-list reproduces the error. No shared type change is requested.
+At 7ed7c602a controls, events and embed still pass on both targets.
+The former NumWidth collision has cleared. All 42 groups produce 34
+declaration conflicts, all between windows, edits and styles. Leaving
+out controls yields the same 34.
+
+The lead's held.tsv excludes styles, windows and modules. In that
+39-group attempt, join.peers brings styles back through
+css/attributes.lsrk line 1, which imports web_styles_html_css from
+escape.lsrk. Nine motion declarations collide with edits. Leaving
+out controls reproduces all nine. Please account for the css dependency
+when holding styles, or split the escape helper from its printer.
+No shared type change is requested.
+
+As a separate diagnostic I left CSS out as well. All 38 remaining
+groups passed the export checks, Lean and wasm replay for controls,
+embed and events. The full 42 and lead 39 attempts remain failures.

@@ -129,3 +129,8 @@ manifest	done==0 and length!=expected	done==0 and length==expected
 manifest	if target[i]!=host[i]	if target[i]==host[i]
 evolution	if surface.tag==3:	if surface.tag==2:
 faults	DelFaultClass.Panic: return 3	DelFaultClass.Panic: return 4
+assets	base<distance	base<=distance
+assets	ch<160	ch<159
+collection	0..<64:	0..<63:
+collection	b>102	b>103
+transfer	length*%8	length*8

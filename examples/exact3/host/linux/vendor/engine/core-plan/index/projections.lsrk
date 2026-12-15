@@ -44,3 +44,83 @@ pub fn cp_index_format_error(code: u32, key: Slice[u8], edit dst: Slice[u8]) -> 
 	if code==6: return cp_index_write_error(text: b"collection index capacity overflow", key: b"", edit dst:)
 	if code==7: return cp_index_write_error(text: b"collection measurement generation exhausted", key: b"", edit dst:)
 	return 0
+
+// Compare the UTF-8 bytes of two live keys. The position table in
+// the diagnostic snapshot is ordered by key, independent of buckets.
+fn cp_index_key_less(nodes: Arena[CpIndexNode], bytes: Arena[u8], first: u32, a, b: u64) -> bool:
+	facets no_gc, fuel
+	let left=nodes.at(first+as_u32(a))
+	let right=nodes.at(first+as_u32(b))
+	let n=left.count
+	for i in 0..<n:
+		if i>=right.count: return false
+		let x=bytes.at(left.first+i)
+		let y=bytes.at(right.first+i)
+		if x!=y: return x<y
+	return left.count<right.count
+
+fn cp_index_key_sift(nodes: Arena[CpIndexNode], bytes: Arena[u8], first: u32, edit positions: Slice[u64], start, n: u32) -> unit:
+	facets no_gc, fuel
+	var i=start
+	let value=positions[3+i]
+	while i<n/2:
+		var j=i*2+1
+		if j+1<n and cp_index_key_less(nodes:, bytes:, first:, a: positions[3+j], b: positions[3+j+1]): j+=1
+		if not cp_index_key_less(nodes:, bytes:, first:, a: value, b: positions[3+j]): break
+		positions[3+i]=positions[3+j]
+		i=j
+	positions[3+i]=value
+
+fn cp_index_sorted_positions(s: CpIndexState, nodes: Arena[CpIndexNode], bytes: Arena[u8], edit positions: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	let offset=s.base+s.head
+	let first=s.start+offset
+	let size=s.base
+	var n: u32=0
+	for i in 0..<size:
+		var at=nodes.at(s.start+i).link
+		while at!=CP_MISS:
+			if n>=s.length or at<offset or at-offset>=s.length: return false
+			positions[3+n]=as_u64(at-offset)
+			n+=1
+			at=nodes.at(s.start+at).link
+	if n!=s.length: return false
+	let half=n/2
+	for j in 0..<half:
+		cp_index_key_sift(nodes:, bytes:, first:, edit positions:, start: half-1-j, n:)
+	for j in 1..<n:
+		let end=n-j
+		let top=positions[3+0]
+		positions[3+0]=positions[3+end]
+		positions[3+end]=top
+		cp_index_key_sift(nodes:, bytes:, first:, edit positions:, start: 0, n: end)
+	return true
+
+// The host supplies Debug spelling for Rust strings and floats.
+// Emit the exact logical fields, both complete tree arrays and the
+// charge for reading shared keys and the central row snapshot.
+fn cp_index_fingerprint(s: CpIndexState, nodes: Arena[CpIndexNode], bytes: Arena[u8], edit dst: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	if s.base==0: return 0
+	let n=s.length
+	let required: u64=4+4*(as_u64(n)+as_u64(s.base))
+	if as_u64(dst.len)<required: return required
+	if not cp_index_sorted_positions(s:, nodes:, bytes:, edit positions: dst): return 0
+	dst[0]=as_u64(n)
+	dst[1]=s.generation
+	dst[2]=s.epoch
+	let first=s.start+s.base+s.head
+	for i in 0..<n:
+		let row=nodes.at(first+i)
+		let j=3+n+3*i
+		dst[j]=row.bits
+		dst[j+1]=row.generation
+		dst[j+2]=row.measured
+	let sums=3+4*n
+	let size=2*s.base
+	for i in 0..<size:
+		let node=nodes.at(s.start+i)
+		dst[sums+i]=node.bits
+		dst[sums+size+i]=node.measured
+	dst[sums+2*size]=as_u64(n)+as_u64(n-s.front-s.back)
+	return required

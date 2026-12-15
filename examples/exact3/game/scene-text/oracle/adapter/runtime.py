@@ -1,6 +1,40 @@
-"""Trace successful calls in scratch bindings, then refuse one entry at a time."""
+"""Test missing calls and discarded answers independently in scratch bindings."""
 from pathlib import Path
 import re,subprocess
+
+# Keep the ABI call and its successful Result. Change the answer after K
+# returns. For the lexer use K's own stream for empty input, including a
+# valid End row. For a full parse substitute a well-formed empty tape.
+def substitution(name, body):
+    if name=='st_lex':
+        return 'if s.is_empty() || out_ret<0 { return Ok(out_ret); } out_ret=st_lex(&[],ignore_nul,unlimited,dst)?;'
+    if name=='st_diagnostics':
+        return 'if rows.is_empty() || out_ret<2 { return Ok(out_ret); } dst[..2].copy_from_slice(b"[]"); out_ret=2;'
+    if name=='st_baked_fields':
+        return 'if out_ret<9 { return Ok(out_ret); } dst[..9].copy_from_slice(br#""part":"""#); out_ret=9;'
+    if name=='st_parse':
+        return 'if single || out_ret!=0 || rows[0]<=3 { return Ok(out_ret); } rows[..3].copy_from_slice(&[3,0,0]);'
+    # These adapters decode text whose exact spelling is not always
+    # asserted by the stock suites. Supply one impossible UTF-8 byte.
+    if name in ('gc_content_command_text','gc_content_extent_text','st_ambiguity',
+                'st_canonical','st_key_fix','st_topic'):
+        return 'if dst.is_empty() { return Ok(out_ret); } dst[0]=0xff; out_ret=1;'
+    kind=re.search(r'-> Result<(\w+),',body)[1]
+    if kind in ('GcContentCommand','GcContentExtent'):
+        return 'out_ret.code ^= 1;'
+    # Use terminal decisions for protocols so no new I/O is requested.
+    replacement={
+        'st_canonical_path':'-1', 'st_dev_select':'u32::MAX', 'st_search':'-1',
+        'st_locate':'7', 'st_edit_next':'7', 'st_tuning':'0', 'st_visit':'0',
+        'st_account':'0', 'st_offer_limit':'0', 'st_listed_path':'0x100000002',
+        'st_files':'19', 'st_publish':'7', 'st_lease':'10', 'st_session':'6',
+        'st_fit':'0', 'st_member':'u32::MAX', 'st_structure':'-1',
+        'st_args':'2', 'st_header':'-2', 'st_payload':'-2', 'st_trim':'0',
+        'st_span':'0', 'st_expand':'u32::MAX', 'st_cycles':'-2',
+        'st_verb':'u32::MAX', 'st_command_split':'0',
+    }.get(name,{'bool':'!out_ret','i64':'0','u32':'out_ret ^ 1','u64':'out_ret ^ 1'}[kind])
+    return f'let changed={replacement}; if changed==out_ret {{ return Ok(out_ret); }} out_ret=changed;'
+
 
 def instrument(out):
     path=out/'abi/st.rs'
@@ -14,7 +48,13 @@ def instrument(out):
     let st = unsafe'''.replace('NAME',m[1])).replace('    Ok(out_ret)', '''
     std::thread_local! { static LOGGED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
     if !LOGGED.with(|v|v.replace(true)) { crate::record_call("NAME"); }
-    Ok(out_ret)'''.replace('NAME',m[1]))
+    static ALTER: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    if *ALTER.get_or_init(|| std::env::var("ST_WRONG").as_deref()==Ok("NAME")) {
+        SUBSTITUTE
+        static MARK: std::sync::Once = std::sync::Once::new();
+        MARK.call_once(|| eprintln!("changed NAME"));
+    }
+    Ok(out_ret)'''.replace('NAME',m[1]).replace('SUBSTITUTE',substitution(m[1],m[0])))
     body=re.sub(r'(?ms)^pub fn ((?:st_|gc_)[a-z0-9_]+)\(.*?^\}',insert,path.read_text())
     path.write_text(body+r'''
 fn record_call(name:&str) {
@@ -52,7 +92,23 @@ def bypass(trace,tree,out,env):
     observed={entry for _,_,entry in calls(trace)}
     assert required <= observed, ('missing runtime calls',sorted(required-observed))
     assert observed == refused.keys(), ('entries without a failed bypass',sorted(observed-refused.keys()))
-    return dict(reached={s:sorted(tests) for s,tests in sorted(reached.items())},bypass_refused=refused)
+    changed={}
+    for entry,tests in sorted(candidates.items()):
+        # Keep the audited lexer witness independent of incidental callers.
+        # A passing result with the replacement is a discarded answer.
+        if entry=='st_lex':
+            tests={(exe,case) for exe,case in tests
+                   if Path(exe).name.startswith('acceptance-') and case=='case_6_durations'}
+            assert tests, 'missing lexer substitution witness'
+        for exe,case in sorted(tests,key=lambda t:('work' in t[0] or 'linear' in t[0],len(t[1]),t[1])):
+            result=subprocess.run([exe,'--exact',case],cwd=tree/'game/scene-text',
+                env=dict(env,ST_WRONG=entry),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=45)
+            if result.returncode==101 and 'changed '+entry in result.stdout and '1 failed' in result.stdout:
+                (out/(entry+'.changed')).write_text(result.stdout)
+                changed[entry]=[Path(exe).name.split('-')[0],case]
+                break
+    assert observed == changed.keys(), ('answers without a failed substitution',sorted(observed-changed.keys()))
+    return dict(answers_changed=changed,reached={s:sorted(tests) for s,tests in sorted(reached.items())},bypass_refused=refused)
 
 def isolate(trace,tree,out,run):
     """Attribute calls from anonymous workers and spawned CLI processes."""
