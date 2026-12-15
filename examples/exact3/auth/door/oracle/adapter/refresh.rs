@@ -127,10 +127,9 @@ impl Refreshes {
             .unwrap(),
             2
         );
-        match ad_bindings::ad_sweep(&mut self.sweep, 3, false, 0, 0, 0).unwrap() {
+        match crate::shared::next_visit(&mut self.sweep) {
             1 => None,
             3 => Some(slots.next().unwrap()),
-            4 => panic!("attempt to add with overflow"),
             _ => unreachable!(),
         }
     }
@@ -467,17 +466,13 @@ impl<B: LeasedBackend + 'static, D: StoreDirectory + 'static> AccountDoor<'_, B,
             _ => unreachable!(),
         }
         let refresh = refresh.unwrap();
-        let attempt = ad_bindings::ad_issue(
+        let attempt = crate::shared::issue_refresh(
             &mut self.refresh.flight,
             (self.id >> 64) as u64,
             self.id as u64,
             refresh.revision(),
             turn,
-        )
-        .unwrap();
-        if attempt == 0 {
-            panic!("attempt to add with overflow")
-        }
+        );
         let ticket = RefreshTicket {
             door: self.id,
             attempt,

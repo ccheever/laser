@@ -161,7 +161,26 @@ def integrate():
     from skip import reject_skips
     evidence['skips_refused']=reject_skips(run,tree,work,exports,reached)
     save()
+def counter_profiles():
+    env['AD_ABI']=str(abi)
+    src=door/'src'
+    assert 'self.attempts += 1;' in (src/'sign_in.rs').read_text()
+    refresh=(src/'refresh.rs').read_text()
+    assert 'self.refresh.attempts += 1;' in refresh
+    assert '#[cfg(debug_assertions)]\n        {\n            self.visits += 1;' in refresh
+    counts={}
+    for debug,checks in [('yes','yes'),('no','no'),('no','yes'),('yes','no')]:
+        exe=work/'counter_profiles'
+        run('rustc','--edition=2021',root/'oracle/counters.rs','-C','debug-assertions='+debug,
+            '-C','overflow-checks='+checks,'-C','opt-level='+('0' if debug=='yes' else '3'),
+            '-L',abi,'-lstatic=door','-o',exe)
+        counts['debug='+debug+',overflow='+checks]=int(run(exe))
+    assert min(counts.values())>0
+    evidence['counter_comparisons']=counts
+    save()
+
 def generated():
+    counter_profiles()
     env.update(AD_ABI=str(abi),AD_SOURCE=str(root/'oracle/adapter'))
     shutil.copy('oracle/wide-header.tsv',door/'examples/wide-header.tsv')
     shutil.copy('oracle/generate.rs',door/'examples/door_generate.rs')
