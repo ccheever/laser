@@ -168,6 +168,10 @@ fn cases() -> Vec<(u32, String)> {
         }
     }
     for (id,s) in [
+        (4,"check=1.2345678901234567"), (4,"check=1e-15"),
+        (4,"check='q'\nreadings_ms=[1,2,3,4]"),
+        (6,"owner=[{path='x',owner='y'}]"),
+        (0,"shapes=[{fields=[{name='x',type={kind='int',min='bad'}}]}]"),
         (0,"kind='app-local'\npackage_id=32"),
         (0,"kind={}\n"),(0,"kind={x={},y={}}"),(0,"kind=true"),(0,"kind=0"),
         (0,"package_id=2.0"),(0,"package_id=false"),(0,"package_id=[1]"),

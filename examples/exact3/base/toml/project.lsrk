@@ -56,6 +56,10 @@ fn bp_problem(s: Slice[u8], e: Slice[u32], t, d: Slice[u8], edit dst: Slice[u8],
 	if code==2:
 		a=e[n+2]
 		end=e[n+3]
+	// Signed limits and literal values are decoded from serde's buffered enum.
+	if d[ty]==13:
+		a=e[e[n+1]+5]
+		end=e[e[n+1]+6]
 	if n==0 or flat:
 		a=0
 		end=0
