@@ -14,10 +14,14 @@ python3 "$src/workspace.py"
 cd integrated
 export RUSTFLAGS="-L native=$TMPDIR"
 cp "$src/Cargo.lock" .
+echo "Integrated crate"
 cargo test --offline --locked -p exact-text-tables
+echo "Integrated engine"
 cargo test --offline --locked -p exact-text
+echo "Integrated reconstructed"
 EXACT_UCD_DIR="$TMPDIR/reconstructed" cargo test --offline --locked \
     -p exact-text-tables --test ucd_roundtrip unicode_full -- --ignored --nocapture
 if [[ -n "$(printenv EXACT_UCD_DIR || true)" ]]; then
+    echo "Integrated official"
     cargo test --offline --locked -p exact-text-tables --test ucd_roundtrip unicode_full -- --ignored --nocapture
 fi
