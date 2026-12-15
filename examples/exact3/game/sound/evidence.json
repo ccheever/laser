@@ -1,29 +1,29 @@
 {
   "package": "exact-game-sound",
-  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "compiler_sha256": "a7d665759fefdc0892c568f8a148424bbe80347816699d603f9899db0a6bc524",
   "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
   "rungs": {
     "1": {
       "native64": {
-        "approved": 55,
-        "residual": 76
+        "approved": 57,
+        "residual": 78
       },
       "wasm32": {
-        "approved": 55,
-        "residual": 76
+        "approved": 57,
+        "residual": 78
       }
     },
     "2": {
       "vectors": [
         "cursor_and_refusal",
         "stream_loan",
+        "command_capacity",
         "bank",
         "history"
       ],
-      "three_arm": 4,
-      "wasm": 4,
+      "three_arm": 5,
+      "wasm": 5,
       "rejected": [
         "bank",
         "lost",
@@ -77,7 +77,7 @@
       "code": 0
     },
     {
-      "command": "llvm-ar rcs libport.a port.o",
+      "command": "ar rcs libport.a port.o",
       "code": 0
     },
     {
@@ -117,7 +117,19 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_bank laser_test_history",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_command_capacity laser_test_bank laser_test_history",
+      "code": 0
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --emit-abi trace",
+      "code": 0
+    },
+    {
+      "command": "clang -O0 -std=c11 -ffp-contract=off trace/count.c -lm -o count",
+      "code": 0
+    },
+    {
+      "command": "./count",
       "code": 0
     },
     {
@@ -125,7 +137,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_bank laser_test_history",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_command_capacity laser_test_bank laser_test_history",
       "code": 1
     },
     {
@@ -133,7 +145,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_bank laser_test_history",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_command_capacity laser_test_bank laser_test_history",
       "code": 1
     },
     {
@@ -141,7 +153,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_bank laser_test_history",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_command_capacity laser_test_bank laser_test_history",
       "code": 1
     },
     {
@@ -149,7 +161,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_bank laser_test_history",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_command_capacity laser_test_bank laser_test_history",
       "code": 1
     },
     {
@@ -157,7 +169,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_bank laser_test_history",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_command_capacity laser_test_bank laser_test_history",
       "code": 1
     },
     {
@@ -165,7 +177,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_bank laser_test_history",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_command_capacity laser_test_bank laser_test_history",
       "code": 1
     },
     {
@@ -173,7 +185,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_bank laser_test_history",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_command_capacity laser_test_bank laser_test_history",
       "code": 1
     },
     {
@@ -181,7 +193,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_bank laser_test_history",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_command_capacity laser_test_bank laser_test_history",
       "code": 1
     },
     {
@@ -189,7 +201,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_bank laser_test_history",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_command_capacity laser_test_bank laser_test_history",
       "code": 1
     },
     {
@@ -197,7 +209,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_bank laser_test_history",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_command_capacity laser_test_bank laser_test_history",
       "code": 1
     },
     {
@@ -205,7 +217,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_bank laser_test_history",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_command_capacity laser_test_bank laser_test_history",
       "code": 1
     },
     {
@@ -213,7 +225,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_bank laser_test_history",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_command_capacity laser_test_bank laser_test_history",
       "code": 1
     },
     {
@@ -221,7 +233,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_bank laser_test_history",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_command_capacity laser_test_bank laser_test_history",
       "code": 1
     },
     {
@@ -229,7 +241,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_bank laser_test_history",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_command_capacity laser_test_bank laser_test_history",
       "code": 1
     },
     {
@@ -245,11 +257,27 @@
       "code": 0
     }
   ],
-  "unique_declarations": 38,
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "unique_declarations": 48,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "7e70271c82993449b22ff19befa88c9e688116c2cb73d07491e6b247b012c74a",
+  "source_sha256": "b3ad6183b5849f44a332b5137234f2229f6d7d2a0dfcd933581aac795b38733e",
   "adapter_vectors_equal": true,
-  "unique_suite_declarations": 42,
+  "unique_suite_declarations": 53,
+  "runtime_entries": [
+    "snd_copy",
+    "snd_init",
+    "snd_reader",
+    "snd_open",
+    "snd_close",
+    "snd_take",
+    "snd_entry",
+    "snd_accept",
+    "snd_record",
+    "snd_finish",
+    "snd_begin",
+    "snd_room",
+    "snd_batch"
+  ],
   "stock": {
     "passed": 0,
     "failed": 0,

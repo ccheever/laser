@@ -1,0 +1,44 @@
+{
+  "checkpoint.lsrk": {
+    "equivalent": 2,
+    "refused": 38,
+    "seeded": 40,
+    "sha256": "a6d384580bbbc9a059b510f0f1e53ed0e2db8edddeace43cb5e88f1c45ca4982"
+  },
+  "cold.lsrk": {
+    "equivalent": 1,
+    "refused": 39,
+    "seeded": 40,
+    "sha256": "603165c21ad25364a24cc5faa7e74eed3aa7c50223f304b7bd82b8d0a58207f4"
+  },
+  "dispatch.lsrk": {
+    "equivalent": 2,
+    "refused": 38,
+    "seeded": 40,
+    "sha256": "16de5711a0b9bab7ddd45f6e24f1d45e31817b0c6209982d2705754db77dda8e"
+  },
+  "handoff.lsrk": {
+    "equivalent": 0,
+    "refused": 40,
+    "seeded": 40,
+    "sha256": "c2652bebb825312202c38413bd20943e0dd1de31fbdc310515632b350d335b8c"
+  },
+  "retirement.lsrk": {
+    "equivalent": 0,
+    "refused": 40,
+    "seeded": 40,
+    "sha256": "e5de4b2e0163c375209635fd1a79f040bc263c8667c5f238197ccf096ea05d43"
+  },
+  "scheduler.lsrk": {
+    "equivalent": 1,
+    "refused": 39,
+    "seeded": 40,
+    "sha256": "ac49ab633e1798b045fb29241e121b154faaed80a809bc91c766722748e57ecd"
+  },
+  "shaping.lsrk": {
+    "equivalent": 0,
+    "refused": 40,
+    "seeded": 40,
+    "sha256": "806c955ded3fd319369bf0365202a0d6893865514439e023305ef587af3bfdcf"
+  }
+}

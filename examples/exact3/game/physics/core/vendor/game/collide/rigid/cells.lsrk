@@ -21,7 +21,7 @@ pub fn rg_cells(a,b,flags: u64, edit dst: Slice[u64]) -> u64:
 	let v=rg_y(b)
 	let w=rg_along(lo: x,hi: u)
 	let h=rg_along(lo: y,hi: v)
-	dst[0]=w*%h
+	dst[0]=rg_count(x:,y:,u:,v:)
 	dst[1]=rg_bit(w==4294967296 and h==4294967296)
 	dst[2]=rg_bit(w==0 or h==0)
 	dst[3]=rg_bit(w<8192 and h<8192)

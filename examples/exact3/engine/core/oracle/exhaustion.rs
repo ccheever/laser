@@ -25,6 +25,9 @@ pub fn exhaustion() {
             (1, 4, 0, 4),
             (2, 5, 2, 5),
             (1, 4, 0, 4),
+            // Shrink to the intersection. Sparse retries can now succeed
+            // without a fresh ID and must report the actual departures.
+            (2, 4, 2, 4),
             (6, 8, 7, 8),
             (0, 0, 0, 0),
             (0, 0, 0, 0),

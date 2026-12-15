@@ -8,6 +8,9 @@ fn wire_page(table,expected: Slice[u8]) -> bool:
 
 pub fn test_wire_table_bounds() -> bool:
 	var buf: FixedArray[u8, 32]=fixed_new()
+	// A truncated final scalar reports its byte offset, below the input length.
+	if wire_normalize(s: b"v=2#\xc3", edit buf: buf.as_mut_slice())!=0: return false
+	if wire_normalize(s: b"v=2#\xc3\xa9", edit buf: buf.as_mut_slice())!=3: return false
 	if wire_normalize(s: b"\x80", edit buf: buf.as_mut_slice())!=0: return false
 	if wire_normalize(s: b"#\xc3\xa9\n[abc]\na='b'", edit buf: buf.as_mut_slice())!=12: return false
 	if wire_normalize(s: b"abc", edit buf: buf.as_mut_slice().take_mut(2))!=0: return false

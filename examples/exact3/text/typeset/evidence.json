@@ -8,8 +8,8 @@
     }
   },
   "laser": {
-    "declared": null,
-    "sha256": "26feabfe48664929dcfe5179ae9b55615b62fefbaa6dedf46486aae19b409170",
+    "declared": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+    "sha256": "4bd3d621cac88c05863048f557ace12b06827a60294c50681a8778b4bc0e0075",
     "lean_sha256": "7f8776d19d37df5f192080736deca61228501989e6ec47b3d5a6700db308fb33"
   },
   "rustc": [
@@ -32,12 +32,12 @@
       ],
       "production": {
         "native64": {
-          "approved": 261,
-          "residual": 309
+          "approved": 263,
+          "residual": 310
         },
         "wasm32": {
-          "approved": 261,
-          "residual": 309
+          "approved": 263,
+          "residual": 310
         }
       }
     },
@@ -53,22 +53,23 @@
         "python3 oracle/mutate.py"
       ],
       "rust_tests": 12,
-      "tests": 8,
+      "tests": 12,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "wasm": 8,
-      "vectors": "12 tests, 351 laws, 178 preparations, 615 reads, 6 rewinds, 173 lines, 4 rest, 177 collections, 301 distinct line objects",
-      "sha256": "376014869168c8c202f9c258070b2bdc7728993474c44ff21d5a14b1d8948772",
-      "mutations": 76,
+      "wasm": 12,
+      "vectors": "12 tests, 357 laws, 178 preparations, 615 reads, 6 rewinds, 173 lines, 4 rest, 177 collections, 301 distinct line objects",
+      "sha256": "1d11bd10135782f1c0f52975279243625aa2068a9a72591fe3a552d0d1446b46",
+      "mutations": 80,
       "differential": [
+        "5 missing-style outcomes matched",
         "7 pinned diagnostic checks, 0 host differences, Rust Unicode (18, 0, 0)",
         "20000 \u05d0 glyphs matched",
         "60000 \u05d0 glyphs matched",
         "20000 a glyphs matched",
-        "22 audit records matched",
+        "23 audit records matched",
         "2 reader cancellations and 65 blocked-band callbacks matched",
         "512 paragraphs, 141 refusals, 1849 first or rewound line comparisons, 575 exclusion calls, 734 law comparisons"
       ]

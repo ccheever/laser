@@ -1,9 +1,12 @@
 file	line	was	became	reason
 describe.lsrk	31	<	<=	Registration rejects duplicate parameter names. Each key is visited once per pass and differs from every earlier best, so equality cannot occur.
 wire.lsrk	56	or	and	Offset zero has width zero in mcp_end. Comparing it with any present token still returns false since even an empty JSON string has two bytes. Both absent offsets still take the guard.
-wire.lsrk	178	<	<=	base_quote returns negative on failure and at least two on success for the enclosing quotes. Zero is unreachable.
+wire.lsrk	176	<	<=	base_quote returns negative on failure and at least two on success for the enclosing quotes. Zero is unreachable.
 limits.lsrk	26	1	0	The bound applies to u64. The only newly accepted input is zero, which the success return casts to zero, the same refusal sentinel.
 dev_preflight.lsrk	59	>=	>	The host emits complete JSON strings. Starting just inside the opening quote, base_unit consumes one complete character per step. The closing quote stops the scan before the end of the packet.
 dev_preflight.lsrk	164	false	true	This call always requests a hole. mcp_diag returns after the hole's line field before it consults the summary flag.
-session.lsrk	69	commits	false	MCP_AUDIT_CAP and MCP_COMMIT_AUDIT_CAP are both 128 at this pin. Both paths test equality with 128 for every length.
-session.lsrk	215	commits	false	Both capacities are 128 at this pin. The bounds and modulus in the slot lookup are identical for both queues.
+session.lsrk	70	commits	false	MCP_AUDIT_CAP and MCP_COMMIT_AUDIT_CAP are both 128 at this pin. Both paths test equality with 128 for every length.
+session.lsrk	217	commits	false	Both capacities are 128 at this pin. The bounds and modulus in the slot lookup are identical for both queues.
+wire.lsrk	83	i==0	false	Zero is the absent-item sentinel. mcp_next(0) uses mcp_end(0) and mcp_tag(0), both zero, so every remaining iteration returns zero too. The guard avoids redundant scans on an exhausted array.
+session.lsrk	205	false	true	The general and commit capacities are both 128. Selecting either for the same used count produces the same eviction flag.
+session.lsrk	224	commits	false	Both histories have capacity 128. The head, count and selected insertion slot use the same modulus and bounds.

@@ -32,6 +32,8 @@ def replay(pool):
     for name in ('small','pairs','shader','audit'):
         data=Path(name+'.bin').read_bytes()
         body+=f'\npub fn test_gm_fixture_{name}() -> bool:\n\treturn gm_replay_{name}({literal(data)})\n'
+    committed=(root/'oracle/fixtures.lsrk').read_text()
+    assert body == Path('suite.lsrk').read_text()+committed
     checks=run('fixtures',body)
     body=Path('suite.lsrk').read_text().replace('pub fn test_gm_', 'fn gm_already_checked_')
     for name, edges, count, stride, block, initial, draws in [

@@ -19,33 +19,44 @@ where
     Self: crate::DataPath,
 {
     pub fn set_modal_container_bounds(&mut self, group: u32, w: f32, h: f32) -> Verdict {
-        let bounds =
-            match k::ce_set_modal_container_bounds(R, group, w.to_bits(), h.to_bits()).unwrap() {
-                0 => return Verdict::Idle,
-                1 => return Verdict::AppRefused,
-                2 => None,
-                _ => Some((w, h)),
-            };
-        self.drain();
-        let mut status = 0;
-        if let Some(s) = &mut self.session {
-            let epoch = s.reader().epoch();
-            let result = s.set_modal_container_bounds(group, bounds);
-            status = k::ce_windows_modal_commit(
-                true,
-                result.is_ok(),
-                matches!(result, Ok(true)),
-                s.reader().epoch() != epoch,
-            )
-            .unwrap();
-        }
-        match status {
-            1 => {
-                self.view.status.changed(false);
-                Verdict::Accepted
-            }
+        let admission =
+            k::ce_set_modal_container_bounds(R, group, w.to_bits(), h.to_bits()).unwrap();
+        let result = drive(
+            op::MODAL,
+            admission as u64,
+            |request, _, payload| match request {
+                op::DRAIN => {
+                    self.drain();
+                    Ok((self.session.is_some() as u64, 0))
+                }
+                op::COMMIT => {
+                    let s = self.session.as_mut().unwrap();
+                    let epoch = s.reader().epoch();
+                    let answer =
+                        s.set_modal_container_bounds(group, (payload == 3).then_some((w, h)));
+                    let code = k::ce_windows_modal_commit(
+                        true,
+                        answer.is_ok(),
+                        matches!(answer, Ok(true)),
+                        s.reader().epoch() != epoch,
+                    )
+                    .unwrap();
+                    Ok((code as u64, 0))
+                }
+                op::CHANGED => {
+                    self.view.status.changed(false);
+                    Ok((0, 0))
+                }
+                _ => unreachable!(),
+            },
+        )
+        .unwrap();
+        match result {
+            0 => Verdict::Idle,
+            1 => Verdict::Accepted,
             2 => Verdict::CommitRefused,
-            _ => Verdict::Idle,
+            3 => Verdict::AppRefused,
+            _ => unreachable!(),
         }
     }
 
@@ -172,31 +183,52 @@ where
         primary: bool,
         wake: impl Fn() + Send + Sync + 'static,
     ) {
-        let ops = k::ce_attach_app(self.window.app.is_some(), cfg!(exact_native), primary).unwrap();
+        let mask =
+            k::ce_attach_app(self.window.app.is_some(), cfg!(exact_native), primary).unwrap();
         let sid = self.view.scene.session();
-        if ops & 1 != 0 {
-            self.window.app.take().unwrap().unregister_window(sid)
-        }
-        #[cfg(exact_native)]
-        if ops & 2 != 0 {
-            self.select_declared_back_guards()
-        }
-        if ops & 4 != 0 {
-            self.window.seen_auth_epoch = app.auth_epoch();
-            self.window.is_primary = ops & 8 != 0;
-            app.register_window(sid, self.target_content_identifier(), wake);
-            self.window.app = Some(app)
-        }
+        let mut wake = Some(wake);
+        let mut target = None;
+        drive(op::ATTACH, mask as u64, |request, _, payload| {
+            match request {
+                op::DETACH => self.window.app.take().unwrap().unregister_window(sid),
+                #[cfg(exact_native)]
+                op::SELECT => self.select_declared_back_guards(),
+                op::ADOPT => {
+                    self.window.seen_auth_epoch = app.auth_epoch();
+                    self.window.is_primary = payload != 0;
+                }
+                op::TARGET => target = self.target_content_identifier(),
+                op::INSTALL => {
+                    app.register_window(sid, target.take(), wake.take().unwrap());
+                    self.window.app = Some(app.clone());
+                }
+                _ => unreachable!(),
+            }
+            Ok((0, 0))
+        })
+        .unwrap();
+    }
+    fn transfer_intents(&mut self, job: u32) -> Vec<WindowIntent> {
+        let mut result = Vec::new();
+        drive(job, 0, |request, _, payload| match request {
+            op::REFRESH => {
+                self.sync_auth_fence();
+                Ok((self.window.intents.len() as u64, 0))
+            }
+            op::TRANSFER => {
+                result.extend(self.window.intents.drain(..payload as usize));
+                Ok((0, 0))
+            }
+            _ => unreachable!(),
+        })
+        .unwrap();
+        result
     }
     pub fn take_window_intents(&mut self) -> Vec<WindowIntent> {
-        self.sync_auth_fence();
-        let n = k::ce_take_window_intents(self.window.intents.len() as u32, true).unwrap();
-        self.window.intents.drain(..n as usize).collect()
+        self.transfer_intents(op::TAKE)
     }
     pub fn pop_window_intent(&mut self) -> Option<WindowIntent> {
-        self.sync_auth_fence();
-        let n = k::ce_pop_window_intent(self.window.intents.len() as u32, true).unwrap();
-        self.window.intents.drain(..n as usize).next()
+        self.transfer_intents(op::POP).pop()
     }
     pub fn target_content_identifier(&self) -> Option<String> {
         let data = self.session.as_ref().and_then(|s| s.route());
@@ -238,63 +270,68 @@ where
     pub fn sync_auth_fence(&mut self) -> bool {
         let app = self.window.app.as_ref();
         let seen = self.seen_auth_epoch();
-        if !k::ce_windows_fence_due(app.is_some(), seen, app.map_or(0, |a| a.auth_epoch())).unwrap()
-        {
-            return false;
-        }
-        let (epoch, url) = app.unwrap().fence_snapshot();
-        let issued: Vec<_> = self
-            .window
-            .intents
-            .iter()
-            .map(|i| match i {
-                WindowIntent::Open { issued_epoch, .. }
-                | WindowIntent::Close { issued_epoch, .. } => *issued_epoch,
-            })
-            .collect();
-        let mut keep = vec![0; issued.len()];
-        let ops = k::ce_sync_auth_fence(
-            seen,
-            epoch,
-            cfg!(exact_back_fence_active),
-            self.reply_epoch.is_some(),
-            R,
-            self.session.is_some(),
-            self.window.is_primary,
-            !self.plan.route_guards.is_empty(),
-            &issued,
-            &mut keep,
-        )
-        .unwrap();
-        if ops == 0 {
-            return false;
-        }
-        if ops & 1 != 0 {
-            self.window.seen_auth_epoch = epoch;
-            self.queue.clear()
-        }
-        #[cfg(exact_back_fence_active)]
-        if ops & 2 != 0 {
-            self.back_fences.1.clear();
-            self.back_fences.2 = Verdict::Idle
-        }
-        if ops & 4 != 0 {
-            self.reply_epoch.as_mut().unwrap().rotate();
-        }
-        if ops & 8 != 0 {
-            let mut mask = keep.into_iter();
-            self.window.intents.retain(|_| mask.next().unwrap() != 0)
-        }
-        if ops & 16 != 0 {
-            let _ = self.apply_local_fence_reset(&url);
-        }
-        if ops & 32 != 0 {
-            self.window.intents.push(WindowIntent::Close {
-                force: true,
-                issued_epoch: epoch,
-            })
-        }
-        true
+        let due = k::ce_windows_fence_due(app.is_some(), seen, app.map_or(0, |a| a.auth_epoch()))
+            .unwrap();
+        let mut snapshot = (0, String::new());
+        let mut keep = Vec::new();
+        drive(op::SYNC, due as u64, |request, _, _| {
+            match request {
+                op::SYNC => {
+                    snapshot = self.window.app.as_ref().unwrap().fence_snapshot();
+                    let issued: Vec<_> = self
+                        .window
+                        .intents
+                        .iter()
+                        .map(|i| match i {
+                            WindowIntent::Open { issued_epoch, .. }
+                            | WindowIntent::Close { issued_epoch, .. } => *issued_epoch,
+                        })
+                        .collect();
+                    keep.resize(issued.len(), 0);
+                    let actions = k::ce_sync_auth_fence(
+                        seen,
+                        snapshot.0,
+                        cfg!(exact_back_fence_active),
+                        self.reply_epoch.is_some(),
+                        R,
+                        self.session.is_some(),
+                        self.window.is_primary,
+                        !self.plan.route_guards.is_empty(),
+                        &issued,
+                        &mut keep,
+                    )
+                    .unwrap();
+                    return Ok((actions as u64, 0));
+                }
+                op::CLEAR => {
+                    self.window.seen_auth_epoch = snapshot.0;
+                    self.queue.clear();
+                }
+                #[cfg(exact_back_fence_active)]
+                op::BACK => {
+                    self.back_fences.1.clear();
+                    self.back_fences.2 = Verdict::Idle;
+                }
+                op::ROTATE => {
+                    self.reply_epoch.as_mut().unwrap().rotate();
+                }
+                op::FILTER => {
+                    let mut mask = keep.iter();
+                    self.window.intents.retain(|_| *mask.next().unwrap() != 0);
+                }
+                op::RESET => {
+                    let _ = self.apply_local_fence_reset(&snapshot.1);
+                }
+                op::FORCE => self.window.intents.push(WindowIntent::Close {
+                    force: true,
+                    issued_epoch: snapshot.0,
+                }),
+                _ => unreachable!(),
+            }
+            Ok((0, 0))
+        })
+        .unwrap()
+            != 0
     }
     pub fn seen_auth_epoch(&self) -> u64 {
         k::ce_seen_auth_epoch(self.window.seen_auth_epoch).unwrap()
@@ -347,79 +384,85 @@ where
     }
     pub fn restore_nav_snapshot(&mut self, bytes: &[u8]) -> Result<(), String> {
         use exact_core_plan::TabGuardVerdict::*;
-        let step = |stage, schema, expected, actual, session, table, guard, accepted| {
-            k::ce_restore_nav_snapshot(
-                stage, R, schema, expected, actual, session, table, guard, accepted,
-            )
-            .unwrap()
-        };
-        if step(0, 0, 0, 0, false, false, 0, false) == 10 {
-            return Err("plan has no routes".into());
-        }
-        self.sync_auth_fence();
-        let snap = NavSnapshot::decode(bytes)?;
-        if step(1, snap.schema_version, 0, 0, false, false, 0, false) == 11 {
-            return Err(format!(
-                "unsupported nav snapshot schema {}",
-                snap.schema_version
-            ));
-        }
-        if step(
-            2,
-            0,
-            NavSnapshot::route_table_digest(&self.plan),
-            snap.plan_route_digest,
-            false,
-            false,
-            0,
-            false,
-        ) == 12
-        {
-            return Err("nav snapshot route table digest mismatch".into());
-        }
-        let epoch = self
-            .window
-            .app
-            .as_ref()
-            .map_or(self.seen_auth_epoch(), |a| a.auth_epoch());
-        let s = self.session.as_ref();
-        let data = s.and_then(|s| s.route());
-        match step(
-            3,
-            0,
-            epoch,
-            snap.auth_epoch,
-            s.is_some(),
-            data.is_some(),
-            0,
-            false,
-        ) {
-            13 => return Err("nav snapshot auth_epoch mismatch".into()),
-            14 => return Err("session is not open".into()),
-            15 => return Err("missing session route table".into()),
-            4 => (),
+        let mut snap = None;
+        let mut message = None;
+        let mut verdict = Verdict::Idle;
+        let answer = drive(op::RESTORE, R as u64, |request, _, payload| match request {
+            op::REFRESH => {
+                self.sync_auth_fence();
+                let s = self.session.as_ref();
+                let route = s.and_then(|s| s.route());
+                Ok((
+                    1 | ((s.is_some() as u64) << 1) | ((route.is_some() as u64) << 2),
+                    0,
+                ))
+            }
+            op::DECODE => match NavSnapshot::decode(bytes) {
+                Ok(decoded) => {
+                    let schema = decoded.schema_version;
+                    snap = Some(decoded);
+                    Ok((schema as u64, 0))
+                }
+                Err(e) => {
+                    message = Some(e);
+                    Err(3)
+                }
+            },
+            op::DIGEST => Ok((
+                snap.as_ref().unwrap().plan_route_digest,
+                NavSnapshot::route_table_digest(&self.plan),
+            )),
+            op::EPOCH => Ok((
+                snap.as_ref().unwrap().auth_epoch,
+                self.window
+                    .app
+                    .as_ref()
+                    .map_or(self.seen_auth_epoch(), |a| a.auth_epoch()),
+            )),
+            op::VALIDATE => {
+                let (r, _) = self.session.as_ref().unwrap().route().unwrap();
+                let result = route(
+                    json!({"op":"validate","table":r.table,"router":snap.as_ref().unwrap().router}),
+                );
+                message = result["message"].as_str().map(str::to_owned);
+                Ok((message.is_none() as u64, 0))
+            }
+            op::GUARD => {
+                let guard = self
+                    .session
+                    .as_ref()
+                    .unwrap()
+                    .check_guards_all_tabs(&snap.as_ref().unwrap().router);
+                Ok((
+                    match guard {
+                        Allow => 0,
+                        Hold => 1,
+                        Redirect => 2,
+                    },
+                    0,
+                ))
+            }
+            op::APPLY => {
+                verdict = self.apply_restored_router(snap.take().unwrap().router, payload != 0);
+                Ok(((verdict == Verdict::Accepted) as u64, 0))
+            }
             _ => unreachable!(),
-        }
-        let result =
-            route(json!({"op":"validate","table":data.unwrap().0.table,"router":snap.router}));
-        let error = result["message"].as_str();
-        if step(4, 0, 0, 0, true, true, 0, error.is_none()) == 18 {
-            return Err(error.unwrap().into());
-        }
-        let guard = match s.unwrap().check_guards_all_tabs(&snap.router) {
-            Allow => 0,
-            Hold => 1,
-            Redirect => 2,
-        };
-        let hold = match step(5, 0, 0, 0, true, true, guard, false) {
-            6 => false,
-            7 => true,
-            _ => return Err("nav snapshot rejected by route_guards".into()),
-        };
-        let verdict = self.apply_restored_router(snap.router, hold);
-        match step(6, 0, 0, 0, true, true, guard, verdict == Verdict::Accepted) {
-            0 => Ok(()),
-            _ => Err(format!("failed to apply restored router: {verdict:?}")),
+        });
+        match answer {
+            Ok(0) => Ok(()),
+            Ok(10) => Err("plan has no routes".into()),
+            Ok(11) => Err(format!(
+                "unsupported nav snapshot schema {}",
+                snap.unwrap().schema_version
+            )),
+            Ok(12) => Err("nav snapshot route table digest mismatch".into()),
+            Ok(13) => Err("nav snapshot auth_epoch mismatch".into()),
+            Ok(14) => Err("session is not open".into()),
+            Ok(15) => Err("missing session route table".into()),
+            Ok(16) => Err("nav snapshot rejected by route_guards".into()),
+            Ok(17) => Err(format!("failed to apply restored router: {verdict:?}")),
+            Ok(18) | Err(3) => Err(message.unwrap()),
+            _ => unreachable!(),
         }
     }
 }

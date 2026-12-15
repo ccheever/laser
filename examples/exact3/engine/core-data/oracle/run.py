@@ -2,31 +2,26 @@ from adapter.install import integrated
 from harvest import harvest
 from focus import focused
 from join import join
-import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
+import csv, hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
 
 scratch=Path(os.environ["CARGO_TARGET_DIR"]).resolve()/"core-data-oracle"
 work=scratch/"work"
 crate=work/"engine/core-data"
 examples=crate/"examples"
-laser = os.environ["LASER"]
+laser = shutil.which(os.environ["LASER"])
+assert laser, "LASER must name an executable"
 abi = scratch/"bindings"
 lib = scratch/"libcd.a"
 os.environ["CD_HARNESS"]=str(Path("oracle").resolve())
 os.environ["CD_ABI"] = str(abi/"data.rs")
 cargo = ["--offline","--locked","-p","exact-core-data"]
 report = dict(host=platform.platform(), rust_pin=os.getenv("EXACT3_PIN"),
-              compiler_pin_env=os.getenv("K_PIN"),
+              compiler_pin=os.getenv("K_PIN") or os.getenv("LASER_PIN"),
               compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest())
 commands = []
-if "KPORT" in os.environ:
-    notes=Path(os.environ["KPORT"])/"COMPILER.md"
-    pins=re.findall(r"(?m)^Pin: ([0-9a-f]+)",notes.read_text()) if notes.exists() else []
-    if pins:
-        commit=subprocess.run(["git","rev-parse","--verify",pins[-1]+"^{commit}"],capture_output=True,text=True)
-        report["compiler_announced"]=commit.stdout.strip() or pins[-1]
 def run(*args, reject=False, cwd=None):
-    cmd = shlex.join(map(str,args)).replace(laser,"$LASER").replace(str(scratch),"$CARGO_TARGET_DIR/core-data-oracle").replace(str(Path.cwd()),".")
+    cmd = shlex.join(map(str,args)).replace(laser,"$LASER").replace(str(scratch.parent),"$CARGO_TARGET_DIR").replace(str(Path.cwd()),".")
     if cwd: cmd = 'ROOT="$PWD" && cd "$CARGO_TARGET_DIR/core-data-oracle/'+cwd.name+'" && '+cmd.replace("./oracle/","$ROOT/oracle/")
     commands.append(cmd)
     print(cmd, flush=True)
@@ -64,12 +59,61 @@ def build():
 
 def record(path,data):
     if sys.argv[1:]==["refresh"]:
-        Path(path).write_text(data)
+        (scratch/Path(path).name).write_text(data)
     elif Path(path).read_text()!=data:
         (scratch/Path(path).name).write_text(data)
         raise ValueError(f"{path} differs from Rust, see {scratch}")
 
+def coverage(calls):
+    # These are Rust-facing entries. The tagged dispatchers call their
+    # internal K projections. Root, poll and owner probes run separately.
+    required={
+      "mutations/due.rs":"owner_open owner_set owner_first_at owner_first_kind",
+      "members/sweeps.rs":"cd_order cd_need_roots",
+      "polls.rs":"cd_beat_after cd_poll_event cd_poll_next cd_poll_find",
+      "terminal_reload.rs":"cd_reload_flags cd_reload_snapshot cd_extract_settled_resources cd_drain_live_tickets cd_set_initial_terminal_surface cd_queued_work_count",
+      "terminal_surface.rs":"cd_terminal_dispatch cd_terminal_default",
+      "viewport.rs":"cd_viewport_dispatch cd_viewport_from_points cd_viewport_from_env cd_viewport_resize cd_viewport_with_host_body",
+      "host_facts.rs":"cd_host_default_text cd_host_route cd_host_is_host_resource cd_host_surface_name cd_host_reads_window cd_project_time cd_project_delivery cd_project_activities cd_project_surface cd_project_page cd_surface_slot cd_plan_reads_surface cd_validate_surface_record",
+    }
+    seen=set().union(*calls.values())
+    assert all(set(v.split())<=seen for v in required.values()), required
+    src=reference/"src"
+    with Path("coverage.csv").open() as f:
+        rows=list(csv.DictReader(f))
+    actual=set()
+    for row in rows:
+        path=tree/row["rust_path"]
+        assert path not in actual and int(row["rust_lines"])==path.read_bytes().count(b"\n"),path
+        assert path.read_bytes()==(work/row["rust_path"]).read_bytes(),path
+        actual.add(path)
+        if path.name=="tests.rs":
+            assert (row["kind"],row["status"],row["rung"])==("test","replayed","2")
+        elif str(path.relative_to(src)) in required:
+            assert (row["status"],row["rung"])==("complete","3")
+        else:
+            assert row["status"]=="partial" and row["rung"] in ("1","2")
+    assert actual==set(src.rglob("*.rs"))
+    return {k:v.split() for k,v in required.items()}
+
+def platform_checks():
+    example_path=work/"motion/examples/core_data_platform.rs"
+    example_path.parent.mkdir(exist_ok=True)
+    assert not example_path.exists()
+    shutil.copyfile("oracle/platform.rs",example_path)
+    try:
+        run("cargo","rustc","--offline","--locked","-p","exact-motion","--example","core_data_platform","--","-L",scratch,"-l","static=cd",cwd=work)
+        result=run(scratch.parent/"debug/examples/core_data_platform")
+        scalars,n,diffs,ulp=map(int,re.search(r"CD_PLATFORM (\d+) (\d+) (\d+) (\d+)",result).groups())
+        assert scalars==0x110000-0x800 and n==8206
+        report["platform"]=dict(commands=commands.copy(),whitespace_scalars=scalars,
+                                floor_libm_cases=n,floor_native_differences=diffs,max_ulp=ulp)
+        commands.clear()
+    finally:
+        example_path.unlink()
+
 def check():
+    platform_checks()
     example("vectors","core_vectors")
     vectors=run("cargo","run","--quiet",*cargo,"--example","core_vectors",cwd=work)
     at=vectors.index("pub fn test_cd_surface_0")
@@ -77,6 +121,7 @@ def check():
         assert len(data.splitlines())<=1500
         record("oracle/"+file+".lsrk",data)
     hosted_vectors=harvest(run,work,crate,reference,record)
+    if sys.argv[1:]==["refresh"]: return
     portable_vectors,question_vectors=vectors.split("pub fn test_cd_question_0",1)
     vectors+=hosted_vectors
     test=scratch/"replay.lsrk"
@@ -113,16 +158,17 @@ def check():
     report["wasm32"]=dict(commands=commands.copy(),passed=n)
     commands.clear()
     counts,calls=integrated(run,work,crate,reference,scratch)
-    report["rung3"]=dict(commands=commands.copy(),partial_overlay_passes=counts,bindings_exercised=calls,complete=False)
+    report["rung3"]=dict(commands=commands.copy(),partial_overlay_passes=counts,bindings_exercised=calls,required_by_file=coverage(calls),complete=False)
     report["rung2"]["dependency_tests"]=raw.count("pub fn test_")
-    Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+    (scratch/"evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+    print("Evidence written to",scratch/"evidence.json")
 
 def bench():
     example("bench","core_clocks")
     run("cargo","rustc","--release",*cargo,"--example","core_clocks","--","-L",scratch,"-l","static=cd",cwd=work)
     samples=run(Path(os.environ["CARGO_TARGET_DIR"])/"release/examples/core_clocks")
     print(samples)
-    Path("oracle/bench.csv").write_text(samples)
+    (scratch/"bench.csv").write_text(samples)
     generated=Path(os.environ["CD_OWNER"]).read_text()
     measured=scratch/"measured.rs"
     measured.write_text(generated.replace("impl Session {","impl Session { pub fn owner_bytes(&self)->usize {self.layout.size()}"))
@@ -132,7 +178,7 @@ def bench():
         run("cargo","rustc","--release",*cargo,"--example","core_tree","--","-L",scratch,"-l","static=owner",cwd=work)
         samples=run(Path(os.environ["CARGO_TARGET_DIR"])/"release/examples/core_tree")
         print(samples)
-        Path("oracle/tree.csv").write_text(samples)
+        (scratch/"tree.csv").write_text(samples)
     finally:
         (examples/"core_tree.rs").unlink(missing_ok=True)
 
@@ -157,6 +203,7 @@ if sys.argv[1:]==["build"]:
     build()
     sys.exit()
 assert sys.argv[1:] in ([],["refresh"],["bench"],["all"])
+assert report["compiler_pin"] and report["rust_pin"], "set K_PIN (or LASER_PIN) and EXACT3_PIN"
 tree=Path(os.environ["RUST_TREE"]).resolve()
 reference=tree/"engine/core-data"
 assert (reference/"src/lib.rs").exists()
@@ -164,8 +211,11 @@ if work.exists(): shutil.rmtree(work)
 shutil.copytree(tree,work,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
 examples.mkdir(exist_ok=True)
 report["rustc"]=run("rustc","--version",cwd=work).strip()
+toolchain=re.search(r'channel\s*=\s*"([^"]+)"',(work/"rust-toolchain.toml").read_text())
+assert toolchain and report["rustc"].split()[1]==toolchain[1], report["rustc"]
 build()
 if sys.argv[1:] in (["bench"],["all"]):
     bench()
+    report["bench"]=dict(commands=commands.copy(),files=["bench.csv","tree.csv"])
     commands.clear()
 if sys.argv[1:]!=["bench"]: check()

@@ -16,6 +16,7 @@ fn main(){
     let mut sim=Sim::new::<Tiles>((),1,Identity::default()).unwrap();
     sim.step(1);
     let e=sim.edit(|w|w.query::<&Character>().iter().map(|r|r.0).next().unwrap());
+    let mut operations=[0u32;3];
     let mut samples=[0;30];
     let mut r=k::kin_run(Default::default(),0.0,&mut samples).unwrap();
     loop {
@@ -26,6 +27,7 @@ fn main(){
                 r=k::kin_run(r,0.0,&mut samples).unwrap();
                 while r.action==2 {
                     let q=k::kin_bench_query(r.op,r.index).unwrap();
+                    operations[r.op as usize]+=1;
                     let origin=vec3(q.origin);
                     let motion=vec3(q.vector);
                     match q.action {
@@ -47,4 +49,5 @@ fn main(){
             _=>unreachable!()
         }
     }
+    eprintln!("K_QUERIES {} {} {}",operations[0],operations[1],operations[2]);
 }

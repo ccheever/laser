@@ -76,6 +76,10 @@ trait Driver {
     fn publish(&mut self, tag: u32, audit: &[&[u8]]);
 
     fn frame(&mut self, line: &[u8], stream: bool) -> Option<String> {
+        // Bound the slice before crossing the u32 ABI, including handle_line
+        // calls with a Rust string longer than u32::MAX. K decides whether
+        // this is an oversize refusal using the same prefix as serve_stdio.
+        let line = &line[..line.len().min(MAX_FRAME_BYTES + 2)];
         let len = ffi::mcp_frame(line, stream).unwrap();
         if len == 65537 {
             return None;

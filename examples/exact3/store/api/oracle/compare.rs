@@ -54,6 +54,16 @@ fn cases(bench: bool) -> Vec<u8> {
                 }
             }
         }
+        for n in [1023, 1024, 1025] {
+            let key = vec![b'a'; n];
+            let mut packed = Vec::new();
+            for item in [b"ok".as_slice(), &key, b""] {
+                word(&mut packed, item.len() as u32);
+                packed.extend(item);
+            }
+            frame(&mut v, 6, 0, 0, &packed, b"");
+            frame(&mut v, 8, 0, 0, &key, b"");
+        }
         for last in [b"".as_slice(), b"k", RESERVED_PREFIX] {
             let mut keys = vec![1, 0, 0, 0, 5];
             word(&mut keys, last.len() as u32);
@@ -168,9 +178,20 @@ fn replay(input: &[u8], out: &mut Vec<u8>) {
                 };
                 out.extend(error.to_string().bytes());
             }
-            6 => {
-                let n = u32::from_le_bytes(x[5..9].try_into().unwrap());
-                match EmptyStore.read_many(&[&x[4..5], &x[9..9 + n as usize]]) {
+            6 | 8 => {
+                let result = if op == 8 {
+                    EmptyStore.read(x).map(|one| vec![one])
+                } else {
+                    let mut keys = Vec::new();
+                    let mut rest = x;
+                    while !rest.is_empty() {
+                        let n = u32::from_le_bytes(rest[..4].try_into().unwrap()) as usize;
+                        keys.push(&rest[4..4 + n]);
+                        rest = &rest[4 + n..];
+                    }
+                    EmptyStore.read_many(&keys)
+                };
+                match result {
                     Ok(v) => {
                         word(out, 0);
                         word(out, v.len() as u32);

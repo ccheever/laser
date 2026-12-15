@@ -15,8 +15,8 @@
                 3|4=>{self.ledger.push(key.take().unwrap());(false,0,0)}
                 _=>(false,0,0)
             };
-            row=k::ply_ledger(&row,out.sounds.len() as _,out.dropped.len() as _,
-                out.samples.len() as _,heard,one_shot,out.first,from,onset).unwrap();
+            row=k::ply_ledger(&row,u32::try_from(out.sounds.len()).expect("K sounds count exceeds u32"),u32::try_from(out.dropped.len()).expect("K dropped count exceeds u32"),
+                u32::try_from(out.samples.len()).expect("K samples count exceeds u32"),heard,one_shot,out.first,from,onset).unwrap();
             if row.action==0 {break;}
         }
         let starts=row.starts;

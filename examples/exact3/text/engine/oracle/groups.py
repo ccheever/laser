@@ -27,8 +27,18 @@ def inventory():
             paths.extend(groups[g])
     files = {str(p.relative_to(src)) for p in (src / "text/engine").rglob("*.rs")}
     assert Counter(paths) == Counter(files)
-    with (here / "coverage.csv").open() as f:
-        assert Counter(r["rust_path"] for r in csv.DictReader(f)) == Counter(files)
+    for name, assigned in groups.items():
+        table = (here if name == "core" else here / name) / "coverage.csv"
+        if table.is_file():
+            with table.open() as f:
+                claims = list(csv.DictReader(f))
+            claimed = [r["rust_path"] for r in claims]
+            assert len(claimed) == len(set(claimed)), table
+            assert set(claimed) <= set(assigned), table
+            if name in ("core", "flow"):
+                assert set(claimed) == set(assigned), table
+        else:
+            assert name not in ("core", "flow"), table
     return groups
 
 

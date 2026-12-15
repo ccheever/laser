@@ -27,10 +27,14 @@ pub(crate) fn made(code: u32, args: &[u64], text: &'static str) -> Refused {
     }
 }
 fn label(id: u64) -> &'static str {
-    match id {
+    let text = match id {
         STATIC_CODES => unreachable!(),
         _ => unreachable!(),
-    }
+    };
+    let mut bytes = [0; 5];
+    assert_eq!(k::ga_label(id.try_into().unwrap(), &mut bytes).unwrap(), 5);
+    assert_eq!(text.as_bytes(), bytes);
+    text
 }
 impl Refused {
     pub fn code(&self) -> &'static str {

@@ -24,13 +24,15 @@ beyond the Rust comparison or integrated performance parity.
 See oracle/bench.csv for alternating optimized cube recipes including sealing
 and encoding. Peak RSS includes the process. This experiment retains Rust.
 
-The new kmutate scan initially refused 36 of 40 changes. test_extrema
-places both Y extrema between the X endpoints and checks the normalized
-coordinates, then passes an empty mask to the private outline function.
-Reapplying the three behavior-changing edits refused all three. The one
-remaining edit picks the same minimum ring ordinal. The earlier outline
-and plane tests check projection ties, the tolerance and winding. See
-mutation-survivors.tsv and oracle/km.tsv.
+The current kmutate scan refused 39 of 40 changes. test_extrema places
+both Y extrema between the X endpoints and checks normalized coordinates.
+It also passes an empty mask to the private outline function. The remaining
+edit picks the same minimum ring ordinal. The outline and plane tests check
+projection ties, tolerance and winding. The loan tests check that malformed
+buffers precede point errors, that 65 points take precedence over a NaN and
+that 64 repeated points reach the distinct-count check. The adapter sends
+at most 65 points to K and preserves the full required count for the error.
+See mutation-survivors.tsv and oracle/km.tsv.
 
 The joined implementation and tests have no name collisions, unresolved
 calls, signed i64 slices, arenas or needle comparisons. The maximum sum
@@ -55,13 +57,13 @@ A separate binding crate keeps the Rust restriction in place.
 ## Baseline and evidence
 
 Six alternating optimized pairs had equal checksums. Median Rust time was
-38.347 ms and K time was 41.362 ms. Median process peak RSS was
-2176 KiB for Rust and 2048 KiB for K. This shared machine
+9.961 ms and K time was 10.595 ms. Median process peak RSS was
+2112 KiB for Rust and 2048 KiB for K. This shared machine
 was under variable load. These measurements do not isolate heap allocation.
 See oracle/bench.csv for every observation.
 
 Both Lean builds reported 118 approved and 169 residual sites each.
-All 22 groups passed the release, forced-check sanitizer and Pilot
+All 24 groups passed the release, forced-check sanitizer and Pilot
 comparison and ran again on Wasm. All 14 targeted mutations were
 rejected by Wasm replay. The evidence includes the compiler and Rust version
 for this run. Record arguments and floating fields still require joining

@@ -9,9 +9,9 @@
       "laser verify tiles.lsrk --lean --json",
       "laser build tiles.lsrk --release --lean --emit-abi abi --static-lib libtiles.a"
     ],
-    "functions": 170,
-    "approved": 988,
-    "residual": 456
+    "functions": 193,
+    "approved": 1118,
+    "residual": 525
   },
   "rung2": {
     "commands": [
@@ -24,7 +24,7 @@
       "./oracle",
       "laser test suite.lsrk",
       "laser test fault.lsrk",
-      "laser build wasm.lsrk --release --lean --target=wasm32 -o suite.wasm",
+      "laser build wasm.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o suite.wasm",
       "node oracle/wasm.mjs"
     ],
     "tests": [
@@ -45,6 +45,19 @@
       "test_report_owners",
       "test_text_limits",
       "test_empty_and_flags",
+      "test_listed_storage",
+      "test_rounding_edges",
+      "test_detach",
+      "test_sync_order",
+      "test_owner_rows",
+      "test_stage_requests",
+      "test_capacity_math",
+      "test_unmatched_rows",
+      "test_save_protocol",
+      "test_directory_limits",
+      "test_short_cursor_and_unequal_prefixes",
+      "test_libm_floor",
+      "test_libm_ceil",
       "test_text_0",
       "test_text_1",
       "test_text_2",
@@ -64,6 +77,7 @@
       "test_edits",
       "test_changes",
       "test_rectangle",
+      "test_saved_chunks",
       "test_query_0",
       "test_query_1",
       "test_query_2",
@@ -122,6 +136,8 @@
       "test_picture_3",
       "test_picture_4",
       "test_picture_5",
+      "test_kept_false",
+      "test_kept_true",
       "test_asset_bytes",
       "test_fixture_pin",
       "test_crossings",
@@ -131,7 +147,7 @@
       "test_work_4_0",
       "test_work_4_3246915584"
     ],
-    "per_arm": 102,
+    "per_arm": 118,
     "refused": [
       "tolerance",
       "direction",
@@ -189,78 +205,37 @@
       "budget",
       "yield",
       "invalid insert",
-      "report slot"
+      "report slot",
+      "listed distance",
+      "listed growth",
+      "pose refusal",
+      "detach",
+      "column charge",
+      "picture order",
+      "scope key",
+      "release index",
+      "work",
+      "stage camera",
+      "digest cache",
+      "save flags",
+      "key admission",
+      "scope capacity",
+      "cursor minimum",
+      "snapshot length"
     ],
-    "wasm": 102
+    "wasm": 118
   },
-  "survey": {
-    "command": "./check.sh seeds",
-    "attempted": 281,
-    "totals": {
-      "refused": 277,
-      "SURVIVED": 3,
-      "timeout": 1
+  "libm_platform": {
+    "floor": {
+      "inputs": 24,
+      "different": 0,
+      "maximum_ulp": 0
     },
-    "files": {
-      "examples.lsrk": {
-        "refused": 39,
-        "SURVIVED": 1
-      },
-      "kept.lsrk": {
-        "refused": 26
-      },
-      "lib.lsrk": {
-        "refused": 40
-      },
-      "payload.lsrk": {
-        "SURVIVED": 2,
-        "refused": 38
-      },
-      "picture.lsrk": {
-        "refused": 40
-      },
-      "query.lsrk": {
-        "refused": 40
-      },
-      "text.lsrk": {
-        "refused": 39,
-        "timeout": 1
-      },
-      "types.lsrk": {
-        "refused": 15
-      }
-    },
-    "exceptions": [
-      {
-        "file": "examples.lsrk",
-        "line": 42,
-        "change": "> to >=",
-        "result": "SURVIVED",
-        "equivalent": true
-      },
-      {
-        "file": "payload.lsrk",
-        "line": 5,
-        "change": "< to <=",
-        "result": "SURVIVED",
-        "equivalent": true
-      },
-      {
-        "file": "payload.lsrk",
-        "line": 6,
-        "change": "< to <=",
-        "result": "SURVIVED",
-        "equivalent": true
-      },
-      {
-        "file": "text.lsrk",
-        "line": 42,
-        "change": "< to <=",
-        "result": "timeout",
-        "equivalent": false
-      }
-    ],
-    "passed": false
+    "ceil": {
+      "inputs": 24,
+      "different": 0,
+      "maximum_ulp": 0
+    }
   },
   "rung3": {
     "commands": [
@@ -274,10 +249,12 @@
       "cargo rustc --offline --locked -p exact-game-tiles --example picture_wait_wasm [-- --cfg exact_picture_wait] (both modes on both trees)",
       "ctypes.CDLL(...).picture_arrived()"
     ],
+    "icd": "vk_swiftshader_icd.json",
+    "bun": "1.3.14",
     "stock": {
       "exit": 101,
-      "passed": 161,
-      "failed": 19,
+      "passed": 179,
+      "failed": 1,
       "ignored": 0,
       "counts_pass_fail_ignore": {
         "physics-sources/Running unittests src/lib.rs": [
@@ -326,8 +303,8 @@
           0
         ],
         "tiles/Running tests/suite.rs": [
-          39,
-          19,
+          57,
+          1,
           0
         ],
         "physics-sources/Doc-tests exact_game_physics_sources": [
@@ -347,32 +324,14 @@
         ]
       },
       "failures": [
-        "tiles/Running tests/suite.rs/cutout::cutout_threshold_depth_blends_and_live_change",
-        "tiles/Running tests/suite.rs/cutout::seeded_cutout_failures_are_refused",
-        "tiles/Running tests/suite.rs/depth::a_pixel_art_view_orders_layers_across_producers",
-        "tiles/Running tests/suite.rs/depth::adjacent_layers_are_distinct_at_both_ends_of_a_range",
-        "tiles/Running tests/suite.rs/depth::five_looks_draw_by_layer_across_producers",
-        "tiles/Running tests/suite.rs/depth::seeded_layer_left_out_of_a_pixel_art_producer_is_refused",
-        "tiles/Running tests/suite.rs/depth::seeded_layer_past_the_near_plane_is_refused",
-        "tiles/Running tests/suite.rs/depth::seeded_reversed_layers_are_refused",
-        "tiles/Running tests/suite.rs/depth::seeded_too_fine_a_layer_step_is_refused",
-        "tiles/Running tests/suite.rs/depth::seeded_unclamped_layers_are_refused",
-        "tiles/Running tests/suite.rs/depth::z_decides_before_layer",
-        "tiles/Running tests/suite.rs/drawing::a_backdrop_on_a_lower_layer_is_behind_the_tiles_at_their_z",
-        "tiles/Running tests/suite.rs/drawing::seeded_layer_left_out_of_the_backdrops_depth_is_refused",
-        "tiles/Running tests/suite.rs/drawing::seeded_number_offsets_are_refused",
-        "tiles/Running tests/suite.rs/drawing::text_and_numbers_share_a_baseline",
-        "tiles/Running tests/suite.rs/every_test_file_is_registered",
-        "tiles/Running tests/suite.rs/gpu::level_pixels_match_the_tile_and_chunk_reports",
-        "tiles/Running tests/suite.rs/render_lens::identical_tile_overlays_draw_in_both_views_and_beside_world_looks",
-        "tiles/Running tests/suite.rs/render_lens::retired_chunks_reuse_parts_before_new_chunks_take_them"
+        "tiles/Running tests/suite.rs/every_test_file_is_registered"
       ],
       "linked": []
     },
     "adapter": {
       "exit": 101,
-      "passed": 161,
-      "failed": 19,
+      "passed": 179,
+      "failed": 1,
       "ignored": 0,
       "counts_pass_fail_ignore": {
         "physics-sources/Running unittests src/lib.rs": [
@@ -421,8 +380,8 @@
           0
         ],
         "tiles/Running tests/suite.rs": [
-          39,
-          19,
+          57,
+          1,
           0
         ],
         "physics-sources/Doc-tests exact_game_physics_sources": [
@@ -442,25 +401,7 @@
         ]
       },
       "failures": [
-        "tiles/Running tests/suite.rs/cutout::cutout_threshold_depth_blends_and_live_change",
-        "tiles/Running tests/suite.rs/cutout::seeded_cutout_failures_are_refused",
-        "tiles/Running tests/suite.rs/depth::a_pixel_art_view_orders_layers_across_producers",
-        "tiles/Running tests/suite.rs/depth::adjacent_layers_are_distinct_at_both_ends_of_a_range",
-        "tiles/Running tests/suite.rs/depth::five_looks_draw_by_layer_across_producers",
-        "tiles/Running tests/suite.rs/depth::seeded_layer_left_out_of_a_pixel_art_producer_is_refused",
-        "tiles/Running tests/suite.rs/depth::seeded_layer_past_the_near_plane_is_refused",
-        "tiles/Running tests/suite.rs/depth::seeded_reversed_layers_are_refused",
-        "tiles/Running tests/suite.rs/depth::seeded_too_fine_a_layer_step_is_refused",
-        "tiles/Running tests/suite.rs/depth::seeded_unclamped_layers_are_refused",
-        "tiles/Running tests/suite.rs/depth::z_decides_before_layer",
-        "tiles/Running tests/suite.rs/drawing::a_backdrop_on_a_lower_layer_is_behind_the_tiles_at_their_z",
-        "tiles/Running tests/suite.rs/drawing::seeded_layer_left_out_of_the_backdrops_depth_is_refused",
-        "tiles/Running tests/suite.rs/drawing::seeded_number_offsets_are_refused",
-        "tiles/Running tests/suite.rs/drawing::text_and_numbers_share_a_baseline",
-        "tiles/Running tests/suite.rs/every_test_file_is_registered",
-        "tiles/Running tests/suite.rs/gpu::level_pixels_match_the_tile_and_chunk_reports",
-        "tiles/Running tests/suite.rs/render_lens::identical_tile_overlays_draw_in_both_views_and_beside_world_looks",
-        "tiles/Running tests/suite.rs/render_lens::retired_chunks_reuse_parts_before_new_chunks_take_them"
+        "tiles/Running tests/suite.rs/every_test_file_is_registered"
       ],
       "linked": [
         "Running tests/tiles.rs",
@@ -605,26 +546,26 @@
       "tiles/Running tests/suite.rs/character::seeded_solid_one_way_platform_is_refused": "ok",
       "tiles/Running tests/suite.rs/comparison_tick::a_tick_may_compare_through_save_rollback_and_replay": "ok",
       "tiles/Running tests/suite.rs/comparison_tick::seeded_root_identity_diverges_at_tick_two": "ok",
-      "tiles/Running tests/suite.rs/cutout::cutout_threshold_depth_blends_and_live_change": "FAILED",
-      "tiles/Running tests/suite.rs/cutout::seeded_cutout_failures_are_refused": "FAILED",
-      "tiles/Running tests/suite.rs/depth::a_pixel_art_view_orders_layers_across_producers": "FAILED",
-      "tiles/Running tests/suite.rs/depth::adjacent_layers_are_distinct_at_both_ends_of_a_range": "FAILED",
-      "tiles/Running tests/suite.rs/depth::five_looks_draw_by_layer_across_producers": "FAILED",
-      "tiles/Running tests/suite.rs/depth::seeded_layer_left_out_of_a_pixel_art_producer_is_refused": "FAILED",
-      "tiles/Running tests/suite.rs/depth::seeded_layer_past_the_near_plane_is_refused": "FAILED",
-      "tiles/Running tests/suite.rs/depth::seeded_reversed_layers_are_refused": "FAILED",
-      "tiles/Running tests/suite.rs/depth::seeded_too_fine_a_layer_step_is_refused": "FAILED",
-      "tiles/Running tests/suite.rs/depth::seeded_unclamped_layers_are_refused": "FAILED",
-      "tiles/Running tests/suite.rs/depth::z_decides_before_layer": "FAILED",
-      "tiles/Running tests/suite.rs/drawing::a_backdrop_on_a_lower_layer_is_behind_the_tiles_at_their_z": "FAILED",
-      "tiles/Running tests/suite.rs/drawing::seeded_layer_left_out_of_the_backdrops_depth_is_refused": "FAILED",
-      "tiles/Running tests/suite.rs/drawing::seeded_number_offsets_are_refused": "FAILED",
-      "tiles/Running tests/suite.rs/drawing::text_and_numbers_share_a_baseline": "FAILED",
+      "tiles/Running tests/suite.rs/cutout::cutout_threshold_depth_blends_and_live_change": "ok",
+      "tiles/Running tests/suite.rs/cutout::seeded_cutout_failures_are_refused": "ok",
+      "tiles/Running tests/suite.rs/depth::a_pixel_art_view_orders_layers_across_producers": "ok",
+      "tiles/Running tests/suite.rs/depth::adjacent_layers_are_distinct_at_both_ends_of_a_range": "ok",
+      "tiles/Running tests/suite.rs/depth::five_looks_draw_by_layer_across_producers": "ok",
+      "tiles/Running tests/suite.rs/depth::seeded_layer_left_out_of_a_pixel_art_producer_is_refused": "ok",
+      "tiles/Running tests/suite.rs/depth::seeded_layer_past_the_near_plane_is_refused": "ok",
+      "tiles/Running tests/suite.rs/depth::seeded_reversed_layers_are_refused": "ok",
+      "tiles/Running tests/suite.rs/depth::seeded_too_fine_a_layer_step_is_refused": "ok",
+      "tiles/Running tests/suite.rs/depth::seeded_unclamped_layers_are_refused": "ok",
+      "tiles/Running tests/suite.rs/depth::z_decides_before_layer": "ok",
+      "tiles/Running tests/suite.rs/drawing::a_backdrop_on_a_lower_layer_is_behind_the_tiles_at_their_z": "ok",
+      "tiles/Running tests/suite.rs/drawing::seeded_layer_left_out_of_the_backdrops_depth_is_refused": "ok",
+      "tiles/Running tests/suite.rs/drawing::seeded_number_offsets_are_refused": "ok",
+      "tiles/Running tests/suite.rs/drawing::text_and_numbers_share_a_baseline": "ok",
       "tiles/Running tests/suite.rs/every_test_file_is_registered": "FAILED",
       "tiles/Running tests/suite.rs/far::a_far_tile_is_named_by_its_cell_in_a_hit_and_a_changed_chunk": "ok",
       "tiles/Running tests/suite.rs/far::seeded_a_part_packed_in_16_bits_an_axis_is_refused": "ok",
       "tiles/Running tests/suite.rs/fixture::scenario_runs_jumps_and_stops_at_the_wall": "ok",
-      "tiles/Running tests/suite.rs/gpu::level_pixels_match_the_tile_and_chunk_reports": "FAILED",
+      "tiles/Running tests/suite.rs/gpu::level_pixels_match_the_tile_and_chunk_reports": "ok",
       "tiles/Running tests/suite.rs/layer::queries_use_the_collision_contact_and_one_way_direction": "ok",
       "tiles/Running tests/suite.rs/layer::text_cells_negative_chunks_rectangles_and_saves": "ok",
       "tiles/Running tests/suite.rs/picture::cycling_over_1024_chunks_reclaims_slots_and_bounds_style_rebuilds": "ok",
@@ -634,8 +575,8 @@
       "tiles/Running tests/suite.rs/picture::seeded_full_rebuild_is_refused": "ok",
       "tiles/Running tests/suite.rs/picture::seeded_replacement_retaining_old_records_is_refused": "ok",
       "tiles/Running tests/suite.rs/picture::two_views_sharing_an_owner_keep_distinct_caches_and_teardown": "ok",
-      "tiles/Running tests/suite.rs/render_lens::identical_tile_overlays_draw_in_both_views_and_beside_world_looks": "FAILED",
-      "tiles/Running tests/suite.rs/render_lens::retired_chunks_reuse_parts_before_new_chunks_take_them": "FAILED",
+      "tiles/Running tests/suite.rs/render_lens::identical_tile_overlays_draw_in_both_views_and_beside_world_looks": "ok",
+      "tiles/Running tests/suite.rs/render_lens::retired_chunks_reuse_parts_before_new_chunks_take_them": "ok",
       "tiles/Running tests/suite.rs/render_lens::seeded_retired_part_leak_is_refused": "ok",
       "tiles/Running tests/suite.rs/render_lens::seeded_shared_scope_cache_is_refused": "ok",
       "tiles/Running tests/suite.rs/render_lens::seeded_tile_order_using_admitted_coordinates_is_refused - should panic": "ok",
@@ -663,5 +604,72 @@
     "fixture": "0x6db0ca6627821aa9",
     "arrival_modes": 2,
     "passed": false
+  },
+  "survey": {
+    "command": "./check.sh seeds",
+    "attempted": 375,
+    "totals": {
+      "refused": 372,
+      "SURVIVED": 3
+    },
+    "files": {
+      "examples.lsrk": {
+        "refused": 39,
+        "SURVIVED": 1
+      },
+      "kept.lsrk": {
+        "refused": 40
+      },
+      "lib.lsrk": {
+        "refused": 40
+      },
+      "payload.lsrk": {
+        "SURVIVED": 2,
+        "refused": 38
+      },
+      "picture.lsrk": {
+        "refused": 40
+      },
+      "query.lsrk": {
+        "refused": 40
+      },
+      "save.lsrk": {
+        "refused": 40
+      },
+      "scopes.lsrk": {
+        "refused": 40
+      },
+      "text.lsrk": {
+        "refused": 40
+      },
+      "types.lsrk": {
+        "refused": 15
+      }
+    },
+    "exceptions": [
+      {
+        "file": "examples.lsrk",
+        "line": 42,
+        "change": "> to >=",
+        "result": "SURVIVED",
+        "equivalent": true
+      },
+      {
+        "file": "payload.lsrk",
+        "line": 5,
+        "change": "< to <=",
+        "result": "SURVIVED",
+        "equivalent": true
+      },
+      {
+        "file": "payload.lsrk",
+        "line": 6,
+        "change": "< to <=",
+        "result": "SURVIVED",
+        "equivalent": true
+      }
+    ],
+    "passed": true,
+    "exit": 1
   }
 }

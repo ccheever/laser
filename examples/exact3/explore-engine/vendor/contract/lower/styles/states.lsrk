@@ -1,0 +1,135 @@
+// Ordered backtick-delimited keys are also the exact diagnostic suffix.
+const CL_PRESS_OPACITY_TO: Slice[u8]=b"-exact-press-opacity-to"
+const CL_STYLES_RUNNER: Slice[u8]=b"`background-color`, `color`, `border-color`, `opacity`, `box-shadow`, `-exact-tint-color`"
+const CL_STYLES_HOST: Slice[u8]=b"`scale`, `background-color`, `color`, `border-color`, `opacity`, `box-shadow`, `outline`, `outline-style`, `outline-width`, `outline-color`, `outline-offset`"
+const CL_STYLES_ACTIVE: Slice[u8]=b"`background-color`, `color`, `cursor`, `opacity`, `scale`"
+
+fn cl_styles_state_kind(state: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if cl_same(a: state, b: b"active"): return 1
+  if cl_same(a: state, b: b"checked") or cl_same(a: state, b: b"disabled"): return 0
+  return 2
+
+@export_abi
+pub fn cl_styles_literal_rows(state: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return cl_text(state) and cl_styles_state_kind(state)==2
+
+fn cl_styles_has_key(keys, name: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var start=CL_NONE
+  for i in 0..<keys.len:
+    if keys[i]!=96: continue
+    if start==CL_NONE:
+      start=i+1
+    else:
+      if i-start==name.len and keys.eq_at(start,name): return true
+      start=CL_NONE
+  return false
+
+@export_abi
+pub fn cl_styles_admitted(name, state: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if not cl_text(state) or not cl_text(name): return false
+  let kind=cl_styles_state_kind(state)
+  if kind==1: return cl_styles_has_key(keys: CL_STYLES_ACTIVE, name:)
+  if cl_same(a: name, b: b"border-top-color") or cl_same(a: name, b: b"border-right-color"): return true
+  if cl_same(a: name, b: b"border-bottom-color") or cl_same(a: name, b: b"border-left-color"): return true
+  if kind==0: return cl_styles_has_key(keys: CL_STYLES_RUNNER, name:)
+  return cl_styles_has_key(keys: CL_STYLES_HOST, name:)
+
+@export_abi
+pub fn cl_styles_checked_as(state, row: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(state) or not cl_text(row): return CL_NONE
+  var pos: u32=0
+  if cl_styles_state_kind(state)==1 and not cl_same(a: row, b: b"opacity"):
+    pos=cl_put(edit dst:, pos: 0, part: b":active ")
+  return cl_put(edit dst:, pos:, part: row)
+
+@export_abi
+pub fn cl_styles_active_target(row: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_styles_has_key(keys: CL_STYLES_ACTIVE, name: row): return CL_NONE
+  var key: FixedArray[u8,24]=fixed_new()
+  let pos=cl_put(edit dst: key.as_mut_slice(), pos: 0, part: b":active ")
+  let n=cl_put(edit dst: key.as_mut_slice(), pos:, part: row)
+  if n==CL_NONE: return CL_NONE
+  let text=key.as_slice()
+  let ordinal=cl_tags_find(family: 1, name: text.take(n))
+  if ordinal==CL_NONE: return CL_NONE
+  let table=CL_TAGS_DATA
+  return as_u32(table[cl_tags_payload(ordinal)+1])
+
+@export_abi
+pub fn cl_styles_row_name(id: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if id==75: return cl_put(edit dst:, pos: 0, part: b"color")
+  if id==47: return cl_put(edit dst:, pos: 0, part: b"background-color")
+  if id==48: return cl_put(edit dst:, pos: 0, part: b"opacity")
+  if id==57: return cl_put(edit dst:, pos: 0, part: b"box-shadow")
+  if id==86: return cl_put(edit dst:, pos: 0, part: b"-exact-tint-color")
+  if id==144: return cl_put(edit dst:, pos: 0, part: b"scale")
+  if id==53: return cl_put(edit dst:, pos: 0, part: b"border-top-color")
+  if id==54: return cl_put(edit dst:, pos: 0, part: b"border-right-color")
+  if id==55: return cl_put(edit dst:, pos: 0, part: b"border-bottom-color")
+  if id==56: return cl_put(edit dst:, pos: 0, part: b"border-left-color")
+  return 0
+
+fn cl_styles_unsupported(state, name: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  let kind=cl_styles_state_kind(state)
+  var n=cl_put(edit dst:, pos: 0, part: b"lower-state-row\x00`")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b"` in `:")
+  n=cl_put(edit dst:, pos: n, part: state)
+  n=cl_put(edit dst:, pos: n, part: b"`: a state part takes paint rows only, so a state never lays out")
+  if kind==1:
+    n=cl_put(edit dst:, pos: n, part: b" and is the host's press")
+    if cl_same(a: name, b: b"border-color") or cl_same(a: name, b: b"box-shadow"):
+      n=cl_put(edit dst:, pos: n, part: b", whose paint draws no border or shadow yet")
+    n=cl_put(edit dst:, pos: n, part: b" (LLP 1061 D7)")
+  n=cl_put(edit dst:, pos: n, part: b"; `:")
+  n=cl_put(edit dst:, pos: n, part: state)
+  n=cl_put(edit dst:, pos: n, part: b"` takes ")
+  if kind==0: n=cl_put(edit dst:, pos: n, part: CL_STYLES_RUNNER)
+  if kind==1: n=cl_put(edit dst:, pos: n, part: CL_STYLES_ACTIVE)
+  if kind==2: n=cl_put(edit dst:, pos: n, part: CL_STYLES_HOST)
+  return cl_tags_failure(p: 1, size: n)
+
+fn cl_styles_colour_ref(text, key: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let limits=cl_tags_trim(text)
+  let start=as_u32(limits>>32)
+  if as_u32(limits)-start!=key.len: return false
+  for i in 0..<key.len:
+    if cl_style_lower(text[start+i])!=key[i]: return false
+  return true
+
+// One attribute, offsets 1 and 2 denote the row and expression spans.
+@export_abi
+pub fn cl_styles_refusal(state, attr: Slice[u8], values: bool, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not cl_text(state) or not cl_tags_valid(attr): return CL_TAGS_BAD
+  if attr.len==0 or cl_tags_after(a: attr, p: 0)!=attr.len: return CL_TAGS_BAD
+  let data=attr.tail(9)
+  let name=data.take(attr.read_u32_le(1))
+  if not cl_styles_admitted(name:, state:): return cl_styles_unsupported(state:, name:, edit dst:)
+  if not cl_styles_literal_rows(state): return 0
+  let k=attr[0]
+  if k==1 and cl_same(a: name, b: b"color"):
+    let text=data.tail(name.len)
+    if cl_styles_colour_ref(text:, key: b"inherit") or cl_styles_colour_ref(text:, key: b"currentcolor"):
+      var n=cl_put(edit dst:, pos: 0, part: b"lower-attr-value\x00`:")
+      n=cl_put(edit dst:, pos: n, part: state)
+      n=cl_put(edit dst:, pos: n, part: b" color=\x22")
+      n=cl_put(edit dst:, pos: n, part: text)
+      n=cl_put(edit dst:, pos: n, part: b"\x22`: a look's colour stands in for the node's own, so it names a colour or a token's name; write the value")
+      return cl_tags_failure(p: 2, size: n)
+  if not values or (k>=1 and k<=4): return 0
+  var n=cl_put(edit dst:, pos: 0, part: b"lower-state-literal\x00`")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b"` in `:")
+  n=cl_put(edit dst:, pos: n, part: state)
+  n=cl_put(edit dst:, pos: n, part: b"` is computed: the host applies its state on its own, with no round trip to the runner, so its rows are literals (a token's name is one)")
+  return cl_tags_failure(p: 2, size: n)

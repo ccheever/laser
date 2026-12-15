@@ -233,3 +233,64 @@ fn la_cold_complete(edit c: LaColdContext, saved: LaColdAttempt, answered, refus
 // remains usable. A pending reply at zero is the exhaustion diagnostic.
 fn la_cold_checkpoint_resume(c: LaLayoutCheckpoints) -> bool:
 	return c.window.remaining>0
+
+// Each cold invocation has its own continuation. A nested invocation
+// may change the observation lengths, frame pool and transient bit.
+const LA_COLD_DECLINE: u32=0
+const LA_COLD_BUILTIN: u32=1
+const LA_COLD_MARKED: u32=2
+const LA_COLD_POP: u32=3
+const LA_COLD_CREATE: u32=4
+const LA_COLD_ALLOWED: u32=5
+const LA_COLD_PREPARE: u32=6
+const LA_COLD_CALL: u32=7
+
+fn la_cold_attempt(action: u32, reply: bool) -> u32:
+	if action==0:
+		if reply: return LA_COLD_DECLINE
+		return LA_COLD_BUILTIN
+	if action==LA_COLD_MARKED:
+		if reply: return LA_COLD_DECLINE
+		return LA_COLD_POP
+	if action==LA_COLD_POP:
+		if reply: return LA_COLD_CALL
+		return LA_COLD_CREATE
+	if not reply: return LA_COLD_DECLINE
+	if action==LA_COLD_BUILTIN: return LA_COLD_MARKED
+	if action==LA_COLD_CREATE: return LA_COLD_ALLOWED
+	if action==LA_COLD_ALLOWED: return LA_COLD_PREPARE
+	return LA_COLD_CALL
+
+// Invalid or provisional fragments are never traversed. A full list
+// of previous roots stops appending, without pruning the subtree.
+fn la_cold_dirty(present, provisional, space, same_epoch, children, seed: bool, count: u32) -> u32:
+	if not present or provisional or not space: return 0
+	if not same_epoch:
+		if not children: return 0
+		if count<64: return 1
+		return 2
+	if seed: return 3
+	return 0
+
+fn la_cold_root_ready(default_registry: bool, remaining: u32) -> bool:
+	return default_registry and remaining>1
+
+// Zero returns the top unchanged. 1 permits a plain root, 2 a
+// transactional measure, and 3 a transactional layout with recording.
+fn la_cold_root_mode(recording: bool, solver: u32, boxed, layout, patched, provisional: bool) -> u32:
+	if provisional: return 0
+	if not recording: return 1
+	if solver!=LA_SOLVER_GRID or not boxed or patched: return 0
+	if layout: return 3
+	return 2
+
+fn la_cold_root_prev(mode: u32, txn, patched: bool) -> u32:
+	if mode>=2: return 2
+	if txn or patched: return 0
+	return 1
+
+fn la_cold_warm(mode: u32, same_space, same_epoch: bool) -> bool:
+	return mode==1 and same_space and not same_epoch
+
+fn la_cold_inline_allowed(recording, record_tx, declined: bool) -> bool:
+	return (not recording or record_tx) and not declined

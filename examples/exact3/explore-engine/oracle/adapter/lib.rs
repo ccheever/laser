@@ -16,7 +16,9 @@ pub use prepared::{CannotTake, HostPolicy, Prepared, catalogue_replays, schedule
 
 use exact_model::{fixtures::Fixture, *};
 use host::{Effects, Host, TurnOutcome, Work};
-use std::collections::{BTreeMap, BTreeSet, VecDeque};
+#[cfg(test)]
+use std::collections::{BTreeMap, BTreeSet};
+use storage::{Bindings, Pending};
 
 enum Driven {
     Turn(Verdict),
@@ -42,8 +44,8 @@ pub struct Subject<'a, E: Boundary = Shipping> {
     observed: Observation,
     host: Option<Host<E>>,
     senders: Vec<OwnerId>,
-    bindings: BTreeMap<Ticket, (u64, Work<E::Capability>)>,
-    waiting: VecDeque<Work<E::Capability>>,
+    bindings: Bindings<Work<E::Capability>>,
+    waiting: Pending<Work<E::Capability>>,
     settled: storage::Settled,
     dropped: bool,
     queue: storage::Posts,
@@ -74,8 +76,8 @@ impl<'a, E: Boundary> Subject<'a, E> {
             observed,
             host: Some(host),
             senders: vec![],
-            bindings: BTreeMap::new(),
-            waiting: VecDeque::new(),
+            bindings: Bindings::new(),
+            waiting: Pending::new(),
             settled: storage::Settled::default(),
             dropped: false,
             queue: storage::Posts::new(),
@@ -186,9 +188,7 @@ impl<'a, E: Boundary> Subject<'a, E> {
                 self.queue.clear();
                 self.waiting.clear();
                 self.settled.clear();
-                if self.harness.host == HostPolicy::Discard {
-                    self.bindings.clear()
-                }
+                self.bindings.end(self.harness.host);
                 return Err("host destruction has no engine entry");
             }
             2 => {
@@ -265,7 +265,7 @@ impl<'a, E: Boundary> Subject<'a, E> {
                     .bindings
                     .get(&ticket)
                     .ok_or("no retained issued capability for this ticket")?;
-                let current = *session == before.session;
+                let current = session == before.session;
                 let v = host.deliver(work, completion, before.refuse_next, current);
                 if ffi::ee_settle(current, v as _).unwrap()
                     && let Work::Source(call) = work
@@ -303,7 +303,7 @@ impl<'a, E: Boundary> Subject<'a, E> {
                     Work::Source(c) => (false, E::info(&c.capability).ticket, c.target.as_bytes()),
                     Work::Clock { .. } => (true, 0, &[][..]),
                 };
-                let current = *session == before.session;
+                let current = session == before.session;
                 let id = ffi::ee_drop(
                     current,
                     clock,
@@ -389,18 +389,20 @@ impl<'a, E: Boundary> Subject<'a, E> {
                 );
             }
             missing.truncate(status as u32 as usize);
-            let missing: BTreeSet<_> = missing.into_iter().collect();
+            let missing_ticket = |ticket: &u64| ffi::ee_missing(&missing, *ticket).unwrap();
             for r in response
                 .waited
                 .iter_mut()
                 .filter_map(|w| w.records.last_mut())
                 .chain(response.records.last_mut())
             {
-                r.released.retain(|id| !missing.contains(id));
+                r.released.retain(|id| !missing_ticket(id));
             }
             if !missing.is_empty() {
-                self.problems
-                    .push(format!("Engine issued no work for {missing:?}"));
+                self.problems.push(format!(
+                    "Engine issued no work for {:?}",
+                    missing.iter().collect::<std::collections::BTreeSet<_>>()
+                ));
                 for observation in response
                     .waited
                     .iter_mut()
@@ -409,10 +411,10 @@ impl<'a, E: Boundary> Subject<'a, E> {
                 {
                     observation
                         .outbox
-                        .retain(|w| !missing.contains(&w.identity.ticket));
+                        .retain(|w| !missing_ticket(&w.identity.ticket));
                     observation
                         .capabilities
-                        .retain(|w| !missing.contains(&w.work.identity.ticket));
+                        .retain(|w| !missing_ticket(&w.work.identity.ticket));
                 }
             }
             if status >> 63 != 0 {

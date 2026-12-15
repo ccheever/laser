@@ -7,25 +7,34 @@ from replay import replay
 from mutate import refuse
 from harvest import harvest
 from overlay import install
+from runtime import observe, report, coverage
 
 here = Path.cwd()
 work = Path(os.environ["TMPDIR"]).resolve()
-ref = Path(os.environ["RUST_TREE"]).resolve()
+only_k = sys.argv[1:] == ["k"]
+ref = None if only_k else Path(os.environ["RUST_TREE"]).resolve()
 laser = os.environ["LASER"]
 os.environ.pop("UPDATE_FLOAT_FIXTURE",None)
 def revision(path):
     return subprocess.check_output(["git","-C",path,"rev-parse","HEAD"],text=True).strip()
 
 def pin():
-    if "KPORT" in os.environ:
-        return (Path(os.environ["KPORT"])/"compiler-pin").read_text().strip()
-    return revision(Path(laser).resolve().parents[2])
+    value = os.environ.get("K_PIN") or os.environ["LASER_PIN"]
+    assert re.fullmatch(r"[a-f0-9]{40}", value)
+    assert os.environ.get("LASER_PIN", value) == value
+    return value
 
 def digest(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
-evidence = dict(exact3=revision(ref) if (ref/".git").exists() else os.environ["EXACT3_PIN"],
-                compiler=pin(),binary=digest(laser),host=platform.platform(),rungs={})
+evidence = dict(compiler=pin(),binary=digest(laser),host=platform.platform(),rungs={})
+if ref is not None:
+    evidence['exact3']=revision(ref) if (ref/".git").exists() else os.environ["EXACT3_PIN"]
+def save(name):
+    assert pin()==evidence['compiler'] and digest(laser)==evidence['binary']
+    (work/name).write_text(json.dumps(evidence,indent=2)+'\n')
+    print("Recorded", work/name)
+
 def stage(rank):
     global log
     log=evidence["rungs"][rank]={"commands":[]}
@@ -67,7 +76,8 @@ def verify(src,target,*opts):
 if not __debug__:
     raise RuntimeError("The comparisons require Python assertions")
 stage(1)
-evidence["rustc"]=run("rustc","--version").strip()
+if not only_k:
+    evidence["rustc"]=run("rustc","--version").strip()
 if sys.argv[1:]==["bench"]:
     game=workspace("bench")
     dest=game.parent
@@ -93,6 +103,10 @@ run('clang','-std=c11','-O3','-ffp-contract=off','--target=wasm32-unknown-unknow
 (work/'wasm/libweb.a').unlink(missing_ok=True)
 run('llvm-ar','rcs','wasm/libweb.a','wasm/web.o')
 
+if only_k:
+    save('k-evidence.json')
+    sys.exit()
+
 def example(game,name,*args):
     return run('cargo','run','--quiet','--offline','--locked','-p','exact-game-web','--example',name,*args,cwd=game)
 
@@ -115,14 +129,28 @@ def trace(game,adapted):
     assert canvas==Path('oracle/canvas.txt').read_text()
     return rows,canvas,example(game,'canvas2d_schema')
 
+def edge_cases(game):
+    shutil.copyfile('oracle/edges.rs',game/'web/examples/edges.rs')
+    values=example(game,"edges")
+    assert values==Path("oracle/edges.txt").read_text(),values
+    return len(values.splitlines())
+
 def wasm(game,name):
     os.environ["WEB_LINK_DIR"]=str(work/"wasm")
     run('cargo','build','--offline','--locked','--target','wasm32-unknown-unknown','--release','-p','exact-game-web','--example','canvas2d_wasm',cwd=game)
     shutil.copyfile(Path(os.environ["CARGO_TARGET_DIR"])/"wasm32-unknown-unknown/release/examples/canvas2d_wasm.wasm",work/name)
 
 stage(2)
+log["coverage"]=coverage(next((d for d in here.parents if d.name=="exact3"),here),ref)
+os.environ["WEB_ABI"]=str(work/"abi/web.rs")
+run("rustc","--edition","2021","-O","-L","native=.","-l","static=web",here/"oracle/unicode.rs","-o","unicode")
+unicode_result=run("./unicode")
+print(unicode_result.strip())
+log["unicode_scalars"]=int(unicode_result.split()[0])
+del os.environ["WEB_ABI"]
 stock=workspace('stock')
 original=integration(stock)
+log['stock_edges']=edge_cases(stock)
 log['stock_tests']=len(original)
 shutil.copyfile('oracle/stamp.rs',stock/'web/examples/stamp.rs')
 stamp=example(stock,'stamp','--','../..')
@@ -174,15 +202,19 @@ os.environ["WEB_ABI"]=str(work/"abi/web.rs")
 run("rustc","--edition","2021","-L","native=.","-l","static=web",here/"oracle/canvas/constants.rs","-o","constants")
 (work/"constants.rs").write_text(run("./constants"))
 install(adapt,work)
+os.environ["WEB_ABI"]=str(observe(work))
 os.environ["WEB_LINK_DIR"]=str(work)
 assert integration(adapt)==original
 log.update(tests=len(original),names=original)
+log['linked_edges']=edge_cases(adapt)
 assert trace(adapt,True)==(rows,canvas,schema)
 log.update(trace_rows=len(rows.splitlines()),canvas_replay=1,canvas_schema=1)
+log.update(report(work,src))
+print('Outside native trace',log['outside_native_trace'])
 wasm(adapt,'browser.wasm')
 calls=run('node',here/'oracle/browser.mjs')
 print(calls)
 log['browser_calls']=int(calls.split()[0])
 log['adapter_sha256']={p.name:digest(p) for p in sorted(Path('oracle/adapter').glob('*.rs'))}
-assert pin()==evidence['compiler'] and digest(laser)==evidence['binary']
-Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+log["canvas_sha256"]={p.name:digest(p) for p in sorted(Path("oracle/canvas").glob("*.rs"))}
+save('evidence.json')

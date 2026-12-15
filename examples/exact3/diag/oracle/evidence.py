@@ -67,4 +67,4 @@ data = dict(rustc=os.environ['RUSTC_VERSION'], compiler_pin=os.environ['COMPILER
               additional_native=read('native.log').splitlines(), refused=len(mutations),
               mutations=[m['name'] for m in mutations]),
     '3': integrated})
-Path('evidence.json').write_text(json.dumps(data, indent=2)+'\n')
+(s/'evidence.json').write_text(json.dumps(data, indent=2)+'\n')

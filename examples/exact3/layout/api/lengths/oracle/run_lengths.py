@@ -41,8 +41,36 @@ def generator(name,work=rust,env=None,flags=(),link=()):
     data=run('cargo','build','--offline','--locked','--release','-p','exact-layout','--message-format=json',*flags,cwd=work,env=env)
     libs=[Path(f) for a in map(json.loads,data.splitlines()) if a['reason']=='compiler-artifact' for f in a['filenames'] if f.endswith('.rlib')]
     lib=next(Path(f) for a in map(json.loads,data.splitlines()) if a['reason']=='compiler-artifact' and a['target']['name']=='exact_layout' for f in a['filenames'] if f.endswith('.rlib'))
-    run('rustc','--edition=2024','-Copt-level=3','-Cpanic=abort','--extern',f'exact_layout={lib}',*[f'-Ldependency={l.parent}' for l in libs],*link,root/f'oracle/{name}.rs','-o',out/name,cwd=rust)
+    if name=='core':
+        math=next(l for l in libs if l.name.startswith('liblibm-'))
+        link=('--extern',f'libm={math}')
+    run('rustc','--edition=2024','-Copt-level=3','-Cpanic=abort','-Clto=thin','--extern',f'exact_layout={lib}',*[f'-Ldependency={l.parent}' for l in libs],*link,root/f'oracle/{name}.rs','-o',out/name,cwd=rust)
     return out/name
+
+def selection(core):
+    # Only the result's px has platform-dependent bits. Preserve both
+    # operand orders in the corpus and measure stock separately.
+    rows=bytearray(run(out/'check','--selection'))
+    words=struct.unpack('<4Q',run(core,'--selection'))
+    pos=0
+    e['selection']={}
+    for i,expected in enumerate(words):
+        n,m,tag,strict,op=struct.unpack_from('<5I',rows,pos)
+        assert (n,m,tag,strict,op)==(26,10,11,1,514+i//2)
+        offset=pos+8+4*(n+3)
+        actual=struct.unpack_from('<Q',rows,offset)[0]
+        assert actual in (0, 1<<63) and expected in (0, 1<<63)
+        result=e['selection'].setdefault(['fmin','fmax'][i//2],
+            dict(inputs=0,different=0,max_ulp=0,stock_bits=[],libm_bits=[]))
+        result['inputs']+=1
+        result['different']+=int(actual!=expected)
+        result['stock_bits'].append(hex(actual))
+        result['libm_bits'].append(hex(expected))
+        struct.pack_into('<Q',rows,offset,expected)
+        pos+=8+4*(n+m)
+    assert pos==len(rows)
+    (out/'selection.bin').write_bytes(rows)
+    return bytes(rows)
 
 def generate():
     generator('check')
@@ -54,7 +82,7 @@ def generate():
     public=run(out/'check',out/'inputs')
     (out/'stock.bin').write_bytes(public)
     core=generator('core',env={**os.environ,'RUSTFLAGS':'--cfg exact_core_no_std'},flags=('--target-dir',out/'target-core'))
-    public+=run(core)
+    public+=run(core)+selection(core)
     unique=set()
     for b in [public,(out/'calls.bin').read_bytes()]:
         pos=0
@@ -91,7 +119,7 @@ def tests(data):
     path.write_text(join()+text)
     report=json.loads(run(laser,'test',path,'--json'))
     assert report['ok'] and report['passed']==len(chunks)+private.count('fn test_la_') and set(report['arms'])=={'native-o3','native-asan-ubsan','pilot'}
-    e['rung2']=dict(vectors=sum(tags.values()),tags=tags,batches=len(chunks),private=private.count('fn test_la_'),arms=report['arms'])
+    e['rung2']=dict(passed=report['passed'],failed=report['failed'],vectors=sum(tags.values()),tags=tags,batches=len(chunks),private=private.count('fn test_la_'),arms=report['arms'])
     print(e['rung2'],flush=True)
 
 def main():
@@ -123,7 +151,7 @@ def main():
         assert len(coverage)==5
         for row in coverage:
             path=rust/row['rust_path']
-            assert path.read_bytes().count(b'\n')==int(row['rust_lines'])
+            assert len(path.read_bytes().split(b'\n'))==int(row['rust_lines'])
             assert all(Path(k).is_file() for k in row['k_paths'].split())
         e['rust_files']={r['rust_path']:hashlib.sha256((rust/r['rust_path']).read_bytes()).hexdigest() for r in coverage}
         e['source_sha256']=hashlib.sha256(src.read_bytes()).hexdigest()
@@ -159,6 +187,8 @@ def main():
     from adapter.overlay import bindings
     exe=generator('check',out/'adapter',env={**os.environ,**bindings()},flags=('--target-dir',out/'target-adapter'),link=[f'-Ldependency={out}'])
     assert run(exe,out/'inputs')==(out/'stock.bin').read_bytes()
+    assert run(exe,'--selection')==(out/'selection.bin').read_bytes()
+    e['rung3']['selection_matched_libm']=True
     e['rung3']['public_generator_matched']=True
     assert compiler()==e['compiler_pin']
     e['passed']=True
@@ -168,4 +198,5 @@ finally:
     if len(sys.argv)==1:
         path=out/'evidence.json'
         path.write_text(json.dumps(e,indent=2)+'\n')
+        shutil.copyfile(path,root/'evidence.json')
         print('Evidence written to',path)

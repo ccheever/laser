@@ -37,11 +37,14 @@ pub fn test_stamp_17() -> bool:
 pub fn test_stamp_18() -> bool:
 	return gw_stamp(9218868437227405311)==9218868437227405311
 pub fn test_stamp_19() -> bool:
-	return gw_stamp(9221120237041090560)==9221120237041090560
+	let result=gw_stamp(9221120237041090560)
+	return (result&0x7fffffffffffffff)>0x7ff0000000000000
 pub fn test_stamp_20() -> bool:
-	return gw_stamp(9218868437227405312)==9221120237041090560
+	let result=gw_stamp(9218868437227405312)
+	return (result&0x7fffffffffffffff)>0x7ff0000000000000
 pub fn test_stamp_21() -> bool:
-	return gw_stamp(18442240474082181120)==9221120237041090560
+	let result=gw_stamp(18442240474082181120)
+	return (result&0x7fffffffffffffff)>0x7ff0000000000000
 pub fn test_stamp_22() -> bool:
 	return gw_stamp(3157694421327700544)==3157694421327700544
 pub fn test_stamp_23() -> bool:

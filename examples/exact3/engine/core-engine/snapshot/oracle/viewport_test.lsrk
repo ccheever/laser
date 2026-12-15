@@ -28,3 +28,14 @@ pub fn test_ce_snapshot_posture_out_of_range() -> bool:
 	var buf: FixedArray[u8,64]=fixed_new()
 	vp[37]=2
 	return ce_snapshot_viewport_record(kind: 6, names: b"devicePosture\x00", kinds: b"\x02", vp: vp.as_slice(), edit dst: buf.as_mut_slice())==0
+
+pub fn test_ce_snapshot_viewport_boundaries() -> bool:
+	var vp: FixedArray[u8,46]=fixed_new()
+	var buf: FixedArray[u8,16]=fixed_new()
+	var stack: FixedArray[u32,8]=fixed_new()
+	let names=b"width\x00"
+	let kinds=b"\x00"
+	if ce_snapshot_viewport_record(kind: 6, names:, kinds:, vp: vp.as_slice(), edit dst: buf.as_mut_slice().take_mut(4))!= -1: return false
+	if ce_snapshot_viewport_record(kind: 6, names:, kinds: b"", vp: vp.as_slice(), edit dst: buf.as_mut_slice())!= -2: return false
+	if ce_snapshot_resource_value(plan: b"", ty: 0, kind: 6, source: b"exactViewport", names:, kinds:, vp: vp.as_slice(), initial: b"", default_bytes: b"", linked: true, edit dst: buf.as_mut_slice().take_mut(4), edit stack: stack.as_mut_slice())!=as_u64(PA_FULL): return false
+	return ce_snapshot_resource_value(plan: b"", ty: 0, kind: 6, source: b"other", names:, kinds:, vp: vp.as_slice(), initial: b"", default_bytes: b"", linked: true, edit dst: buf.as_mut_slice(), edit stack: stack.as_mut_slice())==0

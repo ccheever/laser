@@ -122,6 +122,7 @@ fn ss_index_plan(p: Slice[u64],n: u32,edit links: Slice[u32]) -> u32:
 			for j in as_u32(p[3])..<arms_end:
 				if p[j]==p[a+2]: island=true
 			if island: continue
+			links[0]=i
 			return 1
 		if p[a+3]==13 and p[a+8]==SS_NONE: continue
 		var par=n
@@ -269,7 +270,9 @@ pub fn ss_compile_plan_to_screen(s: Slice[u8],p: Slice[u64],edit links: Slice[u3
 		if count>n: return 7
 		let at=12*count
 		let err=ss_plan_node(s:,p:,links:,index: node,used: names.take(k),edit aux:,edit row: rows.tail_mut(at),edit dst:,edit c:)
-		if err!=0: return as_u64(err)
+		if err!=0:
+			links[0]=node
+			return as_u64(err)
 		if c.err!=0: return 8
 		if rows[at+3]!=SS_NONE:
 			names[k]=rows[at+3]
@@ -284,3 +287,93 @@ pub fn ss_compile_plan_to_screen(s: Slice[u8],p: Slice[u64],edit links: Slice[u3
 			node=as_u32(up)
 		node=links[3*node+1]
 	return (as_u64(c.p)<<32)|as_u64(count)
+
+fn ss_use_number(p: Slice[u64],first,index: u32) -> u32:
+	var local=index
+	for j in 0..<index:
+		if p[first+9*j+8]==SS_NONE: local-=1
+	return local
+
+fn ss_conflict(s: Slice[u8],p: Slice[u64],a,n: u32,edit pair: Slice[u64]) -> bool:
+	var left=SS_NONE
+	for i in 0..<n:
+		let name=p[as_u32(p[a+6])+i]
+		if sw_len(name)==0: continue
+		if left!=SS_NONE and not sw_same(b: s,a: name,d: left):
+			pair[0]=left
+			pair[1]=name
+			return true
+		left=name
+	return false
+
+// The lowering pass publishes the offending entry in links[0]. Keep
+// node/use numbering separate just as the two sections of Plan do.
+@export_abi
+pub fn ss_plan_error(code,index: u32,s: Slice[u8],p: Slice[u64],edit dst: Slice[u8]) -> u64:
+	if ss_plan_check(s:,p:)!=0: return 0
+	let first=as_u32(p[4])
+	let n=as_u32(p[5]-p[4])/9
+	if code!=2 and index>=n: return 0
+	var a=first
+	if code!=2: a+=index*9
+	var c=sw_io()
+	var split: u32=0
+	if code==1:
+		let island=p[a+8]!=SS_NONE
+		var local=index
+		if island:
+			let _=sw_text(edit b: dst,edit c:,t: b"component use #")
+			local=ss_use_number(p:,first:,index:)
+		else:
+			let _=sw_text(edit b: dst,edit c:,t: b"node #")
+		let _=ss_decimal(edit dst:,edit c:,v: local)
+		let _=sw_text(edit b: dst,edit c:,t: b" belongs to conditional arm #")
+		let _=ss_digits(edit dst:,edit c:,x: p[a+2])
+		let _=sw_text(edit b: dst,edit c:,t: b", which cannot be lowered losslessly into a static X3RS skeleton")
+		split=c.p
+		if island:
+			let _=sw_text(edit b: dst,edit c:,t: b"move conditional rendering inside the Client ComponentDef island")
+		else:
+			let _=sw_text(edit b: dst,edit c:,t: b"extract conditional state into a named server slot or Client ComponentDef island")
+	else if code==2:
+		let _=sw_text(edit b: dst,edit c:,t: b"compiled .contract plan produced zero visible view nodes")
+		split=c.p
+		let _=sw_text(edit b: dst,edit c:,t: b"declare at least one view element in the root component")
+	else if code==3 and p[a+8]!=SS_NONE:
+		let _=sw_text(edit b: dst,edit c:,t: b"component island '")
+		let _=sw_copy(edit b: dst,edit c:,src: s,s: p[a+8])
+		let _=sw_text(edit b: dst,edit c:,t: b"' call passes ")
+		let _=ss_digits(edit dst:,edit c:,x: p[a+7])
+		let _=sw_text(edit b: dst,edit c:,t: b" argument(s), which X3RS island refs cannot carry without dropping props")
+		split=c.p
+		let _=sw_text(edit b: dst,edit c:,t: b"declare zero-argument Client Island '")
+		let _=sw_copy(edit b: dst,edit c:,src: s,s: p[a+8])
+		let _=sw_text(edit b: dst,edit c:,t: b"' or pass dynamic values through named X3RS child slots")
+	else if code==4 and p[a+8]==SS_NONE:
+		var pair: FixedArray[u64,2]=fixed_new()
+		if not ss_conflict(s:,p:,a:,n: as_u32(p[a+7]),edit pair: pair.as_mut_slice()): return 0
+		let left=pair[0]
+		let right=pair[1]
+		let _=sw_text(edit b: dst,edit c:,t: b"node #")
+		let _=ss_decimal(edit dst:,edit c:,v: index)
+		let _=sw_text(edit b: dst,edit c:,t: b" declares multiple distinct action handlers ('")
+		let _=sw_copy(edit b: dst,edit c:,src: s,s: left)
+		let _=sw_text(edit b: dst,edit c:,t: b"' and '")
+		let _=sw_copy(edit b: dst,edit c:,src: s,s: right)
+		let _=sw_text(edit b: dst,edit c:,t: b"') which cannot be lowered losslessly to a single X3RS ServerAction")
+		split=c.p
+		let _=sw_text(edit b: dst,edit c:,t: b"bind a single action handler per interactive element")
+	else if code==5:
+		let _=sw_text(edit b: dst,edit c:,t: b"interactive node #")
+		let _=ss_decimal(edit dst:,edit c:,v: index)
+		let _=sw_text(edit b: dst,edit c:,t: b" has no declared action handler and cannot be lowered without synthesizing a fake action name")
+		split=c.p
+		let _=sw_text(edit b: dst,edit c:,t: b"bind on-press to a declared Contract action")
+	else if code==6:
+		let _=sw_text(edit b: dst,edit c:,t: b"text node #")
+		let _=ss_decimal(edit dst:,edit c:,v: index)
+		let _=sw_text(edit b: dst,edit c:,t: b" uses a compound expression that cannot be lowered losslessly to a single literal or named X3RS slot")
+		split=c.p
+		let _=sw_text(edit b: dst,edit c:,t: b"bind text to a string literal or a single state/derive slot")
+	if c.err!=0: return 0
+	return sw_span(p: split,n: c.p)

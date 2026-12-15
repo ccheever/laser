@@ -106,8 +106,7 @@ is inferred from equality of the answers.
 
 Run `bash check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
 CARGO_TARGET_DIR and RUST_TREE set. RUST_TREE contains game. Set
-LASER_COMPILER_PIN when using a separate compiler. Use the Rust
-toolchain pinned by the reference workspace. The driver uses the
+K_PIN or LASER_PIN to the full compiler commit. Use Rust 1.100.1. The driver uses the
 system archiver, clang without floating-point contraction, the host
 linker and an 8 MiB Wasm stack.
 
@@ -122,16 +121,21 @@ linker and an 8 MiB Wasm stack.
 * `bash check.sh bench` runs the single offset-box smoke workload.
   The raw samples and limits of the measurement are in research.md.
 
-The harness totals 3268 lines under oracle excluding adapter files,
-generated code and bindings. The adapter directory has 1647 lines,
-including 912 lines of patch context, deletions and additions across
+The harness totals 3358 lines under oracle excluding adapter files,
+generated code and bindings. The adapter directory has 1405 lines,
+including 670 lines of patch context, deletions and additions across
 two patches. These counts exclude the launcher check.sh. The project
 does not count scaffolding as ported Rust. Math turn code and data
 text and hash code are vendored with their source identifiers.
 
+The full run writes logs, generated modules and evidence.json under
+`$CARGO_TARGET_DIR/spatial-run`. The checkout stays unchanged. The evidence
+records the active compiler revision and the output of `rustc --version`.
+Cargo reports dependency artifacts in its JSON build output. Comparisons
+accept any NaN for an expected NaN and preserve the sign of zero.
 
 After a successful check, run `python3 oracle/sweep.py` from this directory
 for the separate kmutate sample. It tests up to three mutations per
-top-level implementation file with seed 1. To select files, pass their
+implementation file with seed 1, including the dependency snapshots. To select files, pass their
 stems as arguments. Captures, logs and compiler output stay in the target
 directory. See research.md for the sample size and interpretation.

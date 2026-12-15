@@ -131,8 +131,8 @@ const fn prop_literal(wire: u16) -> PropId {
     panic!("invalid fixed prop")
 }
 
-mod attrs;
-mod validation;
+pub(crate) mod attrs;
+pub(crate) mod validation;
 pub(crate) use validation::{check_exclusion, flex_container, multicol_on_flex, validate_list};
 
 mod tree;

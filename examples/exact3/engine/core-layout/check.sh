@@ -13,4 +13,7 @@ if [[ $(uname) == Darwin ]]; then
     cp oracle/clang "$work/bin/clang"
     export PATH="$work/bin:$PATH"
 fi
+if [[ ${1:-} == paired ]]; then
+    exec python3 oracle/paired.py
+fi
 python3 oracle/check.py "$@"

@@ -1,0 +1,36 @@
+pub fn test_la_txn_product_program() -> bool:
+	if la_txn_product_program(0)!=0x060103: return false
+	if la_txn_product_program(1)!=0x06010403: return false
+	if la_txn_product_program(2)!=0x0605030201: return false
+	return la_txn_product_program(3)==0 and la_txn_product_metrics()==3298534883776
+
+pub fn test_la_txn_product_seed_short() -> bool:
+	facets fuel
+	var dst: FixedArray[u32, 2]=fixed_new()
+	dst[0]=42
+	if la_txn_seed_lookup(index: 0, generation: 1, argc: 9, edit extra: dst.as_mut_slice()): return false
+	return dst[0]==42
+
+pub fn test_la_txn_product_refusal() -> bool:
+	facets fuel
+	var m: FixedArray[u64, 80]=fixed_new()
+	var h: FixedArray[u64, 256]=fixed_new()
+	let root=la_txn_example_root(edit m: m.as_mut_slice(), edit h: h.as_mut_slice())
+	let size=LaUnitPair(first: 1, second: 2)
+	if la_txn_run(m: m.as_slice(), h: h.as_slice(), root: root.node, registry: la_solver_registry_new(0), size:)!=0: return false
+	if la_txn_run(m: m.as_slice(), h: h.as_slice(), root: LaNodeKey(index: 1, generation: 0), registry: la_txn_registry(), size:)!=0: return false
+	var registry=la_txn_registry()
+	let _=la_solver_registry_register_measured_leaves(edit r: registry)
+	return la_txn_run(m: m.as_slice(), h: h.as_slice(), root: root.node, registry:, size:)==0
+
+pub fn test_la_txn_product_receipt_budget() -> bool:
+	facets fuel
+	var rows: FixedArray[u64, 26]=fixed_new()
+	var b=la_budget_new(0)
+	if la_txn_first_receipt(rows: rows.as_slice(), root: 0, edit budget: b): return false
+	b=la_budget_new(1)
+	if la_txn_first_receipt(rows: rows.as_slice(), root: 1, edit budget: b): return false
+	if not la_txn_first_receipt(rows: rows.as_slice(), root: 0, edit budget: b): return false
+	rows[4]=1
+	b=la_budget_new(1)
+	return not la_txn_first_receipt(rows: rows.as_slice(), root: 0, edit budget: b)

@@ -46,9 +46,20 @@ path = "lib.rs"
     body=index.read_text()
     body=body[:body.index('        let mut root_items')]+Path('oracle/adapter/index.rs').read_text()+body[body.index('        let mut steps_by_code'):]
     if 'code' in parts:
-        body=body[:body.index('        let mut is_const_derive')]+Path('oracle/adapter/adapter_constants.rs').read_text()+body[body.index('        let mut pk_finds'):]
-        body=body[:body.index('fn compute_const_derive')]+body[body.index('/// Detect the compiled'):]
-        body=body[:body.index('    let raw = plan.code(code);')]+Path('oracle/adapter/adapter_detect.rs').read_text()+body[body.index('\n#[test]'):]
+        body=(body[:body.index('        let mut steps_by_code')]+'        let n = plan.derives.len();\n'
+              +Path('oracle/adapter/adapter_constants.rs').read_text()
+              +Path('oracle/adapter/cache.rs').read_text()+body[body.index('        let const_derives'):])
+        body=body[:body.index('    pub(super) root_children')]+ '    groups: Vec<Vec<ChildItem>>,\n'+body[body.index('    pub(super) each_by_parent'):]
+        body=body[:body.index('            root_children,')]+ '            groups,\n'+body[body.index('            each_by_parent,'):]
+        body=body.replace('HashMap<ArmsId, Vec<SlotsId>>','Vec<Vec<SlotsId>>')
+        body=body.replace('HashMap<(u32, u32), Option<HashMap<String, Value>>>','Directory<Option<SnapshotKeys>>')
+        body=body.replace('HashMap<(u32, u32), ', 'Directory<').replace('HashMap::new()', 'Directory::new()')
+        body=body.replace('Plan, RegionKind, RegionsId','Plan, RegionsId').replace('use std::collections::HashMap;', '').replace('use exact_plan::bytecode::{instructions, Instruction};','')
+        start=body.index('        if let Some(p) = parent')
+        body=body[:start]+Path('oracle/adapter/read_index.rs').read_text()+body[body.index('    /// Match the exact bytecode'):]
+        body=(body[:body.index('        let mut cache = self.pk_indices')]
+              +Path('oracle/adapter/lookup.rs').read_text()+Path('oracle/adapter/steps.rs').read_text()
+              +body[body.index('\n#[test]'):])
     if 'helpers' in parts and 'viewport' in parts:
         shutil.copy('oracle/adapter/adapter_helpers.rs',source/'helpers.rs')
         shutil.copy('oracle/viewport.rs',source/'viewport.rs')
@@ -70,10 +81,23 @@ def attach(source):
     f=source/'mod.rs'
     text=splice(f.read_text(),'fn frames_to_steps','impl DevStyleSnapshot',snippet('frames'))
     text=splice(text,'fn decode_tuple_modes','impl<const DATA:',snippet('modes'))
+    text=splice(text,'    fn frames(&self)',"impl Scope for DevScope",snippet('scope'))
+    text=splice(text,'    fn cut(&self','/// Snapshot node id',snippet('locals'))
+    text=splice(text,'        for (key, core_nodes) in core_entries','        if !live_overrides.is_empty()',snippet('pairs'))
+    text=splice(text,'    fn resource(&mut self','    fn resource_failure(',snippet('resource_scope'))
+    text=splice(text,'    fn mutation(&mut self','    fn executable(',snippet('mutation_scope'))
+    text=splice(text,'            if let Some((pending, _failed, current, value, failure))','        let mut pending_mutations',snippet('live_resource'))
+    text=text.replace('impl DevStyleSnapshot {',snippet('names')+'impl DevStyleSnapshot {',1)
+    for field in ['slots','derives','resources']:
+        owned='s.owner.is_some()' if field!='resources' else 'false'
+        root='false' if field=='resources' else 'true'
+        start='self\n            .plan\n            .'+field+'\n            .iter()\n            .position('
+        call=f'snapshot_name(self.plan.{field}.iter().map(|s|({owned},self.plan.str(s.name))),name,{root})'
+        text=re.sub(re.escape(start)+r'[^\n]+?== name\)',lambda m:call,text)
     f.write_text(text)
 
     f=source/'builder.rs'
-    text=splice(f.read_text(),'let idx = if matches!(subject','if let Some(arm)', '''let tag = if matches!(subject, Value::Bool(true)) { 1 } else { 2 };
+    text=splice(f.read_text().replace('slots_by_owner.get(&arm)','slots_by_owner.get(arm.0 as usize)'), 'let idx = if matches!(subject' ,'if let Some(arm)', '''let tag = if matches!(subject, Value::Bool(true)) { 1 } else { 2 };
                 let idx = snapshot_abi::builder::ce_snapshot_arm(1,tag).unwrap() as usize;
                 ''')
     text=splice(text,'let (idx, bound) = match subject','if let Some(arm)', '''let (tag, bound) = match subject {
@@ -85,6 +109,31 @@ def attach(source):
                 if idx == u32::MAX { return; }
                 let idx = idx as usize;
                 ''')
+    text=splice(text,'        if key_code.len == 0','    fn emit_node(',snippet('key'))
+    text=splice(text,'        let mut tuple = parent_tuple;', '        let prev_tuple',snippet('pins'))
+    text=text.replace('for b_id in row.bindings.iter() {','for cmd in commands {\n            let b_id=ids[cmd[1] as usize];')
+    text=text.replace('match b.kind {','match cmd[0] {').replace('BindingKind::Prop => match','2 => match').replace('BindingKind::Style => {','_ => {')
+    text=splice(text,'                    if res.is_ok()', '        bridge::set_tuple(prev_tuple);', '''                    let effect=k::ce_snapshot_binding_result(false,true,res.is_ok(),!names.is_empty(),authored_text.is_some()).unwrap();
+                    if effect>=4 { has_style=true; }
+                    if effect>=5 {
+                        let names_vec:Vec<String>=names.into_iter().map(|s|s.into_string()).collect();
+                        let text=if effect==5 { authored_text.unwrap() } else { names_vec[0].clone() };
+                        self.tokens.insert((id,style_id),(names_vec,text));
+                    }
+                }
+            }
+        }
+        let effects=k::ce_snapshot_finish_patch(parent_tuple,tuple,style_patch.written.has(StyleId::TextColor),
+            has_style,style_patch.mask.has(StyleId::Animation),style_patch.mask.has(StyleId::ExitAnimation)).unwrap();
+        if effects&1!=0 {
+            style_patch.mask.set(StyleId::TextColor);
+            style_patch.written.clear(StyleId::TextColor);
+        }
+        if effects&2!=0 { self.journal.extend(self.keyframes.resolve(&mut style_patch.animation)); }
+        if effects&4!=0 { self.journal.extend(self.keyframes.resolve(&mut style_patch.rare.exit_animation)); }
+        if effects&8!=0 { self.ops.push(Op::SetStyle{id,patch:Box::new(style_patch)}); }
+
+''')
     f.write_text(text.replace('items.len().min(32)',
         'snapshot_abi::builder::ce_snapshot_list_cap(items.len() as u32).unwrap() as usize'))
 
@@ -95,33 +144,35 @@ def attach(source):
         ('dispatch_test_id_event','session.target(test_id)','"unknown testId `{test_id}`"')]:
         new=snippet('dispatch').replace('RESOLVE',resolve).replace('DIAGNOSTIC',diagnostic).replace('FUNCTION','ce_'+function)
         text=splice(text,'        let slot = {','\n    }',new)
-    text=text.replace('let routed = ROUTES && self.plan.router.is_some_and(|s| changed.contains(&s));',
-        '''let routed = snapshot_abi::harness::ce_dispatch_node_event_args(true,true,true,true,
-            ROUTES,self.plan.router.is_some_and(|s| changed.contains(&s))).unwrap() == 8;''')
-    text=text.replace('let mut any_routed = false;', 'let mut batch = [0u32;10];')
-    text=text.replace('let mut any_reset = false;', 'let mut handles = Vec::new();')
-    text=splice(text,'            if at > now','            let session = self.session.as_mut()', '''            let (tag, head) = match due {
-                exact_core_plan::Due::Then(i) => (0,i as u32),
-                exact_core_plan::Due::Queue(i) => (1,i as u32),
-                _ => (2,0),
-            };
-            if snapshot_abi::harness::ce_land_due_now(&mut batch,true,tag,head,at,now).unwrap()==0 {
-                break;
-            }
-            let attempt = batch[1];
-''')
-    text=text.replace('any_routed = true;', '').replace('any_reset |= did_reset;', '''
-                    let ids: Vec<_> = (0..opened.len()).map(|i| (i+due_opened.len()) as u32).collect();
-                    handles.resize(handles.len()+ids.len(),0);
-                    assert_eq!(snapshot_abi::harness::ce_snapshot_landed(&mut batch,attempt,0,
-                        routed,did_reset,&ids,&mut handles).unwrap(),0);''')
-    text=text.replace('stalled_queue = Some(i);','').replace('result = verdict;', '''
-                    assert_eq!(snapshot_abi::harness::ce_snapshot_landed(&mut batch,attempt,1,
-                        false,false,&[],&mut handles).unwrap(),5);
-                    stalled_queue = (batch[5]!=0).then_some(batch[6] as usize);
-                    result = verdict;''')
-    text=text.replace('self.apply_window_commit(any_routed, any_reset, due_opened);',
-        '''let mut pool: Vec<_> = due_opened.into_iter().map(Some).collect();
-        let opened = handles.into_iter().map(|i|pool[i as usize].take().unwrap()).collect();
-        self.apply_window_commit(batch[2]!=0,batch[3]!=0,opened);''')
-    f.write_text(text)
+    def method(text,name,new):
+        i=text.index(' {\n',text.index('    pub fn '+name+'('))+3
+        return text[:i]+new.rstrip()+text[text.index('\n    }',i):]
+    text=method(text,'dispatch_node_event_args',snippet('args'))
+    for tag,(name,payload,call) in enumerate([
+            ('host_navigate_go','location','self.go(payload.take().unwrap(), &mut writes)'),
+            ('host_navigate_back','()','self.back(&mut writes)'),
+            ('set_committed_router','router','self.set_router_value(payload.take().unwrap(), &mut writes)')],1):
+        body=snippet('navigate').replace('METHOD',str(tag)).replace('ACTION',str(tag+6)).replace('INVOKE',call)
+        if tag==2:
+            body=body.replace('        let mut payload=Some(PAYLOAD);\n','')
+        text=method(text,name,body.replace('PAYLOAD',payload))
+    text=method(text,'drain_session_commands','''        match snapshot_abi::harness::ce_drain_session_commands(self.session.is_some()).unwrap() {
+            1=>self.session.as_mut().unwrap().drain_commands(), _=>vec![]
+        }''')
+    text=method(text,'committed_router','''        let route=self.session.as_ref().and_then(|s|s.route());
+        match snapshot_abi::harness::ce_committed_router(self.session.is_some(),route.is_some()).unwrap() {
+            2=>{let (routes,value)=route.unwrap(); routes.router(value)}, _=>None
+        }''')
+    text=method(text,'defer_due_mutation','''        match snapshot_abi::harness::ce_defer_due_mutation(self.session.is_some(),deferred).unwrap() {
+            0=>false, op=>self.session.as_mut().unwrap().defer_due_mutation(index,op==3)
+        }''')
+    text=method(text,'queue_stall_basis','''        match snapshot_abi::harness::ce_queue_stall_basis(self.session.is_some()).unwrap() {
+            5=>self.session.as_ref().unwrap().queue_stall_basis(), _=>vec![]
+        }''')
+    text=method(text,'resource_args_by_name','''        match snapshot_abi::harness::ce_resource_args_by_name(self.session.is_some()).unwrap() {
+            6=>self.session.as_ref().unwrap().resource_asked_by_name(name), _=>None
+        }''')
+    text=method(text,'deliver_unlanded','''        match snapshot_abi::harness::ce_deliver_unlanded().unwrap() {
+            7=>self.deliver_reply_unlanded(capability,reply), _=>unreachable!()
+        }''')
+    f.write_text(method(text,'land_due_now',snippet('landing')))

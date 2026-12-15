@@ -73,6 +73,7 @@ fn cp_index_replace_rows(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], e
 			if cp_index_survives(s: next, nodes:, bytes:, prior:): survivor=j
 		let done=cp_index_retarget(edit s:, nodes:, edit msg:, next: survivor)
 	if not cp_index_rebuild(edit s: next, edit nodes:): return 5
+	if s.armed: next.journal_work+=cp_index_copy_cost(s)
 	s=next
 	return 0
 
@@ -92,6 +93,7 @@ fn cp_index_grow(edit s: CpIndexState, edit nodes: Arena[CpIndexNode]) -> bool:
 	let old=s
 	let n=old.length
 	if not cp_index_allocate(edit s:, edit nodes:, n: n+2): return false
+	if old.armed: s.journal_work+=as_u64(old.base)*4
 	s.length=n
 	s.zeros=old.zeros
 	s.head=(s.base-n)/2

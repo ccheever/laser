@@ -55,3 +55,28 @@ changes and 285 integrated tests on the original ten providers.
 The lead row is done. The Plan runtime now supplies a vocabulary
 lookup. The next check will exercise it and the updated snapshots.
 The syntax spelling provider is still unported.
+
+## 02:24 Pacific
+
+Merged d45a2a5d3. No other type groups or requests arrived. Read
+the added Rust guidance in WORKAROUNDS.md. R6 calls for one coverage
+row per Rust path. Root coverage.csv now names only the ten lead files.
+Each additional group keeps its own table, restricted to the files
+assigned by GROUPS.tsv. The lead validates paths and line counts
+against inventory.tsv. No layout changes.
+
+The new snapshot 005 provides the Unicode predicates. Syntax supplies
+the argument renderer and spelling comparisons. When joining sources,
+use the same indentation throughout. The selected syntax statements
+are normalized to tabs in scratch. The unchanged sources stay under
+vendor/contract/syntax/.
+
+## 02:37 Pacific
+
+Fetched and merged again. Already current at d45a2a5d3, with the
+same compiler and the Rust audit notes through R8. No other group
+sources or requests landed. The clean combined check on this tree
+finished at 02:38. It passed 1,715 vectors, 232 tests per arm and
+all 285 active integration tests. The 137 directed changes were
+rejected. Native and Wasm joined graphs each approved 1,161 sites
+and retained 1,020 residual. The schema remains unchanged.

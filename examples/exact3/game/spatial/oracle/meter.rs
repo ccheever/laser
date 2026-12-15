@@ -21,7 +21,7 @@ mod meter {
         let mut writer=data::Writer::new();
         m.save(&mut writer);
         let bytes=writer.into_bytes();
-        v.push(bytes.len() as u8);
+        v.push(u8::try_from(bytes.len()).unwrap());
         let mut reader=data::Reader::new(&bytes);
         v.push((m.load(&mut reader).is_ok() && reader.finish().is_ok()) as u8);
         let Cost::Bytes(n)=m.checkpoint_cost() else{panic!()};

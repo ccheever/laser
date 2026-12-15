@@ -19,7 +19,7 @@ for a in map(json.loads,sys.stdin):
   for f in a["filenames"]:
    if f.endswith(".rlib"): print(f)' < "$d/art")
 if [[ $1 == adapter ]]; then
-    rustc -Cpanic=abort --edition 2021 -O --crate-name exact_js_value --crate-type rlib "${libs[@]}" -Lnative="$d/adapter-build" -lstatic=jv "$d/integrated/js/value/src/lib.rs" -o "$d/libadapter.rlib"
+    rustc -Cpanic=abort --edition 2021 -O --crate-name exact_js_value --crate-type rlib "${libs[@]}" -Lnative="$d/adapter-build" -lstatic=jv "$d/adapter-src/js/value/src/lib.rs" -o "$d/libadapter.rlib"
     rustc -Cpanic=abort --edition 2024 -O "${libs[@]}" --extern=exact_js_value="$d/libadapter.rlib" oracle/harvest.rs -o "$d/run_adapter"
     "$d/run_adapter" "$d/adapter-vectors"
     cmp "$d/vectors" "$d/adapter-vectors"

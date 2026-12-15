@@ -232,7 +232,8 @@ declaration from Plan remain outside this test. No storage adoption.
 ## Paired release measurements
 
 [observed] On the shared arm64 macOS host, run ./check.sh bench then
-python3 -B oracle/ratios.py. Times in the CSV files are nanoseconds.
+python3 -B oracle/ratios.py "$CARGO_TARGET_DIR/core-data-oracle".
+Times in the CSV files are nanoseconds.
 The first poll run is archived in clock-first.csv. The table below uses
 bench.csv and tree.csv. Each interval resamples the observed paired
 ratios with replacement 10,000 times, seed 42, using the 2.5th and
@@ -242,9 +243,9 @@ accounting for serial correlation.
 
 | Workload | Pairs | K / shipping Rust | K / layout-matched Rust | Rust repeat / first |
 |---|---:|---:|---:|---:|
-| 200,000 live clocks | 15 | 1.372 [1.358, 1.377] | Same scalar update | 1.001 [0.999, 1.007] |
-| 100,000 tree updates at 64 leaves | 16 | 1.675 [1.486, 1.730] | 2.258 [2.155, 2.282] | 0.997 [0.980, 1.016] |
-| 100,000 tree updates at 4,096 leaves | 16 | 1.372 [1.276, 1.418] | 1.868 [1.676, 2.028] | 0.930 [0.889, 0.969] |
+| 200,000 live clocks | 15 | 1.726 [1.582, 2.296] | Same scalar update | 0.960 [0.678, 1.000] |
+| 100,000 tree updates at 64 leaves | 16 | 1.570 [1.488, 1.601] | 2.098 [2.050, 2.334] | 0.970 [0.900, 1.004] |
+| 100,000 tree updates at 4,096 leaves | 16 | 1.387 [1.328, 1.476] | 1.964 [1.832, 2.047] | 0.949 [0.932, 1.075] |
 
 [observed] The tree includes a root read after each change. The
 original file is compiled directly from the reference copy. The second
@@ -283,8 +284,9 @@ loan lifetime or user callback interface was assumed.
 ## Evidence scope
 
 [observed] The local source inventory agrees with all 17 assignment
-rows using the coordinator's newline-split convention, which includes
-a final empty field. All 162 vendored K files match their upstream
+rows. Counting newline bytes with wc -l gives 6,509 lines, including
+379 lines in the three test files. These paths each occur once across
+the port's coverage tables. All 178 vendored K files match their upstream
 sources byte for byte. Only files in the build manifests participate
 in the verification totals. State tests use copied fixtures at their
 observable boundaries. A value tag, a measured cursor or the length of
@@ -303,10 +305,10 @@ binding solely to read its allocation size during benchmarking.
 
 ## Update 2
 
-[observed] The local merge reached e1c90be60. Update 2 announces
-378c10b8, while the sourced K_PIN and the opening line of COMPILER.md
-still identify dc92ac9b. evidence.json preserves the two commit IDs
-and the executed binary's SHA-256. The CLI does not report its commit.
+[observed] Merged the local coordinator branch through 95645d51d.
+The environment now pins 378c10b8. The earlier mismatch with dc92ac9b
+is resolved. The harness reads the revision from the environment,
+hashes the executable and records rustc from the reference workspace.
 The binary rejects an undeclared call with LSR0102 and passes both
 48-byte arena tests on all arms. That closes the original admission
 proposal. A separate application quota still bounds ticket staging.
@@ -369,25 +371,46 @@ images. Reverting numeric equality alone fails the seeded check.
 This is a trusted encoding from Value. External images still go
 through the typed decoder before admission.
 
-## Final lane run
+## Standalone audit
 
-[observed] With Rust fa6a2bcc and rustc 1.100.1 the joined proof
-approved 2,439 sites and left 1,394 checks. The owner approved 40
-and left 31. These overlap. The generated Session created, exercised
-and destroyed two independent slots. All 261 tests passed on native
-O3, ASan/UBSan and Pilot, including two evaluator tests. All 59 seeded
-changes caused actual test failures. All 117 portable Wasm cases passed.
-Hosted Wasm compilation still fails on LaserArena.
+[observed] The new Plan returns a status code for a projection.
+Using a boolean failed with LSR0105. The adapter now distinguishes a
+missing view from an invalid one. A separate poll marker restores the
+checked Rust sequence overflow panic before attempting conversion.
+The release comparison measures the clock only. Size calculations use
+wide arithmetic for counts and checked conversions at the Rust boundary.
+The harness requires runtime calls for each claimed replacement and
+checks the restored source bytes together with each coverage row.
 
-[observed] kmutate sampled 426 edits in 11 implementation files.
-It refused 412 and reported 14 survivors. Each survivor has an
-equivalence argument in mutation-survivors.tsv. These arguments are
-manual and assume valid plans. The default sample is finite. The
-focused runner bounds CPU because some clock edits destroy progress.
-A refused command can indicate compilation failure or lost progress.
-The separate 59-seed check requires a failing test for each edit.
-The samples preceded the final vendor refresh. All sampled source lines
-still match, and all 11 unchanged focused commands passed again.
+[observed] Replaced local whitespace and floor with the shared base
+implementations. Matched Rust on all 1,112,064 Unicode scalar values
+and libm 0.2.16 on 8,206 floor inputs. NaNs match by class. All other
+results match by bits, including signed zero. The host floor differed
+from libm on zero inputs, with a maximum distance of zero ULP.
+
+[observed] The checked sources at 9dea2dc2f were extracted from git
+archive on macOS arm64. The runner writes exclusively into its scratch
+tree. The crate hashes and modification times before and after matched.
+The two library inputs also match the build without RUST_TREE. Linux
+x86-64 remains untested here. Rust fa6a2bcc used rustc 1.100.1. Lean
+approved 2,480 sites with 1,404 residual in the joined program and
+40 with 31 residual for the owner. The counts overlap. The generated
+Session created, exercised and destroyed two independent slots. All
+303 tests passed on native O3, ASan/UBSan and Pilot, including two
+evaluator tests. All 63 hand-seeded changes caused test failures.
+All 117 portable Wasm cases passed. Hosted Wasm remains blocked by
+LaserArena.
+
+[observed] kmutate sampled 1,106 edits over all 28 local implementation
+files. The declarations file had no candidate edit. The initial sample
+refused 880 and reported 226 survivors with zero tool timeouts. A
+refusal can include a build error or CPU limit. These campaigns ran
+while tests were added, so the raw sample records the suite at the time
+of each run. The follow-up replay covers all matching columns including
+ambiguous repeated tokens. Of 250 positions, 224 failed a K test, one
+failed the zero-length Rust binding assertion and 25 have individual
+equivalence arguments. Those arguments assume validated input plans.
+This sample does not cover all possible edits.
 
 [observed] The unmodified suites passed 10 core-data tests and 32
 core-fetch tests. They reached 19 and one distinct bindings respectively.

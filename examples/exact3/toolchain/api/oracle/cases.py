@@ -133,3 +133,6 @@ emit('wire',h|dict(core_sha256=False),type='ReleaseHead')
 emit('wire',pins[0]|dict(status='invalid'),type='CatalogReleasePin')
 emit('wire',dict(WithdrawnRelease=dict(selector='a',sequence=-1)),type='CohortRefusal')
 emit('wire',dict(ReleaseNotFound=['selector','a']),type='CohortRefusal')
+# T3. Keep the target fixed while crossing the host-only tag boundary.
+for h in targets[3:5]:
+    emit('accepts','browser',target=targets[0],host=h)

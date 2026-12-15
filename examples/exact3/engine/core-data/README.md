@@ -74,13 +74,14 @@ trap discards the draft. No queue or owner loan is exported as an arena.
 Run in this directory with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR
 and CARGO_TARGET_DIR set. The lane provides these in lane-env.sh.
 Supply RUST_TREE pointing to the pinned Exact3 checkout for the oracle,
+set EXACT3_PIN and K_PIN (or LASER_PIN) to the corresponding revisions,
 and select Rust 1.100.1. The lane example runs the full check and timings.
 
 ```sh
 source "$LANE_ROOT/lane-env.sh"
 export RUST_TREE="$LANE_ROOT/rust"
 ./check.sh all
-python3 -B oracle/ratios.py
+python3 -B oracle/ratios.py "$CARGO_TARGET_DIR/core-data-oracle"
 ```
 
 - `./check.sh build` verifies and builds both release libraries from
@@ -89,7 +90,11 @@ python3 -B oracle/ratios.py
   checks both libraries, runs the three test arms, seeded mutations,
   portable Wasm and Rust integration, and writes evidence.json.
 - `./check.sh bench` writes the two paired CSVs. The `all` mode runs
-  benchmarks and checks in one copy. Only `refresh` overwrites vectors.
+  benchmarks and checks in one copy. All modes write generated outputs
+  under `$CARGO_TARGET_DIR/core-data-oracle`. The `refresh` mode stages
+  regenerated vectors there for comparison. Copy desired results into
+  the checkout explicitly after reviewing them. Run ratios.py without
+  arguments to analyze the committed CSVs.
 - The scratch tree under CARGO_TARGET_DIR/core-data-oracle is private
   to one invocation. Cargo runs offline and locked. The check uses
   temporary Rust probes in a copy, restores the originals before
@@ -101,6 +106,14 @@ expression handlers require the complete evaluator. The owner joins
 types, due, tickets, charges and owner separately. The portable Wasm
 run uses only the portable test prefix. The vector digest covers all
 text appended to the joined module, including private observations.
+
+The Rust platform probe uses the workspace's locked libm. It checks
+the whitespace predicate for every Unicode scalar and compares floor
+by NaN class or exact bits, including the sign of zero. It also records
+the native math difference in ULP. An empty writable output buffer
+is tested at the generated binding. The test-only budget variants in
+harvest.py constrain one arena at a time and inspect a projection's
+last reference before destruction. They are absent from the libraries.
 
 The integration overlay logs entries to generated bindings at runtime.
 The two original suites, public example replay and private probes have
@@ -114,18 +127,23 @@ limits and open integration work.
 
 ## Mutation audit
 
-The check includes the 59 hand-seeded edits in oracle/mutations.tsv.
+The check includes the 63 hand-seeded edits in oracle/mutations.tsv.
 The separate kmutate sample uses the copied working directory and the
 committed inputs. Run this in a sourced lane with a scratch TMPDIR.
 
 ```sh
 source "$LANE_ROOT/lane-env.sh"
 export TMPDIR="$LANE_ROOT/scratch"
-for f in due sweeps fields host_facts modules polls surface terminal_reload terminal_surface viewport
+for f in *.lsrk
 do
-  kmutate "$f.lsrk" --root . --run 'source "$LANE_ROOT/lane-env.sh" && python3 -B oracle/focus.py '"$f.lsrk" --out "$TMPDIR/$f.tsv"
+  run='source "$LANE_ROOT/lane-env.sh" && python3 -B oracle/focus.py '"$f"
+  if [ "$f" = owner.lsrk ]; then
+    run='source "$LANE_ROOT/lane-env.sh" && python3 -B oracle/owner_probe.py'
+  fi
+  if [ "$f" = types.lsrk ]; then run="$run due.lsrk"; fi
+  kmutate "$f" --root . --run "$run" --out "$TMPDIR/${f%.lsrk}.tsv"
 done
-kmutate owner.lsrk --root . --run 'source "$LANE_ROOT/lane-env.sh" && python3 -B oracle/owner_probe.py' --out "$TMPDIR/owner.tsv"
+python3 -B oracle/recheck.py oracle/mutations/*.tsv
 ```
 
 focus.py retains every test calling a function in the file, including
@@ -133,14 +151,19 @@ transitive calls, and its dependencies. A broken clock loop can prevent
 progress. Child processes have a 12-second soft CPU limit and a 16-second
 hard limit. owner_probe.py uses the generated owner binding and checks
 the committed deadline trace. See oracle/mutations/ for the raw rows
-and mutation-survivors.tsv for the equivalence arguments.
+collected while tests were being added. Rerunning kmutate with the
+expanded suite can reject more changes immediately. The recheck command
+applies each initially surviving edit at every matching token position.
+Its output corresponds to oracle/mutation-replay.tsv without the header.
+See mutation-survivors.tsv for the remaining equivalence arguments.
+The owner sample left no survivors. Types contains declarations only.
 
 ## Inventory
 
-There are 3,224 lines in 29 local implementation and shared type files.
-The 162 vendored K files are separate. Scaffolding includes 1,137 Rust,
-496 Python and 11 JavaScript lines directly in oracle/, plus 871 Rust
-and 225 Python lines under oracle/adapter/. The 12-line shell driver,
-2,970 K test and helper lines (including 1,890 generated public vector
+There are 3,222 lines in 29 local implementation and shared type files.
+The 178 vendored K files are separate. Scaffolding includes 1,203 Rust,
+653 Python and 11 JavaScript lines directly in oracle/, plus 872 Rust
+and 229 Python lines under oracle/adapter/. The 12-line shell driver,
+3,750 K test and helper lines (including 1,890 generated public vector
 lines), and 96 private trace lines also earn no port credit. Counts use
 wc -l and exclude generated bindings.

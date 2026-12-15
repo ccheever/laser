@@ -1,0 +1,93 @@
+fn col_case_page_admit(b: Slice[u8]) -> bool:
+	var spec: FixedArray[u32,128]=fixed_new()
+	let n=col_spec(b:,edit dst: spec.as_mut_slice())
+	let body=b.tail(1+4*n)
+	var h: FixedArray[u64,512]=fixed_new()
+	let code=col_page_admit(spec: spec.as_slice().take(n),source: col_u32(src: body,at: 0),app: b"dev.example.reload",name: b"feed",edit h: h.as_mut_slice())
+	if h[1]!=as_u64(body[4]): return false
+	let a=col_u32(src: body,at: 5)
+	let v=col_u32(src: body,at: 9)
+	if code==0: return h[2]==as_u64(a) and h[3]==as_u64(v)
+	if v==4294967295: return h[6]==COL_NONE
+	return h[5]==as_u64(a) and h[6]==as_u64(v)
+
+fn col_case_empty_source(b: Slice[u8]) -> bool:
+	var spec: FixedArray[u32,128]=fixed_new()
+	let n=col_spec(b:,edit dst: spec.as_mut_slice())
+	var h: FixedArray[u64,512]=fixed_new()
+	var key: FixedArray[u8,10]=fixed_new()
+	if col_flat_begin(spec: spec.as_slice().take(n),edit h: h.as_mut_slice(),edit key: key.as_mut_slice())!=10: return false
+	if not col_eq(a: key.as_slice(),b: b.tail(1+4*n)): return false
+	if col_flat_step(edit h: h.as_mut_slice(),present: false,head: b"",failure: 5,edit key: key.as_mut_slice())!=0: return false
+	return h[1]==117 and h[2]==4 and h[3]==15
+
+fn col_check_page_flat(spec: Slice[u32],head,fields,expected,keys: Slice[u8],present: bool,failure: u32) -> bool:
+	var h: FixedArray[u64,512]=fixed_new()
+	var key: FixedArray[u8,10]=fixed_new()
+	var buf: FixedArray[u8,32]=fixed_new()
+	let n=col_page_fields(spec:,edit h: h.as_mut_slice(),edit dst: buf.as_mut_slice())
+	if n!=fields.len or not col_eq(a: fields,b: buf.as_slice().take(n)): return false
+	if col_flat_begin(spec:,edit h: h.as_mut_slice(),edit key: key.as_mut_slice())!=10: return false
+	if not col_eq(a: key.as_slice(),b: keys.take(10)): return false
+	if col_flat_step(edit h: h.as_mut_slice(),present:,head:,failure:,edit key: key.as_mut_slice())!=0: return false
+	if h[1]!=as_u64(expected[0]) or h[3]!=as_u64(expected[1]): return false
+	if h[1]==116: return h[2]==4
+	return h[1]==0 or h[2]==as_u64(spec[1])
+
+fn col_resume_trace(keys: Slice[u8],fault: u8,phase: u32,state: Slice[u64],expected: Slice[u8]) -> bool:
+	let trace=expected.tail(1)
+	if not col_eq(a: trace.take(10),b: keys.take(10)): return false
+	if not col_eq(a: trace.tail(10).take(28),b: keys.take(28)): return false
+	if not col_eq(a: trace.tail(38).take(28),b: keys.take(28)): return false
+	var code=phase
+	var at: u32=66
+	if phase==53:
+		if trace.len-at<7: return false
+		if not col_eq(a: trace.tail(at).take(7),b: keys.tail(28).take(7)): return false
+		at+=7
+		code=col_page_probe(phase:,failure: 5*as_u32(fault==3),found: fault==4,state:)
+	if code==54:
+		if trace.len-at<14: return false
+		if not col_eq(a: trace.tail(at).take(14),b: keys.tail(35)): return false
+		at+=14
+		code=col_page_probe(phase: code,failure: 5*as_u32(fault==5),found: fault==6,state:)
+	return at==trace.len and code==as_u32(expected[0])
+
+fn col_check_page(saved: Slice[u8],state: Slice[u64],rows: Slice[u8]) -> u32:
+	if saved[0]!=50 and saved[0]!=51: return 1
+	if state[8]!=col_u64(src: saved,at: 1): return 0
+	if saved[0]==50: return 9
+	var dst: FixedArray[u8,58]=fixed_new()
+	let n=col_checkpoint_write(state:,rows:,edit dst: dst.as_mut_slice())
+	if not col_eq(a: saved.tail(9).take(n),b: dst.as_slice().take(n)): return 0
+	return 9+n
+
+fn col_check_resume(spec: Slice[u32],b,fields,head,layout,tail: Slice[u8]) -> bool:
+	let digest=tail.take(32)
+	let expected=tail.tail(32)
+	var keys: FixedArray[u8,49]=fixed_new()
+	if not col_page_keys(id: spec[1],source: 4,edit keys: keys.as_mut_slice()): return false
+	let failure=5*as_u32(b[0]==1)
+	if not col_check_page_flat(spec:,head:,fields:,expected:,keys: keys.as_slice(),present: b[2]!=0,failure:): return false
+	var state: FixedArray[u64,9]=fixed_new()
+	var rows: FixedArray[u8,32]=fixed_new()
+	var at: u32=2
+	for i in 0..<2:
+		let phase=col_page_resume(opening: i==1,source: 4,failure:,count: 3*as_u32(b[0]!=2),has_head: b[2]!=0,has_state: b[1]!=0,head:,layout:,fields:,app: b"dev.example.reload",name: b"feed",digest:,edit state: state.as_mut_slice(),edit rows: rows.as_mut_slice())
+		if i==1: return col_resume_trace(keys: keys.as_slice(),fault: b[0],phase:,state: state.as_slice(),expected: expected.tail(at))
+		if phase!=as_u32(expected[at]): return false
+		let n=col_check_page(saved: expected.tail(at),state: state.as_slice(),rows: rows.as_slice())
+		if n==0: return false
+		at+=n
+	return false
+
+fn col_case_page_resume(b: Slice[u8]) -> bool:
+	var spec: FixedArray[u32,128]=fixed_new()
+	let n=col_spec(b:,edit dst: spec.as_mut_slice())
+	let body=b.tail(1+4*n)
+	let fields=body.tail(4).take(as_u32(body[3]))
+	let a=body.tail(4+fields.len)
+	let head=a.tail(1).take(as_u32(a[0]))
+	let c=a.tail(1+head.len)
+	let layout=c.tail(1).take(as_u32(c[0]))
+	return col_check_resume(spec: spec.as_slice().take(n),b: body,fields:,head:,layout:,tail: c.tail(1+layout.len))

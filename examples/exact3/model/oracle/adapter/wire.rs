@@ -329,6 +329,9 @@ impl Rows {
             transport_pending: self[j + 6] != 0,
         }
     }
+    pub fn saved_durable(&self) -> DurableState {
+        self.get_durable(self[35] as usize)
+    }
     fn get_durable(&self, p: usize) -> DurableState {
         DurableState {
             session: self[p],

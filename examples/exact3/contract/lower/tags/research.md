@@ -111,3 +111,25 @@ three-word invalid triple avoids holding a read loan on the mutable
 test array. The rerun uses portable replay of the full suite for tables
 and the role cases plus private boundaries for roles. The ordinary
 group check continues to use all three arms.
+
+## Base 005 and syntax state lookup
+
+The first tables pass found 30 survivors in 39 mutations, all changes
+to descriptor range endpoints. A private invariant now checks every
+ordinal against its stored family and all eight half-open intervals.
+The role rerun found five survivors. Four have boundary probes covering
+an overlength word, the unobserved offset in a non-string leaf and
+a valid left arm before an invalid right arm. The remaining change skips
+exactly 64 bytes. All 144 role keys have at most 19 bytes. Three role
+mutations took at least 30 seconds and are excluded from the count of
+ordinary refusals because they can stall the scan.
+
+The syntax dependency has now landed. The cl_tags_state_offset helper
+asks cs_state_of for the separator and returns the next index. No local
+list of prefixes remains. The first control passed 227 three-arm tests
+after the update. The original tag data and spelling tables are unchanged.
+
+The base 005 rerun of the amended suite passed all 228 tests on
+optimized native, sanitized native, Pilot and Wasm with 2,600 Rust
+vectors. All 76 seeded mutations failed their replay. The aggregate
+literal_sides_integration run includes these tag bodies in its 74 files.
