@@ -221,7 +221,7 @@ def extra_body():
 
 def check_cases(body):
     Path('tests.lsrk').write_text(body)
-    if mode=='mutation':
+    if mode=='mutation' or (mode in owned.subjects and env.get('KMUTATE_ROOT')):
         body=body.replace('pub fn test_gc_', '@export_abi\npub fn test_gc_')
         Path('mutate.lsrk').write_text(body)
         run(2,laser,'build','mutate.lsrk','--target=wasm32','--dev','--lean','-o','tests.wasm')

@@ -26,6 +26,17 @@ The remaining integrated paths need these shared interfaces.
   owner and reader index that accepts the complete owner and type key.
   The private games use their fixed owner projections until then.
 
+### Shared Look follow-up
+
+
+For present_prepare.rs, gc_box_life(1) rejects the Brittle clone.
+Life 2 and rule 4 supply Fragile clone numbers, the shared countdown,
+equality and consumed-before-failure disposal. The remaining preparation
+cases need the deadline provider and a dependency snapshot tied to the
+same prepared image, plus PreparedMap handoff and retained bytes for
+the live staging banks. The closed Look pool has no access to those
+objects. The release list keeps its own cursor across interruptions.
+
 ## Session loans
 
 The immutable u64 token specialization now calls Reads and Looks.

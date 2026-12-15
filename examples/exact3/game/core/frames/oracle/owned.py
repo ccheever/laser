@@ -160,8 +160,24 @@ def replay(name):
     return '\n'.join(tests)+'\n'
 
 
+def providers(name):
+    if name not in {'copies'}: return []
+    core=Path(os.environ.get('FRAMES_CORE',home.parent))
+    return [core/'shared'/(part+'.lsrk') for part in ('look_buffer','boxes','equality','declaration')]
+
+
+def link(name):
+    # Imports resolve beside the entry point. Keep the lead's source as
+    # the only definition, even when running from a mutation workspace.
+    for source in providers(name):
+        path=Path(source.name)
+        if not path.exists(): shutil.copyfile(source,path)
+        assert path.read_bytes()==source.read_bytes()
+
+
 def digest(name):
     sha=hashlib.sha256()
+    for path in providers(name): sha.update(path.read_bytes())
     if name=='machine': sha.update((home/'cleanup.lsrk').read_bytes())
     for part in [(home/(name+'.lsrk')).read_bytes(),replay(name).encode()]:
         sha.update(part)
@@ -169,6 +185,7 @@ def digest(name):
 
 
 def check(name, check_cases, full):
+    link(name)
     src=home/(name+'.lsrk')
     if name=='machine': shutil.copyfile(home/'cleanup.lsrk','cleanup.lsrk')
     shutil.copyfile(src,src.name)
@@ -199,6 +216,7 @@ def build(run):
     # inside the graph, reachable through the scalar replay roots only.
     counts={}
     for name in subjects:
+        link(name)
         shutil.copyfile(home/(name+'.lsrk'),name+'.lsrk')
         app=name+'_game.lsrk'
         Path(app).write_text(replay(name).replace('pub fn test_gc_','@export_abi\npub fn test_gc_'))
@@ -217,7 +235,9 @@ def build(run):
 
 def sample(name, witnesses):
     """Cover every surviving decision in the historical Update 6 run."""
-    rows=list(csv.DictReader((here/'mutations/update6'/(name+'.tsv')).open(),delimiter='\t'))
+    folder=here/'mutations/seams'
+    if not (folder/(name+'.tsv')).exists(): folder=here/'mutations/update6'
+    rows=list(csv.DictReader((folder/(name+'.tsv')).open(),delimiter='\t'))
     assert rows and all(r['file']==name+'.lsrk' and r['result'] in ('refused','SURVIVED') for r in rows)
     def key(r):
         return int(r['line']),r['was'],r['became']
@@ -226,6 +246,6 @@ def sample(name, witnesses):
     ledger=csv.DictReader((home/'mutation-survivors.tsv').open(),delimiter='\t')
     same={key(r) for r in ledger if r['file']==name+'.lsrk' and r['reason'].strip()}
     assert same.isdisjoint(live) and set(survivors)-live==same
-    return dict(compiler_pin=(here/'mutations/update6/pin').read_text().strip(),
+    return dict(compiler_pin=(folder/'pin').read_text().strip(),
                 sampled=len(rows),initially_refused=len(rows)-len(survivors),
                 refused_on_replay=sum(k in live for k in survivors),equivalent=sum(k in same for k in survivors))
