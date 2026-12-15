@@ -7,29 +7,32 @@
     "command": "laser build android.lsrk --release --lean --emit-abi abi --static-lib libandroid.a --json",
     "native": {
       "ok": true,
-      "lean_approved": 71,
-      "lean_total": 119,
-      "checks_emitted": 46,
-      "checks_elided": 40,
-      "residual": 48
+      "lean_approved": 271,
+      "lean_total": 415,
+      "checks_emitted": 142,
+      "checks_elided": 168,
+      "residual": 144
     },
     "wasm32": {
       "ok": true,
-      "lean_approved": 71,
-      "lean_total": 119,
-      "checks_emitted": 46,
-      "checks_elided": 40,
-      "residual": 48
+      "lean_approved": 271,
+      "lean_total": 415,
+      "checks_emitted": 142,
+      "checks_elided": 168,
+      "residual": 144
     }
   },
   "rung2": {
     "command": "laser test suite.lsrk --json",
     "oracle": "cargo build --offline --locked -p exact-android-tool --lib --message-format=json",
+    "private_vectors": 106,
+    "generated_iterations": 1000000,
     "world_vectors": 73,
     "world_generated": 1000000,
+    "wasm_tests": 180,
     "tests": {
       "ok": true,
-      "passed": 74,
+      "passed": 180,
       "failed": 0,
       "pilot_fuel": 5000000,
       "fuel_exhausted": 0,
@@ -45,6 +48,36 @@
         "world_table.lsrk",
         "first+11",
         "first+10"
+      ],
+      [
+        "verify.lsrk",
+        "align<16384",
+        "align<=16384"
+      ],
+      [
+        "verify.lsrk",
+        "parts[6]=parts[0]-used",
+        "parts[6]=0"
+      ],
+      [
+        "game.lsrk",
+        "data.len>=13",
+        "data.len>13"
+      ],
+      [
+        "game.lsrk",
+        "data.len-pos>8",
+        "data.len-pos>=8"
+      ],
+      [
+        "hybrid_verify.lsrk",
+        "n<2: return 0",
+        "n<3: return 0"
+      ],
+      [
+        "hybrid_verify.lsrk",
+        "state[8]==2",
+        "state[8]==1"
       ]
     ]
   },

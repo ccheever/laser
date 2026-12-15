@@ -1,0 +1,72 @@
+pub(crate) fn normalize_package(raw: &str) -> Result<String> {
+    let mut out = vec![0; raw.len()];
+    let n = crate::ffi::at_package(raw.as_bytes(), &mut out).unwrap();
+    if n < 0 {
+        return Err(format!("invalid Android package identifier {raw:?}"));
+    }
+    out.truncate(n as usize);
+    Ok(String::from_utf8(out).unwrap())
+}
+fn dex_entry_index(name: &str) -> Option<usize> {
+    std::num::NonZeroU64::new(crate::ffi::at_dex_index(name.as_bytes()).unwrap())
+        .map(|v| v.get() as usize)
+}
+fn is_bundled_image_asset(name: &str) -> bool {
+    crate::ffi::at_media(name.as_bytes()).unwrap() == 1
+}
+fn is_bundled_video_asset(name: &str) -> bool {
+    crate::ffi::at_media(name.as_bytes()).unwrap() == 2
+}
+fn is_bundled_font_asset(name: &str) -> bool {
+    crate::ffi::at_media(name.as_bytes()).unwrap() == 3
+}
+pub fn parse_verify_hybrid_args(
+    rest: &[std::ffi::OsString],
+    usage: &str,
+) -> Result<HybridVerifyOptions> {
+    let mut bytes = Vec::new();
+    let mut indexes = vec![0];
+    for arg in rest {
+        bytes.extend_from_slice(arg.as_encoded_bytes());
+        indexes.push(
+            bytes
+                .len()
+                .try_into()
+                .map_err(|_| "argument buffer exceeds u32")?,
+        );
+    }
+    let mut opts = [0; 10];
+    let code = crate::ffi::at_parse_args(&bytes, &indexes, &mut opts).unwrap();
+    let arg = |index: u32| index.checked_sub(1).map(|i| &rest[i as usize]);
+    match code {
+        0 => Ok(HybridVerifyOptions {
+            apk: arg(opts[0]).unwrap().into(),
+            app_dir: arg(opts[1]).map(Into::into),
+            package_override: arg(opts[2]).map(|s| s.to_str().unwrap().to_owned()),
+            world_override: (opts[9] != 0)
+                .then(|| arg(opts[3]).map(|s| s.to_str().unwrap().to_owned())),
+            unstripped_android: arg(opts[4]).map(Into::into),
+            unstripped_surface: arg(opts[5]).map(Into::into),
+            allow_cleartext: opts[6] != 0,
+            expect_dynamic_colours: opts[7] != 0,
+            expect_native_views: match opts[8] {
+                0 => None,
+                v => Some(v == 1),
+            },
+        }),
+        1 => Err(format!("missing APK path for verify-hybrid; {usage}")),
+        2 => Err("missing path after --app-dir".into()),
+        3 => Err("missing package after --package".into()),
+        4 => Err("missing world name after --expect-world".into()),
+        5 => Err("missing path after --unstripped-android".into()),
+        6 => Err("missing path after --unstripped-surface".into()),
+        7 => Err(
+            "conflicting verify-hybrid flags: --expect-native-views and --no-native-views".into(),
+        ),
+        8 => Err(format!(
+            "unknown verify-hybrid flag {:?}; {usage}",
+            rest[opts[0] as usize].to_str().unwrap_or("")
+        )),
+        _ => unreachable!(),
+    }
+}

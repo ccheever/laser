@@ -11,3 +11,11 @@ The short prefix check first trapped on a one-byte name. The revised guard and t
 ## Dependencies
 
 base/text.lsrk is unchanged from snapshot 006. No local substitute is needed for the world name algorithm. App JSON, workspace TOML, package discovery, generation and file effects remain Rust at this checkpoint.
+
+## APK isolation
+
+All three portable builds and wasm32 replay 106 more vectors. Native differential runs one million iterations with mutated APK and shader bytes and generated text. The oracle links the original library for public world names. It also compiles private Rust functions and the original test ZIP, ELF and shader constructors verbatim with parent visibility in a temporary module. Those are isolated comparisons. The CLI cases include all flags, missing values, overrides and native-view conflicts. The generated corpus does not cover every grammar or every CLI combination. The signer oracle initially found a single-letter digest in the word certificate. It now measures the actual digest after its label.
+
+K owns ZIP32 bounds, local and central field agreement, UTF-8, ELF PT_LOAD constraints, signing block framing, entry exclusions and byte accounting. It uses fixed scratch slots for the six admitted names and commits seven u64 outputs on success. Ordinary failure identifies the diagnostic, entry span or segment. Rust renders diagnostics and retains the call to inspect the signed APK. The package, media, DEX numbering and argv routines operate independently of SDK state. The selected game functions parse shader and asset framing and distinct signer digests. Rust still drives the game and hybrid scans and owns most of the release checks. Vendor directories contain the available Exact3 production sources and shared declarations. Only listed joined modules participate in the build.
+
+The scratch overlay links the generated bindings at runtime, replacing selected functions by name. The unmodified APK scheduling assertion fails on the original and the overlay. No test has been skipped to obtain a green check. Files with any incomplete logic stay partial. No test row claims whole-file replay.

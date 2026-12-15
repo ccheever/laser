@@ -1,4 +1,5 @@
 from pathlib import Path
+import parts, overlay
 import json, os, platform, re, resource, shutil, subprocess, sys, tempfile
 
 env = os.environ
@@ -7,7 +8,7 @@ work = Path(env['CARGO_TARGET_DIR']).resolve() / 'at'
 work.mkdir(parents=True, exist_ok=True)
 env['TMPDIR'] = str(work)
 mode = sys.argv[1] if len(sys.argv) > 1 else 'check'
-sources = ['vendor/base/text.lsrk', 'world_table.lsrk']
+sources = ['vendor/base/text.lsrk', 'world_table.lsrk','verify.lsrk','game.lsrk','hybrid_verify.lsrk']
 vectors = Path('oracle/world.vec')
 
 def run(*cmd, **kw):
@@ -24,6 +25,7 @@ def literal(data):
     return 'b"' + ''.join('\\x%02x'%c for c in data) + '"'
 
 def replay():
+    yield from parts.replay(literal)
     for i,row in enumerate(vectors.read_text().splitlines()):
         data, expected = row.split(' ')
         yield 'pub fn test_world_%d() -> bool:\n\treturn at_world_stem(%s)==%s\n'%(i,literal(bytes.fromhex(data)),expected)
@@ -40,7 +42,10 @@ def test(source, path):
         raise ValueError('three-arm mismatch')
     return {k:v for k,v in report.items() if k!='elapsed_ms'}
 
-if mode=='mutant':
+if mode=="local":
+    test(joined(),work/"suite.lsrk")
+    sys.exit()
+if mode=="mutant":
     with tempfile.TemporaryDirectory(dir=work) as d:
         test(joined(),Path(d)/'test.lsrk')
     sys.exit()
@@ -98,13 +103,24 @@ actual=run(bench)
 if mode=='harvest':
     vectors.write_text(actual)
 assert actual==vectors.read_text(), 'world oracle drift'
+parts.prepare(src,work)
+run('rustc','--edition=2021','-O',work/'parts.rs','-L',work,'-l','static=android','-o',work/'parts')
+cases=run(work/'parts')
+if mode=='harvest': Path('oracle/parts.vec').write_text(cases)
+assert cases==Path('oracle/parts.vec').read_text(), 'private oracle drift'
 replayed=test(source,work/'suite.lsrk')
 wasm=json.loads(run(laser,'build',module,'--release','--lean','--target=wasm32','-o',work/'android.wasm','--json'))
 run(laser,'build',work/'suite.lsrk','--release','--lean','--target=wasm32','-o',work/'suite.wasm','--json')
 wasm_count=int(run('node','oracle/wasm.js',work/'suite.wasm'))
 assert wasm_count==replayed['passed']
 mutations=[]
-for f,old,new in [('world_table.lsrk','first+11','first+10')]:
+for f,old,new in [('world_table.lsrk','first+11','first+10'),
+    ('verify.lsrk','align<16384','align<=16384'),
+    ('verify.lsrk','parts[6]=parts[0]-used','parts[6]=0'),
+    ('game.lsrk','data.len>=13','data.len>13'),
+    ('game.lsrk','data.len-pos>8','data.len-pos>=8'),
+    ('hybrid_verify.lsrk','n<2: return 0','n<3: return 0'),
+    ('hybrid_verify.lsrk','state[8]==2','state[8]==1')]:
     assert source.count(old)==1
     try: test(source.replace(old,new),work/'fault.lsrk')
     except ValueError: mutations.append([f,old,new])
@@ -113,7 +129,22 @@ def proof(result):
     return {k:result[k] for k in ('ok','lean_approved','lean_total','checks_emitted','checks_elided')} | {'residual':result['lean_total']-result['lean_approved']}
 report=dict(exact3=env['EXACT3_PIN'],compiler=env['K_PIN'],rustc=run('rustc','--version').strip(),host=platform.platform(),
     rung1=dict(command='laser build android.lsrk --release --lean --emit-abi abi --static-lib libandroid.a --json',native=proof(build),wasm32=proof(wasm)),
-    rung2=dict(command='laser test suite.lsrk --json',oracle=' '.join(cargo),world_vectors=len(actual.splitlines()),world_generated=1000000,wasm_tests=wasm_count,tests=replayed,refused=mutations),
+    rung2=dict(command='laser test suite.lsrk --json',oracle=' '.join(cargo),private_vectors=len(cases.splitlines()),generated_iterations=1000000,world_vectors=len(actual.splitlines()),world_generated=1000000,wasm_tests=wasm_count,tests=replayed,refused=mutations),
     rung3=dict(dependent=None,passed=False))
 Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 print(report)
+def integration(root):
+    command=['cargo','test','--offline','--locked','--no-fail-fast','-p','exact-android-tool','--','--test-threads=1']
+    proc=subprocess.run(command,cwd=root,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    log=proc.stdout
+    totals=re.findall(r'test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored;',log)
+    errors=[line for line in log.splitlines() if line.startswith(('called `','error:', 'error[','test ')) and ('FAILED' in line or not line.startswith('test '))]
+    if not totals or proc.returncode: print(log[-2400:],file=sys.stderr)
+    return dict(command=' '.join(command),exit=proc.returncode,counts={k:sum(map(int,c)) for k,c in zip(('passed','failed','ignored'),zip(*totals))},errors=errors)
+if mode in ('check','harvest'):
+    r=report['rung3']
+    r['reference']=integration(tree)
+    r['mixed_adapter']=integration(overlay.stage(tree,work))
+    Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+    print(r)
+    if r['reference']['exit'] or r['mixed_adapter']['exit']: sys.exit(1)

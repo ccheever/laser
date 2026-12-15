@@ -4,9 +4,9 @@ android/tool/src/build.rs,615,build,untouched,0,,Rust
 android/tool/src/delivery.rs,57,src,untouched,0,,Rust
 android/tool/src/delivery_fixture.rs,57,src,untouched,0,,Rust
 android/tool/src/delivery_tests.rs,82,test,untouched,0,,Rust
-android/tool/src/game.rs,832,src,untouched,0,,Rust
+android/tool/src/game.rs,832,src,partial,2,game.lsrk,"K signer and bundle framing. Rust drives game measurement and build, DEX, keystore and SDK."
 android/tool/src/game_tests.rs,493,test,untouched,0,,Rust
-android/tool/src/hybrid_verify.rs,1490,src,untouched,0,,Rust
+android/tool/src/hybrid_verify.rs,1490,src,partial,2,hybrid_verify.lsrk,"K CLI options, package normalization, media and DEX entry names. Rust owns plan, symbol policy, archive orchestration and SDK."
 android/tool/src/hybrid_verify_dynamic_tests.rs,394,test,untouched,0,,Rust
 android/tool/src/hybrid_verify_ibc_tests.rs,174,test,untouched,0,,Rust
 android/tool/src/hybrid_verify_path_tests.rs,37,test,untouched,0,,Rust
@@ -26,7 +26,7 @@ android/tool/src/sdk.rs,253,src,untouched,0,,Rust
 android/tool/src/sdk_tests.rs,432,test,untouched,0,,Rust
 android/tool/src/tests.rs,536,test,untouched,0,,Rust
 android/tool/src/tool.rs,111,src,untouched,0,,Rust
-android/tool/src/verify.rs,443,src,untouched,0,,Rust
+android/tool/src/verify.rs,443,src,partial,2,verify.lsrk,"K ZIP32 framing and ELF and Hello/Reference measurement. Rust owns manifest, symbols, SDK and diagnostics."
 android/tool/src/world_table.rs,523,src,partial,2,world_table.lsrk,world_stem and name validation. Rust owns materialization and app metadata and generation.
 android/tool/tests/apk.rs,1061,test,untouched,0,,Rust
 android/tool/tests/fixtures/modules.rs,40,test,untouched,0,,Rust

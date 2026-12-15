@@ -14,7 +14,7 @@ def stage(tree, work):
     tool=src/'tool.rs'
     tool.write_text(tool.read_text()+'\ninclude!("android.rs");\n')
     # Link only the experimental crate and the integration test which includes tool.rs.
-    (src.parent/'build.rs').write_text('fn main() {println!("cargo:rustc-link-search=native={}",std::env::var("AT_LIB").unwrap()); println!("cargo:rustc-link-lib=static=android");println!("cargo:rerun-if-env-changed=AT_OBJ");}\n')
+    (src.parent/'build.rs').write_text('fn main() {println!("cargo:rustc-link-search=native={}",std::env::var("AT_LIB").unwrap()); println!("cargo:rustc-link-lib=static=android");println!("cargo:rustc-link-arg-tests={}/libandroid.a",std::env::var("AT_LIB").unwrap());println!("cargo:rerun-if-env-changed=AT_OBJ");}\n')
     os.environ['AT_LIB']=str(work)
     import hashlib
     os.environ['AT_OBJ']=hashlib.sha256((work/'libandroid.a').read_bytes()).hexdigest()
@@ -26,6 +26,17 @@ def stage(tree, work):
         end=s.index('\n}',start)+2
         path.write_text(s[:start]+adapter+s[end:])
     replace('world_table','world_stem',Path('oracle/adapter/world.rs').read_text().replace('ffi::','crate::ffi::').replace('Result<String, String>','Result<String>'))
+    for file in ["verify","game","hybrid_verify"]:
+        extra=[]
+        for item in re.finditer(r'(?ms)^(?:pub(?:\([^)]+\))? )?fn (\w+)\b.*?^}', Path('oracle/adapter',file+'.rs').read_text()):
+            name=item.group(1)
+            if name=='elf_result':
+                extra.append(item.group())
+            else:
+                replace(file,name,item.group())
+        if extra:
+            with (src/(file+'.rs')).open("a") as out:
+                out.write('\n'.join(extra))
     for path in list(original.rglob('*tests.rs'))+list((original.parent/'tests').rglob('*.rs')):
         assert path.read_bytes()==(root/path.relative_to(tree)).read_bytes()
     return root
@@ -34,4 +45,4 @@ if __name__=='__main__':
     import subprocess
     work=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'at'
     root=stage(Path(os.environ['RUST_TREE']).resolve(),work)
-    subprocess.run(['cargo','test','--offline','--locked','-p','exact-android-tool','--','--test-threads=1'],cwd=root,check=True)
+    subprocess.run(['cargo','test','--offline','--locked','--no-fail-fast','-p','exact-android-tool','--','--test-threads=1'],cwd=root,check=True)
