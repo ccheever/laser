@@ -5,8 +5,8 @@ selection	if request==EOD_LINKS: return EOD_SELECT	if request==EOD_LINKS: return
 selected	return eod_compiled_with_application(false)	return eod_compiled_with_application(true)
 directory	if authored: return EOD_TEST_DIRECTORY	if not authored: return EOD_TEST_DIRECTORY
 viewport	words[1]=f32_to_bits(view.height)	words[1]=f32_to_bits(view.width)
-admitted_paging	if paging: return 2	if paging: return 3
-notebook	if stamps: return 1	if stamps: return 2
+admitted_paging	links=links|16	links=links|8
+notebook	if (facts&32)!=0: return EO_NOTEBOOK	if (facts&32)!=0: return EO_FLAT
 session	return built==session	return built!=session
 mapped	if request==EOD_OPEN: return EOD_MAP	if request==EOD_OPEN: return EOD_TEST_MAP
 accounts	if accounts: return EOD_ACCOUNTS	if not accounts: return EOD_ACCOUNTS

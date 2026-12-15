@@ -20,7 +20,7 @@ def install(work, crate, oracle, source):
             std::fs::write(std::path::PathBuf::from(path).join("FUNCTION"), []).unwrap();
         }
     });'''.replace("FUNCTION", m[1])
-    code, count = re.subn(r'^pub fn (eod_\w+)\([^\n]*\n(?:    [^\n]*\n)*?    LaserError::from_status\(st\)\?;',
+    code, count = re.subn(r'^pub fn (eod_\w+|eo_for_admitted_plan)\([^\n]*\n(?:    [^\n]*\n)*?    LaserError::from_status\(st\)\?;',
                           mark, bindings.read_text(), flags=re.M)
     assert count > 0
     bindings.write_text(code)
@@ -88,6 +88,7 @@ def integrate(work, tree, crate, oracle, source, cargo, data, run):
             assert "eod_compare" in calls and "eod_trace_next" in calls
         if label == "oracle":
             expected = set(re.findall(r'@export_abi\npub fn (eod_\w+)', source))
+            expected.add("eo_for_admitted_plan")
             assert set(calls) == expected, (calls, expected)
     results["same_session_failures"] = results["stock"]["failures"] == results["dependent"]["failures"]
     return results

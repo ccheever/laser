@@ -153,7 +153,7 @@ def replay(data):
         elif kind == "session":
             _, built, session, result = fields
             ok = str(result == "Ok(())").lower()
-            test("session_" + built, f"eod_same_session(built: {built}, session: {session})=={ok}")
+            test("session_" + built, f"eo_matches(session: {session}, built: {built})=={ok}")
         elif kind == "viewport":
             _, w, h, font = fields
             test("viewport", f"eod_expected_viewport(width: {w}, height: {h}, font: {font})")
@@ -163,17 +163,16 @@ def replay(data):
         elif kind == "invalid":
             test("truncated", "eod_open_next(request: eod_compiled(), ok: false, accounts: false)==1")
         elif kind == "open":
-            _, name, entry, session, stamps, paging, accounts, result = fields
+            _, name, entry, session, facts, selected, accounts, result = fields
             authored = str(entry == "test").lower()
             start = {"compiled": "eod_compiled()", "selected": "eod_compiled_selected()",
                      "normal": "eod_compiled_with_application(false)",
                      "test": "eod_compiled_with_application(true)"}[entry]
             ctor = 11 + 2 * (entry == "test") + (accounts == "true")
-            links = 1 if stamps == "true" else 2 if paging == "true" else 3
             ok = result == f"Ok({session})"
             assert ok or (session == "0" and result.startswith("Err("))
             test("open_" + name,
-                 f"eod_admitted_links(stamps: {stamps}, paging: {paging})=={links} and "
+                 f"eo_select(facts: {facts}, links: eo_for_admitted_plan({facts}))=={selected} and "
                  f"eod_requests(entry: {start}, authored: {authored}, accounts: {accounts}, "
                  f"expected: {ctor}, accepted: {str(ok).lower()})")
         else:

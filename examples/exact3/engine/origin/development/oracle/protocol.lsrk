@@ -77,12 +77,14 @@ pub fn test_eod_loans() -> bool:
 
 @export_abi
 pub fn test_eod_link_priority() -> bool:
-	if eod_admitted_links(stamps: true, paging: true)!=1: return false
-	return eod_admitted_links(stamps: true, paging: false)==1 and eod_admitted_links(stamps: false, paging: true)==2 and eod_admitted_links(stamps: false, paging: false)==3
+	if eo_for_admitted_plan(48)!=40 or eo_for_admitted_plan(32)!=40: return false
+	if eo_for_admitted_plan(16)!=16 or eo_for_admitted_plan(0)!=0: return false
+	if eo_for_admitted_plan(81)!=81 or eo_for_admitted_plan(4)!=6: return false
+	return eo_for_admitted_plan(15)==8 and eo_for_admitted_plan(3)==3
 
 @export_abi
 pub fn test_eod_session_width() -> bool:
-	return eod_same_session(built: 18446744073709551615, session: 18446744073709551615) and not eod_same_session(built: 4294967303, session: 7)
+	return eo_matches(session: 18446744073709551615, built: 18446744073709551615) and not eo_matches(session: 7, built: 4294967303)
 
 fn eod_expected_viewport(width, height, font: u32) -> bool:
 	var w: FixedArray[u32, 3]=fixed_new()
