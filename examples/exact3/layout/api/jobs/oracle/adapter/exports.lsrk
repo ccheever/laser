@@ -196,6 +196,49 @@ pub fn la_jobs_drain(child, intrinsic, measure: bool, after: u32) -> u32:
 	if measure: flags=flags|4
 	return la_cold_drain_action(flags:, after:)
 
+pub fn la_jobs_post(edit state: Slice[u32], action, reply: u32, same, other: bool) -> u32:
+	return la_job_post(edit state:, action:, reply:, same:, other:)
+
+pub fn la_jobs_cache(standing, same: bool, text, cached: Slice[u8]) -> u32:
+	facets fuel
+	return la_job_shape_cache(standing:, same:, text:, cached:)
+
+pub fn la_jobs_reply(live, success: bool, glyphs: u32, edit received: Slice[u32]) -> u32:
+	return la_job_shape_reply(live:, success:, glyphs:, edit received:)
+
+pub fn la_jobs_finish(live, success: bool) -> u32:
+	return la_job_shape_finish(live:, success:)
+
+pub fn la_jobs_grow(cap: u32) -> u32:
+	return la_job_shape_grow(cap)
+
+pub fn la_jobs_await(writes: u32) -> bool:
+	return la_job_await_post(writes)
+
+pub fn la_jobs_start_post(count: u32, edit counts: Slice[u32]) -> void:
+	var j=la_layout_job_new(session: 0, generation: 0, tree: 0, arena: 0)
+	let _=la_job_start_post(edit job: j, count:)
+	counts[0]=j.requested
+	counts[1]=j.received
+
+pub fn la_jobs_owners(rows: Slice[u64], edit representatives: Slice[u32]) -> u32:
+	facets fuel
+	return la_job_shape_owners(rows:, edit representatives:)
+
+pub fn la_jobs_shape_release(posting, pending: bool, after: u32) -> u32:
+	return la_job_shape_release(posting:, pending:, after:)
+
+pub fn la_jobs_service(linked, valid: bool) -> u32:
+	return la_job_shape_service(linked:, valid:)
+
+pub fn la_jobs_set_shaper(linked: bool) -> bool:
+	var j=la_layout_job_new(session: 0, generation: 0, tree: 0, arena: 0)
+	let _=la_layout_job_set_shaper(edit job: j, shaper: LaOptionalId(present: linked, id: 0))
+	return j.shaper.present
+
+pub fn la_jobs_lines(phase, id, count: u32, held: bool, edit buffer: Slice[u32]) -> u32:
+	return la_job_line_visit(phase:, id:, count:, held:, edit buffer:)
+
 pub fn la_jobs_attempt(action: u32, reply: bool) -> u32:
 	return la_cold_attempt(action:, reply:)
 

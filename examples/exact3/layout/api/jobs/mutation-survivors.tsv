@@ -4,3 +4,4 @@ checkpoint.lsrk	12	1	0	For unsigned remaining, >0 equals >=1. The extra path set
 scheduler.lsrk	237	<	<=	For equal revisions the present flag is already one and its payload equals the value being stored.
 dispatch.lsrk	16	solver!=LA_SOLVER_BLOCK	false	Valid non-block requests read an immutable style and return the same solver because la_job_route only redirects Block.
 dispatch.lsrk	64	false	true	Builtin affects only Measure misses. Cold lookup always requests Layout.
+shaping.lsrk	262	text.len>LA_JOB_TEXT	false	For longer text la_job_compare_text returns 0 or 65536 at offset zero and never 1. The same bypass result follows without the early exit.
