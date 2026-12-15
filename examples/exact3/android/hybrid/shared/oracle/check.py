@@ -1,0 +1,99 @@
+"""Rebuild each shared module with its real sibling imports."""
+import csv
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from collections import Counter
+
+root=Path.cwd()
+folder=root/"shared"
+oracle=folder/"oracle"
+work=Path(os.environ["TMPDIR"]).resolve()
+laser=os.environ["LASER"]
+commands=[]
+mode=sys.argv[1] if len(sys.argv)>1 else "check"
+if mode not in ("check","audit","probe"):
+    raise SystemExit("use shared/check.sh [audit|probe]")
+
+
+def run(*cmd,env=None):
+    text=" ".join(map(str,cmd)).replace(laser,"$LASER").replace(str(work),"$WORK").replace(str(root),"$ROOT")
+    print("+",text,flush=True)
+    commands.append(text)
+    result=subprocess.check_output(cmd,cwd=work,text=True,env=env)
+    print(result,flush=True)
+    return result
+
+
+def trials(path):
+    with path.open() as stream:
+        return list(csv.DictReader(stream,delimiter="\t",quoting=csv.QUOTE_NONE))
+
+
+def audit(path):
+    relative=str(path.relative_to(root))
+    archive=oracle/(path.stem+".tsv")
+    recorded=trials(archive)
+    if mode=="audit":
+        with tempfile.TemporaryDirectory(dir=work) as tmp:
+            dst=Path(tmp)
+            for name in ("shared","vendor"):
+                shutil.copytree(root/name,dst/name)
+            log=work/archive.name
+            cmd=["kmutate",relative,"--root",".","--run","./shared/oracle/mutant.sh",
+                 "--jobs","2","--max",str(len(recorded)),"--out",str(log)]
+            rc=subprocess.run(cmd,cwd=dst).returncode
+            sample=trials(log)
+            assert len(sample)==len(recorded) and rc==int(any(x['result']=="SURVIVED" for x in sample))
+            recorded=sample
+    assert recorded
+    source=path.read_text().splitlines()
+    survivors=Counter()
+    for trial in recorded:
+        assert trial["file"]==relative
+        assert trial["source"]==source[int(trial["line"])-1].strip()
+        assert trial["result"] in ("refused","SURVIVED")
+        if trial["result"]=="SURVIVED":
+            survivors[key(trial)]+=1
+    assert survivors==Counter(key(x) for x in reasons if x["file"]==relative), survivors
+    missed=sum(survivors.values())
+    return dict(tried=len(recorded),refused=len(recorded)-missed,equivalent=missed)
+
+
+def key(row):
+    return tuple(row[k] for k in ("file","line","was","became"))
+
+
+for file in folder.glob("*.lsrk"):
+    shutil.copyfile(file,work/file.name)
+shutil.copyfile(root/"vendor/base/order.lsrk",work/"order.lsrk")
+(work/"cases.lsrk").write_text((folder/"nodes_api.lsrk").read_text()+"\n"+(oracle/"nodes.lsrk").read_text())
+out=run(laser,"test","cases.lsrk")
+passed,total=map(int,re.search(r"(\d+)/(\d+) passed",out).groups())
+assert passed==total>0 and "Native -O3 == ASan/UBSan == Pilot" in out
+lean={}
+for target,args in (("native",["--static-lib","libsets.a","--emit-abi","abi"]),
+                    ("wasm32",["--target=wasm32","-o","cases.wasm"])):
+    out=run(laser,"build","cases.lsrk","--release","--lean",*args)
+    a,n=map(int,re.search(r"LEAN (\d+)/(\d+)",out).groups())
+    lean[target]=dict(approved=a,residual=n-a)
+wasm=int(run("node",oracle/"tests.js"))
+assert wasm==passed
+run("rustc","--edition=2021","-O",oracle/"compare.rs","-L",".","-l","static=sets","-o","compare",
+    env=dict(os.environ,AH_ABI=str(work/"abi")))
+n,short,clears,growths=map(int,run("./compare").split())
+assert n>=1000000 and min(short,clears,growths)>0
+if mode=="probe":
+    sys.exit(0)
+reasons=trials(folder/"mutation-survivors.tsv")
+assert all(x["reason"].strip() for x in reasons)
+mechanical={file.name:audit(file) for file in sorted(folder.glob("*.lsrk"))}
+report=dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],tests=passed,wasm=wasm,
+            lean=lean,native=dict(comparisons=n,short=short,clears=clears,growths=growths),
+            mechanical=mechanical,fresh=mode=="audit",commands=commands)
+(work/"evidence.json").write_text(json.dumps(report,indent=2)+"\n")
