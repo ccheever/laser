@@ -74,3 +74,13 @@ NotADirectory was rescued by the new outer NotFound handling. All 229
 cases passed on the mutant. A fourth synthetic check supplies
 NotADirectory on the original path and requires the error to propagate.
 The original mutation stays in the table.
+
+## Timing variation on repeated integration
+
+The first serial schema run passed all six cases. A later run passed
+five and failed small_commit_elapsed_stays_within_a_quarter. The
+control median was 2.171 ms. Empty and populated body tables took
+2.891 and 2.942 ms. The same test run alone on the same binary passed
+with 3.044, 3.197 and 3.687 ms. The 25 percent budget is unchanged.
+The failure output is in the lane report. Timing remains a risk.
+The check runs the matrix last and returns failure on an assertion.
