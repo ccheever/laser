@@ -547,3 +547,13 @@ matched Rust and found a 23.48% slowdown on individual commands and
 323.29% on result conversion. Peak RSS for the latter rose 245,760
 bytes. Keep the Rust implementation and profile the conversion when
 the session path is integrated.
+
+## Updating a toolchain
+
+[observed] K now selects the read-only catalog operation and its
+anchor, separates checks from updates and formats the failure and
+warning paths. The [update study](release/research.md) records the
+costs with an empty origin and deterministic provider responses.
+The observed median times increased 87.38% and 87.65%. The provider
+ports have no joined client or catalog yet. Rust supplies those
+operations and projects successful results. Retain shipping Rust.

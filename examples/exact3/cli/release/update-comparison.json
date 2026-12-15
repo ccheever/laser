@@ -1,0 +1,124 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "commands": [
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --version",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/update_cases.rs @flags -o stockupdate",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/stockupdate",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/update_cases.rs @flags --cfg typed -L . -lstatic=manual -o kupdate",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/kupdate",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --version",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/update_live.rs @flags -L . -lstatic=manual -o update_live",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/update_live",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    }
+  ],
+  "tests": {
+    "ok": true,
+    "passed": 156,
+    "failed": 0,
+    "pilot_fuel": 200000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 32487.692
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "update_cases": 104,
+  "update_live": {
+    "commands": 4,
+    "offline_requests": 1000000
+  },
+  "mutations": [
+    "pages precedence",
+    "explicit root",
+    "read only",
+    "origin",
+    "check",
+    "update",
+    "default anchor",
+    "environment",
+    "explicit beats environment",
+    "all pages",
+    "json flag",
+    "fix title",
+    "trust fix",
+    "missing id",
+    "offline text",
+    "known id",
+    "internal",
+    "default remedy",
+    "own remedy",
+    "remedy separator",
+    "durability",
+    "pending",
+    "saved",
+    "reason",
+    "actual",
+    "empty remedy",
+    "successful check",
+    "age warning",
+    "age document",
+    "app loss",
+    "request completion",
+    "terminal success"
+  ],
+  "lean": {
+    "approved": 4294,
+    "residual": 2617,
+    "modules": 10
+  },
+  "wasm32": {
+    "approved": 4294,
+    "residual": 2617,
+    "calls": 2278
+  },
+  "scope": "Separate update runs on the same sources. Rust probes reuse release Cargo artifacts from the pin. Wasm count includes verification. Commands cover Rust probes and K tests."
+}

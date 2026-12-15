@@ -2,7 +2,7 @@
 
 The CLI port remains experimental and incomplete. The lead group owns
 the manual, parser, version, help, schemas, operation listing,
-explanation, part of the table generator, fix and formatter controllers and parts of check, module and verification in K. Shipping Rust
+explanation, part of the table generator, fix and formatter controllers and parts of check, module, update and verification in K. Shipping Rust
 remains in place. No other CLI group implementation was available to
 join at the last local integration check.
 
@@ -10,9 +10,9 @@ join at the last local integration check.
 
 | Rung | Rust files | Rust lines | Evidence |
 |---|---:|---:|---|
-| 0 | 38 | 13,962 | 19 source files and 19 Rust test files |
+| 0 | 36 | 13,764 | 18 source files and 18 Rust test files |
 | 1 | 1 | 343 | Partial build script |
-| 2 | 25 | 4,754 | Eleven complete sources, nine partial sources and five replayed test files |
+| 2 | 27 | 4,952 | Eleven complete sources, ten partial sources and six replayed test files |
 | 3 | 0 | 0 | Three existing integration failures |
 | 4 | 0 | 0 | No independent review |
 | Total | 64 | 19,059 | Each original file appears in one group |
@@ -36,10 +36,11 @@ The compiler changed at 11:44 Pacific. Three ongoing runs with mixed
 pins were stopped and retained as scratch/combined12.log through
 combined14.log. The fresh comparison started at 11:50. The shared
 record trial passed all 13 cases with edits and borrowed arenas.
-The independent Update 6 run with RUST_TREE unset passed 1,851
-tests on each of the three arms, 13 shared layout cases and 26,957
-Wasm calls. Both joined builds approved 4,841 and retained 2,795
-checks. See k-only.json. The module study uses 335a4d45. Earlier figures below use Update 5. This section uses the last completed
+The 12:32 Pacific merge was current. No other CLI group landed.
+The independent Update 6 run through verification and the corrected
+hole boundary with RUST_TREE unset passed 4,245 tests on each of the
+three arms, 13 shared layout cases and 33,357 Wasm calls. Both joined
+builds approved 5,064 and retained 2,869 checks. See k-only.json. The module study uses 335a4d45. Earlier figures below use Update 5. This section uses the last completed
 comparisons for each component. The compiler changed during one run
 at 09:18 Pacific. That run was discarded. The unchanged decimal
 module initially failed Lean with the new compiler during installation.
@@ -318,5 +319,10 @@ mixed result documents. It rejected all 32 directed faults. Paired
 median times rose 23.48% per argument batch and 323.29% per result
 batch. Peak RSS was unchanged and up 245,760 bytes respectively.
 See release/research.md for uncertainty and the typed session boundary.
+Update matched 104 provider cases, 156 K request and completion
+checks on each arm, the four original commands against an empty local
+origin and 1,000,000 generated offline requests. The release Wasm
+run passed 2,278 calls and the update probes caught 32 mutations.
+Median time rose 87.38% on flag handling and 87.65% with providers.
 The lane brief excludes reviewers and remote calls. Astra 6.3, Fable
 and Neon seats remain open. The port is experimental. Keep Rust in place.

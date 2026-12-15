@@ -1,0 +1,38 @@
+from batch import refuse
+
+def mutations(run,body,tests):
+    seeds=[
+        ('pages precedence','if info[2]!=0: return 1','if info[2]!=0: return 2','finish_12'),
+        ('explicit root','info[3]!=0: return 2','info[3]==0: return 2','finish_8'),
+        ('read only','info[0]==0: return 3','info[0]!=0: return 3','finish_2'),
+        ('origin','info[5]==0: return 4','info[5]!=0: return 4','finish_0'),
+        ('check','info[0]!=0: return 5','info[0]==0: return 5','ask_33'),
+        ('update','return 6','return 5','ask_32'),
+        ('default anchor','anchor: u32=7','anchor: u32=8','ask_35'),
+        ('environment','anchor=8','anchor=7','ask_51'),
+        ('explicit beats environment','anchor=9','anchor=8','ask_59'),
+        ('all pages','anchor+=3','anchor+=2','ask_63'),
+        ('json flag','extra: b"--json"','extra: b"--text"','finish_2'),
+        ('fix title','Pass --check --releases --all-pages','Pass --check','finish_4'),
+        ('trust fix','--trust-root <path>','--trust-root','finish_8'),
+        ('missing id','cli.missing-argument','cli.unexpected-argument','finish_2'),
+        ('offline text','EXACT_TOOLCHAIN_ORIGIN','EXACT_ROOT','finish_0'),
+        ('known id','a: name,v: code): return true','a: name,v: code): return false','finish_76'),
+        ('internal','cli.internal','cli.output-failed','finish_68'),
+        ('default remedy','if has or not known','if has or known','finish_68'),
+        ('own remedy','s: remedy)','s: reason)','finish_80'),
+        ('remedy separator','s: b"; "','s: b", "','finish_72'),
+        ('durability','Its survival','Survival','finish_84'),
+        ('pending','durably;','durably.','finish_88'),
+        ('saved','both kept','kept','finish_92'),
+        ('reason','s: reason)','s: code)','finish_96'),
+        ('actual','if known: xcli_p_u','if not known: xcli_p_u','finish_72'),
+        ('empty remedy','has: info[8]!=0','has: info[8]==0','finish_84'),
+        ('successful check','step==5 and','step==6 and','finish_65'),
+        ('age warning','info[7]!=0','info[7]==0','finish_33'),
+        ('age document','1172.025.001','1172.025','finish_65'),
+        ('app loss','The toolchain pin is unchanged.\")\n\t\txcli_u_fix','The app is unchanged.\")\n\t\txcli_u_fix','finish_65'),
+        ('request completion','info[6]==0: xcli_p_u','info[6]==1: xcli_p_u','ask_32'),
+        ('terminal success','x: 13)','x: 12)','finish_35'),
+    ]
+    return refuse(run,body,tests,['update'],[(k,a,b,'update_'+case) for k,a,b,case in seeds],8,'release')

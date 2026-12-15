@@ -8,14 +8,14 @@ def measure(w,oracle,report,tasks=('argv','claims'),output='verify-timing.json')
     median=statistics.median
     results={k:report[k] for k in ('compiler','exact3','rustc','host')}
     for task in tasks:
-        repeat={'argv':11648,'claims':1680}[task]
+        repeat={'argv':11648,'claims':1680,'flags':4096,'provider':9216}[task]
         samples=[]
         positions=list(itertools.permutations(('rust','adapter','control')))
         for i in range(18):
             sample={}
             order=positions[i%len(positions)]
             for variant in order:
-                suite='verify'
+                suite='verify' if task in ('argv','claims') else 'update'
                 program=str(w/(('k' if variant=='adapter' else 'stock')+suite))
                 with (w/'time').open('w') as f:
                     child=os.posix_spawn(program,[program,task],os.environ,

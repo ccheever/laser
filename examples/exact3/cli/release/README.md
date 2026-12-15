@@ -32,3 +32,21 @@ Run ./release/check.sh for both oracles and the K checks, with k to
 use committed inputs only and bench for paired samples. The full
 Cargo overlay preserves the original embedded tests and both session
 providers. See the [study](research.md) for the limits of this adapter.
+
+## Update interface
+
+The initial call accepts nine u32 words. The first six carry check,
+releases, all-pages, explicit root presence and the lengths of the
+environment root and origin. The last three carry completion, age
+warning and remedy presence. A completion is zero before the request,
+one on success or two for an error. The provider retains its result.
+K asks for a check or update with tags 5 and 6. Catalog tags 7 through
+9 select cwd, environment or explicit root. Tags 10 through 12 select
+the same anchors with all pages requested. Tag 0 carries a refusal,
+13 publishes the result and 14 adds an age finding. The host can
+grow the buffer on −1 without repeating an external operation.
+
+K scans the immutable diagnostic table. Toolchain API supplies the
+default remedy through unchanged sources in vendor/toolchain. The
+release and update providers still run in Rust. The comparison
+includes provider requests and the original local integration inputs.

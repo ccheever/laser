@@ -43,6 +43,12 @@ def stitch(work, rows):
             if folder.exists():
                 pending.append(folder.name)
             continue
+        if item['group']=='release' and (folder/'vendor/toolchain').is_dir():
+            from module_schema import select
+            modules,functions=select(folder/'vendor/toolchain')
+            for path in modules:
+                paths[path.resolve()]=None
+            bodies.append(functions)
         if item['group']=='admission' and (folder/'vendor/schema').is_dir():
             from module_schema import select
             for provider in ['schema','keys']:

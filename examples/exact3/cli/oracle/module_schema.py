@@ -1,9 +1,12 @@
-"""Select whole, unchanged declarations from both schema providers."""
+"""Select whole, unchanged declarations from provider modules."""
 import re
 
 def select(folder):
     files=['codegen','wire','codec','rows','unicode','debug','local','pretty','inspect']
     todo={'ms_slug','ms_pascal_slug','ms_kotlin_package','ms_release_json','ms_text'}
+    if folder.name=='toolchain':
+        files=['types','writer','core']
+        todo={'tc_remedy'}
     if folder.name=='keys':
         files=['common','rom','rows']
         todo={'sc_spelling','sc_row_id','sc_group','sc_ci'}

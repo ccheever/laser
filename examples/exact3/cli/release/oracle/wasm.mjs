@@ -43,4 +43,14 @@ for (const [kind,s,answer] of JSON.parse(fs.readFileSync('verify.json'))){
             assert.equal(call(fn(inp,slice(1,n-i),slice(2,n-1+i),slice(9,8192),base+128)),-1)
     }
 }
+for(const [label,bits,phase,age,has,code,reason,remedy,answer] of JSON.parse(fs.readFileSync('update.json'))){
+    const args=[loan(1,code),loan(2,reason),loan(3,remedy)]
+    const info=[...Array.from({length:6},(_,i)=>bits>>i&1),phase,age,has]
+    info.forEach((v,i)=>mem.writeUInt32LE(v,at(0)+4*i))
+    const update=(dst,n=9)=>k.laser_xcli_update(slice(0,n),...args,dst,base+128)
+    verify(dst=>update(dst),answer)
+    assert.equal(call(update(slice(9,8192),8)),-2,label)
+    mem.writeUInt32LE(3,at(0)+24)
+    assert.equal(call(update(slice(9,8192))),-2,label)
+}
 console.log(calls)
