@@ -121,6 +121,7 @@ fn replay() {
     let mut input = Vec::new();
     let mut file = Vec::new();
     let mut index = String::new();
+    let mut errors = String::from("&[\n");
     for (i, (name, s)) in fixtures()
         .into_iter()
         .chain(boundaries())
@@ -128,6 +129,13 @@ fn replay() {
         .chain(corpus_fuzz(128))
         .enumerate()
     {
+        // Generate answers before the integration overlay replaces the parser.
+        if let Ok(doc) = std::str::from_utf8(&s) {
+            if let Err(err) = doc.parse::<toml::Table>() {
+                writeln!(errors, "({doc:?}, {:?}, {:?}, {:?}),",
+                         err.span(), err.message(), err.to_string()).unwrap();
+            }
+        }
         let data = vector(&s);
         file.extend(&data);
         input.extend(&data);
@@ -142,6 +150,8 @@ fn replay() {
     }
     let work = std::path::PathBuf::from(std::env::var("LIBDIR").unwrap());
     std::fs::write(work.join("vectors.bin"), file).unwrap();
+    errors.push_str("]\n");
+    std::fs::write(work.join("diagnostics.rs"), errors).unwrap();
     std::fs::write(work.join("index.txt"), index).unwrap();
 }
 fn emit(i: usize, input: &[u8]) {

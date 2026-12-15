@@ -34,8 +34,13 @@ with tempfile.TemporaryDirectory() as tmp:
     path = Path(tmp) / "replay.lsrk"
     path.write_text("\n".join(re.sub(r"(?m)^from .*\n", "", Path(p).read_text())
                               for p in parts) + "\n" + vectors)
-    result = bounded([os.environ["LASER"], "test", path, "--json"],
-                            text=True, stdout=subprocess.PIPE, timeout=90)
+    cmd = [os.environ["LASER"], "test", path, "--json"]
+    # kmutate owns the process group and records timeout separately. An
+    # inner timeout would escape its group and look like a refused mutant.
+    if os.environ.get("KMUTATE_ROOT"):
+        result = subprocess.run(cmd, text=True, stdout=subprocess.PIPE)
+    else:
+        result = bounded(cmd, text=True, stdout=subprocess.PIPE, timeout=480)
     print(result.stdout)
     result.check_returncode()
     verdict = json.loads(result.stdout)

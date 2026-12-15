@@ -62,7 +62,7 @@ def check(base, info):
             env["SKIP_K"] = skip
         info[f"rung{rung}"]["commands"].append(cmd)
         print(cmd, flush=True)
-        p = bounded(args, env=env, timeout=300, stdout=subprocess.PIPE, text=True,
+        p = bounded(args, env=env, timeout=600, stdout=subprocess.PIPE, text=True,
                     stderr=subprocess.STDOUT if skip else None)
         if skip:
             assert p.returncode and "skipped "+skip in p.stdout and "panicked" in p.stdout

@@ -32,7 +32,7 @@ def run(*cmd, rung=2):
     commands = info.setdefault(f"rung{rung}", {}).setdefault("commands", [])
     commands.append(shlex.join(map(str,cmd)).replace(str(work),"$WORK").replace(laser,"$LASER").replace(str(bin_dir),"$BIN"))
     print(commands[-1],flush=True)
-    p = bounded(cmd, stdout=subprocess.PIPE, text=True, timeout=300)
+    p = bounded(cmd, stdout=subprocess.PIPE, text=True, timeout=600)
     if p.returncode:
         print(p.stdout[-3000:])
         p.check_returncode()
@@ -125,7 +125,7 @@ assert r2["imports"]==2
 tests="\n"+Path("oracle/replay.lsrk").read_text()+"\n"+contracts+"\n"+vectors
 # Only the scratch FFI copy has the bypass switch. A skipped entry
 # returns an empty result and leaves all caller storage untouched.
-skip_groups={"compare":["base_toml","base_toml_sorted","base_toml_get","base_toml_diagnostic"],
+skip_groups={"compare":["base_toml","base_toml_sorted","base_toml_get","base_toml_diagnostic","base_toml_position"],
              "schema":["base_toml_project"],"render":["base_toml_render"],
              "maps":["base_toml_"+x for x in ("new","at","view","insert","remove","extend","retain")]}
 bindings=Path(os.environ["BINDINGS"])
@@ -192,22 +192,29 @@ for program,names in skip_groups.items():
         r2["bypasses"].append(name)
         print("refused bypass",name,flush=True)
 manifest=prepare(work,crate,rust)
-log=run("cargo","test","--offline","--locked","--release","--manifest-path",manifest,
-        "-p","toml","-p","exact-piece-table","--no-fail-fast",rung=3)
+cmd=["cargo","test","--offline","--locked","--release","--manifest-path",manifest,
+     "-p","toml","-p","exact-piece-table","--no-fail-fast"]
+log=run(*cmd,rung=3)
 (work/"tests.log").write_text(log)
 passed=[int(n) for n in re.findall(r"test result: ok. (\d+) passed",log)]
-assert len(passed)==5 and passed[0] and passed[1] and passed[2]>1 and passed[4],log
-for call in ["parse","position"]:
-    cmd=["cargo","test","--offline","--locked","--release","--manifest-path",manifest,"-p","toml","--lib"]
-    info["rung3"]["commands"].append(f"SKIP_TOML_{call}=1 "+shlex.join(map(str,cmd)).replace(str(work),"$WORK"))
-    bypass=bounded(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=120,
-                   env=dict(os.environ,**{"SKIP_TOML_"+call:"1"}))
+regressions=len(re.findall(r"^test bridge::\w+ \.\.\. ok$",log,re.M))
+assert len(passed)==5 and passed[0] and passed[1] and passed[2]>regressions>=4 and passed[4],log
+for call in ["parse","position","base_toml_sorted","base_toml_position","base_toml_diagnostic"]:
+    key,val=("SKIP_K",call) if call.startswith("base_") else ("SKIP_TOML_"+call,"1")
+    info["rung3"]["commands"].append(f"{key}={val} "+shlex.join(map(str,cmd)).replace(str(work),"$WORK"))
+    bypass=bounded(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=600,
+                   env=dict(os.environ,**{key:val}))
     (work/f"skip-{call}.log").write_text(bypass.stdout)
-    failed=re.search(r"test result: FAILED.*?([1-9][0-9]*) failed",bypass.stdout)
-    assert bypass.returncode and failed,bypass.stdout
-    info["rung3"][f"skip_{call}_failed"]=int(failed[1])
-    print("refused bypass",call,failed[1],flush=True)
-info["rung3"].update(toml_units=passed[2]-1,adapter_regressions=1,toml_doctests=passed[4],piece_units=passed[0],piece_tests=passed[1],
+    failed=sum(map(int,re.findall(r"test result: FAILED.*?(\d+) failed",bypass.stdout)))
+    assert bypass.returncode and failed,bypass.stdout[-1000:]
+    if key=="SKIP_K":
+        assert "skipped "+call in bypass.stdout,bypass.stdout[-1000:]
+    info["rung3"][f"skip_{call}_failed"]=failed
+    print("refused bypass",call,failed,flush=True)
+answers=(work/"diagnostics.rs").read_bytes()
+info["rung3"].update(toml_units=passed[2]-regressions,adapter_regressions=regressions,
+                    diagnostic_inputs=answers.count(b"\n")-2,diagnostic_sha256=digest(answers),
+                    toml_doctests=passed[4],piece_units=passed[0],piece_tests=passed[1],
                     hooks=["DeTable::parse","translate_position"])
 r2["commands"].append("$LASER test $WORK/mut_<seed>.lsrk --json (each oracle/mutations.tsv row)")
 core="\n".join(re.sub(r"(?m)^from .*\n","",p.read_text()) for p in parts[:6])

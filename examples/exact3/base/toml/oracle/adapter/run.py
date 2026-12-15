@@ -48,6 +48,7 @@ serde_json="1"
         offset=bridge.index("{", bridge.index("pub fn "+call+"("))+1
         bridge=bridge[:offset]+f'\n    if std::env::var_os("SKIP_TOML_{call}").is_some() {{ return {early}; }}'+bridge[offset:]
     (dest/"src/bridge.rs").write_text(bridge)
+    shutil.copy(work/"diagnostics.rs",dest/"src")
     lib=dest/"src/lib.rs"
     lib.write_text(lib.read_text()+"\nmod bridge;\n")
     for path,fn,call in [("parser/detable","pub fn parse(","crate::bridge::parse(input)"),
