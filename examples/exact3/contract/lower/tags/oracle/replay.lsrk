@@ -152,3 +152,12 @@ pub fn test_cl_tags_short_style() -> bool:
   let ordinal=cl_tags_attr(b"width")
   if cl_tags_entry(ordinal:, edit dst: dst.as_mut_slice())!=CL_NONE: return false
   return dst[0]==91
+
+pub fn test_cl_tags_edit_boundary() -> bool:
+  facets no_gc, fuel
+  if cl_spelling_letter(32) or cl_spelling_letter(58): return false
+  if cl_spelling_edit(name: b"active color", candidate: b":active color"): return false
+  if cl_spelling_edit(name: b"abc", candidate: b"ab:"): return false
+  if cl_spelling_similar_in(mode: 0, name: b"r1", prior: 0)!=0: return false
+  if cl_spelling_similar_in(mode: 0, name: b"xy", prior: 7)!=7: return false
+  return cl_spelling_similar_in(mode: 0, name: b"buton", prior: CL_SPELL_AMBIGUOUS)==CL_SPELL_AMBIGUOUS
