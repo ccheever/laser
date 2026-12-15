@@ -71,6 +71,13 @@ reduction. The production loops needed no such change.
 
 ## Audit rerun
 
+The first audit build used 378c10b8 and Rust 1.100.1. The next merge
+brought compiler Update 3, 2f0700f0. The archive at 966676059 built
+with RUST_TREE unset and with the reference present. The joined K was
+byte-identical. Both widths verified 3,995 of 6,858 sites with 2,863
+runtime checks remaining. These are counts across the joined providers
+and harness. The Rust pin and toolchain stayed fixed.
+
 The updated compiler diagnosed an unresolved graph dependency as
 `LSR0102 unknown K function la_constraint_space_normalize_for`. Joining
 lists in the shared order resolved it. A later tree manifest removed
@@ -106,7 +113,10 @@ the original sibling declarations. It uses the same committed words
 and private state checks as the full join. One hand-selected mutation
 stopped with `AssertionError: ('la_leaf_table_edit', 'if capacity>keep')`
 after widening the comparison. The replacement now changes the widened
-strict comparison to an inclusive one.
+strict comparison to an inclusive one. The adapter initially put a
+second copy of a posting call in clear_saved. Rust rejected the unrelated
+receiver with E0425 and E0599. The corrected method only carries out
+the clear or release effect K returns.
 
 ### Faults outside the hand-selected set
 
@@ -124,7 +134,13 @@ on each file. Tests were added between campaigns.
 | sizing | 5 | Ignored block size, cyclic minimum, indefinite offer and block ratio transfer reject four of the original changes on replay. |
 | frame | 3 | Check the block-axis ignore flag and both directions of reflow, then probe the memo before offering a host reply. |
 
-The focused replays use the same seeded edits with the extended tests.
+During a frame run the wire format grew two output words for the
+intrinsic axes. Replaying the affected sample against a consistent
+snapshot exposed one additional survivor, skipping memo reuse for the
+final baseline. Private check 95 distinguishes the extra host read
+under a min-content offer with fixed height. All 40 frame changes
+were then rejected on a clean repeat. The focused replays use the
+same seeded edits with the extended tests.
 [The two equivalent changes](mutation-survivors.tsv) affect a guard
 with no reachable failure and a field overwritten before use. The
 automatic campaign treats unsuccessful compilation or execution as
@@ -135,9 +151,9 @@ specific mismatch from the Wasm harness.
 
 [The final pairs](bench.json) use a single native release binary. The
 first pair warms the code. Across the next nine alternating pairs, 100,000
-calls took median 6.468 ms for Rust and 15.214 ms through K, about 2.35
-times as long. All return-word checksums matched. An earlier run at
-9bf9da78 took 3.589 and 6.990 ms respectively. The host is shared and the
+calls took median 15.377 ms for Rust and 37.770 ms through K, about 2.46
+times as long. All return-word checksums matched. The preceding run on
+378c10b8 took 6.468 and 15.214 ms respectively. The host is shared and the
 absolute timings varied. There is no evidence of shipping parity.
 
 The fixed-source path uses stack values. The K ABI uses 14 input and 11
