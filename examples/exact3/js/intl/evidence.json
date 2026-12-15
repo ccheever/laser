@@ -6,11 +6,110 @@
   "setup": [
     "cargo run --offline --locked --release --manifest-path $WORK/ref/Cargo.toml --example vectors"
   ],
+  "blob": {
+    "source_sha256": "c70ab211b617bccf08d69861677ef1763c148ba26e19c2e5c33c2da05fdfbbf9",
+    "rung1": [
+      "$LASER verify $WORK/blob.lsrk --lean --target=native64 --json",
+      "$LASER build $WORK/blob.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libblob_k.a"
+    ],
+    "native64": {
+      "approved": 155,
+      "residual": 116
+    },
+    "rung2": [
+      "$LASER test $WORK/blob_test.lsrk --json",
+      "$LASER test $WORK/blob_bad.lsrk --json",
+      "$LASER test $WORK/blob_bad.lsrk --json",
+      "$LASER test $WORK/blob_bad.lsrk --json",
+      "$LASER test $WORK/blob_bad.lsrk --json",
+      "$LASER test $WORK/blob_bad.lsrk --json",
+      "$LASER test $WORK/blob_bad.lsrk --json",
+      "$LASER test $WORK/blob_bad.lsrk --json",
+      "$LASER test $WORK/blob_bad.lsrk --json",
+      "$LASER test $WORK/blob_bad.lsrk --json",
+      "$LASER test $WORK/blob_bad.lsrk --json",
+      "$LASER test $WORK/blob_bad.lsrk --json",
+      "$LASER test $WORK/blob_bad.lsrk --json",
+      "$LASER test $WORK/blob_bad.lsrk --json"
+    ],
+    "tests": 12,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "vectors_sha256": "ff2522743f85674eb2d5209627cf72c8c4dbd4c6bb756c451df467c16315bef4",
+    "assertions": 75,
+    "rejected": [
+      [
+        "if src.len<8",
+        "if src.len<11"
+      ],
+      [
+        "if has>1",
+        "if has>2"
+      ],
+      [
+        "if singleton>1",
+        "if singleton>2"
+      ],
+      [
+        "if text and base_validate",
+        "if false and base_validate"
+      ],
+      [
+        "count+=1",
+        "count+=0"
+      ],
+      [
+        "not found and prefix",
+        "not found and false"
+      ],
+      [
+        "if (m.flags&2)!=0: return e.id",
+        "if (m.flags&2)==4: return e.id"
+      ],
+      [
+        "locale: b\"und\"",
+        "locale: b\"de\""
+      ],
+      [
+        "seen[e.id]=i+1",
+        "seen[e.id]=0"
+      ],
+      [
+        "if row.hash>hash",
+        "if row.hash<hash"
+      ],
+      [
+        "if cmp==0: cmp=",
+        "if cmp==1: cmp="
+      ],
+      [
+        "if (m.flags&1)==0 and has",
+        "if (m.flags&1)!=0 and has"
+      ],
+      [
+        "if c.at-pos==data.len",
+        "if false and c.at-pos==data.len"
+      ]
+    ],
+    "wasm_commands": [
+      "$LASER verify $WORK/blob_test.lsrk --lean --target=wasm32 --json",
+      "$LASER build $WORK/blob_test.lsrk --lean --release --target=wasm32 -o $WORK/blob.wasm",
+      "node oracle/wasm.js $WORK/blob.wasm"
+    ],
+    "wasm32": {
+      "approved": 301,
+      "residual": 122,
+      "passed": 12
+    }
+  },
   "catalogue": {
     "source_sha256": "00e14e0bfff245544729c1d1f219f92cc8c5c14b4203d1e4809af129e86bb5ef",
     "rung1": [
       "$LASER verify $WORK/catalogue.lsrk --lean --target=native64 --json",
-      "$LASER build $WORK/catalogue.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libintl_k.a"
+      "$LASER build $WORK/catalogue.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libcatalogue_k.a"
     ],
     "native64": {
       "approved": 168,
@@ -84,5 +183,31 @@
       "residual": 159,
       "passed": 29
     }
+  },
+  "rung3": [
+    "cargo test --offline --locked --release --manifest-path $WORK/ref/Cargo.toml -p exact-js-intl-catalogue -p exact-js-intl-collator",
+    "cargo test --offline --locked --release --manifest-path $WORK/integrated/Cargo.toml -p exact-js-intl-catalogue -p exact-js-intl-collator"
+  ],
+  "reference": {
+    "catalogue": 4,
+    "collator": 1,
+    "cases": [
+      "catalogue::tests::number_options_keeps_style_and_notation_independent",
+      "catalogue::tests::percent_scaling_avoids_binary_float_artifacts_and_applies_before_rounding",
+      "catalogue::tests::resolved_fraction_digits_defaults_standard_percent_max_from_min",
+      "tests::seeded_invalid_collator_blob_is_refused",
+      "tests::seeded_invalid_postcard_blob_is_refused"
+    ]
+  },
+  "integrated": {
+    "catalogue": 4,
+    "collator": 1,
+    "cases": [
+      "catalogue::tests::number_options_keeps_style_and_notation_independent",
+      "catalogue::tests::percent_scaling_avoids_binary_float_artifacts_and_applies_before_rounding",
+      "catalogue::tests::resolved_fraction_digits_defaults_standard_percent_max_from_min",
+      "tests::seeded_invalid_collator_blob_is_refused",
+      "tests::seeded_invalid_postcard_blob_is_refused"
+    ]
   }
 }

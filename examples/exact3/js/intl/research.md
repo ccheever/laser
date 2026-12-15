@@ -26,3 +26,32 @@ control after each pair. The first pair warms both arms. Median K time was
 KiB high-water RSS includes both arms, allocator and harness. The binding
 copies into a String and checks UTF-8. This cannot isolate kernel cost.
 Keep shipping Rust.
+
+## Wire format and integration
+
+Base snapshot 002 text.lsrk supplies comparison and UTF-8 validation.
+The remaining Postcard subset, sorted insertion, payload interning,
+marker index, counts, exact and prefix search, and breakdown are local K.
+Each builder edit reads an immutable previous encoding and writes a new
+one. This simplifies rollback but copies the whole prefix on each edit.
+Expect quadratic packing time. Payload offsets refer into one immutable
+source. Callers must keep index and source paired. Duplicate hashes use
+the last marker. Ties in Rust byte totals inherit randomized HashMap
+order, so ordered comparisons use unequal totals. The index uses u32
+offsets and supports at most u32-addressable borrowed input and storage.
+
+The first provider replay failed insert_7 on all three arms. A variable
+needle passed to eq_at compiled to length zero. Switching to base_compare
+fixed this and a new bad-magic case covers an eight-byte impostor. The
+compiler reproducer is in the lane BLOCKERS.md. A loop using a record
+field bound required a temporary. The current record import trial does
+not carry record arguments through helper calls, so private cursor and
+wire records stay together in blob.lsrk.
+
+Integration stages the two original crates in scratch. The stock source
+is unchanged. The second build keeps both lib.rs files and the catalogue
+test block byte-for-byte, reusing Rust data declarations for the ABI.
+The generated bindings have their own crate so the original ban on
+unsafe code still applies. The adapter owns Vec storage and conversion
+to Rust return types. The collator test only asks for bad magic. The
+catalogue tests do not construct any successful locale formatter.

@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+from adapter.prepare import prepare
 import platform
 import re
 import shlex
@@ -44,7 +45,7 @@ def digest(data):
 
 def build(src):
     run(laser,'build',src,'--lean','--release','--target=native64','--emit-abi',work,
-        '--static-lib',work/'libintl_k.a')
+        '--static-lib',work/('lib'+src.stem+'_k.a'))
 
 def proof(src, target):
     stats = json.loads(run(laser,'verify',src,'--lean','--target='+target,'--json'))
@@ -98,13 +99,33 @@ if sys.argv[1:]==['bench']:
     (examples/'bench.rs').write_text((ref/'intl/src/catalogue.rs').read_text()+
                                     '\n'+Path('oracle/bench.rs').read_text())
     run('cargo','rustc',*cargo,'--manifest-path',ref/'intl/Cargo.toml','--example','bench',
-        '--','-Lnative='+str(work),'-lstatic=intl_k',
+        '--','-Lnative='+str(work),'-lstatic=catalogue_k',
         env=dict(os.environ,INTL_BINDINGS=str(work/'catalogue.rs')))
     print(run(Path(os.environ['CARGO_TARGET_DIR'])/'release/examples/bench'),end='')
     sys.exit()
 (examples/'vectors.rs').write_text((ref/'intl/src/catalogue.rs').read_text()+
-                                  '\n'+Path('oracle/vectors.rs').read_text())
+                                  '\n'+Path('oracle/vectors.rs').read_text()+Path('oracle/blob.rs').read_text())
 vectors = run('cargo','run',*cargo,'--manifest-path',ref/'Cargo.toml','--example','vectors')
 Path('oracle/vectors.txt').write_text(vectors)
+vectors,blobs=vectors.split('// blob\n')
+replay('blob',Path('vendor/base/text.lsrk').read_text()+Path('blob.lsrk').read_text(),blobs)
 replay('catalogue',Path('vendor/base/number.lsrk').read_text()+Path('catalogue.lsrk').read_text(),vectors)
+log=evidence['rung3']=[]
+integrated=work/'integrated'
+stage(integrated)
+prepare(integrated)
+shutil.copy('oracle/adapter/Cargo.lock',integrated)
+for package in ['intl','intl-collator']:
+    raw=lane/'rust/js'/package/'src/lib.rs'
+    assert raw.read_bytes()==(integrated/package/'src/lib.rs').read_bytes()
+for label,path in [('reference',ref),('integrated',integrated)]:
+    out=run('cargo','test',*cargo,'--manifest-path',path/'Cargo.toml',
+            '-p','exact-js-intl-catalogue','-p','exact-js-intl-collator',
+            env=dict(os.environ,INTL_WORK=str(work)))
+    cases=sorted(re.findall(r'(?m)^test (\S+) \.\.\. ok$',out))
+    assert len(cases)==5 and 'tests::seeded_invalid_collator_blob_is_refused' in cases,out
+    evidence[label]=dict(catalogue=4,collator=1,cases=cases)
+    print(label,cases)
+assert evidence['reference']==evidence['integrated']
+assert evidence['compiler_pin']==(pins/'compiler-pin').read_text().strip()
 Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

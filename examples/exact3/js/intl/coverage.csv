@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-js/intl/src/blob.rs,332,src,untouched,0,,Interface only
-js/intl/src/catalogue.rs,1227,src,partial,2,catalogue.lsrk,Decimals and options. Rust owns formatters and cache
-js/intl/src/lib.rs,34,src,untouched,0,,Interface only
+js/intl/src/blob.rs,332,src,partial,3,blob.lsrk,Sorted builder and indexed lookup. Embedded fallback tables outstanding
+js/intl/src/catalogue.rs,1227,src,partial,3,catalogue.lsrk,Decimal conversion and options. Rust still owns locale formatters
+js/intl/src/lib.rs,34,src,partial,3,blob.lsrk catalogue.lsrk,Exports for tested surface. Full IntlCatalogue missing
