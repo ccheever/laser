@@ -1,3 +1,5 @@
+from "shared.lsrk" import DtKind
+
 // types::Item. Keep mutation description, optional Rust failure and generated program together.
 pub record DtTypeItem:
 	label: u32
@@ -23,5 +25,28 @@ pub fn dt_type_item_add(edit rows: Arena[DtTypeItem], value: DtTypeItem, limit: 
 
 pub fn dt_type_item_set(edit rows: Arena[DtTypeItem], id: u32, value: DtTypeItem) -> bool:
 	requires id<rows.len
+	rows[id]=value
+	return true
+
+// types::Kind. Select Literal, Field, ArgDrop, ArgAdd, ArgType, Eq or Cond in original order.
+pub fn dt_type_kind_find(rows: Arena[DtKind], tag: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.tag==tag: return i
+	return 0xffffffff
+
+pub fn dt_type_kind_add(edit rows: Arena[DtKind], value: DtKind, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.tag>=7: return 0xffffffff
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_type_kind_set(edit rows: Arena[DtKind], id: u32, value: DtKind) -> bool:
+	requires id<rows.len
+	if value.tag>=7: return false
 	rows[id]=value
 	return true
