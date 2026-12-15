@@ -79,9 +79,9 @@ shared host. The last column is the observed range over nine pairs.
 
 | Later column minus earlier column | Median extra ns | Range in ns |
 | --- | ---: | ---: |
-| Prepacked K minus Rust | 1,132 | 277 to 2,604 |
-| Projected K minus Rust | 4,411 | 3,923 to 12,230 |
-| Rust control minus Rust | -1 | -38 to 76 |
+| Prepacked K minus Rust | 1,441 | 551 to 2,480 |
+| Projected K minus Rust | 15,977 | 7,634 to 20,058 |
+| Rust control minus Rust | -32 | -299 to 188 |
 
 Both K paths lost all nine pairs. The prepacked path includes the ABI,
 ID output and a lookup of each folded line. The projected path also
@@ -94,7 +94,8 @@ The K stack and output use 128 bytes together, with 1,251 bytes of
 packed input, excluding the fold's line lookup. Rust's iterator header
 uses 24 bytes. A separate build counted additional peak live heap bytes
 using requested allocation sizes on a single thread. Rust used 64,
-prepacked K used zero and the projected path used 5,204. These figures
+prepacked K used zero and the projected path used 3,648. Using one output word per preorder ID
+reduced that last measurement from 5,204 bytes. These figures
 exclude preexisting input, allocator bookkeeping and native stack
 frames. Shipping Rust remains in place.
 
@@ -135,10 +136,10 @@ detection. The unmodified suites run with these faults disabled.
 
 ## Results on the integration pin
 
-On the run recorded in [evidence.json](evidence.json), 27 three-arm
+On the run recorded in [evidence.json](evidence.json), 28 three-arm
 tests passed. The native corpus compared 13,142 distinct inputs from
 159,284 boundary calls, including 13,086 available trees, 21,625 nodes,
-190,486 expressions and 315,517 span visits. The 27 named faults were
+190,486 expressions and 315,517 span visits. The 31 named faults were
 rejected. The [supplementary sweeps](oracle/mutations.tsv) rejected
 40 sampled changes in each of the three implementation files. The
 five-second trial limit treats a nonterminating mutation as a failure.
