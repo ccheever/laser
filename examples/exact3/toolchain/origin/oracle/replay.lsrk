@@ -45,6 +45,7 @@ fn xtc_test_stage(flags,cut: u32,trace: Slice[u8],held,tag: u64) -> bool:
 
 pub fn test_xtc_origin_private() -> bool:
 	facets no_gc, fuel
+	if not xtc_test_scan_protocol(): return false
 	var job: FixedArray[u64,5]=fixed_new()
 	var state: FixedArray[u64,2]=fixed_new()
 	var text: FixedArray[u8,64]=fixed_new()
@@ -74,3 +75,61 @@ pub fn test_xtc_origin_private() -> bool:
 	if xtc_origin_stage(action: 2,flags: 1,edit job: job.as_mut_slice(),ticket: 2,ok: true)!=0: return false
 	if job[2]!=99 or job[4]!=3: return false
 	return xtc_origin_stage(action: 1,flags: 1,edit job: job.as_mut_slice(),ticket: 2,ok: true)==255
+
+fn xtc_test_scan(kind: u32,active: u64,trace,expected: Slice[u8],found: bool,tag: u64) -> bool:
+	facets no_gc, fuel
+	var job: FixedArray[u64,12]=fixed_new()
+	var versions: FixedArray[u64,4096]=fixed_new()
+	var order: FixedArray[u32,8192]=fixed_new()
+	var text: FixedArray[u8,64]=fixed_new()
+	var op=xtc_origin_scan(action: 0,kind:,active:,ticket: 0,status: 0,name: b"",edit job: job.as_mut_slice(),edit versions: versions.as_mut_slice(),edit order: order.as_mut_slice(),edit text: text.as_mut_slice())
+	var i: u32=0
+	var ticket: u64=0
+	while i<trace.len:
+		if trace.len-i<4 or op!=as_u32(trace[i]) or job[0]!=as_u64(op): return false
+		ticket+=1
+		if job[1]!=ticket: return false
+		let status=as_u32(trace[i+1])
+		if op==4 and job[10]!=as_u64(trace[i+2]): return false
+		let n=as_u32(trace[i+3])
+		i+=4
+		if n>trace.len-i: return false
+		op=xtc_origin_scan(action: 1,kind:,active:,ticket:,status:,name: trace.tail(i).take(n),edit job: job.as_mut_slice(),edit versions: versions.as_mut_slice(),edit order: order.as_mut_slice(),edit text: text.as_mut_slice())
+		i+=n
+	if op!=0 or job[0]!=0 or job[2]!=tag: return false
+	if tag!=0: return true
+	if kind==1 or kind==2: return (job[10]!=0)==found
+	if kind==3: return true
+	let count=expected.len/8
+	if job[6]!=as_u64(count): return false
+	for j in 0..<count:
+		if versions[order[j]]!=expected.read_u64_le(j*8): return false
+	return true
+
+fn xtc_test_scan_protocol() -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64,12]=fixed_new()
+	var v: FixedArray[u64,4096]=fixed_new()
+	var p: FixedArray[u32,8192]=fixed_new()
+	var buf: FixedArray[u8,64]=fixed_new()
+	if xtc_origin_scan(action: 0,kind: 0,active: 9,ticket: 0,status: 0,name: b"",edit job: j.as_mut_slice(),edit versions: v.as_mut_slice().take_mut(4095),edit order: p.as_mut_slice(),edit text: buf.as_mut_slice())!=255: return false
+	if xtc_origin_scan(action: 0,kind: 3,active: 9,ticket: 0,status: 0,name: b"",edit job: j.as_mut_slice(),edit versions: v.as_mut_slice(),edit order: p.as_mut_slice().take_mut(8191),edit text: buf.as_mut_slice())!=255: return false
+	if xtc_origin_scan(action: 0,kind: 0,active: 9,ticket: 0,status: 0,name: b"",edit job: j.as_mut_slice(),edit versions: v.as_mut_slice(),edit order: p.as_mut_slice(),edit text: buf.as_mut_slice())!=1: return false
+	if xtc_origin_scan(action: 1,kind: 0,active: 9,ticket: 0,status: 1,name: b"",edit job: j.as_mut_slice(),edit versions: v.as_mut_slice(),edit order: p.as_mut_slice(),edit text: buf.as_mut_slice())!=255: return false
+	if xtc_origin_scan(action: 1,kind: 0,active: 9,ticket: 1,status: 1,name: b"",edit job: j.as_mut_slice(),edit versions: v.as_mut_slice(),edit order: p.as_mut_slice(),edit text: buf.as_mut_slice())!=2: return false
+	j[5]=8191
+	j[6]=4095
+	if xtc_origin_scan(action: 1,kind: 0,active: 9,ticket: 2,status: 1,name: b"root.22.txt",edit job: j.as_mut_slice(),edit versions: v.as_mut_slice(),edit order: p.as_mut_slice(),edit text: buf.as_mut_slice())!=2: return false
+	if j[6]!=4096 or v[4095]!=22: return false
+	if xtc_origin_scan(action: 1,kind: 0,active: 9,ticket: 3,status: 2,name: b"",edit job: j.as_mut_slice(),edit versions: v.as_mut_slice(),edit order: p.as_mut_slice(),edit text: buf.as_mut_slice())!=0: return false
+	let entries=b"origin trust directory exceeds entry cap (8192)"
+	if j[2]!=2 or j[11]!=as_u64(entries.len) or not buf.as_slice().eq_at(0,entries): return false
+	j[0]=2
+	j[5]=4096
+	j[2]=0
+	if xtc_origin_scan(action: 1,kind: 0,active: 9,ticket: 3,status: 1,name: b"root.3.txt",edit job: j.as_mut_slice(),edit versions: v.as_mut_slice(),edit order: p.as_mut_slice(),edit text: buf.as_mut_slice())!=0: return false
+	let history=b"origin trust root history exceeds cap (4096)"
+	if j[2]!=3 or j[11]!=as_u64(history.len) or not buf.as_slice().eq_at(0,history): return false
+	j[0]=2
+	if xtc_origin_scan(action: 2,kind: 0,active: 9,ticket: 3,status: 0,name: b"",edit job: j.as_mut_slice(),edit versions: v.as_mut_slice(),edit order: p.as_mut_slice(),edit text: buf.as_mut_slice())!=0: return false
+	return j[2]==99

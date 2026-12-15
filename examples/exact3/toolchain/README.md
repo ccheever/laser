@@ -86,7 +86,8 @@ workspaces, generated K, host driver and Cargo logs are under xtc/
 there. The CLI uses the caller's temporary directory for session work. The root coverage
 ledger excludes the nested API and vendored sources.
 
-Run `./storage/check.sh`, `./transport/check.sh`, `./signing/check.sh` `./archive/check.sh` or `./origin/check.sh`
+Run `./storage/check.sh`, `./transport/check.sh`, `./signing/check.sh`,
+`./archive/check.sh` or `./origin/check.sh`
 for a single group. Use
 `./check.sh joined` for the record probes, group checks and linked build.
 The default `./check.sh` also replays payload and runs Cargo through the payload, storage,
@@ -102,7 +103,7 @@ linked archive and overlay sources. The original archive, target and origin test
 the Python retention test from the other 38 archive and target cases.
 The [origin audit](origin/oracle/case-replay.json) covers both unit
 tests and all eight recovery cases. See [origin](origin/README.md)
-for staging, sequence and time ownership. A stale executable from another
+for staging, directory cleanup, sequence and time ownership. A stale executable from another
 workspace fails the audit even when the set of symbols matches.
 
 The driver and byte layout are in [PLAN.md](PLAN.md). See the
@@ -124,4 +125,4 @@ credit.
 | transport/oracle | 3,530 | 1,317 |
 | signing/oracle | 1,003 | 155 |
 | archive/oracle | 2,625 | 700 |
-| origin/oracle | 609 | 178 |
+| origin/oracle | 938 | 282 |

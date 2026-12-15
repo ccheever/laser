@@ -1105,3 +1105,35 @@ stage calls in the interruption matrix. Eight separate recovery
 runs made 4,312 calls. Neither count is added to the main suite.
 Post-exposure recovery remains in Rust. Rotation can now exercise
 the partial staging and floor paths.
+
+### Trust directory scans
+
+K now selects directory operations, counts entries before decoding
+the iterator result, sorts canonical versions and probes for metadata
+with or without temporary stages. The two root predicates differ.
+The presence test accepts a positive number with a leading plus or
+zeroes. Listing a version requires its canonical decimal spelling.
+Invalid UTF-8 still consumes an entry. Cleanup records indices at
+opposite ends of a bounded array so both phases keep enumeration
+order. It drops the iterator before unlinking. The first sync must
+succeed before K requests removal of an older checkpoint. A missing
+file during unlink is harmless. Rust retains names and performs
+each requested host action.
+
+The native scan oracle compared the pinned Rust methods with ordered
+fake directory observations, including the name on each unlink.
+Sixteen larger comparisons cover the two caps and a read error at
+entry 8,193. In that case the cap takes precedence. The 367 new
+fixed cases and one million generated scans bring origin to 1,049
+cases plus its private suite and six million generated comparisons.
+All three builds and Wasm passed. Lean approved 390 sites and kept
+285 checks. All 84 targeted edits and 23 of 24 samples were refused.
+The equivalent time comparison remains documented.
+
+The linked build approved 5,423 sites and kept 2,629 checks. All 96
+crate tests passed with 85,447 calls over 90 of 93 required entries,
+including 8,807 scan steps. The same three omissions remain. Separate
+runs reached K scans in each recovery case and both origin unit
+tests. They made 5,314 and 22,654 calls respectively. Actual power
+failure, post-exposure recovery decisions and drop handling remain
+outside the coverage of this scan.

@@ -8,7 +8,14 @@ pub fn run() {
         state ^= state << 17;
         state
     };
-    let mut hits = [0; 5];
+    let mut scan_state = seed;
+    let mut draw = || {
+        scan_state ^= scan_state << 13;
+        scan_state ^= scan_state >> 7;
+        scan_state ^= scan_state << 17;
+        scan_state
+    };
+    let mut hits = [0; 6];
     for i in 0..1_000_000 {
         let mut digest = [0; 32];
         for b in digest.chunks_exact_mut(8) {
@@ -47,9 +54,10 @@ pub fn run() {
         ) as usize;
         marker((next() % 3) as u32, next(), false);
         hits[3] += 1;
+        hits[5] += scan::random(&mut draw) as usize;
         hits[4] += stage::compare((next() % 8) as u8, (next() % 8) as u8, false) as usize;
     }
-    for (kind, ok) in ["targets", "timestamp", "clock", "marker", "stage"]
+    for (kind, ok) in ["targets", "timestamp", "clock", "marker", "stage", "scan"]
         .into_iter()
         .zip(hits)
     {

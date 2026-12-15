@@ -74,5 +74,48 @@ controls for the Unix run. Both origin unit tests and all eight
 trust_recovery_edges cases passed individually. They each reached
 the K staging, marker and floor merge operations. This is separate
 from the 96-test Cargo run. Rust still carries out immutable exposure,
-rollback decisions, checkpoint installation, stale cleanup and the
+rollback decisions, checkpoint installation and the
 recovery that follows a failed stage.
+
+## Trust directory scan
+
+Call `xtc_origin_scan` with twelve zeroed job words, 64 bytes for
+a reason, action 0 and the active root version. Keep the mode and
+active version fixed. Mode 0 lists canonical root versions. For this
+mode supply 4,096 u64 values and 4,096 u32 sort indices. Mode 1
+checks for existing metadata without counting temporary stages.
+Mode 2 includes them. Mode 3 cleans stale records and requires 8,192
+u32 indices. Retain the names read from the directory in original
+order during cleanup. The index returned by K addresses that list.
+
+Resume with action 1 and the current ticket. Action 2 cancels.
+Status 1 succeeds, 0 ends iteration, 2 reports failure and 3 is
+reserved for a file that disappeared before unlink. Drop the live
+iterator on any terminal response. Operation 255 rejects a protocol
+violation. A terminal tag of 1 preserves the host error, 2 rejects
+more than 8,192 directory entries, 3 rejects more than 4,096 roots
+and 99 cancels. Only tag zero publishes the result.
+
+| Operation | Requested effect |
+|---|---|
+| 1 | Open the directory relative to the held descriptor |
+| 2 | Read the next raw name or an end or error indication |
+| 3 | Drop the iterator before mutating the directory |
+| 4 | Unlink the name indexed by job word 10 |
+| 5 | Sync the held directory |
+
+Job words 0 through 5 hold operation, ticket, terminal tag, mode,
+active version and entries consumed. Word 6 counts root versions
+or obsolete snapshots. Word 7 counts stale checkpoints. Words 8
+and 9 record the cleanup phase and cursor. Word 10 also returns the
+metadata presence bit in modes 1 and 2. Word 11 is the reason length.
+K classifies names, handles invalid UTF-8, orders roots with base_sort64
+and chooses both cleanup passes. A failed sync in the first pass
+prevents removal of superseded checkpoints. A crash discards these
+loans and a restart enumerates the files still present.
+
+The Rust comparison uses the original scan functions with a recorded
+iterator and injected errors. The sixteen native capacity checks
+include an iterator error coincident with the entry limit. The fixed
+K replay checks all selected indices, operations, versions and terminal
+tags. The original integrated tests exercise actual directory effects.

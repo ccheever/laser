@@ -61,17 +61,22 @@ def harvest():
     b=clock.index('});',clock.index('return Ok(OriginFloorState',a))+3
     c=clock.index('let max_seq = floor.timestamp_floor')
     (work/'reference_clock.rs').write_text('fn reference_clock(floor:Floor,head_sequence:u64,now:u64,missing:bool,sf:Signer)->Result<OriginFloorState>{\nif missing {\n'+clock[a:b]+'\n}\n'+clock[c:])
-    for name in ('main.rs','driver.rs','stage.rs','stage_driver.rs','generated.rs','Cargo.lock'):
+    caps=origin[origin.index('pub(super) const MAX_ORIGIN_ROOT_HISTORY:'):origin.index('pub(super) const ACTIVE_MARKER_PREFIX:')]
+    (work/'reference_scan.rs').write_text(caps.replace('pub(super) ','')+body(origin,'list_origin_root_versions')+
+        body(floor,'trust_dir_has_artifacts_inner')+body(floor,'cleanup_stale_stage_files'))
+    for name in ('main.rs','driver.rs','scan.rs','scan_driver.rs','stage.rs','stage_driver.rs','generated.rs','Cargo.lock'):
         shutil.copyfile(oracle/name,work/name)
     (work/'Cargo.toml').write_text((oracle/'Cargo.toml').read_text().replace('reference/',str(tree)+'/'))
     report['rustc']=run(2,['rustc','--version']).strip()
     run(2,['cargo','rustc','--offline','--locked','--release','--','-L',work,'-l','static=origin'])
     exe=target/'release/xtc-origin-oracle'
     results=[json.loads(row) for row in run(2,[exe,'generated']).splitlines()]
-    assert [r['kind'] for r in results]==['targets','timestamp','clock','marker','stage']
+    assert [r['kind'] for r in results]==['targets','timestamp','clock','marker','stage','scan']
     assert all(r['ok']+r['refused']>=1_000_000 for r in results)
     report['rungs']['2']['generated']=results
     print(sum(r['ok']+r['refused'] for r in results),'generated origin comparisons',flush=True)
+    assert run(2,[exe,'limits']).strip()=='16 scan limit comparisons'
+    report['rungs']['2']['scan_limits']=16
     return run(2,[exe]).encode()
 
 def trial(rows,only=None):

@@ -9,7 +9,9 @@ def install_origin(base,replace):
         f.write('\n#[cfg(unix)]\nmod xtc_origin;\n')
     file=src/'trust_publish_floor.rs'
     code=replace(file.read_text(),'merge_targets_floor','    crate::xtc_origin::targets(current,seq,sha)')
-    file.write_text(replace(code,'merge_timestamp_floor','    crate::xtc_origin::merge(current,true,seq,sha)'))
+    code=replace(code,'merge_timestamp_floor','    crate::xtc_origin::merge(current,true,seq,sha)')
+    code=replace(code,'trust_dir_has_artifacts_inner','    super::xtc_scan(trust_fd,1+u32::from(include_stages),0).map(|v|v.1)')
+    file.write_text(replace(code,'cleanup_stale_stage_files','    super::xtc_scan(trust_fd,3,active_root_version).map(drop)'))
     file=src/'trust_publish_origin.rs'
     code=file.read_text()
     for kind,name in enumerate(['active_marker_name','prev_targets_name','ts_targets_name']):
@@ -23,7 +25,8 @@ def install_origin(base,replace):
     start=code.index('let effective_now = now.max(floor.time_floor);',start)
     end=code.index('\n}',start)
     code=code[:start]+'crate::xtc_origin::clock(head_sequence,now,max_seq,floor.time_floor,true)'+code[end:]
-    file.write_text(code)
+    code=replace(code,'list_origin_root_versions','    xtc_scan(trust_fd,0,0).map(|v|v.0)')
+    file.write_text(code+'\n'+Path(__file__).with_name('scan_driver.rs').read_text())
     file=src/'trust_publish_install.rs'
     code=replace(file.read_text(),'stage_files','        xtc_stage(self,origin_fd)')
     file.write_text(code+'\n'+Path(__file__).with_name('stage_driver.rs').read_text())

@@ -6,6 +6,7 @@ mod trust_publish_origin {
 use trust_publish_origin::OriginFloorState;
 mod driver;
 mod generated;
+mod scan;
 mod stage;
 #[allow(dead_code, unused_imports)]
 mod xtc;
@@ -89,9 +90,13 @@ fn marker(kind: u32, version: u64, emit: bool) {
     }
 }
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("limits") {
+        return scan::limits();
+    }
     if std::env::args().nth(1).as_deref() == Some("generated") {
         return generated::run();
     }
+    scan::fixed();
     for version in [
         0,
         1,

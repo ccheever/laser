@@ -155,3 +155,11 @@ tests and all eight recovery tests reached K for staging, merging
 and marker names. Rotation is now ready to use the Unix overlay and
 observe these calls. Keep the remaining Rust exposure, rollback and
 destructor logic visible in any coverage claim.
+
+### Origin scan
+
+Rotation can now compare stale cleanup and the first durability
+barrier through xtc_origin_scan. Modes 0 through 2 also handle
+root history and metadata probes. The original interruption matrix
+recorded 5,322 scan calls. After an interrupted cleanup, discard all
+work state and inspect the visible directory on retry.

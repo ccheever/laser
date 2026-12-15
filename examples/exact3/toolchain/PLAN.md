@@ -22,12 +22,12 @@ sizes, stream positions, limits and times in u64. Never store a loan in a
 job or serialize an address. Only checked constructors can admit a row to
 an owner. Public field access alone conveys no authority.
 
-At compiler 9d7587d8 stage the shared file next to each consumer and use
+With compiler 91ed8193 stage the shared file next to each consumer and use
 `from "types.lsrk" import XtcSpan` for the names used. Native imports
 cover all 26 flat integer declarations. A two-consumer experiment
 (oracle/records.py) constructed and checked 145 fields in each module
-and passed all records to a sibling and back by value on 2f0700f0
-and 9d7587d8.
+and passed all records to a sibling and back by value on 2f0700f0,
+9d7587d8 and 91ed8193.
 Contract-free, read-only integer record calls can cross this K module
 boundary. Keep the public host ABI on scalars and slices. Join bodies
 using mutable record arguments, private helpers, sums, arena arguments,
@@ -221,3 +221,13 @@ Use the bit assignments in origin/README.md. The current adapter
 still performs exposure, recovery and cleanup. The rotation tests
 can drive the real staging and floor operations and retain their
 own crash and retry observations. Shared declarations are unchanged.
+
+### Trust directory and cleanup
+
+Use xtc_origin_scan mode 0 to enumerate canonical roots and modes 1
+and 2 to probe metadata. Mode 3 orders stale snapshot removal,
+directory sync, superseded checkpoint removal and the final sync.
+Retain the names in iteration order for K-selected index access.
+A crash discards all work state. A new scan observes the remaining
+files. The scanner imports base_integer, base_sort64 and base_validate
+from the unmodified base snapshots.
