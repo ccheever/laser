@@ -22,7 +22,7 @@ CASES = {
     'base/page/table': ('page_bits table marker generations', 'base/page/layout base/page/table'),
     'holds/refusal': ('advice', 'holds/refusal'),
     'store/allocator': ('alloc', 'store/allocator save/staged'),
-    'marks/words': ('marks visible', 'marks/words'),
+    'marks/words': ('marks visible', 'marks/words store/allocator save/staged'),
     'paged/cursor': ('cursor', 'paged/cursor paged/directory'),
     'paged/directory': ('cursor paged', 'paged/cursor paged/directory'),
     'query/dense': ('dense', 'query/dense query/mask'),
