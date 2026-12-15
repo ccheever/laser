@@ -812,3 +812,14 @@ Subtracting their medians cannot isolate the cost of algebra.
 A future profile should separate type projection, temporary buffers,
 index creation, mutex costs and K work inside the joined checker.
 Shipping Rust stays.
+
+## Lead, algebra and events together
+
+[observed] The three-group [checker run](oracle/bench-joined-events.txt)
+on 2f0700f0 took 68.79% longer than shipping Rust (95% paired interval
++66.08% to +86.55%). The Rust control moved −1.08% (−2.23% to +5.58%).
+The joined checker requested 262,509 bytes across 2,836 allocations.
+Rust requested 166,300 bytes across 1,732. Both use the same 16 actions
+and 32 slots. See [events](events/research.md) for the isolated handler
+and group results. The regression includes adapter work. It cannot
+identify the marginal cost of adding events. Keep Rust.

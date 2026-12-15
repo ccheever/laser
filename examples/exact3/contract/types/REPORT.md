@@ -128,6 +128,13 @@ memory. The unported passes still run in Rust. See oracle/bench-update3.txt,
 oracle/bench-joined.txt, algebra/oracle/bench-final.txt and the two
 research files for controls, raw samples and intervals. Keep Rust.
 
+The [three-group checker](oracle/bench-joined-events.txt) regressed
+68.79% (+66.08% to +86.55%) and requested 262,509 bytes in 2,836
+allocations. The events-only checker regressed 12.13%. Handler
+time increased 461.90%. See events/research.md for the paired
+samples and limits. Both joined targets approved 2,534 sites and
+retained 1,675 in this build.
+
 ## Blockers
 
 * The latest lane instructions assign unstaffed groups to this lead.
