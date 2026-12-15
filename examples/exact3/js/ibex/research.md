@@ -195,3 +195,78 @@ failed at android/session/src/jni/tests.rs:175 with
 unchanged Rust copy with `--lib jvm_reads_the_lent_header -- --ignored`
 produced exactly the same failure. This is independent of enabling
 the K bodies. Default Android counts exclude that ignored test.
+
+## Typed wire and read completions
+
+[observed] The typed wire cursor uses 203 u32 words (812 bytes) and
+projects a five-word row per request. The grammar consumes one
+contiguous argument frame with a depth bound of 64. A known tag in
+the wrong position reports a one-based argument index. Unknown tags,
+ill-formed UTF-8, nonfinite numbers, count overflow and trailing bytes
+are framing errors. The cursor requests a name at a time for an enum.
+The fixtures use the actual process plan and all eleven refusals from
+carrier_direct_bytes.rs, the valid frame, a high-bit flip at each byte
+and option chains at depths 63 and 64. K matched all 93 cases. The
+live adapter loans rows directly from the Rust Plan. The compact
+replay row tables exist only in the oracle.
+
+[observed] The response cursor uses four u64 words in addition to the
+8 KiB read scratch and the result. Every read requests a debit including
+EOF, transport error and interruption. Denial wins over the read result.
+The nine probes run the original reader against the policy and module
+graph from capsec_phase_b. They check returned bytes, observed reads,
+terminal error class and retained length. The extra private K test
+refuses storage. No allocator fault was injected into Rust. Per-read
+charges and intermediate requests in the replay are protocol assertions.
+Only the final result and reader observations come from Rust. The Rust
+bridge still owns the Vec, grant lock, backend and lease. As with the
+pump, crossings and initialized storage add cost. No timing for this
+reader or the typed cursor. A direct borrowed plan representation should
+be measured separately once its API supports the complete table graph.
+
+## Reassessment and handoff
+
+[observed] The library uses no retained raw pointer. Bounds checks
+left by Lean stay active. ABI slices have a u32 length. The adapters
+assume sizes representable in this ABI and trusted plan metadata. An
+out-of-range argument or unexpected trap can panic through an adapter
+unwrap. This test configuration does not provide production recovery.
+The control-flow and buffer protocols let K own real decisions, but the
+external bytecode verifier, guest execution, roots and heap remain the
+main prerequisites for an independent carrier. A full port cannot be
+claimed from the successful overlay. Preserve the shipping implementation.
+
+[inferred] One possible scoped language change is a mutable window
+loan for one call. A sub-RFC is outlined below. The larger callback
+and VM lifetime problem is separate. The language cannot supply a VM
+by itself. No compiler edits or external review in this lane.
+
+### Sub-RFC A. A bounded mutable window for one call
+
+The response replay wanted to lend a tail of its output after checking
+the read size. Currently `buf.as_mut_slice().tail(start).take(n)` yields
+a read-only slice, diagnostic LSR0105. A future operation could borrow
+a checked mutable window for a single call, reject overflow and overlap,
+and release the parent on every return. The parent must be unusable
+during that call. A failed bound check must leave the destination
+unchanged. Compare all completion and refusal traces with the current
+one-buffer-per-read harness under sanitizers, Pilot and Wasm. Require
+no extra copies, allocations or saved pointer. This is a proposal for
+evaluation only.
+
+[observed] An audit compared all 87 vendored files with their snapshots.
+Two unchanged vendored Intl files produce `git diff --check` warnings
+for a new blank line at EOF (blob.lsrk:346 and load.lsrk:26). The
+brief requires unchanged copies. The 31 Rust line counts follow the
+brief's convention of counting the final empty line. All 18 original
+Rust test files in the overlay match the pin byte for byte.
+
+## Supplemental dependent comparison
+
+[observed] The clean Rust copy at the pin also failed
+`cargo test --offline --locked -p exact-engine-js-carrier --features exact-js-ibex/intl --test account_ibex a_pump_never_waits`.
+One passed and one failed. At account_ibex.rs:1250 the error was
+`the pump waited 887.75µs for the retired runtime's call to end; the retired runtime woke the host 1 times`.
+The blocked-wake case passed under these features. A failure on stock
+Rust does not establish that every time-dependent failure has the same
+cause. Preserve the separate results.
