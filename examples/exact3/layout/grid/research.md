@@ -139,3 +139,18 @@ allocation by operation, and compare to a matched optimized Rust index.
 No new language change is proposed. The known compiler issues already
 have shared reproductions. The lane brief excludes outside agents and
 reviewers. Astra, Fable and Neon seats remain open.
+
+## Native record imports at dc92ac9b
+
+All 30 grid exchange records qualify. The consumer in oracle/groups.py
+constructs each once with distinct field values and checks all 198 reads.
+The three modes passed, including signed fields. names/edge.lsrk and its
+caller each import GdLine directly. Neither needs a copy or a join for this
+scalar call. The schema hash guards the original layouts. Layout API records
+include private nested values and booleans. Returning a shared value or
+taking one across a call fails LSR0203. The owner and --target still require
+one file. The lead recorded the four small failures and the nested example
+in the lane's BLOCKERS.md. The combined check builds a native archive from
+the production join, rejects duplicate declarations and runs group scripts
+in GROUPS.tsv order. A successful join alone cannot catch a missing call
+compiled as zero. Keep the executable tests for nonzero branches.

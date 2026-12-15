@@ -87,19 +87,6 @@ def mutations(suite):
         rejected.append(row)
     return rejected
 
-def verify_join():
-    files = [Path("vendor/layout/api/shared.lsrk"), Path("vendor/layout/unit/lib.lsrk")]
-    files += [Path("vendor/layout/api/core", name+".lsrk") for name in ("types","ratio","host","budget")]
-    text = "\n".join(f.read_text() for f in files)+"\n"+source()
-    names = re.findall(r"(?m)^(?:pub )?(?:fn|record|sum|const|owner) +(\w+)", text)
-    assert len(names) == len(set(names)), "duplicate declaration in grid join"
-    src=work/"joined.lsrk"
-    src.write_text(text)
-    proof=json.loads(run(laser,"verify",src,"--lean","--json"))
-    assert proof["ok"] and proof["lean_certify_ok"]
-    a=proof["lean_approved_sites"]
-    print("Layout API and grid",a,"approved,",proof["lean_total_sites"]-a,"residual",flush=True)
-
 def build():
     abi=work/"abi"
     src=work/"names.lsrk"
@@ -180,8 +167,12 @@ def main():
     if sys.argv[1:] not in ([],["bench"],["build"],["stress"]):
         raise SystemExit("Usage: ./check.sh [build|bench|stress]")
     abi=build()
+    if sys.argv[1:] in ([],["build"]):
+        import groups
+        landed=groups.inventory(rust if not sys.argv[1:] else None)
+        evidence["schema"]=groups.imports(run,laser,work)
+        evidence["joined"]=groups.joined(run,laser,work,landed,source())
     if sys.argv[1:]==["build"]:
-        verify_join()
         print(abi)
         return
     flags=harness(sys.argv[1:]==["bench"])
@@ -192,12 +183,14 @@ def main():
     if sys.argv[1:]==["stress"]:
         print(native_checks(abi,flags))
         return
+    evidence["groups"]=groups.checks(landed)
     rows,suite=harvest(flags)
     evidence["targets"]=targets(rows)
     evidence["native"]=native_checks(abi,flags)
     evidence["rung2"]=differentials(rows,suite)
     evidence["rung2"]["rejected"]=mutations(suite)
     evidence["rung3"]=integration(abi)
+    assert not any(evidence["groups"].values()),evidence["groups"]
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 
 if __name__=="__main__":

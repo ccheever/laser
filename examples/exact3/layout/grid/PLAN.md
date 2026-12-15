@@ -22,7 +22,10 @@ and is the lead's active group.
 `2418181e227169eeb6c65b91754d896c1c0091a614f39d72a6ab599c8c29a25c`.
 It has no functions. Use direct sibling imports of its public records for
 native modules, e.g. `from "shared.lsrk" import GdLine, GdPair`.
-Stage files as siblings in scratch. No transitive re-export or second declaration.
+Stage files as siblings in scratch. This is the preferred path for a
+native consumer with a scalar boundary. The combined check constructs all
+30 records from the imported file and reads all 198 fields on all three
+arms. See names/edge.lsrk for a production example. No transitive re-export or second declaration.
 Imported records contain only fixed integers. Cross-file calls accept scalars and
 slices. For record calls, edited state, sums, nested types, owner builds and
 single-file Wasm, join once in this order, omitting imports resolved by the join.
@@ -34,6 +37,7 @@ single-file Wasm, join once in this order, omitting imports resolved by the join
    Do not duplicate them in group sources.
 2. Required base snapshot files once, then grid `shared.lsrk`.
 3. Production groups in table order, then the adapter entry points or tests.
+   List production files in each group’s SOURCES in dependency order.
    Keep standalone owner declarations out of ordinary test joins. Their methods
    should call the same K functions the replay exercises.
 
