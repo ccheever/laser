@@ -27,7 +27,7 @@ refusal	p[3]==2: return ct_ag_result	p[3]==3: return ct_ag_result
 search	b"searchParam") and p[3]!=1	b"searchParam") and p[3]==1
 reuse	if reuse: return ct_ag_msg	if not reuse: return ct_ag_msg
 position	if location!=0: return ct_ag_msg	if location==0: return ct_ag_msg
-url	if kind!=2: return ct_ag_msg	if kind==2: return ct_ag_msg
+url	if kind!=2: return ct_ag_msg(code: 2+location	if kind==2: return ct_ag_msg(code: 2+location
 queries	b: b"searchParam"):	b: b"SearchParam"):
 order_query	end=10	end=9
 missing_table	if p[0]==0: return ct_ag_msg(code: 1,fmt: b"declare `routes` to use `path()`"	if p[0]==7: return ct_ag_msg(code: 1,fmt: b"declare `routes` to use `path()`"
@@ -44,3 +44,29 @@ template_number	single: false,json: false,edit dst: buf.as_mut_slice()	single: t
 plain	if v<32 or v==127	if v<32 or v==126
 length_call	if tag==6 and length:	if tag==5 and length:
 literal_lookup	if p[1]==1: return 0\n\t\treturn ct_ag_msg(code: 1,fmt: b"no route matches	if p[1]==2: return 0\n\t\treturn ct_ag_msg(code: 1,fmt: b"no route matches
+app	p[1]==0: return ct_ag_msg(code: 1,fmt: b"`routes` belongs	p[1]!=0: return ct_ag_msg(code: 1,fmt: b"`routes` belongs
+provisional	p[f+7]==0 and ct_ag_eq	p[f+7]!=0 and ct_ag_eq
+shell	if tag!=1: return ct_ag_msg(code: 3	if tag==1: return ct_ag_msg(code: 3
+pure	if pure: return 0	if not pure: return 0
+enum	var unit=p[e+3]!=0	var unit=p[e+3]==0
+modal	if p[r+6]!=0 or p[r+8]!=0: return ct_ag_msg(code: 7	if p[r+6]!=0 or p[r+8]==0: return ct_ag_msg(code: 7
+leaf	if h[at+11]==0:	if h[at+11]!=0:
+depth	count>=2: return ct_ag_msg(code: 9	count>=3: return ct_ag_msg(code: 9
+integer	if exp<1023 or exp>1054	if exp<=1023 or exp>1054
+fraction	if (value<<shift)!=significand	if (value<<shift)==significand
+pane	if lo>=hi:	if lo>hi:
+bounds	if width<lo or width>hi:	if width<=lo or width>hi:
+nested	if min<parent:	if min<=parent:
+sum	as_u64(lo)>=as_u64(min)	as_u64(lo)>as_u64(min)
+detents	value.bits<=0x4059000000000000	value.bits<0x4059000000000000
+valid_window	b"current") or ct_ag_eq(a: value	b"ancient") or ct_ag_eq(a: value
+hex	ct_routes_raw(byte)	ct_routes_raw(32)
+redirect	if status!=301 and status!=302	if status==301 and status!=302
+capture	if not ct_routes_capture(path:,key:)	if ct_routes_capture(path:,key:)
+overlap	if ct_routes_intersects(a: path,b: pool.tail(p[j])	if not ct_routes_intersects(a: path,b: pool.tail(p[j])
+guard_target	if next==0: return ct_ag_msg(code: 16	if next!=0: return ct_ag_msg(code: 16
+guard_params	if required: return ct_ag_msg(code: 17	if not required: return ct_ag_msg(code: 17
+render	if h[at+6]!=0:	if h[at+6]==0:
+cycle	if h[next+7]==1:	if h[next+7]==2:
+reserved	b"SharedFiles"):\n\t\t\th[0]=p[s+2]	b"Files"):\n\t\t\th[0]=p[s+2]
+records	b"Router tab s tabs *Tab next n"	b"Router tab s tabs *Tab next s"

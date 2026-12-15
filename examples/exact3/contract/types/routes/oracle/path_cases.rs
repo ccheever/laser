@@ -154,4 +154,23 @@ fn path_cases() {
             }
         }
     }
+
+    f.route_param_kinds.clear();
+    f.route_query_kinds
+        .insert(("post".into(), "id".into()), K::Bool);
+    run(
+        vec![
+            name.clone(),
+            text("p", 3),
+            named("a", Expr::Bool(true, v), 4),
+            named("z", text("end", 5), 5),
+        ],
+        &f,
+    );
+    f.route_param_kinds
+        .insert(("post".into(), "id".into()), K::Text);
+    run(
+        vec![name, text("p", 3), named("id", Expr::Bool(true, v), 4)],
+        &f,
+    );
 }
