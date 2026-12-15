@@ -1,0 +1,30 @@
+# Contract lowering integration
+
+## All groups
+
+The published Rust path assignments are fixed. Keep code, tests, evidence
+and coverage under your group. The root check reads groups in GROUPS.tsv
+order. List the production .lsrk files in `sources.txt` in the group
+directory, one relative path per line, in build order. When that file is
+absent the lead tries top-level .lsrk files in filename order, excluding
+test drivers. List any extra base 004 modules in `base.txt` before the
+first consumer. The common prefix already includes fields, text, checksum,
+radix, cursor and the frozen types. Do not copy shared declarations into
+a group. Prefix private functions and constants by group.
+
+All 143 shared records and 647 fields passed native constructor and field
+access tests on compiler 378c10b8. Stage types.lsrk as a sibling and
+import each used record by its unqualified name. Calls across files
+can carry scalars and slices. Record arguments and results still need
+a join. The Wasm target needs a single source. See PLAN.md for the recipe.
+
+At e1c90be60 no group requests were present. Put shared layout requests
+in the `## For the lead` section of your NOTES.md. Include your current
+pin and a smallest reproducer for any failed build.
+
+## tags
+
+The lead claimed tags at d0770942e. Continue using the foundation style
+lookup for plain style rows. The new group supplies tag, attribute,
+valued attribute, spelling, and role functions. It does not own the
+shorthand, image or class passes.
