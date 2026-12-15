@@ -6,7 +6,7 @@ import subprocess
 
 registry = set("""gc_registration_new gc_registration_append gc_registration_settings
 gc_schema_new gc_schema_owner gc_schema_has_cue gc_schema_name gc_schema_kinds
-gc_schema_check_layouts gc_schema_message""".split())
+gc_schema_check_layouts gc_schema_message gc_registration_supplied_ids""".split())
 engine = set("""gc_engine_write gc_engine_denial gc_engine_marks_changed
 gc_engine_activity_step gc_engine_marks_changed_pages gc_engine_derived_capability_invalidate""".split())
 rows = {"gc_registration_saved_slot", "gc_registration_plan_rows"}
@@ -18,6 +18,7 @@ faults = {
     "gc_registration_new": ("default", "out_ret.hz = 53;"),
     "gc_registration_settings": ("settings", "out_ret.hz = 41;"),
     "gc_registration_append": ("lists", "out_ret.list = u32::MAX;"),
+    "gc_registration_supplied_ids": ("supplied", "out_ret = u32::MAX;"),
     "gc_registration_saved_slot": ("saved", "out_ret = u32::MAX;"),
     "gc_registration_plan_rows": ("rows", "out_ret.code = 2; out_ret.at = 37; out_ret.why = 10;"),
     "gc_schema_message": ("message", "out_ret = 0;"),
