@@ -92,7 +92,7 @@ fn run(op: u32, old: &str, new: &str, msg: &str, ret: &str, files: &str) -> Resu
     }
 }
 fn tables() {
-    let full = std::fs::read_to_string(format!("{}/rust/pieces.toml", env!("LANE_ROOT"))).unwrap();
+    let full = std::fs::read_to_string(format!("{}/pieces.toml", env!("RUST_TREE"))).unwrap();
     let check = |s: &str| {
         let expected = reference::ceilings(s).map(|map| {
             map.into_iter()
@@ -235,8 +235,8 @@ fn revisions() {
 }
 fn bench() {
     let src = include_str!(concat!(
-        env!("LANE_ROOT"),
-        "/rust/piece-table/src/source.rs"
+        env!("RUST_TREE"),
+        "/piece-table/src/source.rs"
     ));
     let work = |k_first: bool| {
         let start = std::time::Instant::now();
