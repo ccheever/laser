@@ -325,9 +325,11 @@ dispatch, fallbacks, contrast, query projections and IR. Its 20 bindings
 also have individual early-return checks. The [edit writer](edit/NOTES.md)
 implements operation batches, lookup, undo and parameter changes. The [transaction group](transactions/NOTES.md)
 adds version comparison, inverse planning, native parameter closure,
-multi-file planning, diff and file publication requests. The import
-and export operations still execute in Rust. The
-host supplies filesystem calls and callback results. Suite credit stays tied to
+multi-file planning, diff and file publication requests.
+The [exchange group](exchange/NOTES.md) adds CSS and JSON readers,
+theme selection, alias resolution, reconciliation, role reachability,
+joint kind checks and landing decisions. Format-specific importers
+and export still execute in Rust. The host supplies filesystem calls and callback results. Suite credit stays tied to
 the bypass list in each evidence file.
 
 The core runner executes the public Rust oracle and imports the original
@@ -356,6 +358,18 @@ See [research](research.md) for the comparison and limitations.
 The transaction projection also reuses the checker design and typed
 value projections and the color group's color encoding. The numbers
 above count new source under transactions only.
+
+| Exchange scaffolding | Handwritten lines |
+|---|---:|
+| Rust boundary and callback adapter | 652 |
+| Input packets, Rust examples and stress tests | 855 |
+| K replay | 1219 |
+| Python setup, call comparison and binding checks | 226 |
+| Shell launcher | 14 |
+
+Exchange also reuses the checker design projection, transaction
+wire helpers and operation reader. These counts cover new source in
+exchange only.
 
 Counts exclude generated bindings, vector data, the Cargo lockfile and
 vendored dependencies. Scaffolding contributes zero ported rows.
