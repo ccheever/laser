@@ -124,6 +124,7 @@ def replay(name, code, vectors):
             target=''.join('\n@export_abi'+body for body in vectors.split('@export_abi')[1:]
                            if re.match(r'\s*pub fn test_intl_('+group+r')(_|\()',body))
             assert target,group
+            target=Path('oracle/boundaries.lsrk').read_text().split('@export_abi')[0]+target
         focused=reachable(code,target)
         assert focused.count(old)==1,line
         path.write_text(focused.replace(old,new,1)+target)
