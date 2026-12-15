@@ -73,3 +73,19 @@ Both `./check.sh rung2` and `./check.sh` stop immediately on a missing
 trace, an accepted bypass or a differential mismatch. The former has
 its own exit status and scratch evidence. The latter continues through
 the package suites and records their failures in [evidence.json](evidence.json).
+
+## Wider mutation checks
+
+The [per-file sweep](mutations.json) ran on all 16 K implementation
+files. The first pass accepted the removal of the out-of-range start
+guard and the short diagnostic name buffer check. New vectors exercise
+the last valid position, a position beyond the end, and a one-byte
+name with zero and one bytes of storage. The repeated sweeps reject
+both removals. Of 592 seeds the test command refused 579, including
+inner runtime timeouts. All 13 survivors have a line in
+[mutation-survivors.tsv](mutation-survivors.tsv). The summary rejects
+missing and stale explanations. No automatic mutation site was available
+in writer.lsrk. We separately replaced each of the three writer operands.
+All 31 independent Wasm mutations and five native and Pilot mutations
+failed at named tests. The original 28 mutations together failed 161
+tests. The native harness also rejected all 33 default-return ABI stubs.

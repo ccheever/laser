@@ -194,11 +194,13 @@ completed dependent gate. The designated dependent is exact-sdui-server.
 
 The grouped per-file [kmutate reports](mutations.json) use a fresh copy
 for each change. The latest run of each of the 16 implementation files
-accounts for 592 seeds. The runner refused 581. Eleven survive with the
+accounts for 592 seeds. The runner refused 579. Thirteen survive with the
 same result on the checked domain, explained in the
 [survivor ledger](mutation-survivors.tsv). These include the duplicate
 sticky failure check and comparisons that differ only for an impossible
 empty successful result. The writer bridge itself offered zero sites.
+Three additional hand mutations replace its forwarded bytes, quoted
+text and decimal value. Each fails a diagnostic or compiler test.
 
 Counts use kmutate's classification. A runner timeout on a nonterminating
 mutant is a nonzero command exit, counted as refused by kmutate, even
@@ -214,7 +216,7 @@ test generates a second copy of the active reader with a one-byte
 arena. This changes only the test build. The production reader uses a
 growing arena. The script rechecks the
 unmodified Wasm replay before each sweep. The [seed list](seeds.json) records
-28 independent Wasm failures and five audit regressions applied separately
+31 independent Wasm failures and five audit regressions applied separately
 on both native builds and Pilot. The first 28 mutations together failed
 161 tests on the three-arm replay. A Wasm timeout on M9 motivated running
 these five seeds via Laser, which reports the precise trap and test.

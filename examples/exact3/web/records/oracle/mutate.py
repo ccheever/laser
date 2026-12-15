@@ -30,8 +30,8 @@ groups={
     'writer':'diagnostic usage compiler bounds',
 }
 if which=="single":
-    from faults import faults,audit_faults
-    before,after,group=(faults+audit_faults)[int(sys.argv[2])]
+    from faults import wasm_faults,audit_faults
+    before,after,group=(wasm_faults+audit_faults)[int(sys.argv[2])]
     groups[which]=group
     assert before in src
     src=src.replace(before,after,1)
@@ -48,7 +48,7 @@ if which in groups:
 with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as d:
     unit = Path(d)/'mutant.lsrk'
     unit.write_text(src)
-    if which=="single" and int(sys.argv[2])>=len(faults):
+    if which=="single" and int(sys.argv[2])>=len(wasm_faults):
         p=subprocess.run([os.environ['LASER'],'test',unit,'--json'],capture_output=True,text=True,timeout=120)
         result=json.loads(p.stdout)
         if p.returncode and result['failed']:
