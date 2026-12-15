@@ -1,0 +1,23 @@
+// Specialization on Transform. Successful requests own a live read
+// or write guard. Only absence writes a diagnostic. Other conflicts
+// keep their original guard status and leave the text loan untouched.
+record GcRequired:
+	loan: GcGuard
+	written: u32
+
+fn gc_required(store: Slice[u32], entity: GcEntity, loan: GcGuard, edit text: Slice[u8]) -> GcRequired:
+	facets no_gc, fuel
+	if loan.status!=1: return GcRequired(loan:, written: 0)
+	let n=gc_world_missing(index: entity.index, generation: entity.generation, alive: gc_world_alive(store:, entity:), name: b"exact_game_core::pose::Transform", edit text:)
+	if n==0: return GcRequired(loan: gc_guard_refused(3), written: 0)
+	return GcRequired(loan:, written: n)
+
+fn gc_world_require(store: Slice[u32], edit stack, edit terms: Slice[u32], edit tickets: Slice[u64], entity: GcEntity, edit text: Slice[u8]) -> GcRequired:
+	facets no_gc, fuel
+	let loan=gc_world_ref(store:, edit stack:, edit terms:, edit tickets:, entity:)
+	return gc_required(store:, entity:, loan:, edit text:)
+
+fn gc_world_require_mut(store: Slice[u32], edit stack, edit terms: Slice[u32], edit tickets: Slice[u64], entity: GcEntity, edit text: Slice[u8]) -> GcRequired:
+	facets no_gc, fuel
+	let loan=gc_world_get_mut(store:, edit stack:, edit terms:, edit tickets:, entity:)
+	return gc_required(store:, entity:, loan:, edit text:)

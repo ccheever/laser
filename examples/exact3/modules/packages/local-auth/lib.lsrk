@@ -35,6 +35,8 @@ pub fn la_reduce(call: bool, name: Slice[u8]) -> u32:
 pub fn la_protects(bio: Slice[u8]) -> bool:
 	return bio.len==13 and bio.eq_at(0,b"strong-class3")
 
+// Zero is the unique overflow result. A checked Rust caller converts
+// it to an overflow panic. The optimized Rust profile keeps the wrap.
 @export_abi
 pub fn la_increment(n: u64) -> u64:
-	return n+1
+	return n+%1

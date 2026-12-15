@@ -1,0 +1,26 @@
+negativezero@publish	pc_norm_zero(x:)	x
+finite@publish	)==0x7f800000	)==0x7f000000
+discard@publish	dst[at]=f32_to_bits	dst[at]=1^f32_to_bits
+positive@publish	src[i])>0.0	src[i])>=0.0
+joint@publish	if not joint:	if joint:
+width@publish	3*count	2*count
+points@publish	dst[13]=count	dst[13]=0
+manifold@publish	dst[14]=1	dst[14]=0
+load@publish	dst[15]=support	dst[15]=0
+support@publish	support>0	support>1
+hot@publish	prior[i]!=current[i]	prior[i]==current[i]
+absent@publish	prior.len!=current.len: return true	prior.len!=current.len: return false
+transition@publish	was!=present	was==present
+renew@publish	was and discontinuous	was or discontinuous
+subtract@publish	removed>base	removed>=base
+add@publish	added>(	added>=(
+limit@publish	required: size	required: 0
+clamp@publish	hits>top	hits>=top
+total@publish	clamps+hits	clamps+0
+saturate@publish	dst[1]=top	dst[1]=0
+degraded@publish	degraded+failures	degraded+0
+lexical@remove:0	0..<6:	0..<5:
+sorted@remove	width: 6, key: 6	width: 6, key: 4
+dedup@remove	y: x-6)==1	y: x-6)==2
+lower@remove	y: x)==0	y: x)==1
+common@remove	y: x)==1:	y: x)==2:

@@ -350,6 +350,8 @@ fn fetch_document(s: Slice[u8], edit w: Slice[u32], edit b: Slice[u8], edit r: F
 			if mode==0 or mode==7: r.top=p
 			p=w[p]
 		else:
+			// A reply checked for GraphQL errors projects only from an object root.
+			if p==0 and w[14]==1 and kind!=FETCH_REC: a=fetch_next(mode: 0, ty: 0, held: 0, path: 0, row: 0)
 			if not fetch_prepare(edit w:, edit r:, edit a:, kind:): return false
 			if kind==FETCH_LIST or kind==FETCH_REC:
 				if depth>=127: return false

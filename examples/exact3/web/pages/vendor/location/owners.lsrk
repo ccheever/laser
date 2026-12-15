@@ -1,0 +1,82 @@
+// Each activation is a fresh allocation. Its handle is a generation token.
+// A ticket has a unique request handle. It remains spent across transitions.
+fn loc_address_eq(a: Slice[u32], x: u32, y: u32) -> bool:
+  facets no_gc, fuel
+  var p=x
+  var q=y
+  while p!=0 and q!=0:
+    if not loc_eq(a: a, s: loc_edge(a: a, v: p), t: loc_edge(a: a, v: q)): return false
+    p=loc_owner(a: a, v: p)
+    q=loc_owner(a: a, v: q)
+  return p==q
+
+fn loc_activation(a: Slice[u32], live: u32, v: u32, d: u32) -> u32:
+  facets no_gc, fuel
+  var e=loc_head(a: a, xs: live)
+  while e!=0:
+    let k=loc_key(a: a, e: e)
+    if loc_address_eq(a: a, x: loc_get(a: a, p: k, i: 0), y: v) and loc_same_dest(a: a, x: loc_get(a: a, p: k, i: 1), y: d): return k
+    e=loc_next(a: a, e: e)
+  return 0
+
+fn loc_transition(edit a: Slice[u32], live: u32, nodes: u32) -> u32:
+  facets no_gc, fuel
+  let next_live=loc_list(edit a: a)
+  let bound24=loc_len(a: a, s: nodes)
+  for i in 0..<bound24:
+    let v=loc_byte(a: a, s: nodes, i: i)
+    var e=loc_head(a: a, xs: loc_chain_of(a: a, v: v))
+    while e!=0 and not loc_failed(a):
+      let d=loc_key(a: a, e: e)
+      if loc_activation(a: a, live: next_live, v: v, d: d)==0:
+        var k=loc_activation(a: a, live: live, v: v, d: d)
+        if k==0:
+          k=loc_alloc(edit a: a, n: 2)
+          let _=loc_set(edit a: a, p: k, i: 0, v: v)
+          let _=loc_set(edit a: a, p: k, i: 1, v: d)
+        let _=loc_push(edit a: a, xs: next_live, k: k, v: 0)
+      e=loc_next(a: a, e: e)
+  return next_live
+
+fn loc_issue(edit a: Slice[u32], k: u32) -> u32:
+  facets no_gc, fuel
+  let ticket=loc_alloc(edit a: a, n: 2)
+  let _=loc_set(edit a: a, p: ticket, i: 0, v: k)
+  return ticket
+
+fn loc_deliver(edit a: Slice[u32], live: u32, ticket: u32) -> bool:
+  facets no_gc, fuel
+  if loc_get(a: a, p: ticket, i: 1)!=0: return false
+  let k=loc_get(a: a, p: ticket, i: 0)
+  if k==0 or loc_activation(a: a, live: live, v: loc_get(a: a, p: k, i: 0), d: loc_get(a: a, p: k, i: 1))!=k: return false
+  let _=loc_set(edit a: a, p: ticket, i: 1, v: 1)
+  return true
+
+fn loc_measure(edit a: Slice[u32], nodes: u32, retained: u32) -> u32:
+  facets no_gc, fuel
+  if nodes==0: return 0
+  let live=loc_transition(edit a: a, live: 0, nodes: nodes)
+  let tickets=loc_list(edit a: a)
+  var e=loc_head(a: a, xs: live)
+  while e!=0:
+    let _=loc_push(edit a: a, xs: tickets, k: loc_issue(edit a: a, k: loc_key(a: a, e: e)), v: 0)
+    e=loc_next(a: a, e: e)
+  let away=loc_transition(edit a: a, live: live, nodes: retained)
+  e=loc_head(a: a, xs: tickets)
+  while e!=0:
+    let t=loc_key(a: a, e: e)
+    let k=loc_get(a: a, p: t, i: 0)
+    let present=loc_activation(a: a, live: away, v: loc_get(a: a, p: k, i: 0), d: loc_get(a: a, p: k, i: 1))!=0
+    if loc_deliver(edit a: a, live: away, ticket: t)!=present: return 0
+    e=loc_next(a: a, e: e)
+  let back=loc_transition(edit a: a, live: away, nodes: nodes)
+  e=loc_head(a: a, xs: tickets)
+  while e!=0:
+    if loc_deliver(edit a: a, live: back, ticket: loc_key(a: a, e: e)): return 0
+    e=loc_next(a: a, e: e)
+  e=loc_head(a: a, xs: back)
+  while e!=0:
+    let t=loc_issue(edit a: a, k: loc_key(a: a, e: e))
+    if not loc_deliver(edit a: a, live: back, ticket: t) or loc_deliver(edit a: a, live: back, ticket: t): return 0
+    e=loc_next(a: a, e: e)
+  return loc_decimal(edit a: a, n: as_u64(loc_count(a: a, xs: back)), signed: false)

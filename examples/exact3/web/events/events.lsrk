@@ -278,3 +278,12 @@ pub fn web_events_edge(kinds: Slice[u8]) -> u32:
 		if row.dom!=0 and row.attachment==6: needed=needed|1
 		if kind==18: needed=needed|2
 	return needed
+
+// A release site requests its gesture only after the local handler hit.
+// Answers are 0 pending, 1 absent, 2 declared.
+@export_abi
+pub fn web_events_pan_site(local: Slice[u8], answer: u32) -> u32:
+	facets fuel
+	if not web_events_pan(kinds: b"\x27", unmarked: local): return 0
+	if answer==0: return 2
+	return as_u32(answer==1)

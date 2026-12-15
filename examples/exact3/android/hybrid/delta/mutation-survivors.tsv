@@ -1,0 +1,2 @@
+file	line	was	became	reason
+delta/motion.lsrk	21	<	<=	An equal key returns the row at line 20. Both branches at line 21 therefore see only unequal keys.

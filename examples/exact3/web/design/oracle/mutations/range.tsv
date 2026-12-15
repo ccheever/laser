@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+range.lsrk	29	1	(bits[0]&0x7ff0000000000000)==0x7ff0000000000000	true	refused	106	if (bits[0]&0x7ff0000000000000)==0x7ff0000000000000: return invalid
+range.lsrk	54	1	base_validate(src)!=as_u64(src.len) or base_validate(old)!=as_u64(old.len)	false	refused	15	if base_validate(src)!=as_u64(src.len) or base_validate(old)!=as_u64(old.len): return -2
+range.lsrk	55	1	or	and	refused	11	if base_validate(value)!=as_u64(value.len) or base_validate(bounds)!=as_u64(bounds.len): return -2
+range.lsrk	57	1	!=	==	refused	12	if base_validate(low)!=as_u64(low.len) or base_validate(high)!=as_u64(high.len): return -2
+range.lsrk	57	1	or	and	refused	10	if base_validate(low)!=as_u64(low.len) or base_validate(high)!=as_u64(high.len): return -2
+range.lsrk	58	1	==	!=	refused	14	if kind==0: return -10
+range.lsrk	77	1	!=	==	refused	15	if web_design_number(s: low, kind:)!=lo or web_design_number(s: high, kind:)!=hi or changed: return -14
+range.lsrk	90	1	supplied and not declared	true	refused	23	if supplied and not declared: n+=6+as_u64(s.count)
+range.lsrk	91	1	n>as_u64(dst.len)	false	refused	17	if n>as_u64(dst.len): return -1
+range.lsrk	97	1	and	or	refused	137	if supplied and not declared:

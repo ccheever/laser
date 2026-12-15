@@ -745,3 +745,90 @@ The long mutation run can span a dependency refresh. Before integration,
 the driver compares both path dependency joins and the filesystem host
 with the staged builds. A difference triggers a complete paths check.
 This avoids linking an old K interface to a newly published host.
+
+## Grants on 91ed8193
+
+The complete eleven-module run matched all 1,481 cases under optimized
+native, sanitizer and Pilot builds. Six injected adapter early returns
+produced six named differences. The sample rejected 430 of 440 changes,
+including all 40 scheduling changes. Ten equivalent changes have entries
+in the ledger. None timed out. The schedule verifier certified 21 of
+29 sites. The remaining eight checks run at runtime. The latest run
+retains 1,138 filesystem comparisons and 2,246 warnings. Application
+inputs and directory entries each have a separate million-case sweep.
+
+## Rendering on 91ed8193
+
+The clean rerun after the scratch failure passed all 182 three-arm
+tests and all 178 Wasm vectors. Lean certified 152 of 329 sites in
+the local K files and 374 of 733 sites in the Wasm join. Seed a32b11e8
+produced a million comparisons with 683,479 malformed inputs. The
+additional sweeps covered 65,025 document pairs, 19,600 path pairs
+and every Unicode scalar. All five adapter bypasses and 62 targeted
+changes produced mismatches. The separate automatic sample rejected
+114 of 120 changes, with six documented equivalents and no timeout.
+The targeted and automatic changes can overlap.
+
+## Combined integration on 335a4d45
+
+The first four-group overlay replaced the render, paths, agent and
+grants bodies simultaneously. Both the unmodified and adapted CLI
+passed 2,275 cases, failed 116 and ignored four. The failing name
+sets were identical. Both passed 19 of 19 exact-agent-mcp cases.
+The two Cargo invocations exited 101. Neither run justifies rung 3.
+
+All 69 named checks passed, including two SDK, 13 asset path, three
+agent manifest, seven account, five MIDI, six grant reader, five
+renderer and 28 formatter and unsaved cases. This demonstrates that
+those tests ran. Tests exercising unported parts of the command or
+compiler beyond a K call still require input replay for those parts.
+
+Of the failures, 108 were in it, four in vnext, two in ported and one
+each in pages and llp1248_wave1. The design-write check recorded
+10.834915 ms on stock and 12.539794 ms with K. Other failures included
+ReplyRefused, unrepresented tables and missing format-7 constructs.
+One run agreeing on the set of failing test names says nothing about
+the equality of all failure details. No failing assertion was changed.
+
+## Mutation records across compiler updates
+
+The full 335a4d45 run used fresh mutation samples. The later guidance
+for update 6 permits a completed sample to follow an unchanged K
+implementation across compiler changes. The driver now stores the
+input and output digests and the sample's actual compiler pin beside
+the scratch table. A clean scratch directory still runs kmutate.
+The K import graph is walked from both the mutated module and its
+generated replay, including private helpers and upstream modules.
+Changing a module, generated replay, imported text module, Rust vector
+transcript or command invalidated reuse in five separate probes.
+An incomplete or timed-out table cannot seed a cache entry.
+
+The 335a4d45 renderer benchmark took 4.387 ms for Rust and 21.613 ms
+for K, median of nine paired batches. The allocation counts remained
+28,000 and 2,000 with 9,998,000 and 426,000 requested bytes respectively.
+The host also lends K a 1,024-byte stack array.
+
+## Lead group audits on 335a4d45
+
+| Group | Three-arm cases | Bypasses detected | Mutations refused | Equivalent | Timeouts |
+|---|---:|---:|---:|---:|---:|
+| Render | 182 | 5 | 114 | 6 | 0 |
+| Paths | 1,801 | 39 | 388 | 12 | 0 |
+| Agent | 317 | 17 | 454 | 21 | 0 |
+| Grants | 1,481 | 6 | 430 | 10 | 0 |
+| Total | 3,781 | 67 | 1,386 | 49 | 0 |
+
+All 36 samples used the actual compiler pin of this run. The effects
+module has only 35 possible mutations. The other 35 modules each
+sampled 40. Re-reading the tables through the scratch cache gave
+the same outcomes and equivalence ledgers. The separate 62 targeted
+renderer mutations and 178 Wasm vectors are excluded from this table.
+
+The manifest suite ran all three original cases with their face inputs
+and projection policies. The native sweep matched one million manifests
+including 250,094 refusals. The K assembly advances a five-word cursor
+and owns the ordered rows. On a short loan, the Rust caller still
+restores a saved cursor. It also materializes the public web manifest
+by selecting the records at the IDs returned by K. This boundary is
+explicit in coverage. Tool faces and hashes need only typed input
+marshalling and output conversion.

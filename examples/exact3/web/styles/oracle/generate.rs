@@ -33,6 +33,15 @@ fn harvest_styles_vectors_generated() {
     let mut lengths = output("lengths");
     let empty = exact_plan::Plan::default();
     let plan = crate::plan::Plan::new(&empty);
+    let mut record = |s: String| {
+        let r = LengthReads::of(&s);
+        let answer = comparison_css(&plan, StyleId::Width, s.clone());
+        let flags = (r.percent as u8) | ((r.container as u8) << 1) | ((answer.is_err() as u8) << 2);
+        put(&mut lengths, s.as_bytes());
+        lengths.write_all(&r.local_inset.to_le_bytes()).unwrap();
+        lengths.write_all(&[flags]).unwrap();
+        put(&mut lengths, answer.unwrap_or_else(|e| e).as_bytes());
+    };
     for i in 0..1_000_000 {
         let n = rng.next(9999);
         let unit = rng.pick(&[
@@ -84,13 +93,137 @@ fn harvest_styles_vectors_generated() {
         if i % 10000 == 0 {
             s.push_str(&" ".repeat(16384))
         }
-        let r = LengthReads::of(&s);
-        let answer = comparison_css(&plan, StyleId::Width, s.clone());
-        let flags = (r.percent as u8) | ((r.container as u8) << 1) | ((answer.is_err() as u8) << 2);
-        put(&mut lengths, s.as_bytes());
-        lengths.write_all(&r.local_inset.to_le_bytes()).unwrap();
-        lengths.write_all(&[flags]).unwrap();
-        put(&mut lengths, answer.unwrap_or_else(|e| e).as_bytes());
+        record(s);
+    }
+    // Independent token compositions exercise boundaries without requiring
+    // a valid expression tree. Keep the structured corpus's RNG unchanged.
+    let mut tokens = Stream(0x9de278f043a1b5);
+    let atoms = [
+        "#",
+        "#-",
+        "#-5",
+        "#-5%",
+        "#-5cqw",
+        "#-5e3CQW",
+        "#-.5%",
+        "#\\-5%",
+        "#--",
+        "@",
+        "@-",
+        "@-5cqw",
+        "!",
+        "<",
+        "<!",
+        "<!-",
+        "<!--",
+        "-->",
+        "--",
+        "-",
+        ">",
+        "url(",
+        "URL( ",
+        "u\\72 l(",
+        "url(\\\n)",
+        "url('",
+        "var(",
+        "VaR(",
+        "v\\61 r(",
+        "calc(",
+        "min(",
+        "(",
+        ")",
+        "[",
+        "]",
+        "{",
+        "}",
+        "/*",
+        "*/",
+        "/**/",
+        "/*a*/",
+        "'",
+        "\"",
+        "'x",
+        "\"a",
+        "\\",
+        "\\\\",
+        "\\0",
+        "\\\n",
+        "\\\r\n",
+        "-\\\n",
+        "\\29\r",
+        "\\29\n",
+        "\\29\r\n",
+        "\\29\x0c",
+        "\\000029",
+        "\\0000290",
+        "\\110000",
+        "\\10ffff",
+        "\\d800",
+        "\\41 ",
+        "\\)",
+        "\\(",
+        "\\ ",
+        "\\\"",
+        "%",
+        "5%",
+        "5cqw",
+        "1e",
+        "1e-2CQI",
+        "123",
+        ".5",
+        "1",
+        "0",
+        "e+3",
+        "+",
+        ".",
+        "cqw",
+        "cqmin",
+        "cqmax",
+        "c\\71 b",
+        "px",
+        "x",
+        "a",
+        "Z",
+        "é",
+        "雪",
+        "😀",
+        "--x",
+        "--exact-keyboard-inset-bottom",
+        "--exact-safe-area-inset-top",
+        "var(--exact-safe-area-inset-top)",
+        "var(--exact-keyboard-inset-bottom)",
+        " ",
+        "\t",
+        "\r",
+        "\n",
+        "\r\n",
+        "\0",
+        "\x0b",
+        "\x0c",
+        "\x01",
+        "\x7f",
+        ";",
+        ",",
+        ":",
+    ];
+    for i in 0..1_200_000 {
+        let mut s = String::new();
+        let layers = tokens.next(4);
+        for _ in 0..layers {
+            s.push_str(tokens.pick(&[
+                "var(", "var( ", "calc(", "(", "url(", "var(--x,", "('", "(\"",
+            ]));
+        }
+        for _ in 0..1 + tokens.next(13) {
+            s.push_str(tokens.pick(&atoms));
+        }
+        if i % 7 == 0 {
+            s.push(char::from(tokens.next(128) as u8));
+        }
+        for _ in 0..layers {
+            s.push(')');
+        }
+        record(s);
     }
     lengths.flush().unwrap();
     let mut options = output("options");
@@ -172,6 +305,10 @@ fn harvest_styles_vectors_generated() {
         if i % 11 == 0 {
             code = vec![(i / 11) as u8];
             end = 1;
+        }
+        if i % 101 == 1 && i % 11 != 0 {
+            code = vec![2, id, 0, 0, 0, 5, 29, 13, 0, 0, 0, 3, 40, 40];
+            end = code.len();
         }
         p.slots[0].init.len = end as u32;
         p.actions[0].body = Code {

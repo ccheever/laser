@@ -1,0 +1,35 @@
+// Error buffer sizes are fixed by the caller for each family of messages.
+fn ab_text(edit dst: Slice[u8], pos: u32, s: Slice[u8]) -> u32:
+	for i in 0..<s.len:
+		dst[pos+i]=s[i]
+	return pos+s.len
+
+fn ab_decimal(edit dst: Slice[u8], pos, value: u32) -> u32:
+	var v=value
+	var at=pos
+	for i in 0..<10:
+		dst[at]=as_u8(48+v%10)
+		at+=1
+		v=v/10
+		if v==0: break
+	for i in 0..<(at-pos)/2:
+		let old=dst[pos+i]
+		dst[pos+i]=dst[at-1-i]
+		dst[at-1-i]=old
+	return at
+
+fn ab_chunk_name(edit dst: Slice[u8], pos: u32, id: Slice[u8]) -> u32:
+	facets fuel
+	var p=pos
+	var i: u32=0
+	while i<id.len:
+		let decoded=base_scalar(s: id, at: i)
+		let n=as_u32(decoded>>32)
+		if as_u32(decoded)==0xffffffff:
+			p=ab_text(edit dst:, pos: p, s: b"\xef\xbf\xbd")
+			if n==0: break
+			i+=n
+		else:
+			p=ab_text(edit dst:, pos: p, s: id.tail(i).take(n-i))
+			i=n
+	return p

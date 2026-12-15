@@ -177,3 +177,28 @@ buffers carry the parsed cells and state across both reads. Both checks
 run. The standalone nine-test Wasm suite now passes. No smaller example
 is known. The replay uses a 1 MiB Wasm stack for Motion's 13,056 f64
 cells and its helper frames.
+
+## Shared Motion colour math (audit finding 4)
+
+vendor/motion/vendor/color/math.lsrk and trig.lsrk define colour_pow,
+exp, log, cbrt, atan, atan2 and sincos as the colour port's own
+reductions of libm 0.2.16, not calls into examples/exact3/base/libm/.
+They are byte-identical to examples/exact3/motion/vendor/color, which
+is where this crate's copy comes from, and the rule here is to vendor
+shared code unchanged. They are reached only for linked wide colours.
+This crate's Rust process never links them, and the audit's 4,000
+wide and color-mix keyframes were refused alike by Rust and K. The
+switch to base/libm belongs to the colour and Motion lanes. When their
+copy changes, this crate takes it unchanged.
+
+## Friction on compiler 91ed8193
+
+* A helper that returns a slice of its argument is refused:
+
+      fn kh_key_text(j: Slice[u32], d: Slice[u8], a: u32) -> Slice[u8]:
+      	return d.tail(j[a+4]).take(j[a+5])
+
+  gives LSR1002 (a function cannot return a slice view without a
+  `project` root). The JSON key merge sort needed two keys at once, so
+  kh_key_cmp takes both node indices and compares inside one function.
+  I would prefer a returned view tied to its argument's loan.

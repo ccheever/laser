@@ -1,6 +1,6 @@
+mod projection;
 mod sym_cases;
 mod world_cases;
-mod projection;
 include!(concat!(env!("VFY_BUILD"), "/original.rs"));
 mod requests {
     pub use crate::failure_view::{failure_read, Target};
@@ -97,6 +97,15 @@ mod inventory {
         std::fs::write(src.join("a.rs"), [255]).unwrap();
         let want = canonical::verify_closed_statics_inventory(&temp);
         let got = verify_closed_statics_inventory(&temp);
+        assert_eq!(inventory_pages(&temp, 1), want);
+        for n in 0..65 {
+            let files: Vec<Entry> = (0..n)
+                .map(|i| (format!("{i}").into(), vec![(i * 17 % 11) as u8]))
+                .collect();
+            let mut sorted: Vec<usize> = (0..n).collect();
+            sorted.sort_by_key(|&i| (&files[i].1, &files[i].0));
+            assert_eq!(external_order(&files), sorted);
+        }
         std::fs::remove_dir_all(&temp).unwrap();
         assert!(want.is_err());
         assert_eq!(got, want);

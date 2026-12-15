@@ -33,4 +33,19 @@ pub fn test_handle_limit() -> bool:
 	x[0]=1
 	if door_step(edit r: rows,op: 15,x: x.as_slice())!=1: return false
 	x[0]=2
-	return rows.len==4 and door_step(edit r: rows,op: 15,x: x.as_slice())==0
+	var ids: FixedArray[u64,2]=fixed_new()
+	if door_released(rows:,start: 0,edit dst: ids.as_mut_slice())!=2: return false
+	if ids[0]!=2 or ids[1]!=1: return false
+	if door_released(rows:,start: 1,edit dst: ids.as_mut_slice())!=1: return false
+	if ids[0]!=1: return false
+	if door_released(rows:,start: 2,edit dst: ids.as_mut_slice())!=0: return false
+	if door_step(edit r: rows,op: 16,x: x.as_slice())!=3: return false
+	if door_step(edit r: rows,op: 16,x: x.as_slice())!=4: return false
+	if door_step(edit r: rows,op: 17,x: x.as_slice())!=4: return false
+	if door_count(r: rows,t: 10)!=1: return false
+	if door_step(edit r: rows,op: 13,x: x.as_slice())!=0: return false
+	x[0]=4
+	if door_step(edit r: rows,op: 13,x: x.as_slice())!=1: return false
+	if door_released(rows:,start: 0,edit dst: ids.as_mut_slice())!=2: return false
+	x[0]=3
+	return rows.len==5 and door_step(edit r: rows,op: 15,x: x.as_slice())==0

@@ -1,0 +1,256 @@
+// Fixture replay of the controls exercised by tests/it/control_roles.rs.
+// Each fixture has at most one declaration reaching an unreachable control.
+// Keep the line of the first use per control, independently of host order.
+fn cli_case_style(s: Slice[u8], element, branch: u32) -> u32:
+	facets no_gc, fuel
+	let cls=cli_pr_child(s:, i: cli_pr_attr(s:, parent: element, key: b"class"))
+	let name=cli_case_arm(s:, expr: cls, branch:)
+	if name==s.len: return name
+	var i: u32=0
+	while i<s.len:
+		if cli_pr_kind(s:, i:)==CLI_PR_STYLE and cli_pr_same(s:, i:, j: name): return i
+		i=cli_pr_end(s:, i:)
+	return s.len
+
+fn cli_case_row(s: Slice[u8], element, style: u32, key: Slice[u8]) -> u32:
+	var a=cli_pr_attr(s:, parent: element, key:)
+	if a==s.len: a=cli_pr_attr(s:, parent: style, key:)
+	return cli_pr_child(s:, i: a)
+
+fn cli_case_clears(s: Slice[u8], value: u32) -> bool:
+	facets no_gc, fuel
+	for b in 0..<2:
+		let arm=cli_case_arm(s:, expr: value, branch: b)
+		if cli_pr_kind(s:, i: arm)==16 and cli_pr_is(s:, i: arm, key: b"none"): return true
+	return false
+
+fn cli_case_accent(s: Slice[u8], element, style: u32, around: bool) -> bool:
+	facets no_gc, fuel
+	let value=cli_case_row(s:, element:, style:, key: b"accent-color")
+	if value==s.len: return around
+	for b in 0..<2:
+		let arm=cli_case_arm(s:, expr: value, branch: b)
+		if not cli_pr_is(s:, i: arm, key: b"auto") and not cli_case_clears(s:, value: arm): return true
+	return around and cli_case_clears(s:, value:)
+
+fn cli_case_inherited(s: Slice[u8], at: u32) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	var around=false
+	while i<at:
+		if cli_pr_end(s:, i:)<=at:
+			i=cli_pr_end(s:, i:)
+			continue
+		if cli_pr_kind(s:, i:)==CLI_PR_ELEMENT:
+			let left=cli_case_style(s:, element: i, branch: 0)
+			let right=cli_case_style(s:, element: i, branch: 1)
+			around=cli_case_accent(s:, element: i, style: left, around:) or cli_case_accent(s:, element: i, style: right, around:)
+		i=cli_pr_first(s:, i:)
+	return around
+
+fn cli_case_checkbox(s: Slice[u8], value: u32) -> bool:
+	facets no_gc, fuel
+	if value==s.len or cli_pr_len(s:, i: value)!=8: return false
+	let word=b"checkbox"
+	for i in 0..<8:
+		if forma_vlower(s[value+13+i])!=word[i]: return false
+	return true
+
+// 1 switch, 2 disabled switch, 3 disabled checkbox, 4 field, 5 spinner,
+// 6 select, 7 disabled prominent button, 8 prominent button.
+fn cli_case_control(s: Slice[u8], element, style: u32) -> u32:
+	let look=cli_case_row(s:, element:, style:, key: b"appearance")
+	if cli_pr_is(s:, i: cli_case_arm(s:, expr: look, branch: 0), key: b"none") and cli_pr_is(s:, i: cli_case_arm(s:, expr: look, branch: 1), key: b"none"): return 0
+	let off=cli_case_row(s:, element:, style:, key: b"disabled")
+	let disabled=off<s.len and not cli_pr_is(s:, i: off, key: b"false")
+	if cli_pr_is(s:, i: element, key: b"input"):
+		let kind=cli_case_row(s:, element:, style:, key: b"type")
+		if cli_case_checkbox(s:, value: kind):
+			let role=cli_case_row(s:, element:, style:, key: b"role")
+			let pos=cli_pr_get(s:, parent: element, kind: CLI_PR_POSITION, key: b"")
+			if cli_pr_is(s:, i: role, key: b"switch") or cli_pr_is(s:, i: cli_pr_child(s:, i: pos), key: b"switch"):
+				if disabled: return 2
+				return 1
+			if disabled: return 3
+		if kind==s.len:
+			let background=cli_case_row(s:, element:, style:, key: b"background-color")
+			if background==s.len or cli_case_clears(s:, value: background): return 4
+	if cli_pr_is(s:, i: element, key: b"progress") and cli_case_row(s:, element:, style:, key: b"value")==s.len: return 5
+	if cli_pr_is(s:, i: element, key: b"select"): return 6
+	if cli_pr_is(s:, i: element, key: b"button"):
+		let v=cli_case_row(s:, element:, style:, key: b"buttonStyle")
+		if cli_pr_is(s:, i: v, key: b"filled") or cli_pr_is(s:, i: v, key: b"bordered-prominent") or cli_pr_is(s:, i: v, key: b"prominent-glass") or cli_pr_is(s:, i: v, key: b"prominent-clear-glass"):
+			if disabled: return 7
+			return 8
+	return 0
+
+fn cli_case_used(s, lines, design: Slice[u8], edit first: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let field=base_find(s: design, needle: b"Field =", start: 0)>=0
+	let accent=base_find(s: design, needle: b"AccentColor =", start: 0)>=0
+	var i: u32=0
+	var white: u32=0
+	while i<s.len:
+		if cli_pr_kind(s:, i:)==CLI_PR_ELEMENT:
+			let around=cli_case_inherited(s:, at: i)
+			let line=lines.read_u32_le(4*cli_pr_span(s:, i:))
+			for b in 0..<2:
+				let style=cli_case_style(s:, element: i, branch: b)
+				let c=cli_case_control(s:, element: i, style:)
+				if c==0: continue
+				let authored=cli_case_accent(s:, element: i, style:, around:)
+				if c>=7 and not authored and white==0: white=line
+				if c==4:
+					if not field: continue
+				else if not authored and not accent: continue
+				if first[c]==0: first[c]=line
+		i=cli_pr_first(s:, i:)
+	return white
+
+fn cli_case_contrast(design: Slice[u8], line: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let start=base_find(s: design, needle: b"AccentColor =", start: 0)
+	if line==0 or start<0: return 0
+	var best: u64=0
+	var dark=false
+	var second=false
+	for i in as_u32(start)..<design.len:
+		if design[i]==10: break
+		if design[i]!=35 or design.len-i<7: continue
+		let ratio=forma_ratio(fg: b"#ffffff", bg: design.tail(i).take(7))
+		if ratio!=0 and (best==0 or ratio<best):
+			best=ratio
+			dark=second
+		second=true
+	if best==0 or f64_from_bits(best)>=3.0: return 0
+	let cents=as_u32(f64_to_i32_sat(f64_from_bits(best)*100.0))
+	var p=cli_pr_put(edit dst:, p: 0, text: b"forma-contrast\x00`AccentColor` is ")
+	p=cli_case_decimal(value: cents/100, edit dst:, p:)
+	p=cli_pr_put(edit dst:, p:, text: b".")
+	p=cli_case_decimal(value: (cents/10)%10, edit dst:, p:)
+	p=cli_case_decimal(value: cents%10, edit dst:, p:)
+	p=cli_pr_put(edit dst:, p:, text: b":1 under a prominent button's white label in ")
+	if dark: p=cli_pr_put(edit dst:, p:, text: b"dark")
+	else: p=cli_pr_put(edit dst:, p:, text: b"light")
+	p=cli_pr_put(edit dst:, p:, text: b": below 3:1, a control label's ratio; UIKit keeps the label white on any tint, so leave the accent unsaid (the platform's blue) or deepen its ")
+	if dark: p=cli_pr_put(edit dst:, p:, text: b"dark")
+	else: p=cli_pr_put(edit dst:, p:, text: b"light")
+	p=cli_pr_put(edit dst:, p:, text: b" side (the first at line ")
+	p=cli_case_decimal(value: line, edit dst:, p:)
+	return cli_pr_put(edit dst:, p:, text: b"; LLP 1116.019 D3)")
+
+// Host bits follow the schema's order. The masks in the part table
+// combine hosts that have the same reason for the same control.
+fn cli_case_hosts(hosts: Slice[u8]) -> u32:
+	var mask: u32=0
+	if base_find(s: hosts, needle: b"ios", start: 0)>=0: mask=mask|1
+	if base_find(s: hosts, needle: b"macos", start: 0)>=0: mask=mask|2
+	if base_find(s: hosts, needle: b"web", start: 0)>=0: mask=mask|4
+	if base_find(s: hosts, needle: b"linux", start: 0)>=0: mask=mask|8
+	if base_find(s: hosts, needle: b"windows", start: 0)>=0: mask=mask|16
+	return mask
+
+fn cli_case_names(mask, mode: u32, edit dst: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=pos
+	var remaining=mask
+	for i in 0..<5:
+		let bit=1<<i
+		if (bit&mask)==0: continue
+		remaining-=bit
+		if p!=pos:
+			if remaining==0: p=cli_pr_put(edit dst:, p:, text: b" and ")
+			else: p=cli_pr_put(edit dst:, p:, text: b", ")
+		if mode==2:
+			if i==0: p=cli_pr_put(edit dst:, p:, text: b"ios (app.json `host.ios`)")
+			if i==1: p=cli_pr_put(edit dst:, p:, text: b"macos (app.json `host.macos`)")
+			if i==3: p=cli_pr_put(edit dst:, p:, text: b"linux (app.json `host.linux`)")
+			if i==4: p=cli_pr_put(edit dst:, p:, text: b"windows (app.json `host.windows`)")
+		else:
+			if i==0: p=cli_pr_put(edit dst:, p:, text: b"iOS")
+			if i==1: p=cli_pr_put(edit dst:, p:, text: b"macOS")
+			if i==2 and mode==0: p=cli_pr_put(edit dst:, p:, text: b"the web")
+			if i==2 and mode==1: p=cli_pr_put(edit dst:, p:, text: b"the web's")
+			if i==3: p=cli_pr_put(edit dst:, p:, text: b"Linux")
+			if i==4: p=cli_pr_put(edit dst:, p:, text: b"Windows")
+	return p
+
+fn cli_case_reason(part: u32, edit dst: Slice[u8], p: u32) -> u32:
+	if part==0: return cli_pr_put(edit dst:, p:, text: b"iOS draws a disabled prominent glass button grey; style a pressable instead (LLP 1121 D8)")
+	if part==1: return cli_pr_put(edit dst:, p:, text: b"NSSwitch draws the system accent")
+	if part==2: return cli_pr_put(edit dst:, p:, text: b"AppKit draws a disabled checkbox grey, whatever its contentTintColor")
+	if part==3: return cli_pr_put(edit dst:, p:, text: b"AppKit's bezeled NSTextField draws its own ground; an authored background-color paints Exact's box")
+	if part==4: return cli_pr_put(edit dst:, p:, text: b"NSProgressIndicator takes no tint")
+	if part==5: return cli_pr_put(edit dst:, p:, text: b"NSPopUpButton takes no tint")
+	if part==6: return cli_pr_put(edit dst:, p:, text: b"a browser's select takes no accent-color")
+	if part==7: return cli_pr_put(edit dst:, p:, text: b"the neutral look draws a disabled button grey; style a pressable instead (LLP 1121 D8)")
+	return cli_pr_put(edit dst:, p:, text: b"the neutral look, as the web's, draws a closed select without the accent")
+
+fn cli_case_plural(control: u32, first: Slice[u32], edit dst: Slice[u8], pos: u32) -> u32:
+	if control==1:
+		var p=pos
+		if first[1]!=0: p=cli_pr_put(edit dst:, p:, text: b"switches")
+		if first[2]!=0:
+			if p!=pos: p=cli_pr_put(edit dst:, p:, text: b" and ")
+			p=cli_pr_put(edit dst:, p:, text: b"disabled switches")
+		return p
+	if control==3: return cli_pr_put(edit dst:, p: pos, text: b"disabled checkboxes")
+	if control==4: return cli_pr_put(edit dst:, p: pos, text: b"fields")
+	if control==5: return cli_pr_put(edit dst:, p: pos, text: b"spinners")
+	if control==6: return cli_pr_put(edit dst:, p: pos, text: b"selects")
+	return cli_pr_put(edit dst:, p: pos, text: b"disabled prominent buttons")
+
+fn cli_case_role(s, lines, hosts, design: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var first: FixedArray[u32,9]=fixed_new()
+	let white=cli_case_used(s:, lines:, design:, edit first: first.as_mut_slice())
+	let low=cli_case_contrast(design:, line: white, edit dst:)
+	if low!=0: return low
+	let shipped=cli_case_hosts(hosts)
+	let controls=b"\x07\x01\x03\x04\x05\x06\x06\x07\x06"
+	let masks=b"\x01\x02\x02\x02\x02\x02\x04\x1c\x18"
+	var hit: FixedArray[u32,9]=fixed_new()
+	var line=CLI_PR_FULL
+	var named: u32=0
+	var count: u32=0
+	for i in 0..<9:
+		let c=as_u32(controls[i])
+		var at=first[c]
+		if c==1 and first[2]!=0 and (at==0 or first[2]<at): at=first[2]
+		let targets=as_u32(masks[i])&shipped
+		if targets==0 or at==0: continue
+		hit[i]=targets
+		named=named|targets
+		if at<line: line=at
+		count+=1
+	if count==0: return 0
+	var p=cli_pr_put(edit dst:, p: 0, text: b"forma-unreachable\x00")
+	if hit[3]!=0: p=cli_pr_put(edit dst:, p:, text: b"Field on ")
+	else: p=cli_pr_put(edit dst:, p:, text: b"accent-color on ")
+	if count>1:
+		p=cli_case_names(mask: named, mode: 0, edit dst:, pos: p)
+		p=cli_pr_put(edit dst:, p:, text: b": the platform's look stands on ")
+	var prior=false
+	for i in 0..<9:
+		if hit[i]==0: continue
+		if prior: p=cli_pr_put(edit dst:, p:, text: b"; ")
+		prior=true
+		if count==1 or (named&(named-1))!=0:
+			p=cli_case_names(mask: hit[i], mode: 1, edit dst:, pos: p)
+			p=cli_pr_put(edit dst:, p:, text: b" ")
+		p=cli_case_plural(control: as_u32(controls[i]), first: first.as_slice(), edit dst:, pos: p)
+		if count==1: p=cli_pr_put(edit dst:, p:, text: b": ")
+		else: p=cli_pr_put(edit dst:, p:, text: b" (")
+		p=cli_case_reason(part: i, edit dst:, p:)
+		if count>1: p=cli_pr_put(edit dst:, p:, text: b")")
+	p=cli_pr_put(edit dst:, p:, text: b" (the first at line ")
+	p=cli_case_decimal(value: line, edit dst:, p:)
+	p=cli_pr_put(edit dst:, p:, text: b"; LLP 1121 D9)")
+	let native=named&27
+	if native==0: return p
+	p=cli_pr_put(edit dst:, p:, text: b". The app ships ")
+	p=cli_case_names(mask: native, mode: 2, edit dst:, pos: p)
+	if (native&(native-1))==0: return cli_pr_put(edit dst:, p:, text: b"; not shipping it? delete those keys")
+	p=cli_pr_put(edit dst:, p:, text: b"; not shipping one? ")
+	if (native&8)!=0: p=cli_pr_put(edit dst:, p:, text: b"removing `linux` from `app.json` removes linux; otherwise ")
+	return cli_pr_put(edit dst:, p:, text: b"delete its keys")

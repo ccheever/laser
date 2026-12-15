@@ -57,34 +57,40 @@ fn cl_atom_before(a, b: Slice[u8]) -> bool:
     p+=1
   return a.len<b.len
 
-fn cl_atom_unknown(key, visible: Slice[u8], forms: bool, edit plan: Slice[u32], edit message: Slice[u8]) -> u64:
+fn cl_atom_unknown(key, visible: Slice[u8], forms: bool, edit message: Slice[u8]) -> u64:
   facets no_gc, fuel
   var n=cl_put(edit dst: message, pos: 0, part: b"lower-atom-unknown\x00no `atom ")
   n=cl_put(edit dst: message, pos: n, part: key)
   n=cl_put(edit dst: message, pos: n, part: b"` is visible here")
-  var count: u32=0
+  var order: Arena[u32]=arena_new(0)
   var p: u32=0
   while p<visible.len:
-    if count>=plan.len: return CL_TAGS_BAD
     let size=visible.read_u32_le(p)
     let word=visible.tail(p+4).take(size)
-    var at=count
-    while at>0:
-      let prev=plan[at-1]
-      if not cl_atom_before(a: word, b: visible.tail(prev+4).take(visible.read_u32_le(prev))): break
-      plan[at]=prev
+    var low: u32=0
+    var high=order.len
+    while low<high:
+      let mid=low+(high-low)/2
+      let prev=order.at(mid)
+      let other=visible.tail(prev+4).take(visible.read_u32_le(prev))
+      if cl_atom_before(a: word, b: other): high=mid
+      else: low=mid+1
+    var at=order.len
+    if not order.push(p): return CL_TAGS_BAD
+    while at>low:
+      let previous=order.at(at-1)
+      order[at]=previous
       at-=1
-    plan[at]=p
-    count+=1
+    order[low]=p
     p+=4+size
     if forms: p+=1
     p+=4+visible.read_u32_le(p)
-  for i in 0..<count:
+  for i in 0..<order.len:
     if i==0:
       n=cl_put(edit dst: message, pos: n, part: b"; visible: `")
     else:
       n=cl_put(edit dst: message, pos: n, part: b", `")
-    p=plan[i]
+    p=order.at(i)
     n=cl_put(edit dst: message, pos: n, part: visible.tail(p+4).take(visible.read_u32_le(p)))
     n=cl_put(edit dst: message, pos: n, part: b"`")
   return cl_tags_failure(p: 2, size: n)
@@ -119,6 +125,46 @@ fn cl_atom_clash(other, key, value: Slice[u8], link: bool, edit dst: Slice[u8]) 
   n=cl_put(edit dst:, pos: n, part: b"\x22`: every span has at most one kind (LLP 1045.000 D1)")
   return cl_tags_failure(p: 2, size: n)
 
+// The input has already passed UTF-8 validation. Return a half-open
+// byte range. A pair of equal offsets denotes trailing whitespace.
+fn cl_atom_token(names: Slice[u8], pos: u32) -> u64:
+  facets no_gc, fuel
+  var p=pos
+  while p<names.len:
+    let first=base_scalar(s: names, at: p)
+    if base_whitespace(as_u32(first)):
+      p=as_u32(first>>32)
+      continue
+    let start=p
+    p=as_u32(first>>32)
+    while p<names.len:
+      let next=base_scalar(s: names, at: p)
+      if base_whitespace(as_u32(next)): break
+      p=as_u32(next>>32)
+    return (as_u64(start)<<32)|as_u64(p)
+  return (as_u64(p)<<32)|as_u64(p)
+
+// Count four words per token. On an error the two conflicting names
+// are disjoint ranges of names. The value comes from the declaration
+// stream. A visibility list uses either keys or aliases, never both.
+@export_abi
+pub fn cl_styles_atom_workspace(names: Slice[u8], data_len, scope_len: u32) -> u64:
+  facets no_gc, fuel
+  if not cl_text(names): return CL_TAGS_BAD
+  var visible=data_len
+  if scope_len>visible: visible=scope_len
+  let message=as_u64(names.len)+as_u64(visible)+256
+  if message>=as_u64(CL_NONE): return CL_TAGS_BAD
+  var words: u32=0
+  var p: u32=0
+  while p<names.len:
+    let token=cl_atom_token(names:, pos: p)
+    p=as_u32(token)
+    if as_u32(token>>32)==p: break
+    if words>=CL_NONE-4: return CL_TAGS_BAD
+    words+=4
+  return (as_u64(words)<<32)|message
+
 // Scope mode is global (0), explicit aliases (1), or a missing entry
 // in a nonempty scope map (2). The latter lists global names on failure.
 @export_abi
@@ -132,21 +178,15 @@ pub fn cl_styles_atom_names(names, data, scope: Slice[u8], mode: u32, syntax, li
   var p: u32=0
   var count: u32=0
   while p<names.len:
-    let first=base_scalar(s: names, at: p)
-    if base_whitespace(as_u32(first)):
-      p=as_u32(first>>32)
-      continue
-    let start=p
-    p=as_u32(first>>32)
-    while p<names.len:
-      let next=base_scalar(s: names, at: p)
-      if base_whitespace(as_u32(next)): break
-      p=as_u32(next>>32)
+    let token=cl_atom_token(names:, pos: p)
+    let start=as_u32(token>>32)
+    p=as_u32(token)
+    if start==p: break
     let key=names.tail(start).take(p-start)
     let hit=cl_atom_resolve(data:, scope:, key:, mode:)
     if hit==0:
-      if mode==1: return cl_atom_unknown(key:, visible: scope, forms: false, edit plan:, edit message:)
-      return cl_atom_unknown(key:, visible: data, forms: true, edit plan:, edit message:)
+      if mode==1: return cl_atom_unknown(key:, visible: scope, forms: false, edit message:)
+      return cl_atom_unknown(key:, visible: data, forms: true, edit message:)
     let form=as_u32(hit)
     let link=data[form]==1
     let value=data.tail(form+5).take(data.read_u32_le(form+1))

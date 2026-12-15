@@ -33,6 +33,31 @@ The small K reader in `repro/trace.lsrk` checks whole names. Its two
 missing callers cause a diagnostic exit of 1. This measures reachability
 only and contributes no differential test credit.
 
+## Text of 4 GiB or more through the contract URL K
+
+Audit finding F1 is fixed for every K function this group owns: the
+escapers, the fragment hook and the SVG value read parts, and the
+length-bounded admits take a head and a `u64` length (README). The
+check compares them with Rust on one text of 2^32 + 64 bytes.
+
+One path remains, and its K belongs to contract types
+(`contract/types/lead/url.lsrk`, vendored unchanged here). Each `ct_*`
+export lends a URL, the packed custom schemes and its output in one
+`u32` slice, so the adapter panics where Rust answers when:
+
+- `admit_url_scheme` gets a URL of 2^32 bytes or more (the reexport);
+- the custom schemes passed to `allowed_schemes`, `allowed_schemes_pattern`,
+  `runtime_safe_href_js`, `href_runtime_js`, `route_href_runtime_js` or
+  `fragment_href_runtime_js` total 2^32 bytes or more, or the pattern
+  they produce does.
+
+`oracle/wide.rs` records the first case as a result on every run
+(`contract_url_panics` in evidence.json), so the check shows the limit
+rather than hiding it. The fix belongs in contract types: a parted
+`ct_admit_url_scheme` and a scheme list lent one scheme at a time. This
+group cannot edit that file or its vendored copy (`check.py` asserts the
+copy is byte-identical).
+
 ## Package tests
 
 Rung 3 requires a clean web suite. The current linked run failed 50 web
@@ -74,3 +99,25 @@ The diagnostic reads
 
 This affects testing the capacity boundary for Rust's growable output.
 No compiler change is necessary.
+
+Two calls to the same helper in one `while` body fail the Lean build
+gate with only `function N failed Lean cutpoint check`; one call
+passes. In `oracle/replay.lsrk` the row loop checked each row in parts
+of two sizes:
+
+```
+while pos<rows.len:
+	...
+	if not web_sanitize_row_parts(op:, a:, b:, want:, status:, expected:, size: 32, edit dst: dst.as_mut_slice().take_mut(expected.len)): return row
+	if not web_sanitize_row_parts(op:, a:, b:, want:, status:, expected:, size: 38, edit dst: dst.as_mut_slice().take_mut(expected.len)): return row
+```
+
+`laser verify --lean` names no fact it could not prove. Dropping either
+line builds. I moved the two sizes into a counted loop inside the
+helper, which builds. I wished to write the two calls as above.
+
+A slice local cannot be chosen between two parameters: `var input=a`
+followed by `if op==11: input=b` is refused (LSR1013, a derived view
+must be a `let`). The helper takes both as parameters and the caller
+passes them in the order it needs. I wished to write
+`let input=if op==11: b else: a`.

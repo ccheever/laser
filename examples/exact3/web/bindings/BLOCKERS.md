@@ -4,7 +4,7 @@
 
 The private JS patcher follows Rust bindings.rs hooks. A nested for loop
 within a while loop over an arena failed the earlier Lean cutpoint
-check. The same reproducer passes on 91ed8193 with four runtime checks.
+check. The same reproducer passes on 335a4d45 with four runtime checks.
 The inner byte comparison now lives in web_bindings_at. A separate
 web_bindings_pad also isolates arena growth before moving a suffix.
 I would prefer to write the two loops directly and see the failed loop
@@ -27,10 +27,10 @@ fn scan(buf: Arena[u8], anchor: Slice[u8], start: u32) -> u32:
 	return buf.len
 ```
 ```text
-verify repro/scan.lsrk: CHECKED (no entry certify claims or postconditions) (92.03 ms)
+verify repro/scan.lsrk: CHECKED (no entry certify claims or postconditions) (84.57 ms)
   Tier-1 verified 0/1 fns, score=-0.200
   Tier-1 fn scan: 3/5 checks deleted, 0 farkas certs, 2 residuals
-  LEAN CHECKED (31.84 ms, 1/5 sites Lean-certified, fail-closed mask applied)
+  LEAN CHECKED (27.31 ms, 1/5 sites Lean-certified, fail-closed mask applied)
     [LEAN_CERT_MISSING] scan (line 4:2 (90..118)) site #0 [arith_overflow]: cannot prove `-buf.len + i <= 0` from cutpoint facts: buf.len >= 0, anchor.len >= 0, i >= 0, start >= 0
       hint: Add a `requires:`, `invariant`, or branch guard establishing `-buf.len + i <= 0`.
     [LEAN_CERT_MISSING] scan (line 7:4 (165..191)) site #1 [bounds_check]: cannot prove `-buf.len + i + j <= -1` from cutpoint facts: -anchor.len + j <= 0, -anchor.len + j <= -1, buf.len >= 0, anchor.len >= 0, i >= 0, j >= 0
@@ -44,7 +44,7 @@ verify repro/scan.lsrk: CHECKED (no entry certify claims or postconditions) (92.
 The callback argument in Rust binding-stops.rs print uses
 map: &mut impl FnMut(&Value) -> Result<String, String>. I wanted to
 pass a typed callable to the K printer and propagate the first refusal.
-The pinned parser refuses even this scalar version.
+Update 6 accepts a named operation in the same module. A callback without a concrete K target still fails.
 
 ```text
 fn print_stop(value: f64, map: fn(f64) -> u32) -> u32:
@@ -54,7 +54,7 @@ fn print_stop(value: f64, map: fn(f64) -> u32) -> u32:
 Running laser verify repro/callback.lsrk --lean produced
 
 ```text
-repro/callback.lsrk: K line 1: [LSR0005] expected type; found `fn`
+[LSR0105] Error line 1:1 (0..54): `print_stop` needs a concrete call with a named K function
 ```
 
 The alternative is a scalar request index and immutable results for
@@ -71,9 +71,9 @@ initializes the two operation words before borrowing the window.
 
 ## Remaining source dependencies
 
-These are missing producer interfaces at local integration 513a16a27.
+These are missing producer interfaces at local integration b6a8643bd.
 The consumer files in [repro](repro) use proposed signatures and the
-operations from each provider's README. The proposed name web_expr_at_arm denotes Rust Scope::at_arm. Run `python3 -B repro/check.py`
+operations from each provider's README. web_expr_at_arm denotes Rust Scope::at_arm. web_derives_publish denotes the first-use cache update in derive::call. Run `python3 -B repro/check.py`
 from bindings. It searches the provider source tree, excluding oracle
 fixtures, before asking the compiler to verify each minimal consumer.
 LSR0102 records the missing declaration. It makes no claim that K cannot
@@ -87,7 +87,7 @@ K line counts appear in the README.
 
 | Source and consumer | Ranges | Affected lines | Capability and current boundary |
 |---|---|---:|---|
-| bindings.rs · [call](repro/bindings.lsrk) | 60–83, 120–153, 226–278, 316–962 | 758/1,494 (50.7%) | Derive calls in their lexical scope. The runtime emitter does not produce a validating invocation. Rust retains the version sets, retained traversal, isolated derive evaluator and visibility logic. |
+| bindings.rs · [call](repro/bindings.lsrk) | 60–83, 120–153, 226–278, 316–962 | 758/1,494 (50.7%) | K sorts and deduplicates the input set. The derives writer now prints resolved invocations. The first call still needs scoped lowering, definition publication and helper effects. Rust discovers dependencies and retains traversal, the isolated derive evaluator and visibility logic. |
 | binding-members.rs · [frame](repro/members.lsrk) | 13–31, 60–89, 167–329 | 212/329 (64.4%) | Build the enclosing scope at an arbitrary arm. web_expr_frames resolves the region once the table exists. Rust still builds scopes and the membership tree including lazy windows. |
 | binding-stops.rs · [symbols](repro/stops.lsrk) | 46–125, 199–361 | 243/361 (67.3%) | Resolve function edges from overlaid sources in CompileSession. The original Rust parser and Location, Reference and Symbols serde types still feed the writer cache. K stops requesting writers at the first refusal. |
 | binding-styles.rs · [finite](repro/styles.lsrk) | 50–306 | 257/306 (84.0%) | Enumerate finite expression values with scope and census effects. The helper emitter produces JavaScript support code only. K chooses early outcomes and tests pixels and JSON string literals. Rust retains the leaf callback, theme and paint deltas and Parts. |
@@ -96,7 +96,7 @@ K line counts appear in the README.
 The compiler diagnostics for the five consumers follow, in table order.
 
 ```text
-  [LSR0102] Error line 3:2 (136..190): unknown K function `web_derives_call`
+  [LSR0102] Error line 4:2 (217..274): unknown K function `web_derives_publish`
   [LSR0102] Error line 3:2 (138..187): unknown K function `web_expr_at_arm`
   [LSR0102] Error line 3:2 (141..209): unknown K function `cli_compile_session_symbols_json`
   [LSR0102] Error line 3:2 (150..220): unknown K function `web_expr_finite`
@@ -114,13 +114,7 @@ file until every case can replay.
 
 ## Integration
 
-See [NOTES.md](NOTES.md) for the NumWidth and NumDecimal declaration
-collisions and the expression cutpoint. The primary check keeps every failing test
-and reruns failed cases against the original sources. These failures
-prevent promotion to rung 3 even when a stock run fails identically.
-
-A separate publication probe produced BadColor for TextColor at
-binding 21 in one of ten linked runs of owned-delayed-state plus
-design-mode. Stock passed ten of ten. The two copies then each passed
-100 repeats. See [the recorded initial failure](integration.json) and
-[repeat evidence](matrix-repeats.json). The cause remains unresolved.
+The [web join](combined.json) reports 34 declaration conflicts in sibling
+groups. The narrower expressions join still fails Lean cutpoints. See
+[NOTES.md](NOTES.md) for the dependency tests. Any failure in the
+primary suite blocks rung 3 even when restored Rust fails identically.

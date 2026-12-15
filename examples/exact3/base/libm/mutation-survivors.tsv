@@ -6,6 +6,7 @@ integral.lsrk	83	<	<=	The only additional case n=0 already returned one at line 
 integral.lsrk	91	<	<=	The only additional case n=0 already returned one at line 79.
 logarithm.lsrk	17	<	<=	The only changed input minus one already returned negative infinity at line 16.
 logarithm.lsrk	24	<	<=	Positive and negative zero already returned negative infinity at line 23.
+logarithm.lsrk	79	<	<=	Only the second comparison, x<zero, survives. Both zeros already return on line 78. The bits<0x3ed413d0 change fails test_probe_logarithm_79.
 power.lsrk	146	<	<=	The high word of abs(x) is above 0x3fd62e42 after line 144. Neither signed zero can reach the comparison.
 power.lsrk	149	<	<=	This branch requires abs(x) high word at least 0x3ff0a2b2, excluding both signed zeros.
 power.lsrk	170	<	<=	The enclosing high-word check requires abs(x) high word at least 0x4043687a. Only zero would change the comparison.

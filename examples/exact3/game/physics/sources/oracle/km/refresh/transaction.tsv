@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+transaction.lsrk	3	1	and	or	refused	3	return (not has_previous or previous<owner) and owner==receipt and motion_ok and slots_ok
+transaction.lsrk	3	1	or	and	refused	4	return (not has_previous or previous<owner) and owner==receipt and motion_ok and slots_ok
+transaction.lsrk	35	1	!=	==	refused	3	if planar and (p.q.x!=zero or p.q.y!=zero): return 5
+transaction.lsrk	45	1	sensor or not gm_v3_eq(a: ps_vec(a: offset, i: 0), b: gm_v3_zero())	false	refused	4	if sensor or not gm_v3_eq(a: ps_vec(a: offset, i: 0), b: gm_v3_zero()): return 3
+transaction.lsrk	49	1	code!=0	false	refused	4	if code!=0: return code
+transaction.lsrk	54	1	not	(removed)	refused	4	if body or not gm_pose_eq(a: ps_pose(a: pose, i: 0, planar: false), b: gm_pose_identity()): return 7
+transaction.lsrk	55	1	not parent	true	refused	4	if not parent: return 8
+transaction.lsrk	60	1	or	and	refused	3	if not live or parent: return 6
+transaction.lsrk	68	1	!=	==	refused	3	if kind!=1: return false
+transaction.lsrk	70	1	motion[0]==1	false	refused	4	if motion[0]==1:
+transaction.lsrk	72	1	!=	==	refused	3	if target.len!=0: dest=ps_pose(a: target, i: 0, planar: false)
+transaction.lsrk	72	1	target.len!=0	false	refused	4	if target.len!=0: dest=ps_pose(a: target, i: 0, planar: false)
+transaction.lsrk	78	1	!=	==	refused	3	return motion[0]!=3 and gm_pose_eq(a: ps_pose(a: previous, i: 12, planar: false), b: ps_pose(a: motion, i: 2, planar: false))
+transaction.lsrk	83	1	not known or not prior or not same_root	false	refused	5	if not known or not prior or not same_root: return 9
+transaction.lsrk	87	1	or	and	refused	4	if not same_binding or not same_motion or before!=after: flags=flags+8
+transaction.lsrk	87	1	not same_binding or not same_motion or before!=after	true	refused	4	if not same_binding or not same_motion or before!=after: flags=flags+8
+transaction.lsrk	87	1	!=	==	refused	3	if not same_binding or not same_motion or before!=after: flags=flags+8
+transaction.lsrk	93	1	wake	false	refused	3	if wake: return true
+transaction.lsrk	96	1	key[0]==other[i*2] and key[1]==other[i*2+1]	false	refused	3	if key[0]==other[i*2] and key[1]==other[i*2+1]: return false
+transaction.lsrk	96	1	false	true	refused	4	if key[0]==other[i*2] and key[1]==other[i*2+1]: return false
+transaction.lsrk	101	1	or	and	refused	4	return dirty or not installed
+transaction.lsrk	130	1	!=	==	refused	4	if inputs!=old: state[7]=1
+transaction.lsrk	130	1	inputs!=old	true	refused	3	if inputs!=old: state[7]=1
+transaction.lsrk	138	1	and	or	refused	4	if state[0]==PS_VALIDATE and state[1]==state[2]:
+transaction.lsrk	138	1	==	!=	refused	3	if state[0]==PS_VALIDATE and state[1]==state[2]:
+transaction.lsrk	138	1	==	!=	refused	4	if state[0]==PS_VALIDATE and state[1]==state[2]:
+transaction.lsrk	141	1	==	!=	refused	4	if state[0]==PS_READ and state[1]==state[2]: state[0]=PS_READY
+transaction.lsrk	143	1	state[0]==PS_VALIDATE	true	refused	3	if state[0]==PS_VALIDATE:
+transaction.lsrk	144	1	i!=0 and keys[i-1]==keys[i]	true	refused	4	if i!=0 and keys[i-1]==keys[i]: return ps_stop(edit state:, code: 5)
+transaction.lsrk	148	1	and	or	refused	4	if planar and (tags[i]&1)!=0: return ps_stop(edit state:, code: 6)
+transaction.lsrk	156	1	state[0]==PS_REFUSED	false	SURVIVED	3	if state[0]==PS_REFUSED: return as_u32(state[8])
+transaction.lsrk	156	1	==	!=	refused	3	if state[0]==PS_REFUSED: return as_u32(state[8])
+transaction.lsrk	175	1	==	!=	refused	4	if done==4: return 0
+transaction.lsrk	179	1	done==1 or done==2	true	refused	3	if done==1 or done==2: state[0]=state[0]+1
+transaction.lsrk	179	1	done==1 or done==2	false	refused	3	if done==1 or done==2: state[0]=state[0]+1
+transaction.lsrk	180	1	<	<=	refused	3	if state[0]<n: state[1]=1
+transaction.lsrk	190	1	ps_lookup(keys:, owner: previous[i])==keys.len	true	refused	3	if ps_lookup(keys:, owner: previous[i])==keys.len:
+transaction.lsrk	190	1	ps_lookup(keys:, owner: previous[i])==keys.len	false	refused	4	if ps_lookup(keys:, owner: previous[i])==keys.len:
+transaction.lsrk	214	1	and	or	refused	3	if has_previous and previous>=owner: return 0
+transaction.lsrk	216	1	==	!=	refused	4	if phase==1:

@@ -9,3 +9,6 @@ python3 "$here/vectors.py"
 "$LASER" test directory_test.lsrk --target=native64 | tee directory-tests.log
 "$LASER" build directory_driver.lsrk --lean --release --target=wasm32 -o directory.wasm
 python3 "$here/../mutate.py" directory | tee directory-mutants.log
+mkdir list_owner
+cd list_owner
+python3 "$here/session.py"

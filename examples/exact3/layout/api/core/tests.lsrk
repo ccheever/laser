@@ -586,3 +586,53 @@ fn test_la_unit_product_carry() -> bool:
 	let p4=lu_product(a: 0x8000000000000000, b: 0x2)
 	if p4.hi!=0x1 or p4.lo!=0x0: return false
 	return true
+
+fn test_la_page_counter() -> bool:
+	facets no_gc, fuel
+	var meta: FixedArray[u64, 113]=fixed_new()
+	var pool: FixedArray[u64, 259]=fixed_new()
+	var reply: FixedArray[u64, 3]=fixed_new()
+	let a=la_counter_change(edit meta: meta.as_mut_slice().take_mut(0), edit pool: pool.as_mut_slice(), op: 20, node: 0, edit reply: reply.as_mut_slice())
+	if a!=1 or reply[0]!=113: return false
+	let b=la_counter_change(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice().take_mut(0), op: 20, node: 0, edit reply: reply.as_mut_slice())
+	if b!=2 or reply[0]!=258: return false
+	for i in 0..<4:
+		let c=la_counter_change(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), op: 20, node: 0, edit reply: reply.as_mut_slice())
+		if c!=0 or as_u32(reply[0])!=i or meta[7]!=0: return false
+	for i in 0..<4:
+		let d=la_counter_change(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), op: 23, node: 0, edit reply: reply.as_mut_slice())
+		if d!=0 or as_u32(reply[0])!=4-i: return false
+	if reply[2]!=(LA_PAGE_SOME|257): return false
+	let e=la_counter_change(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), op: 23, node: 0, edit reply: reply.as_mut_slice())
+	if e!=0 or reply[0]!=0: return false
+	let key=la_u32_page_key_slot(0)
+	if la_pages_insert(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), key:, value: 0xffffffff)!=0: return false
+	let f=la_counter_change(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), op: 20, node: 0, edit reply: reply.as_mut_slice())
+	if f!=4: return false
+	let g=la_counter_change(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), op: 26, node: 0, edit reply: reply.as_mut_slice())
+	return g==0 and reply[0]==0x1ffffffff and la_pages_is_empty(meta.as_slice())
+
+fn test_la_fragment_owners() -> bool:
+	facets no_gc, fuel
+	var buckets: FixedArray[u64, 16]=fixed_new()
+	var meta: FixedArray[u64, 15]=fixed_new()
+	var counts: FixedArray[u64, 5]=fixed_new()
+	var reply: FixedArray[u64, 2]=fixed_new()
+	let a=la_owners_change(edit buckets: buckets.as_mut_slice().take_mut(0), edit meta: meta.as_mut_slice().take_mut(0), edit counts: counts.as_mut_slice().take_mut(0), fragment: 0, add: true, limit: 1, edit reply: reply.as_mut_slice())
+	if a!=1 or reply[0]!=4: return false
+	for i in 0..<4:
+		let b=la_owners_change(edit buckets: buckets.as_mut_slice(), edit meta: meta.as_mut_slice(), edit counts: counts.as_mut_slice(), fragment: i, add: true, limit: 1, edit reply: reply.as_mut_slice())
+		if b!=0 or reply[0]!=0: return false
+	let c=la_owners_change(edit buckets: buckets.as_mut_slice(), edit meta: meta.as_mut_slice(), edit counts: counts.as_mut_slice(), fragment: 4, add: true, limit: 1, edit reply: reply.as_mut_slice())
+	if c!=1 or reply[0]!=8: return false
+	let d=la_owners_change(edit buckets: buckets.as_mut_slice(), edit meta: meta.as_mut_slice(), edit counts: counts.as_mut_slice(), fragment: 1, add: true, limit: 1, edit reply: reply.as_mut_slice())
+	if d!=4 or counts[2]!=1: return false
+	let e=la_owners_change(edit buckets: buckets.as_mut_slice(), edit meta: meta.as_mut_slice(), edit counts: counts.as_mut_slice(), fragment: 1, add: true, limit: 2, edit reply: reply.as_mut_slice())
+	if e!=0 or reply[0]!=1: return false
+	let f=la_owners_change(edit buckets: buckets.as_mut_slice(), edit meta: meta.as_mut_slice(), edit counts: counts.as_mut_slice(), fragment: 1, add: false, limit: 2, edit reply: reply.as_mut_slice())
+	if f!=0 or reply[0]!=2 or counts[2]!=0: return false
+	if la_owners_next(meta: meta.as_slice(), counts: counts.as_slice(), after: 1, edit row: reply.as_mut_slice())!=3: return false
+	if reply[0]!=2 or reply[1]!=1: return false
+	let g=la_owners_change(edit buckets: buckets.as_mut_slice(), edit meta: meta.as_mut_slice(), edit counts: counts.as_mut_slice(), fragment: 0xffffffff, add: true, limit: 2, edit reply: reply.as_mut_slice())
+	if g!=0 or la_owners_next(meta: meta.as_slice(), counts: counts.as_slice(), after: 1, edit row: reply.as_mut_slice())!=2: return false
+	return reply[0]==0xffffffff and reply[1]==1

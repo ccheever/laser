@@ -25,10 +25,15 @@ impl Batches{
         #[cfg(not(test))] let seed=false;
         self.rows.reserve(ffi::pc_batch_input(n).unwrap() as usize);
         for (r,[a,b]) in rows{
-            let endpoint=|id:Option<usize>|id.map_or(u32::MAX,|v|u32::try_from(v).unwrap());
+            let endpoint=|id:Option<usize>|id.map_or(u32::MAX,|v|{
+                let id=u32::try_from(v).unwrap();
+                assert_ne!(id,u32::MAX,"body index out of bounds");
+                id
+            });
             self.rows.extend([u32::try_from(r).unwrap(),endpoint(a),endpoint(b)]);
         }
-        self.scratch.resize(ffi::pc_batch_scratch(bodies,n).unwrap() as usize,0);
+        let size=u32::try_from(ffi::pc_batch_scratch(bodies,n).unwrap()).unwrap();
+        self.scratch.resize(size as usize,0);
         self.result.resize(ffi::pc_batch_storage(n).unwrap() as usize,0);
         assert_eq!(ffi::pc_colour(seed,bodies,n,&self.rows,&mut self.scratch,&mut self.result).unwrap(),0);
         self.state=ffi::pc_batch_publish(&self.state,bodies,n,&self.result).unwrap();

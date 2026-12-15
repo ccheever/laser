@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+session/src/handles.rs,386,src,untouched,0,,Pending the first jobs replay
+session/src/paint_requests.rs,355,src,untouched,0,,Pending the first jobs replay
+session/tests/handles.rs,477,test,untouched,0,,Pending the first jobs replay
+session/tests/handles_ios.rs,186,test,untouched,0,,Pending the first jobs replay
+session/tests/handles_web.rs,150,test,untouched,0,,Pending the first jobs replay

@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/3d/examples/animated_wasm.rs,27,example,complete,3,workload.lsrk ../models/bundle.lsrk,"Native clients compared both browser frames, the CPU loop and all three palette stages. Verified as Wasm library functions. Browser execution itself is outside the native join."
-game/3d/src/animate.rs,736,src,complete,3,upload.lsrk pose.lsrk rig.lsrk slots.lsrk session.lsrk,"Core state through view and session operations joined. Model notification, work counters and ordered component IDs passed direct gates and native scratch clients. Combined list refresh pending."
+game/3d/src/animate.rs,736,src,complete,3,upload.lsrk pose.lsrk rig.lsrk slots.lsrk session.lsrk,"Core state through view and session operations joined. Model notification, work counters and ordered component IDs passed direct gates and native scratch clients."
 game/3d/src/animate_clock.rs,180,src,complete,3,clock.lsrk,"All seven operations and state endpoints. 434 real clock pairs, same-tick replacement, backward ticks, restart and phase boundaries."
 game/3d/src/animate_draw.rs,151,src,complete,3,shader.lsrk placement.lsrk upload.lsrk,"K produces both fragment variants, the expanded vertex, projected skinned and rigid bounds and depth. Joined in the original scene and device cases."
 game/3d/src/animate_upload.rs,115,src,complete,3,upload.lsrk palette.lsrk slots.lsrk,"Joined K view selection, dirty sets, coalescing, reset and upload. Native client also compares 120 original device frames."

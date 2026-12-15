@@ -67,4 +67,20 @@ index many panic a child
 index many mut panic a child
 index wide panic a child
 index wide mut panic a child
+prefix 33/64 len 64
+prefix 40/64 len 64
+prefix 70/96 len 96
+prefix 5/32 len 5
+prefix 70/200 panic range end index 6 out of range for slice of length 3
+prefix 5/18446744073709551615 panic range end index 576460752303423487 out of range for slice of length 1
+prefix 3/32 panic range end index 1 out of range for slice of length 0
+prefix 0/40 panic range end index 1 out of range for slice of length 0
+prefix 3/3 len 3
+prefix 3/4 panic a child
+prefix 40/32 len 32
+prefix 70/64 len 64
+prefix 70/71 panic a child
+prefix 33/33 len 33
+prefix 33/40 panic a child
+prefix 5/33 panic a child
 lane panic index out of bounds: the len is 1 but the index is 5

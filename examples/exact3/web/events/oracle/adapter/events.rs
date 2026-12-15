@@ -84,9 +84,7 @@ pub(crate) fn arguments(
         )
     };
     if arg(0, &mut []).unwrap() == -3 {
-        return Err(
-            "event parameters need the carried value or record supported by their kind".into(),
-        );
+        return Err(k::text(k::web_events_arity_error));
     }
     Ok((0..count)
         .map(|i| {
@@ -164,7 +162,12 @@ pub(crate) fn layout_pan(p: &Plan) -> bool {
         1 => true,
         _ => p.nodes.iter().enumerate().any(|(i, n)| {
             let local = codes(n.handlers.iter().map(|h| p.handler(h).event));
-            k::web_events_pan(&[39], &local).unwrap() && !node_has_gesture(p, i)
+            let mut request = k::web_events_pan_site(&local, 0).unwrap();
+            if request == 2 {
+                request =
+                    k::web_events_pan_site(&local, 1 + node_has_gesture(p, i) as u32).unwrap();
+            }
+            request == 1
         }),
     }
 }

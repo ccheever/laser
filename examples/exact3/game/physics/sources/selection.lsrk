@@ -127,6 +127,7 @@ pub fn ps_facet(pieces, index: u32) -> u32:
 
 @export_abi
 pub fn ps_release(used, listed: u64) -> u64:
+	if listed>used/512: return 0
 	return used-listed*512
 
 @export_abi

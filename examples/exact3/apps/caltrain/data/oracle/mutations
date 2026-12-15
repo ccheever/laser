@@ -10,3 +10,11 @@ count>9.0|count>8.0
 "location"|"locations"
 b"station "|b"bad station "
 if at==now: return 1.0|if at==now: return 0.0
+if base_validate(src)!=as_u64(src.len): return 0|if false: return 0
+if base_validate(surface)!=as_u64(surface.len): return 0|if false: return 0
+lon<=180.0|lon<180.0
+ or f64_round(count)!=count|
+if folded<0: limit=0|if folded<0: limit=1
+while op==4 and j>0:|while op==4 and j>1:
+if tier==1: speed=0.8|if tier==1: speed=0.75
+(north==0 and i==8)|(north==0 and i==7)

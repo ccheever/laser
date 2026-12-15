@@ -1,0 +1,86 @@
+// A table owns two growable loans for the lifetime of a fault run.
+// rows[0..3] are the word cursor, byte cursor and free list head.
+// Each slot holds link, header capacity, byte capacity, status, header
+// count, written count and byte boundaries for word, body and header pairs.
+// Release only after draining diagnostics. A free slot has count SES_NONE.
+fn ses_fault_copy(edit data: Slice[u8], pos: u32, src: Slice[u8]) -> u32:
+	facets fuel
+	for i in 0..<src.len: data[pos+i]=src[i]
+	return pos+src.len
+
+@export_abi
+pub fn ses_fault_save(edit t: Slice[u32], p: u32, edit rows: Slice[u32], edit data: Slice[u8], word: Slice[u8], status: u32, body: Slice[u8], count, header_bytes: u32) -> i64:
+	facets fuel
+	if p<SES_FIRST or as_u64(p)+as_u64(SES_WIDTH)>as_u64(t.len): return -2
+	if t[p+2]==0 or t[p+7]!=0 or status>65535: return -2
+	let width=9+2*as_u64(count)
+	let bytes=as_u64(word.len)+as_u64(body.len)+as_u64(header_bytes)
+	if width>4294967295 or bytes>4294967295: return -2
+	if rows.len<3: return -1
+	var link: u32=2
+	var slot=rows[link]
+	while slot!=0:
+		if rows[slot+1]>=count and as_u64(rows[slot+2])>=bytes: break
+		link=slot
+		slot=rows[link]
+	if slot==0:
+		slot=rows[0]
+		if slot==0: slot=3
+		let next=as_u64(slot)+width
+		let end=as_u64(rows[1])+bytes
+		if next>4294967295 or end>4294967295: return -2
+		if next>as_u64(rows.len) or end>as_u64(data.len): return -1
+		rows[slot+1]=count
+		rows[slot+2]=as_u32(bytes)
+		rows[slot+6]=rows[1]
+		rows[0]=as_u32(next)
+		rows[1]=as_u32(end)
+	else:
+		rows[link]=rows[slot]
+	rows[slot]=0
+	rows[slot+3]=status
+	rows[slot+4]=count
+	rows[slot+5]=0
+	let pos=ses_fault_copy(edit data:, pos: rows[slot+6], src: word)
+	rows[slot+7]=pos
+	rows[slot+8]=ses_fault_copy(edit data:, pos:, src: body)
+	t[p+7]=slot
+	return as_i64(slot)
+
+@export_abi
+pub fn ses_fault_header(edit rows: Slice[u32], edit data: Slice[u8], slot: u32, name, value: Slice[u8]) -> bool:
+	if slot<3 or as_u64(slot)+9>as_u64(rows.len): return false
+	let count=rows[slot+4]
+	let written=rows[slot+5]
+	if count==SES_NONE or written>=count: return false
+	let boundary=slot+8+2*written
+	let pos=rows[boundary]
+	let end=as_u64(pos)+as_u64(name.len)+as_u64(value.len)
+	if end>as_u64(rows[slot+6])+as_u64(rows[slot+2]) or end>as_u64(data.len): return false
+	let mid=ses_fault_copy(edit data:, pos:, src: name)
+	rows[boundary+1]=mid
+	rows[boundary+2]=ses_fault_copy(edit data:, pos: mid, src: value)
+	rows[slot+5]=written+1
+	return true
+
+// Field 0 reports status and header count. Remaining fields report
+// offset and length in the same high and low words. Refuse partial rows.
+@export_abi
+pub fn ses_fault_view(rows: Slice[u32], slot, field: u32) -> u64:
+	if slot<3 or as_u64(slot)+9>as_u64(rows.len): return 18446744073709551615
+	let count=rows[slot+4]
+	if count==SES_NONE or count!=rows[slot+5]: return 18446744073709551615
+	if field==0: return (as_u64(rows[slot+3])<<32)+as_u64(count)
+	if as_u64(field)>2+2*as_u64(count): return 18446744073709551615
+	let start=rows[slot+5+field]
+	let end=rows[slot+6+field]
+	return (as_u64(start)<<32)+as_u64(end-start)
+
+@export_abi
+pub fn ses_fault_release(edit rows: Slice[u32], slot: u32) -> bool:
+	if slot<3 or as_u64(slot)+9>as_u64(rows.len): return false
+	if rows[slot+4]==SES_NONE: return false
+	rows[slot+4]=SES_NONE
+	rows[slot]=rows[2]
+	rows[2]=slot
+	return true
