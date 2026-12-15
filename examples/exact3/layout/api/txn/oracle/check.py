@@ -68,22 +68,22 @@ from root_cases import root_cases
 test_sources=["oracle/tree.lsrk","oracle/replay.lsrk","oracle/policy.lsrk",
               "oracle/retirement.lsrk","oracle/holds.lsrk","oracle/isolated.lsrk","oracle/snapshot.lsrk"]
 replay="\n".join([code,joined(test_sources),turns(),root_cases(),products.replay()])
+from audit_source import inspect_sources
+inspection=inspect_sources([*Path("SOURCES").read_text().split(),*test_sources],replay,work,API)
 if mode=="replay":
     test(replay,"fast")
     sys.exit()
 if mode=="audit":
-    (work/"audit.lsrk").write_text(replay)
     run(sys.executable,"-B","oracle/mutate.py",*sys.argv[2:],cwd=here)
     sys.exit()
 if mode not in ("check","bench","build"):
     sys.exit("usage: ./check.sh [build|bench|replay|audit]")
 if mode=="check":
-    (work/"audit.lsrk").write_text(replay)
     audit=subprocess.Popen([sys.executable,"-B","oracle/mutate.py"],cwd=here)
     atexit.register(audit.wait)
 src.write_text(code)
 names([src])
-e={"host":platform.platform(),"source_sha256":hashlib.sha256(code.encode()).hexdigest()}
+e={"audit_source":inspection,"host":platform.platform(),"source_sha256":hashlib.sha256(code.encode()).hexdigest()}
 e["rung1"]={"commands":["laser verify txn.lsrk --target={native64,wasm32} --lean --json",
     "laser build txn.lsrk --target=native64 --release --lean --static-lib libtxn.a --emit-abi . --json",
     "laser build txn.lsrk --target=wasm32 --release --lean -o txn.wasm --json"]}
@@ -94,9 +94,10 @@ build(src,"wasm32",["-o",work/"txn.wasm"])
 if mode=="build": sys.exit()
 pins=Path(os.environ.get("KPORT",API/"oracle"))
 def pin(name,root):
+    if name=="compiler": return os.environ.get("K_PIN") or os.environ["LASER_PIN"]
+    if os.environ.get(name.upper()+"_PIN"): return os.environ[name.upper()+"_PIN"]
     path=pins/(name+"-pin")
     if path.exists(): return path.read_text().strip()
-    if os.environ.get(name.upper()+"_PIN"): return os.environ[name.upper()+"_PIN"]
     return run("git","rev-parse","HEAD",cwd=root,capture=True).strip()
 def digest(tool):
     return hashlib.sha256(Path(shutil.which(tool) or tool).read_bytes()).hexdigest()
