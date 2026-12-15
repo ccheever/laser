@@ -16,10 +16,10 @@ track.cyclic	if not basis.present and (a.reads or b.reads)	if basis.present and 
 track.limit	t.limit=gd_track_max(a: t.base, b: high.raw)	t.limit=high.raw
 track.minlength	raw=gd_track_min(a: raw, b: b.raw)	raw=gd_track_max(a: raw, b: b.raw)
 track.second	r.diagnostic=b.diagnostic	r.diagnostic=0
-track.basis	if v.word==LA_SIZE_KEYWORD_CONTENT	if v.word!=LA_SIZE_KEYWORD_CONTENT
-track.calc	if not comparisons:	if comparisons:
+track.basis	or v.tag==LA_LENGTH_VALUE_AUTHORED_PERCENT	or v.tag==LA_LENGTH_VALUE_PX
+track.calc	count: calc.len/7, compare: comparisons	count: calc.len/7, compare: not comparisons
 track.comparison	if tag==3:	if tag==8:
-track.percent	if (v.word&0x7fffffff)>=0x7f800000:	if (v.word&0x7fffffff)>0x7f800000:
+track.percent	if (word&0x7fffffff)>=0x7f800000:	if (word&0x7fffffff)>0x7f800000:
 track.count	var n=t.base	var n=t.max_raw
 track.fit	if tag==LA_GRID_TRACK_SIZE_FIT_CONTENT: kind=GD_FIT	if tag==LA_GRID_TRACK_SIZE_FIT_CONTENT: kind=GD_FIXED
 stage.next	return stage+1	return stage

@@ -320,3 +320,15 @@ pub fn test_gd_track_slots() -> bool:
 	let left=gd_track_resolve(spec: t, lower: missing, upper: nan, basis:, calc:, comparisons: true)
 	let right=gd_track_resolve(spec: t, lower: nan, upper: missing, basis:, calc:, comparisons: true)
 	return left.diagnostic==5 and right.diagnostic==1
+
+pub fn test_gd_truncated_calc() -> bool:
+	facets fuel
+	var row: FixedArray[u32, 6]=fixed_new()
+	let basis=LaOptionalUnit(present: true, raw: 7)
+	let v=la_host_length(tag: LA_LENGTH_VALUE_CALC, word: 0)
+	let r=gd_track_length(v:, basis:, calc: row.as_slice(), comparisons: false)
+	if r.diagnostic!=LU_INVALID_BUFFER or r.present or r.reads or r.raw!=0: return false
+	let nan=f64_from_bits(0x7ff8000000000000)
+	let low=gd_track_calc_op(tag: 1, a: 3.0, b: nan)
+	let high=gd_track_calc_op(tag: 2, a: nan, b: 3.0)
+	return low!=low and high!=high

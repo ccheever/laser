@@ -13,7 +13,7 @@ def provenance():
     # The binary can live in a separate compiler checkout or be distributed
     # with a manifest. Never use the revision of the checkout under test.
     binary=Path(shutil.which(laser)).resolve()
-    rev=os.environ.get("LASER_COMMIT")
+    rev=os.environ.get("K_PIN") or os.environ.get("LASER_PIN")
     if not rev:
         rev=run("git","rev-parse","HEAD",cwd=binary.parent).strip()
     assert re.fullmatch(r"[a-f0-9]{8,40}",rev)
@@ -30,11 +30,15 @@ def compare(name, data):
 
 def run(*args, cwd=root, reject=False, **kwargs):
     args = list(map(str, args))
-    cmd = shlex.join(args).replace(os.environ["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR")
+    cmd = shlex.join(args)
     for path, key in [(work,"WORK"), (root,"GROUP"), (laser,"LASER"), (rust,"RUST_TREE"), (target,"CARGO_TARGET_DIR")]:
         cmd = cmd.replace(str(path), "$" + key)
     evidence["commands"].append(cmd)
     print(cmd, flush=True)
+    # Apple's current SDK uses an architecture name that lld 21 cannot parse.
+    if sys.platform=="darwin" and args[:2]==[laser,"test"]:
+        kwargs["env"]=dict(os.environ,CCC_OVERRIDE_OPTIONS="x-fuse-ld=lld")
+        evidence["test_linker"]="Apple ld via CCC_OVERRIDE_OPTIONS=x-fuse-ld=lld"
     p = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE,
                        stderr=subprocess.STDOUT, **kwargs)
     if (p.returncode != 0) != reject:
@@ -47,7 +51,8 @@ def source():
     api=Path("../vendor/layout/api")
     files=[api/"shared.lsrk", api.parent/"unit/types.lsrk", api.parent/"unit/lib.lsrk"]
     files += [api/"core"/(name+".lsrk") for name in ("types","ratio","host","budget")]
-    files += [api/"lengths/percentage.lsrk", Path("../shared.lsrk")]
+    files += [api/"lengths"/(name+".lsrk") for name in ("core_power","percentage","calculation","resolve")]
+    files.append(Path("../shared.lsrk"))
     files += list(map(Path,Path("SOURCES").read_text().splitlines()))
     prod="\n".join(f.read_text() for f in files)
     names=re.findall(r"(?m)^(?:pub )?(?:fn|record|sum|const|owner) +(\w+)",prod)
@@ -111,7 +116,7 @@ def rust_flags():
                 if name.endswith(".rlib"):
                     libs[Path(name).stem[3:].split("-")[0]]=Path(name)
     os.environ["TRACKS_RS"]=str(rust/"layout/grid/src/tracks.rs")
-    return ["--edition=2021","-O","-Cpanic=abort","-Adead_code",
+    return ["--edition=2021","-O","-Cpanic=abort","-Clto=thin","-Adead_code",
             *["-Ldependency="+str(d) for d in sorted({p.parent for p in libs.values()})],
             *["--extern="+n+"="+str(libs[n]) for n in ("exact_layout","exact_layout_grid")]]
 
@@ -202,4 +207,4 @@ if __name__=="__main__":
     from extra_checks import mixed
     evidence["additional_ignored_block"]=mixed(run,rust,work)
     print("Results",work,flush=True)
-    (work/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+    Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")

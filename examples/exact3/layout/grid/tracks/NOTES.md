@@ -27,3 +27,9 @@ are already recorded. Drop entries when done or cancelled and drain
 gd_planned_tracks_pop only after the group. Retire a cancelled job's
 unpublished drafts with the enclosing axis. owner.lsrk is only for
 the native adapter and stays out of the ordinary join.
+
+The standalone build includes unit types before lib, plus lengths core_power,
+percentage, calculation and resolve. gd_track_calc_op forwards the combined
+NaN probe to la_calc_scalar. The grid length bridge checks missing slots and
+records basis use alongside la_resolve_length. The harvest uses ThinLTO
+and collects K_PIN and rustc --version. The lead can omit both staging fixes.
