@@ -319,7 +319,9 @@ exceeds capacity. Keep the same completion for every retry.
 
 Once complete, the first two row words are the entry count and undrawn
 bit. Each triple contains a tag, key and exclusive byte end. Consume
-in order. Tag 1 selects a plan name ID. Tag 2 appends a refusal for the
+in order, preserving each of the four independent streams. For instance,
+a GPU diagnostic has no position in the list of refusals. Tag 1 selects
+a plan name ID. Tag 2 appends a refusal for the
 site. Tag 3 supplies the optional single refusal. Tag 4 writes a GPU
 diagnostic for the site. The last two carry no extra newline.
 

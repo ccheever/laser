@@ -20,3 +20,51 @@ selection/wake.lsrk	24	4	5	Both copy loops cover four header words. Nothing read
 selection/kinds.lsrk	22	5	6	The frozen refusal catalogue has five IDs. Every total is indexed by the catalogue loop and the extra counter remains private.
 selection/pin.lsrk	8	0	1	The header classifier only compares tag words against 7 and 8. Both zero and the unrelated word 1 decline both comparisons.
 selection/pin.lsrk	22	0	1	Only key 33 participates in the provider's last-tag scan. Zero and one both leave this row unselected.
+selection/drawers.lsrk	13	<	<=	Equal names returned before this branch. With zero excluded both comparisons accept exactly the negative orders.
+selection/drawers.lsrk	13	0	1	Equal names returned before this branch. With zero excluded both comparisons accept exactly the negative orders.
+selection/drawers.lsrk	117	==	!=	Swapping the resident colour and GPU passes only interleaves independent result streams. Each stream retains site order. A retry discards all unpublished rows.
+selection/drawers.lsrk	117	2	3	Swapping the resident colour and GPU passes only interleaves independent result streams. Each stream retains site order. A retry discards all unpublished rows.
+selection/drawers.lsrk	163	>=	>	An extra colour pass sees no registered names when none are selected. For a nonresident it sees only colours that already passed the admission scan.
+selection/drawers.lsrk	163	2	3	An extra colour pass sees no registered names when none are selected. For a nonresident it sees only colours that already passed the admission scan.
+selection/drawers.lsrk	167	failed	false	On worker failure no name was selected or marked missing. The following pass skips missing names and the next pass stops before checking colours.
+selection/roster_error.lsrk	5	pos==PLAN_NONE	false	The following nonempty append propagates the same unavailable offset and the next guard returns the identical short status.
+selection/roster_error.lsrk	13	next==PLAN_NONE	false	An unavailable offset cannot hold even one decimal digit. The immediately following padded writer also returns the short status.
+selection/roster_error.lsrk	14	false	true	Uppercase affects hexadecimal letters only. This is the second Boolean argument to the decimal writer.
+selection/roster_error.lsrk	14	0	1	Every decimal number including zero has at least one digit. A minimum width of one adds no padding.
+selection/roster_error.lsrk	15	<	<=	A successful padded line number has positive end offset. On failure the sentinel cast still rejects the next nonempty append.
+selection/roster_error.lsrk	15	a<0	false	A successful padded line number has positive end offset. On failure the sentinel cast still rejects the next nonempty append.
+selection/roster_error.lsrk	15	0	1	A successful padded line number has positive end offset. On failure the sentinel cast still rejects the next nonempty append.
+selection/roster_error.lsrk	17	next==PLAN_NONE	false	An unavailable offset cannot hold even one decimal digit. The immediately following padded writer also returns the short status.
+selection/roster_error.lsrk	18	false	true	Uppercase affects hexadecimal letters only. This is the second Boolean argument to the decimal writer.
+selection/roster_error.lsrk	18	0	1	Every decimal number including zero has at least one digit. A minimum width of one adds no padding.
+selection/roster_error.lsrk	19	b<0	false	Successful column digits end at a positive offset. On failure the padded writer already returns exactly minus one.
+selection/roster_error.lsrk	19	<	<=	Successful column digits end at a positive offset. On failure the padded writer already returns exactly minus one.
+selection/roster_error.lsrk	19	0	1	Successful column digits end at a positive offset. On failure the padded writer already returns exactly minus one.
+selection/roster_error.lsrk	35	1	2	The string decoder uses exactly one end offset and ignores the spare word.
+selection/roster_error.lsrk	39	a==PLAN_NONE	false	A missing string prefix cannot fit the opening quote either. The debug writer preserves this as an out-of-space result.
+selection/roster_error.lsrk	41	>	>=	The next required type phrase is nonempty. An offset at or beyond the end necessarily fails that append before publication.
+selection/roster_error.lsrk	41	end>as_u64(dst.len)	false	The next required type phrase is nonempty. An offset at or beyond the end necessarily fails that append before publication.
+selection/roster_error.lsrk	44	350	351	Both block sizes cover a twenty digit integer and a finite binary64 decimal in JSON notation. Only the written prefix is copied.
+selection/roster_error.lsrk	44	350	349	Both block sizes cover a twenty digit integer and a finite binary64 decimal in JSON notation. Only the written prefix is copied.
+selection/roster_error.lsrk	46	0	1	Both the floating and integer arms replace the initial length before its first read.
+selection/roster_error.lsrk	53	size<0	false	The private numeric buffer is ample for all payloads. Each formatted finite number or integer writes at least one byte.
+selection/roster_error.lsrk	53	<	<=	The private numeric buffer is ample for all payloads. Each formatted finite number or integer writes at least one byte.
+selection/roster_error.lsrk	53	0	1	The private numeric buffer is ample for all payloads. Each formatted finite number or integer writes at least one byte.
+selection/roster_error.lsrk	61	0	1	Every type and premature tuple end branch overwrites the initial cursor before using its value.
+selection/roster_error.lsrk	82	1	2	Diagnostic mode publishes no pairs and never inspects the placeholder loan.
+selection/roster_error.lsrk	84	0	1	The diagnostic scan returns zero on success or at least a type or syntax phrase and a position. It cannot return one.
+selection/roster.lsrk	6	135	136	The pull decoder has eight header words and room for its fixed nesting bound. It never inspects the additional word.
+selection/roster.lsrk	9	0	1	The start offset is overwritten on every decoded name before any tuple can publish it.
+selection/roster.lsrk	11	0	1	The unsigned argument token replaces the initial count before the tuple closing bracket can publish it.
+selection/roster.lsrk	26	16	15	The token reader returns data tags through 12 and errors from 16. It has no tag 15.
+selection/roster.lsrk	36	1	2	The unquote reader writes only the first end offset. The second scratch word is unused.
+selection/roster.lsrk	55	2	3	The loop never falls through. All exits inside it explicitly return a count or error.
+selection/roster.lsrk	55	2	1	The loop never falls through. All exits inside it explicitly return a count or error.
+selection/roster.lsrk	63	1	2	Diagnostic mode never writes the pair loan. Its private placeholder length does not enter the result.
+selection/transforms.lsrk	5	4	5	Layer rows have stride four. A fifth word cannot form a second row and the first four are unchanged.
+selection/transforms.lsrk	6	1	2	One layer can publish at most one animation index. No second slot is used.
+selection/transforms.lsrk	7	3	4	The literal decoder needs three words and neither it nor the consumer reads a fourth.
+selection/transforms.lsrk	21	3	4	The literal decoder needs three words and neither it nor the consumer reads a fourth.
+selection/transforms.lsrk	23	literal[1]!=1	false	Other successful literal payloads are Boolean bits or a u32 string index. Their binary64 reinterpretation cannot round to binary32 one.
+selection/transforms.lsrk	44	0	1	Only strings, records and calls consume the auxiliary word. All three explicitly assign it before use.
+selection/transforms.lsrk	77	id!=60 and id!=158 and id!=179	false	The layer provider sets mask four only for the same three translation keys. Other admitted styles never set that bit.

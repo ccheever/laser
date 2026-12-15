@@ -42,8 +42,9 @@ joined library filters passed in that run. The full rerun of
 ./check.sh joined passed all four groups on 103 sources. That run passed 3,219 selection replays
 on each target, detected all 84 bypasses and passed the 125 and 13
 library cases. The later merge check in merge-check.json includes the
-Canvas entry wrappers. All four groups passed on 108 sources with
-3,525 selection replays per target and 87 detected bypasses. Both
+Canvas entry wrappers, presentation policies and diagnostic retries.
+All four groups passed on 117 sources with 3,737 selection replays
+per target and 89 detected bypasses. Both
 library filters again passed 125 and 13 tests.
 The later native catalogue check adds 306 inputs, with 86 positive
 and 220 negative results. A synthetic Boolean initially used the numeric
@@ -85,8 +86,7 @@ prefix to the gesture evaluator, preserving the earlier result. The
 expanded set has 212 transform cases and 115 rosters. The old transform
 sweep left 20 of 249 changes undetected. The new tuple visitor left 14
 of 193. Two old mask expressions have changed. Of the other 32, the
-expanded comparison detected 11. The other 21 need review or further
-inputs and are separate from the earlier full sweep.
+expanded comparison detected 11. The other 21 were retained for the separate review below.
 The first adapter probe looked for three Rust helper names at the ABI.
 The corrected probe checks the actual K entry points. The
 worker and drawing sweeps rejected all 106 and 172 changes respectively.
@@ -107,6 +107,11 @@ writer rejected 154 of 192. The expanded suite now includes 138 Canvas
 selections with 65 roster requests and 40 colour refusals, 123 raw
 rosters with every shorter diagnostic length and 213 transform cases.
 The earlier sweep counts have not been applied to these new cases.
+Reapplying 87 previously missed changes to the expanded comparison
+produced 37 value mismatches. Of the remaining 50, the survivor table
+gives the reasons for 48 equivalent changes. Two need additional inputs
+for a skipped instruction before a decoding error and for a successful
+roster diagnostic with an empty scratch buffer.
 The first classifier covered 4,016 style requests, matching 2,842 positive
 answers including 398 outside the basic UIKit catalogue. The joined
 probe called the classifier 560 times. The initial build reported

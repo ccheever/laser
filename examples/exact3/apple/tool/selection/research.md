@@ -785,3 +785,13 @@ directly to the token reader for the EOF or trailing-character check.
 The 138 Canvas cases include 65 roster requests and 40 colour refusals.
 All 3,737 replays per target, 89 bypasses and the 125 and 13 library
 tests passed. The automatic fault counts above refer to the earlier code.
+
+The repeat comparison used the original expression, replacement and
+occurrence to reapply 87 changes in drawers, roster, roster_error and
+transforms. The checker returned 1 for 37 and 0 for 50. The survivor
+table records 48 equivalences. In particular the typed Canvas result
+separates stderr warnings from the returned refusals. Swapping these
+two scans preserves the order within both streams. Short loans discard
+the entire result before a retry. The two outstanding changes remove
+an early exit at a failed instruction or an early continue on a valid
+name in a diagnostic pass.
