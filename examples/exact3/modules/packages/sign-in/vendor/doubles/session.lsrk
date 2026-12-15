@@ -31,16 +31,6 @@ pub fn db_pending(count, callbacks: u64) -> u64:
 pub fn db_reset_mask() -> u32:
   return 127
 
-@export_abi
-pub fn db_hash(payload: Slice[u8], edit work: Slice[u8], edit dst: Slice[u8]) -> i64:
-  facets fuel
-  if base_validate(payload)!=as_u64(payload.len): return -2
-  var n=db_append(edit dst: work, p: 0, value: b"exact-door-snapshot-v1\x00")
-  n=db_append(edit dst: work, p: n, value: payload)
-  if n==DB_FULL or dst.len<32: return -1
-  let wrote=base_sha256(s: work.take(n), edit dst:)
-  return as_i64(wrote)
-
 // phase 0 record, 1 repeat, 2 resume from the fork. The cursor points
 // at the next input. The driver supplies the reducer and opaque values.
 @export_abi

@@ -1,0 +1,2 @@
+file	line	was	became	reason
+reach.lsrk	90	p[at]!=1 or h[h[8*i+7]+2*j]!=0	false	Redundant lookups only. A known name with eight reachable uses has already returned via many. Missing names with eight uses are each visited anyway. The inner scan still counts only Use nodes.

@@ -1,0 +1,79 @@
+// Raw gate is None, Some(false), Some(true). Only 2 can block.
+// Return 0 to skip the row, 1 for the workspace rule, 2 to ask for
+// package selection. No closure fetch on skipped or workspace rows.
+@export_abi
+pub fn lo_units_event_kind(gate: u32, paths: Slice[u64], text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not lo_units_gate(setting: gate): return 0
+	for i in 0..<paths.len/2:
+		let key=paths[i*2]
+		if as_u32(key)==1 and text[as_u32(key>>32)]==46: return 1
+	return 2
+
+// Timing files are kept outside the workspace range. Replace this
+// projection when the replay group publishes the constants.
+fn lo_units_timing(path: Slice[u8]) -> bool:
+	facets no_gc
+	if lo_units_equal(text: path, word: b"loop/tables/recorded.jsonl"): return true
+	if lo_units_equal(text: path, word: b"loop/tables/replay-ceilings.toml"): return true
+	if lo_units_equal(text: path, word: b"loop/src/hourly/recorded.jsonl"): return true
+	return lo_units_equal(text: path, word: b"loop/src/hourly/replay-ceilings.toml")
+
+// Count endpoints at each position, then scatter them in input order.
+fn lo_units_add_range(pass, count, row: u32, span: u64, edit cells: Slice[u64]) -> unit:
+	facets no_gc
+	let start=as_u32(span>>32)
+	let end=as_u32(span)
+	if start>=end: return
+	if pass==0:
+		cells[4+start]+=1
+		cells[4+end]+=1
+		return
+	let a=5+count+start
+	let b=5+count+end
+	let events=6+2*count
+	cells[events+as_u32(cells[a])]=as_u64(row)*2+1
+	cells[events+as_u32(cells[b])]=as_u64(row)*2
+	cells[a]+=1
+	cells[b]+=1
+
+fn lo_units_row_events(pass, count, ordinary, row, kind: u32, paths, owners: Slice[u64], text: Slice[u8], edit cells: Slice[u64]) -> unit:
+	facets no_gc, fuel
+	if kind==0: return
+	if pass==0:
+		cells[0]+=1
+		cells[1]+=as_u64(paths.len/2)
+	for j in 0..<paths.len/2:
+		let key=paths[j*2]
+		let path=text.tail(as_u32(key>>32)).take(as_u32(key))
+		if lo_units_equal(text: path, word: b"."):
+			lo_units_add_range(pass:, count:, row:, span: as_u64(ordinary), edit cells:)
+		else if kind==2 or lo_units_timing(path:):
+			lo_units_add_range(pass:, count:, row:, span: paths[j*2+1], edit cells:)
+	if kind==1: return
+	if pass==0: cells[0]+=as_u64(owners.len)
+	for i in 0..<owners.len:
+		lo_units_add_range(pass:, count:, row:, span: owners[i], edit cells:)
+
+@export_abi
+pub fn lo_units_endpoints(ordinary, count: u32, rows, paths, owners: Slice[u64], text: Slice[u8], edit cells: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	let size=6+2*(as_u64(count)+as_u64(paths.len/2)+as_u64(owners.len))
+	if size>as_u64(cells.len): return size
+	for i in 0..<5+count:
+		cells[i]=0
+	for pass in 0..<2:
+		for i in 0..<rows.len/3:
+			let p=rows[i*3+1]
+			let o=rows[i*3+2]
+			let names=paths.tail(as_u32(p>>32)).take(as_u32(p))
+			let ranges=owners.tail(as_u32(o>>32)).take(as_u32(o))
+			let kind=lo_units_event_kind(gate: as_u32(rows[i*3]), paths: names, text:)
+			lo_units_row_events(pass:, count:, ordinary:, row: i, kind:, paths: names, owners: ranges, text:, edit cells:)
+		if pass==0:
+			for i in 0..<count+1:
+				cells[4+i]+=cells[3+i]
+				cells[5+count+i]=cells[3+i]
+			cells[2]=cells[4+count]
+	return size

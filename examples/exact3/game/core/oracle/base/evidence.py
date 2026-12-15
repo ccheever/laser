@@ -104,7 +104,10 @@ if 'delivery' in groups:
         'skipped_bindings_refused': skipped,
         'bridge_sha256': digest(g/'delivery/oracle/adapter/names.rs'),
     }
+laser_hash, checker_hash = Path('compiler-pair').read_text().splitlines()
+assert all(re.fullmatch('[0-9a-f]{64}', value) for value in (laser_hash, checker_hash))
 receipt = {
+    'compiler_sha256': laser_hash, 'lean_checker_sha256': checker_hash,
     'crate': 'exact-game-core',
     'group': 'base',
     'joined': {

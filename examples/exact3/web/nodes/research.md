@@ -30,3 +30,44 @@ admission from refusal, but loses the denied scheme text. Local escaping
 and assets/ qualification mirror projection and images. The image group
 owns the full publication URL map. Rust still supplies canonical number
 spellings. No styles or hooks state is duplicated in this group.
+
+## Scope and runtime
+
+The control reduction uses event masks and binding pairs. The caller
+still obtains active/written code facts and supplies the plan selection.
+The ID resolver checks dimensions and borrows site, route and expression
+facts. The conditional and collision decisions are numeric. The Rust
+front end still produces the facts and renders detailed diagnostics.
+The runtime borrows helpers and transcript bytes and owns all edits in
+one arena. Later anchor checks see prior edits. Refusal drops the arena.
+The hooks group's control comment placeholder syntax differs from the
+literal JavaScript anchors used here. No control writer is copied.
+The first replay of these operations passed under all three arms and
+the link vectors ran in Node wasm32. The integrated adapter uses a
+scratch workspace and the generated ABI in a separate Rust rlib to
+preserve the crate's unsafe-code prohibition.
+
+## Data and live projection
+
+The full base 006 number graph initially failed its Lean cutpoint checks
+on the 91ed8193 compiler while the checker still had an earlier timestamp.
+The native and wasm builds succeeded after the checker changed. The
+intermediate test selected only the quote and script writer declarations.
+The standalone check now stages the original files in full. The dataset
+writer owns decoding, duplicate-key replacement, sort order and HTML
+escaping. The reserved words from contract/lower dataset.rs and
+part_colors.rs are copied as K data. Lower has no public dataset helper
+in the landed group sources. Paint validation still belongs to the owner
+of paint_parts.rs. The live writer uses the sanitize group's script
+escaper. Base JSON and number imports are unchanged.
+
+## Mutation finding
+
+The first element namespace mutation survived. The original negative
+case used div, which already failed the semantic-tag allowlist. The
+mutation run returned {"ok":true,"passed":10,"failed":0,"pilot_fuel":50000000,"fuel_exhausted":0,"arms":["native-o3","native-asan-ubsan","pilot"],"failures":[],"elapsed_ms":270724.800}.
+Added main in both HTML and SVG, plus a namespace-output sentinel and
+control refusal checks. Retain div as a distinct invalid semantic tag.
+The normal three-arm replay still runs in full. For individual mutations
+the optimized audit driver calls the same functions in a Lean-built K
+library, including one unchanged control run before fault injection.

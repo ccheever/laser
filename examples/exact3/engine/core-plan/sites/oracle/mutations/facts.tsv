@@ -1,25 +1,25 @@
 file	line	class	was	became	result	seconds	source
-facts.lsrk	53	1	or	and	refused	9	if at<26 or at>p.len or p[2*i]>(p.len-at)/as_u32(strides[i]): return false
-facts.lsrk	58	1	not	(removed)	refused	8	if not cp_sites_pair(p:,at: n) or p[n+2]>255: return false
-facts.lsrk	59	1	not cp_sites_span(start:p[n+3],n:p[n+4],count:p[2])	true	refused	8	if not cp_sites_span(start:p[n+3],n:p[n+4],count:p[2]): return false
-facts.lsrk	66	1	p[b+3]>46 or p[b+4]>1 or p[b+5]>5	false	refused	9	if p[b+3]>46 or p[b+4]>1 or p[b+5]>5: return false
-facts.lsrk	67	1	not cp_sites_span(start:p[b+8],n:p[b+9],count:bytes)	false	refused	8	if not cp_sites_span(start:p[b+8],n:p[b+9],count:bytes): return false
-facts.lsrk	68	1	p[b+10]>302 or p[b+11]>302 or p[b+12]>2 or p[b+13]>3 or p[b+14]>1	true	refused	7	if p[b+10]>302 or p[b+11]>302 or p[b+12]>2 or p[b+13]>3 or p[b+14]>1: return false
-facts.lsrk	68	1	>	>=	refused	9	if p[b+10]>302 or p[b+11]>302 or p[b+12]>2 or p[b+13]>3 or p[b+14]>1: return false
-facts.lsrk	68	1	>	>=	refused	8	if p[b+10]>302 or p[b+11]>302 or p[b+12]>2 or p[b+13]>3 or p[b+14]>1: return false
+facts.lsrk	53	1	or	and	refused	7	if at<26 or at>p.len or p[2*i]>(p.len-at)/as_u32(strides[i]): return false
+facts.lsrk	58	1	not	(removed)	refused	7	if not cp_sites_pair(p:,at: n) or p[n+2]>255: return false
+facts.lsrk	59	1	not cp_sites_span(start:p[n+3],n:p[n+4],count:p[2])	true	refused	6	if not cp_sites_span(start:p[n+3],n:p[n+4],count:p[2]): return false
+facts.lsrk	66	1	p[b+3]>46 or p[b+4]>1 or p[b+5]>5	false	refused	7	if p[b+3]>46 or p[b+4]>1 or p[b+5]>5: return false
+facts.lsrk	67	1	not cp_sites_span(start:p[b+8],n:p[b+9],count:bytes)	false	refused	7	if not cp_sites_span(start:p[b+8],n:p[b+9],count:bytes): return false
+facts.lsrk	68	1	p[b+10]>302 or p[b+11]>302 or p[b+12]>2 or p[b+13]>3 or p[b+14]>1	true	refused	6	if p[b+10]>302 or p[b+11]>302 or p[b+12]>2 or p[b+13]>3 or p[b+14]>1: return false
+facts.lsrk	68	1	>	>=	refused	6	if p[b+10]>302 or p[b+11]>302 or p[b+12]>2 or p[b+13]>3 or p[b+14]>1: return false
+facts.lsrk	68	1	>	>=	refused	7	if p[b+10]>302 or p[b+11]>302 or p[b+12]>2 or p[b+13]>3 or p[b+14]>1: return false
 facts.lsrk	77	1	<	<=	refused	0	for i in 0..<nd:
 facts.lsrk	78	1	p[p[9]+i]>=na	true	refused	8	if p[p[9]+i]>=na: return false
 facts.lsrk	80	1	<	<=	refused	0	for i in 0..<nu:
 facts.lsrk	84	1	<	<=	refused	0	for i in 0..<nf:
-facts.lsrk	86	1	false	true	refused	8	if not cp_sites_opt(id:p[f],count:na) or p[f+1]>=nu: return false
-facts.lsrk	86	1	not cp_sites_opt(id:p[f],count:na) or p[f+1]>=nu	false	refused	8	if not cp_sites_opt(id:p[f],count:na) or p[f+1]>=nu: return false
+facts.lsrk	86	1	false	true	refused	7	if not cp_sites_opt(id:p[f],count:na) or p[f+1]>=nu: return false
+facts.lsrk	86	1	not cp_sites_opt(id:p[f],count:na) or p[f+1]>=nu	false	refused	7	if not cp_sites_opt(id:p[f],count:na) or p[f+1]>=nu: return false
 facts.lsrk	88	1	<	<=	refused	0	for i in 0..<ns:
-facts.lsrk	90	1	not cp_sites_pair(p:,at:sl) or p[sl+2]>=nd	true	refused	8	if not cp_sites_pair(p:,at:sl) or p[sl+2]>=nd: return false
-facts.lsrk	93	1	p[p[17]+i]>91	true	refused	8	if p[p[17]+i]>91: return false
+facts.lsrk	90	1	not cp_sites_pair(p:,at:sl) or p[sl+2]>=nd	true	refused	7	if not cp_sites_pair(p:,at:sl) or p[sl+2]>=nd: return false
+facts.lsrk	93	1	p[p[17]+i]>91	true	refused	7	if p[p[17]+i]>91: return false
 facts.lsrk	95	1	<	<=	refused	0	for i in 0..<nt:
-facts.lsrk	99	1	false	true	refused	8	if p[p[21]+i]>3: return false
+facts.lsrk	99	1	false	true	refused	7	if p[p[21]+i]>3: return false
 facts.lsrk	108	1	<	<=	refused	0	for i in 0..<nf:
-facts.lsrk	110	1	!=	==	refused	8	if a!=CP_SITES_NONE and cp_sites_region(p:,arm:a)==r: return true
-facts.lsrk	121	1	!=	==	refused	9	if p[r]!=CP_SITES_NONE: return p[r]
-facts.lsrk	121	1	p[r]!=CP_SITES_NONE	true	refused	8	if p[r]!=CP_SITES_NONE: return p[r]
-facts.lsrk	140	1	false	true	refused	8	let b=cp_sites_last(p:,n:,key:,written:false)
+facts.lsrk	110	1	!=	==	refused	7	if a!=CP_SITES_NONE and cp_sites_region(p:,arm:a)==r: return true
+facts.lsrk	121	1	!=	==	refused	7	if p[r]!=CP_SITES_NONE: return p[r]
+facts.lsrk	121	1	p[r]!=CP_SITES_NONE	true	refused	7	if p[r]!=CP_SITES_NONE: return p[r]
+facts.lsrk	140	1	false	true	refused	7	let b=cp_sites_last(p:,n:,key:,written:false)

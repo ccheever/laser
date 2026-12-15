@@ -97,7 +97,7 @@ fn ga_replay_wide(b: Slice[u8]) -> bool:
 	info[0]=b.read_u32_le(1)
 	info[1]=b.read_u32_le(5)
 	if ga_pixels(b: wire, info: info.as_slice(), y: 0, rows: 1, prior: 0, above: b"", edit dst: empty.as_mut_slice().take_mut(0))!=b.read_u32_le(9): return false
-	return ga_pixels(b: wire, info: info.as_slice(), y: 0, rows: info[1], prior: 0, above: b"", edit dst: empty.as_mut_slice().take_mut(0))==b.read_u32_le(13)
+	return ga_pixels(b: wire, info: info.as_slice(), y: 0, rows: info[1], prior: 2, above: b"", edit dst: empty.as_mut_slice().take_mut(0))==b.read_u32_le(13)
 
 // Each query runs the adapter's loop over ga_probe, lending one row at a
 // time, and ga_fact over the whole table; both must give Rust's answer.
@@ -241,3 +241,32 @@ fn ga_replay_models(b: Slice[u8]) -> bool:
 		if seen>=taken or ga_long(b: cat, p: 28+64*i)!=b.read_u64_le(at+seen*8): return false
 		seen+=1
 	return seen==taken and at+taken*8==b.len
+
+// Round 3. Rust's public fields of an accepted picture or sound record:
+// width, height, sampling, border, frames and pixel bytes; or rate,
+// channels, packing, samples, frames and emptiness.
+fn ga_replay_fields(b: Slice[u8]) -> bool:
+	var info: FixedArray[u32,12]=fixed_new()
+	let src=b.tail(25)
+	if b[0]==1:
+		if ga_picture(b: src, seed: 0, edit info: info.as_mut_slice())!=0: return false
+		var i: u32=0
+		while i<4:
+			if info[i]!=b.read_u32_le(1+i*4): return false
+			i+=1
+		if ga_picture_frames(info.as_slice())!=b.read_u32_le(17): return false
+		return ga_pixel_bytes(width: info[0], height: info[1])==as_u64(b.read_u32_le(21))
+	if ga_sound(b: src, seed: 0, edit info: info.as_mut_slice())!=0: return false
+	if info[0]!=b.read_u32_le(1) or info[1]!=b.read_u32_le(5) or info[2]!=b.read_u32_le(9): return false
+	if ga_samples(b: src, frames: false)!=b.read_u32_le(13) or ga_samples(b: src, frames: true)!=b.read_u32_le(17): return false
+	return ga_sound_empty(src)==(b.read_u32_le(21)==1)
+
+// Round 3. What Rust's sound writers write, or that they panic: rate,
+// channels, packing, panicked, sample count, samples, then the record.
+fn ga_replay_soundwrite(b: Slice[u8]) -> bool:
+	let n=as_u32(b[7])
+	let size=16+n*2
+	var dst: FixedArray[u8,32]=fixed_new()
+	let code=ga_write_sound(rate: b.read_u32_le(0), channels: as_u32(b[4]), packed: as_u32(b[5]), src: b.tail(8).take(n*2), edit dst: dst.as_mut_slice().take_mut(size))
+	if b[6]==1: return code!=0
+	return code==0 and ga_same(a: b.tail(8+n*2), b: dst.as_slice().take(size))

@@ -51,7 +51,7 @@ the resulting charge, even on a failed text conversion. The walk owns
 the depth stack, visited and emitted counts, truncation, prefix restoration
 and heap sort over stored byte ranges. The host retains directory handles
 and name batches until K asks to close them. All other scratch loans are
-private to a call and discarded on return. The Linux adapter now
+private to a call and discarded on return. The adapter on Linux now
 drives the filesystem port with its original effect and completion
 log. Its only source change is a relative include for generated
 bindings. The reference keeps Rust Directory. The script checks
@@ -136,11 +136,20 @@ only OS replies to the pinned private Rust function. Real resolution
 uses the same K and live requests.
 
 oracle/local_schema.py joins the published module schema with the
-current vendored base and syntax inputs. The upstream adapter uses
-serde to materialize K results including ModuleSchema, parsed nodes,
-defaults and floating bounds. This is a partial dependency boundary.
-A separate Cargo graph keeps its unbounded_depth and float_roundtrip
-features out of the stock and adapted CLI. Only the two resolver
+current vendored base and syntax inputs. The upstream ms_materialize
+entry converts published K results to declaration-order binary fields.
+The adapter moves these fields into ModuleSchema and parsed nodes,
+including defaults and floating bounds. A separate Cargo graph keeps
+the schema adapter isolated from the original module-schema library.
+Only the two resolver
 calls use the alias cli_local_schema. The original crate remains the
 reference. Rust source and all generated bindings stay in scratch
 for the overlay. The published adapter itself is vendored unchanged.
+
+The SDK harness reads each build call in tests/it/sdk_root.rs and
+preserves the absence of both environment variables, any explicit
+checkout override and the distinction between an executable inside
+the tree and one copied out. It substitutes stable directory names
+for the test process and scratch checkout. Every lookup and refusal
+is recorded from Rust and replayed in K. The full suite separately
+runs both original tests against the installed executable.

@@ -84,3 +84,24 @@ pub fn test_lo_process_exact_shell_buffer() -> u32:
 
 pub fn test_lo_process_entire_suffix() -> bool:
 	return lo_process_suffix(s: b"_RUNNER", key: b"_RUNNER")
+
+pub fn test_lo_process_sized_replies() -> u32:
+	facets no_gc, fuel
+	var bad: FixedArray[u8,23]=fixed_new()
+	var small: FixedArray[u8,22]=fixed_new()
+	let script=b"\x00"
+	if lo_process_shell(script:, edit dst: bad.as_mut_slice())!=0x8000000000000017: return 1
+	if not bad.as_slice().eq_at(0,b"sh\x00-c\x00<string-with-nul>"): return 2
+	if lo_process_shell(script:, edit dst: small.as_mut_slice())!=0x8000000000000017 or small[0]!=0: return 3
+	var path: FixedArray[u8,14]=fixed_new()
+	var short: FixedArray[u8,13]=fixed_new()
+	let answer=b"/tool/bin/cargo"
+	if lo_process_resolve(answer:, inherited: b"", regular: true, edit dst: path.as_mut_slice())!=0x0000000a00000004: return 4
+	if not path.as_slice().eq_at(0,b"/tool/bin:tool"): return 5
+	if lo_process_resolve(answer:, inherited: b"", regular: true, edit dst: short.as_mut_slice())!=3 or short[0]!=0: return 6
+	var msg: FixedArray[u8,55]=fixed_new()
+	var less: FixedArray[u8,54]=fixed_new()
+	if lo_process_io_error(context: b"", error: b"", emfile: true, available: false, limit: 0, edit dst: msg.as_mut_slice())!=55: return 7
+	if not msg.as_slice().eq_at(0,b"machine-limit: open-file limit reached; raise the limit"): return 8
+	if lo_process_io_error(context: b"", error: b"", emfile: true, available: false, limit: 0, edit dst: less.as_mut_slice())!=55 or less[0]!=0: return 9
+	return 0
