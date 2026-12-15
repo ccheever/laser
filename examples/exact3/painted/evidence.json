@@ -3,7 +3,7 @@
   "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "crate": "exact-painted",
-  "sha256": "fbbef05de9fc73901f3f943aadd6abcbf3fed30fe08b8c1c24752aed5fd209dc",
+  "sha256": "41079881b96ad2e085f3517c773318e947b71f67204ec7223e435c497f3a95fa",
   "rung1": {
     "commands": [
       "$LASER verify $LANE_ROOT/scratch/painted/painted.lsrk --lean --target=native64 --json",
@@ -11,12 +11,12 @@
       "$LASER build $LANE_ROOT/scratch/painted/painted.lsrk --lean --release --emit-abi $LANE_ROOT/scratch/painted --static-lib $LANE_ROOT/scratch/painted/libpainted.a"
     ],
     "native64": {
-      "approved": 153,
-      "residual": 124
+      "approved": 165,
+      "residual": 139
     },
     "wasm32": {
-      "approved": 153,
-      "residual": 124
+      "approved": 165,
+      "residual": 139
     }
   },
   "rung2": {
@@ -37,10 +37,13 @@
       "$LASER test $LANE_ROOT/scratch/painted/mut.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/painted/mut.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/painted/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/painted/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/painted/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/painted/mut.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/painted/mut.lsrk --json"
     ],
-    "vectors": 102,
-    "vectors_sha256": "ec5a55b0b1ac69965c3d70755b3c85323007c30807ee644bd15d50b70491c398",
+    "vectors": 118,
+    "vectors_sha256": "3e1ac211e8b0326745506722b1357eea7cb2a0f77a11cea0b4ad3b5927784d33",
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -102,6 +105,18 @@
       [
         "b\" paint=\"",
         "b\" painted=\""
+      ],
+      [
+        "b\"clip facts are unspecified; publish clip and spatial records before rasterizing\"",
+        "b\"missing\""
+      ],
+      [
+        "value/divisor",
+        "value%divisor"
+      ],
+      [
+        "b\"owned=\"",
+        "b\"owner=\""
       ]
     ]
   },
@@ -111,7 +126,7 @@
       "$LASER build $LANE_ROOT/scratch/painted/suite.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/painted/suite.wasm",
       "node oracle/wasm.js $LANE_ROOT/scratch/painted/suite.wasm"
     ],
-    "passed": 102
+    "passed": 118
   },
   "integration": {
     "commands": [
@@ -121,6 +136,6 @@
     "failed": 1,
     "ignored": 1,
     "dependent": "None at this pin",
-    "failure": "---- display_lists_draw_exact2s_pixels stdout ----\nawaited round-clip@1x: 160 pixels differ; a clip has no radii, and a rounded scroller clips its content at its rounded padding edge\nawaited round-clip@2x: 572 pixels differ; a clip has no radii, and a rounded scroller clips its content at its rounded padding edge\nawaited dashed@1x: 240 pixels differ; paint has no border style, so a dashed border is drawn solid\nawaited dashed@2x: 928 pixels differ; paint has no border style, so a dashed border is drawn solid\n\nthread 'display_lists_draw_exact2s_pixels' (1750782) panicked at painted/tests/pixels.rs:280:5:\nhidden@1x holds; remove its AWAITED entry\nhidden@2x holds; remove its AWAITED entry\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    display_lists_draw_exact2s_pixels\n\ntest result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n"
+    "failure": "---- display_lists_draw_exact2s_pixels stdout ----\nawaited round-clip@1x: 160 pixels differ; a clip has no radii, and a rounded scroller clips its content at its rounded padding edge\nawaited round-clip@2x: 572 pixels differ; a clip has no radii, and a rounded scroller clips its content at its rounded padding edge\nawaited dashed@1x: 240 pixels differ; paint has no border style, so a dashed border is drawn solid\nawaited dashed@2x: 928 pixels differ; paint has no border style, so a dashed border is drawn solid\n\nthread 'display_lists_draw_exact2s_pixels' (2087460) panicked at painted/tests/pixels.rs:280:5:\nhidden@1x holds; remove its AWAITED entry\nhidden@2x holds; remove its AWAITED entry\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    display_lists_draw_exact2s_pixels\n\ntest result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n"
   }
 }
