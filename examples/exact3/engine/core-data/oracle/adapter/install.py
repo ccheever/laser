@@ -1,7 +1,7 @@
 """Overlay only tested entry points in scratch. No changes to the reference tree."""
 from pathlib import Path
-from .checks import instrument, test_executable, forbid_skips, edge_cases
-import os, shutil, re, json
+from .checks import instrument, test_executable, forbid_skips, edge_cases, paths, check_answers
+import os, shutil, re, json, hashlib
 
 def install(src):
     def replace(file,old,new):
@@ -166,6 +166,10 @@ def install(src):
     let low=packed & u64::from(u32::MAX);
     let field=(low!=u64::from(u32::MAX)).then_some(low.try_into().unwrap());
     ''')
+def overlay_digests(src):
+    return {str(f.relative_to(src)):hashlib.sha256(f.read_bytes()).hexdigest()
+            for f in sorted(src.rglob("*.rs")) if f.name!="tests.rs"}
+
 def integrated(run,work,crate,reference,scratch):
     owner=(scratch/"ownerabi/owner.rs").read_text()
     traced=instrument(owner,True)
@@ -190,6 +194,11 @@ def integrated(run,work,crate,reference,scratch):
     killed=[]
     try:
         install(src)
+        # Catch changes to all installed bodies, including rarely reached
+        # branches. Compare the actual code before any test probes are added.
+        actual=overlay_digests(src)
+        pinned=json.loads(Path("oracle/expected_overlay.json").read_text())
+        assert actual==pinned, sorted(k for k in actual if actual[k]!=pinned.get(k))
         for f in (reference/"src").rglob("tests.rs"):
             assert f.read_bytes()==(src/f.relative_to(reference/"src")).read_bytes()
         (crate/"build.rs").write_text('fn main(){println!("cargo:rustc-link-search=all={}",env!("CD_LIBDIR"));}\n')
@@ -217,6 +226,10 @@ def integrated(run,work,crate,reference,scratch):
                 raise ValueError("public example mismatch")
         finally:
             probe.unlink()
+        calls["adapter_paths"]=paths(run,work,src)
+        exe=test_executable(run,work,"exact-core-data")
+        altered=check_answers(run,exe,calls["adapter_paths"])
+        forbid_skips(run,calls["adapter_paths"],[exe,"cd_path_","--test-threads=1"],killed)
         # Compare internal probes separately. They do not count toward either suite.
         for file,probe in [("mutations/due.rs","due"),("members/sweeps.rs","order"),("lib.rs","reload"),("lib.rs","binding_controls"),("lib.rs","charges_probe"),("polls.rs","modules"),("viewport.rs","constructors")]:
             with (src/file).open("a") as f:
@@ -245,4 +258,4 @@ def integrated(run,work,crate,reference,scratch):
     finally:
         (crate/"build.rs").unlink(missing_ok=True)
         shutil.copytree(reference/"src",src,dirs_exist_ok=True)
-    return counts,calls,killed,edges
+    return counts,calls,killed,edges,altered

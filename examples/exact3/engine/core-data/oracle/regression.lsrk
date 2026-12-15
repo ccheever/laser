@@ -1,6 +1,6 @@
 // The poll default must conform even for an unknown field. Absent
 // surface values use zero() without the poll's final conformance test.
-fn cd_probe_poll(nested, samples, missing: bool) -> u32:
+fn cd_probe_poll(nested, samples, missing, reversed: bool) -> u32:
 	var t: FixedArray[u32, 24]=fixed_new()
 	var f: FixedArray[u32, 6]=fixed_new()
 	t[0]=6
@@ -22,18 +22,23 @@ fn cd_probe_poll(nested, samples, missing: bool) -> u32:
 		f[3]=3
 		f[4]=32
 	if samples: f[2]=39
+	if reversed:
+		f[0]=13
+		f[1]=2
+		f[2]=0
+		f[3]=1
 	var dst: FixedArray[u8, 32]=fixed_new()
 	var words: FixedArray[u64, 6]=fixed_new()
 	return cd_poll_event(action: 0, text: b"{\"poll\":{\"default\":100}}", resource: 7, ty: 0, edit words: words.as_mut_slice(), now: 0, nominal: 0, cutoff: 0, live: false, types: t.as_slice(), fields: f.as_slice(), names:, edit dst: dst.as_mut_slice())
 
 pub fn test_cd_poll_missing_other() -> bool:
-	return cd_probe_poll(nested: false, samples: false, missing: true)==0 and cd_probe_poll(nested: false, samples: false, missing: false)==19
+	return cd_probe_poll(nested: false, samples: false, missing: true, reversed: false)==0 and cd_probe_poll(nested: false, samples: false, missing: false, reversed: false)==19
 
 pub fn test_cd_poll_missing_nested() -> bool:
-	return cd_probe_poll(nested: true, samples: false, missing: true)==0 and cd_probe_poll(nested: true, samples: false, missing: false)==24
+	return cd_probe_poll(nested: true, samples: false, missing: true, reversed: false)==0 and cd_probe_poll(nested: true, samples: false, missing: false, reversed: false)==24
 
 pub fn test_cd_poll_missing_samples() -> bool:
-	return cd_probe_poll(nested: false, samples: true, missing: true)==0 and cd_probe_poll(nested: false, samples: true, missing: false)==19
+	return cd_probe_poll(nested: false, samples: true, missing: true, reversed: false)==0 and cd_probe_poll(nested: false, samples: true, missing: false, reversed: false)==19
 
 pub fn test_cd_pair_limits() -> bool:
 	var t: FixedArray[u32, 24]=fixed_new()
@@ -110,3 +115,13 @@ pub fn test_cd_object_work() -> bool:
 	if keys.len!=64 or work==0 or work>1024: return false
 	if cd_surface_object(text: b"{\"a\":{\"a\":1},\"aa\":2,\"\\u0061\":3}"): return false
 	return cd_surface_object(text: b"{\"a\":{\"a\":1},\"aa\":2,\"\\u0062\":3}")
+
+pub fn test_cd_poll_early_failure() -> bool:
+	if cd_section(s: b"\"poll\": ", key: b"\"poll\"")!=0: return false
+	return cd_probe_poll(nested: false, samples: false, missing: true, reversed: true)==0 and cd_probe_poll(nested: false, samples: false, missing: false, reversed: true)==19
+
+pub fn test_cd_decimal_zero_and_missing_literal() -> bool:
+	if not cd_surface_object(text: b"{\"n\":1.0}"): return false
+	var selectors: FixedArray[u32, 6]=fixed_new()
+	let table=selectors.as_slice()
+	return not cd_plan_reads_surface(selectors: table, strings: table.take(0), names: b"\x0c\x00\x00\x00exactSurface", code: b"", name: b"x")

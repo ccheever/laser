@@ -21,3 +21,18 @@ EDGE 16_Some(-inf) None 1 4617315517961601024 [4]
 EDGE 16_Some(NaN) None 1 4617315517961601024 [4]
 EDGE 16_Some(inf) None 1 4617315517961601024 [4]
 EDGE 26 0 1 0
+EDGE maxima-0-2 Some([7, 2, 0, 0, 0, 6, 2, 0, 0, 0, 2, 1, 0, 0, 0, 97, 2, 1, 0, 0, 0, 98, 6, 2, 0, 0, 0, 2, 1, 0, 0, 0, 97, 2, 1, 0, 0, 0, 98])
+EDGE maxima-1-0 None
+EDGE maxima-1-3 None
+EDGE maxima-2-3 Some([7, 2, 0, 0, 0, 6, 2, 0, 0, 0, 2, 1, 0, 0, 0, 97, 2, 1, 0, 0, 0, 98, 6, 2, 0, 0, 0, 2, 1, 0, 0, 0, 97, 2, 1, 0, 0, 0, 98])
+EDGE maxima-3-1 None
+EDGE poll-nested-false Some([7, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 1, 0, 0, 0, 6, 0, 0, 0, 0])
+EDGE poll-nested-true None
+EDGE poll-other-false Some([7, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0])
+EDGE poll-other-true None
+EDGE poll-samples-false Some([7, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0])
+EDGE poll-samples-true None
+EDGE window-0 true
+EDGE window-1 false
+EDGE window-2 true
+EDGE window-project None
