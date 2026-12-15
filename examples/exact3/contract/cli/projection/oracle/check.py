@@ -60,7 +60,8 @@ def main():
         assert f.read_bytes()==(newest/f.name).read_bytes()
         print(f,newest.name)
         shutil.copy(f,work)
-    src = Path('quote.lsrk').read_text()
+    from join import join
+    src = join(work)
     (work/'projection.lsrk').write_text(src)
     tests = quote()
     (work/'replay.lsrk').write_text(src+tests)

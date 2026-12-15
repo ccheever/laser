@@ -32,7 +32,8 @@
           ],
           "failures": [],
           "elapsed_ms": 80418.064
-        }
+        },
+        "scope": "quote.lsrk only"
       }
     },
     "1": {
@@ -46,16 +47,16 @@
             "projection.lsrk"
           ],
           "omitted": [],
-          "modules": 2,
-          "cache_hits": 0,
+          "modules": 5,
+          "cache_hits": 1,
           "opt": "-O3",
           "verification_mode": "lean4",
-          "elapsed_ms": 30023.661,
-          "checks_elided": 73,
-          "checks_emitted": 42,
-          "cache_bytes": 222220,
-          "lean_approved": 97,
-          "lean_total": 141
+          "elapsed_ms": 61078.743,
+          "checks_elided": 230,
+          "checks_emitted": 217,
+          "cache_bytes": 1006859,
+          "lean_approved": 447,
+          "lean_total": 675
         }
       }
     }
