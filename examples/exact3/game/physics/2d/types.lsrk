@@ -197,6 +197,11 @@ record P2Updated:
 	state: P2Constraint
 	pair: P2Pair
 
+record P2Path:
+	action: u32
+	status: u32
+	pose: GMPose
+
 // Convex part and the optional adjacency of a one-sided segment.
 record P2Hull:
 	radius: f32
