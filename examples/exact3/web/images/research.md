@@ -176,3 +176,25 @@ conditional-photo test's original Rust walker uses a test-only visited
 set inside the replaced function. K advances one instruction cursor
 monotonically, including across saved frames and join points. Its public
 test result is checked against the same Rust assertion on the string set.
+
+## Full web package
+
+The linked run used the library, all 86 Cargo integration targets in
+batches of at most six and rustdoc. The Rust library passed 451 tests,
+failed four on unavailable pinned esbuild and ignored 117. The integration
+targets passed 582, failed 46 and ignored 133. The compile-fail doctest
+passed. Total results were 1,034 passes, 50 failures and 250 ignored.
+The trace recorded 930,967 entries, including 2,701 collections during
+the passing mechanism matrix. All five root asset tests passed again.
+
+The parser counts the final libtest result for each Cargo target.
+The browser fixture embeds two failing child results, and dimensions
+embeds one passing child. Counting these twice yielded 1,035 and 52 in
+the first tally. Recounting the original log by target corrected both.
+The [linked failures](oracle/failures/exact-static-web.txt) and the
+[lead's unmodified control](../oracle/failures/stock-exact-static-web.txt)
+had the same multiset of failed names and Rust panic locations, including
+the nested failures. This comparison does not imply byte-identical logs.
+Missing esbuild, unavailable loopback, stale digests, byte ceilings,
+fixture anchors, missing route records and retired syntax remain visible.
+Neither suite meets the integration gate.
