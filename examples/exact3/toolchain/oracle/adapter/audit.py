@@ -11,11 +11,13 @@ local_located local_overlap local_reason local_record local_record_bound
 local_require_origin payload payload_step storage_step
 apart_step place_step resolve_step entered_step resolve_reason
 marker_slots marker_bound marker_encode marker_decode cache_digest
+transport_name transport_timeout transport_url http_step http_validate_origin_url
+http_reason release_signed_message release_is_valid_semver_label release_signature_hex release_decode
 """.split()}
 
 def instrument(bindings,src):
     required=set()
-    for module in ['payload','local','cache','xtc_storage','installer','xtc_resolver']:
+    for module in ['payload','local','cache','xtc_storage','installer','xtc_resolver','fetch','http','release','xtc_transport']:
         required.update(re.findall(r'\bxtc::(xtc_\w+)\(', (src/(module+'.rs')).read_text()))
     data=bindings.read_text()
     names=set()
@@ -33,6 +35,12 @@ fn xtc_call_log(name:&str) {
         let mut out=std::fs::OpenOptions::new().append(true).open(path).unwrap();
         let record=format!("{name}\\n");
         out.write_all(record.as_bytes()).unwrap();
+        if std::thread::current().name()==Some("fetch::tests::requests_use_the_published_object_names") {
+            if let Some(file)=std::env::var_os("XTC_FETCH_SYMBOLS") {
+                let mut sink=std::fs::OpenOptions::new().append(true).open(file).unwrap();
+                sink.write_all(record.as_bytes()).unwrap();
+            }
+        }
     }
 }
 """

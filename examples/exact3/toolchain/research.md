@@ -426,3 +426,10 @@ two hex widths. There were 167 Lean approvals and 106 residual checks.
 missing tests for an undersized name buffer, a second build delimiter
 and TLS message selection. All twelve sampled edits were refused on
 the rerun. See transport/README.md for the oracle boundary.
+
+The first transport overlay passed all 96 original toolchain tests with
+54,324 completed calls to 44 of 45 required symbols. The sole missing
+entry was still xtc_admit_step. The fetch test passed with five URL
+calls, six name calls, six validations and 25 HTTP steps, covering the
+single case in fetch_tests.rs. The negative-control executable caught
+all 45 early returns individually and the all-omitted case.

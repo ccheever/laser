@@ -1,0 +1,52 @@
+"""Route the disposable workspace's fetch, release and HTTP bodies to the K graph."""
+from pathlib import Path
+import shutil
+
+def install_transport(base,replace):
+    src=base/'src'
+    shutil.copyfile(Path(__file__).with_name('driver.rs'),src/'xtc_transport.rs')
+    with (src/'lib.rs').open('a') as f:f.write('\nmod xtc_transport;\n')
+    s=(src/'release.rs').read_text()
+    for name,body in {
+        'commit_name':'crate::xtc_transport::name(1,commit)',
+        'blob_name':'crate::xtc_transport::name(2,hash).unwrap()',
+        'signed_message':'crate::xtc_transport::message(head)',
+        'is_valid_semver_label':'crate::xtc::xtc_release_is_valid_semver_label(v.as_bytes()).unwrap()',
+        'signature_hex':'''let mut v=vec![0;2*bytes.len()];
+    assert!(crate::xtc::xtc_release_signature_hex(bytes,&mut v).unwrap());
+    String::from_utf8(v).unwrap()''',
+        'decode':'''let mut dst=[0;N];
+    crate::xtc::xtc_release_decode(value.as_bytes(),&mut dst).unwrap().then_some(dst)''',
+    }.items():s=replace(s,name,'    '+body)
+    (src/'release.rs').write_text(s)
+    s=(src/'fetch.rs').read_text()
+    s=replace(s,'optional_trust','        self.optional_metadata(crate::xtc_transport::name(3,relative)?,limit,"trust")')
+    s=replace(s,'optional_catalog_page','        self.optional_metadata(crate::xtc_transport::name(4,sha256)?,limit,"catalog")')
+    s=s.replace('let object = format!("commits/{name}");','let object=crate::xtc_transport::name(5,name)?;')
+    a=s.index('        if !hex(hash, 64)')
+    b=s.index('        match self {',a)
+    s=s[:a]+'        let name=crate::xtc_transport::name(6,hash)?;\n'+s[b:]
+    s=s.replace('Self::Url(url) => url.get(\n                HEAD_FILE,','Self::Url(url) => url.get(\n                &crate::xtc_transport::name(0,"")?,')
+    s=s.replace("base: base.trim_end_matches('/'),",'base,')
+    assert s.count('let url = format!("{}/{object}", self.base);')==2
+    s=s.replace('let url = format!("{}/{object}", self.base);','let url=crate::xtc_transport::url(self.base,object);')
+    a=s.index('        let millis = match timeout')
+    b=s.index('        Ok(Self(Instant',a)
+    s=s[:a]+'        let millis=crate::xtc_transport::timeout(timeout.as_deref())?;\n'+s[b:]
+    (src/'fetch.rs').write_text(s)
+    s=(src/'http.rs').read_text()
+    s=replace(s,'validate_origin_url','    crate::xtc_transport::origin(base,allow_loopback_http)')
+    a=s.index('    let named =',s.index('pub fn get_bounded_optional'))
+    b=s.index('    let deadline =',a)
+    s=s[:a]+s[b:]
+    a=s.index('    let status = response.status()')
+    b=s.index('\n}',a)
+    s=s[:a]+'''    let status=response.status().as_u16();
+    let headers=response.headers().get_all("content-length").iter()
+        .map(|v|v.as_bytes().to_owned()).collect::<Vec<_>>();
+    crate::xtc_transport::response(status,&headers,response.body_mut().as_reader(),
+        path_label,limit,unavailable,bounds,|err|{
+            err.get_ref().and_then(|e|e.downcast_ref::<ureq::Error>())
+                .map(|e|map_error_ref(e,path_label,unavailable))
+        })'''+s[b:]
+    (src/'http.rs').write_text(s)

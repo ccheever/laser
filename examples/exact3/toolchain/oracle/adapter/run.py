@@ -24,8 +24,11 @@ with (base/'src/lib.rs').open('a') as f:
 }
 ''')
 sys.path.insert(0,str(here.parent.parent/'storage/oracle'))
-from overlay import install
+from overlay import install,replace
 install(base)
+sys.path.insert(0,str(here.parent.parent/'transport/oracle'))
+from transport_overlay import install_transport
+install_transport(base,replace)
 from audit import instrument,audit
 required=instrument(work/'xtc.rs',base/'src')
 from skip import probe
@@ -49,6 +52,9 @@ for crate in ['exact-toolchain',dependent]:
     symbols=work/(crate+'.symbols')
     symbols.write_text('')
     env['XTC_SYMBOLS']=str(symbols)
+    fetch=work/(crate+'.fetch.symbols')
+    fetch.write_text('')
+    env['XTC_FETCH_SYMBOLS']=str(fetch)
     env['RUST_TEST_THREADS']='1' if crate=='exact-cli' else '2'
     if crate=='exact-cli':
         env['TMPDIR']=str(Path(env['XTC_SESSION_TMP']).resolve())
@@ -69,7 +75,14 @@ for crate in ['exact-toolchain',dependent]:
                  payload_cases=sorted(set(t for t in hits if 'payload_tests::' in t)),
                  failures=[line for line in text.splitlines() if ' ... FAILED' in line])
     summary.update(audit(symbols,required))
-    if crate=='exact-toolchain': summary['binding_controls']=controls
+    if crate=='exact-toolchain':
+        from collections import Counter
+        summary['binding_controls']=controls
+        trace=Counter(fetch.read_text().splitlines())
+        summary['fetch_test']=dict(sorted(trace.items()))
+        if (trace['xtc_transport_url']!=5 or trace['xtc_http_step']<5
+            or trace['xtc_transport_name']<5 or trace['xtc_http_validate_origin_url']<6):
+            status=1
     if result.returncode:
         summary['output']=text[-1500:]
         summary['sample']=[line[:400] for line in text.splitlines()
