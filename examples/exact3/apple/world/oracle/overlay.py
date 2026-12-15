@@ -150,11 +150,21 @@ def host(s):
 
 def hosted(s):
     s=region(s,"fn take_section<'a>",'impl Envelope {','')
-    s=body(s,'write','''        let mut bytes=vec![0;30+sim.len()+queue.len()];
-        let n=crate::k::aw_write(sim,queue,absent_since.map_or(0,|t| t.0),away,origin_byte(origin),&mut bytes).unwrap();
-        assert_eq!(n as usize,bytes.len());
+    s=body(s,'write','''        let mut meta=[0;30];
+        let n=crate::k::aw_metadata(sim.len() as u64,queue.len() as u64,
+            absent_since.map_or(0,|t|t.0),away,origin_byte(origin),&mut meta).unwrap();
+        assert_eq!(n,30);
+        let mut bytes=Vec::with_capacity(30+sim.len()+queue.len());
+        for part in [&meta[..9],sim,&meta[9..13],queue,&meta[13..]] {
+            bytes.extend_from_slice(part);
+        }
         bytes''')
-    s=region(s,'        let rest = bytes\n','        let saved = Sim::identity_of(sim)', '''        let w=crate::k::aw_read(bytes).unwrap();
+    s=region(s,'        let rest = bytes\n','        let saved = Sim::identity_of(sim)', '''        let total=bytes.len() as u64;
+        let mut w=crate::k::aw_head(&bytes[..bytes.len().min(9)],total).unwrap();
+        if w.error==0 {
+            let mid=9+w.sim as usize;
+            w=crate::k::aw_tail(total,w.sim,&bytes[mid..mid+4],&bytes[bytes.len()-17..]).unwrap();
+        }
         match w.error {
             0=>(),
             1=>return Err(refuse("is not this host's".into())),
@@ -173,7 +183,7 @@ def hosted(s):
     let n=crate::k::aw_origin(record.as_bytes(),origin_byte(origin),&mut b).unwrap();
     b.truncate(n as usize);
     String::from_utf8(b).unwrap()''')
-    s=region(s,'            let trimmed = json.trim();','                self.last_record = Some(json);',"""            if crate::k::aw_object(json.as_bytes()).unwrap() {
+    s=region(s,'            let trimmed = json.trim();','                self.last_record = Some(json);',"""            if crate::k::aw_fits(json.len() as u64,u64::MAX).unwrap() && crate::k::aw_object(json.as_bytes()).unwrap() {
 """)
     s=change(s,'if changed || self.origin != self.published_origin {','if crate::k::aw_republish(changed,self.last_record.is_some(),origin_byte(self.origin),origin_byte(self.published_origin)).unwrap() {')
     s=change(s,'record.len() <= MAX_RECORD_BYTES','crate::k::aw_fits(record.len() as u64,u64::MAX).unwrap()')

@@ -108,3 +108,26 @@ pub fn test_aw_forced_on_time() -> bool:
 	if aw_object(b"x}") or aw_object(b" } }"): return false
 	let t=aw_ticks(initial: true, has: true, owed: true, steps: 1, last: 1, target: 17000001, hz: 60, single: false)
 	return t.count==1 and t.remain==0 and t.began==16666667 and t.mark==16666667
+
+pub fn test_aw_wide_wire() -> bool:
+	facets fuel
+	var meta: FixedArray[u8, 30]=fixed_new()
+	var small: FixedArray[u8, 29]=fixed_new()
+	if aw_metadata(sim: 4294967295, queue: 4294967295, mark: 3, away: 7, rank: 3, edit dst: small.as_mut_slice())!=0: return false
+	if aw_metadata(sim: 4294967295, queue: 4294967295, mark: 3, away: 7, rank: 3, edit dst: meta.as_mut_slice())!=30: return false
+	let head=meta.as_slice().take(9)
+	if aw_head(bytes: head.take(8), total: 30).error!=2: return false
+	if aw_head(bytes: head, total: 4294967324).error!=2: return false
+	if aw_head(bytes: head, total: 4294967325).sim!=4294967295: return false
+	let mid=meta.as_slice().tail(9).take(4)
+	let end=meta.as_slice().tail(13)
+	let total: u64=8589934620
+	let s=aw_tail(total:, sim: 4294967295, middle: mid, tail: end)
+	if s.error!=0 or s.sim!=4294967295 or s.queue!=4294967295 or s.mark!=3 or s.away!=7 or s.origin!=3: return false
+	if aw_tail(total: total-1, sim: 4294967295, middle: mid, tail: end).error!=2: return false
+	if aw_tail(total: total+1, sim: 4294967295, middle: mid, tail: end).error!=2: return false
+	if aw_tail(total:, sim: 4294967295, middle: mid.take(3), tail: end).error!=2: return false
+	if aw_tail(total:, sim: 4294967295, middle: mid, tail: end.take(16)).error!=2: return false
+	var high: FixedArray[u8, 30]=fixed_new()
+	if aw_metadata(sim: 4294967296, queue: 4294967297, mark: 0, away: 0, rank: 0, edit dst: high.as_mut_slice())!=30: return false
+	return high.as_slice().read_u32_le(5)==0 and high.as_slice().read_u32_le(9)==1

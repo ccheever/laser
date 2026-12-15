@@ -8,8 +8,10 @@ fn aw_get(bytes: Slice[u8], at: u32) -> u64:
 		n=n|(as_u64(bytes[at+i])<<(i*8))
 	return n
 
+// Only the three metadata windows cross the native ABI. Each section
+// has a u32 wire length, but both together can need more than 32 bits.
 @export_abi
-pub fn aw_read(bytes: Slice[u8]) -> AwWire:
+pub fn aw_head(bytes: Slice[u8], total: u64) -> AwWire:
 	facets fuel
 	var bad=AwWire(error: 1, sim: 0, queue: 0, mark: 0, away: 0, origin: 0)
 	if bytes.len<4 or not bytes.eq_at(0, b"EXAW"): return bad
@@ -18,26 +20,52 @@ pub fn aw_read(bytes: Slice[u8]) -> AwWire:
 	if bytes[4]!=1:
 		bad.error=3
 		return bad
-	if bytes.len<30: return bad
+	if bytes.len<9 or total<30: return bad
 	let n=bytes.read_u32_le(5)
-	if n>bytes.len-30: return bad
-	let m=bytes.read_u32_le(9+n)
-	if m!=bytes.len-30-n: return bad
-	let mark=13+n+m
-	let rank=bytes[mark+16]
+	if as_u64(n)>total-30: return bad
+	bad.sim=n
+	bad.error=0
+	return bad
+
+@export_abi
+pub fn aw_tail(total: u64, sim: u32, middle, tail: Slice[u8]) -> AwWire:
+	facets fuel
+	let bad=AwWire(error: 2, sim: 0, queue: 0, mark: 0, away: 0, origin: 0)
+	if middle.len!=4 or tail.len!=17: return bad
+	let m=middle.read_u32_le(0)
+	if 30+as_u64(sim)+as_u64(m)!=total: return bad
+	let rank=tail[16]
 	if rank>3: return bad
-	return AwWire(error: 0, sim: n, queue: m, mark: aw_get(bytes:, at: mark), away: aw_get(bytes:, at: mark+8), origin: rank)
+	return AwWire(error: 0, sim:, queue: m, mark: aw_get(bytes: tail, at: 0), away: aw_get(bytes: tail, at: 8), origin: rank)
+
+@export_abi
+pub fn aw_read(bytes: Slice[u8]) -> AwWire:
+	facets fuel
+	let w=aw_head(bytes:, total: as_u64(bytes.len))
+	if w.error!=0: return w
+	return aw_tail(total: as_u64(bytes.len), sim: w.sim, middle: bytes.tail(9+w.sim).take(4), tail: bytes.tail(bytes.len-17))
+
+// The original writer encodes each usize as its low four bytes.
+@export_abi
+pub fn aw_metadata(sim, queue, mark, away: u64, rank: u8, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if dst.len<30 or rank>3: return 0
+	let header=aw_put(edit dst:, pos: 0, data: b"EXAW\x01")
+	let a=gh_put(edit b: dst, pos: header, n: 4, word: sim)
+	let b=gh_put(edit b: dst, pos: 9, n: 4, word: queue)
+	let c=gh_put(edit b: dst, pos: 13, n: 8, word: mark)
+	let d=gh_put(edit b: dst, pos: 21, n: 8, word: away)
+	dst[29]=rank
+	return 30
 
 @export_abi
 pub fn aw_write(sim, queue: Slice[u8], mark, away: u64, rank: u8, edit dst: Slice[u8]) -> u32:
 	facets fuel
-	if as_u64(dst.len)<30+as_u64(sim.len)+as_u64(queue.len) or rank>3: return 0
-	let header=aw_put(edit dst:, pos: 0, data: b"EXAW\x01")
-	let a=gh_put(edit b: dst, pos: header, n: 4, word: as_u64(sim.len))
-	let mid=aw_put(edit dst:, pos: 9, data: sim)
-	let b=gh_put(edit b: dst, pos: mid, n: 4, word: as_u64(queue.len))
-	let tail=aw_put(edit dst:, pos: mid+4, data: queue)
-	let c=gh_put(edit b: dst, pos: tail, n: 8, word: mark)
-	let d=gh_put(edit b: dst, pos: tail+8, n: 8, word: away)
-	dst[tail+16]=rank
-	return tail+17
+	if as_u64(dst.len)<30+as_u64(sim.len)+as_u64(queue.len): return 0
+	var meta: FixedArray[u8, 30]=fixed_new()
+	if aw_metadata(sim: as_u64(sim.len), queue: as_u64(queue.len), mark:, away:, rank:, edit dst: meta.as_mut_slice())==0: return 0
+	let begin=aw_put(edit dst:, pos: 0, data: meta.as_slice().take(9))
+	let mid=aw_put(edit dst:, pos: begin, data: sim)
+	let next=aw_put(edit dst:, pos: mid, data: meta.as_slice().tail(9).take(4))
+	let tail=aw_put(edit dst:, pos: next, data: queue)
+	return aw_put(edit dst:, pos: tail, data: meta.as_slice().tail(13))
