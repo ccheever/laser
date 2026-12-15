@@ -37,3 +37,34 @@ pub fn test_mcp_receipt_short_loan() -> bool:
 		let n=mcp_record(s: packet, name:, reg: 0, args: 0, edit dst: dst.as_mut_slice().take_mut(cap), at: 0, dry: true, outcome: b"ok", committed: false, receipt:, reads: 0, rows: 0, fields: 0)
 		if n<80: return false
 	return true
+
+pub fn test_mcp_symbols() -> bool:
+	var buf: FixedArray[u8, 32]=fixed_new()
+	if mcp_symbol(code: 0, edit dst: buf.as_mut_slice())!=9 or not buf.as_slice().eq_at(0,b"read_only"): return false
+	if mcp_symbol(code: 1, edit dst: buf.as_mut_slice())!=8 or not buf.as_slice().eq_at(0,b"mutating"): return false
+	if mcp_symbol(code: 2, edit dst: buf.as_mut_slice())!=7 or not buf.as_slice().eq_at(0,b"changed"): return false
+	if mcp_symbol(code: 3, edit dst: buf.as_mut_slice())!=9 or not buf.as_slice().eq_at(0,b"unchanged"): return false
+	if mcp_symbol(code: 4, edit dst: buf.as_mut_slice())!=7 or not buf.as_slice().eq_at(0,b"refused"): return false
+	if mcp_symbol(code: 5, edit dst: buf.as_mut_slice())!=8 or not buf.as_slice().eq_at(0,b"not_held"): return false
+	if mcp_symbol(code: 6, edit dst: buf.as_mut_slice())!=9 or not buf.as_slice().eq_at(0,b"arguments"): return false
+	if mcp_symbol(code: 7, edit dst: buf.as_mut_slice())!=6 or not buf.as_slice().eq_at(0,b"stored"): return false
+	if mcp_symbol(code: 8, edit dst: buf.as_mut_slice())!=5 or not buf.as_slice().eq_at(0,b"fault"): return false
+	if mcp_symbol(code: 9, edit dst: buf.as_mut_slice())!=15 or not buf.as_slice().eq_at(0,b"receipt_drifted"): return false
+	if mcp_symbol(code: 10, edit dst: buf.as_mut_slice())!=16 or not buf.as_slice().eq_at(0,b"receipt_required"): return false
+	if mcp_symbol(code: 11, edit dst: buf.as_mut_slice())!=19 or not buf.as_slice().eq_at(0,b"write_not_permitted"): return false
+	if mcp_symbol(code: 12, edit dst: buf.as_mut_slice())!=22 or not buf.as_slice().eq_at(0,b"collection_not_allowed"): return false
+	if mcp_symbol(code: 13, edit dst: buf.as_mut_slice())!=19 or not buf.as_slice().eq_at(0,b"row_budget_exceeded"): return false
+	if mcp_symbol(code: 14, edit dst: buf.as_mut_slice())!=21 or not buf.as_slice().eq_at(0,b"field_budget_exceeded"): return false
+	if mcp_symbol(code: 15, edit dst: buf.as_mut_slice())!=5 or not buf.as_slice().eq_at(0,b"ready"): return false
+	if mcp_symbol(code: 16, edit dst: buf.as_mut_slice())!=17 or not buf.as_slice().eq_at(0,b"invalid_arguments"): return false
+	if mcp_symbol(code: 17, edit dst: buf.as_mut_slice())!=15 or not buf.as_slice().eq_at(0,b"stored_mismatch"): return false
+	return mcp_symbol(code: 18, edit dst: buf.as_mut_slice())==0
+
+pub fn test_mcp_bad_candidate_key() -> bool:
+	var st: FixedArray[u64, 12]=fixed_new()
+	if not mcp_init(edit st: st.as_mut_slice(), dev: false): return false
+	st[9]=1
+	let s=b" [{\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"tools/call\",\"params\":{\"arguments\":{\"candidates\":[{\"extra\":1}]},\"name\":\"probe\"}},[],{}]"
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let result=mcp_step(s:, st: st.as_slice(), edit dst: dst.as_mut_slice())
+	return (result>>32)==38 and dst.as_slice().eq_at(0,b"unknown argument `extra`")
