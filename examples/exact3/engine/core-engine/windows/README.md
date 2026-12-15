@@ -38,3 +38,4 @@ the previous state on ordinary capacity refusal.
 
 Time a batch of identical live and closed WindowWaker probes on both
 optimized implementations. Report raw pairs and memory without a speed gate.
+The initial Rust probe has 44 lines. Generated bindings are build output.
