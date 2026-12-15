@@ -1,9 +1,11 @@
 {
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "exact3_sha256": "7ff02d44a8b0b5928abf4b962bf3af9b4590a4358d795a468731b01a4b53f8dc",
   "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "4bd3d621cac88c05863048f557ace12b06827a60294c50681a8778b4bc0e0075",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "daebf7d7e2d6e9bcce1d523cd649247c7b6068f57036f9e1ecae2faf0713f27a",
+  "source_sha256": "b1b064b3a8ed17013b0453e1457240ec1173aa7e5f3145b3ad2c49ecf152107a",
   "rung1": {
     "commands": [
       "laser verify observe.lsrk --target={native64,wasm32} --lean --json",
@@ -11,25 +13,44 @@
     ],
     "targets": {
       "native64": {
-        "approved": 392,
-        "total": 699,
-        "residual": 307
+        "approved": 394,
+        "total": 702,
+        "residual": 308
       },
       "wasm32": {
-        "approved": 392,
-        "total": 699,
-        "residual": 307
+        "approved": 394,
+        "total": 702,
+        "residual": 308
       }
     }
   },
   "rung2": {
+    "stock": {
+      "command": "cargo build --offline --locked -p exact-layout --message-format=json",
+      "public_state_bytes": 380,
+      "absent_child": true,
+      "suites": [
+        {
+          "command": "cargo test --offline --locked -p exact-layout -- --include-ignored --test-threads=1",
+          "passed": 115,
+          "ignored": 0,
+          "failed": 0
+        },
+        {
+          "command": "cargo test --offline --locked -p exact-layout-grid -- --include-ignored --test-threads=1",
+          "passed": 65,
+          "ignored": 0,
+          "failed": 0
+        }
+      ]
+    },
     "harvest": {
       "command": "cargo test --offline --locked -p exact-layout -- --include-ignored --test-threads=1",
       "passed": 120,
       "ignored": 0,
       "failed": 0,
       "state_vectors": 3,
-      "transition_vectors": 384,
+      "transition_vectors": 385,
       "distinct_entries": 6,
       "fixtures": 53
     },
@@ -37,17 +58,22 @@
     "command": "laser test replay.lsrk --json",
     "tests": {
       "ok": true,
-      "passed": 29,
+      "passed": 33,
       "failed": 0,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "elapsed_ms": 3370.335
+      "elapsed_ms": 2457.47
     },
-    "wasm_passed": 29,
+    "wasm_passed": 33,
+    "wasm_command": "laser build wasm.lsrk --target=wasm32 --release --lean -o replay.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 && node oracle/wasm.mjs replay.wasm 33",
+    "mutation_command": "laser test fault.lsrk --json",
     "mutants_refused": [
+      "transaction eligibility",
+      "clone or prefix",
+      "button sizing",
       "reference diagnosis",
       "queued releases",
       "transaction flags",
@@ -79,6 +105,20 @@
       "turn guard"
     ]
   },
+  "producers": {
+    "command": "python3 oracle/join.py",
+    "tests": {
+      "ok": true,
+      "passed": 1,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "elapsed_ms": 19063.732
+    }
+  },
   "rung3": [
     {
       "command": "cargo test --offline --locked -p exact-layout -- --include-ignored --test-threads=1",
@@ -97,7 +137,7 @@
       "passed": 5,
       "ignored": 0,
       "failed": 0,
-      "matched_vectors": 384
+      "matched_vectors": 385
     }
   ]
 }

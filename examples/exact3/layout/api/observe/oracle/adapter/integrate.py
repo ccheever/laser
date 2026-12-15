@@ -52,7 +52,7 @@ def integrated():
     suites.append(suite(work,'exact-layout',dict(env,OBS_ROWS=str(file)),('--lib','vectors')))
     expected=set(Path('oracle/rows.txt').read_text().splitlines())
     actual=set(file.read_text().splitlines())
-    assert actual and actual<=expected,sorted(actual-expected)[:2]
+    assert actual and actual==expected,sorted(actual^expected)[:2]
     suites[-1]['matched_vectors']=len(actual)
     for phase in range(3):
         assert Path(f'{file}-{phase}').read_bytes()==Path(f'oracle/state{phase}.bin').read_bytes(),phase

@@ -1,5 +1,9 @@
 pub(super) fn summary_style(s:&BoxStyle)->[u64;4] {
-    [if s.leaf_sizing==LeafSizing::Button {1} else if s.display==Display::Block {2} else {0},
+    let leaf:u64=match s.leaf_sizing {
+        LeafSizing::Intrinsic=>0, LeafSizing::Block{..}=>1, LeafSizing::BlockText=>2,
+        LeafSizing::Replaced{..}=>3, LeafSizing::Button=>4,
+    };
+    [(leaf<<32)|s.display as u64,
         s.overflow[0] as u64,s.overflow[1] as u64,s.writing.mode as u64]
 }
 pub(super) fn summary(f:&Fragment)->Vec<u64> {

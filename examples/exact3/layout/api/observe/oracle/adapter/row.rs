@@ -62,6 +62,6 @@ pub(super) fn event<T:LayoutTree>(job:&LayoutJob<T>,caller:Option<(NodeKey,Solve
     let txn=&job.state.txn;
     if let Some(&(f,run))=txn.isolated.get(&node) {e[23]=id(f);e[24]=run;}
     e[25]=job.state.pass_serial;
-    e[26]=(txn.active&&!txn.inserted(node)&&!txn.observed_saved.contains(&node)) as u64;
+    e[26]=txn.active as u64 | ((txn.inserted(node) as u64)<<1) | ((txn.observed_saved.contains(&node) as u64)<<2);
     e
 }

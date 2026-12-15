@@ -1,5 +1,8 @@
 from work import *
 seeds=[
+    ('transaction eligibility','if e[26]==1: ops[0]=2','if e[26]!=0: ops[0]=2'),
+    ('clone or prefix','return len==old','return len!=old'),
+    ('button sizing','(style[0]>>32)==as_u64(LA_LEAF_SIZING_BUTTON)','(style[0]>>32)!=as_u64(LA_LEAF_SIZING_BUTTON)'),
     ('reference diagnosis','expected==held','expected!=held'),
     ('queued releases','queued: m[28]','queued: m[1]'),
     ('transaction flags','flag: m[15]','flag: m[22]'),
