@@ -697,3 +697,26 @@ All 37 tests passed on three arms and Wasm and all 18 targeted faults
 failed value tests. The extra host probes compared 1e999, 1e-999 and
 the two documents just inside and outside the recursion limit.
 See oracle/catalogue-comparison.json for this slice.
+
+## Whole declaration invalidation
+
+[observed] ce_stack_bindings receives twelve bytes per binding and an
+unchanged bytecode pool. The Rust bridge projects identifier and style
+kind, offset and length in plan order. K checks the extents, walks the
+chosen instructions and stops at the first possible change. The bridge
+previously performed the any reduction. An empty declaration and list
+view both yield false. A malformed loan returns SC_NONE. The controller
+must discard that result. The bridge still pays for a temporary byte
+vector and asks Rust for the node and binding rows.
+
+[observed] The first seeded driver failed with
+`attempt to calculate the remainder with a divisor of zero`.
+The opacity-only fixture contains no string pool. The replacement
+uses opacity-label.contract and checks the pool before generation.
+Seed 7a0149c9 produced 400,268 dynamic bodies, 199,799 string literals
+and 399,933 other literals. All three K entries matched the Rust plan
+literal reader on these one million assembler expressions. The test
+includes a nonzero offset and trailing bytes outside the selected span.
+The Rust reader assumes validated instructions. Invalid descriptor
+spans have separate K tests. Number classification does not compare
+NaN payloads.

@@ -102,3 +102,21 @@ fn ce_written(before: u64, size: u32, op: u32) -> u64:
 @export_abi
 fn ce_declaration(declaration: u32) -> bool:
 	return declaration!=4294967295
+
+// A declaration lends triples of little-endian words. The first is a
+// property id with bit 16 set for styles. The rest select an expression
+// from the unchanged plan code pool. Stop at the first possible change.
+@export_abi
+fn ce_stack_bindings(declaration: u32, bindings, code: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not ce_declaration(declaration): return 0
+	if bindings.len%12!=0: return SC_NONE
+	let count=bindings.len/12
+	for i in 0..<count:
+		let at=12*i
+		let field=bindings.read_u32_le(at)
+		let start=bindings.read_u32_le(at+4)
+		let size=bindings.read_u32_le(at+8)
+		if field>131071 or start>code.len or size>code.len-start: return SC_NONE
+		if ce_can_change(declaration:,style:field>=65536,id:field&65535,code:code.tail(start).take(size)): return 1
+	return 0
