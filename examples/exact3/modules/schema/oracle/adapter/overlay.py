@@ -78,3 +78,13 @@ def install(src, orig, adapter):
         use crate::k::{self,Loan};
         k::call(k::ms_type_string,&(ty,enums).ms_bytes())
     }'''))
+    cg.write_text(replace(cg.read_text(),'reachable_types','''pub fn reachable_types<'a>(schema:&'a ModuleSchema,slices:&[&str])->ReachableTypes<'a> {
+        use crate::k::{self,Loan};
+        let mask=k::call(k::ms_reachable_types,&(schema,slices).ms_bytes()).unwrap();
+        assert_eq!(mask.len(),schema.enums.len()+schema.shapes.len());
+        let (e,s)=mask.as_bytes().split_at(schema.enums.len());
+        ReachableTypes {
+            enums: schema.enums.iter().zip(e).filter_map(|(row,&v)| (v==b'1').then_some(row)).collect(),
+            shapes: schema.shapes.iter().zip(s).filter_map(|(row,&v)| (v==b'1').then_some(row)).collect()
+        }
+    }'''))

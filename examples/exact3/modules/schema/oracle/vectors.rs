@@ -16,6 +16,7 @@ fn main() {
     digest_cases();
     lookups();
     spellings();
+    reachability();
     let media = sample_media_schema();
     let pair = two_slice_schema();
     let mut names = vec!["", "alreadyCamel", "123-abc", "__", "a.b/é😄go", "a1", "a-1"];
@@ -157,4 +158,22 @@ fn spellings() {
             vector("swift_type",(&t,opt).ms_bytes(),Ok(codegen::swift_type(&t,opt)));
         }
     }
+}
+
+fn reachability() {
+    let check = |schema: &ModuleSchema,slices: &[&str]| {
+        let r=codegen::reachable_types(schema,slices);
+        let mut bits=String::new();
+        for e in &schema.enums { bits.push(if r.enums.iter().any(|x|std::ptr::eq(*x,e)) {'1'} else {'0'}); }
+        for s in &schema.shapes { bits.push(if r.shapes.iter().any(|x|std::ptr::eq(*x,s)) {'1'} else {'0'}); }
+        vector("reachable_types",(schema,slices).ms_bytes(),Ok(bits));
+    };
+    let mut pair=two_slice_schema();
+    for s in [&["left"][..],&["right"],&["right","left"],&[],&["missing"]] {check(&pair,s);}
+    for slice in ["audio","camera"] {check(&sample_media_schema(),&[slice]);}
+    pair.shapes[1].fields[0].ty=TypeRef::Named{name:"LeftResult".into()};
+    check(&pair,&["left"]);
+    pair.shapes.clear();
+    pair.enums.clear();
+    check(&pair,&["left"]);
 }

@@ -68,3 +68,13 @@ the unary chain in both directions using the fixed-width variant header.
 The export spelling looks up enums separately from named shapes. The
 159-vector run included nested types, local IDs from local/tests.rs and
 non-ASCII text. The host still owns full files and declarations.
+
+## Reachability
+
+K seeds enum and shape marks from operations, callbacks, values, streams
+and views. Expanding a mark once handles cycles and repeated references.
+The mask preserves declaration order. The adapter borrows the indicated
+Rust rows. Duplicate names expand the last shape just as the reference
+map does. The first combined loop failed Lean cutpoint replay. Factoring
+seeding and expansion into two functions passed. Nine additional vectors
+include the original pair projections and a cycle.
