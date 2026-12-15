@@ -1,0 +1,10 @@
+rust_path,rust_lines,status,k_paths,evidence,notes
+model/src/checkpoint.rs,236,untouched,,,Rust only
+model/src/engine.rs,1158,untouched,,,Rust only
+model/src/fixtures.rs,233,untouched,,,Rust only
+model/src/lib.rs,28,untouched,,,Rust only
+model/src/protocol.rs,545,partial,verdict.lsrk,oracle/slice.sh,Only delivered ported
+model/src/record.rs,501,untouched,,,Rust only
+model/src/tests.rs,960,untouched,,,Rust only
+model/src/tests_fix.rs,294,untouched,,,Rust only
+model/src/tests_round2.rs,520,untouched,,,Rust only
