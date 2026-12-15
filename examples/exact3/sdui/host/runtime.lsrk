@@ -77,3 +77,59 @@ pub fn sh_edit_guard(size: u64, exists, emit, gesture, graph: bool) -> u32:
 	if emit and not gesture: return 1
 	if not graph: return 4
 	return 0
+
+// Widget installation. Job words hold the last failed request and wire
+// status. Only publish can replace a live region. Failure of a remount
+// must preserve it, including during migration and arena refusal.
+pub fn sh_mount(done,rc: u32,remount,same,prior: bool,edit job: Slice[u32]) -> u32:
+	if done==0: return 1
+	if done==12:
+		if remount: return 0
+		return 13
+	if rc!=0:
+		job[0]=done
+		job[1]=rc
+		if done==2 or done==3:
+			if remount: return 15
+			return 14
+		if done==4 or done==7 or done==8 or done==10:
+			if done==10 and not remount: job[1]=5
+			return 12
+		return 0
+	if done==7 and not (remount and same and prior): return 9
+	return done+1
+
+// Request 1 snapshot, 2 write, 3 assignments, 4 event, 5 compare,
+// 6 project, 7 commit, 8 publish, 9 restore, 10 return existing view.
+pub fn sh_edit(done,rc: u32,press,assign,emit,changed: bool) -> u32:
+	if done==0: return 1
+	if rc!=0:
+		if done==2: return 0
+		return 9
+	if done==1 and not press: return 2
+	if done==1 and assign: return 3
+	if (done==1 or done==3) and emit: return 4
+	if done==1 or done==3 or done==4: return 5
+	if done==2 or done==5:
+		if not changed: return 10
+		return 6
+	if done==6: return 7
+	return 8
+
+pub fn sh_release(done: u32,snapshot,live: bool) -> u32:
+	if done==0:
+		if snapshot and live: return 1
+		return 2
+	if done==4: return 0
+	return done+1
+
+// Opening a host requests the session followed by an empty or ledger-backed
+// table. No revision is published until the first successful install.
+pub fn sh_host(done: u32,ledger: bool,edit revision: Slice[u32]) -> u32:
+	if done==0:
+		revision[0]=0
+		return 1
+	if done==1:
+		if ledger: return 3
+		return 2
+	return 0

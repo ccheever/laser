@@ -1,12 +1,12 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-sdui/host/examples/sdui_android.rs,6,example,untouched,0,,Android platform interface
-sdui/host/src/chart.rs,493,src,partial,1,chart.lsrk shapes.lsrk,All public operations. Need libm comparison and mutation audit.
-sdui/host/src/ffi.rs,1209,src,partial,1,ffi.lsrk,Status viewport and buffer policies. Rust owns maps and dispatch.
-sdui/host/src/jni.rs,916,src,untouched,0,,Android platform interface
-sdui/host/src/leaf_scene.rs,349,src,partial,3,leaf_scene.lsrk shapes.lsrk types.lsrk,All functions integrated. Outstanding mutation and generator checks.
-sdui/host/src/lib.rs,36,src,untouched,0,,Interface planned
-sdui/host/src/remote_runtime.rs,1008,src,partial,1,remote_runtime.lsrk,Stream fences restore identity dispatch and patch policies. Staging and maps remain Rust.
-sdui/host/src/runtime.rs,782,src,partial,1,runtime.lsrk,Ledger revision acknowledgment and edit checks. Region and graph lifecycle remain Rust.
+sdui/host/examples/sdui_android.rs,6,example,untouched,0,,Android platform entry
+sdui/host/src/chart.rs,493,src,partial,1,chart.lsrk shapes.lsrk types.lsrk,All public methods replaced. Caller lends buffers. Pending audit.
+sdui/host/src/ffi.rs,1209,src,partial,1,ffi.lsrk json.lsrk,Sorted indices status probes history gates sheet and unmount. Rust still owns foreign pointers registrations payload slots and routing.
+sdui/host/src/jni.rs,916,src,untouched,0,,JVM ABI and Android exports
+sdui/host/src/leaf_scene.rs,349,src,partial,1,leaf_scene.lsrk shapes.lsrk types.lsrk,All public methods replaced. Caller lends scratch. Pending audit.
+sdui/host/src/lib.rs,36,src,partial,1,order types.lsrk,Joined exports. Rust declarations reexport the mixed surface and JNI.
+sdui/host/src/remote_runtime.rs,1008,src,partial,1,remote_runtime.lsrk,Frame routing staging revisions slot plans restore and dispatch. Public maps island storage and keep payload copies in Rust.
+sdui/host/src/runtime.rs,782,src,partial,1,runtime.lsrk,Ledger mount migration edit rollback publication ack and eviction requests. Rust owns typed carriers paths and core handles.
 sdui/host/src/scene_project.rs,1138,src,partial,1,scene_project.lsrk prj1.lsrk json.lsrk,Visibility attributes slot requests PRJ1 and JSON. Rust stores the public projection and executes core turns.
-sdui/host/tests/hardening_1222.rs,1289,test,untouched,0,,Interface planned
-sdui/host/tests/scene_projection.rs,1420,test,untouched,0,,Interface planned
+sdui/host/tests/hardening_1222.rs,1289,test,untouched,0,,Fixtures captured. Awaiting final integration evidence.
+sdui/host/tests/scene_projection.rs,1420,test,untouched,0,,Fixtures captured. Quota case exercises core after host construction.
