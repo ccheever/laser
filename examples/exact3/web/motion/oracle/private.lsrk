@@ -161,6 +161,12 @@ pub fn test_wm_preflight() -> u32:
 	s[at+1]=4294967295
 	let no_id=wm_clauses(edit s: s.as_mut_slice(),node: WM_HEADER,text: b"tap",edit b: b.as_mut_slice(),edit edges: edges.as_mut_slice())
 	if no_id!=0 or s[76]!=303: return 4
+	let exhausted=wm_failure(edit b: b.as_mut_slice(),code: as_u32(s[76]))
+	if exhausted!=1 or b[0]!=4: return 5
+	let cycle=wm_failure(edit b: b.as_mut_slice(),code: 301)
+	if cycle!=1 or b[0]!=7: return 6
+	let conflict=wm_failure(edit b: b.as_mut_slice(),code: 302)
+	if conflict!=1 or b[0]!=8: return 7
 	return 0
 
 // Inspect program state the public API only exposes after later gestures.
