@@ -19,3 +19,16 @@ hook, initial and mid-batch pause, and rollback inside the after hook.
 The first replay failed 9 of 14 tests because the driver counted a
 second same-tick rig request as a second step. It now distinguishes
 request from effect. History supplies the pause-adjusted count.
+
+Audit reads the unchanged game/store statistics helpers from the
+World join. An isolated copy of the exact Rust method, taking a
+synthetic column from the original store, tests 80 edges including
+saturation. Three mutants in gc_camera_new survived a status-only
+comparison. A destination sentinel now checks assignment and refusal.
+
+The rig trial uses inline motion words for closed games, with typed
+calls for the step and reframe projections. The camera trace compares
+current, visible predecessor, motion and refusal at every command.
+The replay keeps distinct attachment and presentation stamps and
+checks the step clock across restore. Native record imports cannot
+carry the nested floats, flags or tags, so the join is still required.

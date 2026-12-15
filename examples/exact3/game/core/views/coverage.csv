@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/core/src/around.rs,24,src,complete,1,views/around.lsrk,K schedules every effect including early stop
-game/core/src/sim/presentation.rs,157,src,untouched,0,,
+game/core/src/sim/presentation.rs,157,src,partial,1,views/audit.lsrk views/presentation.lsrk,Audit and frame effect selection
 game/core/src/tests/present_reset.rs,46,test,untouched,0,,
 game/core/src/tests/present_transaction.rs,473,test,untouched,0,,
 game/core/src/tests/rig.rs,261,test,untouched,0,,
-game/core/src/view.rs,1217,src,partial,1,views/pixels.lsrk views/lens.lsrk,Pixel conversion and lens validation
+game/core/src/view.rs,1217,src,partial,1,views/pixels.lsrk views/lens.lsrk views/view.lsrk views/rig.lsrk views/policy.lsrk,Inline rig specialization and geometry. Pending overlay publication
 game/core/tests/lens_validation.rs,137,test,untouched,0,,
 game/core/tests/render.rs,687,test,untouched,0,,
 game/core/tests/rig.rs,8,test,untouched,0,,

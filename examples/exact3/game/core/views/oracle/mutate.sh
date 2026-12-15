@@ -1,10 +1,11 @@
 #!/bin/bash
 set -euo pipefail
 export PRELUDE="$TMPDIR/prelude.lsrk"
-cat ../types.lsrk > "$PRELUDE"
 mkdir -p "$TMPDIR/mutation"
 cp -r oracle "$TMPDIR/mutation"
 for file in "$@"; do
+    cat ../types.lsrk > "$PRELUDE"
+    if [[ $file == audit.lsrk ]]; then cat ../world/vendor/game/store/{types,base/column_stats}.lsrk >> "$PRELUDE"; fi
     cp "$file" "$TMPDIR/mutation/"
     echo "$file" > "$TMPDIR/mutation/join"
     sed -n "/^fn gc_views_replay_${file%.lsrk}(/,/^$/p" oracle/replay.lsrk > "$TMPDIR/mutation/oracle/replay.lsrk"
