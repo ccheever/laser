@@ -28,3 +28,4 @@ cli	0	return mcp_done(tag: 25, n:)	return mcp_done(tag: 24, n:)
 log	0	flags+=4	flags+=2
 parse	750	EOF while parsing a list	EOF in list
 context_display	782	serialized context is	serialized context has
+paths	0	if mcp_present(s:, p: answer):	if false:

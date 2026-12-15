@@ -58,26 +58,31 @@ impl DevPreflightSession {
             p.read_relative_file(path, number(&v[2]))?
         };
         let report = self.compiler.check_path_source(&resolved, &src);
-        let normalize = |s: &str| {
-            p.normalize_path_str(s)
-                .unwrap_or_else(|| "<outside-workspace>".into())
+        let paths = |input: Value, fallback: &str, fix: bool| -> Value {
+            let mut answers: Vec<Option<String>> = Vec::new();
+            loop {
+                let packet = format!(" {}", json!([input, fallback, answers]));
+                let mut tag = 0;
+                let bytes = lend(|dst| {
+                    let r = ffi::mcp_paths(packet.as_bytes(), fix, dst).unwrap();
+                    tag = r >> 32;
+                    r as u32
+                });
+                let value: Value = serde_json::from_slice(&bytes).unwrap();
+                if tag == 0 {
+                    return value;
+                }
+                answers.push(p.normalize_path_str(value.as_str().unwrap()));
+            }
         };
         let diags=report.diagnostics.iter().map(|d|{
             let e=&d.error;
-            let path=e.file.as_ref().map(|x|normalize(&x.to_string_lossy())).unwrap_or_else(||file.clone());
+            let path=text(&paths(json!(e.file.as_ref().map(|x|x.to_string_lossy())),&file,false));
             let related=e.related.iter().map(|r|json!({
-                "file":r.file.as_ref().map(|x|normalize(&x.to_string_lossy())).unwrap_or_else(||path.clone()),
+                "file":paths(json!(r.file.as_ref().map(|x|x.to_string_lossy())),&path,false),
                 "line":r.span.line,"col":r.span.col,"end_col":r.span.end_col,"note":p.scrub_message(&r.note)
             })).collect::<Vec<_>>();
-            let fixes=d.fixes.iter().map(|f|{
-                let mut data=f.to_json_value();
-                if let Some(files)=data.pointer_mut("/action/files").and_then(Value::as_array_mut){
-                    for entry in files {
-                        if let Some(raw)=entry["file"].as_str(){entry["file"]=json!(normalize(raw));}
-                    }
-                }
-                data
-            }).collect::<Vec<_>>();
+            let fixes=d.fixes.iter().map(|f|paths(f.to_json_value(),&path,true)).collect::<Vec<_>>();
             json!({"file":path,"warning":e.is_warning(),"id":e.id,"line":e.span.line,"col":e.span.col,
                    "end_col":e.span.end_col,"message":p.scrub_message(&e.message),"related":related,
                    "fixes":fixes,"hole":d.hole.as_ref().map(hole_info_json)})

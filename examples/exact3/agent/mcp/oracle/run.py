@@ -8,6 +8,7 @@ import subprocess
 import sys
 
 import vectors
+import mutate
 
 root = Path.cwd()
 work = Path(os.environ['TMPDIR']).resolve()
@@ -37,13 +38,19 @@ def run(level,*cmd,cwd=work,mutation=None,stdin=None):
     row['counts']=[x.split(' in ')[0] for x in log.splitlines() if x.startswith(('3-arm','test result:','matched ','replayed ','capture '))]
     e['rungs'][str(level)].append(row)
     ok=p.returncode==0 if not mutation else p.returncode!=0 and 'FAIL test_' in log
+    if isinstance(mutation,list):
+        failures=[s.strip() for s in log.splitlines() if 'FAIL test_' in s]
+        expected=[f'FAIL test_mut_{n}: pilot=Ok(0) arm1=`test_mut_{n} 0 0` arm2=`test_mut_{n} 0 0`'
+                  for n in mutation]
+        ok=p.returncode!=0 and sorted(failures)==sorted(expected)
+        row['negative_tests']=len(failures)
     if not ok:
         row['output']=log[-1600:]
         (work/'failed.log').write_text(log)
     if mutation:
         row['refused']=ok
-        row['failures']=[s.strip()[:95] for s in log.splitlines() if 'FAIL test_' in s][:3]
-    print(short[:95],mutation or '',*row['counts'],flush=True)
+        row['failures']=[s.strip()[:95] for s in log.splitlines() if 'FAIL test_' in s]
+    print(short[:95],('batch' if isinstance(mutation,list) else mutation or ''),*row['counts'],flush=True)
     save()
     if not ok: raise SystemExit(log[-3000:] or f'Unexpected exit {p.returncode} for {mutation}')
     return p.stdout
@@ -141,12 +148,10 @@ def replay(ref,raw):
         (work/'mut.lsrk').write_text(code.replace(before,after,1)+limits)
         run(2,laser,'test','mut.lsrk',mutation=before)
         e['mutations']+=1
-    for line in Path('oracle/mutants.tsv').read_text().splitlines():
-        name,index,before,after=line.split('\t')
-        assert before in body,name
-        (work/'mut.lsrk').write_text(body.replace(before,after,1)+support+tests[int(index)])
-        run(2,laser,'test','mut.lsrk',mutation=name)
-        e['mutations']+=1
+    mutants,names=mutate.batch(body,support,tests)
+    (work/'mut.lsrk').write_text(mutants)
+    run(2,laser,'test','mut.lsrk',mutation=names)
+    e['mutations']+=len(names)
     save()
 
 def integrate(ref):

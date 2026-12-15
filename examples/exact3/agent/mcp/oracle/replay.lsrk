@@ -68,3 +68,11 @@ pub fn test_mcp_log() -> bool:
 	if plan[0]!=7 or plan[1]!=7: return false
 	if not mcp_log(seq: 7, index: 0, used: 1, commits: MCP_COMMIT_AUDIT_CAP, committed: false, edit plan: plan.as_mut_slice()): return false
 	return plan[0]==8 and plan[1]==0
+
+pub fn test_mcp_paths() -> bool:
+	var dst: FixedArray[u8, 256]=fixed_new()
+	let a=mcp_paths(s: b" [\"a\",\"b\",[]]", fix: false, edit dst: dst.as_mut_slice())
+	if (a>>32)!=1 or not dst.as_slice().eq_at(0,b"\"a\""): return false
+	let b=mcp_paths(s: b" [{\"action\":{\"files\":[{\"file\":\"a\"},{\"file\":\"\"},{\"file\":\"c\"}]}},\"b\",[null,\"d\"]]", fix: true, edit dst: dst.as_mut_slice())
+	let expected=b"{\"action\":{\"files\":[{\"file\":\"<outside-workspace>\"},{\"file\":\"b\"},{\"file\":\"d\"}]}}"
+	return b==as_u64(expected.len) and base_compare(a: dst.as_slice().take(expected.len), b: expected)==0
