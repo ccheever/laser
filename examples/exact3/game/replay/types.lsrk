@@ -159,3 +159,83 @@ record GrProbe:
 	code: u32
 	value: u64
 	folds: u64
+
+record GrExample:
+	request: u32
+	index: u32
+	names: u32
+	code: u32
+	value: u64
+	ok: u32
+
+record GrRule:
+	policy: u32
+	pause: u32
+	every: u64
+	args: u32
+	store: u32
+	code: u32
+
+record GrCursor:
+	request: u32
+	since: u64
+	first: u64
+	next: u64
+	code: u32
+
+// Borrowed rows. Tick and ordinal identify a frame, offsets identify its
+// event range in the capsule event table. GD_NONE denotes an absent loan.
+record GrFrameView:
+	tick: u64
+	ordinal: u64
+	tag: u32
+	name: u32
+	first: u32
+	count: u32
+	code: u32
+
+record GrRecordView:
+	tick: u64
+	first: u32
+	count: u32
+	present: u32
+	hash: u64
+	emitted: u64
+	chain: u64
+
+record GrCapsule:
+	start: u64
+	end: u64
+	every: u64
+	records: u32
+	checkpoints: u32
+	saved: u32
+	pending: u32
+	crashed: u32
+	original: u32
+
+record GrLookup:
+	low: u32
+	high: u32
+	index: u32
+	more: u32
+
+record GrValidation:
+	code: u32
+	last: u64
+	count: u64
+	anchors: u64
+	tick: u64
+	chain: u64
+	write: u64
+
+record GrIdentity:
+	code: u32
+	logic: u64
+	content: u64
+
+record GrTextPart:
+	written: u32
+	tick: u64
+	events: u32
+	code: u32

@@ -29,3 +29,6 @@ def prepare(r,s):
     (s/'original_driver.rs').write_text(driver[driver.index('#[derive'):driver.index('fn atomic(')])
     source=(r/'src/search.rs').read_text()
     (s/'changed.rs').write_text(source[source.index('pub(crate) fn changed_frames('):])
+    original=rule[rule.index('#[derive'):rule.index('impl Recorder {')]
+    take=rule[rule.index('    pub(crate) fn take('):rule.index('/// A capsule that supplies')]
+    (s/'original_rule.rs').write_text(original+'\nimpl Cursor {\n'+take)

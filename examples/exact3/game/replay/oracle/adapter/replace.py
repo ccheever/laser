@@ -56,27 +56,11 @@ def apply(src):
             }
         }
 ''')
-    region('capsule','            let valid = crate::events','                return Err(refusal::invalid_frame', '''            if grbindings::ffi::gr_frame_validate(self.tick().0,self.tag() as u32,e.at.0,
-                crate::events::category(e) as u32).unwrap()!=0 {
-''')
-    region('capsule','        if h.hash_every == 0','        if self.records.windows', '''        match grbindings::ffi::gr_tick_range(h.start_tick.0,h.end_tick.0,h.hash_every).unwrap(){
-            915=>return Err(refusal::tick_range()),
-            916 if !crate::fault!(_options,IgnoreFoldBound)=>return Err(refusal::hash_ceiling()),
-            _=>{}
-        }
-''')
-    region('capsule','            let interval = (r.tick','        if self.pending.iter()', '''            if grbindings::ffi::gr_interval_facts(h.start_tick.0,r.tick.0,h.hash_every,
-                !r.frames.is_empty(),r.hash.is_some(),r.emitted.is_some(),r.chain).unwrap()!=0 {
-                return Err(refusal::interval_facts());
-            }
-            anchors+=u64::from(r.hash.is_some());
-        }
-''')
     region('codec','                        23 if r.hash.is_none()', '                        256..=511 =>', '''                        23=>r.hash=Some(data::decode(&p.bytes).map_err(malformed)?),
                         24=>r.emitted=Some(data::decode(&p.bytes).map_err(malformed)?),
                         25=>r.chain=data::decode(&p.bytes).map_err(malformed)?,
 ''')
-    region("capsule","use exact_game_data::{Data, Hasher, Writer};","use std::fmt;", "use exact_game_data::Writer;\n")
+    region("capsule","use exact_game_data::{Data, Hasher, Writer};","use std::fmt;", "use exact_game_data::{Data,Writer};\nuse grbindings::ffi as k;\n")
     def swap(module,old,new):
         path=src/(module+'.rs')
         data=path.read_text()
@@ -181,21 +165,12 @@ def apply(src):
 ''')
     swap('recorder','if sim.tick() != Tick(0) || !sim.holding().is_empty() {',
         'if grbindings::ffi::gr_claim_start(sim.tick().0,!sim.holding().is_empty()).unwrap()!=0 {')
-    region('rule','        match &e.kind {','\n    }\n}', '''        let (kind,valid)=match &e.kind {
-            InputKind::Content{..}=>(6,false),
-            InputKind::Arguments(bytes)=>(4,_seed||pause_only(&self.shape,pause,&self.args,bytes)),
-            _=>(0,true),
-        };
-        match grbindings::ffi::gr_policy(2,kind,valid).unwrap(){
-            512=>Err(refusal::claim_content(tick)),
-            513=>Err(refusal::claim_arguments(tick)),
-            _=>{
-                if let InputKind::Arguments(bytes)=&e.kind {if note {self.args.clone_from(bytes);}}
-                Ok(())
-            }
-        }''')
     def shim(name):
         return (type(src)('oracle/adapter')/(name+'.rs')).read_text()+'\n'
+    region('capsule','    pub(crate) fn tag(', '/// The longest interval', '}\n')
+    region('capsule','pub(crate) fn schema(', 'pub(crate) fn shapes(', shim('frame'))
+    capsule=src/'capsule.rs'
+    capsule.write_text(capsule.read_text().split('    pub(crate) fn record(')[0]+'}\n'+shim('capsule'))
     region('text','pub(crate) fn hex','fn parse<',shim('text'))
     region('text','    match len > MAX_CAPSULE_BYTES','\n}', '''    match grbindings::ffi::gr_text_room(w.as_bytes().len() as u64,payload as u64).unwrap(){
         0=>Ok(()),
@@ -225,37 +200,10 @@ def apply(src):
         955=>crate::refusal::utf8_incomplete(e.valid_up_to()).0,
         _=>unreachable!()
     }''')
-    region('text','            let (key, rest) = line.split_once', '            room(&w, bytes.len())?', '''            let plan=grbindings::ffi::gr_line(line.as_bytes(),current.unwrap_or_default(),current.is_some()).unwrap();
-            match plan.code{
-                0=>{},
-                945=>return Err(refusal::text_field()),
-                946=>return Err(refusal::text_number()),
-                948=>return Err(refusal::text_tick_first()),
-                950=>return Err(refusal::optional_payload()),
-                951=>return Err(refusal::text_part()),
-                _=>unreachable!()
-            }
-            let tag=plan.tag as u16;
-            let required=plan.required!=0;
-            let rest=&line[plan.body as usize..];
-            let bytes=match plan.format{
-                0=>vec![],
-                1=>{
-                    let mut v=rest.split_whitespace();
-                    let id=Identity{logic:parse(v.next())?,content:parse(v.next())?};
-                    if v.next().is_some(){return Err(refusal::identity_field());}
-                    data::encode(&id)
-                }
-                2=>payload(&w,rest)?,
-                3=>data::encode(&(plan.value as u32)),
-                4=>{
-                    if tag==20{current=Some(plan.value);}
-                    data::encode(&plan.value)
-                }
-                5=>frame(&w,plan.value,rest,&shapes)?,
-                _=>unreachable!()
-            };
-''')
+    region('text','const NAMES:', 'fn utf8(', '')
+    region('text','fn parse<','fn malformed(', '')
+    text=src/'text.rs'
+    text.write_text(text.read_text().split('fn frame(')[0]+shim('lines'))
     swap('codec','capsule::{digest, FrameData}', 'capsule::FrameData')
     with (src/'codec.rs').open('a') as f:
         f.write('\n#[cfg(all(test,debug_assertions))] use crate::capsule::digest;\n')
@@ -345,12 +293,38 @@ def apply(src):
     swap('replay','self.keeper.list[0].1','self.keeper.get(0).1')
     swap('replay','self.keeper.list.iter().map(|(t, _)| *t)','self.keeper.ticks()')
     swap('rule','use exact_game_core::data::{Data, Reader, Shape};','use exact_game_core::data::{Data, Shape};')
-    region('rule','    let (Some(pause), Shape::Record(record))', '\n}', '''    let Some(index)=pause else{return false};
-    let mut w=exact_game_data::Writer::new();
-    shape.encode(&mut w);
-    let shape=w.as_bytes();
-    let mut nodes=vec![0;shape.len()*8];
-    grbindings::ffi::gr_pause_only(shape,was,now,index,&mut nodes).unwrap()''')
+    region('rule','impl Policy {','impl Recorder {',shim('rule'))
+    swap('rule','if content && !fault!(self, ContentAdmitted) {','if grbindings::ffi::gr_recording_content(if content {6}else{0}).unwrap()==965 && !fault!(self, ContentAdmitted) {')
+    region('rule','        let queued = sim.inputs_queued', '\n    }', '''        let mut q=grbindings::ffi::gr_take(self.seen as u64,self.queued.len() as u64).unwrap();
+        loop {
+            let reply=sim.inputs_queued(q.since as usize);
+            q=grbindings::ffi::gr_taken(&q,reply.is_ok(),fault!(self,StaleCursor),
+                sim.input_cursor() as u64,reply.as_ref().map_or(0,|v|v.len() as u64)).unwrap();
+            match q.request {
+                2=>continue,
+                3=>{
+                    assert_eq!(self.queued.len() as u64,q.first);
+                    self.queued.extend(reply.unwrap());
+                    assert_eq!(self.queued.len() as u64,q.next);
+                    self.seen=q.since as usize;
+                    return Ok(());
+                }
+                _=>return Err(refusal::cursor(reply.unwrap_err())),
+            }
+        }''')
+    region('rule','            for e in self','\n        }\n        Ok(())','''            let frames=self.capsule.record(tick).frames;
+            let counts:Vec<_>=frames.iter().map(|f|f.events().len() as u32).collect();
+            let mut position=0;
+            loop {
+                let p=grbindings::ffi::gr_feed(&self.fed,&counts,position).unwrap();
+                if p==u64::MAX {break;}
+                let e=&frames[(p>>32) as usize].events()[p as u32 as usize];
+                sim.input(e.clone()).map_err(crate::cause::call)?;
+                position=p+1;
+            }''')
+    region('rule','        let Some(tick) = sim.tick()', '        let r = self.capsule.record', '''        let tick=grbindings::ffi::gr_supply_after(sim.tick().0).unwrap();
+        if tick==u64::MAX {return Ok(());}
+''')
     swap('rule','if sim.tick() != capsule.header().start_tick {',
         'let fed=grbindings::ffi::gr_supply_new(sim.tick().0,capsule.header().start_tick.0).unwrap();\n        if fed.code!=0 {')
     swap('rule','fed: grbindings::ffi::gr_supply_new(sim.tick().0,sim.tick().0).unwrap(),','fed,')
