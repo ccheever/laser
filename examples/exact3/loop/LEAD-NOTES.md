@@ -42,6 +42,13 @@ configuration driver with the common archive. The group retains its
 own stock and adapter checks. Its reported Darwin wide ps failure
 remains visible independently of this Linux run.
 
+On Linux the group run for dac92f29b passed all 13 originals
+in both stock and adapter, including
+reap_child_groups_verifies_identity_and_propagates_timeout.
+All 38 replay batches passed per mode and all 14 named mutations
+were detected. Keep the Darwin failure in the group evidence until
+the original assertion passes there.
+
 ## Inventory
 
 Please expose the read_json error path and message as LoSpan values
