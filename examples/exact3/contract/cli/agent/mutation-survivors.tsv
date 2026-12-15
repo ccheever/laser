@@ -5,3 +5,12 @@ faces.lsrk	89	<	<=	An eight-word header has no tool rows and both paths return -
 faces.lsrk	119	<	<=	Every successful type spelling emits at least one byte, even the empty record prints two braces.
 faces.lsrk	132	<	<=	Canonical JSON of every possible face has strictly positive length.
 faces.lsrk	135	false	true	The signature object has exactly six fixed keys, none named digest. Only that top-level key is affected.
+effects.lsrk	11	1	2	The plan scan for operation 1 writes exactly one result byte at offset zero. The second byte is unused.
+effects.lsrk	12	1	2	The only scan mode called here returns before pa_dependencies, the sole user of the work array.
+mcp.lsrk	45	false	true	The preceding unsigned maximum has checked the short-loan flag. No allocation intervenes before item26 closes.
+mcp.lsrk	52	false	true	The preceding close of item5 already rejected a short loan. Closing item2 cannot allocate.
+mcp.lsrk	79	false	true	Closing item44 has checked the short-loan flag, which cannot change before the close of item43.
+mcp.lsrk	105	false	true	Closing item74 has checked the short-loan flag, which cannot change before the close of item71.
+mcp.lsrk	152	false	true	The previous close of item132 has rejected a short loan. Closing item121 cannot allocate.
+tool_schema.lsrk	55	<	<=	A successful parameter schema includes at least its root node. Its returned word cursor cannot be zero.
+tool_schema.lsrk	117	<	<=	A successful result schema includes at least its root node. Its returned word cursor cannot be zero.

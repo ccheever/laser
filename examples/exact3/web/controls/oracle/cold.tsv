@@ -1,0 +1,983 @@
+initial 0 0 0 0 0 false
+initial 1 0 0 0 0 true
+initial 0 1 0 0 0 false
+initial 1 1 0 0 0 false
+initial 0 0 1 0 0 false
+initial 1 0 1 0 0 false
+initial 0 1 1 0 0 false
+initial 1 1 1 0 0 false
+initial 0 0 0 1 0 false
+initial 1 0 0 1 0 false
+initial 0 1 0 1 0 false
+initial 1 1 0 1 0 false
+initial 0 0 1 1 0 false
+initial 1 0 1 1 0 false
+initial 0 1 1 1 0 false
+initial 1 1 1 1 0 false
+initial 0 0 0 0 1 false
+initial 1 0 0 0 1 false
+initial 0 1 0 0 1 false
+initial 1 1 0 0 1 false
+initial 0 0 1 0 1 false
+initial 1 0 1 0 1 false
+initial 0 1 1 0 1 false
+initial 1 1 1 0 1 false
+initial 0 0 0 1 1 false
+initial 1 0 0 1 1 false
+initial 0 1 0 1 1 false
+initial 1 1 0 1 1 false
+initial 0 0 1 1 1 false
+initial 1 0 1 1 1 false
+initial 0 1 1 1 1 false
+initial 1 1 1 1 1 false
+pure 0 0 0 1 true
+pure 0 0 0 0 true
+literal 0 40 0 false
+literal 0 40 1 false
+literal 2 0 0 false
+literal 2 0 1 false
+pure 1 0 0 1 true
+pure 1 0 0 0 true
+literal 1 40 0 false
+literal 1 40 1 false
+literal 2 1 0 false
+literal 2 1 1 false
+pure 2 0 0 1 true
+pure 2 0 0 0 true
+literal 2 40 0 true
+literal 2 40 1 false
+literal 2 2 0 false
+literal 2 2 1 false
+pure 3 0 0 1 true
+pure 3 0 0 0 true
+literal 3 40 0 false
+literal 3 40 1 false
+literal 2 3 0 false
+literal 2 3 1 false
+pure 4 0 0 1 true
+pure 4 0 0 0 true
+literal 4 40 0 false
+literal 4 40 1 false
+literal 2 4 0 false
+literal 2 4 1 false
+pure 5 0 0 1 true
+pure 5 0 0 0 true
+literal 5 40 0 false
+literal 5 40 1 false
+literal 2 5 0 false
+literal 2 5 1 false
+pure 6 0 0 1 false
+pure 6 0 0 0 false
+pure 6 0 1 0 true
+pure 6 0 2 0 false
+pure 6 0 3 0 true
+pure 6 0 4 0 false
+pure 6 0 5 0 true
+pure 6 0 6 0 false
+pure 6 0 7 0 true
+pure 6 0 8 0 false
+pure 6 0 9 0 true
+pure 6 0 10 0 false
+pure 6 0 11 0 true
+pure 6 0 12 0 false
+pure 6 0 13 0 true
+pure 6 0 14 0 false
+pure 6 0 15 0 true
+literal 6 40 0 false
+literal 6 40 1 false
+literal 2 6 0 false
+literal 2 6 1 false
+pure 7 0 0 1 false
+pure 7 0 0 0 false
+pure 7 0 1 0 false
+pure 7 0 2 0 true
+pure 7 0 3 0 true
+pure 7 0 4 0 false
+pure 7 0 5 0 false
+pure 7 0 6 0 false
+pure 7 0 7 0 false
+pure 7 0 8 0 false
+pure 7 0 9 0 false
+pure 7 0 10 0 false
+pure 7 0 11 0 false
+pure 7 0 12 0 false
+pure 7 0 13 0 false
+pure 7 0 14 0 false
+pure 7 0 15 0 false
+literal 7 40 0 false
+literal 7 40 1 false
+literal 2 7 0 false
+literal 2 7 1 false
+pure 8 0 0 1 false
+pure 8 0 0 0 false
+literal 8 40 0 false
+literal 8 40 1 false
+literal 2 8 0 false
+literal 2 8 1 false
+pure 9 0 0 1 true
+pure 9 0 0 0 false
+literal 9 40 0 false
+literal 9 40 1 false
+literal 2 9 0 false
+literal 2 9 1 false
+pure 10 0 0 1 true
+pure 10 0 0 0 false
+literal 10 40 0 false
+literal 10 40 1 false
+literal 2 10 0 false
+literal 2 10 1 false
+pure 11 0 0 1 true
+pure 11 0 0 0 false
+literal 11 40 0 false
+literal 11 40 1 false
+literal 2 11 0 false
+literal 2 11 1 false
+pure 12 0 0 1 true
+pure 12 0 0 0 true
+literal 12 40 0 false
+literal 12 40 1 false
+literal 2 12 0 false
+literal 2 12 1 false
+pure 13 0 0 1 true
+pure 13 0 0 0 true
+literal 13 40 0 false
+literal 13 40 1 false
+literal 2 13 0 false
+literal 2 13 1 false
+pure 14 0 0 1 true
+pure 14 0 0 0 true
+literal 14 40 0 false
+literal 14 40 1 false
+literal 2 14 0 false
+literal 2 14 1 false
+pure 15 0 0 1 true
+pure 15 0 0 0 true
+literal 15 40 0 false
+literal 15 40 1 false
+literal 2 15 0 false
+literal 2 15 1 false
+pure 16 0 0 1 true
+pure 16 0 0 0 true
+literal 16 40 0 false
+literal 16 40 1 false
+literal 2 16 0 false
+literal 2 16 1 false
+pure 17 0 0 1 true
+pure 17 0 0 0 true
+literal 17 40 0 false
+literal 17 40 1 false
+literal 2 17 0 false
+literal 2 17 1 false
+pure 18 0 0 1 true
+pure 18 0 0 0 true
+literal 18 40 0 false
+literal 18 40 1 false
+literal 2 18 0 false
+literal 2 18 1 false
+pure 19 0 0 1 true
+pure 19 0 0 0 true
+literal 19 40 0 false
+literal 19 40 1 false
+literal 2 19 0 false
+literal 2 19 1 false
+pure 20 0 0 1 true
+pure 20 0 0 0 true
+literal 20 40 0 false
+literal 20 40 1 false
+literal 2 20 0 false
+literal 2 20 1 false
+pure 21 0 0 1 true
+pure 21 0 0 0 true
+literal 21 40 0 false
+literal 21 40 1 false
+literal 2 21 0 false
+literal 2 21 1 false
+pure 22 0 0 1 true
+pure 22 0 0 0 true
+literal 22 40 0 false
+literal 22 40 1 false
+literal 2 22 0 false
+literal 2 22 1 false
+pure 23 0 0 1 true
+pure 23 0 0 0 true
+literal 23 40 0 false
+literal 23 40 1 false
+literal 2 23 0 false
+literal 2 23 1 false
+pure 24 0 0 1 true
+pure 24 0 0 0 true
+literal 24 40 0 false
+literal 24 40 1 false
+literal 2 24 0 false
+literal 2 24 1 false
+pure 25 0 0 1 true
+pure 25 0 0 0 true
+literal 25 40 0 false
+literal 25 40 1 false
+literal 2 25 0 false
+literal 2 25 1 false
+pure 26 0 0 1 true
+pure 26 0 0 0 true
+literal 26 40 0 false
+literal 26 40 1 false
+literal 2 26 0 false
+literal 2 26 1 false
+pure 27 0 0 1 true
+pure 27 0 0 0 true
+literal 27 40 0 false
+literal 27 40 1 false
+literal 2 27 0 false
+literal 2 27 1 false
+pure 28 0 0 1 true
+pure 28 0 0 0 true
+literal 28 40 0 false
+literal 28 40 1 false
+literal 2 28 0 false
+literal 2 28 1 false
+pure 29 0 0 1 true
+pure 29 0 0 0 true
+literal 29 40 0 false
+literal 29 40 1 false
+literal 2 29 0 false
+literal 2 29 1 false
+pure 30 0 0 1 true
+pure 30 0 0 0 true
+literal 30 40 0 false
+literal 30 40 1 false
+literal 2 30 0 false
+literal 2 30 1 false
+pure 31 0 0 1 true
+pure 31 0 0 0 true
+literal 31 40 0 false
+literal 31 40 1 false
+literal 2 31 0 false
+literal 2 31 1 false
+pure 32 0 0 1 true
+pure 32 0 0 0 true
+literal 32 40 0 false
+literal 32 40 1 false
+literal 2 32 0 false
+literal 2 32 1 false
+pure 33 0 0 1 true
+pure 33 0 0 0 false
+pure 33 1 0 1 true
+pure 33 1 0 0 true
+pure 33 2 0 1 true
+pure 33 2 0 0 true
+pure 33 3 0 1 true
+pure 33 3 0 0 true
+pure 33 4 0 1 true
+pure 33 4 0 0 true
+pure 33 5 0 1 true
+pure 33 5 0 0 true
+pure 33 6 0 1 true
+pure 33 6 0 0 true
+pure 33 7 0 1 true
+pure 33 7 0 0 true
+pure 33 8 0 1 true
+pure 33 8 0 0 true
+pure 33 9 0 1 true
+pure 33 9 0 0 true
+pure 33 10 0 1 true
+pure 33 10 0 0 true
+pure 33 11 0 1 true
+pure 33 11 0 0 true
+pure 33 12 0 1 true
+pure 33 12 0 0 true
+pure 33 13 0 1 true
+pure 33 13 0 0 true
+pure 33 14 0 1 true
+pure 33 14 0 0 true
+pure 33 15 0 1 true
+pure 33 15 0 0 false
+pure 33 16 0 1 true
+pure 33 16 0 0 false
+pure 33 17 0 1 true
+pure 33 17 0 0 true
+pure 33 18 0 1 true
+pure 33 18 0 0 true
+pure 33 19 0 1 true
+pure 33 19 0 0 false
+pure 33 20 0 1 true
+pure 33 20 0 0 true
+pure 33 21 0 1 true
+pure 33 21 0 0 true
+pure 33 22 0 1 true
+pure 33 22 0 0 true
+pure 33 23 0 1 true
+pure 33 23 0 0 true
+pure 33 24 0 1 true
+pure 33 24 0 0 true
+pure 33 25 0 1 true
+pure 33 25 0 0 true
+pure 33 26 0 1 true
+pure 33 26 0 0 true
+pure 33 27 0 1 true
+pure 33 27 0 0 true
+pure 33 28 0 1 true
+pure 33 28 0 0 true
+pure 33 29 0 1 true
+pure 33 29 0 0 true
+pure 33 30 0 1 true
+pure 33 30 0 0 true
+pure 33 31 0 1 true
+pure 33 31 0 0 false
+pure 33 32 0 1 true
+pure 33 32 0 0 false
+pure 33 33 0 1 true
+pure 33 33 0 0 true
+pure 33 34 0 1 true
+pure 33 34 0 0 true
+pure 33 35 0 1 true
+pure 33 35 0 0 true
+pure 33 36 0 1 true
+pure 33 36 0 0 true
+pure 33 37 0 1 true
+pure 33 37 0 0 true
+pure 33 38 0 1 true
+pure 33 38 0 0 true
+pure 33 39 0 1 true
+pure 33 39 0 0 true
+pure 33 40 0 1 true
+pure 33 40 0 0 true
+pure 33 41 0 1 true
+pure 33 41 0 0 true
+pure 33 42 0 1 true
+pure 33 42 0 0 false
+pure 33 43 0 1 true
+pure 33 43 0 0 false
+pure 33 44 0 1 true
+pure 33 44 0 0 false
+pure 33 45 0 1 true
+pure 33 45 0 0 true
+pure 33 46 0 1 true
+pure 33 46 0 0 true
+pure 33 47 0 1 true
+pure 33 47 0 0 true
+pure 33 48 0 1 true
+pure 33 48 0 0 true
+pure 33 49 0 1 true
+pure 33 49 0 0 true
+pure 33 50 0 1 true
+pure 33 50 0 0 true
+pure 33 51 0 1 true
+pure 33 51 0 0 true
+pure 33 52 0 1 true
+pure 33 52 0 0 true
+pure 33 53 0 1 true
+pure 33 53 0 0 true
+pure 33 54 0 1 true
+pure 33 54 0 0 true
+pure 33 55 0 1 true
+pure 33 55 0 0 true
+pure 33 56 0 1 true
+pure 33 56 0 0 true
+pure 33 57 0 1 true
+pure 33 57 0 0 true
+pure 33 58 0 1 true
+pure 33 58 0 0 true
+pure 33 59 0 1 true
+pure 33 59 0 0 false
+pure 33 60 0 1 true
+pure 33 60 0 0 false
+pure 33 61 0 1 true
+pure 33 61 0 0 false
+pure 33 62 0 1 true
+pure 33 62 0 0 true
+pure 33 63 0 1 true
+pure 33 63 0 0 true
+pure 33 64 0 1 true
+pure 33 64 0 0 true
+pure 33 65 0 1 true
+pure 33 65 0 0 true
+pure 33 66 0 1 true
+pure 33 66 0 0 true
+pure 33 67 0 1 true
+pure 33 67 0 0 true
+pure 33 68 0 1 true
+pure 33 68 0 0 true
+pure 33 69 0 1 true
+pure 33 69 0 0 true
+pure 33 70 0 1 true
+pure 33 70 0 0 true
+pure 33 71 0 1 true
+pure 33 71 0 0 true
+pure 33 72 0 1 true
+pure 33 72 0 0 true
+pure 33 73 0 1 true
+pure 33 73 0 0 true
+pure 33 74 0 1 true
+pure 33 74 0 0 true
+pure 33 75 0 1 true
+pure 33 75 0 0 true
+pure 33 76 0 1 true
+pure 33 76 0 0 true
+pure 33 77 0 1 true
+pure 33 77 0 0 true
+pure 33 78 0 1 true
+pure 33 78 0 0 true
+pure 33 79 0 1 true
+pure 33 79 0 0 true
+pure 33 80 0 1 true
+pure 33 80 0 0 true
+pure 33 81 0 1 true
+pure 33 81 0 0 true
+pure 33 82 0 1 true
+pure 33 82 0 0 true
+pure 33 83 0 1 true
+pure 33 83 0 0 true
+pure 33 84 0 1 true
+pure 33 84 0 0 true
+pure 33 85 0 1 true
+pure 33 85 0 0 true
+pure 33 86 0 1 true
+pure 33 86 0 0 true
+pure 33 87 0 1 true
+pure 33 87 0 0 true
+pure 33 88 0 1 true
+pure 33 88 0 0 true
+pure 33 89 0 1 true
+pure 33 89 0 0 true
+pure 33 90 0 1 true
+pure 33 90 0 0 true
+pure 33 91 0 1 true
+pure 33 91 0 0 true
+pure 33 92 0 1 true
+pure 33 92 0 0 true
+pure 33 93 0 1 true
+pure 33 93 0 0 true
+pure 33 94 0 1 true
+pure 33 94 0 0 true
+pure 33 95 0 1 true
+pure 33 95 0 0 true
+pure 33 96 0 1 true
+pure 33 96 0 0 true
+pure 33 97 0 1 true
+pure 33 97 0 0 true
+pure 33 98 0 1 true
+pure 33 98 0 0 true
+pure 33 99 0 1 true
+pure 33 99 0 0 true
+pure 33 100 0 1 true
+pure 33 100 0 0 true
+pure 33 101 0 1 true
+pure 33 101 0 0 true
+pure 33 102 0 1 true
+pure 33 102 0 0 true
+pure 33 103 0 1 true
+pure 33 103 0 0 true
+pure 33 104 0 1 true
+pure 33 104 0 0 true
+pure 33 105 0 1 true
+pure 33 105 0 0 true
+pure 33 106 0 1 true
+pure 33 106 0 0 true
+pure 33 107 0 1 true
+pure 33 107 0 0 true
+pure 33 108 0 1 true
+pure 33 108 0 0 true
+pure 33 109 0 1 true
+pure 33 109 0 0 true
+pure 33 110 0 1 true
+pure 33 110 0 0 true
+pure 33 111 0 1 true
+pure 33 111 0 0 true
+pure 33 112 0 1 true
+pure 33 112 0 0 true
+pure 33 113 0 1 true
+pure 33 113 0 0 true
+pure 33 114 0 1 true
+pure 33 114 0 0 true
+pure 33 115 0 1 true
+pure 33 115 0 0 true
+pure 33 116 0 1 true
+pure 33 116 0 0 true
+pure 33 117 0 1 true
+pure 33 117 0 0 true
+pure 33 118 0 1 true
+pure 33 118 0 0 true
+pure 33 119 0 1 true
+pure 33 119 0 0 true
+pure 33 120 0 1 true
+pure 33 120 0 0 true
+pure 33 121 0 1 true
+pure 33 121 0 0 true
+pure 33 122 0 1 true
+pure 33 122 0 0 true
+pure 33 123 0 1 true
+pure 33 123 0 0 true
+pure 33 124 0 1 true
+pure 33 124 0 0 true
+pure 33 125 0 1 true
+pure 33 125 0 0 true
+pure 33 126 0 1 true
+pure 33 126 0 0 true
+pure 33 127 0 1 true
+pure 33 127 0 0 true
+pure 33 128 0 1 true
+pure 33 128 0 0 true
+pure 33 129 0 1 true
+pure 33 129 0 0 true
+pure 33 130 0 1 true
+pure 33 130 0 0 true
+pure 33 131 0 1 true
+pure 33 131 0 0 true
+pure 33 132 0 1 true
+pure 33 132 0 0 true
+pure 33 133 0 1 true
+pure 33 133 0 0 true
+pure 33 134 0 1 true
+pure 33 134 0 0 true
+pure 33 135 0 1 true
+pure 33 135 0 0 true
+pure 33 136 0 1 true
+pure 33 136 0 0 true
+pure 33 137 0 1 true
+pure 33 137 0 0 true
+pure 33 138 0 1 true
+pure 33 138 0 0 true
+pure 33 139 0 1 true
+pure 33 139 0 0 true
+pure 33 140 0 1 true
+pure 33 140 0 0 true
+pure 33 141 0 1 true
+pure 33 141 0 0 true
+pure 33 142 0 1 true
+pure 33 142 0 0 true
+pure 33 143 0 1 true
+pure 33 143 0 0 true
+pure 33 144 0 1 true
+pure 33 144 0 0 true
+pure 33 145 0 1 true
+pure 33 145 0 0 true
+pure 33 146 0 1 true
+pure 33 146 0 0 true
+pure 33 147 0 1 true
+pure 33 147 0 0 true
+pure 33 148 0 1 true
+pure 33 148 0 0 true
+pure 33 149 0 1 true
+pure 33 149 0 0 true
+pure 33 150 0 1 true
+pure 33 150 0 0 true
+pure 33 151 0 1 true
+pure 33 151 0 0 true
+pure 33 152 0 1 true
+pure 33 152 0 0 true
+pure 33 153 0 1 true
+pure 33 153 0 0 true
+pure 33 154 0 1 true
+pure 33 154 0 0 true
+pure 33 155 0 1 true
+pure 33 155 0 0 true
+pure 33 156 0 1 true
+pure 33 156 0 0 true
+pure 33 157 0 1 true
+pure 33 157 0 0 true
+pure 33 158 0 1 true
+pure 33 158 0 0 true
+pure 33 159 0 1 true
+pure 33 159 0 0 true
+pure 33 160 0 1 true
+pure 33 160 0 0 true
+pure 33 161 0 1 true
+pure 33 161 0 0 true
+pure 33 162 0 1 true
+pure 33 162 0 0 true
+pure 33 163 0 1 true
+pure 33 163 0 0 true
+pure 33 164 0 1 true
+pure 33 164 0 0 true
+pure 33 165 0 1 true
+pure 33 165 0 0 true
+pure 33 166 0 1 true
+pure 33 166 0 0 true
+pure 33 167 0 1 true
+pure 33 167 0 0 true
+pure 33 168 0 1 true
+pure 33 168 0 0 true
+pure 33 169 0 1 true
+pure 33 169 0 0 true
+pure 33 170 0 1 true
+pure 33 170 0 0 true
+pure 33 171 0 1 true
+pure 33 171 0 0 true
+pure 33 172 0 1 true
+pure 33 172 0 0 true
+pure 33 173 0 1 true
+pure 33 173 0 0 true
+pure 33 174 0 1 true
+pure 33 174 0 0 true
+pure 33 175 0 1 true
+pure 33 175 0 0 true
+pure 33 176 0 1 true
+pure 33 176 0 0 true
+pure 33 177 0 1 true
+pure 33 177 0 0 true
+pure 33 178 0 1 true
+pure 33 178 0 0 true
+pure 33 179 0 1 true
+pure 33 179 0 0 true
+pure 33 180 0 1 true
+pure 33 180 0 0 true
+pure 33 181 0 1 true
+pure 33 181 0 0 true
+pure 33 182 0 1 true
+pure 33 182 0 0 true
+pure 33 183 0 1 true
+pure 33 183 0 0 true
+pure 33 184 0 1 true
+pure 33 184 0 0 true
+pure 33 185 0 1 true
+pure 33 185 0 0 true
+pure 33 186 0 1 true
+pure 33 186 0 0 true
+pure 33 187 0 1 true
+pure 33 187 0 0 true
+pure 33 188 0 1 true
+pure 33 188 0 0 true
+pure 33 189 0 1 true
+pure 33 189 0 0 true
+pure 33 190 0 1 true
+pure 33 190 0 0 true
+pure 33 191 0 1 true
+pure 33 191 0 0 true
+pure 33 192 0 1 true
+pure 33 192 0 0 true
+pure 33 193 0 1 true
+pure 33 193 0 0 true
+pure 33 194 0 1 true
+pure 33 194 0 0 true
+pure 33 195 0 1 true
+pure 33 195 0 0 true
+pure 33 196 0 1 true
+pure 33 196 0 0 true
+pure 33 197 0 1 true
+pure 33 197 0 0 true
+pure 33 198 0 1 true
+pure 33 198 0 0 true
+pure 33 199 0 1 true
+pure 33 199 0 0 true
+pure 33 200 0 1 true
+pure 33 200 0 0 true
+pure 33 201 0 1 true
+pure 33 201 0 0 true
+pure 33 202 0 1 true
+pure 33 202 0 0 true
+pure 33 203 0 1 true
+pure 33 203 0 0 true
+pure 33 204 0 1 true
+pure 33 204 0 0 true
+pure 33 205 0 1 true
+pure 33 205 0 0 true
+pure 33 206 0 1 true
+pure 33 206 0 0 true
+pure 33 207 0 1 true
+pure 33 207 0 0 true
+pure 33 208 0 1 true
+pure 33 208 0 0 true
+pure 33 209 0 1 true
+pure 33 209 0 0 true
+pure 33 210 0 1 true
+pure 33 210 0 0 true
+pure 33 211 0 1 true
+pure 33 211 0 0 true
+pure 33 212 0 1 true
+pure 33 212 0 0 true
+pure 33 213 0 1 true
+pure 33 213 0 0 true
+pure 33 214 0 1 true
+pure 33 214 0 0 true
+pure 33 215 0 1 true
+pure 33 215 0 0 true
+pure 33 216 0 1 true
+pure 33 216 0 0 true
+pure 33 217 0 1 true
+pure 33 217 0 0 true
+pure 33 218 0 1 true
+pure 33 218 0 0 true
+pure 33 219 0 1 true
+pure 33 219 0 0 true
+pure 33 220 0 1 true
+pure 33 220 0 0 true
+pure 33 221 0 1 true
+pure 33 221 0 0 true
+pure 33 222 0 1 true
+pure 33 222 0 0 true
+pure 33 223 0 1 true
+pure 33 223 0 0 true
+pure 33 224 0 1 true
+pure 33 224 0 0 true
+pure 33 225 0 1 true
+pure 33 225 0 0 true
+pure 33 226 0 1 true
+pure 33 226 0 0 true
+pure 33 227 0 1 true
+pure 33 227 0 0 true
+pure 33 228 0 1 true
+pure 33 228 0 0 true
+pure 33 229 0 1 true
+pure 33 229 0 0 true
+pure 33 230 0 1 true
+pure 33 230 0 0 true
+pure 33 231 0 1 true
+pure 33 231 0 0 true
+pure 33 232 0 1 true
+pure 33 232 0 0 true
+pure 33 233 0 1 true
+pure 33 233 0 0 true
+pure 33 234 0 1 true
+pure 33 234 0 0 true
+pure 33 235 0 1 true
+pure 33 235 0 0 true
+pure 33 236 0 1 true
+pure 33 236 0 0 true
+pure 33 237 0 1 true
+pure 33 237 0 0 true
+pure 33 238 0 1 true
+pure 33 238 0 0 true
+pure 33 239 0 1 true
+pure 33 239 0 0 true
+pure 33 240 0 1 true
+pure 33 240 0 0 true
+pure 33 241 0 1 true
+pure 33 241 0 0 true
+pure 33 242 0 1 true
+pure 33 242 0 0 true
+pure 33 243 0 1 true
+pure 33 243 0 0 true
+pure 33 244 0 1 true
+pure 33 244 0 0 true
+pure 33 245 0 1 true
+pure 33 245 0 0 true
+pure 33 246 0 1 true
+pure 33 246 0 0 true
+pure 33 247 0 1 true
+pure 33 247 0 0 true
+pure 33 248 0 1 true
+pure 33 248 0 0 true
+pure 33 249 0 1 true
+pure 33 249 0 0 true
+pure 33 250 0 1 true
+pure 33 250 0 0 true
+pure 33 251 0 1 true
+pure 33 251 0 0 true
+pure 33 252 0 1 true
+pure 33 252 0 0 true
+pure 33 253 0 1 true
+pure 33 253 0 0 true
+pure 33 254 0 1 true
+pure 33 254 0 0 true
+pure 33 255 0 1 true
+pure 33 255 0 0 true
+literal 33 40 0 false
+literal 33 40 1 false
+literal 2 33 0 false
+literal 2 33 1 false
+pure 34 0 0 1 true
+pure 34 0 0 0 true
+literal 34 40 0 false
+literal 34 40 1 false
+literal 2 34 0 false
+literal 2 34 1 false
+pure 35 0 0 1 true
+pure 35 0 0 0 true
+literal 35 40 0 false
+literal 35 40 1 false
+literal 2 35 0 false
+literal 2 35 1 false
+pure 36 0 0 1 true
+pure 36 0 0 0 true
+literal 36 40 0 false
+literal 36 40 1 false
+literal 2 36 0 false
+literal 2 36 1 false
+pure 37 0 0 1 true
+pure 37 0 0 0 true
+literal 37 40 0 false
+literal 37 40 1 false
+literal 2 37 0 false
+literal 2 37 1 false
+pure 38 0 0 1 true
+pure 38 0 0 0 true
+literal 38 40 0 false
+literal 38 40 1 false
+literal 2 38 0 false
+literal 2 38 1 false
+pure 39 0 0 1 true
+pure 39 0 0 0 true
+literal 39 40 0 false
+literal 39 40 1 false
+literal 2 39 0 false
+literal 2 39 1 false
+pure 40 0 0 1 true
+pure 40 0 0 0 true
+literal 40 40 0 false
+literal 40 40 1 false
+literal 2 40 0 true
+literal 2 40 1 false
+pure 41 0 0 1 true
+pure 41 0 0 0 true
+literal 41 40 0 false
+literal 41 40 1 false
+literal 2 41 0 false
+literal 2 41 1 false
+pure 42 0 0 1 true
+pure 42 0 0 0 true
+literal 42 40 0 false
+literal 42 40 1 false
+literal 2 42 0 false
+literal 2 42 1 false
+pure 43 0 0 1 false
+pure 43 0 0 0 false
+literal 43 40 0 false
+literal 43 40 1 false
+literal 2 43 0 false
+literal 2 43 1 false
+pure 44 0 0 1 false
+pure 44 0 0 0 false
+literal 44 40 0 false
+literal 44 40 1 false
+literal 2 44 0 false
+literal 2 44 1 false
+pure 45 0 0 1 false
+pure 45 0 0 0 false
+literal 45 40 0 false
+literal 45 40 1 false
+literal 2 45 0 false
+literal 2 45 1 false
+pure 46 0 0 1 true
+pure 46 0 0 0 true
+literal 46 40 0 false
+literal 46 40 1 false
+literal 2 46 0 false
+literal 2 46 1 false
+pure 47 0 0 1 true
+pure 47 0 0 0 false
+literal 47 40 0 false
+literal 47 40 1 false
+literal 2 47 0 false
+literal 2 47 1 false
+pure 48 0 0 1 true
+pure 48 0 0 0 true
+literal 48 40 0 false
+literal 48 40 1 false
+literal 2 48 0 false
+literal 2 48 1 false
+pure 49 0 0 1 true
+pure 49 0 0 0 true
+literal 49 40 0 false
+literal 49 40 1 false
+literal 2 49 0 false
+literal 2 49 1 false
+pure 50 0 0 1 false
+pure 50 0 0 0 false
+literal 50 40 0 false
+literal 50 40 1 false
+literal 2 50 0 false
+literal 2 50 1 false
+pure 51 0 0 1 false
+pure 51 0 0 0 false
+literal 51 40 0 false
+literal 51 40 1 false
+literal 2 51 0 false
+literal 2 51 1 false
+pure 52 0 0 1 false
+pure 52 0 0 0 false
+literal 52 40 0 false
+literal 52 40 1 false
+literal 2 52 0 false
+literal 2 52 1 false
+pure 53 0 0 1 false
+pure 53 0 0 0 false
+literal 53 40 0 false
+literal 53 40 1 false
+literal 2 53 0 false
+literal 2 53 1 false
+pure 54 0 0 1 true
+pure 54 0 0 0 true
+literal 54 40 0 false
+literal 54 40 1 false
+literal 2 54 0 false
+literal 2 54 1 false
+pure 55 0 0 1 true
+pure 55 0 0 0 true
+literal 55 40 0 false
+literal 55 40 1 false
+literal 2 55 0 false
+literal 2 55 1 false
+pure 56 0 0 1 false
+pure 56 0 0 0 false
+literal 56 40 0 false
+literal 56 40 1 false
+literal 2 56 0 false
+literal 2 56 1 false
+pure 57 0 0 1 false
+pure 57 0 0 0 false
+literal 57 40 0 false
+literal 57 40 1 false
+literal 2 57 0 false
+literal 2 57 1 false
+pure 58 0 0 1 false
+pure 58 0 0 0 false
+literal 58 40 0 false
+literal 58 40 1 false
+literal 2 58 0 false
+literal 2 58 1 false
+pure 59 0 0 1 false
+pure 59 0 0 0 false
+literal 59 40 0 false
+literal 59 40 1 false
+literal 2 59 0 false
+literal 2 59 1 false
+pure 60 0 0 1 false
+pure 60 0 0 0 false
+literal 60 40 0 false
+literal 60 40 1 false
+literal 2 60 0 false
+literal 2 60 1 false
+unmatched 0 0 0 false
+unmatched 0 0 1 false
+unmatched 0 0 2 false
+unmatched 0 1 0 false
+unmatched 0 1 1 false
+unmatched 0 1 2 false
+unmatched 0 2 0 false
+unmatched 0 2 1 false
+unmatched 0 2 2 false
+unmatched 0 3 0 false
+unmatched 0 3 1 false
+unmatched 0 3 2 false
+unmatched 0 4 0 false
+unmatched 0 4 1 false
+unmatched 0 4 2 false
+unmatched 1 0 0 false
+unmatched 1 0 1 false
+unmatched 1 0 2 false
+unmatched 1 1 0 true
+unmatched 1 1 1 false
+unmatched 1 1 2 false
+unmatched 1 2 0 false
+unmatched 1 2 1 true
+unmatched 1 2 2 false
+unmatched 1 3 0 false
+unmatched 1 3 1 false
+unmatched 1 3 2 false
+unmatched 1 4 0 false
+unmatched 1 4 1 false
+unmatched 1 4 2 false
+unmatched 2 0 0 false
+unmatched 2 0 1 false
+unmatched 2 0 2 false
+unmatched 2 1 0 false
+unmatched 2 1 1 false
+unmatched 2 1 2 false
+unmatched 2 2 0 false
+unmatched 2 2 1 false
+unmatched 2 2 2 false
+unmatched 2 3 0 true
+unmatched 2 3 1 false
+unmatched 2 3 2 false
+unmatched 2 4 0 false
+unmatched 2 4 1 true
+unmatched 2 4 2 false

@@ -129,7 +129,7 @@ def descriptors(s):
         let mut w=vec![0];let at=self.pack(&mut w);
         gd_api::ffi::gd_blend(&w,at).unwrap()''')
     s=fn(s,'default','''use crate::flat::Flat;
-        let mut w=[0;13];w[0]=1;
+        let mut w=[0;140];w[0]=128;
         let at=gd_api::ffi::gd_stencil(&mut w).unwrap();
         Self::read(&w,at)''')
     return fn(s,'picture','''use crate::flat::Flat;

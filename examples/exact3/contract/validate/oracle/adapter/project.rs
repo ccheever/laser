@@ -202,27 +202,25 @@ fn plan_input(e: &contract_syntax::Expanded, p: &exact_plan::Plan, sharing: bool
     let mut resources = vec![];
     let mut mutations = vec![];
     let mut actions = vec![];
+    // Names, types, body and write ranges travel as Rust holds them. K
+    // resolves them in the order and with the panics of the Rust validator.
     for s in &p.slots {
-        let n = t.text(p.str(s.name));
-        slots.push(t.row(&[n, s.ty.0]));
+        slots.push(t.row(&[s.name.0, s.ty.0]));
     }
     for s in &p.derives {
-        let n = t.text(p.str(s.name));
-        derives.push(t.row(&[n, s.body.offset, s.body.len]));
+        derives.push(t.row(&[s.name.0, s.body.offset, s.body.len]));
     }
     for s in &p.resources {
-        let n = t.text(p.str(s.name));
-        resources.push(t.row(&[n]));
+        resources.push(t.row(&[s.name.0]));
     }
     for s in &p.mutations {
-        let n = t.text(p.str(s.name));
-        mutations.push(t.row(&[n]));
+        mutations.push(t.row(&[s.name.0]));
     }
     for s in &p.actions {
-        let n = t.text(p.str(s.name));
-        let writes = t.list(s.writes.iter().map(|w| p.write(w).slot.0));
-        actions.push(t.row(&[n, s.body.offset, s.body.len, writes]));
+        let w = s.writes;
+        actions.push(t.row(&[s.name.0, s.body.offset, s.body.len, w.start, w.len, 0]));
     }
+    t.cells[75] = t.list(p.writes.iter().map(|w| w.slot.0));
     t.cells[68] = t.list(slots);
     t.cells[69] = t.list(derives);
     t.cells[70] = t.list(resources);
@@ -258,8 +256,15 @@ fn report_input(r: &PlanValidationReport, op: u32) -> Vec<u8> {
     t.finish()
 }
 impl Tape {
+    // A public NodeId is a usize: low and high words.
+    fn id(x: dag::NodeId) -> [u32; 2] {
+        let n = x.0 as u64;
+        [n as u32, (n >> 32) as u32]
+    }
     fn refs(&mut self, ids: &[dag::NodeId]) -> u32 {
-        self.list(ids.iter().map(|x| x.0.try_into().unwrap()))
+        let a = self.list(ids.iter().flat_map(|x| Self::id(*x)));
+        self.cells[a as usize] = u32::try_from(ids.len()).unwrap();
+        a
     }
     fn dag_node(&mut self, v: &dag::DagNode) -> u32 {
         use dag::DagNode::*;
@@ -288,7 +293,10 @@ impl Tape {
     fn writes(&mut self, m: &std::collections::BTreeMap<u32, dag::NodeId>) -> u32 {
         let rows = m
             .iter()
-            .map(|(k, id)| self.row(&[*k, id.0 as u32]))
+            .map(|(k, id)| {
+                let [lo, hi] = Self::id(*id);
+                self.row(&[*k, lo, hi])
+            })
             .collect::<Vec<_>>();
         self.list(rows)
     }
@@ -304,12 +312,15 @@ impl Tape {
                     Command(n, xs) => (1, 0, self.text(n), self.refs(xs)),
                     Refresh(id) => (2, *id, 0, 0),
                 };
-                self.row(&[pc.0 as u32, k, x, name, vs])
+                let [lo, hi] = Self::id(*pc);
+                self.row(&[lo, hi, k, x, name, vs])
             })
             .collect::<Vec<_>>();
         let fx = self.list(rows);
+        let [lo, hi] = Self::id(a.return_val);
         self.row(&[
-            a.return_val.0 as u32,
+            lo,
+            hi,
             writes,
             fx,
             a.write_allowlist_ok as u32,

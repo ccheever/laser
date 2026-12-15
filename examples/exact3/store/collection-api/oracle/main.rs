@@ -19,6 +19,7 @@ fn main() {
         return bench::run();
     }
     let mut seed = 0x7d529acab78c87c3;
+    let mut count = 0;
     for i in 0..10000 {
         let mut pick = || match rng(&mut seed) % 8 {
             0 => u32::MAX,
@@ -42,8 +43,9 @@ fn main() {
             e => panic!("{e:?}"),
         };
         assert_eq!(ffi::ca_rollback(a, b, c, d).unwrap(), expected, "case {i}");
+        count += 1;
     }
-    println!("10000 rollback pairs");
+    println!("{count} rollback pairs");
     let mut scalars = 0;
     for c in (0..=0x10ffff).filter_map(char::from_u32) {
         let mut utf8 = [0; 4];
@@ -64,6 +66,7 @@ fn main() {
 
 fn shapes(seed: &mut u64) {
     use api::*;
+    let mut count = 0;
     for _ in 0..1000 {
         let id = rng(seed);
         let mut fields = Vec::new();
@@ -107,11 +110,13 @@ fn shapes(seed: &mut u64) {
             }
             _ => unreachable!(),
         }
+        count += 1;
     }
-    println!("1000 field digests");
+    println!("{count} field digests");
 }
 
 fn digests(seed: &mut u64) {
+    let mut count = 0;
     for n in 0..1024 {
         let input: Vec<_> = (0..n % 7)
             .map(|_| {
@@ -125,10 +130,16 @@ fn digests(seed: &mut u64) {
             &input.iter().map(|s| s.len() as u32).collect::<Vec<_>>(),
         )
         .unwrap();
+        let mut state = [0; 25];
+        for part in &input {
+            assert_eq!(ffi::ca_digest_part(false, part.len() as u64, part.as_bytes(), &mut state).unwrap(), 0);
+        }
+        assert_eq!(ffi::ca_digest_part(true, 0, &[], &mut state).unwrap(), k);
         assert_eq!(
             k,
             api::digest_id(input.iter().map(String::as_str)).unwrap() as u64
         );
+        count += 1;
     }
-    println!("1024 SHA-256 IDs");
+    println!("{count} SHA-256 IDs");
 }

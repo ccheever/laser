@@ -1,0 +1,240 @@
+@export_abi
+fn gd_simple_trace(bytes: Slice[u8]) -> u32:
+	facets fuel
+	if bytes.len<72: return 0
+	let count=bytes.read_u32_le(0)
+	let success=bytes.read_u32_le(8)
+	var init: FixedArray[i64,7]=fixed_new()
+	var s: FixedArray[i64,160]=fixed_new()
+	var answer: FixedArray[i64,65]=fixed_new()
+	for i in 0..<7: init[i]=as_i64(bytes.read_u64_le(16+8*i))
+	var op=gd_simple_start(a: init.as_slice(),edit s: s.as_mut_slice())
+	var p: u32=72
+	for i in 0..<count:
+		if p+24>bytes.len or op!=bytes.read_u32_le(p) or s[1]!=as_i64(bytes.read_u64_le(p+8)): return 0
+		let n=bytes.read_u32_le(p+16)
+		p=p+24
+		if n>65 or p+8*n>bytes.len: return 0
+		for j in 0..<65: answer[j]=0
+		for j in 0..<n: answer[j]=as_i64(bytes.read_u64_le(p+8*j))
+		p=p+8*n
+		op=gd_simple_step(op:,a: answer.as_slice(),edit s: s.as_mut_slice())
+	if p!=bytes.len: return 0
+	if op==21:
+		if success!=1 or s[53]!=s[5]*3+3: return 0
+	else if success!=0: return 0
+	return 1
+
+pub fn test_gd_simple_root() -> bool:
+	facets fuel
+	var a: FixedArray[i64,26]=fixed_new()
+	a[20]=32
+	a[21]=4096
+	a[23]=1
+	a[24]=12292
+	if gd_simple_root(a.as_slice())!=3: return false
+	a[24]=12291
+	if gd_simple_root(a.as_slice())!=4: return false
+	a[23]=0
+	if gd_simple_root(a.as_slice())!=0: return false
+	a[22]=1
+	if gd_simple_root(a.as_slice())!=2: return false
+	a[21]=3
+	if gd_simple_root(a.as_slice())!=0: return false
+	a[21]=4
+	if gd_simple_root(a.as_slice())!=2: return false
+	for i in 0..<20:
+		a[i]=1
+		let op=gd_simple_root(a.as_slice())
+		if i==5:
+			if op!=1: return false
+		else:
+			if op!=0: return false
+		a[i]=0
+	a[20]=33
+	if gd_simple_root(a.as_slice())!=0: return false
+	a[20]=0
+	if gd_simple_root(a.as_slice())!=0: return false
+	a[20]=1
+	a[21]=4097
+	if gd_simple_root(a.as_slice())!=0: return false
+	a[21]=0
+	if gd_simple_root(a.as_slice())!=0: return false
+	return gd_try_answer_cold_grid(1)==1 and gd_try_answer_cold_grid(0)==0
+
+pub fn test_gd_simple_child() -> bool:
+	facets fuel
+	var a: FixedArray[i64,25]=fixed_new()
+	a[0]=as_i64(LA_DISPLAY_NONE)
+	if gd_simple_child(a.as_slice())!=1: return false
+	a[0]=as_i64(LA_DISPLAY_BLOCK)
+	a[13]=1
+	a[17]=1
+	a[18]=1
+	if gd_simple_child(a.as_slice())!=5: return false
+	for i in 1..<11:
+		a[i]=1
+		if gd_simple_child(a.as_slice())!=0: return false
+		a[i]=0
+	a[11]=1
+	if gd_simple_child(a.as_slice())!=4: return false
+	a[0]=as_i64(LA_DISPLAY_FLEX)
+	if gd_simple_child(a.as_slice())!=0: return false
+	a[14]=1
+	if gd_simple_child(a.as_slice())!=4: return false
+	a[12]=1
+	if gd_simple_child(a.as_slice())!=0: return false
+	a[11]=0
+	a[15]=1
+	if gd_simple_child(a.as_slice())!=2: return false
+	a[23]=1
+	if gd_simple_child(a.as_slice())!=0: return false
+	a[24]=1
+	if gd_simple_child(a.as_slice())!=3: return false
+	for i in 15..<23:
+		a[i]=1-a[i]
+		if gd_simple_child(a.as_slice())!=0: return false
+		a[i]=1-a[i]
+	a[12]=0
+	a[19]=1
+	if gd_simple_child(a.as_slice())!=0: return false
+	a[0]=as_i64(LA_DISPLAY_BLOCK)
+	if gd_simple_child(a.as_slice())!=5: return false
+	return gd_simple_solver(LA_DISPLAY_BLOCK)==1 and gd_simple_solver(LA_DISPLAY_GRID_LANES)==3 and gd_simple_solver(LA_DISPLAY_FLEX)==2
+
+pub fn test_gd_simple_reuse() -> bool:
+	facets fuel
+	var a: FixedArray[i64,65]=fixed_new()
+	var s: FixedArray[i64,160]=fixed_new()
+	a[0]=1
+	if gd_simple_probe(a: a.as_slice(),s: s.as_slice())!=5: return false
+	s[26]=1
+	if gd_simple_probe(a: a.as_slice(),s: s.as_slice())!=2: return false
+	a[2]=1
+	if gd_simple_probe(a: a.as_slice(),s: s.as_slice())!=0 or gd_simple_final(a.as_slice())!=0: return false
+	a[2]=0
+	a[3]=1
+	a[5]=1
+	a[6]=1
+	a[7]=1
+	a[8]=1
+	a[9]=1
+	a[10]=1
+	a[11]=9
+	a[12]=9
+	if gd_simple_final(a.as_slice())!=1: return false
+	for i in 3..<12:
+		if i!=8:
+			a[i]=1-a[i]
+			if gd_simple_final(a.as_slice())!=2: return false
+			a[i]=1-a[i]
+	a[8]=0
+	a[9]=0
+	if gd_simple_final(a.as_slice())!=1: return false
+	a[0]=0
+	if gd_simple_final(a.as_slice())!=4: return false
+	a[1]=1
+	if gd_simple_final(a.as_slice())!=3: return false
+	a[13]=1
+	if gd_simple_final(a.as_slice())!=6: return false
+	a[15]=1
+	a[16]=1
+	a[18]=1
+	if gd_simple_final(a.as_slice())!=7: return false
+	for i in 14..<19:
+		a[i]=1-a[i]
+		if gd_simple_final(a.as_slice())!=6: return false
+		a[i]=1-a[i]
+	if gd_simple_lookup(stage: 0,patched: 0,previous: 1,container: 1,hit: 0)!=1: return false
+	if gd_simple_lookup(stage: 0,patched: 1,previous: 1,container: 1,hit: 0)!=2: return false
+	if gd_simple_lookup(stage: 1,patched: 0,previous: 1,container: 0,hit: 0)!=4: return false
+	if gd_simple_lookup(stage: 2,patched: 0,previous: 1,container: 1,hit: 0)!=3: return false
+	if gd_simple_lookup(stage: 3,patched: 0,previous: 1,container: 1,hit: 1)!=5: return false
+	return gd_simple_lookup(stage: 3,patched: 0,previous: 1,container: 1,hit: 0)==0
+
+pub fn test_gd_simple_publish() -> bool:
+	facets fuel
+	var a: FixedArray[i64,65]=fixed_new()
+	var s: FixedArray[i64,160]=fixed_new()
+	s[3]=1
+	s[5]=3
+	s[31]=1
+	s[37]=1
+	s[64]=1
+	a[0]=2147483648
+	a[1]= -2147483650
+	a[2]=14
+	a[3]=GD_SIMPLE_NONE
+	a[4]=GD_SIMPLE_NONE
+	a[5]=2
+	a[7]=1
+	a[8]=1
+	if gd_simple_place_child(a: a.as_slice(),edit s: s.as_mut_slice())!=18: return false
+	if s[45]!=2147483647 or s[46]!= -2147483648 or s[41]!= -2147483636 or s[43]!=s[41]: return false
+	if s[47]!=1 or s[48]!=1 or s[44]!=1: return false
+	s[38]=1
+	s[1]=1
+	a[9]=1
+	a[8]=0
+	a[1]=5
+	a[3]=1
+	a[4]=3
+	if gd_simple_place_child(a: a.as_slice(),edit s: s.as_mut_slice())!=19: return false
+	if s[41]!= -2147483636 or s[43]!=8 or s[47]!=0: return false
+	a[6]=1
+	if gd_simple_place_child(a: a.as_slice(),edit s: s.as_mut_slice())!=0: return false
+	if gd_simple_finish(a: a.as_slice(),edit s: s.as_mut_slice())!=21 or s[53]!=12 or s[54]!=2: return false
+	s[39]=3
+	if gd_simple_finish(a: a.as_slice(),edit s: s.as_mut_slice())!=21 or s[54]!=0: return false
+	if gd_simple_observe(col: 1,row_min: 0,row_max: 0,x: 0,y: 1)!=0: return false
+	if gd_simple_observe(col: 0,row_min: 1,row_max: 0,x: 0,y: 1)!=1: return false
+	if gd_simple_observe(col: 1,row_min: 0,row_max: 0,x: 1,y: 0)!=1: return false
+	return gd_simple_step(op: 2,a: a.as_slice(),edit s: s.as_mut_slice())==0 and s[0]==0
+
+pub fn test_gd_simple_growth() -> bool:
+	facets fuel
+	var a: FixedArray[i64,65]=fixed_new()
+	var s: FixedArray[i64,160]=fixed_new()
+	s[14]=1
+	s[16]=GD_SIMPLE_NONE
+	s[17]=20
+	s[18]=50
+	a[0]=25
+	a[1]=30
+	if gd_simple_contribution(a: a.as_slice(),edit s: s.as_mut_slice())!=5 or s[17]!=25 or s[18]!=50: return false
+	a[1]=63
+	if gd_simple_contribution(a: a.as_slice(),edit s: s.as_mut_slice())!=5 or s[18]!=63: return false
+	s[25]=1
+	s[26]=1
+	s[27]=10
+	s[28]=GD_SIMPLE_NONE
+	a[1]=2
+	a[2]=3
+	if gd_simple_row(a: a.as_slice(),edit s: s.as_mut_slice())!=14 or s[27]!=30 or s[28]!=GD_SIMPLE_NONE: return false
+	s[25]=0
+	a[2]=8
+	if gd_simple_row(a: a.as_slice(),edit s: s.as_mut_slice())!=14 or s[27]!=30 or s[28]!=35: return false
+	a[3]=1
+	return gd_simple_row(a: a.as_slice(),edit s: s.as_mut_slice())==0
+
+pub fn test_gd_simple_serial() -> bool:
+	facets fuel
+	var a: FixedArray[i64,65]=fixed_new()
+	var s: FixedArray[i64,160]=fixed_new()
+	s[5]=3
+	for i in 3..<11: a[i]=1
+	a[6]=3
+	if gd_simple_advance(op: 15,a: a.as_slice(),edit s: s.as_mut_slice())!=22 or s[38]!=1: return false
+	for i in 3..<11:
+		let v=a[i]
+		a[i]=0
+		if gd_simple_advance(op: 15,a: a.as_slice(),edit s: s.as_mut_slice())!=22 or s[38]!=0: return false
+		a[i]=v
+	a[6]=0
+	a[9]=0
+	s[37]=1
+	s[38]=1
+	if gd_simple_place_child(a: a.as_slice(),edit s: s.as_mut_slice())!=18 or s[47]!=1: return false
+	s[38]=0
+	a[9]=1
+	return gd_simple_place_child(a: a.as_slice(),edit s: s.as_mut_slice())==18 and s[47]==1

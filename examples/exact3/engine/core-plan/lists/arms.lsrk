@@ -1,0 +1,89 @@
+fn cp_lists_window_parent(d:Slice[u32],s:Slice[u8],r:u32,contextual:bool) -> u32:
+	let parent=d[r]
+	if parent==CP_LISTS_VIEW or not cp_lists_enabled(d:,id:parent): return CP_LISTS_VIEW
+	if contextual and cp_lists_fallback(d:,s:,id:parent): return CP_LISTS_VIEW
+	return parent
+
+fn cp_lists_window_regions(d:Slice[u32],s:Slice[u8],contextual:bool,edit dst:Slice[u32]) -> u32:
+	var n:u32=0
+	for i in 0..<d[2]:
+		let owner_id=cp_lists_window_parent(d:,s:,r:cp_lists_region(d:,id:i),contextual:)
+		if owner_id!=CP_LISTS_VIEW:
+			dst[1+2*n]=i
+			dst[2+2*n]=owner_id
+			n+=1
+	dst[0]=n
+	return 1+2*n
+
+fn cp_lists_extra(d:Slice[u32]) -> u32:
+	return cp_lists_region(d:,id:d[2])
+
+fn cp_lists_fills(d:Slice[u32]) -> u32:
+	return cp_lists_extra(d)+2*d[4]
+
+// Process seeds in reverse declaration order. Each seed owns every still
+// unclaimed reachable arm. Children of one seed all inherit its list id.
+fn cp_lists_window_arms(d:Slice[u32],s:Slice[u8],contextual:bool,edit dst:Slice[u32]) -> u32:
+	facets fuel
+	let count=d[3]
+	for i in 0..<count: dst[1+i]=CP_LISTS_VIEW
+	var stack:Arena[u32]=arena_new(0)
+	var present=false
+	for i in 0..<d[2]:
+		let r=cp_lists_region(d:,id:d[2]-1-i)
+		let list=cp_lists_window_parent(d:,s:,r:,contextual:)
+		if list==CP_LISTS_VIEW or d[r+4]==0: continue
+		present=true
+		var head=stack.len
+		for j in 0..<d[r+4]:
+			if not stack.push(d[r+3]+j): return 0
+		while head<stack.len:
+			let arm=stack.at(head)
+			head+=1
+			if dst[1+arm]!=CP_LISTS_VIEW: continue
+			dst[1+arm]=list
+			for j in 0..<d[2]:
+				let child=cp_lists_region(d:,id:j)
+				if d[child+1]==arm:
+					for k in 0..<d[child+4]:
+						if not stack.push(d[child+3]+k): return 0
+			for j in 0..<d[5]:
+				let fill=cp_lists_fills(d)+3*j
+				if d[fill]==arm and not stack.push(d[fill+2]): return 0
+	if not present:
+		dst[0]=0
+		dst[1]=0
+		return 2
+	dst[0]=count
+	var n:u32=0
+	for i in 0..<d[6]:
+		for j in 0..<d[5]:
+			if d[cp_lists_fills(d)+3*j+1]==i:
+				dst[count+2+n]=i
+				n+=1
+				break
+	dst[count+1]=n
+	return count+2+n
+
+fn cp_lists_single(d:Slice[u32],port:u32,edit arm:u32,edit row:u32) -> u32:
+	var found=CP_LISTS_VIEW
+	for i in 0..<d[2]:
+		let r=cp_lists_region(d:,id:i)
+		if d[r]==port:
+			if found!=CP_LISTS_VIEW or d[r+2]!=2 or d[r+4]!=1: return 2
+			found=d[r+3]
+	if found==CP_LISTS_VIEW: return 2
+	var root=CP_LISTS_VIEW
+	for i in 0..<d[0]:
+		let n=cp_lists_node(i)
+		if d[n+1]==port: return 2
+		if d[n+1]==CP_LISTS_VIEW and d[n+2]==found:
+			if root!=CP_LISTS_VIEW: root=d[0]
+			else: root=i
+	if root>=d[0]: return 3
+	for i in 0..<d[2]:
+		let r=cp_lists_region(d:,id:i)
+		if d[r+1]==found and d[r]==CP_LISTS_VIEW: return 3
+	arm=found
+	row=root
+	return 0

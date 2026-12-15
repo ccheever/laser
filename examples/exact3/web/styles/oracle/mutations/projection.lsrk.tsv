@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+projection.lsrk	6	1	or	and	refused	6	if id==211 or not keep: return 0
+projection.lsrk	6	1	==	!=	refused	6	if id==211 or not keep: return 0
+projection.lsrk	6	1	id==211 or not keep	true	refused	6	if id==211 or not keep: return 0
+projection.lsrk	7	1	or	and	refused	6	if web_styles_part(id)!=0 or pointer or (pattern and web_styles_pattern_length(id)): return 1
+projection.lsrk	16	1	!=	==	refused	6	if base_validate(row)!=as_u64(row.len) or base_validate(column)!=as_u64(column.len): return -2
+projection.lsrk	17	1	and	or	refused	4	if row.len>=8 and column.len>=11 and row.eq_at(0,b"row-gap:") and column.eq_at(0,b"column-gap:"):
+projection.lsrk	17	1	row.len>=8 and column.len>=11 and row.eq_at(0,b"row-gap:") and column.eq_at(0,b"column-gap:")	false	refused	8	if row.len>=8 and column.len>=11 and row.eq_at(0,b"row-gap:") and column.eq_at(0,b"column-gap:"):
+projection.lsrk	27	1	<	<=	refused	0	for i in 0..<colors.len:
+projection.lsrk	28	1	true	false	refused	5	if colors[i]==1: return true
+projection.lsrk	28	1	colors[i]==1	true	refused	6	if colors[i]==1: return true
+projection.lsrk	48	1	or	and	refused	7	if state<1 or state>5: return -3
+projection.lsrk	48	1	>	>=	refused	8	if state<1 or state>5: return -3
+projection.lsrk	52	1	or	and	refused	9	if id!=146 or not web_styles_equal(a: css, b: b"number"): return 0
+projection.lsrk	53	1	and	or	refused	5	if not web_styles_equal(a: value, b: b"textfield") and not web_styles_equal(a: value, b: b"none"): return 0
+projection.lsrk	53	1	not	(removed)	refused	7	if not web_styles_equal(a: value, b: b"textfield") and not web_styles_equal(a: value, b: b"none"): return 0
+projection.lsrk	58	1	i==0	false	refused	6	if i==0: n=web_styles_put(edit dst:, pos: n, s: b"inner")
+projection.lsrk	58	1	i==0	true	refused	6	if i==0: n=web_styles_put(edit dst:, pos: n, s: b"inner")
+projection.lsrk	63	1	state==4	true	refused	6	if state==4:
+projection.lsrk	63	1	==	!=	refused	4	if state==4:
+projection.lsrk	67	1	==	!=	refused	4	if world and state==2 and id==203 and not web_styles_equal(a: value, b: b"none") and not web_styles_equal(a: value, b: b"hidden"):
+projection.lsrk	67	1	not	(removed)	refused	8	if world and state==2 and id==203 and not web_styles_equal(a: value, b: b"none") and not web_styles_equal(a: value, b: b"hidden"):
+projection.lsrk	67	1	and	or	refused	6	if world and state==2 and id==203 and not web_styles_equal(a: value, b: b"none") and not web_styles_equal(a: value, b: b"hidden"):
+projection.lsrk	67	1	==	!=	refused	7	if world and state==2 and id==203 and not web_styles_equal(a: value, b: b"none") and not web_styles_equal(a: value, b: b"hidden"):
+projection.lsrk	71	1	state==1	true	refused	3	if state==1: n=web_styles_put(edit dst:, pos: n, s: b":hover")
+projection.lsrk	72	1	and	or	refused	8	else if state==2 and world: n=web_styles_put(edit dst:, pos: n, s: b":is(:focus-visible,:has(>canvas[data-exact-world]:focus-visible))")
+projection.lsrk	74	1	world and id==172	true	refused	9	else if world and id==172: n=web_styles_put(edit dst:, pos: n, s: b":has(>canvas[data-world-pressed])")
+projection.lsrk	78	1	!=	==	refused	5	while end!=0 and css[end-1]==59:
+projection.lsrk	78	1	end!=0 and css[end-1]==59	false	refused	8	while end!=0 and css[end-1]==59:
+projection.lsrk	86	1	or	and	refused	4	if base_validate(name)!=as_u64(name.len) or base_validate(authored)!=as_u64(authored.len) or base_validate(url)!=as_u64(url.len): return -2
+projection.lsrk	87	1	not found	true	refused	6	if not found:
+projection.lsrk	87	1	not found	false	refused	6	if not found:
+projection.lsrk	97	1	weight!=high	false	refused	8	if weight!=high:
+projection.lsrk	101	1	false	true	SURVIVED	5	n=web_styles_number(v: u32_to_f64(stretch)/10.0, pos: n, compact: false, edit dst:)
+projection.lsrk	102	1	stretch!=wide	false	refused	7	if stretch!=wide:
+projection.lsrk	102	1	!=	==	refused	6	if stretch!=wide:
+projection.lsrk	104	1	false	true	SURVIVED	6	n=web_styles_number(v: u32_to_f64(wide)/10.0, pos: n, compact: false, edit dst:)
+projection.lsrk	115	1	not first	true	refused	6	if not first: n=web_styles_byte(edit dst:, pos: 0, c: 44)
+projection.lsrk	115	1	not	(removed)	refused	14	if not first: n=web_styles_byte(edit dst:, pos: 0, c: 44)
+projection.lsrk	116	1	kind!=0	true	refused	4	if kind!=0: return web_styles_put(edit dst:, pos: n, s: text)
+projection.lsrk	117	1	not present	false	refused	3	if not present: return -3
