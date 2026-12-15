@@ -112,9 +112,9 @@ fn cp_row(row: i64,height: u32) -> i64:
 	if row>as_i64(height): return as_i64(height)
 	return row
 
-fn cp_aliased(edit h: Slice[u64],pts: Arena[gp_P],cs: Arena[gp_Contour],edit left: u64) -> u32:
+fn cp_aliased(edit h: Slice[u64],pts: Arena[gp_P],cs: Arena[gp_Contour],edit left: u64,edit edges: Arena[cp_Edge]) -> u32:
 	facets no_gc, fuel
-	var edges: Arena[cp_Edge]=arena_new(0)
+	// The caller supplies an empty edge arena for this contour.
 	var first=as_i64(h[2])
 	var last: i64=0
 	if cs.len!=0:
@@ -176,7 +176,8 @@ fn cp_flat(edit h: Slice[u64],verbs: Arena[gp_Verb],t: gp_T,clear: bool,err: u32
 	var cs: Arena[gp_Contour]=arena_new(0)
 	if not gp_device(verbs:,t:,edit left:,edit pts:,edit cs:): return err
 	if clear:
-		let status=cp_aliased(edit h:,pts:,cs:,edit left:)
+		var edges: Arena[cp_Edge]=arena_new(0)
+		let status=cp_aliased(edit h:,pts:,cs:,edit left:,edit edges:)
 		if status!=0: return status
 	else:
 		let p=cp_polyline(edit h:,pts:,cs:)

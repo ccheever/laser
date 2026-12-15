@@ -623,3 +623,16 @@ pub fn test_cp_scan_limits() -> bool:
 	if cp_row(row: 4,height: 5)!=4 or cp_row(row: 5,height: 5)!=5: return false
 	if cp_row(row: 6,height: 5)!=5: return false
 	return cp_row(row: 1,height: 4294967295)==1 and cp_row(row: 4294967294,height: 4294967295)==4294967294
+
+pub fn test_cp_edge_loan() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64,340]=fixed_new()
+	if cp_new(edit h: h.as_mut_slice(),w: 2,y: 2,unit_present: false)!=0: return false
+	var pts: Arena[gp_P]=arena_new(0)
+	if not pts.push(cp_p(x: gp_zero,y: gp_zero)): return false
+	if not pts.push(cp_p(x: gp_one,y: gp_one)): return false
+	var cs: Arena[gp_Contour]=arena_new(0)
+	if not cs.push(gp_Contour(start: 0,end: 2,closed: true)): return false
+	var left: u64=4
+	var edges: Arena[cp_Edge]=arena_new(1)
+	return cp_aliased(edit h: h.as_mut_slice(),pts:,cs:,edit left:,edit edges:)==90 and edges.len==0 and left==4
