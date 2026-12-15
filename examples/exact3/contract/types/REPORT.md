@@ -1,6 +1,6 @@
 # Contract types integration
 
-**Lead, algebra, events, routes, collections, data, checks, calls, patterns and components passed rung 3.**
+**Lead, algebra, events, routes, collections, data, checks, calls, patterns, components and facts passed rung 3.**
 The eight-group integrated retry passed the type, analyzer and lower suites. Keep shipping
 Rust until the full port has correctness, ownership and performance
 evidence.
@@ -9,8 +9,8 @@ evidence.
 |---|---:|---:|
 | 0 | 5 | 4,809 |
 | 1 | 0 | 0 |
-| 2 | 3 | 2,077 |
-| 3 | 59 | 19,837 |
+| 2 | 0 | 0 |
+| 3 | 62 | 21,914 |
 | 4 | 0 | 0 |
 | Total | 67 | 26,723 |
 
@@ -26,7 +26,10 @@ the lead done. See PLAN.md for assembly and LEAD-NOTES.md for merge
 decisions. Under WORKAROUNDS R6 each file has one coverage writer.
 Root coverage.csv holds the ten lead rows. inventory.tsv retains all
 67 paths, kinds and line counts, including all paths outside the first group.
-Each group runs its own check.sh before the combined assembly.
+Each group runs its own check.sh before it is marked done.
+The root gate runs the joined and lead checks first, then reruns
+each group in dependency order in a clean copy. Only the full set
+can publish root evidence.
 
 The ten replacements are url, frame, frames, sink, surface_arguments,
 literals, shadows, strings, placeholder and records under src/. K owns
@@ -1268,3 +1271,53 @@ argument namespaces and a diagnostic short in either half. Two
 verdict comparisons at an exact prefix length are equivalent because
 the second fragment is mandatory and nonempty. The visitor sample
 rejected all forty edits.
+
+The strengthened diagnostic probes took the K suite to 1,156 tests
+per arm. Native, sanitizer, Pilot and Wasm passed. All 122 directed
+faults were rejected. Replaying each unresolved edit against the
+expanded private cases left no unexplained survivors. Four ingress
+mutants timed out in Wasm. The audit table counts them separately.
+
+The generated suite now enumerates all 256 tags as a top-level
+value, a list item and the prefix of a maximal declared length.
+It also varies embedded NULs and repeated declarations. Those inputs
+were added to the source and the replay copy before the generator
+build. Its evidence records the two source hashes.
+
+
+The ten-group archive passed algebra and events under update 6
+and is running routes. It retains the previous group-first order.
+Two earlier archives crossed a pin change before reaching the joined
+checker. Starting with the eleven-group archive, run the joined
+build, direct Wasm and the lead and combined suites before repeating
+the individual group gates. This exposes integration failures sooner.
+No check is dropped. A pin change or an incomplete group still denies
+the entire run its evidence.
+
+The revised generator completed one million iterations with every
+export observed each time. The suppression builds detected all
+thirteen missing calls. All 18 CLI program comparisons passed in the
+isolated and joined checkers. See [the joined samples](oracle/bench-joined-facts.txt)
+and [the isolated samples](facts/oracle/bench.txt). The joined
+refinement checker took 165.97% longer and requested 251,401 bytes
+per call against 66,742 for stock Rust. Keep shipping Rust.
+
+The offline repository check on the eleven-group changes reported
+`budgets: spawnSync …/bin/node ETIMEDOUT`. The caps tests and
+issue check also reported `ETIMEDOUT` for Node. The reference
+check reported `spawnSync python3 ETIMEDOUT`. The wrapper printed
+`Gate exceeded its 60-second budget` and `5 check(s) failed in 60.40s`.
+Running the four commands individually under the same offline settings.
+
+## Facts at rung 3
+
+Compiler 335a4d45 passed 6,867 observations and
+1,156 tests on each native, sanitizer, Pilot and Wasm run. All
+122 directed faults failed a comparison. Native proof approved
+671 sites and kept 468 checks. One million generated
+iterations compared 13 exports. The application detected all 13
+suppressions over 6,867 observations. The original and adapted
+builds agreed on 78 type tests and two analyzer tests. Of 480
+sampled mutations, 470 failed checks, 4 timed out in Wasm and
+6 were equivalent. See [evidence](facts/evidence.json),
+[audit](facts/oracle/mutation-audit.tsv) and [measurements](facts/research.md).

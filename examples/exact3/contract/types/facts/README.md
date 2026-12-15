@@ -88,7 +88,7 @@ These line counts exclude generated bindings and the parent runner.
 
 | Source | Lines |
 |---|---:|
-| Rust oracle and generators | 1693 |
+| Rust oracle and generators | 1710 |
 | Rust projections | 480 |
 | Rust adapter | 1447 |
 | Rust benchmarks | 108 |

@@ -384,13 +384,13 @@ naming the reserved word and its role would explain the correction.
 
 ### Static JSON output capacity
 
-The first implementation wrote §out§ for a local and grouped cursor
-and scratch arguments under one §edit§. The first spelling is reserved
+The first implementation wrote `out` for a local and grouped cursor
+and scratch arguments under one `edit`. The first spelling is reserved
 (LSR0002). In the second, the later argument was read-only (LSR0105,
 LSR1003 and LSR0107). In data/json_keys.lsrk, removing the second
-§edit§ on the cursor in ct_data_key and running §data/check.sh build§
-reproduces the issue. The code now uses explicit §edit§ per loan and
-a local named §pos§. I wanted the parameter list to group the mode
+`edit` on the cursor in ct_data_key and running `data/check.sh build`
+reproduces the issue. The code now uses explicit `edit` per loan and
+a local named `pos`. I wanted the parameter list to group the mode
 as it groups the type. More importantly, a checked append returning
 a space request would eliminate manual sentinel propagation. See
 the proposed experiment in data/research.md. Neither blocks the port.
@@ -403,7 +403,6 @@ including finished files. See each coverage table for progress.
 
 | Pending group | Files | Rust lines | Needed from the writer |
 |---|---:|---:|---|
-| facts | 3 | 2,077 | Refinement domains, evaluation and proofs |
 | holes | 2 | 2,466 | Hole collection and suggestions |
 | driver | 3 | 2,343 | Check publication, scope and integration tests |
 

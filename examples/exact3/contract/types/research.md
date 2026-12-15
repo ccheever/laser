@@ -8,8 +8,8 @@
 
 ## Current decision
 
-Keep shipping Rust. The first ten groups cover 59 files at rung 3.
-Three groups remain. The sections below follow the work in time
+Keep shipping Rust. The first eleven groups cover 62 files at rung 3.
+Two groups remain. The sections below follow the work in time
 order. See [the coverage report](REPORT.md) for current totals and
 each group's research file for the isolated comparisons.
 
@@ -1027,3 +1027,74 @@ for the separate profile, especially on the calls workload. Keep
 both refusal-heavy and ordinary inputs in that pass. Reuse buffers
 only after every borrower releases them. Repeat both integrated
 and private comparisons before any adoption decision.
+
+## Remaining workload definitions
+
+[proposed] For holes, measure diagnostic formatting and parsing on
+a structured hole with action signatures, commas in nested types,
+Unicode and several candidates. Also measure candidate filtering
+with shadowing and a public check on a file with holes. Compare the
+whole ordered result outside timing and consume the complete result
+during timing. For the driver, use an expression tree, a publication
+with several actions and an early refusal. Compare the public driver
+with the original source, then repeat with all K groups linked.
+Keep runtime parsing of program source outside the checker timings.
+
+Retain the timing rule used above for both groups. Rotate two stock
+arms and the adapter. Discard three warmups and use 21 paired samples
+with the median of the within-pair percentage changes. Report the
+fixed-seed percentile bootstrap interval and separate allocation
+counts. A win must persist beyond control noise and have an upper
+interval endpoint below zero. Anything inconclusive keeps the Rust
+path. No overall replacement while any primary input regresses.
+
+## Refinement transfer and publication
+
+[observed] The isolated success and refusal comparisons slow down
+after moving the environment, declaration index and shadow set
+to K. See [the experiment](facts/research.md) for inference rules,
+the two sub-RFCs and paired results. An omitted publication changes
+the next lookup. Keeping only the final diagnostic as a vector would
+miss changes to the sequence fact and the signed zero in a bound.
+Private and generated checks now compare those effects.
+
+The [first eleven-group sample](oracle/bench-joined-facts-before-index.txt)
+already uses a K visitor and environment. Its declaration index and
+local names still live in Rust. It measures nine public checker inputs
+on the same archive. The paired intervals on the commands and calls
+workloads are wide and the Rust controls themselves move. Use the
+repeat below for the changed code. These observations do not establish
+a causal cost per group.
+
+| Workload | Rust ns | K adapter ns | Change | 95% paired interval | Rust bytes / allocations | K bytes / allocations |
+|---|---:|---:|---:|---:|---:|---:|
+| checker | 46,283.2 | 120,000.0 | +157.90% | +156.91 to +159.40% | 166,300 / 1,732 | 629,313 / 5,182 |
+| checker-collections | 18,768.2 | 43,414.1 | +130.23% | +127.92 to +145.48% | 47,613 / 635 | 149,241 / 1,484 |
+| checker-json | 16,863.3 | 46,578.1 | +178.65% | +176.52 to +180.98% | 35,986 / 557 | 159,848 / 1,953 |
+| checker-inline | 15,619.1 | 46,388.7 | +197.38% | +192.81 to +199.93% | 33,820 / 522 | 162,304 / 1,961 |
+| checker-commands | 35,906.9 | 128,313.1 | +265.19% | +259.31 to +422.12% | 101,540 / 1,200 | 507,413 / 4,402 |
+| checker-calls | 41,373.7 | 146,707.0 | +254.14% | +251.58 to +317.86% | 118,420 / 1,488 | 653,637 / 5,701 |
+| checker-patterns | 29,990.9 | 61,501.3 | +96.73% | +80.16 to +130.97% | 101,231 / 878 | 263,620 / 2,190 |
+| checker-components | 21,412.8 | 37,809.9 | +79.65% | +56.48 to +92.22% | 57,902 / 751 | 169,003 / 1,426 |
+| checker-facts | 24,916.7 | 63,350.9 | +155.73% | +153.00 to +163.49% | 66,742 / 909 | 249,356 / 2,420 |
+
+### Repeat with the declaration index and shadow set in K
+
+[observed] On the [repeat](oracle/bench-joined-facts.txt) the
+whole checker agrees with the Rust reference on both accepted
+programs and all sixteen refusals from the CLI corpus. The joined
+native and Wasm builds each approved 7,576 sites with 6,805 residual
+checks. All 46,779 direct Wasm observations matched. The two
+controls moved −0.63% and −0.84%. Measurements use the paired
+method above. Time includes constructing and dropping the result.
+
+| Workload | Rust ns | K adapter ns | Change | 95% paired interval | Rust bytes / allocations | K bytes / allocations |
+|---|---:|---:|---:|---:|---:|---:|
+| checker | 46,896.5 | 124,692.0 | +162.56% | +158.35 to +441.87% | 166,300 / 1,732 | 629,313 / 5,182 |
+| checker-facts | 24,804.0 | 67,427.1 | +165.97% | +163.29 to +250.26% | 66,742 / 909 | 251,401 / 2,548 |
+
+Some individual arms took much longer than their neighbors. The
+high ends of both intervals are correspondingly uncertain. Both low
+ends remain positive. The increase from 909 to 2,548 allocations
+on the refinements input gives a concrete starting point for a
+separate integrated profile. Keep shipping Rust.

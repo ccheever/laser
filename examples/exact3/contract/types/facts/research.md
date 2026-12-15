@@ -120,3 +120,55 @@ containing checker. These are historical samples from implementation.
 The later version also changes the ownership boundary and the
 order in which work crosses it. A difference between those samples
 cannot isolate the cost of the store.
+
+## Paired baseline after moving all three indices
+
+The [raw samples](oracle/bench.txt) use compiler 335a4d45. Both
+isolated builds run the same refinement pass on an already checked
+application with a clamped function, two states, an action parameter
+and a conditional assignment. The refusal case changes the initial
+state to 101 while retaining the declared 0 through 100 range.
+The reference uses the original source with a public timing hook.
+The comparison checks the ordered errors outside the timed region.
+The checker row uses the stock release library and the public check
+entry with only the refinement modules replaced.
+
+There are three warmups and 21 rotating triples. Each arm calls
+the pass 256 times or the checker 64 times. Times are per-call
+medians. The change is the median of within-triple ratios and the
+interval resamples those paired ratios 10,000 times. A second
+optimized build counts requested bytes and allocation events over
+four calls. The table divides those totals by four. It does not
+measure resident or peak memory.
+
+| Workload | Rust ns | K adapter ns | Change | 95% paired interval | Rust bytes / allocations | K bytes / allocations |
+|---|---:|---:|---:|---:|---:|---:|
+| proved | 2,701.2 | 16,496.4 | +483.41% | +452.89 to +524.00% | 9,051 / 115 | 57,409 / 572 |
+| refused | 2,970.2 | 17,397.5 | +411.01% | +386.64 to +469.73% | 9,391 / 122 | 57,665 / 573 |
+| checker-facts | 30,212.2 | 42,558.6 | +45.38% | +23.39 to +70.64% | 66,742 / 909 | 115,100 / 1,366 |
+
+The duplicate Rust arm changed by −1.18%, −0.80% and −0.32%.
+The machine had other work running. These intervals describe
+variation inside this run. They exclude variation across machines
+and compiler versions. Each lower endpoint for K is positive.
+The memory cost also rules out attributing the whole gap to noise.
+The successful pass requests 457 more allocations than the reference.
+
+[inferred] The next experiment should reuse the result buffers and
+store field spans in a single borrowed table. A single call for a
+whole branch could avoid materializing each parent snapshot. Profile
+the joined checker before changing that boundary. Preserve the
+duplicate-target, shadowing, branch-order and short-output probes.
+
+## Joined measurement
+
+The [joined run](../oracle/bench-joined-facts.txt) repeats the
+same checker input with all eleven groups. It measures the public
+API against the stock Cargo release. The two arms allocate the same
+objects visible to a caller, including the complete checked program.
+Their internal temporary storage differs. The combined adapter
+requested 251,401 bytes in 2,548 allocations against Rust's 66,742
+in 909. The paired time gap was +165.97% with a 95% interval from
++163.29% to +250.26%. The duplicate Rust arm moved −0.84%. Keep
+the original. These numbers include other groups and cannot identify
+the incremental cost of moving one index.

@@ -354,6 +354,13 @@ Twelve implementation files now expose thirteen entries. The
 initial traversal build passed the type and analyzer suites.
 Retesting after moving declaration ordering, replacement and local
 name membership into the same K store. The full joined benchmark
-includes the checker with refinements. Use §./check.sh bench-joined
-facts§ to repeat the action control and the affected workload with
+includes the checker with refinements. Use `./check.sh bench-joined facts`
+to repeat the action control and the affected workload with
 all groups linked, including direct Wasm and the CLI comparison.
+
+## 12:49 Pacific
+
+Fetched the local origin and ran the merge again at 4e2758fe8.
+It was current at b6a8643bd. Read COMPILER.md. The compiler is
+still 335a4d45 and the newest published base is 006. No additional
+group directory arrived.

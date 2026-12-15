@@ -155,7 +155,6 @@ def build_only():
 def check():
     ctx=sys.modules[__name__]
     report["inventory"]={p:sha(Path(p)) for p in ("inventory.tsv","GROUPS.tsv","coverage.csv")}
-    assembly.group_checks(ctx)
     assembly.join(ctx)
     assembly.replay_joined(ctx)
     probe=step("schema_imports")
@@ -245,6 +244,12 @@ def check():
         integrate(run,rust,root,work,integration)
     with patch.dict(os.environ):
         combined.check(ctx)
+    # Catch joined regressions early. Each landed group still rebuilds
+    # from source in an independent tree before evidence is published.
+    with patch.dict(os.environ):
+        os.environ.pop("CT_CASE",None)
+        os.environ.pop("CT_ORIGIN",None)
+        assembly.group_checks(ctx)
     inputs = [src/f for f in ["url.rs","frame.rs","frames.rs","lib.rs","scope_tests.rs"]]
     inputs.extend(src/(m+".rs") for m in EXTRA)
     inputs.append(rust/"contract/lower/src/fetches.rs")

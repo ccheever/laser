@@ -4,6 +4,17 @@ use contract_syntax::{BinOp, Expr, SourceDecl, Span, TypeExpr};
 
 fn bytes(seed: u64, i: u32) -> Vec<u8> {
     let mut v = vec![];
+    // Enumerate every tag at the root and in a list. Also exercise a
+    // maximal advertised length without allocating that many bytes.
+    if i < 256 {
+        return vec![i as u8];
+    }
+    if i < 512 {
+        return vec![6, 1, 0, 0, 0, i as u8];
+    }
+    if i < 768 {
+        return vec![i as u8, 255, 255, 255, 255];
+    }
     match i % 16 {
         0 => {
             v.push(0);
@@ -90,6 +101,7 @@ pub fn run() {
             1 => "🦎".into(),
             2 => "".into(),
             3 => "r".repeat(300),
+            4 => "p\0q".into(),
             _ => format!("f{:x}", seed >> 16),
         };
         types.shapes.static_data.insert(
@@ -120,7 +132,12 @@ pub fn run() {
             },
             span: s,
         };
-        let rs = [field("R"), field("S")];
+        let mut rs = vec![field("R"), field("S")];
+        if i % 5 == 0 {
+            let mut replacement = field("R");
+            replacement.kind = RefinementKind::Range { min: 7., max: 7. };
+            rs.push(replacement);
+        }
         let n = Expr::Number(
             match i % 6 {
                 0 => 0.,

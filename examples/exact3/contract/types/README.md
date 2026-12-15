@@ -161,7 +161,7 @@ posts and tasks. [Patterns](patterns/README.md) covers match arms,
 iteration, persistence, properties and injection. [Components](components/README.md)
 covers component declarations, derives and uses.
 [Refinement facts](facts/README.md) describes the numeric domain,
-branch environments and graph traversal.
+branch environments, declaration indexing and graph traversal.
 Unported paths continue in Rust.
 The [research notes](research.md) include limits and measurements.
 
@@ -358,6 +358,7 @@ NaNs by class. No NaN payload or sign is an expected arithmetic result.
 | `./check.sh build` | Build the native providers with ABI bindings plus joined native and Wasm modules. No RUST_TREE is needed. |
 | `./check.sh audit` | Seed 40 changes per lead file with kmutate and check explanations for each equivalent survivor. |
 | `./check.sh bench-joined` | Measure the checker with the joined archive, including all installed adapters. |
+| `./check.sh bench-joined facts` | Rebuild all groups and repeat the action control, refinement programs and timed refinement checker with the joined archive. |
 | `./check.sh bench` | Print paired release samples, repeat controls and separate allocator traces for URL admission, indexed lookup, diagnostics, literal batches, shadow lookups, strings, placeholders, check_all, wide records and field probes. |
 
 Before testing the leaf modules the combined check calls the joined
@@ -390,6 +391,6 @@ and the shadow Cargo workspace stay separate from the Rust reference.
 | Rust harvesters | 2109 |
 | Rust adapter including 37 lines for constant extraction | 1533 |
 | Rust benchmarks and allocator meter | 794 |
-| Python runners | 1625 |
+| Python runners | 1630 |
 | K replay helpers and private state tests | 836 |
 | Shell entry and Node Wasm runners | 23 + 158 |
