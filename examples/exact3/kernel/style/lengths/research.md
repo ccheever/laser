@@ -90,12 +90,26 @@ check includes the extra shadow test.
 limit at the last command. Both reported 22/22 cap tests,
 Issue format passed, then spawnSync python3 ETIMEDOUT.
 
-[observed] The 3,478 fixed records and 21 generated streams
-were included in the successful native, forced sanitizer and
-Pilot replay. All 102 targeted faults failed the comparison.
+[observed] The replay on native, forced sanitizer and Pilot
+included 3,478 fixed length records. The 21 generated streams
+ran separately against the native binding. All 102 targeted faults failed the comparison.
 The production build with the Rust tree variables unset at
 7190d935c matched the full build byte for byte on source,
 native archive and Wasm. The archive contained 1,077,208 bytes
 and the module 1,082,932 bytes. The separate reference check
 reported 2,028 references, zero errors and zero unchecked.
 A third timed gate had the same timeout on the last command.
+
+[observed] The first integrated run passed 153 style tests and
+30 SVG tests in each build, then failed the assertion that
+the dependent reached a parser. Its five counters covered the
+storage forwards only. The length bridge calls K directly.
+A trace of the SVG tests found ks_len_route, ks_len_plain and
+ks_len_parse. Skipping each of these by itself did not break
+the SVG suite. Skipping ks_svg_paint, ks_color_parse or
+ks_svg_filter did, as did skipping patching or copying rows.
+The check keeps the old counts and requires all three lengths
+bindings in both suites. It also repeats the dependent with
+each of those five necessary calls skipped separately. The
+separate group examples still have to detect every binding
+skip, including the three lengths calls.
