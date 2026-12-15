@@ -62,11 +62,11 @@ playback/engine_timeline.lsrk
 playback/engine_path.lsrk
 playback/engine_played.lsrk
 holds/engine_hold.lsrk
-gesture_mod.lsrk
-gesture_types.lsrk
-gesture_commit.lsrk
-gesture_program.lsrk
-gesture_dsl.lsrk
+programs/gesture_mod.lsrk
+programs/gesture_types.lsrk
+programs/gesture_commit.lsrk
+programs/gesture_program.lsrk
+programs/gesture_dsl.lsrk
 gesture_script.lsrk
 gesture_arena_mod.lsrk
 gesture_arena_step.lsrk

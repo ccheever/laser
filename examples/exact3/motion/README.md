@@ -353,7 +353,7 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | gesture/arena/mod.rs | `GestureArena::advance` | `motion_gesture_arena_advance` | arena |
 | gesture/arena/step.rs | `GestureArena::step_down` | `motion_gesture_arena_step_down` | arena |
 | gesture/arena/step.rs | `GestureArena::step` | `motion_gesture_arena_step` | arena |
-| gesture/commit.rs | `commit` | `gesture_commit.lsrk` | static |
+| gesture/commit.rs | `commit` | `programs/gesture_commit.lsrk` | static |
 | gesture/commit.rs | `COMMIT_WIRE_SWIPE_RIGHT` | `MOTION_GESTURE_COMMIT_COMMIT_WIRE_SWIPE_RIGHT` | static |
 | gesture/commit.rs | `COMMIT_WIRE_SWIPE_LEFT` | `MOTION_GESTURE_COMMIT_COMMIT_WIRE_SWIPE_LEFT` | static |
 | gesture/commit.rs | `COMMIT_WIRE_DETENT_RELEASE` | `MOTION_GESTURE_COMMIT_COMMIT_WIRE_DETENT_RELEASE` | static |
@@ -385,7 +385,7 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | gesture/commit.rs | `GestureCommitKind::format_payload` | `motion_gesture_commit_kind_format_payload` | program holder |
 | gesture/commit.rs | `GestureCommitKind::is_valid` | `motion_gesture_commit_kind_is_valid` | program holder |
 | gesture/commit.rs | `format_reorder_drop_payload` | `motion_gesture_commit_format_reorder_drop_payload` | program holder |
-| gesture/dsl.rs | `dsl` | `gesture_dsl.lsrk` | static |
+| gesture/dsl.rs | `dsl` | `programs/gesture_dsl.lsrk` | static |
 | gesture/dsl.rs | `GestureClause` | `MotionGestureClause` | program holder |
 | gesture/dsl.rs | `GestureClause::Program(0)` | `MotionGestureClause.Program + MotionGestureClauseProgramData` | program holder |
 | gesture/dsl.rs | `GestureClause::Recognizer(spec, scroll)` | `MotionGestureClause.Recognizer + MotionGestureClauseRecognizerData` | program holder |
@@ -397,7 +397,7 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | gesture/dsl.rs | `GestureDsl` | `MotionGestureDsl` | program holder |
 | gesture/dsl.rs | `GestureDsl.{clauses, relations}` | `MotionGestureDsl.{clauses, relations}` | program holder |
 | gesture/dsl.rs | `parse_gesture_dsl` | `motion_gesture_dsl_parse_gesture_dsl` | program holder |
-| gesture/mod.rs | `gesture` | `gesture_mod.lsrk` | static |
+| gesture/mod.rs | `gesture` | `programs/gesture_mod.lsrk` | static |
 | gesture/mod.rs | `GestureArena ← arena::GestureArena` | `MotionGestureArena` | arena |
 | gesture/mod.rs | `format_reorder_drop_payload ← commit::format_reorder_drop_payload` | `motion_gesture_commit_format_reorder_drop_payload` | program holder |
 | gesture/mod.rs | `GestureCommit ← commit::GestureCommit` | `MotionGestureCommit` | program holder |
@@ -491,7 +491,7 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | gesture/mod.rs | `SLOP` | `MOTION_GESTURE_SLOP` | static |
 | gesture/mod.rs | `CONSTANTS` | `motion_gesture_constants` | static |
 | gesture/mod.rs | `swipe_displacement` | `motion_gesture_swipe_displacement` | program holder |
-| gesture/program.rs | `program` | `gesture_program.lsrk` | static |
+| gesture/program.rs | `program` | `programs/gesture_program.lsrk` | static |
 | gesture/program.rs | `rubber_band` | `motion_gesture_program_rubber_band` | program holder |
 | gesture/program.rs | `rubber_band_inv` | `motion_gesture_program_rubber_band_inv` | program holder |
 | gesture/program.rs | `scale_rubber_band` | `motion_gesture_program_scale_rubber_band` | program holder |
@@ -656,7 +656,7 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | gesture/script.rs | `GestureScript::two_finger` | `motion_gesture_script_two_finger` | arena |
 | gesture/script.rs | `GestureScript::run_arena` | `motion_gesture_script_run_arena` | arena |
 | gesture/script.rs | `GestureScript::run_runtime` | `motion_gesture_script_run_runtime` | arena |
-| gesture/types.rs | `types` | `gesture_types.lsrk` | static |
+| gesture/types.rs | `types` | `programs/gesture_types.lsrk` | static |
 | gesture/types.rs | `MAX_CONTACTS` | `MOTION_GESTURE_TYPES_MAX_CONTACTS` | static |
 | gesture/types.rs | `MAX_RECOGNIZERS` | `MOTION_GESTURE_TYPES_MAX_RECOGNIZERS` | static |
 | gesture/types.rs | `MAX_COMBINATOR_DEPTH` | `MOTION_GESTURE_TYPES_MAX_COMBINATOR_DEPTH` | static |
