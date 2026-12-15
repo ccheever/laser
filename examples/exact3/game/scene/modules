@@ -1,6 +1,7 @@
 vendor/game/data/types.lsrk
 vendor/game/data/text.lsrk
 vendor/game/data/digest.lsrk
+vendor/game/data/index.lsrk
 types.lsrk
 bundle.lsrk
 spawn.lsrk

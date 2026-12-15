@@ -3,7 +3,7 @@ game/scene/examples/described_seed.rs,19,example,untouched,0,,Rust reference
 game/scene/examples/digest/mod.rs,92,example,untouched,0,,Rust reference
 game/scene/examples/scene_digest_wasm.rs,32,example,untouched,0,,Rust reference
 game/scene/src/bundle.rs,118,src,partial,2,bundle.lsrk,"Canonical structure and bounds including nested vectors, discriminants and trailing bytes. No owned decode or shape reflection."
-game/scene/src/keys.rs,221,src,partial,2,keys.lsrk,Key hashing and roll tag. Revision and index storage still Rust.
+game/scene/src/keys.rs,221,src,partial,2,keys.lsrk,"K owns both AVL directories, remove-before-insert, counters and lookup. Rust supplies mark and query streams, revision and backing buffers."
 game/scene/src/lib.rs,352,src,partial,2,lib.lsrk,"Binary search. Assembly verified only. Rc resources, publication and typed codecs remain Rust."
 game/scene/src/refusal.rs,37,src,untouched,0,,Rust reference
 game/scene/src/resolve.rs,788,src,partial,2,resolve.lsrk,Format and rate. Node rows and table ordering used in adapter. Schema evolution and typed validation remain Rust.

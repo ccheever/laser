@@ -7,16 +7,16 @@
     "macOS-27.2.1-arm64-arm-64bit",
     "rustc 1.100.1 (20ddd0171 2026-11-25)"
   ],
-  "source_sha256": "0125f77029aba015095a4efcaf1bc2fd1eb7b118333078c0f4115bba5ea78c13",
+  "source_sha256": "e8c2c37e72e55ab1ea480eb11f24614742381984e46e841db3f8d65ae3b37c5e",
   "rungs": {
     "1": {
       "native64": {
-        "approved": 188,
-        "residual": 53
+        "approved": 297,
+        "residual": 235
       },
       "wasm32": {
-        "approved": 188,
-        "residual": 53
+        "approved": 297,
+        "residual": 235
       }
     },
     "2": {
@@ -27,11 +27,12 @@
         "search": 7,
         "paths": 18,
         "distance": 35,
-        "header": 4
+        "header": 4,
+        "index": 25
       },
-      "sha256": "16e1bc5e2ce3ea638ce81d7fdac28095c80048fb5ce08dbfde5852de0b0d84bf",
-      "three_arm": 7,
-      "wasm": 7,
+      "sha256": "e0466e0279c345f442a83c643ba7d35e60283ae75b1c0dab578d0299e0d84cda",
+      "three_arm": 8,
+      "wasm": 8,
       "mutations_rejected": [
         "name",
         "format",
@@ -43,7 +44,10 @@
         "distance",
         "probe",
         "bundle",
-        "end"
+        "end",
+        "rev",
+        "entity",
+        "erase"
       ]
     },
     "3": {
@@ -100,7 +104,7 @@
       "code": 0
     },
     {
-      "command": "node ./oracle/wasm.mjs laser_test_gs_names laser_test_gs_bundle laser_test_gs_corrupt laser_test_gs_search laser_test_gs_paths laser_test_gs_distance laser_test_gs_header",
+      "command": "node ./oracle/wasm.mjs laser_test_gs_names laser_test_gs_bundle laser_test_gs_corrupt laser_test_gs_search laser_test_gs_paths laser_test_gs_distance laser_test_gs_header laser_test_gs_index",
       "code": 0
     },
     {
@@ -148,6 +152,18 @@
       "code": 1
     },
     {
+      "command": "laser test $OUT/rev.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/entity.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/erase.lsrk --target=native64",
+      "code": 1
+    },
+    {
       "command": "cargo test --locked --offline -p exact-game-scene",
       "code": 101
     },
@@ -164,14 +180,14 @@
     "passed": 122,
     "failed": 1,
     "ignored": 2,
-    "output": "cene_bundle_starts_a_world ... ok\n\nfailures:\n\n---- every_test_file_is_registered stdout ----\n\nthread 'every_test_file_is_registered' (12626636) panicked at scene/tests/../../render-core/tests/suite/registered.rs:13:5:\n 6 | export function assertBunVersion(running = process.versions.bun, packageManager = JSON.parse(readFileSync(PACKAGE, 'utf8')).packageManager, options = {}) {\n 7 |   const pinned = /^bun@(\\d+\\.\\d+\\.\\d+)$/.exec(packageManager)?.[1], parts = version => version.split('.').map(Number);\n 8 |   if (!pinned) throw Error(`packageManager ${JSON.stringify(packageManager)} is not a Bun version; fix: write bun@<major>.<minor>.<patch> in package.json`);\n 9 |   if (parts(running).reduce((order, n, i) => order || n - parts(pinned)[i], 0) >= 0) return;\n10 |   const { home = process.env.HOME, argv = process.argv.slice(1) } = options, executable = `.bun-${pinned}/bin/bun`, quote = value => `'${String(value).replaceAll(\"'\", \"'\\\\''\")}'`;\n11 |   if (!home || !existsSync(`${home}/${executable}`)) throw Error(`Bun ${running} is older than the pinned Bun ${pinned}; fix: install it from game/GUIDE.md under \u201cPinned Bun\u201d, then run this command again`);\n                                                                ^\nerror: Bun 1.3.14 is older than the pinned Bun 1.4.5; fix: install it from game/GUIDE.md under \u201cPinned Bun\u201d, then run this command again\n      at assertBunVersion ($RUST_TREE/game/web/bun-pin.mjs:11:60)\n      at $RUST_TREE/game/web/bun-pin.mjs:15:1\n\nBun v1.3.14 (macOS arm64)\n\n\n\nfailures:\n    every_test_file_is_registered\n\ntest result: FAILED. 122 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 6.83s\n\nerror: test failed, to rerun pass `-p exact-game-scene --test suite`\n"
+    "output": "cene_bundle_starts_a_world ... ok\n\nfailures:\n\n---- every_test_file_is_registered stdout ----\n\nthread 'every_test_file_is_registered' (12666600) panicked at scene/tests/../../render-core/tests/suite/registered.rs:13:5:\n 6 | export function assertBunVersion(running = process.versions.bun, packageManager = JSON.parse(readFileSync(PACKAGE, 'utf8')).packageManager, options = {}) {\n 7 |   const pinned = /^bun@(\\d+\\.\\d+\\.\\d+)$/.exec(packageManager)?.[1], parts = version => version.split('.').map(Number);\n 8 |   if (!pinned) throw Error(`packageManager ${JSON.stringify(packageManager)} is not a Bun version; fix: write bun@<major>.<minor>.<patch> in package.json`);\n 9 |   if (parts(running).reduce((order, n, i) => order || n - parts(pinned)[i], 0) >= 0) return;\n10 |   const { home = process.env.HOME, argv = process.argv.slice(1) } = options, executable = `.bun-${pinned}/bin/bun`, quote = value => `'${String(value).replaceAll(\"'\", \"'\\\\''\")}'`;\n11 |   if (!home || !existsSync(`${home}/${executable}`)) throw Error(`Bun ${running} is older than the pinned Bun ${pinned}; fix: install it from game/GUIDE.md under \u201cPinned Bun\u201d, then run this command again`);\n                                                                ^\nerror: Bun 1.3.14 is older than the pinned Bun 1.4.5; fix: install it from game/GUIDE.md under \u201cPinned Bun\u201d, then run this command again\n      at assertBunVersion ($RUST_TREE/game/web/bun-pin.mjs:11:60)\n      at $RUST_TREE/game/web/bun-pin.mjs:15:1\n\nBun v1.3.14 (macOS arm64)\n\n\n\nfailures:\n    every_test_file_is_registered\n\ntest result: FAILED. 122 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 6.94s\n\nerror: test failed, to rerun pass `-p exact-game-scene --test suite`\n"
   },
   "adapter": {
     "exact-game-scene": {
       "passed": 122,
       "failed": 1,
       "ignored": 2,
-      "output": "test every_test_file_is_registered ... FAILED\nfailures:\nthread 'every_test_file_is_registered' (12632204) panicked at scene/tests/../../render-core/tests/suite/registered.rs:13:5:\nerror: Bun 1.3.14 is older than the pinned Bun 1.4.5; fix: install it from game/GUIDE.md under \u201cPinned Bun\u201d, then run this command again\nfailures:\ntest result: FAILED. 122 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 7.73s\nerror: test failed, to rerun pass `-p exact-game-scene --test suite`"
+      "output": "test every_test_file_is_registered ... FAILED\nfailures:\nthread 'every_test_file_is_registered' (12674571) panicked at scene/tests/../../render-core/tests/suite/registered.rs:13:5:\nerror: Bun 1.3.14 is older than the pinned Bun 1.4.5; fix: install it from game/GUIDE.md under \u201cPinned Bun\u201d, then run this command again\nfailures:\ntest result: FAILED. 122 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 7.01s\nerror: test failed, to rerun pass `-p exact-game-scene --test suite`"
     },
     "exact-game-scene-text": {
       "passed": 211,

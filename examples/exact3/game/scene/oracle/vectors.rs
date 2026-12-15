@@ -16,7 +16,7 @@ fn main() {
         n+=1;
     }
     emit("names", &bytes, n);
-    bundles(); probes(); headers();
+    bundles(); probes(); headers(); index_cases();
 }
 fn emit(tag:&str, bytes:&[u8], n:usize) {
     print!("{tag} {n} ");
@@ -92,4 +92,65 @@ fn headers(){
         for v in [format,hz,rate,status]{d.extend(v.to_le_bytes());}
     }
     emit("header",&d,4);
+}
+
+struct KeyGame;
+impl exact_game_core::Game for KeyGame {
+    type Args=();
+    fn registration()->Registration{
+        register(Registration::new()).supplied::<Scenes>(resolve::<()>)
+    }
+    fn setup(_: &mut exact_game_core::World,_:&()){}
+    fn tick(_: &mut exact_game_core::World,_:&exact_game_core::Input,_:&()){}
+}
+fn index_cases(){
+    use exact_game_core::{Content,Identity,Sim,Component};
+    let paths=["west","west/light","wall.west","gate","a","b","c","x","lantern"];
+    let make=|name:&&str|Part{id:SceneId::named(name).0,prefab:false,params:0,
+        nodes:vec![Node{key:Some(data::fnv1a(name.as_bytes())),parent:u32::MAX,first:0,count:0}],
+        paths:vec![],rows:vec![],holes:vec![]};
+    let mut parts:Vec<_>=paths.iter().map(make).collect();
+    parts.sort_by_key(|p|p.id);
+    let bundle=Bundle{format:FORMAT,hz:Registration::new().tick_rate(),schemas:vec![],parts,tables:vec![]};
+    let source=Content::default();
+    let digest=source.add(data::encode(&bundle));
+    let mut sim=Sim::new_with::<KeyGame>((),7,Identity::default(),&source,&[(Scenes::ID,digest)]).unwrap();
+    let mut d=vec![];
+    let mut n=0;
+    sim.edit(|w|{
+        let mut present=[None;9];
+        for step in [0,1,2,3,4,5,6,7,8,9,-1,-4,-7,-5,-2,2,5,7,4,1,-8,-9,-3,-6,0]{
+            let mut id=0u64;
+            let mut key=0u64;
+            if step!=0 {
+                let i=i32::abs(step) as usize-1;
+                let path=paths[i];
+                key=data::fnv1a(path.as_bytes());
+                let e=if step>0{
+                    w.spawn_scene(SceneId::named(path)).unwrap();
+                    let e=of(w).keyed(path).unwrap();
+                    present[i]=Some(e);
+                    e
+                }else{
+                    let e=present[i].take().unwrap();
+                    w.despawn(e);
+                    e
+                };
+                id=u64::from(e.index)|(u64::from(e.generation)<<32);
+            }
+            let keys=of(w);
+            d.push(if step>0{1}else if step<0{2}else if n==0{0}else{3});
+            d.extend(id.to_le_bytes());d.extend(key.to_le_bytes());
+            d.extend((keys.len() as u32).to_le_bytes());
+            for name in paths{
+                let v=keys.keyed(name);
+                d.extend(data::fnv1a(name.as_bytes()).to_le_bytes());
+                d.push(v.is_some() as u8);
+                let e=v.unwrap_or_default();
+                d.extend(e.index.to_le_bytes());d.extend(e.generation.to_le_bytes());
+            }
+            n+=1;
+        }
+    });
+    emit("index",&d,n);
 }
