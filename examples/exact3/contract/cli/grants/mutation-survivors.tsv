@@ -6,3 +6,5 @@ keys.lsrk	18	>	>=	At zero the byte is the first of a previously validated UTF-8 
 keys.lsrk	49	not more	false	Only the empty family at EOF clears more. Reconsidering that same empty suffix can only set the uncertainty flag again and cannot append a key. The byte-bound loop still terminates.
 keys.lsrk	55	prefix==0	true	A nonempty family ends in its first dot. It has no proper nonempty border, so no overlapping occurrence can be found by restarting one scalar after the match start.
 keys.lsrk	57	false	true	Only the EOF match of an empty family changes. Every extra iteration sees the same empty suffix and no key, making the same idempotent uncertainty update.
+warnings.lsrk	8	>	>=	When p equals capacity, only an empty fragment can fit. Each successful message ends in a nonempty fragment, so the complete message already needs more space.
+warnings.lsrk	115	false	true	With granted true the function emits the missing-purpose diagnostic and returns before consulting has. It is only consulted when no grant was found.
