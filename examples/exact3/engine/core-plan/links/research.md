@@ -147,3 +147,40 @@ and approved 3,299 with 182 residuals on the full suite. The standalone
 native imports yielded 41 approvals with no residuals for links and
 266 with 179 residuals for columns. The larger combined build is
 an independent check described in NOTES.md.
+
+## Rust workspace
+
+The isolated target emitted both native search and static link
+directives. The linked unit executable exports the K functions for
+plan acquisition, shape, held, carried kind, column, publication,
+admission and state. A focused run selected five column tests and
+passed all five. A separate smoke test linked the adapted rlib against
+a PlanBuilder plan and exercised all six IntoPlan paths. The borrowed
+PlanRef retained the pointer, moving that handle left two holds, and
+dropping it returned the count to one. An Rc loan held no extra
+reference after conversion. Moving the last Rc retired that reference
+and produced a separate plan. This exercise checks the boundary only.
+
+A file comparison found no change in the 32 dependent files. The
+only changed files under engine/core-plan in the adapted workspace
+were build.rs, src/lib.rs and the three assigned source modules.
+The generated src/cp_port.rs was the only addition. Both column tests
+ran unchanged. Both ledgers start with 83 apps, 103 plans and 16
+fixtures. They are byte-identical. The stored portable census begins
+with 81 apps and 101 plans. Two additional plan paths are frame and
+web-fixture/routes/appearance. The original failure is
+
+```
+test app_and_declared_fixture_plans ... FAILED
+census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger
+error: test failed, to rerun pass `-p exact-core-plan --test census`
+```
+
+This prevents an integrated pass. The fixture and its expected
+ledger are outside the group and unchanged.
+
+The final gate exited 1. Both runs of exact-core-plan passed 457
+tests and failed only the census. Both runs of exact-core-cost
+passed 35, ignored 17 and failed zero. The name and outcome multisets
+agree for both packages. The gate records each exit status and the
+census digests in evidence.json. No row advances to rung 3.
