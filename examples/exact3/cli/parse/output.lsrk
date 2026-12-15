@@ -1,0 +1,211 @@
+// The parser writes a typed transfer. Each string and vector begins with
+// a u32 length. A short destination still receives its required length.
+fn xcli_p_u(edit d: Slice[u8], edit p: u32, x: u32) -> unit:
+	xcli_p_set(edit dst: d, i: p, x:)
+	p+=4
+
+fn xcli_p_b(edit d: Slice[u8], edit p: u32, s: Slice[u8]) -> unit:
+	p=as_u32(xcli_copy(edit dst: d, at: as_u64(p), text: s))
+
+fn xcli_p_s(edit d: Slice[u8], edit p: u32, s: Slice[u8]) -> unit:
+	xcli_p_u(edit d:, edit p:, x: s.len)
+	xcli_p_b(edit d:, edit p:, s:)
+
+fn xcli_p_r(edit d: Slice[u8], edit p: u32, g: Slice[u8], ref: u32) -> unit:
+	p=as_u32(xcli_text(data: g, ref:, edit dst: d, at: as_u64(p)))
+
+fn xcli_p_rs(edit d: Slice[u8], edit p: u32, g: Slice[u8], ref: u32) -> unit:
+	xcli_p_u(edit d:, edit p:, x: g.read_u32_le(ref))
+	xcli_p_r(edit d:, edit p:, g:, ref:)
+
+fn xcli_p_close(edit d: Slice[u8], p, start: u32) -> unit:
+	xcli_p_set(edit dst: d, i: start, x: p-start-4)
+
+fn xcli_p_quote(edit d: Slice[u8], edit p: u32, s: Slice[u8]) -> unit:
+	xcli_p_u(edit d:, edit p:, x: s.len+2)
+	xcli_p_b(edit d:, edit p:, s: b"`")
+	xcli_p_b(edit d:, edit p:, s:)
+	xcli_p_b(edit d:, edit p:, s: b"`")
+
+fn xcli_p_fix(edit d: Slice[u8], edit p: u32, g: Slice[u8], verb: u32) -> unit:
+	xcli_p_u(edit d:, edit p:, x: 0)
+	if verb==0:
+		xcli_p_s(edit d:, edit p:, s: b"List the verbs")
+		xcli_p_u(edit d:, edit p:, x: 2)
+	else:
+		let a=p
+		p+=4
+		xcli_p_b(edit d:, edit p:, s: b"See what `")
+		xcli_p_r(edit d:, edit p:, g:, ref: verb)
+		xcli_p_b(edit d:, edit p:, s: b"` takes")
+		xcli_p_close(edit d:, p:, start: a)
+		xcli_p_u(edit d:, edit p:, x: 3)
+	xcli_p_s(edit d:, edit p:, s: b"exact")
+	xcli_p_s(edit d:, edit p:, s: b"help")
+	if verb!=0: xcli_p_rs(edit d:, edit p:, g:, ref: verb)
+
+@export_abi
+pub fn xcli_help_fix(g: Slice[u8], verb: u32, edit dst: Slice[u8]) -> u32:
+	var p: u32=0
+	xcli_p_fix(edit d: dst, edit p:, g:, verb:)
+	return p
+
+@export_abi
+pub fn xcli_refusal(edit dst: Slice[u8]) -> u64:
+	return xcli_copy(edit dst:, at: 0, text: b"Nothing ran.")
+
+@export_abi
+pub fn xcli_session_unavailable(verb: Slice[u8], edit dst: Slice[u8]) -> u32:
+	var p: u32=0
+	xcli_p_u(edit d: dst, edit p:, x: 1)
+	xcli_p_u(edit d: dst, edit p:, x: 1)
+	xcli_p_u(edit d: dst, edit p:, x: 3)
+	let start=p
+	p+=4
+	xcli_p_b(edit d: dst, edit p:, s: b"exact ")
+	xcli_p_b(edit d: dst, edit p:, s: verb)
+	xcli_p_b(edit d: dst, edit p:, s: b" needs a Unix app session. Run it on macOS or Linux.")
+	xcli_p_close(edit d: dst, p:, start:)
+	return p
+
+fn xcli_p_head(edit d: Slice[u8], edit p: u32, line: Slice[u8], code, first, last: u32) -> unit:
+	facets fuel
+	let r=xcli_p_range(line:, first:, last:)
+	xcli_p_u(edit d:, edit p:, x: code)
+	xcli_p_s(edit d:, edit p:, s: XCLI_COMMAND)
+	xcli_p_u(edit d:, edit p:, x: r.start)
+	xcli_p_u(edit d:, edit p:, x: r.end)
+	xcli_p_u(edit d:, edit p:, x: as_u32(r.line))
+	xcli_p_u(edit d:, edit p:, x: as_u32(r.column))
+	xcli_p_s(edit d:, edit p:, s: b"Nothing ran.")
+
+fn xcli_p_help_only(edit d: Slice[u8], edit p: u32, g: Slice[u8], verb: u32) -> unit:
+	xcli_p_u(edit d:, edit p:, x: 0)
+	xcli_p_u(edit d:, edit p:, x: 1)
+	xcli_p_fix(edit d:, edit p:, g:, verb:)
+
+fn xcli_p_usage(edit d: Slice[u8], edit p: u32, g: Slice[u8], op: XcliOp) -> unit:
+	let begin=p
+	p=as_u32(xcli_usage_at(data: g, op:, edit dst: d, at: as_u64(begin)+4))
+	xcli_p_close(edit d:, p:, start: begin)
+
+fn xcli_p_line_word(edit d: Slice[u8], edit p: u32, line: Slice[u8], i: u32) -> unit:
+	let a=xcli_p_start(line:, i:)
+	xcli_p_s(edit d:, edit p:, s: line.tail(a).take(xcli_p_end(line:, i:)-a))
+
+fn xcli_p_missing(edit d: Slice[u8], edit p: u32, g, line: Slice[u8], op: XcliOp, kind, ref: u32) -> unit:
+	facets fuel
+	let n=line.read_u32_le(0)
+	xcli_p_head(edit d:, edit p:, line:, code: 4, first: n, last: n)
+	let a=p
+	p+=4
+	xcli_p_b(edit d:, edit p:, s: b"`")
+	xcli_p_r(edit d:, edit p:, g:, ref: op.verb)
+	if kind==0:
+		xcli_p_b(edit d:, edit p:, s: b"` needs a host")
+		xcli_p_close(edit d:, p:, start: a)
+		let start=p
+		p+=4
+		xcli_p_b(edit d:, edit p:, s: b"one of: ")
+		p=as_u32(xcli_names(data: g, list: op.hosts, edit dst: d, at: as_u64(p)))
+		xcli_p_close(edit d:, p:, start:)
+		xcli_p_s(edit d:, edit p:, s: b"no host")
+	else:
+		if kind==1: xcli_p_b(edit d:, edit p:, s: b"` needs <")
+		else: xcli_p_b(edit d:, edit p:, s: b"` needs `--")
+		xcli_p_r(edit d:, edit p:, g:, ref:)
+		if kind==1: xcli_p_b(edit d:, edit p:, s: b">")
+		else: xcli_p_b(edit d:, edit p:, s: b"`")
+		xcli_p_close(edit d:, p:, start: a)
+		xcli_p_usage(edit d:, edit p:, g:, op:)
+		xcli_p_quote(edit d:, edit p:, s: line.tail(line.read_u32_le(4)))
+	xcli_p_help_only(edit d:, edit p:, g:, verb: op.verb)
+
+fn xcli_p_name(g: Slice[u8], local_flags: u32, flag: bool, i: u32) -> u32:
+	var list=g.read_u32_le(4)
+	var slot=i
+	if flag:
+		list=g.read_u32_le(12)
+		let total=g.read_u32_le(list)
+		if i>=total:
+			slot=i-total
+			list=local_flags
+	return g.read_u32_le(xcli_elem(data: g, list:, i: slot))
+
+// A short distance row requests a larger loan, never a weaker suggestion.
+fn xcli_p_unknown(edit d: Slice[u8], edit p: u32, g, line: Slice[u8], local_flags, verb, at: u32, flag: bool, edit row: Slice[u32]) -> bool:
+	facets fuel
+	var code: u32=2
+	var size=g.read_u32_le(g.read_u32_le(4))
+	var help: u32=0
+	if flag:
+		code=6
+		size=g.read_u32_le(g.read_u32_le(12))+g.read_u32_le(local_flags)
+		help=verb
+	xcli_p_head(edit d:, edit p:, line:, code:, first: at, last: at)
+	let first=xcli_p_start(line:, i: at)
+	let word=line.tail(first).take(xcli_p_end(line:, i: at)-first)
+	let a=p
+	p+=4
+	xcli_p_b(edit d:, edit p:, s: b"`")
+	xcli_p_b(edit d:, edit p:, s: word)
+	if flag:
+		xcli_p_b(edit d:, edit p:, s: b"` is not a flag of `")
+		xcli_p_r(edit d:, edit p:, g:, ref: verb)
+		xcli_p_b(edit d:, edit p:, s: b"`")
+	else: xcli_p_b(edit d:, edit p:, s: b"` is not a verb")
+	xcli_p_close(edit d:, p:, start: a)
+	let b=p
+	p+=4
+	xcli_p_b(edit d:, edit p:, s: b"one of: ")
+	var skip: u32=0
+	if flag:
+		while skip<word.len and word[skip]==45: skip+=1
+	let bare=word.tail(skip)
+	var best=xcli_p_limit(bare)
+	var guess: u32=0
+	let n=size
+	for j in 0..<n:
+		let ref=xcli_p_name(g:, local_flags:, flag:, i: j)
+		if j!=0: xcli_p_b(edit d:, edit p:, s: b", ")
+		if flag: xcli_p_b(edit d:, edit p:, s: b"--")
+		xcli_p_r(edit d:, edit p:, g:, ref:)
+		let len=g.read_u32_le(ref)
+		if len>=row.len: return false
+		let cost=xcli_distance(word: bare, other: g.tail(ref+4).take(len), edit row:)
+		if cost<best or (guess==0 and cost==best):
+			guess=ref
+			best=cost
+	xcli_p_close(edit d:, p:, start: b)
+	xcli_p_quote(edit d:, edit p:, s: word)
+	xcli_p_u(edit d:, edit p:, x: 0)
+	if guess==0: xcli_p_u(edit d:, edit p:, x: 1)
+	else:
+		xcli_p_u(edit d:, edit p:, x: 2)
+		xcli_p_u(edit d:, edit p:, x: 1)
+		let title=p
+		p+=4
+		xcli_p_b(edit d:, edit p:, s: b"Did you mean `")
+		if flag: xcli_p_b(edit d:, edit p:, s: b"--")
+		xcli_p_r(edit d:, edit p:, g:, ref: guess)
+		xcli_p_b(edit d:, edit p:, s: b"`?")
+		xcli_p_close(edit d:, p:, start: title)
+		let argc=line.read_u32_le(0)
+		xcli_p_u(edit d:, edit p:, x: argc)
+		for i in 0..<argc:
+			if i==at:
+				let arg=p
+				p+=4
+				if flag: xcli_p_b(edit d:, edit p:, s: b"--")
+				xcli_p_r(edit d:, edit p:, g:, ref: guess)
+				xcli_p_close(edit d:, p:, start: arg)
+			else: xcli_p_line_word(edit d:, edit p:, line:, i:)
+	xcli_p_fix(edit d:, edit p:, g:, verb: help)
+	return true
+
+@export_abi
+pub fn xcli_unknown_verb(g, line: Slice[u8], at: u32, edit row: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var p: u32=0
+	if not xcli_p_unknown(edit d: dst, edit p:, g:, line:, local_flags: 0, verb: 0, at:, flag: false, edit row:): return -1
+	return as_i64(p)
