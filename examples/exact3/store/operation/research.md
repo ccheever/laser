@@ -15,3 +15,4 @@ Link the emitted C object directly. The pinned ABI includes safe Rust slice wrap
 against release Rust, alternating paired timings and a Rust repeat as noise control.
 Use median paired changes and report the spread with memory. No adoption on a noisy tie.
 No language change proposed for hex. Review seats remain open under the lane fence.
+[observed] Initial harness link failed with `error[E0514]: found crate exact_operation compiled by an incompatible version of rustc`. Use the toolchain selected in the Exact3 checkout for the harness too.
