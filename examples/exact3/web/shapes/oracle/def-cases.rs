@@ -76,6 +76,29 @@ fn reads(plan: &Plan, ops: &[Op]) -> Result<Option<()>, String> {
 include!("has.rs");
 pub fn run() {
     schedule();
+    for (id, slots) in [(0, vec![]), (0, vec![0]), (0, vec![1]), (5, vec![5,9]), (5, vec![9,5])] {
+        let def_id = ComponentDefsId(id);
+        let plan = &Plan {
+            component_slots: slots.iter().map(|&x| Slot { def: ComponentDefsId(x) }).collect(),
+            derives: vec![Derive { ty: 0 }, Derive { ty: 1 }],
+        };
+        let scope = &Scope { instances: false, component_def: Some(()) };
+        let def = Def { props: Range { len: (id!=0) as u32 }, action_props: Range { len: 0 }, slots: Range { len: 0 } };
+        let df: Option<&Def> = None;
+        let (p,f,s,i) = include!("flags.rs");
+        let mut facts=vec![id,0,def.props.len,0,0,0];
+        facts.extend(slots);
+        observe::record(24,&facts,&[],&format!("D{}{}{}{}",p as u8,f as u8,s as u8,i as u8));
+        for flags in [vec![],vec![0],vec![1],vec![1,0],vec![0,1]] {
+            let ops: Vec<_> = flags.iter().map(|&flag| Op { op: Opcode::LoadDerive, args: [1-flag] }).collect();
+            let mut args=vec![1,1,0];
+            args.extend(flags);
+            let value=if gate(scope,Some(1),None).unwrap().is_some() && reads(plan,&ops).unwrap().is_some() {
+                super::style(Printer::Px,"left","x")
+            } else { String::new() };
+            observe::record(20,&args,&["left","x"],&value);
+        }
+    }
     for mask in 0..128 {
         let def_id = ComponentDefsId(7);
         let slots = if mask & 1 != 0 {

@@ -216,6 +216,15 @@ def edges(work,run):
         shutil.copy(Path('oracle')/file,work)
     shutil.copy(rust/'view-arms.rs',work)
     arms(work,True)
+    # Simulate an existing declaration prefix without allocating four
+    # billion strings. Rust still formats every declaration and selector.
+    view=work/'view.rs'
+    view.write_text(view.read_text().replace('    retained: bool,','    retained: bool, base: usize,')
+                    .replace('self.bodies.len()', 'self.base+self.bodies.len()'))
+    edge=work/'view-arms.rs'
+    edge.write_text(edge.read_text().replace('let start=census.view_functions.bodies.len();',
+        'let base=census.view_functions.base; let start=base+census.view_functions.bodies.len();')
+        .replace('bodies[start..]', 'bodies[start-base..]'))
     code=(rust/'component_factories.rs').read_text()
     body=code[code.index('match printer {'):code.index(';\n    Ok(Some(expr))')]
     (work/'style.rs').write_text(body)
@@ -256,6 +265,8 @@ def edges(work,run):
     curry=code[code.index('let remaining ='):code.index('let mut curried_vals')]
     curry+=code[code.index('let mut inner ='):code.index('\n}',code.index('let mut inner ='))]
     (work/'curry.rs').write_text('{'+curry+'}')
+    passed=code[code.index('let mut passed ='):code.index('        } else {',code.index('let mut passed ='))]
+    (work/'forward.rs').write_text('{'+curry.replace('let mut inner = call_body;', 'let mut inner = {'+passed+'};')+'}')
     run('rustc','--edition=2021','-O',work/'edges.rs','-o',work/'edges')
     trace=work/'extra.tsv'
     trace.write_text('')

@@ -2,7 +2,7 @@ import sys, os, struct, re, subprocess, json, shutil, platform
 from pathlib import Path
 from collections import Counter
 from results import clean,report
-from seeds import mutants,bypass
+from seeds import mutants,bypass,review_faults
 from overlay import suites,harvest,edges,boundaries
 from combined import combined
 
@@ -155,6 +155,7 @@ build()
 replay()
 log['wasm_refusals']=len(Path('oracle/refusals.tsv').read_text().splitlines())+1
 log['bypass_refused_ops']=bypass(work,run)
+log['audit_factory_faults']=review_faults(work,run,src)
 log['mutant_refused_ops']=mutants(work,run,src,log['vectors'])
 assert log['bypass_refused_ops']==len(log['vectors'])
 log['differential']=True
