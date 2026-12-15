@@ -13,7 +13,7 @@ pub fn scope_case(session:&BakedSession, seed:u32, n:u32, op:u32,key:u32)->(Vec<
             _=>BakeFrame::ComponentUse{def_id:0,carrier_region:region,slot_arm:None,args:HashMap::from([(region%3,Code{offset:0,len:0})]),values:HashMap::new(),slots},
         });
     }
-    let mut scope=BakeScope{plan:&session.plan,state:&session.eval,frames:&frames,depth:0};
+    let scope=BakeScope{plan:&session.plan,state:&session.eval,frames:&frames,depth:0};
     fn val(result:Result<Value,Trap>)->Option<u32>{
         match result{Ok(Value::Number(x))=>Some(x as u32),Err(Trap::BadScope{..})=>None,_=>panic!("unexpected scope result")}
     }

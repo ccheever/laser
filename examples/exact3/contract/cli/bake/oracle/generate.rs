@@ -1,0 +1,190 @@
+use crate::*;
+use exact_plan::{Value,RegionKind,StrId};
+use exact_plan_analysis::viewport::Viewport;
+use exact_kernel_style::{Dimension,Env,style::ViewportUnit};
+use std::sync::atomic::{Ordering,AtomicUsize};
+type Writer=fn(&[u8],&mut[u8])->Result<i64,cli_k::LaserError>;
+include!("writers.rs");
+static ROUND:AtomicUsize=AtomicUsize::new(0);
+static GENERATE:std::sync::atomic::AtomicBool=std::sync::atomic::AtomicBool::new(false);
+fn number(bytes:&[u8],offset:usize)->f64{
+    f64::from_le_bytes(bytes[offset..offset+8].try_into().unwrap())
+}
+fn agrees(kind:&str,a:&[u8],b:&[u8])->bool{
+    if a==b {return true;}
+    if a.len()!=b.len(){return false;}
+    if kind=="measure" && a[..36]==b[..36]{
+        return number(a,36).is_nan() && number(b,36).is_nan()
+    }
+    if kind=="dimension" && a[..4]==b[..4]{
+        if a[0]==7{
+            return [4,12].into_iter().all(|i|a[i..i+8]==b[i..i+8] || (number(a,i).is_nan() && number(b,i).is_nan()))
+        }
+        let v=|s:&[u8]|f32::from_le_bytes(s[4..8].try_into().unwrap());
+        return matches!(a[0],4|5) && a[8..]==b[8..] && v(a).is_nan() && v(b).is_nan()
+    }
+    false
+}
+pub fn compare(kind:&str,s:&[u8],expected:&[u8])->bool{
+    if !GENERATE.load(Ordering::Relaxed){return false;}
+    let (index,f)=writer(kind);
+    let mut dst=vec![0xa5;expected.len()+1];
+    let n=expected.len();
+    let result=f(s,&mut dst[..n]);
+    if !matches!(result,Ok(k) if k==n as i64) || dst[n]!=0xa5 || !agrees(kind,&dst[..n],expected){
+        panic!("entry={kind} case={} input={} wanted={} returned={result:?} bytes={}",ROUND.load(Ordering::Relaxed),hex(s),hex(expected),hex(&dst));
+    }
+    COUNTS[index].fetch_add(1,Ordering::Relaxed);
+    true
+}
+fn decode(s:&str)->Vec<u8>{
+    if s=="-"{return vec![]}
+    (0..s.len()).step_by(2).map(|i|u8::from_str_radix(&s[i..i+2],16).unwrap()).collect()
+}
+pub fn skip(path:&str,which:usize) {
+    cli_k::SKIP.store(which,Ordering::Relaxed);
+    GENERATE.store(true,Ordering::Relaxed);
+    for line in std::fs::read_to_string(path).unwrap().lines(){
+        let mut fields=line.split('\t');
+        let kind=fields.next().unwrap();
+        let data=decode(fields.next().unwrap());
+        let answer=decode(fields.next().unwrap());
+        compare(kind,&data,&answer);
+    }
+    print_counts(1);
+}
+fn next(seed:&mut u32)->u32{
+    *seed^=*seed<<13;
+    *seed^=*seed>>17;
+    *seed^=*seed<<5;
+    *seed
+}
+fn part(seed:u32,depth:u32)->Value{
+    let x=seed.rotate_left(11).wrapping_add(78139);
+    match seed%10{
+        0=>Value::Bool(x&64!=0),
+        1=>Value::str(["","\0","\n\rλ","👩\u{200d}💻","\u{10ffff}","\u{85}","\u{1}","\u{2028}"][(x%8) as usize]),
+        2=>Value::NONE,
+        3=>Value::Unit,
+        4=>Value::Number([f64::NAN,f64::INFINITY,f64::NEG_INFINITY,-0.0][(x%4) as usize]),
+        5 if depth>0=>Value::some(part(x,depth-1)),
+        6 if depth>0=>Value::record(vec![part(x,depth-1),part(seed^x,depth-1)]),
+        7 if depth>0=>Value::list(vec![part(x,depth-1)]),
+        8=>Value::list(vec![]),
+        _=>Value::Number(f64::from_bits(((x as u64)<<32)|seed as u64)),
+    }
+}
+fn names(p:&mut Plan,names:&[&str])->Vec<StrId>{
+    names.iter().map(|name|{let id=p.strings.iter().len();p.strings.push(*name);StrId(id as u32)}).collect()
+}
+fn answer(x:Result<Option<Value>,BakeRunError>)->Vec<u8>{
+    use exact_data_seam::DataError;
+    match x{
+        Ok(None)=>vec![],
+        Ok(Some(v))=>[&[1][..],&v.to_bytes()].concat(),
+        Err(BakeRunError::Data{error:DataError::BadArguments(m),..})=>[&[2][..],m.as_bytes()].concat(),
+        Err(BakeRunError::Data{error:DataError::Unavailable(m),..})=>[&[3][..],m.as_bytes()].concat(),
+        e=>panic!("{e:?}")
+    }
+}
+pub fn run(count:usize){
+    GENERATE.store(true,Ordering::Relaxed);
+    let mut seed=0x5ae71dcb;
+    let mut midi=compile(&src("  velocity: number\n"));
+    let mut act=compile("type Item = { token: string?, id: string }\ntype M = { activities: Item[], linked: bool }\ncomponent A\n  resource r = exactActivities() as shape M\n  view\n    text \"m\"\n");
+    let mut page=compile("type M = { platform: string }\ncomponent A\n  resource r = exactPage() as shape M\n  view\n    text \"m\"\n");
+    let mut host=compile("type M = { state: string }\ncomponent A\n  resource r = exactMIDI() as shape M\n  view\n    text \"m\"\n");
+    let keys=["state","name","token","id","inputs","outputs","sent","ports","inputs\0","data","platform","hidden","navigationType","linked","activities","isSecureContext","timeStamp","locale","epochAtZero","\n","😀",""];
+    let mid=names(&mut midi,&keys);
+    let aid=names(&mut act,&keys);
+    let pid=names(&mut page,&keys);
+    let hid=names(&mut host,&keys);
+    let sources=names(&mut host,&["exactMIDI","exactTime","exactPage","exactMIDX","exactTransport","exactActivities","exactViewport","exactDelivery"]);
+    let mut flow=compile("component A\n  resource a = read() as shape number\n  derive x = a\n  resource b = moreData(x) as shape number\n  view\n    text \"m\"\n");
+    let mut tree=compile(SCROLL);
+    let mut session=bake::BakedSession::boot(compile(&press("width=0 height=0")),NoData,Default::default()).unwrap();
+    let mut env=Env::default();
+    let mut variants=std::collections::BTreeSet::new();
+    for i in 0..count{
+        ROUND.store(i,Ordering::Relaxed);
+        let x=next(&mut seed);
+        let y=next(&mut seed);
+        let j=x as usize%keys.len();
+        let set=|p:&mut Plan,ids:&[StrId]|{
+            let n=p.fields.len();
+            p.fields[y as usize%n].name=ids[j];
+            p.resources[0].name=ids[y as usize%ids.len()];
+        };
+        set(&mut midi,&mid);
+        set(&mut act,&aid);
+        shape("midi",&midi,midi::shape(&midi));
+        shape("activities",&act,activities::shape(&act));
+        set(&mut page,&pid);
+        let id=page.resources[0].ty;
+        let mut b=plan::pack(&page);
+        b[92..96].copy_from_slice(&id.0.to_le_bytes());
+        let d=match facts::page_answer(&page,id){
+            Ok(v)=>[&[1][..],&v.to_bytes()].concat(),
+            Err(m)=>[&[3][..],m.as_bytes()].concat(),
+        };
+        vector("page",&b,&d);
+        host.resources[0].source=sources[(x%8) as usize];
+        host.fields[0].name=hid[(y as usize)%keys.len()];
+        let source=host.str(host.resources[0].source);
+        let grants=["device.midi","\n  device.midi\r\n","other","device.midi purpose.midi","\u{200a}device.midi\u{3000}","\0","DEVICE.MIDI",""][(y%8) as usize];
+        let vp=Viewport::sized((y%4096) as f64,(x%8192) as f64);
+        let a=&[Value::Unit][..usize::from(x&16!=0)];
+        let ctx=host_pack::pack(&host,0,a.len() as u32,vp,x as f64,-8.,18.,"fr",grants);
+        let d=answer(facts::host_fact_answer(&host,0,source,a,vp,x as f64,-8.,18.,"fr",grants));
+        vector("facts",&ctx,&d);
+        let mut values=vec![part(x,i as u32%8),part(y,3)];
+        if i%29==0{values.reverse();}
+        let ans=match bake::probe_finite(&values){
+            Ok(())=>String::new(),
+            Err(bake::BakeRunError::Data{error:exact_data_seam::DataError::BadArguments(m),..})=>m,
+            e=>panic!("{e:?}")
+        };
+        vector("finite",&Value::list(values).to_bytes(),ans.as_bytes());
+        let arg=flow.resources[1].args.start as usize;
+        let expr=flow.args[arg].expr;
+        let off=expr.offset as usize;
+        let bytes=flow.code.to_mut();
+        let op=i as u8;
+        variants.insert(op);
+        bytes[off]=op;
+        bytes[off+1..off+5].copy_from_slice(&(if x&1==0 {x%3} else {x}).to_le_bytes());
+        let flags=[x&4!=0,y&1!=0];
+        let b=deps::pack(&flow,&flags);
+        let clock=facts::resources_reading_clock(&flow,&flags);
+        vector("clock",&b,&clock.into_iter().map(u8::from).collect::<Vec<_>>());
+        let store:Vec<_>=(0..flow.resources.len()).map(|r|u8::from(resource_reads_store_dep(&flow,r,&flags))).collect();
+        vector("store",&b,&store);
+        let ready:Vec<_>=flow.resources.iter().map(|r|u8::from(resource_deps_ready(&flow,r,&flags))).collect();
+        vector("ready",&b,&ready);
+        settle(&flow);
+        let kind=[RegionKind::When,RegionKind::Match,RegionKind::Each][i%3];
+        let subject=match y%6 {
+            0=>Value::Bool(false),1=>Value::Bool(true),2=>Value::NONE,3=>Value::some(Value::Unit),
+            4=>Value::list(vec![Value::Unit;(x%38) as usize]),_=>Value::Unit
+        };
+        let (s,d)=frames::case(kind,x>>1,y%3,subject,x&4!=0);
+        vector("frames",&s,&d);
+        let (s,d)=bake::scope_case(&session,x,y%9,(i%7) as u32,(x>>8)%10);
+        vector("scope",&s,&d);
+        for (k,node) in tree.nodes.to_mut().iter_mut().enumerate(){node.order=x.rotate_left(k as u32)%((y%12)+1);}
+        vector("tree",&tree_loan::pack(&tree),&bake::probe_tree(&tree,&session));
+        let z=f32::from_bits(x);
+        let w=f32::from_bits(y);
+        env.viewport_width=w;
+        let dim=match i%5{
+            0=>Dimension::Calc(z,w),1=>Dimension::Percent(z),2=>Dimension::Points(z),
+            3=>Dimension::Viewport(ViewportUnit::Vw,z),_=>Dimension::Percent((x as i32%10000) as f32/100.0)
+        };
+        let (s,d)=bake::layout::dimension_case(&dim,&env);
+        vector("dimension",&s,&d);
+        bake::layout::generated_measure(z,w,i as u32);
+        bake::generated_walk(&mut session,x,y);
+    }
+    println!("generated seed 0x5ae71dcb opcodes {}",variants.len());
+    print_counts(count);
+}

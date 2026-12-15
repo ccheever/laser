@@ -33,6 +33,18 @@
         "exit": 0
       },
       {
+        "command": "python3 $BAKE/oracle/adapter/bind.py",
+        "cwd": "$WORK",
+        "name": "bridge",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2024 --crate-name cli_k --crate-type rlib -O --cfg seed_missing_k bridge.rs -L native=. -l static=bake -o libprobe.rlib",
+        "cwd": "$WORK",
+        "name": "probe_bindings",
+        "exit": 0
+      },
+      {
         "command": "rustc @harvest.args",
         "cwd": "$WORK",
         "name": "compile_oracle",
@@ -45,18 +57,27 @@
         "exit": 0
       },
       {
+        "command": "./harvest space",
+        "cwd": "$WORK",
+        "name": "unicode",
+        "exit": 0
+      },
+      {
         "command": "$LASER test tests.lsrk",
         "cwd": "$WORK",
         "name": "replay",
         "exit": 0,
-        "passed": 1032,
-        "tests": 1032
+        "passed": 1102,
+        "tests": 1102
       }
     ],
     "3": []
   },
   "failed_steps": [],
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "base": {
+    "text.lsrk": "006"
+  },
   "vectors": {
     "midi": 68,
     "frames": 162,

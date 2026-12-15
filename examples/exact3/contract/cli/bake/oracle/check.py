@@ -1,4 +1,5 @@
 from pathlib import Path
+from proofs import WRITERS,bind,guard_tests
 import collections, json, os, platform, re, shlex, shutil, subprocess, sys
 root = Path.cwd()
 oracle = root / 'oracle'
@@ -15,7 +16,7 @@ def pin(name, key, repo):
         return (Path(env['KPORT'])/name).read_text().strip()
     return env.get(key) or subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=repo, text=True).strip()
 ev = dict(host=platform.platform(), exact3_pin=pin('exact3-pin','EXACT3_PIN',tree),
-          compiler_pin=pin('compiler-pin','LASER_PIN',Path(laser).resolve().parent),
+          compiler_pin=env.get('K_PIN') or env.get('LASER_PIN') or pin('compiler-pin','LASER_PIN',Path(laser).resolve().parent),
           rungs={'1':[], '2':[], '3':[]}, failed_steps=[])
 assert env.get('K_PIN',ev['compiler_pin'])==ev['compiler_pin']
 def clean(s):
@@ -34,7 +35,9 @@ def run(level,name,args,cwd=work,reject=False,allow=False):
     if m: entry.update(approved=int(m[1]),residual=int(m[2])-int(m[1]))
     m=re.search(r'(\d+)/(\d+) passed \(Native',out)
     if m: entry.update(passed=int(m[1]),tests=int(m[2]))
-    if reject:
+    if reject=="skip":
+        entry['refused']=bool(proc.returncode and "entry="+name[5:]+" case=" in out)
+    elif reject:
         entry['refused']=bool(proc.returncode and m and 'FAIL test_cli_' in out)
     if not (entry['refused'] if reject else proc.returncode==0):
         ev['failed_steps'].append(name)
@@ -107,6 +110,11 @@ def harness(bench=False):
     pg=module.split("fn bake_dependencies_follow_the_complete_page_key")[1].split('r#"')[1].split('"#')[0]
     demand=module.split('fn page_demand_ends_the_clock_dependent_statement')[1].split('r#"')[1].split('"#')[0]
     pre+='const PAGE:&str=r#"'+pg.replace("{{","{").replace("}}","}")+'"#;\nconst DEMAND:&str=r#"'+demand+'"#;\n'
+    if not bench:
+        sample=(src/'bake_lint.rs').read_text().replace('use crate::bake::BakedSession;', (oracle/'replay_lint.rs').read_text()).replace('runner: &mut BakedSession,','runner: &mut Replay,')
+        (work/'sample_lint.rs').write_text(sample)
+        shutil.copyfile(oracle/'generate.rs',work/'generate.rs')
+        pre+='mod sample_lint; mod generate;\n'
     if not bench: (work/'harvest.rs').write_text(pre+(oracle/'harvest.rs').read_text())
     flags=['--edition=2024','-O','harvest.rs','-o','harvest']
     for name in ['contract','exact_plan','exact_plan_analysis','exact_data_seam','exact_kernel_style','exact_core_eval','exact_core_route','exact_plan_kernel_helpers','exact_layout','exact_layout_grid','exact_layout_block','exact_layout_flex','exact_num']:
@@ -115,6 +123,9 @@ def harness(bench=False):
     if bench:
         run(2,'bench_bindings',['rustc','--edition=2024','--crate-name','cli_k','--crate-type','rlib','-O','abi/bake.rs','-L','native=.','-l','static=bake','-o','libcli_k.rlib'])
         flags+=['--extern','cli_k=libcli_k.rlib','-C','panic=abort']
+    else:
+        entries=bind(work,oracle,run)
+        flags+=['--extern','cli_k=libprobe.rlib']
     (work/'harvest.args').write_text('\n'.join(flags)+'\n')
     run(2,'compile_oracle',['rustc','@harvest.args'])
     vectors=run(2,'vectors',['./harvest'])
@@ -125,6 +136,15 @@ def harness(bench=False):
     if sys.argv[1:]==['capture']: (oracle/'vectors.tsv').write_text(vectors)
     assert vectors==(oracle/'vectors.tsv').read_text()
     ev['vectors']=dict(collections.Counter(x.split('\t')[0] for x in vectors.splitlines()))
+    if sys.argv[1:]!=['capture']:
+        run(2,'bridge_replay',['./harvest','skip',oracle/'vectors.tsv','0'])
+        for index,name in enumerate(entries,1):
+            run(2,'skip_'+name,['./harvest','skip',oracle/'vectors.tsv',str(index)],reject="skip")
+        count=1000000
+        out=run(2,'generated',['./harvest','generate',str(count)])
+        ev['generated']={name:int(n) for name,n in re.findall(r'^checked (\w+) (\d+)$',out,re.M)}
+        assert set(ev['generated'])==set(entries) and min(ev['generated'].values())>=count
+        print(ev['generated'])
     return vectors
 
 def lit(s):
@@ -133,7 +153,7 @@ def replay(vectors):
     tests=[]
     for i,line in enumerate(vectors.splitlines()):
         kind,s,ans=line.split('\t')
-        name={'scope':'bake_scope','dimension':'layout_dimension','frames':'tree_frames','preorder':'bake_preorder_ids','request':'lint_request','finite':'bake_check_finite_args','schedule':'bake_schedule','closure':'bake_store_closure','measure':'layout_measure','tree':'tree_builder_new','lint':'lint_at','facts':'host_fact_answer','page':'page_answer','clock':'resources_reading_clock','ready':'bake_deps_ready','store':'bake_reads_store'}.get(kind,kind+'_shape')
+        name=WRITERS[kind]
         n=len(ans)//2
         tests.append(f'''pub fn test_cli_bake_{kind}_{i}() -> bool:
 	facets fuel
@@ -150,13 +170,20 @@ def replay(vectors):
 def main():
     if sys.argv[1:] not in ([],["capture"],["bench"],["group"]): raise SystemExit("use check.sh [capture|bench|group]")
     ev['rustc_version']=run(1,'rustc',['rustc','--version']).strip()
-    source=run(1,'join',['python3',root/'join.py'])
+    snapshots=sorted((root.parents[2]/'base/snapshot').iterdir())
+    ev['base']={}
+    for path in (root/'vendor/base').glob('*.lsrk'):
+        same=[p.name for p in snapshots if (p/path.name).is_file() and (p/path.name).read_bytes()==path.read_bytes()]
+        print(path.name,same)
+        assert same and same[-1]==snapshots[-1].name
+        ev['base'][path.name]=same[-1]
+    source=run(1,'join' ,['python3',root/'join.py'])
     shutil.copyfile(root/'vendor/base/text.lsrk',work/'text.lsrk')
     (work/'bake.lsrk').write_text(source)
     run(1,'build',[laser,'build','bake.lsrk','--release','--lean','--static-lib','libbake.a','--emit-abi','abi'])
     if sys.argv[1:]==['bench']: return harness(True)
     vectors=harness()
-    cases=replay(vectors)
+    cases=replay(vectors)+guard_tests(run)+(oracle/'guards.lsrk').read_text()
     (work/'tests.lsrk').write_text(source+cases)
     run(2,'replay',[laser,'test','tests.lsrk'])
     assert ev['rungs']['2'][-1]['passed']>=sum(ev['vectors'].values())

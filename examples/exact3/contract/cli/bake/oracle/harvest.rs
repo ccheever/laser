@@ -11,6 +11,7 @@ fn hex(bytes: &[u8]) -> String {
 }
 
 fn vector(kind: &str, data: &[u8], answer: &[u8]) {
+    if generate::compare(kind,data,answer){return;}
     let output = if answer.is_empty() {
         "-".to_owned()
     } else {
@@ -86,6 +87,18 @@ fn midi_cases() {
 }
 
 fn main() {
+    let args:Vec<_>=std::env::args().collect();
+    if args.len()>1{
+        match args[1].as_str(){
+            "generate"=>generate::run(args[2].parse().unwrap()),
+            "skip"=>generate::skip(&args[2],args[3].parse().unwrap()),
+            "space"=>for i in 0..=0x10ffffu32{
+                if char::from_u32(i).is_some_and(char::is_whitespace){println!("{i}");}
+            },
+            _=>panic!("invalid check mode"),
+        }
+        return;
+    }
     midi_cases();
     frames::cases();
     scope_cases();

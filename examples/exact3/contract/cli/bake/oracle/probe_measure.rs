@@ -1,5 +1,3 @@
-pub fn probe_measure() {
-    use crate::measure_loan::pack;
     fn emit(s: Vec<u8>, m: LeafMetrics) {
         assert!(m.has_natural_size);
         let mut d: Vec<u8> = [
@@ -19,6 +17,15 @@ pub fn probe_measure() {
         d.extend(m.ratio.unwrap_or_default().to_le_bytes());
         crate::vector("measure", &s, &d)
     }
+
+pub fn generated_measure(width:f32,height:f32,flags:u32){
+    let known=[(flags&1!=0).then_some(LayoutUnit::from_raw(flags as i32)),(flags&2!=0).then_some(LayoutUnit::from_raw(-(flags as i32)))];
+    let has_ratio=flags&4!=0;
+    let leaf=FixedLeaf{width,height,has_ratio};
+    emit(crate::measure_loan::pack(known,width,height,has_ratio,None),leaf.measure(known).unwrap());
+}
+pub fn probe_measure() {
+    use crate::measure_loan::pack;
     for known in [
         [None, None],
         [Some(px(47.25)), None],

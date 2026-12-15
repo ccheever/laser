@@ -1,0 +1,16 @@
+pub fn test_cli_bake_variable_needle() -> bool:
+	facets fuel
+	let key=b"button"
+	let b=b"\x06\x00\x00\x00button"
+	if not cli_lint_equal(b:, i: 0, key:): return false
+	if cli_lint_equal(b:, i: 0, key: b"buttox"): return false
+	if cli_lint_equal(b:, i: 0, key: b"button!"): return false
+	let plan=b"\x00\x00\x00\x00\x08\x00\x00\x00\x01\x00\x00\x00\x09\x00\x00\x00exactMIDI"
+	if not cli_bake_is(s: plan, id: 0, key: b"exactMIDI"): return false
+	return not cli_bake_is(s: plan, id: 0, key: b"exactMIDX")
+
+pub fn test_cli_bake_arena_budget() -> bool:
+	facets fuel
+	var rows: Arena[u32]=arena_new(8)
+	if not rows.push(5) or not rows.push(8): return false
+	return not rows.push(13) and rows.len==2
