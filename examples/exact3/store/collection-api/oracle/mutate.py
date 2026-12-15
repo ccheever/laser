@@ -5,6 +5,7 @@ import subprocess
 s = Path(os.environ["LANE_ROOT"]) / "scratch"
 src = (s / "collection.lsrk").read_text()
 seeds = [
+    ("0x6a09e667", "0x6a09e666"),
     ("number==0", "number==3"),
     ("return d.local", "return not d.local"),
     ("h[p]<h[selected]", "h[p]>h[selected]"),

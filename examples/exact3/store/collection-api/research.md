@@ -25,3 +25,9 @@ store.lsrk mirrors only the store constants and refusal mapping needed here.
 The directory and space_table examples informed reserve-before-publish
 and equality after lookup. Freestanding Wasm lacks LaserArena (see lane
 BLOCKERS.md), so K allocates offsets in leased words instead.
+
+[observed] K streams length-prefixed UTF-8 parts into a 64-word SHA-256
+schedule. The constants come from std/sha256.lsr. All 1,024 seeded digest
+comparisons passed, including multi-block inputs and empty iterators.
+The native and Wasm builds approved 163/249 sites with evolution included.
+A u64 shift with a compound u32 count needed a named u32 binding.
