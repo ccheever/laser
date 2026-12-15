@@ -95,3 +95,33 @@ pub fn test_la_scene_again() -> bool:
 		let done=la_receipt_diff_job_step(edit j:, edit budget:, rows: rows.as_slice(), edges: edges.as_slice(), patches: rows.as_slice().take(0), edit stack: stack.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit pending: pending.as_mut_slice(), edit heap: heap.as_mut_slice(), edit ops: ops.as_mut_slice(), edit consumed: consumed.as_mut_slice())
 		if done!=(i==1) or j.initial or j.count!=129 or budget.spent!=1: return false
 	return j.chunks==1 and j.collected==1
+
+pub fn test_la_scene_walk_bounds() -> bool:
+	facets fuel
+	var state: FixedArray[u64, 4]=fixed_new()
+	var map: FixedArray[u64, 2]=fixed_new()
+	var one: FixedArray[u64, 22]=fixed_new()
+	var records: FixedArray[u64, 66]=fixed_new()
+	var ops: FixedArray[u64, 44]=fixed_new()
+	ops[1]=7
+	ops[7]=19
+	if la_apply_receipt(edit state: state.as_mut_slice(), edit records: one.as_mut_slice(), edit map: map.as_mut_slice(), ops: ops.as_slice().take(22))!=0: return false
+	if state[3]!=1 or one[1]!=7 or one[7]!=19: return false
+	map[0]=0
+	map[1]=0
+	if la_apply_receipt(edit state: state.as_mut_slice(), edit records: one.as_mut_slice(), edit map: map.as_mut_slice(), ops: ops.as_slice().take(0))!=0: return false
+	var slots: FixedArray[u64, 3]=fixed_new()
+	records[1]=7
+	ops[0]=LA_SCENE_UPDATE
+	ops[22]=LA_SCENE_REMOVE
+	ops[23]=7
+	if la_apply_receipt(edit state: state.as_mut_slice(), edit records: records.as_mut_slice(), edit map: slots.as_mut_slice(), ops: ops.as_slice())!=2: return false
+	var rows: FixedArray[u64, 26]=fixed_new()
+	var stack: FixedArray[u64, 5]=fixed_new()
+	var pos: FixedArray[u64, 3]=fixed_new()
+	var index: FixedArray[u64, 1]=fixed_new()
+	rows[4]=18446744073709551615
+	if la_fresh_walk(rows: rows.as_slice(), edges: ops.as_slice().take(0), root: 0, x: 0, y: 0, edit stack: stack.as_mut_slice(), edit map: index.as_mut_slice(), edit records: one.as_mut_slice(), edit positions: pos.as_mut_slice())!=LA_SCENE_NONE: return false
+	if index[0]!=0: return false
+	rows[4]=0
+	return la_fresh_walk(rows: rows.as_slice(), edges: ops.as_slice().take(0), root: 0, x: 0, y: 0, edit stack: stack.as_mut_slice(), edit map: index.as_mut_slice(), edit records: one.as_mut_slice(), edit positions: pos.as_mut_slice())==1
