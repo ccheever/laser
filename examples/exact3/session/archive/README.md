@@ -43,6 +43,20 @@ The control builds that copy before substitution. The coverage row is
 partial at rung 2. See [research.md](research.md) for limits and the
 unfiltered failure comparison.
 
+## Verification
+
+Compiler `91ed8193` and `rustc 1.100.1 (20ddd0171 2026-11-25)` produced
+[the recorded evidence](evidence.json). Lean approved 1,203 sites
+and retained 824 checks. All 122 tests passed on optimized native,
+ASan/UBSan, Pilot and Wasm, including 93 Rust-derived cases.
+All 39 directed changes failed execution and the suite detected
+all 24 binding bypasses.
+
+Stock and adapter reported identical outcomes. Both session runs had
+432 passes, 11 failures and 73 ignored tests. All 6 archive cases
+and 14 dependent cases passed in both. The comparison passed.
+The strict gate exited 1 because both session runs failed.
+
 ## Reproduction
 
 Use the port environment with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
