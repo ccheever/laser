@@ -125,3 +125,13 @@ The [waiting list](SEAMS.tsv) counts each partial file once per applicable seam.
 * `pub fn lc_job_start(edit state: Slice[u64], edit batch: LcSpan, slices: u64) -> u32`
 * `pub fn lc_job_poll(edit state: Slice[u64], edit batch: LcSpan, event: u32, tickets: Slice[u64]) -> u32`
 * `pub fn lc_job_reply(edit state: Slice[u64], edit batch: LcSpan, tickets: Slice[u64], ticket: u64, result: u32) -> u32`
+
+## Distinct document and shape keys
+
+[shared/keys.lsrk](shared/keys.lsrk) Replace the three BTreeSet projections with separate K slot arrays over one immutable byte tape. Use lc_key_get for full-key lookup and lc_key_see for first occurrence. Pass one count per projection and retain the tape until reset.
+
+* `from "shared.lsrk" import LcSpan`
+* `from "table.lsrk" import base_map_bytes`
+* `pub fn lc_key_get(edit slots: Slice[u64], data: Slice[u8], key: LcSpan) -> u64`
+* `pub fn lc_key_see(edit slots: Slice[u64], data: Slice[u8], key: LcSpan, id: u32) -> u32`
+* `pub fn lc_variety_add(edit slots: Slice[u64], data: Slice[u8], key: LcSpan, projection: u32, edit counts: Slice[u32]) -> bool`

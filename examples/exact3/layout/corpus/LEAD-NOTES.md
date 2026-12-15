@@ -179,6 +179,10 @@ Stage the named files as siblings with shared.lsrk. Import each type from its de
 
 The scroll_flex adapter now converts the name and tree returned by lc_flex_gutter. The original function and the independent omission trials are in the native matrix check.
 
+### generator
+
+* Import `shared/keys.lsrk` for Distinct document and shape keys. Replace the three BTreeSet projections with separate K slot arrays over one immutable byte tape. Use lc_key_get for full-key lookup and lc_key_see for first occurrence. Pass one count per projection and retain the tape until reset. Use `lc_key_get`, `lc_key_see`, `lc_variety_add` in `generate.rs`.
+
 ### grid
 
 * Import `shared/properties.lsrk` for Property including Template payloads. Replace Node::set and kind lookup with sorted insert, replacement and checked payload publication. Use `lc_prop_value`, `lc_prop_span`, `lc_prop_find`, `lc_prop_set`, `lc_prop_emit` in `grid_fractions.rs`, `grid_positioned_padded.rs`, `grid_ratio_heights.rs`, `grid_static_rtl.rs`, `grid_track_minimum.rs`.
@@ -204,6 +208,7 @@ The scroll_flex adapter now converts the name and tree returned by lc_flex_gutte
 * Import `shared/session.lsrk` for Browser and Client request session. Drive the request, reply and close sequence for Browser and Client. Reject stale completions and always reap a started child. Use `lc_browser_session`, `lc_browser_send`, `lc_browser_stop`, `lc_browser_ack` in `reduce.rs`, `reduce_tests.rs`.
 * Import `shared/visitors.lsrk` for Node predicates and edit visitors. Replace node predicates with named operations and select reduction edits by the stored operation tag. Traverse only the caller-selected generating boxes. Use `lc_node_first_empty`, `lc_node_first_text`, `lc_node_clear` in `ledger.rs`, `reduce.rs`.
 * Import `shared/files.lsrk` for Command and file operations. Expand capture and cluster actions over each selected corpus and stop on a failed reply. For atomic_write, the host executes K requests 10–12 for write, rename and cleanup. Operation 13 retains the first error or zero on success. Use `lc_each_command`, `lc_atomic_write`, `lc_file_complete` in `ledger.rs`, `main.rs`, `reduce.rs`, `representatives.rs`.
+* Import `shared/keys.lsrk` for Distinct document and shape keys. Replace the three BTreeSet projections with separate K slot arrays over one immutable byte tape. Use lc_key_get for full-key lookup and lc_key_see for first occurrence. Pass one count per projection and retain the tape until reset. Use `lc_key_get`, `lc_key_see`, `lc_variety_add` in `ledger.rs`.
 
 ### position
 

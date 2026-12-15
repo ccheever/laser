@@ -12,7 +12,7 @@ Case builder function tables	callback	layout/corpus/src/controls/equivalent_test
 Frame seed and comparison hooks	callback	layout/corpus/src/controls/clamp.rs,layout/corpus/src/controls/column_intrinsic.rs,layout/corpus/src/controls/column_nested.rs,layout/corpus/src/controls/column_short.rs,layout/corpus/src/controls/grid_ratio_heights.rs,layout/corpus/src/controls/inline.rs,layout/corpus/src/controls/seeds.rs	2458	published
 Command and file operations	callback	layout/corpus/src/captures.rs,layout/corpus/src/ledger.rs,layout/corpus/src/main.rs,layout/corpus/src/reduce.rs,layout/corpus/src/representatives.rs	2295	published
 Job step and shaping delivery	callback	layout/corpus/src/controls/calculated_width.rs,layout/corpus/src/controls/paragraph_runs.rs,layout/corpus/src/controls/read.rs,layout/corpus/src/controls/text_properties.rs,layout/corpus/src/engine.rs	2111	published
-Distinct document and shape keys	map	layout/corpus/src/generate.rs,layout/corpus/src/ledger.rs	1870	open
+Distinct document and shape keys	map	layout/corpus/src/generate.rs,layout/corpus/src/ledger.rs	1870	published
 Digest selector	callback	layout/corpus/src/controls/inline.rs,layout/corpus/src/controls/paragraph_edges.rs,layout/corpus/src/ledger.rs	1750	open
 Cluster bindings and scores	map	layout/corpus/src/ledger.rs,layout/corpus/src/reduce.rs,layout/corpus/src/representatives.rs	1719	open
 Paragraph source owners	storage	layout/corpus/src/engine.rs,layout/corpus/src/lines.rs	1529	open
