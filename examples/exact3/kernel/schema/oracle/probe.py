@@ -26,6 +26,8 @@ lib=c.CDLL(str(abi/'probe.so'))
 names=re.findall(r'uint32_t (laser_test_\w+)\(', (abi/'schema.h').read_text())
 rows=Path('oracle/vectors.tsv').read_text().splitlines()
 assert len([f for f in names if f.startswith('laser_test_sc_vector_')])==(len(rows)+7)//8
+# Fail promptly on a broken scalar cursor before malformed UTF-8 probes.
+assert generate.run(lib.laser_sc_utf8,generate.buf(b'abc'),ret=c.c_bool)
 for name in names:
     passed=c.c_bool()
     status=getattr(lib,name)(c.byref(passed))
