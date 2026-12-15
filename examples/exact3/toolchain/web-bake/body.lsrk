@@ -152,7 +152,8 @@ fn wb_vpop(edit opds: Arena[WbOpd], ctl: Arena[WbCtl], expected, at: u32, edit r
 fn wb_vpush(edit opds: Arena[WbOpd], edit tx: WbTx, o: WbOpd, edit r: WbRd) -> bool:
 	if r.code!=0: return false
 	if not opds.push(o): return wb_oom(edit r:)
-	if opds.len>tx.maxh: tx.maxh=opds.len
+	// wasmi allocates slots only while translating reachable code.
+	if tx.live and opds.len>tx.maxh: tx.maxh=opds.len
 	return true
 
 // Pops n operands of a frame's label (or parameter or result) types
@@ -1003,7 +1004,9 @@ fn wb_body(s: Slice[u8], edit r: WbRd, edit idx: Slice[u32], edit refs: Arena[u8
 	let end=r.end
 	if ctl.len>0: return wb_fail(edit r:, code: WE_FRAMES, at: end, x: 0, y: 0)
 	if end!=tx.emptied+1: return wb_fail(edit r:, code: WE_BEYOND, at: end, x: 0, y: 0)
-	let frame=tx.nlocals+tx.maxh
+	// wasmi's len_stack_slots: max_offset (local slots plus the highest
+	// operand) plus the number of locals again.
+	let frame=2*tx.nlocals+tx.maxh
 	idx[hdr+WB_C_FRAME]=frame
 	if frame>idx[WB_H_MAXFRAME]: idx[WB_H_MAXFRAME]=frame
 	idx[WB_H_HEAP]=tx.pc

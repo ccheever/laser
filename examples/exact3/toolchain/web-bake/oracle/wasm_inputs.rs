@@ -937,6 +937,53 @@ fn module(r: &mut Rng, bits: bool) -> Vec<u8> {
     datas.insert(0, (true, 0, vec![1, 0]));
     g.ndata = datas.len() as u32;
 
+    // Rare functions at wasmi's translation and stack limits: one with
+    // about 30,000 locals and a deep operand stack (slot and local
+    // limits), one recursing with a large frame (value stack cells).
+    let mut specials: Vec<(u32, Option<i32>, Vec<u8>)> = Vec::new();
+    if g.r.chance(1, 400) {
+        let locals = 29_990 + g.r.below(21) as u32;
+        let pushes = g.r.below(6000) as u32;
+        let mut c = vec![1];
+        uleb(&mut c, locals as u64);
+        c.push(I32);
+        for _ in 0..pushes.max(1) {
+            c.extend_from_slice(&[0x41, 1]);
+        }
+        for _ in 1..pushes.max(1) {
+            c.push(0x6a);
+        }
+        c.push(0x0b);
+        g.types.push((vec![], vec![I32]));
+        specials.push((g.types.len() as u32 - 1, None, c));
+    }
+    if g.r.chance(1, 300) {
+        let locals = 100 + g.r.below(3000) as u32;
+        let depth = 20 + g.r.below(1100) as i32;
+        let me = nf + specials.len() as u32;
+        let mut c = vec![1];
+        uleb(&mut c, locals as u64);
+        c.push(I64);
+        c.extend_from_slice(&[0x20, 0, 0x45, 0x04, I32, 0x41, 0, 0x05, 0x20, 0, 0x41, 1, 0x6b, 0x10]);
+        uleb(&mut c, me as u64);
+        c.extend_from_slice(&[0x0b, 0x0b]);
+        g.types.push((vec![I32], vec![I32]));
+        specials.push((g.types.len() as u32 - 1, Some(depth), c));
+    }
+    let calls: Vec<(u32, Option<i32>)> = specials.iter().enumerate().map(|(i, s)| (nf + i as u32, s.1)).collect();
+    for s in &specials {
+        g.funcs.push(s.0);
+    }
+    let lead = move |g: &mut Gen| {
+        for (f, arg) in &calls {
+            if let Some(n) = arg {
+                g.i32c(*n);
+            }
+            g.emit(0x10);
+            g.u(*f as u64);
+            g.emit(0x1a);
+        }
+    };
     let mut codes = Vec::new();
     for f in 0..nf {
         let body = match f {
@@ -949,6 +996,7 @@ fn module(r: &mut Rng, bits: bool) -> Vec<u8> {
                 }
             }),
             3 => g.body(f, &|g: &mut Gen| {
+                lead(g);
                 if g.types[g.funcs[3] as usize].1 == [I64] {
                     if g.r.chance(7, 10) {
                         g.i32c(1);
@@ -994,7 +1042,7 @@ fn module(r: &mut Rng, bits: bool) -> Vec<u8> {
         section(&mut m, 2, &s);
     }
     let mut s = Vec::new();
-    uleb(&mut s, nf as u64);
+    uleb(&mut s, g.funcs.len() as u64);
     for t in &g.funcs {
         uleb(&mut s, *t as u64);
     }
@@ -1078,6 +1126,12 @@ fn module(r: &mut Rng, bits: bool) -> Vec<u8> {
         let mut s = Vec::new();
         uleb(&mut s, datas.len() as u64);
         section(&mut m, 12, &s);
+    }
+    for (_, _, c) in &specials {
+        let mut e = Vec::new();
+        uleb(&mut e, c.len() as u64);
+        e.extend_from_slice(c);
+        codes.push(e);
     }
     let mut s = Vec::new();
     uleb(&mut s, codes.len() as u64);

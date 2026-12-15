@@ -125,3 +125,26 @@ pub fn test_wb_buffer_guards() -> bool:
 	var buf: FixedArray[u8,4]=fixed_new()
 	var ctx: FixedArray[u64,2]=fixed_new()
 	return wb_evaluate(s: b"", index: idx.as_slice(), edit engine: engine.as_mut_slice(), edit state: st.as_mut_slice(), edit mem: mem.as_mut_slice(), fresh: true, input: b"", edit reply: buf.as_mut_slice(), edit ctx: ctx.as_mut_slice())==99
+
+// wasmi refuses a function of 30,001 locals at its first call and
+// reports the failed translation on later calls through the engine.
+pub fn test_wb_lazy_failure() -> bool:
+	facets fuel
+	let wasm=b"\x00\x61\x73\x6d\x01\x00\x00\x00\x01\x16\x04\x60\x00\x01\x7f\x60\x01\x7f\x01\x7f\x60\x02\x7f\x7f\x00\x60\x03\x7f\x7f\x7f\x01\x7e\x03\x06\x05\x00\x01\x02\x03\x00\x05\x04\x01\x01\x01\x01\x07\x29\x05\x06\x6d\x65\x6d\x6f\x72\x79\x02\x00\x04\x6f\x70\x65\x6e\x00\x00\x05\x61\x6c\x6c\x6f\x63\x00\x01\x04\x66\x72\x65\x65\x00\x02\x06\x61\x6e\x73\x77\x65\x72\x00\x03\x0a\x24\x05\x04\x00\x41\x00\x0b\x05\x00\x41\x80\x20\x0b\x02\x00\x0b\x0b\x00\x10\x04\x1a\x42\x80\x80\x80\x80\x20\x0b\x08\x01\xb1\xea\x01\x7f\x41\x01\x0b\x0b\x08\x01\x00\x41\x00\x0b\x02\x01\x00"
+	var idx: FixedArray[u32,8192]=fixed_new()
+	var msg: FixedArray[u8,512]=fixed_new()
+	if wb_compile(s: wasm, edit idx: idx.as_mut_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	var engine: FixedArray[u8,8]=fixed_new()
+	var state: FixedArray[u64,64]=fixed_new()
+	var mem: Arena[u8]=arena_new(0)
+	if not mem.fill(65536,0): return false
+	var reply: FixedArray[u8,64]=fixed_new()
+	var ctx: FixedArray[u64,2]=fixed_new()
+	let input=b"\x07\x02\x00\x00\x00\x02\x01\x00\x00\x00\x61\x06\x00\x00\x00\x00"
+	if wb_evaluate(s: wasm, index: idx.as_slice(), edit engine: engine.as_mut_slice(), edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), fresh: true, input:, edit reply: reply.as_mut_slice(), edit ctx: ctx.as_mut_slice())!=7: return false
+	// Fuel left as wasmi 2.0.5 reports it (research.md, lazy failure).
+	if ctx[0]!=as_u64(WT_TOO_MANY_LOCALS) or engine[4]!=2 or state[WB_S_FUEL]!=9999797: return false
+	var state2: FixedArray[u64,64]=fixed_new()
+	if wb_evaluate(s: wasm, index: idx.as_slice(), edit engine: engine.as_mut_slice(), edit state: state2.as_mut_slice(), edit mem: mem.as_mut_slice(), fresh: true, input:, edit reply: reply.as_mut_slice(), edit ctx: ctx.as_mut_slice())!=7: return false
+	if ctx[0]!=as_u64(WT_LAZY_FAILED) or state2[WB_S_FUEL]!=9999993: return false
+	return wb_text(code: 7, x: ctx[0], y: 0, want: b"Bounded evaluation failed: lazy function compilation encountered a Wasm validation or translation error")
