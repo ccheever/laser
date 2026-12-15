@@ -162,6 +162,14 @@ input. The emitter still needs checked terms and its record cache.
 
 ## forma_edit
 
+For src/forma_contract.rs, src/forma_rows.rs and
+src/forma_param_lines.rs import `shared/contract_op.lsrk`.
+Replace the Rust ContractOp value with `cli_contract_store` using
+the six tag layouts in shared.lsrk. Read fields through
+`cli_contract_field` and replace style and declared with
+`cli_contract_declared`. Keep the AtRow and ParamLine arenas live
+through the edit, including on refusal.
+
 For src/forma_ops.rs and tests/it/forma_set_param.rs import
 `shared/app_params.lsrk`. Use `cli_app_library_member` during traversal,
 `cli_app_params_set` for the four params_of_in load outcomes and
@@ -602,3 +610,6 @@ The audit rejected 39 of 40 changes with no timeouts. See the shared ledger.
 
 The `overlays.lsrk` join on 335a4d45 passed 56 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.
+
+The `contract_op.lsrk` join on 335a4d45 passed 58 cases on each target.
+The audit rejected 39 of 40 changes with no timeouts. See the shared ledger.

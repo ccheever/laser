@@ -387,3 +387,15 @@ canonical key and text IDs, all u32.
 | `cli_overlays_present` | Check whether a store has any installed rows. |
 | `cli_overlays_replace` | Install all path aliases in order on a fresh store. A refused input or a short arena rolls back the suffix and leaves the current store in place. |
 | `cli_overlays_contains` | Probe an optional missing-file key without dereferencing an absent store or key. |
+
+## Forma Contract operations
+
+[contract_op.lsrk](shared/contract_op.lsrk) uses the frozen
+`CliContractOp` and `CliParamLine` and a `CliEditTarget` consisting of
+a component flag and u32 name. The absent name denotes invalid input.
+
+| Operation | Contract |
+| --- | --- |
+| `cli_contract_store` | Append one operation and its ID payload in the frozen tag and field order. Roll back both loans on failure. |
+| `cli_contract_field` | Resolve a field through the u64 payload table after checking the arity, range and ID width. |
+| `cli_contract_declared` | Select a style or component target. A located row uses the empty style. AddParam uses the parameter line's component. |
