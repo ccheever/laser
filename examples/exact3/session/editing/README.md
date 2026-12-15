@@ -20,3 +20,19 @@ resource or borrowed slice crosses that boundary.
 
 These are planned interfaces. [Coverage](coverage.csv) records the
 implemented portions. The test module stays in Rust.
+
+## Stage protocol
+
+The K implementation in stage.lsrk lends a seven-word private continuation
+to the driver. Start once on zeroed storage. Each request carries the
+current operation and serial. Only a matching completion advances it.
+After a short write the cursor selects the remaining tail. Drop sends
+cancel at the staged boundary. Commit rereads the source before issuing
+rename. A missing source and a changed preimage both mean Moved. An
+absent candidate during rename means Failed. Cleanup errors leave the
+first diagnostic intact.
+
+Run `./check.sh` here to regenerate the Rust oracle, exercise the host
+adapter, replay the frozen cases and reject each seeded fault. Use
+`./check.sh k-only` for the replay and both builds without Rust sources.
+The independent registry and platform file handles belong to the host.

@@ -15,7 +15,7 @@ def cases(group):
     env=os.environ.copy()
     try:
         os.chdir(group)
-        if group in ("checks","sources"):
+        if group in ("checks","sources","editing"):
             return runpy.run_path("oracle/render.py")["replay"]()
         if group=="archive":
             return "\n".join(Path("oracle",p+".lsrk").read_text() for p in ("trace","vectors","private"))

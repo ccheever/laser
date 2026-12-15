@@ -38,7 +38,7 @@ def dependency(path,dest,seen):
 def module(group, dest, groups):
     name=group.name
     stage=group/"oracle/stage.py"
-    if name in ("checks","sources") and stage.exists():
+    if name in ("checks","sources","editing") and stage.exists():
         cwd=Path.cwd()
         try:
             os.chdir(group)

@@ -1,0 +1,96 @@
+from "text.lsrk" import base_validate
+
+// Private words: request, result, failed operation, reason, total,
+// acknowledged bytes, serial. One instance per candidate, never reused.
+@export_abi
+pub fn ses_edit_stage(before, after: Slice[u8], held: bool, edit job: Slice[u32]) -> u32:
+	if job.len!=7 or job[0]!=0: return 0
+	if base_validate(before)!=as_u64(before.len) or base_validate(after)!=as_u64(after.len): return 0
+	for i in 0..<7: job[i]=0
+	job[0]=1
+	if held: job[0]=2
+	job[4]=after.len
+	return job[0]
+
+@export_abi
+pub fn ses_edit_commit(publish: bool, edit job: Slice[u32]) -> u32:
+	if job.len!=7 or job[0]!=14: return 0
+	job[0]=17
+	if publish: job[0]=15
+	return job[0]
+
+// 1 holder, 2 metadata, 3 write probe, 4 canonical path, 5 registry,
+// 6 claim, 7 clear abandoned file, 8 exclusive create, 9 permissions,
+// 10 write remaining, 11 sync, 12 read original, 13 close, 14 staged,
+// 15 reread, 16 rename, 17 cancel temporary, 18 release, 19 close on
+// failure, 20 done. Completions use 1 missing, 2 other error,
+// 3 non-file, 4 interrupted. Reject the wrong serial without advancing.
+@export_abi
+pub fn ses_edit_reply(op, serial, code, count: u32, before, read: Slice[u8], edit job: Slice[u32]) -> u32:
+	if job.len!=7 or op==0 or op>=20 or op==14 or op!=job[0] or serial!=job[6]: return 0
+	if code>4 or (code==3 and op!=2) or job[5]>job[4]: return 0
+	if op==10 and code==0 and count>job[4]-job[5]: return 0
+	job[6]=job[6]+%1
+	var next=op+1
+	var failure=code
+	if op==13 or op>=17:
+		// Best-effort cleanup cannot replace the original diagnostic.
+		if op==18 and (job[2]<9 or job[2]>12): next=20
+		job[0]=next
+		return next
+	if op==7 and code==1: failure=0
+	if op==10:
+		if code==4:
+			failure=0
+			next=10
+		if code==0:
+			if count==0: failure=6
+			job[5]+=count
+			if job[5]<job[4]: next=10
+	if op==9 and job[4]==0: next=11
+	if (op==12 or op==15) and code==0:
+		if before.len!=read.len or not read.eq_at(0,before): failure=5
+	if op==16: next=18
+	if failure!=0:
+		job[1]=2
+		if failure==5 or (failure==1 and (op==2 or op==3 or op==4 or op==12 or op==15)): job[1]=1
+		job[2]=op
+		job[3]=failure
+		next=20
+		if op==7 or op==8: next=18
+		if op>=9: next=17
+	job[0]=next
+	return next
+
+fn ses_edit_copy(s: Slice[u8], at: u32, edit dst: Slice[u8]) -> u32:
+	if at>dst.len or s.len>dst.len-at: return 4294967295
+	for i in 0..<s.len: dst[at+i]=s[i]
+	return at+s.len
+
+@export_abi
+pub fn ses_edit_file_error(job: Slice[u32], path, temp, error: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if job.len!=7 or job[0]!=20 or job[1]==0: return -1
+	if base_validate(path)!=as_u64(path.len) or base_validate(temp)!=as_u64(temp.len) or base_validate(error)!=as_u64(error.len): return -1
+	let op=job[2]
+	var n: u32=0
+	if op==1 or op==5 or op==6:
+		if error.len>dst.len: return -1
+		return as_i64(ses_edit_copy(s: error,at: 0,edit dst:))
+	if op==7:
+		n=ses_edit_copy(s: temp,at: 0,edit dst:)
+	else:
+		n=ses_edit_copy(s: path,at: 0,edit dst:)
+	n=ses_edit_copy(s: b": ",at: n,edit dst:)
+	if job[3]==3:
+		n=ses_edit_copy(s: b"the source must be a regular file",at: n,edit dst:)
+	else:
+		if job[3]==5:
+			n=ses_edit_copy(s: b"the source changed since this edit was checked",at: n,edit dst:)
+		else:
+			if job[3]==6:
+				n=ses_edit_copy(s: b"failed to write whole buffer",at: n,edit dst:)
+			else:
+				n=ses_edit_copy(s: error,at: n,edit dst:)
+	n=ses_edit_copy(s: b". Restore write access or read the current source and retry.",at: n,edit dst:)
+	if n==4294967295: return -1
+	return as_i64(n)

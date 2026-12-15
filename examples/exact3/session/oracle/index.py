@@ -58,7 +58,7 @@ def read_group(name,row,group):
         assert item["rung"] in ("0","1","2","3","4")
         lines[item["rung"]]+=int(item["rust_lines"])
     stats["rust_lines_by_rung"]=lines
-    if name in ("checks","sources"):
+    if name in ("checks","sources","editing"):
         assert data["compiler_pin"]==os.environ["K_PIN"]
         assert data["rust_pin"]==os.environ["EXACT3_PIN"]
         stats.update(rung1=data["rung1"],rung2={k:v for k,v in data["rung2"].items() if k not in ("commands","rejected")},
@@ -83,7 +83,7 @@ def read_group(name,row,group):
 def prepare(name,library):
     # Other groups own their evidence. Reproduce in a separate scratch
     # directory and preserve the original bytes for the next merge.
-    if name in ("checks","sources"):
+    if name in ("checks","sources","editing"):
         return Path(name)
     root=library/"exact3/session"
     root.mkdir(exist_ok=True,parents=True)
@@ -97,7 +97,7 @@ def prepare(name,library):
 def group_env(name):
     env=os.environ.copy()
     env.pop("SES_JOINED",None)
-    if name not in ("checks","sources"):
+    if name not in ("checks","sources","editing"):
         out=Path(env["CARGO_TARGET_DIR"])/"groups"/name
         out.mkdir(exist_ok=True,parents=True)
         env["CARGO_TARGET_DIR"]=str(out)

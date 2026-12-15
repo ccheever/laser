@@ -1,0 +1,17 @@
+if held: job[0]=2	if held: job[0]=3
+if publish: job[0]=15	if publish: job[0]=16
+serial!=job[6]	serial<job[6]
+if op==7 and code==1	if op==7 and code==2
+if code==4:	if code==3:
+if count==0: failure=6	if count==0: failure=2
+if job[5]<job[4]: next=10	if job[5]>job[4]: next=10
+if op==9 and job[4]==0: next=11	if op==9 and job[4]==1: next=11
+or not read.eq_at(0,before)	or read.eq_at(0,before)
+if op==16: next=18	if op==16: next=17
+if failure==5 or	if failure==6 or
+if op>=9: next=17	if op>9: next=17
+job[2]>12	job[2]>11
+if op==7:	if op==8:
+the source must be a regular file	regular file required
+the source changed since this edit was checked	stale source
+Restore write access	retry

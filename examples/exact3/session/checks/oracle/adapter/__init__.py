@@ -15,9 +15,11 @@ def integrated(run,tree,dest,report,stock=False):
             try:
                 os.chdir("../sources")
                 runpy.run_path("oracle/adapter/install.py")["install"](tree)
+                os.chdir("../editing")
+                runpy.run_path("oracle/adapter/install.py")["install"](tree)
             finally:
                 os.chdir(cwd)
-            report["joined_groups"]=["checks","sources"]
+            report["joined_groups"]=["checks","sources","editing"]
     run("cargo","build","--offline","--locked","-p","exact-cli","--bins",cwd=tree)
     os.environ["EXACT_SESSION_TEST_PREBUILT"]="1"
     os.environ.pop("EXACT_VERIFY_TEST_BINARY",None)

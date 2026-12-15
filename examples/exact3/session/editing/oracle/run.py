@@ -1,0 +1,104 @@
+"""Run stock and K writers on isolated paths with private machine registries."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+from render import replay
+from stage import stage
+
+laser=os.environ["LASER"]
+target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+mode=sys.argv[1] if len(sys.argv)>1 else "all"
+vectors=Path("oracle/vectors.jsonl")
+report=dict(host=platform.platform(),compiler_pin=os.environ["K_PIN"],rust_pin=os.environ["EXACT3_PIN"],
+            rustc=subprocess.check_output(["rustc","--version"],text=True).strip())
+phase="rung1"
+
+
+def run(*cmd,cwd=None,env=None,reject=False):
+    line=shlex.join(list(map(str,cmd))).replace(laser,"$LASER")
+    line=line.replace(str(dest),"$BUILD").replace(str(target),"$CARGO_TARGET_DIR")
+    report.setdefault(phase,{}).setdefault("commands",[]).append(line)
+    p=subprocess.run(cmd,cwd=cwd,env=env,capture_output=True,text=True)
+    if reject:
+        assert p.returncode and json.loads(p.stdout)["failed"],line
+        return
+    if p.returncode:
+        print((p.stdout+p.stderr)[-3000:],flush=True)
+        raise RuntimeError(line)
+    return p.stdout
+
+
+def reference():
+    tree=target/"session_measure"
+    if tree.exists():
+        shutil.rmtree(tree)
+    shutil.copytree(Path(os.environ["RUST_TREE"]),tree,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
+    examples=tree/"session/examples"
+    examples.mkdir(exist_ok=True)
+    shutil.copyfile("oracle/reference.rs",examples/"ses_edit.rs")
+    run("cargo","build","--release","--offline","--locked","-p",
+        "exact-session","--example","ses_edit",cwd=tree)
+    actual=run(target/"release/examples/ses_edit",env={**os.environ,"HOME":str(dest/"stock")})
+    assert vectors.read_text()==actual,"stock edit vectors changed"
+    print(len(actual.splitlines()),"edit vectors matched Rust",flush=True)
+    return tree
+
+
+def main():
+    global phase
+    source=stage(dest,mode,report)
+    impl=dest/"editing.lsrk"
+    impl.write_text(source)
+    if mode!="replay":
+        for arch in ("native64","wasm32"):
+            v=json.loads(run(laser,"verify",impl,"--lean","--target="+arch,"--json"))
+            assert v["ok"] and v["lean_certify_ok"]
+            n=v["lean_approved_sites"]
+            report[phase][arch]=dict(approved=n,residual=v["lean_total_sites"]-n)
+        run(laser,"build",impl,"--lean","--release","--emit-abi",dest,"--static-lib",dest/"libediting.a")
+        run(laser,"build",impl,"--lean","--release","--target=wasm32","-o",dest/"editing.wasm")
+    phase="rung2"
+    if mode=="all":
+        tree=reference()
+        from differential import compare
+        report[phase].update(compare(run,tree,target,dest))
+    tests=replay()
+    suite=dest/"replay.lsrk"
+    suite.write_text(source+"\n"+tests)
+    stats=json.loads(run(laser,"test",suite,"--json"))
+    assert stats["passed"]==tests.count("pub fn test_") and stats["ok"] and not stats["fuel_exhausted"],stats
+    assert set(stats["arms"])=={"native-o3","native-asan-ubsan","pilot"}
+    print(stats["passed"],"passed on each of",stats["arms"],flush=True)
+    if mode=="replay":
+        return
+    run(laser,"build",suite,"--lean","--release","--target=wasm32","-o",dest/"replay.wasm")
+    n=int(run("node","../checks/oracle/wasm.js",dest/"replay.wasm"))
+    assert n==stats["passed"]
+    report[phase].update(passed=n,arms=stats["arms"],wasm=n,vectors=len(vectors.read_text().splitlines()),
+                         sha256=hashlib.sha256(vectors.read_bytes()).hexdigest())
+    if mode=="k-only":
+        return
+    rejected=[]
+    for i,seed in enumerate(Path("oracle/seeds.tsv").read_text().splitlines()):
+        old,new=seed.split("\t")
+        assert old in source,old
+        path=dest/f"mutant_{i}.lsrk"
+        path.write_text(source.replace(old,new,1)+"\n"+tests)
+        run(laser,"test",path,"--json",reject=True)
+        rejected.append(seed)
+        print("refused",i+1,old,flush=True)
+    report[phase]["rejected"]=rejected
+    Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+
+
+with tempfile.TemporaryDirectory(prefix="edit_",dir=target) as scratch:
+    dest=Path(scratch)
+    os.environ.update(TMPDIR=scratch,CARGO_PROFILE_RELEASE_LTO="off",CARGO_NET_OFFLINE="true")
+    main()
