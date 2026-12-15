@@ -1,0 +1,77 @@
+// Rust usize positions may address more than one K slice. Keep absolute
+// positions in u64 and lend a bounded window for each comparison.
+fn la_job_window(start, end, limit: u64) -> u64:
+	if start>end: return 0
+	if end-start>limit: return start+limit
+	return end
+
+fn la_job_compare_window(text, cached: Slice[u8], start, size, other: u64) -> u64:
+	facets fuel
+	if start>size or size!=other: return 0
+	let end=la_job_window(start:, end: size, limit: as_u64(LA_JOB_TEXT))
+	if as_u64(text.len)!=end-start: return 0
+	if la_job_compare_text(text:, cached:, start: 0)!=1: return 0
+	if end==size: return 1
+	return end
+
+// Rust requires target.end <= u32::MAX even on native64. Context.end
+// may exceed it. Each sampled byte is the raw byte at the corresponding
+// endpoint. Its value is ignored for an endpoint at or beyond EOF.
+fn la_job_request_edges(key: Slice[u64], size: u64, edges: Slice[u8]) -> bool:
+	facets fuel
+	if not la_job_key_fits(key) or edges.len!=4: return false
+	if key[3]>key[1] or key[1]>key[2] or key[2]>key[4] or key[4]>size: return false
+	if not la_text_finite(as_u32(key[6])) or key[6]>0x80000000: return false
+	for i in 0..<4:
+		if key[i+1]!=size and (edges[i]&192)==128: return false
+	return true
+
+// The directory lends one bucket head or one row at a time. A row
+// contains all seven ticket fields and its next link. Header fields are
+// high water, free list and live count. Cursor fields are bucket, previous
+// row, selected row, successor, and the new link of the selected row.
+fn la_job_native_bucket(serial, run, cap: u64) -> u64:
+	let h=(serial*%0x9e3779b97f4a7c15)^run
+	return (h^(h>>32))%cap
+
+// 1 read bucket, 2 read row, 3 install, 4 remove, 5 read free row,
+// 6 grow, 7 duplicate, 0 absent. Growth is requested only when full,
+// so a rehash never has to distinguish unused rows.
+fn la_job_native_pending(edit h: Slice[u64], edit c: Slice[u64], cap: u64, key, row: Slice[u64], action: u32, issue: bool) -> u32:
+	facets fuel
+	if action==0:
+		if cap==0:
+			if issue: return 6
+			return 0
+		c[0]=la_job_native_bucket(serial: key[2], run: key[6], cap:)
+		c[1]=0
+		return 1
+	if action==1:
+		c[2]=row[0]
+		c[4]=row[0]
+	if action==2:
+		var same=true
+		for i in 0..<7:
+			if key[i]!=row[i]: same=false
+		if same:
+			if issue: return 7
+			c[3]=row[7]
+			c[4]=h[1]
+			h[1]=c[2]
+			h[2]=h[2]-1
+			return 4
+		c[1]=c[2]
+		c[2]=row[7]
+	if action==5:
+		h[1]=row[7]
+	else:
+		if c[2]!=0: return 2
+		if not issue: return 0
+		if h[1]!=0:
+			c[2]=h[1]
+			return 5
+		if h[0]>=cap: return 6
+		h[0]=h[0]+1
+		c[2]=h[0]
+	h[2]=h[2]+1
+	return 3

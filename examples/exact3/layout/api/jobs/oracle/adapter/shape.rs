@@ -27,6 +27,23 @@ fn key(i: &ShapeInput) -> [u64; 12] {
         i.metric_revision,
     ]
 }
+fn edges(input: &ShapeInput) -> [u8; 4] {
+    let bytes = input.paragraph.as_bytes();
+    [
+        input.target.start,
+        input.target.end,
+        input.context.start,
+        input.context.end,
+    ]
+    .map(|i| bytes.get(i).copied().unwrap_or(0))
+}
+fn valid_request(input: &ShapeInput) -> bool {
+    k::la_jobs_request_valid(&key(input), input.paragraph.len() as u64, &edges(input)).unwrap()
+}
+fn cache_window(text: &[u8]) -> &[u8] {
+    let n = k::la_jobs_limit(1).unwrap() as usize + 1;
+    &text[..text.len().min(n)]
+}
 fn check_chunk(input: &ShapeInput, run: &ShapedRun, start: usize, end: usize) -> bool {
     let mut buf = Vec::with_capacity((end - start) * 5);
     for g in &run.glyphs[start..end] {
@@ -41,7 +58,9 @@ fn check_chunk(input: &ShapeInput, run: &ShapedRun, start: usize, end: usize) ->
     let prev = start.checked_sub(1).map_or(0, |p| run.glyphs[p].cluster);
     k::la_jobs_validate(
         &key(input),
-        input.paragraph.as_bytes(),
+        &input.paragraph.as_bytes()[..input.paragraph.len().min(u32::MAX as usize)],
+        input.paragraph.len() as u64,
+        &edges(input),
         run.font.size().to_bits(),
         &buf,
         start == 0,
@@ -78,32 +97,64 @@ impl ShapeTables {
             .checked_sub(1)?;
         self.shapes.get(slot as usize)
     }
-    fn issue(&mut self, t: ShapeTicket, index: usize, input: ShapeInput) {
+    fn ticket_slot(&mut self, t: ShapeTicket, issue: bool) -> Option<usize> {
         let words = ticket_words(t);
+        let mut c = [0; 5];
+        let mut row = [0; 8];
+        let mut action = 0;
         loop {
-            let slot = k::la_jobs_pending(
+            let cap = self.rows.len() as u64;
+            action = k::la_jobs_pending(
                 &mut self.directory,
+                &mut c,
+                cap,
                 &words,
-                crate::job::job_count(index),
-                true,
+                &row,
+                action,
+                issue,
             )
             .unwrap();
-            assert!(slot != u32::MAX, "duplicate run ticket");
-            if let Some(i) = slot.checked_sub(1) {
-                assert!(self.pending[i as usize].replace((index, input)).is_none());
-                break;
+            match action {
+                0 => return None,
+                1 => row[0] = self.buckets[c[0] as usize],
+                2 | 5 => row = self.rows[c[2] as usize - 1],
+                3 => {
+                    let i = c[2] as usize - 1;
+                    self.rows[i][..7].copy_from_slice(&words);
+                    self.rows[i][7] = c[4];
+                    self.buckets[c[0] as usize] = c[2];
+                    return Some(i);
+                }
+                4 => {
+                    let i = c[2] as usize - 1;
+                    if c[1] == 0 {
+                        self.buckets[c[0] as usize] = c[3]
+                    } else {
+                        self.rows[c[1] as usize - 1][7] = c[3]
+                    }
+                    self.rows[i][7] = c[4];
+                    return Some(i);
+                }
+                6 => {
+                    let size = usize::try_from(k::la_jobs_grow(cap).unwrap()).unwrap();
+                    self.buckets = vec![0; size];
+                    for (i, r) in self.rows.iter_mut().enumerate() {
+                        let b = k::la_jobs_rehash(r, size as u64).unwrap() as usize;
+                        r[7] = self.buckets[b];
+                        self.buckets[b] = i as u64 + 1;
+                    }
+                    self.rows.resize(size, [0; 8]);
+                    self.pending.resize_with(size, || None);
+                    action = 0;
+                }
+                7 => panic!("duplicate run ticket"),
+                _ => unreachable!(),
             }
-            assert_eq!(
-                self.directory[2] as usize,
-                self.pending.len(),
-                "duplicate ticket"
-            );
-            let cap = k::la_jobs_grow(crate::job::job_count(self.pending.len())).unwrap() as usize;
-            assert_ne!(cap, 0, "shape directory exhausted");
-            self.directory.resize(3 + 9 * cap, 0);
-            self.pending.resize_with(cap, || None);
-            k::la_jobs_rehash(&mut self.directory).unwrap();
         }
+    }
+    fn issue(&mut self, t: ShapeTicket, index: usize, input: ShapeInput) {
+        let slot = self.ticket_slot(t, true).unwrap();
+        assert!(self.pending[slot].replace((index, input)).is_none());
     }
 }
 

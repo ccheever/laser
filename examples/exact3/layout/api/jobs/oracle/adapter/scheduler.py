@@ -24,7 +24,7 @@ def install(text):
         (slot!=3).then_some(slot as usize)
     """)
     s=s.replace("self.frame_pool[slot].len() < MAX_POOLED_FRAMES",
-                "jobs_k::ffi::la_jobs_can_pool(solver as u32,crate::job::job_count(self.frame_pool[slot].len())).unwrap()")
+                "jobs_k::ffi::la_jobs_can_pool(solver as u32,u32::try_from(self.frame_pool[slot].len()).unwrap()).unwrap()")
     s=s.replace("self.state.cancellations.saturating_add(1)","jobs_k::ffi::la_jobs_cancelled(self.state.cancellations).unwrap()")
     s=span(s,"let protected = self.state.cancellations","        self.cancel();",'''let w=self.state.current.as_ref();
         if jobs_k::ffi::la_jobs_hold(w.is_some(),w.is_some_and(|w|w.batch.is_some()),
