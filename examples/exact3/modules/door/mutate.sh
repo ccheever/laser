@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 set -eu
 cd "$(dirname "$0")"
 export TMPDIR="$(dirname "$CARGO_TARGET_DIR")/door-mutations"
@@ -13,9 +13,6 @@ for file in "$@"; do
         ''|*[!a-z_]*) echo "Expected a local implementation file" >&2; exit 2 ;;
     esac
     cmd="python3 -B oracle/mutate.py $name"
-    if [ -n "${LANE_ROOT:-}" ] && [ -f "$LANE_ROOT/lane-env.sh" ]; then
-        cmd='. "$LANE_ROOT/lane-env.sh" && '"$cmd"
-    fi
     kmutate "$name.lsrk" --root . --run "$cmd" --timeout 80 --jobs 1 \
         --out "$TMPDIR/$name.tsv" || status=1
 done

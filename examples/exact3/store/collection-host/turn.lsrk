@@ -46,9 +46,10 @@ pub fn ch_finish(edit state: Slice[u64], projected: bool, op, action, error, ser
 	let committed=op==2 and action==21
 	let poll=ch_poll(edit state:, op:, served:, success: error==0, committed:, uncertain: op==2 and action==20)
 	let delta=ch_delta(op:, projected:, prior:, lease:)
-	let staged=ch_stage(edit state:, receipt: false, status: 1+error, address:, length:, delta:)
+	let busy=op==2 and action==18
+	let staged=ch_buffer(edit state:, receipt: false, attach: not busy, status: 1+error, address:, length:, delta:)
 	var v: u32=0
-	if (op==2 and action==18) or (op==3 and error==5): v=1
+	if busy or (op==3 and error==5): v=1
 	if committed: v=3
 	if poll: return 256+v
 	return v

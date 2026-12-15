@@ -89,8 +89,8 @@ pub fn run() {
                 g,
                 k,
                 code,
-                obs.active_gestures.len() as u8,
-                obs.active_pointers.len() as u8,
+                u8::try_from(obs.active_gestures.len()).unwrap(),
+                u8::try_from(obs.active_pointers.len()).unwrap(),
             ]);
             for (p, g) in obs.active_gestures {
                 row.extend([p, g.as_bytes()[0]]);

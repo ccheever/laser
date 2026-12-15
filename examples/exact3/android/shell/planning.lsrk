@@ -1,0 +1,31 @@
+// Filter IDs before borrowing a contact. Zero means out of range or seen.
+@export_abi
+pub fn ash_new_pointer(seen: u32, id: i32) -> u32:
+	if id<0 or id>=32: return 0
+	let bit=as_u32(1)<<as_u32(id)
+	if (seen&bit)!=0: return 0
+	return seen|bit
+
+// The loan is scratch until success. First moves consume credit before
+// optional excursion records, independently of their arrival order.
+// The last argument reproduces the three private Rust fault injections
+// (1 refuse full return, 2 skip merge credit, 3 use batch order).
+@export_abi
+pub fn ash_plan(edit slots: Slice[u32], spare, seed: u32) -> bool:
+	facets fuel
+	if slots.len==0 or slots.len>32: return false
+	var credit=spare
+	for i in 0..<slots.len:
+		if slots[i]==3 and seed!=2: credit+=1
+	for pass in 0..<2:
+		for i in 0..<slots.len:
+			let action=slots[i]
+			var first=action==0
+			if seed==3: first=true
+			if first==(pass==0):
+				if seed==1 and credit==0 and action==1: return false
+				let fitted=ash_fit(slot: action, spare: credit)
+				if fitted==4: return false
+				credit-=fitted>>3
+				slots[i]=fitted&7
+	return true

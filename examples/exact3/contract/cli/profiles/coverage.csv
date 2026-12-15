@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/cli/src/orientationlock.rs,98,src,untouched,0,,profiles
+contract/cli/src/picker.rs,242,src,untouched,0,,profiles
+contract/cli/src/terminal.rs,226,src,untouched,0,,profiles
+contract/cli/src/watch.rs,502,src,untouched,0,,profiles
+contract/cli/tests/it/control_roles.rs,385,test,untouched,0,,profiles
+contract/cli/tests/it/orientationlock.rs,140,test,untouched,0,,profiles
+contract/cli/tests/it/wakelock.rs,83,test,untouched,0,,profiles

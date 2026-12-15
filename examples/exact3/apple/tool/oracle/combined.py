@@ -11,6 +11,7 @@ import sys
 import tempfile
 
 import records
+from projections import declarations
 
 ROOT = Path.cwd()
 WORK = Path(os.environ["AT_WORK"]).resolve()
@@ -51,7 +52,7 @@ def graph(groups):
         if data == frozen.read_bytes():
             return
         body = []
-        for line in data.decode().splitlines():
+        for line in declarations(path, data.decode()).splitlines():
             match = IMPORT.fullmatch(line)
             if not match:
                 body.append(line)
@@ -87,14 +88,14 @@ def build(groups):
     shutil.copyfile("types.lsrk", folder / "types.lsrk")
     source, paths = graph(groups)
     (folder / "apple_join.lsrk").write_text(source)
-    cmd = [LASER, "build", "apple_join.lsrk", "--release", "--lean"]
+    cmd = [LASER, "build", "apple_join.lsrk", "--release", "--lean", "--static-lib", "libat.a", "--emit-abi", "abi"]
     run = subprocess.run(cmd, cwd=folder, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     (folder / "lean.log").write_text(run.stdout)
     if run.returncode:
         raise RuntimeError(run.stdout[:1800])
     ok, total = map(int, re.search(r"LEAN (\d+)/(\d+)", run.stdout).groups())
     print(f"Joined {len(paths)} source files from {groups}, Lean {ok}/{total}", flush=True)
-    return dict(groups=groups, order=paths, command="laser build apple_join.lsrk --release --lean",
+    return dict(groups=groups, order=paths, command="laser " + " ".join(cmd[1:]),
                 sha256=hashlib.sha256(source.encode()).hexdigest(), approved=ok, residual=total-ok)
 
 
@@ -174,12 +175,26 @@ def main():
             continue
         args = mode if group == "controls" or mode == ["build"] else []
         print("Checking", group, flush=True)
-        status = run_group(group, args)
+        try:
+            status = run_group(group, args)
+        except OSError as err:
+            print(f"Checking {group} failed to start: {err}", file=sys.stderr, flush=True)
+            status = 1
         checks[group] = {"command": " ".join(
             (["python3", "-B", "oracle/check.py"] if group == "controls" else [group+"/check.sh"]) + args),
             "exit": status}
         if status:
             failures.append(group)
+    if mode != ["build"] and "selection" in groups and "joined" not in failures:
+        import linked
+        try:
+            results["linked"] = linked.check()
+            results["selection_probe"] = json.loads((WORK / "joined/field-probe.json").read_text())
+            if any(s["exit"] or not s["passed"] for s in results["linked"]):
+                failures.append("linked")
+        except Exception as err:
+            print(f"Joined adapters failed: {err}", file=sys.stderr, flush=True)
+            failures.append("linked")
     results.update(checks=checks, failures=failures)
     if mode != ["build"]:
         aggregate(rows)

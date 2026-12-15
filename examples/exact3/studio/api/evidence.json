@@ -1,19 +1,18 @@
 {
-  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "package": "exact-studio-api",
   "tools": {
     "commands": [
       "rustc --version",
-      "git -C \"$(dirname \"$LASER\")\" rev-parse HEAD",
       "clang -dumpversion",
       "rustc -vV",
       "rustc --print sysroot"
     ]
   },
-  "source_sha256": "76f0dc5192601444b77e889e4fa480c30805f095c553a961bc2a6b23d95b37ab",
+  "source_sha256": "5168a6d4e979bf9782f7b14d7d128196b5d1ba97fad3dab1e1763f958ba716ad",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
-  "compiler_sha256": "a5e1950cb552a0fff5a088db47a7cf276e2780b98db41599d5bf427ae3d69395",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_sha256": "32796f7e57be70bbce14478848abbc95202e4c64caf04a6797527a74990443fa",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rung2": {
     "commands": [
@@ -28,12 +27,12 @@
       "$LASER test $CARGO_TARGET_DIR/kport-studio/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/kport-studio/mutant.lsrk --json"
     ],
-    "oracle_cases": 53,
-    "private_cases": 3,
-    "oracle_sha256": "9b9d17cfe1030ada8662cb8667b410e35c71b2c5b4441915076e51f8c318670b",
-    "vectors_sha256": "bec772ca075e26d46dcfe72e87377fe9bf67eaa5f7ba26d958793384bbc8305a",
-    "vectors": 56,
-    "tests": 56,
+    "oracle_cases": 69,
+    "private_cases": 8,
+    "oracle_sha256": "297d6b7c14ff86d71990d3f09d4e3a6a6ce15c13f1ef306773698cb962d0441c",
+    "vectors_sha256": "7a9ff0a3bd67d0b068a3920ddfdafd12ceb4c6360c0b5f27dee82341435a6a75",
+    "vectors": 77,
+    "tests": 77,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -82,15 +81,15 @@
       "$LASER verify $CARGO_TARGET_DIR/kport-studio/studio.lsrk --target=native64 --lean --json",
       "$LASER build $CARGO_TARGET_DIR/kport-studio/studio.lsrk --target=native64 --release --lean --emit-abi $CARGO_TARGET_DIR/kport-studio/abi --static-lib $CARGO_TARGET_DIR/kport-studio/abi/libport.a"
     ],
-    "approved": 527,
-    "residual": 359
+    "approved": 581,
+    "residual": 382
   },
   "wasm32": {
     "commands": [
       "$LASER build $CARGO_TARGET_DIR/kport-studio/test.lsrk --target=wasm32 --lean --release -o $CARGO_TARGET_DIR/kport-studio/port.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/kport-studio/port.wasm"
     ],
-    "passed": 56
+    "passed": 77
   },
   "rung3": {
     "commands": [
@@ -100,7 +99,8 @@
       "cargo test --manifest-path $WORKSPACE/studio/api/Cargo.toml --offline --locked -p exact-session-api --no-fail-fast -- --test-threads=1",
       "cargo run --manifest-path $WORKSPACE/studio/api/Cargo.toml --offline --locked -p exact-session-api --example studio_client",
       "cargo build --manifest-path $WORKSPACE/studio/api/Cargo.toml --offline --locked -p exact-session-api --example vectors_studio",
-      "$CARGO_TARGET_DIR/debug/examples/vectors_studio"
+      "$CARGO_TARGET_DIR/debug/examples/vectors_studio",
+      "cargo run --manifest-path $WORKSPACE/studio/api/Cargo.toml --offline --locked -p exact-session-api --example studio_client"
     ],
     "exact-studio-api": {
       "passed": 0,
@@ -111,6 +111,8 @@
       "ignored": 0
     },
     "dependent_roundtrips": 3,
-    "identical_vectors": 53
+    "identical_vectors": 69,
+    "document_checks": 2,
+    "bypass_rejected": true
   }
 }

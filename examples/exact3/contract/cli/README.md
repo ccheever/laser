@@ -1,17 +1,18 @@
 # Contract compiler CLI in Laser K
 
 This experimental port targets Exact3 fa6a2bcc. Shipping Rust remains
-the reference. [Coverage](coverage.csv) records actual implementation
-and evidence by file. [PLAN](PLAN.md) defines ownership, lifetimes,
+the reference. Each group has its own coverage.csv with one row per assigned file.
+The root check compares all tables against the pinned tree. [PLAN](PLAN.md) defines ownership, lifetimes,
 failure and the group interfaces. See [GROUPS](GROUPS.tsv) for writers.
 
 ## Current implementation
 
-The lead owns the render group. K implements the two source files
-`src/excerpt.rs` and `src/diff.rs`. All other production paths still
-use Rust. The 149 public record declarations in [shared.lsrk](shared.lsrk)
+The lead owns render and [paths](paths/README.md). K implements the
+render sources and SDK checkout discovery. Partial work includes workspace
+budgets, directory walks, path normalization and package exports. Other
+production paths still use Rust. The 149 public record declarations in [shared.lsrk](shared.lsrk)
 are interface commitments. They do not establish coverage. The K build
-uses only committed K sources, including [base snapshot 005](vendor/base/).
+uses only committed K sources, including [base snapshot 006](vendor/base/).
 The full CLI still requires Rust, its dependencies and a Unix host.
 
 | K entry | Input and state | Result |
@@ -58,7 +59,8 @@ The first command rebuilds the Rust oracle, compares its output to
 runs all three test arms, a native sweep, Wasm, 62 targeted mutations,
 40 more sampled mutations per implementation file with kmutate, and
 the original and adapted Rust suites. It records both pins, counts,
-commands and failures in [evidence.json](evidence.json). Each sampled
+commands and failures in [render/evidence.json](render/evidence.json).
+The root [evidence.json](evidence.json) indexes group checks and their exits. Each sampled
 mutation uses the same three-arm vector check in an isolated copy.
 [Survivors](mutation-survivors.tsv) require an equivalence explanation.
 An unexpected survivor fails the command. The native driver also

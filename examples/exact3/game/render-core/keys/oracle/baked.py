@@ -9,6 +9,11 @@ def check(run,work,overlay,laser,log):
         part=(Path(__file__).parent.parent/(unit+'.lsrk')).read_text().rstrip()
         assert src.count(part)==1
         src=src.replace(part,'')
+    splice=Path(__file__).resolve().parents[2]/'producer/splice.lsrk'
+    if splice.is_file():
+        part=splice.read_text().rstrip()
+        assert src.count(part)==1
+        src=src.replace(part,'')
     (work/'baked.lsrk').write_text(src)
     run(laser,'build','baked.lsrk','--release','--lean','--emit-abi','baked-abi','--static-lib','libbaked.a')
     lib=(overlay/'game/render-core/src/lib.rs').read_text()

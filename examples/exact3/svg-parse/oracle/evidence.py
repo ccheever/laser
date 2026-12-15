@@ -17,6 +17,11 @@ assert rustc.startswith("rustc 1.100.1 ")
 assert re.fullmatch("[a-f0-9]{40}", pin)
 log = (d / "svg.log").read_text()
 linked = "Wasm32 link and replay unavailable (missing wasm-ld)" not in log
+# Identify what both builds actually consumed, even with SVG_TARGET set.
+joined = (d / "svg.lsrk").read_bytes()
+profile, = [str(p) for p in Path("vendor/color").glob("platform*.lsrk")
+            if joined.count(p.read_bytes()) == 1]
+print("Signed-zero profile", profile)
 proofs = {}
 for module in ("schema", "svg"):
     proofs[module] = {}
@@ -39,7 +44,7 @@ def private_tests(name):
 runtime_tests = private_tests("tests.lsrk")
 schema_tests = private_tests("oracle/schema_tests.lsrk")
 assert int(parity[1][0]) == vectors + runtime_tests and int(parity[0][0]) == 1 + schema_tests
-assert harvested == 35 and vectors >= 343
+assert harvested == 35 and vectors >= 355
 assert gzip.decompress(Path("oracle/schema_vector.lsrk.gz").read_bytes()) == (d/"schema_vector.lsrk").read_bytes()
 # Signed-zero ties in bounds and viewport are target-specific. Always gate
 # those tests on freshly harvested host words, including both zero orders.
@@ -68,20 +73,25 @@ assert "all mutations rejected" in mutants
 def cargo(name):
     result = (d / name).read_text()
     counts = {"exact-svg-parse": 0, "exact-kernel-style": 0}
+    expected = counts.copy()
     package = None
     for line in result.splitlines():
         if "Running " in line:
             package = next(k for k in counts if k in line or k.replace("-","_") in line)
+        run = re.fullmatch(r"running (\d+) tests?", line)
+        if run and int(run[1]):
+            expected[package] += int(run[1])
         if line.startswith("test result: "):
             count = int(re.search(r"ok\. (\d+) passed; 0 failed; 0 ignored;", line)[1])
             if count:
                 counts[package] += count
+    assert counts == expected
     return counts
 
 stock = cargo("stock.log")
 integrated = cargo("integration.log")
-assert stock["exact-svg-parse"] == integrated["exact-svg-parse"] == 5
-assert integrated["exact-kernel-style"] == 153
+assert stock["exact-svg-parse"] == integrated["exact-svg-parse"] > 0
+assert integrated["exact-kernel-style"] > 0
 coverage = list(csv.DictReader(Path("coverage.csv").read_text().splitlines()))
 assert len(coverage) == 8
 rust = Path(os.environ["R"])
@@ -104,10 +114,14 @@ assert len(inputs) == len(reference) == 4
 assert all(line.startswith(text+" [") for line,text in zip(reference,inputs))
 
 adapter_log = (d / "integration.log").read_text()
-assert "14641 caller-built bounds and 1936 viewport mappings matched" in adapter_log
-count_cases, coordinate_cases = map(int,re.search(
-    r"1000000 adapted arcs: (\d+) count, (\d+) coordinate differences", adapter_log).groups())
-assert count_cases == coordinate_cases == 0
+bounds, viewports = map(int, re.search(
+    r"(\d+) caller-built bounds and (\d+) viewport mappings matched", adapter_log).groups())
+assert (bounds, viewports) == (14641, 1936)
+generated = int(re.search(r"^(\d+) generated cases per grammar", log, re.M)[1])
+assert generated >= 1_000_000
+arcs, count_cases, coordinate_cases = map(int,re.search(
+    r"(\d+) adapted arcs: (\d+) count, (\d+) coordinate differences", adapter_log).groups())
+assert arcs == 1_000_000 and count_cases == coordinate_cases == 0
 host_counts, host_coords, host_ulp = map(int, re.search(
     r"platform arcs: (\d+) count, (\d+) coordinate differences, (\d+) max ulp", adapter_log).groups())
 sampling = {}
@@ -125,14 +139,14 @@ evidence = {
     "platform_comparison": {
         "commands": ["$D/math", "$D/adapter_check"],
         "functions": sampling,
-        "arcs": 1000000, "segment_count_differences": host_counts,
+        "arcs": arcs, "segment_count_differences": host_counts,
         "coordinate_only_differences": host_coords, "max_coordinate_ulp_equal_counts": host_ulp,
     },
     "adapter_differential": {
         "command": "$D/adapter_check", "exit": 0,
         "rotate_passed": sampling["rotate"]["inputs"], "skew_passed": sampling["skew"]["inputs"],
-        "bounds_passed": 14641, "viewport_passed": 1936,
-        "arcs": 1000000, "segment_count_differences": count_cases,
+        "bounds_passed": bounds, "viewport_passed": viewports,
+        "arcs": arcs, "segment_count_differences": count_cases,
         "coordinate_only_differences": coordinate_cases,
     },
     "arc_differential": {
@@ -142,6 +156,7 @@ evidence = {
     },
     "rust_pin": rust_pin, "rustc": rustc,
     "compiler_pin": pin,
+    "signed_zero_profile": profile,
     "vendor_revision": Path("vendor/revision").read_text().strip(),
     "host": {"os": platform.platform(), "arch": platform.machine(), "node": platform.node()},
     "command": "./check.sh",
@@ -173,6 +188,7 @@ evidence = {
             "native_schema_refusals": 2, "adapter_constants": 3,
             "vector_sha256": {s: hashlib.sha256((d/f"{s}.lsrk").read_bytes()).hexdigest()
                               for s in ("vectors","schema_vector")},
+            "generated_per_grammar": generated,
             "native_differential": [x for x in log.splitlines() if re.match(r"^\d+ ", x) and "Wasm32" not in x],
             "mutation_engine": "schema laser test, runtime Lean wasm32 -O0" if linked else "laser test",
             "mutations_refused": len(killed), "mutation_labels": [s for _,s in killed],

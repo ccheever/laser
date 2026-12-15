@@ -1,0 +1,24 @@
+clip	if a<0.0 and b<0.0:	if a<0.0 or b<0.0:
+span	<=0.5*gm_v3_length(axis)	<0.5*gm_v3_length(axis)
+clamp	if t<0.0: return 0.0	if t<0.0: return 1.0
+projection	if t>1.0: return 1.0	if t>1.0: return 0.0
+segments	den>1.0e-8*aa*cc	den<1.0e-8*aa*cc
+previous	return last	return gm_v3_x()
+paired	hi-lo>1.0e-5	hi-lo<1.0e-5
+feature	0x40000000|end	0x40000000
+crossing	(now<0.0)!=(before<0.0)	(now<0.0)==(before<0.0)
+edge	now>=0.0	now>0.0
+normal_bit	1<<(face/2)	2<<(face/2)
+box_edge	if fixed==6:	if fixed==5:
+order	a.i<b.i or	a.i>b.i or
+dedup	if count==0 or not p3_convex_same	if count==0 or p3_convex_same
+deepest	return -p3_convex_depth(w:, n:)	return p3_convex_depth(w:, n:)
+area	if gm_abs(area)>1.0e-12:	if gm_abs(area)<1.0e-12:
+gain	factor*p3_convex_area	0.0*p3_convex_area
+hull-count	n<4 or f<4	n<=4 or f<4
+hull-coordinates	not gm_finite3(p)	false
+indices	s[first+i]>=h.vertices.count	s[first+i]>h.vertices.count
+winding	gm_v3_dot(a: turn, b: n)>0.0	gm_v3_dot(a: turn, b: n)>=0.0
+plane	gm_v3_dot(a: n, b: d)<=eps	gm_v3_dot(a: n, b: d)>=eps
+incidence	tmp[i+2]==tmp[i+6]	tmp[i+2]!=tmp[i+6]
+radius	distance<radius	distance>radius

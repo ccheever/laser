@@ -12,12 +12,8 @@ fn pt_hex4(s: Slice[u8], p: u32) -> u32:
 	if s.len-p<4: return 65536
 	let rest=s.tail(p)
 	if base_validate(rest.take(4))!=4: return 65537
-	var x: u32=0
-	for i in 0..<4:
-		if i==0 and rest[i]==43: continue
-		let v=base_nibble(as_u32(rest[i]))
-		if v>15: return 65538
-		x=(x<<4)|v
+	let x=base_hex4(s:,at: p)
+	if x==65536: return 65538
 	return x
 
 // The output can only shrink. Plain UTF-8 bytes were checked at entry.

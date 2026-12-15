@@ -11,6 +11,7 @@ faults=[
     ('projection','s.height=s.shown_h', 's.height=s.want_h'),
     ('script','gm_sin(time*0.2)*1.2','gm_sin(time*0.2)*1.1'),
     ('inset','s.width-i.left-i.right','s.width-i.left+i.right'),
+    ('zero','gm_max(a: 0.0, b: s.width-i.left-i.right)','gm_max(a: s.width-i.left-i.right, b: 0.0)'),
     ('lead','s.lead_hl, snap:', 's.half_life, snap:'),
     ('sweep','s.goal=s.requested*fraction','s.goal=s.requested'),
     ('fit','let pad: f32=0.0001','let pad: f32=0.001'),

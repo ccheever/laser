@@ -49,7 +49,8 @@ out=[]
 for m,loc in [('ee2aab00',b''),('96bbc16b',b'sv'),('c26da1f2',b''),('232d47c9',b'und'),('6819b266',b''),('011ad855',b''),('77f84ee8',b'und'),('be508063',b'')]:
     raw=data[m,loc]
     if m in ('ee2aab00','96bbc16b','c26da1f2'):raw=trie(m,loc,256 if m=='c26da1f2' else 128)
-    if m in ('6819b266','011ad855'):raw=b'\0'
+    if m=='6819b266':raw=b'\0'
+    if m=='011ad855':raw=b'\0\0'
     out.append((m,loc,raw))
 blob=b'EXICU02\0'+leb(len(out)+1)+b''.join(field(raw) for m,loc,raw in out)+field(data['77f84ee8',b'sv'])+leb(len(out))
 for i,(m,loc,raw) in enumerate(out):

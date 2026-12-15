@@ -105,3 +105,46 @@ pub fn test_nonfinite_order() -> bool:
 	let root=hu_sqrt(-1.0)
 	let mag=hu_abs(f64_from_bits(0xfff8000000000001))
 	return root!=root and mag!=mag
+
+@export_abi
+pub fn test_z_axis_order() -> bool:
+	// Triangle on x+y+z=1, with the origin on its negative side.
+	var p: FixedArray[f64,12]=fixed_new()
+	var w: FixedArray[u64,4]=fixed_new()
+	p[0]=1.0
+	p[4]=1.0
+	p[8]=1.0
+	let tie=hu_plane(p: p.as_slice(),n: 4,i: 0,j: 1,k: 2,edit work: w.as_mut_slice())
+	if tie.mask!=7 or tie.axis!=2 or tie.rev: return false
+	p[8]=1.125
+	let smaller=hu_plane(p: p.as_slice(),n: 4,i: 0,j: 1,k: 2,edit work: w.as_mut_slice())
+	if smaller.axis!=1: return false
+	p[8]=0.875
+	let larger=hu_plane(p: p.as_slice(),n: 4,i: 0,j: 1,k: 2,edit work: w.as_mut_slice())
+	return larger.axis==2
+
+@export_abi
+pub fn test_coplanar_work() -> bool:
+	var src: FixedArray[u32,27]=fixed_new()
+	var w: FixedArray[u64,4]=fixed_new()
+	var dst: FixedArray[u32,4354]=fixed_new()
+	src[0]=f32_to_bits(1.0)
+	src[4]=f32_to_bits(1.0)
+	src[8]=f32_to_bits(1.0)
+	src[9]=f32_to_bits(0.75)
+	src[10]=f32_to_bits(0.125)
+	src[11]=f32_to_bits(0.125)
+	src[12]=f32_to_bits(0.625)
+	src[13]=f32_to_bits(0.25)
+	src[14]=f32_to_bits(0.125)
+	src[15]=f32_to_bits(0.5)
+	src[16]=f32_to_bits(0.375)
+	src[17]=f32_to_bits(0.125)
+	src[18]=f32_to_bits(0.25)
+	src[19]=f32_to_bits(0.5)
+	src[20]=f32_to_bits(0.25)
+	src[21]=f32_to_bits(0.125)
+	src[22]=f32_to_bits(0.25)
+	src[23]=f32_to_bits(0.625)
+	if hu_build(src: src.as_slice(),edit dst: dst.as_mut_slice(),edit work: w.as_mut_slice())!=0: return false
+	return dst[0]==4 and dst[1]==4 and w[0]==84 and w[1]==623 and w[2]==214 and w[3]==20

@@ -217,3 +217,99 @@ pub fn lx_stop(disabled,focusable,editable,negative,include_keys,has_key: bool) 
 pub fn lx_shortcut_allowed(key: Slice[u8],mask: u32,button: bool) -> bool:
   let presses=lx_eq(s: key,word: b"Enter") or lx_eq(s: key,word: b" ")
   return not (button and presses and lx_types(mask))
+
+// Inputs describe the completed request and remaining opaque host handles.
+// Snapshot all three engine queues before asking. Drain the mailbox only
+// after the last call so a synchronous answer belongs to this turn.
+@export_abi
+pub fn lx_turn(done: u32,idle,calls,mail,work,commands: bool) -> u32:
+  if done==0 or (done==1 and not idle): return 1
+  if done==1: return 2
+  if done<=3 and calls: return 3
+  if done<=3: return 4
+  if done<=5 and mail: return 5
+  if done<=6 and work: return 6
+  if done<=7 and commands: return 7
+  if done<=7: return 8
+  return 0
+
+// Image providers observe the unique source names in UTF-8 byte order.
+// The native table owns pictures. Only offsets into the string loan
+// participate in ordering and eviction.
+fn lx_source_cmp(bytes: Slice[u8],ends: Slice[u32],i: u32,key: Slice[u8]) -> i32:
+  facets fuel
+  let n=ends[i+1]-ends[i]
+  var j: u32=0
+  while j<n and j<key.len:
+    let b=bytes[ends[i]+j]
+    if b<key[j]: return -1
+    if b>key[j]: return 1
+    j+=1
+  if n<key.len: return -1
+  if n>key.len: return 1
+  return 0
+
+fn lx_compare_source(bytes: Slice[u8],ends: Slice[u32],i,j: u32) -> i32:
+  facets fuel
+  let tail=bytes.tail(ends[j])
+  return lx_source_cmp(bytes:,ends:,i:,key: tail.take(ends[j+1]-ends[j]))
+
+fn lx_source_heap(bytes: Slice[u8],ends: Slice[u32],start,n: u32,edit ids: Slice[u32]) -> bool:
+  facets fuel
+  var i=start
+  while i<n/2:
+    var child=i*2+1
+    if child+1<n and lx_compare_source(bytes:,ends:,i: ids[child],j: ids[child+1])<0: child+=1
+    if lx_compare_source(bytes:,ends:,i: ids[i],j: ids[child])>=0: break
+    let value=ids[i]
+    ids[i]=ids[child]
+    ids[child]=value
+    i=child
+  return true
+
+@export_abi
+pub fn lx_sources(bytes: Slice[u8],ends: Slice[u32],edit ids: Slice[u32]) -> u32:
+  facets fuel
+  if ends.len==0 or ends[0]!=0 or ends.len-1>ids.len: return 0xffffffff
+  let n=ends.len-1
+  if ends[n]!=bytes.len: return 0xffffffff
+  for i in 0..<n:
+    if ends[i+1]<ends[i] or ends[i+1]>bytes.len: return 0xffffffff
+    let tail=bytes.tail(ends[i])
+    let size=ends[i+1]-ends[i]
+    if base_validate(tail.take(size))!=as_u64(size): return 0xffffffff
+    ids[i]=i
+  var k=n/2
+  while k!=0:
+    k-=1
+    if not lx_source_heap(bytes:,ends:,start: k,n:,edit ids:): return 0xffffffff
+  var end=n
+  while end>1:
+    end-=1
+    let last=ids[end]
+    ids[end]=ids[0]
+    ids[0]=last
+    if not lx_source_heap(bytes:,ends:,start: 0,n: end,edit ids:): return 0xffffffff
+  var used: u32=0
+  var j: u32=0
+  while j<n:
+    if used==0 or lx_compare_source(bytes:,ends:,i: ids[used-1],j: ids[j])!=0:
+      ids[used]=ids[j]
+      used+=1
+    j+=1
+  return used
+
+@export_abi
+pub fn lx_keep_picture(bytes: Slice[u8],ends,ids: Slice[u32],key: Slice[u8]) -> bool:
+  facets fuel
+  var lo: u32=0
+  var hi=ids.len
+  while lo<hi:
+    let mid=lo+(hi-lo)/2
+    let i=ids[mid]
+    if ends.len<2 or i>=ends.len-1 or ends[i]>ends[i+1] or ends[i+1]>bytes.len: return false
+    let cmp=lx_source_cmp(bytes:,ends:,i:,key:)
+    if cmp==0: return true
+    if cmp<0: lo=mid+1
+    else: hi=mid
+  return false

@@ -234,6 +234,7 @@ impl ChildList {
         self.edit(6, 0, a, ZERO)
     }
     pub(crate) fn give(&mut self) {
+        self.flush();
         run(&self.mem, &mut self.state, 7, 0, 0, ZERO, &mut []);
         self.owner = Within::new();
     }

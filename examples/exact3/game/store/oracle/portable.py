@@ -20,6 +20,9 @@ def check(args):
         (layout/'rust').symlink_to(rust, target_is_directory=True)
         stage = layout/'laser/examples/exact3/game/store'
         shutil.copytree(crate, stage, ignore=shutil.ignore_patterns('__pycache__', 'target'))
+        snapshots = (stage/'../../base/snapshot').resolve()
+        snapshots.parent.mkdir(parents=True, exist_ok=True)
+        snapshots.symlink_to((crate/'../../base/snapshot').resolve(strict=True), target_is_directory=True)
         if output:
             (stage/output).unlink(missing_ok=True)
         env = dict(os.environ, STORE_STAGED='1', LANE_ROOT=str(layout),
@@ -29,6 +32,10 @@ def check(args):
         result = subprocess.run(['./check.sh', *args], env=env, cwd=stage)
         if output and (stage/output).exists():
             shutil.copyfile(stage/output, crate/output)
+        if output == 'evidence.json' and result.returncode == 0:
+            for plan in stage.glob('*/checks.json'):
+                group = plan.parent.name
+                shutil.copyfile(plan.parent/output, crate/group/output)
         if result.returncode == 0 and output and not (stage/output).exists():
             raise RuntimeError(f'check produced no {output}')
         return result.returncode

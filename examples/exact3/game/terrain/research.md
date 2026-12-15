@@ -36,9 +36,14 @@ The narrowed edit now changes only the nonfinite height refusal. The measured
 rendering and producer traffic. See oracle/bench.csv for raw samples including
 process RSS. Keep the existing renderer.
 
-The current kmutate run refused 37 of 40 road edits, 39 of 40 terrain
-edits and 28 of 28 shader edits. All four remaining edits preserve the result
-as described in mutation-survivors.tsv. The tests cover individual buffer
+An independent audit found a signed-zero discrepancy. The old survivor
+explanation failed to check the lighting call with a zero floor. A
+regression reproduced the incorrect sign bit at offsets 12, 44 and 76.
+The maximum now takes the floor on equality. New native observations
+and K assertions cover all lighting words, a nonzero second cloud axis
+component and normals just below, at and above the step floor.
+See AUDIT-RESPONSE.md for the examples and mutation-survivors.tsv for
+the remaining equivalences. The tests cover individual buffer
 shortages, registration capacity, narrow counts, an exact shader byte digest
 and a same-length mismatch for the depth pass name. The new cases check
 the cloud speed threshold, validation order, and a four-million-vertex

@@ -124,7 +124,7 @@ explicitly for the three original turns also removed the loop's
 continue edge. The new replay then passed with 507 of 903 sites
 approved. This change only affects the oracle.
 
-## Current results
+## Earlier baseline before the fold and edit machines
 
 With 2f0700f0 the release library on both targets had 427 approved
 sites and 335 residual sites. The combined core build with these
@@ -136,9 +136,265 @@ folds, 28 outside-read frames, twelve canonical keys, twelve break
 snapshots and 200 repeated-turn frames. See [evidence.json](evidence.json)
 for both source hashes and individual mutation witnesses.
 
-The rerun of [the timing workload](bench.csv) on the current pin
+An earlier run of [the timing workload](bench-earlier.csv) on the current pin
 had medians of 470.09 ms for Rust and 214.33 ms for K per 2,000
 iterations. Maximum RSS of the paired process was 2,304 KiB again.
 The workloads share scratch where applicable. These are measurements
 of target ordering on a loaded host, with no simulation or sparse
 mark gathering in the timing loop.
+
+## Update 3 audit
+
+The production join and replay fixtures contain no variable-needle
+eq_at, i64 slice, floating arithmetic or unchecked external declaration.
+No Frames path was named in SILENT-FINDINGS. The compiler refused no
+duplicate declaration in either join. The largest new local loan is a
+1,024-element u32 array in the sparse replay. The checked wasm32 builds
+and Node runs use the standard stack. Plain imports still do not cover
+nested session records and tags. The prescribed ordered join supplies
+Reads, Looks and the game/data codec through the lead's providers.
+
+### Shared column
+
+The former one-off fold action could not decide when to start a query,
+what to do after a failed callback, or when to install the result. The
+new machine issues those requests and checks the persistent slot code
+again at exhaustion. A nested call can publish before the outer one.
+The old OnceCell implementation is absent from the adapter. The Rust
+payload loan is a Cell storing the machine's publication code with the
+opaque Copy payload. No Rust code tests cache readiness. The host
+executes the caller's own operation and the external query requested
+by K. The checked sum specialization uses the same machine.
+
+The replay covers the 32 and 256 member inputs, empty columns, a
+checked overflow and retry, exhausted recorder capacity, 224 small
+state/event/slot combinations and an out-of-range triple. The separate
+typed game exercises a borrowed result, empty query, failed second
+row, retry, repeated reads and recursive initialization. It uses
+the public interface on both builds. A first attempt to borrow a
+self-referencing test closure failed with E0597. The test checks that
+the concrete closure needs no drop glue before using ManuallyDrop
+to express its one-shot circular borrow. The callback consumes the
+link before it recurses.
+
+For a mutation sample, set FRAMES_CORE to the absolute path of the
+parent group directory before invoking kmutate. Its copy contains
+only this group. Use the same compiler and cache environment as the
+main check.
+
+```sh
+export FRAMES_CORE="$(cd .. && pwd -P)"
+kmutate shared.lsrk --root . --run './check.sh folds'
+```
+
+The [40 sampled edits](oracle/mutations/shared.tsv) produced 37 refusals.
+Three equivalent edits are explained in [the ledger](mutation-survivors.tsv).
+The constant entry response, the ignored earliest flag on a column
+and the known terminal state of the closed sum follow from their
+call sites. The generic machine still tests reentrant completion.
+
+### Read edits and storage
+
+Publication passes the lengths and the trim flag to K. K asks for
+prefix, suffix and membership comparisons by index and emits removals
+before insertions. The Rust harness takes the set-difference loop
+from publish.rs and the two sizes and operation sequence from the
+private read test. It replaces the mutation sinks with edit logs.
+Twenty-eight traces compare kind, operand and order on both paths.
+The global scope is fixed. Distinct member rows map to their indices
+and Before(t) to 500+t, preserving equality and ordering in this
+domain. The input to the edit loop is the recorder's deduplicated
+list. The repeated read is also exercised through the unmodified
+core test.
+
+The private comparison uses the real Store PreparedMap in development
+mode. Whole replacements settle 33 and 257 entries respectively.
+The six seeded cases compare every ordered key, equality with the
+whole replacement and replay count. A private K index maintains
+separate published and spare banks for this one reader. It has no
+general typed key insertion or abandoned-epoch recovery. Likewise the
+three sparse traces use the real Sparse with a minimal scope payload.
+The original Rust assertions check pointer equality. The K projection
+checks that the row is still at the original loan offset after 512
+insertions and that mutating its reads reaches the same slot. Directory
+reclamation and the nested-capacity measurements are still missing.
+
+Four writer traces compare release masks for a large key followed by
+two short keys. The seed retains the writer. Rust measures whether
+the final capacity is at most 32 bytes. K observes the length peak
+and release decision. The actual allocator belongs to the typed host.
+Neither the dense arrival counters nor the warm one-lookup allocation
+law is established by this test.
+
+### Earlier verification boundary
+
+The combined library built 146 joined sources at 2f0700f0. Both targets
+approved 5,042 of 9,265 sites with 4,223 residual checks. The Frames
+build approved 431 with 343 residual on each target. All successful
+returns are marked once per exported adapter binding in the scratch
+test build. The check compares that set to the generated ABI and
+separately requires a result assertion to fail for each injected
+early return. There is no serde codec in the adapter.
+
+The generator compares one million inputs each for name writing,
+ordered key writing and ordinal recovery. The input channels include
+513,285 valid and 486,715 invalid UTF-8 byte strings. It checks every
+destination byte, untouched guards, one-byte-short buffers and
+ordinal limits. These projections do not cover arbitrary Rust Key
+implementations. The large-writer capacity and typed payload tests
+are separate from the byte generator.
+
+### Earlier results
+
+All 120 tests ran on native optimized, forced sanitizers, Pilot and
+Node wasm32. The main program has 58 entries, the additional program
+49 and the storage checks 13. The full check uses 338 vector records
+and refuses 34 retained source changes. The extra five lines of the
+typed trace compare callback count, both successful reads, the inner
+result, the panic payload and the cached value. The K-backed game
+matched the stock game.
+
+The core adapter passed 887 default tests and Drift passed 16. Of 19
+ignored core tests, the three measurements in the assignment were run
+separately and passed. The ten assigned test files account for 98
+default passes and those three measurements. All 17 forwarded ABI
+entries returned at runtime. Skipping any single entry failed a result
+assertion. The whole-file integration claim is limited to shared.rs.
+Both replayed test files remain at rung 2 because the frame driver
+and typed store are still partial.
+
+The supplemental checks were added while the main suites were running.
+They ran in the same fresh work directory after the main command and
+checked the library and main replay digests before extending the
+receipt. The current check.sh runs both stages. The group ledger
+matches all 16 paths assigned by GROUPS.tsv with no other group
+claiming one. An earlier aggregate run failed on Delivery's older receipt. The lead
+updated the ledger validation before the clean archive run.
+
+## Independent audit preparation
+
+### Reproduction
+
+The audit started with the coordinator's Update 3 toolchain. Frames
+has no entry in SILENT-FINDINGS. The exact compiler pin and observed
+Rust version are in [evidence.json](evidence.json). Generate a clean
+archive of the whole Laser repository so the group providers are
+present. From its Frames directory follow the [check instructions](README.md).
+The wrapper builds in scratch, discovers Rust libraries and their
+search directories in Cargo artifact messages and uses the toolchain
+on PATH. It keeps intermediate results separate from the final receipt.
+The host here was Linux x86-64. macOS arm64 remains untested.
+
+The combined core release join passed on both targets with 170 sources,
+5,960 Lean-approved sites and 4,866 residual checks. The Frames-only
+build with RUST_TREE unset passed with 449 approved and 348 residual
+checks on each target. The aggregate validator read 166 unique paths.
+It preserves the root assignment's extra line per file. The 16 group
+rows use the exact wc -l counts from the pinned Rust files. The
+tracked group and aggregate files are a separate issue. The older
+core/coverage.csv still repeats all 16 rows. Only the lead can
+remove those copies. See [the request](NOTES.md).
+
+### Boundaries
+
+The driver validates mark alignment, row widths and tag ranges before
+using a mark. A malformed bank fails before a conflicting turn or a
+short destination. Non-clock outside reads win over simultaneous
+deadline wakes. The first refusal survives cancellation. Writer tests
+distinguish entity look types from instance ownership and check which
+declaration survives a conflict. The K tests include malformed
+edit completions, exhaustion on just one side of a suffix, competing
+publication failures, stale free-slot bytes, exhausted generations and
+claim counts. The typed fold adapter translates the K reentrant request
+back to the Rust panic and preserves the inner published result.
+
+An initial settings fixture failed with LSR0109 because its arguments
+were out of declaration order. The corrected constructor follows
+GcSettings. The initial mutation setup for driver and targets failed
+with FileNotFoundError when a subtree archive was addressed relative
+to the repository root. The rerun used the directory containing each
+implementation as the mutation root.
+
+### Mutation sample
+
+From the Frames directory with the ordinary compiler environment set,
+use the following commands. Each command runs against the copied K
+implementation. Provider files come from the parent group directory.
+Use a scratch path for any --out report. A surviving mutation makes
+kmutate exit nonzero.
+
+```sh
+export FRAMES_CORE="$(cd .. && pwd -P)"
+kmutate shared.lsrk --root . --run './check.sh folds'
+for file in keys targets driver scopes present publish; do
+    FRAMES_SUBJECT="$file" kmutate "$file.lsrk" --root . --run './check.sh mutation'
+done
+```
+
+The [saved samples](oracle/mutations/) contain the default seed and
+limit runs, with durations and source excerpts omitted. Shared used
+the fold replay. The other six used development wasm32 with Node.
+Keys used only its codec cases. Publication and the first driver and
+target snapshots included the extra cases. Scopes and present used
+the main replay. Later runs may refuse more edits because the tests
+grew after each sample. The initial key run had 26 refusals in 28
+trials. Removing the size check could let a sentinel-length key
+modify the destination. The revised writer checks the numeric cursor
+before writing. Its tests reach both sides of the limit without
+allocating a four-gigabyte buffer. Its 24 new trials replace the
+earlier 28 in the totals.
+
+| File | Sampled | Initially refused | Caught by added cases | Equivalent |
+| --- | ---: | ---: | ---: | ---: |
+| driver | 40 | 36 | 4 | 0 |
+| keys | 24 | 23 | 0 | 1 |
+| present | 40 | 37 | 2 | 1 |
+| publish | 40 | 36 | 4 | 0 |
+| scopes | 40 | 37 | 2 | 1 |
+| shared | 40 | 37 | 0 | 3 |
+| targets | 40 | 37 | 3 | 0 |
+| Total | 264 | 243 | 15 | 6 |
+
+The main replay rejected all 15 changed programs after the new tests
+were added. The full check matches each saved survivor against a live
+mutation witness or an [equivalence argument](mutation-survivors.tsv).
+The samples give no exhaustive guarantee.
+
+### Paired target ordering
+
+The [eight fresh pairs](bench.csv) from the archive gave medians of
+129.20 ms in Rust and 49.73 ms in K for 2,000 overlapping orders.
+The host reported a 19,200 KiB peak resident set for the child process
+via wait4. That figure can include the launcher footprint. It cannot
+attribute memory to one implementation. The earlier baseline used an
+external timing tool. Shared-host load and the measurement method
+differ between runs. Neither timing exercise measures the full game.
+
+### Clean archive result
+
+The initial clean run failed the registration test included from
+render-core. The suite binary reported 558 passed, one failed and 17
+ignored. Removing the version lookup had selected the default Bun.
+The failure was “Bun 1.3.14 is older than the pinned Bun 1.4.5”.
+The adapter now checks the versioned installation described by the
+game, using HOME and the packageManager pin from the reference tree.
+The same registration test passed in isolation and in the full rerun.
+
+The full rerun started from git archive 9a07b0e73 with fresh build
+directories. All 78 files in the archived Frames directory had
+identical digests before and after the Rust-free and full checks.
+The [receipt](evidence.json) was copied from scratch after verification.
+It records 74 main, 50 additional and 13 storage tests. All 137 ran on
+optimized native, ASan/UBSan, Pilot and wasm32. There were 338 committed
+vector records, 49 retained changes refused by replay and 1,000,000
+generated inputs per byte operation. All 486,715 invalid UTF-8 channels
+agreed with Rust on refusal.
+
+The scratch adapter passed 887 default core tests and 16 Drift tests.
+Core ignored 19 by default. The ten assigned test sources accounted for
+98 passes and three ignored measurements, which ran separately in
+release and passed. Each of the 17 bindings returned during integration,
+and all 17 injected early returns failed their result probes. The five
+typed fold observations matched Rust. Only shared.rs has a whole-file
+runtime replacement. The remaining driver, storage and typed Look
+obligations are unchanged.

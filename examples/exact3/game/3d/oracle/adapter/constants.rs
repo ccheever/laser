@@ -4,6 +4,14 @@ include!("source.rs");
 
 fn main() {
     let path = Path::new("overlay/game/3d/src");
+    fs::write(
+        path.join("cell_count.rs"),
+        format!(
+            "pub(crate) const CELLS: usize = {};\n",
+            k::g3_grid_words(3).unwrap()
+        ),
+    )
+    .unwrap();
     let mut finishes = String::from("pub const FINISHES: &[(&str,Override)]=&[\n");
     for i in 0..k::g3_finish_count().unwrap() {
         let mut buf = [0; 64];
@@ -37,6 +45,12 @@ fn main() {
         assert_eq!(k::g3_shader(&src, false, &mut buf).unwrap(), n as u64);
         let name = file.file_name().unwrap().to_str().unwrap();
         fs::write(path.join("kept").join(format!("{name}.txt")), buf).unwrap();
+    }
+    for (i, name) in ["exact-game-3d::exact_game_3d::lamps", "Lamp", "Spot"]
+        .iter()
+        .enumerate()
+    {
+        println!("lamp {} {name}", k::g3_lamp_list(i as u32).unwrap());
     }
     for i in 0..=k::g3_list_count().unwrap() {
         let mut buf = [0u8; 32];

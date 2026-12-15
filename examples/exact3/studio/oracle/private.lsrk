@@ -1,0 +1,104 @@
+// Only the implementation sees the pending generations and stale jobs.
+pub fn test_retired_job() -> bool:
+	var b: FixedArray[u64, 26]=fixed_new()
+	b[0]=30
+	b[1]=6
+	b[2]=1
+	b[4]=2
+	b[8]=15
+	b[19]=4
+	b[20]=4
+	let tag=studio_call(edit b: b.as_mut_slice(), x: 1, y: 3, z: 15, w: 0, a: b"", other: b"")
+	return tag==41 and b[4]==1 and b[20]==4 and b[23]==0
+
+pub fn test_other_design_job() -> bool:
+	var b: FixedArray[u64, 26]=fixed_new()
+	b[0]=33
+	b[1]=6
+	b[2]=1
+	b[4]=1
+	b[8]=15
+	b[19]=3
+	b[20]=3
+	let tag=studio_call(edit b: b.as_mut_slice(), x: 1, y: 3, z: 14, w: 0, a: b"", other: b"")
+	return tag==41 and b[4]==0 and b[20]==0 and b[23]==0
+
+pub fn test_live_slot_job() -> bool:
+	var b: FixedArray[u64, 26]=fixed_new()
+	b[0]=32
+	b[1]=6
+	b[2]=1
+	b[4]=1
+	b[8]=255
+	b[18]=1
+	b[19]=3
+	let tag=studio_call(edit b: b.as_mut_slice(), x: 1, y: 3, z: 255, w: 1, a: b"00000000000000ff", other: b"")
+	return tag==41 and b[4]==0 and b[21]==0
+
+pub fn test_shutdown_wait_retry() -> bool:
+	var b: FixedArray[u64, 18]=fixed_new()
+	b[4]=1
+	if studio_call(edit b: b.as_mut_slice(), x: 8, y: 0, z: 0, w: 0, a: b"", other: b"")!=38: return false
+	if b[11]!=600000: return false
+	return studio_call(edit b: b.as_mut_slice(), x: 0, y: 0, z: 0, w: 0, a: b"", other: b"")==38
+
+pub fn test_private_buffers() -> bool:
+	var b: FixedArray[u64, 26]=fixed_new()
+	b[0]=99
+	if studio_new(edit b: b.as_mut_slice().take_mut(17), live: 0, refreshes: 2, revision: b"0123456789abcdef"): return false
+	if studio_new(edit b: b.as_mut_slice(), live: 0, refreshes: 2, revision: b""): return false
+	if b[0]!=99 or studio_size(1)!=26: return false
+	if not studio_new(edit b: b.as_mut_slice(), live: 4, refreshes: 2, revision: b"0123456789abcdef"): return false
+	if b[0]!=0 or b[6]!=4 or b[7]!=2 or b[8]!=0x0123456789abcdef: return false
+	if studio_call(edit b: b.as_mut_slice().take_mut(25), x: 1, y: 1, z: 0, w: 0, a: b"", other: b"")!=107: return false
+	if b[2]!=0: return false
+	return studio_call(edit b: b.as_mut_slice(), x: 1, y: 1, z: 0, w: 0, a: b"", other: b"")==12
+
+pub fn test_key_boundaries() -> bool:
+	let bad1=studio_revision(b"0123456789abcdef0")
+	let bad2=studio_revision(b"0123456789abcde/")
+	let bad3=studio_revision(b"0123456789abcde:")
+	let bad4=studio_revision(b"0123456789abcdeg")
+	let bad5=studio_revision(b"0123456789abcde\x60")
+	let last=studio_revision(b"ffffffffffffffff")
+	return not bad1.valid and not bad2.valid and not bad3.valid and not bad4.valid and not bad5.valid and last.valid and last.key==18446744073709551615
+
+pub fn test_bad_name_or_capacity() -> bool:
+	var dst: FixedArray[u8, 5]=fixed_new()
+	if studio_text(reason: 17, fix: false, name: b"abc", host: b"", detail: b"", number: 0, edit dst: dst.as_mut_slice())!=5: return false
+	if studio_text(reason: 17, fix: false, name: b"abcd", host: b"", detail: b"", number: 0, edit dst: dst.as_mut_slice())!= -1: return false
+	return studio_text(reason: 17, fix: false, name: b"\xff", host: b"", detail: b"", number: 0, edit dst: dst.as_mut_slice())== -1
+
+pub fn test_seeded_kept_preview_failure() -> bool:
+	var s: FixedArray[u64, 14]=fixed_new()
+	s[0]=21
+	s[1]=2
+	s[12]=1
+	s[13]=1
+	if studio_worker(edit s: s.as_mut_slice(), x: 4, y: 0, method: b"", url: b"", verb: b"", target: b"")!=2: return false
+	if s[11]!=12: return false
+	s[0]=11
+	s[13]=0
+	return studio_worker(edit s: s.as_mut_slice(), x: 4, y: 0, method: b"", url: b"", verb: b"", target: b"")==26
+
+pub fn test_worker_diagnostic_and_verdict() -> bool:
+	var s: FixedArray[u64, 14]=fixed_new()
+	s[0]=11
+	s[1]=1
+	if studio_worker(edit s: s.as_mut_slice(), x: 7, y: 1, method: b"", url: b"", verb: b"", target: b"")!=26: return false
+	if s[11]!=9: return false
+	s[0]=23
+	s[1]=3
+	if studio_worker(edit s: s.as_mut_slice(), x: 8, y: 0, method: b"", url: b"", verb: b"", target: b"")!=1: return false
+	return s[11]==8
+
+pub fn test_invalid_revision_request() -> bool:
+	if studio_io(previous: 0, found: false, ok: false)!=1: return false
+	if studio_io(previous: 1, found: true, ok: true)!=3: return false
+	if studio_io(previous: 1, found: false, ok: false)!=2: return false
+	if studio_io(previous: 2, found: false, ok: true)!=4: return false
+	if studio_io(previous: 2, found: true, ok: true)!=3: return false
+	if studio_io(previous: 3, found: false, ok: false)!=5: return false
+	if studio_io(previous: 3, found: false, ok: true)!=4: return false
+	if studio_io(previous: 4, found: false, ok: false)!=5: return false
+	return studio_io(previous: 4, found: false, ok: true)==0

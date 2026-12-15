@@ -33,7 +33,7 @@ mod meter {
 
 fn main() {
     let doc=b"[[piece]]\npath='engine'\nceiling=1300\ngrow=[[2,'one'],[-3,'two']]\n[[piece]]\npath='base'\nceiling=500\n";
-    let mut e = [0; 13 * 16];
+    let mut e = [0; 16 * 16];
     let mut t = [0; 128];
     #[cfg(feature = "memory")]
     let loan = std::mem::size_of_val(&e) + t.len();

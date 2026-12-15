@@ -7,6 +7,11 @@ def replace(s, left, right, body):
 
 
 def routes(s):
+    s=s.replace('format!($message)', '''{
+        let mut dst=[0;512];
+        let n=crate::ks::gc_saves_diagnostic(&[$($arg),*],&mut dst).unwrap();
+        String::from_utf8(dst[..n as usize].to_vec()).unwrap()
+    }''')
     s += '''
 fn path_ids(m: &Migrations) -> Vec<u64> {
     m.paths.iter().flat_map(|(id,_)|[id.logic,id.content]).collect()
@@ -29,7 +34,7 @@ fn chain_ids(r: crate::ks::GcSavesRoute) -> (Identity,Identity) {
         if err.is_none() {
             let mut indices=vec![0;edges.len()];
             for (i,(start_from,_,_)) in edges.iter().enumerate() {
-                let route=crate::ks::gc_saves_flatten(&words,i as u32,current.logic,current.content,&mut indices).unwrap();
+                let route=crate::ks::gc_saves_flatten(&words,super::save_count(i),current.logic,current.content,&mut indices).unwrap();
                 if route.code!=0 {
                     err.get_or_insert(chain_ids(route));
                     break;

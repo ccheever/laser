@@ -1,0 +1,22 @@
+from "native_limits.lsrk" import gm_native_span, gm_native_rows, gm_native_next_row, gm_native_inline, gm_native_scratch, gm_native_color
+
+fn gm_native_check_rows(capacity, row, pitch, count: u64, ok: bool, expected: Slice[u8]) -> bool:
+	facets fuel
+	var job: FixedArray[u64, 5]=fixed_new()
+	var span: FixedArray[u64, 2]=fixed_new()
+	let valid=gm_native_rows(edit job: job.as_mut_slice(), capacity:, row:, pitch:, height: count)
+	if valid!=ok: return false
+	if not valid: return job[3]==0 and job[4]==0
+	if job[0]!=0 or job[1]!=pitch or job[2]!=row or job[3]!=count: return false
+	if job[4]!=as_u64(expected.len): return false
+	var p: u32=0
+	for i in 0..<as_u32(count):
+		if not gm_native_next_row(edit job: job.as_mut_slice(), edit span: span.as_mut_slice()): return false
+		if span[0]!=as_u64(i)*pitch or span[1]!=row: return false
+		for j in 0..<as_u32(span[1]):
+			if expected[p]!=as_u8((span[0]+as_u64(j))*17+3): return false
+			p+=1
+	return not gm_native_next_row(edit job: job.as_mut_slice(), edit span: span.as_mut_slice()) and p==expected.len
+
+pub fn test_gm_native_color_slots() -> bool:
+	return gm_native_color(0) and gm_native_color(7) and not gm_native_color(8) and not gm_native_color(9)

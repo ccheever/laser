@@ -36,7 +36,6 @@ impl Lowerer<'_> {
                 &mut row,
             )
             .unwrap();
-            crate::pack::reached("pages");
             match op {
                 1 => {
                     next = Some(self.expr_code(

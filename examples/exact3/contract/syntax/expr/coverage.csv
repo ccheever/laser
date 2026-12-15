@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/syntax/src/parser/enums.rs,249,src,complete,3,expr/look.lsrk expr/store.lsrk expr/enums.lsrk expr/match.lsrk,ID carriers and pattern and match parsing.
-contract/syntax/src/parser/expr.rs,944,src,complete,3,expr/look.lsrk expr/store.lsrk expr/expr.lsrk expr/frames.lsrk expr/driver.lsrk expr/items.lsrk expr/match.lsrk expr/template.lsrk,Expression stack and extents including external callbacks and ranges.
-contract/syntax/src/parser/slate.rs,409,src,complete,3,expr/look.lsrk expr/match.lsrk expr/slate.lsrk expr/flow.lsrk expr/dispatch.lsrk,Declaration and style continuations.
-contract/syntax/src/parser/vnext.rs,1097,src,complete,3,expr/look.lsrk expr/vnext.lsrk expr/driver.lsrk expr/flow.lsrk expr/annotations.lsrk expr/arguments.lsrk expr/nodes.lsrk expr/dispatch.lsrk,Expression lowering and resumable declaration and view algorithms.
+contract/syntax/src/parser/enums.rs,249,src,complete,3,expr/look.lsrk expr/store.lsrk expr/enums.lsrk expr/match.lsrk,ID carriers and patterns and matches. K runs through the token adapter.
+contract/syntax/src/parser/expr.rs,944,src,complete,3,expr/look.lsrk expr/store.lsrk expr/expr.lsrk expr/frames.lsrk expr/driver.lsrk expr/items.lsrk expr/match.lsrk expr/template.lsrk,Expression stack and extents including external callbacks and ranges. Inline tests retained.
+contract/syntax/src/parser/slate.rs,409,src,complete,3,expr/look.lsrk expr/match.lsrk expr/slate.lsrk expr/flow.lsrk expr/dispatch.lsrk,Declaration and style continuations. Type and style child parsers belong to other groups.
+contract/syntax/src/parser/vnext.rs,1097,src,complete,3,expr/look.lsrk expr/vnext.lsrk expr/driver.lsrk expr/flow.lsrk expr/annotations.lsrk expr/arguments.lsrk expr/nodes.lsrk expr/dispatch.lsrk,Expression lowering and resumable declarations and views. Child productions use their original owners.

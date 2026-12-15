@@ -14,6 +14,7 @@ fn classify_manifest(
         for (key, v) in map.iter().collect::<BTreeMap<_, _>>() {
             let mode = v.pointer("/store/ios").and_then(|v| v.as_str());
             let value = mode
+                .filter(|_| scope == 0 && key == "deploy")
                 .map(|v| v.as_bytes().to_vec())
                 .unwrap_or_else(|| serde_json::to_vec(v).unwrap());
             let tag = crate::ast::ast_key(
@@ -25,56 +26,24 @@ fn classify_manifest(
                 mode.is_some(),
             )
             .unwrap();
-            let path = ["", "app.", "host.", "host.ios."][scope as usize];
-            let pointer = format!("/{}{key}", path.replace('.', "/"));
-            let (kind, detail, where_) = match tag {
+            match tag {
                 0 => continue,
-                1 => (
-                    "unknown_manifest_key",
-                    format!("unclassified key `{path}{key}` fails closed"),
-                    pointer,
-                ),
-                2 => (
-                    "raw_plist_or_entitlements_refused",
-                    format!("raw `host.ios.{key}` dictionaries are refused"),
-                    pointer,
-                ),
-                3 => (
-                    "manifest_native_binary",
-                    format!("`{path}{key}` requires a native iOS binary"),
-                    pointer,
-                ),
-                4 => (
-                    "ota_store_requires_native_binary",
-                    format!(
-                        "deploy.store.ios = {:?} links the OTA store (LLP 1172.014 E1)",
-                        mode.unwrap()
-                    ),
-                    "/deploy/store/ios".into(),
-                ),
-                5 => (
-                    "ibex_runtime_unlinked",
-                    format!("`{key}` requires runtime/ibex3 in host surface_set (LLP 1208)"),
-                    pointer,
-                ),
-                6 => (
-                    "sqlite_unlinked",
-                    "`link` requests `sqlite`, excluded from prebuilt hosts (rules/DEFERRED.md)"
-                        .into(),
-                    pointer,
-                ),
-                7 => (
-                    "manifest_native_binary",
-                    format!("`link` requests native capabilities: {v}"),
-                    pointer,
-                ),
                 8..=10 => {
                     visit(tag - 7, v, m, host, reasons);
                     continue;
                 }
-                _ => unreachable!(),
+                _ => (),
+            }
+            let part = |index| {
+                let get = |d: &mut [u8]| {
+                    crate::ast::ast_reason(tag, scope, index, key.as_bytes(), &value, d).unwrap()
+                        as usize
+                };
+                let mut d = vec![0; get(&mut [])];
+                assert_eq!(get(&mut d), d.len());
+                String::from_utf8(d).unwrap()
             };
-            push(reasons, kind, detail, Some("app.json"), Some(where_));
+            push(reasons, &part(0), part(1), Some("app.json"), Some(part(2)));
         }
     }
     visit(0, &manifest.json, manifest, template, reasons)
@@ -200,4 +169,72 @@ pub fn native_row_default(
         unset,
     )
     .unwrap()
+}
+
+fn trim_label(plan: &Plan, site: NodesId) -> bool {
+    use exact_schema::NodeType;
+    let node = plan.node(site);
+    let mut flags = vec![];
+    for id in ancestor_nodes(plan, node.parent, node.arm) {
+        let parent = plan.node(id);
+        let selection = parent
+            .bindings
+            .iter()
+            .any(|b| exact_core_plan::selection_binding(plan, &plan.binding(b)));
+        flags.extend([
+            selection as u8,
+            (parent.node_type == NodeType::Control as u8) as u8,
+            (parent.node_type == NodeType::Text as u8) as u8,
+            (parent.node_type == NodeType::TextInput as u8) as u8,
+        ]);
+    }
+    crate::ast::ast_trim(
+        node.node_type == NodeType::Text as u8,
+        exact_core_plan::selectable_text::<{ u32::MAX }>(plan, site),
+        container_nodes(plan).any(|i| i == site),
+        &flags,
+    )
+    .unwrap()
+}
+
+fn check_linked(
+    host: &ArtifactSurfaceSet,
+    candidate: &ArtifactSurfaceSet,
+    reasons: &mut Vec<NativeReason>,
+) {
+    let bytes = if candidate.entries.is_empty() {
+        vec![]
+    } else {
+        crate::wire::surface_rows(host, candidate)
+    };
+    let mut out = vec![0; 256];
+    loop {
+        let r = crate::ast::ast_containment(&bytes, &mut out).unwrap();
+        match r {
+            0 => return,
+            -1 => out.resize(out.len().checked_mul(2).unwrap(), 0),
+            -2 => unreachable!("invalid module-schema projection"),
+            _ => {
+                let mut data = &out[..(-3 - r) as usize];
+                while !data.is_empty() {
+                    for i in 0..4 {
+                        let len =
+                            usize::from_str_radix(std::str::from_utf8(&data[..8]).unwrap(), 16)
+                                .unwrap();
+                        if i == 2 {
+                            push(
+                                reasons,
+                                "surface_not_linked",
+                                std::str::from_utf8(&data[8..8 + len]).unwrap(),
+                                Some("app.contract"),
+                                None,
+                            )
+                        }
+                        data = &data[8 + len..];
+                    }
+                }
+                return;
+            }
+        }
+    }
 }

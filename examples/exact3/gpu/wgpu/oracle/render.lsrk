@@ -1,0 +1,9 @@
+// The direct render-mode refusal cases all pass an empty default table.
+fn wg_render_refusal(frame: Slice[u8], index: u32, reason: Slice[u8]) -> bool:
+	var w: FixedArray[u32,16384]=fixed_new()
+	var msg: FixedArray[u8,512]=fixed_new()
+	if not gd_init(edit w: w.as_mut_slice(), generation: 1, caps: 0): return false
+	let code=gd_validate(edit w: w.as_mut_slice(), src: frame, native: false, runs: true, web: false)
+	if code==0 or w[16]!=index: return false
+	let n=gd_reason(w: w.as_slice(), edit dst: msg.as_mut_slice(), code:)
+	return n==reason.len and msg.as_slice().eq_at(0,reason)

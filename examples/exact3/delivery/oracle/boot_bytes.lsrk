@@ -9,3 +9,20 @@ fn del_expect_encoded(fields,digests,expected: Slice[u8]) -> bool:
   for i in 0..<n:
     if dst[i]!=expected[i]: return false
   return true
+
+@export_abi
+pub fn test_del_boot_writer_limits() -> bool:
+  facets no_gc, fuel
+  var fields: FixedArray[u64,30]=fixed_new()
+  var hashes: FixedArray[u8,192]=fixed_new()
+  var dst: FixedArray[u8,1024]=fixed_new()
+  let h=hashes.as_slice()
+  let n=del_encode_boot(v: fields.as_slice(),digests: h,edit dst: dst.as_mut_slice())
+  if n==0: return false
+  fields[3]=12345
+  if del_encode_boot(v: fields.as_slice(),digests: h,edit dst: dst.as_mut_slice().tail_mut(1020-n))!=n+4: return false
+  if del_encode_boot(v: fields.as_slice(),digests: h,edit dst: dst.as_mut_slice().tail_mut(1021-n))!=0: return false
+  if del_encode_boot(v: fields.as_slice(),digests: h.take(191),edit dst: dst.as_mut_slice())!=0: return false
+  if del_encode_boot(v: fields.as_slice().take(29),digests: h,edit dst: dst.as_mut_slice())!=0: return false
+  fields[11]=4
+  return del_encode_boot(v: fields.as_slice(),digests: h,edit dst: dst.as_mut_slice())==0

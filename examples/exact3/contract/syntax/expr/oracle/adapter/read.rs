@@ -36,7 +36,7 @@ impl Read for (String,Span){
 impl Read for Span {
     fn read(d:&Store,id:u64)->Self {
         let a=d.row(id,2).1;
-        Span{line:a[0] as u32,col:a[1] as u32,end_col:a[2] as u32,source_id:a[3] as u32,expression:NonZeroU32::new(a[4] as u32)}
+        Span{line:u32::try_from(a[0]).expect("syntax index limit"),col:u32::try_from(a[1]).expect("syntax index limit"),end_col:u32::try_from(a[2]).expect("syntax index limit"),source_id:u32::try_from(a[3]).expect("syntax index limit"),expression:NonZeroU32::new(u32::try_from(a[4]).expect("syntax index limit"))}
     }
 }
 impl Read for bool {fn read(_:&Store,id:u64)->Self{id!=0}}
@@ -50,10 +50,12 @@ impl Stream {
     fn new(ts:&[Token])->Self{
         let (mut words,mut text)=super::pack::pack(ts);
         let width=ts.iter().map(|t|if let TokenKind::Template(s)=&t.kind{s.len()}else{0}).sum::<usize>();
-        if width>0 {
-            let count=ts.len() as u32;
-            let bytes=text.len() as u32;
-            let mut size=width*3+16;
+        if ts.iter().any(|t|matches!(t.kind,TokenKind::Template(_))) {
+            let count=u32::try_from(ts.len()).expect("syntax index limit");
+            let bytes=u32::try_from(text.len()).expect("syntax index limit");
+            let mut size=width.min(1024)*3+16;
+            let max=(u32::MAX as usize/11-ts.len()).min((u32::MAX as usize).saturating_sub(bytes as usize+2048));
+            size=size.min(max);
             let mut tmp=vec![0;width];
             let mut raw=vec![0;width*5];
             let mut stack=vec![0;width+1];
@@ -66,8 +68,8 @@ impl Stream {
                     text.truncate(r.bytes as usize);
                     break;
                 }
-                size*=2;
-                assert!(size<width*1024+65536);
+                assert!(size<max,"syntax token limit");
+                size=(size*2).min(max);
             }
         }
         Self(words,text)
@@ -79,15 +81,15 @@ impl Stream {
 impl Parser<'_>{
     pub(super) fn look(&self,which:u32)->bool{
         let stream=self.stream.get_or_init(||Stream::new(&self.tokens));
-        syntax_ffi::cs_ex_look(which,self.pos as u32,&stream.0[..self.tokens.len()*11],&stream.1).unwrap()
+        syntax_ffi::cs_ex_look(which,u32::try_from(self.pos).expect("syntax index limit"),&stream.0[..self.tokens.len()*11],&stream.1).unwrap()
     }
     pub(super) fn via_k<T:Read>(&mut self,mode:u32,anchor:usize)->R<T>{
         let stream=self.stream.get_or_init(||Stream::new(&self.tokens));
-        let mut size=64;
+        let mut size=64usize;
         loop {
             let mut state=[0;22];
-            state[..9].copy_from_slice(&[self.pos as u32,self.tokens.len() as u32,self.depth,self.last as u32,
-                self.opt_seq,self.expression_ranges.len() as u32,self.stop_before_strict_eq as u32,self.cst.is_some() as u32,anchor as u32]);
+            state[..9].copy_from_slice(&[u32::try_from(self.pos).expect("syntax index limit"),u32::try_from(self.tokens.len()).expect("syntax index limit"),self.depth,u32::try_from(self.last).expect("syntax index limit"),
+                self.opt_seq,u32::try_from(self.expression_ranges.len()).expect("syntax index limit"),self.stop_before_strict_eq as u32,self.cst.is_some() as u32,u32::try_from(anchor).expect("syntax index limit")]);
             let mut d=Store{rows:vec![0;4*size],cells:vec![0;5*size],ranges:vec![0;size*2],edges:vec![0;size],bytes:vec![0;size*4]};
             let mut side=vec![0;size*4];
             let mut events=vec![0;size*4];
@@ -95,9 +97,11 @@ impl Parser<'_>{
             let r=syntax_ffi::cs_ex_parse(mode,&stream.0,&stream.1,&mut state,&mut d.rows,&mut d.cells,
                 &mut d.ranges,&mut vec![0;size],&mut d.edges,&mut d.bytes,&mut vec![0;size*4],&mut side,&mut events,&mut msg)
                 .unwrap_or_else(|e|panic!("K trap {e:?} at {:?} mode {mode}",self.tokens[self.pos]));
+            if r.status==131 {panic!("source expression limit")}
             if r.status==100 {
-                size*=2;
-                assert!(size<=1<<22,"capacity at {:?} mode {mode}",self.tokens[self.pos]);
+                let max=u32::MAX as usize/5;
+                assert!(size<max,"syntax storage limit");
+                size=(size*2).min(max);
                 continue;
             }
             self.pos=state[0] as usize;
@@ -130,11 +134,11 @@ impl Parser<'_>{
                         let args=Vec::<Expr>::read(&d,a[2].into());
                         let first=if let Some(Expr::Ident(v,_))=args.first(){Some(v.as_bytes())}else{None};
                         let mut text=vec![0;name.len()*2+first.map_or(0,|v|v.len())+160];
-                        let size=syntax_ffi::cs_method_form(name.as_bytes(),args.len() as u32,first.is_some(),first.unwrap_or(b""),&mut text).unwrap();
+                        let size=syntax_ffi::cs_method_form(name.as_bytes(),u32::try_from(args.len()).expect("syntax index limit"),first.is_some(),first.unwrap_or(b""),&mut text).unwrap();
                         let message=String::from_utf8(text[..size as usize].to_vec()).unwrap();
                         let mut edits=vec![0;9];
                         let mut dst=vec![0;name.len()+16];
-                        let n=syntax_ffi::cs_ex_edits(&stream.0,&stream.1,i,a[3],args.len() as u32,&mut edits,&mut dst).unwrap();
+                        let n=syntax_ffi::cs_ex_edits(&stream.0,&stream.1,i,a[3],u32::try_from(args.len()).expect("syntax index limit"),&mut edits,&mut dst).unwrap();
                         let edits=edits[..3*n as usize].chunks_exact(3).map(|row|{
                             let s=stream.span(row[0]);
                             Edit::new(s,s,std::str::from_utf8(&dst[row[1] as usize..row[2] as usize]).unwrap())
@@ -161,7 +165,7 @@ impl Parser<'_>{
         let Expr::Number(n,mut at)=value else{return Ok(value)};
         let stream=self.stream.get_or_init(||Stream::new(&self.tokens));
         let mut dst=[0;360];
-        let size=syntax_ffi::cs_ex_suffix(&stream.0,&stream.1,self.pos as u32,n.to_bits(),at.line,at.col,at.end_col,&mut dst).unwrap();
+        let size=syntax_ffi::cs_ex_suffix(&stream.0,&stream.1,u32::try_from(self.pos).expect("syntax index limit"),n.to_bits(),at.line,at.col,at.end_col,&mut dst).unwrap();
         if size==0{return Ok(value)}
         at.end_col=self.next().span.end_col;
         Ok(Expr::Str(String::from_utf8(dst[..size as usize].to_vec()).unwrap(),at))
@@ -170,7 +174,7 @@ impl Parser<'_>{
 impl Parser<'_>{
     pub(super) fn request(&mut self,mode:u32,q:&mut [u32],arg:&str)->R<u32>{
         let stream=self.stream.get_or_init(||Stream::new(&self.tokens));
-        q[0]=self.pos as u32;
+        q[0]=u32::try_from(self.pos).expect("syntax index limit");
         let mut msg=vec![0;1024+stream.1.len()*2+arg.len()];
         let r=syntax_ffi::cs_ex_next(mode,&stream.0[..self.tokens.len()*11],&stream.1,arg.as_bytes(),q,&mut msg).unwrap();
         self.pos=q[0] as usize;

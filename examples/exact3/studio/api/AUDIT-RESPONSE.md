@@ -35,4 +35,13 @@ have to fail. The vendored base snapshot is unchanged.
 The generator includes a third element in a Said::Edited pair.
 test_st_pair_overrun also ends the output loan after the third comma.
 This distinguishes invalid tuple arity from a later capacity failure.
-The mutation i>=2 to i>=3 must fail this test.
+Changing i>=2 to i>=3 fails this test.
+
+## Follow-up mutations
+
+The seed 17 sample rejected all 40 board mutations and 35 of 40
+codec mutations immediately. Four more failed on replay after adding
+test_st_deep_prefix and test_st_missing_optional. The remaining
+stack guard is unreachable in the acyclic schema. The field stack
+is independent of the ignored-value scanner. The auditor's tuple
+mutation failed case 73 in the expanded replay.

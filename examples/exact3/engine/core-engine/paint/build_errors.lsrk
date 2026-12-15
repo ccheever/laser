@@ -1,0 +1,97 @@
+// A failed render may publish an error to the build host only.
+// Byte count precedes the UTF-8 message in the unused output loan.
+fn ce_error_seal(edit dst: Slice[u8], stop: u32) -> bool:
+	if stop<4 or stop>=SC_SHORT: return false
+	return sc_put_word(edit dst:,at:0,value:stop-4)
+
+fn ce_feature_error(edit dst: Slice[u8], name: Slice[u8], sparse: bool) -> bool:
+	facets no_gc, fuel
+	var n=sc_copy(edit dst:,pos:4,s:b"map the ")
+	if sparse: n=sc_copy(edit dst:,pos:n,s:b"sparse ")
+	n=sc_copy(edit dst:,pos:n,s:b"scene feature ")
+	n=sc_copy(edit dst:,pos:n,s:name)
+	n=sc_copy(edit dst:,pos:n,s:b" to its selection")
+	return ce_error_seal(edit dst:,stop:n)
+
+fn ce_error_number(edit dst: Slice[u8], pos, number: u32) -> u32:
+	facets no_gc, fuel
+	var value=number
+	var scale: u32=1000000000
+	var n=pos
+	for i in 0..<10:
+		if scale<=number or scale==1:
+			n=sc_byte(edit dst:,pos:n,c:as_u8(48+value/scale))
+			value=value%scale
+		scale=scale/10
+	return n
+
+fn ce_error_label(edit dst: Slice[u8], pos, tag: u32) -> u32:
+	facets no_gc, fuel
+	if tag==16: return sc_copy(edit dst:,pos:,s:b"EOF while parsing a list")
+	if tag==17: return sc_copy(edit dst:,pos:,s:b"EOF while parsing an object")
+	if tag==18: return sc_copy(edit dst:,pos:,s:b"EOF while parsing a string")
+	if tag==19: return sc_copy(edit dst:,pos:,s:b"EOF while parsing a value")
+	if tag==20: return sc_copy(edit dst:,pos:,s:b"expected `:`")
+	if tag==21: return sc_copy(edit dst:,pos:,s:b"expected `,` or `]`")
+	if tag==22: return sc_copy(edit dst:,pos:,s:b"expected `,` or `}`")
+	if tag==23: return sc_copy(edit dst:,pos:,s:b"expected ident")
+	if tag==24: return sc_copy(edit dst:,pos:,s:b"expected value")
+	if tag==25: return sc_copy(edit dst:,pos:,s:b"invalid escape")
+	if tag==26: return sc_copy(edit dst:,pos:,s:b"invalid number")
+	if tag==27: return sc_copy(edit dst:,pos:,s:b"number out of range")
+	if tag==28: return sc_copy(edit dst:,pos:,s:b"invalid unicode code point")
+	if tag==29: return sc_copy(edit dst:,pos:,s:b"control character (\\\\u0000-\\\\u001F) found while parsing a string")
+	if tag==30: return sc_copy(edit dst:,pos:,s:b"key must be a string")
+	if tag==31: return sc_copy(edit dst:,pos:,s:b"lone leading surrogate in hex escape")
+	if tag==32: return sc_copy(edit dst:,pos:,s:b"trailing comma")
+	if tag==33: return sc_copy(edit dst:,pos:,s:b"trailing characters")
+	if tag==34: return sc_copy(edit dst:,pos:,s:b"unexpected end of hex escape")
+	if tag==35: return sc_copy(edit dst:,pos:,s:b"recursion limit exceeded")
+	return SC_SHORT
+
+// Replay only on failure. The first parser error carries a byte offset.
+// Columns count bytes after the most recent LF. Invalid file text is
+// refused by read_to_string before a JSON visitor could see the source.
+fn ce_catalogue_error(s: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let prefix=sc_copy(edit dst:,pos:4,s:b"called `Result::unwrap()` on an `Err` value: ")
+	if not sc_utf8(s):
+		let end=sc_copy(edit dst:,pos:prefix,s:b"Error { kind: InvalidData, message: \"stream did not contain valid UTF-8\" }")
+		return ce_error_seal(edit dst:,stop:end)
+	var state: FixedArray[u32,135]=fixed_new()
+	while true:
+		let event=base_pull(s:,edit state:state.as_mut_slice())
+		if event==0:
+			let end=sc_copy(edit dst:,pos:4,s:b"called `Option::unwrap()` on a `None` value")
+			return ce_error_seal(edit dst:,stop:end)
+		if event<16: continue
+		var line: u32=1
+		var first: u32=0
+		let count=state[0]
+		if count>s.len: return false
+		for i in 0..<count:
+			if s[i]==10:
+				line+=1
+				first=i+1
+		var n=sc_copy(edit dst:,pos:prefix,s:b"Error(\"")
+		n=ce_error_label(edit dst:,pos:n,tag:event)
+		n=sc_copy(edit dst:,pos:n,s:b"\", line: ")
+		n=ce_error_number(edit dst:,pos:n,number:line)
+		n=sc_copy(edit dst:,pos:n,s:b", column: ")
+		n=ce_error_number(edit dst:,pos:n,number:count-first)
+		n=sc_byte(edit dst:,pos:n,c:41)
+		return ce_error_seal(edit dst:,stop:n)
+	return false
+
+@export_abi
+fn ce_build_failure(cursor: u32, io, report: Slice[u8], edit msg: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if cursor<2048: return 0
+	if (cursor&255)==6: return sc_copy(edit dst:msg,pos:0,s:b"Cargo output directory")
+	if io.len!=0:
+		let n=sc_copy(edit dst:msg,pos:0,s:b"called `Result::unwrap()` on an `Err` value: ")
+		return sc_copy(edit dst:msg,pos:n,s:io)
+	if (cursor&255)==8 and report.len>=4:
+		let n=report.read_u32_le(0)
+		if n!=0 and n<=report.len-4: return sc_copy(edit dst:msg,pos:0,s:report.tail(4).take(n))
+	return sc_copy(edit dst:msg,pos:0,s:b"engine build workspace exhausted")

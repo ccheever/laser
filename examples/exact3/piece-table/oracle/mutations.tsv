@@ -17,3 +17,4 @@ framing	if not w.framed: return pt_write	if w.framed: return pt_write
 scale	let scale=k-as_i64(length)	let scale=k+as_i64(length)
 rounding	if rest>half: q=q+1	if rest<=half: q=q+1
 array	else if tag>=5: kind=3	else if tag>5: kind=3
+fold_base_gt	t[z+8]!=t[a+10]	t[z+8]>t[a+10]

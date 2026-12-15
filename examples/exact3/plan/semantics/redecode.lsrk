@@ -1,0 +1,8 @@
+// Finish the encode / redecode pair. The caller lends the just-encoded
+// image and the original surface. Publish into a fresh owned candidate,
+// so even a static source can be released after this call.
+fn plan_redecode(data, surface: Slice[u8], edit view: PlanCodecView, edit pool: PlanStrings, edit spans: Arena[PlanText], edit tables: Arena[PlanTable], edit cells: Arena[u64], edit labels, edit text, edit bytes, edit code: Arena[u8], edit scratch: Slice[u32]) -> PlanError:
+	facets no_gc, fuel
+	var mode=PLAN_CODEC_GUI
+	if plan_semantics_terminal(surface): mode=PLAN_CODEC_TERMINAL
+	return plan_decode(data:, admitted: plan_schema_all_mask(), mode:, entry: b"", edit view:, edit pool:, edit spans:, edit tables:, edit cells:, edit labels:, edit text:, edit bytes:, edit code:, edit scratch:)

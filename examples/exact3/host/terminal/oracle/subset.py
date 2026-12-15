@@ -3,14 +3,14 @@ import re
 
 def subset(code,tests,name):
     entry = dict(
-        raster="sextant fit",color="color digit env",grid="axis url pointer sgr screen",paint="snap field",
-        measure="columns wrap cluster",pointer="pointer",surface="frame format slot",image="evict pixel header emit protocol",
+        lib="snap columns",raster="sextant fit",color="color digit env",grid="axis url pointer sgr screen",paint="snap field",
+        measure="columns wrap cluster offer",pointer="pointer",surface="frame format slot",image="evict pixel half header emit protocol",
         keys="decode key",handlers="fixture",unix="osc poll",reload="overlay",input="paste",ibex="",
         inline="view",vt="queries",host="scroll")
     focused=dict(
-        raster="bad_fit",measure="bad_wrap bad_metrics",grid="bad_planes bad_url bad_screen", paint="snap_short bad_field",pointer="bad_planes",image="image_limits protocol_capacity",
-        surface="refusals",color="color_capacity digits",host="publication scroll_boundary",ibex="faults",
-        inline="retirement",vt="retirement",reload="retirement",input="input_state")
+        handlers="route_edges",unix="unix_edges guard",keys="decoder_room decoder_partial",raster="bad_fit scalars",measure="bad_wrap bad_metrics measure_edges",grid="bad_planes bad_url bad_screen grid_store grid_edges", paint="paint_edges snap_short bad_field insets",pointer="bad_planes",image="image_limits protocol_capacity image_edges",
+        surface="refusals",color="color_capacity digits dynamic_bytes",host="host_edges scroll_edges publication scroll_boundary settle",ibex="faults ibex_retire",
+        inline="inline_edges retirement query_credit",vt="vt_edges retirement vt_progress",reload="reload_edges retirement overlay_spans",input="input_edges input_state edit")
     from replay import replay
     vectors='\n'.join(line for line in tests.splitlines() if line.split()[0] in entry[name].split())
     tests=replay(vectors)

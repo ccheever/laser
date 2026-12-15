@@ -19,10 +19,29 @@ def sample(folder, key):
         return f'{ns},{kib}'
 
 
-def binding(command,folder,rust):
+def binding(command,folder,rust,entries=None):
+    src=folder/'lists.rs'
+    if entries is not None:
+        # The generated public ABI is the only route from the adapter
+        # to K. A selected mutation returns a normal empty answer.
+        import re
+        def inject(m):
+            name=m[1]
+            entries.append(name)
+            answer={'la_lists_lane':'1','la_lists_from_vec':'true'}.get(name,'Default::default()')
+            return m[0]+f"""
+    static SKIP: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    if *SKIP.get_or_init(|| std::env::var("LISTS_SKIP").as_deref()==Ok("{name}")) {{
+        return Ok({answer});
+    }}
+"""
+        code=re.sub(r'pub fn (la_lists_\w+)\(.*?LaserError> \{',inject,src.read_text())
+        assert entries and len(entries)==code.count('pub fn la_lists_')
+        src=folder/'instrumented.rs'
+        src.write_text(code)
     lib=folder/'liblists_k.rlib'
     command('rustc','--edition=2024','--crate-type=rlib','--crate-name=lists_k','-Copt-level=3',
-            folder/'lists.rs',f'-Lnative={folder}','-lstatic=lists','-o',lib,cwd=rust)
+            src,f'-Lnative={folder}','-lstatic=lists','-o',lib,cwd=rust)
     return f'--extern=lists_k={lib}'
 
 def bench(command,core,folder,rust):

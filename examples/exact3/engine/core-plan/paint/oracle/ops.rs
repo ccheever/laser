@@ -23,6 +23,15 @@ fn record(id: u32, a: u32, b: u32, sub: u32, op: P) {
     );
 }
 pub fn emit() {
+    for i in [0usize, 3, 4, u32::MAX as usize, usize::MAX] {
+        let op = P::border(i, [3, 7]);
+        let F::Border(index) = op.field else {
+            unreachable!()
+        };
+        for j in [i, i.wrapping_add(1), i & 0x00ff_ffff] {
+            println!("indexed\t{i}\t{j}\t{index}\t{}", op == P::border(j, [3, 7]));
+        }
+    }
     for (id, ctor) in [
         (1, P::opacity as fn(u32) -> P),
         (9, P::symbol_rendering),

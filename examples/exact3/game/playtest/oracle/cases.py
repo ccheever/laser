@@ -50,12 +50,15 @@ fn oracle_trace(key:&str, data:&impl std::fmt::Debug){
 }
 """)
 
-def compare(run, work, game, copy, env, cases):
+def compare(run, work, game, copy, env, cases, rejected, artifacts):
     # This additional pass is independent of the preceding, uninstrumented
     # Cargo runs. Restore the exact integrated source tree afterwards.
     src=copy/'playtest/src'
     backup=work/'integrated-src'
     shutil.copytree(src,backup)
+    extra=copy/'playtest/tests/additional.rs'
+    fixture=(work/'game.rs').read_text().replace('use crate::{','use exact_game_playtest::{')
+    extra.write_text(fixture+Path('oracle/additional.rs').read_text())
     for name,original in [('stock',game/'playtest/src'),('mixed',backup)]:
         trace=work/('cases-'+name)
         trace.mkdir()
@@ -63,7 +66,22 @@ def compare(run, work, game, copy, env, cases):
         shutil.copytree(original,src)
         instrument(src)
         run('cargo','test','--offline','--locked','-p','exact-game-playtest',
-            cwd=copy,env=dict(env,PT_CASES=str(trace),PT_TRACE=str(work/'extra.calls')))
+            cwd=copy,env=dict(env,PT_CASES=str(trace),PT_TRACE=str(work/(name+'.extra.calls'))))
+    # Cover any remaining binding (e.g. hex_decode) in the extra paired pass.
+    used=set(re.findall(r'pt::([a-z]\w+)\(', '\n'.join(p.read_text() for p in backup.rglob('*.rs'))))
+    missing=used-rejected.keys()
+    reached={line.split()[1] for line in (work/'mixed.extra.calls').read_text().splitlines()
+             if line.startswith('supplemental_wire_cases ')}
+    assert not missing-reached,missing-reached
+    built=run('cargo','test','--offline','--locked','-p','exact-game-playtest','--test','additional',
+              '--no-run','--message-format=json',cwd=copy,env=env)
+    binary,=[e['executable'] for e in artifacts(built) if e.get('executable') and e['target']['name']=='additional']
+    for fn in sorted(missing):
+        failure=run(binary,'--exact','supplemental_wire_cases',cwd=copy/'playtest',
+                    env=dict(env,PT_SKIP=fn,PT_TRACE=str(work/'skip.calls'),PT_CASES=str(work)),negative=True)
+        assert 'test result: FAILED' in failure and 'Fail(4294967295)' in failure,(fn,failure[-1000:])
+        rejected[fn]='supplemental_wire_cases'
+    extra.unlink()
     shutil.rmtree(src)
     shutil.copytree(backup,src)
     stock=work/'cases-stock'
@@ -78,5 +96,5 @@ def compare(run, work, game, copy, env, cases):
             raise AssertionError((path.name,i,raw[max(0,i-60):i+120],observed[max(0,i-60):i+120]))
         result[path.name]=dict(calls=raw.count(b'.result '),bytes=len(raw),
                                sha256=hashlib.sha256(raw).hexdigest())
-    assert set(result)=={case.replace('::','-') for case in cases},result.keys()
+    assert set(result)=={case.replace('::','-') for case in cases}|{'supplemental_wire_cases'},result.keys()
     return result

@@ -16,7 +16,7 @@ new='''fn for_file(tokens: Vec<Token>, source: &'src str) -> Self {
             use std::io::Write;
             let mut out=std::fs::OpenOptions::new().create(true).append(true)
                 .open(std::env::var_os("CS_DECL_CAPTURE").unwrap()).unwrap();
-            out.write_all(&(source.len() as u32).to_le_bytes()).unwrap();
+            out.write_all(&u32::try_from(source.len()).expect("source exceeds capture format").to_le_bytes()).unwrap();
             out.write_all(source.as_bytes()).unwrap();
         }'''
 s=p.read_text()

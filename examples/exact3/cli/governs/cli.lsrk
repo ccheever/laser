@@ -65,7 +65,7 @@ fn gv_quote_arg(edit p: DgState, edit b: Slice[u8], a: u64) -> u64:
 	let wrote58=gv_str(edit p:, edit b:, v: b"'")
 	return gv_view(lo:, hi: p.used)
 
-fn gv_owner_line(edit p: DgState, edit b: Slice[u8], t: Slice[u64], obj: u32) -> u64:
+fn gv_owner_line(edit p: DgState, edit b: Slice[u8], t: Slice[u64], obj: u32, edit dst: Slice[u8]) -> u64:
 	facets no_gc, fuel
 	if gv_eq(b:, a: gv_val(t:, b:, n: obj, key: b"map"), x: b"absent"): return gv_str(edit p:, edit b:, v: b"no ownership map (owners.toml) yet")
 	if gv_eq(b:, a: gv_val(t:, b:, n: obj, key: b"map"), x: b"malformed"): return gv_str(edit p:, edit b:, v: b"owners.toml cannot be read; see the findings")
@@ -78,15 +78,14 @@ fn gv_owner_line(edit p: DgState, edit b: Slice[u8], t: Slice[u64], obj: u32) ->
 		let wrote70=gv_str(edit p:, edit b:, v: b" = ")
 		if t[i]==1: let wrote71=gv_append(edit p:, edit b:, a: t[i+2])
 		else:
-			var buf: FixedArray[u8,65536]=fixed_new()
 			var w=dg_writer()
-			if not gv_json(t:, b:, root: i, edit w:, edit dst: buf.as_mut_slice()):
-				let wrote76=dg_fail(edit p:, code: 1)
+			if not gv_json(t:, b:, root: i, edit w:, edit dst:):
+				let wrote75=dg_fail(edit p:, code: 1)
 				return 0
-			let data=buf.as_slice()
-			let wrote79=gv_str(edit p:, edit b:, v: data.take(w.pos))
+			let data=dst.take(w.pos)
+			let wrote78=gv_str(edit p:, edit b:, v: data)
 		i=gv_next(t:, n: i)
-		if i!=0: let wrote81=gv_str(edit p:, edit b:, v: b"; ")
+		if i!=0: let wrote80=gv_str(edit p:, edit b:, v: b"; ")
 	return gv_view(lo:, hi: p.used)
 
 fn gv_lines(b: Slice[u8], a: u64) -> u32:
@@ -152,7 +151,7 @@ fn gv_docs_section(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], secti
 				if gv_eq(b:, a: gv_val(t:, b:, n: i, key: b"status"), x: b"stub"): t[item+7]=t[item+7]+1
 		i=gv_next(t:, n: i)
 	if gv_first(t:, n: order)==0: return true
-	let wrote143=gv_rank(edit t:, list: order)
+	let wrote142=gv_rank(edit t:, list: order)
 	var heading=gv_str(edit p:, edit b:, v: b"Governed by")
 	if not direct: heading=gv_str(edit p:, edit b:, v: b"Governing part of it")
 	let section=gv_node(edit p:, edit t:, parent: sections, kind: 3, val: heading)
@@ -160,14 +159,14 @@ fn gv_docs_section(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], secti
 	while i!=0 and p.err==0:
 		let d=as_u32(t[i+2])
 		let row=gv_doc_row(edit p:, edit b:, t:, d:, direct:)
-		let wrote151=gv_add_row(edit p:, edit t:, b:, section:, a: row, n: 1)
+		let wrote150=gv_add_row(edit p:, edit t:, b:, section:, a: row, n: 1)
 		var j=gv_first(t:, n: gv_get(t:, b:, n: d, key: b"properties"))
 		while j!=0:
 			t[open+7]=1
 			if not gv_eq(b:, a: gv_val(t:, b:, n: j, key: b"status"), x: b"holds"):
 				let width=as_u64(dg_len(a: gv_val(t:, b:, n: j, key: b"id")))
 				if width>t[open+8]: t[open+8]=width
-				let wrote158=gv_node(edit p:, edit t:, parent: open, kind: 1, val: as_u64(j))
+				let wrote157=gv_node(edit p:, edit t:, parent: open, kind: 1, val: as_u64(j))
 			j=gv_next(t:, n: j)
 		i=gv_next(t:, n: i)
 	return true
@@ -186,7 +185,7 @@ fn gv_open_section(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], secti
 		let word=gv_pad(edit p:, edit b:, a: gv_val(t:, b:, n: q, key: b"status"), width: 10, left: false)
 		let text=gv_clip(edit p:, edit b:, a: gv_val(t:, b:, n: q, key: b"statement"), width: room)
 		let row=gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"  "), z: id), z: gv_str(edit p:, edit b:, v: b"  ")), z: word), z: gv_str(edit p:, edit b:, v: b"  ")), z: text)
-		let wrote176=gv_add_row(edit p:, edit t:, b:, section:, a: row, n: 1)
+		let wrote175=gv_add_row(edit p:, edit t:, b:, section:, a: row, n: 1)
 		i=gv_next(t:, n: i)
 	return true
 
@@ -201,7 +200,7 @@ fn gv_decision_section(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], s
 		t[item+7]=as_u64(4294967295)-n
 		sites+=as_u32(n)
 		i=gv_next(t:, n: i)
-	let wrote190=gv_rank(edit t:, list: order)
+	let wrote189=gv_rank(edit t:, list: order)
 	let docs=gv_plural(edit p:, edit b:, n: gv_count(t:, n: known), unit: gv_str(edit p:, edit b:, v: b"document"))
 	let total=gv_plural(edit p:, edit b:, n: sites, unit: gv_str(edit p:, edit b:, v: b"site"))
 	let section=gv_node(edit p:, edit t:, parent: sections, kind: 3, val: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"Decisions cited: "), z: docs), z: gv_str(edit p:, edit b:, v: b", ")), z: total))
@@ -215,8 +214,8 @@ fn gv_decision_section(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], s
 		let refs=gv_join(edit p:, edit b:, t:, list: gv_get(t:, b:, n: d, key: b"sections"), sep: b", ")
 		let cited=gv_pad(edit p:, edit b:, a: gv_clip(edit p:, edit b:, a: refs, width: 24), width: 24, left: false)
 		let title=gv_clip(edit p:, edit b:, a: gv_val(t:, b:, n: d, key: b"title"), width: 54)
-		let row=gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"  LLP "), z: number), z: gv_str(edit p:, edit b:, v: b"  ")), z: word), z: gv_str(edit p:, edit b:, v: b"  ")), z: size), z: gv_str(edit p:, edit b:, v: b"  ")), z: cited), z: gv_str(edit p:, edit b:, v: b"  ")), z: title)
-		let wrote205=gv_add_row(edit p:, edit t:, b:, section:, a: row, n: 1)
+		let row=gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"  LLP "), z: number), z: gv_str(edit p:, edit b:, v: b" ")), z: word), z: gv_str(edit p:, edit b:, v: b"  ")), z: size), z: gv_str(edit p:, edit b:, v: b"  ")), z: cited), z: gv_str(edit p:, edit b:, v: b"  ")), z: title)
+		let wrote204=gv_add_row(edit p:, edit t:, b:, section:, a: row, n: 1)
 		i=gv_next(t:, n: i)
 	return true
 
@@ -271,17 +270,17 @@ fn gv_checks_section(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], sec
 			if t[i+8]==1: gate=gv_str(edit p:, edit b:, v: b"hourly")
 			if t[i+8]==2: gate=gv_str(edit p:, edit b:, v: b"gate  ")
 			let row=gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"  "), z: gate), z: gv_str(edit p:, edit b:, v: b"  ")), z: gv_clip(edit p:, edit b:, a: cmd, width: 70)), z: gv_str(edit p:, edit b:, v: b"  \xc2\xb7 ")), z: gv_clip(edit p:, edit b:, a: judges, width: 60))
-			let wrote258=gv_add_row(edit p:, edit t:, b:, section:, a: row, n: entries)
+			let wrote257=gv_add_row(edit p:, edit t:, b:, section:, a: row, n: entries)
 		i=gv_next(t:, n: i)
 	return true
 
-fn gv_render(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], a: u32, asked: u64) -> u64:
+fn gv_render(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], a: u32, asked: u64, edit dst: Slice[u8]) -> u64:
 	facets no_gc, fuel
 	var shown=gv_val(t:, b:, n: a, key: b"path")
 	if dg_len(a: shown)==0: shown=gv_str(edit p:, edit b:, v: b".")
 	let cmd=gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"exact governs "), z: gv_quote_arg(edit p:, edit b:, a: asked)), z: gv_str(edit p:, edit b:, v: b" --json"))
 	let n=gv_plural(edit p:, edit b:, n: as_u32(gv_val(t:, b:, n: a, key: b"files_read")), unit: gv_str(edit p:, edit b:, v: b"file"))
-	let owner=gv_owner_line(edit p:, edit b:, t:, obj: gv_get(t:, b:, n: a, key: b"owner"))
+	let owner=gv_owner_line(edit p:, edit b:, t:, obj: gv_get(t:, b:, n: a, key: b"owner"), edit dst:)
 	let head=gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: shown, z: gv_str(edit p:, edit b:, v: b" \xc2\xb7 ")), z: gv_val(t:, b:, n: a, key: b"kind")), z: gv_str(edit p:, edit b:, v: b" \xc2\xb7 ")), z: n), z: gv_str(edit p:, edit b:, v: b" read, listed by ")), z: gv_val(t:, b:, n: a, key: b"files_from")), z: gv_str(edit p:, edit b:, v: b" \xc2\xb7 owner: ")), z: owner)
 	let hi=gv_end(a: head)
 	for j in as_u32(head)..<hi:
@@ -289,28 +288,28 @@ fn gv_render(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], a: u32, ask
 	let sections=gv_node(edit p:, edit t:, parent: 0, kind: 3, val: 0)
 	let open=gv_node(edit p:, edit t:, parent: 0, kind: 3, val: 0)
 	let docs=gv_get(t:, b:, n: a, key: b"documents")
-	let wrote275=gv_docs_section(edit p:, edit t:, edit b:, sections:, docs:, open:, direct: true)
-	let wrote276=gv_docs_section(edit p:, edit t:, edit b:, sections:, docs:, open:, direct: false)
-	let wrote277=gv_open_section(edit p:, edit t:, edit b:, sections:, open:)
-	let wrote278=gv_decision_section(edit p:, edit t:, edit b:, sections:, known: gv_get(t:, b:, n: a, key: b"decisions"))
-	let wrote279=gv_checks_section(edit p:, edit t:, edit b:, sections:, checks: gv_get(t:, b:, n: a, key: b"checks"))
+	let wrote274=gv_docs_section(edit p:, edit t:, edit b:, sections:, docs:, open:, direct: true)
+	let wrote275=gv_docs_section(edit p:, edit t:, edit b:, sections:, docs:, open:, direct: false)
+	let wrote276=gv_open_section(edit p:, edit t:, edit b:, sections:, open:)
+	let wrote277=gv_decision_section(edit p:, edit t:, edit b:, sections:, known: gv_get(t:, b:, n: a, key: b"decisions"))
+	let wrote278=gv_checks_section(edit p:, edit t:, edit b:, sections:, checks: gv_get(t:, b:, n: a, key: b"checks"))
 	let size=gv_count(t:, n: sections)
 	if size==0 or p.err!=0: return 0
 	var available=39-size*2
 	let lo=p.used
-	let wrote284=gv_append(edit p:, edit b:, a: head)
-	let wrote285=gv_str(edit p:, edit b:, v: b"\n")
+	let wrote283=gv_append(edit p:, edit b:, a: head)
+	let wrote284=gv_str(edit p:, edit b:, v: b"\n")
 	if t[open+7]!=0:
 		available-=1
-		let wrote288=gv_str(edit p:, edit b:, v: b"  `")
-		let wrote289=gv_append(edit p:, edit b:, a: cmd)
-		let wrote290=gv_str(edit p:, edit b:, v: b"` lists every property, with its statement and check\n")
+		let wrote287=gv_str(edit p:, edit b:, v: b"  `")
+		let wrote288=gv_append(edit p:, edit b:, a: cmd)
+		let wrote289=gv_str(edit p:, edit b:, v: b"` lists every property, with its statement and check\n")
 	var i=gv_first(t:, n: sections)
 	var index: u32=0
 	while i!=0 and p.err==0:
-		let wrote294=gv_str(edit p:, edit b:, v: b"\n")
-		let wrote295=gv_append(edit p:, edit b:, a: t[i+2])
-		let wrote296=gv_str(edit p:, edit b:, v: b"\n")
+		let wrote293=gv_str(edit p:, edit b:, v: b"\n")
+		let wrote294=gv_append(edit p:, edit b:, a: t[i+2])
+		let wrote295=gv_str(edit p:, edit b:, v: b"\n")
 		var room=available/size
 		if index<available%size: room+=1
 		if t[i+7]>as_u64(room): room-=1
@@ -319,17 +318,17 @@ fn gv_render(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], a: u32, ask
 		while j!=0:
 			let used=as_u32(t[j+7])
 			if used>room: break
-			let wrote305=gv_append(edit p:, edit b:, a: t[j+2])
-			let wrote306=gv_str(edit p:, edit b:, v: b"\n")
+			let wrote304=gv_append(edit p:, edit b:, a: t[j+2])
+			let wrote305=gv_str(edit p:, edit b:, v: b"\n")
 			room-=used
 			left-=as_u32(t[j+8])
 			j=gv_next(t:, n: j)
 		if left>0:
-			let wrote311=gv_str(edit p:, edit b:, v: b"  and ")
-			let wrote312=gv_dec(edit p:, edit b:, n: left)
-			let wrote313=gv_str(edit p:, edit b:, v: b" more; `")
-			let wrote314=gv_append(edit p:, edit b:, a: cmd)
-			let wrote315=gv_str(edit p:, edit b:, v: b"` lists every one\n")
+			let wrote310=gv_str(edit p:, edit b:, v: b"  and ")
+			let wrote311=gv_dec(edit p:, edit b:, n: left)
+			let wrote312=gv_str(edit p:, edit b:, v: b" more; `")
+			let wrote313=gv_append(edit p:, edit b:, a: cmd)
+			let wrote314=gv_str(edit p:, edit b:, v: b"` lists every one\n")
 		i=gv_next(t:, n: i)
 		index+=1
 	return gv_view(lo:, hi: p.used)
@@ -349,42 +348,42 @@ fn gv_maybe(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], n: u32, key:
 fn gv_finding(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], list: u32, id: u64, msg: u64, site: u32, lost: u64, expected: u64, actual: u64, fix: u64) -> u32:
 	facets no_gc, fuel
 	let d=gv_node(edit p:, edit t:, parent: list, kind: 4, val: 0)
-	let wrote332=gv_put(edit p:, edit t:, edit b:, n: d, key: b"id", a: id)
-	if gv_eq(b:, a: id, x: b"governs.no-record"): let wrote333=gv_put(edit p:, edit t:, edit b:, n: d, key: b"class", a: gv_str(edit p:, edit b:, v: b"environment"))
-	else: let wrote334=gv_put(edit p:, edit t:, edit b:, n: d, key: b"class", a: gv_str(edit p:, edit b:, v: b"finding"))
-	let wrote335=gv_put(edit p:, edit t:, edit b:, n: d, key: b"severity", a: gv_str(edit p:, edit b:, v: b"error"))
-	let wrote336=gv_put(edit p:, edit t:, edit b:, n: d, key: b"message", a: msg)
-	if site==0: let wrote337=gv_field(edit p:, edit t:, edit b:, n: d, key: b"range", kind: 5, val: 0)
-	else: let wrote338=gv_copy_tree(edit p:, edit t:, src: site, parent: d, key: gv_str(edit p:, edit b:, v: b"range"))
-	let wrote339=gv_maybe(edit p:, edit t:, edit b:, n: d, key: b"lost", a: lost)
-	let wrote340=gv_maybe(edit p:, edit t:, edit b:, n: d, key: b"expected", a: expected)
-	let wrote341=gv_maybe(edit p:, edit t:, edit b:, n: d, key: b"actual", a: actual)
+	let wrote331=gv_put(edit p:, edit t:, edit b:, n: d, key: b"id", a: id)
+	if gv_eq(b:, a: id, x: b"governs.no-record"): let wrote332=gv_put(edit p:, edit t:, edit b:, n: d, key: b"class", a: gv_str(edit p:, edit b:, v: b"environment"))
+	else: let wrote333=gv_put(edit p:, edit t:, edit b:, n: d, key: b"class", a: gv_str(edit p:, edit b:, v: b"finding"))
+	let wrote334=gv_put(edit p:, edit t:, edit b:, n: d, key: b"severity", a: gv_str(edit p:, edit b:, v: b"error"))
+	let wrote335=gv_put(edit p:, edit t:, edit b:, n: d, key: b"message", a: msg)
+	if site==0: let wrote336=gv_field(edit p:, edit t:, edit b:, n: d, key: b"range", kind: 5, val: 0)
+	else: let wrote337=gv_copy_tree(edit p:, edit t:, src: site, parent: d, key: gv_str(edit p:, edit b:, v: b"range"))
+	let wrote338=gv_maybe(edit p:, edit t:, edit b:, n: d, key: b"lost", a: lost)
+	let wrote339=gv_maybe(edit p:, edit t:, edit b:, n: d, key: b"expected", a: expected)
+	let wrote340=gv_maybe(edit p:, edit t:, edit b:, n: d, key: b"actual", a: actual)
 	let related=gv_field(edit p:, edit t:, edit b:, n: d, key: b"related", kind: 3, val: 0)
-	let wrote343=gv_field(edit p:, edit t:, edit b:, n: d, key: b"host_fact", kind: 5, val: 0)
+	let wrote342=gv_field(edit p:, edit t:, edit b:, n: d, key: b"host_fact", kind: 5, val: 0)
 	let fixes=gv_field(edit p:, edit t:, edit b:, n: d, key: b"fixes", kind: 3, val: 0)
 	let remedy=gv_node(edit p:, edit t:, parent: fixes, kind: 4, val: 0)
-	let wrote346=gv_put(edit p:, edit t:, edit b:, n: remedy, key: b"title", a: fix)
-	let wrote347=gv_put(edit p:, edit t:, edit b:, n: remedy, key: b"applicability", a: gv_str(edit p:, edit b:, v: b"none"))
+	let wrote345=gv_put(edit p:, edit t:, edit b:, n: remedy, key: b"title", a: fix)
+	let wrote346=gv_put(edit p:, edit t:, edit b:, n: remedy, key: b"applicability", a: gv_str(edit p:, edit b:, v: b"none"))
 	let action=gv_field(edit p:, edit t:, edit b:, n: remedy, key: b"action", kind: 4, val: 0)
-	let wrote349=gv_put(edit p:, edit t:, edit b:, n: action, key: b"kind", a: gv_str(edit p:, edit b:, v: b"command"))
+	let wrote348=gv_put(edit p:, edit t:, edit b:, n: action, key: b"kind", a: gv_str(edit p:, edit b:, v: b"command"))
 	let argv=gv_field(edit p:, edit t:, edit b:, n: action, key: b"argv", kind: 3, val: 0)
-	let wrote351=gv_node(edit p:, edit t:, parent: argv, kind: 1, val: gv_str(edit p:, edit b:, v: b"exact"))
-	let wrote352=gv_node(edit p:, edit t:, parent: argv, kind: 1, val: gv_str(edit p:, edit b:, v: b"explain"))
-	let wrote353=gv_node(edit p:, edit t:, parent: argv, kind: 1, val: id)
-	let wrote354=gv_put(edit p:, edit t:, edit b:, n: d, key: b"doc", a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"diag/REFERENCE.md#"), z: id))
-	let wrote355=gv_field(edit p:, edit t:, edit b:, n: d, key: b"consequences", kind: 3, val: 0)
+	let wrote350=gv_node(edit p:, edit t:, parent: argv, kind: 1, val: gv_str(edit p:, edit b:, v: b"exact"))
+	let wrote351=gv_node(edit p:, edit t:, parent: argv, kind: 1, val: gv_str(edit p:, edit b:, v: b"explain"))
+	let wrote352=gv_node(edit p:, edit t:, parent: argv, kind: 1, val: id)
+	let wrote353=gv_put(edit p:, edit t:, edit b:, n: d, key: b"doc", a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"diag/REFERENCE.md#"), z: id))
+	let wrote354=gv_field(edit p:, edit t:, edit b:, n: d, key: b"consequences", kind: 3, val: 0)
 	return related
 
 fn gv_findings(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], list: u32, a: u32, rec: u32) -> bool:
 	facets no_gc, fuel
 	var i=gv_first(t:, n: gv_get(t:, b:, n: rec, key: b"problems"))
 	while i!=0 and p.err==0:
-		let wrote361=gv_finding(edit p:, edit t:, edit b:, list:, id: gv_str(edit p:, edit b:, v: b"governs.malformed"), msg: gv_val(t:, b:, n: i, key: b"message"), site: gv_get(t:, b:, n: i, key: b"range"), lost: gv_str(edit p:, edit b:, v: b"What this header declares is not read."), expected: 0, actual: 0, fix: gv_str(edit p:, edit b:, v: b"Write the header in the form llp/AGENTS.md states"))
+		let wrote360=gv_finding(edit p:, edit t:, edit b:, list:, id: gv_str(edit p:, edit b:, v: b"governs.malformed"), msg: gv_val(t:, b:, n: i, key: b"message"), site: gv_get(t:, b:, n: i, key: b"range"), lost: gv_str(edit p:, edit b:, v: b"What this header declares is not read."), expected: 0, actual: 0, fix: gv_str(edit p:, edit b:, v: b"Write the header in the form llp/AGENTS.md states"))
 		i=gv_next(t:, n: i)
 	i=gv_first(t:, n: as_u32(t[a+8]))
 	while i!=0 and p.err==0:
 		let site=gv_range(edit p:, edit t:, edit b:, n: 0, key: b"", file: gv_val(t:, b:, n: i, key: b"file"), text: 0, lo: 0, hi: 0)
-		let wrote366=gv_finding(edit p:, edit t:, edit b:, list:, id: gv_str(edit p:, edit b:, v: b"governs.malformed"), msg: gv_val(t:, b:, n: i, key: b"message"), site:, lost: gv_str(edit p:, edit b:, v: b"What this file declares is not read."), expected: 0, actual: 0, fix: gv_str(edit p:, edit b:, v: b"Correct the file"))
+		let wrote365=gv_finding(edit p:, edit t:, edit b:, list:, id: gv_str(edit p:, edit b:, v: b"governs.malformed"), msg: gv_val(t:, b:, n: i, key: b"message"), site:, lost: gv_str(edit p:, edit b:, v: b"What this file declares is not read."), expected: 0, actual: 0, fix: gv_str(edit p:, edit b:, v: b"Correct the file"))
 		i=gv_next(t:, n: i)
 	i=gv_first(t:, n: as_u32(t[a+7]))
 	while i!=0 and p.err==0:
@@ -400,8 +399,8 @@ fn gv_findings(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], list: u32
 		var j=gv_next(t:, n: gv_first(t:, n: sites))
 		while j!=0:
 			let item=gv_node(edit p:, edit t:, parent: related, kind: 4, val: 0)
-			let wrote382=gv_copy_tree(edit p:, edit t:, src: j, parent: item, key: gv_str(edit p:, edit b:, v: b"range"))
-			let wrote383=gv_put(edit p:, edit t:, edit b:, n: item, key: b"note", a: gv_str(edit p:, edit b:, v: b"also cited here"))
+			let wrote381=gv_copy_tree(edit p:, edit t:, src: j, parent: item, key: gv_str(edit p:, edit b:, v: b"range"))
+			let wrote382=gv_put(edit p:, edit t:, edit b:, n: item, key: b"note", a: gv_str(edit p:, edit b:, v: b"also cited here"))
 			j=gv_next(t:, n: j)
 		i=gv_next(t:, n: i)
 	if gv_first(t:, n: gv_get(t:, b:, n: a, key: b"documents"))==0:
@@ -412,19 +411,19 @@ fn gv_findings(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], list: u32
 		let msg=gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"no LLP governs `"), z: shown), z: gv_str(edit p:, edit b:, v: b"`"))
 		let expected=gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"a document whose `**Governs:**` line covers `"), z: shown), z: gv_str(edit p:, edit b:, v: b"`"))
 		let fix=gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"Add `"), z: add), z: gv_str(edit p:, edit b:, v: b"` to the `**Governs:**` line of the LLP that decides it"))
-		let wrote394=gv_finding(edit p:, edit t:, edit b:, list:, id: gv_str(edit p:, edit b:, v: b"governs.ungoverned"), msg:, site: 0, lost: gv_str(edit p:, edit b:, v: b"A change here meets no stated property and no check."), expected:, actual: gv_str(edit p:, edit b:, v: b"no `**Governs:**` line covers it or anything in it"), fix:)
+		let wrote393=gv_finding(edit p:, edit t:, edit b:, list:, id: gv_str(edit p:, edit b:, v: b"governs.ungoverned"), msg:, site: 0, lost: gv_str(edit p:, edit b:, v: b"A change here meets no stated property and no check."), expected:, actual: gv_str(edit p:, edit b:, v: b"no `**Governs:**` line covers it or anything in it"), fix:)
 	return true
 
 fn gv_refused(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, msg: u64, actual: u64) -> u32:
 	facets no_gc, fuel
 	let outcome=gv_node(edit p:, edit t:, parent: 0, kind: 4, val: 0)
-	let wrote399=gv_field(edit p:, edit t:, edit b:, n: outcome, key: b"result", kind: 5, val: 0)
-	let wrote400=gv_put(edit p:, edit t:, edit b:, n: outcome, key: b"text", a: 0)
+	let wrote398=gv_field(edit p:, edit t:, edit b:, n: outcome, key: b"result", kind: 5, val: 0)
+	let wrote399=gv_put(edit p:, edit t:, edit b:, n: outcome, key: b"text", a: 0)
 	let list=gv_field(edit p:, edit t:, edit b:, n: outcome, key: b"findings", kind: 3, val: 0)
-	let wrote402=gv_finding(edit p:, edit t:, edit b:, list:, id: gv_str(edit p:, edit b:, v: b"governs.no-record"), msg:, site: 0, lost: gv_str(edit p:, edit b:, v: b"Nothing ran."), expected: gv_str(edit p:, edit b:, v: b"a directory at or above the current one whose `llp/` holds the design record"), actual:, fix: gv_str(edit p:, edit b:, v: b"Run it inside the repository, on a path in it"))
+	let wrote401=gv_finding(edit p:, edit t:, edit b:, list:, id: gv_str(edit p:, edit b:, v: b"governs.no-record"), msg:, site: 0, lost: gv_str(edit p:, edit b:, v: b"Nothing ran."), expected: gv_str(edit p:, edit b:, v: b"a directory at or above the current one whose `llp/` holds the design record"), actual:, fix: gv_str(edit p:, edit b:, v: b"Run it inside the repository, on a path in it"))
 	return gv_done(edit t:, f:, result: outcome)
 
-fn gv_run(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, stage: u32) -> u32:
+fn gv_run(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, stage: u32, edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	let cwd=gv_first(t:, n: gv_arg(t:, f:))
 	let target=gv_next(t:, n: cwd)
@@ -446,9 +445,9 @@ fn gv_run(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, stage:
 		t[14]=as_u64(z)
 		return gv_call(edit p:, edit t:, f:, stage: 4, op: 103, path: t[path+2], input: 0)
 	let outcome=gv_node(edit p:, edit t:, parent: 0, kind: 4, val: 0)
-	let wrote426=gv_copy_tree(edit p:, edit t:, src: z, parent: outcome, key: gv_str(edit p:, edit b:, v: b"result"))
-	let text=gv_render(edit p:, edit t:, edit b:, a: z, asked:)
-	let wrote428=gv_put(edit p:, edit t:, edit b:, n: outcome, key: b"text", a: text)
+	let wrote425=gv_copy_tree(edit p:, edit t:, src: z, parent: outcome, key: gv_str(edit p:, edit b:, v: b"result"))
+	let text=gv_render(edit p:, edit t:, edit b:, a: z, asked:, edit dst:)
+	let wrote427=gv_put(edit p:, edit t:, edit b:, n: outcome, key: b"text", a: text)
 	let list=gv_field(edit p:, edit t:, edit b:, n: outcome, key: b"findings", kind: 3, val: 0)
-	let wrote430=gv_findings(edit p:, edit t:, edit b:, list:, a: z, rec: as_u32(t[14]))
+	let wrote429=gv_findings(edit p:, edit t:, edit b:, list:, a: z, rec: as_u32(t[14]))
 	return gv_done(edit t:, f:, result: outcome)

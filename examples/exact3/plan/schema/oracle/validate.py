@@ -4,7 +4,7 @@ import json
 import os
 import subprocess
 
-ACCEPTED={'valid','prose','duplicate_header','empty_owned','null_extension'}
+ACCEPTED={'valid','max_tables','private_enum','prose','duplicate_header','empty_owned','null_extension'}
 
 def cases(source):
     yield 'valid',source
@@ -20,7 +20,13 @@ def cases(source):
     std=source['stdlib']
     enum=next(iter(source['enums']))
     indexes={t['name']:i for i,t in enumerate(tables)}
+    custom=edit(['enums','_my_enum'],['alpha','beta'])
+    custom['tables'][-1]['fields'].append(dict(name='extra',codec='enum:_my_enum'))
+    yield 'private_enum',custom
     for label,path,v in [
+        ('private_type',['enums','_bad'],123),
+        ('private_empty',['enums','_empty'],[]),
+        ('max_tables',['tables'],tables+[dict(tables[-1],name='e'+str(i)) for i in range(128-len(tables))]),
         ('prose',['_about'],'a'),
         ('duplicate_header',['header',1,'name'],source['header'][0]['name']),
         ('empty_owned',['tables',-1,'fields'],[]),
@@ -60,7 +66,7 @@ def cases(source):
         ('too_many_defaults',['stdlib',0,'optional'],['Number.MAX_VALUE']*32),
         ('default_value',['stdlib',0,'optional'],['abc']),
         ('empty_default',['stdlib',0,'optional'],['""']),
-        ('table_count',['tables'],tables+[dict(tables[-1],name='e'+str(i)) for i in range(69)]),
+        ('table_count',['tables'],tables+[dict(tables[-1],name='e'+str(i)) for i in range(129-len(tables))]),
         ('opcode_count',['opcodes'],[dict(ops[0],name='Op'+str(i)) for i in range(256)]),
         ('stdlib_count',['stdlib'],[dict(std[0],name='F'+str(i)) for i in range(256)]),
     ]:

@@ -2,13 +2,12 @@ use crate::{
     presentation_mode::{Untracked, Warmth},
     thread_join::ThreadJoin,
 };
+#[cfg(test)]
+use std::sync::atomic::Ordering;
 use std::{
     marker::PhantomData,
     panic::{AssertUnwindSafe, catch_unwind},
-    sync::{
-        Arc, Condvar, Mutex,
-        atomic::{AtomicUsize, Ordering},
-    },
+    sync::{Arc, Condvar, Mutex, atomic::AtomicUsize},
     time::Instant,
 };
 pub(crate) type Task = Box<dyn FnOnce() + Send>;

@@ -99,6 +99,7 @@ fn main() {
     wake::all();
     theme::all();
     theme::paints();
+    theme::scoped();
 }
 
 mod fonts;
@@ -516,6 +517,9 @@ fn scans() {
     let mut set = Uses::NONE;
     for c in Capability::ALL {
         let u = Uses::NONE.with(c);
+        assert!(Uses::NONE.is_empty() && !u.is_empty());
+        assert!(!Uses::NONE.has(c) && u.has(c));
+        assert_eq!(Capability::from_name(c.name()),Some(c));
         emit(
             "cap",
             c.name().as_bytes(),
@@ -626,7 +630,10 @@ fn decoration_cases() {
         r#"{"b":[],"a":[[0,2]]}"#,
     ] {
         let (status, names) = match StyleTable::decode(s) {
-            Ok(t) => (0, t.names().collect::<Vec<_>>().join(",")),
+            Ok(t) => {
+                assert!(t.get("missing").is_none());
+                (0, t.names().collect::<Vec<_>>().join(","))
+            },
             Err(e) => (
                 match e.as_str() {
                     "decoration styles: invalid row" => 3,

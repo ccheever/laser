@@ -1,0 +1,169 @@
+from "workspace_policy.lsrk" import cli_segment, cli_policy_path, cli_under, cli_policy_copy
+from "shared.lsrk" import CliRange
+from "text.lsrk" import base_validate, base_find
+
+// Workspace read modes: 0 new, 1 resolve, 2 read relative UTF-8,
+// 3 static data, 4 app manifest, 5 read under, 6 diagnostic, 7 captured,
+// 8 enter listing subdirectory. File and total limits are byte counts.
+const CLI_DEFAULT_MAX_FILE_BYTES: u64=16384
+const CLI_DEFAULT_MAX_TOTAL_READ_BYTES: u64=262144
+
+fn cli_min_bytes(a, b: u64) -> u64:
+	if a<b: return a
+	return b
+
+fn cli_allowance(limit, total, used: u64) -> u64:
+	if used>=total: return 0
+	return cli_min_bytes(a: limit, b: total-used)
+
+fn cli_read_action(action: u32, edit state: Slice[u64]) -> i32:
+	state[0]=as_u64(action)
+	return as_i32(action)
+
+fn cli_read_refuse(message: Slice[u8], edit state: Slice[u64], edit output: Slice[u8]) -> i32:
+	facets no_gc, fuel
+	if message.len>output.len: return -1
+	state[2]=as_u64(cli_policy_copy(s: message, pos: 0, edit dst: output))
+	return cli_read_action(action: 12, edit state:)
+
+fn cli_read_part(mode: u32, key: Slice[u8], edit state: Slice[u64], edit output: Slice[u8]) -> i32:
+	facets no_gc, fuel
+	if state[1]>as_u64(key.len): return -2
+	let part=cli_segment(path: key, start: as_u32(state[1]))
+	if part.end==part.start:
+		if mode==8:
+			if key.len==0:
+				state[2]=as_u64(cli_policy_copy(s: b".", pos: 0, edit dst: output))
+			else:
+				state[2]=as_u64(cli_policy_copy(s: key, pos: 0, edit dst: output))
+			return cli_read_action(action: 18, edit state:)
+		return cli_read_refuse(message: b"entry must name a regular file", edit state:, edit output:)
+	let leaf=key.tail(part.start).take(part.end-part.start)
+	if (leaf.len==2 and leaf.eq_at(0,b"..")) or (part.start==0 and key[0]==47):
+		return cli_read_refuse(message: b"source path must be relative to its root", edit state:, edit output:)
+	if base_validate(leaf)!=as_u64(leaf.len):
+		if mode==5 and state[6]==0:
+			return cli_read_refuse(message: b"entry path must be UTF-8", edit state:, edit output:)
+		return cli_read_refuse(message: b"source path must be UTF-8", edit state:, edit output:)
+	let next=cli_segment(path: key, start: part.end)
+	state[1]=as_u64(part.end)
+	state[2]=as_u64(cli_policy_copy(s: leaf, pos: 0, edit dst: output))
+	if next.end!=next.start or mode==8: return cli_read_action(action: 4, edit state:)
+	if mode==1: return cli_read_action(action: 5, edit state:)
+	if mode==5 and state[6]==0: return cli_read_action(action: 6, edit state:)
+	return cli_read_action(action: 7, edit state:)
+
+fn cli_read_open(mode: u32, root, key: Slice[u8], bounded: bool, edit state: Slice[u64], edit output: Slice[u8]) -> i32:
+	facets no_gc, fuel
+	let pos=cli_under(root:, path: key)
+	if bounded and pos<0:
+		if mode==3: return cli_read_action(action: 15, edit state:)
+		return cli_read_refuse(message: b"source read leaves active workspace policy root", edit state:, edit output:)
+	if base_validate(root)!=as_u64(root.len):
+		return cli_read_refuse(message: b"source path must be UTF-8", edit state:, edit output:)
+	if pos<0:
+		return cli_read_refuse(message: b"source leaves its authorized root", edit state:, edit output:)
+	state[1]=as_u64(pos)
+	state[2]=as_u64(cli_policy_copy(s: root, pos: 0, edit dst: output))
+	return cli_read_action(action: 3, edit state:)
+
+// state[0] pending request, [1] next component, [2] output length,
+// [3] cap, [4] committed bytes, [5] relative length, [6] active policy.
+// Status is 0 for success, 1 for NotFound, 2 for ErrorKind::Other,
+// 3 for other errors and 4 for a successful nonregular metadata probe.
+// The input loans and the retained directory belong to this operation.
+@export_abi
+pub fn cli_workspace_read(mode, status: u32, active, pinned: bool, root, supplied, raw, canon, reply: Slice[u8], file_limit, total_limit, used, requested: u64, edit state: Slice[u64], edit relative: Slice[u8], edit output: Slice[u8]) -> i32:
+	facets no_gc, fuel
+	if state.len<7 or mode>8 or status>4: return -2
+	let phase=state[0]
+	if phase>=10: return -2
+	if relative.len<raw.len or relative.len<80: return -1
+	if as_u64(output.len)<as_u64(root.len)+as_u64(raw.len)+1 or output.len<supplied.len or output.len<canon.len or output.len<80: return -1
+	if phase==0:
+		state[1]=0
+		state[4]=used
+		state[5]=0
+		state[6]=0
+		if active: state[6]=1
+		state[3]=requested
+		if mode==0: return cli_read_action(action: 1, edit state:)
+		if mode==1 or mode==2 or mode==8:
+			if mode!=8:
+				let n=cli_policy_path(mode: 0, root:, raw:, edit dst: relative)
+				if n<=-10:
+					return cli_read_refuse(message: relative.take(as_u32(-10-n)), edit state:, edit output:)
+				if n<0: return -2
+				state[5]=as_u64(n)
+			state[3]=cli_min_bytes(a: file_limit, b: requested)
+			state[2]=as_u64(cli_policy_copy(s: root, pos: 0, edit dst: output))
+			return cli_read_action(action: 3, edit state:)
+		if active:
+			let cap=cli_allowance(limit: file_limit, total: total_limit, used:)
+			state[3]=cap
+			if mode==3: state[3]=cli_min_bytes(a: requested, b: cap)
+		if mode==7:
+			if active:
+				if cli_under(root:, path: raw)<0 or as_u64(reply.len)>state[3]:
+					return cli_read_action(action: 13, edit state:)
+				state[4]=used+as_u64(reply.len)
+			return cli_read_action(action: 17, edit state:)
+		if not active and (mode==4 or mode==6): return cli_read_action(action: 8, edit state:)
+		if mode==6: return cli_read_action(action: 1, edit state:)
+		if active and (mode!=5 or not pinned):
+			return cli_read_open(mode:, root:, key: raw, bounded: true, edit state:, edit output:)
+		return cli_read_open(mode:, root: supplied, key: raw, bounded: false, edit state:, edit output:)
+	if phase==2 and status!=0:
+		return cli_read_refuse(message: b"workspace root must be an existing directory", edit state:, edit output:)
+	if phase==5 and status==4:
+		return cli_read_refuse(message: b"target path must name a regular file inside workspace root", edit state:, edit output:)
+	let missing=mode==1 and (phase==4 or phase==5) and status==1
+	if status!=0 and not missing:
+		if mode==3 and status==2 and (phase==4 or phase==7):
+			if base_find(s: reply, needle: b"-byte read limit", start: 0)>=0:
+				return cli_read_action(action: 14, edit state:)
+		return cli_read_action(action: 11, edit state:)
+	if phase==1:
+		if mode==0: return cli_read_action(action: 2, edit state:)
+		if cli_under(root:, path: canon)<0: return cli_read_action(action: 13, edit state:)
+		return cli_read_open(mode:, root:, key: canon, bounded: true, edit state:, edit output:)
+	if phase==2:
+		if base_validate(canon)!=as_u64(canon.len):
+			return cli_read_refuse(message: b"source path must be UTF-8", edit state:, edit output:)
+		state[2]=as_u64(cli_policy_copy(s: canon, pos: 0, edit dst: output))
+		return cli_read_action(action: 3, edit state:)
+	if phase==3 and mode==0: return cli_read_action(action: 10, edit state:)
+	if phase==3 and mode==8 and raw.len>0 and (raw.len!=1 or raw[0]!=46):
+		let n=cli_policy_path(mode: 0, root:, raw:, edit dst: relative)
+		if n<=-10: return cli_read_refuse(message: relative.take(as_u32(-10-n)), edit state:, edit output:)
+		if n<0: return -2
+		state[5]=as_u64(n)
+	if state[5]>as_u64(raw.len): return -2
+	let rel=relative.take(as_u32(state[5]))
+	if not missing and (phase==3 or phase==4):
+		if mode==1 or mode==2 or mode==8:
+			return cli_read_part(mode:, key: rel, edit state:, edit output:)
+		if mode==6: return cli_read_part(mode:, key: canon, edit state:, edit output:)
+		return cli_read_part(mode:, key: raw, edit state:, edit output:)
+	if phase==6 or phase==7 or phase==8:
+		if active and mode>=3:
+			state[4]=used+as_u64(reply.len)
+		if mode!=3 and (mode!=4 or active) and base_validate(reply)!=as_u64(reply.len):
+			return cli_read_action(action: 16, edit state:)
+	if mode==1 or mode==2:
+		var pos=cli_policy_copy(s: root, pos: 0, edit dst: output)
+		if pos!=0 and output[pos-1]!=47:
+			output[pos]=47
+			pos+=1
+		state[2]=as_u64(cli_policy_copy(s: rel, pos:, edit dst: output))
+	return cli_read_action(action: 10, edit state:)
+
+// Host storage holds the root loan at index zero and the three u64
+// counters. Activation copies the limits and starts a fresh charge.
+@export_abi
+pub fn cli_policy_limits(field: u32, file, total: u64) -> u64:
+	if field==1: return file
+	if field==2: return total
+	if field==4: return CLI_DEFAULT_MAX_FILE_BYTES
+	if field==5: return CLI_DEFAULT_MAX_TOTAL_READ_BYTES
+	return 0

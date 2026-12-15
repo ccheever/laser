@@ -5,7 +5,7 @@ def literal(data):
 v=list(vectors())
 
 assert set(x[0] for x in v)==set(range(34))
-test=(S/'gm.lsrk').read_text()+'\n'+Path('tests.lsrk').read_text()
+test=(S/'gm.lsrk').read_text()+'\n'+Path('tests.lsrk').read_text()+"\n"+Path("boundaries.lsrk").read_text()
 buf=bytearray()
 start=0
 def flush():

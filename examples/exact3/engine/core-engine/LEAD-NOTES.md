@@ -227,3 +227,76 @@ was `mailbox read waits for a queued destructor: Timeout`.
 Repeating the unmodified command against the same adapter passed 41/41.
 Please retain the original timeout and report any recurrence. No
 timeout increase or declaration change is requested.
+
+## All groups at aa1a78cb3
+
+The only group change was to fields reporting and mutation results.
+The five requests still apply with the existing decisions. Each group
+retains its own ledger. The lead supplies base 004 and the windows text
+snapshot as described above. The new core-route declaration provider
+checks for identical location helpers before reusing them. Both the
+native and fields assemblers produced identical sources in all three
+configurations (native subset, fields subset and full graph).
+
+## windows at aa1a78cb3
+
+The combined runner reproduced E0063 at
+engine/core-link/tests/fixtures/body.expr:1:1, missing Links.clipboard.
+The stock contract target gives the same error. Keep this failure
+visible until the source pin changes. No change to your adapter or
+tests is requested. Your other targets passed, including 41 worker
+tests, 248 engine tests and the replay of 372 adapter records.
+
+## fields at aa1a78cb3
+
+The combined runner repeated 217 tests per arm including Wasm across
+nine suites and rejected 32 targeted changes. The worker passed 41
+tests. The engine library passed 89 with four ignored. The separate
+integration targets passed 159 with two ignored. The stock contract
+build and adapted engine build returned 101 with E0063 at the external
+body.expr fixture. No change requested in fields.
+
+## Base 006 refresh at aa1a78cb3
+
+WORKAROUNDS.md R13 now requires the newest base snapshot. The root
+compares every vendored base source against the published versions.
+The following older files are still exact copies of earlier snapshots.
+Please refresh these in your group, fix joins to match and rerun your
+checks. See base/ADOPT.md for changes to strict hex and text. The lead
+will supply one 006 provider for each base operation in the root build.
+
+### state
+
+Update vendor/base/004/text.lsrk and the paths in combined_check.py.
+The windows compatibility entry should resolve to base 006.
+
+### windows
+
+Update vendor/base/text.lsrk. Replace the missing ../vendor/base/002/text.lsrk
+entry in join.list with your local vendor/base/text.lsrk.
+
+### native
+
+Update vendor/base/{text,number,radix}.lsrk. Check that callers of
+base_hex4 and base_unhex need no leading plus, or use strict decoding.
+
+### fields
+
+Refresh vendor/base/004/{codec,digest,number,text}.lsrk. The active 005
+text already matches 006. The lead supplies 006 digest in the joined graph.
+
+### snapshot
+
+Refresh vendor/base/005/json.lsrk along with the strict radix dependency
+if used. The existing text file already matches 006.
+
+## native oracle at aa1a78cb3
+
+The combined run confirmed the stock reference failure in your report.
+With exact_native and exact_typography the oracle target passed 12
+tests and failed three. semantics/difftest/src/mirror.rs:176:35
+tried to insert at 278848, 3670016 and 1094713344 in an empty vector.
+The tests were a_direct_action_matches_lean_after_commit_and_after_refusal,
+programs_match_ledger and seeded_observation. Lake was available here.
+Keep the stock comparison and report the mirror error separately from
+the missing clipboard field. No changes to the pinned Rust tree.

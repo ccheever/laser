@@ -58,7 +58,7 @@ impl SessionGrants {
         }
         let items = k
             .rows(128)
-            .map(|p| loans[k.get(p, 2) as usize].take().unwrap())
+            .map(|p| loans[usize::try_from(k.get(p, 2)).unwrap()].take().unwrap())
             .collect();
         map.insert(k.text(symbol), items);
     }
@@ -151,10 +151,10 @@ fn permission(v: u64) -> PermissionState {
         PermissionState::Granted,
         PermissionState::Denied,
         PermissionState::Restricted,
-    ][v as usize]
+    ][usize::try_from(v).unwrap()]
 }
 fn binding(v: u64) -> Binding {
-    [Binding::Double, Binding::Fixture, Binding::Real][v as usize]
+    [Binding::Double, Binding::Fixture, Binding::Real][usize::try_from(v).unwrap()]
 }
 pub struct ModuleDoor {
     pub session_id: u64,
@@ -424,7 +424,7 @@ impl ModuleDoor {
         let package_id = pkg.to_string();
         let operation = name.to_string();
         let result = match code {
-            1..=8 => k.admission(code, req, name, parent),
+            1..=9 => k.admission(code, req, name, parent),
             10 => Err(DoorError::SessionDestroyed {
                 session_id: self.session_id,
             }),
@@ -578,7 +578,7 @@ impl ModuleDoor {
                 DurableFailureKind::Refused,
                 DurableFailureKind::Aborted,
                 DurableFailureKind::RecoveryRequired,
-            ][k.get(p, 7) as usize];
+            ][usize::try_from(k.get(p, 7)).unwrap()];
             Err(DurableFailure {
                 kind,
                 message: String::from_utf8(data).unwrap(),
@@ -589,7 +589,8 @@ impl ModuleDoor {
             DurableCompletion {
                 operation: k.get(p, 4),
                 attempt: k.get(p, 5),
-                recovery: [Recovery::Idempotent, Recovery::Unknown][k.get(p, 6) as usize],
+                recovery: [Recovery::Idempotent, Recovery::Unknown]
+                    [usize::try_from(k.get(p, 6)).unwrap()],
                 outcome,
             },
         );
@@ -686,7 +687,13 @@ impl ModuleDoor {
     }
     pub fn advance_generation(&mut self) {
         self.import_fields();
-        self.generation = self.session.call(107, &[]);
+        let next = self
+            .session
+            .call(107, &[u64::from(!cfg!(debug_assertions))]);
+        if cfg!(debug_assertions) && next == 0 {
+            panic!("attempt to add with overflow");
+        }
+        self.generation = next;
     }
     pub fn destroy(&mut self, reg: &mut HostCoordinatorRegistry) -> Vec<HandleId> {
         self.import_fields();
@@ -709,7 +716,7 @@ impl ModuleDoor {
         self.session.call(111, &[req, lease.0]) != 0
     }
     pub fn trace(&self) -> &[DoorTraceEvent] {
-        &self.events
+        &self.events[..self.session.count(96)]
     }
     fn sync_events(&mut self, error: Option<String>, auth: Option<CallbackAuthority>) {
         use DoorTraceEvent::*;

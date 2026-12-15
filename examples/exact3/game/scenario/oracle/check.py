@@ -66,6 +66,8 @@ def rust():
         print(result)
         return
     run('rustc',*flags,Path('oracle/cli.rs').resolve(),'-o',s/'stock-cli',cwd=r)
+    from generate import compare
+    compare(s,r,run,flags,ev)
     stock=run('cargo','test','--offline','--locked','-p','exact-game-scenario',cwd=r)
     (s/'stock-tests.log').write_text(stock)
     ev['stock_tests']=sum(map(int,re.findall(r'test result: ok. (\d+) passed',stock)))
@@ -98,6 +100,12 @@ def main():
         stats=json.loads(run(laser,'verify',src,'--lean','--target='+arch,'--json'))
         n=stats['lean_approved_sites']
         verified[arch]=dict(approved=n,residual=stats['lean_total_sites']-n)
+    # Compare only like compiler versions. An update must first establish
+    # its own measured baseline. A new residual check needs explicit review.
+    baseline=json.loads(Path('evidence.json').read_text())
+    if baseline['laser']==os.environ.get('K_PIN',os.environ.get('LASER_PIN')):
+        for arch,counts in verified.items():
+            assert counts['residual']<=baseline['rungs']['1'][arch]['residual'],(arch,counts)
     ev['rungs'][1]=verified
     print(verified,flush=True)
     run(laser,'build',src,'--lean','--release','--emit-abi',s/'abi' )
@@ -114,6 +122,8 @@ def main():
     tests['payload']=''
     tests['session']=''
     tests['bounds']=''
+    tests['audit']=''
+    tests['limits']=''
     suite=s/'suite.lsrk'
     suite.write_text(body+replay+''.join(tests.values()))
     ev['suite_audit']=audit(suite.read_text())

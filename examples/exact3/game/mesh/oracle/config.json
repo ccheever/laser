@@ -6,5 +6,24 @@
     "exact-game-render-core",
     "exact-gpu-device"
   ],
-  "dependent": "exact-game-easel"
+  "dependent": "exact-game-easel",
+  "dependent_dir": "fixtures/easel",
+  "entries": [
+    "gmsh_append",
+    "gmsh_bound",
+    "gmsh_change",
+    "gmsh_collect",
+    "gmsh_draw",
+    "gmsh_init",
+    "gmsh_inject",
+    "gmsh_linear",
+    "gmsh_material",
+    "gmsh_record",
+    "gmsh_register",
+    "gmsh_report",
+    "gmsh_reserve",
+    "gmsh_shader",
+    "gmsh_sync",
+    "gmsh_tokens"
+  ]
 }
