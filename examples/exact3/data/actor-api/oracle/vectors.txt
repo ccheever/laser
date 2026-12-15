@@ -97,6 +97,13 @@ pub fn test_actor_predicate_guards() -> bool:
 	if actor_reason(edit dst: dst.as_mut_slice(), name: b"", request: b"", lhs: b"", reply: b"\xff", rhs: b"")!=4294967295: return false
 	return actor_reason(edit dst: dst.as_mut_slice(), name: b"", request: b"", lhs: b"", reply: b"", rhs: b"\xff")==4294967295
 
+pub fn test_actor_short_errors() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u64, 2]=fixed_new()
+	if actor_budget_error(edit dst: dst.as_mut_slice(), field: b"x", value: 2, limit: 1)!=99: return false
+	var s: FixedArray[u64, 3]=fixed_new()
+	return actor_strict(edit s: s.as_mut_slice(), event: 0, arg: 42)==99 and s[1]==0
+
 pub fn test_actor_trace_0() -> bool:
 	facets no_gc, fuel
 	var m: FixedArray[u64, 1024]=fixed_new()
