@@ -76,7 +76,7 @@ const GM_PICTURE_F: u32=72
 const GM_RATE_F: u32=73
 const GM_RETIRED_F: u32=74
 const GM_POS_F: u32=75
-const GM_SCAN_F: u32=76
+const GM_TOTAL_F: u32=76
 const GM_LOSS_F: u32=77
 const GM_ROW_F: u32=78
 const GM_SETTLING_F: u32=79
@@ -96,6 +96,11 @@ const GM_DISCARD_F: u32=92
 const GM_STAGE_F: u32=93
 const GM_SCRATCH_F: u32=94
 
+const GM_BASE_F: u32=95
+const GM_PAGE_LEN_F: u32=112
+const GM_LAST_SURFACE_F: u32=113
+
+const GM_PAGE_OP: u32=76
 const GM_WALL_EVENT_OP: u32=1
 const GM_FRAME_OP: u32=2
 const GM_WAIT_OP: u32=3
@@ -203,20 +208,6 @@ fn gm_updates(edit s: Slice[u64], enabled: u64, resume: u64) -> u32:
 	s[GM_ENABLE_F]=enabled
 	return gm_call(edit s:, entry: 87, resume:)
 
-
-// The ABI lengths count words. Reject a count before computing a product
-// or narrowing a slot. An oversized batch must never reach its allocator.
-@export_abi
-pub fn gm_batch_fits(replies: u64) -> bool:
-	facets no_gc
-	return replies<=858993459
-
-// Surface run pairs have two words. The last legal pair ends one word
-// below the u32 length limit. A repeat consumes no additional pair.
-fn gm_runs_fit(pairs: u64, extend: bool) -> bool:
-	facets no_gc
-	if pairs>2147483647: return false
-	return not extend or pairs<2147483647
 
 // The public observations read settled state even after retirement.
 // The ten slots are in submission order, but scan by id as in earliest().

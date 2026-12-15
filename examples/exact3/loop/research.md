@@ -468,3 +468,54 @@ Lean certify gate failed on `number` (237 residual site(s)): base_scale10 (funct
 On the new compiler and checker a clean cache built the extended unit
 graph unchanged in both native and Wasm form. The new whole check uses
 the updated pin. No vendored code has changed for this issue.
+
+## Full Linux run with compiler 91ed8193
+
+The combined check at 0b75b3ad1 passed. All 322 inputs matched the
+staged revision. Scheduling passed 78 batches per mode with 775
+distinct observations and 1,954 Wasm calls. Units passed 1,391 batches
+per mode and a million native comparisons per operation. Process passed
+49 batches per mode, 17 targeted mutations, 22 bypasses and the 13
+stock and adapter cases on Linux. The recorded Darwin failure stands.
+
+The joint archive passed 17 originals and two contracts. It recorded
+506 scheduler selections and 45 dependency lookups. Each of the two
+bypasses failed its selected case. All 89 shared records and 503 fields
+still worked across modules. The service link passed the five include
+traversals and four channel fixtures.
+
+On this graph the compiler moved seven sites from residual to approved
+on each target compared with the earlier build probe. Both now show
+1,834 approved and 1,625 residual. The unit library alone reports 773
+and 750. The scheduler alone reports 77 and 40. These figures overlap.
+The numeric checks left at run time are still enabled.
+
+## Repeat on 0a045889d
+
+The next Linux run passed on 91ed8193. The 322 inputs matched the
+revision before the path index landed. The scheduler captured 773
+distinct observations and matched 1,955 Wasm calls. The number of
+live calls can vary with worker scheduling. The 78 scheduler, 49
+process and 1,391 unit replay batches passed in each mode. The joined
+adapter passed the same 17 originals and two contracts, with 506
+selection and 45 dependency calls. Both bypasses failed as expected.
+The build totals were unchanged. The five includes and four channel
+probes passed again. The 17:57 UTC merge of 513a16a27 now includes
+the compiler pin and brought no additional Loop or vendor changes.
+
+## Joining catalog workspace discovery to process
+
+The workspace fragment now imports lo_process_reason from the
+production process module. No shared layout changed. With the new
+copy pricing, diagnostic ordering and timing file scanner, the
+combined library built on 91ed8193 for both targets. Each reported
+2,094 approved and 1,998 residual sites. All 89 records and 503
+fields passed. The nested service link passed five include traversals
+and four channel cases. The new Wasm entries agreed on 574 timing
+checks, 324 workspace transcripts, 132 sorts and 216 copy walks.
+
+That probe skipped the separate group checks and the combined Rust
+adapter. The larger unit run is in progress. Both evidence files
+retain the previous run's input digests. Reader and census coverage
+await the live replay. See units/research.md for the standalone
+comparisons, the missed cases and the four separate timeout retries.

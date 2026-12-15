@@ -1,0 +1,4 @@
+// A public Serialize implementation must accept the caller's serializer
+// and return that serializer's success or error type.
+pub fn encode[S](serializer: S, tag: u32) -> S:
+	return serializer

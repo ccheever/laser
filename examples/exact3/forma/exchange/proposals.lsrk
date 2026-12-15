@@ -1,0 +1,167 @@
+// Validation is the same edit that reconciliation issues on an empty
+// design. Prefix each request with the proposed token's index.
+@export_abi
+pub fn forma_import_validate(s: Slice[u8],typed: bool,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 48)
+	var p: u32=0
+	var c: FixedArray[u32,8]=fixed_new()
+	for i in 0..<n:
+		let row=forma_entry(s:,field: 48,i:)
+		if typed and s.read_u32_le(row+24)==0: continue
+		c[1]=row
+		c[7]=4+forma_count(s:,field: row+12)
+		p=forma_write(edit dst:,pos: p,v: i)
+		p=forma_hadd_token(s:,text: s.tail(s.read_u32_le(row+12)),c: c.as_slice(),edit dst:,pos: p)
+		if p==FORMA_SHORT: return p
+	return p
+
+// tab[0] is the published message pool length. Eight words per token
+// hold inclusion, kind inference, line range, reason offset plus one,
+// pending reason and source field, and inclusion in the current round.
+fn forma_xwhy(s,q: Slice[u8],row,tag,field: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	if tag==1: return forma_string(edit dst:,pos:,s: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)))
+	if tag==2:
+		let text=q.tail(q.read_u32_le(field)+4).take(forma_count(s: q,field:))
+		return forma_string(edit dst:,pos:,s: text.take(forma_xlimit(s: text,start: 0,end: text.len,n: 300)))
+	if tag==3: return forma_write(edit dst:,pos:,v: 0)
+	let other=q.tail(q.read_u32_le(field)+4).take(forma_count(s: q,field:))
+	var p=forma_write(edit dst:,pos:,v: 0)
+	p=forma_add(edit dst:,pos: p,s: b"the design's `")
+	p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)))
+	p=forma_add(edit dst:,pos: p,s: b"` takes its kind from its value, and `")
+	p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(row+12)+4).take(forma_count(s:,field: row+12)))
+	p=forma_add(edit dst:,pos: p,s: b"` would make it a ")
+	p=forma_add(edit dst:,pos: p,s: other)
+	p=forma_add(edit dst:,pos: p,s: b", not a ")
+	p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(row+24)+4).take(forma_count(s:,field: row+24)))
+	return forma_diag_close(edit dst:,size: pos,pos: p)
+
+@export_abi
+pub fn forma_import_reasons(s,q: Slice[u8],edit tab: Slice[u32],edit pool: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 48)
+	var p=tab[0]
+	for i in 0..<n:
+		let k=8+8*i
+		if tab[k+5]==0: continue
+		let row=forma_entry(s:,field: 48,i:)
+		let end=forma_xwhy(s:,q:,row:,tag: tab[k+5],field: tab[k+6],edit dst: pool,pos: p)
+		if end==FORMA_SHORT: return end
+		tab[k+4]=p+1
+		p=end
+	tab[0]=p
+	return p
+
+@export_abi
+pub fn forma_import_result(s,pool: Slice[u8],tab: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 48)
+	var p: u32=0
+	for i in 0..<n:
+		let id=tab[8+8*i+4]
+		if id==0: p=forma_write(edit dst:,pos: p,v: FORMA_SHORT)
+		else: p=forma_add(edit dst:,pos: p,s: pool.tail(id-1).take(4+pool.read_u32_le(id-1)))
+	return p
+
+// Existing untyped declarations are chained under the first name.
+fn forma_xuntyped(s: Slice[u8],edit tab: Slice[u32],edit tmp: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 48)
+	let d=forma_count(s:,field: 12)
+	let start=tab[1]
+	let count=2*d+1
+	let base=start+3*count
+	for i in 0..<d:
+		let row=forma_entry(s:,field: 12,i:)
+		if s.read_u32_le(row+24)!=0: continue
+		let slot=forma_bucket(data: s,key: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),table: tab,start:,count:)
+		tab[base+i]=tab[slot+2]
+		let set=forma_bucket_set(edit table: tab,p: slot,off: s.read_u32_le(row)+4,size: forma_count(s:,field: row),value: i+1)
+	for i in 0..<n:
+		let row=forma_entry(s:,field: 48,i:)
+		if s.read_u32_le(row+24)==0: continue
+		var id=forma_xlookup(s:,key: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),tab:,start:,count:)
+		while id!=0:
+			let old=forma_entry(s:,field: 12,i: id-1)
+			let changed=forma_xdiff(s:,a: old+12,b: row+12,edit tmp:)
+			if changed==FORMA_SHORT: return false
+			if changed!=0:
+				tab[8+8*i+1]=1
+				break
+			id=tab[base+id-1]
+	return true
+
+fn forma_xcolours(s: Slice[u8],edit tab: Slice[u32],start,count,queue: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<count: tab[start+3*i+2]=0
+	var size: u32=0
+	let n=forma_count(s:,field: 48)
+	for i in 0..<n:
+		let row=forma_entry(s:,field: 48,i:)
+		if s.read_u32_le(row+24)==0:
+			let slot=forma_bucket(data: s,key: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),table: tab,start:,count:)
+			if tab[slot+2]==0:
+				let added=forma_bucket_set(edit table: tab,p: slot,off: s.read_u32_le(row)+4,size: forma_count(s:,field: row),value: i+1)
+			continue
+		tab[queue+size]=i
+		size+=1
+		let k=8+8*i
+		tab[k]=1
+		let v=forma_xfield(s:,field: 68,i:)
+		if s.read_u32_le(v)!=0:
+			tab[k]=2
+			tab[k+5]=1
+			tab[k+6]=v
+	return size
+
+fn forma_xuses(s: Slice[u8],field,start,count,queue,size: u32,edit tab: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var next=size
+	let text=s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field))
+	var at: u32=0
+	while at<text.len:
+		let span=forma_xnext(s: text,at:)
+		if span==0: break
+		let a=as_u32(span)
+		at=as_u32(span>>32)
+		let id=forma_xlookup(s:,key: text.tail(a).take(at-a),tab:,start:,count:)
+		if id==0 or tab[8*id]!=0: continue
+		tab[8*id]=1
+		tab[queue+next]=id-1
+		next+=1
+	return next
+
+@export_abi
+pub fn forma_import_kinds(s: Slice[u8],edit tab: Slice[u32],edit tmp: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 48)
+	let queue=8+8*n
+	let start=queue+n
+	let count=2*n+1
+	let d=forma_count(s:,field: 12)
+	if tab.len<start+3*count or tab.len<start+7*d+3: return FORMA_SHORT
+	for i in 0..<tab.len: tab[i]=0
+	tab[1]=start
+	if not forma_xuntyped(s:,edit tab:,edit tmp:): return FORMA_SHORT
+	var size=forma_xcolours(s:,edit tab:,start:,count:,queue:)
+	var at: u32=0
+	while at<size:
+		let row=forma_entry(s:,field: 48,i: tab[queue+at])
+		at+=1
+		let m=forma_count(s:,field: row+28)
+		for j in 0..<m+1:
+			let field=forma_xvalue(s:,row:,i: j)
+			size=forma_xuses(s:,field:,start:,count:,queue:,size:,edit tab:)
+	return n
+
+@export_abi
+pub fn forma_import_kept(refused: Slice[u8],edit order: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	var n: u32=0
+	for i in 0..<refused.len:
+		if refused[i]!=0: continue
+		if n==order.len: return as_u64(FORMA_SHORT)
+		order[n]=i
+		n+=1
+	return (as_u64(1)<<32)+as_u64(n)

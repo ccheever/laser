@@ -198,6 +198,10 @@ pub fn gd_convert(old, now, retired: Slice[u64], src, defaults: Slice[u8], holes
 				frames[f+4]=as_u32(old[a+4])
 				frames[f+11]=b+8
 			if r.code!=0: return r
+			// A synthetic variant descriptor is not a standalone value.
+			if frames.at(f+2)==0:
+				let bad=gd_error(edit r:, code: 2, at: start, why: 6)
+				return r
 			if mode==0:
 				if not gd_append_span(edit r:, src:, edit dst:, start:): return r
 			frames[f+9]=r.written

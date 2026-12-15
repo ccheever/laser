@@ -1,0 +1,86 @@
+from "types.lsrk" import WebMotion
+from "digest.lsrk" import base_sha256
+from "text.lsrk" import base_validate
+
+// EventKind declaration order from the plan schema.
+@export_abi
+pub fn web_css_motion_event(kind: u32) -> bool:
+	return kind==10 or kind==11 or kind==15 or kind==16 or kind==17 or kind==82 or kind==85 or kind==86
+
+fn web_css_motion_flags(flags: u32) -> WebMotion:
+	return WebMotion(enabled: as_u8(flags&1), wasm: (flags>>1)&1, photo_geometry: (flags>>2)&1)
+
+@export_abi
+pub fn web_css_motion_enabled(flags: u32) -> bool:
+	let m=web_css_motion_flags(flags)
+	return m.enabled!=0
+
+// Binding words carry the property ID and two facts, Prop at bit 16
+// and an exact-gesture string instruction at bit 17.
+@export_abi
+pub fn web_css_motion_detect(events, bindings: Slice[u32]) -> u32:
+	facets fuel
+	var flags: u32=0
+	for i in 0..<events.len:
+		let k=events[i]
+		if k==34 or k==39: flags=flags|1
+		if web_css_motion_event(k): flags=flags|3
+		if k==15: flags=flags|4
+	for i in 0..<bindings.len:
+		let b=bindings[i]
+		if (b&65536)==0: continue
+		let prop=b&65535
+		if prop==77 or prop==241 or (prop==219 and (b&131072)!=0): flags=flags|3
+	return flags
+
+// Called on validated module bytes. The parent publishes the digest,
+// module and original Wasm together after all three have succeeded.
+@export_abi
+pub fn web_css_motion_init(flags: u32, wasm: Slice[u8], edit digest: Slice[u8]) -> i64:
+	facets fuel
+	if flags==0 or flags==1: return 0
+	if flags!=3 and flags!=7: return -3
+	if digest.len<32: return -1
+	let _=base_sha256(s: wasm, edit dst: digest)
+	return 32
+
+@export_abi
+pub fn web_motion_emit(flags, part: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if flags!=0 and flags!=1 and flags!=3 and flags!=7: return -3
+	if part==2: return web_css_put(edit dst:, pos: 0, s: WEB_CSS_HELPER)
+	if part==3: return web_css_put(edit dst:, pos: 0, s: WEB_CSS_FIX)
+	if part>4: return -3
+	let m=web_css_motion_flags(flags)
+	if m.wasm==0: return 0
+	if part==0: return web_css_put(edit dst:, pos: 0, s: WEB_CSS_RUNTIME)
+	if part==4: return web_css_module(photo: m.photo_geometry!=0, edit dst:)
+	if m.photo_geometry==0: return 0
+	return web_css_put(edit dst:, pos: 0, s: b":where([data-transformdragfor]){touch-action:none}")
+
+// 0 delegates to the ordinary style printer, 1 suppresses the binding,
+// 2 requests an expression from the census.
+@export_abi
+pub fn web_css_motion_kind(id: u32) -> u32:
+	if id==158 or id==179: return 1
+	if id==60 or id==62 or id==61 or id==48 or id==1: return 2
+	return 0
+
+@export_abi
+pub fn web_css_motion_style(id: u32, value: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(value)!=as_u64(value.len): return -2
+	let kind=web_css_motion_kind(id)
+	if kind==0: return 0
+	if kind==1: return web_css_put(edit dst:, pos: 0, s: b"''")
+	var n=web_css_put(edit dst:, pos: 0, s: b"$mcss('")
+	if id==60: n=web_css_put(edit dst:, pos: n, s: b"translate")
+	if id==62: n=web_css_put(edit dst:, pos: n, s: b"rotate")
+	if id==61: n=web_css_put(edit dst:, pos: n, s: b"scale")
+	if id==48: n=web_css_put(edit dst:, pos: n, s: b"opacity")
+	if id==1: n=web_css_put(edit dst:, pos: n, s: b"height")
+	n=web_css_put(edit dst:, pos: n, s: b"',")
+	n=web_css_put(edit dst:, pos: n, s: value)
+	if id==62: n=web_css_put(edit dst:, pos: n, s: b",'deg'")
+	if id==1: n=web_css_put(edit dst:, pos: n, s: b",'px'")
+	return web_css_put(edit dst:, pos: n, s: b")")

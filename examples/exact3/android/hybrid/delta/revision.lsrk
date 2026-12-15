@@ -1,0 +1,31 @@
+// The caller supplies scene table numbers. Mappings to the eight
+// node sections are part of the Android wire contract.
+@export_abi
+pub fn ah_delta_removed_mask(t: Slice[u32],table: u32) -> u8:
+	if table==t[0]: return 1
+	if table==t[1] or table==t[2]: return 2
+	for i in 3..<9:
+		if table==t[i]: return 4
+	if table==t[9]: return 6
+	if table==t[10]: return 8
+	if table==t[11]: return 64
+	if table==t[12] or table==t[13]: return 128
+	if table==t[14]: return 132
+	return 0
+
+@export_abi
+pub fn ah_delta_revision(x: Slice[u32],edit dst: Slice[u32]) -> u32:
+	if x.len<5 or dst.len<2: return AH_DL_SHORT
+	dst[0]=0
+	if x[0]!=0 or x[1]!=0: dst[0]=1
+	dst[1]=0
+	if x[2]!=0: dst[1]=1
+	var n: u32=2
+	for i in 0..<(x.len-5)/2:
+		let t=x[5+2*i]
+		if t==x[3]: dst[1]=1
+		if t!=x[4]: continue
+		if n==dst.len: return AH_DL_SHORT
+		dst[n]=x[6+2*i]
+		n+=1
+	return n
