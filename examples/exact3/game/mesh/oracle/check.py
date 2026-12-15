@@ -133,6 +133,7 @@ def cargo_tests(root,pkg):
 
 def integrated():
     info["stock"]=cargo_tests(game,package)
+    info["stock_dependent"]=cargo_tests(game,cfg["dependent"])
     if not Path("oracle/adapter/lib.rs").exists(): return
     root=work/"copy"
     shutil.copytree(tree,root,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
