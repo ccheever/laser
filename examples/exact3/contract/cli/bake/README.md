@@ -41,7 +41,11 @@ allocation counts. Keep individual samples. No production parity claim.
 The shared store and the two public session entry points remain targets.
 There is no callable K `cli_boot` or `cli_compute_layout` yet. The shipped
 library exports 25 synchronous writers. Each signature uses
-`(s: Slice[u8], edit d: Slice[u8]) -> i64`. Both loans cover one call.
+`(s: Slice[u8], edit d: Slice[u8]) -> i64`. Both loans cover one call. The derive cache keeps the
+destination contents between calls. Operation 0 initializes or clears
+the entire table. Operations 1 and 2 read or assign a handle, while 3
+bypasses memoization for an owned derive. On an error, discard that
+table and start with operation 0.
 The adapter passes a disjoint destination, discards it on a negative
 result, and retries variable-length diagnostics with more space.
 Indexes and lengths use little-endian u32 words. Row IDs start at zero,
@@ -118,7 +122,8 @@ compiler wrapper. No Rust checkout is needed for the K-only join.
 * `./check.sh bench` prints raw paired samples.
 
 Numeric results compare NaNs by class for generated dimensions,
-measurement ratios and a viewport record with one numeric font field.
+measurement ratios and single-field numeric fact records, including
+the optional device pixel ratio.
 All other bytes compare exactly, including signed zeros and tags.
 [The audit response](AUDIT-RESPONSE.md) maps findings to regressions.
 [Blockers](BLOCKERS.md) identify missing integration surfaces. The
@@ -127,7 +132,7 @@ file contributes its full size to its evidence rung, even if only
 some operations have moved.
 
 Scaffolding counts exclude vectors and logs. The harness and audits
-under oracle/ have 2,964 lines including the K guard tests,
-with another 1,093 lines under oracle/adapter/ for marshalling and
-installation. check.sh and join.py add 47 lines of build glue.
+under oracle/ have 3,414 lines including the K guard tests,
+with another 1,324 lines under oracle/adapter/ for marshalling and
+installation. check.sh and join.py add 48 lines of build glue.
 None of these lines counts as K implementation.
