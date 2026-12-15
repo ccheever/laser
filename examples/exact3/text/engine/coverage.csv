@@ -25,9 +25,9 @@ text/engine/src/lines/scheduling_tests.rs,168,test,untouched,0,,prepare group
 text/engine/src/lines/tests.rs,267,test,untouched,0,,selection group
 text/engine/src/lines/walk.rs,752,src,untouched,0,,walk group
 text/engine/src/shaping.rs,668,src,untouched,0,,itemize group
-text/engine/src/whitespace.rs,344,src,partial,2,flow/whitespace.lsrk,Mode decisions and single-line collapse. Paragraph phase one pending
+text/engine/src/whitespace.rs,344,src,partial,2,flow/whitespace.lsrk flow/paragraph.lsrk flow/owner.lsrk,K owns cells and edges through publication. Plain fast path pending. Rust materializes output Flow
 text/engine/src/work.rs,202,src,partial,3,core/work.lsrk core/pages.lsrk core/parts.lsrk core/owner.lsrk core/retire.lsrk shared.lsrk,Charges and page decisions integrated. ID owner and FIFO traces at rung 2. Host keeps generic payloads and polls
-text/engine/tests/collapse_normal.rs,66,test,replayed,2,flow/whitespace.lsrk flow/oracle/normal.lsrk,Both tests including all 31 inputs and Cow variants
+text/engine/tests/collapse_normal.rs,66,test,replayed,3,flow/whitespace.lsrk flow/oracle/normal.lsrk,Both tests including all 31 inputs and Cow variants
 text/engine/tests/css_text_and_shaping.rs,866,test,untouched,0,,selection group
 text/engine/tests/inline_edits.rs,338,test,untouched,0,,edit group
 text/engine/tests/place_rule.rs,212,test,untouched,0,,selection group

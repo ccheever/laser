@@ -19,7 +19,8 @@ alignment. Put shared requests under `## For the lead` in your NOTES.md.
 Check [LEAD-NOTES.md](LEAD-NOTES.md) on each merge. Supply a check.sh at
 the group root and list production K paths in build order in join.txt,
 one path per line relative to your group. Keep tests and vendor copies
-separate from production paths. The lead supplies the common dependencies.
+separate from production paths. List native-only arena helpers in
+native.txt and compile owner declarations separately in your check. The lead supplies the common dependencies.
 
 | Group | Files | Needs | Provides |
 |---|---|---|---|

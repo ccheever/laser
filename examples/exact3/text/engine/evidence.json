@@ -2,13 +2,17 @@
   "ok": true,
   "scope": "core, group checks and joined build",
   "combined": {
-    "checks": {},
+    "checks": {
+      "flow": "passed"
+    },
     "joined": {
-      "paths": [],
-      "symbols": 951,
-      "sha256": "28e079187e48f82cf1a2a52064da44439cc6d7a669431b258d5c9054f24d8f86",
-      "approved": 349,
-      "residual": 208
+      "paths": [
+        "flow/whitespace.lsrk"
+      ],
+      "symbols": 959,
+      "sha256": "d423c73c20f23d6e4f9d24b2d64c2771403d47c1c32a0cd39562c5018c76f2aa",
+      "approved": 368,
+      "residual": 213
     },
     "schema": {
       "records": 78,
@@ -29,6 +33,7 @@
     },
     "commands": [
       "rustc --version",
+      "(cd $TMPDIR/group_checks/flow/examples/exact3/text/engine/flow && bash ./check.sh)",
       "$LASER verify joined.lsrk --target=native64 --lean --json",
       "$LASER build joined.lsrk --target=native64 --lean --release --emit-abi joined",
       "clang -std=c11 -O3 -ffp-contract=off -c joined/joined.c -o joined.o",
@@ -60,19 +65,19 @@
     "tiny_arena": {
       "ok": true,
       "output": [
-        "3-arm parity test tiny.lsrk: 1/1 passed (Native -O3 == ASan/UBSan == Pilot) in 532.92 ms"
+        "3-arm parity test tiny.lsrk: 1/1 passed (Native -O3 == ASan/UBSan == Pilot) in 714.90 ms"
       ]
     }
   },
   "rungs": {
     "1": {
       "native64": {
-        "approved": 249,
-        "residual": 171
+        "approved": 268,
+        "residual": 176
       },
       "wasm32": {
-        "approved": 249,
-        "residual": 171
+        "approved": 268,
+        "residual": 176
       },
       "wasm_tests": {
         "replay": 4,
@@ -360,6 +365,7 @@
         "linebreak (excluding css)",
         "Work::due",
         "Work::due_chunk",
+        "whitespace mode policies, phase_two and collapse_normal",
         "page accounting and addressing",
         "table chunk sizes and charges",
         "inline or queued page retirement"

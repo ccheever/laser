@@ -14,6 +14,7 @@ sys.path.insert(0, str(here.parent / "oracle"))
 from run import run, test, literal, commands, scratch, rust_pin, compiler_pin, laser, release
 from workspace import dependency_paths, prepare
 from groups import fragment, members
+import paragraph
 
 oracle = here / "oracle"
 root = here.parent
@@ -25,6 +26,9 @@ def record():
     suite = (stock / "text/engine/tests/collapse_normal.rs").read_text()
     assert suite.count("#[test]") == 2
     code = (oracle / "record.rs").read_text() + suite[suite.index("#[test]"):].replace("#[test]", "")
+    shutil.copyfile(oracle / "adapter/meta.rs", scratch / "meta.rs")
+    code += (oracle / "paragraph.rs").read_text()
+    code = code.replace('fn main() {', 'fn main() { paragraph_cases();')
     (scratch / "record.rs").write_text(code)
     run("rustc", "--edition=2021", "-O", "-C", "panic=abort", "-C", "lto=thin", "-C", "codegen-units=1",
         *deps, "--extern", f"exact_text={release}/libexact_text.rlib",
@@ -104,9 +108,12 @@ def main():
     source = sources()
     body, counts = cases()
     passed = test(source + body, "flow_tests")
+    trace, counts["paragraph"] = paragraph.cases(literal)
+    passed += test(paragraph.source()+trace, "paragraph_tests")
     replay = commands.copy()
     commands.clear()
     proof = build(source)
+    proof["owner"] = paragraph.owner(run)
     run(laser, "build", "flow_tests.lsrk", "--target=wasm32", "--lean", "--release", "-o", "replay.wasm")
     wasm = int(run("node", root / "oracle/wasm.mjs"))
     build_commands = commands.copy()
@@ -115,6 +122,10 @@ def main():
     for key, old, new in mutations():
         assert source.count(old)==1, key
         refused[key] = test(source.replace(old, new)+body, key, True)
+    small, _ = paragraph.cases(literal, short=True)
+    for key, old, new in paragraph.mutations():
+        assert paragraph.source().count(old)==1, key
+        refused[key] = test(paragraph.source().replace(old, new)+small, key, True)
     assert pin == compiler_pin()
     rungs = {"1": dict(commands=build_commands, lean=proof, wasm=wasm),
              "2": dict(commands=replay+commands, vectors=counts, passed_per_arm=passed, mutations_refused=refused,

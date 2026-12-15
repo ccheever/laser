@@ -193,6 +193,7 @@ def main():
     commands.clear()
     integrated()
     lean = build()
+    lean["paragraph_owner"] = groups.paragraph(run)
     lean["retirement"] = retire.build(run)
     lean["owner"] = parts.owner(run)
     lean["sibling"] = parts.sibling(run)
@@ -224,7 +225,7 @@ def main():
                               for name in counts}),
             "3": dict(commands=integrated_commands, tests=integration,
                       bypassed=["Unicode allocation and publication", "grapheme", "linebreak (excluding css)", "Work::due", "Work::due_chunk",
-                                "whitespace mode policies, phase_two and collapse_normal",
+                                "whitespace collapse, mode policies, phase_one, phase_two and collapse_normal",
                                 "page accounting and addressing", "table chunk sizes and charges",
                                 "inline or queued page retirement"]),
         })

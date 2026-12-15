@@ -12,6 +12,7 @@
         "$LASER verify flow.lsrk --target=wasm32 --lean --json",
         "$LASER build flow.lsrk --target=wasm32 --lean --release -o flow.wasm",
         "$LASER build whitespace.lsrk --lean --release --emit-abi siblings",
+        "$LASER build paragraph.lsrk --owner TeFlowOwner --lean --release --emit-abi paragraph --static-lib libparagraph.a --json",
         "$LASER build flow_tests.lsrk --target=wasm32 --lean --release -o replay.wasm",
         "node $ENGINE/oracle/wasm.mjs"
       ],
@@ -27,6 +28,10 @@
         "sibling": {
           "approved": 62,
           "residual": 35
+        },
+        "owner": {
+          "approved": 144,
+          "residual": 74
         }
       },
       "wasm": 8
@@ -38,6 +43,7 @@
         "rustc --edition=2021 -O -C panic=abort -C lto=thin -C codegen-units=1 -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-text/c959bc5f2a5b9ded/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-text-tables/0e2e626bbb585e59/out -L dependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -L dependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern exact_text=$CARGO_TARGET_DIR/release/libexact_text.rlib --extern exact_layout=$CARGO_TARGET_DIR/release/libexact_layout.rlib record.rs -o record",
         "./record",
         "$LASER test flow_tests.lsrk --target=native64 --json",
+        "$LASER test paragraph_tests.lsrk --target=native64 --json",
         "$LASER test normal_lead.lsrk --target=native64 --json",
         "$LASER test normal_tail.lsrk --target=native64 --json",
         "$LASER test normal_adj.lsrk --target=native64 --json",
@@ -50,13 +56,26 @@
         "$LASER test normal_room.lsrk --target=native64 --json",
         "$LASER test modes_pre.lsrk --target=native64 --json",
         "$LASER test modes_wrap.lsrk --target=native64 --json",
-        "$LASER test modes_hang.lsrk --target=native64 --json"
+        "$LASER test modes_hang.lsrk --target=native64 --json",
+        "$LASER test flow_yield.lsrk --target=native64 --json",
+        "$LASER test flow_look.lsrk --target=native64 --json",
+        "$LASER test flow_crlf.lsrk --target=native64 --json",
+        "$LASER test flow_leaf.lsrk --target=native64 --json",
+        "$LASER test flow_edge.lsrk --target=native64 --json",
+        "$LASER test flow_place.lsrk --target=native64 --json",
+        "$LASER test flow_pre.lsrk --target=native64 --json",
+        "$LASER test flow_spans.lsrk --target=native64 --json",
+        "$LASER test flow_style.lsrk --target=native64 --json",
+        "$LASER test flow_supplementary.lsrk --target=native64 --json",
+        "$LASER test flow_capacity.lsrk --target=native64 --json",
+        "$LASER test flow_publish.lsrk --target=native64 --json"
       ],
       "vectors": {
         "normal": 185,
-        "modes": 6
+        "modes": 6,
+        "paragraph": 406
       },
-      "passed_per_arm": 8,
+      "passed_per_arm": 165,
       "mutations_refused": {
         "normal_lead": 2,
         "normal_tail": 3,
@@ -70,11 +89,24 @@
         "normal_room": 1,
         "modes_pre": 1,
         "modes_wrap": 1,
-        "modes_hang": 1
+        "modes_hang": 1,
+        "flow_yield": 17,
+        "flow_look": 17,
+        "flow_crlf": 17,
+        "flow_leaf": 4,
+        "flow_edge": 14,
+        "flow_place": 13,
+        "flow_pre": 17,
+        "flow_spans": 7,
+        "flow_style": 17,
+        "flow_supplementary": 6,
+        "flow_capacity": 1,
+        "flow_publish": 17
       },
       "sha256": {
         "normal": "4193949a28aec3f1f1593b2e5c5609ca2d396c22501f8db78445f1a7e2d1a978",
-        "modes": "628a42bbecd6f9529a5601b5590e5da4110fc77a6b6ed38037b13566adad50ce"
+        "modes": "628a42bbecd6f9529a5601b5590e5da4110fc77a6b6ed38037b13566adad50ce",
+        "paragraph": "a301e68724b81d365b0502afffc2afe0eba458e78a637cccae3ccb1ef6bbca45"
       }
     }
   }

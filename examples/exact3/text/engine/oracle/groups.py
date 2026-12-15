@@ -32,7 +32,7 @@ def inventory():
     return groups
 
 
-def members(g):
+def members(g, native=False):
     root = here / g
     if g == "core" or not root.is_dir():
         return []
@@ -42,6 +42,9 @@ def members(g):
                  if line.strip() and not line.startswith("#")]
     else:
         paths = sorted(root.glob("*.lsrk"))
+    if native and (root / "native.txt").is_file():
+        paths.extend(root / name.strip() for name in (root / "native.txt").read_text().splitlines()
+                     if name.strip() and not name.startswith("#"))
     for p in paths:
         assert p.is_file() and p.suffix == ".lsrk" and root in p.resolve().parents, p
     return paths
@@ -58,7 +61,7 @@ def joined(groups):
     queue = retire.source()
     sections.insert(0, layout + "\n" + queue[queue.index("// Port of the claim"):])
     sections.extend(fragment(here / "core" / name) for name in ("parts.lsrk", "scan.lsrk"))
-    paths = [p for g in groups for p in members(g)]
+    paths = [p for g in groups for p in members(g, native=True)]
     sections.extend(fragment(p) for p in paths)
     source = "\n".join(sections)
     names = Counter(re.findall(r'^(?:pub )?(?:record|owner|fn|const|sum) (\w+)', source, re.M))
@@ -85,6 +88,11 @@ def build(run, groups):
     run(laser, "build", "joined.lsrk", "--target=native64", "--lean", "--release", "--emit-abi", "joined")
     run("clang", "-std=c11", "-O3", "-ffp-contract=off", "-c", "joined/joined.c", "-o", "joined.o")
     return result
+
+
+def paragraph(run):
+    import runpy
+    return runpy.run_path(str(here / "flow/oracle/paragraph.py"))["owner"](run)
 
 
 def check(run):

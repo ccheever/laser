@@ -19,8 +19,7 @@ breaking, plus selected work-list operations. Those three files have
 rung 3 evidence. Work is partial. The remaining eight groups are
 assigned in the plan. The crate still needs their implementations,
 including CSS, and the final module join. See [verification results](evidence.json)
-and [paired timings](bench.json). The raw 16-byte arena probe still
-fails. The engine checks its own logical capacity before appending.
+and [paired timings](bench.json). The raw 16-byte arena probe passed on 378c10b8. The engine checks its own logical capacity before appending.
 
 ## Public Rust surface
 
@@ -274,6 +273,14 @@ batches of at most 256 words into the final Rust Vec. Portable callers
 supply their own checked destination slices. The separate CSS rules are
 still Rust.
 
+TeFlowOwner processes each item loan with its style mode, byte range,
+node identity and tag. The session owns the charged scratch cells,
+edge queue and in-place compaction. Destruction cancels a pending job.
+After publication the host translates the cells and edges to the Rust
+Flow layout and retrieves typed payloads by item index. Whitespace mode
+and normal-collapse APIs also build using sibling imports. The normal
+collapse result borrows the input or requests space for an owned string.
+
 The Work adapter uses K charge operations, batch sizes, page transitions,
 addressing and page charges. Rust keeps its generic payloads, vectors,
 drop handlers, iterators and future polling. A native K owner stores
@@ -284,12 +291,12 @@ the item, itemization and preparation groups supply typed K tables.
 
 For a separate checkout export absolute RUST_TREE, CARGO_TARGET_DIR,
 LASER, LASER_LEAN_CHECK and LASER_CACHE_DIR. Set LASER_PIN to the compiler
-revision if different from the recorded default. Use the pinned compiler
+revision when running outside the lane environment. Use the pinned compiler
 and the locked offline registry. For a standalone K build run
 `TMPDIR="$scratch" python3 oracle/assemble.py` with an existing absolute
 scratch directory and build engine.lsrk there. No Rust checkout is needed
 for that assembly. The full check records the exact commands, input
-digests, both pins and the outstanding tiny-arena probe in evidence.json.
+digests, both pins and the tiny-arena regression probe in evidence.json.
 
 Scaffolding counts exclude generated bindings, locks and copied tests.
 There are 867 lines of Rust recording and owner tests, 509 of Rust timing
