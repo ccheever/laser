@@ -11,7 +11,8 @@ record GcRegistration:
 	hz: u32
 	rows: u64
 
-fn gc_registration_new() -> GcRegistration:
+@export_abi
+pub fn gc_registration_new() -> GcRegistration:
 	return GcRegistration(hz: 60, rows: 512)
 
 fn gc_registration_hz(edit reg: GcRegistration, hz: u32) -> bool:
@@ -247,3 +248,40 @@ pub fn gc_schema_owner(core: u64, owners: Slice[u64], id: u64) -> u32:
 // History supplies the two immutable shape handles. No maker runs here.
 fn gc_schema_description(s: GcSchemaResult, reg: GcRegistration, args, events: GcHandle) -> GcDescription:
 	return GcDescription(arguments: args, columns: GcSpan(first: 0, count: s.saved), resources: GcSpan(first: s.saved, count: s.resources-s.content), content: GcSpan(first: s.saved+s.resources-s.content, count: s.content), input_shapes: events, chance: GC_CHANCE_ID, tick_rate: reg.hz)
+
+// A tool can project the field notes without constructing the resource.
+// Offsets in the output refer to the caller's metadata page. A plain
+// declaration uses its wire name and has no capacity or default notes.
+record GcResourceEntry:
+	id: u64
+	content: bool
+	defaulted: bool
+	short_end: u32
+	name_end: u32
+	unit_end: u32
+	end: u32
+	outer: u32
+	inner: u32
+
+fn gc_resource_entry_of(mode: u32, name, short_name, declared, units, value: Slice[u8], has_default: bool, outer, inner: u32, edit page: Slice[u8]) -> GcResourceEntry:
+	facets no_gc, fuel
+	var r=GcResourceEntry(id: 0, content: mode!=0, defaulted: false, short_end: 0, name_end: 0, unit_end: 0, end: GC_SCHEMA_NONE, outer: GC_SCHEMA_NONE, inner: GC_SCHEMA_NONE)
+	if mode>2 or not gd_utf8(name) or not gd_utf8(short_name) or not gd_utf8(declared) or not gd_utf8(units): return r
+	r.id=gd_fnv1a(name)
+	r.short_end=gd_copy(edit dst: page, at: 0, src: short_name)
+	if r.short_end==GD_NONE: return r
+	if declared.len==0:
+		r.name_end=gd_copy(edit dst: page, at: r.short_end, src: name)
+		r.unit_end=r.name_end
+		r.end=r.name_end
+		return r
+	r.name_end=gd_copy(edit dst: page, at: r.short_end, src: declared)
+	if r.name_end==GD_NONE: return r
+	r.unit_end=gd_copy(edit dst: page, at: r.name_end, src: units)
+	if r.unit_end==GD_NONE: return r
+	r.end=r.unit_end
+	if has_default: r.end=gd_copy(edit dst: page, at: r.unit_end, src: value)
+	r.defaulted=has_default
+	r.outer=outer
+	r.inner=inner
+	return r

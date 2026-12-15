@@ -28,3 +28,28 @@ pub fn fs_at_or_before(ticks: Slice[u64],target: u64) -> u32:
 		n=n-1
 		if ticks[n]<=target: return n
 	return 0xffffffff
+
+// Suspension points for arbitrary Data and Sim handles. A slot only refers
+// to the current loan of the window. No checkpoint escapes through the ABI.
+// 1 encode, 2 decode, 3 open, 4 send, 5 publish, 6..9 typed refusals.
+@export_abi
+pub fn fs_carry_start(op: u32,tag,expected: u64,ticks: Slice[u64]) -> FsCarry:
+	if op==0: return FsCarry(request: 1,slot: 0)
+	if op==1:
+		if not fs_carry_accept(tag:,expected:): return FsCarry(request: 6,slot: 0)
+		return FsCarry(request: 2,slot: 0)
+	let slot=fs_at_or_before(ticks:,target: expected)
+	if slot==0xffffffff: return FsCarry(request: 8,slot:)
+	return FsCarry(request: 3,slot:)
+
+@export_abi
+pub fn fs_carry_complete(request: u32,ok: bool) -> u32:
+	if request==3: return 4
+	if request==2 and not ok: return 7
+	if request==4 and not ok: return 9
+	if request==1 or request==2 or request==4: return 5
+	return 0
+
+@export_abi
+pub fn fs_window_len(ticks: Slice[u64]) -> u32:
+	return ticks.len

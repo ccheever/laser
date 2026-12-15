@@ -19,7 +19,7 @@ for old,new,test in [
     ("if series: return sw_graph_error(edit g:, code: 11)","if series: return sw_graph_error(edit g:, code: 4)","graph"),
     ("if state.depth>12","if state.depth>14","math"),
     ("if src.len<14 or not sw_eq","if src.len<35 or not sw_eq","math"),
-    ("let pad=f*0.14","let pad=f*0.13","math"),
+    ("let pad=f*gap_ratio","let pad=f*stroke_ratio","math"),
     ("scale=1.08","scale=1.09","math"),
     ("if field==0: return sw_lookup(t: SW_SURFACE","if field==0: return sw_lookup(t: SW_ALIGN","style"),
     ("if g.ops>=4096","if g.ops>=8192","graph"),

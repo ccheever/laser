@@ -12,7 +12,7 @@ work=Path(os.environ["LANE_ROOT"])/"scratch"/"delivery"
 cwd=work/"trace"
 cwd.mkdir(exist_ok=True)
 env=dict(os.environ,TMPDIR=str(cwd))
-events="openat,read,write,fsync,renameat,unlink,unlinkat,flock,mkdir,mkdirat,getdents64,statx,close"
+events="openat,read,write,fsync,renameat,unlink,unlinkat,flock,mkdir,mkdirat,getdents64,statx,close,readlink,readlinkat,newfstatat,fcntl,fstat,pwrite64,fdatasync"
 digest=lambda data:hashlib.sha256(data).hexdigest()
 
 
@@ -24,6 +24,8 @@ def normalize(line):
     line=re.sub(r"0x[0-9a-f]{6,}","ADDR",line)
     line=re.sub(r"stx_(?:ino|mnt_id)=\d+","id",line)
     line=re.sub(r"stx_\w+time=\{[^}]*\}","time",line)
+    line=re.sub(r"thread 'main' \(\d+\)","thread 'main' (PID)",line)
+    line=re.sub(r"pipe:\[\d+\]","pipe:[id]",line)
     return line
 
 
@@ -33,7 +35,7 @@ def disk():
 
 
 def execute(build,mode,point=None,fault=None):
-    if (cwd/"store").exists():
+    if mode!="reopen" and (cwd/"store").exists():
         shutil.rmtree(cwd/"store")
     log=cwd/"log"
     cmd=["strace","-qq","-yy","-s","16384","-o",str(log),"-e","trace="+events]
@@ -48,8 +50,12 @@ def execute(build,mode,point=None,fault=None):
     assert "TRACE_BEGIN" in p.stderr,p
     if fault=="crash":
         assert p.returncode==-9 and "TRACE_END" not in p.stderr,(point,p)
+    elif fault=="error" and point[0]=="close" and p.returncode==101:
+        # std::fs::ReadDir panics on EIO from closedir. Preserve the panic,
+        # unwinding trace and restart in the comparison.
+        assert "unexpected error during closedir" in p.stderr,p
     else:
-        assert p.returncode==0,(point,p)
+        assert p.returncode==0 and "TRACE_END" in p.stderr,(point,p)
     if point:
         assert (fault=="crash" and lines[-2].startswith(point[0]+"(") and lines[-2].endswith("= ?")) or any("INJECTED" in s for s in lines[start+1:]),(point,p)
     trace=[]
@@ -60,15 +66,15 @@ def execute(build,mode,point=None,fault=None):
         counts[name]+=1
         if i<=start or name not in events.split(","):
             continue
-        if name!="close":
-            probes.append((name,counts[name]))
+        probes.append((name,counts[name]))
         normalized=normalize(line)
         if name in ("write","read"):
             normalized=re.sub(r'".*"',lambda m:digest(m[0].encode()),normalized)
         trace.append(normalized)
-    before=disk()
-    reopen=subprocess.run([work/build,"reopen"],env=env,cwd=cwd,text=True,capture_output=True,check=True)
-    answer=dict(result=normalize(p.stdout.strip()), trace=trace, before=before, reopen=reopen.stdout.strip(), after=disk())
+    out=p.stdout.strip() if p.returncode!=101 else p.stderr.strip()
+    answer=dict(result=normalize(out),exit=p.returncode,trace=trace,visible=disk())
+    if mode!="reopen":
+        _,answer["restart"]=execute(build,"reopen")
     for temp in cwd.glob(".tmp*"):
         if temp.is_dir(): shutil.rmtree(temp)
     return probes,answer
@@ -99,7 +105,8 @@ def compare(mode,point=None,fault=None):
                                       json.dumps(hybrid,indent=2).splitlines(),n=1))
         raise AssertionError((mode,point,fault,"\n".join(diff[:16])))
     row=[mode,point,fault,len(reference["trace"]),reference["result"],
-         sorted(digest(json.dumps(x,sort_keys=True).encode()) for x in schedules)]
+         sorted(digest(json.dumps(x,sort_keys=True).encode()) for x in schedules),
+         len(reference["restart"]["trace"]),reference["restart"]["result"]]
     return probes,row
 
 

@@ -8,6 +8,38 @@
       0
     ],
     [
+      "cargo build --offline --locked -p exact-windows --example port_startup --bin exact-windows",
+      0
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/exact-windows",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup one two",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup missing.plan",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup malformed.plan",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup tally.plan",
+      0
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup tally.plan",
+      1
+    ],
+    [
       "laser test $TMPDIR/cases.lsrk --json",
       0
     ],
@@ -60,27 +92,80 @@
       1
     ],
     [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "cargo build --offline --locked -p exact-windows --example port_startup --bin exact-windows",
+      0
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/exact-windows",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup one two",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup missing.plan",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup malformed.plan",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup tally.plan",
+      0
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/port_startup tally.plan",
+      1
+    ],
+    [
       "cargo test --offline --locked -p exact-windows",
       0
     ]
   ],
   "vectors": 53,
+  "startup": 7,
   "rung2": {
     "ok": true,
-    "passed": 55,
+    "passed": 62,
     "failed": 0,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "elapsed_ms": 450.025
+    "elapsed_ms": 1005.513
   },
   "rung1": {
-    "approved": 5,
-    "residual": 2
+    "approved": 12,
+    "residual": 7
   },
-  "wasm": 55,
-  "mutations": 9,
+  "wasm": 62,
+  "mutations": 14,
   "integration": 4
 }

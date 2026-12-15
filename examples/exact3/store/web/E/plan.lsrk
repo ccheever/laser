@@ -1,0 +1,241 @@
+// The caller lends a family start at the requested index. Cursor words
+// are phase, lower, upper. On SW_NONE the family number is in lower.
+@export_abi
+pub fn sw_family(edit c: Slice[u32], count: u32, key, start: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if c.len!=3: return SW_NONE
+	if c[0]==0:
+		c[0]=1
+		c[1]=0
+		c[2]=count
+	else:
+		let mid=c[1]+(c[2]-c[1])/2
+		if sa_compare(a: start, b: key)<=0:
+			c[1]=mid+1
+		else:
+			c[2]=mid
+	if c[1]==c[2]: return SW_NONE
+	return c[1]+(c[2]-c[1])/2
+
+@export_abi
+pub fn sw_limits(edit limits: Slice[u64]) -> bool:
+	if limits.len!=2: return false
+	limits[0]=262144
+	limits[1]=54272
+	return true
+
+// One input uses four words: length, next part, first above last log
+// key and the start of this component. Nonoverlapping part ranges
+// within an input let the plan emit sorted ranges without a heap sort.
+// State 0..3 log cursor, log count, seed, phase. 4 scan, 5..6 head,
+// 7..8 high, 9 item count, 10..11 log result, 12 part result count,
+// 13 family, 14..16 gap cursor and flag, 17..18 reserved, 19 first key
+// of the log stretch, 20 work. A request at 21..26 names two keys by
+// input, position and endpoint. SW_NONE is the log. 27 pending event.
+const SW_PLAN_LOG: u64=4294967295
+const SW_PLAN_AGAIN: u32=100
+
+fn sw_plan_compare(edit s: Slice[u64], phase, input, pos, endpoint, other, index, high: u64) -> u32:
+	s[3]=phase
+	s[21]=input
+	s[22]=pos
+	s[23]=endpoint
+	s[24]=other
+	s[25]=index
+	s[26]=high
+	return 10
+
+fn sw_plan_restart_head(edit s: Slice[u64]) -> u32:
+	s[4]=0
+	s[5]=SW_PLAN_LOG
+	s[6]=s[0]
+	s[3]=1
+	return SW_PLAN_AGAIN
+
+fn sw_plan_finish(edit s: Slice[u64], p: Slice[u64]) -> u32:
+	if s[9]==0: return 0
+	if s[9]==1 and s[12]==1:
+		s[21]=s[7]
+		s[22]=s[8]
+		s[3]=10
+		return 12
+	return 2
+
+fn sw_plan_head(edit s: Slice[u64], p: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let count=as_u64(p.len/4)
+	while s[4]<count:
+		let i=s[4]
+		let at=4*as_u32(i)
+		s[4]+=1
+		if p[at+1]>=p[at]: continue
+		if s[5]==SW_PLAN_LOG and s[6]>=s[1]:
+			s[5]=i
+			s[6]=p[at+1]
+			continue
+		let input=s[5]
+		let pos=s[6]
+		return sw_plan_compare(edit s:, phase: 2, input: i, pos: p[at+1], endpoint: 0, other: input, index: pos, high: 0)
+	if s[5]==SW_PLAN_LOG and s[6]>=s[1]: return sw_plan_finish(edit s:, p:)
+	if s[9]!=0:
+		let input=s[5]
+		let pos=s[6]
+		let other=s[7]
+		let index=s[8]
+		let high=s[28]
+		return sw_plan_compare(edit s:, phase: 3, input:, pos:, endpoint: 0, other:, index:, high:)
+	s[3]=4
+	return SW_PLAN_AGAIN
+
+fn sw_plan_include(edit s: Slice[u64], input, pos: u64) -> u32:
+	var endpoint: u64=1
+	if s[2]==1: endpoint=0
+	s[9]+=1
+	if s[9]==1:
+		s[7]=input
+		s[8]=pos
+		s[28]=endpoint
+		return sw_plan_restart_head(edit s:)
+	let other=s[7]
+	let index=s[8]
+	let high=s[28]
+	return sw_plan_compare(edit s:, phase: 5, input:, pos:, endpoint:, other:, index:, high:)
+
+fn sw_plan_close_log(edit s: Slice[u64]) -> u32:
+	if s[10]==s[11]: s[10]=s[19]
+	s[11]=s[0]
+	var pos=s[0]-1
+	if s[2]==1: pos=s[19]
+	return sw_plan_include(edit s:, input: SW_PLAN_LOG, pos:)
+
+fn sw_plan_more(edit s: Slice[u64]) -> u32:
+	s[0]+=1
+	if s[0]>=s[1]: return sw_plan_close_log(edit s:)
+	s[21]=s[0]
+	s[3]=7
+	return 11
+
+fn sw_plan_take(edit s: Slice[u64], edit p: Slice[u64]) -> u32:
+	let input=s[5]
+	let pos=s[6]
+	if input==SW_PLAN_LOG:
+		s[19]=pos
+		s[21]=pos
+		s[3]=6
+		return 11
+	p[4*as_u32(input)+1]+=1
+	s[20]+=1
+	s[12]+=1
+	return sw_plan_include(edit s:, input:, pos:)
+
+fn sw_plan_gap(edit s: Slice[u64], edit p: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let count=as_u64(p.len/4)
+	while s[14]<count:
+		let input=s[14]
+		let at=4*as_u32(input)
+		if s[2]==5 and s[15]==0: s[20]+=p[at]
+		var pos=p[at+2]
+		if s[2]==5: pos=s[15]
+		if pos<p[at]:
+			let before=s[0]-1
+			return sw_plan_compare(edit s:, phase: 8, input:, pos:, endpoint: 0, other: SW_PLAN_LOG, index: before, high: 0)
+		s[14]+=1
+		s[15]=0
+	s[20]+=1+count
+	if s[16]!=0: return sw_plan_close_log(edit s:)
+	return sw_plan_more(edit s:)
+
+fn sw_plan_gap_reply(edit s: Slice[u64], edit p: Slice[u64], cmp: i32) -> u32:
+	if s[3]==8:
+		if cmp>0:
+			let input=s[21]
+			let pos=s[22]
+			let key=s[0]
+			return sw_plan_compare(edit s:, phase: 9, input:, pos:, endpoint: 1, other: SW_PLAN_LOG, index: key, high: 0)
+		if s[2]==5:
+			s[15]+=1
+		else:
+			p[4*as_u32(s[14])+2]+=1
+	else:
+		if cmp<0: s[16]=1
+		if s[2]==5 and cmp>=0:
+			s[15]+=1
+		else:
+			s[14]+=1
+			s[15]=0
+	s[3]=12
+	return SW_PLAN_AGAIN
+
+fn sw_plan_compared(edit s: Slice[u64], edit p: Slice[u64], cmp: i32) -> u32:
+	if s[3]==2:
+		if cmp<0:
+			s[5]=s[21]
+			s[6]=s[22]
+		s[3]=1
+		return SW_PLAN_AGAIN
+	if s[3]==3:
+		if s[2]!=4 and (cmp>0 or (s[2]==2 and cmp==0)): return sw_plan_finish(edit s:, p:)
+		s[3]=4
+		return SW_PLAN_AGAIN
+	if s[3]==5:
+		if cmp>0:
+			s[7]=s[21]
+			s[8]=s[22]
+			s[28]=s[23]
+		return sw_plan_restart_head(edit s:)
+	return sw_plan_gap_reply(edit s:, edit p:, cmp:)
+
+fn sw_plan_resolve(edit s: Slice[u64], edit p: Slice[u64], a, b: Slice[u8], reply: u64, meta: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if s[27]==10:
+		let cmp=sa_compare(a:, b:)
+		return sw_plan_compared(edit s:, edit p:, cmp:)
+	if s[27]==11:
+		if s[3]==6:
+			s[13]=reply
+			return sw_plan_more(edit s:)
+		if s[13]!=reply: return sw_plan_close_log(edit s:)
+		s[14]=0
+		s[15]=0
+		s[16]=0
+		s[3]=12
+		return SW_PLAN_AGAIN
+	if s[27]==12:
+		if meta.len<3 or meta.len%2!=1: return SW_NONE
+		let n=meta.len/2
+		for i in 1..<n:
+			if meta[0]==meta[2*i+1] and meta[1]==meta[2*i+2]: return 2
+		if meta[2]==0: return 1
+		return 13
+	if s[27]==13 and reply!=0: return 1
+	return 2
+
+// Each successful 1 Move or 2 Rewrite advances a self-contained snapshot.
+// A suspended plan retains s, p, fixed addresses and no key loan.
+@export_abi
+pub fn sw_plan_next(edit s: Slice[u64], edit p: Slice[u64], a, b: Slice[u8], reply: u64, meta: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if s.len!=29 or p.len%4!=0: return SW_NONE
+	var op=SW_PLAN_AGAIN
+	if s[27]<10:
+		let inputs=p.len/4
+		for i in 0..<inputs:
+			p[4*i+3]=p[4*i+1]
+		s[9]=0
+		s[10]=0
+		s[11]=0
+		s[12]=0
+		op=sw_plan_restart_head(edit s:)
+	else:
+		op=sw_plan_resolve(edit s:, edit p:, a:, b:, reply:, meta:)
+	while op==SW_PLAN_AGAIN:
+		if s[3]==1:
+			op=sw_plan_head(edit s:, p:)
+		else:
+			if s[3]==4:
+				op=sw_plan_take(edit s:, edit p:)
+			else:
+				op=sw_plan_gap(edit s:, edit p:)
+	s[27]=as_u64(op)
+	return op

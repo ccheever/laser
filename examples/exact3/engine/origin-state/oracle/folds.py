@@ -10,8 +10,13 @@ def prepare():
     file=ref/'observe/fold.rs'
     code=file.read_text().replace('pub fn apply(self,','fn observed_apply(self,')
     file.write_text(code+'\n'+(O/'observe.rs').read_text())
+    file=ref/'observe/capture.rs'
+    code=file.read_text().replace('pub(super) fn stamp_rows(', 'fn observed_stamp_rows(')
+    file.write_text(code+'\n'+(O/'observe_stamp.rs').read_text())
+    os.environ['OS_STAMPS']=str(S/'stamps')
+    (S/'stamps').write_text('')
     manifest=ref/'Cargo.toml'
-    manifest.write_text(manifest.read_text().replace('../../rust/engine/origin-state/src/lib.rs','observe/lib.rs'))
+    manifest.write_text(manifest.read_text().replace('../rust/engine/origin-state/src/lib.rs','observe/lib.rs'))
     os.environ['OS_TRACE']=str(S/'trace')
     (S/'trace').write_text('')
 def encode(lines):

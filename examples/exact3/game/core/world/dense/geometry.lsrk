@@ -1,0 +1,257 @@
+// Generated from vendor/game/math by oracle/dense/project.py. See vendor/game/math/libm-LICENSE.txt.
+// Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+// Developed at SunPro, a Sun Microsystems, Inc. business.
+// Permission to use, copy, modify, and distribute this software is freely
+// granted, provided that this notice is preserved.
+
+record GcTwinsMathTurn:
+	sine: f32
+	cosine: f32
+
+record GcTwinsMathReduced:
+	index: u32
+	x: f64
+
+record GcTwinsMathFraction:
+	index: u32
+	negative: bool
+	a: u64
+	b: u64
+	c: u64
+	d: u64
+	e: u64
+	f: u64
+
+record GcTwinsMathV3:
+	x: f32
+	y: f32
+	z: f32
+
+record GcTwinsMathQuat:
+	x: f32
+	y: f32
+	z: f32
+	w: f32
+
+fn gc_twins_math_sqrt(x: f32) -> f32:
+	return f32_sqrt(x)
+
+fn gc_twins_math_small_sin(x: f64) -> f32:
+	facets no_gc
+	let z=x*x
+	let w=z*z
+	let r=-0.000198393348360966317347+z*0.0000027183114939898219064
+	let s=z*x
+	return f64_to_f32((x+s*(-0.166666666416265235595+z*0.0083333293858894631756))+s*w*r)
+
+fn gc_twins_math_small_cos(x: f64) -> f32:
+	facets no_gc
+	let z=x*x
+	let w=z*z
+	let r=-0.00138867637746099294692+z*0.0000243904487962774090654
+	return f64_to_f32(((1.0+z*(-0.499999997251031003120))+w*0.0416666233237390631894)+(w*z)*r)
+
+fn gc_twins_math_limb(i: u32) -> u64:
+	facets no_gc
+	if i==0: return 0xa2f983
+	if i==1: return 0x6e4e44
+	if i==2: return 0x1529fc
+	if i==3: return 0x2757d1
+	if i==4: return 0xf534dd
+	if i==5: return 0xc0db62
+	if i==6: return 0x95993c
+	if i==7: return 0x439041
+	if i==8: return 0xfe5163
+	if i==9: return 0xabdebb
+	return 0xc561b7
+
+fn gc_twins_math_fraction(m: u64, start, shift, extra: u32) -> GcTwinsMathFraction:
+	facets no_gc
+	var f: u64=0
+	var e: u64=0
+	if extra>=2: f=m*%gc_twins_math_limb(i: start+%5)
+	if extra>=1: e=m*%gc_twins_math_limb(i: start+%4)+%(f>>24)
+	let d=m*%gc_twins_math_limb(i: start+%3)+%(e>>24)
+	let c=m*%gc_twins_math_limb(i: start+%2)+%(d>>24)
+	let b=m*%gc_twins_math_limb(i: start+%1)+%(c>>24)
+	let a=m*%gc_twins_math_limb(i: start)+%(b>>24)
+	let cut=as_u32(45)-%shift
+	let top=(a<<24)|(b&0xffffff)
+	let unit64: u64=1
+	let mask=(unit64<<cut)-%1
+	let residual=top&mask
+	let low=((c&0xffffff)<<24)|(d&0xffffff)
+	let last=((e&0xffffff)<<24)|(f&0xffffff)
+	let n=as_u32(top>>cut)
+	let up=residual>(mask>>1)
+	var h=residual
+	var mid=low
+	var end=last
+	if up:
+		h=mask-%h
+		mid=0xffffffffffff-%mid
+		end=0xffffffffffff-%end
+		end=end+%1
+		if end==0x1000000000000:
+			end=0
+			mid=mid+%1
+			if mid==0x1000000000000:
+				mid=0
+				h=h+%1
+	var index=n
+	if up: index=index+%1
+	return GcTwinsMathFraction(index: index&3, negative: up, a: h>>24, b: h&0xffffff, c: mid>>24, d: mid&0xffffff, e: end>>24, f: end&0xffffff)
+
+fn gc_twins_math_large_angle(bits: u32) -> GcTwinsMathReduced:
+	facets no_gc
+	let m=as_u64((bits&0x7fffff)|0x800000)
+	let offset=(bits>>23)-%153
+	let start=offset/24
+	let shift=offset%24
+	var r=gc_twins_math_fraction(m:, start:, shift:, extra: 0)
+	// The reference extends the product when its top fraction vanishes.
+	if r.a==0:
+		var extra: u32=1
+		if r.b==0: extra=2
+		r=gc_twins_math_fraction(m:, start:, shift:, extra:)
+	let scale=f64_from_bits(as_u64(shift+%1002)<<52)
+	let step=0.000000059604644775390625
+	let a=u32_to_f64(as_u32(r.a))*scale
+	let b=u32_to_f64(as_u32(r.b))*(scale*step)
+	let c=u32_to_f64(as_u32(r.c))*(scale*step*step)
+	let d=u32_to_f64(as_u32(r.d))*(scale*step*step*step)
+	let e=u32_to_f64(as_u32(r.e))*(scale*step*step*step*step)
+	let f=u32_to_f64(as_u32(r.f))*(scale*step*step*step*step*step)
+	let p=1.57079625129699707031
+	let q=7.54978941586159635335e-8
+	let t=5.39030252995776476554e-15
+	let u=3.28200341580791294123e-22
+	// Accumulate small terms first. Each diagonal excludes the portion
+	// beyond the computed limbs, even where an extra term seems cheap.
+	var x=0.0
+	if r.a==0:
+		if r.b==0: x=f*p+e*q+d*t+c*u
+		x=x+(e*p+d*q+c*t+b*u)
+	x=x+(d*p+c*q+b*t+a*u)
+	x=x+(c*p+b*q+a*t)
+	x=x+(b*p+a*q)
+	x=x+a*p
+	if r.negative: x=-x
+	return GcTwinsMathReduced(index: r.index, x:)
+
+fn gc_twins_math_reduce_angle(bits: u32) -> GcTwinsMathReduced:
+	facets no_gc
+	let x=f32_to_f64(f32_from_bits(bits))
+	if bits<=0x3f490fda: return GcTwinsMathReduced(index: 0, x:)
+	if bits<=0x4016cbe3: return GcTwinsMathReduced(index: 1, x: x-1.5707963267948966)
+	if bits<=0x407b53d1: return GcTwinsMathReduced(index: 2, x: x-3.141592653589793)
+	if bits<=0x40afeddf: return GcTwinsMathReduced(index: 3, x: x-4.71238898038469)
+	if bits<=0x40e231d5: return GcTwinsMathReduced(index: 0, x: x-6.283185307179586)
+	if bits>=0x4dc90fdb: return gc_twins_math_large_angle(bits:)
+	let bias=6755399441055744.0
+	let k=(x*0.636619772367581382433+bias)-bias
+	let r=(x-k*1.57079631090164184570)-k*1.58932547735281966916e-8
+	return GcTwinsMathReduced(index: as_u32(f64_to_i32_sat(k))&3, x: r)
+
+fn gc_twins_math_turn_positive(r: GcTwinsMathReduced) -> GcTwinsMathTurn:
+	facets no_gc
+	let s=gc_twins_math_small_sin(x: r.x)
+	let c=gc_twins_math_small_cos(x: r.x)
+	if r.index==1: return GcTwinsMathTurn(sine: c, cosine: -s)
+	if r.index==2: return GcTwinsMathTurn(sine: -s, cosine: -c)
+	if r.index==3: return GcTwinsMathTurn(sine: -c, cosine: s)
+	return GcTwinsMathTurn(sine: s, cosine: c)
+
+fn gc_twins_math_sin_cos(x: f32) -> GcTwinsMathTurn:
+	facets no_gc
+	certify no_alloc, no_trap
+	let raw=f32_to_bits(x)
+	let bits=raw&0x7fffffff
+	if bits<0x39800000:
+		let one: f32=1.0
+		return GcTwinsMathTurn(sine: x, cosine: one)
+	if bits>=0x7f800000: return GcTwinsMathTurn(sine: x-x, cosine: x-x)
+	let p=gc_twins_math_turn_positive(r: gc_twins_math_reduce_angle(bits:))
+	if (raw>>31)==0: return p
+	return GcTwinsMathTurn(sine: -p.sine, cosine: p.cosine)
+
+fn gc_twins_math_finite(x: f32) -> bool:
+	facets no_gc
+	return (f32_to_bits(x)&0x7f800000)!=0x7f800000
+
+fn gc_twins_math_valid_length(x: f32) -> bool:
+	facets no_gc
+	let zero: f32=0.0
+	return x>zero and gc_twins_math_finite(x:)
+
+fn gc_twins_math_v3_div(a: GcTwinsMathV3, k: f32) -> GcTwinsMathV3:
+	facets no_gc
+	certify no_alloc, no_trap
+	return GcTwinsMathV3(x: a.x/k, y: a.y/k, z: a.z/k)
+
+fn gc_twins_math_v3_dot(a, b: GcTwinsMathV3) -> f32:
+	facets no_gc
+	certify no_alloc, no_trap
+	let zero: f32=0.0
+	return zero+a.x*b.x+a.y*b.y+a.z*b.z
+
+fn gc_twins_math_v3_length(a: GcTwinsMathV3) -> f32:
+	facets no_gc
+	certify no_alloc, no_trap
+	return gc_twins_math_sqrt(x: gc_twins_math_v3_dot(a:, b: a))
+
+fn gc_twins_math_v3_unit(a: GcTwinsMathV3) -> GcTwinsMathV3:
+	facets no_gc
+	certify no_alloc, no_trap
+	let k=gc_twins_math_v3_length(a:)
+	if gc_twins_math_valid_length(x: k): return gc_twins_math_v3_div(a:, k:)
+	let zero: f32=0.0
+	return GcTwinsMathV3(x: zero, y: zero, z: zero)
+
+fn gc_twins_math_axis(axis: GcTwinsMathV3, angle: f32) -> GcTwinsMathQuat:
+	facets no_gc
+	let half: f32=0.5
+	let turn=gc_twins_math_sin_cos(angle*half)
+	let sine=turn.sine
+	let cosine=turn.cosine
+	return GcTwinsMathQuat(x: axis.x*sine, y: axis.y*sine, z: axis.z*sine, w: cosine)
+
+fn gc_twins_math_q_dot(a, b: GcTwinsMathQuat) -> f32:
+	facets no_gc
+	certify no_alloc, no_trap
+	return a.x*b.x+a.y*b.y+a.z*b.z+a.w*b.w
+
+fn gc_twins_math_identity() -> GcTwinsMathQuat:
+	facets no_gc
+	let zero: f32=0.0
+	let one: f32=1.0
+	return GcTwinsMathQuat(x: zero, y: zero, z: zero, w: one)
+
+fn gc_twins_math_near_scale(square: f32) -> f32:
+	let i=f32_to_bits(square)-%0x3f7ffff8
+	if i<4: return f32_from_bits(0x3f800002)
+	if i<8: return f32_from_bits(0x3f800001)
+	if i<16: return f32_from_bits(0x3f800000-%((i-%8)&0xfffffffe))
+	return 0.0
+
+fn gc_twins_math_q_normalize(q: GcTwinsMathQuat) -> GcTwinsMathQuat:
+	facets no_gc
+	certify no_alloc, no_trap
+	let square=gc_twins_math_q_dot(a: q, b: q)
+	var k=gc_twins_math_near_scale(square)
+	let zero: f32=0.0
+	if k==zero:
+		let length=gc_twins_math_sqrt(square)
+		if not gc_twins_math_valid_length(x: length): return gc_twins_math_identity()
+		let one: f32=1.0
+		k=one/length
+	return GcTwinsMathQuat(x: q.x*k, y: q.y*k, z: q.z*k, w: q.w*k)
+
+fn gc_twins_math_q_mul(a, b: GcTwinsMathQuat) -> GcTwinsMathQuat:
+	facets no_gc
+	certify no_alloc, no_trap
+	let x=a.w*b.x+a.x*b.w+a.y*b.z-a.z*b.y
+	let y=a.w*b.y-a.x*b.z+a.y*b.w+a.z*b.x
+	let z=a.w*b.z+a.x*b.y-a.y*b.x+a.z*b.w
+	let w=a.w*b.w-a.x*b.x-a.y*b.y-a.z*b.z
+	return GcTwinsMathQuat(x:, y:, z:, w:)

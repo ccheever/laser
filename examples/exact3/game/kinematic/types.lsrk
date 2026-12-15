@@ -58,3 +58,10 @@ record KinStep:
 	room: f32
 	stage: u32
 	action: u32
+
+record KinWork:
+	looked: u64
+	visited: u64
+	pairs: u64
+	written: u64
+	published: u64

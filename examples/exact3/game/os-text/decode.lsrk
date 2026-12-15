@@ -12,3 +12,78 @@ pub fn got_bitmap_len(raw: Slice[u8]) -> u32:
 	let n=(w*h)<<(as_u32(raw[16])*2)
 	if n!=raw.len-20: return 0
 	return n
+
+fn got_word(edit dst: Slice[u8], i, value: u32) -> bool:
+	for j in 0..<4:
+		dst[i+j]=as_u8(value>>(8*j))
+	return true
+
+fn got_finite(bits: u32) -> bool:
+	return (bits&0x7f800000)!=0x7f800000
+
+fn got_metric(bits: u32) -> bool:
+	return got_finite(bits) and (bits<=0x80000000)
+
+fn got_line_size(n, bytes: u32) -> bool:
+	return n<=GOT_MAX_LINE_GLYPHS and bytes==24+n*20
+
+// The line ABI packs gid and flags in one word. Leave untrusted packets
+// unpublished until all glyphs pass. Preserve raw payloads even for -0.
+@export_abi
+pub fn got_line_words(raw: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if raw.len<24 or not raw.eq_at(0,b"EXSL"): return 0
+	let n=raw.read_u32_le(20)
+	if not got_line_size(n:, bytes: raw.len): return 0
+	for j in 0..<4:
+		if not got_metric(raw.read_u32_le(4+4*j)): return 0
+	for j in 0..<n:
+		let at=32+20*j
+		if not got_finite(raw.read_u32_le(at)) or not got_finite(raw.read_u32_le(at+4)): return 0
+		if not got_metric(raw.read_u32_le(at+8)): return 0
+	return 5+n*5
+
+@export_abi
+pub fn got_decode_line(raw: Slice[u8], edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=got_line_words(raw)
+	if n>dst.len: return 0
+	for j in 0..<n:
+		dst[j]=raw.read_u32_le(4+4*j)
+	return n
+
+@export_abi
+pub fn got_encode_line(src: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if src.len<5 or dst.len<4 or src.len>(dst.len-4)/4: return 0
+	let magic=got_word(edit dst:, i: 0, value: 0x4c535845)
+	for i in 0..<src.len:
+		let wrote=got_word(edit dst:, i: 4+i*4, value: src[i])
+	return 4+src.len*4
+
+@export_abi
+pub fn got_decode_bitmap(raw: Slice[u8], edit meta: Slice[u32], edit pixels: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=got_bitmap_len(raw)
+	if n==0 or n>pixels.len or meta.len<5: return 0
+	meta[0]=raw.read_u32_le(4)
+	meta[1]=raw.read_u32_le(8)
+	meta[2]=raw.read_u16_le(12)
+	meta[3]=raw.read_u16_le(14)
+	meta[4]=as_u32(raw[16])
+	for i in 0..<n:
+		pixels[i]=raw[i+20]
+	return n
+
+@export_abi
+pub fn got_encode_bitmap(meta: Slice[u32], pixels: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if meta.len<5 or dst.len<20 or pixels.len>dst.len-20: return 0
+	let a=got_word(edit dst:, i: 0, value: 0x474f5845)
+	let b=got_word(edit dst:, i: 4, value: meta[0])
+	let c=got_word(edit dst:, i: 8, value: meta[1])
+	let d=got_word(edit dst:, i: 12, value: (meta[2]&65535)|(meta[3]<<16))
+	let e=got_word(edit dst:, i: 16, value: meta[4])
+	for i in 0..<pixels.len:
+		dst[20+i]=pixels[i]
+	return 20+pixels.len

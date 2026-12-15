@@ -1,0 +1,33 @@
+const BG_MIN: u64=15000
+const BG_FULL: u32=4294967295
+
+fn bg_put(edit dst: Slice[u8], p: u32, s: Slice[u8]) -> u32:
+	facets fuel
+	if p>dst.len or s.len>dst.len-p: return BG_FULL
+	for i in 0..<s.len: dst[p+i]=s[i]
+	return p+s.len
+
+fn bg_dec(edit dst: Slice[u8], p: u32, x: u64) -> u32:
+	let n=base_padded(x:, hex: false, upper: false, width: 0, at: p, edit dst:)
+	if n<0: return BG_FULL
+	return as_u32(n)
+
+fn bg_blank(s: Slice[u8]) -> bool:
+	facets fuel
+	var pos: u32=0
+	while pos<s.len:
+		let cp=base_scalar(s:, at: pos)
+		if not base_whitespace(as_u32(cp)): return false
+		pos=as_u32(cp>>32)
+	return true
+
+// Empty message means success. Invalid UTF-8 cannot come from a Rust String.
+@export_abi
+pub fn bg_validate(task: Slice[u8], ms: u64, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if base_validate(task)!=as_u64(task.len): return BG_FULL-1
+	if bg_blank(task): return bg_put(edit dst:, p: 0, s: b"task_id must be non-empty")
+	if ms>=BG_MIN and ms<=9223372036854775807: return 0
+	var p=bg_put(edit dst:, p: 0, s: b"min_interval_ms (")
+	p=bg_dec(edit dst:, p:, x: ms)
+	return bg_put(edit dst:, p:, s: b") outside valid range 15000..=9223372036854775807")

@@ -63,3 +63,58 @@ fn test_scene_measure_cancel_and_retry() -> bool:
 	if scene_measure_request(b: packet, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
 	if scene_measure_complete(ticket: 1, cancel: false, metrics: metrics.as_slice(), edit state: state.as_mut_slice(), edit dst: published.as_mut_slice())!=5: return false
 	return state[0]==2 and state[1]==2
+
+// Hosted measurement carries the schema's ScMeasure, ScRun and ScStyle
+// by value. Float words travel as raw bits. The two tag-pair lists in
+// each style carry up to eight axes and sixteen OpenType features.
+fn scene_style_end(b: Slice[u8], pos: u32) -> u32:
+	if pos>b.len or b.len-pos<56: return 0
+	if b.read_u32_le(pos+24)>1 or b.read_u32_le(pos+44)>1: return 0
+	let axes=b.read_u32_le(pos+48)
+	if axes>8 or axes>(b.len-pos-56)/8: return 0
+	let next=pos+52+8*axes
+	let features=b.read_u32_le(next)
+	if features>16 or features>(b.len-next-4)/8: return 0
+	return next+4+8*features
+
+fn scene_run_end(b: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	if pos>b.len or b.len-pos<4: return 0
+	let tail=b.tail(pos+4)
+	let n=b.read_u32_le(pos)
+	if n>tail.len or not scene_utf8(tail.take(n)): return 0
+	return pos+4+n
+
+// Width and height (tag, bits), number of unit exclusions, run count,
+// twelve paragraph words, strut, kinds, faces, and ordered runs.
+// A run contains text, style, two edge words and a tagged inline box.
+@export_abi
+fn scene_measure_rich(b: Slice[u8], edit state: Slice[u64], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if state.len<2 or dst.len<b.len: return 1
+	if state[1]!=0: return 2
+	if state[0]==18446744073709551615: return 3
+	if b.len<72 or b.read_u32_le(0)>2 or b.read_u32_le(8)>2 or b.read_u32_le(24)>1: return 4
+	let count=b.read_u32_le(20)
+	var pos=scene_style_end(b:, pos: 72)
+	if pos==0: return 4
+	for j in 0..<2:
+		pos=scene_run_end(b:, pos:)
+		if pos==0: return 4
+	for j in 0..<count:
+		pos=scene_run_end(b:, pos:)
+		if pos==0: return 4
+		pos=scene_style_end(b:, pos:)
+		if pos==0 or b.len-pos<12: return 4
+		let boxed=b.read_u32_le(pos+8)
+		if boxed>1: return 4
+		pos+=12
+		if boxed==1:
+			if b.len-pos<16: return 4
+			pos+=16
+	if pos!=b.len: return 4
+	for j in 0..<pos:
+		dst[j]=b[j]
+	state[0]+=1
+	state[1]=state[0]
+	return 0

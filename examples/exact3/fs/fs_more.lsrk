@@ -99,16 +99,8 @@ pub fn efs_number(s: Slice[u8],trim: bool,edit dst: Slice[u64]) -> bool:
 	if trim:
 		a=gr_skip(s:,i: 0)
 		b=gr_trim(s)
-	if a<b and s[a]==43: a+=1
 	if a>=b: return false
-	var v: u64=0
-	for i in a..<b:
-		if not gr_digit(s[i]): return false
-		let digit=as_u64(s[i])-48
-		if v>1844674407370955161 or (v==1844674407370955161 and digit>5): return false
-		v=v*10+digit
-	dst[0]=v
-	return true
+	return base_integer(s: s.take(b).tail(a),is_signed: false,edit dst:)==0
 
 pub fn efs_mode(s: Slice[u8]) -> u32:
 	facets no_gc, fuel
@@ -173,19 +165,9 @@ pub fn efs_access_mode(s: Slice[u8]) -> u64:
 
 pub fn efs_handle(id: u64,edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	var n: u32=1
-	var rest=id
-	while rest>=10:
-		rest=rest/10
-		n+=1
-	if n>dst.len: return gr_NONE
-	rest=id
-	var i=n
-	while i>0:
-		i-=1
-		dst[i]=as_u8(rest%10+48)
-		rest=rest/10
-	return n
+	let n=base_digits(bits: id,is_signed: false,edit dst:)
+	if n<0: return gr_NONE
+	return as_u32(n)
 
 pub fn efs_unlock_error(reason: u32,id: Slice[u8],edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
@@ -210,3 +192,54 @@ pub fn efs_digest_error(alg: Slice[u8],edit dst: Slice[u8]) -> u32:
 pub fn efs_busy(edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	return gr_put(edit dst:,p: 0,s: b"EBUSY: the lock is held by another")
+
+// Host performs one requested effect. 1 flock, 2 sample elapsed time,
+// 20 sleep for 20 ms, 0 install file, 5 busy, 9 fatal.
+pub fn efs_acquire(event,code: u32,elapsed,timeout: u64) -> u32:
+	facets no_gc
+	if event==0 or event==20: return 1
+	if event==1:
+		if code==0: return 0
+		if code==4 or code==13: return 2
+		return 9
+	if event==2: return efs_wait(completion: 1,elapsed:,timeout:)
+	return 9
+
+// Storage requests include the two header words. A full table grows by
+// at least one slot. K chooses its new capacity before any publication.
+pub fn efs_capacity(words: u32) -> u32:
+	facets no_gc
+	if words<2: return 2
+	if words>=2147483648: return 0
+	return words*2
+
+pub fn efs_lock_count(slots: Slice[u64]) -> u32:
+	facets no_gc
+	if slots.len<2 or slots[1]>as_u64(slots.len-2): return gr_NONE
+	return as_u32(slots[1])
+
+// The hash state requests bounded reads. Interrupts never reset a digest.
+// Command 1 read, 2 publish hex, 3 propagate error.
+pub fn efs_stream(edit state: Slice[u32],event,err: u32,bytes: Slice[u8],edit small: Slice[u32],edit wide: Slice[u64],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if state.len!=4 or state[0]!=event or event>1: return 3
+	if event==0:
+		state[0]=1
+		state[2]=262144
+		state[3]=1
+		return 1
+	let next=efs_hash_next(err:,n: as_u64(bytes.len))
+	if next==1: return 1
+	if next==3 or bytes.len>state[2]:
+		state[0]=3
+		return 3
+	var flags=state[3]
+	if next==2: flags=flags|2
+	if not efs_digest(size: state[1],flags:,s: bytes,edit small:,edit wide:,edit dst:):
+		state[0]=3
+		return 3
+	state[3]=0
+	if next==2:
+		state[0]=2
+		state[2]=2*state[1]
+	return state[0]

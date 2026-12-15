@@ -1,7 +1,7 @@
 pub mod wire;
 pub use schema_k::*;
 
-pub fn call(f: fn(&[u8], &mut [u8]) -> Result<i64, LaserError>, src: &[u8]) -> Result<String, String> {
+pub fn call(f: impl Fn(&[u8], &mut [u8]) -> Result<i64, LaserError>, src: &[u8]) -> Result<String, String> {
     let mut dst = vec![0; src.len().max(128)];
     loop {
         let n = f(src, &mut dst).expect("K schema trap");

@@ -344,3 +344,20 @@ record IntlTables:
 	parent_values: u32
 	parents: u32
 
+
+@export_abi
+pub fn intl_hash_text(hash: u32, edit dst: Slice[u8]) -> i64:
+	var raw: FixedArray[u8, 4]=fixed_new()
+	for i in 0..<4:
+		raw[i]=as_u8(hash>>(24-i*8))
+	return base_hex(s: raw.as_slice(), edit dst:)
+
+record IntlCase:
+	high: u32
+	fast: u32
+	index: u32
+	index_end: u32
+	values: u32
+	values_end: u32
+	exceptions: u32
+	end: u32

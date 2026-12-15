@@ -176,3 +176,29 @@ pub fn ga_finding(f, e: Slice[u64], ordinal: u32, edit dst: Slice[u8]) -> u32:
 		p=gd_copy(edit dst:, at: p, src: b" samples exceeds max ")
 		return ga_number(edit dst:, pos: p, value: e[6], mode: 0)
 	return 0
+
+// The caller supplies bus IDs in render order, then lends the selected
+// row and the onset projection. A missing master uses the sample peak.
+@export_abi
+pub fn ga_master_index(ids: Slice[u64]) -> u32:
+	let master=gd_fnv1a(b"master")
+	for i in 0..<ids.len:
+		if ids[i]==master: return i
+	return GD_NONE
+
+// Publish all findings as spans into one UTF-8 buffer. Eight slots are
+// enough for every mask, including mutually exclusive onset failures.
+@export_abi
+pub fn ga_findings(f, e: Slice[u64], edit bytes: Slice[u8], edit spans: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if f.len<15 or e.len<7: return GD_NONE
+	var msg: FixedArray[u8,256]=fixed_new()
+	var used: u32=0
+	for i in 0..<8:
+		let n=ga_finding(f:, e:, ordinal: i, edit dst: msg.as_mut_slice())
+		if n==0: return i
+		if n>msg.len or n>bytes.len-used or i>=spans.len/2: return GD_NONE
+		spans[2*i]=used
+		spans[2*i+1]=n
+		used=gd_copy(edit dst: bytes, at: used, src: msg.as_slice().take(n))
+	return 8

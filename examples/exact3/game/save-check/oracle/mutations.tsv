@@ -2,3 +2,13 @@ missing	not gsc_found	gsc_found
 report	return 104	return 105
 hash	return 105	return 104
 target	return 106	return 107
+empty	if n==0: return 0	if n==0: return 199
+identity	return 100	return 101
+load	return 101	return 100
+source	if a==0: next=4	if a!=0: next=4
+next	if status==3: next=3	if status!=3: next=3
+plain	if base_compare(a: x, b: y)!=0: return 103	if base_compare(a: x, b: y)==0: return 103
+format	continued hash is	continued HASH is
+repeat	migrated[j]!=0	migrated[j]>1
+equal	if a!=b: return 103	if a==b: return 103
+reloaded	if a!=b: return 107	if a==b: return 107

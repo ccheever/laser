@@ -19,14 +19,14 @@ fn model_owner_key(m: Slice[u64], p: u32) -> u64:
 	h=model_mix_int(h:, value: m[p], n: 8)
 	h=model_mix_int(h:, value: m[p+1], n: 4)
 	h=model_mix_int(h:, value: as_u64(model_count(m:, head: p+2)), n: 8)
-	var rowkey=model_ptr(m:, i: p+2)
+	var rowkey=as_u32(m[p+2])
 	while rowkey!=0:
 		let s=m[rowkey+1]
 		let end=model_stop(s:)
 		h=model_mix_int(h:, value: as_u64(end-as_u32(s)), n: 8)
 		for i in as_u32(s)..<end:
 			h=model_mix(h:, c: m[i])
-		rowkey=model_ptr(m:, i: rowkey)
+		rowkey=as_u32(m[rowkey])
 	h=model_mix_int(h:, value: m[p+3], n: 8)
 	h=(h^(h>>30))*%0xbf58476d1ce4e5b9
 	h=(h^(h>>27))*%0x94d049bb133111eb
@@ -41,8 +41,8 @@ fn model_create_command(edit m: Slice[u64], p: u32) -> u32:
 
 fn model_same_list(m: Slice[u64], left: u32, right: u32) -> bool:
 	facets no_gc, fuel
-	var a=model_ptr(m:, i: left)
-	var b=model_ptr(m:, i: right)
+	var a=as_u32(m[left])
+	var b=as_u32(m[right])
 	while a!=0 and b!=0:
 		let x=m[a+1]
 		let y=m[b+1]
@@ -50,8 +50,8 @@ fn model_same_list(m: Slice[u64], left: u32, right: u32) -> bool:
 		if n!=model_stop(s: y)-as_u32(y): return false
 		for i in 0..<n:
 			if m[as_u32(x)+i]!=m[as_u32(y)+i]: return false
-		a=model_ptr(m:, i: a)
-		b=model_ptr(m:, i: b)
+		a=as_u32(m[a])
+		b=as_u32(m[b])
 	return a==b
 
 fn model_compatible(m: Slice[u64], a: u32, b: u32) -> bool:
@@ -67,10 +67,10 @@ fn model_child(edit m: Slice[u64], a: u32, b: u32) -> u32:
 	if model_count(m:, head: b+2)>1: return model_error(edit m:, code: 48)
 	let path=model_alloc(edit m:, n: 1)
 	if path==0: return 0
-	var p=model_ptr(m:, i: a+2)
+	var p=as_u32(m[a+2])
 	while p!=0:
 		let wrote56=model_append(edit m:, head: path, value: m[p+1])
-		p=model_ptr(m:, i: p)
+		p=as_u32(m[p])
 	let tail=model_last(m:, head: path)
 	m[tail]=m[b+2]
 	m[b+2]=m[path]
@@ -94,7 +94,7 @@ fn model_key_api(edit m: Slice[u64], mode: u32) -> u32:
 		if mode==15:
 			let wrote77=model_child(edit m:, a:, b:)
 	if model_peek(edit m:)!=0 or m[2]!=m[3] or m[1]!=0: return model_error(edit m:, code: 48)
-	let start=model_ptr(m:, i: 0)
+	let start=as_u32(m[0])
 	if mode==12:
 		let wrote81=model_num(edit m:, v: model_owner_key(m:, p: a))
 	if mode==13:

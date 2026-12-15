@@ -1,0 +1,185 @@
+@export_abi
+pub fn gt_crosses_top(down: bool, bottom, top: f64) -> bool:
+	return down and bottom>=top-0.00001
+
+fn gt_floor(x: f64) -> i32:
+	let i=f64_to_i32_sat(x)
+	if i32_to_f64(i)>x: return i-1
+	return i
+
+fn gt_narrow(x: i32) -> f32:
+	return f64_to_f32(i32_to_f64(x))
+
+fn gt_box(p,half: CoW) -> CoPlaced:
+	let z=co_zero()
+	let core=CoCore(kind: 2,p:,q: z,r: z,x: co_basis(0),y: co_basis(1),z: co_basis(2),half:)
+	return CoPlaced(core:,radius: 0.0)
+
+fn gt_tile(x,y: i32) -> CoPlaced:
+	let half: f32=0.5
+	let p=CoW(x: f32_to_f64(gt_narrow(x)+half),y: f32_to_f64(gt_narrow(y)+half),z: 0.0)
+	return gt_box(p:,half: CoW(x: 0.5,y: 0.5,z: f32_to_f64(GT_HALF_DEPTH)))
+
+fn gt_blocks(cell: i32,bottom: f64,y: i32,down: bool) -> bool:
+	if gt_platform(cell): return gt_crosses_top(down:,bottom:,top: i32_to_f64(y)+1.0)
+	return gt_solid(cell)
+
+fn gt_vec(edit state: Slice[i32],at: u32,v: CoW) -> bool:
+	state[at]=as_i32(f32_to_bits(f64_to_f32(v.x)))
+	state[at+1]=as_i32(f32_to_bits(f64_to_f32(v.y)))
+	state[at+2]=as_i32(f32_to_bits(f64_to_f32(v.z)))
+	return true
+
+// co_search returns nonnegative distances. For those raw f32 words
+// unsigned order equals total_cmp. Ties use both signed cell coordinates.
+@export_abi
+pub fn gt_select(d,old: u32,x,y,a,b: i32) -> bool:
+	return d<old or (d==old and gt_less(x:,y:,u: a,v: b))
+
+fn gt_contact(edit state: Slice[i32],x,y: i32,shape: CoPlaced,m: CoW,seeds,op: u32) -> bool:
+	let tile=gt_tile(x:,y:)
+	if op==0 or op==6:
+		let near=co_near(a: shape.core,b: tile.core,seeds:)
+		if near.d<=shape.radius: state[18]=1
+		return false
+	var hit=co_search(a: shape,b: tile,m:,steps: 64,seeds:)
+	if hit.state==0: return false
+	if op==1:
+		hit.deep=0.0
+		if hit.t==0.0:
+			let near=co_near(a: shape.core,b: tile.core,seeds:)
+			if near.d<=0.0:
+				hit.normal=co_zero()
+				hit.point=shape.core.p
+				hit.state=1
+	let d=co_outward(bits: f64_to_bits(hit.t),up: false)
+	if op!=3 and state[18]!=0 and not gt_select(d:,old: as_u32(state[2]),x:,y:,a: state[0],b: state[1]): return false
+	state[0]=x
+	state[1]=y
+	state[2]=as_i32(d)
+	state[3]=as_i32(co_outward(bits: f64_to_bits(co_max(a: hit.deep,b: 0.0)),up: false))
+	let _=gt_vec(edit state:,at: 4,v: hit.point)
+	let _=gt_vec(edit state:,at: 7,v: hit.normal)
+	state[10]=1
+	if hit.state==2: state[10]=0
+	state[18]=1
+	return op==3
+
+// Cached addresses refer only to this borrowed snapshot. A miss is
+// cached too. The invariant on candidate coordinates leaves MIN free.
+fn gt_candidate(rows: Slice[i32],edit state: Slice[i32],x,y: i32) -> i32:
+	let a=gt_chunk(x)
+	let b=gt_chunk(y)
+	let i=19+as_u32(a&15)*3
+	if state[i]!=a or state[i+1]!=b:
+		state[13]=state[13]+1
+		state[i]=a
+		state[i+1]=b
+		state[i+2]=as_i32(gt_lookup(rows:,x: a,y: b))
+	let at=as_u32(state[i+2])
+	if at==GT_NONE: return 0
+	return rows[at+gt_at(x:,y:)]
+
+fn gt_inside(v,fringe: f64) -> bool:
+	return co_abs(v)+fringe<4194304.0
+
+// 0/1 complete without/with hit, 2 callback pending, 4xx refusal.
+// Cursor and cache survive only a callback. The next x is already charged.
+fn gt_scan(rows: Slice[i32],shape: CoPlaced,m: CoW,down: bool,seeds,op: u32,edit state: Slice[i32]) -> u32:
+	facets fuel
+	if state.len<67 or op>6: return 400
+	let bounds=co_bounds(shape)
+	let lo=bounds.a
+	let hi=bounds.b
+	let low=lo.y+co_min(a: m.y,b: 0.0)
+	let high=hi.y+co_max(a: m.y,b: 0.0)
+	var fringe: f64=0.0
+	if op==6: fringe=1.0
+	if not gt_inside(v: low,fringe:) or not gt_inside(v: high,fringe:): return 404
+	if not gt_inside(v: lo.x+co_min(a: m.x,b: 0.0),fringe:) or not gt_inside(v: hi.x+co_max(a: m.x,b: 0.0),fringe:): return 404
+	if state[17]==0:
+		state[12]=0
+		state[13]=0
+		state[14]= -gt_floor(1.0-low)-1
+		state[17]=1
+		state[18]=0
+		for i in 0..<16: state[i*3+19]= -2147483647
+	let last=gt_floor(high+1.0)
+	while state[14]<=last:
+		let y=state[14]
+		if state[17]==1:
+			var enter: f64=0.0
+			var exit: f64=1.0
+			if m.y!=0.0 and op!=5:
+				let a=(i32_to_f64(y)-(hi.y+1.0))/m.y
+				let b=(i32_to_f64(y)+1.0-(lo.y-1.0))/m.y
+				enter=co_max(a: enter,b: co_min(a:,b:))
+				exit=co_min(a: exit,b: co_max(a:,b:))
+			if enter>exit:
+				state[14]=y+1
+				continue
+			let a=m.x*enter
+			let b=m.x*exit
+			state[15]= -gt_floor(-(lo.x-1.0+co_min(a:,b:)))-1
+			state[16]=gt_floor(hi.x+1.0+co_max(a:,b:))
+			state[17]=2
+		while state[15]<=state[16]:
+			if state[12]>=65536: return 405
+			state[12]=state[12]+1
+			let x=state[15]
+			state[15]=x+1
+			let cell=gt_candidate(rows:,edit state:,x:,y:)
+			if op!=4 and op!=5 and gt_blocks(cell:,bottom: lo.y,y:,down:):
+				if gt_contact(edit state:,x:,y:,shape:,m:,seeds:,op:): return 2
+		state[14]=y+1
+		state[17]=1
+	state[17]=0
+	if op==3: return 0
+	return as_u32(state[18])
+
+@export_abi
+pub fn gt_query(rows: Slice[i32],placed: Slice[u64],seeds,op: u32,x,y,hx,hy,dx,dy,dz,limit: f32,edit state: Slice[i32]) -> u32:
+	facets fuel
+	let zero: f32=0.0
+	let p=CoW(x: f32_to_f64(x),y: f32_to_f64(y),z: 0.0)
+	var shape=gt_box(p:,half: CoW(x: f32_to_f64(hx),y: f32_to_f64(hy),z: 0.0))
+	var m=CoW(x: f32_to_f64(dx),y: f32_to_f64(dy),z: f32_to_f64(dz))
+	if op==1:
+		if not co_finite(x) or not co_finite(y): return 308
+		if not co_finite(limit) or limit<zero: return 309
+		if not co_finite(dx) or not co_finite(dy) or (dx==zero and dy==zero): return 310
+		m=co_mul(v: co_unit(m),k: f32_to_f64(limit))
+		var core=shape.core
+		core.kind=0
+		shape.core=core
+	else:
+		if placed.len==17: shape=co_unpack(placed)
+		else:
+			if placed.len!=0: return 400
+			if not co_finite(hx) or not co_finite(hy) or hx<zero or hy<zero: return 403
+			if not co_finite(x) or not co_finite(y): return 403
+		if op!=4 and op!=5 and (not co_finite(dx) or not co_finite(dy) or not co_finite(dz)): return 407
+	return gt_scan(rows:,shape:,m:,down: op==0 or op==6 or dy<zero,seeds:,op:,edit state:)
+
+@export_abi
+pub fn gt_region(x,y: i32,edit region: Slice[f32]) -> bool:
+	if region.len<6: return false
+	let n=gt_narrow(GT_CHUNK)
+	region[0]=gt_narrow(x*GT_CHUNK)
+	region[1]=gt_narrow(y*GT_CHUNK)
+	region[2]= -GT_HALF_DEPTH
+	region[3]=region[0]+n
+	region[4]=region[1]+n
+	region[5]=GT_HALF_DEPTH
+	return true
+
+@export_abi
+pub fn gt_retain(previous,changed,exclusive: bool) -> u32:
+	if not previous: return 1
+	if not changed: return 0
+	if exclusive: return 2
+	return 3
+
+@export_abi
+pub fn gt_least(chunk: i32) -> i32:
+	return chunk*GT_CHUNK
