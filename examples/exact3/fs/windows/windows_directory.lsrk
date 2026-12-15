@@ -1,0 +1,54 @@
+from "fields.lsrk" import EfsWinStep
+
+// Directory::file before open. High word disposition, low word requested
+// access. FILE_READ_ATTRIBUTES and SYNCHRONIZE are added by open_encoded.
+pub fn efs_win_access(flags: u32) -> u64:
+	var access: u32=0
+	if (flags&1)==0: access=1
+	if (flags&3)!=0:
+		if (flags&16)!=0: access=access|4
+		else: access=access|2
+	var disposition: u32=1
+	if (flags&8)!=0:
+		access=access|65536
+		disposition=2
+	else if (flags&4)!=0: disposition=3
+	return (as_u64(disposition)<<32)|as_u64(access)
+
+fn efs_win_token(token: Slice[u8]) -> bool:
+	facets fuel
+	if token.len!=48: return false
+	for i in 0..<token.len:
+		let c=token[i]
+		if c>=48 and c<=57: continue
+		if c>=65 and c<=70: continue
+		if c>=97 and c<=102: continue
+		return false
+	return true
+
+// Directory::write_checked. Start with request 1. Kind completions 0
+// (regular) and 2 (absent) permit writing, 3 is a non-regular entry.
+// Other failures are opaque. Close and unlink never replace the result.
+pub fn efs_win_write(edit s: EfsWinStep, result: u32, token: Slice[u8]) -> bool:
+	facets fuel
+	let op=s.request
+	if op==0 or op>9: return false
+	if op==9:
+		s.request=0
+		return false
+	if op==8:
+		s.request=9
+		return true
+	var err=result
+	if (op==1 or op==6) and result==2: err=0
+	if op==1 and err==0 and not efs_win_token(token): err=6
+	if err!=0:
+		s.error=err
+		if op<=2:
+			s.request=0
+			return false
+		s.request=8
+		return true
+	// kind, create exclusive, write, sync, admit, kind, rename, close.
+	s.request=op+1
+	return true

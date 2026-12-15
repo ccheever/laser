@@ -11,6 +11,7 @@ import subprocess as sp
 import sys
 import tempfile
 
+import windows
 from audit import audit, joined, helper_source
 s = Path(os.environ["TMPDIR"]).resolve()
 # Keep scratch paths consistent with the physical paths returned for open files.
@@ -377,7 +378,11 @@ def check():
     report["audit"]=audit(body)
     if sys.argv[1:]==["k"]:
         native()
+        windows.check(run,s,rust,laser,phase,build_only=True)
         print(report["audit"])
+        return
+    if sys.argv[1:]==["windows"]:
+        windows.check(run,s,rust,laser,phase,wasm=bool(shutil.which("wasm-ld")))
         return
     report["release_lto"]=os.environ["CARGO_PROFILE_RELEASE_LTO"]
     report["rustc"] = run("rustc", "--version", cwd=rust).strip()
@@ -472,12 +477,6 @@ def check():
     with ThreadPoolExecutor(max_workers=2) as pool:
         phase["refused"] = list(pool.map(mutate,rows))
     print("Mutations refused",len(phase["refused"]),flush=True)
-    run("python3", "-B", "oracle/sweep.py", "all")
-    results = Path(os.environ["CARGO_TARGET_DIR"]) / "fs-sweep" / "summary.json"
-    phase["kmutate"] = json.loads(results.read_text())
-    print("kmutate", phase["kmutate"], flush=True)
-    run("python3","-B","oracle/entry.py")
-    phase["entry_bypass"]=json.loads((results.parent/"entries.json").read_text())
     for target, key in [("native64","rung1"), ("wasm32","wasm")]:
         phase = steps[key]
         proof = json.loads(run(laser,"verify",s/"efs.lsrk","--target="+target,"--lean","--json"))
@@ -505,6 +504,15 @@ def check():
             run(laser,"build",replay,"--target=wasm32","--lean","--release","--wasm-ld-arg",rt,"--wasm-ld-arg=-zstack-size=1048576","-o",s/"efs.wasm")
             phase["passed"] = int(run("node","oracle/wasm.js",s/"efs.wasm").split()[-1])
             assert phase["passed"] == test["passed"]
+    phase = report["windows"] = {"commands":[]}
+    windows.check(run,s,rust,laser,phase,wasm="passed" in steps["wasm"])
+    phase = steps["rung2"]
+    run("python3", "-B", "oracle/sweep.py", "all")
+    results = Path(os.environ["CARGO_TARGET_DIR"]) / "fs-sweep" / "summary.json"
+    phase["kmutate"] = json.loads(results.read_text())
+    print("kmutate", phase["kmutate"], flush=True)
+    run("python3","-B","oracle/entry.py")
+    phase["entry_bypass"]=json.loads((results.parent/"entries.json").read_text())
     phase = steps["integration"]
     phase["tree"] = run("cargo","tree","--offline","--locked","-i","exact-fs",cwd=rust).strip().replace(str(rust),"$RUST_TREE")
     phase["rung3"] = False
@@ -513,7 +521,7 @@ def check():
     integrate()
 
 
-if sys.argv[1:] in (["generated"],["bench"],["adapter"],["k"],["quick"]):
+if sys.argv[1:] in (["windows"],["generated"],["bench"],["adapter"],["k"],["quick"]):
     check()
 else:
     try:

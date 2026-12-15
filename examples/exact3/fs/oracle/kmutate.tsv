@@ -439,3 +439,43 @@ windows_path.lsrk	54	s.len==3	false	refused	if s.len==3: return 5
 windows_path.lsrk	54	s.len==3	true	refused	if s.len==3: return 5
 windows_path.lsrk	55	<	<=	invalid range syntax	for i in 2..<s.len:
 windows_path.lsrk	57	c==47	false	refused	if c==47: c=0
+windows/windows_directory.lsrk	7	(flags&1)==0	true	refused	if (flags&1)==0: access=1
+windows/windows_directory.lsrk	8	(flags&3)!=0	false	refused	if (flags&3)!=0:
+windows/windows_directory.lsrk	8	!=	==	refused	if (flags&3)!=0:
+windows/windows_directory.lsrk	9	!=	==	refused	if (flags&16)!=0: access=access|4
+windows/windows_directory.lsrk	9	(flags&16)!=0	false	refused	if (flags&16)!=0: access=access|4
+windows/windows_directory.lsrk	12	!=	==	refused	if (flags&8)!=0:
+windows/windows_directory.lsrk	15	(flags&4)!=0	true	refused	else if (flags&4)!=0: disposition=3
+windows/windows_directory.lsrk	15	(flags&4)!=0	false	refused	else if (flags&4)!=0: disposition=3
+windows/windows_directory.lsrk	20	!=	==	refused	if token.len!=48: return false
+windows/windows_directory.lsrk	21	<	<=	invalid range syntax	for i in 0..<token.len:
+windows/windows_directory.lsrk	23	c>=48 and c<=57	true	refused	if c>=48 and c<=57: continue
+windows/windows_directory.lsrk	23	>=	>	refused	if c>=48 and c<=57: continue
+windows/windows_directory.lsrk	23	c>=48 and c<=57	false	refused	if c>=48 and c<=57: continue
+windows/windows_directory.lsrk	24	and	or	refused	if c>=65 and c<=70: continue
+windows/windows_directory.lsrk	24	<=	<	refused	if c>=65 and c<=70: continue
+windows/windows_directory.lsrk	24	c>=65 and c<=70	true	refused	if c>=65 and c<=70: continue
+windows/windows_directory.lsrk	25	>=	>	refused	if c>=97 and c<=102: continue
+windows/windows_directory.lsrk	25	c>=97 and c<=102	true	refused	if c>=97 and c<=102: continue
+windows/windows_directory.lsrk	25	c>=97 and c<=102	false	refused	if c>=97 and c<=102: continue
+windows/windows_directory.lsrk	27	true	false	refused	return true
+windows/windows_directory.lsrk	35	>	>=	refused	if op==0 or op>9: return false
+windows/windows_directory.lsrk	35	or	and	refused	if op==0 or op>9: return false
+windows/windows_directory.lsrk	35	false	true	refused	if op==0 or op>9: return false
+windows/windows_directory.lsrk	36	==	!=	refused	if op==9:
+windows/windows_directory.lsrk	36	op==9	true	refused	if op==9:
+windows/windows_directory.lsrk	38	false	true	refused	return false
+windows/windows_directory.lsrk	39	op==8	true	refused	if op==8:
+windows/windows_directory.lsrk	39	==	!=	refused	if op==8:
+windows/windows_directory.lsrk	43	==	!=	refused	if (op==1 or op==6) and result==2: err=0
+windows/windows_directory.lsrk	43	==	!=	refused	if (op==1 or op==6) and result==2: err=0
+windows/windows_directory.lsrk	43	(op==1 or op==6) and result==2	true	refused	if (op==1 or op==6) and result==2: err=0
+windows/windows_directory.lsrk	44	op==1 and err==0 and not efs_win_token(token)	false	refused	if op==1 and err==0 and not efs_win_token(token): err=6
+windows/windows_directory.lsrk	44	op==1 and err==0 and not efs_win_token(token)	true	refused	if op==1 and err==0 and not efs_win_token(token): err=6
+windows/windows_directory.lsrk	44	and	or	refused	if op==1 and err==0 and not efs_win_token(token): err=6
+windows/windows_directory.lsrk	44	==	!=	refused	if op==1 and err==0 and not efs_win_token(token): err=6
+windows/windows_directory.lsrk	45	err!=0	false	refused	if err!=0:
+windows/windows_directory.lsrk	45	err!=0	true	refused	if err!=0:
+windows/windows_directory.lsrk	47	<=	<	refused	if op<=2:
+windows/windows_directory.lsrk	51	true	false	refused	return true
+windows/windows_directory.lsrk	54	true	false	refused	return true
