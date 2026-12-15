@@ -21,6 +21,16 @@ fn harvest_web_bindings_generated() {
         .collect::<Vec<_>>()
         .join(";");
     let dom_src = crate::control_emission::row_runtime();
+    let mut list = list_fixture();
+    let region = list
+        .regions
+        .iter()
+        .find(|r| r.kind == exact_plan::RegionKind::Each)
+        .unwrap();
+    let key = region.key.offset as usize;
+    let lit = region.subject.offset as usize;
+    let (flags, list_kinds, owners, nodes, regions, bindings) = list_rows(&Plan::new(&list));
+    let scope0 = crate::expr::Scope::default();
     let mut memo = [0; 4096];
     let mut steps = [0; 4096];
     let mut mem = [0; 4096];
@@ -195,6 +205,81 @@ fn harvest_web_bindings_generated() {
             )
             .unwrap();
             assert_eq!(actual, answer, "{i}: {guard:?} {noise:?}");
+            list.code.to_mut()[lit..lit + 6].copy_from_slice(&[
+                if x % 5 == 0 { 6 } else { 8 },
+                x as u8,
+                (x >> 8) as u8,
+                (x >> 16) as u8,
+                (x >> 24) as u8,
+                40,
+            ]);
+            list.code.to_mut()[key] = if i % 4 == 0 { 6 } else { 10 };
+            let mut lp = Plan::new(&list);
+            lp.facts.release_single_session = true;
+            assert_eq!(
+                k::web_bindings_passive(
+                    flags,
+                    &lp.code,
+                    &list_kinds,
+                    &owners,
+                    &nodes,
+                    &regions,
+                    &bindings
+                )
+                .unwrap(),
+                crate::binding_elide::passive_lists(&lp),
+                "{i} {x:x}"
+            );
+            let mut sc = scope0.clone();
+            sc.enclosing_kept = Some(if i % 2 == 0 {
+                format!("[{noise}]")
+            } else {
+                noise.clone()
+            });
+            let deps = vec![noise.clone()];
+            let rp = crate::binding_elide::RowPlan::new(&lp, &sc, deps.clone(), vec![], false);
+            let normalized = rp.key.as_ref().unwrap();
+            assert_eq!(
+                k::web_bindings_row_action(
+                    1,
+                    18,
+                    sc.enclosing_kept.as_ref().unwrap().as_bytes(),
+                    normalized.as_bytes()
+                )
+                .unwrap(),
+                rp.dominated as u32,
+                "{i} {noise:?}"
+            );
+            let slots = [x as u32 as u64];
+            let size = k::web_bindings_row(
+                i as u64,
+                false,
+                &slots,
+                normalized.as_bytes(),
+                noise.as_bytes(),
+                &[],
+                &mut dst,
+            )
+            .unwrap();
+            let rp = crate::binding_elide::RowPlan::new(
+                &plan,
+                &scope0,
+                deps,
+                vec![slots[0] as usize],
+                false,
+            );
+            plan.facts.binding_graph.set(true);
+            let answer = crate::binding_elide::row_with(
+                &plan,
+                i,
+                &scope0,
+                rp,
+                noise.clone(),
+                &mut crate::census::Census::default(),
+            )
+            .unwrap();
+            assert_eq!(size, answer.len() as i64, "{i} {noise:?}");
+            assert_eq!(&dst[..answer.len()], answer.as_bytes(), "{i} {noise:?}");
             let cold = x & 1 != 0;
             let anchor = if cold {
                 "restore(saved);turn.error=error;"
@@ -266,5 +351,5 @@ fn harvest_web_bindings_generated() {
             eprintln!("generated through {}", start + 1000);
         }
     }
-    std::fs::write(path,serde_json::to_vec(&serde_json::json!({"seed":"599c1749428127df","inputs_per_entry":n,"entries":["constant","direct_read","scalar_leaf","members_read","name_guard","visit_name","visit_answer","emit","dom","scope_runtime","print"]})).unwrap()).unwrap();
+    std::fs::write(path,serde_json::to_vec(&serde_json::json!({"seed":"599c1749428127df","inputs_per_entry":n,"entries":["constant","direct_read","scalar_leaf","members_read","name_guard","visit_name","visit_answer","passive","row_action","row","emit","dom","scope_runtime","print"]})).unwrap()).unwrap();
 }

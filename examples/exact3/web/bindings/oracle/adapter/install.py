@@ -70,8 +70,11 @@ def install(tree,rust):
         'live_choice':'''b.kind==exact_plan::BindingKind::Style && crate::web_k::web_bindings_style(b.id.into(),
         crate::active::depends(plan,b.expr),crate::active::reads_state(plan,b.expr)).unwrap()&4!=0''',
     })
-    patch('binding_elide.rs',{'is_proven_o1_scalar_leaf':'''let slots=plan.slots.iter().map(|s|plan.type_(s.ty).kind as u8).collect::<Vec<_>>();
-    crate::web_k::web_bindings_scalar_leaf(plan.code(code),&slots).unwrap()'''})
+    old=(rust/'web/src/binding_elide.rs').read_text()
+    # Keep both original test modules, imports and the public row carrier.
+    (src/'binding_elide.rs').write_text(old[:old.index("impl RowPlan")]+
+        Path("oracle/adapter/elide.rs").read_text()+Path("oracle/adapter/rows.rs").read_text()+
+        old[old.index("#[cfg(test)]"):old.index("/// True when")]+old[old.rindex("#[cfg(test)]"):])
     patch('binding-members.rs',{
         'visit_answer':Path('oracle/adapter/visit.rs').read_text(),
         'name_guard':'''let frames=scope.binding_frames();

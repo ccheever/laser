@@ -53,6 +53,22 @@ def query_cases():
             routes=array('routes',b)
             lines.append(f'if web_bindings_name_guard(data: {data(a)}, frames: {frames}, visit: {arg})!= {value}: return false')
             lines.append(f'if web_bindings_visit_name(data: {data(a)}, frames: {frames}, routes: {routes}, visit: {arg})!={rest[0]}: return false')
+        if op==13:
+            args=', '.join(k+': '+array(k,xs) for k,xs in zip(['nodes','regions','bindings'],b))
+            lines.append(f'if web_bindings_passive(flags: {arg}, code: {data(a[0])}, kinds: {data(a[1])}, owned: {data(a[2])}, {args})!={flag}: return false')
+        if op==14:
+            args=f'flags: {arg}, enclosing: {data(a.encode())}, key: {data(b.encode())}'
+            lines.append(f'if web_bindings_row_action(op: 0, {args})!={value}: return false')
+            if value: lines.append(f'if web_bindings_row_action(op: 1, {args})!={rest[0]}: return false')
+        if op==15:
+            text=value.encode()
+            lines.append(f'var fast: FixedArray[u64,{max(len(a),1)}]=fixed_new()')
+            for j,x in enumerate(a): lines.append(f'fast[{j}]={x}')
+            lines.append(f'var dst: FixedArray[u8,{len(text)}]=fixed_new()')
+            call=f'web_bindings_row(id: {arg}, flat: {str(rest[0]).lower()}, fast: fast.as_slice().take({len(a)}), version: {data(b[0].encode())}, body: {data(b[1].encode())}, env: {data(b[2].encode())}, edit dst: dst.as_mut_slice()'
+            lines.append(f'if {call}.take_mut({len(text)-1}))!= -1: return false')
+            lines.append(f'if {call})!={len(text)}: return false')
+            lines.append(f'if not dst.as_slice().eq_at(0,{data(text)}): return false')
         if op==12:
             rows=array('layout',rest[0])
             for var,t in zip(['steps','mem','heap','tmp','aux','text','schema'],['u64','u32','u8','u8','u32','u8','u8']):

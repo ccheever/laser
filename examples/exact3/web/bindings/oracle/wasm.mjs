@@ -58,7 +58,7 @@ function query(name,args,expected,type="bool") {
     const ram=Buffer.from(k.memory.buffer)
     let desc=scratch, start=scratch+128
     const params=args.map(a=>{
-        if (typeof a==="number") return a
+        if (typeof a==="number"||typeof a==="bigint") return a
         const d=desc
         desc+=8
         ram.writeUInt32LE(start,d)
@@ -86,6 +86,21 @@ for (const [op,arg,a,b,value,direct,key] of JSON.parse(readFileSync("oracle/quer
     }
     if (op===3) query('binding_members_read',[bytes(a),bytes(b)],value)
     if (op===4) query('bindings_fixed_slot',[a,arg,...b.map(words)],value)
+    if (op===13) query('bindings_passive',[arg,...a.map(bytes),...b.map(words)],value)
+    if (op===14) {
+        const fields=[arg,bytes(Buffer.from(a)),bytes(Buffer.from(b))]
+        query('bindings_row_action',[0,...fields],value,'u32')
+        if(value) query('bindings_row_action',[1,...fields],direct,'u32')
+    }
+    if (op===15) {
+        const src=[new BigUint64Array(a.map(BigInt)),...b.map(s=>bytes(Buffer.from(s)))]
+        const offset=src.reduce((n,row)=>n+((row.byteLength+7)&~7),scratch+128)
+        const answer=Buffer.from(value)
+        for (const size of [answer.length-1,answer.length]) {
+            query('bindings_row',[BigInt(arg),+direct,...src,bytes(size)],size<answer.length?-1:size,'i64')
+            if (size===answer.length) assert.deepEqual(Buffer.from(k.memory.buffer).subarray(offset,offset+size),answer)
+        }
+    }
     if (op===12) {
         query('bindings_visit_answer',[bytes(a),bytes(b),words(direct),arg,bytes(Buffer.from(key)),
             new BigUint64Array(512),new Uint32Array(512),bytes(512),bytes(512),new Uint32Array(512),bytes(512),bytes(512)],value,'u32')
@@ -171,4 +186,5 @@ if (k.laser_web_bindings_invalid_print) query("bindings_invalid_print",[],1)
 if (k.laser_web_bindings_private_runtime) query("bindings_private_runtime",[],1)
 if (k.laser_web_bindings_compiler_cases) query("bindings_compiler_cases",[],1)
 if (k.laser_web_bindings_private_constants) query("bindings_private_constants",[],1)
+if (k.laser_web_bindings_private_rows) query("bindings_private_rows",[],1)
 console.log(calls)

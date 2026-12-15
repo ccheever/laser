@@ -237,3 +237,27 @@ pub fn web_bindings_private_constants() -> bool:
 pub fn test_web_bindings_private_constants() -> bool:
 	facets fuel
 	return web_bindings_private_constants()
+
+@export_abi
+pub fn web_bindings_private_rows() -> bool:
+	facets fuel
+	for op in 0..<7:
+		for i in 0..<2:
+			let f=i*2
+			let rc=web_bindings_row_action(op:, flags: f, enclosing: b"", key: b"")
+			if op==2 and rc!=i*3: return false
+			if op==6 and rc!=i: return false
+	if web_bindings_row_action(op: 2, flags: 17, enclosing: b"", key: b"")!=2: return false
+	if web_bindings_row_action(op: 3, flags: 32, enclosing: b"", key: b"")!=4: return false
+	if web_bindings_row_action(op: 3, flags: 288, enclosing: b"", key: b"")!=0: return false
+	if web_bindings_row_action(op: 4, flags: 512, enclosing: b"", key: b"")!=0: return false
+	if web_bindings_row_action(op: 4, flags: 1536, enclosing: b"", key: b"")!=5: return false
+	if web_bindings_row_action(op: 5, flags: 32, enclosing: b"", key: b"")!=6: return false
+	if web_bindings_row_action(op: 5, flags: 96, enclosing: b"", key: b"")!=7: return false
+	if web_bindings_row_action(op: 5, flags: 160, enclosing: b"", key: b"")!=0: return false
+	if web_bindings_row_action(op: 6, flags: 2050, enclosing: b"", key: b"")!=0: return false
+	return true
+
+pub fn test_web_bindings_private_rows() -> bool:
+	facets fuel
+	return web_bindings_private_rows()

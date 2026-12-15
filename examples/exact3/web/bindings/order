@@ -51,3 +51,5 @@ vendor/engine/core-eval/lib.lsrk
 vendor/engine/core-eval/traps.lsrk
 constants.lsrk
 answer.lsrk
+vendor/engine/core-regions/delivered.lsrk
+rows.lsrk
