@@ -36,7 +36,7 @@ fn ast_vectors(cases: &mut BTreeSet<String>) {
         let ends = list
             .iter()
             .map(|s| {
-                n += s.len() as u8;
+                n = n.checked_add(u8::try_from(s.len()).unwrap()).unwrap();
                 n
             })
             .collect::<Vec<_>>();
@@ -108,13 +108,17 @@ fn ast_vectors(cases: &mut BTreeSet<String>) {
             msg(
                 &c.name,
                 [names.clone(), args].concat(),
-                names.len() as u32,
+                u32::try_from(names.len()).unwrap(),
                 c.missing_props_message(&attrs),
             );
         }
     }
     let mut query = |v: View, root: u32, result: Vec<u32>| {
-        let c = v.cells.iter().map(|&x| x as u32).collect::<Vec<_>>();
+        let c = v
+            .cells
+            .iter()
+            .map(|&x| u32::try_from(x).unwrap())
+            .collect::<Vec<_>>();
         cases.insert(format!(
             "cs_tree_test_ast(r: {}, c: {}, p: {}, e: {}, text: b\"\", a: {root}, expected: {})",
             words(&v.rows),
@@ -236,7 +240,9 @@ fn ast_vectors(cases: &mut BTreeSet<String>) {
                 ) => target == name,
                 _ => false,
             })
-            .unwrap() as u32
+            .unwrap()
+            .try_into()
+            .unwrap()
     };
     let out = action
         .effects()

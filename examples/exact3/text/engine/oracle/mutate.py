@@ -34,11 +34,20 @@ targets = {
 }
 
 
+for manifest in root.glob("*/join.txt"):
+    if manifest.parent.name=="flow":
+        continue
+    for name in manifest.read_text().splitlines():
+        if name.endswith(".lsrk"):
+            targets[manifest.parent.name+"/"+name[:-5]]="cases"
+
+
 def prepared(key):
     suite = targets[key]
     base = Path(os.environ["TMPDIR"])
-    if key.startswith("flow/"):
-        base = base / "flow"
+    group = key.split("/")[0]
+    if group!="core":
+        base = base / group
     path = root / (key+".lsrk")
     source = path.read_text()
     if type(suite) is tuple:
@@ -104,7 +113,7 @@ def campaign(key, limit):
         command = 'source "$LANE_ROOT/lane-env.sh" && '+command
     env = dict(os.environ, TE_KEY=key, TE_DRIVER=str(Path(__file__).resolve()), TE_BASE=str(baseline))
     args = ["kmutate", folder / path.name, "--root", folder, "--jobs", "1", "--seed", "1",
-            "--max", limit, "--out", baseline / "results.tsv", "--run", command]
+            "--timeout", "45", "--max", limit, "--out", baseline / "results.tsv", "--run", command]
     print(key, flush=True)
     proc = subprocess.run(args, env=env)
     if proc.returncode != 0:

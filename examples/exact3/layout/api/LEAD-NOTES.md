@@ -272,3 +272,111 @@ gave leaf counts 0, 2, 2 and unrelated counts 0, 0, 0. All three kept
 their driver and one entry. Please use those two section flags for
 the Linux product object, keep the normal archive check and all the
 existing symbol assertions. Darwin can keep its dead_strip recipe.
+
+## jobs
+
+On d45a2a5d3 the 233 isolated cases passed on all three arms and
+direct Wasm. jobs/oracle/check.py:149 failed to build the joined
+jobs_test.lsrk. The build and verify commands report
+
+```
+error: wasm32 Lean certify gate failed (6246/10977 sites Lean-certified)
+jobs_test.function 1466 failed Lean cutpoint check
+LEAN_CUTPOINT_FAIL test_la_jobs_observations
+```
+
+Please extract only dispatch.lsrk:209–213 in jobs/oracle into the
+following helper. Keep all six iterations and all existing assertions.
+Use the slice parameters directly in the body.
+
+```
+fn la_jobs_observe_six(edit c: LaColdContext, staged: Slice[u64], snap: LaJobObservation, input: LaIntrinsicInput, edit row: Slice[u64], edit ops: Slice[u64]) -> bool:
+	facets fuel
+	for i in 0..<6:
+		let yes=la_job_observe_cold(edit c:, staged:, action: i, snapshot: snap, input:, measure: 3, edit row:, edit ops:)
+		if yes!=(i>=2 and i<=4): return false
+		if i==2 and (ops[2]!=0 or row[10]!=1 or row[23]!=la_graph_xy(x: -3, y: 20)): return false
+		if i==3 and (ops[2]!=2 or row[10]!=2 or row[26]!=3): return false
+	return true
+```
+
+Pass staged.as_slice(), row.as_mut_slice() and ops.as_mut_slice()
+and return false on helper failure. This split verified on the retained
+joined file for wasm32 with 6,287/10,978 sites approved. The production
+join needs no change. No new declaration requests on the 10:47 UTC sync.
+
+## observe, jobs and txn
+
+The join now supplies la_session_intrinsic and the retained snapshot
+path for a live non-root observation. The save token is the zero-based
+transaction log index. la_session_finish_save consumes that log entry
+only on success. A stale key, failed retain or insufficient queue loan
+leaves the live row and token available. Keep all existing row layouts.
+See the isolated answers section in README.md for storage and ownership.
+
+## tree
+
+The fd17f0e87 snapshot rerun again failed in tree/oracle/run_tree.py:148,
+this time with the joined offset below. The undo and links loans
+requested earlier are still needed.
+
+```
+replay.lsrk: K line 7990: la_leaf_table_edit mutates result. Use `edit result:` at the call
+```
+
+## graph
+
+The fd17f0e87 snapshot passed production verification on both targets
+(3,812/6,779). The replay failed in graph/oracle/check.py:63 at
+graph/oracle/reuse.lsrk:45, line 11754 of graph/replay.lsrk.
+
+```
+[LSR0109] named argument `m:` does not match parameter `table` of `la_calc_table_insert` (possible swapped arguments!)
+[LSR0109] named argument `h:` does not match parameter `rows` of `la_calc_table_insert` (possible swapped arguments!)
+[LSR0105] argument `table` of `la_calc_table_insert`: expected `LaCalcTable`, found `MutSlice[u64]`
+[LSR0105] argument `rows` of `la_calc_table_insert`: expected `MutSlice[u32]`, found `MutSlice[u64]`
+```
+
+In la_graph_reparent_case please keep the expression and checks, and
+switch the insertion to the tree/oracle/rollback.lsrk:391 pattern.
+
+```
+	var rows: FixedArray[u32, 7]=fixed_new()
+	var table=LaCalcTable(count: 0, compare: false)
+	let calc=la_calc_table_insert(edit table:, edit rows: rows.as_mut_slice(), expression:)
+	if not calc.present: return false
+	if not la_tree_import_calc(edit m:, edit h:, data: rows.as_slice(), table:): return false
+```
+
+## Merge at 57ddbe47c
+
+### lists and jobs
+
+The line count discrepancy is resolved in f192f3361. Keep either
+physical newlines or the inventory's final empty segment in each
+writer's file. The root validates both and reports inventory counts.
+No other ledger changes are needed. The rerun found 61 paths once
+each. Use the root build for all producers including the session
+operations after txn. The symbol scan at this merge found 2,408 names.
+
+### observe
+
+Accepted the request for a single writer in c17766a3e. The lead ledger
+has five core paths. The combined check uses oracle/scope.tsv and
+GROUPS.tsv, then checks each writer's paths and rejects duplicates.
+All five observation rows came only from observe/coverage.csv.
+
+### txn
+
+Keep the new snapshot.lsrk and the separate staged graph requests.
+I will use la_txn_save_observation and la_txn_finish_observation for
+the session's journal and keep acquisition, unwind, FIFO reservation
+and publication in the lead code. Snapshot tokens index the compact
+observation directory, superseding the earlier one-slot-per-log-entry
+layout. No shared type changes requested at this merge.
+
+### lengths, text, tree, graph, scene, views and leaf
+
+No new shared changes. Keep the current contracts, including the
+seven-word calculation loan and one UTF-8 provider. The earlier tree,
+graph and leaf requests still apply to this snapshot.

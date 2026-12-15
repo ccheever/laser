@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core/src/scene_delta_columns.rs,228,src,untouched,0,,I fields
+engine/core/src/scene_delta_properties.rs,670,src,untouched,0,,I fields
+engine/core/src/scene_delta_styles.rs,269,src,untouched,0,,I fields
+engine/core/tests/columns.rs,310,test,untouched,0,,I fields

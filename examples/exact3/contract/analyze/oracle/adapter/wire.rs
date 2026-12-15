@@ -504,6 +504,7 @@ impl Doc {
             self.open(T_FUNCTION, &fun.name, fun.span);
             self.params(&fun.params);
             self.expr(&fun.body);
+            self.leaf(T_TYPE, &fun.ret.to_string(), fun.span);
             self.close()
         }
     }
@@ -568,10 +569,14 @@ impl Doc {
     pub fn expanded(f: &File, e: &Expanded) -> Self {
         let mut d = Self::start(f);
         d.component(T_ROOT, &e.root);
-        for (i, s) in e.root.states.iter().enumerate() {
-            if matches!(e.owners.get(i), None | Some(Owner::Arm { .. })) {
-                d.leaf(T_SLOT, &s.name, e.root.span)
-            }
+        for owner in &e.owners {
+            d.open(T_SLOT, "", e.root.span);
+            d.leaf(match owner {
+                Owner::Arm { .. } => T_ARM,
+                Owner::Instance => T_COMPONENT,
+                Owner::Root => T_ROOT,
+            }, "", e.root.span);
+            d.close()
         }
         if !e.unexpanded.is_empty() {
             let (called, _) = contract_syntax::inline::calls::expand_file(f);

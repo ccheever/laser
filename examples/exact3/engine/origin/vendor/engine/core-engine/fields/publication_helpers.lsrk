@@ -1,0 +1,287 @@
+// A declaration cache is scoped to a single plan and product. Zero is
+// a cached None, while a miss requests Site::with_styles and Sites::kind
+// from projection. The caller returns with the opaque result handle.
+@export_abi
+pub fn ce_repeated_site(select: u32, appkit: bool, declared: u32, supplied: bool, handle: u32, edit cache: Slice[u64]) -> i64:
+	if not appkit or (select&65536)==0:
+		if supplied: return as_i64(handle)
+		return -1
+	if cache.len==0 or cache[0]>=as_u64(cache.len): return -2
+	let count=as_u32(cache[0])
+	for i in 0..<count:
+		if as_u32(cache[i+1]>>32)==declared: return as_i64(as_u32(cache[i+1]))
+	if not supplied: return -1
+	if count+1>=cache.len: return -2
+	cache[count+1]=(as_u64(declared)<<32)|as_u64(handle)
+	cache[0]=as_u64(count+1)
+	return as_i64(handle)
+
+@export_abi
+pub fn ce_header_flags(select, appearance, declaration: u32, section_header: bool) -> u32:
+	if (select&128)!=0 and (appearance&32)!=0 and declaration!=0xffffffff and section_header: return 1073741824
+	return 0
+
+@export_abi
+pub fn ce_editor_flags(tag: Slice[u8], appearance: u32, appkit: bool) -> u32:
+	var flags: u32=0
+	if tag.len==8 and tag.eq_at(0,b"textarea"): flags=524288
+	if appkit and (appearance&3)==2: flags=flags|268435456
+	return flags
+
+@export_abi
+pub fn ce_is_split_placeholder(split: Slice[u8]) -> bool:
+	return split.len==11 and split.eq_at(0,b"placeholder")
+
+@export_abi
+pub fn ce_navigates(key, back: bool, split: Slice[u8]) -> bool:
+	return key or back or ce_is_split_placeholder(split)
+
+// Each node has one row in ascending node order. Words are node+flags
+// (1 back, 2 keyed), key, outlet. Project by key from the same rows to
+// prevent a stale reverse membership on replacement. Word zero is count.
+fn ce_fields_keyed_change(edit rows: Slice[u64], node, set_bits, clear_bits: u32, key: u64, outlet: u32) -> u32:
+	facets fuel
+	if rows.len==0: return 1
+	if rows[0]>as_u64((rows.len-1)/3): return 2
+	let count=as_u32(rows[0])
+	let end=1+count*3
+	var p: u32=1
+	while p<end and as_u32(rows[p]>>32)<node: p+=3
+	let found=p<end and as_u32(rows[p]>>32)==node
+	var flags=set_bits
+	if found: flags=flags|(as_u32(rows[p])&(~clear_bits))
+	if flags==0:
+		if found:
+			while p<end-3:
+				rows[p]=rows[p+3]
+				p+=1
+			rows[0]=as_u64(count-1)
+		return 0
+	if not found:
+		if rows.len-end<3: return 1
+		var q=end
+		while q>p:
+			q-=3
+			for k in 0..<3: rows[q+3+k]=rows[q+k]
+		rows[0]=as_u64(count+1)
+	rows[p]=(as_u64(node)<<32)|as_u64(flags)
+	if (set_bits&2)!=0:
+		rows[p+1]=key
+		rows[p+2]=as_u64(outlet)
+	else if (flags&2)==0:
+		rows[p+1]=0
+		rows[p+2]=0
+	return 0
+
+@export_abi
+pub fn ce_keyed_put(edit rows: Slice[u64], node: u32, present: bool, key: u64, outlet: u32) -> u32:
+	var bits: u32=0
+	if present: bits=2
+	return ce_fields_keyed_change(edit rows:,node:,set_bits:bits,clear_bits:2,key:,outlet:)
+
+@export_abi
+pub fn ce_keyed_walked_with_key(edit rows: Slice[u64], node: u32, back, has_key: bool, key: u64, has_outlet: bool, outlet: u32) -> u32:
+	var bits: u32=0
+	if back: bits=1
+	if has_key and has_outlet: bits=bits|2
+	return ce_fields_keyed_change(edit rows:,node:,set_bits:bits,clear_bits:0,key:,outlet:)
+
+@export_abi
+pub fn ce_keyed_back(edit rows: Slice[u64], node: u32, back: bool) -> u32:
+	var bits: u32=0
+	if back: bits=1
+	return ce_fields_keyed_change(edit rows:,node:,set_bits:bits,clear_bits:1,key:0,outlet:0)
+
+// Return an offset or zero. The cursor for a by-key scan counts rows.
+@export_abi
+pub fn ce_fields_keyed_find(rows: Slice[u64], by_key: bool, want: u64, start: u32) -> u32:
+	if rows.len==0 or rows[0]>as_u64((rows.len-1)/3): return 0
+	let n=as_u32(rows[0])
+	if start>=n: return 0
+	for i in start..<n:
+		let at=1+3*i
+		if by_key:
+			if (rows[at]&2)!=0 and rows[at+1]==want: return at
+		else if (rows[at]>>32)==want: return at
+	return 0
+
+@export_abi
+pub fn ce_keyed_holds(rows: Slice[u64], node: u32) -> bool:
+	return ce_fields_keyed_find(rows:,by_key:false,want:as_u64(node),start:0)!=0
+
+// Borrow the schema's active table order. None precedes every Some.
+fn ce_fields_rank(order: Slice[u32], table: u32) -> u32:
+	for i in 0..<order.len:
+		if order[i]==table: return i+1
+	return 0
+
+@export_abi
+pub fn ce_sort_removals(order: Slice[u32], edit tables: Slice[u32], edit keys: Slice[u64]) -> u32:
+	facets fuel
+	if tables.len!=keys.len: return 2
+	for i in 0..<tables.len:
+		let table=tables[i]
+		let rank=ce_fields_rank(order:,table:)
+		let key=keys[i]
+		var j=i
+		while j>0:
+			let prev=ce_fields_rank(order:,table:tables[j-1])
+			if prev<rank or (prev==rank and keys[j-1]<=key): break
+			tables[j]=tables[j-1]
+			keys[j]=keys[j-1]
+			j-=1
+		tables[j]=table
+		keys[j]=key
+	return 0
+
+// Size words are supplied by the target layout. Each side contributes
+// a tuple size plus its UTF-8 byte count, including empty payloads.
+@export_abi
+pub fn ce_extent(debug: bool, item_size: u32, children, sizes, lengths: Slice[u32], edit totals: Slice[u64]) -> u32:
+	if totals.len<2: return 1
+	if sizes.len!=lengths.len: return 2
+	var rows: u64=0
+	var bytes: u64=0
+	if debug:
+		rows=as_u64(children.len)+as_u64(sizes.len)
+		bytes=as_u64(children.len)*%as_u64(item_size)
+		for i in 0..<children.len: bytes+=as_u64(children[i])<<2
+		for j in 0..<sizes.len: bytes+=as_u64(sizes[j])+as_u64(lengths[j])
+	totals[0]=rows
+	totals[1]=bytes
+	return 0
+
+// CoreFault and LayoutRefusalKey in declaration order at the pin.
+const CE_FIELDS_ERRORS: Slice[u8]=b"DivByZero|CycleDetected|InvalidPhase|StepBudgetExceeded|DepthBudgetExceeded|InvalidOpcode|UnsupportedOpcode|TypeMismatch|StackUnderflow|OutOfBounds|AllocationRefused|ResourceExhausted|InvalidPlan|MalformedRecord|MalformedStyle|IntegerOverflow|StaleSlot|StaleBase|BudgetExceeded|StaleScope|LayoutRefused(GridTrackLimit)|LayoutRefused(WritingMode)|LayoutRefused(PositionedBlockAlignment)|LayoutRefused(UnlinkedFlex)|LayoutRefused(UnlinkedGrid)|LayoutRefused(UnlinkedInline)|LayoutRefused(UnlinkedColumns)|LayoutRefused(UnlinkedSolver)|LayoutRefused(Space)|LayoutRefused(Fragmentation)|LayoutRefused(Length)|LayoutRefused(Leaf)|LayoutRefused(Node)|LayoutRefused(FontRange)|"
+
+fn ce_fields_message(prefix, name: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if dst.len<prefix.len or dst.len-prefix.len<name.len: return 0
+	for j in 0..<prefix.len: dst[j]=prefix[j]
+	for k in 0..<name.len: dst[prefix.len+k]=name[k]
+	return prefix.len+name.len
+
+fn ce_fields_name(names: Slice[u8], code: u32, edit dst: Slice[u8]) -> u32:
+	var start: u32=0
+	var current: u32=0
+	for i in 0..<names.len:
+		if names[i]==124:
+			if current==code: return ce_fields_message(prefix:b"published scene: ",name:names.tail(start).take(i-start),edit dst:)
+			start=i+1
+			current+=1
+	return 0
+
+@export_abi
+pub fn ce_fault(tag, reason: u32, edit dst: Slice[u8]) -> u32:
+	if tag>20 or (tag==20 and reason>=14): return 0
+	var code=tag
+	if tag==20: code+=reason
+	return ce_fields_name(names:CE_FIELDS_ERRORS,code:,edit dst:)
+
+// Direct string bindings. High word identifies the field, low word the
+// string id. For type and semantic tag a computed last writer cancels
+// an earlier literal. Field sizing and cursor use any and first instead.
+@export_abi
+pub fn ce_fields_binding(prop, style: bool, field, type_id, semantic, sizing, cursor: u32, expr: Slice[u8], load, ret: u8) -> u64:
+	var tag: u64=0
+	if prop and field==type_id: tag=1
+	else if prop and field==semantic: tag=2
+	else if style and field==sizing: tag=3
+	else if style and field==cursor: tag=4
+	if tag==0: return 0
+	if expr.len!=6 or expr[0]!=load or expr[5]!=ret:
+		if tag<=2: return tag<<32
+		return 0
+	return ((tag+4)<<32)|as_u64(expr.read_u32_le(1))
+
+// Site::with_styles with no style link, the repeated-site mode. The
+// clip unit has returned its two axes. Colour is absent in this mode.
+@export_abi
+pub fn ce_fields_site_facts(parent, arm, horizontal, vertical, input, content: bool, events: Slice[u32], press: u32) -> u32:
+	var facts: u32=0
+	if not parent and not arm: facts=1
+	if horizontal and vertical: facts=facts|2
+	if input and content: facts=facts|4
+	for i in 0..<events.len:
+		if events[i]==press: facts=facts|8
+	return facts
+
+// The cursor starts at the declaration in phase 0. Consume one
+// plan row, requesting a node (1), an enclosing arm's region (2) or
+// finishing with a match (3) or a miss (0). Phase travels in bits 40..41.
+@export_abi
+pub fn ce_fields_section_step(phase: u32, region: bool, tag: Slice[u8], is_list, has_parent: bool, parent: u32, has_arm: bool, arm: u32) -> u64:
+	if phase>2: return 0
+	var stage=phase
+	if not region:
+		if phase==2:
+			if is_list: return as_u64(3)<<32
+			return 0
+		if phase==0 and (tag.len!=6 or not tag.eq_at(0,b"header")): return 0
+		if phase==1 and (tag.len!=7 or not tag.eq_at(0,b"section")): return 0
+		stage+=1
+	let next=as_u64(stage)<<40
+	if has_parent: return next|(as_u64(1)<<32)|as_u64(parent)
+	if has_arm: return next|(as_u64(2)<<32)|as_u64(arm)
+	return 0
+
+// Apply a point mutation to a borrowed row in the engine's public
+// Keyed maps. Emit the precise edits to mirror in the reader's native
+// representation. Bit 0 inserts a back, 1 unlinks a node, 2 drops the
+// empty reverse bucket, 3 inserts the new key and outlet.
+@export_abi
+pub fn ce_fields_keyed_patch(node: u32, walked, back, was_back, was_keyed: bool, previous: u64, old_outlet, members: u32, has_key: bool, key: u64, has_outlet: bool, outlet: u32, edit result: Slice[u64]) -> u32:
+	if result.len<4: return 1
+	if was_keyed and members==0: return 2
+	var row: FixedArray[u64,4]=fixed_new()
+	if was_keyed or was_back:
+		row[0]=1
+		row[1]=as_u64(node)<<32
+		if was_back: row[1]=row[1]|1
+		if was_keyed:
+			row[1]=row[1]|2
+			row[2]=previous
+			row[3]=as_u64(old_outlet)
+	var status: u32=0
+	if walked:
+		status=ce_keyed_walked_with_key(edit rows:row.as_mut_slice(),node:,back:,has_key:,key:,has_outlet:,outlet:)
+	else:
+		status=ce_keyed_put(edit rows:row.as_mut_slice(),node:,present:has_key,key:,outlet:)
+	if status!=0: return status
+	var op: u64=0
+	if row[0]!=0 and (row[1]&1)!=0 and not was_back: op=1
+	if not walked or (has_key and has_outlet):
+		if was_keyed:
+			op=op|2
+			if members==1: op=op|4
+		if row[0]!=0 and (row[1]&2)!=0: op=op|8
+	result[0]=op
+	result[1]=previous
+	result[2]=row[2]
+	result[3]=row[3]
+	return 0
+
+@export_abi
+pub fn ce_fields_keyed_present(node: u32, keyed, back: bool) -> bool:
+	var row: FixedArray[u64,4]=fixed_new()
+	if keyed or back:
+		row[0]=1
+		row[1]=as_u64(node)<<32
+	return ce_keyed_holds(rows:row.as_slice(),node:)
+
+// A property writer always replaces the previous value. Only the
+// first direct cursor is retained and any content size marks an input.
+@export_abi
+pub fn ce_fields_bind_step(parsed: u64, literal: Slice[u8], edit values: Slice[u64]) -> u32:
+	if values.len<4: return 1
+	let op=parsed>>32
+	let id=as_u64(as_u32(parsed))+1
+	if op==1: values[0]=0
+	else if op==2: values[1]=0
+	else if op==5: values[0]=id
+	else if op==6: values[1]=id
+	else if op==7:
+		if literal.len==7 and literal.eq_at(0,b"content"): values[2]=1
+	else if op==8:
+		if values[3]==0: values[3]=id
+	else if op!=0: return 2
+	return 0
