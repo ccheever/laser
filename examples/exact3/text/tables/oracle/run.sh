@@ -4,7 +4,7 @@ src="$TT_ROOT"
 cd "$TMPDIR"
 bash "$src/oracle/record.sh"
 bash "$src/oracle/library.sh"
-cat tables.lsrk "$src/gen_names.lsrk" "$src/ucd.lsrk" > ucd.lsrk
+cat tables.lsrk "$src/gen_names.lsrk" "$src/vendor/base/text.lsrk" "$src/ucd.lsrk" > ucd.lsrk
 cat ucd.lsrk "$src/tests.lsrk" > tests.lsrk
 python3 "$src/oracle/replay.py"
 python3 "$src/oracle/three.py"

@@ -53,6 +53,10 @@ fn test_tt_ucd_utf8() -> bool:
 @export_abi
 fn test_tt_reader_limits() -> bool:
 	facets no_gc, fuel
+	if tt_finish_reader(checked: 1112063, seed_result: 1, prop: 1)!=0x110006: return false
+	if tt_finish_reader(checked: 1112065, seed_result: 1, prop: 1)!=0x110006: return false
+	if tt_finish_reader(checked: 1112064, seed_result: 0, prop: 1)!=0x110007: return false
+	if tt_finish_reader(checked: 1112064, seed_result: 1, prop: 1)!=0x110000: return false
 	if tt_fits_budget(0) or not tt_fits_budget(1) or not tt_fits_budget(60000): return false
 	if not tt_header(b"\x0a\x0a\x0a\x0a\x0a\x0a\x0a\x0a\x0a\x0a\x0a18.0.0"): return false
 	if tt_header(b"\x0a\x0a\x0a\x0a\x0a\x0a\x0a\x0a\x0a\x0a\x0a\x0a18.0.0"): return false

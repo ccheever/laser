@@ -3,6 +3,7 @@ import ctypes
 import os
 from pathlib import Path
 import subprocess
+import sys
 
 work = Path(os.environ["TMPDIR"])
 os.chdir(work)
@@ -10,6 +11,8 @@ source = Path("tables.lsrk").read_text()
 prefix = 'const TT_GLYPH_DELTAS: Slice[u8]=b"'
 original = prefix + r"\x05\x00\x00\x00"
 assert source.count(original) == 1
+
+
 # First two tags map '(' and ')' respectively. Retain bracket kinds.
 def delta(cp, target, kind):
     word = ((target - cp) << 2) | kind
@@ -22,7 +25,9 @@ Path("invalid.lsrk").write_text(source.replace(old, prefix + delta(40, 0xd800, 1
 build = [os.environ["LASER"], "build", "invalid.lsrk", "--release", "--lean"]
 subprocess.run(build + ["--target=native64", "--emit-abi", "invalid"], check=True, stdout=subprocess.PIPE)
 subprocess.run(build + ["--target=wasm32", "-o", "invalid.wasm"], check=True)
-subprocess.run(["clang", "-std=c11", "-O3", "-dynamiclib", "invalid/invalid.c", "-o", "invalid.dylib"], check=True)
+link = "-dynamiclib" if sys.platform == "darwin" else "-shared"
+subprocess.run(["clang", "-std=c11", "-O3", "-ffp-contract=off", "-fPIC", link,
+                "invalid/invalid.c", "-o", "invalid.dylib"], check=True)
 lib = ctypes.CDLL(str(work / "invalid.dylib"))
 for cp in (40, 41):
     for fn in (lib.laser_tt_bidi_mirroring_glyph, lib.laser_tt_bidi_bracket):
