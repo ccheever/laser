@@ -796,3 +796,14 @@ Replacing <= with < in the transfer cut survived. Enumerating all
 between consecutive samples 10 and 11. The actual words are recorded
 in mutation-survivors.tsv. The K table and original Rust transfer also
 agree at all 256 points.
+
+## Session growth audit
+
+[observed] The first 40 seeded changes in session.lsrk left ten
+survivors. Empty cursors, invalid wake tags with full-length payloads,
+truncated headers and maximum offsets lacked observations. The growth
+policy now has a pure capacity function so the test can reach the u32
+sentinel and both sides of the doubling cap without allocating billions
+of words. Changing the doubling comparison from >= to > alone is
+equivalent. On equality both returns have exactly the requested value.
+The updated tests require a new sampled run.

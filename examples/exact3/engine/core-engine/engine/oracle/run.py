@@ -101,12 +101,18 @@ fn test_ce_life_read_effects() -> bool:
 
 def mutations():
     return [
+        ('session tag', 'if tag==3: return 9', 'if true: return 9'),
+        ('reserve sentinel', 'if start>=SC_NONE-size:', 'if start>SC_NONE-size:'),
+        ('double or copy', 'capacity<2147483647 and capacity*2>=end', 'capacity<2147483647 or capacity*2>=end'),
+        ('maximum growth', 'capacity<2147483647 and', 'capacity<=2147483647 and'),
+        ('empty log end', 'if cursor==0: return 0', 'if cursor!=0: return 0'),
+        ('truncated session', 'if left<2 or log[cursor+2]>3:', 'if left<2 and log[cursor+2]>3:'),
         ('session cursor', 'return cursor+size', 'return size'),
         ('session turn', 'log[start]=turn', 'log[start]=turn+1'),
         ('session verdict', 'if tag>=2: row[0]=2', 'if tag>2: row[0]=2'),
         ('session payload', 'log[start+2+i]=payload[i]', 'log[start+2+i]=payload[0]'),
-        ('session short loan', 'if end>log.len:', 'if end>=log.len:'),
-        ('session growth', 'return log.len*2', 'return log.len*3'),
+        ('session short loan', 'if end<=capacity:', 'if end<capacity:'),
+        ('session growth', 'return capacity*2', 'return capacity*3'),
         ('tab descriptor', 'plan[18]=plan.len-26', 'plan[18]=0'),
         ('tab bit', 'if p[p[19]+i]==1: return 8192', 'if p[p[19]+i]==1: return 4096'),
         ('missing links', 'if tabs!=0: return 2', 'if tabs!=0: return 0'),
