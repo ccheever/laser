@@ -102,12 +102,10 @@ pub fn at_launch(badge, package, activity: Slice[u8], minimum, target: u32) -> u
 pub fn at_scheme(report: Slice[u8]) -> bool:
 	facets fuel
 	if base_validate(report)!=as_u64(report.len): return false
-	var pos: u32=0
-	while pos<report.len:
+	for pos in 0..<report.len:
+		if pos>0 and report[pos-1]!=10: continue
 		let stop=at_end(s: report,i: pos)
 		let line=report.tail(pos).take(at_line_end(s: report,pos:,stop:)-pos)
 		if line.len>=6 and line.eq_at(line.len-6,b": true"):
 			if at_prefix(s: line,value: b"Verified using v2 scheme") or at_prefix(s: line,value: b"Verified using v3 scheme") or at_prefix(s: line,value: b"Verified using v3.1 scheme"): return true
-		pos=stop
-		if pos<report.len: pos+=1
 	return false

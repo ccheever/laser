@@ -18,6 +18,32 @@ worlds 7b22776f726c6473223a7b7d var dst: FixedArray[u8,512]=fixed_new()|var span
 worlds 7b22776f726c6473223a312c22776f726c6473223a6e756c6c7d var dst: FixedArray[u8,512]=fixed_new()|var spans: FixedArray[u32,3]=fixed_new()|return at_app_worlds(data: s,edit dst: dst.as_mut_slice(),edit offsets: spans.as_mut_slice())==0
 worlds 7b22776f725c75303036636473223a7b22776f726c64223a225c7532303033746573745c74227d7d var dst: FixedArray[u8,512]=fixed_new()|var spans: FixedArray[u32,3]=fixed_new()|return at_app_worlds(data: s,edit dst: dst.as_mut_slice(),edit offsets: spans.as_mut_slice())==1 and spans[2]-spans[0]==4 and spans[2]-spans[1]==4 and dst.as_slice().eq_at(spans[0],b"test") and dst.as_slice().eq_at(spans[1],b"test")
 worlds 7b2278223a7b22776f726c6473223a7b22776f726c64223a2239626164227d7d7d var dst: FixedArray[u8,512]=fixed_new()|var spans: FixedArray[u32,3]=fixed_new()|return at_app_worlds(data: s,edit dst: dst.as_mut_slice(),edit offsets: spans.as_mut_slice())==0
+vector  var slots: FixedArray[u32,8]=fixed_new()|var d: FixedArray[u32,2]=fixed_new()|return at_vectors(bytes: s,edit slots: slots.as_mut_slice(),edit detail: d.as_mut_slice())==1
+vector 000000 var slots: FixedArray[u32,8]=fixed_new()|var d: FixedArray[u32,2]=fixed_new()|return at_vectors(bytes: s,edit slots: slots.as_mut_slice(),edit detail: d.as_mut_slice())==1
+vector 00000000 var slots: FixedArray[u32,8]=fixed_new()|var d: FixedArray[u32,2]=fixed_new()|return at_vectors(bytes: s,edit slots: slots.as_mut_slice(),edit detail: d.as_mut_slice())==2
+vector 010000 var slots: FixedArray[u32,8]=fixed_new()|var d: FixedArray[u32,2]=fixed_new()|return at_vectors(bytes: s,edit slots: slots.as_mut_slice(),edit detail: d.as_mut_slice())==1
+vector 01000000 var slots: FixedArray[u32,8]=fixed_new()|var d: FixedArray[u32,2]=fixed_new()|return at_vectors(bytes: s,edit slots: slots.as_mut_slice(),edit detail: d.as_mut_slice())==1
+vector 0100000001000000000000 var slots: FixedArray[u32,8]=fixed_new()|var d: FixedArray[u32,2]=fixed_new()|return at_vectors(bytes: s,edit slots: slots.as_mut_slice(),edit detail: d.as_mut_slice())==1
+vector 010000000100000000000000 var slots: FixedArray[u32,8]=fixed_new()|var d: FixedArray[u32,2]=fixed_new()|return at_vectors(bytes: s,edit slots: slots.as_mut_slice(),edit detail: d.as_mut_slice())==3
+vector 010000000100000000000000020000 var slots: FixedArray[u32,8]=fixed_new()|var d: FixedArray[u32,2]=fixed_new()|return at_vectors(bytes: s,edit slots: slots.as_mut_slice(),edit detail: d.as_mut_slice())==3
+vector 01000000010000000000000002000000 var slots: FixedArray[u32,8]=fixed_new()|var d: FixedArray[u32,2]=fixed_new()|return at_vectors(bytes: s,edit slots: slots.as_mut_slice(),edit detail: d.as_mut_slice())==4
+vector 01000000e703000006000000000000 var slots: FixedArray[u32,8]=fixed_new()|var d: FixedArray[u32,2]=fixed_new()|return at_vectors(bytes: s,edit slots: slots.as_mut_slice(),edit detail: d.as_mut_slice())==5
+vector 01000000e70300000600000000000000 var slots: FixedArray[u32,8]=fixed_new()|var d: FixedArray[u32,2]=fixed_new()|return at_vectors(bytes: s,edit slots: slots.as_mut_slice(),edit detail: d.as_mut_slice())==5
+vector 0100000001000000ffffffff080000 var slots: FixedArray[u32,8]=fixed_new()|var d: FixedArray[u32,2]=fixed_new()|return at_vectors(bytes: s,edit slots: slots.as_mut_slice(),edit detail: d.as_mut_slice())==5
+vector 0100000001000000ffffffff08000000 var slots: FixedArray[u32,8]=fixed_new()|var d: FixedArray[u32,2]=fixed_new()|return at_vectors(bytes: s,edit slots: slots.as_mut_slice(),edit detail: d.as_mut_slice())==5
+vector 01000000010000000400000007000000000000 var slots: FixedArray[u32,8]=fixed_new()|var d: FixedArray[u32,2]=fixed_new()|return at_vectors(bytes: s,edit slots: slots.as_mut_slice(),edit detail: d.as_mut_slice())==7
+vector 0100000001000000040000000700000000000000 var slots: FixedArray[u32,8]=fixed_new()|var d: FixedArray[u32,2]=fixed_new()|return at_vectors(bytes: s,edit slots: slots.as_mut_slice(),edit detail: d.as_mut_slice())==7
+vector 020000000100000004000000000000000100000000000000010000 var slots: FixedArray[u32,8]=fixed_new()|var d: FixedArray[u32,2]=fixed_new()|return at_vectors(bytes: s,edit slots: slots.as_mut_slice(),edit detail: d.as_mut_slice())==3
+vector 02000000010000000400000000000000010000000000000001000000 var slots: FixedArray[u32,8]=fixed_new()|var d: FixedArray[u32,2]=fixed_new()|return at_vectors(bytes: s,edit slots: slots.as_mut_slice(),edit detail: d.as_mut_slice())==6
+vector 020000000100000004000000000000000100000000000000020000 var slots: FixedArray[u32,8]=fixed_new()|var d: FixedArray[u32,2]=fixed_new()|return at_vectors(bytes: s,edit slots: slots.as_mut_slice(),edit detail: d.as_mut_slice())==3
+vector 02000000010000000400000000000000010000000000000002000000 var slots: FixedArray[u32,8]=fixed_new()|var d: FixedArray[u32,2]=fixed_new()|return at_vectors(bytes: s,edit slots: slots.as_mut_slice(),edit detail: d.as_mut_slice())==4
+vector 02000000000000000400000011000000ffffffff00000000000000 var slots: FixedArray[u32,8]=fixed_new()|var d: FixedArray[u32,2]=fixed_new()|return at_vectors(bytes: s,edit slots: slots.as_mut_slice(),edit detail: d.as_mut_slice())==3
+vector 02000000000000000400000011000000ffffffff0000000000000000 var slots: FixedArray[u32,8]=fixed_new()|var d: FixedArray[u32,2]=fixed_new()|return at_vectors(bytes: s,edit slots: slots.as_mut_slice(),edit detail: d.as_mut_slice())==0
+vector 030000000100000004000000000000000200000000000000010000000300000000000000020000 var slots: FixedArray[u32,8]=fixed_new()|var d: FixedArray[u32,2]=fixed_new()|return at_vectors(bytes: s,edit slots: slots.as_mut_slice(),edit detail: d.as_mut_slice())==3
+vector 03000000010000000400000000000000020000000000000001000000030000000000000002000000 var slots: FixedArray[u32,8]=fixed_new()|var d: FixedArray[u32,2]=fixed_new()|return at_vectors(bytes: s,edit slots: slots.as_mut_slice(),edit detail: d.as_mut_slice())==0
+vector 040000000000000004000000110000000300000000000000000000000600000000000000030000000900000000000000060000 var slots: FixedArray[u32,8]=fixed_new()|var d: FixedArray[u32,2]=fixed_new()|return at_vectors(bytes: s,edit slots: slots.as_mut_slice(),edit detail: d.as_mut_slice())==3
+vector 04000000000000000400000011000000030000000000000000000000060000000000000003000000090000000000000006000000 var slots: FixedArray[u32,8]=fixed_new()|var d: FixedArray[u32,2]=fixed_new()|return at_vectors(bytes: s,edit slots: slots.as_mut_slice(),edit detail: d.as_mut_slice())==0
+attribute  var slots: FixedArray[u64,1]=fixed_new()|return at_attribute(tree: s,element: s,name: s,edit spans: slots.as_mut_slice())== -1
 attribute 4e3a20616e64726f69643d687474703a2f2f736368656d61732e616e64726f69642e636f6d2f61706b2f7265732f616e64726f696420286c696e653d31290a2020453a206d616e696665737420286c696e653d31290a202020202020453a206170706c69636174696f6e20286c696e653d33290a2020202020202020413a20687474703a2f2f736368656d61732e616e64726f69642e636f6d2f61706b2f7265732f616e64726f69643a657874726163744e61746976654c6962732830783031303130346561293d66616c73650a20202020202020202020453a20616374697669747920286c696e653d34290a var spans: FixedArray[u64,4]=fixed_new()|return at_attribute(tree: s,element: b"      E: application ",name: b"extractNativeLibs(0x010104ea)",edit spans: spans.as_mut_slice())==1 and spans[0]==858993459405
 attribute 4e3a20616e64726f69643d687474703a2f2f736368656d61732e616e64726f69642e636f6d2f61706b2f7265732f616e64726f696420286c696e653d31290a2020453a206d616e696665737420286c696e653d31290a202020202020453a206170706c69636174696f6e20286c696e653d33290a2020202020202020413a20687474703a2f2f736368656d61732e616e64726f69642e636f6d2f61706b2f7265732f616e64726f69643a657874726163744e61746976654c6962732830783031303130346561293d66616c73650a20202020202020202020453a20616374697669747920286c696e653d34290a4e3a20616e64726f69643d687474703a2f2f736368656d61732e616e64726f69642e636f6d2f61706b2f7265732f616e64726f696420286c696e653d31290a2020453a206d616e696665737420286c696e653d31290a202020202020453a206170706c69636174696f6e20286c696e653d33290a2020202020202020413a20687474703a2f2f736368656d61732e616e64726f69642e636f6d2f61706b2f7265732f616e64726f69643a657874726163744e61746976654c6962732830783031303130346561293d66616c73650a20202020202020202020453a20616374697669747920286c696e653d34290a var spans: FixedArray[u64,4]=fixed_new()|return at_attribute(tree: s,element: b"      E: application ",name: b"extractNativeLibs(0x010104ea)",edit spans: spans.as_mut_slice())==-1
 attribute 4e3a20616e64726f69643d687474703a2f2f736368656d61732e616e64726f69642e636f6d2f61706b2f7265732f616e64726f696420286c696e653d31290a2020453a206d616e696665737420286c696e653d31290a202020202020453a206170706c69636174696f6e20286c696e653d33290a2020202020202020413a20687474703a2f2f736368656d61732e616e64726f69642e636f6d2f61706b2f7265732f616e64726f69643a657874726163744e61746976654c6962732830783031303130346561293d747275650a20202020202020202020453a20616374697669747920286c696e653d34290a var spans: FixedArray[u64,4]=fixed_new()|return at_attribute(tree: s,element: b"      E: application ",name: b"extractNativeLibs(0x010104ea)",edit spans: spans.as_mut_slice())==1 and spans[0]==858993459404
@@ -76,6 +102,7 @@ marker 70726566697820666e2065786163745f726f61645f656c65766174696f6e2073756666697
 marker 70726566697820666e207061727469636c655f7069637475726520737566666978 return at_wgsl(s)==14
 marker 70726566697820666e207364665f626f7820737566666978 return at_wgsl(s)==15
 marker 707265666978206c69745f7061796c6f6164735b20737566666978 return at_wgsl(s)==16
+scheme 69676e6f7265640a5665726966696564207573696e6720763220736368656d653a2074727565 return at_scheme(s)==true
 scheme 5665726966696564207573696e6720763220736368656d653a2074727565 return at_scheme(s)==true
 scheme 5665726966696564207573696e6720763320736368656d653a20747275650d0a return at_scheme(s)==true
 scheme 5665726966696564207573696e672076332e3120736368656d6520287369676e6174757265293a2074727565 return at_scheme(s)==true
@@ -139,6 +166,57 @@ resource 7265732f666f6f2f622e6f7466 return at_resource(s)==true
 resource 7265732f666f6f2f782e6f6767 return at_resource(s)==true
 resource 7265732f666f6f2f612e6a736f6e return at_resource(s)==true
 resource 7265732f7261772f612e776176 return at_resource(s)==true
+jdk  return at_jdk(s)==false
+jdk 666f6f return at_jdk(s)==false
+jdk 4a4156415f56455253494f4e3d2231362e392e3122 return at_jdk(s)==false
+jdk 4a4156415f56455253494f4e3d22313722 return at_jdk(s)==true
+jdk 4a4156415f56455253494f4e3d2232312d656122 return at_jdk(s)==true
+jdk 666f6f0d0a4a4156415f56455253494f4e3d2231382e302e32220d0a return at_jdk(s)==true
+jdk 4a4156415f56455253494f4e3d2231370d return at_jdk(s)==false
+jdk 4a4156415f56455253494f4e3d2231370d0a return at_jdk(s)==true
+jdk 4a4156415f56455253494f4e3d222b3137 return at_jdk(s)==true
+jdk 4a4156415f56455253494f4e3d22203138 return at_jdk(s)==false
+jdk 4a4156415f56455253494f4e3d2278220a4a4156415f56455253494f4e3d22313722 return at_jdk(s)==false
+jdk 4a4156415f56455253494f4e3d2234323934393637323936 return at_jdk(s)==false
+jdk 4a4156415f56455253494f4e3d2234323934393637323935 return at_jdk(s)==true
+jdk 4a4156415f56455253494f4e3d22313661 return at_jdk(s)==false
+jdk 4a4156415f56455253494f4e3d22303137 return at_jdk(s)==true
+jdk 4a4156415f56455253494f4e3d2222 return at_jdk(s)==false
+jdk 206a6176615f76657273696f6e3d22323122 return at_jdk(s)==false
+jdk 4a4156415f56455253494f4e3d222d3137 return at_jdk(s)==false
+jdk 4a4156415f56455253494f4e3d2231372e return at_jdk(s)==true
+stdlib 6c69627374642d612e726c6962 return at_std(s)==true
+stdlib 6c69627374642d2e726c6962 return at_std(s)==true
+stdlib 6c69627374642e726c6962 return at_std(s)==false
+stdlib 2e726c6962 return at_std(s)==false
+stdlib 6c69627374642d78 return at_std(s)==false
+stdlib 6c69627374642d782e524c4942 return at_std(s)==false
+stdlib 6c69627374642df09fa6802e726c6962 return at_std(s)==true
+command_product 68656c6c6f return at_product(s)==0
+command_product 7265666572656e6365 return at_product(s)==1
+command_product 67616d65 return at_product(s)==2
+command_product 48656c6c6f return at_product(s)==2
+command_product  return at_product(s)==2
+pin 61 return at_merge_pin(known: true,version: b"1",digest: b"a",candidate: b"1",hash: s)==0
+pin 62 return at_merge_pin(known: true,version: b"1",digest: b"a",candidate: b"1",hash: s)==2
+pin 61 return at_merge_pin(known: true,version: b"1",digest: b"a",candidate: b"2",hash: s)==2
+pin 62 return at_merge_pin(known: true,version: b"1",digest: b"a",candidate: b"2",hash: s)==2
+gradle 00 var req=at_gradle(request: 0,ok: true)|if req==1: req=at_gradle(request: req,ok: false)|if req==2: req=at_gradle(request: req,ok: false)|if req==3: req=at_gradle(request: req,ok: false)|if req==4: req=at_gradle(request: req,ok: false)|return req==11
+gradle 01 var req=at_gradle(request: 0,ok: true)|if req==1: req=at_gradle(request: req,ok: true)|if req==2: req=at_gradle(request: req,ok: false)|if req==3: req=at_gradle(request: req,ok: false)|if req==4: req=at_gradle(request: req,ok: false)|return req==12
+gradle 02 var req=at_gradle(request: 0,ok: true)|if req==1: req=at_gradle(request: req,ok: false)|if req==2: req=at_gradle(request: req,ok: true)|if req==3: req=at_gradle(request: req,ok: false)|if req==4: req=at_gradle(request: req,ok: false)|return req==11
+gradle 03 var req=at_gradle(request: 0,ok: true)|if req==1: req=at_gradle(request: req,ok: true)|if req==2: req=at_gradle(request: req,ok: true)|if req==3: req=at_gradle(request: req,ok: false)|if req==4: req=at_gradle(request: req,ok: false)|return req==14
+gradle 04 var req=at_gradle(request: 0,ok: true)|if req==1: req=at_gradle(request: req,ok: false)|if req==2: req=at_gradle(request: req,ok: false)|if req==3: req=at_gradle(request: req,ok: true)|if req==4: req=at_gradle(request: req,ok: false)|return req==11
+gradle 05 var req=at_gradle(request: 0,ok: true)|if req==1: req=at_gradle(request: req,ok: true)|if req==2: req=at_gradle(request: req,ok: false)|if req==3: req=at_gradle(request: req,ok: true)|if req==4: req=at_gradle(request: req,ok: false)|return req==12
+gradle 06 var req=at_gradle(request: 0,ok: true)|if req==1: req=at_gradle(request: req,ok: false)|if req==2: req=at_gradle(request: req,ok: true)|if req==3: req=at_gradle(request: req,ok: true)|if req==4: req=at_gradle(request: req,ok: false)|return req==11
+gradle 07 var req=at_gradle(request: 0,ok: true)|if req==1: req=at_gradle(request: req,ok: true)|if req==2: req=at_gradle(request: req,ok: true)|if req==3: req=at_gradle(request: req,ok: true)|if req==4: req=at_gradle(request: req,ok: false)|return req==5
+gradle 08 var req=at_gradle(request: 0,ok: true)|if req==1: req=at_gradle(request: req,ok: false)|if req==2: req=at_gradle(request: req,ok: false)|if req==3: req=at_gradle(request: req,ok: false)|if req==4: req=at_gradle(request: req,ok: true)|return req==11
+gradle 09 var req=at_gradle(request: 0,ok: true)|if req==1: req=at_gradle(request: req,ok: true)|if req==2: req=at_gradle(request: req,ok: false)|if req==3: req=at_gradle(request: req,ok: false)|if req==4: req=at_gradle(request: req,ok: true)|return req==12
+gradle 0a var req=at_gradle(request: 0,ok: true)|if req==1: req=at_gradle(request: req,ok: false)|if req==2: req=at_gradle(request: req,ok: true)|if req==3: req=at_gradle(request: req,ok: false)|if req==4: req=at_gradle(request: req,ok: true)|return req==11
+gradle 0b var req=at_gradle(request: 0,ok: true)|if req==1: req=at_gradle(request: req,ok: true)|if req==2: req=at_gradle(request: req,ok: true)|if req==3: req=at_gradle(request: req,ok: false)|if req==4: req=at_gradle(request: req,ok: true)|return req==5
+gradle 0c var req=at_gradle(request: 0,ok: true)|if req==1: req=at_gradle(request: req,ok: false)|if req==2: req=at_gradle(request: req,ok: false)|if req==3: req=at_gradle(request: req,ok: true)|if req==4: req=at_gradle(request: req,ok: true)|return req==11
+gradle 0d var req=at_gradle(request: 0,ok: true)|if req==1: req=at_gradle(request: req,ok: true)|if req==2: req=at_gradle(request: req,ok: false)|if req==3: req=at_gradle(request: req,ok: true)|if req==4: req=at_gradle(request: req,ok: true)|return req==12
+gradle 0e var req=at_gradle(request: 0,ok: true)|if req==1: req=at_gradle(request: req,ok: false)|if req==2: req=at_gradle(request: req,ok: true)|if req==3: req=at_gradle(request: req,ok: true)|if req==4: req=at_gradle(request: req,ok: true)|return req==11
+gradle 0f var req=at_gradle(request: 0,ok: true)|if req==1: req=at_gradle(request: req,ok: true)|if req==2: req=at_gradle(request: req,ok: true)|if req==3: req=at_gradle(request: req,ok: true)|if req==4: req=at_gradle(request: req,ok: true)|return req==5
 dex 6465780a30333500000000000000000000000000000000000000000000000000b700000070000000785634120000000000000000000000000100000070000000010000007400000000000000000000000000000000000000000000000000000001000000780000000000000000000000980000000000000000000000000000000000000000000000000000000000000000000000000000001d4c65786163742f616e64726f69642f457861637441637469766974793b00 var info: FixedArray[u32,5]=fixed_new()|var name: FixedArray[u8,256]=fixed_new()|return at_dex(dex: s,index: 0,edit name: name.as_mut_slice(),edit info: info.as_mut_slice())==0 and info[0]==1 and info[1]==27 and name.as_slice().eq_at(0,b"\x65\x78\x61\x63\x74\x2e\x61\x6e\x64\x72\x6f\x69\x64\x2e\x45\x78\x61\x63\x74\x41\x63\x74\x69\x76\x69\x74\x79")
 dex  var info: FixedArray[u32,5]=fixed_new()|var name: FixedArray[u8,256]=fixed_new()|return at_dex(dex: s,index: 0,edit name: name.as_mut_slice(),edit info: info.as_mut_slice())==1
 dex ff65780a30333500000000000000000000000000000000000000000000000000b700000070000000785634120000000000000000000000000100000070000000010000007400000000000000000000000000000000000000000000000000000001000000780000000000000000000000980000000000000000000000000000000000000000000000000000000000000000000000000000001d4c65786163742f616e64726f69642f457861637441637469766974793b00 var info: FixedArray[u32,5]=fixed_new()|var name: FixedArray[u8,256]=fixed_new()|return at_dex(dex: s,index: 0,edit name: name.as_mut_slice(),edit info: info.as_mut_slice())==1

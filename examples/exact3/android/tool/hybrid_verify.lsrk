@@ -107,3 +107,53 @@ pub fn at_parse_args(data: Slice[u8], starts: Slice[u32], edit opts: Slice[u32])
 	for j in 0..<10:
 		opts[j]=state[j]
 	return 0
+
+// Slots hold record offsets, so all u32 site identifiers, including zero,
+// can be represented. At least one empty slot remains during each lookup.
+fn at_site(bytes: Slice[u8], slots: Slice[u32], site: u32) -> u32:
+	facets fuel
+	var k=(site*%2654435761)%slots.len
+	for i in 0..<slots.len:
+		let p=slots[k]
+		if p==0 or bytes.read_u32_le(p)==site: return k
+		k+=1
+		if k==slots.len: k=0
+	return slots.len
+
+@export_abi
+pub fn at_vectors(bytes: Slice[u8], edit slots: Slice[u32], edit detail: Slice[u32]) -> u32:
+	facets fuel
+	if bytes.len<4: return 1
+	let count=bytes.read_u32_le(0)
+	if count==0: return 2
+	// Every complete record has at least nine bytes.
+	let maxrows=(bytes.len-4)/9
+	var rows=count
+	if rows>maxrows: rows=maxrows
+	if slots.len<=rows or detail.len<2: return 8
+	for j in 0..<slots.len: slots[j]=0
+	var pos: u32=4
+	for i in 0..<count:
+		if bytes.len-pos<8: return 1
+		let start=pos
+		let site=bytes.read_u32_le(pos)
+		let n=bytes.read_u32_le(pos+4)
+		pos+=8
+		if n==0:
+			if bytes.len-pos<4: return 3
+			let alias=bytes.read_u32_le(pos)
+			if slots[at_site(bytes:,slots:,site: alias)]==0:
+				detail[0]=site
+				detail[1]=alias
+				return 4
+			pos+=4
+		else:
+			if n>bytes.len-pos: return 5
+			pos+=n
+		let k=at_site(bytes:,slots:,site:)
+		if slots[k]!=0:
+			detail[0]=site
+			return 6
+		slots[k]=start
+	if pos!=bytes.len: return 7
+	return 0

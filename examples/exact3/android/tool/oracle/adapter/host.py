@@ -12,6 +12,7 @@ def adapt(src):
         p=src/(name+'.rs')
         s=p.read_text()
         a=s.index('{',s.index('fn '+fn+'('))+1
+        if fn=='build_with': a=s.index('{',a)+1
         b=s.index('\n}',a)
         p.write_text(s[:a]+'\n'+replacement+s[b:])
     main=src/'main.rs'
@@ -172,3 +173,25 @@ def adapt(src):
     patch('world_table','    let value: serde_json::Value =','\n}', '    at_read_worlds(&text,&app_json)')
     with (src/'world_table.rs').open('a') as f:
         f.write(Path('oracle/adapter/worlds.rs').read_text())
+    body('build','build_with',Path('oracle/adapter/build.rs').read_text())
+    patch('sdk','                release\n                    .lines()', '\n            })','''                crate::ffi::at_jdk(release.as_bytes()).unwrap()''')
+    patch('sdk','            name.as_encoded_bytes().starts_with', '                && file.path()', '''            crate::ffi::at_std(name.as_encoded_bytes()).unwrap()
+''')
+    patch('main','match product.to_str() {','                _ => return Err', '''match exact_android_tool::ffi::at_product(product.as_encoded_bytes()).unwrap() {
+                0 => Product::Hello,
+                1 => Product::Reference,
+''')
+    patch('tool','impl Product {','#[derive(Clone, Copy, Debug, Default', '''impl Product {
+    fn text(self,apk:bool)->&'static str {
+        static TEXT:[std::sync::OnceLock<String>;4]=[const {std::sync::OnceLock::new()};4];
+        TEXT[self as usize*2+apk as usize].get_or_init(||{
+            let mut dst=[0;64];
+            let n=ffi::at_product_text(self as u32,apk,&mut dst).unwrap();
+            String::from_utf8(dst[..n as usize].to_owned()).unwrap()
+        })
+    }
+    pub fn package(self)->&'static str {self.text(false)}
+    pub fn apk_name(self)->&'static str {self.text(true)}
+}
+
+''')

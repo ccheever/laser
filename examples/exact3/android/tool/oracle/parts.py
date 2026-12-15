@@ -16,8 +16,9 @@ type Result<T>=std::result::Result<T,String>;
 const ASSET:&str="assets/delivery.json";
 #[derive(Debug,Default,Copy,Clone,PartialEq,Eq)]
 '''+t[t.index('pub struct Sizes'):t.index('pub fn preflight')]+t[t.index('#[derive(Clone, Copy, Debug)]'):t.index('impl Product')]+t[t.index('const PAGE'):t.index('pub type')]+v[v.index("pub(crate) struct Entry"):v.index('// The SDK pipeline')]+h[h.index('#[derive(Clone, Debug, Default)]'):h.index('/// Verified byte')]+h[h.index('const BUNDLED_ASSET_PREFIX'):h.index('/// Maximum size')]
+    shared+=re.search(r'(?m)^const HYBRID_VECTORS: .*?;$',h).group()+'\n'
     ref=funcs('verify','measure directory directory_in_range signature entry elf half wide word')
-    ref+=funcs('hybrid_verify','normalize_package dex_entry_index valid_bundled_asset_rel is_bundled_image_asset is_bundled_video_asset is_bundled_font_asset parse_verify_hybrid_args')
+    ref+=funcs('hybrid_verify','validate_vectors_bin normalize_package dex_entry_index valid_bundled_asset_rel is_bundled_image_asset is_bundled_video_asset is_bundled_font_asset parse_verify_hybrid_args')
     ref+=funcs('game','shader_bundle asset_bundle signer collect_dex_classes')
     ref+='use exact_android_tool::{world_stem,WorldSpec};\n'+funcs('world_table','parse_worlds_value')
     ref+=funcs('verify','attribute launchable no_driver exports')
@@ -35,7 +36,7 @@ mod adapted {use super::*;
 '''+adapters+'\n}\n'+ref+Path('oracle/parts.rs').read_text()+Path('oracle/dex.rs').read_text()+Path('oracle/inspect.rs').read_text()+Path('oracle/worlds.rs').read_text()
     # Expose private items only to their parent test driver.
     s=s.replace('\nfn ', '\npub(crate) fn ')
-    (work/'parts.rs').write_text(s+host_refs(read,funcs))
+    (work/'parts.rs').write_text(s+host_refs(read,funcs)+selection(read))
 
 def replay(literal):
     for i,line in enumerate(Path('oracle/parts.vec').read_text().splitlines()):
@@ -56,3 +57,22 @@ def host_refs(read,funcs):
         +'const TARGET_SDK:u32=36;\nfn templates(product:exact_android_tool::Product)->(String,String,&\'static str){\n'
         +src+'(base,activity,label)\n}\nfn resource_permitted(name:&str)->bool { struct Item<\'a>{name:&\'a str} let item=Item{name};'
         +rule+'return false;} true }\n'+Path('oracle/host.rs').read_text().replace('fn host_cases()', 'pub fn host_cases()')+'\n}\n')
+
+def selection(read):
+    sdk=read('sdk')
+    g=read('native_views/gradle')
+    m=read('main')
+    lib=read('native_views/libraries')
+    jdk=sdk[sdk.index('                release\n'):sdk.index('\n            })',sdk.index('                release\n'))]
+    std=sdk[sdk.index('            name.as_encoded_bytes().starts_with'):sdk.index('                && file.path()')]
+    gradle=g[g.index('    for required in ['):g.index('    let init =')]
+    pin=lib[lib.index('struct Pin {'):lib.index('#[derive(Deserialize)]',lib.index('struct Pin {'))]
+    merge=lib[lib.index('    fn merge('):lib.index('    /// Keep XML')]
+    product=m[m.index('match product.to_str()'):m.index('                _ => return Err')]
+    return ('''mod selectors {use super::{emit, Result, ffi, Product};
+use std::{ffi::OsStr, path::Path, collections::BTreeMap};
+fn jdk(release:&str)->bool {'''+jdk+'}\nfn stdlib(name:&OsStr)->bool{'+std+
+        '}\nfn gradle(root:&Path)->Result<()>{'+gradle+'Ok(())}\n'+pin+
+        '#[derive(Default)] struct Libraries{pins:BTreeMap<String,Pin>}\nimpl Libraries{'+merge+
+        '}\nfn product(product:&OsStr)->Option<Product>{Some('+product+'_=>return None})}\n'+
+        Path('oracle/select.rs').read_text()+'}\n')

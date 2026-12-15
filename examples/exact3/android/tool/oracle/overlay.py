@@ -9,6 +9,9 @@ def stage(tree, work):
     shutil.copytree(tree,root,symlinks=True,ignore=shutil.ignore_patterns('.git','target','node_modules'))
     src=root/'android/tool/src'
     original=tree/'android/tool/src'
+    return install(tree, work, root, src, original)
+
+def install(tree, work, root, src, original):
     bindings=(work/'abi/android.rs').read_text()
     (src/'android.rs').write_text(bindings)
     tool=src/'tool.rs'
@@ -37,10 +40,10 @@ def stage(tree, work):
         if extra:
             with (src/(file+'.rs')).open("a") as out:
                 out.write('\n'.join(extra))
-    for path in list(original.rglob('*tests.rs'))+list((original.parent/'tests').rglob('*.rs')):
-        assert path.read_bytes()==(root/path.relative_to(tree)).read_bytes()
     from adapter.host import adapt
     adapt(src)
+    for path in list(original.rglob('*tests.rs'))+list((original.parent/'tests').rglob('*.rs')):
+        assert path.read_bytes()==(root/path.relative_to(tree)).read_bytes()
     return root
 
 if __name__=='__main__':

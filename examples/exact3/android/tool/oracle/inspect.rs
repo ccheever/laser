@@ -1,4 +1,6 @@
 fn inspect_vectors() {
+    assert_eq!(attribute("", "", ""), None);
+    emit("attribute",b"","var slots: FixedArray[u64,1]=fixed_new()|return at_attribute(tree: s,element: s,name: s,edit spans: slots.as_mut_slice())== -1".into());
     let elem = "      E: application ";
     let key = "extractNativeLibs(0x010104ea)";
     let template = fixtures::manifest_tree("false");
@@ -179,6 +181,7 @@ fn inspect_vectors() {
         );
     }
     for input in [
+        "ignored\nVerified using v2 scheme: true",
         "Verified using v2 scheme: true",
         "Verified using v3 scheme: true\r\n",
         "Verified using v3.1 scheme (signature): true",

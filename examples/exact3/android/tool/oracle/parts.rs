@@ -172,8 +172,10 @@ fn args_case(args: &[&str], save: bool) {
 }
 fn main() {
     app_cases();
+    vector_cases();
     inspect_vectors();
     hosts::host_cases();
+    selectors::cases();
     dex_inputs();
     let mut zero = fixtures::bundle(b"ok");
     zero[8] = 0;
@@ -426,5 +428,55 @@ fn main() {
             },
             false,
         );
+    }
+}
+
+fn vector_cases() {
+    let mut seed = 7u64;
+    for words in [
+        vec![],
+        vec![0u32],
+        vec![1],
+        vec![1, 1, 0],
+        vec![1, 1, 0, 2],
+        vec![1, 999, 6, 0],
+        vec![1, 1, u32::MAX, 8],
+        vec![1, 1, 4, 7, 0],
+        vec![2, 1, 4, 0, 1, 0, 1],
+        vec![2, 1, 4, 0, 1, 0, 2],
+        vec![2, 0, 4, 17, u32::MAX, 0, 0],
+        vec![3, 1, 4, 0, 2, 0, 1, 3, 0, 2],
+        vec![4, 0, 4, 17, 3, 0, 0, 6, 0, 3, 9, 0, 6],
+    ] {
+        let bytes: Vec<_> = words.iter().flat_map(|n| n.to_le_bytes()).collect();
+        for len in 0..=bytes.len() {
+            let s = &bytes[..len];
+            let result = validate_vectors_bin(s);
+            assert_eq!(result, adapted::validate_vectors_bin(s));
+            if len != bytes.len() && len != bytes.len().saturating_sub(1) {
+                continue;
+            }
+            let status = match result {
+                Ok(()) => 0,
+                Err(e) if e.contains("zero records") => 2,
+                Err(e) if e.contains("alias is truncated") => 3,
+                Err(e) if e.contains("unresolved") => 4,
+                Err(e) if e.contains("record is truncated") => 5,
+                Err(e) if e.contains("duplicate") => 6,
+                Err(e) if e.contains("trailing") => 7,
+                Err(e) if e.ends_with("is truncated") => 1,
+                _ => unreachable!(),
+            };
+            emit("vector",s,format!("var slots: FixedArray[u32,8]=fixed_new()|var d: FixedArray[u32,2]=fixed_new()|return at_vectors(bytes: s,edit slots: slots.as_mut_slice(),edit detail: d.as_mut_slice())=={status}"))
+        }
+        if bytes.is_empty() {
+            continue;
+        }
+        for _ in 0..1000 {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+            let mut s = bytes.clone();
+            s[(seed >> 32) as usize % bytes.len()] ^= seed as u8;
+            assert_eq!(validate_vectors_bin(&s), adapted::validate_vectors_bin(&s));
+        }
     }
 }

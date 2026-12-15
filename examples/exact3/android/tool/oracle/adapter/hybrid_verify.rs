@@ -87,3 +87,20 @@ fn check_dynamic_colour_symbols(expect_dynamic_colours: bool, symbols: &str) -> 
         _=>unreachable!()
     }
 }
+fn validate_vectors_bin(bytes: &[u8]) -> Result<()> {
+    let mut slots = vec![0; 1 + 2 * (bytes.len().saturating_sub(4) / 9)];
+    let mut detail = [0; 2];
+    let status = crate::ffi::at_vectors(bytes, &mut slots, &mut detail).unwrap();
+    let [site, alias] = detail;
+    Err(match status {
+        0 => return Ok(()),
+        1 => format!("{HYBRID_VECTORS} is truncated"),
+        2 => format!("{HYBRID_VECTORS} has zero records (violates P9)"),
+        3 => format!("{HYBRID_VECTORS} alias is truncated"),
+        4 => format!("{HYBRID_VECTORS} has unresolved alias {site} -> {alias}"),
+        5 => format!("{HYBRID_VECTORS} record is truncated"),
+        6 => format!("duplicate site {site} in {HYBRID_VECTORS}"),
+        7 => format!("{HYBRID_VECTORS} has trailing bytes"),
+        _ => unreachable!(),
+    })
+}

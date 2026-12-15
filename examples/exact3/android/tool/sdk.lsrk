@@ -7,3 +7,33 @@ pub fn at_rust_src(request: u32, succeeded: bool) -> u32:
 	if not succeeded: return 5
 	if request==4: return 0
 	return request+1
+
+// Match the first JAVA_VERSION declaration, including the optional plus
+// accepted by Rust u32::from_str. No fallback to a later declaration.
+@export_abi
+pub fn at_jdk(s: Slice[u8]) -> bool:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return false
+	var pos: u32=0
+	while pos<s.len:
+		let stop=at_end(s:,i: pos)
+		let line=s.tail(pos).take(at_line_end(s:,pos:,stop:)-pos)
+		if at_prefix(s: line,value: b"JAVA_VERSION=\""):
+			var k: u32=14
+			if line.len>k and line[k]==43: k+=1
+			var major: u64=0
+			while k<line.len:
+				let c=line[k]
+				if c==46 or c==34 or c==45: break
+				if c<48 or c>57: return false
+				major=major*10+as_u64(c)-48
+				if major>0xffffffff: return false
+				k+=1
+			return major>=17
+		if stop==s.len: break
+		pos=stop+1
+	return false
+
+@export_abi
+pub fn at_std(name: Slice[u8]) -> bool:
+	return name.len>=12 and name.eq_at(0,b"libstd-") and name.eq_at(name.len-5,b".rlib")
