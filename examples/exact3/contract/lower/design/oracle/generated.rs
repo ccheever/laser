@@ -103,11 +103,13 @@ fn design_generated() {
         row[7] = 2;
         let mut selected = [0u32; 3];
         assert_eq!(
-            ffi::cl_theme_one_scheme_tokens(
+            ffi::cl_theme_scheme_job(
+                u64::from(seed),
                 1,
                 1,
                 &row,
                 &[1, bits, 1, 1f64.to_bits()],
+                &[42, 9, 99],
                 &mut [0; 5],
                 &mut selected
             )
@@ -116,7 +118,7 @@ fn design_generated() {
         );
         assert_eq!(
             selected,
-            [0, if f64::from_bits(bits) >= limit { 0 } else { 1 }, 1],
+            [42, if f64::from_bits(bits) >= limit { 9 } else { 99 }, 1],
             "alpha {bits:x}"
         );
         let read = Read {

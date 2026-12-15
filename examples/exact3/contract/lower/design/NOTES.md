@@ -182,3 +182,12 @@ The output triples carry target, default and distinct end. The job
 needs the original checked generation across scale and typeface
 requests and the final Plan writer. The shared store holds text IDs,
 so entry must retain the rendered CSS pool through that last request.
+
+### Scheme handoff
+
+The K job uses the app prefix and first package position in the
+merged token list. It selects aliases and modes with the original
+alpha bits and returns both name and CSS IDs from the shared store.
+The caller still renders the typed values. Please supply the complete
+checked Forma value and CSS tables in the same generation. A phase or
+a name cache cannot determine the color of a folded expression.

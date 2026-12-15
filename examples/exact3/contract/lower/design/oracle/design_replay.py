@@ -299,6 +299,11 @@ def private(case):
             start=rows[8*i-1] if i else 0
             v=css.index(value,start,rows[8*i+7])
             checks.append(f'if result[{3*j}]!={i} or result[{3*j+1}]!={v} or result[{3*j+2}]!={int(every)}: return false')
+        texts=names+css
+        checks+=array('spellings',[texts.index(v) for v in texts])
+        checks+=[f'if cl_theme_scheme_job(generation: 1,app: {app},keys: {keys},rows: data.as_slice(),values: values.as_slice(),spelling: spellings.as_slice(),edit scratch: scratch.as_mut_slice(),edit result: result.as_mut_slice())!={len(want)}: return false']
+        for j,(name,value,every) in enumerate(want):
+            checks.append(f'if result[{3*j}]!={texts.index(name)} or result[{3*j+1}]!={texts.index(value)} or result[{3*j+2}]!={int(every)}: return false')
         return checks+['return true']
     if tag=='bind':
         ids,flags,replacement,role,code,values,unique=data
