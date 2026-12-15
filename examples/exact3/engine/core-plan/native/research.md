@@ -91,3 +91,28 @@ provider in the lead join requires rechecking symbol ownership. A
 grouped edit parameter and an ABI directory collision both cost
 iterations. Reproducers and the plan for shared providers are in
 BLOCKERS.md and NOTES.md.
+
+## Verification and integration
+
+The release library on 2f0700f0 certified 858 of 1,552 sites. The suite
+certified 1,753 of 2,497. Runtime checks remain at 694 and 744 sites
+respectively. All 80 tests holding 522 vector rows and private checks
+passed the optimized, forced-check sanitizer and Pilot comparison, then
+the wasm32 exports passed under Node. The 29 targeted faults each
+failed a test. They include the five behavioral survivors of the
+sampled mutation runs. No trap or compilation failure was counted
+as a passing mutation check.
+
+The unmodified reference census includes the apps frame and
+web-fixture/routes/appearance. Both are absent from tests/census.tsv.
+Another difference is the three scroll margin and padding refusals
+for apple-appearance. The first line is already different, with 83
+apps against 81 in the ledger. We leave the expected file unchanged.
+The stock harness writes the candidate to scratch and compares the
+entire result with the adapted candidate.
+
+The combined graph at 9a723f226 lacks decimal, radix and layout
+providers. A scratch trial with exactly those definitions restored
+and the repeated base_float omitted passed laser check. The lead
+owns the actual provider list. See NOTES.md for the recipe and
+BLOCKERS.md for the failed diagnostics.
