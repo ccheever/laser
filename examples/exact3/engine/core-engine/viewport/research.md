@@ -154,3 +154,16 @@ The AppKit host and a freestanding no_std executable were not run.
 The unused split_geometry_at warning is expected because the bridge
 builds the projected geometry from the candidate fold. The remaining
 native warning is in terminal_companion.rs.
+
+[Observed] The final separate engine run passed 89 library tests with
+four ignored and 159 integration tests with two ignored. The 248 passes
+include the original multi-run style forwarding test and the Lean
+program ledger. The missing clipboard field blocks the full command
+before that comparison can run under the default crate selector. No
+fixture, expectation, timeout or ignore marker was changed.
+
+[Observed] Lean approved 597 of 760 production sites on each target.
+The remaining 163 keep their runtime checks. All 11 targeted K faults
+in the main check were rejected. Of the million generated inputs per
+text entry, 258,441 were malformed UTF-8. Both stock and adapted fixture
+builds returned 101. The restored adapter matched the installer output.
