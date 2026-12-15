@@ -4,9 +4,14 @@ mod tests;
 use std::io::Read;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum HashAlg {
-    Sha256 = 256,
-    Sha384 = 384,
-    Sha512 = 512,
+    Sha256,
+    Sha384,
+    Sha512,
+}
+impl HashAlg {
+    fn bits(self) -> u32 {
+        [256, 384, 512][self as usize]
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -99,9 +104,9 @@ pub fn aes_gcm_decrypt(
     Ok(dst)
 }
 pub fn hmac_sign(hash: HashAlg, key: &[u8], data: &[u8]) -> Result<Vec<u8>, CryptoError> {
-    let mut dst = vec![0; k::sc_size(hash as u32).unwrap() as usize];
+    let mut dst = vec![0; k::sc_size(hash.bits()).unwrap() as usize];
     status(
-        k::sc_hmac(hash as u32, key, data, &mut dst).unwrap(),
+        k::sc_hmac(hash.bits(), key, data, &mut dst).unwrap(),
         key.len(),
         0,
     )?;
@@ -113,7 +118,7 @@ pub fn hmac_verify(
     data: &[u8],
     tag: &[u8],
 ) -> Result<bool, CryptoError> {
-    let result = k::sc_verify(hash as u32, key, data, tag).unwrap();
+    let result = k::sc_verify(hash.bits(), key, data, tag).unwrap();
     if result == 1 {
         return Ok(false);
     }
@@ -132,7 +137,7 @@ fn derive(
     let call = |dst: &mut [u8]| {
         k::sc_derive(
             pbkdf,
-            hash as u32,
+            hash.bits(),
             key,
             salt,
             info,
@@ -148,7 +153,7 @@ fn derive(
         dst.resize(n, 0);
         result = call(&mut dst);
     }
-    status(result, n, hash as usize)?;
+    status(result, n, hash.bits() as usize)?;
     Ok(dst)
 }
 pub fn hkdf_derive_bits(

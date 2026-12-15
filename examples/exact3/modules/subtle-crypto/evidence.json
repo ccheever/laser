@@ -87,19 +87,22 @@
       "cargo test --offline --locked --lib -p exact-subtle-crypto",
       "cargo test --offline --locked --lib -p exact-module-registry"
     ],
+    "adapter_sha256": "37df0021e005d482c354696c261bf91a1121d75cde783cba9f8f66a2f374724c",
+    "dependent_tests_sha256": "c21864053a557788636071111a9f6b1d610ac0187735c8bd99507d36a29da012",
     "tests_sha256": "2cc0a52a2976554bcad7780602f7e5bb85e6d9d8bdbd374038357f3beebade5b",
     "crate": [
+      "tests::aes_gcm_128_and_256_match_nist_vectors_and_refuse_tampering",
       "tests::seeded_rsa_verify_refuses_corrupt_key_and_signature",
       "tests::seeded_aes_gcm_refuses_tampered_ciphertext_aad_and_bad_iv_or_key",
-      "tests::aes_gcm_128_and_256_match_nist_vectors_and_refuse_tampering",
-      "tests::hkdf_matches_rfc_5869_case_1_and_pbkdf2_matches_rfc_6070_sha256",
       "tests::hmac_matches_rfc_4231_case_2_and_refuses_forged_tag",
+      "tests::hkdf_matches_rfc_5869_case_1_and_pbkdf2_matches_rfc_6070_sha256",
       "tests::ed25519_matches_rfc_8032_vector_1_and_ecdsa_p256_verifies_and_refuses_tamper"
     ],
+    "crate_passed": 6,
     "dependent": [
+      "tests::e10_third_party_sdk_embed_closure_and_active_prewarm_deferral",
       "tests::unknown_declaration_entry_refuses_before_writing",
       "tests::optional_answer_uses_the_doors_null_or_bare_value_shape",
-      "tests::e10_third_party_sdk_embed_closure_and_active_prewarm_deferral",
       "tests::seeded_declaration_drift_refuses_mutated_operation_result",
       "tests::exported_declarations_match_all_13_schemas_without_drift",
       "tests::e14_beta_13_capability_app_per_artifact_containment_and_toolchain_manifest",
@@ -107,6 +110,7 @@
       "tests::full_beta_13_package_roster_validates_generates_and_builds_pure_host_support_table",
       "tests::declaration_drift_detects_bounds_stream_items_windows_and_view_fields",
       "tests::e13_app_local_composition_drive_scoped_secrets_and_live_swift6_interface"
-    ]
+    ],
+    "dependent_passed": 10
   }
 }
