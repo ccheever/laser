@@ -13,7 +13,7 @@ def run(*args,negative=False):
     evidence["commands"].append(cmd)
     p=subprocess.run(args,text=True,capture_output=True)
     if (p.returncode==0)==negative:
-        print(cmd,p.stdout[-1500:],p.stderr[-2000:])
+        print(cmd,p.stdout[:1500:],p.stderr[-2000:])
         raise RuntimeError("unexpected exit "+str(p.returncode))
     return p.stdout
 
@@ -28,6 +28,12 @@ doc=(rust/"tests/math_and_diagram.rs").read_text()
 def section(a,b): return doc[doc.index(a):doc.index(b,doc.index(a))]
 (work/"diagram.rs").write_text("{"+section("let specs =", "for spec in &specs")+section("let too_many_nodes =","assert!(layout_diagram(&too_many_nodes)")+section("let too_many_edges =","assert!(layout_diagram(&too_many_edges)")+"let mut v=specs.to_vec();v.extend([too_many_nodes,too_many_edges]);v}")
 os.environ["DIAGRAM_CASES"]=str(work/"diagram.rs")
+(work/"measure.rs").write_text(section("struct ProportionalMeasurer","fn assert_no_glyph_overlap"))
+bad=section("let mut deep", "fn diagrams_flowchart")
+literals=re.findall(r'assert!\(parse_tex_to_math_ast\((r?".*?")\)',bad)
+assert len(literals)==5
+(work/"math.rs").write_text("{"+section("let equations =", "let measurer =")+section("let mut deep","assert!(parse_tex_to_math_ast(&deep)")+section("let huge =", "assert!(parse_tex_to_math_ast(&huge)")+"(equations,vec![deep,huge,"+','.join(s+".to_string()" for s in literals)+"])}")
+os.environ.update(MATH_CASES=str(work/"math.rs"),MATH_MEASURER=str(work/"measure.rs"))
 artifacts=run("cargo","build","--manifest-path",rust/"Cargo.toml","--offline","--locked","--release","--message-format=json")
 deps=[]
 for item in map(json.loads,artifacts.splitlines()):
@@ -77,14 +83,21 @@ print(v["passed"],v["arms"],flush=True)
 run(laser,"build",replay,"--release","--lean","--target=wasm32","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","-o",work/"tests.wasm")
 r["wasm"]=int(run("node","oracle/wasm.js",work/"tests.wasm").split()[-1])
 assert r["wasm"]==vectors.count("pub fn test_ss_")
-for line in Path("oracle/mutations.tsv").read_text().splitlines():
-    m,old,new=line.split("\t")
-    raw=Path(m+".lsrk").read_text()
-    assert old in raw
-    mutant=work/("mut"+str(len(r["mutations"]))+".lsrk")
-    mutant.write_text(replay.read_text().replace(raw,raw.replace(old,new,1),1))
+if "smoke" in sys.argv: sys.exit()
+from mutate import mutations
+table=[line.split("\t") for line in Path("oracle/mutations.tsv").read_text().splitlines()]
+for i in range(0,len(table),10):
+    batch=table[i:i+10]
+    mutant=work/f"mutant{i}.lsrk"
+    base=join()+"\n"+Path("oracle/replay.lsrk").read_text()+"\n"
+    mutant.write_text(base+mutations(base+vectors,batch))
     result=json.loads(run(laser,"test",mutant,"--json",negative=True))
-    assert result["failed"]
-    r["mutations"].append([m,old,new,result["failed"]])
-    print(m,old,result["failed"],flush=True)
+    assert result["failed"]==len(batch) and result["passed"]==join().count("pub fn test_"),(i,result)
+    r["mutations"].extend(batch)
+    print("rejected",len(r["mutations"]),flush=True)
+logs=run("python3","oracle/adapter/run.py",abi)
+passed=[int(x) for x in re.findall(r"test result: ok. (\d+) passed",logs)]
+assert sum(passed)==40,logs
+evidence["rung3"].update(server_tests=sum(passed),per_target=passed,adapter="partial",command="cargo test --offline --locked -p exact-sdui-server --no-fail-fast")
+print("server integration",sum(passed),flush=True)
 Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")

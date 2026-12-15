@@ -76,7 +76,11 @@ fn urls() {
     }
 }
 include!("diagram.rs");
+include!("diagnostics.rs");
+include!("math.rs");
 fn main() {
     urls();
     diagrams();
+    diag();
+    math();
 }

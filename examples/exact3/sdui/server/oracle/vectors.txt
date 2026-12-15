@@ -238,3 +238,219 @@ pub fn test_ss_kind_5() -> bool:
 	return ss_diagram_kind_from_name(b"State")==255
 pub fn test_ss_kind_6() -> bool:
 	return ss_diagram_kind_from_name(b"")==255
+pub fn test_ss_edit_0() -> bool:
+	return ss_is_within_one_edit(a: b"slidr",b: b"slider")==true
+pub fn test_ss_edit_1() -> bool:
+	return ss_is_within_one_edit(a: b"crad",b: b"card")==true
+pub fn test_ss_edit_2() -> bool:
+	return ss_is_within_one_edit(a: b"USDx",b: b"USD")==true
+pub fn test_ss_edit_3() -> bool:
+	return ss_is_within_one_edit(a: b"",b: b"")==true
+pub fn test_ss_edit_4() -> bool:
+	return ss_is_within_one_edit(a: b"\xc3\xa9",b: b"")==true
+pub fn test_ss_edit_5() -> bool:
+	return ss_is_within_one_edit(a: b"\xf0\x9f\xa6\x80x",b: b"x\xf0\x9f\xa6\x80")==true
+pub fn test_ss_edit_6() -> bool:
+	return ss_is_within_one_edit(a: b"\xc3\xa1x",b: b"ax")==true
+pub fn test_ss_edit_7() -> bool:
+	return ss_is_within_one_edit(a: b"aba",b: b"bab")==false
+pub fn test_ss_edit_8() -> bool:
+	return ss_is_within_one_edit(a: b"foo",b: b"f")==false
+pub fn test_ss_edit_9() -> bool:
+	return ss_is_within_one_edit(a: b"abcd",b: b"dbca")==false
+pub fn test_ss_edit_10() -> bool:
+	return ss_is_within_one_edit(a: b"bad",b: b"ba")==true
+pub fn test_ss_edit_11() -> bool:
+	return ss_is_within_one_edit(a: b"\xc3\xa9X",b: b"\xc3\xa9y")==true
+pub fn test_ss_edit_12() -> bool:
+	return ss_is_within_one_edit(a: b"a",b: b"aa")==true
+pub fn test_ss_fields_0() -> bool:
+	return ss_check_text(tag: 0,a: b"init",b: b"",want: b"op|id|title|")
+pub fn test_ss_fields_1() -> bool:
+	return ss_check_text(tag: 0,a: b"cell",b: b"",want: b"op|id|kind|value|")
+pub fn test_ss_fields_2() -> bool:
+	return ss_check_text(tag: 0,a: b"table",b: b"",want: b"op|id|cols|")
+pub fn test_ss_fields_3() -> bool:
+	return ss_check_text(tag: 0,a: b"row",b: b"",want: b"op|table|vals|")
+pub fn test_ss_fields_4() -> bool:
+	return ss_check_text(tag: 0,a: b"calc",b: b"",want: b"op|id|expr|")
+pub fn test_ss_fields_5() -> bool:
+	return ss_check_text(tag: 0,a: b"series",b: b"",want: b"op|id|var|from|to|max|x|y|")
+pub fn test_ss_fields_6() -> bool:
+	return ss_check_text(tag: 0,a: b"node",b: b"",want: b"op|id|parent|kind|text|label|ref|fmt|placeholder|cell|min|max|step|columns|gap|series|mark|tex|diagramKind|nodes|edges|table|when|onPress|style|")
+pub fn test_ss_fields_7() -> bool:
+	return ss_check_text(tag: 0,a: b"patch",b: b"",want: b"op|cells|calcs|nodes|")
+pub fn test_ss_fields_8() -> bool:
+	return ss_check_text(tag: 0,a: b"done",b: b"",want: b"op|")
+pub fn test_ss_fields_9() -> bool:
+	return ss_check_text(tag: 0,a: b"zzz",b: b"",want: b"")
+pub fn test_ss_field_0() -> bool:
+	return ss_check_text(tag: 1,a: b"node",b: b"onClick",want: b"onPress")
+pub fn test_ss_field_1() -> bool:
+	return ss_check_text(tag: 1,a: b"node",b: b"onclick",want: b"onPress")
+pub fn test_ss_field_2() -> bool:
+	return ss_check_text(tag: 1,a: b"node",b: b"click",want: b"onPress")
+pub fn test_ss_field_3() -> bool:
+	return ss_check_text(tag: 1,a: b"node",b: b"onTap",want: b"onPress")
+pub fn test_ss_field_4() -> bool:
+	return ss_check_text(tag: 1,a: b"node",b: b"type",want: b"kind")
+pub fn test_ss_field_5() -> bool:
+	return ss_check_text(tag: 1,a: b"node",b: b"tag",want: b"kind")
+pub fn test_ss_field_6() -> bool:
+	return ss_check_text(tag: 1,a: b"node",b: b"format",want: b"fmt")
+pub fn test_ss_field_7() -> bool:
+	return ss_check_text(tag: 1,a: b"node",b: b"visible",want: b"when")
+pub fn test_ss_field_8() -> bool:
+	return ss_check_text(tag: 1,a: b"node",b: b"if",want: b"when")
+pub fn test_ss_field_9() -> bool:
+	return ss_check_text(tag: 1,a: b"node",b: b"show",want: b"when")
+pub fn test_ss_field_10() -> bool:
+	return ss_check_text(tag: 1,a: b"node",b: b"title",want: b"label")
+pub fn test_ss_field_11() -> bool:
+	return ss_check_text(tag: 1,a: b"node",b: b"value",want: b"text")
+pub fn test_ss_field_12() -> bool:
+	return ss_check_text(tag: 1,a: b"node",b: b"knd",want: b"kind")
+pub fn test_ss_field_13() -> bool:
+	return ss_check_text(tag: 1,a: b"node",b: b"teXt",want: b"text")
+pub fn test_ss_field_14() -> bool:
+	return ss_check_text(tag: 1,a: b"node",b: b"XXXX",want: b"")
+pub fn test_ss_field_15() -> bool:
+	return ss_check_text(tag: 1,a: b"node",b: b"LABE",want: b"label")
+pub fn test_ss_field_16() -> bool:
+	return ss_check_text(tag: 1,a: b"node",b: b"onPreSs",want: b"onPress")
+pub fn test_ss_closest_0() -> bool:
+	return ss_check_closest(key: b"slidr",want: 25769803776)
+pub fn test_ss_closest_1() -> bool:
+	return ss_check_closest(key: b"SLIDER",want: 25769803782)
+pub fn test_ss_closest_2() -> bool:
+	return ss_check_closest(key: b"slider",want: 25769803776)
+pub fn test_ss_closest_3() -> bool:
+	return ss_check_closest(key: b"mismatch",want: 18446744073709551615)
+pub fn test_ss_closest_4() -> bool:
+	return ss_check_closest(key: b"SILDER",want: 25769803776)
+pub fn test_ss_closest_5() -> bool:
+	return ss_check_closest(key: b"SLIDEr",want: 25769803782)
+pub fn test_ss_schema_0() -> bool:
+	return ss_check_text(tag: 2,a: b"",b: b"",want: b"X3WD JSONL (1 obj/line; end {\x22op\x22:\x22done\x22}):\x0aops: init|cell|table|row|calc|series|node|patch|done\x0ainit: {op,id,title} | cell: {op,id,kind:number|bool|string,value}\x0atable: {op,id,cols:[str]} | row: {op,table,vals:[scalar]}\x0acalc: {op,id,expr} (+,-,*,/,==,!=,<,<=,>,>=,&&,||,?:,pow,min,max,abs,round,sqrt,<tbl>[i].<col>,count(<tbl>,col,op,val))\x0aseries: {op,id,var,from,to,max,x,y}\x0anode: {op,id,parent:\x22root\x22|nodeId,kind,text?,label?,ref?,fmt?,placeholder?,cell?,min?,max?,step?,columns?,gap?,series?,mark?,tex?,diagramKind?:flowchart|sequence|state,nodes?:[id|{id,label?}],edges?:[[from,to]|{from,to,label?}],table?,when?,onPress?:{set?:{<cell>:expr},emit?:{action,payload?}},style?:{surface?,tone?,emphasis?,padding?,gap?,align?}}\x0apatch: {op,cells?,calcs?,nodes?} (post-done)\x0akinds: column|row|card|grid|text|kpi|button|slider|switch|input|chart|math|diagram|preview-card (chart uses series+mark)\x0afmts: plain|int|fixed1|fixed2|USD|USD0|percent0|percent1|percent2|compact\x0amarks: line|bar|area|scatter|pie|sparkline\x0astyle.surface: none|card|subtle|accent-soft|danger-soft|success-soft|bordered|elevated\x0astyle.tone: default|muted|accent|success|warning|danger|inverse\x0astyle.emphasis: body|title|subtitle|caption|metric|mono|strong\x0astyle.padding|gap: none|xs|sm|md|lg|xl\x0astyle.align: stretch|start|center|end|between\x0alimits: cells<=32 calcs<=64 tables<=4 series<=4 styles<=64; forbid href/src/class/d/points/component/serverAction/string style.")
+pub fn test_ss_fix_0() -> bool:
+	return ss_check_text(tag: 3,a: b"onPress",b: b"",want: b"did you mean 'onPress'?")
+pub fn test_ss_rule_0() -> bool:
+	return ss_check_math(s: b"\xf5\x97\xe5B\xfc\x9b8B\x00\x00\x80?\x04\x00\x00\x00\xac\x1c\x22B\xd1\x5cZA\x22\xec0B\xec\x82\xbeA%\x06CB\x00\x00\x00?f\xd5\xe0B\x00\x00\x00?\x5c\x8f\x82?\x02\x00\x00\x00\x00\x00\x00\x00\xa5\xa1\xddA\xf5\x97\xe5B\xa5\xa1\xddA",code: 0,wire: b"\x01\x05\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xf5\x97\xe5B\xfc\x9b8B\xff\xff\x01\x08\x00\x01\x00\x00\x80?\x01\x01\x00\x00\x80@\x04\x00\x00\x01\x01\x01\xac\x1c\x22B\xd1\x5cZA\x22\xec0B\xec\x82\xbeA%\x06CB\x00\x00\x00?f\xd5\xe0B\x00\x00\x00?\xff\xff\x01\x08\x00\x01\x5c\x8f\x82?\x01\x01\x00\x00\x80@\x02\x00\x00\x01\x00\x00\x00\x00\xa5\xa1\xddA\xf5\x97\xe5B\xa5\xa1\xddA",rule: true)
+pub fn test_ss_rule_1() -> bool:
+	return ss_check_math(s: b"4\x01\xf9B\xfc\x9b8B\x00\x00\x80?\x04\x00\x00\x00\xe1w/B\xd1\x5cZAWG>B\xec\x82\xbeAZaPB\x00\x00\x00?\xa4>\xf4B\x00\x00\x00?\x5c\x8f\x82?\x02\x00\x00\x00\x00\x00\x00\x00\xa5\xa1\xddA4\x01\xf9B\xa5\xa1\xddA",code: 0,wire: b"\x01\x05\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x004\x01\xf9B\xfc\x9b8B\xff\xff\x01\x08\x00\x01\x00\x00\x80?\x01\x01\x00\x00\x80@\x04\x00\x00\x01\x01\x01\xe1w/B\xd1\x5cZAWG>B\xec\x82\xbeAZaPB\x00\x00\x00?\xa4>\xf4B\x00\x00\x00?\xff\xff\x01\x08\x00\x01\x5c\x8f\x82?\x01\x01\x00\x00\x80@\x02\x00\x00\x01\x00\x00\x00\x00\xa5\xa1\xddA4\x01\xf9B\xa5\xa1\xddA",rule: true)
+pub fn test_ss_rule_2() -> bool:
+	return ss_check_math(s: b"\xba\x13=C\xa2\xb1\x97B5<\xbd?\x04\x00\x00\x00\x06\x81\x85B\xfd\x15\xb3Ag\xb3\x91BJ\xe4\x1cB\xa6\x9b\xa0B5<=?5(9C5<=?=\x0a\xd7?\x02\x00\x00\x00\x00\x00\x00\x00i\xd85B\xba\x13=Ci\xd85B",code: 0,wire: b"\x01\x05\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xba\x13=C\xa2\xb1\x97B\xff\xff\x01\x08\x00\x015<\xbd?\x01\x01\x00\x00\x80@\x04\x00\x00\x01\x01\x01\x06\x81\x85B\xfd\x15\xb3Ag\xb3\x91BJ\xe4\x1cB\xa6\x9b\xa0B5<=?5(9C5<=?\xff\xff\x01\x08\x00\x01=\x0a\xd7?\x01\x01\x00\x00\x80@\x02\x00\x00\x01\x00\x00\x00\x00i\xd85B\xba\x13=Ci\xd85B",rule: true)
+pub fn test_ss_rule_3() -> bool:
+	return ss_check_math(s: b"\x0c\x10MC\xa2\xb1\x97B5<\xbd?\x04\x00\x00\x00\xd7\x80\x90B\xfd\x15\xb3A8\xb3\x9cBJ\xe4\x1cBw\x9b\xabB5<=?\x87$IC5<=?=\x0a\xd7?\x02\x00\x00\x00\x00\x00\x00\x00i\xd85B\x0c\x10MCi\xd85B",code: 0,wire: b"\x01\x05\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x0c\x10MC\xa2\xb1\x97B\xff\xff\x01\x08\x00\x015<\xbd?\x01\x01\x00\x00\x80@\x04\x00\x00\x01\x01\x01\xd7\x80\x90B\xfd\x15\xb3A8\xb3\x9cBJ\xe4\x1cBw\x9b\xabB5<=?\x87$IC5<=?\xff\xff\x01\x08\x00\x01=\x0a\xd7?\x01\x01\x00\x00\x80@\x02\x00\x00\x01\x00\x00\x00\x00i\xd85B\x0c\x10MCi\xd85B",rule: true)
+pub fn test_ss_rule_4() -> bool:
+	return ss_check_math(s: b"\xab\xf2\xb2CB\x91\x0fC\xfc\x183@\x04\x00\x00\x009\xb4\xfcB\xf5})B9\xe5\x09C\xa2|\x94B\x06\x01\x18C\xfc\x18\xb3?\xe8<\xafC\xfc\x18\xb3?\x1e\x85K@\x02\x00\x00\x00\x00\x00\x00\x00\x88\x1a\xacB\xab\xf2\xb2C\x88\x1a\xacB",code: 0,wire: b"\x01\x05\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xab\xf2\xb2CB\x91\x0fC\xff\xff\x01\x08\x00\x01\xfc\x183@\x01\x01\x00\x00\x80@\x04\x00\x00\x01\x01\x019\xb4\xfcB\xf5})B9\xe5\x09C\xa2|\x94B\x06\x01\x18C\xfc\x18\xb3?\xe8<\xafC\xfc\x18\xb3?\xff\xff\x01\x08\x00\x01\x1e\x85K@\x01\x01\x00\x00\x80@\x02\x00\x00\x01\x00\x00\x00\x00\x88\x1a\xacB\xab\xf2\xb2C\x88\x1a\xacB",rule: true)
+pub fn test_ss_rule_5() -> bool:
+	return ss_check_math(s: b"\xc2\x13\xc2CB\x91\x0fC\xfc\x183@\x04\x00\x00\x00\x15\xc3\x08C\xf5})B1N\x14C\xa2|\x94B\xffi\x22C\xfc\x18\xb3?\x00^\xbeC\xfc\x18\xb3?\x1e\x85K@\x02\x00\x00\x00\x00\x00\x00\x00\x88\x1a\xacB\xc2\x13\xc2C\x88\x1a\xacB",code: 0,wire: b"\x01\x05\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xc2\x13\xc2CB\x91\x0fC\xff\xff\x01\x08\x00\x01\xfc\x183@\x01\x01\x00\x00\x80@\x04\x00\x00\x01\x01\x01\x15\xc3\x08C\xf5})B1N\x14C\xa2|\x94B\xffi\x22C\xfc\x18\xb3?\x00^\xbeC\xfc\x18\xb3?\xff\xff\x01\x08\x00\x01\x1e\x85K@\x01\x01\x00\x00\x80@\x02\x00\x00\x01\x00\x00\x00\x00\x88\x1a\xacB\xc2\x13\xc2C\x88\x1a\xacB",rule: true)
+pub fn test_ss_rule_6() -> bool:
+	return ss_check_math(s: b"\xab\xf22DB\x91\x8fC\xfc\x18\xb3@\x04\x00\x00\x009\xb4|C\xf5}\xa9B9\xe5\x89C\xa2|\x14C\x06\x01\x98C\xfc\x183@\xe8</D\xfc\x183@\x1e\x85\xcb@\x02\x00\x00\x00\x00\x00\x00\x00\x88\x1a,C\xab\xf22D\x88\x1a,C",code: 0,wire: b"\x01\x05\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xab\xf22DB\x91\x8fC\xff\xff\x01\x08\x00\x01\xfc\x18\xb3@\x01\x01\x00\x00\x80@\x04\x00\x00\x01\x01\x019\xb4|C\xf5}\xa9B9\xe5\x89C\xa2|\x14C\x06\x01\x98C\xfc\x183@\xe8</D\xfc\x183@\xff\xff\x01\x08\x00\x01\x1e\x85\xcb@\x01\x01\x00\x00\x80@\x02\x00\x00\x01\x00\x00\x00\x00\x88\x1a,C\xab\xf22D\x88\x1a,C",rule: true)
+pub fn test_ss_rule_7() -> bool:
+	return ss_check_math(s: b"\xc2\x13BDB\x91\x8fC\xfc\x18\xb3@\x04\x00\x00\x00\x15\xc3\x88C\xf5}\xa9B1N\x94C\xa2|\x14C\xffi\xa2C\xfc\x183@\x00^>D\xfc\x183@\x1e\x85\xcb@\x02\x00\x00\x00\x00\x00\x00\x00\x88\x1a,C\xc2\x13BD\x88\x1a,C",code: 0,wire: b"\x01\x05\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xc2\x13BDB\x91\x8fC\xff\xff\x01\x08\x00\x01\xfc\x18\xb3@\x01\x01\x00\x00\x80@\x04\x00\x00\x01\x01\x01\x15\xc3\x88C\xf5}\xa9B1N\x94C\xa2|\x14C\xffi\xa2C\xfc\x183@\x00^>D\xfc\x183@\xff\xff\x01\x08\x00\x01\x1e\x85\xcb@\x01\x01\x00\x00\x80@\x02\x00\x00\x01\x00\x00\x00\x00\x88\x1a,C\xc2\x13BD\x88\x1a,C",rule: true)
+pub fn test_ss_tex_0() -> bool:
+	return ss_check_math(s: b"\x5cfrac{-b \x5cpm \x5csqrt{b^2 - 4ac}}{2a}",code: 0,wire: b"\x05\x00\x04\x00\x03\x01\x00-\x01\x01\x00b\x03\x02\x00\xc2\xb1\x06\x00\x00\x05\x00\x07\x01\x01\x00b\x02\x01\x002\x03\x01\x00-\x02\x01\x004\x01\x01\x00a\x01\x01\x00c\x00\x02\x00\x02\x01\x002\x01\x01\x00a",rule: false)
+pub fn test_ss_rule_8() -> bool:
+	return ss_check_math(s: b"(\x0f\x1eCJ\x16\xeeA",code: 0,wire: b"\x01\x05\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00(\x0f\x1eCJ\x16\xeeA",rule: true)
+pub fn test_ss_rule_9() -> bool:
+	return ss_check_math(s: b"\x92I-CJ\x16\xeeA",code: 0,wire: b"\x01\x05\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x92I-CJ\x16\xeeA",rule: true)
+pub fn test_ss_rule_10() -> bool:
+	return ss_check_math(s: b"\x9a*\x82CZ\x12DB",code: 0,wire: b"\x01\x05\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x9a*\x82CZ\x12DB",rule: true)
+pub fn test_ss_rule_11() -> bool:
+	return ss_check_math(s: b"\x10\xb5\x8eCZ\x12DB",code: 0,wire: b"\x01\x05\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10\xb5\x8eCZ\x12DB",rule: true)
+pub fn test_ss_rule_12() -> bool:
+	return ss_check_math(s: b"\xecb\xf6C^\x91\xb9B",code: 0,wire: b"\x01\x05\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xecb\xf6C^\x91\xb9B",rule: true)
+pub fn test_ss_rule_13() -> bool:
+	return ss_check_math(s: b"\xee\x0f\x07D^\x91\xb9B",code: 0,wire: b"\x01\x05\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xee\x0f\x07D^\x91\xb9B",rule: true)
+pub fn test_ss_rule_14() -> bool:
+	return ss_check_math(s: b"\xecbvD^\x919C",code: 0,wire: b"\x01\x05\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xecbvD^\x919C",rule: true)
+pub fn test_ss_rule_15() -> bool:
+	return ss_check_math(s: b"\xee\x0f\x87D^\x919C",code: 0,wire: b"\x01\x05\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xee\x0f\x87D^\x919C",rule: true)
+pub fn test_ss_tex_1() -> bool:
+	return ss_check_math(s: b"\x5csum_{i=1}^{n} x_i^2 = \x5cint_0^{\x5cinfty} e^{-t} dt",code: 0,wire: b"\x00\x07\x00\x09\x03\x03\x00\xe2\x88\x91\x00\x03\x00\x01\x01\x00i\x03\x01\x00=\x02\x01\x001\x01\x01\x00n\x09\x01\x01\x00x\x01\x01\x00i\x02\x01\x002\x03\x01\x00=\x09\x03\x03\x00\xe2\x88\xab\x02\x01\x000\x01\x03\x00\xe2\x88\x9e\x07\x01\x01\x00e\x00\x02\x00\x03\x01\x00-\x01\x01\x00t\x01\x01\x00d\x01\x01\x00t",rule: false)
+pub fn test_ss_rule_16() -> bool:
+	return ss_check_math(s: b"\xad\xfa\x08C>\xf98B\x5c\x8f\x82?\x02\x00\x00\x00\xe8\x8c\x9aA\x86\xc9\xaeAX[fB\x86\xc9\xaeA\x5c\x8f\x82?\x04\x00\x00\x00\xf8u\x0cARN\xb1A\xe4\xc7OAr\x1b\x1dB\xc9\x07\x91A\x5c\x8f\x02?\xe7\x1dkB\x5c\x8f\x02?",code: 0,wire: b"\x01\x05\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xad\xfa\x08C>\xf98B\xff\xff\x01\x08\x00\x01\x5c\x8f\x82?\x01\x01\x00\x00\x80@\x02\x00\x00\x01\xe8\x8c\x9aA\x86\xc9\xaeAX[fB\x86\xc9\xaeA\xff\xff\x01\x08\x00\x01\x5c\x8f\x82?\x01\x01\x00\x00\x80@\x04\x00\x00\x01\x01\x01\xf8u\x0cARN\xb1A\xe4\xc7OAr\x1b\x1dB\xc9\x07\x91A\x5c\x8f\x02?\xe7\x1dkB\x5c\x8f\x02?",rule: true)
+pub fn test_ss_rule_17() -> bool:
+	return ss_check_math(s: b"\x8d\x8d\x13C>\xf98B\x5c\x8f\x82?\x02\x00\x00\x00\xee\xd5\xa1A\x86\xc9\xaeA\x11[wB\x86\xc9\xaeA\x5c\x8f\x82?\x04\x00\x00\x00\x04\x08\x1bARN\xb1A\xf0Y^Ar\x1b\x1dB\xcfP\x98A\x5c\x8f\x02?\xa0\x1d|B\x5c\x8f\x02?",code: 0,wire: b"\x01\x05\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x8d\x8d\x13C>\xf98B\xff\xff\x01\x08\x00\x01\x5c\x8f\x82?\x01\x01\x00\x00\x80@\x02\x00\x00\x01\xee\xd5\xa1A\x86\xc9\xaeA\x11[wB\x86\xc9\xaeA\xff\xff\x01\x08\x00\x01\x5c\x8f\x82?\x01\x01\x00\x00\x80@\x04\x00\x00\x01\x01\x01\x04\x08\x1bARN\xb1A\xf0Y^Ar\x1b\x1dB\xcfP\x98A\x5c\x8f\x02?\xa0\x1d|B\x5c\x8f\x02?",rule: true)
+pub fn test_ss_rule_18() -> bool:
+	return ss_check_math(s: b"\xe0\x9caC\xcaT\x98B=\x0a\xd7?\x02\x00\x00\x00\xb8\x8d\xfeAA\xf1\x0fB\xa2\xb4\xbdBA\xf1\x0fB=\x0a\xd7?\x04\x00\x00\x00\xe2XgAC\x04\x12B\x15\x1d\xabA\xe5a\x81B\xa4\xdf\xeeA=\x0aW?'\xa0\xc1B=\x0aW?",code: 0,wire: b"\x01\x05\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xe0\x9caC\xcaT\x98B\xff\xff\x01\x08\x00\x01=\x0a\xd7?\x01\x01\x00\x00\x80@\x02\x00\x00\x01\xb8\x8d\xfeAA\xf1\x0fB\xa2\xb4\xbdBA\xf1\x0fB\xff\xff\x01\x08\x00\x01=\x0a\xd7?\x01\x01\x00\x00\x80@\x04\x00\x00\x01\x01\x01\xe2XgAC\x04\x12B\x15\x1d\xabA\xe5a\x81B\xa4\xdf\xeeA=\x0aW?'\xa0\xc1B=\x0aW?",rule: true)
+pub fn test_ss_rule_19() -> bool:
+	return ss_check_math(s: b"B\x07sC\xcaT\x98B=\x0a\xd7?\x02\x00\x00\x00\xc3F\x05BA\xf1\x0fBh\xb4\xcbBA\xf1\x0fB=\x0a\xd7?\x04\x00\x00\x00}X\x7fAC\x04\x12B\xe2\x1c\xb7A\xe5a\x81Br\xdf\xfaA=\x0aW?\xed\x9f\xcfB=\x0aW?",code: 0,wire: b"\x01\x05\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00B\x07sC\xcaT\x98B\xff\xff\x01\x08\x00\x01=\x0a\xd7?\x01\x01\x00\x00\x80@\x02\x00\x00\x01\xc3F\x05BA\xf1\x0fBh\xb4\xcbBA\xf1\x0fB\xff\xff\x01\x08\x00\x01=\x0a\xd7?\x01\x01\x00\x00\x80@\x04\x00\x00\x01\x01\x01}X\x7fAC\x04\x12B\xe2\x1c\xb7A\xe5a\x81Br\xdf\xfaA=\x0aW?\xed\x9f\xcfB=\x0aW?",rule: true)
+pub fn test_ss_rule_20() -> bool:
+	return ss_check_math(s: b"\xc4\x86\xd5C\xac+\x10C\x1e\x85K@\x02\x00\x00\x00\xb4\xeapB0;\x88B\xf5\x8a3C0;\x88B\x1e\x85K@\x04\x00\x00\x00 \xf4\xdaA\xbf1\x8aBb\xf2!B\x03\xe7\xf4B\xaa\x13bB\x1e\x85\xcb?\xb8@7C\x1e\x85\xcb?",code: 0,wire: b"\x01\x05\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xc4\x86\xd5C\xac+\x10C\xff\xff\x01\x08\x00\x01\x1e\x85K@\x01\x01\x00\x00\x80@\x02\x00\x00\x01\xb4\xeapB0;\x88B\xf5\x8a3C0;\x88B\xff\xff\x01\x08\x00\x01\x1e\x85K@\x01\x01\x00\x00\x80@\x04\x00\x00\x01\x01\x01 \xf4\xdaA\xbf1\x8aBb\xf2!B\x03\xe7\xf4B\xaa\x13bB\x1e\x85\xcb?\xb8@7C\x1e\x85\xcb?",rule: true)
+pub fn test_ss_rule_21() -> bool:
+	return ss_check_math(s: b"L\x02\xe6C\xac+\x10C\x1e\x85K@\x02\x00\x00\x00\xf2E|B0;\x88B\xbc\xca@C0;\x88B\x1e\x85K@\x04\x00\x00\x00\x9c\xaa\xf1A\xbf1\x8aB\xa0M-B\x03\xe7\xf4B\xe8nmB\x1e\x85\xcb?\x7f\x80DC\x1e\x85\xcb?",code: 0,wire: b"\x01\x05\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00L\x02\xe6C\xac+\x10C\xff\xff\x01\x08\x00\x01\x1e\x85K@\x01\x01\x00\x00\x80@\x02\x00\x00\x01\xf2E|B0;\x88B\xbc\xca@C0;\x88B\xff\xff\x01\x08\x00\x01\x1e\x85K@\x01\x01\x00\x00\x80@\x04\x00\x00\x01\x01\x01\x9c\xaa\xf1A\xbf1\x8aB\xa0M-B\x03\xe7\xf4B\xe8nmB\x1e\x85\xcb?\x7f\x80DC\x1e\x85\xcb?",rule: true)
+pub fn test_ss_rule_22() -> bool:
+	return ss_check_math(s: b"\xc4\x86UD\xac+\x90C\x1e\x85\xcb@\x02\x00\x00\x00\xb4\xea\xf0B0;\x08C\xf5\x8a\xb3C0;\x08C\x1e\x85\xcb@\x04\x00\x00\x00 \xf4ZB\xbf1\x0aCb\xf2\xa1B\x03\xe7tC\xaa\x13\xe2B\x1e\x85K@\xb8@\xb7C\x1e\x85K@",code: 0,wire: b"\x01\x05\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xc4\x86UD\xac+\x90C\xff\xff\x01\x08\x00\x01\x1e\x85\xcb@\x01\x01\x00\x00\x80@\x02\x00\x00\x01\xb4\xea\xf0B0;\x08C\xf5\x8a\xb3C0;\x08C\xff\xff\x01\x08\x00\x01\x1e\x85\xcb@\x01\x01\x00\x00\x80@\x04\x00\x00\x01\x01\x01 \xf4ZB\xbf1\x0aCb\xf2\xa1B\x03\xe7tC\xaa\x13\xe2B\x1e\x85K@\xb8@\xb7C\x1e\x85K@",rule: true)
+pub fn test_ss_rule_23() -> bool:
+	return ss_check_math(s: b"L\x02fD\xac+\x90C\x1e\x85\xcb@\x02\x00\x00\x00\xf2E\xfcB0;\x08C\xbc\xca\xc0C0;\x08C\x1e\x85\xcb@\x04\x00\x00\x00\x9c\xaaqB\xbf1\x0aC\xa0M\xadB\x03\xe7tC\xe8n\xedB\x1e\x85K@\x7f\x80\xc4C\x1e\x85K@",code: 0,wire: b"\x01\x05\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00L\x02fD\xac+\x90C\xff\xff\x01\x08\x00\x01\x1e\x85\xcb@\x01\x01\x00\x00\x80@\x02\x00\x00\x01\xf2E\xfcB0;\x08C\xbc\xca\xc0C0;\x08C\xff\xff\x01\x08\x00\x01\x1e\x85\xcb@\x01\x01\x00\x00\x80@\x04\x00\x00\x01\x01\x01\x9c\xaaqB\xbf1\x0aC\xa0M\xadB\x03\xe7tC\xe8n\xedB\x1e\x85K@\x7f\x80\xc4C\x1e\x85K@",rule: true)
+pub fn test_ss_tex_2() -> bool:
+	return ss_check_math(s: b"\x5csqrt[3]{\x5cfrac{x + 1}{y - 1}} + \x5cbegin{pmatrix} a & b \x5c\x5c c & d \x5cend{pmatrix}",code: 0,wire: b"\x00\x03\x00\x06\x01\x05\x00\x03\x00\x01\x01\x00x\x03\x01\x00+\x02\x01\x001\x00\x03\x00\x01\x01\x00y\x03\x01\x00-\x02\x01\x001\x02\x01\x003\x03\x01\x00+\x0a\x01\x00(\x01\x00)\x0b\x02\x00\x02\x00\x01\x01\x00a\x01\x01\x00b\x02\x00\x01\x01\x00c\x01\x01\x00d",rule: false)
+pub fn test_ss_tex_3() -> bool:
+	return ss_check_math(s: b"\x5cfrac{\x5cfrac{\x5cfrac{\x5cfrac{\x5cfrac{\x5cfrac{\x5cfrac{\x5cfrac{\x5cfrac{\x5cfrac{\x5cfrac{\x5cfrac{\x5cfrac{\x5cfrac{\x5cfrac{x}{2}}{2}}{2}}{2}}{2}}{2}}{2}}{2}}{2}}{2}}{2}}{2}}{2}}{2}}{2}",code: 3,wire: b"",rule: false)
+pub fn test_ss_tex_4() -> bool:
+	return ss_check_math(s: b"x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+x+",code: 1,wire: b"",rule: false)
+pub fn test_ss_tex_5() -> bool:
+	return ss_check_math(s: b"\x5chref{javascript:alert(1)}{click}",code: 7,wire: b"",rule: false)
+pub fn test_ss_tex_6() -> bool:
+	return ss_check_math(s: b"\x5cinput{/etc/passwd}",code: 7,wire: b"",rule: false)
+pub fn test_ss_tex_7() -> bool:
+	return ss_check_math(s: b"x} + 999",code: 221,wire: b"",rule: false)
+pub fn test_ss_tex_8() -> bool:
+	return ss_check_math(s: b"a & b",code: 226,wire: b"",rule: false)
+pub fn test_ss_tex_9() -> bool:
+	return ss_check_math(s: b"a \x5c\x5c b",code: 227,wire: b"",rule: false)
+pub fn test_ss_tex_10() -> bool:
+	return ss_check_math(s: b"",code: 0,wire: b"\x00\x00\x00",rule: false)
+pub fn test_ss_tex_11() -> bool:
+	return ss_check_math(s: b"x",code: 0,wire: b"\x01\x01\x00x",rule: false)
+pub fn test_ss_tex_12() -> bool:
+	return ss_check_math(s: b"1.2..",code: 0,wire: b"\x02\x05\x001.2..",rule: false)
+pub fn test_ss_tex_13() -> bool:
+	return ss_check_math(s: b"\x5cleft( a+b \x5cright)",code: 0,wire: b"\x0a\x01\x00(\x01\x00)\x00\x03\x00\x01\x01\x00a\x03\x01\x00+\x01\x01\x00b",rule: false)
+pub fn test_ss_tex_14() -> bool:
+	return ss_check_math(s: b"\x5ctext{A\x5calpha +b}",code: 0,wire: b"\x04\x05\x00A\xce\xb1+b",rule: false)
+pub fn test_ss_tex_15() -> bool:
+	return ss_check_math(s: b"\x5csqrt x",code: 0,wire: b"\x06\x00\x01\x01\x00x",rule: false)
+pub fn test_ss_tex_16() -> bool:
+	return ss_check_math(s: b"\x5cfrac12",code: 5,wire: b"",rule: false)
+pub fn test_ss_tex_17() -> bool:
+	return ss_check_math(s: b"\x5csqrt[12]x",code: 0,wire: b"\x06\x01\x01\x01\x00x\x02\x02\x0012",rule: false)
+pub fn test_ss_tex_18() -> bool:
+	return ss_check_math(s: b"x^a_b",code: 0,wire: b"\x09\x01\x01\x00x\x01\x01\x00b\x01\x01\x00a",rule: false)
+pub fn test_ss_tex_19() -> bool:
+	return ss_check_math(s: b"\x5cmathrm{abc}",code: 0,wire: b"\x04\x03\x00abc",rule: false)
+pub fn test_ss_tex_20() -> bool:
+	return ss_check_math(s: b"\x5cbegin{bmatrix}1&2\x5c\x5c3&4\x5cend{bmatrix}",code: 0,wire: b"\x0a\x01\x00[\x01\x00]\x0b\x02\x00\x02\x00\x02\x01\x001\x02\x01\x002\x02\x00\x02\x01\x003\x02\x01\x004",rule: false)
+pub fn test_ss_tex_21() -> bool:
+	return ss_check_math(s: b"\x5cbegin{matrix}1\x5cend{matrix}",code: 0,wire: b"\x0b\x01\x00\x01\x00\x02\x01\x001",rule: false)
+pub fn test_ss_tex_22() -> bool:
+	return ss_check_math(s: b"\x5cleft\x5clbrace a\x5cright.",code: 0,wire: b"\x0a\x01\x00{\x00\x00\x01\x01\x00a",rule: false)
+pub fn test_ss_tex_23() -> bool:
+	return ss_check_math(s: b"\x5cunknown",code: 7,wire: b"",rule: false)
+pub fn test_ss_tex_24() -> bool:
+	return ss_check_math(s: b"^",code: 124,wire: b"",rule: false)
+pub fn test_ss_tex_25() -> bool:
+	return ss_check_math(s: b"{",code: 6,wire: b"",rule: false)
+pub fn test_ss_tex_26() -> bool:
+	return ss_check_math(s: b"x_",code: 5,wire: b"",rule: false)
+pub fn test_ss_tex_27() -> bool:
+	return ss_check_math(s: b"\x5csqrt[2",code: 8,wire: b"",rule: false)
+pub fn test_ss_tex_28() -> bool:
+	return ss_check_math(s: b"\x5cleft(x",code: 10,wire: b"",rule: false)
+pub fn test_ss_tex_29() -> bool:
+	return ss_check_math(s: b"\x5cleft x",code: 9,wire: b"",rule: false)
+pub fn test_ss_tex_30() -> bool:
+	return ss_check_math(s: b"\x5cbegin{matrix}x",code: 13,wire: b"",rule: false)
+pub fn test_ss_tex_31() -> bool:
+	return ss_check_math(s: b"\x5cbegin{matrix}x\x5cend{bmatrix}",code: 12,wire: b"",rule: false)
+pub fn test_ss_tex_32() -> bool:
+	return ss_check_math(s: b"\xce\xbb+\xf0\x9f\x98\x8a",code: 0,wire: b"\x00\x03\x00\x03\x02\x00\xce\xbb\x03\x01\x00+\x03\x04\x00\xf0\x9f\x98\x8a",rule: false)
+pub fn test_ss_tex_33() -> bool:
+	return ss_check_math(s: b"\x5clim \x5cto \x5cneq \x5cgeq \x5cinfty",code: 0,wire: b"\x00\x05\x00\x03\x03\x00lim\x03\x03\x00\xe2\x86\x92\x03\x03\x00\xe2\x89\xa0\x03\x03\x00\xe2\x89\xa5\x01\x03\x00\xe2\x88\x9e",rule: false)
+pub fn test_ss_tex_34() -> bool:
+	return ss_check_math(s: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",code: 4,wire: b"",rule: false)
+pub fn test_ss_tex_35() -> bool:
+	return ss_check_math(s: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",code: 2,wire: b"",rule: false)

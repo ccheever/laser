@@ -8,3 +8,31 @@ fn ss_check_diagram(k,n,m: u32,s: Slice[u8],code: u64,wire,labels: Slice[u8]) ->
 	if base_compare(a: dst.as_slice().take(wire.len),b: wire)!=0: return false
 	let lbl=ss_diagram_lowering_encode_labels_wire(s:,edit labels: t.as_mut_slice(),edit dst: dst.as_mut_slice())
 	return lbl==(as_u64(labels.len)<<32) and base_compare(a: dst.as_slice().take(labels.len),b: labels)==0
+
+fn ss_check_closest(key: Slice[u8],want: u64) -> bool:
+	var sizes: FixedArray[u32,3]=fixed_new()
+	sizes[0]=6
+	sizes[1]=6
+	sizes[2]=5
+	return ss_suggest_closest(needle: key,data: b"sliderSLIDErslidr",sizes: sizes.as_slice())==want
+
+fn ss_check_text(tag: u32,a,b,want: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,1500]=fixed_new()
+	var n: u32=0
+	if tag==0: n=ss_allowed_fields_for_op(op: a,edit dst: dst.as_mut_slice())
+	if tag==1: n=ss_suggest_field(op: a,key: b,edit dst: dst.as_mut_slice())
+	if tag==2: n=ss_widget_schema_card(edit dst: dst.as_mut_slice())
+	if tag==3: n=ss_format_did_you_mean(s: a,edit dst: dst.as_mut_slice())
+	return n==want.len and base_compare(a: dst.as_slice().take(n),b: want)==0
+
+fn ss_check_math(s: Slice[u8],code: u32,wire: Slice[u8],rule: bool) -> bool:
+	var dst: FixedArray[u8,16384]=fixed_new()
+	var result: u64=0
+	if rule:
+		result=ss_lower_math_rules_to_vector(s:,edit dst: dst.as_mut_slice())
+	else:
+		result=ss_compile_tex_to_wire(s:,edit dst: dst.as_mut_slice())
+	if as_u32(result)!=code: return false
+	if code!=0: return true
+	if as_u32(result>>32)!=wire.len: return false
+	return base_compare(a: dst.as_slice().take(wire.len),b: wire)==0

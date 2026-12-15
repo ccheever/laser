@@ -1,11 +1,28 @@
-sdk	n>65535	n>65534
-sdk	fields<8	fields<1
-sdk	n>255	n>254
-sdk	x==92	x==93
-sdk	dev and loopback	loopback
-diagram	return 255	return 2
-diagram	n>SS_MAX_DIAGRAM_NODES	n>=SS_MAX_DIAGRAM_NODES
-diagram	v>u and rank	v<u and rank
-diagram	y-8.0	y-7.0
-diagram	radius>220.0	radius>2190.0
-diagram	h: 18.0	h: 17.0
+sdk	n>65535	n>65534	url_20
+sdk	fields<8	fields<1	url_5
+sdk	n>255	n>254	url_22
+sdk	x==92	x==93	url_13
+sdk	dev and loopback	loopback	url_3
+diagram	return 255	return 2	kind_5
+diagram	n>SS_MAX_DIAGRAM_NODES	n>=SS_MAX_DIAGRAM_NODES	diagram_19
+diagram	v>u and rank	v<u and rank	diagram_0
+diagram	y-8.0	y-7.0	diagram_1
+diagram	radius>220.0	radius>2190.0	diagram_17
+diagram	h: 18.0	h: 17.0	diagram_0
+diagnostics	!=by or ss_fold	==by or ss_fold	edit_1
+diagnostics	return fallback	return 0	closest_3
+diagnostics	onClick|	onMiss|	field_0
+diagnostics	op|id|cols|	op|id|rows|	fields_2
+diagnostics	style.tone:	style.tones:	schema_0
+diagnostics	did you mean	did we mean	fix_0
+math	s.len>SS_MAX_TEX_INPUT_BYTES	s.len>8192	tex_4
+math	n>1024	n>4096	tex_35
+math	f[i+1]>12	f[i+1]>60	tex_3
+math	p.nodes>256	p.nodes>260	tex_34
+math	t[p.used]=5	t[p.used]=8	tex_0
+math	t[p.used]=6	t[p.used]=5	tex_0
+math	tag: 6+flags	tag: 5+flags	tex_1
+math	t[start]=4	t[start]=1	tex_14
+math	t[start]=10	t[start]=5	tex_13
+math	t[p.used]=11	t[p.used]=0	tex_2
+math	r[start+9]=1	r[start+9]=0	rule_0
