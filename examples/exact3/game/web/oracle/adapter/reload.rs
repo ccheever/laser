@@ -14,7 +14,13 @@ impl Session {
         let mut bytes = [0; 64];
         let n = k::gw_diagnostic(code, &mut bytes).unwrap();
         self.message = std::str::from_utf8(&bytes[..n as usize]).unwrap().into();
-        self.code = include!("reload_code.rs");
+        static CODE: std::sync::OnceLock<[u8; 5]> = std::sync::OnceLock::new();
+        let code = CODE.get_or_init(|| {
+            let mut bytes = [0; 5];
+            assert_eq!(k::gw_reload_code(&mut bytes).unwrap(), 5);
+            bytes
+        });
+        self.code = std::str::from_utf8(code).unwrap();
         1
     }
     fn adopt_staged_inner<G: WebGame>(&mut self, op: u32, allow_restart: u32) -> u32 {
