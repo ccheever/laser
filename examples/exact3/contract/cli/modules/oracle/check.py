@@ -46,6 +46,7 @@ def run(rung, name, args, cwd=w, refuse=False, bypass=False):
     if bypass:
         item["refused"]=bool(p.returncode and "assertion `left == right` failed" in s and "4294967295" in s)
     if refuse:
+        item['failed_tests']=re.findall(r'FAIL (test_cli_\w+)',s)
         item['refused']=bool(p.returncode and 'FAIL test_cli_' in s)
     if not (item['refused'] if (refuse or bypass) else p.returncode==0):
         item['error']=clean(s[-1600:])
@@ -102,7 +103,11 @@ def stage():
     for i,(name,a,c,data,text,expected) in enumerate(cases):
         op=['same','written','schema','reason','expand','bind','outer'].index(name)
         replay+=f'\npub fn test_cli_modules_{name}_{i}() -> bool:\n\treturn cli_m_replay(op: {op}, a: {a}, c: {c}, data: {lit(data)}, text: {lit(text)}, expected: {lit(expected)})\n'
-    (w/'tests.lsrk').write_text(code+'\n'+replay)
+    joined=code+'\n'+replay
+    names=re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) (\w+)',joined,re.M)
+    assert len(set(names))==len(names), 'duplicate declaration in joined K'
+    evidence['declarations']=len(names)
+    (w/'tests.lsrk').write_text(joined)
     return code,replay
 
 def versions():
@@ -120,6 +125,7 @@ def build():
     versions()
     code,replay=stage()
     (w/'abi').mkdir(exist_ok=True)
+    run(1,'check',[laser,'check','modules.lsrk'])
     run(1,'build',[laser,'build','modules.lsrk','--release','--lean','--static-lib','libmodules.a','--emit-abi','abi'])
     return code,replay
 
