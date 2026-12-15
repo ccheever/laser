@@ -26,8 +26,11 @@ covers additional partial implementations and replayed transactions.
 Each source row counts the entire original file once, including any
 unported methods. The thirteen individual receipts and the base rows
 give 14 complete files, 33 partial files, 37 replayed tests and 82
-untouched files. World, Looks, Queue and Views use 378c10b8. The
-other nine use dc92ac9b. The last combined
+untouched files. Delivery, Pages, World, Looks, Queue and Views use
+378c10b8. The other seven use dc92ac9b. The highest rungs from zero
+through three contain 82, 4, 41 and 39 files respectively. Pages
+lowered its eleven integrated claims after failures in both suite
+profiles. See [the merge notes](LEAD-NOTES.md#merge-57ddbe47c). The last combined
 receipt covers seven earlier groups and must be read at its own pin.
 
 The [frozen shared declarations](types.lsrk) and [base join](base/join)

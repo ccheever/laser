@@ -477,3 +477,19 @@ targeted changes refused. The focused runtime adapter passed 18 paged
 and scratch tests (one ignore), 21 content tests and three seeded cases.
 Lean approved 670/1,229 sites for the World library on both targets.
 The complete crate and Drift run remains pending.
+
+## Merge 57ddbe47c
+
+[observed] The lead launched a clean 118-source check on 378c10b8.
+The native import experiment still accepts 17 of 49 shared records.
+The production verification stopped at tree/batch.lsrk:114:4 with
+LSR0105, expected u64 and found GcPoseCount. The generated offset moved
+to line 11624. The prelude and two new sequence sources introduce
+no duplicate declarations. The independent checks still run after
+this failure. The seven-group combined receipt remains historical.
+
+[observed] The new Pages receipt withdraws eleven rung 3 claims. Its
+development suite reports Bun 1.4.2 below 1.4.5 in the registration
+test. Release reports zero copies against 16 at cow_paging_020.rs:101
+on the integrated build, also reproduced on stock Rust by Pages.
+These results lower the aggregate to 39 highest-rung-3 rows.
