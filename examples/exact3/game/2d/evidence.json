@@ -176,12 +176,12 @@
       "log": "log33"
     },
     {
-      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name g2_158816e3044cdcf8 observed.rs -Lnative=. -lstatic=g2 -o $CARGO_TARGET_DIR/g2-ffi/libg2_158816e3044cdcf8.rlib",
+      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name g2_4aa9d3b8f132eca0 observed.rs -Lnative=. -lstatic=g2 -o $CARGO_TARGET_DIR/g2-ffi/libg2_4aa9d3b8f132eca0.rlib",
       "exit": 0,
       "log": "log34"
     },
     {
-      "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/g2-ffi/libg2_158816e3044cdcf8.rlib $crate/oracle/adapter/constants.rs -o constants",
+      "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/g2-ffi/libg2_4aa9d3b8f132eca0.rlib $crate/oracle/adapter/constants.rs -o constants",
       "exit": 0,
       "log": "log35"
     },
@@ -223,14 +223,18 @@
   ],
   "rungs": {
     "1": {
-      "approved": 510,
-      "residual": 368,
-      "functions": 97
+      "approved": 523,
+      "residual": 376,
+      "functions": 100,
+      "source_sha256": "31c63a7eedd86ea85d0aeff63295398cdce1547d8fdeb226aab12ec03f88e605"
     },
     "2": {
-      "tests": 128,
-      "wasm": 128,
+      "tests": 131,
+      "wasm": 131,
       "vectors": {
+        "inline": 5,
+        "install": 12,
+        "predicate": 10,
         "example": 1,
         "packet": 21,
         "report": 96,
@@ -279,6 +283,17 @@
       "refused": [
         "ascii: u32=31",
         "if count==256: return count",
+        "text.len>128: return 280",
+        "bytes[i]=text[i]",
+        "bytes[i]=as_u8(0)",
+        "if hook:",
+        "if particle_only:",
+        "end=i+14",
+        "kind==2 and not regions",
+        "kind!=1 and world",
+        "bytes[132+i]",
+        "bytes[136+i]",
+        "in 0..<192: bytes[i]=0",
         "-x*a+ox",
         "(one-y)*b+oy",
         "let hy=y+ox",
@@ -517,15 +532,20 @@
         }
       },
       "timing_passed": 2,
-      "archive_sha256": "158816e3044cdcf8e8584f55d5710ca3fe0840d471979a6e0338bfb16c177939",
+      "archive_sha256": "4aa9d3b8f132eca039fc482118f1334d62b3b214165c23ed989803840359fb15",
       "visits": {
         "2d_cases": 238,
-        "2d_visits": 233,
+        "2d_visits": 235,
         "tiles_cases": 62,
         "tiles_visits": 29,
         "payload_cases": 185
       }
     }
+  },
+  "rust_inputs": {
+    "files": 69,
+    "lines": 19745,
+    "sha256": "a64e0385a2134e55b01c8ef76eda9dec8862860f2c20d39f3632f56a006159bd"
   },
   "delivery": {
     "unmodified_test": 1,
@@ -538,5 +558,11 @@
     "tests": 14,
     "wasm": 14,
     "vectors": 185
+  },
+  "files": {
+    "vectors.txt": "5d1fa691a2ab875364ffc4bbce761a735ca319a92f64a55d9dc04bd40a1adf9a",
+    "captured.txt": "724cbc2a5eaa80a641258c3189969bcf77046c1114e86bdf4d2f7fd331c54bb2",
+    "visits.tsv": "161ea091b31698c31e86a16bfda26882596216399764a4657a765f4fc5e709e3",
+    "mutations.tsv": "38c04d6d3160c8379b4846c9973a56a902f436a6687e0d3016d59eb0968744fb"
   }
 }

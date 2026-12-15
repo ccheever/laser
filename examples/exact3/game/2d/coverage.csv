@@ -64,7 +64,7 @@ game/2d/tests/pose_notifications.rs,240,test,replayed,3,sort.lsrk,All 5 cases th
 game/2d/tests/review.rs,357,test,untouched,0,,Mixed integration. No per-case claim for every review case
 game/2d/tests/screen_hud.rs,1139,test,untouched,0,,Records clip lifecycle exercises render-core directly
 game/2d/tests/sprites.rs,1065,test,untouched,0,,Arc track diagnostic has no K input
-game/2d/tests/text.rs,639,test,untouched,0,,Inline refusal missing from previous trace
+game/2d/tests/text.rs,639,test,replayed,3,text.lsrk font.lsrk,"All 13 cases reach inline validation, set validation, layout or built-in lookup. See oracle/visits.tsv"
 game/2d/tests/unit/particle_pending.rs,72,test,replayed,3,pictures.lsrk,All 2 cases through g2_pending_step in mixed integration. See oracle/visits.tsv
 game/2d/tests/unit/refusal.rs,85,test,replayed,3,refusal.lsrk,Delivery build with both settings of exact_2d_seed_refusal
 game/2d/tests/uploads.rs,500,test,replayed,3,layers.lsrk,All 11 cases through g2_layer_bytes in mixed integration. See oracle/visits.tsv
