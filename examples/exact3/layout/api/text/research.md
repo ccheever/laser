@@ -26,3 +26,28 @@ Both paths check the same accumulated hash. The Rust control repeats the
 Rust side after each pair. The median was 9.21 ms Rust and 14.21 ms K.
 K pays for UTF-8 validation, zero fill and the binding. No attribution
 or adoption claim follows from seven pairs on a shared machine.
+
+## Immutable lines
+
+The hash uses the lead's FNV initial state and explicit little-endian writes
+including 64-bit lengths. Omitting the two-element array length initially
+failed 62 line checks. The captured hash of an empty line is
+13698897433642230924. The Rust vectors now check each intermediate digest
+and remaining part count as well as equality at publication. Inserting a
+new vector moved one numeric mutation witness to an insensitive case.
+The 255-part mutation now has a named two-poll witness at 512 glyphs.
+
+A pair of compressed radix indexes replaces Pages and BTreeSet. It uses
+the split-bit search from examples/directory.lsrk. The monotonic IDs and
+prepare-before-publish rule follow examples/layout_graph.lsrk. Each path
+tests at most 96 bits. Six-word nodes can be recycled independently of IDs.
+One offered block occupies seven metadata words and a variable payload.
+The header occupies 19 words and glyph, text and atomic rows take 10, 6
+and 8. The first-fit block allocator may retain slack and can refuse a
+fragmented loan. It prepares the input outside the charged loop.
+
+The joined graph check uses the actual graph producer including refused
+publication, a retained ID zero, the Space and Lines requests in order,
+then nine Items steps. The first Wasm driver had room for two large
+offers but kept three. The third refused as designed. Its storage now
+holds all three. No assertion was removed.

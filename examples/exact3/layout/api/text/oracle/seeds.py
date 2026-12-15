@@ -3,7 +3,7 @@ import re
 import subprocess
 
 SEEDS=[
-    ("width: line.used","width: line.height","bounds_405"),
+    ("width: line.used","width: line.height","bounds_0"),
     ("hash*%0x100000001b3","hash*%3","shape_57"),
     ("family)&7","family)&3","shape_4"),
     ("bits|65536","bits|32768","shape_1"),
@@ -26,6 +26,24 @@ SEEDS=[
     ("let unique=slots[id]==1","let unique=true","detach"),
     ("slots[id]=slots[id]-1","slots[id]=slots[id]","detach"),
     ("batch.posting=not ready","batch.posting=ready","batch"),
+    ("x: 6)","x: 5)","hash_0"),
+    ("x: data[at+10]","x: 0","hash_1"),
+    ("x: data[k+1])","x: data[k])","hash_2"),
+    ("x: data[k+3])","x: data[k+2])","hash_0"),
+    ("and state.rest==0","","hash_8"),
+    ("x: state.lines","x: 0","hash_0"),
+    ("left: u32=256","left: u32=255","cross_arena"),
+    ("units: 1): return pending","units: 0): return pending","poll_0"),
+    ("job.arena==arena","true","cross_arena"),
+    ("job.candidate+1","job.candidate+2","collision"),
+    ("store[at+offset+i]!=store[job.other+offset+i]","false","collision"),
+    ("store[p+3]+%1","store[p+3]+%2","poll_0"),
+    ("if store[p+5]!=0:","if false:","table"),
+    ("tree[0]=id+1","tree[0]=id+2","table"),
+    ("if store[p+6]!=0: return false","if true: return false","poll_0"),
+    ("table.kind==kind","true","cache"),
+    ("slot.present=false","slot.present=true","cache"),
+    ("tree.len-p<6","tree.len-p<7","capacity"),
 ]
 def mutate(source,suite,laser,out,selected):
     pattern=r'(?m)^(?:pub )?fn (\w+)\(.*(?:\n\t.*)*'
@@ -37,6 +55,8 @@ def mutate(source,suite,laser,out,selected):
         assert test in funcs, test
         changed={name for name,body in funcs.items() if before in body and name.startswith("la_")}
         assert changed,before
+        from functools import cache
+        @cache
         def visit(f):
             body=funcs[f]
             callees=set(re.findall(r'\b(la_\w+)\(',body))-{f}

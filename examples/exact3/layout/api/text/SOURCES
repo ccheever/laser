@@ -1,4 +1,6 @@
 vendor/base/text.lsrk
 paragraph.lsrk
 shaper.lsrk
+index.lsrk
 lines.lsrk
+intern.lsrk
