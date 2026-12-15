@@ -335,3 +335,25 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
         let mut dims=[0.0;3];
         assert!(crate::k::term_measure_metrics(&words,&mut dims).unwrap());
         Metrics::new(dims[0],dims[1],dims[2])""")
+    body("image","pub fn detect()", """
+        let var=|k:&str|std::env::var(k).unwrap_or_default();
+        match crate::k::term_image_protocol(var("EXACT_TERM_IMAGES").as_bytes(),!var("TMUX").is_empty(),
+            var("TERM").as_bytes(),var("TERM_PROGRAM").as_bytes()).unwrap() {
+            1=>Self::Kitty,2=>Self::Iterm,3=>Self::Blocks,_=>unreachable!()
+        }""")
+    body("image","pub fn write(self, out:", """
+        let mut dst=vec![0;decoded.png.len().div_ceil(3)*4+128+decoded.png.len().div_ceil(3072)*12];
+        let n=crate::k::term_image_write(self as u32+1,&decoded.png,cols as u64,rows as u64,&mut dst).unwrap();
+        out.push_str(std::str::from_utf8(&dst[..n as usize]).unwrap());""")
+    body("raster","fn fit_rect(", """
+        let mut dst=[0;4];
+        let mut src=[0.0;4];
+        let tag=match fit {ScaleFit::Contain=>1,ScaleFit::Cover=>2,ScaleFit::Stretch=>3};
+        assert!(crate::k::term_raster_fit(rect.x,rect.y,rect.w,rect.h,src_w,src_h,tag,
+            cell_px.0.into(),cell_px.1.into(),&mut dst,&mut src).unwrap());
+        let [x,y,w,h]=dst;
+        (CellRect{x,y,w,h},src[0],src[1],src[2],src[3])""",0)
+    # Private palette helpers no longer have callers. Delete them from the
+    # scratch library so a regression cannot silently fall back to Rust.
+    section("color","    fn index(self,", "    pub(crate) fn write(", "")
+    section("color","const ANSI:", "#[cfg(test)]", "")

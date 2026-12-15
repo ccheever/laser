@@ -31,6 +31,7 @@ def run(*args, cwd=None, refuse=False):
     p = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     evidence["commands"].append([label, p.returncode])
     if (p.returncode != 0) != refuse or (refuse and "FAIL test_" not in p.stdout+p.stderr):
+        (work/"failure.log").write_text(label+"\n"+p.stdout+"\n"+p.stderr)
         print(p.stdout[-4000:], p.stderr[-4000:])
         raise RuntimeError(label)
     return p.stdout
@@ -45,6 +46,7 @@ def stock():
     shutil.rmtree(crate)
     shutil.copytree(rust/"host/terminal", crate)
     (crate/"src/lib.rs").touch()
+    (crate/"build.rs").touch()  # retire any cached adapter build script
     (crate/"examples").mkdir(exist_ok=True)
 
 def test(code, vectors):
@@ -54,7 +56,7 @@ def test(code, vectors):
     assert result["ok"] and result["passed"] > 0, result
     return result["passed"]
 
-code = Path("vendor/base/radix.lsrk").read_text()+Path("vendor/base/table.lsrk").read_text()+Path("vendor/base/text.lsrk").read_text()+"\n"+"\n".join(f.read_text() for f in sorted(Path(".").glob("*.lsrk")))
+code = Path("vendor/base/codec.lsrk").read_text()+Path("vendor/base/radix.lsrk").read_text()+Path("vendor/base/table.lsrk").read_text()+Path("vendor/base/text.lsrk").read_text()+"\n"+"\n".join(f.read_text() for f in sorted(Path(".").glob("*.lsrk")))
 if mode=="replay":
     print(test(code, committed.read_text()))
     sys.exit()
@@ -81,6 +83,8 @@ if mode=="bench":
     sys.exit()
 env["TERM_VECTORS"] = str(work/"vectors.txt")
 shutil.copyfile("oracle/harvest.rs",crate/"examples/harvest.rs")
+raster = (crate/"src/raster.rs").read_text()
+(crate/"examples/fit.inc").write_text(raster[raster.index("fn fit_rect("):raster.index("/// Map a 6-bit")])
 grid = (crate/"src/grid.rs").read_text()
 (crate/"examples/sgr.inc").write_text(grid[grid.index("fn sgr_colors("):grid.index("#[cfg(test)]",grid.index("fn sgr_colors("))])
 image = (crate/"src/image.rs").read_text()
@@ -105,14 +109,23 @@ import re
 env["TERM_LIB"] = str(work)
 (crate/"examples/harvest.rs").unlink()
 adapt(crate, work)
+from adapter.trace import trace, calls
+env["TERM_BINDINGS"]=trace(env["TERM_BINDINGS"], work)
 evidence["integration"] = {}
 for package in ("exact-terminal","llp-terminal"):
+    witness=work/(package+".calls")
+    witness.write_text("")
+    env["TERM_WITNESS"]=str(witness)
     log = run("cargo","test","--offline","--locked","-p",package,cwd=tree)
     totals = re.findall(r"test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored",log)
     passed, failed, ignored = map(sum,zip(*[map(int,row) for row in totals]))
     assert passed and not failed
-    evidence["integration"][package] = dict(passed=passed,ignored=ignored)
-print(evidence["integration"])
+    exercised=calls(log,witness)
+    assert len(exercised)==passed and any(exercised.values()), (passed,exercised)
+    evidence["integration"][package] = dict(passed=passed,ignored=ignored,
+        through_k=sum(bool(v) for v in exercised.values()),calls=exercised)
+    print(package,passed,"passed",evidence["integration"][package]["through_k"],"called K",flush=True)
+
 
 from mutations import seeds
 from subset import subset

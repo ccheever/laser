@@ -97,3 +97,66 @@ pub fn term_image_evict(rows: Slice[u64],charge,limit: u64,cap: u32,prune: bool,
 			p=child
 		heap[p]=last
 	return visits
+
+@export_abi
+pub fn term_image_protocol(request: Slice[u8],mux: bool,term,program: Slice[u8]) -> u32:
+	facets fuel
+	if term_equal(a: request,b: b"kitty"): return 1
+	if term_equal(a: request,b: b"iterm"): return 2
+	if mux or term_equal(a: request,b: b"blocks"): return 3
+	if base_find(s: term,needle: b"kitty",start: 0)>=0: return 1
+	if term_equal(a: program,b: b"ghostty") or term_equal(a: program,b: b"WezTerm"): return 1
+	if term_equal(a: program,b: b"iTerm.app"): return 2
+	return 3
+
+fn term_append(edit dst: Slice[u8],at: u32,s: Slice[u8]) -> u32:
+	facets fuel
+	for i in 0..<s.len: dst[at+i]=s[i]
+	return at+s.len
+
+fn term_decimal(edit dst: Slice[u8],at: u32,x: u64) -> u32:
+	return as_u32(base_padded(x:,hex: false,upper: false,width: 0,at:,edit dst:))
+
+// At most 100 header bytes and 12 bytes per 3072 raw bytes.
+// No allocation proportional to the encoded size beyond the caller's output.
+@export_abi
+pub fn term_image_write(protocol: u32,png: Slice[u8],cols,rows: u64,edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if png.len==0 or protocol==3: return 0
+	if protocol!=1 and protocol!=2: return 0xffffffff
+	let encoded=((as_u64(png.len)+2)/3)*4
+	let chunks=(encoded+4095)/4096
+	if as_u64(dst.len)<encoded+128+chunks*12: return 0xffffffff
+	var buf: FixedArray[u8,4096]=fixed_new()
+	var n: u32=0
+	var p: u32=0
+	while p<png.len:
+		var size=png.len-p
+		if size>3072: size=3072
+		if protocol==1:
+			if p==0:
+				n=term_append(edit dst:,at: n,s: b"\x1b_Ga=T,f=100,c=")
+				n=term_decimal(edit dst:,at: n,x: cols)
+				n=term_append(edit dst:,at: n,s: b",r=")
+				n=term_decimal(edit dst:,at: n,x: rows)
+				n=term_append(edit dst:,at: n,s: b",C=1,m=")
+			else: n=term_append(edit dst:,at: n,s: b"\x1b_Gm=")
+			dst[n]=48
+			if p+size<png.len: dst[n]=49
+			dst[n+1]=59
+			n+=2
+		else:
+			if p==0:
+				n=term_append(edit dst:,at: n,s: b"\x1b]1337;File=inline=1;width=")
+				n=term_decimal(edit dst:,at: n,x: cols)
+				n=term_append(edit dst:,at: n,s: b";height=")
+				n=term_decimal(edit dst:,at: n,x: rows)
+				n=term_append(edit dst:,at: n,s: b";preserveAspectRatio=1:")
+		let m=base_encode64(s: png.tail(p).take(size),edit dst: buf.as_mut_slice())
+		n=term_append(edit dst:,at: n,s: buf.as_slice().take(as_u32(m)))
+		if protocol==1: n=term_append(edit dst:,at: n,s: b"\x1b\x5c")
+		p+=size
+	if protocol==2:
+		dst[n]=7
+		n+=1
+	return n

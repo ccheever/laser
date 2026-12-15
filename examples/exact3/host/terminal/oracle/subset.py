@@ -3,12 +3,12 @@ import re
 
 def subset(code,tests,name):
     entry = dict(
-        raster="sextant",color="color digit env",grid="axis url pointer sgr",paint="snap",
-        measure="columns wrap cluster",pointer="pointer",surface="frame format slot",image="evict pixel header",
+        raster="sextant fit",color="color digit env",grid="axis url pointer sgr",paint="snap",
+        measure="columns wrap cluster",pointer="pointer",surface="frame format slot",image="evict pixel header emit protocol",
         keys="decode key",handlers="fixture",unix="osc",reload="overlay",input="",ibex="",
         inline="",vt="",host="")
     focused=dict(
-        measure="bad_wrap bad_metrics",grid="bad_planes bad_url", paint="snap_short",pointer="bad_planes",image="image_limits",
+        raster="bad_fit",measure="bad_wrap bad_metrics",grid="bad_planes bad_url", paint="snap_short",pointer="bad_planes",image="image_limits protocol_capacity",
         surface="refusals",color="color_capacity digits",host="publication scroll_boundary",ibex="faults",
         inline="retirement",vt="retirement",reload="retirement",input="input_state")
     from replay import replay

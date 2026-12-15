@@ -11,6 +11,7 @@ fn main() {
 
     colors(&mut f);
     transition::vectors(&mut f);
+    fitting::vectors(&mut f);
     keyboard(&mut f);
     effects(&mut f);
     wraps(&mut f);
@@ -375,6 +376,53 @@ mod image_reference {
     ));
 
     pub fn vectors(f: &mut std::fs::File) {
+        for (request, mux, term, prog) in [
+            ("kitty", "x", "", ""),
+            ("iterm", "x", "", ""),
+            ("blocks", "", "kitty", ""),
+            ("", "x", "kitty", ""),
+            ("", "", "xterm-kitty", ""),
+            ("", "", "", "ghostty"),
+            ("", "", "", "WezTerm"),
+            ("", "", "", "iTerm.app"),
+            ("", "", "", ""),
+            ("x", "", "foo", "x"),
+        ] {
+            for (k, v) in [
+                ("EXACT_TERM_IMAGES", request),
+                ("TMUX", mux),
+                ("TERM", term),
+                ("TERM_PROGRAM", prog),
+            ] {
+                // Single-threaded oracle. Only the environment sampler reads these.
+                unsafe {
+                    std::env::set_var(k, v);
+                }
+            }
+            writeln!(
+                f,
+                "protocol _{} {} _{} _{} {}",
+                hex(request.as_bytes()),
+                !mux.is_empty(),
+                hex(term.as_bytes()),
+                hex(prog.as_bytes()),
+                Protocol::detect() as u32 + 1
+            )
+            .unwrap();
+        }
+        for p in [Protocol::Kitty, Protocol::Iterm, Protocol::Blocks] {
+            for n in [0, 1, 2, 3, 4, 3072, 3073] {
+                let img = Decoded {
+                    width: 1,
+                    height: 1,
+                    rgba: vec![],
+                    png: (0..n).map(|i| i as u8).collect(),
+                };
+                let mut buf = String::new();
+                p.write(&mut buf, &img, 23, 10);
+                writeln!(f, "emit {} {n} _{}", p as u32 + 1, hex(buf.as_bytes())).unwrap();
+            }
+        }
         for (_, mut bytes, _) in header_cases() {
             header(f, &bytes);
             if bytes.len() >= 33 {
@@ -702,8 +750,30 @@ use exact_terminal::{COLUMN, ROW};
 #[path = "../src/measure.rs"]
 mod measure;
 fn wraps(f: &mut std::fs::File) {
-    for g in ["", "a","\r\n","\t","\r","\n","\x00","a\x1b","\u{9f}","日本語","\u{301}","👩‍💻","\u{e0100}","⚡"] {
-        writeln!(f,"cluster _{} {} {}",hex(g.as_bytes()),unicode_width::UnicodeWidthStr::width(g),measure::cluster_cols(g)).unwrap();
+    for g in [
+        "",
+        "a",
+        "\r\n",
+        "\t",
+        "\r",
+        "\n",
+        "\x00",
+        "a\x1b",
+        "\u{9f}",
+        "日本語",
+        "\u{301}",
+        "👩‍💻",
+        "\u{e0100}",
+        "⚡",
+    ] {
+        writeln!(
+            f,
+            "cluster _{} {} {}",
+            hex(g.as_bytes()),
+            unicode_width::UnicodeWidthStr::width(g),
+            measure::cluster_cols(g)
+        )
+        .unwrap();
     }
     use unicode_segmentation::UnicodeSegmentation;
     for text in [
@@ -799,6 +869,43 @@ mod transition {
                         "sgr {a} {b} {} _{}",
                         colors as u8,
                         super::hex(out.as_bytes())
+                    )
+                    .unwrap();
+                }
+            }
+        }
+    }
+}
+
+mod fitting {
+    use exact_terminal::{CellRect, ScaleFit};
+    use std::io::Write;
+    include!("fit.inc");
+    pub fn vectors(f: &mut std::fs::File) {
+        for (w, h, sw, sh) in [
+            (1, 1, 1, 1),
+            (10, 5, 3, 2),
+            (10, 3, 1, 900),
+            (2, 4, 600, 1),
+            (11, 7, 90, 49),
+        ] {
+            for (cw, ch) in [(0, 0), (8, 16), (9, 17), (1, 1)] {
+                for (tag, fit) in [
+                    (1, ScaleFit::Contain),
+                    (2, ScaleFit::Cover),
+                    (3, ScaleFit::Stretch),
+                ] {
+                    let (d, a, b, c, e) =
+                        fit_rect(CellRect { x: -1, y: 2, w, h }, sw, sh, fit, (cw, ch));
+                    let data = [d.x, d.y, d.w, d.h]
+                        .into_iter()
+                        .flat_map(i32::to_le_bytes)
+                        .chain([a, b, c, e].into_iter().flat_map(f64::to_le_bytes))
+                        .collect::<Vec<_>>();
+                    writeln!(
+                        f,
+                        "fit {w} {h} {sw} {sh} {tag} {cw} {ch} _{}",
+                        super::hex(&data)
                     )
                     .unwrap();
                 }

@@ -10,3 +10,49 @@ pub fn term_raster_sextant_char(mask: u32) -> u32:
 	if m>21: cp=cp-1
 	if m>42: cp=cp-1
 	return cp
+
+fn term_raster_extent(v: f64,cap: i32) -> i32:
+	let n=f64_to_i32_sat(v+0.5)
+	if n<1: return 1
+	if n>cap: return cap
+	return n
+
+// fit 1 contain, 2 cover, 3 stretch. Preserve source cropping in f64.
+@export_abi
+pub fn term_raster_fit(x,y,w,h: i32,sw,sh,fit,cw,ch: u32,edit rect: Slice[i32],edit src: Slice[f64]) -> bool:
+	if w<=0 or h<=0 or sw==0 or sh==0 or fit<1 or fit>3: return false
+	if rect.len<4 or src.len<4: return false
+	var px=u32_to_f64(cw)
+	var py=u32_to_f64(ch)
+	if cw==0: px=1.0
+	if ch==0: py=1.0
+	let bw=u32_to_f64(as_u32(w))*px
+	let bh=u32_to_f64(as_u32(h))*py
+	let width=u32_to_f64(sw)
+	let height=u32_to_f64(sh)
+	rect[0]=x
+	rect[1]=y
+	rect[2]=w
+	rect[3]=h
+	src[0]=0.0
+	src[1]=0.0
+	src[2]=width
+	src[3]=height
+	if fit==1:
+		var scale=bw/width
+		if bh/height<scale: scale=bh/height
+		let cols=term_raster_extent(v: (width*scale)/px,cap: w)
+		let rows=term_raster_extent(v: (height*scale)/py,cap: h)
+		rect[0]=x+(w-cols)/2
+		rect[1]=y+(h-rows)/2
+		rect[2]=cols
+		rect[3]=rows
+	if fit==2:
+		let aspect=bw/bh
+		if width/height>aspect:
+			src[2]=height*aspect
+			src[0]=(width-src[2])*0.5
+		else:
+			src[3]=width/aspect
+			src[1]=(height-src[3])*0.5
+	return true
