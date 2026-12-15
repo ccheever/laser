@@ -451,3 +451,29 @@ the exact mark, rollback and retry. All ten slot tests passed on each
 arm. A forced final-row overflow now exercises the byte table's checked
 end offset before growth. Popping an empty free stack has no effect
 under the arena contract. See [the survivor log](mutation-survivors.tsv).
+
+## Window baseline after the sparse retry change
+
+The 15 December 10:09 UTC run of `./check.sh bench` on 378c10b8
+returned checksum 803910397516123414. The three load averages were
+164.74, 137.38 and 112.63. Several control samples exceeded four
+milliseconds. This is too noisy to infer a speedup. The heap probe
+again observed 3,058 requests and 4,064 peak bytes in Rust, two
+requests and 4,096 peak bytes in K, and zero residual bytes in both.
+
+~~~csv
+pair,rust_ns,k_ns,control_ns
+0,957648,672740,1020171
+1,1061283,750076,1223045
+2,4225933,4118893,1010547
+3,1064738,769135,1070927
+4,915835,3813154,1044107
+5,1074563,3817019,1019901
+6,998148,3968276,1087392
+7,1068704,3996739,1020031
+8,947171,813541,4120785
+9,2113392,754262,4130339
+10,1039931,776746,4131601
+11,4155477,779961,1027562
+12,1067002,781573,4150450
+~~~
