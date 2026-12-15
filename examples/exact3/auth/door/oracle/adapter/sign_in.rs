@@ -238,7 +238,12 @@ impl<B: LeasedBackend + 'static, D: StoreDirectory + 'static> AccountDoor<'_, B,
     }
 
     pub(crate) fn begin_sign_in(&mut self, call: Capability) {
+        let previous = self.login_state[0];
         let active = !ad_bindings::ad_attempt(&mut self.login_state, 0, 0, 0).unwrap();
+        // A concurrent begin advances the sequence. Only exhaustion leaves it unchanged.
+        if active && previous == self.login_state[0] {
+            panic!("attempt to add with overflow")
+        }
         let (logins, revision) = (self.backend.logins(), self.stamp[1]);
         let sequence = self.login_state[0];
         let acquired = !active && logins.reserve(self.id, sequence, revision);
