@@ -28,3 +28,4 @@ s = body(s,"pub fn evaluate(self, basis:",'''        StyleValue::Calc(self).leng
 s = body(s,"pub fn compile(rules:",'''        let src=wire::words(rules)?;
         wire::translate(true, &src, &[], rules.len(),0,0)''')
 p.write_text(s)
+shutil.copyfile(here/"tokens.rs", folder/"tokens.rs")

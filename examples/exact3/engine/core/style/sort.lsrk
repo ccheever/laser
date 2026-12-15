@@ -7,6 +7,11 @@ record CoreStyleIndex:
 
 fn core_style_sort(edit entries: Arena[CoreStyleIndex]) -> bool:
 	facets no_gc, fuel
+	var work: u64=0
+	return core_style_rank_sort(edit entries:, edit work:)
+
+fn core_style_rank_sort(edit entries: Arena[CoreStyleIndex], edit work: u64) -> bool:
+	facets no_gc, fuel
 	let n=entries.len
 	if n<=1: return true
 	if n>0x7fffffff: return false
@@ -29,6 +34,7 @@ fn core_style_sort(edit entries: Arena[CoreStyleIndex]) -> bool:
 			var a=first
 			var b=mid
 			for i in first..<end:
+				if b!=end and a<mid: work+=1
 				if b==end or (a<mid and entries.at(src+a).key<=entries.at(src+b).key):
 					entries[dst+i]=entries.at(src+a)
 					a+=1

@@ -18,7 +18,7 @@ malformed	if body[0]!=1: return core_style_none()	if false: return core_style_no
 malformed	if n-pos!=core_sir_width(tag): return 0	if n-pos==core_sir_width(tag): return 0
 malformed	not core_sir_indexed(s: index, code:, ordinal: i)	false
 malformed	if as_u64(s.len)>max_bytes:	if false:
-malformed	as_u64(count)>max_rules	as_u64(count)>=max_rules
+programs	as_u64(count)>max_rules	as_u64(count)>=max_rules
 programs	core_sir_rank(rule)<previous	core_sir_rank(rule)<=previous
 programs	previous>=sub	previous<=sub
 rules	if n==10: at=core_sir_pack	if false: at=core_sir_pack
@@ -36,3 +36,12 @@ sort_budget	if not entries.push(e):	if false:
 sort_budget	while subs.len>mark.subscriptions.offset:	while subs.len>mark.subscriptions.offset+1:
 abi	dst[n*11+2*i+1]=e.rule	dst[n*11+2*i+1]=e.code
 abi	if body.len<n: return 0	if body.len<=n: return 0
+paths	if i+1<n and e.key==order.at(i+1).key: continue	if false: continue
+paths	cyclic.value=core_style_none()	cyclic.value=row.value
+paths	if resolved.tag==0: resolved=caller.value	if false: resolved=caller.value
+paths	if at==n: resolved=core_token_read	if at!=n: resolved=core_token_read
+paths	if pos<inherited and parent.at(pos).id==row.id: pos+=1	if false: pos+=1
+token_budget	while tokens.len>before:	while tokens.len>before+1:
+token_budget	id: 32768)	id: 32769)
+token_bridge	if n>dst.len/5:	if n>=dst.len/5:
+token_bridge	steps[0]=work	steps[0]=0

@@ -1,3 +1,4 @@
+extern crate alloc;
 use exact_core::{style_ir::*, CoreFault};
 use StylePropId as P;
 use StyleValue as V;
@@ -176,8 +177,10 @@ fn lengths() {
     save("units", data);
 }
 mod wire;
+mod tokens;
 fn main() {
     matrix();
     wire::collect();
+    tokens::collect();
     lengths();
 }
