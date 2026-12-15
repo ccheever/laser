@@ -71,7 +71,7 @@ query callbacks, first-hit delivery and reverse membership updates.
 | Member runs, mask order, edit cost | `member_ops.lsrk` selects the insertion point, reuse, relocation and visitor spans. The private declarations stay visible to the original Rust tests. |
 | Range, fallback, ring, ray and jobs | `rounds.lsrk` clips and budgets a range, advances value cursors, orders jobs and selects which request reads a cell. |
 | Nearest queries and candidates | `front.lsrk` stores the cursor and bounds. K owns sorted distance and tie pairs plus a bounded maximum heap on lent slices. A credit refusal precedes the edit. |
-| OverlapGrid | `graph_store.lsrk` stores eleven words per entity, a hashed cell directory, a coarse chain and size-class lists for reusable adjacency segments. K updates envelopes and edges and controls cloning, growth and visitation order. |
+| OverlapGrid | `graph_store.lsrk` stores fourteen words per allocated slot, a sparse directory for all u32 IDs, a hashed cell directory, a coarse chain and size-class lists for reusable adjacency segments. K updates envelopes and edges and controls cloning, growth, visitation order and refusal precedence. Rust passes the selected panic to the existing delivery macro and Vec3 Debug implementation. |
 | Revision, membership and masks | `policy.lsrk` consumes revision comparisons and returns the next action. It also orders and compacts row indices and checks late filters. |
 | Work instrumentation | `meter.lsrk` requests registration, checkpoint, access and reset. Rust retains the key and the live work ledger. |
 | Extreme-input reference arithmetic | `exact.lsrk` provides all 640 bits in twenty low-first words. A checked product accumulates one word at a time. |

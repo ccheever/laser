@@ -103,7 +103,9 @@ assert all('FAIL test_space_'+case in read('face_mutant.log') for case in ('shar
 assert parity('table.log')==read('table_check.lsrk').count('pub fn test_') and 'FAIL test_space_table' in read('table_mutant.log')
 checks['commands']+=['bash oracle/graph_store.sh','bash oracle/table.sh']
 checks['cell_table']=dict(three_arm_tests=parity('table.log'),mutations_rejected=1)
-checks['persistent_graph']=dict(three_arm_tests=parity('persistent.log'),mutations_rejected=3)
+assert 'FAIL test_space_sparse_graph_ids' in read('slot_mutant.log')
+assert 'FAIL test_space_graph_corner_order' in read('corner_mutant.log')
+checks['persistent_graph']=dict(three_arm_tests=parity('persistent.log'),mutations_rejected=5)
 assert parity('rounds.log')==read('rounds_check.lsrk').count('pub fn test_')
 for mutant,name in [('stretches','stretch_width'),('budget','job_bounds'),('speed','rounds_true'),('shell','rounds_false')]:
     assert 'FAIL test_space_'+name in read(mutant+'_mutant.log')
@@ -180,7 +182,11 @@ for name,prefix in [('exact','extremes'),('swarm','digest')]:
 assert read('digest-abi.txt')==read('digest-stock.txt')=='0xb69420f927aa4289\n'
 assert read('swarm-hash.log').strip()=='script 0xb69420f927aa4289, AxisBox 0x6ee0e6856dc113b2'
 checks['swarm'].update(spawns=830,chases=1200,moves=2400,hashes=read('swarm-hash.log').strip())
-secondary=sum(counts(n+'.log') for n in ('graph-integration','meter-work','exact-integration','swarm-integration'))
+assert 'test graph_edges::query_diagnostics ... ok' in read('graph-reference.log')
+for name in ('query_diagnostics','sparse_ids'):
+    assert f'test graph_edges::{name} ... ok' in read('graph-edges.log')
+checks['persistent_graph'].update(reference_diagnostics=counts('graph-reference.log'),adapter_edge_cases=counts('graph-edges.log'))
+secondary=sum(counts(n+'.log') for n in ('graph-edges','graph-integration','meter-work','exact-integration','swarm-integration'))
 assert counts('integration.log')==sum(primary.values())+secondary+(counts('physics.log') if os.getenv('CHECK_PHYSICS')=='1' else 0)
 e['rungs']['3']={'commands':['PORT_SKIP_K=1 capture::graph (expected failure)','bash oracle/integrate.sh','bash oracle/graph_integrate.sh','cargo run --release --offline --locked -p exact-game-spatial --example digest_abi','cargo test --offline --locked --no-fail-fast -p exact-game-spatial -p exact-game-steer','cargo run --release --offline --locked -p exact-game-spatial --example check_readings -- lines.bin','cargo run --release --offline --locked -p exact-game-spatial --example geometry'],
                  'scope':'Shape, grid arithmetic and persistent overlap graph, cell tables, membership runs, shared query jobs, nearest frontiers and ray traversal. Also mask filters, packed ordering, revision and row action decisions, simulated swarm and formatting. Rust maintains the ECS, index and query callbacks.',

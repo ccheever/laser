@@ -6,7 +6,7 @@ fn game_space_persist(data: Slice[u8]) -> u32:
 	var hits: FixedArray[u64, 64]=fixed_new()
 	let init=game_space_graph_init(edit grid: grid.as_mut_slice(), size: 2.0, coarse: 8)
 	if not init: return 99
-	var rows: FixedArray[u32, 440]=fixed_new()
+	var rows: FixedArray[u32, 560]=fixed_new()
 	var edges: FixedArray[u32, 256]=fixed_new()
 	let count=data.read_u32_le(0)
 	var at=8+count*52
@@ -49,35 +49,35 @@ pub fn test_space_graph_loans() -> u32:
 	var hits: FixedArray[u64, 64]=fixed_new()
 	let init=game_space_graph_init(edit grid: grid.as_mut_slice(), size: 2.0, coarse: 8)
 	if not init: return 99
-	var rows: FixedArray[u32, 22]=fixed_new()
+	var rows: FixedArray[u32, 28]=fixed_new()
 	var edges: FixedArray[u32, 8]=fixed_new()
-	var copied: FixedArray[u32, 22]=fixed_new()
+	var copied: FixedArray[u32, 28]=fixed_new()
 	let zero=game_space_zero()
 	let point=SpaceBox3(lo: zero, hi: zero)
 	let neg=SpacePoint3(x: -1.0, y: 0.0, z: 0.0)
 	let bad=SpaceBox3(lo: zero, hi: neg)
 	let first=game_space_graph_update(edit grid: grid.as_mut_slice(), edit hits: hits.as_mut_slice(), edit rows: rows.as_mut_slice(), edit edges: edges.as_mut_slice(), used: 0, id: 0, generation: 1, b: point, margin: zero)
 	if first.status!=0 or first.used!=0: return 2
-	let grow=game_space_graph_update(edit grid: grid.as_mut_slice(), edit hits: hits.as_mut_slice(), edit rows: rows.as_mut_slice().take_mut(21), edit edges: edges.as_mut_slice(), used: 0, id: 1, generation: 1, b: point, margin: zero)
-	if grow.status!=1 or grow.required!=22: return 3
+	let grow=game_space_graph_update(edit grid: grid.as_mut_slice(), edit hits: hits.as_mut_slice(), edit rows: rows.as_mut_slice().take_mut(27), edit edges: edges.as_mut_slice(), used: 0, id: 1, generation: 1, b: point, margin: zero)
+	if grow.status!=1 or grow.required!=28: return 3
 	let more=game_space_graph_update(edit grid: grid.as_mut_slice(), edit hits: hits.as_mut_slice(), edit rows: rows.as_mut_slice(), edit edges: edges.as_mut_slice().take_mut(7), used: 0, id: 1, generation: 1, b: point, margin: zero)
-	if more.status!=2 or more.required!=8 or rows[11]!=0 or rows[9]!=0: return 4
+	if more.status!=2 or more.required!=8 or rows[14]!=0 or rows[9]!=0: return 4
 	let second=game_space_graph_update(edit grid: grid.as_mut_slice(), edit hits: hits.as_mut_slice(), edit rows: rows.as_mut_slice(), edit edges: edges.as_mut_slice(), used: 0, id: 1, generation: 1, b: point, margin: zero)
-	if second.status!=0 or second.used!=8 or rows[9]!=1 or rows[20]!=1: return 5
+	if second.status!=0 or second.used!=8 or rows[9]!=1 or rows[23]!=1: return 5
 	let invalid=game_space_graph_update(edit grid: grid.as_mut_slice(), edit hits: hits.as_mut_slice(), edit rows: rows.as_mut_slice(), edit edges: edges.as_mut_slice(), used: 8, id: 0, generation: 1, b: point, margin: neg)
 	if invalid.status!=3 or rows[9]!=1: return 6
 	let broken=game_space_graph_query(rows: rows.as_slice(), grid: grid.as_slice(), edit hits: hits.as_mut_slice(), b: bad)
 	if broken.status!=2: return 7
-	if game_space_graph_copy(src: rows.as_slice(), edit dst: copied.as_mut_slice().take_mut(21)): return 8
+	if game_space_graph_copy(src: rows.as_slice(), edit dst: copied.as_mut_slice().take_mut(27)): return 8
 	if not game_space_graph_copy(src: rows.as_slice(), edit dst: copied.as_mut_slice()): return 9
 	if not game_space_graph_erase(edit grid: grid.as_mut_slice(), edit rows: rows.as_mut_slice(), edit edges: edges.as_mut_slice(), id: 0): return 10
-	if copied[9]!=1 or rows[20]!=0: return 11
+	if copied[9]!=1 or rows[23]!=0: return 11
 	if game_space_graph_erase(edit grid: grid.as_mut_slice(), edit rows: rows.as_mut_slice(), edit edges: edges.as_mut_slice(), id: 0): return 12
 	let huge=SpacePoint3(x: f32_from_bits(0x7f7fffff), y: 0.0, z: 0.0)
 	let overflow=game_space_graph_update(edit grid: grid.as_mut_slice(), edit hits: hits.as_mut_slice(), edit rows: rows.as_mut_slice(), edit edges: edges.as_mut_slice(), used: 8, id: 1, generation: 2, b: SpaceBox3(lo: huge, hi: huge), margin: huge)
-	if overflow.status!=4 or rows[12]!=1: return 13
+	if overflow.status!=4 or rows[15]!=1: return 13
 	let replace=game_space_graph_update(edit grid: grid.as_mut_slice(), edit hits: hits.as_mut_slice(), edit rows: rows.as_mut_slice(), edit edges: edges.as_mut_slice(), used: 8, id: 1, generation: 2, b: point, margin: zero)
-	if replace.status!=0 or rows[12]!=2: return 14
+	if replace.status!=0 or rows[15]!=2: return 14
 	return 0
 
 pub fn test_space_graph_reuse() -> u32:
@@ -85,7 +85,7 @@ pub fn test_space_graph_reuse() -> u32:
 	var grid: FixedArray[u32, 512]=fixed_new()
 	var hits: FixedArray[u64, 16]=fixed_new()
 	var edges: FixedArray[u32, 128]=fixed_new()
-	var rows: FixedArray[u32, 176]=fixed_new()
+	var rows: FixedArray[u32, 224]=fixed_new()
 	let zero=game_space_zero()
 	let point=SpaceBox3(lo: zero, hi: zero)
 	if not game_space_graph_init(edit grid: grid.as_mut_slice().take_mut(78), size: 2.0, coarse: 2): return 1
@@ -121,7 +121,7 @@ pub fn test_space_graph_full_width() -> u32:
 	var grid: FixedArray[u32, 78]=fixed_new()
 	var hits: FixedArray[u64, 1]=fixed_new()
 	var edges: FixedArray[u32, 1]=fixed_new()
-	var rows: FixedArray[u32, 11]=fixed_new()
+	var rows: FixedArray[u32, 14]=fixed_new()
 	let zero=game_space_zero()
 	let point=SpaceBox3(lo: zero, hi: zero)
 	if not game_space_graph_init(edit grid: grid.as_mut_slice(), size: 1.0, coarse: 0xffffffff): return 1
@@ -171,7 +171,7 @@ pub fn test_space_retained_envelope() -> u32:
 	facets no_gc
 	var grid: FixedArray[u32, 512]=fixed_new()
 	var hits: FixedArray[u64, 2]=fixed_new()
-	var rows: FixedArray[u32, 22]=fixed_new()
+	var rows: FixedArray[u32, 28]=fixed_new()
 	var edges: FixedArray[u32, 8]=fixed_new()
 	if not game_space_graph_init(edit grid: grid.as_mut_slice(), size: 2.0, coarse: 8): return 1
 	let zero=game_space_zero()
@@ -183,14 +183,77 @@ pub fn test_space_retained_envelope() -> u32:
 	let b=game_space_graph_update(edit grid: grid.as_mut_slice(), edit hits: hits.as_mut_slice(), edit rows: rows.as_mut_slice(), edit edges: edges.as_mut_slice(), used: a.used, id: 1, generation: 7, b: SpaceBox3(lo: other, hi: other), margin: zero)
 	if a.status!=0 or b.status!=0 or b.used!=0: return 2
 	let keep=game_space_graph_update(edit grid: grid.as_mut_slice(), edit hits: hits.as_mut_slice(), edit rows: rows.as_mut_slice(), edit edges: edges.as_mut_slice(), used: b.used, id: 0, generation: 7, b: SpaceBox3(lo: point, hi: point), margin:)
-	if keep.status!=0 or keep.used!=0 or rows[9]!=0 or rows[20]!=0: return 3
+	if keep.status!=0 or keep.used!=0 or rows[9]!=0 or rows[23]!=0: return 3
 	// A changed generation must replace the envelope. Alternate overlap
 	// and erase under an exact eight-word loan with no growth allowed.
 	var used: u32=0
 	for i in 0..<256:
 		let join=game_space_graph_update(edit grid: grid.as_mut_slice(), edit hits: hits.as_mut_slice(), edit rows: rows.as_mut_slice(), edit edges: edges.as_mut_slice(), used:, id: 0, generation: 8+i, b: SpaceBox3(lo: point, hi: point), margin:)
-		if join.status!=0 or join.used!=8 or rows[9]!=1 or rows[20]!=1: return 4
+		if join.status!=0 or join.used!=8 or rows[9]!=1 or rows[23]!=1: return 4
 		used=join.used
 		if not game_space_graph_erase(edit grid: grid.as_mut_slice(), edit rows: rows.as_mut_slice(), edit edges: edges.as_mut_slice(), id: 0): return 5
-		if grid[2]!=1 or rows[20]!=0: return 6
+		if grid[2]!=1 or rows[23]!=0: return 6
+	return 0
+
+// Entity magnitude is unrelated to the number of live envelopes. Exercise
+// both sides of the former id*11 limit, collisions and a full-width key.
+pub fn test_space_sparse_graph_ids() -> u32:
+	facets no_gc
+	var grid: FixedArray[u32, 168]=fixed_new()
+	var hits: FixedArray[u64, 4]=fixed_new()
+	var rows: FixedArray[u32, 56]=fixed_new()
+	var edges: FixedArray[u32, 16]=fixed_new()
+	if not game_space_graph_init(edit grid: grid.as_mut_slice(), size: 1.0, coarse: 2): return 1
+	let z=game_space_zero()
+	let b=SpaceBox3(lo: z, hi: z)
+	var ids: FixedArray[u32, 4]=fixed_new()
+	ids[0]=0xffffffff
+	ids[1]=0xffffffff/11
+	ids[2]=ids[1]-1
+	ids[3]=3
+	var used: u32=0
+	for i in 0..<4:
+		let add=game_space_graph_update(edit grid: grid.as_mut_slice(), edit hits: hits.as_mut_slice(), edit rows: rows.as_mut_slice().take_mut((i+1)*14), edit edges: edges.as_mut_slice(), used:, id: ids[i], generation: i+1, b:, margin: z)
+		if add.status!=0: return 10+add.status
+		used=add.used
+	let result=game_space_graph_query(rows: rows.as_slice(), grid: grid.as_slice(), edit hits: hits.as_mut_slice(), b:)
+	if result.status!=0 or result.required!=4 or hits[0]!=0x300000004 or hits[3]!=0xffffffff00000001: return 2
+	if hits[1]!=(as_u64(ids[2])<<32)+3 or hits[2]!=(as_u64(ids[1])<<32)+2: return 3
+	for i in 0..<4:
+		let s=game_space_graph_span(rows: rows.as_slice(), id: ids[i])
+		if s.count!=3: return 4
+		for j in 0..<3:
+			if edges[s.at+j]==ids[i]: return 5
+	if not game_space_graph_erase(edit grid: grid.as_mut_slice(), edit rows: rows.as_mut_slice(), edit edges: edges.as_mut_slice(), id: ids[1]): return 6
+	if game_space_graph_span(rows: rows.as_slice(), id: ids[1]).count!=0: return 7
+	if game_space_graph_span(rows: rows.as_slice(), id: ids[0]).count!=2: return 8
+	let next=game_space_graph_update(edit grid: grid.as_mut_slice(), edit hits: hits.as_mut_slice(), edit rows: rows.as_mut_slice(), edit edges: edges.as_mut_slice(), used:, id: 0, generation: 0, b:, margin: z)
+	if next.status!=0 or next.used!=16: return 9
+	return 0
+
+pub fn test_space_graph_corner_order() -> u32:
+	facets no_gc
+	var grid: FixedArray[u32, 78]=fixed_new()
+	var hits: FixedArray[u64, 1]=fixed_new()
+	var rows: FixedArray[u32, 14]=fixed_new()
+	if not game_space_graph_init(edit grid: grid.as_mut_slice(), size: 1.0, coarse: 2): return 1
+	let z=game_space_zero()
+	let p=SpacePoint3(x: f32_from_bits(1), y: 0.0, z: 0.0)
+	let nan=SpacePoint3(x: f32_from_bits(0x7fc00001), y: 0.0, z: 0.0)
+	let inf=SpacePoint3(x: 0.0, y: f32_from_bits(0x7f800000), z: 0.0)
+	for i in 0..<6:
+		var b=SpaceBox3(lo: z, hi: z)
+		var expected: u32=0
+		if i==1: b.hi=p
+		if i==2:
+			b.lo=p
+			expected=2
+		if i==3 or i==5:
+			b.hi=inf
+			expected=9
+		if i==4 or i==5:
+			b.lo=nan
+			expected=8
+		let result=game_space_graph_query(rows: rows.as_slice(), grid: grid.as_slice(), edit hits: hits.as_mut_slice(), b:)
+		if result.status!=expected: return 10+i
 	return 0
