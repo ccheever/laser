@@ -3,7 +3,7 @@ import re
 import subprocess
 
 
-def exercise(work, dest, env, records, test, variable, seeds):
+def exercise(work, dest, env, records, test, variable, seeds, location="state/settings_tests.rs"):
     cmd = ["cargo", "test", "--offline", "--locked", "-p", "exact-core-plan",
            "--lib", test, "--", "--exact", "--test-threads=1"]
     for seed, expected in [("control", None), *seeds.items()]:
@@ -17,7 +17,7 @@ def exercise(work, dest, env, records, test, variable, seeds):
             ok = result.returncode == 0 and passed == [test] and not failed
         else:
             ok = (result.returncode != 0 and failed == [test] and not passed
-                  and "panicked at engine/core-plan/src/state/settings_tests.rs:" in output
+                  and f"panicked at engine/core-plan/src/{location}:" in output
                   and expected in output)
         entry = dict(command=" ".join(cmd), fault_variable=variable, variant=seed,
                      status=result.returncode, exit=int(not ok))
@@ -56,3 +56,9 @@ def check_boot(log, expected, item):
     if received != [(entry, offered, *results[entry, offered]) for entry, offered in inputs]:
         raise RuntimeError(f"boot options differ from stock {received}")
     item["boot_options"] = received
+
+def image_faults(work, dest, env, records):
+    exercise(work, dest, env, records,
+             "state::work_tests::a_guard_switch_moves_the_read_set_and_its_subscription",
+             "CP_IMAGE_FAULT", dict(skip="left: [0]", reply="left: [0, 1]", candidate="left: [0, 1]"),
+             location="state_work_tests.rs")

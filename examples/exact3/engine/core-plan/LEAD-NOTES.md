@@ -717,3 +717,43 @@ the empty and two-rule fixtures and the existing owner ABI.
 Keep the four-word command rows and 64-bit key handles. The join
 selects integral and remainder from clocks, the remaining reachable
 libm routines from native and the text page tables from base.
+
+## Image source selection and subscriptions
+
+### session
+
+Import `CpImageSlot` and `CpImageReads` from `shared/image_types.lsrk`
+and the five operations in `shared/image.lsrk`. In `state.rs` replace
+the graph and pending read in Image::slot with cp_image_read. For
+mutation, resource failure and mutation failure use the same call
+without owner or direct facts. Use cp_image_find on the candidate
+keys and cp_image_insert for alias waits, projections and clock reads.
+Use the K row for all Image instances in actions, hooks, mount and
+settlement. Finish the loan before returning reads to the graph.
+The exact substitutions are in `session/oracle/adapter/image_overlay.py`.
+This takes over read selection and ordering. The graph values and
+the evaluator's external read-set loan still belong to providers.
+
+### clocks
+
+Keep creating an Image for the gate and key in `state/timers.rs`.
+That Image now uses the session bridge above. A direct clock read
+calls cp_image_insert with the graph's u64 clock source. Reuse this
+interface when replacing gate and key evaluation. The six overlapping
+rows across clocks and session contain 5,282 lines in total.
+
+### data
+
+At the one consumption of scope.reads in `state/data.rs` use
+`scope.reads.finish()` to transfer the final ordered keys back to
+the provider. A temporary Scope::reads loan can be replaced by the
+evaluator and must be imported before another K edit. The session
+overlay performs this conversion in its disposable copy. The data
+group keeps its own coverage.
+
+### session_cases
+
+Keep `state_work_tests.rs` unchanged. The guard-switch test checks
+both the binding's ordered set and the reverse index before and after
+a staged switch. The session adapter uses its original assertions to
+challenge skipped reads and substituted source and candidate replies.

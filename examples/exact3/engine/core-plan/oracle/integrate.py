@@ -431,10 +431,43 @@ def adapted_session(work, dest, env, records):
         if json.loads(merged) != [(key<<32)|by_key[key] for key in sorted(by_key)]:
             raise RuntimeError(f"resource demand order differs for {keys} {tags}")
     item.update(callbacks=dict(Counter(kind for kind,_ in accesses)), demand_batches=len(demands))
-    sources = {r[4]: r[6] for r in (line.split("\t") for line in expected.splitlines()) if r[1]=="83"}
-    slot_reads = re.findall(r"^K slot (\d+) (\d+)$", log, re.M)
-    if len(sources) != 32 or not slot_reads or any(sources[b] != v for b,v in slot_reads):
-        raise RuntimeError(f"source mismatch {Counter(slot_reads)}")
+    # Use the real Rust Image::slot replies, including distinct staged
+    # values, duplicate reads and missing cells. Check every ordered set.
+    sources = {}
+    seen = set()
+    for line in expected.splitlines():
+        _, op, _, args, metadata, status, result = line.split("\t")
+        if op != "127":
+            continue
+        key, bits, size = map(int, metadata.split(","))
+        values = list(map(int, args.split(",")))
+        if key in values[size:]:
+            bits |= 8
+        source, count, *reads = map(int, result.split(","))
+        if status != "0" or count != len(reads) or reads != sorted(set(reads)):
+            raise ValueError(f"bad image reference {line}")
+        if (key, bits) in seen or sources.setdefault(str(bits), str(source)) != str(source):
+            raise ValueError(f"inconsistent source for {line}")
+        seen.add((key, bits))
+    if seen != {(key, bits) for key in range(8) for bits in range(32)}:
+        raise ValueError("incomplete image reference")
+    item["image_vectors"] = len(seen)
+    events = re.findall(r"^K image (\d+) (\d+) (\d+) (\d+) (\d+)$", log, re.M)
+    slot_reads = []
+    for _, bits, source, before, after in events:
+        if bits == "32":
+            if source != "5":
+                raise RuntimeError("dropped direct subscription")
+        else:
+            slot_reads.append((bits, source))
+            expected_source = sources[bits]
+            if source != expected_source:
+                raise RuntimeError(f"source mismatch {bits} {source} {expected_source}")
+        if int(after)-int(before) not in ((0,1) if source in ("2","3","4","5") else (0,)):
+            raise RuntimeError(f"invalid read count {before} {after}")
+    if len(sources) != 32 or not slot_reads:
+        raise RuntimeError("no image reads")
+    item["image_reads"] = len(events)
     alias_vectors = {tuple(map(int,r[4].split(","))): r[6] for r in
                      (line.split("\t") for line in expected.splitlines()) if r[1]=="84"}
     alias_reads = re.findall(r"^K alias (\d+) (\d+) (\d) (\d) (\d+)$", log, re.M)
@@ -744,7 +777,8 @@ def integrated(work, rust, target, records):
                 print(output[-1200:], flush=True)
     if all(r["passed"] for r in records):
         adapted_session(work, dest, env, records)
-        from faults import settings_faults
+        from faults import settings_faults, image_faults
         settings_faults(work, dest, env, records)
+        image_faults(work, dest, env, records)
     if totals:
         raise RuntimeError(f"{totals} integration runs failed or diverged. See rung 3.")

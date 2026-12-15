@@ -185,23 +185,6 @@ def install(root):
             """        if let Some(value) = self.port.direct(id, &state.pending_direct_slots) {
             return Some(value);
         }""")
-    replace(state, "        let graph = &self.state.graph;\n        let index = id.0 as usize;", "\n    }", """        let graph = &self.state.graph;
-        let index = id.0 as usize;
-        let local = graph.slots.get(index).is_some_and(|s| s.cell.is_none());
-        let owner = if local { self.context.owner_slot(id.0).map(|(_, v)| v) } else { None };
-        let value = if local { None } else { graph.read(index, self.changes, &mut self.reads) };
-        let changed = self.changes.contains_key(&index);
-        let direct = if self.state.pending_direct_slots.is_empty() { None } else {
-            self.state.session_port.as_ref().unwrap().direct(id, &self.state.pending_direct_slots)
-        };
-        match port::slot_source(local, owner.is_some(), value.is_some(), changed, direct.is_some()) {
-            1 => Ok(owner.unwrap().clone()),
-            2 => Ok(value.unwrap().clone()),
-            3 => Ok(direct.unwrap().clone()),
-            8 => Err(Trap::Malformed { pc }),
-            19 => Err(Trap::BadScope { pc, depth: 0 }),
-            code => panic!("read status {code}"),
-        }""")
     replace(state, "        let derived = self\n            .state\n            .derives", "            let cell = derived.slot.0 as usize;", """        let derived = self.state.derives.get(i as usize).and_then(Option::as_ref);
         let kind = match derived.map(|row| row.alias) {
             Some(None) => 0,
@@ -257,6 +240,8 @@ def install(root):
     install_viewport(directory)
     install_mount(mount)
     install_settings(directory)
+    from .image_overlay import install_image
+    install_image(state, directory, replace)
     install_boot_order(mount)
     replace(mount, "    if const { SELECT & crate::WINDOWS == 0 }", "\n}", """
     if port::native::ffi::cp_session_parent(SELECT, u32::MAX, &[], &[]).unwrap() == 0 {

@@ -296,15 +296,8 @@ mod image {
     use exact_core_eval::Trap;
     use std::{cell::Cell,collections::{BTreeMap,BTreeSet}};
     type Value = u32;
-    struct Slot { cell: Option<()> }
-    struct Graph { slots: Vec<Slot>, value: Option<Value> }
-    impl Graph {
-        fn read(&self, id:usize, _: &BTreeMap<usize,Value>, reads:&mut BTreeSet<usize>) -> Option<&Value> {
-            reads.insert(id);
-            self.value.as_ref()
-        }
-        fn clock_source(&self) -> usize { 8 }
-    }
+    use exact_core::demand::{CellId, bindings::{Bindings, Source}};
+    type Graph = Bindings<Value, (), ()>;
     enum Alias { Slot, Projection(()) }
     struct Derived { slot:SlotsId, alias:Option<Alias> }
     struct Data(Cell<bool>);
@@ -331,9 +324,12 @@ mod image {
         fn new(bits:u64, changes:&'a BTreeMap<usize,Value>) -> Self {
             Self {
                 state:State {
-                    graph:Graph {
-                        slots:vec![Slot {cell:(bits&1==0).then_some(())}],
-                        value:(bits&4!=0).then_some(2),
+                    graph: {
+                        let mut graph = Graph::new(8);
+                        if bits&5!=0 {
+                            graph.slots.push(Source {cell:(bits&1==0).then_some(CellId(0)),value:2});
+                        }
+                        graph
                     },
                     derives:Vec::new(), data:Some(Data(Cell::new(false))),
                     pending_direct_slots:if bits&16!=0 {vec![(SlotsId(0),3)]} else {vec![]},
@@ -348,12 +344,40 @@ mod image {
         let changes=if bits&8!=0 {BTreeMap::from([(0,2)])} else {BTreeMap::new()};
         let mut img = Image::<true>::new(bits, &changes);
         let value = img.slot(SlotsId(0), 9);
-        assert_eq!(img.reads.contains(&0), bits&1==0);
+        assert_eq!(img.reads.contains(&0), bits&5==4);
         match value {
             Ok(v) => v.into(),
             Err(Trap::BadScope {pc:9,depth:0}) => 19,
             Err(Trap::Malformed {pc:9}) => 8,
             Err(e) => panic!("read {e:?}"),
+        }
+    }
+    pub fn subscriptions() {
+        for id in 0..8 {
+            for bits in 0..32u64 {
+                let mut changes = BTreeMap::from([(8, 4), (15, 4)]);
+                if bits&8!=0 { changes.insert(id, 4); }
+                let mut image = Image::<true>::new(bits, &changes);
+                for i in 0..id {
+                    image.state.graph.slots.insert(0, Source {cell:Some(CellId(i)), value:2});
+                }
+                if let Some((key,_)) = image.state.pending_direct_slots.first_mut() {
+                    *key = SlotsId(id as u32);
+                }
+                image.reads.extend([1, 3, 5, 0x100000001, usize::MAX]);
+                let mut keys = image.reads.iter().map(|&i| i as u64).collect::<Vec<_>>();
+                let size = keys.len() as u64;
+                keys.extend(changes.keys().map(|&i| i as u64));
+                let source = match image.slot(SlotsId(id as u32), 9) {
+                    Ok(v) => v.into(),
+                    Err(Trap::BadScope {pc:9,depth:0}) => 19,
+                    Err(Trap::Malformed {pc:9}) => 8,
+                    Err(e) => panic!("read {e:?}"),
+                };
+                let mut out = vec![source, image.reads.len() as u64];
+                out.extend(image.reads.iter().map(|&i| i as u64));
+                super::record("image_reads", 127, "", &keys, &[id as u64, bits&!8, size], 0, &out);
+            }
         }
     }
     fn lookup<const DATA:bool>(id:u32, deriving:u32, kind:u64) -> u64 {

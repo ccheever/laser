@@ -947,3 +947,22 @@ live probe runs all four methods and the three linked entry points
 against the package. The check compares both selected option bits
 and the effective split width. Tests also seed faults at the
 admission, launch and root settings boundaries.
+
+## Image subscriptions
+
+The candidate loan has parallel ordered keys and borrowed values.
+`cp_session_image_candidate` returns the position of an exact match
+or the length on a miss. `cp_session_image` accepts a u64 key, source
+flags, prefix size and a writable u64 key slice. The low five flag
+bits in order indicate local, owned, readable, staged and pending.
+The result holds the new size above the source selector described in
+`../EXPORTS.md`. Flag 32 alone subscribes directly and returns 5.
+An invalid size or flag returns 0xffffffff without editing the loan.
+
+Replay op 127 compares the source, count and every ordered key with
+the original Image::slot and Bindings::read over scalar identities.
+The earlier op 83 still combines staged and committed values under
+the original graph tag. K handles insertion, uniqueness and lookup.
+Rust provides capacity and materializes an ordered set for the public
+Scope::reads loan and at graph handoff. The external evaluator may
+replace the loan, so the next K edit imports the current keys.

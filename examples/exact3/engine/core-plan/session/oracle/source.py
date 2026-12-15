@@ -156,11 +156,13 @@ def shared_declarations():
     # Executable imports cannot be used by --owner. Preserve the same
     # bodies that ordinary clients import from the shared modules.
     folder = Path(__file__).resolve().parents[2] / "shared"
-    for filename in ("settings_types.lsrk", "settings.lsrk", "admission_types.lsrk", "admission.lsrk"):
+    for filename in ("settings_types.lsrk", "settings.lsrk", "admission_types.lsrk", "admission.lsrk",
+                     "image_types.lsrk", "image.lsrk"):
         path = folder / filename
         source = path.read_text()
         for header in ['from "types.lsrk" import CpAdmitted', 'from "settings_types.lsrk" import CpRootSettings',
-                       'from "admission_types.lsrk" import CpBootCursor']:
+                       'from "admission_types.lsrk" import CpBootCursor',
+                       'from "image_types.lsrk" import CpImageSlot', 'from "image_types.lsrk" import CpImageReads']:
             source = source.removeprefix(header + "\n")
         yield "shared/" + filename, source
 
@@ -206,7 +208,7 @@ def implementation():
 
 
 def private_tests():
-    return "\n".join(Path("oracle", name).read_text() for name in ("private.lsrk", "command_private.lsrk", "setting_private.lsrk", "boot_private.lsrk"))
+    return "\n".join(Path("oracle", name).read_text() for name in ("private.lsrk", "command_private.lsrk", "setting_private.lsrk", "boot_private.lsrk", "image_trace.lsrk"))
 
 
 def tests(data):

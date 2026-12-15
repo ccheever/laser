@@ -62,3 +62,31 @@ order. Import the following calls from the latter.
 The cursor owns the association. Providers own the referenced plan,
 links, counts and host store. A session can retain its own loans when
 the caller drops the admission.
+
+## Image reads
+
+Import `CpImageSlot` and `CpImageReads` from `shared/image_types.lsrk`.
+A slot has an `id` (u64) and five bools in order, `local`, `owned`,
+`readable`, `staged` and `pending`. Reads hold a u32 `size`. The caller
+lends a strictly increasing prefix of that length in a u64 key slice.
+Keep IDs wide enough for the synthetic clock and alias wait keys.
+
+Import these functions from `shared/image.lsrk`.
+
+- `cp_image_reads(size)` describes the prefix. Start with zero for an
+  empty set. All key operations require size at most the slice length.
+- `cp_image_find(reads, keys, id)` returns the first index at or above
+  the id, or size. Check equality before indexing an associated value.
+- `cp_image_insert(edit reads, edit keys, id)` inserts once in order.
+  A duplicate succeeds even when full. A new key without room returns
+  false and preserves the entire set.
+- `cp_image_source(slot)` chooses an owner (1), committed value (2),
+  direct write (3), staged value (4), malformed cell (8) or missing
+  component owner (19). A staged value takes priority over a direct
+  write. Both need a real source cell.
+- `cp_image_read(edit reads, edit keys, slot)` makes that choice and
+  subscribes only for 2, 3 or 4. A capacity refusal returns 0.
+
+The graph and context loan the payloads. The caller must finish any
+external mutable loan before invoking the next K edit. See
+`shared/image_tests.lsrk` for direct native and wasm32 calls.

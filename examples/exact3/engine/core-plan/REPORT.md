@@ -11,8 +11,8 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,770 and 3,399 production K lines respectively.
-The shared modules contain another 134 production lines. All twenty
+and session, 1,770 and 3,424 production K lines respectively.
+The shared modules contain another 203 production lines. All twenty
 other groups can start from the published interfaces and linked slices.
 Nine collaborator directories have landed through 549c1a092f. The
 lead answered their notes without changing the shared layout. All
@@ -43,7 +43,7 @@ The full evaluator, arbitrary values, hooks, inspection, mounted graph, resource
 layout turns still use Rust. See the two group READMEs.
 
 ## Checks
-The index replay and session checks through op 122 used 335a4d45.
+The index replay and session checks through op 127 used 335a4d45.
 The schema exchange also passed on 335a4d45. The clock comparison
 and clock faults ran before both compiler changes.
 
@@ -53,14 +53,14 @@ and clock faults ran before both compiler changes.
 | Index scalars | 1/1 and Node | 54 Rust vectors |
 | Index owner | 40/40 native and wasm32 | 2,490 operations in 35 traces plus five private tests |
 | Native index surface | seven fingerprints, 18 thread samples, 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
-| Session owner | 393/393 native and wasm32 | 9,117 operations in 316 traces, 76 private tests and one provider test |
+| Session owner | 395/395 native and wasm32 | 9,373 operations in 317 traces, 77 private tests and one provider test |
 | Session portable subset | Node passed | 292 portable cases through admission |
-| Native session adapter | 9,117/9,117 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
-| Joined graph | 20/20 | Eleven groups through op 126 on base 007 with the upstream static site archive |
-| Repository gate | Passed | 22/22 budget tests, issue checks and 2,169 references in 328 LLP documents |
+| Native session adapter | 9,373/9,373 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
+| Joined graph | 23/23 | Eleven groups through op 127 on base 007 with the upstream static site archive |
+| Repository gate | Passed | 22/22 budget tests, issue checks and 2,233 references in 328 LLP documents |
 
-Lean certified 672/1,344 sites on the index trace, 6,653/8,909 on the
-session trace through admission and 7,869/15,538 on the joined helpers. Focused replay evidence is separate from the
+Lean certified 672/1,344 sites on the index trace, 6,907/9,454 on the
+session trace through Image and 9,136/15,838 on the joined helpers. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
 targeted end, rollback and visit mutations were detected. All five error formatting mutations, seven resource visibility changes, six page failure changes and two journal rollback changes were caught. The earlier 1,059-call command slice
@@ -322,7 +322,7 @@ and 12 router positions. Both targets passed 227/227. The separate
 native comparison matched all 1,000,004 ordered batches and detected
 all five targeted mutations. The expanded lists graph joined in ten
 stages. The new repository gate passed, including 22/22 tests and
-2,169 references in 328 LLP documents.
+2,233 references in 328 LLP documents.
 The mounted checks passed routes 5/5, state 2/2, regions 34/34
 and five targeted cases. The cost phases passed four and ignored
 one, retaining 153,880 and 81,681,964 bytes. The new ticket
@@ -1056,3 +1056,40 @@ run during index, passed the checked u64 counts to the provider and
 included base fields and number in the standalone owner. The new
 joined build passed 20/20. The corrected combined run started at
 22:14 UTC. No integrated credit is claimed.
+
+## Image source selection and ordered reads
+
+The session overlay adopts CpImageSlot and CpImageReads. Six waiting
+files cover 5,282 lines. This removes one source of partial coverage
+and advances no whole row. The heterogeneous graph, callback values
+and external evaluator read loans remain separate work. The original
+Scope::reads interface can replace the whole mutable set.
+
+The 256 new Rust vectors carry all source choices and ordered keys.
+The session passed 395/395 on native and wasm32, including 317
+traces, 77 private tests and a provider test. The joined check passed
+23/23. Both direct shared tests passed on both targets. The native
+overlay matched 9,373/9,373 operations with 392 committed and 108
+staged reads. All three live controls passed. The ten adapter faults
+were caught, including all three in the guard-switch fixture. The
+first all-reads skip caused an earlier out-of-bounds panic. The
+narrower key-1 skip fails on [0] instead of [0, 1]. Both wrong source
+and dropped candidate fail on [0, 1] instead of [0, 2].
+
+The shared image sweep against the reference keys refused 65/72
+mutations with five timeouts and two equivalent changes. The session
+image sweep refused 50/53 with three equivalent changes. See
+mutation-survivors.tsv and research.md. The 22 targeted read mutations
+were all caught. The component suite passed 2/2, kept order and
+allocation 1/1 each. The plan suite matched all original outcomes,
+including the same single census failure and candidate hash. The
+repository check passed 22/22, issue format and 2,233 references
+in 328 LLP documents across 54,203 files. The 22:22 UTC merge was
+already current. No compiler file changed.
+
+Cost passed 25/25 with six ignored. The measured first revision held
+154,984 bytes at one row and 81,683,068 at 10,000 rows, 8,153 per
+added row. That leaves only 16 bytes below the one-row limit.
+The combined snapshot through admission has a matching stock census
+failure. I paused its index coordinator while the mounted checks and
+the updated group sweeps use the four slots.

@@ -10,3 +10,8 @@ session/settings.lsrk	40	conforms false to true	The local reply has present fals
 session/settings.lsrk	40	error 0xffffffff to 0xfffffffe	The immediate local reply matches the issued store and slot and supplies no value. This error is unreachable.
 session/settings.lsrk	45	committed false to true	The empty registration has no store or save request.
 session/settings.lsrk	45	phase 0 to 1	The absent store forces phase 0 in cp_settings_start.
+shared/image.lsrk	16	divisor 2 to 3	Both pivots lie inside every nonempty half-open search interval. Both updates shrink it and preserve the same lower bound.
+shared/image.lsrk	53	upper bound 4 to 5	cp_image_source returns only 1, 2, 3, 4, 8 or 19. The direct subscription tag 5 is returned separately by the session wire.
+session/image.lsrk	3	staged mask 8 to 9	The extra local bit changes the staged fact only for a local slot. Such a slot uses only the owned bit.
+session/image.lsrk	3	readable mask 4 to 5	The extra local bit changes the readable fact only for a local slot. Such a slot uses only the owned bit.
+session/image.lsrk	3	pending mask 16 to 17	The extra local bit changes the pending fact only for a local slot. Such a slot uses only the owned bit.

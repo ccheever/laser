@@ -22,6 +22,7 @@ settings.lsrk
 payloads.lsrk
 fold.lsrk
 answers.lsrk
+image.lsrk
 intents.lsrk
 gate.lsrk
 parameters.lsrk

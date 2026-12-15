@@ -1619,3 +1619,40 @@ The initial private error buffer test used 60 bytes. The original
 launch clock message has 61 UTF-8 bytes. The revised test supplies
 60 and 61, checks the short loan remains untouched and compares
 the complete error with the original on both targets.
+
+## Graph reads during evaluation
+
+Image asks three separate questions. A component slot requires a
+context owner. An ordinary slot must be in the graph even if a new
+value is available. Given a real cell, a staged value wins over an
+earlier direct write. The original scalar projection gave staged and
+committed values the same identity. The added 256 cases distinguish
+all four successes, both traps and every read-set key. They exercise
+the original Image::slot with the real Bindings::read over scalar
+identities, including a candidate on a missing cell. The fixture
+preloads odd keys, a high word and usize::MAX. No source chosen by K
+is used to construct the reference.
+
+The K set owns a sorted prefix. A binary search locates candidate
+loans and handles insertion without duplicate subscriptions. The
+provider lends sorted changes once per Image. Pending direct writes
+stay in the existing session owner. A public Scope::reads loan can
+be cleared or replaced, so the bridge drains the prefix before a
+loan, imports the keys at its next K edit and converts once on graph
+handoff. No K loan spans a callback. The Rust holder still supplies
+capacity, typed values and external ordered-set conversion. That
+prevents an ownership claim for the whole graph.
+
+The first skip fault bypassed every committed subscription. That
+removed the entire binding and the original test panicked indexing
+an empty binding list at state_work_tests.rs:636. Skipping only key
+1 preserves the binding and exposes [0] in place of [0, 1].
+Discarding a staged lookup or replacing its source leaves [0, 1]
+after a switch that should subscribe to [0, 2]. The original reverse
+subscription assertions run unchanged in the control.
+
+The first direct module sweep required terminating five looping
+mutants by PID. With a 12-second timeout the same five failed to
+terminate. Four mutations prevent the search from reducing its
+interval. The fifth turns the decrement in the shift loop into a
+no-op. Timeouts are reported separately from refused mutations.
