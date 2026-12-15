@@ -2,6 +2,8 @@
 @export_abi
 pub fn test_intl_fractions() -> bool:
 	facets no_gc, fuel
+	if intl_default(date: false)!=4295032896: return false
+	if intl_default(date: true)!=3: return false
 	if intl_fractions(style: 1, notation: 0, minimum: 256, maximum: 256)!=256: return false
 	if intl_fractions(style: 1, notation: 0, minimum: 2, maximum: 256)!=131074: return false
 	if intl_fractions(style: 1, notation: 0, minimum: 256, maximum: 1)!=65792: return false

@@ -99,42 +99,27 @@ pub fn intl_locale(tag: Slice[u8], all_unicode: bool, edit key: Slice[u8]) -> u6
 	if ext!=0 and not body: return 0
 	return as_u64(base)|(as_u64(written)<<32)
 
-// Default case pairs, expansions and final sigma are from base 002.
-// Dotted I needs locale context before using the default mappings.
-@export_abi
-pub fn intl_case(locale, text: Slice[u8], upper: bool, edit dst: Slice[u8]) -> i64:
+// Extract one Unicode keyword, stopping at the next key. Offsets are
+// relative to the full key. The provider is queried with the base ID.
+fn intl_keyword(key: Slice[u8], base: u32, name: Slice[u8]) -> u64:
 	facets no_gc, fuel
-	var key: FixedArray[u8, 512]=fixed_new()
-	let n=intl_locale(tag: locale, all_unicode: false, edit key: key.as_mut_slice())
-	if n==0: return -2
-	let language=intl_tag(key.as_slice().take(as_u32(n)))
-	if language.lang!=0x7274 and language.lang!=0x7a61:
-		return base_case(s: text, upper:, edit dst:)
-	if base_validate(text)!=as_u64(text.len): return -2
-	var at: u32=0
-	var start: u32=0
-	var pos: u32=0
-	while at<text.len:
-		let next=base_scalar(s: text, at:)
-		let cp=as_u32(next)
-		var end=as_u32(next>>32)
-		var replacement: u32=0
-		if upper and cp==105: replacement=304
-		if not upper and cp==304: replacement=105
-		if not upper and cp==73:
-			replacement=305
-			if text.len-end>=2 and text.eq_at(end, b"\xcc\x87"):
-				replacement=105
-				end+=2
-		if replacement!=0:
-			let len=base_case(s: text.tail(start).take(at-start), upper:, edit dst: dst.tail_mut(pos))
-			if len<0: return len
-			pos+=as_u32(len)
-			let after=base_emit(edit dst:, at: pos, x: replacement)
-			if pos==after: return -1
-			pos=after
-			start=end
-		at=end
-	let tail=base_case(s: text.tail(start), upper:, edit dst: dst.tail_mut(pos))
-	if tail<0: return tail
-	return as_i64(pos)+tail
+	var p=base+3
+	while p+2<key.len:
+		var end=p
+		while end<key.len and key[end]!=45:
+			end+=1
+		if end-p==2 and end<key.len and base_compare(a: key.tail(p).take(2), b: name)==0:
+			let first=end+1
+			var last=first
+			while last<key.len:
+				let start=last
+				while last<key.len and key[last]!=45:
+					last+=1
+				if last-start==2:
+					if start==first: return 0
+					last=start-1
+					break
+				if last<key.len: last+=1
+			return as_u64(first)|(as_u64(last-first)<<32)
+		p=end+1
+	return 0

@@ -80,12 +80,14 @@ def replay(name, code, vectors):
         # implementation always replays every group above.
         target=vectors
         if name=='format':
-            if old in Path('date.lsrk').read_text() or old in Path('zone.lsrk').read_text():
+            if old in Path('case.lsrk').read_text() or 'ids[0]' in old:
+                target='\n@export_abi\npub fn test_intl_case'+vectors.split('pub fn test_intl_case')[1].split('pub fn test_intl_dates')[0].rsplit('@export_abi',1)[0]
+            elif old in Path('date.lsrk').read_text() or old in Path('zone.lsrk').read_text():
                 target='\n@export_abi\npub fn test_intl_dates'+vectors.split('pub fn test_intl_dates')[1].split('pub fn test_intl_cache')[0].rsplit('@export_abi',1)[0]
             elif old in Path('cache.lsrk').read_text() or 'ext!=120' in old:
                 target='\n@export_abi\npub fn test_intl_cache'+vectors.split('pub fn test_intl_cache')[1]
             else:
-                target=vectors.split('pub fn test_intl_dates')[0].rsplit('@export_abi',1)[0]
+                target=vectors.split('pub fn test_intl_case')[0].rsplit('@export_abi',1)[0]
         path.write_text(code.replace(old,new,1)+target)
         result = json.loads(run(laser,'test',path,'--json',mutant=True))
         assert result['failed'],line
@@ -126,7 +128,7 @@ def pack():
     vectors=run('cargo','run',*cargo,'--manifest-path',data/'Cargo.toml','--example','render',cwd=data)
     Path('oracle/pack/vectors.txt').write_text(vectors)
     evidence['asset_sha256']=hashlib.sha256((data/'pruned.bin').read_bytes()).hexdigest()
-    replay('format',joined('vendor/base/text vendor/base/number vendor/base/codec blob fallback load catalogue plural list number relative locale compact currency cache session zone date'),vectors)
+    replay('format',joined('vendor/base/text vendor/base/number vendor/base/codec blob fallback load catalogue plural list number relative locale compact currency cache session zone case date'),vectors)
 
 def joined(names):
     code=''.join(Path(name+'.lsrk').read_text() for name in names.split())

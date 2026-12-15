@@ -19,7 +19,14 @@ fn intl_date_plan(src: Slice[u8], index: Slice[u32], locale, nu: Slice[u8], opts
 		plan[9]=intl_range(src:, index:, hash: 716986508, locale:, attr: b"5")
 		plan[11]=intl_range(src:, index:, hash: 3879194076, locale:, attr: b"3")
 	if t==0: return true
-	plan[5]=intl_range(src:, index:, hash: 167739116, locale:, attr: b"j")
+	let cycle=plan[5]
+	if cycle==0:
+		plan[5]=intl_range(src:, index:, hash: 167739116, locale:, attr: b"j")
+	else:
+		let attrs: Slice[u8]=b"h0"
+		var size: u32=1
+		if cycle==23: size=2
+		plan[5]=intl_range(src:, index:, hash: 167739116, locale:, attr: attrs.take(size))
 	if plan[5]==0: return false
 	plan[10]=intl_range(src:, index:, hash: 488133578, locale:, attr: b"3")
 	if z:
@@ -180,7 +187,9 @@ fn intl_fields(src: Slice[u8], plan: Slice[u64], fields: Slice[u32], clock: bool
 			let names=plan[slot]
 			if not intl_name(data: src.tail(as_u32(names)).take(as_u32(names>>32)), n: value, tagged: k==2 or k==0, edit dst:, edit w:): return -3
 			continue
-		if kind==113: value=(value+11)%12+1
+		if kind==113:
+			value=(value+11)%12+1
+			if (plan[1]>>56)==1: value=value%12
 		if kind==112: value=value%12
 		if kind==115 and value==0: value=24
 		if k==1 and width==2: value=value%100
@@ -293,3 +302,25 @@ pub fn intl_datetime(src: Slice[u8], index: Slice[u32], tag: Slice[u8], date, ti
 	for i in 0..<16:
 		plan[i]=state[as_u32(row)+i]
 	return intl_calendar(src:, plan: plan.as_slice(), zone:, seconds:, offset:, summer: summer!=0, edit dst:)
+
+// Refuse unsupported calendar systems before publishing a Gregorian row.
+fn intl_gregorian(src: Slice[u8], index: Slice[u32], locale, calendar: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if calendar.len!=0:
+		if base_compare(a: calendar, b: b"gregory")==0 or base_compare(a: calendar, b: b"iso8601")==0: return true
+		let names: Slice[u8]=b"buddhist chinese coptic dangi ethioaa ethiopic hebrew indian islamic islamic-civil islamic-tbla islamic-umalqura japanese persian roc"
+		var p: u32=0
+		while p<names.len:
+			var end=p
+			while end<names.len and names[end]!=32:
+				end+=1
+			if base_compare(a: calendar, b: names.tail(p).take(end-p))==0: return false
+			p=end+1
+	let start=intl_find(src:, index:, hash: 659720015)
+	if start==INTL_NONE: return true
+	var resolved: FixedArray[u8, 64]=fixed_new()
+	var meta: FixedArray[u64, 4]=fixed_new()
+	if intl_load(src:, index:, hash: 659720015, locale:, attr: b"", prefix: false, priority: 2, edit resolved: resolved.as_mut_slice(), edit meta: meta.as_mut_slice())!=0: return false
+	if meta[1]==0: return false
+	let value=src[as_u32(meta[0])]
+	return value!=11 and value!=107
