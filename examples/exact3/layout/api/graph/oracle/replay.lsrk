@@ -1,0 +1,24 @@
+fn la_graph_trace(seed, want_id, spent, live, present, empty: u32) -> bool:
+	facets fuel
+	var slots: FixedArray[u32, 9]=fixed_new()
+	var fifo: FixedArray[u64, 3]=fixed_new()
+	let arena=la_fragment_arena_default(session: 1, edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice())
+	let id=la_graph_allocate(edit slots: slots.as_mut_slice())
+	if id!=want_id: return false
+	if not la_fragment_arena_release(edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice(), id:): return false
+	if (seed&1)!=0:
+		if not la_fragment_arena_retain(edit slots: slots.as_mut_slice(), id:): return false
+	var done: u32=0
+	let limit=seed>>1
+	for i in 0..<limit:
+		let item=la_graph_front(fifo.as_slice())
+		if item==0: break
+		let _=la_graph_pop(edit fifo: fifo.as_mut_slice())
+		if as_u32(item>>32)==LA_GRAPH_FRAGMENT:
+			let p=la_graph_find(slots: slots.as_slice(), id: as_u32(item))
+			if la_graph_finish(edit slots: slots.as_mut_slice(), p:):
+				let _=la_graph_append(edit fifo: fifo.as_mut_slice(), tag: LA_GRAPH_SPACE, id: 0)
+		done+=1
+	if done!=spent or la_fragment_arena_fragment_count(slots.as_slice())!=live: return false
+	if la_fragment_arena_contains(slots: slots.as_slice(), id:)!=(present!=0): return false
+	return la_release_queue_is_empty(fifo.as_slice())==(empty!=0)

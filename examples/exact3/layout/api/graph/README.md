@@ -74,3 +74,7 @@ covers fragment.rs at fa6a2bcc. It names the intended counterparts.
 | `NodeCache::store_intrinsic` | `la_node_cache_store_intrinsic` |
 | `NodeCache::intrinsic` | `la_node_cache_intrinsic` |
 | `NodeCache<Drop>::drop` | `la_node_cache_drop` |
+
+Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
+CARGO_TARGET_DIR and RUST_TREE set. The oracle links the pinned crate
+offline. Build products stay below CARGO_TARGET_DIR.
