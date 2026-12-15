@@ -73,7 +73,7 @@ The ABI uses u32 lengths for individual payloads and the packed path list.
 Aggregate state bytes are separate loans. Greater-than-u32 objects are
 outside the tested range. The host retains physical allocations and
 translates typed Rust results. The adapter has no serde derives. The
-oracle contains 4178 Rust lines and 812 Python and JavaScript lines. The
+oracle contains 4178 Rust lines and 927 Python and JavaScript lines. The
 adapter contains 8473 Rust lines before generated bindings and constants.
 None counts toward coverage.
 
@@ -356,3 +356,17 @@ The regular integration command retains the suite's ignored annotations.
 The separate runs use --ignored and report their own results. The coverage
 ledger counts a test file only when its cases actually exercise K. A red
 suite remains red even when the pinned Rust reference fails identically.
+
+## Separate sizing experiment
+
+Use `python3 oracle/loans.py "$work"` after an integration run with
+the same Rust tree and Cargo profile. Set VFY_ORACLE_TARGET_DIR to a
+separate writable directory for the stock build when running both
+commands. The script instruments the message writers for walk, facts,
+URLs and the entry point in scratch. It measures initial and returned
+lengths while checking both receipts against stock Rust. A second build
+uses a per-module power-of-two initial buffer covering the observed 90th
+percentile. On shortage it discards the partial attempt and retries with
+the required size. That build repeats the integrated timing and peak RSS
+comparison without profiling prints. Neither variant changes the checked
+adapter. The output is a standalone JSON document.

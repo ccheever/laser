@@ -320,3 +320,113 @@ Authored output had 24 and 54 bytes of capacity and a 40-byte job.
 - results +9.6% [-8.9, +27.5], control +15.7%.
 - call_ordering +3.8% [-19.6, +42.8], control -3.0%.
 - authored +59.6% [+57.3, +62.5], control -0.1%.
+
+## Properties, facts and resident verification
+
+[observed] The property corpus compares one million generated writes
+against the private Rust parser, including paired and lone surrogate
+escapes, exponent overflow, negative zero, malformed escapes and trailing
+bytes. The comparison checks NaNs by class. The application cases pass a
+parsed component and its sidecar through both evaluators. They exercise
+a holding invariant, a false invariant, a state change with old values,
+a write restriction and an incomplete expression. The certificate and
+loader remain supplied by the respective external Contract crates.
+
+The first fact sweep let a five-word minimum change to six and let an
+invalid termination opcode resolve to a claim. Exact-length and invalid
+operation tests killed both. The resident diagnosis had the same fault
+class at its last text operation. The second sweep killed that mutation.
+The served receipt comparison includes both refusal kinds, clean, failed
+and incomplete receipts, false and unknown properties, and a replay with
+an attached source. The dependency exposes its private fields as a
+sequence of events. K tracks the container frames, object keys and value
+slots. Rust materializes the public return type and invokes the API's
+Display implementation. The input is a typed receipt, whose schema has
+bounded nesting. The visitor accepts only the field kinds in that schema.
+
+## URL projection and traversal
+
+[observed] One million generated strings exercised all three URL readers.
+The suite checks Rust's optional plus on a list index, rejects overflow
+above u64::MAX, preserves empty dotted fields, and distinguishes literal
+segments from path parameters. A second million patterns checks segment
+counts and substitution at the verifier entry. A malformed or missing
+route remains a result. The fixture compares changes in selected tab,
+a missing ancestor, an undeclared top visit, query and path values and
+an empty stack.
+
+The walk retains the public state vector and the actual engine handles
+in Rust. K's head index advances only after the final offer for the
+current state. The job holds 96 bytes. K inserts four-word time keys
+in sorted order. The binary search is logarithmic but each insertion
+can move the entire suffix. The stock tree has different insertion and
+allocation costs. A representative high-budget comparison must include
+descending keys before considering this representation for adoption.
+
+The private probe compares fifteen combinations across path, key and
+exact-state merging, including duplicate roots. Four exact-state inputs
+panic on the unmodified implementation. The exact index can remember
+the next state ordinal before the budget check declines to append the
+state. A later merge then reads beyond the admitted vector. Both sides
+reported the same length and index, at budgets 0, 4 and twice at 8.
+The probe compares the payload and identifies mismatched returns or
+unwinds. The integration check leaves the stock tests unchanged.
+
+## Verifier entry
+
+[observed] The entry probe compares complete public receipts or typed
+refusals from a routed app, a missing-fact fault, a termination fixture
+and a missing app. A separate binary links the optimized shipping crate
+and the verifier overlay. Both use the same engine and dependency builds.
+The integrated workloads use depth 2 and budget 8. For each sample the
+timer stops when verify returns. Receipt serialization and equality run
+after timing. Only elapsed_ms in walk evidence is discarded. The inputs
+cover a one-state app and a routed app, without an external carrier.
+They cannot establish parity for failure-heavy, stateful or deep walks.
+The final column of every sample is a second stock measurement. The
+interval uses order statistics 6 and 16 of the 21 paired percentage
+changes. No cross-machine or independence assumption is established.
+
+The initial bound-formatting sweep missed two faults in decimal digit
+selection. Direct K tests now cover fractions, exponents, negative zero,
+infinity and NaN. All 40 samples in the rerun were refused. Earlier
+differential attempts failed when a mutation report was absent and
+when six ABI entry points were missing from the bypass list. The
+combined check rejects missing reports, changed source lines and
+differences between the compiled exports and the tested entry names.
+The bypass build also prints a marker before returning the default
+value, so an unrelated failure before that call cannot pass its test.
+
+### Combined time and memory baseline
+
+The table reports the median paired change in time (K with adapter
+relative to optimized stock Rust) in percent. Positive values cost
+more. See [bench.json](bench.json) for the raw pairs and storage
+measurements. The control repeats Rust after the pair.
+
+| Workload | Median | Interval | Control |
+|---|---:|---:|---:|
+| Written values | +116.8% | +58.6% to +154.9% | -0.5% |
+| Joined paths | +101.9% | +45.8% to +156.1% | -10.0% |
+| Receipt and findings | +31.9% | +29.4% to +73.1% | +0.4% |
+| Parameter discovery | -27.5% | -29.2% to +9.6% | +4.2% |
+| Timer formatting | +151.6% | +79.4% to +199.0% | -1.3% |
+| Root substitution | -57.4% | -59.8% to -46.6% | -2.7% |
+| Hello verification | +21.9% | -2.6% to +62.3% | -1.0% |
+| Routed verification | +1.4% | -8.4% to +13.3% | -0.1% |
+
+Separate processes ran both apps once apiece. Peak resident size was
+45,268,992 bytes in the stock process and 45,039,616 in the adapted
+one. These high-water marks include shared dependencies and the executable.
+A single RSS pair cannot establish a memory advantage. Neither integrated
+interval excludes a regression. The route microbenchmark wins on the
+root substitution input, while path joining, timer formatting, property
+parsing, receipt creation and canonical projection regress. Keep shipping
+Rust. All measurements came from a machine shared with other builds.
+
+The largest avoidable output reservations observed in these sections
+were 512 bytes for a 16-byte Rust clock string capacity, and 1,068 bytes
+for a 52-byte joined path capacity. The property probe uses an 8-byte
+scalar loan. The resident receipt uses 96 bytes for nesting metadata.
+The route scanner returned vectors with capacity four on each side.
+The root result had 54 bytes of capacity with K and 11 in Rust.
