@@ -53,7 +53,7 @@ def integration(work,root,run,report,clean,mode):
         report['commands'].append(' '.join(cmd))
         log=work/(label+'.log')
         trace=work/('calls-'+label)
-        if label in ('assigned','dialogs'):
+        if label in ('assigned','dialogs','press'):
             if trace.exists():shutil.rmtree(trace)
             trace.mkdir()
             env['EVENT_CALLS']=str(trace)
@@ -75,7 +75,7 @@ def integration(work,root,run,report,clean,mode):
             failures.append(label)
             path=P('oracle/failures')/(label+'.txt')
             detail=re.sub(r'(?m)^test .* \.\.\. (?:ok|ignored.*)\n','',clean(text))
-            path.write_text(detail.strip()+'\n')
+            path.write_text('\n'.join(s.rstrip() for s in detail.strip().splitlines())+'\n')
             row['output']=str(path)
     web='exact-static-web'
     selected=['--test','events','--test','draft','--test','dialog_commands','--test','dynamic_controls']
@@ -87,6 +87,8 @@ def integration(work,root,run,report,clean,mode):
     cargo('assigned',web,selected+['--','--include-ignored'])
     cargo('dialogs',web,['--lib','commands::','--','--include-ignored'])
     if mode=='linked':
+        cargo('hourly',web,selected+['--','--ignored'])
+        cargo('press',web,['--test','native_controls'])
         P('linked.json').write_text(json.dumps(report,indent=2)+chr(10))
         if failures:raise RuntimeError('Linked tests failed '+str(failures))
         return
@@ -101,20 +103,22 @@ def compare_runs(work,root,report,clean):
     """Consolidate a complete web run and an isolated dependent retest."""
     from status import totals
     from controls import controls
-    old=json.loads(P('integration.json').read_text())
+    old=json.loads(P('first-integration.json').read_text())
     fresh=json.loads(P('linked.json').read_text())
     for name in ('rust_pin','compiler_pin','rustc','host'):
         assert fresh[name]==old[name]==report[name]
     assert fresh['source_sha256']==report['source_sha256']
     for path in adapter.glob('*.rs'):
         if path.stem!='lib':assert path.read_bytes() in (work/'linked/web/src'/path.name).read_bytes()
-    for part,labels in [(old,['web','hourly']),(fresh,['dependent','assigned','dialogs'])]:
+    for part,labels in [(old,['web']),(fresh,['dependent','assigned','dialogs','hourly','press'])]:
         for label in labels:
             text=(work/(label+'.log')).read_text()
             row=part['rung3'][label]
             assert all(row[k]==v for k,v in totals(text).items())
             report['rung3'][label]=row
         report['commands']+=[s for s in part['commands'] if s not in report['commands']]
+    report['rung3']['web']['revision']=old['revision']
+    report['rung3']['web']['note']='Full run predates press map and cue changes. Other entries use the current library.'
     report['calls']=fresh['calls']
     controls(root,work,report,clean)
     P('integration.json').write_text(json.dumps(report,indent=2)+chr(10))

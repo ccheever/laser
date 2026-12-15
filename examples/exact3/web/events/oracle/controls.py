@@ -8,11 +8,17 @@ def controls(root,work,report,clean):
     if not tree.exists():
         shutil.copytree(root,tree,symlinks=True,ignore=shutil.ignore_patterns('target','.git'))
     (tree/'target').mkdir(exist_ok=True)
-    env=dict(os.environ,CARGO_TARGET_DIR=str(work/'stock-build'),EXACT_ROOT_PUBLICATIONS=str(tree/'web/tests/control-differential/published-release.json'),
+    # This target holds only the stock and harvest workspaces. Force a
+    # fresh web compilation even if the copied checkout has older mtimes.
+    for path in ('web/build.rs','web/src/lib.rs','web/src/commands.rs','web/src/events.rs'):
+        assert (tree/path).read_bytes()==(root/path).read_bytes()
+        (tree/path).touch()
+    env=dict(os.environ,EXACT_ROOT_PUBLICATIONS=str(tree/'web/tests/control-differential/published-release.json'),
              NODE_OPTIONS='--require="'+str(Path('../oracle/tempdir.cjs').resolve())+'"')
     results=report['controls']={}
     for label,package in [('dependent','exact-web-routes-check'),('web','exact-static-web'),
-                          ('assigned','exact-static-web'),('dialogs','exact-static-web')]:
+                          ('assigned','exact-static-web'),('dialogs','exact-static-web'),('press','exact-static-web')]:
+        if label not in report['rung3']:continue
         text=(work/(label+'.log')).read_text()
         cases=failures(text)
         if not cases: continue
@@ -32,7 +38,7 @@ def controls(root,work,report,clean):
         def sites(s):return dict(re.findall(r"(?m)^thread '([^']+)' .*?panicked at ([^\n]+):$",s))
         a,b=sites(text),sites(original)
         path=Path('oracle/failures')/log.with_suffix('.txt').name
-        path.write_text(clean(original).strip()+'\n')
+        path.write_text('\n'.join(line.rstrip() for line in clean(original).strip().splitlines())+'\n')
         results[label]=dict(totals(original),exit=code,output=str(path),command=' '.join(cmd),
             only_linked=sorted(cases-seen),only_stock=sorted(seen-cases),
             site_difference=sorted(c for c in cases if not a.get(c) or a.get(c)!=b.get(c)))

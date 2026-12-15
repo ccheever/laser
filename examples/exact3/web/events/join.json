@@ -1,0 +1,135 @@
+{
+  "events": {
+    "groups": [
+      "events"
+    ],
+    "sources": [
+      "events/arguments.lsrk",
+      "events/bytes.lsrk",
+      "events/commands.lsrk",
+      "events/destructive.lsrk",
+      "events/edits.lsrk",
+      "events/encoding.lsrk",
+      "events/events.lsrk",
+      "events/focus.lsrk",
+      "events/policy.lsrk",
+      "events/press.lsrk",
+      "events/press_haptic.lsrk",
+      "events/press_rows.lsrk",
+      "events/runtime.lsrk",
+      "events/scheme.lsrk",
+      "events/selection.lsrk",
+      "events/shortcuts.lsrk",
+      "events/tooltip.lsrk"
+    ],
+    "sha256": {
+      "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "types.lsrk": "c82d3a0e6779e812da2435a622b517ecb7e20b72a37228e659cbd14056fe8f6a",
+      "web_events_location.lsrk": "bed130baf68887c3b77fc16928458f98ec85198e9edbb34bfc95b9c80be1beac",
+      "webjoined.lsrk": "958144704ee603974d66c91cc26cd954a4583975dd0d2250354a5f02f3988d7a"
+    },
+    "native64": {
+      "approved": 702,
+      "residual": 236
+    },
+    "wasm32": {
+      "approved": 702,
+      "residual": 236
+    }
+  },
+  "lead": {
+    "groups": [
+      "embed",
+      "facts",
+      "events"
+    ],
+    "sources": [
+      "vendor/base/006/json.lsrk",
+      "vendor/base/006/pull.lsrk",
+      "embed/route_embed.lsrk",
+      "embed/windows.lsrk",
+      "facts/vendor/base/006/text.lsrk",
+      "facts/vendor/plan/types.lsrk",
+      "facts/vendor/plan/entry.lsrk",
+      "facts/vendor/plan/reader.lsrk",
+      "facts/vendor/plan/writer.lsrk",
+      "facts/vendor/plan/code/layout.lsrk",
+      "facts/vendor/plan/code/decode.lsrk",
+      "facts/vendor/plan/values/slots.lsrk",
+      "facts/vendor/plan/values/scalar.lsrk",
+      "facts/vendor/plan/values/shared.lsrk",
+      "facts/vendor/plan/values/text.lsrk",
+      "facts/vendor/plan/values/value.lsrk",
+      "facts/baked_arms.lsrk",
+      "events/arguments.lsrk",
+      "events/bytes.lsrk",
+      "events/commands.lsrk",
+      "events/destructive.lsrk",
+      "events/edits.lsrk",
+      "events/encoding.lsrk",
+      "events/events.lsrk",
+      "events/focus.lsrk",
+      "events/policy.lsrk",
+      "events/press.lsrk",
+      "events/press_haptic.lsrk",
+      "events/press_rows.lsrk",
+      "events/runtime.lsrk",
+      "events/scheme.lsrk",
+      "events/selection.lsrk",
+      "events/shortcuts.lsrk",
+      "events/tooltip.lsrk"
+    ],
+    "sha256": {
+      "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "types.lsrk": "c82d3a0e6779e812da2435a622b517ecb7e20b72a37228e659cbd14056fe8f6a",
+      "web_events_location.lsrk": "bed130baf68887c3b77fc16928458f98ec85198e9edbb34bfc95b9c80be1beac",
+      "webjoined.lsrk": "429fc95fd3cbb6aacf17b4398ea768f1d2f75aad7586ba51f925b3c92434aad5"
+    },
+    "native64": {
+      "approved": 1515,
+      "residual": 628
+    },
+    "wasm32": {
+      "approved": 1515,
+      "residual": 628
+    }
+  },
+  "all": {
+    "groups": [
+      "embed",
+      "chunks",
+      "sanitize",
+      "facts",
+      "images",
+      "styles",
+      "draw",
+      "records",
+      "modes",
+      "edits",
+      "events"
+    ],
+    "error": "conflicting json.lsrk vendors: [PosixPath('vendor/base/006/json.lsrk'), PosixPath('images/vendor/base/006/json.lsrk'), PosixPath('draw/vendor/base/006/json.lsrk'), PosixPath('records/vendor/base/json.lsrk'), PosixPath('records/vendor/op/json.lsrk'), PosixPath('events/vendor/base/json.lsrk')]"
+  },
+  "without_events": {
+    "groups": [
+      "embed",
+      "chunks",
+      "sanitize",
+      "facts",
+      "images",
+      "styles",
+      "draw",
+      "records",
+      "modes",
+      "edits"
+    ],
+    "error": "conflicting json.lsrk vendors: [PosixPath('vendor/base/006/json.lsrk'), PosixPath('images/vendor/base/006/json.lsrk'), PosixPath('draw/vendor/base/006/json.lsrk'), PosixPath('records/vendor/base/json.lsrk'), PosixPath('records/vendor/op/json.lsrk')]"
+  }
+}
