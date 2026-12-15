@@ -40,3 +40,24 @@ Use `la_box_children_request`, `la_text_scan_step` and
 `la_box_children_step` with the active tree. The API owns the format,
 restart semantics and next request. The borrower keeps the same text
 source alive over a suspended read.
+
+## Shared baseline distances
+
+Import GdBaselineCell, gd_baseline_empty, gd_baseline_find and
+gd_baseline_store from [baseline.lsrk](shared/baseline.lsrk).
+The record holds `distance: i64` and `present: bool` in that order.
+The empty cell has no distance. The sign and magnitude of a value do
+not indicate presence. Each arena owns the map for one axis and one
+end of the track. Keys are ordinals from 0 through 4,095.
+
+gd_baseline_store grows the borrowed arena with empty rows and keeps
+the maximum signed distance at the key. False means that growth failed.
+A partial growth can leave empty rows. All previously published entries
+keep their values. gd_baseline_find requires at least one output word.
+It writes the distance on success and zero on a miss.
+
+For a persistent native map use [GdBaselineMap](shared/baseline_owner.lsrk)
+in the owner build. The methods insert and lookup check the complete
+64-bit key before narrowing. An invalid key or empty loan gives status
+0 on lookup. A miss gives 1 and a hit gives 2. Each frame drops its
+owners before reuse. No arena references escape a call.

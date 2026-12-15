@@ -38,7 +38,54 @@ def walk_source(folder=Path('shared')):
     return body(api/'shared.lsrk')+'\n'+walk_parts(folder)
 
 def shared_source():
-    return coverage_source()+'\n'+walk_parts()
+    return coverage_source()+'\n'+walk_parts()+'\n'+body(Path('shared/baseline.lsrk'))
+
+def baseline_source(folder=Path('shared')):
+    return local_helpers(body(folder/'baseline.lsrk'))+'\n'+body(folder/'baseline_owner.lsrk')
+
+def baseline_library(run,laser,work,abi,folder=Path('shared')):
+    src=work/'baselines.lsrk'
+    src.write_text(baseline_source(folder))
+    data=json.loads(run(laser,'build',src,'--owner','GdBaselineMap','--release','--lean',
+                        '--emit-abi',abi,'--static-lib',abi/'libbaselines.a','--json'))
+    assert data['owner']=='GdBaselineMap' and data['verification_mode']=='lean4'
+    return dict(sha256=digest(src.read_text()),sites=data['lean_ir'])
+
+def baseline_tests(run,laser,work,folder=Path('shared'),wasm=True):
+    shutil.copyfile(folder/'baseline.lsrk',work/'baseline.lsrk')
+    expected=dict(test_gd_bad_write='gd_baseline_store',test_gd_bad_read='gd_baseline_find',
+                  test_gd_bad_loan='gd_baseline_find')
+    return test_module(run,laser,work,'baseline',(folder/'baseline_test.lsrk').read_text(),
+                       (folder/'baseline_refusals.lsrk').read_text(),expected,wasm)
+
+def baseline_compare(run,work,abi,mutant=False):
+    path=work/'maps'
+    path.mkdir()
+    exe=path/'test'
+    src=path/'main.rs'
+    shutil.copyfile('oracle/baseline_probe.rs',src)
+    shutil.copyfile(abi/'baselines.rs',path/'baselines.rs')
+    adapter=Path('oracle/adapter/distances.rs').read_text()
+    def check(bridge,negative):
+        (path/'distances.rs').write_text(bridge)
+        run('rustc','--edition=2021','-Cpanic=abort',src,'-Lnative='+str(abi),
+            '-lstatic=baselines','-o',exe)
+        return run(exe,reject=negative)
+    assert check(adapter,False).strip()=='baseline replies 16416'
+    if mutant: return
+    read='s.lookup(0, *key as u64, &mut dst).unwrap()'
+    write='s.insert(0, key as u64, value).unwrap()'
+    for call,answer in [(write,'true'),(read,'1u32'),('Some(dst[0])','Some(0)')]:
+        failure=check(once(adapter,call,answer),True)
+        assert 'baseline mismatch' in failure, failure[-300:]
+    return dict(maps=4,replies=16416,skipped_store_refused=True,
+                skipped_lookup_refused=True,zero_answer_refused=True)
+
+def owner_mutation(run,laser,work,folder,wasm):
+    abi=work/'abi'
+    abi.mkdir()
+    baseline_library(run,laser,work,abi,folder)
+    baseline_compare(run,work,abi,mutant=True)
 
 def covered_cells():
     # In this assembly the sizing borrower never takes the key lists.
@@ -68,6 +115,7 @@ def libraries(run,laser,work,abi):
                         '--static-lib',abi/'libwalk.a','--json'))
     assert walk['ok'] and walk['verification_mode']=='lean4'
     return dict(sha256=digest(code),sites=data['lean_ir'],
+                baselines=baseline_library(run,laser,work,abi),
                 walk=dict(sha256=digest(src.read_text()),approved=walk['lean_approved'],total=walk['lean_total']))
 
 def probe(run,laser,work,folder=Path('shared'),wasm=True):
@@ -135,6 +183,8 @@ def driver(text):
     text=once(text,'mod geometry;', 'mod geometry;\nmod walk;')
     text=between(text,'            children_of: match init[9] {','            kind: kind.clone(),',
                  '            children_of: gd_native::walk::ffi::gd_child_walk(init[9]).unwrap(),\n')
+    text=between(text, '// The adapter lends contiguous storage','// Each entry is an opaque layout object.',
+                 Path('oracle/adapter/distances.rs').read_text()+'\n')
     text=selector(text,1)
     return once(text, 'p.coverage[a].as_ref(),', 'p,')
 
@@ -210,9 +260,16 @@ def traversal(run,rust,work,abi,flags):
     assert steps.splitlines()==['walk 0 36','walk 1 27'],steps
     call='k::gd_child_begin(plan, node.index, node.generation, &mut words).unwrap()'
     skip=check(code,once(adapter,call,'true'),True)
-    swap=check(once(code,'gd_child_walk(mode)','gd_child_walk(mode ^ 1)'),adapter,True)
+    call='walk::ffi::gd_child_walk(mode).unwrap()'
+    wrong='{ let mut tag = '+call+'; tag.mode ^= 1; tag }'
+    swap=check(once(code,call,wrong),adapter,True)
     assert 'child reply mismatch' in skip and 'child reply mismatch' in swap
     return dict(principal=36,measured=27,skipped_begin_refused=True,wrong_selector_refused=True)
+
+def inputs():
+    files=[*Path('shared').glob('*.lsrk'), *Path('oracle/adapter').glob('*.rs'),
+           Path('oracle/seams.py'),Path('oracle/walk_probe.rs'),Path('oracle/baseline_probe.rs')]
+    return {str(path):digest(path.read_text()) for path in sorted(files)}
 
 def verify(run,laser,work,abi,rust,flags):
     tests=probe(run,laser,work)
@@ -221,5 +278,8 @@ def verify(run,laser,work,abi,rust,flags):
     result=dict(coverage=tests,owner=owner,retirement=checks)
     result['walk']=walk_tests(run,laser,work)
     result['traversal']=traversal(run,rust,work,abi,flags)
+    result['baseline']=baseline_tests(run,laser,work)
+    result['maps']=baseline_compare(run,work,abi)
     print('Grid shared checks',result,flush=True)
+    result['inputs']=inputs()
     return result

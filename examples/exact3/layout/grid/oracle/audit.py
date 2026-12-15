@@ -75,7 +75,8 @@ def sample(names):
     faults += rows('tracks/oracle/kmutate.tsv') + rows('oracle/shared-sample.tsv')
     reasons += [r for r in rows('tracks/mutation-survivors.tsv') if r['origin']=='kmutate']
     files = [str(p) for name in names for p in Path(name).glob('*.lsrk')]
-    files += ['shared/coverage.lsrk', 'shared/lookup.lsrk','shared/walk.lsrk']
+    files += ['shared/coverage.lsrk', 'shared/lookup.lsrk','shared/walk.lsrk',
+              'shared/baseline.lsrk','shared/baseline_owner.lsrk']
     assert set(files) == {r['file'] for r in faults}
     def key(row):
         return tuple(row[k] for k in ('file','line','was','became'))
@@ -246,6 +247,46 @@ def validate_pins(data):
                 raise ValueError(f"{path} records {key} {result[key]}, expected {data[key]}")
 
 
+def shared_checks(data,coverage):
+    import seams
+    table=rows('SEAMS.tsv')
+    assert [r['seam'] for r in table]==['Placement.coverage','GridFrame.children_of','GridBaselines.shared']
+    assert [r['kind'] for r in table]==['map','callback','map']
+    lengths={r['rust_path']:int(r['rust_lines']) for r in coverage if r['kind']=='src'}
+    changed=set()
+    sizes=[]
+    for item in table:
+        paths=item['rows waiting'].split(',')
+        assert item['state']=='adopted' and len(set(paths))==len(paths)
+        size=sum(lengths[path] for path in paths)
+        assert size==int(item['lines waiting'])
+        sizes.append(size)
+        changed.update(paths)
+    assert sizes==sorted(sizes,reverse=True)
+    assert len(changed)==6 and sum(lengths[p] for p in changed)==5325
+    checks=data['shared']
+    owner=checks['owner']
+    assert owner['sha256']==digest(seams.covered_cells())
+    assert owner['walk']['sha256']==digest(seams.walk_source())
+    assert owner['baselines']['sha256']==digest(seams.baseline_source())
+    assert checks['inputs']==seams.inputs()
+    total=0
+    for name,tests,refusals in [('coverage',5,2),('walk',3,1),('baseline',3,3)]:
+        probe=checks[name]
+        assert set(probe['arms'])=={'native-o3','native-asan-ubsan','pilot'}
+        assert probe['tests']==probe['wasm']==tests and probe['refusals']==refusals
+        total+=tests
+        stage=json.loads(Path('oracle/seam-runs',name+'.json').read_text())
+        assert stage['rust']==data['rust'] and stage['rung3']==data['rung3']
+        assert stage['shared'][name]['wasm']==tests
+    assert checks['retirement']==dict(prefixes=2924,skipped_lookup_refused=True,zero_answer_refused=True)
+    assert checks['traversal']==dict(principal=36,measured=27,skipped_begin_refused=True,wrong_selector_refused=True)
+    assert checks['maps']==dict(maps=4,replies=16416,skipped_store_refused=True,
+                                skipped_lookup_refused=True,zero_answer_refused=True)
+    print('Shared consumers',len(changed),'unique rows,',sum(lengths[p] for p in changed),'lines')
+    print('Shared tests per arm including Wasm',total)
+    return total
+
 def validate(rust, names, base):
     landed = groups.inventory(rust)
     data = json.loads(Path('evidence.json').read_text())
@@ -391,6 +432,7 @@ def validate(rust, names, base):
     for crate in ('exact-layout-grid','exact-layout-block'):
         suite = integration[crate]
         assert suite['passed'] > 0 and not suite['failed']
+    tests+=shared_checks(data,coverage)
     print('Group paths, source manifests, compiler pins and coverage agree')
     print('Rung 3 modules',len(complete),'of',sum(r['kind']=='src' for r in coverage))
     print('Replay tests per native, sanitized and Pilot build',tests)

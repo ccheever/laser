@@ -669,3 +669,21 @@ holds a partial scan. The two consumers of the callback have 2,655 lines.
 In the combined placement.rs import crate::walk::Walk as BoxChildren.
 Placement borrows the cursor already opened by the frame. Its step
 signature and cancellation order stay unchanged.
+
+### frame
+
+For lib.rs and oof.rs, use [baseline.lsrk](shared/baseline.lsrk)
+with [baseline_owner.lsrk](shared/baseline_owner.lsrk). Keep the frame's
+gd_frame_baseline_key and gd_frame_record calls. Replace each of the
+four Distances vectors with one lazy GdBaselineMap session, as in
+[distances.rs](oracle/adapter/distances.rs). Replace the Rust resize
+and retry of gd_frame_store with insert. Replace gd_frame_shared with
+lookup. The placement inputs to oof.rs read the same owner by key,
+preserving a missing distance separately from a stored zero.
+
+### support
+
+In simple_inline/support.rs, returning a frame to the pool clears both
+ends on both axes. Make each Distances.clear drop its session. The next
+user gets a fresh owner. No element or borrowed output slice can outlive
+the preceding frame. The three consumers of this map have 2,502 lines.

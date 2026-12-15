@@ -1,4 +1,4 @@
 seam	kind	rows waiting	lines waiting	state
 Placement.coverage	map	layout/grid/src/lib.rs,layout/grid/src/placement.rs,layout/grid/src/sizing.rs	3014	adopted
 GridFrame.children_of	callback	layout/grid/src/lib.rs,layout/grid/src/lanes.rs	2655	adopted
-GridBaselines.shared	map	layout/grid/src/lib.rs,layout/grid/src/oof.rs,layout/grid/src/simple_inline/support.rs	2502	open
+GridBaselines.shared	map	layout/grid/src/lib.rs,layout/grid/src/oof.rs,layout/grid/src/simple_inline/support.rs	2502	adopted

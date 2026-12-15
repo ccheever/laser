@@ -221,8 +221,14 @@ def integration(abi):
         assert 'coverage.covered_line(axis, line)' in (dst/'layout/grid/src/sizing.rs').read_text()
         for file in ('lib','placement','sizing'):
             assert 'BTreeMap' not in (dst/('layout/grid/src/'+file+'.rs')).read_text()
+        driver=(dst/'layout/grid/src/lib.rs').read_text()
+        assert 'struct Distances(Vec<' not in driver and 'gd_frame_store' not in driver
+        assert Path('oracle/adapter/distances.rs').read_text() in driver
+        for op in ('lookup','insert'):
+            assert 'fn r#'+op+'(' in (abi/'baselines.rs').read_text() and 's.'+op+'(0,' in driver
+        assert 'gd_frame_baseline_key' in driver and 'gd_frame_record' in driver
         assert 'gd_frame_charge' in (abi/'frame.rs').read_text()
-        for fn in ['gd_frame_transition','gd_frame_queue','gd_frame_store','gd_frame_slot','gd_frame_question','gd_frame_contribution']:
+        for fn in ['gd_frame_transition','gd_frame_queue','gd_frame_slot','gd_frame_question','gd_frame_contribution']:
             assert fn in (abi/'frame.rs').read_text() and fn in (dst/'layout/grid/src/lib.rs').read_text(),fn
         info['bypassed'].append('layout/grid/src/lib.rs')
     for crate in ["exact-layout-grid","exact-layout-block"]:
