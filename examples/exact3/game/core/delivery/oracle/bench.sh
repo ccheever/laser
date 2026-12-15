@@ -14,11 +14,12 @@ GC_ABI="$out/abi/gc.rs" GC_ADAPTER="$here/adapter/outbox.rs" rustc --edition 202
 cd "$out"
 python3 - <<'PY'
 import subprocess
-print('cue-8000,pair,first,rust_ns,k_ns,rust_peak_kib,k_peak_kib,count,digest,checksum')
+print('cue-8000,pair,first,rust_ns,k_ns,rust_peak_kib,k_peak_kib,count,digest,checksum,control_rust_ns')
 for i in range(7):
     order = ['rust', 'k'][::1 if i % 2 == 0 else -1]
     result = {a: subprocess.check_output(['./bench', a], text=True).split() for a in order}
     rust, k = result['rust'], result['k']
-    assert rust[2:] == k[2:]
-    print('8_ticks', i, order[0], rust[0], k[0], rust[1], k[1], *rust[2:], sep=',')
+    control = subprocess.check_output(["./bench", "rust"], text=True).split()
+    assert rust[2:] == k[2:] == control[2:]
+    print('8_ticks', i, order[0], rust[0], k[0], rust[1], k[1], *rust[2:], control[0], sep=',')
 PY

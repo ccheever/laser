@@ -9,24 +9,9 @@ file = src / 'outbox.rs'
 original = file.read_text()
 head = original[:original.index('/// What a tick emitted')]
 delivery = original[original.index('/// Which ticks'):].replace('through: 0,', 'through: gc::gc_delivery_start_tick(0).unwrap(),')
-# Const items keep the external data declaration. Every runtime call
-# uses the K export, even for an unregistered cue.
-lib = src / 'lib.rs'
-lib.write_text('#![feature(core_intrinsics, const_eval_select)]\n#![allow(internal_features)]\n' + lib.read_text())
-head = head.replace('DecodeError, Hasher', 'DecodeError')
-head = head.replace('pub const fn named(', 'const fn declaration(')
-head += """
-impl CueKind {
-    pub const fn named(name: &'static str) -> Self {
-        core::intrinsics::const_eval_select((name,), Self::declaration, Self::runtime)
-    }
-    fn runtime(name: &'static str) -> Self {
-        let kind = gc::gc_cue_kind_named(name.as_bytes()).unwrap();
-        assert_eq!(kind.valid, 1);
-        Self { id: kind.id, name }
-    }
-}
-"""
+head = head.replace('self, fnv1a, DecodeError, Hasher', 'self, DecodeError')
+head = head.replace('fnv1a(name.as_bytes())', 'gc_names::named(name)')
+head += '\nextern crate gc_names;\n'
 for flag in ('false', 'true'):
     head = head.replace('data::decode(&self.payload)', f'materialize(&self.payload, {flag})', 1)
 file.write_text(head + delivery + Path(__file__).with_name('outbox.rs').read_text())
