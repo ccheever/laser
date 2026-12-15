@@ -84,13 +84,13 @@
     "command": "cargo test --offline --locked -p exact-loop --lib -- hourly::schedule::loop_boundaries hourly::schedule::loop_frozen hourly::pool_tests:: hourly::schedule::checks::resource_tests:: hourly::schedule::checks::platform_tests:: hourly::schedule::checks::tests:: hourly::schedule::checks::warm_tests:: --test-threads=1",
     "tests": 15,
     "frozen": 978,
-    "fresh": 976
+    "fresh": 977
   },
   "rung2": {
-    "distinct": 775,
+    "distinct": 773,
     "kinds": {
       "deps": 14,
-      "scan": 724,
+      "scan": 722,
       "defaults": 1,
       "resource": 36
     },
@@ -101,7 +101,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm_calls": 1954,
+    "wasm_calls": 1955,
     "wasm_command": "node oracle/wasm.js schedule.wasm oracle/vectors.jsonl calls.jsonl",
     "generated": {
       "command": "cargo rustc --offline --locked --release -p exact-loop --example lo_test --message-format=json -- -L $K_BUILD -lstatic=schedule && lo_test compare",
@@ -162,7 +162,7 @@
       "hourly::pool_tests::many_early_cargo_rows_build_in_a_bounded_target_pool": {
         "defaults": 23,
         "dependencies": 9,
-        "next": 178,
+        "next": 177,
         "reserved": 56
       },
       "hourly::pool_tests::pooled_limits_refuse_zero_and_default_to_their_settings": {

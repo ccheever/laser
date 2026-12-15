@@ -489,3 +489,16 @@ on each target compared with the earlier build probe. Both now show
 1,834 approved and 1,625 residual. The unit library alone reports 773
 and 750. The scheduler alone reports 77 and 40. These figures overlap.
 The numeric checks left at run time are still enabled.
+
+## Repeat on 0a045889d
+
+The next Linux run passed on 91ed8193. The 322 inputs matched the
+revision before the path index landed. The scheduler captured 773
+distinct observations and matched 1,955 Wasm calls. The number of
+live calls can vary with worker scheduling. The 78 scheduler, 49
+process and 1,391 unit replay batches passed in each mode. The joined
+adapter passed the same 17 originals and two contracts, with 506
+selection and 45 dependency calls. Both bypasses failed as expected.
+The build totals were unchanged. The five includes and four channel
+probes passed again. The 17:57 UTC merge of 513a16a27 now includes
+the compiler pin and brought no additional Loop or vendor changes.
