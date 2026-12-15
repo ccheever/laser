@@ -7,10 +7,11 @@
     "rustc --edition 2021 --crate-name rng --crate-type rlib -O $RUST_TREE/semantics/difftest/src/rng.rs -o $BUILD/librng.rlib",
     "rustc --edition 2021 -O oracle/rng.rs --extern rng=$BUILD/librng.rlib -o $BUILD/rng_ref",
     "$BUILD/rng_ref",
-    "$LASER build lead/rng.lsrk --lean --release --emit-abi $BUILD/abi_rng --static-lib $BUILD/librng.a --json",
+    "$LASER build $BUILD/dt.lsrk --release --lean --emit-abi $BUILD/abi --static-lib $BUILD/libdt.a --json",
+    "$LASER build $BUILD/rng.lsrk --lean --release --emit-abi $BUILD/abi_rng --static-lib $BUILD/librng.a --json",
     "rustc --edition 2021 oracle/guard.rs -L $BUILD -l static=rng -o $BUILD/guards",
     "$BUILD/guards",
-    "python3 oracle/replay.py rng",
+    "python3 -B oracle/replay.py rng $BUILD",
     "$LASER test $BUILD/rng_test.lsrk --json",
     "$LASER build $BUILD/rng_test.lsrk --target=wasm32 --release --lean -o $BUILD/rng_test.wasm --json",
     "node oracle/wasm.js $BUILD/rng_test.wasm",
@@ -73,5 +74,9 @@
     }
   },
   "streams": 2004,
-  "stream_sha256": "854dd21b6c051a528cc4ea3090e41f7c7738fd1540bd2416d45d811a34b107d7"
+  "stream_sha256": "854dd21b6c051a528cc4ea3090e41f7c7738fd1540bd2416d45d811a34b107d7",
+  "library": {
+    "approved": 414,
+    "residual": 404
+  }
 }

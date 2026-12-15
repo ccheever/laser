@@ -1,0 +1,343 @@
+// The first failing read owns the diagnostic. A missing u32 in a pair
+// reports the shortfall for that word, not the rest of the record.
+fn dt_m_take(edit c: DtCursor, limit, n: u32) -> u32:
+	if c.error!=0: return 0
+	let pos=c.pos
+	if n>limit-pos:
+		c.error=1
+		c.detail=n-(limit-pos)
+		return 0
+	c.pos=pos+n
+	return pos
+
+fn dt_m_read(s: Slice[u8], edit c: DtCursor, n: u32) -> u32:
+	let p=dt_m_take(edit c:, limit: s.len, n:)
+	if c.error!=0: return 0
+	if n==1: return as_u32(s[p])
+	if n==2: return as_u32(s.read_u16_le(p))
+	return s.read_u32_le(p)
+
+fn dt_m_layout(s: Slice[u8], edit c: DtCursor, raw: u32) -> bool:
+	let frame=dt_m_take(edit c:, limit: s.len, n: 38)
+	if (raw&64)!=0:
+		let at=dt_m_take(edit c:, limit: s.len, n: 5)
+		if c.error!=0: return false
+		let flags=as_u32(s[at])
+		if (flags&16)!=0:
+			let more=dt_m_take(edit c:, limit: s.len, n: 7)
+		if (flags&128)!=0:
+			let fields=dt_m_read(s:, edit c:, n: 1)
+			if (fields&1)!=0:
+				let a=dt_m_take(edit c:, limit: s.len, n: 2)
+			if (fields&2)!=0:
+				let b=dt_m_take(edit c:, limit: s.len, n: 1)
+			if (fields&4)!=0:
+				let d=dt_m_take(edit c:, limit: s.len, n: 1)
+			if (fields&16)!=0:
+				let e=dt_m_take(edit c:, limit: s.len, n: 4)
+	if (raw&32)!=0:
+		for i in 0..<5:
+			let f=dt_m_take(edit c:, limit: s.len, n: 4)
+	if (raw&16)!=0:
+		let which=dt_m_read(s:, edit c:, n: 1)
+		if (which&1)!=0:
+			let a=dt_m_take(edit c:, limit: s.len, n: 49)
+		if (which&2)!=0:
+			let b=dt_m_take(edit c:, limit: s.len, n: 20)
+		if (which&4)!=0:
+			let d=dt_m_take(edit c:, limit: s.len, n: 11)
+		if (which&8)!=0:
+			let e=dt_m_take(edit c:, limit: s.len, n: 1)
+	return c.error==0
+
+fn dt_m_columns(s: Slice[u8], edit c: DtCursor) -> bool:
+	facets no_gc, fuel
+	let which=dt_m_read(s:, edit c:, n: 1)
+	if (which&1)!=0:
+		let n=dt_m_read(s:, edit c:, n: 4)
+		for i in 0..<n:
+			let id=dt_m_take(edit c:, limit: s.len, n: 2)
+			let payload=dt_m_take(edit c:, limit: s.len, n: 4)
+			if c.error!=0: return false
+	if (which&2)!=0:
+		let count=dt_m_read(s:, edit c:, n: 2)
+		for j in 0..<count:
+			let key=dt_m_take(edit c:, limit: s.len, n: 2)
+			let kind=dt_m_read(s:, edit c:, n: 1)
+			var n: u32=8
+			if kind==0:
+				n=dt_m_read(s:, edit c:, n: 4)
+			else if kind==1:
+				n=1
+			else if kind>3:
+				c.error=6
+				c.detail=kind
+				return false
+			let p=dt_m_take(edit c:, limit: s.len, n:)
+			if c.error!=0: return false
+	return c.error==0
+
+// Header: node count, bytes in use, edge count. A sorted node row has
+// slot, live, generation, text start/length, ID start/length and ID flag.
+fn dt_m_lower(nodes: Slice[u32], count, slot: u32) -> u32:
+	var lo: u32=0
+	var hi=count
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if nodes[mid*8]<slot:
+			lo=mid+1
+		else:
+			hi=mid
+	return lo*8
+
+fn dt_m_row(edit nodes: Slice[u32], edit head: Slice[u32], slot: u32) -> u32:
+	let at=dt_m_lower(nodes:, count: head[0], slot:)
+	var j=head[0]*8
+	if at<j and nodes[at]==slot: return at
+	while j>at:
+		j-=1
+		nodes[j+8]=nodes[j]
+	for i in 1..<8: nodes[at+i]=0
+	nodes[at]=slot
+	head[0]+=1
+	return at
+
+// Retire the old span before appending. No text loan survives apply.
+fn dt_m_replace(edit head: Slice[u32], edit nodes: Slice[u32], edit data: Slice[u8], p: u32, text: Slice[u8]) -> bool:
+	let size=nodes[p+1]
+	if size!=0:
+		let at=nodes[p]
+		let end=at+size
+		let used=head[1]
+		for i in end..<used: data[i-size]=data[i]
+		for j in 0..<head[0]:
+			let a=j*8+3
+			if nodes[a]>=end: nodes[a]-=size
+			if nodes[a+2]>=end: nodes[a+2]-=size
+		head[1]-=size
+	let first=head[1]
+	for i in 0..<text.len: data[first+i]=text[i]
+	nodes[p]=first
+	nodes[p+1]=text.len
+	head[1]+=text.len
+	return true
+
+fn dt_m_props(s: Slice[u8], edit c: DtCursor, edit head: Slice[u32], edit nodes: Slice[u32], edit data: Slice[u8], at: u32) -> bool:
+	facets no_gc, fuel
+	let mask=dt_m_read(s:, edit c:, n: 2)
+	for bit in 0..<15:
+		if (mask&(1<<bit))==0: continue
+		let n=dt_m_read(s:, edit c:, n: 4)
+		if bit<2: continue
+		let start=dt_m_take(edit c:, limit: s.len, n:)
+		if c.error!=0: return false
+		let value=s.tail(start).take(n)
+		if base_validate(value)!=as_u64(n):
+			c.error=5
+			c.detail=nodes[at]
+			return false
+		if bit==2:
+			let stored=dt_m_replace(edit head:, edit nodes:, edit data:, p: at+5, text: value)
+			nodes[at+7]=1
+	if (mask&32768)!=0: return dt_m_columns(s:, edit c:)
+	return c.error==0
+
+// Edges are triples (is-root,parent,slot), grouped by parent. A child
+// splice supplies interleaved slot and generation words. Root splices
+// take their slot directly. The mirror ignores generation on an edge.
+fn dt_m_splice(edit edges: Slice[u32], edit head: Slice[u32], parent, index, remove, count, root, slot: u32, s: Slice[u8], offset: u32) -> bool:
+	facets no_gc, fuel
+	let length=head[2]
+	var first=length
+	var n: u32=0
+	for i in 0..<length:
+		if edges[i*3]==root and edges[i*3+1]==parent:
+			if n==0: first=i
+			n+=1
+		else if n!=0:
+			break
+	if index>n or remove>n-index: return false
+	let at=first+index
+	if root==1 and remove==1 and edges[at*3+2]!=slot: return false
+	let start=(at+remove)*3
+	let end=(at+count)*3
+	let words=length*3-start
+	if end>start:
+		var j=words
+		while j>0:
+			j-=1
+			edges[end+j]=edges[start+j]
+	else if end<start:
+		for i in 0..<words: edges[end+i]=edges[start+i]
+	for j in 0..<count:
+		let p=(at+j)*3
+		edges[p]=root
+		edges[p+1]=parent
+		if root==1:
+			edges[p+2]=slot
+		else:
+			edges[p+2]=s.read_u32_le(offset+j*8)
+	head[2]=length-remove+count
+	return true
+
+fn dt_m_children(s: Slice[u8], edit c: DtCursor, edit head: Slice[u32], edit edges: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let parent=dt_m_read(s:, edit c:, n: 4)
+	let gen=dt_m_read(s:, edit c:, n: 4)
+	let index=dt_m_read(s:, edit c:, n: 4)
+	let remove=dt_m_read(s:, edit c:, n: 4)
+	let count=dt_m_read(s:, edit c:, n: 4)
+	let offset=c.pos
+	if c.error!=0: return false
+	for i in 0..<count:
+		let a=dt_m_take(edit c:, limit: s.len, n: 4)
+		let b=dt_m_take(edit c:, limit: s.len, n: 4)
+		if c.error!=0: return false
+	if dt_m_splice(edit edges:, edit head:, parent:, index:, remove:, count:, root: 0, slot: 0, s:, offset:): return true
+	c.error=2
+	c.detail=parent
+	return false
+
+fn dt_m_node(s: Slice[u8], edit c: DtCursor, edit head: Slice[u32], edit nodes: Slice[u32], edit edges: Slice[u32], edit data: Slice[u8], raw, tag: u32) -> bool:
+	facets no_gc, fuel
+	let slot=dt_m_read(s:, edit c:, n: 4)
+	let generation=dt_m_read(s:, edit c:, n: 4)
+	let removed=tag==3 or tag==8
+	let update=tag==2 or tag==5
+	var size: u32=0
+	var start: u32=0
+	if not removed:
+		size=dt_m_read(s:, edit c:, n: 4)
+		start=dt_m_take(edit c:, limit: s.len, n: size)
+		if c.error!=0: return false
+		if base_validate(s.tail(start).take(size))!=as_u64(size):
+			c.error=4
+			c.detail=slot
+			return false
+		if tag==4 or tag==5 or tag==7:
+			if not dt_m_layout(s:, edit c:, raw:): return false
+	if c.error!=0: return false
+	let at=dt_m_row(edit nodes:, edit head:, slot:)
+	if nodes[at+7]!=0:
+		let cleared=dt_m_replace(edit head:, edit nodes:, edit data:, p: at+5, text: b"")
+		nodes[at+7]=0
+	if (raw&128)!=0:
+		if not dt_m_props(s:, edit c:, edit head:, edit nodes:, edit data:, at:): return false
+	let splice=tag==1 or tag==3 or tag==4
+	var index: u32=0
+	if splice:
+		index=dt_m_read(s:, edit c:, n: 4)
+		if c.error!=0: return false
+	if not update or nodes[at+1]!=0:
+		let stored=dt_m_replace(edit head:, edit nodes:, edit data:, p: at+3, text: s.tail(start).take(size))
+	if update: return true
+	var remove: u32=0
+	if removed:
+		nodes[at+1]=0
+		remove=1
+	else:
+		nodes[at+1]=1
+		nodes[at+2]=generation
+	if splice:
+		let ok=dt_m_splice(edit edges:, edit head:, parent: 0, index:, remove:, count: 1-remove, root: 1, slot:, s:, offset: 0)
+		if not ok and not removed:
+			// Vec::insert outside the root range panics in Rust.
+			c.error=7
+			c.detail=index
+			return false
+	return true
+
+// Every node record consumes at least 9 bytes, every edge at least 8.
+@export_abi
+pub fn dt_mirror_capacity(head: Slice[u32], bytes, kind: u32) -> u64:
+	if kind==0: return (as_u64(head[0])+as_u64(bytes/9))*8
+	if kind==1: return as_u64(head[1])+as_u64(bytes)
+	if kind==3:
+		if bytes==0: return as_u64(head[2])+1
+		return as_u64(bytes)*2
+	return (as_u64(head[2])+as_u64(bytes/8))*3
+
+@export_abi
+pub fn dt_mirror_apply(s: Slice[u8], edit head: Slice[u32], edit nodes: Slice[u32], edit edges: Slice[u32], edit data: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if head.len<3: return 0xffffffffffffffff
+	if dt_mirror_capacity(head:, bytes: s.len, kind: 0)>as_u64(nodes.len): return 0xffffffffffffffff
+	if dt_mirror_capacity(head:, bytes: s.len, kind: 1)>as_u64(data.len): return 0xffffffffffffffff
+	if dt_mirror_capacity(head:, bytes: s.len, kind: 2)>as_u64(edges.len): return 0xffffffffffffffff
+	var c=DtCursor(pos: 0, error: 0, detail: 0)
+	while c.pos<s.len:
+		let raw=dt_m_read(s:, edit c:, n: 1)
+		let tag=raw&15
+		if tag==9:
+			if not dt_m_children(s:, edit c:, edit head:, edit edges:): break
+		else if tag>=1 and tag<=8:
+			if not dt_m_node(s:, edit c:, edit head:, edit nodes:, edit edges:, edit data:, raw:, tag:): break
+		else:
+			c.error=3
+			c.detail=tag
+			break
+	return (as_u64(c.error)<<32)|as_u64(c.detail)
+
+@export_abi
+pub fn dt_mirror_test_id(head, nodes: Slice[u32], slot: u32) -> u64:
+	let p=dt_m_lower(nodes:, count: head[0], slot:)
+	if p==head[0]*8 or nodes[p]!=slot or nodes[p+7]==0: return 0xffffffffffffffff
+	return (as_u64(nodes[p+5])<<32)|as_u64(nodes[p+6])
+
+// Each open frame stores the next edge to inspect and the slot whose
+// children are being visited. A short output is retried from the root.
+@export_abi
+pub fn dt_mirror_preorder(head, nodes, edges: Slice[u32], edit stack: Slice[u32], edit rows: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if stack.len<2: return -1
+	var d: u32=0
+	var count: u32=0
+	stack[0]=0
+	stack[1]=0
+	while true:
+		if stack[d]==head[2]:
+			if d==0: return as_i64(count)
+			d-=2
+			continue
+		let p=stack[d]*3
+		stack[d]+=1
+		if d==0:
+			if edges[p]!=1: continue
+		else if edges[p]!=0 or edges[p+1]!=stack[d+1]:
+			continue
+		let slot=edges[p+2]
+		let a=dt_m_lower(nodes:, count: head[0], slot:)
+		if a==head[0]*8 or nodes[a]!=slot or nodes[a+1]==0: continue
+		if count>=rows.len/4 or stack.len-d<4: return -1
+		let id=CoreSlotId(slot:, generation: nodes[a+2])
+		rows[count*4]=id.slot
+		rows[count*4+1]=id.generation
+		rows[count*4+2]=nodes[a+3]
+		rows[count*4+3]=nodes[a+4]
+		count+=1
+		d+=2
+		stack[d]=0
+		stack[d+1]=slot
+	return as_i64(count)
+
+fn dt_m_diagnostic(a, b: Slice[u8], v: u32, edit dst: Slice[u8]) -> i64:
+	if dst.len<a.len: return -1
+	for i in 0..<a.len: dst[i]=a[i]
+	let end=base_padded(x: as_u64(v), hex: false, upper: false, width: 0, at: a.len, edit dst:)
+	if end<0: return -1
+	let pos=as_u32(end)
+	if b.len>dst.len-pos: return -1
+	for j in 0..<b.len: dst[pos+j]=b[j]
+	return as_i64(pos+b.len)
+
+@export_abi
+pub fn dt_mirror_message(error: u64, edit dst: Slice[u8]) -> i64:
+	let code=as_u32(error>>32)
+	let v=as_u32(error)
+	if code==1: return dt_m_diagnostic(a: b"delta ends ", b: b" bytes early", v:, edit dst:)
+	if code==2: return dt_m_diagnostic(a: b"child splice past the end of ", b: b"", v:, edit dst:)
+	if code==3: return dt_m_diagnostic(a: b"record tag ", b: b" has no unambiguous reading", v:, edit dst:)
+	if code==4: return dt_m_diagnostic(a: b"node ", b: b" text is not UTF-8", v:, edit dst:)
+	if code==5: return dt_m_diagnostic(a: b"invalid property on ", b: b"", v:, edit dst:)
+	if code==6: return dt_m_diagnostic(a: b"unknown column kind ", b: b"", v:, edit dst:)
+	return -1

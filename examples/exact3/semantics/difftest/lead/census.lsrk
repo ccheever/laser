@@ -1,0 +1,240 @@
+fn dt_census_has(s, word: Slice[u8]) -> bool:
+	return s.len>=word.len and s.eq_at(0,word)
+
+fn dt_census_eq(s, word: Slice[u8]) -> bool:
+	return s.len==word.len and s.eq_at(0,word)
+
+fn dt_census_variant(s: Slice[u8]) -> u32:
+	for i in 0..<s.len:
+		let c=s[i]
+		if c>=48 and c<=57: continue
+		if c>=65 and c<=90: continue
+		if c>=97 and c<=122: continue
+		if c!=95: return i
+	return s.len
+
+fn dt_census_class(tag, reason: Slice[u8]) -> u32:
+	if dt_census_eq(s: tag, word: b"Arity"):
+		if dt_census_has(s: reason, word: b"Arity { action:"): return 1
+		return 6
+	if dt_census_eq(s: tag, word: b"RangeCount"):
+		if base_find(s: reason, needle: b"non_finite: true", start: 0)>=0: return 4
+		if base_find(s: reason, needle: b"non_finite: false", start: 0)>=0: return 5
+		return 0
+	if dt_census_eq(s: tag, word: b"router") and base_find(s: reason, needle: b" refused: ", start: 0)>=0: return 5
+	if dt_census_eq(s: tag, word: b"Data"): return 1
+	if dt_census_eq(s: tag, word: b"Shape"): return 1
+	if dt_census_eq(s: tag, word: b"UnknownView"): return 1
+	if dt_census_eq(s: tag, word: b"NoHandler"): return 1
+	if dt_census_eq(s: tag, word: b"InvalidEvent"): return 1
+	if dt_census_eq(s: tag, word: b"InvalidValue"): return 1
+	if dt_census_eq(s: tag, word: b"InvalidViewport"): return 1
+	if dt_census_eq(s: tag, word: b"InvalidTime"): return 1
+	if dt_census_eq(s: tag, word: b"InvalidPlace"): return 1
+	if dt_census_eq(s: tag, word: b"InvalidCollectionFeedback"): return 1
+	if dt_census_eq(s: tag, word: b"IterationLimit"): return 2
+	if dt_census_eq(s: tag, word: b"CallLimit"): return 2
+	if dt_census_eq(s: tag, word: b"CallDepth"): return 2
+	if dt_census_eq(s: tag, word: b"StringTooLong"): return 2
+	if dt_census_eq(s: tag, word: b"ValueTooLarge"): return 2
+	if dt_census_eq(s: tag, word: b"ValueTooDeep"): return 2
+	if dt_census_eq(s: tag, word: b"TimerFireLimit"): return 2
+	if dt_census_eq(s: tag, word: b"QueueFull"): return 2
+	if dt_census_eq(s: tag, word: b"Cycle"): return 3
+	if dt_census_eq(s: tag, word: b"NonFiniteValue"): return 4
+	if dt_census_eq(s: tag, word: b"NonFiniteClock"): return 4
+	if dt_census_eq(s: tag, word: b"ClockOutOfRange"): return 4
+	if dt_census_eq(s: tag, word: b"ClockDidNotAdvance"): return 4
+	if dt_census_eq(s: tag, word: b"TaskKey"): return 4
+	if dt_census_eq(s: tag, word: b"ResourceKey"): return 4
+	if dt_census_eq(s: tag, word: b"PathParameter"): return 4
+	if dt_census_eq(s: tag, word: b"KeyKind"): return 4
+	if dt_census_eq(s: tag, word: b"Router"): return 4
+	if dt_census_eq(s: tag, word: b"UnwrapNone"): return 5
+	if dt_census_eq(s: tag, word: b"List"): return 5
+	if dt_census_eq(s: tag, word: b"Collection"): return 5
+	if dt_census_eq(s: tag, word: b"SlotType"): return 6
+	if dt_census_eq(s: tag, word: b"DeriveType"): return 6
+	if dt_census_eq(s: tag, word: b"ArgumentType"): return 6
+	if dt_census_eq(s: tag, word: b"TypeMismatch"): return 6
+	if dt_census_eq(s: tag, word: b"StackUnderflow"): return 6
+	if dt_census_eq(s: tag, word: b"BadField"): return 6
+	if dt_census_eq(s: tag, word: b"BadScope"): return 6
+	if dt_census_eq(s: tag, word: b"BadParam"): return 6
+	if dt_census_eq(s: tag, word: b"WriteNotDeclared"): return 6
+	if dt_census_eq(s: tag, word: b"BadJump"): return 6
+	if dt_census_eq(s: tag, word: b"Malformed"): return 6
+	if dt_census_eq(s: tag, word: b"NoResult"): return 6
+	if dt_census_eq(s: tag, word: b"SubjectKind"): return 6
+	if dt_census_eq(s: tag, word: b"UnknownNodeType"): return 6
+	return 0
+
+@export_abi
+pub fn dt_refusal_class(reason: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(reason)!=as_u64(reason.len): return 7
+	var p: u32=0
+	while p<reason.len:
+		if dt_census_has(s: reason.tail(p), word: b"# "): p+=2
+		let rest=reason.tail(p)
+		let tag=rest.take(dt_census_variant(rest))
+		if dt_census_eq(s: tag, word: b"HandlerArguments"):
+			let at=base_find(s: rest, needle: b", error: ", start: 0)
+			if at<0: return 0
+			p+=as_u32(at)+9
+		else if dt_census_eq(s: tag, word: b"Instance") or dt_census_eq(s: tag, word: b"Trap"):
+			let at=base_find(s: rest, needle: b"(", start: 0)
+			if at<0: return 0
+			p+=as_u32(at)+1
+		else:
+			return dt_census_class(tag:, reason: rest)
+	return 0
+
+fn dt_line_start(ends: Slice[u32], i: u32) -> u32:
+	if i==0: return 0
+	return ends[i-1]
+
+fn dt_step_boundary(text: Slice[u8], ends: Slice[u32], i: u32) -> bool:
+	let at=dt_line_start(ends:, i:)
+	return ends[i]-at>=3 and text.eq_at(at,b"== ")
+
+fn dt_census_refused(line: Slice[u8]) -> bool:
+	return line.len>=8 and line.eq_at(line.len-8,b" refused")
+
+// A refused commit takes the finding only for an identical reason
+// immediately following that commit within this step.
+fn dt_census_attributed(text: Slice[u8], ends: Slice[u32], start, stop: u32, reason: Slice[u8]) -> bool:
+	for i in start..<stop-1:
+		let at=dt_line_start(ends:, i:)
+		let line=text.tail(at).take(ends[i]-at)
+		if not dt_census_has(s: line, word: b"ran ") or not dt_census_refused(line): continue
+		let r=ends[i]
+		if ends[i+1]-r>=2 and text.eq_at(r,b"# ") and ends[i+1]-r-2==reason.len:
+			if text.eq_at(r+2,reason): return true
+	return false
+
+fn dt_census_space(s: Slice[u8], pos: u32, skip: bool) -> u32:
+	var p=pos
+	while p<s.len:
+		let v=base_scalar(s:, at: p)
+		if base_whitespace(as_u32(v))!=skip: break
+		p=as_u32(v>>32)
+	return p
+
+// One lexicographically ordered index, membership bits 1 attempted,
+// 2 committed, 4 task. Existing names keep their byte offsets.
+fn dt_census_insert(name: Slice[u8], flags: u32, edit totals: Slice[u64], edit data: Slice[u8], edit keys: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=as_u32(totals[10])
+	var lo: u32=0
+	var hi=n
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let cmp=base_compare(a: data.tail(keys[3*mid]).take(keys[3*mid+1]), b: name)
+		if cmp==0:
+			keys[3*mid+2]=keys[3*mid+2]|flags
+			return 0
+		if cmp<0:
+			lo=mid+1
+		else:
+			hi=mid
+	var j=n
+	while j>lo:
+		for k in 0..<3: keys[3*j+k]=keys[3*(j-1)+k]
+		j-=1
+	let first=as_u32(totals[11])
+	for i in 0..<name.len: data[first+i]=name[i]
+	keys[3*lo]=first
+	keys[3*lo+1]=name.len
+	keys[3*lo+2]=flags
+	totals[10]+=1
+	totals[11]+=as_u64(name.len)
+	return 0
+
+fn dt_census_words(line: Slice[u8], edit totals: Slice[u64], edit data: Slice[u8], edit keys: Slice[u32]) -> u32:
+	var parts: FixedArray[u32,8]=fixed_new()
+	var p: u32=0
+	for i in 0..<4:
+		let off=dt_census_space(s: line, pos: p, skip: true)
+		if off==line.len: return 0
+		p=dt_census_space(s: line, pos: off, skip: false)
+		parts[2*i]=off
+		parts[2*i+1]=p-off
+	if dt_census_space(s: line, pos: p, skip: true)!=line.len: return 0
+	if parts[1]!=3 or not line.eq_at(parts[0],b"ran"): return 0
+	let kind=line.tail(parts[2]).take(parts[3])
+	if dt_census_eq(s: kind, word: b"queue"): return 0
+	var flags: u32=1
+	if parts[7]==2 and line.eq_at(parts[6],b"ok"): flags=3
+	if dt_census_eq(s: kind, word: b"task"): flags=flags|4
+	return dt_census_insert(name: line.tail(parts[4]).take(parts[5]), flags:, edit totals:, edit data:, edit keys:)
+
+@export_abi
+pub fn dt_census_passed(totals: Slice[u64]) -> bool:
+	return totals.len>=7 and totals[6]==0
+
+fn dt_census_step(text: Slice[u8], ends: Slice[u32], start, stop: u32, edit totals: Slice[u64], edit data: Slice[u8], edit keys: Slice[u32], edit findings: Slice[u32], edit compared: u32, edit count: u32) -> bool:
+	facets no_gc, fuel
+	totals[7]+=1
+	var commits: u32=0
+	var omitted=false
+	for i in start..<stop:
+		let at=dt_line_start(ends:, i:)
+		let line=text.tail(at).take(ends[i]-at)
+		if dt_census_eq(s: line, word: b"# a commit the semantics has no branch for"): omitted=true
+		if dt_census_has(s: line, word: b"#"): continue
+		let index=compared
+		compared+=1
+		let added=dt_census_words(line:, edit totals:, edit data:, edit keys:)
+		let ran=dt_census_has(s: line, word: b"ran ")
+		if ran: commits+=1
+		if not ran and not dt_census_has(s: line, word: b"outcome "): continue
+		if not dt_census_refused(line): continue
+		var first=ends[i]
+		var last=first
+		if i+1<stop and ends[i+1]-first>=2 and text.eq_at(first,b"# "):
+			first+=2
+			last=ends[i+1]
+		let reason=text.tail(first).take(last-first)
+		let cls=dt_refusal_class(reason)
+		totals[cls]+=1
+		if cls!=5 and cls!=6: continue
+		if not ran and dt_census_attributed(text:, ends:, start:, stop:, reason:): continue
+		let row=DtFinding(category: cls, at: index, line: i, reason: first)
+		findings[count*5]=row.category
+		findings[count*5+1]=row.at
+		findings[count*5+2]=row.line
+		findings[count*5+3]=row.reason
+		findings[count*5+4]=last-first
+		count+=1
+	if commits>1: totals[8]+=1
+	if omitted: totals[9]+=1
+	return true
+
+// Input is a sequence of strings with cumulative ends, including empty
+// strings. Preflight the worst case before adding to the published totals.
+// Return the finding count, -1 for storage and -2 for malformed lines.
+@export_abi
+pub fn dt_census_observe(text: Slice[u8], ends: Slice[u32], edit totals: Slice[u64], edit data: Slice[u8], edit keys: Slice[u32], edit findings: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if totals.len<12 or ends.len>findings.len/5: return -1
+	if totals[10]+as_u64(ends.len)>as_u64(keys.len/3) or totals[11]+as_u64(text.len)>as_u64(data.len): return -1
+	var offset: u32=0
+	for k in 0..<ends.len:
+		let end=ends[k]
+		if end<offset or end>text.len: return -2
+		if base_validate(text.tail(offset).take(end-offset))!=as_u64(end-offset): return -2
+		offset=end
+	if offset!=text.len: return -2
+	var start: u32=0
+	var compared: u32=0
+	var count: u32=0
+	while start<ends.len:
+		if not dt_step_boundary(text:, ends:, i: start):
+			start+=1
+			continue
+		var stop=start+1
+		while stop<ends.len and not dt_step_boundary(text:, ends:, i: stop): stop+=1
+		let processed=dt_census_step(text:, ends:, start:, stop:, edit totals:, edit data:, edit keys:, edit findings:, edit compared:, edit count:)
+		start=stop
+	return as_i64(count)

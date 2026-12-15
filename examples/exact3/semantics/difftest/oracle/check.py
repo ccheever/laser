@@ -1,4 +1,7 @@
 """Rebuild from K and compare the committed streams with a fresh Rust harvest."""
+import verify
+import overlay
+from assemble import assemble
 import hashlib
 import json
 import os
@@ -53,7 +56,8 @@ faults = {
 }
 
 def check_unit(name):
-    source = Path('lead', name+'.lsrk')
+    source = build/(name+'.lsrk')
+    source.write_text(assemble(build,[name]))
     abi = build / ('abi_'+name)
     obj = build / ('lib'+name+'.a')
     result = json.loads(run(laser,'build',source,'--lean','--release','--emit-abi',abi,
@@ -68,7 +72,7 @@ def check_unit(name):
         run(build/'guards')
         stats['guard_cases'] = 4
     replay = build/(name+'_test.lsrk')
-    program = run('python3','oracle/replay.py',name).decode()
+    program = run('python3','-B','oracle/replay.py',name,build).decode()
     replay.write_text(program)
     test = json.loads(run(laser,'test',replay,'--json'))
     assert test['ok'] and test['passed'] and len(test['arms'])==3
@@ -114,6 +118,16 @@ def main():
     reference()
     if sys.argv[1:] == ['bench']:
         return bench()
+    for path in Path('vendor').rglob('*.lsrk'):
+        target=Path('../..')/path.relative_to('vendor')
+        if path.parent.name=='base':
+            latest=max(p for p in Path('../../base/snapshot').iterdir() if p.name.isdigit())
+            print(path,'snapshot',latest.name)
+            assert Path('vendor/base/SNAPSHOT').read_text().strip()==latest.name
+            target=latest/path.name
+        assert target.read_bytes()==path.read_bytes(),path
+    evidence['library']=verify.build_all(run,build)
+    print(evidence['library'],flush=True)
     for unit in faults:
         check_unit(unit)
     Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
