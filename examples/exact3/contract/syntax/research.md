@@ -1417,3 +1417,15 @@ the ternary percent, adjacency, template rollback and retired else
 cases. The lead checked the published base and ledger again. The
 group's production K is unchanged from the prior join. Three parser
 rows covering 2,293 normalized lines returned to complete at rung 3.
+
+## Cursor mutation audit at f5cb858a3
+
+Used kmutate with seed 1, max 5 and jobs 1. Each generated source
+ran the focused cursor check over the committed vector fragments.
+All five signature mutations and all five node mutations failed the
+tests. Two statement and four branch mutations were refused. One
+surviving statement change and one surviving branch change cannot
+alter a result. The inner statement parser never returns the depth
+error, and the branch fold always receives a valid index and four
+cells at that call. See mutation-survivors.tsv. Two malformed
+statement windows and one short match slot loan needed more tests.
