@@ -1,5 +1,7 @@
 """Prove that skipping K behind each reached public binding breaks the suite."""
 from groups import inputs
+from adapter_probes import public_cases,edges
+from cargo_reports import cargo_libraries
 import hashlib
 import json
 from pathlib import Path
@@ -62,24 +64,45 @@ def omissions(abi,d,target,files,call):
             assert fn in bindings
             reached[fn]=binary
     assert reached and {owners[name] for name in reached}==set(counts),(len(reached),set(counts)-{owners[name] for name in reached})
-    # If the adapter starts answering in Rust, the vanished call must
-    # fail the control instead of silently shrinking the fault set.
+    # Some public interfaces and private state are absent from the
+    # unmodified tests. Route the original observers through the same
+    # fault-enabled bindings, separately from the original suite.
+    stock=cargo_libraries(call("cargo","build","--locked","--offline",
+                               "--manifest-path",d/"stock/Cargo.toml","--target-dir",target/"stock",
+                               "-p","exact-motion","--message-format=json"))
+    public,counts_by_capture=public_cases(d,work,stock["libm"],call)
+    private,edge_binary,observations=edges(d,work,stock,call)
+    targets={name:(binary,["--test-threads=2"]) for name,binary in reached.items()}
+    for name in public:
+        targets.setdefault(name,public[name])
+    for name in private:
+        targets.setdefault(name,(edge_binary,[]))
+    # Baseline coverage must not shrink if someone removes a K call.
+    # Each reference in the current adapter also needs a runtime case.
     required=set(Path("oracle/required-bindings.txt").read_text().splitlines())
-    assert required and required<=reached.keys(),sorted(required-reached.keys())
-    # Each fault must fire in a test executable that called that binding
-    # during the clean run. Do not accept unrelated compiler/test failures.
-    def refuse(name,binary):
+    references=set()
+    for src in (d/"integrated/motion/src").rglob("*.rs"):
+        references.update(re.findall(r"\bmotion_\w+\b",src.read_text()))
+    missing=(required | (references & bindings))-targets.keys()
+    assert required and not missing and targets.keys()<=bindings,sorted(missing)
+
+    def refuse(name,binary,args):
         try:
-            call(binary,"--test-threads=2",env={"MOTION_OMIT":name})
+            call(binary,*args,env={"MOTION_OMIT":name})
         except RuntimeError as error:
-            if "Fail(1215004)" in str(error) and "test result: FAILED" in str(error):
+            if "Fail(1215004)" in str(error) and (not args or "test result: FAILED" in str(error)):
                 return
             raise
         raise AssertionError("adapter skipped without detection: "+name)
     for group in sorted(counts):
         example=next(name for name in sorted(reached) if owners[name]==group)
-        refuse(group,reached[example])
-    for name in sorted(reached):
-        refuse(name,reached[name])
+        refuse(group,*targets[example])
+    for name in sorted(targets):
+        refuse(name,*targets[name])
     return {"controls_passed":passed,"refused_by_module":counts,
-            "refused_individually":sorted(reached),"unreached":sorted(bindings-set(reached))}
+            "motion_suite":sorted(reached),
+            "extra_public":sorted(public.keys()-reached.keys()),
+            "extra_edges":sorted(private-reached.keys()-public.keys()),
+            "public_probe_rows":counts_by_capture,"edge_observations":observations,
+            "refused_individually":sorted(targets),
+            "unreferenced":sorted(bindings-targets.keys())}

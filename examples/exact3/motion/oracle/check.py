@@ -101,16 +101,8 @@ def suites(folder, env=None):
 
 def stock_libraries():
     log=cargo("stock","build","-p","exact-motion","--message-format=json")
-    libs={}
-    for line in log.splitlines():
-        if line.startswith("{"):
-            item=json.loads(line)
-            if item.get("reason")=="compiler-artifact":
-                for filename in item["filenames"]:
-                    if filename.endswith(".rlib"):
-                        libs[item["target"]["name"]]=Path(filename)
-    assert set(libs)=={"exact_num","libm","exact_color","exact_motion"}, libs
-    return libs
+    from cargo_reports import cargo_libraries
+    return cargo_libraries(log)
 
 
 def dependencies(libs):
