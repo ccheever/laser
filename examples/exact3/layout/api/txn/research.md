@@ -278,3 +278,20 @@ pairs after warmup gave medians of 983,042 ns for Rust and 2,983,917 ns for
 K. Every ordered pop hash matched. Both heaps reserved 32,768 bytes.
 The measurement includes the adapter crossing per push and pop and
 ran on a shared host during the mutation audit. See oracle/bench-steer.csv.
+
+[observed] The full ./check.sh rerun passed on 378c10b8 and rustc
+1.100.1. Both targets approved 6,864 of 12,017 sites and left 5,153
+residual. The three laser test arms and Wasm ran 117 transaction and
+product cases plus 130 distinct style cases. The adapter reproduced
+the 138 turn and 20 root rows. The three targeted changes to record
+credit, seed selection and property refusal failed 20, 1 and 26 tests
+respectively.
+
+[observed] The seed-1 kmutate sample covered all fifteen production
+files. It tried 40 changes each in products, common, rollback, undo
+and publication and six each in the other ten. Of 260 changes, 249
+were refused and none timed out. The 11 survivors match the file,
+line and before and after text in mutation-survivors.tsv. Eight affect
+private product paths. One each affects an unequal heap comparison,
+an equal patch endpoint and an overwritten constructor argument.
+The sample is bounded. See evidence.json for each mutation and outcome.
