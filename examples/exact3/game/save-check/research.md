@@ -44,3 +44,7 @@ The unchanged test binaries still show zero game calls for the seeded panic. The
 The replay covers the five refusal test functions, including both calls in the chain test. A separate original case tests direct migrations through the save provider. The checker requires the seeded panic to produce a panic tag and false, records stock answers for fixed examples and compares one million generated typed errors. Skipping the K predicate must fail every participating test. The additional replay leaves the original Rust suite and the independent zero-call assertion intact.
 
 The [registration sweep](oracle/kmutate-registration.tsv) on 3214567e rejected 29 of 30 changes. Removing the outcome guard is equivalent on callback inputs. Only the InitialContent variant has a code field and every other tag fails the next guard. The original check.lsrk sample is unchanged.
+
+## Combined provider versions
+
+The first combined run after the merge stopped on duplicate base_find, base_scalar and base_validate definitions and a missing GDReader.absolute field. The core join now supplies those three text functions. The additional replay imports just the complete base_compare function from snapshot 007 and uses the GDReader declaration from game/data/types.lsrk alongside the matching codec and slots. This keeps the absolute position as u64. The 6,230-line join checked without diagnostics. Neither the core nor the data checkout is modified.
