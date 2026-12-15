@@ -17,6 +17,7 @@ from base.harvest import prepare
 from extra import vectors
 from dependencies import verify_snapshots
 from owners import check_owner
+from shared import exercise_shared
 from records import joined_fragment, stage, exercise, replay_graph
 from groups import manifest, group_checks, sources, combined, NATIVE
 from adapter.integrate import integrated
@@ -182,6 +183,8 @@ def check(bench):
         report['groups'] = writers
         phase = 'imports'
         report['imports'] = exercise(work, run)
+        phase = 'shared'
+        report['shared'] = exercise_shared(work, run, verify, digest)
         phase = 'groups'
         sources(writers)
         failed = group_checks(writers, work, run)
@@ -248,7 +251,7 @@ def check(bench):
     report['totals'] = dict(portable_rows=sum(counts.values()),
                             three_arm_tests=len(tests) + sum(g['tests'] for g in groups),
                             bounded_three_arm_tests=sum(g['bounded']['tests'] for g in groups),
-                            wasm_tests=report['wasm_tests'] + sum(g['bounded']['wasm_tests'] for g in groups),
+                            wasm_tests=report['wasm_tests'] + sum(g['wasm_tests'] + g['bounded']['wasm_tests'] for g in groups),
                             rejected=len(r2['rejected']) + sum(len(g['rejected']) for g in groups))
     active = os.environ.get('K_PIN') or os.environ['LASER_PIN']
     if 'KPORT' in os.environ:
