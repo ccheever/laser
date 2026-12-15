@@ -49,7 +49,7 @@
             "pilot"
           ],
           "failures": [],
-          "elapsed_ms": 11923.592
+          "elapsed_ms": 16313.1
         }
       },
       {
@@ -77,7 +77,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 11518.249
+          "elapsed_ms": 17525.512
         },
         "mutation": [
           "if kind<6: return 2",
@@ -110,7 +110,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 12171.174
+          "elapsed_ms": 16744.14
         },
         "mutation": [
           "if pt<10.0: size=10.0",
@@ -143,7 +143,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 12386.736
+          "elapsed_ms": 18958.333
         },
         "mutation": [
           "if pos!=b.len: return 14",
@@ -176,7 +176,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 12391.869
+          "elapsed_ms": 19078.991
         },
         "mutation": [
           "if tag<=5: return tag",
@@ -209,7 +209,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 12456.365
+          "elapsed_ms": 20017.994
         },
         "mutation": [
           "if idx==0: return 0",
@@ -242,7 +242,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 12252.293
+          "elapsed_ms": 21542.908
         },
         "mutation": [
           "if parent!=65535: t[1]=parent",
@@ -283,7 +283,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 12587.393
+          "elapsed_ms": 19360.146
         },
         "mutation": [
           "if count>64: return 5",
@@ -316,7 +316,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 12143.828
+          "elapsed_ms": 18888.045
         },
         "mutation": [
           "if size>1024: return 5",
@@ -349,7 +349,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 12237.106
+          "elapsed_ms": 18241.162
         },
         "mutation": [
           "if code==1: return -2",
@@ -382,7 +382,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 12190.672
+          "elapsed_ms": 20430.601
         },
         "mutation": [
           "if remote and flags[idx]==1: return false",
@@ -415,7 +415,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 11768.397
+          "elapsed_ms": 21101.623
         },
         "mutation": [
           "if slot==0: sh_request(edit ops:,edit n:,i:,op: 7)",
@@ -448,7 +448,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 11275.17
+          "elapsed_ms": 20944.947
         },
         "mutation": [
           "if a[25]==1:",
@@ -481,7 +481,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 11297.153
+          "elapsed_ms": 23201.952
         },
         "mutation": [
           "if done==7 and not (remount and same and prior): return 9",
@@ -514,7 +514,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 10926.211
+          "elapsed_ms": 20290.155
         },
         "mutation": [
           "if done==2 or done==5:",
@@ -547,7 +547,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 10935.677
+          "elapsed_ms": 20631.109
         },
         "mutation": [
           "if s[8]!=id: return 4",
@@ -580,7 +580,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 10967.494
+          "elapsed_ms": 20388.396
         },
         "mutation": [
           "row: i)): dirty=1",
@@ -613,7 +613,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 11649.595
+          "elapsed_ms": 21998.888
         },
         "mutation": [
           "if keys[mid]<id: left=mid+1",
@@ -646,7 +646,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 11058.908
+          "elapsed_ms": 17612.285
         },
         "mutation": [
           "if b[p+17]!=0: t[4*i+3]=1",
@@ -679,7 +679,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 10391.456
+          "elapsed_ms": 17710.443
         },
         "mutation": [
           "if ok and size>=9 and size<=18441: return 2",
@@ -712,7 +712,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 10632.5
+          "elapsed_ms": 15432.331
         },
         "mutation": [
           "if i>live: return 0",
@@ -745,7 +745,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 10919.621
+          "elapsed_ms": 15221.759
         },
         "mutation": [
           "if j>0 and sh_match(a: s,b: t[p],data:): continue",
@@ -778,7 +778,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 11218.211
+          "elapsed_ms": 15963.661
         },
         "mutation": [
           "if done==2 and rc!=0: return rc+16",
@@ -792,7 +792,7 @@
         "exit": 0
       },
       {
-        "command": "cargo rustc --release --offline --locked -p exact-sdui-host --example sh_compare -- -Lnative=$WORK/abi --extern libm=$CARGO_TARGET_DIR/release/liblibm.rlib",
+        "command": "cargo rustc --release --offline --locked --message-format=json -p exact-sdui-host --example sh_compare -- -Lnative=$WORK/abi --extern libm=$CARGO_TARGET_DIR/release/liblibm.rlib",
         "cwd": "$WORK/stock",
         "exit": 0
       },
@@ -827,7 +827,7 @@
             "pilot"
           ],
           "failures": [],
-          "elapsed_ms": 10840.65
+          "elapsed_ms": 15604.173
         }
       }
     ],
@@ -869,7 +869,7 @@
         "command": "$LASER build host.lsrk --release --lean --target=native64 --emit-abi abi --static-lib abi/libhost.a",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 2149,
+        "approved": 2150,
         "residual": 1799
       }
     ],
@@ -878,7 +878,7 @@
         "command": "$LASER build suite.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=8388608 --wasm-export laser_test_sh_capacity --wasm-export laser_test_sh_encode_limits --wasm-export laser_test_sh_requests --wasm-export laser_test_sh_stream --wasm-export laser_test_sh_node_plan --wasm-export laser_test_sh_bounds --wasm-export laser_test_sh_widget --wasm-export laser_test_sh_push --wasm-export laser_test_sh_handles --wasm-export laser_test_sh_host --wasm-export laser_test_sh_json_edges --wasm-export laser_test_sh_projection_keys --wasm-export laser_test_sh_quota_bounds --wasm-export laser_test_sh_storage --wasm-export laser_test_sh_project_guards --wasm-export laser_test_sh_publication --wasm-export laser_test_sh_chart_order --wasm-export laser_test_sh_fixtures --wasm-export laser_test_sh_leaf --wasm-export laser_test_sh_sdv --wasm-export laser_test_sh_node --wasm-export laser_test_sh_chart --wasm-export laser_test_sh_scrub --wasm-export laser_test_sh_projection --wasm-export laser_test_sh_prj_errors --wasm-export laser_test_sh_state --wasm-export laser_test_sh_ledger --wasm-export laser_test_sh_ffi --wasm-export laser_test_sh_role",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 3269,
+        "approved": 3270,
         "residual": 1871
       },
       {
@@ -891,8 +891,8 @@
         "command": "$LASER build edge.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=8388608 --wasm-export laser_test_sh_private_boundaries",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 2236,
-        "residual": 1803
+        "approved": 2372,
+        "residual": 1811
       },
       {
         "command": "env SH_WASM=edge.wasm node $CRATE/oracle/wasm.mjs laser_test_sh_private_boundaries",
@@ -919,9 +919,9 @@
         "cases": [
           "jni::tests::seeded_jni_rejects_zero_negative_and_unaligned_handles",
           "jni::tests::jni_helpers_lifecycle_and_projected_scene_roundtrip",
+          "seeded_identical_remount_blessing_full_skeleton_replace_and_atomic_stream_hold",
           "seeded_prj1_profile_matched_ceilings_admit_600_first_party_and_refuse_513_sandboxed",
           "seeded_atomic_commit_rollback_on_quota_and_gesture_refusal",
-          "seeded_identical_remount_blessing_full_skeleton_replace_and_atomic_stream_hold",
           "seeded_ffi_lifecycle_remount_auth_events_and_100_push_deltas_hold",
           "seeded_long_session_prunes_settled_core_outcomes_past_outcome_limit",
           "seeded_visibility_cascade_and_empty_string_slot_delta_hold",
@@ -929,9 +929,9 @@
           "seeded_host_quota_and_cross_arena_property_writes_fail_closed",
           "seeded_prj1_truncates_utf8_on_char_boundary_and_sdv1_rejects_huge_vec_len",
           "seeded_stream_cancel_allows_consecutive_reconnect_and_preserves_newer_cold_sync",
-          "seeded_remote_region_digest_version_slot_bounds_and_atomic_keep_restore",
           "widget_and_remote_regions_project_real_core_session_nodes_with_properties_and_roles",
           "seeded_prj1_binary_projection_delta_and_refusals_hold",
+          "seeded_remote_region_digest_version_slot_bounds_and_atomic_keep_restore",
           "seeded_per_arena_projection_node_idx_slot_stability_and_register_propagation",
           "seeded_widget_quarantine_persists_across_independent_hosts_and_clears_after_bless"
         ],
@@ -940,6 +940,7 @@
           "jni::tests::jni_helpers_lifecycle_and_projected_scene_roundtrip": [
             "sh_broadcast",
             "sh_copy",
+            "sh_extent",
             "sh_host",
             "sh_index",
             "sh_load",
@@ -957,9 +958,11 @@
             "sh_commit",
             "sh_edit",
             "sh_edit_guard",
+            "sh_extent",
             "sh_hits",
             "sh_host",
             "sh_id",
+            "sh_limit",
             "sh_lower_chart",
             "sh_mark",
             "sh_mount",
@@ -985,8 +988,10 @@
             "sh_commit",
             "sh_edit",
             "sh_edit_guard",
+            "sh_extent",
             "sh_host",
             "sh_id",
+            "sh_limit",
             "sh_mount",
             "sh_node",
             "sh_parent",
@@ -1015,6 +1020,7 @@
             "sh_dispatch",
             "sh_edit",
             "sh_edit_guard",
+            "sh_extent",
             "sh_frame",
             "sh_history",
             "sh_hits",
@@ -1022,6 +1028,7 @@
             "sh_id",
             "sh_index",
             "sh_install",
+            "sh_limit",
             "sh_lookup",
             "sh_lower_chart",
             "sh_mark",
@@ -1064,6 +1071,7 @@
             "sh_copy",
             "sh_edit",
             "sh_edit_guard",
+            "sh_extent",
             "sh_frame",
             "sh_history",
             "sh_host",
@@ -1071,6 +1079,7 @@
             "sh_index",
             "sh_install",
             "sh_json",
+            "sh_limit",
             "sh_lookup",
             "sh_mount",
             "sh_node",
@@ -1099,6 +1108,7 @@
             "sh_commit",
             "sh_edit",
             "sh_edit_guard",
+            "sh_extent",
             "sh_host",
             "sh_id",
             "sh_mount",
@@ -1125,6 +1135,7 @@
             "sh_copy",
             "sh_edit",
             "sh_edit_guard",
+            "sh_extent",
             "sh_frame",
             "sh_history",
             "sh_host",
@@ -1162,12 +1173,14 @@
             "sh_copy",
             "sh_edit",
             "sh_edit_guard",
+            "sh_extent",
             "sh_history",
             "sh_host",
             "sh_id",
             "sh_index",
             "sh_install",
             "sh_json",
+            "sh_limit",
             "sh_lookup",
             "sh_mount",
             "sh_node",
@@ -1187,11 +1200,15 @@
             "sh_visible"
           ],
           "seeded_prj1_profile_matched_ceilings_admit_600_first_party_and_refuse_513_sandboxed": [
+            "sh_extent",
+            "sh_limit",
             "sh_prj_decode",
             "sh_prj_encode",
             "sh_tag"
           ],
           "seeded_prj1_truncates_utf8_on_char_boundary_and_sdv1_rejects_huge_vec_len": [
+            "sh_extent",
+            "sh_limit",
             "sh_prj_decode",
             "sh_prj_encode",
             "sh_sdv_decode",
@@ -1204,6 +1221,7 @@
             "sh_children",
             "sh_commit",
             "sh_cursor",
+            "sh_extent",
             "sh_find",
             "sh_frame",
             "sh_host",
@@ -1229,6 +1247,7 @@
             "sh_assign",
             "sh_commit",
             "sh_cursor",
+            "sh_extent",
             "sh_frame",
             "sh_host",
             "sh_id",
@@ -1251,6 +1270,7 @@
             "sh_commit",
             "sh_edit",
             "sh_edit_guard",
+            "sh_extent",
             "sh_frame",
             "sh_hits",
             "sh_host",
@@ -1278,6 +1298,7 @@
             "sh_arena",
             "sh_assign",
             "sh_commit",
+            "sh_extent",
             "sh_history",
             "sh_host",
             "sh_id",
@@ -1314,6 +1335,7 @@
             "sh_commit",
             "sh_edit",
             "sh_edit_guard",
+            "sh_extent",
             "sh_find",
             "sh_frame",
             "sh_host",
@@ -1340,38 +1362,38 @@
         "cwd": "$WORK/reference",
         "exit": 0,
         "cases": [
-          "widget_schema_card_stays_under_1500_bytes_and_lists_canonical_vocab",
-          "seeded_jsonl_diagnostics_actionable_1_edit_fixes_and_single_turn_agent_repair",
           "seeded_copy_on_write_patch_rolls_back_on_faults_and_migrates_live_cells",
           "seeded_vocab_single_source_diff_limits_retryable_done_and_strict_dry_run_hold",
+          "seeded_jsonl_diagnostics_actionable_1_edit_fixes_and_single_turn_agent_repair",
+          "widget_schema_card_stays_under_1500_bytes_and_lists_canonical_vocab",
           "declarative_screen_template_auto_diff_and_stream_delivery_hold",
           "empirical_llm_regression_patterns_compile_and_repair_in_one_turn",
           "envelope_manifest_from_plan_derives_primitives_tokens_components_actions_and_ts_sdk",
           "contract_plan_lowers_directly_to_screen_template_slots_and_manifest",
-          "seeded_chart_lowering_refuses_non_finite_and_point_overflow",
           "all_six_declarative_chart_marks_emit_valid_runtime_vectors",
+          "seeded_chart_lowering_refuses_non_finite_and_point_overflow",
           "slider_driven_amortization_chart_lowers_and_scrubs_with_zero_engine_wakes",
           "seeded_template_depth_cap_and_codegen_escaping_dedup",
-          "seeded_missed_delta_action_response_and_legacy_republish_epoch_rotation_hold",
           "seeded_push_hub_resumable_catchup_keepalives_and_slow_subscriber_eviction_hold",
-          "first_party_x3rs_islands_preserve_state_degrade_unknowns_and_cache_offline_keep",
           "seeded_reorder_drop_cancel_transport_and_profile_isolation_hold",
+          "seeded_missed_delta_action_response_and_legacy_republish_epoch_rotation_hold",
+          "first_party_x3rs_islands_preserve_state_degrade_unknowns_and_cache_offline_keep",
           "seeded_push_hub_ring_rollover_interruption_epoch_restart_and_seq_max_hold",
-          "seeded_math_depth_and_command_bombs_fail_closed",
           "diagrams_flowchart_sequence_and_state_layout_deterministically_and_enforce_bounds",
           "math_box_layout_scales_from_17pt_to_106pt_ax5_bold_with_zero_glyph_overlap",
+          "seeded_math_depth_and_command_bombs_fail_closed",
           "jsonl_streams_math_and_diagram_leaves_into_sealed_x3wd_skeleton",
-          "hello_android_links_zero_sdui_host_bytes",
           "apple_and_android_tier_2b_artifact_jails_enforce_llp_1020",
+          "hello_android_links_zero_sdui_host_bytes",
           "c_header_rust_ffi_and_swift_bridge_are_in_1_to_1_symbol_parity",
           "seeded_native_bridge_contract_refuses_symbol_drift_and_javascript_interface",
-          "native_ui_reconciliation_fixtures_and_optional_device_suites_pass",
           "kotlin_bridge_and_rust_jni_are_in_1_to_1_symbol_parity",
           "native_tree_views_enforce_profile_split_ceilings_and_drive_sdui_demo",
-          "seeded_ffi_refuses_cross_profile_injection_and_null_pointers",
-          "notes_assistant_ffi_streams_x3wd_chart_and_x3rs_islands_end_to_end",
+          "native_ui_reconciliation_fixtures_and_optional_device_suites_pass",
           "seeded_contract_refuses_as_remote_x3wd_and_plaintext_http_remote_source",
           "notes_assistant_contract_compiles_with_x3rs_accept_header_and_surface_views",
+          "seeded_ffi_refuses_cross_profile_injection_and_null_pointers",
+          "notes_assistant_ffi_streams_x3wd_chart_and_x3rs_islands_end_to_end",
           "hello_build_emits_zero_sdui_bytes_and_notes_assistant_runs_live_in_chromium",
           "sdui_demo_contract_compiles_for_native_bridges_and_drives_x3rs_x3wd_and_tier_2b",
           "sdui_demo_runs_all_three_routes_live_in_chromium_with_zero_csp_errors",
@@ -1385,6 +1407,7 @@
         "calls": {
           "all_six_declarative_chart_marks_emit_valid_runtime_vectors": [
             "sh_base64",
+            "sh_extent",
             "sh_hits",
             "sh_lower_chart",
             "sh_scrub"
@@ -1395,6 +1418,7 @@
             "sh_assign",
             "sh_children",
             "sh_commit",
+            "sh_extent",
             "sh_find",
             "sh_frame",
             "sh_host",
@@ -1417,6 +1441,7 @@
             "sh_child",
             "sh_children",
             "sh_commit",
+            "sh_extent",
             "sh_find",
             "sh_frame",
             "sh_id",
@@ -1438,6 +1463,7 @@
             "sh_commit",
             "sh_edit",
             "sh_edit_guard",
+            "sh_extent",
             "sh_host",
             "sh_id",
             "sh_mount",
@@ -1463,6 +1489,7 @@
             "sh_commit",
             "sh_cursor",
             "sh_dispatch",
+            "sh_extent",
             "sh_fallback",
             "sh_find",
             "sh_frame",
@@ -1488,6 +1515,7 @@
             "sh_assign",
             "sh_commit",
             "sh_copy",
+            "sh_extent",
             "sh_history",
             "sh_host",
             "sh_id",
@@ -1524,6 +1552,7 @@
             "sh_copy",
             "sh_edit",
             "sh_edit_guard",
+            "sh_extent",
             "sh_find",
             "sh_frame",
             "sh_history",
@@ -1533,6 +1562,7 @@
             "sh_install",
             "sh_island",
             "sh_leaf",
+            "sh_limit",
             "sh_lookup",
             "sh_mount",
             "sh_node",
@@ -1569,6 +1599,7 @@
             "sh_copy",
             "sh_edit",
             "sh_edit_guard",
+            "sh_extent",
             "sh_find",
             "sh_frame",
             "sh_history",
@@ -1615,6 +1646,7 @@
             "sh_copy",
             "sh_edit",
             "sh_edit_guard",
+            "sh_extent",
             "sh_fallback",
             "sh_find",
             "sh_frame",
@@ -1658,6 +1690,7 @@
             "sh_assign",
             "sh_commit",
             "sh_cursor",
+            "sh_extent",
             "sh_frame",
             "sh_host",
             "sh_id",
@@ -1676,6 +1709,7 @@
             "sh_arena",
             "sh_assign",
             "sh_commit",
+            "sh_extent",
             "sh_host",
             "sh_id",
             "sh_mount",
@@ -1692,6 +1726,7 @@
             "sh_visible"
           ],
           "seeded_ffi_refuses_cross_profile_injection_and_null_pointers": [
+            "sh_extent",
             "sh_host",
             "sh_index",
             "sh_install",
@@ -1709,6 +1744,7 @@
             "sh_assign",
             "sh_commit",
             "sh_cursor",
+            "sh_extent",
             "sh_frame",
             "sh_host",
             "sh_id",
@@ -1728,6 +1764,7 @@
             "sh_assign",
             "sh_commit",
             "sh_cursor",
+            "sh_extent",
             "sh_frame",
             "sh_host",
             "sh_id",
@@ -1748,6 +1785,7 @@
             "sh_assign",
             "sh_commit",
             "sh_cursor",
+            "sh_extent",
             "sh_frame",
             "sh_host",
             "sh_id",
@@ -1768,6 +1806,7 @@
             "sh_assign",
             "sh_commit",
             "sh_dispatch",
+            "sh_extent",
             "sh_frame",
             "sh_host",
             "sh_id",
@@ -1794,6 +1833,7 @@
             "sh_commit",
             "sh_edit",
             "sh_edit_guard",
+            "sh_extent",
             "sh_hits",
             "sh_host",
             "sh_id",
@@ -1939,6 +1979,13 @@
         "case": "seeded_long_session_prunes_settled_core_outcomes_past_outcome_limit"
       },
       {
+        "command": "env SH_SKIP=sh_extent $CARGO_TARGET_DIR/host-dev/build/exact-sdui-host/2b1f07f1decc3ecc/out/hardening_1222-2b1f07f1decc3ecc seeded_prj1_profile_matched_ceilings_admit_600_first_party_and_refuse_513_sandboxed --exact --nocapture",
+        "cwd": "$WORK/reference/sdui/host",
+        "exit": 101,
+        "symbol": "sh_extent",
+        "case": "seeded_prj1_profile_matched_ceilings_admit_600_first_party_and_refuse_513_sandboxed"
+      },
+      {
         "command": "env SH_SKIP=sh_find $CARGO_TARGET_DIR/host-dev/build/exact-sdui-host/88ef4e544b97d310/out/scene_projection-88ef4e544b97d310 seeded_remote_region_digest_version_slot_bounds_and_atomic_keep_restore --exact --nocapture",
         "cwd": "$WORK/reference/sdui/host",
         "exit": 101,
@@ -2028,6 +2075,13 @@
         "exit": 101,
         "symbol": "sh_ledger_write",
         "case": "seeded_widget_quarantine_persists_across_independent_hosts_and_clears_after_bless"
+      },
+      {
+        "command": "env SH_SKIP=sh_limit $CARGO_TARGET_DIR/host-dev/build/exact-sdui-host/2b1f07f1decc3ecc/out/hardening_1222-2b1f07f1decc3ecc seeded_prj1_profile_matched_ceilings_admit_600_first_party_and_refuse_513_sandboxed --exact --nocapture",
+        "cwd": "$WORK/reference/sdui/host",
+        "exit": 101,
+        "symbol": "sh_limit",
+        "case": "seeded_prj1_profile_matched_ceilings_admit_600_first_party_and_refuse_513_sandboxed"
       },
       {
         "command": "env SH_SKIP=sh_load $CARGO_TARGET_DIR/host-dev/build/exact-sdui-host/b2c4ba73c91fda9e/out/exact_sdui_host-b2c4ba73c91fda9e jni::tests::jni_helpers_lifecycle_and_projected_scene_roundtrip --exact --nocapture",
@@ -2320,12 +2374,12 @@
         "exit": 0
       },
       {
-        "command": "$CARGO_TARGET_DIR/host-dev/build/exact-sdui-server/ddc5b780c7945e28/out/charts-ddc5b780c7945e28 --list",
+        "command": "$CARGO_TARGET_DIR/host-dev/build/exact-sdui-server/9665e28abb949a31/out/notes_assistant_e2e-9665e28abb949a31 --list",
         "cwd": "$WORK/reference/sdui/server",
         "exit": 0
       },
       {
-        "command": "$CARGO_TARGET_DIR/host-dev/build/exact-sdui-server/9665e28abb949a31/out/notes_assistant_e2e-9665e28abb949a31 --list",
+        "command": "$CARGO_TARGET_DIR/host-dev/build/exact-sdui-server/ddc5b780c7945e28/out/charts-ddc5b780c7945e28 --list",
         "cwd": "$WORK/reference/sdui/server",
         "exit": 0
       },
@@ -2372,13 +2426,6 @@
         "case": "sh_routes"
       },
       {
-        "command": "env SH_SKIP=sh_limit $CARGO_TARGET_DIR/host-dev/examples/sh_routes",
-        "cwd": "$WORK",
-        "exit": -6,
-        "symbol": "sh_limit",
-        "case": "sh_routes"
-      },
-      {
         "command": "env SH_SKIP=sh_math $CARGO_TARGET_DIR/host-dev/examples/sh_routes",
         "cwd": "$WORK",
         "exit": -6,
@@ -2403,7 +2450,7 @@
         "command": "env SH_TRACE=$WORK/routes.calls $CARGO_TARGET_DIR/release/examples/sh_routes",
         "cwd": "$WORK",
         "exit": 0,
-        "sha256": "167b51abcac1e207b608a488b89d56e2475cefc8556ed206090110002846b1dc"
+        "sha256": "9f8745e5800ed9767ec7f99af129ac9175b09cec0568ab813b49ed5b142ca6ba"
       },
       {
         "command": "cargo build --offline --locked --profile host-dev --message-format=json -p exact-sdui-host --example sh_routes",
@@ -2414,17 +2461,21 @@
         "command": "env SH_TRACE=$WORK/routes.calls $CARGO_TARGET_DIR/host-dev/examples/sh_routes",
         "cwd": "$WORK",
         "exit": 0,
-        "sha256": "167b51abcac1e207b608a488b89d56e2475cefc8556ed206090110002846b1dc",
+        "sha256": "9f8745e5800ed9767ec7f99af129ac9175b09cec0568ab813b49ed5b142ca6ba",
         "calls": [
+          "sh_base64",
           "sh_chart_error",
           "sh_diagram",
+          "sh_extent",
           "sh_fallback",
           "sh_find",
+          "sh_hits",
           "sh_host",
           "sh_leaf",
           "sh_limit",
           "sh_lookup",
           "sh_lower_chart",
+          "sh_mark",
           "sh_math",
           "sh_node",
           "sh_parent",
@@ -2440,5 +2491,14 @@
       }
     ]
   },
-  "passed": true
+  "passed": true,
+  "coverage": {
+    "files": 11,
+    "lines": 8646
+  },
+  "sha256": {
+    "host.lsrk": "6706b4147250d41c53ab46e225a2a8cc6dbc562fa6d780684c11c24345907b2b",
+    "suite.lsrk": "48046421ff951fa7487014815f62c31dbb5e4790d34fa3b88cd2cc5fd4c5085b",
+    "edges.lsrk": "efe296d9a1c5db0c6675f004c82e61f3a34fd1f1f9e715c03ffd19b389a574ef"
+  }
 }

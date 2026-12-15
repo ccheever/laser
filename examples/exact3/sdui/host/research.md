@@ -281,3 +281,16 @@ original refusal. The push tests check publication counters, rejection
 generation, unchanged patches, missing actions and a mismatched cold
 completion. The negative cases inspect the resulting state as well as
 the command word.
+
+The clean-run source was git archive 1c013e3eb on macOS arm64.
+A sorted manifest recorded mode, relative path and content digest for
+regular files, literal symlink targets and the directory entries. Its
+46,470 entries were identical after the full check, benchmark, and
+standalone replay and sample. The checks used the existing Cargo target
+cache and a separate standalone output directory. The K input hash in
+all four scratch reports agreed. Linux x86-64 was not run locally.
+
+The new seven-pair role run measured medians of 644,042 ns for Rust
+and 1,579,958 ns for K per million lookups. Both returned 4,200,000.
+There were outliers over 8 ms on each side on the shared host. This
+benchmark measures a scalar function and includes the binding call.

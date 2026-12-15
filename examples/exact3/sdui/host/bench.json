@@ -39,13 +39,13 @@
         "command": "$LASER build host.lsrk --release --lean --target=native64 --emit-abi abi --static-lib abi/libhost.a",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 2149,
+        "approved": 2150,
         "residual": 1799
       }
     ],
     "bench": [
       {
-        "command": "cargo rustc --offline --locked --release -p exact-sdui-host --example sh_bench -- -Lnative=$WORK/abi",
+        "command": "cargo rustc --offline --locked --release --message-format=json -p exact-sdui-host --example sh_bench -- -Lnative=$WORK/abi",
         "cwd": "$WORK/stock",
         "exit": 0
       },
@@ -55,18 +55,23 @@
         "exit": 0,
         "columns": "calls rust_ns k_ns checksum",
         "samples": [
-          "pair 1000000 603667 1494041 4200000",
-          "pair 1000000 731750 1814583 4200000",
-          "pair 1000000 635833 1840417 4200000",
-          "pair 1000000 633875 1518500 4200000",
-          "pair 1000000 716166 1534708 4200000",
-          "pair 1000000 632459 1507333 4200000",
-          "pair 1000000 640584 1538417 4200000"
+          "pair 1000000 643833 1579958 4200000",
+          "pair 1000000 644042 1574083 4200000",
+          "pair 1000000 644959 1571875 4200000",
+          "pair 1000000 8827750 1509500 4200000",
+          "pair 1000000 642125 8872166 4200000",
+          "pair 1000000 643709 1702375 4200000",
+          "pair 1000000 1361625 1750708 4200000"
         ],
         "workload": "role lookup",
         "heap_bytes_per_lookup": 0
       }
     ]
   },
-  "passed": true
+  "passed": true,
+  "sha256": {
+    "host.lsrk": "6706b4147250d41c53ab46e225a2a8cc6dbc562fa6d780684c11c24345907b2b",
+    "suite.lsrk": "48046421ff951fa7487014815f62c31dbb5e4790d34fa3b88cd2cc5fd4c5085b",
+    "edges.lsrk": "efe296d9a1c5db0c6675f004c82e61f3a34fd1f1f9e715c03ffd19b389a574ef"
+  }
 }
