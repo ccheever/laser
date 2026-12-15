@@ -7,14 +7,15 @@ alternating pairs time the release entry including projection and output
 conversion. Peak RSS includes setup and the process image.
 
 K joins snapshot 002 (digest, number, text), contract-certify-validator,
-contract-analyze and the syntax helpers. The latest merge included the
-complete analyze walk. I replaced the local footprint implementation
+contract-analyze and the syntax helpers. The dependency refresh in b0efb530a
+included the analyze walk. I replaced the local footprint implementation
 with ca_read_set for scoped reads, ca_action for transitive effects,
 ca_chain for witnesses and ca_check_only_writes for the frame verdict.
 frame.lsrk projects an internal frame request from those K results.
 The source and expanded syntax projections remain distinct. The former
 carries derives and lexical bindings. The latter carries calls, tasks,
-sequences and mutation callbacks. store.lsrk owns local allocation, strings and persistent lists.
+sequences and mutation callbacks. store.lsrk owns local allocation,
+strings and persistent lists.
 Wide operations reuse the validator's two limbs and add unsigned division,
 gcd and multiplication. The checker uses explicit stacks for recursive
 expressions, execution blocks, caller search and footprint traversal.
@@ -63,8 +64,8 @@ capture parameters, frame failures and branch costs. The raw solver
 oracle uses the original private Rust module in the harvest example.
 It compares optional signed bounds, remaining credit and every ordered
 u128 witness, including repeated terms, a checked product overflow,
-wide division and both sides of the 128-row frontier. The 14 raw solver cases and one
-independent dependency case use the K entry directly. Additional
+wide division and both sides of the 128-row frontier. The 14 raw solver
+cases and one independent dependency case use the K entry directly. Additional
 vectors exercise shadowed reads, persistence, queued mutation replies,
 clock and missing actions, both match statements, symbolic branches
 and the entire unsupported function list.
@@ -78,8 +79,9 @@ limit is u64.
 
 ## Compiler and mutation audit
 
-Laser 378c10b8 verified 2,188 of 4,620 sites on each target, leaving
-2,432 residual checks. The join has 653 distinct declarations and no
+Laser 2f0700f0 verified 2,212 of 4,620 sites on each target, leaving
+2,408 residual checks. This is 24 more approvals per target than on
+378c10b8. The join has 653 distinct declarations and no
 duplicate top-level names. Neither library uses eq_at, arena_new or
 Slice[i64]. The base number helper converts each f32 operand into a
 local before arithmetic. No f32 literal enters arithmetic directly.
@@ -92,3 +94,18 @@ reversed equality branch. The corpus now compares x equal to 1 and
 negative 1 at boot with x initially zero, and equality over separate
 columns. The private tests cover unbound domains, cancellation with
 an unsafe operand, exact parser capacity and negative intervals.
+
+kmutate sampled 391 faults in all ten local implementation files.
+The original runs refused 337, with zero timeouts. For the other 54,
+we replayed retained binaries with the expanded Rust corpus and rebuilt
+copies with private K tests where needed. Eighteen more changes failed
+on a Rust vector, 31 failed a K test and five were equivalent. The
+original samples and [rechecks](oracle/kmutate/recheck.tsv) span the
+compiler update. They are separate from the release mutations recorded
+against a single compiler in [evidence.json](evidence.json).
+
+A test of subtraction with a large operand accepted a changed guard.
+Its first wide integer overlapped the second operand's header, and
+the work cursor also allowed an allocation inside the operands. The
+test now verifies that it has exactly 2^53 and 1 in disjoint storage
+before exercising the guard. The changed program fails that test.
