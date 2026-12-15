@@ -1,0 +1,29 @@
+{
+  "oracle": "isolated",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "source_sha256": "4a31be231ff0eaa906f13f9acba702297aac2dac97031b8de3a121eb72f23ffc",
+  "vectors_sha256": "eedb55ffc5a5d9a019c082e9be6e0f4e3c00e9bcc3b065d9d0424b0440d628c6",
+  "rung1": {
+    "commands": [
+      "laser verify --lean",
+      "laser build --release --lean native and wasm32"
+    ],
+    "approved": 1,
+    "residual": 0
+  },
+  "rung2": {
+    "commands": [
+      "cargo build --release --offline --locked -p contract-lower",
+      "rustc -O oracle/harvest.rs",
+      "laser test parity.lsrk",
+      "laser test mutated.lsrk"
+    ],
+    "passed": 114,
+    "wasm": 114,
+    "mutants_refused": 1
+  },
+  "rung3": null
+}
