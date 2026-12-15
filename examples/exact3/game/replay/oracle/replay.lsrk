@@ -196,3 +196,31 @@ fn gr_check_limit(row: Slice[u8]) -> bool:
 
 fn gr_check_start(row: Slice[u8]) -> bool:
 	return gr_wasm_number(row.tail(4))==row.read_u32_le(0)
+
+fn gr_check_pause(row: Slice[u8]) -> bool:
+	let n=row.read_u32_le(5)
+	let shape=row.tail(9)
+	let m=shape.read_u32_le(n)
+	let was=shape.tail(n+4)
+	var nodes: FixedArray[u64, 128]=fixed_new()
+	return gr_pause_only(shape: shape.take(n), was: was.take(m), now: was.tail(m), pause: row.read_u32_le(0), edit nodes: nodes.as_mut_slice())==(row[4]!=0)
+
+fn gr_check_attempt(row: Slice[u8]) -> bool:
+	let advance=row.read_u64_le(40)!=0
+	var a=gr_attempt(now: row.read_u64_le(0), frontier: row.read_u64_le(8), tick: row.read_u64_le(16), slots: row.read_u64_le(24), window: row.read_u64_le(32), advance:, flags: 0)
+	let stop=row.read_u64_le(48)
+	let failure=as_u32(row.read_u64_le(56))
+	for i in 0..<16:
+		if a.request==1:
+			a=gr_attempt_result(state: a, now: a.begin, refused: 0)
+		else if a.request==2:
+			if a.clock<stop:
+				a=gr_attempt_result(state: a, now: a.clock+1, refused: 0)
+			else:
+				a=gr_attempt_result(state: a, now: a.clock, refused: failure)
+		else:
+			break
+	if as_u64(a.code)!=row.read_u64_le(64): return false
+	if a.clock!=row.read_u64_le(72) or a.frontier!=row.read_u64_le(80): return false
+	if a.code!=0: return a.request==3 and as_u64(a.undo_frame)+row.read_u64_le(88)==1
+	return a.request==4 and a.steps==row.read_u64_le(96)

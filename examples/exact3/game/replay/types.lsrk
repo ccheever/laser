@@ -1,5 +1,6 @@
 record GrPin:
 	tick: u64
+	slot: u32
 
 record GrKeeperState:
 	start: u64
@@ -105,3 +106,24 @@ record GrSpan:
 	required: u32
 	body: u32
 	end: u32
+
+// Request 1 restores the retained boundary, 2 drives one staged tick,
+// 3 rolls back the original world, 4 publishes the staged checkpoints.
+record GrAttempt:
+	request: u32
+	code: u32
+	rewind: u32
+	undo_frame: u32
+	advance: u32
+	stalls: u32
+	flags: u32
+	original: u64
+	old_frontier: u64
+	frontier: u64
+	clock: u64
+	begin: u64
+	slots: u64
+	window: u64
+	steps: u64
+	failed_tick: u64
+	failed_end: u64
