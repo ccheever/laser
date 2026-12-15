@@ -8,14 +8,14 @@
       "$LASER build $TMPDIR/webrouting.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebrouting.a",
       "$LASER build $TMPDIR/webrouting.lsrk --release --lean --target=wasm32 -o $TMPDIR/webrouting.wasm"
     ],
-    "sha256": "53159a41e9ea00a9f7f90ef80ddfd9b47dae77623966c7d37aa968b5e82e7c20",
+    "sha256": "1b4d1f31ae6077fec7dfe562ea171b1f60341f335bdda6d6725dfca3b3eaa5f9",
     "native": {
-      "approved": 89,
-      "residual": 75
+      "approved": 292,
+      "residual": 114
     },
     "wasm32": {
-      "approved": 89,
-      "residual": 75
+      "approved": 292,
+      "residual": 114
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -24,17 +24,17 @@
       "rustc --edition=2021 -O $TMPDIR/harvest.rs -o $TMPDIR/harvest",
       "$TMPDIR/harvest",
       "$LASER test $TMPDIR/replay.lsrk --json",
-      "$LASER test $TMPDIR/replay.lsrk --json"
+      "$LASER test $TMPDIR/replay.lsrk --json",
+      "node oracle/wasm.mjs $TMPDIR/webrouting.wasm"
     ],
-    "vectors": 42,
-    "passed": 43,
+    "vectors": 136,
+    "passed": 137,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "refused": [
-      "choice inversion"
-    ]
+    "combined_seed_failed_tests": 87,
+    "wasm": 136
   }
 }

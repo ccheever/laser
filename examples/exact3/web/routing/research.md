@@ -28,3 +28,21 @@ validated input before proposing syntax. A negative signed cursor and
 explicit byte windows keep publication visible. No new language change
 proposed. Astra 6.3, Fable and Neon seats remain open under the lane's
 ban on independent review.
+
+## Request transports
+
+[observed] 136 Rust vectors and one misuse test passed all three arms.
+Wasm ran all 136 vectors. The wasm runner derives from the web lead's
+runner and refreshes its memory view after arena growth. A combined
+mutation changed dispatch, choice, request options, attachment and boot.
+See evidence.json. The scratch adapter still supplies control fragments,
+translates seam errors and drives document publication. Native integration
+is separate from the isolated transport oracle. In particular the oracle
+checks refusal, without requiring the error message, for malformed
+internal templates. Fixed hooks use a checked in-place splice. Callers
+reserve room for intermediate bytes, even if the final script shrinks.
+An internal 4 KiB carrier workspace covers the pinned variants.
+
+[inferred] Measure the whole publication before tuning copies. The local
+byte writer cost is unresolved. Retain the reference, and keep the
+language unchanged. Review seats remain open.

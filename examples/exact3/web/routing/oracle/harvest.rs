@@ -7,6 +7,7 @@ fn vector(op: &str, flags: u32, s: &str, name: &str, output: &str) {
     println!("{op}\t{flags}\t{}\t{}\t{}", hex(s), hex(name), hex(output));
 }
 fn main() {
+    transport_vectors();
     let select = |s: &str, name: &str| {
         for yes in [false, true] {
             vector("select", yes as u32, s, name, &select_template(s, name, yes));
@@ -29,4 +30,34 @@ fn main() {
         let key = format!("x{seed}");
         select(&format!("/*{key}{{*/a/*}}else{{*/b/*}}{key}*/z").repeat(1+(seed%4) as usize), &key);
     }
+}
+
+fn transport_vectors() {
+    use requests::*;
+    let wire = "/*request.factory*//*request.encode*//*request.transport*//*request.startup*//*request.grant*//*request.send*//*request.decode*/entry.controller/*request.retire*/.abort();entry.controller/*request.retire*/.abort();";
+    let full = include_str!("mutation.js");
+    let caller = |s: &str, f: u32| {
+        let bit=|m: u32| f&m!=0;
+        let t=Transport{startup:bit(1), development:bit(2), keyed:bit(4), mutations:bit(8), app_mutations:bit(16), modules:bit(32)};
+        vector("wire",f,s,"",&wire_transport(s,bit(64),t,bit(128),bit(256)).unwrap_or_else(|_|"REFUSE".into()));
+    };
+    for f in [0,1,2,5,7,8,16,31,32,44,63,64,65,69,72,79,83,99,127,128,129,140,255,256,257,321,384,385,511] { caller(wire,f); }
+    caller(full,192);
+    for key in ["factory","encode","transport","startup","grant","send","decode","retire"] {
+        let key=format!("/*request.{key}*/");
+        for n in [0,2] { caller(&wire.replacen(&key,&key.repeat(n),1),192); }
+    }
+    let sender=include_str!("request-transport.js");
+    let emit=|s:&str,f:u32| vector("sender",f,s,"",&transport_with_headers(s,f&1!=0,f&2!=0,f&4!=0,f&8!=0).unwrap_or_else(|_|"REFUSE".into()));
+    for f in 0..16 { emit(sender,f); }
+    for key in ["/*request.options*/","/*request.dispatch*/","/*request.finish*/","/*reply{*/","/*}reply*/","/*}else{*/","/*keep-headers{*/","/*}keep-headers*/"] {
+        for n in [0,2] { emit(&sender.replacen(key,&key.repeat(n),1),3); }
+    }
+    let boot=include_str!("route-request-launch.js");
+    let launch=|s:&str,f:u32| vector("boot",f,s,"",&launch_template(s,f&1!=0,f&2!=0).unwrap_or_else(|_|"REFUSE".into()));
+    for f in 0..4 { launch(boot,f); }
+    for key in ["/*work{*/","/*}work*/","/*args{*/","/*}args*/","/*}else{*/"] {
+        for n in [0,2] { launch(&boot.replacen(key,&key.repeat(n),1),3); }
+    }
+    for f in 0..2 { vector("attach",f,"","",&attach_launch(f!=0)); }
 }

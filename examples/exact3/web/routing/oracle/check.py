@@ -50,8 +50,21 @@ def build(k):
 def reference():
     routes = (src/'routes.rs').read_text()
     code = routes[routes.index('pub(crate) fn select_template'):routes.index('// These hooks apply')]
+    requests=(src/'route_requests.rs').read_text()
+    events=(src/'events.rs').read_text()
+    def section(a,b):
+        return requests[requests.index(a):requests.index(b,requests.index(a))]
+    start=events.index('pub(crate) fn replace_once')
+    code+='mod active { pub mod events { '+events[start:events.index('\n}',start)+2]+' }}\n'
+    code+='mod requests { use crate::active;\n'
+    code+=section('const RETIRE_LAUNCH','#[derive(Default)]')
+    code+=section('fn launch_template','#[allow(clippy::too_many_arguments)]')
+    code+=section('fn startup_carrier','#[cfg(test)]\n#[path')
+    code+='}\n'
+    # Only visibility changes in the scratch module containing the private entry points.
+    code=code.replace('\nfn launch_template','\npub fn launch_template').replace('\nfn transport_with_headers','\npub fn transport_with_headers')
     (w/'reference.rs').write_text(code)
-    for name in ['route-session','route-instances']:
+    for name in ['route-session','route-instances','app-mutation','request-transport','route-request-launch','mutation']:
         shutil.copy(src/(name+'.js'),w)
     shutil.copy('oracle/harvest.rs',w)
     run('rustc','--edition=2021','-O',w/'harvest.rs','-o',w/'harvest')
@@ -70,19 +83,32 @@ def replay(k,seed=False):
         op,flags,s,name,result = line.split('\t')
         size = len(result)//2
         call=f'web_routing_select(s: {literal(s)}, name: {literal(name)}, selected: {flags}, edit dst: buf.as_mut_slice())'
+        if op in ('sender','boot'):
+            call=f'web_routing_{op}(s: {literal(s)}, flags: {flags}, edit dst: buf.as_mut_slice())'
+        if op=='attach':
+            call=f'web_routing_attach(startup: {flags}, edit dst: buf.as_mut_slice())'
+        if op=='wire':
+            call=f'web_route_requests_emit(s: {literal(s)}, flags: {flags}, edit detail: detail.as_mut_slice(), edit dst: buf.as_mut_slice())'
+        check=f'n=={size} and buf.as_slice().eq_at(0,{literal(result)})'
+        if bytes.fromhex(result)==b'REFUSE': check='n==-3'
+        if op!='select': size=max(size,len(s)//2)+4096
         tests.append(f'''pub fn test_web_routing_{i}() -> bool:
 \tfacets no_gc, fuel
 \tvar buf: FixedArray[u8,{max(1,size)}]=fixed_new()
+\tvar detail: FixedArray[u32,1]=fixed_new()
 \tlet n={call}
-\treturn n=={size} and buf.as_slice().eq_at(0,{literal(result)})''')
+\treturn {check}''')
     t = w/'replay.lsrk'
     body=k.read_text()
-    if seed: body=body.replace('if yes:', 'if not yes:',1)
+    if seed:
+        body=body.replace('if yes:', 'if not yes:',1).replace('launch.attach();queueMicrotask','launch.skip();queueMicrotask',1)
+        body=body.replace("redirect:'error'","redirect:'wrong'").replace('if t.modules==1:', 'if t.modules==0:',1)
+        body=body.replace('name: b"work", yes: (flags&1)!=0','name: b"work", yes: (flags&1)==0')
     t.write_text(body+'\n'+'\n'.join(tests)+'\n'+Path('oracle/private.lsrk').read_text())
     r=json.loads(run(laser,'test',t,'--json',fail=seed))
     if seed:
         assert not r['ok'] and r['failed']
-        stage['refused']=['choice inversion']
+        stage['combined_seed_failed_tests']=r['failed']
     else:
         assert r['ok'] and r['passed']==t.read_text().count('pub fn test_web_')
         assert r['arms']==['native-o3','native-asan-ubsan','pilot']
@@ -107,8 +133,15 @@ def main():
         Path('baseline.json').write_text(json.dumps(data,indent=2)+'\n')
         print(data['session_tabs_ns'])
         return
-    replay(k)
-    replay(k,True)
+    if mode!='integration':
+        replay(k)
+        replay(k,True)
+        stage['wasm']=int(run('node','oracle/wasm.mjs',w/'webrouting.wasm'))
+    if mode=='vectors': Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')
+    if mode in ('check','integration'):
+        from integration import integrate
+        stage=data['rung3']={'commands':[]}
+        integrate(w,rust,run,stage,clean,mode=='check')
 
 try:
     main()

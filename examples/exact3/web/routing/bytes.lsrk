@@ -67,3 +67,89 @@ pub fn web_routing_select(s, name: Slice[u8], selected: u8, edit dst: Slice[u8])
 	if selected>1: return -3
 	if not web_routing_valid(s) or not web_routing_valid(name): return -2
 	return web_routing_choose(s:, name:, yes: selected==1, edit dst:)
+
+fn web_routing_count(s, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	var start: u32=0
+	while start<s.len:
+		let i=web_routing_find(s:, key:, start:)
+		if i==s.len: break
+		n+=1
+		start=i+key.len
+	return n
+
+// Only the initialized prefix participates in a checked replacement.
+fn web_routing_patch(edit dst: Slice[u8], n: i64, key, value: Slice[u8], count: u32) -> i64:
+	facets no_gc, fuel
+	if n<0: return n
+	if key.len==0 or n>as_i64(dst.len): return -3
+	var end=as_u32(n)
+	var i: u32=0
+	var hits: u32=0
+	while i<end and key.len<=end-i:
+		if dst[i]!=key[0] or not dst.eq_at(i,key):
+			i+=1
+			continue
+		if hits==count: return -3
+		hits+=1
+		let next=i+key.len
+		if value.len>key.len:
+			let add=value.len-key.len
+			if add>dst.len-end: return -1
+			var j=end
+			while j>next:
+				j-=1
+				dst[j+add]=dst[j]
+			end+=add
+		else:
+			let sub=key.len-value.len
+			for j in next..<end: dst[j-sub]=dst[j]
+			end-=sub
+		for j in 0..<value.len: dst[i+j]=value[j]
+		i+=value.len
+	if hits!=count: return -3
+	return as_i64(end)
+
+@export_abi
+pub fn web_routing_hook(s, key, value: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not web_routing_valid(s) or not web_routing_valid(key) or not web_routing_valid(value): return -2
+	let n=web_routing_put(edit dst:, p: 0, s:)
+	return web_routing_patch(edit dst:, n:, key:, value:, count: 1)
+
+fn web_routing_trim(edit dst: Slice[u8], n: i64) -> i64:
+	facets no_gc, fuel
+	if n<0: return n
+	var p: u32=0
+	var end: u32=0
+	var leading=true
+	for i in 0..<as_u32(n):
+		let c=dst[i]
+		if c==10:
+			p=end
+			leading=true
+			continue
+		let space=c==32 or (c>=9 and c<=13 and c!=11)
+		if leading and space: continue
+		leading=false
+		dst[p]=c
+		p+=1
+		if not space: end=p
+	return as_i64(end)
+
+fn web_routing_bit(flags, mask: u32) -> bool:
+	return (flags&mask)!=0
+
+fn web_routing_num(edit dst: Slice[u8], p: i64, x: u32) -> i64:
+	facets no_gc, fuel
+	if p<0: return p
+	var scale: u32=1
+	while scale<=x/10: scale=scale*10
+	var n=as_u32(p)
+	while scale>0:
+		if n>=dst.len: return -1
+		dst[n]=as_u8(48+((x/scale)%10))
+		scale=scale/10
+		n+=1
+	return as_i64(n)
