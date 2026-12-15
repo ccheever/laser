@@ -255,3 +255,20 @@ def install(src):
     s=(src/'held.rs').read_text()
     assert s.count('.take(MAX_REPORT_SEEN)')==1
     (src/'held.rs').write_text(s.replace('.take(MAX_REPORT_SEEN)', '.take(limit)'))
+
+    body('world.rs','    summary: Summary,','    consumer: Option<', '''    summary: Summary,
+    counts: gn::GnCounts,''')
+    body('world.rs','            summary,','            consumer: None,','''            summary,
+            counts: gn::GnCounts::default(),''')
+    body('world.rs','        let mut requested = (false, 0);','        let (mut timer, mut next)', '''        let mut requested=gn::GnDemand::default();
+        let mut publish=|world:&Self|{
+            let wanted=(world.session.wants_pointer(),world.session.device_epoch());
+            if gn::gn_publish_demand(&mut requested,wanted.0,wanted.1).unwrap(){request(wanted);}
+        };''')
+    body('world.rs','                    self.summary.ticks =','                    self.summary.period =','''                    let c=std::mem::take(&mut self.counts);
+                    self.summary.turns=c.turns;
+                    self.summary.idle=c.idle;
+                    self.summary.frames=c.frames;
+                    self.summary.resting=c.resting;
+                    self.summary.ticks=self.session.next_tick().map_or(0,|t|t.0);''')
+    body('world.rs','        let left =\n            |time:', '\n    }\n}',P('oracle/adapter/batch.rs').read_text())

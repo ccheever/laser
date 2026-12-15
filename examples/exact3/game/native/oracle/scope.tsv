@@ -11,7 +11,7 @@ src/reload.rs	gn_json_string gn_json_value gn_quote gn_reload_decode gn_reload_l
 src/start.rs	gn_default_store gn_restore gn_start_session gn_start_coded
 src/window.rs	gn_button gn_stop_ends gn_side_period
 src/window/pointer.rs	gn_demand gn_press gn_grab gn_cursor gn_drop gn_motion gn_wheel
-src/world.rs	gn_acquire gn_admit gn_apply gn_wait gn_world_nanos gn_world_deadline gn_turn gn_observe
+src/world.rs	gn_acquire gn_admit gn_apply gn_wait gn_world_nanos gn_world_deadline gn_turn gn_observe gn_account gn_publish_demand gn_batch
 examples/drift.rs	gn_fixture gn_fixture_next gn_register
 examples/lantern-field.rs	gn_fixture gn_fixture_next gn_register
 examples/wharf.rs	gn_fixture gn_fixture_next gn_register

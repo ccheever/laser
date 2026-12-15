@@ -31,7 +31,7 @@ game/native/src/vulkan/screen.rs,300,src,partial,1,display.lsrk,K decides surfac
 game/native/src/window.rs,918,src,partial,3,pacing.lsrk pointer.lsrk events.lsrk,"K owns button transitions, stop classification and monitor period. Rust owns winit dispatch."
 game/native/src/window/both.rs,169,src,partial,1,display.lsrk,K selects event destination. Rust owns event loop and applications.
 game/native/src/window/pointer.rs,576,src,complete,3,pointer.lsrk,"K controls capture, fallback, restoration on drop, motion and wheel values. Rust holds the live cursor and forwards window and side operations."
-game/native/src/world.rs,1131,src,partial,3,pacing.lsrk types.lsrk turn.lsrk events.lsrk,"K owns deadline, acquisition, event and turn decisions. Rust holds payloads, session, wakeups and threads."
+game/native/src/world.rs,1131,src,partial,3,pacing.lsrk types.lsrk turn.lsrk events.lsrk ledger.lsrk,"K owns batch draining, pointer request state, turn counters, frame sampling, deadlines, acquisition and event decisions. Rust holds payloads, Session, Surface and Consume callbacks, clock and mpsc handles."
 game/native/tests/acquire.rs,350,test,replayed,3,events.lsrk turn.lsrk pacing.lsrk,"Panel acquisition, waits and turn transitions. All 11 cases entered K through the mixed host."
 game/native/tests/arrival.rs,116,test,replayed,3,turn.lsrk,Loss streak while uploading. The case entered K through the mixed host.
 game/native/tests/both/mod.rs,233,test,untouched,0,,Test support or executable fixture. No standalone case inventory.
