@@ -6358,7 +6358,10 @@
       "cargo build --offline --locked --release -p contract-lower -p contract-syntax -p exact-kernel-style -p exact-forma -p exact-num -p exact-plan -p serde_json",
       "python3 -B styles/oracle/capture.py (scratch) and cmp answers.tsv styles/oracle/vectors.tsv",
       "laser build styles.lsrk --release --lean --static-lib libstyles.a --emit-abi abi",
-      "oracle/bypass.py instrument, rustc -O styles/oracle/generate.rs, ./generate and ./generate NAME for each bypass"
+      "oracle/bypass.py instrument, rustc -O styles/oracle/generate.rs, ./generate and ./generate NAME for each bypass",
+      "laser test suite.lsrk",
+      "laser build portable.lsrk --target=wasm32 --release --lean -o suite.wasm --wasm-export laser_test_* (each test)",
+      "node oracle/wasm.js 2332"
     ],
     "source_sha256": "6aaabd7f8ace47874e53705e134e957446c9eb0044919af8bc0b100592538fc3",
     "vectors_sha256": "86989f4b0cf7fb27a8b92fa412fd70c956463403c0a3986102fd4aaf27540e57",
@@ -6398,6 +6401,13 @@
         "portable.cl_styles_test_index (function 943), declared on K line 18970: Lean cutpoint check failed. Function not proved. See loops on K lines 18979, 18985."
       ],
       "suite_sha256": "89ee8644b1f2c86194644e06835904ac017dea2292a6fbdc307a5dd598890294"
-    }
+    },
+    "full_tests": 2332,
+    "full_vectors": 35705,
+    "wasm_tests": 2332,
+    "wasm_approved": 42174,
+    "wasm_residual": 3782,
+    "suite_sha256": "297c3861ce4e807b14e0229fc29a895096921cbba918c0b7f0a7045603361489",
+    "replay": "f0dba3069 with class_tests.lsrk from 1974eb92d0, before component slot assignment"
   }
 }

@@ -1334,3 +1334,9 @@ change from a bound of 15 to 16 was equivalent because 16 had already
 taken the let branch. Moving the upper bound before dispatch made
 opcode 17 the boundary case. Both controls and all 12 changed copies
 then produced their required results. Full vector replay remains pending.
+
+The separate prior-name and publication helpers passed the complete
+2,332-test suite on three native arms and on Wasm. The portable
+module certified 42,174 of 45,956 sites. This replay used the 35,705
+Rust answers and the f0dba3069 production source with the class tests
+from 1974eb92d0. It precedes the component storage change.
