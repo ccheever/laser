@@ -764,6 +764,7 @@ pub(crate) fn observe(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
         let hint = lint::react_native(&a.name).unwrap_or_default();
         answer("guard",format!("cl_attributes_guard_case(tag:{},name:{},only:{only},hint:{},kind:{kind},bits:{bits},msg:{})",lit(tag),lit(&a.name),lit(hint),diag(err)));
     }
+    handler_bound(l,scope);
 }
 fn bytecode(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
     use crate::match_view::{ArmBindingSource as Source, MatchSubject as Subject};
@@ -1249,5 +1250,39 @@ fn role_cases(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
             };
             answer("rewrite",format!("cl_attributes_rewrite_case(role:{role},kind:{kind},word:{},tag:{output},expected:{bytes})",lit(word)));
         }
+    }
+}
+
+
+fn handler_bound(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
+    let a = Span::at(51, 1, 1, 1);
+    let b = Span::at(52, 1, 1, 1);
+    let mut attr = attrs("press=?").pop().unwrap();
+    let mut published = Vec::new();
+    for word in ["", "hi", "é", "hi", "a\0b"] {
+        let args = vec![Expr::Str(word.into(), a), Expr::None(b)];
+        let codes: Vec<_> = args.iter().map(|e| l.expr_code(e,scope,0).unwrap()).collect();
+        attr.value = Expr::Call("moved".to_owned(), args, attr.span);
+        let before = published.len();
+        l.handler("button", "press", None, &attr, scope, 0, &mut published).unwrap();
+        assert_eq!(published.len(), before + 1);
+        let (_,action,bound) = published.last().unwrap();
+        assert_eq!(*action,l.actions[0]);
+        assert_eq!(bound,&codes);
+        answer("publish",format!(
+            "cl_attributes_bound(action:{},first:{},second:{},expected:{})",
+            action.0,words(&[codes[0].offset,codes[0].len]),words(&[codes[1].offset,codes[1].len]),
+            words(&[bound[0].offset,bound[0].len,bound[1].offset,bound[1].len])));
+    }
+    for i in 0..2 {
+        let mut args=vec![Expr::Str("x".into(),a),Expr::None(b)];
+        let span=[a,b][i];
+        args[i]=Expr::NamedArg("bad".to_owned(),Box::new(Expr::None(span)),span);
+        attr.value=Expr::Call("moved".into(),args,attr.span);
+        let before=published.len();
+        let err=l.handler("button","press",None,&attr,scope,0,&mut published).unwrap_err();
+        assert_eq!(err.id,"lower-named-argument");
+        assert_eq!(err.span,span);
+        assert_eq!(published.len(),before);
     }
 }
