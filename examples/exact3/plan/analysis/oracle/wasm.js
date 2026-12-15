@@ -16,7 +16,12 @@ for(let p=0;p<cases.length;count++){
     p+=n;
     assert.equal(lib['laser_pa_'+name ](op&0x3fffffff,base,base+8,base+16,base+24),0,'status '+count);
     assert.equal(buf.readUInt32LE(base+24),op>>>30===2?0xfffffffe:op>>>30===1?0xfffffffd:m,'length '+count);
-    assert.deepEqual(buf.subarray(dest,dest+m),cases.subarray(p,p+m),'case '+count);
+    if (process.argv[3]==="production" && name==="delivery" && (op===2 || op===6)) {
+        assert.equal(m,1);
+        assert.equal(buf[dest],0,"production authority "+count);
+    } else {
+        assert.deepEqual(buf.subarray(dest,dest+m),cases.subarray(p,p+m),'case '+count);
+    }
     p+=m;
 }
 console.log(count)

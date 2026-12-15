@@ -6,3 +6,8 @@ pub fn test_pa_grant_capacity() -> bool:
 	if pa_device(op: 0, s: b"", edit d: d.as_mut_slice(), edit w: w.as_mut_slice())!=1: return false
 	if pa_space(s: b"", i: 0)!=0: return false
 	return pa_trim(b"")==0
+
+// Neighbors of U+205F. Neither U+205E nor U+20DF is whitespace.
+pub fn test_pa_space_neighbors() -> bool:
+	if pa_space(s: b"\xe2\x81\x9e", i: 0)!=0: return false
+	return pa_space(s: b"\xe2\x83\x9f", i: 0)==0

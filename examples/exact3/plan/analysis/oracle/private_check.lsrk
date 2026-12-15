@@ -4,6 +4,7 @@ pub fn test_pa_tool_capacity() -> bool:
 	var w: FixedArray[u32, 1]=fixed_new()
 	let number=b"\x07\x0d\x00\x00\x00\x64\x00\x00\x00\x00\x00\x00\x00"
 	if pa_json_leaf(s: number, i: 0, edit d: d.as_mut_slice(), p: 0)!=PA_FULL: return false
+	if pa_json_leaf(s: number, i: 0, edit d: d.as_mut_slice(), p: 1)!=PA_FULL: return false
 	if pa_json_display(s: b"\x05\x05\x00\x00\x00", start: 0, edit d: d.as_mut_slice(), pos: 0, edit w: w.as_mut_slice().take_mut(0))!=PA_FULL: return false
 	let input=b"\x02\x00\x00\x00ab\x03\x05\x00\x00\x00\x03\x05\x00\x00\x00"
 	return pa_check(op: 0, s: input, edit d: d.as_mut_slice(), edit w: w.as_mut_slice())==PA_FULL

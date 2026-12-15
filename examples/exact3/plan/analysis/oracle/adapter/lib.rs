@@ -77,8 +77,11 @@ fn keyword(s: &[u8], words: &[&'static str]) -> &'static str {
         .find(|x| Some(*x) == v.as_str())
         .unwrap()
 }
+fn read_word(b: &[u8]) -> u32 {
+    u32::from_le_bytes(b[..4].try_into().unwrap())
+}
 fn word(b: &[u8]) -> usize {
-    u32::from_le_bytes(b[..4].try_into().unwrap()) as usize
+    read_word(b) as usize
 }
 fn bits(b: &[u8]) -> u64 {
     u64::from_le_bytes(b[..8].try_into().unwrap())

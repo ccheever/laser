@@ -97,13 +97,16 @@ def check(name,parts):
         assert panic.read_bytes()==Path(panic.name).read_bytes(),name
         blob+=panic.read_bytes()
     Path(name+'.vectors').write_bytes(blob)
-    i=count=0
+    i=count=ranges=limits=0
     while i<len(blob):
         op,n,m=struct.unpack_from('<III',blob,i)
+        assert op>>30 in (0,1,2)
+        ranges+=int(op>>30==2)
+        limits+=int(op>>30==1)
         i+=12+n+m
         count+=1
     assert i==len(blob) and count
-    state=evidence['modules'][name]=dict(vectors=count,sha256=hashlib.sha256(blob).hexdigest(),mutations=0)
+    state=evidence['modules'][name]=dict(vectors=count,range_panics=ranges,limit_panics=limits,sha256=hashlib.sha256(blob).hexdigest(),mutations=0)
     state['wasm']=int(run(2,'node',oracle/'wasm.js',name))
     assert state['wasm']==count
     data=''.join(f'\\x{x:02x}' for x in blob)
@@ -165,11 +168,14 @@ def main():
         run(2,laser,'test','fault_production.lsrk',mut='production')
         build('integrated',join(parts.replace('authority','oracle/linked')))
         for name,state in evidence['modules'].items():
+            state['production_wasm']=int(run(2,'node',oracle/'wasm.js',name,'production'))
+            assert state['production_wasm']==state['vectors']
             state['integrated_wasm']=int(run(2,'node',oracle/'wasm.js',name,'integrated'))
             assert state['integrated_wasm']==state['vectors']
         integrate(rust_tree,src,work,debug,flags,run,evidence,os.environ['PA_RUSTC'])
     if len(sys.argv)==1:
         evidence['totals']=dict(vectors=sum(m['vectors'] for m in evidence['modules'].values()),
+            panics=sum(m['range_panics']+m['limit_panics'] for m in evidence['modules'].values()),
             mutations=sum(len(c['rejected']) if isinstance(c.get('rejected'),list) else int('rejected' in c) for c in evidence['rungs']['2']))
         import csv
         assert set(evidence['integrated_replay'])==set(modules)
