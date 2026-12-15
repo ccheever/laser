@@ -193,20 +193,20 @@
   "startup": 7,
   "rung2": {
     "ok": true,
-    "passed": 64,
+    "passed": 65,
     "failed": 0,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "elapsed_ms": 3341.572
+    "elapsed_ms": 3977.154
   },
   "rung1": {
     "approved": 12,
     "residual": 7
   },
-  "wasm": 64,
+  "wasm": 65,
   "mutations": 14,
   "integration": 4,
   "bypass": {

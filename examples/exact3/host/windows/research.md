@@ -72,3 +72,28 @@ Rust 0.94–7.06 ms, and process high-water RSS was 44,900 KiB. These
 are elapsed times on a heavily shared Linux host. The K batches are
 slower and the change in machine load makes comparisons between
 runs unreliable. The sample does not include Win32 presentation.
+
+## Compiler update 3
+
+The archive run on Linux x86-64 used compiler 2f0700f0 and Rust
+1.100.1. All 65 tests passed per arm and under Node. These include
+a fifth private test combining a host error with a leave request or
+an editable control and checking argument versus platform precedence.
+The process adapter uses a checked argument count. Dispatch continues
+to pass signed coordinates as the same 32 bits. All four original
+integration cases and seven process cases agreed. The 14 seeded
+changes, the early-return checks and both 40-edit kmutate samples
+were refused. Lean approved 12 sites with seven residual checks.
+
+The static library and Wasm module also built without RUST_TREE.
+An extra development Wasm trace reached all seven implementation
+functions. The non-Windows process refusal and simulated launches
+do not establish Win32 parity. Update 3 still rejects the function
+value in repro/window_callback.lsrk. No real dependent was found.
+
+The latest eight paired Tick batches in oracle/bench.txt took
+10.78–22.05 ms in K with bindings and 0.92–11.63 ms in Rust. Peak
+child RSS was 43,008 KiB. Timings are noisy on this host. The median
+K batch remains slower. The memory measurement now uses getrusage
+for the test process and the executable comes from Cargo JSON.
+The macOS path is untested here.
