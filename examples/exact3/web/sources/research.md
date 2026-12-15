@@ -58,13 +58,45 @@ Projection sorting compares the rendered JavaScript, so field 10 precedes
 field 2 in the unbounded case. Rewriting viewport references validates
 all operand addresses and mappings before the first edit.
 
-[Observed] The Rust bridge still owns table marshalling, stage sequencing,
-some argument and slot searches, plan updates, storage growth and calls
-to other groups. Active expressions, mutation guards, engine order, plan
-analysis placeholders and census updates still run in Rust. There is no
-combined K plan or census for the resource assembly path. The adapter
-bypasses the original source functions. Its remaining decisions preclude
-a complete source claim.
+[Observed] The wire, member and page calls use completion tags. Each
+request advances only on a successful result. The K steps preserve which
+expression sees the first failure. The enclosing plan supplies borrowed
+columns, and the host applies the approved update. K also owns the
+name lookup, arg admission, observer classification, position compaction
+and serialization. The Rust side still walks the enclosing plan to pack
+rows, calls the requested sibling owners and grows caller storage. It
+unpacks status values and the resulting map into the types of the caller.
+
+[Observed] The dependency bridge uses core-plan cp_orders mode 2 for
+resource order. The first four words per vertex are followed by the edge
+pool, which grows by retry. pa_placeholder reads a snapshot with field
+strings, type and field columns, the declared bytes and the current row.
+The web writer maps its normalized prefix to the same preorder tags as
+a live value. K retains separate tags for option absence and unit.
+The port copies plan analysis, core-plan and core-eval files unchanged.
+The dependency build selects only transitively called declarations,
+exports the private operations needed here and keeps the two base text
+operations local to avoid duplicate ABI symbols. It checks the originals
+byte for byte before compilation.
+
+[Observed] Ten seeded differential streams use a common xorshift state
+starting at 0x14900190. Each stream runs one million comparisons in
+[the generated harness](oracle/generated.rs). They cover bytecode,
+URL and header templates, raw template bytes, pointer selection, family
+edits, page wiring, requests, placeholders and reply decoder generation.
+Generated rows stand in for read-only plan accessors. Original Rust
+bodies and the selected plan and JSON libraries supply the answers.
+Examples include every opcode byte, invalid UTF-8, truncated lengths,
+nested options, depth 63 through 65, non-finite wire numbers, missing
+hooks, duplicate names and header case. Non-finite instruction values
+compare by NaN class or exact bits. The reply trial also compares the
+list-limit side effect on failure.
+
+[Observed] The group has 1,679 lines of production K across
+19 top-level files. The excluded adapter has 1,273 Rust lines and
+24 Python lines. The rest of oracle has 907 Rust, 623 Python,
+41 JavaScript and 339 K lines. These counts exclude vendor files,
+data and generated bindings.
 
 ## Misses and friction
 
@@ -76,21 +108,29 @@ rerun. Of 15 units, two contain only constants. The original facts sample
 changed a range token. After the bytecode work a new facts sample
 disabled the sole gate on an otherwise fixed view. A new test observes
 the transition from no gates to one. This sample also failed on rerun.
-The [last sample per unit](oracle/seed19.tsv) retains the concrete edits.
-The normal check runs 13 independently renamed variants in one test
-compilation. Each must fail a witness that passed against the original.
-This is sampling. Full
-coverage of every predicate, poisoned plan and compound failure remains
-unproven.
+The next run found two further holes. A section at offset zero
+and a missing route-head loop now have separate witnesses. The
+[last sample per unit](oracle/seed19.tsv) retains the concrete edits.
+These are deterministic samples, with no claim of exhaustive predicate
+coverage. Two script-only files have no sites to mutate.
+
+[Observed] Generated decoder case 16 reached an option containing a
+bounded list of nested options. The Rust child failed before the list
+limit was applied. K previously set the helper flag on entering the list.
+It now sets the flag when leaving a successfully decoded item. A separate
+K case checks a failed item and a successful one. This result matters
+even though the public error text agreed. The byte-comparison audit
+replaced dynamic needles with a length guard and byte loop. Unequal
+suffixes, a short tail, a nonzero match and the empty end now have
+explicit cases.
 
 [Observed] Separate edit markers are needed for two mutable slices.
 A nested missing-brace scan failed Lean's cutpoint check. Moving the scan
 into web_sources_close restored verification and preserved the failure
 path. Constants in the join must remain private. Duplicate definitions and
 unused imports were caught during assembly. Frozen WebSpan imports worked.
-The two-target verify reports 965 approved sites and 251 residual checks
-for web sources per target. The plan closure adds 88 approved and 48
-residual per target. Runtime checks remain enabled.
+See [evidence](evidence.json) for the approved and residual
+counts of each library. Runtime checks remain enabled.
 
 [Inferred] An explicit stack gives useful path rollback and bounded depth
 at the cost of a larger state description than recursive Rust. The current
@@ -104,46 +144,49 @@ is proposed.
 the same machine. Carrier rotates through all eight tags 800,000 times.
 The second workload alternates the two page helpers 1,000 times and
 returns owned UTF-8 strings. Each checks the answers before timing and
-checks the batch total. The carrier order alternates and the page order
-rotates with a second Rust control. The table gives medians of 11 batches
-and the second through tenth ordered paired differences, in nanoseconds.
-The interval is descriptive on this shared host.
+checks the batch total. The carrier order alternates. The page order rotates
+through the shipping formatter, K, a second shipping run and a clone
+of cached Rust output. The cached variant makes preassembly available
+to both languages. The table gives medians of 11 batches and the second
+through tenth ordered paired differences in nanoseconds. This is a
+descriptive range on a shared host.
 
 | Batch | Rust | K | Median K minus Rust | Paired range |
 |---|---:|---:|---:|---:|
-| Carrier | 274,083 | 716,750 | +364,792 | +216,000 to +515,666 |
-| Page helpers | 1,628,166 | 458,042 | −1,131,124 | −1,452,041 to −1,046,208 |
+| Carrier | 330,583 | 702,083 | +371,500 | +366,375 to +376,208 |
+| Page helpers, shipping | 2,365,166 | 570,125 | −1,831,541 | −2,279,666 to −822,667 |
+| Page helpers, cached | 195,083 | 570,125 | +292,792 | +207,625 to +569,375 |
 
-[Observed] The Rust page control median was 1,508,000 ns. Its paired
-differences from the first Rust run ranged from −743,083 to +19,583 ns
-under the same rule. Neither carrier path allocates heap memory. The
-page benchmark reserves 12,288 bytes in K's caller, then transfers that
-buffer. The Rust result capacities were 7,976 and 8,952 bytes before
-accounting for temporary formatting allocations. The integrated bridge
-also allocates plan columns and separate scratch, retries and copies
-results. These figures establish buffer costs only. Peak resident memory
-and whole-publication costs are unresolved.
+[Observed] The second shipping Rust median was 2,440,875 ns. Its paired
+range against the first run was −1,240,917 to +1,476,792 ns. One K batch
+took 24,821,667 ns and remains in the raw samples. Neither carrier path
+allocates on the heap. The K page benchmark reserves 12,288 bytes in
+the caller and transfers that buffer. Rust result capacities for the two modes were
+7,976 and 8,952 bytes. The cached control keeps one extra copy of each
+string. Formatting temporaries, ABI columns, zeroed buffers, retries and
+result copies add costs. The viewport pass uses one transient mark byte
+per byte of code. Peak process memory and whole-publication costs are
+unresolved.
 
-[Inferred] Scalar crossing costs are visible even with no heap allocation.
-The page experiment compares preassembled K bytes with the pinned
-formatter. A Rust implementation caching those same bytes could narrow
-the difference. These isolated results cannot establish integrated
-parity. Profile the whole publisher separately once a shared generation
-can lend its tables without per-call copying. Include the shipping
-publisher and an equivalent Rust writer, pair plan setup, publication,
-diagnostics and teardown, and retain Rust on regression or uncertainty.
+[Inferred] The shipping comparison rewards preassembly. The cached
+control reversed that result. Measure an integrated publisher separately,
+with borrowed plan tables, repeated calls batched across the ABI, and
+allocation and validation time included. Retain the shipping implementation
+until every primary workload has credible parity.
 
 ## Integrated result
 
-[Observed] The final check passed 120 tests on native O3, native
-ASan/UBSan and Pilot. Node ran 64 Wasm replays. All 13 explicit faults
+[Observed] The final check passed 138 tests on native O3, native
+ASan/UBSan and Pilot. Node ran 64 Wasm replays. All 25 explicit faults
 were refused. With both assigned Rust modules bypassed the linked run
 passed 41 source library cases and 44 integration cases, including the
 normally ignored ones. The painted browser test passed in Chromium and
 the complete exact-sdui-server package passed 40 tests. The four Cargo
 commands recorded one, three, one and two processes reaching K.
-The process witness establishes linkage for a suite. It does not say
-which branches an individual test reached. SDUI tests can return before
+The negative control restored the stock bodies and passed
+the library assertions. The ABI gate rejected it. The process witnesses
+establish suite linkage. Branch coverage for each test remains
+unknown. SDUI tests can return before
 optional browser steps when the checkout has no node_modules directory.
 The painted test explicitly exercised the browser using cached Playwright
 1.65.1 and the installed headless shell. The package manifest asks for
@@ -155,8 +198,7 @@ resolved the two missing-directory errors and reproduced the five record,
 keyboard and line-limit failures. The full painted package passed 54 and
 failed one CPU pixel expectation because hidden already matched at both
 scales. No expected results were changed. A partial lead join assembled
-80 files but failed Lean cutpoints in four sibling functions. See
+84 files but failed Lean cutpoints in four sibling functions. See
 [NOTES.md](NOTES.md). The normal integration path uses only the verified
-resource and sanitize declarations and the plan closure. Rung 3 here
-describes the linked portions in this group. Neither source row is
-complete and the rest of the web crate has separate owners.
+resource and sanitize declarations and the private dependency closure.
+The rest of the web crate has separate owners.
