@@ -78,24 +78,56 @@ fn cli_fe_order_edit(s: Slice[u8], rows: Slice[u32], p,split: u32, edit w: CliFe
 	if not cli_fe_write_order(s:, rows:, order: a, edit w:, edit dst:): return false
 	return cli_fe_write_order(s:, rows:, order: b, edit w:, edit dst:)
 
-@export_abi
-pub fn cli_history_compare(s: Slice[u8], rows: Slice[u32], before: u32, edit dst: Slice[u8]) -> i64:
+fn cli_fe_valid_history(s: Slice[u8], rows: Slice[u32]) -> bool:
 	facets fuel
-	if rows.len%9!=0 or before>rows.len/9: return -2
-	let split=before*9
+	if rows.len%9!=0: return false
 	var p: u32=0
 	while p<rows.len:
-		if rows[p+6]>4: return -2
+		if rows[p+6]>4: return false
 		for k in 0..<4:
 			var j=p+2*k
 			if k==3: j=p+7
 			let lo=rows[j]
 			let n=rows[j+1]
-			if lo>s.len or n>s.len-lo: return -2
-			if base_validate(s.tail(lo).take(n))!=as_u64(n): return -2
+			if lo>s.len or n>s.len-lo: return false
+			if base_validate(s.tail(lo).take(n))!=as_u64(n): return false
 		p+=9
+	return true
+
+// The query is the final key. Its matching position in today's projection
+// and the relative order of overlapping border rows determine restoration.
+@export_abi
+pub fn cli_history_context(s: Slice[u8], rows: Slice[u32], before: u32, edit result: Slice[u32]) -> i64:
+	facets fuel
+	if result.len<2: return -1
+	if not cli_fe_valid_history(s:, rows:) or before>=rows.len/9: return -2
+	let key=rows.len-9
+	let split=before*9
+	let old=cli_fe_lookup(s:, rows:, key:, lo: 0, hi: split)
+	var end=split
+	if old!=CLI_FE_NONE: end=old
+	let now=cli_fe_lookup(s:, rows:, key:, lo: split, hi: key)
+	result[0]=CLI_FE_NONE
+	if now!=CLI_FE_NONE: result[0]=(now-split)/9
+	result[1]=0
+	let target=s.tail(rows[key+4]).take(rows[key+5])
+	var p=split
+	while p<key:
+		if cli_fe_same_block(s:, rows:, a: p, b: key) and not cli_fe_equal_field(s:, rows:, a: p+4, b: key+4):
+			let name=s.tail(rows[p+4]).take(rows[p+5])
+			if cli_history_overlap(a: name, b: target)==1 and cli_fe_lookup(s:, rows:, key: p, lo: 0, hi: end)==CLI_FE_NONE:
+				result[1]=1
+				break
+		p+=9
+	return 2
+
+@export_abi
+pub fn cli_history_compare(s: Slice[u8], rows: Slice[u32], before: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not cli_fe_valid_history(s:, rows:) or before>rows.len/9: return -2
+	let split=before*9
+	var p: u32=0
 	var w=CliFeWriter(n: 0, status: 0)
-	p=0
 	while p<rows.len:
 		if cli_fe_lookup(s:, rows:, key: p, lo: 0, hi: p)==CLI_FE_NONE:
 			let q=cli_fe_lookup(s:, rows:, key: p, lo: split, hi: rows.len)

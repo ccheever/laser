@@ -34,7 +34,7 @@ def install():
     replace('history','state_edits',(ad/'history_rows.rs').read_text()+(ad/'compare.rs').read_text())
     p=src/'forma_history.rs'
     s=p.read_text()
-    p.write_text(s[:s.index('        if edit.order {')]+(ad/'revert.rs').read_text()+s[s.index('    // The unsets together'):])
+    p.write_text(s[:s.index('        let now = today')]+(ad/'revert.rs').read_text()+s[s.index('    // The unsets together'):])
     replace('rows','plain','')
     replace('rows','attr_at',(ad/'attributes.rs').read_text())
     p=src/'forma_rows.rs'

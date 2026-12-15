@@ -98,3 +98,22 @@ pub fn test_cli_fe_written_style() -> bool:
 	a[0]=0
 	if cli_style_attr(names: b"x:hover y", row: b"x", attrs: a.as_slice(), ids: ids.as_slice())!=0: return false
 	return cli_style_attr(names: b"x", row: b"x", attrs: a.as_slice(), ids: ids.as_slice())==-2
+
+pub fn test_cli_fe_history_context() -> bool:
+	var rows: FixedArray[u32, 36]=fixed_new()
+	var result: FixedArray[u32, 2]=fixed_new()
+	for i in 0..<4: rows[9*i+5]=6
+	rows[14]=11
+	rows[23]=11
+	let s=b"border-left"
+	if cli_history_context(s:, rows: rows.as_slice(), before: 2, edit result: result.as_mut_slice())!=2: return false
+	if result[0]!=CLI_FE_NONE or result[1]!=1: return false
+	rows[5]=11
+	rows[14]=6
+	if cli_history_context(s:, rows: rows.as_slice(), before: 2, edit result: result.as_mut_slice())!=2: return false
+	if result[1]!=0: return false
+	rows[23]=6
+	if cli_history_context(s:, rows: rows.as_slice(), before: 2, edit result: result.as_mut_slice())!=2: return false
+	if result[0]!=0 or result[1]!=0: return false
+	if cli_history_context(s:, rows: rows.as_slice(), before: 4, edit result: result.as_mut_slice())!=-2: return false
+	return cli_history_context(s:, rows: rows.as_slice(), before: 0, edit result: result.as_mut_slice().take_mut(1))==-1
