@@ -60,13 +60,23 @@ impl Store {
         }
     }
     pub fn value(&self, parent: u64, key: u64, v: &Json) -> u64 {
+        self.write_value(parent, key, v, false)
+    }
+    pub fn write_value(&self, parent: u64, key: u64, v: &Json, temporary: bool) -> u64 {
+        let symbol = |s: &str| {
+            if temporary {
+                self.temporary(s)
+            } else {
+                self.name(s)
+            }
+        };
         let (kind, raw, n) = match v {
             Json::Null => (0, 0, 0),
             Json::Bool(b) => (1, *b as u64, 0),
             Json::Number(m) if m.is_u64() => (3, m.as_u64().unwrap(), 0),
             Json::Number(m) if m.is_i64() => (2, m.as_i64().unwrap() as u64, 0),
             Json::Number(m) => (4, m.as_f64().unwrap().to_bits(), 0),
-            Json::String(s) => (5, self.name(s), s.len()),
+            Json::String(s) => (5, symbol(s), s.len()),
             Json::Array(a) => (6, 0, a.len()),
             Json::Object(o) => (7, 0, o.len()),
         };
@@ -84,12 +94,12 @@ impl Store {
         match v {
             Json::Array(a) => {
                 for (i, elem) in a.iter().enumerate() {
-                    self.value(row, i as u64, elem);
+                    self.write_value(row, i as u64, elem, temporary);
                 }
             }
             Json::Object(o) => {
                 for (k, val) in o {
-                    self.value(row, self.name(k), val);
+                    self.write_value(row, symbol(k), val, temporary);
                 }
             }
             _ => (),
@@ -98,7 +108,7 @@ impl Store {
     }
     pub fn json(&self, p: u64) -> Json {
         let raw = self.get(p, 3);
-        let children = || self.rows(73).filter(|&i| self.get(i, 0) == p);
+        let children = || self.after(73, p);
         match self.get(p, 2) {
             0 => Json::Null,
             1 => Json::Bool(raw != 0),
@@ -117,27 +127,30 @@ impl Store {
     }
     pub fn arguments(&self, args: &BTreeMap<String, Json>, bytes: &ByteArgs) -> u64 {
         let row = self.call(73, &[0, 0, 7, 0, args.len() as u64]);
+        // Finish a contiguous tree before recording any scope matches.
+        let mut strings = Vec::new();
         for (name, v) in args {
-            self.value(row, self.name(name), v);
+            let item = self.write_value(row, self.temporary(name), v, true);
             if let Some(s) = v.as_str() {
-                let symbol = self.name(s);
-                for i in self.rows(120) {
-                    let prefix = self.text(self.get(i, 1));
-                    let mut scratch = vec![0; s.len()];
-                    let ok =
-                        native::door_path(prefix.as_bytes(), s.as_bytes(), &mut scratch).unwrap();
-                    self.call(122, &[self.get(i, 0), 1, symbol, ok as u64]);
-                }
-                for i in self.rows(121) {
-                    let ok = native::door_origin(
-                        s.as_bytes(),
-                        self.text(self.get(i, 1)).as_bytes(),
-                        self.text(self.get(i, 2)).as_bytes(),
-                        u32::try_from(self.get(i, 3)).unwrap(),
-                    )
-                    .unwrap();
-                    self.call(122, &[self.get(i, 0), 2, symbol, ok as u64]);
-                }
+                strings.push((s, self.get(item, 3)));
+            }
+        }
+        for (s, symbol) in strings {
+            for i in self.rows(120) {
+                let prefix = self.text(self.get(i, 1));
+                let mut scratch = vec![0; s.len()];
+                let ok = native::door_path(prefix.as_bytes(), s.as_bytes(), &mut scratch).unwrap();
+                self.call(122, &[self.get(i, 0), 1, symbol, ok as u64]);
+            }
+            for i in self.rows(121) {
+                let ok = native::door_origin(
+                    s.as_bytes(),
+                    self.text(self.get(i, 1)).as_bytes(),
+                    self.text(self.get(i, 2)).as_bytes(),
+                    u32::try_from(self.get(i, 3)).unwrap(),
+                )
+                .unwrap();
+                self.call(122, &[self.get(i, 0), 2, symbol, ok as u64]);
             }
         }
         for (name, buf) in bytes {

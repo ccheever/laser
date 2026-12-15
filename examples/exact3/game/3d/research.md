@@ -1,11 +1,11 @@
-# Game 3D values and directional shadows
+# Game 3D values, lights and effects
 
 ## Scope
 
 The shared contract is a design for the whole crate. The implementation
-and test claims cover values and sun. The other owners can start
-from the checked layout and GROUPS.tsv. None of the 129 other paths earns
-credit from running the mixed overlay. The Rust implementation remains
+and test claims cover values, sun, clusters and parts of effects. The
+other owners can start from the checked layout and GROUPS.tsv. The
+mixed overlay does not establish coverage for the 101 other paths. The Rust implementation remains
 the shipping reference.
 
 The 91 fixed-integer records declare 502 fields. Their imported constructor
@@ -117,11 +117,11 @@ text. Two warmups precede 11 pairs in alternating order. A repeated Rust
 path estimates machine noise. Fresh processes measure peak resident
 bytes with wait4. This is whole-process memory, including startup.
 
-On this shared arm64 machine the individual medians were 9.765 ms for
-Rust and 69.608 ms for K. The median of paired changes was +499.4%.
-The third and ninth sorted changes were +152.4% and +752.5%. The repeat
-control changed by −8.1%. Rust peaked at 2,129,920 bytes and K at
-2,113,536 bytes. The initial run, before the explicit validation barrier,
+On this shared arm64 machine the update 4 medians were 4.668 ms for
+Rust and 29.447 ms for K. The median of paired changes was +616.7%.
+The third and ninth sorted changes were +173.8% and +961.2%. The repeat
+control changed by −1.36%. Rust peaked at 2,113,536 bytes and K at
+2,097,152 bytes. The initial run, before the explicit validation barrier,
 also showed a slowdown, with equal 2 MiB peaks. Machine contention is
 large. The measurement covers shader preparation alone. It establishes
 neither parity nor a whole-frame cost.
@@ -252,10 +252,16 @@ and GPU performance are outside the measurement.
 The 141 independent inputs are prepacked once for both sides. The
 benchmark repeats that stream 1,024 times. Each pass checks all three
 output words after timing. A separate typed Rust path returns f32s.
-The median of the paired K changes was +92.7%, with considerable
-machine load and a wide spread. The medians of the two Rust output
-word runs differed by 1.632 ms. The observed 16 KiB peak RSS difference
-is a process reading. It does not isolate the lamp owner.
+On compiler 9d7587d8, median Rust and K times were 1.300 and 2.525 ms.
+The paired median change was +68.6%. Repeating the Rust word output
+alone showed a +86.1% paired change. This is a noisy shared-machine
+baseline. Peak process RSS was 2,113,536 bytes on all three paths.
+
+The three-cascade benchmark on the same pin measured 1.234 ms for Rust
+and 2.014 ms for K. The paired change was +62.0% with +34.8% for the
+repeat Rust comparison. All three peak RSS readings were 2,097,152
+bytes. Neither workload isolates memory owned by the K implementation.
+The sun and cluster oracle directories contain all 11 timing pairs.
 
 ## Glow tracks
 
@@ -266,3 +272,57 @@ Packing preserves the phase as a whole word and the high tick half.
 Samples include the first failure of each seeded test and interpolation
 between opposite maximum finite endpoints. The first slice leaves
 producer sync, registration and shader insertion in the Rust overlay.
+
+The next glow slice moves the owner bank and shader splice into K.
+One early Wasm join gave `[LSR0102] unknown K function base_find`.
+The provider list now includes base/006/text.lsrk, which also supplies
+ordered byte comparison. Core's gc_looks_deadline distinguishes an
+exact maximum tick from overflow. A separate Rust observer uses the
+pinned private methods, replacing the change iterator with one supplied
+owner and optional value. The 200 edits include colliding prefixes,
+reused entity indexes and final releases. K matched the checked hash of
+each entire 128-byte payload and the original 4,429 shader bytes.
+
+## Surface effects
+
+World atmosphere changes are coalesced at seal. A dropped non-owner
+cannot clear the current value. A per-view table combines finite growth
+deadlines and unbounded animated surfaces. An explicit presence bit
+preserves a finite zero. In the private-method observer a model supplies
+only its grow endpoint and animated flag. Actual ModelLook computation
+remains with the models group. The source methods supply selection,
+forgetting and maximum semantics. For splices, the stock text function
+receives a supplied payload index and small kept snippets containing
+each replacement anchor. End-to-end renderer checks use the real shaders.
+The K port uses gd_decimal with the unchanged base 006 number provider.
+
+The Rust FFI can present GrowTrack::new and end_tick at runtime. Neither
+is const-evaluable through an external function. The K interface is
+usable at runtime. Do not infer that the adapter accepts dependent
+code that builds these tracks in a Rust const context.
+
+## Pin and gate consistency
+
+A full run crossed a compiler switch. Comparing the receipts exposed two
+different compiler IDs in one otherwise successful run. Each owned
+child now has to name the root compiler and Exact3 revision. The parent
+hashes the raw child file and publishes the new receipts after the
+integration and binding checks succeed. On 9d7587d8 the joined run
+reached all nine glow cases in the applied renderer overlay and all 147
+directed edits across the four ledgers failed their comparisons.
+
+## Particle observer
+
+The Rust observer takes unchanged private source for validation, end
+ticks, sync, view removal, projection and payload production. It supplies
+single-owner change batches and substitutes numbered payload tokens.
+A separate real renderer run exercises multi-owner batches. For each
+update the observer keeps the token, key, pose ordering, particle count,
+both blend counts and the deadlines of five views. Invalid inputs use
+the category from the actual panic. Checks include rejected loop
+durations and rates before the loop fast path, very large finite spans,
+overflowing products, high tick halves, unknown owners and blend changes.
+The 40-word payload is compared byte for byte even when a field would
+cause validation to reject an upload. Placement uses two camera families.
+Only the original projection code chooses the visible corners in the
+reference. In K the unchanged render core projection handles each point.

@@ -92,24 +92,25 @@ tests run again after all instrumentation has been removed.
 
 ## Mutation results and limits
 
-The sample contains 835 mutations across 15 files. There were 821
-refusals, 14 documented equivalents and no timeouts. Refusals include
+The sample contains 1,027 mutations across 18 files. There were 1,010
+refusals, 17 documented equivalents and no timeouts. Refusals include
 build failures for syntactically invalid mutations. The four named
-audit witnesses require a runtime failure. The ledger combines the
-sweep with focused reruns of survivors after adding cases. For repeated
-operators on the same line the reruns exercised each occurrence. The
-Debug sample ran again in full. Both changed decimal loop hints produced
-byte-identical focused wasm images. The table in mutation-survivors.tsv
-explains each remaining result.
+audit witnesses require a runtime failure. The ledger combines
+per-file sweeps after adding the boundary cases. The new launch
+files added two equivalent mutations. One rejects a truncated string
+through a different branch. The other rejects bytecode with no return
+one step earlier. The redirect flag in top.lsrk is only inspected
+when redirects are present, and the loader supplies none. Both changed
+decimal loop hints produced byte-identical focused wasm images.
+The table in mutation-survivors.tsv explains each remaining result.
 
 The new coverage includes empty and escaped fields, Unicode trimming,
 prefix sorting, duplicate 304 fields, freshness with must-revalidate,
 capacity, pruning and retained history, parked tokens, mixed queues,
 invalid table shapes, cancellation, dispatch, both guard paths,
 resource names, route fragments, plan reset, malformed UTF-8 and the
-maximum two-byte flags value. The focused archive at e1ca36a5e ran
-290 checks including repeated suites. No vendor dependency was counted
-as loader source.
+maximum two-byte flags value. The focused checks include repeated
+suites. No vendor dependency was counted as loader source.
 
 ## Completion of the two launch paths
 
@@ -138,8 +139,11 @@ A new public header diagnostic executes that path.
 The plan group still owns its full LaunchSet interface. The loader
 needs only its rows. The local code does not report plan-only visit
 statistics or rejection explanations. No plan row is included in
-loader coverage. The K reader and lookups are native64 only while
-the compiler lacks the wasm32 Arena runtime.
+loader coverage. Compiler update 4 added wasm32 Arena support. The
+shared K reader now decodes a committed EXPL fixture on wasm32.
+oracle/wasm_plan.mjs tests the accepted plan, a truncated prefix, an
+undersized output loan, launch derivation and both lookup operations.
+oracle/launch_inputs.rs verifies the fixture against Rust.
 
 ## R13. Shared code
 
@@ -148,4 +152,26 @@ same text dependency. The check compares the actual files with all
 published snapshots when available and verifies the 006 SHA-256 values
 even in an export containing just the loader. It prints matches and
 records the two hashes. The three active location and route files
-that had fallen behind their providers now match f871cbfb9.
+that had fallen behind their providers also match 3b5476346.
+
+## Verification on compiler update 4
+
+The clean archive at d1f4b4bfd used 9d7587d8 and Rust 1.100.1.
+All three libraries built with Lean on native64 and wasm32. The
+standalone export without a Rust tree produced identical joined K.
+The 306 K cases passed on all four builds. Both native integrations
+passed 89 loader tests and 34 default dependent tests. The extra
+ignored wake probe failed identically on both sides. research.md
+includes its diagnostic. The observer compared 19,751 events in
+89 files and 37 public outputs, reached all 142 tracked K bodies
+and rejected bypasses at all 85 adapter sites.
+
+A second complete per-file mutation sample on 9d7587d8 matched the
+ledger for every file and survivor. The focused wasm images for
+both changed decimal invariants still match the original byte for byte.
+
+The default check rejected all 20 three-arm edits and all four audit
+witnesses. It also passed 309 focused wasm invocations, including
+repeated suites. The ten generated comparisons covered one million
+inputs each. evidence.json records the actual pins, binary hash,
+commands, observed counts and the ignored test result.

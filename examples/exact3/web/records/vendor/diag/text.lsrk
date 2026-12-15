@@ -1,0 +1,19 @@
+fn dg_width(s: Slice[u8], i: u32) -> u32:
+	facets no_gc, fuel
+	let scalar=base_scalar(s:, at: i)
+	if as_u32(scalar)==0xffffffff: return 0
+	return as_u32(scalar>>32)-i
+
+fn dg_utf(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return base_validate(s)==as_u64(s.len)
+
+fn dg_at(s: Slice[u8], i: u32, v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if i>s.len or v.len>s.len-i: return false
+	return s.eq_at(i, v)
+
+fn dg_ends(s, v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len<v.len: return false
+	return dg_at(s:, i: s.len-v.len, v:)

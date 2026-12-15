@@ -1,19 +1,19 @@
 # Contract lower • locales
 
 The six assigned source files account for 909 physical lines at rung 3.
-No files or lines remain at rungs 0, 1 or 2. Rung 4 awaits independent
-review. The scope excludes all other lowering groups. The group contains
+No files or lines remain at rungs 0, 1 or 2. The independent review confirmed
+all six rows at rung 3. Only the coordinator sets rung 4. The scope excludes all other lowering groups. The group contains
 coverage.csv, evidence.json and the details of the checks in research.md.
 
 ## Audit checklist
 
-1. **Toolchain** — The full check used Laser 2f0700f0 from K_PIN, Rust 1.100.1 and Exact3 fa6a2bcc. No affected silent finding or f32 arithmetic was present in the six implementations.
-2. **Clean checkout** — The group check passed in a git archive of a8d1f0efe on Linux x86-64 with LANE_ROOT and LANE unset. The hashes of all 54 archived group files were unchanged. macOS arm64 remains untested.
-3. **Rust-free build** — With RUST_TREE unset, native and Wasm built and 145 tests passed on optimized native, ASan/UBSan and Pilot. Lean certified 747 of 1,239 production sites and left 492 runtime checks.
-4. **Runtime calls** — The adapter matched 803 vectors and every one of 19 omitted calls was detected. All 387 integration tests passed, including 205 default lower tests, 177 dependent tests and the five ignored cases.
-5. **Coverage** — Six source rows total 909 lines by wc -l. There are no assigned test files. The lead's aggregate still duplicates all six paths. The correction is requested in NOTES.md.
-6. **Results and limits** — All 19 million generated entry comparisons, one million projection cases, 30,168 ICU probes, 1,110 CLDR records and 1,110 short-buffer refusals matched. The escape table matched 1,112,064 Unicode scalars. All 145 batches also passed on Wasm.
-7. **Faults** — The check rejected 21 targeted edits. Across eight implementation files kmutate rejected 314 of 320 sampled edits with zero timeouts. Six equivalent edits are explained in mutation-survivors.tsv.
+1. **Toolchain** — The full check used Laser 9d7587d8 from K_PIN, Rust 1.100.1 and Exact3 fa6a2bcc. No affected silent finding or f32 arithmetic was present in the six implementations.
+2. **Clean checkout** — The group check passed in a git archive of 0b10b07c1 on Linux x86-64 with LANE_ROOT and LANE unset. The hashes of all 55 archived group files were unchanged. macOS arm64 remains untested.
+3. **Rust-free build** — With RUST_TREE unset, native and Wasm built and 147 tests passed on optimized native, ASan/UBSan and Pilot. Lean certified 750 of 1,243 production sites and left 493 runtime checks.
+4. **Runtime calls** — The adapter matched 819 vectors and every one of 19 omitted calls was detected. All 387 integration tests passed, including 205 default lower tests, 177 dependent tests and the five ignored cases.
+5. **Coverage** — Six source rows total 909 lines by wc -l. There are no assigned test files. Every path now occurs once across the port.
+6. **Results and limits** — All 19 million generated entry comparisons, one million projection cases, 30,168 ICU probes, 1,110 CLDR records and 1,110 short-buffer refusals matched. The escape table matched 1,112,064 Unicode scalars. All 147 batches also passed on Wasm.
+7. **Faults** — The check rejected 23 targeted edits. Across eight implementation files kmutate rejected 315 of 320 sampled edits with zero timeouts. The five survivors have equivalence explanations in mutation-survivors.tsv.
 
 The unmodified lower and exact-engine-origin suites together called K
 in all six modules. The ignored runs added three operand-limit tests
@@ -22,17 +22,25 @@ adapter borrows the surrounding job, compiler and Plan producers and
 allocates temporary projections. Its role is detailed in README.md.
 
 The eight paired CSS number samples each accepted 120,000 of 240,000
-calls. Median elapsed time was 2.760 ms for K and 2.716 ms for Rust.
+calls. Median elapsed time was 2.127 ms for K and 2.351 ms for Rust.
 The portable child measurement reported 10,752 KiB peak RSS including
-startup. The shared machine gave noisy timings. See oracle/bench-audit.csv.
+startup. The shared machine gave noisy timings. See oracle/bench-review.csv.
 
 The repository check passed all four parts, including 22 regression
 tests and the issue and LLP checks.
 
-There is no implementation blocker. The lead owns the only outstanding
-ledger change. The group fence prevents editing the shared coverage file.
+## Independent review
 
-## Audit findings and reruns
+No outstanding blocker. Both previously accepted mutations fail on
+the 16 additional extension-key vectors. Variable comparisons use
+bounded byte loops. All 19 shared base files match snapshot 006.
+See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for reproduction results.
+
+The existing u32 slice and format batch limits and the quadratic
+duplicate-variant scan are described in README.md. The auditor
+observed matching results through 4,000 distinct variants.
+
+## Earlier findings and reruns
 
 The generated locale input at index 50, de-Adlm-A-💬-Arab-h0-ABCDE-IL,
 returned true from Rust and false from K. The ICU extension fix and

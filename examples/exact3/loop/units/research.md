@@ -60,7 +60,7 @@ changes have individual [reasons](mutation-survivors.tsv). Three include
 punctuation already allowed, two change a rejecting state to another
 rejecting state and one shifts a cursor inside a known root segment.
 
-[Raw times](oracle/bench.csv) use the pinned optimized Rust method and
+The first timing run used the pinned optimized Rust method and
 the generated ABI in the same process. Each sample scans 128 prepared
 rows 8,192 times with matched CPU and wall readings. After one warm-up,
 11 samples gave median times of 2.27 ns per predicate for Rust, 1.72 ns
@@ -82,3 +82,227 @@ named faults built and failed a comparison. The adapter passed three
 unaltered cases and the contract. Nine early returns failed the contract.
 Those checks leave three source rows partial at rung 2. They give no
 full-file replay or downstream claim.
+
+The combined check on compiler update 4 reran the named faults and the
+full comparison. Its 44 approved and 13 residual unit sites per target
+were unchanged. The earlier raw timing and broad mutation sweep above
+were collected with the preceding compiler. The joined graph uses the
+same source. The root check executes the group in a disposable copy.
+
+## State for the active budget sweep
+
+The projection sends every unit's optional prepare, check and measured
+or declared prices. Equality compares bytes at their own offsets. An
+absent prepare and an empty prepare are distinct. At initialization a
+stable merge sort groups equal commands. Each input keeps its group's
+interval and its own position in that interval. The merge scratch then
+becomes a segment tree. Each node stores one plus the greatest active
+row index, or zero. A change to a command queries the old winner and
+the two ranges on either side of the edited leaf, then repairs its
+ancestors. Depth tracks nested entries. Only the outer close increases
+coverage. K computes the new price before changing any visible state.
+A checked overflow refuses the edit. The optimized path wraps as Rust
+does. K borrows exactly 1 + 8n initialized u64 cells through the sweep.
+The caller can drop them together. No tree reference escapes the loan.
+
+The pinned Active::apply recorded 24 traces including one duplicate.
+They contain 828 events from a real margin and command-deduplication case
+and a seeded sequence of up to seventeen rows. The comparison checks
+the running sum, first entry while active, depth and accumulated coverage.
+The 23 distinct traces passed native O3, sanitizers, Pilot and Wasm.
+The release cross-check passed 1,000,000 additional events over 10,000
+catalogs. The adapter replaced Active::apply in scratch and reused
+Rust's row iterator over the K state. The three original tests and
+the contract passed. All eleven bypasses failed the contract test.
+Prefix construction, event generation, command diagnostics and final
+ranking remain Rust. Full budget coverage is still open.
+
+A scratch benchmark launcher was edited while Bash was reading it. The
+process printed its samples and then failed with the following output.
+
+```
+check.sh: line 29: unexpected EOF while looking for matching `"'
+```
+
+The stable file passed bash -n. Those samples were discarded and a
+separate run was started with the checked launcher undisturbed.
+
+## Timing on compiler update 4
+
+The unchanged launcher passed on rerun. [Budget samples](oracle/budget_bench.csv)
+compare 128 scans per sample after a warm-up. Each scan enters 128 rows
+twice and then closes them in reverse order twice, for 512 events. Its
+32 commands have different prices by row so changing the last active
+index matters. All paths return the same sum checksum. Each measurement
+includes initialization and release. There are eleven paired samples.
+The order reverses in alternate samples. The repeat gives a noise control.
+
+| Path | Median µs per scan | Median paired ratio (range) | Heap requests | Requested bytes |
+|---|---:|---:|---:|---:|
+| Rust | 36.17 | 1.00 | 59 | 17,668 |
+| Rust repeat | 36.34 | 1.00 (0.83–1.43) | unrecorded | unrecorded |
+| K with prepared input | 48.58 | 1.41 (1.18–1.93) | 1 | 8,200 |
+| Repack and K | 51.93 | 1.60 (1.27–2.03) | 18 | 28,620 |
+
+The Rust counting allocator sees the state loan and the packing work.
+K certifies allocation-free initialization and event processing within
+that loan. Stack and peak resident memory were not measured. The typed
+input comparison excludes projection. Both K paths include a generated
+ABI call for each event. No full discovery or report time was measured.
+K saved heap requests but took longer throughout this sample.
+
+The [updated predicate run](oracle/bench.csv) gave 2.43 ns per call for
+Rust, 2.48 for the repeat and 4.29 for K. The median paired K/Rust ratio
+was 1.77, with range 1.58–2.33. Both timed paths ran in release with
+Cargo LTO disabled. Keep Rust on both workloads.
+
+A nested `while end<n and lo_units_command_cmp(... )==1` failed the
+Lean cutpoint check. An equivalent loop with a separate guard and
+break passed. The reduced example and exact diagnostic are in the
+lead's friction report. The initial multiply assignment `width*=2`
+also gave `invalid assignment target`. Writing `width=width*2` worked.
+
+## Ranking and median
+
+The [path ranking](rank.lsrk) uses an index heap in caller-lent storage.
+Popping the first max(5, floor(n/2)+1) rows, bounded by n, reaches both
+middle elements and the five leaders. Equal costs compare complete path
+bytes, including embedded zeroes. Reversing the extracted leaders puts
+the returned indices in Rust order. This takes O(n log n) in the worst
+case. The Rust selection implementation has less work on long lists.
+Neither timing table above measures this stage.
+
+The median follows Rust's u64 addition before conversion. Debug overflow
+refuses publication. Release overflow wraps. Above the signed range the
+conversion uses the rounded half from base 006 pull.lsrk with the low bit
+retained for ties. All comparisons use f64 bits. The Rust harness copies
+the unmodified selection block into a scratch helper for generated
+trials. Live observations also surround the original code in place.
+
+The six capture cases include three original tests. Their combined run
+passed 298 batches per arm, 9,816 query observations, 1,672 price events
+and 142 ranking calls in Wasm. There were 69 distinct rankings. One
+million optimized ranking comparisons passed. All seven named ranking
+changes and twelve total adapter bypasses failed their oracle checks.
+Native and Wasm each had 118 approved sites and 157 residual sites.
+The adapter still builds the distribution from K indices and median
+bits, plus a Rust command sum.
+
+Initial automatic sweeps produced the following summaries.
+
+```
+budget.lsrk: 352 seeded, 330 refused, 6 timed out, 16 SURVIVED
+rank.lsrk: 159 seeded, 147 refused, 1 timed out, 11 SURVIVED
+```
+
+A measured zero with nonzero fallback was missing. A four-member
+command now covers this and a complete power-of-two tree. Added private
+checks validate the initial sort, every tree node and its unused zero
+slot. The Wasm replay has a five-second execution deadline for loops
+that lose progress. Baseline replay finishes within that deadline.
+The [ranking rerun](oracle/rank-kmutate.tsv) exited 1 with 148 refused,
+zero timed out and eleven equivalent changes in mutation-survivors.tsv.
+The initial K test helper used the reserved name out and reported
+LSR0002. The first heap implementation retained an exclusive tail loan
+at the header write. See the reduced LSR1003 probe in BLOCKERS.md.
+
+## Reachable packages
+
+The original Units::closure in the disposable Rust copy supplies the
+ordered answer and SelectionWork supplies the edge count. Instrument
+cache misses at the boundary. The harness repeats each synthetic
+lookup to check the cache and asks for a missing package. Cases include
+cycles, cliques, chains that end in an unresolved dependency, isolated
+nodes, and seeded graphs. Slots in a scratch projection follow the
+catalog's lexical order. The projection makes no reachability decisions.
+
+A u64 word for each package marks discovery. The adjacent n words hold
+a stack. The root is processed once before it can have a mark. A cycle
+that discovers it then puts its name in the result and scans its edges
+again. Writing output over the prefix of the marks is safe because the
+number of published names never exceeds the cursor. The space bound
+is 2+2n words and visits take O(n+m) for n names and m edges, excluding
+projection. The remaining Rust publication cache means this is still
+a partial row.
+
+The standalone run matched 185 captured cases and 168 distinct inputs
+in each arm. The [automatic sweep](oracle/graph-kmutate.tsv) exited 1
+with 78 refusals in 79 trials, no timeouts and one equivalent nonzero
+mark documented in mutation-survivors.tsv.
+
+The six-file run replayed 466 batches in each of native O3, sanitizers
+and Pilot. Wasm matched 370 package queries across the live and frozen
+runs. One million generated queries compared the same projected
+catalog with the pinned Rust closure operation. All six named changes
+failed a comparison. The adapter passed the three original tests and
+the contract. Thirteen early returns failed the contract.
+
+## Price sweep rerun
+
+The [new automatic sweep](oracle/budget-kmutate.tsv) exited 1 with the
+following counts after the zero-price and private tree additions.
+
+```
+budget.lsrk: 352 seeded, 343 refused, 0 timed out, 9 SURVIVED
+```
+
+All nine have equivalence arguments in mutation-survivors.tsv. In
+particular, processing an even left endpoint twice cannot change a
+maximum. Changing the parity test in a sum tree would be a different
+matter. The tree here only stores the greatest active index. The partial
+budget source row now has differential coverage for active events,
+top-five order and median. Path and copy projections, command consistency,
+workspace sum and final diagnostics still run in Rust.
+
+## Trigger validation
+
+The input boundary is the ordered unit and path list in units.rs after
+declarations and Cargo inputs are collected. The capture records each
+real Path::exists call, including duplicates, and each emitted line.
+Rows keep their original byte lengths, order and unit identity. The
+Rust adapter performs the requested metadata call and supplies the
+result. K excludes the single dot, visits all remaining paths, charges
+attempts, rejects stale completions and publishes missing ordinals.
+A separate K function renders the Rust refusal bytes. Rust still parses
+the tables, projects the rows and joins completed lines with newlines.
+
+The original trigger_paths_tests.rs test performs three loads. In
+order these give five paths with no refusal, nine with three missing,
+then nine with two missing after a directory was created. All three
+cases also pass through the live K adapter in a single unmodified test.
+The local Unicode helper in diagnostic.lsrk and the generated escape
+ranges reproduce the Rust debug representation of paths. Snapshot 006
+does not supply a string debug formatter. base_scalar comes from the
+unaltered snapshot. Its import lacks an exported no_alloc guarantee.
+The failing check and minimal example are in BLOCKERS.md. The renderer
+has no such claim. The request loop retains its bound.
+
+The first standalone test name trigger-replay.lsrk produced
+`invalid native K module name`. The test used an underscore on retry.
+The first sweeps reported
+
+```
+triggers.lsrk: 215 seeded, 200 refused, 0 timed out, 15 SURVIVED
+diagnostic.lsrk: 162 seeded, 161 refused, 0 timed out, 1 SURVIVED
+```
+
+The corrected checks include a nonzero initial cursor, cancellation,
+bad reply lengths, invalid operation, growth failure, truncated length
+after a valid item, unpublished bytes and missing indices above 255.
+The repeat refused 215 of 215 and 161 of 162, with no timeouts. The
+latter command exited 1. Its one equivalent search bound has a reason
+in mutation-survivors.tsv. Ten targeted changes failed comparisons.
+The three-arm trigger replay alone passed 18 traces containing 394
+metadata calls plus 272 distinct messages. Wasm also checks the
+short-buffer and stale-completion protocol.
+
+The full group run passed eight capture cases, 756 batches in each
+arm and four adapter cases with 15 bypasses rejected. The generated
+release comparison passed 1,000,000 path checks on real temporary
+files. The native and Wasm builds each reported 239 approved sites
+and 283 residual sites. A separate exact run of
+seeded_dead_triggers_are_each_refused_and_live_ones_kept passed.
+Disabling either trigger_step or trigger_message failed that same
+test. All paths and results from its only case were replayed. That
+is the boundary of the 36-line test claim. The loader still parses
+TOML in Rust. This is separate from integrated coverage of the crate.

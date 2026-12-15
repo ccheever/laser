@@ -300,3 +300,85 @@ checked-in versions before replay. The 35-test private and supplemental
 suite passed under laser test. Per-file audit refusals can include
 invalid K produced by the tool. They are reported separately from the
 handwritten mutants that must reach a failed assertion.
+
+## Compiler update 4
+
+[observed] The update 3 full page jobs had each used over two CPU
+hours without results when 9d7587d8 arrived. The new Pilot shares
+slice windows. I stopped both obsolete jobs and regenerated all
+pin-dependent evidence. Base 006 has the same text.lsrk bytes as 005.
+The synchronous store API dependency is unchanged. The fixed-order
+join is still needed for mutually dependent modules. An internal Arena
+can now lend its initialized bytes on Wasm. Session objects survive
+across calls on both ABIs and still use leased offset storage. A local
+Arena cannot keep those roots alive between calls.
+
+[observed] The old per-row comparison failed all three pages on all
+arms. The replay envelope has little-endian lengths. The row count
+inside the packet is big-endian. The per-row test incorrectly read it
+with read_u32_le. With just that read corrected, the probe passed 21/21.
+The final two suites each passed 21/21 with ca_write_rows on a full
+output buffer. They check the wire bytes directly, with no second
+decoder for the count. The first run's summary and failures follow.
+
+```
+  FAIL test_ca_page_0: pilot=Ok(0) arm1=`test_ca_page_0 0 0` arm2=`test_ca_page_0 0 0`
+  FAIL test_ca_page_1: pilot=Ok(0) arm1=`test_ca_page_1 0 0` arm2=`test_ca_page_1 0 0`
+  FAIL test_ca_page_2: pilot=Ok(0) arm1=`test_ca_page_2 0 0` arm2=`test_ca_page_2 0 0`
+3-arm parity test pages.lsrk: 18/21 passed (Native -O3 == ASan/UBSan == Pilot) in 24738.19 ms
+```
+
+[observed] The 200,000,000 Pilot fuel option is explicit on generated
+suites. Both private histories now retain every row at once. The
+public origin suite no longer restores checkpoints. All 19 private
+and 44 trace tests passed. Fewer tests now cover the same input calls
+because each history is one test. No result from earlier split histories
+is needed for the final evidence.
+
+[observed] Reviewing Lean residuals by function, kind and source span on
+identical joined input, update 4 approved 2,042 of 4,460 scalar sites,
+down from 2,047. Two prior residuals disappeared, in sapi_entry and
+ca_catalog. Seven sites now keep runtime checks. Two are the store's
+sapi_resize move. Two are limb bit lengths in ca_exact. The remaining
+three are the bucket offset in ca_remember, the slot offset in
+ca_stage_point and the append index in ca_push. Their operands come
+from earlier storage or length checks. The runtime guards stay in place.
+
+## Final measurements and limits
+
+[observed] On 9d7587d8 and Rust 1.100.1, the standalone check verified
+both targets without a Rust tree. The combined check reran the stock
+tests, vector generation, native and Wasm builds, lease suite, Lean and
+adapter. I used --resume with the hashes of the ten generated suites and
+fault checks run separately on that pin. The regenerated corpus and
+extra Rust witnesses matched the committed bytes. All 69 stock tests passed.
+
+| Profile on each target | Functions | Approved | Residual | Vectors per target |
+|---|---:|---:|---:|---:|
+| Scalar | 361 | 2,042 | 2,418 | 19,589 |
+| Wide | 363 | 2,055 | 2,437 | 19,589 |
+
+Both Wasm profiles also passed 18 standalone checks. The ten generated
+suites had 1,377 test executions, covering 16,782 required events after
+identical stateless cases were shared. The supplemental suite had 35
+executions including 11 additional Rust cases. Shared tests repeat across
+suites. All 30 handwritten mutants failed the intended execution checks.
+The separate audit sampled one fault per eligible implementation file.
+It rejected 18 at execution and two at parsing. The latter changed the
+exclusive bounds in ordered.lsrk and schema.lsrk into invalid syntax.
+There were no remaining sampled survivors. This small sample does not
+establish exhaustive branch coverage.
+
+[observed] The adapter passed 69 API tests and 313 exact-collection
+tests, including one compile-fail doctest. The dependent ignored 18.
+Four complete files, 533 Rust lines, have whole-file integration.
+Nine other source files have three-arm differential evidence. Their
+integrated Rust bodies still run in whole or part. The private allocator
+meter observes only Rust. K retires old payloads until the session
+resets and has no long-run reclamation measurement. Projection modes
+outside the Rust fixtures and new combinations of layout marks have
+weaker coverage. No result here establishes production readiness.
+
+The final repository check ran with npm offline and its update
+notifier disabled. Caps passed, all 22 cap tests passed, issue
+formatting passed and 1,840 references checked without errors.

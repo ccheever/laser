@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -eu
+ulimit -c 0
 w=$CC_WORK
 export RUSTC_WRAPPER="$PWD/oracle/link.sh"
 for mode in reference adapter; do

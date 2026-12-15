@@ -51,7 +51,7 @@ def summarize(name):
         w=csv.writer(f,delimiter="\t",lineterminator="\n")
         w.writerow(["file","line","was","became","result"])
         w.writerows(results)
-    print(len(results),"seeded",len(actual),"equivalent")
+    print(len(results),"seeded",sum(r[-1]=="SURVIVED" for r in results),"equivalent across",len(actual),"distinct keys")
 
 
 if __name__=="__main__":

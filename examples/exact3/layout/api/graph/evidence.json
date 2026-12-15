@@ -1,6 +1,6 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "laser": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "peer_abi": [
     "lists/oracle/probe.lsrk",
@@ -9,17 +9,48 @@
     "text/oracle/shape_abi.lsrk",
     "text/oracle/line_abi.lsrk"
   ],
+  "base": {
+    "vendor/base/table.lsrk": {
+      "matches": "006",
+      "joined": "006"
+    },
+    "lengths/vendor/base/005/libm/selection.lsrk": {
+      "matches": "006",
+      "joined": "006"
+    },
+    "lengths/vendor/base/005/libm/integral.lsrk": {
+      "matches": "006",
+      "joined": "006"
+    },
+    "lengths/vendor/base/005/libm/fused.lsrk": {
+      "matches": "006",
+      "joined": "006"
+    },
+    "lengths/vendor/base/005/libm/cube.lsrk": {
+      "matches": "006",
+      "joined": "006"
+    },
+    "lengths/vendor/base/005/libm/power.lsrk": {
+      "matches": "006",
+      "joined": "006"
+    },
+    "text/vendor/base/text.lsrk": {
+      "matches": "002",
+      "joined": "006"
+    }
+  },
   "rung1": {
     "native64": {
-      "approved": 3933,
-      "total": 6955,
-      "residual": 3022
+      "approved": 4145,
+      "total": 7354,
+      "residual": 3209
     },
     "wasm32": {
-      "approved": 3933,
-      "total": 6955,
-      "residual": 3022
+      "approved": 4145,
+      "total": 7354,
+      "residual": 3209
     },
+    "unit_product": "core/product.lsrk via oracle/run.py source()",
     "sources": [
       "shared.lsrk",
       "vendor/layout/unit/lib.lsrk",
@@ -47,7 +78,7 @@
       "lengths/resolve.lsrk",
       "lengths/positioned.lsrk",
       "lengths/style_forms.lsrk",
-      "text/vendor/base/text.lsrk",
+      "../../base/snapshot/006/text.lsrk",
       "text/paragraph.lsrk",
       "text/debug.lsrk",
       "text/shaper.lsrk",
@@ -81,7 +112,7 @@
       "graph/records.lsrk",
       "graph/services.lsrk"
     ],
-    "joined_sha256": "b23a6443c1339a1f87cd050978283970ce471ef99bf35eca12cc725985b26190",
+    "joined_sha256": "f977b8051abb6364e27f6df12ccf9e716bf32b0467bdd649782663398040202c",
     "commands": [
       "laser verify graph.lsrk --target={native64,wasm32} --lean --json",
       "laser build graph_api.lsrk --target=native64 --release --lean --static-lib libgraph.a --emit-abi . --json",
@@ -90,19 +121,60 @@
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung2": {
+    "binding_skips_rejected": [
+      "la_graph_grow_queue",
+      "la_graph_next",
+      "la_graph_chunk_next",
+      "la_graph_request",
+      "la_graph_handle",
+      "la_graph_recycle",
+      "la_graph_reindex_rows",
+      "la_graph_column_step",
+      "la_graph_first_chunk",
+      "la_fragment_arena_references",
+      "la_graph_containers",
+      "la_graph_values",
+      "la_graph_slot",
+      "la_graph_publish",
+      "la_graph_copy",
+      "la_graph_previous",
+      "la_graph_queue",
+      "la_graph_dispatch",
+      "la_graph_cache_read",
+      "la_graph_cache",
+      "la_graph_flags",
+      "la_graph_columns",
+      "la_graph_acquire",
+      "la_graph_later",
+      "la_graph_normalize_space",
+      "la_graph_count",
+      "la_graph_live",
+      "la_graph_hold_chunk",
+      "la_graph_new_cache",
+      "la_graph_observed",
+      "la_graph_init",
+      "la_graph_poll_ready",
+      "la_graph_poll_done",
+      "la_graph_retire_lines",
+      "la_graph_payload_status",
+      "la_graph_calc",
+      "la_graph_tree_edit",
+      "la_graph_tree_view"
+    ],
     "commands": [
-      "cargo build --offline --locked --release -p exact-layout",
+      "python3 oracle/bypass.py via check.py (standalone binding probe)",
+      "CARGO_PROFILE_RELEASE_LTO=false cargo build --release --offline --locked -p exact-layout --message-format=json",
       "rustc --edition=2024 -Copt-level=3 -Cpanic=abort --extern exact_layout=<rlib> oracle/trace.rs -o trace",
       "repeat compilation for oracle/cases.rs and oracle/extra.rs",
       "rustc observation copy of two reuse tree fixtures and compare with oracle/reuse.txt",
       "./trace, ./cases and ./extra compared to committed text vectors",
       "laser test replay.lsrk --json",
       "laser build replay.lsrk --target=wasm32 --release --lean -o test.wasm --wasm-ld-arg -zstack-size=1048576",
-      "node oracle/wasm.mjs test.wasm 74",
+      "node oracle/wasm.mjs test.wasm 85",
       "laser test mutant_N.lsrk --json for each seed in oracle/mutations.py",
       "cargo test --offline --locked -p exact-layout --test publication --test reuse -- --test-threads=1 in stock and adapted observation mirrors"
     ],
-    "vectors": 403,
+    "vectors": 407,
     "groups": {
       "memo": 1,
       "overflow": 125,
@@ -111,22 +183,30 @@
       "drop": 1,
       "sizes": 26,
       "flag": 6,
+      "basis": 4,
       "child_list_column": 14,
       "tree": 6
     },
     "test": {
       "ok": true,
-      "passed": 74,
+      "passed": 85,
       "failed": 0,
+      "pilot_fuel": 5000000,
+      "fuel_exhausted": 0,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "elapsed_ms": 46787.103
+      "failures": [],
+      "elapsed_ms": 28358.675
     },
-    "wasm_batches": 74,
+    "wasm_batches": 85,
     "mutations": [
+      "M5 exact queue capacity",
+      "M6 second basis",
+      "M7 column content",
+      "M10 finished epoch",
       "column separator",
       "terminal poll",
       "column offset",
@@ -180,9 +260,9 @@
     ],
     "kmutate_archive": {
       "report": "oracle/km.tsv",
-      "sha256": "8b606ab5493d8581e4eee66371715bac5e8ae414ffa893011c99fda037792f26",
-      "seed": "./oracle/seed.sh $(cat SOURCES)",
-      "follow_up": "python3 -B oracle/recheck.py lifetime drain records cache",
+      "sha256": "7a4e84972e119a90fc38fb96fcfb84bc50af9355aa0f916a8af03e16cecc5da7",
+      "seed": "GRAPH_SEED=17 ./oracle/seed.sh $(cat SOURCES)",
+      "follow_up": "python3 -B oracle/recheck.py lifetime services drain records cache",
       "equivalent": "mutation-survivors.tsv"
     },
     "fixture_trace": {
@@ -205,46 +285,9 @@
         "persistent_chunks_and_bounded_release_protect_shared_children"
       ]
     },
-    "mutations_rejected": 50
+    "mutations_rejected": 54
   },
   "rung3": {
-    "adapter_skips_rejected": [
-      "la_graph_grow_queue",
-      "la_graph_next",
-      "la_graph_chunk_next",
-      "la_graph_request",
-      "la_graph_handle",
-      "la_graph_column_step",
-      "la_graph_first_chunk",
-      "la_fragment_arena_references",
-      "la_graph_containers",
-      "la_graph_values",
-      "la_graph_slot",
-      "la_graph_publish",
-      "la_graph_copy",
-      "la_graph_previous",
-      "la_graph_queue",
-      "la_graph_dispatch",
-      "la_graph_cache",
-      "la_graph_flags",
-      "la_graph_columns",
-      "la_graph_acquire",
-      "la_graph_later",
-      "la_graph_normalize_space",
-      "la_graph_count",
-      "la_graph_live",
-      "la_graph_hold_chunk",
-      "la_graph_new_cache",
-      "la_graph_observed",
-      "la_graph_init",
-      "la_graph_poll_ready",
-      "la_graph_poll_done",
-      "la_graph_retire_lines",
-      "la_graph_payload_status",
-      "la_graph_calc",
-      "la_graph_tree_edit",
-      "la_graph_tree_view"
-    ],
     "binding": "rustc --edition=2024 --crate-type=rlib --crate-name=graph_k -Copt-level=3 graph_api.rs -Lnative=. -lstatic=graph -o libgraph_k.rlib",
     "suites": [
       {
@@ -256,16 +299,52 @@
         "passed": 22
       },
       {
+        "command": "cargo test --offline --locked -p exact-layout-flex -- --include-ignored",
+        "passed": 68
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-layout-grid -- --include-ignored",
+        "passed": 65
+      },
+      {
         "command": "rustc --test layout/api/tests/{publication,reuse}.rs with the joined tree fixture binding",
         "passed": 12,
         "files": {
           "publication": 6,
           "reuse": 6
         },
-        "refusal_observations": 40,
+        "refusal_observations": 41,
         "token_offers": 1048576
       }
     ],
-    "scope": "K graph, core pages, lists and line services. Additional original fixture runs route the two tree cases to K. Separate graph-only trace comparison."
+    "scope": "K graph, core pages, lists and line services. Additional original fixture runs route the two tree cases to K. Separate graph-only trace comparison.",
+    "adapter_skips_rejected": {
+      "la_graph_init": "trace",
+      "la_graph_slot": "trace",
+      "la_graph_publish": "trace",
+      "la_graph_copy": "trace",
+      "la_graph_queue": "trace",
+      "la_graph_request": "trace",
+      "la_graph_dispatch": "trace",
+      "la_graph_count": "trace",
+      "la_graph_live": "trace",
+      "la_graph_next": "trace",
+      "la_graph_values": "cases",
+      "la_graph_flags": "cases",
+      "la_graph_cache": "cases",
+      "la_graph_cache_read": "cases",
+      "la_graph_new_cache": "cases",
+      "la_graph_reindex_rows": "cases",
+      "la_graph_columns": "extra",
+      "la_graph_previous": "extra",
+      "la_graph_later": "extra",
+      "la_graph_recycle": "extra",
+      "la_graph_normalize_space": "refusals",
+      "la_graph_acquire": "publication",
+      "la_graph_grow_queue": "publication",
+      "la_graph_handle": "publication",
+      "la_graph_chunk_next": "publication",
+      "la_graph_payload_status": "publication"
+    }
   }
 }

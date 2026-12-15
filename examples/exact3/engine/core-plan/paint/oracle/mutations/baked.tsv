@@ -1,11 +1,11 @@
 file	line	class	was	became	result	seconds	source
-baked.lsrk	20	1	==	!=	refused	7	if n==5: return word.eq_at(start,b"unset")
-baked.lsrk	154	1	or	and	SURVIVED	4	if prop>65535 or written>1 or flags>8191: return 1
-baked.lsrk	167	1	==	!=	SURVIVED	7	if not cp_baked_needs_table(declaration: decl, scalar: (flags&16)!=0, string: raw==2, clear: (flags&32)!=0): continue
-baked.lsrk	180	1	themed==2	true	SURVIVED	7	if themed==2:
-baked.lsrk	186	1	status!=0	true	refused	8	if status!=0: return status
-baked.lsrk	188	1	==	!=	refused	7	if raw==2:
-baked.lsrk	188	1	raw==2	false	refused	8	if raw==2:
-baked.lsrk	259	1	!=	==	refused	8	if (flags&4)!=0:
-baked.lsrk	280	1	dynamic	true	refused	8	if dynamic:
-baked.lsrk	281	1	(flags&128)==0	true	refused	7	if (flags&128)==0: return 0
+baked.lsrk	46	1	!=	==	refused	3	if nodes[base+2]!=1: continue
+baked.lsrk	100	1	<	<=	refused	3	if index.len<6 or index[0]==0 or index[0]>(index.len-2)/4 or index[1]>index[0]: return CP_PAINT_MISSING
+baked.lsrk	126	1	!=	==	refused	3	if found!=CP_PAINT_MISSING or not insert: return found
+baked.lsrk	127	1	<	<=	refused	3	if pool.len-end<4 or index[1]==index[0]: return CP_PAINT_MISSING
+baked.lsrk	175	1	table[0]>=(table.len-2)/6	true	refused	3	if table[0]>=(table.len-2)/6: return 2
+baked.lsrk	200	1	!=	==	refused	3	if at!=CP_PAINT_MISSING: return as_u64(table[at+5])
+baked.lsrk	229	1	!=	==	refused	3	let open=(flags&128)!=0 and ((flags&256)==0 or (flags&512)!=0)
+baked.lsrk	231	1	and	or	refused	3	if dynamic and open and (flags&2048)!=0:
+baked.lsrk	233	1	status!=0	true	refused	3	if status!=0: return status
+baked.lsrk	270	1	table.len<2	false	refused	3	if table.len<2: return 2

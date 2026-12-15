@@ -1,0 +1,78 @@
+// Distinguish a short description from an intact envelope with the
+// wrong digest. No body bytes are interpreted before this call.
+@export_abi
+pub fn st_envelope(data: Slice[u8]) -> u32:
+	if data.len<8: return 1
+	let split=data.len-8
+	if gc_authoring_description_digest(data.take(split))!=data.read_u64_le(split): return 2
+	return 0
+
+// Count through the last separator the reference examined. A positive
+// high word marks an excess segment. Delimiters never overlap.
+@export_abi
+pub fn st_listed_path(s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var i: u32=0
+	var count: u32=0
+	while i<s.len:
+		if s[i]==58 and i+1<s.len and s[i+1]==58:
+			i+=2
+			count+=1
+			if count==ST_TYPE_SEGMENTS: return as_u64(i)|0x100000000
+		else:
+			i+=1
+	return as_u64(i)
+
+// Core content's six-word node layout. A projection also carries the
+// arity of each names list, since invalid descriptions can have any size.
+// Return maximum depth, -1 for a bad graph, -2 for allocation failure.
+@export_abi
+pub fn st_structure(nodes, members: Slice[u64], arity, columns, tools: Slice[u32], lists: u32) -> i64:
+	facets no_gc, fuel
+	let count=nodes.len/6
+	if count!=arity.len or nodes.len%6!=0 or columns.len%3!=0: return -1
+	for i in 0..<(columns.len/3):
+		if columns[i*3]!=0 and columns[i*3+1]>=count: return -1
+		if columns[i*3+2]>=lists: return -1
+	for i in 0..<tools.len:
+		if tools[i]>=count: return -1
+	var depths: Arena[u32]=arena_new(0)
+	var maximum: u32=0
+	for i in 0..<count:
+		let j=i*6
+		let tag=nodes[j]
+		let a=as_u32(nodes[j+1])
+		var d: u32=0
+		if tag==0:
+			if a>10: return -1
+		else if tag==7:
+			if a>=i or nodes[a*6]==7: return -1
+			d=depths.at(a)
+		else if tag>=2 and tag<=4:
+			if a>=i: return -1
+			d=depths.at(a)+1
+		else if tag==5 or tag==6:
+			if arity[i]!=2: return -1
+			let n=as_u32(nodes[j+2])
+			if a>members.len/2 or n>members.len/2-a: return -1
+			for k in 0..<n:
+				let child=as_u32(members[(a+k)*2+1])
+				if child>=i: return -1
+				if tag==6 and nodes[child*6]!=5: return -1
+				let depth=depths.at(child)
+				if depth>d: d=depth
+			if tag==5: d+=1
+		else if tag!=1:
+			return -1
+		if not depths.push(d): return -2
+		if d>maximum: maximum=d
+	return as_i64(maximum)
+
+@export_abi
+pub fn st_names(names, paths: Slice[u32]) -> u32:
+	var mask: u32=3
+	for i in 0..<names.len:
+		if names[i]>ST_WORD: mask=mask&2
+	for i in 0..<paths.len:
+		if paths[i]>ST_TYPE_PATH: mask=mask&1
+	return mask

@@ -1,0 +1,64 @@
+{
+  "group": "surface",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "combined": "../evidence.json",
+  "replay": [
+    {
+      "command": "laser test $TMPDIR/signature.lsrk --json",
+      "per_arm": 3,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/frames.lsrk --json",
+      "per_arm": 7,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/session.lsrk --json",
+      "per_arm": 3,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/conversion.lsrk --json",
+      "per_arm": 11,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/properties.lsrk --json",
+      "per_arm": 2,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/args.lsrk --json",
+      "per_arm": 2,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+fn write(x: f64, edit buf: Slice[u8]) -> u32:
+	return f64_format(x:, edit buf:)

@@ -1,0 +1,59 @@
+@export_abi
+pub fn wb_sha(s: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets fuel
+	var raw: FixedArray[u8,32]=fixed_new()
+	if base_sha256(s:, edit dst: raw.as_mut_slice())!=32: return false
+	return base_hex(s: raw.as_slice(), edit dst:)==64
+
+fn wb_append(edit buf: Arena[u8], s: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<s.len:
+		if not buf.push(s[i]): return false
+	return true
+
+@export_abi
+pub fn wb_crate(edition, abi, source: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets fuel
+	var key: Arena[u8]=arena_new(0)
+	if not wb_append(edit buf: key, s: edition): return false
+	if not wb_append(edit buf: key, s: abi): return false
+	if not wb_append(edit buf: key, s: source): return false
+	var hash: FixedArray[u8,64]=fixed_new()
+	if not wb_sha(s: key.as_slice(), edit dst: hash.as_mut_slice()): return false
+	let n=wb_put(edit dst:, at: 0, s: b"exact_bake_")
+	return wb_put(edit dst:, at: n, s: hash.as_slice().take(32))==43
+
+@export_abi
+pub fn wb_manifest(name, edition, plan: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var n=wb_put(edit dst:, at: 0, s: b"[workspace]\n[package]\nname = ")
+	n=wb_string(edit dst:, at: n, s: name, debug: true)
+	n=wb_put(edit dst:, at: n, s: b"\nversion = \"0.0.0\"\nedition = ")
+	n=wb_string(edit dst:, at: n, s: edition, debug: true)
+	n=wb_put(edit dst:, at: n, s: b"\n\n[lib]\npath = \"module.rs\"\ncrate-type = [\"cdylib\"]\n\n[dependencies]\n")
+	if plan.len!=0:
+		n=wb_put(edit dst:, at: n, s: b"exact-plan = { path = ")
+		n=wb_string(edit dst:, at: n, s: plan, debug: true)
+		n=wb_put(edit dst:, at: n, s: b" }")
+	return wb_put(edit dst:, at: n, s: b"\n\n[profile.release]\nopt-level = \"z\"\nlto = \"fat\"\ncodegen-units = 1\npanic = \"abort\"\nstrip = true\n")
+
+@export_abi
+pub fn wb_changed(exists: bool, old, new: Slice[u8]) -> bool:
+	return not exists or old.len!=new.len or not old.eq_at(0,new)
+
+// Directory, lock, build directory, manifest, selected, guest, K
+// object, optional lockfile, Cargo, work charge, artifact, done.
+@export_abi
+pub fn wb_build(step: u32, packed, failed: bool) -> u32:
+	if failed: return 12
+	if step>=11: return 11
+	if step==6 and packed: return 8
+	return step+1
+
+@export_abi
+pub fn wb_relative(root, path: Slice[u8]) -> u32:
+	if root.len==0 or root.len>path.len or not path.eq_at(0,root): return 0
+	if root.len==path.len: return root.len
+	if root[root.len-1]==47 or root[root.len-1]==92: return root.len
+	if path[root.len]==47 or path[root.len]==92: return root.len+1
+	return 0

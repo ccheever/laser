@@ -1,0 +1,7 @@
+// Append a shaped payload to a retained slot store across Rust calls.
+@export_abi
+pub fn save_glyphs(edit store: Arena[u32], lanes: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<lanes.len:
+		if not store.push(lanes[i]): return false
+	return true

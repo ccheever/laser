@@ -1,11 +1,11 @@
 file	line	class	was	became	result	seconds	source
-rows.lsrk	115	1	==	!=	refused	19	if kind==2 and lo!=CP_PAINT_MISSING and keys[at+3]==lo and result==CP_PAINT_MISSING: result=keys[at+4]
-rows.lsrk	121	1	choices	false	SURVIVED	9	if choices: return 1
-rows.lsrk	175	1	mode!=CP_PAINT_DYNAMIC or (flags&96)!=64	true	refused	7	if mode!=CP_PAINT_DYNAMIC or (flags&96)!=64: return CP_PAINT_MISSING
-rows.lsrk	289	1	==	!=	refused	15	if tag==6: return cp_paint_anims(edit inputs: dst, id: CP_PAINT_MISSING, exit: x==1, owned: false)
-rows.lsrk	360	1	cp_paint_read_source(rows:, ops:, choices:, store:, properties:, at:, width:, height:, font:, edit dst:)!=0	false	refused	15	if cp_paint_read_source(rows:, ops:, choices:, store:, properties:, at:, width:, height:, font:, edit dst:)!=0: return 1
-rows.lsrk	371	1	not cp_paint_css_space(text[first])	true	refused	14	if not cp_paint_css_space(text[first]): break
-rows.lsrk	467	1	<	<=	SURVIVED	10	if handles.len<5: return 2
-rows.lsrk	469	1	==	!=	refused	16	if action==0:
-rows.lsrk	510	1	handles.len<5 or id.len==0	true	refused	10	if handles.len<5 or id.len==0: return 2
-rows.lsrk	612	1	or	and	SURVIVED	14	if registry.len==0 or ordinal>65535 or kind>2: return 1
+rows.lsrk	35	1	or	and	refused	6	if field==3 or field==5 or field==6 or field==28 or field==29: return false
+rows.lsrk	108	1	keys.len<2 or kind>2	true	refused	6	if keys.len<2 or kind>2: return CP_PAINT_MISSING
+rows.lsrk	115	1	kind==2 and lo!=CP_PAINT_MISSING and keys[at+3]==lo and result==CP_PAINT_MISSING	true	refused	6	if kind==2 and lo!=CP_PAINT_MISSING and keys[at+3]==lo and result==CP_PAINT_MISSING: result=keys[at+4]
+rows.lsrk	133	1	and	or	refused	6	if kind!=1 and hi!=0: return 1
+rows.lsrk	257	1	kind==1 or kind==2	false	refused	6	if kind==1 or kind==2:
+rows.lsrk	320	1	not cp_paint_valid_op(ops: op, id: 0)	true	refused	6	if not cp_paint_valid_op(ops: op, id: 0): return false
+rows.lsrk	369	1	store[0]>(store.len-1)/12	false	refused	6	if store[0]>(store.len-1)/12: return 1
+rows.lsrk	448	1	!=	==	refused	6	if data[0]!=8 or data[1]!=field: return 1
+rows.lsrk	509	1	generation==0 or action>3	true	refused	6	if generation==0 or action>3: return 1
+rows.lsrk	557	1	not	(removed)	refused	6	if not cp_paint_reindex(edit index:, reset: n==0): return 2

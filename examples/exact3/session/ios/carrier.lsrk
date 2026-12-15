@@ -93,3 +93,50 @@ pub fn ios_next_call(replay: bool, released, cancelled: u32) -> u32:
 	if released!=0 and (replay or cancelled==0): return 1
 	if cancelled!=0: return 2
 	return 0
+
+// Decode the object envelope before handing out any typed payload. Spans
+// are start/end pairs for seq, at, appCalls, error. 1 batch, 2 rejection,
+// 3 legacy sequence form, 0 malformed. Reject duplicate and unknown keys.
+fn ios_field(s: Slice[u8], at: u32) -> u32:
+	facets fuel
+	var buf: FixedArray[u8,8]=fixed_new()
+	var end: FixedArray[u32,1]=fixed_new()
+	let n=base_unquote(s:, start: at, edit next: end.as_mut_slice(), edit dst: buf.as_mut_slice())
+	if n==3 and buf.as_slice().eq_at(0,b"seq"): return 1
+	if n==2 and buf.as_slice().eq_at(0,b"at"): return 2
+	if n==8 and buf.as_slice().eq_at(0,b"appCalls"): return 3
+	if n==5 and buf.as_slice().eq_at(0,b"error"): return 4
+	return 0
+
+@export_abi
+pub fn ios_response(s: Slice[u8], edit spans: Slice[u32]) -> u32:
+	facets fuel
+	if spans.len<8: return 0
+	for i in 0..<8: spans[i]=0
+	var state: FixedArray[u32,135]=fixed_new()
+	let root=base_pull(s:, edit state: state.as_mut_slice())
+	if root==1: return 3
+	if root!=3: return 0
+	var field: u32=0
+	while true:
+		let tag=base_pull(s:, edit state: state.as_mut_slice())
+		if tag>=16: return 0
+		if tag==0: break
+		if tag==5 and state[1]==1:
+			field=ios_field(s:, at: state[3])
+			if field==0 or spans[2*field-1]!=0: return 0
+		else:
+			if field!=0:
+				let p=2*(field-1)
+				if spans[p]==0:
+					if field==1 and tag!=9: return 0
+					if field==4 and tag!=6: return 0
+					spans[p]=state[3]
+				if state[1]==1:
+					spans[p+1]=state[4]
+					field=0
+	if spans[7]!=0:
+		if spans[1]!=0 or spans[5]!=0: return 0
+		return 2
+	if spans[1]==0 or spans[3]==0 or spans[5]==0: return 0
+	return 1

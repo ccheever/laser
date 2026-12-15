@@ -1,9 +1,9 @@
 file	line	class	was	became	result	seconds	source
-workspace.lsrk	4	1	!=	==	refused	4	if panes<2 or dividers!=panes-1: return 1
-workspace.lsrk	4	1	<	<=	refused	3	if panes<2 or dividers!=panes-1: return 1
-workspace.lsrk	13	1	index<panes	true	refused	4	if index<panes:
-workspace.lsrk	14	1	kind!=1	false	refused	3	if kind!=1: return 1
-workspace.lsrk	17	1	i<dividers	false	refused	4	if i<dividers:
-workspace.lsrk	24	1	field<=2	false	refused	3	if field<=2:
-workspace.lsrk	25	1	kind!=4 or base_compare(a: ty, b: b"password")==0	true	refused	3	if kind!=4 or base_compare(a: ty, b: b"password")==0: return 4
-workspace.lsrk	25	1	==	!=	refused	4	if kind!=4 or base_compare(a: ty, b: b"password")==0: return 4
+workspace.lsrk	4	1	!=	==	refused	2	if panes<2 or dividers!=panes-1: return 1
+workspace.lsrk	5	1	not	(removed)	refused	2	if not mac_distinct(names:, workspace: true): return 2
+workspace.lsrk	18	1	kind!=2 or base_compare(a: ty, b: b"range")!=0	false	refused	2	if kind!=2 or base_compare(a: ty, b: b"range")!=0: return 2
+workspace.lsrk	38	1	<	<=	refused	2	while pos<nodes.len:
+workspace.lsrk	42	1	>	>=	refused	2	if n>nodes.len-pos: return 0xffffffff
+workspace.lsrk	51	1	==	!=	refused	2	if n==size and names.eq_at(at,value):
+workspace.lsrk	55	1	!=	==	refused	3	if at!=names.len: return 0xffffffff
+workspace.lsrk	65	1	<	<=	refused	0	for i in 0..<ids.len:

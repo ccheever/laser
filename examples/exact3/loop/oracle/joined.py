@@ -93,6 +93,8 @@ def combined(run, evidence, work, launch=True):
     with tempfile.TemporaryDirectory(dir=work) as temp:
         folder = Path(temp)
         shutil.copy('types.lsrk', folder)
+        if Path('units/diagnostic.lsrk').exists():
+            shutil.copy('vendor/base/text.lsrk', folder)
         hooks = {}
         for row in inventory():
             group = row['group']
@@ -163,6 +165,19 @@ def combined(run, evidence, work, launch=True):
         report['wasm_validation'] = ['node oracle/wasm.js loop.wasm oracle/vectors.jsonl']
         if 'units' in hooks:
             report['wasm_validation'].append('node units/oracle/wasm.js loop.wasm units/oracle/vectors.jsonl')
+            report['price_events'] = int(run(['node','units/oracle/budget.js',folder/'loop.wasm',
+                                              'units/oracle/events.jsonl']))
+            report['wasm_validation'].append('node units/oracle/budget.js loop.wasm units/oracle/events.jsonl')
+            report['rankings'] = int(run(['node','units/oracle/rank.js',folder/'loop.wasm',
+                                           'units/oracle/rank.tsv']))
+            report['wasm_validation'].append('node units/oracle/rank.js loop.wasm units/oracle/rank.tsv')
+            report['closures'] = int(run(['node','units/oracle/graph.js',folder/'loop.wasm',
+                                           'units/oracle/graph.jsonl']))
+            report['wasm_validation'].append('node units/oracle/graph.js loop.wasm units/oracle/graph.jsonl')
+            trigger = ['node','units/oracle/triggers.js',folder/'loop.wasm','both',
+                       'units/oracle/triggers.jsonl']
+            report['trigger_runs'] = int(run(trigger))
+            report['wasm_validation'].append('node units/oracle/triggers.js loop.wasm both units/oracle/triggers.jsonl')
         print('Joined', list(hooks), report['records'], 'records,', report['fields'], 'fields,',
               report['observations'], 'scheduler observations', flush=True)
     if failed:

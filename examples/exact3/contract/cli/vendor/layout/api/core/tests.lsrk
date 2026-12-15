@@ -571,3 +571,18 @@ fn test_la_map_boundary_loans() -> bool:
 	if la_map_reserve(meta: meta.as_slice(), additional: 0x3fffffff)!=LA_MAP_BAD: return false
 	if la_map_reserve(meta: meta.as_slice(), additional: 0x3ffffffe)!=0x33fffffff: return false
 	return la_map_reserve(meta: meta.as_slice(), additional: 0x20000000)==0x328000000
+
+// Both pieces of the carry into the upper half can be nonzero.
+fn test_la_unit_product_carry() -> bool:
+	facets no_gc
+	let p0=lu_product(a: 0xffffffffffffffff, b: 0xffffffffffffffff)
+	if p0.hi!=0xfffffffffffffffe or p0.lo!=0x1: return false
+	let p1=lu_product(a: 0xffffffff, b: 0xffffffff)
+	if p1.hi!=0x0 or p1.lo!=0xfffffffe00000001: return false
+	let p2=lu_product(a: 0xffffffff, b: 0x10001)
+	if p2.hi!=0x0 or p2.lo!=0x10000fffeffff: return false
+	let p3=lu_product(a: 0x7fffabcdffffabcd, b: 0xefffffff8001ffff)
+	if p3.hi!=0x77ffb110e000db28 or p3.lo!=0x79c7e4ad79a5433: return false
+	let p4=lu_product(a: 0x8000000000000000, b: 0x2)
+	if p4.hi!=0x1 or p4.lo!=0x0: return false
+	return true
