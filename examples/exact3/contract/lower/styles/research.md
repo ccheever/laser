@@ -945,3 +945,13 @@ lends expression handles and provides the shorthand services.
 All seven source visibility faults failed named tests. The first
 window caught five. The second caught missing-source fallback and
 the difference between an empty and an absent scope.
+
+The 215-file integration passed 205 lower and 177 origin tests, plus
+three width cases, two session cases and five supplemental probes.
+The new face probe requires property 288 with its written bit and
+observes the K face binder. Both atom list probes require K source
+visibility. The decoration probe requires the insert, keys, select,
+render and bind calls. The two files are partial at rung 3 because
+the adapter still requests syntax, expression and style services.
+The declaration maps and all matching and publication decisions here
+are in K. See the parent evidence.json join_dr suites and traces.

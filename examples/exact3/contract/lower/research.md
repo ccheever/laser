@@ -755,3 +755,10 @@ The state shorthand and press replay now has 1,427 additional
 answers. All 133 focused tests passed. The 215-file adapter passed
 205 default lower tests with the per-source atom resolver and
 decoration registry.
+
+The 215-file adapter passed both stock suites and five explicitly
+enabled tests, with five separate probes. At 49a000de2 this brings
+the strongest integrated total to 58 files and 21,712 lines, with
+7 files and 4,005 lines at rung 2. Atoms and decorations remain
+partial because the lowerer still supplies expression and style
+services. The new state replay passed 1,760 three-arm native tests.
