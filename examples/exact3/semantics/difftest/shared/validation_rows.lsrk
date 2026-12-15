@@ -1,4 +1,4 @@
-from "shared.lsrk" import DtExpansionOutcome
+from "shared.lsrk" import DtExpansionOutcome, DtExpansionVerdict
 
 // lowering::Entry. Pair a case with its optional ready or preparation failure handles.
 pub record DtLowerEntry:
@@ -189,5 +189,28 @@ pub fn dt_expanded_program_add(edit rows: Arena[DtExpandedProgram], value: DtExp
 pub fn dt_expanded_program_set(edit rows: Arena[DtExpandedProgram], id: u32, value: DtExpandedProgram) -> bool:
 	requires id<rows.len
 	if value.has_component_defs>1: return false
+	rows[id]=value
+	return true
+
+// expansion::Verdict. Select Agree, Refused, Emit, ExpandError, Structure or Diverge with ordered projections.
+pub fn dt_expansion_verdict_find(rows: Arena[DtExpansionVerdict], tag: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.tag==tag: return i
+	return 0xffffffff
+
+pub fn dt_expansion_verdict_add(edit rows: Arena[DtExpansionVerdict], value: DtExpansionVerdict, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.tag>=6: return 0xffffffff
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_expansion_verdict_set(edit rows: Arena[DtExpansionVerdict], id: u32, value: DtExpansionVerdict) -> bool:
+	requires id<rows.len
+	if value.tag>=6: return false
 	rows[id]=value
 	return true
