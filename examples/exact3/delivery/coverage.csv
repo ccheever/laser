@@ -7,7 +7,7 @@ delivery/src/directory.rs,214,src,complete,3,directory.lsrk,K requests and compl
 delivery/src/evolution.rs,355,src,partial,2,wire.lsrk evolution.lsrk,K admission and remediation. Rust carriers serde diagnostic rendering. Runtime range methods.
 delivery/src/faults.rs,273,src,partial,2,faults.lsrk,Identity site selection summaries FIFO eviction and telemetry keys. Rust holds payload storage and serde.
 delivery/src/host.rs,553,src,partial,2,host.lsrk files.lsrk handoff.lsrk,Session lifecycle status and bundle sequencing. Rust owns bootstrap decode and embedded lookup.
-delivery/src/lib.rs,557,src,partial,2,transfer.lsrk trust.lsrk manifest.lsrk startup.lsrk,Streaming codec origin signature envelope index. Rust JSON trust projection and carrier storage remain.
+delivery/src/lib.rs,557,src,partial,2,transfer.lsrk vendor/trust/verify.lsrk manifest.lsrk startup.lsrk,Streaming codec origin signature envelope index. Rust JSON trust projection and carrier storage remain.
 delivery/src/record.rs,388,src,partial,2,record.lsrk files.lsrk boot_bytes.lsrk,Boot JSON write replacement bounded read protocol and lease results. Rust retains deserialization and file handles.
 delivery/src/store.rs,1065,src,partial,2,store.lsrk record.lsrk manifest.lsrk startup.lsrk handoff.lsrk,Open binary change staging activation migration recovery and floors. Rust owns typed fields and I/O helpers.
 delivery/src/store_tests.rs,380,test,replayed,1,store.lsrk files.lsrk,All 9 cases reached K in native mixed run. No full differential replay on three arms. See cases.tsv.
