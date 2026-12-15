@@ -1,3 +1,5 @@
+from "text.lsrk" import base_validate
+
 @export_abi
 pub fn base_toml_position(s: Slice[u8], index: u32) -> u64:
 	facets no_gc, fuel
