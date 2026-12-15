@@ -1,0 +1,26 @@
+// The caller lends the existing static strings. Return their slot so the
+// Rust ABI can keep the static lifetime without interning a transient copy.
+pub fn at_haptics_prefix(origin, captured, worker: bool) -> u32:
+	if worker: return 3
+	if origin: return 2
+	if captured: return 1
+	return 0
+
+fn at_haptics_put(edit dst: Slice[u8], p: u64, s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let end=p+as_u64(s.len)
+	if end<=as_u64(dst.len):
+		for i in 0..<s.len:
+			dst[as_u32(p)+i]=s[i]
+	return end
+
+fn at_haptics_used(n: u64, cap: u32) -> i64:
+	if n>as_u64(cap): return -as_i64(n)
+	return as_i64(n)
+
+// Source names end at the first NUL. The remaining bytes are Swift.
+pub fn at_haptics_press(universal, selected: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if universal or selected:
+		return at_haptics_used(n: at_haptics_put(edit dst:, p: 0, s: b"PressFeedback.swift\x00@MainActor func bindPressFeedback(_ host: SessionView, _ id: UInt32) { host.syncPressFeedback(id) }\n"), cap: dst.len)
+	return at_haptics_used(n: at_haptics_put(edit dst:, p: 0, s: b"\x00@MainActor @inline(__always) func bindPressFeedback(_ host: SessionView, _ id: UInt32) {}\n"), cap: dst.len)

@@ -1,0 +1,25 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "checks": [
+    {
+      "command": "laser build haptic.lsrk --release --lean --static-lib libhaptic.a --emit-abi abi",
+      "exit": 0,
+      "approved": 5,
+      "residual": 4
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- haptic_vectors --nocapture --test-threads=1",
+      "exit": 0,
+      "vectors": 14
+    },
+    {
+      "command": "laser test replay.lsrk",
+      "exit": 0,
+      "passed": 14
+    }
+  ]
+}
