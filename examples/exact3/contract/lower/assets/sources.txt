@@ -24,3 +24,5 @@ svg_notes.lsrk
 icon_svg.lsrk
 fonts.lsrk
 families.lsrk
+targets.lsrk
+icons.lsrk

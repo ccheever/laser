@@ -45,6 +45,8 @@ def replay(raw):
             labels,binary={
                 "confined":("missing dangling real expected size",[2]),
                 "family":("s code result raw",[0,2,3]),"faces":("raw want",[0,1]),
+                "draw":("name sf svg want step",[0,4]),"targets":("s text raw",range(3)),
+                "form":("sf view path svg want",range(5)),
                 "svg":("s view path odd why fix error",[0,1,2,4,5,6]),
                 "wav":("s frames rate channels why digest",[0,4]),
                 "path":("s outside path why portable",[0,3]),

@@ -32,6 +32,9 @@ def stage(tree,work,oracle):
         marker={'font_axes':'/// The `wght`','confined':'/// The bytes of','icon_svg':'/// The fix for a property',
                 'icons':'impl Resolved'}.get(key)
         before=original[:original.index(marker)] if marker else ''
+        if key=="icons":
+            template=next(l for l in (oracle.parent/'icons.lsrk').read_text().splitlines() if l.startswith('const CL_ICONS_TEMPLATE:'))
+            before+='pub(crate) const TEMPLATE:&str='+template.split('=b',1)[1]+';\n'
         match=re.search(r'#\[cfg\((?:all\()?test[^\n]*\]\n(?:pub\(crate\) )?mod tests',original)
         after=original[match.start():] if match else ''
         path.write_text(before+shim.read_text()+'\n'+after)

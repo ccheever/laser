@@ -101,7 +101,7 @@ fn main() {
     hints();
     icons::observe();
     fonts::observe();
-    icon_svg::observe();
+
     for line in io::stdin().lock().lines().map(Result::unwrap) {
         let (tag,s)=line.split_once('\t').unwrap();
         let b=decode(s);

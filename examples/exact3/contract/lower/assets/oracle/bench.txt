@@ -1,12 +1,27 @@
-26 Lean approved, 10 residual
-9444690	33647450
-13139125	32993767
-17536136	34314322
-13255740	64697525
-10232675	35036959
-9579433	29032632
-9539532	41540247
-15607246	33462421
-9882699	28248443
-max_rss_kib=1536
-
+4040791	14037917
+1392334	6489292
+1401042	4129209
+1330833	5271000
+3244834	4078209
+1401167	66272583
+1398875	11711458
+1902750	8990083
+1367583	4809166
+        0.31 real         0.04 user         0.00 sys
+             2031616  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                 337  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                  44  involuntary context switches
+          1334526923  instructions retired
+           192281007  cycles elapsed
+             1425744  peak memory footprint

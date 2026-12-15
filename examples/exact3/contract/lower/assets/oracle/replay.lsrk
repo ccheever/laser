@@ -209,3 +209,99 @@ fn cl_assets_faces(raw,want: Slice[u8]) -> bool:
     if rows[at]!=want.read_u32_le(pos) or rows[at+3]!=want.read_u32_le(pos+4) or rows[at+4]!=want.read_u32_le(pos+8) or rows[at+2]!=want.read_u32_le(pos+12): return false
     pos+=16
   return pos==want.len
+
+fn cl_assets_draw(name: Slice[u8], sf: bool, svg,want: u32, step: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,80]=fixed_new()
+  let n=cl_icons_without(name:,edit dst: dst.as_mut_slice())
+  return cl_icons_draws(name:,sf:,svg:)==want and n==step.len and dst.as_slice().eq_at(0,step)
+
+fn cl_assets_form(sf,view,path,svg,want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,128]=fixed_new()
+  let n=cl_icons_form(sf:,view:,path:,svg:,edit dst: dst.as_mut_slice())
+  return n==want.len and dst.as_slice().eq_at(0,want)
+
+fn cl_assets_targets(s,text,raw: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var data: FixedArray[u8,256]=fixed_new()
+  var rows: FixedArray[u32,48]=fixed_new()
+  let n=cl_icons_targets(s:,admitted: true,dirs: 0,edit data: data.as_mut_slice(),edit rows: rows.as_mut_slice())
+  if n!=raw.len/4: return false
+  let all=data.as_slice()
+  var at: u32=0
+  for i in 0..<n:
+    let name=all.take(rows[3*i+1]).tail(rows[3*i])
+    var origin: FixedArray[u8,256]=fixed_new()
+    var ends: FixedArray[u32,4]=fixed_new()
+    var pos: u32=0
+    var count: u32=0
+    for j in 0..<4:
+      let bit=as_u32(1)<<j
+      if (rows[3*i+2]&bit)!=0:
+        let space=origin.as_mut_slice()
+        pos+=cl_assets_origin(name:,bit:,edit dst: space.tail_mut(pos))
+        ends[count]=pos
+        count+=1
+    let indices=ends.as_slice()
+    var dst: FixedArray[u8,384]=fixed_new()
+    let used=cl_icons_described(name:,text: origin.as_slice(),ends: indices.take(count),edit dst: dst.as_mut_slice())
+    let end=raw.read_u32_le(4*i)
+    if used!=end-at or not dst.as_slice().eq_at(0,text.take(end).tail(at)): return false
+    at=end
+  return true
+
+@export_abi
+pub fn test_cl_assets_sound_requests() -> bool:
+  facets no_gc, fuel
+  var ends: FixedArray[u32,2]=fixed_new()
+  ends[0]=8
+  ends[1]=16
+  let text=b"assets/aassets/a"
+  var info: FixedArray[u32,4]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  var tiny: FixedArray[u8,1]=fixed_new()
+  for phase in 0..<4:
+    let rc=cl_assets_sound_step(phase:,root: b"/app",real: b"/app/assets/a",text:,ends: ends.as_slice(),index: 0,present: true,error: b"",data: b"",edit wav: info.as_mut_slice(),edit dst: dst.as_mut_slice())
+    if phase<3 and rc!=phase+5: return false
+    if phase==3 and rc!=3: return false
+  if cl_assets_sound_step(phase: 1,root: b"/app",real: b"",text:,ends: ends.as_slice(),index: 1,present: true,error: b"",data: b"",edit wav: info.as_mut_slice(),edit dst: dst.as_mut_slice())!=8: return false
+  return cl_assets_sound_step(phase: 0,root: b"",real: b"",text:,ends: ends.as_slice(),index: 0,present: false,error: b"",data: b"",edit wav: info.as_mut_slice(),edit dst: tiny.as_mut_slice())==CL_NONE
+
+@export_abi
+pub fn test_cl_assets_font_limits() -> bool:
+  facets no_gc, fuel
+  var f: FixedArray[u32,6]=fixed_new()
+  let faces=f.as_slice()
+  if cl_assets_font_source(source: b"assets/.ttf",faces:,index: 0)!=6: return false
+  if cl_assets_font_source(source: b"assets/a.TTF",faces:,index: 0)!=0: return false
+  if cl_assets_font_source(source: b"assets/a.otf",faces:,index: 1)!=4: return false
+  if cl_assets_font_source(source: b".otf",faces:,index: 0)!=6: return false
+  if cl_assets_font_source(source: b"f.woff2",faces:,index: 0)!=5: return false
+  if cl_assets_font_source(source: b"../f.otf",faces:,index: 0)!=7: return false
+  if cl_assets_font_source(source: b"f.otf",faces:,index: 0)!=8: return false
+  if cl_assets_round(bits: 0,width: false)!=1 or cl_assets_round(bits: 0x447a0000,width: false)!=1000: return false
+  if cl_assets_round(bits: 0x47000000,width: true)!=65535 or cl_assets_round(bits: 0x3fc00000,width: false)!=2: return false
+  return cl_assets_round(bits: 0x3fc00000,width: true)==15
+
+@export_abi
+pub fn test_cl_assets_icon_state() -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u32,4]=fixed_new()
+  h[0]=1
+  h[1]=2
+  h[2]=3
+  if not cl_icons_computed(edit header: h.as_mut_slice()) or h[3]!=1: return false
+  if not cl_icons_clear(edit header: h.as_mut_slice(),reset: false) or h[0]!=1 or h[1]!=2 or h[2]!=3 or h[3]!=0: return false
+  if not cl_icons_clear(edit header: h.as_mut_slice(),reset: true) or h[0]!=0 or h[1]!=0 or h[2]!=0: return false
+  if cl_icons_written_in(268435455)!=CL_ASSETS_ABSENT or cl_icons_written_in(268435456)!=0: return false
+  if cl_icons_written_in(536870911)!=255 or cl_icons_written_in(536870912)!=4294967296: return false
+  if cl_assets_svg_phase(has_file: true,root: true,package: false,file: b"a",stage: 3,bytes: 65536,template: true)!=0: return false
+  if cl_assets_svg_phase(has_file: true,root: true,package: false,file: b"a",stage: 3,bytes: 65537,template: true)!=6: return false
+  if cl_assets_svg_phase(has_file: true,root: true,package: true,file: b"a",stage: 3,bytes: 65537,template: false)!=7: return false
+  if cl_assets_svg_phase(has_file: true,root: true,package: true,file: b"|",stage: 0,bytes: 0,template: false)!=2: return false
+  var text: FixedArray[u8,64]=fixed_new()
+  var rows: FixedArray[u32,16]=fixed_new()
+  if cl_icons_targets(s: b"null",admitted: true,dirs: 15,edit data: text.as_mut_slice(),edit rows: rows.as_mut_slice())!=0: return false
+  if cl_icons_shipped_targets(s: b"null",dirs: 15,edit data: text.as_mut_slice(),edit rows: rows.as_mut_slice())!=4: return false
+  return cl_icons_shipped_targets(s: b"{}",dirs: 7,edit data: text.as_mut_slice(),edit rows: rows.as_mut_slice())==3

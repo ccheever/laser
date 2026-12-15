@@ -33,8 +33,10 @@ pub fn observe(s:&str){
     println!("path\\t{}\\t{}\\t{}\\t{}\\t{}",hex(s.as_bytes()),is_outside(s),offset,hex(error.as_bytes()),exact_plan::is_portable_asset_path(s));
 }''')
     (work/'fonts.rs').write_text((oracle/'fonts.rs').read_text()+pieces(lower,'fonts',('fn join_pinned_weights',None)))
-    for name in ('icons','icon_svg'):
-        (work/(name+'.rs')).write_text('pub fn observe(){}')
+    (work/'icon_svg.rs').write_text(pieces(lower,'icon_svg',('#[derive','/// The fix for a property')))
+    (work/'icons.rs').write_text((oracle/'icons.rs').read_text()+pieces(lower,'icons',
+        ('#[derive','/// Mark icons'),('fn apple','/// The package an icon'),
+        ('/// A target the app ships','/// Read each icon'),('pub(crate) fn without','/// The icons the plan')))
     rows=[]
     def add(tag,s):
         if isinstance(s,str): s=s.encode()

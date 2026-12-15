@@ -1,0 +1,271 @@
+const CL_ICONS_TEMPLATE: Slice[u8]=b"filled `<path>`s in one opaque colour under the `<svg>`'s viewBox, all by one `fill-rule` (nonzero or evenodd), with no stroke, transform, opacity or other element"
+
+@export_abi
+pub fn cl_icons_form(sf,view,path,svg: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(sf) or not cl_text(view) or not cl_text(path) or not cl_text(svg): return CL_NONE
+  var n=cl_put(edit dst:,pos: 0,part: b"icon|")
+  n=cl_put(edit dst:,pos: n,part: sf)
+  n=cl_put(edit dst:,pos: n,part: b"|")
+  n=cl_put(edit dst:,pos: n,part: view)
+  n=cl_put(edit dst:,pos: n,part: b"|")
+  n=cl_put(edit dst:,pos: n,part: path)
+  n=cl_put(edit dst:,pos: n,part: b"|")
+  return cl_put(edit dst:,pos: n,part: svg)
+
+@export_abi
+pub fn cl_icons_written_in(line: u32) -> u64:
+  if line<268435456: return CL_ASSETS_ABSENT
+  if line<536870912: return as_u64((line-268435456)>>20)
+  return cl_assets_span(a: 1,b: line-536870912)
+
+// Pairs of root and package ids. Absent package means use the app,
+// whereas a present package with no directory retains its own identity.
+@export_abi
+pub fn cl_icons_home_of(line,app: u32, packages,params: Slice[u32]) -> u64:
+  let slot=cl_icons_written_in(line)
+  let index=as_u32(slot)
+  if (slot>>32)==0 and index<packages.len/2:
+    if packages[2*index+1]!=CL_NONE: return cl_assets_span(a: packages[2*index],b: packages[2*index+1])
+  if (slot>>32)==1 and index<params.len/2:
+    if params[2*index+1]!=CL_NONE: return cl_assets_span(a: params[2*index],b: params[2*index+1])
+  return cl_assets_span(a: app,b: CL_NONE)
+
+@export_abi
+pub fn cl_icons_home_svg(root,file: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(file): return CL_NONE
+  if file.len>0 and file[0]==47: return cl_put(edit dst:,pos: 0,part: file)
+  var n=cl_put(edit dst:,pos: 0,part: root)
+  if root.len>0 and root[root.len-1]!=47: n=cl_put(edit dst:,pos: n,part: b"/")
+  n=cl_put(edit dst:,pos: n,part: b"assets/")
+  return cl_put(edit dst:,pos: n,part: file)
+
+@export_abi
+pub fn cl_icons_home_leaves(package,root: bool, reason: u32) -> bool:
+  return package and root and reason==2
+
+fn cl_assets_shown(edit dst: Slice[u8], pos: u32, package: bool, owner,file: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var n=pos
+  if package:
+    n=cl_put(edit dst:,pos: n,part: b"the package `")
+    n=cl_put(edit dst:,pos: n,part: owner)
+    n=cl_put(edit dst:,pos: n,part: b"`'s ")
+  n=cl_put(edit dst:,pos: n,part: b"`assets/")
+  n=cl_put(edit dst:,pos: n,part: file)
+  return cl_put(edit dst:,pos: n,part: b"`")
+
+@export_abi
+pub fn cl_icons_home_read(package: bool, owner,file: Slice[u8], reason: u32, detail: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(owner) or not cl_text(file) or not cl_text(detail): return CL_NONE
+  if reason==4: return cl_put(edit dst:,pos: 0,part: b"the asset has no app directory")
+  var n=cl_assets_shown(edit dst:,pos: 0,package:,owner:,file:)
+  if reason==2: return cl_put(edit dst:,pos: n,part: b" leaves the package (a link to a file outside its `assets/`): a package's SVG is its own file")
+  n=cl_put(edit dst:,pos: n,part: b": ")
+  return cl_put(edit dst:,pos: n,part: detail)
+
+// 0 accepted, 1 missing root, 2 reserved separator, 3 record path and
+// request bytes, 4 file failure, 5 XML error, 6 size, 7 package template.
+@export_abi
+pub fn cl_assets_svg_phase(has_file,root,package: bool, file: Slice[u8], stage: u32, bytes: u64, template: bool) -> u32:
+  facets no_gc, fuel
+  if not has_file: return 0
+  if not root: return 1
+  if cl_assets_contains(s: file,c: 124): return 2
+  if stage<3: return stage+3
+  if template and bytes>65536: return 6
+  if not template and package: return 7
+  return 0
+
+@export_abi
+pub fn cl_assets_svg_message(code: u32, name: Slice[u8], package: bool, owner,file,why,fix: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(name) or not cl_text(owner) or not cl_text(file) or not cl_text(why) or not cl_text(fix): return CL_NONE
+  var n=cl_put(edit dst:,pos: 0,part: b"`")
+  n=cl_put(edit dst:,pos: n,part: name)
+  n=cl_put(edit dst:,pos: n,part: b"`: ")
+  if code==1: return cl_put(edit dst:,pos: n,part: b"an icon's SVG is under the app's `assets/`; compile this source with `compile_path`")
+  if code==2: return cl_put(edit dst:,pos: n,part: b"an SVG's path has no `|`")
+  if code==4: return cl_put(edit dst:,pos: n,part: why)
+  n=cl_assets_shown(edit dst:,pos: n,package:,owner:,file:)
+  n=cl_put(edit dst:,pos: n,part: b": ")
+  if code==5: return cl_put(edit dst:,pos: n,part: why)
+  if code==6: return cl_put(edit dst:,pos: n,part: b"it is over 64 KiB")
+  n=cl_put(edit dst:,pos: n,part: b"a package's pictures are one-colour templates in v1 (")
+  n=cl_put(edit dst:,pos: n,part: CL_ICONS_TEMPLATE)
+  n=cl_put(edit dst:,pos: n,part: b"), and this is not (")
+  n=cl_put(edit dst:,pos: n,part: why)
+  n=cl_put(edit dst:,pos: n,part: b"). To fix it, ")
+  return cl_put(edit dst:,pos: n,part: fix)
+
+@export_abi
+pub fn cl_assets_resolve(template,odd: bool, path: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not template: return 0
+  if not cl_text(path): return CL_NONE
+  var n: u32=0
+  if odd: n=cl_put(edit dst:,pos: 0,part: b"evenodd:")
+  return cl_put(edit dst:,pos: n,part: path)
+
+// The first independent declaration keeps the source. Aliases do not
+// enter the table and a repeat at the same written line is not an error.
+@export_abi
+pub fn cl_icons_declare(text: Slice[u8], ends,written: Slice[u32], line,source: u32, form: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if line!=source: return CL_NONE
+  let found=cl_assets_find(text:,ends:,key: form,fold: false)
+  if found>=written.len: return CL_NONE-1
+  if written[found]==source: return CL_NONE
+  return found
+
+@export_abi
+pub fn cl_assets_duplicate(first,name: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(first) or not cl_text(name): return CL_NONE
+  var n=cl_put(edit dst:,pos: 0,part: b"`")
+  n=cl_put(edit dst:,pos: n,part: first)
+  n=cl_put(edit dst:,pos: n,part: b"` and `")
+  n=cl_put(edit dst:,pos: n,part: name)
+  n=cl_put(edit dst:,pos: n,part: b"` have identical icon sources: alias one to the other (`")
+  n=cl_put(edit dst:,pos: n,part: name)
+  n=cl_put(edit dst:,pos: n,part: b" = ")
+  n=cl_put(edit dst:,pos: n,part: first)
+  return cl_put(edit dst:,pos: n,part: b"`)")
+
+@export_abi
+pub fn cl_icons_named(names: Slice[u8], labels: Slice[u32], sf: Slice[u8], ends: Slice[u32], key: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if svg_at(s: key,p: 0,t: b"sf/"):
+    if key.len==3: return CL_NONE
+    return cl_assets_find(text: sf,ends:,key: key.tail(3),fold: false)
+  return cl_assets_find(text: names,ends: labels,key:,fold: false)
+
+@export_abi
+pub fn cl_icons_role_or_accessory(direct: bool, role: Slice[u8]) -> bool:
+  return direct or svg_eq(s: role,t: b"forward-chevron") or svg_eq(s: role,t: b"checkmark") or svg_eq(s: role,t: b"info")
+
+@export_abi
+pub fn cl_icons_is_refused(text: Slice[u8], ends: Slice[u32], name: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return cl_assets_find(text:,ends:,key: name,fold: false)!=CL_NONE
+
+@export_abi
+pub fn cl_icons_mark_refused(resolved: Slice[u8], ends: Slice[u32], name: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return not cl_icons_is_refused(text: resolved,ends:,name:)
+
+@export_abi
+pub fn cl_icons_used(used: Slice[u8], ends: Slice[u32], name: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return cl_assets_find(text: used,ends:,key: name,fold: false)==CL_NONE
+
+@export_abi
+pub fn cl_icons_kept(used: Slice[u8], ends: Slice[u32], computed: bool, name: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return computed or not cl_icons_used(used:,ends:,name:)
+
+// Context header: resolved, refused and retained lengths, computed bit.
+@export_abi
+pub fn cl_icons_clear(edit header: Slice[u32], reset: bool) -> bool:
+  if header.len<4: return false
+  if reset:
+    header[0]=0
+    header[1]=0
+    header[2]=0
+  header[3]=0
+  return true
+
+@export_abi
+pub fn cl_icons_computed(edit header: Slice[u32]) -> bool:
+  if header.len<4: return false
+  header[3]=1
+  return true
+
+fn cl_assets_suggestion(sf,role,others: Slice[u8], ends: Slice[u32], edit dst: Slice[u8], pos: u32) -> u32:
+  facets no_gc, fuel
+  var n=cl_put(edit dst:,pos:,part: b". With no SVG for it, declare no icon and write `symbol:")
+  if role.len!=0:
+    n=cl_put(edit dst:,pos: n,part: role)
+    n=cl_put(edit dst:,pos: n,part: b"`, the role Apple draws as `")
+    n=cl_put(edit dst:,pos: n,part: sf)
+    return cl_put(edit dst:,pos: n,part: b"`, which every host draws")
+  n=cl_put(edit dst:,pos: n,part: b"sf/")
+  n=cl_put(edit dst:,pos: n,part: sf)
+  n=cl_put(edit dst:,pos: n,part: b"` where it is used: Apple draws it, and ")
+  var start: u32=0
+  var web=false
+  for i in 0..<ends.len:
+    let end=ends[i]
+    if end<start or end>others.len: return CL_NONE
+    let name=others.take(end).tail(start)
+    if not cl_text(name): return CL_NONE
+    if i!=0: n=cl_put(edit dst:,pos: n,part: b" and ")
+    web=svg_eq(s: name,t: b"web") or svg_eq(s: name,t: b"the web")
+    if svg_eq(s: name,t: b"web"): n=cl_put(edit dst:,pos: n,part: b"the ")
+    n=cl_put(edit dst:,pos: n,part: name)
+    start=end
+  if ends.len==1: n=cl_put(edit dst:,pos: n,part: b" draws")
+  else: n=cl_put(edit dst:,pos: n,part: b" draw")
+  if ends.len==1 and web: return cl_put(edit dst:,pos: n,part: b" it blank, which the build says in one warning")
+  return cl_put(edit dst:,pos: n,part: b" it blank, with a warning at each use")
+
+fn cl_assets_filename(name: Slice[u8], edit dst: Slice[u8], pos: u32) -> u32:
+  facets no_gc, fuel
+  var i: u32=0
+  while svg_at(s: name,p: i,t: b"icon."): i+=5
+  let n=cl_put(edit dst:,pos:,part: name.tail(i))
+  if n==CL_NONE: return n
+  for j in pos..<n:
+    if dst[j]==46: dst[j]=45
+  return n
+
+// Result high word is the diagnostic class (1 missing, 2 SVG).
+@export_abi
+pub fn cl_assets_missing(name,target: Slice[u8], has_sf: bool, sf,role: Slice[u8], svg: u32, package: bool, owner,file,why,fix,others: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not cl_text(name) or not cl_text(target) or not cl_text(sf) or not cl_text(role) or not cl_text(owner) or not cl_text(file) or not cl_text(why) or not cl_text(fix): return CL_ASSETS_ABSENT
+  if cl_icons_draws(name: target,sf: has_sf,svg:)!=0: return 0
+  var id: u32=1
+  var n: u32=0
+  if svg!=0 and not svg_eq(s: target,t: b"watchos"):
+    id=2
+    n=cl_put(edit dst:,pos: 0,part: b"`")
+    n=cl_put(edit dst:,pos: n,part: name)
+    n=cl_put(edit dst:,pos: n,part: b"`: ")
+    n=cl_assets_shown(edit dst:,pos: n,package:,owner:,file:)
+    n=cl_put(edit dst:,pos: n,part: b" is no one-colour shape (")
+    n=cl_put(edit dst:,pos: n,part: why)
+    n=cl_put(edit dst:,pos: n,part: b"), and the app ships ")
+    n=cl_put(edit dst:,pos: n,part: target)
+    n=cl_put(edit dst:,pos: n,part: b", which draws an icon only as ")
+    n=cl_put(edit dst:,pos: n,part: CL_ICONS_TEMPLATE)
+    n=cl_put(edit dst:,pos: n,part: b" (the web, Linux, iOS, macOS and tvOS also draw non-template SVG files). To fix it, ")
+    n=cl_put(edit dst:,pos: n,part: fix)
+    n=cl_put(edit dst:,pos: n,part: b"; or start from an SVG already in that form (Material Symbols' are)")
+  else:
+    n=cl_put(edit dst:,pos: 0,part: name)
+    n=cl_put(edit dst:,pos: n,part: b" has no source for ")
+    n=cl_put(edit dst:,pos: n,part: target)
+    if svg!=0:
+      n=cl_put(edit dst:,pos: n,part: b": a watch draws an icon only as an SF Symbol (an `sf` source)")
+    else if not cl_assets_apple(target):
+      n=cl_put(edit dst:,pos: n,part: b", which draws an icon only from an `svg` source: add `svg \x22icons/")
+      n=cl_assets_filename(name:,edit dst:,pos: n)
+      n=cl_put(edit dst:,pos: n,part: b".svg\x22`, with `assets/icons/")
+      n=cl_assets_filename(name:,edit dst:,pos: n)
+      n=cl_put(edit dst:,pos: n,part: b".svg` drawn as ")
+      n=cl_put(edit dst:,pos: n,part: CL_ICONS_TEMPLATE)
+      n=cl_put(edit dst:,pos: n,part: b" (a Material Symbols SVG is)")
+      if has_sf: n=cl_assets_suggestion(sf:,role:,others:,ends:,edit dst:,pos: n)
+  var step: FixedArray[u8,64]=fixed_new()
+  let size=cl_icons_without(name: target,edit dst: step.as_mut_slice())
+  if size!=0:
+    n=cl_put(edit dst:,pos: n,part: b". Not shipping ")
+    n=cl_put(edit dst:,pos: n,part: target)
+    n=cl_put(edit dst:,pos: n,part: b"? ")
+    let text=step.as_slice()
+    n=cl_put(edit dst:,pos: n,part: text.take(size))
+    n=cl_put(edit dst:,pos: n,part: b" removes it")
+  return cl_assets_span(a: id,b: n)

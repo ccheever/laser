@@ -12,9 +12,9 @@
       "laser verify assets.lsrk --lean",
       "laser build assets.lsrk --lean --release --emit-abi abi --static-lib libassets.a"
     ],
-    "approved": 1451,
-    "residual": 735,
-    "k_sha256": "4958e3641a1a80b8179c804f79010675a3126b6674c04bb6fccf192e55abb0e7"
+    "approved": 2080,
+    "residual": 1110,
+    "k_sha256": "e1a564feb28492b6c0878e5c59ae377e2bd5c07396d103f4601aa0f43772ef00"
   },
   "rung2": {
     "commands": [
