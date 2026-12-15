@@ -1194,3 +1194,11 @@ the comparison in the binary search caused both insertion and lookup
 to use descending order. They still agreed on every handle and row.
 A dedicated test now inserts b, a and aa and checks the physical key
 offsets, omitted bits and handles against ascending UTF-8 order.
+
+The generated driver now compares the class index to two BTreeMaps
+and the function name index to a HashMap. A separate seed 0x11212026
+keeps the existing million text comparisons unchanged. Each iteration
+uses four calls, including a repeated first key after growth. The
+driver passed one million cases per entry and 499,968 ill-formed
+UTF-8 inputs. Returning early from each of the 11 bindings made the
+comparison fail independently. This is a subset of the adapter surface.
