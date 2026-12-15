@@ -1829,3 +1829,32 @@ final entries. Replacing restore by unconditional removal failed.
 A mutation treating every saved value as a posted source survived
 the first sweep. A case with no posted source now rejects it.
 The restarted sweep rejected all 40 mutations.
+
+## LayoutJob for the contract CLI, 335a4d45
+
+The consumer in contract/cli/src/bake/layout.rs owns style lowering,
+text runs, leaf definitions and the mapping from node keys to views.
+The API now lends it a K job, the checked measurement callback, a
+postorder fragment store and a preorder placement walk. A node ID
+may occur more than once. Each incoming placement adds its own f32
+offset to the parent origin. The walk uses an explicit stack and
+does not discard the descendants of an unmapped node.
+
+The differential runs the stock block, flex and grid registry on
+a 180-point offer with max-content height and two fixed replaced
+leaves. The K side uses the actual tree style codec, a K callback
+and small consumer-side providers for these fixtures. It compares
+all six words of each of the nine stock visits, including the first
+flex item's stretched height. The oracle's cli_measure.lsrk is the
+unchanged contract/cli/bake/layout.lsrk from 7b47c1fa23. Its two byte
+writers are from lines 1 through 28 of contract/cli/vendor/plan/analysis/common.lsrk.
+Both are test inputs. Neither is needed by the shipping API. The
+first Rust link assumed debug/deps contained every library. Reading
+the actual Cargo artifact directories resolved E0463 for exact_layout.
+
+The consumer-side entry includes layout_callbacks.lsrk before use.
+The CLI supplies the concrete named operation. It returns 44 bytes
+or the offer fails without publication. The provider-side solver
+algorithms, lowering, font shaping and Monospace implementation are
+separate. No general CSS equivalence follows from these three layouts.
+The shared files and adoption steps are in EXPORTS.md.

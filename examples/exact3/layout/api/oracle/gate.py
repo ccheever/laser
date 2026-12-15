@@ -73,6 +73,11 @@ def main(e):
     stock_keys=run(OUT/"tree_stock",capture=True)
     assert stock_keys==Path("oracle/storage/tree.txt").read_text()
     assert len(stock_keys.splitlines())==e["combined"]["shared"]["stock_tree"]
+    from storage.layout_cli import stock as cli_stock
+    frames=cli_stock()
+    assert frames==Path("oracle/storage/layout_cli.txt").read_text()
+    assert len(frames.splitlines())==e["combined"]["shared"]["stock_cli_frames"]
+    e["combined"]["commands"].append("python3 -B oracle/storage/layout_cli.py compared with layout_cli.txt")
     e["typed_pages"]=typed_check()
     assert e["typed_pages"]["sha256"]==e["combined"]["accepted_roots"]["sha256"]
     e["combined"]["commands"].extend([

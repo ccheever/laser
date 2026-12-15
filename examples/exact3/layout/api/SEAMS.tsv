@@ -23,7 +23,7 @@ TxnUndo and Chunked<T>	storage	layout/api/src/incremental.rs,layout/api/src/incr
 AncestorUndo	object	layout/api/src/incremental/rollback.rs,layout/api/src/style/undo.rs	1622	open
 Bookmark.overlays ordered view	map	layout/api/src/incremental/children.rs,layout/api/src/job/cold.rs	1432	published
 Pages<V> make and fresh constructors	callback	layout/api/src/pages.rs	1237	open
-LayoutJob	object	contract/cli/src/bake/layout.rs	632	open
+LayoutJob	object	contract/cli/src/bake/layout.rs	632	published
 LineGlyph::hash	callback	layout/api/src/lines.rs	579	open
 LineRecord and interned list holds	payload	layout/api/src/lines.rs	579	open
 ShapeParagraph and ShapedRun	payload	layout/api/src/shaper.rs	461	open

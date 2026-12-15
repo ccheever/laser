@@ -41,6 +41,20 @@ def tree_test():
     return "\n".join(lines)+"\n"
 
 
+def cli_test():
+    words=list(map(int,Path("oracle/storage/layout_cli.txt").read_text().split()))
+    assert len(words)==54
+    files=["shared/layout_callbacks.lsrk","oracle/storage/cli_words.lsrk",
+           "oracle/storage/cli_measure.lsrk","oracle/storage/layout_cli_tests.lsrk"]
+    lines=[Path(path).read_text() for path in files]
+    lines+=["pub fn test_la_cli_layout() -> bool:", "\tvar trace: FixedArray[u32, 54]=fixed_new()"]
+    lines.extend(f"\ttrace[{i}]={w}" for i,w in enumerate(words) if w)
+    lines+=["\tif not la_trial_layout(display: LA_DISPLAY_BLOCK, base: 0, trace: trace.as_slice()): return false",
+            "\tif not la_trial_layout(display: LA_DISPLAY_FLEX, base: 18, trace: trace.as_slice()): return false",
+            "\treturn la_trial_layout(display: LA_DISPLAY_GRID, base: 36, trace: trace.as_slice())"]
+    return "\n".join(lines)+"\n"
+
+
 def check():
     folder=OUT/"shared"
     folder.mkdir(exist_ok=True)
@@ -71,6 +85,7 @@ def check():
     tests+="\n"+Path("oracle/storage/style_tests.lsrk").read_text()
     tests+="\n"+Path("oracle/storage/receipt_tests.lsrk").read_text()
     tests+="\n"+Path("oracle/storage/leaf_save_tests.lsrk").read_text()
+    tests+="\n"+cli_test()
     # Read unmodified producer declarations. The production join checks
     # their full modules. Focus the consumer here on the borrowed rows.
     reads=[Path("tree/job_tree.lsrk").read_text().split("@export_abi",1)[0]]
@@ -113,6 +128,7 @@ def check():
         "oracle/storage/slots.rs","-o",folder/"reader",env={**os.environ,"LA_SLOT_BINDING":str(folder/"published.rs")})
     assert int(run(folder/"reader",trace,capture=True))==count>0
     result["stock_pages"]=count
+    result["stock_cli_frames"]=len(Path("oracle/storage/layout_cli.txt").read_text().splitlines())
     result["stock_tree"]=len(Path("oracle/storage/tree.txt").read_text().splitlines())
     # Mutate the consumer. A skipped exchange and a forged read must
     # each break the stock replay, even with an intact page directory.
@@ -132,6 +148,9 @@ def check():
             ("replace_frame", r"continuation: f.handle, kind: f.kind", "continuation: 0, kind: f.kind", "test_la_shared_job_frames"),
             ("replace_factory", r"let configured=la_factory_load.*", "let configured=la_factory_absent()", "test_la_shared_factory"),
             ("replace_step", r"step: la_stack_parent\)", "step: la_stack_child)", "test_la_solver_stack"),
+            ("skip_measure",r"if not la_layout_measure_with\(request: input.as_slice\(\), edit metrics:, measure: cli_layout_measure\): return false",
+             "metrics.width=0", "test_la_cli_layout"),
+            ("replace_offset",r"y=a.height\n\s+height=a.height\+b.height", "y=a.height+1\n\t\t\t\t\theight=a.height+b.height", "test_la_cli_layout"),
             ("replace_restore",r"let action=la_source_action.*","let action: u32=LA_LEAF_REMOVE","test_la_shared_leaf_save"),
             ("skip_retain", r"if not la_fragment_arena_retain\(edit slots:, id:\): return false",
              "if false: return false", "test_la_shared_receipt"),

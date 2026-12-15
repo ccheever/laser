@@ -1356,3 +1356,27 @@ use retire true. A local discard does not call the table.
 Use the existing la_leaf_table_edit with the source ticket in
 shared/leaves.lsrk. The complete comparison with the live table
 is in oracle/storage/leaf_save_tests.lsrk.
+
+## contract/cli
+
+For the 632 lines in contract/cli/src/bake/layout.rs use the LayoutJob
+entry in EXPORTS.md. Keep build's metadata and hidden-root filtering
+and key_to_view map in bake. Give la_layout_node the index of the
+lowered style, display and optional measurement source. Bind the
+root space using EnvRevision(1) and the CLI's finite or max-content
+offers. In run_job call la_layout_start and replenish a one-word
+budget with 100000 on yield. Dispatch each LaLayoutOffer to the
+concrete provider or the measured leaf operation. Pass the CLI's
+cli_layout_measure directly as the named measure argument. Return
+the published child ID in a Finish reply. Use the issued ticket for
+shaping responses. Refusals carry the reason and details.
+
+For walk_fragments borrow the accepted root with la_layout_borrow
+and call la_layout_next until 2. On each 1, look up the packed key
+and overwrite that view's frame. An unmapped node still has children.
+Keep the arenas alive until all visits finish. The stock comparison
+in oracle/storage/layout_cli.rs exercises the CLI registry. The K
+consumer in oracle/storage/layout_cli_tests.lsrk supplies focused test
+providers for the two-leaf cases. Use the block, flex and grid owners'
+full providers for unrestricted styles. Monospace measurement remains
+with kernel/style. This release does not change the CLI ledger.

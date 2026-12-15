@@ -25,3 +25,12 @@ The neighboring ports already contain frame code. A local frame or a
 test wire alone does not provide the common live call. Use the owner's
 published version at the consumer when that interface is available.
 No concrete provider record is redeclared here.
+
+## contract/cli use of LayoutJob
+
+The same block, flex and grid provider requests above also serve
+`contract/cli/src/bake/layout.rs` (632 lines, counted once).
+The client can now bind these providers at `LaLayoutOffer` and
+return `LaSolverReply` against the job's active loan. The checked
+two-leaf examples exercise only one column or one flex line.
+The CLI's separate Monospace request belongs to kernel/style.

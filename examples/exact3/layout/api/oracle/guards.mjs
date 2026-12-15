@@ -85,3 +85,10 @@ if (!process.argv[3] || process.argv[3] === 'receipts') {
     }
   }
 }
+if (!process.argv[3] || process.argv[3] === 'layout_job') {
+  for (const n of [1, 0]) {
+    new Uint32Array(memory.buffer, p, 5).set([p + 16, n, 0, 0, 100000])
+    assert.equal(instance.exports.laser_la_layout_guard(p, p + 8), n ? 0 : 4)
+    assert.equal(new Uint32Array(memory.buffer, p, 5)[4], 100000)
+  }
+}

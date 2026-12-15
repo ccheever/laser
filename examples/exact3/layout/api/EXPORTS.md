@@ -4,6 +4,50 @@ Copy each module and its named imports as siblings. Import the records
 you name directly from their defining file. A changed record layout will
 get a new name. The files ending in `_tests.lsrk` are consumers only.
 
+## LayoutJob for contract/cli
+
+Vendor `shared/layout_job.lsrk`, `shared/layout_walk.lsrk`,
+`shared/frames.lsrk` and `shared/solvers.lsrk` as siblings of the K
+entry. Include `shared/layout_callbacks.lsrk` in the entry that defines
+`cli_layout_measure`. The current compiler specializes a named function
+parameter in the module that defines its targets. The private callback
+helper therefore travels as source. See the imports in
+`shared/layout_job_tests.lsrk` and the executable consumer in
+`oracle/storage/layout_cli_tests.lsrk`.
+
+| K file | Stable records and operations |
+| --- | --- |
+| `layout_job.lsrk` | `LaLayoutJobState`, `LaLayoutNode`, `LaLayoutOffer`. Create with `la_layout_new`. Add lowered rows with `la_layout_node` in slot order and validate a packed key with `la_layout_has`. `la_layout_start` uses `la_layout_solver` to select the root provider. |
+| `layout_job.lsrk` | Initialize `la_layout_offer`, then use `la_layout_poll`, `la_layout_reply` and `la_layout_deliver` for one outstanding step or shaping batch. `la_layout_borrow` opens a walk only on an accepted root. |
+| `layout_callbacks.lsrk` | `LaLayoutMeasure`, `la_layout_measure_blank` and `la_layout_measure_with`. Pass the CLI's 40-byte request and a named operation with signature `fn(s: Slice[u8], edit d: Slice[u8]) -> i64`. Only a complete 44-byte result with valid sizes, constraints, contributions and ratio replaces the previous measurement. |
+| `layout_walk.lsrk` | `LaLayoutEdge`, `LaLayoutFragment`, `LaLayoutWalk`, `LaLayoutVisit`. Append child placements with `la_layout_place` and publish a completed fragment with `la_layout_publish`. Initialize `la_layout_walk` and `la_layout_visit`. Advance with `la_layout_next`. |
+
+A session and job serial identify one run. Keep one arena each of
+LaLayoutNode, LaFramePayload, LaLayoutFragment and LaLayoutEdge with it.
+Node keys are generation above index. Keep lowered style, space,
+measurement source and continuation indices stable in their own K
+tables. Initial space and questions use the caller's normalized handles.
+Offer operations 0, 1, 2 and 3 select block, flex, grid and measured leaf.
+The originating crate supplies each concrete solver. Set the answer
+proof to one plus the HeightProof tag. Fragment ID zero is valid.
+The publish failure sentinel is u32::MAX.
+
+Phases are 0 new, 1 running, 2 accepted, 3 refused and 4 needs shaping.
+A zero budget yields before opening a loan. After polling, call
+`la_layout_reply` with that offer, the provider's LaSolverReply,
+continuation index and remaining units. On Shape, keep the request
+batch and result ranges as count above start. Deliver the results in
+order against the session, job and issued ticket. On refusal inspect
+the retained LaChildResult. The caller owns all of the run's arenas
+until the last walk finishes.
+
+Keep fragments and edges immutable during a walk. Supply a separate
+Arena[LaLayoutVisit] per walk. Return 1 lends one preorder visit, 2
+ends it and 0 rejects a stale or invalid loan. Width, height and edge
+offsets enter as signed raw 1/64 units. Visits give absolute f32
+coordinates in points, rounded at each edge. Map the full node key to
+the view in the consumer. Repeated edges produce repeated visits.
+
 ## shared/pages.lsrk
 
 `LaPageSlot(lo: u64, hi: u64, start: u32, width: u32, live: u32)`
