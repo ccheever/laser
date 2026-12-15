@@ -84,8 +84,7 @@ fn ca_primary_equal(h: Slice[u64], slots, a, b: u32) -> bool:
 
 // Chains store field-vector handles. Equal hashes always compare the
 // complete key, including text and every slot of composite keys.
-fn ca_remember(edit h: Slice[u64], table, slots, fields: u32) -> bool:
-	facets fuel
+fn ca_bucket(h: Slice[u64], table, slots, fields: u32) -> u32:
 	let n=as_u32(h[slots])
 	var hash: u64=0xcbf29ce484222325
 	for i in 0..<n:
@@ -95,12 +94,17 @@ fn ca_remember(edit h: Slice[u64], table, slots, fields: u32) -> bool:
 		if h[v]>=5:
 			let p=as_u32(payload)
 			let len=as_u32(h[p])
+			hash=(hash^as_u64(len))*%1099511628211
 			for k in 0..<len:
 				let octet=(h[p+1+(k>>3)]>>((k&7)*8))&255
 				hash=(hash^octet)*%1099511628211
 		else:
 			hash=(hash^payload)*%1099511628211
-	let index=table+1+as_u32((hash^(hash>>32))%h[table])
+	return table+1+as_u32((hash^(hash>>32))%h[table])
+
+fn ca_remember(edit h: Slice[u64], table, slots, fields: u32) -> bool:
+	facets fuel
+	let index=ca_bucket(h:, table:, slots:, fields:)
 	var link=as_u32(h[index])
 	while link!=0:
 		if ca_primary_equal(h:, slots:, a: as_u32(h[link]), b: fields): return false
@@ -112,7 +116,6 @@ fn ca_remember(edit h: Slice[u64], table, slots, fields: u32) -> bool:
 
 fn ca_table_empty(edit h: Slice[u64], count: u32) -> u32:
 	var n=count
-	if n>256: n=256
 	if n==0: n=1
 	let p=ca_vec(edit h:, n:)
 	if p!=0:
@@ -228,7 +231,10 @@ fn ca_convert_rows(edit h: Slice[u64], plan: u32, s: Slice[u8], flat: bool) -> u
 			if value==0: return 0
 			h[fields+1+i]=as_u64(value)
 		if index==1:
-			table=ca_table_empty(edit h:, count:)
+			// A declared row needs at least a tag and its arity.
+			var bound=count
+			if bound>s.len/5: bound=1
+			table=ca_table_empty(edit h:, count: bound)
 			if table==0: return 0
 			let first=as_u32(h[link])
 			if not ca_remember(edit h:, table:, slots:, fields: as_u32(h[first+2])): return 0
