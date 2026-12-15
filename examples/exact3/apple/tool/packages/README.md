@@ -82,6 +82,6 @@ an offline Cargo cache. Leave SDKROOT unset for Cargo and Swift.
   test that targets PID 1. Both preserve the exit code in separate
   evidence files.
 
-The 492 adapter lines and 1,175 other lines of check scripts, Rust
+The 492 adapter lines and 1,224 other lines of check scripts, Rust
 probes and private tests are scaffolding. These counts exclude the
 vector data, generated bindings and measured results.

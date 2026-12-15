@@ -98,3 +98,33 @@ including a source path matching the output directory. New host vectors
 also exercise repeated separators, a terminal dot and a sibling whose
 name shares a prefix. The local path component comparator and argv
 encoder cover behavior supplied by std::path and Vec in Rust.
+
+## Linked ownership check
+
+[observed] The installed overlay preserved four entire Rust test
+files and the four embedded test modules. The harness hashes each
+and tests for selected obsolete bodies and forwarders. This is a
+source check, separate from execution. Only the five original
+constants are materialized from K before the Rust compile. Other
+calls cross the generated ABI at runtime. Individual probes cover
+the empty output path, absent final argument, current directory,
+non-UTF-8 names and the first duplicate in a folded SDK map.
+The SwiftPM test compiled transitive local dependencies, ran two
+providers and retired both mounts. The dispatcher cancellation case
+passed. The device-product case initially returned exit 101 before
+symbol inspection because its catalogue was absent. See device-initial.json.
+
+[observed] The six-group native join built with compiler 335a4d45.
+The join included 224 sources, with 8,177 approvals and 4,838 residual
+sites. The isolated production library has 1,175 approvals and 723
+residual sites. Both checks used release mode. A proof site count
+does not establish that an arbitrary byte slice is a valid Plan,
+ModuleSchema or trusted callback list.
+
+[inferred] Keeping the schema projection private avoids another copy
+of unused declarations. The projection and the registry are still
+serialized per call. The largest remaining ownership issue is the
+lifetime of a provider list across compilation, signing and cleanup.
+The five entry points named by the lead are useful at different
+granularities. The local and signing calls do not own a whole build.
+No integrated parity result or language change follows.

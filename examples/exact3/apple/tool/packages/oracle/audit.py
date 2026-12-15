@@ -1,0 +1,48 @@
+"""Check test preservation and selected body replacements in the installed tree."""
+import csv
+import json
+from hashlib import sha256
+from pathlib import Path
+import integration as i
+
+def check():
+    rows=list(csv.DictReader(Path('coverage.csv').read_text().splitlines()))
+    assert len({row['rust_path'] for row in rows})==len(rows)==12
+    hashes={}
+    for row in rows:
+        name=row['rust_path']
+        data=(i.reference/name).read_bytes()
+        assert len(data.splitlines())==int(row['rust_lines']),name
+        assert all(Path(p).is_file() for p in row['k_paths'].split())
+        installed=(i.tree/name).read_bytes()
+        if row['kind']=='test':
+            assert installed==data,name
+        elif b'#[cfg(test)]' in data or b'#[cfg(all(test,' in data:
+            begin=data.rindex(b"#[cfg(test)]") if name.endswith("native_views.rs") else data.index(b"#[cfg(")
+            assert data[begin:] in installed,name
+            data=data[begin:]
+        else:
+            continue
+        hashes[name]=sha256(data).hexdigest()
+    replaced={
+        'calls.rs':(['fn record(', 'func completeModuleCommands(_ view: SessionView, _ accepted: Bool) {\n'],
+                    ['at_packages_adapter','at_packages_registry','at_packages_pump']),
+        'views.rs':(['writeln!'],['at_packages_views']),
+        'routes.rs':(['serde_json::to_string','callbacks.contains('],['at_packages_route_source','at_packages_url_schemes']),
+        'local.rs':(['let grants = access','let mut command = strings('],['at_packages_compile','at_packages_attach','at_macos','at_packages_resolve']),
+        'sdk.rs':(['fn unique(map: &mut BTreeMap','let mut dependencies ='],['at_packages_sdk_select','at_packages_sdk_build','at_packages_link']),
+        'frameworks.rs':(['part.parse()'],['at_sign_frameworks','at_packages_version']),
+        'reuse.rs':(['it.next_if('],['at_host_object','at_packages_sdk_directory']),
+        'bridge.rs':([],['at_discover_swift_sources','at_packages_entries']),
+    }
+    for file,(absent,present) in replaced.items():
+        body=(i.src/file).read_text().split('#[cfg(test)]',1)[0]
+        assert all(x not in body for x in absent),file
+        assert all(x in body for x in present),file
+    assert 'fn walk_swift(' not in i.src.with_suffix('.rs').read_text()
+    return dict(unchanged_tests=hashes,forwarded_symbols=[x for _,lst in replaced.values() for x in lst])
+
+if __name__=='__main__':
+    audit=check()
+    Path('adapter-audit.json').write_text(json.dumps(audit,indent=2)+'\n')
+    print('Preserved',len(audit['unchanged_tests']),'test sources or modules and checked',len(audit['forwarded_symbols']),'calls')

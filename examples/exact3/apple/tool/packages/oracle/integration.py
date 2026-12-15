@@ -79,7 +79,7 @@ def collect():
     d=txt.index('        for (path, bytes)',c)
     body=txt[c:d].replace("ctx\n            .triple","triple")
     append(f,Path('oracle/manifest.rs').read_text().replace('DEPENDENCY_BODY',txt[a:b]).replace('MANIFEST_BODY',body))
-    v=work/'vectors.tsv' 
+    v=work/'vectors.tsv'
     v.unlink(missing_ok=True)
     command=cargo+['exact-apple-tool','--lib','--','native_views::probe::harvest_packages']
     result=launch(command,'harvest')
@@ -103,7 +103,7 @@ def launch(command,name):
     totals=dict(command=' '.join(command),exit=r.returncode,
                 **dict(zip(['passed','failed','ignored'],[sum(map(int,col)) for col in zip(*counts)] if counts else [0]*3)))
     if r.returncode or not counts:
-        totals['output']=text[-3000:].replace(str(work),'$WORK')
+        totals['output']=text[-3000:].replace(str(work),'$WORK').replace(str(work.parent),'$TARGET')
         totals['exit']=r.returncode or 1
     print(totals,flush=True)
     return totals
@@ -227,6 +227,7 @@ def install():
 
 def integrated():
     install()
+    subprocess.run([os.sys.executable,'-B','oracle/audit.py'],check=True)
     results=[]
     for name,args in [('library',['--lib','--','native_views::','--test-threads=1']),
                       ('native_swift',['--lib','--','native_views::','--ignored','--test-threads=1']),('views',['--test','native_views']),('links',['--test','native_input_links'])]:
