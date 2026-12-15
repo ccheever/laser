@@ -1,6 +1,6 @@
 {
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rungs": {
     "1": [
@@ -177,15 +177,6 @@
         "vectors": 178
       },
       {
-        "name": "reject_bom",
-        "cwd": "$WORK/fault_bom",
-        "command": "$LASER test excerpt_test.lsrk",
-        "exit": 1,
-        "passed": 56,
-        "tests": 81,
-        "refused": true
-      },
-      {
         "name": "reject_tab",
         "cwd": "$WORK/fault_tab",
         "command": "$LASER test excerpt_test.lsrk",
@@ -195,11 +186,11 @@
         "refused": true
       },
       {
-        "name": "reject_window",
-        "cwd": "$WORK/fault_window",
+        "name": "reject_bom",
+        "cwd": "$WORK/fault_bom",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
-        "passed": 79,
+        "passed": 56,
         "tests": 81,
         "refused": true
       },
@@ -213,11 +204,11 @@
         "refused": true
       },
       {
-        "name": "reject_trim",
-        "cwd": "$WORK/fault_trim",
+        "name": "reject_window",
+        "cwd": "$WORK/fault_window",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
-        "passed": 70,
+        "passed": 79,
         "tests": 81,
         "refused": true
       },
@@ -227,6 +218,15 @@
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
         "passed": 67,
+        "tests": 81,
+        "refused": true
+      },
+      {
+        "name": "reject_trim",
+        "cwd": "$WORK/fault_trim",
+        "command": "$LASER test excerpt_test.lsrk",
+        "exit": 1,
+        "passed": 70,
         "tests": 81,
         "refused": true
       },
@@ -249,8 +249,8 @@
         "refused": true
       },
       {
-        "name": "reject_overlay",
-        "cwd": "$WORK/fault_overlay",
+        "name": "reject_disk",
+        "cwd": "$WORK/fault_disk",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
         "passed": 80,
@@ -258,8 +258,8 @@
         "refused": true
       },
       {
-        "name": "reject_disk",
-        "cwd": "$WORK/fault_disk",
+        "name": "reject_overlay",
+        "cwd": "$WORK/fault_overlay",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
         "passed": 80,
@@ -303,20 +303,20 @@
         "refused": true
       },
       {
-        "name": "reject_invalid",
-        "cwd": "$WORK/fault_invalid",
-        "command": "$LASER test excerpt_test.lsrk",
-        "exit": 1,
-        "passed": 77,
-        "tests": 81,
-        "refused": true
-      },
-      {
         "name": "reject_end",
         "cwd": "$WORK/fault_end",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
         "passed": 79,
+        "tests": 81,
+        "refused": true
+      },
+      {
+        "name": "reject_invalid",
+        "cwd": "$WORK/fault_invalid",
+        "command": "$LASER test excerpt_test.lsrk",
+        "exit": 1,
+        "passed": 77,
         "tests": 81,
         "refused": true
       },
@@ -339,20 +339,20 @@
         "refused": true
       },
       {
-        "name": "reject_assign",
-        "cwd": "$WORK/fault_assign",
-        "command": "$LASER test cap_test.lsrk",
-        "exit": 1,
-        "passed": 8,
-        "tests": 18,
-        "refused": true
-      },
-      {
         "name": "reject_duplicate",
         "cwd": "$WORK/fault_duplicate",
         "command": "$LASER test cap_test.lsrk",
         "exit": 1,
         "passed": 1,
+        "tests": 18,
+        "refused": true
+      },
+      {
+        "name": "reject_assign",
+        "cwd": "$WORK/fault_assign",
+        "command": "$LASER test cap_test.lsrk",
+        "exit": 1,
+        "passed": 8,
         "tests": 18,
         "refused": true
       },
@@ -420,20 +420,20 @@
         "refused": true
       },
       {
-        "name": "reject_suffix",
-        "cwd": "$WORK/fault_suffix",
-        "command": "$LASER test diff_test.lsrk",
-        "exit": 1,
-        "passed": 72,
-        "tests": 83,
-        "refused": true
-      },
-      {
         "name": "reject_prefix",
         "cwd": "$WORK/fault_prefix",
         "command": "$LASER test diff_test.lsrk",
         "exit": 1,
         "passed": 81,
+        "tests": 83,
+        "refused": true
+      },
+      {
+        "name": "reject_suffix",
+        "cwd": "$WORK/fault_suffix",
+        "command": "$LASER test diff_test.lsrk",
+        "exit": 1,
+        "passed": 72,
         "tests": 83,
         "refused": true
       },
@@ -537,15 +537,6 @@
         "refused": true
       },
       {
-        "name": "reject_bytes",
-        "cwd": "$WORK/fault_bytes",
-        "command": "$LASER test diff_test.lsrk",
-        "exit": 1,
-        "passed": 82,
-        "tests": 83,
-        "refused": true
-      },
-      {
         "name": "reject_capacity",
         "cwd": "$WORK/fault_capacity",
         "command": "$LASER test diff_test.lsrk",
@@ -555,8 +546,8 @@
         "refused": true
       },
       {
-        "name": "reject_overflow",
-        "cwd": "$WORK/fault_overflow",
+        "name": "reject_bytes",
+        "cwd": "$WORK/fault_bytes",
         "command": "$LASER test diff_test.lsrk",
         "exit": 1,
         "passed": 82,
@@ -573,8 +564,8 @@
         "refused": true
       },
       {
-        "name": "reject_before_utf8",
-        "cwd": "$WORK/fault_before_utf8",
+        "name": "reject_overflow",
+        "cwd": "$WORK/fault_overflow",
         "command": "$LASER test diff_test.lsrk",
         "exit": 1,
         "passed": 82,
@@ -584,6 +575,15 @@
       {
         "name": "reject_short_need",
         "cwd": "$WORK/fault_short_need",
+        "command": "$LASER test diff_test.lsrk",
+        "exit": 1,
+        "passed": 82,
+        "tests": 83,
+        "refused": true
+      },
+      {
+        "name": "reject_before_utf8",
+        "cwd": "$WORK/fault_before_utf8",
         "command": "$LASER test diff_test.lsrk",
         "exit": 1,
         "passed": 82,
@@ -636,15 +636,6 @@
         "refused": true
       },
       {
-        "name": "reject_id_utf8",
-        "cwd": "$WORK/fault_id_utf8",
-        "command": "$LASER test cap_test.lsrk",
-        "exit": 1,
-        "passed": 17,
-        "tests": 18,
-        "refused": true
-      },
-      {
         "name": "reject_file_absent",
         "cwd": "$WORK/fault_file_absent",
         "command": "$LASER test cap_test.lsrk",
@@ -654,8 +645,8 @@
         "refused": true
       },
       {
-        "name": "reject_message_range",
-        "cwd": "$WORK/fault_message_range",
+        "name": "reject_id_utf8",
+        "cwd": "$WORK/fault_id_utf8",
         "command": "$LASER test cap_test.lsrk",
         "exit": 1,
         "passed": 17,
@@ -672,12 +663,12 @@
         "refused": true
       },
       {
-        "name": "reject_exact_window",
-        "cwd": "$WORK/fault_exact_window",
-        "command": "$LASER test excerpt_test.lsrk",
+        "name": "reject_message_range",
+        "cwd": "$WORK/fault_message_range",
+        "command": "$LASER test cap_test.lsrk",
         "exit": 1,
-        "passed": 79,
-        "tests": 81,
+        "passed": 17,
+        "tests": 18,
         "refused": true
       },
       {
@@ -687,6 +678,15 @@
         "exit": 1,
         "passed": 17,
         "tests": 18,
+        "refused": true
+      },
+      {
+        "name": "reject_exact_window",
+        "cwd": "$WORK/fault_exact_window",
+        "command": "$LASER test excerpt_test.lsrk",
+        "exit": 1,
+        "passed": 79,
+        "tests": 81,
         "refused": true
       },
       {
@@ -708,20 +708,20 @@
         "refused": true
       },
       {
-        "name": "reject_right_limit",
-        "cwd": "$WORK/fault_right_limit",
-        "command": "$LASER test diff_test.lsrk",
-        "exit": 1,
-        "passed": 82,
-        "tests": 83,
-        "refused": true
-      },
-      {
         "name": "reject_left_limit",
         "cwd": "$WORK/fault_left_limit",
         "command": "$LASER test diff_test.lsrk",
         "exit": 1,
         "passed": 78,
+        "tests": 83,
+        "refused": true
+      },
+      {
+        "name": "reject_right_limit",
+        "cwd": "$WORK/fault_right_limit",
+        "command": "$LASER test diff_test.lsrk",
+        "exit": 1,
+        "passed": 82,
         "tests": 83,
         "refused": true
       },
@@ -750,7 +750,7 @@
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "7",
+            "seconds": "3",
             "source": "while x<a.len or y<b.len:"
           }
         ]
@@ -771,7 +771,7 @@
             "was": "or",
             "became": "and",
             "result": "SURVIVED",
-            "seconds": "6",
+            "seconds": "5",
             "source": "if at>dst.len or part.len>dst.len-at: return 4294967295"
           },
           {
@@ -781,7 +781,7 @@
             "was": ">",
             "became": ">=",
             "result": "SURVIVED",
-            "seconds": "6",
+            "seconds": "5",
             "source": "if at>dst.len or part.len>dst.len-at: return 4294967295"
           },
           {
@@ -791,7 +791,7 @@
             "was": ">",
             "became": ">=",
             "result": "SURVIVED",
-            "seconds": "6",
+            "seconds": "5",
             "source": "if first>count: first=count"
           },
           {
@@ -801,7 +801,7 @@
             "was": ">",
             "became": ">=",
             "result": "SURVIVED",
-            "seconds": "6",
+            "seconds": "4",
             "source": "if count>140 and first>46: start=first-46"
           },
           {
@@ -811,7 +811,7 @@
             "was": ">",
             "became": ">=",
             "result": "SURVIVED",
-            "seconds": "6",
+            "seconds": "4",
             "source": "if count-start>140: stop=start+140"
           }
         ]
@@ -835,9 +835,11 @@
     "groups": 48,
     "physical_line_tables": [
       "bake",
+      "projection",
       "emit",
       "proof",
       "vocabulary",
+      "publish",
       "session",
       "locations",
       "forma_edit",
