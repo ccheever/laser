@@ -39,7 +39,7 @@ receipt = dict(host=platform.platform(), compiler=compiler, rustc=rustc,
                                     "./record", "laser test tests.lsrk", "python3 oracle/mutate.py"],
                           tests=int(a), test_sha256=hashlib.sha256(Path("tests.lsrk").read_bytes()).hexdigest(),
                           declarations=Path("registration.txt").read_text().splitlines(),
-                          mutations=Path("mutations.log").read_text().splitlines(), index_steps=672))
+                          mutations=Path("mutations.log").read_text().splitlines(), index_steps=int(Path("wasm.log").read_text().split()[0])))
 def results(name):
     s=Path(name+".log").read_text()
     groups=re.findall(r"test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored;",s)
@@ -59,17 +59,34 @@ reg=re.findall(r"^test paged::registration_tests::(\w+) \.\.\. ok$",core,re.M)
 assert len(reg)==2
 trace=Path('order.bin').read_bytes()
 assert trace.count(255)==101 and len(trace)==101+2*685
-assert len(set(receipt['rung2']['mutations']))==48
+seeds=receipt['rung2']['mutations']
+assert len(set(seeds))==len(seeds)>=52
+assert {'refused root_serial','refused empty_decode','refused short_header','refused short_word'}<=set(seeds)
 assert all(m.startswith('refused ') for m in receipt['rung2']['mutations'])
-receipt['rung2'].update(comparisons=(len(trace)-101)//2,map_traces=8,wasm=Path('wasm.log').read_text().strip(),
+receipt['rung2'].update(comparisons=(len(trace)-101)//2,map_traces=Path("vectors.lsrk").read_text().count("pub fn test_gc_pages_map_"),wasm=Path('wasm.log').read_text().strip(),
                          oracle_cases=results('cases'),inputs=Path('inputs.txt').read_text().splitlines())
 receipt['rung2']['commands']+=['./index','./order','./maps','./cases --test-threads=2','node oracle/wasm.mjs','node oracle/block_wasm.mjs']
 fixture=Path('fixture.log').read_text()
 assert '10/10 passed' in fixture and fixture.count('refused')==2
 assert Path('store.txt').read_bytes()==(group/'oracle/store.txt').read_bytes()
-receipt['rung2'].update(store_projection=dict(tests=10,mutations=['length','decimal'],lean=lean('fixture')))
+fx=re.search(r'3-arm parity test [^:]+: (\d+)/(\d+) passed',fixture)
+assert fx and fx[1]==fx[2]
+receipt['rung2'].update(store_projection=dict(tests=int(fx[1]),mutations=re.findall(r'^refused (\w+)',fixture,re.M),lean=lean('fixture')),
+                         exports=Path('symbols.log').read_text().strip())
 receipt['rung2']['commands']+=['./store','python3 oracle/store.py','laser test fixture_store.lsrk','laser verify fixture_store.lsrk --lean --json']
 receipt['rung2']['commands']+=['./numeric','./block_test']
+receipt['rung2']['commands']+=['cargo build --release --offline --locked -p exact-game-core --message-format=json',
+    './decode','laser build projection.lsrk --release --lean --target=native64 --symbol-prefix gc_projection_ --emit-abi projection --static-lib libprojection.a','python3 oracle/symbols.py']
+layouts={}
+for line in Path('decode.log').read_text().splitlines():
+    fields=line.split()
+    layout,seed=fields[1],fields[3]
+    counts=dict(zip(fields[4::2],map(int,fields[5::2])))
+    assert set(counts)=={'accepted','end','count','order'} and min(counts.values())>0 and sum(counts.values())>=1000000
+    assert layout not in layouts
+    layouts[layout]=dict(seed=seed,**counts)
+assert set(layouts)==set('012345')
+receipt['rung2']['decode']=layouts
 receipt['rung2']['typed_rows']=Path('blocks.log').read_text().strip()
 assert receipt['rung2']['typed_rows']=='36876 typed row edits matched across both page widths'
 receipt['rung2']['native_numeric']=Path('numeric.log').read_text().strip()
@@ -78,18 +95,25 @@ assert receipt['rung2']['wasm']=='672 wasm32 edits matched'
 receipt['rung2']['wasm_rows']=Path('block-wasm.log').read_text().strip()
 assert receipt['rung2']['wasm_rows']=='18438 wasm32 row edits matched'
 packages=['exact-game-core','exact-game-physics-kinematic']
-commands=['rustc --edition 2021 -Lnative=WORK -lstatic=pages oracle/adapter/constants.rs -o WORK/constants',
+commands=['python3 oracle/adapter/trace.py WORK','rustc --edition 2021 -Lnative=WORK -lstatic=pages oracle/adapter/constants.rs -o WORK/constants',
           './constants > page_constants.rs','python3 oracle/adapter/overlay.py WORK']
+commands+=['PAGES_TRACE=once cargo test --offline --locked -p exact-game-core --lib --test suite paged -- --show-output']
 profiles={}
 for profile in ['debug','release']:
     profiles[profile]={}
     for package in packages:
         commands.append('cargo test --offline --locked -p '+package+' --no-fail-fast'+(' --release' if profile=='release' else ''))
         profiles[profile][package]=results(profile+'-'+package)
-receipt['rung3']=dict(commands=commands,profiles=profiles,
+commands+=['cargo build --offline --locked -p exact-game-core --release --message-format=json',
+           'PAGES_TRACE=all ./stock-dispatch','./stock-retained','PAGES_TRACE=all ./linked-dispatch','./linked-retained',
+           'cmp stock.answers linked.answers','python3 oracle/adapter/compare.py']
+dispatch=json.loads(Path('dispatch.json').read_text())
+assert dispatch['operations'] and dispatch['original_test_returns']
+assert set(dispatch['operations'])==set(dispatch['stock_substitutions_refused'])
+receipt['rung3']=dict(commands=commands,profiles=profiles,dispatch=dispatch,probe=results('probe'),
                       full_check_passed=not Path('integration.failed').exists(),
                       paged_tests=sorted(linked),
-                      scope="K owns the directory and retained row trees, edit and stream decisions, shape, validation and comparison. Rust lends opaque cells, performs user effects and renders unsupported shapes.")
+                      scope="K owns the directory and retained row trees, edit and stream decisions, shape, validation and comparison. Rust backs generic keys and bindings with shared typed chunks, performs user effects and renders unsupported shapes.")
 assert len(set(linked))==56
 release=Path('release-exact-game-core.log').read_text()
 optimized=re.findall(r"^test (paged\w*::\S+).* \.\.\. ok$",release,re.M)
