@@ -430,6 +430,36 @@
       "status": 1
     },
     {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
       "cmd": "diff -r $RUST_TREE/game/playtest/tests $WORK/overlay/game/playtest/tests",
       "cwd": "$PORT",
       "status": 0
@@ -463,18 +493,18 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 598,
-        "residual": 521
+        "approved": 734,
+        "residual": 547
       },
       "wasm32": {
-        "approved": 598,
-        "residual": 521
+        "approved": 734,
+        "residual": 547
       }
     },
     "2": {
-      "tests": 33,
-      "wasm": "33 wasm tests passed",
-      "vectors": 512,
+      "tests": 35,
+      "wasm": "35 wasm tests passed",
+      "vectors": 535,
       "mutations": [
         "codec\tsize%4!=0\tsize%4==0",
         "codec\tif quad[3]!=61: return -4\tif quad[3]!=61: return -3",
@@ -551,7 +581,13 @@
         "held\tif ticks>limit: return 3\tif ticks>limit: return 1",
         "held\treturn flags|26\treturn flags|25",
         "capsule\tif compare and end-start>limit: return 3\tif compare and end-start>=limit: return 3",
-        "capsule\tif logic!=expected_logic or content!=expected_content: return 1\tif logic==expected_logic or content!=expected_content: return 1"
+        "capsule\tif logic!=expected_logic or content!=expected_content: return 1\tif logic==expected_logic or content!=expected_content: return 1",
+        "fixed\trem==half and (value&1)==1\trem==half and (value&1)==0",
+        "fixed\tdigits[count]=1\tdigits[count]=2",
+        "fixed\tif bits!=raw:\tif bits==raw:",
+        "render\tif tag==3: return pt_fields(s:,fmt: b\"#\"\tif tag==3: return pt_fields(s:,fmt: b\"^\"",
+        "render\tlet shift=4*(15-j)\tlet shift=4*j",
+        "render\tif entity_field:\tif not entity_field:"
       ]
     }
   },
@@ -570,9 +606,11 @@
     "stream": 5,
     "held": 10,
     "capsule": 12,
+    "render": 10,
+    "fixed": 13,
     "codec": 80
   },
-  "vectors_sha256": "d1a19531d449fc7903ae8eb35294bc9f29f6287b84e739694f23b75fe1f47888",
+  "vectors_sha256": "dffc4a2e0924c9e83f158fd55e4e0752bd8425fc62e854c6d1c8aa2f686a1f0e",
   "integration": {
     "exact-game-playtest": 19,
     "exact-game-drift": 16

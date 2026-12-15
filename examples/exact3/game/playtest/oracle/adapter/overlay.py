@@ -252,3 +252,7 @@ pub(super) fn hex_encode(s:&[u8])->String{
     code=code.replace('if x >= w || y >= h {','if !pt::pt_pick(x,y,w,h).unwrap() {')
     f.write_text(code)
     session.write_text(session.read_text().replace('pub(crate) use input::make_pointer;','').replace('InputEvent, Player, Policy','InputEvent, Policy'))
+    f=src/'json/encode.rs'
+    code='pub(super) fn quote('+f.read_text().split('pub(super) fn quote(')[1]
+    f.write_text((here/'render.rs').read_text().replace('#[cfg(not(stock))]','')
+                 +(here/'format.rs').read_text()+(here/'envelope.rs').read_text()+code)

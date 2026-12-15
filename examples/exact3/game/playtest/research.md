@@ -103,3 +103,14 @@ The adapter still owns rendering some details, lookup of frame ordinals
 and invoking generic game services. Small held-save and capsule vectors
 check decisions. The integrated panic, identity, divergence, input-only
 and pixel tests exercise paths missing from isolated vectors.
+
+## Rendering
+
+K formats scalar IDs, stops, inline observations, grouped owner rows,
+audio, delta entries and screenshots from typed operands. The host
+encodes operands in declaration order and makes the optional observation
+call. Fixed precision formatting rounds the exact f32 significand times
+1000 to nearest even. Decimal doubling handles large positive exponents
+without narrowing to a machine integer. The oracle compares the output
+bytes with the private unmodified Rust encoders, including the seeded
+owner fixture. Command-specific response bodies in json.rs are separate.

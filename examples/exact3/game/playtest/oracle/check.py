@@ -46,6 +46,7 @@ def rust():
         args+=['--extern',f'exact_game_{c}={d}/libexact_game_{c}.rlib']
     os.environ['PLAYTEST']=str(game/'playtest')
     src=game/"playtest/src"
+    (work/"render.rs").write_text("pub(super) fn encode_advance_with_observe"+(src/"json/encode.rs").read_text().split("pub(super) fn encode_advance_with_observe")[1].split("pub(super) fn format_ok")[0]+"fn encode_stop_reason"+(src/"json/encode.rs").read_text().split("fn encode_stop_reason")[1])
     (work/"envelope.rs").write_text("pub(super) fn format_error("+(src/"json/encode.rs").read_text().split("pub(super) fn format_error(")[1].split("pub(super) fn encode_json_scalar")[0])
     (work/'quote.rs').write_text('pub(super) fn quote('+(src/'json/encode.rs').read_text().split('pub(super) fn quote(')[1])
     lines=[]

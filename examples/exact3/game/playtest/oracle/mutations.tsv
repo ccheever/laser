@@ -74,3 +74,9 @@ held	if ticks>limit: return 3	if ticks>limit: return 1
 held	return flags|26	return flags|25
 capsule	if compare and end-start>limit: return 3	if compare and end-start>=limit: return 3
 capsule	if logic!=expected_logic or content!=expected_content: return 1	if logic==expected_logic or content!=expected_content: return 1
+fixed	rem==half and (value&1)==1	rem==half and (value&1)==0
+fixed	digits[count]=1	digits[count]=2
+fixed	if bits!=raw:	if bits==raw:
+render	if tag==3: return pt_fields(s:,fmt: b"#"	if tag==3: return pt_fields(s:,fmt: b"^"
+render	let shift=4*(15-j)	let shift=4*j
+render	if entity_field:	if not entity_field:

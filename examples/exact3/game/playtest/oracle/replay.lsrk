@@ -283,3 +283,22 @@ fn pt_check_held(v: Slice[u8]) -> bool:
 fn pt_check_capsule(v: Slice[u8]) -> bool:
 	let result=pt_capsule(logic: 7,content: 1,expected_logic: v.read_u64_le(0),expected_content: 1,crashed: false,compare: v[16]!=0,start: 0,end: 2,limit: v.read_u64_le(8))
 	return result==as_u32(v[17])
+
+fn pt_check_render(v: Slice[u8]) -> bool:
+	let bytes=v.tail(5)
+	let n=v.read_u32_le(1)
+	let want=bytes.tail(n)
+	var result: FixedArray[u8,4096]=fixed_new()
+	let count=pt_render(kind: as_u32(v[0]),s: bytes.take(n),edit dst: result.as_mut_slice())
+	if count!=want.len: return false
+	for i in 0..<count:
+		if result[i]!=want[i]: return false
+	return true
+
+fn pt_check_fixed(v: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,48]=fixed_new()
+	let n=pt_fixed(bits: v.read_u32_le(0),edit dst: dst.as_mut_slice())
+	if n+4!=v.len: return false
+	for i in 0..<n:
+		if dst[i]!=v[4+i]: return false
+	return true
