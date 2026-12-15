@@ -196,3 +196,65 @@ table and owns the rest of the package and directory sets.
 inserting a new first row can move every live index entry. The graph
 rebuilds its table on each walk. These tradeoffs need measurement
 before adoption. No performance parity claim follows from this change.
+
+## Update 6 worker publication and process results
+
+[observed] A worker's head and the entry's previous ticket, owner and
+failure flag occupy one 16-byte AtCiReceipt per entry. The schedule
+uses five u32 words per entry plus two control words. The publication
+permutation adds four bytes per entry. The known total is 40 bytes per
+entry plus eight fixed bytes, excluding argument spans, opaque Rust
+slots, synchronization and allocation overhead. The K publisher walks
+each worker's completions backwards in reverse worker order. This
+recovers join order directly in the final permutation. With failures
+it returns the earliest failed worker's ticket instead.
+
+[observed] The standalone runner compares 10,000 generated runs with
+the unmodified Rust module, then checks two synchronized workers with
+different shares on success and on simultaneous failure. The generated
+runs use serial work, one directory, missing directory errors and a zero
+budget. With zero jobs the original returns no results for multiple
+groups but still executes one group. With zero cores, a positive job
+limit is a valid zero. The previous sentinel alone lost that distinction.
+The linked jobs_for now returns validity independently. These are finite
+tests, with no claim to cover arbitrary interleavings or callback panic.
+
+[observed] The process adapter supplies the platform's success bit,
+display of the launch error or exit status, and both byte streams.
+K picks success, Environment or Internal. It publishes the class only
+after a complete message fits. The 120 process comparisons used the
+original module and generated successful and failing children, a
+missing executable, interior NULs, empty arguments, long messages and
+non-UTF-8 output. The original Output remains available on success.
+No operation added here has a floating-point parameter.
+
+## Updated paired baseline
+
+[observed] Each row below summarizes nine K, optimized Rust and second
+Rust process triples on the shared host. The Rust arm imports the
+shipping module unchanged. The linked arms include adapter conversions.
+RSS is process peak in bytes. Ratios use paired elapsed times. Their
+full range describes observed variation, without a confidence claim.
+Raw values and alternated order are in oracle/pairs.json.
+
+| Workload | Median K ns | Median Rust ns | Median ratio | Range | K RSS | Rust RSS |
+| --- | ---: | ---: | ---: | --- | ---: | ---: |
+| Raw jobs sentinel | 5,795,583 | 9,239,916 | 0.643 | 0.386–0.970 | 2,605,056 | 2,637,824 |
+| Linked jobs Result | 23,506,208 | 12,255,542 | 1.890 | 1.518–3.128 | 2,719,744 | 2,736,128 |
+| 50 entries in one directory | 31,749,750 | 10,602,125 | 2.837 | 2.131–4.844 | 3,080,192 | 2,916,352 |
+
+[observed] The job runs repeat 67 inputs 20,000 times. The runner
+executes 10,000 batches with eight jobs and a trivial callback. The
+second Rust arm's median ratios were 1.149, 0.751 and 0.878. The raw
+benchmark charges only Rust for error creation. The linked comparison
+requires both sides to return the same owned error. This changes the
+direction of the result. The single-directory K path pays for ticket
+allocation, locks and per-entry ABI crossings even when it runs on one
+thread. Measuring that path separately exposed a second regression.
+
+[inferred] Profile the adapter's error allocation and the serial claim
+path in a separate integrated pass. A single batch of tickets may
+reduce those crossings if cancellation, first failure and callback
+order are preserved. No end-to-end Cargo run has established parity.
+Keep Rust in production. No language change is proposed. The lane's
+review restriction leaves Astra, Fable and Neon unfilled.
