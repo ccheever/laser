@@ -12,3 +12,4 @@ mutate() {
 mutate 's/n>65535/n>65536/'
 mutate 's/if gap: return false/if gap: return true/'
 mutate 's/if not allow: return false/if not allow: return true/'
+mutate 's/q: 120)/q: 60)/'
