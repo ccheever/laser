@@ -41,8 +41,10 @@ live on that side. The current portable ABI cannot represent more than
 u32 elements per individual tape or packet. A segmented interface
 would be needed for larger documents. See research.md for details.
 
-The source reader still uses the contract compiler for discovery, package
-names, syntax and publication labels. Host paths and I/O are Rust slots.
+The source reader still uses the contract compiler for graph discovery,
+parser spans and publication labels. K now parses the package manifest
+and owns the sorted names and text. Rust retains OS paths, I/O, public
+identity assembly and compiler diagnostic conversion.
 The engine owns development tables and scene objects. Two style fixtures
 exercise the engine and style crates directly. They do not enter session
 code. One needs a macOS retired-instructions counter and is ignored on

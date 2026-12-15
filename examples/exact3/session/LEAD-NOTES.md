@@ -29,3 +29,11 @@ use the same archive. The pinned checkout case passed. The stock
 session and verifier failures remain unchanged with the joined adapter.
 The [source interface](sources/README.md) describes the retry and
 publication rules for shifts and source loans.
+
+## Third fetch on update 4
+
+The remote tip was still 3b5476346. There were no published requests.
+The joined build covers snapshot replacement and contract ordering,
+manifest names, unique-use checks and literal anchors. The adapter now
+keeps physical paths alongside the byte and row loans. Group code must
+not keep row offsets across an edit.
