@@ -34,6 +34,15 @@ unsafe fn copy_text(ptr:*const c_char)->String {
         3 => FailureKind::Refused,
         4 => FailureKind::Timeout,
 ''')
+    a=s.index('    s.advance_live_clock();',s.index('fn exact_carrier_deliver('))
+    replace(s[a:s.index('    let bytes = s.output(value);',a)],(port/'oracle/adapter/deliver.rs').read_text())
+    replace('        settle(e);','        if at_transfer(2,0,true).unwrap()==9 { settle(e); }')
+    section('    let Some(bytes) = s.engine()', '    let mut boxed =', '''    let op=at_transfer(1,0,true).unwrap();
+    let image=match op{6=>s.engine().ok().and_then(|e|e.take_kept()),_=>unreachable!()};
+    let bytes=match at_transfer(1,op,image.is_some()).unwrap(){
+        7=>{*len=0;return ptr::null()},8=>image.unwrap(),_=>unreachable!()
+    };
+''')
     section('    let Ok(original) =','    let settle =', '''    let data=if url.is_null(){&[][..]}else{slice::from_raw_parts(url,url_len)};
     let mode=at_kept(data,!kept.is_null() && kept_len!=0).unwrap();
     let original=match mode&3{

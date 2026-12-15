@@ -64,6 +64,14 @@
       "status": 1
     },
     {
+      "command": "$LASER build fault.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "status": 0
+    },
+    {
+      "command": "node $PORT/oracle/wasm.js fault.wasm",
+      "status": 1
+    },
+    {
       "command": "rustc --edition=2021 -O probe.rs  --extern [] -lstatic=port",
       "status": 0
     },
@@ -86,6 +94,14 @@
     {
       "command": "./skip control",
       "status": 0
+    },
+    {
+      "command": "OMIT=at_transfer ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=at_verdict ./skip control",
+      "status": 101
     },
     {
       "command": "OMIT=at_binding ./skip control",
@@ -217,19 +233,20 @@
     "bridge.lsrk": "c050a665ca16c17beb910b2b959b1f8d79fb4a3a2f7d31cdf729b9c6cfeb3f9a",
     "build.lsrk": "aa538b1ff6c4f4dad794fdb8e6c1cb33a5272e539f1bd661e8f680d62ad872c6",
     "carrier.lsrk": "8d7b0595e49a95e4c7282175d6d806b0b8332652e9cf9622108aabf57d9e05a8",
-    "links.lsrk": "3e60a0e50853e974e84777a5b630af3261b6f552cf0fefb18466d300ca230bbf"
+    "links.lsrk": "3e60a0e50853e974e84777a5b630af3261b6f552cf0fefb18466d300ca230bbf",
+    "transfer.lsrk": "d4fe4b23028386dfce80ba48b04463aad590c722cfc887a5727c60799994c268"
   },
   "base": "006",
   "vectors": 7,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "lean": "132/207 CheckIr sites approved by Lean, 75 residual",
+  "lean": "155/230 CheckIr sites approved by Lean, 75 residual",
   "wasm": {
-    "tests": 25,
-    "lean": "386/465"
+    "tests": 28,
+    "lean": "447/527"
   },
   "laser_test": {
     "ok": true,
-    "passed": 25,
+    "passed": 28,
     "failed": 0,
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
@@ -239,7 +256,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 1082.405
+    "elapsed_ms": 1215.684
   },
   "generated": "bindings and carrier inputs each 1000000, archive traces 144",
   "timing": {
@@ -250,88 +267,90 @@
     ],
     "pairs": [
       [
-        531042,
-        3824500,
-        508333
+        638208,
+        4009292,
+        416125
       ],
       [
-        511875,
-        3823125,
-        515666
+        407292,
+        3774292,
+        410542
       ],
       [
-        516875,
-        3842959,
-        510541
+        401709,
+        3796959,
+        403959
       ],
       [
-        506750,
-        3864750,
-        509042
+        406833,
+        3795583,
+        418458
       ],
       [
-        398208,
-        3768375,
-        396958
+        405708,
+        3784042,
+        415791
       ],
       [
-        394209,
-        3720375,
-        393000
+        409667,
+        3775833,
+        411166
       ],
       [
-        392167,
-        3857791,
-        513541
+        437625,
+        3803916,
+        554958
       ],
       [
-        518792,
-        3709458,
-        516458
+        566583,
+        3757291,
+        558542
       ],
       [
-        505083,
-        4045875,
-        512667
+        469083,
+        3751625,
+        553292
       ],
       [
-        514125,
-        3927209,
-        520042
+        398917,
+        3741833,
+        391375
       ],
       [
-        518333,
-        3719375,
-        521833
+        509458,
+        4658167,
+        546583
       ],
       [
-        499875,
-        4203333,
-        510500
+        436042,
+        4346959,
+        467375
       ],
       [
-        586917,
-        3746666,
-        518250
+        608167,
+        3958542,
+        557416
       ],
       [
-        517458,
-        3751750,
-        513292
+        546625,
+        3764584,
+        556833
       ],
       [
-        507709,
-        3738917,
-        510041
+        530917,
+        3758958,
+        554833
       ]
     ],
-    "median_ratio": 7.468864468864469,
+    "median_ratio": 9.14337786431855,
     "range": [
-      6.383638572404616,
-      9.837112760635138
+      6.282108654231849,
+      9.969129120589301
     ]
   },
   "skips_refused": [
+    "at_transfer",
+    "at_verdict",
     "at_binding",
     "at_build",
     "at_word",
@@ -441,13 +460,15 @@
     "worker::worker_tests::worker_wakes_for_committed_haptics_without_a_revision",
     "worker::worker_tests::worker_wakes_once_for_a_revision_with_haptics"
   ],
-  "live": "foreign reply, duplicate, request loans, debug bytes, state bytes and invalid URL passed",
+  "live": "launch bytes, verdict names, foreign reply, duplicate, request loans, debug bytes, state bytes and invalid URL passed",
   "mutations": {
+    "bridge": 40,
     "build": 40,
     "carrier": 40,
-    "links": 9
+    "links": 9,
+    "transfer": 40
   },
-  "seeded_faults": 5,
+  "seeded_faults": 6,
   "lines": {
     "bridge.lsrk": 52,
     "build.lsrk": 112,
@@ -455,15 +476,17 @@
     "check.sh": 6,
     "links.lsrk": 6,
     "oracle/adapter/build.rs": 144,
-    "oracle/adapter/overlay.py": 92,
+    "oracle/adapter/deliver.rs": 18,
+    "oracle/adapter/overlay.py": 101,
     "oracle/adapter/poll.rs": 19,
-    "oracle/carrier_probe.rs": 29,
+    "oracle/carrier_probe.rs": 31,
     "oracle/check.py": 190,
     "oracle/exercise.rs": 33,
-    "oracle/live.rs": 78,
+    "oracle/live.rs": 107,
     "oracle/probe.rs": 176,
-    "oracle/tests.lsrk": 294,
+    "oracle/tests.lsrk": 359,
     "oracle/wasm.js": 14,
+    "transfer.lsrk": 46,
     "vendor/base/text.lsrk": 229
   }
 }

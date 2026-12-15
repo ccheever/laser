@@ -36,7 +36,36 @@ fn main(){
         }
     }
     extern "C" fn abort(_: *mut c_void,_:u64){}
+    for &verdict in exact_engine_api::Verdict::ALL {
+        let mut bytes=[0u8;32];
+        let n=ffi::at_verdict(verdict as u32,&mut bytes).unwrap() as usize;
+        assert_eq!(format!("{verdict:?}").as_bytes(),&bytes[..n]);
+    }
+    type Launch=Vec<[Vec<u8>;4]>;
+    extern "C" fn emit(ctx:*mut c_void,m:*const u8,mn:usize,u:*const u8,un:usize,h:*const u8,hn:usize,b:*const u8,bn:usize){
+        unsafe{
+            let row=[(m,mn),(u,un),(h,hn),(b,bn)].map(|(p,n)|slice::from_raw_parts(p,n).to_vec());
+            (*ctx.cast::<Launch>()).push(row)
+        }
+    }
     let plan=fixture::request(false);
+    let launches=exact_loader::launch::requests(&plan,"/");
+    assert!(!launches.is_empty());
+    let expected=launches.into_iter().map(|req|{
+        let mut headers=vec![];
+        for (name,value) in req.headers {
+            headers.extend_from_slice(name.as_bytes());
+            headers.push(0);
+            headers.extend_from_slice(value.as_bytes());
+            headers.push(0);
+        }
+        [req.method.into_bytes(),req.url.into_bytes(),headers,req.body]
+    }).collect::<Launch>();
+    for (input,url,valid) in [(plan.as_slice(),b"/".as_slice(),true),(&plan,b"exact3:///",true),(&plan,b"\xff",false),(b"bad",b"/",false)] {
+        let mut actual=Launch::new();
+        unsafe {exact_carrier_launch_requests(input.as_ptr(),input.len(),url.as_ptr(),url.len(),(&mut actual as *mut Launch).cast(),emit)}
+        if valid{assert_eq!(actual,expected)}else{assert!(actual.is_empty())}
+    }
     unsafe {
         let make=|id| {
             let raw=exact_session_create(plan.as_ptr(),plan.len(),id,100.,100.,17.,Some(fixture::measure),fixture::raw_links(&plan));
@@ -74,5 +103,5 @@ fn main(){
         exact_carrier_free_bytes(p.cast_mut(),n);
         exact_session_free(raw);
     }
-    println!("foreign reply, duplicate, request loans, debug bytes, state bytes and invalid URL passed")
+    println!("launch bytes, verdict names, foreign reply, duplicate, request loans, debug bytes, state bytes and invalid URL passed")
 }

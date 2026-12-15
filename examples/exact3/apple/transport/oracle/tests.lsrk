@@ -292,3 +292,68 @@ pub fn test_at_nodes() -> bool:
   if not at_id(i: 0,s: b"list") or not at_id(i: 1,s: b"row-1"): return false
   if not at_id(i: 2,s: b"row-2") or not at_id(i: 3,s: b"title"): return false
   return at_id(i: 4,s: b"save") and at_id(i: 5,s: b"error") and at_id(i: 6,s: b"")
+
+pub fn test_at_bridge_bounds() -> bool:
+  facets no_gc, fuel
+  var d: FixedArray[u8,2]=fixed_new()
+  if at_copy(edit dst: d.as_mut_slice(),pos: 1,value: b"ab")!=3 or d[1]!=0: return false
+  if at_copy(edit dst: d.as_mut_slice(),pos: 1,value: b"b")!=2 or d[1]!=98: return false
+  var debug_buf: FixedArray[u8,128]=fixed_new()
+  let n=at_debug(body: b"[]",capability: b"{}",headers: b"[]",method: b"null",target: b"1",url: b"2",forced: false,edit dst: debug_buf.as_mut_slice())
+  let expected=b"{\x22body\x22:[],\x22capability\x22:{},\x22forced\x22:false,\x22headers\x22:[],\x22method\x22:null,\x22target\x22:1,\x22url\x22:2}"
+  let bytes=debug_buf.as_slice()
+  return n==as_u64(expected.len) and bytes.eq_at(0,expected)
+
+fn at_named(tag: u32, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var d: FixedArray[u8,32]=fixed_new()
+  if at_verdict(tag:,edit dst: d.as_mut_slice())!=as_u64(expected.len): return false
+  let got=d.as_slice()
+  return got.eq_at(0,expected)
+
+pub fn test_at_names() -> bool:
+  facets no_gc, fuel
+  if not at_named(tag: 0,expected: b"Accepted"): return false
+  if not at_named(tag: 1,expected: b"Queued"): return false
+  if not at_named(tag: 2,expected: b"Idle"): return false
+  if not at_named(tag: 3,expected: b"Delayed"): return false
+  if not at_named(tag: 4,expected: b"Dropped"): return false
+  if not at_named(tag: 5,expected: b"WrongSession"): return false
+  if not at_named(tag: 6,expected: b"StaleGeneration"): return false
+  if not at_named(tag: 7,expected: b"Suspended"): return false
+  if not at_named(tag: 8,expected: b"OwnerGone"): return false
+  if not at_named(tag: 9,expected: b"OwnerPaused"): return false
+  if not at_named(tag: 10,expected: b"OwnerInactive"): return false
+  if not at_named(tag: 11,expected: b"UnknownCapability"): return false
+  if not at_named(tag: 12,expected: b"Consumed"): return false
+  if not at_named(tag: 13,expected: b"OutOfOrder"): return false
+  if not at_named(tag: 14,expected: b"Cancelled"): return false
+  if not at_named(tag: 15,expected: b"CommitRefused"): return false
+  if not at_named(tag: 16,expected: b"AppRefused"): return false
+  if not at_named(tag: 17,expected: b"Ended"): return false
+  if not at_named(tag: 18,expected: b"NotEnded"): return false
+  if not at_named(tag: 19,expected: b"InvalidOwner"): return false
+  if not at_named(tag: 20,expected: b"QueueFull"): return false
+  if not at_named(tag: 21,expected: b"ReplyRefused"): return false
+  return at_named(tag: 22,expected: b"")
+
+pub fn test_at_transfer() -> bool:
+  facets no_gc, fuel
+  for d in 0..<11:
+    var want: u32=0
+    if d<5: want=d+1
+    if at_transfer(op: 0,done: d,ok: true)!=want: return false
+    if d==3: want=5
+    if at_transfer(op: 0,done: d,ok: false)!=want: return false
+    want=0
+    if d==0: want=6
+    if d==6: want=7
+    if at_transfer(op: 1,done: d,ok: false)!=want: return false
+    if d==6: want=8
+    if at_transfer(op: 1,done: d,ok: true)!=want: return false
+    if at_transfer(op: 2,done: d,ok: false)!=0: return false
+    want=0
+    if d==0: want=9
+    if at_transfer(op: 2,done: d,ok: true)!=want: return false
+    if at_transfer(op: 3,done: d,ok: true)!=0: return false
+  return true
