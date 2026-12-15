@@ -15,3 +15,5 @@ nonce20	raw.len>256	raw.len>=256
 empty	client.len==0 or	client.len==1 or
 origin	args[2]=1	args[2]=0
 config1	b"google.iosClientId"	b"google.iosClientXX"
+host_protocol	else if previous==6: request=9	else if previous==6: request=7
+assertion_quote	if provider==0: n=si_put	if provider==1: n=si_put
