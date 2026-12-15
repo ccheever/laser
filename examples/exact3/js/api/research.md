@@ -15,3 +15,24 @@ Earlier failures included an omitted base text dependency and an edit to the ina
 Both decoders consumed the same million generated lists and damaged byte streams. The generator covers all tag bytes, the 64-level nesting boundary, invalid UTF-8, count limits and nonfinite numbers. Rust rejects NaNs and infinities, so there is no NaN result to compare. For each accepted list the comparison reconstructs canonical bytes from the K tape, including the sign of zero. It checks BadArguments text on failure. A second million lookups includes known names, embedded NULs and unknown globals. The separate entry example exercises all 13 adapter bodies, including runtime access on a supplied row, fault formatting and the borrowed record view. Module, line and record lengths cross a checked ABI. The first bridge reserved twice the byte length in words and refused that product above i32::MAX. K now counts nodes before allocation. The million inputs also check the count and separate tag and payload outputs. Each slice must still fit a u32. Host memory exhaustion and inputs near 4 GiB are untested.
 
 The live trace must change when any of 13 adapter entries is bypassed or when any of 15 K answers is altered after the call. The latter caught the audit's ignored-result pattern. See AUDIT-RESPONSE.md for the changed ownership and checks. Across seven implementation files kmutate sampled 240 changes. Tests refused 238. The two equivalent changes are listed separately in mutation-survivors.tsv.
+
+## Update 4 results
+
+Compiler 9d7587d8 and rustc 1.100.1 (20ddd0171 2026-11-25) on Linux x86-64. The 88 main tests and 1 additional ABI cases passed on native O3, ASan/UBSan, Pilot and Wasm. Native64 and Wasm32 each have 303 approved sites and 213 residual checks. The native residuals include 138 arithmetic overflow checks, 57 index checks and 18 slice, call or divisor checks. These remain runtime obligations. Both the crate and its dependent passed through the native adapter. See evidence.json for commands and individual counts.
+
+## Measurements
+
+Seven alternating release pairs from `./check.sh bench` on a shared host. The median was 1,308,274 ns in Rust and 8,459,140 ns in K. Both implementations run in the same process and check matching results. The wait4 peak below can include the launching process before exec. A separate direct run under GNU time peaked at 1,536 KiB for the combined binary. There is no per-language memory attribution.
+
+```text
+global_access 50000, Rust ns, K ns
+1348164,8459140
+983166,6802492
+1308274,8910717
+916496,9285850
+1346211,10159532
+993011,6746558
+1340833,6711946
+
+peak RSS KiB 22272
+```
