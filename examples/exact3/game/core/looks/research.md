@@ -280,3 +280,24 @@ pair,rust_ns,k_ns
 6,1579291,10585099
 7,10577558,1663086
 ```
+
+## Frames handoff at aa1a78cb3
+
+The newer World and Content sources raised the Looks join to 2,598
+approved out of 4,887 sites on native64 and wasm32. The 2,289 residual
+checks remain. Frames now owns the immutable token pool and the active
+and candidate dependency banks. The Looks test join uses the Reads
+recorder and Frames, omitting only the unrelated key encoder. The
+counter replay calls gc_frames_charge. A separate refusal test exhausts
+the publication log after interning the replacement. The old row and
+dependency bank survive, and the extra claim is released. Retrying
+installs the pending break, dependencies and before value together.
+The main replay now verifies 2,544 of 3,268 sites. This supersedes the
+earlier partial fixture integration.
+
+The first run of the bypass harness failed to compile because the
+generated ABI wrappers live in the child module ffi. A qualified
+reference to the parent selector fixes the missing symbol. While that
+failed run drained, its old mutation driver also reported
+`assert old in scene` after the source moved to gc_frames_charge.
+The new guard mutation targets the checked comparison directly.

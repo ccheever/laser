@@ -158,14 +158,15 @@ and invalid UTF-8. Refusals include the path, actual length, limit and
 unit. The original private limit walker is copied verbatim into the
 oracle only. Track results compare NaNs by class and all other words
 bit for bit, including both signed zeros. ProbeScene compares captured
-deltas and uses explicit failed-operation statuses. The full dependency
-graph, unwinding and weak references remain Rust observations.
+deltas and uses explicit failed-operation statuses. A separate test lends the Looks table to Frames, refuses publication
+after interning, checks the committed dependency bank, and retries.
+The generic game graph, unwinding and weak references remain Rust observations.
 
 ## Size accounting
 
 The nine production sources listed in join have 1,356 lines. The
 adapter has 390 lines, comprising 210 Rust lines and 180 Python lines.
-The other harness sources and check.sh have 2,332 lines, including 1,112
+The other harness sources and check.sh have 2,389 lines, including 1,167
 lines of K test fixtures. Counts use wc -l and exclude data files,
 generated programs and the two intentional compiler failures in repro/.
 Only the production sources count as the port.
