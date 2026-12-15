@@ -215,6 +215,7 @@ def runtime(flags):
     assert evidence['rungs']['2'][-1]['passed']==348
     evidence['three_arm_calls']=sum(len(raw)<=1_000_000 for *_,raw,error in rows)
     replay('short',(work/'short.lsrk').read_text(),[
+        ('owned_offset','if borrow: source=PlanBytes(offset: start, len: r.pos-start)','if true: source=PlanBytes(offset: start, len: r.pos-start)'),
         ('header_first','if plan_sticky_failed(r): return h\n\text=PlanMask','if false: return h\n\text=PlanMask'),
         ('digest_check','if expected!=actual:', 'if expected==actual:'),
         ('unknown_bool','(tag==6 or tag==12) and value','(tag==6 or tag==13) and value'),
