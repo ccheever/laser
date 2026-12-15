@@ -120,8 +120,8 @@ pub(super) fn small_indexes(counts:&mut [usize],accepted:&mut [usize]) {
     let keys=["","a","aa","a/b","a/ba","app.js","app.js.map","index.html","a\0","é","é/x","\u{10ffff}","b","bzz"];
     for i in 0..1_000_000 {
         let mut table=BTreeMap::new();
-        for _ in 0..(i%9) { table.insert(*random.pick(&keys),()); }
-        let mut query=*random.pick(&keys);
+        for _ in 0..(i%9) { table.insert(random.pick(&keys),()); }
+        let mut query=random.pick(&keys);
         if i%127==0 {
             table=BTreeMap::from([("app.js",()),("app.js.map",()),("index.html",())]);
             query="app.js";
