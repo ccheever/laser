@@ -10,25 +10,26 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 6474,
-        "residual": 6044
+        "approved": 7089,
+        "residual": 4482
       },
       "wasm32": {
-        "approved": 6474,
-        "residual": 6044
+        "approved": 7089,
+        "residual": 4482
       }
     },
     "2": {
       "lead_fields": {
-        "tests": 265,
-        "wasm_tests": 265,
-        "vectors": 396,
+        "tests": 314,
+        "wasm_tests": 314,
+        "vectors": 441,
         "refused": []
       }
     }
   },
   "passed": true,
   "base": {
+    "vendor/base/006/ascii.lsrk": "006",
     "vendor/base/006/codec.lsrk": "006",
     "vendor/base/006/digest.lsrk": "006",
     "vendor/base/006/fields.lsrk": "006",
@@ -62,6 +63,7 @@
     "types.lsrk",
     "windows/bounds.lsrk",
     "paint/catalogue.lsrk",
+    "paint/decimal.lsrk",
     "paint/build_errors.lsrk",
     "paint/sides.lsrk",
     "paint/packing.lsrk",
@@ -72,6 +74,7 @@
     "paint/inset.lsrk",
     "paint/border.lsrk",
     "paint/diagnostics.lsrk",
+    "paint/ancestry.lsrk",
     "state/refusal.lsrk",
     "state/journal.lsrk",
     "state/state.lsrk",
@@ -94,9 +97,15 @@
     "engine/run.lsrk",
     "engine/revision.lsrk",
     "engine/measure.lsrk",
+    "engine/clock.lsrk",
+    "engine/turn.lsrk",
+    "engine/resources.lsrk",
+    "engine/pairs.lsrk",
+    "vendor/scene/row_pairs.lsrk",
+    "vendor/engine/core-data/kept.lsrk (cd_kept_declared)",
     "vendor/engine/core-route/declarations.lsrk (with location)"
   ],
-  "sha256": "95b89358f387b188f88fe92161b61776fca96a5591674a49035cc9bd0929bfff",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-  "binary_sha256": "32796f7e57be70bbce14478848abbc95202e4c64caf04a6797527a74990443fa"
+  "sha256": "479e3db2075eb3a1cde6c84b5b1b6b600532380a60da2e834a1697f70b8fb653",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "binary_sha256": "1a39d457473124e5f1f3feab552aec554580da9fea73f7e029a8b5a78f8ce88e"
 }

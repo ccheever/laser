@@ -9,12 +9,8 @@ use std::{
 };
 
 static CALLS: [AtomicU32; 62] = [const { AtomicU32::new(0) }; 62];
-static SKIP: AtomicU32 = AtomicU32::new(0);
 pub fn called(op: u32) {
     CALLS[op as usize].fetch_add(1, Relaxed);
-}
-pub fn bypass(mode: u32) -> bool {
-    SKIP.load(Relaxed) == mode
 }
 fn seen(op: usize) -> bool {
     CALLS[op].load(Relaxed) != 0
@@ -125,6 +121,69 @@ fn unread() -> bool {
     }
     ok && seen(32)
 }
+fn arm_plan(kind: exact_plan::RegionKind) -> Plan {
+    use exact_plan::*;
+    let mut p = Plan::default();
+    p.arms.push(ArmsRow {
+        region: RegionsId(0),
+    });
+    p.regions.push(RegionsRow {
+        kind,
+        parent: None,
+        arm: None,
+        order: 0,
+        subject: Default::default(),
+        key: Default::default(),
+        arms: ArmsRange { start: 0, len: 1 },
+    });
+    p
+}
+
+fn mixed() -> bool {
+    use exact_plan::*;
+    let mut p = arm_plan(RegionKind::When);
+    binding(&mut p, 31, "block");
+    node(&mut p, 0, None, 0, 1);
+    p.component_defs.push(ComponentDefsRow {
+        arm: ArmsId(0),
+        name: StrId(0),
+        props: DerivesRange { start: 0, len: 0 },
+    });
+    let n = p.node(NodesId(0));
+    let b = p.binding(BindingsId(0));
+    let mut ok = true;
+    for first in [false, true] {
+        let mut r = display_scope::DisplayScope {
+            plan: &p,
+            order: &[],
+            inputs: None,
+        };
+        let mut k = k_scope::DisplayScope {
+            plan: &p,
+            order: &[],
+            inputs: None,
+        };
+        for mode in [first, !first, !first, first] {
+            let (want, got) = if mode {
+                (
+                    display_scope::display_in_scope::<true>(&mut r, &n, &b),
+                    k_scope::display_in_scope::<true>(&mut k, &n, &b),
+                )
+            } else {
+                (
+                    display_scope::display_in_scope::<false>(&mut r, &n, &b),
+                    k_scope::display_in_scope::<false>(&mut k, &n, &b),
+                )
+            };
+            if got != want || want != mode {
+                eprintln!("first {first} mode {mode} expected {want} got {got}");
+                ok = false;
+            }
+        }
+    }
+    ok
+}
+
 fn scope<const COMPONENTS: bool>() -> bool {
     let mut p = Plan::default();
     binding(&mut p, 31, "block");
@@ -157,23 +216,26 @@ fn scope<const COMPONENTS: bool>() -> bool {
     ok && seen(10) && seen(11)
 }
 include!("grammar.rs");
+include!("entries.rs");
 
 pub fn probe() {
     let mode = std::env::args().nth(1).unwrap();
     let ok = match mode.as_str() {
         "grammar" => return grammar(),
         "depth" => depth(),
+        "mixed" => mixed(),
         "shared" => shared(),
         "caption" => caption(),
         "unread" => unread(),
         "scope" => scope::<true>() & scope::<false>(),
-        "skip-unread" => {
-            SKIP.store(1, Relaxed);
-            unread()
-        }
-        "skip-scope" => {
-            SKIP.store(2, Relaxed);
-            scope::<true>() & scope::<false>()
+        "entry" | "skip" => {
+            let name = std::env::args().nth(2).unwrap();
+            if mode == "skip" {
+                SKIP.set(name.clone()).unwrap();
+            }
+            let passed = entry(&name);
+            assert_eq!(INJECTED.load(Relaxed), mode == "skip", "control {name}");
+            passed
         }
         _ => panic!("unknown probe"),
     };

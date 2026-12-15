@@ -105,7 +105,7 @@ fn ce_native_search(r,e: Slice[u32],pool: Slice[u8],root,header,field: u32) -> u
 	let end=r[root+5]+r[root+6]
 	for j in r[root+5]..<end:
 		let i=e[j]
-		if i==header or r[i+10]!=0: continue
+		if i==0 or i==header or r[i+10]!=0: continue
 		if ce_native_same(pool:,a:r[i+7],b:name):
 			if found!=0: return 0
 			found=i
@@ -290,7 +290,7 @@ fn ce_native_chrome(r,e: Slice[u32],pool: Slice[u8],ids,facts,ends,shape: Slice[
 
 @export_abi
 pub fn ce_navigation_publish(r,e: Slice[u32],pool: Slice[u8],pushed: Slice[u64],appkit: bool,edit ids: Slice[u32],edit facts: Slice[u32],edit ends: Slice[u32],edit stack: Slice[u32],edit shape: Slice[u32],edit dst: Slice[u32],edit text: Slice[u8],edit buf: Slice[u8]) -> u64:
-	if not ce_native_validate(r:,e:): return 2
+	if not ce_native_validate_rows(r:,e:,navigation:true): return 2
 	let count=r.len/32
 	if dst.len<r.len or ids.len<count or facts.len<count or ends.len<count or stack.len<count*2 or shape.len<count*3+10: return 1
 	for k in 1..<count:

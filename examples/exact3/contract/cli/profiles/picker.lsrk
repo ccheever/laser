@@ -68,8 +68,14 @@ fn cli_picker_targets(s: Slice[u8], edit dst: Slice[u8]) -> u32:
 	var i: u32=0
 	while i<s.len:
 		let cmd=i
-		i=cli_pr_first(s:, i:)
-		if cli_pr_kind(s:, i: cmd)!=CLI_PR_COMMAND or not cli_pr_is(s:, i: cmd, key: b"showPicker"): continue
+		let kind=cli_pr_kind(s:, i: cmd)
+		// Descend into components, action blocks, if, match, arms and
+		// call continuations. Skip whole view trees and command arguments.
+		if kind==CLI_PR_COMPONENT or kind==17 or kind==18 or kind==19 or kind==25 or kind==26:
+			i=cli_pr_first(s:, i: cmd)
+			continue
+		i=cli_pr_end(s:, i: cmd)
+		if kind!=CLI_PR_COMMAND or not cli_pr_is(s:, i: cmd, key: b"showPicker"): continue
 		let id=cli_pr_child(s:, i: cmd)
 		if cli_pr_kind(s:, i: id)!=CLI_PR_STR or cli_picker_possible(s:, wanted: id): continue
 		var q=cli_pr_start(edit dst:, p:, span: cli_pr_span(s:, i: cmd), id: b"bake-picker-id")

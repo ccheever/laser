@@ -159,7 +159,7 @@ pub(crate) fn declaration(
         .unwrap()
     })
     .ok_or_else(|| unsupported(id))?;
-    if id == StyleId::Transition {
+    if k::web_styles_drag(id as u32).unwrap() {
         if let (Some(drags), RowValue::Transitions(v)) =
             (crate::height_drag::selected(plan), style.get(id))
         {
@@ -168,136 +168,83 @@ pub(crate) fn declaration(
     }
     Ok(css)
 }
-pub(crate) fn value(
-    style: &StyleProps,
-    id: StyleId,
-    p: Printer,
-    plan: &crate::plan::Plan,
-) -> Result<String, String> {
-    let present = style.mask.has(id);
-    let (kind, bits, text) = if !present {
-        (0, 0, String::new())
-    } else if style.relative.get(id).is_some() {
-        (0, 0, dependency_css(style, id, p, plan)?)
-    } else {
-        match style.get(id) {
-            RowValue::Number(n) if p != Printer::FontStack => {
-                let axis = match style.get(StyleId::RotateAxis) {
-                    RowValue::RotateAxis(v) if id == StyleId::Rotate && v.is_3d() => {
-                        v.css().to_string()
-                    }
-                    _ => String::new(),
-                };
-                (1, n.to_bits(), axis)
-            }
-            RowValue::Enum(word) => (2, 0, word.to_owned()),
-            RowValue::CornerShape(shape) => (3, 0, shape.css().to_string()),
-            _ => (0, 0, dependency_css(style, id, p, plan)?),
-        }
-    };
-    attempt(|dst| {
-        k::web_styles_value(
-            id as u32,
-            p as u32,
-            present,
-            kind,
-            bits,
-            text.as_bytes(),
-            dst,
-        )
-        .unwrap()
-    })
-    .ok_or_else(|| {
-        if kind == 3 {
-            style_error(id, 2, &text)
-        } else {
-            style_error(id, 0, "")
-        }
-    })
+fn lend(rows: &mut Vec<u32>, text: &mut Vec<u8>, s: &str) {
+    text.extend(s.as_bytes());
+    rows.push(u32::try_from(text.len()).unwrap());
 }
 
 pub(crate) fn font_faces(plan: &crate::plan::Plan) -> Result<String, String> {
-    let mut css = String::new();
+    let mut rows = Vec::new();
+    let mut text = Vec::new();
     for family in &plan.families {
-        let name = plan.str(family.name);
-        for face in family.faces.iter().map(|id| plan.face(id)) {
+        for id in family.faces.iter() {
+            let face = plan.face(id);
             let authored = plan.str(face.source);
-            let path = authored.strip_prefix('/').unwrap_or(authored);
-            let found = plan.facts.asset_urls.contains_key(path);
-            let url = if found {
-                crate::assets::url_for(plan, authored).to_string()
-            } else {
-                String::new()
-            };
-            let text = web_string(256, |dst| {
-                k::web_styles_faces(
-                    name.as_bytes(),
-                    authored.as_bytes(),
-                    url.as_bytes(),
-                    found,
-                    face.weight.into(),
-                    face.weight_max.into(),
-                    face.stretch_min.into(),
-                    face.stretch_max.into(),
-                    face.italic,
-                    dst,
-                )
-                .unwrap()
-            });
-            if !found {
-                return Err(text);
-            }
-            css.push_str(&text)
+            let offset = k::web_styles_path_key(authored.as_bytes()).unwrap();
+            let found = plan
+                .facts
+                .asset_urls
+                .contains_key(&authored[offset as usize..]);
+            lend(&mut rows, &mut text, plan.str(family.name));
+            lend(&mut rows, &mut text, authored);
+            lend(
+                &mut rows,
+                &mut text,
+                &crate::assets::url_for(plan, authored),
+            );
+            rows.extend([
+                found as u32,
+                face.weight.into(),
+                face.weight_max.into(),
+                face.stretch_min.into(),
+                face.stretch_max.into(),
+                face.italic as u32,
+            ]);
         }
     }
-    Ok(css)
+    let mut failed = [0];
+    let css = web_string(256, |dst| {
+        k::web_styles_families(&rows, &text, dst, &mut failed).unwrap()
+    });
+    if failed[0] == 0 {
+        Ok(css)
+    } else {
+        Err(css)
+    }
 }
 
 fn stack(plan: &crate::plan::Plan, handle: usize) -> Option<String> {
-    let mut names = String::new();
-    for (i, id) in plan.stacks.get(handle)?.members.iter().enumerate() {
+    let mut rows = Vec::new();
+    let mut text = Vec::new();
+    for id in plan.stacks.get(handle)?.members.iter() {
         let m = plan.stack_member(id);
-        let generic = m.kind != exact_plan::StackMemberKind::Family;
-        let name = if generic {
-            Some(m.kind.name())
-        } else {
-            m.family.map(|f| plan.str(plan.families[f.0 as usize].name))
+        let (kind, name) = match m.kind {
+            exact_plan::StackMemberKind::Family => (
+                0,
+                m.family.map(|f| plan.str(plan.families[f.0 as usize].name)),
+            ),
+            kind => (1, Some(kind.name())),
         };
-        names.push_str(&attempt(|dst| {
-            k::web_styles_stack_member(
-                i == 0,
-                generic as u32,
-                name.is_some(),
-                name.unwrap_or("").as_bytes(),
-                dst,
-            )
-            .unwrap()
-        })?)
+        lend(&mut rows, &mut text, name.unwrap_or(""));
+        rows.extend([kind, name.is_some() as u32]);
     }
-    Some(names)
+    attempt(|dst| k::web_styles_stack(&rows, &text, dst).unwrap())
 }
 
 pub(crate) fn paired_value(value: RowValue<'_>) -> bool {
-    use exact_kernel_style::{
-        svg::{Paint, PaintFallback},
-        ColorValue::LightDark,
-    };
+    use exact_kernel_style::svg::{Paint, PaintFallback};
     let mut tags = Vec::new();
     match value {
-        RowValue::ColorValue(color) => tags.push(matches!(color, LightDark(..)) as u8),
+        RowValue::ColorValue(color) => tags.push(color_tag(color)),
         RowValue::Paint(Paint::Color(c) | Paint::Url(_, PaintFallback::Color(c))) => {
-            tags.push(matches!(c, LightDark(..)) as u8)
+            tags.push(color_tag(*c))
         }
-        RowValue::BoxShadow(s) => tags.extend(
-            s.shadows()
+        RowValue::BoxShadow(s) => tags.extend(s.shadows().iter().map(|v| color_tag(v.color))),
+        RowValue::BackgroundImage(img) => tags.extend(
+            img.layers()
                 .iter()
-                .map(|v| matches!(v.color, LightDark(..)) as u8),
+                .flat_map(|l| l.stops.iter().map(|v| color_tag(v.color))),
         ),
-        RowValue::BackgroundImage(img) => tags.extend(img.layers().iter().flat_map(|l| {
-            l.stops
-                .iter()
-                .map(|v| matches!(v.color, LightDark(..)) as u8)
-        })),
         _ => (),
     }
     k::web_styles_paired(&tags).unwrap()
@@ -367,4 +314,8 @@ fn color_tag(color: exact_kernel_style::ColorValue) -> u8 {
         Moving(..) => 5,
         Profiled(_) => 6,
     }
+}
+
+pub(crate) fn paired_shadow(style: &StyleProps) -> bool {
+    paired_value(style.get(StyleId::BoxShadow))
 }

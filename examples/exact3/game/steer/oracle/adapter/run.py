@@ -24,7 +24,9 @@ exec(Path('oracle/adapter/install.py').read_text(),context)
 dependent=context['dependent']
 def invoke(*args):
     subprocess.run(args,cwd=game,env=env,check=True)
-invoke('llvm-ar','rcs',s/'libport.a',s/'port.o')
+from witness import check_overlay, instrument, report
+entries, omissions = check_overlay(game/name, root/'game'/name)
+instrument(s, entries, invoke)
 invoke('rustc','--edition=2021','--crate-name','port_ffi','--crate-type','rlib','-O',s/'abi/port.rs','-L',f'native={s}','-l','static=port','-o',s/'libport_ffi.rlib')
 env['CARGO_TARGET_DIR']=str(s/'target')
 env['RUSTFLAGS']=env['RUSTDOCFLAGS']=f'-Ldependency={s} --extern port_ffi={s}/libport_ffi.rlib'
@@ -57,6 +59,9 @@ try:
     stats['skip_k']=dict(command=' '.join(cmd),entry=entry,calls_removed=count,failed=failures,exit=result.returncode)
 finally:
     path.write_text(original)
+# Exclude the reference and the deliberately failing control from coverage.
+(s/'entries.log').write_text('')
+env['PORT_ENTRY_LOG']=str(s/'entries.log')
 for package in ['exact-game-'+name,dependent]:
     cmd=['cargo','test','--offline','--locked','-p',package]
     result=subprocess.run(cmd,cwd=game,env=env,capture_output=True,text=True)
@@ -73,4 +78,5 @@ actual=stats['exact-game-'+name]
 for key in ('passed','ignored'):
     assert actual[key]==stats['reference'][key],(key,actual,stats['reference'])
 invoke('diff','-r',root/'game'/name/'tests',game/name/'tests')
+stats['bindings']=report(s,entries,omissions)
 print(json.dumps(stats))

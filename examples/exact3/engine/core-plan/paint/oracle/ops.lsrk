@@ -130,3 +130,14 @@ pub fn test_cp_paint_update_guards() -> bool:
 	if cp_paint_apply_scalar(edit dst: short.as_mut_slice(), op: op.as_slice(), width: 0, height: 0, font: 0): return false
 	if not cp_paint_apply_scalar(edit dst: dst.as_mut_slice(), op: op.as_slice(), width: 0, height: 0, font: 0): return false
 	return dst[126]==0 and dst[127]==0
+
+@export_abi
+pub fn test_cp_paint_rounding_and_cap() -> bool:
+	// Binary32 rounds 7 * 0.01 before multiplying by 41. Reordering
+	// changes the final offset by one ULP.
+	if cp_paint_pivot(extent: 0x42240000, bits: 0x40e00000, relative: true)!=0xc18d0a3d: return false
+	if cp_paint_pivot(extent: 0x42240000, bits: 0x40e00000, relative: false)!=0xc1580000: return false
+	// Largest finite extent times 100% reaches the cap exactly.
+	if cp_paint_percent(extent: 0x7f7fffff, bits: 0x42c7ffff)!=0x7f7ffffe: return false
+	if cp_paint_percent(extent: 0x7f7fffff, bits: 0x42c80000)!=0x7f7fffff: return false
+	return cp_paint_percent(extent: 0x7f7fffff, bits: 0x42c80001)==0x7f7fffff

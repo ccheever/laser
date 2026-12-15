@@ -1,0 +1,3 @@
+    raise RuntimeError(command+'\n'+clean(p.stdout[:1400]+p.stdout[-500:]+p.stderr[-3000:]))
+RuntimeError: $LASER test $TMPDIR/production/replay.lsrk --json
+$TMPDIR/production/replay.lsrk: K line 5290: mixed indentation. Use one tab or two spaces per level throughout the file

@@ -2,7 +2,7 @@
 from pathlib import Path
 import re
 
-def select(tables):
+def select(tables, supplied=()):
     # The color group links the owner's full parser and conversions.
     # Keep the smaller values closure pinned when built on its own.
     full_color = Path("color/PROVIDERS").resolve() in [p.resolve() for p in tables]
@@ -25,7 +25,7 @@ def select(tables):
                 registry[key]=code
     required=set()
     def take(key):
-        if key in required: return
+        if key in required or key in supplied: return
         required.add(key)
         text=registry[key]
         for token in re.findall(r'\b\w+\b',re.sub(r'"(?:[^"\\]|\\.)*"|//[^\n]*','',text)):

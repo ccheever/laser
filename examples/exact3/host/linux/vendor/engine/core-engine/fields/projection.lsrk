@@ -150,9 +150,8 @@ pub fn ce_windowed_children(node, present, declaration, list: u32, key: Slice[u8
 	if key.eq_at(0,b"gap/"):
 		var value: FixedArray[u64,1]=fixed_new()
 		if base_integer(s:key.tail(4),is_signed:false,edit dst:value.as_mut_slice())!=0: return 5
-		if value[0]==0xffffffffffffffff: return 2
 		gap=1
-		payload=value[0]+1
+		payload=value[0]+%1
 	else if not key.eq_at(0,b"row/"): return 5
 	if result.len<4: return 1
 	result[0]=as_u64(node)

@@ -30,7 +30,7 @@ pub fn run(save: bool) {
             assert_eq!(&buf[..want as usize], expected);
         }
         if save {
-            let mut data = vec![(i % 8) as u8, s.len() as u8, (want + 4) as u8];
+            let mut data = vec![(i % 8) as u8, u8::try_from(s.len()).unwrap(), (want + 4) as u8];
             data.extend(s.bytes());
             data.extend(expected);
             for b in data {
