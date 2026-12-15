@@ -5,20 +5,22 @@
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": {
     "1": [
+      "$LASER build $BUILD/store.lsrk --owner AimStore --release --lean --emit-abi $BUILD/storeabi --static-lib $BUILD/libstore.a",
+      "rustc --edition=2021 -O oracle/owner.rs -L $BUILD -lstatic=store -o $BUILD/owner_test",
+      "$BUILD/owner_test",
       "$LASER verify $BUILD/images.lsrk --lean --json",
-      "$LASER build $BUILD/images.lsrk --release --lean --emit-abi $BUILD/abi --static-lib $BUILD/libimages.a",
-      "$LASER build $BUILD/store.lsrk --owner AimStore --release --lean --emit-abi $BUILD/storeabi --static-lib $BUILD/libstore.a"
+      "$LASER build $BUILD/images.lsrk --release --lean --emit-abi $BUILD/abi --static-lib $BUILD/libimages.a"
     ],
     "2": [
       "rustc --edition=2021 -O oracle/export.rs -L $BUILD -lstatic=images -o $BUILD/compare",
       "$BUILD/compare vectors",
       "rustc --edition=2021 $RUST_TREE/apple/images/build.rs -L $BUILD -lstatic=images -o $BUILD/stock",
-      "$BUILD/stock",
+      "(in $RUST_TREE/apple/images) $BUILD/stock",
       "rustc --edition=2021 oracle/adapter/build.rs -L $BUILD -lstatic=images -o $BUILD/adapter",
-      "$BUILD/adapter",
-      "cargo test --offline --locked -p exact-apple-images --no-run --message-format=json",
+      "(in $RUST_TREE/apple/images) $BUILD/adapter",
+      "(in $RUST_TREE) cargo test --offline --locked -p exact-apple-images --no-run --message-format=json",
       "rustc --edition=2021 -Awarnings <cargo-dependency-dirs> --test --extern exact_image_api=<artifact> --extern exact_apple_session=<artifact> --extern exact_apple_inputs=<artifact> --extern exact_engine_api=<artifact> --extern exact_scene=<artifact> --extern exact_core_scene=<artifact> --extern serde_json=<artifact> --extern contract=<artifact> --extern exact_core_engine=<artifact> $BUILD/stock_tree/apple/images/src/lib.rs -o $BUILD/observer",
-      "$BUILD/observer aim_oracle --nocapture --test-threads=1",
+      "(in $RUST_TREE/apple/images) $BUILD/observer aim_oracle --nocapture --test-threads=1",
       "$LASER test $BUILD/cases.lsrk --pilot-fuel 200000000",
       "$LASER build $BUILD/cases.lsrk --release --lean --target=wasm32 -o $BUILD/cases.wasm",
       "node oracle/wasm.js $BUILD/cases.wasm",
@@ -26,46 +28,56 @@
       "$LASER test $BUILD/fault.lsrk --pilot-fuel 200000000 (phase+1 => phase+2)",
       "$LASER test $BUILD/fault.lsrk --pilot-fuel 200000000 (if code>=6 => if code>6)",
       "$LASER test $BUILD/fault.lsrk --pilot-fuel 200000000 (if count==cap => if count!=cap)",
+      "$LASER test $BUILD/fault.lsrk --pilot-fuel 200000000 (not aim_finite(offset) => aim_finite(offset))",
+      "$LASER test $BUILD/fault.lsrk --pilot-fuel 200000000 (if role!=1: return as_u64(first) => if role==1: return as_u64(first))",
       "$BUILD/compare fuzz"
     ],
     "3": [
-      "cargo test --offline --locked -p exact-apple-images --no-run --message-format=json",
-      "cargo test --offline --locked -p exact-apple-images -- --test-threads=1",
+      "(in $RUST_TREE) cargo test --offline --locked -p exact-apple-images --no-run --message-format=json",
+      "(in $RUST_TREE) cargo test --offline --locked -p exact-apple-images -- --test-threads=1",
       "rustc --edition=2021 -Awarnings <cargo-dependency-dirs> --crate-name exact_apple_images -L $BUILD -lstatic=images -lstatic=store --extern exact_image_api=<artifact> --extern exact_apple_session=<artifact> --extern exact_apple_inputs=<artifact> --extern exact_engine_api=<artifact> --extern exact_scene=<artifact> --extern exact_core_scene=<artifact> --extern serde_json=<artifact> $BUILD/apple/images/src/lib.rs --test --extern contract=<artifact> --extern exact_core_engine=<artifact> -o $BUILD/default/suite",
-      "$BUILD/default/suite --test-threads=1",
-      "cargo test --offline --locked -p exact-apple-images -p exact-apple-development --features exact-apple-images/reports --no-run --message-format=json",
-      "cargo test --offline --locked -p exact-apple-images -p exact-apple-development --features exact-apple-images/reports -- --test-threads=1",
-      "rustc --edition=2021 -Awarnings <cargo-dependency-dirs> --cfg exact_native --crate-name exact_apple_images -L $BUILD -lstatic=images -lstatic=store --extern exact_image_api=<artifact> --extern exact_apple_session=<artifact> --extern exact_apple_inputs=<artifact> --extern exact_engine_api=<artifact> --extern exact_scene=<artifact> --extern exact_core_scene=<artifact> --extern serde_json=<artifact> $BUILD/apple/images/src/lib.rs --cfg feature=\"reports\" --test --extern contract=<artifact> --extern exact_core_engine=<artifact> -o $BUILD/native/suite",
-      "$BUILD/native/suite --test-threads=1",
-      "rustc --edition=2021 -Awarnings <cargo-dependency-dirs> --cfg exact_native --crate-name exact_apple_images -L $BUILD -lstatic=images -lstatic=store --extern exact_image_api=<artifact> --extern exact_apple_session=<artifact> --extern exact_apple_inputs=<artifact> --extern exact_engine_api=<artifact> --extern exact_scene=<artifact> --extern exact_core_scene=<artifact> --extern serde_json=<artifact> $BUILD/apple/images/src/lib.rs --cfg feature=\"reports\" --crate-type=rlib -o $BUILD/native/libexact_apple_images.rlib",
-      "rustc --edition=2021 -Awarnings <cargo-dependency-dirs> --cfg exact_native --test $BUILD/apple/images/tests/gesture_reorder_abi.rs --extern exact_image_api=<artifact> --extern exact_apple_session=<artifact> --extern exact_apple_inputs=<artifact> --extern exact_engine_api=<artifact> --extern exact_scene=<artifact> --extern exact_core_scene=<artifact> --extern serde_json=<artifact> --extern exact_apple_images=<artifact> -L $BUILD -o $BUILD/native/gestures",
-      "$BUILD/native/gestures --test-threads=1",
-      "rustc --edition=2021 -Awarnings <cargo-dependency-dirs> --cfg exact_native --test $RUST_TREE/apple/development/src/lib.rs --extern exact_style=<artifact> --extern exact_apple_session=<artifact> --extern exact_apple_images=<artifact> --extern exact_engine_api=<artifact> --extern exact_scene=<artifact> --extern exact_session_host=<artifact> --extern exact_loader=<artifact> --extern serde_json=<artifact> --extern exact_core_engine=<artifact> --extern exact_plan=<artifact> --extern exact_schema=<artifact> --extern sha2=<artifact> -L $BUILD -o $BUILD/native/development",
-      "$BUILD/native/development --test-threads=1",
+      "(in $RUST_TREE/apple/images) $BUILD/default/suite --test-threads=1",
+      "RUSTFLAGS=\"--cfg exact_native\" (in $RUST_TREE) cargo test --offline --locked -p exact-apple-images -p exact-apple-development --features exact-apple-images/reports --no-run --message-format=json",
+      "RUSTFLAGS=\"--cfg exact_native\" (in $RUST_TREE) cargo test --offline --locked -p exact-apple-images -p exact-apple-development --features exact-apple-images/reports -- --test-threads=1",
+      "RUSTFLAGS=\"--cfg exact_native\" rustc --edition=2021 -Awarnings <cargo-dependency-dirs> --cfg exact_native --crate-name exact_apple_images -L $BUILD -lstatic=images -lstatic=store --extern exact_image_api=<artifact> --extern exact_apple_session=<artifact> --extern exact_apple_inputs=<artifact> --extern exact_engine_api=<artifact> --extern exact_scene=<artifact> --extern exact_core_scene=<artifact> --extern serde_json=<artifact> $BUILD/apple/images/src/lib.rs --cfg feature=\"reports\" --test --extern contract=<artifact> --extern exact_core_engine=<artifact> -o $BUILD/native/suite",
+      "RUSTFLAGS=\"--cfg exact_native\" (in $RUST_TREE/apple/images) $BUILD/native/suite --test-threads=1",
+      "RUSTFLAGS=\"--cfg exact_native\" rustc --edition=2021 -Awarnings <cargo-dependency-dirs> --cfg exact_native --crate-name exact_apple_images -L $BUILD -lstatic=images -lstatic=store --extern exact_image_api=<artifact> --extern exact_apple_session=<artifact> --extern exact_apple_inputs=<artifact> --extern exact_engine_api=<artifact> --extern exact_scene=<artifact> --extern exact_core_scene=<artifact> --extern serde_json=<artifact> $BUILD/apple/images/src/lib.rs --cfg feature=\"reports\" --crate-type=rlib -o $BUILD/native/libexact_apple_images.rlib",
+      "RUSTFLAGS=\"--cfg exact_native\" rustc --edition=2021 -Awarnings <cargo-dependency-dirs> --cfg exact_native --test $BUILD/apple/images/tests/gesture_reorder_abi.rs --extern exact_image_api=<artifact> --extern exact_apple_session=<artifact> --extern exact_apple_inputs=<artifact> --extern exact_engine_api=<artifact> --extern exact_scene=<artifact> --extern exact_core_scene=<artifact> --extern serde_json=<artifact> --extern exact_apple_images=<artifact> -L $BUILD -o $BUILD/native/gestures",
+      "RUSTFLAGS=\"--cfg exact_native\" (in $RUST_TREE/apple/images) $BUILD/native/gestures --test-threads=1",
+      "RUSTFLAGS=\"--cfg exact_native\" rustc --edition=2021 -Awarnings <cargo-dependency-dirs> --cfg exact_native --test $RUST_TREE/apple/development/src/lib.rs --extern exact_style=<artifact> --extern exact_apple_session=<artifact> --extern exact_apple_images=<artifact> --extern exact_engine_api=<artifact> --extern exact_scene=<artifact> --extern exact_session_host=<artifact> --extern exact_loader=<artifact> --extern serde_json=<artifact> --extern exact_core_engine=<artifact> --extern exact_plan=<artifact> --extern exact_schema=<artifact> --extern sha2=<artifact> -L $BUILD -o $BUILD/native/development",
+      "RUSTFLAGS=\"--cfg exact_native\" (in $RUST_TREE/apple/development) $BUILD/native/development --test-threads=1",
+      "(in $RUST_TREE) cargo test --offline --locked -p exact-apple-images --no-run --message-format=json",
+      "rustc --edition=2021 -Awarnings <cargo-dependency-dirs> --test --crate-name exact_apple_images -L $BUILD -lstatic=images -lstatic=store --extern exact_image_api=<artifact> --extern exact_apple_session=<artifact> --extern exact_apple_inputs=<artifact> --extern exact_engine_api=<artifact> --extern exact_scene=<artifact> --extern exact_core_scene=<artifact> --extern serde_json=<artifact> --extern contract=<artifact> --extern exact_core_engine=<artifact> $BUILD/apple/images/src/skipped.rs -o $BUILD/negative",
+      "$BUILD/negative --exact scroll_tests::image_scrollend_batch_keeps_surviving_targets_only",
+      "RUSTFLAGS=\"--cfg exact_native\" (in $RUST_TREE) cargo test --offline --locked --no-run -p exact-apple-images",
       "rustc --version"
     ]
   },
   "counts": {
     "1": {
-      "verified_fns": 43,
-      "total_fns": 66,
-      "lean_approved_sites": 180,
-      "lean_total_sites": 270,
-      "residual": 90
+      "verified_fns": 66,
+      "total_fns": 90,
+      "lean_approved_sites": 203,
+      "lean_total_sites": 297,
+      "owner_smoke": 1,
+      "residual": 94
     },
     "2": {
       "build_files": 3,
-      "three_arm": 47,
-      "wasm": 47,
-      "runtime": 202,
+      "three_arm": 57,
+      "wasm": 57,
+      "runtime": 273,
       "refused": [
         "exact_images_",
         "phase+1",
         "if code>=6",
-        "if count==cap"
+        "if count==cap",
+        "not aim_finite(offset)",
+        "if role!=1: return as_u64(first)"
       ],
       "exports": 28,
-      "generated": 1000000
+      "generated": 1000000,
+      "source_spans": 1000000
     },
     "3": {
       "default": {
@@ -77,6 +89,21 @@
         "ignored": 2,
         "gestures": 1,
         "development": 14
+      },
+      "skipped_scroll_refused": "scroll_tests::image_scrollend_batch_keeps_surviving_targets_only",
+      "native_without_reports": {
+        "status": "failed",
+        "exit": 101,
+        "diagnostics": [
+          "E0308",
+          "E0308",
+          "E0308",
+          "E0308",
+          "E0308",
+          "E0308",
+          "E0502"
+        ],
+        "output": "oracle/native-errors.txt"
       }
     }
   }

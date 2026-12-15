@@ -1,10 +1,9 @@
 """Only assemble scratch modules. Test bodies and fixtures stay byte-identical."""
+from .entries import calls
 from pathlib import Path
 import shutil
-root=Path(__file__).resolve().parent
-def fragment(name):
-    return (root/name).read_text()
-
+from .install_fragments import root,fragment
+from .session import session
 def install(site):
     src=site/'src'
     for module in ['store.rs','tables.rs']:
@@ -22,4 +21,4 @@ def install(site):
     text=lib.read_text().replace('use std::collections::VecDeque;', '''mod k { include!(env!("AIM_ABI")); }
 mod store;
 mod tables;''').replace('VecDeque<Pending>', 'store::Queue').replace('VecDeque::new()', 'store::Queue::new()')
-    lib.write_text(text)
+    lib.write_text(calls(site,session(text),site.parents[1]/'adapter_out'))

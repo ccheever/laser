@@ -10,3 +10,5 @@ vendor/apple/inputs/captured.lsrk
 vendor/scene/types.lsrk
 scene_bridge.lsrk
 storage.lsrk
+session.lsrk
+entries.lsrk

@@ -1,0 +1,98 @@
+    fn run_next<const SEED: u8>(
+        &mut self,
+        dispatch: Option<Dispatch>,
+    ) -> Result<(Verdict, bool), String> {
+        let front = self.pending.front();
+        let action = k::aim_run_step(
+            front.is_some(),
+            matches!(front, Some(Pending::Shown(..))),
+            if cfg!(test) { SEED.into() } else { 0 },
+        )
+        .unwrap();
+        if action == 0 {
+            return run_captured(&mut self.base, Engine::run);
+        }
+        let engine = self.base.engine()?;
+        let mut parked = (action != 3).then(|| engine.engine.take_posted_events());
+        let result = match front.unwrap() {
+            Pending::Engine(event) => {
+                let v = engine.post(event.clone());
+                if k::aim_run_posted(v as u32).unwrap() {
+                    run_captured(&mut self.base, Engine::run)
+                } else {
+                    Err(post_error(v))
+                }
+            }
+            Pending::Shown(shown, target, event, ..) => {
+                #[cfg(exact_native)]
+                let Pending::Shown(_, _, _, secure) = front.unwrap() else {
+                    unreachable!()
+                };
+                #[cfg(test)]
+                if action == 3 {
+                    let v = engine.post(event.clone());
+                    if !k::aim_run_posted(v as u32).unwrap() {
+                        return Err(post_error(v));
+                    }
+                    self.pending.pop_front();
+                    return run_captured(&mut self.base, Engine::run);
+                }
+                #[cfg(test)]
+                if action == 4 {
+                    parked.as_mut().unwrap().insert(0, event.clone());
+                }
+                run_captured(&mut self.base, |loaded| {
+                    dispatch.unwrap()(
+                        &self.images,
+                        &mut loaded.engine,
+                        *shown,
+                        *target,
+                        event.clone(),
+                        #[cfg(exact_native)]
+                        *secure,
+                    )
+                })
+            }
+        };
+        if let Some(mut later) = parked {
+            let engine = &mut self.base.engine()?.engine;
+            later.extend(engine.take_posted_events());
+            engine.restore_posted_events(later);
+        }
+        if k::aim_retire(result.is_ok(), result.as_ref().map_or(0, |r| r.0 as u32)).unwrap() {
+            self.pending.pop_front();
+        }
+        result
+    }
+    fn run<const SEED: u8>(
+        &mut self,
+        dispatch: Option<Dispatch>,
+        ran: &mut bool,
+    ) -> Result<Verdict, String> {
+        let (v, recorded) = self.run_next::<SEED>(dispatch)?;
+        let op = k::aim_turn(v as u32, *ran, recorded).unwrap();
+        *ran = op & 4 != 0;
+        if op & 3 == 0 {
+            return Err(format!("turn {v:?}; inspect the image input and queue"));
+        }
+        Ok(v)
+    }
+    #[cfg(any(not(feature = "shown-archive"), feature = "reports", test))]
+    fn drain<const SEED: u8>(
+        &mut self,
+        dispatch: Option<Dispatch>,
+        ran: &mut bool,
+    ) -> Result<(), String> {
+        loop {
+            let count = self.pending.len();
+            let posted = if count == 0 {
+                self.base.engine()?.engine.posted_len()
+            } else {
+                0
+            };
+            if !k::aim_drain(count.try_into().unwrap(), posted.try_into().unwrap()).unwrap() {
+                return Ok(());
+            }
+            self.run::<SEED>(dispatch, ran)?;
+        }
+    }

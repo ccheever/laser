@@ -16,7 +16,11 @@ fn k(src: &str) -> Result<String, String> {
     assert!(code >> 32 <= 1 && code as u32 as usize <= dst.len());
     dst.truncate(code as u32 as usize);
     let s = String::from_utf8(dst).unwrap();
-    if code >> 32 == 0 { Ok(s) } else { Err(s) }
+    if code >> 32 == 0 {
+        Ok(s)
+    } else {
+        Err(s)
+    }
 }
 
 fn hex(s: &str) -> String {
@@ -49,32 +53,66 @@ fn main() {
     let mode = std::env::args().nth(1).unwrap();
     if mode == "bench" {
         assert_eq!(reference::exports(SNAPSHOT), k(SNAPSHOT));
-        for arm in ["rust", "k"] { sample(arm); }
+        for arm in ["rust", "k"] {
+            sample(arm);
+        }
         for i in 0..11 {
             let mut arms = ["rust", "k", "control"];
             arms.rotate_left(i % 3);
-            for arm in arms { println!("{i} {arm} {}", sample(arm)); }
+            for arm in arms {
+                println!("{i} {arm} {}", sample(arm));
+            }
         }
         return;
     }
-    if mode == "rust" || mode == "k" { println!("{}", sample(&mode)); return; }
+    if mode == "rust" || mode == "k" {
+        println!("{}", sample(&mode));
+        return;
+    }
     let vectors = mode == "vectors";
     if vectors {
-        for s in [&format!("{ANCHOR}()\n//!")[..], SNAPSHOT, REVISION, OBSERVATION, &SNAPSHOT.replace(ANCHOR,
-            "pub unsafe extern \"C\" fn exact_snapshot_create"), &SNAPSHOT.repeat(2),
-            "", "pub unsafe extern \"C\" fn exact_f(", "#[no_mangle]\npub unsafe extern \"C\" fn bad(",
+        for s in [
+            &format!("{ANCHOR}()\n//!")[..],
+            SNAPSHOT,
+            REVISION,
+            OBSERVATION,
+            &SNAPSHOT.replace(ANCHOR, "pub unsafe extern \"C\" fn exact_snapshot_create"),
+            &SNAPSHOT.repeat(2),
+            "",
+            "pub unsafe extern \"C\" fn exact_f(",
+            "#[no_mangle]\npub unsafe extern \"C\" fn bad(",
             "#[no_mangle]\npub unsafe extern \"C\" fn aaaaaa(",
             "#[no_mangle]\npub unsafe extern \"C\" fn exact_(",
             "#[no_mangle]\npub unsafe extern \"C\" fn ",
             "#[no_mangle]\npub unsafe extern \"C\" fn exact_é//!//!\r\n\r\n//!a//!\r",
-            &format!("{ANCHOR}()\n{ANCHOR}()"), &format!("//!\n//!\n{ANCHOR}()\n"),
-            &format!("{ANCHOR}()\n{}", ANCHOR.replace("create","delete"))] {
+            &format!("{ANCHOR}()\n{ANCHOR}()"),
+            &format!("//!\n//!\n{ANCHOR}()\n"),
+            &format!("{ANCHOR}()\n{}", ANCHOR.replace("create", "delete")),
+        ] {
             check(s, true);
         }
     }
-    let choices = ["", "\n", "\r\n", "x\0", "\r", "//!//!", "é🌵", "#[no_mangle]\n",
-        "pub unsafe extern \"C\" fn ", "exact_", "(", ANCHOR, "fine(", "junk\n", "//!\n",
-        "pub unsafe extern \"C\" fn exact_f()", "\n#[no_mangle]\r\n", ")\n", "\n\n"];
+    let choices = [
+        "",
+        "\n",
+        "\r\n",
+        "x\0",
+        "\r",
+        "//!//!",
+        "é🌵",
+        "#[no_mangle]\n",
+        "pub unsafe extern \"C\" fn ",
+        "exact_",
+        "(",
+        ANCHOR,
+        "fine(",
+        "junk\n",
+        "//!\n",
+        "pub unsafe extern \"C\" fn exact_f()",
+        "\n#[no_mangle]\r\n",
+        ")\n",
+        "\n\n",
+    ];
     let mut state = 17847_u64;
     let mut next = || {
         state ^= state << 13;
@@ -85,8 +123,43 @@ fn main() {
     let count = if vectors { 12 } else { 1_000_000 };
     for _ in 0..count {
         let mut s = String::new();
-        for _ in 0..next()%15 { s.push_str(choices[next()%choices.len()]); }
+        for _ in 0..next() % 15 {
+            s.push_str(choices[next() % choices.len()]);
+        }
         check(&s, vectors);
     }
-    if !vectors { println!("{count}"); }
+    if !vectors {
+        let mut buf = [0_u8; 128];
+        for i in 0..count {
+            let n = next() % buf.len();
+            let b = &mut buf[..n];
+            for c in b.iter_mut() {
+                *c = if i % 3 == 0 {
+                    (next() & 127) as u8
+                } else {
+                    next() as u8
+                };
+            }
+            let offset = if i % 8 == 0 {
+                u32::MAX
+            } else {
+                (next() % (n + 2)) as u32
+            };
+            let len = if i % 8 == 1 {
+                u32::MAX
+            } else {
+                (next() % (n + 2)) as u32
+            };
+            let expected = b
+                .get(offset as usize..)
+                .and_then(|s| s.get(..len as usize))
+                .is_some_and(|s| std::str::from_utf8(s).is_ok());
+            assert_eq!(
+                aim_size_source(b, offset, len).unwrap(),
+                expected,
+                "{b:?} {offset} {len}"
+            );
+        }
+        println!("{count} {count}");
+    }
 }

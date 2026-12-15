@@ -67,3 +67,36 @@ establish integrated allocation cost or a speed comparison. The
 sorted dimension map has linear movement on out-of-order insertion.
 Keep the reference. No syntax change proposed. See BLOCKERS.md in
 the lane workspace for the host import reproducer.
+
+## Integration timing rule
+
+[inferred] Measure the full-queue scroll test as a second workload.
+Use 11 paired samples after a warmup, rotate K, original Rust and
+a repeated Rust control. Compare paired median elapsed changes and
+their range. Retain every wall time and process peak RSS. Both versions
+compile the crate with rustc -O. Cargo supplies the same test-profile
+dependencies. Results include process startup, the engine, fixture
+compilation, publication and the checking code. These costs preclude
+a parity claim for individual decisions.
+
+## Session and entry checkpoint
+
+[observed] K now decides reservation, front disposition, retry, drain,
+turn and report verdicts. The adapter transfers engine payloads, delegates
+captured operations and makes Rust records from validated spans. K chooses
+diagnostics for image errors. Rust retains the private construction stamp,
+callbacks, ABI and dependency errors. Five initial surviving session
+mutations concerned ordinary, nested and shown text. Explicit tests of
+all three and unknown generation now reject those mutations. The
+[negative integration](oracle/integration.py) returns refusal directly
+instead of entering the K scroll step. The unmodified scroll-end test
+fails as required. Native input order remains unverified.
+
+[observed] In [the paired run](oracle/paired.json), 100 exports took a
+median 5.76 ms in Rust and 15.97 ms via K. The paired median change was
++173.7% (range +79.6% to +198.5%). The integrated trial had a paired
+median change of −6.6% (range −46.4% to +27.0%) and a Rust repeat
+change of −9.8% (range −40.9% to +81.0%). Median integrated process
+peak RSS was 42,631,168 bytes in Rust and 42,041,344 bytes through the
+mixed adapter. The control spread overwhelms the apparent difference.
+No performance substitution is justified.

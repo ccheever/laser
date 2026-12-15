@@ -1,4 +1,6 @@
-mod k { include!(env!("AIM_ABI")); }
+mod k {
+    include!(env!("AIM_ABI"));
+}
 mod export;
 fn main() {
     let out = std::path::PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
@@ -10,8 +12,10 @@ fn main() {
         match op & 255 {
             0 => break,
             1 => println!("{name}"),
-            2 => value = export::exports(&std::fs::read_to_string(name).unwrap())
-                .expect("native image export generation"),
+            2 => {
+                value = export::exports(&std::fs::read_to_string(name).unwrap())
+                    .expect("native image export generation")
+            }
             3 => std::fs::write(out.join(name), &value).unwrap(),
             _ => panic!("build request refused"),
         }

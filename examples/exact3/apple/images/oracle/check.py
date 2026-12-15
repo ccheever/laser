@@ -1,6 +1,6 @@
 import build, integration, runtime
 from adapter.install import install
-import json, os, platform, re, resource, statistics, subprocess, sys, tempfile
+import json, os, platform, re, subprocess, sys, tempfile
 from pathlib import Path
 
 env = os.environ
@@ -13,6 +13,8 @@ def run(*args, cwd=None):
     args = [str(a) for a in args]
     label = ' '.join(args).replace(laser,'$LASER').replace(str(work),'$BUILD')
     label = label.replace(env.get('RUST_TREE','<absent>'),'$RUST_TREE')
+    if cwd: label='(in '+str(cwd).replace(env.get('RUST_TREE','<absent>'),'$RUST_TREE')+') '+label
+    if env.get('RUSTFLAGS'): label='RUSTFLAGS="'+env['RUSTFLAGS']+'" '+label
     label=re.sub(r"(-Ldependency=\S+ )+", "<cargo-dependency-dirs> ",label)
     label=re.sub(r"(--extern \w+)=\S+",r"\1=<artifact>",label)
     commands.setdefault(stage,[]).append(label)
@@ -70,23 +72,30 @@ source='\n'.join(Path(n).read_text() for n in Path('order').read_text().splitlin
 if mode=='replay':
     replay()
     sys.exit()
+store=work/'store.lsrk'
+store.write_text('\n'.join(Path(n+'.lsrk').read_text() for n in ['types','storage','owner']))
+run(laser,'build',store,'--owner','AimStore','--release','--lean','--emit-abi',work/'storeabi','--static-lib',work/'libstore.a')
+env['AIM_STORE']=str(work/'storeabi/store.rs')
+run('rustc','--edition=2021','-O','oracle/owner.rs','-L',work,'-lstatic=store','-o',work/'owner_test')
+assert run(work/'owner_test')=='owner checks passed'
+if mode=='owner': sys.exit()
 base=Path('../../base/snapshot')
 latest=sorted(base.iterdir())[-1]
 for f in Path('vendor/base').glob('*.lsrk'):
     assert f.read_bytes()==(latest/f.name).read_bytes()
     print(f,latest.name)
+for f in Path('vendor').rglob('*.lsrk'):
+    if 'base' not in f.parts:
+        assert f.read_bytes()==(Path('../..')/f.relative_to('vendor')).read_bytes(),f
 program=work/'images.lsrk'
 program.write_text(source)
 proof=json.loads(run(laser,'verify',program,'--lean','--json'))
 assert proof['ok'] and proof['lean_certify_ok']
 lean={k:proof[k] for k in ['verified_fns','total_fns','lean_approved_sites','lean_total_sites']}
+lean['owner_smoke']=1
 lean['residual']=lean['lean_total_sites']-lean['lean_approved_sites']
 run(laser,'build',program,'--release','--lean','--emit-abi',work/'abi','--static-lib',work/'libimages.a')
 env['AIM_ABI']=str(work/'abi/images.rs')
-store=work/'store.lsrk'
-store.write_text('\n'.join(Path(n+'.lsrk').read_text() for n in ['types','storage','owner']))
-run(laser,'build',store,'--owner','AimStore','--release','--lean','--emit-abi',work/'storeabi','--static-lib',work/'libstore.a')
-env['AIM_STORE']=str(work/'storeabi/store.rs')
 tree=Path(env['RUST_TREE']).resolve()
 def integrate():
     site=integration.stage(tree,work)
@@ -94,12 +103,15 @@ def integrate():
     counts={}
     for native in [False,True]:
         counts['native_reports' if native else 'default']=integration.integrated(run,work,tree,site,native)
+    counts['skipped_scroll_refused']=integration.bypass(run,work,site,tree)
+    commands[stage].append('$BUILD/negative --exact '+counts['skipped_scroll_refused'])
+    counts['native_without_reports']=integration.native_reference(tree,commands[stage])
     return counts
 if mode=='integrate':
     build.compare(run,work,tree)
     print(integrate())
     sys.exit()
-stage='2' 
+stage='2'
 exe=work/'compare'
 run('rustc','--edition=2021','-O','oracle/export.rs','-L',work,'-lstatic=images','-o',exe)
 if mode=='bench':
@@ -118,6 +130,8 @@ if mode=='bench':
             assert not p.returncode
             rss[a]=r.ru_maxrss*(1 if sys.platform=='darwin' else 1024)
     print(json.dumps(dict(workload='snapshot exports x100',ns=samples,peak_rss_bytes=rss)))
+    import bench
+    bench.paired(run,work,tree)
     sys.exit()
 vectors=run(exe,'vectors')+'\n'
 saved=Path('oracle/exports.tsv')
@@ -135,10 +149,10 @@ if mode=='runtime':
 assert samples.read_text()==data
 results.update(replay())
 results['runtime']=len(data.splitlines())
-results['refused']=[seed('exact_images_', 'wrong_images_'),seed('phase+1','phase+2'),seed('if code>=6','if code>6'),seed('if count==cap','if count!=cap')]
+results['refused']=[seed('exact_images_', 'wrong_images_'),seed('phase+1','phase+2'),seed('if code>=6','if code>6'),seed('if count==cap','if count!=cap'),seed('not aim_finite(offset)','aim_finite(offset)'),seed('if role!=1: return as_u64(first)','if role==1: return as_u64(first)')]
 results['exports']=len(vectors.splitlines())
-results['generated']=int(run(exe,'fuzz'))
-assert results['generated']>=1000000
+results['generated'],results['source_spans']=map(int,run(exe,'fuzz').split())
+assert min(results['generated'],results['source_spans'])>=1000000
 stage='3'
 mixed=integrate()
 evidence=dict(compiler=env['K_PIN'],rust=env['EXACT3_PIN'],rustc=run('rustc','--version'),

@@ -76,3 +76,34 @@ def integrated(run,work,tree,site,native):
             actual.extend(other)
     assert sorted(actual)==stock,(set(stock)-set(actual),set(actual)-set(stock))
     return counts
+
+def native_reference(tree,commands):
+    """Record the upstream compile failure separately from passing configurations."""
+    cmd=['cargo','test','--offline','--locked','--no-run','-p',images]
+    commands.append('RUSTFLAGS="--cfg exact_native" (in $RUST_TREE) '+' '.join(cmd))
+    p=subprocess.run(cmd,cwd=tree,capture_output=True,text=True,
+                     env=dict(os.environ,RUSTFLAGS='--cfg exact_native'))
+    codes=re.findall(r'^error\[(E\d+)\]',p.stderr,re.M)
+    if not p.returncode:
+        raise RuntimeError('Native reference now builds. Add it to the integration matrix.')
+    if set(codes)!={'E0308','E0502'} or 'input_order_tests.rs' not in p.stderr or 'navigation_tests.rs' not in p.stderr:
+        raise RuntimeError(p.stderr[-3000:])
+    print('Upstream native without reports failed:',codes,flush=True)
+    return dict(status='failed',exit=p.returncode,diagnostics=codes,output='oracle/native-errors.txt')
+
+def bypass(run,work,site,tree):
+    """A nonexecuting scroll adapter must fail the real test, not just a link."""
+    _,flags,libs=artifacts(run,tree,False)
+    original=(site/'src/lib.rs').read_text()
+    changed=re.sub(r'let action=k::aim_scroll_step\([^;]+;', 'let action=0;', original)
+    assert changed!=original
+    path=site/'src/skipped.rs'
+    path.write_text(changed)
+    os.environ['CARGO_MANIFEST_DIR']=str(tree/'apple/images')
+    exe=work/'negative'
+    run(*flags,'--test','--crate-name','exact_apple_images','-L',work,'-lstatic=images','-lstatic=store',
+        *extern(libs,deps+' '+devdeps),path,'-o',exe)
+    test='scroll_tests::image_scrollend_batch_keeps_surviving_targets_only'
+    p=subprocess.run([exe,'--exact',test],capture_output=True,text=True,cwd=tree/'apple/images')
+    assert p.returncode and test+' ... FAILED' in p.stdout,(p.stdout,p.stderr)
+    return test

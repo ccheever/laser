@@ -54,4 +54,24 @@ def cases():
             for phase,code in [(1,33),(2,groups['ack'][0][0])]:
                 lines.append(f'if aim_flight_step(edit s: s.as_mut_slice(),phase: {phase},outer: {rev},generation: {gen},session: {id},rev: {rev},gen: {gen},refuse: false,dialogs: false,result: 0)!={code}: return false')
     tests.append('\n\t'.join(lines+['return true'])+'\n')
-    return tests
+    messages=['pub fn test_aim_diagnostics() -> bool:', 'var b: FixedArray[u8,160]=fixed_new()']
+    for kind,v,*words in groups['message']:
+        msg=' '.join(words)
+        messages.append(f'if aim_message(edit dst: b.as_mut_slice(),kind: {kind},verdict: {v})!={len(msg)} or not b.as_slice().eq_at(0,b"{msg}"): return false')
+    tests.append('\n\t'.join(messages+['return true'])+'\n')
+    return tests+[session_cases(groups)]
+
+def session_cases(groups):
+    lines=['pub fn test_aim_reports() -> bool:', 'var q: Arena[u32]=arena_new(0)','var head: u32=0','var count: u32=0']
+    for policy,opened,ok in groups['create']:
+        lines.append(f'if (aim_create(policy: {policy},open: {opened},loaded: false)==2)!={ok}: return false')
+    for sid,off,mx,ok in groups['scroll']:
+        lines.append(f'if (aim_scroll_step(session: {sid},current: 28,offset: f64_from_bits({off}),maximum: f64_from_bits({mx}),seed: 0)==3)!={ok}: return false')
+    for start,n,ok in groups['size']:
+        lines.append(f'if aim_size_source(data: b"a\\xc3\\xa9",offset: {start},count: {n})!={ok}: return false')
+    for i,ok,queued,held in groups['queue']:
+        lines.append(f'if aim_post(same: true,skip: false,resolved: true,live: true)!={ok}: return false')
+        lines.append(f'if (aim_enqueue(edit slots: q,edit head:,edit count:)=={i})!={queued} or count!={held}: return false')
+    for sid,node,gen,kind,phase,ok in groups['edit']:
+        lines.append(f'if aim_edit_queued(tag: 4,target: 7,wanted: 4,node: {node},generation: {gen},engine: true,known: true,session: {sid},current: 28,kind: {kind},phase: {phase})!={ok}: return false')
+    return '\n\t'.join(lines+['return true'])+'\n'

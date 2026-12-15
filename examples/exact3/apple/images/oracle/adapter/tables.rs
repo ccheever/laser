@@ -3,29 +3,39 @@
 use super::{k, scene};
 use exact_core_scene as core;
 
-fn finite(x:f32) -> Result<f32,String> {
-    if k::aim_float(x.to_bits()).unwrap() { Ok(x) }
-    else { Err("invalid type: null, expected f32".into()) }
+fn finite(x: f32) -> Result<f32, String> {
+    if k::aim_float(x.to_bits()).unwrap() {
+        Ok(x)
+    } else {
+        Err("invalid type: null, expected f32".into())
+    }
 }
-pub(super) fn node(n:core::Node) -> Result<scene::Node,String> {
+pub(super) fn node(n: core::Node) -> Result<scene::Node, String> {
     Ok(scene::Node {
-        node:n.node,generation:n.generation,kind:n.kind,flags:n.flags,
-        x:finite(n.x)?,y:finite(n.y)?,width:finite(n.width)?,height:finite(n.height)?,
-        children_offset:n.children_offset,children_count:n.children_count,
+        node: n.node,
+        generation: n.generation,
+        kind: n.kind,
+        flags: n.flags,
+        x: finite(n.x)?,
+        y: finite(n.y)?,
+        width: finite(n.width)?,
+        height: finite(n.height)?,
+        children_offset: n.children_offset,
+        children_count: n.children_count,
     })
 }
 #[cfg(exact_native)]
-fn ramp(r:core::GradientRamp) -> Result<scene::GradientRamp,String> {
-    let mut a=scene::GradientRamp::default();
-    a.count=r.count;
-    for (v,s) in a.stops.iter_mut().zip(r.stops) {
-        v.at=finite(s.at)?;
-        v.rgba=s.rgba;
+fn ramp(r: core::GradientRamp) -> Result<scene::GradientRamp, String> {
+    let mut a = scene::GradientRamp::default();
+    a.count = r.count;
+    for (v, s) in a.stops.iter_mut().zip(r.stops) {
+        v.at = finite(s.at)?;
+        v.rgba = s.rgba;
     }
     Ok(a)
 }
-pub(super) fn project(source:core::Sides)->Result<scene::Sides,String> {
-    let mut dest=scene::Sides::default();
+pub(super) fn project(source: core::Sides) -> Result<scene::Sides, String> {
+    let mut dest = scene::Sides::default();
     macro_rules! rows {
         ($field:ident, $ty:ident, $v:ident, $($key:ident : $expr:expr),* $(,)?) => {
             for (key,($v,text)) in source.$field {

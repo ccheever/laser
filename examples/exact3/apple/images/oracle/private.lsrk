@@ -75,3 +75,165 @@ pub fn test_aim_retries() -> bool:
 		if aim_test_flight(edit s:,phase: 3,refuse: true,dialogs: false,result: 0)!=0: return false
 		if s[1]!=0 or s[2]!=0: return false
 	return true
+
+pub fn test_aim_dispatch_routes() -> bool:
+	var buf: FixedArray[u64,9]=fixed_new()
+	buf[6]=1
+	buf[7]=2
+	buf[8]=9
+	if aim_inner(s: buf.as_slice(),outer: 3,target: 2)!=0: return false
+	for i in 0..<10:
+		let choice=aim_dispatch(session: 5,issued: 5,live: i!=1,busy: i==2,secure: i==3,native: i==4,submit: i==5,observed: i>=6,inner: as_u64(i%7))
+		if i==0 and choice!=32: return false
+		if (i==1 or i==7) and choice!=4: return false
+		if i==2 and choice!=13: return false
+		if i>2 and i!=7 and choice!=33: return false
+	if aim_dispatch(session: 6,issued: 5,live: true,busy: true,secure: true,native: true,submit: true,observed: true,inner: 1)!=5: return false
+	if aim_visible(old: true,visible: false)!=1 or aim_visible(old: false,visible: true)!=2 or aim_visible(old: false,visible: false)!=0: return false
+	return aim_run_posted(1) and not aim_run_posted(0)
+
+pub fn test_aim_preorder() -> bool:
+	var a: FixedArray[u32,2]=fixed_new()
+	var b: FixedArray[u32,2]=fixed_new()
+	for i in 0..<12:
+		if i==11: b[1]=9
+		var width: f32=0.0
+		if i==4: width=1.0
+		var height: f32=0.0
+		if i==5: height=1.0
+		var count: u32=2
+		if i==6: count=1
+		var g: u32=0
+		if i==7: g=1
+		var ew: f32=0.0
+		var eh: f32=0.0
+		if i==8: ew=1.0
+		if i==9: eh=1.0
+		let status=aim_scroll_row(remaining: as_u64(i),found: i!=2,gen: g,other: 0,width:,height:,w: 0.0,h: 0.0,extent: i!=10,presented: true,ew:,eh:,pw: 0.0,ph: 0.0,left: a.as_slice(),right: b.as_slice().take(count))
+		if i==1 or i==3:
+			if status!=as_u64(i+2): return false
+		else:
+			if status!=0: return false
+	return aim_scroll_row(remaining: 1,found: true,gen: 1,other: 1,width: 0.0,height: 0.0,w: 0.0,h: 0.0,extent: false,presented: false,ew: 1.0,eh: 2.0,pw: 0.0,ph: 0.0,left: a.as_slice().take(0),right: b.as_slice().take(0))==1
+
+pub fn test_aim_batch() -> bool:
+	var rows: FixedArray[u64,2]=fixed_new()
+	if aim_batch(session: 0,rows: rows.as_slice().take(0))!=2: return false
+	if aim_batch(session: 0,rows: rows.as_slice())!=32: return false
+	rows[1]=8
+	if aim_batch(session: 0,rows: rows.as_slice())!=5: return false
+	if aim_tint(kind: 2,tint: 7)!=7 or aim_tint(kind: 1,tint: 7)!=0: return false
+	if not aim_apply_sizes(0) or aim_apply_sizes(1): return false
+	if not aim_float(2139095039) or aim_float(2139095040) or aim_float(4294967295): return false
+	var keys: FixedArray[u32,3]=fixed_new()
+	var nodes: FixedArray[u32,6]=fixed_new()
+	keys[0]=3
+	keys[1]=5
+	keys[2]=3
+	nodes[0]=1
+	nodes[3]=3
+	nodes[5]=8
+	if aim_images(keys: keys.as_slice(),lazy: b"",edit nodes: nodes.as_mut_slice()): return false
+	if aim_images(keys: keys.as_slice(),lazy: b"abc",edit nodes: nodes.as_mut_slice().take_mut(5)): return false
+	if not aim_images(keys: keys.as_slice(),lazy: b"\x00\x00\x01",edit nodes: nodes.as_mut_slice()): return false
+	return nodes[1]==0 and nodes[4]==6 and nodes[5]==1048584
+
+pub fn test_aim_reservations() -> bool:
+	if aim_create(policy: true,open: true,loaded: true)!=1: return false
+	if aim_create(policy: true,open: false,loaded: true)!=0: return false
+	if aim_create(policy: false,open: true,loaded: true)!=0: return false
+	if aim_create(policy: false,open: false,loaded: false)!=3: return false
+	if aim_post(same: false,skip: true,resolved: true,live: true): return false
+	if not aim_post(same: true,skip: true,resolved: false,live: false): return false
+	if aim_post(same: true,skip: false,resolved: false,live: true): return false
+	if aim_post(same: true,skip: false,resolved: true,live: false): return false
+	if aim_secure(field: false,captured: true,item: true,hints: true): return false
+	if not aim_secure(field: true,captured: true,item: false,hints: false): return false
+	if not aim_secure(field: true,captured: false,item: true,hints: true): return false
+	if aim_secure(field: true,captured: false,item: true,hints: false): return false
+	if aim_secure(field: true,captured: false,item: false,hints: true): return false
+	if aim_reserve(native: false,held: 2,reserved: 0,previous: 1)!=0: return false
+	if aim_reserve(native: true,held: 0,reserved: 0,previous: 1)!=0: return false
+	if aim_reserve(native: true,held: 2,reserved: 1,previous: 1)!=1: return false
+	if aim_reserve(native: true,held: 2,reserved: 2,previous: 1)!=2: return false
+	if aim_reserve(native: true,held: 2,reserved: 1,previous: 20)!=2: return false
+	if aim_run_step(pending: false,shown: false,seed: 0)!=0: return false
+	if aim_run_step(pending: true,shown: false,seed: 0)!=1: return false
+	if aim_run_step(pending: true,shown: true,seed: 0)!=2: return false
+	if aim_run_step(pending: true,shown: true,seed: 5)!=3: return false
+	if aim_run_step(pending: true,shown: true,seed: 6)!=4: return false
+	if aim_drain(pending: 0,posted: 0) or not aim_drain(pending: 1,posted: 0) or not aim_drain(pending: 0,posted: 1): return false
+	if aim_size_start(empty: true,records: false,arena: false,bytes: 9)!=0: return false
+	if aim_size_start(empty: false,records: true,arena: false,bytes: 0)!=2: return false
+	if aim_size_start(empty: false,records: true,arena: true,bytes: 1)!=2: return false
+	if aim_size_start(empty: false,records: false,arena: true,bytes: 0)!=1: return false
+	if aim_size_start(empty: false,records: true,arena: false,bytes: 1)!=1: return false
+	for i in 0..<22:
+		if aim_retire(ok: false,verdict: i): return false
+		if aim_retire(ok: true,verdict: i)!=(i!=13): return false
+		var turn: u32=0
+		if i==0 or i==2: turn=1
+		if i>=4 and i<=6: turn=2
+		if aim_turn(verdict: i,previous: true,recorded: false)!=turn+4: return false
+		if aim_turn(verdict: i,previous: false,recorded: true)!=turn+4: return false
+		if aim_turn(verdict: i,previous: false,recorded: false)!=turn: return false
+		if aim_size_result(i)!=(i==0 or i==2 or i==4): return false
+		var action: u32=0
+		if turn==1: action=1
+		if i==4: action=2
+		if aim_scroll_finish(verdict: i,seed: 0)!=action: return false
+	if aim_scroll_finish(verdict: 4,seed: 3)!=0: return false
+	for i in 1..<5:
+		if aim_scroll_step(session: 1,current: 1,offset: 1.0,maximum: 1.0,seed: i)!=i: return false
+	return true
+
+pub fn test_aim_old_target_seed() -> bool:
+	if aim_scroll_target(rev: 0,shown: 2,old: true,inert: false,found: true,gen: 3,actual: 3,flags: 8): return false
+	if not aim_scroll_target(rev: 1,shown: 2,old: true,inert: false,found: true,gen: 3,actual: 3,flags: 8): return false
+	if aim_scroll_target(rev: 3,shown: 2,old: true,inert: false,found: true,gen: 3,actual: 3,flags: 8): return false
+	if aim_scroll_target(rev: 2,shown: 2,old: false,inert: true,found: true,gen: 3,actual: 3,flags: 8): return false
+	return not aim_scroll_target(rev: 2,shown: 2,old: false,inert: false,found: false,gen: 3,actual: 3,flags: 8)
+
+pub fn test_aim_entry_policy() -> bool:
+	if not aim_open(registry: false,requested: false) or aim_open(registry: true,requested: false) or not aim_open(registry: true,requested: true): return false
+	if aim_release(false) or not aim_release(true): return false
+	if aim_capture(live: true,previous: false)!=2 or aim_capture(live: false,previous: true)!=1 or aim_capture(live: false,previous: false)!=0: return false
+	for code in 0..<22:
+		if aim_ack(code)!=(code==0): return false
+		if aim_ignore(code)!=(code>=4 and code<=6): return false
+		if (aim_submit(verdict: code,accepts: true)==2)!=(code==5): return false
+		if (aim_submit(verdict: code,accepts: false)==1)!=(code==5): return false
+	if aim_reorder(role: 0,first: 19,present: true,y: 17,height: 82)!=19: return false
+	if aim_reorder(role: 1,first: 19,present: false,y: 17,height: 82)!=0: return false
+	if aim_reorder(role: 1,first: 19,present: true,y: 17,height: 82)!=352187318289: return false
+	if aim_reorder(role: 2,first: 23,present: false,y: 17,height: 82)!=23: return false
+	var msg: FixedArray[u8,160]=fixed_new()
+	if aim_message(edit dst: msg.as_mut_slice(),kind: 1,verdict: 22)!=0: return false
+	if aim_message(edit dst: msg.as_mut_slice(),kind: 0,verdict: 0)!=0: return false
+	if aim_message(edit dst: msg.as_mut_slice(),kind: 13,verdict: 0)!=0: return false
+	return true
+
+pub fn test_aim_text_routes() -> bool:
+	for tag in 0..<6:
+		if aim_edit_queued(tag:,target: 7,wanted: 4,node: 7,generation: 4,engine: true,known: true,session: 0,current: 0,kind: 0,phase: 0)!=(tag>=1 and tag<=3): return false
+		if aim_edit_queued(tag:,target: 7,wanted: 4,node: 7,generation: 5,engine: true,known: true,session: 0,current: 0,kind: 0,phase: 0): return false
+	if aim_edit_queued(tag: 2,target: 7,wanted: 4,node: 7,generation: 4,engine: false,known: false,session: 0,current: 0,kind: 0,phase: 0): return false
+	return aim_edit_queued(tag: 2,target: 7,wanted: 4,node: 7,generation: 0,engine: true,known: false,session: 0,current: 0,kind: 0,phase: 0)
+
+fn aim_expect_error(kind: u32, expected: Slice[u8]) -> bool:
+	var buf: FixedArray[u8,160]=fixed_new()
+	let n=aim_message(edit dst: buf.as_mut_slice(),kind:,verdict: 13)
+	return n==expected.len and buf.as_slice().eq_at(0,expected)
+
+pub fn test_aim_error_routing() -> bool:
+	if not aim_expect_error(kind: 2,expected: b"turn OutOfOrder; inspect the image input and queue"): return false
+	if not aim_expect_error(kind: 3,expected: b"image size OutOfOrder; report positive finite dimensions for the shown source, or zero for a cleared one"): return false
+	if not aim_expect_error(kind: 4,expected: b"scroll OutOfOrder; inspect the engine record"): return false
+	if not aim_expect_error(kind: 5,expected: b"image acknowledgement OutOfOrder; acknowledge the revision presented"): return false
+	if not aim_expect_error(kind: 6,expected: b"image refusal OutOfOrder; refuse the revision in flight"): return false
+	if not aim_expect_error(kind: 7,expected: b"dialog acknowledgement OutOfOrder; acknowledge the applied image revision"): return false
+	if not aim_expect_error(kind: 8,expected: b"post shown OutOfOrder; install the selected field Submit receiver"): return false
+	if not aim_expect_error(kind: 9,expected: b"image size records and source arena must be present; report the shown source"): return false
+	if not aim_expect_error(kind: 10,expected: b"image size source is outside its UTF-8 arena; report the shown source"): return false
+	if not aim_expect_error(kind: 11,expected: b"invalid image scroll; report a finite offset and valid range from the current session"): return false
+	return aim_expect_error(kind: 12,expected: b"native queue requires a native input")
