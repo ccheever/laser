@@ -6,7 +6,7 @@ fn word(g: u32, i: u32) -> String {
     let n = cp_catalogue_word(g, i, &mut dst).unwrap();
     String::from_utf8(dst[..n as usize].to_vec()).unwrap()
 }
-type Tables = [Vec<(String, u32, u32)>; 19];
+type Tables = [Vec<(String, u32, u32)>; 22];
 
 fn load(request: u32, flags: u32, input: &[u8], tables: &mut Tables) -> u32 {
     let n = input.len();
@@ -30,12 +30,14 @@ fn load(request: u32, flags: u32, input: &[u8], tables: &mut Tables) -> u32 {
             continue;
         }
         if status != 0 {
-            let detail = if status==5 {
-                &pool[meta[0] as usize..(meta[0]+meta[1]) as usize]
-            } else { &[][..] };
-            output.resize(detail.len()+128,0);
-            let n = cp_catalogue_diagnostic(status,detail,&mut output).unwrap();
-            eprintln!("{}",std::str::from_utf8(&output[..n as usize]).unwrap());
+            let detail = if status == 5 {
+                &pool[meta[0] as usize..(meta[0] + meta[1]) as usize]
+            } else {
+                &[][..]
+            };
+            output.resize(detail.len() + 128, 0);
+            let n = cp_catalogue_diagnostic(status, detail, &mut output).unwrap();
+            eprintln!("{}", std::str::from_utf8(&output[..n as usize]).unwrap());
             return status;
         }
         for row in meta[2..].chunks_exact(5).take(meta[0] as usize) {
@@ -44,6 +46,26 @@ fn load(request: u32, flags: u32, input: &[u8], tables: &mut Tables) -> u32 {
             tables[row[0] as usize].push((name.to_owned(), row[3], row[4]));
         }
         return 0;
+    }
+}
+
+fn admission(flags: u32, tables: &mut Tables) {
+    let mut meta = vec![0; 4096];
+    let mut output = vec![0; 16384];
+    loop {
+        let status = cp_catalogue_admission(flags, &mut meta, &mut output).unwrap();
+        if status == 1 {
+            meta.resize(meta.len() * 2, 0);
+            output.resize(output.len() * 2, 0);
+            continue;
+        }
+        assert_eq!(status, 0);
+        for row in meta[2..].chunks_exact(5).take(meta[0] as usize) {
+            let at = row[1] as usize;
+            let name = std::str::from_utf8(&output[at..at + row[2] as usize]).unwrap();
+            tables[row[0] as usize].push((name.to_owned(), row[3], row[4]));
+        }
+        break;
     }
 }
 
@@ -90,7 +112,20 @@ fn read(request: u32, flags: u32, path: std::path::PathBuf, tables: &mut Tables)
 fn main() {
     let mut args = std::env::args().skip(1);
     let flags = args.next().unwrap().parse::<u32>().unwrap();
-    let tables = schemas(flags);
+    let mut tables = Tables::default();
+    admission(flags, &mut tables);
+    if std::env::var_os("CP_EMIT_ADMISSION").is_some() {
+        for (group, entries) in tables.iter().enumerate() {
+            for (name, v, w) in entries {
+                println!("{group}\t{name}\t{v}\t{w}");
+            }
+        }
+        return;
+    }
+    let schema = schemas(flags);
+    for (out, rows) in tables.iter_mut().zip(schema) {
+        out.extend(rows);
+    }
     let mut config = || args.next().unwrap().parse::<bool>().unwrap();
     let current = cp_catalogue_current(config(), config(), config()).unwrap();
     let rows = |g| {
@@ -100,18 +135,51 @@ fn main() {
         })
     };
     if std::env::var_os("CP_CHECK_TABLES").is_some() {
-        for g in [3u32, 4, 5, 11, 12, 13] {
+        for g in [3u32, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13] {
             let baked = rows(g).collect::<Vec<_>>();
             assert_eq!(tables[g as usize].len(), baked.len(), "group {g}");
             for ((word, a, b), (name, value)) in tables[g as usize].iter().zip(baked) {
                 assert_eq!(*word, name);
-                if g == 3 || g == 11 {
-                    assert_eq!(*a, value)
+                if g == 3 || (6..=11).contains(&g) {
+                    assert_eq!(*a, value, "{name} in group {g}")
                 }
                 if g == 4 {
                     assert_eq!(*a | (*b << 16), value)
                 }
             }
+        }
+        for (k, v, _) in &tables[6] {
+            assert_eq!(
+                cp_catalogue_lookup(k.as_bytes(), flags).unwrap(),
+                *v,
+                "{k} mask {flags}"
+            );
+        }
+        for (i, (k, id, bit)) in tables[9].iter().enumerate() {
+            assert_eq!(cp_catalogue_unread_bit(i as u32).unwrap(), *bit);
+            assert_eq!(cp_catalogue_unread_row(*id).unwrap(), *bit);
+            assert!(cp_unread_key(*bit, *bit, k.as_bytes()).unwrap());
+        }
+        for prop in 0..=332 {
+            let get = |g: usize, default| {
+                tables[g]
+                    .iter()
+                    .find(|r| r.1 == prop)
+                    .map_or(default, |r| r.2)
+            };
+            assert_eq!(
+                cp_catalogue_carried(prop, flags).unwrap(),
+                get(19, u32::MAX),
+                "carried {prop}"
+            );
+            assert_eq!(
+                cp_catalogue_native_reader(prop, flags).unwrap(),
+                get(20, 0),
+                "reader {prop}"
+            );
+        }
+        for g in [8, 9, 19, 20] {
+            println!("// table {g} {:?}", tables[g]);
         }
         assert_eq!(tables[16][0].1 as u64, cp_catalogue_constant(1).unwrap());
         assert_eq!(tables[16][0].2 as u64, cp_catalogue_constant(2).unwrap());
@@ -123,7 +191,10 @@ fn main() {
     if let Some((raw, _, _)) = tables[18].first() {
         println!("pub const HEADING_LEVEL:[u32;2]={raw};");
     } else {
-        println!("pub const HEADING_LEVEL:[u32;2]=[{},{}];",tables[16][0].1,tables[16][0].2);
+        println!(
+            "pub const HEADING_LEVEL:[u32;2]=[{},{}];",
+            tables[16][0].1, tables[16][0].2
+        );
     }
     println!("pub const FLAGS:[u16;2]=[{},{}];", c(3), c(4));
     println!("pub const VALUED:u32={};", tables[17][0].1);
@@ -136,12 +207,12 @@ fn main() {
         "pub const CATALOGUE:&str={:?};",
         word(15, cp_catalogue_suffix(flags).unwrap())
     );
-    println!("pub const VISIBILITY_ID:u16={};", c(9));
+    println!("pub const VISIBILITY_ID:u16={};", tables[21][0].1);
     for (i, n) in ["VISIBILITY_KEY", "ROOT_FONT_COMMAND", "ROOT_FONT_KEY"]
         .iter()
         .enumerate()
     {
-        println!("pub const {n}:&str={:?};", word(15, i as u32));
+        println!("pub const {n}:&str={:?};", tables[21][i].0);
     }
     println!(
         "pub const PAGE_TABLES:&[&str]=&{:?};",
@@ -177,7 +248,7 @@ fn main() {
         println!(
             "pub const {name}:&[&str]=&{:?};",
             match g {
-                5 | 11 | 12 | 13 => tables[g as usize]
+                5 | 9 | 11 | 12 | 13 => tables[g as usize]
                     .iter()
                     .map(|r| r.0.clone())
                     .collect::<Vec<_>>(),
@@ -185,9 +256,17 @@ fn main() {
             }
         );
     }
+    println!(
+        "pub const MUTATION_WORK:&[&str]=&{:?};",
+        tables[8].iter().map(|t| &t.0).collect::<Vec<_>>()
+    );
+    println!(
+        "pub const UNREAD_DETAIL:&[(&str,u16,u32)]=&{:?};",
+        tables[9]
+    );
     for (g, name) in [(6, "SUPPORT"), (7, "LIST_SUPPORT")] {
         println!("pub const {name}:&[(&str,crate::support::Lower)]=&[");
-        for (k, v) in rows(g) {
+        for (k, v, _) in &tables[g] {
             println!("({k:?},crate::support::decode({v})),");
         }
         println!("];");
@@ -208,7 +287,7 @@ fn main() {
         cp_catalogue_unread_mask(false).unwrap()
     );
     println!("pub const GUARD_CALLS:&[(u16,exact_plan::Stdlib)]=&[");
-    for (k, v) in rows(10) {
+    for (k, v, _) in &tables[10] {
         println!("({v},exact_plan::Stdlib::{k}),");
     }
     println!("];");

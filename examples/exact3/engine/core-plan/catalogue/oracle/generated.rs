@@ -82,7 +82,10 @@ fn schemas(rounds: usize) {
             let mut input = if request==1 {
                 format!(r#"{{"formatVersion":6, "noise":{noise},"formatVersion":7,"header":[{{"name":"{name}","codec":"string"}}],"tables":[]}}"#)
             } else {
-                format!(r#"{{"noise":{noise},"tables":[{{"name":"Heading","fields":[["level","u32",[1,6]]]}}],"roles":[{{"name":"{name}"}}],"states":[{{"name":"valued"}}]}}"#)
+                let space = [r"\f",r"\u000b",r"\u00a0",r"\t"," ",r"\r\n"][r%6];
+                let padding = "{},".repeat(r%4);
+                let high = r%400;
+                format!(r#"{{"noise":{noise},"tables":[{{"name":"Heading","fields":[["level","u32",[1,{high}]]]}}],"field_traits":{{"keyboard":[["a{space}b {name}"]]}},"roles":[{{"name":"{name}","aliases":["x","y"]}}],"states":[{padding}{{"name":"valued"}},{{"name":"valued","prop":"disabled","word":"false"}}]}}"#)
             }.into_bytes();
             match case % 13 {
                 0 => input.truncate(r % input.len()),
@@ -102,7 +105,7 @@ fn schemas(rounds: usize) {
             let original = serde_json::from_slice::<serde_json::Value>(&input);
             let status = k::cp_catalogue_generate(
                 request,
-                0,
+                u32::from(request == 2),
                 &input,
                 &mut tree,
                 &mut pool,
@@ -112,33 +115,75 @@ fn schemas(rounds: usize) {
             .unwrap_or_else(|e| panic!("schema trap {case} {input:?}: {e:?}"));
             if let Ok(value) = original {
                 assert_eq!(status, 0, "case {case}: {input:?}");
-                let (index, expected) = if request == 1 {
-                    (
-                        0,
+                let mut expected = Vec::<(u32, String, u32, u32)>::new();
+                if request == 1 {
+                    expected.push((
+                        12,
                         format!("header.{}", value["header"][0]["name"].as_str().unwrap()),
-                    )
+                        1,
+                        0,
+                    ));
+                    for (id, key) in ["strings", "code", "data"].into_iter().enumerate() {
+                        expected.push((11, format!("pool.{key}"), id as u32, 0));
+                    }
                 } else {
-                    (1, value["roles"][0]["name"].as_str().unwrap().to_string())
-                };
-                let at = meta[3 + 5 * index] as usize;
-                let end = at + meta[4 + 5 * index] as usize;
-                assert_eq!(
-                    &output[at..end],
-                    expected.as_bytes(),
-                    "case {case}: {input:?}"
-                );
-                assert_eq!(
-                    meta[0],
-                    if request == 1 { 4 } else { 3 },
-                    "case {case}: {input:?}"
-                );
+                    let bounds = &value["tables"][0]["fields"][0][2];
+                    expected.push((16, "level".into(), 1, bounds[1].as_u64().unwrap() as u32));
+                    for token in value["field_traits"]["keyboard"][0][0]
+                        .as_str()
+                        .unwrap()
+                        .split_ascii_whitespace()
+                    {
+                        expected.push((5, token.into(), 0, 0));
+                    }
+                    let role = &value["roles"][0];
+                    for name in
+                        std::iter::once(&role["name"]).chain(role["aliases"].as_array().unwrap())
+                    {
+                        expected.push((3, name.as_str().unwrap().into(), 0, 0));
+                    }
+                    let states = value["states"].as_array().unwrap();
+                    for (i, state) in states.iter().enumerate() {
+                        if let Some(prop) = state["prop"].as_str() {
+                            let id = catalog::PROPS.iter().find(|row| row.1 == prop).unwrap().0;
+                            expected.push((
+                                4,
+                                state["word"].as_str().unwrap().into(),
+                                id as u32,
+                                1 << i,
+                            ));
+                        }
+                    }
+                    let valued = states
+                        .iter()
+                        .position(|row| row["name"] == "valued")
+                        .unwrap();
+                    expected.push((17, "valued".into(), 1 << valued, 0));
+                }
+                assert_eq!(meta[0] as usize, expected.len(), "case {case}: {input:?}");
+                for (row, (g, key, v, w)) in meta[2..].chunks_exact(5).zip(expected) {
+                    let start = row[1] as usize;
+                    let bytes = &output[start..start + row[2] as usize];
+                    assert_eq!(
+                        (row[0], bytes, row[3], row[4]),
+                        (g, key.as_bytes(), v, w),
+                        "case {case}: {input:?}"
+                    );
+                }
             } else {
                 let err = original.unwrap_err();
                 let (code, offset) = json_error(&input, &err);
-                assert_eq!((status,tree[0] as usize),(code,offset),"case {case}: {input:?}, {err}");
+                assert_eq!(
+                    (status, tree[0] as usize),
+                    (code, offset),
+                    "case {case}: {input:?}, {err}"
+                );
                 let n = k::cp_catalogue_diagnostic(status, &[], &mut output).unwrap();
-                assert_eq!(std::str::from_utf8(&output[..n as usize]).unwrap(),
-                           err.to_string().split(" at line ").next().unwrap(),"case {case}: {input:?}");
+                assert_eq!(
+                    std::str::from_utf8(&output[..n as usize]).unwrap(),
+                    err.to_string().split(" at line ").next().unwrap(),
+                    "case {case}: {input:?}"
+                );
                 rejected[request as usize - 1] += 1;
             }
         }

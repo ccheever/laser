@@ -89,7 +89,6 @@ pub fn cp_catalogue_carried(prop, flags: u32) -> u32:
 	if (flags&3)==1 and prop==114: return CP_CATALOGUE_NONE
 	let kind=as_u32(CP_CATALOGUE_CARRIED[prop])
 	if kind==255: return CP_CATALOGUE_NONE
-	if kind>2: return 3
 	return kind
 
 // Web-only links use 9 and 10. Plain text continues after the reserved

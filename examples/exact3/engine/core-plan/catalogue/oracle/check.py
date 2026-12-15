@@ -52,8 +52,8 @@ def harvest(bench=False,compare=False,rounds=0):
     env["OUT_DIR"], = [i["out_dir"] for i in items if "out_dir" in i and "exact-core-plan" in i["package_id"]]
     src = (root/"oracle/harvest.rs").read_text().replace('"src/',f'"{tree}/engine/core-plan/src/')
     src = src.replace('"tests/',f'"{tree}/engine/core-plan/tests/')
+    serde=next(f for f in libs if f.stem.split("-")[0]=="libserde_json")
     if compare or rounds:
-        serde=next(f for f in libs if f.stem.split("-")[0]=="libserde_json")
         probe=src.replace("fn main() {","fn harvest_vectors() {")+"\n"+(root/"oracle/generated.rs").read_text()
         (work/"generated.rs").write_text(probe)
         run(2,"rustc","--edition=2021","-Copt-level=3",*args,"--extern",f"serde_json={serde}",
@@ -71,7 +71,13 @@ def harvest(bench=False,compare=False,rounds=0):
     from flags import flags
     data=run(2,"./harvest")
     evidence["platform_comparison"]=(work/"platform.txt").read_text()
-    return data+flags(tree,work,items,evidence,run if compare else None)
+    flags_data=flags(tree,work,items,evidence,run if compare else None,args,env)
+    if compare:
+        from adapter.probe import probe as adapter_probe
+        adapter_probe(work,tree,run,args,data,evidence)
+    run(2,"rustc","--edition=2021",*args,"--extern",f"serde_json={serde}",
+        root/"oracle/errors.rs","-o","errors",env=env)
+    return data+flags_data+run(2,"./errors")
 
 from join import join
 
@@ -81,9 +87,9 @@ def main(mode):
     import provenance
     evidence.update(provenance.compiler(laser))
     evidence["snapshots"]=provenance.snapshots()
-    if mode not in ("build","bench","harvest"):
+    if mode not in ("build","bench","harvest","regenerate"):
         provenance.linker()
-    if mode not in ("all","replay","build","harvest","bench","differential","integrated","mutations"):
+    if mode not in ("all","replay","build","harvest","bench","differential","integrated","mutations","regenerate"):
         raise SystemExit("unknown check mode")
     vectors=root/"oracle/vectors.tsv"
     if mode=="harvest":
@@ -101,6 +107,12 @@ def main(mode):
     (work/"catalogue.lsrk").write_text(src)
     run(1,laser,"build","catalogue.lsrk","--release","--lean","--emit-abi","abi","--static-lib","abi/libcatalogue.a")
     if mode=="build": return
+    if mode=="regenerate":
+        import cache,matrix
+        image=cache.regenerate(matrix.emit(work,run),run)
+        (work/"schema.lsrk").write_text(image)
+        print("Regenerated schema.lsrk in CARGO_TARGET_DIR/cp_catalogue")
+        return
     if mode=="bench": return harvest(True)
     data=vectors.read_text()
     if mode!="replay":

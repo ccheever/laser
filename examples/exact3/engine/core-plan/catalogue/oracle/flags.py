@@ -1,9 +1,14 @@
 """Ask the original build script about every combination of its seven switches."""
 import os, re, subprocess
-import matrix, fixtures
+import matrix, fixtures, rules, cache
+from pathlib import Path
 
-def flags(tree,work,items,evidence,run):
+def flags(tree,work,items,evidence,run,args,cargo):
     program=matrix.emit(work,run) if run else None
+    assert rules.declarations(tree)==Path("rules.lsrk").read_text(), "admission.in inputs drifted"
+    if program:
+        assert cache.regenerate(program,run)==Path("schema.lsrk").read_text(), "regenerate admission cache"
+    outputs=[]
     rows=0
     build,=[r["filenames"][0] for r in items if "exact-core-plan" in r.get("package_id","") and
             r.get("target",{}).get("kind")==["custom-build"]]
@@ -18,7 +23,7 @@ def flags(tree,work,items,evidence,run):
         subprocess.run([build],cwd=tree/"engine/core-plan",env=env|active,stdout=subprocess.DEVNULL,check=True)
         a=(out/"admission.rs").read_text()
         c=(out/"catalog.rs").read_text()
-        if program: rows+=matrix.compare(program,mask,c+a)
+        outputs.append(c+a)
         suffix=re.search(r'CATALOGUE: &str = "(.*)";',c)[1]
         roles=c.split("pub const ROLES:")[1].split("];")[0]
         carried=dict(re.findall(r"^\((\d+), (\d+)\),",a.split("const CARRIED:")[1].split("];")[0],re.M))
@@ -35,5 +40,10 @@ def flags(tree,work,items,evidence,run):
         records.append("target\t"+suffix+"\t"+"\t".join(map(str,nums))+"\n")
     evidence["rungs"]["2"].append(dict(command="OUT_DIR=<scratch> build_script_build (oracle/flags.py)",combinations=len(records),switches=switches,exit=0))
     if program:
-        evidence["rungs"]["2"].append(dict(command="./matrix <mask> false false false (oracle/matrix.py)",combinations=len(records),tables=10,ordered_rows=rows,keys_only=["SUPPORT","LIST_SUPPORT","UNREAD"],exit=0))
+        # Mask 127 contains every lowering expression. Compile these against
+        # the stock Rust enums once and use them for all ordered projections.
+        packed=matrix.lowerings(outputs[-1],work,out,run,args,cargo)
+        for mask,original in enumerate(outputs):
+            rows+=matrix.compare(program,mask,original,packed)
+        evidence["rungs"]["2"].append(dict(command="./matrix <mask> false false false (oracle/matrix.py)",combinations=len(records),tables=14,ordered_rows=rows,keys_only=[],compiled_lowerings=len(packed),regenerated_cache=True,exit=0))
     return "".join(records)+fixtures.harvest(build,work,env)

@@ -52,7 +52,9 @@ def harvest(build, work, env):
     # successful publication of ill-typed HEADING_LEVEL literals.
     scene["states"] = [dict(name="x"),dict(name="valued"),dict(name="valued")]
     scene["field_traits"]["keyboard"] = [["a\fb c", "native"]]
-    for value in [[2,3,0],[-1,6],[2],[1.5,6],[1,4294967296],"x",[1,6]]:
+    for case,value in enumerate([[2,3,0],[-1,6],[2],[1.5,6],[1,4294967296],"x",[1,6],[1,6]]):
+        if case==7:
+            scene["states"]=[{}]*31+[dict(name="valued")]
         scene["tables"][0]["fields"][0][2] = value
         scene_path.write_text(dump(scene))
         subprocess.run([build], cwd=root/"engine/core-plan",
@@ -143,3 +145,25 @@ pub fn test_cp_catalogue_refusal_{index}() -> u32:
 	if n!={len(message.encode())} or not d.as_slice().eq_at(0,{word}): return 1
 	return 0
 """
+
+
+def json_errors(rows,literal):
+    code="""
+@export_abi
+pub fn test_cp_catalogue_parse_errors() -> u32:
+	var t: FixedArray[u32,768]=fixed_new()
+	var p: FixedArray[u8,128]=fixed_new()
+	var d: FixedArray[u8,128]=fixed_new()
+	var status: u32=0
+	var n: u32=0
+"""
+    for i,(raw,offset,text) in enumerate(rows):
+        value=literal(bytes.fromhex(raw))
+        message=literal(text.encode())
+        code+=f"""
+	status=cp_catalogue_parse(src: {value},edit tree: t.as_mut_slice(),edit pool: p.as_mut_slice())
+	if t[0]!={offset}: return {i+1}
+	n=cp_catalogue_diagnostic(status:,detail: b"",edit dst: d.as_mut_slice())
+	if n!={len(text.encode())} or not d.as_slice().eq_at(0,{message}): return {i+101}
+"""
+    return code+"\treturn 0\n"

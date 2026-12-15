@@ -31,6 +31,12 @@ def join(types):
     data.extend(Path(p).read_text() for p in Path("join.txt").read_text().splitlines()[1:])
     data.append(read("generator"))
     data.append(read("diagnostics"))
+    node=read("vendor/schema/node")
+    data.extend(['const SC_NONE: u32=4294967295',
+                 node[node.index("fn sc_length_spec("):node.index("@export_abi\nfn sc_length_keyword")],
+                 read("vendor/paint/paint_field").split("@export_abi")[0]+
+                 read("vendor/paint/paint_field").split("@export_abi")[1].replace("pub fn cp_field","fn cp_field"),
+                 read("rules"),read("admission")])
     src="\n".join(data)
     names=re.findall(r"^(?:pub )?(?:fn|const|record|sum) (\w+)",src,re.M)
     assert len(set(names))==len(names)

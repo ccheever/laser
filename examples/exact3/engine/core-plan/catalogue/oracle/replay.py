@@ -8,11 +8,15 @@ def literal(b):
     return 'b"'+''.join(f'\\x{x:02x}' for x in b)+'"'
 
 def tests(data):
-    code=Path("oracle/replay.lsrk").read_text()
+    code=Path("oracle/replay.lsrk").read_text()+Path("oracle/admission_tests.lsrk").read_text()
     groups=defaultdict(list)
     extra=[]
+    errors=[]
     for line in data.splitlines():
         op,key,*args=line.split("\t")
+        if op=="json_error":
+            errors.append((key,*args))
+            continue
         if op=="refusal":
             extra.append(fixtures.refused(key,len(extra),literal))
             continue
@@ -47,4 +51,4 @@ def tests(data):
                 code+=f"\treturn cp_catalogue_names(g: {group[-1]},data: {b})\n"
             else:
                 code+=f"\treturn cp_catalogue_batch({b})\n"
-    return code+"".join(extra)
+    return code+"".join(extra)+fixtures.json_errors(errors,literal)

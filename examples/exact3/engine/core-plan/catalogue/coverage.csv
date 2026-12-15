@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-plan/build.rs,390,build,partial,2,generator.lsrk;schema.lsrk;build.lsrk;features.lsrk,K compiles plan and scene JSON. Admission rules still precomputed pending audit fixes
+engine/core-plan/build.rs,390,build,partial,2,admission.lsrk;rules.lsrk;generator.lsrk;diagnostics.lsrk;schema.lsrk;build.lsrk;features.lsrk,K compiles admission and schema rows. Awaiting full audit rerun. Host reads files and renders Rust declarations
 engine/core-plan/src/catalog.rs,46,src,complete,2,catalog.lsrk;text.lsrk;features.lsrk,Host and sorted id search with scan-owned UTF-8 output
 engine/core-plan/src/rows.rs,130,src,complete,2,rows.lsrk,Dispatch requests and reverse scan of classifications
 engine/core-plan/src/support.rs,138,src,complete,2,support.lsrk;build.lsrk;schema.lsrk,Lookup lowerings and key cursor

@@ -1,0 +1,2 @@
+file	line	was	became	reason
+build.lsrk	92	kind>2	kind>3	Equivalent on kinds 0..3. Both return 3 for 3. Sentinel 255 is handled before this line. Removed the redundant clamp.

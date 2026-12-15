@@ -455,3 +455,16 @@ pub fn test_cp_catalogue_scene_errors() -> u32:
 	if cp_catalogue_probe(request: 2,flags: 1,src: b"{\x22tables\x22:[{\x22name\x22:\x22Heading\x22,\x22fields\x22:[[\x22level\x22,\x22u32\x22,[1,6]]]}],\x22roles\x22:[],\x22states\x22:[{\x22name\x22:\x22valued\x22}]}",tree_len: 512,pool_len: 512,meta_len: 128,dst_len: 512)!=3: return 7
 	if cp_catalogue_probe(request: 2,flags: 16,src: b"{\x22tables\x22:[{\x22name\x22:\x22Heading\x22,\x22fields\x22:[[\x22level\x22,\x22u32\x22,[1,6]]]}],\x22roles\x22:[],\x22states\x22:[{\x22name\x22:\x22valued\x22}]}",tree_len: 512,pool_len: 512,meta_len: 128,dst_len: 512)!=3: return 8
 	return 0
+
+@export_abi
+pub fn test_cp_catalogue_diagnostic_capacity() -> u32:
+	var d: FixedArray[u8,64]=fixed_new()
+	if cp_catalogue_diagnostic(status: 0,detail: b"",edit dst: d.as_mut_slice())!=CP_CATALOGUE_NONE: return 1
+	if cp_catalogue_diagnostic(status: 1,detail: b"",edit dst: d.as_mut_slice().take_mut(14))!=CP_CATALOGUE_NONE: return 2
+	if cp_catalogue_diagnostic(status: 1,detail: b"",edit dst: d.as_mut_slice().take_mut(15))!=15: return 3
+	if cp_catalogue_diagnostic(status: 2,detail: b"",edit dst: d.as_mut_slice())!=15: return 4
+	if cp_catalogue_diagnostic(status: 4,detail: b"",edit dst: d.as_mut_slice())!=32: return 5
+	if cp_catalogue_diagnostic(status: 5,detail: b"u8",edit dst: d.as_mut_slice().take_mut(29))!=CP_CATALOGUE_NONE: return 6
+	if cp_catalogue_diagnostic(status: 5,detail: b"u8",edit dst: d.as_mut_slice().take_mut(30))!=30: return 7
+	if cp_catalogue_diagnostic(status: 36,detail: b"",edit dst: d.as_mut_slice())!=CP_CATALOGUE_NONE: return 8
+	return 0
