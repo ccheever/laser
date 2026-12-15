@@ -26,9 +26,10 @@ world callbacks.
 The missing capability is complete serde-compatible typed signature
 decoding, including visitor errors at the same offsets. Lines 17–34,
 36–42, 368–372 and 455–456 cover 32/524 lines (6.1%). The short
-record in `repro/drawing_layout.lsrk` needs a tuple-size diagnostic at
-column 37. The current visitor gives its generic layout error. This
-also affects malformed untagged list inputs. K already reads nested
+record nested inside a list in `repro/drawing_layout.lsrk` needs the outer untagged
+list diagnostic at column 47. The visitor reports the inner tuple
+error at column 45. The same short tuple outside a list is covered
+by a passing Rust vector. K already reads nested
 lists and skips deeply nested unknown fields. The upstream mapped
 Contract compiler and source-map query remain Rust calls at 389–390
 and 411–413. The lead supplies these facts to the drawing group.

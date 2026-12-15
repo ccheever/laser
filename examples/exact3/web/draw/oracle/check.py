@@ -223,12 +223,12 @@ def main():
     # suite keeps its two Cargo jobs. Each mutation worker drives one K test.
     from concurrent.futures import ThreadPoolExecutor
     from integrate import integrate, verify_trace
-    from audit import sweep, groups
+    from audit import audit, report, groups
     assert set(P('order').read_text().splitlines())=={f+'.lsrk' for f in groups}
     checks=stage
     with ThreadPoolExecutor(max_workers=2) as pool:
-        mutants=pool.submit(sweep,work)
         seeded=pool.submit(seed_worker)
+        mutants=[pool.submit(audit,work,f) for f in groups]
         try:
             cases(src)
             stage=evidence['rung3']=dict(commands=[])
@@ -236,7 +236,11 @@ def main():
             verify_trace(stage)
         finally:
             checks['seed_run']=seeded.result()
-            checks['sweep']=mutants.result()
+            for result in mutants:
+                result.result()
+            checks['sweep']=report(work)
+            if checks['sweep']['refused']!=checks['sweep']['seeded']:
+                raise RuntimeError(str(checks['sweep']))
     if not complete: raise RuntimeError('Integrated suite failed. See rung3 results and oracle/failures.')
 
 def seed_worker():
@@ -249,6 +253,7 @@ def seeds(src):
     for good,bad in [('if mode==2:\n\t\trc=', 'if mode==1:\n\t\trc='),('if at<0:', 'if at<=0:'),
                      ('if b==45: b=95','if b==44: b=95'),('var offset: u32=24','var offset: u32=25'),
                      ('if (mask&10)!=0:', 'if (mask&2)!=0:'),('if open==1:','if open==2:'),
+                     ('if not web_draw_put(edit buf:,s: b"string "): return false','if web_draw_put(edit buf:,s: b"string "): return false'),
                      ('if expected!=as_u64(id):','if expected==as_u64(id):'),
                      ('if base<abi.data_end:', 'if base>abi.data_end:'),
                      ('if available<needed:', 'if available<=needed:'),

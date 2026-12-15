@@ -109,6 +109,8 @@ pub fn differences() {
         vec![row("a", Bool)],
         vec![row("b", Bool)],
         vec![row("a", Number)],
+        vec![row("a", Enum(vec!["A".into()]))],
+        vec![row("a", Enum(vec!["B".into()]))],
         vec![List(Box::new(Record(vec![
             ("a".into(), Bool),
             ("b".into(), String),
@@ -164,6 +166,12 @@ pub fn differences() {
     );
     for raw in [
         &ignored[..],
+        r#""a""#,
+        r#"{"args":"foo"}"#,
+        r#"{"version":"\n\u0345"}"#,
+        r#"{"version":3,"args":[{"Record":[["x"]]}]}"#,
+        r#"{"version":3,"args":[{"Record":[[]]}]}"#,
+        r#"{"version":3,"args":[{"List":false}]}"#,
         r#"{"version":3,"args":[{"List":{"List":{"Scalar":"Number"}}}]}"#,
         r#"{"version":3,"args":[{"List":[{"List":{"Scalar":"Number"}},null]}]}"#,
         r#"{"version":3,"args":[{"Record":[]}]}"#,

@@ -215,3 +215,14 @@ pub fn test_web_draw_manifest() -> bool:
 	if info[0]!=0 or info[1]!=0 or info[2]!=0: return false
 	if web_draw_scope(site: 54321,edit dst: dst.as_mut_slice())!=10: return false
 	return dst.as_slice().eq_at(0,b"node:54321")
+
+// A record element must itself be a pair. The outer decoder can refuse
+// the same document later, masking a false success from the item reader.
+pub fn test_web_draw_invalid_pair_event() -> bool:
+	let s=b"{\"Record\":[null]}"
+	var parser: FixedArray[u32,135]=fixed_new()
+	let state=parser.as_mut_slice()
+	if base_pull(s:,edit state:)!=3: return false
+	if base_pull(s:,edit state:)!=5: return false
+	var buf: Arena[u8]=arena_new(0)
+	return not web_draw_read_item(s:,edit state:,edit buf:)
