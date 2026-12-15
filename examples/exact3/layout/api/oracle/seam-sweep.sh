@@ -19,7 +19,7 @@ elif [[ $1 = layout_callbacks ]]; then
     cat shared/layout_callbacks.lsrk "$testfile" > "$file"
     testfile=$file
 fi
-"$LASER" test "$testfile" --target=native64 --json
+python3 -B oracle/laser_tests.py "$testfile"
 if [[ $1 = pages || $1 = cache || $1 = patches || $1 = tree || $1 = frames || $1 = solvers || $1 = styles || $1 = factories || $1 = receipts || $1 = layout_job || $1 = fields ]]; then
     "$LASER" build "$testfile" --target=wasm32 --release --lean -o "$TMPDIR/guards.wasm"
     node oracle/guards.mjs "$TMPDIR/guards.wasm" "$1"

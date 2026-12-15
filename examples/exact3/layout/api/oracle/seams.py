@@ -7,9 +7,9 @@ import os
 import re
 import shutil
 import struct
-import subprocess
 
-from run import LASER, OUT, build, join, run, verify
+from laser_tests import laser_test
+from run import OUT, build, join, run, verify
 from storage.typed import fixture
 
 
@@ -145,7 +145,7 @@ def check():
     source.write_text(tests+"\n"+"\n".join(reads)+"\n"+join(["leaf/memo.lsrk","observe/observe.lsrk","observe/index.lsrk",
         "oracle/storage/slots.lsrk","oracle/storage/bookmarks.lsrk"]))
     names=re.findall(r"^pub fn (test_la_\w+)\(",tests,re.M)
-    control=json.loads(run(LASER,"test",source,"--target=native64","--json",capture=True))
+    control=laser_test(source)
     assert control["ok"] and control["passed"]==len(names)>0 and control["fuel_exhausted"]==0
     result={"files":digests,"tests":names,"arms":control["arms"]}
     for target in ["native64","wasm32"]:
@@ -206,11 +206,8 @@ def check():
         witnesses[label]=copies[witness]
     path=folder/"substitutions.lsrk"
     path.write_text(text+"\n"+"\n".join(mutated))
-    proc=subprocess.run([LASER,"test",path,"--target=native64","--json"],capture_output=True,text=True)
-    if not proc.stdout:
-        raise RuntimeError(proc.stderr)
-    checked=json.loads(proc.stdout)
-    assert proc.returncode and checked["failed"]==len(witnesses) and checked["passed"]==len(names),checked
+    checked=laser_test(path, expect_failure=True)
+    assert checked["failed"]==len(witnesses) and checked["passed"]==len(names),checked
     assert checked["fuel_exhausted"]==0 and {f["test"] for f in checked["failures"]}==set(witnesses.values()),checked
     assert all(f["pilot"]=="Ok(0)" and f["o3_success"] and f["checked_success"] for f in checked["failures"]),checked
     result["bypasses_rejected"]=list(witnesses)

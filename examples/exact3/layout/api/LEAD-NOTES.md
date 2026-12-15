@@ -1470,3 +1470,12 @@ The adapter matched all eight Rust streams and passed 112 layout,
 65 grid and six publication cases. All 73 seeded faults and 27 skipped
 calls were detected. This result clears the earlier lists pin failure.
 Keep the existing ledger until the writer finishes the child_list audit.
+
+## Merge e8e8008207 and compiler 3214567e
+
+GROUPS.tsv is unchanged. The twelve assignments still account for
+all 61 paths once. All eleven group directories have landed and core
+remains with the lead. Lists and scene changed check inputs in this
+merge. No group changed its NOTES.md. The lead now checks version 2
+laser test reports, including the requested file, complete status
+and every test outcome, for positive and seeded negative runs.

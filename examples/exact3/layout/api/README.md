@@ -1546,11 +1546,11 @@ each row and the complete batch. See [research](research.md).
 |---|---:|
 | check.sh, oracle/wasm-cc.sh | 38 |
 | oracle/*.rs excluding bench.rs | 1266 |
-| oracle/*.py excluding bench.py | 2019 |
+| oracle/*.py excluding bench.py | 2057 |
 | oracle/*.lsrk and oracle/*.mjs excluding bench files | 2594 |
 | oracle/adapter sources | 1775 |
 | oracle/bench.rs, bench.py, bench.lsrk and bench.mjs | 218 |
-| oracle/storage sources | 2837 |
+| oracle/storage sources | 2836 |
 | oracle/seam-sweep.sh | 26 |
 | shared/*_tests.lsrk | 1661 |
 | core/tests.lsrk | 638 |
