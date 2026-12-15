@@ -27,3 +27,5 @@ def prepare(r,s):
     (s/'original_pause.rs').write_text(args+'\n'+pause)
     driver=(r/'tests/rollback_refusal.rs').read_text()
     (s/'original_driver.rs').write_text(driver[driver.index('#[derive'):driver.index('fn atomic(')])
+    source=(r/'src/search.rs').read_text()
+    (s/'changed.rs').write_text(source[source.index('pub(crate) fn changed_frames('):])

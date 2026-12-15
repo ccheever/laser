@@ -6,6 +6,11 @@ record GrKeeperState:
 	start: u64
 	spacing: u64
 	cap: u32
+	size: u32
+	allocated: u32
+	need: u32
+	assigned: u32
+	thins: u32
 
 // Request 1 compares the initial saves, 2 and 3 compare boundary chains,
 // 4 loads the predecessor pair, 5 folds, 6 compares post-tick saves.
@@ -127,3 +132,30 @@ record GrAttempt:
 	steps: u64
 	failed_tick: u64
 	failed_end: u64
+
+record GrReceipt:
+	code: u32
+	args: u32
+	size: u32
+	first: u32
+	second: u32
+	third: u32
+
+// Slot selectors run from low to high nibble. 1..4 select fields,
+// 5 inserts the save version, 6 wraps the requested child.
+record GrCause:
+	code: u32
+	slots: u32
+	child: u32
+	version: u32
+
+record GrFrames:
+	left: u32
+	right: u32
+	request: u32
+	index: u32
+
+record GrProbe:
+	code: u32
+	value: u64
+	folds: u64

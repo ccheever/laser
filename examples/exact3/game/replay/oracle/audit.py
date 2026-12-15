@@ -9,7 +9,7 @@ as_u8 as_u32 as_u64 as_i32 as_i64 fixed_new arena_new
 clz32 clz64 f32_to_bits f64_to_bits f64_to_f32 i64_to_f64
 """.split())
 METHODS = set("""
-at as_slice as_mut_slice pop push tail tail_mut take read_u16_le
+at as_slice as_mut_slice pop push tail tail_mut take take_mut read_u16_le
 read_u32_le read_u64_le eq_at
 """.split())
 

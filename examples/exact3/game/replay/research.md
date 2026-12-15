@@ -230,3 +230,48 @@ arithmetic. All remaining f32 declarations were fields of frozen records.
 The preflight now checks the joins and runs negative controls on each
 build. Its explicit builtin and container method list was checked against
 the compiler registry and lowering code.
+
+## Keeper on both targets
+
+Replaced the native arena session with a portable four-operation
+directory over borrowed u64 storage. Three words per pin hold the active
+tick, paired live and recycled handles and the retired tick. The K state
+selects every assigned slot and the number of words needed to retry a
+full store. An unsuccessful loan leaves the prior pin sequence visible.
+The adapter supplies space, moves opaque game/core objects into selected
+slots and drops the exact range K retired. Both keeper vector families
+now run in the portable suite. The former arena lowering failure no
+longer blocks the module.
+
+### Typed refusal output
+
+K chooses all 119 declarations and the type of each payload. gr_receipt
+measures first, then emits the same bytes as game/data Refusal::write into
+caller storage. Nested data replaces the child marker with tag 5. The bridge
+projects offsets back into Rust static, owned and nested values. The stock
+vectors now include every declaration's complete delivery bytes in addition
+to code, slot signature and development sentence. Each case also checks an
+undersized store. Both seeded writer defects failed the differential tests.
+The previous native smoke check only exercised the renderer and declaration.
+
+### Causes
+
+GrCause carries row, ordered arguments, the core save version and a child
+conversion request. The host projects Rust enum fields in declaration order,
+runs the requested conversion and transports external Display text. 48 new
+stock probes distinguish field position, passthrough and nested causes across
+codec, registration, link, load and refused variants, including both resource
+classes. The non-exhaustive link fallback is unreachable at the pin.
+
+### Probe and divergence
+
+The search requests carry both chain accumulators and all bisection bounds.
+Local Probe boundary failures and fold counts go through gr_probe. K indexes
+the external right-hand table with game/data gd_sort, requests a comparison
+only at shared ordinals and advances both cursors. The host supplies Probe
+calls, opens Replay and supplies core first_difference. The caller owns frame
+objects and the callback used by the seeded comparison-count test. Five new
+ordered and unsorted walks use the original private changed_frames function.
+Six boundary probes and eleven search traces supplement the integrated tests.
+An initial Rust metadata check reported E0308 for &GrFrames. The generated
+binding takes this small record by value. The corrected build passed.
