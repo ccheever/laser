@@ -16,7 +16,6 @@ from regressions import regressions
 from parts import collect, documents, joined, make_cases
 
 d = Path(os.environ["TMPDIR"])
-rust = Path(os.environ["RUST_TREE"])
 laser = os.environ["LASER"]
 tree = d / "tree"
 svg = tree / "host/svg-file"
@@ -33,6 +32,14 @@ def identify():
                 host=platform.platform(),commands=[])
 
 
+if sys.argv[1:] == ["k-only"]:
+    source = d / "svg.lsrk"
+    source.write_text(joined())
+    for target in (["--static-lib",d/"libsvg.a"],["--target=wasm32","-o",d/"svg.wasm"]):
+        subprocess.run([laser,"build",source,"--release","--lean",*target],check=True)
+    sys.exit()
+
+rust = Path(os.environ["RUST_TREE"])
 results = identify()
 
 
@@ -91,9 +98,9 @@ if "bench" in sys.argv:
     driver += lib[lib.index("pub fn sniff("):lib.index("/// The natural size a header")]
     (d/"bench.rs").write_text(driver+'\ninclude!("svg.rs");\n')
     run("rustc","--edition=2021","-O",d/"bench.rs","-L",d,"-lstatic=svg","-o",d/"bench")
-    samples = run(d/"bench")
+    samples = run("python3","oracle/measure.py",d/"bench")
     print(samples)
-    Path("oracle/bench.txt").write_text(samples)
+    (d/"bench.txt").write_text(samples)
     sys.exit()
 
 shutil.copy("oracle/unicode.rs", d)
@@ -102,10 +109,9 @@ results["unicode_scalars"] = int(run(d/"unicode"))
 assert results["unicode_scalars"] == 0x110000 - 0x800
 
 # Rebuild only this package in the scratch workspace. The reference stays intact.
-if not tree.exists():
-    shutil.copytree(rust,tree,symlinks=True)
-shutil.rmtree(svg)
-shutil.copytree(rust/"host/svg-file",svg)
+if tree.exists():
+    shutil.rmtree(tree)
+shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
 (svg/"src/lib.rs").touch()
 (svg/"tests").mkdir(exist_ok=True)
 baseline = original_tests()
@@ -147,11 +153,12 @@ run("cmp",d/"stock",d/"adapter")
 with (d/"stock").open("rb") as f:
     answers = [hashlib.sha256(line).hexdigest() for line in f]
 results["documents"] = {"compared":len(answers),"bytes":(d/"stock").stat().st_size}
-Path("oracle/documents.sha256").write_text("\n".join(answers)+"\n")
+assert Path("oracle/documents.sha256").read_text().splitlines()==answers, "document fingerprints differ"
 adapted = original_tests()
 assert adapted==baseline, {k:set(v)^set(baseline[k]) for k,v in adapted.items()}
 results["rung3"] = {k:len(v) for k,v in adapted.items()}
 assert calls(svg,run)==entry_tests
 results["generated"] = generated(svg,rust,run)
 results["bypass"] = calls(svg,run,skip=True)
-Path("evidence.json").write_text(json.dumps(results,indent=2)+"\n")
+(d/"evidence.json").write_text(json.dumps(results,indent=2)+"\n")
+print("Evidence written to", d/"evidence.json", flush=True)
