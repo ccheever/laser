@@ -1,0 +1,2 @@
+file	line	change	equivalence
+pair.lsrk	3	weight bit mask 0x7f800000 to 0x7f800001	The extra mantissa bit can change the exponent-all-ones test only for NaNs. They already fail weight >= zero. Both infinities have a zero mantissa. The distinct change to the comparison constant is rejected by the positive infinity vector.
