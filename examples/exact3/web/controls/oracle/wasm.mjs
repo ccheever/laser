@@ -46,7 +46,7 @@ for (const line of records('reader.tsv')) {
     assert.equal(run("reader_join",BigInt(a),BigInt(b)),BigInt(c));
     bytes('reader_input',[BigInt(c)],s??'');
 }
-for (const line of records('hooks.jsonl')) {
+for (const line of records('hooks.jsonl').concat(records('probes.jsonl'))) {
     const [op,bits,node,reader,arg,want]=JSON.parse(line);
     const h=BigInt(bits);
     if (op===0) bytes('ordinary',[h],want);
@@ -54,7 +54,18 @@ for (const line of records('hooks.jsonl')) {
     else if (op===2) bytes('text',[h,arg],want);
     else if (op===3) bytes('history',[h,node],want);
     else if (op<20) bytes('ordinary_rows',[h,op-10],want);
-    else bytes('text_rows',[h,BigInt(reader),op-20],want);
+    else if (op<30) bytes('text_rows',[h,BigInt(reader),op-20],want);
+    else if (op===30) bytes('decision',[bits,arg],want);
+    else if (op===31) {
+        reset();
+        const row=slice([bits,0,10,0,0,0,0,0]);
+        const file=slice(Buffer.from("index.html"));
+        const at=cursor, d=slice(Buffer.alloc(want.length));
+        assert.equal(run("notes",row,file,d),BigInt(want.length));
+        assert.equal(ram.toString('utf8',at,cursor),want);
+    } else if (op===50) assert.equal(run('row_flags',h,arg),BigInt(want));
+    else if (op===51) assert.equal(run('fresh',h,arg,(Number(want[0])>>1)&1,Number(want[0])>>2),BigInt(want[1]));
+    else bytes('fragment',[h,op-40,arg],want);
 }
 function compare(name,inputs,want,answer) {
     reset();

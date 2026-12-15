@@ -13,12 +13,27 @@ def hooks():
 	if op==2: n=web_control_text(bits:, adopt: arg, edit d: d.as_mut_slice().take_mut(want.len))
 	if op==3: n=web_control_history(bits:, node:, edit d: d.as_mut_slice().take_mut(want.len))
 	if op>=10 and op<20: n=web_control_ordinary_rows(bits:, part: op-10, edit d: d.as_mut_slice().take_mut(want.len))
-	if op>=20: n=web_control_text_rows(bits:, reader:, part: op-20, edit d: d.as_mut_slice().take_mut(want.len))
+	if op>=20 and op<30: n=web_control_text_rows(bits:, reader:, part: op-20, edit d: d.as_mut_slice().take_mut(want.len))
+	if op==30: n=web_control_decision(rule: as_u32(bits), field: as_u32(arg), edit d: d.as_mut_slice().take_mut(want.len))
+	if op==31:
+		var row: FixedArray[u32,8]=fixed_new()
+		row[0]=as_u32(bits)
+		row[2]=10
+		n=web_control_notes(rows: row.as_slice(), text: b"index.html", edit d: d.as_mut_slice().take_mut(want.len))
+	if op>=40: n=web_control_fragment(bits:, op: op-40, arg:, edit d: d.as_mut_slice().take_mut(want.len))
 	return n==as_i64(want.len) and d.as_slice().eq_at(0,want)
 '''
-    rows=[json.loads(s) for s in Path('oracle/hooks.jsonl').read_text().splitlines()]
+    rows=[json.loads(s) for file in ['hooks','probes'] for s in Path('oracle/'+file+'.jsonl').read_text().splitlines()]
     cases=[]
     for i, (op,bits,node,r,arg,want) in enumerate(rows):
+        if op==50:
+            cases.append(f'pub fn test_web_controls_flags_{i}() -> bool:\n\treturn web_control_row_flags(bits: {bits}, conditional: {arg})=={want}')
+            continue
+        if op==51:
+            m=int(want[0])
+            flag='true' if want[1]=='1' else 'false'
+            cases.append(f'pub fn test_web_controls_fresh_{i}() -> bool:\n\treturn web_control_fresh(bits: {bits}, known: {arg}, mounted: {(m>>1)&1}, reader: {m>>2})=={flag}')
+            continue
         cases.append(f'pub fn test_web_controls_hook_{i}() -> bool:\n\treturn web_controls_expect(op: {op}, bits: {bits}, node: {node}, reader: {r}, arg: {arg}, want: {literal(want)})')
     return prelude+'\n'.join(cases)+'\n'
 

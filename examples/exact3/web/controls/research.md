@@ -88,3 +88,16 @@ and input representations cost 64 bytes per row together, excluding Rust
 origin storage. Inlining the entire note formatter failed the Lean cutpoint
 gate, while separating one clause succeeded. No compiler change is needed
 for that split.
+
+## Differential follow-up
+
+[observed] The first mutation sample exposed a missing audit build, missing
+row predicates and weak UTF-8 and conditional boundaries. The private
+reference harness compiles the Rust methods with and without the audit
+switch and checks 736 more results. The full matrix includes 1,013
+harvested hook rows, 121 masks, 212 verdicts and 289 reader joins. Ten
+misuse and lifetime checks bring the three-arm result to 2,381. The
+separate native generator exercises seven text entry points on a million
+inputs each. Invalid Rust strings are rejected before constructing a str.
+The reference uses Rust's own notes, tested and present_repair methods
+and independent expressions for the four scalar or formatting cases.
