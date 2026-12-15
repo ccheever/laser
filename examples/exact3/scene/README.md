@@ -232,11 +232,11 @@ the separate integration adapter.
 To repeat a sampled mutation run from this directory, set TMPDIR to a
 writable build directory and use a module name from oracle/fault.py.
 
-\`\`\`bash
+```bash
 module=entry_index
 kmutate "$module.lsrk" --root . --max 4 --jobs 1 --seed 1 \
     --run "python3 oracle/fault.py $module"
-\`\`\`
+```
 
 This replays the selected committed packets and tests, including their
 transitive K declarations. The sample is separate from the fixed mutants
