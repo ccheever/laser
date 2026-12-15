@@ -146,3 +146,15 @@ The generated Rust bindings agree after removing the command comment
 naming the scratch directory. All 16 staged Rust files match the linked
 run exactly. The comparison passed again. The shared web join can use
 the lead's current sanitizer. Its integrated behavior is outside this run.
+
+For an additional compatibility check I repeated the K-only path of
+oracle/check.py with ../sanitize/sanitize.lsrk substituted for the
+measured sanitizer in scratch. All 1,086 tests and 12 fixture and limit
+tests passed on each native and Pilot arm. Wasm matched all 1,065 calls
+and 198 names. See oracle/live-sanitize.txt. This separate test did
+not rebuild Cargo with the newer sanitizer.
+
+The combined repository check exceeded 60 seconds. Its four commands
+passed individually on the merged checkout, including 22 budget tests,
+the issue check and 2,233 references across 328 LLP documents. See
+oracle/failures/audit-merged-gate.txt and audit-merged-parts.txt.
