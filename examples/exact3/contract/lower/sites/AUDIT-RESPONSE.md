@@ -89,3 +89,25 @@ The archive run took 21.48 µs for 2,048 keys and 323.56 µs for 32,768.
 Median CPU time per row was 0.94 times the smaller case, down from
 16.00 times in the reproducer. Each output row was checked in both
 sizes before timing.
+
+## Full check
+
+The full command ran in an archive of 98b1d8081 on Linux x86-64.
+The path included a space. The list and SHA-256 digests of all 41
+group files matched afterward. A separate replay with RUST_TREE unset
+passed. The new [evidence](evidence.json) records the current compiler
+and source hashes, Rust version, snapshot matches and results.
+
+All 169 fixed vectors and ten compiled outputs matched Rust. All
+44 groups passed on optimized native, sanitizer, Pilot and Wasm.
+The check rejected all 68 targeted faults. The generator matched
+one million origin and declaration cases and one million bytecode
+inputs. The 205 default lower tests, three operand limits, 177 default
+origin tests and two origin model tests all passed. All 26 exported
+operations were observed. Skipping any one changed the result or
+failed the harvest. No bypass depended solely on a trace marker.
+
+The previous macOS arm64 run was the independent reviewer's run of
+the earlier revision. This revision was checked locally on Linux.
+The exploratory contract CLI failures described in
+[research.md](research.md) remain separate from the passing dependent.

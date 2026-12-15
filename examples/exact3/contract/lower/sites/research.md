@@ -334,3 +334,12 @@ difference was −1,369,956 ns with inclusive quartiles −4,260,776 and
 −1,117,968 ns. Control minus Rust spanned −3,012,842 to 3,136,459 ns.
 The combined peak RSS was 12,288 KiB. These are elapsed times on the
 shared machine. The binding size check uses process CPU time instead.
+
+The full archive rerun of 98b1d8081 passed in one invocation and left
+all 41 group files unchanged. The [audit response](AUDIT-RESPONSE.md)
+gives the updated counts, timing regression and both mutation samples.
+The recorded source hash includes the lead's current base files. The
+adapter harvest matched the original test crate's 169 vectors and ten
+compiled bodies. It failed each of the 26 bypass trials, including
+the maximum-parent check. The integrated suites again passed 387
+tests. The earlier exploratory CLI failures were outside this rerun.
