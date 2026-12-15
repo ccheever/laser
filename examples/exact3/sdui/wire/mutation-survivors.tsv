@@ -26,3 +26,4 @@ libm.lsrk	152	4874	<=	<	The added path has exact exponent -1075 and zero residua
 graph.lsrk	92	3081	x.k==0	true	Canonicalizing a Boolean 0 or 1 or a string span of at most 1024 bytes cannot change its bits. None is negative zero or a NaN.
 math_codec.lsrk	113	3707	w.err!=0	true	Normal completion returns count inside the loop. Each iteration consumes a tape word or retires a node, so the 2*t.len+1024 loop only reaches this exit on error and returns zero.
 math_codec.lsrk	142	4953	false	true	The sandbox bit is never read by the math or diagram walkers. They use their own byte, text and structural limits.
+math_layout.lsrk	283	7894	id==0	false	Only visits the zero sentinel again after the root is complete. Entering is false, its tag, parent and sibling are zero, and no output or geometry changes in the remaining bounded iterations.

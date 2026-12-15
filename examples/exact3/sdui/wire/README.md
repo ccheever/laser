@@ -144,8 +144,8 @@ Rust constants in the integration fixture come from the reference
 declarations. K has its own committed name tables, tag maps and bounds.
 The name replay calls K for the canonical spellings and all 256 byte tags.
 
-There are 3,206 harness lines including check.sh and Cargo.in, and 1,478
+There are 3,232 harness lines including check.sh and Cargo.in, and 1,478
 adapter lines including setup.py and the shared tape writer counted once.
-These counts exclude locks, binary vectors, the 118 generated K vector
-lines and generated bindings. None
-of this scaffolding contributes to the source coverage totals.
+These counts exclude locks, binary vectors, the 120 generated K vector
+lines and generated bindings. None of this scaffolding contributes to
+the source coverage totals.

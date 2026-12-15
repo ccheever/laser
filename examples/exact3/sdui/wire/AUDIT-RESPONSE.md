@@ -16,6 +16,15 @@ the size threshold and a maximum finite size. `sw_math_step` checks
 run positions, metrics, rule points and text with both recorded and
 built-in measurements. The comparisons use raw geometry bits.
 
+A later maximum-size mixed row exposed the remaining NaN sign difference.
+`test_sw_math_40` failed on all three arms before the correction.
+When two positive infinite dimensions are subtracted, the x86 Rust
+reference produces the negative quiet NaN bits `0xffc00000`. K's float
+conversion discards the sign. `sw_shift` now emits the reference bits for
+NaN coordinates. The test compares the full result without normalizing
+the reference. This encoding follows the pinned host. Preservation of
+arbitrary NaN payloads from custom measurers is outside this evidence.
+
 ## F2 — checked encode precedence
 
 Both profiles originally returned the wrong error in the three arms
@@ -77,10 +86,12 @@ from this directory run
 kmutate codec.lsrk --root . --run 'python3 oracle/probe.py "sw_(codec|deep|bound)_"'
 ```
 
-The probe joins the selected tests and their dependencies in the copy
+For the last math_layout sweep the same probe used `--native` to call
+the joined tests through a Lean-checked development library. The probe
+joins the selected tests and their dependencies in the copy
 provided by kmutate. Use `sw_.*|base_.*|wire_.*` to run every group.
 `oracle/kmutate.tsv` records 720 selections with zero-based character
-offsets. Spaces in edits are escaped as `\s`. The first pass reported
+offsets. Spaces in edits are escaped as `\s`. The recorded per-file passes reported
 588 refusals, 3 timeouts and 129 survivors. The tool counts any
 unsuccessful command as a refusal, including syntax errors. Three
 decimal mutations turn signed exponents or padding lengths into huge
@@ -88,12 +99,17 @@ unsigned loop counts. The bounded repeat timed out on those three.
 They are separate from the named test failures.
 
 Each survivor was rebuilt against the extended tests with the probe's
-`--native` option. 101 now fail named tests. One range mutation in
+`--native` option. 100 now fail named tests. One range mutation in
 `sw_needs_storage` was previously outside the selected join. Its new
 storage test pulls in the function and the compiler rejects `..<=`.
-The other 27 have individual explanations in `mutation-survivors.tsv`,
+The other 28 have individual explanations in `mutation-survivors.tsv`,
 including edits to assertions within the dependency snapshots. The
 sweep samples paths and cannot establish exhaustive equivalence.
+
+The last sweep also led to `test_sw_math_capacity`. A fraction with
+two identifiers fits exactly 27 result words. With 26 words K refuses
+before writing any result. This checks both rule sizing and the final
+capacity guard.
 
 ## F5 — SIR1
 
@@ -113,8 +129,8 @@ each local test with the larger stack.
 ## F7 — counts and capacities
 
 The coverage rows use `wc -l` at the reference pin. They sum to
-4,779 source lines and 803 test lines. The 86 three-arm tests comprise
-59 vector batches, 20 private tests and seven vendored tests. Private
+4,779 source lines and 803 test lines. The 88 three-arm tests comprise
+60 vector batches, 21 private tests and seven vendored tests. Private
 tests cover scratch exhaustion, malformed tapes, credit state, error
 latching, snapshot and turn rejection, and untouched output prefixes.
 

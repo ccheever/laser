@@ -2,7 +2,7 @@
 
 ## What runs
 
-The joined production module has 2,884 local K lines and 336 unchanged
+The joined production module has 2,887 local K lines and 336 unchanged
 vendor lines. The K library owns frame structure, allocation within
 caller-provided slices, credit accounting, stream latching, staged graph
 updates, math measurement order and placement. Status zero publishes a
@@ -67,7 +67,7 @@ The native harness also runs 8,192 style preset and table comparisons.
 ## Replay and negative controls
 
 The recorder redirects imports in a scratch copy of all six stock test
-cases and records 545 observations. It separately records 2,007 boundary
+cases and records 545 observations. It separately records 2,017 boundary
 and seeded observations. Rebuilding the oracle must match the pinned
 decompressed bytes before replay. A million-byte all-zero push is
 represented compactly and expanded back to the full input by K.
@@ -91,9 +91,9 @@ operations checks retained state and a later successful retry.
 | Events | 48 |
 | Names and tags | 300 |
 | JSON numbers | 21 |
-| Layout, requests and diagrams | 159 |
+| Layout, requests and diagrams | 169 |
 
-The 2,552 observations form 59 replay tests. Another 20 tests exercise
+The 2,562 observations form 60 replay tests. Another 21 tests exercise
 private state and misuse. Seven vendor tests run in all three arms.
 Requests from a recording measurer are compared in
 order. Replaying its answers and using the built-in proportional path
