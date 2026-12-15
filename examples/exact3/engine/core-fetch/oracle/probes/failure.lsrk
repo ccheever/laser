@@ -34,3 +34,12 @@ pub fn test_fetch_plan_projection() -> bool:
 	if fetch_plan(spec:, root: 0, start: 16, offset: 64, edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), edit info: info.as_mut_slice())!=0: return false
 	if fetch_plan(spec: b"\x08\x00\x00\x00\x00", root: 0, start: 16, offset: 0, edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), edit info: info.as_mut_slice())!=1: return false
 	return b.as_slice().eq_at(0,b"a shape nests deeper than 64")
+
+@export_abi
+pub fn test_fetch_plan_exact_storage() -> bool:
+	var w: FixedArray[u32, 32]=fixed_new()
+	var b: FixedArray[u8, 28]=fixed_new()
+	var info: FixedArray[u32,3]=fixed_new()
+	if fetch_plan(spec: b"\x02", root: 0, start: 27, offset: 0, edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), edit info: info.as_mut_slice())!=27 or w[27]!=1: return false
+	if fetch_plan(spec: b"\x08\x00\x00\x00\x00", root: 0, start: 16, offset: 0, edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), edit info: info.as_mut_slice())!=1: return false
+	return info[1]==28 and b.as_slice().eq_at(0,b"a shape nests deeper than 64")

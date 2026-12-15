@@ -89,8 +89,9 @@ def full(src):
     binary=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
     builds={'main':library('fetch',src,'abi'),'diagnostic':library('diagnose',diag,'diag',native)}
     control=cargo('control','exact-core-fetch',tree)
+    origin_control=cargo('origin-control','exact-engine-origin',tree)
     tests,nu=urls()
-    harvest.harvest()
+    observed=harvest.harvest()
     vectors,n,k=replay.make()
     other,msg=extra.generate()
     combined=src+'\n'+Path('oracle/replay.lsrk').read_text()
@@ -107,11 +108,11 @@ def full(src):
     builds['replay']=library('replay',combined,'testabi')
     invoke('driver',['rustc','--edition=2021','-O','oracle/native.rs','-L',work,'-lstatic=replay','-o',work/'native'],BINDINGS=str(work/'testabi/replay.rs'))
     assert int(invoke('native',[work/'native',work/'packed.bin']))==n
-    portable='build fetch.lsrk --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o fetch.wasm'
+    portable='build fetch.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o fetch.wasm'
     main_wasm=invoke('portable',[laser,*portable.split()],work)
     approved,all_sites=map(int,re.search(r'LEAN (\d+)/(\d+)',main_wasm).groups())
     builds['portable']=dict(command='laser '+portable,approved=approved,sites=all_sites,residual=all_sites-approved)
-    cmd='build replay.lsrk --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o replay.wasm'
+    cmd='build replay.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o replay.wasm'
     wasm=invoke('wasm',[laser,*cmd.split()],work)
     ok,sites=map(int,re.search(r'LEAN (\d+)/(\d+)',wasm).groups())
     log=invoke('node',['node','oracle/wasm.js',work])
@@ -122,14 +123,16 @@ def full(src):
     mirror=stage.adapter()
     tests_env={'CARGO_TARGET_DIR':str(work/'integrated')}
     integrated={p:cargo(p,p,mirror,**tests_env) for p in ('exact-core-fetch','exact-engine-origin')}
-    assert integrated['exact-core-fetch']['passed']==control['passed']==32
-    assert integrated['exact-engine-origin']['passed']==177
+    assert integrated['exact-core-fetch']['passed']==control['passed']
+    assert integrated['exact-engine-origin']==origin_control
+    from generated import compare
+    generated=compare(build(True),work,tree)
     assert hashlib.sha256(Path(laser).read_bytes()).hexdigest()==binary
     evidence=dict(rust=env['EXACT3_PIN'],compiler=compiler,compiler_sha256=binary,
         audited_declarations=counts,host=platform.platform(),rustc=version,entry='./check.sh',rung1=builds,
-        rung2=dict(control=control,harvest='cargo test --offline --locked -p exact-core-fetch --lib -- --test-threads=1 (observer copy)',
-            harvest_tests=33,urls=nu,three=three,messages=messages,compact_selection=k,
-            continuation=other.count('@export_abi')-35,requests=35,page_messages=msg.count('fn test_fetch_diagnostic_'),failure_records=msg.count('fn test_fetch_failure_'),capacity_retry=1,vendor_tests=2,
+        rung2=dict(control=control,origin_control=origin_control,generated=generated,harvest='cargo test --offline --locked -p exact-core-fetch --lib -- --test-threads=1 (observer copy)',
+            harvest_tests=observed,urls=nu,three=three,messages=messages,compact_selection=k,
+            continuation=other.count('@export_abi')-other.count('fn test_fetch_request_'),requests=other.count('fn test_fetch_request_'),page_messages=msg.count('fn test_fetch_diagnostic_'),failure_records=msg.count('fn test_fetch_failure_'),capacity_retry=1,vendor_tests=2,
             portable_probes=portable_tests.count('@export_abi'),native_probes=native_tests.count('@export_abi'),
             native=dict(command='rustc --edition=2021 -O oracle/native.rs -L . -lstatic=replay && ./native packed.bin',passed=n),
             wasm=dict(command='laser '+cmd+' && node oracle/wasm.js .',approved=ok,sites=sites,residual=sites-ok,passed=n),
