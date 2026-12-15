@@ -272,65 +272,7 @@ impl Port {
     }
 }
 
-// The Rust slice is a cache for the public borrowed view. CpSession
-// holds the queue and reports the order of the argument loans.
-type Command = (String, Vec<super::Value>);
-
-impl Port {
-    pub(super) fn enqueue(&self, rows: &[Command], append: bool) {
-        let mut names = String::new();
-        let mut batch = Vec::new();
-        for (key, values) in rows {
-            names.push_str(key);
-            batch.push((key.len() as u64) << 32 | values.len() as u64);
-            batch.extend(0..values.len() as u64);
-        }
-        let mut msg = [0; 10];
-        msg[0] = append.into();
-        let code = self
-            .0
-            .borrow_mut()
-            .send(0, 47, names.as_bytes(), &batch, &mut msg)
-            .unwrap();
-        assert_eq!(code, 0);
-    }
-
-    pub(super) fn drain(
-        &self,
-        commands: &mut Vec<Command>,
-        mode: u64,
-        key: &str,
-        answers: &[u64],
-    ) -> Vec<Command> {
-        let mut order = vec![0; commands.len() + 1];
-        order[0] = mode;
-        let code = self
-            .0
-            .borrow_mut()
-            .send(0, 48, key.as_bytes(), answers, &mut order)
-            .unwrap();
-        assert_eq!(code, 0);
-        let count = order[0] as usize;
-        #[cfg(not(exact_core_no_std))]
-        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
-            if mode == 2 {
-                std::eprintln!("K drain {} selected {count}", commands.len());
-            } else {
-                std::eprintln!("K queue {mode} {} selected {count}", commands.len());
-            }
-        }
-        let mut source = core::mem::take(commands);
-        let mut project = |indices: &[u64]| {
-            indices
-                .iter()
-                .map(|&i| core::mem::take(&mut source[i as usize]))
-                .collect::<Vec<_>>()
-        };
-        let (selected, kept) = order[1..].split_at(count);
-        *commands = project(kept);
-        project(selected)
-    }
-}
+include!("command_bridge.rs");
 
 #[cfg(not(exact_core_no_std))]
 impl Port {

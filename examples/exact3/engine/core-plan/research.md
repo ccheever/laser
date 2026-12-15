@@ -1505,3 +1505,12 @@ The original retained-order list test exposes a distinction between
 equal bytes and shared row identity. Op 112 now reports exactly
 which request supplied each unmodified input, allowing the host
 view to preserve the original shared children.
+
+The session owner now holds ordinary command names and argument
+lists until the host acknowledges delivery. The host can inspect
+name and arity without materializing the full list. Exceptional
+payloads need a host loan. The bounded action evaluator checks
+the name against the plan string table and consumes its arguments
+in stack order. The integrated adapter reads all effects before
+publishing either stores or commands. The queue and instruction
+comparisons use different seeds. See session/research.md.

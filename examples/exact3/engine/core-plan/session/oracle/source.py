@@ -184,6 +184,10 @@ def implementation():
     return "\n".join(chunks) + "\n"
 
 
+def private_tests():
+    return "\n".join(Path("oracle", name).read_text() for name in ("private.lsrk", "command_private.lsrk"))
+
+
 def tests(data):
     traces = defaultdict(bytearray)
     parameters = bytearray()
@@ -241,7 +245,7 @@ def tests(data):
         literal = "".join(f"\\x{b:02x}" for b in urls)
         wire = "".join(f"\\x{b:02x}" for word in plan for b in struct.pack("<I", word))
         code += "\n" + case.replace("PLAN_DATA", wire).replace("PLAN_WORDS", str(len(plan))).replace("URL_DATA", literal)
-    return code + Path("oracle/private.lsrk").read_text(), len(traces) + int(bool(parameters)) + int(bool(urls))
+    return code + private_tests(), len(traces) + int(bool(parameters)) + int(bool(urls))
 
 
 def portable(data):

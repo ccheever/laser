@@ -2,6 +2,7 @@ clock.lsrk
 state.lsrk
 queues.lsrk
 commands.lsrk
+command_values.lsrk
 names.lsrk
 sites.lsrk
 canvas.lsrk

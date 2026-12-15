@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,770 and 2,966 production K lines respectively. All twenty
+and session, 1,770 and 3,133 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
 Nine collaborator directories have landed through b6a8643bd7. The
 lead answered their notes without changing the shared layout. All
@@ -42,7 +42,7 @@ The full evaluator, arbitrary values, hooks, admission, mounted graph, resource 
 layout turns still use Rust. See the two group READMEs.
 
 ## Checks
-Both owner replays below used 335a4d45 through op 112.
+The index replay and session checks through op 122 used 335a4d45.
 The schema exchange also passed on 335a4d45. The clock comparison
 and clock faults ran before both compiler changes.
 
@@ -52,14 +52,14 @@ and clock faults ran before both compiler changes.
 | Index scalars | 1/1 and Node | 54 Rust vectors |
 | Index owner | 40/40 native and wasm32 | 2,490 operations in 35 traces plus five private tests |
 | Native index surface | seven fingerprints, 18 thread samples, 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
-| Session owner | 334/334 native and wasm32 | 8,209 operations in 272 traces, 61 private tests and one provider test |
+| Session owner | 355/355 native and wasm32 | 8,353 operations in 285 traces, 69 private tests and one provider test |
 | Session portable subset | Node passed | 249 launch and modal cases |
 | Native session adapter | 8,286/8,286 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
-| Joined graph | 13/13 | Eleven groups through op 119 on base 006 with the upstream static site archive |
+| Joined graph | 13/13 | Eleven groups through op 122 on base 006 with the upstream static site archive |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 2,169 references in 328 LLP documents |
 
-Lean certified 672/1,344 sites on the index trace, 4,838/7,777 on the
-session trace and 7,764/15,271 on the joined helpers. Focused replay evidence is separate from the
+Lean certified 672/1,344 sites on the index trace, 5,232/8,450 on the
+session trace and 7,822/15,405 on the joined helpers. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
 targeted end, rollback and visit mutations were detected. All five error formatting mutations, seven resource visibility changes, six page failure changes and two journal rollback changes were caught. The earlier 1,059-call command slice
@@ -842,3 +842,15 @@ stores, 24 value actions with 38 stores, eight pending batches and
 three reads from the K value pool. The exact-core-link components
 suite passed 2/2. The million-row allocation test passed 1/1.
 These focused reruns do not replace the earlier full failure.
+
+
+## Command execution and delivery
+
+The queue-only run passed 349/349 on native and wasm32 with
+5,201/8,411 sites certified on the wasm32 trace. One million
+queue operations matched a reference vector including 107,035
+exceptional loans. With command execution the replay passed
+355/355 on both targets. One million generated action bodies
+matched the Exact3 evaluator across two million commands and
+26,465,565 bytes. All 13 joined checks passed at b6a8643bd7.
+The committed focused replay evidence still predates these runs.

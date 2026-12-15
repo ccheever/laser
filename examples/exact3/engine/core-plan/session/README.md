@@ -183,7 +183,7 @@ returns the number removed in word 0. Read either sequence with ops
 13 and 14. A missing, extra or non-boolean answer returns 8. A failed
 allocation returns 6. Neither refusal changes the previous result.
 
-For mounted commands whose arguments are still owned by Rust, call
+For a detached sequence of command loans, call
 cp_session_command_order with the same decision words and an output
 loan of u32 ids. On success the low result word gives the number
 selected and the high word is zero. Copy the selected prefix and then
@@ -316,9 +316,8 @@ predicate answers (2). The result is a count in word 0 followed by the
 original indices in selected order and then retained order. Both lists
 are stable. Read the resulting rows through ops 14 and 13 respectively.
 The host can use those indices to move arbitrary argument values. The
-adapter keeps the Rust slice for the borrowed public view, with local
-argument indices as K tokens. It calls op 47 at restore and commit and
-op 48 for every mounted drain. The independent cp_session_command_order
+mounted adapter now uses the typed queue with the same stable drain
+order. It calls op 120 at restore and commit and op 48 for each drain. The independent cp_session_command_order
 helper is still available to callers without a session.
 
 ## Named resource views
@@ -816,18 +815,22 @@ number of actions, arity, argument count, slot count and declared
 write count in six words. Begin the rows with the declared slots.
 On status 15, word zero names the next read. Its high word gives
 the opcode for string literal (2), root slot (6), argument (9)
-or record constructor (13). Its low word gives the index. Word one
+record constructor (13) or command (35). Its low word gives the index. Word one
 gives the instruction PC. For a constructor, append the key and
-the named type's field count to the rows. For other reads append
+the named type's field count to the rows. A command requests the
+string table length to check its name index. Neither request uses
+any payload bytes. For other reads append
 the canonical Value to the loan and the key and cumulative byte
 offset to the rows. Restore the header and retry on the same
 snapshot.
 
-Only publish on status 0. Read the store count and byte count from
-the first two words. Each store has a slot, cumulative canonical
-end and packed action/PC. The adapter limits retries to 32 reads
+Only publish on status 0. Read the effect count and byte count from
+the first two words. Each effect has a destination, cumulative
+canonical end and packed action/PC. A store targets a slot. A command
+sets bit 63 and carries its name index above the low 16 bits of
+arity. The payload is a canonical list of its arguments in order. The adapter limits retries to 32 reads
 and input bytes to 2,304 before returning to the generic evaluator.
-It decodes all stores before exposing the first one. A scratch
+It decodes all effects before exposing the first one. A scratch
 capacity refusal or unsupported instruction leaves earlier output
 provisional. The full graph still validates and settles the batch.
 
@@ -863,7 +866,31 @@ Unrepresentable values, including nonfinite children, keep an opaque
 loan. The host still needs a borrowed public view for slot().
 
 Callers of cp_session_values can extend the six-word header by one
-word per store. On success each extra word gives zero for a
+word per effect. On success each extra word gives zero for a
 computed result or the one-based request position of a stored
-input. Positions include record-width requests. The adapter can
+input. Positions include record and command requests. The adapter can
 reuse the original root or parameter, preserving shared rows.
+
+## Typed command arguments
+
+Op 120 takes a batch of name and argument list pairs. Put the UTF-8
+name length above the arity, then the list byte length in the next
+word. The byte stream interleaves each name with its plan list bytes.
+Start word zero at zero for prepend or one for append. Supply one
+more word per row for the result. K returns the last issued loan
+number and one id per command. Zero means K owns the entire list.
+Otherwise retain that argument vector under its loan number. The
+adapter uses loans for over-budget values and nonfinite children.
+
+Op 121 reads either the pending queue (zero), the drain result (one)
+or just the pending names and arities for a predicate (two).
+Supply at least two words. Read required word count and command count
+first. Retry with enough room before reading any command. Each row
+holds the name length above the argument count, followed by packed
+little-endian UTF-8 words. Full reads add a loan id, byte count and
+the canonical argument list in packed words.
+
+Op 48 selects the delivered frames. Op 122 acknowledges delivery
+and releases their pooled references. No further drain can overwrite
+an outstanding delivery. Token-only operations 11–14, 29 and 47
+cannot access the pooled queue.

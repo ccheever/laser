@@ -69,8 +69,16 @@ def main():
     (WORK / "session.lsrk").write_text(imported_owner(source, Path("../types.lsrk")) + Path("owner.lsrk").read_text())
     run(1, LASER, "build", "session.lsrk", "--release", "--lean", "--owner", "CpSession",
         "--emit-abi", "abi", "--static-lib", "abi/libsession.a")
-    (pool_steps, pool_clears, pool_rejections, pool_updates, pool_inserts, pool_retries, pool_bytes, prefix_steps, clears, replacements, submitted, prefixes, rows_seen, active_steps, starts, ends, sites, stores, untracked, record_bodies, constructed, record_bytes, value_bodies, value_pairs, emitted_bytes, regions, hits, loans, repeated_clock, skipped_outer, retained_rows, whole, requests, popped, duplicates, deferred, preparations, gates, books, probes, styles, effects, answers, paginated, owed, delivered, paged, members, url_valid, normalized, redirects, keep_cmd, resolve_cmd, refuse_cmd, discard_cmd, same, different, private_cells, long_lists, *forward, parents, windowed, pairs, equal_pairs, page_cases, multi_page, mixed_pages, dimensions, rejected, partitions, mixed, held, resized, retained, callbacks, combined, batches, routed, writes, derives, replies, inspected, refresh, keep, reads, ignored, selected, skipped,
+    (emit_bodies, calls, emit_args, emit_bytes, command_steps, prepended, appended, drain_all, drain_name, drain_predicate, loaned, pool_steps, pool_clears, pool_rejections, pool_updates, pool_inserts, pool_retries, pool_bytes, prefix_steps, clears, replacements, submitted, prefixes, rows_seen, active_steps, starts, ends, sites, stores, untracked, record_bodies, constructed, record_bytes, value_bodies, value_pairs, emitted_bytes, regions, hits, loans, repeated_clock, skipped_outer, retained_rows, whole, requests, popped, duplicates, deferred, preparations, gates, books, probes, styles, effects, answers, paginated, owed, delivered, paged, members, url_valid, normalized, redirects, keep_cmd, resolve_cmd, refuse_cmd, discard_cmd, same, different, private_cells, long_lists, *forward, parents, windowed, pairs, equal_pairs, page_cases, multi_page, mixed_pages, dimensions, rejected, partitions, mixed, held, resized, retained, callbacks, combined, batches, routed, writes, derives, replies, inspected, refresh, keep, reads, ignored, selected, skipped,
      literals, expressions, total, valid, mismatch, nonfinite, invalid) = generated(run, RUST, WORK)
+    if (emit_bodies,calls,emit_args)!=(1_000_000,2_000_000,2_000_000) or emit_bytes<=10_000_000:
+        raise ValueError("incomplete command instruction comparison")
+    evidence["rungs"]["2"][-1].update(emit_bodies=emit_bodies, emit_calls=calls, emit_args=emit_args,
+        emit_bytes=emit_bytes, emit_seed="da7a55c01505")
+    if command_steps!=1_000_000 or min(prepended,appended,drain_all,drain_name,drain_predicate,loaned)<=0:
+        raise ValueError("incomplete command payload comparison")
+    evidence["rungs"]["2"][-1].update(command_steps=command_steps, prepended=prepended, appended=appended,
+        command_drains=[drain_all, drain_name, drain_predicate], loaned=loaned, command_seed="da7a55c01504")
     if pool_steps!=1_000_000 or min(pool_clears,pool_rejections,pool_updates,pool_inserts,pool_retries,pool_bytes)<=0:
         raise ValueError("incomplete pooled value comparison")
     evidence["rungs"]["2"][-1].update(pool_steps=pool_steps, pool_clears=pool_clears, pool_rejections=pool_rejections,
@@ -163,7 +171,8 @@ def main():
     (WORK / "trace.lsrk").write_text(source + suite)
     if "LEAN CHECKED" not in run(1, LASER, "verify", "trace.lsrk", "--lean"):
         raise ValueError("session verification missing")
-    private = len(re.findall(r"^pub fn test_", Path("oracle/private.lsrk").read_text(), re.M))
+    from source import private_tests
+    private = len(re.findall(r"^pub fn test_", private_tests(), re.M))
     provider_tests = re.findall(r"^pub fn (test_\w+)\(", source, re.M)
     total_tests = count + private + len(provider_tests)
     run(2, LASER, "test", "trace.lsrk", traces=count, operations=len(data.splitlines()),

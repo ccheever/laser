@@ -15,7 +15,7 @@ def install(root):
     state = root / "src/state.rs"
     directory = state.with_suffix("")
     shutil.copyfile(Path(__file__).with_name("session.rs"), directory / "port.rs")
-    for name in ("action_bridge.rs", "publication.rs"):
+    for name in ("action_bridge.rs", "command_bridge.rs", "publication.rs"):
         shutil.copyfile(Path(__file__).with_name(name), directory / name)
     shutil.copyfile(Path(__file__).with_name("params.rs"), directory / "params.rs")
     shutil.copyfile(Path(__file__).with_name("number_pages.rs"), directory / "number_pages.rs")
@@ -148,7 +148,7 @@ def install(root):
     # evaluation path. Both successful paths lend intents to settlement.
     replace(directory / "actions.rs", "                res\n            } else {", "                eval(state.run,", """                res
             } else if port::scalar_action(plan, state, id, params, &mut scope.writes)
-                || port::value_action(plan, state, id, params, &mut scope.writes) {
+                || port::value_action(plan, state, id, params, &mut scope.writes, &mut scope.commands) {
                 Ok(())
             } else {
 """)
@@ -163,10 +163,12 @@ def install(root):
     replace(hooks, "            state.geometry_frames = frames;", "\n",
             "            state.session_port.as_ref().unwrap().set_frames(frames);")
     replace(hooks, "pub(super) fn eval_geometry(", "/// Seed options", "")
+    replace(state, "    commands: Vec<(String, Vec<Value>)>,\n    validate_dialog_commands:", " bool,",
+            "    commands: port::Commands,\n    validate_dialog_commands:")
+    replace(state, "        self.state.as_ref().map_or(&[], |s| s.commands.as_slice())", "\n",
+            "        self.state.as_ref().map_or(&[], |s| self.port.commands(&s.commands))")
     replace(state, "        let mut matched = Vec::new();\n        let mut kept = Vec::with_capacity(state.commands.len());",
-            "\n    }", """        let answers = state.commands.iter()
-            .map(|(name, args)| pred(name, args.len()) as u64)
-            .collect::<Vec<_>>();
+            "\n    }", """        let answers = self.port.predicates(&mut pred);
         self.port.drain(&mut state.commands, 2, "", &answers)""")
     replace(directory / "list/feedback.rs", "                    let journal = once(journal);",
             "\n                    Ok((change, feedback, journal))",
@@ -337,14 +339,14 @@ impl Session {
     replace(state, "        let mut matched = Vec::new();\n        let mut kept = Vec::new();", "\n    }",
             """        self.port.drain(&mut state.commands, 1, target, &[])
             .into_iter().map(|(_, args)| args).collect()""")
-    replace(state, "            prior.append(&mut state.commands);", "\n",
-            """            self.port.enqueue(&prior, false);
-            prior.append(&mut state.commands);""")
+    replace(state, "            prior.append(&mut state.commands);", "\n        }",
+            "            self.port.enqueue(&mut state.commands, &prior, false);")
     replace(state, "    for (name, args) in commands {", "\n",
             """    if !commands.is_empty() {
-        state.session_port.as_ref().unwrap().enqueue(&commands, true);
+        state.session_port.as_ref().unwrap().enqueue(&mut state.commands, &commands, true);
     }
     for (name, args) in commands {""")
+    replace(state, "        state.commands.push((name, args));", "\n", "")
     # Each query uses the first match in its corresponding declaration
     # table. The graph still owns the cells and message strings.
     text = hooks.read_text()

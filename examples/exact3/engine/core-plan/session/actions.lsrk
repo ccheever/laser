@@ -112,15 +112,33 @@ fn cp_session_evaluate(edit roots: Arena[CpSessionNumber], code, tags: Slice[u8]
 			if mode==CP_ACTION_STAGE: return 0
 			return cp_session_publish(edit roots:, report: false, edit msg:)
 		if mode==CP_ACTION_DERIVE and (op==34 or op==9): return 12
-		if op==34:
-			if frame.sp==0 or arg>=as_u64(limit): return 8
-			var declared=false
-			if values: declared=cp_session_declares(slots: args.take(as_u32(msg[5])), id: arg)
-			else: declared=cp_session_declares(slots: args.tail(count), id: arg)
-			if not declared:
-				msg[0]=as_u64(pc)
-				msg[1]=arg
-				return 13
+		let command=op==35 and values
+		if command or op==34:
+			if command:
+				// Look up the command table bound only along the taken path.
+				// Commands consume a suffix of the stack in argument order.
+				let name=arg>>16
+				let request=0x2300000000|name
+				if cursor==args.len:
+					msg[0]=request
+					msg[1]=frame.pc
+					return 15
+				if args[cursor]!=request or name>=args[cursor+1]: return 8
+				cursor+=2
+				let count_args=as_u32(arg)&65535
+				if count_args>frame.sp: return 8
+				let pack=ce_collect(edit f: frame, edit mem: mem.as_mut_slice(), edit h: heap.as_mut_slice(), edit w: writer, count: count_args, t: 14)
+				if pack==CE_WORDS or pack==CE_SPACE: return 6
+				if pack!=0: return 12
+			else:
+				if frame.sp==0 or arg>=as_u64(limit): return 8
+				var declared=false
+				if values: declared=cp_session_declares(slots: args.take(as_u32(msg[5])), id: arg)
+				else: declared=cp_session_declares(slots: args.tail(count), id: arg)
+				if not declared:
+					msg[0]=as_u64(pc)
+					msg[1]=arg
+					return 13
 			frame.sp-=1
 			let at=mem[frame.sp]
 			if values:
@@ -134,6 +152,7 @@ fn cp_session_evaluate(edit roots: Arena[CpSessionNumber], code, tags: Slice[u8]
 					msg[6+written]=cp_session_origin(sources: sources.as_slice().take(replies), at:)
 				used+=size
 				intents[3*written]=arg
+				if command: intents[3*written]=0x8000000000000000|arg
 				intents[3*written+1]=as_u64(used)
 				intents[3*written+2]=(action<<32)|frame.pc
 				written+=1
@@ -251,7 +270,9 @@ pub fn cp_session_scalars(code, tags: Slice[u8], initial, args: Slice[u64], edit
 
 // msg = action, action count, arity, arguments, slots, write count.
 // rows contains declared destinations and pairs of opcode/id and end
-// offset into the canonical input. Stores are slot, output end and PC.
+// offset into the canonical input or a type width or string table length.
+// Each effect is destination, output end and PC. A command has bit 63
+// set on its packed name id and arity. Its payload is a canonical list.
 pub fn cp_session_values(code, loans: Slice[u8], rows: Slice[u64], edit msg: Slice[u64], edit stores: Slice[u64], edit output: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if msg.len<6: return 8

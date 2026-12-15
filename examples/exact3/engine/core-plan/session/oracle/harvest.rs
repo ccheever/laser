@@ -203,6 +203,7 @@ fn main() {
     journal_turns(&stateful);
     callback_drains(&stateful);
     command_batches();
+    command_payloads();
     geometry_turns();
     if std::env::var_os("CP_TRACE_NUMBERS").is_some() { eprintln!("resource_views start"); }
     resource_views();

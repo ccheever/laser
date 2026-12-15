@@ -38,6 +38,7 @@ fn cp_session_set_payload(edit roots: Arena[CpSessionNumber], edit slots: Arena[
 		var r=plan_reader_new()
 		value=plan_value_from_bytes(edit slots:, edit cells:, edit r:, data: key)
 		let tag=plan_value_tag(value)
+		if r.error.tag==PLAN_CAPACITY: return 6
 		if tag==255: return 12
 		if tag<2 or tag==4 or (tag==5 and value.payload==0): return 8
 		write=30

@@ -103,6 +103,11 @@ def adapted_session(work, dest, env, records):
     item["command_drains"] = [[int(before), int(after)] for before, after in drains]
     queue = re.findall(r"^K queue (\d+) (\d+) selected (\d+)$", (work / "adapted-session.log").read_text(), re.M)
     item["queue_drains"] = [[int(mode), int(n), int(take)] for mode, n, take in queue]
+    inserts = [tuple(map(int,m)) for m in re.findall(r"^K enqueue (\d+) (\d+) (\d+)$",
+                (work / "adapted-session.log").read_text(), re.M)]
+    if not any(a==1 for a,n,t in inserts) or not any(a==0 and n>1 for a,n,t in inserts) or sum(t for a,n,t in inserts)!=1:
+        raise RuntimeError(f"unexercised typed command queue {inserts}")
+    item.update(queued_commands=sum(n for a,n,t in inserts),exceptional_batches=sum(t for a,n,t in inserts))
     want_predicate, want_queue = [], []
     for line in expected.splitlines():
         trace, op, _, args, msg, _, values = line.split("\t")
@@ -144,7 +149,7 @@ def adapted_session(work, dest, env, records):
     import json
     payloads=[(int(i),bytes(json.loads(data))) for i,data in re.findall(
         r"^K payload (\d+) (\[.*?\])$", (work / "adapted-session.log").read_text(), re.M)]
-    pooled=[bytes.fromhex(line.split("\t")[2]) for line in expected.splitlines() if "\t118\t" in line]
+    pooled=[bytes.fromhex(line.split("\t")[2]) for line in expected.splitlines() if line.split("\t")[1]=="118"]
     if len(pooled)!=9 or payloads!=[(3,pooled[0]),(3,pooled[0]),(0,pooled[-1])]:
         raise RuntimeError(f"mismatched published direct values {payloads}")
     item.update(direct_batches=len(prefixes), pooled_reads=len(payloads))
@@ -593,6 +598,7 @@ def adapted_session(work, dest, env, records):
                  for action,count,n,data in re.findall(r"^K value (\d+) (\d+) (\d+) (\[.*?\])$",value_body[0],re.M)]
     wanted_values=[]
     value_sites=0
+    value_commands=0
     sites = re.findall(r"^K write site (\d+) present (\d+)$", (work / "adapted-session.log").read_text(), re.M)
     requested = []
     for line in expected.splitlines():
@@ -604,8 +610,12 @@ def adapted_session(work, dest, env, records):
             if len(words)!=2+3*words[0] or len(output)!=words[1]:
                 raise RuntimeError("incomplete value stores")
             wanted_values.append((header[0], (len(keys.split(","))-header[5])//2,words[0],output))
-            value_sites+=words[0]
-            requested.extend((str(slot),"1") for slot in words[2::3])
+            for dest in words[2::3]:
+                if dest>>63:
+                    value_commands+=1
+                else:
+                    value_sites+=1
+                    requested.append((str(dest),"1"))
         if op == "23":
             requested.append((args, str(int(int(values.split(",")[1]) != 2**64 - 1))))
         if op == "40":
@@ -616,9 +626,9 @@ def adapted_session(work, dest, env, records):
                 raise RuntimeError("incomplete scalar store sequence")
             requested.extend((str(int(slot)&0xffffffff), "1") for slot in words[1::3])
     item["write_site_reads"] = len(sites)
-    if len(projected)!=24 or projected!=wanted_values or value_sites!=38:
+    if len(projected)!=29 or projected!=wanted_values or value_sites!=41 or value_commands!=6:
         raise RuntimeError(f"unexpected value actions {len(projected)} or stores {value_sites}")
-    item.update(value_actions=len(projected), value_stores=value_sites)
+    item.update(value_actions=len(projected), value_stores=value_sites, value_commands=value_commands)
     if len(requested) != 116+value_sites or sites != requested:
         raise RuntimeError(f"unexpected K write-site reads {len(sites)}, first calls {sites[:8]}")
     log = (work / "adapted-session.log").read_text()

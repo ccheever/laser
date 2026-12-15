@@ -353,3 +353,54 @@ fn command_batches() {
         inspect(&s);
     }
 }
+
+fn command_payloads() {
+    fn packed(dst:&mut Vec<u64>, bytes:&[u8]) {
+        for chunk in bytes.chunks(8) {
+            let mut word=[0u8;8];
+            word[..chunk.len()].copy_from_slice(chunk);
+            dst.push(u64::from_le_bytes(word));
+        }
+    }
+    let trace="command_payloads";
+    let p=contract::compile("component App\n  state a = true\n  view\n    text \"commands\"\n").unwrap();
+    let mut s=launch(trace,&p,0.,true).unwrap();
+    let mut loans=0;
+    for (name,args) in [
+        ("ok",vec![]),
+        ("",vec![Value::Number(-0.)]),
+        ("水",vec![Value::str("字\0after")]),
+        ("note",vec![Value::some(Value::record(vec![Value::Bool(true),Value::NONE]))]),
+        ("oops",vec![Value::Number(f64::INFINITY)]),
+        ("many",vec![Value::list(vec![Value::Number(12.);12])]),
+    ] {
+        let wire=Value::list(args.clone()).to_bytes();
+        let header=((name.len() as u64)<<32)|args.len() as u64;
+        let mut data=name.as_bytes().to_vec();
+        data.extend(&wire);
+        let loan=if Value::from_bytes(&wire).is_ok() {0} else {loans+=1;loans};
+        s.restore_commands(vec![(name.to_owned(),args)]);
+        record_bytes(trace,120,&data,&[header,wire.len() as u64],&[0],0,&[loans,loan]);
+        let mut expected=vec![0,1,header];
+        packed(&mut expected,name.as_bytes());
+        expected[0]=expected.len() as u64;
+        record(trace,121,"",&[],&[2],0,&expected);
+        assert_eq!(s.commands().len(),1);
+        assert_eq!(s.commands()[0].0,name);
+        assert_eq!(Value::list(s.commands()[0].1.clone()).to_bytes(),wire);
+        expected.extend([loan,if loan==0 {wire.len() as u64} else {0}]);
+        if loan==0 {packed(&mut expected,&wire);}
+        expected[0]=expected.len() as u64;
+        if expected.len()>10 {expected.truncate(2);}
+        record(trace,121,"",&[],&[0],0,&expected);
+        let received=s.drain_commands();
+        assert_eq!(received.len(),1);
+        assert_eq!(received[0].0,name);
+        assert_eq!(Value::list(received[0].1.clone()).to_bytes(),wire);
+        record(trace,48,"",&[],&[0],0,&[1,0]);
+        record(trace,121,"",&[],&[1],0,&expected);
+        record(trace,122,"",&[],&[],0,&[]);
+        assert!(s.commands().is_empty());
+        record(trace,121,"",&[],&[0],0,&[2,0]);
+    }
+}

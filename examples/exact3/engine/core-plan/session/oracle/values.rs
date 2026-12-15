@@ -20,6 +20,13 @@ fn value_actions() {
             let pc=reader.position() as u64;
             let (op,operands)=exact_core_eval::instruction(&mut reader).unwrap();
             let arg=operands[0] as u32;
+            if op as u8==35 {
+                let key=(35u64<<32)|u64::from(arg);
+                record_bytes(trace,112,&bytes,&args,&control,15,&[key,pc]);
+                args.extend([key,plan.strings.len() as u64]);
+                writes.push(((1<<63)|(u64::from(arg)<<16)|operands[1],pc));
+                continue;
+            }
             if op as u8==13 {
                 let key=(13u64<<32)|u64::from(arg);
                 record_bytes(trace,112,&bytes,&args,&control,15,&[key,pc]);
@@ -31,7 +38,7 @@ fn value_actions() {
                 2=>{literal=Value::str(plan.str(exact_plan::StrId(arg))); &literal}
                 6=>session.slot(SlotsId(arg)).unwrap(),
                 9=>&params[arg as usize],
-                34=>{writes.push((arg,pc));continue}
+                34=>{writes.push((u64::from(arg),pc));continue}
                 _=>continue,
             };
             let key=((op as u64)<<32)|u64::from(arg);
@@ -44,14 +51,23 @@ fn value_actions() {
         assert!(!writes.is_empty());
         let mut result=vec![writes.len() as u64,0];
         let begin=bytes.len();
-        for (slot,pc) in writes {
-            let v=session.slot(SlotsId(slot)).unwrap();
-            bytes.extend(v.to_bytes());
+        let mut commands=session.commands().iter();
+        for (dest,pc) in writes {
+            let site=(u64::from(action)<<32)|pc;
+            if dest>>63!=0 {
+                let (name,values)=commands.next().unwrap();
+                assert_eq!(name,plan.str(exact_plan::StrId((dest>>16) as u32)));
+                assert_eq!(values.len(),dest as u16 as usize);
+                bytes.extend(Value::list(values.clone()).to_bytes());
+            } else {
+                let slot=SlotsId(dest as u32);
+                bytes.extend(session.slot(slot).unwrap().to_bytes());
+                assert_eq!(session.last_write_pc(slot).unwrap(),site);
+            }
             result[1]=(bytes.len()-begin) as u64;
-            let site=session.last_write_pc(SlotsId(slot)).unwrap();
-            assert_eq!(site,(u64::from(action)<<32)|pc);
-            result.extend([u64::from(slot),result[1],site]);
+            result.extend([dest,result[1],site]);
         }
+        assert!(commands.next().is_none());
         record_bytes(trace,112,&bytes,&args,&control,0,&result);
     };
 
@@ -96,5 +112,21 @@ component App:
     for text in ["","second","café","zero\0byte","before 😀 after"] {
         run(&nested,0,&[Value::str(text)]);
     }
+    let effects=contract::compile(r#"component App:
+  state title = "initial"
+  action dismiss:
+    close()
+  action replace(input: string):
+    title = input
+    showModal(input)
+  action both:
+    showModal("confirm")
+    close("confirm")
+  view:
+    text title
+"#).unwrap();
+    run(&effects,0,&[]);
+    for text in ["confirm","字","zero\0byte"] {run(&effects,1,&[Value::str(text)]);}
+    run(&effects,2,&[]);
     if std::env::var_os("CP_TRACE_NUMBERS").is_some() {eprintln!("K value finish");}
 }

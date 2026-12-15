@@ -238,6 +238,7 @@ fn fits_loan(v:&super::Value, left:&mut usize, depth:u32) -> bool {
 pub(super) fn value_action(
     plan:&super::Plan, state:&super::State, id:super::ActionsId,
     params:&[super::Value], writes:&mut Vec<(super::SlotsId,super::Value)>,
+    commands:&mut Vec<(String, Vec<super::Value>)>,
 ) -> bool {
     use super::{SlotsId,Value};
     let row=&plan.actions[id.0 as usize];
@@ -262,6 +263,12 @@ pub(super) fn value_action(
             let key=msg[0];
             let index=key as u32;
             let literal;
+            if key>>32==35 {
+                keys[used]=key;
+                keys[used+1]=plan.strings.len() as u64;
+                used+=2;
+                continue;
+            }
             if key>>32==13 {
                 let Some(ty)=plan.types.get(index as usize) else {return false};
                 keys[used]=key;
@@ -302,9 +309,10 @@ pub(super) fn value_action(
         let port=state.session_port.as_ref().unwrap();
         let mut begin=0;
         let mut staged=Vec::new();
-        for entry in stores[..3*msg[0] as usize].chunks_exact(3) {
+        let mut emitted=Vec::new();
+        for (i,entry) in stores[..3*msg[0] as usize].chunks_exact(3).enumerate() {
             let end=entry[1] as usize;
-            let origin=msg[6+staged.len()];
+            let origin=msg[6+i];
             let original=origin.checked_sub(1).and_then(|i|sources[i as usize]);
             let value=if let Some(source)=original {
                 // Keep the original Rc children and their row identities.
@@ -313,13 +321,21 @@ pub(super) fn value_action(
                 let Ok(value)=Value::from_bytes(&output[begin..end]) else {return false};
                 value
             };
-            staged.push((SlotsId(entry[0] as u32),value,entry[2] as u32));
+            if entry[0]>>63!=0 {
+                let name=(entry[0]>>16) as u32;
+                let Value::List(items)=value else {return false;};
+                assert_eq!(items.len(),entry[0] as u16 as usize);
+                emitted.push((plan.strings[name as usize].to_string(),items.iter().cloned().collect()));
+            } else {
+                staged.push((SlotsId(entry[0] as u32),value,entry[2] as u32));
+            }
             begin=end;
         }
         assert_eq!(begin,msg[1] as usize);
         if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
             std::eprintln!("K value {} {attempt} {} {:?}",id.0,msg[0],&output[..begin]);
         }
+        commands.extend(emitted);
         for (slot,value,pc) in staged {
             writes.push((slot,value));
             port.store_pc(slot,pc);

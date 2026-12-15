@@ -183,7 +183,7 @@ EDITS.update({
 
 EDITS.update({
     "batch_end": ("if offset!=names.len: return 8", "if offset>names.len: return 8"),
-    "batch_utf8": ("if base_validate(name)!=as_u64(size): return 8", "if size>names.len: return 8"),
+    "batch_utf8": ("if base_validate(name)!=as_u64(size): return 8\n\t\ttotal+=", "if size>names.len: return 8\n\t\ttotal+="),
     "batch_step": ("start+=width\n\t\ti+=argc", "start+=0\n\t\ti+=argc"),
     "batch_new": ("if msg[0]==1: at=rows.len", "if msg[0]==0: at=rows.len"),
     "batch_take": ("msg[1+i]=as_u64(taken.at(i))", "msg[1+i]=as_u64(i)"),
@@ -718,7 +718,7 @@ EDITS.update({
 })
 
 EDITS.update({
-    'record_request': ('msg[1]=frame.pc\n\t\t\t\treturn 15','msg[1]=as_u64(frame.next)\n\t\t\t\treturn 15'),
+    'record_request': ('msg[0]=key\n\t\t\t\tmsg[1]=frame.pc\n\t\t\t\treturn 15','msg[0]=key\n\t\t\t\tmsg[1]=as_u64(frame.next)\n\t\t\t\treturn 15'),
     'record_type': ('if args[cursor]!=key or args[cursor+1]>0xffffffff:', 'if args[cursor]==key or args[cursor+1]>0xffffffff:'),
     'record_bound': ('or args[cursor+1]>0xffffffff: return 8', 'or args[cursor+1]>0x100000001: return 8'),
     'record_fields': ('let width=as_u32(args[cursor+1])','let width=as_u32(args[cursor])'),
@@ -735,4 +735,26 @@ EDITS.update({
     'pool_reject': ('if tag==255: return 12','if tag==255: return 8'),
     'pool_erase': ('if not plan_value_release(edit slots:, cells:, v: old): return 8','if not plan_value_release(edit slots:, cells:, v: plan_value_unit()): return 8'),
     'pool_undo': ('let released=plan_value_release(edit slots:, cells:, v: value)','let released=plan_value_release(edit slots:, cells:, v: plan_value_unit())'),
+})
+
+EDITS.update({
+    'typed_release': ('while queue.len>0: queue.pop()', 'while queue.len>1: queue.pop()'),
+    'typed_name': ('if size>data.len-pos: return 8\n\t\tlet name=data.tail(pos).take(size)', 'if size>=data.len-pos: return 8\n\t\tlet name=data.tail(pos).take(size)'),
+    'typed_arity': ('plan_items_as_slice(slots:, v: list).len!=arity', 'plan_items_as_slice(slots:, v: list).len==arity'),
+    'typed_ticket': ('fields[2]=loan','fields[2]=loan-1'),
+    'typed_list': ('fields[1]=list.payload','fields[1]=0'),
+    'typed_short': ('msg[0]=total\n\tmsg[1]=count', 'msg[0]=count\n\tmsg[1]=count'),
+    'typed_names': ('if names: continue','if not names: continue'),
+    'typed_bytes': ('msg[dst+2+i]=bits', 'msg[dst+2+i]=bits>>8'),
+    'typed_header': ('(head&0xffffffff00000000)|rows.at(pos-3)', '(head&0xffffffff00000000)|rows.at(pos-2)'),
+    'typed_drop': ('if not cp_session_release_queue(edit queue: drained,', 'if cp_session_release_queue(edit queue: drained,'),
+})
+
+EDITS.update({
+    'emit_name': ('let request=0x2300000000|name','let request=0x2300000000|arg'),
+    'emit_bound': ('or name>=args[cursor+1]', 'or name>args[cursor+1]'),
+    'emit_key': ('if args[cursor]!=request', 'if args[cursor]==request'),
+    'emit_marker': ('0x8000000000000000|arg', '0x4000000000000000|arg'),
+    'emit_stack': ('if count_args>frame.sp: return 8', 'if count_args>=frame.sp: return 8'),
+    'emit_list': ('count: count_args, t: 14)', 'count: count_args, t: 13)'),
 })

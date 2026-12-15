@@ -1374,3 +1374,33 @@ evaluator heap. Report its request number when an unchanged input
 is stored. Two distinct parameters with identical list bytes are
 stored in reverse order in the private test. The million-case value
 and record comparisons also check the source position.
+
+## Command storage and execution
+
+A token per command left the host queue responsible for every
+payload. The same plan pool that holds pending writes can now keep
+each finite, bounded argument list alive. The queue retains its own
+references even if a pending write to the same slot is replaced.
+A failed enqueue releases its private batch. A drain moves the
+selected references to a second queue, whose contents stay live
+until the host confirms delivery. The host can read just names and
+arities for a predicate. Its borrowed view expires on the next edit.
+
+Seed da7a55c01504 compared one million steps with a Rust vector.
+It prepended 636,278 commands and appended 638,316. Full, named
+and predicate drains selected 735,071, 170,283 and 369,239 commands.
+The reference read the complete queue after each step and checked
+107,035 exceptional loan numbers. Malformed batches, an exhausted
+arena, truncated headers and a saturated loan counter are separate
+private cases.
+
+The action interpreter uses the same lowerer as the evaluator.
+On a command it checks the string id, collects the specified suffix
+of the value stack and emits the ordered arguments as a list. A
+store and a command may occur in either order. The adapter waits
+for the whole batch to decode before publishing either kind of
+effect. The settlement code can still refuse a dialog or a URL.
+Seed da7a55c01505 ran one million bodies through Exact3 and K.
+Both issued two million commands with two million arguments and
+26,465,565 bytes. Five mounted fixtures exercise empty arguments,
+a write followed by a command, and two commands in succession.

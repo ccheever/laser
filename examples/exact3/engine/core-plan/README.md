@@ -98,7 +98,8 @@ words. Before evaluation K checks typed parameters and capture rules
 against the declared plan schema. The same evaluator checks writes, derives
 and replies before publication. K selects the last submitted value for
 each slot and finds the proposed router. Op 112 evaluates bounded
-mixed actions, including record construction, and reports original
+mixed actions, including record construction and command arguments,
+and reports original
 input loans for unchanged stores. K tracks the active action and
 last write PCs. Hook callbacks, larger actions and graph settlement
 still use Rust. The reharvest counts K evaluations and stores. The adapter
@@ -107,7 +108,9 @@ cp_session_once. The owner reserves and publishes the selected
 UTF-8 lines and exposes the stored bytes to Rust for borrowed journal
 views. K stores host geometry and answers frame and measure
 during action evaluation. For overload drains it orders the commands
-using the answers from the host callback. K stores pending primitive
+using the answers from the host callback. K owns ordinary command
+argument lists through delivery. The host materializes a borrowed
+view on demand and retains exceptional loans. K stores pending primitive
 bits and owns a plan value pool for bounded strings and aggregates.
 A borrowed Rust view supplies references and exceptional loans.
 Submission order survives failed publication. Only an accepted
@@ -900,12 +903,12 @@ earn no source coverage.
 | `Session::role` | `cp_session_role` | session |
 | `Session::journal` | `CpSession.send` 10 or 50 | session |
 | `Session::open_modals` | `CpSession.send` 8 | session |
-| `Session::commands` | `CpSession.send` 13 | session |
-| `Session::drain_commands` | `CpSession.send` 12 or 48 mode 0, then 14 | session |
-| `Session::drain_matching_commands` | `CpSession.send` 29 or 48 mode 2 with predicate answers, then 14 | session |
-| `Session::drain_command_overloads` | `CpSession.send` 29 or 48 mode 2 with predicate answers, then 14 | session |
-| `Session::restore_commands` | `CpSession.send` 47 mode 0, or 11 per command in reverse order | session |
-| `Session::drain_named_commands` | `CpSession.send` 12 or 48 mode 1, then 14 | session |
+| `Session::commands` | `CpSession.send` 121 mode 0 | session |
+| `Session::drain_commands` | `CpSession.send` 48 mode 0, then 121 and 122 | session |
+| `Session::drain_matching_commands` | `CpSession.send` 121 for names, 48 mode 2 with predicate answers, then 121 and 122 | session |
+| `Session::drain_command_overloads` | `CpSession.send` 121 for names, 48 mode 2 with predicate answers, then 121 and 122 | session |
+| `Session::restore_commands` | `CpSession.send` 120 mode 0 | session |
+| `Session::drain_named_commands` | `CpSession.send` 48 mode 1, then 121 and 122 | session |
 | `Session::set_validate_dialog_commands` | `CpSession.send` 42 | session |
 | `Session::take_did_reset` | `CpSession.send` 46 | session |
 | `Session::check_guards_all_tabs` | `cp_session_check_guards_all_tabs` | session |
