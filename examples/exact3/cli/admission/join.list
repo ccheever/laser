@@ -4,3 +4,7 @@ check.lsrk
 overlays.lsrk
 vendor/core-plan/advice.lsrk
 admit.lsrk
+module.lsrk
+manifest.lsrk
+starter.lsrk
+inspect.lsrk

@@ -43,6 +43,12 @@ def stitch(work, rows):
             if folder.exists():
                 pending.append(folder.name)
             continue
+        if item['group']=='admission' and (folder/'vendor/schema').is_dir():
+            from module_schema import select
+            modules,functions=select(folder/'vendor/schema')
+            for path in modules:
+                paths[path.resolve()]=None
+            bodies.append(functions)
         for path in files:
             location = path.resolve()
             if location in paths:

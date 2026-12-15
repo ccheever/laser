@@ -111,6 +111,8 @@ def install(oracle, work, dest):
     try:
         from install_check import install as install_check
         install_check(admission,src/'ops/check.rs',with_sites=True)
+        from install_module import install as install_module
+        install_module(admission,src/'ops/module.rs')
     finally:
         sys.path.pop(0)
     fmt=src/'ops/fmt.rs'
@@ -210,7 +212,7 @@ def compare_suites(oracle, work, tree):
                                'cli/src/ops/check_overlays.rs',
                                'cli/src/ops/explain.rs', 'cli/src/ops/fix.rs', 'cli/src/ops/fix/file.rs',
                                'cli/src/ops/fix/model.rs', 'cli/src/ops/fix/replace.rs', 'cli/src/ops/fmt.rs',
-                               'cli/src/ops/help.rs', 'cli/src/ops/mod.rs',
+                               'cli/src/ops/help.rs', 'cli/src/ops/mod.rs', 'cli/src/ops/module.rs',
                                'cli/src/ops/operations.rs', 'cli/src/ops/version.rs',
                                'cli/src/parse.rs', 'cli/src/reference.rs', 'cli/src/schema.rs', 'cli/src/spec.rs'], changed
     # Compare the exceptions as well as the successful case names.

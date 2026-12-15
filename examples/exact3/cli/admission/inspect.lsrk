@@ -1,0 +1,148 @@
+// Release is the compact, typed release from the module provider.
+// The second loan holds public display fields in provider order.
+fn xcli_m_field(row: Slice[u8], edit at: u32, edit d: Slice[u8], edit p: u32) -> bool:
+	facets fuel
+	let end=ms_text(s: row,p: at)
+	if end==0: return false
+	xcli_p_b(edit d:,edit p:,s: row.take(end).tail(at+4))
+	at=end
+	return true
+
+fn xcli_m_entries(row: Slice[u8], start: u32, edit d: Slice[u8], edit p: u32) -> bool:
+	facets fuel
+	var at=start
+	if at>row.len or row.len-at<4: return false
+	let entries=row.read_u32_le(at)
+	at+=4
+	if entries==0: xcli_p_b(edit d:,edit p:,s: b"  No local packages selected.\n")
+	for i in 0..<entries:
+		xcli_p_b(edit d:,edit p:,s: b"  ")
+		if not xcli_m_field(row:,edit at:,edit d:,edit p:): return false
+		xcli_p_b(edit d:,edit p:,s: b"  ")
+		if not xcli_m_field(row:,edit at:,edit d:,edit p:): return false
+		xcli_p_b(edit d:,edit p:,s: b" ")
+		if not xcli_m_field(row:,edit at:,edit d:,edit p:): return false
+		xcli_p_b(edit d:,edit p:,s: b"\n")
+		if row.len-at<4: return false
+		let commands=row.read_u32_le(at)
+		at+=4
+		for j in 0..<commands:
+			xcli_p_b(edit d:,edit p:,s: b"    command ")
+			if not xcli_m_field(row:,edit at:,edit d:,edit p:): return false
+			xcli_p_b(edit d:,edit p:,s: b"\n")
+	for phase in 0..<2:
+		if row.len-at<4: return false
+		let count=row.read_u32_le(at)
+		at+=4
+		for i in 0..<count:
+			if phase==0:
+				xcli_p_b(edit d:,edit p:,s: b"  ")
+				if not xcli_m_field(row:,edit at:,edit d:,edit p:): return false
+				xcli_p_b(edit d:,edit p:,s: b" opens ")
+			else: xcli_p_b(edit d:,edit p:,s: b"  requires ")
+			if not xcli_m_field(row:,edit at:,edit d:,edit p:): return false
+			xcli_p_b(edit d:,edit p:,s: b"\n")
+	return at==row.len
+
+fn xcli_m_links(doc: Slice[u8], text: bool, edit tmp: Slice[u8], edit d: Slice[u8], edit p: u32) -> bool:
+	facets fuel
+	let part=xcli_co_find(s: doc,key: b"link")
+	if part==0: return true
+	let start=as_u32(part>>32)
+	if doc[start]!=91: return true
+	var state: FixedArray[u32,135]=fixed_new()
+	var next: FixedArray[u32,1]=fixed_new()
+	var comma=false
+	while true:
+		let token=base_pull(s: doc.take(as_u32(part)).tail(start),edit state: state.as_mut_slice())
+		if token==0: break
+		if token>=16: return false
+		if token==6 and state[1]==1:
+			let lo=start+state[3]
+			let hi=start+state[4]
+			if hi-lo>=8 and doc.eq_at(lo+1,b"local/"):
+				if text:
+					let n=base_unquote(s: doc,start: lo,edit next: next.as_mut_slice(),edit dst: tmp)
+					if n<0: return false
+					xcli_p_b(edit d:,edit p:,s: b"  ")
+					xcli_p_b(edit d:,edit p:,s: tmp.take(as_u32(n)))
+					xcli_p_b(edit d:,edit p:,s: b" selected by app.json link\n")
+				else:
+					if comma: xcli_p_b(edit d:,edit p:,s: b",")
+					comma=true
+					xcli_p_b(edit d:,edit p:,s: doc.take(hi).tail(lo))
+	return true
+
+@export_abi
+pub fn xcli_module_inspect(manifest, release, row, host, output: Slice[u8], receipt, parent: bool, edit tape: Slice[u32], edit canon: Slice[u8], edit tmp: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	let size=base_json(s: manifest,edit tape:,edit dst: canon)
+	if size==-2: return 0
+	if size<0: return size
+	if receipt:
+		if base_compare(a: host,b: b"web")==0:
+			return xcli_m_refuse(inspect: true,reason: b"web providers are pinned in the publication",edit d:)
+		if not parent: return xcli_m_refuse(inspect: true,reason: b"Missing receipt directory",edit d:)
+	var p: u32=0
+	if receipt: xcli_p_u(edit d:,edit p:,x: 2)
+	else: xcli_p_u(edit d:,edit p:,x: 1)
+	let result=p
+	p+=4
+	xcli_p_b(edit d:,edit p:,s: b"{\x22files\x22:[")
+	if receipt and not xcli_c_quoted(edit d:,edit p:,s: output): return -1
+	xcli_p_b(edit d:,edit p:,s: b"],\x22link\x22:[")
+	if not xcli_m_links(doc: canon.take(as_u32(size)),text: false,edit tmp:,edit d:,edit p:): return -1
+	xcli_p_b(edit d:,edit p:,s: b"],\x22surface\x22:")
+	xcli_p_b(edit d:,edit p:,s: release)
+	xcli_p_b(edit d:,edit p:,s: b",\x22target\x22:")
+	if not xcli_c_quoted(edit d:,edit p:,s: host): return -1
+	xcli_p_b(edit d:,edit p:,s: b"}")
+	xcli_p_close(edit d:,p:,start: result)
+	let lines=p
+	p+=4
+	xcli_p_b(edit d:,edit p:,s: b"App modules for ")
+	var at: u32=0
+	if not xcli_m_field(row:,edit at:,edit d:,edit p:): return -2
+	xcli_p_b(edit d:,edit p:,s: b" on ")
+	xcli_p_b(edit d:,edit p:,s: host)
+	xcli_p_b(edit d:,edit p:,s: b"\n")
+	if not xcli_m_links(doc: canon.take(as_u32(size)),text: true,edit tmp:,edit d:,edit p:): return -1
+	if not xcli_m_entries(row:,start: at,edit d:,edit p:): return -2
+	if receipt:
+		xcli_p_b(edit d:,edit p:,s: b"Wrote ")
+		xcli_p_b(edit d:,edit p:,s: output)
+		xcli_p_b(edit d:,edit p:,s: b"\n")
+	xcli_p_close(edit d:,p:,start: lines)
+	if p>d.len: return -1
+	if receipt:
+		let n=ms_release_json(s: release,edit dst: d.tail_mut(p))
+		if n<0: return n
+		p+=as_u32(n)
+	return as_i64(p)
+
+// One receipt per successful inspection. First prepare an unpublished
+// file, then write and atomically publish without replacing any path.
+@export_abi
+pub fn xcli_module_receipt(size: u64, reply: u32, count: u64, edit st: Slice[u64]) -> i64:
+	if st.len<3: return -1
+	let prior=st[0]
+	if prior>4 or st[1]>size or reply>2: return -2
+	if count>size-st[1] or (count!=0 and (prior!=2 or reply!=0)): return -2
+	if reply==2 and prior!=2: return -2
+	if prior==0 and reply!=0: return -2
+	var op=prior+1
+	if prior==4: op=0
+	else if reply==2: op=2
+	else if reply==1 or (prior==2 and count==0):
+		st[2]=prior
+		if prior==2 and reply==0: st[2]=4
+		if prior==1: op=0
+		else: op=4
+	else if prior==1 and size==0: op=3
+	else if prior==2:
+		st[1]+=count
+		if st[1]<size: op=2
+	else if prior==3: op=0
+	st[0]=op
+	if op==0: st[0]=5
+	return as_i64(op)

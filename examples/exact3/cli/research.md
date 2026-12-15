@@ -500,3 +500,21 @@ found median slowdowns of 982.38% in the bounded UTF-8 reader and
 rose by 393,216 and 835,584 bytes respectively. The other four paired
 intervals include slowdowns. Keep Rust for every workload. Revisit
 validation and the second parse in an integrated profiling pass.
+
+## Module creation and inspection
+
+[observed] The [module study](admission/research.md) covers the
+manifest transform, five generated files, publication guard, structured
+release, output and failure handling. Native and Wasm approved 4,841
+sites with 2,795 residual. Rust retains provider inspection and typed
+release projection. Large changes between the two Rust controls make
+the handler comparisons inconclusive. No adoption is proposed.
+
+[observed] The compiler changed to 335a4d45 during the comparison.
+An equality assertion stopped the report from combining runs across
+pins. The native library, Rust pair, generated probe and cost samples
+were rebuilt under the new pin. All 13 shared records passed edits
+through an import while their original values remained in a borrowed
+arena. A direct slice view of that record arena still fails with
+LSR0107. Indexed reads work. The existing scalar status interface
+lets the caller retain a request across independent host invocations.

@@ -2,7 +2,7 @@
 
 The CLI port remains experimental and incomplete. The lead group owns
 the manual, parser, version, help, schemas, operation listing,
-explanation, part of the table generator, fix and formatter controllers and check input in K. Shipping Rust
+explanation, part of the table generator, fix and formatter controllers and parts of check and module in K. Shipping Rust
 remains in place. No other CLI group implementation was available to
 join at the last local integration check.
 
@@ -10,9 +10,9 @@ join at the last local integration check.
 
 | Rung | Rust files | Rust lines | Evidence |
 |---|---:|---:|---|
-| 0 | 40 | 14,276 | 21 source files and 19 Rust test files |
+| 0 | 39 | 14,053 | 20 source files and 19 Rust test files |
 | 1 | 1 | 343 | Partial build script |
-| 2 | 23 | 4,440 | Eleven complete sources, seven partial sources and five replayed test files |
+| 2 | 24 | 4,663 | Eleven complete sources, eight partial sources and five replayed test files |
 | 3 | 0 | 0 | Three existing integration failures |
 | 4 | 0 | 0 | No independent review |
 | Total | 64 | 19,059 | Each original file appears in one group |
@@ -31,7 +31,12 @@ fix_scenario.rs case passed through the K file and input controllers.
 
 ## Checks
 
-Update 5 is now active. This section uses the last completed
+Update 6 is active. The 11:49 Pacific merge incorporated b6a8643bd.
+The compiler changed at 11:44 Pacific. Three ongoing runs with mixed
+pins were stopped and retained as scratch/combined12.log through
+combined14.log. The fresh comparison started at 11:50. The shared
+record trial passed all 13 cases with edits and borrowed arenas.
+The module study uses 335a4d45. Earlier figures below use Update 5. This section uses the last completed
 comparisons for each component. The compiler changed during one run
 at 09:18 Pacific. That run was discarded. The unchanged decimal
 module initially failed Lean with the new compiler during installation.
@@ -152,6 +157,14 @@ individual groups include the previously recorded runs.
   4,497 sites with 2,680 residual. See admission/site-comparison.json.
   A short key first trapped in eq_at and the longest list hint ran out
   of space. Explicit length checks and a larger hint buffer corrected both.
+* All 78 module comparisons and 1,000,000 generated manifest cases
+  matched. The module suite passed 210 tests on three builds, detected
+  all 36 directed faults and brought the admission Wasm probe to 12,400
+  calls. Native and Wasm approved 4,841 sites with 2,795 residual. See
+  admission/module-comparison.json. Receipt publication and manifest
+  changes remain experimental. The paired creation and inspection
+  medians fell 32.09% and 75.78%, but control variation precludes
+  adoption. See admission/research.md for memory costs and intervals.
 * The repository gate passed all seven budget categories and 22 of 22
   regression tests. Issue format passed. The reference check covered
   299 documents and 1,842 references with zero errors or unchecked items.
@@ -265,7 +278,7 @@ admission/oracle/editor-timing.json for samples. Keep Rust in place.
 
 The lead took admission after the 10:33 Pacific fetch of 513a16a27.
 The 11:13 Pacific merge integrated 7ed7c602a. The remaining admission
-work covers target diagnostics, compilation and module. Dev, feedback,
+work includes source lookup, diagnostics, compilation and provider inspection. Dev, feedback,
 release, launch and process
 were absent. No shared-type request was pending.
 The lane brief excludes reviewers and remote calls. Astra 6.3, Fable

@@ -18,15 +18,17 @@ test_xcli_ for tests. Include the group in private names. This avoids
 the Contract CLI prefix. Stage the unchanged shared file beside each
 consumer in scratch. Import the flat numeric records by name. The
 compiler accepts all 13 declarations in both consumers. The
-[record experiment](oracle/records.py) imports two functions per type.
+[record experiment](oracle/records.py) imports five functions per type.
 A provider returns a record and receives one as an argument. A second
 module checks every field in both directions, 67 fields in total.
-All 13 cases passed on all three arms at 9d7587d8. Import those records
+At 335a4d45 all 13 cases also edited each field in a sibling module
+and verified that a copy pushed into a borrowed arena retained the
+old values. All three arms passed. The record slice wrappers compile.
+Local arrays of imported records still cannot supply those rows. Import those records
 and public helpers directly instead of joining their declarations.
 Use scalar and slice interfaces at the external ABI. Shared sums use the numeric tags documented there, in Rust
 declaration order. Private state with invariants stays in its module.
-Join files in dependency order only for private helpers, sums, arena
-parameters, owner methods and exports requiring a single ABI. Include
+Join files in dependency order only for private helpers, sums, owner methods and exports requiring a single ABI. Include
 shared declarations once, ahead of those bodies, when joining. Never
 join a second copy of a dependency's types. See [the record import
 trial](../../../llp/0040.001.000-native-record-imports.rfc.md).

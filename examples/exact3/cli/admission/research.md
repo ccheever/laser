@@ -147,3 +147,42 @@ serde to supply the exact error after K walks the document. Profile
 these passes separately, including the foreign allocation and transfer
 costs. These are optimized handler comparisons with ThinLTO disabled.
 A shipping process comparison with these bodies is still needed.
+
+## Module operations
+
+[observed] On compiler 335a4d45 the [module comparison](module-comparison.json)
+matched all 78 calls to the original Rust handler. It compares the
+complete outcome and directory bytes and modes before normalizing a
+temporary directory in the saved diagnostic. All 210 replays passed
+on three builds, including 29 creation traces and six receipt traces.
+The combined admission Wasm probe made 12,400 calls. All 36 directed
+changes failed. In 1,000,000 generated documents the extracted Rust
+manifest code and K agreed on 482,580 changes, 345,824 refusals and
+171,596 parse errors. The 63,710 one-byte-short probes all requested
+a retry. The generator initially hit E0382 when it moved a JSON object
+key before reusing it. Cloning that key repaired the harness.
+
+[observed] An interrupted write repeats at the previous offset. A
+zero write aborts. A later directory cleanup failure cannot replace
+a manifest mismatch. The original inode stays locked across rename.
+The stock receipt preserves typed field order, unlike a generic JSON
+value. The unchanged module provider's ms_release_json preserves this
+order while the CLI controls when the temporary file can be published.
+Its published inspection projection does not run the complete local
+provider. Keep Rust at that boundary and keep the file partial.
+
+[observed] The [timings](oracle/module-timing.json) measure eight real
+calls per process in 15 paired triples. Setup, postconditions and
+teardown are outside each timer. RSS covers the whole process. These
+optimized handler runs omit ThinLTO and run with shared-machine load.
+
+| Task | Rust median ms | Adapter median ms | Median paired change, 95% bootstrap interval | Rust and adapter peak RSS bytes | Rust repeat change |
+|---|---:|---:|---|---|---:|
+| Create five files | 321.43 | 233.53 | −32.09% [−45.54, −14.12] | 3,702,784 and 3,686,400 | −7.92% |
+| Inspect iOS and publish receipt | 430.78 | 126.99 | −75.78% [−92.57, −58.59] | 10,895,360 and 10,977,280 | −58.22% |
+
+[inferred] The Rust control changed by −73.84% to −31.48% on
+inspection. Creation's control interval was −46.59% to +42.11%.
+The adapter always ran in the middle. Cache state and storage latency
+could explain the gains. Rotate every position and measure complete
+release processes before drawing a speed conclusion. Keep Rust.

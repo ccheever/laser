@@ -1,0 +1,82 @@
+fn xcli_m_arg_test(target,name: Slice[u8],receipt: bool,expected: Slice[u8]) -> bool:
+	facets fuel
+	var tmp: FixedArray[u8,512]=fixed_new()
+	var aux: FixedArray[u8,512]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	let n=xcli_module(target:,name:,app: b"",specified: false,receipt:,edit tmp: tmp.as_mut_slice(),edit scratch: aux.as_mut_slice(),edit d: dst.as_mut_slice())
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+fn xcli_m_files_test(name,expected,created: Slice[u8]) -> bool:
+	facets fuel
+	var tmp: FixedArray[u8,128]=fixed_new()
+	var aux: FixedArray[u8,128]=fixed_new()
+	var dst: FixedArray[u8,2048]=fixed_new()
+	let n=xcli_module_files(slug: name,edit tmp: tmp.as_mut_slice(),edit pkg: aux.as_mut_slice(),edit d: dst.as_mut_slice())
+	if n!=as_i64(expected.len) or not dst.as_slice().eq_at(0,expected): return false
+	let m=xcli_module_created(slug: name,files: expected,edit d: dst.as_mut_slice())
+	return m==as_i64(created.len) and dst.as_slice().eq_at(0,created)
+
+fn xcli_m_manifest_test(s,package,expected: Slice[u8]) -> bool:
+	facets fuel
+	var tape: FixedArray[u32,512]=fixed_new()
+	var canon: FixedArray[u8,512]=fixed_new()
+	var stage: FixedArray[u8,512]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	let n=xcli_module_manifest(s:,package:,edit tape: tape.as_mut_slice(),edit canon: canon.as_mut_slice(),edit stage: stage.as_mut_slice(),edit d: dst.as_mut_slice())
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+fn xcli_m_failure_test(inspect: bool,kind: u32,subject,detail,expected: Slice[u8]) -> bool:
+	facets fuel
+	var tmp: FixedArray[u8,512]=fixed_new()
+	var d: FixedArray[u8,1024]=fixed_new()
+	let n=xcli_module_failure(inspect:,kind:,subject:,detail:,edit tmp: tmp.as_mut_slice(),edit d: d.as_mut_slice())
+	return n==as_i64(expected.len) and d.as_slice().eq_at(0,expected)
+
+fn xcli_m_inspect_test(manifest,release,row,host,output: Slice[u8],receipt,parent: bool,expected: Slice[u8]) -> bool:
+	facets fuel
+	var tape: FixedArray[u32,512]=fixed_new()
+	var canon: FixedArray[u8,512]=fixed_new()
+	var tmp: FixedArray[u8,512]=fixed_new()
+	var d: FixedArray[u8,8192]=fixed_new()
+	let n=xcli_module_inspect(manifest:,release:,row:,host:,output:,receipt:,parent:,edit tape: tape.as_mut_slice(),edit canon: canon.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit d: d.as_mut_slice())
+	return n==as_i64(expected.len) and d.as_slice().eq_at(0,expected)
+
+// Traces are triples of the requested operation, reply and byte count.
+// The terminal call checks the surviving first error and file index.
+fn xcli_m_steps_test(steps: Slice[u8], changed: bool, failure, reason, prefix, file: u64, expected: Slice[u8]) -> bool:
+	facets fuel
+	var st: FixedArray[u64,8]=fixed_new()
+	var d: FixedArray[u8,128]=fixed_new()
+	var sizes: FixedArray[u64,6]=fixed_new()
+	for i in 0..<6: sizes[i]=as_u64(i+4)
+	var reply: u32=0
+	var count: u64=0
+	var i: u32=0
+	while i<steps.len:
+		var op: i64=0
+		if changed: op=xcli_admission_step(original: b"a",observed: b"b",lengths: sizes.as_slice(),reply:,count:,edit st: st.as_mut_slice(),edit d: d.as_mut_slice())
+		else: op=xcli_admission_step(original: b"a",observed: b"a",lengths: sizes.as_slice(),reply:,count:,edit st: st.as_mut_slice(),edit d: d.as_mut_slice())
+		if op!=as_i64(steps[i]): return false
+		if op==0:
+			return i+3==steps.len and st[0]==22 and st[1]==file and st[3]==as_u64(expected.len) and st[4]==failure and st[5]==reason and st[6]==prefix and st[7]==0 and d.as_slice().eq_at(0,expected)
+		if op==11 and st[2]+st[3]!=4: return false
+		if op==15 and st[2]+st[3]!=4+st[1]+1: return false
+		reply=as_u32(steps[i+1])
+		count=as_u64(steps[i+2])
+		i+=3
+	return false
+
+fn xcli_m_receipt_test(steps: Slice[u8],written,error: u64) -> bool:
+	facets fuel
+	var st: FixedArray[u64,3]=fixed_new()
+	var reply: u32=0
+	var count: u64=0
+	var i: u32=0
+	while i<steps.len:
+		let op=xcli_module_receipt(size: 7,reply:,count:,edit st: st.as_mut_slice())
+		if op!=as_i64(steps[i]): return false
+		if op==0: return i+3==steps.len and st[0]==5 and st[1]==written and st[2]==error
+		reply=as_u32(steps[i+1])
+		count=as_u64(steps[i+2])
+		i+=3
+	return false

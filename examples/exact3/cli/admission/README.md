@@ -98,3 +98,42 @@ file offset and byte length followed by start, end, line and column.
 K orders the site indices and writes one primary line, then secondary
 lines and notes. The adapter consumes each original range once. Plan
 traversal, source lookup and relative display still use Rust.
+
+## Module commands
+
+xcli_module validates the operation and selects creation or the
+inspection host. For creation, retain the package, slug and directory
+until the result is final. xcli_module_files prepares five pairs of
+relative names and contents. Loan the manifest length followed by
+the five body lengths to xcli_admission_step. Begin with eight zero
+words. Reply with 0 for success, 1 for failure, 2 for a false predicate,
+3 for interrupted writes or 4 for a parse error. Only a successful
+write returns a count. The caller keeps the original error alive
+through cleanup.
+
+| Operations | Host work |
+|---|---|
+| 1–4 | Check regular metadata, open read/write, lock, read the original |
+| 5 | Call xcli_module_manifest and retain the new bytes and length |
+| 6–8 | Test for modules, create if absent, check directory metadata |
+| 9–11 | Create the sibling, transfer permissions, write the manifest |
+| 12 | Reserve the module directory exclusively |
+| 13–16 | Create parents, open a new file, write and close, once per entry |
+| 17–18 | Read the current manifest, then replace only if K requests it |
+| 19–21 | Remove the owned directory on failure, drop any temporary, release the lock |
+| 0 | Finish with xcli_module_created or xcli_module_failure |
+
+For inspection the host loans the manifest, compact typed release,
+artifact name, ordered entry and command names, routes and grants.
+xcli_module_inspect constructs links, display, result and receipt.
+If a receipt is due, xcli_module_receipt requests temporary creation,
+writes, publication without clobbering and cleanup as operations 1–4.
+Start with three zero words. Report interruption as 2 and errors as
+1. Publish the saved outcome on terminal success only.
+
+The provider declarations in admission/vendor/schema are unchanged
+copies from modules/schema, including its vendor/base/codec.lsrk.
+The join selects the dependencies of five functions without copying
+the provider's unrelated handlers. Rust still supplies Contract
+compilation, provider inspection, release projection, serde diagnostics,
+temporary file primitives and conversion to the foreign outcome type.

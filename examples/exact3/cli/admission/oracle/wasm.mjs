@@ -245,4 +245,79 @@ for(const [kind,...v] of JSON.parse(fs.readFileSync('admissions.json'))){
     default:assert.fail(kind)
     }
 }
+for(const [kind,...v] of JSON.parse(fs.readFileSync('module.json'))){
+    switch(kind){
+    case 'arg':{
+        const [t,name,receipt,expected]=v
+        verify(dst=>k.laser_xcli_module(loan(0,t),loan(1,name),loan(2,''),0,Number(receipt),
+            slice(3,512),slice(4,512),dst,base+128),expected)
+        break
+    }
+    case 'files':{
+        const [slug,files,created]=v
+        verify(dst=>k.laser_xcli_module_files(loan(0,slug),slice(1,128),slice(2,128),dst,base+128),files)
+        verify(dst=>k.laser_xcli_module_created(loan(0,slug),loan(1,files),dst,base+128),created)
+        assert.equal(call(k.laser_xcli_module_created(loan(0,slug),loan(1,files.slice(0,-1)),slice(9,100),base+128)),-2)
+        break
+    }
+    case 'manifest':{
+        const [doc,id,result]=v
+        const transform=(dst,words=512)=>k.laser_xcli_module_manifest(loan(0,doc),loan(1,id),
+            slice(2,words),slice(3,512),slice(4,512),dst,base+128)
+        if(result.length) verify(dst=>transform(dst),result)
+        else assert.equal(call(transform(slice(9,512))),0)
+        if(doc.length)assert.equal(call(transform(slice(9,512),0)),-1)
+        break
+    }
+    case 'failure':{
+        const [inspect,mode,subject,reason,result]=v
+        verify(dst=>k.laser_xcli_module_failure(Number(inspect),mode,loan(0,subject),loan(1,reason),slice(2,2048),dst,base+128),result)
+        break
+    }
+    case 'inspect':{
+        const [doc,release,rows,host,path,receipt,parent,result]=v
+        const form=(dst,row=rows)=>k.laser_xcli_module_inspect(loan(0,doc),loan(1,release),loan(2,row),
+            loan(3,host),loan(4,path),Number(receipt),Number(parent),slice(5,512),slice(6,512),slice(7,512),dst,base+128)
+        verify(dst=>form(dst),result)
+        if(rows.length)assert.equal(call(form(slice(9,4096),rows.slice(0,-1))),-2)
+        break
+    }
+    case 'steps':{
+        const [seq,changed,failed,reason,prefix,index,msg]=v
+        mem.fill(0,at(1),at(1)+64)
+        for(let i=0;i<6;i++)mem.writeBigUInt64LE(BigInt(i+4),at(2)+i*8)
+        const advance=(r,n,size=128)=>call(k.laser_xcli_admission_step(loan(0,"a"),loan(3,changed?"b":"a"),
+                slice(2,6),r,BigInt(n),slice(1,8),slice(9,size),base+128))
+        let r=0,n=0
+        for(let i=0;i<seq.length;i+=3){
+            if(!seq[i] && msg){
+                const before=Buffer.from(mem.subarray(at(1),at(1)+64))
+                assert.equal(advance(r,n,msg.length-1),-1)
+                assert.deepEqual(mem.subarray(at(1),at(1)+64),before)
+            }
+            const op=advance(r,n)
+            assert.equal(op,seq[i])
+            if(op===11||op===15)assert.equal(state(2)+state(3),op===11?4:state(1)+5)
+            r=seq[i+1];n=seq[i+2]
+        }
+        assert.deepEqual([0,1,3,4,5,6,7].map(state),[22,index,msg.length,failed,reason,prefix,0])
+        assert.equal(mem.toString('utf8',at(9),at(9)+state(3)),msg)
+        assert.equal(advance(0,0),-2)
+        break
+    }
+    case 'receipt':{
+        const [seq,written,error]=v
+        mem.fill(0,at(1),at(1)+24)
+        let r=0,n=0
+        for(let i=0;i<seq.length;i+=3){
+            assert.equal(call(k.laser_xcli_module_receipt(7n,r,BigInt(n),slice(1,3),base+128)),seq[i])
+            r=seq[i+1];n=seq[i+2]
+        }
+        assert.deepEqual([0,1,2].map(state),[5,written,error])
+        assert.equal(call(k.laser_xcli_module_receipt(7n,0,0n,slice(1,3),base+128)),-2)
+        break
+    }
+    default:assert.fail(kind)
+    }
+}
 console.log(calls)
