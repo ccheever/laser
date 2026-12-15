@@ -1,0 +1,55 @@
+fn sw_test_extent_check(header: Slice[u8], named, values: bool, kind: u32, measuring, measured, checked: bool, before: u64, reads, queries, status: u32, charge: u64, known, pinned: bool) -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u64,2]=fixed_new()
+	c[1]=before
+	var count: u32=0
+	var lengths: u32=0
+	var seen=measured
+	var saved=checked
+	var code: u32=SW_NONE
+	var verified=false
+	for i in 0..<6:
+		let op=sw_extent_check(edit c: c.as_mut_slice(), named:, values:, kind:, measuring:, measured:, checked:)
+		if op==1:
+			lengths+=1
+			if header.len<64:
+				code=1
+				break
+			seen=true
+		else if op==2:
+			count+=1
+			if header.len<64:
+				code=2
+				break
+		else if op==3:
+			if count!=1: return false
+			if sw_run_file(b: header, lo: 0, hi: 0, id: 123, values:)!=0:
+				code=3
+				break
+			verified=true
+		else if op==4:
+			if not verified: return false
+			saved=true
+			code=0
+			break
+		else:
+			code=op
+			break
+	return count==reads and lengths==queries and code==status and c[1]==charge and seen==known and saved==pinned
+
+fn sw_test_extent_pass(start, count, stride: u32, want: Slice[u8], headers: u32, done: bool, next: u32) -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u32,2]=fixed_new()
+	var n: u32=0
+	var read: u32=0
+	for j in start..<count+1:
+		var refs: u64=1
+		if j%stride==0: refs=0
+		let measured=j%5==1
+		let op=sw_extent_next(edit pass: c.as_mut_slice(), number: 4+j*2, present: j<count, references: refs, measured:, whole: false)
+		if op==0 or op==4: return (op==0)==done and c[1]==next and read==headers and n==want.len
+		if op==3: read+=1
+		if op==2 or (op==3 and not measured):
+			if n>=want.len or as_u32(want[n])!=j: return false
+			n+=1
+	return false

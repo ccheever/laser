@@ -44,7 +44,7 @@ src=(d/'value.lsrk').read_text()
 small={}
 for row in records():
     op,a,b,w=row
-    if op and len(a)+len(b)+len(w)<4000:
+    if op not in (0, 7) and len(a)+len(b)+len(w)<4000:
         for label,_,_,x,needle in edits:
             if op!=x or label in small: continue
             if label=='depth' and w!=bytes([0,65,0,0,0]): continue

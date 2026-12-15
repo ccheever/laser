@@ -69,3 +69,42 @@ fn audit_cases() {
         reply_runs(&s);
     }
 }
+
+fn second_audit() {
+    let kinds = r#"[{"name":"m","prefix":"@"}]"#;
+    for c in ["", " ", "\t", "\r", "\n", "\r\n", "\u{000b}"] {
+        let source = format!("@\"a{c}b\"");
+        let mut key = String::new();
+        stock::wire::json_string(&mut key, &source);
+        let faces = format!(r#"[{{"source":{key},"label":"HIT"}}]"#);
+        let atoms = parse(kinds, &faces);
+        style_with(&format!("{source} "), None, &atoms);
+    }
+    let atoms = parse(kinds, r#"[{"source":"@\"a\rb\"","label":"HIT"}]"#);
+    style_with("@\"a\rb\" ", None, &atoms);
+    for t in [
+        "42", "42s", "42ss", "42sss", "42ss&x=1", "42sS", "ss", "42.1ss",
+    ] {
+        let s = format!("https://www.youtube.com/watch?v=abcdefghijk&t={t}");
+        embed(&s);
+        segments(&s, 0);
+    }
+    for cell in [r"right\|", r"right|", r"\|", "|", r"right\\|"] {
+        let s = format!("a|b\n-|-\nx|{cell}");
+        segments(&s, 0);
+        segments_with_fences(&s, 1);
+    }
+    for s in [
+        "![x]za)",
+        "![x](a)",
+        "![x])",
+        "![x] (a)",
+        "[x]zhttps://youtu.be/a)",
+    ] {
+        segments(s, 0);
+        style(s, None);
+    }
+    for n in 1..=6 {
+        pieces(&format!("{} text \x60code\x60", "#".repeat(n)));
+    }
+}

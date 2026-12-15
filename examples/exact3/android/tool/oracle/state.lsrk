@@ -1,0 +1,116 @@
+// Raw bytes and undersized buffers cannot be obtained from the typed Rust API.
+pub fn test_at_bad_utf8() -> bool:
+	return at_media(b"assets/app_assets/\xff.png")==0 and at_signer(b"Signer certificate SHA-256 digest: \xff")==0x100000000
+
+pub fn test_at_bad_options() -> bool:
+	var slots: FixedArray[u32,10]=fixed_new()
+	var offsets: FixedArray[u32,4]=fixed_new()
+	offsets[1]=1
+	offsets[2]=10
+	offsets[3]=11
+	if at_parse_args(data: b"x--package\xff",starts: offsets.as_slice(),edit opts: slots.as_mut_slice())!=3: return false
+	if at_parse_args(data: b"x--app-dir\xff",starts: offsets.as_slice(),edit opts: slots.as_mut_slice())!=0: return false
+	offsets[2]=15
+	offsets[3]=16
+	return at_parse_args(data: b"x--expect-world\xff",starts: offsets.as_slice(),edit opts: slots.as_mut_slice())==4
+
+pub fn test_at_packages() -> bool:
+	var dst: FixedArray[u8,3]=fixed_new()
+	if at_package(s: b"a.b",edit dst: dst.as_mut_slice())!=3: return false
+	if at_package(s: b"a.bc",edit dst: dst.as_mut_slice())!= -2: return false
+	return dst.as_slice().eq_at(0,b"a.b") and not at_ext(s: b"Z",suffix: b".zz") and at_ext(s: b"Z",suffix: b"z")
+
+pub fn test_at_zip_fail_atomic() -> bool:
+	var row: FixedArray[u32,6]=fixed_new()
+	row[0]=91
+	if at_signature(data: b"",directory: 0)!=0: return false
+	if at_signature(data: b"",directory: 33)!=0: return false
+	if at_directory(data: b"PK",low: 0,high: 3,edit row: row.as_mut_slice()): return false
+	if at_entry(data: b"",limit: 0,central: b"",edit row: row.as_mut_slice()): return false
+	return row[0]==91
+
+pub fn test_at_request_order() -> bool:
+	for request in 1..<5:
+		if at_rust_src(request:,succeeded: false)!=5: return false
+	if at_rust_src(request: 0,succeeded: false)!=1: return false
+	if at_rust_src(request: 4,succeeded: true)!=0: return false
+	if at_rust_src(request: 5,succeeded: true)!=6: return false
+	if at_rust_src(request: 6,succeeded: true)!=6: return false
+	for i in 1..<4:
+		if at_rust_src(request: i,succeeded: true)!=i+1: return false
+	return true
+
+pub fn test_at_delivery() -> bool:
+	if at_delivery(hello: false,request: 0,succeeded: true)!=0: return false
+	if at_delivery(hello: true,request: 1,succeeded: false)!=0: return false
+	for i in 0..<5:
+		if at_delivery(hello: true,request: i,succeeded: true)!=i+1: return false
+		if i>1 and at_delivery(hello: true,request: i,succeeded: false)!=i+4: return false
+	return at_delivery(hello: true,request: 5,succeeded: true)==9 and at_delivery(hello: false,request: 1,succeeded: true)==9
+
+pub fn test_at_gradle() -> bool:
+	for i in 0..<8:
+		var next=i+1
+		if i==3: next=5
+		if i==7: next=0
+		if at_gradle(request: i,ok: true)!=next: return false
+		if i>0 and i!=3 and at_gradle(request: i,ok: false)!=i+10: return false
+	return at_gradle(request: 3,ok: false)==4 and at_gradle(request: 8,ok: false)==18
+
+pub fn test_at_build() -> bool:
+	for i in 0..<11:
+		if at_build_step(hello: true,delivery: true,completed: i,succeeded: true)!=i+1: return false
+	for j in 1..<12:
+		if at_build_step(hello: true,delivery: false,completed: j,succeeded: false)!=j+16: return false
+	if at_build_step(hello: false,delivery: false,completed: 6,succeeded: true)!=9: return false
+	if at_build_step(hello: true,delivery: false,completed: 7,succeeded: true)!=9: return false
+	if at_build_step(hello: false,delivery: true,completed: 6,succeeded: true)!=8: return false
+	if at_build_step(hello: true,delivery: true,completed: 11,succeeded: true)!=0: return false
+	return at_build_step(hello: true,delivery: false,completed: 12,succeeded: true)==32
+
+pub fn test_at_cost() -> bool:
+	var sizes: FixedArray[u64,21]=fixed_new()
+	var limits: FixedArray[u64,21]=fixed_new()
+	if at_ledger(measured: sizes.as_slice().take(20),ceiling: limits.as_slice())!=0xffffffff: return false
+	if at_ledger(measured: sizes.as_slice(),ceiling: limits.as_slice().take(20))!=0xffffffff: return false
+	if at_check_sizes(measured: sizes.as_slice(),ceiling: limits.as_slice())!=128: return false
+	for i in 0..<21:
+		sizes[i]=4096
+		limits[i]=4096
+		if at_ledger(measured: sizes.as_slice(),ceiling: limits.as_slice())!=0: return false
+		limits[i]=4095
+		let row=(i/7)<<16
+		if at_ledger(measured: sizes.as_slice(),ceiling: limits.as_slice())!=(row|(((i%7)+1)<<8)): return false
+		limits[i]=0
+		if at_ledger(measured: sizes.as_slice(),ceiling: limits.as_slice())!=(row|(1<<(i%7))): return false
+		limits[i]=4096
+	sizes[0]=4097
+	sizes[6]=4097
+	return at_ledger(measured: sizes.as_slice(),ceiling: limits.as_slice())==65
+
+pub fn test_at_pin() -> bool:
+	if at_merge_pin(known: false,version: b"",digest: b"",candidate: b"1",hash: b"a")!=1: return false
+	if at_merge_pin(known: true,version: b"1",digest: b"a",candidate: b"1",hash: b"a")!=0: return false
+	if at_merge_pin(known: true,version: b"1",digest: b"a",candidate: b"2",hash: b"a")!=2: return false
+	return at_merge_pin(known: true,version: b"1",digest: b"a",candidate: b"1",hash: b"b")==2
+
+pub fn test_at_directory_policy() -> bool:
+	if at_output(path: b"-",resolved: false,inside: false,target: false)!=1: return false
+	if at_output(path: b"",resolved: false,inside: false,target: false)!=2: return false
+	if at_output(path: b"x",resolved: true,inside: true,target: false)!=3: return false
+	return at_output(path: b"x",resolved: true,inside: true,target: true)==0 and at_output(path: b"x",resolved: true,inside: false,target: false)==0
+
+pub fn test_at_dispatch() -> bool:
+	if at_command(verb: b"preflight",argc: 1)!=1 or at_command(verb: b"preflight",argc: 2)!=0: return false
+	if at_command(verb: b"game",argc: 2)!=2 or at_command(verb: b"build",argc: 3)!=3: return false
+	if at_command(verb: b"gen-world-table",argc: 3)!=4 or at_command(verb: b"gen-launch-exls",argc: 3)!=5: return false
+	if at_command(verb: b"bake-vectors",argc: 3)!=6 or at_command(verb: b"stage-native-views",argc: 4)!=7: return false
+	return at_command(verb: b"verify-hybrid",argc: 0)==0 and at_command(verb: b"verify-hybrid",argc: 1)==8
+
+pub fn test_at_capacity() -> bool:
+	var dst: FixedArray[u8,1]=fixed_new()
+	if at_literal(s: b"",edit dst: dst.as_mut_slice())!= -1: return false
+	if at_hex(s: b"a",edit dst: dst.as_mut_slice()): return false
+	if at_activity(product: 2,part: 0,edit dst: dst.as_mut_slice())!= -2: return false
+	if at_digest(data: b"",resources: b"",marker: true,edit dst: dst.as_mut_slice()): return false
+	return at_product_text(product: 0,apk: false,edit dst: dst.as_mut_slice())== -1 and at_product_text(product: 3,apk: true,edit dst: dst.as_mut_slice())== -2

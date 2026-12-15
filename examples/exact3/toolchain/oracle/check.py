@@ -16,7 +16,7 @@ if mode in [['mutate'],['seeds']]:
 source=assemble(root,work)
 sha=lambda data: hashlib.sha256(data).hexdigest()
 rungs={str(i):{'commands':[]} for i in range(1,4)}
-report={'scope':'joined Unix payload and storage overlays, payload differential','host':platform.platform(),
+report={'scope':'joined Unix payload, storage and transport overlays, payload differential','host':platform.platform(),
         'compiler':os.getenv('K_PIN') or os.environ['LASER_PIN'],
         'compiler_sha256':sha(Path(shutil.which(laser)).read_bytes()),
         'source_sha256':sha(source.encode()),'rungs':rungs,
@@ -107,7 +107,7 @@ def integration(which):
     if r.returncode or not entries:
         rungs['3']['status']='failed'
         raise RuntimeError('integration failed, see '+str(work))
-    rungs['3']['status']='partial payload and storage overlays'
+    rungs['3']['status']='partial payload, storage and transport overlays'
 
 def check():
     global checks,count
@@ -139,12 +139,14 @@ def check():
     report['rust']=os.environ['EXACT3_PIN']
     from scope import scope
     report['inventory']=scope(root,tree)
-    if mode==['full'] and (root/'storage/evidence.json').exists():
-        group=(root/'storage/evidence.json').read_bytes()
-        report['storage']={'file':'storage/evidence.json','sha256':sha(group),'passed':json.loads(group)['passed']}
+    if mode==['full']:
+        for name in ('storage','transport'):
+            path=name+'/evidence.json'
+            group=(root/path).read_bytes()
+            report[name]={'file':path,'sha256':sha(group),'passed':json.loads(group)['passed']}
     report['rustc']=run(2,'rustc','--version').strip()
     fixtures(tree,work)
-    for f in ['Cargo.lock','main.rs','directories.rs','generated.rs','wasm.js']:
+    for f in ['Cargo.lock','main.rs','directories.rs','generated.rs','file_cases.rs','wasm.js']:
         shutil.copyfile(oracle/f,work/f)
     shutil.copyfile(oracle/'adapter/payload.rs',work/'bridge.rs')
     manifest=(oracle/'Cargo.toml').read_text().replace('reference/',str(tree)+'/')
@@ -174,7 +176,7 @@ def check():
     rungs['2']['host_pairs']=sum(row[1]!='unavailable' for row in rungs['2']['host_samples'])
     print(rungs['2']['native_adapter'],'native adapter comparisons and',rungs['2']['host_pairs'],'live host pairs',flush=True)
     generated=[json.loads(line) for line in run(2,exe,'generated').splitlines()]
-    assert [v['kind'] for v in generated]==[0,1,2,3,5,6,7,8,9]
+    assert [v['kind'] for v in generated]==[0,1,2,3,5,6,7,8,9,4,'file']
     assert all(v['ok']+v['refused']>=1_000_000 for v in generated)
     rungs['2']['generated']=generated
     print(sum(v['ok']+v['refused'] for v in generated),'generated payload comparisons',flush=True)

@@ -46,7 +46,7 @@ def check_edges():
             f.write(Path(test).read_text()+'\n')
         for i,(size,data) in enumerate(jobs):
             literal=''.join('\\x%02x'%b for b in data)
-            f.write(f'\npub fn test_md_edge_{i}() -> u32:\n\tfacets no_gc, fuel\n\tvar w: FixedArray[u8,{size}]=fixed_new()\n\treturn md_replay(data: b"{literal}", edit w: w.as_mut_slice())\n')
+            f.write(f'\npub fn test_md_edge_{i}() -> u32:\n\tfacets no_gc, fuel\n\tvar w: FixedArray[u32,{size//4}]=fixed_new()\n\treturn md_replay(data: b"{literal}", edit w: w.as_mut_slice())\n')
     private=11+Path('oracle/guards.lsrk').read_text().count('pub fn test_md_')
     expected=len(jobs)+private
     p=subprocess.run([os.environ['LASER'],'test',src],capture_output=True,text=True)

@@ -1,0 +1,25 @@
+fn ct_dt_next(p: Slice[u32],a,b,c: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let f=h[2]
+	let stage=h[f+4]
+	if stage==3 and h[f+5]==h[f+6] and h[f+10]<h[f+11]:
+		let row=h[f+10]
+		h[f+5]=0
+		h[f+6]=p[row+2]
+		h[f+8]=p[row+3]
+		h[f+10]+=4
+		return 0
+	if h[f+5]<h[f+6]:
+		if stage==1:
+			let i=h[f+13]
+			h[f+13]=ct_dt_end(a:,i:)
+			let index=h[f+5]
+			h[f+5]+=1
+			return ct_dt_push(t: p[h[f]+5],i:,kind: 1,index:,rule: 0,edit h:)
+		return ct_dt_field(p:,a:,b:,c:,edit h:,edit dst:)
+	if stage==4: dst[h[f+7]+8]=dst[h[f+7]+8]^128
+	if stage==5: dst[h[f+7]+1]=dst[h[f+7]+1]^1
+	let check=ct_dt_refine(p:,h:,b:,c:,edit dst:)
+	if check!=0: return check
+	if f==3: h[2]=0
+	else: h[2]=f-14
+	return 0

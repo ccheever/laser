@@ -27,3 +27,14 @@ fn completed(name: &'static str, id: u32) {
         }
     });
 }
+
+// Fault controls use the same compiled test executable. Return before
+// invoking the named K export. A skipped call must never be recorded.
+fn skip(name: &'static str) -> bool {
+    thread_local! { static SKIP: Option<String> = std::env::var("CT_DROP_K").ok(); }
+    SKIP.with(|target| {
+        if target.as_deref() != Some(name) { return false; }
+        eprintln!("CT_DROP_K={name}");
+        true
+    })
+}

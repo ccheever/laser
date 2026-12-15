@@ -1,0 +1,111 @@
+fn wb_debug(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return 0xffffffff
+	var n=wb_put(edit dst:, at: 0, s: b"\"")
+	var i: u32=0
+	let digits=b"0123456789abcdef"
+	while i<s.len:
+		let part=base_scalar(s:, at: i)
+		let cp=as_u32(part)
+		let end=as_u32(part>>32)
+		if cp==34 or cp==92 or cp==0 or cp==9 or cp==10 or cp==13:
+			if n>dst.len or dst.len-n<2: return 0xffffffff
+			dst[n]=92
+			var code=cp
+			if cp==0: code=48
+			if cp==9: code=116
+			if cp==10: code=110
+			if cp==13: code=114
+			dst[n+1]=as_u8(code)
+			n+=2
+		else:
+			if plan_strings_escape(cp):
+				n=wb_put(edit dst:, at: n, s: b"\\u{")
+				var seen=false
+				for j in 0..<6:
+					let digit=(cp>>((5-j)*4))&15
+					if digit!=0 or j==5: seen=true
+					if seen:
+						if n>=dst.len: return 0xffffffff
+						dst[n]=digits[digit]
+						n+=1
+				n=wb_put(edit dst:, at: n, s: b"}")
+			else:
+				let tail=s.tail(i)
+				n=wb_put(edit dst:, at: n, s: tail.take(end-i))
+		i=end
+	return wb_put(edit dst:, at: n, s: b"\"")
+
+fn wb_string(edit dst: Slice[u8], at: u32, s: Slice[u8], debug: bool) -> u32:
+	facets fuel
+	if at>dst.len: return 0xffffffff
+	let rest=dst.tail_mut(at)
+	if debug:
+		let n=wb_debug(s:, edit dst: rest)
+		if n>rest.len: return 0xffffffff
+		return at+n
+	let size=base_quote(s:, edit dst: rest)
+	if size<0: return 0xffffffff
+	return at+as_u32(size)
+
+@export_abi
+pub fn wb_new(id, detail: Slice[u8], edit fields: Slice[u32]) -> bool:
+	facets fuel
+	if fields.len!=4: return false
+	if base_validate(id)!=as_u64(id.len) or base_validate(detail)!=as_u64(detail.len): return false
+	fields[0]=id.len
+	fields[1]=detail.len
+	fields[2]=0
+	fields[3]=0
+	return true
+
+@export_abi
+pub fn wb_at(source: Slice[u8], edit fields: Slice[u32]) -> bool:
+	facets fuel
+	if fields.len!=4 or base_validate(source)!=as_u64(source.len): return false
+	fields[2]=1
+	fields[3]=source.len
+	return true
+
+// mode 0 is Refusal, 1 Debug, 2 the publisher's nullable source.
+@export_abi
+pub fn wb_refusal(id, detail, source: Slice[u8], present: bool, mode: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let debug=mode==1
+	var n: u32=0
+	if debug:
+		n=wb_put(edit dst:, at: n, s: b"Refusal { id: ")
+	else:
+		n=wb_put(edit dst:, at: n, s: b"{\"id\":")
+	n=wb_string(edit dst:, at: n, s: id, debug:)
+	if debug:
+		n=wb_put(edit dst:, at: n, s: b", detail: ")
+	else:
+		n=wb_put(edit dst:, at: n, s: b",\"detail\":")
+	n=wb_string(edit dst:, at: n, s: detail, debug:)
+	if debug:
+		n=wb_put(edit dst:, at: n, s: b", source: ")
+		if present:
+			n=wb_put(edit dst:, at: n, s: b"Some(")
+			n=wb_string(edit dst:, at: n, s: source, debug:)
+			n=wb_put(edit dst:, at: n, s: b")")
+		else:
+			n=wb_put(edit dst:, at: n, s: b"None")
+		return wb_put(edit dst:, at: n, s: b" }")
+	if present:
+		n=wb_put(edit dst:, at: n, s: b",\"source\":")
+		n=wb_string(edit dst:, at: n, s: source, debug:)
+	else:
+		if mode==2: n=wb_put(edit dst:, at: n, s: b",\"source\":null")
+	return wb_put(edit dst:, at: n, s: b"}")
+
+// Field numbers refer to the three borrowed fields in declaration order.
+// A foreign serializer consumes this sequence, including source omission.
+@export_abi
+pub fn wb_fields(present: bool, edit fields: Slice[u8]) -> u32:
+	if fields.len<3: return 0
+	fields[0]=0
+	fields[1]=1
+	if not present: return 2
+	fields[2]=2
+	return 3

@@ -1,0 +1,204 @@
+// Canvas selection over the validated plan. Each surface is a pair of
+// string ID and argument count. A worker may repeat a name. Its final
+// occurrence replaces the declaration with that name.
+fn at_draw_insert(name, spans, text: Slice[u8], id, count: u32, edit ids: Slice[u32]) -> u32:
+	facets fuel
+	var index=count
+	for i in 0..<count:
+		let at=ids[i]*8
+		let rest=text.tail(spans.read_u32_le(at))
+		let old=rest.take(spans.read_u32_le(at+4))
+		let order=base_compare(a: name, b: old)
+		if order==0: return count
+		if order<0:
+			index=i
+			break
+	for i in index..<count:
+		let slot=count-(i-index)
+		ids[slot]=ids[slot-1]
+	ids[index]=id
+	return count+1
+
+// Header: row count and has_undrawn. Each row is a tag, a string ID
+// or site, and an exclusive end in the message buffer. Tags: 1 drawer,
+// 2 refusal, 3 single refusal, 4 stderr line.
+fn at_draw_row(tag, key: u32, pos: u64, edit rows: Slice[u32]) -> u64:
+	if rows[0]>=(rows.len-2)/3:
+		rows[0]=(rows.len-2)/3+1
+		return pos
+	let i=rows[0]*3+2
+	rows[i]=tag
+	rows[i+1]=key
+	rows[i+2]=as_u32(pos)
+	rows[0]+=1
+	return pos
+
+fn at_draw_list(pos: u64, failed: bool, ids: Slice[u32], spans, text, names: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> u64:
+	facets fuel
+	var p=pos
+	if failed: p=ks_append(edit dst:, pos: p, word: b"UIKit cannot present Canvas {")
+	else: p=ks_append(edit dst:, pos: p, word: b"UIKit cannot present Canvas surfaces [")
+	var first=true
+	for i in 0..<ids.len:
+		let at=ids[i]*8
+		let rest=text.tail(spans.read_u32_le(at))
+		let name=rest.take(spans.read_u32_le(at+4))
+		if not failed and ec_roster(names:, ends:, surface: name)!=PLAN_NONE: continue
+		if not first: p=ks_append(edit dst:, pos: p, word: b", ")
+		first=false
+		p=ks_debug_str(edit dst:, pos: p, value: name)
+	if failed:
+		p=ks_append(edit dst:, pos: p, word: b"}: ")
+		return ks_append(edit dst:, pos: p, word: names)
+	return ks_append(edit dst:, pos: p, word: b"]; register each drawer in canvas_surfaces")
+
+fn at_draw_styles(nodes, bindings: Slice[u8], pos: u64, edit rows: Slice[u32], edit dst: Slice[u8]) -> u64:
+	facets fuel
+	var p=pos
+	for i in 0..<nodes.len/33:
+		let start=nodes.read_u32_le(33*i+13)
+		let count=nodes.read_u32_le(33*i+17)
+		for j in 0..<count:
+			let b=(start+j)*12
+			if bindings[b]!=1: continue
+			let id=bindings.read_u16_le(b+1)
+			if id!=KH_StyleId_Rotate and id!=KH_StyleId_LayoutTransition: continue
+			p=ks_append(edit dst:, pos: p, word: b"The UIKit canvas drawer cannot present ")
+			if id==KH_StyleId_Rotate: p=ks_append(edit dst:, pos: p, word: b"rotate")
+			else: p=ks_append(edit dst:, pos: p, word: b"layout_transition")
+			p=ks_append(edit dst:, pos: p, word: b" on plan node ")
+			p=num_unsigned(edit dst:, pos: p, v: as_u64(i))
+			p=at_draw_row(tag: 2, key: i, pos: p, edit rows:)
+	return p
+
+fn at_draw_result(p: u64, rows: Slice[u32]) -> i64:
+	if rows[0]>(rows.len-2)/3: return -1
+	return as_i64(p)
+
+fn at_draw_pass(pass: u32, failed: bool, pos: u64, nodes, bindings: Slice[u8], derives, surfaces: Slice[u32], pool, spans, text, names: Slice[u8], ends: Slice[u32], arity: Slice[u64], edit colour: Slice[u8], edit rows: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let n=nodes.len/33
+	var p=pos
+	for i in 0..<n:
+		if nodes[i*33]!=10: continue
+		let surface=nodes.read_u32_le(i*33+29)
+		if surface==PLAN_NONE: continue
+		let id=surfaces[surface*2]
+		let rest=text.tail(spans.read_u32_le(id*8))
+		let name=rest.take(spans.read_u32_le(id*8+4))
+		if failed:
+			p=ks_append(edit dst:, pos: p, word: b"UIKit cannot present Canvas surface \x60")
+			p=ks_append(edit dst:, pos: p, word: name)
+			p=ks_append(edit dst:, pos: p, word: b"\x60 on plan node ")
+			p=num_unsigned(edit dst:, pos: p, v: as_u64(i))
+			p=ks_append(edit dst:, pos: p, word: b": ")
+			p=ks_append(edit dst:, pos: p, word: names)
+		else:
+			let hit=ec_roster(names:, ends:, surface: name)
+			if pass==0:
+				let bound=as_u64(surfaces[surface*2+1])
+				if hit==PLAN_NONE or arity[hit]==bound: continue
+				p=ks_append(edit dst:, pos: p, word: b"UIKit cannot present Canvas plan node ")
+				p=num_unsigned(edit dst:, pos: p, v: as_u64(i))
+				p=ks_append(edit dst:, pos: p, word: b" (surface \x60")
+				p=ks_append(edit dst:, pos: p, word: name)
+				p=ks_append(edit dst:, pos: p, word: b"\x60). Bound argument count is ")
+				p=num_unsigned(edit dst:, pos: p, v: bound)
+				p=ks_append(edit dst:, pos: p, word: b". The drawer declares ")
+				p=num_unsigned(edit dst:, pos: p, v: arity[hit])
+				p=num_byte(edit dst:, pos: p, c: 46)
+			else if pass==1:
+				if hit!=PLAN_NONE: continue
+				p=ks_append(edit dst:, pos: p, word: b"UIKit cannot present Canvas surfaces [\x22")
+				p=ks_append(edit dst:, pos: p, word: name)
+				p=ks_append(edit dst:, pos: p, word: b"\x22] on plan node ")
+				p=num_unsigned(edit dst:, pos: p, v: as_u64(i))
+				p=ks_append(edit dst:, pos: p, word: b"; register the drawer in canvas_surfaces")
+			else if pass==2:
+				if hit==PLAN_NONE: continue
+				let node=nodes.tail(i*33)
+				let size=at_selection_check_canvas_colour(node:, bindings:, derives:, pool:, spans:, text:, site: as_u64(i), name:, edit dst: colour)
+				if size<0: return -2
+				if size==0: continue
+				p=ks_append(edit dst:, pos: p, word: colour.take(as_u32(size)))
+			else:
+				if hit!=PLAN_NONE: continue
+				p=ks_append(edit dst:, pos: p, word: b"UIKit plan node ")
+				p=num_unsigned(edit dst:, pos: p, v: as_u64(i))
+				p=ks_append(edit dst:, pos: p, word: b", GPU surface \x60")
+				p=ks_append(edit dst:, pos: p, word: name)
+				p=ks_append(edit dst:, pos: p, word: b"\x60: the GPU surface draws no pixels; presenting its children")
+				p=at_draw_row(tag: 4, key: i, pos: p, edit rows:)
+				continue
+		p=at_draw_row(tag: 2, key: i, pos: p, edit rows:)
+	return as_i64(p)
+
+fn at_draw_finish(pos: u64, count: u32, nodes, bindings: Slice[u8], derives, surfaces: Slice[u32], pool, spans, text: Slice[u8], resident: bool, completion: u32, names: Slice[u8], ends: Slice[u32], arity: Slice[u64], ids: Slice[u32], edit colour: Slice[u8], edit rows: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var p=pos
+	if count==0 or (not resident and rows[0]!=0): return at_draw_result(p:, rows:)
+	if completion==0: return -3
+	let failed=completion==2
+	var selected=false
+	if failed:
+		p=at_draw_list(pos: p, failed:, ids: ids.take(count), spans:, text:, names:, ends:, edit dst:)
+		p=at_draw_row(tag: 3, key: 0, pos: p, edit rows:)
+	else:
+		let total=count
+		for k in 0..<total:
+			let id=ids[k]
+			let rest=text.tail(spans.read_u32_le(id*8))
+			let name=rest.take(spans.read_u32_le(id*8+4))
+			if ec_roster(names:, ends:, surface: name)==PLAN_NONE:
+				rows[1]=1
+				continue
+			selected=true
+			p=at_draw_row(tag: 1, key: id, pos: p, edit rows:)
+	let missing=rows[1]!=0 and (not resident or not selected)
+	for pass in 0..<4:
+		if pass==1:
+			if not missing: continue
+			p=at_draw_list(pos: p, failed: false, ids: ids.take(count), spans:, text:, names:, ends:, edit dst:)
+			p=at_draw_row(tag: 3, key: 0, pos: p, edit rows:)
+		if pass>=2 and (not resident or not selected): break
+		let end=at_draw_pass(pass:, failed:, pos: p, nodes:, bindings:, derives:, surfaces:, pool:, spans:, text:, names:, ends:, arity:, edit colour:, edit rows:, edit dst:)
+		if end<0: return end
+		p=as_u64(end)
+		if failed: break
+	if selected: p=at_draw_styles(nodes:, bindings:, pos: p, edit rows:, edit dst:)
+	return at_draw_result(p:, rows:)
+
+// Phase order is visible. Report missing surfaces and non-resident
+// colours first. Do not ask for a worker if the initial scan is final.
+// Completion 1 supplies decoded pairs. Completion 2 supplies error text
+// in names. Phase 0 returns -3 only if a roster is needed.
+@export_abi
+pub fn at_selection_canvas_selection(nodes, bindings: Slice[u8], derives, surfaces: Slice[u32], pool, spans, text: Slice[u8], resident: bool, completion: u32, names: Slice[u8], ends: Slice[u32], arity: Slice[u64], edit ids: Slice[u32], edit colour: Slice[u8], edit rows: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let n=nodes.len/33
+	if ids.len<n or rows.len<2 or ends.len!=arity.len: return -1
+	rows[0]=0
+	rows[1]=0
+	var p: u64=0
+	var count: u32=0
+	for i in 0..<n:
+		if nodes[i*33]!=10: continue
+		let surface=nodes.read_u32_le(i*33+29)
+		if surface==PLAN_NONE:
+			p=ks_append(edit dst:, pos: p, word: b"UIKit cannot present Canvas without a surface on plan node ")
+			p=num_unsigned(edit dst:, pos: p, v: as_u64(i))
+			p=ks_append(edit dst:, pos: p, word: b"; name a registered drawer")
+			p=at_draw_row(tag: 2, key: i, pos: p, edit rows:)
+			continue
+		let id=surfaces[surface*2]
+		let rest=text.tail(spans.read_u32_le(id*8))
+		let name=rest.take(spans.read_u32_le(id*8+4))
+		count=at_draw_insert(name:, spans:, text:, id:, count:, edit ids:)
+		if resident: continue
+		let node=nodes.tail(i*33)
+		let size=at_selection_check_canvas_colour(node:, bindings:, derives:, pool:, spans:, text:, site: as_u64(i), name:, edit dst: colour)
+		if size<0: return -2
+		if size!=0:
+			p=ks_append(edit dst:, pos: p, word: colour.take(as_u32(size)))
+			p=at_draw_row(tag: 2, key: i, pos: p, edit rows:)
+	return at_draw_finish(pos: p, count:, nodes:, bindings:, derives:, surfaces:, pool:, spans:, text:, resident:, completion:, names:, ends:, arity:, ids:, edit colour:, edit rows:, edit dst:)

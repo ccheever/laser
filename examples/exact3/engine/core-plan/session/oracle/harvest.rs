@@ -17,8 +17,18 @@ fn record(
     status: u32,
     output: &[u64],
 ) {
+    record_bytes(trace, op, key.as_bytes(), payload, input, status, output)
+}
+fn record_bytes(
+    trace: &str,
+    op: u32,
+    key: &[u8],
+    payload: &[u64],
+    input: &[u64],
+    status: u32,
+    output: &[u64],
+) {
     let raw = key
-        .as_bytes()
         .iter()
         .map(|b| format!("{b:02x}"))
         .collect::<String>();
@@ -30,6 +40,9 @@ fn record(
     );
 }
 fn launch(trace: &str, plan: &Plan, start: f64, column: bool) -> Option<Session> {
+    launch_at(trace, plan, start, column, "/")
+}
+fn launch_at(trace: &str, plan: &Plan, start: f64, column: bool, path: &str) -> Option<Session> {
     let links = if column {
         exact_core_link::dynamic(StyleColumn::Web)
     } else {
@@ -43,7 +56,7 @@ fn launch(trace: &str, plan: &Plan, start: f64, column: bool) -> Option<Session>
         needs as u64,
         u32::MAX as u64,
     ];
-    match exact_core_plan::boot_selected(plan, 1, Default::default(), "/", start, links) {
+    match exact_core_plan::boot_selected(plan, 1, Default::default(), path, start, links) {
         Ok(s) => {
             record(
                 trace,
@@ -129,7 +142,10 @@ include!("queues.rs");
 include!("turns.rs");
 include!("live.rs");
 include!("site.rs");
+include!("canonical.rs");
+include!("components.rs");
 fn main() {
+    if cfg!(cp_appkit) { return delivered_args(); }
     scalar_turns();
     write_sites();
     committed_effects();
@@ -139,6 +155,7 @@ fn main() {
     inherited_timers();
     live_completions();
     site_views();
+    delivered_args();
     arithmetic_turns();
     division_turns();
     sample_turns();
@@ -152,6 +169,7 @@ fn main() {
         "/state.contract"
     )))
     .unwrap();
+    canonical_cases(&empty, &stateful);
     journal_turns(&stateful);
     callback_drains(&stateful);
     command_batches();
@@ -159,6 +177,9 @@ fn main() {
     resource_views();
     resource_refresh_views();
     resource_page_views();
+    component_cases();
+    component_failures();
+    visible_reads();
     modal_bounds("bounds_empty", &empty);
     for (name, plan) in [("empty", &empty), ("stateful", &stateful)] {
         let mut s = launch(name, plan, exact_core_plan::MAX_CLOCK - 1., true).unwrap();

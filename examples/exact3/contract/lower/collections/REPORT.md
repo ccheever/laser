@@ -1,7 +1,7 @@
 # Contract lowering collections
 
 The group is partially integrated at Exact3 fa6a2bcc with Laser
-2f0700f0 and Rust 1.100.1. The seven paths assigned to this group
+9d7587d8 and Rust 1.100.1. The seven paths assigned to this group
 contain 3,580 physical lines. A rung describes evidence for the
 claimed behavior. A partial row's line count includes the remaining
 Rust work.
@@ -13,45 +13,51 @@ Rust work.
 | 1 | 0 | 0 | |
 | 0 | 3 | 1,617 | Other integration suites awaiting full replay |
 
-## Seven audit steps
+## Independent audit follow-up
 
-1. **Compiler** — The full check passed with Laser 2f0700f0 and rustc 1.100.1 (20ddd0171 2026-11-25). The silent findings for lower concern shared vendor files. There is no affected f32 arithmetic in this group.
-2. **Portable checkout** — The driver passed on Linux x86-64 from git archive 85c4afc6d. All 67 archived group files kept their content, mode and modification time. macOS arm64 was unavailable.
-3. **Standalone build** — With RUST_TREE and EXACT3_BASE unset the archive built the native library from committed K. Lean certified 1,014 of 1,577 sites.
-4. **Runtime calls** — All 53 adapter entries returned from K, and each individual bypass caused a test failure. The original lower suite passed 205 and exact-engine-origin passed 177.
-5. **Rows** — wc -l gives 3,580 lines, two partial rows, two replayed and three untouched. Work is test-only. The seven duplicate parent rows are listed for the lead.
-6. **Refusals** — Ten new Rust vectors capture overflow near the Work limits. A binding test verifies restored panics and the maximum successful filter count. Added refusal precedence and capacity tests passed.
-7. **Faults** — All 45 hand-seeded changes caused named test failures. kmutate rejected 274 of 280 samples across seven files with zero timeouts. Six equivalent changes are documented in mutation-survivors.tsv.
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) addresses F1–F7. The reviewer
+found no semantic mismatch. The current driver validates vector arity
+on Python 3.9-compatible interfaces and checks the shared base files
+against published snapshots. The 19 K files all match snapshot 006.
 
-## Checks
+## Seven checks
+
+1. **Compiler** — The full check passed with Laser 9d7587d8 and rustc 1.100.1 (20ddd0171 2026-11-25).
+2. **Portable checkout** — The Linux x86-64 run used git archive 6ea21c86a. All 69 archived group files kept their content, permissions and modification times. macOS arm64 and Python 3.9 were unavailable here.
+3. **Standalone build** — With RUST_TREE and EXACT3_BASE unset the archive built the native library from committed K. Lean certified 1,051 of 1,659 sites.
+4. **Runtime calls** — All 56 adapter entries returned from K. Each individual bypass produced a failing test.
+5. **Rows** — wc -l gives 3,580 lines, two partial rows, two replayed and three untouched. Work is test-only. All seven paths are unique across the port.
+6. **Refusals** — The check exercises checked arithmetic, malformed inputs, end-column ties, pointer depth, short buffers, maximum schemas, hash collisions, index growth and refusal order.
+7. **Faults** — All 50 explicit changes caused named test failures. kmutate rejected 277 of 280 samples, two were equivalent and one timed out in a mutated binary search.
+
+## Results
 
 * The reference harness passed 51 tests with 169 parse and format
   calls and 139 distinct sources. The archive ran with LANE_ROOT
-  and LANE unset, using the reference checkout and the pinned tools.
-  Scratch holds the build products and fresh evidence. The driver
-  takes Rust library paths from Cargo JSON and measures peak child RSS
-  in KiB on both platforms.
-* All 389 Rust vectors and 19 private tests passed on native optimized,
-  ASan/UBSan and Pilot builds. Wasm passed 408 of 408. Lean approved
-  2,131 of 2,796 Wasm suite sites.
-* Two seeded generators passed eight million comparisons. The first
-  covered reach lengths, GraphQL names, fetches, field pointers and
-  duplicate declarations. The second compared theme measurements,
-  direct alias resolution and numeric narrowing. Each entry received
-  one million inputs. See evidence.json and oracle/theme-evidence.json.
-* The original lower suite ignored three cases and the dependent
-  suite ignored two. The eight extra Work replays and four binding
-  tests passed. The two suites recorded 8,649 and 2,145 stage
-  events respectively, including the extra runs. No upstream case
-  failed. The skipped cases are upstream full-width and session tests.
-* Rerunning the four assigned test binaries one case at a time found 40
-  of 51 reaching a traced K stage. The other eleven explain the three
-  uncredited rows. See oracle/reach.tsv. This counts tests with any
-  observed call, including tests with more than one input.
-* npm run check passed, including 22 budget tests, issue checks and
-  the LLP reference check. The group bench command passed nine pairs
-  of 50,000 calls. Median elapsed time was 3.571 ms in Rust and
-  7.955 ms through K. Joint peak child RSS was 11,520 KiB.
+  and LANE unset. It produced 389 byte-identical Rust vectors.
+* All 389 vectors and 32 private tests passed on native optimized,
+  ASan/UBSan and Pilot builds. Wasm passed 421 of 421. Lean approved
+  2,409 of 3,132 Wasm suite sites.
+* Ten million seeded comparisons passed. Each entry received one
+  million inputs. They covered reach lengths, GraphQL names, fetches,
+  field pointers, duplicate declarations, draft insertion and lookup,
+  read spans, theme measurements, aliases and numeric narrowing.
+* The original lower suite passed 205 with three ignored. The eight
+  Work replays and four binding tests also passed. The dependent
+  exact-engine-origin suite passed 177 with two ignored. The two
+  suites recorded 8,649 and 2,145 stage events, respectively.
+* Per-case replay found 40 of 51 reaching a traced K stage. See
+  oracle/reach.tsv. A case may supply several inputs.
+* The parent 201-file aggregate built on integration 3b5476346.
+  Lean approved 10,837 of 18,201 sites. The parent now includes
+  the required numeric modules and removed the duplicate claims.
+* npm run check passed, including 22 budget tests, the issue check
+  and 1,840 reference checks across 299 LLP documents.
+* The port diagnostic benchmark passed all nine alternating pairs.
+  Medians for 50,000 calls were 2.356 ms in Rust and 4.297 ms through K.
+  Joint peak child RSS was 10,752 KiB. See oracle/bench-9d7587d8.txt.
+  The separate draft index run inserted 64,000 keys in 6.918 ms and
+  checked every ID in reverse order afterward.
 
 ## Ownership and blockers
 
@@ -78,15 +84,27 @@ counter still run in Rust.
    one only formats. Their bodies occupy 33 of 478, 4 of 157 and
    77 of 982 lines respectively.
 
-The six missing producer probes in repro/ fail with LSR0102 as
+The ordinary Plan writer landed at the latest merge. The initial
+dependency probe stopped with `producer available, recheck plan`.
+The writer takes a typed K Plan. The lowering job still has a Rust
+Plan and lacks the shared expression builder. Separate probes now
+check account and paged construction.
+
+The seven missing producer probes in repro/ fail with LSR0102 as
 expected. See the lane BLOCKERS.md for ranges and compiler diagnostics.
-At integration aa1a78cb3 the parent coverage table still duplicates
-seven group rows. The parent 171-file build also failed at
-`combined.lsrk: K line 11585: [LSR0102] unknown K function` for
-num_scalar_valid. Adding the missing num/writer, num/digits and
-num/text modules in scratch gave a successful 174-file build with
-9,502 of 15,984 sites certified. NOTES.md gives the lead the exact
-changes for both files. They are outside group ownership.
+K now owns the draft and read indexes, ternary point aggregation
+and the order of shorthand inset sides. The draft index may request
+more storage, which the bridge supplies before retrying.
+
+The integration branch now includes compiler update 4. A fresh
+Rust-free build after the merge reproduced both archived K inputs
+and the shared types byte for byte. Only bench mode gained a Cargo
+release profile override for the macOS link. The ordinary check uses
+debug Cargo artifacts. The 608 residual native sites retain their
+runtime checks. Of these, 301 concern nonlinear or wrapping expressions,
+278 lack certificates, 18 involve untracked fields and three involve
+calls. All eight checker mismatches concern preconditions in the
+shared base_shortest function. The Wasm suite retains 723 checks.
 
 ## Earlier failures and recovery
 
@@ -138,3 +156,12 @@ changes for both files. They are outside group ownership.
   span coordinates, invalid operations with short buffers, non-set
   key packing, column bounds and adjacent decoded path prefixes.
   The affected modules were resampled after adding the tests.
+* The independent macOS rerun encountered
+  `TypeError: zip() takes no keyword arguments` under Python 3.9.
+  Explicit arity validation and positional zip replace strict zip.
+* The first new seed timed out on a modified merge loop and another
+  run stalled in a forced collision. A fixed run count and a bounded
+  probe loop address those cases. A superseded actions run was
+  stopped and repeated after the change. The final timeout changed
+  `while lo<hi` to `while lo<=hi` and prevented binary search progress.
+  The original loop terminates and the full replay passed.

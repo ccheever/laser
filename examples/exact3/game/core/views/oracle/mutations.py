@@ -31,6 +31,8 @@ faults = [
     ('gc_view_tick_ordered_instance', 'not gd_utf8(channel) or first>bytes.len', 'false', 'channel_utf8'),
     ('gc_view_tick_ordered_instance', 'not gd_utf8(channel) or', 'not gd_utf8(channel) and', 'channel_utf8'),
     ('gc_views_same_key', 'a.at.size.height!=b.at.size.height: return false', 'a.at.size.height!=b.at.size.height: return true', 'key_fields'),
+    ('gc_views_attachment', 'not ready', 'true', 'policy_table'),
+    ('gc_views_display', 'if installed:', 'if false:', 'policy_table'),
     ('gc_views_extent', 'result>zero', 'result>=zero', 'extent_0'),
     ('gc_views_ordinal', 'current+%1', 'current', 'ordinal_wrap'),
     ('gc_views_same_key', ' and p.prove_scratch==q.prove_scratch', '', 'key_fields'),

@@ -5,9 +5,13 @@ import os, re, json, hashlib, subprocess
 def repeat(work):
     name='m3_m4_rendered_world_rests_when_hidden_and_recovers_after_suspend'
     flags=['--exact',name,'--test-threads=1']
+    import sys
+    if sys.platform!='darwin':
+        Path('oracle/resume.json').write_text(json.dumps(dict(skipped=[name],reason='macOS only'))+'\n')
+        return True
     arms={}
-    for tag,number in [('stock',12),('integrated',14)]:
-        log=(work/f'run{number}.log').read_text()
+    for tag,number in [('stock','stock'),('integrated','exact-apple-world')]:
+        log=(work/f'{number}.log').read_text()
         match=re.search(r'Running tests/d33_and_m3_m4.rs \((.+)\)',log)
         assert match and name in log
         binary=Path(match[1])
@@ -30,4 +34,8 @@ def repeat(work):
     return all(row['ok'] for row in rows)
 
 if __name__=='__main__':
-    raise SystemExit(int(not repeat(Path(os.environ['CARGO_TARGET_DIR']).resolve()/'aw')))
+    from anchors import repeat_anchors
+    work=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'aw'
+    resume=repeat(work)
+    anchors=repeat_anchors(work)
+    raise SystemExit(int(not (resume and anchors)))

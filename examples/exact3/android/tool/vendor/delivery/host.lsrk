@@ -1,0 +1,139 @@
+const DEL_METADATA_LIMIT: u64=262144
+const DEL_BUNDLE_LIMIT: u64=67108864
+
+@export_abi
+pub fn del_host_input(now,bytes: u64,bundle: bool) -> u32:
+  facets no_gc
+  if now==0: return 1
+  if bundle:
+    if bytes>DEL_BUNDLE_LIMIT: return 3
+  else:
+    if bytes>DEL_METADATA_LIMIT: return 2
+  return 0
+
+@export_abi
+pub fn del_prior(raw: u64) -> bool:
+  facets no_gc
+  return raw!=0
+
+// Session commands 1 suspend, 2 resume, 3 unhealthy, 4 pixel, 5 healthy,
+// 6 clean, 7 abnormal, 8 abandon. Actions 1..18 refer to the adapter's
+// private handles. 20 publishes success, 21 forwards the original failure,
+// 22 stale generation, 23 stale attempt. Recovery leaves the token intact.
+@export_abi
+pub fn del_session(action,done: u32,failed,live,token,owns,healthy,embedded: bool) -> u32:
+  facets no_gc
+  if done==0:
+    if action==1:
+      if not live: return 22
+      return 1
+    if action==2:
+      if not token: return 22
+      return 3
+    if action==3:
+      if owns: return 8
+      if embedded: return 20
+      return 23
+    if action==4:
+      if owns: return 11
+      return 13
+    if action==5:
+      if owns: return 14
+      return 15
+    if action==6:
+      if owns: return 16
+      return 17
+    if action==7:
+      if owns: return 18
+      return 20
+    if action==8:
+      if live: return 19
+      return 17
+    return 22
+  if done==4 and failed: return 5
+  if done==5 and failed: return 6
+  if done==5 or done==6 or failed: return 21
+  if done==1: return 2
+  if done==3:
+    if owns and not healthy: return 4
+    return 7
+  if done==4: return 7
+  if done==8: return 9
+  if done==9: return 10
+  if done==11: return 12
+  if done==12: return 13
+  if done==14: return 15
+  if done==16 or done==19: return 17
+  return 20
+
+fn del_optional_u64(edit dst: Slice[u8],p: u32,has: bool,val: u64) -> u32:
+  facets no_gc, fuel
+  if has: return del_decimal(edit dst:,pos: p,v: val)
+  return del_copy(edit dst:,pos: p,data: b"null")
+
+@export_abi
+pub fn del_release_json(status,staged,boot,pixel,healthy: bool,id,first,seq: u64,digest: Slice[u8],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if staged and digest.len!=64: return 0xffffffff
+  var p=del_copy(edit dst:,pos: 0,data: b"{")
+  if status:
+    p=del_copy(edit dst:,pos: p,data: b"\x22boot_id\x22:")
+    p=del_optional_u64(edit dst:,p:,has: boot,val: id)
+    p=del_copy(edit dst:,pos: p,data: b",\x22first_pixel_ms\x22:")
+    p=del_optional_u64(edit dst:,p:,has: pixel,val: first)
+    p=del_copy(edit dst:,pos: p,data: b",\x22healthy\x22:")
+    if healthy:
+      p=del_copy(edit dst:,pos: p,data: b"true,")
+    else:
+      p=del_copy(edit dst:,pos: p,data: b"false,")
+  if staged:
+    p=del_copy(edit dst:,pos: p,data: b"\x22kind\x22:\x22staged\x22,\x22manifest_sha256\x22:\x22")
+    p=del_copy(edit dst:,pos: p,data: digest)
+    p=del_copy(edit dst:,pos: p,data: b"\x22,\x22sequence\x22:")
+    p=del_decimal(edit dst:,pos: p,v: seq)
+  else:
+    p=del_copy(edit dst:,pos: p,data: b"\x22kind\x22:\x22embedded\x22")
+    if status: p=del_copy(edit dst:,pos: p,data: b",\x22manifest_sha256\x22:null,\x22sequence\x22:null")
+  return del_copy(edit dst:,pos: p,data: b"}")
+
+// Shared crash slot. 1 try_lock, 2 lock, 3 recover poison, 4 invoke
+// marker, 5 replace, 6 release and return false, 7 release and return true.
+// Input status 1 reports poison and 2 contention. Only writers may block.
+@export_abi
+pub fn del_slot(action,done,status: u32,present: bool) -> u32:
+  facets no_gc
+  if done==0:
+    if action==0: return 1
+    return 2
+  if done==1 or done==2:
+    if status==1: return 3
+    if status==2: return 6
+  if done==5: return 7
+  if action==2: return 5
+  if not present: return 6
+  if action==0 and done!=4: return 4
+  return 7
+
+// The fault handler retries only EINTR on Unix. A short positional
+// write cannot be resumed without changing the externally visible marker.
+@export_abi
+pub fn del_mark_write(unix,interrupted: bool,written: u64) -> u32:
+  facets no_gc
+  if unix and interrupted: return 1
+  if written==9: return 2
+  return 3
+
+@export_abi
+pub fn del_marker_access(stage: u32,optional: bool) -> u32:
+  facets no_gc
+  if stage==1: return 1
+  if stage==2: return 2
+  if optional: return 3
+  return 4
+
+@export_abi
+pub fn del_read_marker(done: u32,failed,present: bool) -> u32:
+  facets no_gc
+  if failed: return 5
+  if done==1 and not present: return 4
+  return done+1

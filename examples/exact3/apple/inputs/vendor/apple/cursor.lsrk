@@ -1,0 +1,23 @@
+// One native owner per independent UIKit cursor.
+owner AppleNames:
+	rows: Arena[AppleIdentifier]=arena_new(0)
+	data: Arena[u8]=arena_new(0)
+	since: AppleCursor=AppleCursor(incarnation: 0, epoch: 0)
+	next: u32=0
+
+	fn visit(slot, node: u32, name: Slice[u8], excess: bool) -> u32:
+		facets fuel
+		return apple_identifier_visit(edit rows:, edit data:, slot:, node:, name:, excess:)
+
+	fn finish(incarnation, epoch: u64) -> u64:
+		facets fuel
+		return apple_identifier_finish(edit rows:, edit data:, edit since:, edit next:, incarnation:, epoch:)
+
+	fn incarnation() -> u64:
+		return since.incarnation
+
+	fn epoch() -> u64:
+		return since.epoch
+
+	fn empty() -> bool:
+		return rows.len==0

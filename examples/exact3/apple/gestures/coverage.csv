@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/src/gestures.rs,1500,src,partial,2,bridge.lsrk,Event reduction and gesture decision paths in K. Snapshot row storage and commit formatting and callback queues remain in Rust
+apple/src/gestures.rs,1500,src,untouched,0,,Interface inventory only

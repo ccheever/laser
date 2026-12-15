@@ -675,3 +675,35 @@ pub fn test_co_contact_heap() -> bool:
 	if two[0]!=1 or two[1]!=2 or two[3]!=3 or two[4]!=4: return false
 	if not co_contact_swap(edit rows: two.as_mut_slice(),a: 0,b: 1): return false
 	return co_contact_sift(edit rows: two.as_mut_slice(),root: 0,n: 2)
+
+pub fn test_co_contact_keys() -> bool:
+	var rows: FixedArray[u64,6]=fixed_new()
+	rows[0]=1
+	rows[1]=5
+	rows[3]=1
+	rows[4]=4
+	if co_contacts(edit rows: rows.as_mut_slice(),sort: false,by_phase: false)!=2: return false
+	if co_contacts(edit rows: rows.as_mut_slice(),sort: true,by_phase: false)!=0: return false
+	if rows[1]!=4 or rows[4]!=5: return false
+	if co_later(a: 1,b: 4,phase: 1,c: 1,d: 4,next: 1,by_phase: true): return false
+	var dst: FixedArray[u8,20]=fixed_new()
+	if co_contact_bytes(low: 1,high: 4,phase: 1,edit dst: dst.as_mut_slice())!=20: return false
+	if co_contact_bytes(low: 1,high: 4,phase: 2,edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	return dst[16]==1
+
+pub fn test_co_wide_loans() -> bool:
+	var src: FixedArray[u64,7]=fixed_new()
+	var dst: FixedArray[u64,3]=fixed_new()
+	var short: FixedArray[u64,2]=fixed_new()
+	var long: FixedArray[u64,4]=fixed_new()
+	src[2]=11
+	src[3]=22
+	let data=src.as_slice().take(6)
+	if not co_wide(op: 0,src: data,index: 2,edit dst: dst.as_mut_slice()): return false
+	if co_wide(op: 0,src: data,index: 3,edit dst: dst.as_mut_slice()): return false
+	if co_wide(op: 0,src: data,index: 0x100000000,edit dst: dst.as_mut_slice()): return false
+	if co_wide(op: 0,src: src.as_slice(),index: 0,edit dst: dst.as_mut_slice()): return false
+	if co_wide(op: 0,src: data.take(5),index: 0,edit dst: dst.as_mut_slice()): return false
+	if co_wide(op: 0,src: data,index: 0,edit dst: short.as_mut_slice()): return false
+	if co_wide(op: 0,src: data,index: 0,edit dst: long.as_mut_slice()): return false
+	return dst[0]==11 and dst[1]==0 and dst[2]==0

@@ -1,2 +1,12 @@
 file	line	mutation	reason
-text.lsrk	36	p.end==0 -> false	Every caller checks cl_params_table before cl_params_lookup and each iteration starts on an admitted pair boundary. A pair advances by at least eight bytes. Zero is unreachable on that private function's domain.
+params.lsrk	29	< -> <=	After writing param.f, base_padded writes eight hex digits and returns 15 or fails with a negative result. Zero is impossible.
+resolve.lsrk	49	< -> <=	Tied identities have identical bytes. Choosing the last equal offset prints the same name and the next pass skips all equal spellings.
+resolve.lsrk	68	n==CL_NONE -> false	After capacity failure every cl_put propagates CL_NONE. Iterating the remaining distinct names changes only the time to return it.
+text.lsrk	11	> -> >=	At pos equal to data.len there are zero header bytes. The existing eight-byte minimum already rejects this position.
+text.lsrk	36	p.end==0 -> false	The private lookup only sees validated pair tables. Starting on a pair boundary advances by at least eight bytes, so p.end cannot be zero.
+text.lsrk	54	< -> <=	At s.len, base_scalar returns the invalid scalar sentinel. It is not whitespace, so the extra iteration breaks at the same position.
+text.lsrk	63	s.len!=0 and s[0]>32 and s[0]<128 and s[s.len-1]>32 and s[s.len-1]<128 -> false	The shortcut requires non-whitespace ASCII at both ends. The full trim loop returns the identical untrimmed range.
+text.lsrk	63	< -> <=	Only the first byte test changes. A leading 0x80 cannot occur in validated UTF-8. The last byte can be 0x80 and has a U+3000 regression case.
+motion.lsrk	7	>= -> >	At length ten an exact transition already returned true. Every other ten-byte name fails the transition prefix check.
+index.lsrk	73	at==CL_NONE or slots[at]==0 -> true	After a full-name miss this routes every short query through cl_params_resolve. For admitted bindings it returns the same status, ordinal, name flag and diagnostic, with a linear scan.
+columns.lsrk	64	n==CL_NONE -> false	Once n is CL_NONE all subsequent cl_put calls propagate it. A new tuple stops the scan and the final append still returns CL_NONE.
