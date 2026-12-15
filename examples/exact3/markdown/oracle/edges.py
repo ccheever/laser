@@ -29,7 +29,7 @@ def check_edges():
             cost+=len(row[5])+256
             capacity=max(capacity,minimum(row))
             count+=1
-    if count<90:raise ValueError('incomplete boundary cases')
+    if count<99:raise ValueError('incomplete boundary cases')
     if batch:jobs.append((capacity,bytes(batch)))
     src=D/'edges.lsrk'
     with src.open('w') as f:
@@ -38,13 +38,13 @@ def check_edges():
         for i,(size,data) in enumerate(jobs):
             literal=''.join('\\x%02x'%b for b in data)
             f.write(f'\npub fn test_md_edge_{i}() -> u32:\n\tfacets no_gc, fuel\n\tvar w: FixedArray[u8,{size}]=fixed_new()\n\treturn md_replay(data: b"{literal}", edit w: w.as_mut_slice())\n')
-    expected=len(jobs)+5
+    expected=len(jobs)+7
     p=subprocess.run([os.environ['LASER'],'test',src],capture_output=True,text=True)
     (D/'edges.log').write_text(p.stdout+p.stderr)
     print(p.stdout[-850:].replace(str(D),"$D"),p.stderr[-300:])
     if p.returncode or f': {expected}/{expected} passed' not in p.stdout:
         raise SystemExit('boundary tests failed')
-    print('matched',count,'additional Rust boundaries in',len(jobs),'batches and five K misuse tests')
+    print('matched',count,'additional Rust boundaries in',len(jobs),'batches and seven K misuse tests')
     (D/'edge-count').write_text(str(count))
     stream=D/'edges.bin'
     stream.write_bytes(b''.join(data for _,data in jobs))

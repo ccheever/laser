@@ -22,3 +22,9 @@ export MD_RUNTIME_PROBE="$OVERLAY/terminal.probe"
 cargo test --offline --locked -p llp-terminal -j 2 -- --test-threads=1
 test -s "$MD_RUNTIME_PROBE"
 echo "matched llp-terminal runtime request $(cat "$MD_RUNTIME_PROBE")"
+unset MD_RUNTIME_PROBE
+cargo build --offline --locked -p exact-markdown --lib
+cd "$OLDPWD"
+rustc --edition 2021 --test --cfg k_adapter oracle/refusals.rs \
+    --extern exact_markdown="$CARGO_TARGET_DIR/debug/libexact_markdown.rlib" -L "native=$D/k" -o "$D/refusals-k"
+"$D/refusals-k"
