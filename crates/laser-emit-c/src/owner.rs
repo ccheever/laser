@@ -147,6 +147,76 @@ fn storage_type(ty: Ty, m: &IrModule, paged: bool) -> String {
     }
 }
 
+// @ref LLP 0043.013#host-slots — a fixed receiver is initialized in
+// its final slot. No other initializer may produce or use its value.
+fn fixed_initializers(
+    paged: bool,
+    init: &IrFunction,
+    fields: &[Field<'_>],
+    body: &[IrStmt],
+) -> Result<()> {
+    use ScalarTy::*;
+    let mut bytes = 0u32;
+    let mut pending = std::collections::BTreeSet::new();
+    for field in fields {
+        let Ty::FixedArray { elem, len } = field.local.ty else {
+            continue;
+        };
+        if paged
+            || field.shared.is_some()
+            || len == 0
+            || !matches!(elem, U8 | U32 | I32 | U64 | I64 | F32 | F64)
+            || !pending.insert(field.local.id)
+        {
+            return Err("invalid persistent owner array".into());
+        }
+        bytes = len
+            .checked_mul(elem.size_align().0)
+            .and_then(|n| bytes.checked_add(n))
+            .filter(|n| *n <= 4096)
+            .ok_or("owner arrays exceed 4096 bytes in total")?;
+    }
+    for (index, local) in init.locals.iter().enumerate() {
+        if local.id.0 as usize != index
+            || (matches!(local.ty, Ty::FixedArray { .. }) && !pending.contains(&local.id))
+        {
+            return Err("invalid initializer local or temporary owner array".into());
+        }
+    }
+    for stmt in body {
+        let dst = match stmt {
+            IrStmt::Let { dst, .. }
+            | IrStmt::PoolNew { dst, .. }
+            | IrStmt::PoolInsert { dst, .. }
+            | IrStmt::ArenaNew { dst, .. } => dst,
+            _ => continue,
+        };
+        let ty = init
+            .locals
+            .get(dst.0 as usize)
+            .ok_or("invalid initializer destination")?
+            .ty;
+        match stmt {
+            IrStmt::Let {
+                value: value @ PureExpr::FixedZero { .. },
+                ..
+            } => {
+                if value.ty() != ty || !pending.remove(dst) {
+                    return Err("invalid or duplicate fixed owner initializer".into());
+                }
+            }
+            _ if matches!(ty, Ty::FixedArray { .. }) => {
+                return Err("expected zero initialization for owner array".into());
+            }
+            _ => {}
+        }
+    }
+    if !pending.is_empty() {
+        return Err("missing fixed owner initializer".into());
+    }
+    Ok(())
+}
+
 // Only straight-line construction. In particular no hidden moves, external calls,
 // borrows, preconditions, or dependencies on an already running session.
 fn constructor(
@@ -172,12 +242,16 @@ fn constructor(
     {
         return Err("invalid owner initializer signature or empty receiver".into());
     }
+    fixed_initializers(paged, init, fields, body)?;
     let mut e = CEmitter::new(m, opts);
     let mut drops = vec![];
     let mut release = String::new();
     let mut fallible = false;
     let mut rows = vec![None; m.records.len()];
     for l in &init.locals {
+        if matches!(l.ty, Ty::FixedArray { .. }) {
+            continue;
+        }
         if !stored(l.ty, m) {
             match l.ty {
                 Ty::Arena(id) => numeric_row(id, m, &mut rows)
@@ -195,6 +269,7 @@ fn constructor(
     }
     for stmt in body {
         let guard = match stmt {
+            IrStmt::Let { value: PureExpr::FixedZero { .. }, .. } => continue,
             IrStmt::Let { value, .. } if literal(value) => None,
             IrStmt::PoolNew { dst, cap: PureExpr::Int(n, ..), .. } if *n > 0 && u32::try_from(*n).is_ok() => Some((dst, "cap")),
             IrStmt::PoolInsert { dst, value, .. } if literal(value) => Some((dst, "gen")),
@@ -237,6 +312,10 @@ fn constructor(
         ) && !drops.contains(&f.local.id)
         {
             return Err("missing owner cleanup".into());
+        }
+        if matches!(f.local.ty, Ty::FixedArray { .. }) {
+            writeln!(e.c, "    slot->f{i} = ({}){{0}};", c_ty(f.local.ty, m)).unwrap();
+            continue;
         }
         // LaserPool and LaserArena have relocatable inline storage. On this path
         // the slot takes the single owning copy and consumes its DropLocal.

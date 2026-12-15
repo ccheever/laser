@@ -52,6 +52,27 @@ pub(super) fn named_type(t: &[&str]) -> bool {
     }
 }
 
+// @ref LLP 0043.013#per-instance — check declarations even without
+// a local binding. Ordinary local arrays can also use named lengths.
+pub(super) fn fixed_field_bytes(ty: &[&str]) -> Option<u32> {
+    let ["FixedArray", "[", elem, ",", len, "]"] = ty else {
+        return None;
+    };
+    let width = match *elem {
+        "u8" => 1,
+        "i32" | "u32" | "f32" => 4,
+        "i64" | "u64" | "f64" => 8,
+        _ => return None,
+    };
+    if !len.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    len.parse::<u32>()
+        .ok()?
+        .checked_mul(width)
+        .filter(|n| *n > 0)
+}
+
 // Never fuse two identifiers into a reserved lowering symbol.
 fn signature_type(t: &[&str]) -> Result<String> {
     if t.windows(2).any(|pair| name(pair[0]) && name(pair[1])) {

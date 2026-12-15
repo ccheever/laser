@@ -356,3 +356,106 @@ fn main(){
     );
     t.run("./reference", &[], true);
 }
+
+// @ref LLP 0043.013#per-instance — hit capacity independently, then
+// check a different instance and a signed loan across a call.
+#[test]
+fn local_owner_storage_on_all_targets() {
+    use laser_pilot::{ExecOutcome, PilotState, PilotTrap, Val};
+    let t = Trial::new("local-owner");
+    let source = r#"owner AfQueue:
+	buf: FixedArray[u8,16]=fixed_new()
+	count: u32=0
+	fn offer(x:u8) -> bool:
+		if count>=buf.len: return false
+		buf[count]=x
+		count+=1
+		return true
+	fn read(i:u32) -> u8:
+		return buf[i]
+	fn size() -> u32:
+		return count
+
+pub fn test_pair() -> bool:
+	var q: AfQueue=AfQueue()
+	var r: AfQueue=AfQueue()
+	for i in 0..<16:
+		if not q.offer(x:as_u8(i+1)): return false
+	if q.offer(x:92): return false
+	if q.size()!=16 or r.size()!=0: return false
+	if q.read(i:15)!=16 or r.read(i:15)!=0: return false
+	if not r.offer(x:99): return false
+	return q.read(i:0)==1 and r.read(i:0)==99
+fn bump(edit xs:Slice[i32]) -> i32:
+	xs[2]=xs[2]-2
+	return xs[2]
+
+owner Signed:
+	data:FixedArray[i32,3]=fixed_new()
+	other:FixedArray[f32,1]=fixed_new()
+	fn change(x:i32) -> i32:
+		data[2]=x
+		return bump(edit xs:data.as_mut_slice())
+	fn get(i:u32) -> i32:
+		return data[i]
+	fn zero() -> bool:
+		return f32_to_bits(other[0])==0
+
+pub fn test_signed() -> bool:
+	var a:Signed=Signed()
+	if a.change(x:-7)!=-9: return false
+	return a.get(i:2)==-9 and a.zero()
+
+pub fn checked(i:u32) -> i32:
+	var a:Signed=Signed()
+	return a.get(i:)
+"#;
+    t.build(source, true);
+    t.run(LASER, &["test", "decision.lsrk"], true);
+    let beam = laser_syntax::compact::lower(source).unwrap();
+    let m = laser_ir::elaborate_k("decision", &beam, &[], None).0;
+    let mut pilot = PilotState::new(&m, 1_000_000);
+    assert!(matches!(
+        pilot.eval_fn("checked", &mut [Val::Int(3)]),
+        ExecOutcome::Trap(PilotTrap::Bounds { .. })
+    ));
+    t.run(
+        LASER,
+        &[
+            "build",
+            "decision.lsrk",
+            "--release",
+            "--lean",
+            "--target=wasm32",
+            "-o",
+            "queue.wasm",
+        ],
+        true,
+    );
+    t.run("node",&["-e",r#"
+const assert=require('node:assert/strict')
+const e=new WebAssembly.Instance(new WebAssembly.Module(require("fs").readFileSync("queue.wasm"))).exports
+const p=e.memory.grow(1)*65536
+for(const test of [e.laser_test_pair,e.laser_test_signed]){
+    assert.equal(test(p),0)
+    assert.equal(new Uint8Array(e.memory.buffer)[p],1)
+}
+assert.equal(e.laser_checked(2,p),0)
+assert.equal(e.laser_checked(3,p),1)
+"#],true);
+    let conflict = source.replace(
+        "data[2]=x",
+        "let live=data.as_slice()\n\t\tdata[2]=x\n\t\tif live.len==0: return 0",
+    );
+    assert!(t.build(&conflict, false).contains("LSR1003"));
+    let unused = source
+        .split("pub fn test_pair")
+        .next()
+        .unwrap()
+        .replace("u8,16", "u8,4097");
+    t.write("unused.lsrk", &unused);
+    assert!(
+        t.run(LASER, &["check", "unused.lsrk"], false)
+            .contains("4096")
+    );
+}

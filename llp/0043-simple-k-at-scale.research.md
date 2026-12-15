@@ -483,3 +483,83 @@ payloads through the foreign interface. Fable remains unavailable.
 to private values and an i32 field. Keep the adapter's fallback
 to MaxContent, which is observable in the original K. Requiring
 an error for an unknown external tag would change this client.
+
+## Keeping fixed storage with its state
+
+[observed] The remaining parts of request 18 at f871cbfb9 include
+both an owner and a record holding sixteen bytes and a count.
+At 9d7587d the owner fails at the field and the record at its
+type. The [owner reader](../crates/laser-syntax/src/compact/owners.rs)
+accepts unary types there. Ordinary parameters already accept a
+length. Running the port's workaround verbatim, a separate count
+record and an edit FixedArray parameter, passed its single push
+in Pilot and both native builds. Replacing the second parameter
+with an edit Slice passed too. Only the fixed parameter eliminated
+all three checks. The slice still needs evidence about length.
+
+[observed] The motion parser at that commit writes each declaration
+to delta, a FixedArray of 48 f64 values, before merging the active
+prefix. The grid lane update uses 64 i64 depths and 64 u8 occupancy
+flags, both passed through views. A count and a buffer need not
+move together on every access. Copying a whole buffer on each
+update could dominate either workload. The grid research also
+asks for a record with named inline arrays across modules.
+The fourteen lanes cited by the request cover five issues together.
+They do not all request this particular ownership model.
+
+[observed] The [existing owner](../crates/laser-emit-c/src/owner.rs)
+passes each field as a separate edit parameter. In a local instance
+these are ordinary locals. Persistent instances live in host slots.
+The constructor restricts both types and initialization. A separate
+[paged trial](0034.005-layout-and-storage.rfc.md#temporary-arrays-in-paged-owners)
+admits bounded temporary arrays but excludes persistent arrays.
+Records instead have normal value copies, offsets, imported
+layouts and public representations. The IR already computes
+sizes and the C backend already has scalar array wrappers. That
+alone does not establish projection, ownership or ABI semantics.
+
+[inferred] Compare leaving state split, containing a fixed buffer
+in a private owner, and storing it inline in a copyable record.
+Require useful updates and reads, whole-value and loan rules,
+correct behavior on a failed operation, bounds and initialization
+on reuse, and a measured comparison with equivalent Rust. Measure
+the real call, including any array copies. Evaluate a persistent
+owner separately from the local and Wasm paths. A capacity bound
+on one declaration cannot certify the whole stack. Keep the
+question of larger test storage separate from the representation.
+
+[observed] [Astra](reviews/0043-storage226.astra.md) and
+[Neon](reviews/0043-storage226.neon.md) both chose the split
+receiver for owners, in-place element stores for private
+records and a separate decision before any new public layout.
+Fable's plan limit still applies. A split argument list by
+itself does not grant C aliasing assumptions. The ownership
+checker and actual parameter conventions both matter. The
+request's owner example has no refusal guard, so compare
+both trapping and guarded calls. The investigation also found
+an independent [array order defect](0041-before-parallel-ports.research.md#array-values-in-argument-order).
+
+[inferred] Test [owner fields](0043.013-fixed-owner-storage.rfc.md)
+and [private records](0043.014-fixed-record-fields.rfc.md)
+separately. Retain the actual earlier array value before a
+later argument edits it. Do not expose storage just to avoid
+copying it. Inspect the generated loop and compare a loan,
+an inline value and split storage at the same boundary.
+
+### Review of inline storage
+
+[observed] In the first round [Astra](reviews/0043-storage227.astra.md)
+and [Neon](reviews/0043-storage227.neon.md) asked how to avoid
+a temporary at slot creation and how to preserve value order
+when an operand replaces a record. The revised trials specify
+both. [Astra](reviews/0043-storage228.astra.md) and
+[Neon](reviews/0043-storage228.neon.md) supported trying each.
+Fable remained unavailable. No proposal has been ratified.
+
+[inferred] Keep the two limits distinct. An expanded local
+owner has separate locals with no single layout. Count array
+data there and measure the actual padded host slot. A record
+is itself a copyable value. Bound that full layout. For the
+remaining length question, treat q.buf.len as a read while
+checking loans even when its value can be folded. Revisit
+field splitting only after checking the grid case.

@@ -176,13 +176,6 @@ fn temporary_arrays_stay_private() {
             SOURCE.replace("fn run(i:", "fn run(extra: FixedArray[u32, 6], i:"),
         ),
         (
-            "invalid or duplicate owner field",
-            SOURCE.replace(
-                "owner Table:",
-                "owner Table:\n\textra: FixedArray[u32, 6]=fixed_new()",
-            ),
-        ),
-        (
             "expected one typed field per line",
             SOURCE.replace("x: u32", "x: FixedArray[u32, 6]"),
         ),
@@ -191,6 +184,13 @@ fn temporary_arrays_stay_private() {
         assert!(error.contains(message), "{error}");
     }
     for (name, source) in [
+        (
+            "persistent array",
+            SOURCE.replace(
+                "owner Table:",
+                "owner Table:\n\textra: FixedArray[u32, 6]=fixed_new()",
+            ),
+        ),
         (
             "derived view",
             SOURCE.replace("a[5]=25", "let extra=a.as_slice()"),
