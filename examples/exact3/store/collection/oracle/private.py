@@ -34,7 +34,7 @@ use super::vector;
         ('omit','pages','row.stamp <= capture && order == current',' {\n')]:
         decision=decision.replace('omit_marker!()' if marker=='omit' else '/*'+marker+'*/', section(file,start,end))
     (ex/'private.inc').write_text(text+open('oracle/private.rs').read()+code+decision)
-    changes=open('oracle/diff.rs').read().replace('/*diff*/',section('window/change','pub(super) fn diff')).replace('/*packet*/',open('oracle/adapter/packet.rs').read())
+    changes=open('oracle/diff.rs').read().replace('/*diff*/',section('window/change','pub(super) fn diff')).replace('/*packet*/',open('oracle/packet.rs').read())
     with (ex/'private.inc').open('a') as f: f.write(changes)
     (ex/'tickets.inc').write_text(section('tickets','use crate::coverage','#[cfg(test)]')+open('oracle/tickets.rs').read())
     (ex/'covers.inc').write_text('impl SpanKeys {'+section('coverage','    pub(crate) fn covers','fn prefix_key'))
@@ -52,7 +52,7 @@ use super::vector;
         probe+=('\n' if marker!='id' else '\n'+open('oracle/probe.rs').read())
         probe=probe.replace('/*'+marker+'*/',section('../probe/'+file,start,end))
     (ex/'probe.inc').write_text(probe)
-    (ex/'primary.inc').write_text(open('oracle/primary.rs').read()+open('oracle/adapter/record_loan.rs').read())
+    (ex/'primary.inc').write_text(open('oracle/primary.rs').read()+open('oracle/frame.rs').read()+open('oracle/adapter/frame.rs').read()+open('oracle/adapter/record_loan.rs').read())
     (ex/'positions.inc').write_text(open('oracle/ordered.rs').read()+open('oracle/adapter/spec.rs').read()+open('oracle/adapter/record_loan.rs').read())
     visits=section('storage','const ORDER:', 'pub fn primary_key(')+section('storage','pub(crate) fn visit_order(')
     (ex/'visits.inc').write_text(open('oracle/visits.rs').read().replace('/*storage*/',visits))

@@ -13,3 +13,14 @@ vendor/layout/api/core/pages.lsrk
 vendor/layout/api/graph/values.lsrk
 vendor/layout/api/graph/lifetime.lsrk
 vendor/layout/api/lengths/positioned.lsrk
+vendor/layout/api/lengths/style_forms.lsrk
+vendor/layout/block/position/positioned.lsrk
+vendor/layout/api/lists/store.lsrk
+vendor/layout/api/lists/space.lsrk
+vendor/layout/block/shared.lsrk
+vendor/layout/block/geometry/logical.lsrk
+vendor/layout/block/geometry/geometry.lsrk
+vendor/layout/block/geometry/resolution.lsrk
+vendor/layout/block/geometry/metrics.lsrk
+vendor/layout/block/geometry/style_input.lsrk
+vendor/layout/block/flow/align.lsrk

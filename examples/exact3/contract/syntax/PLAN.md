@@ -432,11 +432,11 @@ Join suite entry and full app, semantics and repository round trips. Check lexer
 - `tests/llp1254_ergonomics.rs`
 - `tests/llp1259_ergonomics.rs`
 
-## Landed parser interfaces at aa1a78cb3
+## Landed parser interfaces at f871cbfb9
 
 Follow the production manifests for lex, tree, members, walk, cursor,
 expr, decl and view, with cursor/assembly.lsrk last. The normalized
-inventory covers 93 paths. Walk and expr have delivered all their
+inventory covers 93 paths. Walk, expr, decl and view have delivered all their
 assigned rows with current-pin evidence. Their adapters run separately.
 
 Keep the original token count after cs_ex_expand, even with fragment

@@ -4,36 +4,164 @@
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "scope": "Checkpoint at 124df3281 with the wrap fix in 98d61137e. Expanded replay and the additional layout suite are running separately.",
-  "source": {
-    "sha256": "87a200920f96f4e1067f48a217e59e72b3e89937ece2dfc8eaa26ca867275149",
-    "native_c_sha256": "22eaf7a699faace6ef114ebe1f52409097b1769f14f7912d02db5b8bfcd01994"
-  },
-  "coverage_sha256": "f49cc0ef9779b4104766e5dedac8250b3af0bdb80fb820facad06e7ba0b8a202",
-  "tests": {
-    "arms": [
-      "native-o3",
-      "native-asan-ubsan",
-      "pilot"
+  "coverage_sha256": "a1cfecc01e4fe16556d8112f65a42ebed98851d1d7eb87046b78d5d32a1d5ce2",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER verify replay.lsrk --target=native64 --lean --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER verify portable.lsrk --target=wasm32 --lean --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build portable.lsrk --release --lean --target=wasm32 -o replay.wasm",
+        "exit": 0
+      },
+      {
+        "command": "$LASER verify unit.lsrk --target=native64 --lean --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build unit.lsrk --release --lean --target=native64 --emit-abi native",
+        "exit": 0
+      }
     ],
-    "passed": 23,
-    "failed": 0
+    "2": [
+      {
+        "command": "cargo build --offline --locked --release -p exact-core --message-format=json",
+        "exit": 0
+      },
+      {
+        "command": "env OUT_DIR=$CARGO_TARGET_DIR/release/build/exact-core/f2aff8263c7d7ac3/out rustc --edition 2021 -Cpanic=abort -Cdebug-assertions=no probe/lib.rs -o probe-style",
+        "exit": 0
+      },
+      {
+        "command": "./probe-style",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition 2021 -O -Cpanic=abort --extern exact_core=$CARGO_TARGET_DIR/release/libexact_core.rlib main.rs",
+        "exit": 0
+      },
+      {
+        "command": "./main",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test replay.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "node $CORE/oracle/group.mjs",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test fault.lsrk --target=native64",
+        "rejected": 92
+      },
+      {
+        "command": "rustc --edition 2021 -O -Cpanic=abort --extern exact_core=$CARGO_TARGET_DIR/release/libexact_core.rlib -Clink-arg=style.o generated.rs && ./generated",
+        "exit": 0,
+        "after": "Same emitted unit.c as the 92-seed run."
+      }
+    ],
+    "3": [
+      {
+        "command": "bash $CORE/oracle/group_adapter.sh style",
+        "exit": 0
+      }
+    ]
   },
-  "lean": {
-    "native64": {
-      "approved": 1356,
-      "residual": 868
-    },
-    "wasm32": {
-      "approved": 227,
-      "residual": 120
-    },
-    "production": {
-      "approved": 1110,
-      "residual": 731
-    }
-  },
-  "wasm_tests": 8,
   "vectors": {
     "admitted_rows": {
       "bytes": 6700,
@@ -44,8 +172,8 @@
       "sha256": "115a1f2be8e8c38b89396d9ce6f50f254295baae95452f78678b4d498d2f1969"
     },
     "computed": {
-      "bytes": 488184,
-      "sha256": "da5f828c62ef332b4492810418222c72fd5be4a845b0612b795e3b669d709503"
+      "bytes": 516960,
+      "sha256": "b3280a993be47b7b6fa06498f6165245133e29af0d321fd89aab0c07eec57acf"
     },
     "grid": {
       "bytes": 3000,
@@ -80,8 +208,8 @@
       "sha256": "cf1b45cab8f338e1af1e3f262184b5fad1ee4f81b251829d48cc0bb931c92073"
     },
     "sample_styles": {
-      "bytes": 20492,
-      "sha256": "9147471e1f7a24ced85bc4df89b026971e25fb530f688a104c9f3ab28786fef2"
+      "bytes": 30288,
+      "sha256": "f439a35286648841c40f6f2bab9bd1849d4405baf0e5e430f202a61aa40a6c53"
     },
     "selectors": {
       "bytes": 5260,
@@ -90,6 +218,10 @@
     "sides": {
       "bytes": 7680,
       "sha256": "776e979cefd7200fb89513356850c704d7532a0b7b0746ff8bd5faddaa43565a"
+    },
+    "subscribed": {
+      "bytes": 544,
+      "sha256": "5a1187e2a5627f4b8d02ef0c524d7da303f2d0fd598f67bac4a32f311a288ff4"
     },
     "tokens": {
       "bytes": 45677,
@@ -100,15 +232,84 @@
       "sha256": "7391cca86a173d53dab16574920da134d3dec3e70cb9d3c31d945d54350325ef"
     }
   },
-  "generated": {
-    "inputs_per_entry": 1048576,
-    "accepted": [
-      282202,
-      70893,
-      282202
+  "source": {
+    "files": [
+      "types",
+      "vendor/base/text",
+      "vendor/base/fields",
+      "vendor/base/radix",
+      "vendor/base/ascii",
+      "vendor/base/number",
+      "fonts/range",
+      "fonts/face",
+      "fonts/schema",
+      "fonts/named",
+      "fonts/typography",
+      "fonts/literal",
+      "fonts/value",
+      "fonts/held",
+      "fonts/start",
+      "fonts/extensions",
+      "storage/wire",
+      "style/admission",
+      "style/admitted",
+      "style/border",
+      "style/bridge",
+      "style/cascade",
+      "style/computed",
+      "style/draft",
+      "style/encode",
+      "style/program",
+      "style/selector",
+      "style/sort",
+      "style/tokens",
+      "style/views",
+      "style/wire"
     ],
-    "seed": 1978576971
+    "sha256": "9e6563d7755e05790cdfb2b23afc7e6e2218040758d21ebe3c5884773897356f"
   },
+  "tests": {
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 25,
+    "failed": 0
+  },
+  "native_only": [
+    "record_budget",
+    "ordered",
+    "sort_budget",
+    "abi",
+    "tokens",
+    "paths",
+    "chains",
+    "token_budget",
+    "token_bridge",
+    "selectors",
+    "inline",
+    "edit_budget",
+    "computed",
+    "sample_styles",
+    "draft",
+    "subscribed"
+  ],
+  "lean": {
+    "native64": {
+      "approved": 1436,
+      "residual": 962
+    },
+    "wasm32": {
+      "approved": 237,
+      "residual": 120
+    },
+    "production": {
+      "approved": 1144,
+      "residual": 779
+    }
+  },
+  "wasm_tests": 9,
   "mutations": [
     [
       "matrix",
@@ -504,153 +705,73 @@
       "draft",
       "if (env[at+2]&1)!=0:",
       "if (env[at+2]&1)==0:"
+    ],
+    [
+      "boundary",
+      "if i<21: return core_style_word(tag: 6",
+      "if i<=21: return core_style_word(tag: 6"
+    ],
+    [
+      "boundary",
+      "pixels>=8388608.0",
+      "pixels>8388608.0"
+    ],
+    [
+      "boundary",
+      "if side>=4 or colours.len==0:",
+      "if side>4 or colours.len==0:"
+    ],
+    [
+      "sample_styles",
+      "if a[19]!=b[19]: mask=mask|4096",
+      "if a[19]==b[19]: mask=mask|4096"
+    ],
+    [
+      "sample_styles",
+      "if alignment==6:",
+      "if alignment==5:"
+    ],
+    [
+      "sample_styles",
+      "if heading: return 0",
+      "if not heading: return 0"
+    ],
+    [
+      "sample_styles",
+      "if a[10]!=b[10]: mask=mask|512",
+      "if a[10]==b[10]: mask=mask|512"
+    ],
+    [
+      "sample_styles",
+      "if a[i]!=b[i]: return false",
+      "if a[i]==b[i]: return false"
+    ],
+    [
+      "subscribed",
+      "if not core_style_matches(flags:, attrs:, r:): continue",
+      "if core_style_matches(flags:, attrs:, r:): continue"
+    ],
+    [
+      "edit_budget",
+      "if status==CORE_OK: changed=result",
+      "if true: changed=result"
+    ],
+    [
+      "edit_budget",
+      "code>2 and code<65536",
+      "code>3 and code<65536"
+    ],
+    [
+      "matrix",
+      "if tag==6 or tag==8: return a<=1",
+      "if false: return a<=1"
+    ],
+    [
+      "matrix",
+      "if tag==0: return true",
+      "if tag==0: return false"
     ]
   ],
-  "rungs": {
-    "1": [
-      {
-        "command": "$LASER verify replay.lsrk --target=native64 --lean --json",
-        "exit": 0
-      },
-      {
-        "command": "$LASER verify portable.lsrk --target=wasm32 --lean --json",
-        "exit": 0
-      },
-      {
-        "command": "$LASER build portable.lsrk --release --lean --target=wasm32 -o replay.wasm",
-        "exit": 0
-      },
-      {
-        "command": "$LASER verify unit.lsrk --target=native64 --lean --json",
-        "exit": 0
-      },
-      {
-        "command": "$LASER build unit.lsrk --release --lean --target=native64 --emit-abi native",
-        "exit": 0
-      }
-    ],
-    "2": [
-      {
-        "command": "cargo build --offline --locked --release -p exact-core --message-format=json",
-        "exit": 0
-      },
-      {
-        "command": "env OUT_DIR=$CARGO_TARGET_DIR/release/build/exact-core/f2aff8263c7d7ac3/out rustc --edition 2021 -Cpanic=abort -Cdebug-assertions=no probe/lib.rs -o probe-style",
-        "exit": 0
-      },
-      {
-        "command": "./probe-style",
-        "exit": 0
-      },
-      {
-        "command": "rustc --edition 2021 -O -Cpanic=abort --extern exact_core=$CARGO_TARGET_DIR/release/libexact_core.rlib main.rs",
-        "exit": 0
-      },
-      {
-        "command": "./main",
-        "exit": 0
-      },
-      {
-        "command": "$LASER test replay.lsrk --target=native64 --json",
-        "exit": 0
-      },
-      {
-        "command": "node $CORE/oracle/group.mjs",
-        "exit": 0
-      },
-      {
-        "command": "$LASER test focused.lsrk --target=native64 --json",
-        "exit": 0
-      },
-      {
-        "command": "$LASER test focused.lsrk --target=native64 --json",
-        "exit": 0
-      },
-      {
-        "command": "$LASER test focused.lsrk --target=native64 --json",
-        "exit": 0
-      },
-      {
-        "command": "$LASER test focused.lsrk --target=native64 --json",
-        "exit": 0
-      },
-      {
-        "command": "$LASER test focused.lsrk --target=native64 --json",
-        "exit": 0
-      },
-      {
-        "command": "$LASER test focused.lsrk --target=native64 --json",
-        "exit": 0
-      },
-      {
-        "command": "$LASER test focused.lsrk --target=native64 --json",
-        "exit": 0
-      },
-      {
-        "command": "$LASER test focused.lsrk --target=native64 --json",
-        "exit": 0
-      },
-      {
-        "command": "$LASER test focused.lsrk --target=native64 --json",
-        "exit": 0
-      },
-      {
-        "command": "$LASER test focused.lsrk --target=native64 --json",
-        "exit": 0
-      },
-      {
-        "command": "$LASER test focused.lsrk --target=native64 --json",
-        "exit": 0
-      },
-      {
-        "command": "$LASER test focused.lsrk --target=native64 --json",
-        "exit": 0
-      },
-      {
-        "command": "$LASER test focused.lsrk --target=native64 --json",
-        "exit": 0
-      },
-      {
-        "command": "$LASER test focused.lsrk --target=native64 --json",
-        "exit": 0
-      },
-      {
-        "command": "$LASER test focused.lsrk --target=native64 --json",
-        "exit": 0
-      },
-      {
-        "command": "$LASER test focused.lsrk --target=native64 --json",
-        "exit": 0
-      },
-      {
-        "command": "$LASER test focused.lsrk --target=native64 --json",
-        "exit": 0
-      },
-      {
-        "command": "$LASER test focused.lsrk --target=native64 --json",
-        "exit": 0
-      },
-      {
-        "command": "$LASER test focused.lsrk --target=native64 --json",
-        "exit": 0
-      },
-      {
-        "command": "$LASER test focused.lsrk --target=native64 --json",
-        "exit": 0
-      },
-      {
-        "command": "$LASER test fault.lsrk --target=native64",
-        "rejected": 79
-      }
-    ],
-    "3": [
-      {
-        "command": "bash $CORE/oracle/group_adapter.sh style",
-        "exit": 0,
-        "after": "Rust wrap corrected to u16. Same native object source and bindings."
-      }
-    ]
-  },
   "integration": {
     "exact-core": {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-core",
@@ -659,21 +780,21 @@
       "ignored": 0,
       "calls": {
         "laser_core_style_sort": 94912,
-        "laser_core_sir_blank": 129721,
-        "laser_core_cascade_pick": 226454,
+        "laser_core_sir_blank": 129717,
+        "laser_core_cascade_pick": 226446,
         "laser_core_set_extension": 9,
-        "laser_core_sir_from_words": 593522,
-        "laser_core_sir_rule_len": 22807,
+        "laser_core_sir_from_words": 593537,
+        "laser_core_sir_rule_len": 22848,
         "laser_core_style_base": 135908,
         "laser_core_set_leading": 14,
-        "laser_core_sir_value": 34115,
+        "laser_core_sir_value": 34114,
         "laser_core_token_lower": 435974,
-        "laser_core_box_put": 7190113,
-        "laser_core_style_apply": 120695,
-        "laser_core_style_accepts": 536114,
-        "laser_core_style_side": 15937083,
-        "laser_core_style_mark": 128085,
-        "laser_core_codec_read16": 130320,
+        "laser_core_box_put": 7190162,
+        "laser_core_style_apply": 120696,
+        "laser_core_style_accepts": 536088,
+        "laser_core_style_side": 15936021,
+        "laser_core_style_mark": 128086,
+        "laser_core_codec_read16": 130280,
         "laser_core_resolve_tokens": 3392,
         "laser_core_sir_decode": 542,
         "laser_core_em_length": 10,
@@ -681,8 +802,8 @@
         "laser_core_style_compile_rows": 47456,
         "laser_core_style_author": 135890,
         "laser_core_sir_collect": 542,
-        "laser_core_style_painted_width": 35980296,
-        "laser_core_style_tag_valid": 536119,
+        "laser_core_style_painted_width": 35977671,
+        "laser_core_style_tag_valid": 536098,
         "laser_core_token_merge": 3392,
         "laser_core_finish_typography": 135890,
         "laser_core_sir_read": 34118,
@@ -691,59 +812,59 @@
         "laser_core_sir_put_value": 1,
         "laser_core_named_start": 6585,
         "laser_core_sir_validate": 1132,
-        "laser_core_sir_size": 544,
-        "laser_core_sir_encode": 544,
+        "laser_core_sir_size": 545,
+        "laser_core_sir_encode": 545,
         "laser_core_token_walk": 3392,
-        "laser_core_style_keyword": 1630832,
+        "laser_core_style_keyword": 1630845,
         "laser_core_sir_value_write": 11425,
         "laser_core_style_cascade": 135908,
-        "laser_core_sir_pack": 68117,
-        "laser_core_cascade_resolve": 128086,
-        "laser_core_style_length": 13582,
+        "laser_core_sir_pack": 68122,
+        "laser_core_cascade_resolve": 128083,
+        "laser_core_style_length": 13580,
         "laser_core_style_enum": 9742,
         "laser_core_style_pair": 8,
         "laser_core_style_ink": 67917,
-        "laser_core_sir_unpack": 70235,
-        "laser_core_style_validate_operand": 437321,
-        "laser_core_sir_header": 544,
+        "laser_core_sir_unpack": 70208,
+        "laser_core_style_validate_operand": 437286,
+        "laser_core_sir_header": 545,
         "laser_core_style_finish": 48543,
         "laser_core_cascade_select": 135908,
-        "laser_core_sir_subscription": 69,
-        "laser_core_font_points": 407713,
-        "laser_core_named_sample": 77135,
-        "laser_core_cascade_apply": 128085,
-        "laser_core_box_default": 7066731,
-        "laser_core_compute_begin": 135908,
+        "laser_core_sir_subscription": 70,
+        "laser_core_font_points": 407707,
+        "laser_core_named_sample": 77146,
+        "laser_core_cascade_apply": 128084,
+        "laser_core_box_default": 7066800,
+        "laser_core_compute_begin": 135907,
         "laser_core_range_font_size": 7386,
         "laser_core_extension": 428018,
         "laser_core_named_ramp": 7714,
-        "laser_core_sir_rank": 104314,
+        "laser_core_sir_rank": 104313,
         "laser_core_style_rank_sort": 98304,
         "laser_core_sir_code": 47,
         "laser_core_style_relative": 45,
         "laser_core_style_binary": 545,
-        "laser_core_sir_rule_valid": 389783,
+        "laser_core_sir_rule_valid": 389757,
         "laser_core_style_compute": 135908,
         "laser_core_style_nonnegative": 3809,
-        "laser_core_codec_write": 68116,
-        "laser_core_sir_abi_rows": 319829,
+        "laser_core_codec_write": 68122,
+        "laser_core_sir_abi_rows": 319832,
         "laser_core_style_program": 96556,
         "laser_core_style_translate": 48014,
         "laser_core_sir_indexed": 28,
-        "laser_core_style_matches": 166180,
+        "laser_core_style_matches": 166174,
         "laser_core_sir_write": 11424,
         "laser_core_style_grid_valid": 1506,
         "laser_core_computed_font": 801,
-        "laser_core_sir_width": 102328,
+        "laser_core_sir_width": 102482,
         "laser_core_cascade_finish": 135897,
         "laser_core_token_winners": 3392,
         "laser_core_sir_parse_value": 2,
-        "laser_core_style_word": 7831451,
+        "laser_core_style_word": 7831319,
         "laser_core_style_grid_resolve": 1497,
-        "laser_core_sir_half": 130319,
+        "laser_core_sir_half": 130280,
         "laser_core_style_edge": 6,
         "laser_core_sir_abi_result": 34,
-        "laser_core_token_search": 20759,
+        "laser_core_token_search": 20755,
         "laser_core_token_read": 4555,
         "laser_core_style_attr": 3
       }
@@ -761,76 +882,159 @@
       "failed": 0,
       "ignored": 0,
       "calls": {
-        "laser_core_style_sort": 1339,
-        "laser_core_sir_blank": 23641,
-        "laser_core_cascade_pick": 20367,
+        "laser_core_style_sort": 1342,
+        "laser_core_sir_blank": 23637,
+        "laser_core_cascade_pick": 20364,
         "laser_core_set_extension": 4,
-        "laser_core_sir_from_words": 44715,
+        "laser_core_sir_from_words": 44709,
         "laser_core_sir_rule_len": 1816,
-        "laser_core_style_base": 11538,
+        "laser_core_style_base": 11540,
         "laser_core_sir_value": 3632,
-        "laser_core_token_lower": 34581,
-        "laser_core_box_put": 615882,
-        "laser_core_style_apply": 19743,
-        "laser_core_style_accepts": 66202,
-        "laser_core_style_side": 35309,
-        "laser_core_style_mark": 19765,
-        "laser_core_codec_read16": 13003,
+        "laser_core_token_lower": 34557,
+        "laser_core_box_put": 616413,
+        "laser_core_style_apply": 19739,
+        "laser_core_style_accepts": 66207,
+        "laser_core_style_side": 35304,
+        "laser_core_style_mark": 19757,
+        "laser_core_codec_read16": 13004,
         "laser_core_sir_decode": 521,
         "laser_core_em_length": 7,
         "laser_core_style_signed": 94,
-        "laser_core_style_compile_rows": 670,
-        "laser_core_style_author": 11537,
+        "laser_core_style_compile_rows": 671,
+        "laser_core_style_author": 11531,
         "laser_core_sir_collect": 521,
-        "laser_core_style_painted_width": 269681,
-        "laser_core_style_tag_valid": 66207,
-        "laser_core_finish_typography": 11529,
+        "laser_core_style_painted_width": 269635,
+        "laser_core_style_tag_valid": 66204,
+        "laser_core_finish_typography": 11533,
         "laser_core_sir_read": 3632,
         "laser_core_style_compile": 671,
-        "laser_core_style_none": 173221,
+        "laser_core_style_none": 173165,
         "laser_core_sir_validate": 1563,
         "laser_core_sir_size": 521,
         "laser_core_sir_encode": 521,
-        "laser_core_style_keyword": 138165,
-        "laser_core_sir_value_write": 907,
-        "laser_core_style_cascade": 11534,
-        "laser_core_sir_pack": 6102,
-        "laser_core_cascade_resolve": 21556,
-        "laser_core_style_length": 1761,
-        "laser_core_style_enum": 30885,
-        "laser_core_sir_unpack": 1974,
-        "laser_core_style_validate_operand": 46451,
+        "laser_core_style_keyword": 138205,
+        "laser_core_sir_value_write": 908,
+        "laser_core_style_cascade": 11541,
+        "laser_core_sir_pack": 6103,
+        "laser_core_cascade_resolve": 21552,
+        "laser_core_style_length": 1760,
+        "laser_core_style_enum": 30876,
+        "laser_core_sir_unpack": 1975,
+        "laser_core_style_validate_operand": 46448,
         "laser_core_sir_header": 521,
-        "laser_core_style_finish": 1712,
-        "laser_core_cascade_select": 11536,
-        "laser_core_font_points": 34582,
-        "laser_core_cascade_apply": 19747,
-        "laser_core_box_default": 596724,
-        "laser_core_compute_begin": 11519,
+        "laser_core_style_finish": 1713,
+        "laser_core_cascade_select": 11539,
+        "laser_core_font_points": 34571,
+        "laser_core_cascade_apply": 19740,
+        "laser_core_box_default": 597312,
+        "laser_core_compute_begin": 11536,
         "laser_core_range_font_size": 12,
-        "laser_core_extension": 34591,
-        "laser_core_sir_rank": 6514,
-        "laser_core_style_rank_sort": 1339,
+        "laser_core_extension": 34563,
+        "laser_core_sir_rank": 6513,
+        "laser_core_style_rank_sort": 1342,
         "laser_core_style_relative": 47,
         "laser_core_style_binary": 521,
         "laser_core_sir_rule_valid": 27061,
-        "laser_core_style_compute": 11541,
+        "laser_core_style_compute": 11540,
         "laser_core_style_nonnegative": 3459,
-        "laser_core_codec_write": 6101,
-        "laser_core_sir_abi_rows": 24251,
-        "laser_core_style_program": 2903,
+        "laser_core_codec_write": 6103,
+        "laser_core_sir_abi_rows": 24259,
+        "laser_core_style_program": 2905,
         "laser_core_style_translate": 1192,
-        "laser_core_style_matches": 11914,
+        "laser_core_style_matches": 11915,
         "laser_core_sir_write": 908,
         "laser_core_computed_font": 12,
-        "laser_core_sir_width": 9987,
-        "laser_core_cascade_finish": 11539,
-        "laser_core_style_word": 669250,
-        "laser_core_sir_half": 13003
+        "laser_core_sir_width": 9988,
+        "laser_core_cascade_finish": 11535,
+        "laser_core_style_word": 669593,
+        "laser_core_sir_half": 13004
       }
     }
   },
-  "failures": [
-    "Initial adapter compile: error[E0308] expected u16, found u8 (s.wrap). Corrected in the integration rerun."
-  ]
+  "generated": {
+    "inputs_per_entry": 1048576,
+    "accepted": [
+      282202,
+      70893,
+      282202
+    ],
+    "seed": 1978576971
+  },
+  "supplemental_layout": {
+    "unit_sha256": "22eaf7a699faace6ef114ebe1f52409097b1769f14f7912d02db5b8bfcd01994",
+    "integration": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-core-layout --test fresh",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "calls": {
+        "laser_core_style_sort": 78078,
+        "laser_core_style_value_named_font": 524,
+        "laser_core_sir_blank": 120152,
+        "laser_core_style_layout_written": 101346,
+        "laser_core_cascade_pick": 121631,
+        "laser_core_set_extension": 8528,
+        "laser_core_sir_from_words": 480914,
+        "laser_core_style_layout_candidate": 842149,
+        "laser_core_style_candidate": 842162,
+        "laser_core_style_base": 40104,
+        "laser_core_set_leading": 536,
+        "laser_core_token_lower": 165998,
+        "laser_core_box_put": 2208699,
+        "laser_core_style_apply": 119099,
+        "laser_core_style_accepts": 1321644,
+        "laser_core_style_side": 446627,
+        "laser_core_style_mark": 120151,
+        "laser_core_resolve_tokens": 4233,
+        "laser_core_em_length": 2194,
+        "laser_core_style_signed": 88449,
+        "laser_core_style_compile_rows": 39039,
+        "laser_core_style_admitted": 222,
+        "laser_core_style_author": 40104,
+        "laser_core_style_painted_width": 1038198,
+        "laser_core_style_tag_valid": 1321859,
+        "laser_core_token_merge": 4233,
+        "laser_core_finish_typography": 40104,
+        "laser_core_font_column_heading": 155,
+        "laser_core_style_compile": 39039,
+        "laser_core_style_none": 670997,
+        "laser_core_named_start": 237,
+        "laser_core_token_walk": 4233,
+        "laser_core_style_keyword": 712381,
+        "laser_core_style_cascade": 40104,
+        "laser_core_cascade_resolve": 120152,
+        "laser_core_style_length": 36238,
+        "laser_core_style_enum": 187910,
+        "laser_core_style_pair": 38601,
+        "laser_core_sir_unpack": 118830,
+        "laser_core_style_validate_operand": 359287,
+        "laser_core_style_finish": 39039,
+        "laser_core_cascade_select": 40104,
+        "laser_core_font_points": 120448,
+        "laser_core_named_sample": 2133,
+        "laser_core_cascade_apply": 120151,
+        "laser_core_box_default": 2085378,
+        "laser_core_compute_begin": 40104,
+        "laser_core_range_font_size": 1052,
+        "laser_core_extension": 153237,
+        "laser_core_named_ramp": 237,
+        "laser_core_sir_rank": 118830,
+        "laser_core_style_rank_sort": 82311,
+        "laser_core_style_relative": 56757,
+        "laser_core_sir_rule_valid": 359287,
+        "laser_core_style_compute": 40104,
+        "laser_core_style_nonnegative": 29890,
+        "laser_core_sir_abi_rows": 119247,
+        "laser_core_style_program": 78078,
+        "laser_core_style_translate": 39039,
+        "laser_core_style_matches": 121631,
+        "laser_core_style_grid_valid": 1311,
+        "laser_core_computed_font": 815,
+        "laser_core_cascade_finish": 40104,
+        "laser_core_token_winners": 4233,
+        "laser_core_style_word": 3203693,
+        "laser_core_style_grid_resolve": 1311
+      }
+    }
+  }
 }

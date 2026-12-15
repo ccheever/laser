@@ -1,7 +1,7 @@
 """Run the two suites against the same workspace before and after installing K."""
 from pathlib import Path
 import hashlib, gzip, os, re, shutil, subprocess as sp, json
-import workspace, capture, contacts
+import workspace, capture, contacts, runtime
 
 def artifact_flags(lines):
     libs={}
@@ -71,6 +71,11 @@ def summary(tmp):
     assert capture.upload(rows)==Path("oracle/upload.txt").read_text()
     for tag in ["stock","adapter"]:
         assert rows==(tmp/("capture-"+tag)/"observed").read_bytes()
+    expected=Path('oracle/limits.txt').read_bytes()
+    for tag in ["stock","adapter"]:
+        assert (tmp/(tag+"-limits.txt")).read_bytes()==expected
+    results["public_limits"]=len(expected.splitlines())
+    results["completed_bindings"]=json.loads((tmp/'bindings.json').read_text())
     results["callbacks"]=len(rows.splitlines())
     results["traced_tests"]=len(set(r.split(b' ',1)[0] for r in rows.splitlines()))
     results["sha256"]=hashlib.sha256(rows).hexdigest()
@@ -83,6 +88,9 @@ def check(tmp):
     for name in ["stock","adapter"]:
         if name=="adapter":
             game=workspace.prepare(tmp,"stock")
+            needed=runtime.instrument(game/'mount/src')
+            (tmp/'calls').mkdir()
+            os.environ["GM_CALLS"]=str(tmp/'calls')
         sp.run(["diff","-r",Path(os.environ["RUST_TREE"])/"game/mount/tests",game/"mount/tests"],check=True)
         sp.run(["diff","-r",Path(os.environ["RUST_TREE"])/"game/hosted",game/"hosted"],check=True)
         for member in ("mount","hosted"):
@@ -91,10 +99,14 @@ def check(tmp):
         assert stats(cases(holder))["ok"]==1
         logs=sp.check_output(["cargo","build","--offline","--locked","--message-format=json","-p","exact-game-mount"],text=True,cwd=game)
         flags=artifact_flags(logs)+["-Lnative="+str(tmp)]
+        runtime.limits(tmp,flags,name)
         rows=capture.capture(tmp,flags,name)
         assert rows==gzip.decompress(Path("oracle/trace.gz").read_bytes())
         contacts.contact(game,tmp,tmp,flags,name)
-        if name=="adapter": bypass(game,tmp,flags)
+        if name=="adapter":
+            runtime.check(tmp,needed)
+            del os.environ['GM_CALLS']
+            bypass(game,tmp,flags)
     return summary(tmp)
 
 def bypass(game,tmp,flags):

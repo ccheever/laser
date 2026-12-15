@@ -2,6 +2,7 @@
 import csv
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -17,14 +18,19 @@ with (root/"mutation-survivors.tsv").open() as stream:
 for name in wanted:
     assert name in files
     command = f"python3 oracle/audit.py {name}"
-    if env.get("LANE_ROOT"):
-        command = '. "$LANE_ROOT/lane-env.sh"; '+command
+    if env.get("SCHEMA_AUDIT_ENV"):
+        command = '. "$SCHEMA_AUDIT_ENV"; '+command
     report = out/(name+".tsv")
     run = subprocess.run(["kmutate", name, "--root", ".", "--run", command, "--out", report],
-                         cwd=root,env=env)
+                         cwd=root,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    print(run.stdout,flush=True)
+    if not report.exists():
+        run.check_returncode()
+        raise RuntimeError(f"No report for {name}")
     with report.open() as stream:
         entries = list(csv.DictReader(stream, delimiter="\t"))
-    assert len(entries)==40
+    summary = re.search(r"(\d+) seeded, (\d+) refused, (\d+) timed out, (\d+) SURVIVED",run.stdout)
+    assert summary and entries and len(entries)==int(summary[1]) and int(summary[3])==0
     refused = 0
     for row in entries:
         if row["result"]=="refused":

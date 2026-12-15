@@ -31,7 +31,7 @@ fn slot(code: u32) -> Option<Slot> {
 }
 impl Moves {
     fn append(&mut self, id: usize, sample: PointerSample, slot: Slot) {
-        match ash::ash_append(&mut self.links, id as u32, slot as u32).unwrap() {
+        match ash::ash_append(&mut self.links, u32::try_from(id).unwrap(), slot as u32).unwrap() {
             1 => self.slots[1][id] = self.slots[0][id].take(),
             3 => self.slots[1][id] = None,
             _ => {}

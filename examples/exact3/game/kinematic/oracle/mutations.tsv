@@ -31,3 +31,6 @@ if mode==0 or completed==5: return 0	if mode==0 or completed==4: return 0
 e.first=high	e.first=low
 if q.action==2: first=q.slot+1	if q.action==2: first=q.slot
 a==low and b<high	a==low and b<=high
+seeds|(as_u64(1)<<seed)	seeds|(as_u64(1)<<(seed+1))
+c.step<v_kin_zero	c.step<=v_kin_zero
+c.snap<v_kin_zero	c.snap<=v_kin_zero

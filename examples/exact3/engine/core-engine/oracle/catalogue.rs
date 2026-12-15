@@ -91,6 +91,35 @@ fn main() {
                 payload.downcast_ref::<&str>().unwrap().to_string()
             }
         });
+        db.clear();
+        output.clear();
+        refs.clear();
+        let mut retries = 0;
+        let result = loop {
+            let step = laser::ce_build_render(&s, &mut db, &mut refs, &mut output).unwrap();
+            let size = step as u32 as usize;
+            retries += 1;
+            assert!(retries <= 80, "stalled loan at {i}");
+            match step >> 32 {
+                0 => break Ok(output[..size].to_vec()),
+                1 => db.resize(size, 0),
+                2 => refs.resize(size, 0),
+                3 => output.resize(size, 0),
+                4 => {
+                    let room = laser::ce_build_message_room(b"", &output).unwrap();
+                    let mut msg = vec![0; room as usize];
+                    let cursor = laser::ce_build_next(8, false).unwrap();
+                    let used = laser::ce_build_failure(cursor, b"", &output, &mut msg).unwrap();
+                    msg.truncate(used as usize);
+                    break Err(String::from_utf8(msg).unwrap());
+                }
+                action => panic!("bad action {action}"),
+            }
+        };
+        if reference.as_deref().map(str::as_bytes) != result.as_deref() {
+            first = Some(format!("retry case {i} bytes {s:?}\nRust {reference:?}\nK {result:?}"));
+            break;
+        }
         let capacity = laser::ce_build_capacity(s.len() as u64).unwrap() as usize;
         output.resize(capacity, 0);
         db.resize(capacity, 0);

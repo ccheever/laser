@@ -1,0 +1,28 @@
+// Exact caller capacities. A projected empty map occupies one row,
+// while a present but empty growth list adds just one more.
+pub fn test_empty_map_storage() -> bool:
+	facets fuel
+	var e: FixedArray[u32, 32]=fixed_new()
+	var t: FixedArray[u8, 16]=fixed_new()
+	var rows: FixedArray[u32, 20]=fixed_new()
+	var dst: FixedArray[u8, 64]=fixed_new()
+	let a=base_toml_sorted(s: b"", edit events: e.as_mut_slice(), edit text: t.as_mut_slice())
+	if a!=16: return false
+	if base_toml_project(s: b"", events: e.as_slice().take(16), text: t.as_slice(), schema: 12, edit rows: rows.as_mut_slice().take_mut(10), edit dst: dst.as_mut_slice())!=10: return false
+	let s=b"grow=[]"
+	let b=base_toml_sorted(s:, edit events: e.as_mut_slice(), edit text: t.as_mut_slice())
+	if b!=32: return false
+	return base_toml_project(s:, events: e.as_slice(), text: t.as_slice(), schema: 10, edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())==20
+
+pub fn test_real_error_ending_zero() -> bool:
+	facets fuel
+	var e: FixedArray[u32, 32]=fixed_new()
+	var t: FixedArray[u8, 16]=fixed_new()
+	var rows: FixedArray[u32, 64]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	let s=b"check=10.0"
+	if base_toml_sorted(s:, edit events: e.as_mut_slice(), edit text: t.as_mut_slice())!=32: return false
+	let result=base_toml_project(s:, events: e.as_slice(), text: t.as_slice(), schema: 4, edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())
+	let suffix=b"invalid type: floating point \x6010.0\x60, expected a string\n"
+	if result>0-as_i64(suffix.len): return false
+	return dst.as_slice().eq_at(as_u32(0-result)-suffix.len,suffix)

@@ -51,6 +51,16 @@ fn main() {
     ];
     let mut seed = 0x5eed_2026_d15c_a11e;
     let (mut count, mut bad_text, mut short) = (0, 0, 0);
+    let invalid: &[&[u8]] = &[
+        &[0x80],
+        &[0xc0, 0x80],
+        &[0xed, 0xa0, 0x80],
+        &[0xf4, 0x90, 0x80, 0x80],
+        &[0xff],
+        &[0xe2, 0x82],
+        &[0xf0, 0x90, 0x80],
+    ];
+    let mut bad_compact = 0;
     let mut input = String::with_capacity(256);
     for i in 0..1_000_000 {
         input.clear();
@@ -66,6 +76,17 @@ fn main() {
             }
         }
         let shorten = next(&mut seed) & 1 == 0;
+        if i % 20 == 0 {
+            let mut raw = input.as_bytes().to_vec();
+            raw.extend(invalid[(i / 20) % invalid.len()]);
+            let mut out = [0xa5; 264];
+            let got = ffi::fx_compact(&raw, shorten, &mut out);
+            if std::str::from_utf8(&raw).is_ok() || got != Ok(u64::MAX) || out != [0xa5; 264] {
+                std::panic::set_hook(hook);
+                panic!("invalid UTF-8 compact mismatch at {i}, input={raw:?}, got {got:?}");
+            }
+            bad_compact += 1;
+        }
         let expected = reference::compact::<256>(&input, shorten);
         let mut bytes = [0xa5; 256];
         let result = ffi::fx_compact(input.as_bytes(), shorten, &mut bytes);
@@ -109,5 +130,5 @@ fn main() {
         count += 1;
     }
     std::panic::set_hook(hook);
-    println!("{count} {short} {bad_text}");
+    println!("{count} {short} {bad_text} {bad_compact}");
 }

@@ -11,11 +11,13 @@ export TMPDIR="$CARGO_TARGET_DIR/loader-check"
 if [[ ${1:-} == bench ]]; then export TMPDIR="$CARGO_TARGET_DIR/loader-bench"; fi
 mkdir -p "$TMPDIR"
 if [[ ${1:-} == mutate || ${1:-} == bounds ]]; then
+    python3 oracle/base_snapshot.py
     exec python3 -u oracle/audit.py "$1"
 fi
 if [[ $# == 0 || ${1:-} == all ]]; then
     python3 -u oracle/check.py
-    python3 -u oracle/audit.py bounds
+    python3 -u oracle/audit.py bounds --record
+    python3 -u oracle/plan_inputs.py
     if [[ ${1:-} == all ]]; then
         python3 -u oracle/audit.py mutate
     fi

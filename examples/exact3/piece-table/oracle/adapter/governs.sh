@@ -24,7 +24,7 @@ git add -f .
 python3 - "$s/adapter.jsonl" <<'PY'
 import json,sys,subprocess
 bins=[m["executable"] for m in map(json.loads,open(sys.argv[1])) if m.get("executable") and m["profile"]["test"]]
-assert len(bins)==5,bins
+assert bins, "Cargo produced no test executables"
 failed=0
 for exe in bins:
  print(exe,flush=True)

@@ -1,7 +1,7 @@
 # Pose group
 
 This group supplies the value operations in [the core plan](../PLAN.md).
-The [ledger](coverage.csv) records implemented scope. The interface below
+The [ledger](coverage.csv) records implemented scope. See the [audit response](AUDIT-RESPONSE.md) for the regression cases. The interface below
 also includes the internal calls used by tree.
 
 | Rust | K | Who owns the result |
@@ -32,8 +32,9 @@ component types and registration in the integration build. The K column
 list drives the static component declarations. The schema probe checks
 them against the reference before compiling the adapter. Every list()
 call consults K for the list ID and each column ID, class and writer.
-The Rust store
-performs its unsafe typed fallback installation after K validates the
+K supplies the positional tag and inline constant. Each codec and
+shape call checks the full descriptor against the typed field.
+The Rust store performs its unsafe typed fallback installation after K validates the
 binding. The other core files retain their original implementations.
 
 ## Reproduce
@@ -46,14 +47,19 @@ Cargo dependencies, Python 3.9+, Node and the Bun version from the
 reference package.json. Set BUN to the executable if needed. The runner
 also recognizes the versioned installation under HOME. With standalone
 binaries or source archives outside the coordinator environment, supply
-COMPILER_PIN and EXACT3_PIN as full Git commit IDs. The runner otherwise
+K_PIN (also LASER_PIN or COMPILER_PIN) and EXACT3_PIN as full Git commit IDs. The runner otherwise
 uses the coordinator pin files or the source checkouts.
 
 * `./check.sh build` verifies and builds production on native64 and wasm32
   from K alone. [join](join) follows the shared declarations, UTF-8 and digest.
 * `./check.sh` also harvests and replays the vectors, checks the world
   interface and seeded edits, replaces both Rust bodies in scratch and
-  runs core and drift. It compares two explicitly ignored diagnostic
+  runs core and drift. A seeded native comparison checks both codecs
+  on more than a million byte inputs each. Arithmetic NaNs compare by
+  class, other results by bits. Decode preserves NaN payloads. Encode
+  canonicalizes NaNs. A separate call trace checks each adapter entry,
+  then substitutes the original Rust files and requires the missing
+  calls to be detected. The suite compares two explicitly ignored diagnostic
   tests with the original and runs the ignored release timing case. One
   diagnostic fails in both. See [research](research.md). The last step
   writes a new evidence.json alongside logs in the first printed scratch
@@ -73,11 +79,11 @@ uses the coordinator pin files or the source checkouts.
 ```bash
 export POSE_SHARED="$(cd .. && pwd -P)"
 while IFS= read -r file; do
-    kmutate "$file" --root . --run 'python3 -B oracle/probe.py' \
+    kmutate "$file" --root . --seed 2 --run 'python3 -B oracle/probe.py' \
         --out "$CARGO_TARGET_DIR/$file.tsv"
 done < join
 ```
 
-The oracle has 1,374 lines of harness code and 499 lines of adapter code
+The oracle has 1,581 lines of harness code and 720 lines of adapter and test code
 under oracle/adapter. Counts exclude vectors, generated bindings, the
 top-level runner and all production code. Neither counts as ported Rust.

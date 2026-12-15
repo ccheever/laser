@@ -1,8 +1,8 @@
-# Base snapshot 005
+# Base snapshot 006
 
 These files are unchanged copies of the text and libm sources in
-`examples/exact3/base/snapshot/005` at published Laser commit
-`9a723f226df7ee0ff08488d9c5e9e96b24a09041`. Join the twelve libm
+`examples/exact3/base/snapshot/006` at published Laser commit
+`f871cbfb939aa66f3ab7e80cf8cc96f661b3a4ab`. Join the twelve libm
 files in lexical order. SHA-256 digests follow.
 
 ```text

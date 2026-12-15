@@ -3,7 +3,7 @@ from site_tests import lit
 import join
 
 names = dict(carried=['keyboard','source','payload','word'], controls=['progress','range'],
-             effects=['glass'], projection=['float'], markdown=['md'], sides=['side'])
+             effects=['glass','points'], projection=['float','ordinal'], markdown=['md'], sides=['side'])
 
 
 def source(group):
@@ -63,6 +63,19 @@ def test(kind, row):
 	if bounds[0]!={a} or bounds[1]!={b} or bounds[2]!={c}: return false
 	if {differs(sanitize,answer)}: return false
 '''
+    if kind=='ordinal':
+        key,n=row
+        return f"""	var row: FixedArray[u64,4]=fixed_new()
+	if ce_windowed_children(node:4,present:31,declaration:0xffffffff,list:8,key:b"{key}",edit result:row.as_mut_slice())!=0: return false
+	if row[2]!=1 or row[3]!={n}: return false
+"""
+    if kind=='points':
+        r,c,v,mode,gap=row
+        return f"""	var empty: FixedArray[u32,1]=fixed_new()
+	var row: FixedArray[u32,9]=fixed_new()
+	if ce_material_row(node:1,material:b"",style:b"",button:false,group_tag:3,group_bits:{v},display:3,direction:0,gap_tags:10,row_gap:{r},column_gap:{c},interactive:0,tint:empty.as_slice(),edit row:row.as_mut_slice())!=0: return false
+	if row[2]!={mode} or row[3]!={gap}: return false
+"""
     if kind=='glass':
         display,direction,r,c,v,mode,gap=row
         return f'''	var row: FixedArray[u32,9]=fixed_new()
@@ -82,7 +95,8 @@ def test(kind, row):
 '''
     if kind=='md':
         h,answer=row
-        return f'''	var w: FixedArray[u8,32768]=fixed_new()
+        if answer=='-': answer=''
+        return f'''	var w: FixedArray[u8,65536]=fixed_new()
 	var dst: FixedArray[u8,128]=fixed_new()
 	if ce_markdown_text(text:{lit(h)},edit w:w.as_mut_slice(),edit dst:dst.as_mut_slice())!={len(answer)//2}: return false
 	if not dst.as_slice().eq_at(0,{lit(answer)}): return false

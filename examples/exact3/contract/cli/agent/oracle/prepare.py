@@ -1,0 +1,37 @@
+"""Keep the crate tests' source inputs and assertions in the vector run."""
+from pathlib import Path
+import os
+import re
+import shutil
+
+src = Path(os.environ['RUST_TREE'])/'contract/cli'
+here = Path(__file__).parent
+cases = (src/'tests/it/agent_manifest.rs').read_text()
+names = re.findall(r'#\[test\]\s*fn (\w+)\(',cases)
+assert names
+cases = cases.replace('#[test]','').replace('const APP_SOURCE:', 'pub const APP_SOURCE:')
+needle = 'let digest = contract::faces::face_digest(&plan, idx, &face);'
+assert cases.count(needle)==1
+cases = cases.replace(needle, 'crate::record(&plan,idx,&face);\n                '+needle)
+Path('inputs.rs').write_text(cases+'\npub fn run(){'+''.join(n+'();' for n in names)+'}\n')
+original = (src/'src/faces.rs').read_text()
+Path('original.rs').write_text(original.replace('fn canonical(', 'pub fn canonical('))
+shutil.copyfile(here/'adapter/transport.rs','agent_transport.rs')
+adapter = (here/'adapter/faces.rs').read_text()
+Path('adapted.rs').write_text(adapter)
+for entry, default in [('face_digest','String::new()'),('tool_signature','Value::Null'),('type_text','String::new()')]:
+    pos = adapter.index('{',adapter.index('fn '+entry+'('))+1
+    adapter = adapter[:pos]+'if crate::skip("'+entry+'"){return '+default+';}'+adapter[pos:]
+Path('fault.rs').write_text(adapter)
+
+project = (here/'adapter/project.rs').read_text()
+Path('project.rs').write_text(project)
+stubs = {'project_webmcp':'Vec::new()', 'project_android_appfunctions':'Vec::new()',
+         'project_apple_intents':'Vec::new()', 'public_web_manifest':'m.clone()',
+         'mcp_progressive_tools':'Vec::new()', 'project_mcp_progressive':'Value::Null',
+         'json_result':'Value::Array(Vec::new())', 'compute_manifest_digest':'String::new()'}
+for entry, default in stubs.items():
+    pos = project.index('{',project.index('fn '+entry+'('))+1
+    project = project[:pos]+'if crate::skip("'+entry+'"){return '+default+';}'+project[pos:]
+Path('project_fault.rs').write_text(project)
+Path('project_entries.txt').write_text('\n'.join(stubs)+'\n')

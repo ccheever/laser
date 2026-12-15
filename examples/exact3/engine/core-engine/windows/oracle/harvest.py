@@ -4,6 +4,9 @@ from pathlib import Path
 import re
 import subprocess
 
+def traces(stderr):
+    return sorted(set(re.findall(r'CE_RETURN\[(\w+)\]',stderr)))
+
 def harvest(tmp, cases, libs, paths):
     test=cases.read_text()
     literals=re.findall(r'r(#+)"(.*?)"\1', test, re.S)
@@ -14,6 +17,7 @@ def harvest(tmp, cases, libs, paths):
     text=f'const SOURCES: [&str; {len(sources)}]=[{lines}];\n'
     text+=preamble.replace("fn host(","pub fn host(")
     ref=Path("oracle/reference.rs").read_text()
+    ref=ref.replace('fn main() {','fn main() { loan_trace();')+"\n"+Path('oracle/loans.rs').read_text()
     fields=Path("oracle/adapter/fields.rs").read_text()
     ref=ref.replace('include!("adapter/fields.rs");',fields)
     src=tmp/"reference.rs"
@@ -27,12 +31,15 @@ def harvest(tmp, cases, libs, paths):
     for name in names:
         args+=['--extern',name+'='+str(libs[name])]
     subprocess.run(args,check=True)
-    return subprocess.check_output([tmp/'reference'],text=True)
+    (tmp/'link.json').write_text(json.dumps(list(map(str,args[6:]))))
+    proc=subprocess.run([tmp/'reference'],capture_output=True,text=True,check=True)
+    return proc.stdout,traces(proc.stderr)
 
 def from_cargo(tmp, tree, cases):
-    args=['cargo','test','--offline','--locked','-p','exact-core-engine','--test','multi_window_1212','--message-format=json']
+    args=['cargo','test','--offline','--locked','-p','exact-core-engine','--test','multi_window_1212','--message-format=json','--','--nocapture']
     print(' '.join(args),flush=True)
-    result=subprocess.run(args,cwd=tree,stdout=subprocess.PIPE,text=True)
+    result=subprocess.run(args,cwd=tree,capture_output=True,text=True)
+    print(result.stderr[-1400:],flush=True)
     libs={}
     paths=set()
     for line in result.stdout.splitlines():
@@ -50,5 +57,8 @@ def from_cargo(tmp, tree, cases):
         print("\n".join(line for line in result.stdout.splitlines() if not line.startswith("{"))[-2500:])
         result.check_returncode()
     counts=re.search(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored',result.stdout)
-    assert counts and counts.groups()==('8','0')
-    return harvest(tmp,cases,libs,paths),dict(command=' '.join(args),passed=8)
+    declared=len(re.findall(r'^#\[test\]',cases.read_text(),re.M))
+    assert counts and declared>0 and counts.groups()==(str(declared),'0')
+    values,markers=harvest(tmp,cases,libs,paths)
+    return values,dict(command=' '.join(args),passed=int(counts[1]),calls=traces(result.stderr),
+                       reference_calls=markers)

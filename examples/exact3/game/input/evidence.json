@@ -1,7 +1,7 @@
 {
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
-  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "command": "bash check.sh",
   "rungs": {
@@ -13,13 +13,14 @@
       ],
       "verified_targets": 2,
       "native64": {
-        "approved": 961,
-        "total": 2023,
-        "residual": 1062
+        "approved": 982,
+        "total": 2048,
+        "residual": 1066
       }
     },
     "2": {
       "commands": [
+        "regenerate and compare base Unicode tables with oracle/unicode.rs",
         "bash oracle/harvest.sh",
         "bash oracle/test.sh",
         "python3 oracle/mutate.py",
@@ -43,27 +44,29 @@
         "round2": 7,
         "travel": 3,
         "extra": 3,
-        "validation": 16
+        "validation": 21
       },
       "vectors": {
-        "calls": 3046,
-        "traces": 344,
-        "distinct": 227,
-        "sha256": "b3745bc0b4fe83c0e5d0bc0e97956277858b5a6f2d28414bc26f4982ac526e64"
+        "calls": 3284,
+        "traces": 382,
+        "distinct": 248,
+        "sha256": "54e9c9d2ad8bd119f2cb0acfd786e2baa160be9b67afe15b76f09c9bda4f5d4a"
       },
-      "three_arm_tests": 258,
-      "mutations_refused": 63,
+      "three_arm_tests": 282,
+      "mutations_refused": 69,
       "quantizations": 100012,
       "wasm32_replay": {
-        "approved": 1604,
-        "total": 2845,
-        "residual": 1241
+        "approved": 1684,
+        "total": 2930,
+        "residual": 1246
       },
-      "wasm_tests": 258
+      "wasm_tests": 282
     },
     "3": {
       "commands": [
         "bash oracle/integrate.sh",
+        "oracle/generated.rs against stock and adapter",
+        "python3 oracle/skip.py",
         "cargo test --offline --locked -p exact-game-input",
         "cargo test --offline --locked -p exact-game-arena-shooter",
         "cargo test --offline --locked --release -p exact-game-input",
@@ -71,6 +74,10 @@
         "rustc --test oracle/surface.rs",
         "rustc --test oracle/delivery.rs with exact_input_delivery_refusals, with and without exact_input_seed_refusal"
       ],
+      "generated_per_entry": 1000000,
+      "malformed_utf8": 910680,
+      "unicode_scalars": 1112064,
+      "skips_refused": 47,
       "adapter_debug": {
         "passed": 88,
         "ignored": 0
@@ -82,11 +89,11 @@
       "extra_drivers": {
         "surface": {
           "stock": {
-            "passed": 2,
+            "passed": 4,
             "ignored": 0
           },
           "overlay": {
-            "passed": 2,
+            "passed": 4,
             "ignored": 0
           }
         },

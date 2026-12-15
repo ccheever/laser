@@ -18,6 +18,12 @@ compact and alternate formatting at lengths 0, 1, 64 and 65. K replay
 checks the one-item bytes, chunk separators, indentation and a short
 output buffer.
 
+The auditor also checked ChildList Debug. Its old Rust formatter
+matched those values. K now renders the child record and list syntax
+as well, including signed coordinate limits and the largest fragment
+ID. The transcript compares both forms at 0, 1, 2, 5 and 33 children.
+The Rust formatter only receives the resulting UTF-8 pieces.
+
 ## F2 · Snapshot readback
 
 The former adapter selected a Rust value using the K slot alone.
@@ -112,9 +118,9 @@ groups remain Rust in the consumer tests.
 The [report](REPORT.md) and [evidence](evidence.json) record the
 compiler, Rust pin and per-stage results. The new
 [kmutate sample](oracle/kmutate.tsv) uses seed 23 and 55 attempts
-per production file. K rejected 215 of 220. The five equivalent edits
-are the two allocation size checks, two free-list conditions and the
-header-only ID probe. No other sampled edit survived. The earlier
+per production file. K rejected 214 of 220. The six equivalent edits
+are the two allocation size checks, two free-list conditions, the
+header-only ID probe and an unused write to a new child chunk. No other sampled edit survived. The earlier
 coverage mismatch in the lengths group was resolved by the lead.
 
 I also rebuilt the native adapter against four separate faults in

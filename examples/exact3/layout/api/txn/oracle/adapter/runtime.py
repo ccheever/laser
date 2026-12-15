@@ -5,6 +5,20 @@ from pathlib import Path
 out=Path(os.environ["CARGO_TARGET_DIR"]).resolve()/"txn"
 trace=out/"calls"
 
+# These faults preserve Ok, every out-parameter and the real trace.
+# Each must affect a stock-checked observation or fail the invocation.
+changes={
+    "la_txn_skip_new":"!out_ret",
+    "la_txn_changed":"!out_ret",
+    "la_txn_calc_px":"out_ret ^ (1u64<<62)",
+    "la_txn_find_calc":"u32::MAX",
+    "la_txn_review_begin":"0",
+    "la_txn_review_answer":"0",
+    "la_txn_review_node":"0",
+    "la_txn_patch_request":"255",
+    "la_txn_changed_range":"!out_ret",
+}
+
 # Only the second integration uses these hooks. The first uses unmodified
 # generated bindings. A skip returns before entering K. A witness is emitted
 # after the real FFI call, once per function in each test executable.
@@ -15,7 +29,10 @@ def instrument(work):
     names=set()
     for directory in ("src","examples"):
         for p in (package/directory).rglob("*.rs"):
-            names.update(re.findall(r"txn_k::(la_txn_\w+|la_lengths_\w+|la_tree_project_admission)\(",p.read_text()))
+            text=p.read_text()
+            ignored=re.findall(r"let\s+_\s*=\s*txn_k::(la_txn_\w+)\(",text)
+            assert not ignored,(p.name,"discarded K result",ignored)
+            names.update(re.findall(r"txn_k::(la_txn_\w+|la_lengths_\w+|la_tree_project_admission)\(",text))
     expected=set(Path(__file__).with_name("entries.txt").read_text().split())
     assert names==expected,names^expected
     source=(out/"txn.rs").read_text()
@@ -24,6 +41,14 @@ def instrument(work):
         assert source.count(marker)==1,name
         start=source.index(marker)
         end=source.index("LaserError::from_status(st)?;",start)+len("LaserError::from_status(st)?;")
+        change=""
+        if name in changes:
+            change=f"""
+    if std::env::var("TXN_CHANGE").as_deref()==Ok("{name}") {{
+        eprintln!("changed {name}");
+        out_ret={changes[name]};
+    }}
+"""
         source=source[:start]+f"""
     if std::env::var("TXN_SKIP").as_deref()==Ok("{name}") {{
         eprintln!("skipped {name}");
@@ -42,7 +67,7 @@ def instrument(work):
                 std::env::current_dir().unwrap().display(),args)).unwrap();
         }}
     }});
-"""+source[end:]
+"""+change+source[end:]
     (out/"traced.rs").write_text(source)
     (out/"entries.txt").write_text("\n".join(sorted(names))+"\n")
 
@@ -69,7 +94,25 @@ def probe():
         refused.append(name)
     print("refused",len(refused),"adapter skips",flush=True)
     assert not missing,missing
-    return dict(fault="return ContractViolation before the generated K call",refused=refused)
+    # Replay the exact private executable, including its arguments. Its
+    # expected stdout was independently harvested from stock Rust.
+    sample=next(p for p in (trace/"la_txn_skip_new").iterdir()
+                if "txn_runtime_observations" in p.read_text())
+    exe,cwd,*args=sample.read_text().splitlines()
+    expected=Path(__file__).with_name("extra.txt").read_bytes().splitlines()
+    def observations(name):
+        env=dict(os.environ,TXN_CHANGE=name)
+        env.pop("TXN_TRACE",None)
+        trial=subprocess.run([exe,*args],env=env,cwd=cwd,capture_output=True,timeout=30)
+        if name: assert ("changed "+name).encode() in trial.stderr,name
+        rows=[line for line in trial.stdout.splitlines() if line.startswith(b"TXN ")]
+        return trial.returncode==0 and rows==expected
+    assert observations(""),"intact private executable"
+    for name in changes:
+        assert not observations(name),("discarded successful K answer",name)
+    print("refused",len(changes),"successful result substitutions",flush=True)
+    return dict(fault="return ContractViolation before the generated K call",refused=refused,
+                changed_successful_results=changes)
 
 def extra(work,env):
     from workspace import mirror

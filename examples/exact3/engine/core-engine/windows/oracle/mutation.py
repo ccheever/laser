@@ -20,6 +20,7 @@ def focused(name):
         'registry': (['vendor/base/text','wake','snapshot'], registry, ('registry','refusals','reserve','exact_capacity'), ''),
         'snapshot': (['vendor/base/text'], decoder, ('decode','encode','prefixes'), ''),
         'digest': (['vendor/base/checksum'], '', ('digest',), ''),
+        'wide': (['vendor/base/text','vendor/base/checksum','wake','snapshot','registry','digest'], '', ('wide_',), ''),
         'effects': (['vendor/base/text','wake','window'], 'const CE_NAV_SNAPSHOT_SCHEMA: u32=1\n', ('effect_',), ''),
         'bounds':engine,'window':engine,
     }
