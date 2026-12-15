@@ -54,3 +54,9 @@ Replace Flight payloads and advance the ordered completed prefix without droppin
 Replace the checked pass binding cache. A changed generation or slice invalidates previous validation.
 
 `GvPassBinding`, `gv_pass_bindings_find`, `gv_pass_bindings_store`, `gv_pass_bindings_rebind`
+
+## [pass_cache](shared/pass_cache.lsrk)
+
+Replace the pass and framebuffer cache entries. Select the oldest completed serial and break ties by canonical key order.
+
+`GvPassCacheRow`, `gv_pass_cache_find`, `gv_pass_cache_store`, `gv_pass_cache_older`, `gv_pass_cache_victim`

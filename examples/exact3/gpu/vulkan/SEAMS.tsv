@@ -6,7 +6,7 @@ surface	map	gpu/vulkan/src/encode.rs,gpu/vulkan/src/ffi/swapchain.rs,gpu/vulkan/
 encoder	object	gpu/vulkan/src/encode.rs,gpu/vulkan/src/ffi/borrowed.rs,gpu/vulkan/src/ffi/legacy_barriers.rs,gpu/vulkan/src/ffi/present_draw.rs,gpu/vulkan/src/ffi/submit.rs,gpu/vulkan/src/legacy.rs,gpu/vulkan/src/lib.rs,gpu/vulkan/src/render.rs,gpu/vulkan/src/timestamps.rs,gpu/vulkan/src/transfer.rs	4069	published
 flight	storage	gpu/vulkan/src/encode.rs,gpu/vulkan/src/ffi/borrowed.rs,gpu/vulkan/src/ffi/submit.rs,gpu/vulkan/src/generation.rs,gpu/vulkan/src/lib.rs,gpu/vulkan/src/present.rs,gpu/vulkan/src/timestamps.rs,gpu/vulkan/src/transfer.rs	3874	published
 pass_bindings	map	gpu/vulkan/src/encode.rs,gpu/vulkan/src/preflight.rs,gpu/vulkan/src/preflight/limits.rs,gpu/vulkan/src/preflight/pipelines.rs,gpu/vulkan/src/render.rs,gpu/vulkan/src/resources.rs	3735	published
-pass_cache	map	gpu/vulkan/src/encode.rs,gpu/vulkan/src/legacy.rs,gpu/vulkan/src/lib.rs,gpu/vulkan/src/render.rs,gpu/vulkan/src/resources.rs	3726	open
+pass_cache	map	gpu/vulkan/src/encode.rs,gpu/vulkan/src/legacy.rs,gpu/vulkan/src/lib.rs,gpu/vulkan/src/render.rs,gpu/vulkan/src/resources.rs	3726	published
 format_properties	map	gpu/vulkan/src/ffi/model.rs,gpu/vulkan/src/ffi/swapchain/surface.rs,gpu/vulkan/src/preflight.rs,gpu/vulkan/src/preflight/limits.rs,gpu/vulkan/src/preflight/pipelines.rs,gpu/vulkan/src/resources.rs	3720	open
 shader	map	gpu/vulkan/src/host.rs,gpu/vulkan/src/lib.rs,gpu/vulkan/src/preflight.rs,gpu/vulkan/src/preflight/limits.rs,gpu/vulkan/src/preflight/pipelines.rs,gpu/vulkan/src/resources.rs	3684	open
 presentation	payload	gpu/vulkan/src/encode.rs,gpu/vulkan/src/ffi/borrowed.rs,gpu/vulkan/src/ffi/present_draw.rs,gpu/vulkan/src/lib.rs,gpu/vulkan/src/present.rs	3572	open
