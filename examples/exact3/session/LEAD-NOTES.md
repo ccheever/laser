@@ -455,3 +455,12 @@ ses_borrow_retire from shared/borrows.lsrk with the one-based RAM slot.
 Keep a record per slot on the original lock. Spill the displaced entry
 before recycling its pages. A borrowed Rust projection must still live
 until the next exclusive write. The session API owns that projection.
+
+## archive
+
+For SpillHandle in abandoned.rs use SesSpillHandle, ses_spill_empty,
+ses_spill_bind, ses_spill_directory and ses_spill_release from
+shared/spill_handle.lsrk. Keep SesSourcePath from shared/source_path.lsrk
+and the path loan with the resident. Use the existing ses_archive_close
+sequence. Keep the token through END and release on operation 15,
+after cleanup of both segments. The OS descriptor stays with the host.

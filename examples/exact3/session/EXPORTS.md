@@ -187,3 +187,11 @@ Start each cell with ses_borrow_empty. ses_borrow_replace returns the
 displaced descriptor and invalidates earlier generations. Use
 ses_borrow_lookup and ses_borrow_retire with the issued generation.
 A failed replacement preserves the previous slot and output.
+
+## Spill directories
+
+Import SesSourcePath from `shared/source_path.lsrk` and
+SesSpillHandle(path, session, epoch, directory) from
+`shared/spill_handle.lsrk`. Use ses_spill_empty before open,
+ses_spill_bind after open, ses_spill_directory for checked lookup and
+ses_spill_release at DROP_DIR. A zero token never authorizes an operation.
