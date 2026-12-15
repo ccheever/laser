@@ -109,6 +109,7 @@ if mode==['replay']: sys.exit(0)
 verify=run('verify',laser,'verify','attributes.lsrk','--lean',rung=1)
 approved,sites=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify).groups())
 faults=[
+    ("table[size+slot]=ids[i]","table[size+slot]=0","lookup"),
     ('b"MBNLEnC]eJ"','b"MBNLEnC]eE"','drag'),
     ('b"inset("','b"INSET("','geometry'),
     ('rows[p+4]=order','rows[p+4]=0','chain'),

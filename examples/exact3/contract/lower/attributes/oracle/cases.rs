@@ -560,6 +560,7 @@ pub(crate) fn observe(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
     subjects(l, scope);
     transfer(l, scope);
     drag(l);
+    handler_lookup(l,scope);
     let accessory = attrs("navigationTabAccessory=#3").pop().unwrap();
     let err = l
         .attr(
@@ -1175,4 +1176,28 @@ fn drag(l: &mut Lowerer<'_>) {
             answer("drag", format!("cl_attributes_drag_case(list:{list},element:{element},msg:{})", diag(error)));
         }
     }
+}
+
+fn handler_lookup(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
+    let saved = std::mem::take(&mut l.action_names);
+    let mut keys = Stream::new();
+    let mut ids = Vec::new();
+    let mut a = attrs("reorderdrop=?").pop().unwrap();
+    let mut seed = 1153u32;
+    for key in ["a", "moved", "\0", "é", "x", "z", "", "a1", "α", "🙂"] {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        let id = (seed >> 30) as usize;
+        keys.push(key, &Expr::Ident(String::new(), a.span));
+        ids.push(id as u8);
+        l.action_names.insert(key, id);
+        for name in [key, "moved", "unknown"] {
+            a.value = Expr::Ident(name.to_owned(), a.span);
+            let mut rows = Vec::new();
+            let error = l.handler("list", "reorderdrop", None, &a, scope, 0, &mut rows).err();
+            assert_eq!(rows.len(), usize::from(error.is_none()));
+            answer("lookup", format!("cl_attributes_lookup_case(names:{},ids:{},name:{},msg:{})",
+                lit(&keys.data), lit(&ids), lit(name), diag(error)));
+        }
+    }
+    l.action_names = saved;
 }

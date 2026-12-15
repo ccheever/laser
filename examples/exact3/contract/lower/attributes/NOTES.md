@@ -45,3 +45,11 @@ and shorthand refusal before the second tag gate. Return the property
 ID, value type and assembler handle for each occurrence. The target
 discriminator changes positional conversion in repro/attr_target.lsrk.
 K parses inset geometry and issues the drag-list assembly program.
+
+For handlers expose a typed expression call on the current generation
+taking occurrence, scope, locals and assembler ID. It must return
+inference for diagnostic requests, or the compiled Code offset and
+length or first error on a compile request. See repro/handler_argument.lsrk.
+The action index accepts unordered name rows with parallel action IDs
+and lifted pairs in ascending action order. The loader owns the
+checked component and signature handles for the duration of a call.

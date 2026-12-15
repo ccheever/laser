@@ -448,3 +448,35 @@ fn cl_attributes_drag_case(list,element: u32,msg: Slice[u8]) -> bool:
   if r!=as_u64(msg.len) or not dst.as_slice().eq_at(0,msg): return false
   if r!=0: return program[0]==0
   return program.as_slice().eq_at(0,b"MBNLEnC]eJ")
+
+fn cl_attributes_lookup_case(names,ids,name,msg: Slice[u8]) -> bool:
+  facets fuel
+  var actions: FixedArray[u32,10]=fixed_new()
+  for i in 0..<ids.len: actions[i]=as_u32(ids[i])
+  var table: FixedArray[u32,42]=fixed_new()
+  var reply: FixedArray[u32,4]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  let r=cl_handlers_lookup(tag:b"list",event:b"reorderdrop",control:b"",name:,form:1,actions:1,root:1,names:,ids:actions.as_slice().take(ids.len),props:actions.as_slice().take(0),types:b"",edit table:table.as_mut_slice().take_mut(4*ids.len+2),edit reply:reply.as_mut_slice(),edit dst:dst.as_mut_slice())
+  if r!=as_u64(msg.len) or not dst.as_slice().eq_at(0,msg): return false
+  return r!=0 or (reply[0]==0 and reply[1]==1 and reply[2]==0 and reply[3]==CL_NONE)
+
+pub fn test_cl_attributes_lookup_lifted() -> bool:
+  facets fuel
+  var table: FixedArray[u32,4]=fixed_new()
+  var ids: FixedArray[u32,1]=fixed_new()
+  var props: FixedArray[u32,6]=fixed_new()
+  var reply: FixedArray[u32,4]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  props[0]=1
+  props[1]=0
+  props[2]=3
+  props[3]=2
+  props[4]=6
+  props[5]=1
+  for i in 0..<7:
+    ids[0]=i
+    let r=cl_handlers_lookup(tag:b"list",event:b"press",control:b"",name:b"a",form:2,actions:1,root:2,names:b"\x00\x01\x00\x00\x00\x00\x00\x00\x00a",ids:ids.as_slice(),props:props.as_slice(),types:b"\x01\x00\x01",edit table:table.as_mut_slice(),edit reply:reply.as_mut_slice(),edit dst:dst.as_mut_slice())
+    if r==CL_TAGS_BAD or (r==0)!=(i==0 or i==1 or i==3): return false
+    if r==0 and (reply[2]!=i or (reply[1]==1)!=(i<2)): return false
+    if i==3 and (reply[0]!=1 or reply[3]!=2): return false
+  return true

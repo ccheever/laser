@@ -45,19 +45,9 @@ def install(lower):
     path.write_text(code[:start]+(here/'defaults.rs').read_text()+code[code.index('\n}',start):])
     code=handlers.read_text()
     start=code.index('        // HTML submits')
-    stop=code.index('        let (name, args)',start)
-    handlers.write_text(code[:start]+"""
-        let mut dst=vec![0;event.len()+512];
-        let r=cl_ffi::cl_handlers(tag.as_bytes(),event.as_bytes(),control.unwrap_or("").as_bytes(),&mut dst).unwrap();
-        if r!=0{return Err(crate::attribute_projection::error(&dst[..r as usize],a.span))}
-"""+code[stop:])
-    code=handlers.read_text()
-    code=code[:code.index('        let (name, args)')]+(here/'action.rs').read_text()+code[code.index('        let valid = contract_analyze'):]
-    code=code[:code.index('        let valid = contract_analyze')]+(here/'arity.rs').read_text()+code[code.index('        // Then optionally'):]
+    code=code[:start]+(here/'action.rs').read_text()+(here/'arity.rs').read_text()+(here/'publish.rs').read_text()
     shutil.copy(here/'message_input.rs',lower/'message_input.rs')
     with (lower/'lib.rs').open('a') as f: f.write('\nmod message_input;\n')
-    code=code[:code.index('        // Then optionally')]+(here/'payload.rs').read_text()+code[code.index('        let mut codes'):]
-    code=code[:code.index('        let mut codes')]+(here/'publish.rs').read_text()
     handlers.write_text(code.replace('use crate::{err, LowerError','use crate::{LowerError'))
     code=attrs.read_text()
     code=code.replace("if prop == exact_kernel_style::PropId::Text && ty == Ty::Number {",
