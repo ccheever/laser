@@ -97,6 +97,18 @@ def harness(record=False):
         if cases<1_000_000 or scalars<1_000_000: raise ValueError("short generation")
 
 
+        run(2,"rustc","--edition=2021","-O","-Adead_code","-Cpanic=abort",root/"oracle/scaling.rs",
+            "-L","abi","-lstatic=cppaint","-o","scaling")
+        lines=run(2,"./scaling",samples_per_size=7).splitlines()
+        keys="entries text baked reverse_rows register retain dynamic mounts".split()
+        samples=[]
+        for line in lines:
+            values=list(map(int,line.split()))
+            if len(values)!=len(keys): raise ValueError(line)
+            samples.append(dict(zip(keys,values)))
+        if not samples or samples[-1]["entries"]<8000: raise ValueError("short scaling run")
+        report["rungs"]["2"][-1]["median_ns"]=samples
+
 def bench(flags):
     os.environ["PAINT_ABI"]=str(work/"abi")
     run(2,"rustc","--edition=2021","-O","-Adead_code",*flags,root/"oracle/bench.rs",
@@ -147,7 +159,9 @@ def suite(focus=None):
             i,j,index,equal=a
             lines.append(f"cp_paint_check_indexed(i: {i}, j: {j}, index: {index}, equal: {equal})")
         elif kind=="op":
-            args=", ".join(f"{key}: {value}" for key,value in zip("code a b sub field tag x y mask".split(),a,strict=True))
+            fields="code a b sub field tag x y mask".split()
+            if len(fields)!=len(a): raise ValueError(row)
+            args=", ".join(f"{key}: {value}" for key,value in zip(fields,a))
             lines.append(f"cp_paint_check_op({args})")
         elif kind=="symbol":
             k,r,c,expect=a
@@ -176,7 +190,25 @@ def suite(focus=None):
         body+="\treturn true\n"
     return body
 
-edits={"M2_shadow_inset":("data[pos]>1: return CP_PAINT_MISSING","data[pos]>2: return CP_PAINT_MISSING"),
+edits={"M1_open_opacity":("tag==0 or tag==8 or (tag>=13","tag==0 or (tag>=13"),
+       "M3_anim_infinite":("data[props+12]>1","data[props+12]>2"),
+       "M4_percent_swap":("y=cp_paint_percent(extent: height, bits: x)\n\t\tx=cp_paint_percent(extent: width, bits: x)","y=cp_paint_percent(extent: width, bits: x)\n\t\tx=cp_paint_percent(extent: height, bits: x)"),
+       "M5_clear_x":("if tag<=1: x=0","if tag==0: x=0"),
+       "M7_clear_empty":("if end==0: return true","if end==0: return false"),
+       "M8_exit_anim_ord":("if ordinal==142: store[at+6]=1","if ordinal==111: store[at+6]=1"),
+       "M9_prepare_sort":("return rows[a+5]<rows[b+5]","return rows[a+5]>rows[b+5]"),
+       "single_slot":("if index.len<6 or index[0]==0 or index[0]>(index.len-2)/4 or index[1]>index[0]","if index.len<=6 or index[0]==0 or index[0]>(index.len-2)/4 or index[1]>index[0]"),
+       "dynamic_open":("if dynamic and open and","if dynamic or open and"),
+       "fallback_continue":("if status!=0: return status\n\t\tlet form=", "if true: return status\n\t\tlet form="),
+       "short_table":("if table.len<2: return 2\n\ttable[0]=0","if false: return 2\n\ttable[0]=0"),
+       "store_header":("store.len<1 or answer.len<1","store.len<=1 or answer.len<1"),
+       "sort_node":("if rows[a]!=rows[b]: return rows[a]<rows[b]","if false: return rows[a]<rows[b]"),
+       "no_winner":("if kept!=0: rows[3]=flags","if true: rows[3]=flags"),
+       "parse_clear":("if data[0]==1: clear=true","if false: clear=true"),
+       "role_field":("if field==3 or field==5 or field==6 or field==28 or field==29: return false","if field==3 and field==5 or field==6 or field==28 or field==29: return false"),
+       "choice_span":("if kind==1 or kind==2:","if false:"),
+       "reader_count":("if store[0]>(store.len-1)/12: return 1","if false: return 1"),
+       "M2_shadow_inset":("data[pos]>1: return CP_PAINT_MISSING","data[pos]>2: return CP_PAINT_MISSING"),
        "M6_baked_overwrite":("if kind!=4: table[at+5]=value","if kind==0: table[at+5]=value"),
        "M10_choices_gap":("if index>next or index>=count","if index>=count"),
        "ease_exact":("data.len-pos<17","data.len-pos<=17"),
@@ -279,8 +311,6 @@ def check(focus=focus):
     if focus=="shadows": focus="motion"
     if focus in ("paint","baked"):
         source=provider+Path("paint_field.lsrk").read_text()+Path(focus+".lsrk").read_text()
-    if focus=="rows":
-        source=source.replace(Path("baked.lsrk").read_text(),"")
     tests=suite(focus)
     (work/"paint.lsrk").write_text(source)
     (work/"replay.lsrk").write_text(source+tests)
@@ -313,7 +343,7 @@ def check(focus=focus):
         subject=Path(subjects[0]).stem
         if subject=="shadows": subject="motion"
         deps={"motion":["shadows","motion"],"paint":["paint"],"baked":["baked"],
-              "paint_field":[],"rows":["shadows","motion","paint","rows"]}[subject]
+              "paint_field":[],"rows":["shadows","motion","paint","baked","rows"]}[subject]
         batch=provider+"\n".join(Path(f+".lsrk").read_text() for f in ["paint_field",*deps])
         (work/"fault.lsrk").write_text(batch.replace(before,after)+suite(subject))
         run(2,laser,"test","fault.lsrk",refuse=True,seed=seed)

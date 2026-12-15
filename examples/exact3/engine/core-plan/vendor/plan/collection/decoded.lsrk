@@ -1,0 +1,228 @@
+fn plan_collection_text(data: Slice[u8], name: PlanText, want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return name.len==want.len and data.eq_at(name.offset,want)
+
+// A load is a completed byte fragment, without a final Return. The
+// three invocations may have different bytes. This keeps the order
+// observable for a caller whose first component is loaded twice.
+fn plan_collection_composite_key(state: PlanAsm, edit dst: Arena[u8], colon: u32, length_load, first_load, second_load: Slice[u8], first_text, second_text: bool) -> bool:
+	facets no_gc, fuel
+	if not plan_writer_bytes(edit dst:, b: length_load): return false
+	if not plan_asm_call(state:, edit dst:, value: 4): return false
+	if not plan_asm_call(state:, edit dst:, value: 2): return false
+	if not plan_asm_call(state:, edit dst:, value: 4): return false
+	if not plan_asm_str(state:, edit dst:, value: colon) or not plan_asm_simple(state:, edit dst:, op: 28): return false
+	if not plan_writer_bytes(edit dst:, b: first_load): return false
+	if not first_text and not plan_asm_call(state:, edit dst:, value: 4): return false
+	if not plan_asm_simple(state:, edit dst:, op: 28): return false
+	if not plan_asm_str(state:, edit dst:, value: colon) or not plan_asm_simple(state:, edit dst:, op: 28): return false
+	if not plan_writer_bytes(edit dst:, b: second_load): return false
+	if not second_text and not plan_asm_call(state:, edit dst:, value: 4): return false
+	return plan_asm_simple(state:, edit dst:, op: 28)
+
+fn plan_collection_load(state: PlanAsm, index: u32, edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	if index>65535: return false
+	return plan_asm_load_item(state:, edit dst:, value: 0) and plan_asm_field(state:, edit dst:, value: index)
+
+fn plan_collection_code_eq(code: Slice[u8], span: PlanCode, expected: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	if span.len!=expected.len or not plan_code_fit(span:, limit: code.len): return false
+	for i in 0..<span.len:
+		if code[span.offset+i]!=expected.at(i): return false
+	return true
+
+fn plan_collection_region(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], text, code: Slice[u8], d: PlanDeclaration, parts: Arena[PlanServedPart], extended: bool) -> u32:
+	facets no_gc, fuel
+	let repeat=plan_regions_read(t: tables.at(PLAN_TABLE_REGIONS), cells:, data:, id: d.region)
+	if repeat.parent==PLAN_NONE: return PLAN_REFUSE_REGION
+	let list=plan_nodes_read(t: tables.at(PLAN_TABLE_NODES), cells:, data:, id: repeat.parent)
+	var virtualized=false
+	var pitch=false
+	for i in 0..<list.bindings.len:
+		let row=plan_bindings_read(t: tables.at(PLAN_TABLE_BINDINGS), cells:, data:, id: list.bindings.start+i)
+		if row.kind.wire!=0: continue
+		let at=row.expr.offset
+		if row.id==37:
+			virtualized=row.expr.len==3 and code.eq_at(at,b"\x01\x01\x28")
+		if row.id==79:
+			pitch=row.expr.len==10 and code[at]==0 and code[at+9]==40 and code.read_u64_le(at+1)==d.pitch
+	if not virtualized or repeat.arm!=list.arm: return PLAN_REFUSE_REGION
+	if not pitch: return PLAN_REFUSE_PITCH
+	let types=tables.at(PLAN_TABLE_TYPES)
+	let fields=tables.at(PLAN_TABLE_FIELDS)
+	let start=plan_types_read(t: types, cells:, data:, id: d.shape).fields.start
+	let state=plan_asm_new()
+	var subject: Arena[u8]=arena_new(0)
+	var key: Arena[u8]=arena_new(0)
+	if not plan_asm_list(state:, edit dst: subject, value: 0) or not plan_asm_simple(state:, edit dst: subject, op: 40): return PLAN_REFUSE_REGION
+	if extended and plan_declaration_has_composite_key(d:, parts:):
+		let other=parts.at(d.served).second_key
+		var colon=PLAN_NONE
+		for i in 0..<spans.len:
+			if plan_collection_text(data: text, name: spans.at(i), want: b":"):
+				colon=i
+				break
+		if colon==PLAN_NONE: return PLAN_REFUSE_REGION
+		let a=plan_fields_read(t: fields, cells:, data:, id: d.key)
+		let b=plan_fields_read(t: fields, cells:, data:, id: other)
+		let first_text=plan_types_read(t: types, cells:, data:, id: a.ty).kind.wire==2
+		let second_text=plan_types_read(t: types, cells:, data:, id: b.ty).kind.wire==2
+		var load: Arena[u8]=arena_new(0)
+		var left: FixedArray[u8,6]=fixed_new()
+		var right: FixedArray[u8,6]=fixed_new()
+		if not plan_collection_load(state:, index: d.key-start, edit dst: load) or load.len!=6: return PLAN_REFUSE_REGION
+		if not plan_codec_loan(src: load, edit dst: left.as_mut_slice()): return PLAN_REFUSE_REGION
+		load.clear()
+		if not plan_collection_load(state:, index: other-start, edit dst: load) or load.len!=6: return PLAN_REFUSE_REGION
+		if not plan_codec_loan(src: load, edit dst: right.as_mut_slice()): return PLAN_REFUSE_REGION
+		if not plan_collection_composite_key(state:, edit dst: key, colon:, length_load: left.as_slice(), first_load: left.as_slice(), second_load: right.as_slice(), first_text:, second_text:): return PLAN_REFUSE_REGION
+	else:
+		if not plan_collection_load(state:, index: d.key-start, edit dst: key): return PLAN_REFUSE_REGION
+	if not plan_asm_simple(state:, edit dst: key, op: 40): return PLAN_REFUSE_REGION
+	if not plan_collection_code_eq(code:, span: repeat.subject, expected: subject): return PLAN_REFUSE_REGION
+	if not plan_collection_code_eq(code:, span: repeat.key, expected: key): return PLAN_REFUSE_REGION
+	return 0
+
+fn plan_collection_statements(tables: Arena[PlanTable], cells: Arena[u64], data, code: Slice[u8], d: PlanDeclaration, sites: Arena[PlanWriteSite], edit work: Arena[u64]) -> u32:
+	facets no_gc, fuel
+	let range=plan_write_sites_access(sites: d.sites, edit work:)
+	var last=PLAN_NONE
+	var active=PlanCode(offset: 0, len: 0)
+	var r=plan_sticky_new(plan_reader_new())
+	var end: u32=0
+	for i in 0..<range.len:
+		let site=sites.at(range.start+i)
+		if site.action!=last:
+			if i!=0 and site.action<=last: return PLAN_REFUSE_STATEMENT
+			last=site.action
+			active=plan_actions_read(t: tables.at(PLAN_TABLE_ACTIONS), cells:, data:, id: last).body
+			r=plan_sticky_new(plan_reader_new())
+			end=0
+		let body=code.tail(active.offset).take(active.len)
+		while r.pos<site.statement_offset:
+			let ins=plan_bytecode_decode(edit r:, data: body)
+			if plan_sticky_failed(r): return PLAN_REFUSE_STATEMENT
+			if (ins.op==48 or ins.op==49) and as_u32(ins.arg0)>end: end=as_u32(ins.arg0)
+		if r.pos!=site.statement_offset or r.pos<end: return PLAN_REFUSE_STATEMENT
+		let marker=plan_bytecode_decode(edit r:, data: body)
+		if plan_sticky_failed(r) or (marker.op!=3 and marker.op!=4): return PLAN_REFUSE_STATEMENT
+		let named=marker.op==3
+		let bind=plan_bytecode_decode(edit r:, data: body)
+		if plan_sticky_failed(r): return PLAN_REFUSE_STATEMENT
+		if bind.op!=36 and (bind.op!=37 or not named or site.operation!=0): return PLAN_REFUSE_STATEMENT
+		if named!=(site.result!=PLAN_NONE): return PLAN_REFUSE_RESULT
+	return 0
+
+fn plan_collection_bool(tables: Arena[PlanTable], cells: Arena[u64], data, code: Slice[u8], id: u32, initial: bool) -> bool:
+	facets no_gc, fuel
+	let row=plan_slots_read(t: tables.at(PLAN_TABLE_SLOTS), cells:, data:, id:)
+	if row.persist or row.late or row.init.len!=3: return false
+	if plan_types_read(t: tables.at(PLAN_TABLE_TYPES), cells:, data:, id: row.ty).kind.wire!=1: return false
+	if initial: return code.eq_at(row.init.offset,b"\x01\x01\x28")
+	return code.eq_at(row.init.offset,b"\x01\x00\x28")
+
+fn plan_collection_outcome(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], text, code: Slice[u8], id: u32) -> bool:
+	facets no_gc, fuel
+	let row=plan_slots_read(t: tables.at(PLAN_TABLE_SLOTS), cells:, data:, id:)
+	if row.persist or row.late or row.init.len!=2 or not code.eq_at(row.init.offset,b"\x03\x28"): return false
+	let types=tables.at(PLAN_TABLE_TYPES)
+	let opt=plan_types_read(t: types, cells:, data:, id: row.ty)
+	if opt.kind.wire!=4 or opt.elem==PLAN_NONE: return false
+	let failure=plan_types_read(t: types, cells:, data:, id: opt.elem)
+	if failure.kind.wire!=6 or failure.fields.len!=3: return false
+	if not plan_collection_text(data: text, name: spans.at(failure.name.index), want: b"Failure"): return false
+	for i in 0..<3:
+		let field=plan_fields_read(t: tables.at(PLAN_TABLE_FIELDS), cells:, data:, id: failure.fields.start+i)
+		let ty=plan_types_read(t: types, cells:, data:, id: field.ty)
+		if ty.kind.wire!=2 or ty.fields.len!=0: return false
+		let name=spans.at(field.name.index)
+		if i==0 and not plan_collection_text(data: text, name:, want: b"code"): return false
+		if i==1 and not plan_collection_text(data: text, name:, want: b"message"): return false
+		if i==2 and not plan_collection_text(data: text, name:, want: b"reason"): return false
+	return true
+
+fn plan_collection_served(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], text, source: Slice[u8], d: PlanDeclaration, part: PlanServedPart, part_texts: Arena[PlanText], count: u32, extended: bool) -> bool:
+	facets no_gc, fuel
+	let fetches=tables.at(PLAN_TABLE_FETCHES)
+	let sources=tables.at(PLAN_TABLE_SOURCES)
+	let types=tables.at(PLAN_TABLE_TYPES)
+	if part.source>=fetches.rows: return false
+	let fetch=plan_fetches_read(t: fetches, cells:, data:, id: part.source)
+	if plan_collection_text(data: text, name: spans.at(fetch.body.index), want: b"graphql"):
+		let ptr=spans.at(fetch.pointer.index)
+		if not plan_collection_served_graphql_pointer(text.tail(ptr.offset).take(ptr.len)): return false
+	if fetch.source>=sources.rows: return false
+	let answer=plan_sources_read(t: sources, cells:, data:, id: fetch.source)
+	if answer.ty>=types.rows: return false
+	let ty=plan_types_read(t: types, cells:, data:, id: answer.ty)
+	if ty.kind.wire!=5 or ty.elem!=d.shape: return false
+	let name=spans.at(answer.name.index)
+	let target=text.tail(name.offset).take(name.len)
+	for i in 0..<fetches.rows:
+		if i==part.source: continue
+		let other=plan_fetches_read(t: fetches, cells:, data:, id: i)
+		if other.source<sources.rows:
+			let row=plan_sources_read(t: sources, cells:, data:, id: other.source)
+			if plan_collection_text(data: text, name: spans.at(row.name.index), want: target): return false
+	let range=part.field_pointers
+	if extended and range.len!=0:
+		if range.len!=count: return false
+		if plan_collection_invalid_field_pointer(tables:, cells:, data:, names: spans, text:, shape: d.shape, pointers: part_texts, range:, source:)!=PLAN_NONE: return false
+	return true
+
+fn plan_collection_check_status(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], text, code, source: Slice[u8], d: PlanDeclaration, sites: Arena[PlanWriteSite], edit work: Arena[u64], parts: Arena[PlanServedPart], texts: Arena[PlanText], extended: bool, fields: PlanRange) -> PlanCollectionError:
+	facets no_gc, fuel
+	let name=d.name
+	let types=tables.at(PLAN_TABLE_TYPES)
+	if not plan_collection_bool(tables:, cells:, data:, code:, id: d.pending, initial: true): return plan_collection_status(name:, reason: PLAN_REFUSE_STATUS)
+	if not plan_collection_bool(tables:, cells:, data:, code:, id: d.current, initial: false): return plan_collection_status(name:, reason: PLAN_REFUSE_STATUS)
+	if not plan_collection_outcome(tables:, cells:, data:, spans:, text:, code:, id: d.failure): return plan_collection_status(name:, reason: PLAN_REFUSE_STATUS)
+	let rows=plan_write_sites_access(sites: d.sites, edit work:)
+	for i in 0..<rows.len:
+		let site=sites.at(rows.start+i)
+		if site.result!=PLAN_NONE and site.pending!=PLAN_NONE:
+			if not plan_collection_outcome(tables:, cells:, data:, spans:, text:, code:, id: site.result): return plan_collection_status(name:, reason: PLAN_REFUSE_RESULT)
+			if not plan_collection_bool(tables:, cells:, data:, code:, id: site.pending, initial: false): return plan_collection_status(name:, reason: PLAN_REFUSE_RESULT)
+	if d.entities.len!=fields.len: return plan_collection_status(name:, reason: PLAN_REFUSE_SHAPE)
+	let served=d.served!=PLAN_NONE
+	for i in 0..<fields.len:
+		let f=plan_fields_read(t: tables.at(PLAN_TABLE_FIELDS), cells:, data:, id: fields.start+i)
+		if plan_collection_row_field(types:, cells:, data:, ty: f.ty, served:)==PLAN_NONE: return plan_collection_status(name:, reason: PLAN_REFUSE_SHAPE)
+	if served:
+		if not plan_collection_served(tables:, cells:, data:, spans:, text:, source:, d:, part: parts.at(d.served), part_texts: texts, count: fields.len, extended:): return plan_collection_status(name:, reason: PLAN_REFUSE_SOURCE)
+	return plan_collection_status(name:, reason: 0)
+
+fn plan_collection_check_decoded(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], text, code, source: Slice[u8], d: PlanDeclaration, sites: Arena[PlanWriteSite], edit work: Arena[u64], parts: Arena[PlanServedPart], texts: Arena[PlanText], extended: bool, pages: Slice[u32], edit map: Slice[u64], edit visits, edit instructions: u32) -> PlanCollectionError:
+	facets no_gc, fuel
+	let name=d.name
+	let region=plan_collection_region(tables:, cells:, data:, spans:, text:, code:, d:, parts:, extended:)
+	if region!=0: return plan_collection_status(name:, reason: region)
+	let statements=plan_collection_statements(tables:, cells:, data:, code:, d:, sites:, edit work:)
+	if statements!=0: return plan_collection_status(name:, reason: statements)
+	let types=tables.at(PLAN_TABLE_TYPES)
+	let fields=plan_types_read(t: types, cells:, data:, id: d.shape).fields
+	let need=(as_u64(d.sites.rows.len)+as_u64(fields.len))*4
+	if need>as_u64(map.len): return plan_collection_format(plan_error(tag: PLAN_CAPACITY, x: need, y: as_u64(map.len)))
+	let args=plan_collection_arguments(tables:, cells:, data:, spans:, text:, code:, d:, sites:, edit work:, pages:, edit map:, edit visits:, edit instructions:)
+	if args!=0: return plan_collection_status(name:, reason: args)
+	return plan_collection_check_status(tables:, cells:, data:, spans:, text:, code:, source:, d:, sites:, edit work:, parts:, texts:, extended:, fields:)
+
+fn plan_collection_notebook_write_stamps(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], header: PlanHeader, spans: Arena[PlanText], text, source: Slice[u8], d: PlanDeclaration, sites: Arena[PlanWriteSite], edit work: Arena[u64]) -> bool:
+	facets no_gc, fuel
+	let order=plan_declaration_projected_order(d:, data: source)
+	if order==PLAN_COLLECTION_NO_ORDER or (order>>32)!=1: return false
+	if not plan_collection_text(data: text, name: header.app_id, want: b"com.exact.notebook"): return false
+	if not plan_collection_text(data: source, name: d.name, want: b"notes"): return false
+	let field=plan_fields_read(t: tables.at(PLAN_TABLE_FIELDS), cells:, data:, id: as_u32(order))
+	if not plan_collection_text(data: text, name: spans.at(field.name.index), want: b"updatedAt"): return false
+	if plan_collection_row_field(types: tables.at(PLAN_TABLE_TYPES), cells:, data:, ty: field.ty, served: false)!=0: return false
+	if plan_write_sites_is_empty(d.sites): return false
+	let range=plan_write_sites_access(sites: d.sites, edit work:)
+	for i in 0..<range.len:
+		if sites.at(range.start+i).operation>1: return false
+	let resources=tables.at(PLAN_TABLE_RESOURCES)
+	for i in 0..<resources.rows:
+		let row=plan_resources_read(t: resources, cells:, data:, id: i)
+		if plan_collection_text(data: text, name: spans.at(row.source.index), want: b"exactTime"): return true
+	return false

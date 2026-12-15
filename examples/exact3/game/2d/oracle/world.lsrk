@@ -62,9 +62,9 @@ pub fn test_g2_first_kern() -> bool:
 	g[6]=0x80000000
 	k[1]=65
 	k[2]=0x3f800000
-	if g2_layout(text: b"A", size: 0x3f800000, gap: 0, align: 2, line_height: 0, baseline: 0, replacement: 0, glyphs: g.as_slice(), pairs: k.as_slice(), edit dst: dst.as_mut_slice())!=285: return false
-	if g2_layout(text: b"A", size: 0x3f800000, gap: 0, align: 2, line_height: 0x3f800000, baseline: 0x7f800000, replacement: 0, glyphs: g.as_slice(), pairs: k.as_slice(), edit dst: dst.as_mut_slice())!=285: return false
-	if g2_layout(text: b"A", size: 0x3f800000, gap: 0, align: 2, line_height: 0x3f800000, baseline: 0, replacement: 0, glyphs: g.as_slice(), pairs: k.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if g2_layout(last_zero: false, text: b"A", size: 0x3f800000, gap: 0, align: 2, line_height: 0, baseline: 0, replacement: 0, glyphs: g.as_slice(), pairs: k.as_slice(), edit dst: dst.as_mut_slice())!=285: return false
+	if g2_layout(last_zero: false, text: b"A", size: 0x3f800000, gap: 0, align: 2, line_height: 0x3f800000, baseline: 0x7f800000, replacement: 0, glyphs: g.as_slice(), pairs: k.as_slice(), edit dst: dst.as_mut_slice())!=285: return false
+	if g2_layout(last_zero: false, text: b"A", size: 0x3f800000, gap: 0, align: 2, line_height: 0x3f800000, baseline: 0, replacement: 0, glyphs: g.as_slice(), pairs: k.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
 	return dst[16]==0x80000000
 
 @export_abi

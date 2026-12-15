@@ -37,8 +37,9 @@ pub fn run(mode: &str, src: &str, i: u32, seed: u32) -> Option<String> {
         3 => -1.0e15,
         _ => f64::from(seed as i32) / 17.0,
     };
-    let tag =
-        ["button", "a", "img", "link", "div", "h1", "text", "other"][(seed >> 8) as usize % 8];
+    let tag = [
+        "button", "a", "img", "link", "div", "h1", "text", "other", "scroll", "input",
+    ][(seed >> 8) as usize % 10];
     match mode {
         "expr" => put!(p.expr()),
         "parse_match_pattern" => put!(p.parse_match_pattern(at)),

@@ -227,18 +227,28 @@ fn cc_inequalities(edit h: Slice[u32],st,inputs: u32) -> u32:
 	facets no_gc, fuel
 	var rows: u32=0
 	let n=h[inputs]
+	var done=false
+	let budget=cc_u64(h:, a: 73)
 	for i in 0..<n:
 		let iq=cc_item(h:, a: inputs, i:)
 		let xs=h[iq]
 		let size=h[xs]
+		// Bounds inspect all singleton rows, even past a witness or budget.
+		// The solver must never add duplicate coefficients on those later rows.
+		if (done or as_u64(i)>=budget) and size!=1: continue
 		var terms: u32=0
 		for j in 0..<size:
 			let pair=cc_item(h:, a: xs, i: j)
 			let term=cc_term(edit h:, key: h[pair], x: cc_w(h:, a: h[pair+1]))
 			terms=cc_combine(edit h:, l: terms, r: term, lm: cv_small(1), rm: cv_small(1), weights: false)
-			if terms==4294967295 or h[2]!=0: return 0
+			if h[2]!=0: return 0
+			if terms==4294967295:
+				h[18]=1
+				return 0
 		let row=cc_triple(edit h:, a: h[iq+1], b: terms, c: 0)
 		if size==1 and terms!=0: h[st+1]=cc_pair(edit h:, a: row, b: h[st+1])
+		if done or as_u64(i)>=budget: continue
+		done=cc_impossible(h:, row:)
 		rows=cc_pair(edit h:, a: row, b: rows)
 	return rows
 
@@ -256,6 +266,7 @@ fn cc_linear(edit h: Slice[u32],edit d: Slice[u8]) -> u32:
 	let name=h[66]
 	let domain=cc_domain(edit h:, st:, name:, finite: 1, integral: 1, bounds: 0)
 	let rows=cc_inequalities(edit h:, st:, inputs: h[65])
+	if h[18]!=0: return cc_word(edit d:, pos: 0, x: 4294967294)
 	let bounds=cc_infer(edit h:, st:, name:)
 	h[5]=h[73]
 	h[6]=h[74]

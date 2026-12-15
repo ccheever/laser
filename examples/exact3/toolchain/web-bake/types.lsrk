@@ -1,0 +1,24 @@
+// @ref LLP 0041#parallel-handoff — one activation owns the program
+// counter, fuel and control stack until it returns or traps.
+record WbFrame:
+	kind: u32
+	start: u32
+	end: u32
+	base: u32
+	locals: u32
+	results: u32
+
+record WbMachine:
+	pc: u32
+	sp: u32
+	fp: u32
+	fuel: u64
+	pages: u32
+	depth: u32
+
+// next skips a whole group. Byte ranges borrow a single input.
+record WbToken:
+	start: u32
+	stop: u32
+	next: u32
+	kind: u32

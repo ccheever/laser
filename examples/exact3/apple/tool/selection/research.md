@@ -322,3 +322,212 @@ The prior handoff copied the viewport Lean counts into the bytecode
 entry. The archived library and Wasm build logs give 822 of 1,628 and
 36,594 of 39,772 respectively. The corrected evidence keeps them
 separate from the later refusal builds.
+
+## Bounded style reads and capacity checks
+
+The style reader now enumerates binding indices and byte offsets in
+finite ranges, skipping the prefix already consumed. The replacement
+viewport sweep finished all 232 trials with no stalls. It rejected 228
+initially. An extra private cursor word is equivalent. A third
+resource with no matching source, opcode 61 at the exact end of the
+layout table and an unrelated first header now expose the other three.
+
+The first bytecode sweep rejected 109 of 120 trials. New plans put four
+sequences and four source parameters next to the source table. Another
+moves the binding table past a field. The checker now supplies both
+exact-length workspaces, then shortens each in turn and independently
+calculates the code and action budget. The original 64-node negative
+case did not reject a 32-byte node stride because that read remained
+inside the trailing code table. Doubling the node count reaches beyond
+that table when the node stride is wrong.
+
+The first kind sweep rejected 74 of 75 trials. The unused private
+counter and the two unused wake scratch words are listed with the
+viewport cursor in mutation-survivors.tsv.
+
+The targeted retest rejected all three additional viewport changes
+and all nine remaining bytecode changes. It accepted only those
+four private capacity changes. The separate accessibility sweep
+rejected 277 of 279, leaving the two previously documented empty
+token changes. One exploratory retest replaced the width digit
+in u32 instead of the array capacity and failed with LSR0101.
+The corrected test changed the capacity and passed as expected.
+The first fixture setup also repeated the twelve Swift fold examples.
+The recorded harvest includes them once.
+
+## Pinned section headers
+
+The Swift hook supplies four original inputs. Static relative and
+absent styles decline. Sticky and unresolved styles select pinning.
+The extended parent suite compares 149 plans, nine positive. These
+include overwritten semantic tags, multiple position writes, wrong
+binding kinds, adjacent property IDs and a section outside a List.
+The check compares exact-length and one-word-short scratch loans
+and a trailing canary. The adapter transfers unclassified columns.
+K resolves direct tags with the provider dictionary and runs
+core-plan's enclosing-region and section checks on those rows.
+
+The first pinned-header bypass failed early with "assertion left ==
+right failed" on sticky because it intercepted the fixture expectation
+as well as the recorded answer. The independent library assertion
+still checks all four expected values. The probe now changes only the
+recorded query. The original Swift hook test remains unmodified.
+An empty projection now checks the exact site length with no bindings.
+On 9d7587d8 the pinned-header sweep refused 99 of 101 mutations.
+Only the two unrelated tag and property values listed in the ledger
+remained. All 69 bypasses were rejected. All 1,628 portable and native
+cases passed. The complete mixed-plan retest retained just the four
+unused capacities discussed above.
+
+The first full update 4 check stopped at the generated comparison
+with E0425 and E0422, "cannot find type KindRefusal in this scope"
+and "cannot find struct, variant or union type KindRefusal in this
+scope". The harvested comparison and adapter probe already included
+at_kind_type.in. The generated comparison now imports the same
+verbatim declaration before the private function excerpts.
+
+## Tier 2 text and SVG subtrees
+
+The vector provider still leaves lower_plan in Rust. The adapter borrows
+its accepted roots, distinct from all authored SVG roots used in admission.
+No Rust walk or style decision supplies the K answers. K invokes stamp's
+ordered propagation. A boundary or forward edge triggers core-plan's
+ancestor traversal against the initial propagated mask. K then writes
+the display skip column before calling the promotion provider. The
+unfiltered provider Boolean would incorrectly promote text in a vector.
+
+Of 106 plans, 57 invoked the original Apple queries and 49 supplied
+root sets to the private stamp oracle, including unordered graphs and
+duplicate IDs. These covered 118 marked sites and 106 promotion triples
+across 43 positive plans. Rust supplied both names in every triple.
+Checks compare the published bytes, exact order, empty and short output,
+invalid roots, missing skip IDs and mark canaries. The Shop plan had
+nine accepted roots, 24 marked sites and eight promotions.
+
+The first draft tried to pass a shared prefix to an edit parameter,
+which produced LSR0105. The mark loan now has exactly one byte per node.
+The first Wasm test build rejected the Caltrain and Shop frames at
+95,504 and 66,624 bytes against the 65,536-byte limit. With the compiler's
+recommended 131,072-byte test stack all 1,734 tests passed, matching
+the three native arms. The production slice API stays unchanged.
+The 64-source archive rejected 72 bypasses and passed 125 Apple tool
+and 13 macOS library tests.
+
+The vector sweep rejected 51 of 53 changes and the promotion sweep
+46 of 47. The empty graph formerly supplied only an exact-length mark
+loan. The checker now also supplies spare storage. It requires the fast
+path to succeed with no ancestor stack when there are no roots. It
+dirties the skip column, then compares the whole projection so that
+a write to the node type cannot pass. The unchanged archive succeeded
+and all three previously surviving changes failed the new comparison.
+
+## Box transform selection
+
+The scale check converts to f32 before testing for one. Scale on a
+vector site or a node with a native gesture does not by itself turn
+on box transforms. The translation check borrows core-link's layer
+classification. K walks instruction offsets with core-plan and supplies
+the original strings, record sizes and call arities to the stamp dataset
+walk. These dependencies are byte copies of their respective K files.
+The Rust shim supplies plan columns and the existing vector projection.
+
+Of 192 new inputs, 97 selected the hooks. The set includes the original
+Swift scale cases, rounding at unit scale, static and dynamic translation,
+reserved keys versus values, and both SVG roots and descendants. With
+9d7587d8 all 1,926 tests passed on the three native arms and Wasm. The
+70-file joined archive passed the 125 and 13 filtered tests and rejected
+all 73 bypasses. These counts are independent of ongoing mutation runs.
+
+## Drawing completion payload
+
+The shape accepted by the Apple tool is an array of two-element arrays.
+The decoder reuses the published base 006 whitespace and JSON scalar
+readers and the UTF-8 writer. The integer reader rejects leading zeroes
+and checks multiplication and addition before committing a 64-bit
+argument count. The Wasm replay deliberately models the Apple worker's
+word size. Scratch is bounded by the input and only a successful parse
+publishes the table.
+
+The unmodified serde_json decoder accepted 26 of 106 test payloads.
+The other 80 include the first integer above u64::MAX, a negative zero,
+malformed Unicode, unmatched delimiters and trailing data. Error strings
+in vectors.jsonl are Rust fixture labels. The K comparisons require the
+same acceptance decision and every byte and arity of every accepted
+tuple. They do not claim the error strings. A separate decoder probe
+observed all 106 returns and refused a deliberate bypass. The drawing
+worker call in canvas_selection still uses its original implementation.
+The three native arms and Wasm passed 2,032 tests on 9d7587d8. The
+72-source archive refused 74 bypasses and passed the same 125 tool
+and 13 macOS library tests.
+
+## Canvas selection with a recorded worker
+
+The oracle takes canvas_selection from the pinned source, replacing
+only the worker roster closure and the stderr sink. The comparisons
+check whether that closure was needed. They compare the ordered drawer
+names, undrawn bit, each (site, refusal), the optional single refusal
+and each stderr line. The K probe consumes the same host results. The
+Rust adapter for these fixtures is independent of the live worker.
+
+The native checker initially rejected a selected empty name. The plan
+had two IDs for the same bytes. The reference had mapped the output
+to the first global string, which lay outside the surface table. The
+checker now resolves the returned name against the actual surfaces.
+The style spelling from the schema is layout_transition. A C short
+column check initially used length and failed to compile. The generated
+slice field is len. All checks were repeated with that correction.
+
+After separating the admission loop from result publication, the first
+78-file comparison passed. The final 80-file archive uses ec_roster
+from engine/carrier for last declaration wins, and kernel/style for
+Rust Debug escaping including combining marks. The new files are exact
+upstream copies. K supplies the scene catalogue's GPU fallback text.
+A later upstream scene provider can replace this literal.
+
+On compiler 9d7587d8 the native arms and Wasm each passed 2,126 checks.
+Forty-one of 94 Canvas requests needed a roster. Twenty-three returned
+drawers, 19 had undrawn surfaces, 72 returned refusals and six emitted
+GPU warnings. The probe observed 207 Canvas selection calls including
+retries. The joined check rejected all 75 bypasses, passed 125 Apple
+tool tests with 6 ignored and 13 macOS tests with 1 ignored.
+
+## Drawing worker policy
+
+The Rust oracle extracts the drawing_worker body and records its host
+calls with scripted outcomes. The adapter runs the production K state
+machine against those same hosts. All 24 cases read the environment
+even with an explicit target. The paths include empty values and an
+invalid UTF-8 byte. No path is decoded inside K. The default, explicit
+and hourly builds ran 2, 16 and 6 times respectively, half returning
+errors. The host supplies crate::raise_open_file_limit and the actual
+carrier builds. These fixtures do not claim a live app build.
+
+The C checker also refuses a short state, incorrect completions and
+repeated terminal calls. Retrying a short key loan preserves progress.
+All 2,150 cases passed on the three native arms and Wasm. The 81-source
+archive observed 120 K worker calls, rejected all 76 bypasses and
+passed 125 Apple tool and 13 macOS library tests.
+
+## Linked Canvas path
+
+The joined overlay now replaces both canvas_selection and canvas.
+at_draw_run, at_draw_fetch and at_draw_publish are the same helpers in
+the original library tests and in the fixture probe. Only the probe
+adds the early returns for fault injection. The operating system shim
+takes the requested app-relative path, executes the worker with the
+requested argument and returns raw stdout or stderr. The K state
+machine asks for each effect once. It uses the local-server K module's
+lossy UTF-8 conversion for nonzero exits. The ordinary error path uses
+one refusal, a list joined with newlines or a successful drawer list
+as decided by K. Detailed serde error text after a failed parse remains
+the unported portion.
+
+There were 18 fetch cases with 15 errors, 15 independent publication
+cases with 12 errors and 94 complete selection results with 72 errors.
+The latter compare the final strings through the C checker and the
+linked adapter in addition to the native and Wasm stream comparisons.
+The 84-source joined check observed 101 fetch calls and 190 publication
+calls, including short-buffer retries. On 9d7587d8 all 2,183 cases
+passed on native and Wasm. All 78 bypasses were detected. The 125
+Apple library and 13 macOS passes include the unmodified Canvas colour
+case, which checks that only valid sRGB proceeds to the manifest probe.

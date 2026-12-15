@@ -5,11 +5,8 @@ for target in native64 wasm32; do
 done
 "$LASER" build "$S/collection.lsrk" --target=wasm32 --wasm-ld-arg=-zstack-size=524288 --release --lean -o "$S/run.wasm"
 node oracle/wasm.js
-deps=()
-for d in "$CARGO_TARGET_DIR"/release/build/*/*/out; do deps+=(-L "dependency=$d"); done
-api=("$CARGO_TARGET_DIR"/release/build/exact-collection-api/*/out/libexact_collection_api*.rlib)
 python3 oracle/fixtures.py
-rustc -O --edition 2021 oracle/main.rs --extern exact_collection_api="${api[0]}" --extern exact_collection_api="${api[0]%.rlib}.rmeta" "${deps[@]}" -L "$S/native" -l static=collection -o "$S/compare"
+python3 oracle/link.py oracle/main.rs -L "$S/native" -l static=collection -o "$S/compare"
 "$S/compare"
 for target in native64 wasm32; do
     "$LASER" verify "$S/wide.lsrk" --lean --target="$target" --json > "$S/wide_$target.json"

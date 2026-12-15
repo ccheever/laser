@@ -1,0 +1,42 @@
+// The high word identifies either a native opcode (1..9) or a borrowed
+// field (10..23). The low word counts the initialized property bytes.
+// A zero stops the cursor. An invalid group or short loan publishes none.
+fn tui_surface_property(key: Slice[u8], slot: u32, edit dst: Slice[u8]) -> u64:
+	facets fuel
+	let n=tui_surface_write(s: key,edit dst:)
+	if n==0xffffffff: return 0xffffffffffffffff
+	return (as_u64(slot)<<32)|as_u64(n)
+
+@export_abi
+pub fn tui_surface_field(group,cursor: u32, edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if group==1:
+		if cursor==0: return tui_surface_property(key: b"capabilities",slot: 1,edit dst:)
+		if cursor==1: return tui_surface_property(key: b"onCapabilitiesChange",slot: 2,edit dst:)
+		if cursor==2: return tui_surface_property(key: b"surface",slot: 3,edit dst:)
+	else if group==2:
+		if cursor==0: return tui_surface_property(key: b"__id",slot: 10,edit dst:)
+		if cursor==1: return tui_surface_property(key: b"geometry",slot: 4,edit dst:)
+		if cursor==2: return tui_surface_property(key: b"presentPixels",slot: 5,edit dst:)
+		if cursor==3: return tui_surface_property(key: b"presentCells",slot: 6,edit dst:)
+		if cursor==4: return tui_surface_property(key: b"clear",slot: 7,edit dst:)
+		if cursor==5: return tui_surface_property(key: b"onResize",slot: 8,edit dst:)
+		if cursor==6: return tui_surface_property(key: b"onFramePresented",slot: 9,edit dst:)
+	else if group==3:
+		if cursor==0: return tui_surface_property(key: b"colors",slot: 11,edit dst:)
+		if cursor==1: return tui_surface_property(key: b"graphics",slot: 12,edit dst:)
+		if cursor==2: return tui_surface_property(key: b"cellPxW",slot: 13,edit dst:)
+		if cursor==3: return tui_surface_property(key: b"cellPxH",slot: 14,edit dst:)
+		if cursor==4: return tui_surface_property(key: b"dark",slot: 15,edit dst:)
+	else if group==4:
+		if cursor==0: return tui_surface_property(key: b"cols",slot: 16,edit dst:)
+		if cursor==1: return tui_surface_property(key: b"rows",slot: 17,edit dst:)
+		if cursor==2: return tui_surface_property(key: b"visible",slot: 18,edit dst:)
+		if cursor==3: return tui_surface_property(key: b"mountGen",slot: 19,edit dst:)
+	else if group==5:
+		if cursor==0: return tui_surface_property(key: b"submittedGen",slot: 20,edit dst:)
+		if cursor==1: return tui_surface_property(key: b"presentedGen",slot: 21,edit dst:)
+		if cursor==2: return tui_surface_property(key: b"dropped",slot: 22,edit dst:)
+		if cursor==3: return tui_surface_property(key: b"lastFlushMs",slot: 23,edit dst:)
+	else: return 0xffffffffffffffff
+	return 0

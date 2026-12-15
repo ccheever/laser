@@ -1,6 +1,13 @@
 // Code, main message, remedy and contextual detail are kept separate.
-// Host-supplied Debug text is an opaque argument. On short output the
-// driver retries this pure writer, never a launch or an edit.
+// Host-supplied Debug text is an opaque argument. Refuse a writer
+// that cannot cross the ABI before asking for its backing memory.
+@export_abi
+pub fn studio_capacity(a,b,c: u64) -> u32:
+	if not studio_fits(a) or not studio_fits(b) or not studio_fits(c): return 0
+	let n=a+b+c+128
+	if not studio_fits(n): return 0
+	return as_u32(n)
+
 @export_abi
 pub fn studio_code(reason: u32) -> u32:
 	if reason<=4: return reason
@@ -11,6 +18,9 @@ pub fn studio_code(reason: u32) -> u32:
 pub fn studio_text(reason: u32, fix: bool, name,host,detail: Slice[u8], number: u64, edit dst: Slice[u8]) -> i64:
 	facets fuel
 	var w=HostWriter(at: 0, failed: false)
+	if reason==19:
+		if fix: return host_copy(s: b"Reduce the scenario count or payload size", edit dst:)
+		return host_copy(s: b"Studio data exceeds the portable slice limit", edit dst:)
 	if fix:
 		if reason==1: return host_copy(s: b"Declare it, or read the board for the names it holds", edit dst:)
 		if reason==2: return host_copy(s: b"Give each a unique name", edit dst:)

@@ -55,6 +55,29 @@ fn main() {
         let name = std::str::from_utf8(&buf[..n]).unwrap();
         println!("lamp {} {name}", k::g3_lamp_list(i).unwrap());
     }
+    for i in 0..=1 {
+        let mut buf = [0u8; 48];
+        let n = k::g3_glow_name(i, &mut buf).unwrap() as usize;
+        let name = std::str::from_utf8(&buf[..n]).unwrap();
+        println!("glow {} {name}", k::g3_glow_list(i).unwrap());
+    }
+    for i in 0..=1 {
+        let mut buf = [0u8; 48];
+        let n = k::g3_effects_name(i, &mut buf).unwrap() as usize;
+        let name = std::str::from_utf8(&buf[..n]).unwrap();
+        println!("atmo {} {name}", k::g3_effects_list(i).unwrap());
+    }
+    for i in 0..=1 {
+        let mut buf = [0u8; 64];
+        let n = k::g3_particles_name(i, &mut buf).unwrap() as usize;
+        let name = std::str::from_utf8(&buf[..n]).unwrap();
+        println!("particle {} {name}", k::g3_particles_list(i).unwrap());
+    }
+    for i in 0..3 {
+        let mut buf = [0u8; 32];
+        let n = k::g3_particles_3d_symbol(i, &mut buf).unwrap() as usize;
+        println!("particle_symbol {i} {}", std::str::from_utf8(&buf[..n]).unwrap());
+    }
     for i in 0..=k::g3_list_count().unwrap() {
         let mut buf = [0u8; 32];
         let n = k::g3_list_name(i, &mut buf).unwrap() as usize;

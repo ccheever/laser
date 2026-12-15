@@ -1,0 +1,23 @@
+{
+  "commands_and_results": {
+    "commands": [
+      "rustc --edition=2021 -O --crate-type=rlib --crate-name web_embed_adapter -L native=$TMPDIR -l static=webembed $TMPDIR/observed.rs -o $TMPDIR/libweb_embed_adapter.rlib",
+      "CARGO_NET_OFFLINE=true NODE_OPTIONS=--require=$WEB/oracle/tempdir.cjs WEB_LIB_DIR=$TMPDIR CARGO_PROFILE_TEST_DEBUG=0 RUST_TEST_THREADS=2 /usr/bin/python3 -B oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/linked/Cargo.toml -p exact-static-web",
+      "CARGO_NET_OFFLINE=true NODE_OPTIONS=--require=$WEB/oracle/tempdir.cjs WEB_LIB_DIR=$TMPDIR CARGO_PROFILE_TEST_DEBUG=0 RUST_TEST_THREADS=2 /usr/bin/python3 -B oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/linked/Cargo.toml -p exact-web-routes-check"
+    ],
+    "internet_sockets_disabled": true,
+    "exact-static-web": {
+      "exit": 101,
+      "failure_output": "oracle/failures/adapter-link.txt"
+    },
+    "exact-web-routes-check": {
+      "exit": 101,
+      "failure_output": "oracle/failures/adapter-link-routes.txt"
+    },
+    "observed_calls": {},
+    "complete": false
+  },
+  "failures": [
+    "Integration failed ['exact-static-web', 'exact-web-routes-check', 'indirect CSS inputs differ from recorded inputs'], observed 0 K calls"
+  ]
+}

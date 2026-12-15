@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+compare/corpus.lsrk	10	1	not passed	true	refused	1	if not passed: return 3
+compare/corpus.lsrk	19	1	tag==0	true	refused	1	if tag==0: job[1]+=1
+compare/corpus.lsrk	31	1	line.len<6 or id.len>line.len-6	false	refused	1	if line.len<6 or id.len>line.len-6: continue
+compare/corpus.lsrk	32	1	not	(removed)	refused	1	if not line.eq_at(0,b"view ") or not line.eq_at(5,id) or line[5+id.len]!=32: continue
+compare/corpus.lsrk	33	1	tree	false	refused	1	if tree: return present
+compare/corpus.lsrk	35	1	line.len-at==value.len and line.eq_at(at,value)	false	refused	1	if line.len-at==value.len and line.eq_at(at,value): return true
+compare/corpus.lsrk	41	1	panels	false	refused	1	if panels:
+compare/corpus.lsrk	42	1	and	or	refused	1	return not prerendered and base_find(s: source, needle: b"\"tabpanel\"", start: 0)>=0
+compare/corpus.lsrk	42	1	>=	>	refused	1	return not prerendered and base_find(s: source, needle: b"\"tabpanel\"", start: 0)>=0
+compare/corpus.lsrk	49	1	n<=as_u64(dst.len)	false	refused	0	if n<=as_u64(dst.len):
+compare/corpus.lsrk	56	1	==	!=	refused	1	if kind==1: return dt_corpus_suffix(name:, suffix: b" (stored)", edit dst:)
+compare/corpus.lsrk	64	1	>=	>	SURVIVED	1	if base_find(s: line.take(as_u32(last)), needle: b"\\", start: 6)>=0: return 0
+compare/corpus.lsrk	71	1	>=	>	refused	1	requires job.len>=5
+compare/corpus.lsrk	81	1	i!=0	false	refused	2	if i!=0: start=ends[i-1]
+compare/corpus.lsrk	81	1	!=	==	refused	1	if i!=0: start=ends[i-1]
+compare/corpus.lsrk	83	1	stop!=0	false	refused	1	if stop!=0:
+compare/corpus.lsrk	90	1	job[0]==2	true	refused	1	if job[0]==2:
+compare/corpus.lsrk	94	1	job[0]==3	false	refused	1	if job[0]==3:
+compare/corpus.lsrk	104	1	not explicit and not directory	false	refused	1	if not explicit and not directory:
+compare/corpus.lsrk	104	1	not	(removed)	refused	1	if not explicit and not directory:
+compare/corpus.lsrk	105	1	<=	<	refused	1	if path.len<=9 or not path.eq_at(path.len-9,b".contract"): return 0
+compare/corpus.lsrk	107	1	not regular	true	refused	1	if not regular: return 2
+compare/corpus.lsrk	118	1	<	<=	refused	0	for i in 0..<name.len: dst[pos+1+i]=name[i]
+compare/corpus.lsrk	131	1	==	!=	refused	1	if path.len>0 and path[0]==47:
+compare/corpus.lsrk	131	1	path.len>0 and path[0]==47	true	refused	1	if path.len>0 and path[0]==47:
+compare/corpus.lsrk	135	1	==	!=	refused	1	if path[at]==47:
+compare/corpus.lsrk	156	1	==	!=	refused	1	if action==0: return 1 // canonicalize the file
+compare/corpus.lsrk	156	1	action==0	false	refused	1	if action==0: return 1 // canonicalize the file
+compare/corpus.lsrk	156	1	action==0	true	refused	1	if action==0: return 1 // canonicalize the file
+compare/corpus.lsrk	157	1	action==1	false	refused	1	if action==1: return 2 // read, falling back to original path
+compare/corpus.lsrk	158	1	==	!=	refused	1	if action==2:
+compare/corpus.lsrk	159	1	==	!=	refused	1	if reply==2: return 12
+compare/corpus.lsrk	161	1	==	!=	refused	1	if action==3: return 4 // property cases
+compare/corpus.lsrk	162	1	action==4	true	refused	1	if action==4:
+compare/corpus.lsrk	164	1	reply==0	true	refused	1	if reply==0: return 10 // commit property cases unchanged
+compare/corpus.lsrk	166	1	==	!=	refused	1	if action==5:
+compare/corpus.lsrk	166	1	action==5	false	refused	1	if action==5:
+compare/corpus.lsrk	167	1	reply==2	true	refused	1	if reply==2: return 6 // record script error and continue
+compare/corpus.lsrk	171	1	==	!=	refused	1	if action==7: return 8
+compare/corpus.lsrk	172	1	==	!=	refused	1	if action==8: return 9 // prerendered variants

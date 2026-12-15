@@ -167,3 +167,26 @@ pub fn test_bg_debug_bounds() -> bool:
 	if bg_debug(edit dst: dst.as_mut_slice(), p: 0, s: b"\"\\u0001\"", at: 0)!=10: return false
 	if bg_debug(edit dst: short.as_mut_slice(), p: 0, s: b"\"\\u0001\"", at: 0)!=BG_FULL: return false
 	return bg_debug(edit dst: tiny.as_mut_slice(), p: 0, s: b"\"\\u0001\"", at: 0)==BG_FULL
+
+pub fn test_bg_max_request_teardown() -> bool:
+	let s=b"[1,1,[0,0],false,{},[],{\"18446744073709551615\":[]},[]]"
+	var tmp: FixedArray[u8, 128]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	var r: FixedArray[u8, 128]=fixed_new()
+	let result=bg_door(s:, a: b"[\"teardown\",[]]", c: b"null", edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice(), edit reply: r.as_mut_slice())
+	if not gr_eq(a: dst.as_slice().take(as_u32(result>>32)), b: b"[1,1,[0,0],false,{},[],{},[]]"): return false
+	return gr_eq(a: r.as_slice().take(as_u32(result)), b: b"[\"cancelLease\",18446744073709551615,[]]")
+
+pub fn test_bg_door_constraints() -> bool:
+	let s=b"[1,1,[0,0],false,{},[],{},[]]"
+	let a=b"[\"run\",[\"a\",\"registerSync\",{\"discretionary\":true,\"taskId\":\"x\"},1,\"app\"],1,null]"
+	var tmp: FixedArray[u8, 128]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	var r: FixedArray[u8, 128]=fixed_new()
+	let result=bg_door(s:, a:, c: b"null", edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice(), edit reply: r.as_mut_slice())
+	if not gr_eq(a: dst.as_slice().take(as_u32(result>>32)), b: b"[1,1,[0,0],false,{\"x\":[\"a\",15000,false,false,false]},[],{},[]]"): return false
+	return gr_eq(a: r.as_slice().take(as_u32(result)), b: b"[\"deliver\",1,{\"Ok\":true},null]")
+
+pub fn test_bg_strict_digits() -> bool:
+	if as_u32(bg_unit(s: b"\\u+041", i: 0))!=65536: return false
+	return as_u32(bg_unit(s: b"\\u0041", i: 0))==65

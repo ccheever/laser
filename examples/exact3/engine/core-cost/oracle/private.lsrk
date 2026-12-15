@@ -134,6 +134,9 @@ pub fn test_cc_scene() -> bool:
 	let n=cc_renumber(s: b"node: 9 outlet: 4 header: 0 scroll: 33 node: x", edit map: map.as_mut_slice(), edit dst: dst.as_mut_slice())
 	let want=b"node: 2 outlet: 1 header: 0 scroll: 4294967295 node: x"
 	if n!=want.len or not dst.as_slice().eq_at(0, want): return false
+	// End exactly at a mapped digit or at the field prefix with no digits.
+	if cc_renumber(s: b"node: 9", edit map: map.as_mut_slice(), edit dst: dst.as_mut_slice())!=7 or not dst.as_slice().eq_at(0,b"node: 2"): return false
+	if cc_renumber(s: b"header: ", edit map: map.as_mut_slice(), edit dst: dst.as_mut_slice())!=8 or not dst.as_slice().eq_at(0,b"header: "): return false
 	var xy: FixedArray[f32, 6]=fixed_new()
 	var origins: FixedArray[f32, 6]=fixed_new()
 	var pending: FixedArray[u64, 2]=fixed_new()
@@ -714,3 +717,25 @@ pub fn test_cc_history_reuse() -> bool:
 	if used!=3 or seen[0]!=1 or seen[2]!=3: return false
 	if cc_capacity(words: 0, used: 0, count: 0)!=0 or cc_capacity(words: 0, used: 0x40000000, count: 1)!=EC_SHORT: return false
 	return base_map64(edit slots: map.as_mut_slice(), key: 1, op: 0, value: 0)==0x100000001
+
+pub fn test_cc_layout_limits() -> bool:
+	let max: u64=0xffffffffffffffff
+	if cc_capture(action: 1, active: true, held: max, charge: 1)!=0: return false
+	if cc_capture(action: 1, active: false, held: max, charge: 1)!=max: return false
+	if cc_dirty(dirty: true, active: true, root: true, width: 2147483647)!=-2147483585: return false
+	if cc_dirty(dirty: true, active: true, root: true, width: 2147483583)!=2147483647: return false
+	return cc_dirty(dirty: true, active: true, root: false, width: 2147483647)==2147483647
+
+pub fn test_cc_publish_profile() -> bool:
+	facets fuel
+	var s: FixedArray[u64, 3]=fixed_new()
+	let max: u64=0xffffffffffffffff
+	s[1]=max
+	s[2]=max
+	if cc_publish_mode(checked: true, bytes: 7, changes: 1, edit sample: s.as_mut_slice()): return false
+	if s[0]!=7 or s[1]!=max or s[2]!=max: return false
+	if cc_publish_mode(checked: true, bytes: max, changes: 0, edit sample: s.as_mut_slice()): return false
+	if cc_publish_mode(checked: true, bytes: 2, changes: 0, edit sample: s.as_mut_slice()): return false
+	if s[0]!=9 or s[1]!=max or s[2]!=max: return false
+	if not cc_publish_mode(checked: false, bytes: max, changes: 2, edit sample: s.as_mut_slice()): return false
+	return s[0]==8 and s[1]==1 and s[2]==0

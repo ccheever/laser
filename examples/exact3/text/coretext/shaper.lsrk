@@ -228,7 +228,7 @@ pub fn ct_window(text, needle: Slice[u8], rows, clusters: Slice[u32], cursor, fo
 		if r[2]!=font or r[9]!=size or r[4]==0 or r[1]<r[0] or r[1]>text.len: continue
 		let s=text.tail(r[0]).take(r[1]-r[0])
 		if not sub:
-			if r[3]!=ct_yes(rtl) or s.len!=needle.len or not s.eq_at(0,needle): continue
+			if r[3]!=ct_yes(rtl) or s.len!=needle.len or not ct_equal_at(s:, at: 0, other: needle): continue
 			dst[0]=i
 			dst[1]=(i+1)%n
 			return true
@@ -300,3 +300,114 @@ pub fn ct_subslice(text: Slice[u8], g, range: Slice[u32], cert: Slice[u64], flag
 			if q==0: return cur+2
 			if q!=1: return 0
 	return 1
+
+// Sorted triples are (logical range, sized face, visual run ordinal).
+// A group may be cached only if it maps to one contiguous visual slice.
+// The caller consumes results in logical order. A rejected group still
+// advances the cursor past the raw runs that overlap its logical range.
+fn ct_before(text: Slice[u8], end: u32) -> u32:
+	facets fuel
+	var at=end-1
+	while at!=0 and (as_u32(text[at])&192)==128: at=at-1
+	return as_u32(base_scalar(s: text, at:))
+
+fn ct_outside(outer, inner: u32, rtl: bool) -> bool:
+	let flags=ct_char(outer)
+	if (ct_char(inner)&16)!=0: return false
+	if rtl: return (flags&64)!=0
+	return (flags&32)!=0 or (inner==32 and (flags&4)!=0)
+
+fn ct_context(text: Slice[u8], a, b: u32, rtl: bool) -> bool:
+	facets fuel
+	if b-a==1 and text[a]==32: return false
+	if rtl:
+		for i in a..<b:
+			if text[i]<128 and text[i]!=32: return false
+	if a>0 and not ct_outside(outer: ct_before(text:, end: a), inner: as_u32(base_scalar(s: text, at: a)), rtl:): return false
+	if b<text.len and not ct_outside(outer: as_u32(base_scalar(s: text, at: b)), inner: ct_before(text:, end: b), rtl:): return false
+	return true
+
+@export_abi
+pub fn ct_visual(text: Slice[u8], raw: Slice[u64], directions: Slice[u8], span, face: u64, edit state: Slice[u32]) -> bool:
+	facets fuel
+	let a=as_u32(span>>32)
+	let b=as_u32(span)
+	if state.len<4 or raw.len%3!=0 or a>=b or b>text.len: return false
+	if base_validate(text)!=as_u64(text.len): return false
+	var p=state[0]
+	while p<raw.len/3 and as_u32(raw[3*p])<=a: p=p+1
+	let first=p
+	var lo=directions.len
+	var hi: u32=0
+	var ok=true
+	while p<raw.len/3 and as_u32(raw[3*p]>>32)<b:
+		let i=3*p
+		let v=as_u32(raw[i+2])
+		if raw[i+1]!=face or as_u32(raw[i]>>32)<a or as_u32(raw[i])>b or v>=directions.len: ok=false
+		if v<lo: lo=v
+		if v>hi: hi=v
+		p=p+1
+	state[0]=p
+	if not ok or p==first or hi-lo+1!=p-first: return false
+	if p-first==1 and raw[3*first]!=span: return false
+	for i in lo..<hi:
+		if directions[i]!=directions[hi]: return false
+	let rtl=directions[lo]!=0
+	if not ct_context(text:, a:, b:, rtl:): return false
+	state[1]=lo
+	state[2]=hi
+	state[3]=ct_yes(rtl)
+	return true
+
+@export_abi
+pub fn ct_retention(bytes, windows: u32) -> u32:
+	if bytes>4096: return 0
+	if windows>=4: return 2
+	return 1
+
+@export_abi
+pub fn ct_train(text: Slice[u8], ranges: Slice[u64], requested: u64) -> bool:
+	facets fuel
+	if ranges.len%2!=0 or base_validate(text)!=as_u64(text.len): return false
+	var different=false
+	for i in 0..<ranges.len/2:
+		if ranges[2*i+1]!=requested: different=true
+	if not different: return false
+	var pos: u32=0
+	while pos<text.len:
+		let cp=base_scalar(s: text, at: pos)
+		if (ct_char(as_u32(cp))&128)!=0: return false
+		pos=as_u32(cp>>32)
+	return true
+
+// Session reset clears all seven caches, retaining immutable option
+// dictionaries. Level 256 is natural direction. Other levels address
+// two fast slots or a K-indexed extension table.
+@export_abi
+pub fn ct_reset_step(done: u32) -> u32:
+	if done>=7: return 0
+	return done+1
+
+@export_abi
+pub fn ct_option_slot(level: u32) -> u32:
+	if level==256: return 0
+	if level<2: return level+1
+	return 3
+
+// Bits 1,2,4 select fallback reuse, isolated and joint word lookups.
+// Bits 8,16 decide word or batch publication after shaping.
+@export_abi
+pub fn ct_route(flags: u32, text: Slice[u8], same, clean: bool) -> u32:
+	facets fuel
+	if (flags&2)==0: return 0
+	if (flags&8)!=0:
+		if (flags>>4)==32: return 0
+		return 1
+	var route: u32=3
+	if (flags&4)==0: route=7
+	if not same: return route
+	for i in 0..<text.len:
+		if text[i]==32:
+			if clean and (flags&4)==0: return route|16
+			return route
+	return route|8

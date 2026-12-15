@@ -1,0 +1,262 @@
+// Continuations replace mutual recursion. Only B edges spend the Rust
+// depth budget. A saved cursor resumes after the reference, even inside
+// another back-reference. Roles are definition, argument, name, instance.
+record AtSymbolsTask:
+	op: u32
+	part: u32
+	code: u32
+	resume: u32
+
+record AtSymbolsRoot:
+	role: u32
+	start: u32
+	length: u32
+
+const at_symbols_path: u32=1
+const at_symbols_kind: u32=2
+const at_symbols_const: u32=3
+const at_symbols_generic: u32=4
+const at_symbols_id: u32=5
+const at_symbols_types: u32=6
+const at_symbols_bounds: u32=7
+const at_symbols_assoc: u32=8
+const at_symbols_values: u32=9
+const at_symbols_struct: u32=10
+const at_symbols_fields: u32=11
+const at_symbols_hex: u32=12
+const at_symbols_restore: u32=13
+const at_symbols_instance: u32=14
+
+fn at_symbols_task(op, part, code: u32) -> AtSymbolsTask:
+	return AtSymbolsTask(op:, part:, code:, resume: 0)
+
+fn at_symbols_eat(s: Slice[u8], edit p: u32, c: u8) -> bool:
+	if p>=s.len or s[p]!=c: return false
+	p+=1
+	return true
+
+// On failure the cursor is invalidated. Zero is a real disambiguator.
+fn at_symbols_base62(s: Slice[u8], edit p: u32) -> u64:
+	facets fuel
+	if at_symbols_eat(s:, edit p:, c: 95): return 0
+	var v: u64=0
+	while p<s.len:
+		let c=as_u64(s[p])
+		p+=1
+		if c==95:
+			if v==0xffffffffffffffff: break
+			return v+1
+		var digit: u64=0
+		if c>=48 and c<=57: digit=c-48
+		else if c>=97 and c<=122: digit=c-87
+		else if c>=65 and c<=90: digit=c-29
+		else: break
+		if v>(0xffffffffffffffff-digit)/62: break
+		v=v*62+digit
+	p=0xffffffff
+	return 0
+
+fn at_symbols_ident(s: Slice[u8], edit p: u32) -> AtSpan:
+	facets fuel
+	let bad=AtSpan(start: 0xffffffff, length: 0)
+	if at_symbols_eat(s:, edit p:, c: 115):
+		let _=at_symbols_base62(s:, edit p:)
+	let _=at_symbols_eat(s:, edit p:, c: 117)
+	if p>=s.len or not at_symbols_digit(s[p]): return bad
+	var n: u64=0
+	if s[p]==48: p+=1
+	else:
+		while p<s.len and at_symbols_digit(s[p]):
+			n=n*10+as_u64(s[p]-48)
+			if n>as_u64(s.len): return bad
+			p+=1
+	let _=at_symbols_eat(s:, edit p:, c: 95)
+	if n>as_u64(s.len-p): return bad
+	let start=p
+	p+=as_u32(n)
+	if p<s.len and (s[p]&192)==128: return bad
+	return AtSpan(start:, length: as_u32(n))
+
+fn at_symbols_lower_hex(c: u8) -> bool:
+	return at_symbols_digit(c) or (c>=97 and c<=102)
+
+fn at_symbols_primitive(c: u8) -> bool:
+	return (c>=97 and c<=102) or (c>=104 and c<=106) or (c>=108 and c<=112) or (c>=115 and c<=118) or (c>=120 and c<=122)
+
+fn at_symbols_parse(s: Slice[u8], edit roots: Arena[AtSymbolsRoot]) -> bool:
+	facets fuel
+	var stack: Arena[AtSymbolsTask]=arena_new(0)
+	var depth: u32=0
+	var p: u32=0
+	while p<s.len and at_symbols_digit(s[p]): p+=1
+	if not stack.push(at_symbols_task(op: at_symbols_path, part: 0, code: 0)): return false
+	var instance=false
+	while stack.len>0 or p<s.len:
+		if stack.len==0:
+			if instance: return false
+			instance=true
+			if not stack.push(at_symbols_task(op: at_symbols_instance, part: 3, code: 0)): return false
+		let job=stack.at(stack.len-1)
+		stack.pop()
+		let op=job.op
+		let part=job.part
+		var arg: u32=1
+		if part==2: arg=2
+		var code=job.code
+		if op==at_symbols_restore:
+			p=job.resume
+			depth-=1
+			continue
+		if op==at_symbols_assoc:
+			if at_symbols_eat(s:, edit p:, c: 112):
+				if at_symbols_ident(s:, edit p:).start==0xffffffff: return false
+				if not stack.push(job): return false
+				if not stack.push(at_symbols_task(op: at_symbols_kind,part: 2,code: 0)): return false
+			continue
+		if p>=s.len: return false
+		let c=s[p]
+		if op==at_symbols_id:
+			if at_symbols_ident(s:, edit p:).start==0xffffffff: return false
+			continue
+		if op==at_symbols_hex:
+			let _=at_symbols_eat(s:, edit p:, c: 110)
+			while p<s.len and at_symbols_lower_hex(s[p]): p+=1
+			if not at_symbols_eat(s:, edit p:, c: 95): return false
+			continue
+		if op==at_symbols_struct:
+			p+=1
+			if c==85: continue
+			if c!=84 and c!=83: return false
+			var next=at_symbols_values
+			if c==83: next=at_symbols_fields
+			if not stack.push(at_symbols_task(op: next,part: 2,code: 0)): return false
+			continue
+		if op==at_symbols_types or op==at_symbols_bounds or op==at_symbols_generic or op==at_symbols_values or op==at_symbols_fields:
+			if c==69:
+				p+=1
+				if op==at_symbols_bounds:
+					if not at_symbols_eat(s:, edit p:, c: 76): return false
+					let _=at_symbols_base62(s:, edit p:)
+					if p==0xffffffff: return false
+				continue
+			if not stack.push(job): return false
+			if op==at_symbols_bounds:
+				if not stack.push(at_symbols_task(op: at_symbols_assoc,part: 2,code: 0)): return false
+				if not stack.push(at_symbols_task(op: at_symbols_path,part: 2,code: 0)): return false
+			else if op==at_symbols_values or op==at_symbols_fields:
+				if op==at_symbols_fields:
+					if at_symbols_ident(s:, edit p:).start==0xffffffff: return false
+				if not stack.push(at_symbols_task(op: at_symbols_const,part: 2,code: 0)): return false
+			else if op==at_symbols_generic and c==76:
+				p+=1
+				let _=at_symbols_base62(s:, edit p:)
+				if p==0xffffffff: return false
+			else if op==at_symbols_generic and c==75:
+				p+=1
+				if not stack.push(at_symbols_task(op: at_symbols_const,part: 2,code: 0)): return false
+			else:
+				if not stack.push(at_symbols_task(op: at_symbols_kind,part: arg,code: 0)): return false
+			continue
+		let start=p
+		p+=1
+		if c==66:
+			let to=at_symbols_base62(s:, edit p:)
+			if p==0xffffffff or to>=as_u64(start) or depth>=64: return false
+			if not stack.push(AtSymbolsTask(op: at_symbols_restore,part: 0,code: 0,resume: p)): return false
+			if not stack.push(job): return false
+			depth+=1
+			p=as_u32(to)
+			continue
+		if op==at_symbols_const:
+			if c==112: continue
+			if c==82 or c==81:
+				if not stack.push(job): return false
+			else if c==65 or c==84:
+				if not stack.push(at_symbols_task(op: at_symbols_values,part: 2,code: 0)): return false
+			else if c==86:
+				if not stack.push(at_symbols_task(op: at_symbols_struct,part: 2,code: 0)): return false
+				if not stack.push(at_symbols_task(op: at_symbols_path,part: 2,code: 0)): return false
+			else:
+				p=start
+				if not stack.push(at_symbols_task(op: at_symbols_hex,part: 2,code: 0)): return false
+				if not stack.push(at_symbols_task(op: at_symbols_kind,part: 2,code: 0)): return false
+			continue
+		if op==at_symbols_kind:
+			if at_symbols_primitive(c): continue
+			if c==65 or c==83 or c==80 or c==79 or c==82 or c==81:
+				if c==65:
+					if not stack.push(at_symbols_task(op: at_symbols_const,part: 2,code: 0)): return false
+				if (c==82 or c==81) and at_symbols_eat(s:, edit p:, c: 76):
+					let _=at_symbols_base62(s:, edit p:)
+					if p==0xffffffff: return false
+				if not stack.push(job): return false
+				continue
+			if c==84:
+				if not stack.push(at_symbols_task(op: at_symbols_types,part:,code: 0)): return false
+				continue
+			if c==70 or c==68:
+				if at_symbols_eat(s:, edit p:, c: 71):
+					let _=at_symbols_base62(s:, edit p:)
+					if p==0xffffffff: return false
+				if c==68:
+					if not stack.push(at_symbols_task(op: at_symbols_bounds,part: 2,code: 0)): return false
+				else:
+					let _=at_symbols_eat(s:, edit p:, c: 85)
+					if at_symbols_eat(s:, edit p:, c: 75) and not at_symbols_eat(s:, edit p:, c: 67):
+						if at_symbols_ident(s:, edit p:).start==0xffffffff: return false
+					if not stack.push(at_symbols_task(op: at_symbols_kind,part: 2,code: 0)): return false
+					if not stack.push(at_symbols_task(op: at_symbols_types,part: 2,code: 0)): return false
+				continue
+		if c==67:
+			let id=at_symbols_ident(s:, edit p:)
+			if id.start==0xffffffff: return false
+			var role=part
+			if part==1 and code!=1: role=2
+			if not roots.push(AtSymbolsRoot(role:, start: id.start,length: id.length)): return false
+			continue
+		if op==at_symbols_instance: return false
+		if c==78:
+			if p>=s.len: return false
+			let ns=s[p]
+			p+=1
+			if code==0:
+				code=2
+				if ns==118 or ns==67 or ns==83: code=1
+			if not stack.push(at_symbols_task(op: at_symbols_id,part:,code: 0)): return false
+		else if c==73:
+			if not stack.push(at_symbols_task(op: at_symbols_generic,part:,code: 0)): return false
+		else if c==77 or c==88:
+			if at_symbols_eat(s:, edit p:, c: 115):
+				let _=at_symbols_base62(s:, edit p:)
+				if p==0xffffffff: return false
+			if c==88:
+				if not stack.push(at_symbols_task(op: at_symbols_path,part: 2,code: 0)): return false
+			if not stack.push(at_symbols_task(op: at_symbols_kind,part: arg,code: 0)): return false
+		else if c==89:
+			if not stack.push(at_symbols_task(op: at_symbols_path,part:,code:)): return false
+			if not stack.push(at_symbols_task(op: at_symbols_kind,part: arg,code: 0)): return false
+			continue
+		else: return false
+		if not stack.push(at_symbols_task(op: at_symbols_path,part:,code:)): return false
+	return p==s.len and roots.len>0
+
+fn at_symbols_read(symbol: Slice[u8], edit roots: Arena[AtSymbolsRoot]) -> bool:
+	facets fuel
+	if not at_symbols_starts(s: symbol,word: b"__R"): return false
+	var end: u32=3
+	while end<symbol.len and symbol[end]!=46 and symbol[end]!=36: end+=1
+	return at_symbols_parse(s: symbol.take(end).tail(3),edit roots:)
+
+@export_abi
+pub fn at_ledger_v0(symbol: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var roots: Arena[AtSymbolsRoot]=arena_new(0)
+	if base_validate(symbol)!=as_u64(symbol.len) or not at_symbols_read(symbol:,edit roots:): return 0
+	var buf: Arena[u8]=arena_new(0)
+	for role in 0..<4:
+		for i in 0..<roots.len:
+			let r=roots.at(i)
+			if r.role!=role: continue
+			if not buf.push(as_u8(role)): return -4294967296
+			if not at_symbols_string(edit buf:,s: symbol.tail(r.start+3).take(r.length)): return -4294967296
+	return at_symbols_publish(buf:, edit dst:)

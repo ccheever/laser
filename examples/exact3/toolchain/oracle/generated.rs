@@ -1,5 +1,7 @@
-// Differentiate the four public byte parsers, separating every target and
-// policy. The directory-only DLL case belongs to the host corpus.
+// Compare the public parsers and the private DLL parser separately.
+include!("dll_reference.rs");
+#[path = "file_cases.rs"]
+mod files;
 use super::*;
 struct Rng(u64);
 impl Rng {
@@ -32,7 +34,7 @@ pub fn run() {
         "Ω.rs",
     ];
     let mut image = Vec::new();
-    for kind in [0u32, 1, 2, 3, 5, 6, 7, 8, 9] {
+    for kind in [0u32, 1, 2, 3, 5, 6, 7, 8, 9, 4] {
         let pool = &bank[kind as usize];
         let mut pass = 0usize;
         let mut fail = 0usize;
@@ -74,7 +76,7 @@ pub fn run() {
                             16, 18, 20, 32, 54, 56, 64, 72, 80, 96, 104, 112, 120, 128, 152, 176,
                             184, 192, 208, 224, 240, 256,
                         ],
-                        3 => &[
+                        3 | 4 => &[
                             0, 60, 128, 132, 134, 148, 150, 152, 168, 260, 272, 276, 280, 284, 300,
                         ],
                         7 => &[0, 8, 10, 11, 56, 57, 65, 66, 67, 68, 72, 84, 100],
@@ -94,11 +96,16 @@ pub fn run() {
                 }
                 _ => {}
             }
-            let a = outcome(reference(kind, path, &image));
+            let a = outcome(if kind == 4 {
+                verify_windows_image(&image, path, true)
+            } else {
+                reference(kind, path, &image)
+            });
             let b = outcome(match kind {
                 0..=3 => {
                     bridge::verify_host_executable(&image, Target::ALL[kind as usize].tag(), path)
                 }
+                4 => bridge::verify(4, path, &image),
                 5 => bridge::verify_android_so(&image, path),
                 6 | 7 => bridge::verify_ios_binary(&image, path, kind == 7),
                 8 | 9 => bridge::verify_ios_unsigned_binary(&image, path, kind == 9),
@@ -122,4 +129,5 @@ pub fn run() {
             json!({"seed":SEED,"kind":kind,"ok":pass,"refused":fail})
         );
     }
+    files::run();
 }

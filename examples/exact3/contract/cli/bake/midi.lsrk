@@ -1,0 +1,60 @@
+fn cli_midi_fields(sent: bool, key: Slice[u8]) -> bool:
+	if sent: return pa_find(s: PA_MIDI_SENT_FIELDS, key:)!=PA_FULL
+	return pa_find(s: PA_MIDI_PORT_FIELDS, key:)!=PA_FULL
+
+fn cli_midi_error(s: Slice[u8], left, right: u32, sent, bad_list: bool, edit d: Slice[u8]) -> i64:
+	var p=cli_bake_add(edit d:, p: 0, text: b"bake-midi-field\x00`")
+	p=cli_bake_name(s:, id: left, edit d:, p:)
+	if bad_list:
+		p=cli_bake_add(edit d:, p:, text: b"` of `resource ")
+		p=cli_bake_name(s:, id: right, edit d:, p:)
+		p=cli_bake_add(edit d:, p:, text: b" = exactMIDI()` is a list of a ")
+		if sent:
+			p=cli_bake_add(edit d:, p:, text: b"message")
+		else:
+			p=cli_bake_add(edit d:, p:, text: b"port")
+		p=cli_bake_add(edit d:, p:, text: b" shape of ")
+	else:
+		p=cli_bake_add(edit d:, p:, text: b"` declares `")
+		p=cli_bake_name(s:, id: right, edit d:, p:)
+		if sent:
+			p=cli_bake_add(edit d:, p:, text: b"`, which a sent message")
+		else:
+			p=cli_bake_add(edit d:, p:, text: b"`, which a MIDI port")
+		p=cli_bake_add(edit d:, p:, text: b" does not answer; it answers ")
+	if sent:
+		p=cli_bake_add(edit d:, p:, text: b"output, data, timeStamp")
+	else:
+		p=cli_bake_add(edit d:, p:, text: b"id, name, manufacturer, state")
+	return cli_bake_finish(p:, size: d.len)
+
+@export_abi
+pub fn cli_midi_shape(s: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if not cli_bake_valid(s): return -2
+	let n=pa_count(s:, t: 4)
+	for i in 0..<n:
+		let r=pa_row(s:, t: 4, i:)
+		if not cli_bake_is(s:, id: s.read_u32_le(r), key: PA_MIDI_SOURCE): continue
+		let ty=pa_row(s:, t: 2, i: s.read_u32_le(r+4))
+		let count=s.read_u32_le(ty+12)
+		for j in 0..<count:
+			let f=pa_row(s:, t: 3, i: s.read_u32_le(ty+8)+j)
+			let id=s.read_u32_le(f)
+			let name=pa_str(s:, i: id)
+			let field=pa_find(s: PA_MIDI_FIELDS, key: s.tail(name.offset).take(name.len))
+			if field==0 or field==PA_FULL: continue
+			let sent=field==3
+			let list=pa_row(s:, t: 2, i: s.read_u32_le(f+4))
+			let item=cli_bake_elem(s:, ty: list, kind: 5)
+			if item==PA_FULL or s.read_u32_le(item)!=6:
+				let resource=s.read_u32_le(s.read_u32_le(88)+i*4)
+				return cli_midi_error(s:, left: id, right: resource, sent:, bad_list: true, edit d:)
+			let size=s.read_u32_le(item+12)
+			for k in 0..<size:
+				let member=pa_row(s:, t: 3, i: s.read_u32_le(item+8)+k)
+				let port=s.read_u32_le(member)
+				let a=pa_str(s:, i: port)
+				if not cli_midi_fields(sent:, key: s.tail(a.offset).take(a.len)):
+					return cli_midi_error(s:, left: s.read_u32_le(item+16), right: port, sent:, bad_list: false, edit d:)
+	return 0
