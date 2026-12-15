@@ -41,6 +41,11 @@ fn door_stream(edit r: Arena[DoorRow], op: u32, x: Slice[u64]) -> u64:
 	var s=r.at(1)
 	var q=r.at(2)
 	let lossy=s.a==1
+	if op==37:
+		if x[0]>=q.b: return 0
+		let item=r.at(3+as_u32((q.a+x[0])%s.b))
+		r[0]=item
+		return item.a
 	if op==36: return door_bit(s.e!=0)
 	if op==31:
 		let seq=s.c

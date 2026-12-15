@@ -118,3 +118,54 @@ fn vector_replay_template(s,want: Slice[u8]) -> bool:
 	for i in 0..<size:
 		if dest[i]!=want.read_u32_le(1+4*i): return false
 	return true
+
+fn vector_replay_shape(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u32,6]=fixed_new()
+	var points: FixedArray[u32,128]=fixed_new()
+	var rows: FixedArray[u32,512]=fixed_new()
+	var dest: FixedArray[u32,512]=fixed_new()
+	let _=vector_unpack(s: s.tail(1).take(24),edit words: a.as_mut_slice())
+	let n=vector_lower_shape(kind: as_u32(s[0]),a: a.as_slice(),s: s.tail(25),edit points: points.as_mut_slice(),edit rows: rows.as_mut_slice(),edit dest: dest.as_mut_slice())
+	if n!=want.len/4: return false
+	for i in 0..<n:
+		if dest[i]!=want.read_u32_le(i*4): return false
+	return true
+
+fn vector_replay_transform(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,256]=fixed_new()
+	var dest: FixedArray[u32,6]=fixed_new()
+	let n=vector_transform(s:,edit rows: rows.as_mut_slice(),edit dest: dest.as_mut_slice())
+	if n!=as_u32(want[0]): return false
+	if n==2:
+		for i in 0..<6:
+			if dest[i]!=want.read_u32_le(1+i*4): return false
+	return true
+
+fn vector_replay_arc(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,128]=fixed_new()
+	var commands: FixedArray[u32,128]=fixed_new()
+	var dest: FixedArray[u32,128]=fixed_new()
+	let r=vector_path_data(s:,edit rows: rows.as_mut_slice(),edit commands: commands.as_mut_slice(),edit dest: dest.as_mut_slice())
+	if r!=(as_u64(want.len/4)<<32): return false
+	let words=want.len/4
+	for i in 0..<words:
+		if dest[i]!=want.read_u32_le(i*4): return false
+	return true
+
+@export_abi
+fn test_vector_shape_capacity() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,21]=fixed_new()
+	var points: FixedArray[u32,4]=fixed_new()
+	var dest: FixedArray[u32,9]=fixed_new()
+	var a: FixedArray[u32,6]=fixed_new()
+	let s=b"0 0 1 1"
+	if vector_lower_shape(kind: 6,a: a.as_slice(),s:,edit points: points.as_mut_slice().take_mut(3),edit rows: rows.as_mut_slice(),edit dest: dest.as_mut_slice())!=SVG_FULL: return false
+	if vector_lower_shape(kind: 6,a: a.as_slice(),s:,edit points: points.as_mut_slice(),edit rows: rows.as_mut_slice().take_mut(20),edit dest: dest.as_mut_slice())!=SVG_FULL: return false
+	if vector_lower_shape(kind: 6,a: a.as_slice(),s:,edit points: points.as_mut_slice(),edit rows: rows.as_mut_slice(),edit dest: dest.as_mut_slice().take_mut(8))!=SVG_FULL: return false
+	if vector_lower_shape(kind: 6,a: a.as_slice(),s:,edit points: points.as_mut_slice(),edit rows: rows.as_mut_slice(),edit dest: dest.as_mut_slice())!=9: return false
+	if vector_transform(s: b"translate(1)",edit rows: rows.as_mut_slice().take_mut(6),edit dest: dest.as_mut_slice())!=SVG_FULL: return false
+	return vector_transform(s: b"translate(1)",edit rows: rows.as_mut_slice(),edit dest: dest.as_mut_slice().take_mut(5))==SVG_FULL

@@ -24,7 +24,7 @@ def integrate(s,r,run,evidence):
     inputs=[f for f in (r/'tests').rglob('*') if f.is_file()]
     assert all(f.read_bytes()==(replay/f.relative_to(r)).read_bytes() for f in inputs)
     shutil.copy('oracle/adapter/bindings.rs',s)
-    run('rustc','--edition=2021','-O','--crate-name','grbindings','--crate-type=rlib',s/'bindings.rs','-L',s,'-lstatic=gr','-lstatic=pins','--out-dir',s,cwd=r)
+    run('rustc','--edition=2021','-O','--crate-name','grbindings','--crate-type=rlib',s/'bindings.rs','-L',s,'-lstatic=gr','--out-dir',s,cwd=r)
     os.environ['RUSTFLAGS']=f'--extern grbindings={s}/libgrbindings.rlib -Ldependency={s}'
     os.environ["RUSTDOCFLAGS"]=os.environ["RUSTFLAGS"]
     counts={}

@@ -1,8 +1,8 @@
 from pathlib import Path
 import os,struct
 
-def harvest(run, cargo, workspace, lane, dest, report):
-    origin = lane/"rust/painted/tests"
+def harvest(run, cargo, workspace, tree, dest, report):
+    origin = tree/"painted/tests"
     tests = workspace/"painted/tests"
     path = dest/"calls"
     path.unlink(missing_ok=True)

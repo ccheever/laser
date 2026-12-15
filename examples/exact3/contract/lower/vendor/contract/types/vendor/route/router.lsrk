@@ -360,7 +360,7 @@ fn rtRestore(r: u32, edit h: Slice[u32]) -> u32:
     for j in 0..<limit318:
       let e=rtAt(a: s, i: j, h: h)
       let ignored320=rtSet(a: s, i: j, v: rtVisit(d: rtDest(name: rtName(row: e, h: h), url: rtUrl(e: e, h: h), tab: rtTab(r: e, h: h), params: rtSorted(a: rtParams(e: e, h: h), edit h: h), edit h: h), id: rtGet(a: e, key: b"id", h: h), frag: rtFrag(e: e, h: h), edit h: h), edit h: h)
-  return r
+  return rtCandidate(r: r, edit h: h)
 
 fn rtRun(t, req, r: u32, checked: bool, edit h: Slice[u32]) -> u32:
   facets no_gc, fuel

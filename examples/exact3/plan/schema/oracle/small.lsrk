@@ -1,0 +1,45 @@
+// Exercise the generator itself under all three engines with a short schema.
+// Full fixture outputs are compiled by the integration and projection tests.
+pub fn test_plan_schema_generation() -> bool:
+	facets no_gc, fuel
+	let input=b"{\"formatVersion\":7,\"tables\":[{\"name\":\"nodes\",\"fields\":[{\"name\":\"name\",\"codec\":\"str\"}]},{\"name\":\"bindings\",\"fields\":[{\"name\":\"id\",\"codec\":\"u16\"}]},{\"name\":\"list_maxima\",\"format_extension\":true,\"fields\":[{\"name\":\"maximum\",\"codec\":\"u32\"}]}],\"enums\":{\"Kind\":[\"one\",\"two\"]},\"opcodes\":[{\"name\":\"Fetch\",\"operands\":[\"idx:nodes\"]}],\"stdlib\":[{\"name\":\"get\",\"params\":[\"number\"],\"optional\":[\"Number.MAX_VALUE\"],\"returns\":\"string\",\"locale\":true}]}"
+	var tape: FixedArray[u32,1024]=fixed_new()
+	var clean: FixedArray[u8,1024]=fixed_new()
+	var tmp: FixedArray[u8,1024]=fixed_new()
+	var dst: FixedArray[u8,32000]=fixed_new()
+	for i in 0..<3:
+		let n=plan_schema_generate(input:, mode: i, edit ends: tape.as_mut_slice(), edit canonical: clean.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())
+		if n<=0: return false
+		let data=dst.as_slice().take(as_u32(n))
+		if i==0:
+			if base_find(s: data, needle: b"PLAN_LAYOUT_BINDINGS: Slice[u8]=b\"2\"", start: 0)<0: return false
+			if base_find(s: data, needle: b"plan_list_maxima_read", start: 0)<0: return false
+		if i==1:
+			if base_find(s: data, needle: b"Operand::Idx(\"nodes\")", start: 0)<0: return false
+			if base_find(s: data, needle: b"StdlibDefault::Number(f64::MAX)", start: 0)<0: return false
+			if base_find(s: data, needle: b"Self::Two", start: 0)<0: return false
+		if i==2:
+			if base_find(s: data, needle: b"plan_schema_optional_mask() -> PlanMask:\x0a\x09return PlanMask(low: 4, high: 0)", start: 0)<0: return false
+	return true
+
+pub fn test_plan_schema_limits() -> bool:
+	facets no_gc, fuel
+	if plan_schema_wire(value: 255, count: 255)!=PLAN_NONE: return false
+	if plan_schema_span(start: PLAN_NONE, len: 2, limit: PLAN_NONE)!=0xffffffffffffffff: return false
+	if plan_schema_span(start: 4, len: 5, limit: 9)!=0x900000004: return false
+	let names=b"Fetch\x00Get\x00"
+	if plan_schema_vocabulary(names:, query: b"Get", wire: 0, by_name: true)!=1: return false
+	if plan_schema_vocabulary(names:, query: b"Ge", wire: 0, by_name: true)!=0xffffffffffffffff: return false
+	if plan_schema_vocabulary(names:, query: b"", wire: 1, by_name: false)!=0x900000006: return false
+	if plan_schema_call(params: 3, defaults: 2, given: 2, localized: true, mode: 2)!=1: return false
+	if plan_schema_call(params: 3, defaults: 2, given: 0, localized: true, mode: 0)!=4: return false
+	if plan_schema_call(params: 3, defaults: 2, given: 0, localized: true, mode: 1)!=1: return false
+	return plan_schema_bit(mask: b"01", wire: 1) and not plan_schema_bit(mask: b"01", wire: 2)
+
+pub fn test_plan_schema_pascal() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,16]=fixed_new()
+	let text=b"\xc3\x9f_test-more"
+	let n=plan_schema_pascal(text:, edit dst: dst.as_mut_slice())
+	if n!=10 or base_compare(a: dst.as_slice().take(10), b: b"SSTestMore")!=0: return false
+	return plan_schema_pascal(text:, edit dst: dst.as_mut_slice().take_mut(9))==-1

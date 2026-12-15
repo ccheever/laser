@@ -120,3 +120,10 @@ pub fn plan_values_roundtrip(data: Slice[u8], edit dst: Slice[u8], edit usage: S
 	if not plan_value_release(edit slots:, cells:, v:): return PLAN_NONE
 	if not plan_writer_into_vec(edit dst: result, edit result: dst): return PLAN_NONE
 	return n
+
+fn plan_values_encode_limit(slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], v: PlanValue, edit dst: Arena[u8], remaining: u32) -> bool:
+	facets no_gc, fuel
+	let mark=dst.len
+	if not plan_value_encode(slots:, cells:, v:, edit dst:): return false
+	if dst.len-mark>remaining: return plan_writer_rollback(edit dst:, mark:)
+	return true

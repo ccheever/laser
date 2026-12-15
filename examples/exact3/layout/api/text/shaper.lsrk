@@ -1,0 +1,253 @@
+const LA_FONT_INSTANCE_CUSTOM_STACK_BASE: u32=0xfffc0000
+const LA_FONT_INSTANCE_GENERIC_BASE: u32=0xffffff00
+const LA_FALLBACK_BYTES_PER_POLL: u32=4096
+
+fn la_font_id(index: u32) -> LaFontInstance:
+	return LaFontInstance(index:, size_bits: 0x41800000)
+
+fn la_font_instance_default() -> LaFontInstance:
+	return la_font_id(0)
+
+fn la_font_instance_generic(family: u8, italic: bool) -> LaFontInstance:
+	var bits=as_u32(family)&7
+	if italic: bits=bits|8
+	return la_font_id(LA_FONT_INSTANCE_GENERIC_BASE|bits)
+
+fn la_font_instance_custom_stack(stack: u32, italic: bool) -> LaFontInstance:
+	requires stack<=65535
+	var bits=stack
+	if italic: bits=bits|65536
+	return la_font_id(LA_FONT_INSTANCE_CUSTOM_STACK_BASE|bits)
+
+record LaFontSpec:
+	present: bool
+	index: u32
+	italic: bool
+
+fn la_font_instance_generic_spec(font: LaFontInstance) -> LaFontSpec:
+	return LaFontSpec(present: font.index>=LA_FONT_INSTANCE_GENERIC_BASE, index: font.index&7, italic: (font.index&8)!=0)
+
+fn la_font_instance_custom_stack_spec(font: LaFontInstance) -> LaFontSpec:
+	return LaFontSpec(present: font.index>=LA_FONT_INSTANCE_CUSTOM_STACK_BASE and font.index<0xfffe0000, index: font.index&65535, italic: (font.index&65536)!=0)
+
+fn la_font_instance_at_size(font: LaFontInstance, px: f32) -> LaFontInstance:
+	return LaFontInstance(index: font.index, size_bits: f32_to_bits(px))
+
+fn la_font_instance_size(font: LaFontInstance) -> f32:
+	return f32_from_bits(font.size_bits)
+
+fn la_text_order(a, b: u64) -> i32:
+	if a<b: return -1
+	if a>b: return 1
+	return 0
+
+fn la_shape_input_ord_cmp(a, b: LaShapeInput, store: Slice[u8]) -> i32:
+	if a.target.start!=b.target.start: return la_text_order(a: as_u64(a.target.start), b: as_u64(b.target.start))
+	if a.target.end!=b.target.end: return la_text_order(a: as_u64(a.target.end), b: as_u64(b.target.end))
+	if a.context.start!=b.context.start: return la_text_order(a: as_u64(a.context.start), b: as_u64(b.context.start))
+	if a.context.end!=b.context.end: return la_text_order(a: as_u64(a.context.end), b: as_u64(b.context.end))
+	if a.font.index!=b.font.index: return la_text_order(a: as_u64(a.font.index), b: as_u64(b.font.index))
+	if a.font.size_bits!=b.font.size_bits: return la_text_order(a: as_u64(a.font.size_bits), b: as_u64(b.font.size_bits))
+	if a.features!=b.features: return la_text_order(a: as_u64(a.features), b: as_u64(b.features))
+	if a.level!=b.level: return la_text_order(a: as_u64(a.level), b: as_u64(b.level))
+	if a.script!=b.script: return la_text_order(a: as_u64(a.script), b: as_u64(b.script))
+	if a.lang!=b.lang: return la_text_order(a: as_u64(a.lang), b: as_u64(b.lang))
+	if a.metric_revision!=b.metric_revision: return la_text_order(a: a.metric_revision, b: b.metric_revision)
+	let x=a.paragraph
+	let y=b.paragraph
+	if la_shape_paragraph_ptr_eq(a: x, b: y): return 0
+	if x.hash!=y.hash: return la_text_order(a: x.hash, b: y.hash)
+	let left=store.tail(x.text.start)
+	let right=store.tail(y.text.start)
+	return base_compare(a: left.take(x.text.count), b: right.take(y.text.count))
+
+fn la_shape_input_partial_ord_partial_cmp(a, b: LaShapeInput, store: Slice[u8]) -> i32:
+	return la_shape_input_ord_cmp(a:, b:, store:)
+
+fn la_shape_input_request(input: LaShapeInput) -> LaShapeRequest:
+	return LaShapeRequest(paragraph: input.paragraph.text, shared: LaOptionalId(present: true, id: input.paragraph.id), target: input.target, context: input.context, font: input.font, features: input.features, level: input.level, script: input.script, lang: input.lang)
+
+// Ranges index validated paragraph UTF-8. Offsets in glyphs remain relative
+// to the paragraph, independently of the store's starting position.
+fn la_text_boundary(store: Slice[u8], p: LaSpan, at: u32) -> bool:
+	if p.start>store.len or p.count>store.len-p.start or at>p.count: return false
+	if at==p.count: return true
+	return (store[p.start+at]&192)!=128
+
+fn la_text_range(store: Slice[u8], p: LaSpan, r: LaRange) -> bool:
+	return r.start<=r.end and la_text_boundary(store:, p:, at: r.start) and la_text_boundary(store:, p:, at: r.end)
+
+fn la_text_finite(bits: u32) -> bool:
+	return (bits&0x7f800000)!=0x7f800000
+
+fn la_shape_request_is_valid(req: LaShapeRequest, store: Slice[u8]) -> bool:
+	let size=req.font.size_bits
+	if not la_text_finite(size) or size>0x80000000: return false
+	if req.context.start>req.target.start or req.target.end>req.context.end: return false
+	return la_text_range(store:, p: req.paragraph, r: req.context) and la_text_range(store:, p: req.paragraph, r: req.target)
+
+fn la_shape_request_accepts_font(req: LaShapeRequest, store: Slice[u8], font: LaFontInstance) -> bool:
+	return la_shape_request_is_valid(req:, store:) and req.font.size_bits==font.size_bits
+
+fn la_shape_request_accepts_glyph(req: LaShapeRequest, store: Slice[u8], glyph: LaGlyph, previous: LaOptionalId) -> bool:
+	let c=glyph.cluster
+	if previous.present:
+		if (req.level&1)==1 and c>previous.id: return false
+		if (req.level&1)==0 and c<previous.id: return false
+	if c<req.target.start or c>=req.target.end: return false
+	if not la_text_boundary(store:, p: req.paragraph, at: c): return false
+	return la_text_finite(glyph.advance) and la_text_finite(glyph.x_offset) and la_text_finite(glyph.y_offset)
+
+fn la_text_glyph(words: Slice[u32], index: u32) -> LaGlyph:
+	let i=index*5
+	return LaGlyph(id: words[i], advance: words[i+1], x_offset: words[i+2], y_offset: words[i+3], cluster: words[i+4])
+
+fn la_shape_request_accepts(req: LaShapeRequest, store: Slice[u8], run: LaShapedRun, words: Slice[u32]) -> bool:
+	facets fuel
+	if not la_shape_request_accepts_font(req:, store:, font: run.font): return false
+	let start=run.glyphs.start
+	let n=run.glyphs.count
+	if start>words.len/5 or n>words.len/5-start: return false
+	var previous=LaOptionalId(present: false, id: 0)
+	for j in 0..<n:
+		let glyph=la_text_glyph(words:, index: start+j)
+		if not la_shape_request_accepts_glyph(req:, store:, glyph:, previous:): return false
+		previous=LaOptionalId(present: true, id: glyph.cluster)
+	return true
+
+fn la_deterministic_shaper_default() -> LaDeterministicShaper:
+	return LaDeterministicShaper(em: 16.0)
+
+record LaTextRun:
+	ok: bool
+	value: LaShapedRun
+
+fn la_text_run(font: LaFontInstance, n: u32, ok: bool) -> LaTextRun:
+	let glyphs=LaSpan(start: 0, count: n)
+	let concat=LaSpan(start: n, count: n)
+	let a=LaOptionalSpan(present: ok, value: glyphs)
+	let b=LaOptionalSpan(present: ok, value: concat)
+	return LaTextRun(ok:, value: LaShapedRun(glyphs:, font:, unsafe_to_break: a, unsafe_to_concat: b))
+
+fn la_deterministic_shaper_shaper_shape(shaper: LaDeterministicShaper, req: LaShapeRequest, store: Slice[u8], edit words: Slice[u32], edit flags: Slice[u8]) -> LaTextRun:
+	facets fuel
+	let refused=la_text_run(font: req.font, n: 0, ok: false)
+	if req.context.start>req.target.start or req.target.end>req.context.end or req.context.end>req.paragraph.count: return refused
+	if not la_text_range(store:, p: req.paragraph, r: req.target): return refused
+	let offset=req.paragraph.start
+	let bytes=store.tail(offset)
+	let s=bytes.take(req.paragraph.count)
+	var n: u32=0
+	let end=req.target.end
+	let begin=req.target.start
+	for j in begin..<end:
+		if (s[j]&192)!=128: n+=1
+	if n>words.len/5 or n>flags.len/2: return refused
+	var at=begin
+	for j in 0..<n:
+		let next=base_scalar(s:, at:)
+		if as_u32(next)==0xffffffff: return refused
+		var i=j
+		if (req.level&1)!=0: i=n-1-j
+		let k=i*5
+		words[k]=as_u32(next)
+		words[k+1]=f32_to_bits(shaper.em)
+		words[k+2]=0
+		words[k+3]=0
+		words[k+4]=at
+		flags[i]=0
+		flags[n+i]=0
+		at=as_u32(next>>32)
+	return la_text_run(font: req.font, n:, ok: true)
+
+fn la_deterministic_shaper_shaper_metrics(shaper: LaDeterministicShaper, font: LaFontInstance) -> LaFontMetrics:
+	let high: f32=0.8
+	let low: f32=0.2
+	let asc=high*shaper.em
+	let desc=low*shaper.em
+	return LaFontMetrics(ascent: asc, descent: desc, line_gap: 0.0, x_height: asc, alphabetic_baseline: 0.0, ideographic_baseline: -desc, hanging_baseline: asc)
+
+record LaTextFallback:
+	valid: bool
+	present: bool
+	target: LaRange
+	font: LaFontInstance
+
+fn la_deterministic_shaper_shaper_fallback(n: u32, style: LaFontStyle, lang: u32) -> LaTextFallback:
+	return LaTextFallback(valid: true, present: n!=0, target: LaRange(start: 0, end: n), font: la_font_instance_at_size(font: style.font, px: style.size))
+
+fn la_deterministic_shaper_shaper_word_boundaries(text: LaSpan, lang: u32) -> bool:
+	return false
+
+fn la_deterministic_shaper_shaper_capabilities() -> LaShaperCapabilities:
+	return LaShaperCapabilities(range_in_context: true, unsafe_to_break: true, unsafe_to_concat: true)
+
+fn la_deterministic_shaper_shaper_fallback_is_edit_local() -> bool:
+	return true
+
+// A host receives actions with handles into the job's request table. The
+// non-collecting defaults answer synchronously. A pending batch keeps its
+// range until acknowledgement, and cannot be extended while posted.
+record LaShaper:
+	collector: LaOptionalId
+	window: u64
+	local: bool
+
+record LaCollectShapes:
+	requests: LaSpan
+	posting: bool
+
+record LaTextAction:
+	op: u32
+	id: u32
+	target: LaRange
+
+fn la_collect_shapes_reserve(edit batch: LaCollectShapes, runs, capacity: u32) -> bool:
+	if batch.posting or batch.requests.start>capacity: return false
+	let room=capacity-batch.requests.start
+	return batch.requests.count<=room and runs<=room-batch.requests.count
+
+fn la_collect_shapes_collect(edit batch: LaCollectShapes, edit requests: Slice[u32], id: u32) -> bool:
+	if not la_collect_shapes_reserve(edit batch:, runs: 1, capacity: requests.len): return false
+	let s=batch.requests
+	requests[s.start+s.count]=id
+	batch.requests=LaSpan(start: s.start, count: s.count+1)
+	return true
+
+fn la_collect_shapes_poll_batch(edit batch: LaCollectShapes, ready: bool) -> LaShapeBatch:
+	let result=LaShapeBatch(requests: batch.requests)
+	batch.posting=not ready
+	if ready: batch.requests=LaSpan(start: batch.requests.start, count: 0)
+	return result
+
+fn la_shaper_collector(host: LaShaper) -> LaOptionalId:
+	return host.collector
+fn la_shaper_shape(id: u32, req: LaShapeRequest) -> LaTextAction:
+	return LaTextAction(op: 1, id:, target: req.target)
+fn la_shaper_poll_shape(id: u32, req: LaShapeRequest) -> LaTextAction:
+	return la_shaper_shape(id:, req:)
+fn la_shaper_poll_text(p: LaShapeParagraph) -> LaOptionalId:
+	return LaOptionalId(present: false, id: 0)
+fn la_shaper_metrics(id: u32) -> LaTextAction:
+	return LaTextAction(op: 2, id:, target: LaRange(start: 0, end: 0))
+fn la_shaper_fallback(id: u32, bytes: u32) -> LaTextAction:
+	return LaTextAction(op: 3, id:, target: LaRange(start: 0, end: bytes))
+fn la_shaper_fallback_window_limit(host: LaShaper) -> u64:
+	return host.window
+fn la_shaper_fallback_is_edit_local(host: LaShaper) -> bool:
+	return host.local
+fn la_shaper_fallback_window(id: u32, store: Slice[u8], target: LaRange) -> LaTextAction:
+	if not la_text_range(store:, p: LaSpan(start: 0, count: store.len), r: target): return LaTextAction(op: 0, id:, target:)
+	return LaTextAction(op: 3, id:, target:)
+fn la_shaper_word_boundaries(id: u32, bytes: u32) -> LaTextAction:
+	return LaTextAction(op: 4, id:, target: LaRange(start: 0, end: bytes))
+fn la_shaper_capabilities(id: u32) -> LaTextAction:
+	return LaTextAction(op: 5, id:, target: LaRange(start: 0, end: 0))
+
+fn la_shaper_default() -> LaShaper:
+	return LaShaper(collector: LaOptionalId(present: false, id: 0), window: 0xffffffffffffffff, local: false)
+
+// Foreign values have not undergone a floating-point operation. In
+// particular, the Rust constructor can receive a signalling NaN.
+fn la_font_instance_at_size_bits(font: LaFontInstance, bits: u32) -> LaFontInstance:
+	return LaFontInstance(index: font.index, size_bits: bits)

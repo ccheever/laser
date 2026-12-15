@@ -1,0 +1,24 @@
+fn rg_tile_patch(face: u32, line: i64) -> RgPatch:
+	return RgPatch(kind: 0x100000000000000|as_u64(face),plane: as_u64(line)^0x8000000000000000)
+
+fn rg_alone(p: u64, piece: u32) -> RgPatch:
+	return RgPatch(kind: 0x300000000000000|as_u64(piece),plane: p)
+
+fn rg_facet(p: u64, piece: u32, x,y,z: u64, dx,rx,dz,rz: RgDy) -> RgPatch:
+	facets fuel
+	let gx=rg_over(a: dx,b: rx)
+	let gz=rg_over(a: dz,b: rz)
+	let c0=rg_minus(a: rg_of(y),b: rg_times(a: gx,b: rg_of(x)))
+	let c=rg_narrow(rg_minus(a: c0,b: rg_times(a: gz,b: rg_of(z))))
+	let u=rg_narrow(gx)
+	let v=rg_narrow(gz)
+	if c==RG_MAX or u==RG_MAX or v==RG_MAX: return rg_alone(p:,piece:)
+	return RgPatch(kind: 0x200000000000000|u,plane: (v<<32)|c)
+
+@export_abi
+pub fn rg_patch(p: u64,piece: u32,a: Slice[u64],edit dst: Slice[u64]) -> u64:
+	facets fuel
+	let v=rg_facet(p:,piece:,x: a[0],y: a[1],z: a[2],dx: rg_step(a: a[3],b: a[4]),rx: rg_step(a: a[5],b: a[6]),dz: rg_step(a: a[7],b: a[8]),rz: rg_step(a: a[9],b: a[10]))
+	dst[0]=v.kind
+	dst[1]=v.plane
+	return 1

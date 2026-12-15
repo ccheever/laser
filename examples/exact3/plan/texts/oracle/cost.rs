@@ -7,6 +7,16 @@ mod k {
     include!(env!("PLAN_BINDINGS"));
 }
 
+mod strings {
+    pub mod wasm {
+        include!(env!("PLAN_WASM"));
+    }
+}
+mod client {
+    include!(env!("PLAN_MARKER"));
+    include!("adapter/records.rs");
+}
+
 fn add(v: &mut Vec<u8>, s: &str) {
     v.extend((s.len() as u32).to_le_bytes());
     v.extend(s.as_bytes());
@@ -23,7 +33,8 @@ fn main() {
         SIZE
     );
     println!("probe,pair,rust_ns,k_ns,control_rust_ns");
-    for op in [13, 19] {
+    assert_eq!(client::record_len("dice", FIELDS), SIZE);
+    for op in [13, 19, 119] {
         let run = |laser: bool| {
             let now = Instant::now();
             for _ in 0..20000 {
@@ -45,7 +56,9 @@ fn main() {
                     let name = black_box("dice");
                     let fields = black_box(FIELDS);
                     let mut buf = [0; SIZE];
-                    if laser {
+                    if laser && tag == 119 {
+                        buf = client::record(name, fields);
+                    } else if laser {
                         let mut x = Vec::new();
                         add(&mut x, name);
                         x.extend((fields.len() as u32).to_le_bytes());

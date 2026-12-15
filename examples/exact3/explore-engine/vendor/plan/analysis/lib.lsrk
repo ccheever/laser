@@ -1,0 +1,120 @@
+const PA_TIMER_FIRE_LIMIT: u32=4096
+const PA_MIDI_SOURCE: Slice[u8]=b"exactMIDI"
+const PA_MIDI_FIELDS: Slice[u8]=b"state|inputs|outputs|sent"
+const PA_MIDI_PORT_FIELDS: Slice[u8]=b"id|name|manufacturer|state"
+const PA_MIDI_SENT_FIELDS: Slice[u8]=b"output|data|timeStamp"
+const PA_TRANSPORT_SOURCE: Slice[u8]=b"exactTransport"
+const PA_TRANSPORT_FIELDS: Slice[u8]=b"state|reason|bpm|anchorAt|anchorBeat|clock"
+const PA_WORDS: Slice[u8]=b"portrait|landscape|portrait-primary|portrait-secondary|landscape-primary|landscape-secondary|natural|any|current|none"
+const PA_ORIENTATIONS: Slice[u8]=b"portrait-primary|portrait-secondary|landscape-primary|landscape-secondary"
+const PA_ALL: u32=15
+
+fn pa_orientation(s: Slice[u8]) -> u32:
+	let id=pa_find(s: PA_WORDS, key: s)
+	if id==0: return 3
+	if id==1: return 12
+	if id==7: return PA_ALL
+	if id>=2 and id<6: return 1<<(id-2)
+	return 0
+
+fn pa_named(s: Slice[u8], id: u32, edit d: Slice[u8], p: u32) -> u32:
+	let t=pa_str(s:, i: id)
+	return pa_string(edit d:, p:, s: s.tail(t.offset).take(t.len))
+
+fn pa_default(s: Slice[u8], r, kind: u32, edit d: Slice[u8], p: u32) -> u32:
+	if kind==0: return pa_number(edit d:, p:, v: 0.0)
+	if kind==1: return pa_bool(edit d:, p:, v: false)
+	if kind==2:
+		if s.read_u32_le(r+12)==0: return pa_string(edit d:, p:, s: b"")
+		let f=pa_row(s:, t: 3, i: s.read_u32_le(r+8))
+		return pa_named(s:, id: s.read_u32_le(f), edit d:, p:)
+	if kind==3 or kind==4: return pa_byte(edit d:, p:, v: kind)
+	let q=pa_byte(edit d:, p:, v: 6)
+	return pa_word(edit d:, p: q, v: 0)
+
+// The stack holds the next field and remaining siblings at every level.
+fn pa_zero(s: Slice[u8], id: u32, edit d: Slice[u8], edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var ty=id
+	var depth: u32=0
+	var p: u32=0
+	while true:
+		if ty>=pa_count(s:, t: 2): return 0
+		let r=pa_row(s:, t: 2, i: ty)
+		let kind=s.read_u32_le(r)
+		if kind==6:
+			let a=s.read_u32_le(r+8)
+			let n=s.read_u32_le(r+12)
+			let count=pa_count(s:, t: 3)
+			if a>count or n>count-a: return 0
+			p=pa_byte(edit d:, p:, v: 7)
+			p=pa_word(edit d:, p:, v: n)
+			if w.len-depth<2: return PA_FULL
+			w[depth]=a
+			w[depth+1]=n
+			depth+=2
+		else:
+			p=pa_default(s:, r:, kind:, edit d:, p:)
+		if p==PA_FULL: return p
+		while depth>0 and w[depth-1]==0: depth-=2
+		if depth==0: return p
+		let field=pa_row(s:, t: 3, i: w[depth-2])
+		ty=s.read_u32_le(field+4)
+		w[depth-2]=w[depth-2]+1
+		w[depth-1]=w[depth-1]-1
+	return p
+
+// Reparse a placeholder value before publication. Nonzero boolean
+// bytes canonicalize to one, and trailing data invalidates the value.
+fn pa_value_bytes(s: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if d.len<s.len: return PA_FULL
+	let copied=pa_add(edit d:, p: 0, s:)
+	var stack: FixedArray[u32, 66]=fixed_new()
+	stack[0]=1
+	var depth: u32=0
+	var p: u32=0
+	while p<s.len:
+		if depth>64 or stack[depth]==0: return 0
+		stack[depth]=stack[depth]-1
+		let tag=s[p]
+		p+=1
+		if tag>7: return 0
+		if tag==0:
+			if s.len-p<8 or ((s.read_u64_le(p)>>52)&2047)==2047: return 0
+			p+=8
+		if tag==1:
+			if p==s.len: return 0
+			d[p]=as_u8(pa_flag(s[p]!=0))
+			p+=1
+		if tag==5:
+			depth+=1
+			stack[depth]=1
+		if tag==2 or tag>=6:
+			if s.len-p<4: return 0
+			let n=s.read_u32_le(p)
+			p+=4
+			if n>s.len-p or n>PLAN_MAX_COUNT: return 0
+			if tag==2:
+				if not plan_utf8(data: s, offset: p, len: n): return 0
+				p+=n
+			else:
+				depth+=1
+				stack[depth]=n
+		while depth>0 and stack[depth]==0: depth-=1
+	if depth!=0 or stack[0]!=0: return 0
+	return copied
+
+fn pa_placeholder(s: Slice[u8], edit d: Slice[u8], edit w: Slice[u32]) -> u32:
+	let r=s.read_u32_le(88)
+	let id=s.read_u32_le(r+16)
+	if id!=PA_FULL:
+		if id>=s.read_u32_le(r+29): return 0
+		let v=pa_item(s:, pos: r+33, id:)
+		return pa_add(edit d:, p: 0, s: s.tail(v.offset).take(v.len))
+	let n=s.read_u32_le(r+24)
+	if n!=0:
+		let at=pa_row(s:, t: 18, i: s.read_u32_le(r+20))
+		return pa_value_bytes(s: s.tail(at).take(n), edit d:)
+	if s[r+28]!=0: return 0
+	return pa_zero(s:, id: s.read_u32_le(r+4), edit d:, edit w:)

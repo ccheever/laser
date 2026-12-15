@@ -1,0 +1,188 @@
+// A scope borrows its owner and world. No operation can request mutable
+// storage. History issues stamps that cannot be reused during a cache loan.
+record GcWorldInstance:
+	stamp: u64
+
+record GcRead:
+	recording: bool
+	active: bool
+	owned: bool
+	owner: GcEntity
+	faults: u64
+
+record GcReadEffect:
+	target: u32
+	tag: u32
+	a: u64
+	b: u64
+
+fn gc_read_world_instance(lifetime: GcLifetime) -> GcWorldInstance:
+	return GcWorldInstance(stamp: lifetime.stamp)
+
+@export_abi
+pub fn gc_read_instance_equal(left, right: u64) -> bool:
+	let a=gc_read_world_instance(GcLifetime(stamp: left))
+	let b=gc_read_world_instance(GcLifetime(stamp: right))
+	return a.stamp==b.stamp
+
+@export_abi
+pub fn gc_read_instance_debug(edit dst: Slice[u8]) -> u32:
+	let name=b"WorldInstance"
+	if dst.len<name.len: return 0
+	for i in 0..<name.len: dst[i]=name[i]
+	return name.len
+
+@export_abi
+pub fn gc_read_tick_key(tick: u64, high: bool) -> u32:
+	if high: return as_u32(tick>>32)
+	return as_u32(tick)
+
+@export_abi
+pub fn gc_read_hz(hz: u32) -> u32:
+	return hz
+
+@export_abi
+pub fn gc_read_dt(hz: u32) -> f32:
+	let one: f32=1.0
+	let rate=f64_to_f32(u32_to_f64(hz))
+	return one/rate
+
+// The provider lends schema IDs in declaration order. No fallback to a
+// guessed slot on unregistered input. Resources acquire a guard first.
+@export_abi
+pub fn gc_read_lookup(ids: Slice[u64], id: u64) -> u32:
+	facets fuel
+	for i in 0..<ids.len:
+		if ids[i]==id: return i
+	return GC_READ_FULL
+
+fn gc_read_get(slot, index: u32) -> GcDependency:
+	return gc_read_dep(tag: GC_READ_ROW, a: as_u64(slot), b: as_u64(index))
+
+fn gc_read_require(slot, index: u32) -> GcDependency:
+	return gc_read_get(slot:, index:)
+
+fn gc_read_has(slot, index: u32) -> GcDependency:
+	return gc_read_get(slot:, index:)
+
+fn gc_read_resource(slot: u32) -> GcDependency:
+	return gc_read_dep(tag: GC_READ_RESOURCE, a: as_u64(slot), b: 0)
+
+fn gc_read_tick() -> GcDependency:
+	return gc_read_dep(tag: GC_READ_TICK, a: 0, b: 0)
+
+fn gc_read_alive(index: u32) -> GcDependency:
+	return gc_read_dep(tag: GC_READ_LIFE, a: as_u64(index), b: 0)
+
+fn gc_read_len() -> GcDependency:
+	return gc_read_dep(tag: GC_READ_LIVES, a: 0, b: 0)
+
+fn gc_read_is_empty() -> GcDependency:
+	return gc_read_len()
+
+fn gc_read_revision() -> GcDependency:
+	return gc_read_dep(tag: GC_READ_REVISION, a: 0, b: 0)
+
+fn gc_read_pages(slot: u32) -> GcDependency:
+	return gc_read_dep(tag: GC_READ_COLUMN, a: as_u64(slot), b: 0)
+
+fn gc_read_changed(slot: u32) -> GcDependency:
+	return gc_read_pages(slot)
+
+fn gc_read_marked(slot: u32) -> GcDependency:
+	return gc_read_pages(slot)
+
+fn gc_read_changed_pages(slot: u32) -> GcDependency:
+	return gc_read_pages(slot)
+
+fn gc_read_changed_subtrees(pose, membership, links, step: u32) -> GcDependency:
+	if step==0: return gc_read_pages(pose)
+	if step==1: return gc_read_pages(membership)
+	if step==2: return gc_read_pages(links)
+	if step==3: return gc_read_len()
+	return gc_read_dep(tag: GC_READ_NONE, a: 0, b: 0)
+
+// The store observes each query term and each filter at acquisition.
+// Op 16 carries an explicit dependency (also used by tree and looks).
+// Op 17 is Recorder::row. Explicit Row does not consult the owner mask.
+fn gc_read_request(op: u32, x, y, z: u64, step: u32) -> GcDependency:
+	let slot=as_u32(x)
+	let index=as_u32(y)
+	if op==0: return gc_read_get(slot:, index:)
+	if op==1: return gc_read_require(slot:, index:)
+	if op==2: return gc_read_has(slot:, index:)
+	if op==3: return gc_read_pages(slot)
+	if op==4: return gc_read_resource(slot)
+	if op==5: return gc_read_tick()
+	if op==6 and gc_read_before(now: x, threshold: y):
+		return gc_read_dep(tag: GC_READ_BEFORE, a: y, b: 0)
+	if op==7: return gc_read_alive(slot)
+	if op==8: return gc_read_len()
+	if op==9: return gc_read_is_empty()
+	if op==10: return gc_read_revision()
+	if op==11: return gc_read_changed(slot)
+	if op==12: return gc_read_marked(slot)
+	if op==13: return gc_read_changed_pages(slot)
+	if op==14: return gc_read_pages(slot)
+	if op==15: return gc_read_changed_subtrees(pose: slot, membership: index, links: as_u32(z), step:)
+	if op==16: return gc_read_dep(tag: slot, a: y, b: z)
+	if op==17: return gc_read_get(slot:, index:)
+	return gc_read_dep(tag: GC_READ_NONE, a: 0, b: 0)
+
+// A zero target means no observation. 1 updates the active mask, 2 the
+// active dependency list, 3 the outside list. Wake is set only for a
+// nonzero before effect. A row is owned only at the same generation.
+fn gc_read_route(context: GcRead, dep: GcDependency, row: bool, generation: u32) -> GcReadEffect:
+	var target: u32=0
+	if context.recording and dep.tag<GC_READ_NONE and not gc_read_misses(tag: dep.tag, faults: context.faults):
+		target=3
+		if context.active:
+			target=2
+			let owner=context.owner
+			if row and context.owned and owner.index==as_u32(dep.b) and owner.generation==generation:
+				target=1
+	return GcReadEffect(target:, tag: dep.tag, a: dep.a, b: dep.b)
+
+@export_abi
+pub fn gc_read_observe(recording, active, owned: bool, owner, generation: u32, faults: u64, op: u32, x, y, z: u64, step: u32) -> GcReadEffect:
+	let context=GcRead(recording:, active:, owned:, owner: GcEntity(index: owner, generation:), faults:)
+	let dep=gc_read_request(op:, x:, y:, z:, step:)
+	return gc_read_route(context:, dep:, row: op<=2 or op==17, generation: as_u32(z))
+
+// Frames lends one bank selected by target. On a refusal frames can grow
+// that bank and retry the same step. No earlier steps need to be replayed.
+fn gc_read_apply(edit bank: GcReadState, edit spill: Slice[u64], edit entries: Slice[u64], effect: GcReadEffect, earliest: bool) -> bool:
+	facets no_gc, fuel
+	if effect.target==0: return true
+	if effect.target==1:
+		let next=gc_read_mark(first: bank.first, edit spill:, used: bank.words, slot: as_u32(effect.a))
+		if next.words==GC_READ_FULL: return false
+		bank.first=next.first
+		bank.words=next.words
+		return true
+	let count=gc_read_record(edit entries:, count: bank.count, tag: effect.tag, a: effect.a, b: effect.b, earliest:)
+	if count==GC_READ_FULL: return false
+	bank.count=count
+	return true
+
+// The landed World has an allocator and one Transform column. Return
+// a checked start offset for a loan of its ten raw words. Other providers
+// can bind the same observations to their own typed store loans.
+fn gc_read_world_transform(store: Slice[u32], entity: GcEntity) -> u32:
+	if not gc_world_has(store:, entity:): return GC_READ_FULL
+	return gc_world_slot(entity.index)+3
+
+fn gc_read_world_value(store: Slice[u32], op: u32, entity: GcEntity) -> u32:
+	if op==8: return gc_world_len(store)
+	if op==9 and gc_world_is_empty(store): return 1
+	if op==7 and gc_world_alive(store:, entity:): return 1
+	if op<=2 and gc_read_world_transform(store:, entity:)!=GC_READ_FULL: return 1
+	return 0
+
+@export_abi
+pub fn gc_read_instance_needed(initialized: bool) -> bool:
+	return not initialized
+
+@export_abi
+pub fn gc_read_wake(op, target: u32) -> bool:
+	return op==6 and target!=0

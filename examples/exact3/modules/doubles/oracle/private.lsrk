@@ -1,0 +1,16 @@
+pub fn test_db_commands() -> bool:
+  if not db_admit(1) or not db_admit(2) or db_admit(0): return false
+  if db_pre(9)!=1 or db_pre(8)!=2 or db_pre(10)!=3 or db_pre(2)!=0: return false
+  if db_next(tag: 1, phase: 0, available: false)!=1: return false
+  if db_next(tag: 1, phase: 1, available: false)!=2: return false
+  if db_next(tag: 1, phase: 2, available: false)!=3: return false
+  if db_next(tag: 5, phase: 1, available: false)!=0: return false
+  if db_next(tag: 5, phase: 2, available: true)!=9: return false
+  if db_next(tag: 8, phase: 0, available: false)!=13: return false
+  if db_pending(count: 2, callbacks: 2)!=18446744073709551615: return false
+  if db_pending(count: 2, callbacks: 1)!=18446744073709551613: return false
+  if db_deadline(15)!=65 or db_reset_mask()!=127: return false
+  return db_gap(previous: 5, dropped: 3)==8
+pub fn test_db_refusal() -> bool:
+  var dst: FixedArray[u32, 2]=fixed_new()
+  return db_bounded_reorder_schedules(n: 2, bound: 2, edit dst: dst.as_mut_slice())==-1

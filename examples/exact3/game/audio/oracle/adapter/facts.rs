@@ -7,7 +7,9 @@ fn bits(x: f32) -> u64 {
 impl AudioFacts {
     pub fn from_rendered(rendered: &Rendered) -> Self {
         let mut levels = vec![];
-        if let Some((_, master)) = rendered.levels.iter().find(|(id, _)| *id == BusId::MASTER) {
+        let ids: Vec<u64> = rendered.levels.iter().map(|(id, _)| id.0).collect();
+        let selected = crate::k::ga_master_index(&ids).unwrap();
+        if let Some((_, master)) = rendered.levels.get(selected as usize) {
             for l in master {
                 levels.extend([bits(l.peak), bits(l.rms), l.clipped as u64, l.silent as u64]);
             }
@@ -82,19 +84,22 @@ impl AudioFacts {
             trigger,
             limit,
         ];
-        let mut messages = vec![];
-        loop {
-            let mut bytes = [0; 256];
-            let n = crate::k::ga_finding(&f, &expect, messages.len() as _, &mut bytes).unwrap();
-            if n == 0 {
-                break;
-            }
-            messages.push(String::from_utf8(bytes[..n as usize].to_vec()).unwrap());
-        }
-        if messages.is_empty() {
-            Ok(())
-        } else {
-            Err(messages)
+        let mut bytes = [0; 2048];
+        let mut spans = [0; 16];
+        let count = crate::k::ga_findings(&f, &expect, &mut bytes, &mut spans).unwrap();
+        match count {
+            0 => Ok(()),
+            u32::MAX => unreachable!("insufficient finding space"),
+            n => Err(spans
+                .chunks_exact(2)
+                .take(n as _)
+                .map(|span| {
+                    let off = span[0] as usize;
+                    std::str::from_utf8(&bytes[off..][..span[1] as usize])
+                        .unwrap()
+                        .to_owned()
+                })
+                .collect()),
         }
     }
 }

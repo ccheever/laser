@@ -60,18 +60,11 @@ pub fn del_queue(edit q: Slice[u64],action: u32,limit: u64) -> u64:
   if q[1]==q[0]: q[1]=0
   return slot
 
-fn del_text_equal(a,b: Slice[u8]) -> bool:
-  facets no_gc, fuel
-  if a.len!=b.len: return false
-  for i in 0..<a.len:
-    if a[i]!=b[i]: return false
-  return true
-
 @export_abi
 pub fn del_identity(bundle,binary,want_bundle,want_binary: Slice[u8]) -> u32:
   facets no_gc, fuel
-  if not del_text_equal(a: bundle,b: want_bundle): return 1
-  if not del_text_equal(a: binary,b: want_binary): return 2
+  if base_compare(a: bundle,b: want_bundle)!=0: return 1
+  if base_compare(a: binary,b: want_binary)!=0: return 2
   return 0
 
 @export_abi

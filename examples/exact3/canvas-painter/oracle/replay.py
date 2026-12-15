@@ -71,6 +71,7 @@ def mutations(engine,tests,test):
     for line in Path('oracle/mutations.tsv').read_text().splitlines():
         name,case,old,new=line.split('\t')
         body=next(t for t in tests if 'test_cp_'+case+'()' in t)
+        if case.startswith(('sweep','invalid')): body=Path('oracle/limits.lsrk').read_text()+body
         assert old in engine,old
         print('checking',name,flush=True)
         test('mut_'+name,engine.replace(old,new)+Path('oracle/replay.lsrk').read_text()+body,True)
