@@ -76,10 +76,11 @@ pub fn test_del_bridge_buffers() -> bool:
   facets no_gc, fuel
   var dst: FixedArray[u8,64]=fixed_new()
   var src: FixedArray[u8,32]=fixed_new()
+  var out: FixedArray[u8,256]=fixed_new()
   if del_host_input(now: 1,bytes: 67108864,bundle: true)!=0: return false
   if del_host_input(now: 1,bytes: 67108865,bundle: true)!=3: return false
   if del_host_input(now: 0,bytes: 67108865,bundle: true)!=1: return false
-  if del_release_json(status: false,staged: true,boot: false,pixel: false,healthy: false,id: 0,first: 0,seq: 0,digest: b"x",edit dst: dst.as_mut_slice())!=0xffffffff: return false
+  if del_release_json(status: false,staged: true,boot: false,pixel: false,healthy: false,id: 0,first: 0,seq: 0,digest: b"x",edit dst: out.as_mut_slice())!=0xffffffff: return false
   if del_copy(edit dst: dst.as_mut_slice(),pos: 64,data: b"")!=64: return false
   if del_copy(edit dst: dst.as_mut_slice(),pos: 65,data: b"")!=0xffffffff: return false
   if del_copy(edit dst: dst.as_mut_slice(),pos: 63,data: b"ab")!=0xffffffff: return false
