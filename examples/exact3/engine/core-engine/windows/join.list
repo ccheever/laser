@@ -1,4 +1,4 @@
-../vendor/base/002/text.lsrk
+vendor/base/text.lsrk
 vendor/base/checksum.lsrk
 wake.lsrk
 registry.lsrk
