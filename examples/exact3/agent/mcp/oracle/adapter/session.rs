@@ -1,5 +1,5 @@
 fn number(v: &Value) -> usize {
-    v.as_u64().unwrap() as usize
+    usize::try_from(v.as_u64().unwrap()).expect("host count does not fit usize")
 }
 fn text(v: &Value) -> String {
     v.as_str().unwrap().to_owned()
@@ -246,6 +246,7 @@ impl<H: OperationHost> Driver for McpSession<H> {
         (&self.st, &self.packet)
     }
     fn publish(&mut self, tag: u32, lines: &[&[u8]]) {
+        let count = u32::try_from(lines.len()).expect("audit count does not fit the ABI");
         let mut committed = false;
         let mut rows = 0;
         let mut fields = 0;
@@ -257,7 +258,7 @@ impl<H: OperationHost> Driver for McpSession<H> {
             let mut plan = [0u64; 2];
             assert!(ffi::mcp_log(
                 self.st[11],
-                i as u32,
+                u32::try_from(i).expect("index bounded by audit count"),
                 self.log.queue[1],
                 self.commits.queue[1],
                 committed,
@@ -276,7 +277,7 @@ impl<H: OperationHost> Driver for McpSession<H> {
                 committed,
                 rows,
                 fields,
-                lines.len() as u32
+                count
             )
             .unwrap(),
             1
