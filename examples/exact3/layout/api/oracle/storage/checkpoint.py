@@ -56,14 +56,27 @@ def check(data, owners):
     for owner,table in enumerate(tables(data)):
         if owner not in owners:
             continue
-        tests=list(cases(wasm,table,owner,owners[owner]))
         path=OUT/f"owner_{owner}.lsrk"
-        path.write_text(src.read_text()+"\n"+"\n".join(tests))
-        report=json.loads(run(LASER,"test",path,"--target=native64","--json",capture=True))
-        assert report["ok"] and not report["failed"] and report["passed"]==len(tests)
-        assert set(report["arms"])=={"native-o3","native-asan-ubsan","pilot"}
-        print(owner,report,flush=True)
-        result[owner]={"operations":len(table)//40,"batches":len(tests)}
+        pending=cases(wasm,table,owner,owners[owner])
+        count=0
+        while True:
+            tests=[]
+            size=0
+            for case in pending:
+                tests.append(case)
+                size+=len(case)
+                if size>=16*1024*1024:
+                    break
+            if not tests:
+                break
+            path.write_text(src.read_text()+"\n"+"\n".join(tests))
+            report=json.loads(run(LASER,"test",path,"--target=native64","--json",capture=True))
+            assert report["ok"] and not report["failed"] and report["passed"]==len(tests)
+            assert set(report["arms"])=={"native-o3","native-asan-ubsan","pilot"}
+            count+=report["passed"]
+            print(owner,count,report,flush=True)
+        assert count and count==(len(table)//40+owners[owner]-1)//owners[owner]
+        result[owner]={"operations":len(table)//40,"batches":count}
     assert result.keys()==owners.keys()
     return result
 
