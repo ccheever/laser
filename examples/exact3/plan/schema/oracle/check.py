@@ -213,7 +213,9 @@ def main():
     report['mutations_rejected'] = sum('mutation' in cmd for cmd in report['commands'])
     report['three_arm_tests'] = sum(cmd.get('passed',0) for cmd in report['commands'] if 'arms' in cmd and 'mutation' not in cmd)
     report['test_cases'] = 5
-    report['schema_inputs']=dict(accepted=2,rejected=len(report['schema_variants'])-2)
+    from validate import ACCEPTED
+    accepted=sum(label in ACCEPTED for label in report['schema_variants'])
+    report['schema_inputs']=dict(accepted=accepted,rejected=len(report['schema_variants'])-accepted)
     report['adapter'] = 'oracle/integrate.py replaces build.rs and build/digest.rs, removes build/rows.rs and verifies byte-identical tests'
     report['pins_sha256'] = {p:hashlib.sha256((rust/p).read_bytes()).hexdigest() for p in report['files']}
     report['rust_lines']={p:(rust/p).read_bytes().count(b'\n') for p in report['files']}

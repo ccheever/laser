@@ -1,6 +1,6 @@
 """Reduced schemas for every rejection family in the build-script replay."""
 import json
-from validate import cases
+from validate import cases, ACCEPTED
 
 def validation_cases():
     fields=[dict(name='kind',codec='enum:A'),dict(name='x',codec='u16')]
@@ -19,12 +19,12 @@ def validation_cases():
             continue
         src=json.dumps(json.dumps(s,separators=(',',':')))
         group=5
-        if label in ('valid','prose'):group=1
+        if label in ACCEPTED:group=1
         elif label in ('version','shape'):group=3
-        elif label.startswith('header'):group=6
+        elif label.startswith('header') or label=='bad_header_name':group=6
         elif label in ('empty_enum','dup_enum'):group=7
         elif label.startswith(('op_','operand_','duplicate_op')):group=8
-        elif label.startswith(('dup_std','return_','locale_','optional_','too_many','default_','empty_default','param_','number_default')):group=9
+        elif label.startswith(('invalid_digits','nonfinal_range','dup_std','return_','locale_','optional_','too_many','default_','empty_default','param_','number_default')):group=9
         lines.append(f'pub fn test_plan_validation_{len(lines)}() -> bool:\n\tfacets no_gc, fuel\n\treturn plan_schema_status(input: b{src}, mode: 0)==-{group}\n')
     lines.append(r'''
 pub fn test_plan_integer_types() -> bool:
