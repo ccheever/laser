@@ -47,3 +47,54 @@ pub fn test_ct_table_limits() -> bool:
 	let classes=b"\x00\x01\x00\x05\x00\x01\x00\x08\x00\x09"
 	if ct_class(d: classes, p: 0, target: 5)!=8: return false
 	return ct_class(d: classes, p: 0, target: 6)==0
+
+pub fn test_ct_pair_guards() -> bool:
+	facets fuel
+	var a: FixedArray[u64,6147]=fixed_new()
+	if not ct_analyze(sp: 32,hy: 65536,present: 0,kern: b"",gpos: b"",gsub: b"",edit a: a.as_mut_slice()): return false
+	if a[6144]!=5 or ct_member(a: a.as_slice(),bank: 6,gid: 0): return false
+	if ct_proof(a: a.as_slice(),op: 0,prev: 1,cur: 3)!=1: return false
+	if ct_proof(a: a.as_slice(),op: 1,prev: 1,cur: 32)!=1: return false
+	if ct_proof(a: a.as_slice(),op: 1,prev: 1,cur: 31)!=0: return false
+	a[6146]=32
+	if not ct_mark(edit a: a.as_mut_slice(),mask: 1,first: 32,last: 32) or a[6144]!=5: return false
+	if ct_proof(a: a.as_slice(),op: 5,prev: 0,cur: 0)!=65536: return false
+	if not ct_mark(edit a: a.as_mut_slice(),mask: 64,first: 33,last: 34) or a[6144]!=5: return false
+	if not ct_mark(edit a: a.as_mut_slice(),mask: 64,first: 31,last: 32) or a[6144]!=13: return false
+	if ct_face_request(done: 8,found: true,cancel: false)!=8: return false
+	var job: FixedArray[u32,2]=fixed_new()
+	job[0]=8
+	job[1]=15
+	if ct_face_finish(edit job: job.as_mut_slice(),cmap: b"",kern: b"",gpos: b"",gsub: b"",edit state: a.as_mut_slice()): return false
+	return job[0]==9
+
+pub fn test_ct_neighbor_guards() -> bool:
+	facets fuel
+	if ct_han(13311) or not ct_han(13312) or not ct_han(19903) or ct_han(19904): return false
+	if ct_han(19967) or not ct_han(19968) or not ct_han(40959) or ct_han(40960): return false
+	if ct_han(44031) or not ct_han(44032) or not ct_han(55203) or ct_han(55204): return false
+	if ct_thai(3584) or not ct_thai(3585) or not ct_thai(3630) or ct_thai(3631): return false
+	if ct_thai(3631) or not ct_thai(3632) or not ct_thai(3632) or ct_thai(3633): return false
+	if ct_thai(3633) or not ct_thai(3634) or not ct_thai(3634) or ct_thai(3635): return false
+	if ct_thai(3647) or not ct_thai(3648) or not ct_thai(3653) or ct_thai(3654): return false
+	if ct_neighbor(31) or not ct_neighbor(32) or not ct_neighbor(126) or ct_neighbor(127): return false
+	if ct_neighbor(191) or not ct_neighbor(192) or not ct_neighbor(214) or ct_neighbor(215): return false
+	if ct_neighbor(215) or not ct_neighbor(216) or not ct_neighbor(246) or ct_neighbor(247): return false
+	if ct_neighbor(247) or not ct_neighbor(248) or not ct_neighbor(591) or ct_neighbor(592): return false
+	if ct_neighbor(879) or not ct_neighbor(880) or not ct_neighbor(1154) or ct_neighbor(1155): return false
+	if ct_neighbor(1161) or not ct_neighbor(1162) or not ct_neighbor(1279) or ct_neighbor(1280): return false
+	if ct_neighbor(8207) or not ct_neighbor(8208) or not ct_neighbor(8231) or ct_neighbor(8232): return false
+	return true
+
+pub fn test_ct_clipped_maps() -> bool:
+	facets fuel
+	var mask: FixedArray[u64,2]=fixed_new()
+	if not ct_ascii(d: b"\x00\x00\x00\x01\x00\x00\xff\xff\x00\x00\x00\x0c\x00\x04\x00\x18\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x23\x00\x00\x00\x21\x00\x01\x00\x00",edit mask: mask.as_mut_slice()): return false
+	if mask[0]!=0xe00000000 or mask[1]!=0x0: return false
+	if not ct_ascii(d: b"\x00\x00\x00\x01\x00\x00\xff\xff\x00\x00\x00\x0c\x00\x0c\x00\x00\x00\x00\x00\x1c\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x1f\x00\x00\x00\x7f\x00\x00\x00\x01",edit mask: mask.as_mut_slice()): return false
+	if mask[0]!=0xffffffff00000000 or mask[1]!=0x7fffffffffffffff: return false
+	if not ct_ascii(d: b"\x00\x00\x00\x01\x00\x00\xff\xff\x00\x00\x00\x0c\x00\x0c\x00\x00\x00\x00\x00\x1c\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x29\x00\x00\x00\x2a\x00\x00\x00\x01",edit mask: mask.as_mut_slice()): return false
+	if mask[0]!=0x60000000000 or mask[1]!=0x0: return false
+	if not ct_ascii(d: b"\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x14\x00\x00\x00\x01\x00\x00\x00\x16\xff\xff\x00\x04\x00\x18\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x23\x00\x00\x00\x21\x00\x01\x00\x00",edit mask: mask.as_mut_slice()): return false
+	if mask[0]!=0xe00000000 or mask[1]!=0x0: return false
+	return not ct_ascii(d: b"\x00\x00\x00\x01\x00\x00\xff\xff\x00\x00\x00\x0c\x00\x0c\x00\x00\x00\x00\x00\x1c\x00\x00\x00\x00\x00\x00\x00\x01",edit mask: mask.as_mut_slice())
