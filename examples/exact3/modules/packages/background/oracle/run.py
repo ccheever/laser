@@ -1,9 +1,19 @@
 from pathlib import Path
-import json, os, platform, shutil, subprocess, sys
+import hashlib, re, shlex, json, os, platform, shutil, subprocess, sys
 
 root = Path.cwd()
 env = os.environ
 laser = env['LASER']
+def pin(name,checkout):
+    if env.get("KPORT"):
+        value=(Path(env["KPORT"])/(name+"-pin")).read_text().strip()
+    else:
+        value=subprocess.check_output(["git","-C",checkout,"rev-parse","HEAD"],text=True).strip()
+    assert re.fullmatch("[0-9a-f]{40}",value)
+    return value
+
+compiler_dir=Path(laser).resolve().parent
+compiler_pin=pin("compiler",compiler_dir)
 rust = Path(env['RUST_TREE']).resolve()
 tmp = Path(env['CARGO_TARGET_DIR']).resolve() / ('bgbench' if sys.argv[1:]==['bench'] else 'background')
 tmp.mkdir(exist_ok=True, parents=True)
@@ -13,10 +23,9 @@ if tree.exists(): shutil.rmtree(tree)
 shutil.copytree(rust, tree, dirs_exist_ok=True, symlinks=True, ignore=shutil.ignore_patterns(".git","target"))
 (pkg/'examples').mkdir(exist_ok=True)
 shutil.copyfile('oracle/vectors.rs',pkg/'examples/bg_vectors.rs')
+(pkg/'examples/doors').mkdir(exist_ok=True)
+shutil.copyfile('oracle/doors.rs',pkg/'examples/doors/mod.rs')
 cargo = ['cargo','run','--offline','--locked','-q','-p','exact-pkg-background','--example','bg_vectors']
-vectors = subprocess.check_output(cargo,cwd=tree,text=True) if len(sys.argv)==1 else ''
-if vectors: Path('oracle/vectors.jsonl').write_text(vectors)
-rows = [json.loads(line) for line in vectors.split('\n') if line]
 def lit(s):
     return 'b"' + ''.join(chr(x) if 32<=x<127 and x not in (34,92) else f'\\x{x:02x}' for x in (s if isinstance(s,bytes) else s.encode())) + '"'
 
@@ -43,7 +52,7 @@ def tests():
             yield f"{name}\n\treturn bg_redirect(g: {g}, urls: {u})=={(hop<<32)|tag}\n"
             continue
         locals_k=''
-        if kind in ('initial','ids','step','default'):
+        if kind in ('initial','ids','step','default','settled_reply'):
             result=wire(result)
             param=''
             if args:
@@ -71,27 +80,67 @@ def tests():
 """
 
 src = '\n'.join(line for p in Path("order").read_text().split() for line in Path(p+'.lsrk').read_text().split('\n') if not line.startswith("from "))
-def run(name, args, expect=True):
-    proc=subprocess.run(args,cwd=tmp,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
-    (tmp/(name+'.log')).write_text(proc.stdout)
-    print(name,proc.stdout[-500:] if name!="verify" else "",flush=True)
-    if (proc.returncode==0)!=expect: raise RuntimeError(name)
-    return proc.stdout
+bench_mode=sys.argv[1:]==['bench']
+assert bench_mode or len(sys.argv)==1
+commands=[]
+def run(name, args, expect=True, cwd=tmp):
+    commands.append(shlex.join(['$LASER' if a==laser else a for a in args]).replace("'$LASER'",'$LASER'))
+    proc=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT if name=='integrated' else subprocess.PIPE,text=True)
+    proc.stderr=proc.stderr or ''
+    (tmp/(name+'.log')).write_text(proc.stderr+proc.stdout)
+    if (proc.returncode==0)!=expect:
+        raise RuntimeError(name+'\n'+proc.stderr[-3000:]+proc.stdout[-2000:])
+    print(name,proc.stdout.strip().split('\n')[-1][:150] if name in ('replay','node','platform') or not expect else 'ok',flush=True)
+    return proc.stdout+proc.stderr if not expect or name=='integrated' else proc.stdout
 
+def sha(s):
+    return hashlib.sha256(s).hexdigest()
+
+declared=re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',src,re.M)
+assert len(declared)==len(set(declared))
+if not bench_mode:
+    Path('evidence.json').unlink(missing_ok=True)
 (tmp/'background.lsrk').write_text(src)
 proof=json.loads(run("verify",[laser,"verify","background.lsrk","--lean","--json"]))
 assert proof["ok"] and proof["lean_certify_ok"]
 run('build',[laser,'build','background.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libbg.a'])
-if sys.argv[1:] == ["bench"]:
+if bench_mode:
     from bench import bench
     bench(pkg,tmp.parent,tmp)
     sys.exit()
-replay = src+'\n'+'\n'.join(tests())
-(tmp/'replay.lsrk').write_text(replay)
-run('replay',[laser,'test','replay.lsrk'])
-(tmp/'seed.lsrk').write_text(replay.replace('ms>=BG_MIN','ms>BG_MIN'))
-run('seed',[laser,'test','seed.lsrk'],False)
-evidence=dict(rust="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",laser="dc92ac9bdf9c69cb80b57c2959c232341494323a",host=platform.platform(),
-    rung1=dict(command="laser verify background.lsrk --lean",approved=proof["lean_approved_sites"],residual=proof["lean_total_sites"]-proof["lean_approved_sites"]),
-    rung2=dict(commands=[' '.join(cargo),'laser test replay.lsrk','laser test seed.lsrk'],vectors=len(rows),seeds=1))
+
+evidence=dict(rust_pin=pin("exact3",rust),
+    compiler_pin=compiler_pin,
+    compiler_sha256=sha(Path(laser).read_bytes()),source_sha256=sha(src.encode()),
+    lean_sha256=sha(Path(env['LASER_LEAN_CHECK']).read_bytes()),
+    rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),host=platform.platform(),
+    rung1=dict(commands=commands,functions=proof['total_fns'],approved=proof["lean_approved_sites"],
+        residual=proof["lean_total_sites"]-proof["lean_approved_sites"]))
+commands=[]
+vectors=run('oracle',cargo,cwd=tree)
+Path('oracle/vectors.jsonl').write_text(vectors)
+rows=[json.loads(line) for line in vectors.split('\n') if line]
+cases=list(tests())
+private=['pub fn test_bg_'+piece for piece in Path('oracle/private.lsrk').read_text().split('pub fn test_bg_')[1:]]
+cases.extend(private)
+(tmp/'replay.lsrk').write_text(src+'\n'+'\n'.join(cases))
+replay=run('replay',[laser,'test','replay.lsrk'])
+assert f'{len(cases)}/{len(cases)} passed' in replay
+from sources import source_replay
+from wasm import replay_wasm
+from mutations import check_mutations
+source_count=source_replay(pkg,cargo,tree,tmp,lit,laser,run)
+replay_wasm(tmp,rows,wire,pack,laser,run)
+refused=check_mutations(src,cases,tmp,laser,run)
+evidence['rung2']=dict(commands=commands,vectors=len(rows),vector_sha256=sha(vectors.encode()),
+    host_commands=sum(len(row[1]) for row in rows if row[0]=='host'),
+    private=len(private),source_searches=source_count,passed_per_arm=source_count+len(cases),
+    wasm_vectors=len(rows),refused_mutations=refused)
+commands=[]
+from integration import integrated
+counts=integrated(rust,tree,pkg,tmp,run)
+evidence['rung3']=dict(commands=commands,crates=counts)
+assert compiler_pin==pin("compiler",compiler_dir)
+assert evidence["compiler_sha256"]==sha(Path(laser).read_bytes())
 Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+print(json.dumps(counts))

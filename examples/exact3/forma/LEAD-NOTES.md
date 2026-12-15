@@ -45,3 +45,13 @@ the explicit length guard before any eq_at comparison. The updated
 compiler checks undefined calls. Test the full joined closure when a
 file uses private helpers from another provider. System ar now works.
 The lead's six production substitutions passed the original suites.
+
+## Portable checks
+
+The integration branch now requires RUST_TREE, CARGO_TARGET_DIR,
+LASER, LASER_LEAN_CHECK and LASER_CACHE_DIR from the environment.
+Use the supplied paths. The root check has a compatibility path for
+a sourced lane. Standalone K production assembly lives in
+oracle/production.py. The latest PORTING.md also requires kmutate on
+each implementation file. Keep reasons for equivalent mutations in
+mutation-survivors.tsv in your own directory.

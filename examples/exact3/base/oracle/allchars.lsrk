@@ -1,0 +1,47 @@
+// The oracle supplies runs of equal property answers, plus the explicit
+// lower and upper sequences for each non-identity mapping.
+fn base_check_chars(lo: u32, answers: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var at: u32=0
+	var end=lo
+	var mask: u32=0
+	var src: FixedArray[u8, 4]=fixed_new()
+	var mapped: FixedArray[u32, 3]=fixed_new()
+	var dst: FixedArray[u8, 12]=fixed_new()
+	for x in lo..<lo+2048:
+		if x==end:
+			let word=answers.read_u32_le(at)
+			end=word&0xffffff
+			mask=word>>24
+			at+=4
+		if base_alphabetic(x)!=((mask&1)!=0): return false
+		if base_numeric(x)!=((mask&2)!=0): return false
+		if base_alphanumeric(x)!=((mask&4)!=0): return false
+		if base_whitespace(x)!=((mask&8)!=0): return false
+		if base_control(x)!=((mask&16)!=0): return false
+		if base_uppercase(x)!=((mask&32)!=0): return false
+		if base_lowercase(x)!=((mask&64)!=0): return false
+		let size=base_encode_scalar(x:, at: 0, edit dst: src.as_mut_slice())
+		if size<1: return false
+		let s=src.as_slice().take(as_u32(size))
+		if base_scalar(s:, at: 0)!=((as_u64(size)<<32)|as_u64(x)): return false
+		for h in 0..<2:
+			let n=base_char_case(x:, upper: h==1, edit dst: mapped.as_mut_slice())
+			let bytes=base_case(s:, upper: h==1, edit dst: dst.as_mut_slice())
+			var count: u32=1
+			if (mask&128)!=0:
+				count=as_u32(answers[at])
+				at+=1
+			if n!=as_i64(count) or bytes<1: return false
+			var j: u32=0
+			for i in 0..<count:
+				var want=x
+				if (mask&128)!=0:
+					want=answers.read_u32_le(at)
+					at+=4
+				if mapped[i]!=want: return false
+				let v=base_scalar(s: dst.as_slice().take(as_u32(bytes)), at: j)
+				if as_u32(v)!=want: return false
+				j=as_u32(v>>32)
+			if as_i64(j)!=bytes: return false
+	return at==answers.len

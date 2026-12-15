@@ -1,12 +1,12 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/analyze/src/arity.rs,546,src,complete,3,arity.lsrk events.lsrk,"Interval propagation, explicit and injected bindings, sorted ambient channels"
-contract/analyze/src/footprint.rs,670,src,complete,3,footprint.lsrk frame.lsrk sets.lsrk actions.lsrk,Full footprint and verdict vectors replayed through adapter
-contract/analyze/src/gates.rs,340,src,complete,3,gates.lsrk walk.lsrk,Five inline page cases and task gate clock
-contract/analyze/src/lib.rs,721,src,complete,3,lib.lsrk check.lsrk basic.lsrk clock.lsrk view.lsrk events.lsrk entry.lsrk advice.lsrk payload.lsrk,All public checks and Display. See research for provisional dependency typing
-contract/analyze/src/properties.rs,126,src,complete,3,properties.lsrk,Property read cone and forbidden dependencies through adapter
-contract/analyze/src/rereads.rs,668,src,complete,3,rereads.lsrk guards.lsrk history.lsrk candidate.lsrk memo.lsrk,"38 original fixtures, four deliberate faults, scoped histories and repeated derives"
-contract/analyze/src/sends.rs,615,src,complete,3,sends.lsrk guards.lsrk history.lsrk,"Per-arm newest-wins, repeated sends, mixed-write warnings and guard invalidation"
-contract/analyze/src/shortcuts.rs,450,src,complete,3,chords.lsrk windows.lsrk shortcuts.lsrk,"ASCII, shifted symbols, Windows reservations, world keys and prop substitution"
-contract/analyze/src/suggestions.rs,232,src,complete,3,suggestions.lsrk actions.lsrk sets.lsrk,"Static frame checks, widen, keep and drop through adapter"
-contract/analyze/src/suggestions/values.rs,674,src,complete,3,values.lsrk eval.lsrk facts.lsrk format.lsrk,"Slot and caller fixed point, bounded evaluation and refusal strings"
-contract/analyze/src/vnext.rs,407,src,complete,3,vnext.lsrk url.lsrk,K declarations and command permissions using vendored contract-types URL owner
+contract/analyze/src/arity.rs,545,src,complete,3,arity.lsrk events.lsrk,"Interval propagation, explicit and injected bindings, sorted ambient channels"
+contract/analyze/src/footprint.rs,669,src,complete,3,footprint.lsrk frame.lsrk sets.lsrk actions.lsrk,Full footprint and verdict vectors replayed through adapter
+contract/analyze/src/gates.rs,339,src,complete,3,gates.lsrk walk.lsrk,Five inline page cases and task gate clock
+contract/analyze/src/lib.rs,720,src,complete,3,lib.lsrk check.lsrk basic.lsrk clock.lsrk view.lsrk events.lsrk entry.lsrk limits.lsrk tree.lsrk tags.lsrk advice.lsrk payload.lsrk,All public checks and Display. See research for provisional dependency typing
+contract/analyze/src/properties.rs,125,src,complete,3,properties.lsrk,Property read cone and forbidden dependencies through adapter
+contract/analyze/src/rereads.rs,667,src,complete,3,rereads.lsrk guards.lsrk history.lsrk candidate.lsrk memo.lsrk,"38 original fixtures, four deliberate faults, scoped histories and repeated derives"
+contract/analyze/src/sends.rs,614,src,complete,3,sends.lsrk guards.lsrk history.lsrk,"Per-arm newest-wins, repeated sends, mixed-write warnings and guard invalidation"
+contract/analyze/src/shortcuts.rs,449,src,complete,3,chords.lsrk windows.lsrk shortcuts.lsrk,"ASCII, shifted symbols, Windows reservations, world keys and prop substitution"
+contract/analyze/src/suggestions.rs,231,src,complete,3,suggestions.lsrk actions.lsrk sets.lsrk,"Static frame checks, widen, keep and drop through adapter"
+contract/analyze/src/suggestions/values.rs,673,src,complete,3,values.lsrk eval.lsrk facts.lsrk format.lsrk,"Slot and caller fixed point, bounded evaluation and refusal strings"
+contract/analyze/src/vnext.rs,406,src,complete,3,vnext.lsrk url.lsrk,K declarations and command permissions using vendored contract-types URL owner

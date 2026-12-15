@@ -1,0 +1,99 @@
+// CsParser holds publication cursors and document-local IDs. Borrow only
+// the initialized token prefix, ending in exactly one synthetic EOF.
+const CS_P_EXPECTED: u32=8
+const CS_P_RESERVED: u32=9
+const CS_P_EXPECTED_NAME: u32=10
+const CS_P_NEWLINE: u32=11
+
+fn cs_p_init(count: u32) -> CsParser:
+  return CsParser(source: 0, lines: 0, tokens: count, pos: 0, names: 0, margin_ranges: 0, expression_ranges: 0, depth: 0, type_depth: 0, stmt_depth: 0, view_depth: 0, last: 0, free: 0, retired: 0, edits: 0, canonical_option_edits: CS_NONE, methods: 0, in_block: false, recover: false, recovered: 0, hidden: 0, first_refused: false, opt_seq: 0, cst: CS_NONE, stop_before_strict_eq: false)
+
+fn cs_p_peek(p: CsParser, tokens: Slice[u32]) -> CsToken:
+  var pos=p.pos
+  if pos>=p.tokens: pos=p.tokens-1
+  return cs_token_at(tokens:, idx: pos)
+
+fn cs_p_peek_kind(p: CsParser, tokens: Slice[u32]) -> u32:
+  let t=cs_p_peek(p:, tokens:)
+  return t.kind
+
+fn cs_p_peek2(p: CsParser, tokens: Slice[u32]) -> u32:
+  var pos=p.tokens-1
+  if p.pos<pos: pos=p.pos+1
+  return tokens[pos*11]
+
+fn cs_p_next(edit p: CsParser, tokens: Slice[u32]) -> CsToken:
+  let t=cs_p_peek(p:, tokens:)
+  if p.pos<p.tokens-1: p.pos=p.pos+1
+  return t
+
+fn cs_p_at_ident(p: CsParser, tokens: Slice[u32], text, word: Slice[u8]) -> bool:
+  let t=cs_p_peek(p:, tokens:)
+  return t.kind==CS_T_IDENT and cs_token_word(t:, text:, word:)
+
+fn cs_p_at_punct(p: CsParser, tokens: Slice[u32], text, word: Slice[u8]) -> bool:
+  let t=cs_p_peek(p:, tokens:)
+  return t.kind==CS_T_PUNCT and cs_token_word(t:, text:, word:)
+
+fn cs_p_eat_punct(edit p: CsParser, tokens: Slice[u32], text, word: Slice[u8]) -> bool:
+  if not cs_p_at_punct(p:, tokens:, text:, word:): return false
+  let t=cs_p_next(edit p:, tokens:)
+  return true
+
+fn cs_p_expect_punct(edit p: CsParser, tokens: Slice[u32], text, word: Slice[u8]) -> CsResult:
+  let pos=p.pos
+  if cs_p_eat_punct(edit p:, tokens:, text:, word:): return CsResult(status: CS_OK, value: pos)
+  return CsResult(status: CS_P_EXPECTED, value: pos)
+
+fn cs_p_expect_word(edit p: CsParser, tokens: Slice[u32], text, word: Slice[u8]) -> CsResult:
+  let pos=p.pos
+  if not cs_p_at_ident(p:, tokens:, text:, word:): return CsResult(status: CS_P_EXPECTED, value: pos)
+  let t=cs_p_next(edit p:, tokens:)
+  return CsResult(status: CS_OK, value: pos)
+
+fn cs_p_newline(edit p: CsParser, tokens: Slice[u32]) -> CsResult:
+  let pos=p.pos
+  let k=cs_p_peek_kind(p:, tokens:)
+  if k==CS_T_NEWLINE:
+    let t=cs_p_next(edit p:, tokens:)
+  else if k!=CS_T_EOF:
+    return CsResult(status: CS_P_NEWLINE, value: pos)
+  return CsResult(status: CS_OK, value: pos)
+
+fn cs_p_skip_to_declaration(edit p: CsParser, tokens: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  while p.pos<p.tokens-1:
+    let t=cs_p_peek(p:, tokens:)
+    if t.kind==CS_T_EOF: break
+    if p.pos!=0 and t.span.col==1 and t.kind==CS_T_IDENT:
+      let prev=tokens[(p.pos-1)*11]
+      if prev==CS_T_NEWLINE or prev==CS_T_DEDENT: break
+    p.pos=p.pos+1
+  return p.pos
+
+// Hidden names from an uncommitted declaration are stored as pairs of
+// token IDs (declaration keyword, name) in a separate append-only loan.
+fn cs_p_refused(edit p: CsParser, start: u32, no_components: bool, tokens: Slice[u32], text: Slice[u8], edit hidden: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if start>=p.tokens or start==p.tokens-1: return true
+  let first=cs_token_at(tokens:, idx: start)
+  if first.kind!=CS_T_IDENT: return true
+  let uses=cs_token_word(t: first, text:, word: b"use")
+  var count=p.hidden
+  var i=start+1
+  while i<p.tokens:
+    let t=cs_token_at(tokens:, idx: i)
+    if t.kind==CS_T_NEWLINE or t.kind==CS_T_INDENT or t.kind==CS_T_EOF: break
+    if t.kind==CS_T_IDENT:
+      if uses and cs_token_word(t:, text:, word: b"from"): break
+      if not uses or not cs_token_word(t:, text:, word: b"as"):
+        if count>=hidden.len/2: return false
+        hidden[count*2]=start
+        hidden[count*2+1]=i
+        count+=1
+    if not uses:
+      if no_components and cs_token_word(t: first, text:, word: b"component"): p.first_refused=true
+      break
+    i+=1
+  p.hidden=count
+  return true

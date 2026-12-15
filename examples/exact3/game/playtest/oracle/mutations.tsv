@@ -146,3 +146,21 @@ reply	drive_hex	drive_hxx
 reply	canceled_pointers	released_pointers
 reply	released_actions	released_holds
 reply	\"results\":[	\"result\":[
+protocol	size<=PT_MAX_JSON_LINE_BYTES	size<PT_MAX_JSON_LINE_BYTES
+protocol	return value!=0	return value==0
+protocol	pin[1]=count	pin[1]=tick
+protocol	if paused or pin.len<2	if pin.len<2
+protocol	if changed: flags=flags|4	if not changed: flags=flags|4
+protocol	((as_u64(index)+1)<<32)	(as_u64(index)<<32)
+protocol	if failed: return 3	if failed: return 2
+protocol	if unique: return 4	if unique: return 5
+protocol	if not captured: return 1	if not captured: return 2
+protocol	if pending and enqueue<=step	if pending and enqueue<step
+protocol	if advanced: return 3	if advanced: return 4
+protocol	if installed==tick+1	if installed==tick
+protocol	if reset: return 1	if reset: return 2
+protocol	if occluded: return 2	if occluded: return 3
+protocol	state_bytes<=1800-input_bytes	state_bytes<1800-input_bytes
+protocol	if loaded and before==after	if loaded and before!=after
+protocol	if phase==1: return 6	if phase==1: return 7
+delta	if not pt_retain(tick:,data: now	if not pt_retain(tick: 0,data: now

@@ -89,6 +89,7 @@ fn main() {
     geometry();
     fonts();
     text_cases();
+    turns();
     tracks(&[], 0.);
     let mut seed = 738211u32;
     for i in 0..32 {

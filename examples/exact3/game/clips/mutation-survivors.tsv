@@ -1,0 +1,4 @@
+file	line	was	became	reason
+curves.lsrk	67	w.action!=3	false	A nonempty packed run has fewer than 2^29 keys. At most 29 search probes and two reads fit in 34 iterations. A right read returns directly. Every other exit has action 3.
+curves.lsrk	138	>	>=	The earlier sweep changed only the scalar second largest value on equality. No winning index is stored. Equal zeros of either sign produce the same gap test.
+motion.lsrk	35	x< -200.0	false	All such arguments round below the gm_exp zero cutoff of -f32_from_bits(0x42cff1b5), including negative infinity. Bypassing the shortcut returns the same positive zero.

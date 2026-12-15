@@ -2,6 +2,10 @@
 import os, json, subprocess
 from pathlib import Path
 edits = [
+    ('admission-overflow','debug and count==0xffffffffffffffff','debug and count==0xfffffffffffffffe'),
+    ('composition-overflow','if count==0xffffffffffffffff','if count==0xfffffffffffffffe'),
+    ('required','if request!=2 or available','if request!=1 or available'),
+    ('missing','if alive: return 1','if alive: return 2'),
     ('field','tag: 0, fields: 1','tag: 1, fields: 1'),
     ('canonical','return 0x7fc00000','return bits'),
     ('input-progress','at: src.len&0xfffffffc','at: src.len'),

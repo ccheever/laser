@@ -74,3 +74,22 @@ pub fn test_cl_text_refusal() -> bool:
 	if cl_compare_edit(value: b"a", previous: b"ab", offset: 0)!=8589934592: return false
 	if cl_compare_edit(value: b"a", previous: b"a", offset: 2)!=12884901888: return false
 	return hist[0]==2 and hist[1]==1 and state[2]==2 and part[0]==97
+
+// The compact cursor may finish on the last entry of a full batch.
+pub fn test_cl_compact_exact_batch() -> bool:
+	facets fuel
+	var state: FixedArray[u32, 6]=fixed_new()
+	var hist: FixedArray[u32, 258]=fixed_new()
+	var input: FixedArray[u8, 8255]=fixed_new()
+	var part: FixedArray[u8, 4096]=fixed_new()
+	var end: u32=0
+	for i in 0..<127:
+		for j in 0..<i+1:
+			input[end]=97
+			end+=1
+		input[end]=10
+		end+=1
+	for j in 0..<3:
+		if cl_copy_edit(value: input.as_slice(), grid: true, edit state: state.as_mut_slice(), edit hist: hist.as_mut_slice(), edit part: part.as_mut_slice())!=0: return false
+	if state[4]!=128: return false
+	return cl_copy_edit(value: input.as_slice(), grid: true, edit state: state.as_mut_slice(), edit hist: hist.as_mut_slice(), edit part: part.as_mut_slice())==1

@@ -29,3 +29,29 @@ scope	(flags&4)==0	(flags&4)!=0
 cutout	(flags&16)==0	(flags&16)!=0
 wait	kept[1]=2	kept[1]=1
 unchecked	(flags&64)==0	(flags&64)!=0
+picture tint	\x28\xb4\x3c\xff\x28	\x29\xb4\x3c\xff\x28
+texture identity	entry[0]=10	entry[0]=11
+fixture pin	hash!=0x6db0ca6627821aa9	hash!=0x6db0ca6627821aa8
+fixture output	dst[1]=120	dst[1]=121
+arrival skip	completed==0 and not wait	completed==0 and wait
+tint refusal	tint.len!=4	tint.len!=3
+bad direction	return 310	return 308
+bad max	return 309	return 310
+bad origin	return 308	return 309
+bad size	hx<zero	hx>zero
+bad motion	return 407	return 404
+rectangle bounds	if x>right or y>top	if x>=right or y>top
+column cache	(y&7)==0	(y&7)==1
+missing spelling	ch==GT_NONE: return -3	ch==GT_NONE: return -1
+equality	if a[i]!=b[i]	if a[i]==b[i]
+merge order	keys[n]=b[j]	keys[n]=b[j+1]
+missing chunk	return i!=j	return i==j
+depth	1024.0	512.0
+retain	if exclusive: return 2	if exclusive: return 3
+payload generation	index[at+2]==t	index[at+2]!=t
+payload charge	index.len-used<4	index.len-used<5
+payload retire	let end=used-4	let end=used-3
+budget	state[12]>=65536	state[12]>65536
+yield	return op==3	return op==2
+invalid insert	if pos>0 and not gt_less	if pos>66 and not gt_less
+report slot	if used>=groups.len/8	if used>=groups.len/8 or used==0

@@ -29,3 +29,15 @@ pub fn test_forma_conditions() -> bool:
 			if order[j]!=as_u32(data[at]): return false
 			at+=1
 	return at>0
+
+@export_abi
+pub fn test_forma_condition_loans() -> bool:
+	var spans: FixedArray[u32,4]=fixed_new()
+	var order: FixedArray[u32,1]=fixed_new()
+	spans[1]=1
+	spans[2]=2
+	if forma_conds_key(s: b"xy", spans: spans.as_slice(), edit order: order.as_mut_slice()): return false
+	if forma_conds_key(s: b"\xffy", spans: spans.as_slice().take(3), edit order: order.as_mut_slice()): return false
+	if forma_conds_key(s: b"xy", spans: spans.as_slice().take(3), edit order: order.as_mut_slice().take_mut(0)): return false
+	spans[2]=3
+	return not forma_conds_key(s: b"xy", spans: spans.as_slice().take(3), edit order: order.as_mut_slice())

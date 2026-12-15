@@ -1,0 +1,53 @@
+from "types.lsrk" import CpSourceLinks
+
+const CP_LINKS_NONE: u32=0xffffffff
+
+// READS, CALL_SENDS, HTTP_SENDS, SOURCES, SCHEDULED_HTTP_SENDS.
+// The lower operation is keyed by sends, calls, members and pagination.
+fn cp_links_source(preset: u32) -> CpSourceLinks:
+	var v=CpSourceLinks(viewport: CP_LINKS_NONE, terminal_surface: CP_LINKS_NONE, host_facts: CP_LINKS_NONE, page: 0, accounts: 0, members: 0, paginated: 0, lower: 0, sends: 0, calls: 0, schedule: 0)
+	if preset!=0: v.sends=1
+	if preset==1 or preset==3: v.calls=1
+	if preset>=3: v.schedule=1
+	v.lower=v.sends|(v.calls<<1)
+	return v
+
+fn cp_links_source_with(old: CpSourceLinks, op: u8) -> CpSourceLinks:
+	var v=old
+	if op==0: v.viewport=0
+	if op==1: v.terminal_surface=0
+	if op==2:
+		v.host_facts=0
+		if old.page==1: v.host_facts=2
+	if op==3 and old.page==0:
+		v.page=1
+		v.host_facts=1
+		if old.host_facts!=CP_LINKS_NONE: v.host_facts=2
+	if op==4: v.accounts=1
+	if op==5:
+		v.members=1
+		v.lower=v.lower|4
+	if op==6:
+		v.paginated=1
+		v.lower=v.lower|8
+	return v
+
+@export_abi
+pub fn cp_links_sources(preset: u32, operations: Slice[u8], edit dst: Slice[u32]) -> u32:
+	if preset>4 or dst.len<11: return 1
+	var v=cp_links_source(preset)
+	for i in 0..<operations.len:
+		if operations[i]>6: return 1
+		v=cp_links_source_with(old: v, op: operations[i])
+	dst[0]=v.viewport
+	dst[1]=v.terminal_surface
+	dst[2]=v.host_facts
+	dst[3]=v.page
+	dst[4]=as_u32(v.accounts)
+	dst[5]=as_u32(v.members)
+	dst[6]=as_u32(v.paginated)
+	dst[7]=v.lower
+	dst[8]=v.sends
+	dst[9]=v.calls
+	dst[10]=v.schedule
+	return 0

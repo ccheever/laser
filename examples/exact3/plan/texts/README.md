@@ -26,19 +26,35 @@ A synchronous job drops its private arenas on refusal or cancellation.
 A trap discards the job. No operation has a resumable work budget.
 Rust tests remain the oracle. No shipping implementation changes.
 
-Run `./check.sh` here after sourcing lane-env.sh. `./check.sh bench`
-will compare **Unicode hour cycle lookup** on mixed tags, alternating
-optimized Rust and K, checking answers with a repeated Rust noise control.
-Report paired medians and quartiles, memory and misses. Require a measured
-win or equivalent instructions plus integrated evidence before adoption.
-
 ## Build and replay
 
-Outside the lane supply LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
-CARGO_TARGET_DIR and RUST_TREE (the pinned Rust workspace). Use a build
-directory outside RUST_TREE. The harness uses offline locked Cargo,
-rustup, Python 3, Node, and llvm-ar on macOS. Scratch is a new directory
-beside CARGO_TARGET_DIR. The Rust oracle emits fresh vectors each run.
+Supply LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR
+and RUST_TREE. Select the Rust toolchain in rust-toolchain.toml with
+RUSTUP_TOOLCHAIN. Use scratch directories outside the source trees.
+The harness uses offline locked Cargo, Python 3, Node, a C11 compiler,
+the system archiver and the compiler's Wasm tools. It prints a fresh
+work directory under TMPDIR on the first line. Each run leaves its
+evidence.json and logs there. No command updates a tracked snapshot.
+
+For a distributed compiler set LASER_PIN_FILE to the companion file
+holding its full commit hash. The coordinated environment provides
+KPORT/compiler-pin. A compiler built in a Git checkout can use the
+checkout's HEAD instead. The report also records a SHA-256 digest of
+the executable and runs rustc --version. For an exported Rust tree
+without Git metadata supply EXACT3_PIN.
+
+* `./check.sh` verifies the K, regenerates the independent Rust
+  capture, checks it against the committed bytes, runs three-arm
+  replay, probes allocation failures and runs integration tests.
+* `./check.sh k-only` builds and tests from the capture with RUST_TREE
+  unset. This mode needs neither Cargo nor the Rust workspace.
+* `./check.sh bench` writes bench.csv and cost.csv in scratch. It
+  alternates optimized Rust and K with a repeated Rust noise control.
+* `python3 -B oracle/faults.py` runs kmutate with its default seed and
+  40 faults per implementation file. The driver copies just the join,
+  the test runner and the committed vectors to a temporary plan root.
+  It reports each fault in a scratch TSV. Use `--jobs 1` to run serially.
+
 [The capture](oracle/vectors.bin) is the reference stream identified by
 the digest in evidence.json. Each case is an operation byte followed by
 two u32 little-endian length-prefixed byte strings, input and answer.
@@ -56,10 +72,22 @@ native libraries. Append oracle/replay.lsrk and generated tests only to
 the standalone join. Run the scalar Wasm build on requests.lsrk alone.
 
 The implementation has 1,253 K lines outside the lead and vendored code.
-The harness outside oracle/adapter has 1,414 source lines, including 140
+The harness outside oracle/adapter has 1,902 source lines, including 140
 lines of wire encoding shared with the adapter. The adapter has 632
 lines including the Wasm decoder and interpreter. These counts exclude
 the generated bindings, reproducers, check.sh and captured data.
+
+## Checking limits and refusals
+
+The standalone library and imported build both run the full capture.
+A separate probe instruments a scratch copy of the emitted C to count
+entries into the group's functions. It first checks an exact-fit call.
+It then refuses each attempted arena append separately, requires the
+K refusal sentinel, checks every destination byte and retries. This
+probe leaves the compiler, generated runtime and release binaries alone.
+The mutation runner compiles the K tests and this probe on the mutated
+join with Lean enabled. A surviving change needs a test or an equivalence
+argument in mutation-survivors.tsv.
 
 ## Runtime contract
 

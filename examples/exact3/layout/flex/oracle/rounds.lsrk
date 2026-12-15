@@ -2,6 +2,13 @@
 fn fx_replay_weights(data: Slice[u8], count: u32) -> u32:
 	facets no_gc, fuel
 	if data.len!=count*40: return 1
+	// Private guards are otherwise masked when the line freezes immediately.
+	let negative=fx_target(base: -1, low: 0, high: 1, grow: 0, shrink: 0x3f800000)
+	if fx_weight(t: negative, growing: false)!=0.0: return count+1
+	let low=as_i64(as_u64(1)<<63)
+	if not fx_bad_sub(left: 0, right: low, result: low): return count+1
+	if fx_bad_sub(left: 0, right: 1, result: -1): return count+1
+	if fx_bad_sub(left: 0, right: -1, result: 1): return count+1
 	for i in 0..<count:
 		let pos=i*40
 		let kind=data.read_u32_le(pos)

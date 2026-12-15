@@ -56,7 +56,7 @@ fn sc_metric(id,column: u32, edit number: Slice[f64], edit dst: Slice[u8]) -> u3
 	if m.tag==1:
 		if m.text==0: size=sc_copy(edit dst:,pos:0,s:b"unset")
 		else: size=sc_output(p:m.text,edit dst:)
-	if size>=65536: return SC_NONE
+	if size>=65536: return SC_SHORT
 	number[0]=m.number
 	return m.tag|(sc_metric_kind(p)<<8)|(size<<16)
 

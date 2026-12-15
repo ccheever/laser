@@ -39,6 +39,41 @@ def stats(s):
 
 
 def component(s):
+    traits = 'Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash'
+    assert s.count(traits) == 1
+    s = s.replace(traits, 'Debug, Eq')
+    s += '''
+impl Default for Entity {
+    fn default() -> Self {
+        let e = crate::k::gs_entity_default().unwrap();
+        Self { index: e.index, generation: e.generation }
+    }
+}
+impl Ord for Entity {
+    fn cmp(&self, b: &Self) -> std::cmp::Ordering {
+        use std::cmp::Ordering::*;
+        match crate::k::gs_entity_compare(self.index, self.generation, b.index, b.generation).unwrap() {
+            0 => Less,
+            1 => Equal,
+            2 => Greater,
+            _ => unreachable!(),
+        }
+    }
+}
+impl PartialOrd for Entity {
+    fn partial_cmp(&self, b: &Self) -> Option<std::cmp::Ordering> { Some(self.cmp(b)) }
+}
+impl PartialEq for Entity {
+    fn eq(&self, b: &Self) -> bool { self.cmp(b).is_eq() }
+}
+impl std::hash::Hash for Entity {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        let feed = crate::k::gs_entity_hash(self.index, self.generation).unwrap();
+        state.write_u32((feed >> 32) as u32);
+        state.write_u32(feed as u32);
+    }
+}
+'''
     s = body(s, 'fmt', '''
         let mut bytes = [0; 21];
         let n = crate::k::gs_entity_display(&mut bytes, self.index, self.generation).unwrap();

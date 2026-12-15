@@ -1,0 +1,87 @@
+// One storage format for ordered queued calls, FIFO wakes and completions.
+// Each record is request_id:u64 plus a frame containing the typed payload.
+// 0 sorted upsert, 1 FIFO append, 2 remove by ID, 3 consume head.
+// High word is removed offset + 1, zero if absent. Low word is new size.
+fn wv_find(rows: Slice[u8], id: u64) -> u32:
+	facets fuel
+	var p: u32=0
+	while p<rows.len:
+		if rows.read_u64_le(p)>=id: return p
+		p=ms_end(s: rows,p: p+8)
+		if p==0: return rows.len
+	return p
+
+@export_abi
+pub fn wv_queue(rows: Slice[u8], op: u32, id: u64, item: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets fuel
+	var p=rows.len
+	if op==0 or op==2: p=wv_find(rows:,id:)
+	if op==3: p=0
+	var n: u32=0
+	if not ms_put(edit dst:,edit n:,v: rows.take(p)): return 18446744073709551615
+	var removed: u64=0
+	if p<rows.len and (op==3 or rows.read_u64_le(p)==id):
+		removed=as_u64(p)+1
+		p=ms_end(s: rows,p: p+8)
+		if p==0: return 18446744073709551615
+	if op<2:
+		if not wv_put64(edit dst:,at: n,word: id): return 18446744073709551615
+		n+=8
+		if not wv_frame(edit dst:,edit n:,v: item): return 18446744073709551615
+	if not ms_put(edit dst:,edit n:,v: rows.tail(p)): return 18446744073709551615
+	return (removed<<32)|as_u64(n)
+
+// event 0 start, 1 admitted, 2 run, 3 after checking an external grant,
+// 4 cancellation, 5 completion. Return a request to the host driver.
+@export_abi
+pub fn wv_door(state: Slice[u8], event: u32, flag: bool, operation: Slice[u8]) -> u32:
+	facets fuel
+	if event==0:
+		if state[28]!=0: return 1
+		return 2
+	if event==1:
+		if flag: return 3
+		return 4
+	if event==2:
+		if state[28]!=0: return 1
+		if state[29]!=0: return 5
+		let op=wv_operation(operation)
+		if op==1: return 6
+		if op==2: return 7
+		return 8
+	if event==3 and flag: return 9
+	if event==4 and flag: return 10
+	if event==5:
+		if flag: return 11
+		return 12
+	return 0
+
+// Mode 1 cancels the sorted map before destruction, mode 2 filters the
+// resulting wakes only after all leases have been released. Ordinary
+// drains run local work even if destroy() requires an error settlement.
+@export_abi
+pub fn wv_wake(mode: u32, queued,pending: Slice[u8]) -> u32:
+	facets fuel
+	if mode==1:
+		if queued.len!=0: return 1
+		return 2
+	if pending.len==0: return 0
+	if mode==2: return 3
+	let id=pending.read_u64_le(0)
+	let p=wv_find(rows: queued,id:)
+	if p<queued.len and queued.read_u64_le(p)==id: return 4
+	return 3
+
+// Arguments are pairs of key and string projection (empty for non-string).
+@export_abi
+pub fn wv_partition(args: Slice[u8]) -> u32:
+	facets fuel
+	var p: u32=0
+	while p<args.len:
+		let v=ms_text(s: args,p:)
+		if v==0: return 0
+		let e=ms_text(s: args,p: v)
+		if e==0: return 0
+		if wv_same(a: args.tail(p+4).take(v-p-4),b: b"partitionId"): return v
+		p=e
+	return 0

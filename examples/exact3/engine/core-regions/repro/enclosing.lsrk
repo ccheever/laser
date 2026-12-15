@@ -6,4 +6,4 @@ record Frame:
 	caller: Slice[u32]
 
 fn capture(frame: Frame) -> u32:
-	return frame.caller[frame.parent]
+	return frame.parent

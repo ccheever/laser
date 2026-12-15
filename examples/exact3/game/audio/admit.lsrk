@@ -158,6 +158,7 @@ pub fn ga_push(edit m: Slice[u64], bank, w: Slice[u64], edit q: Slice[u64], hist
 			err[0]=first
 			err[1]=m[9]
 			return 456
+	if as_u64(n)>GA_MAX-first or w.len%GA_CMD!=0: return 8
 	var skip: u32=0
 	if not begins and not (m[1]==12 and ga_add(a: first, b: 64)<m[9]):
 		skip=as_u32(ga_min(a: m[9]-first, b: as_u64(n)))
