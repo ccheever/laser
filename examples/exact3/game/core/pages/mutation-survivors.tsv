@@ -13,3 +13,4 @@ retain.lsrk	20	true	false	Private exchange always succeeds and both callers disc
 retain.lsrk	33	m.rows!=0	true	A set and its draft both have rows zero. Exchange with two identical offsets swaps each header word with itself.
 retain.lsrk	50	false	true	Reseek only changes the returned kind after the step. Selection consumes the key alone.
 retain.lsrk	67	false	true	Pruning reads the key alone. The reseek flag changes only the returned kind.
+blocks.lsrk	174	>	>=	Earlier sample. Equal lengths identify the same aligned block. For two zero lengths the only allocated empty leaf is block zero. Both assignments preserve the existing block and count.

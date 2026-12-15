@@ -1,0 +1,222 @@
+fn os_op(edit h: Arena[u32], epoch,counter: u64) -> u32:
+	return os_pack(edit h:,a:as_u32(epoch),b:as_u32(epoch>>32),c:as_u32(counter),d:as_u32(counter>>32))
+
+fn os_head(edit h: Arena[u32], seq: u64, op: u32) -> u32:
+	return os_pack(edit h:,a:as_u32(seq),b:as_u32(seq>>32),c:op,d:0)
+
+fn os_same_op(h: Arena[u32], a,b:u32) -> bool:
+	if a==0 or b==0: return a==b
+	return os_load(h:,p:a)==os_load(h:,p:b) and os_load(h:,p:a+2)==os_load(h:,p:b+2)
+
+fn os_take(edit h: Arena[u32], field:u32) -> u32:
+	let old=h[field]
+	let empty=os_vec(edit h:,tag:0)
+	h[field]=empty
+	return old
+
+fn os_work(edit h: Arena[u32], kind,a,b,c:u32) -> unit:
+	let work=h[OS_WORK]
+	let item=os_pack(edit h:,a:kind,b:a,c:b,d:c)
+	let _=os_add(edit h:,v:work,x:item)
+
+fn os_new(edit h: Arena[u32]) -> unit:
+	let _=os_alloc(edit h:,n:OS_HEADER)
+	h[OS_FIRST]=1
+	h[OS_ORDER]=OS_NONE
+	h[OS_SECOND]=OS_NONE
+	for i in OS_BASE..<OS_EDITS:
+		let r=os_run(edit h:,src:0,asked:OS_NONE)
+		h[i]=r
+	for i in OS_EDITS..<OS_TRACKER:
+		let _=os_take(edit h:,field:i)
+	let _=os_take(edit h:,field:OS_DRAWS)
+	let _=os_take(edit h:,field:OS_SITES)
+	let _=os_work(edit h:,kind:1,a:0,b:0,c:0)
+
+// Slot vectors preserve last-write order. Lookups also serve the small
+// lists of named writes (their result slot is at offset one).
+fn os_lookup(h: Arena[u32], v,key,off:u32) -> u32:
+	let n=h[v]
+	for i in 0..<n:
+		if h[h[h[v+1]+i]+off]==key: return i
+	return OS_NONE
+
+fn os_forget(edit h: Arena[u32], v,slot:u32) -> unit:
+	let i=os_lookup(h:,v:,key:slot,off:0)
+	if i!=OS_NONE:
+		let _=os_remove(edit h:,v:,i:,swap:false)
+
+fn os_write(edit h: Arena[u32], v,slot,val:u32) -> unit:
+	let w=os_pack(edit h:,a:slot,b:val,c:0,d:0)
+	let _=os_add(edit h:,v:,x:w)
+
+fn os_owe(edit h: Arena[u32], slot,val:u32) -> unit:
+	let v=h[OS_OWED]
+	h[OS_LATCH]=0
+	let _=os_forget(edit h:,v:,slot:)
+	let _=os_write(edit h:,v:,slot:,val:)
+
+fn os_flag(edit h: Arena[u32], field:u32, b:bool) -> unit:
+	let val=os_bool(edit h:,b:)
+	let slot=h[field]
+	let _=os_owe(edit h:,slot:,val:)
+
+fn os_failure(edit h: Arena[u32], code,message,reason:u32) -> u32:
+	let r=os_vec(edit h:,tag:4)
+	let _=os_add(edit h:,v:r,x:code)
+	let _=os_add(edit h:,v:r,x:message)
+	let _=os_add(edit h:,v:r,x:reason)
+	let v=os_vec(edit h:,tag:7)
+	let _=os_add(edit h:,v:,x:r)
+	return v
+
+fn os_fail_slot(edit h: Arena[u32], val:u32) -> unit:
+	let slot=h[OS_FAILURE]
+	let _=os_owe(edit h:,slot:,val:)
+
+fn os_list(edit h: Arena[u32], v:u32) -> u32:
+	let n=os_shown(h:,v:,limit:h[OS_LIMIT])
+	h[OS_COPY]+=n
+	return os_copy(edit h:,src:v,n:,tag:5)
+
+fn os_window(edit h: Arena[u32]) -> unit:
+	let v=h[OS_SHOWN]
+	let val=os_list(edit h:,v:)
+	let slot=h[OS_WINDOW]
+	let _=os_owe(edit h:,slot:,val:)
+
+fn os_demand(edit h: Arena[u32]) -> unit:
+	let read=os_load(h:,p:OS_READS)+1
+	let _=os_store(edit h:,p:OS_READS,x:read)
+	h[OS_LIVE]=1
+	h[OS_ASKED]=h[OS_LIMIT]
+	h[66]+=1
+	let limit=h[OS_LIMIT]
+	let _=os_work(edit h:,kind:3,a:as_u32(read),b:as_u32(read>>32),c:limit)
+
+fn os_superseded(h: Arena[u32], read:u64) -> bool:
+	let last=os_load(h:,p:OS_READS)
+	return read<last or (read==last and h[OS_LIVE]==0)
+
+fn os_retake(edit h: Arena[u32]) -> bool:
+	if h[OS_RETAKE]!=1: return false
+	let _=os_demand(edit h:)
+	if h[OS_RETAKE_KEPT]==0: h[OS_RETAKE]=2
+	return true
+
+fn os_viewport(edit h: Arena[u32], bits:u64) -> bool:
+	let height=f64_from_bits(bits)
+	let pitch=f64_from_bits(os_load(h:,p:h[OS_PITCH]))
+	var rows:u32=0
+	if height>0.0:
+		let q=height/pitch
+		if q>=128.0:
+			rows=128
+		else if q>0.0:
+			rows=as_u32(f64_to_i32_sat(q))
+			if i64_to_f64(as_i64(rows))<q: rows+=1
+	let limit=rows+OS_LEAD
+	let v=h[OS_SHOWN]
+	let changed=os_shown(h:,v:,limit:)!=os_shown(h:,v:,limit:h[OS_LIMIT])
+	h[OS_LIMIT]=limit
+	let _=os_retake(edit h:)
+	if changed:
+		let _=os_window(edit h:)
+	return changed
+
+fn os_waiting(h: Arena[u32], committed:bool) -> u32:
+	let v=h[OS_EDITS]
+	let n=h[v]
+	var count:u32=0
+	for i in 0..<n:
+		let e=h[h[v+1]+i]
+		if committed:
+			count+=os_bit(h[e+4]!=0 and h[e+5]==0)
+		else:
+			count+=os_bit(h[e+4]==0)
+	return count
+
+fn os_posted(h: Arena[u32]) -> u32:
+	let v=h[OS_EDITS]
+	let n=h[v]
+	for i in 0..<n:
+		let e=h[h[v+1]+i]
+		if h[e+3]!=0 and h[e+4]==0: return e
+	return 0
+
+fn os_post(edit h: Arena[u32]) -> unit:
+	if os_posted(h)!=0: return
+	let v=h[OS_EDITS]
+	let n=h[v]
+	for i in 0..<n:
+		let e=h[h[v+1]+i]
+		if h[e+3]==0:
+			let head=h[OS_HEAD]
+			let op=h[e]
+			let steps=h[e+1]
+			h[e+3]=head
+			let _=os_work(edit h:,kind:2,a:op,b:head,c:steps)
+			h[64]+=1
+			h[65]+=1
+			return
+
+fn os_charge(edit h: Arena[u32], base:u32, admission:bool) -> unit:
+	h[OS_UPDATES]+=1
+	h[OS_PROBES]+=h[82]
+	h[OS_COPY]+=os_refs(h:,v:base)+h[83]
+	if h[OS_RELEASE]==0: h[OS_SHIFTS]+=h[84]
+	if admission:
+		for i in 0..<3:
+			h[OS_ENTER+i]+=h[85+i]
+
+fn os_refold(edit h: Arena[u32]) -> unit:
+	let base=h[OS_BASE]
+	let v=os_clone(edit h:,v:base)
+	let _=os_reset_cost(edit h:)
+	let edits=h[OS_EDITS]
+	let n=h[edits]
+	for i in 0..<n:
+		let e=h[h[edits+1]+i]
+		if h[e+5]==0:
+			let steps=h[e+1]
+			let _=os_apply(edit h:,v:,steps:)
+	h[OS_SHOWN]=v
+	let _=os_charge(edit h:,base:,admission:false)
+	let _=os_window(edit h:)
+
+fn os_begin(edit h: Arena[u32]) -> u32:
+	h[81]+=1
+	return os_take(edit h:,field:OS_OWED)
+
+fn os_publish(edit h: Arena[u32], offered:u32, stood,mark:bool) -> u32:
+	if mark: h[OS_LATCH]=os_bit(not stood)
+	let settled=h[OS_SETTLED]!=0
+	h[OS_SETTLED]=0
+	let facts=os_vec(edit h:,tag:0)
+	if stood:
+		h[OS_UNSHOWN]=0
+		if h[OS_OPENS]!=0:
+			h[OS_OPENS]=0
+			h[OS_FIRST]=0
+			h[OS_PHASE]=2
+		if h[h[OS_OWED]]==0: h[OS_ROLLBACKS]=0
+	else:
+		let newer=os_take(edit h:,field:OS_OWED)
+		let old=h[OS_OWED]
+		let n=h[offered]
+		for i in 0..<n:
+			let w=h[h[offered+1]+i]
+			let slot=h[w]
+			let val=h[w+1]
+			let clear=(slot==h[OS_PENDING] and settled) or (slot==h[OS_CURRENT] and h[OS_KEEP]==0)
+			if (clear and h[val+3]==2 and h[val]==0) or (slot==h[OS_FAILURE] and settled):
+				let _=os_add(edit h:,v:facts,x:w)
+			else:
+				let _=os_add(edit h:,v:old,x:w)
+		let m=h[newer]
+		for i in 0..<m:
+			let w=h[h[newer+1]+i]
+			let slot=h[w]
+			let val=h[w+1]
+			let _=os_owe(edit h:,slot:,val:)
+	return facts

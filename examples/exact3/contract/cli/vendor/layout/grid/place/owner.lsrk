@@ -1,0 +1,97 @@
+// One unpublished placement owns each store. No borrowed cell pointer
+// or table reference survives an operation.
+owner GdPlacementCells:
+	store: GdCellStore=GdCellStore(wide: 0, clearing: false)
+	slots: Arena[u32]=arena_new(0)
+	words: Arena[GdCellWord]=arena_new(0)
+
+	states: Arena[GdPlaceState]=arena_new(0)
+	entries: Arena[GdPlaceEntry]=arena_new(0)
+	oof: Arena[u64]=arena_new(0)
+	heap: Arena[GdRank]=arena_new(0)
+	zeros: Arena[u32]=arena_new(0)
+	order: Arena[u32]=arena_new(0)
+	table: Arena[u32]=arena_new(0)
+	values: Arena[GdCursorValue]=arena_new(0)
+	failed: bool=false
+	ready: bool=false
+
+	fn init(i,b: i64, maximum: u32, column,dense: bool) -> u32:
+		facets no_gc, fuel
+		if states.len!=0 or failed: return 3
+		let s=gd_place_new(i:, b:, maximum:, column:, dense:)
+		if not gd_place_valid(s): return 2
+		if not states.push(s): return 3
+		return 0
+
+	fn advance(data: Slice[u64], coverage: u32, edit dst: Slice[u64]) -> u32:
+		facets no_gc, fuel
+		if states.len==0 or failed or dst.len<8: return 3
+		var s=states.at(0)
+		s.coverage=coverage
+		let code=gd_place_step(edit s:, data:, edit entries:, edit oof:, edit heap:, edit zeros:, edit order:, edit table:, edit values:, edit store:, edit slots:, edit words:)
+		states[0]=s
+		if code>=2: failed=true
+		if code==1: ready=true
+		dst[0]=as_u64(s.phase)
+		dst[1]=as_u64(s.first_i)
+		dst[2]=as_u64(s.first_b)
+		dst[3]=as_u64(s.end_i)
+		dst[4]=as_u64(s.end_b)
+		dst[5]=as_u64(s.count)
+		dst[6]=as_u64(oof.len)
+		dst[7]=as_u64(values.len)
+		return code
+
+	fn item(index: u32, edit dst: Slice[u64]) -> bool:
+		if not ready or index>=entries.len or dst.len<7: return false
+		let t=gd_place_entry(entries:, order:, index:)
+		dst[0]=as_u64(t.node_index)
+		dst[1]=as_u64(t.node_generation)
+		dst[2]=as_u64(t.start_inline)
+		dst[3]=as_u64(t.start_block)
+		dst[4]=as_u64(t.span_inline)
+		dst[5]=as_u64(t.span_block)
+		dst[6]=as_u64(t.definite)
+		return true
+
+	fn positioned(index: u32, edit dst: Slice[u64]) -> bool:
+		if not ready or index>=oof.len or dst.len<2: return false
+		let node=oof.at(index)
+		dst[0]=node&0xffffffff
+		dst[1]=node>>32
+		return true
+
+	fn delta(index: u32, edit dst: Slice[u64]) -> bool:
+		if not ready or index>=values.len or dst.len<3: return false
+		let value=values.at(index)
+		let key=value.key
+		if key.kind>GD_COVER_B: return false
+		dst[0]=as_u64(key.kind)
+		dst[1]=as_u64(key.line)
+		dst[2]=as_u64(value.minor)
+		return true
+
+	fn set(c, r: u32) -> bool:
+		facets fuel
+		return gd_cell_set(edit store:, edit slots:, edit words:, c:, r:)
+
+	fn clear_step() -> bool:
+		return gd_cells_clear_step(edit store:)
+
+	fn scan(mark: bool, src: Slice[u64], edit dst: Slice[u64]) -> u32:
+		facets fuel
+		if src.len!=14 or dst.len!=4 or store.clearing: return 3
+		let s=GdScan(first_i: as_i64(src[0]), first_b: as_i64(src[1]), end_i: as_i64(src[2]), end_b: as_i64(src[3]), span_i: as_i64(src[4]), span_b: as_i64(src[5]), maximum: as_u32(src[6]), column_flow: src[7]!=0, auto_group: src[8]!=0, locked: src[9]!=0)
+		var p=GdCandidate(col: as_i64(src[10]), row: as_i64(src[11]), x: as_i64(src[12]), y: as_i64(src[13]))
+		var code: u32=0
+		if mark:
+			code=gd_cells_mark(edit store:, edit slots:, edit words:, s:, edit p:)
+		else:
+			code=gd_cells_probe(store:, slots:, words:, s:, edit p:)
+		if code>1: return code
+		dst[0]=as_u64(p.col)
+		dst[1]=as_u64(p.row)
+		dst[2]=as_u64(p.x)
+		dst[3]=as_u64(p.y)
+		return code

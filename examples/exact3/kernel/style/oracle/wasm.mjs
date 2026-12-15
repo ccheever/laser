@@ -4,7 +4,7 @@ const { instance: { exports: k } } = await WebAssembly.instantiate(readFileSync(
 const base = Number(k.__heap_base.value)
 k.memory.grow(1)
 const output = new Uint8Array(k.memory.buffer)
-const tests = Object.keys(k).filter(key => key.startsWith('laser_test_ks_'))
+const tests = Object.keys(k).filter(key => key.startsWith('laser_test_'))
 assert(tests.length)
 for (const key of tests) {
   output[base] = 0

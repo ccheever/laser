@@ -1,0 +1,159 @@
+// Fixed-width scratch for shortest decimal f64 display. The largest
+// denominator is 2^1076. Normalization and one extra decimal place fit
+// comfortably in 36 little-endian 32-bit limbs.
+fn gc_content_big_set(edit a: Slice[u32], value: u64) -> bool:
+	a[0]=as_u32(value)
+	a[1]=as_u32(value>>32)
+	return true
+
+// The largest factor is 2^32, with carry strictly smaller than the factor.
+// The product plus carry is at most 2^64-1.
+fn gc_content_big_mul(edit a: Slice[u32], factor: u64) -> bool:
+	facets fuel
+	var carry: u64=0
+	for i in 0..<a.len:
+		let wide=as_u64(a[i])*%factor+%carry
+		a[i]=as_u32(wide)
+		carry=wide>>32
+	return carry==0
+
+fn gc_content_big_scale(edit a: Slice[u32], bits: u32) -> bool:
+	facets fuel
+	var n=bits
+	while n>=32:
+		if not gc_content_big_mul(edit a:, factor: 4294967296): return false
+		n=n-32
+	let one: u64=1
+	return gc_content_big_mul(edit a:, factor: one<<n)
+
+fn gc_content_big_compare(a, b: Slice[u32]) -> u32:
+	facets fuel
+	var n=a.len
+	while n>0:
+		n=n-1
+		if a[n]<b[n]: return 0
+		if a[n]>b[n]: return 2
+	return 1
+
+fn gc_content_big_sub(edit a: Slice[u32], b: Slice[u32]) -> bool:
+	facets fuel
+	var borrow: u64=0
+	for i in 0..<a.len:
+		let d=as_u64(a[i])-%as_u64(b[i])-%borrow
+		a[i]=as_u32(d)
+		borrow=d>>63
+	return borrow==0
+
+fn gc_content_print(edit dst: Slice[u8], pos: u32, text: Slice[u8]) -> u32:
+	facets fuel
+	if pos>dst.len or text.len>dst.len-pos: return GC_CONTENT_NONE
+	for i in 0..<text.len: dst[pos+i]=text[i]
+	return pos+text.len
+
+fn gc_content_integer(edit dst: Slice[u8], pos: u32, value: u64) -> u32:
+	facets fuel
+	var n=value
+	var end=pos
+	while true:
+		if end>=dst.len: return GC_CONTENT_NONE
+		dst[end]=as_u8(48+n%10)
+		end=end+1
+		n=n/10
+		if n==0: break
+	let half=(end-pos)/2
+	for i in 0..<half:
+		let tmp=dst[pos+i]
+		dst[pos+i]=dst[end-1-i]
+		dst[end-1-i]=tmp
+	return end
+
+// Generate digits until either adjacent decimal lies in the binary
+// rounding interval. At powers of two the lower margin is half as wide.
+// For a decimal tie Rust Display chooses the higher magnitude.
+@export_abi
+pub fn gc_content_decimal(edit dst: Slice[u8], pos: u32, bits: u64) -> u32:
+	facets fuel
+	var at=pos
+	var exponent=as_u32((bits>>52)&2047)
+	var mantissa=bits&0xfffffffffffff
+	if exponent==2047 and mantissa!=0: return gc_content_print(edit dst:, pos: at, text: b"NaN")
+	if (bits>>63)!=0: at=gc_content_print(edit dst:, pos: at, text: b"-")
+	if exponent==2047: return gc_content_print(edit dst:, pos: at, text: b"inf")
+	if exponent==0 and mantissa==0: return gc_content_print(edit dst:, pos: at, text: b"0")
+	var bottom: u64=2
+	if exponent>1 and mantissa==0: bottom=1
+	if exponent>0: mantissa=mantissa|0x10000000000000
+	else: exponent=1
+	let even=mantissa%2==0
+	var rem: FixedArray[u32, 36]=fixed_new()
+	var scale: FixedArray[u32, 36]=fixed_new()
+	var low: FixedArray[u32, 36]=fixed_new()
+	var high: FixedArray[u32, 36]=fixed_new()
+	if not gc_content_big_set(edit a: rem.as_mut_slice(), value: mantissa*4): return GC_CONTENT_NONE
+	scale[0]=1
+	low[0]=as_u32(bottom)
+	high[0]=2
+	if exponent>1077:
+		let shift=exponent-1077
+		if not gc_content_big_scale(edit a: rem.as_mut_slice(), bits: shift): return GC_CONTENT_NONE
+		if not gc_content_big_scale(edit a: low.as_mut_slice(), bits: shift): return GC_CONTENT_NONE
+		if not gc_content_big_scale(edit a: high.as_mut_slice(), bits: shift): return GC_CONTENT_NONE
+	else:
+		if not gc_content_big_scale(edit a: scale.as_mut_slice(), bits: 1077-exponent): return GC_CONTENT_NONE
+	// Decimal point index biased by 400 so all loop bounds stay unsigned.
+	var point: u32=401
+	while gc_content_big_compare(a: rem.as_slice(), b: scale.as_slice())==0:
+		if not gc_content_big_mul(edit a: rem.as_mut_slice(), factor: 10): return GC_CONTENT_NONE
+		if not gc_content_big_mul(edit a: low.as_mut_slice(), factor: 10): return GC_CONTENT_NONE
+		if not gc_content_big_mul(edit a: high.as_mut_slice(), factor: 10): return GC_CONTENT_NONE
+		point=point-1
+	var trial: FixedArray[u32, 36]=fixed_new()
+	while true:
+		for i in 0..<36: trial[i]=scale[i]
+		if not gc_content_big_mul(edit a: trial.as_mut_slice(), factor: 10): return GC_CONTENT_NONE
+		if gc_content_big_compare(a: rem.as_slice(), b: trial.as_slice())==0: break
+		for i in 0..<36: scale[i]=trial[i]
+		point=point+1
+	var digits: FixedArray[u8, 17]=fixed_new()
+	var n: u32=0
+	while n<17:
+		var digit: u8=0
+		while gc_content_big_compare(a: rem.as_slice(), b: scale.as_slice())!=0:
+			if not gc_content_big_sub(edit a: rem.as_mut_slice(), b: scale.as_slice()): return GC_CONTENT_NONE
+			digit=digit+1
+		for i in 0..<36: trial[i]=scale[i]
+		if not gc_content_big_sub(edit a: trial.as_mut_slice(), b: rem.as_slice()): return GC_CONTENT_NONE
+		let left=gc_content_big_compare(a: rem.as_slice(), b: low.as_slice())
+		let right=gc_content_big_compare(a: trial.as_slice(), b: high.as_slice())
+		let down=left==0 or (left==1 and even)
+		let up=right==0 or (right==1 and even)
+		digits[n]=digit+48
+		n=n+1
+		if down or up:
+			if up and (not down or gc_content_big_compare(a: rem.as_slice(), b: trial.as_slice())!=0):
+				while n>0 and digits[n-1]==57: n=n-1
+				if n==0:
+					n=1
+					digits[0]=49
+					point=point+1
+				else: digits[n-1]=digits[n-1]+1
+			break
+		if not gc_content_big_mul(edit a: rem.as_mut_slice(), factor: 10): return GC_CONTENT_NONE
+		if not gc_content_big_mul(edit a: low.as_mut_slice(), factor: 10): return GC_CONTENT_NONE
+		if not gc_content_big_mul(edit a: high.as_mut_slice(), factor: 10): return GC_CONTENT_NONE
+	if point<=400:
+		at=gc_content_print(edit dst:, pos: at, text: b"0.")
+		while point<400:
+			at=gc_content_print(edit dst:, pos: at, text: b"0")
+			point=point+1
+		return gc_content_print(edit dst:, pos: at, text: digits.as_slice().take(n))
+	let whole=point-400
+	if whole<n:
+		at=gc_content_print(edit dst:, pos: at, text: digits.as_slice().take(whole))
+		at=gc_content_print(edit dst:, pos: at, text: b".")
+		return gc_content_print(edit dst:, pos: at, text: digits.as_slice().tail(whole).take(n-whole))
+	at=gc_content_print(edit dst:, pos: at, text: digits.as_slice().take(n))
+	while n<whole:
+		at=gc_content_print(edit dst:, pos: at, text: b"0")
+		n=n+1
+	return at

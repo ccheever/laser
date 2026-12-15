@@ -43,3 +43,18 @@ pub fn gc_input_recording_drop(detached: bool) -> u32:
 @export_abi
 pub fn gc_queue_may_restore(active: bool, current, saved: u64) -> bool:
 	return not active or current==saved
+
+@export_abi
+pub fn gc_sim_check_capsule_inputs(pending: Slice[u8]) -> u32:
+	let state=gc_events_pending_reserved(pending)
+	if state==1: return 761
+	if state!=0: return GC_QUEUE_INVALID
+	return 0
+
+@export_abi
+pub fn gc_sim_record_capsule_inputs(pending: Slice[u8], active: bool, spent: u64) -> GcInputRecording:
+	let code=gc_sim_check_capsule_inputs(pending)
+	if code!=0: return GcInputRecording(action: code, generation: spent, capsule: false)
+	var lease=gc_sim_record_inputs(active:, spent:)
+	if lease.action==GC_QUEUE_RESUME: lease.capsule=true
+	return lease

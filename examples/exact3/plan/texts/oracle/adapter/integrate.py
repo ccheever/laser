@@ -47,4 +47,4 @@ def integrate(run,work,rust,oracle,env):
     clients=tree/'plan/tests'
     clients.mkdir(exist_ok=True)
     shutil.copy(oracle/'const_client.rs',clients/'plan_texts_const.rs')
-    run(3,'cargo','test','--offline','--locked','-p','exact-plan','--test','plan_texts_const',cwd=tree)
+    run(3,'cargo','test','--offline','--locked','-p','exact-plan','--test','plan_texts_const','--','--nocapture',cwd=tree)

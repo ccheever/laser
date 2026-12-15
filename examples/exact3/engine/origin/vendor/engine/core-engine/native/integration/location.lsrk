@@ -1,0 +1,29 @@
+// Tab-indented excerpts for the combined engine source. See vendor/location.
+fn loc_lower(c: u32) -> u32:
+	facets no_gc, fuel
+	if c>=65 and c<=90: return c+32
+	return c
+
+fn loc_alpha(c: u32) -> bool:
+	facets no_gc, fuel
+	return loc_lower(c)>=97 and loc_lower(c)<=122
+
+fn loc_digit(c: u32) -> bool:
+	facets no_gc, fuel
+	return c>=48 and c<=57
+
+fn loc_escape_byte(c: u32, mode: u32) -> bool:
+	facets no_gc, fuel
+	if loc_alpha(c) or loc_digit(c) or c==45 or c==46 or c==95 or c==126: return false
+	if mode==0: return true
+	if mode==1: return c!=33 and c!=42 and c!=39 and c!=40 and c!=41
+	if c<33 or c>126 or c==34 or c==60 or c==62: return true
+	if mode==2: return c==96
+	if mode==4: return c==35 or c==39
+	return c==35 or c==63 or c==94 or c==96 or c==123 or c==125 or c==124
+
+fn loc_nibble(n: u32) -> u32:
+	facets no_gc, fuel
+	if n>15: return 0
+	if n<10: return n+48
+	return n+55

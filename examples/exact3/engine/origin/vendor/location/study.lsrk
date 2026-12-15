@@ -1,0 +1,70 @@
+// Observed batch records all matched names and both index counters.
+fn loc_path_visits(edit a: Slice[u32], s: u32) -> u32:
+  facets no_gc, fuel
+  let names=loc_list(edit a: a)
+  var e=loc_head(a: a, xs: loc_split(edit a: a, s: s, c: 10, start: 0))
+  while e!=0 and not loc_failed(a):
+    let nodes=loc_open(edit a: a, s: loc_key(a: a, e: e), frag: false)
+    if nodes==0: return 0
+    let _=loc_push(edit a: a, xs: names, k: loc_rname(a: a, row: loc_route_of(a: a, v: loc_byte(a: a, s: nodes, i: 0))), v: 0)
+    e=loc_next(a: a, e: e)
+  let dst=loc_buf(edit a: a, n: 0)
+  let _=loc_emit_num(edit a: a, dst: dst, n: as_u64(a[21]))
+  let _=loc_emit_num(edit a: a, dst: dst, n: as_u64(a[22]))
+  e=loc_head(a: a, xs: names)
+  while e!=0:
+    let _=loc_emit_text(edit a: a, dst: dst, s: loc_key(a: a, e: e))
+    e=loc_next(a: a, e: e)
+  return dst
+
+fn loc_visits(edit a: Slice[u32], s: u32, t: u32) -> u32:
+  facets no_gc, fuel
+  let history=loc_list(edit a: a)
+  let x=loc_open(edit a: a, s: s, frag: true)
+  let y=loc_open(edit a: a, s: t, frag: true)
+  if loc_failed(a): return 0
+  let _=loc_push(edit a: a, xs: history, k: loc_byte(a: a, s: x, i: 0), v: 0)
+  let _=loc_push(edit a: a, xs: history, k: loc_byte(a: a, s: y, i: 0), v: 0)
+  if loc_same_identity(edit a: a, x: loc_nth(a: a, xs: history, n: 0), y: loc_nth(a: a, xs: history, n: 1)): return loc_lit(edit a: a, b: b"true")
+  return loc_lit(edit a: a, b: b"false")
+
+fn loc_reason(edit a: Slice[u32], code: u32) -> u32:
+  facets no_gc, fuel
+  if code==1: return loc_lit(edit a: a, b: b"Table")
+  if code==2: return loc_lit(edit a: a, b: b"Syntax")
+  if code==3: return loc_lit(edit a: a, b: b"Escape")
+  if code==4: return loc_lit(edit a: a, b: b"Utf8")
+  if code==5: return loc_lit(edit a: a, b: b"UnknownRoute")
+  if code==6: return loc_lit(edit a: a, b: b"UnknownParameter")
+  if code==7: return loc_lit(edit a: a, b: b"Duplicate")
+  if code==8: return loc_lit(edit a: a, b: b"Missing")
+  if code==9: return loc_lit(edit a: a, b: b"Type")
+  if code==10: return loc_lit(edit a: a, b: b"Placement")
+  if code==11: return loc_lit(edit a: a, b: b"Limit")
+  return 0
+
+fn loc_reason_id(edit a: Slice[u32], name: u32) -> u32:
+  facets no_gc, fuel
+  for i in 1..<12:
+    if loc_eq(a: a, s: name, t: loc_reason(edit a: a, code: i)): return i
+  return 0
+
+fn loc_display(edit a: Slice[u32], name: u32, detail: u32, fix: u32) -> u32:
+  facets no_gc, fuel
+  let id=loc_reason_id(edit a: a, name: name)
+  if id==0: return 0
+  let message=loc_concat(edit a: a, s: loc_concat(edit a: a, s: loc_reason(edit a: a, code: id), t: loc_lit(edit a: a, b: b": ")), t: detail)
+  return loc_concat(edit a: a, s: loc_concat(edit a: a, s: message, t: loc_lit(edit a: a, b: b"; fix: ")), t: fix)
+
+fn loc_catalogue(edit a: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let patterns=loc_patterns(edit a: a)
+  if loc_failed(a): return 0
+  let result=loc_buf(edit a: a, n: 0)
+  var e=loc_head(a: a, xs: patterns)
+  while e!=0:
+    let _=loc_emit_text(edit a: a, dst: result, s: loc_key(a: a, e: e))
+    let _=loc_emit_text(edit a: a, dst: result, s: loc_rname(a: a, row: loc_val(a: a, e: e)))
+    let _=loc_emit_text(edit a: a, dst: result, s: loc_rname(a: a, row: loc_tag(a: a, e: e)))
+    e=loc_next(a: a, e: e)
+  return result

@@ -1,0 +1,18 @@
+// Each prefix counts encoded bytes. The three fields can contain NUL,
+// colons or combining marks and must remain independently decodable.
+fn ce_native_append(s: Slice[u8], pos: u32, edit dst: Slice[u8]) -> u32:
+	if pos>dst.len: return ~0
+	let end=base_padded(x:as_u64(s.len),hex:false,upper:false,width:0,at:pos,edit dst:)
+	if end<0: return ~0
+	let at=as_u32(end)
+	if at>=dst.len or s.len>=dst.len-at: return ~0
+	dst[at]=58
+	for i in 0..<s.len: dst[at+1+i]=s[i]
+	return at+1+s.len
+
+@export_abi
+pub fn ce_native_spec(title,symbol,detail: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if base_validate(title)!=as_u64(title.len) or base_validate(symbol)!=as_u64(symbol.len) or base_validate(detail)!=as_u64(detail.len): return 4294967294
+	let first=ce_native_append(s:title,pos:0,edit dst:)
+	let second=ce_native_append(s:symbol,pos:first,edit dst:)
+	return ce_native_append(s:detail,pos:second,edit dst:)

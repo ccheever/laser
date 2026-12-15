@@ -125,12 +125,13 @@ impl AxisSizing {
                 .unwrap());
             self.configured = true;
         }
-        let line = s.request_line(0).unwrap();
+        let mut request = [0];
         let mut data = [0; 14];
         let mut cycle = false;
         let mut delta = 0;
         let mut error = None;
-        if line != i64::MIN {
+        if s.request_line(0, &mut request).unwrap() {
+            let line = request[0] as i64;
             let style = ctx.tree.style(ctx.node);
             let fixed = [&style.grid.columns, &style.grid.rows][axis];
             delta = coverage
@@ -169,35 +170,50 @@ impl AxisSizing {
         self.cyclic_percentages = result[3] != 0;
         #[cfg(debug_assertions)]
         {
-            budget.layout_work.grid_limit_tracks += result[4] as u32;
+            budget.layout_work.grid_limit_tracks += u32::try_from(result[4]).unwrap();
         }
         match result[0] {
-            0 => Progress::Refused(error.expect("axis allocation failure")),
+            0 if result[1] == u64::from(u32::MAX) => panic!("axis allocation failure"),
+            0 => Progress::Refused(error.unwrap()),
             1 => Progress::Continue,
-            2 => Progress::Collect(result[1] as usize),
+            2 => Progress::Collect(usize::try_from(result[1]).unwrap()),
             3 => Progress::Done,
             _ => unreachable!(),
         }
     }
 
     pub fn intrinsic_or_flexible(&self, span: &Range<usize>) -> bool {
-        self.session
+        match self
+            .session
             .borrow_mut()
-            .intrinsic(0, span.start as u32, span.end as u32)
+            .intrinsic(
+                0,
+                span.start.try_into().unwrap(),
+                span.end.try_into().unwrap(),
+            )
             .unwrap()
+        {
+            0 => false,
+            1 => true,
+            _ => panic!("intrinsic span out of bounds"),
+        }
     }
 
     pub fn contribution_need(&self, span: &Range<usize>) -> ContributionNeed {
         match self
             .session
             .borrow_mut()
-            .need(0, span.start as u32, span.end as u32)
+            .need(
+                0,
+                span.start.try_into().unwrap(),
+                span.end.try_into().unwrap(),
+            )
             .unwrap()
         {
             0 => ContributionNeed::None,
             1 => ContributionNeed::MinOnly,
             2 => ContributionNeed::Full,
-            _ => unreachable!(),
+            _ => panic!("contribution span out of bounds"),
         }
     }
 
@@ -221,7 +237,12 @@ impl AxisSizing {
         assert!(self
             .session
             .get_mut()
-            .contribute(0, span.start as u32, span.end as u32, &data)
+            .contribute(
+                0,
+                span.start.try_into().unwrap(),
+                span.end.try_into().unwrap(),
+                &data
+            )
             .unwrap());
     }
 
@@ -234,7 +255,12 @@ impl AxisSizing {
         assert!(self
             .session
             .borrow_mut()
-            .area(0, span.start as u32, span.end as u32, &mut dst)
+            .area(
+                0,
+                span.start.try_into().unwrap(),
+                span.end.try_into().unwrap(),
+                &mut dst
+            )
             .unwrap());
         (dst[0] as i64, LayoutUnit::from_raw(dst[1] as i32))
     }
@@ -250,6 +276,9 @@ impl AxisSizing {
 
     pub fn positioned_edge(&self, line: i64, start: bool) -> Option<LayoutUnit> {
         let x = self.session.borrow_mut().edge(0, line, start).unwrap();
+        if cfg!(debug_assertions) && x == i64::MAX {
+            panic!("line offset overflow")
+        }
         i32::try_from(x).ok().map(LayoutUnit::from_raw)
     }
 }
@@ -263,6 +292,7 @@ pub(crate) fn finalize_simple_tracks(
     align: ContentAlign,
 ) -> LayoutUnit {
     let mut s = session();
+    i32::try_from(tracks.len()).expect("axis exceeds arena capacity");
     for t in tracks.iter() {
         assert!(s.append(0, &track(t)).unwrap());
     }
@@ -280,7 +310,7 @@ pub(crate) fn finalize_simple_tracks(
     let raw = i32::try_from(inner).expect("axis allocation failure");
     for (i, t) in tracks.iter_mut().enumerate() {
         let mut dst = [0; 3];
-        assert!(s.read(0, i as u32, &mut dst).unwrap());
+        assert!(s.read(0, i.try_into().unwrap(), &mut dst).unwrap());
         t.base = LayoutUnit::from_raw(dst[0] as i32);
         t.start = dst[1] as i64;
         t.fr_frozen = dst[2] != 0;

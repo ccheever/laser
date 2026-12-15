@@ -252,3 +252,113 @@ fn division_turns() {
         slots(trace, &s, initial.len());
     }
 }
+
+fn geometry_turns() {
+    let source = r#"component App
+  state left = 0
+  state top = 0
+  state wide = 0
+  state high = 0
+  state provisional = false
+  state unavailable = false
+  action snapshot(id: string)
+    let box = frame(id)
+    left = box.x
+    top = box.y
+    wide = box.width
+    high = box.height
+    provisional = box.provisional
+    unavailable = box.unavailable
+  action measureBox
+    let box = measure("box")
+    left = box.x
+    top = box.y
+    wide = box.width
+    high = box.height
+    provisional = box.provisional
+    unavailable = box.unavailable
+  view
+    view id="box" width=30 height=42
+"#;
+    let plan = contract::compile(source).unwrap();
+    let trace = "geometry";
+    let mut s = launch(trace, &plan, 0., true).unwrap();
+    s.push_log("before".into());
+    record(trace, 9, "before", &[], &[], 0, &[]);
+    s.open_modal("dialog");
+    record(trace, 6, "dialog", &[], &[], 0, &[]);
+    s.restore_commands(vec![("run".into(), vec![Value::Number(12.)])]);
+    record(trace, 11, "run", &[12f64.to_bits()], &[], 0, &[]);
+    for entries in [
+        vec![],
+        vec![
+            ("box", [-1.25, 2.5, 3.75, 4.]),
+            ("", [7., 8., 9., 10.]),
+            ("boxx", [11., 12., 13., 14.]),
+            ("longer🙂", [0.125, 1., 123.5, 99.]),
+            ("水", [33., -3., 6., 0.]),
+        ],
+        vec![("box", [1., 2., 3., 4.])],
+        vec![("abc", [5., 6., 7., 8.])],
+        vec![],
+    ] {
+        let map: std::collections::BTreeMap<String, [f64; 4]> =
+            entries.into_iter().map(|(k, v)| (k.into(), v)).collect();
+        let mut keys = String::new();
+        let mut args = Vec::new();
+        for (k, frame) in &map {
+            keys.push_str(k);
+            args.push(keys.len() as u64);
+            args.extend(frame.map(f64::to_bits));
+        }
+        s.set_geometry_frames(map);
+        record(trace, 27, &keys, &args, &[], 0, &[]);
+        for key in [
+            "box",
+            "boxx",
+            "bo",
+            "",
+            "水",
+            "longer🙂",
+            "abc",
+            "absent",
+            "box",
+        ] {
+            s.action(ActionsId(0), &[Value::str(key)]).unwrap();
+            geometry_reply(trace, &s, key, 0);
+        }
+        s.action(ActionsId(1), &[]).unwrap();
+        geometry_reply(trace, &s, "box", 1);
+        read_rows(trace, 10, s.journal().iter().map(|l| (l.as_str(), &[][..])));
+        read_rows(
+            trace,
+            8,
+            s.open_modals()
+                .unwrap()
+                .iter()
+                .map(|l| (l.as_str(), &[][..])),
+        );
+        read_rows(
+            trace,
+            13,
+            s.commands().iter().map(|(n, v)| (n.as_str(), v.as_slice())),
+        );
+    }
+}
+
+fn geometry_reply(trace: &str, s: &Session, key: &str, op: u64) {
+    let mut result = Vec::new();
+    for field in ["left", "top", "wide", "high"] {
+        result.push(
+            s.slot_by_name(field)
+                .unwrap()
+                .as_number()
+                .unwrap()
+                .to_bits(),
+        );
+    }
+    for field in ["provisional", "unavailable"] {
+        result.push(s.slot_by_name(field).unwrap().as_bool().unwrap() as u64);
+    }
+    record(trace, 28, key, &[], &[op, 1], 0, &result);
+}
