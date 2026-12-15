@@ -47,7 +47,7 @@ the runtime gate reject the result even when Cargo succeeds. See
   splitting a frame. Replacements are never scanned for further handles.
   Quoted names use K fragments with a two-byte lookbehind extended to a
   scalar boundary. Each applicable vector also takes this path with
-  four-byte chunks. The length checks exercise both sides of 2^32 and
+  four-byte chunks. A second test sends over 16 MiB through the real switch. The length checks exercise both sides of 2^32 and
   the ten-digit frame ceiling without allocating a four-GiB test result.
   Raw ABI slices, the number of field handles and the unexpanded template
   must still fit u32. Large aggregate payloads in the three partial rows

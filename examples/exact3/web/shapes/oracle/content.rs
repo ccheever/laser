@@ -25,6 +25,7 @@ fn shapes_extra_content_vectors() {
     for s in [
         "",
         "text",
+        "[`\u{2029}𐐀](<x>)</script>[z](http://a)**2b8a9e37a3](mailto:a@b)",
         "\n",
         "**bold**\n\n> quote",
         "> - [ ] list\n> - [x] two",

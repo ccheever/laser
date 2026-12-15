@@ -439,3 +439,73 @@ eight integration tests, with the same 23,339 observations, the same
 generated inputs per entry. The new linked library passed nine library
 and eight integration cases. This focused check does not replace the
 full failed suites or the measurements from the previous assembly.
+
+## Compiler 335a4d45 and the independent audit
+
+The reference for this section is the same pinned Rust source and
+toolchain as in the previous section. See [the audit response](AUDIT-RESPONSE.md)
+for each finding. The earlier runs above describe their own pins and
+are retained to make the comparison history reproducible.
+
+### State, callbacks and limits
+
+Site grouping used to return row numbers. The host then derived group,
+level and first-row flags and handled repeated node IDs. The K writer now
+retains a sorted arena of WebShapesSite rows, replaces an existing row
+on a repeated ID and emits the complete ordered table. The host decodes
+the published vector and indexes it by id. The reader still needs JSON
+records and the active plan, so it cannot yet retire shapes.rs.
+
+The source cache now uses a K lower-bound search with a typed comparator
+parameter. Repeated byte-slice types require argument labels. The
+ordered insertion keeps the same first-parse behavior as Rust including
+refusals. This experiment pays to lend the sorted keys on each lookup.
+A cache owner colocated with the parsed documents would avoid that
+linear copy. The visitor for allowed links captures publication state
+and can short circuit. The new named function parameter cannot carry
+that host closure. The existing ordered href stream still exposes the
+stopping point. No change to K is proposed on the evidence here.
+
+The relative-link classifier only answers for nonempty references
+without a possible authority, colon, backslash or ASCII preprocessing.
+It runs after sanitizer admission. The first generated run trapped at
+document 200 because an equality check on a one-byte field borrowed a
+two-byte prefix. A one-byte Wasm reproducer returned status 1. The K
+writer now checks the extent before comparing. The full document and
+minimal case are fixed vectors. See [the failure](oracle/failures/short-link-335a4d45.txt).
+An earlier cache warmup overlapped installation of the capture source.
+Its original build script could not find shapes_bridge or shapes_markdown
+(E0463). The actual check used the staged build script and linked both.
+
+The JS adapter exercised a name larger than 16 MiB with the closing
+angle of a script comment on the first byte of the second fragment.
+An embedded NUL-delimited handle in the argument was copied verbatim.
+The smaller forced-fragment run replays the field-bearing JS vectors
+against exactly the same Rust bytes. The bridge owns storage and framing
+for publication. It never constructs a JS token or evaluates the numeric
+or slot predicates.
+
+### Section timing
+
+The following are the nine alternating optimized pairs after the short
+link fix. Times are process medians for 64 batches of 400. Ratios use
+the median of per-pair K time divided by Rust time. The range is the
+second through eighth order statistic, with no independence assumption
+for measurements on this shared builder. RSS is in bytes.
+
+| Workload | Rust ms | K ms | Paired ratio | Range | Rust RSS | K RSS |
+|---|---:|---:|---:|---:|---:|---:|
+| Declarations | 4.499 | 6.682 | 1.533 | 1.208–2.073 | 2916352 | 3063808 |
+| Arms | 106.704 | 83.751 | 0.793 | 0.575–1.641 | 3719168 | 3637248 |
+| Factories | 5.614 | 12.130 | 1.325 | 1.151–4.894 | 2998272 | 3080192 |
+
+The [declaration](baseline.json), [arm](arms400.json) and
+[factory](factory400.json) measurements include checksums, paired
+samples and Rust/Rust controls. The factory controls alone varied
+from 0.25 to 3.80 for the second process divided by the first. Neither
+the apparent arm improvement nor a precise slowdown is established.
+The other two paired intervals are above one. These are isolated Rust
+functions with controlled plan callbacks. They cannot establish the
+cost of shipping a page. Keep Rust. For an integrated optimization pass,
+profile field copying, the repeated site lookup and the number of ABI
+calls before deciding whether to retain scratch across a whole page.

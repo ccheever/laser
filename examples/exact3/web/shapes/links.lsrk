@@ -40,7 +40,8 @@ fn web_shapes_relative(e: Slice[u32], t: Slice[u8], edit d: Slice[u8]) -> i64:
 	facets fuel
 	if e.len!=2: return -3
 	var p: i64=0
-	var local=t.len>0 and not t.eq_at(0,b"//")
+	var local=t.len>0
+	if t.len>=2 and t.eq_at(0,b"//"): local=false
 	for i in 0..<t.len:
 		if t[i]<=32 or t[i]==92 or t[i]==58:
 			local=false
