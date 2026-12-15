@@ -5,7 +5,7 @@ root = Path.cwd()
 env = os.environ
 rust = Path(env['RUST_TREE']).resolve()
 target = Path(env['CARGO_TARGET_DIR']).resolve()
-work = target / 'ee'
+work = target / ('ee_bench' if 'bench' in sys.argv else 'ee')
 work.mkdir(exist_ok=True, parents=True)
 laser = env['LASER']
 profile = 'host-dev' if 'bench' in sys.argv else 'dev'
@@ -21,7 +21,7 @@ def run(*cmd, cwd=root, refuse=False):
     group['commands'].append(line)
     p=sp.run(cmd,cwd=cwd,stdout=sp.PIPE,stderr=sp.PIPE,text=True)
     if bool(p.returncode)!=refuse:
-        print(p.stdout[-3000:],p.stderr[-4000:])
+        print(p.stdout[:650],p.stdout[-600:],p.stderr[-4000:])
         raise RuntimeError(line)
     return p.stdout
 
@@ -42,6 +42,7 @@ def rustc(name):
     run('rustc','--edition=2024',root/f'oracle/{name}.rs','@'+str(response),*args,*extra,'-o',work/name,cwd=rust)
 
 raw='\n'.join(Path(f).read_text() for f in Path('oracle/order').read_text().splitlines())
+if profile!='dev': raw=raw.split('\n// Immutable source')[0]
 source=work/'ee.lsrk'
 source.write_text(raw)
 proof=json.loads(run(laser,'verify',source,'--lean','--json'))
@@ -60,7 +61,7 @@ if profile!='dev':
     print(run(work/'bench'))
     sys.exit()
 rustc('main')
-vectors=run(work/'main')
+vectors=Path('oracle/replay.lsrk').read_text()+'\n'+run(work/'main')
 snapshot=Path('oracle/vectors.txt')
 if 'record' in sys.argv: snapshot.write_text(vectors)
 assert snapshot.read_text()==vectors,'Rust output drift'
@@ -77,8 +78,9 @@ for row in Path('oracle/mutations.tsv').read_text().splitlines():
     old,new,*prefix=row.split('\t')
     assert old in raw,old
     subset=''.join(f for f in re.split('(?=^pub fn test_)',vectors,flags=re.M)
-                   if not prefix or any(f.startswith('pub fn test_ee_'+p) for p in prefix))
+                   if not f.startswith('pub fn test_') or not prefix or any(f.startswith('pub fn test_ee_'+p) for p in prefix))
     mutant=work/'mutant.lsrk'
+    if old.startswith("app!="): assert raw.count(old)==1
     mutant.write_text(raw.replace(old,new,1)+'\n'+subset)
     refused=json.loads(run(laser,'test',mutant,'--json',refuse=True))
     assert refused['failed']>0,row

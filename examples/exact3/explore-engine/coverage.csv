@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 explore-engine/src/check.rs,708,src,untouched,0,,Rust reference
-explore-engine/src/fixture.rs,148,src,untouched,0,,Rust reference
+explore-engine/src/fixture.rs,148,src,partial,1,fixture.lsrk,Control generation and text width. Rust backend still constructs engine.
 explore-engine/src/host.rs,287,src,untouched,0,,Rust reference
 explore-engine/src/lib.rs,585,src,untouched,0,,Rust reference
-explore-engine/src/prepared.rs,174,src,partial,2,prepared.lsrk,Policy parse and text only
+explore-engine/src/prepared.rs,174,src,partial,2,prepared.lsrk data.lsrk bfs.lsrk,Policy and fixture bytes plus stream catalogue and breadth-first histories. Contract compiler remains external.
 explore-engine/src/tests.rs,1421,test,untouched,0,,Rust reference
 explore-engine/src/tests/suspended_controls.rs,1020,test,untouched,0,,Rust reference
 explore-engine/tests/census.rs,600,test,untouched,0,,Rust reference
