@@ -121,3 +121,608 @@ fn fallback_matrix(v: &mut Vectors) {
         }
     }
 }
+
+fn stored(v: &mut Vectors, t: &Routes, bytes: &[u8]) {
+    let cfg = config(t);
+    v.binary(
+        16,
+        bytes,
+        &cfg,
+        t.restore(bytes)
+            .and_then(|x| t.url_with_fragment(&x))
+            .map(String::into_bytes),
+    );
+    v.binary(
+        17,
+        bytes,
+        &cfg,
+        t.restore(bytes).and_then(|x| x.serialize(t)),
+    );
+}
+
+fn storage_edges(v: &mut Vectors) {
+    let names: Vec<_> = (0..64).map(|i| format!("slot{i:02}")).collect();
+    let outlets: Vec<_> = names.iter().map(String::as_str).collect();
+    let places: Vec<_> = std::iter::once(Place::Main)
+        .chain(outlets.iter().copied().map(Place::Outlet))
+        .collect();
+    let rows = [
+        Route {
+            outlets: &outlets,
+            ..notes_routes()[0].clone()
+        },
+        Route {
+            places: &places,
+            ..notes_routes()[2].clone()
+        },
+    ];
+    let t = Routes::new(&rows).unwrap();
+    let make = |n| {
+        let branches: Vec<_> = outlets[..n]
+            .iter()
+            .map(|&name| (name, leaf(&t, "newNote", &[])))
+            .collect();
+        loc(&t, dest(&t, "notes", &[]), None, &branches)
+            .serialize(&t)
+            .unwrap()
+    };
+    let two = make(2);
+    let at = |s: &[u8]| two.windows(s.len()).position(|x| x == s).unwrap() + s.len() - 1;
+    let mut duplicate = two.clone();
+    duplicate[at(b"slot01")] = b'0';
+    let mut swapped = two.clone();
+    swapped.swap(at(b"slot00"), at(b"slot01"));
+    let limit = make(63);
+    let mut excess = limit.clone();
+    let pos = make(0).len() - 8;
+    excess[pos..pos + 8].copy_from_slice(&64u64.to_le_bytes());
+    let start = make(1).len();
+    excess.extend_from_slice(&two[start..]);
+    excess[limit.len() + 8 + 5] = b'3';
+    excess[limit.len() + 8 + 4] = b'6';
+    assert_eq!(
+        t.restore(&excess).unwrap_err().detail,
+        "stored destinations"
+    );
+    for bytes in [two, duplicate, swapped, limit, excess] {
+        stored(v, &t, &bytes);
+    }
+    let deep = [Route {
+        name: "r",
+        pattern: "/",
+        places: &[Place::Main, Place::Outlet("x")],
+        outlets: &["x"],
+        ..notes_routes()[0].clone()
+    }];
+    let table = Routes::new(&deep).unwrap();
+    let mut value = leaf(&table, "r", &[]);
+    for _ in 1..8 {
+        value = loc(&table, dest(&table, "r", &[]), None, &[("x", value)]);
+    }
+    let mut bytes = value.serialize(&table).unwrap();
+    stored(v, &table, &bytes);
+    let last = bytes.len() - 8;
+    bytes[last] = 1;
+    bytes.extend_from_slice(&1u64.to_le_bytes());
+    bytes.push(b'x');
+    bytes.extend_from_slice(&leaf(&table, "r", &[]).serialize(&table).unwrap()[4..]);
+    assert_eq!(table.restore(&bytes).unwrap_err().detail, "stored nesting");
+    stored(v, &table, &bytes);
+}
+
+fn projection_edges(v: &mut Vectors) {
+    let uint = Param {
+        name: "q",
+        kind: Kind::Uint,
+        required: false,
+    };
+    let parent = [uint];
+    let child = [Param {
+        kind: Kind::Text,
+        ..uint
+    }];
+    let rows = [
+        Route {
+            name: "parent",
+            pattern: "/p",
+            params: &parent,
+            ..notes_routes()[0].clone()
+        },
+        Route {
+            name: "child",
+            pattern: "/c",
+            params: &child,
+            parent: Some("parent"),
+            ..notes_routes()[0].clone()
+        },
+    ];
+    let table = Routes::new(&rows).unwrap();
+    for url in ["/c?q=7", "/c?q=word", "/c", "/c?q=0"] {
+        v.round(&table, &table.open(url).unwrap());
+    }
+    let base = notes_routes()[0].clone();
+    let rows = [
+        Route {
+            name: "root",
+            pattern: "/",
+            outlets: &["outer"],
+            ..base.clone()
+        },
+        Route {
+            name: "modal",
+            pattern: "/m",
+            places: &[Place::Main, Place::Outlet("outer")],
+            outlets: &["inner"],
+            presentation: Presentation::Modal,
+            ..base.clone()
+        },
+        Route {
+            name: "phone",
+            pattern: "/p",
+            places: &[Place::Main, Place::Outlet("outer")],
+            outlets: &["inner"],
+            presentation: Presentation::ModalOnPhone,
+            ..base.clone()
+        },
+        Route {
+            name: "column",
+            pattern: "/c",
+            places: &[Place::Main, Place::Outlet("inner")],
+            ..base
+        },
+    ];
+    let t = Routes::new(&rows).unwrap();
+    for name in ["modal", "phone"] {
+        let value = loc(
+            &t,
+            dest(&t, name, &[]),
+            None,
+            &[("inner", leaf(&t, "column", &[]))],
+        );
+        v.round(&t, &value);
+        v.round(
+            &t,
+            &loc(&t, dest(&t, "root", &[]), None, &[("outer", value)]),
+        );
+        v.round(&t, &leaf(&t, name, &[]));
+    }
+}
+
+// ABI destination frames have the ELV destination layout without its enclosing node.
+fn destination_frame(d: &Destination) -> Vec<u8> {
+    fn string(out: &mut Vec<u8>, s: &str) {
+        out.extend((s.len() as u64).to_le_bytes());
+        out.extend(s.as_bytes());
+    }
+    let mut out = vec![];
+    string(&mut out, d.route());
+    out.extend((d.params().len() as u64).to_le_bytes());
+    for (k, p) in d.params() {
+        string(&mut out, k);
+        match p {
+            Parameter::Text(s) => {
+                out.push(0);
+                string(&mut out, s)
+            }
+            Parameter::Uint(n) => {
+                out.push(1);
+                out.extend(n.to_le_bytes())
+            }
+            Parameter::Bool(b) => out.extend([2, *b as u8]),
+            Parameter::SafeUint(n) => {
+                out.push(3);
+                out.extend(n.to_le_bytes())
+            }
+            Parameter::SafeInt(n) => {
+                out.push(4);
+                out.extend(n.to_le_bytes())
+            }
+            Parameter::Enum(s) => {
+                out.push(5);
+                string(&mut out, s)
+            }
+        }
+    }
+    out
+}
+
+fn refusal_edges(v: &mut Vectors) {
+    let rows = &notes_routes()[..2];
+    let t = Routes::new(rows).unwrap();
+    for s in ["/?_outlet.=x", "/?_outlet.0=x", "/?_outlet.a=%2F", "/"] {
+        v.parse(13, &t, &Query, s);
+    }
+    for pair in [
+        None,
+        Some(("id", Parameter::SafeUint(7))),
+        Some(("id", text("7"))),
+        Some(("extra", text("x"))),
+    ] {
+        let d = Destination {
+            route: "note".into(),
+            params: pair.into_iter().map(|(k, x)| (k.to_owned(), x)).collect(),
+        };
+        let raw = destination_frame(&d);
+        v.binary(
+            72,
+            &raw,
+            &config(&t),
+            codec::encode_destination(&t, &d).map(|p| p.0.into_bytes()),
+        );
+        v.binary(
+            56,
+            &raw,
+            &config(&t),
+            t.destination("note", d.params.clone())
+                .map(|d| d.route.into_bytes()),
+        );
+    }
+    let table =
+        Routes::with_static_pages(rows, [("note", StaticPages::new(vec!["7".into()]))]).unwrap();
+    for n in [7, 8] {
+        let params = [("id".to_owned(), Parameter::SafeUint(n))]
+            .into_iter()
+            .collect();
+        let d = Destination {
+            route: "note".into(),
+            params,
+        };
+        v.binary(
+            56,
+            &destination_frame(&d),
+            &(config(&table) + "|+7"),
+            table
+                .destination("note", d.params)
+                .map(|x| x.route.into_bytes()),
+        );
+    }
+    let base = notes_routes()[0].clone();
+    let rows = [
+        Route {
+            places: &[Place::Main, Place::Context],
+            ..base.clone()
+        },
+        Route {
+            name: "detail",
+            pattern: "/d",
+            contexts: &["notes"],
+            default_context: Some("notes"),
+            ..base
+        },
+    ];
+    let t = Routes::new(&rows).unwrap();
+    let mut implicit = leaf(&t, "detail", &[]).serialize(&t).unwrap();
+    stored(v, &t, &implicit);
+    let pos = implicit.len() - 9;
+    implicit[pos] = 1;
+    implicit.splice(pos + 1..pos + 1, destination_frame(&dest(&t, "notes", &[])));
+    stored(v, &t, &implicit);
+    let t = Routes::new(notes_routes()).unwrap();
+    for map in [&[][..], &[("id", "wrong")][..], &[("id", "old")][..]] {
+        let rule = Redirect {
+            from_pattern: "/n/:old",
+            to_route: "note",
+            param_map: map,
+            status: 301,
+        };
+        let cfg = format!(
+            "{}\n>|/n/:old|note|{}|301",
+            config(&t),
+            list(map.iter().map(|(a, b)| format!("{a}:{b}")))
+        );
+        let s = "/n/42?offset=1";
+        let result = RedirectTable::rewrite(&[rule], s, |name| t.row(name).map(|r| r.pattern));
+        let st = result.as_ref().ok().and_then(|x| x.1).unwrap_or(0);
+        v.text(24, s, "", &cfg, st.into(), result.map(|x| x.0));
+    }
+}
+
+// Cases suggested by the independent, seeded file-by-file mutation sweep.
+fn sweep_edges(v: &mut Vectors) {
+    let home = Declared {
+        name: "home",
+        pattern: "/home",
+        parent: None,
+        tab: false,
+        notfound: false,
+        pages: None,
+    };
+    let missing = Declared {
+        name: "missing",
+        pattern: "/missing",
+        notfound: true,
+        ..home.clone()
+    };
+    for parent in [None, Some(4294967296)] {
+        let rows = [
+            home.clone(),
+            Declared {
+                name: "detail",
+                pattern: "/detail",
+                parent,
+                ..home.clone()
+            },
+            missing.clone(),
+        ];
+        let raw = "/home\n/nope\n/detail";
+        let urls = raw.lines().map(str::to_owned).collect();
+        let names = match_route_names(&rows, &[], &[], &urls)
+            .map(|s| s.into_iter().collect::<Vec<_>>().join("\n"));
+        v.text(29, raw, "", &declaration(&rows, &[], &[]), 0, names);
+        v.text(
+            26,
+            "",
+            "",
+            &declaration(&rows, &[], &[]),
+            0,
+            canonical(&rows, &[], &[], None),
+        );
+    }
+    let t = product();
+    for s in [
+        "/in/at/products/1",
+        "/IN/%2Fshop/at/products/1",
+        "/in/%2Fshop/AT/products/1",
+        "/in/%2Fsearch%3Fq%3Da+b/at/products/1",
+        "/products/1?_context=%2Fshop",
+        "/products/1?variant=2",
+        "/products/1?a=%ff",
+        "/x?a=1&a=2",
+        "/x?%zz",
+        "/x?_outlet.=a",
+        "/x?_context=a&_context=b",
+        "/products/1#x",
+        "/products/~",
+    ] {
+        v.parse(41, &t, &prefix::Prefix, s);
+        v.parse(40, &t, &nested::Nested, s);
+        v.parse(13, &t, &Query, s);
+    }
+    for s in [
+        "/documents/x()",
+        "/documents/x(secondary)",
+        "/documents/x(=a)",
+        "/documents/x(0=a)",
+        "/documents/x(secondary=%2Fdocuments%2Fa+b)",
+        "/documents/x(secondary=%zz)",
+        "/documents/x(secondary=%ff)",
+        "/documents/x?_outlet.secondary=x",
+        "/x?bad=%ff",
+        "/x?bad=1&bad=1",
+        "/x?_outlet.=a",
+        "/x?_context=a&_context=b",
+        "/documents/~",
+    ] {
+        v.parse(42, &design(), &grouped::Grouped, s);
+    }
+    let rows = [
+        Route {
+            places: &[Place::Main, Place::Context],
+            ..notes_routes()[0].clone()
+        },
+        Route {
+            name: "mid",
+            pattern: "/mid",
+            ..notes_routes()[0].clone()
+        },
+        Route {
+            name: "end",
+            pattern: "/end",
+            parent: Some("mid"),
+            contexts: &["notes"],
+            ..notes_routes()[0].clone()
+        },
+    ];
+    let t = Routes::new(&rows).unwrap();
+    v.round(&t, &t.open("/end?_context=%2F").unwrap());
+    let mut bytes = leaf(&t, "notes", &[]).serialize(&t).unwrap();
+    bytes.push(0);
+    stored(v, &t, &bytes);
+    bytes[3] = 2;
+    *bytes.last_mut().unwrap() = 1;
+    bytes.extend(0u64.to_le_bytes());
+    stored(v, &t, &bytes);
+    let mut unknown = leaf(&t, "notes", &[]).serialize(&t).unwrap();
+    unknown[12] = b'x';
+    stored(v, &t, &unknown);
+    let base = notes_routes()[0].clone();
+    let check = |v: &mut Vectors, rows: &[Route]| {
+        v.text(
+            11,
+            "",
+            "",
+            &rows_config(rows),
+            0,
+            Routes::new(rows).map(|_| String::new()),
+        )
+    };
+    for name in ["_a", "a_b", "a-1", "x-y", "x-", "a.b", "$x", "a$b", "a1b"] {
+        check(
+            v,
+            &[Route {
+                name,
+                ..base.clone()
+            }],
+        );
+    }
+    for (pattern, name) in [
+        ("/:_x", "_x"),
+        ("/:$x", "$x"),
+        ("/:a$b", "a$b"),
+        ("/:x_y", "x_y"),
+        ("/:a-b", "a-b"),
+    ] {
+        check(
+            v,
+            &[Route {
+                pattern,
+                params: &[Param {
+                    name,
+                    kind: Kind::Text,
+                    required: true,
+                }],
+                ..base.clone()
+            }],
+        );
+    }
+    let id = Param {
+        name: "id",
+        kind: Kind::SafeUint,
+        required: true,
+    };
+    let capture = Route {
+        name: "a",
+        pattern: "/:id",
+        params: &[id],
+        ..base.clone()
+    };
+    for pattern in ["/new", "/01", "/1", "/z"] {
+        let lit = Route {
+            name: "b",
+            pattern,
+            ..base.clone()
+        };
+        check(v, &[capture.clone(), lit.clone()]);
+        check(v, &[lit.clone(), capture.clone()]);
+        if let Ok(t) = Routes::new(&[capture.clone(), lit.clone()]) {
+            catalogue(v, &t);
+            v.parse(13, &t, &Query, pattern);
+        }
+    }
+    for kind in [
+        Kind::Enum(&[]),
+        Kind::Enum(&["a", "a"]),
+        Kind::Enum(&["a"]),
+        Kind::Enum(&["b"]),
+        Kind::Text,
+    ] {
+        let params = [Param { kind, ..id }];
+        let e = Route {
+            name: "b",
+            pattern: "/b/:id",
+            params: &params,
+            parent: Some("a"),
+            ..base.clone()
+        };
+        check(v, &[capture.clone(), e.clone()]);
+        let first = Route {
+            params: &[Param {
+                kind: Kind::Enum(&["a"]),
+                ..id
+            }],
+            ..capture.clone()
+        };
+        check(v, &[first.clone(), e.clone()]);
+        check(
+            v,
+            &[
+                first,
+                Route {
+                    pattern: "/:id",
+                    parent: None,
+                    ..e
+                },
+            ],
+        );
+    }
+    let ctx = Route {
+        places: &[Place::Main, Place::Context],
+        ..capture.clone()
+    };
+    for contexts in [&[][..], &["a"][..]] {
+        check(
+            v,
+            &[
+                ctx.clone(),
+                Route {
+                    pattern: "/b",
+                    contexts,
+                    default_context: Some("a"),
+                    ..base.clone()
+                },
+            ],
+        );
+    }
+    for (x, y) in [
+        ("/:id", "/:id"),
+        ("/:id", "/1"),
+        ("/1", "/:id"),
+        ("/1", "/2"),
+    ] {
+        for (a, b) in [
+            (Some("1"), Some("1")),
+            (Some("1"), Some("2")),
+            (Some("2"), None),
+            (None, Some("2")),
+            (Some("1"), None),
+            (None, Some("1")),
+        ] {
+            let route = |name, pattern: &'static str| Route {
+                name,
+                pattern,
+                params: if pattern.contains(':') {
+                    capture.params
+                } else {
+                    &[]
+                },
+                ..base.clone()
+            };
+            let rows = [route("a", x), route("b", y)];
+            let pages = [("a", a), ("b", b)]
+                .into_iter()
+                .filter_map(|(name, p)| p.map(|s| (name, StaticPages::new(vec![s.into()]))));
+            let cfg = rows_config(&rows)
+                .lines()
+                .zip([a, b])
+                .map(|(s, p)| format!("{s}|{}", p.map(|x| format!("+{x}")).unwrap_or_default()))
+                .collect::<Vec<_>>()
+                .join("\n");
+            v.text(
+                11,
+                "",
+                "",
+                &cfg,
+                0,
+                Routes::with_static_pages(&rows, pages).map(|_| String::new()),
+            );
+        }
+    }
+    let rows = [capture.clone()];
+    let t = Routes::new(&rows).unwrap();
+    for n in [9007199254740991, 9007199254740992, u64::MAX] {
+        let d = Destination {
+            route: "a".into(),
+            params: [("id".into(), Parameter::SafeUint(n))].into(),
+        };
+        v.binary(
+            56,
+            &destination_frame(&d),
+            &config(&t),
+            t.destination("a", d.params).map(|d| d.route.into_bytes()),
+        );
+    }
+    let params = [Param {
+        name: "q",
+        kind: Kind::Text,
+        required: false,
+    }];
+    let rows = [Route {
+        places: &[Place::Main, Place::Context],
+        contexts: &["notes"],
+        params: &params,
+        ..base.clone()
+    }];
+    let t = Routes::new(&rows).unwrap();
+    for s in ["/?q=x", "/?_context=%2F", "/?_context=%2F%3Fq%3Dx"] {
+        let x = t.open(s).unwrap();
+        v.round(&t, &x);
+        v.text(
+            45,
+            "/",
+            s,
+            &config(&t),
+            0,
+            Ok(t.open("/").unwrap().same_identity(&x).to_string()),
+        );
+    }
+}

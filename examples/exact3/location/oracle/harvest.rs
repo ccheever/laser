@@ -143,6 +143,11 @@ fn main() {
         n: 0,
     };
     fallback_matrix(&mut v);
+    storage_edges(&mut v);
+    projection_edges(&mut v);
+    refusal_edges(&mut v);
+    sweep_edges(&mut v);
+    std::fs::write(std::path::Path::new(env!("S")).join("round2-count"), v.n.to_string()).unwrap();
     loan_probes();
     browsers(&mut v);
     browser_edges(&mut v);

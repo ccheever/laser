@@ -56,15 +56,23 @@ def run(data, batch, mode):
 def batches(mode):
     sample = collections.Counter()
     data = []
+    # Keep the previous sample intact and add the audit probes separately.
+    boundary = int((s/'round2-count').read_text())
     for i, v in enumerate(vectors()):
         op, _, code, raw, *_ = v
         if mode in ('sample', 'focused'):
             if len(raw) > 200:
                 continue
             bucket = (op, code) if op in (6, 7, 11, 12, 13, 16, 23) else (op, 0)
-            if sample[bucket] and (mode == 'sample' or op not in (11,12,14,23,27,29,31,33,34,35,36,44,45,49)):
-                continue
-            sample[bucket] += 1
+            if i < boundary and mode == 'focused':
+                # All direct ABI and rewrite cases, every short storage and
+                # projection probe, and the first URL of each declaration set.
+                if op in (25,27,28) and (i//3)%23 != 0:
+                    continue
+            else:
+                if sample[bucket] and (mode == 'sample' or op not in (11,12,14,23,24,27,29,31,33,34,35,36,44,45,49)):
+                    continue
+                sample[bucket] += 1
         elif mode == 'url':
             if op > 10:
                 continue
