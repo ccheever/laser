@@ -55,3 +55,55 @@ arm2=`test_plan_schema_full 0 0`". See oracle/arena_probe.lsrk for the
 smaller failure. The rollback test starts with 124 cells in a 1024-byte
 arena, retaining exactly four free cells. One replace mutation first
 survived (6/6 passed). Comparing the actual replacement fixed the test.
+
+## Generator and integration
+
+[observed] The integration update c1d03708 added a portable audit rule
+and the lead's debug and pool modules. check.sh emit accepts an absent
+Rust tree and uses Node to run the K Wasm generator on the unchanged
+schema snapshot. check.sh also compares native output byte-for-byte.
+The schema fields match all 259 frozen fields across 60 tables. Only the
+canonical input is frozen here. All generated K and Rust stay in scratch.
+The first adapter run failed with E0463, "can't find crate for exact_plan".
+Passing the compatibility library as a dependency search directory to
+both rustc and rustdoc fixed transitive discovery. The first combined
+runner passed an integer argument to subprocess ("expected str, bytes
+or os.PathLike object, not int"). Passing the decimal count fixed it.
+
+[observed] The lead file hash remained stable. Explicit targets use
+flattened imports. The native digest replay uses a real sibling import of
+PlanSchemaCursor. The declaration is a pair of public u32 fields. The K
+implementation of the digest keeps calls involving an edited cursor local.
+The unchanged Rust caller lends an actual Vec through to_mut. The Rust
+adapter owns this compatibility storage. K selects the row, computes the
+static projection, materializes its cells and advances the iterator.
+Compatibility code still copies into Rust types, including an extra
+temporary flat Vec on first mutation. There is no Rust algorithm fallback
+in the K library. Integrated performance remains unmeasured.
+
+## Measurement
+
+[observed] See oracle/paired.csv for the repeat, with the same columns as
+oracle/baseline.csv. The workload uses 12 calls per observation, rotating
+the order of Rust, K and the Rust noise control. Drop one warmup and keep
+11 triples. Wall times include allocating and freeing temporary buffers,
+input parsing and hashing, excluding builds. Rust uses the shipping digest
+source with opt-level 3 and thin LTO. K uses the release static library and
+its checked ABI. The first median paired K/Rust ratio was 5.04 (sample
+quartiles 4.52 to 6.09). The repeat was 4.58 (3.45 to 5.81), with median
+1,096,545 ns K and 264,302 ns Rust. The repeat's Rust control ratio was
+0.96 (0.66 to 1.04). A busy machine, different JSON representations and
+different optimization boundaries preclude attributing the gap to a
+particular instruction or to K alone.
+
+[observed] A separately instrumented build measured peak requested live
+heap including the K caller's scratch. Rust reached 381,269 bytes over
+3,056 allocations and reallocations. K reached 476,872 bytes over three.
+Both returned to the initial live count. This excludes stack, allocator
+overhead and static data. The slice-only K digest has no host allocations
+besides its caller loans. No parity claim. Keep shipping Rust.
+
+[inferred] Test replacing the byte-indexed tape with a dense token table
+and streaming canonical tokens directly into the hash before proposing
+syntax changes. This experiment found no need for new syntax. Existing
+record-import and proof-feedback work covers the observed friction.

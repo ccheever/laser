@@ -4,7 +4,15 @@ fn plan_rows_new(layout: Slice[u8]) -> PlanTable:
 	facets no_gc
 	var bytes: u32=0
 	for i in 0..<layout.len:
-		bytes+=as_u32(layout[i])-48
+		let c=layout[i]
+		if c!=49 and c!=50 and c!=52 and c!=56:
+			bytes=0
+			break
+		let width=as_u32(c)-48
+		if width>PLAN_NONE-bytes:
+			bytes=0
+			break
+		bytes+=width
 	return PlanTable(first: 0, rows: 0, width: layout.len, lent: false, source: PlanBytes(offset: 0, len: 0), wire_size: bytes)
 
 fn plan_rows_lent(edit t: PlanTable, data: Slice[u8], span: PlanBytes, layout: Slice[u8]) -> bool:
@@ -142,3 +150,43 @@ fn plan_rows_equal(a, b: PlanTable, cells: Arena[u64], data, layout: Slice[u8]) 
 		for j in 0..<count_j:
 			if x[j]!=y[j]: return false
 	return true
+
+// The compatibility interface must return a Rust Vec loan. K computes the
+// complete projection before the adapter exposes the typed Vec.
+@export_abi
+pub fn plan_schema_rows_unpack(data, layout: Slice[u8], edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var t=plan_rows_new(layout)
+	if not plan_rows_lent(edit t:, data:, span: PlanBytes(offset: 0, len: data.len), layout:): return PLAN_NONE
+	var cells: Arena[u64]=arena_new(0)
+	if not plan_rows_materialize(edit t:, edit cells:, data:, layout:, limit: dst.len): return PLAN_NONE
+	for i in 0..<cells.len:
+		dst[i]=cells.at(i)
+	return t.rows
+
+@export_abi
+pub fn plan_schema_rows_length(layout: Slice[u8], size: u32) -> u32:
+	facets no_gc
+	let t=plan_rows_new(layout)
+	if t.wire_size==0: return PLAN_NONE
+	return size/t.wire_size
+
+@export_abi
+pub fn plan_schema_rows_step(edit cursor: Slice[u32], reverse: bool) -> u32:
+	facets no_gc
+	if cursor.len!=2: return PLAN_NONE
+	var it=PlanRowsIter(front: cursor[0], back: cursor[1])
+	var id=PLAN_NONE
+	if reverse:
+		id=plan_rows_next_back(edit it:)
+	else:
+		id=plan_rows_next(edit it:)
+	cursor[0]=it.front
+	cursor[1]=it.back
+	return id
+
+@export_abi
+pub fn plan_schema_remaining(front, back: u32) -> u32:
+	facets no_gc
+	if front>=back: return 0
+	return back-front

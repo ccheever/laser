@@ -47,6 +47,12 @@ fn plan_schema_emit(s: Slice[u8], ends: Slice[u32], edit dst: Slice[u8], edit w:
 		if key==105:
 			if not plan_schema_decimal(edit dst:, edit w:, n: as_u64(v.i)): return false
 			continue
+		if key==110 and v.name>=s.len:
+			if v.name==s.len:
+				if not plan_schema_put(edit dst:, edit w:, text: b"Stdlib"): return false
+			else:
+				if not plan_schema_put(edit dst:, edit w:, text: b"Opcode"): return false
+			continue
 		var p=v.name
 		if key==102 or key==70: p=v.field
 		if key==116 or key==84: p=v.codec
