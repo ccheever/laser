@@ -99,3 +99,37 @@ fn at_ci_more_reference() {
         emit(json!(["loader",inputs,rows]));
     }
 }
+
+#[cfg(test)]
+#[test]
+fn at_ci_scope_reference() {
+    use std::io::Write;
+    let mut output=fs::File::create(std::env::var_os("AT_CI_SCOPE").unwrap()).unwrap();
+    let rows=["apple","apple/src/one.rs","apple/src/two.rs","apple/nested","kernel","kernel/tests/one.rs","kernel/src","other"];
+    let flags=[3,1,1,2,3,1,2,1];
+    let filter=|bit|rows.iter().zip(flags).filter(|(_,n)|n&bit!=0).map(|(p,_)|PathBuf::from(p)).collect::<BTreeSet<_>>();
+    let roots=filter(1);
+    let owners=filter(2);
+    for name in ["apple","apple/Cargo.toml","apple/link_table.rs","apple/src/one.rs","apple/src/main.rs","apple/src/two.rs","apple/src/tests/foo","apple/nested/mod.rs","apple/bar","apple/srcish","kernel/benches/test.rs","kernel/test.rs","kernel/foo_tests.rs","kernel/target/part","kernel/tests/one.rs","kernel/src/lib.rs","other","other/test.rs","missing","_tests.rs","kernel","kernel/a/./tests/foo"]{
+        let selected=source_groups(name,&roots,&owners).map(|p|rows.iter().position(|x|Path::new(x)==p).unwrap()+1).collect::<Vec<_>>();
+        writeln!(output,"{}",serde_json::json!(["scope",name,rows,flags,selected])).unwrap();
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn at_ci_config_reference(){
+    use std::io::Write;
+    let mut file=fs::File::create(std::env::var_os("AT_CI_CONFIG").unwrap()).unwrap();
+    for text in ["","x","[build]","[build]\nrustc-wrapper='device/remap-rustc'",
+        "build.rustflags=['--cfg','a']","build.rustflags=[]\nbuild.other=1",
+        "build.rustflags=true\nother = false","build.rustflags=","build.rustflags = []",
+        "build.rustflags=[]\nbuild.rustc-wrapper='device/remap-rustc'\n[profile.release]\nlto=true",
+        "build.rustc-wrapper='other'","build.rustc-workspace-wrapper='x'",
+        "build.build-dir='target'","include=[]","paths=['a']","env.VAR='1'","build=1",
+        "build.rustc-wrapper='device/remap-rustc'\n[patch]","[build]\nother=2",
+        "build.rustflags=[]\n[profile.dev]\nx=1","build.rustflags=[]\n# comment"]{
+        let bypass=|release|config_bypass(text.as_bytes(),[Path::new("/sdk"),Path::new("/rust")],release);
+        writeln!(file,"{}",serde_json::json!(["config",text,bypass(false),bypass(true),only_rustflags(text)])).unwrap();
+    }
+}

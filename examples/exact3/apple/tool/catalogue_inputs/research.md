@@ -57,3 +57,27 @@ Rust first-wave barrier. The single-directory path runs on the original
 thread. Loader selection returns an ordered bitmap over borrowed path
 observations, so no pointer survives the call. This split does not move
 filesystem path joins or worker lifetimes into K.
+
+## Resolution and configuration
+
+[observed] The joined library counts and raw comparison commands are in
+evidence.json. The 006 TOML reader uses a 13-word event with a linked
+child list. The current base guide describes a later representation.
+Using its count field failed eight cases across all arms. Walking the
+links fixed the mismatch. Importing the reader alone failed its Lean
+no_alloc certification. Joining the original sources retained both
+certify declarations. Keep this workaround local to the build script.
+
+[observed] The first mutation sample missed an unchecked prefix length,
+the composite key hash, dispatcher path equality and an empty inherited
+loader component. New tests reject those mutations. Changing the wrapper
+type guard to false was caught by a private stale-storage test. The
+conservative sample of four sites per production file leaves most
+mutations untried. The three equivalent boundaries are documented.
+None of these tests proves completeness of the filesystem owner.
+
+[inferred] A typed Cargo graph would remove the adapter's dense index
+encoding and repeated per-package allocation. A persistent map with
+independently loaned UTF-8 keys could make this cheaper. No language
+change is justified by the evidence here. The compiler permits arena
+loans inside the call. The large remaining costs are integration work.

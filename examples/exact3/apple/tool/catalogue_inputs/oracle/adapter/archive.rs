@@ -8,8 +8,11 @@ fn rust_archive_in(target:&str,directory:&str,package:&str)->Vec<String>{
 }
 fn catalogue_flags(flags:&mut Vec<&str>,catalogue:&str,images:bool){
     let bits=ci::at_catalogue_flags(catalogue.as_bytes(),images).unwrap();
-    for (bit,name) in ["exact_vectors","exact_typography","exact_native","exact_scene_admission","exact_canvas_images","exact_vector_images"].iter().enumerate(){
-        if bits & (1<<bit)!=0{flags.extend(["--cfg",*name]);}
+    let tokens=["--cfg","exact_vectors","exact_typography","exact_native","exact_scene_admission","exact_canvas_images","exact_vector_images"];
+    for i in 0..{
+        let token=ci::at_catalogue_cfg(bits,i).unwrap();
+        if token==0{break}
+        flags.push(tokens[token as usize-1]);
     }
 }
 fn push_rustflags(args:&mut Vec<String>,flags:&[&str]){

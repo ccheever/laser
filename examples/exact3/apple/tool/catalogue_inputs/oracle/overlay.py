@@ -39,6 +39,22 @@ def install():
             assert text.count("if after != self.files[file] {")==1
             text=text.replace("if after != self.files[file] {","if !ci::at_catalogue_snapshot(&at_ci_observation(&self.files[file]),&at_ci_observation(&after)).unwrap() {")
             text+='\n'+(adapter/'observe.rs').read_text()
+            a=text.index('    let Some(config) =',text.index('fn config_bypass('))
+            b=text.index('        if build\n            .get("rustc")',a)
+            text=text[:a]+"""    if let Some(reason)=ci::reason(ci::config(bytes,release as u32)){return Some(reason)}
+    // Remaining target linker and Display handling still uses Rust TOML.
+    let config=std::str::from_utf8(bytes).unwrap().parse::<toml::Table>().unwrap();
+    let build=config.get("build").and_then(toml::Value::as_table);
+    if let Some(build)=build {
+"""+text[b:]
+            a=text.index("fn source_groups<")
+            b=text.index("fn scope_sources(",a)
+            text=text[:a]+(adapter/'scope.rs').read_text()+'\n'+text[b:]
+            text=text.replace("let mut pending = vec![id];", "let walk=catalogue_walk(id,&nodes)?;")
+            text=text.replace("while let Some(id) = pending.pop() {", "for id in walk {")
+            a=text.index('                let deps = nodes.get(id)')
+            b=text.index('            }\n            roots.extend',a)
+            text=text[:a]+text[b:]
         p.write_text(text)
     for name in ['catalogue_recipe_runner_tests','catalogue_metadata_tests','device_inputs_tests']:
         p=src/(name+'.rs')

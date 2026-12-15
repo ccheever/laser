@@ -27,5 +27,12 @@ pub fn argv(s:String)->Vec<String>{
 pub fn reason(code:u32)->Option<&'static str>{
     if code==0{return None}
     Some(["compiler wrapper","compiler outside the toolchain or SDK","linker outside the toolchain or SDK",
-        "external ICU data directory","external Cargo build directory","response file flags","profile-guided flags"][code as usize-1])
+        "external ICU data directory","external Cargo build directory","response file flags","profile-guided flags","unreadable Cargo configuration","Cargo configuration adds files or environment",
+        "Cargo configuration overrides dependency paths","release configuration may change Cargo metadata"][code as usize-1])
+}
+pub fn config(data:&[u8], mode:u32)->u32 {
+    let mut words=vec![0;16*(data.len()+2)];
+    let code=at_catalogue_config(data,mode,&mut words,&mut vec![0;data.len()]).unwrap();
+    assert_ne!(code,12,"insufficient TOML event space");
+    code
 }

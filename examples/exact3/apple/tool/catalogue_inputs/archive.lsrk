@@ -125,3 +125,16 @@ pub fn at_catalogue_archive(i: u32, simulator: bool, triple, directory, package:
 pub fn at_catalogue_recipe(simulator: bool, index: u32, edit dst: Slice[u8]) -> i64:
 	if index>=50: return 0
 	return at_catalogue_archive(i: index,simulator:,triple: b"",directory: b"",package: b"",edit dst:)
+
+// Static token identities in emission order. The Rust adapter projects
+// them to &'static str for callers that borrow a vector of flag strings.
+@export_abi
+pub fn at_catalogue_cfg(bits, index: u32) -> u32:
+	facets no_gc, fuel
+	var next: u32=0
+	for i in 0..<6:
+		if (bits&(1<<i))!=0:
+			if index==next: return 1
+			if index==next+1: return i+2
+			next+=2
+	return 0

@@ -27,6 +27,8 @@ def test(package, name, filters=()):
     env['AT_CI_VECTORS']=str(work/'actual.jsonl')
     env['TMPDIR']=str(work.parent.parent)
     env['AT_CI_MORE']=str(work/'more.jsonl')
+    env['AT_CI_SCOPE']=str(work/'scope.jsonl')
+    env['AT_CI_CONFIG']=str(work/'config.jsonl')
     env.pop("SDKROOT",None)
     env.setdefault('CARGO_HOME',str(Path.home()/'.cargo'))
     env.setdefault('RUSTUP_HOME',str(Path.home()/'.rustup'))
@@ -53,10 +55,26 @@ def harvest():
     original=(tree/'apple/tool/src/build/catalogue_inputs.rs').read_bytes()
     path.write_bytes(original+Path('oracle/harvest.rs').read_bytes())
     try:
-        result=test('exact-apple-tool','harvest',['at_ci_reference','at_ci_more_reference'])
-        assert result['exit']==0 and result['passed']==2
+        result=test('exact-apple-tool','harvest',['at_ci_reference','at_ci_more_reference','at_ci_scope_reference','at_ci_config_reference'])
+        assert result['exit']==0 and result['passed']==4
         assert (work/'actual.jsonl').read_bytes()==Path('oracle/vectors.jsonl').read_bytes()
         assert (work/'more.jsonl').read_bytes()==Path('oracle/more.jsonl').read_bytes()
+        assert (work/'scope.jsonl').read_bytes()==Path('oracle/scope.jsonl').read_bytes()
+        assert (work/'config.jsonl').read_bytes()==Path('oracle/config.jsonl').read_bytes()
         return result
     finally:
         path.write_bytes(original)
+
+def restore_tool():
+    # Reuse dependencies in the private checkout after an adapter run.
+    # Every modified Rust file belongs to the overlay. Verify the checkout
+    # marker before replacing any of them.
+    if not (work/'owned-copy').is_file() or copy.resolve()==tree:
+        raise RuntimeError("disposable checkout only")
+    for name in ['catalogue_recipe_runner','catalogue_recipe','catalogue_inputs','archive_recipes']:
+        dest=src/(name+'.rs')
+        shutil.copyfile(tree/dest.relative_to(copy),dest)
+    shutil.copyfile(tree/'apple/tool/src/lib.rs',tool/'src/lib.rs')
+    for p in [tool/'src/at_ci.rs',tool/'build.rs']:
+        assert not (tree/p.relative_to(copy)).exists()
+        if p.exists(): p.unlink()

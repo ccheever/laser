@@ -1,3 +1,4 @@
+import join
 """Use an isolated scratch folder for each K mutation replay."""
 import os, sys, tempfile, subprocess, shutil
 from pathlib import Path
@@ -5,10 +6,13 @@ import replay
 
 def body(name):
     names=['jobs','schedule','recipe','archive','output','inputs','keys']
-    files={'jobs':['jobs'],'schedule':['jobs','schedule'],'recipe':['recipe'],'archive':['recipe','archive'],'output':['recipe','output'],'inputs':['recipe','output','inputs'],'keys':['keys'],'loader':['loader']}[name]
-    kinds={'jobs':[], 'schedule':['cargo'],'recipe':['literal','target'],'archive':['recipe','archive','flags'],'output':['command','output'],'inputs':['sources','env','bypass'],'keys':['key','composite'],'loader':['loader']}[name]
+    files={'jobs':['jobs'],'schedule':['jobs','schedule'],'recipe':['recipe'],'archive':['recipe','archive'],'output':['recipe','output'],'inputs':['recipe','output','inputs'],'keys':['keys'],'loader':['loader'],'scope':['recipe','loader','scope'],'config':['recipe','config']}[name]
+    kinds={'jobs':[], 'schedule':['cargo'],'recipe':['literal','target'],'archive':['recipe','archive','flags'],'output':['command','output'],'inputs':['sources','env','bypass'],'keys':['key','composite'],'loader':['loader'],'scope':['scope'],'config':['config']}[name]
     s='\n'.join(Path(f+'.lsrk').read_text() for f in files)
     if name=='output': s=s.replace(', base_validate, base_find','')
+    if name=="loader": s+="\n"+Path("oracle/loader.lsrk").read_text()
+    if name=="scope": s+="\n"+Path("oracle/scope.lsrk").read_text()
+    if name=="config": s+="\n"+Path("oracle/config.lsrk").read_text()
     if name=='jobs':
         for i,line in enumerate(Path('oracle/jobs.tsv').read_text().splitlines()):
             cores,v,n=line.split('\t')
@@ -21,12 +25,12 @@ def body(name):
             if label in dict(inputs=['test_ci_snapshot'],schedule=['test_ci_queue','test_ci_refusal','test_ci_stable'],recipe=['test_ci_path_boundary'])[name]: s+='\npub fn '+body
     for test in replay.cases():
         if any(test.startswith('pub fn test_ci_'+kind+'_') for kind in kinds): s+='\n'+test
-    return '\n'.join(sorted(s.splitlines(),key=lambda line:not line.startswith('from ')))+'\n'
+    return join.join(s)
 
 if __name__=='__main__':
     with tempfile.TemporaryDirectory(dir=os.environ['W']) as temp:
         p=Path(temp)
-        for f in Path('vendor/base').glob('*.lsrk'): shutil.copyfile(f,p/f.name)
+        for f in Path('vendor/base').rglob('*.lsrk'): shutil.copyfile(f,p/f.name)
         s=body(sys.argv[1])
         (p/'probe.lsrk').write_text(s)
         if os.environ.get('AT_SDKROOT'): os.environ['SDKROOT']=os.environ['AT_SDKROOT']

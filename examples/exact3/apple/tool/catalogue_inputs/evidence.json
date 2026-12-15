@@ -3,24 +3,36 @@
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
+  "source_sha256": "ce95d8a3ad2e1923c271997bd2aa974b46fd133be461df6814583aa61c3be78f",
+  "base": "006",
   "lean": {
     "command": "laser build catalogue.lsrk --lean --release --static-lib libcatalogue.a --emit-abi abi",
-    "approved": 469,
-    "residual": 192
+    "approved": 1115,
+    "residual": 622
   },
   "replay": {
     "command": "laser test replay.lsrk",
-    "passed": 375
+    "passed": 421
   },
-  "generated_jobs": 1000000,
   "wasm": {
     "command": "laser build portable.lsrk --lean --release --target=wasm32 -o portable.wasm",
-    "approved": 2861,
-    "residual": 204,
-    "replay": "node oracle/wasm.js 375",
-    "passed": 375
+    "approved": 4124,
+    "residual": 634,
+    "replay": "node oracle/wasm.js 421",
+    "passed": 421
   },
-  "first_harvest": {
+  "native": {
+    "command": "rustc --cfg compare -O oracle/isolated.rs -L $W -lstatic=catalogue -o compare && ./compare",
+    "generated_jobs": 1000000,
+    "generated_lossy_stdout": 1000000
+  },
+  "mutations": {
+    "command": "bash oracle/sweep.sh jobs schedule recipe archive output inputs keys loader scope config",
+    "seeded": 40,
+    "refused": 37,
+    "equivalent": 3
+  },
+  "reference_before_scope": {
     "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 at_ci_reference",
     "exit": 0,
     "passed": 1,
@@ -28,5 +40,25 @@
     "ignored": 0,
     "measured": 0,
     "filtered": 468
-  }
+  },
+  "integration_before_scope": [
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 recipe_runner_tests:: metadata_tests:: device_inputs:: both_sdk_catalogues_declare_fifty_archives",
+      "exit": 0,
+      "passed": 22,
+      "failed": 0,
+      "ignored": 12,
+      "measured": 0,
+      "filtered": 434
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-macos --lib -- --test-threads=1",
+      "exit": 0,
+      "passed": 13,
+      "failed": 0,
+      "ignored": 1,
+      "measured": 0,
+      "filtered": 0
+    }
+  ]
 }

@@ -1,3 +1,4 @@
+import join
 import schedule
 import replay,shutil,os,sys,re,subprocess,json,platform
 from pathlib import Path
@@ -14,13 +15,16 @@ def run(*args,cwd=w,native=False):
     return p.stdout
 
 def source():
-    for path in Path('vendor/base').glob('*.lsrk'): shutil.copyfile(path,w/path.name)
+    for path in Path('vendor/base').rglob('*.lsrk'): shutil.copyfile(path,w/path.name)
     body=''.join(Path(f).read_text()+'\n' for f in Path('order').read_text().splitlines())
 
-    return '\n'.join(sorted(body.splitlines(),key=lambda line:not line.startswith("from ")))+'\n'
+    return join.join(body)
 
 def tests():
     yield from schedule.queues()
+    yield Path("oracle/loader.lsrk").read_text()
+    yield Path("oracle/scope.lsrk").read_text()
+    yield Path("oracle/config.lsrk").read_text()
     yield from replay.cases()
     yield Path("oracle/state.lsrk").read_text()
     for i,row in enumerate(Path('oracle/jobs.tsv').read_text().splitlines()):
@@ -44,18 +48,6 @@ def build():
     good,total=[int(s) for s in m.groups() if s]
     return dict(command='laser build catalogue.lsrk --lean --release --static-lib libcatalogue.a --emit-abi abi',approved=good,residual=total-good)
 
-if __name__=='__main__':
-    if 'replay' in sys.argv:
-        suite()
-        sys.exit()
-    run('rustc',root/'oracle/isolated.rs','-o','isolated')
-    actual=run(w/'isolated')
-    assert actual==Path('oracle/jobs.tsv').read_text()
-    report=dict(compiler=os.environ['K_PIN'],rust=os.environ['EXACT3_PIN'],rustc=run('rustc','--version').strip(),host=platform.platform(),lean=build(),replay=dict(command='laser test replay.lsrk',passed=suite()))
-    run("rustc","--edition=2021","--cfg","compare","-O",root/"oracle/isolated.rs","-L",w,"-lstatic=catalogue","-o","compare")
-    report["generated_jobs"]=int(run(w/"compare"))
-    if "bench" in sys.argv: subprocess.run([sys.executable,"-B","oracle/bench.py"],check=True)
-    Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 def wasm():
     tests_text=''.join(tests())
     count=tests_text.count('pub fn test_')

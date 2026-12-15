@@ -58,3 +58,7 @@ fn loader_paths(workspace:&Path,target:Option<&Path>,value:&OsStr,dispatcher:Opt
     assert_eq!(n as usize,rows.len());
     rows.into_iter().zip(keep).filter(|(_,k)|*k!=0).map(|(p,_)|p).collect()
 }
+
+fn only_rustflags(config:&str)->bool{
+    ci::config(config.as_bytes(),2)==1
+}
