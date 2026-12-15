@@ -285,7 +285,8 @@ a short loan or -2 for invalid input. For diagnostics call
 at_selection_drawer_error with the same input, the desired prefix,
 one scratch byte per input byte and a destination. A positive result
 counts all written bytes including the prefix. Zero means the parse
-succeeded. On -1 discard both buffers and retry with more room.
+succeeded. On valid input an empty prefix needs neither name scratch
+nor message storage. On -1 discard both buffers and retry with more room.
 
 ### Canvas admission
 

@@ -100,7 +100,9 @@ fn transform_cases(bound:&Plan) {
         transform_record(&p);
     }
     let name=word(&mut p,"exact-gesture");
-    let mut corpus=vec![vec![3,46,1,0,0,0,255],vec![3,46,1,0,0,0,33,255],vec![3,33,255,46,1,0,0,0,40]];
+    // Jump past a matching NativeProps. A failed decode at the target
+    // must not reuse the skipped instruction's opcode and operand.
+    let mut corpus=vec![vec![3,29,16,0,0,0,46,1,0,0,0,255],vec![3,46,1,0,0,0,255],vec![3,46,1,0,0,0,33,255],vec![3,33,255,46,1,0,0,0,40]];
     use exact_plan::{TypesRow,TypeKind,FieldsRange,StrId,TypesId,FieldsRow};
     let ty=TypesId(p.types.len() as u32);
     p.types.push(TypesRow{kind:TypeKind::String,elem:None,fields:FieldsRange{start:0,len:0},name:StrId(0)});

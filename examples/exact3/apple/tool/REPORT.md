@@ -66,7 +66,7 @@ and 220 negative results. A synthetic Boolean initially used the numeric
 operand width and caused the oracle to report Malformed at pc 2.
 Separate Boolean and numeric inputs now exercise both widths.
 
-Compiler 9d7587d8 passed the 119-source build, controls, shared imports,
+Compiler 9d7587d8 passed the 136-source build, controls, shared imports,
 targeted selection replays and joined library checks below. The latest complete
 sweep on this compiler covered the 64-source archive. It passed 1,734
 selection replays per arm, rejected all nine directed mutations and
@@ -124,9 +124,14 @@ rosters with every shorter diagnostic length and 213 transform cases.
 The earlier sweep counts have not been applied to these new cases.
 Reapplying 87 previously missed changes to the expanded comparison
 produced 37 value mismatches. Of the remaining 50, the survivor table
-gives the reasons for 48 equivalent changes. Two need additional inputs
-for a skipped instruction before a decoding error and for a successful
-roster diagnostic with an empty scratch buffer.
+gives the reasons for 48 equivalent changes. The two others failed
+after adding a skipped instruction before a decoding error and a
+successful roster diagnostic with an empty scratch buffer. Both
+changed programs compiled and returned 1. The unchanged program
+returned 0. With the 214th transform case, all 3,759 replays on
+each target passed. The 136-source archive passed all four filters
+with 125 tool cases, 13 macOS cases, 13 account-origin cases and one
+plain-label test covering six style inputs.
 Seven collection fixtures crossed with all three archive modes added
 21 comparisons. The first harvest assumed every envelope would decode.
 The mapped fixture instead reported ProductLinks. The corrected harvest
@@ -151,13 +156,13 @@ The enlarged native C comparison exceeded the Mac stack and exited
 default stack size. The full replays then passed on native and Wasm.
 
 * All 97 shared declarations and their 646 fields passed across modules
-  on three native arms and Wasm. The 119-file joined archive had 4,075
-  approved and 2,571 residual Lean sites. In that overlay, 125
+  on three native arms and Wasm. The 136-file joined archive had 5,115
+  approved and 2,996 residual Lean sites. In that overlay, 125
   Apple tool tests passed with 6 ignored and 13 macOS library tests
   passed with 1 ignored. The filters cover selection and Swift hooks.
-* Selection passed 3,753 differential vectors and five private checks
+* Selection passed 3,754 differential vectors and five private checks
   on each native arm and Wasm. Lean approved 2315 with 2139 residual in the
-  library and 64,190 with 12,714 residual in the Wasm tests. All 93 adapter
+  library and 64,265 with 12,714 residual in the Wasm tests. All 93 adapter
   bypasses were rejected. Four role queries agreed on a million generated
   expressions. The 378 style cases each exercise eleven queries. The standalone
   style sweep rejected all 271 changes. The grid sweep rejected 45 of 48

@@ -26,6 +26,8 @@ def test_lines(i, row, literal):
                   f"\tvar error: FixedArray[u8, {cap+1}]=fixed_new()",f"\terror[{cap}]=83",
                   f'\tif at_selection_drawer_error(s: {literal(row["roster"])}, prefix: b"", edit scratch: scratch.as_mut_slice(), edit dst: error.as_mut_slice())!={cap}: return false',
                   f"\tif error[{cap}]!=83 or not error.as_slice().eq_at(0, {literal(error.hex())}): return false"])
+    if count>0 and n:
+        lines.append(f'\tif at_selection_drawer_error(s: {literal(row["roster"])}, prefix: b"", edit scratch: scratch.as_mut_slice().take_mut(0), edit dst: error.as_mut_slice().take_mut(0))!=0: return false')
     for j, x in enumerate(words):
         lines.append(f"\tif as_u32(pairs[{j}])!={x&0xffffffff} or as_u32(pairs[{j}]>>32)!={x>>32}: return false")
     if names:
@@ -56,6 +58,10 @@ def comparison(row):
                       f"if(memcmp(pairs,want,sizeof(want))||memcmp(buf,{c_bytes(names)},{n}))return 1;"])
     diagnostic=(row["error"] or "").encode()
     lines.append(f"uint8_t scratch[{len(raw)+1}],error[{len(diagnostic)+8}];")
+    if count>0 and n:
+        lines.append("scratch[0]=41;error[0]=42;"
+                     "if(laser_at_selection_drawer_error(raw,(LaserSliceU8){0,0},(LaserMutSliceU8){scratch,0},"
+                     "(LaserMutSliceU8){error,0},&end)||end!=0||scratch[0]!=41||error[0]!=42)return 1;")
     for prefix in [b"",b"worker "]:
         want=prefix+diagnostic if diagnostic else b""
         full=max(len(want),len(prefix))

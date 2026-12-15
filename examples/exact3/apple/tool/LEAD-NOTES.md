@@ -110,7 +110,8 @@ at_selection_style_rows. The original style_refusals(plan) calls this
 with tier and canvas both false. Use oracle/linked.py install_selection
 on the combined archive. The joined check now runs the six original
 label inputs in tests::plain_label_styles_agree_in_per_app_and_stamped_hosts
-separately. The stamp side of that assertion remains the Rust reference.
+separately. The first check on 136 sources passed all six comparisons.
+The stamp side of that assertion remains the Rust reference.
 
 ## distribution
 

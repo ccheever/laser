@@ -804,3 +804,12 @@ entry name. Each fresh comparison compiles the contracts once and
 retains the envelope bytes across the bypass runs. The application
 reader rejects two envelopes. Using the development reader to exercise
 all seven underlying plans preserves those distinct results.
+
+The last two changes now return 1 under the compiled comparison.
+A jump skips a NativeProps instruction before a malformed target.
+The altered walk reuses the skipped opcode and operand. The second
+test asks for a diagnostic on valid roster bytes, lending zero bytes
+for the name and message. The altered visitor decodes the name even
+in diagnostic mode. Its short-loan response differs from success.
+For both changes the unchanged archive returned 0. The repeat
+comparison and the two later checks are separate from a full sweep.
