@@ -388,7 +388,7 @@ Sim::identity_of on the first bytes of a real save with different
 truncations, versions and expected identities. The remaining typed
 world operations listed in the README are still external.
 
-## Timing after the final core refresh
+## Timing before the request and completion pass
 
 The paired base64 workload at 2f0700f0 again produced checksum 350000
 in both arms. Median time was 125.64 ms for Rust and 135.51 ms for K.
@@ -396,37 +396,104 @@ Across the ten matched pairs the median K minus Rust difference was
 −6.40 ms. The two statistics differ because marginal medians discard
 the pairing. Rust ranged from 103.73 to 180.26 ms and K from 65.60
 to 184.91 ms. Process high-water marks were 2448 KiB for Rust and
-2440 KiB for K. The noisy results remain inconclusive. The samples
-are in [bench.csv](oracle/bench.csv) and [memory.csv](oracle/memory.csv).
+2440 KiB for K. The noisy results remain inconclusive. That earlier run is in commit 35799a063.
 
-## Current evidence
+## Requests and completions
 
-The [file ledger](coverage.csv) covers all 14 inputs. Four sources
-are complete, six are partial and all three test files are replayed
-at rung 3. Rust's re-export module has no port credit. There are no
-rows whose highest rung is 1, 2 or 4. The assembled library verifies
-without Rust on native64 and wasm32. Each has 1,168 Lean-approved
-sites and 827 residual sites. The latter retain runtime checks.
+The controller for a timed gesture starts with authorization. A click
+checks its tick budget before taking a snapshot. A longpress checks
+the budget while planning, after resolving its target. The two paths
+therefore return different first errors in some cases. K selects the
+path, names the next read or admission and consumes its result. A
+failed request terminates without a lease update. The host supplies
+the typed game and look objects.
 
-The [check results](evidence.json) cover 1,009 differential vectors
-in 40 families. The 69 replay and private tests passed on optimized
-native, ASan/UBSan, Pilot and Wasm, as did the separate flick error
-guard. The latest independent sample again refused 68 of 68. New
-conditions in interop.lsrk changed the four sampled locations there.
+JSON batch execution now uses an eight-word frame per active batch.
+The first pass checks every child is an object. Each subsequent turn
+asks for one child or an inline observation, or closes the frame.
+The failure ordinal belongs to the enclosing batch. A continued
+failure reports only that child's changes. The adapter holds the
+frame loans and typed service results. It no longer calls its own
+dispatcher recursively. Operand order, diagnostics, mutation flags
+and the encoded results come from K.
 
-All 19 playtest tests called K across 70 distinct ABI entries.
-The additional entry was the held-save identity check. The same
-four of 16 passing Drift tests exercised playtest. The 19 trace
-files matched the preceding build and the Rust reference byte for
-byte. The allocations, ownership limits and further work in the
-[interface](README.md) still apply. The experiment leaves shipping
-Rust in place.
+The host passes the JSONL reader's borrowed window to K and consumes
+the requested prefix. K requests a dispatch or a UTF-8 refusal, then
+a write and a flush. A failed operation terminates without further
+I/O. The K probes model errors at each completion point. Generated
+comparisons use an in-memory reader and a successful writer. They
+do not establish parity for arbitrary faulty I/O implementations.
 
-Each of the 170 hand-selected changes triggered a named test
-failure. The evidence records 4 verification and build commands,
-180 differential and mutation commands and 8 integration commands.
-The compiler hash and commit matched at entry and exit. All 187
-vendored K files matched the corresponding base 005 or game sources
-from coordinator 9a723f226. The only whitespace warning compared
-with that branch is the existing final blank line in its
-core/tree/index_types.lsrk, preserved in the vendor copy.
+The compiler audit found literal eq_at needles, no unresolved calls,
+no duplicate declarations in the selected closure, no Slice[i64] and
+no untyped f32 arithmetic that depended on the old behavior. The test
+that retains a full line uses a 65,537 byte local. The Wasm test build
+uses a one MiB stack. No changes were needed for the fixed arena
+capacity or the compiler's new record support.
+
+## Generated comparisons and adapter checks
+
+The xorshift generator in [generated.rs](oracle/generated.rs) uses
+seed 3235790509. It composes nested requests, repeated keys, escaped
+strings, invalid literals, controls, numbers, invalid UTF-8, raw byte
+tags and chunked line endings. The maximum-length strings sit on both
+sides of the public line cap. Only requests within the public cap go
+to the private parser. It compares all scalar values, array order and
+the final value of each object key. The object comparison walks both
+key sets. NaN results compare by class. Non-NaN numeric results are
+compared bit for bit.
+
+Both builds start with the game's own TestGame and a NoopAdapter.
+The sessions are recreated every 2,048 iterations. An eight-tick
+budget exercises refusals while bounding the work per accepted step.
+The original session tests separately cover real adapter callbacks.
+The save-header check compares the identity-change decision used by
+playtest. It counts rejected headers on the Rust side. Most generated
+recordings are truncated or malformed. The save and replay comparisons
+share Rust game, core and replay services, so they cannot establish
+independent K implementations of these services.
+
+For the skipped-call test, a switch in the scratch ABI binding returns
+a distinctive error before the foreign call. The normal invocation
+records reached names by test. For each distinct entry the check
+requires a calling test to fail with that specific error. A separate
+wire case runs against both implementations and covers remaining
+entries. The adapter source inventory is checked against the union
+of the failure probes. These failures establish reachability. The
+paired results and K mutations check behavior.
+
+Cargo's artifact messages determine all library and search paths.
+A scratch build contains the only modified Rust crate. Compile-time
+mask operations stay available in the Rust interface. Runtime channel
+selection and callback invalidation use K. Rust supplies generic Data
+for G::Args, RecordedInput, RecordedPin and RecordedDrive. The private
+tests also observe Rc assignment and event allocation identity. K uses
+indices for checkpoint slots, and Rust manages the retained Rust objects.
+The four partial sources retain these ownership boundaries.
+
+## Measurements on the revised library
+
+The ten alternating pairs in [bench.csv](oracle/bench.csv) use the
+same 4,096-byte ramp and 5,000 encodes per sample. Median elapsed time
+was 105.16 ms for Rust and 106.20 ms for K. The paired median difference
+was 6.49 ms slower for K. Individual differences ranged from 38.71 ms
+faster to 16.39 ms slower. Both checksums were 350000. Peak process
+RSS in [memory.csv](oracle/memory.csv) was 2,448 KiB for Rust and
+2,352 KiB for K. This shared-host result is too noisy to recommend
+either implementation on speed. Only the base64 workload was measured.
+
+The generated run compared 10,009,938 inputs across ten entries. The
+private parser received 1,000,938 in-range inputs, including 484,969
+refusals. The other nine paths each received 1,001,000 inputs. For
+handle_json_line and run_stdio_jsonl the refusal metric counts a
+response containing an error, including a continued child error.
+For replay and comparison, 978 inputs in each run passed the capsule
+decoder and returned a report. This distribution gives substantially
+stronger evidence for malformed recordings than for successful replay.
+The separate golden vectors and Drift cases exercise valid recordings.
+
+The first independent run stopped before seeding types.lsrk. The
+unchanged test failed with LSR0002 because a local in the new optional
+integer check was named out. Renaming it to answer allowed the unchanged
+case and the seeded checks to run. The same test distinguishes a supplied
+number, a negative refusal and the default for an absent field.
