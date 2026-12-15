@@ -39,6 +39,9 @@ presence bit so even node 0 and the largest u32 remain available.
 | wayland::run | platform boundary | Wayland owns seat, protocol, buffers, file descriptors and poll loop |
 | GTK trial desktop::run, main, session::drive, Input::{Press,Edit,Resize,Close}, Face {id,rect,kind,enabled,name,text,placeholder,secure}, Page {pixels,size,faces,edited,shown} | platform trial | GTK owns widgets, channels and display acknowledgements |
 
+The current evidence was made on compiler 335a4d45 and rustc 1.100.1;
+AUDIT-RESPONSE.md lists every stage and its counts.
+
 Use the pinned environment with the Exact3 reference checkout.
 Run `./check.sh` for checks and `./check.sh bench` for raw pairs.
 The first workload is Held::bit on mixed key codes, alternating order,
@@ -157,8 +160,8 @@ refused. The intentionally rejected inputs under repro/ are separate
 from the library and tests.
 
 Scaffolding is excluded from the port count. The eight handwritten
-adapter modules contain 779 lines. The installer adds 355 and the
-Cargo file driver adds 52. The rest of the harness, including check.sh,
-the generated-input driver, mutation probes and K checks, contains 2,804
+adapter modules contain 783 lines. The installer adds 355 and the
+Cargo file driver adds 55. The rest of the harness, including check.sh,
+the generated-input drivers, mutation probes and K checks, contains 3,912
 lines. These are wc -l counts excluding vectors, results, raw timings,
 vendored sources, reproducers and generated bindings.

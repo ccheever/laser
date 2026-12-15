@@ -236,7 +236,7 @@ required a checked binary32 threshold and a signed conversion. Borrowed
 record fields, transferable shared handles and native callable values
 remain limiting. See the lane blocker report for minimal examples.
 
-## Audit response, compiler 9d7587d8
+## Audit response, compilers 9d7587d8 and 335a4d45
 
 [Observed] An independent audit (AUDIT.md in the lane, answered in
 AUDIT-RESPONSE.md here) refuted frame.rs and build.rs. Frame drawing
@@ -286,9 +286,48 @@ archive` of a commit. Rows that emit no K test shifted the test numbers
 of later rows, and the negative suite pointed 28 seeds at the wrong
 tests until each such row got a placeholder test.
 
-[Observed] On 9d7587d8 the joined library has 1,091 Lean-approved sites
+[Observed] On 9d7587d8 the joined library had 1,091 Lean-approved sites
 and 732 residual run-time checks (979 and 635 on 2f0700f0); the new
-guards account for most of the rise in both.
+guards account for most of the rise in both. On 335a4d45 the same
+source has 1,100 approved and 734 residual; the compiler notes say
+counted loops now replay their endpoint bounds, which can add sites.
+
+[Observed] The final check ran from a `git archive` of commit
+34df83410e on 335a4d45 and passed every stage in 14 minutes: 2,224
+replay cases on the three laser arms and on Wasm, 147 of 147 seeded
+faults refused, 1,000,000 generated inputs per entry point (text,
+BDF fragments, whole fonts, five geometry entry points), 72 + 4
+integration tests, 109 bypass witnesses and 108 result-use witnesses.
+The table is in AUDIT-RESPONSE.md. The kmutate sweeps were kept with
+the pin each ran under (frame, remote, font, keys, keymap on 9d7587d8;
+the rest on 335a4d45, bdf straddling the replacement) because no
+implementation file changed after its sweep.
+
+[Observed] Compiler 335a4d45 adds shared records, loans of K arenas
+across files and private function parameters. Its notes suggest
+moving storage into K where a row is partial because Rust holds
+storage. That does not reach either partial row here: host.rs is
+partial because the product engine and its capability handles
+(`dynamic_images`) do not exist in K, and paint.rs because the applied
+scene belongs to the engine. Rust keeps the scene for the length of an
+application callback, so even with shared records K could only hold a
+copy. The `fn` parameter form now passes parsing (repro/callable.lsrk
+fails with LSR0105, "function parameters require a private function")
+but still cannot take application code supplied at run time. I did
+not attempt the storage move in this round; it is the next work for
+host.rs's session maps.
+
+[Observed] `./check.sh bench` on the same archive and 335a4d45 passed
+every stage again and wrote oracle/bench.txt: ten paired runs of a
+million Held::bit lookups (columns: Rust ns, K ns, checksum, Rust and
+K allocator bytes). Medians 2,662,718 ns Rust and 2,697,775 ns K; the
+paired differences (K minus Rust) split five and five, median +63,274
+ns. The pair order alternates and Rust's time follows it: 3,022,586 ns
+when Rust runs first, 2,316,277 ns when it runs second, while K stays
+near 2,697,000 ns either way. The comparison is inconclusive, so Rust
+stays the shipping path for this lookup. The checksums are 1,992,083
+and neither arm allocates. The order effect, not the binding, is the
+largest term; a fairer harness would warm both arms before each pair.
 
 ## Measurements at the earlier pin (2f0700f0)
 

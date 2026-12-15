@@ -5,7 +5,9 @@ The audit (reviewer fable, 2026-12-15, `laser` at 3b547634, compiler
 in coverage and evidence. This file takes each finding in turn: what
 changed, and which stage of `./check.sh` now covers it. Every stage named
 here runs in the ordinary `./check.sh` from a clean `git archive` of the
-crate, on compiler 9d7587d8 after merging `origin/port/exact3`.
+crate. The final run used compiler 335a4d45 after merging
+`origin/port/exact3` at b6a8643bd7; the fixes were developed on
+9d7587d8.
 
 Final counts are in [evidence.json](evidence.json) and the section
 "Check run" at the end.
@@ -113,8 +115,15 @@ reach have one line each in mutation-survivors.tsv (with audit m07, 12
 lines). kmutate was not rerun after the fixes; the seeded copies are the
 evidence that those faults are now refused.
 
-kmutate's line numbers refer to the source before the fixes of this
-round.
+kmutate's line numbers refer to the implementation text that is
+committed now: no implementation file changed after its sweep, only
+vectors, tests and seeds were added. The sweeps ran on the compiler of
+their day: frame, remote, font, keys and keymap on 9d7587d8; bdf began
+on 9d7587d8 and finished after the binary was replaced by 335a4d45;
+typing, pointer, answer, host and paint on 335a4d45. Following the
+compiler notes for 335a4d45, the files were not swept again, because
+neither their text nor their probes changed; the 147 seeds were
+rerun on 335a4d45 in the final check.
 
 ## Finding E: `eq_at` with a needle that is not a literal
 
@@ -162,7 +171,7 @@ change); `lx_snap` is caught by the general output perturbation.
 ## Finding G: evidence details
 
 - `evidence.json` is now written by the plain `./check.sh` (mode
-  `check`) on compiler 9d7587d8 and rustc 1.100.1, from a `git archive`
+  `check`) on compiler 335a4d45 and rustc 1.100.1, from a `git archive`
   of the committed crate. `laser_sha256` is the binary that ran.
 - `host` is the machine of that run.
 - The bypass map records, for each binding, the first test binary that
@@ -192,13 +201,56 @@ Covered by:
   regenerates the file from the stock body and the K replay compares
   each one exactly (`lx_test_font`).
 - `oracle/build_check.py` compares the panic payload of the real stock
-  build script binary and the K build driver exactly for 17 refusals
-  (it used to test a substring).
+  build script binary and the K build driver exactly for 23 refusals,
+  and the emitted table for 6 accepted fonts (it used to test a
+  substring).
 
 ## Coverage after the fixes
 
-COVERAGE_TABLE
+coverage.csv has one row per file of the crate (27 files, 6,306
+reference lines). Rows the audit questioned:
+
+| File | Before | Now | Why |
+|---|---|---|---|
+| build.rs | complete/3, refusals by substring | complete/3 | K reproduces every stock panic text; build_check, fonts.rs and fonts.txt compare bytes |
+| frame.rs | complete/3, refuted | complete/3 | Findings A and B fixed; geometry.rs, review 0–29 |
+| remote.rs | complete/3 | complete/3 | nearest refuses where Rust panics; geometry.rs nearest stage |
+| pointer.rs | complete/3 | complete/3 | hit and scroller refuse edge overflow in Rust's order |
+| font.rs, keys.rs | complete/3 | complete/3 | notes now name what Rust still does |
+| host.rs, paint.rs | partial/3 | partial/3 | unchanged; Rust still owns the engine, the applied scene and their maps |
+
+Totals by highest rung: rung 3, 22 files (9 complete implementation
+files, 1,459 lines; 2 partial, 1,420 lines; 11 replayed test and
+support files, 2,387 lines); rung 0, 5 untouched files (lib.rs and the
+platform files, 1,040 lines). No file is at rungs 1, 2 or 4.
 
 ## Check run
 
-CHECK_RUN
+Plain `./check.sh` from `git archive` of commit 34df83410e (crate
+and base snapshot only), compiler 335a4d45 (laser binary sha256
+883ad100…), rustc 1.100.1, Exact3 fa6a2bcc, Linux x86-64, exit 0,
+14 minutes. Raw log: lane `scratch/full7.log`; evidence:
+[evidence.json](evidence.json).
+
+| Stage | Result |
+|---|---|
+| Vendored base | 17 files match snapshot 006 |
+| Lean build of the joined library | 1,100 approved sites, 734 residual run-time checks |
+| Stock tests (unmodified crate) | 72 passed |
+| Harvest equals committed vectors | 2,021 rows |
+| Font vectors regenerated from the stock body | 154 rows |
+| K replay, native-o3, ASan/UBSan, Pilot | 2,224 passed, 0 failed (2,021 vectors, 154 fonts, 48 private tests, 1 literal test) |
+| Wasm replay | 2,224 passed |
+| Negative suite | 147 of 147 seeded faults refused |
+| Generated text inputs | 1,000,000 per entry, 1,112,064 scalars, 499,968 malformed UTF-8, 3 metric refusals |
+| Generated BDF fragments | 1,000,000 (416,286 malformed), atlas 95 glyphs and 1,710 rows |
+| Generated fonts (stock build.rs body) | 1,000,000: 202,815 outputs and 797,185 refusals identical, 2 gigabyte rows |
+| Generated geometry | 1,000,000 draws (163,510 refused), 3,000,000 inner, rectangle and snap cases (467,118 refused), 1,000,000 nearest (175,565 refused) |
+| libm | 4,096 inputs per function |
+| Build script | 6 outputs and 23 refusals byte-identical |
+| Integration (K-backed tree) | 72 Linux and 4 exact-windows tests passed |
+| Bypass | 109 bindings, each refused by a test when cut, 0 unexercised |
+| Result use | 108 bindings: 76 by a changed harvest row (12 of them the same input row), 31 by a failing stock test, 1 constant (`lx_abandoned`) |
+
+`./check.sh standalone` and `./check.sh replay` also passed from a
+crate-only archive with `RUST_TREE` and `EXACT3_BASE` unset.

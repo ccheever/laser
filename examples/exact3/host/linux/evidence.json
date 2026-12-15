@@ -1,5 +1,5 @@
 {
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "commands": [
     [
@@ -11,11 +11,11 @@
       0
     ],
     [
-      "cargo test -p exact-linux --message-format=json --offline --locked",
+      "cargo test -p exact-linux --message-format=json --offline --locked --config profile.dev.package.exact-linux.strip=\"debuginfo\" --config profile.dev.package.exact-windows.strip=\"debuginfo\"",
       0
     ],
     [
-      "cargo build -q -p exact-linux --example harvest --message-format=json --offline --locked",
+      "cargo build -q -p exact-linux --example harvest --message-format=json --offline --locked --config profile.dev.package.exact-linux.strip=\"debuginfo\" --config profile.dev.package.exact-windows.strip=\"debuginfo\"",
       0
     ],
     [
@@ -51,6 +51,18 @@
       0
     ],
     [
+      "rustc --edition=2021 -Copt-level=2 -Coverflow-checks=yes $TMPDIR/fonts.rs -L $TMPDIR -l static=lx -o $TMPDIR/fonts",
+      0
+    ],
+    [
+      "$TMPDIR/fonts",
+      0
+    ],
+    [
+      "$TMPDIR/fonts vectors",
+      0
+    ],
+    [
       "$TMPDIR/atlas $TMPDIR/tree/host/linux/fonts/born2bsportyv2-16.bdf",
       0
     ],
@@ -67,11 +79,11 @@
       0
     ],
     [
-      "cargo rustc --message-format=json --offline --locked -p exact-linux --config profile.dev.package.exact-linux.opt-level=3 --example bench -- -Copt-level=3 -L $TMPDIR",
+      "cargo rustc --message-format=json --offline --locked -p exact-linux --config profile.dev.package.exact-linux.opt-level=3 --example geometry -- -Copt-level=3 -L $TMPDIR",
       0
     ],
     [
-      "$CARGO_TARGET_DIR/debug/examples/bench",
+      "$CARGO_TARGET_DIR/debug/examples/geometry",
       0
     ],
     [
@@ -83,23 +95,24 @@
       0
     ],
     [
-      "cargo test -p exact-linux --message-format=json --offline --locked",
+      "cargo test -p exact-linux --message-format=json --offline --locked --config profile.dev.package.exact-linux.strip=\"debuginfo\" --config profile.dev.package.exact-windows.strip=\"debuginfo\"",
       0
     ],
     [
-      "cargo test -p exact-windows --message-format=json --offline --locked",
+      "cargo test -p exact-windows --message-format=json --offline --locked --config profile.dev.package.exact-linux.strip=\"debuginfo\" --config profile.dev.package.exact-windows.strip=\"debuginfo\"",
       0
     ],
     [
-      "cargo build --example harvest -p exact-linux --message-format=json --offline --locked",
+      "cargo build --example harvest -p exact-linux --message-format=json --offline --locked --config profile.dev.package.exact-linux.strip=\"debuginfo\" --config profile.dev.package.exact-windows.strip=\"debuginfo\"",
       0
     ]
   ],
-  "laser_sha256": "32796f7e57be70bbce14478848abbc95202e4c64caf04a6797527a74990443fa",
-  "source_sha256": "98e9f19af867cd9e736cfad167d4fe3a45180837307427f42eb83ffa7bd667bb",
+  "mode": "check",
+  "laser_sha256": "883ad10007dbf06a2205c3e944dd2106abc980d97acee9a5217df9f855ca2cca",
+  "source_sha256": "538e7939a46d3c8f50fda980fb34e573b4d93a5a6ff2b34f5096cc0aae4eaf05",
   "rung1": {
-    "approved": 979,
-    "residual": 635
+    "approved": 1100,
+    "residual": 734
   },
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -179,19 +192,184 @@
   ],
   "rung2": {
     "ok": true,
-    "passed": 2028,
+    "passed": 2224,
     "failed": 0,
+    "pilot_fuel": 5000000,
+    "fuel_exhausted": 0,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "elapsed_ms": 37281.885
+    "failures": [],
+    "elapsed_ms": 23949.548
   },
-  "vectors": 1987,
+  "vectors": 2021,
   "mutations": {
-    "refused": 120,
+    "refused": 147,
     "seeds": [
+      [
+        "scroller",
+        "while j>=6:",
+        "while j>6:",
+        "test_lx_pointer_overflow"
+      ],
+      [
+        "pointer",
+        "if state[5]==0: return 2",
+        "if false: return 2",
+        "test_lx_touch_empty"
+      ],
+      [
+        "bdf_bits bdf_scan compile_font test_font",
+        "if bits>0x0fffffff: return 65537",
+        "if false: return 65537",
+        "font x464f4e545f415343454e5420310a4249544d41500a3166666666666666660a "
+      ],
+      [
+        "bdf_bits bdf_scan compile_font test_font",
+        "if x>2147483631: return 65541",
+        "if false: return 65541",
+        "font x464f4e545f415343454e5420310a42425820312031203231343734383336333220300a4249544d41500a38300a "
+      ],
+      [
+        "bdf_scan compile_font test_font",
+        "    while i<line.len and lx_space(line[i]):\n      i+=1\n    let begin=i",
+        "    while false:\n      i+=1\n    let begin=i",
+        "font x2020464f4e545f415343454e5420320a09464f4e545f44455343454e5420310a20454e434f44494e472036350a20445749445448203320300a2042425820322032203020300a204249544d41500a2043300a2034300a20454e44434841520a "
+      ],
+      [
+        "bdf_scan compile_font test_font",
+        "if index>0xffffffff-first",
+        "if index>=0xffffffff-first",
+        "font x454e434f44494e47202d320a454e44434841520a454e434f44494e47202d310a454e44434841520a "
+      ],
+      [
+        "bdf_scan compile_font test_font",
+        "if table[entry]>expected and table[entry]<actual:",
+        "if true:",
+        "font x454e434f44494e4720300a454e44434841520a454e434f44494e4720330a454e44434841520a454e434f44494e4720350a454e44434841520a "
+      ],
+      [
+        "bdf_scan",
+        "count!=95 or ascent!=13",
+        "count!=95 and ascent!=13",
+        "test_lx_panel_shape"
+      ],
+      [
+        "diagnostic compile_font test_font",
+        "if tag==4:",
+        "if tag!=4:",
+        "font x454e434f44494e4720780a "
+      ],
+      [
+        "diagnostic compile_font test_font",
+        "if tag==7:",
+        "if true:",
+        "font x464f4e545f415343454e5420310a "
+      ],
+      [
+        "diagnostic compile_font test_font",
+        "hex: true,upper: true,width: 4",
+        "hex: true,upper: false,width: 4",
+        "font x464f4e545f415343454e5420310a454e434f44494e47203137310a4242582031372031203020300a4249544d41500a383030300a "
+      ],
+      [
+        "diagnostic compile_font test_font",
+        "if tag==9:",
+        "if false:",
+        "font x454e434f44494e4720300a454e44434841520a454e434f44494e4720330a454e44434841520a454e434f44494e4720350a454e44434841520a "
+      ],
+      [
+        "diagnostic compile_font test_font",
+        "if tag==11: return",
+        "if true: return",
+        "font x464f4e545f415343454e5420310a42425820312031203231343734383336333120300a4249544d41500a38300a "
+      ],
+      [
+        "cut span raster test_review",
+        "if x*y>1518500249",
+        "if x*y>=1518500249",
+        "review 26 "
+      ],
+      [
+        "raster test_review",
+        "as_i64(r.h)-as_i64(s[14])): return false",
+        "as_i64(r.h)-as_i64(s[14])): return true",
+        "review 28 "
+      ],
+      [
+        "picture test_review",
+        "if lx_empty(w: seen.w,h: seen.h): return true",
+        "if lx_empty(w: seen.w,h: seen.h): return false",
+        "review 29 "
+      ],
+      [
+        "scaled_count",
+        "k*k>4294967295/as_u64(n)",
+        "k*k>=4294967295/as_u64(n)",
+        "test_lx_scaled_limit"
+      ],
+      [
+        "weight better nearest test_review",
+        "bias: f32=13.0",
+        "bias: f32=12.0",
+        "review 13 "
+      ],
+      [
+        "pixels test_review",
+        "bits>=0x4f800000",
+        "bits>=0x4f000000",
+        "review 19 "
+      ],
+      [
+        "channel blend test_review",
+        "+127",
+        "+128",
+        "review 20 "
+      ],
+      [
+        "intersection",
+        "a.x+%a.w",
+        "a.x+a.w",
+        "test_lx_intersection_words"
+      ],
+      [
+        "nearest test_review",
+        "not lx_endpoints(x:",
+        "false and not lx_endpoints(x:",
+        "review 11 "
+      ],
+      [
+        "raster test_review",
+        "not lx_seen_fits(",
+        "false and not lx_seen_fits(",
+        "review 25 "
+      ],
+      [
+        "bdf_scan",
+        "not lx_fits_edge(offset-as_i64(h))",
+        "false",
+        "test_lx_bad_fonts"
+      ],
+      [
+        "bdf_scan",
+        "if bits==65540",
+        "if bits==65541",
+        "test_lx_bad_fonts"
+      ],
+      [
+        "bdf_scan",
+        "if top==2147483647",
+        "if false",
+        "test_lx_bad_fonts"
+      ],
+      [
+        "reply test_reply",
+        "if tag>=6:",
+        "if true:",
+        "reply 0 "
+      ],
       [
         "row raster",
         "not invert and (colour&255)==0",
@@ -482,19 +660,19 @@
       ],
       [
         "bdf_bits",
-        "s.len==0 or s.len>8",
-        "s.len==0 and s.len>8",
+        "s.len>8",
+        "s.len>=8",
+        "test_lx_build_edges"
+      ],
+      [
+        "bdf_bits",
+        "s.len>8",
+        "false",
         "test_lx_bdf_edges"
       ],
       [
         "bdf_bits",
-        "s.len>8 or x>=16",
-        "s.len>8 and x>=16",
-        "test_lx_bdf_edges"
-      ],
-      [
-        "bdf_bits",
-        "s.len==0 or s.len>8 or x>=16",
+        "x>=16",
         "false",
         "test_lx_bdf_edges"
       ],
@@ -914,7 +1092,13 @@
       ]
     ]
   },
-  "wasm": 2028,
+  "wasm": 2224,
+  "fonts": {
+    "outputs": 202815,
+    "refused": 797185,
+    "gigabyte_rows": 2
+  },
+  "font_vectors": 154,
   "atlas": {
     "glyphs": 95,
     "rows": 1710,
@@ -941,10 +1125,24 @@
     "per_entry": 1000000,
     "invalid": 499968
   },
-  "bench": "oracle/bench.txt",
+  "geometry": {
+    "per_entry": 1000000,
+    "draw": [
+      836490,
+      163510
+    ],
+    "shapes": [
+      2532882,
+      467118
+    ],
+    "nearest": [
+      824435,
+      175565
+    ]
+  },
   "build_script": {
     "outputs": 6,
-    "refused": 12,
+    "refused": 23,
     "bypass": [
       "lx_build_step",
       "lx_compile_font"
@@ -955,28 +1153,493 @@
     "windows": 4,
     "passed": 76
   },
+  "result_use": {
+    "lx_chord": [
+      "harvest row",
+      587
+    ],
+    "lx_held": [
+      "harvest row",
+      0
+    ],
+    "lx_bit": [
+      "harvest row",
+      1825
+    ],
+    "lx_types": [
+      "harvest row",
+      0
+    ],
+    "lx_nearest": [
+      "harvest row",
+      684
+    ],
+    "lx_width": [
+      "harvest row",
+      1217
+    ],
+    "lx_scale": [
+      "harvest row",
+      1072
+    ],
+    "lx_pixels": [
+      "harvest row",
+      1072
+    ],
+    "lx_glyph": [
+      "harvest row",
+      1087
+    ],
+    "lx_opaque": [
+      "harvest row",
+      1490
+    ],
+    "lx_fade_checked": [
+      "harvest row",
+      1490
+    ],
+    "lx_empty": [
+      "harvest row",
+      1612
+    ],
+    "lx_activate": [
+      "pointer-9114555bf776d70d",
+      "lx_activate",
+      "fail"
+    ],
+    "lx_aim": [
+      "harvest",
+      "lx_aim"
+    ],
+    "lx_answer": [
+      "answers-2f1e1dfaa80265f0",
+      "lx_answer:out",
+      "fail"
+    ],
+    "lx_ask": [
+      "answers-2f1e1dfaa80265f0",
+      "lx_ask:out",
+      "fail"
+    ],
+    "lx_boot": [
+      "harvest",
+      "lx_boot:out"
+    ],
+    "lx_button_action": [
+      "pointer-9114555bf776d70d",
+      "lx_button_action",
+      "fail"
+    ],
+    "lx_center": [
+      "session-640c6f11535db85e",
+      "lx_center",
+      "fail"
+    ],
+    "lx_changed": [
+      "harvest",
+      "lx_changed:out"
+    ],
+    "lx_children": [
+      "harvest",
+      "lx_children:out"
+    ],
+    "lx_command": [
+      "remote-b15bd9f48e7c509d",
+      "lx_command",
+      "fail"
+    ],
+    "lx_consumed": [
+      "harvest",
+      "lx_consumed"
+    ],
+    "lx_contact_boot": [
+      "pointer-9114555bf776d70d",
+      "lx_contact_boot:out",
+      "fail"
+    ],
+    "lx_contains_status": [
+      "harvest",
+      "lx_contains_status"
+    ],
+    "lx_control": [
+      "harvest",
+      "lx_control"
+    ],
+    "lx_declares": [
+      "pointer-9114555bf776d70d",
+      "lx_declares",
+      "fail"
+    ],
+    "lx_device": [
+      "harvest",
+      "lx_device:out"
+    ],
+    "lx_display": [
+      "harvest",
+      "lx_display:out"
+    ],
+    "lx_draw_text": [
+      "harvest",
+      "lx_draw_text:out"
+    ],
+    "lx_due": [
+      "session-640c6f11535db85e",
+      "lx_due",
+      "fail"
+    ],
+    "lx_edit": [
+      "harvest",
+      "lx_edit:out"
+    ],
+    "lx_edit_room": [
+      "harvest",
+      "lx_edit_room"
+    ],
+    "lx_face": [
+      "harvest",
+      "lx_face:out"
+    ],
+    "lx_field": [
+      "harvest",
+      "lx_field"
+    ],
+    "lx_finish_pass": [
+      "harvest",
+      "lx_finish_pass:out"
+    ],
+    "lx_flags": [
+      "harvest",
+      "lx_flags:out"
+    ],
+    "lx_focus": [
+      "harvest",
+      "lx_focus"
+    ],
+    "lx_focus_by": [
+      "harvest",
+      "lx_focus_by:out"
+    ],
+    "lx_frame_bounds": [
+      "harvest",
+      "lx_frame_bounds:out"
+    ],
+    "lx_glyph_index": [
+      "harvest",
+      "lx_glyph_index"
+    ],
+    "lx_hit": [
+      "harvest",
+      "lx_hit"
+    ],
+    "lx_indicators": [
+      "harvest",
+      "lx_indicators"
+    ],
+    "lx_inner": [
+      "harvest",
+      "lx_inner:out"
+    ],
+    "lx_keep_picture": [
+      "pictures-2f277d0b3ccade2a",
+      "lx_keep_picture",
+      "fail"
+    ],
+    "lx_key": [
+      "harvest",
+      "lx_key"
+    ],
+    "lx_key_byte": [
+      "harvest",
+      "lx_key_byte"
+    ],
+    "lx_key_event": [
+      "harvest",
+      "lx_key_event:out"
+    ],
+    "lx_keyboard": [
+      "pointer-9114555bf776d70d",
+      "lx_keyboard:out",
+      "fail"
+    ],
+    "lx_keypad": [
+      "typing-f08b1a09aa19cdf3",
+      "lx_keypad",
+      "fail"
+    ],
+    "lx_label_next": [
+      "harvest",
+      "lx_label_next"
+    ],
+    "lx_label_part": [
+      "harvest",
+      "lx_label_part:out"
+    ],
+    "lx_label_push": [
+      "harvest",
+      "lx_label_push"
+    ],
+    "lx_line_end": [
+      "harvest",
+      "lx_line_end"
+    ],
+    "lx_line_position": [
+      "harvest",
+      "lx_line_position"
+    ],
+    "lx_mail_slot": [
+      "pointer-9114555bf776d70d",
+      "lx_mail_slot:out",
+      "fail"
+    ],
+    "lx_maximum": [
+      "pointer-9114555bf776d70d",
+      "lx_maximum",
+      "fail"
+    ],
+    "lx_measure": [
+      "harvest",
+      "lx_measure:out"
+    ],
+    "lx_name": [
+      "harvest",
+      "lx_name"
+    ],
+    "lx_new": [
+      "harvest",
+      "lx_new:out"
+    ],
+    "lx_notify": [
+      "pointer-9114555bf776d70d",
+      "lx_notify",
+      "fail"
+    ],
+    "lx_opacity": [
+      "harvest",
+      "lx_opacity"
+    ],
+    "lx_pad": [
+      "harvest",
+      "lx_pad"
+    ],
+    "lx_page": [
+      "typing-f08b1a09aa19cdf3",
+      "lx_page",
+      "fail"
+    ],
+    "lx_paint_actions": [
+      "harvest",
+      "lx_paint_actions"
+    ],
+    "lx_paint_offset": [
+      "pointer-9114555bf776d70d",
+      "lx_paint_offset",
+      "fail"
+    ],
+    "lx_paragraph": [
+      "harvest",
+      "lx_paragraph"
+    ],
+    "lx_pending": [
+      "harvest",
+      "lx_pending"
+    ],
+    "lx_picture": [
+      "harvest",
+      "lx_picture:out"
+    ],
+    "lx_pixel": [
+      "harvest",
+      "lx_pixel"
+    ],
+    "lx_pixels_needed": [
+      "harvest",
+      "lx_pixels_needed"
+    ],
+    "lx_pointer": [
+      "harvest",
+      "lx_pointer:out"
+    ],
+    "lx_ppm": [
+      "harvest",
+      "lx_ppm:out"
+    ],
+    "lx_ppm_room": [
+      "harvest",
+      "lx_ppm_room"
+    ],
+    "lx_present": [
+      "harvest",
+      "lx_present:out"
+    ],
+    "lx_raster": [
+      "harvest",
+      "lx_raster:out"
+    ],
+    "lx_rect": [
+      "pixels-2cf6f6465b360dc0",
+      "lx_rect:out",
+      "fail"
+    ],
+    "lx_reply": [
+      "answers-2f1e1dfaa80265f0",
+      "lx_reply:out",
+      "fail"
+    ],
+    "lx_reply_next": [
+      "answers-2f1e1dfaa80265f0",
+      "lx_reply_next:out",
+      "hang"
+    ],
+    "lx_reset_keys": [
+      "typing-f08b1a09aa19cdf3",
+      "lx_reset_keys:out",
+      "fail"
+    ],
+    "lx_resize": [
+      "harvest",
+      "lx_resize:out"
+    ],
+    "lx_reveal": [
+      "regressions-c97eb7cb4fff0961",
+      "lx_reveal",
+      "fail"
+    ],
+    "lx_revision": [
+      "harvest",
+      "lx_revision:out"
+    ],
+    "lx_round_edge": [
+      "pixels-2cf6f6465b360dc0",
+      "lx_round_edge",
+      "fail"
+    ],
+    "lx_run": [
+      "harvest",
+      "lx_run:out"
+    ],
+    "lx_scaled": [
+      "harvest",
+      "lx_scaled:out"
+    ],
+    "lx_scaled_count": [
+      "harvest",
+      "lx_scaled_count"
+    ],
+    "lx_scaled_size": [
+      "harvest",
+      "lx_scaled_size"
+    ],
+    "lx_scroll": [
+      "pointer-9114555bf776d70d",
+      "lx_scroll",
+      "fail"
+    ],
+    "lx_scroller": [
+      "pointer-9114555bf776d70d",
+      "lx_scroller",
+      "fail"
+    ],
+    "lx_shortcut": [
+      "typing-f08b1a09aa19cdf3",
+      "lx_shortcut",
+      "fail"
+    ],
+    "lx_shortcut_allowed": [
+      "regressions-c97eb7cb4fff0961",
+      "lx_shortcut_allowed",
+      "fail"
+    ],
+    "lx_show_focus": [
+      "harvest",
+      "lx_show_focus:out"
+    ],
+    "lx_size": [
+      "harvest",
+      "lx_size"
+    ],
+    "lx_snap": [
+      "harvest",
+      "lx_snap:out"
+    ],
+    "lx_sources": [
+      "pictures-2f277d0b3ccade2a",
+      "lx_sources:out",
+      "fail"
+    ],
+    "lx_stale": [
+      "harvest",
+      "lx_stale"
+    ],
+    "lx_stop": [
+      "regressions-c97eb7cb4fff0961",
+      "lx_stop",
+      "fail"
+    ],
+    "lx_strike": [
+      "remote-b15bd9f48e7c509d",
+      "lx_strike",
+      "fail"
+    ],
+    "lx_stroke": [
+      "harvest",
+      "lx_stroke"
+    ],
+    "lx_tab": [
+      "regressions-c97eb7cb4fff0961",
+      "lx_tab",
+      "fail"
+    ],
+    "lx_turn": [
+      "harvest",
+      "lx_turn"
+    ],
+    "lx_visible_node": [
+      "harvest",
+      "lx_visible_node"
+    ],
+    "lx_walk": [
+      "harvest",
+      "lx_walk"
+    ],
+    "lx_word_count": [
+      "harvest",
+      "lx_word_count"
+    ],
+    "lx_wrap": [
+      "harvest",
+      "lx_wrap:out"
+    ],
+    "lx_wrap_room": [
+      "harvest",
+      "lx_wrap_room"
+    ],
+    "lx_abandoned": [
+      "constant",
+      "the message of a dropped Answer is a Rust string literal; the plan sees only that the call failed (test_lx_abandoned_text compares K's bytes with the literal read from the Rust tree)"
+    ]
+  },
   "bypass": {
     "refused": {
-      "base_roundf": "regressions",
+      "base_roundf": "pointer",
       "lx_abandoned": "answers",
-      "lx_activate": "native",
+      "lx_activate": "pointer",
       "lx_aim": "harvest",
-      "lx_answer": "answers",
+      "lx_answer": "pointer",
       "lx_ask": "answers",
       "lx_bit": "harvest",
       "lx_boot": "harvest",
-      "lx_button_action": "regressions",
-      "lx_center": "regressions",
+      "lx_button_action": "pointer",
+      "lx_center": "pointer",
       "lx_changed": "harvest",
       "lx_children": "harvest",
       "lx_chord": "harvest",
-      "lx_command": "regressions",
+      "lx_command": "pointer",
       "lx_consumed": "harvest",
       "lx_contact_boot": "harvest",
       "lx_contains_status": "harvest",
       "lx_control": "harvest",
-      "lx_declares": "regressions",
-      "lx_device": "regressions",
+      "lx_declares": "pointer",
+      "lx_device": "harvest",
       "lx_display": "harvest",
       "lx_draw_text": "harvest",
       "lx_due": "session",
@@ -1000,27 +1663,27 @@
       "lx_keep_picture": "pictures",
       "lx_key": "harvest",
       "lx_key_byte": "harvest",
-      "lx_key_event": "typing",
-      "lx_keyboard": "keyboard",
+      "lx_key_event": "harvest",
+      "lx_keyboard": "pointer",
       "lx_keypad": "typing",
-      "lx_label_next": "regressions",
-      "lx_label_part": "regressions",
-      "lx_label_push": "regressions",
+      "lx_label_next": "harvest",
+      "lx_label_part": "harvest",
+      "lx_label_push": "harvest",
       "lx_line_end": "harvest",
       "lx_line_position": "harvest",
       "lx_mail_slot": "harvest",
-      "lx_maximum": "regressions",
+      "lx_maximum": "pointer",
       "lx_measure": "harvest",
       "lx_name": "harvest",
       "lx_nearest": "harvest",
       "lx_new": "harvest",
-      "lx_notify": "answers",
+      "lx_notify": "pointer",
       "lx_opacity": "harvest",
       "lx_opaque": "harvest",
       "lx_pad": "harvest",
       "lx_page": "typing",
       "lx_paint_actions": "harvest",
-      "lx_paint_offset": "regressions",
+      "lx_paint_offset": "pointer",
       "lx_paragraph": "harvest",
       "lx_pending": "harvest",
       "lx_picture": "harvest",
@@ -1039,16 +1702,16 @@
       "lx_resize": "harvest",
       "lx_reveal": "regressions",
       "lx_revision": "harvest",
-      "lx_round_edge": "session",
+      "lx_round_edge": "pixels",
       "lx_run": "harvest",
       "lx_scale": "harvest",
       "lx_scaled": "harvest",
       "lx_scaled_count": "harvest",
       "lx_scaled_size": "harvest",
-      "lx_scroll": "regressions",
-      "lx_scroller": "regressions",
+      "lx_scroll": "pointer",
+      "lx_scroller": "pointer",
       "lx_shortcut": "harvest",
-      "lx_shortcut_allowed": "regressions",
+      "lx_shortcut_allowed": "pointer",
       "lx_show_focus": "harvest",
       "lx_size": "harvest",
       "lx_snap": "harvest",
