@@ -59,6 +59,14 @@ seeds=[
     ('binder','expected a name, found','expected a symbol, found','expected'),
     ('duplicate_attr','ranges[j*2+1]-at==width','ranges[j*2+1]-at!=width','dups'),
     ('duplicate_location','first declared at','also declared at','dups'),
+    ('decl_skip','if p.pos==start:', 'if p.pos!=start:', 'declarations'),
+    ('decl_limit','not p.recover or n>=CS_MAX_REFUSALS','not p.recover or n>CS_MAX_REFUSALS','declarations'),
+    ('decl_restore','if disabled:\n    let restored=cs_p_discard_end(edit p:, saved:)\n  if child.status', 'if not disabled:\n    let restored=cs_p_discard_end(edit p:, saved:)\n  if child.status', 'cursor_decl_capacity'),
+    ('decl_mark','mark: raw, kind: 8','mark: raw, kind: 7','declarations'),
+    ('timeline','idx: prior[i]+1','idx: prior[i]','declarations'),
+    ('legacy_shape','shape Name','shape Identifier','declarations'),
+    ('import_message','only a \\x60.contract','only the \\x60.contract','declarations'),
+    ('route_duplicate','start==p.pos and has_routes','start!=p.pos and has_routes','cursor_decl_capacity'),
 ]
 for name,old,new,test in seeds:
     assert tests.count(old)==1,old

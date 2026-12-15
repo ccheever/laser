@@ -479,6 +479,8 @@ fn declarations() {
                     );
                 }
             }
+            let begin = out.len();
+            put(&mut out, 0);
             text(&mut out, s);
             for n in [
                 recover as usize,
@@ -532,6 +534,8 @@ fn declarations() {
                     }
                 }
             }
+            let size = u32::try_from(out.len() - begin - 4).unwrap();
+            out[begin..begin + 4].copy_from_slice(&size.to_le_bytes());
         }
     }
     std::fs::write("declarations.bin", out).unwrap();

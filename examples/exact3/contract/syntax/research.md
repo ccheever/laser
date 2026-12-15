@@ -366,3 +366,16 @@ wasm32 without Rust. The focused lexer replay passed 57/57 on three
 builds, including control characters immediately outside the whitespace
 range and a refused string write retried into a larger loan at a
 nonzero offset. The short loan may retain unpublished bytes.
+
+[observed] With 21 sources the development verifier certified 1,051
+of 1,957 sites, retaining 906 checks. The 38 cursor tests passed on
+three builds. The 140 additional declaration cases compare recovering
+and fail-fast modes on the same 70 inputs. Public parse_source_partial_raw
+independently checks kept roots and diagnostics in recovering mode.
+A scratch projection observes parser position, hidden names, timelines
+and completed events on either exit. Cases include 19, 20 and 21
+refusals, failures that consumed no input, nested slashdash prefixes
+and a disabled duplicate of a live timeline. The production request
+selects the next child without K recursion. The test driver supplies
+only the timeline and ungrouped import productions. The complete
+AST producer and deferred method resolution are still outstanding.
