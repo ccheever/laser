@@ -1,0 +1,5 @@
+// An inventory or a reply can span more than one u32 byte window.
+pub fn workspace(limit: u64) -> bool:
+	facets no_gc, fuel
+	var bytes: Arena[u8]=arena_new(limit)
+	return bytes.push(0)

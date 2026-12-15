@@ -62,6 +62,7 @@ fn k_reason(code: u32) -> Reason {
 
 #[derive(Debug, PartialEq, Eq)]
 enum Outcome {
+    Absent,
     Text(String),
     Names(BTreeSet<String>),
     Err(Reason, String, String),
@@ -81,9 +82,21 @@ fn from_rust_names(r: Result<BTreeSet<String>, Refusal>) -> Outcome {
     }
 }
 
+fn from_rust_key(r: Result<Option<String>, Refusal>) -> Outcome {
+    match r {
+        Ok(Some(s)) => Outcome::Text(s),
+        Ok(None) => Outcome::Absent,
+        Err(e) => Outcome::Err(e.reason, e.detail, e.fix.to_string()),
+    }
+}
+
 fn call_k(mem: &mut Vec<u32>, op: u32, raw: &[u8], cfg: &str) -> Outcome {
+    call_k_key(mem, op, raw, &[], cfg)
+}
+
+fn call_k_key(mem: &mut Vec<u32>, op: u32, raw: &[u8], key: &[u8], cfg: &str) -> Outcome {
     loop {
-        let h = k::loc_call(mem, op, raw, &[], cfg.as_bytes()).unwrap() as usize;
+        let h = k::loc_call(mem, op, raw, key, cfg.as_bytes()).unwrap() as usize;
         if mem[1] != 0 {
             let next = mem.len().saturating_mul(2);
             mem.resize(next, 0);
@@ -116,6 +129,9 @@ fn call_k(mem: &mut Vec<u32>, op: u32, raw: &[u8], cfg: &str) -> Outcome {
                 i += len;
             }
             return Outcome::Names(set);
+        }
+        if h == 0 && (op == 31 || (33..=36).contains(&op)) {
+            return Outcome::Absent;
         }
         return Outcome::Text(k_text(mem, h));
     }
@@ -174,6 +190,68 @@ const URLS: &[&str] = &[
 const REDIRECT_FROM: &[&str] = &["/old", "/old/:id", "/home", "/go/:x", "bad", "/:slug"];
 const REDIRECT_MAPS: &[&[(&str, &str)]] = &[&[], &[("id", "id")], &[("slug", "id")], &[("x", "x"), ("y", "id")]];
 const REDIRECT_STATUSES: &[u16] = &[301, 302, 307, 308, 200];
+const ORIGINS: &[Option<&str>] = &[
+    None,
+    None,
+    Some(""),
+    Some("https://notes.example/"),
+    Some(" \thttps://x///\u{1680}"),
+    Some("\u{2003}https://a\u{a0}"),
+    Some("\u{200b}x\u{3000}"),
+    Some("/"),
+    Some("  "),
+    Some("caf\u{e9}/"),
+];
+const POLICIES: &[WindowPolicy] = &[
+    WindowPolicy::Current,
+    WindowPolicy::Reuse,
+    WindowPolicy::Single,
+    WindowPolicy::New,
+];
+const MODES: usize = 9;
+const WELL_TYPED: &[&str] = &["id", "slug", "x", "view", "mode", "q", "sort"];
+const WELL_ENUMS: &[&[&str]] = &[&["a"], &["a", "b"], &["1", "true"]];
+const VALUES: &[&str] = &[
+    "42", "1", "0", "007", "-3", "true", "false", "a", "b", "about", "faq", "a%20b", "x%2Fy",
+    "9007199254740992", "", "%ZZ", "caf%C3%A9", "a+b", "..",
+];
+
+// A URL written from one row of the generated table: values in its captures,
+// declared and typed query names, a context and a fragment.
+fn compose(rng: &mut Rng, rows: &[Declared], queries: &[&str], typed: &[DeclaredParam], out: &mut String) {
+    out.clear();
+    let index = rng.below(rows.len());
+    let pattern = rows[index].pattern;
+    if pattern.len() <= 1 {
+        out.push_str(pattern);
+    } else {
+        for seg in pattern.strip_prefix('/').unwrap_or(pattern).split('/') {
+            out.push('/');
+            out.push_str(if seg.starts_with(':') { rng.pick(VALUES) } else { seg });
+        }
+    }
+    let pairs = rng.below(4);
+    for i in 0..pairs {
+        out.push(if i == 0 { '?' } else { '&' });
+        let own: Vec<&str> = typed.iter().filter(|p| p.route_index == index).map(|p| p.name).collect();
+        match rng.below(6) {
+            0 => {
+                out.push_str("_context=");
+                out.push_str(&frames::esc(rows[rng.below(rows.len())].pattern));
+                continue;
+            }
+            1 | 2 if !own.is_empty() => out.push_str(own[rng.below(own.len())]),
+            3 | 4 if !queries.is_empty() => out.push_str(queries[rng.below(queries.len())]),
+            _ => out.push_str(rng.pick(QUERIES_POOL)),
+        }
+        out.push('=');
+        out.push_str(rng.pick(VALUES));
+    }
+    if rng.chance(1, 5) {
+        out.push('#');
+        out.push_str(rng.pick(VALUES));
+    }
+}
 
 fn gen_kind(rng: &mut Rng) -> Kind<'static> {
     match rng.below(6) {
@@ -213,6 +291,11 @@ fn main() {
     let mut queries: Vec<&'static str> = Vec::with_capacity(4);
     let mut typed: Vec<DeclaredParam<'static>> = Vec::with_capacity(4);
     let mut redirects: Vec<Redirect<'static>> = Vec::with_capacity(2);
+    let mut policies: Vec<WindowPolicy> = Vec::with_capacity(8);
+    let mut composed = String::with_capacity(128);
+    let mut keys: u64 = 0;
+    let mut by_mode = [0u64; MODES];
+    let mut answered_by_mode = [0u64; MODES];
 
     const VALID_ROWS: &[(&str, &str)] = &[
         ("home", "/home"),
@@ -237,6 +320,7 @@ fn main() {
         queries.clear();
         typed.clear();
         redirects.clear();
+        policies.clear();
 
         let n_rows = if well_formed {
             1 + rng.below(5)
@@ -359,8 +443,9 @@ fn main() {
             });
         }
 
-        let mode = rng.below(7);
-        let use_typed = matches!(mode, 3 | 4 | 5);
+        // Every entry point takes the same share of the cases.
+        let mode = (case % MODES as u64) as usize;
+        let use_typed = matches!(mode, 3 | 4 | 5 | 7 | 8);
         if use_typed {
             let n_typed = rng.below(4);
             for _ in 0..n_typed {
@@ -373,16 +458,22 @@ fn main() {
                 };
                 let name = if adv {
                     rng.pick(PARAMS_POOL)
+                } else if well_formed {
+                    rng.pick(WELL_TYPED)
                 } else {
                     rng.pick(&PARAMS_POOL[..5])
                 };
-                let kind = gen_kind(&mut rng);
+                let kind = match gen_kind(&mut rng) {
+                    Kind::Enum(_) if well_formed => Kind::Enum(rng.pick(WELL_ENUMS)),
+                    kind => kind,
+                };
                 let required = rng.chance(1, 2);
                 let identity = rng.chance(1, 3);
-                let default_value = match rng.below(4) {
+                let default_value = match rng.below(5) {
                     0 => None,
                     1 => Some(""),
                     2 => Some("1"),
+                    3 => Some("a"),
                     _ => Some("a:b"),
                 };
                 typed.push(DeclaredParam {
@@ -395,7 +486,7 @@ fn main() {
                 });
             }
         }
-        if mode == 5 {
+        if mode == 5 || mode >= 7 {
             let n_red = rng.below(3);
             for _ in 0..n_red {
                 let to_route = if !rows.is_empty() && rng.chance(3, 4) {
@@ -412,8 +503,20 @@ fn main() {
             }
         }
 
-        let url = rng.pick(URLS);
-        let cfg = frames::config(&rows, &domains, &params, &queries, &typed, &redirects, &[]);
+        if mode == 7 {
+            let n_policies = rng.below(rows.len() + 2);
+            for _ in 0..n_policies {
+                policies.push(rng.pick(POLICIES));
+            }
+        }
+        if !rows.is_empty() && rng.chance(if adv { 1 } else { 3 }, 4) {
+            compose(&mut rng, &rows, &queries, &typed, &mut composed);
+        } else {
+            composed.clear();
+            composed.push_str(rng.pick(URLS));
+        }
+        let url = composed.as_str();
+        let cfg = frames::config(&rows, &domains, &params, &queries, &typed, &redirects, &policies);
 
         let (op_name, rust_out, k_out) = match mode {
             0 => (
@@ -459,11 +562,38 @@ fn main() {
                     call_k(&mut mem, op, raw.unwrap_or("").as_bytes(), &cfg),
                 )
             }
+            7 => {
+                let origin = rng.pick(ORIGINS);
+                (
+                    "canonical_entity_key",
+                    from_rust_key(canonical_entity_key(
+                        &rows, &params, &queries, &typed, &redirects, &policies, origin, url,
+                    )),
+                    call_k_key(&mut mem, 31, url.as_bytes(), origin.unwrap_or("").as_bytes(), &cfg),
+                )
+            }
+            8 => {
+                let origin = rng.pick(ORIGINS);
+                let policy = rng.pick(POLICIES);
+                (
+                    "canonical_entity_key_for_policy",
+                    from_rust_key(canonical_entity_key_for_policy(
+                        &rows, &params, &queries, &typed, &redirects, policy, origin, url,
+                    )),
+                    call_k_key(&mut mem, 33 + policy.as_u32(), url.as_bytes(), origin.unwrap_or("").as_bytes(), &cfg),
+                )
+            }
             _ => {
                 let n_addr = rng.below(5);
                 let mut addrs = BTreeSet::new();
                 for _ in 0..n_addr {
-                    addrs.insert(rng.pick(URLS).to_string());
+                    if !rows.is_empty() && rng.chance(1, 3) {
+                        let mut address = String::new();
+                        compose(&mut rng, &rows, &queries, &typed, &mut address);
+                        addrs.insert(address);
+                    } else {
+                        addrs.insert(rng.pick(URLS).to_string());
+                    }
                 }
                 let raw = addrs
                     .iter()
@@ -478,10 +608,15 @@ fn main() {
             }
         };
 
+        by_mode[mode] += 1;
+        if mode >= 7 && matches!(rust_out, Outcome::Text(_)) {
+            keys += 1;
+        }
         if matches!(rust_out, Outcome::Err(..)) {
             err_count += 1;
         } else {
             ok_count += 1;
+            answered_by_mode[mode] += 1;
         }
         if rust_out == k_out {
             matched += 1;
@@ -495,6 +630,23 @@ fn main() {
         }
     }
 
+    for (mode, name) in [
+        "canonical(None)",
+        "canonical(Some)",
+        "canonical_with_fragment",
+        "canonical_typed(no_frag)",
+        "canonical_typed(frag)",
+        "canonical_resolved",
+        "match_route_names",
+        "canonical_entity_key",
+        "canonical_entity_key_for_policy",
+    ]
+    .iter()
+    .enumerate()
+    {
+        println!("mode {name}: {} cases, {} answered", by_mode[mode], answered_by_mode[mode]);
+    }
+    println!("entity keys returned: {keys}");
     println!("fuzz_declared {matched} matched {failed} failed (total {total}, ok {ok_count}, err {err_count})");
     if failed != 0 {
         std::process::exit(1);

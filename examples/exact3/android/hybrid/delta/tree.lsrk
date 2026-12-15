@@ -1,0 +1,143 @@
+// Dirty IDs stay in first-touch order. A whole frame walks children
+// in structural order once even if two edges point at the same row.
+const AH_DL_HEAD: u32=6
+const AH_DL_ROW: u32=14
+
+fn ah_dl_index(x: Slice[u32],id: u32) -> u32:
+	var lo: u32=0
+	var hi=x[3]
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let at=AH_DL_HEAD+mid*AH_DL_ROW
+		if x[at]==id: return at
+		if x[at]<id: lo=mid+1
+		else: hi=mid
+	return 0
+
+fn ah_dl_same(x: Slice[u32],a: u32) -> bool:
+	if x[a+7]!=x[a+9]: return false
+	for i in 0..<x[a+7]:
+		if x[x[a+6]+i]!=x[x[a+8]+i]: return false
+	return true
+
+fn ah_dl_patch(x: Slice[u32],id,bits: u32) -> u32:
+	facets fuel
+	let a=ah_dl_index(x:,id:)
+	if a==0 or x[a+1]==0: return 0
+	if x[1]!=0 or x[a+4]==0 or x[a+5]!=x[a+2]: return 255
+	var mask=bits
+	if (mask&32)!=0 and ah_dl_same(x:,a:): mask=mask&(223)
+	if (x[a+3]&x[2])!=0: mask=mask|(16)
+	return mask
+
+@export_abi
+pub fn ah_delta_encode_whole_from_snapshot(x: Slice[u32],edit work: Slice[u32],edit dst: Slice[u32]) -> u32:
+	facets fuel
+	let n=x[3]
+	let roots=AH_DL_HEAD+n*AH_DL_ROW
+	if work.len<n or work.len-n<x[4]: return AH_DL_SHORT
+	for i in 0..<n: work[i]=0
+	var size: u32=0
+	var top=x[4]
+	for j in 0..<x[4]: work[n+j]=x[roots+x[4]-1-j]
+	while top!=0:
+		top-=1
+		let id=work[n+top]
+		let a=ah_dl_index(x:,id:)
+		if a==0: continue
+		let row=(a-AH_DL_HEAD)/AH_DL_ROW
+		if work[row]!=0: continue
+		work[row]=1
+		if dst.len-size<2: return AH_DL_SHORT
+		dst[size]=id
+		dst[size+1]=255
+		size+=2
+		let count=x[a+7]
+		if count>work.len-n-top: return AH_DL_SHORT
+		for i in 0..<count: work[n+top+i]=x[x[a+6]+count-1-i]
+		top+=count
+	return size
+
+@export_abi
+pub fn ah_delta_encode_delta(x: Slice[u32],edit work: Slice[u32],edit dst: Slice[u32]) -> u32:
+	facets fuel
+	if x[0]!=0: return ah_delta_encode_whole_from_snapshot(x:,edit work:,edit dst:)
+	let start=AH_DL_HEAD+x[3]*AH_DL_ROW+x[4]
+	let n=x[3]
+	if n>work.len/2: return AH_DL_SHORT
+	for i in 0..<n: work[i]=0
+	var count: u32=0
+	for i in 0..<x[5]:
+		let a=ah_dl_index(x:,id:x[start+i*2])
+		if a==0 or x[a+1]==0: continue
+		let j=(a-AH_DL_HEAD)/AH_DL_ROW
+		if work[j]==0:
+			work[n+count]=a
+			count+=1
+		work[j]=work[j]|x[start+i*2+1]|256
+	var size: u32=0
+	for i in 0..<count:
+		let a=work[n+i]
+		let id=x[a]
+		let j=(a-AH_DL_HEAD)/AH_DL_ROW
+		let mask=ah_dl_patch(x:,id:,bits:work[j]&255)
+		if mask==0: continue
+		if dst.len-size<2: return AH_DL_SHORT
+		dst[size]=id
+		dst[size+1]=mask
+		size+=2
+	return size
+
+fn ah_dl_max(a,b: u32) -> u32:
+	if f32_from_bits(b)>f32_from_bits(a) or (a&0x7fffffff)>0x7f800000: return b
+	return a
+
+@export_abi
+pub fn ah_delta_extent(x: Slice[u32],ox,oy: u32,edit work: Slice[u32]) -> u64:
+	facets fuel
+	let roots=AH_DL_HEAD+x[3]*AH_DL_ROW
+	var top=x[4]
+	if top>work.len/3: return 0xffffffffffffffff
+	for i in 0..<x[4]:
+		work[3*i]=x[roots+i]
+		work[3*i+1]=ox
+		work[3*i+2]=oy
+	var width: u32=0
+	var height: u32=0
+	while top!=0:
+		top-=1
+		let a=ah_dl_index(x:,id:work[top*3])
+		if a==0 or x[a+1]==0: continue
+		let left=f32_from_bits(work[top*3+1])+f32_from_bits(x[a+10])
+		let y=f32_from_bits(work[top*3+2])+f32_from_bits(x[a+11])
+		width=ah_dl_max(a:width,b:f32_to_bits(left+f32_from_bits(x[a+12])))
+		height=ah_dl_max(a:height,b:f32_to_bits(y+f32_from_bits(x[a+13])))
+		if (x[a+3]&x[2])!=0: continue
+		let count=x[a+7]
+		if count>work.len/3-top: return 0xffffffffffffffff
+		for i in 0..<count:
+			let p=3*(top+i)
+			work[p]=x[x[a+6]+i]
+			work[p+1]=f32_to_bits(left)
+			work[p+2]=f32_to_bits(y)
+		top+=count
+	return as_u64(width)|(as_u64(height)<<32)
+
+@export_abi
+pub fn ah_delta_scroll(x: Slice[u32],edit dst: Slice[u8]) -> u32:
+	if dst.len<16 or x.len<8: return AH_DL_SHORT
+	var width: u32=0
+	var height: u32=0
+	var lo: u32=0x7f800000
+	var hi: u32=0xff800000
+	if x[0]!=0:
+		width=ah_dl_max(a:x[1],b:x[3])
+		height=ah_dl_max(a:x[2],b:x[4])
+		if x[5]!=0:
+			lo=x[6]
+			hi=x[7]
+	scene_put32(edit dst:,i:0,v:width)
+	scene_put32(edit dst:,i:4,v:height)
+	scene_put32(edit dst:,i:8,v:lo)
+	scene_put32(edit dst:,i:12,v:hi)
+	return 16
