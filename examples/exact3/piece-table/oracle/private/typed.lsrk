@@ -37,6 +37,7 @@ pub fn test_pt_typed_storage() -> bool:
 	var dst: FixedArray[u8,1]=fixed_new()
 	let b=b"ceiling"
 	let refusal=~as_u64(0)
+	if pt_typed(fields: f.as_slice().take(0), b:, edit t: tiny.as_mut_slice(), edit dst: dst.as_mut_slice())!=refusal: return false
 	if pt_typed(fields: f.as_slice().take(0), b:, edit t: small.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
 	if pt_typed(fields: f.as_slice(), b:, edit t: short_.as_mut_slice(), edit dst: dst.as_mut_slice())!=refusal: return false
 	if pt_typed(fields: f.as_slice(), b:, edit t: tiny.as_mut_slice(), edit dst: dst.as_mut_slice())!=refusal: return false

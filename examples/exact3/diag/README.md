@@ -65,10 +65,19 @@ The build ABI returns all ones on short storage, bit 33 with the failing
 offset for TOML syntax, or bit 32 on malformed requests or schema errors.
 Operation 28 takes name frames followed by record and input presence bytes.
 A high word of 3 gives the length of a K-generated build error in the low
-word. The adapter prints the message and exits with status 1. The runtime embeds
-DG_SCHEMA and DG_TABLE for the pin. Their bounded decoder scratch is
-separate from the growable build ABI. General build error text differs
-from Rust. See research.md.
+word. The adapter prints the message and exits with status 1. The pinned runtime reads DG_SCHEMA
+and the row frames DG_ROWS. K generates those frames from the TOML table
+with `dg_compile` operation 16. The check compares the resulting bytes
+against the committed constant. The original DG_TABLE remains available
+for testing the parser and source generator. General build errors still
+differ from Rust. See research.md.
+
+Both the standalone port and the test module build with the default
+64 KiB Wasm stack. The native runner uses `replay.lsrk`. For Wasm,
+`oracle/join.py` writes `wasm_replay.lsrk` with identical assertions and
+three large test buffers supplied as slices by `oracle/wasm.js`. The
+optional instrumentation example below uses the native-style helpers
+with local arrays and therefore requests additional stack.
 
 ## Reproduction
 
@@ -85,7 +94,7 @@ bash check.sh
 bash check.sh bench
 ```
 
-The check matches each vendored base module against the published
+The check matches the files in both vendor/base and vendor/toml against the published
 snapshots under `../base/snapshot` and requires a match to the recorded
 version. This checkout uses 006. The check rebuilds the Rust reference and compares every harvested call
 with `oracle/vectors`. It runs the joined K tests in three native arms
@@ -118,5 +127,5 @@ node oracle/trace.js "$work/test.wasm"
 ```
 
 The check script, top-level oracle files and private tests contain
-2,334 lines of scaffolding, plus 541 adapter lines and 267 generated
+2,502 lines of scaffolding, plus 638 adapter lines and 276 generated
 vector lines. These counts exclude the port and do not earn coverage.
