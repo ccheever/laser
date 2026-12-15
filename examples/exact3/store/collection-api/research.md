@@ -524,3 +524,46 @@ builds after that correction. Moving the growth function also changed
 the forward.lsrk sample. The fault `h[state+9]!=2` to `false` on line
 81 survived legal iterator traces. A K-only protocol test now sends a
 field end while K awaits a row and checks CA_TAG and suffix release.
+
+## Full check after integration
+
+[observed] The reference tree remained unchanged. The stock run passed
+69 tests. Rust regenerated the 19,589 vectors and 11 additional private
+witnesses byte for byte. After sharing identical stateless comparisons,
+16,782 events were required and replayed. Each complete history stayed
+live, including both the 1,000-row and 8,000-row histories. The ten
+generated suites passed 1,377 test executions, and the supplemental suite
+passed 62. These include repeated tests from linked modules. Both
+ownership faults, both complexity faults and 26 other targeted faults
+failed the intended execution checks. The first ownership fault also
+failed three other assertions.
+
+Both profiles matched all 19,589 vectors on each target. Each Wasm
+profile also passed 18 exported tests. The following Lean counts are
+the same for native64 and wasm32. Residual guards still execute.
+
+| Profile | Functions | Approved | Residual |
+|---|---:|---:|---:|
+| Scalar | 401 | 2,393 | 2,797 |
+| Wide | 403 | 2,406 | 2,816 |
+
+[observed] The native oracle compared 10,000 rollback pairs, 1,000
+field digests, 1,024 SHA-256 IDs in each form, all 1,112,064 Unicode
+scalars, 3,015,171 numeric conversions and 6,532 fixed structural packet
+comparisons. The numeric count includes one million generated decimals
+per numeric scalar. A further million generated packets per record tag
+ran through both structural and checked decoding. All 44 typed-reader
+runs compared one million inputs apiece, including the remaining bytes
+on failure. One million layout cases included 331,018 successful reads,
+109,843 paged cases and 286,337 successful fills. The evidence records
+the per-entry counts and both outcomes. These generated comparisons
+run on native code. The committed corpus also runs under Pilot, the
+sanitizer and Wasm.
+
+The combined run used a fresh Cargo target and reused hash-verified
+successful work with `--resume`. The oversize suite and hand-written
+fault jobs ran alongside the other suites with the same compiler,
+generated programs and vectors. The Rust-free verification also joined
+byte-identical modules with the reference tree unset. The earlier
+benchmark above remains the single historical measurement. It does
+not measure this revision or the integrated control flow.
