@@ -17,4 +17,18 @@ fn main() {
         assert_eq!(k.copy(0, &mut dst).unwrap() as usize, data.len());
         assert_eq!(dst, data);
     }
+    // Two full publications coexist until commit. A rejected third
+    // candidate must leave the entire second publication unchanged.
+    assert!(!k.publish(0, &vec![0; (1 << 24) + 1]).unwrap());
+    let mut data = vec![0x1f; 1 << 24];
+    assert!(k.publish(0, &data).unwrap());
+    data.fill(0x5d);
+    assert!(k.publish(0, &data).unwrap());
+    assert!(!k.publish(0, &vec![0; (1 << 24) + 1]).unwrap());
+    let mut short = [0xff; 1];
+    assert_eq!(k.copy(0, &mut short).unwrap(), 1 << 24);
+    assert_eq!(short, [0xff]);
+    let mut dst = vec![0; data.len()];
+    assert_eq!(k.copy(0, &mut dst).unwrap() as usize, data.len());
+    assert_eq!(dst, data);
 }

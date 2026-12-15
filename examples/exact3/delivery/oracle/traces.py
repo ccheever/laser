@@ -8,7 +8,7 @@ from pathlib import Path
 from collections import Counter
 import difflib, hashlib, json, os, re, shutil, subprocess, sys
 
-work=Path(os.environ["CARGO_TARGET_DIR"])/"delivery"
+work=Path(os.environ["CARGO_TARGET_DIR"]).resolve()/"delivery-audit"
 cwd=work/"trace"
 cwd.mkdir(exist_ok=True)
 env=dict(os.environ,TMPDIR=str(cwd))
@@ -110,6 +110,18 @@ def compare(mode,point=None,fault=None):
     return probes,row
 
 
+def compare_point(point):
+    return [compare("full",point,fault)[1] for fault in ("error","crash")]
+
+
+def assign_directory():
+    global cwd,env
+    import multiprocessing
+    cwd=work/("trace"+str(multiprocessing.current_process()._identity[0]))
+    cwd.mkdir(exist_ok=True)
+    env=dict(os.environ,TMPDIR=str(cwd))
+
+
 if __name__=="__main__":
     probes,baseline=compare("full")
     assert baseline[4]=="Ok(())"
@@ -117,12 +129,14 @@ if __name__=="__main__":
     assert cancel[4]=="Err(StaleRelease)",cancel
     rows=[baseline,cancel]
     if len(sys.argv)>1: probes=probes[:int(sys.argv[1])]
-    for i,point in enumerate(probes):
-        for fault in ("error","crash"):
-            _,row=compare("full",point,fault)
-            rows.append(row)
-        if i%20==0: print(i,len(probes),flush=True)
+    import multiprocessing
+    with multiprocessing.get_context("fork").Pool(2,initializer=assign_directory) as pool:
+        for i,pair in enumerate(pool.imap(compare_point,probes)):
+            rows.extend(pair)
+            if i%20==0:
+                (work/"trace-progress").write_text(f"{i+1}/{len(probes)}\n")
+                print(i,len(probes),flush=True)
     if len(sys.argv)==1:
-        Path("oracle/journey.jsonl").write_text("".join(json.dumps(r)+"\n" for r in rows))
+        (work/"journey.jsonl").write_text("".join(json.dumps(r)+"\n" for r in rows))
     print(json.dumps(dict(scenarios=len(rows),errors=len(probes),crashes=len(probes),
                           cancellation=1,requests=dict(Counter(p[0] for p in probes)))))

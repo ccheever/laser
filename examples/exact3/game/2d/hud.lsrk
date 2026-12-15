@@ -106,6 +106,8 @@ pub fn g2_hud_layout(text: Slice[u8], x, y, size, align: u32, edit dst: Slice[u8
 			at=as_u32(scalar>>32)
 			if as_u32(scalar)==10: break
 			columns=columns+1
+		// Each scan consumes a scalar, even for a line consisting only of LF.
+		if at==begin: return 0xffffffff
 		let width=g2_float(columns)*advance
 		var start=f32_from_bits(x)
 		if align==1: start=start-width*half

@@ -53,7 +53,13 @@ pub const fn raw(d: Definition) -> [u32; 32] {
         Definition::Framed(e, f) => {
             let mut r = fields(e);
             r[28] = 2;
-            r[25] = f.len() as u32;
+            // Keep an overlong nonempty span distinct from an empty run.
+            // fx_run_valid rejects it before any frames are read.
+            r[25] = if f.len() <= u32::MAX as usize {
+                f.len() as u32
+            } else {
+                u32::MAX
+            };
             r
         }
     }
@@ -94,7 +100,12 @@ pub fn place(w: &[u32]) -> Pose {
     let f = f32::from_bits;
     Pose {
         translation: vector(w),
-        rotation: Quat{x:f(w[3]),y:f(w[4]),z:f(w[5]),w:f(w[6])},
+        rotation: Quat {
+            x: f(w[3]),
+            y: f(w[4]),
+            z: f(w[5]),
+            w: f(w[6]),
+        },
         scale: vector(&w[7..]),
     }
 }

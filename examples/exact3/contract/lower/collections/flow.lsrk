@@ -1,0 +1,431 @@
+// Four words per admitted attribute. Name and string ordinals follow
+// cl_col_attr and cl_col_string. Kind 1/2 is true/false, 3 a literal
+// number, 4 a string. Facts bits encode zero, positive points, nonnegative
+// points, flex bound and positive numeric literal.
+@export_abi
+pub fn cl_col_attr(name: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(name): return CL_NONE
+  if cl_same(a: name, b: b"virtualized"): return 1
+  if cl_same(a: name, b: b"display"): return 2
+  if cl_same(a: name, b: b"flex-direction"): return 3
+  if cl_same(a: name, b: b"estimated-item-width"): return 4
+  if cl_same(a: name, b: b"estimated-item-height"): return 5
+  if cl_same(a: name, b: b"scroll-restoration"): return 6
+  if cl_same(a: name, b: b"scroll-start"): return 7
+  if cl_same(a: name, b: b"reorderdrop"): return 8
+  if cl_same(a: name, b: b"gap"): return 9
+  if cl_same(a: name, b: b"row-gap"): return 10
+  if cl_same(a: name, b: b"column-gap"): return 11
+  if cl_same(a: name, b: b"height"): return 12
+  if cl_same(a: name, b: b"max-height"): return 13
+  if cl_same(a: name, b: b"flex"): return 14
+  if cl_same(a: name, b: b"flex-wrap"): return 15
+  if cl_same(a: name, b: b"justify-content"): return 16
+  if cl_same(a: name, b: b"direction"): return 17
+  if cl_same(a: name, b: b"position"): return 18
+  if cl_same(a: name, b: b"overflow"): return 19
+  if cl_same(a: name, b: b"overflow-x"): return 20
+  if cl_same(a: name, b: b"overflow-y"): return 21
+  if cl_same(a: name, b: b"grid-template-rows"): return 22
+  if cl_same(a: name, b: b"grid-template-columns"): return 23
+  if cl_same(a: name, b: b"keep-mounted"): return 24
+  if cl_same(a: name, b: b"reach-margin"): return 25
+  if cl_same(a: name, b: b"reachstart"): return 26
+  if cl_same(a: name, b: b"reachend"): return 27
+  if cl_same(a: name, b: b"reorderGroup"): return 28
+  if cl_same(a: name, b: b"id"): return 29
+  return 0
+
+@export_abi
+pub fn cl_col_string(s: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(s): return CL_NONE
+  if cl_same(a: s, b: b"block"): return 1
+  if cl_same(a: s, b: b"flex"): return 2
+  if cl_same(a: s, b: b"row"): return 3
+  if cl_same(a: s, b: b"auto"): return 4
+  if cl_same(a: s, b: b"manual"): return 5
+  if cl_same(a: s, b: b"start"): return 6
+  if cl_same(a: s, b: b"end"): return 7
+  if cl_same(a: s, b: b"nowrap"): return 8
+  if cl_same(a: s, b: b"flex-start"): return 9
+  if cl_same(a: s, b: b"normal"): return 10
+  if cl_same(a: s, b: b"rtl"): return 11
+  if cl_same(a: s, b: b"relative"): return 12
+  if cl_same(a: s, b: b"static"): return 13
+  if cl_same(a: s, b: b"sticky"): return 14
+  if cl_same(a: s, b: b"contents"): return 15
+  if cl_same(a: s, b: b"scroll"): return 16
+  if cl_same(a: s, b: b"hidden"): return 17
+  return 0
+
+fn cl_col_first(attrs: Slice[u32], name: u32) -> u32:
+  facets no_gc, fuel
+  let n=attrs.len/4
+  for i in 0..<n:
+    if attrs[i*4]==name: return i*4
+  return CL_NONE
+
+@export_abi
+pub fn cl_row_list(attrs: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let p=cl_col_first(attrs:, name: 2)
+  return p!=CL_NONE and attrs[p+1]==2
+
+@export_abi
+pub fn cl_col_virtual(list: bool, attrs: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let p=cl_col_first(attrs:, name: 1)
+  return list and p!=CL_NONE and attrs[p+2]==1
+
+fn cl_col_problem(code, at: u32) -> u64:
+  return (as_u64(at/4)<<32)|as_u64(code)
+
+// Attribute refusal codes are stable within this group. A bare code
+// for a missing bound or invalid template points to the container.
+@export_abi
+pub fn cl_col_axis(attrs: Slice[u32], row: bool) -> u64:
+  facets no_gc, fuel
+  if attrs.len%4!=0: return 255
+  let display=cl_col_first(attrs:, name: 2)
+  if display!=CL_NONE and attrs[display+1]!=1 and attrs[display+1]!=2: return cl_col_problem(code: 1, at: display)
+  let direction=cl_col_first(attrs:, name: 3)
+  if direction!=CL_NONE:
+    if not row: return cl_col_problem(code: 2, at: direction)
+    if attrs[direction+1]!=3: return cl_col_problem(code: 3, at: direction)
+  var other: u32=4
+  if row: other=5
+  let estimate=cl_col_first(attrs:, name: other)
+  if estimate!=CL_NONE: return cl_col_problem(code: 4, at: estimate)
+  let restore=cl_col_first(attrs:, name: 6)
+  if restore!=CL_NONE and attrs[restore+1]!=4 and attrs[restore+1]!=5: return cl_col_problem(code: 5, at: restore)
+  let start=cl_col_first(attrs:, name: 7)
+  if start!=CL_NONE and attrs[start+1]!=6 and attrs[start+1]!=7: return cl_col_problem(code: 6, at: start)
+  let reorder=cl_col_first(attrs:, name: 8)
+  if row and reorder!=CL_NONE: return cl_col_problem(code: 7, at: reorder)
+  let n=attrs.len/4
+  var bound=false
+  for i in 0..<n:
+    let p=i*4
+    let name=attrs[p]
+    if (name==12 or name==13) and attrs[p+1]!=4: bound=true
+    if name==14 and (attrs[p+3]&8)!=0: bound=true
+    if name>=9 and name<=11:
+      if not row and (attrs[p+3]&1)==0: return cl_col_problem(code: 8, at: p)
+      if row and (attrs[p+3]&4)==0: return cl_col_problem(code: 9, at: p)
+  if not row:
+    if not bound: return 14
+    return 0
+  let h=cl_col_first(attrs:, name: 12)
+  if h==CL_NONE or (attrs[h+3]&2)==0: return 10
+  for i in 0..<n:
+    let p=i*4
+    let name=attrs[p]
+    let value=attrs[p+1]
+    if name==15 and value!=8: return cl_col_problem(code: 11, at: p)
+    if name==16 and value!=9 and value!=10: return cl_col_problem(code: 12, at: p)
+    if name==17 and value==11: return cl_col_problem(code: 13, at: p)
+  return 0
+
+@export_abi
+pub fn cl_col_flow(attrs: Slice[u32], container, horizontal: bool) -> u64:
+  facets no_gc, fuel
+  if attrs.len%4!=0: return 255
+  let n=attrs.len/4
+  for i in 0..<n:
+    let p=i*4
+    let name=attrs[p]
+    let v=attrs[p+1]
+    var allowed=true
+    if name==18:
+      if v==14: return cl_col_problem(code: 15, at: p)
+      allowed=v==12 or v==13
+    if name==2 and not container: allowed=v!=15
+    if container:
+      if name>=19 and name<=21:
+        let main=name==19 or (horizontal and name==20) or (not horizontal and name==21)
+        if main: allowed=v==4 or v==16
+        else: allowed=v==17
+      if name==22 or name==23 or (not horizontal and (name==3 or name==15)): allowed=false
+    if not allowed: return cl_col_problem(code: 16, at: p)
+  return 0
+
+// Each ternary contributes both result leaves. The producer preserves
+// typed numeric leaves, failed inference, other types and literal strings.
+@export_abi
+pub fn cl_col_points(kind: u32, bits: u64) -> u32:
+  if kind==0 or kind==5: return 6
+  if kind!=3: return 0
+  let value=f64_from_bits(bits)
+  if value==0.0: return 5
+  if value>0.0:
+    if (bits&0x7ff0000000000000)==0x7ff0000000000000: return 16
+    return 22
+  return 0
+
+@export_abi
+pub fn cl_col_reach(s: Slice[u8], literal, virtualized: bool, edit lower: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not virtualized: return 1
+  if not literal: return 3
+  if not cl_text(s): return 5
+  if lower.len<s.len: return 2
+  let status=cl_intersect_margin(literal: true, s:, edit dst: lower)
+  if status!=0: return 3
+  var count: u32=0
+  var i: u32=0
+  while i<s.len:
+    if cl_locales_space(lower[i]):
+      i+=1
+      continue
+    let start=i
+    while i<s.len and not cl_locales_space(lower[i]):
+      i+=1
+    count+=1
+    if count>2: return 3
+    if lower[start]==45:
+      var end=i-1
+      if lower[end]!=37: end-=1
+      var bits: FixedArray[u64,1]=fixed_new()
+      if base_float(s: lower.tail(start).take(end-start), single: false, edit dst: bits.as_mut_slice())!=0: return 3
+      if f64_from_bits(bits[0])<0.0: return 3
+  return 0
+
+// 1 string or enum, 2 number, 3 bool, 4 unknown, 5 other.
+@export_abi
+pub fn cl_bind_keep_mounted(list: bool, item: u32) -> bool:
+  return list and item>=1 and item<=4
+
+@export_abi
+pub fn cl_check_collection(list: bool, attrs: Slice[u32], reach, keep, key: u32, complete: bool) -> u64:
+  facets no_gc, fuel
+  if attrs.len%4!=0: return 255
+  let active=cl_col_virtual(list:, attrs:)
+  if not active:
+    let n=attrs.len/4
+    for i in 0..<n:
+      let p=i*4
+      if attrs[p]==26 or attrs[p]==27: return cl_col_problem(code: 17, at: p)
+  let margin=cl_col_first(attrs:, name: 25)
+  if margin!=CL_NONE and reach!=0:
+    if not active: return cl_col_problem(code: 18, at: margin)
+    return cl_col_problem(code: 19, at: margin)
+  let mounted=cl_col_first(attrs:, name: 24)
+  if mounted!=CL_NONE:
+    if not active: return cl_col_problem(code: 20, at: mounted)
+    if keep>0 and keep<=3 and key>0 and key<=3 and key!=keep: return cl_col_problem(code: 21, at: mounted)
+  let reorder=cl_col_first(attrs:, name: 8)
+  if not active and reorder!=CL_NONE: return cl_col_problem(code: 22, at: reorder)
+  let group=cl_col_first(attrs:, name: 28)
+  if group!=CL_NONE:
+    if not active or reorder==CL_NONE or cl_col_first(attrs:, name: 29)==CL_NONE: return cl_col_problem(code: 23, at: group)
+    if complete and key!=1: return 24
+  if active and reorder!=CL_NONE and complete and key!=1: return 25
+  let opt=cl_col_first(attrs:, name: 1)
+  if opt==CL_NONE: return 0
+  if not list or (attrs[opt+2]!=1 and attrs[opt+2]!=2): return cl_col_problem(code: 26, at: opt)
+  if not active: return 0
+  return cl_col_axis(attrs:, row: cl_row_list(attrs))
+
+// A view is flattened in preorder. Each pair carries depth and flags
+// (slot, enters row, virtual list, id present, cannot disprove id match).
+@export_abi
+pub fn cl_check_reveal(nodes: Slice[u32], needs_row: bool) -> u32:
+  facets no_gc, fuel
+  if nodes.len%2!=0: return 5
+  let n=nodes.len/2
+  var outer=CL_NONE
+  var previous: u32=0
+  for i in 0..<n:
+    let depth=nodes[i*2]
+    let flags=nodes[(i*2)+1]
+    if depth>i or depth>previous+1: return 5
+    previous=depth
+    if depth<=outer: outer=CL_NONE
+    if (flags&1)!=0: return 0
+    if (flags&28)==28 and (not needs_row or outer!=CL_NONE): return 0
+    if (flags&2)!=0 and outer==CL_NONE: outer=depth
+  return 1
+
+// Class rows precede inline rows for the nested list. Last write wins.
+@export_abi
+pub fn cl_col_nested(attrs: Slice[u32], inner: bool) -> u32:
+  facets no_gc, fuel
+  if inner: return 1
+  if cl_col_first(attrs:, name: 8)!=CL_NONE: return 2
+  var height=false
+  var maximum=false
+  var row=false
+  let n=attrs.len/4
+  for i in 0..<n:
+    let p=i*4
+    if attrs[p]==12: height=(attrs[p+3]&16)!=0
+    if attrs[p]==13: maximum=(attrs[p+3]&16)!=0
+    if attrs[p]==2: row=attrs[p+1]==2
+  if not height and not maximum and not row: return 3
+  return 0
+
+@export_abi
+pub fn cl_col_inset(name: Slice[u8], horizontal: bool) -> u32:
+  facets no_gc, fuel
+  if not cl_text(name): return CL_NONE
+  var start: u32=0
+  if name.len>=7 and name.eq_at(0,b"scroll-"): start=7
+  let s=name.tail(start)
+  if cl_same(a: s, b: b"padding"):
+    if horizontal: return 10
+    return 5
+  if horizontal:
+    if cl_same(a: s, b: b"padding-left"): return 8
+    if cl_same(a: s, b: b"padding-right"): return 2
+  else:
+    if cl_same(a: s, b: b"padding-top"): return 1
+    if cl_same(a: s, b: b"padding-bottom"): return 4
+  return 0
+
+@export_abi
+pub fn cl_col_inset_value(kind: u32, text: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if kind==4:
+    if not cl_text(text): return 5
+    if base_find(s: text, needle: b"%", start: 0)>=0: return 1
+    return 0
+  if kind==3 or kind==5 or kind==0: return 0
+  return 2
+
+// A mask of winning sides is shared across the two reverse walks. A
+// shorthand can lose its vertical sides and still win a horizontal side.
+@export_abi
+pub fn cl_col_margin_claim(name: Slice[u8], side, claimed: u32) -> u32:
+  facets no_gc, fuel
+  if side>=4 or claimed>15 or not cl_text(name): return CL_NONE
+  let bit=as_u32(1)<<side
+  if (claimed&bit)!=0: return claimed
+  let mask=claimed|bit
+  if cl_same(a: name, b: b"margin-left") or cl_same(a: name, b: b"margin-right"): return mask
+  return mask|16
+
+// Zero percentage coefficients are normalized by the style projection.
+// Values are fixed points, hairline, layout dependent, or unresolved.
+@export_abi
+pub fn cl_col_margin(kind: u32, bits: u64) -> u32:
+  if kind==2: return 4
+  if kind>2: return 3
+  let value=f64_from_bits(bits)
+  if value<0.0: return 1
+  if kind==1: return 0
+  if (f32_to_bits(f64_to_f32(value))&0x7f800000)==0x7f800000: return 2
+  return 0
+
+@export_abi
+pub fn cl_col_template(single_each, single_element, dialog: bool) -> u32:
+  if not single_each: return 1
+  if not single_element: return 2
+  if dialog: return 3
+  return 0
+
+// Reset the first mode at each host boundary. Defer mode variation
+// until every column has been checked for resolution and layout errors.
+@export_abi
+pub fn cl_col_mode(edit state: Slice[u32], first, hairline: bool, points: u32) -> u32:
+  if state.len!=3: return 5
+  var kind: u32=1
+  if hairline: kind=2
+  var value=points
+  if (value&0x7fffffff)==0 or hairline: value=0
+  if first:
+    state[0]=kind
+    state[1]=value
+  else:
+    if state[0]==0: return 5
+    if state[0]!=kind or state[1]!=value: state[2]=1
+  return state[2]
+
+// Resolve one token in the mode-specific table. The caller projects the
+// kernel's bound names as (exclusive end, length kind) pairs. Ordered
+// selection prefers the first length even if another kind shadows a base.
+// Tags: 0 unresolved, 1 ask math_with, 2 ask scale::of, 3 read entry.
+@export_abi
+pub fn cl_col_measure(text, names: Slice[u8], rows: Slice[u32], depth: u32, math_done, base: bool) -> u64:
+  facets no_gc, fuel
+  if not cl_text(text) or rows.len%2!=0: return 0xffffffffffffffff
+  if not math_done and depth<8: return 1
+  if text.len==0: return 0
+  for i in 0..<text.len:
+    if text[i]==32 or text[i]==40 or text[i]==35: return 0
+  var start: u32=0
+  var defined=false
+  var found=CL_NONE
+  let count=rows.len/2
+  for i in 0..<count:
+    let end=rows[2*i]
+    if end<start or end>names.len or rows[(2*i)+1]>1: return 0xffffffffffffffff
+    let name=names.tail(start).take(end-start)
+    if not cl_text(name): return 0xffffffffffffffff
+    if cl_same(a: name, b: text):
+      defined=true
+      if rows[(2*i)+1]==1 and found==CL_NONE: found=i
+    start=end
+  if start!=names.len: return 0xffffffffffffffff
+  if found!=CL_NONE: return (as_u64(found)<<32)|3
+  if base and not defined: return 2
+  return 0
+
+// 0 original value, 1 resolve alias, 2 built-in scale, 3 substitute
+// named bases and fold. At the reference depth limit retain the raw value.
+@export_abi
+pub fn cl_col_alias(alias, name: Slice[u8], base: bool, depth: u32) -> u32:
+  facets no_gc, fuel
+  if not cl_text(alias) or not cl_text(name): return CL_NONE
+  if depth>=8: return 0
+  if base:
+    if cl_same(a: name, b: alias): return 2
+    return 1
+  if base_find(s: alias, needle: b"(", start: 0)>=0: return 3
+  return 0
+
+// Tagged projection of a Dimension::Calc or a comparison sum of two
+// values. Unit 1 is px and unit 2 is percent. A high bit distinguishes
+// a plain points result (including zero) from no normalization.
+@export_abi
+pub fn cl_col_normalize(compact: bool, left, right: u32, first, second: u64) -> u64:
+  var n=f64_from_bits(first)
+  if left==2 and right==1 and n==0.0:
+    n=f64_from_bits(second)
+  else if left!=1 or right!=2 or f64_from_bits(second)!=0.0:
+    return 0
+  if not compact:
+    if n!=n or n==0.0: n=0.0
+    if n>33554432.0: n=33554432.0
+    if n< -33554432.0: n= -33554432.0
+  let bits=f32_to_bits(f64_to_f32(n))
+  if not compact and bits==0x80000000: return 0x100000000
+  return 0x100000000|as_u64(bits)
+
+// Each triple is depth, resolved attribute end and virtualized flag.
+// Only a virtual list can start a nested region. A sibling at equal
+// depth ends it. The highest word retains the original node ordinal.
+@export_abi
+pub fn cl_col_nesting(nodes, attrs: Slice[u32], inner: bool) -> u64:
+  facets no_gc, fuel
+  if nodes.len%3!=0 or attrs.len%4!=0: return 0xffffffffffffffff
+  var outer=CL_NONE
+  var start: u32=0
+  var prev: u32=0
+  let count=nodes.len/3
+  for i in 0..<count:
+    let depth=nodes[i*3]
+    let end=nodes[(i*3)+1]
+    let active=nodes[(i*3)+2]
+    if depth>i or depth>prev+1 or active>1: return 0xffffffffffffffff
+    if end<start or end>attrs.len or end%4!=0: return 0xffffffffffffffff
+    if outer>=depth: outer=CL_NONE
+    if active==1:
+      let result=cl_col_nested(attrs: attrs.tail(start).take(end-start), inner: inner or outer!=CL_NONE)
+      if result!=0: return (as_u64(i)<<32)|as_u64(result)
+      outer=depth
+    start=end
+    prev=depth
+  if start!=attrs.len: return 0xffffffffffffffff
+  return 0

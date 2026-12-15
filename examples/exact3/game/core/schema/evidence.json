@@ -1,7 +1,12 @@
 {
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "library_scan": {
+    "names": 249,
+    "largest_local_arrays": 16384,
+    "function": "gc_lz_compress"
+  },
   "rung1": {
     "commands": [
       "laser verify schema.lsrk --lean --target=ARCH --json",
@@ -9,14 +14,20 @@
     ],
     "sites": {
       "native64": {
-        "approved": 494,
-        "residual": 369
+        "approved": 552,
+        "residual": 390
       },
       "wasm32": {
-        "approved": 494,
-        "residual": 369
+        "approved": 552,
+        "residual": 390
       }
     }
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "replay_scan": {
+    "names": 487,
+    "largest_local_arrays": 16384,
+    "function": "gc_lz_compress"
   },
   "rung2": {
     "commands": [
@@ -24,17 +35,20 @@
       "rustc oracle/harvest.rs and rustc --test cases.rs, compare oracle/vectors.txt",
       "laser test replay.lsrk --target=native64",
       "laser build portable.lsrk --lean --target=wasm32 --release -o replay.wasm",
-      "node oracle/wasm.mjs 149",
+      "node oracle/wasm.mjs 178",
       "laser test mutants_N.lsrk --target=native64"
     ],
-    "vectors": 142,
-    "private": 7,
-    "three_arm": 149,
-    "wasm": 149,
-    "cases": "test result: ok. 18 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out;",
+    "vectors": 159,
+    "private": 19,
+    "three_arm": 178,
+    "wasm": 178,
+    "cases": "test result: ok. 19 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out;",
     "by_operation": {
+      "activity": 1,
       "admit": 11,
+      "author": 12,
       "changed": 3,
+      "deny": 3,
       "describe": 2,
       "digest": 3,
       "effect": 4,
@@ -45,14 +59,15 @@
       "lookup": 1,
       "message": 8,
       "metadata": 12,
+      "pages": 1,
       "path": 10,
       "policy": 10,
       "rows": 59,
       "write": 7
     },
     "mutations": {
-      "seeded": 120,
-      "refused": 120
+      "seeded": 134,
+      "refused": 134
     }
   },
   "camp_native": {
@@ -62,9 +77,19 @@
     "rows": 33033,
     "bytes": 1581318
   },
+  "camp_history": {
+    "command": "python3 oracle/camp_replay.py",
+    "mutations_refused": 6,
+    "transitions": 9,
+    "three_arm": 1,
+    "wasm": 1,
+    "pack_comparisons": 6300,
+    "resource_comparisons": 9
+  },
   "rung3": {
     "commands": [
       "python3 oracle/adapter/overlay.py",
+      "python3 oracle/adapter/data.py",
       "cargo test --offline --locked --no-fail-fast -p exact-game-core",
       "cargo test --offline --locked --no-fail-fast -p exact-game-drift"
     ],
@@ -78,11 +103,25 @@
         "passed": 16,
         "ignored": 0
       }
+    },
+    "row_entry_tests": {
+      "data": {
+        "passed": 6,
+        "accepted": 6,
+        "rejected": 8
+      },
+      "derive_names": {
+        "passed": 1,
+        "accepted": 2,
+        "rejected": 0
+      }
     }
   },
   "sha256": {
-    "schema.lsrk": "51e30a5ad9f9b9a4d3b0e8108ebda8d1763bcc53abc5b0a79ef58c0435c8f216",
-    "replay.lsrk": "78298e9a4d59e81b09472bac64bf5a6a827c402145818e3a0a20344634074aef",
-    "vectors.txt": "7a69798b96b7c9fc6111812f52dd72f156af86775e667e01a17dd9814d02bc2e"
+    "schema.lsrk": "3c71929beccb8739cbd0a425a9cf9e1c0a27d5e2567206608cfeb923c412127b",
+    "replay.lsrk": "e0ce4206be6362f9c3a899676d1476fa4d80229fa01d7fc67ca5e773fdce751c",
+    "vectors.txt": "80dd03a4cf7da5d853c6b3acf5ec2688d1b776a4bf970132ebf12bc5b02e48cc",
+    "trace.txt": "dbfca0a4bf77deab36ae26c04413c51cce22f1fdd0643a78f3aef0f32a52c0f0",
+    "camp_test.lsrk": "b49447ce45b6abc672da74ac3649396e3fc4f725390725811b70e6676cb1bf77"
   }
 }

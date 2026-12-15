@@ -1,0 +1,2 @@
+file	line	was	became	reason
+choices.lsrk	68	>=	>	Only the left.len comparison changes. At left.len == inputs.len the remaining capacity is zero and right.len >= 0 always refuses. Larger lengths short-circuit in both versions. The second comparison is distinguished by the one-left one-right two-slot refusal test.

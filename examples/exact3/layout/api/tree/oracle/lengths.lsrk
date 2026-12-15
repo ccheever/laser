@@ -60,3 +60,20 @@ fn la_tree_fixture_edge(i: u32, signed, invalid: bool) -> i64:
 	if i==1: return as_i64(v.values.right)
 	if i==2: return as_i64(v.values.bottom)
 	return as_i64(v.values.left)
+
+pub fn test_la_tree_write_requests() -> u32:
+	if la_tree_new_revision(0xfffffffffffffffe)!=0xffffffffffffffff: return 1
+	if la_tree_new_revision(0xffffffffffffffff)!=0: return 2
+	if la_tree_next_generation(0xffffffffffffffff)!=0: return 3
+	if la_tree_text_request(done: 1, was: true, now: true, local: true, old: 0, fresh: 0)!=3: return 4
+	if la_tree_text_request(done: 1, was: false, now: true, local: true, old: 0, fresh: 0)!=2: return 5
+	if la_tree_text_request(done: 3, was: true, now: false, local: true, old: 1, fresh: 0)!=4: return 6
+	if la_tree_text_request(done: 3, was: true, now: false, local: false, old: 1, fresh: 0)!=5: return 7
+	if la_tree_text_request(done: 3, was: true, now: true, local: true, old: 1, fresh: 1)!=5: return 8
+	if la_tree_project_length(tag: 1, word: 0x80000000)!=14: return 9
+	if la_tree_project_length(tag: 1, word: 0x7f7fffff)!=12: return 10
+	if la_tree_project_length(tag: 1, word: 0x7f800000)!=8: return 11
+	if la_tree_project_flex(bits: 0, axis: 2, keyword: 3, write: true)!=48: return 12
+	if la_tree_project_flex(bits: 0, axis: 3, keyword: 3, write: true)!=256: return 13
+	if la_tree_project_flex(bits: 0, axis: 1, keyword: 4, write: true)!=256: return 14
+	return 0

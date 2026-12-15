@@ -7,9 +7,6 @@ pub(super) fn name(prefix: &str, slot: u32, attempt: u64) -> String {
     let n = gc::gc_archives_name(prefix.as_bytes(), slot, attempt, &mut dst).unwrap();
     String::from_utf8(dst[..n as usize].to_vec()).unwrap()
 }
-pub(super) fn word(b: &[u8], p: usize) -> u64 {
-    u64::from_le_bytes(b[p..p + 8].try_into().unwrap())
-}
 pub(super) struct Root {
     pub b: Vec<u8>,
     pub index: Vec<u32>,
@@ -38,12 +35,6 @@ impl Root {
                 _ => return None,
             }
         }
-    }
-    pub fn generation(&self) -> u64 {
-        word(&self.b, 16)
-    }
-    pub fn attempt(&self) -> u64 {
-        word(&self.b, 24)
     }
     fn load<S: DurableStore>(
         &self,
@@ -105,27 +96,23 @@ pub(super) type Slots = [Option<(Root, Vec<u8>)>; 2];
 pub(super) fn load<S: DurableStore>(
     store: &S,
     prefix: &str,
-    seen: &mut [u64; 2],
-) -> Result<Slots, AutosaveError> {
+) -> Result<(gc::GcArchivesRead, Slots), AutosaveError> {
     let mut slots = [None, None];
-    for slot in 0..2 {
-        if let Some(b) = store.get(&name(prefix, slot as u32, 0))? {
-            if let Some(root) = Root::parse(b) {
-                seen[slot] = root.attempt();
-                if let Some(tape) = root.load(store, prefix)? {
-                    slots[slot] = Some((root, tape));
-                }
-            }
+    let mut request = gc::gc_archives_start().unwrap();
+    while request.request == 1 {
+        let slot = request.slot as usize;
+        let root = store
+            .get(&name(prefix, request.slot, 0))?
+            .and_then(Root::parse);
+        if let Some(root) = root {
+            let tape = root.load(store, prefix)?;
+            request = gc::gc_archives_loaded(&request, &root.b, tape.is_some()).unwrap();
+            slots[slot] = tape.map(|b| (root, b));
+        } else {
+            request = gc::gc_archives_loaded(&request, &[], false).unwrap();
         }
     }
-    Ok(slots)
-}
-pub(super) fn select(slots: &Slots) -> u32 {
-    let valid = u32::from(slots[0].is_some()) + 2 * u32::from(slots[1].is_some());
-    let [a, b] = slots
-        .each_ref()
-        .map(|s| s.as_ref().map_or(0, |(r, _)| r.generation()));
-    gc::gc_archives_select(valid, a, b).unwrap()
+    Ok((request, slots))
 }
 pub fn assemble_autosave<S: DurableStore>(
     store: &S,
@@ -134,14 +121,13 @@ pub fn assemble_autosave<S: DurableStore>(
     if gc::gc_archives_prefix(prefix.as_bytes()).unwrap() != 0 {
         return Err(AutosaveError::InvalidPrefix);
     }
-    let mut slots = load(store, prefix, &mut [0; 2])?;
-    loop {
-        let at = select(&slots) as usize;
-        let Some(slot) = slots.get_mut(at) else { break };
-        let (root, tape) = slot.take().unwrap();
+    let (mut request, mut slots) = load(store, prefix)?;
+    while request.request == 2 {
+        let (root, tape) = slots[request.slot as usize].take().unwrap();
         if let Some(bytes) = root.assemble(&tape) {
             return Ok(bytes);
         }
+        request = gc::gc_archives_fallback(&request).unwrap();
     }
     Err(AutosaveError::NoCommittedRoot)
 }

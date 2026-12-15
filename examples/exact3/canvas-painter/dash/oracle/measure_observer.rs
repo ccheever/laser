@@ -51,7 +51,12 @@ impl Walk<'_> {
         let visits = m.visits;
         let r = self.stock_locate(d, m)?;
         if let Some((c, t)) = r {
-            let mut src = vec![self.length.to_bits(), 0, 0, u32::try_from(self.chords.items.len()).unwrap()];
+            let mut src = vec![
+                self.length.to_bits(),
+                0,
+                0,
+                u32::try_from(self.chords.items.len()).unwrap(),
+            ];
             for chord in self.chords.items {
                 src.extend([chord.distance.to_bits(), chord.piece, chord.t]);
             }

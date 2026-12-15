@@ -11,18 +11,25 @@
     "node oracle/wasm.js $BUILD/pw.wasm",
     "$LASER test $BUILD/fault.lsrk",
     "$LASER test $BUILD/fault.lsrk",
+    "$LASER test $BUILD/fault.lsrk",
+    "$LASER test $BUILD/fault.lsrk",
+    "$LASER test $BUILD/fault.lsrk",
+    "$LASER test $BUILD/fault.lsrk",
     "rustc --version"
   ],
   "rung1": {
-    "approved": 14,
-    "residual": 31
+    "approved": 116,
+    "residual": 143
   },
   "rung2": {
     "vectors": {
-      "load": 934
+      "load": 934,
+      "admit": 30,
+      "door": 7,
+      "queue": 92
     },
-    "tests": 12,
-    "wasm": 12,
-    "refused": 2
+    "tests": 20,
+    "wasm": 20,
+    "refused": 6
   }
 }

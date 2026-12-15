@@ -1,0 +1,99 @@
+// The same sorted token stream carries custom ids below 0x8000.
+// The high half is reserved for computed properties. Missing values
+// retain their position, exactly like a Rust None at an existing id.
+fn core_token_lower(tokens: Arena[CoreStyleEntry], id: u32) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=tokens.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if tokens.at(mid).id<id:
+			lo=mid+1
+		else:
+			hi=mid
+	return lo
+
+fn core_extension(tokens: Arena[CoreStyleEntry], p: u32) -> CoreStyleValue:
+	facets no_gc, fuel
+	let id=p|0x8000
+	let pos=core_token_lower(tokens:, id:)
+	if pos==tokens.len or tokens.at(pos).id!=id: return core_style_none()
+	return tokens.at(pos).value
+
+fn core_set_extension(edit tokens: Arena[CoreStyleEntry], p: u32, v: CoreStyleValue) -> u32:
+	facets no_gc, fuel
+	let id=p|0x8000
+	let pos=core_token_lower(tokens:, id:)
+	let entry=CoreStyleEntry(id:, value: v)
+	var i=tokens.len
+	if pos==i or tokens.at(pos).id!=id:
+		if not tokens.push(entry): return CORE_ALLOCATION_REFUSED
+		while i>pos:
+			tokens[i]=tokens.at(i-1)
+			i-=1
+	tokens[pos]=entry
+	return CORE_OK
+
+fn core_typography_keyword(tokens: Arena[CoreStyleEntry], p: u32) -> u8:
+	facets no_gc, fuel
+	let v=core_extension(tokens:, p:)
+	if v.tag==12: return as_u8(v.a)
+	return 0
+
+fn core_effective_decoration(tokens: Arena[CoreStyleEntry]) -> u8:
+	facets no_gc, fuel
+	return core_typography_keyword(tokens:, p: 62)|core_typography_keyword(tokens:, p: 0x7ffc)
+
+fn core_typography(tokens: Arena[CoreStyleEntry], measure: bool) -> CoreTypographyRows:
+	facets no_gc, fuel
+	var r=CoreTypographyRows(spacing: 0, clamp: 0, whitespace: 0, overflow: 0, decoration: 0, overflow_wrap: 0, hyphens: 0, text_wrap_style: 0, text_box: 0, text_transform: 0)
+	let start=core_token_lower(tokens:, id: 0x803a)
+	for i in start..<tokens.len:
+		let entry=tokens.at(i)
+		let p=entry.id&0x7fff
+		let v=entry.value
+		if p==58 and v.tag==13: r.spacing=v.a
+		if p==59 and v.tag==21: r.clamp=v.a
+		if v.tag!=12: continue
+		let n=as_u8(v.a)
+		if p==60: r.whitespace=n
+		if p==61: r.overflow=n
+		if p==62 and not measure: r.decoration=n
+		if p==68: r.overflow_wrap=n
+		if p==69: r.hyphens=n+1
+		if p==70: r.text_wrap_style=n
+		if p==71: r.text_transform=n
+		if p==85: r.text_box=r.text_box|n
+		if p==86: r.text_box=r.text_box|(n<<2)
+	return r
+
+fn core_measurement_present(r: CoreTypographyRows) -> bool:
+	return r.spacing!=0 or r.clamp!=0 or r.whitespace!=0 or r.overflow!=0 or r.overflow_wrap!=0 or r.hyphens!=0 or r.text_wrap_style!=0 or r.text_box!=0 or r.text_transform!=0
+
+// Order matters on refusal. Earlier inherited values stay installed
+// in the unpublished candidate until the caller discards the style.
+const CORE_TYPOGRAPHY_INHERITED: Slice[u8]=b"\x3a\x3c\x44\x45\x46\x47\x56"
+
+fn core_finish_typography(edit tokens: Arena[CoreStyleEntry], parent: Arena[CoreStyleEntry], decorate: bool) -> u32:
+	facets no_gc, fuel
+	if parent.len==0: return CORE_OK
+	for i in 0..<CORE_TYPOGRAPHY_INHERITED.len:
+		let p=as_u32(CORE_TYPOGRAPHY_INHERITED[i])
+		let v=core_extension(tokens: parent, p:)
+		if v.tag!=0 and core_extension(tokens:, p:).tag==0:
+			let status=core_set_extension(edit tokens:, p:, v:)
+			if status!=0: return status
+	if decorate:
+		let ancestor=core_effective_decoration(parent)&~core_typography_keyword(tokens:, p: 62)
+		if ancestor!=0: return core_set_extension(edit tokens:, p: 0x7ffc, v: core_style_keyword(as_u32(ancestor)))
+	return CORE_OK
+
+fn core_typography_changes(tokens, other: Arena[CoreStyleEntry], decorate: bool) -> bool:
+	facets no_gc, fuel
+	if decorate and core_effective_decoration(tokens)!=core_effective_decoration(other): return true
+	for i in 0..<CORE_TYPOGRAPHY_INHERITED.len:
+		let p=as_u32(CORE_TYPOGRAPHY_INHERITED[i])
+		let a=core_extension(tokens:, p:)
+		let b=core_extension(tokens: other, p:)
+		if a.tag!=b.tag or a.a!=b.a or a.b!=b.b or a.c!=b.c: return true
+	return false

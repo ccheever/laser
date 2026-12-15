@@ -15,3 +15,10 @@ fonts/range.lsrk	29	0x7fffffff	0x7ffffffe	Only the bound test sees this magnitud
 fonts/range.lsrk	30	<	<=	The adjacent binary32 magnitudes are 33554430 and 33554432. After scaling by 64 and adding 0.5 neither equals 2147483648, and NaN compares false for both.
 fonts/named.lsrk	27	i<last	i<=last	At last the second comparison is false. Extrapolation above or at the last knot already returned.
 fonts/named.lsrk	27	index: i)<body	index: i)<=body	At an interior knot this chooses the following interval at zero instead of the preceding one at one. Both endpoints are exact for the pinned rows. The integer size and pitch rows are small. Each fractional length pair is within a factor of two so subtraction is exact, and the 8 to 2000 jumps use exact integers.
+fonts/typography.lsrk	27	<	<=	A successful base_encode_scalar returns the exclusive end after at least one byte, so zero is impossible. Errors are negative.
+fonts/value.lsrk	287	p<=83	p<83	Property 83 without remapping is still a signed margin, including percent, rem, auto, px and fractional admission. Routing it to padding instead changes negative and auto cases.
+fonts/literal.lsrk	47	>	>=	Even a u32-long fractional part cannot reduce that exponent plus two to a shift below ten. Nonzero mantissas refuse before multiplication and zeros already returned.
+fonts/literal.lsrk	81	as_u32(next)==0xffffffff	false	Every caller of core_literal_trim validates UTF-8 before entry. The substrings are cut on ASCII separators and hence also valid.
+fonts/literal.lsrk	141	false	true	Only the third token start is observed. Both slash modes skip identical ASCII whitespace and stop at the same first byte.
+fonts/value.lsrk	287	p>=80 and p<=83	false	All four logical margins enter core_style_signed exactly as property 49 does. These ids select no other branch of the boolean, string, numeric or fractional readers.
+fonts/start.lsrk	38	<	<=	At equality the same binary32 word is written. Accepted caps and body sizes are strictly positive. NaNs fail both comparisons.

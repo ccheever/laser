@@ -185,3 +185,25 @@ pub fn del_plan(s: Slice[u8], bundle: u32,edit detail: Slice[u32]) -> u32:
       return 6
     j=del_skip(s:,at: value)
   return 0
+
+// A surface is a tag and a loan into the manifest packet. The caller
+// lends space for the name and the longest prefix and suffix.
+record DelSurface:
+  tag: u32
+  offset: u32
+fn del_surface_text(surface: DelSurface,packet: Slice[u8],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if surface.tag==0: return del_copy(edit dst:,pos: 0,data: b"byte_store")
+  if surface.tag==1: return del_copy(edit dst:,pos: 0,data: b"game_save")
+  let n=del_word(s: packet,i: surface.offset)
+  let rest=packet.tail(surface.offset+4)
+  var p=del_copy(edit dst:,pos: 0,data: b"collection.")
+  p=del_copy(edit dst:,pos: p,data: rest.take(n))
+  if surface.tag==2: return del_copy(edit dst:,pos: p,data: b".shape")
+  if surface.tag==3: return del_copy(edit dst:,pos: p,data: b".outbox_ops")
+  return p
+
+@export_abi
+pub fn del_surface(tag,offset: u32,packet: Slice[u8],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  return del_surface_text(surface: DelSurface(tag:,offset:),packet:,edit dst:)

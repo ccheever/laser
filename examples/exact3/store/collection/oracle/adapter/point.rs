@@ -86,9 +86,11 @@ pub(crate) fn locate(c: &Collection<'_>, row: &Row) -> Result<Position, Refusal>
         };
         meta.extend([tag, bits])
     }
-    let mut h = vec![0; 64 + spec.len() * 4 + meta.len() * 4];
+    let mut stack = [0; 256];
+    let mut heap = Vec::new();
+    let mut h = &mut stack[..];
     loop {
-        match k::col_point_position(&spec, &meta, &mut h).unwrap() {
+        match k::col_point_position(&spec, &meta, h).unwrap() {
             0 => {
                 let at = h[5] as usize;
                 let project = |list: u64| {
@@ -102,7 +104,11 @@ pub(crate) fn locate(c: &Collection<'_>, row: &Row) -> Result<Position, Refusal>
                     key: project(h[at + 1]),
                 });
             }
-            13 => h.resize(h.len() * 2, 0),
+            13 => {
+                let next = h.len() * 2;
+                heap.resize(next, 0);
+                h = &mut heap;
+            }
             n => return Err(position_error(invalid_status(n))),
         }
     }

@@ -1,0 +1,4 @@
+@export_abi
+pub const fn door_interactive(origin: u32) -> bool:
+	facets no_gc
+	return origin<=1

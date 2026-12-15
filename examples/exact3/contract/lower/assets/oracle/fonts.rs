@@ -6,12 +6,16 @@ pub fn observe(){
         let mut ends=vec![];
         let mut bytes=String::new();
         let status=match exact_forma::family_names(name){
-            Ok(v)=>{for part in v{bytes.push_str(&part);ends.push(bytes.len() as u32);}0},
-            Err(e)=>{bytes=e.message;ends.push(bytes.len() as u32);match e.id{"lower-font-family-wide"=>7,"lower-font-family-generic"=>6,_=>1}}
+            Ok(v)=>{for part in v{bytes.push_str(&part);ends.push(u32::try_from(bytes.len()).expect("asset offset exceeds u32"));}0},
+            Err(e)=>{bytes=e.message;ends.push(u32::try_from(bytes.len()).expect("asset offset exceeds u32"));match e.id{"lower-font-family-wide"=>7,"lower-font-family-generic"=>6,_=>1}}
         };
         println!("family\t{}\t{}\t{}\t{}",hex(name.as_bytes()),status,hex(bytes.as_bytes()),words(&ends));
     }
     for data in [
+        vec![(0,900,900,false,true),(0,100,100,false,true)],
+        vec![(0,100,100,false,true),(0,900,900,false,false)],
+        vec![(0,100,100,false,true),(0,800,900,false,true)],
+        vec![(0,900,900,false,true),(0,100,100,false,true),(0,400,400,false,true)],
         vec![],vec![(0,100,100,false,true),(0,900,900,false,true)],
         vec![(0,100,100,false,true),(0,900,900,false,true),(1,500,500,false,false)],
         vec![(0,100,100,false,true),(0,700,700,false,true),(0,900,900,false,true),(1,500,500,false,false)],
@@ -24,14 +28,14 @@ pub fn observe(){
         let mut faces=vec![];
         let mut variable=vec![];
         for (key,low,high,italic,var) in data{
-            raw.extend([key,key+1,italic as u32,low,high,1000,1000,var as u32,1]);
-            faces.push(exact_plan::builder::Face{source:if key==0{"A"}else{"B"},weight:[low as u16,high as u16],stretch:[1000;2],italic});
+            raw.extend([key,key+1,u32::from(italic),low,high,1000,1000,u32::from(var),1]);
+            faces.push(exact_plan::builder::Face{source:if key==0{"A"}else{"B"},weight:[u16::try_from(low).unwrap(),u16::try_from(high).unwrap()],stretch:[1000;2],italic});
             variable.push(var);
         }
         join_pinned_weights(&mut faces,&variable);
         let mut result=vec![];
         for face in faces{
-            result.extend([(face.source=="B") as u32,face.weight[0] as u32,face.weight[1] as u32,face.italic as u32]);
+            result.extend([u32::from(face.source=="B"),u32::from(face.weight[0]),u32::from(face.weight[1]),u32::from(face.italic)]);
         }
         println!("faces\t{}\t{}",words(&raw),words(&result));
     }

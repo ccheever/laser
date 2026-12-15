@@ -95,3 +95,102 @@ pub fn test_gc_content_private_registration() -> bool:
 	if words[0]!=8 or words[1]!=2 or words[2]!=0 or words[3]!=11 or words[4]!=5 or words[5]!=3: return false
 	if not gc_registration_supplied(edit plan: words.as_mut_slice(), id: 9, slot: 7, codec: 2, resolver: 1): return false
 	return words[0]==9 and words[1]==7 and words[2]==1 and words[3]==2 and words[4]==0 and words[5]==1
+
+pub fn test_gc_content_private_message() -> bool:
+	let message=b"at field X"
+	let full=b"at field X."
+	if not gc_content_same(a: full.take(message.len), b: message): return false
+	if gc_content_same(a: b"at field Y", b: message): return false
+	return not gc_content_same(a: full, b: message)
+
+pub fn test_gc_content_private_requests() -> bool:
+	if not gc_content_describe_request(present: true, delivery: false): return false
+	if gc_content_describe_request(present: false, delivery: false) or gc_content_describe_request(present: true, delivery: true): return false
+	var read=GcContentRead(row: 0, key: 0, code: 0, dependency: 0, index: 0, slot: 0, first: 1, count: 2, probes: 0)
+	if gc_content_read_request(provider: 1, read:, bytes: b"k12")!=1: return false
+	if gc_content_read_request(provider: 2, read:, bytes: b"k12")!=1: return false
+	if gc_content_read_request(provider: 1, read:, bytes: b"k1")!=0: return false
+	if gc_content_read_request(provider: 0, read:, bytes: b"k12")!=0: return false
+	if gc_content_read_request(provider: 3, read:, bytes: b"")!=2: return false
+	read.count=0
+	if gc_content_read_request(provider: 2, read:, bytes: b"k")!=1: return false
+	if gc_content_read_request(provider: 2, read:, bytes: b"")!=0: return false
+	read.code=751
+	return gc_content_read_request(provider: 3, read:, bytes: b"")==0 and gc_content_read_complete(code: read.code, decoded: true)==751
+
+pub fn test_gc_content_private_transport() -> bool:
+	var entries: FixedArray[u64, 4]=fixed_new()
+	entries[0]=998
+	entries[1]=529
+	entries[2]=4294967296
+	entries[3]=4294967297
+	var bytes: FixedArray[u8, 46]=fixed_new()
+	if gc_content_part_pack(description: 19, checksum: 22, entries: entries.as_slice(), pool: b"\xffK", edit dst: bytes.as_mut_slice().take_mut(45))!=0: return false
+	if gc_content_part_pack(description: 19, checksum: 22, entries: entries.as_slice(), pool: b"\xffK", edit dst: bytes.as_mut_slice())!=46: return false
+	var decoded: FixedArray[u64, 4]=fixed_new()
+	let short=gc_content_part_unpack(bytes: bytes.as_slice(), edit entries: decoded.as_mut_slice().take_mut(3))
+	if short.code!=8: return false
+	let full=gc_content_part_unpack(bytes: bytes.as_slice(), edit entries: decoded.as_mut_slice())
+	if full.code!=0 or full.description!=19 or full.checksum!=22 or full.count!=1: return false
+	if decoded[0]!=998 or decoded[1]!=529 or decoded[2]!=4294967336 or decoded[3]!=4294967341: return false
+	if bytes[40]!=255 or bytes[45]!=75: return false
+	let probes=gc_look_rows_work(comparisons: 7, decodes: 9, probes: 2, decode: false)
+	let read=gc_look_rows_work(comparisons: probes.comparisons, decodes: probes.decodes, probes: 0, decode: true)
+	return read.comparisons==9 and read.decodes==10
+
+pub fn test_gc_content_private_listing() -> bool:
+	var words: FixedArray[u64, 18]=fixed_new()
+	var keys: FixedArray[u64, 1]=fixed_new()
+	keys[0]=42
+	if gc_content_tool_rows(edit tools: words.as_mut_slice().take_mut(5), role: 4, node: 7, path: 11, keys: keys.as_slice())!=0: return false
+	if gc_content_tool_rows(edit tools: words.as_mut_slice().take_mut(6), role: 4, node: 7, path: 11, keys: keys.as_slice())!=2: return false
+	if words[0]!=4 or words[1]!=7 or words[2]!=11 or words[3]!=5 or words[4]!=7 or words[5]!=42: return false
+	for i in 0..<4:
+		if gc_content_tool_rows(edit tools: words.as_mut_slice(), role: i, node: 3, path: 1, keys: keys.as_slice().take(0))!=1 or words[0]!=as_u64(i): return false
+	var ends: FixedArray[u32, 1]=fixed_new()
+	var dst: FixedArray[u8, 10]=fixed_new()
+	words[0]=0
+	words[1]=0
+	if gc_content_node_index(nodes: words.as_slice(), names: keys.as_slice(), members: keys.as_slice(), text: b"", edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(9))!=GC_CONTENT_NONE: return false
+	if gc_content_node_index(nodes: words.as_slice(), names: keys.as_slice(), members: keys.as_slice(), text: b"", edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	words[10]=1
+	return gc_content_node_index(nodes: words.as_slice(), names: keys.as_slice(), members: keys.as_slice(), text: b"", edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())==1
+
+pub fn test_gc_content_private_setup() -> bool:
+	var plan: FixedArray[u64, 6]=fixed_new()
+	var ids: FixedArray[u64, 2]=fixed_new()
+	ids[0]=77
+	if not gc_registration_supplied(edit plan: plan.as_mut_slice(), id: 77, slot: 1, codec: 3, resolver: 42): return false
+	let p=plan.as_slice()
+	let starts=ids.as_slice()
+	let check=gc_content_setup_request(plan: p, starts:, state: 0, supplied: true, failed: false)
+	if check.action!=1: return false
+	let hook=gc_content_setup_request(plan: p, starts:, state: check.next, supplied: true, failed: false)
+	if hook.action!=2 or hook.hook!=42 or hook.start!=0: return false
+	let failed=gc_content_setup_request(plan: p, starts:, state: hook.next, supplied: true, failed: true)
+	if failed.action!=5: return false
+	let prepare=gc_content_setup_request(plan: p, starts:, state: hook.next, supplied: true, failed: false)
+	if prepare.action!=3: return false
+	let done=gc_content_setup_request(plan: p, starts:, state: prepare.next, supplied: true, failed: false)
+	if done.action!=0: return false
+	let pending=gc_content_setup_request(plan: p.take(0), starts:, state: 0, supplied: false, failed: false)
+	if pending.action!=4: return false
+	if gc_content_pending(ids: starts, id: 77, pending: false)!=0 or gc_content_pending(ids: starts, id: 77, pending: true)!=495 or gc_content_pending(ids: starts, id: 78, pending: true)!=496: return false
+	if gc_content_lookup_hook(plan: p, id: 77, supplied: true)!=42 or gc_content_lookup_hook(plan: p, id: 78, supplied: false)!=GC_CONTENT_NONE: return false
+	var work=gc_content_empty_work()
+	for i in 1..<5:
+		if not gc_content_charge(edit work:, stage: i, size: as_u64(i)): return false
+	if gc_content_charge(edit work:, stage: 5, size: 5): return false
+	return work.makers==1 and work.resolutions==1 and work.decoded==2 and work.hashed==3 and work.encoded==4
+
+pub fn test_gc_content_private_capacity() -> bool:
+	var rows: FixedArray[u64, 6]=fixed_new()
+	var storage: FixedArray[u8, 1]=fixed_new()
+	let invalid=gc_content_add_seeded(edit rows: rows.as_mut_slice(), edit storage: storage.as_mut_slice(), count: 0, used: 2, digest: 1, bytes: b"")
+	if invalid.code!=8: return false
+	let full=gc_content_add_seeded(edit rows: rows.as_mut_slice(), edit storage: storage.as_mut_slice(), count: 0, used: 0, digest: 1, bytes: b"k")
+	if full.code!=0 or full.used!=1 or full.count!=1: return false
+	let same=gc_content_add_seeded(edit rows: rows.as_mut_slice(), edit storage: storage.as_mut_slice(), count: 1, used: 1, digest: 1, bytes: b"k")
+	if same.code!=0: return false
+	let extra=gc_content_add_seeded(edit rows: rows.as_mut_slice(), edit storage: storage.as_mut_slice(), count: 1, used: 1, digest: 2, bytes: b"")
+	return extra.code==8 and rows[0]==1 and storage[0]==107

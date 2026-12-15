@@ -40,6 +40,7 @@ pub(super) fn harvest(){
     faces();
     quantities();
     value_cases();
+    shadows();
     let mut examples=include!("../inputs/css_cases.rs");
     for s in [""," ","a", "λ.し -a --z z-z _1","a.1","a.", "aé","\u{7f}","\u{80}","\u{a0}",
               "0.1E-2Px +.9EM -0% 1e+03 2e 3e-4 1E+ 42e9","1.","4E","1e309","-1e400","1e308","1e-324",

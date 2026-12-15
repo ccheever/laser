@@ -1,10 +1,13 @@
 use super::*;
 use exact_store_api::{Bound, Refusal};
+#[cfg(test)]
+use rawtable::{Pages, Ref, Sums, Table, PAGE};
 use std::collections::HashMap;
-use web::parts::{
-    table::{Pages, Ref, Sums, Table, PAGE},
-    Part,
-};
+#[cfg(not(test))]
+use web::parts::table::{Pages, Ref, Sums, Table, PAGE};
+use web::parts::Part;
+#[cfg(test)]
+use web::parts::Seed;
 type Key = [u8; 9];
 include!(env!("SW_TABLE"));
 
@@ -140,6 +143,7 @@ fn searches() {
                         inner || !included
                     };
                     codecs::case("search", i);
+                    println!("\tif sw_tree_inclusive(inner: {inner}, reverse: {reverse}, included: {included})!={inclusive}: return false");
                     println!("\treturn sw_test_search(keys: {}, key: {}, inclusive: {inclusive}, inner: {inner}, reverse: {reverse})=={want}",literal(&keys),literal(&k));
                     i += 1;
                 }
@@ -221,5 +225,289 @@ fn stretch() {
             println!("\tif a[{j}]!={n}: return false");
         }
         println!("\treturn true");
+    }
+}
+
+pub fn traversal() {
+    for (j, n) in [1, 41, 42, 82, 123, 128].into_iter().enumerate() {
+        let mut table = Table::new(Memory::default());
+        let root = table.rewrite(None, &[], &parts(n)).unwrap().unwrap();
+        let data = &table.pages.pages;
+        let counts: Vec<u8> = (1..=data.len())
+            .map(|i| data[&((i * PAGE) as u64)][2])
+            .collect();
+        let page_indices = |reads: &[u64]| {
+            reads
+                .iter()
+                .map(|pos| (pos / PAGE as u64 - 1) as u8)
+                .collect::<Vec<_>>()
+        };
+        let list = table.parts(root).unwrap();
+        let ids: Vec<u8> = list.iter().map(|p| (p.offset >> 18) as u8).collect();
+        codecs::case("walkparts", j);
+        println!(
+            "\treturn sw_test_walk(counts: {}, reads: {}, parts: {}, pages: false)",
+            literal(&counts),
+            literal(&page_indices(&table.pages.reads)),
+            literal(&ids)
+        );
+        table.pages.reads.clear();
+        let refs = table.pages(root).unwrap();
+        assert_eq!(
+            refs.iter().map(|r| r.offset).collect::<Vec<_>>(),
+            table.pages.reads
+        );
+        codecs::case("walkpages", j);
+        println!(
+            "\treturn sw_test_walk(counts: {}, reads: {}, parts: b\"\", pages: true)",
+            literal(&counts),
+            literal(&page_indices(&table.pages.reads))
+        );
+    }
+    codecs::case("walkrefusal", 0);
+    println!("\tvar c: FixedArray[u32, 4]=fixed_new()\n\tvar path: FixedArray[u32, 99]=fixed_new()\n\tc[3]=SW_NONE");
+    for expected in [1, 2, 5] {
+        println!("\tif sw_tree_walk(edit c: c.as_mut_slice(), edit path: path.as_mut_slice(), level: 1, count: 1, start: 0, reverse: false, pages: false, moving: false)!={expected}: return false");
+    }
+    println!("\treturn true");
+    for (i, (remove, add)) in [
+        (vec![], vec![]),
+        (vec![2, 6], vec![3, 4, 7]),
+        (vec![2, 4, 6], vec![]),
+        (vec![], vec![1, 8]),
+        (vec![0], vec![]),
+        (vec![2, 2], vec![2]),
+        (vec![2, 4], vec![2, 4]),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let old = vec![2, 4, 6];
+        let descriptors = |keys: &[u8]| {
+            keys.iter()
+                .map(|&n| Part {
+                    first: vec![n],
+                    last: vec![n],
+                    ..Default::default()
+                })
+                .collect::<Vec<_>>()
+        };
+        let mut t = Table::new(Memory::default());
+        let root = t.rewrite(None, &[], &descriptors(&old)).unwrap();
+        let result = t.rewrite(
+            root,
+            &remove.iter().map(|&n| vec![n]).collect::<Vec<_>>(),
+            &descriptors(&add),
+        );
+        let bad = result.is_err();
+        let list = match result {
+            Ok(Some(root)) => t.parts(root).unwrap().iter().map(|p| p.first[0]).collect(),
+            Ok(None) => vec![],
+            Err(e) => {
+                assert_eq!(
+                    e,
+                    Refusal::CannotRecover(
+                        "a part table edit removes a part the table does not list".into()
+                    )
+                );
+                vec![]
+            }
+        };
+        let padded = |mut v: Vec<u8>| {
+            v.push(0);
+            literal(&v)
+        };
+        codecs::case("leafmerge", i);
+        println!(
+            "\treturn sw_test_tree_leaf(old: {}, removed: {}, added: {}, want: {}, bad: {bad})",
+            padded(old),
+            padded(remove),
+            padded(add),
+            literal(&list)
+        );
+    }
+}
+
+#[cfg(test)]
+pub fn paths() {
+    use web::parts::Seed;
+    let list = parts(123);
+    for (j, (index, moving, whole)) in [
+        (0, false, false),
+        (40, false, false),
+        (41, false, false),
+        (82, false, false),
+        (122, false, false),
+        (255, false, false),
+        (255, true, false),
+        (255, false, true),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut table = Table::new(Memory::default());
+        let root = table.rewrite(None, &[], &list).unwrap();
+        if whole {
+            table.seed = Seed::WholeTable;
+        }
+        if moving {
+            table.moving = Some(7);
+        }
+        let insert = list.get(index..index + 1).unwrap_or_default();
+        let remove: Vec<_> = insert.iter().map(|p| p.first.clone()).collect();
+        table.rewrite(root, &remove, insert).unwrap();
+        let touched = table.pages.reads[1..]
+            .iter()
+            .map(|n| (n / PAGE as u64 - 1) as u8)
+            .collect::<Vec<_>>();
+        codecs::case("treeedit", j);
+        println!("\treturn sw_test_tree_edit(key: {index}, moving: {moving}, whole: {whole}, expected: {})",literal(&touched));
+    }
+    for (j, (index, seed)) in [
+        (0, Seed::None),
+        (41, Seed::None),
+        (122, Seed::None),
+        (122, Seed::ScanLeaves),
+        (41, Seed::NextAtBoundary),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut table = Table::new(Memory::default());
+        let root = table.rewrite(None, &[], &list).unwrap().unwrap();
+        table.seed = seed;
+        let found = table.lookup(root, &list[index].first).unwrap();
+        let trace = table.pages.reads;
+        codecs::case("treepoint", j);
+        println!("\tvar c: FixedArray[u32, 4]=fixed_new()");
+        for (i, offset) in trace[1..].iter().enumerate() {
+            let op = if i + 2 == trace.len() { 3 } else { 2 };
+            println!("\tif sw_tree_lookup(edit c: c.as_mut_slice(), level: 1, below: {}, scan: {})!={op} or c[0]!={} or c[1]!=0: return false",index/41+1,seed==Seed::ScanLeaves,offset/PAGE as u64-1);
+        }
+        let below = if found.is_some() { index % 41 + 1 } else { 0 };
+        println!(
+            "\tif sw_tree_before(inner: false, boundary: {})!={}: return false",
+            seed == Seed::NextAtBoundary,
+            found.is_some()
+        );
+        println!("\tif sw_tree_lookup(edit c: c.as_mut_slice(), level: 0, below: {below}, scan: false)!={}: return false",u8::from(found.is_some()));
+        if let Some(part) = found {
+            println!("\treturn c[0]=={}", (part.offset >> 18) % 41);
+        } else {
+            println!("\treturn true");
+        }
+    }
+    let parts: Vec<Part> = [4, 12, 25]
+        .into_iter()
+        .map(|n| Part {
+            first: vec![n],
+            last: vec![n + 3],
+            ..Default::default()
+        })
+        .collect();
+    for (i, requests) in [
+        vec![],
+        vec![0, 1, 2],
+        vec![8, 9, 10, 16, 24, 29, 30],
+        vec![4, 4, 7, 9, 11, 12, 13, 16, 19, 25, 26, 28, 29],
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut keys = requests
+            .iter()
+            .enumerate()
+            .map(|(i, k)| (std::slice::from_ref(k), i))
+            .collect::<Vec<_>>();
+        let mut want = Vec::new();
+        groups(&parts, &mut keys, |part, group| {
+            let index = parts.iter().position(|p| p == part).unwrap();
+            want.extend([
+                index as u8,
+                group[0].1 as u8,
+                (group[0].1 + group.len()) as u8,
+            ]);
+            Ok(())
+        })
+        .unwrap();
+        codecs::case("leafgroups", i);
+        println!("\treturn sw_test_groups(inner: false, first: b\"\\x04\\x0c\\x19\", last: b\"\\x07\\x0f\\x1c\", keys: {}, want: {})",literal(&requests),literal(&want));
+    }
+    let mut table = Table::new(Memory::default());
+    let root = table.rewrite(None, &[], &list).unwrap().unwrap();
+    let mut wanted: Vec<u8> = Vec::new();
+    let keys = vec![0, 1, 40, 41, 41, 42, 81, 82, 120];
+    for (i, &n) in keys.iter().enumerate() {
+        let _ = table.lookup(root, &list[n as usize].first).unwrap();
+        let child = (table.pages.reads.last().unwrap() / PAGE as u64 - 1) as u8;
+        if wanted.len() < 3 || wanted[wanted.len() - 3] != child {
+            wanted.extend([child, i as u8, 0]);
+        }
+        *wanted.last_mut().unwrap() = (i + 1) as u8;
+    }
+    codecs::case("innergroups", 0);
+    println!("\treturn sw_test_groups(inner: true, first: b\"\\x00\\x29\\x52\", last: b\"\", keys: {}, want: {})",literal(&keys),literal(&wanted));
+}
+
+pub fn estimates() {
+    use std::mem::size_of;
+    let mut t = Table::new(Memory::default());
+    let root = t.rewrite(None, &[], &parts(123)).unwrap().unwrap();
+    let mut pending = Vec::new();
+    let top = rawtable::Decoded::written(&t.pages.pages[&root.offset], root.checksum).unwrap();
+    top.push_children(&mut pending);
+    codecs::case("resident", 0);
+    for (i, (r, level)) in pending.iter().enumerate() {
+        let index = r.offset / PAGE as u64 - 1;
+        println!(
+            "\tif sw_tree_push(i: {i}, count: {}, level: {})!={index}: return false",
+            pending.len(),
+            level.unwrap() + 1
+        );
+    }
+    let at = pending[0].0;
+    let child = rawtable::Decoded::written(&t.pages.pages[&at.offset], at.checksum).unwrap();
+    for checksum in [at.checksum, at.checksum ^ 1] {
+        let accepted = child.matches(rawtable::Ref { checksum, ..at }).is_ok();
+        println!(
+            "\tif sw_tree_matches(sum: {}, expected: {checksum})!={accepted}: return false",
+            at.checksum
+        );
+    }
+    println!(
+        "\treturn sw_tree_resident(base: {}, word: {}, cap: 41, width: {}, keys: {})=={}",
+        size_of::<rawtable::Decoded>(),
+        size_of::<usize>(),
+        size_of::<Part>(),
+        41 * 18,
+        child.bytes()
+    );
+    codecs::case("raise", 0);
+    for n in [0, 1, 42, 123] {
+        let mut t = Table::new(Memory::default());
+        let root = t.rewrite(None, &[], &parts(n)).unwrap();
+        let pages = t.pages.pages.values().filter(|p| p[0] == 0).count();
+        let expected = root.map_or(u32::MAX, |r| t.pages.pages[&r.offset][0] as u32);
+        println!("\tif sw_tree_raise(level: 0, pages: {pages})!={expected}: return false");
+    }
+    println!("\treturn true");
+    for (j, moving) in [None, Some(7), Some(8)].into_iter().enumerate() {
+        let mut t = Table::new(Memory::default());
+        let root = t.rewrite(None, &[], &parts(123)).unwrap();
+        t.moving = moving;
+        let before = t.pages.writes;
+        t.rewrite(root, &[], &[]).unwrap();
+        let mode = if t.pages.writes - before > 1 {
+            1
+        } else if t.pages.reads.len() > 1 {
+            2
+        } else {
+            0
+        };
+        codecs::case("moving", j);
+        println!(
+            "\treturn sw_tree_visit_file(moving: {}, file: 7)=={mode}",
+            moving.map_or(u64::MAX, u64::from)
+        );
     }
 }
