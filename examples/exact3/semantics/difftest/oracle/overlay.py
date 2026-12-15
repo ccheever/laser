@@ -48,7 +48,7 @@ def install(build, adapter):
     manifest=(original.parent/'Cargo.toml').read_text()
     assert manifest.count('[lib]')==1
     (crate/'Cargo.toml').write_text(manifest.replace('[lib]', '[lib]\npath = "dt_impl/lib.rs"'))
-    files = ['state_path','rng','census','mirror']
+    files = ['state_path','rng','census','mirror','shrink']
     lib = (original/'lib.rs').read_text()
     lib += '''
 #[allow(unused_imports)]
@@ -68,7 +68,8 @@ mod dt_columns;
         body = (original/(unit+'.rs')).read_text()
         if adapter:
             before,marker,tests = body.partition('#[cfg(test)]\nmod tests')
-            body = Path('oracle/adapter',unit+'.rs').read_text()+marker+tests
+            module=Path('compare/oracle/adapter.rs') if unit=='shrink' else Path('oracle/adapter',unit+'.rs')
+            body = module.read_text()+marker+tests
         elif unit=='state_path':
             body += '\n#[cfg(test)]\npub(crate) mod dt_path_ref { include!("dt_path_ref.rs"); }\n'
             (src/'dt_path_ref.rs').write_text(Path('oracle/path.rs').read_text()+

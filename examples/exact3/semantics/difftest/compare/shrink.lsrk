@@ -1,0 +1,135 @@
+// A job owns two event-index vectors. The driver receives only a prefix and
+// consumes one request at a time. Tags use the declaration order of DtEvent.
+// State: request, mode, width, group, prior count, best count, trial count,
+// next event, normalized count, attempts low, attempts high, requested event.
+fn dt_shrink_end(tags, kept: Slice[u32], start, n: u32) -> u32:
+	var i=start+1
+	if tags[kept[start]]<=1 and i<n and tags[kept[i]]==5: i+=1
+	while i<n and tags[kept[i]]==3: i+=1
+	return i
+
+@export_abi
+pub fn dt_shrink_groups(tags: Slice[u32], edit kept: Slice[u32], edit ends: Slice[u32]) -> u32:
+	requires kept.len>=tags.len
+	requires ends.len>=tags.len
+	for k in 0..<tags.len: kept[k]=k
+	var i: u32=0
+	var count: u32=0
+	while i<tags.len:
+		i=dt_shrink_end(tags:, kept:, start: i, n: tags.len)
+		ends[count]=i
+		count+=1
+	return count
+
+fn dt_shrink_count(tags, kept: Slice[u32]) -> u32:
+	var i: u32=0
+	var count: u32=0
+	while i<tags.len:
+		i=dt_shrink_end(tags:, kept:, start: i, n: tags.len)
+		count+=1
+	return count
+
+fn dt_shrink_advance(tags, best: Slice[u32], start, n, width: u32) -> u32:
+	var i=start
+	var group: u32=0
+	while i<n and group<width:
+		i=dt_shrink_end(tags:, kept: best, start: i, n:)
+		group+=1
+	return i
+
+fn dt_shrink_copy(best: Slice[u32], lo, hi, n: u32, edit trial: Slice[u32]) -> u32:
+	for k in 0..<lo: trial[k]=best[k]
+	for k in hi..<n: trial[lo+(k-hi)]=best[k]
+	return lo+(n-hi)
+
+fn dt_shrink_try(tags, best: Slice[u32], edit job: Slice[u32], edit trial: Slice[u32]) -> u32:
+	let n=job[5]
+	let lo=dt_shrink_advance(tags:, best:, start: 0, n:, width: job[3])
+	if lo<n:
+		let hi=dt_shrink_advance(tags:, best:, start: lo, n:, width: job[2])
+		job[6]=dt_shrink_copy(best:, lo:, hi:, n:, edit trial:)
+		job[7]=0
+		job[8]=0
+		if job[1]==1: return 4
+		return 1
+	return 0
+
+// Choose a cut in the current best, retaining the group cursor after
+// success. A width-one pass repeats until it cannot delete anything.
+fn dt_shrink_choose(tags, best: Slice[u32], edit job: Slice[u32], edit trial: Slice[u32]) -> u32:
+	while true:
+		let request=dt_shrink_try(tags:, best:, edit job:, edit trial:)
+		if request!=0: return request
+		let n=job[5]
+		if job[2]==1 and job[4]==n: return 0
+		job[2]=job[2]/2+job[2]%2
+		job[3]=0
+		job[4]=n
+	return 0
+
+fn dt_shrink_step(tags: Slice[u32], skip: bool, edit job: Slice[u32], edit trial: Slice[u32]) -> u32:
+	while job[7]<job[6]:
+		let event=trial[job[7]]
+		job[7]+=1
+		if skip and (tags[event]==5 or tags[event]==3): continue
+		trial[job[8]]=event
+		job[8]+=1
+		job[11]=event
+		return 2
+	job[6]=job[8]
+	if job[1]==1: return 5
+	if job[1]==2: return 0
+	return 3
+
+// Request 1 boots the runner for trial. Request 2 delivers job[11] and
+// consumes the delivered flag. 3 reports lines to seen and the predicate.
+// 4 tries compilation. 5 checks one case and reports its runner lines
+// when present. 6 publishes the accepted observation. 7 propagates error.
+fn dt_shrink_resume(tags: Slice[u32], reply: u32, edit job: Slice[u32], edit best: Slice[u32], edit trial: Slice[u32]) -> u32:
+	let request=job[0]
+	if request==4:
+		if reply==0: return 5
+		return 1
+	if request==1 or request==2:
+		let skip=request==2 and tags[job[11]]<=1 and reply==0
+		return dt_shrink_step(tags:, skip:, edit job:, edit trial:)
+	if request==3 or request==5:
+		if request==5 and reply==2: return 7
+		job[9]=job[9]+%1
+		if job[9]==0: job[10]+=1
+		if reply==1:
+			job[5]=job[6]
+			for i in 0..<job[5]: best[i]=trial[i]
+			if request==3: return 6
+		else:
+			if job[2]>job[5]-job[3]:
+				job[3]=job[5]
+			else:
+				job[3]+=job[2]
+	return dt_shrink_choose(tags:, best:, edit job:, edit trial:)
+
+@export_abi
+pub fn dt_shrink(tags: Slice[u32], reply: u32, edit job: Slice[u32], edit best: Slice[u32], edit trial: Slice[u32]) -> u32:
+	requires job.len>=12
+	requires best.len>=tags.len
+	requires trial.len>=tags.len
+	if reply>=10:
+		for i in 0..<12: job[i]=0
+		job[1]=reply-10
+		job[4]=tags.len
+		job[5]=tags.len
+		for i in 0..<tags.len: best[i]=i
+		let count=dt_shrink_count(tags:, kept: best.take(tags.len))
+		job[2]=count
+		if count==0: job[2]=1
+		if reply==12:
+			for i in 0..<tags.len: trial[i]=i
+			job[6]=tags.len
+			job[0]=1
+			return 1
+		let action=dt_shrink_choose(tags:, best:, edit job:, edit trial:)
+		job[0]=action
+		return action
+	let action=dt_shrink_resume(tags:, reply:, edit job:, edit best:, edit trial:)
+	job[0]=action
+	return action

@@ -4,7 +4,7 @@ semantics/difftest/src/arith.rs,608,src,untouched,0,,Open group semantics.
 semantics/difftest/src/census.rs,210,src,complete,2,shared.lsrk lead/census.lsrk vendor/base/text.lsrk,Step boundaries and refusal attribution with ordered key membership and findings. One million generated observations and one million reasons.
 semantics/difftest/src/expansion.rs,530,src,untouched,0,,Open group validation.
 semantics/difftest/src/finding.rs,106,src,untouched,0,,Open group properties.
-semantics/difftest/src/gate.rs,389,src,untouched,0,,Lead group compare.
+semantics/difftest/src/gate.rs,389,src,untouched,0,,Recording and replay remain in Rust.
 semantics/difftest/src/gen/action.rs,337,src,untouched,0,,Open group generate.
 semantics/difftest/src/gen/expr.rs,815,src,untouched,0,,Open group generate.
 semantics/difftest/src/gen/mod.rs,422,src,untouched,0,,Open group generate.
@@ -16,7 +16,7 @@ semantics/difftest/src/gen/ty.rs,272,src,untouched,0,,Open group generate.
 semantics/difftest/src/gen/view.rs,427,src,untouched,0,,Open group generate.
 semantics/difftest/src/launch.rs,53,src,untouched,0,,Open group scripts.
 semantics/difftest/src/leanrun.rs,459,src,untouched,0,,Open group semantics.
-semantics/difftest/src/lib.rs,1010,src,untouched,0,,Lead group compare.
+semantics/difftest/src/lib.rs,1010,src,partial,0,../lead/census.lsrk,Lead owns refusal_class. Rust still owns case scheduling and comparison.
 semantics/difftest/src/lowering.rs,691,src,untouched,0,,Open group validation.
 semantics/difftest/src/main.rs,564,src,untouched,0,,Open group commands.
 semantics/difftest/src/mirror.rs,221,src,complete,2,shared.lsrk lead/mirror.lsrk vendor/engine/core/types.lsrk vendor/base/text.lsrk vendor/base/radix.lsrk,Delta parsing and ordered incremental state with diagnostics and partial failure. One million generated traces.
@@ -24,14 +24,14 @@ semantics/difftest/src/observe.rs,1268,src,untouched,0,,Open group driver.
 semantics/difftest/src/observe_tests.rs,918,test,untouched,0,,Open group driver.
 semantics/difftest/src/oracle.rs,394,src,untouched,0,,Open group driver.
 semantics/difftest/src/property.rs,672,src,untouched,0,,Open group properties.
-semantics/difftest/src/property_corpus.rs,128,src,untouched,0,,Lead group compare.
+semantics/difftest/src/property_corpus.rs,128,src,untouched,0,,Sidecar reads and property decisions remain in Rust.
 semantics/difftest/src/quick.rs,395,src,untouched,0,,Open group commands.
 semantics/difftest/src/receipt.rs,221,src,untouched,0,,Open group verification.
 semantics/difftest/src/refusal_tests.rs,102,test,replayed,2,shared.lsrk lead/census.lsrk vendor/base/text.lsrk,Both original tests supplied reasons and omitted commit inputs. The Rust runner supplies the errors. No lib.rs or observe.rs credit.
 semantics/difftest/src/rng.rs,59,src,complete,2,lead/rng.lsrk,All seven operations on 2004 seeded streams and empty and singleton slice guards. Release arithmetic.
 semantics/difftest/src/script.rs,650,src,untouched,0,,Open group scripts.
 semantics/difftest/src/settle.rs,297,src,untouched,0,,Open group scripts.
-semantics/difftest/src/shrink.rs,168,src,untouched,0,,Lead group compare.
+semantics/difftest/src/shrink.rs,168,src,complete,2,shrink.lsrk,One million jobs against the original module. Deletion and normalization own the index vectors and request order. Responses from the driver and predicates.
 semantics/difftest/src/state_path.rs,162,src,complete,2,shared.lsrk lead/state_path.lsrk vendor/plan/types.lsrk vendor/base/text.lsrk vendor/base/radix.lsrk,Canonical parsing and selected spans over borrowed plan columns. One million items and one million paths.
 semantics/difftest/src/suggest.rs,514,src,untouched,0,,Open group properties.
 semantics/difftest/src/suggest_tests.rs,225,test,untouched,0,,Open group properties.
@@ -39,4 +39,4 @@ semantics/difftest/src/types.rs,679,src,untouched,0,,Open group semantics.
 semantics/difftest/src/verify.rs,1010,src,untouched,0,,Open group verification.
 semantics/difftest/src/walk.rs,183,src,untouched,0,,Open group verification.
 semantics/difftest/tests/gen.rs,94,test,untouched,0,,Open group generate.
-semantics/difftest/tests/recorded_gate.rs,7,test,untouched,0,,Lead group compare.
+semantics/difftest/tests/recorded_gate.rs,7,test,untouched,0,,Recording and replay remain in Rust.
