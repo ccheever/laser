@@ -74,3 +74,15 @@ values. Lowering succeeded 386,369 times and find detection succeeded
 171,652 times. All other cases matched the reference refusals. In the
 full run sorting, chain analysis and unique insertion took 18,050,
 165 and 1,528 microseconds respectively. These timings vary with load.
+
+## Integrated checks
+
+The dependent passed all seven tests. The engine library passed 94
+tests with four ignored, including successful runs of both assigned
+snapshot tests. The unfiltered gate still exits nonzero. The stock and
+adapted contract builds both report E0063 for the missing clipboard
+field in the pinned core-link fixture. The supplemental targets passed
+156 tests and ignored two. The same four cases failed in the stock
+oracle and the adapted run because Lake was unavailable. The commands
+and diagnostics are recorded in [evidence.json](evidence.json).
+The files remain at rung 2.
