@@ -910,3 +910,12 @@ under KS_FAULT_JOBS=2. The default remains one. All controls run
 before negative tests, and each fault must have a distinct file.
 The runner checks results in input order and still requires every
 negative test to report failures on the standard three-arm run.
+
+[observed] The root check after 98f916448 on 2f0700f0 with
+KS_FAULT_JOBS=2 compared 12,703 vectors and 29 million generated
+inputs. All 491 tests passed on the three native arms and Wasm.
+Storage refused 221 seeded changes, environment and shapes 27
+each and timelines 25. All 85 binding skips changed output or
+failed. The stock and integrated trees each passed 153 style
+and 30 SVG tests. Both production targets had 2,451 approved
+and 1,101 residual sites.
