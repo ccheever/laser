@@ -7,6 +7,20 @@ from run import API, LASER, OUT, RUST, build, join, run
 
 # Each source span must occur exactly once. A failed build never counts.
 seeds = [
+    ("node key generation", "as_u64(node.generation)<<32", "as_u64(node.generation)<<31"),
+    ("fragment slot", "return la_u32_page_key_slot(id)", "return la_u32_page_key_slot(0)"),
+    ("plain key", "lo: as_u64(index), hi: 0", "lo: as_u64(index), hi: 1"),
+    ("scene index", "hi: as_u64(key.index)", "hi: 0"),
+    ("hash seed", "LaDefaultHasher(state: 0xcbf29ce484222325)", "LaDefaultHasher(state: 0)"),
+    ("hash order", "(hash^as_u64(bytes[i]))*%0x100000001b3", "(hash*%0x100000001b3)^as_u64(bytes[i])"),
+    ("hash continuation", "var hash=hasher.state", "var hash: u64=0xcbf29ce484222325"),
+    ("hash finish", "return hasher.state", "return 0"),
+    ("mark membership", "nodes[at+1]==word and", "false and"),
+    ("duplicate marks", "return LA_MARK_DUPLICATE", "return LA_MARK_INSERTED"),
+    ("mark split", "marks.count=marks.count+1", "marks.count=marks.count+2"),
+    ("mark clear", "marks.count=0", "marks.count=1"),
+    ("mark empty", "return marks.count==0", "return marks.count!=0"),
+    ("mark length", "return marks.count\n", "return 0\n"),
     ("measurement count", "source.reads+1", "source.reads+2"),
     ("source failure", "failure: source.failure", "failure: LA_LEAF_FAILURE_HAS_CHILDREN"),
     ("negative extent", "size>=0 and limits.min_content>=0", "size>=-1 and limits.min_content>=-1"),
@@ -53,7 +67,35 @@ seeds = [
     ("transfer truncation", "let q=(n/d)", "let q=((n/d)+%1)"),
     ("transfer clamp", "limit=LU_MIN", "limit=LU_MAX"),
 ]
+directory = [
+    ("page presence", "return pool[as_u32(meta[page+2])+at]", "return 0"),
+    ("page lengths", "return as_u32(meta[LA_PG_LIVE])", "return 0"),
+    ("replacement", "pool[offset+at]=LA_PAGE_SOME|as_u64(value)", "pool[offset+at]=LA_PAGE_SOME"),
+    ("insert callback", "if answer==0: return LA_PAGE_MAKE", "if answer==0: return 0"),
+    ("page removal", "return la_pg_take(edit meta:, edit pool:, page:, at: as_u32(key.lo&255), trim: false)", "return 0"),
+    ("page pop", "if pool[offset+at]!=0: return la_pg_take", "if false: return la_pg_take"),
+    ("page iteration", "key.lo=meta[page]|as_u64(at)", "key.lo=meta[page]"),
+    ("slot growth", "pool[fresh+i]=pool[old+i]", "pool[fresh+i]=0"),
+    ("sparse high key", "and meta[page+1]==key.hi: return page", ": return page"),
+    ("sparse lookup", "if meta[LA_PG_ROOT]==0: return 0", "if true: return 0"),
+    ("dense lookup", "return as_u32(pool[offset+as_u32(number&255)])", "return 0"),
+    ("release plain", "if needs_drop!=0: reply[2]=2", "if needs_drop!=0: reply[2]=1"),
+    ("retire handles", "if value==0: return 1", "if value==0: return 0"),
+    ("retire payload", "meta[LA_PG_LIVE]=meta[LA_PG_LIVE]-1\n\treturn value", "meta[LA_PG_LIVE]=meta[LA_PG_LIVE]-1\n\treturn value^1"),
+    ("retire tail", "let value=pool[as_u32(meta[page+2])+at]", "let value=pool[as_u32(meta[page+2])]"),
+    ("sparse retirement threshold", "return (la_pg_sparse_entries(meta)+255)>>8", "return (la_pg_sparse_entries(meta)+511)>>8"),
+    ("dense retirement threshold", "return ((meta[LA_PG_END]+255)>>8)-meta[LA_PG_BASE]", "return 0"),
+]
 private = [
+    ("page descriptor refusal", "if next>as_u64(meta.len):", "if next>=as_u64(meta.len):"),
+    ("pool refusal", "if end>as_u64(pool.len):", "if end>=as_u64(pool.len):"),
+    ("payload reserve", "if handle>=spare.len:", "if handle+1>=spare.len:"),
+    ("handle reuse", "if head!=0: handle=head-1", "if head!=0: handle=count"),
+    ("live limit", "if old==0 and la_pages_len(meta)==0xffffffff: return LA_PAGE_LIMIT", "if old==0 and la_pages_len(meta)==0xffffffff: return 0"),
+    ("metadata limit", "if next>0xffffffff: return LA_PAGE_LIMIT", "if next>0xffffffff: return 0"),
+    ("storage limit", "if end>0xffffffff: return LA_PAGE_LIMIT", "if end>0xffffffff: return 0"),
+    ("mark reserve", "nodes.len-old<6", "nodes.len-old<7"),
+    ("mark reclamation", "if chunks>8", "if chunks>=8"),
     ("request order", "ready==0: return 1", "ready==0: return 2"),
     ("unconstrained host", "let absent=LaOptionalUnit(present: false", "let absent=LaOptionalUnit(present: true"),
     ("authored bits", "return LaAspectRatio(width:, height:)", "return LaAspectRatio(width: width&0x7fffffff, height:)"),
@@ -71,8 +113,8 @@ def mutations(wire):
     folder.mkdir(exist_ok=True)
     path=folder/"layout.lsrk"
     result={}
-    for name,old,new in seeds+private:
-        source=join(["core/tests.lsrk" if (name,old,new) in private else "oracle/probe.lsrk"])
+    for name,old,new in seeds+directory+private:
+        source=join(["core/tests.lsrk"] if (name,old,new) in private else ["oracle/probe.lsrk","oracle/storage/marks.lsrk","oracle/storage/pages.lsrk"])
         assert source.count(old)==1,(name,source.count(old))
         path.write_text(source.replace(old,new))
         if (name,old,new) in private:
@@ -83,10 +125,20 @@ def mutations(wire):
         else:
             build(path,"native64",["--static-lib",folder/"liblayout.a"])
             reader(folder)
-            p=subprocess.run([folder/"read",wire],capture_output=True,text=True)
+            extra=[OUT/"pages.bin"] if (name,old,new) in directory else []
+            p=subprocess.run([folder/"read",wire,OUT/"marks.bin",*extra],capture_output=True,text=True,timeout=60)
             mismatch=re.search(r"failed: case (\d+) input",p.stderr)
+            if name=="retire tail":
+                # Reading slot zero on every release double-drops handles.
+                assert p.returncode and "OverflowTrap" in p.stderr and "oracle/read.rs" in p.stderr,p.stderr
+                result[name]={"trap":"OverflowTrap"}
+                print("rejected",name,result[name],flush=True)
+                continue
             assert p.returncode and mismatch,(name,p.stderr[:600])
-            result[name]={"first_mismatch":int(mismatch[1])}
+            label="first_mark_batch" if "input marks" in p.stderr else "first_mismatch"
+            result[name]={"first_page_batch" if extra else label:int(mismatch[1])}
+            if extra:
+                assert "input pages" in p.stderr,name
         print("rejected",name,result[name],flush=True)
     return result
 

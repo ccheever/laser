@@ -106,3 +106,133 @@ returns length-delimited errors in predicate and side order. A field mask
 preserves repeated predicates. The 51 added vectors exercise public calls
 with constructed values. There are no inline predicate tests at this pin.
 The TOML reader is still Rust.
+
+## Validation and resources
+
+K validates declaration names and namespaces, walks nested type loans, compares
+raw number payloads, checks target coverage and slice constraints, then visits
+operations and callback edges before published values, streams, views and
+activation roots. Diagnostics are four length-framed strings in Rust order.
+A scalar iterator merges original resource keys with synthetic coordinator
+packages, including exact aliases, and tests reentrancy by sorted subset.
+The adapter borrows the original static diagnostic code strings by value.
+The expanded run matched 240 answers, including simultaneous errors, three
+individual validation seeds and disjoint/overlapping resource sets. All 37
+mutations were detected. The scratch overlay removes the Rust validation
+helpers and still passes 34 schema tests and six receipts tests.
+
+## Declared support
+
+Table construction accumulates all input diagnostics before emitting rows.
+K sorts each dimension independently with stable scans, excludes slice
+predicates from option evaluation and computes every digest in reusable tail
+space. The output is a sequence of typed fields, decoded by the overlay.
+There is no digest lookup miss after validation since each provider, slice and
+target comes from that same document. Multiple-package ordering, refusals,
+missing entries, escaped options and multiple invalid schemas were replayed.
+260 vectors passed with 43 refused mutations and the partial overlay passed
+both suites. Generated multi-row tables require workspace beyond output size.
+
+## Containment and release decisions
+
+Harvest the three closure test functions directly, with forwarding functions
+recording their inputs and outputs against the reference crate. K matches
+the last linked artifact per key, checks entries in candidate order, and
+distinguishes missing symbols from digest or command-list changes. Release
+checks share that comparison, then visit grants, routes, pins and binaries in
+the reference order. Preflight projects only the three consumed collections
+plus the inputs. Additional cases cover empty surfaces, entitlement names,
+the head limit, all seven targets and each grant variant. 287 answers and
+53 mutants passed. Neither test file yet has full K replay.
+
+The local integration merge at 00:39 still offered snapshot 002. Plan
+package_extensions and the contract parser are still absent. The compiler
+update for flat record imports does not replace the joined ABI. The loans
+carry nested collections and strings, with no duplicated record declarations.
+
+## Closure resolution
+
+One byte at each source offset in an unpublished arena marks selected
+declarations. Reached slices have a per-artifact bit and a union bit.
+The other marks retain actual operation grants, slice grants and bundle
+contributions. K sorts and deduplicates with stable scans, computes the
+target projections, hashes the emitted surface entry bytes, then feeds the
+compatibility preimage to the base compressor as it emits each artifact.
+The adapter decodes K's finished JSON as ABI transport only. All decisions
+and serialized bytes are compared independently against the unmodified
+crate. The Rust oracle includes the original three closure tests, multiple
+artifacts, duplicate requests, profile refusal, missing declarations and
+config, ordering of vector keys, and embedded alias escaping. A reached
+symbol referencing a nonexistent slice is an invalid input to this solver
+(the Rust implementation unwraps). 322 vectors and 68 mutations passed,
+plus partial linkage. Production time on large plans may be dominated by
+repeated projection work. The portable algorithm favors bounded state.
+
+## Contract declaration export
+
+The writer constructs typed descriptors, selects target requirements and
+collects sorted and deduplicated contribution names. Base snapshot 002
+canonicalizes the compact JSON through a u32 tape. The final pass emits
+two-space indentation and a newline while preserving string escapes.
+The adapter lends disjoint workspace for JSON and the tape. The valid and
+invalid export fixtures, reversed declaration order, optional types, nested
+wire data, repeated adapter keys and multiple providers pass byte comparison.
+The full run reached 331 answers, 74 refused mutations and both Rust suites.
+Weak points include the base parser depth limit and potential rounding when
+canonicalizing numeric text. The current compiler cannot share nested record
+loans through plain record imports.
+
+## Generated files
+
+K emits both the path and complete contents. The first pass stores a
+reachability mask and interleaved declaration names and origins. The same
+identifier writer emits file contents and supplies collision keys. Only
+after declaration and path checks does the writer reuse scratch for the
+final files. An empty package, missing slice, normalized-name collision
+and duplicate shared types file all preserve the original diagnostics.
+The ten native generation and reachability tests are read from tests.rs.
+Their generator calls forward to the unmodified crate while collecting
+vectors. Three seed reports initially polluted the JSONL stream with
+"seed refused". Sending those reports to stderr in the harvesting copy
+fixed the JSONDecodeError. The original integration tests stay byte-identical.
+Other inputs from the 18 tests are covered by the two digest jobs, validation,
+plain media support lookups, the three harvested closure cases, and the
+Recorder and media generation jobs. 52 native and 12 other generator vectors
+passed in isolation. Full parity and Wasm reached 403 with 87 mutations.
+
+The first overlay extraction retained a duplicate Kotlin function after an
+indented Swift closing brace. Cargo failed with E0428 and E0425 for
+kotlin_header, kotlin_native and native_slice. The repaired extraction
+passed 34 schema and 6 receipts tests with the same K source and vector hashes.
+
+## Manifest reads
+
+Rust supplies app.json bytes in response to a K read request for nonempty
+grants or permissions. K validates raw JSON with base, decodes escaped strings
+into local rows and retains the last occurrence of each object key. It owns
+route validation, scheme case folding and filtering, Apple purpose trimming,
+Mac fallback and Android permission insertion order. The harness checks
+48 cases in an isolated app directory. The suite reached 451 vectors and
+96 mutations plus both linked suites. Missing file and invalid JSON diagnostics
+remain weaker than Rust. File access uses the existing child helper, and
+base_accept returns only a boolean. Malformed JSON returns "invalid JSON"
+without the source position or the detailed serde_json reason. This limits
+the scope of the Apple claim even though the valid JSON projections agree.
+
+## Local module syntax
+
+The parser builds the same typed rows as the public document ABI, retaining
+line numbers for diagnostics, checking duplicate exports and collecting
+per-view defaults. The Contract dependency has no parser in this checkout.
+parse_type.lsrk and the header and field routines in parse.lsrk stand in
+for type, use and field parsing. The accepted subset includes named shapes,
+option and suffix lists, bounded lists, operations, grants, stream policies,
+views and replay types. It is not the full Contract grammar. Diagnostics for
+uncommon syntax, comments, positions in multiline types and invalid literal
+JSON can differ. Replace the stand-in when the dependency is published.
+The oracle compiles a byte-for-byte copy of the private reader, its Interface
+and the two identifier checks alongside the unmodified public crate. On the
+first replay 31/32 passed. Duplicate arguments get rejected by Contract's
+shape parser first, with the earlier field offset. After correcting the
+message all 32 passed. Full check reached 483 answers, 103 mutations and
+both unmodified suites. npm run check passed all 22 cap tests and ref-check.

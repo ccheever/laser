@@ -74,7 +74,7 @@ fn gi_replay(data: Slice[u8]) -> u32:
 		if op>=10 and op<=29:
 			let _=gi_clear_events(edit h:)
 		if op==10:
-			status=gi_parse(edit h:,s:,fault: 0)
+			status=gi_parse(edit h:,s:,fault: a)
 			if status==0: status=gi_index(edit h:)
 		if op==11:
 			let _=gi_fault(edit h:,fault: a)
@@ -82,7 +82,7 @@ fn gi_replay(data: Slice[u8]) -> u32:
 		if op==13 or op==14: status=gi_lifecycle(edit h:,id:,at: tick,mode: op-13,p: a)
 		if op==15:
 			var candidate: FixedArray[u32,8192]=fixed_new()
-			if gi_parse(edit h: candidate.as_mut_slice(),s:,fault: 0)!=0: return step*10+5
+			if gi_parse(edit h: candidate.as_mut_slice(),s:,fault: a)!=0: return step*10+5
 			status=gi_rebind(edit h:,edit b: candidate.as_mut_slice(),at: tick)
 		if op==16: status=gi_lifecycle(edit h:,id:,at: tick,mode: 2,p: 256)
 		if op==17:
@@ -114,6 +114,11 @@ fn gi_replay(data: Slice[u8]) -> u32:
 			if v.read_u32_le(0)!=h[GI_EVENTS]: return step*10+6
 			if not gi_same_words(h:,x: h[9],n: gi_len(h:,section: 9),v: v.tail(4)): return step*10+7
 		if status!=code: return step*10+1
+		if status==3:
+			if h[GI_EVENTS]!=v.read_u32_le(0) or h[10]!=h[9]: return step*10+6
+			let msg=gi_overflow_message(edit d: buf.as_mut_slice())
+			if not gi_same_bytes(d: buf.as_slice(),n: msg,txt:): return step*10+4
+			continue
 		if status!=0:
 			len=gi_display(h:,edit d: buf.as_mut_slice(),delivery: false,fault:)
 			if not gi_same_words(h:,x: h[10],n: gi_fragment(h:,fault:),v:): return step*10+2

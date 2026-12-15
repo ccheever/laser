@@ -57,7 +57,19 @@ fn bench() {
         println!("us {r} {k} {}", run(false));
     }
 }
+mod audit;
 fn main() {
+    unicode();
+    long_lines();
+    let mut cases = 0;
+    audit::cases(|v, f, t| {
+        assert_eq!(
+            stock::law(v, f, t, Direction::Ltr),
+            port::law(v, f, t, Direction::Ltr)
+        );
+        cases += 1;
+    });
+    println!("{cases} audit records matched");
     cancellation();
     use port::Typesetter as _;
     use stock::Typesetter as _;
@@ -221,4 +233,81 @@ fn cancellation() {
         "2 reader cancellations and {} blocked-band callbacks matched",
         expected.len()
     );
+}
+
+// Record the actual host diagnostic as well as the expectation from
+// rustc 1.100.1. An older host must still pass the pinned K fixtures.
+fn unicode() {
+    let t = [TextStyle {
+        white_space: WhiteSpace::Pre,
+        ..Default::default()
+    }];
+    let mut engine = stock::EngineTypesetter::new(DeterministicShaper::default());
+    let mut changes = 0;
+    for (c, quoted) in [
+        ('\u{115f}', r"'\u{115f}'"),
+        ('\u{1160}', r"'\u{1160}'"),
+        ('\u{3164}', r"'\u{3164}'"),
+        ('\u{ffa0}', r"'\u{ffa0}'"),
+        ('\u{ff9e}', "'\u{ff9e}'"),
+        ('\u{ff9f}', "'\u{ff9f}'"),
+        ('\u{558}', "'\u{558}'"),
+    ] {
+        let items = Items::plain(&c.to_string());
+        let f = whitespace::phase_one(&items, &t);
+        let mut lines = stock::lines(&mut engine, &items, &t, &Settings::default(), None).unwrap();
+        lines[0].glyphs.clear();
+        let expected = Err(format!("line 0 has no glyph for {quoted} at 0"));
+        let host = stock::law(&lines, &f, &t, Direction::Ltr);
+        if host != expected {
+            assert_ne!(
+                char::UNICODE_VERSION,
+                (18, 0, 0),
+                "U+{:04X}: {host:?}",
+                c as u32
+            );
+            println!(
+                "U+{:04X} differs from pinned Unicode on this host: {host:?}",
+                c as u32
+            );
+            changes += 1;
+        }
+        assert_eq!(port::law(&lines, &f, &t, Direction::Ltr), expected);
+    }
+    println!(
+        "7 pinned diagnostic checks, {changes} host differences, Rust Unicode {:?}",
+        char::UNICODE_VERSION
+    );
+}
+
+fn long_lines() {
+    let mut engine = stock::EngineTypesetter::new(DeterministicShaper::default());
+    let t = [TextStyle {
+        white_space: WhiteSpace::Pre,
+        ..Default::default()
+    }];
+    for (letter, n) in [("א", 20000), ("א", 60000), ("a", 20000)] {
+        let i = Items::plain(&letter.repeat(n));
+        let f = whitespace::phase_one(&i, &t);
+        let v = stock::lines(&mut engine, &i, &t, &Settings::default(), None).unwrap();
+        assert_eq!(v.len(), 1);
+        assert_eq!(v[0].glyphs.len(), n);
+        if letter == "א" {
+            assert!(v[0].glyphs[0].source.start > v[0].glyphs[n - 1].source.start);
+        }
+        let start = Instant::now();
+        stock::law(&v, &f, &t, Direction::Ltr).unwrap();
+        let rust = start.elapsed();
+        let start = Instant::now();
+        port::law(&v, &f, &t, Direction::Ltr).unwrap();
+        let k = start.elapsed();
+        println!("{n} {letter} glyphs matched");
+        if std::env::args().any(|s| s == "bench") {
+            println!(
+                "law microseconds Rust {} K {}",
+                rust.as_micros(),
+                k.as_micros()
+            );
+        }
+    }
 }

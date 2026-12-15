@@ -1,0 +1,75 @@
+// Translate absolute SVG rows to the path portion of a record tape.
+// Return the count of published words, or zero on short output.
+fn vector_path_words(rows: Slice[u32],n: u32,edit dest: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if n>rows.len/7 or dest.len==0: return 0
+	dest[0]=n
+	var pos=1
+	for i in 0..<n:
+		let p=7*i
+		let kind=rows[p]
+		if pos==dest.len: return 0
+		dest[pos]=kind-1
+		pos+=1
+		if kind==4: continue
+		var start=5
+		if kind==3: start=1
+		if dest.len-pos<7-start: return 0
+		for j in start..<7:
+			dest[pos]=rows[p+j]
+			pos+=1
+	return pos
+
+@export_abi
+fn vector_path_data(s: Slice[u8],edit rows: Slice[u32],edit commands: Slice[u32],edit dest: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	let path=svg_parse_d(s:,edit rows:,edit cmds: commands)
+	if path.full: return 23
+	let size=vector_path_words(rows:,n: path.segments,edit dest:)
+	if size==0: return 23
+	if not path.whole or path.segments==0: return (as_u64(size)<<32)|34
+	return as_u64(size)<<32
+
+@export_abi
+fn vector_template_error(status: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if status==33: return vector_copy(edit dst:,pos: 0,s: b"invalid template viewBox")
+	if status==34: return vector_copy(edit dst:,pos: 0,s: b"invalid template path")
+	if status==35: return vector_copy(edit dst:,pos: 0,s: b"empty or oversized template path list")
+	return 0
+
+@export_abi
+fn vector_template(bounds,paths: Slice[u8],even_odd: bool,edit rows: Slice[u32],edit commands: Slice[u32],edit dest: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	if dest.len<8: return 23
+	if vector_lengths(s: bounds,dash: false,edit dst: dest.tail_mut(4))!=4: return 33
+	dest[0]=1
+	dest[1]=5
+	dest[2]=0
+	dest[3]=0
+	var pos=8
+	var at=0
+	while true:
+		var end=at
+		while end<paths.len and paths[end]!=59:
+			end+=1
+		if dest.len-pos<20: return 23
+		let result=vector_path_data(s: paths.tail(at).take(end-at),edit rows:,edit commands:,edit dest: dest.tail_mut(pos+19))
+		if as_u32(result)!=0: return as_u64(as_u32(result))
+		if dest[pos+19]>65535 or dest[2]==65535: return 35
+		for j in 0..<19:
+			dest[pos+j]=0
+		dest[pos]=65535
+		dest[pos+1]=1
+		dest[pos+3]=0x3f800000
+		dest[pos+4]=1
+		dest[pos+7]=0x3f800000
+		if even_odd: dest[pos+8]=1
+		dest[pos+12]=0x3f800000
+		dest[pos+15]=0x40800000
+		dest[pos+18]=0x3f800000
+		dest[2]=dest[2]+1
+		pos+=19+as_u32(result>>32)
+		if end==paths.len: break
+		at=end+1
+	return as_u64(pos)<<32

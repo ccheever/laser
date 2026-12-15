@@ -1,0 +1,20 @@
+// A resolver holds the original tagged values (including the u64 Picture).
+// FX needs only a cell index or a non-cell tag to validate an atlas.
+@export_abi
+pub fn fx_frame_valid(tag: u32, cell: u32, cells: u32) -> bool:
+	return tag!=0 or cell<cells
+
+@export_abi
+pub fn fx_region(row: u32, records: u32, frames: u32, edit payload: Slice[u8]) -> u32:
+	if row>records/4 or payload.len<48 or frames==0: return 0
+	let offset=records-row*4
+	if offset<4: return 0
+	for i in 0..<4:
+		payload[44+i]=as_u8(offset>>(i*8))
+	return frames
+
+@export_abi
+pub fn fx_regions(kinds: Slice[u32]) -> bool:
+	for i in 0..<kinds.len:
+		if kinds[i]==2: return true
+	return false

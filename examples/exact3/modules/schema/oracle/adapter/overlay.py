@@ -110,3 +110,242 @@ pub fn evaluate_response_predicate(pred:&ResponsePredicate,request:&BTreeMap<Str
     k::call(k::ms_evaluate_response_predicate,&(pred,request,reply).ms_bytes()).unwrap()=="1"
 }
 ''')
+    body=lib.read_text()
+    codes=sorted(set(re.findall(r'code: "(module\.schema\.[^"]+)"',body)))
+    a=body.index('    pub fn validate(')
+    b=body.index('    pub fn provider(',a)
+    body=body[:a]+'''    pub fn validate(&self)->Result<(),Vec<SchemaError>> {
+        let v=k::call(k::ms_module_schema_validate,&self.ms_bytes()).unwrap();
+        if v.is_empty() {Ok(())} else {Err(schema_errors(&v))}
+    }
+''' +body[b:]
+    body=replace(body,'validate_type_ref','')
+    lib.write_text(replace(body,'effective_resources','''pub fn effective_resources(schema:&ModuleSchema,op:&OperationDecl)->BTreeSet<ResourceKey> {
+    let v=k::call(k::ms_effective_resources,&(&schema.package_id,op).ms_bytes()).unwrap();
+    k::fields(&v).chunks_exact(2).map(|r|ResourceKey{package_id:r[0].clone(),resource_name:r[1].clone()}).collect()
+}
+fn schema_errors(v:&str)->Vec<SchemaError> {
+    let fields=k::fields(v);
+    assert_eq!(fields.len()%4,0);
+    fields.chunks_exact(4).map(|r|SchemaError{code:match r[0].as_str(){
+''' + ''.join(f'        "{code}"=>"{code}",\n' for code in codes)+'''
+        _=>panic!("unexpected K diagnostic"),
+    },path:r[1].clone(),message:r[2].clone(),fix:r[3].clone()}).collect()
+}'''))
+    support=src/'support.rs'
+    body=support.read_text().split('impl HostSupportTable')[0]
+    body=body.replace('use crate::digest::target_schema_digest;', 'use crate::k::{self, Loan};').replace(', SLICE_PREDICATE','')
+    support.write_text(body+'''impl HostSupportTable {
+    pub fn generate(schemas:&[&ModuleSchema])->Result<Self,Vec<SchemaError>> {
+        let v=k::call(k::ms_host_support_table_generate,&schemas.ms_bytes()).map_err(|e|crate::schema_errors(&e))?;
+        let mut f=k::fields(&v).into_iter();
+        let mut rows=Vec::new();
+        while let Some(package_id)=f.next() {
+            let provider=f.next().unwrap();
+            let slice=f.next().unwrap();
+            let target=Target::ALL[f.next().unwrap().parse::<usize>().unwrap()];
+            let status=match f.next().unwrap().as_str() {
+                "0"=>DeclaredSupportStatus::Supported{binding:f.next().unwrap()},
+                "1"=>DeclaredSupportStatus::DeclaredRefusal{reason:f.next().unwrap()},
+                _=>unreachable!()
+            };
+            let min_os=(f.next().unwrap()=="1").then(||f.next().unwrap());
+            let mut predicates=Vec::new();
+            while f.next().unwrap()=="1" {
+                let field=f.next().unwrap();
+                let n=f.next().unwrap().parse().unwrap();
+                predicates.push(SupportPredicate{field,allowed_values:f.by_ref().take(n).collect()});
+            }
+            let receipt_class=[ReceiptClass::Unattended,ReceiptClass::Attended,ReceiptClass::PeripheralRig][f.next().unwrap().parse::<usize>().unwrap()];
+            let target_schema_digest=f.next().unwrap();
+            rows.push(SupportRow{package_id,provider,slice,target,status,min_os,predicates,receipt_class,target_schema_digest});
+        }
+        Ok(Self{rows})
+    }
+    pub fn lookup(&self,p:&str,q:&str,s:&str,t:Target)->Option<&SupportRow> {
+        let i=k::index(k::call(k::ms_host_support_table_lookup,&(&self.rows,(p,q,s,t)).ms_bytes()))?;
+        Some(&self.rows[i])
+    }
+    pub fn evaluate_declared_support(&self,p:&str,q:&str,s:&str,t:Target,o:&BTreeMap<String,String>)->Result<(),String> {
+        k::call(k::ms_host_support_table_evaluate_declared_support,&(&self.rows,(p,q,s,t),o).ms_bytes()).map(|_|())
+    }
+}
+''')
+    cl=src/'closure.rs'
+    body=cl.read_text()+'\nuse crate::k::{self,Loan};\n'
+    body=replace(body,'check_ota_containment','''pub fn check_ota_containment(base:&[ArtifactSurfaceSet],candidate:&[ArtifactSurfaceSet])->Result<(),Vec<ContainmentViolation>> {
+    let values=k::call(k::ms_check_ota_containment,&(base,candidate).ms_bytes());
+    values.map(|_|()).map_err(|v|k::fields(&v).chunks_exact(4).map(|r|ContainmentViolation{
+        artifact_kind:[ArtifactKind::EmbedFramework,ArtifactKind::Extension,ArtifactKind::MainExecutable][r[0].parse::<usize>().unwrap()],
+        artifact_id:r[1].clone(),reason:r[2].clone(),fix:r[3].clone()
+    }).collect())
+}''')
+    codes=sorted(set(re.findall(r'code: "(preflight\.[^"]+)"',body)))
+    cl.write_text(replace(body,'preflight_offline','''pub fn preflight_offline(c:&ResolvedClosure,input:&OfflinePreflightInputs)->Result<(),Vec<PreflightError>> {
+    let values=k::call(k::ms_preflight_offline,&(&c.contributions,&c.embed.merged_privacy_entries,&c.artifact_surfaces,input).ms_bytes());
+    values.map(|_|()).map_err(|v|k::fields(&v).chunks_exact(3).map(|r|PreflightError{
+        code:match r[0].as_str(){
+''' + ''.join(f'        "{code}"=>"{code}",\n' for code in codes)+'''
+        _=>unreachable!()},message:r[1].clone(),fix:r[2].clone()
+    }).collect())
+}'''))
+    release=src/'local/release.rs'
+    release.write_text(replace(release.read_text(),'check','''    pub fn check(&self,candidate:&Self)->Result<(),String> {
+        use crate::k::{self,Loan};
+        k::call(k::ms_release_check,&(self,candidate).ms_bytes()).map(|_|())
+    }'''))
+    body=cl.read_text().replace('use crate::digest::{sha256_hex, target_schema_digest};','')
+    codes=sorted(set(re.findall(r'code: "(module\.closure\.[^"]+)"',body)))
+    body=replace(body,'solve_closure','''pub fn solve_closure(schemas:&[&ModuleSchema],plan:&AppModulePlan)->Result<ResolvedClosure,Vec<ClosureError>> {
+    match k::call(k::ms_solve_closure,&(schemas,plan).ms_bytes()) {
+        Ok(v)=>Ok(serde_json::from_str(&v).expect("K result ABI")),
+        Err(v)=>Err(k::fields(&v).chunks_exact(4).map(|r|ClosureError{
+            code:match r[0].as_str(){
+''' + ''.join(f'        "{code}"=>"{code}",\n' for code in codes)+'''
+            _=>unreachable!()},subject:r[1].clone(),message:r[2].clone(),fix:r[3].clone()
+        }).collect())
+    }
+}''')
+    body=replace(body,'swift_module_alias','''    pub fn swift_module_alias(&self)->String {
+        k::call(k::ms_embed_mode_swift_module_alias,&self.ms_bytes()).unwrap()
+    }''')
+    body=replace(body,'xcframework_name','''    pub fn xcframework_name(&self)->Option<String> {
+        k::call(k::ms_embed_mode_xcframework_name,&self.ms_bytes()).ok()
+    }''')
+    body=replace(body,'fmt','''    fn fmt(&self,f:&mut std::fmt::Formatter<'_>)->std::fmt::Result {
+        f.write_str(&k::call(k::ms_closure_error_display,&(self.code,&self.subject,&self.message,&self.fix).ms_bytes()).unwrap())
+    }''')
+    for name,field in [('package_id','package_id'),('symbol_name','name')]:
+        body=replace(body,name,f'''    pub fn {name}(&self)->&str {{
+        let v=k::call(k::ms_symbol_ref_{name},&self.ms_bytes()).unwrap();
+        let (a,b)=match self {{
+            Self::Operation{{package_id,name}} | Self::Stream{{package_id,name}} |
+            Self::View{{package_id,name}} | Self::PublishedValue{{package_id,name}} =>(package_id,name)
+        }};
+        if &v==a {{a}} else {{assert_eq!(&v,b);b}}
+    }}''')
+    for name,job,opts in [('as_str','artifact_kind_as_str','embed-framework extension main-executable'),
+                          ('kind_tag','symbol_ref_kind_tag','operation stream view published-value')]:
+        body=replace(body,name,f'''    pub fn {name}(&self)->&'static str {{
+        match k::call(k::ms_{job},&self.ms_bytes()).unwrap().as_str() {{
+''' + ''.join(f'        "{v}"=>"{v}",\n' for v in opts.split())+'''        _=>unreachable!()}
+    }''')
+    cl.write_text(body)
+    body=ex.read_text()
+    body=body[:body.index('pub fn export_declaration_json')]+'''pub fn export_declaration_json(schema:&ModuleSchema)->Result<String,String> {
+    use crate::k::{self,Loan};
+    k::call(|s,dst| {
+        let mut work=vec![0;dst.len()];
+        let mut tape=vec![0;dst.len()];
+        k::ms_export_declaration_json(s,&mut work,&mut tape,dst)
+    }, &schema.ms_bytes())
+}
+
+'''+body[body.index('pub fn type_string'):]
+    ex.write_text(body)
+    body=cg.read_text()
+    for name in ['generate_typescript_dts','generate_js_mock_harness']:
+        body=replace(body,name,f'''pub fn {name}(m:&ModuleSchema)->GeneratedFile {{
+    use crate::k::{{self,Loan}};
+    let mut v=k::fields(&k::call(k::ms_{name},&m.ms_bytes()).unwrap()).into_iter();
+    GeneratedFile{{relative_path:v.next().unwrap(),content:v.next().unwrap()}}
+}}''')
+    body=replace(body,'generate_build_server_json','''pub fn generate_build_server_json(name:&str,alias:&str,paths:&[String])->String {
+    use crate::k::{self,Loan};
+    k::call(k::ms_generate_build_server_json,&(name,alias,paths).ms_bytes()).unwrap()
+}''')
+    body=replace(body,'ts_type','')
+    cg.write_text(replace(body,'generate_vocab_and_docs','''pub fn generate_vocab_and_docs(m:&ModuleSchema)->(Vec<VocabEntry>,String) {
+    use crate::k::{self,Loan};
+    let mut v=k::fields(&k::call(k::ms_generate_vocab_and_docs,&m.ms_bytes()).unwrap());
+    let md=v.pop().unwrap();
+    assert_eq!(v.len()%5,0);
+    (v.chunks_exact(5).map(|r|VocabEntry{package_id:r[0].clone(),kind:r[1].clone(),name:r[2].clone(),
+     slice:r[3].clone(),doc:r[4].clone()}).collect(),md)
+}'''))
+    body=cg.read_text()
+    body=replace(body,'is_empty','''    pub fn is_empty(&self)->bool {
+        use crate::k::{self,Loan};
+        k::call(k::ms_reachable_types_is_empty,&(self.enums.len(),self.shapes.len()).ms_bytes()).unwrap()=="1"
+    }''')
+    public=body[:body.index('fn declared_slices')]
+    for name in ('swift_type','generate_typescript_dts','generate_js_mock_harness','generate_vocab_and_docs','generate_build_server_json','pascal_slug'):
+        a=body.index('pub fn '+name+'(')
+        end=body.index('\n',a) if name=='pascal_slug' else re.search(r'(?m)^ *}',body[a:]).end()+a
+        public+=body[a:end]+'\n'
+    public+='''
+fn files(result:Result<String,String>)->Result<Vec<GeneratedFile>,String> {
+    let values=crate::k::fields(&result?);
+    assert_eq!(values.len()%2,0);
+    Ok(values.chunks_exact(2).map(|r|GeneratedFile{relative_path:r[0].clone(),content:r[1].clone()}).collect())
+}
+'''
+    for lang in ('kotlin','swift6','rust'):
+        for package in ([False] if lang=='rust' else [False,True]):
+            name='generate_'+lang+('_package' if package else '')
+            ret='Vec<GeneratedFile>' if package else 'GeneratedFile'
+            param='slices:&[&str]' if package else 'slice:&str'
+            parts='slices' if package else '&[slice][..]'
+            if lang=='swift6': param+=',alias:&str'
+            parts+=',alias' if lang=='swift6' else ',""'
+            public+=f'''pub fn {name}(schema:&ModuleSchema,{param})->Result<{ret},String> {{
+    use crate::k::{{self,Loan}};
+    let mut v=files(k::call(k::ms_{name},&(schema,{parts}).ms_bytes()))?;
+    Ok('''+('v' if package else 'v.pop().unwrap()')+')\n}\n'
+    cg.write_text(public)
+    body=local.read_text()+'''
+fn manifest_call(f:fn(&[u8],&mut[u8],&mut[u8])->Result<i64,k::LaserError>,input:&[u8])->Result<String,String>{
+    k::call(|s,d|{let mut work=vec![0;d.len()];f(s,&mut work,d)},input)
+}
+fn manifest_completion(app:&Path)->Result<String,String> {
+    fs::read_to_string(child(app,"app.json")?).map_err(|e|e.to_string())
+}
+'''
+    local.write_text(replace(body,'android_permissions','''pub fn android_permissions(app:&Path,schema:&mut ModuleSchema,names:&[String])->Result<(),String>{
+    let run=|raw:Option<&str>|manifest_call(k::ms_android_permissions,&(&schema.package_id,&schema.slices,names,raw).ms_bytes());
+    let result=match run(None) {
+        Err(v) if v=="read:app.json"=>run(Some(&manifest_completion(app)?)),
+        other=>other
+    }?;
+    for name in k::fields(&result) {schema.slices[0].contributions.push(BundleContribution::AndroidPermission{name});}
+    Ok(())
+}'''))
+    apple=src/'local/apple.rs'
+    apple.write_text(replace(apple.read_text(),'apple_access','''pub fn apple_access(app:&Path,id:&str,target:Target,required:&[GrantSpec])->Result<AppleAccess,String>{
+    let run=|raw:Option<&str>|manifest_call(k::ms_apple_access,&(id,target,required,raw).ms_bytes());
+    let result=match run(None) {
+        Err(v) if v=="read:app.json"=>run(Some(&manifest_completion(app)?)),
+        other=>other
+    }?;
+    let mut r=AppleAccess::default();
+    let mut v=k::fields(&result).into_iter();
+    if let Some(len)=v.next() {
+        r.names=v.by_ref().take(len.parse().unwrap()).collect();
+        for key in ["NSCameraUsageDescription","NSMicrophoneUsageDescription"] {
+            let value=v.next().unwrap();
+            if !value.is_empty() {r.purposes.insert(key.into(),value);}
+        }
+        r.schemes=v.collect();
+    }
+    Ok(r)
+}'''))
+    release.write_text(replace(release.read_text(),'protocol_routes','''pub fn protocol_routes(app:&Path)->Result<BTreeMap<String,String>,String>{
+    let raw=app.join("app.json").try_exists().map_err(|e|e.to_string())?.then(||manifest_completion(app)).transpose()?;
+    let result=manifest_call(k::ms_protocol_routes,&raw.ms_bytes())?;
+    Ok(k::fields(&result).chunks_exact(2).map(|r|(r[0].clone(),r[1].clone())).collect())
+}'''))
+    (src/'local/parse.rs').write_text('''use super::*;
+pub(super) struct Import {pub path:String,pub names:Vec<Imported>}
+pub(super) struct Imported {pub name:String,pub alias:Option<String>}
+type Uses=Vec<(String,Vec<(String,Option<String>)>)>;
+type Defaults=Vec<(String,Vec<(String,String)>)>;
+pub(super) fn read(text:&str,id:&str)->Result<(Interface,Vec<Import>),String>{
+    let bytes=manifest_call(k::ms_parse_read,&(id,text).ms_bytes())?;
+    let (schema,uses,defaults):(ModuleSchema,Uses,Defaults)=serde_json::from_str(&bytes).expect("K module ABI");
+    let defaults=defaults.into_iter().map(|(k,v)|(k,v.into_iter().map(|(p,value)|
+       (p,serde_json::from_str(&value).unwrap())).collect())).collect();
+    let uses=uses.into_iter().map(|(path,names)|Import{path,names:names.into_iter()
+        .map(|(name,alias)|Imported{name,alias}).collect()}).collect();
+    Ok((Interface{schema,defaults,origins:Default::default()},uses))
+}
+''')

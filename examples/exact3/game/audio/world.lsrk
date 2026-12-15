@@ -1,0 +1,267 @@
+// Host supplies one core change, admitted pose or delivery at a time.
+// State owns the serial decisions. Index 2 requests the full listener
+// scan only after a restart or listener change (or its debug fault).
+@export_abi
+pub fn ga_changes(edit state: Slice[u64], tick, seed: u64, over: bool) -> u32:
+	for i in 0..<12:
+		state[i]=0
+	state[0]=ga_sub(a: tick, b: 1)
+	state[1]=seed
+	if over and seed!=1:
+		state[3]=1
+		if seed!=20: state[2]=1
+		return 4
+	return 0
+
+@export_abi
+pub fn ga_look(edit state: Slice[u64], look, voice, listener: u64, change: u32, exists: bool) -> u32:
+	state[4]=state[4]+1
+	if look==listener:
+		state[2]=1
+		return 0
+	if look!=voice: return 0
+	if change==2:
+		if state[1]==1: return 0
+		return 3
+	if not exists: return 0
+	if change==0: return 1
+	return 2
+
+@export_abi
+pub fn ga_listener(edit state: Slice[u64], listener, instance: bool, entity: u64) -> u32:
+	state[4]=state[4]+1
+	if not listener: return 0
+	if instance: return 480
+	if state[5]!=0:
+		if entity!=state[6] and state[1]!=19:
+			state[7]=entity
+			return 481
+		return 0
+	state[5]=1
+	state[6]=entity
+	return 0
+
+@export_abi
+pub fn ga_pose(edit state: Slice[u64], mode: u32, named, present, voice, listener: bool) -> u32:
+	if mode==2:
+		if state[8]!=0: return 2
+		return 0
+	if mode==1:
+		if not present and voice and state[1]!=21: return 1
+		return 0
+	state[4]=state[4]+1
+	if not named: return 0
+	if not present:
+		if listener and state[1]!=43 and state[1]!=44: state[8]=1
+		if state[1]==44: return 4
+		return 0
+	var flags: u32=0
+	if voice: flags=1
+	if listener: flags=flags|2
+	return flags
+
+@export_abi
+pub fn ga_declare(edit row: Slice[u64], tick: u64, tag: u32, owner, id: u64, pose: Slice[u64]) -> u32:
+	row[0]=tick
+	row[1]=0
+	row[2]=as_u64(tag)
+	if tag==6:
+		for j in 24..<31:
+			row[j]=0
+		row[30]=ga_bits(1.0)
+		if pose.len!=0:
+			for i in 0..<7:
+				row[24+i]=pose[i]
+	if tag>=1 and tag<=3:
+		row[3]=owner
+		row[4]=id
+		row[23]=0
+		if tag!=3 and owner==0 and pose.len!=0:
+			row[23]=1
+			for i in 0..<3:
+				row[24+i]=pose[i]
+	return tag
+
+@export_abi
+pub fn ga_delivery(variant: u32, tick, kind, placed, source, ordinal: u64, src: Slice[u8], edit row: Slice[u64]) -> u32:
+	let cue=gc_cue_kind_named(b"exact.audio.play")
+	if variant==0 or kind!=cue.id: return 0
+	var r=gd_reader()
+	row[0]=tick
+	row[1]=0
+	row[2]=0
+	row[3]=2
+	row[4]=tick
+	row[5]=kind
+	row[6]=placed
+	row[7]=source
+	row[8]=ordinal
+	row[9]=ga_get(edit r:, src:, kind: 4)
+	row[10]=ga_get(edit r:, src:, kind: 4)
+	row[11]=ga_get(edit r:, src:, kind: 3)
+	row[17]=ga_get(edit r:, src:, kind: 3)
+	row[23]=ga_get(edit r:, src:, kind: 0)
+	if row[23]!=0:
+		for j in 24..<27:
+			row[j]=ga_get(edit r:, src:, kind: 9)
+	if not gd_end(edit r:, limit: src.len):
+		row[31]=as_u64(r.at)
+		return 479
+	return 1
+
+// Builder operations. Play and Voice use the same route and track rows
+// as wire commands. The world still owns the lifetime of its borrow.
+@export_abi
+pub fn ga_builder(edit row: Slice[u64], voice: bool, op: u32, word: u64, values: Slice[u64]) -> u32:
+	if op==0:
+		row[9]=word
+		row[10]=gd_fnv1a(b"master")
+		row[23]=0
+		if voice:
+			let g=ga_constant(edit a: row, p: 11, value: 1.0)
+			let t=ga_constant(edit a: row, p: 17, value: 1.0)
+		else:
+			row[11]=as_u64(GA_UNITY)
+			row[17]=as_u64(GA_UNITY)
+	if op==1: row[10]=word
+	if op>=2 and op<=5:
+		var p: u32=11
+		if op==3 or op==5: p=17
+		if op>=4:
+			for i in 0..<6:
+				row[p+i]=values[i]
+		else:
+			if voice:
+				let bind=ga_constant(edit a: row, p:, value: ga_float(word))
+			else:
+				row[p]=word
+	if op==6:
+		row[6]=1
+		row[7]=word
+		row[23]=0
+		if values.len!=0:
+			row[23]=1
+			for i in 0..<3:
+				row[24+i]=values[i]
+	return 0
+
+@export_abi
+pub fn ga_publish(panicking: bool) -> bool:
+	return not panicking
+
+@export_abi
+pub fn ga_seed_point(seed: u32, edit point: Slice[u64], parents: Slice[u64]) -> bool:
+	if seed==42: return true
+	if seed!=45: return false
+	var v=ga_vec(a: point, p: 0)
+	let count=parents.len/10
+	for i in 0..<count:
+		let p=i*10
+		let q=gm_q_unit(ga_quat(a: parents, p: p+3))
+		let pose=GMPose(t: ga_vec(a: parents, p:), q:, s: ga_vec(a: parents, p: p+7))
+		v=gm_transform(p: pose, point: v)
+	point[0]=ga_bits(v.x)
+	point[1]=ga_bits(v.y)
+	point[2]=ga_bits(v.z)
+	return true
+
+// Shot requests live in the unused tail of a Play row. Requests 1..4
+// read a world pose, local transform, parent and parent transform.
+// The host holds the World handle. K owns the cursor and publish bit.
+@export_abi
+pub fn ga_shot_begin(edit row: Slice[u64], id: u64, seed: u32) -> u32:
+	if row.len<32 or row[31]!=0: return 8
+	row[6]=1
+	row[7]=id
+	row[23]=0
+	row[27]=id
+	row[28]=as_u64(seed)
+	row[29]=1
+	if seed!=0: row[29]=2
+	return as_u32(row[29])
+
+@export_abi
+pub fn ga_shot_reply(edit row: Slice[u64], present: bool, parent: u64, values: Slice[u64]) -> u32:
+	if row.len<32 or row[31]!=0: return 8
+	let request=row[29]
+	if request==0: return 8
+	var next: u64=0
+	if request==1 or request==2:
+		if present:
+			if values.len<3: return 8
+			if request==2 and row[28]!=42 and row[28]!=45:
+				next=1
+			else:
+				row[23]=1
+				for i in 0..<3:
+					row[24+i]=values[i]
+				if request==2 and row[28]==45: next=3
+	if request==3 and present:
+		row[27]=parent
+		next=4
+	if request==4:
+		if present:
+			if values.len<10: return 8
+			let used=ga_seed_point(seed: 45, edit point: row.tail_mut(24), parents: values.take(10))
+		next=3
+	row[29]=next
+	return as_u32(next)
+
+@export_abi
+pub fn ga_shot_end(edit row: Slice[u64], panicking: bool) -> u32:
+	if row.len<32 or row[31]!=0: return 0
+	row[31]=1
+	if row[29]!=0 or not ga_publish(panicking): return 0
+	let kind=gc_cue_kind_named(b"exact.audio.play")
+	row[2]=0
+	row[3]=2
+	row[5]=kind.id
+	return 1
+
+// Host requests: changes, listener scan, restatement, marked poses,
+// placed rows, final listener. Save inspection counts independently.
+@export_abi
+pub fn ga_query_next(edit s: Slice[u64], done: u32, looks, poses: bool) -> u32:
+	if done==0 and looks: return 1
+	if done==1 and s[2]!=0:
+		s[5]=0
+		return 2
+	if (done==1 or done==2) and s[1]==2: return 3
+	if done<=3:
+		s[9]=s[4]
+		s[4]=0
+		if poses: return 4
+	if done==4 and s[1]!=21: return 5
+	if done==4 or done==5: return 6
+	return 0
+
+@export_abi
+pub fn ga_scan_row(edit s: Slice[u64], look, listener: u64, exists, instance: bool, entity: u64) -> u32:
+	return ga_listener(edit state: s, listener: look==listener and exists, instance:, entity:)
+
+@export_abi
+pub fn ga_query_place(tag: u32, entity: bool) -> bool:
+	return entity and (tag==1 or tag==2 or tag==6)
+
+// Two one-byte tags, in emission order, or request 7 for a debug scan.
+@export_abi
+pub fn ga_mark(edit s: Slice[u64], mode: u32, id: u64, named, present, voice, listener: bool) -> u32:
+	if mode==3:
+		if s[5]!=0 and s[6]==s[10]: s[8]=1
+		return 0
+	let flags=ga_pose(edit state: s, mode:, named:, present:, voice:, listener:)
+	if flags==4:
+		s[5]=0
+		s[10]=id
+		return 7
+	if flags==3: return 1538
+	if flags==1: return 2
+	if flags==2: return 6
+	return 0
+
+@export_abi
+pub fn ga_query_listener(s: Slice[u64], edit result: Slice[u64]) -> u32:
+	result[0]=s[3]
+	result[1]=s[5]
+	result[2]=s[6]
+	return 6

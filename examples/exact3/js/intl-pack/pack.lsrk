@@ -1,0 +1,94 @@
+// The immutable directory is trusted. The ordinal and rank columns preserve
+// the provider's iteration order and the two independent BTreeMap orders.
+fn jp_enabled(coll: bool, calendar, marker: u32) -> bool:
+	if coll or marker<55: return true
+	return ((calendar>>((marker-55)/3))&1)!=0
+
+fn jp_keep(coll, all: bool, marker, locale: u32, keep: Slice[u8]) -> bool:
+	if all or locale==0: return true
+	if not coll and (marker==3 or marker==44): return true
+	return keep[locale]!=0
+
+fn jp_var(edit dst: Slice[u8], pos: u32, value: u64) -> u32:
+	if pos>dst.len: return 4294967295
+	var w=IntlCursor(at: pos, err: 0)
+	if not intl_write(edit dst:, edit w:, v: value): return 4294967295
+	return w.at
+
+fn jp_write(edit dst: Slice[u8], pos: u32, src: Slice[u8], start, len: u32) -> u32:
+	if pos>dst.len: return 4294967295
+	var w=IntlCursor(at: pos, err: 0)
+	if not intl_copy(edit dst:, edit w:, data: src.tail(start).take(len)): return 4294967295
+	return w.at
+
+fn jp_string(edit dst: Slice[u8], pos: u32, pool: Slice[u8], start: u32) -> u32:
+	let n=as_u32(pool[start])
+	return jp_write(edit dst:, pos:, src: pool, start:, len: n+1)
+
+fn jp_marker(edit dst: Slice[u8], pos: u32, index: Slice[u8], h, count: u32) -> u32:
+	var p=jp_write(edit dst:, pos:, src: index, start: h, len: 4)
+	let checksum=index.read_u32_le(h+20)!=0 and count!=0
+	if checksum:
+		p=jp_var(edit dst:, pos: p, value: 1)
+		p=jp_var(edit dst:, pos: p, value: index.read_u64_le(h+24))
+	else:
+		p=jp_var(edit dst:, pos: p, value: 0)
+	p=jp_var(edit dst:, pos: p, value: as_u64(index[h+4]))
+	return jp_var(edit dst:, pos: p, value: as_u64(count))
+
+fn jp_pack(index, bank: Slice[u8], coll, all: bool, calendar: u32, keep: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if keep.len<JP_LOCALES.len/12: return 0
+	let markers=index.read_u32_le(0)
+	let slots=index.read_u32_le(4)
+	let rows=8+markers*32
+	var ids: FixedArray[u32, 10000]=fixed_new()
+	var order: FixedArray[u32, 10000]=fixed_new()
+	var counts: FixedArray[u32, 96]=fixed_new()
+	var unique: u32=0
+	var used: u32=0
+	for m in 0..<markers:
+		if not jp_enabled(coll:, calendar:, marker: m): continue
+		used+=1
+		let h=8+m*32
+		let first=index.read_u32_le(h+12)
+		let n=index.read_u32_le(h+16)
+		for j in 0..<n:
+			let row=rows+(first+j)*16
+			let locale=index.read_u32_le(row)
+			if not jp_keep(coll:, all:, marker: m, locale:, keep:): continue
+			counts[m]=counts[m]+1
+			let slot=index.read_u32_le(row+8)
+			if ids[slot]==0:
+				order[unique]=slot
+				unique+=1
+				ids[slot]=unique
+	var p=jp_write(edit dst:, pos: 0, src: b"EXICU02\x00", start: 0, len: 8)
+	p=jp_var(edit dst:, pos: p, value: as_u64(unique))
+	let total=unique
+	for i in 0..<total:
+		let offset=slots*4+bank.read_u32_le(order[i]*4)
+		let len=bank.read_u32_le(offset)
+		p=jp_var(edit dst:, pos: p, value: as_u64(len))
+		p=jp_write(edit dst:, pos: p, src: bank, start: offset+4, len:)
+		if p>dst.len: return 0
+	p=jp_var(edit dst:, pos: p, value: as_u64(used))
+	for rank in 0..<markers:
+		let m=index.read_u32_le(16+rank*32)
+		if not jp_enabled(coll:, calendar:, marker: m): continue
+		let h=8+m*32
+		p=jp_marker(edit dst:, pos: p, index:, h:, count: counts[m])
+		let first=index.read_u32_le(h+12)
+		let n=index.read_u32_le(h+16)
+		for j in 0..<n:
+			let ordinal=index.read_u32_le(rows+(first+j)*16+12)
+			let row=rows+(first+ordinal)*16
+			let locale=index.read_u32_le(row)
+			if not jp_keep(coll:, all:, marker: m, locale:, keep:): continue
+			let attr=index.read_u32_le(row+4)
+			let slot=index.read_u32_le(row+8)
+			p=jp_string(edit dst:, pos: p, pool: JP_LOCALES, start: locale*12)
+			p=jp_string(edit dst:, pos: p, pool: JP_ATTR, start: attr*8)
+			p=jp_var(edit dst:, pos: p, value: as_u64(ids[slot]-1))
+	if p>dst.len: return 0
+	return p

@@ -1,0 +1,147 @@
+fn schedule_timer() {
+    let labels = &mut self.labels;
+    let mut slot = crate::k::ibx_schedule(
+        &mut self.clock,
+        &mut self.slots,
+        delay_ms,
+        repeat_ms.unwrap_or(0),
+        repeat_ms.is_some(),
+    )
+    .unwrap();
+    if slot == u32::MAX {
+        self.slots.resize(self.slots.len() + 3, 0);
+        labels.push(None);
+        slot = crate::k::ibx_schedule(
+            &mut self.clock,
+            &mut self.slots,
+            delay_ms,
+            repeat_ms.unwrap_or(0),
+            repeat_ms.is_some(),
+        )
+        .unwrap();
+    }
+    if slot == u32::MAX - 1 {
+        return Err(RuntimeFault::EngineRetired {
+            prior_fault: "actor is shutting down".into(),
+        });
+    }
+    if slot == u32::MAX - 2 {
+        return Err(RuntimeFault::ForbiddenGlobal {
+            name: "setTimeout".into(),
+        });
+    }
+    labels[slot as usize] = Some(label.into());
+    Ok(self.slots[slot as usize * 3])
+}
+
+fn cancel_timer() {
+    let slot = crate::k::ibx_cancel(&mut self.clock, &mut self.slots, id).unwrap();
+    if slot == u32::MAX {
+        return false;
+    }
+    self.labels[slot as usize] = None;
+    true
+}
+
+fn advance_clock_ms() {
+    let mut due = vec![0; self.clock[2] as usize * 4];
+    let n = crate::k::ibx_advance(&mut self.clock, &mut self.slots, delta_ms, &mut due).unwrap();
+    if let Some(engine) = &mut self.engine {
+        engine.set_fixed_now_ms(Some(self.clock[0] as i64));
+    }
+    due[..n as usize * 4]
+        .chunks_exact(4)
+        .map(|x| {
+            let label = &mut self.labels[x[0] as usize];
+            ScheduledTimer {
+                id: x[1],
+                fire_at_ms: x[2] as i64,
+                repeat_ms: (x[3] != 0).then_some(x[3] as i64),
+                label: if x[3] == 0 {
+                    label.take().unwrap()
+                } else {
+                    label.clone().unwrap()
+                },
+            }
+        })
+        .collect()
+}
+
+fn begin_shutdown() {
+    let n = crate::k::ibx_shutdown(&mut self.clock, &mut self.slots).unwrap();
+    self.labels.clear();
+    self.slots.clear();
+    self.engine = None;
+    assert!(crate::k::ibx_actor_closed(&mut self.clock).unwrap());
+    n as usize
+}
+fn new() {
+    let mut engine = IbexEngine::new(config)?;
+    let mut clock = [0; 6];
+    let tag = match mode {
+        ExecutionMode::StatefulActor => 0,
+        ExecutionMode::DrivenVerify => 1,
+        ExecutionMode::StatelessCall => 2,
+        ExecutionMode::BuildBake => 3,
+    };
+    match crate::k::ibx_open_actor(&mut clock, tag, account_partition_epoch).unwrap() {
+        1 => engine.set_fixed_now_ms(Some(0)),
+        0 => (),
+        _ => unreachable!(),
+    }
+    let mut keys = Vec::new();
+    for raw in allowed_origins {
+        let key = ibx_key(&raw);
+        let used = keys.len();
+        keys.resize(used + key.len() + 4, 0);
+        let end = crate::k::ibx_insert_origin(&mut keys, used as u32, &key).unwrap();
+        if end == 0 {
+            return Err(RuntimeFault::BadArguments {
+                detail: format!("invalid allowed origin: {raw}"),
+            });
+        }
+        keys.truncate(end as usize);
+    }
+    Ok(Self {
+        engine: Some(engine),
+        keys,
+        clock,
+        slots: Vec::new(),
+        labels: Vec::new(),
+    })
+}
+fn account_partition_epoch() {
+    crate::k::ibx_actor_meta(&self.clock, 5).unwrap()
+}
+fn mode() {
+    match crate::k::ibx_actor_meta(&self.clock, 3).unwrap() {
+        0 => ExecutionMode::StatefulActor,
+        1 => ExecutionMode::DrivenVerify,
+        2 => ExecutionMode::StatelessCall,
+        3 => ExecutionMode::BuildBake,
+        _ => unreachable!(),
+    }
+}
+fn state() {
+    match crate::k::ibx_actor_meta(&self.clock, 4).unwrap() {
+        0 => ActorState::Running,
+        1 => ActorState::ShuttingDown,
+        2 => ActorState::Closed,
+        _ => unreachable!(),
+    }
+}
+fn check_origin_grant() {
+    let key = ibx_key(url);
+    match crate::k::ibx_grant(self.clock[3], &self.keys, &key).unwrap() {
+        0 => Ok(()),
+        1 => Err(RuntimeFault::ForbiddenGlobal {
+            name: format!("fetch({})", String::from_utf8(key).unwrap()),
+        }),
+        2 => Err(RuntimeFault::ForbiddenGlobal {
+            name: "fetch".into(),
+        }),
+        _ => Err(RuntimeFault::BadArguments {
+            detail: format!("invalid URL origin: {url}"),
+        }),
+    }
+}

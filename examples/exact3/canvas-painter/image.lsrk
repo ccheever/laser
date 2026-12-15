@@ -155,11 +155,16 @@ pub fn cp_sample_image(q: Slice[u64],data: Slice[u32],x,y: u32,edit dst: Slice[u
 				let j=cp_floor(v)
 				let fx=f64_to_f32(u-i)
 				let fy=f64_to_f32(v-j)
+				let ix: f32=gp_one-fx
+				let iy: f32=gp_one-fy
 				let a=cp_tap(data:,width: w,height: h,mode:,x: i,y: j,k:)
 				let b=cp_tap(data:,width: w,height: h,mode:,x: i+1.0,y: j,k:)
 				let d=cp_tap(data:,width: w,height: h,mode:,x: i,y: j+1.0,k:)
 				let e=cp_tap(data:,width: w,height: h,mode:,x: i+1.0,y: j+1.0,k:)
-				c=(a*(gp_one-fx)+b*fx)*(gp_one-fy)+(d*(gp_one-fx)+e*fx)*fy
+				c=(a*ix+b*fx)*iy+(d*ix+e*fx)*fy
 			c=c*cp_f(h: q,i: 4)
 		dst[k]=f32_to_bits(c)
+		// Invalid interpolation weights produce the negative quiet NaN of
+		// the pinned x86 painter. Float bit conversion canonicalizes its sign.
+		if c!=c: dst[k]=0xffc00000
 	return

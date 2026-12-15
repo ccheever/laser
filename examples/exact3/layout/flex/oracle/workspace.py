@@ -6,13 +6,12 @@ import re
 import shutil
 import subprocess
 
-ROOT = Path(os.environ["LANE_ROOT"])
-RUST = ROOT / "rust"
+RUST = Path(os.environ.get("RUST_TREE", "rust")).resolve()
 FLEX = RUST / "layout/flex"
-OUT = ROOT / "scratch/flex"
+OUT = Path(os.environ["CARGO_TARGET_DIR"]).resolve() / "layout-flex"
 HERE = Path(__file__).resolve().parents[1]
 LASER = os.environ["LASER"]
-OUT.mkdir(exist_ok=True)
+OUT.mkdir(exist_ok=True, parents=True)
 os.environ["TMPDIR"] = str(OUT)
 os.chdir(HERE)
 
@@ -49,6 +48,9 @@ def suite(work, package="exact-layout-flex", *, release=True, env=None):
     if package == "exact-layout-flex":
         cmd += ["--", "--include-ignored"]
     label = f"{work.name}-{package}-{'release' if release else 'debug'}"
+    env = dict(env or {})
+    if work != RUST:
+        env["CARGO_TARGET_DIR"] = str(OUT / ("target-" + work.name))
     p = run(*cmd, cwd=work, env=env, log=label + ".log")
     counts = re.findall(r"test result: ok. (\d+) passed; (\d+) failed; (\d+) ignored", p.stdout)
     assert counts and all(int(x[1]) == 0 for x in counts)
@@ -83,6 +85,28 @@ def harvest():
     shutil.copyfile(HERE / "oracle/trace.rs", src / "trace.rs")
     axis = src / "alignment.rs"
     tap(axis, "share_prefix", 'crate::trace::save(&[0, free as u64, index as u64, count as u64, reverse as u64]);')
+    shutil.copyfile(HERE / "oracle/packing.rs", src / "packing.rs")
+    with (src / "lib.rs").open("a") as f:
+        f.write('\n#[cfg(not(target_arch="wasm32"))] mod packing;\n')
+    for tag, name, key in [(1,"justify","j"), (2,"lines","a"), (3,"cross_packing","a")]:
+        tap(axis, name, f'crate::trace::save(&[{tag}, {key} as u64, 0, 0, reverse as u64]);')
+    tap(axis, "before", 'crate::trace::save(&[4,free as u64,index as u64,count as u64,crate::packing::tag(self)]);')
+    tap(axis, "static_alignment", 'crate::trace::save(&[5,crate::packing::tag(self),flex_reverse as u64,0,reverse as u64]);')
+    tap(axis, "cross_offset", 'crate::trace::save(&[6,free as u64,a as u64,0,reverse as u64]);')
+    distribution = src / "distribution.rs"
+    tap(distribution, "factor", "crate::trace::save(&[7,v.to_bits() as u64,0,0]);")
+    tap(distribution, "next", "crate::trace::save(&[8,self.remaining as u64,weight.to_bits(),through.to_bits()]);")
+    tap(distribution, "hypothetical", "crate::trace::save(&[9,self.css.base.raw() as u64,self.css.min.raw() as u64,self.css.max.raw() as u64]);")
+    tap(distribution, "step", """
+    if self.index == 0 && matches!(self.pass, Pass::Initial) {
+        let mut input = vec![10, self.capacity as u64, self.growing as u64];
+        for t in items.iter() {
+            input.extend([t.css.base.raw() as u64, t.css.min.raw() as u64,
+                          t.css.max.raw() as u64, t.css.grow.to_bits() as u64,
+                          t.css.shrink.to_bits() as u64, t.through.to_bits()]);
+        }
+        crate::trace::save(&input);
+    }""")
     raw = OUT / "observed.tsv"
     raw.write_text("")
     stats = suite(work, env={"FX_TRACE": str(raw)})

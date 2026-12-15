@@ -1,0 +1,92 @@
+// Port words are the request identity and the nonzero engine lease.
+// No state changes until the engine accepts the command. h[5] is the
+// lease (or open request), h[6] is the revision or decoded demand.
+const CH_OPEN_VIEW: u32=7
+const CH_MOVE_VIEW: u32=8
+const CH_CLOSE_VIEW: u32=9
+const CH_CREDIT: u32=10
+const CH_CANCEL_VIEW: u32=11
+const CH_PROJECTED_VIEW: u32=12
+const CH_TAKE: u32=15
+const CH_EMPTY: u32=23
+
+pub fn ch_view(port: Slice[u64], op: u32, data: Slice[u8], edit h: Slice[u64]) -> u32:
+	if port.len<2 or h.len<8: return CH_SPACE
+	if op==CH_TAKE:
+		if port[1]==0: return CH_EMPTY
+		h[5]=port[1]
+		return CH_TAKE
+	let d=ch_catalog(edit h:, text: false)
+	if d==0: return CH_SPACE
+	var r=CaReader(pos: 0, end: data.len)
+	var id: u64=0
+	if op!=CH_OPEN_VIEW:
+		id=ca_get_int(edit h:, s: data, edit r:, width: 8)
+		if h[1]!=0: return 42
+	h[5]=id
+	if op==CH_PROJECTED_VIEW and id==0: return 43
+	if op==CH_OPEN_VIEW or op==CH_PROJECTED_VIEW or op==CH_MOVE_VIEW:
+		let demand=ca_decode(edit h:, d:, tag: 5, s: data.tail(r.pos))
+		if demand==0: return ch_malformed(h:, code: 44)
+		h[6]=as_u64(demand)
+		if op==CH_MOVE_VIEW: return CH_MOVE_VIEW
+		return CH_OPEN_VIEW
+	if (op==CH_CLOSE_VIEW or op==CH_CANCEL_VIEW) and r.pos==r.end:
+		if op==CH_CANCEL_VIEW:
+			if id==0 or port[1]==0 or port[0]!=id: return CH_EMPTY
+			h[5]=port[1]
+		return CH_CLOSE_VIEW
+	if op==CH_CREDIT:
+		let base=ca_get_int(edit h:, s: data, edit r:, width: 8)
+		if h[1]!=0: return 45
+		if r.pos!=r.end: return 46
+		h[6]=base
+		return CH_CREDIT
+	return 47
+
+// Outcome 0 none, 1 receipt, 2 oversize demand, 3 engine error.
+// Report the wire record tag, or CH_EMPTY, or 48 to deliver the remedy.
+pub fn ch_packet(edit port: Slice[u64], command, outcome: u32, request, lease: u64) -> u32:
+	if port.len<2: return CH_SPACE
+	if outcome==3: return 48
+	if command==CH_CLOSE_VIEW:
+		if outcome!=0: return 48
+		port[0]=0
+		port[1]=0
+		return CH_EMPTY
+	if outcome==2: return 7
+	if outcome==0: return CH_EMPTY
+	if command==CH_OPEN_VIEW:
+		port[0]=request
+		port[1]=lease
+		if lease==0: port[0]=0
+	return 8
+
+// Engine completion tags are None, Receipt and Refusal. The engine
+// transfers a bare record body. Only K chooses the outward wire tag,
+// the lease to install and whether a refusal is data or a remedy.
+pub fn ch_view_finish(edit port: Slice[u64], command: u32, request: u64, result: u32, body: Slice[u8], edit dst: Slice[u8], edit h: Slice[u64]) -> u64:
+	if port.len!=2: return as_u64(CH_SPACE)
+	if result==0:
+		return as_u64(ch_packet(edit port:, command:, outcome: 0, request:, lease: 0))
+	if result==2:
+		if body.len==0 or body[0]>28: return 49
+		if body[0]!=22 or command==CH_CLOSE_VIEW: return 64+as_u64(body[0])
+		let reply=ch_record_reply(tag: 7, text: false, body:, edit dst:, edit h:)
+		if as_u32(reply)==CA_FULL: return 13
+		if as_u32(reply)!=0: return 49
+		return reply
+	if result!=1 or body.len<16: return 50
+	var lease: u64=0
+	for i in 8..<16:
+		lease=(lease<<8)|as_u64(body[i])
+	let tag=ch_packet(edit port:, command:, outcome: 1, request:, lease:)
+	if tag!=8: return 50
+	let packet=ch_record_reply(tag:, text: false, body:, edit dst:, edit h:)
+	if as_u32(packet)==CA_FULL: return 13
+	if as_u32(packet)!=0: return 50
+	return packet
+
+pub fn ch_lease(port: Slice[u64]) -> u64:
+	if port.len!=2: return 0
+	return port[1]

@@ -1,0 +1,162 @@
+// Port of the claim and FIFO rules in examples/layout_graph.lsrk.
+// The caller lends storage to a session. Zero is a null link, never an ID.
+// Header words contain next ID, live count, free link and allocated slots.
+// Per slot: bucket head, collision/free link, identity, refs, queued holds.
+const LA_GRAPH_NONE: u32=4294967295
+const LA_RELEASE_PER_CHARGE: u32=256
+const LA_GRAPH_FRAGMENT: u32=1
+const LA_GRAPH_SPACE: u32=2
+const LA_GRAPH_EXCLUSION: u32=3
+const LA_GRAPH_TOKEN: u32=4
+const LA_GRAPH_LINES: u32=5
+const LA_GRAPH_CHILDREN: u32=6
+const LA_GRAPH_CHUNK: u32=7
+const LA_GRAPH_DIRECTORY: u32=8
+const LA_GRAPH_ITEMS: u32=9
+
+record LaFragmentArena:
+	session: u64
+	capacity: u32
+
+record LaReleaseQueue:
+	session: u64
+
+fn la_graph_pair(hi, lo: u32) -> u64:
+	return (as_u64(hi)<<32)|as_u64(lo)
+
+fn la_fragment_arena_default(session: u64, edit slots: Slice[u32], edit fifo: Slice[u64]) -> LaFragmentArena:
+	facets fuel
+	let cap=(slots.len-4)/5
+	for i in 0..<slots.len:
+		slots[i]=0
+	fifo[0]=0
+	return LaFragmentArena(session:, capacity: cap)
+
+fn la_fragment_arena_release_queue(arena: LaFragmentArena) -> LaReleaseQueue:
+	return LaReleaseQueue(session: arena.session)
+
+fn la_fragment_arena_fragment_count(slots: Slice[u32]) -> u32:
+	return slots[1]
+
+fn la_graph_find(slots: Slice[u32], id: u32) -> u32:
+	facets fuel
+	let cap=(slots.len-4)/5
+	if cap==0: return 0
+	var p=slots[4+(id%cap)*5]
+	while p!=0:
+		if slots[p+2]==id: return p
+		p=slots[p+1]
+	return 0
+
+fn la_fragment_arena_contains(slots: Slice[u32], id: u32) -> bool:
+	facets fuel
+	return la_graph_find(slots:, id:)!=0
+
+// Grow the loan by appending zero words. The new modulus requires a rehash.
+fn la_graph_reindex(edit slots: Slice[u32]) -> void:
+	facets fuel
+	let cap=(slots.len-4)/5
+	for i in 0..<cap:
+		slots[4+i*5]=0
+	let n=slots[3]
+	for i in 0..<n:
+		let p=4+i*5
+		if slots[p+3]!=0:
+			let bucket=4+(slots[p+2]%cap)*5
+			slots[p+1]=slots[bucket]
+			slots[bucket]=p
+
+fn la_graph_allocate(edit slots: Slice[u32]) -> u32:
+	let id=slots[0]
+	let cap=(slots.len-4)/5
+	if id==LA_GRAPH_NONE or slots[1]>=cap: return LA_GRAPH_NONE
+	var p=slots[2]
+	if p==0:
+		p=4+slots[3]*5
+		slots[3]=slots[3]+1
+	else:
+		slots[2]=slots[p+1]
+	let bucket=4+(id%cap)*5
+	slots[p+1]=slots[bucket]
+	slots[bucket]=p
+	slots[p+2]=id
+	slots[p+3]=1
+	slots[p+4]=0
+	slots[0]=id+1
+	slots[1]=slots[1]+1
+	return id
+
+fn la_graph_unlink(edit slots: Slice[u32], p: u32) -> void:
+	facets fuel
+	let cap=(slots.len-4)/5
+	var link=4+(slots[p+2]%cap)*5
+	while slots[link]!=p:
+		link=slots[link]+1
+	slots[link]=slots[p+1]
+	slots[p+1]=slots[2]
+	slots[p+3]=0
+	slots[p+4]=0
+	slots[2]=p
+	slots[1]=slots[1]-1
+
+fn la_fragment_arena_retain(edit slots: Slice[u32], id: u32) -> bool:
+	facets fuel
+	let p=la_graph_find(slots:, id:)
+	if p==0 or slots[p+3]==LA_GRAPH_NONE: return false
+	slots[p+3]=slots[p+3]+1
+	return true
+
+// The FIFO header packs the zero-based head and length. Grow only between
+// operations by copying in logical order into a fresh, disjoint loan.
+fn la_graph_room(fifo: Slice[u64], count: u32) -> bool:
+	return count<=fifo.len-1-as_u32(fifo[0])
+
+fn la_release_queue_is_empty(fifo: Slice[u64]) -> bool:
+	return as_u32(fifo[0])==0
+
+@export_abi
+pub fn la_graph_grow_queue(old: Slice[u64], edit fresh: Slice[u64]) -> bool:
+	facets fuel
+	let n=as_u32(old[0])
+	if fresh.len<=n: return false
+	let head=as_u32(old[0]>>32)
+	for i in 0..<n:
+		fresh[i+1]=old[1+((head+i)%(old.len-1))]
+	fresh[0]=as_u64(n)
+	return true
+
+fn la_graph_append(edit fifo: Slice[u64], tag, id: u32) -> void:
+	let head=as_u32(fifo[0]>>32)
+	let n=as_u32(fifo[0])
+	fifo[1+((head+n)%(fifo.len-1))]=la_graph_pair(hi: tag, lo: id)
+	fifo[0]=fifo[0]+1
+
+fn la_graph_pop(edit fifo: Slice[u64]) -> void:
+	let head=as_u32(fifo[0]>>32)
+	fifo[0]=la_graph_pair(hi: (head+1)%(fifo.len-1), lo: as_u32(fifo[0])-1)
+
+fn la_graph_front(fifo: Slice[u64]) -> u64:
+	if la_release_queue_is_empty(fifo): return 0
+	return fifo[1+as_u32(fifo[0]>>32)]
+
+fn la_fragment_arena_release(edit slots: Slice[u32], edit fifo: Slice[u64], id: u32) -> bool:
+	facets fuel
+	let p=la_graph_find(slots:, id:)
+	if p==0 or slots[p+3]<=slots[p+4]: return false
+	if slots[p+3]>1:
+		slots[p+3]=slots[p+3]-1
+		return true
+	if not la_graph_room(fifo:, count: 1): return false
+	slots[p+4]=1
+	let _=la_graph_append(edit fifo:, tag: LA_GRAPH_FRAGMENT, id:)
+	return true
+
+// Consume one already reserved hold. Only the last one tears down edges.
+fn la_graph_finish(edit slots: Slice[u32], p: u32) -> bool:
+	facets fuel
+	if slots[p+3]>1:
+		slots[p+3]=slots[p+3]-1
+		slots[p+4]=slots[p+4]-1
+		return false
+	let _=la_graph_unlink(edit slots:, p:)
+	return true

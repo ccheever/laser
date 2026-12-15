@@ -64,6 +64,18 @@ def change_format(src):
             let value=(f[1]!=u32::MAX).then(|| &bytes[key_end..n]);
             *bytes=&bytes[n..];
             Some((key,value))""",
+        "finish":"k::sw_finish(self.0).unwrap()",
+        "corrupt":"""let Self::Tables(t)=self else{unreachable!()};
+            assert!(k::sw_corrupt(t.as_flattened_mut(),table as u32,index as u32).unwrap());""",
+        "work":"""#[cfg(unix)]
+            return READ_BYTES.with(|c|{
+                let mut m=c.get().map(|n|n as u64);
+                let n=k::sw_read_work(form as u32,bytes as u64,&mut m).unwrap();
+                c.set(m.map(|v|v as usize));
+                n
+            });
+            #[cfg(not(unix))]
+            k::sw_read_work(form as u32,bytes as u64,&mut [0;3]).unwrap()""",
         "new": """let mut t=Box::new([[0;256];16]);
             assert!(k::sw_wide_new(t.as_flattened_mut()).unwrap());
             Self::Tables(t)""",
@@ -161,6 +173,17 @@ def change_native(src):
         "validate_epoch":"k::outcome(k::sw_validate_epoch(epoch).unwrap()).map(drop)",
         "read_slots_by":"decode_slots(b,store,rule)",
     })
+    for name,args in {
+        "selector_bytes":"1,&[]", "run_header":"1,&[]",
+        "slot_bytes":"2,&[]", "layout_slot_bytes":"2,&[]",
+        "read_selector":"3,b", "run_file":"4,b",
+        "read_slot":"if head{6}else{5},b", "read_head":"6,b",
+        "read_slots_by":"7,b"
+    }.items():
+        pattern=r"(?m)^(pub fn "+name+r"\([^{}]+\{)"
+        text,n=re.subn(pattern,lambda m:m[1]+"\n    meter("+args+");",text)
+        assert n==1,name
+    text=replace(text,"crc32","parts.iter().fold(0,|c,p|k::sw_crc32(c,p).unwrap())",1)
     path.write_text(text+"\n"+(here/"slot.rs").read_text())
 
 
@@ -191,7 +214,9 @@ def change_log(src):
     path=src/"log.rs"
     text=path.read_text()
     text=text[:text.index("struct Frame {")] + text[text.index("/// The bytes one replay"):]
+    text=text[:text.index("struct Reader<")]+text[text.index("pub(crate) fn validate("):]
     text=forward(text,{
+        "validate":"""scan_log(files,file,head,#[cfg(test)] defect)""",
         "head":"open_head(files,file,reserved)",
         "initialize":"new_log(files,file,epoch,number)",
         "framed_length":"k::sw_framed_length(start,bytes as u64).unwrap() as usize",
@@ -209,6 +234,65 @@ def change_log(src):
             certify(files,file,extent,keep,log,rule)""",
     })
     path.write_text(text+"\n"+(here/"log.rs").read_text())
+
+
+def change_plan(src):
+    path=src/"native/parts/mod.rs"
+    text=forward(path.read_text(),{
+        "default":"""let mut limits=[0;2];
+            assert!(crate::k::sw_limits(&mut limits).unwrap());
+            Self{cap:limits[0], floor:limits[1]}""",
+        "of":"""let mut c=[0;3];
+            let mut start=&[][..];
+            loop{
+                let i=crate::k::sw_family(&mut c,self.0.len() as u32,key,start).unwrap();
+                if i==u32::MAX{return c[1] as usize;}
+                start=&self.0[i as usize];
+            }""",
+    })
+    path.write_text(text)
+    path=src/"native/parts/cut.rs"
+    path.write_text(path.read_text().split("/// A part of the output that is not yet released.")[0]+(here/"cut.rs").read_text())
+    path=src/"native/parts/plan.rs"
+    path.write_text(path.read_text().split("enum Item {")[0]+(here/"plan.rs").read_text())
+
+
+def change_table(src):
+    path=src/"native/parts/table.rs"
+    text=path.read_text().split("struct Reader<'a>")[0]
+    text=text[:text.index("    /// Entries into as few pages")]+text[text.index("}\n\n/// A range keeps"):]
+    text=forward(text,{
+        "add":"""let mut sums=self.words();
+            assert!(k::sw_table_add(&mut sums,&other.words(),false).unwrap());
+            *self=sums_from(&sums);""",
+        "written":"decode(page,sum)",
+        "check_level":"""if k::sw_table_level(self.level.into(),expected.map_or(u32::MAX,u32::from)).unwrap(){
+                Ok(())
+            }else{Err(damage("a part table child has an invalid level"))}""",
+        "leaves":"""self.emit(0,parts.iter().map(|p|{
+            let at=Ref{file:p.file,offset:p.offset,checksum:p.checksum};
+            (p.first.as_slice(),p.last.as_slice(),fields(&p.first,&p.last,at,Sums::of(p),p.named))
+        }))""",
+        "inner":"""self.emit(level,children.iter().map(|c|
+            (c.key.as_slice(),&[][..],fields(&c.key,&[],c.at,c.sums,0))))""",
+        "starting_child":"start(children.len(),bound,reverse,true,|i|&children[i].key)",
+        "starting_part":"start(parts.len(),bound,reverse,false,|i|if reverse{&parts[i].first}else{&parts[i].last})",
+    })
+    text=text.replace("if page[PAGE - 4..] != sum.to_le_bytes() || sum != at.checksum {",
+                      "if !k::sw_table_check(page,sum,at.checksum).unwrap(){")
+    text=text.replace("children.partition_point(|c| c.key.as_slice() <= key)",
+                      "search(children.len(),key,true,|i|&children[i].key)")
+    a=text.index("                    let at_or_below")
+    b=text.index("                    let part = below",a)
+    text=text[:a]+"""#[cfg(any(test,feature="observe"))]
+        let inclusive=self.seed!=Seed::NextAtBoundary;
+        #[cfg(not(any(test,feature="observe")))]
+        let inclusive=true;
+        let below=search(parts.len(),key,inclusive,|i|&parts[i].first);
+"""+text[b:]
+    text=text.replace("part.filter(|p| key <= p.last.as_slice())",
+                      "part.filter(|p| k::sw_table_covers(key,&p.last).unwrap())")
+    path.write_text(text+"\n"+(here/"table.rs").read_text())
 
 
 def install(lane,work):
@@ -240,4 +324,7 @@ def install(lane,work):
     change_native(src)
     change_journal(src)
     change_log(src)
+    change_plan(src)
+    change_table(src)
+    shutil.copyfile(here/"rows.rs",src/"rows.rs")
     return tree

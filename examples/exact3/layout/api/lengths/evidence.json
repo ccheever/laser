@@ -1,0 +1,368 @@
+{
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "passed": true,
+  "commands": [
+    "laser verify $OUT/lengths.lsrk --target=native64 --lean --json",
+    "laser build $OUT/lengths.lsrk --target=native64 --release --lean --emit-abi $OUT --static-lib $OUT/liblengths.a",
+    "laser verify $OUT/lengths.lsrk --target=wasm32 --lean --json",
+    "laser build $OUT/lengths.lsrk --target=wasm32 --release --lean -o $OUT/lengths.wasm",
+    "rustc --version",
+    "cargo build --offline --locked --release -p exact-layout --message-format=json",
+    "rustc --edition=2024 -Copt-level=3 -Cpanic=abort --extern exact_layout=$CARGO_TARGET_DIR/release/libexact_layout.rlib -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/6dd3fdc9ca47efa6/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/ddc7cf17f48196e1/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/419641e45cdff904/out -Ldependency=$CARGO_TARGET_DIR/release $GROUP/oracle/check.rs -o $OUT/check",
+    "$OUT/check $OUT/inputs",
+    "cargo build --offline --locked --release -p exact-layout --message-format=json --target-dir $OUT/target-core",
+    "rustc --edition=2024 -Copt-level=3 -Cpanic=abort --extern exact_layout=$OUT/target-core/release/libexact_layout.rlib -Ldependency=$OUT/target-core/release/build/libm/42d81db666097d91/out -Ldependency=$OUT/target-core/release/build/foldhash/4c99fc3247a9258d/out -Ldependency=$OUT/target-core/release/build/hashbrown/743081beabd2fc4b/out -Ldependency=$OUT/target-core/release/build/exact-layout-unit/86c1001e5d254732/out -Ldependency=$OUT/target-core/release $GROUP/oracle/core.rs -o $OUT/core",
+    "$OUT/core",
+    "node oracle/wasm.mjs $OUT/lengths.wasm $OUT/vectors.bin",
+    "laser test $OUT/replay.lsrk --json",
+    "cargo build --offline --locked --release -p exact-layout --message-format=json --target-dir $OUT/target-adapter",
+    "rustc --edition=2024 -Copt-level=3 -Cpanic=abort --extern exact_layout=$OUT/target-adapter/release/libexact_layout.rlib -Ldependency=$OUT/target-adapter/release/build/foldhash/b6b569880afedf06/out -Ldependency=$OUT/target-adapter/release/build/hashbrown/5e4e03e6a4adbf37/out -Ldependency=$OUT/target-adapter/release/build/exact-layout-unit/ed47fd099c1a6650/out -Ldependency=$OUT/target-adapter/release -Ldependency=$OUT $GROUP/oracle/check.rs -o $OUT/check",
+    "$OUT/check $OUT/inputs"
+  ],
+  "rung1": {
+    "native64": {
+      "approved": 807,
+      "residual": 503
+    },
+    "wasm32": {
+      "approved": 807,
+      "residual": 503
+    }
+  },
+  "rust_files": {
+    "layout/api/src/calculation.rs": "d0e6d6072e1a52ef83a7827cf626bc69f343466c5e46012697998219f1e3233c",
+    "layout/api/src/percentage.rs": "6add9cd23fb9c75af0b1be28e6e4f39778277d00e3dabc72d87c722fd712abcb",
+    "layout/api/src/positioned.rs": "a39d47f13cf68ad593e69ba4801b6b157d61889ed37eb1da6845a669f5a5cc60",
+    "layout/api/src/style/resolve.rs": "3827ab131b73b6e236e7e556d5e6a6cd6b60d40a045a44710fe98bb2adaeb1e2",
+    "layout/api/src/style_forms.rs": "9d26d0afcec606b58182511846abc403b76894fe8fae3ab02003c32bb14a5596"
+  },
+  "source_sha256": "f696685499e5fe6fdf2b6404bf32f74b61fd59af14f7e6174c86aa8d9449310e",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "stock": {
+    "command": "cargo test --offline --locked --release -p exact-layout -- --include-ignored",
+    "passed": 112,
+    "ignored": 0,
+    "failed": 0
+  },
+  "trace": {
+    "command": "cargo test --offline --locked --release -p exact-layout -- --include-ignored",
+    "passed": 112,
+    "ignored": 0,
+    "failed": 0
+  },
+  "captured_calls": 1277,
+  "rung2": {
+    "vectors": 1976,
+    "tags": {
+      "1": 43,
+      "2": 240,
+      "3": 638,
+      "10": 126,
+      "11": 34,
+      "12": 36,
+      "15": 8,
+      "17": 5,
+      "20": 153,
+      "21": 2,
+      "22": 3,
+      "23": 70,
+      "24": 70,
+      "25": 70,
+      "26": 14,
+      "27": 20,
+      "30": 20,
+      "31": 1,
+      "32": 6,
+      "33": 132,
+      "34": 44,
+      "35": 43,
+      "36": 22,
+      "37": 22,
+      "38": 27,
+      "39": 23,
+      "40": 69,
+      "41": 35
+    },
+    "batches": 103,
+    "private": 2,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm32": 1976,
+    "sha256": "4cf1c7e011965ee12646268b431990aaf1987d7037a252153ba354d490af2b5d",
+    "core": "RUSTFLAGS=--cfg exact_core_no_std for oracle/core.rs",
+    "mutations": {
+      "decimal exponent": {
+        "vector": 32
+      },
+      "decimal number": {
+        "vector": 0
+      },
+      "precision edge": {
+        "vector": 37
+      },
+      "zero trimming": {
+        "vector": 3
+      },
+      "basis points": {
+        "vector": 43
+      },
+      "decimal fraction": {
+        "vector": 50
+      },
+      "zero": {
+        "vector": 43
+      },
+      "negation": {
+        "vector": 49
+      },
+      "sum overflow": {
+        "vector": 134
+      },
+      "alignment of powers": {
+        "vector": 211
+      },
+      "wide saturation": {
+        "vector": 49
+      },
+      "euclidean floor": {
+        "vector": 107
+      },
+      "truncation": {
+        "vector": 117
+      },
+      "small exponent": {
+        "vector": 105
+      },
+      "large exponent": {
+        "vector": 69
+      },
+      "node limit": {
+        "vector": 923
+      },
+      "clamp arity": {
+        "vector": 944
+      },
+      "argument units": {
+        "vector": 943
+      },
+      "additive units": {
+        "vector": 942
+      },
+      "multiply power": {
+        "vector": 955
+      },
+      "divide power": {
+        "vector": 991
+      },
+      "strict insert": {
+        "vector": 1047
+      },
+      "invalid expression": {
+        "vector": 1048
+      },
+      "select evaluator": {
+        "vector": 1059
+      },
+      "fold": {
+        "vector": 1051
+      },
+      "min": {
+        "vector": 1081
+      },
+      "max": {
+        "vector": 1062
+      },
+      "clamp order": {
+        "vector": 1062
+      },
+      "add": {
+        "vector": 1081
+      },
+      "subtract": {
+        "vector": 1083
+      },
+      "product": {
+        "vector": 1085
+      },
+      "quotient": {
+        "vector": 1051
+      },
+      "comparison precision": {
+        "vector": 1190
+      },
+      "interval division": {
+        "vector": 1096
+      },
+      "upper bound": {
+        "vector": 1090
+      },
+      "indefinite basis": {
+        "vector": 1158
+      },
+      "nonfinite percentage": {
+        "vector": 1132
+      },
+      "keyword diagnostic": {
+        "vector": 1138
+      },
+      "cyclic edge": {
+        "vector": 1283
+      },
+      "signed edge": {
+        "vector": 1284
+      },
+      "nonnegative edge": {
+        "vector": 1287
+      },
+      "trim": {
+        "vector": 1328
+      },
+      "stretch floor": {
+        "vector": 1407
+      },
+      "stretch basis": {
+        "vector": 1399
+      },
+      "relative reversal": {
+        "vector": 1472
+      },
+      "relative basis": {
+        "vector": 1481
+      },
+      "alignment fallback": {
+        "vector": 1499
+      },
+      "axis choice": {
+        "vector": 1498
+      },
+      "keyword spelling": {
+        "vector": 1540
+      },
+      "intrinsic": {
+        "vector": 1174
+      },
+      "fit": {
+        "vector": 1551
+      },
+      "tab default": {
+        "vector": 1552
+      },
+      "indent default": {
+        "vector": 1552
+      },
+      "equality": {
+        "vector": 1762
+      },
+      "transform": {
+        "vector": 1589
+      },
+      "rtl indent": {
+        "vector": 1657
+      },
+      "measured tabs": {
+        "vector": 1607
+      },
+      "tab length": {
+        "vector": 1619
+      },
+      "height conflict": {
+        "vector": 1574
+      },
+      "indent missing ID": {
+        "vector": 1731
+      },
+      "negative height": {
+        "vector": 1902
+      },
+      "invalid number": {
+        "vector": 1873
+      },
+      "inherited number": {
+        "vector": 1874
+      },
+      "height scaling": {
+        "vector": 1842
+      },
+      "font rounding": {
+        "vector": 1556
+      },
+      "extreme signed difference": {
+        "vector": 128
+      },
+      "no_std logarithm": {
+        "vector": 285
+      },
+      "subnormal scale": {
+        "vector": 720
+      },
+      "root request basis": {
+        "vector": 1515
+      },
+      "root reply slot": {
+        "vector": 1514
+      },
+      "published ID": {
+        "vector": 1128
+      },
+      "zero edge trim": {
+        "vector": 1328
+      },
+      "binary error order": {
+        "vector": 942
+      },
+      "comparison sign": {
+        "vector": 1190
+      },
+      "shared projection": {
+        "vector": 1778
+      },
+      "debug projection": {
+        "vector": 1800
+      },
+      "capacity refusal": {
+        "private_failures": 1
+      },
+      "short output": {
+        "private_failures": 1
+      },
+      "retry state": {
+        "private_failures": 1
+      }
+    },
+    "mutations_rejected": 79,
+    "mutation_commands": [
+      "laser build changed.lsrk --release --lean --target=wasm32 -o changed.wasm",
+      "node oracle/wasm.mjs changed.wasm vectors.bin",
+      "laser test changed.lsrk --json for private cases"
+    ]
+  },
+  "rung3": {
+    "suites": [
+      {
+        "command": "cargo test --offline --locked --release -p exact-layout -- --include-ignored",
+        "passed": 112,
+        "ignored": 0,
+        "failed": 0
+      },
+      {
+        "command": "cargo test --offline --locked --release -p exact-layout-flex -- --include-ignored",
+        "passed": 67,
+        "ignored": 0,
+        "failed": 0
+      }
+    ],
+    "commands": [
+      "clang --target=wasm32-unknown-unknown -ffreestanding -DLASER_FREESTANDING -ffp-contract=off -std=c11 -O3 -c lengths.c -o wasm/lengths.o",
+      "llvm-ar rcs wasm/liblengths.a wasm/lengths.o",
+      "rustc --edition=2024 --crate-name=lengths_k --crate-type=rlib -Copt-level=3 lengths.rs -Lnative=. -lstatic=lengths -o liblengths_k.rlib",
+      "repeat with wasm archive and --target wasm32-unknown-unknown",
+      "oracle/adapter/overlay.py links the generated bindings using per-target Cargo rustflags"
+    ],
+    "public_generator_matched": true
+  }
+}

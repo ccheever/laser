@@ -1,0 +1,220 @@
+@export_abi
+pub fn test_ibx_timer_0() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64, 6]=fixed_new()
+	var slots: FixedArray[u64, 30]=fixed_new()
+	var due: FixedArray[u64, 40]=fixed_new()
+	if ibx_open_actor(edit state: state.as_mut_slice(), mode: 0, epoch: 5)!=0: return false
+	if ibx_actor_meta(state: state.as_slice(), field: 5)!=5 or ibx_actor_meta(state: state.as_slice(), field: 3)!=0: return false
+	if ibx_actor_result(state: state.as_slice(), draws: 1)!=true: return false
+	if not ibx_actor_result(state: state.as_slice(), draws: 0): return false
+	state[1]=1
+	state[3]=0
+	state[5]=5
+	if ibx_can_turn(state: state.as_slice(), epoch: 4)!=2: return false
+	if ibx_can_turn(state: state.as_slice(), epoch: 5)!=0: return false
+	let s0=ibx_schedule(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delay: 50, period: 0, repeats: false)
+	if slots[3*s0]!=1: return false
+	let s1=ibx_schedule(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delay: 25, period: 25, repeats: true)
+	if slots[3*s1]!=2: return false
+	if ibx_advance(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delta: 30, edit due: due.as_mut_slice())!=1: return false
+	if due[1]!=2 or due[2]!=25 or due[3]!=25: return false
+	if (ibx_cancel(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), id: 1)!=4294967295)!=true: return false
+	if state[0]!=30 or state[2]!=1: return false
+	if ibx_advance(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delta: 30, edit due: due.as_mut_slice())!=1: return false
+	if due[1]!=2 or due[2]!=55 or due[3]!=25: return false
+	if (ibx_cancel(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), id: 1)!=4294967295)!=false: return false
+	if state[0]!=60 or state[2]!=1: return false
+	let s2=ibx_schedule(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delay: 30, period: 0, repeats: false)
+	if slots[3*s2]!=3: return false
+	let s3=ibx_schedule(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delay: 30, period: 0, repeats: true)
+	if slots[3*s3]!=4: return false
+	let s4=ibx_schedule(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delay: -1, period: -1, repeats: true)
+	if slots[3*s4]!=5: return false
+	let s5=ibx_schedule(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delay: 9223372036854775807, period: 0, repeats: false)
+	if slots[3*s5]!=6: return false
+	if ibx_advance(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delta: -1, edit due: due.as_mut_slice())!=1: return false
+	if due[1]!=5 or due[2]!=60 or due[3]!=1: return false
+	if state[0]!=60 or state[2]!=5: return false
+	if ibx_advance(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delta: 30, edit due: due.as_mut_slice())!=4: return false
+	if due[1]!=5 or due[2]!=61 or due[3]!=1: return false
+	if due[5]!=2 or due[6]!=85 or due[7]!=25: return false
+	if due[9]!=3 or due[10]!=90 or due[11]!=0: return false
+	if due[13]!=4 or due[14]!=90 or due[15]!=1: return false
+	if state[0]!=90 or state[2]!=4: return false
+	if ibx_advance(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delta: 1, edit due: due.as_mut_slice())!=2: return false
+	if due[1]!=4 or due[2]!=91 or due[3]!=1: return false
+	if due[5]!=5 or due[6]!=91 or due[7]!=1: return false
+	if state[0]!=91 or state[2]!=4: return false
+	if ibx_advance(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delta: 9223372036854775807, edit due: due.as_mut_slice())!=4: return false
+	if due[1]!=4 or due[2]!=92 or due[3]!=1: return false
+	if due[5]!=5 or due[6]!=92 or due[7]!=1: return false
+	if due[9]!=2 or due[10]!=115 or due[11]!=25: return false
+	if due[13]!=6 or due[14]!=9223372036854775807 or due[15]!=0: return false
+	if state[0]!=9223372036854775807 or state[2]!=3: return false
+	if ibx_advance(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delta: 1, edit due: due.as_mut_slice())!=3: return false
+	if due[1]!=2 or due[2]!=9223372036854775807 or due[3]!=25: return false
+	if due[5]!=4 or due[6]!=9223372036854775807 or due[7]!=1: return false
+	if due[9]!=5 or due[10]!=9223372036854775807 or due[11]!=1: return false
+	if state[0]!=9223372036854775807 or state[2]!=3: return false
+	if ibx_shutdown(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice())!=3: return false
+	if ibx_schedule(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delay: 0, period: 0, repeats: false)!=4294967294: return false
+	if not ibx_actor_closed(edit state: state.as_mut_slice()): return false
+	return state[4]==2 and state[2]==0 and ibx_can_turn(state: state.as_slice(), epoch: 5)==1
+@export_abi
+pub fn test_ibx_timer_1() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64, 6]=fixed_new()
+	var slots: FixedArray[u64, 30]=fixed_new()
+	var due: FixedArray[u64, 40]=fixed_new()
+	if ibx_open_actor(edit state: state.as_mut_slice(), mode: 1, epoch: 5)!=1: return false
+	if ibx_actor_meta(state: state.as_slice(), field: 5)!=5 or ibx_actor_meta(state: state.as_slice(), field: 3)!=1: return false
+	if ibx_actor_result(state: state.as_slice(), draws: 1)!=true: return false
+	if not ibx_actor_result(state: state.as_slice(), draws: 0): return false
+	state[1]=1
+	state[3]=1
+	state[5]=5
+	if ibx_can_turn(state: state.as_slice(), epoch: 4)!=2: return false
+	if ibx_can_turn(state: state.as_slice(), epoch: 5)!=0: return false
+	let s0=ibx_schedule(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delay: 50, period: 0, repeats: false)
+	if slots[3*s0]!=1: return false
+	let s1=ibx_schedule(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delay: 25, period: 25, repeats: true)
+	if slots[3*s1]!=2: return false
+	if ibx_advance(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delta: 30, edit due: due.as_mut_slice())!=1: return false
+	if due[1]!=2 or due[2]!=25 or due[3]!=25: return false
+	if (ibx_cancel(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), id: 1)!=4294967295)!=true: return false
+	if state[0]!=30 or state[2]!=1: return false
+	if ibx_advance(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delta: 30, edit due: due.as_mut_slice())!=1: return false
+	if due[1]!=2 or due[2]!=55 or due[3]!=25: return false
+	if (ibx_cancel(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), id: 1)!=4294967295)!=false: return false
+	if state[0]!=60 or state[2]!=1: return false
+	let s2=ibx_schedule(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delay: 30, period: 0, repeats: false)
+	if slots[3*s2]!=3: return false
+	let s3=ibx_schedule(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delay: 30, period: 0, repeats: true)
+	if slots[3*s3]!=4: return false
+	let s4=ibx_schedule(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delay: -1, period: -1, repeats: true)
+	if slots[3*s4]!=5: return false
+	let s5=ibx_schedule(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delay: 9223372036854775807, period: 0, repeats: false)
+	if slots[3*s5]!=6: return false
+	if ibx_advance(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delta: -1, edit due: due.as_mut_slice())!=1: return false
+	if due[1]!=5 or due[2]!=60 or due[3]!=1: return false
+	if state[0]!=60 or state[2]!=5: return false
+	if ibx_advance(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delta: 30, edit due: due.as_mut_slice())!=4: return false
+	if due[1]!=5 or due[2]!=61 or due[3]!=1: return false
+	if due[5]!=2 or due[6]!=85 or due[7]!=25: return false
+	if due[9]!=3 or due[10]!=90 or due[11]!=0: return false
+	if due[13]!=4 or due[14]!=90 or due[15]!=1: return false
+	if state[0]!=90 or state[2]!=4: return false
+	if ibx_advance(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delta: 1, edit due: due.as_mut_slice())!=2: return false
+	if due[1]!=4 or due[2]!=91 or due[3]!=1: return false
+	if due[5]!=5 or due[6]!=91 or due[7]!=1: return false
+	if state[0]!=91 or state[2]!=4: return false
+	if ibx_advance(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delta: 9223372036854775807, edit due: due.as_mut_slice())!=4: return false
+	if due[1]!=4 or due[2]!=92 or due[3]!=1: return false
+	if due[5]!=5 or due[6]!=92 or due[7]!=1: return false
+	if due[9]!=2 or due[10]!=115 or due[11]!=25: return false
+	if due[13]!=6 or due[14]!=9223372036854775807 or due[15]!=0: return false
+	if state[0]!=9223372036854775807 or state[2]!=3: return false
+	if ibx_advance(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delta: 1, edit due: due.as_mut_slice())!=3: return false
+	if due[1]!=2 or due[2]!=9223372036854775807 or due[3]!=25: return false
+	if due[5]!=4 or due[6]!=9223372036854775807 or due[7]!=1: return false
+	if due[9]!=5 or due[10]!=9223372036854775807 or due[11]!=1: return false
+	if state[0]!=9223372036854775807 or state[2]!=3: return false
+	if ibx_shutdown(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice())!=3: return false
+	if ibx_schedule(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delay: 0, period: 0, repeats: false)!=4294967294: return false
+	if not ibx_actor_closed(edit state: state.as_mut_slice()): return false
+	return state[4]==2 and state[2]==0 and ibx_can_turn(state: state.as_slice(), epoch: 5)==1
+@export_abi
+pub fn test_ibx_timer_2() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64, 6]=fixed_new()
+	var slots: FixedArray[u64, 30]=fixed_new()
+	var due: FixedArray[u64, 40]=fixed_new()
+	if ibx_open_actor(edit state: state.as_mut_slice(), mode: 2, epoch: 5)!=0: return false
+	if ibx_actor_meta(state: state.as_slice(), field: 5)!=5 or ibx_actor_meta(state: state.as_slice(), field: 3)!=2: return false
+	if ibx_actor_result(state: state.as_slice(), draws: 1)!=true: return false
+	if not ibx_actor_result(state: state.as_slice(), draws: 0): return false
+	state[1]=1
+	state[3]=2
+	state[5]=5
+	if ibx_can_turn(state: state.as_slice(), epoch: 4)!=2: return false
+	if ibx_can_turn(state: state.as_slice(), epoch: 5)!=0: return false
+	let s0=ibx_schedule(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delay: 50, period: 0, repeats: false)
+	if s0!=4294967293: return false
+	let s1=ibx_schedule(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delay: 25, period: 25, repeats: true)
+	if s1!=4294967293: return false
+	if ibx_advance(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delta: 30, edit due: due.as_mut_slice())!=0: return false
+	if (ibx_cancel(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), id: 1)!=4294967295)!=false: return false
+	if state[0]!=30 or state[2]!=0: return false
+	if ibx_advance(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delta: 30, edit due: due.as_mut_slice())!=0: return false
+	if (ibx_cancel(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), id: 1)!=4294967295)!=false: return false
+	if state[0]!=60 or state[2]!=0: return false
+	let s2=ibx_schedule(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delay: 30, period: 0, repeats: false)
+	if s2!=4294967293: return false
+	let s3=ibx_schedule(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delay: 30, period: 0, repeats: true)
+	if s3!=4294967293: return false
+	let s4=ibx_schedule(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delay: -1, period: -1, repeats: true)
+	if s4!=4294967293: return false
+	let s5=ibx_schedule(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delay: 9223372036854775807, period: 0, repeats: false)
+	if s5!=4294967293: return false
+	if ibx_advance(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delta: -1, edit due: due.as_mut_slice())!=0: return false
+	if state[0]!=60 or state[2]!=0: return false
+	if ibx_advance(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delta: 30, edit due: due.as_mut_slice())!=0: return false
+	if state[0]!=90 or state[2]!=0: return false
+	if ibx_advance(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delta: 1, edit due: due.as_mut_slice())!=0: return false
+	if state[0]!=91 or state[2]!=0: return false
+	if ibx_advance(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delta: 9223372036854775807, edit due: due.as_mut_slice())!=0: return false
+	if state[0]!=9223372036854775807 or state[2]!=0: return false
+	if ibx_advance(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delta: 1, edit due: due.as_mut_slice())!=0: return false
+	if state[0]!=9223372036854775807 or state[2]!=0: return false
+	if ibx_shutdown(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice())!=0: return false
+	if ibx_schedule(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delay: 0, period: 0, repeats: false)!=4294967294: return false
+	if not ibx_actor_closed(edit state: state.as_mut_slice()): return false
+	return state[4]==2 and state[2]==0 and ibx_can_turn(state: state.as_slice(), epoch: 5)==1
+@export_abi
+pub fn test_ibx_timer_3() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64, 6]=fixed_new()
+	var slots: FixedArray[u64, 30]=fixed_new()
+	var due: FixedArray[u64, 40]=fixed_new()
+	if ibx_open_actor(edit state: state.as_mut_slice(), mode: 3, epoch: 5)!=1: return false
+	if ibx_actor_meta(state: state.as_slice(), field: 5)!=5 or ibx_actor_meta(state: state.as_slice(), field: 3)!=3: return false
+	if ibx_actor_result(state: state.as_slice(), draws: 1)!=false: return false
+	if not ibx_actor_result(state: state.as_slice(), draws: 0): return false
+	state[1]=1
+	state[3]=3
+	state[5]=5
+	if ibx_can_turn(state: state.as_slice(), epoch: 4)!=2: return false
+	if ibx_can_turn(state: state.as_slice(), epoch: 5)!=0: return false
+	let s0=ibx_schedule(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delay: 50, period: 0, repeats: false)
+	if s0!=4294967293: return false
+	let s1=ibx_schedule(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delay: 25, period: 25, repeats: true)
+	if s1!=4294967293: return false
+	if ibx_advance(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delta: 30, edit due: due.as_mut_slice())!=0: return false
+	if (ibx_cancel(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), id: 1)!=4294967295)!=false: return false
+	if state[0]!=30 or state[2]!=0: return false
+	if ibx_advance(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delta: 30, edit due: due.as_mut_slice())!=0: return false
+	if (ibx_cancel(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), id: 1)!=4294967295)!=false: return false
+	if state[0]!=60 or state[2]!=0: return false
+	let s2=ibx_schedule(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delay: 30, period: 0, repeats: false)
+	if s2!=4294967293: return false
+	let s3=ibx_schedule(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delay: 30, period: 0, repeats: true)
+	if s3!=4294967293: return false
+	let s4=ibx_schedule(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delay: -1, period: -1, repeats: true)
+	if s4!=4294967293: return false
+	let s5=ibx_schedule(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delay: 9223372036854775807, period: 0, repeats: false)
+	if s5!=4294967293: return false
+	if ibx_advance(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delta: -1, edit due: due.as_mut_slice())!=0: return false
+	if state[0]!=60 or state[2]!=0: return false
+	if ibx_advance(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delta: 30, edit due: due.as_mut_slice())!=0: return false
+	if state[0]!=90 or state[2]!=0: return false
+	if ibx_advance(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delta: 1, edit due: due.as_mut_slice())!=0: return false
+	if state[0]!=91 or state[2]!=0: return false
+	if ibx_advance(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delta: 9223372036854775807, edit due: due.as_mut_slice())!=0: return false
+	if state[0]!=9223372036854775807 or state[2]!=0: return false
+	if ibx_advance(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delta: 1, edit due: due.as_mut_slice())!=0: return false
+	if state[0]!=9223372036854775807 or state[2]!=0: return false
+	if ibx_shutdown(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice())!=0: return false
+	if ibx_schedule(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delay: 0, period: 0, repeats: false)!=4294967294: return false
+	if not ibx_actor_closed(edit state: state.as_mut_slice()): return false
+	return state[4]==2 and state[2]==0 and ibx_can_turn(state: state.as_slice(), epoch: 5)==1

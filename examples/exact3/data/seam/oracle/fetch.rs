@@ -1,0 +1,244 @@
+use super::*;
+use exact_plan::Plan;
+use serde_json::{json, Value as Json};
+use values::*;
+
+include!(concat!(env!("TMPDIR"), "/dag.rs"));
+
+fn body(plan: &Plan, name: &str, args: &[Value]) {
+    let row = plan.fetch_named(name).unwrap();
+    let q = fetches::declared_request(plan, name, args, |_| None).unwrap();
+    let (spec, canonical) = request_rows(plan, row, args);
+    let mut got = vec![0];
+    got.extend(&q.body);
+    println!(
+        "seam_test_declared(spec: {},values: {},document: {},graphql: {},want: {})",
+        lit(spec),
+        lit(canonical),
+        lit(plan.str(row.document)),
+        plan.str(row.body) == "graphql",
+        lit(got)
+    );
+    bytes(
+        format!(
+            "seam_fetches_scope(origin: {},edit dst: buf.as_mut_slice())",
+            lit(plan.str(row.origin))
+        ),
+        q.grants.as_ref().unwrap().as_bytes(),
+    );
+    let ty = plan.sources[row.source.0 as usize].name;
+    let source = plan.str(ty);
+    for status in [199, 300, 401, 503] {
+        let reply = Outcome::Response(Response {
+            status,
+            body: vec![],
+            headers: vec![],
+        });
+        let Err(DataError::Failed(code, message, _)) =
+            fetches::decode_source_reply(plan, exact_plan::TypesId(0), source, reply)
+        else {
+            panic!()
+        };
+        println!("seam_fetches_reply(source: {},origin: {},message: b\"\",kind: 0,status: {status},edit dst: buf.as_mut_slice())=={} and gr_eq(a: buf.as_slice().take({}),b: {})",lit(source),lit(plan.str(row.origin)),((code as u64+1)<<32)+message.len() as u64,message.len(),lit(message));
+    }
+}
+
+fn json_case(v: Json, repeat: bool) {
+    let mut b = vec![];
+    tape(&mut b, &v);
+    let mut out = String::new();
+    fetch_template::request_json(&v, &mut out);
+    fn count(v: &Json) -> usize {
+        1 + match v {
+            Json::Array(a) => a.iter().map(count).sum::<usize>(),
+            Json::Object(a) => a.values().map(count).sum::<usize>(),
+            _ => 0,
+        }
+    }
+    let visits = count(&v) * (1 + repeat as usize);
+    println!(
+        "seam_test_json(tape: {},mode: 0,repeat: {repeat},visits: {visits},want: {})",
+        lit(b),
+        lit(out)
+    );
+}
+pub fn harvest() {
+    dag();
+    for n in [8, 64] {
+        for repeat in [false, true] {
+            json_case(json!({"alpha":24.0,"items":vec![24.5;n]}), repeat)
+        }
+    }
+    json_case(
+        json!({"a":["\u{8}\u{c}a\"\\é",true,false,null,0.0,-0.0,1e-7,1e21,0.000001],"z":{}}),
+        false,
+    );
+    for v in [
+        Value::Unit,
+        Value::Option(None),
+        Value::Number(-0.),
+        Value::Number(1.25),
+        Value::Number(f64::INFINITY),
+        Value::some(Value::str("long string\nquote\"")),
+        Value::record(vec![
+            Value::Bool(true),
+            Value::list(vec![Value::Number(3.), Value::str("")]),
+        ]),
+    ] {
+        let mut b = vec![];
+        wire_value(&mut b, &v, false);
+        for mode in [1, 2] {
+            let mut out = String::new();
+            if mode == 1 {
+                encoding::value_json(&v, &mut out)
+            } else {
+                encoding::untyped_json(&v, &mut out)
+            }
+            println!(
+                "seam_test_json(tape: {},mode: {mode},repeat: false,visits: 0,want: {})",
+                lit(&b),
+                lit(out)
+            );
+        }
+    }
+    for text in ["Palo Alto & 1/2", "a-b.c_d~e", "é", ";?#{}%", ""] {
+        bytes(
+            format!(
+                "seam_fetch_template_encode(text: {},edit dst: buf.as_mut_slice())",
+                lit(text)
+            ),
+            fetch_template::encode(text).as_bytes(),
+        )
+    }
+    let names = ["q", "n", "b"];
+    let args = [Value::str("a b"), Value::Number(52.5), Value::Bool(true)];
+    for text in [
+        "https://x.test/s?q={q}&n={n}&b={b}",
+        "Bearer {secret:t}",
+        "{x}",
+        "bad{",
+        "{n}{n}",
+        "literal",
+    ] {
+        let result = fetch_template::expand(text, |p| match p {
+            fetch_template::Part::Param(n) => {
+                fetch_template::argument(&names, &args, n).map(|t| fetch_template::encode(&t))
+            }
+            fetch_template::Part::Secret(_) => None,
+        });
+        println!(
+            "seam_test_expand(s: {},ok: {},want: {})",
+            lit(text),
+            result.is_some(),
+            lit(result.unwrap_or_default())
+        );
+    }
+    for (target, prefix) in [
+        ("https://host/secret", "https://host/"),
+        ("https://secret/foo", "https://"),
+        ("https://host/", "http:"),
+        ("!", ""),
+    ] {
+        let mut calls = std::cell::RefCell::new(vec![]);
+        let refused = request::secret_in_origin(target, prefix, |s| {
+            calls.borrow_mut().push(s.to_owned());
+            auth::Url::parse(s)?.origin()
+        });
+        let calls = calls.get_mut();
+        let marked = calls.get(1).cloned().unwrap_or_default();
+        println!(
+            "seam_test_marker(target: {},prefix: {},marked: {},calls: {},refused: {refused})",
+            lit(target),
+            lit(prefix),
+            lit(marked),
+            calls.len()
+        );
+    }
+}
+
+pub fn project() {
+    let mut b = exact_plan::builder::PlanBuilder::new(0, 0);
+    let ty = b.primitive(exact_plan::TypeKind::Number);
+    let id = b.source("getN", &[], ty);
+    b.fetch(
+        id,
+        "GET",
+        "https://api.test/n",
+        "https://api.test",
+        &[],
+        &[],
+        "",
+        "",
+        "",
+    );
+    let plan = b.finish().unwrap();
+    let row = plan.fetch_named("getN").unwrap();
+    let spec = projection(&plan, row, ty);
+    for raw in ["42", "1.25", "null", "false", "[]", "{}", "\"no\"", "!"] {
+        let reply = Outcome::Response(Response {
+            status: 200,
+            body: raw.as_bytes().to_vec(),
+            headers: vec![],
+        });
+        let mut want = vec![];
+        match fetches::decode_reply_of(&plan, row, ty, "getN", reply) {
+            Ok(value) => {
+                want.push(0);
+                wire_value(&mut want, &value, true)
+            }
+            Err(DataError::Failed(code, s, why)) => {
+                if code == failure::FailureCode::Shape {
+                    want.push(1)
+                } else {
+                    want.push(2);
+                    blob(&mut want, &why)
+                }
+                want.extend(s.as_bytes())
+            }
+            _ => panic!(),
+        }
+        println!(
+            "seam_test_projection(spec: {},body: {},want: {})",
+            lit(&spec),
+            lit(raw),
+            lit(want)
+        );
+    }
+    let raw = r#"{"a":{"b/c":[1,{"~d":2}]},"":3}"#;
+    let j = serde_json::from_str(raw).unwrap();
+    for p in [
+        "",
+        "/a/b~1c/0",
+        "/a/b~1c/1/~0d",
+        "/",
+        "/a/b~1c/01",
+        "/a/missing",
+    ] {
+        let got = fetch_template::pointer(&j, p);
+        println!(
+            "seam_test_pointer(raw: {},path: {},graphql: false,ok: {},want: {})",
+            lit(raw),
+            lit(p),
+            got.is_some(),
+            lit(got.map(|v| v.to_string()).unwrap_or_default())
+        );
+    }
+    for raw in [
+        r#"{"data":null,"errors":[{"message":"no repo","extensions":{"code":"NOT_FOUND"}},{"message":"x"}]}"#,
+        r#"{"data":1}"#,
+        r#"{"errors":[]}"#,
+    ] {
+        let got = fetch_template::graphql_error(&serde_json::from_str(raw).unwrap());
+        let mut want = vec![];
+        if let Some((m, c)) = &got {
+            blob(&mut want, m);
+            want.extend(c.as_bytes())
+        }
+        println!(
+            "seam_test_pointer(raw: {},path: b\"\",graphql: true,ok: {},want: {})",
+            lit(raw),
+            got.is_some(),
+            lit(want)
+        )
+    }
+}

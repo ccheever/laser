@@ -1,9 +1,9 @@
 import os,re,shutil
 from pathlib import Path
 
-def integrate(cargo,workspace,lane,crate,dest,report):
+def integrate(cargo,workspace,tree,crate,dest,report):
     target=workspace/crate
-    orig=lane/"rust"/crate
+    orig=tree/crate
     os.environ["PAINT_ORACLE"]=str(Path("oracle").resolve())
     os.environ["LANE_ABI"]=str(dest/"painted.rs")
     src=(orig/"src/lib.rs").read_text()

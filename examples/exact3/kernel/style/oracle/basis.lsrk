@@ -1,0 +1,21 @@
+@export_abi
+pub fn test_ks_basis() -> bool:
+	facets no_gc, fuel
+	let data=KS_BASIS
+	let count=data.len/36
+	if count==0 or data.len%36!=0: return false
+	for i in 0..<count:
+		let p=i*36
+		let unit=ks_viewport_unit_all(data.read_u32_le(p))
+		if unit!=data.read_u32_le(p+4): return false
+		if ks_viewport_unit_name(unit)!=data.read_u32_le(p+8): return false
+		let got=ks_viewport_unit_basis(unit:, vw: data.read_u32_le(p+12), vh: data.read_u32_le(p+16), screen: data.read_u32_le(p+20)==1, sw: data.read_u32_le(p+24), sh: data.read_u32_le(p+28))
+		if got!=data.read_u32_le(p+32): return false
+	return true
+
+@export_abi
+pub fn test_ks_unit_transport() -> bool:
+	if ks_viewport_unit_all(10)!=0xffffffff: return false
+	if ks_viewport_unit_name(10)!=0: return false
+	let got=ks_viewport_unit_basis(unit: 10, vw: 0, vh: 0, screen: false, sw: 0, sh: 0)
+	return got==0xffffffff

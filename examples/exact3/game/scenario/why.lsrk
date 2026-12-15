@@ -1,0 +1,113 @@
+fn sc_max(a,b: f32) -> f32:
+	if a>b or b!=b: return a
+	return b
+
+fn sc_min(a,b: f32) -> f32:
+	if a<b or b!=b: return a
+	return b
+
+fn sc_area(r: ScRect) -> f32:
+	return sc_max(a: r.right-r.left,b: 0.0)*sc_max(a: r.bottom-r.top,b: 0.0)
+
+fn sc_intersect(a,b: ScRect) -> ScRect:
+	return ScRect(left: sc_max(a: a.left,b: b.left),top: sc_max(a: a.top,b: b.top),right: sc_min(a: a.right,b: b.right),bottom: sc_min(a: a.bottom,b: b.bottom))
+
+fn sc_float(data: Slice[u8], at: u32) -> f32:
+	return f32_from_bits(data.read_u32_le(at))
+
+fn sc_rect(data: Slice[u8], at: u32) -> ScRect:
+	return ScRect(left: sc_float(data,at),top: sc_float(data,at+4),right: sc_float(data,at+8),bottom: sc_float(data,at+12))
+
+// Preserve raw signed zero and NaN payloads when ordering placed depths.
+fn sc_total(bits: u32) -> u32:
+	if bits>=2147483648: return ~bits
+	return bits^2147483648
+
+fn sc_key_end(data: Slice[u8], at: u32) -> u32:
+	if at>data.len or data.len-at<4: return SC_NONE
+	let size=data.read_u32_le(at)
+	if size>data.len-at-4: return SC_NONE
+	return at+4+size
+
+fn sc_same(data: Slice[u8], at: u32) -> bool:
+	let n=data.read_u32_le(16)
+	if n!=data.read_u32_le(at): return false
+	for i in 0..<n:
+		if data[20+i]!=data[at+4+i]: return false
+	return true
+
+// Header is width, height, rejection count, placement count. Each owner
+// is a length-prefixed canonical identity, followed for placements by
+// rectangle, depth and layer. Return borrowed indices, never clone a key.
+@export_abi
+pub fn sc_why(data: Slice[u8], edit result: Slice[u32]) -> u32:
+	if result.len<3 or data.len<20: return SC_NONE
+	let w=f64_to_f32(u32_to_f64(data.read_u32_le(0)))
+	let h=f64_to_f32(u32_to_f64(data.read_u32_le(4)))
+	let rejects=data.read_u32_le(8)
+	let n=data.read_u32_le(12)
+	var at=sc_key_end(data,16)
+	if at==SC_NONE: return SC_NONE
+	for i in 0..<rejects:
+		let end=sc_key_end(data,at)
+		if end==SC_NONE: return SC_NONE
+		if sc_same(data,at):
+			result[0]=i
+			return 1
+		at=end
+	let start=at
+	var best=SC_NONE
+	var index=SC_NONE
+	var z: u32=0
+	var area: u32=0
+	for i in 0..<n:
+		let p=sc_key_end(data,at)
+		if p==SC_NONE or data.len-p<24: return SC_NONE
+		if sc_same(data,at):
+			let depth=sc_total(data.read_u32_le(p+16))
+			let size=sc_total(f32_to_bits(sc_area(sc_rect(data,p))))
+			if best==SC_NONE or depth>z or (depth==z and size>=area):
+				best=p
+				index=i
+				z=depth
+				area=size
+		at=p+24
+	if at!=data.len: return SC_NONE
+	if best==SC_NONE: return 5
+	result[0]=index
+	let r=sc_rect(data,best)
+	let width=r.right-r.left
+	let height=r.bottom-r.top
+	if width<=0.0 or height<=0.0 or f32_to_bits(width)>=0x7f800000 or f32_to_bits(height)>=0x7f800000: return 2
+	let visible=sc_intersect(a: r,b: ScRect(left: 0.0,top: 0.0,right: w,bottom: h))
+	let size=sc_area(visible)
+	if size<=0.0:
+		var edges: u32=0
+		if r.right<=0.0: edges+=1
+		if r.left>=w: edges+=2
+		if r.bottom<=0.0: edges+=4
+		if r.top>=h: edges+=8
+		result[1]=edges
+		return 3
+	let depth=sc_float(data,best+16)
+	let layer=as_i32(data.read_u32_le(best+20))
+	at=start
+	for i in 0..<n:
+		let p=sc_key_end(data,at)
+		let same=sc_same(data,at)
+		at=p+24
+		if same: continue
+		let other_layer=as_i32(data.read_u32_le(p+20))
+		let other=sc_float(data,p+16)
+		let epsilon: f32=0.00001
+		let near: f32=depth+epsilon
+		if other_layer>layer or (other_layer==layer and other>near):
+			let cover=sc_area(sc_intersect(a: visible,b: sc_rect(data,p)))
+			let fraction: f32=0.98
+			let threshold: f32=size*fraction
+			if cover>=threshold:
+				result[1]=i
+				result[2]=f32_to_bits(other-depth)
+				return 4
+	result[2]=f32_to_bits(size/sc_max(a: w*h,b: 1.0))
+	return 0

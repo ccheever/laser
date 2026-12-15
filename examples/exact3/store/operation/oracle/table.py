@@ -56,6 +56,11 @@ for before, after in [(b'"tag": 12', b'"tag": 11'), (b'"tag": 1,', b'"tag": 256,
                       (b'"digest", "u64"', b'"digest", "u32"')]:
     assert before in raw
     cases.append(raw.replace(before, after, 1))
+# Each layout bound is checked against the fixed K storage before emission.
+for name, limit in json.loads(raw)['limits'].items():
+    token = f'"{name}": {limit}'.encode()
+    assert raw.count(token) == 1
+    cases.append(raw.replace(token, f'"{name}": {limit+1}'.encode()))
 for i, data in enumerate(cases):
     src += f"""
 pub fn test_op_table_{i}() -> bool:
@@ -72,6 +77,12 @@ path.write_text(src.replace('if tags[retired]!=0:', 'if tags[retired]==0:'))
 mutant = subprocess.run([laser, 'test', str(path), '--json'], capture_output=True)
 (s/'schema_mutation.json').write_bytes(mutant.stdout)
 assert mutant.returncode and json.loads(mutant.stdout)['failed'] > 0
+
+# Reproduce the unchecked-layout defect independently of tag collisions.
+path.write_text(src.replace('if v!=op_capacity(name:): return false', 'if v>65535: return false'))
+unsafe = subprocess.run([laser, 'test', str(path), '--json'], capture_output=True)
+(s/'capacity_mutation.json').write_bytes(unsafe.stdout)
+assert unsafe.returncode and json.loads(unsafe.stdout)['failed'] == 9
 
 # The counting allocator in Rust cannot observe allocations by native K.
 # Inject one into the decoder path and require the allocation gate to stop it.

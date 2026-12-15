@@ -1,0 +1,189 @@
+import os, sys, json, shutil, platform, hashlib, subprocess, lzma, re
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[1]
+sys.path.append(str(ROOT.parent/'oracle'))
+import workspace as ws
+import run as core
+os.chdir(ROOT)
+core.SOURCES=[ROOT.parent/p for p in core.SOURCES]
+OUT=ws.OUT=core.OUT=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'layout-lists'
+OUT.mkdir(exist_ok=True,parents=True)
+os.environ['TMPDIR']=str(OUT)
+RUST=ws.RUST
+LASER=core.LASER
+
+def harvest():
+    work=ws.mirror('observed')
+    src=work/'layout/api/src'
+    with (src/'lib.rs').open('a') as f:
+        f.write('\nmod list_wire;\n')
+    path=src/'list_wire.rs'
+    shutil.copyfile('oracle/wire.rs',path)
+    with path.open('a') as f:
+        f.write("""
+pub fn observe_item(v:PlacedChild) {
+    observe(vec![v.offset.x.raw() as u32 as u64,v.offset.y.raw() as u32 as u64,v.fragment.0 as u64]);
+}
+pub fn observe(a: Vec<u64>) {
+    use std::{io::Write,fs::OpenOptions};
+    let Some(path)=std::env::var_os("LIST_TRACE") else {return};
+    let line=format!("{}\\n",a.iter().map(u64::to_string).collect::<Vec<_>>().join(" "));
+    OpenOptions::new().append(true).open(path).unwrap().write_all(line.as_bytes()).unwrap();
+}
+""")
+    path=src/'space.rs'
+    path.write_text(ws.method(path.read_text(),'normalize_for',
+        'crate::list_wire::observe(crate::list_wire::encode(self,deps,hints));'))
+    path=src/'child_list.rs'
+    code=path.read_text().replace('items.into_iter().peekable()', 'items.into_iter().inspect(|v|crate::list_wire::observe_item(*v)).peekable()')
+    code=ws.method(code,'push_inner','crate::list_wire::observe_item(child);')
+    code=ws.method(code,'replace','crate::list_wire::observe_item(item);')
+    path.write_text(code)
+    log=OUT/'trace'
+    log.write_text('')
+    result=ws.suite(work,'exact-layout','--','--include-ignored',env={'LIST_TRACE':str(log)})
+    observed=log.read_text().splitlines()
+    lines=[x for x in observed if len(x.split())==44]
+    placed=[x for x in observed if len(x.split())==3]
+    assert placed and lines and len(placed)+len(lines)==len(observed)
+    (OUT/'placed').write_text('\n'.join(sorted(set(placed)))+'\n')
+    result.update(child_calls=len(placed),child_values=len(set(placed)))
+    (OUT/'inputs').write_text('\n'.join(sorted(set(lines)))+'\n')
+    result.update(calls=len(lines),unique=len(set(lines)))
+    return result
+
+if __name__=='__main__' and sys.argv[1:]==['harvest']:
+    print(harvest())
+    sys.exit()
+
+def command(*args,cwd=OUT,**kw):
+    p=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,text=True,**kw)
+    if p.returncode:
+        print(p.stdout[-3000:])
+        p.check_returncode()
+    return p.stdout
+
+def join():
+    return core.join()+'\n'+'\n'.join(Path(f).read_text() for f in Path('SOURCES').read_text().split())+'\n'
+
+def generate():
+    flags=core.rust()
+    command('rustc',*flags,ROOT/'oracle/make.rs','-o',OUT/'make',cwd=RUST)
+    command(OUT/'make')
+    data=(OUT/'cases').read_bytes()
+    assert data and len(data)%648==0
+    return data
+
+def tests(data):
+    s=Path('oracle/replay.lsrk').read_text()
+    trace=(OUT/'intern').read_bytes()
+    lit=''.join(rf'\x{x:02x}' for x in trace)
+    s+=f'\npub fn test_la_lists_intern() -> u32:\n\tfacets fuel\n\treturn la_lists_interner_cases(b"{lit}")\n'
+    s+=Path('oracle/lane_test.lsrk').read_text()
+    lane=(OUT/'lanes').read_bytes()
+    lit=''.join(rf'\x{x:02x}' for x in lane)
+    s+=f'\npub fn test_la_lists_lane_items() -> u32:\n\tfacets fuel\n\treturn la_lists_lane_trace(b"{lit}")\n'
+    hashes=(OUT/'hashes').read_bytes()
+    data=b''.join(a+b for a,b in zip([data[i:i+648] for i in range(0,len(data),648)], [hashes[i:i+8] for i in range(0,len(hashes),8)],strict=True))
+    for i in range(0,len(data),656*64):
+        block=data[i:i+656*64]
+        lit=''.join(f'\\x{x:02x}' for x in block)
+        s+=f'\npub fn test_la_lists_spaces_{i}() -> bool:\n\tfacets fuel\n\treturn la_lists_cases(data: b"{lit}", count: {len(block)//656})\n'
+    from traces import child_tests
+    s+=Path('oracle/child_test.lsrk').read_text()+'\n'+child_tests(OUT)[0]
+    return s
+
+def wasm_replay(source, expected):
+    # Export the actual Pilot test entry points. Node reads the value only
+    # on success. A boolean uses the low byte of an otherwise zero word.
+    tests=re.findall(r'(?m)^pub fn (test_la_lists_\w+)\(\) -> (\w+):',source)
+    assert len(tests)==expected
+    (OUT/'exports.json').write_text(json.dumps([(name,int(kind=='bool')) for name,kind in tests]))
+    path=OUT/'tests.lsrk'
+    path.write_text(source.replace('pub fn test_la_lists_','@export_abi\npub fn test_la_lists_'))
+    core.build(path,'wasm32',['-o',OUT/'tests.wasm','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576'])
+    count=int(command('node',ROOT/'oracle/wasm.mjs'))
+    assert count==expected
+    return count
+
+
+def main(e):
+    from groups import names
+    from traces import child_tests
+    import mutate
+    from adapter.integrate import adapt
+    from bench import bench
+
+    files=[*core.SOURCES,*map(Path,Path('SOURCES').read_text().split())]
+    e['production_symbols']=names(files)
+    e['production_sha256']=hashlib.sha256(join().encode()).hexdigest()
+    src=join()+''.join(Path('oracle',f+'.lsrk').read_text() for f in ['probe','lane_abi','child_abi'])
+    path=OUT/'lists.lsrk'
+    path.write_text(src)
+    if mode=='source': return
+    e['rung1']={'commands':[
+        'laser verify lists.lsrk --target={native64,wasm32} --lean --json',
+        'laser build lists.lsrk --release --lean --target=native64 --emit-abi . --static-lib liblists.a',
+        'laser build lists.lsrk --release --lean --target=wasm32 -o lists.wasm']}
+    for target in ['native64','wasm32']:
+        e['rung1'][target]=core.verify(path,target)
+        args=['--emit-abi',OUT,'--static-lib',OUT/'liblists.a'] if target=='native64' else ['-o',OUT/'lists.wasm']
+        core.build(path,target,args)
+    if mode=='build': return
+    if mode=='adapter': return adapt(ws,command,core)
+    if mode=='bench': return bench(command,core,OUT,RUST)
+    trace=harvest() if mode=='check' else {}
+    data=generate()
+    replay=OUT/'replay.lsrk'
+    replay.write_text(src+tests(data))
+    result=json.loads(command(LASER,'test',replay,'--json'))
+    print(result)
+    assert result['ok'] and result['passed'] and not result['failed']
+    assert set(result['arms'])=={'native-o3','native-asan-ubsan','pilot'}
+    e['rung2']=r=dict(commands=[
+        'cargo build --offline --locked --release -p exact-layout --message-format=json',
+        'rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 oracle/make.rs --extern exact_layout=<rlib> -o make',
+        './make','laser test replay.lsrk --json','node oracle/check.mjs',
+        'laser build tests.lsrk --target=wasm32 --release --lean -o tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576',
+        'node oracle/wasm.mjs','laser test changed.lsrk --json per control and executable mutation'],
+        harvest=trace,tests=result)
+    r['wasm_normalization']=int(command('node',ROOT/'oracle/check.mjs'))
+    r['wasm_tests']=wasm_replay(replay.read_text(),result['passed'])
+    r['traces']={}
+    for name,width in [('cases',648),('hashes',8),('intern',20),('lanes',44),('children',104),('groups',None)]:
+        raw=(OUT/name).read_bytes()
+        if width:
+            assert raw and len(raw)%width==0
+        if name in ['cases','groups']:
+            ref='vectors' if name=='cases' else name
+            assert raw==lzma.decompress(Path('oracle',ref+'.xz').read_bytes()),name
+        else:
+            assert raw==Path('oracle',name+'.bin').read_bytes(),name
+        count=len(raw)//width if width else child_tests(OUT)[1]
+        r['traces'][name]=dict(count=count,sha256=hashlib.sha256(raw).hexdigest())
+    if mode=='quick': return
+    assert trace['child_values']==r['traces']['groups']['count']
+    assert r['wasm_normalization']==r['traces']['cases']['count']
+    r['rejected']=mutate.reject(LASER,OUT,replay.read_text())
+    r['mutations_rejected']=len(r['rejected'])
+    e['rung3']={'suites':adapt(ws,command,core),'scope':'space.rs, lanes.rs, child_list.rs',
+        'commands':['rustc --edition=2024 --crate-type=rlib --crate-name=lists_k -Copt-level=3 lists.rs -Lnative=. -lstatic=lists',
+                    'cargo tree --offline --locked -p exact-layout-grid',
+                    'relink oracle/make.rs against adapted exact-layout and compare all six output streams']}
+    assert e['rung3']['suites'][0]['passed']==trace['passed']
+    assert all(x['ignored']==x['failed']==0 for x in e['rung3']['suites'])
+    assert PIN.read_text().strip()==e['compiler_pin']
+    e['passed']=True
+
+
+if __name__=='__main__':
+    mode=sys.argv[1] if len(sys.argv)>1 else 'check'
+    assert mode in ('check','source','build','adapter','bench','quick')
+    PIN=Path(os.environ.get('KPORT','../oracle'),'compiler-pin')
+    e=dict(exact3_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',compiler_pin=PIN.read_text().strip(),
+           host={'platform':platform.platform(),'jobs':int(os.environ['CARGO_BUILD_JOBS'])},passed=False)
+    try:
+        main(e)
+    finally:
+        if mode=='check':
+            Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')

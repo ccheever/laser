@@ -1,0 +1,5 @@
+Checking LLP references and metadata
+ERROR examples/exact3/motion/property.lsrk:82: broken ref: no anchor #motion in llp/0040-exact3-port.research.md
+ref-check: FAIL — 270 LLP docs, 839 refs in 2235 files, 1 errors, 0 unchecked
+
+1 check(s) failed in 5.40s.

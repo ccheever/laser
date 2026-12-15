@@ -34,9 +34,9 @@ def run(*args, cwd=here, negative=False, env=None):
     return p.stdout
 
 def rust():
-    crates=['playtest','core','data']
+    crates=['playtest','core','data','id_pass','replay']
     run('cargo','build','--offline','--locked','--release',
-        *sum((['-p','exact-game-'+c] for c in crates),[]), cwd=game)
+        *sum((['-p','exact-game-'+c.replace('_','-')] for c in crates),[]), cwd=game)
     d=target/'release'
     args=['rustc','--edition=2021','-O','-Coverflow-checks=yes','-L',f'dependency={d}/deps']
     # Cargo's build-dir layout depends on the toolchain.
@@ -45,6 +45,30 @@ def rust():
     for c in crates:
         args+=['--extern',f'exact_game_{c}={d}/libexact_game_{c}.rlib']
     os.environ['PLAYTEST']=str(game/'playtest')
+    src=game/"playtest/src"
+    scene=(src.parent/"tests/stdio_and_interop.rs").read_text().split("#[test]")[0]
+    (work/"pixel.rs").write_text(scene[scene.index("use exact_game_core"):])
+    obs=(src/'session/observe.rs').read_text()
+    holding=obs[obs.index("        let mut held_actions"):obs.index("        let checkpoints:")].replace('self.sim.holding()', 'events')
+    selection=obs[obs.index("                if let Some(ref want)"):obs.index("                snap\n")]
+    (work/'selection.rs').write_text('fn held(events:Vec<InputEvent>)->Vec<(u8,String)>{'+holding+'held_actions}\n'
+        +'fn select(mut snap:LookSnapshot,filter:&LookFilter)->LookSnapshot{'+selection+'snap}\n'
+        +obs[obs.index('fn compute_facts_delta'):])
+    (work/"render.rs").write_text("pub(super) fn encode_advance_with_observe"+(src/"json/encode.rs").read_text().split("pub(super) fn encode_advance_with_observe")[1].split("pub(super) fn format_ok")[0]+"fn encode_stop_reason"+(src/"json/encode.rs").read_text().split("fn encode_stop_reason")[1])
+    (work/"envelope.rs").write_text("pub(super) fn format_error("+(src/"json/encode.rs").read_text().split("pub(super) fn format_error(")[1].split("pub(super) fn encode_json_scalar")[0])
+    (work/'quote.rs').write_text('pub(super) fn quote('+(src/'json/encode.rs').read_text().split('pub(super) fn quote(')[1])
+    lines=[]
+    for f in [src/'session_tests.rs',*sorted((src.parent/'tests').glob('*.rs'))]:
+        for x in re.findall(r'r#"(\{[^\n]*?\})"#',f.read_text()):
+            if '"op"' in x and '{{' not in x:
+                lines.append(x)
+    (work/'lines.txt').write_text('\n'.join(lines))
+    (work/"game.rs").write_text((src/"session_tests.rs").read_text().split("struct StubLookProvider")[0])
+    (work/"flick.rs").write_text("pub(crate) fn resolve_flick_params"+(src/"gestures.rs").read_text().split("pub(crate) fn resolve_flick_params")[1].split("impl<G:")[0])
+    snap=(src/"session_tests.rs").read_text().split("fn seeded_looks_actionability")[1].split("{",1)[1].split("let mut s = new_session()")[0]
+    (work/"snapshot.rs").write_text("{"+snap+"snap}")
+    (work/"actionability.rs").write_text((src/"actionability.rs").read_text().split("\n",1)[1])
+    args+=["--cfg","stock"]
     os.environ['CARGO_PKG_NAME']='exact-game-playtest'
     if bench:
         args+=['-L',work,'-lstatic=pt']
@@ -79,6 +103,85 @@ pub fn test_pt_{name}_{i}() -> bool:
 '''
     return result
 
+def integrated():
+    from adapter.overlay import overlay
+    tree=work/'overlay'
+    tree.mkdir()
+    for path in root.iterdir():
+        if path.name=='game':
+            shutil.copytree(path,tree/'game',symlinks=True,ignore=shutil.ignore_patterns('target'))
+        else:
+            (tree/path.name).symlink_to(path)
+    copy=tree/'game'
+    overlay(copy/'playtest/src')
+    for path in ['playtest/tests','playtest/src/session_tests.rs','fixtures/drift']:
+        run('diff','-r',game/path,copy/path)
+    # Counters outside the test and library sources tie runtime K calls
+    # to the name of the unmodified Rust test that made each call.
+    binding=work/'abi/pt.rs'
+    code=re.sub(r'(?m)^pub fn ((?:base|pt|idp|gr|gd)_\w+)\(.*?\{\s*$',
+                lambda m:m[0]+'\n    crate::trace("'+m[1]+'");',binding.read_text())
+    binding.write_text(code+"""
+fn trace(name:&'static str) {
+    use std::io::Write;
+    thread_local! {
+        static SEEN:std::cell::RefCell<std::collections::BTreeSet<&'static str>>=Default::default();
+    }
+    if SEEN.with(|set|set.borrow_mut().insert(name)){
+        let mut f=std::fs::OpenOptions::new().create(true).append(true)
+            .open(std::env::var_os("PT_TRACE").unwrap()).unwrap();
+        let entry=format!("{} {}\\n",std::thread::current().name().unwrap_or("?"),name);
+        f.write_all(entry.as_bytes()).unwrap();
+    }
+}
+""")
+    run('rustc','--crate-type=rlib','--edition=2021','--crate-name=pt','-O',
+        work/'abi/pt.rs','-L',f'native={work}','-lstatic=pt','-o',work/'libpt.rlib',cwd=game)
+    flags=f'-Ldependency={work} --extern pt={work}/libpt.rlib'
+    env=dict(os.environ,CARGO_TARGET_DIR=str(work/'target'),RUSTFLAGS=flags,RUSTDOCFLAGS=flags)
+    counts={}
+    for crate in ['exact-game-playtest','exact-game-drift']:
+        env["PT_TRACE"]=str(work/(crate+'.calls'))
+        result=run('cargo','test','--offline','--locked','-p',crate,cwd=copy,env=env)
+        (work/(crate+'.log')).write_text(result)
+        counts[crate]=sum(map(int,re.findall(r'test result: ok. (\d+) passed',result)))
+        print(crate, counts[crate],flush=True)
+        assert counts[crate]>0
+        reached=collections.defaultdict(list)
+        for line in (work/(crate+'.calls')).read_text().splitlines():
+            case,fn=line.split()
+            reached[case].append(fn)
+        cases=set(re.findall(r'(?m)^test (\S+) \.\.\. ok$',result))
+        assert len(cases)==counts[crate],cases
+        if crate=='exact-game-playtest':
+            assert not cases-set(reached),cases-set(reached)
+        else:
+            assert cases.intersection(reached)
+        report['rungs'].setdefault(3,{})[crate]=dict(passed=counts[crate],
+            runtime={c:sorted(set(reached[c])) for c in sorted(cases)})
+
+
+def focus(src, family):
+    # Keep private callees in source order. The unmutated test above always
+    # runs on the complete library, including the vendored modules.
+    pieces=re.split(r'(?m)(?=^(?:@export_abi\n)?(?:pub )?fn \w+\(|^(?:record|const|sum) )',src.replace('@export_abi\n',''))
+    ids={}
+    roots=[]
+    for i,part in enumerate(pieces):
+        m=re.match(r'(?:pub )?fn (\w+)\(',part)
+        if m:
+            ids[m[1]]=i
+            if m[1].startswith('test_pt_'+family+'_'):roots.append(i)
+        elif not part.startswith('const BASE_PAIRS:') and not part.startswith('const BASE_CONTEXT:'):
+            roots.append(i)
+    active=set()
+    while roots:
+        i=roots.pop()
+        if i in active:continue
+        active.add(i)
+        for name in re.findall(r'\b(\w+)\(',pieces[i]):
+            if name in ids:roots.append(ids[name])
+    return ''.join(pieces[i] for i in sorted(active))
 def main():
     body='\n'.join(Path(f).read_text() for f in Path('modules').read_text().split())
     src=work/'pt.lsrk'
@@ -106,7 +209,7 @@ def main():
     suite.write_text(body+replay+''.join(groups.values()))
     result=run(laser,'test',suite)
     print(result[-400:],flush=True)
-    run(laser,'build',suite,'--lean','--target=wasm32','--release','-o',work/'suite.wasm')
+    run(laser,'build',suite,'--lean','--target=wasm32','--release','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o',work/'suite.wasm')
     wasm=run('node','oracle/wasm.mjs',work/'suite.wasm')
     print(wasm,flush=True)
     killed=[]
@@ -114,13 +217,14 @@ def main():
         family,old,new=line.split('\t')
         assert body.count(old)==1,old
         mutant=work/'mutant.lsrk'
-        mutant.write_text(body.replace(old,new)+replay+groups[family])
+        mutant.write_text(focus(body.replace(old,new)+replay+groups[family],family))
         failure=run(laser,'test',mutant,negative=True)
-        assert 'test_pt_'+family in failure,failure[-1200:]
+        assert 'FAIL test_pt_'+family in failure,failure[-1200:]
         killed.append(line)
     report['rungs'][2]=dict(tests=suite.read_text().count('pub fn test_'),wasm=wasm.strip(),
                             vectors=sum(report['vectors'].values()),mutations=killed)
     print('mutations refused',len(killed),flush=True)
+    integrated()
 
 try:
     main()

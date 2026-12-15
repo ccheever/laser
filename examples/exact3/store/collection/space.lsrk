@@ -1,0 +1,192 @@
+// Only the end marker can name family seven. Never rename the layout.
+@export_abi
+pub fn col_rename(prefix: Slice[u8], space: u32, key: Slice[u8], end: bool) -> bool:
+	if space==0 or prefix.len!=6 or key.len<7: return false
+	if not col_eq(a: prefix, b: key.take(6)): return false
+	if key[6]==7: return end and key.len==7
+	return key[6]>=1 and key[6]<=6
+
+@export_abi
+pub fn col_named(prefix: Slice[u8], space: u32, rest: Slice[u8], edit dst: Slice[u8]) -> bool:
+	if prefix.len!=6 or dst.len<11 or rest.len>dst.len-11: return false
+	let ok=col_copy(edit dst:, at: 0, src: prefix)
+	dst[6]=10
+	let stored=col_be32(edit dst:, at: 7, value: space)
+	return col_copy(edit dst:, at: 11, src: rest)
+
+// 0 crossing refused, 1 unmodified range, 2 physical range.
+@export_abi
+pub fn col_bounds(prefix: Slice[u8], space: u32, low, high: Slice[u8], has_low, has_high: bool) -> u32:
+	if prefix.len!=6: return 0
+	if space==0: return 1
+	let a=has_low and col_rename(prefix:, space:, key: low, end: true)
+	let b=has_high and col_rename(prefix:, space:, key: high, end: true)
+	if a!=b: return 0
+	if a: return 2
+	var key: FixedArray[u8,7]=fixed_new()
+	for i in 0..<6:
+		key[i]=prefix[i]
+	key[6]=7
+	if has_low and base_compare(a: low, b: key.as_slice())>=0: return 1
+	key[6]=1
+	if has_high and base_compare(a: high, b: key.as_slice())<=0: return 1
+	return 0
+
+// Keys for a retired job, receipt, lower extent and upper extent.
+@export_abi
+pub fn col_space_key(id, space, page, kind: u32, edit dst: Slice[u8]) -> u32:
+	if dst.len<16 or kind>3: return 0
+	let pos=col_collection_prefix(id:, edit dst:)
+	if kind==0:
+		dst[6]=11
+		let ok=col_be32(edit dst:, at: 7, value: space)
+		return 11
+	if space==0 and kind>=2:
+		dst[6]=1
+		if kind==3: dst[6]=7
+		return 7
+	dst[6]=10
+	let ok=col_be32(edit dst:, at: 7, value: space)
+	if kind==1:
+		dst[11]=7
+		let saved=col_be32(edit dst:, at: 12, value: page)
+		return 16
+	dst[11]=1
+	if kind==3: dst[11]=8
+	return 12
+
+// A second range is legal only for a retired space and an in-range cursor.
+@export_abi
+pub fn col_space_job(id: u32, job, cursor: Slice[u8], active,target: u32) -> u64:
+	if job.len!=11: return COL_NONE
+	let space=col_u32(src: job, at: 7)
+	if space==active or space==target: return COL_NONE
+	if cursor.len==0: return as_u64(space)
+	var dst: FixedArray[u8,16]=fixed_new()
+	let n=col_space_key(id:, space:, page: 0, kind: 2, edit dst: dst.as_mut_slice())
+	if n>0:
+		let first=dst.as_slice()
+		if base_compare(a: cursor, b: first.take(n))<0: return COL_NONE
+	let m=col_space_key(id:, space:, page: 0, kind: 3, edit dst: dst.as_mut_slice())
+	let last=dst.as_slice()
+	if base_compare(a: cursor, b: last.take(m))>=0: return COL_NONE
+	return as_u64(space)
+
+// State is [charge, delete count, fallback length, stopped, actual].
+// Reserve the cursor operation before accepting a delete. A stopped
+// attempt can finish but must not visit a later key.
+@export_abi
+pub fn col_space_take(edit state: Slice[u64], size: u32, limit: u64, delete_only: bool) -> bool:
+	if state.len<5 or state[3]!=0 or state[0]>4294967296000: return false
+	let entry=as_u64(size)+6
+	let charge=state[0]+entry
+	let held=charge+32>4096
+	if state[1]>=1000 or charge+17+as_u64(size)>limit or (delete_only and held):
+		state[3]=1
+		return false
+	state[0]=charge
+	state[1]=state[1]+1
+	if not held: state[2]=state[1]
+	return true
+
+// 1 delete job, 2 write cursor, 3 oversize. Zero fallback length means
+// the prefix would be empty or duplicate the entire batch.
+@export_abi
+pub fn col_space_finish(edit state: Slice[u64], space: u32) -> u32:
+	if state.len<5: return 0
+	if state[3]!=0:
+		if state[1]!=0: return 2
+		state[4]=35
+		if space==0: state[4]=30
+		return 3
+	if state[0]<=4047: state[2]=0
+	return 1
+
+// The shown space is one opaque state word. within saves the returned
+// value and feeds it back on completion, including a refused read.
+@export_abi
+pub fn col_space_switch(edit view: Slice[u32],target: u32) -> u32:
+	if view.len==0: return 0
+	let old=view[0]
+	view[0]=target
+	return old
+
+@export_abi
+pub fn col_logical(prefix, physical: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if prefix.len!=6 or dst.len<6: return 0
+	let a=col_copy(edit dst:,at: 0,src: prefix)
+	if physical.len<11: return 6
+	if not col_copy(edit dst:,at: 6,src: physical.tail(11)): return 0
+	return physical.len-5
+
+// phase 0 requests one job, phase 1 consumes the optional job and
+// requests a bounded key scan. Phase 2 may receive keys until stopped.
+// The host lends two key buffers, performs the indicated range and
+// reports its completion. 0 invalid, 1 no job, 2 scan, 3 damaged.
+@export_abi
+pub fn col_space_scan(id: u32,edit state: Slice[u64],found: bool,job,cursor: Slice[u8],active,target: u32,edit lo: Slice[u8],edit hi: Slice[u8]) -> u32:
+	if state.len<13 or lo.len<16 or hi.len<16: return 0
+	if state[5]==0:
+		state[6]=as_u64(col_family_key(id:,family: 11,ordered: false,edit dst: lo))
+		state[7]=as_u64(col_family_key(id:,family: 12,ordered: false,edit dst: hi))
+		state[8]=1
+		state[5]=1
+		return 2
+	if state[5]!=1: return 0
+	if not found:
+		state[5]=3
+		return 1
+	let g=col_space_job(id:,job:,cursor:,active:,target:)
+	if g==COL_NONE:
+		state[5]=3
+		return 3
+	let space=as_u32(g)
+	if cursor.len==0:
+		state[6]=as_u64(col_space_key(id:,space:,page: 0,kind: 2,edit dst: lo))
+	else:
+		if not col_copy(edit dst: lo,at: 0,src: cursor): return 0
+		state[6]=as_u64(cursor.len)
+		state[9]=1
+	state[7]=as_u64(col_space_key(id:,space:,page: 0,kind: 3,edit dst: hi))
+	state[8]=1001
+	state[10]=g
+	state[5]=2
+	return 2
+
+// Store the retained deletes in a packed byte log. If capacity runs
+// out, retry the same key with the prefix preserved, before charging it.
+@export_abi
+pub fn col_space_stage(edit state: Slice[u64],edit log: Slice[u8],key: Slice[u8],limit: u64,delete_only: bool) -> u32:
+	if state.len<13 or state[5]!=2: return 0
+	if state[11]+4+as_u64(key.len)>as_u64(log.len): return 3
+	if not col_space_take(edit state:,size: key.len,limit:,delete_only:): return 1
+	let at=as_u32(state[11])
+	let stored=col_be32(edit dst: log,at:,value: key.len)
+	let ok=col_copy(edit dst: log,at: at+4,src: key)
+	state[12]=as_u64(at)+4
+	state[11]=as_u64(at)+4+as_u64(key.len)
+	return 2
+
+// Finalize the log, then stream back byte ranges to the batch encoder.
+// Result codes 1 delete, 2 put cursor, 3 oversize, 4 next key, 5 end.
+@export_abi
+pub fn col_space_emit(edit state: Slice[u64],log: Slice[u8],edit span: Slice[u32]) -> u32:
+	if state.len<13 or span.len<2: return 0
+	if state[5]==2:
+		state[5]=3
+		let code=col_space_finish(edit state:,space: as_u32(state[10]))
+		if code==2:
+			span[0]=as_u32(state[12])
+			span[1]=as_u32(state[11])
+		state[12]=0
+		return code
+	if state[5]!=3 or state[11]>as_u64(log.len): return 0
+	if state[12]==state[11]: return 5
+	let at=as_u32(state[12])
+	if log.len-at<4: return 0
+	let n=col_u32(src: log,at:)
+	if n>log.len-at-4: return 0
+	span[0]=at+4
+	span[1]=at+4+n
+	state[12]=as_u64(at+4+n)
+	return 4

@@ -1,0 +1,236 @@
+// Decode the complete byte stream, including unreachable suffixes.
+fn vl_decode(edit h: Slice[u32],data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var r=plan_sticky_new(plan_reader_new())
+	let start=h[1]
+	while r.pos<data.len:
+		let a=vl_alloc(edit h:, n: 5)
+		if h[2]!=0: return 0
+		h[a]=r.pos
+		let op=as_u32(plan_reader_u8(edit r:,data:))
+		h[a+1]=op
+		// Rust checks Stage 2 membership before it attempts any operands.
+		if op*14>=PLAN_CODE_LAYOUT.len: return vl_unknown(edit h:, op:)
+		if op==10 or op==11 or op==31 or op==32 or op>=43: return vl_unknown(edit h:, op:)
+		if op==0:
+			let bits=plan_reader_f64(edit r:,data:)
+			h[a+2]=as_u32(bits)
+			h[a+3]=as_u32(bits>>32)
+		if op==1 or op==33:
+			let v=as_u32(plan_reader_u8(edit r:,data:))
+			h[a+2]=v
+			if op==1 and v!=0: h[a+2]=1
+			if op==33:
+				let arity=vl_arity(id: v)
+				if arity==255: return vl_error(edit h:, t: b"bad stdlib")
+				h[a+3]=arity
+		if op==9 or op==12 or op==38: h[a+2]=plan_reader_u16(edit r:,data:)
+		if op==2 or (op>=6 and op<=8) or op==13 or op==14 or op==29 or op==30 or op==34 or op==35 or op==41 or op==42:
+			h[a+2]=plan_reader_u32(edit r:,data:)
+		if op==41: h[a+3]=plan_reader_u32(edit r:,data:)
+		if op==35 or op==41: h[a+4]=plan_reader_u16(edit r:,data:)
+		if plan_sticky_failed(r):
+			let err=r.error
+			let l=vl_wrap(edit h:, left: b"Truncated { needed: ", a: vl_decimal(edit h:, x: err.x), right: b", available: ")
+			h[3]=vl_cat(edit h:, a: l, b: vl_wrap(edit h:, left: b"", a: vl_decimal(edit h:, x: err.y), right: b" }"))
+			return 0
+	h[16]=start
+	h[17]=(h[1]-start)/5
+	return h[1]
+
+fn vl_pc(h: Slice[u32],target: u32) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=h[17]
+	while lo<hi:
+		let m=lo+(hi-lo)/2
+		let a=h[16]+m*5
+		if h[a]==target: return a
+		if h[a]<target: lo=m+1
+		else: hi=m
+	return 0
+
+fn vl_allowed(h: Slice[u32],slot: u32) -> bool:
+	facets no_gc, fuel
+	let decl=h[13]
+	let limit50=h[decl]
+	for i in 0..<limit50:
+		if vl_item(h:, a: decl, i:)==slot: return true
+	return false
+
+fn vl_pop(edit h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let a=h[14]
+	if a==0: return vl_error(edit h:, t: b"underflow")
+	h[14]=h[a+1]
+	return h[a]
+
+fn vl_pop_n(edit h: Slice[u32],n: u32) -> u32:
+	facets no_gc, fuel
+	if n>vl_len(h:, x: h[14]): return vl_error(edit h:, t: b"underflow")
+	let xs=vl_alloc(edit h:, n: n+1)
+	if h[2]!=0: return 0
+	h[xs]=n
+	for i in 0..<n:
+		let v=vl_pop(edit h:)
+		h[xs+n-i]=v
+	return xs
+
+fn vl_step(edit h: Slice[u32],i,pc: u32) -> u32:
+	facets no_gc, fuel
+	let op=h[i+1]
+	let x=h[i+2]
+	let y=h[i+3]
+	var v: u32=0
+	if op==0: v=vl_mk(edit h:, tag: 0, x:, y:, args: 0)
+	if op==1: v=vl_leaf(edit h:, tag: 2, x:)
+	if op==2: v=vl_leaf(edit h:, tag: 1, x: vl_item(h:, a: h[66], i: x))
+	if op==3 or op==4: v=vl_leaf(edit h:, tag: op, x: 0)
+	if op==5: v=vl_op(edit h:, tag: 9, x: 0, a: vl_pop(edit h:), b: 0, c: 0)
+	if op==6: v=vl_read(edit h:, rows: h[10], base: 0, key: x)
+	if op==7 or op==8: v=vl_leaf(edit h:, tag: op, x:)
+	if op==9: v=vl_leaf(edit h:, tag: 6, x:)
+	if op==12: v=vl_op(edit h:, tag: 17, x:, a: vl_pop(edit h:), b: 0, c: 0)
+	if op==13 or op==14 or op==33:
+		var tag: u32=15
+		var arg: u32=0
+		var n=x
+		if op==13:
+			tag=16
+			arg=x
+			n=h[vl_item(h:, a: h[67], i: x)+1]
+		if op==33:
+			tag=14
+			arg=x
+			n=y
+		let xs=vl_pop_n(edit h:, n:)
+		if xs==0: return 0
+		v=vl_mk(edit h:, tag:, x: arg, y: 0, args: xs)
+	if op==20 or op==27:
+		var unary: u32=0
+		if op==27: unary=1
+		v=vl_op(edit h:, tag: 10, x: unary, a: vl_pop(edit h:), b: 0, c: 0)
+	if (op>=15 and op<=19) or (op>=21 and op<=26) or op==28:
+		let b=vl_pop(edit h:)
+		let a=vl_pop(edit h:)
+		if a==0: return 0
+		if op==28: v=vl_op(edit h:, tag: 12, x: 0, a:, b:, c: 0)
+		else:
+			var code=op-15
+			if op>=21: code-=1
+			v=vl_op(edit h:, tag: 11, x: code, a:, b:, c: 0)
+	if op==34:
+		let a=vl_pop(edit h:)
+		if not vl_allowed(h:, slot: x): h[15]=0
+		h[10]=vl_set(edit h:, rows: h[10], key: x, value: a)
+	if op==35 or op==41:
+		let args=vl_pop_n(edit h:, n: h[i+4])
+		if op==35: return vl_effect(edit h:, pc:, tag: 1, id: 0, name: vl_item(h:, a: h[66], i: x), args:)
+		return vl_effect(edit h:, pc:, tag: 0, id: x, name: vl_item(h:, a: h[66], i: y), args:)
+	if op==42: return vl_effect(edit h:, pc:, tag: 2, id: x, name: 0, args: 0)
+	if op==36: return vl_pop(edit h:)
+	if op==37: h[11]=vl_pair(edit h:, a: vl_pop(edit h:), b: h[11])
+	if op==38:
+		var a=h[11]
+		let n=vl_len(h:, x: a)
+		if x>=n: return vl_error(edit h:, t: b"bad local")
+		let skip=n-1-x
+		for j in 0..<skip:
+			a=h[a+1]
+		v=h[a]
+	if op==39:
+		if h[11]==0: return vl_error(edit h:, t: b"drop local")
+		h[11]=h[h[11]+1]
+	if v!=0: h[14]=vl_pair(edit h:, a: v, b: h[14])
+	return 1
+
+fn vl_join(edit h: Slice[u32],c,yes,no: u32) -> u32:
+	facets no_gc, fuel
+	if vl_len(h:, x: yes)!=vl_len(h:, x: no): return vl_error(edit h:, t: b"stack height mismatch")
+	var a=vl_reverse(edit h:, x: yes)
+	var b=vl_reverse(edit h:, x: no)
+	var result_stack: u32=0
+	while a!=0 and h[2]==0:
+		let v=vl_ternary(edit h:, c:, a: h[a], b: h[b])
+		result_stack=vl_pair(edit h:, a: v, b: result_stack)
+		a=h[a+1]
+		b=h[b+1]
+	return result_stack
+
+// A frame saves the parent's stack, locals and writes. Effects append
+// directly in traversal order. Allowlist refusal is sticky across both arms.
+fn vl_vm(edit h: Slice[u32],data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var end=vl_decode(edit h:, data:)
+	if end==0: return 0
+	var i=h[16]
+	var pc=vl_leaf(edit h:, tag: 2, x: 1)
+	var f: u32=0
+	while h[3]==0 and h[2]==0:
+		if i>=end:
+			if f==0:
+				if h[14]==0: return vl_leaf(edit h:, tag: 4, x: 0)
+				return vl_pop(edit h:)
+			h[11]=h[f+5]
+			if h[f+9]!=0:
+				h[f+10]=h[14]
+				h[f+11]=h[10]
+				i=h[f+8]
+				end=h[f+1]
+				pc=h[f+9]
+				h[f+9]=0
+				h[14]=h[f+6]
+				h[10]=h[f+7]
+				continue
+			let c=h[f+4]
+			h[14]=vl_join(edit h:, c:, yes: h[f+10], no: h[14])
+			if h[3]!=0: return 0
+			h[10]=vl_merge(edit h:, cond: c, base: h[f+7], yes: h[f+11], no: h[10])
+			i=h[f+1]
+			end=h[f+2]
+			pc=h[f+3]
+			f=h[f]
+			continue
+		let op=h[i+1]
+		if op==40:
+			i=end
+			continue
+		if op==29:
+			let to=vl_pc(h:, target: h[i+2])
+			if to==0: return vl_error(edit h:, t: b"bad jump")
+			if to<=i: return vl_error(edit h:, t: b"backward jump outside Stage 2")
+			i=to
+			continue
+		if op==30:
+			let c=vl_pop(edit h:)
+			if c==0: return 0
+			let other=vl_pc(h:, target: h[i+2])
+			if other==0: return vl_error(edit h:, t: b"bad jif")
+			if other<=i or other>end: return vl_error(edit h:, t: b"non-structured branch")
+			var stop=other
+			var join_at=other
+			if other>i+5 and h[other-4]==29:
+				stop=other-5
+				join_at=vl_pc(h:, target: h[stop+2])
+				if join_at==0: return vl_error(edit h:, t: b"bad join")
+				if join_at<other or join_at>end: return vl_error(edit h:, t: b"non-structured join")
+			let next=vl_alloc(edit h:, n: 12)
+			h[next]=f
+			h[next+1]=join_at
+			h[next+2]=end
+			h[next+3]=pc
+			h[next+4]=c
+			h[next+5]=h[11]
+			h[next+6]=h[14]
+			h[next+7]=h[10]
+			h[next+8]=other
+			let tc=vl_and(edit h:, a: pc, b: c)
+			let nc=vl_not(edit h:, a: c)
+			h[next+9]=vl_and(edit h:, a: pc, b: nc)
+			f=next
+			pc=tc
+			end=stop
+		else:
+			let done222=vl_step(edit h:, i:, pc:)
+		i+=5
+	return 0

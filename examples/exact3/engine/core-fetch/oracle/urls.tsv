@@ -1,13 +1,19 @@
-	
-/	
+	-
+/	-
 HTTP://EXAMPLE.COM:80	http://example.com/
-ftp://example.com	
-http://	
-http://a:65536	
-http://a:abc	
+ftp://example.com	-
+http://	-
+http://0x100000000	-
+http://0xffffffff	http://255.255.255.255/
+http://1.2.3.256	-
+http://127.1	http://127.0.0.1/
+http://a:65536	-
+http://a:abc	-
 https://%65xample.com:1	https://example.com:1/
+https://%C3%BC.example	https://xn--tda.example/
+https://%ff.example	-
 https://T1082149748.test:19748/116	https://t1082149748.test:19748/116
-https://T11545853.test:65853/253	
+https://T11545853.test:65853/253	-
 https://T1193799207.test:19207/39	https://t1193799207.test:19207/39
 https://T1568086428.test:16428/156	https://t1568086428.test:16428/156
 https://T1581162562.test:2562/66	https://t1581162562.test:2562/66
@@ -27,13 +33,19 @@ https://T4025182283.test:42283/75	https://t4025182283.test:42283/75
 https://T4239371460.test:31460/196	https://t4239371460.test:31460/196
 https://T4283891779.test:31779/67	https://t4283891779.test:31779/67
 https://T69768538.test:48538/90	https://t69768538.test:48538/90
-https://T796879213.test:69213/109	
+https://T796879213.test:69213/109	-
 https://T804264321.test:34321/129	https://t804264321.test:34321/129
 https://T868902129.test:62129/241	https://t868902129.test:62129/241
+https://[2001:0db8::1]:8443/a	https://[2001:db8::1]:8443/a
+https://[::1]:443/	https://[::1]/
+https://[::zz]	-
+https://a/%2E%2e/end	https://a/end
 https://a/a/../b	https://a/b
-https://a:	
+https://a/b c{d}?q='a'	https://a/b%20c%7Bd%7D?q=%27a%27
+https://a:	-
 https://a:65535?	https://a:65535/?
-https://b@a	
+https://b@a	-
+https://bücher.example/über?q=é#ß	https://xn--bcher-kva.example/%C3%BCber?q=%C3%A9#%C3%9F
 https://example.com/&	https://example.com/&
 https://example.com/&?cursor=	https://example.com/&?cursor=
 https://example.com/feed/items?filter=recent	https://example.com/feed/items?filter=recent

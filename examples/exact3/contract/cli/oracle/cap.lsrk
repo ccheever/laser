@@ -1,0 +1,37 @@
+from "cap.lsrk" import cli_cap_diagnostics
+
+fn cli_cap_replay(buf, packed, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32, 360]=fixed_new()
+	var slots: FixedArray[u32, 40]=fixed_new()
+	var selected: FixedArray[u32, 40]=fixed_new()
+	let n=packed.len/4
+	for i in 0..<n:
+		rows[i]=packed.read_u32_le(i*4)
+	let got=cli_cap_diagnostics(buf:, rows: rows.as_slice().take(n), edit slots: slots.as_mut_slice().take_mut(n/9), edit selected: selected.as_mut_slice())
+	let count=expected.len/4
+	if got!=as_i64(count): return false
+	for i in 0..<count:
+		if selected[i]!=expected.read_u32_le(i*4): return false
+	return true
+
+pub fn test_cli_cap_refusals() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32, 9]=fixed_new()
+	var slots: FixedArray[u32, 1]=fixed_new()
+	var selected: FixedArray[u32, 1]=fixed_new()
+	if cli_cap_diagnostics(buf: b"", rows: rows.as_slice().take(8), edit slots: slots.as_mut_slice(), edit selected: selected.as_mut_slice())!=-2: return false
+	if cli_cap_diagnostics(buf: b"", rows: rows.as_slice(), edit slots: slots.as_mut_slice().take_mut(0), edit selected: selected.as_mut_slice())!=-1: return false
+	if cli_cap_diagnostics(buf: b"", rows: rows.as_slice(), edit slots: slots.as_mut_slice(), edit selected: selected.as_mut_slice().take_mut(0))!=-1: return false
+	rows[1]=1
+	if cli_cap_diagnostics(buf: b"\xff", rows: rows.as_slice(), edit slots: slots.as_mut_slice(), edit selected: selected.as_mut_slice())!=-2: return false
+	rows[1]=0
+	rows[2]=4294967295
+	if cli_cap_diagnostics(buf: b"", rows: rows.as_slice(), edit slots: slots.as_mut_slice(), edit selected: selected.as_mut_slice())!=-2: return false
+	rows[2]=0
+	rows[3]=1
+	if cli_cap_diagnostics(buf: b"", rows: rows.as_slice(), edit slots: slots.as_mut_slice(), edit selected: selected.as_mut_slice())!=-2: return false
+	rows[3]=0
+	rows[8]=1
+	if cli_cap_diagnostics(buf: b"\xff", rows: rows.as_slice(), edit slots: slots.as_mut_slice(), edit selected: selected.as_mut_slice())!=-2: return false
+	return cli_cap_diagnostics(buf: b"", rows: rows.as_slice(), edit slots: slots.as_mut_slice(), edit selected: selected.as_mut_slice())==-2

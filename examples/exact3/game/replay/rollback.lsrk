@@ -1,0 +1,111 @@
+@export_abi
+pub fn gr_slot(slots, window, now, frontier: u64, adds, advance: bool) -> u32:
+	if slots>window or (slots==window and adds):
+		if not advance or now<frontier: return 994
+	return 0
+
+@export_abi
+pub fn gr_receive(tick, frontier, oldest: u64, confirmed: bool, through: u64) -> u32:
+	if confirmed and tick<=through: return 995
+	if tick>frontier: return 996
+	if tick<oldest: return 997
+	return 0
+
+@export_abi
+pub fn gr_duplicate(tag, peer_tag: u32, frame, peer: Slice[u8]) -> u32:
+	if tag!=peer_tag or frame.len!=peer.len: return 992
+	if not gd_match(src: frame, pat: peer, at: 0): return 992
+	return 0
+
+@export_abi
+pub fn gr_confirm(through, now, end: u64, recording, retained: bool) -> u32:
+	if through>=now: return 998
+	if recording and end<=through and not retained: return 999
+	return 0
+
+@export_abi
+pub fn gr_rollback_finish(recording, full: bool, end, now: u64) -> u32:
+	if not recording: return 924
+	if not full and end!=now: return 928
+	return 0
+
+// The speculative cursor advances only after the whole staging run.
+// On refusal discard the candidate slots and restore the old frontier.
+@export_abi
+pub fn gr_accept(clock, frontier, oldest, slots, window, after: u64, adds, advance: bool, refusal: u32) -> GrProgress:
+	var p=GrProgress(code: refusal, clock:, frontier:, oldest:, slots:)
+	if refusal!=0: return p
+	let code=gr_slot(slots:, window:, now: clock, frontier:, adds:, advance:)
+	if code!=0:
+		p.code=code
+		return p
+	var count=slots
+	if adds: count+=1
+	var target=frontier
+	if advance: target+=1
+	p.code=gr_slot(slots: count, window:, now: after, frontier: target, adds: false, advance:)
+	if p.code!=0: return p
+	p.clock=after
+	p.frontier=target
+	if advance and after>window and after-window>oldest:
+		let removed=after-window-oldest
+		p.oldest=after-window
+		if removed>=count:
+			count=0
+		else:
+			count=count-removed
+	p.slots=count
+	return p
+
+@export_abi
+pub fn gr_report(now, frontier, steps, pages_before, pages_after, bytes_before, bytes_after: u64) -> GrRollbackReport:
+	var behind: u64=0
+	if now<frontier: behind=frontier
+	return GrRollbackReport(code: 0, resimulated: steps, paused: behind, pages: pages_after-pages_before, bytes: bytes_after-bytes_before)
+
+// The test adapter passes the original fault hooks as bits. Production
+// callers pass zero. No checkpoint is published until admission succeeds.
+fn gr_attempt_finish(state: GrAttempt, refused: u32) -> GrAttempt:
+	var a=state
+	a.code=refused
+	a.failed_tick=a.clock
+	a.failed_end=a.frontier
+	if a.code==0 and (a.flags&4)==0:
+		a.code=gr_slot(slots: a.slots, window: a.window, now: a.clock, frontier: a.frontier, adds: false, advance: a.advance!=0)
+	if a.code!=0 and (a.flags&8)==0:
+		a.request=3
+		a.frontier=a.old_frontier
+		a.clock=a.original
+		if (a.flags&16)==0: a.undo_frame=1
+	else:
+		a.request=4
+		if a.clock>=a.begin: a.steps=a.clock-a.begin
+	return a
+
+@export_abi
+pub fn gr_attempt(now, frontier, tick, slots, window: u64, advance: bool, flags: u32) -> GrAttempt:
+	var a=GrAttempt(request: 2, code: 0, rewind: 0, undo_frame: 0, advance: 0, stalls: 0, flags:, original: now, old_frontier: frontier, frontier:, clock: now, begin: now, slots:, window:, steps: 0, failed_tick: 0, failed_end: 0)
+	if advance:
+		a.advance=1
+		a.frontier=tick+1
+	if tick<now and (flags&1)==0:
+		a.rewind=1
+		a.begin=tick
+		a.request=1
+	else if now>=a.frontier:
+		return gr_attempt_finish(state: a, refused: 0)
+	return a
+
+@export_abi
+pub fn gr_attempt_result(state: GrAttempt, now: u64, refused: u32) -> GrAttempt:
+	var a=state
+	if a.request!=1 and a.request!=2: return a
+	if refused!=0: return gr_attempt_finish(state: a, refused:)
+	if a.request==2 and now==a.clock:
+		a.stalls+=1
+		if a.stalls>1: return gr_attempt_finish(state: a, refused: 993)
+		if (a.flags&2)==0: return gr_attempt_finish(state: a, refused: 0)
+	a.clock=now
+	if now>=a.frontier: return gr_attempt_finish(state: a, refused: 0)
+	a.request=2
+	return a

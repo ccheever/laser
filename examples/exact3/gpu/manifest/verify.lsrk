@@ -28,18 +28,15 @@ fn gm_map(s: Slice[u8], e: gd_ShaderEntryReflection, dx: bool) -> bool:
 fn gm_identities(s: Slice[u8], v: GMRecord, kind: u32, edit dst: Slice[u8]) -> u64:
 	facets no_gc, fuel
 	let n=s.read_u32_le(v.reflection+32)
-	var r=GMReader(p: v.reflection+40, err: 0)
-	for i in 0..<n:
-		let e=gm_entry(s:, edit r:)
-		if kind==GM_METAL and e.stage==2: return gm_error(edit dst:, text: b"combined Metal shader entry stage")
-		var prior=GMReader(p: v.reflection+40, err: 0)
-		for j in 0..<i:
-			let a=gm_entry(s:, edit r: prior)
-			if a.stage==e.stage and gm_same(s:, a: a.name, b: e.name):
-				if kind==GM_METAL: return gm_error(edit dst:, text: b"duplicate Metal shader entry")
-				if kind==GM_DX: return gm_error(edit dst:, text: b"duplicate or empty DXIL shader entry identity; fix: rebuild the bundle")
-				return gm_error(edit dst:, text: b"duplicate or empty Vulkan shader entry identity; fix: rebuild the bundle")
-	if n>0: return 0
+	let duplicate=gm_duplicate(s:, start: v.reflection+40, n:, functions: false, edit dst:)
+	if duplicate==0: return GM_SPACE
+	if kind==GM_METAL:
+		var r=GMReader(p: v.reflection+40, err: 0)
+		for i in 0..<n:
+			let e=gm_entry(s:, edit r:)
+			if e.stage==2: return gm_error(edit dst:, text: b"combined Metal shader entry stage")
+			if e.name==duplicate: return gm_error(edit dst:, text: b"duplicate Metal shader entry")
+	if n>0 and duplicate==GM_NONE: return 0
 	if kind==GM_METAL: return gm_error(edit dst:, text: b"empty Metal shader reflection")
 	if kind==GM_DX: return gm_error(edit dst:, text: b"duplicate or empty DXIL shader entry identity; fix: rebuild the bundle")
 	return gm_error(edit dst:, text: b"duplicate or empty Vulkan shader entry identity; fix: rebuild the bundle")

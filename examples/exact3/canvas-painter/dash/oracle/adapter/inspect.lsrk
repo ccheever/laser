@@ -1,0 +1,154 @@
+// Test-only transport for private APIs. Each subpath carries its length,
+// closed bit, piece and chord counts, then nine words per piece and
+// three per chord. Chord indices are local on the wire.
+fn dash_store_point(edit dst: Slice[u32],pos: u32,p: gp_P) -> bool:
+	dst[pos]=f32_to_bits(p.x)
+	dst[pos+1]=f32_to_bits(p.y)
+	return true
+
+fn dash_store_piece(edit dst: Slice[u32],pos: u32,p: DashPiece) -> bool:
+	dst[pos]=p.kind
+	let a=dash_store_point(edit dst:,pos: pos+1,p: p.a)
+	let b=dash_store_point(edit dst:,pos: pos+3,p: p.b)
+	let c=dash_store_point(edit dst:,pos: pos+5,p: p.c)
+	return dash_store_point(edit dst:,pos: pos+7,p: p.d)
+
+fn dash_load_piece(src: Slice[u32],pos: u32) -> DashPiece:
+	return DashPiece(kind: src[pos],a: gp_read_p(src:,pos: pos+1),b: gp_read_p(src:,pos: pos+3),c: gp_read_p(src:,pos: pos+5),d: gp_read_p(src:,pos: pos+7))
+
+fn dash_load(src: Slice[u32],edit pieces: Arena[DashPiece],edit chords: Arena[DashChord],edit paths: Arena[DashMeasured]) -> bool:
+	facets no_gc, fuel
+	var pos: u32=0
+	while pos<src.len:
+		let n=src[pos+2]
+		let k=src[pos+3]
+		let first=pieces.len
+		let start=chords.len
+		let c=DashMeasured(first:,past: first+n,start:,end: start+k,length: f32_from_bits(src[pos]),closed: src[pos+1]!=0)
+		if not paths.push(c): return false
+		pos+=4
+		for i in 0..<n:
+			if not pieces.push(dash_load_piece(src:,pos:)): return false
+			pos+=9
+		for i in 0..<k:
+			if not chords.push(DashChord(distance: f32_from_bits(src[pos]),piece: first+src[pos+1],t: src[pos+2])): return false
+			pos+=3
+	return true
+
+fn dash_save(pieces: Arena[DashPiece],chords: Arena[DashChord],paths: Arena[DashMeasured],edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let size=4*paths.len+9*pieces.len+3*chords.len
+	if size>dst.len: return size
+	var pos: u32=0
+	for i in 0..<paths.len:
+		let c=paths.at(i)
+		dst[pos]=f32_to_bits(c.length)
+		dst[pos+1]=0
+		if c.closed: dst[pos+1]=1
+		dst[pos+2]=c.past-c.first
+		dst[pos+3]=c.end-c.start
+		pos+=4
+		let past=c.past
+		for j in c.first..<past:
+			let saved=dash_store_piece(edit dst:,pos:,p: pieces.at(j))
+			pos+=9
+		let end=c.end
+		for j in c.start..<end:
+			let h=chords.at(j)
+			dst[pos]=f32_to_bits(h.distance)
+			dst[pos+1]=h.piece-c.first
+			dst[pos+2]=h.t
+			pos+=3
+	return pos
+
+fn dash_trace(m: DashMeter,edit trace: Slice[u64]) -> bool:
+	trace[0]=m.left
+	trace[1]=m.work
+	trace[2]=m.visits
+	trace[3]=as_u64(DASH_LIMIT-m.remaining)
+	return true
+
+fn dash_fixture(gaps: Arena[u32],total: u32,src: Slice[u32],flags: u32,params: Slice[u64],edit trace: Slice[u64],edit result: Arena[u64]) -> u32:
+	facets no_gc, fuel
+	var pieces: Arena[DashPiece]=arena_new(0)
+	var chords: Arena[DashChord]=arena_new(0)
+	var paths: Arena[DashMeasured]=arena_new(0)
+	let t=gp_transform(src)
+	let frame=DashFrame(t:,shift: gp_D(x: f64_from_bits(params[0]),y: f64_from_bits(params[1])),caps: (flags&1)!=0)
+	let raw=src.tail(6)
+	if not dash_load(src: raw,edit pieces:,edit chords:,edit paths:): return 3
+	var m=dash_meter(trace[0])
+	let ok=dash_cuts(gaps:,period: f32_from_bits(total),edit pieces:,edit chords:,paths:,rectangle: (flags&2)!=0,offset: f64_from_bits(params[2]),frame:,edit m:,edit result:)
+	let saved=dash_trace(m:,edit trace:)
+	if ok: return 0
+	if m.error==DASH_TRANSITIONS: return DASH_TRANSITIONS
+	return DASH_EXHAUSTED
+
+fn dash_put_d(edit dst: Slice[u64],pos: u32,p: gp_D) -> bool:
+	dst[pos]=f64_to_bits(p.x)
+	dst[pos+1]=f64_to_bits(p.y)
+	return true
+
+@export_abi
+pub fn dash_eval_piece(src: Slice[u32],between: bool,t0,t1: f64,edit dst: Slice[u64]) -> bool:
+	let p=dash_load_piece(src:,pos: 0)
+	if not between: return dash_put_d(edit dst:,pos: 0,p: dash_at(p:,t: f64_to_f32(t0)))
+	let q=dash_between(p:,t0:,t1:)
+	let a=dash_put_d(edit dst:,pos: 0,p: q.a)
+	let b=dash_put_d(edit dst:,pos: 2,p: q.b)
+	let c=dash_put_d(edit dst:,pos: 4,p: q.c)
+	return dash_put_d(edit dst:,pos: 6,p: q.d)
+
+// 0 contours, 1 append, 2 locate, 3 piece, 4 segment, 5 tidy.
+@export_abi
+pub fn dash_inspect(op: u32,src,args: Slice[u32],q: Slice[u64],edit trace: Slice[u64],edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var pieces: Arena[DashPiece]=arena_new(0)
+	var chords: Arena[DashChord]=arena_new(0)
+	var paths: Arena[DashMeasured]=arena_new(0)
+	var pts: Arena[gp_P]=arena_new(0)
+	var m=dash_meter(trace[0])
+	var n: u32=0
+	var ok=true
+	if op==0:
+		ok=dash_measure(q:,t: cp_transform(cp_matrix(h: q,i: 7)),edit pieces:,edit chords:,edit paths:,edit m:)
+	else:
+		if op==5:
+			let count=src.len/2
+			for i in 0..<count:
+				if not pts.push(gp_read_p(src:,pos: i*2)): return 0xffffffff
+			ok=dash_tidy(edit pts:,t: gp_transform(args))
+		else:
+			if not dash_load(src:,edit pieces:,edit chords:,edit paths:): return 0xffffffff
+			var c=paths.at(0)
+			if op==1:
+				let p=dash_load_piece(src: args,pos: 0)
+				ok=dash_push(edit pieces:,edit chords:,edit c:,p:,kept: p.a,tol: f32_from_bits(args[9]),edit m:)
+				paths[0]=c
+			else:
+				var w=DashWalk(chord: as_u32(trace[4]),piece: as_u32(trace[5]),index: 0,t: gp_zero)
+				if op==2:
+					ok=dash_locate(chords:,c:,edit w:,d: f32_from_bits(args[0]),edit m:)
+					if ok:
+						dst[0]=w.index
+						dst[1]=f32_to_bits(w.t)
+						n=2
+				if op==3:
+					ok=dash_piece(edit w:,index: args[0],end: c.past,edit m:)
+					if ok:
+						let wrote=dash_store_piece(edit dst:,pos: 0,p: pieces.at(w.piece-1))
+						n=9
+				if op==4:
+					let frame=DashFrame(t: gp_transform(args),shift: gp_D(x: f64_from_bits(trace[6]),y: f64_from_bits(trace[7])),caps: false)
+					ok=dash_segment(pieces:,chords:,c:,edit w:,from: f32_from_bits(args[6]),to: f32_from_bits(args[7]),frame:,edit pts:,edit m:)
+				trace[4]=as_u64(w.chord)
+				trace[5]=as_u64(w.piece)
+	let saved=dash_trace(m:,edit trace:)
+	if not ok: return 0xffffffff
+	if op<=1: return dash_save(pieces:,chords:,paths:,edit dst:)
+	if op>=4:
+		n=pts.len*2
+		if n<=dst.len:
+			for i in 0..<pts.len:
+				let written=dash_store_point(edit dst:,pos: 2*i,p: pts.at(i))
+	return n

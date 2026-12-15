@@ -1,0 +1,10 @@
+{
+  "name": "mesh-gen",
+  "dir": "mesh-gen",
+  "dependent": "exact-game-storm",
+  "libs": [
+    "exact-game-3d",
+    "exact-game-core"
+  ],
+  "pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a"
+}

@@ -1,3 +1,4 @@
+mod audit;
 // Rust owns all expectations. Each record is an executable K predicate
 // with literal input and literal answer, grouped by the source behavior.
 use exact_schema as r;
@@ -60,7 +61,7 @@ fn symbols(){
     }
 }
 fn main(){
-    fonts();symbols();more();trees();tables();
+    fonts();symbols();more();trees();tables();audit_trim();audit::record();
     for (t,a,c) in [(1,1,1),(2,2,1),(0,1,1),(1,1,0),(1,1,2),(1,3,1),(1,0,1),(1,u32::MAX as usize,1)] {
         row("confirmation",format!("sc_is_alert(texts:{t},actions:{a},cancels:{c})=={}",r::confirmation::is_alert(t,a,c)));
     }
@@ -229,5 +230,24 @@ fn tables(){
         use bars::fact::*;
         let attrs=BarAttrs{node_type:Some(v),role:Some("heading"),heading_level:Some(6),control_type:Some("search"),semantic_tag:Some("header"),id:Some("a"),back:Some("a"),press:true,..Default::default()};
         row("facts",format!("sc_facts(node:{},present:263,level:6,role:b\"heading\",kind:b\"search\",tag:b\"header\",id:b\"a\",bar:b\"\",back:b\"a\")=={}",v as u32,from_attrs(attrs)));
+    }
+}
+
+fn audit_trim() {
+    use r::*;
+    for (trim,h,b,over,under) in [
+        (TextBoxTrim::None,-0.0,-0.0,1.,24.),
+        (TextBoxTrim::None,0.,0.,1.,24.),
+        (TextBoxTrim::None,-1.,-1.,1.,24.),
+        (TextBoxTrim::TrimBoth,30.,7.,f32::INFINITY,24.),
+        (TextBoxTrim::TrimBoth,30.,7.,1.,f32::NEG_INFINITY),
+        (TextBoxTrim::TrimBoth,30.,7.,f32::NAN,24.),
+        (TextBoxTrim::TrimBoth,30.,7.,1.,24.),
+    ] {
+        let mut p=Paragraph::initial(TextStyle::initial());
+        p.text_box_trim=trim;
+        let (top,m)=p.trimmed(TextMetrics{width:5.,height:h,first_baseline:Some(b),pending:false},
+            TextEdges{text_over:over,cap_over:0.,ex_over:0.,alphabetic_under:0.,text_under:under});
+        row("trim_edge",format!("sc_audit_trim(trim:{},h:{},b:{},over:{},under:{},et:{},eh:{},eb:{})",trim as u32,h.to_bits(),b.to_bits(),over.to_bits(),under.to_bits(),top.to_bits(),m.height.to_bits(),m.first_baseline.unwrap().to_bits()));
     }
 }

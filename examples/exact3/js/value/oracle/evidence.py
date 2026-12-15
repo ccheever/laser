@@ -8,7 +8,7 @@ import re
 from pathlib import Path
 from vectors import d, records
 
-port = Path(os.environ['KPORT'])
+port = d
 def read(path):
     return (d/path).read_text()
 
@@ -49,7 +49,7 @@ cases = [a.decode() for op,a,_,_ in records() if op==0]
 names = [x for x in cases if '::' in x]
 assert len(set(names))==32
 verify = load('verify')
-assert verify['ok']
+assert verify['ok'] and verify['certify_ok'] and verify['verification_mode']=='lean4'
 assert (d/'vectors').read_bytes()==(d/'adapter-vectors').read_bytes()
 wasm_error = next(x for x in read('wasm.log').splitlines() if 'LaserArena' in x)
 compiler = (port/'compiler-pin').read_text().strip()
@@ -61,10 +61,14 @@ evidence = dict(
     host=dict(system=platform.platform(), machine=platform.machine(), name=platform.node()),
     entry='./check.sh',
     module_sha256=hashlib.sha256((d/'value.lsrk').read_bytes()).hexdigest(),
+    opcode_names={1:'array index', 2:'JSON', 3:'number text', 4:'decode', 5:'reply',
+                  6:'encode', 7:'reuse', 8:'slab write', 9:'slab read', 10:'plan',
+                  11:'access', 13:'compile layout', 14:'layout', 15:'view',
+                  16:'pointer', 17:'projection', 18:'shape equality'},
     rungs={
         '1':dict(commands=['laser verify value.lsrk --lean --target=native64 --json',
                            'laser build value.lsrk --target=native64 --release --lean --emit-abi . --static-lib libjv.a --json'],
-                 verified=verify['ok'], native=build('native'), forced=build('forced')),
+                 verified=verify['ok'], certify_ok=verify['certify_ok'], native=build('native'), forced=build('forced')),
         '2':dict(commands=['cargo test --offline --locked --release -p exact-js-value',
                            'python3 oracle/cases.py', 'bash oracle/link.sh harvest', 'run_harvest vectors',
                            'python3 oracle/replay.py',
@@ -89,6 +93,7 @@ evidence = dict(
                  bypassed=['declared.rs','slab.rs','from_json_text','json::reply','json::parse',
                            'json::encode','json::decode','Json::write','from_json','project_json'],
                  remaining_rust=['Rows and reply visitor','JSON container traits','native shape builder and sharing'],
+                 dependent_scope='core-fetch exercises declared selectors; slab coverage is from crate tests',
                  whole_crate=False)
     },
     wasm32=dict(commands=['laser build index.lsrk --target=wasm32 --release --lean -o index.wasm',

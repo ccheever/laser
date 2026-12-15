@@ -8,23 +8,28 @@ import re
 import shlex
 import subprocess as sp
 import sys
+import tempfile
 
-lane = Path(os.environ["LANE_ROOT"])
-s = lane / "scratch"
-rust = lane / "rust"
+from audit import audit, joined
+s = Path(os.environ["TMPDIR"]).resolve()
+rust = Path(os.environ.get("RUST_TREE",".")).resolve()
 laser = os.environ["LASER"]
 os.environ["CARGO_MANIFEST_DIR"] = str(rust / "fs")
 os.environ["K_BINDINGS"] = str(s / "efs.rs")
-report = {"host": platform.platform(), "entry": "./check.sh"}
-for key, name in [("rust_pin", "exact3"), ("compiler_pin", "compiler")]:
-    report[key] = (Path(os.environ["KPORT"]) / (name+"-pin")).read_text().strip()
+report = {"host": platform.platform(), "entry": "./check.sh",
+          "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+          "compiler_pin": os.environ.get("LASER_PIN","dc92ac9bdf9c69cb80b57c2959c232341494323a")}
 steps = {key: {"commands": []} for key in ["baseline", "rung1", "rung2", "wasm", "integration"]}
 report.update(steps)
 phase = steps["baseline"]
 
 
 def run(*args, reject=False, **kw):
-    cmd = shlex.join(list(map(str, args))).replace(laser, "$LASER").replace(str(lane), "$LANE_ROOT")
+    cmd = shlex.join(list(map(str, args))).replace(laser, "$LASER")
+    for root,token in [(s,"$TMPDIR"),(Path.cwd(),"."),(rust,"$RUST_TREE"),(Path(os.environ["CARGO_TARGET_DIR"]),"$CARGO_TARGET_DIR")]:
+        cmd=cmd.replace(str(root),token)
+    if "RUST_SYSROOT" in report:
+        cmd=cmd.replace(report["RUST_SYSROOT"],"$RUST_SYSROOT")
     phase["commands"].append(cmd)
     p = sp.run(args, text=True, capture_output=True, **kw)
     if bool(p.returncode) != reject or (reject and not p.stdout.startswith("{")):
@@ -86,9 +91,7 @@ def integrate():
             found = re.search(header, src, re.S)[0]
             assert "fn " not in found
             declarations.append(found)
-    decls = s/"decls.rs"
-    decls.write_text("\n".join(declarations))
-    os.environ["FS_DECLS"] = str(decls)
+    assert "\n".join(declarations).strip()==Path("oracle/adapter/types.rs").read_text().strip()
     bridge = s/"libadapter.rlib"
     compile_rs("oracle/adapter/lib.rs",bridge,"--crate-type=rlib","--crate-name","efs_adapter",
                deps=("exact_grants","libc","getrandom"))
@@ -103,7 +106,23 @@ def integrate():
     phase["dependent"] = None
     compile_rs("oracle/vectors.rs","adapter_vectors","--cfg","adapter","--extern","exact_fs="+str(bridge),
                "-Lnative="+str(s),"-lstatic=efs",deps=("exact_grants","tempfile"))
-    other = run(s/"adapter_vectors")
+    with tempfile.TemporaryDirectory(dir=s) as folder:
+        root=Path(folder)
+        (root/"src").mkdir()
+        other = run(s/"adapter_vectors",env=dict(os.environ,FIXTURE_ROOT=folder))
+        files = [p for p in root.rglob("*") if p.is_file()]
+        assert len(files)==7
+        for path in files:
+            assert path.read_bytes()==(rust/"fs"/path.relative_to(root)).read_bytes()
+        os.environ["CARGO_MANIFEST_DIR"]=folder
+        try:
+            compile_rs(rust/"fs/tests/seeded.rs","source_contract","--test","--extern","exact_fs="+str(bridge),
+                       "-Lnative="+str(s),"-lstatic=efs",deps=("exact_grants","tempfile"))
+            result=run(s/"source_contract","--exact","windows_fs_sources_keep_cross_platform_contract")
+            assert "1 passed" in result
+        finally:
+            os.environ["CARGO_MANIFEST_DIR"]=str(rust/"fs")
+        phase["source_contract_replay"]={"files":len(files),"reads":other.count("pub fn test_efs_fixture_"),"passed":1}
     (s/"adapter.txt").write_text(other)
     assert other == Path("oracle/vectors.txt").read_text()+Path("oracle/operations.txt").read_text(), "mismatched adapter transcript"
     win=(rust/"fs/src/windows_path.rs").read_text()
@@ -134,10 +153,11 @@ def integrate():
 def focused(program, roots):
     # A mutation needs only the declarations reachable from the selected
     # tests. Run every unmodified case on the full join before this pass.
-    pieces = re.split(r"(?m)(?=^(?:pub )?(?:fn|const|record) )", program)
+    program = program.replace("@export_abi\n","")
+    pieces = re.split(r"(?m)(?=^(?:pub )?(?:fn|const|record|sum) )", program)
     table = {}
     for part in pieces:
-        hit = re.match(r"(?:pub )?(?:fn|const|record) (\w+)", part)
+        hit = re.match(r"(?:pub )?(?:fn|const|record|sum) (\w+)", part)
         if hit and not hit[1].startswith("test_"):
             table[hit[1]] = part
     seen = set()
@@ -152,6 +172,14 @@ def focused(program, roots):
 
 def check():
     global phase, libs
+    body = joined()
+    (s/"efs.lsrk").write_text(body)
+    report["source_sha256"] = hashlib.sha256(body.encode()).hexdigest()
+    report["audit"]=audit(body)
+    if sys.argv[1:]==["k"]:
+        native()
+        print(report["audit"])
+        return
     stock = run("cargo", "test", "--offline", "--locked", "--release", "-p", "exact-fs",
                 "--message-format=json", cwd=rust)
     phase["passed"] = sum(map(int, re.findall(r"test result: ok. (\d+) passed", stock)))
@@ -170,9 +198,6 @@ def check():
                     link = s/"deps"/Path(path).name
                     if not link.exists():
                         link.symlink_to(path)
-    body = "\n".join(Path(f).read_text().expandtabs(2) for f in Path("order").read_text().split())
-    (s/"efs.lsrk").write_text(body)
-    report["source_sha256"] = hashlib.sha256(body.encode()).hexdigest()
     if sys.argv[1:] == ["adapter"]:
         native()
         integrate()
@@ -183,34 +208,55 @@ def check():
         print(run(s/"bench"), end="")
         return
     phase = steps["rung2"]
+    win_module=s/"reference.rs"
+    win_module.write_text(f'#[path="{rust}/fs/src/windows_path.rs"] mod reference;\n')
+    os.environ["FS_WINDOWS_MODULE"]=str(win_module)
     compile_rs("oracle/vectors.rs", "vectors")
     vectors = run(s/"vectors")+harvest()
     helpers = Path("oracle/trace.lsrk").read_text().expandtabs(2)
     body += "\n"+helpers
     prefix,rest = vectors.split("pub fn test_efs_seed_0",1)
-    Path("oracle/vectors.txt").write_text(prefix.split("pub fn test_efs_op_0")[0])
-    Path("oracle/operations.txt").write_text("pub fn test_efs_op_0"+prefix.split("pub fn test_efs_op_0")[1])
+    Path("oracle/vectors.txt").write_text(prefix.split("pub fn test_efs_resolve_0")[0])
+    Path("oracle/operations.txt").write_text("pub fn test_efs_resolve_0"+prefix.split("pub fn test_efs_resolve_0")[1])
     Path("oracle/seeded.txt").write_text("pub fn test_efs_seed_0"+rest)
     vectors += private_vectors()
     phase["vectors"] = vectors.count("pub fn test_efs_")
     replay = s/"replay.lsrk"
     replay.write_text(body+"\n"+vectors.expandtabs(2))
+    phase["audit"]=audit(replay.read_text())
     test = json.loads(run(laser,"test",replay,"--json"))
     assert set(test["arms"]) == {"native-o3","native-asan-ubsan","pilot"}
     assert test["ok"] and test["passed"] == phase["vectors"] + helpers.count("pub fn test_efs_") > 0
     phase.update(arms=test["arms"], passed=test["passed"], refused=[])
     print("Three arms",test["passed"],flush=True)
+    if sys.argv[1:]==["quick"]:
+        native()
+        integrate()
+        return
     def mutate(row):
         suite, label, old, new = row.split("\t")
         assert old in body, label
         mutant = s/("mutant"+str(rows.index(row))+".lsrk")
-        cases = [case for case in re.split(r"(?=^pub fn test_efs_)", vectors, flags=re.M)
+        tests = helpers if suite.startswith("private_") else vectors
+        cases = [case for case in re.split(r"(?=^pub fn test_efs_)", tests, flags=re.M)
                  if case.startswith("pub fn test_efs_"+suite)]
         assert cases, suite
         selected = "".join(cases).expandtabs(2)
         if label=="publish before sync":
-            selected+=re.search(r"(?m)^pub fn test_efs_private.*\n(?:  .*\n)+",helpers)[0]
-        mutant.write_text(focused(body.replace(old,new,1),selected))
+            selected+=re.search(r"(?m)^pub fn test_efs_private_cleanup.*\n(?:  .*\n)+",helpers)[0]
+        # Pin the function when several declarations contain a snippet.
+        scope = {"publish before sync":"efs_atomic","atomic rollback":"efs_atomic",
+                 "regular source":"efs_create_step","guest redaction":"efs_guest",
+                 "IO context":"efs_from_io","extension":"efs_extend","grant diagnostic":"efs_line_error","document atomic":"efs_doc_atomic"}
+        if label in scope:
+            start = body.index("fn "+scope[label]+"(")
+            end = body.index("\n\n",start)
+            assert old in body[start:end], label
+            changed = body[:start]+body[start:end].replace(old,new,1)+body[end:]
+        else:
+            assert body.count(old)==1,label
+            changed = body.replace(old,new,1)
+        mutant.write_text(focused(changed,selected))
         result = json.loads(run(laser,"test",mutant,"--json",reject=True))
         assert result["failed"], label
         return label
@@ -230,18 +276,19 @@ def check():
             native()
         else:
             sysroot = Path(run("rustc","--print","sysroot",cwd=rust).strip())
+            report["RUST_SYSROOT"]=str(sysroot)
             rt = next((sysroot/"lib/rustlib/wasm32-unknown-unknown/lib").glob("libcompiler_builtins-*.rlib"))
-            run(laser,"build",replay,"--target=wasm32","--lean","--release","--wasm-ld-arg",rt,"-o",s/"efs.wasm")
+            run(laser,"build",replay,"--target=wasm32","--lean","--release","--wasm-ld-arg",rt,"--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","-o",s/"efs.wasm")
             phase["passed"] = int(run("node","oracle/wasm.js",s/"efs.wasm").split()[-1])
             assert phase["passed"] == test["passed"]
     phase = steps["integration"]
-    phase["tree"] = run("cargo","tree","--offline","--locked","-i","exact-fs",cwd=rust).strip().replace(str(lane),"$LANE_ROOT")
+    phase["tree"] = run("cargo","tree","--offline","--locked","-i","exact-fs",cwd=rust).strip().replace(str(rust),"$RUST_TREE")
     phase["rung3"] = False
     print(phase["tree"])
     integrate()
 
 
-if sys.argv[1:] in (["bench"],["adapter"]):
+if sys.argv[1:] in (["bench"],["adapter"],["k"],["quick"]):
     check()
 else:
     try:
@@ -250,4 +297,5 @@ else:
         report["failure"] = str(e)
         raise
     finally:
+        report.pop("RUST_SYSROOT",None)
         Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")

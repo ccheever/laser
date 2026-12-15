@@ -12,6 +12,40 @@ def body(code, signature, replacement):
     return code[:start+1]+'\n'+replacement+code[end:]
 
 def overlay(src):
+    p=src/'sweep.rs'
+    code=p.read_text()
+    code=body(code,'pub fn capture(', """
+        let start=sim.tick().0;
+        let samples=(1..=ticks).map(|step|{
+            sim.step(1);
+            (Tick(start+step),probe(&sim.world()))
+        }).collect::<Vec<_>>();
+        let bits=samples.iter().map(|x|x.1.to_bits()).collect::<Vec<_>>();
+        let mut summary=[0;3];
+        assert!(scenario_k::sc_trace(&bits,&mut summary).unwrap());
+        Self{samples,apex_value:f32::from_bits(summary[0]),ticks_to_apex:summary[1] as u64,final_value:f32::from_bits(summary[2])}""")
+    fields='trace.apex_value.to_bits(),self.apex_value.to_bits(),trace.ticks_to_apex,self.ticks_to_apex'
+    code=body(code,'pub fn error(',f'        f32::from_bits(scenario_k::sc_error({fields}).unwrap())')
+    code=body(code,'pub fn satisfied(',f'        scenario_k::sc_satisfied({fields},self.apex_tolerance.to_bits(),self.ticks_tolerance).unwrap()')
+    code=code.replace('threads.max(1).min(candidates.len())','scenario_k::sc_workers(candidates.len() as u32,threads.min(u32::MAX as usize) as u32).unwrap() as usize')
+    code=code[:code.index('    results.sort_by')]+"""    Ok(ranked(results.into_iter().enumerate().collect()))
+""" +code[code.index('\n}',code.index('    results.sort_by')):]
+    code=code[:code.index('    indexed.sort_by')]+"""    Ok(ranked(indexed))
+}
+""" +(here/'sweep.rs').read_text()+code[code.index('#[cfg(test)]'):]
+    p.write_text(code)
+    p=src/'shrink.rs'
+    code=p.read_text()
+    code=code[:code.index('/// Replays `schedule`')]+code[code.index('pub fn shrink_schedule('):]
+    p.write_text(body(code,'pub fn shrink_schedule(',(here/'shrink.rs').read_text()))
+    p=src/'feedback.rs'
+    code=p.read_text().replace('responses: BTreeMap<Cause, Vec<(Tick, FeedbackChannel)>>,','causes: BTreeMap<Cause,u64>, rows: Vec<u64>, used:u32,').replace('responses: BTreeMap::new(),','causes:BTreeMap::new(),rows:Vec::new(),used:0,')
+    p.write_text(code[:code.index('    pub fn record_event_for')]+(here/'feedback.rs').read_text()+code[code.index('#[cfg(test)]'):])
+    p=src/'why.rs'
+    code=p.read_text()
+    code=code.replace('use exact_game_render_core::{LookReport, Seen};','use exact_game_render_core::LookReport;')
+    code=code[:code.index('fn target_matches_owner(')]+Path('oracle/look.rs').read_text()+code[code.index('pub fn why_invisible('):]
+    p.write_text(body(code,'pub fn why_invisible(',(here/'why.rs').read_text()))
     p=src/'report.rs'
     code=p.read_text()
     code=body(code,'fn add(&mut self, status:', '''
@@ -43,6 +77,12 @@ def integrated(s,r,run,ev):
     dest=workspace(s/'adapter',r.parents[1])
     src=dest/'src'
     overlay(src)
+    from adapter.runner import run_overlay
+    from adapter.boundaries import boundaries
+    run_overlay(src,body)
+    boundaries(src,body)
+    from adapter.presentation import presentation
+    presentation(src,body)
     for path in (*dest.glob('tests/**/*'),*dest.glob('examples/**/*')):
         if path.is_file(): assert path.read_bytes()==(r/path.relative_to(dest)).read_bytes()
     for path in src.rglob('*.rs'):
@@ -50,15 +90,26 @@ def integrated(s,r,run,ev):
         if 'mod tests {' in orig:
             test=orig[orig.index('mod tests {'):]
             assert test in path.read_text()
+    from adapter.census import traced,tally
     run('rustc','--edition=2021','--crate-type=rlib','--crate-name=scenario_k',
-        s/'abi/sc.rs','-L',s,'-lstatic=sc','-o',s/'libscenario_k.rlib',cwd=dest)
+        traced(s),'-L',s,'-lstatic=sc','-o',s/'libscenario_k.rlib',cwd=dest)
     env=dict(os.environ,CARGO_TARGET_DIR=str(s/'integrated-target'),RUSTFLAGS=f'-Ldependency={s} --extern scenario_k={s}/libscenario_k.rlib',
              RUSTDOCFLAGS=f'-Ldependency={s} --extern scenario_k={s}/libscenario_k.rlib',CARGO_PROFILE_DEV_DEBUG='0')
     counts={}
+    census={}
     for name in ['scenario','playtest']:
-        result=run('cargo','test','--offline','--locked','-p','exact-game-'+name,cwd=dest,env=env)
+        result=run('cargo','test','--offline','--locked','-p','exact-game-'+name,'--','--show-output',cwd=dest,env=env)
         (s/(name+'.log')).write_text(result)
         counts[name]=sum(map(int,re.findall(r'test result: ok. (\d+) passed',result)))
+        census[name]=tally(result)
         assert counts[name]>0
-    ev['integration']=dict(passed=counts,scope='Selected bodies only. Not whole-crate rung 3.')
+    for src in r.glob('tests/*.rs'):
+        seen=census['scenario']['tests/'+src.name]
+        assert seen and all(seen.values()),seen
+    assert census['playtest']['tests/playtest.rs']['input_click_owner_and_drive_parity']
+    ev['integration']=dict(passed=counts,first_k_return=census,scope='Selected bodies only. Not whole-crate rung 3.')
     print(counts,flush=True)
+    from adapter.cli import cli
+    cli(s,dest,run,env,ev)
+    from adapter.wasm import wasm_example
+    wasm_example(s,r,dest,run,ev)

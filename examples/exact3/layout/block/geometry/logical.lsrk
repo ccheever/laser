@@ -1,0 +1,76 @@
+from "shared.lsrk" import LbLogicalMargins
+
+// Physical sides are TRBL. Inline is measured from low even for RTL.
+// The inline offset supplied by flow has already applied direction.
+fn lb_block_reverse(mode: u32) -> bool:
+	return mode==LA_WRITING_MODE_VERTICAL_RL or mode==LA_WRITING_MODE_SIDEWAYS_RL
+
+fn lb_axis_side_indices(mode: u32) -> LbLogicalMargins:
+	if mode==LA_WRITING_MODE_HORIZONTAL_TB:
+		return LbLogicalMargins(inline_low: 3,inline_high: 1,block_start: 0,block_end: 2)
+	if lb_block_reverse(mode):
+		return LbLogicalMargins(inline_low: 0,inline_high: 2,block_start: 1,block_end: 3)
+	return LbLogicalMargins(inline_low: 0,inline_high: 2,block_start: 3,block_end: 1)
+
+fn lb_side(s: LaLayoutSides, i: i32) -> i32:
+	if i==0: return s.top
+	if i==1: return s.right
+	if i==2: return s.bottom
+	return s.left
+
+fn lb_physical_axis_sides(mode: u32, s: LaLayoutSides) -> LbLogicalMargins:
+	let i=lb_axis_side_indices(mode)
+	return LbLogicalMargins(inline_low: lb_side(s:,i: i.inline_low),inline_high: lb_side(s:,i: i.inline_high),block_start: lb_side(s:,i: i.block_start),block_end: lb_side(s:,i: i.block_end))
+
+fn lb_logical_size(mode: u32, size: LaLayoutSize) -> LaUnitPair:
+	if la_writing_mode_is_vertical(mode): return LaUnitPair(first: size.height,second: size.width)
+	return LaUnitPair(first: size.width,second: size.height)
+
+fn lb_physical_size(mode: u32, inline_size, block_size: i32) -> LaLayoutSize:
+	if la_writing_mode_is_vertical(mode): return LaLayoutSize(width: block_size,height: inline_size)
+	return LaLayoutSize(width: inline_size,height: block_size)
+
+fn lb_final_physical_size(mode: u32, inline_size, block_size: i32) -> LaLayoutSize:
+	return lb_physical_size(mode:,inline_size:,block_size:)
+
+fn lb_physical_child_origin(mode: u32, parent_width, child_width, inline_low, block_start: i32) -> LaLayoutPoint:
+	if mode==LA_WRITING_MODE_HORIZONTAL_TB: return LaLayoutPoint(x: inline_low,y: block_start)
+	if lb_block_reverse(mode):
+		let x=lu_sub(a: lu_sub(a: parent_width,b: block_start),b: child_width)
+		return LaLayoutPoint(x:,y: inline_low)
+	return LaLayoutPoint(x: block_start,y: inline_low)
+
+fn lb_physical_static_point(mode: u32, parent_width, rect_width, inline_low, block_start: i32) -> LaLayoutPoint:
+	return lb_physical_child_origin(mode:,parent_width:,child_width: rect_width,inline_low:,block_start:)
+
+fn lb_is_orthogonal(parent, child: u32) -> bool:
+	return la_writing_mode_is_vertical(parent)!=la_writing_mode_is_vertical(child)
+
+fn lb_physical_shift_to_logical(mode: u32, delta: LaLayoutPoint) -> LaLayoutPoint:
+	if mode==LA_WRITING_MODE_HORIZONTAL_TB: return delta
+	if lb_block_reverse(mode): return LaLayoutPoint(x: delta.y,y: lu_sub(a: 0,b: delta.x))
+	return LaLayoutPoint(x: delta.y,y: delta.x)
+
+fn lb_offer_or(basis: LaOptionalUnit, fallback: LaAvailable) -> LaAvailable:
+	if basis.present: return LaAvailable(tag: LA_AVAILABLE_DEFINITE,raw: basis.raw)
+	return fallback
+
+fn lb_empty_space(writing: LaWriting, env: u64) -> LaConstraintSpace:
+	let missing=LaOptionalUnit(present: false,raw: 0)
+	let absent=LaOptionalId(present: false,id: 0)
+	let maximum=LaAvailable(tag: LA_AVAILABLE_MAX_CONTENT,raw: 0)
+	let unlocked=LaFixed(present: false,raw: 0,definite: false)
+	let neither=LaAxes(x: false,y: false)
+	return LaConstraintSpace(available: LaOffer(first: maximum,second: maximum),fixed_inline: unlocked,fixed_block: unlocked,percent_basis: LaBasis(first: missing,second: missing),ignore_own_size: neither,ignore_own_bounds: neither,layout_root: false,new_formatting_context: false,margin_strut: LaMarginStrut(positive: 0,negative: 0),has_bfc_offset: false,bfc_offset: LaLayoutPoint(x: 0,y: 0),clearance_floor: missing,exclusions: absent,has_fragmentainer: false,fragmentainer: LaFragmentainer(available_block: 0,break_rules: 0),incoming_break: absent,writing:,env:)
+
+fn lb_orthogonal_child_space(parent: LaWriting, basis: LaBasis, available: LaOffer, child: LaWriting, env: u64) -> LaConstraintSpace:
+	var result=lb_empty_space(writing: child,env:)
+	let first=lb_offer_or(basis: basis.first,fallback: available.first)
+	if lb_is_orthogonal(parent: parent.mode,child: child.mode):
+		result.percent_basis=LaBasis(first: basis.second,second: basis.first)
+		result.available=LaOffer(first: lb_offer_or(basis: basis.second,fallback: available.second),second: first)
+		result.new_formatting_context=true
+	else:
+		result.percent_basis=basis
+		result.available=LaOffer(first:,second: lb_offer_or(basis: basis.second,fallback: result.available.second))
+	return result

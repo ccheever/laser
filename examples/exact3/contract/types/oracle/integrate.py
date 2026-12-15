@@ -11,7 +11,7 @@ def mirror(path, dst, skip):
         if item.name not in skip and not link.is_symlink():
             link.symlink_to(item)
 
-def integrate(run, rust, root, work, info):
+def overlay(run, rust, root, work):
     shadow = work/"integration"
     mirror(rust,shadow,{"contract","Cargo.lock","Cargo.toml","target"})
     for name in ["Cargo.lock","Cargo.toml"]:
@@ -30,6 +30,21 @@ def integrate(run, rust, root, work, info):
     url.write_text(public_types+run("./constants")+(adapter/"admit.rs").read_text()+
                    (adapter/"url.rs").read_text()+tests)
     assert url.read_text().endswith(tests)
+    for f in ["frame.rs","frames.rs","sink.rs","surface_arguments.rs"]:
+        shutil.copy(adapter/f,types/"src"/f)
+    shutil.copy(adapter/"ty.rs",types/"src/ct_ty.rs")
+    # The private surface owner has a new storage type. Preserve the
+    # capture decision and only change the constructor of its empty loan.
+    driver=types/"src/lib.rs"
+    code=driver.read_text()
+    old="sink.surfaces = capture_sites.then(BTreeMap::new);"
+    assert code.count(old)==1
+    driver.write_text(code.replace(old,"sink.surfaces = capture_sites.then(SurfaceArguments::default);"))
+    return shadow
+
+def integrate(run, rust, root, work, info):
+    shadow = overlay(run, rust, root, work)
+    library = work/"libct_ffi.rlib"
     os.environ["RUSTFLAGS"] = os.environ["RUSTDOCFLAGS"] = f"-Ldependency={work} --extern ct_ffi={library}"
     for pkg, count, skip in [("contract-types",78,0),("contract-analyze",2,0),("contract-lower",205,3)]:
         log = run("cargo","test","--offline","--locked","-p",pkg,cwd=shadow)

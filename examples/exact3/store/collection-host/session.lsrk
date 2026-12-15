@@ -1,0 +1,59 @@
+// Treat these loaned tables as opaque between calls. A session can
+// move without rebasing a pointer. All links are indices.
+fn ch_restore(q: Slice[u64]) -> ChState:
+	return ChState(free: as_u32(q[0]), spare: as_u32(q[1]), phase: as_u32(q[2]), lane: as_u32(q[3]), ticket: as_u32(q[4]), packet: q[5], held: as_u32(q[6]), holds: q[7]!=0, paid: as_u32(q[8]), sized: q[9]!=0, settling: q[10]!=0, stopped: q[11]!=0, closing: q[12]!=0, run: as_u32(q[13]), barrier: as_u32(q[14]), debt: as_u32(q[15]))
+
+fn ch_save(edit q: Slice[u64], s: ChState) -> bool:
+	q[0]=as_u64(s.free)
+	q[1]=as_u64(s.spare)
+	q[2]=as_u64(s.phase)
+	q[3]=as_u64(s.lane)
+	q[4]=as_u64(s.ticket)
+	q[5]=s.packet
+	q[6]=as_u64(s.held)
+	q[7]=as_u64(s.holds)
+	q[8]=as_u64(s.paid)
+	q[9]=as_u64(s.sized)
+	q[10]=as_u64(s.settling)
+	q[11]=as_u64(s.stopped)
+	q[12]=as_u64(s.closing)
+	q[13]=as_u64(s.run)
+	q[14]=as_u64(s.barrier)
+	q[15]=as_u64(s.debt)
+	return true
+
+fn ch_fits(q: Slice[u64], nodes: Slice[u32], words: Slice[u64]) -> bool:
+	if q.len!=17 or nodes.len==0 or words.len==0: return false
+	return nodes[0]<=(nodes.len-1)/4 and words[0]<=as_u64((words.len-1)/2)
+
+pub fn ch_reset_queue(edit q: Slice[u64], edit nodes: Slice[u32], edit words: Slice[u64]) -> bool:
+	if q.len!=17 or nodes.len==0 or words.len==0: return false
+	nodes[0]=0
+	words[0]=0
+	q[16]=0
+	return ch_save(edit q:, s: ch_init())
+
+pub fn ch_enqueue(edit q: Slice[u64], edit nodes: Slice[u32], edit words: Slice[u64], lane, ticket: u32, data: Slice[u8]) -> bool:
+	if not ch_fits(q:, nodes:, words:): return false
+	var s=ch_restore(q)
+	let ok=ch_push(edit nodes:, edit words:, edit s:, lane:, ticket:, length: data.len, data:)
+	let saved=ch_save(edit q:, s:)
+	return ok
+
+pub fn ch_queue_control(edit q: Slice[u64], edit nodes: Slice[u32], edit words: Slice[u64], op: u32) -> bool:
+	if not ch_fits(q:, nodes:, words:): return false
+	var s=ch_restore(q)
+	if not ch_control(edit nodes:, edit words:, edit s:, op:): return false
+	return ch_save(edit q:, s:)
+
+pub fn ch_request(q: Slice[u64], nodes: Slice[u32], words: Slice[u64], edit dst: Slice[u8]) -> bool:
+	if not ch_fits(q:, nodes:, words:): return false
+	return ch_copy(nodes:, words:, s: ch_restore(q), edit dst:)
+
+pub fn ch_dispatch(edit q: Slice[u64], edit nodes: Slice[u32], edit words: Slice[u64], value: u32, packet: u64) -> u32:
+	if not ch_fits(q:, nodes:, words:): return 14
+	var s=ch_restore(q)
+	let command=ch_drive(edit nodes:, edit words:, edit s:, value:, packet:)
+	let saved=ch_save(edit q:, s:)
+	q[16]=as_u64(command)
+	return command

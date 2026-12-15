@@ -1,0 +1,26 @@
+// A successful Wasm configuration requests both cdylib arguments in
+// order. Low word is the descriptor error, high word the link flags.
+pub fn ch_build(target: Slice[u8], binding: u32, edit h: Slice[u64]) -> u64:
+	var spec: FixedArray[u32, 24]=fixed_new()
+	let n=ch_schema(edit spec: spec.as_mut_slice(), text: false)
+	spec[n-1]=binding
+	let status=ca_validate_schema(spec: spec.as_slice(), local: false, edit h:)
+	var flags: u64=0
+	if target.len==22 and target.eq_at(0, b"wasm32-unknown-unknown"): flags=3
+	return (flags<<32)|as_u64(status)
+
+fn ch_line(edit dst: Slice[u8], text: Slice[u8]) -> u32:
+	if dst.len<text.len: return 0
+	for i in 0..<text.len: dst[i]=text[i]
+	return text.len
+
+// Feed Cargo the rerun path for every target. The two extra linker
+// arguments are ordered because compact relocations shift debug offsets.
+pub fn ch_directive(flags, index: u32, edit dst: Slice[u8]) -> u32:
+	if flags==3:
+		if index==0: return ch_line(edit dst:, text: b"cargo::rustc-link-arg-cdylib=--strip-debug")
+		if index==1: return ch_line(edit dst:, text: b"cargo::rustc-link-arg-cdylib=--compress-relocations")
+		if index!=2: return 0
+	else:
+		if index!=0: return 0
+	return ch_line(edit dst:, text: b"cargo::rerun-if-changed=src/schema.rs")

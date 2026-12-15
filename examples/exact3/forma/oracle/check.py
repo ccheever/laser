@@ -86,7 +86,10 @@ def workspace(name):
 
 
 def cargo(folder, action, *args, env=None):
-    return run("cargo", action, "--offline", "--locked", "--release", *args, cwd=folder,
+    target = Path(os.environ["CARGO_TARGET_DIR"])
+    if folder.name == "integrated":
+        target = target / "integrated"
+    return run("cargo", action, "--offline", "--locked", "--release", "--target-dir", target, *args, cwd=folder,
                env={"CARGO_PROFILE_RELEASE_LTO": "off", **(env or {})})
 
 
@@ -112,14 +115,77 @@ def blob(name, data):
     return f'const FORMA_{name}: Slice[u8]=b"{encoded}"\n'
 
 
+def native_modules():
+    directory = work / "native"
+    for source in ["types.lsrk", "vendor/base/text.lsrk", "core/name.lsrk",
+                   "core/lex.lsrk", "vendor/base/number.lsrk", "core/budget.lsrk", "oracle/smoke.lsrk"]:
+        path = Path(source)
+        data = path.read_text()
+        # The caller's no_alloc certificate needs the imported guarantee.
+        # Ask Lean to check it on the staged module. The vendor stays pinned.
+        if path.name == "number.lsrk":
+            pos = data.index("\n", data.index("facets no_gc, fuel", data.index("pub fn base_digits")))
+            data = data[:pos] + "\n\tcertify no_alloc" + data[pos:]
+        write(directory / path.name, data)
+    smoke = directory / "smoke.lsrk"
+    check = json.loads(run(laser, "check", smoke, "--json"))
+    assert check["ok"]
+    stage["native_modules"] = check["modules"]
+    assert run(laser, "run", smoke, "--entry", "main", "--release").strip() == "0"
+
+
+def library():
+    # Link the exact UTF-8 functions without pulling in Unicode case tables.
+    text = Path("vendor/base/text.lsrk").read_text()
+    utf = text[text.index("@export_abi\npub fn base_scalar"):text.index("// Case data")]
+    schema = Path("types.lsrk").read_text().replace("pub record", "record")
+    number = Path("vendor/base/number.lsrk").read_text()
+    digits = number[number.index("@export_abi\npub fn base_digits"):number.index("// Compare numerator plus upper margin")]
+    parts = [schema, utf, digits]
+    for entry in ["name", "selectors", "lex", "budget", "conditions"]:
+        module = Path(f"core/{entry}.lsrk").read_text()
+        parts.append(re.sub(r"(?m)^from .*\n", "", module))
+    body = "\n".join(parts) + "\n"
+    names = re.findall(r"(?m)^(?:pub )?(?:fn|record|sum|const|owner) (\w+)", body)
+    assert len(names) == len(set(names)), "duplicate K name"
+    calls = set(re.findall(r"\b((?:base|forma)_\w+)\(", body))
+    assert not calls.difference(names), calls.difference(names)
+    return body
+
+
+def private_inputs(stock):
+    src = stock / "forma/src"
+    dest = stock / "forma/examples/inputs"
+    lib = (src / "lib.rs").read_text()
+    diagnostic = lib[lib.index("/// A refusal, at a line"):lib.index("/// The most a diagnostic")]
+    write(dest / "diagnostic.rs", "use exact_forma::bounded_words;\n" + diagnostic)
+    write(dest / "project.rs", (oracle / "project.rs").read_text())
+    budget = (src / "budget.rs").read_text().split("#[cfg(test)]")[1]
+    charges = re.findall(r"(?:begin|measured|spend)\((\d+)", budget)
+    assert len(charges) == 10
+    write(dest / "budget_cases.rs", "["+", ".join(charges)+"]")
+    tests = (src / "lex.rs").read_text().split("#[cfg(test)]")[1]
+    inputs = re.findall(r'(?:strip_comment|words|unquote|tight_equals)\(("(?:[^"\\]|\\.)*")\)', tests)
+    assert len(inputs) == 10
+    write(dest / "lex_cases.rs", "BTreeSet::from([" + ",".join(v+".to_string()" for v in inputs) + "])\n")
+
+
 def vectors(stock):
+    private_inputs(stock)
     write(stock / "forma/examples/name.rs", (oracle / "name.rs").read_text())
     raw = cargo(stock, "run", "-p", "exact-forma", "--example", "name")
     assert raw and raw == (oracle / "name.txt").read_text(), "Rust name fixture drift"
     rows = [bytes.fromhex(s) for s in raw.splitlines()]
     stage["vectors"] = {"names": len(rows)}
     data = b"".join(struct.pack("<I", len(row)-1)+row for row in rows)
-    return blob("NAMES", data) + (oracle / "name.lsrk").read_text()
+    tests = blob("NAMES", data) + (oracle / "name.lsrk").read_text()
+    for entry, key in [("selectors", "PICKS"), ("lex", "LEX"), ("budget", "WORK"), ("conditions", "CONDS")]:
+        write(stock / f"forma/examples/{entry}.rs", (oracle / f"{entry}.rs").read_text())
+        raw = cargo(stock, "run", "-p", "exact-forma", "--example", entry)
+        assert raw and raw == (oracle / f"{entry}.txt").read_text(), entry+" drift"
+        stage["vectors"][entry] = len(raw.splitlines())
+        tests += blob(key, bytes.fromhex(raw)) + (oracle / f"{entry}.lsrk").read_text()
+    return tests
 
 
 def replay(body, tests):
@@ -128,10 +194,11 @@ def replay(body, tests):
     result = json.loads(run(laser, "test", src, "--json"))
     assert result["ok"] and result["arms"] == arms and result["passed"] > 0
     stage.update(arms=arms, passed=result["passed"], refused=[])
-    for label, before, after in csv.reader(open(oracle / "mutations.tsv"), delimiter="\t"):
-        assert body.count(before) == 1 and before != after, label
+    for module, label, before, after in csv.reader(open(oracle / "mutations.tsv"), delimiter="\t"):
+        src = re.sub(r"(?m)^from .*\n", "", Path(f"core/{module}.lsrk").read_text())
+        assert body.count(src) == 1 and src.count(before) == 1 and before != after, label
         mutant = work / (label + ".lsrk")
-        write(mutant, body.replace(before, after) + tests)
+        write(mutant, body.replace(src, src.replace(before, after)) + tests)
         result = json.loads(run(laser, "test", mutant, "--json", reject=True))
         assert result["arms"] == arms and result["failed"] and not result["ok"], result
         stage["refused"].append(label)
@@ -180,6 +247,79 @@ def benchmark(stock):
     stage.update(workload="corpus_names", samples=samples, operations=count, checksum=digest)
 
 
+def suites(folder, env=None):
+    counts = {}
+    for package in ["exact-forma", "contract-lower"]:
+        log = cargo(folder, "test", "--no-fail-fast", "-p", package, "--", "--test-threads=4", env=env)
+        write(work / f"{folder.name}-{package}.log", log)
+        groups = re.findall(r"test result: ok\. (\d+) passed; 0 failed; (\d+) ignored; .*? (\d+) filtered out", log)
+        assert groups and all(f == "0" for _, _, f in groups), log
+        counts[package] = dict(passed=sum(int(p) for p, _, _ in groups),
+                               ignored=sum(int(i) for _, i, _ in groups))
+        assert counts[package]["passed"] >= (279 if package == "exact-forma" else 205)
+    stage["suites"][folder.name] = counts
+    print(folder.name, counts, flush=True)
+    return counts
+
+
+def integrate(stock):
+    target = workspace("integrated")
+    src = target / "forma/src"
+    original = (src / "selectors.rs").read_text()
+    limit = re.search(r"FORMA_SELECTORS: u32=(\d+)", Path("core/selectors.lsrk").read_text())[1]
+    write(src / "selectors.rs", (oracle / "adapter/selectors.rs").read_text()
+          + f"\npub(crate) const SELECTORS: usize = {limit};\n"
+          + original[original.index("#[cfg(test)]"):])
+    lex = src / "lex.rs"
+    code = lex.read_text()
+    write(lex, code[:code.index("/// The source's lines")] + (oracle / "adapter/lex.rs").read_text()
+          + "\n" + code[code.index("#[cfg(test)]"):])
+    budget = src / "budget.rs"
+    ksource = Path("core/budget.lsrk").read_text()
+    constants = ""
+    for name in ["IMPORT", "REIMPORT"]:
+        value = re.search(r"FORMA_"+name+r"_WORK_LIMIT: u64=(\d+)", ksource)[1]
+        constants += f"/// Work units for {name}.\npub const {name}: u64 = {value};\n"
+    code = budget.read_text()
+    write(budget, (oracle / "adapter/budget.rs").read_text() + (oracle / "project.rs").read_text()
+          + constants + code[code.index("#[cfg(test)]"):])
+    syntax = src / "syntax.rs"
+    text = syntax.read_text()
+    write(syntax, text[:text.index("/// A param's name as the")]
+          + (oracle / "adapter/conditions.rs").read_text()
+          + text[text.index("/// A block's lines, one entry"):])
+    stage["partial"] = {"syntax.rs": ["param_name", "role_spelling", "same_conds", "conds_key"]}
+    for base in ["forma", "contract/lower"]:
+        for path in (rust / base / "tests").rglob("*"):
+            if path.is_file():
+                assert path.read_bytes() == (target / path.relative_to(rust)).read_bytes()
+    bindings = target / "laser-forma"
+    write(bindings / "Cargo.toml", '[package]\nname="laser-forma"\nversion="0.1.0"\nedition="2021"\n')
+    write(bindings / "src/lib.rs", (abi / "forma.rs").read_text())
+    write(bindings / "build.rs", """
+fn main() {
+    println!("cargo:rustc-link-search=native={}", env!("FORMA_ABI"));
+    println!("cargo:rustc-link-lib=static=forma");
+    println!("cargo:rerun-if-changed={}/libforma.a", env!("FORMA_ABI"));
+}
+""")
+    manifest = target / "forma/Cargo.toml"
+    write(manifest, manifest.read_text().replace("[dependencies]",
+          '[dependencies]\nlaser-forma = { path = "../laser-forma" }'))
+    lock = target / "Cargo.lock"
+    sections = lock.read_text().split("[[package]]")
+    packages = sections[1:]
+    for i, package in enumerate(packages):
+        if package.startswith('\nname = "exact-forma"'):
+            packages[i] = package.replace(' "libc",', ' "laser-forma",\n "libc",')
+    packages.append('\nname = "laser-forma"\nversion = "0.1.0"\n\n')
+    write(lock, "[[package]]".join([sections[0]]+sorted(packages)).rstrip()+"\n")
+    stage["bypassed"] = ["selectors.rs", "lex.rs", "budget.rs"]
+    original_counts = suites(stock)
+    integrated_counts = suites(target, dict(FORMA_ABI=str(abi)))
+    assert original_counts == integrated_counts
+
+
 def main():
     global stage
     work.mkdir(exist_ok=True)
@@ -189,7 +329,8 @@ def main():
         ar.symlink_to(shutil.which("llvm-ar"))
     os.environ["PATH"] = str(work) + ":" + os.environ["PATH"]
     stock = workspace("stock")
-    body = Path("core/name.lsrk").read_text()
+    native_modules()
+    body = library()
     build(body)
     if sys.argv[1:] == ["bench"]:
         stage = report["bench"] = {}
@@ -200,6 +341,8 @@ def main():
     replay(body, vectors(stock))
     stage = report["wasm32"]
     wasm()
+    stage = report["rung3"]
+    integrate(stock)
 
 
 if __name__ == "__main__":

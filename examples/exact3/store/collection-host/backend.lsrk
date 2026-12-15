@@ -1,0 +1,186 @@
+// One 24-word session loan. Opaque handles to payloads and store errors
+// stay valid at the host until replaced or taken. Zero means absent.
+// Slots 12..15 describe the current reply, 16..19 a pending receipt,
+// 20..23 a held reply. Each has status, address, byte count, lease delta.
+// Status 0 is absent, 1 successful, larger values are raw error + 1.
+const CH_OPENED: u32=0
+const CH_GRANT: u32=1
+const CH_REFRESH: u32=2
+const CH_LOST: u32=3
+const CH_DUE: u32=4
+const CH_PREP: u32=5
+const CH_TICKET: u32=6
+const CH_ATTACHED: u32=7
+const CH_HOLD_TICKET: u32=8
+const CH_HOLD_PREP: u32=9
+const CH_COMMIT: u32=10
+const CH_CHARGE: u32=11
+
+pub fn ch_reset(edit state: Slice[u64]) -> bool:
+	if state.len!=24: return false
+	for i in 0..<24: state[i]=0
+	return true
+
+pub fn ch_open(edit state: Slice[u64], status: u32, engine: bool) -> u32:
+	requires state.len==24
+	if status!=0: return status
+	if not engine: return 7
+	state[CH_OPENED]=1
+	state[CH_DUE]=1
+	return 0
+
+// 0 settle, 1 close, 2 cancel source, 3 replace grant. On cancellation
+// send end_grant with the prior grant and clear the correlated view.
+pub fn ch_grant(edit state: Slice[u64], edit port: Slice[u64], op: u32, grant: u64) -> u32:
+	requires state.len==24
+	requires port.len==2
+	if op<2: return op
+	if op==2:
+		port[0]=0
+		port[1]=0
+		state[16]=0
+		state[20]=0
+		state[CH_HOLD_PREP]=0
+		return 2
+	state[CH_GRANT]=grant
+	return 3
+
+// Commit effects 1 charge then serve, 2 record refused share, 0 none.
+// A failed write requests refresh even when the caller can retry.
+pub fn ch_commit(edit state: Slice[u64], status: u32, packet: u64) -> u32:
+	requires state.len==24
+	if status==0:
+		state[CH_COMMIT]=1
+		state[CH_CHARGE]=packet
+		return 1
+	state[CH_REFRESH]=1
+	if status==5: return 2
+	return 0
+
+pub fn ch_take_commit(edit state: Slice[u64], edit dst: Slice[u64]) -> bool:
+	requires state.len==24
+	if dst.len<2: return false
+	dst[0]=state[CH_COMMIT]
+	dst[1]=state[CH_CHARGE]
+	state[CH_COMMIT]=0
+	state[CH_CHARGE]=0
+	return true
+
+fn ch_record(edit state: Slice[u64], served: u32) -> bool:
+	requires state.len==24
+	if served==0: return true
+	state[CH_PREP]=as_u64(served)
+	state[CH_REFRESH]=1
+	return false
+
+// Reclaim and maintain return queue service completions. A successful
+// last reclaim which committed is still visible as progress.
+pub fn ch_service(edit state: Slice[u64], reclaim, committed, more: bool, error, served: u32) -> u32:
+	requires state.len==24
+	if not reclaim:
+		if error!=0: return 0
+		state[CH_PREP]=0
+		if not ch_record(edit state:, served:): return 0
+		if more: return 2
+		return 1
+	if state[CH_OPENED]==0 or state[CH_DUE]==0: return 0
+	if committed:
+		state[CH_PREP]=0
+		let ok=ch_record(edit state:, served:)
+	if error==20: state[CH_LOST]=1
+	if error!=0: return 1
+	if not more: state[CH_DUE]=0
+	if not more and not committed: return 0
+	if state[CH_PREP]!=0: return 1
+	return 2
+
+// Successful page and packet operations request one view poll.
+pub fn ch_poll(edit state: Slice[u64], op, served: u32, success, committed, uncertain: bool) -> bool:
+	requires state.len==24
+	if uncertain: state[CH_LOST]=1
+	if op==3 or (op==2 and committed):
+		let ok=ch_record(edit state:, served:)
+	if op==2 and committed:
+		state[CH_DUE]=1
+		return true
+	return success and (op==5 or op==6)
+
+pub fn ch_stage(edit state: Slice[u64], receipt: bool, status: u32, address, length, delta: u64) -> bool:
+	requires state.len==24
+	var p: u32=20
+	if receipt: p=16
+	state[p]=as_u64(status)
+	state[p+1]=address
+	state[p+2]=length
+	state[p+3]=delta
+	if not receipt:
+		state[CH_HOLD_PREP]=0
+		if status==1:
+			state[CH_HOLD_PREP]=state[CH_PREP]
+			state[CH_PREP]=0
+	return true
+
+fn ch_publish(edit state: Slice[u64], p: u32) -> bool:
+	for i in 0..<4:
+		let word=state[p+i]
+		state[12+i]=word
+		state[p+i]=0
+	state[CH_ATTACHED]=0
+	if p==20:
+		state[CH_ATTACHED]=state[CH_HOLD_PREP]
+		state[CH_HOLD_PREP]=0
+	return true
+
+// Call before the queue. Refresh takes a whole turn.
+pub fn ch_refresh(edit state: Slice[u64]) -> bool:
+	requires state.len==24
+	if state[CH_REFRESH]==0: return false
+	state[CH_REFRESH]=0
+	return true
+
+// Step after queue dispatch. A held answer is transferred on the first
+// progress event. Its later ticket-only reply carries no result.
+pub fn ch_step(edit state: Slice[u64], step, ticket: u32) -> u32:
+	requires state.len==24
+	if state[CH_LOST]!=0: return 6
+	if step==0: return 0
+	if step==2:
+		state[CH_REFRESH]=0
+		return 5
+	if step==11: state[CH_HOLD_TICKET]=as_u64(ticket)
+	if step==1 or step==11 or step==12:
+		if state[20]==0: return 1
+		state[CH_TICKET]=state[CH_HOLD_TICKET]
+		let held=ch_publish(edit state:, p: 20)
+		return 4
+	state[CH_TICKET]=as_u64(ticket)
+	let sent=ch_publish(edit state:, p: 20)
+	return 2
+
+pub fn ch_receipt(edit state: Slice[u64]) -> bool:
+	requires state.len==24
+	if state[16]==0: return false
+	return ch_publish(edit state:, p: 16)
+
+pub fn ch_ticket(state: Slice[u64]) -> u32:
+	requires state.len==24
+	return as_u32(state[CH_TICKET])
+
+pub fn ch_result(state: Slice[u64], edit fields: Slice[u64]) -> u32:
+	requires state.len==24
+	if state[12]==0 or fields.len<3: return 7
+	if state[12]!=1: return as_u32(state[12]-1)
+	fields[0]=state[13]
+	fields[1]=state[14]
+	fields[2]=state[15]
+	return 0
+
+pub fn ch_preparation(edit state: Slice[u64]) -> u32:
+	requires state.len==24
+	let error=as_u32(state[CH_ATTACHED])
+	state[CH_ATTACHED]=0
+	return error
+
+pub fn ch_delta(op: u32, projected: bool, prior, lease: u64) -> u64:
+	if projected and (op==11 or op==12): return prior^lease
+	return 0

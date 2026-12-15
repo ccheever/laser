@@ -1,0 +1,36 @@
+// Startup requests 1..3 are read, decode, run. 4 completes. Refusals
+// 5..9 preserve the platform, usage, read, decode and run failure order.
+@export_abi
+pub fn win_start(windows: bool, argc, prev: u32, failed: bool) -> u32:
+	if not windows: return 5
+	if argc!=1: return 6
+	if failed: return 6+prev
+	return prev+1
+
+@export_abi
+pub fn win_message(code: u32, edit dst: Slice[u8]) -> u32:
+	if code==5: return win_copy(text: b"run exact-windows on Windows",edit dst:)
+	if code==6: return win_copy(text: b"usage: exact-windows <app.plan>",edit dst:)
+	if code==17: return win_copy(text: b"this Windows trial has no text services yet; use a page without fields",edit dst:)
+	return 0
+
+fn win_append(text: Slice[u8],at: u32,edit dst: Slice[u8]) -> u32:
+	for i in 0..<text.len:
+		dst[at+i]=text[i]
+	return at+text.len
+
+// OS and plan owners lend the Debug path and the Display / Debug error.
+// A short destination returns zero. All output is unpublished on refusal.
+@export_abi
+pub fn win_problem(code: u32,path,detail: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if code!=7 and code!=8: return 0
+	if as_u64(dst.len)<as_u64(path.len)+as_u64(detail.len)+64: return 0
+	var n: u32=0
+	if code==7:
+		n=win_copy(text: b"cannot read ",edit dst:)
+	else:
+		n=win_copy(text: b"rebuild ",edit dst:)
+	n=win_append(text: path,at: n,edit dst:)
+	if code==8: n=win_append(text: b" with contract build --target windows",at: n,edit dst:)
+	n=win_append(text: b": ",at: n,edit dst:)
+	return win_append(text: detail,at: n,edit dst:)

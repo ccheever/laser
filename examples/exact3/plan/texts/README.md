@@ -17,7 +17,7 @@ the interface first. See coverage.csv for what has actually landed.
 | CompiledMessage::referenced_placeholders, evaluate | plan_compiled_message_referenced_placeholders, plan_compiled_message_evaluate | Job owns sorted distinct names, selection and fill. Caller owns callback and limit. |
 | CatalogIssue::{MissingKey,UnusedKey,InvalidMessage,PlaceholderMismatch,UntranslatedAxLabel}, audit_locale_catalogs | PlanCatalogIssue, plan_audit_locale_catalogs | Audit owns base names, temporary messages and ordered issues, including error bytes and both name sets |
 | pseudo_localize | plan_pseudo_localize | Job owns UTF-8 output including padding |
-| surface_arguments::MARKER, record_len, record | PLAN_SURFACE_MARKER, plan_record_len, plan_record | K measures then emits the record. Rust const evaluation needs separate evidence. |
+| surface_arguments::MARKER, record_len, record | PLAN_SURFACE_MARKER, plan_record_len, plan_record | K requests spans in order, computes the size and refuses a wrong array bound. See the const adapter below. |
 | declared | plan_declared | Product job scans arbitrary bytes, validates names and owns ordered declaration index |
 | Undeclared::{Name,Arity}, surface, undeclared | PlanUndeclared, plan_undeclared_surface, plan_undeclared | Job borrows plan and declarations, owns distinct findings in encounter order |
 
@@ -31,3 +31,90 @@ will compare **Unicode hour cycle lookup** on mixed tags, alternating
 optimized Rust and K, checking answers with a repeated Rust noise control.
 Report paired medians and quartiles, memory and misses. Require a measured
 win or equivalent instructions plus integrated evidence before adoption.
+
+## Build and replay
+
+Outside the lane supply LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
+CARGO_TARGET_DIR and RUST_TREE (the pinned Rust workspace). Use a build
+directory outside RUST_TREE. The harness uses offline locked Cargo,
+rustup, Python 3, Node, and llvm-ar on macOS. Scratch is a new directory
+beside CARGO_TARGET_DIR. The Rust oracle emits fresh vectors each run.
+[The capture](oracle/vectors.bin) is the reference stream identified by
+the digest in evidence.json. Each case is an operation byte followed by
+two u32 little-endian length-prefixed byte strings, input and answer.
+[The generator](oracle/harvest.rs) includes the inputs from both strings
+tests. The i18n and surface modules cover four and five tests respectively.
+Generated K fixtures stay in scratch.
+
+Join types, entry, base 002 text, reader, writer, debug, pool, base 002
+number, hour, requests, common, strings, locales, plural, message, audit,
+surface and api in that order. The two vendored modules are unchanged.
+No Rust source is required for the K build. For native record imports,
+run the lead's oracle/records.py on the joined file and build imported.lsrk
+beside fields.lsrk. The harness replays the entire stream through both
+native libraries. Append oracle/replay.lsrk and generated tests only to
+the standalone join. Run the scalar Wasm build on requests.lsrk alone.
+
+The implementation has 1,253 K lines outside the lead and vendored code.
+The harness outside oracle/adapter has 1,414 source lines, including 140
+lines of wire encoding shared with the adapter. The adapter has 632
+lines including the Wasm decoder and interpreter. These counts exclude
+the generated bindings, reproducers, check.sh and captured data.
+
+## Runtime contract
+
+`plan_texts_call(op, data, edit result)` publishes the complete response
+only if it fits and returns its required byte count. PLAN_NONE signals
+malformed transport or capacity refusal. Strings are u32-length UTF-8.
+Operation 20 accepts arbitrary bytes. See oracle/wire.rs for the exact
+projection of the Rust values. A table's entries are in plan order.
+Catalog inputs and declaration maps iterate in Rust BTree order.
+Output indices address these projections. Text backing stays immutable
+through the job. Header and slot checks assume prior structural validation.
+
+| Operation | Response |
+|---|---|
+| 1 | Hour cycle 0, 12 or 23 |
+| 2, 3 | First diagnostic or empty success, ordered name offset/length pairs |
+| 4, 16 | Fill or evaluate. Tag 0 refuses, 1 carries output, 2 requests a name. Append one presence byte and optional value per callback, then resume with all replies. |
+| 5–9 | Formatted tag, validation field/row, resolved row, localized entry, format row and optional cycle |
+| 10–13 | Category ordinal, parsed ordinal or 255, category word, pseudo-localized bytes |
+| 14, 15, 17 | Diagnostic or compiled message, sorted names, ordered issue fields |
+| 18–21 | u64 record size, raw record, declarations or diagnostic, ordered unique violations |
+| 22 | Borrowed string slot for Arity (0) or Name (1) |
+| 23, 24 | Marker bytes and constant category vocabulary |
+
+The Rust adapter materializes API types and lends names back from the
+original plan. It owns callback invocation and retains earlier replies.
+The K job decides which callback to request and when to stop. The
+adapter rebuilds Rust vectors, maps and strings from K outputs. No
+persistent K arena crosses FFI. The surface getter lends two
+string slots for Name and one for Arity. K returns the selected index.
+
+## Calling K from Rust constants
+
+Rust cannot call native FFI during constant evaluation. Build the three
+scalar K exports in requests.lsrk for Wasm as well. The same code now
+runs for static arrays and dynamic inputs. The only data exported once
+are constants (MAX_STRING, MARKER and the bytes backing category names).
+
+* plan_texts_request chooses the next source span and checks the final
+  array size. plan_texts_advance checks the proposed completion and
+  computes its endpoint. The Rust caller lends its marker, name, NUL or
+  named field, copies the selected bytes when writing and maps refusal
+  to the public panic. Measurement runs this protocol without a destination.
+* plan_texts_category_span selects the start and end of the canonical
+  word. The caller borrows that range from the static vocabulary.
+* oracle/adapter/decode.py reads the compiler's Wasm, resolves branches
+  and immediates and keeps the data segment. It never evaluates a call.
+  oracle/adapter/wasm.rs interprets these instructions with fixed arrays
+  for locals and operands. It supports just this scalar instruction subset.
+  An incompatible compiler output fails the build. There is no fallback.
+* oracle/scalar.js executes the actual Wasm in Node. oracle/native.rs
+  compares those results with the const interpreter at runtime and each
+  native build. After the two upstream suites, a separate Rust client
+  checks static and dynamic calls, borrow identity and both size failures.
+
+The Wasm backend still lacks arenas. Full parsing and allocation run on
+native K. This experiment covers the host adapter on the pinned toolchain.
+It makes no claim for a whole-crate freestanding or no_std build.

@@ -15,6 +15,20 @@ def cases():
         return {file: (base / (file + ".txt")).read_bytes() + text}
 
     width = (base / "EastAsianWidth.txt").read_bytes()
+    line_break = (base / "LineBreak.txt").read_bytes()
+    header, body = line_break.split(b"\n", 1)
+    yield "overwritten", amended("LineBreak", b"0041 ; Bogus\n0041 ; AL\n"), 0
+    yield "overwritten-default", {"LineBreak": header + b"\n# @missing: 0041; Bogus\n" + body}, 0
+    yield "unknown-default", {"LineBreak": line_break.replace(
+        b"0000..0008 ; CM # range", b"# @missing: 0000..0008; Bogus")}, 0x110004
+    yield "straddling", amended("LineBreak", b"D7FF..D800 ; XX\n"), 0
+    yield "straddling-bad", amended("LineBreak", b"D7FF..D800 ; Bogus\n"), 0x110005
+    yield "surrogate-pict", amended("emoji-data", b"D800..DFFF ; Extended_Pictographic\n"), 0
+    yield "surrogate-mirror", amended("BidiMirroring", b"D800 ; 0041\n"), 0
+    yield "descending", amended("EastAsianWidth", b"0042..0040 ; Na\n"), 0x110005
+    yield "empty-unknown", amended("EastAsianWidth", b"0042..0041 ; Bogus\n"), 0
+    yield "restored", amended("ScriptExtensions", b"30FC ;\n30FC ; Hiragana Katakana\n"), 0
+    yield "unused-script", amended("Scripts", b"D800..DFFF ; Bogus\n"), 0
     yield "empty-extensions", amended("ScriptExtensions", b"0041 ; # no names\n"), 0
     yield "surrogate-no-alias", amended("LineBreak", b"D800..DFFF ; SG # surrogates\n"), 0
     yield "empty-inclusive", amended("EastAsianWidth", b"0042..0041 ; Na # range\n"), 0
@@ -36,6 +50,10 @@ def cases():
     yield "bad-kind", amended("BidiBrackets", b"0041 ; 0042 ; x\n"), 0x110005
     yield "bad-utf8", amended("LineBreak", b"#\xff\n"), 0x110008
     yield "empty-file", {"LineBreak": b""}, 0x110002
+    yield "bad-default", amended("EastAsianWidth", b"# @missing: 110000; W\n"), 0x110004
+    yield "extra-extension", amended("ScriptExtensions", b"0041 ; Latin Latin\n"), 0x41
+    yield "short-extension", amended("ScriptExtensions", b"30FC ; Hiragana\n"), 0x30fc
+    yield "unknown-extension", amended("ScriptExtensions", b"0041 ; xyz\n"), 0x41
     yield "padded-InCB", amended("DerivedCoreProperties",
                                  b"# @missing: 0000..10FFFF  ; InCB ; None\n"), 0
 
@@ -65,7 +83,7 @@ for name, edits, status in cases():
         for arm, cmd in [("native", ["./read-ucd"]), ("wasm", ["node", here / "ucd.mjs"])]:
             rc, output = check(cmd, env, work / f"{name}.{arm}.log")
             ok = (rc == 0 and "matched 13 properties" in output) if not status else (
-                rc != 0 and (f"returned {status:#x}" if arm == "native" else f"actual: {status},") in output)
+                rc != 0 and f"returned {status:#x}" in output)
             if not ok:
                 failures.append((name, arm, output[-400:]))
         print("UCD variant", name, "expected", hex(status), flush=True)

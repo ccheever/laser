@@ -169,3 +169,83 @@ record SpaceReading:
 	last_ratio: f64
 	slower: bool
 	found: bool
+
+record SpaceRun:
+	mask: u32
+	base: u32
+	used: u32
+	room: u32
+
+record SpaceItem:
+	lo: SpacePoint3
+	hi: SpacePoint3
+	id: u32
+	sides: u8
+
+record SpaceCost:
+	error: u32
+	at: u32
+	compared: u32
+	moved: u32
+	growth: u64
+	allocations: u32
+	masks: bool
+
+// Logical capacities of the two outer vectors, separate from the physical
+// capacities of the backing arenas. Growth charges use initialized lengths.
+record SpaceRunBudget:
+	active: u32
+	spares: u32
+
+// A nonzero request asks the caller to grow a backing slice and retry.
+// The graph has not changed until both stores have enough capacity.
+record SpaceGraphStep:
+	status: u32
+	required: u32
+	used: u32
+
+record SpaceGraphSpan:
+	at: u32
+	count: u32
+
+record SpaceFindRun:
+	lo: u32
+	hi: u32
+	at: u32
+	compared: u32
+	found: bool
+
+record SpaceReserve:
+	directory: u32
+	spare: u32
+	items: u32
+	recycle: bool
+	cost: SpaceCost
+	total: u32
+
+record SpaceRemoval:
+	first: u32
+	source: u32
+	retire: bool
+	total: u32
+	cost: SpaceCost
+
+record SpaceSlotAction:
+	place: u32
+	made: bool
+	reuse: bool
+	stale: bool
+	dense: u64
+
+record SpaceLayout:
+	action: u32
+	window: SpaceCellSpan
+	clear_slots: bool
+	omit: u32
+	count: u64
+
+record SpaceVisit:
+	key: SpaceGridKey
+	slot: u64
+	next: u32
+	found: bool

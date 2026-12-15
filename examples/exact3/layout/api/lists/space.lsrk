@@ -1,0 +1,379 @@
+// The caller supplies node-local proofs independently of subtree counts.
+fn la_constraint_space_normalize_for(value: LaConstraintSpace, deps: LaSubtreeDeps, hints: LaSubtreeHints) -> LaConstraintSpace:
+	var key=value
+	let px=la_subtree_hints_node_fixed_px_inline(hints)
+	let horizontal=value.writing.mode==LA_WRITING_MODE_HORIZONTAL_TB and not value.has_fragmentainer
+	let own=px and not value.ignore_own_size.x
+	let independent=la_subtree_hints_node_no_own_inline_basis(hints) and (value.fixed_inline.present or own) and horizontal
+	var basis=value.percent_basis
+	let absent=LaOptionalUnit(present: false, raw: 0)
+	if (deps.percentage.first==0 and deps.calc.first==0) or independent: basis.first=absent
+	if deps.percentage.second==0 and deps.calc.second==0: basis.second=absent
+	key.percent_basis=basis
+	var offer=value.available
+	let unlimited=LaAvailable(tag: LA_AVAILABLE_MAX_CONTENT, raw: 0)
+	if own and horizontal and not value.exclusions.present and not value.fixed_inline.present and offer.first.tag==LA_AVAILABLE_DEFINITE:
+		offer.first=unlimited
+	if deps.available_block==0: offer.second=unlimited
+	key.available=offer
+	if not value.exclusions.present and not value.clearance_floor.present and deps.clearance==0:
+		key.has_bfc_offset=false
+		key.bfc_offset=LaLayoutPoint(x: 0, y: 0)
+	return key
+
+fn la_constraint_space_normalize(value: LaConstraintSpace, deps: LaSubtreeDeps) -> LaConstraintSpace:
+	return la_constraint_space_normalize_for(value:, deps:, hints: la_subtree_hints_unproven())
+
+fn la_lists_flag(v: bool) -> u64:
+	if v: return 1
+	return 0
+
+// Stable row representation. Payload words of absent options and intrinsic
+// offers are canonical zeroes, even if the caller left stale bits there.
+fn la_lists_raw(present: bool, v: i32) -> u64:
+	if present: return as_u64(as_u32(v))
+	return 0
+
+fn la_lists_id(v: LaOptionalId) -> u64:
+	if v.present: return as_u64(v.id)
+	return 0
+
+fn la_space_write(edit a: Slice[u64], v: LaConstraintSpace) -> void:
+	a[0]=as_u64(v.available.first.tag)
+	a[1]=la_lists_raw(present: v.available.first.tag==0, v: v.available.first.raw)
+	a[2]=as_u64(v.available.second.tag)
+	a[3]=la_lists_raw(present: v.available.second.tag==0, v: v.available.second.raw)
+	a[4]=la_lists_flag(v.fixed_inline.present)
+	a[5]=la_lists_raw(present: v.fixed_inline.present, v: v.fixed_inline.raw)
+	a[6]=la_lists_flag(v.fixed_inline.present and v.fixed_inline.definite)
+	a[7]=la_lists_flag(v.fixed_block.present)
+	a[8]=la_lists_raw(present: v.fixed_block.present, v: v.fixed_block.raw)
+	a[9]=la_lists_flag(v.fixed_block.present and v.fixed_block.definite)
+	a[10]=la_lists_flag(v.percent_basis.first.present)
+	a[11]=la_lists_raw(present: v.percent_basis.first.present, v: v.percent_basis.first.raw)
+	a[12]=la_lists_flag(v.percent_basis.second.present)
+	a[13]=la_lists_raw(present: v.percent_basis.second.present, v: v.percent_basis.second.raw)
+	a[14]=la_lists_flag(v.ignore_own_size.x)
+	a[15]=la_lists_flag(v.ignore_own_size.y)
+	a[16]=la_lists_flag(v.ignore_own_bounds.x)
+	a[17]=la_lists_flag(v.ignore_own_bounds.y)
+	a[18]=la_lists_flag(v.layout_root)
+	a[19]=la_lists_flag(v.new_formatting_context)
+	a[20]=as_u64(as_u32(v.margin_strut.positive))
+	a[21]=as_u64(as_u32(v.margin_strut.negative))
+	a[22]=la_lists_flag(v.has_bfc_offset)
+	a[23]=la_lists_raw(present: v.has_bfc_offset, v: v.bfc_offset.x)
+	a[24]=la_lists_raw(present: v.has_bfc_offset, v: v.bfc_offset.y)
+	a[25]=la_lists_flag(v.clearance_floor.present)
+	a[26]=la_lists_raw(present: v.clearance_floor.present, v: v.clearance_floor.raw)
+	a[27]=la_lists_flag(v.exclusions.present)
+	a[28]=la_lists_id(v.exclusions)
+	a[29]=la_lists_flag(v.has_fragmentainer)
+	a[30]=la_lists_raw(present: v.has_fragmentainer, v: v.fragmentainer.available_block)
+	a[31]=0
+	if v.has_fragmentainer: a[31]=as_u64(v.fragmentainer.break_rules)
+	a[32]=la_lists_flag(v.incoming_break.present)
+	a[33]=la_lists_id(v.incoming_break)
+	a[34]=v.env
+	a[35]=as_u64(v.writing.mode)
+	a[36]=as_u64(v.writing.direction)
+
+fn la_space_read(a: Slice[u64]) -> LaConstraintSpace:
+	let available=LaOffer(first: LaAvailable(tag: as_u32(a[0]), raw: as_i32(a[1])), second: LaAvailable(tag: as_u32(a[2]), raw: as_i32(a[3])))
+	let fixed_inline=LaFixed(present: a[4]!=0, raw: as_i32(a[5]), definite: a[6]!=0)
+	let fixed_block=LaFixed(present: a[7]!=0, raw: as_i32(a[8]), definite: a[9]!=0)
+	let percent_basis=LaBasis(first: LaOptionalUnit(present: a[10]!=0, raw: as_i32(a[11])), second: LaOptionalUnit(present: a[12]!=0, raw: as_i32(a[13])))
+	let ignore_own_size=LaAxes(x: a[14]!=0, y: a[15]!=0)
+	let ignore_own_bounds=LaAxes(x: a[16]!=0, y: a[17]!=0)
+	let margin_strut=LaMarginStrut(positive: as_i32(a[20]), negative: as_i32(a[21]))
+	let bfc_offset=LaLayoutPoint(x: as_i32(a[23]), y: as_i32(a[24]))
+	let clearance_floor=LaOptionalUnit(present: a[25]!=0, raw: as_i32(a[26]))
+	let exclusions=LaOptionalId(present: a[27]!=0, id: as_u32(a[28]))
+	let fragmentainer=LaFragmentainer(available_block: as_i32(a[30]), break_rules: as_u32(a[31]))
+	let incoming_break=LaOptionalId(present: a[32]!=0, id: as_u32(a[33]))
+	let writing=LaWriting(mode: as_u32(a[35]), direction: as_u32(a[36]))
+	return LaConstraintSpace(available:, fixed_inline:, fixed_block:, percent_basis:, ignore_own_size:, ignore_own_bounds:, layout_root: a[18]!=0, new_formatting_context: a[19]!=0, margin_strut:, has_bfc_offset: a[22]!=0, bfc_offset:, clearance_floor:, exclusions:, has_fragmentainer: a[29]!=0, fragmentainer:, incoming_break:, writing:, env: a[34])
+
+fn la_constraint_space_partial_eq(a, b: LaConstraintSpace) -> bool:
+	facets fuel
+	var left: FixedArray[u64, 37]=fixed_new()
+	var right: FixedArray[u64, 37]=fixed_new()
+	let _=la_space_write(edit a: left.as_mut_slice(), v: a)
+	let _=la_space_write(edit a: right.as_mut_slice(), v: b)
+	for i in 0..<37:
+		if left[i]!=right[i]: return false
+	return true
+
+// Return the Rust Hasher write stream. First come u64 packed words.
+// Rare fields use u32 payloads and usize discriminants.
+fn la_space_hash_words(a: Slice[u64], edit dst: Slice[u64]) -> u32:
+	facets fuel
+	let rare=a[20]!=0 or a[21]!=0 or a[22]!=0 or a[25]!=0 or a[27]!=0 or a[29]!=0 or a[32]!=0
+	var flags=a[0]|(a[2]<<2)|((a[4]+a[6])<<4)|((a[7]+a[9])<<6)|(a[10]<<8)|(a[12]<<9)
+	for i in 14..<20: flags=flags|(a[i]<<(i-4))
+	flags=flags|(a[35]<<16)|(a[36]<<18)|(la_lists_flag(rare)<<19)
+	dst[0]=flags^((a[34]<<20)|(a[34]>>44))
+	dst[1]=a[1]|(a[3]<<32)
+	var n: u32=2
+	if a[4]!=0 or a[7]!=0:
+		dst[n]=a[5]|(a[8]<<32)
+		n=n+1
+	if a[10]!=0 or a[12]!=0:
+		dst[n]=a[11]|(a[13]<<32)
+		n=n+1
+	if rare:
+		dst[n]=a[20]
+		dst[n+1]=a[21]
+		n=n+2
+		var p: u32=22
+		for i in 0..<5:
+			var size: u32=2
+			if p==22 or p==29: size=3
+			dst[n]=a[p]
+			n=n+1
+			if a[p]!=0:
+				dst[n]=a[p+1]
+				n=n+1
+				if size==3:
+					dst[n]=a[p+2]
+					n=n+1
+			p=p+size
+	return n
+
+// Mixer and finalizer adapted from examples/layout_graph.lsrk.
+fn la_lists_mix(h, word: u64) -> u64:
+	return (((h<<5)|(h>>59))^word)*%0x517cc1b727220a95
+
+fn la_lists_finish(h: u64) -> u64:
+	let x=(h^(h>>30))*%0xbf58476d1ce4e5b9
+	let y=(x^(x>>27))*%0x94d049bb133111eb
+	return y^(y>>31)
+
+fn la_constraint_space_hash(value: LaConstraintSpace) -> u64:
+	facets fuel
+	var a: FixedArray[u64, 37]=fixed_new()
+	var words: FixedArray[u64, 20]=fixed_new()
+	let _=la_space_write(edit a: a.as_mut_slice(), v: value)
+	let n=la_space_hash_words(a: a.as_slice(), edit dst: words.as_mut_slice())
+	var h: u64=0
+	for i in 0..<n: h=la_lists_mix(h:, word: words[i])
+	return la_lists_finish(h)
+
+// Distinct ID domains use the same two indexes. Slots are recyclable,
+// IDs never are. Words 3..66 index IDs, 67..130 index values and
+// 131..194 cache recent probes. Keys compare every payload word.
+const LA_LISTS_NONE: u32=0xffffffff
+const LA_INTERN_BASE: u32=195
+
+record LaSpaceInterner:
+	base: u32
+
+record LaExclusionSpaceInterner:
+	base: u32
+
+fn la_space_interner_default() -> LaSpaceInterner:
+	return LaSpaceInterner(base: LA_INTERN_BASE)
+
+fn la_intern_equal(a: Slice[u64], p: u32, hash: u64, data: Slice[u64]) -> bool:
+	facets fuel
+	if p==0 or a[p+2]!=hash or a[p+5]!=as_u64(data.len): return false
+	for i in 0..<data.len:
+		if a[p+6+i]!=data[i]: return false
+	return true
+
+fn la_intern_find(a: Slice[u64], hash: u64, data: Slice[u64]) -> u32:
+	facets fuel
+	if a.len<LA_INTERN_BASE: return 0
+	let slot=as_u32(hash)&63
+	let hot=as_u32(a[131+slot])
+	if la_intern_equal(a:, p: hot, hash:, data:): return hot
+	var p=as_u32(a[67+slot])
+	while p!=0:
+		if la_intern_equal(a:, p:, hash:, data:): return p
+		p=as_u32(a[p+4])
+	return 0
+
+fn la_intern_id(a: Slice[u64], id: u32) -> u32:
+	facets fuel
+	if a.len<LA_INTERN_BASE: return 0
+	var p=as_u32(a[3+(id&63)])
+	while p!=0:
+		if a[p]==as_u64(id): return p
+		p=as_u32(a[p+3])
+	return 0
+
+fn la_intern_hold(edit a: Slice[u64], p: u32, limit: u64) -> bool:
+	if p==0 or a[p+1]>=limit: return false
+	a[p+1]=a[p+1]+1
+	return true
+
+fn la_intern_offer(edit a: Slice[u64], data: Slice[u64], hash, limit: u64) -> u32:
+	facets fuel
+	if a.len<LA_INTERN_BASE or data.len>0xfffffff9: return LA_LISTS_NONE
+	let hot=as_u32(hash)&63
+	let found=la_intern_find(a:, hash:, data:)
+	if found!=0:
+		if not la_intern_hold(edit a:, p: found, limit:): return LA_LISTS_NONE
+		a[131+hot]=as_u64(found)
+		return as_u32(a[found])
+	if a[2]>=0xffffffff: return LA_LISTS_NONE
+	let p=la_lists_alloc(edit a:, base: LA_INTERN_BASE, words: 6+data.len)
+	if p==0: return LA_LISTS_NONE
+	let id=as_u32(a[2])
+	let key=3+(id&63)
+	a[p]=a[2]
+	a[p+1]=1
+	a[p+2]=hash
+	a[p+3]=a[key]
+	a[p+4]=a[67+hot]
+	a[p+5]=as_u64(data.len)
+	for i in 0..<data.len: a[p+6+i]=data[i]
+	a[key]=as_u64(p)
+	a[67+hot]=as_u64(p)
+	a[131+hot]=as_u64(p)
+	a[2]=a[2]+1
+	return id
+
+fn la_intern_unlink(edit a: Slice[u64], head, p, field: u32) -> void:
+	facets fuel
+	var link=head
+	while a[link]!=as_u64(p):
+		link=as_u32(a[link])+field
+	a[link]=a[p+field]
+
+// 0 unknown, 1 still live, 2 final.
+fn la_intern_release(edit a: Slice[u64], id: u32) -> u32:
+	facets fuel
+	let p=la_intern_id(a:, id:)
+	if p==0: return 0
+	a[p+1]=a[p+1]-1
+	if a[p+1]!=0: return 1
+	let hot=as_u32(a[p+2])&63
+	let _=la_intern_unlink(edit a:, head: 3+(id&63), p:, field: 3)
+	let _=la_intern_unlink(edit a:, head: 67+hot, p:, field: 4)
+	if a[131+hot]==as_u64(p): a[131+hot]=0
+	let _=la_lists_free(edit a:, slot: p)
+	return 2
+
+fn la_space_interner_lookup_hashed(a: Slice[u64], value: LaConstraintSpace, hash: u64) -> LaOptionalId:
+	facets fuel
+	var row: FixedArray[u64, 37]=fixed_new()
+	let _=la_space_write(edit a: row.as_mut_slice(), v: value)
+	let p=la_intern_find(a:, hash:, data: row.as_slice())
+	if p==0: return LaOptionalId(present: false, id: 0)
+	return LaOptionalId(present: true, id: as_u32(a[p]))
+
+fn la_space_interner_intern_hashed(edit a: Slice[u64], value: LaConstraintSpace, hash: u64) -> u32:
+	facets fuel
+	var row: FixedArray[u64, 37]=fixed_new()
+	let _=la_space_write(edit a: row.as_mut_slice(), v: value)
+	return la_intern_offer(edit a:, data: row.as_slice(), hash:, limit: 0xffffffff)
+
+fn la_space_interner_intern_for(edit a: Slice[u64], value: LaConstraintSpace, deps: LaSubtreeDeps, hints: LaSubtreeHints) -> u32:
+	facets fuel
+	let v=la_constraint_space_normalize_for(value:, deps:, hints:)
+	return la_space_interner_intern_hashed(edit a:, value: v, hash: la_constraint_space_hash(v))
+
+fn la_space_interner_intern(edit a: Slice[u64], value: LaConstraintSpace, deps: LaSubtreeDeps) -> u32:
+	facets fuel
+	return la_space_interner_intern_for(edit a:, value:, deps:, hints: la_subtree_hints_unproven())
+
+record LaSpaceFound:
+	ok: bool
+	value: LaConstraintSpace
+
+fn la_space_interner_get(a: Slice[u64], id: u32) -> LaSpaceFound:
+	facets fuel
+	let p=la_intern_id(a:, id:)
+	if p==0:
+		var empty: FixedArray[u64, 37]=fixed_new()
+		empty[0]=2
+		empty[2]=2
+		return LaSpaceFound(ok: false, value: la_space_read(empty.as_slice()))
+	return LaSpaceFound(ok: true, value: la_space_read(a.tail(p+6)))
+
+fn la_space_interner_retain(edit a: Slice[u64], id: u32) -> LaSpaceFound:
+	facets fuel
+	var found=la_space_interner_get(a:, id:)
+	if found.ok:
+		let p=la_intern_id(a:, id:)
+		found.ok=la_intern_hold(edit a:, p:, limit: 0xffffffff)
+	return found
+
+fn la_space_interner_release(edit a: Slice[u64], id: u32) -> u32:
+	facets fuel
+	return la_intern_release(edit a:, id:)
+
+record LaSpaceEdges:
+	status: u32
+	exclusions: LaOptionalId
+	token: LaOptionalId
+
+fn la_space_interner_release_edges(edit a: Slice[u64], id: u32) -> LaSpaceEdges:
+	facets fuel
+	let prior=la_space_interner_get(a:, id:)
+	let status=la_space_interner_release(edit a:, id:)
+	return LaSpaceEdges(status:, exclusions: prior.value.exclusions, token: prior.value.incoming_break)
+
+// Exclusions carry x, y, width, height, side. Break tokens store one
+// unsigned byte per word so all three domains can share storage mechanics.
+fn la_exclusion_space_interner_intern(edit a: Slice[u64], rects: Slice[u64]) -> u32:
+	facets fuel
+	if rects.len==0 or rects.len%5!=0: return LA_LISTS_NONE
+	var h=la_lists_mix(h: 0, word: as_u64(rects.len/5))
+	for i in 0..<rects.len:
+		if i%5==4 and rects[i]>4: return LA_LISTS_NONE
+		if rects[i]>0xffffffff: return LA_LISTS_NONE
+		h=la_lists_mix(h:, word: rects[i])
+	return la_intern_offer(edit a:, data: rects, hash: la_lists_finish(h), limit: 0xffffffffffffffff)
+
+fn la_exclusion_space_interner_get(a: Slice[u64], id: u32) -> LaExclusionSpace:
+	facets fuel
+	let p=la_intern_id(a:, id:)
+	if p==0: return LaExclusionSpace(rects: LaSpan(start: 0, count: 0))
+	return LaExclusionSpace(rects: LaSpan(start: p+6, count: as_u32(a[p+5])/5))
+
+fn la_exclusion_rect_at(a: Slice[u64], value: LaExclusionSpace, index: u32) -> LaExclusionRect:
+	requires index<value.rects.count
+	let p=value.rects.start+index*5
+	let rect=LaLayoutRect(x: as_i32(a[p]), y: as_i32(a[p+1]), width: as_i32(a[p+2]), height: as_i32(a[p+3]))
+	return LaExclusionRect(rect:, side: as_u32(a[p+4]))
+
+fn la_exclusion_space_interner_retain(edit a: Slice[u64], id: u32) -> bool:
+	facets fuel
+	let p=la_intern_id(a:, id:)
+	return la_intern_hold(edit a:, p:, limit: 0xffffffffffffffff)
+
+fn la_exclusion_space_interner_release(edit a: Slice[u64], id: u32) -> u32:
+	facets fuel
+	return la_intern_release(edit a:, id:)
+
+fn la_break_interner_intern(edit a: Slice[u64], data: Slice[u64]) -> u32:
+	facets fuel
+	var h=la_lists_mix(h: 0, word: as_u64(data.len))
+	var word: u64=0
+	let full=data.len-(data.len%8)
+	for i in 0..<data.len:
+		if data[i]>255: return LA_LISTS_NONE
+		if i<full:
+			word=word|(data[i]<<((i%8)*8))
+			if i%8==7:
+				h=la_lists_mix(h:, word:)
+				word=0
+		else:
+			h=la_lists_mix(h:, word: data[i])
+	return la_intern_offer(edit a:, data:, hash: la_lists_finish(h), limit: 0xffffffffffffffff)
+
+fn la_break_interner_get(a: Slice[u64], id: u32) -> LaSpan:
+	facets fuel
+	let p=la_intern_id(a:, id:)
+	if p==0: return LaSpan(start: 0, count: 0)
+	return LaSpan(start: p+6, count: as_u32(a[p+5]))
+
+fn la_break_interner_retain(edit a: Slice[u64], id: u32) -> bool:
+	facets fuel
+	return la_exclusion_space_interner_retain(edit a:, id:)
+
+fn la_break_interner_release(edit a: Slice[u64], id: u32) -> u32:
+	facets fuel
+	return la_intern_release(edit a:, id:)

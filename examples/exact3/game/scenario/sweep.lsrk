@@ -1,0 +1,60 @@
+// One-based apex step, with the earliest step winning ties. Empty input
+// has zero apex and last value. Preserve raw sample bits for publication.
+@export_abi
+pub fn sc_trace(samples: Slice[u32], edit summary: Slice[u32]) -> bool:
+	if summary.len<3: return false
+	var apex: u32=0xff800000
+	var step: u32=0
+	var last: u32=0
+	if samples.len==0: apex=0
+	for i in 0..<samples.len:
+		last=samples[i]
+		if f32_from_bits(last)>f32_from_bits(apex):
+			apex=last
+			step=i+1
+	summary[0]=apex
+	summary[1]=step
+	summary[2]=last
+	return true
+
+fn sc_distance(a,b: u64) -> u64:
+	if a>b: return a-b
+	return b-a
+
+// For a wide integer keep 52 high bits plus a sticky bit. Rounding to
+// binary32 then distinguishes an exact midpoint from a value just above.
+fn sc_ticks_f32(n: u64) -> f32:
+	if n<=9007199254740991: return f64_to_f32(i64_to_f64(as_i64(n)))
+	var hi=n>>12
+	if (n&4095)!=0: hi=hi|1
+	let factor: f64=4096.0
+	return f64_to_f32(i64_to_f64(as_i64(hi))*factor)
+
+fn sc_delta(value,goal: u32) -> f32:
+	return f32_from_bits(f32_to_bits(f32_from_bits(value)-f32_from_bits(goal))&0x7fffffff)
+
+@export_abi
+pub fn sc_error(value,goal: u32, step,target: u64) -> u32:
+	let scale: f32=0.1
+	let dt=sc_ticks_f32(sc_distance(a: step,b: target))*scale
+	return f32_to_bits(sc_delta(value:,goal:)+dt)
+
+@export_abi
+pub fn sc_satisfied(value,goal: u32, step,target: u64, tolerance: u32, ticks: u64) -> bool:
+	return sc_delta(value:,goal:)<=f32_from_bits(tolerance) and sc_distance(a: step,b: target)<=ticks
+
+@export_abi
+pub fn sc_workers(n,threads: u32) -> u32:
+	if n==0: return 0
+	if threads==0: return 1
+	if threads>n: return n
+	return threads
+
+// Results may arrive in worker-major order. Include the original index
+// as a secondary key even for equal and negative-zero error values.
+@export_abi
+pub fn sc_rank(errors,indices: Slice[u32], edit keys: Slice[u64], edit order: Slice[u32]) -> bool:
+	if indices.len!=errors.len or keys.len!=indices.len: return false
+	for i in 0..<errors.len:
+		keys[i]=(as_u64(sc_total(errors[i]))<<32)|as_u64(indices[i])
+	return base_sort64(keys:,edit p: order)

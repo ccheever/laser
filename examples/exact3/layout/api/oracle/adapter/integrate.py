@@ -48,6 +48,29 @@ BUDGET = {
 }
 LEAF = {"LeafMetrics.fixed":"k::fixed(size)", "LeafMetrics.valid":"k::valid(*self,known)"}
 
+def storage(src):
+    path=src/"lib.rs"
+    text=path.read_text()
+    for function,body in [
+        ("new","Self(layout_k::la_hash_seed(0).unwrap())"),
+        ("default","Self(layout_k::la_hash_seed(1).unwrap())"),
+        ("finish","layout_k::la_hash_finish(self.0).unwrap()"),
+        ("write","self.0=layout_k::la_hash_extend(self.0,bytes).unwrap();"),
+    ]:
+        text=method(text,function,body=body,start=text.index("impl DefaultHasher"))
+    path.write_text(text)
+    path=src/"pages.rs"
+    text=path.read_text()
+    for typ, args in [("u32","1,*self,0,0"),("FragmentId","2,self.0,0,0"),
+                      ("NodeKey","3,self.index,self.generation,0"),("crate::SceneKey","4,self.0.index,self.0.generation,self.1")]:
+        text=method(text,"slot",body="crate::bridge::page_slot("+args+")",start=text.index("impl PageKey for "+typ))
+    a=text.index("const PAGES_PER_CHUNK:")
+    b=text.index("#[cfg(test)]\nmod tests")
+    body="\n".join((API/"oracle/adapter"/name).read_text() for name in ["marks.rs","pages.rs"])
+    path.write_text(text[:a]+body+"\n"+text[b:])
+    assert path.read_text().endswith(text[b:])
+
+
 def prepare():
     work = mirror("integrated")
     src = work / "layout/api/src"
@@ -66,6 +89,7 @@ def prepare():
         if "#[cfg(test)]\nmod tests" in original:
             assert text.split("#[cfg(test)]\nmod tests")[-1]==original.split("#[cfg(test)]\nmod tests")[-1]
         path.write_text(text)
+    storage(src)
     for folder in ["tests","examples"]:
         for ref in (RUST/"layout/api"/folder).rglob("*.rs"):
             assert (work/ref.relative_to(RUST)).read_bytes()==ref.read_bytes()
@@ -98,7 +122,15 @@ def integrated():
     os.environ["LA_QUERIES"]=str(OUT/"lookups.txt")
     run(OUT/"adapted",OUT/"adapted.bin",OUT/"inputs.txt")
     assert (OUT/"adapted.bin").read_bytes()==(OUT/"cases.bin").read_bytes()
-    print("adapter reproduces the public vector generator")
+    run("rustc",*flags,f"-Ldependency={OUT}",API/"oracle/storage/session.rs","-o",OUT/"adapted-session",cwd=RUST)
+    folder=OUT/"adapted-storage"
+    folder.mkdir(exist_ok=True)
+    for name in ("marks.in","pages.in"):
+        shutil.copyfile(OUT/name,folder/name)
+    run(OUT/"adapted-session",folder)
+    for name in ("marks.bin","pages.bin"):
+        assert (OUT/name).read_bytes()==(folder/name).read_bytes()
+    print("adapter reproduces both public and storage generators")
     return result
 
 if __name__=="__main__":

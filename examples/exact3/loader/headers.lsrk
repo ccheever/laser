@@ -1,0 +1,205 @@
+// Header columns are UTF-8 start and end for each name and value.
+fn loader_trim(s: Slice[u8], a, b: u32, ows: bool) -> LoaderSpan:
+	facets no_gc, fuel
+	var i=a
+	var left=b
+	var right=b
+	while i<b:
+		let pair=base_scalar(s:, at: i)
+		let c=as_u32(pair)
+		if c==4294967295: break
+		var ws=base_whitespace(c)
+		if ows: ws=c==9 or c==32
+		if not ws:
+			if left==b: left=i
+			right=as_u32(pair>>32)
+		i=as_u32(pair>>32)
+	return LoaderSpan(a: left, b: right)
+
+fn loader_delta(s: Slice[u8]) -> LoaderDelta:
+	facets no_gc, fuel
+	let bad=LoaderDelta(valid: false, ms: 0)
+	let t=loader_trim(s:, a: 0, b: s.len, ows: false)
+	var a=t.a
+	var b=t.b
+	while a<b:
+		if s[a]!=34: break
+		a+=1
+	while a<b:
+		if s[b-1]!=34: break
+		b-=1
+	if a==b: return bad
+	var n: u64=0
+	for i in a..<b:
+		if not loader_digit(s[i]): return bad
+		let d=as_u64(s[i])-48
+		if n>(18446744073709551615-d)/10: return bad
+		n=n*10+d
+	if n>18446744073709551: return LoaderDelta(valid: true, ms: 18446744073709551615)
+	return LoaderDelta(valid: true, ms: n*1000)
+
+// bits 1 no-store, 2 no-cache, 4 must-revalidate, 8 Vary star,
+// 16 max-age, 32 poisoned max-age, 64 Age, 128/256 validators.
+fn loader_directive(edit d: Slice[u64], s: Slice[u8], vary: bool) -> bool:
+	facets no_gc, fuel
+	let part=loader_trim(s:, a: 0, b: s.len, ows: false)
+	let v=s.take(part.b).tail(part.a)
+	if vary:
+		if loader_eq(s: v, pat: b"*"): d[0]=d[0]|8
+		return true
+	if loader_ci(s: v, pat: b"no-store"): d[0]=d[0]|1
+	if loader_ci(s: v, pat: b"must-revalidate"): d[0]=d[0]|4
+	let eq=loader_find(s: v, pos: 0, c: 61)
+	let key=loader_trim(s: v, a: 0, b: eq, ows: false)
+	let k=v.take(key.b).tail(key.a)
+	if loader_ci(s: k, pat: b"no-cache"): d[0]=d[0]|2
+	if eq==v.len: return true
+	let dt=loader_delta(v.tail(eq+1))
+	if loader_ci(s: k, pat: b"max-age"):
+		if (d[0]&48)!=0 or not dt.valid:
+			d[0]=(d[0]|32)&(~as_u64(16))
+		else:
+			d[0]=d[0]|16
+			d[1]=dt.ms
+	if loader_ci(s: k, pat: b"stale-while-revalidate") and dt.valid: d[2]=dt.ms
+	return true
+
+@export_abi
+pub fn loader_headers(s: Slice[u8], fields: Slice[u32], edit d: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if d.len<9 or fields.len%4!=0 or base_validate(s)!=as_u64(s.len): return false
+	for i in 0..<9:
+		d[i]=0
+	let n=fields.len/4
+	var seen: u32=0
+	for i in 0..<n:
+		let k=4*i
+		let name=s.take(fields[k+1]).tail(fields[k])
+		let val=s.take(fields[k+3]).tail(fields[k+2])
+		d[4]+=as_u64(name.len)+as_u64(val.len)
+		let vary=loader_ci(s: name, pat: b"vary")
+		if vary or loader_ci(s: name, pat: b"cache-control"):
+			var at: u32=0
+			while at<=val.len:
+				let end=loader_find(s: val, pos: at, c: 44)
+				let ok=loader_directive(edit d:, s: val.take(end).tail(at), vary:)
+				if end==val.len: break
+				at=end+1
+		if (d[0]&64)==0 and loader_ci(s: name, pat: b"age"):
+			let age=loader_delta(val)
+			if age.valid:
+				d[0]=d[0]|64
+				d[3]=age.ms
+		var which: u32=0
+		if loader_ci(s: name, pat: b"etag"): which=1
+		if loader_ci(s: name, pat: b"last-modified"): which=2
+		if which!=0 and (seen&which)==0:
+			seen=seen|which
+			let t=loader_trim(s:, a: fields[k+2], b: fields[k+3], ows: false)
+			if t.b!=t.a:
+				d[0]=d[0]|(128*as_u64(which))
+				d[3+2*which]=as_u64(t.a)
+				d[4+2*which]=as_u64(t.b)
+	return true
+
+fn loader_conditional(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return loader_ci(s:, pat: b"if-none-match") or loader_ci(s:, pat: b"if-modified-since")
+
+@export_abi
+pub fn loader_related(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return loader_ci(s:, pat: b"location") or loader_ci(s:, pat: b"content-location")
+
+@export_abi
+pub fn loader_keep_header(name, s: Slice[u8], fields: Slice[u32], stale_age: bool) -> bool:
+	facets no_gc, fuel
+	if not stale_age and loader_ci(s: name, pat: b"age"): return false
+	let n=fields.len/4
+	for i in 0..<n:
+		if loader_ci(s: name, pat: s.take(fields[4*i+1]).tail(fields[4*i])): return false
+	return true
+
+fn loader_compare_name(s: Slice[u8], a, b: LoaderSpan) -> i32:
+	facets no_gc, fuel
+	let n=a.b-a.a
+	for i in 0..<n:
+		if i>=b.b-b.a: return 1
+		let x=loader_lower(s[a.a+i])
+		let y=loader_lower(s[b.a+i])
+		if x<y: return -1
+		if x>y: return 1
+	if n<b.b-b.a: return -1
+	return 0
+
+// Sort an index of spans stably. Comma-merge repeated values without
+// moving input text or treating a conditional header as key material.
+@export_abi
+pub fn loader_key(method, url, s, body: Slice[u8], fields: Slice[u32], cacheable: bool, seed: u32, edit order: Slice[u32], edit dst: Slice[u8], edit meta: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if base_validate(s)!=as_u64(s.len) or base_validate(url)!=as_u64(url.len) or base_validate(method)!=as_u64(method.len): return 0
+	let post=loader_eq(s: method, pat: b"POST") and cacheable
+	let get=loader_eq(s: method, pat: b"GET")
+	let share=(get and body.len==0) or post
+	var flags: u32=0
+	if share: flags=1
+	if post: flags=flags|2
+	if not share and not get and not loader_eq(s: method, pat: b"HEAD") and not loader_eq(s: method, pat: b"OPTIONS") and not loader_eq(s: method, pat: b"TRACE"): flags=flags|4
+	let n=fields.len/4
+	if order.len<n or meta.len<1: return 0
+	var count: u32=0
+	for i in 0..<n:
+		let p=i*4
+		if loader_conditional(s.take(fields[p+1]).tail(fields[p])): flags=flags|8
+		let a=loader_trim(s:, a: fields[p], b: fields[p+1], ows: false)
+		if loader_conditional(s.take(a.b).tail(a.a)): continue
+		var j=count
+		while j>0:
+			let q=order[j-1]
+			let b=loader_trim(s:, a: fields[q], b: fields[q+1], ows: false)
+			if loader_compare_name(s:, a:, b:)>=0: break
+			order[j]=q
+			j-=1
+		order[j]=p
+		count+=1
+	meta[0]=flags
+	let need=as_u64(url.len)+as_u64(method.len)+as_u64(s.len)+10*as_u64(n)+48
+	if as_u64(dst.len)<need: return 0
+	var pos=loader_put(edit dst:, at: 0, value: url.len, width: 4)
+	pos=loader_copy(edit dst:, at: pos, s: url)
+	if seed==5 and not share:
+		pos=loader_put(edit dst:, at: pos, value: 3, width: 4)
+		pos=loader_copy(edit dst:, at: pos, s: b"GET")
+	else:
+		pos=loader_put(edit dst:, at: pos, value: method.len, width: 4)
+		pos=loader_copy(edit dst:, at: pos, s: method)
+	if post and body.len!=0:
+		dst[pos]=1
+		pos+=1
+		var hash: FixedArray[u8, 32]=fixed_new()
+		let size=loader_sha256_bytes(data: body, edit dst: hash.as_mut_slice())
+		pos=loader_copy(edit dst:, at: pos, s: hash.as_slice())
+	else:
+		dst[pos]=0
+		pos+=1
+	var previous=LoaderSpan(a: 0, b: 0)
+	var length_at: u32=0
+	for i in 0..<count:
+		let p=order[i]
+		let a=loader_trim(s:, a: fields[p], b: fields[p+1], ows: false)
+		let val=loader_trim(s:, a: fields[p+2], b: fields[p+3], ows: true)
+		if i==0 or loader_compare_name(s:, a:, b: previous)!=0:
+			pos=loader_put(edit dst:, at: pos, value: a.b-a.a, width: 4)
+			let begin=a.a
+			let limit=a.b
+			for j in begin..<limit:
+				dst[pos]=loader_lower(s[j])
+				pos+=1
+			length_at=pos
+			pos+=4
+		else:
+			pos=loader_copy(edit dst:, at: pos, s: b", ")
+		pos=loader_copy(edit dst:, at: pos, s: s.take(val.b).tail(val.a))
+		let written=loader_put(edit dst:, at: length_at, value: pos-length_at-4, width: 4)
+		previous=a
+	return pos

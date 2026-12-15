@@ -133,6 +133,7 @@ fn ce_sort(s, keys: Slice[u8], desc: bool, edit idx: Slice[u32], edit dst: Slice
 	if not ce_list_head(edit dst:, edit w:, count: n): return w.err
 	for i in 0..<n:
 		let a=idx[src+i*2]
+		idx[i*2]=a
 		if not ce_copy(edit dst:, edit w:, s:, a:, z: ce_end(s:, at: a)): return w.err
 	return w.pos
 

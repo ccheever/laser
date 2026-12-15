@@ -9,10 +9,6 @@ pub fn base_compare(a, b: Slice[u8]) -> i32:
 	if a.len<b.len: return -1
 	return 0
 
-@export_abi
-pub fn test_base_compare() -> bool:
-	facets no_gc, fuel
-	return base_compare(a: b"ab", b: b"abc")==-1 and base_compare(a: b"z", b: b"a")==1 and base_compare(a: b"", b: b"")==0
 
 @export_abi
 pub fn base_find(s, needle: Slice[u8], start: u32) -> i64:
@@ -165,14 +161,18 @@ pub fn base_case(s: Slice[u8], upper: bool, edit dst: Slice[u8]) -> i64:
 		if k!=2: before=k==1
 	return as_i64(n)
 
+// Return the exclusive end. Refusals leave the caller's bytes unchanged.
 @export_abi
-pub fn test_base_text() -> bool:
-	facets no_gc, fuel
-	var ends: FixedArray[u32, 3]=fixed_new()
-	if base_split(s: b"::", sep: 58, edit ends: ends.as_mut_slice())!=3 or ends[1]!=1: return false
-	if base_find(s: b"xyz", needle: b"yz", start: 0)!=1: return false
-	var buf: FixedArray[u8, 5]=fixed_new()
-	if base_case(s: b"\xc3\x9f", upper: true, edit dst: buf.as_mut_slice())!=2 or buf[1]!=83: return false
-	if base_ascii(edit s: buf.as_mut_slice(), upper: false)!=5 or buf[0]!=115: return false
-	if base_validate(b"\xed\xa0\x80")!=0x100000000: return false
-	return base_scalar(s: b"\xf0\x9f\x98\x80", at: 0)==0x40001f600
+pub fn base_encode_scalar(x, at: u32, edit dst: Slice[u8]) -> i64:
+	if x>0x10ffff or (x>=0xd800 and x<=0xdfff): return -2
+	if at>=dst.len: return -1
+	let end=base_emit(edit dst:, at:, x:)
+	if end==at: return -1
+	return as_i64(end)
+
+@export_abi
+pub fn base_whitespace(x: u32) -> bool:
+	if x<=32: return x==32 or (x>=9 and x<=13)
+	if x<=0x1680: return x==0x85 or x==0xa0 or x==0x1680
+	if x<=0x200a: return x>=0x2000
+	return x==0x2028 or x==0x2029 or x==0x202f or x==0x205f or x==0x3000

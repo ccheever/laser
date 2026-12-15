@@ -16,7 +16,7 @@ stats	amplification	a: writes, b: width	a: writes, b: 1
 stats	projection	rows!=512 or pages==0	rows!=64 or pages==0
 stats	saturation	ah!=0 and bh!=0: return 18446744073709551615	ah!=0 and bh!=0: return 0
 stats	rounding	rest>half or	rest>=half or
-entity	entity_order	at: 0, kind: 3, bits: as_u64(index)	at: 0, kind: 3, bits: as_u64(generation)
+entity	entity_order	edit dst:, at: 0, kind: 3, bits: as_u64(index)	edit dst:, at: 0, kind: 3, bits: as_u64(generation)
 entity	entity_short	pos: reader.pos	pos: 8
 entity	entity_display	dst[sep]=118	dst[sep]=86
 entity	entity_shape	gd_fnv1a(b"Entity")	gd_fnv1a(b"entity")
@@ -28,3 +28,57 @@ walk	permutation	seed:, permuted: 1	seed:, permuted: 0
 walk	winner	order==2 and greatest	order==0 and greatest
 walk	tied_winner	by_walk or winner<candidate	by_walk or winner>candidate
 walk	runner_up	larger<tied	larger>tied
+alloc	alloc_reuse	if a.free>a.retired: return a.lowest	if a.free>a.retired: return GS_NONE
+alloc	alloc_lowest	if index<a.lowest: a.lowest=index	if index>a.lowest: a.lowest=index
+alloc	alloc_fresh	a.lowest=index+1	a.lowest=index
+alloc	alloc_keep	if not keep:	if keep:
+alloc	alloc_retire	if next==GS_NONE: a.retired+=1	if next==GS_NONE: a.retired+=0
+alloc	alloc_match	return alive and stored==expected	return alive
+alloc	alloc_absent	absent=(~word)>>(from_index&63)	absent=word>>(from_index&63)
+alloc	upcoming_limit	if fresh>GS_NONE-len:	if fresh==GS_NONE-len:
+alloc	upcoming_skip	if skip: reused=0	if not skip: reused=0
+alloc	upcoming_reuse	if reused>count: reused=count	if reused>count: reused=0
+marks	mark_floor	if floor>since: return	if floor<since: return
+marks	mark_before	if since<start: candidates	if since<=start: candidates
+marks	mark_quarter	for probe in 0..<16:	for probe in 0..<15:
+marks	mark_fault	if every or since<prior or rest!=0:	if since<prior or rest!=0:
+marks	mark_old	if every or since<prior or rest!=0:	if every or rest!=0:
+marks	mark_order	words[i]=word&(word-1)	words[i]=0
+marks	mark_span	let end=512-j*64-clz64(hi)	let end=511-j*64-clz64(hi)
+visible	mark_deaths	return present or not skip_death	return present
+query	query_exclude	if ((excluded>>i)&1)!=0: has=~has	if ((excluded>>i)&1)==0: has=~has
+query	query_fallback	has=has|pairs[p+1]	has=has&pairs[p+1]
+query	query_charge	work[0]=words	work[0]=words+1
+query	query_high	if drop_high: bits=	if not drop_high: bits=
+query	query_every	if inspect:	if not inspect:
+query	query_covers	return missing==0	return missing!=0
+query	dense_mixed	if first==1: change=~change	if first==0: change=~change
+query	dense_primary	return GsSpan(first:, count: next-start)	return GsSpan(first: 0, count: next-start)
+dense	dense_merge	row=(row/64+1)*64	row=end
+dense	dense_skip	row+=ctz64(rest)	row+=ctz64(rest)+1
+permute	query_seed	let salt=gs_query_mix(seed+%1)	let salt=gs_query_mix(seed)
+permute	query_page	let left=gs_query_mix(salt^as_u64(a>>shift))	let left=gs_query_mix(salt^as_u64(a))
+permute	query_complement	let x=gs_query_mix(salt^as_u64(~a))	let x=gs_query_mix(salt^as_u64(a))
+advice	refusal_plan	if door==3: return 485	if door==3: return 525
+advice	refusal_empty	if door==4: return 525	if door==4: return 485
+advice	refusal_row	if reading: return 487	if not reading: return 487
+advice	refusal_query	if door==1: return 489	if door==1: return 527
+advice	refusal_whole	if door==2: return 527	if door==2: return 489
+advice	refusal_prior	if (flags&1)==0:	if (flags&1)!=0:
+advice	refusal_generation	if b==4: value=generation	if b==4: value=index
+advice	refusal_bytes	tag: 1, bits: read_id	tag: 1, bits: held_id
+advice	refusal_capacity	if used>=dst.len: return GS_NONE	if used>=dst.len: return 0
+roots	hash_entity	let start=gd_word(v: gd_hasher(), word: as_u64(index)	let start=gd_word(v: gd_hasher(), word: 0
+roots	hash_component	let first=gd_word(v: gd_hasher(), word: component	let first=gd_word(v: gd_hasher(), word: 0
+roots	hash_fold	if fold:	if not fold:
+roots	hash_page	if value!=0 and number:	if value!=0 and not number:
+columns	hash_empty	if total==0: return 0	if total==0: return 1
+columns	hash_tail	word=word|(as_u64(encoding[at])<<(j*8))	word=word|(as_u64(encoding[at])<<(j*7))
+paged	paged_identity	if indexed: size+=4	if indexed: size+=0
+paged	paged_length	word: size, rounds: 1	word: size+1, rounds: 1
+cursor	cursor_gap	if (mask[w]&wanted)!=wanted:	if (mask[w]&wanted)==wanted:
+cursor	cursor_first	if ((mask[row/64]>>low)&1)==0:	if ((mask[row/64]>>low)&1)!=0:
+cursor	cursor_end	if count>len-start: count=len-start	if count>len-start: count=rows-row
+cursor	paged_path	path=(path<<5)|(page&31)	path=(path<<5)|(page&30)
+cursor	paged_height	height+=1	height+=0
+cursor	paged_limit	if len==GS_NONE or levels>6	if len==0 or levels>6

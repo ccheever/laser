@@ -72,7 +72,15 @@ def simple():
     return '\n'.join(k+['\treturn true',''])
 
 def main():
-    code=(src/'header.lsrk').read_text()
+    from prepare import harness, install, capture, pair
+    from embed import embed
+    parts={name:(src/(name+'.lsrk')).read_text() for name in (src/'order').read_text().split()}
+    code='\n'.join(parts.values())
+    state=(src/'session.lsrk').read_text()
+    (work/'state.lsrk').write_text(parts['types']+state+(src/'owner.lsrk').read_text())
+    (work/'arena.lsrk').write_text(parts['types']+state)
+    run(1,laser,'verify','arena.lsrk','--lean','--json')
+    run(1,laser,'build','state.lsrk','--owner','LabiRecorders','--lean','--release','--emit-abi','owner','--static-lib','libstate.a')
     (work/'logic.lsrk').write_text(code)
     run(1,laser,'verify','logic.lsrk','--lean','--json')
     run(1,laser,'build','logic.lsrk','--lean','--release','--emit-abi','bindings','--static-lib','liblogic.a')
@@ -85,12 +93,69 @@ def main():
         print(samples)
         (oracle/'bench.csv').write_text(samples)
         return
-    tests=code+'\n'+simple()
+    stock=run(2,'cargo','test','--offline','--locked','-p','exact-logic-abi',cwd=tree)
+    assert '31 passed; 0 failed' in stock
+    header=simple()
+    harness(oracle,abi)
+    env['LABI_LOG']=str(work/'vectors.txt')
+    (work/'vectors.txt').write_text('')
+    run(2,'cargo','test','--offline','--locked','-p','exact-logic-abi','--lib','--','--test-threads=1',cwd=tree)
+    trace=(work/'vectors.txt').read_text()
+    install(oracle,abi,work)
+    harness(oracle,abi)
+    capture(abi)
+    env['LABI_LOG']=str(work/'projection.txt')
+    (work/'projection.txt').write_text('')
+    run(2,'cargo','test','--offline','--locked','-p','exact-logic-abi','--lib','--','--test-threads=1',cwd=tree)
+    extra=pair(trace,(work/'projection.txt').read_text())
+    report['paired_trace_rows']=len(trace.splitlines())
+    report['completions']=len(extra)
+    wire=[line for line in trace.splitlines() if line.split()[1]!='R']
+    results=[line for line in trace.splitlines() if line.split()[1]=='R']
+    (oracle/'results.txt').write_text('\n'.join(results)+'\n')
+    trace='\n'.join(wire+extra)+'\n'
+    (oracle/'vectors.txt').write_text(trace)
+    (work/'vectors.txt').write_text(trace)
+    replay,n,large=embed(trace)
+    tests=code+'\n'+state+'\n'+header+'\n'+replay
     (work/'test.lsrk').write_text(tests)
     run(2,laser,'test','test.lsrk','--json')
-    report['vectors']=15
-    (work/'wrong.lsrk').write_text(tests.replace('size=9+data.len','size=8+data.len'))
-    run(2,laser,'test','wrong.lsrk','--json',mutation=True)
+    report['vectors']=dict(simple=15,codec=n,large_native=large)
+    run(2,laser,'build','logic.lsrk','--target=wasm32','--release','--lean','--wasm-export','laser_labi_encode','--wasm-export','laser_labi_decode','-o','logic.wasm')
+    matched=int(run(2,'node',oracle/'wasm.js'))
+    assert matched==n
+    report['wasm_vectors']=matched
+    from concurrent.futures import ThreadPoolExecutor
+    seeds=(oracle/'mutations.tsv').read_text().splitlines()
+    def refuse(item):
+        i,line=item
+        file,old,new=line.split('\t')
+        body=(src/file).read_text()
+        assert old in body,(file,old)
+        mutant=tests.replace(body,body.replace(old,new,1),1)
+        assert mutant!=tests
+        name=f'mutant{i}.lsrk'
+        (work/name).write_text(mutant)
+        try:
+            run(2,laser,'test',name,'--json',mutation=True)
+        except RuntimeError:
+            return line
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        failures=list(filter(None,pool.map(refuse,enumerate(seeds))))
+    report['mutations']=len(seeds)-len(failures)
+    report['survived']=failures
+    install(oracle,abi,work)
+    for file in ['tests.rs','socket_tests.rs']:
+        assert (abi/'src'/file).read_bytes()==(rust/'logic/abi/src'/file).read_bytes()
+    checked=run(3,'cargo','test','--offline','--locked','-p','exact-logic-abi',cwd=tree)
+    assert '31 passed; 0 failed' in checked
+    dep=run(3,'cargo','test','--offline','--locked','--config',"build.rustflags=['--cfg','exact_canvas_draw']",'-p','exact-engine-carrier',cwd=tree)
+    assert 'the_carrier_posts_typed_draw_results_from_the_abi ... ok' in dep
+    assert not failures,failures
+    report['rust_source_sha256']={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted((rust/'logic/abi/src').glob('*.rs'))}
+    report['source_sha256']={str(p.relative_to(src)):hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(src.rglob('*')) if p.is_file() and p.suffix in ['.lsrk','.py','.sh','.rs','.tsv','.js','.txt']}
+    report['projected_answers']=sum(row.split()[1]=='A' for row in wire)
+    report['rungs']['2'].sort(key=lambda row:int(re.search('mutant([0-9]+)',row['command'])[1])+1 if 'mutant' in row['command'] else 0)
     report['ok']=True
 
 try:

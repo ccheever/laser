@@ -82,3 +82,18 @@ for i in (0,1,2**64-1):
         emit(dict(op='replay',inputs=['a'],recorded=['a'],first=i,again=j,checkpoint='ok'))
         emit(replay|dict(op='replay',test=dict(inputs=['open /'],source='assert',checkpoint=str(j))))
 emit(dict(op='invocation',pseudo_locale=True))
+# S1 and S2. Build claims before validating the fact inventory.
+nested=dict(fact='custom',detail='',verdict='false',evidence=dict(kind='checked',walk=dict(validator=names[0])),
+            counterexample=replay|dict(recorded=[],test=dict(source='test',inputs=['open /'],checkpoint='1.00')),
+            assumes=[],assuming=['b','c'])
+for bad in [nested, nested|dict(counterexample=replay|dict(session=2)),
+            nested|dict(counterexample=dict(inputs=[],recorded=[],walk=4294967295,session=1,checkpoint='')),
+            nested|dict(counterexample=dict(inputs=['a'],recorded=['b'],first=True,again=True,checkpoint=''))]:
+    for display in [True,False]:
+        emit(dict(op='claim',value=bad,display=display))
+        emit(receipt(properties=[bad],display=display))
+        r=receipt(display=display)
+        r['claims'][2]=bad|dict(fact='termination')
+        emit(r)
+        emit(r|dict(claims=r['claims'][1:]))
+emit(dict(op='walk',value=walk(roots=['\u2028\u0085'])))

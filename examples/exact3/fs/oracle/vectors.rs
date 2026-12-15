@@ -55,6 +55,16 @@ fn main() {
         println!("pub fn test_efs_op_{i}() -> bool:\n\treturn efs_required({0})=={mask} and efs_second({0})=={1}", op as u32, op.takes_second_path());
     }
     policy::direct();
+    grant::custom();
+    fixtures::cases(source);
+    paths::publication();
+    more::completions();
+    grant::failures();
+    policy::lease_table();
+    paths::guard_rows();
+    paths::unix_cases();
+    paths::native_cases();
+    paths::routing();
 }
 
 #[cfg(not(bench))]
@@ -73,3 +83,6 @@ mod more;
 mod paths;
 #[cfg(not(bench))]
 mod policy;
+
+#[cfg(not(bench))]
+mod fixtures;

@@ -29,18 +29,21 @@ pub fn ga_impact(rate: u32, duration: f32) -> u64:
 
 @export_abi
 pub fn ga_synthesize(material, rate: u32, size_scale, force: f32, edit mix: Slice[f32], edit pcm: Slice[i32]) -> u32:
+	let ga_tau: f32=6.283185307179586
+	let ga_nil: f32=0.0
+	let ga_one: f32=1.0
 	let frames=mix.len
 	if frames<16 or pcm.len<frames or material>4 or rate<8000 or rate>96000: return 0
 	let size=ga_clamp(x: size_scale, lo: 0.15, hi: 8.0)
 	let impulse=ga_clamp(x: force, lo: 0.05, hi: 1.0)
-	let dt=GA_ONE/ga_real(rate)
+	let dt=ga_one/ga_real(rate)
 	let limit: f32=0.45
 	let nyquist=ga_real(rate)*limit
 	for i in 0..<frames:
-		mix[i]=GA_NIL
+		mix[i]=ga_nil
 	for j in 0..<4:
 		let mode=ga_mode(material:, index: j)
-		if mode.hz==GA_NIL: continue
+		if mode.hz==ga_nil: continue
 		var freq=mode.hz/size
 		if not (freq<nyquist): freq=nyquist
 		let floor: f32=20.0
@@ -49,12 +52,12 @@ pub fn ga_synthesize(material, rate: u32, size_scale, force: f32, edit mix: Slic
 		var decay=mode.decay*f32_sqrt(size)
 		if not (decay>shortest): decay=shortest
 		let r=gm_exp(-dt/decay)
-		let turn=gm_sin_cos(GA_TAU*freq*dt)
+		let turn=gm_sin_cos(ga_tau*freq*dt)
 		let two: f32=2.0
 		let a1=two*r*turn.cosine
 		let a2=r*r
 		var y1=r*turn.sine*(mode.gain*impulse)
-		var y2=GA_NIL
+		var y2=ga_nil
 		mix[1]=mix[1]+y1
 		for i in 2..<frames:
 			let y=a1*y1-a2*y2
@@ -64,15 +67,15 @@ pub fn ga_synthesize(material, rate: u32, size_scale, force: f32, edit mix: Slic
 	let fade=as_u32(ga_min(a: as_u64(rate*3/1000), b: as_u64(frames/4)))
 	for i in 0..<fade:
 		let at=frames-fade+i
-		mix[at]=mix[at]*(GA_ONE-(ga_real(i)+GA_ONE)/ga_real(fade))
-	var peak=GA_NIL
+		mix[at]=mix[at]*(ga_one-(ga_real(i)+ga_one)/ga_real(fade))
+	var peak=ga_nil
 	for i in 0..<frames:
 		let mag=gm_abs(mix[i])
 		if mag>peak: peak=mag
 	let threshold: f32=0.000001
 	let target: f32=0.85
 	let scale: f32=32767.0
-	var norm=GA_NIL
+	var norm=ga_nil
 	if peak>threshold: norm=target*impulse/peak
 	for i in 0..<frames:
 		let sample=ga_clamp(x: mix[i]*norm, lo: -1.0, hi: 1.0)
@@ -81,11 +84,28 @@ pub fn ga_synthesize(material, rate: u32, size_scale, force: f32, edit mix: Slic
 
 @export_abi
 pub fn ga_crossings(rate: u32, pcm: Slice[i32]) -> f32:
-	if rate==0 or pcm.len<32: return GA_NIL
+	let ga_half: f32=0.5
+	let ga_nil: f32=0.0
+	if rate==0 or pcm.len<32: return ga_nil
 	let n=as_u32(ga_min(a: as_u64(pcm.len), b: as_u64(rate/10)))
 	var count: u32=0
 	for i in 1..<n:
 		let a=pcm[i-1]
 		let b=pcm[i]
 		if (a<0 and b>=0) or (a>0 and b<=0): count+=1
-	return ga_real(count)*GA_HALF/(ga_real(n)/ga_real(rate))
+	return ga_real(count)*ga_half/(ga_real(n)/ga_real(rate))
+
+@export_abi
+pub fn ga_impact_defaults(edit params: Slice[u64]) -> u32:
+	params[0]=ga_bits(0.25)
+	params[1]=48000
+	return 2
+
+@export_abi
+pub fn ga_modal_finish(material, requested: u32, duration, size, force: f32, edit mix: Slice[f32], edit pcm: Slice[i32]) -> u64:
+	let shape=ga_impact(rate: requested, duration:)
+	let frames=as_u32(shape)
+	if mix.len!=frames or pcm.len<frames: return 0
+	let made=ga_synthesize(material:, rate: as_u32(shape>>32), size_scale: size, force:, edit mix:, edit pcm:)
+	if made!=frames: return 0
+	return shape

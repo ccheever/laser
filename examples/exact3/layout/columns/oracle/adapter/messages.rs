@@ -1,4 +1,4 @@
-pub const REASONS:&[&str]=&[
+pub const REASONS: &[&str] = &[
     "column balancing that does not settle",
     "margin across a break",
     "a float across a column boundary",

@@ -61,9 +61,9 @@ def install(rust, dst):
     write("record",r)
     s=read("store")
     s=s[:s.index("        let mut bytes = serde_json::to_vec(boot)?;")]+'''
-        let data=serde_json::to_vec(boot)?;
+        let (data,len)=crate::boot::encode_boot(boot)?;
         let mut bytes=[0;record::BOOT_BYTES];
-        if !delivery_k::record::del_boot_frame(&data,&mut bytes).unwrap(){
+        if !delivery_k::record::del_boot_frame(&data[..len],&mut bytes).unwrap(){
             return Err(Error::LaunchRecord);
         }
 '''+s[s.index("        #[cfg(test)]",s.index("        let mut bytes = serde_json::to_vec(boot)?;")):]
@@ -103,3 +103,16 @@ def install(rust, dst):
     install_host(body,here,read,write)
     from assets import install_assets
     install_assets(body,here,read,write)
+    from faults import install_faults
+    install_faults(body,here,read,write)
+    from manifest import install_manifest
+    install_manifest(body,here,read,write)
+    write("boot",read("boot")+(here/"boot_bytes.rs").read_text())
+    from files import install_files
+    install_files(body,here,read,write)
+    from startup import install_startup
+    install_startup(body,here,read,write)
+    from lifecycle import install_lifecycle
+    install_lifecycle(body,here,read,write)
+    from handoff import install_handoff
+    install_handoff(body,here,read,write)

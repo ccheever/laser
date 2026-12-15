@@ -1,0 +1,158 @@
+// Viewport words 0..6 are f32 bits for size, insets and keyboard. Then
+// preferences, posture, columns, rows, accessibility, segment count,
+// four segment rectangles, separating flag and four hinge measurements.
+@export_abi
+pub fn cd_viewport_with_host_body(ios: bool, points: u32) -> u32:
+	if not ios: return 0
+	if f32_to_f64(f32_from_bits(points))>=28.0: return 2
+	return 1
+
+@export_abi
+pub fn cd_viewport_from_points(width, height: u32, edit dst: Slice[u32]) -> bool:
+	if dst.len!=34: return false
+	for i in 0..<dst.len: dst[i]=0
+	dst[0]=width
+	dst[1]=height
+	dst[9]=1
+	dst[10]=1
+	return true
+
+@export_abi
+pub fn cd_viewport_from_env(env: Slice[u32], edit dst: Slice[u32]) -> bool:
+	if dst.len!=34 or env.len!=34: return false
+	for i in 0..<dst.len: dst[i]=env[i]
+	dst[7]=0
+	dst[11]=0
+	return true
+
+@export_abi
+pub fn cd_viewport_resize(edit current: Slice[u32], next: Slice[u32], host: u32, edit old: Slice[u32]) -> bool:
+	if current.len!=34 or next.len!=34 or old.len!=34: return false
+	let access=cd_viewport_with_host_body(ios: current[11]!=0, points: host)
+	var changed=access!=current[11]
+	for i in 0..<34:
+		if i==11: continue
+		if i<7 or (i>=13 and i<29) or i>=30:
+			if f32_from_bits(current[i])!=f32_from_bits(next[i]): changed=true
+		else:
+			if current[i]!=next[i]: changed=true
+	if not changed: return false
+	for i in 0..<34:
+		old[i]=current[i]
+		current[i]=next[i]
+	current[11]=access
+	return true
+
+fn cd_segments(v, meta: Slice[u32], shape: Slice[u8], edit dst: Slice[u8], edit w: CeWriter) -> bool:
+	if v.len!=34 or meta.len!=2 or shape.len<4: return false
+	var count=v[12]
+	if count>4: count=4
+	if meta[0]!=0 and count>meta[0]: return false
+	if not ce_byte(edit dst:, edit w:, b: 6): return false
+	if not ce_word(edit dst:, edit w:, u: count): return false
+	let fields=shape.read_u32_le(0)
+	for j in 0..<count:
+		if meta[1]!=6: return false
+		if not cd_record(edit dst:, edit w:, fields:): return false
+		var f=cd_empty_field()
+		f.end=4
+		for i in 0..<fields:
+			let p=f.end
+			if not cd_field(schema: shape, at: p, edit field: f): return false
+			let tail=shape.tail(f.start)
+			let name=tail.take(f.size)
+			var k: u32=4
+			if cd_eq(a: name, b: b"x"): k=0
+			if cd_eq(a: name, b: b"y"): k=1
+			if cd_eq(a: name, b: b"width"): k=2
+			if cd_eq(a: name, b: b"height"): k=3
+			if k==4: return false
+			if not cd_number(edit dst:, edit w:, kind: f.kind, value: f32_to_f64(f32_from_bits(v[13+j*4+k]))): return false
+		if f.end!=shape.len: return false
+	return true
+
+fn cd_view_field(v, meta: Slice[u32], schema, shape, name: Slice[u8], field: CdField, ios: bool, edit dst: Slice[u8], edit w: CeWriter) -> bool:
+	let kind=field.kind
+	let prefs=v[7]
+	var k: u32=7
+	if cd_eq(a: name, b: b"width"): k=0
+	if cd_eq(a: name, b: b"height"): k=1
+	if cd_eq(a: name, b: b"safeAreaTop"): k=2
+	if cd_eq(a: name, b: b"safeAreaRight"): k=3
+	if cd_eq(a: name, b: b"safeAreaBottom"): k=4
+	if cd_eq(a: name, b: b"safeAreaLeft"): k=5
+	if cd_eq(a: name, b: b"keyboardHeight"): k=6
+	if k<7: return cd_number(edit dst:, edit w:, kind:, value: f32_to_f64(f32_from_bits(v[k])))
+	if cd_eq(a: name, b: b"devicePixelRatio"):
+		if kind!=4: return false
+		return ce_byte(edit dst:, edit w:, b: 4)
+	if cd_eq(a: name, b: b"prefersReducedMotion"): return cd_bool(edit dst:, edit w:, kind:, value: (prefs&1)!=0)
+	if cd_eq(a: name, b: b"prefersReducedTransparency"): return cd_bool(edit dst:, edit w:, kind:, value: (prefs&2)!=0)
+	if cd_eq(a: name, b: b"horizontalViewportSegments"): k=9
+	if cd_eq(a: name, b: b"verticalViewportSegments"): k=10
+	if k>7:
+		var n=v[k]
+		if n==0: n=1
+		return cd_number(edit dst:, edit w:, kind:, value: u32_to_f64(n))
+	if cd_eq(a: name, b: b"segments"):
+		if kind!=5: return false
+		return cd_segments(v:, meta:, shape:, edit dst:, edit w:)
+	if cd_eq(a: name, b: b"accessibilityTextSize"):
+		if kind==1: return cd_bool(edit dst:, edit w:, kind:, value: v[11]==2)
+		if kind==0: return cd_number(edit dst:, edit w:, kind:, value: 1.0)
+		return cd_label(schema:, field:, edit dst:, edit w:, value: b"normal")
+	if cd_eq(a: name, b: b"prefersContrast"):
+		if (prefs&12)==4: return cd_label(schema:, field:, edit dst:, edit w:, value: b"more")
+		if (prefs&12)==8: return cd_label(schema:, field:, edit dst:, edit w:, value: b"less")
+		if (prefs&12)==12: return cd_label(schema:, field:, edit dst:, edit w:, value: b"custom")
+		return cd_label(schema:, field:, edit dst:, edit w:, value: b"no-preference")
+	if cd_eq(a: name, b: b"prefersColorScheme"):
+		if (prefs&16)!=0: return cd_label(schema:, field:, edit dst:, edit w:, value: b"dark")
+		return cd_label(schema:, field:, edit dst:, edit w:, value: b"light")
+	if cd_eq(a: name, b: b"colorGamut"):
+		return cd_label(schema:, field:, edit dst:, edit w:, value: b"srgb")
+	if cd_eq(a: name, b: b"dynamicRange"):
+		return cd_label(schema:, field:, edit dst:, edit w:, value: b"standard")
+	if cd_eq(a: name, b: b"displayMode"):
+		if ios: return cd_label(schema:, field:, edit dst:, edit w:, value: b"standalone")
+		return cd_label(schema:, field:, edit dst:, edit w:, value: b"browser")
+	if cd_eq(a: name, b: b"devicePosture"):
+		if v[8]==1: return cd_label(schema:, field:, edit dst:, edit w:, value: b"folded")
+		return cd_label(schema:, field:, edit dst:, edit w:, value: b"continuous")
+	if cd_eq(a: name, b: b"pointer"):
+		return cd_label(schema:, field:, edit dst:, edit w:, value: b"fine")
+	if cd_eq(a: name, b: b"hover"):
+		return cd_label(schema:, field:, edit dst:, edit w:, value: b"hover")
+	if cd_eq(a: name, b: b"update"):
+		return cd_label(schema:, field:, edit dst:, edit w:, value: b"fast")
+	if cd_eq(a: name, b: b"gpuTier"):
+		return cd_label(schema:, field:, edit dst:, edit w:, value: b"unknown")
+	return false
+
+@export_abi
+pub fn cd_viewport_project(v, meta: Slice[u32], schema, shape: Slice[u8], ios: bool, edit dst: Slice[u8]) -> u32:
+	if v.len!=34 or schema.len<4: return 0
+	let fields=schema.read_u32_le(0)
+	var w=ce_writer(4294967295)
+	if not cd_record(edit dst:, edit w:, fields:): return 0
+	var field=cd_empty_field()
+	field.end=4
+	for i in 0..<fields:
+		let p=field.end
+		if not cd_field(schema:, at: p, edit field:): return 0
+		let tail=schema.tail(field.start)
+		let name=tail.take(field.size)
+		if field.kind==5 and meta.len!=2:
+			if i>=meta.len/4: return 0
+			let m=meta.tail(i*4)
+			let constraints=m.take(2)
+			let start=m[2]
+			let size=m[3]
+			if start>shape.len or size>shape.len-start: return 0
+			let rest=shape.tail(start)
+			let record_shape=rest.take(size)
+			if not cd_view_field(v:, meta: constraints, schema:, shape: record_shape, name:, field:, ios:, edit dst:, edit w:): return 0
+		else:
+			if not cd_view_field(v:, meta:, schema:, shape:, name:, field:, ios:, edit dst:, edit w:): return 0
+	if field.end!=schema.len: return 0
+	return w.pos
