@@ -63,10 +63,7 @@ def check_files(run,oracle,w,source):
     print('Compared',run.report['kdrive'],flush=True)
 
 def mutations(run,body,tests):
-    import re
-    from pathlib import Path
-    source=Path('fix/schedule.lsrk').read_text().rstrip()
-    assert body.count(source)==1
+    from batch import refuse
     seeds=[
         ('root parent','parent=order[3*i+1]+1','parent=order[3*i+1]','order_9'),
         ('edit ordinal','x: index)','x: index+1)','order_5'),
@@ -81,22 +78,4 @@ def mutations(run,body,tests):
         ('dot removal','if reply==0:','if reply==2:','join_2'),
         ('opaque path','s: resolved)','s: written)','join_3'),
     ]
-    # Compile independently named copies of this controller in one test
-    # translation unit. Each copy has one fault and exactly one assertion.
-    # No shared helper is changed. All named assertions must fail.
-    parts=re.split('(?=pub fn test_xcli_)',tests)
-    controller=source[source.index('fn xcli_f_record_edits'):].replace('@export_abi\n','')
-    names=re.findall(r'\bfn (xcli_\w+)\(',controller+parts[0])
-    defs=[]
-    for i,(label,before,after,case) in enumerate(seeds):
-        assert controller.count(before)==1,(label,before)
-        test=next(t for t in parts if t.startswith('pub fn test_xcli_'+case+'('))
-        text=controller.replace(before,after)+'\n'+parts[0]+test
-        for name in names:
-            text=text.replace(name+'(',name+'_fault'+str(i)+'(')
-        defs.append(text.replace('pub fn test_xcli_','pub fn test_xcli_fault'+str(i)+'_'))
-    result=run.replay(body,'\n'.join(defs),True)
-    assert result['failed']==len(seeds) and not result['passed'],result
-    labels=[s[0] for s in seeds]
-    print('Refused schedule changes',labels,flush=True)
-    return labels
+    return refuse(run,body,tests,['schedule'],seeds,12)

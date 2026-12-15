@@ -75,10 +75,7 @@ def check_files(run,oracle,w,source):
     print('Compared',run.report['kfiles'],'file cases and',len(outcomes['stock']),'original tests',flush=True)
 
 def mutations(run,body,tests):
-    import re
-    from pathlib import Path
-    source=Path('fix/replace.lsrk').read_text().rstrip()
-    assert body.count(source)==1
+    from batch import refuse
     seeds=[
         ('sibling','b".exact-fix."','b".exact-fix-"','replace_0'),
         ('exhaustion','attempt==1000','attempt==999','replace_17'),
@@ -91,13 +88,4 @@ def mutations(run,body,tests):
         ('first error','state[5]=prior','state[5]=0','failure_7'),
         ('cleanup','if prior==12: op=0','if prior==12: op=1','failure_11'),
     ]
-    split=re.split(r'(?=pub fn test_xcli_)',tests)
-    labels=[]
-    for label,before,after,case in seeds:
-        assert source.count(before)==1,before
-        fault=body.replace(source,source.replace(before,after))
-        test=next(t for t in split if t.startswith('pub fn test_xcli_'+case+'('))
-        assert run.replay(fault,split[0]+test,True)['failed']==1
-        labels.append(label)
-        print('Refused',label,flush=True)
-    return labels
+    return refuse(run,body,tests,['replace'],seeds,10)

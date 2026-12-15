@@ -89,9 +89,9 @@ def compare(run,oracle,w):
     stage(run,oracle,w)
 
 def mutations(run,body,tests):
-    import re
+    from batch import refuse
     seeds=[
-        ('stdin','path.len==1 and path[0]==45','path.len==2 and path[0]==45','read_1'),
+        ('stdin','path.len==1 and path[0]==45: state[0]=2','path.len==2 and path[0]==45: state[0]=2','read_1'),
         ('bounded read','let remain=16777217-end','let remain=16777218-end','read_2'),
         ('over limit','if end>16777216: state[3]=4','if end>16777217: state[3]=4','read_3'),
         ('interrupted','if op==3 and reply==3: return 3','if op==3 and reply==3: return 0','read_8'),
@@ -109,21 +109,4 @@ def mutations(run,body,tests):
         ('syntax text','EOF while parsing a string','EOF in string','message_13'),
         ('limit text','input exceeds 16777216','input exceeds 16777215','message_38'),
     ]
-    parts=re.split('(?=pub fn test_xcli_)',tests)
-    defs=[]
-    labels=[]
-    for i,(label,before,after,case) in enumerate(seeds):
-        module='read' if case.startswith('read_') else 'records'
-        source=Path('fix',module+'.lsrk').read_text().rstrip()
-        assert body.count(source)==1 and source.count(before)==1,(label,before)
-        controller=source.replace('@export_abi\n','')
-        test=next(t for t in parts if t.startswith('pub fn test_xcli_'+case+'('))
-        text=controller.replace(before,after)+'\n'+parts[0]+test
-        for name in re.findall(r'\bfn (xcli_\w+)\(',controller+parts[0]):
-            text=text.replace(name+'(',name+'_fault'+str(i)+'(')
-        defs.append(text.replace('pub fn test_xcli_','pub fn test_xcli_fault'+str(i)+'_'))
-        labels.append(label)
-    result=run.replay(body,'\n'.join(defs),True)
-    assert result['failed']==len(seeds) and not result['passed'],result
-    print('Refused input changes',labels,flush=True)
-    return labels
+    return refuse(run,body,tests,['read', 'records'],seeds,12)

@@ -242,3 +242,16 @@ changes 10,000 times. Memory is the largest process RSS for each arm.
 
 [inferred] All three intervals include regressions. Differences between
 the two Rust runs alone span large changes. Keep Rust for each case.
+
+## Fault isolation
+
+[observed] All 69 directed faults were rejected with the shared
+[driver](oracle/batch.py). Each seed changes one statement in a
+separately named copy of its controller. One test calls each copy,
+and the batch must reject every test with no fuel exhaustion. This
+shares the cost of compiling the unchanged modules. Two initial
+patterns also matched other statements after combining files. The
+driver stopped before seeding either group. The replacement now
+includes the previous field read for the command title and the
+following operation assignment for standard input. Each pattern
+matches once.

@@ -24,9 +24,7 @@ def check_files(run,oracle,w,source):
     print('Compared',run.report['kdecide'],'decisions',flush=True)
 
 def mutations(run,body,tests):
-    from pathlib import Path
-    source=Path('fix/file.lsrk').read_text().rstrip()
-    assert body.count(source)==1
+    from batch import refuse
     seeds=[
         ('regular','if kind!=0:', 'if kind==0:',2),
         ('links','unix and links>1','unix and links>2',4),
@@ -41,13 +39,5 @@ def mutations(run,body,tests):
         ('written','plan.read_u32_le(155)','plan.read_u32_le(154)',6),
         ('revision','s: plan.tail(84)','s: plan.tail(9)',15),
     ]
-    split=tests.split('pub fn test_xcli_decision_')
-    labels=[]
-    for label,before,after,index in seeds:
-        assert source.count(before)==1,before
-        fault=body.replace(source,source.replace(before,after))
-        test=split[0]+'pub fn test_xcli_decision_'+split[index+1]
-        assert run.replay(fault,test,True)['failed']==1
-        labels.append(label)
-        print('Refused',label,flush=True)
-    return labels
+    seeds=[(label,before,after,"decision_"+str(i)) for label,before,after,i in seeds]
+    return refuse(run,body,tests,['file'],seeds,12)
