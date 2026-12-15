@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+gpu/metal/src/compute.rs,162,src,untouched,0,,Original Rust fixture or implementation.
+gpu/metal/src/render.rs,283,src,untouched,0,,Original Rust fixture or implementation.
+gpu/metal/tests/compute_parity.rs,955,test,untouched,0,,Original Rust fixture or implementation.
+gpu/metal/tests/parity.rs,835,test,untouched,0,,Original Rust fixture or implementation.
+gpu/metal/tests/support/mod.rs,152,test,untouched,0,,Original Rust fixture or implementation.
