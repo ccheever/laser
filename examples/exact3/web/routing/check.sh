@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 if [[ -z "${RUST_TREE:-}" && -n "${LANE_ROOT:-}" ]]; then RUST_TREE="$LANE_ROOT/rust"; fi
 export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:?}}"
 export CARGO_PROFILE_RELEASE_LTO=false
-export TMPDIR="$CARGO_TARGET_DIR/web_routing_suite"
+export TMPDIR="${WEB_ROUTING_WORK:-$CARGO_TARGET_DIR/web_routing_suite}"
 export CARGO_NET_OFFLINE=true
 mkdir -p "$TMPDIR" "$LASER_CACHE_DIR"
 mode=${1:-check}

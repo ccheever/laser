@@ -20,7 +20,7 @@ def run(*args,cwd=None,fail=False):
     label=' '.join(cmd).replace(laser,'laser').replace(str(root),'.').replace(str(work),'$WORK').replace(str(tree),'$RUST_TREE').replace(str(target),'$CARGO_TARGET_DIR')
     commands.append(label)
     print(label,flush=True)
-    r=subprocess.run(cmd,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    r=subprocess.run(cmd,cwd=cwd,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     if bool(r.returncode)!=fail:
         print(r.stdout[-4000:])
         sys.exit('unexpected command status')
@@ -38,6 +38,7 @@ pkg='exact-pkg-local-server'
 def limits():
     dest=mirror()
     ex=dest/'modules/packages/local-server/examples'
+    ex.mkdir(exist_ok=True)
     shutil.copyfile(root/'oracle/limits.rs',ex/'limits.rs')
     run('cargo','build','--locked','--offline','-p',pkg,'--example','limits',cwd=dest)
     log=run(target/'debug/examples/limits')
@@ -84,9 +85,6 @@ exec((root/'oracle/integration.py').read_text())
 exec((root/'oracle/swift.py').read_text())
 if sys.argv[1:]==['swift']:
     print(swift_check())
-    sys.exit()
-if sys.argv[1:]==['integrate']:
-    print(integrate())
     sys.exit()
 if sys.argv[1:]==['harvest']:
     (work/'answers').write_text(harvest())
@@ -144,9 +142,11 @@ if sys.argv[1:2]==['probe']:
 if sys.argv[1:2]==['scan']:
     sample_all(sys.argv[2:] or sorted(p.name for p in root.glob('*.lsrk')))
     sys.exit()
-if sys.argv[1:]==['build']:
+if sys.argv[1:] in (['build'],['integrate']):
     snapshots()
     print(build())
+    if sys.argv[1:]==['integrate']:
+        print(integrate())
     sys.exit()
 if sys.argv[1:]==['replay']:
     with tempfile.TemporaryDirectory(dir=target) as tmp:
@@ -158,14 +158,16 @@ evidence=dict(rust=env['EXACT3_PIN'],laser=env['K_PIN'],rustc=run('rustc','--ver
               host=platform.platform(),commands=commands)
 evidence['base']=snapshots()
 evidence['rung1']=build()
+print('Lean',evidence['rung1'],flush=True)
 if sys.argv[1:]==['bench']:
     exec((root/'oracle/bench.py').read_text())
     bench()
     sys.exit()
 if sys.argv[1:] not in ([],['collect']):
-    sys.exit('usage: ./check.sh [bench|build|replay|probe|scan|collect]')
+    sys.exit('usage: ./check.sh [bench|build|integrate|replay|probe|scan|collect]')
 assert evidence['rustc'].split()[1]==(tree/'rust-toolchain.toml').read_text().split('channel')[1].split('"')[1]
 evidence['binary_sha256']=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
+print('Compiler',evidence['laser'],evidence['binary_sha256'],flush=True)
 # Keep kmutate isolated from the reference and the Cargo overlay.
 sampler=None
 if not sys.argv[1:]:

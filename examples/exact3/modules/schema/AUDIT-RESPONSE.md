@@ -70,6 +70,19 @@ exercise the publication transport as a twelfth entry. The three
 remaining partial rows identify filesystem and dispatch work in Rust.
 Base snapshot 006 required no changes.
 
+### Verified run
+
+The clean archive at 8040d137c passed on compiler 91ed8193 and Rust
+1.100.1. Native optimized, ASan/UBSan, Pilot and Wasm each passed
+1,993 comparisons and 14 boundary tests. All 223 named faults and
+52 kmutate samples failed real tests. The driver matched 12 million
+generated answers and all 1,112,064 Unicode scalars. Native replay
+entered 441 schema functions across 75 bindings. The three adapter
+runs matched 56 outputs and passed 34 schema and six receipts tests.
+The gate rejected all 95 single-marker deletions and both actual
+Rust fallback controls. The standalone builds agreed on 6,135 Lean
+approvals and 3,014 residuals per target. See `evidence.json`.
+
 ## Historical response to the earlier audit of aa1a78cb3
 
 The following describes the earlier implementation and its measurements.

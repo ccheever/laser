@@ -60,6 +60,9 @@ pub fn web_bindings_private_stops() -> bool:
 	if web_binding_stops_read(flags: 16, facts: facts.as_slice(), edit dst: dst.as_mut_slice())!= -8: return false
 	if web_binding_stops_read(flags: 0, facts: facts.as_slice().take(0), edit dst: dst.as_mut_slice())!= -8: return false
 	if web_binding_stops_read(flags: 0, facts: facts.as_slice().take(2), edit dst: dst.as_mut_slice())!= -8: return false
+	facts[1]=3
+	if web_binding_stops_read(flags: 0, facts: facts.as_slice().take(4), edit dst: dst.as_mut_slice())!= -8: return false
+	facts[1]=0
 	facts[0]=0x7ff0000000000000
 	if web_binding_stops_read(flags: 0, facts: facts.as_slice(), edit dst: dst.as_mut_slice())!= -6: return false
 	facts[0]=0

@@ -1,3 +1,10 @@
+fn si_quote(edit dst: Slice[u8], at: u32, s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if at>dst.len: return 4294967295
+	let n=base_quote(s:, edit dst: dst.tail_mut(at))
+	if n<0: return 4294967295
+	return at+as_u32(n)
+
 // A revocation set is a concatenation of length-prefixed user names.
 // Rebuild into a disjoint loan. A failed insertion keeps the prior set.
 @export_abi
@@ -59,10 +66,10 @@ pub fn si_assertion(provider: u32, token, user: Slice[u8], edit dst: Slice[u8]) 
 	facets no_gc, fuel
 	if base_validate(token)!=as_u64(token.len) or base_validate(user)!=as_u64(user.len): return 4294967294
 	var n=si_put(edit dst:, at: 0, v: b"{\"identityToken\":")
-	n=si_put(edit dst:, at: n, v: token)
+	n=si_quote(edit dst:, at: n, s: token)
 	if provider==0: n=si_put(edit dst:, at: n, v: b",\"provider\":\"apple\",\"userId\":")
 	else: n=si_put(edit dst:, at: n, v: b",\"provider\":\"google\",\"userId\":")
-	n=si_put(edit dst:, at: n, v: user)
+	n=si_quote(edit dst:, at: n, s: user)
 	return si_put(edit dst:, at: n, v: b"}")
 
 @export_abi
@@ -119,3 +126,48 @@ pub fn si_door(op: u32, active, foreground: bool, edit args: Slice[u32]) -> bool
 		args[3]=1
 	if foreground: args[4]=1
 	return true
+
+// Call frame: outstanding request, operation, selected action or error label.
+// Request 1 admits through the Door. Only a successful provider result may
+// publish a value. A failed error notification preserves the provider error.
+@export_abi
+pub fn si_host(edit frame: Slice[u32], op, completion, error: u32, users, arg: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if frame.len<3: return 0
+	let previous=frame[0]
+	var request: u32=0
+	if previous==0:
+		if op>4: return 0
+		frame[1]=op
+		frame[2]=0
+		request=1
+		if op==3: request=11
+		if op==4: request=13
+	else if previous==1:
+		if completion==2: request=8
+		else:
+			let action=si_dispatch(op: frame[1], queued: completion==1, users:, id: arg)
+			frame[2]=action
+			request=2
+			if action==2: request=3
+			if action==3: request=4
+			if action>=5: request=5
+	else if previous==2:
+		request=4
+		if completion!=0:
+			if error>=5: return 0
+			frame[2]=10+error
+			request=6
+	else if previous==3: request=4
+	else if previous==4:
+		request=7
+		if completion!=0: request=8
+	else if previous==5: request=10
+	else if previous==6: request=9
+	else if previous==11: request=12
+	else if previous==12: request=7
+	else if previous==13: request=14
+	else if previous==14: request=15
+	else if previous==15: request=7
+	frame[0]=request
+	return request

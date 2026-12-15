@@ -19,7 +19,7 @@ from integrate import integration, baseline
 env = os.environ
 scratch = Path(env['TMPDIR']).resolve()
 work = Path(tempfile.mkdtemp(dir=scratch))
-rust = Path(env['RUST_TREE']).resolve()
+rust = Path(env['RUST_TREE']).resolve() if env.get('RUST_TREE') else None
 laser = env['LASER']
 commands = []
 sdk = env.get('MAC_TEST_SDK')
@@ -30,9 +30,11 @@ def run(*args, cwd=work, expected=0):
     options = env.copy()
     if args[0] == laser and sdk:
         options['SDKROOT'] = str(sdk)
-    label = ' '.join(args).replace(laser, '$LASER').replace(str(work), '$WORK').replace(str(rust), '$RUST_TREE')
+    label = ' '.join(args).replace(laser, '$LASER').replace(str(work), '$WORK')
+    if rust:label=label.replace(str(rust), '$RUST_TREE')
     if args[0] == 'rustc' and '-L' in args:
-        label = 'rustc -O --edition=2021 oracle/harvest.rs --extern exact_macos=<cargo artifact> -L <cargo dependencies> -o harvest'
+        label = f'rustc -O --edition=2021 oracle/{args[3]} --extern exact_macos=<cargo artifact> -L <cargo dependencies> -o {args[5]}'
+        if '--test' in args:label+=' --test'
     print(label, flush=True)
     proc = subprocess.run(args, cwd=cwd, env=options, text=True, capture_output=True)
     commands.append(dict(command=label, status=proc.returncode))
@@ -42,7 +44,7 @@ def run(*args, cwd=work, expected=0):
     return proc.stdout
 
 
-def oracle():
+def oracle(probe_only=False):
     data = run('cargo', 'build', '--offline', '--locked', '-p', 'exact-macos',
                '--message-format=json-render-diagnostics', cwd=rust)
     libs = {}
@@ -56,10 +58,13 @@ def oracle():
     for file in ('names.rs', 'emit.rs', 'harvest.rs', 'links.rs', 'vary.rs', 'adapter/flags.rs', 'adapter/meta.rs','adapter/queries.rs', 'config_cases.rs','extra.rs','generated.rs','adapter/options.rs','adapter/documents.rs','web_cases.rs','publish_cases.rs','adapter/recipe.rs','adapter/reserve.rs'):
         shutil.copyfile(Path('oracle', file), work / Path(file).name)
     shutil.copyfile('vendor/engine/core-plan/bytecode/oracle/adapter/tables.rs',work/'tables.rs')
-    from metadata import publication
+    from metadata import publication, prebuilt
     from integrate import replace
     for tag in ['stock','k']:
         shutil.copyfile(rust/'host/macos/src/publish.rs',work/(tag+'_publish.rs'))
+        shutil.copyfile(rust/'host/macos/src/prebuilt.rs',work/(tag+'_pack.rs'))
+    prebuilt(work/'k_pack.rs',replace)
+    shutil.copyfile('oracle/pack_effects.rs',work/'pack_effects.rs')
     publication(work/'k_publish.rs',replace)
     literal=Path('oracle/adapter/entry.rs').read_text()
     (work/'literal.rs').write_text(literal[literal.index('pub(crate) fn literal_string'):literal.index('fn workspace_json')].replace('note("at_selection_literal_string");',''))
@@ -79,6 +84,9 @@ def oracle():
     body=reader[reader.index('        if let Some((header, _)) = src.split_once'):reader.index('        let file = root')]
     (work/'document_ref.rs').write_text('fn document(src:&str)->Result<i64,i64>{let refuse=|_:&str|-2i64;\n'+
         body.replace('continue;', 'return Ok(-1);')+'Ok((src.len()-path.len()) as i64)}')
+    pack_source=(rust/'host/macos/src/prebuilt.rs').read_text()
+    (work/'stock_record.rs').write_text(pack_source[pack_source.index('#[derive('):pack_source.index('fn digest(')])
+    shutil.copyfile('oracle/pack_cases.rs',work/'pack_cases.rs')
     private = ['plist','calls','reader','native_views','launch','updates']
     (work/'private.rs').write_text(''.join(
         f'#[path={json.dumps(str(rust / "host/macos/src" / (m+".rs")))}] mod {m};\n'
@@ -90,6 +98,10 @@ def oracle():
     args += ['--extern', f'exact_macos={libs["exact_macos"]}']
     for path in sorted(dirs):
         args += ['-L', f'dependency={path}']
+    if probe_only or len(sys.argv)==1 or 'probe' in sys.argv:
+        from faults import build_probe
+        build_probe(work,rust,args,run)
+        if probe_only or 'probe' in sys.argv:return
     run(*args)
     env.pop('EXACT_HOURLY_SWIFT_CACHE',None)
     if 'native' not in sys.argv:
@@ -151,10 +163,11 @@ def build(code):
                 ir_hash=result['ir_hash'])
 
 
-def replay(code, mutate=False):
-    (work / 'replay.lsrk').write_text(code + '\n' + '\n'.join(tests()))
-    result = json.loads(run(laser, 'test', 'replay.lsrk', '--json', expected=1 if mutate else 0))
+def replay(code, mutate=False, cases=None):
+    (work / 'replay.lsrk').write_text(code + '\n' + '\n'.join(tests() if cases is None else cases))
+    result = json.loads(run(laser, 'test', 'replay.lsrk', '--pilot-fuel','30000000','--json', expected=1 if mutate else 0))
     assert len(result['arms']) == 3 and bool(result['failed']) == mutate
+    assert result['fuel_exhausted']==0 and (mutate or result['passed']>0)
     return result
 
 
@@ -196,7 +209,11 @@ def main():
     generated = bench(run, rust, work, 'bench' in sys.argv)
     if 'bench' in sys.argv:
         return
+    if 'probe' in sys.argv:
+        oracle(probe_only=True)
+        return
     if 'integrate' in sys.argv:
+        oracle(probe_only=True)
         result = integrated()
         # Refresh only the integrated evidence for an unchanged K build.
         path=Path('evidence.json')
@@ -222,11 +239,26 @@ def main():
         assert segment.count(original) == 1 and code.count(segment)==1
         mutant=code.replace(segment,segment.replace(original,change))
         mutations[original] = replay(mutant, True)['failed']
+    # These two audit mutations formerly passed replay. Isolate the
+    # boundary and offending plan so another assertion cannot mask either.
+    from replay import link_cases
+    boundary=Path('oracle/protocol.lsrk').read_text().split('pub fn test_mac_documents_leaf_boundary()',1)[1]
+    boundary='pub fn test_mac_documents_leaf_boundary()'+boundary.split('\npub fn ',1)[0]
+    plan=[test for test in link_cases() if test.startswith(('fn mac_check_link(', 'pub fn test_mac_links_plan_21_false('))]
+    assert len(plan)==2
+    for file,original,change,cases in [
+        ('documents','leaf.len>4','leaf.len>=4',[boundary]),
+        ('links_optional','(status_items and dialogs)','(status_items)',plan),
+    ]:
+        segment=Path(file+'.lsrk').read_text()
+        assert segment.count(original)==1 and code.count(segment)==1
+        mutant=code.replace(segment,segment.replace(original,change))
+        mutations[original]=replay(mutant,True,cases)['failed']
     vectors={key:len(Path('oracle/'+key+'.tsv').read_text().splitlines())
              for key in ['config','extra','permissions','emit','links','names']}
     evidence=dict(rust=env['EXACT3_PIN'], compiler=env['LASER_PIN'], rustc=run('rustc','--version').strip(),
                   host=platform.platform(), commands=commands, rung1=lean, source_scan=scan, wasm=portable,
-                  rung2=dict(publication_cases=int((work/'publish_count').read_text()),web_cases=int((work/'web_count').read_text()),worker_plans=int((work/'worker_count').read_text()),native_links=int((work/'link_count').read_text()), generated=generated,
+                  rung2=dict(pack_cases=int((work/'pack_count').read_text()),publication_cases=int((work/'publish_count').read_text()),web_cases=int((work/'web_count').read_text()),worker_plans=int((work/'worker_count').read_text()),native_links=int((work/'link_count').read_text()), generated=generated,
                              parsers=json.loads((work/"generated.json").read_text()), vectors=vectors, replay=result, refused=mutations,
                              sweep_commands=['./check.sh sweeps'], recorded_sweeps=sweep_summary()),
                   rung3='unverified')

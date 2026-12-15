@@ -1,0 +1,134 @@
+// Drain a single cold solver result. The staged rows and bookmarks
+// remain in the job until every observation and transfer succeeds.
+record LaSessionCold:
+	session: u64
+	generation: u64
+	job: u64
+	tree: u32
+	arena: u32
+	result: u64
+	records: u32
+	marks: u32
+	index: u32
+	after: u32
+	moved: u32
+	done: bool
+
+fn la_session_cold_begin(job: LaLayoutJob, edit c: LaColdContext, edit serial: u64, layout: bool) -> LaSessionCold:
+	let n=c.last_serial
+	var result=n
+	if job.active:
+		if n==0:
+			if layout:
+				serial=la_obs_next(serial)
+				result=serial
+		else:
+			serial=c.pass_serial
+			c.last_serial=0
+	return LaSessionCold(session: job.session, generation: job.generation, job: job.serial, tree: job.tree, arena: job.arena, result:, records: c.records, marks: c.bookmarks, index: 0, after: 0, moved: 0, done: n==0 or not job.active)
+
+// 0 rejects a stale or short loan. 1 updates the cache. 2, 3 and 4
+// record intrinsic, measure and layout answers. 5 transfers one
+// bookmark. 6 returns the serial and gives both vectors back to jobs.
+fn la_session_cold_poll(d: LaSessionCold, job: LaLayoutJob, c: LaColdContext, staged: Slice[u64]) -> u32:
+	if not job.active or job.session!=d.session or job.generation!=d.generation or job.serial!=d.job: return 0
+	if job.tree!=d.tree or job.arena!=d.arena: return 0
+	if d.done: return 6
+	if c.records!=d.records or c.bookmarks!=d.marks or c.last_serial!=0: return 0
+	if d.index<d.records:
+		if d.records>staged.len/8: return 0
+		return la_cold_drain_action(flags: staged[d.index*8+6], after: d.after)
+	if d.moved<d.marks: return 5
+	return 6
+
+fn la_session_cold_cache(edit d: LaSessionCold, job: LaLayoutJob, c: LaColdContext, staged: Slice[u64], node: LaNodeKey, edit slots: Slice[u32], rows: Slice[u64], edit fifo: Slice[u64], edit data: Slice[u64]) -> bool:
+	facets fuel
+	if la_session_cold_poll(d:, job:, c:, staged:)!=1: return false
+	let at=d.index*8
+	if la_tree_pack(node)!=staged[at+2] or slots.len<4 or fifo.len==0 or as_u32(fifo[0])>=fifo.len: return false
+	let id=as_u32(staged[at+4])
+	let p=la_graph_find(slots:, id:)
+	if p==0 or (p-4)/5>=rows.len/LA_GRAPH_WORDS: return false
+	if not la_node_cache_store(edit slots:, rows:, edit fifo:, edit data:, node:, solver: as_u32(staged[at+5]>>32), kind: LA_CACHE_KIND_LAYOUT, id:): return false
+	d.after=1
+	return true
+
+fn la_session_cold_mark(edit d: LaSessionCold, job: LaLayoutJob, c: LaColdContext, staged, marks: Slice[u64], edit keys: Slice[u64], edit data: Slice[u64], edit used: u32, edit retired: LaSessionBookmark) -> bool:
+	facets fuel
+	if la_session_cold_poll(d:, job:, c:, staged:)!=5 or d.marks>marks.len/3: return false
+	let p=d.moved*3
+	if not la_session_keep(edit keys:, edit data:, edit used:, node: la_tree_unpack(marks[p]), fragment: as_u32(marks[p+1]), serial: marks[p+2], edit retired:): return false
+	d.moved=d.moved+1
+	return true
+
+fn la_session_cold_end(edit d: LaSessionCold, job: LaLayoutJob, edit c: LaColdContext, staged: Slice[u64]) -> bool:
+	if la_session_cold_poll(d:, job:, c:, staged:)!=6: return false
+	if not d.done:
+		c.records=0
+		c.bookmarks=0
+		d.done=true
+	return true
+
+// Every observation inserts at most one space. Its dependent edges
+// stay live until the release queue is drained.
+fn la_session_cold_edge(a: Slice[u64], edge: LaOptionalId) -> bool:
+	facets fuel
+	if not edge.present: return true
+	let p=la_intern_id(a:, id: edge.id)
+	return p!=0 and a[p+1]!=0xffffffffffffffff
+
+fn la_session_cold_apply(ops: Slice[u64], edit slots: Slice[u32], edit spaces: Slice[u64], edit exclusions: Slice[u64], edit breaks: Slice[u64], edit fifo: Slice[u64]) -> bool:
+	facets fuel
+	if not la_session_batch_ready(ops:, slots:, spaces:, fifo:, insert: true): return false
+	let n=as_u32(ops[2])
+	var held=false
+	for i in 0..<n:
+		let op=ops[i+3]
+		if (op>>32)==1:
+			if held: return false
+			held=true
+			let v=la_space_interner_get(a: spaces, id: as_u32(op)).value
+			if not la_session_cold_edge(a: exclusions, edge: v.exclusions) or not la_session_cold_edge(a: breaks, edge: v.incoming_break): return false
+	for i in 0..<n:
+		let op=ops[i+3]
+		if (op>>32)==1:
+			let _=la_session_retain_space(edit spaces:, edit exclusions:, edit breaks:, space: as_u32(op))
+		else:
+			let _=la_session_dispatch(op:, edit slots:, edit spaces:, edit fifo:)
+	return true
+
+// A successful first save belongs to the transaction even if the
+// graph loan needs growth. A retry finds that save and never clones
+// twice. The row, serial, cursor and counters publish together.
+fn la_session_cold_observe(edit d: LaSessionCold, job: LaLayoutJob, edit c: LaColdContext, edit serial: u64, staged: Slice[u64], action: u32, node: LaNodeKey, snapshot: LaJobObservation, leaf: bool, input: LaIntrinsicInput, measure: u32, edit t: LaTxnState, edit log: Slice[u64], edit saved: Slice[u64], edit used: u32, edit present: bool, edit row: Slice[u64], edit slots: Slice[u32], edit spaces: Slice[u64], edit exclusions: Slice[u64], edit breaks: Slice[u64], edit fifo: Slice[u64]) -> bool:
+	facets fuel
+	if action<2 or action>4 or la_session_cold_poll(d:, job:, c:, staged:)!=action: return false
+	let at=d.index*8
+	if la_tree_pack(node)!=staged[at+2] or row.len<LA_OBS_WORDS or c.pass_serial!=serial: return false
+	if t.ending or t.undo>log.len/16: return false
+	var prior=snapshot
+	prior.journal=la_txn_should_save(t:, log:, tag: LA_TXN_OBS, key: node)
+	var next=c
+	var draft: FixedArray[u64, 74]=fixed_new()
+	var ops: FixedArray[u64, 19]=fixed_new()
+	if present:
+		for i in 0..<74: draft[i]=row[i]
+	if not la_job_observe_cold(edit c: next, staged: staged.tail(at).take(8), action:, snapshot: prior, input:, measure:, edit row: draft.as_mut_slice(), edit ops: ops.as_mut_slice()): return false
+	if ops[0]==2:
+		if not la_txn_save_header(edit t:, edit log:, key: node, epoch: row[2], run: row[3]): return false
+	if ops[0]==1:
+		if prior.journal:
+			if la_session_save(edit t:, edit log:, edit saved:, edit used:, key: node, present:, row:, edit slots:, edit spaces:, edit exclusions:, edit breaks:)!=1: return false
+		if not la_session_cold_apply(ops: ops.as_slice(), edit slots:, edit spaces:, edit exclusions:, edit breaks:, edit fifo:): return false
+		present=true
+	if present:
+		for i in 0..<74: row[i]=draft[i]
+	serial=next.pass_serial
+	c.pass_serial=serial
+	d.after=action
+	if action==4:
+		if c.drained!=0xffffffff: c.drained=c.drained+1
+		if leaf and c.leaves!=0xffffffff: c.leaves=c.leaves+1
+		d.index=d.index+1
+		d.after=0
+	return true

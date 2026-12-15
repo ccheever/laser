@@ -1,7 +1,7 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
     "base": [
@@ -15,12 +15,12 @@
       "$LASER build channel.lsrk --lean --release --target=wasm32 -o channel.wasm"
     ],
     "native64": {
-      "approved": 81,
-      "residual": 103
+      "approved": 99,
+      "residual": 104
     },
     "wasm32": {
-      "approved": 81,
-      "residual": 103
+      "approved": 99,
+      "residual": 104
     }
   },
   "rung2": {
@@ -34,23 +34,74 @@
       "node $GROUP/oracle/wasm.js tests.wasm",
       "rustc --edition=2021 -O compare.rs -L. -lstatic=carrier -o compare",
       "./compare",
-      "$LASER test seed.lsrk --pilot-fuel 200000000 --json"
+      "$LASER test seed_0.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test seed_1.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test seed_2.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test seed_3.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test seed_4.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test seed_5.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test seed_6.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test seed_7.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test seed_8.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test seed_9.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test seed_10.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test seed_11.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test seed_12.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test seed_13.lsrk --pilot-fuel 200000000 --json",
+      "rustc --edition=2021 -Awarnings smoke.rs -L. -lstatic=carrier",
+      "./smoke"
     ],
     "wake_vectors": 224,
     "events": 997,
-    "passed": 21,
+    "passed": 24,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 21,
+    "wasm": 24,
     "generated": {
       "valid": 534673,
       "invalid": 465327
     },
     "rejected": [
-      "post twice"
+      "duplicate wake",
+      "cancel between dequeue and delivery",
+      "module admission",
+      "module loss",
+      "exact message size",
+      "short message buffer",
+      "plain failure",
+      "stale answer",
+      "double launch",
+      "lost key",
+      "failed write",
+      "source conflict",
+      "stale launch serial",
+      "readiness before arm"
+    ],
+    "adapter_skips": [
+      "ses_carrier_links",
+      "ses_carrier_select",
+      "ses_carrier_start",
+      "ses_carrier_engine",
+      "ses_carrier_continue",
+      "ses_carrier_grow",
+      "ses_carrier_message",
+      "ses_carrier_begin",
+      "ses_carrier_finish",
+      "ses_carrier_wake",
+      "ses_carrier_owned",
+      "ses_carrier_new",
+      "ses_carrier_ask",
+      "ses_carrier_started",
+      "ses_carrier_pending",
+      "ses_carrier_put",
+      "ses_carrier_receive",
+      "ses_carrier_cancel",
+      "ses_carrier_heard",
+      "ses_carrier_loss",
+      "ses_carrier_retire"
     ]
   }
 }

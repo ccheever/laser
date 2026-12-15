@@ -1,0 +1,118 @@
+@export_abi
+pub fn ls_host(s: Slice[u8]) -> u32:
+	if s.len==9 and s.eq_at(0,b"127.0.0.1"): return 0
+	if s.len==3 and s.eq_at(0,b"::1"): return 1
+	if s.len==9 and s.eq_at(0,b"localhost"): return 2
+	return 3
+
+@export_abi
+pub fn ls_family(code: u32) -> u32:
+	if code==1: return 6
+	if code==0 or code==2: return 4
+	return 0
+
+fn ls_alnum(c: u8) -> bool:
+	return (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122)
+
+@export_abi
+pub fn ls_pipe(s: Slice[u8]) -> u32:
+	facets fuel
+	let prefix=b"\x5c\x5c.\x5cpipe\x5cexact-"
+	if s.len<prefix.len or base_compare(a: s.take(prefix.len), b: prefix)!=0: return 1
+	let name=s.tail(prefix.len)
+	if name.len==0 or name.len>128: return 2
+	var dot=false
+	for i in 0..<name.len:
+		let c=name[i]
+		if not ls_alnum(c) and c!=45 and c!=95 and c!=46: return 2
+		if dot and c==46: return 2
+		dot=c==46
+	return 0
+
+// Segment refusal takes precedence over an illegal character anywhere else.
+@export_abi
+pub fn ls_path(s: Slice[u8], origin: u32) -> u32:
+	facets fuel
+	if s.len==0 or s[0]!=47: return 1
+	var invalid=false
+	for i in 0..<s.len:
+		let c=s[i]
+		if c==47 and s.len-i>=3 and s.eq_at(i,b"/.."):
+			if s.len-i==3 or s[i+3]==47: return 2
+		if not ls_alnum(c) and base_find(s: b"-._~!$&'()*+,;=:@/%", needle: s.tail(i).take(1), start: 0)<0:
+			invalid=true
+	if invalid: return 3
+	if origin!=0 and as_u64(origin)+as_u64(s.len)>512: return 4
+	return 0
+
+fn ls_put(edit dst: Slice[u8], at: u32, data: Slice[u8]) -> u32:
+	facets fuel
+	for i in 0..<data.len: dst[at+i]=data[i]
+	return at+data.len
+
+fn ls_dec(edit dst: Slice[u8], at: u32, n: u64) -> u32:
+	return as_u32(base_padded(x: n, hex: false, upper: false, width: 0, at:, edit dst:))
+
+fn ls_word(ip: Slice[u8], i: u32) -> u32:
+	return as_u32(ip[i*2])*256+as_u32(ip[i*2+1])
+
+// IPv6 zero compression chooses the first longest run. A mapped IPv4
+// address retains dotted decimal for its low 32 bits.
+@export_abi
+pub fn ls_origin(ip: Slice[u8], port: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if dst.len<64 or (ip.len!=4 and ip.len!=16): return 0
+	var n=ls_put(edit dst:, at: 0, data: b"http://")
+	var dotted=ip.len==4
+	if ip.len==16:
+		dst[n]=91
+		n+=1
+		var best: u32=1
+		var start: u32=8
+		var run: u32=0
+		for i in 0..<8:
+			if ls_word(ip:, i:)==0:
+				run+=1
+				if run>best:
+					best=run
+					start=i+1-run
+			else: run=0
+		if start==0 and best==5 and ls_word(ip:, i: 5)==65535:
+			n=ls_put(edit dst:, at: n, data: b"::ffff:")
+			dotted=true
+		else:
+			for i in 0..<8:
+				if i==start: n=ls_put(edit dst:, at: n, data: b"::")
+				if i>=start and i<start+best: continue
+				if i!=0 and i!=start+best:
+					dst[n]=58
+					n+=1
+				n=as_u32(base_padded(x: as_u64(ls_word(ip:, i:)), hex: true, upper: false, width: 0, at: n, edit dst:))
+	if dotted:
+		for i in 0..<4:
+			if i!=0:
+				dst[n]=46
+				n+=1
+			n=ls_dec(edit dst:, at: n, n: as_u64(ip[ip.len-4+i]))
+	if ip.len==16:
+		dst[n]=93
+		n+=1
+	dst[n]=58
+	return ls_dec(edit dst:, at: n+1, n: as_u64(port))
+
+// Start and end in the original UTF-8 input, inclusive and exclusive.
+fn ls_trim(s: Slice[u8]) -> u64:
+	facets fuel
+	var a=s.len
+	var b=s.len
+	var i: u32=0
+	while i<s.len:
+		let scalar=base_scalar(s:, at: i)
+		let cp=as_u32(scalar)
+		if cp==0xffffffff: return 0
+		let next=as_u32(scalar>>32)
+		if not base_whitespace(cp):
+			if a==s.len: a=i
+			b=next
+		i=next
+	return (as_u64(a)<<32)|as_u64(b)
