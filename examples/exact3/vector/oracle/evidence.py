@@ -30,7 +30,7 @@ evidence={'crate':crate,'exact3_pin':'fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
  'host':platform.platform(),'command':'bash check.sh',
  'rungs':{
  '1':{'commands':['laser verify --lean --target={native64,wasm32}','laser build --release --lean --target={native64,wasm32}'],'sites':sites},
- '2':{'commands':['cargo build --offline --locked --release -p exact-'+crate,'rustc oracle/vectors.rs and run harvest','cargo test --locked --offline --release -p exact-vector --test lowering --no-run','rustc oracle/plans.rs and run plans','laser test --target=native64','node (Wasm test exports)','rustc oracle/check.rs and run check','laser test mutant.lsrk --target=native64'],
+ '2':{'commands':['cargo build --offline --locked --release -p exact-'+crate,'rustc oracle/vectors.rs and run harvest','cargo test --locked --offline --release -p exact-vector --test lowering --no-run','rustc oracle/plans.rs and run plans','rustc oracle/boundaries.rs and run boundaries (cargo metadata --offline)','laser test --target=native64','node (Wasm test exports)','rustc oracle/check.rs and run check','laser test mutant.lsrk --target=native64'],
  'vectors':counts,'vectors_sha256':hashlib.sha256(ref).hexdigest(),'three_arm_tests':n,'wasm_tests':int((work/'wasm.log').read_text().split()[0]),'native_differential':(work/'diff.log').read_text().splitlines(),'mutations_refused':refused},
  '3':{'commands':[],'tests':0,'status':'not claimed'}}}
 assert evidence['rungs']['2']['wasm_tests']==n
