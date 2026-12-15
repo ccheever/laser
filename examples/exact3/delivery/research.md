@@ -393,7 +393,7 @@ file-protocol and two collection mutants alive. Tests now exercise
 snapshot EOF, missing leases, decimal output exhaustion, invalid job
 shapes, stale completions, cancellation, snapshot read branches, cleanup
 boundaries, staleness during handoff, empty traversal and zero-length
-digest union. The final samples under oracle/*.kmutate.tsv reject
+digest union. The first five samples under oracle/*.kmutate.tsv reject
 40 of 40 in each of collection, directory, files and transfer, and
 38 of 40 in assets. Neither remaining edit changes the output.
 At the exact end, saturating the span and subtracting the equal endpoints
@@ -402,11 +402,45 @@ same limit. See [the survivor log](mutation-survivors.tsv). Samples
 are distinct from the fixed mutations in the full runner and do not
 establish exhaustive branch coverage.
 
+[observed] The other twelve delivery implementations were sampled in
+copied joins against the committed answers using the Wasm sample mode.
+Initial runs accepted 136 of these 480 edits. The new tests exercise
+stale completion IDs, ordering, interrupted operations, invalid key
+offsets, rollback summaries, offline clocks, optional ranges and
+exactly fitting buffers. A test used the reserved binding name `out`
+and failed with LSR0002 before sampling. The corrected host join passed
+before seeding. An interim inventory check also correctly rejected the
+incomplete set of sample files while host and faults were still running.
+
+[observed] The final 17 logs list 674 refusals among 680 changes with
+no timeout. Two store and manifest edits leave the successor and the
+version floor unchanged. Two wire edits reject at the end of the buffer,
+where a subsequent capacity check already refuses. These four and the
+two asset edits are documented individually. The 12 unchanged vendored
+dependency files were checked against their originals and are outside
+the local sample count.
+
+[observed] All product modules and the test runner came from an archive
+of cb099bbf2. Only Rust oracle code extracts reference definitions. The
+K build reads committed K, the checkout's standard library and the
+committed answers. Generated files go under CARGO_TARGET_DIR. On Darwin
+the byte-name test uses the same Rust filter in memory and marks the
+non-UTF-8 disk probe unrun. The Linux injection matrix uses strace. I
+had no macOS arm64 host to test these portability changes.
+
+[observed] Count conversion uses checked u32 conversion in the driver.
+The native probe checks the maximum representable count and its successor
+without allocating a four-gigabyte array. Fallible count paths return
+InvalidInput. Some typed packet builders still use checked unwrap or
+expect when the public carrier has no size refusal. An oversized packet
+can therefore fail at that boundary. The comparison does not establish
+Rust parity for arbitrarily large typed values.
+
 ## Paired timing and memory
 
 [observed] [Current samples](oracle/paired.txt) on 2f0700f0 and Rust
-1.100.1 gave median elapsed times of 13.049 ms Rust, 6.399 ms K and
-14.220 ms Rust control. The combined process peaked at 2,308 KiB.
+1.100.1 gave median elapsed times of 26.464 ms Rust, 13.924 ms K and
+32.859 ms Rust control. The combined process peaked at 18,432 KiB.
 Every run admitted 40,000 of 140,000 keys. The first historical run
 had quite different times on this shared machine.
 
@@ -422,14 +456,21 @@ excluded. The K run here includes all remaining Rust work.
 
 | Measurement | Rust | Mixed K and Rust |
 | --- | ---: | ---: |
-| Median elapsed | 49.735 ms | 63.336 ms |
-| Range | 33.108–70.968 ms | 49.470–95.217 ms |
-| Median peak RSS | 2,304 KiB | 2,304 KiB |
+| Median elapsed | 38.691 ms | 69.610 ms |
+| Range | 24.229–71.596 ms | 50.954–95.786 ms |
+| Median peak RSS | 19,200 KiB | 19,200 KiB |
 | Successful runs after warmup | 9 | 9 |
 
-The median within-pair increase was 17.246 ms. All RSS readings matched
-at the reporting resolution. This cannot resolve small differences in
-live storage. Other lanes and the portable checks were active. The
+The median within-pair increase was 16.541 ms. The wait4 high-water
+mark can include memory inherited from the Python launcher before exec.
+These equal readings cannot resolve the memory used by delivery itself.
+A [separate Linux measurement](oracle/linux-rss.csv) with GNU time
+(`command time -f %M` on each release executable) measured 1,536 KiB
+for the combined telemetry run and 2,304 KiB on all three launches of
+each signed arm. Each launch used a new working directory and TMPDIR.
+An initial manual measurement reused the reference store and returned
+`Err(Quarantined)` for the next launch. The paired runner always uses a
+fresh directory. Other lanes and the trace checks were active. The
 sample includes signing, disk sync latency and scheduler variation.
 It gives no reliable estimate for a larger release or a pure K crate.
 
@@ -448,15 +489,16 @@ would address this separate storage issue.
 [observed] The portable check at compiler 2f0700f0 and Rust fa6a2bcc passed
 17 module builds. Across those builds 2,113 sites were approved and
 965 remained checked at runtime. There were 389 Rust-derived vectors,
-37 additional private checks and three tests from linked Beam sources.
-All 429 tests passed on native O3, native ASan/UBSan and Pilot. All
-426 exported delivery tests passed on Wasm. All 131 seeded changes
+60 additional private checks and three tests from linked Beam sources.
+All 452 tests passed on native O3, native ASan/UBSan and Pilot. All
+449 exported delivery tests passed on Wasm. All 131 seeded changes
 were rejected by a failing test. The internal K controls above include
 test-only probes and are separate from the ignored upstream Rust mutation
-driver and from the external 200-mutation sample.
+driver and from the external 680-mutation sample.
 
-[observed] Independent replay of the committed vectors with RUST_TREE
-set to a missing path passed 429 tests across the same 17 joins. All
+[observed] The standalone run from a git archive with RUST_TREE unset
+built 17 native libraries, executed the 449 exported tests on Wasm and
+passed all 452 tests across the same joins on the three Laser arms. All
 12 vendored K files matched the corresponding source snapshots. A separate
 64 MiB one-shot probe still reported `Trap(FuelExhausted)` in Pilot.
 An exported arena still failed in Wasm clang with `unknown type name
