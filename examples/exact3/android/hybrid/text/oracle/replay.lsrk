@@ -60,6 +60,10 @@ fn ah_text_case(tag: u32,x,want: Slice[u8],edit st: Slice[u64],edit store: Slice
 	if tag==4: return ah_text_key(x:,want:,edit store:)
 	if tag==5: return ah_text_fixed_case(x:,want:)
 	if tag==6: return ah_text_glyph_case(x:,want:)
+	if tag==7:
+		let n=ah_tier2_member(stack: x.read_u32_le(0),kind: as_u32(x[4]),name: x.tail(5),edit dst: store)
+		return n==as_i64(want.len) and store.eq_at(0,want)
+	if tag==8: return ah_tier2_text_invalidate_env(revision: scene_wide(b: x,i: 0))==scene_wide(b: want,i: 0)
 	return ah_text_guard(tag:,x:,want:)
 
 pub fn test_ah_guard_misuse() -> bool:
@@ -69,11 +73,13 @@ pub fn test_ah_guard_misuse() -> bool:
 
 fn ah_text_key(x,want: Slice[u8],edit store: Slice[u8]) -> bool:
 	facets fuel
+	var selected: FixedArray[u32,1]=fixed_new()
 	var styles: FixedArray[u32,256]=fixed_new()
 	let n=x.read_u32_le(8)
 	for i in 0..<n:
 		styles[i]=x.read_u32_le(12+4*i)
-	let size=ah_measure_measure_paragraph(text: x.tail(12+4*n),styles: styles.as_slice().take(n),offer: x.read_u32_le(0),width: x.read_u32_le(4),edit key: store)
+	let size=ah_measure_measure_paragraph(text: x.tail(12+4*n),styles: styles.as_slice().take(n),offer: x.read_u32_le(0),width: x.read_u32_le(4),edit key: store,edit selected: selected.as_mut_slice())
+	if (selected[0]==1)!=(n==14): return false
 	return size==as_i64(want.len) and store.eq_at(0,want)
 
 fn ah_text_fixed_case(x,want: Slice[u8]) -> bool:
@@ -110,22 +116,23 @@ pub fn test_ah_cache_ownership() -> bool:
 
 pub fn test_ah_text_key_boundaries() -> bool:
 	facets fuel
+	var selected: FixedArray[u32,1]=fixed_new()
 	var s: FixedArray[u32,14]=fixed_new()
 	var dst: FixedArray[u8,33]=fixed_new()
 	var metrics: FixedArray[u32,3]=fixed_new()
 	if ah_measure_fixed(text: b"\xff",size: 0,line: 0,width: 0,edit output: metrics.as_mut_slice()): return false
 	if ah_measure_fixed(text: b"",size: 0,line: 0,width: 0,edit output: metrics.as_mut_slice().take_mut(2)): return false
 	s[4]=2
-	if ah_measure_measure_paragraph(text: b"",styles: s.as_slice().take(6),offer: 0,width: 7,edit key: dst.as_mut_slice())!=-2: return false
-	if ah_measure_measure_paragraph(text: b"",styles: s.as_slice().take(7),offer: 1,width: 7,edit key: dst.as_mut_slice().take_mut(32))!=32: return false
+	if ah_measure_measure_paragraph(text: b"",styles: s.as_slice().take(6),offer: 0,width: 7,edit key: dst.as_mut_slice(),edit selected: selected.as_mut_slice())!=-2: return false
+	if ah_measure_measure_paragraph(text: b"",styles: s.as_slice().take(7),offer: 1,width: 7,edit key: dst.as_mut_slice().take_mut(32),edit selected: selected.as_mut_slice())!=32: return false
 	if dst[12]!=1 or dst[24]!=0: return false
-	if ah_measure_measure_paragraph(text: b"",styles: s.as_slice().take(7),offer: 2,width: 7,edit key: dst.as_mut_slice())!=32 or dst.as_slice().read_u32_le(24)!=0x7f800000: return false
-	if ah_measure_measure_paragraph(text: b"",styles: s.as_slice().take(7),offer: 3,width: 7,edit key: dst.as_mut_slice())!=-2: return false
+	if ah_measure_measure_paragraph(text: b"",styles: s.as_slice().take(7),offer: 2,width: 7,edit key: dst.as_mut_slice(),edit selected: selected.as_mut_slice())!=32 or dst.as_slice().read_u32_le(24)!=0x7f800000: return false
+	if ah_measure_measure_paragraph(text: b"",styles: s.as_slice().take(7),offer: 3,width: 7,edit key: dst.as_mut_slice(),edit selected: selected.as_mut_slice())!=-2: return false
 	s[7]=2
-	if ah_measure_measure_paragraph(text: b"a",styles: s.as_slice(),offer: 0,width: 0,edit key: dst.as_mut_slice())!=-2: return false
+	if ah_measure_measure_paragraph(text: b"a",styles: s.as_slice(),offer: 0,width: 0,edit key: dst.as_mut_slice(),edit selected: selected.as_mut_slice())!=-2: return false
 	s[7]=1
-	if ah_measure_measure_paragraph(text: b"a",styles: s.as_slice(),offer: 0,width: 0,edit key: dst.as_mut_slice().take_mut(32))!=-1: return false
-	return ah_measure_measure_paragraph(text: b"\xff",styles: s.as_slice(),offer: 0,width: 0,edit key: dst.as_mut_slice())==-2
+	if ah_measure_measure_paragraph(text: b"a",styles: s.as_slice(),offer: 0,width: 0,edit key: dst.as_mut_slice().take_mut(32),edit selected: selected.as_mut_slice())!=-1: return false
+	return ah_measure_measure_paragraph(text: b"\xff",styles: s.as_slice(),offer: 0,width: 0,edit key: dst.as_mut_slice(),edit selected: selected.as_mut_slice())==-2
 
 fn ah_text_glyph_case(x,want: Slice[u8]) -> bool:
 	facets fuel
@@ -205,3 +212,90 @@ pub fn test_ah_cache_collision_and_recent() -> bool:
 	t[8200]=1027
 	ah_text_evict(edit table: t.as_mut_slice(),edit bytes: b.as_mut_slice())
 	return t[2]==0 and t[3]==0
+
+pub fn test_ah_text_tail_refusals() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,10]=fixed_new()
+	var dst: FixedArray[u8,34]=fixed_new()
+	var scratch: FixedArray[u32,7]=fixed_new()
+	var cursor: FixedArray[u32,1]=fixed_new()
+	cursor[0]=5
+	rows[4]=1
+	rows[5]=2
+	rows[6]=11
+	rows[7]=255
+	rows[8]=1
+	rows[9]=1
+	dst[0]=12
+	if ah_tier2_text_encode_glyph_lines_tail(whole: true,revision: false,rows: rows.as_slice(),data: b"Ax",edit cursor: cursor.as_mut_slice(),edit work: scratch.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(33))!=-1: return false
+	if cursor[0]!=5 or dst[0]!=12: return false
+	if ah_tier2_text_encode_glyph_lines_tail(whole: true,revision: false,rows: rows.as_slice(),data: b"Ax",edit cursor: cursor.as_mut_slice(),edit work: scratch.as_mut_slice().take_mut(6),edit dst: dst.as_mut_slice())!=-1: return false
+	if ah_tier2_text_encode_glyph_lines_tail(whole: true,revision: true,rows: rows.as_slice(),data: b"A",edit cursor: cursor.as_mut_slice(),edit work: scratch.as_mut_slice(),edit dst: dst.as_mut_slice())!=-2: return false
+	if ah_tier2_text_encode_glyph_lines_tail(whole: true,revision: false,rows: rows.as_slice().take(9),data: b"Ax",edit cursor: cursor.as_mut_slice(),edit work: scratch.as_mut_slice(),edit dst: dst.as_mut_slice())!=-2: return false
+	if ah_tier2_text_encode_glyph_lines_tail(whole: true,revision: false,rows: rows.as_slice(),data: b"Ax",edit cursor: cursor.as_mut_slice(),edit work: scratch.as_mut_slice(),edit dst: dst.as_mut_slice())!=34: return false
+	if cursor[0]!=1 or dst[16]!=65 or dst[29]!=120: return false
+	if ah_tier2_text_encode_glyph_lines_tail(whole: false,revision: true,rows: rows.as_slice(),data: b"Ax",edit cursor: cursor.as_mut_slice(),edit work: scratch.as_mut_slice(),edit dst: dst.as_mut_slice())!=25: return false
+	rows[7]=254
+	if ah_tier2_text_encode_glyph_lines_tail(whole: false,revision: true,rows: rows.as_slice(),data: b"Ax",edit cursor: cursor.as_mut_slice(),edit work: scratch.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	if cursor[0]!=1: return false
+	if ah_tier2_text_encode_glyph_lines_tail(whole: true,revision: true,rows: rows.as_slice().take(0),data: b"",edit cursor: cursor.as_mut_slice(),edit work: scratch.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	return cursor[0]==0
+
+pub fn test_ah_text_zero_width() -> bool:
+	facets fuel
+	var m: FixedArray[u32,3]=fixed_new()
+	if not ah_measure_fixed(text: b"word",size: 0x41200000,line: 0,width: 0x80000000,edit output: m.as_mut_slice()): return false
+	if m[0]!=0 or m[1]!=0x41480000: return false
+	if not ah_measure_fixed(text: b"",size: 0xc0000000,line: 0,width: 0,edit output: m.as_mut_slice()): return false
+	return m[0]==0
+
+pub fn test_ah_text_face_reset() -> bool:
+	facets fuel
+	var r: FixedArray[u32,10]=fixed_new()
+	var dst: FixedArray[u8,20]=fixed_new()
+	var work: FixedArray[u32,7]=fixed_new()
+	var cursor: FixedArray[u32,1]=fixed_new()
+	cursor[0]=4
+	r[0]=4
+	r[1]=1
+	if ah_tier2_text_encode_glyph_lines_tail(whole: false,revision: true,rows: r.as_slice().take(5),data: b"",edit cursor: cursor.as_mut_slice(),edit work: work.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	if cursor[0]!=4: return false
+	r[5]=1
+	r[6]=37
+	if ah_tier2_text_encode_glyph_lines_tail(whole: false,revision: true,rows: r.as_slice(),data: b"",edit cursor: cursor.as_mut_slice(),edit work: work.as_mut_slice(),edit dst: dst.as_mut_slice())!=20: return false
+	return cursor[0]==1 and dst.as_slice().read_u32_le(16)==37
+
+pub fn test_ah_text_empty_and_nonfinite() -> bool:
+	facets fuel
+	if ah_text_units(text: b"\xef\xbf\xbf",utf16: true)!=1: return false
+	if ah_text_units(text: b"\xf0\x90\x80\x80",utf16: true)!=2: return false
+	var m: FixedArray[u32,3]=fixed_new()
+	if not ah_measure_fixed(text: b"x",size: 0x41200000,line: 0,width: 0xff800000,edit output: m.as_mut_slice()) or m[0]!=0x40b00000: return false
+	if not ah_measure_fixed(text: b"x",size: 0x41200000,line: 0,width: 0x7fc00000,edit output: m.as_mut_slice()) or m[0]!=0x40b00000: return false
+	var s: FixedArray[u32,14]=fixed_new()
+	var dst: FixedArray[u8,48]=fixed_new()
+	var choice: FixedArray[u32,1]=fixed_new()
+	if ah_measure_measure_paragraph(text: b"",styles: s.as_slice().take(0),offer: 0,width: 0,edit key: dst.as_mut_slice(),edit selected: choice.as_mut_slice())!=-2: return false
+	if ah_measure_measure_paragraph(text: b"",styles: s.as_slice().take(8),offer: 0,width: 0,edit key: dst.as_mut_slice(),edit selected: choice.as_mut_slice())!=-2: return false
+	if ah_measure_measure_paragraph(text: b"",styles: s.as_slice(),offer: 0,width: 0,edit key: dst.as_mut_slice(),edit selected: choice.as_mut_slice().take_mut(0))!=-1: return false
+	dst[32]=81
+	if ah_measure_measure_paragraph(text: b"",styles: s.as_slice(),offer: 0,width: 0,edit key: dst.as_mut_slice(),edit selected: choice.as_mut_slice())!=32: return false
+	return dst[32]==81 and choice[0]==1
+
+pub fn test_ah_text_seen_wrap() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,20]=fixed_new()
+	var workspace: FixedArray[u32,13]=fixed_new()
+	var dst: FixedArray[u8,43]=fixed_new()
+	var cursor: FixedArray[u32,1]=fixed_new()
+	rows[1]=0xffffffff
+	if ah_tier2_text_encode_glyph_lines_tail(whole: true,revision: true,rows: rows.as_slice().take(5),data: b"",edit cursor: cursor.as_mut_slice(),edit work: workspace.as_mut_slice(),edit dst: dst.as_mut_slice())!=-2: return false
+	// All three nodes hash to the final slot in a nine-slot table.
+	for i in 0..<4:
+		rows[i*5]=1
+		rows[1+i*5]=3+8*(i%3)
+		rows[4+i*5]=1
+	let n=ah_tier2_text_encode_glyph_lines_tail(whole: false,revision: true,rows: rows.as_slice(),data: b"a",edit cursor: cursor.as_mut_slice(),edit work: workspace.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if n!=43 or dst.as_slice().read_u32_le(8)!=3: return false
+	if dst.as_slice().read_u32_le(4)!=0 or dst.as_slice().read_u32_le(39)!=0: return false
+	return workspace[12]==1 and workspace[4]==6 and workspace[5]==11

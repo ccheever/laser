@@ -46,14 +46,14 @@ pub fn ah_measure_fixed(text: Slice[u8],size,line,width: u32,edit output: Slice[
 // cumulative byte end, size, weight, family, style, numeric flags, line.
 // Key words are size, weight, family, italic, line, tabular, width, bytes.
 @export_abi
-pub fn ah_measure_measure_paragraph(text: Slice[u8],styles: Slice[u32],offer,width: u32,edit key: Slice[u8]) -> i64:
+pub fn ah_measure_measure_paragraph(text: Slice[u8],styles: Slice[u32],offer,width: u32,edit key: Slice[u8],edit selected: Slice[u32]) -> i64:
 	facets fuel
 	if styles.len<7 or styles.len%7!=0 or offer>2: return -2
 	let runs=styles.len/7-1
 	var spans=runs
 	if runs<=1: spans=0
 	let need=32+as_u64(text.len)+14*as_u64(spans)
-	if need>as_u64(key.len): return -1
+	if need>as_u64(key.len) or selected.len<1: return -1
 	var row: u32=0
 	if runs==1: row=7
 	var end: u32=0
@@ -89,4 +89,5 @@ pub fn ah_measure_measure_paragraph(text: Slice[u8],styles: Slice[u32],offer,wid
 	scene_put32(edit dst: key,i: 28,v: text.len)
 	for i in 0..<text.len:
 		key[32+i]=text[i]
+	selected[0]=row/7
 	return as_i64(need)

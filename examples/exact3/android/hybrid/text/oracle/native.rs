@@ -3,18 +3,24 @@ use exact_engine_api::{Measurement, StyledPlatform};
 use exact_scene::text::{AxisOffer, Paragraph, ResolvedStyle, TextRun};
 use std::hint::black_box;
 
-mod k {
+pub(crate) mod k {
     include!(concat!(env!("AH_ABI"), "/hybrid.rs"));
+}
+
+thread_local! {
+    static KEYS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
 }
 
 pub(crate) fn check_key(text: &[u8], styles: &[u32], offer: u32, width: u32, want: &[u8]) {
     let mut dst = vec![0; want.len()];
-    let n = k::ah_measure_measure_paragraph(text, styles, offer, width, &mut dst).unwrap();
+    let n =
+        k::ah_measure_measure_paragraph(text, styles, offer, width, &mut dst, &mut [0]).unwrap();
     assert_eq!(
         (n, &dst[..]),
         (want.len() as i64, want),
         "{text:?} {styles:?} {offer} {width}"
     );
+    KEYS.with(|n| n.set(n.get() + 1));
 }
 #[test]
 fn ah_generated() {
@@ -35,7 +41,6 @@ fn ah_generated() {
     let mut invalid = 0;
     let cache = CachedMeasure::new(FixedMeasure);
     let mut result = [0; 3];
-    let mut keys = 0;
     let mut input = String::new();
     for i in 0..1_000_000 {
         input.clear();
@@ -104,8 +109,9 @@ fn ah_generated() {
             atoms: Default::default(),
         };
         black_box(cache.measure(&r));
-        keys += 1;
     }
+    let keys = KEYS.with(|n| n.get());
+    assert_eq!(keys, valid + invalid);
     std::fs::write(
         std::env::var("AH_RESULTS").unwrap(),
         format!(

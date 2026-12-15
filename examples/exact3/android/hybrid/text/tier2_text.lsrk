@@ -66,7 +66,12 @@ pub fn ah_tier2_text_encode_glyph_lines_tail(whole,revision: bool,rows: Slice[u3
 		let id=rows[pos+1]
 		let offset=rows[pos+3]
 		let len=rows[pos+4]
-		if kind>3 or offset>data.len or len>data.len-offset: return -2
+		if kind>4 or offset>data.len or len>data.len-offset: return -2
+		// A present shaper may have reset to fewer faces. No shaper
+		// preserves the old cursor. An empty delta publishes neither.
+		if kind==4:
+			high=id
+			continue
 		if kind==0:
 			if id<start: continue
 			if id==0xffffffff: return -2

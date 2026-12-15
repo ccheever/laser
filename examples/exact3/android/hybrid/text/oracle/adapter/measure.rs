@@ -47,7 +47,10 @@ impl<M: AndroidMeasure> StyledPlatform for CachedMeasure<M> {
     fn measure(&self, r: &Measurement<'_>) -> Metrics {
         let (text, styles, offer, width) = rows(r);
         let mut key = vec![0; 32 + text.len() + 14 * r.runs.len()];
-        let n = k::ah_measure_measure_paragraph(&text, &styles, offer, width, &mut key).unwrap();
+        let mut selected = [0];
+        let n =
+            k::ah_measure_measure_paragraph(&text, &styles, offer, width, &mut key, &mut selected)
+                .unwrap();
         key.truncate(usize::try_from(n).unwrap());
         {
             let Storage { table, bytes } = &mut *self.cache.borrow_mut();
@@ -62,10 +65,9 @@ impl<M: AndroidMeasure> StyledPlatform for CachedMeasure<M> {
                 _ => unreachable!(),
             }
         }
-        let style = if let [run] = r.runs {
-            run.style
-        } else {
-            r.paragraph.strut
+        let style = match selected[0] {
+            0 => r.paragraph.strut,
+            n => r.runs[n as usize - 1].style,
         };
         let width = f32::from_le_bytes(key[24..28].try_into().unwrap());
         let metrics = self.inner.measure_paragraph(

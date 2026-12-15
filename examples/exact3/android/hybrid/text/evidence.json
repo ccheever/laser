@@ -1,0 +1,177 @@
+{
+  "adapter": {
+    "passed": 51,
+    "failed": 0,
+    "ignored": 0,
+    "math": {
+      "checked": 1000000,
+      "platform_mismatches": 0,
+      "max_ulp": 0
+    },
+    "bypass_refused": [
+      "ah_jni_step",
+      "ah_jni_fallback",
+      "ah_measure_fixed",
+      "ah_measure_measure_paragraph",
+      "ah_measure_lookup",
+      "ah_measure_insert",
+      "ah_tier2_text_invalidate_env",
+      "ah_tier2_text_encode_glyph_lines_tail",
+      "ah_tier2_member"
+    ]
+  },
+  "mechanical": {
+    "results": {
+      "text/cache.lsrk": {
+        "tried": 32,
+        "refused": 31,
+        "equivalent": 1
+      },
+      "text/jni_measure.lsrk": {
+        "tried": 32,
+        "refused": 32,
+        "equivalent": 0
+      },
+      "text/measure.lsrk": {
+        "tried": 32,
+        "refused": 31,
+        "equivalent": 1
+      },
+      "text/tier2_text.lsrk": {
+        "tried": 32,
+        "refused": 32,
+        "equivalent": 0
+      }
+    },
+    "reproduce": "./check.sh audit",
+    "fresh": false
+  },
+  "faults": [
+    [
+      "if op==18: return 19",
+      "if op==18: return 22"
+    ],
+    [
+      "if op==8: return 21",
+      "if op==8: return 20"
+    ],
+    [
+      "if utf16 and code>0xffff:",
+      "if false:"
+    ],
+    [
+      "if runs==1: row=7",
+      "if false: row=7"
+    ],
+    [
+      "let n=table[2]",
+      "let n=table[2]-1"
+    ],
+    [
+      "table[0]=1024",
+      "table[0]=1025"
+    ],
+    [
+      "if stack<8: return 0",
+      "if stack<=8: return 0"
+    ],
+    [
+      "if kind==2 and rows[pos+2]!=255:",
+      "if kind==2:"
+    ]
+  ],
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "reference": {
+    "passed": 54,
+    "failed": 0,
+    "ignored": 0,
+    "detail": {
+      "calls": {
+        "measure::tests::a_cold_session_allocates_no_table_and_an_entire_list_fits": 8192,
+        "measure::tests::a_stream_without_reuse_releases_all_old_rows_at_capacity": 4097,
+        "measure::tests::cache_distinguishes_text_style_and_width_while_reusing_equal_requests": 16,
+        "measure::tests::keep_a_recurring_label_when_a_long_list_fills_the_cache": 16384,
+        "measure::tests::later_spans_and_their_boundaries_stay_in_the_key": 6,
+        "measure::tests::rolling_over_the_request_count_keeps_only_the_recent_rows": 4102
+      },
+      "hits": {
+        "measure::tests::a_cold_session_allocates_no_table_and_an_entire_list_fits": 4096,
+        "measure::tests::a_stream_without_reuse_releases_all_old_rows_at_capacity": 0,
+        "measure::tests::cache_distinguishes_text_style_and_width_while_reusing_equal_requests": 8,
+        "measure::tests::keep_a_recurring_label_when_a_long_list_fills_the_cache": 8191,
+        "measure::tests::later_spans_and_their_boundaries_stay_in_the_key": 3,
+        "measure::tests::rolling_over_the_request_count_keeps_only_the_recent_rows": 5
+      }
+    }
+  },
+  "native": {
+    "fixed": [
+      1000000,
+      500224,
+      499776
+    ],
+    "paragraph": [
+      1000000
+    ]
+  },
+  "inputs": [
+    "vendor/scene/bytes.lsrk",
+    "text/vendor/base/libm/integral.lsrk",
+    "text/jni_measure.lsrk",
+    "text/measure.lsrk",
+    "text/cache.lsrk",
+    "text/tier2_text.lsrk"
+  ],
+  "rung1": {
+    "native": {
+      "approved": 202,
+      "residual": 213
+    },
+    "wasm32": {
+      "approved": 202,
+      "residual": 213
+    }
+  },
+  "replay": {
+    "vectors": 277,
+    "cases": {
+      "6": 68,
+      "1": 40,
+      "2": 8,
+      "3": 8,
+      "4": 102,
+      "5": 45,
+      "8": 3,
+      "7": 3
+    },
+    "tests": 12,
+    "arms": 3
+  },
+  "wasm": 277,
+  "commands": [
+    "$LASER build hybrid.lsrk --release --lean --static-lib libfields.a --emit-abi abi",
+    "$LASER build hybrid.lsrk --release --lean --target=wasm32 -o group.wasm",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --features tier2-text --lib --test custom_fonts --test tier2_text",
+    "$LASER test cases.lsrk --pilot-fuel 200000000",
+    "$LASER build cases.lsrk --target=wasm32 --release --lean --wasm-ld-arg=-zstack-size=524288 -o cases.wasm",
+    "node $ROOT/oracle/group.js text",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --features tier2-text --lib --test custom_fonts --test tier2_text --no-run --message-format=json",
+    "rustc --edition=2021 -O $ROOT/text/oracle/round.rs --extern libm=/home/ccheever/k-port/lanes/android-hybrid-lead/scratch/target/debug/build/libm/6af3102b75487ffe/out/liblibm-6af3102b75487ffe.rlib -L $WORK -l static=fields -o round",
+    "$WORK/round",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --features tier2-text --lib --test custom_fonts --test tier2_text",
+    "AH_SKIP=ah_jni_step exact_android jni_measure_guard_clears",
+    "AH_SKIP=ah_jni_fallback exact_android jni_measure_guard_clears",
+    "AH_SKIP=ah_measure_fixed exact_android cache_distinguishes_text_style",
+    "AH_SKIP=ah_measure_measure_paragraph exact_android cache_distinguishes_text_style",
+    "AH_SKIP=ah_measure_lookup exact_android cache_distinguishes_text_style",
+    "AH_SKIP=ah_measure_insert exact_android cache_distinguishes_text_style",
+    "AH_SKIP=ah_tier2_text_invalidate_env tier2_text tier2_apps_incremental",
+    "AH_SKIP=ah_tier2_text_encode_glyph_lines_tail tier2_text tier2_apps_incremental",
+    "AH_SKIP=ah_tier2_member custom_fonts tier2_android_shaper",
+    "$LASER test fault.lsrk --pilot-fuel 200000000 for each directed edit",
+    "rustc --version"
+  ]
+}

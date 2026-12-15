@@ -45,7 +45,19 @@ def exercise(c, group, targets):
     env = dict(os.environ,RUSTFLAGS=c.FLAGS,RUST_TEST_THREADS="1",
                AH_ABI=str(work/"abi"), AH_ADAPTER=str(work))
     artifacts = c.run([*cmd,"--no-run","--message-format=json"],tree,env=env)
-    bins = {a["target"]["name"]:a["executable"] for a in map(json.loads,artifacts.splitlines())
+    records = list(map(json.loads,artifacts.splitlines()))
+    math = {}
+    example=c.ROOT/group/"oracle/round.rs"
+    if example.is_file():
+        libs = {f for item in records if item["reason"]=="compiler-artifact" and item["target"]["name"]=="libm"
+                for f in item["filenames"] if f.endswith(".rlib")}
+        lib, = libs
+        c.run(["rustc","--edition=2021","-O",str(example),"--extern","libm="+lib,
+               "-L", str(work), "-l", "static=fields", "-o","round"],work,env=env)
+        checked,mismatches,max_ulp=map(int,c.run([str(work/"round")],work).split())
+        assert checked>=1_000_000
+        math=dict(checked=checked,platform_mismatches=mismatches,max_ulp=max_ulp)
+    bins = {a["target"]["name"]:a["executable"] for a in records
             if a.get("executable") and a["profile"]["test"]}
     c.LOG.append(" ".join(cmd))
     positive = integration.suite(tree,cmd,env,work/"integrated.log")
@@ -56,4 +68,6 @@ def exercise(c, group, targets):
         integration.suite(pkg,[bins[target],case],bypass,work/f"bypass_{entry}.log",True)
         refused.append(entry)
         print("refused bypass",entry,flush=True)
+    if math:
+        positive["math"]=math
     return dict(positive, bypass_refused=refused)

@@ -45,6 +45,7 @@ def harvest():
     tree = c.workspace()
     pkg = tree / "android/hybrid"
     trace.unlink(missing_ok=True)
+    (work/"cache.log").unlink(missing_ok=True)
     (pkg/"src/ah_trace.rs").write_text((c.ROOT/"oracle/trace.rs").read_text())
     with (pkg/"src/lib.rs").open("a") as out:
         out.write("\npub mod ah_trace;\n")
@@ -61,9 +62,11 @@ def harvest():
         args = ["--config","profile.test.package.exact-android.opt-level=3",*args]
     cmd = ["cargo","test","--offline","--locked","-p","exact-android",*c.FEATURES,*args]
     env = dict(os.environ,RUSTFLAGS=c.FLAGS,RUST_TEST_THREADS="1",AH_ABI=str(work/"abi"),
-               AH_ADAPTER=str(work),AH_TRACE=str(trace),AH_MODE=mode,AH_RESULTS=str(metrics))
+               AH_ADAPTER=str(work),AH_TRACE=str(trace),AH_CACHE_LOG=str(work/"cache.log"),AH_MODE=mode,AH_RESULTS=str(metrics))
     c.LOG.append(" ".join(cmd))
     counts = integration.suite(tree,cmd,env,work/"capture.log")
+    if "trace_counts" in config and mode not in ("stress","bench"):
+        counts["detail"]=config["trace_counts"](work)
     return counts
 
 
@@ -121,7 +124,7 @@ def main():
     if trace.read_bytes()!=vectors.read_bytes():
         raise SystemExit("inspect changed trace at "+str(trace))
     info,src = replay()
-    c.run([c.LASER,"build","cases.lsrk","--target=wasm32","--release","--lean","-o","cases.wasm"])
+    c.run([c.LASER,"build","cases.lsrk","--target=wasm32","--release","--lean",*config.get("WASM_TEST_FLAGS",[]),"-o","cases.wasm"])
     c.run(["node",str(c.ROOT/"oracle/group.js"),name])
     adapter=bridge.exercise(c,name,config["TARGETS"]) if "install" in config else {}
     faults=review.directed(c,src,config["CHANGES"])

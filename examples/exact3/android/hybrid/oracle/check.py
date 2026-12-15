@@ -21,7 +21,7 @@ LOG = []
 
 
 def run(cmd, cwd=WORK, **kw):
-    show = " ".join(map(str, cmd)).replace(str(WORK), "$WORK").replace(LASER, "$LASER").replace(str(ROOT), "$ROOT").replace(str(WORK.parent), "$CARGO_TARGET_DIR")
+    show = " ".join(map(str, cmd)).replace(str(WORK), "$WORK").replace(LASER, "$LASER").replace(str(ROOT), "$ROOT").replace(str(Path(os.environ["CARGO_TARGET_DIR"]).resolve()), "$CARGO_TARGET_DIR")
     print("+", show, flush=True)
     LOG.append(show)
     p = subprocess.run(cmd, cwd=cwd, text=True, stdout=subprocess.PIPE, **kw)

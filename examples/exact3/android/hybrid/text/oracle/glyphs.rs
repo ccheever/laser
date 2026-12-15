@@ -16,6 +16,7 @@ fn glyph_loans(
         for (i, key) in ops.face_entries_since(0) {
             add(0, i, 0, &key)
         }
+        add(4, ops.face_count() as u32, 0, "");
     }
     let wire = |id| {
         snapshot
