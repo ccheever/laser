@@ -1,0 +1,194 @@
+{
+  "workload": "Literal initializer, derive with two fixed reads, interpolated text",
+  "commands": [
+    "rustc --edition=2021 -O --crate-type=rlib --crate-name web_bindings_adapter -L native=$TMPDIR/integration -l static=webbindings oracle/adapter/lib.rs -o $TMPDIR/integration/libweb_bindings_adapter.rlib",
+    "cargo test --manifest-path $TMPDIR/timing/Cargo.toml --offline --locked --release --lib -p exact-static-web --no-run --message-format=json",
+    "CONSTANT_SAMPLE={rust,k} CONSTANT_REPEATS=2048 $test_bin --exact bindings::timing::compare_constant_batch --nocapture"
+  ],
+  "samples": [
+    {
+      "k": {
+        "elapsed_ns": 9080958,
+        "checksum": 6165181653759779183,
+        "calls": 6144,
+        "peak_rss_bytes": 10436608
+      },
+      "rust": {
+        "elapsed_ns": 7331000,
+        "checksum": 6165181653759779183,
+        "calls": 6144,
+        "peak_rss_bytes": 10420224
+      }
+    },
+    {
+      "rust": {
+        "elapsed_ns": 5427750,
+        "checksum": 6165181653759779183,
+        "calls": 6144,
+        "peak_rss_bytes": 10452992
+      },
+      "k": {
+        "elapsed_ns": 6333084,
+        "checksum": 6165181653759779183,
+        "calls": 6144,
+        "peak_rss_bytes": 10452992
+      }
+    },
+    {
+      "k": {
+        "elapsed_ns": 11373041,
+        "checksum": 6165181653759779183,
+        "calls": 6144,
+        "peak_rss_bytes": 10436608
+      },
+      "rust": {
+        "elapsed_ns": 2985833,
+        "checksum": 6165181653759779183,
+        "calls": 6144,
+        "peak_rss_bytes": 10452992
+      }
+    },
+    {
+      "rust": {
+        "elapsed_ns": 2236500,
+        "checksum": 6165181653759779183,
+        "calls": 6144,
+        "peak_rss_bytes": 10452992
+      },
+      "k": {
+        "elapsed_ns": 5011417,
+        "checksum": 6165181653759779183,
+        "calls": 6144,
+        "peak_rss_bytes": 10485760
+      }
+    },
+    {
+      "k": {
+        "elapsed_ns": 11462375,
+        "checksum": 6165181653759779183,
+        "calls": 6144,
+        "peak_rss_bytes": 10469376
+      },
+      "rust": {
+        "elapsed_ns": 2186834,
+        "checksum": 6165181653759779183,
+        "calls": 6144,
+        "peak_rss_bytes": 10420224
+      }
+    },
+    {
+      "rust": {
+        "elapsed_ns": 2253209,
+        "checksum": 6165181653759779183,
+        "calls": 6144,
+        "peak_rss_bytes": 10485760
+      },
+      "k": {
+        "elapsed_ns": 4099625,
+        "checksum": 6165181653759779183,
+        "calls": 6144,
+        "peak_rss_bytes": 10436608
+      }
+    },
+    {
+      "k": {
+        "elapsed_ns": 5158792,
+        "checksum": 6165181653759779183,
+        "calls": 6144,
+        "peak_rss_bytes": 10436608
+      },
+      "rust": {
+        "elapsed_ns": 5928125,
+        "checksum": 6165181653759779183,
+        "calls": 6144,
+        "peak_rss_bytes": 10485760
+      }
+    },
+    {
+      "rust": {
+        "elapsed_ns": 10184458,
+        "checksum": 6165181653759779183,
+        "calls": 6144,
+        "peak_rss_bytes": 10452992
+      },
+      "k": {
+        "elapsed_ns": 5374125,
+        "checksum": 6165181653759779183,
+        "calls": 6144,
+        "peak_rss_bytes": 10452992
+      }
+    },
+    {
+      "k": {
+        "elapsed_ns": 12607792,
+        "checksum": 6165181653759779183,
+        "calls": 6144,
+        "peak_rss_bytes": 10420224
+      },
+      "rust": {
+        "elapsed_ns": 2587084,
+        "checksum": 6165181653759779183,
+        "calls": 6144,
+        "peak_rss_bytes": 10452992
+      }
+    }
+  ],
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "sha256": "338f81f5d0e550b460769a0220f2d424e4e18e5539b078f6734e02dd73d8a524",
+  "paired_ratio": {
+    "low": 0.8702232156035846,
+    "median": 1.8194606004147862,
+    "high": 4.873360122825544
+  },
+  "medians": {
+    "elapsed_ns": {
+      "rust": 2985833,
+      "k": 6333084
+    },
+    "peak_rss_bytes": {
+      "rust": 10452992,
+      "k": 10436608
+    }
+  },
+  "rust_rust_elapsed_ns": [
+    [
+      4389750,
+      2155667
+    ],
+    [
+      2250875,
+      5132333
+    ],
+    [
+      6870959,
+      2932666
+    ],
+    [
+      4269792,
+      2931958
+    ],
+    [
+      1762084,
+      2237125
+    ],
+    [
+      1696542,
+      2163625
+    ],
+    [
+      2213459,
+      2219791
+    ],
+    [
+      2455791,
+      2250208
+    ],
+    [
+      2185083,
+      2461166
+    ]
+  ]
+}

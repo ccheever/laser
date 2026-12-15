@@ -48,16 +48,17 @@ why a slot cannot identify the solver outside its session. Rust still
 inserts general CalcValue trees and retains typed mutation payloads.
 
 For incremental/revalidate.rs the file claim is rung 2. The adapter
-calls the K review commands, including counters, escalation, checkpoint
+calls K for first-match root lookup, counters, escalation, checkpoint
 and retirement policy, refusals and ordered publication. Rust drives
-the async loop, owns typed marks, finds roots, lends provider values
+the async loop, owns typed marks, projects root keys, lends provider values
 and performs tree, solver and scene effects. The separate standalone
 validation cursor runs in K replay. See AUDIT-RESPONSE.md for the tests
 that distinguish these paths.
 
 For incremental/rollback.rs the claim is partial at rung 3. K issues
-the credit, suspension, replacement and undo commands. Rust executes
-the typed tree operations and walks. Only la_txn_wide in restore.lsrk
+the credit, suspension, replacement, eviction and undo commands. K
+sets each patch batch size and decrements the counts. Rust pops typed
+keys, updates the map and executes tree restoration and ancestor walks. Only la_txn_wide in restore.lsrk
 runs through the adapter. The other five functions there are exercised
 at rung 2 against the standalone tree representation.
 
@@ -71,6 +72,8 @@ at rung 2 against the standalone tree representation.
 | la_txn_retire_layout, la_txn_retire_one | Retain a graph root through a LIFO walk. Supply immutable list loans, a patch projection sorted by packed key and space for retired key and index pairs. Report false abandons the walk and drops its hold. |
 | la_txn_save_observation, la_txn_finish_observation | Save the old row once and stage graph holds. Commit drops the saved row. Rollback drops its replacement and transfers the saved row back, including an absent entry. |
 | la_txn_poll_tree | Drive a tree-only journal to yield or completion. Non-tree holds require separate job effects. The adapter drives those via la_txn_end_poll and la_txn_wide_credit. |
+| la_txn_find_root | Project one word per named root with the index high and generation low. The first match wins. The end offset means absent. |
+| la_txn_chain_batch, la_txn_chain_debit | Lend the remaining chain length as u64. Pop the low word's count from the tail. Bit 32 means this is the final batch. Only present positive counts are debited. Remove an entry when its result is zero. |
 | la_txn_review_poll, la_txn_review_answer, la_txn_publication | Preserve phase and root offset in a two-word cursor. A 14-word row holds the u64 question count and offset, current answer, serial, three running counts and refusal token. The producer retains the growable typed answer list across suspension. K selects the ordered publication requests. The drop bridge releases a mismatched box first and drains the accepted prefix in insertion order. |
 | la_txn_undo_program, la_txn_patch_request, la_txn_close_request | Decode all eleven undo variants. Keep a detached move for its second step. Restore the current patch count before publication. Reclaim marks before asking for one bounded release batch. |
 | la_txn_product_program, la_txn_run_request | The typed adapter calls the K program for each main and requests the next action after every job completion. A fresh 64-unit budget accompanies each poll and each release pass. The K-only binaries use la_txn_run for the corresponding private one-root session. |
@@ -105,9 +108,19 @@ at run time. All dependency locations come from Cargo JSON. Run here.
   baseline is in oracle/bench.csv. The earlier pinned rerun is in
   oracle/bench-steer.csv. See oracle/bench-update3.csv for the
   previous compiler, oracle/bench-audit.csv for the first audit response
-  and oracle/bench-update4.csv for the rollback audit.
+  oracle/bench-update4.csv for the rollback audit and oracle/bench-update5.csv
+  for the third audit.
 
-A successful run writes `$CARGO_TARGET_DIR/txn/evidence.json`. The
+The optional root and patch differential uses the generated library
+from the full check. Run it in the group directory.
+
+```sh
+out="$CARGO_TARGET_DIR/txn"
+rustc --edition=2024 -Copt-level=3 --extern "txn_k=$out/libtxn_k.rlib" oracle/lookup.rs -o "$out/lookup"
+"$out/lookup"
+```
+
+A successful run of the full check writes `$CARGO_TARGET_DIR/txn/evidence.json`. The
 checked-in file is a snapshot. The lead also collects the new file
 from its disposable group copy. Build and replay need no Rust tree.
 All generated sources, Cargo mirrors and mutation copies live under
@@ -131,6 +144,17 @@ The test must then fail, or the stock-checked example output or private
 observations must change. Both root and observation replacement calls
 are tested independently at selection and release. Commit entry and
 rollback entry have separate substitutions.
+
+The additional in-range trials change a command, a count or a written
+field. For the driver, substituting DROP for PRINT must produce a
+successful exit with different stdout. The example program, fixed
+frame and seeded lookup have the same strict output requirement.
+This catches a caller that checks a command's range and then makes
+the decision again in Rust. The private job tests warm a cache and
+repeat the same layout ID with and without a patched descendant.
+They also observe a 65-entry cleanup, its final map removal, eviction,
+parent escalation, release completion, work counts and run serial.
+
 Private cases run against the original bodies after
 the stock tests and compare signed-zero keys, infinite fractions, chunk boundaries, an
 idle future, bookmark edits and bounded patch restoration. They also
@@ -156,9 +180,9 @@ The calculation harness compares 1,048,576 insertions against the
 pinned CalcTable, retaining the input bits of authored NaNs. The
 infinite-fraction case is the only one that generates a NaN.
 
-The fifteen entries in SOURCES contain 2,009 K lines. Local scaffolding
-has 1,324 K test lines, 14 K reproducer lines, 208 Rust harness and
-benchmark lines, 803 Rust adapter lines, 777 Python adapter lines, 640
+The fifteen entries in SOURCES contain 2,035 K lines. Local scaffolding
+has 1,390 K test lines, 14 K reproducer lines, 253 Rust harness and
+benchmark lines, 908 Rust adapter lines, 851 Python adapter lines, 641
 other Python lines, 17 C lines, 14 JavaScript lines and 19 shell lines.
 Counts include blanks and comments. Generated bindings, committed data
 and the other groups' producer bridges are excluded.

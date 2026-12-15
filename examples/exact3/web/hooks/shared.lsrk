@@ -1,0 +1,487 @@
+
+fn web_hooks_repair(edit buf: Arena[u8], f: u64, adopting: bool) -> bool:
+	facets no_gc, fuel
+	let hold=web_hooks_early(f)
+	let offer=(f&WEB_HOOKS_TEXT)!=0 and (f&WEB_HOOKS_CHANGE)!=0
+	let writes=offer and not (f&WEB_HOOKS_OTHER_ROWS)!=0 and not (f&WEB_HOOKS_BOUND_CHANGE)!=0 and not (f&WEB_HOOKS_EDITABLE)!=0
+	let debt=not writes and (hold or offer or (f&WEB_HOOKS_EDITABLE)!=0)
+	let share=hold and offer and not writes and not (f&WEB_HOOKS_OTHER_ROWS)!=0 and not (f&WEB_HOOKS_EDITABLE)!=0
+	let live=share and (f&WEB_HOOKS_REMOVABLE)!=0
+	let only=web_hooks_text_only(f)
+	let values=(f&WEB_HOOKS_TEXT_ROWS)!=0 or (f&WEB_HOOKS_RANGE)!=0 or (f&WEB_HOOKS_CALENDAR)!=0
+	let readonlyAdopt=(f&WEB_HOOKS_ROUTED)!=0 and (f&WEB_HOOKS_TEXT_ROWS)!=0 and not (f&WEB_HOOKS_TEXT)!=0 and not (f&WEB_HOOKS_EDITABLE)!=0
+	if not web_hooks_add(edit buf:, s: b"function controlRepair(n,write=false){"): return false
+	if (f&WEB_HOOKS_PRESSES)!=0:
+		if not web_hooks_add(edit buf:, s: b"if(n._replay)return;"): return false
+	if writes and hold:
+		if not web_hooks_add(edit buf:, s: b"if(n.composing||n._hold)return;"): return false
+	else:
+		if hold:
+			if not web_hooks_add(edit buf:, s: b"if(n.composing||n._hold){if(write)n._owed=true;return}"): return false
+		else:
+			if offer or (f&WEB_HOOKS_EDITABLE)!=0:
+				if not web_hooks_add(edit buf:, s: b"if(n.composing){if(write)n._owed=true;return}"): return false
+			else:
+				if (f&WEB_HOOKS_TEXT)!=0 or (f&WEB_HOOKS_EDITABLE)!=0:
+					if not web_hooks_add(edit buf:, s: b"if(n.composing)return;"): return false
+	if (f&WEB_HOOKS_CLICK)!=0:
+		if not web_hooks_add(edit buf:, s: b"if(n._click)return;"): return false
+	if (f&WEB_HOOKS_SELECT)!=0:
+		if (f&WEB_HOOKS_CHECKED)!=0 or values:
+			if not web_hooks_add(edit buf:, s: b"if(n.localName==='select'){controlSelect(n,write);return}"): return false
+		else:
+			if not web_hooks_add(edit buf:, s: b"controlSelect(n,write);"): return false
+	if (f&WEB_HOOKS_CHECKED)!=0:
+		if not web_hooks_add(edit buf:, s: b"if(n.type==='checkbox'){if(write||n.checked!==n.model){n.checked=n.model;n._shown=null;}return}"): return false
+	if not (f&WEB_HOOKS_OTHER_ROWS)!=0:
+		if (f&WEB_HOOKS_TEXT_WRITER)!=0:
+			if (f&WEB_HOOKS_UNBOUND_TEXT)!=0:
+				if not web_hooks_add(edit buf:, s: b"if(n.model===undefined)return;"): return false
+			if not web_hooks_add(edit buf:, s: b"if(n.value!==n.model){"): return false
+			if not web_hooks_clear_write(edit buf:, f:): return false
+			if not web_hooks_add(edit buf:, s: b"}"): return false
+		else:
+			if not web_hooks_add(edit buf:, s: b"if("): return false
+			if (f&WEB_HOOKS_UNBOUND_TEXT)!=0:
+				if not web_hooks_add(edit buf:, s: b"n.model!==undefined&&"): return false
+			if readonlyAdopt:
+				if not web_hooks_add(edit buf:, s: b"(write&&n.readOnly||n.value!==n.model)){n.value=n.model;}"): return false
+			else:
+				if not web_hooks_add(edit buf:, s: b"n.value!==n.model){"): return false
+				if not web_hooks_clear_write(edit buf:, f:): return false
+				if not web_hooks_add(edit buf:, s: b"}"): return false
+	else:
+		if values:
+			if not web_hooks_add(edit buf:, s: b"if("): return false
+			if (f&WEB_HOOKS_UNBOUND_TEXT)!=0:
+				if not web_hooks_add(edit buf:, s: b"n.model!==undefined&&"): return false
+			if not web_hooks_add(edit buf:, s: b"("): return false
+			if readonlyAdopt or not (f&WEB_HOOKS_TEXT_ROWS)!=0:
+				if not web_hooks_add(edit buf:, s: b"write||"): return false
+			else:
+				if (f&WEB_HOOKS_RANGE)!=0:
+					if not web_hooks_add(edit buf:, s: b"write&&n.type==='range'||"): return false
+			if not web_hooks_add(edit buf:, s: b"n.value!==(n._painted??n.model))){"): return false
+			if not web_hooks_clear_write(edit buf:, f:): return false
+			if (f&WEB_HOOKS_SLIDER_FILL)!=0:
+				if not web_hooks_add(edit buf:, s: b"if(n.type==='range'){n._painted=n.value;r._rangePaint?.(n);}"): return false
+			else:
+				if (f&WEB_HOOKS_RANGE)!=0:
+					if not web_hooks_add(edit buf:, s: b"if(n.type==='range')n._painted=n.value;"): return false
+			if not only:
+				if not web_hooks_add(edit buf:, s: b"n._shown=null;"): return false
+			if not web_hooks_add(edit buf:, s: b"}"): return false
+	if not web_hooks_add(edit buf:, s: b"}function controlPublish(n,value"): return false
+	if (f&WEB_HOOKS_OTHER_ROWS)!=0:
+		if not web_hooks_add(edit buf:, s: b",shape"): return false
+	if not web_hooks_add(edit buf:, s: b"){"): return false
+	if (f&WEB_HOOKS_DEVELOPMENT)!=0:
+		if not web_hooks_add(edit buf:, s: b"$work.controlVisits=($work.controlVisits||0)+1;"): return false
+	if not web_hooks_add(edit buf:, s: b"n.model=value;"): return false
+	if offer and not writes:
+		if not web_hooks_add(edit buf:, s: b"if("): return false
+		if (f&WEB_HOOKS_OTHER_ROWS)!=0:
+			if not web_hooks_add(edit buf:, s: b"n._control===2&&"): return false
+		if not web_hooks_add(edit buf:, s: b"n._offer&&n._reading===undefined&&!n.composing&&!n._hold)controlRetire(n);"): return false
+	if not web_hooks_add(edit buf:, s: b"if(n._reading===value"): return false
+	if (f&WEB_HOOKS_OTHER_ROWS)!=0:
+		if not web_hooks_add(edit buf:, s: b"&&!shape"): return false
+	if not web_hooks_add(edit buf:, s: b"){"): return false
+	if debt:
+		if not web_hooks_add(edit buf:, s: b"n._owed=false;"): return false
+	if (f&WEB_HOOKS_RANGE)!=0:
+		if not web_hooks_add(edit buf:, s: b"n._painted=value;"): return false
+	if not web_hooks_add(edit buf:, s: b"return}"): return false
+	if (f&WEB_HOOKS_RANGE)!=0:
+		if not web_hooks_add(edit buf:, s: b"n._painted=undefined;"): return false
+	if adopting and (f&WEB_HOOKS_STARTUP_RESTORE)!=0 and ((f&WEB_HOOKS_CHECKED)!=0 or (f&WEB_HOOKS_SELECT)!=0):
+		if not web_hooks_add(edit buf:, s: b"const captured=controlRestored?.has(n),key=captured&&(n.type==='checkbox'?'checked':n.localName==='select'?'selectedIndex':n.type==='range'?'value':null);if(key&&!controlShowDone.has(n)){if(controlShown){controlShowDone.add(n);controlRepair(n,true);return;}const shown=n[key];controlShowWrites.set(n,()=>{if(r.contains(n)&&n.model===value&&n[key]===shown){controlShowDone.add(n);n[key]=shown;}});}controlRepair(n,!captured);"): return false
+	else:
+		if not web_hooks_add(edit buf:, s: b"controlRepair(n,true);"): return false
+	if not web_hooks_add(edit buf:, s: b"}"): return false
+	return true
+
+fn web_hooks_clear_write(edit buf: Arena[u8], f: u64) -> bool:
+	facets no_gc, fuel
+	let hold=web_hooks_early(f)
+	if (f&WEB_HOOKS_ROUTED)!=0 and hold:
+		if not web_hooks_add(edit buf:, s: b"n._ending=false;delete n._restored;"): return false
+	else:
+		if (f&WEB_HOOKS_TEXT)!=0:
+			if not web_hooks_add(edit buf:, s: b"n._ending=false;"): return false
+	if not (f&WEB_HOOKS_TEXT_WRITER)!=0:
+		if not web_hooks_add(edit buf:, s: b"n.value=n.model;"): return false
+	else:
+		if (f&WEB_HOOKS_RANGE)!=0:
+			if not web_hooks_add(edit buf:, s: b"if(n.type==='range')n.value=n.model;else writeTextarea(n,n.model);"): return false
+		else:
+			if not web_hooks_add(edit buf:, s: b"writeTextarea(n,n.model);"): return false
+	return true
+
+fn web_hooks_closed(edit buf: Arena[u8], f: u64) -> bool:
+	facets no_gc, fuel
+	if (f&WEB_HOOKS_DISABLED)!=0:
+		if not web_hooks_add(edit buf:, s: b":disabled"): return false
+	if (f&WEB_HOOKS_DISABLED)!=0 and (f&WEB_HOOKS_INERT)!=0:
+		if not web_hooks_add(edit buf:, s: b","): return false
+	if (f&WEB_HOOKS_INERT)!=0:
+		if not web_hooks_add(edit buf:, s: b"[inert],[inert] *"): return false
+	return true
+
+fn web_hooks_events(edit buf: Arena[u8], f: u64) -> bool:
+	facets no_gc, fuel
+	let hold=web_hooks_early(f)
+	let offer=(f&WEB_HOOKS_TEXT)!=0 and (f&WEB_HOOKS_CHANGE)!=0
+	let writes=offer and not (f&WEB_HOOKS_OTHER_ROWS)!=0 and not (f&WEB_HOOKS_BOUND_CHANGE)!=0 and not (f&WEB_HOOKS_EDITABLE)!=0
+	let debt=not writes and (hold or offer or (f&WEB_HOOKS_EDITABLE)!=0)
+	let share=hold and offer and not writes and not (f&WEB_HOOKS_OTHER_ROWS)!=0 and not (f&WEB_HOOKS_EDITABLE)!=0
+	let live=share and (f&WEB_HOOKS_REMOVABLE)!=0
+	let only=web_hooks_text_only(f)
+	let restore=(f&WEB_HOOKS_INPUT)!=0 or (f&WEB_HOOKS_CHANGE)!=0
+	let hasDoor=not only or (f&WEB_HOOKS_REMOVABLE)!=0 or (f&WEB_HOOKS_DISABLED)!=0 or (f&WEB_HOOKS_INERT)!=0
+	if not web_hooks_add(edit buf:, s: b"function controlRead(n){return "): return false
+	if (f&WEB_HOOKS_CHECKED)!=0:
+		if not web_hooks_add(edit buf:, s: b"n.type==='checkbox'?{checked:n.checked}:"): return false
+	if not web_hooks_add(edit buf:, s: b"{value:n.value"): return false
+	if (f&WEB_HOOKS_RANGE)!=0:
+		if not web_hooks_add(edit buf:, s: b",step:n.step,min:n.min,max:n.max"): return false
+	if not web_hooks_add(edit buf:, s: b"}}"): return false
+	if (f&WEB_HOOKS_CHANGE)!=0:
+		if not web_hooks_add(edit buf:, s: b"function controlOffer(n,p){n._offer=p;if(p)controlOffers.add(n);else controlOffers.delete(n);}function controlRetire(n){if(n._offer){n._ended=n._edit;controlOffer(n,null);}}"): return false
+	if not only:
+		if not web_hooks_add(edit buf:, s: b"function controlEnd(n){"): return false
+		if (f&WEB_HOOKS_CHANGE)!=0:
+			if not web_hooks_add(edit buf:, s: b"controlRetire(n);"): return false
+		if not web_hooks_add(edit buf:, s: b"controlRepair(n);}"): return false
+	if not web_hooks_add(edit buf:, s: b"function controlRun(n,e"): return false
+	if restore:
+		if not web_hooks_add(edit buf:, s: b",run,snapshot"): return false
+	else:
+		if not only:
+			if not web_hooks_add(edit buf:, s: b",run"): return false
+	if not web_hooks_add(edit buf:, s: b"){"): return false
+	if hold and hasDoor:
+		if not web_hooks_add(edit buf:, s: b"if(!e.early){"): return false
+	if not only:
+		if not web_hooks_add(edit buf:, s: b"if(n._retired)return 'Dropped';if(!n._control)return run(e);if(!r.isConnected||!r.contains(n))return 'Dropped';if(n.matches(':disabled')||n.closest('[inert]'))return controlEnd(n),'Dropped';"): return false
+	else:
+		if (f&WEB_HOOKS_REMOVABLE)!=0:
+			if not web_hooks_add(edit buf:, s: b"if(n._retired)return 'Dropped';if(!n.isConnected||!r.contains(n))return 'Dropped';"): return false
+		if (f&WEB_HOOKS_DISABLED)!=0 or (f&WEB_HOOKS_INERT)!=0:
+			if not web_hooks_add(edit buf:, s: b"if(n.matches('"): return false
+			if not web_hooks_closed(edit buf:, f:): return false
+			if not web_hooks_add(edit buf:, s: b"'))return controlRepair(n),'Dropped';"): return false
+	if hold and hasDoor:
+		if not web_hooks_add(edit buf:, s: b"}"): return false
+	if hold:
+		if not web_hooks_add(edit buf:, s: b"if(n._hold&&n._hold!==snapshot&&!(n.composing&&n._heard===n.value)){if(document.hidden)return 'Dropped';n._hold=false;if(e.isComposing)n.composing=true;"): return false
+		if not writes:
+			if not web_hooks_add(edit buf:, s: b"else if(e.type==='change')n._owed=false;"): return false
+		if not web_hooks_add(edit buf:, s: b"}"): return false
+	if not only:
+		if (f&WEB_HOOKS_TEXT)!=0:
+			if not web_hooks_add(edit buf:, s: b"const input=e.type==='input'||e.type==='compositionend';"): return false
+		else:
+			if not web_hooks_add(edit buf:, s: b"const input=e.type==='input';"): return false
+	if only:
+		if not web_hooks_add(edit buf:, s: b"const p=snapshot??controlRead(n);"): return false
+	else:
+		if (f&WEB_HOOKS_CHANGE)!=0:
+			if not web_hooks_add(edit buf:, s: b"const change=e.type==='change';if(change&&n._ended!==undefined&&n._ended===n._edit){if(n._cancel!==n._edit)controlRepair(n);return 'Dropped'}const p=input||change?snapshot??(n._offer&&change?n._offer:controlRead(n)):null;"): return false
+		else:
+			if restore:
+				if not web_hooks_add(edit buf:, s: b"const p=input?(snapshot??controlRead(n)):null;"): return false
+			else:
+				if not web_hooks_add(edit buf:, s: b"const p=input?controlRead(n):null;"): return false
+	if only:
+		if not web_hooks_add(edit buf:, s: b"if(n.composing){if(n._heard===p.value)return;n._heard=p.value;}"): return false
+	else:
+		if (f&WEB_HOOKS_TEXT)!=0:
+			if not web_hooks_add(edit buf:, s: b"if(input&&n.composing){if(n._heard===p.value)return;n._heard=p.value;}"): return false
+	if (f&WEB_HOOKS_CHANGE)!=0 or (f&WEB_HOOKS_CLICK)!=0:
+		if not web_hooks_add(edit buf:, s: b"if(input)n._edit=(n._edit||0)+1;"): return false
+	if (f&WEB_HOOKS_CHANGE_ONLY_TEXT)!=0:
+		if not web_hooks_add(edit buf:, s: b"if(input&&"): return false
+		if (f&WEB_HOOKS_OTHER_ROWS)!=0:
+			if not web_hooks_add(edit buf:, s: b"n._control===2&&"): return false
+		if not web_hooks_add(edit buf:, s: b"!n._input&&n._change&&document.activeElement!==n){controlOffer(n,null);const edit=n._edit,out="): return false
+		if hold:
+			if not web_hooks_add(edit buf:, s: b"controlSend(n,'change',p)"): return false
+		else:
+			if not web_hooks_add(edit buf:, s: b"controlRun(n,{type:'change',stopPropagation(){}},n._change,p)"): return false
+		if not web_hooks_add(edit buf:, s: b";n._ended=edit;queueMicrotask(()=>{if(n._ended===edit)n._ended=undefined;});return out;}"): return false
+	if not only:
+		if (f&WEB_HOOKS_CHANGE)!=0:
+			if not web_hooks_add(edit buf:, s: b"if(input){n._shown=p;if(n._change){p.edit=n._edit;controlOffer(n,p);}}else if(change){if(n._offer)controlOffer(n,null);else n._shown=p;}"): return false
+		else:
+			if not web_hooks_add(edit buf:, s: b"n._shown=p;"): return false
+	if (f&WEB_HOOKS_CLICK)!=0:
+		if not web_hooks_add(edit buf:, s: b"const click=e.type==='click'&&n._reader,edit=n._edit;n._click=click;"): return false
+	if not web_hooks_add(edit buf:, s: b"const previous=n._reading;n._reading="): return false
+	if only:
+		if not web_hooks_add(edit buf:, s: b"p.value"): return false
+	else:
+		if (f&WEB_HOOKS_CHECKED)!=0:
+			if not web_hooks_add(edit buf:, s: b"p===n._shown?p?.checked??p?.value:undefined"): return false
+		else:
+			if not web_hooks_add(edit buf:, s: b"p===n._shown?p?.value:undefined"): return false
+	if not web_hooks_add(edit buf:, s: b";try{"): return false
+	if only:
+		if not web_hooks_add(edit buf:, s: b"return run?.call(n,{target:p,stopPropagation:()=>e.stopPropagation()})"): return false
+	else:
+		if not web_hooks_add(edit buf:, s: b"return run?.call(n,p?{target:p,stopPropagation:()=>e.stopPropagation()}:e)"): return false
+	if not web_hooks_add(edit buf:, s: b"}finally{n._reading=previous;"): return false
+	if (f&WEB_HOOKS_CLICK)!=0:
+		if not web_hooks_add(edit buf:, s: b"n._click=false;if(click)setTimeout(()=>{if(r.contains(n)&&edit===n._edit)controlRepair(n)},0);else "): return false
+	if not only or (f&WEB_HOOKS_REMOVABLE)!=0:
+		if not web_hooks_add(edit buf:, s: b"if(r.contains(n)"): return false
+		if (f&WEB_HOOKS_CHANGE)!=0:
+			if not web_hooks_add(edit buf:, s: b"&&!(n._offer&&!run)"): return false
+		if not web_hooks_add(edit buf:, s: b")"): return false
+	if not web_hooks_add(edit buf:, s: b"controlRepair(n);}}"): return false
+	return true
+
+fn web_hooks_editor(edit buf: Arena[u8], f: u64, adopting: bool) -> bool:
+	facets no_gc, fuel
+	let hold=web_hooks_early(f)
+	let offer=(f&WEB_HOOKS_TEXT)!=0 and (f&WEB_HOOKS_CHANGE)!=0
+	let writes=offer and not (f&WEB_HOOKS_OTHER_ROWS)!=0 and not (f&WEB_HOOKS_BOUND_CHANGE)!=0 and not (f&WEB_HOOKS_EDITABLE)!=0
+	let debt=not writes and (hold or offer or (f&WEB_HOOKS_EDITABLE)!=0)
+	let share=hold and offer and not writes and not (f&WEB_HOOKS_OTHER_ROWS)!=0 and not (f&WEB_HOOKS_EDITABLE)!=0
+	let live=share and (f&WEB_HOOKS_REMOVABLE)!=0
+	if not web_hooks_add(edit buf:, s: b"function controlEditor(n){"): return false
+	if (f&WEB_HOOKS_COLD_IME)!=0 and adopting and not (f&WEB_HOOKS_PRESSES)!=0:
+		if not web_hooks_add(edit buf:, s: b"r._ime?.abort();r._ime=r.oninput=null;"): return false
+	if not web_hooks_add(edit buf:, s: b"if(n._editor)return;n._editor=true;"): return false
+	if (f&WEB_HOOKS_TEXT)!=0:
+		if not web_hooks_add(edit buf:, s: b"n.oninput=e=>{"): return false
+		if (f&WEB_HOOKS_EDITABLE)!=0:
+			if not web_hooks_add(edit buf:, s: b"if(!n._input&&!n._change)return;"): return false
+		if (f&WEB_HOOKS_ROUTED)!=0 and (f&WEB_HOOKS_PRESSES)!=0:
+			if not web_hooks_add(edit buf:, s: b"if(e._controlRead)return;e._controlRead=true;if(n._observed!==undefined){const value=n._observed;delete n._observed;if(value===e||n.value===value&&n.model===value)return;}"): return false
+		if not web_hooks_add(edit buf:, s: b"if(n.composing&&!e.isComposing)return finish(e);if(typeof n._ending==='string'){const end=n._ending;n._ending=false;if(n.value===end)return}return controlRun(n,e,n._input);};"): return false
+	if not web_hooks_add(edit buf:, s: b"n.addEventListener('compositionstart',()=>{"): return false
+	if (f&WEB_HOOKS_REMOVABLE)!=0:
+		if live:
+			if not web_hooks_add(edit buf:, s: b"if(!controlLive(n))return;"): return false
+		else:
+			if not web_hooks_add(edit buf:, s: b"if(n._retired||!r.contains(n))return;"): return false
+	if not web_hooks_add(edit buf:, s: b"n.composing=true;"): return false
+	if hold:
+		if not web_hooks_add(edit buf:, s: b"n._hold=false;"): return false
+	if (f&WEB_HOOKS_TEXT)!=0:
+		if (f&WEB_HOOKS_ROUTED)!=0:
+			if not web_hooks_add(edit buf:, s: b"n._ending=false;n._heard=n.value;"): return false
+		else:
+			if not web_hooks_add(edit buf:, s: b"n._ending=false;n._heard=undefined;"): return false
+	if (f&WEB_HOOKS_CHANGE_ONLY_TEXT)!=0:
+		if not web_hooks_add(edit buf:, s: b"n._before=n.value;n._prior=n._offer;"): return false
+	if not web_hooks_add(edit buf:, s: b"});function finish(e){if(!n.composing)return;"): return false
+	if (f&WEB_HOOKS_REMOVABLE)!=0:
+		if live:
+			if not web_hooks_add(edit buf:, s: b"if(!controlLive(n)){"): return false
+		else:
+			if not web_hooks_add(edit buf:, s: b"if(n._retired||!r.contains(n)){"): return false
+		if not web_hooks_add(edit buf:, s: b"n.composing=false;"): return false
+		if (f&WEB_HOOKS_CHANGE_ONLY_TEXT)!=0:
+			if not web_hooks_add(edit buf:, s: b"n._prior=null;"): return false
+		if not web_hooks_add(edit buf:, s: b"return;}"): return false
+	if hold:
+		if not web_hooks_add(edit buf:, s: b"if(n._hold?.value!==n.value)n._hold=false;"): return false
+	if (f&WEB_HOOKS_TEXT)!=0:
+		if not web_hooks_add(edit buf:, s: b"const value=n.value;if(n._input&&n._heard!==value"): return false
+		if (f&WEB_HOOKS_CHANGE_ONLY_TEXT)!=0:
+			if not web_hooks_add(edit buf:, s: b"||n._change&&!n._input&&value!==n._before&&n._offer?.value!==value"): return false
+		if not web_hooks_add(edit buf:, s: b")controlRun(n,e,n._input,{value});"): return false
+		if (f&WEB_HOOKS_CHANGE_ONLY_TEXT)!=0:
+			if not web_hooks_add(edit buf:, s: b"if(n._change&&!n._input&&value===n._before&&!n._retired&&r.contains(n))controlOffer(n,n._prior);n._prior=null;"): return false
+	if not web_hooks_add(edit buf:, s: b"n.composing=false;"): return false
+	if debt and not share:
+		if not web_hooks_add(edit buf:, s: b"if(n._owed){n._owed=false;"): return false
+		if offer:
+			if not web_hooks_add(edit buf:, s: b"if(value!==n.model)controlRetire(n);"): return false
+		if not web_hooks_add(edit buf:, s: b"controlRepair(n);}"): return false
+		if (f&WEB_HOOKS_TEXT)!=0:
+			if not web_hooks_add(edit buf:, s: b"else{"): return false
+	if share:
+		if not web_hooks_add(edit buf:, s: b"controlSettle(n,value);"): return false
+	else:
+		if (f&WEB_HOOKS_TEXT)!=0:
+			if (f&WEB_HOOKS_EDITABLE)!=0:
+				if not web_hooks_add(edit buf:, s: b"if(n._input||n._change)"): return false
+			if (f&WEB_HOOKS_CHANGE_ONLY_TEXT)!=0:
+				if not web_hooks_add(edit buf:, s: b"if(!n._offer||n._input)"): return false
+			if not web_hooks_add(edit buf:, s: b"controlRepair(n);"): return false
+			if debt:
+				if not web_hooks_add(edit buf:, s: b"}"): return false
+	if (f&WEB_HOOKS_TEXT)!=0:
+		if not web_hooks_add(edit buf:, s: b"n._ending=n.value;"): return false
+	if not web_hooks_add(edit buf:, s: b"}n.addEventListener('compositionend',finish);n.addEventListener('focusout',()=>{if(!document.hidden)finish({type:'compositionend',stopPropagation(){}});});"): return false
+	if offer:
+		if not web_hooks_add(edit buf:, s: b"n.addEventListener('focus',controlNextEdit);n.addEventListener('blur',()=>{if(n._offer"): return false
+		if (f&WEB_HOOKS_REMOVABLE)!=0:
+			if not web_hooks_add(edit buf:, s: b"&&!n._retired&&r.contains(n)"): return false
+		if not web_hooks_add(edit buf:, s: b")controlEnd(n);});"): return false
+	if not web_hooks_add(edit buf:, s: b"}"): return false
+	return true
+
+fn web_hooks_release(edit buf: Arena[u8], f: u64) -> bool:
+	facets no_gc, fuel
+	let hold=web_hooks_early(f)
+	let offer=(f&WEB_HOOKS_TEXT)!=0 and (f&WEB_HOOKS_CHANGE)!=0
+	let writes=offer and not (f&WEB_HOOKS_OTHER_ROWS)!=0 and not (f&WEB_HOOKS_BOUND_CHANGE)!=0 and not (f&WEB_HOOKS_EDITABLE)!=0
+	let debt=not writes and (hold or offer or (f&WEB_HOOKS_EDITABLE)!=0)
+	let share=hold and offer and not writes and not (f&WEB_HOOKS_OTHER_ROWS)!=0 and not (f&WEB_HOOKS_EDITABLE)!=0
+	let live=share and (f&WEB_HOOKS_REMOVABLE)!=0
+	if writes and hold:
+		if not web_hooks_add(edit buf:, s: b"function controlRelease(n){if(n._hold"): return false
+		if (f&WEB_HOOKS_REMOVABLE)!=0:
+			if not web_hooks_add(edit buf:, s: b"&&!n._retired&&r.contains(n)"): return false
+		if not web_hooks_add(edit buf:, s: b"){n._hold=false;controlRepair(n);}}"): return false
+		return true
+	if share:
+		if not web_hooks_add(edit buf:, s: b"function controlSettle(n,value){const owed=n._owed;n._owed=false;if(owed&&value!==n.model)controlRetire(n);"): return false
+		if (f&WEB_HOOKS_CHANGE_ONLY_TEXT)!=0:
+			if not web_hooks_add(edit buf:, s: b"if(owed||!n._offer||n._input)"): return false
+		if not web_hooks_add(edit buf:, s: b"controlRepair(n);}function controlRelease(n){if(n._hold"): return false
+		if live:
+			if not web_hooks_add(edit buf:, s: b"&&controlLive(n)"): return false
+		if not web_hooks_add(edit buf:, s: b"){n._hold=false;controlSettle(n,n._offer?.value);}}"): return false
+		return true
+	if hold:
+		if not web_hooks_add(edit buf:, s: b"function controlRelease(n){if(!n._hold"): return false
+		if (f&WEB_HOOKS_REMOVABLE)!=0:
+			if not web_hooks_add(edit buf:, s: b"||n._retired||!r.contains(n)"): return false
+		if not web_hooks_add(edit buf:, s: b")return;n._hold=false;if(n._owed){n._owed=false;"): return false
+		if offer:
+			if not web_hooks_add(edit buf:, s: b"if(n._offer&&n._offer.value!==n.model)controlRetire(n);"): return false
+		if not web_hooks_add(edit buf:, s: b"controlRepair(n);}else "): return false
+		if (f&WEB_HOOKS_CHANGE_ONLY_TEXT)!=0:
+			if not web_hooks_add(edit buf:, s: b"if(!n._offer||n._input)"): return false
+		if not web_hooks_add(edit buf:, s: b"controlRepair(n);}"): return false
+	return true
+
+fn web_hooks_adopt(edit buf: Arena[u8], f: u64) -> bool:
+	facets no_gc, fuel
+	let closed=(f&WEB_HOOKS_DISABLED)!=0 or (f&WEB_HOOKS_INERT)!=0
+	let checkReader=(f&WEB_HOOKS_UNREAD)!=0 or (f&WEB_HOOKS_UNREAD_ROW)!=0
+	if not (f&WEB_HOOKS_PRESSES)!=0:
+		if not web_hooks_add(edit buf:, s: b"let controlEarly;"): return false
+	if not web_hooks_add(edit buf:, s: b"function controlAdopt(n,value,shape){n.model=value;const p=controlRead(n),queue=run=>"): return false
+	if (f&WEB_HOOKS_PRESSES)!=0:
+		if not web_hooks_add(edit buf:, s: b"staged.set(n,run)"): return false
+	else:
+		if not web_hooks_add(edit buf:, s: b"(controlEarly??=[]).push([n,run])"): return false
+	if not web_hooks_add(edit buf:, s: b";"): return false
+	if (f&WEB_HOOKS_OTHER_ROWS)!=0:
+		if not web_hooks_add(edit buf:, s: b"if(n._control!==2){queue(()=>controlPublish(n,n.model,shape));return}"): return false
+	if not web_hooks_add(edit buf:, s: b"const "): return false
+	if closed:
+		if not web_hooks_add(edit buf:, s: b"disabled=n.matches('"): return false
+		if not web_hooks_closed(edit buf:, f:): return false
+		if not web_hooks_add(edit buf:, s: b"'),"): return false
+	if not web_hooks_add(edit buf:, s: b"cold=p.value===n.defaultValue"): return false
+	if closed:
+		if not web_hooks_add(edit buf:, s: b"||disabled"): return false
+	if checkReader:
+		if not web_hooks_add(edit buf:, s: b",reader=n._input||n._change"): return false
+	if not web_hooks_add(edit buf:, s: b";const held=!cold&&"): return false
+	if checkReader:
+		if not web_hooks_add(edit buf:, s: b"reader&&"): return false
+	if not web_hooks_add(edit buf:, s: b"n===document.activeElement;"): return false
+	if (f&WEB_HOOKS_INPUT)!=0:
+		if not web_hooks_add(edit buf:, s: b"const input=n._input;"): return false
+	if (f&WEB_HOOKS_CHANGE)!=0:
+		if not web_hooks_add(edit buf:, s: b"const change=n._change;"): return false
+	if not web_hooks_add(edit buf:, s: b"const deliver=(refused,p)=>{if(refused){if(n.composing)n._heard=p.value;return;}"): return false
+	if (f&WEB_HOOKS_INPUT)!=0:
+		if not web_hooks_add(edit buf:, s: b"if(input){const out=controlSend(n,'input',p,input);if(out!=='CommitRefused'&&n._hold===p&&"): return false
+		if (f&WEB_HOOKS_FREEZE_GESTURES)!=0:
+			if not web_hooks_add(edit buf:, s: b"(n.model===p.value||n.hasAttribute('data-gesture-slot'))"): return false
+		else:
+			if not web_hooks_add(edit buf:, s: b"n.model===p.value"): return false
+		if not web_hooks_add(edit buf:, s: b"){n._hold=false;controlRepair(n);}}"): return false
+	if (f&WEB_HOOKS_CHANGE)!=0:
+		if not web_hooks_add(edit buf:, s: b"if(change&&!held)controlSend(n,'change',p,change);"): return false
+	if (f&WEB_HOOKS_CHANGE_ONLY_TEXT)!=0:
+		if not web_hooks_add(edit buf:, s: b"if(held&&!n._input&&n._change){p.edit=n._edit=(n._edit||0)+1;controlOffer(n,p);}"): return false
+	if not web_hooks_add(edit buf:, s: b"};"): return false
+	if (f&WEB_HOOKS_PRESSES)!=0:
+		if closed or checkReader:
+			if not web_hooks_add(edit buf:, s: b"if("): return false
+			if closed:
+				if not web_hooks_add(edit buf:, s: b"!disabled"): return false
+			if closed and checkReader:
+				if not web_hooks_add(edit buf:, s: b"&&"): return false
+			if checkReader:
+				if not web_hooks_add(edit buf:, s: b"reader"): return false
+			if not web_hooks_add(edit buf:, s: b")"): return false
+		if not web_hooks_add(edit buf:, s: b"readers.set(n,{p,run:deliver});"): return false
+	if not web_hooks_add(edit buf:, s: b"if(p.value===value){if(n.composing)n._heard=value;return;}if(held){n._hold=p;"): return false
+	if not web_hooks_add(edit buf:, s: b"n.addEventListener('keyup',e=>{if(!e.isComposing)controlRelease(n);});n.addEventListener('blur',()=>{if(!document.hidden)controlRelease(n);});"): return false
+	if not web_hooks_add(edit buf:, s: b"}if(cold"): return false
+	if checkReader:
+		if not web_hooks_add(edit buf:, s: b"||!reader"): return false
+	if not web_hooks_add(edit buf:, s: b"){"): return false
+	if (f&WEB_HOOKS_EDITABLE)!=0:
+		if not web_hooks_add(edit buf:, s: b"if(!cold&&!n.readOnly)return;"): return false
+	if (f&WEB_HOOKS_UNBOUND_TEXT)!=0:
+		if not web_hooks_add(edit buf:, s: b"if(value!==undefined)"): return false
+	if not web_hooks_add(edit buf:, s: b"queue(()=>controlRepair(n,true));return;}"): return false
+	if (f&WEB_HOOKS_ROUTED)!=0:
+		if not web_hooks_add(edit buf:, s: b"if(document.readyState!=='complete'&&performance.getEntriesByType('navigation')[0]?.type==='back_forward')n._restored=p.value;"): return false
+	if not web_hooks_add(edit buf:, s: b"queue(refused=>deliver(refused,p));}"): return false
+	if not (f&WEB_HOOKS_PRESSES)!=0:
+		if not web_hooks_add(edit buf:, s: b"function controlActivate(refused){const items=controlEarly;controlEarly=null;if(items)for(const [,run] of items"): return false
+		if (f&WEB_HOOKS_MANY)!=0:
+			if not web_hooks_add(edit buf:, s: b".sort(([a],[b])=>!!a._hold-!!b._hold)"): return false
+		if not web_hooks_add(edit buf:, s: b")run(refused);}"): return false
+	return true
+
+fn web_hooks_shared(edit buf: Arena[u8], f: u64, adopting: bool) -> bool:
+	facets no_gc, fuel
+	let hold=web_hooks_early(f)
+	let offer=(f&WEB_HOOKS_TEXT)!=0 and (f&WEB_HOOKS_CHANGE)!=0
+	let writes=offer and not (f&WEB_HOOKS_OTHER_ROWS)!=0 and not (f&WEB_HOOKS_BOUND_CHANGE)!=0 and not (f&WEB_HOOKS_EDITABLE)!=0
+	let debt=not writes and (hold or offer or (f&WEB_HOOKS_EDITABLE)!=0)
+	let share=hold and offer and not writes and not (f&WEB_HOOKS_OTHER_ROWS)!=0 and not (f&WEB_HOOKS_EDITABLE)!=0
+	let live=share and (f&WEB_HOOKS_REMOVABLE)!=0
+	let only=web_hooks_text_only(f)
+	if (f&WEB_HOOKS_RANGE_READER)!=0:
+		if not web_hooks_add(edit buf:, s: WEB_HOOKS_NUMBER_JS): return false
+	if (f&WEB_HOOKS_TEXT_WRITER)!=0:
+		if not web_hooks_add(edit buf:, s: WEB_HOOKS_TEXTAREA_JS): return false
+	if (f&WEB_HOOKS_SELECT)!=0:
+		if not web_hooks_add(edit buf:, s: b"function controlSelect(n,write){if(!n._choices){const c=n._choices=new Map();for(let i=1;i<n.options.length;i++){const o=n.options[i];if(!c.has(o.value))c.set(o.value,i);"): return false
+		if (f&WEB_HOOKS_SELECT_DEFAULT)!=0:
+			if not web_hooks_add(edit buf:, s: b"if(!o.disabled&&!c.has())c.set(undefined,i);"): return false
+		if not web_hooks_add(edit buf:, s: b"}}const i="): return false
+		if (f&WEB_HOOKS_SELECT_DEFAULT)!=0:
+			if not web_hooks_add(edit buf:, s: b"n.disabled&&n.model===undefined?0:"): return false
+		if not web_hooks_add(edit buf:, s: b"n._choices.get(n.model)??0;if(write||n.selectedIndex!==i){n.selectedIndex=i;"): return false
+		if not only:
+			if not web_hooks_add(edit buf:, s: b"n._shown=null;"): return false
+		if not web_hooks_add(edit buf:, s: b"}}"): return false
+	if live:
+		if not web_hooks_add(edit buf:, s: b"function controlLive(n){return !n._retired&&n.isConnected&&r.contains(n);}"): return false
+	if (f&WEB_HOOKS_TEXT)!=0 or (f&WEB_HOOKS_EDITABLE)!=0:
+		if not web_hooks_editor(edit buf:, f:, adopting:): return false
+	if not web_hooks_release(edit buf:, f:): return false
+	if (f&WEB_HOOKS_RANGE_CANCEL)!=0 or ((f&WEB_HOOKS_TEXT)!=0 and (f&WEB_HOOKS_CHANGE)!=0):
+		if not web_hooks_add(edit buf:, s: b"function controlNextEdit(){this._edit=(this._edit||0)+1;this._cancel=undefined;}"): return false
+	if (f&WEB_HOOKS_RANGE_CANCEL)!=0 or (f&WEB_HOOKS_SELECT_CHANGE)!=0:
+		if not web_hooks_add(edit buf:, s: WEB_HOOKS_GESTURE_JS): return false
+	if hold:
+		if not web_hooks_add(edit buf:, s: b"function controlSend(n,type,p,early){return controlRun(n,{type,early,stopPropagation(){}},early||n['_'+type],p);}"): return false
+	if not web_hooks_repair(edit buf:, f:, adopting:): return false
+	if (f&WEB_HOOKS_READERS)!=0:
+		if not web_hooks_events(edit buf:, f:): return false
+	if hold and adopting:
+		if not web_hooks_adopt(edit buf:, f:): return false
+	return true
+
+const WEB_HOOKS_NUMBER_JS: Slice[u8]=b"function controlNumber(value,step,min,max){\nconst trim=s=>s?.replace(/^\\p{White_Space}+|\\p{White_Space}+$/gu,'');\nconst number=(s,f)=>/^[+-]?(?:\\d+\\.?\\d*|\\.\\d+)(?:e[+-]?\\d+)?$/i.test(s)&&Number.isFinite(+s)?+s:f;\nconst lo=number(trim(min),0),hi=Math.max(lo,number(trim(max),100)),clamped=Math.min(hi,Math.max(lo,Number(value)));\nstep=trim(step);if(step?.toLowerCase()==='any')return clamped;\nconst parsed=number(step,1),size=parsed>0?parsed:1;\nlet snapped=lo+Math.floor((clamped-lo)/size+0.5)*size;\nif(snapped>hi)snapped-=size;\nconst tidy=Math.round(Math.abs(snapped)*1e9)/1e9*Math.sign(snapped);\nreturn Math.min(hi,Math.max(lo,tidy));\n}\n"
+
+const WEB_HOOKS_TEXTAREA_JS: Slice[u8]=b"function writeTextarea(n,value){\n  const old=n.value;\n  if(old===value)return;\n  if(n!==n.ownerDocument?.activeElement||!old||(n.localName!=='textarea'&&!/^(text|search|url|tel|password)$/.test(n.type))||typeof n.setRangeText!=='function'){n.value=value;return;}\n  if(n.localName==='input')value=value.replace(/[\\r\\n]/g,'');\n  const common=Math.min(old.length,value.length);\n  let prefix=0,suffix=0;\n  while(prefix<common&&old[prefix]===value[prefix])prefix++;\n  while(suffix<common-prefix&&old[old.length-1-suffix]===value[value.length-1-suffix])suffix++;\n  const end=old.length-suffix,text=value.slice(prefix,value.length-suffix);\n  const {selectionStart,selectionEnd,selectionDirection}=n;\n  const carry=p=>p<=prefix?p:p>=end?p+text.length-(end-prefix):prefix+text.length;\n  n.setRangeText(text,prefix,end,'preserve');\n  n.setSelectionRange(carry(selectionStart),carry(selectionEnd),selectionDirection);\n}\n"
+
+const WEB_HOOKS_GESTURE_JS: Slice[u8]=b"function controlCancel(n){\n  const edit=n._edit;controlRetire(n);n._cancel=edit;\n  setTimeout(()=>{if(n._cancel===edit)n._cancel=undefined;if(r.contains(n)&&n._edit===edit)controlRepair(n)},0);\n}\n"

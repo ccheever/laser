@@ -1,6 +1,6 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "machine": "arm64",
@@ -25,9 +25,9 @@
     4,
     0
   ],
-  "vectors_sha256": "9266f2075456bcdef31f2fe8758fa184493257e8bfd2bc7c2e141a4715c4888d",
+  "vectors_sha256": "cb31aa3c55d73f3ddc9f9be350b3aefe163262ff1db9ce9e8505bad2bd707746",
   "workspace_probes_sha256": "3ee914d129b341ff41db02edf4f9e565a960ed4ae4a77e905cfa95255b51f5dc",
-  "joined_k_sha256": "50ee806d06049374b44fd734056a23a3d4b7d102a5e0f00e7cb0a0e6f56e4153",
+  "joined_k_sha256": "e3f64d2364ace5541c4964a7491f72be47752deec76eb79f2b77323a1f14ab49",
   "rungs": {
     "1": {
       "commands": [
@@ -37,24 +37,24 @@
         "laser build location.lsrk --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 --release --lean"
       ],
       "base_snapshot": [
-        "/Users/ccheever/k-port/lanes/location/laser/examples/exact3/location/vendor/base/text.lsrk\t005,006",
-        "/Users/ccheever/k-port/lanes/location/laser/examples/exact3/location/vendor/base: 1 files match 006, copied 0"
+        "vendor/base/text.lsrk\t005,006",
+        "vendor/base: 1 files match 006, copied 0"
       ],
       "native64": {
-        "approved": 2953,
-        "residual": 575
+        "approved": 3010,
+        "residual": 574
       },
       "verify": {
-        "approved": 2953,
-        "residual": 575
+        "approved": 3010,
+        "residual": 574
       },
       "wasm32": {
-        "approved": 2953,
-        "residual": 575
+        "approved": 3010,
+        "residual": 574
       },
       "forced": {
-        "approved": 2953,
-        "residual": 575
+        "approved": 3010,
+        "residual": 574
       }
     },
     "2": {
@@ -70,16 +70,16 @@
         "python3 oracle/three.py url",
         "python3 oracle/mutate.py",
         "bash oracle/link.sh probe && ./probe",
-        "bash oracle/link.sh fuzz_declared && ./fuzz_declared 1000000",
-        "bash oracle/link.sh fuzz_url && ./fuzz_url 1000000 200000",
+        "bash oracle/link.sh fuzz_declared && ./fuzz_declared 9000000",
+        "bash oracle/link.sh fuzz_url && ./fuzz_url 11000000 2000000 13000000",
         "./replay loans.bin",
         "./forced-check loans.bin",
         "node oracle/wasm.js location.wasm loans.bin"
       ],
       "committed_vectors": [
-        6147
+        6232
       ],
-      "committed_vectors_sha256": "63aa4ce6fbbc85204e84e303e3292e36674b216e15ed85574d3a228663edd4d4",
+      "committed_vectors_sha256": "95ad7aeed2c92389528bec80dbe73dd79119aaeaa8e06c483e8f7840fdfb44a3",
       "workspace_probes": {
         "native": {
           "replay": {
@@ -110,30 +110,130 @@
         }
       },
       "native": {
-        "matched": 164752,
+        "matched": 164836,
         "failed": 0
       },
       "forced": {
-        "matched": 164752,
+        "matched": 164836,
         "failed": 0
       },
       "wasm": {
-        "matched": 164752,
+        "matched": 164836,
         "failed": 0
       },
       "fuzz_declared": {
-        "matched": 1000000,
+        "matched": 9000000,
         "failed": 0,
-        "total": 1000000,
-        "ok": 104994,
-        "err": 895006
+        "total": 9000000,
+        "ok": 808935,
+        "err": 8191065,
+        "modes": {
+          "canonical(None)": {
+            "cases": 1000000,
+            "answered": 313549
+          },
+          "canonical(Some)": {
+            "cases": 1000000,
+            "answered": 36647
+          },
+          "canonical_with_fragment": {
+            "cases": 1000000,
+            "answered": 45962
+          },
+          "canonical_typed(no_frag)": {
+            "cases": 1000000,
+            "answered": 24300
+          },
+          "canonical_typed(frag)": {
+            "cases": 1000000,
+            "answered": 30505
+          },
+          "canonical_resolved": {
+            "cases": 1000000,
+            "answered": 28123
+          },
+          "match_route_names": {
+            "cases": 1000000,
+            "answered": 312854
+          },
+          "canonical_entity_key": {
+            "cases": 1000000,
+            "answered": 8537
+          },
+          "canonical_entity_key_for_policy": {
+            "cases": 1000000,
+            "answered": 8458
+          }
+        },
+        "entity_keys": [
+          6858
+        ]
       },
       "fuzz_url": {
-        "matched": 1200000,
+        "matched": 26000000,
         "failed": 0,
-        "total": 1200000,
-        "url": 1000000,
-        "wire_elv": 200000
+        "total": 26000000,
+        "url": 11000000,
+        "wire_elv": 2000000,
+        "table": 13000000,
+        "table_ok": 3348415,
+        "tables": {
+          "web_entry_query": {
+            "cases": 1000000,
+            "answered": 755225
+          },
+          "open": {
+            "cases": 1000000,
+            "answered": 127537
+          },
+          "open_with_fragment": {
+            "cases": 1000000,
+            "answered": 162004
+          },
+          "resolve": {
+            "cases": 1000000,
+            "answered": 72284
+          },
+          "rewrite": {
+            "cases": 1000000,
+            "answered": 926375
+          },
+          "unmatched_url": {
+            "cases": 1000000,
+            "answered": 99170
+          },
+          "serialize": {
+            "cases": 1000000,
+            "answered": 162484
+          },
+          "restore_url": {
+            "cases": 1000000,
+            "answered": 196903
+          },
+          "restore_bytes": {
+            "cases": 1000000,
+            "answered": 196658
+          },
+          "project_phone": {
+            "cases": 1000000,
+            "answered": 162408
+          },
+          "project_wide": {
+            "cases": 1000000,
+            "answered": 162770
+          },
+          "cold_back_phone": {
+            "cases": 1000000,
+            "answered": 162283
+          },
+          "cold_back_wide": {
+            "cases": 1000000,
+            "answered": 162314
+          }
+        },
+        "redirects_taken": [
+          217866
+        ]
       },
       "by_operation": {
         "0": 2220,
@@ -151,13 +251,13 @@
         "12": 9,
         "13": 20396,
         "14": 9,
-        "15": 1916,
-        "16": 2603,
-        "17": 1928,
-        "19": 1916,
-        "20": 1916,
-        "21": 1916,
-        "22": 1916,
+        "15": 1921,
+        "16": 2614,
+        "17": 1939,
+        "19": 1921,
+        "20": 1921,
+        "21": 1921,
+        "22": 1921,
         "23": 82,
         "24": 3,
         "25": 20775,
@@ -165,6 +265,7 @@
         "27": 564,
         "28": 554,
         "29": 14,
+        "30": 32,
         "31": 16,
         "33": 16,
         "34": 16,
@@ -173,7 +274,7 @@
         "40": 18284,
         "41": 18258,
         "42": 18258,
-        "43": 1916,
+        "43": 1921,
         "44": 1,
         "45": 11,
         "46": 12,
@@ -188,16 +289,16 @@
         "92": 1859
       },
       "wasm_tests": [
-        43
+        44
       ],
       "existing_k_tests": {
-        "passed": 43,
-        "total": 43,
+        "passed": 44,
+        "total": 44,
         "batches": 1
       },
       "focused": {
-        "passed": 666,
-        "total": 666,
+        "passed": 748,
+        "total": 748,
         "batches": 6
       },
       "url": {
@@ -285,14 +386,14 @@
         "27": 36,
         "28": 26,
         "26": 28,
-        "16": 25,
-        "17": 23,
-        "43": 15,
-        "15": 15,
-        "19": 15,
-        "21": 15,
-        "20": 15,
-        "22": 15,
+        "16": 35,
+        "17": 33,
+        "43": 20,
+        "15": 20,
+        "19": 20,
+        "21": 20,
+        "20": 20,
+        "22": 20,
         "13": 29,
         "72": 4,
         "56": 9,
@@ -304,6 +405,7 @@
         "11": 79,
         "46": 3,
         "45": 11,
+        "30": 32,
         "0": 1,
         "1": 1,
         "2": 1,
@@ -350,6 +452,7 @@
         23,
         24,
         29,
+        30,
         31,
         33,
         34,
@@ -361,7 +464,7 @@
         56,
         72
       ],
-      "distinct_pilot_vectors": 24476,
+      "distinct_pilot_vectors": 24558,
       "full_three_arm": false,
       "limit": "Pilot has 5,000,000 fuel per test. Only the operation sets listed above have complete Pilot replay.",
       "mutation_count": 65

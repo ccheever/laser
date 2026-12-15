@@ -79,3 +79,24 @@ provide them. No stubs are linked into the publisher.
   standalone probe. The system linker succeeded, as in the main harness.
 * The lead inventory counts newline separators plus one, producing
   1,255 inventory lines for 1,250 physical lines.
+
+## Full-suite failure on the pinned toolchain
+
+Stock Rust and the adapter each passed 2,275 Contract tests, failed 116
+and ignored two. Both aborted in stack_depth::deep_whens_fit_a_small_stack
+and passed 19 dependent tests. The failing targets were compile_cost,
+it, llp1248_wave1, pages, ported and vnext. For notes, the instruction
+ceiling was 33,762,858. The observed minimum was 34,001,268 on stock
+and 34,070,091 on the adapter. The independent failure-name comparison
+was empty. The integration failure remains a blocker on all source rows.
+
+## Compiler source sync
+
+The installed compiler and checker advanced to 91ed8193 during this work.
+The final check and benchmark ran with that pin from lane-env.sh.
+The latest fetched port/exact3 branch at 0b618a2e6 still has older
+compiler sources. A comparison of crates/ with 91ed8193 reports 43
+different files. The lane has merged port/exact3 and has not edited
+the compiler or merged compiler-next. The coordinator must land the
+compiler update on the integration branch before a checkout comparison
+can pass.

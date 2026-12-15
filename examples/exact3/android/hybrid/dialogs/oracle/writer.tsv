@@ -1,0 +1,33 @@
+file	line	class	was	became	result	seconds	source
+dialogs/writer.lsrk	8	1	or	and	refused	4	if dst.len-p<4 or n>dst.len-p-4 or at>data.len or n>data.len-at: return AH_DG_SHORT
+dialogs/writer.lsrk	28	1	p==AH_DG_SHORT	false	refused	9	if p==AH_DG_SHORT: return p
+dialogs/writer.lsrk	37	1	<	<=	refused	1	for i in 0..<n: work[i]=0
+dialogs/writer.lsrk	46	1	or	and	refused	4	if j==n or work[j]!=0: continue
+dialogs/writer.lsrk	49	1	id!=root and x[a+6]!=0	false	refused	7	if id!=root and x[a+6]!=0: continue
+dialogs/writer.lsrk	56	1	==	!=	refused	7	if x[a+11]==2 and x[a+5]==x[1] and x[a+21]!=0:
+dialogs/writer.lsrk	56	1	x[a+11]==2 and x[a+5]==x[1] and x[a+21]!=0	true	refused	8	if x[a+11]==2 and x[a+5]==x[1] and x[a+21]!=0:
+dialogs/writer.lsrk	56	1	x[a+11]==2 and x[a+5]==x[1] and x[a+21]!=0	false	refused	8	if x[a+11]==2 and x[a+5]==x[1] and x[a+21]!=0:
+dialogs/writer.lsrk	59	1	p!=pos+4	false	refused	6	if p!=pos+4:
+dialogs/writer.lsrk	60	1	==	!=	refused	7	if p==dst.len: return AH_DG_SHORT
+dialogs/writer.lsrk	64	1	<	<=	refused	1	for k in 0..<size: dst[p+k]=data[at+k]
+dialogs/writer.lsrk	67	1	children>work.len-base-top	false	refused	7	if children>work.len-base-top: return AH_DG_SHORT
+dialogs/writer.lsrk	71	1	dst.len-p<4	false	refused	6	if dst.len-p<4: return AH_DG_SHORT
+dialogs/writer.lsrk	82	1	<	<=	refused	1	for i in 0..<p:
+dialogs/writer.lsrk	83	1	data[i]!=dst[i]	true	refused	5	if data[i]!=dst[i]: return false
+dialogs/writer.lsrk	83	1	false	true	refused	7	if data[i]!=dst[i]: return false
+dialogs/writer.lsrk	93	1	and	or	refused	9	let compare=x[5]==0 and x[6]==0 and prev!=0
+dialogs/writer.lsrk	94	1	compare and x[7]==0	false	refused	7	if compare and x[7]==0: return 0
+dialogs/writer.lsrk	95	1	x[4]==0 and prev==0	false	refused	6	if x[4]==0 and prev==0:
+dialogs/writer.lsrk	97	1	<	<=	refused	1	for j in 0..<n:
+dialogs/writer.lsrk	98	1	x[AH_DG_HEAD+AH_DG_ROW*j+14]!=0	true	refused	7	if x[AH_DG_HEAD+AH_DG_ROW*j+14]!=0: any=true
+dialogs/writer.lsrk	99	1	not	(removed)	refused	8	if not any: return 0x100000000
+dialogs/writer.lsrk	100	1	dst.len<12 or work.len<2*n+x[3]+1	true	refused	5	if dst.len<12 or work.len<2*n+x[3]+1: return 0xffffffffffffffff
+dialogs/writer.lsrk	105	1	<	<=	refused	1	for j in 0..<n:
+dialogs/writer.lsrk	106	1	not ah_dg_visible(x:,i:j)	false	refused	8	if not ah_dg_visible(x:,i:j): continue
+dialogs/writer.lsrk	115	1	ah_dialogs_is_open(pairs:,target:x[a])	true	refused	7	if ah_dialogs_is_open(pairs:,target:x[a]): dst[p+11]=1
+dialogs/writer.lsrk	118	1	==	!=	refused	6	if x[a+8]==0 or x[a+8]==2:
+dialogs/writer.lsrk	120	1	==	!=	refused	6	if p==AH_DG_SHORT: return 0xffffffffffffffff
+dialogs/writer.lsrk	130	1	<	<=	refused	1	for i in 0..<pairs.len/2:
+dialogs/writer.lsrk	133	1	or	and	refused	7	if j==n or not ah_dg_visible(x:,i:j): continue
+dialogs/writer.lsrk	138	1	compare and p==prev and ah_dg_same(data:,dst:dst.take(p),p:)	false	refused	8	if compare and p==prev and ah_dg_same(data:,dst:dst.take(p),p:): return 0
+dialogs/writer.lsrk	138	1	and	or	refused	7	if compare and p==prev and ah_dg_same(data:,dst:dst.take(p),p:): return 0

@@ -4,6 +4,7 @@ cd "$(dirname "$0")"
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
 export TMPDIR="$CARGO_TARGET_DIR/webdata" CARGO_NET_OFFLINE=true CARGO_PROFILE_RELEASE_LTO=false
 export RUST_TEST_THREADS=2 CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_DEV_DEBUG=0
+if [[ "${1:-}" == bench ]]; then export TMPDIR="$TMPDIR/bench"; fi
 mkdir -p "$TMPDIR" "$LASER_CACHE_DIR"
 export PATH="$PATH:$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n "s/^host: //p")/bin/gcc-ld"
 version=$(clang -dumpversion | cut -d. -f1)

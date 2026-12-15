@@ -1,0 +1,88 @@
+// Every thread lends a contiguous sequence of completed probe rows and
+// a table. Entry zero counts rows. An unpublished check never enters the
+// table. Rows store a length-prefixed key, success/refusal and message.
+fn forma_xcache_index(s: Slice[u8],edit tab: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	for j in 0..<tab.len: tab[j]=0
+	let count=(tab.len-1)/3
+	var i: u32=0
+	while i<s.len:
+		let len=s.read_u32_le(i)
+		let row=i+4+len
+		let slot=forma_bucket(data: s,key: s.tail(i+4).take(len),table: tab,start: 1,count:)
+		if slot==FORMA_SHORT: return FORMA_SHORT-1
+		tab[slot]=i+4
+		tab[slot+1]=len
+		tab[slot+2]=row
+		tab[0]+=1
+		i=row+8+s.read_u32_le(row+4)
+	return 0
+
+@export_abi
+pub fn forma_import_unfolded(op: u32,s,pool,msg: Slice[u8],edit tab: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if tab.len<7: return FORMA_SHORT-1
+	if op==4: return forma_xcache_index(s: pool,edit tab:)
+	let count=(tab.len-1)/3
+	let slot=forma_bucket(data: pool,key: s,table: tab,start: 1,count:)
+	if slot==FORMA_SHORT: return FORMA_SHORT-1
+	if op==0:
+		let row=tab[slot+2]
+		if row!=0:
+			let n=pool.read_u32_le(row+4)
+			return forma_add(edit dst:,pos: 0,s: pool.tail(row).take(n+8))
+		if tab[0]>=count/2: return FORMA_SHORT-1
+		var p=forma_write(edit dst:,pos: 0,v: 0)
+		p=forma_add(edit dst:,pos: p,s: b"forma probe\n\ntheme\n  probe = ")
+		p=forma_add(edit dst:,pos: p,s:)
+		return forma_add(edit dst:,pos: p,s: b"\n")
+	let row=forma_string(edit dst:,pos: 0,s:)
+	var p=forma_write(edit dst:,pos: row,v: 1)
+	if op==1: p=forma_string(edit dst:,pos: p,s: b"")
+	else:
+		p=forma_write(edit dst:,pos: row,v: 2)
+		if op==2: p=forma_string(edit dst:,pos: p,s: msg)
+		else: p=forma_string(edit dst:,pos: p,s: b"it does not fold")
+	if p==FORMA_SHORT: return p
+	tab[slot]=pool.len+4
+	tab[slot+1]=s.len
+	tab[slot+2]=pool.len+row
+	tab[0]+=1
+	return p
+
+fn forma_xzero(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i: u32=0
+	var p=forma_write(edit dst:,pos: 0,v: 2)
+	var changed=false
+	// The original restarts the search at the byte after each match.
+	var start: u32=0
+	while i<s.len:
+		if s.len-i>=4 and forma_vword(s: s.tail(i).take(4),word: b"none"):
+			if (i==start or not forma_name_rest(s[i-1])) and (i+4==s.len or not forma_name_rest(s[i+4])):
+				p=forma_add(edit dst:,pos: p,s: b"0")
+				changed=true
+			else: p=forma_add(edit dst:,pos: p,s: s.tail(i).take(4))
+			i+=4
+			start=i
+		else:
+			p=forma_add(edit dst:,pos: p,s: s.tail(i).take(1))
+			i+=1
+	if changed: return p
+	return 0
+
+// Responses: empty refusal, 1 or 2 check this value, 3 accept.
+@export_abi
+pub fn forma_import_colour_literal(step: u32,s: Slice[u8],ok: bool,edit tmp: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if step==0:
+		let n=forma_import_squash(s:,literal: true,edit dst: tmp)
+		if n>=FORMA_SHORT-1: return n
+		let v=tmp.take(n)
+		let parsed=color_parse(v)
+		if parsed.tag==0 or parsed.tag==3: return 0
+		let p=forma_write(edit dst:,pos: 0,v: 1)
+		return forma_add(edit dst:,pos: p,s: v)
+	if ok: return forma_write(edit dst:,pos: 0,v: 3)
+	if step==1: return forma_xzero(s:,edit dst:)
+	return 0

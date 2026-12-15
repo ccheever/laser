@@ -1,4 +1,4 @@
-slab LaSample:
+record LaSample:
 	ax: u32
 	ay: u32
 	w: i32
@@ -11,12 +11,12 @@ slab LaSample:
 	bottom: i32
 
 @export_abi
-fn la_measure_batch(rows: SlabView[LaSample]) -> u64:
+fn la_measure_batch(rows: Slice[LaSample]) -> u64:
 	facets no_gc, fuel
 	certify no_alloc
 	var checksum: u64=0
 	for i in 0..<rows.len:
-		let r=rows.at(i)
+		let r=rows[i]
 		let axes=LaIndexPair(first: r.ax, second: r.ay)
 		let metrics=la_leaf_metrics_fixed(LaUnitPair(first: r.w, second: r.h))
 		var source=LaHostSource(ok: true, failure: 0, metrics:, reads: 0)
