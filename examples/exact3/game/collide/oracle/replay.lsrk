@@ -278,3 +278,41 @@ pub fn test_co_wide_bounds() -> bool:
 	if not co_wide(op: 8,src: data.as_slice(),index: 0,edit dst: dst.as_mut_slice()): return false
 	if f64_from_bits(dst[0])<0.99: return false
 	return not co_wide(op: 16,src: data.as_slice(),index: 0,edit dst: dst.as_mut_slice())
+
+pub fn test_co_pair_contract() -> bool:
+	var a: FixedArray[u64,17]=fixed_new()
+	var b: FixedArray[u64,17]=fixed_new()
+	var v: FixedArray[u64,3]=fixed_new()
+	var dst: FixedArray[u64,8]=fixed_new()
+	var bad: FixedArray[u32,7]=fixed_new()
+	if co_touch(hit: dst.as_slice(),edit dst: bad.as_mut_slice()): return false
+	if co_ray_direction(edit xyz: v.as_mut_slice()): return false
+	if co_motion(x: 0,y: 0x3f800000,z: 0)!=0: return false
+	if co_pair(a: a.as_slice(),b: b.as_slice(),m: v.as_slice(),seeds: 0,steps: 0,op: 2,edit dst: dst.as_mut_slice())!=319: return false
+	a[0]=3
+	b[0]=3
+	if co_pair(a: a.as_slice(),b: b.as_slice(),m: v.as_slice(),seeds: 0,steps: 0,op: 0,edit dst: dst.as_mut_slice())!=318: return false
+	a[0]=0
+	b[0]=0
+	a[1]=f64_to_bits(0.5)
+	b[1]=a[1]
+	a[2]=f64_to_bits(1.000000000001)
+	var ray: FixedArray[u64,4]=fixed_new()
+	ray[0]=f64_to_bits(-1.0)
+	ray[3]=f64_to_bits(2.0)
+	let status=co_pair(a: a.as_slice(),b: b.as_slice(),m: ray.as_slice(),seeds: 0,steps: 64,op: 2,edit dst: dst.as_mut_slice())
+	return status==1 and dst[0]==0 and dst[5]==f64_to_bits(1.0)
+
+pub fn test_co_tolerance_boundary() -> bool:
+	if not co_within_contact(d: 1.25,radius: 1.0,tol: 0.25): return false
+	var row: FixedArray[u64,17]=fixed_new()
+	let b=co_unpack(row.as_slice())
+	let n=co_of(a: co_zero(),b: co_zero())
+	let axis=co_step_normal(n:,shifted: b.core,other: b.core,tol: 1.0,seeds: 0)
+	if axis.y!=1.0: return false
+	row[2]=f64_to_bits(1.0)
+	row[1]=f64_to_bits(4294967294.9999847412109375)
+	let a=co_unpack(row.as_slice())
+	if co_tolerance(a:,b:,m: co_zero())!=1.0: return false
+	let hit=co_search(a:,b:,m: co_zero(),steps: 1,seeds: 0)
+	return hit.state==1 and hit.normal.y==1.0
