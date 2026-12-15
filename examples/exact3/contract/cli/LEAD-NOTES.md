@@ -42,6 +42,13 @@ operations. See `oracle/app.py` for both skipped and replaced calls.
 
 ## assertions
 
+For src/assert_scenarios.rs import `shared/scenario_scope.lsrk`.
+Replace PureScope's slot, derive, executable, cut, param and store with
+`cli_scenario_dispatch` using the six tags in EXPORTS.md. Supply the
+same slot and derive arenas as PureScenario. Map the returned fault
+code, index and pc directly to the evaluator's Trap. A write during
+an action must leave other reads on the prior slot snapshot.
+
 For src/assert_scenarios.rs import `shared/scenario.lsrk`. Replace
 PureScenario::boot's vectors with `cli_scenario_new` and two arenas
 filled by `cli_scenario_add`. Use `cli_scenario_find` for slot and
@@ -567,3 +574,6 @@ The audit rejected 39 of 40 changes with no timeouts. See the shared ledger.
 
 The `scenario.lsrk` join on 335a4d45 passed 52 cases on each target.
 The audit rejected 39 of 40 changes with no timeouts. See the shared ledger.
+
+The `scenario_scope.lsrk` join on 335a4d45 passed 53 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.

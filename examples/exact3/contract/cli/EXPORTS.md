@@ -351,3 +351,15 @@ per scenario. The absent sentinel marks no owner or no code.
 | `cli_scenario_action` | From idle (0) validate arity, argument conformance and write IDs. Start writes (1) against a copy of the slot values. |
 | `cli_scenario_recompute`, `cli_scenario_next`, `cli_scenario_derived` | Refuse a trapped or ill-typed action. In phase 2 recompute unowned lowered derives in order. A failure leaves prior committed values visible. |
 | `cli_scenario_publish` | Commit both tables once the entire derive pass is complete and return to idle. |
+
+## Scenario callbacks
+
+[scenario_scope.lsrk](shared/scenario_scope.lsrk) uses scenario.lsrk.
+`CliPureQuery` holds u32 tag, index, value and u64 pc.
+`CliPureAnswer` holds u32 status, index, value and u64 pc.
+
+`cli_scenario_dispatch` selects slot (0), derive (1), executable (2),
+cut (3), param (4) or store (5). A missing region uses the absent ID.
+A successful store changes only the staged value. Answers preserve the
+queried index and wide fault location. Status 0 succeeds, 1 reports
+malformed, 2 absence, 3 bad parameter and 4 an undeclared write.
