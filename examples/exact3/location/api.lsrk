@@ -21,6 +21,8 @@ pub fn loc_run(edit a: Slice[u32], op: u32, raw: Slice[u8], key: Slice[u8], conf
   if op==7: return loc_fragment_id(edit a: a, s: s)
   if op==8 or op==9: return loc_decode(edit a: a, s: s, plus: op==9, mode: 2)
   if op==10: return loc_search(edit a: a, s: s, name: name)
+  if op==12: return loc_web_entry_query(edit a: a, s: s, declared: loc_csv(edit a: a, s: name))
   if loc_table(edit a: a, config: config)==0: return 0
   if op==11: return loc_buf(edit a: a, n: 0)
+  if op==13 or op==14: return loc_url(edit a: a, nodes: loc_open(edit a: a, s: s, frag: op==14), frag: op==14)
   return 0

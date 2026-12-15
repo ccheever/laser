@@ -1,3 +1,4 @@
+mod trials;
 use exact_location as loc;
 mod k {
     include!(env!("LOC_BINDINGS"));
@@ -13,6 +14,7 @@ fn main() {
     }
     println!("10000 policy conversions matched");
     urls();
+    trials::check();
 }
 
 type Answer = Result<Option<String>, (u32, String, String)>;

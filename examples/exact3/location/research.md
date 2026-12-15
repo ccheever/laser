@@ -23,3 +23,9 @@ percent coding are local K helpers. The word store trades memory for
 simple offsets. One word holds each byte. A capacity failure invalidates
 the whole request and a retry starts at the header.
 Table validation brings the three-arm suite to five tests. Overlap currently scans earlier patterns. This cannot meet the observed index work tests.
+
+The query codec passes 2,901 exact comparisons including 1,848 exhaustive
+states, 11 representative values, 18 refusals and 1,024 seeded integers.
+Fixture extraction changes private field reads to equivalent public getters
+in the scratch test module. The Rust crate itself is unmodified. Eleven
+three-arm tests passed, taking 31.7 seconds. Lean approved 1,240/1,364 sites.
