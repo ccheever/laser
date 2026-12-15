@@ -1,0 +1,42 @@
+{
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "commands": [
+    "rustc --version",
+    "printenv K_PIN",
+    "printenv EXACT3_PIN",
+    "cargo test --target-dir $WORK/place-reference --offline --locked -p exact-layout-grid -- --test-threads=1 --include-ignored",
+    "$LASER test $WORK/stock.lsrk --json",
+    "$LASER build $WORK/stock.lsrk --target=wasm32 --lean --release -o $WORK/stock.wasm",
+    "node oracle/stock/wasm.js $WORK/stock.wasm 550"
+  ],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "harvest": {
+    "tests": 65,
+    "requests": 241,
+    "unique": 78
+  },
+  "kinds": {
+    "line": 7,
+    "phase": 52,
+    "repeat": 19
+  },
+  "steps": 31167,
+  "sha256": "d73b93b347c8c9f967a132cc5a88615f0ee0c81afb7f6ba1d0dd7fa962447a07",
+  "stock": {
+    "ok": true,
+    "passed": 78,
+    "failed": 0,
+    "pilot_fuel": 5000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 14238.161
+  },
+  "wasm": 550
+}
