@@ -1,3 +1,40 @@
+// Replay every Rust fill prefix through the resumable interface too.
+fn plan_texts_trace(data, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var r=plan_sticky_new(plan_reader_new())
+	let text=plan_texts_input_string(edit r:, data:)
+	let tail=data.tail(text.offset)
+	let s=tail.take(text.len)
+	let limit=plan_reader_u64(edit r:, data:)
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[1]=limit
+	var reply: u64=0xffffffffffffffff
+	while r.pos<=data.len:
+		let tag=plan_texts_next(data: s, reply:, edit state: state.as_mut_slice())
+		if tag!=2:
+			if tag!=as_u32(expected[0]) or r.pos!=data.len: return false
+			return tag==0 or state[1]==limit-as_u64(expected.len-1)
+		if r.pos==data.len:
+			let a=as_u32(state[3])
+			let n=as_u32(state[4])
+			let t=s.tail(a)
+			return expected[0]==2 and base_compare(a: t.take(n), b: expected.tail(1))==0
+		reply=0xffffffffffffffff
+		if plan_reader_u8(edit r:, data:)!=0:
+			let value=plan_texts_input_string(edit r:, data:)
+			reply=as_u64(value.len)
+		if plan_sticky_failed(r): return false
+	return false
+
+pub fn test_plan_texts_cursor() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64, 6]=fixed_new()
+	if plan_texts_next(data: b"", reply: 0, edit state: state.as_mut_slice())!=0: return false
+	if plan_texts_next(data: b"", reply: 0, edit state: state.as_mut_slice().take_mut(4))!=0: return false
+	if plan_texts_next(data: b"\xff", reply: 0, edit state: state.as_mut_slice().take_mut(5))!=0: return false
+	state[0]=1
+	return plan_texts_next(data: b"", reply: 0, edit state: state.as_mut_slice().take_mut(5))==0
+
 fn plan_texts_replay(blob: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var p: u32=0
@@ -8,6 +45,7 @@ fn plan_texts_replay(blob: Slice[u8]) -> bool:
 		let input=blob.tail(p+5)
 		let expected=input.tail(n+4)
 		let size=input.read_u32_le(n)
+		if op==4 and not plan_texts_trace(data: input.take(n), expected: expected.take(size)): return false
 		var r=plan_sticky_new(plan_reader_new())
 		dst.clear()
 		if not plan_texts_dispatch(op:, data: input.take(n), edit r:, edit dst:): return false
@@ -128,4 +166,12 @@ pub fn test_plan_texts_invalid_input() -> bool:
 	var r=plan_sticky_new(plan_reader_new())
 	var dst: Arena[u8]=arena_new(0)
 	if plan_texts_messages(op: 11, data: bad, edit r:, edit dst:): return false
+	return plan_sticky_failed(r) and dst.len==0
+
+pub fn test_plan_texts_invalid_before_dispatch() -> bool:
+	facets no_gc, fuel
+	var r=plan_sticky_new(plan_reader_new())
+	var dst: Arena[u8]=arena_new(0)
+	let bad=b"\x01\x00\x00\x00\xff"
+	if plan_texts_dispatch(op: 2, data: bad, edit r:, edit dst:): return false
 	return plan_sticky_failed(r) and dst.len==0
