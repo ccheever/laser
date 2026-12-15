@@ -529,3 +529,16 @@ It passed 43 parity tests, 76 seeded mutations, 117 Wasm trees and
 approved 1,118 of 2,077 sites. Its evidence predates the file-close
 adapter. The 61-test lex check from the same snapshot passed. The
 long lexical corpus replay continues.
+
+[observed] The development join with attributes certified 1,226
+of 2,222 sites. All 49 checks passed on the three builds. The 126
+new captures call the original literal_line on two owner names and
+63 inputs. K compares cursor position, accepted name and end token
+IDs, value tags, diagnostic identity, span and message bytes. The
+test child supplies single-token values and uses the tag as its row
+ID. It does not cover general expression or physical unit parsing.
+The new mutation runner selects the requested test family and its
+transitive declarations after the full positive replay. It still
+requires an explicit failure of the selected test. No compile error
+qualifies. This keeps the full declaration and tree batches for their
+own mutations without rerunning unrelated cases for every change.

@@ -38,7 +38,7 @@ contract/syntax/src/normalize_vnext/outcome.rs,633,src,untouched,0,,normalize
 contract/syntax/src/normalize_vnext/view.rs,925,src,untouched,0,,normalize
 contract/syntax/src/notfound.rs,169,src,untouched,0,,scope
 contract/syntax/src/params.rs,84,src,partial,1,shared.lsrk members/params.lsrk members/payload.lsrk,Joined build verified. Differential pending
-contract/syntax/src/parser.rs,1430,src,partial,1,shared.lsrk cursor/parser.lsrk cursor/declarations.lsrk cursor/resolution.lsrk cursor/migration.lsrk,"Lookahead, expectations, declaration requests, timelines, ungrouped imports, slashdash, recovery, argument iteration, call resolution, property placement and file diagnostic order. Rust runs the full grammar and normalization."
+contract/syntax/src/parser.rs,1430,src,partial,1,shared.lsrk cursor/parser.lsrk cursor/declarations.lsrk cursor/resolution.lsrk cursor/migration.lsrk cursor/attributes.lsrk,"Lookahead, expectations, declaration requests, timelines, ungrouped imports, slashdash, recovery, literal rows, argument iteration, call resolution, property placement and file diagnostic order. Rust runs the full grammar and normalization."
 contract/syntax/src/parser/anatomy.rs,42,src,untouched,0,,view
 contract/syntax/src/parser/blocks.rs,412,src,partial,1,shared.lsrk cursor/blocks.lsrk,"Event marks, discard state, indentation, block iteration and terminators. Rust retains statement and match productions."
 contract/syntax/src/parser/collections.rs,502,src,untouched,0,,decl

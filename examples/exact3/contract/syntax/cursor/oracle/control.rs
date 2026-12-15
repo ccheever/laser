@@ -60,6 +60,7 @@ fn diagnostics(s: &str, dst: &mut Vec<u8>) {
     }
 }
 fn main() {
+    literals();
     file_close();
     resolve_calls();
     margin_values();
@@ -820,4 +821,55 @@ fn file_close() {
     }
     std::fs::write("closing.bin", out).unwrap();
     println!("{count} file close vectors");
+}
+
+fn literals() {
+    let mut out = vec![];
+    let mut cases = vec![
+        "".to_owned(), ";".into(), "}".into(), "x=2; y=3".into(),
+        "x=1 y=2 z=true".into(), "height=12 width=5 other".into(),
+        "opacity=1.25 width=10zz".into(), "1".into(), "key".into(),
+        "x=false x=true".into(), "x:".into(), "x: \"a\\nb\"".into(),
+        "x: \"é\"".into(), "x: \"\\\"a\\\"\"".into(), "x: 0.125".into(),
+        "x: compute".into(), "value=2 }".into(), "color=1\nwidth=2".into(),
+    ];
+    for key in ["width", "other", "animation-timeline", "animationTimeline", "animationTimelinE"] {
+        for value in ["true", "false", "0", "3.125", "\"abc\"", "progress", "none", "1foo", "0.25unrecognized"] {
+            cases.push(format!("{key}={value}"));
+        }
+    }
+    let mut count = 0;
+    for context in ["style", "keyframes"] {
+        for s in &cases {
+            let (end, result) = parser::literal_capture(s, context);
+            text(&mut out, s);
+            text(&mut out, context);
+            put(&mut out, end);
+            match result {
+                Ok(rows) => {
+                    put(&mut out, 0);
+                    put(&mut out, rows.len());
+                    for row in rows {
+                        for word in row {
+                            put(&mut out, word);
+                        }
+                    }
+                }
+                Err(e) => {
+                    let code = match e.id {
+                        "syntax-expected-attr" => 28,
+                        "contract-style-literal" => 30,
+                        "syntax-unquoted-length" => 31,
+                        _ => panic!("{s:?} {e:?}"),
+                    };
+                    put(&mut out, code);
+                    arg_span(&mut out, e.span);
+                    text(&mut out, &e.message);
+                }
+            }
+            count += 1;
+        }
+    }
+    std::fs::write("literals.bin", out).unwrap();
+    println!("{count} literal line vectors");
 }
