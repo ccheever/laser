@@ -84,8 +84,8 @@ def compare_stock(d,rust,run,results):
             return [s.strip() for s in text.splitlines() if s.strip().startswith(('left:','right:'))]
         candidate=(d/(name+'.log')).read_text()
         assert counts and all(actual.get(k)==v for k,v in totals.items()),(name,totals,actual)
-        assert totals['failed']==len(failures(log)) and failures(log)==failures(candidate)
-        assert assertions(log)==assertions(candidate)
+        assert totals['failed']==len(failures(log)) and failures(log)==failures(candidate),(name,'port failure: adapter failures differ from the unmodified Rust reference',failures(log),failures(candidate))
+        assert assertions(log)==assertions(candidate),(name,'port failure: adapter assertion values differ from the unmodified Rust reference',assertions(log),assertions(candidate))
         assert not any(s.startswith('error') and 'test failed' not in s and 'target failed' not in s for s in log.splitlines()),log[-500:]
         control[name]=dict(**totals,failures=failures(log),assertions=assertions(log))
         print('stock',name,control[name],flush=True)
