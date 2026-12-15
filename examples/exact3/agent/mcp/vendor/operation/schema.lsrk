@@ -1,0 +1,258 @@
+// The pinned layout is a closed JSON grammar. A new field or wire type
+// requires a matching codec change. Do not silently reinterpret the table.
+fn op_space(c: u8) -> bool:
+	return c==32 or c==10 or c==13 or c==9
+
+fn op_skip(data: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var p=start
+	while p<data.len:
+		if not op_space(c: data[p]): break
+		p+=1
+	return p
+
+fn op_match(data: Slice[u8], edit cursor: u32, pattern: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var quoted=false
+	for i in 0..<pattern.len:
+		let c=pattern[i]
+		if not quoted: cursor=op_skip(data:, start: cursor)
+		if cursor>=data.len: return false
+		if data[cursor]!=c: return false
+		if c==34: quoted=not quoted
+		cursor+=1
+	return true
+
+fn op_decimal(data: Slice[u8], edit cursor: u32) -> u32:
+	facets no_gc, fuel
+	cursor=op_skip(data:, start: cursor)
+	let first=cursor
+	var v: u32=0
+	while cursor<data.len:
+		let c=as_u32(data[cursor])
+		if c<48 or c>57: break
+		if v>65535 or (cursor>first and v==0): return 999999
+		v=v*10+(c-48)
+		cursor+=1
+	if first==cursor: return 999999
+	return v
+
+fn op_emit(edit dst: Slice[u8], edit pos: u32, name: Slice[u8], value: u64) -> unit:
+	facets no_gc, fuel
+	for i in 0..<name.len:
+		dst[pos]=name[i]
+		pos+=1
+	var n=value
+	let start=pos
+	for i in 0..<20:
+		dst[pos]=48+as_u8(n%10)
+		pos+=1
+		n=n/10
+		if n==0: break
+	let half=(pos-start)/2
+	for i in 0..<half:
+		let tmp=dst[start+i]
+		dst[start+i]=dst[pos-1-i]
+		dst[pos-1-i]=tmp
+	dst[pos]=10
+	pos+=1
+
+// The grammar uses ASCII identifiers and unsigned decimal tags only.
+fn op_try(data: Slice[u8], edit p: u32, token: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var at=p
+	if not op_match(data:, edit cursor: at, pattern: token): return false
+	p=at
+	return true
+
+fn op_id(data: Slice[u8], edit p: u32) -> u32:
+	facets no_gc, fuel
+	if not op_try(data:, edit p:, token: b"\x22"): return 0
+	let start=p
+	while p<data.len:
+		let c=data[p]
+		p+=1
+		if c==34: return p-start-1
+		if c==95 or (c>=65 and c<=90) or (c>=97 and c<=122): continue
+		if c<48 or c>57 or p==start+1: return 0
+	return 0
+
+fn op_copy_id(edit dst: Slice[u8], edit n: u32, name: Slice[u8], upper: bool) -> unit:
+	facets no_gc, fuel
+	for i in 0..<name.len:
+		var c=name[i]
+		if upper and c>=97 and c<=122: c=c-32
+		dst[n]=c
+		n+=1
+
+fn op_const(edit dst: Slice[u8], edit n: u32, prefix, name: Slice[u8], value: u32) -> unit:
+	facets no_gc, fuel
+	let head=op_copy_id(edit dst:, edit n:, name: prefix, upper: false)
+	let ident=op_copy_id(edit dst:, edit n:, name:, upper: true)
+	let val=op_emit(edit dst:, edit pos: n, name: b": u32=", value: as_u64(value))
+
+fn op_map(data: Slice[u8], edit p: u32, edit dst: Slice[u8], edit n: u32, limits: bool, edit abi: Slice[u8], edit m: u32) -> bool:
+	facets no_gc, fuel
+	var seen: FixedArray[u8,256]=fixed_new()
+	while p<data.len:
+		let length=op_id(data:, edit p:)
+		if length==0: return false
+		let tail=data.tail(p-length-1)
+		let name=tail.take(length)
+		if not op_try(data:, edit p:, token: b":"): return false
+		let v=op_decimal(data:, edit cursor: p)
+		if v>65535: return false
+		if limits:
+			let bound=op_const(edit dst:, edit n:, prefix: b"const OP_MAX_", name:, value: v)
+		else:
+			if v>255: return false
+			if seen[v]!=0: return false
+			seen[v]=1
+			let tag=op_const(edit dst:, edit n:, prefix: b"const OP_", name:, value: v)
+			let variant=op_copy_id(edit dst: abi, edit n: m, name:, upper: false)
+			let number=op_emit(edit dst: abi, edit pos: m, name: b"=", value: as_u64(v))
+			abi[m-1]=44
+		if op_try(data:, edit p:, token: b"}"): return true
+		if not op_try(data:, edit p:, token: b","): return false
+	return false
+
+fn op_decl(edit abi: Slice[u8], edit m: u32, name: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	let derive=op_copy_id(edit dst: abi, edit n: m, name: b"#[derive(Clone,Copy,Debug,PartialEq,Eq)] pub enum ", upper: false)
+	let ident=op_copy_id(edit dst: abi, edit n: m, name:, upper: false)
+	abi[m]=123
+	m+=1
+
+fn op_wire_type(data: Slice[u8], edit p: u32, edit abi: Slice[u8], edit m: u32) -> u32:
+	facets no_gc, fuel
+	if op_try(data:, edit p:, token: b"\x22text16\x22"):
+		let text=op_copy_id(edit dst: abi, edit n: m, name: b"&'a str", upper: false)
+		return 2
+	if op_try(data:, edit p:, token: b"\x22fields8\x22"):
+		let fields=op_copy_id(edit dst: abi, edit n: m, name: b"Fields<'a>", upper: false)
+		return 1
+	let length=op_id(data:, edit p:)
+	if length==0: return 0
+	let tail=data.tail(p-length-1)
+	let name=tail.take(length)
+	let ident=op_copy_id(edit dst: abi, edit n: m, name:, upper: false)
+	var start: u32=0
+	if length==3 and op_try(data: name, edit p: start, token: b"u16"): return 2
+	if length==3 and op_try(data: name, edit p: start, token: b"u32"): return 4
+	if length==3 and op_try(data: name, edit p: start, token: b"i64"): return 8
+	if length==3 and op_try(data: name, edit p: start, token: b"u64"): return 8
+	if length==4 and op_try(data: name, edit p: start, token: b"Type"): return 1
+	if length==7 and op_try(data: name, edit p: start, token: b"Compare"): return 1
+	if length==4 and op_try(data: name, edit p: start, token: b"bool"): return 1
+	if length==2 and op_try(data: name, edit p: start, token: b"u8"): return 1
+	return 0
+
+fn op_layout(data: Slice[u8], edit p: u32, edit abi: Slice[u8], edit m: u32) -> u32:
+	facets no_gc, fuel
+	if op_try(data:, edit p:, token: b"}"): return 1
+	var width: u32=1
+	if op_try(data:, edit p:, token: b",\x22tuple\x22:["):
+		abi[m]=40
+		m+=1
+		let size=op_wire_type(data:, edit p:, edit abi:, edit m:)
+		if size==0: return 0
+		width+=size
+		abi[m]=41
+		m+=1
+		if not op_try(data:, edit p:, token: b"]}"): return 0
+		return width
+	if not op_try(data:, edit p:, token: b",\x22fields\x22:["): return 0
+	abi[m]=123
+	m+=1
+	while p<data.len:
+		if not op_try(data:, edit p:, token: b"["): return 0
+		let k=op_id(data:, edit p:)
+		if k==0: return 0
+		let tail=data.tail(p-k-1)
+		let field=op_copy_id(edit dst: abi, edit n: m, name: tail.take(k), upper: false)
+		abi[m]=58
+		m+=1
+		if not op_try(data:, edit p:, token: b","): return 0
+		let size=op_wire_type(data:, edit p:, edit abi:, edit m:)
+		if size==0: return 0
+		width+=size
+		if not op_try(data:, edit p:, token: b"]"): return 0
+		if op_try(data:, edit p:, token: b"]}"):
+			abi[m]=125
+			m+=1
+			return width
+		if not op_try(data:, edit p:, token: b","): return 0
+		abi[m]=44
+		m+=1
+	return 0
+
+fn op_variants(data: Slice[u8], edit p: u32, edit dst: Slice[u8], edit n: u32, edit abi: Slice[u8], edit m: u32) -> bool:
+	facets no_gc, fuel
+	var tags: FixedArray[u8,256]=fixed_new()
+	let decl=op_decl(edit abi:, edit m:, name: b"Instruction<'a>")
+	while p<data.len:
+		if not op_try(data:, edit p:, token: b"{\x22tag\x22:"): return false
+		let v=op_decimal(data:, edit cursor: p)
+		if v>255: return false
+		if tags[v]!=0: return false
+		tags[v]=1
+		if not op_try(data:, edit p:, token: b",\x22name\x22:"): return false
+		let k=op_id(data:, edit p:)
+		if k==0: return false
+		let tail=data.tail(p-k-1)
+		let name=tail.take(k)
+		let tag=op_const(edit dst:, edit n:, prefix: b"const OP_TAG_", name:, value: v)
+		let variant=op_copy_id(edit dst: abi, edit n: m, name:, upper: false)
+		let width=op_layout(data:, edit p:, edit abi:, edit m:)
+		if width==0: return false
+		let size=op_const(edit dst:, edit n:, prefix: b"const OP_SIZE_", name:, value: width)
+		abi[m]=44
+		m+=1
+		if op_try(data:, edit p:, token: b"]"): break
+		if not op_try(data:, edit p:, token: b","): return false
+	abi[m]=125
+	m+=1
+	if not op_try(data:, edit p:, token: b",\x22retired_instruction_tags\x22:["): return false
+	if op_try(data:, edit p:, token: b"]}"): return true
+	while p<data.len:
+		let retired=op_decimal(data:, edit cursor: p)
+		if retired>255: return false
+		if tags[retired]!=0: return false
+		tags[retired]=1
+		if op_try(data:, edit p:, token: b"]}"): return true
+		if not op_try(data:, edit p:, token: b","): return false
+	return false
+
+// Generate both surfaces from a closed table. Each identifier costs
+// at most two copies plus two declarations. Reserve before parsing.
+pub fn op_schema(data: Slice[u8], edit dst: Slice[u8], edit abi: Slice[u8], edit lengths: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	if data.len>8192 or lengths.len<2: return false
+	if dst.len<16*data.len+512 or abi.len<16*data.len+512: return false
+	var p: u32=0
+	var n: u32=0
+	var m: u32=0
+	var hash: FixedArray[u8,32]=fixed_new()
+	if not op_sha(data:, edit dst: hash.as_mut_slice()): return false
+	let digest=op_emit(edit dst:, edit pos: n, name: b"const OP_DIGEST: u64=", value: hash.as_slice().read_u64_le(0))
+	if not op_match(data:, edit cursor: p, pattern: b"{\x22magic\x22:\x22EXOP\x22,\x22header\x22:[[\x22magic\x22,\x22magic\x22],[\x22digest\x22,\x22u64\x22],[\x22params\x22,\x22types8\x22],[\x22codes\x22,\x22u8\x22],[\x22instructions\x22,\x22u16\x22]],\x22limits\x22:{"): return false
+	if not op_map(data:, edit p:, edit dst:, edit n:, limits: true, edit abi:, edit m:): return false
+	if not op_match(data:, edit cursor: p, pattern: b",\x22scalars\x22:{\x22u8\x22:\x22byte\x22,\x22u16\x22:\x22little-endian\x22,\x22u32\x22:\x22little-endian\x22,\x22u64\x22:\x22little-endian\x22,\x22i64\x22:\x22little-endian\x22,\x22bool\x22:\x220-or-1\x22,\x22text16\x22:\x22u16-byte-length-and-utf8\x22,\x22types8\x22:\x22u8-count-and-Type-tags\x22,\x22fields8\x22:\x22u8-count-and-little-endian-u32-words\x22},\x22enums\x22:{"): return false
+	while p<data.len:
+		let k=op_id(data:, edit p:)
+		if k==0: return false
+		let tail=data.tail(p-k-1)
+		let decl=op_decl(edit abi:, edit m:, name: tail.take(k))
+		if not op_try(data:, edit p:, token: b":{"): return false
+		if not op_map(data:, edit p:, edit dst:, edit n:, limits: false, edit abi:, edit m:): return false
+		abi[m]=125
+		m+=1
+		if op_try(data:, edit p:, token: b"}"): break
+		if not op_try(data:, edit p:, token: b","): return false
+	if not op_try(data:, edit p:, token: b",\x22instructions\x22:["): return false
+	if not op_variants(data:, edit p:, edit dst:, edit n:, edit abi:, edit m:): return false
+	if op_skip(data:, start: p)!=data.len: return false
+	lengths[0]=n
+	lengths[1]=m
+	return true

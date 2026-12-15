@@ -74,10 +74,7 @@ fn encode(r: &Read) -> Vec<u8> {
 }
 fn emit(s: &Snapshot, full: bool, answer: Result<Vec<u8>, &String>) {
     let (rows, pool) = wire::input(s);
-    let colour = s
-        .require_literal_colours("painted")
-        .err()
-        .unwrap_or_default();
+    let colour = wire::colours(s);
     let (ok, expect) = match answer {
         Ok(b) => (true, b),
         Err(e) => (false, e.as_bytes().to_vec()),
@@ -85,7 +82,7 @@ fn emit(s: &Snapshot, full: bool, answer: Result<Vec<u8>, &String>) {
     let mut data = vec![];
     data.extend(s.header.revision.to_le_bytes());
     data.extend([full as u8, ok as u8]);
-    for part in [&rows[..], &pool, colour.as_bytes(), &expect] {
+    for part in [&rows[..], &pool, &colour, &expect] {
         words(&mut data, &[part.len() as u32]);
         data.extend(part);
     }

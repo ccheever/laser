@@ -3,7 +3,6 @@ from pathlib import Path
 import csv
 import hashlib
 import json
-import os
 import re
 import shutil
 import sys
@@ -132,7 +131,6 @@ def run_group(group):
 def main():
     work.mkdir(exist_ok=True, parents=True)
     core.stage = result
-    os.environ["PATH"] = str(core.work) + ":" + os.environ["PATH"]
     groups = manifest()
     files = []
     attempt("shared records", records)
@@ -154,15 +152,16 @@ def main():
 
 
 if __name__ == "__main__":
-    if sys.argv[1:]:
-        core.main()
-    else:
+    if len(sys.argv) == 1:
         # The core script owns its stock oracle, adapter and primary evidence.
         ok = attempt("core", lambda: core.run(sys.executable, "oracle/check.py"))
         if not attempt("aggregate", main):
             ok = False
         evidence = Path("evidence.json")
         doc = json.loads(evidence.read_text())
+        result["compiler_pin"] = core.report["compiler_pin"]
+        if doc["compiler_pin"] != result["compiler_pin"] or core.pin_file.read_text().strip() != result["compiler_pin"]:
+            result["failures"].append("compiler changed during combined check")
         doc["combined"] = result
         doc["failures"].extend(result["failures"])
         core.write(evidence, json.dumps(doc, indent=2)+"\n")

@@ -55,10 +55,13 @@ for i,(kind, args) in enumerate(cases):
         call=f'press_case(presses: {lit(a)}, done: {lit(b)}, player: {c}, tick: {d}, ticks: {e}, expect: {f})'
     tests.extend([f'pub fn test_gc_events_{kind.lower()}{i}() -> bool:', f'\treturn gc_events_{call}'])
 
+# Prove the mutation corpus is the current Rust result, including case order.
+assert '\n'.join(tests)+'\n' == (root/'oracle/vectors.lsrk').read_text()
 admissions=list(examples(literal))
 smoke = tests.copy()
 tests.extend(admissions)
 source_tests = (root/'oracle/replay.lsrk').read_text()
+source_tests += (root/'oracle/contact_limits.lsrk').read_text()
 program = source + source_tests + (root/'oracle/large.lsrk').read_text() + '\n'.join(tests) + '\n'
 Path('replay.lsrk').write_text(program)
 cmd = [laser, 'test', 'replay.lsrk', '--target=native64']
@@ -98,6 +101,7 @@ for t,f,x,q,c,a,b,d in harvest():
     if len(b)<=500 and len(d)<=1024:
         representatives.setdefault((f,x,len(b),len(d),q,a), (t,f,x,q,c,a,b,d))
 smoke.extend(emit(i,row,literal) for i,row in enumerate(representatives.values()))
+assert '\n'.join(smoke[len(tests)-len(admissions):]) == (root/'oracle/admissions.lsrk').read_text()
 mutation_program=source+source_tests+'\n'.join(smoke)+'\n'
 for name, original, changed in edits:
     assert mutation_program.count(original) == 1, (name,mutation_program.count(original))

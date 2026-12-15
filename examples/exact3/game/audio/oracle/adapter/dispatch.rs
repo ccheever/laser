@@ -7,4 +7,7 @@ fn main() {
     let id = named(name, 19);
     assert_ne!(id, SENTINEL);
     assert_eq!(id, ga_named(name).unwrap());
+    const BANK: u32 = audio_ffi::mode_bank(1, 0);
+    assert_eq!(BANK, 0);
+    assert_eq!(audio_ffi::mode_bank(1, 0), 259);
 }

@@ -11,7 +11,7 @@ def integrate(run, section, abi, ws, work):
     os.environ.update(REGIONS_RLIB=str(binding),
                       REGIONS_BINDING=str(abi/"regions.rs"),
                       RUSTC_WORKSPACE_WRAPPER=str(Path("oracle/adapter/compiler.py").resolve()))
-    os.environ["RUSTDOCFLAGS"]="-Ldependency="+str(abi)
+    os.environ["RUSTDOCFLAGS"]="-Ldependency="+str(abi)+" --extern=regions_k="+str(binding)
     for file in ("vectors.rs","bench.rs"):
         (ws/"engine/core-regions/examples"/file).unlink(missing_ok=True)
     apply(ws/"engine/core-regions/src")

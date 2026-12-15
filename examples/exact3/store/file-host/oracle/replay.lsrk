@@ -31,7 +31,8 @@ fn fh_replay_row(tag: u32, v: FixedArray[u64, 38]) -> bool:
 		let b=FhBounds(records: v[2], entries: v[3], extent: v[4], replay: v[5], max_entries: v[6], pressure: v[7])
 		return fh_admit(request: r, bounds: b, mode: as_u32(v[8]))==as_u32(v[9])
 	if tag==7: return fh_replay_service(v)
-	return false
+	if tag==13: return fh_probe_publish(v)
+	return fh_probe_extra(tag:, v:)
 
 fn fh_replay(data: Slice[u8], count: u32) -> bool:
 	facets no_gc, fuel

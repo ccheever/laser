@@ -7,8 +7,7 @@ rust = Path(os.environ.get("RUST_TREE", ".")).resolve()
 laser = os.environ["LASER"]
 work = Path(tempfile.mkdtemp(dir=target, prefix="place_"))
 os.environ["GRID_REF"] = str(rust / "layout/grid")
-evidence = dict(rust="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-                compiler="dc92ac9bdf9c69cb80b57c2959c232341494323a",
+evidence = dict(rust=os.environ.get("EXACT3_PIN"), compiler=os.environ.get("K_PIN"),
                 host=platform.platform(), commands=[], rung3=None)
 
 def run(*args, cwd=root, reject=False):
@@ -23,6 +22,9 @@ def run(*args, cwd=root, reject=False):
     return p.stdout
 
 def harness():
+    evidence["rustc"]=run("rustc","--version",cwd=rust).strip()
+    if os.environ.get("K_PIN"):
+        evidence["compiler"]=run("printenv","K_PIN").strip()
     raw = run("cargo", "build", "--offline", "--locked", "--release", "-p", "exact-layout-grid",
               "--message-format=json", cwd=rust)
     deps = {}
@@ -31,7 +33,7 @@ def harness():
             for f in json.loads(line).get("filenames", []):
                 if f.endswith(".rlib"):
                     deps[Path(f).stem[3:].split("-")[0]] = Path(f)
-    return ["--edition=2021", "-O", "-Cpanic=abort", *["-Ldependency="+str(d) for d in sorted({f.parent for f in deps.values()})],
+    return ["--edition=2021", "-O", "-Cpanic=abort", "-Clto=thin", *["-Ldependency="+str(d) for d in sorted({f.parent for f in deps.values()})],
             *["--extern="+n+"="+str(deps[n]) for n in ["exact_layout","exact_layout_grid"]]]
 
 def source():
@@ -47,12 +49,15 @@ def replay(rows):
         if kind=='repeat':
             yield f'pub fn test_gd_repeat_{i}() -> bool:\n\treturn gd_replay_repeat({literal(values)})\n'
             continue
-        assert kind=='line' 
-        args=', '.join(k+': '+v for k,v in zip('first end a x b y mask l r definite start span'.split(),values,strict=True))
+        assert kind=='line' and len(values)==12
+        args=', '.join(k+': '+v for k,v in zip('first end a x b y mask l r definite start span'.split(),values))
         yield f'pub fn test_gd_line_{i}() -> bool:\n\treturn gd_line_test({args})\n'
 
 def main():
     src=work/'place.lsrk'
+    if shutil.which("llvm-ar"):
+        (work/"ar").symlink_to(shutil.which("llvm-ar"))
+        os.environ["PATH"]=str(work)+os.pathsep+os.environ["PATH"]
     prod=source()
     src.write_text(prod)
     abi=work/'abi'
@@ -62,6 +67,9 @@ def main():
     evidence["rung1"]=dict(approved=sites["approved"],residual=sites["total"]-sites["approved"],
                            source_sha256=hashlib.sha256(src.read_bytes()).hexdigest())
     print(evidence["rung1"],flush=True)
+    if "GRID_STAGE" in os.environ:
+        for name in ("libplace.a","place.rs"):
+            shutil.copyfile(abi/name,Path(os.environ["GRID_STAGE"])/name)
     if sys.argv[1:]==["build"]: return
     flags=harness()
     if sys.argv[1:]==["bench"]:

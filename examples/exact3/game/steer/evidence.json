@@ -144,25 +144,77 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
       "command": "python3 oracle/adapter/run.py",
       "exit": 0
     }
   ],
-  "checked_names": 328,
-  "source_sha256": "d3ac4faf7c169696ce6a5ca7ee47fde8006a14c238c70bd05210b44e9b798bf1",
+  "checked_names": 362,
+  "source_sha256": "afe7790e2b049d64d39b6333a9b1d7e84c27f1a0e914f30eb3279819ee9e5b5b",
   "native64": {
-    "lean_approved_sites": 1034,
-    "lean_total_sites": 1340,
-    "residual": 306
+    "lean_approved_sites": 1136,
+    "lean_total_sites": 1465,
+    "residual": 329
   },
   "wasm32": {
-    "lean_approved_sites": 1034,
-    "lean_total_sites": 1340,
-    "residual": 306
+    "lean_approved_sites": 1136,
+    "lean_total_sites": 1465,
+    "residual": 329
   },
-  "vectors": 173,
-  "three_arm_passed": 174,
-  "wasm_passed": 173,
+  "vectors": 207,
+  "three_arm_passed": 211,
+  "wasm_passed": 207,
   "mutations": [
     [
       "hz==0",
@@ -217,7 +269,7 @@
     [
       "st_len(d)>f32_to_f64(f32_from_bits(r))",
       "st_len(d)>=f32_to_f64(f32_from_bits(r))",
-      3
+      4
     ],
     [
       "sum.x/den",
@@ -232,12 +284,12 @@
     [
       "return 342",
       "return 0",
-      3
+      5
     ],
     [
       "return 341",
       "return 0",
-      2
+      4
     ],
     [
       "diff>tolerance",
@@ -273,6 +325,71 @@
       "st_one-z*z",
       "st_one+z*z",
       3
+    ],
+    [
+      "slot==0 and arity==",
+      "slot==99 and arity==",
+      1
+    ],
+    [
+      "if kind!=1: return 2",
+      "if kind==1: return 2",
+      3
+    ],
+    [
+      "if kind==0: return 1",
+      "if kind==0: return 0",
+      1
+    ],
+    [
+      "return 343",
+      "return 344",
+      2
+    ],
+    [
+      "if completed<2",
+      "if completed<1",
+      1
+    ],
+    [
+      "index: cur+1",
+      "index: cur",
+      1
+    ],
+    [
+      "if n==0: return 352",
+      "if n==0: return 0",
+      1
+    ],
+    [
+      "word: previous,rounds: 1",
+      "word: previous,rounds: 2",
+      3
+    ],
+    [
+      "ticks: 600",
+      "ticks: 599",
+      3
+    ],
+    [
+      "dst[i+2]=87+%d",
+      "dst[i+2]=86+d",
+      2
+    ],
+    [
+      "fault==2: effective=0",
+      "fault==2: effective=plane",
+      34
+    ],
+    [
+      "or fault==22: plan.lists",
+      "or fault==23: plan.lists",
+      1
+    ],
+    [
+      "stored==required",
+      "stored!=required",
+      1
     ]
   ],
   "integration": {
@@ -295,6 +412,11 @@
       "command": "cargo run --offline --locked -p exact-game-steer --example steer_digest",
       "passed": 1,
       "ignored": 0
+    },
+    "wasm_digest": {
+      "command": "cargo build --offline --locked --release --target wasm32-unknown-unknown -p exact-game-steer --example steer_digest_wasm && node oracle/digest.mjs",
+      "passed": 1,
+      "digest": "0x266073a91a09ee08"
     },
     "delivery": {
       "command": "RUSTFLAGS=\"-Ldependency=$S --extern port_ffi=$S/libport_ffi.rlib --cfg exact_steer_delivery_refusals\" cargo test --offline --locked -p exact-game-steer --test delivery_refusals",

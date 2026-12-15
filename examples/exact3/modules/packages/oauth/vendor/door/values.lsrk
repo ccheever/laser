@@ -1,0 +1,98 @@
+// 71 type (kind, upper length or low bound, high bound, bound flags,
+// child type or name, package). 72 field (parent, name, type, optional).
+// 73 JSON (parent, key, kind, value bits or symbol, length, f64 bits).
+// 76 enum, 77 shape, 78 member. Names are package scoped.
+fn door_task(ty,value,field,parent: u64) -> DoorRow:
+	facets no_gc
+	var task=door_row(t: 0,a: ty,b: field)
+	task.c=value
+	task.d=parent
+	return task
+
+fn door_validate(edit r: Arena[DoorRow], ty,value,field: u64) -> u64:
+	facets no_gc, fuel
+	var stack: Arena[DoorRow]=arena_new(0)
+	let root=door_put(edit r: stack,v: door_task(ty:,value:,field:,parent: 0))
+	while stack.len!=0:
+		let top=stack.len-1
+		let task=stack.at(top)
+		stack.pop()
+		r[0]=task
+		if task.c==0: return 4
+		let spec=r.at(as_u32(task.a))
+		let v=r.at(as_u32(task.c))
+		let kind=spec.a
+		if kind==0: continue
+		if kind==1:
+			if v.c!=1: return 5
+		if kind==2:
+			if v.c!=2 and (v.c!=3 or v.d>9223372036854775807): return 6
+			if (spec.d&1)!=0 and as_i64(v.d)<as_i64(spec.b): return 7
+			if (spec.d&2)!=0 and as_i64(v.d)>as_i64(spec.c): return 8
+		if kind==3:
+			if v.c<2 or v.c>4: return 9
+			if ((v.f>>52)&2047)==2047: return 10
+			let n=f64_from_bits(v.f)
+			if (spec.d&1)!=0 and n<f64_from_bits(spec.b): return 7
+			if (spec.d&2)!=0 and n>f64_from_bits(spec.c): return 8
+		if kind==4:
+			if v.c!=5: return 11
+			if v.e>spec.b: return 12
+		if kind==5:
+			if v.c!=6: return 13
+			if v.e>spec.b: return 14
+		if kind==6 and v.c!=0:
+			let nested=door_put(edit r: stack,v: door_task(ty: spec.e,value: task.c,field: task.b,parent: task.d))
+		if kind==7:
+			if v.c!=6: return 15
+			if v.e>spec.b: return 16
+			// Reverse the pushes so the first invalid array element wins.
+			var j=r.len
+			while j>1:
+				j-=1
+				let elem=r.at(j)
+				if elem.t==73 and elem.a==task.c:
+					let added=door_put(edit r: stack,v: door_task(ty: spec.e,value: as_u64(j),field: task.b,parent: task.d))
+		if kind==8:
+			if v.c!=3: return 17
+		if kind==9:
+			let enumeration=door_find(r:,t: 76,a: spec.f,b: spec.e)
+			if enumeration!=0:
+				if v.c!=5: return 18
+				if door_find(r:,t: 78,a: as_u64(enumeration),b: v.d)==0: return 19
+				continue
+			let shape=door_find(r:,t: 77,a: spec.f,b: spec.e)
+			if shape==0: continue
+			if v.c!=7: return 20
+			var k=r.len
+			while k>1:
+				k-=1
+				let child=r.at(k)
+				if child.t!=72 or child.a!=as_u64(shape): continue
+				let found=door_find(r:,t: 73,a: task.c,b: child.b)
+				if child.d!=0:
+					if found==0: continue
+					let member=r.at(found)
+					if member.c==0: continue
+				let pushed=door_put(edit r: stack,v: door_task(ty: child.c,value: as_u64(found),field: child.b,parent: task.c))
+	return 0
+
+fn door_arguments(edit r: Arena[DoorRow], operation,args: u64) -> u64:
+	facets no_gc, fuel
+	let status=door_bytes(edit r:,operation:,args:)
+	if status!=0: return status
+	let stop=r.len
+	for i in 1..<stop:
+		let decl=r.at(i)
+		if decl.t!=72 or decl.a!=operation: continue
+		if door_find(r:,t: 74,a: args,b: decl.b)!=0: continue
+		let p=door_find(r:,t: 73,a: args,b: decl.b)
+		if p==0:
+			if decl.d!=0: continue
+			r[0]=decl
+			return 21
+		let v=r.at(p)
+		if decl.d!=0 and v.c==0: continue
+		let code=door_validate(edit r:,ty: decl.c,value: as_u64(p),field: decl.b)
+		if code!=0: return code
+	return 0
