@@ -1,0 +1,12 @@
+pub fn test_ec_answer_0() -> bool:
+	return ec_answer(list: true, completion: 1)==0
+pub fn test_ec_answer_1() -> bool:
+	return ec_answer(list: true, completion: 4)==3
+pub fn test_ec_answer_2() -> bool:
+	return ec_answer(list: true, completion: 5)==3
+pub fn test_ec_answer_3() -> bool:
+	return ec_answer(list: true, completion: 3)==2
+pub fn test_ec_answer_4() -> bool:
+	return ec_answer(list: true, completion: 2)==1
+pub fn test_ec_answer_5() -> bool:
+	return ec_answer(list: false, completion: 0)==2

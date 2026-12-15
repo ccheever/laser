@@ -1,0 +1,14 @@
+// Local origin before the winning declaration and theme overlays.
+// A missing declaration is distinct from a shared style without an applying site.
+@export_abi
+fn es_trace(source, node, sites: u32, known, mapped, platform: bool) -> u32:
+	if known and source!=node: return 1
+	if not known or not mapped:
+		if platform: return 2
+		return 3
+	if (sites&1)!=0: return 4
+	if (sites&2)!=0:
+		if (sites&4)==0: return 7
+		return 5
+	if (sites&8)!=0: return 6
+	return 8

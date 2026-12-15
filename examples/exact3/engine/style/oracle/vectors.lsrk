@@ -1,0 +1,6 @@
+pub fn test_es_opacity_0() -> bool:
+	return es_trace(source: 2, node: 2, sites: 1, known: true, mapped: true, platform: false)==4
+pub fn test_es_text_color_0() -> bool:
+	return es_trace(source: 1, node: 2, sites: 1, known: true, mapped: true, platform: false)==1
+pub fn test_es_text_color_1() -> bool:
+	return es_trace(source: 1, node: 1, sites: 1, known: true, mapped: true, platform: false)==4
