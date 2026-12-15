@@ -1,0 +1,75 @@
+// The three benchmark operations are closed tags. The host lends World,
+// performs the requested query, and reports monotonic elapsed seconds.
+record KinBench:
+	action: u32
+	origin: GMV3
+	vector: GMV3
+	size: f32
+	height: f32
+
+record KinRun:
+	action: u32
+	batch: u32
+	index: u32
+	op: u32
+
+@export_abi
+pub fn kin_bench_setup(i: u32) -> KinBench:
+	let half: f32=0.5
+	let offset: f32=126.5
+	let rise: f32=0.02
+	let x: f32=0.2
+	let y: f32=1.2
+	let z: f32=0.3
+	let h: f32=2.0
+	if i>=64000:
+		return KinBench(action: 2, origin: GMV3(x:, y:, z:), vector: gm_v3_zero(), size: half, height: h)
+	let at=GMV3(x: f64_to_f32(u32_to_f64(i%253))-offset, y: -half, z: f64_to_f32(u32_to_f64(i/253))-offset)
+	let box=GMV3(x: half, y: half+f64_to_f32(u32_to_f64(i%7))*rise, z: half)
+	return KinBench(action: 1, origin: at, vector: box, size: half, height: h)
+
+@export_abi
+pub fn kin_bench_query(op, i: u32) -> KinBench:
+	let step: f32=0.01
+	let x=f64_to_f32(u32_to_f64(i))*step
+	let z: f32=0.4
+	let h: f32=3.0
+	let y: f32=2.0
+	let max: f32=30.0
+	let down: f32= -0.2
+	let side: f32=0.7
+	let six: f32=6.0
+	if op==0: return KinBench(action: 3, origin: GMV3(x:, y: h, z:), vector: GMV3(x: kin_one, y: down, z: side), size: max, height: h)
+	if op==1: return KinBench(action: 4, origin: GMV3(x:, y:, z:), vector: GMV3(x: six, y: -y, z: h), size: z, height: h)
+	return KinBench(action: 5, origin: gm_v3_zero(), vector: kin_motion(i), size: z, height: h)
+
+// 1 prepare world and start clock, 2 query, 3 read clock, 4 print,
+// 5 end. The clock is outside the query loop.
+@export_abi
+pub fn kin_run(prev: KinRun, seconds: f64, edit samples: Slice[u64]) -> KinRun:
+	var r=prev
+	if prev.action==0:
+		r.action=1
+	else if prev.action==1:
+		r.index=0
+		r.action=2
+	else if prev.action==2:
+		r.index+=1
+		if r.index==100: r.action=3
+	else if prev.action==3:
+		samples[r.batch]=f64_to_bits(seconds*1000000.0/100.0)
+		r.batch+=1
+		r.action=1
+		if r.batch==30: r.action=4
+	else:
+		r.batch=0
+		r.op+=1
+		r.action=1
+		if r.op==3: r.action=5
+	return r
+
+@export_abi
+pub fn kin_median(samples: Slice[u64]) -> f64:
+	var order: FixedArray[u32, 30]=fixed_new()
+	let ok=base_sort64(keys: samples, edit p: order.as_mut_slice())
+	return f64_from_bits(samples.at(order.at(15)))

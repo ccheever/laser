@@ -1,1 +1,14 @@
 kind==1 => kind==0
+kind==2 => kind==0
+if s[0]!=0: return false => if s[0]!=0: return true
+s[2]=1 => s[2]=0
+s[3]=now+16 => s[3]=now+17
+s[9]=as_u64(height) => s[9]=0
+s[10]=s[10]+1 => s[10]=s[10]+2
+s[5]=as_u64(height) => s[5]=as_u64(duration)
+if visible: return pos => if not visible: return pos
+now>host[0] => now<host[0]
+if flag: return 2 => if flag: return 1
+if flag: return 3 => if flag: return 4
+ids[i]=ids[n] => ids[i]=id
+end>=ids.len => end>ids.len

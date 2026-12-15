@@ -26,7 +26,11 @@ def replay(lines):
         elif op=='cache':
             yield f"""pub fn test_cr_cache_{i}() -> bool:
   var calls: u32=0
+  var slot: FixedArray[u32,3]=fixed_new()
+  if cr_cache(tag: 1, same: 0, action: 1, router: 42, edit slot: slot.as_mut_slice())!=2: return false
   for i in 0..<2:
-    if cr_cache(record: 1, same: i, spelled: i, action: 1)==0: calls=calls+1
+    if cr_cache(tag: 1, same: 1, action: 2, router: 0, edit slot: slot.as_mut_slice())==0:
+      calls=calls+1
+      if cr_cache(tag: 1, same: 1, action: 3, router: 0, edit slot: slot.as_mut_slice())!=1: return false
   return calls=={args[0]}
 """

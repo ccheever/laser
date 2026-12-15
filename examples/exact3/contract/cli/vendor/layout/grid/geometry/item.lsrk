@@ -1,0 +1,182 @@
+record GdItemDraft:
+	geometry: GdItemGeometry
+	space: LaConstraintSpace
+
+record GdBaseline:
+	present: bool
+	raw: i32
+	last: bool
+
+fn gd_child_space(available: LaOffer, fixed_inline, fixed_block: LaFixed, basis: LaBasis, writing: LaWriting, env: u64) -> LaConstraintSpace:
+	let flags=LaAxes(x: false, y: false)
+	let missing=LaOptionalId(present: false, id: 0)
+	let strut=LaMarginStrut(positive: 0, negative: 0)
+	let point=LaLayoutPoint(x: 0, y: 0)
+	let fragment=LaFragmentainer(available_block: 0, break_rules: 0)
+	return LaConstraintSpace(available:, fixed_inline:, fixed_block:, percent_basis: basis, ignore_own_size: flags, ignore_own_bounds: flags, layout_root: false, new_formatting_context: true, margin_strut: strut, has_bfc_offset: false, bfc_offset: point, clearance_floor: gd_none(), exclusions: missing, has_fragmentainer: false, fragmentainer: fragment, incoming_break: missing, writing:, env:)
+
+fn gd_item_geometry_baseline(g: GdItemGeometry, child, parent: LaWriting, axis: u32, size: i32, lines: LaBaselines) -> GdBaseline:
+	let none=GdBaseline(present: false, raw: 0, last: false)
+	var align=g.align_inline
+	if axis==1: align=g.align_block
+	let last=align==LA_ALIGN_SELF_LAST_BASELINE
+	if not last and align!=LA_ALIGN_SELF_BASELINE: return none
+	if ((as_u32(g.has_margin)>>(axis*2))&3)!=3: return none
+	let physical=axis^as_u32(gd_flag(la_writing_mode_is_vertical(parent.mode)))
+	var reversed=la_ends_low(axis: physical, writing: parent)
+	var offset=size
+	if physical==1:
+		offset=la_baselines_horizontal(lines:, container: parent.mode, item: child.mode, height: size, last:)
+	else:
+		if not la_writing_mode_is_vertical(child.mode): return none
+		let line=la_baselines_for_alignment(lines:, last:)
+		if line.present: offset=line.raw
+		reversed=reversed!=la_ends_low(axis: 0, writing: child)
+	if reversed: offset=lu_sub(a: size, b: offset)
+	return GdBaseline(present: true, raw: offset, last: last!=reversed)
+
+fn gd_item_geometry_offset(g: GdItemGeometry, axis: u32, child_size: i32) -> i64:
+	var origin=g.origin_inline
+	var size=g.size_inline
+	var align=g.align_inline
+	var before=g.margin_inline_start
+	var after=g.margin_inline_end
+	if axis==1:
+		origin=g.origin_block
+		size=g.size_block
+		align=g.align_block
+		before=g.margin_block_start
+		after=g.margin_block_end
+	let mask=(as_u32(g.has_margin)>>(2*axis))&3
+	if (mask&1)==0: before=0
+	if (mask&2)==0: after=0
+	let free=as_i64(size)-as_i64(child_size)-as_i64(before)-as_i64(after)
+	var adjust: i64=0
+	if mask==0 and free>0:
+		adjust=free/2
+	else if mask==2 and free>0:
+		adjust=free
+	else if mask==3 and (free>=0 or (as_u32(g.safe)&(1<<axis))==0):
+		if align==LA_ALIGN_SELF_END or align==LA_ALIGN_SELF_FLEX_END or align==LA_ALIGN_SELF_LAST_BASELINE: adjust=free
+		if align==LA_ALIGN_SELF_CENTER: adjust=free/2
+	return origin+%as_i64(before)+%adjust
+
+fn gd_item_geometry_ratio_block_size(g: GdItemGeometry, space: LaConstraintSpace, style: GdGeometryStyle, edges: i32, calc: Slice[u32], edit err: GdDiagnostic) -> LaOptionalUnit:
+	if space.fixed_block.present: return gd_some(space.fixed_block.raw)
+	let inline=space.percent_basis.first
+	let block=space.percent_basis.second
+	let specified=gd_resolve_length(v: style.size.second, basis: block, calc:, edit err:)
+	var size=space.available.second.raw
+	if specified.present:
+		size=gd_upper(a: specified.raw, b: edges)
+		if style.box_sizing==LA_BOX_SIZING_CONTENT_BOX: size=lu_add(a: gd_nonnegative(specified.raw), b: edges)
+	else:
+		if g.align_block!=LA_ALIGN_SELF_NORMAL or (g.has_margin&12)!=12 or space.fixed_inline.present or space.available.second.tag!=LA_AVAILABLE_DEFINITE: return gd_none()
+	return gd_some(gd_clamp_stretch(style:, axis: 1, size:, basis: block, inline:, calc:, edit err:))
+
+fn gd_item_preferred(style: GdGeometryStyle, edit err: GdDiagnostic) -> bool:
+	let r=la_aspect_ratio_preferred(present: style.has_ratio, value: style.ratio)
+	if err.code==0: err.code=r.diagnostic
+	return r.present and err.code==0
+
+fn gd_item_ratio_edges(style: GdGeometryStyle, basis: LaOptionalUnit, calc: Slice[u32], edit err: GdDiagnostic) -> LaUnitPair:
+	let edges=gd_box_edges(style:, inline: basis, calc:, edit err:)
+	if gd_ratio_content(style): return edges
+	return LaUnitPair(first: 0, second: 0)
+
+fn gd_item_transfer(style: GdGeometryStyle, edges: LaUnitPair, block: i32) -> i32:
+	let raw=lu_sub(a: block, b: edges.second)
+	let transferred=la_aspect_ratio_transfer(ratio: style.ratio, raw:, to_width: style.item.writing.mode==LA_WRITING_MODE_HORIZONTAL_TB)
+	return lu_add(a: transferred, b: edges.first)
+
+fn gd_normal_inline_limit(style: GdGeometryStyle, size: i32, basis: LaBasis, calc: Slice[u32], edit err: GdDiagnostic) -> i32:
+	let inline=basis.first
+	let edges=gd_item_ratio_edges(style:, basis: inline, calc:, edit err:)
+	var value=size
+	let high=gd_resolve_length(v: style.max_size.second, basis: basis.second, calc:, edit err:)
+	if high.present:
+		let top=gd_clamp_stretch(style:, axis: 1, size: LU_MAX, basis: basis.second, inline:, calc:, edit err:)
+		value=gd_lower(a: value, b: gd_item_transfer(style:, edges:, block: top))
+	let low=gd_resolve_length(v: style.min_size.second, basis: basis.second, calc:, edit err:)
+	if low.present:
+		let bottom=gd_clamp_stretch(style:, axis: 1, size: 0, basis: basis.second, inline:, calc:, edit err:)
+		value=gd_upper(a: value, b: gd_item_transfer(style:, edges:, block: bottom))
+	return gd_clamp_stretch(style:, axis: 0, size: value, basis: inline, inline:, calc:, edit err:)
+
+fn gd_explicit_fit(align: u32) -> bool:
+	return align!=LA_ALIGN_SELF_NORMAL and align!=LA_ALIGN_SELF_STRETCH
+
+fn gd_item_geometry_new(parent: LaWriting, env: u64, parent_style: GdAlignStyle, style: GdGeometryStyle, measured: bool, inline, block: GdArea, measure: bool, calc: Slice[u32], edit err: GdDiagnostic) -> GdItemDraft:
+	facets fuel
+	let writing=style.item.writing
+	let orthogonal=la_writing_mode_is_vertical(parent.mode)!=la_writing_mode_is_vertical(writing.mode)
+	let ai=gd_item_alignment(parent: parent_style, child: style.item, axis: 0)
+	let ab=gd_item_alignment(parent: parent_style, child: style.item, axis: 1)
+	let ib=gd_some(inline.size)
+	let t=gd_resolve_length(v: style.margin.top, basis: ib, calc:, edit err:)
+	let r=gd_resolve_length(v: style.margin.right, basis: ib, calc:, edit err:)
+	let b=gd_resolve_length(v: style.margin.bottom, basis: ib, calc:, edit err:)
+	let l=gd_resolve_length(v: style.margin.left, basis: ib, calc:, edit err:)
+	let m=gd_logical_sides(writing: parent, s: gd_sides(top: t.raw, right: r.raw, bottom: b.raw, left: l.raw))
+	let flags=gd_sides(top: as_i32(gd_flag(t.present)), right: as_i32(gd_flag(r.present)), bottom: as_i32(gd_flag(b.present)), left: as_i32(gd_flag(l.present)))
+	let f=gd_logical_sides(writing: parent, s: flags)
+	let mask=as_u8(f.inline_start|(f.inline_end<<1)|(f.block_start<<2)|(f.block_end<<3))
+	var bb=gd_some(block.size)
+	if measure: bb=gd_none()
+	var basis=LaBasis(first: ib, second: bb)
+	if orthogonal: basis=LaBasis(first: bb, second: ib)
+	let replaced=style.leaf==LA_LEAF_SIZING_REPLACED
+	let automatic=style.size.first.tag==LA_LENGTH_VALUE_AUTO and style.size.second.tag==LA_LENGTH_VALUE_AUTO
+	let ratio_block=not measure and not orthogonal and style.has_ratio and automatic and gd_explicit_fit(ai.align_self) and not replaced
+	var available=LaOffer(first: gd_max_offer(), second: gd_max_offer())
+	var fi=gd_no_fixed()
+	var fb=gd_no_fixed()
+	for grid_axis in 0..<2:
+		if measure and grid_axis==1: break
+		let axis=grid_axis^as_u32(gd_flag(orthogonal))
+		var align=ai.align_self
+		var size=inline.size
+		var low=m.inline_start
+		var high=m.inline_end
+		if grid_axis==1:
+			align=ab.align_self
+			size=block.size
+			low=m.block_start
+			high=m.block_end
+		let offer=gd_nonnegative(lu_sub(a: lu_sub(a: size, b: low), b: high))
+		var normal_inline=false
+		if measured and not orthogonal and grid_axis==0 and ab.align_self!=LA_ALIGN_SELF_STRETCH:
+			let specified=gd_resolve_length(v: style.size.second, basis: basis.second, calc:, edit err:)
+			normal_inline=not specified.present
+		let normal=align==LA_ALIGN_SELF_NORMAL and (not style.has_ratio or normal_inline or (ratio_block and grid_axis==1))
+		let stretch=(not replaced and normal) or (align==LA_ALIGN_SELF_STRETCH and (not replaced or measured))
+		let own=gd_by_axis(pair: style.size, axis:)
+		let margins=((as_u32(mask)>>(grid_axis*2))&3)==3
+		if stretch and margins and own.tag==LA_LENGTH_VALUE_AUTO and not gd_intrinsic(gd_by_axis(pair: style.min_size, axis:)) and not gd_intrinsic(gd_by_axis(pair: style.max_size, axis:)):
+			var base=basis.first
+			if axis==1: base=basis.second
+			var fixed=gd_clamp_stretch(style:, axis:, size: offer, basis: base, inline: basis.first, calc:, edit err:)
+			if normal_inline and align==LA_ALIGN_SELF_NORMAL:
+				let preferred=gd_item_preferred(style:, edit err:)
+				if preferred: fixed=gd_normal_inline_limit(style:, size: fixed, basis:, calc:, edit err:)
+			let used=LaFixed(present: true, raw: fixed, definite: true)
+			if axis==0: fi=used
+			else: fb=used
+		let v=LaAvailable(tag: LA_AVAILABLE_DEFINITE, raw: offer)
+		if axis==0: available.first=v
+		else: available.second=v
+	if not fi.present and fb.present and ratio_block:
+		let preferred=gd_item_preferred(style:, edit err:)
+		if preferred:
+			let edges=gd_item_ratio_edges(style:, basis: basis.first, calc:, edit err:)
+			let value=gd_item_transfer(style:, edges:, block: fb.raw)
+			let width=gd_clamp_stretch(style:, axis: 0, size: value, basis: basis.first, inline: basis.first, calc:, edit err:)
+			fi=LaFixed(present: true, raw: width, definite: true)
+			fb=gd_no_fixed()
+	var inline_align=ai.align_self
+	if orthogonal: inline_align=ab.align_self
+	let keyword=gd_intrinsic(style.size.first) or gd_intrinsic(style.min_size.first) or gd_intrinsic(style.max_size.first)
+	let fit=not fi.present and available.first.tag==LA_AVAILABLE_DEFINITE and (style.size.first.tag==LA_LENGTH_VALUE_AUTO or keyword) and (keyword or not style.has_ratio or gd_explicit_fit(inline_align)) and not replaced
+	let space=gd_child_space(available:, fixed_inline: fi, fixed_block: fb, basis:, writing:, env:)
+	let g=GdItemGeometry(align_inline: ai.align_self, align_block: ab.align_self, safe: ai.safe|(ab.safe<<1), margin_inline_start: m.inline_start, margin_inline_end: m.inline_end, margin_block_start: m.block_start, margin_block_end: m.block_end, has_margin: mask, space: 0, origin_inline: inline.start, origin_block: block.start, size_inline: inline.size, size_block: block.size, fit_inline: gd_flag(fit))
+	return GdItemDraft(geometry: g, space:)

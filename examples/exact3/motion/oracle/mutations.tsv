@@ -151,3 +151,34 @@ animation_schedule	reverse	boundary=motion_anim_next_up(boundary)	boundary=bound
 animation_schedule	jump	if c.position==2: step=motion_anim_min	if c.position==3: step=motion_anim_min
 animation_schedule	continuous	if c.kind!=6: return motion_result(t)	if c.kind!=6: return motion_result(end)
 animation_schedule	grid	if forward: step=step+1.0	if forward: step=step+2.0
+animation_parse	empty	if text.len==0 or motion_equal_ascii(a: text, b: b"none"): return 0	if text.len==0 or motion_equal_ascii(a: text, b: b"none"): return 21
+animation_parse	drop	if found: return MotionSpan(first: kept, count: 1)	if found: return MotionSpan(first: kept, count: 0)
+animation_parse	request	if index<count: return index	if index<count: return 0
+animation_parse	words	if times>=2: return bits+1	if times>=3: return bits+1
+animation_parse	role	if not slots.eased and motion_animation_parse_is_easing(word)	if not slots.eased and false
+animation_parse	spring	if row[3]==8.0: return 9	if row[3]==8.0: return 4
+animation_parse	patch	else if key==1: row[2]=patch[2]	else if key==1: row[2]=0.0
+animation_parse	casing	if motion_equal_ascii(a: part, b: b"none"): row[8]=1.0	if motion_transition_eq(s: part, t: b"none"): row[8]=1.0
+animation_parse	delay	if role==1 and delay: role=3	if role==1 and delay: role=1
+animation_parse	names	if not publish: return 31	if false: return 31
+animation_parse	defaults	row[4]=1.0	row[4]=2.0
+animation_parse	capacity	if n>8: return 101	if n>9: return 101
+animation_parse	third	if motion_word_time(part).present: return 23	if motion_word_time(part).present: return 30
+animation_parse	weight	return motion_result(700.0)	return motion_result(600.0)
+animation_parse	stretch	50.0+12.5*u32_to_f64(k)	50.0+10.0*u32_to_f64(k)
+animation_parse	axes	dst[6*j+1]=v.x	dst[6*j+1]=v.x+1.0
+animation_parse	axis_limit	if count==MOTION_ANIMATION_PARSE_MAX_AXES: return 53	if count==7: return 51
+animation_parse	translate	dst[3+count]=x.value	dst[3+count]=x.value*0.5
+animation_parse	light	return 65537	return 1
+animation_parse	shadow	if count<3: return 51	if count<4: return 51
+animation_parse	merge	if (mask&(1<<p))==0:	if (mask&(1<<p))==0 and false:
+animation_parse	selectors	if n.present and n.value>=0.0 and n.value<=100.0	if n.present and n.value>=0.0 and n.value<=99.0
+animation_parse	order	if prior<offset or	if prior>offset or
+animation_parse	equal	if a==b: return true	if a==b: return false
+animation_parse	frame_limit	if count>32: return 102	if count>32: return 103
+animation_parse	bad_property	if p==MOTION_NONE or p==4:	if p==MOTION_NONE:
+animation_parse	field	if key==2: return num_bytes(edit dst:, pos: p, s: b"deg")	if key==2: return num_bytes(edit dst:, pos: p, s: b"rad")
+animation_parse	quote	if motion_anim_ident(name): return num_bytes	if true: return num_bytes
+animation_parse	abscissa	x: curves[at+8+2*j]*100.0	x: curves[at+8+2*j]*10.0
+animation_parse	separator	if at>0: p=num_bytes(edit dst:, pos: p, s: b", ")	if at>0: p=num_bytes(edit dst:, pos: p, s: b",")
+animation_parse	diagnostic	b"` has a third time: an animation takes a duration, then a delay"	b"timing"

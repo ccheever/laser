@@ -1,5 +1,6 @@
 """Compile the lane's libraries and replay stock answers in scratch."""
 import csv
+import design
 import hashlib
 import json
 import os
@@ -20,9 +21,11 @@ laser = os.environ["LASER"]
 abi = work / "abi"
 oracle = root / "oracle"
 arms = ["native-o3", "native-asan-ubsan", "pilot"]
+pin_file = Path(os.environ["KPORT"]) / "compiler-pin"
 report = {
     "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-    "compiler_pin": (Path(os.environ["KPORT"]) / "compiler-pin").read_text().strip(),
+    "compiler_pin": pin_file.read_text().strip(),
+    "rustc": subprocess.check_output(["rustc", "--version"], text=True).strip(),
     "host": platform.platform(), "crate_rung3": False, "failures": [],
     "rung1": {}, "rung2": {}, "wasm32": {}, "rung3": {"suites": {}},
 }
@@ -142,7 +145,7 @@ def library():
     number = Path("vendor/base/number.lsrk").read_text()
     digits = number[number.index("@export_abi\npub fn base_digits"):number.index("// Compare numerator plus upper margin")]
     parts = [schema, utf, digits]
-    for entry in ["name", "selectors", "lex", "budget", "conditions"]:
+    for entry in ["name", "selectors", "lex", "budget", "conditions", "grammar", "fmt"]:
         module = Path(f"core/{entry}.lsrk").read_text()
         parts.append(re.sub(r"(?m)^from .*\n", "", module))
     body = "\n".join(parts) + "\n"
@@ -160,6 +163,10 @@ def private_inputs(stock):
     diagnostic = lib[lib.index("/// A refusal, at a line"):lib.index("/// The most a diagnostic")]
     write(dest / "diagnostic.rs", "use exact_forma::bounded_words;\n" + diagnostic)
     write(dest / "project.rs", (oracle / "project.rs").read_text())
+    write(dest / "fmt_cases.rs", design.cases((stock / "forma/tests/it/fmt.rs").read_text()))
+    syntax = (oracle / "syntax.rs").read_text()
+    inputs = syntax[syntax.index("fn inputs()"):syntax.index("fn main()")]
+    write(dest / "design_inputs.rs", inputs.replace("inputs/fmt_cases.rs", "fmt_cases.rs"))
     budget = (src / "budget.rs").read_text().split("#[cfg(test)]")[1]
     charges = re.findall(r"(?:begin|measured|spend)\((\d+)", budget)
     assert len(charges) == 10
@@ -185,6 +192,12 @@ def vectors(stock):
         assert raw and raw == (oracle / f"{entry}.txt").read_text(), entry+" drift"
         stage["vectors"][entry] = len(raw.splitlines())
         tests += blob(key, bytes.fromhex(raw)) + (oracle / f"{entry}.lsrk").read_text()
+    for entry, key, reader in [("syntax", "DESIGN", "forma_read_design"), ("fmt", "LAYOUT", "forma_read_layout")]:
+        write(stock / f"forma/examples/{entry}.rs", (oracle / f"{entry}.rs").read_text())
+        raw = cargo(stock, "run", "-p", "exact-forma", "--example", entry)
+        assert raw and raw == (oracle / f"{entry}.txt").read_text(), entry+" drift"
+        stage["vectors"][entry] = len(raw.splitlines())
+        tests += (oracle / f"{entry}.lsrk").read_text() + design.chunks(raw, key, reader, blob)
     return tests
 
 
@@ -198,7 +211,12 @@ def replay(body, tests):
         src = re.sub(r"(?m)^from .*\n", "", Path(f"core/{module}.lsrk").read_text())
         assert body.count(src) == 1 and src.count(before) == 1 and before != after, label
         mutant = work / (label + ".lsrk")
-        write(mutant, body.replace(src, src.replace(before, after)) + tests)
+        # Exercise each mutant with its complete replay suite, including all
+        # original vectors. Omit independent downstream suites from earlier modules.
+        split = tests.index("fn forma_read_design")
+        fmt = tests.index("fn forma_read_layout")
+        suite = {"grammar": tests[split:fmt], "fmt": tests[fmt:]}.get(module, tests[:split])
+        write(mutant, body.replace(src, src.replace(before, after)) + suite)
         result = json.loads(run(laser, "test", mutant, "--json", reject=True))
         assert result["arms"] == arms and result["failed"] and not result["ok"], result
         stage["refused"].append(label)
@@ -209,11 +227,30 @@ def wasm():
     for name in ["forma", "replay"]:
         dest = work / (name + ".wasm")
         data = json.loads(run(laser, "build", work / (name + ".lsrk"), "--release", "--lean",
-                              "--target=wasm32", "-o", dest, "--json"))
+                              "--target=wasm32", "--wasm-ld-arg", "-z", "--wasm-ld-arg", "stack-size=1048576", "-o", dest, "--json"))
         assert data["ok"]
         stage[name+"_bytes"] = data["wasm_bytes"]
     stage["tests"] = json.loads(run("node", oracle / "wasm.mjs", work / "replay.wasm"))
     assert len(stage["tests"]) == report["rung2"]["passed"]
+
+
+def stress(stock):
+    """Probe the native ABI on seeded edits in addition to three-arm replay."""
+    examples = stock / "forma/examples"
+    serializer = (oracle / "syntax.rs").read_text().split("fn inputs()")[0]
+    body = serializer + (oracle / "stress.rs").read_text()
+    source = examples / "fuzz_grammar.rs"
+    write(source, body)
+    write(examples / "bindings/forma.rs", (abi / "forma.rs").read_text())
+    try:
+        cargo(stock, "rustc", "-p", "exact-forma", "--example", "fuzz_grammar",
+                   "--", "-Lnative="+str(abi), "-lstatic=forma")
+        log = run(Path(os.environ["CARGO_TARGET_DIR"])/"release/examples/fuzz_grammar")
+        write(work / "grammar-stress.log", log)
+        assert log.strip() == "36000 comparisons, 0 failures", log
+        stage["stress"] = {"seed": 1773, "inputs": 18000, "comparisons": 36000, "failures": 0}
+    finally:
+        source.unlink()
 
 
 def benchmark(stock):
@@ -258,7 +295,12 @@ def suites(folder, env=None):
                                ignored=sum(int(i) for _, i, _ in groups))
         assert counts[package]["passed"] >= (279 if package == "exact-forma" else 205)
     stage["suites"][folder.name] = counts
-    print(folder.name, counts, flush=True)
+    width = cargo(folder, "test", "-p", "contract-lower", "--test", "operand_limits",
+                  "--", "--ignored", "--test-threads=1", env=env)
+    write(work / f"{folder.name}-operand-limits.log", width)
+    assert "test result: ok. 3 passed; 0 failed; 0 ignored;" in width, width
+    stage.setdefault("extra_operand_limits", {})[folder.name] = 3
+    print(folder.name, counts, "and 3 full-width operand tests", flush=True)
     return counts
 
 
@@ -285,10 +327,15 @@ def integrate(stock):
           + constants + code[code.index("#[cfg(test)]"):])
     syntax = src / "syntax.rs"
     text = syntax.read_text()
-    write(syntax, text[:text.index("/// A param's name as the")]
-          + (oracle / "adapter/conditions.rs").read_text()
-          + text[text.index("/// A block's lines, one entry"):])
-    stage["partial"] = {"syntax.rs": ["param_name", "role_spelling", "same_conds", "conds_key"]}
+    write(syntax, text[:text.index("impl DialKind {")]
+          + text[text.index("/// `accent: color"):text.index("/// Parse a `.forma`")]
+          + (oracle / "adapter/syntax.rs").read_text()
+          + (oracle / "adapter/conditions.rs").read_text())
+    component = src / "component.rs"
+    text = component.read_text()
+    write(component, "use crate::syntax::At;\n"
+          + text[text.index("/// `component MapCard` and its params."):text.index("fn refused(")])
+    write(src / "fmt.rs", (oracle / "adapter/fmt.rs").read_text())
     for base in ["forma", "contract/lower"]:
         for path in (rust / base / "tests").rglob("*"):
             if path.is_file():
@@ -314,7 +361,7 @@ fn main() {
             packages[i] = package.replace(' "libc",', ' "laser-forma",\n "libc",')
     packages.append('\nname = "laser-forma"\nversion = "0.1.0"\n\n')
     write(lock, "[[package]]".join([sections[0]]+sorted(packages)).rstrip()+"\n")
-    stage["bypassed"] = ["selectors.rs", "lex.rs", "budget.rs"]
+    stage["bypassed"] = ["selectors.rs", "lex.rs", "budget.rs", "syntax.rs", "component.rs", "fmt.rs"]
     original_counts = suites(stock)
     integrated_counts = suites(target, dict(FORMA_ABI=str(abi)))
     assert original_counts == integrated_counts
@@ -324,10 +371,6 @@ def main():
     global stage
     work.mkdir(exist_ok=True)
     abi.mkdir(exist_ok=True)
-    ar = work / "ar"
-    if not ar.exists():
-        ar.symlink_to(shutil.which("llvm-ar"))
-    os.environ["PATH"] = str(work) + ":" + os.environ["PATH"]
     stock = workspace("stock")
     native_modules()
     body = library()
@@ -343,11 +386,13 @@ def main():
     wasm()
     stage = report["rung3"]
     integrate(stock)
+    stress(stock)
 
 
 if __name__ == "__main__":
     try:
         main()
+        assert report["compiler_pin"] == pin_file.read_text().strip(), "compiler changed during check"
     except Exception as e:
         report["failures"].append(str(e))
         raise

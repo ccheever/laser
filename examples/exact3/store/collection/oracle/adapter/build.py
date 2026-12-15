@@ -272,3 +272,26 @@ path="lib.rs"
     }
 
 ''')
+    path=p/'storage.rs'
+    initial=path.read_text()
+    path.write_text(initial[:initial.index('impl PrimaryRecord {')]+Path('oracle/adapter/record_loan.rs').read_text()+Path('oracle/adapter/primary.rs').read_text()+initial[initial.index('/// Reads a whole row'):])
+    replace(p/'served_page/checkpoint.rs','wire','''let mut bytes=Vec::new();
+        for row in rows{bytes.extend(crate::storage::RecordLoan::row(row).write(true,false).map_err(|_| Refusal::WrongShape)?);}
+        Ok(bytes)''')
+    path.write_text(path.read_text().replace('PrimaryRecord::decode(&bytes, marker(collection))','PrimaryRecord::from_store_value(bytes, marker(collection))'))
+    path.write_text(path.read_text().split('/// Reads a whole row')[0]+Path('oracle/adapter/spec.rs').read_text()+Path('oracle/adapter/storage.rs').read_text())
+    replace(path,'visit_records','''let mut a=[0;1024];let mut b=[0;1024];let mut sizes=[0;2];
+        let mode=col_boundary::col_record_scan(source,prefix,after.unwrap_or_default(),after.is_some(),&mut a,&mut b,&mut sizes).unwrap();
+        let low=&a[..sizes[0] as usize];
+        let lo=match mode {1=>Bound::Included(low),2=>Bound::Excluded(low),_=>return Err(Refusal::WrongKey)};
+        let hi=Bound::Excluded(&b[..sizes[1] as usize]);
+        store.range(Range{lo,hi,limit,reverse:false},&mut |key,value|visit(&key[RECORD_PREFIX_BYTES..],value)).map_err(crate::store_refusal)''')
+    replace(path,'primary_key','stream_key(collection,key)')
+    replace(path,'order_key','database_key(collection,Some(&position.order),&position.key,generation)')
+    replace(path,'marker','''let mut stack=[0;128];
+        let mut spill;
+        let marks=if collection.fields.len()<=stack.len(){&mut stack[..collection.fields.len()]}else{spill=vec![0;collection.fields.len()];&mut spill[..]};
+        for (out,v) in marks.iter_mut().zip(collection.fields){*out=v.apart.is_some() as u8;}
+        collection.fields.get(col_boundary::col_marker(marks).unwrap() as usize).and_then(|f|f.apart.as_ref())''')
+    segment('storage','/// Every field inline.', 'pub fn collection_prefix','')
+    segment('storage','const MAX_RECORD_NAME:', 'pub(crate) fn named_record_key','')

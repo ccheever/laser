@@ -27,7 +27,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 1,718 lines of oracle code include the Rust observers, K replay driver,
+Its 2,108 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. No Rust
@@ -113,3 +113,25 @@ The [recorder](oracle/dense/record.rs) links the unmodified example
 and compares ordinary and dense hashes after every step. Native and
 Wasm run all layouts. Pilot and the two other laser test arms use
 the smaller layouts. The receipt gives the counts separately.
+
+## Copy-on-write column
+
+The [column](column.lsrk) specializes the dense Hot row of
+cow_paging_020 to ten u32 words per entity. Lend gc_column_new
+20 words per row plus one directory word per page. Page sizes are 64
+and 512. A zero rows field indicates refusal. Populate the first bank
+in entity order starting at the returned pages offset. Keep metadata
+and both banks private. The second bank starts at pages plus stride.
+
+One checkpoint may pin the current bank of each page. The first
+gc_column_write into a shared page copies its populated prefix to
+the alternate bank. Each subsequent write on that page reuses the
+detached copy. Read offsets through gc_column_word and request the
+captured offset only while pinned. An invalid row returns u32 max.
+Never keep a returned offset across a write, restore or release.
+Restore is repeatable and retains the checkpoint. Release unpins it.
+Reset clears the copy and write counters and the 64-row attribution
+mask without changing either bank. The fixture obtains the occupancy
+and amplification calculations from the vendored store. Arbitrary
+component destruction, nested checkpoints and general allocation
+remain outside this specialization.

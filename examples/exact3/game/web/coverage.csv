@@ -1,16 +1,16 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/web/examples/canvas2d/game.rs,65,example,untouched,0,,pending
-game/web/examples/canvas2d/schema.rs,52,example,untouched,0,,pending
+game/web/examples/canvas2d/game.rs,65,example,partial,0,canvas.lsrk,sprite transition pending evidence
+game/web/examples/canvas2d/schema.rs,52,example,partial,0,canvas.lsrk,replay JSON pending evidence
 game/web/examples/canvas2d/wasm.rs,6,example,untouched,0,,pending
 game/web/src/bridge.rs,320,src,partial,0,bridge.lsrk,packet writer and held map awaiting vectors
-game/web/src/devices.rs,344,src,untouched,0,,pending
+game/web/src/devices.rs,344,src,partial,0,devices.lsrk,controls and binding scanner pending evidence
 game/web/src/exports.rs,142,src,partial,0,session.lsrk,visibility and release policies awaiting vectors
 game/web/src/lib.rs,700,src,partial,2,stamp.lsrk session.lsrk bytes.lsrk,stamp normalization verified and queue integration pending vectors
 game/web/src/panic.rs,114,src,partial,0,panic.lsrk,receipt stream awaiting vectors
-game/web/src/reload.rs,187,src,untouched,0,,pending
-game/web/src/schema.rs,151,src,untouched,0,,pending
-game/web/src/schema/names.rs,100,src,untouched,0,,pending
-game/web/src/schema/page.rs,104,src,untouched,0,,pending
+game/web/src/reload.rs,187,src,partial,0,reload.lsrk,adoption and reconciliation pending evidence
+game/web/src/schema.rs,151,src,partial,0,schema.lsrk,validation and table generation pending evidence
+game/web/src/schema/names.rs,100,src,partial,0,names.lsrk,key scopes and sorted index pending evidence
+game/web/src/schema/page.rs,104,src,partial,0,schema.lsrk,shape and export writer pending evidence
 game/web/tests/capabilities.rs,129,test,untouched,0,,pending
 game/web/tests/deferred/mod.rs,216,test,untouched,0,,pending
 game/web/tests/embed_packets.rs,108,test,untouched,0,,pending
