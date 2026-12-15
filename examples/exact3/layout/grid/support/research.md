@@ -25,3 +25,52 @@ all 15 empty groups. The assignment could run only with a known block
 size, so no later operation read it. Removed the dead assignment and
 mutated the actual transferred width instead. All 22 initial mutations
 failed the checks.
+
+## Intrinsic calculations and ownership
+
+A 104-word scratch loan stores six levels of traversal and eight header
+words. A parent retains child index, both width bounds, edge sizes and
+two i64 totals. Its next request names a single parent, generation and
+child offset. A fresh stack requires 832 bytes. The host projects facts
+for only the current node. This avoids materializing the subtree. An
+invalid depth, unexpected reply or failed input declines the fast path.
+The three modes preserve distinct rules for signed margins, fixed flex
+basis, wrapping, gaps, scroll containers and exact versus upper bounds.
+The typed owner stores optional IDs as u64. This leaves separate values
+for a missing hold, FragmentId(0), FragmentId(u32::MAX) and refusal.
+
+The [oracle](oracle/vectors.tsv) has 1,183 placements, 32 zero-edge
+cases, 360 empty boxes, 533 leaf exchanges, 288 intrinsic requests,
+56 frame resets and 35 guard traces. The first 2,396 rows also run
+through the native adapter. We compared five actual Rust vector
+capacities, pool admission, preservation after refusal and the recycled
+state on 56 frames. K also checks the sixth capacity in the Rust replay.
+The native owner drops its retained arena when a clean frame is pooled,
+so that capacity is outside the adapter comparison. The 35 guard traces
+run through both the generated owner and the adapter's Drop methods.
+The recording arena consumes the release iterator synchronously. The
+stock solver exercises the real arena. The guard test checks the order
+of requests and the exact IDs, including replacement and repeated takes.
+
+An early mutation kept the drain cursor on the slot it had just cleared.
+The sequence of released IDs was unchanged, but each next step scanned
+a dead slot again. We now check progress immediately after every take
+and verify the retained count before a second empty pop. The first
+four-fault samples also found missing tests for the minimum stack depth
+and the sizes of three buffers. The new private checks use short fixed
+arrays and a node with children at depth zero. The rerun rejected all
+28 sampled changes over the seven production files.
+
+## Cost
+
+[Column selection](oracle/columns.csv) gives the Rust body and K adapter
+the same authored line pairs, spans, implicit columns and row constraints.
+Each arm executes 262,144 calls. A checked rolling hash covers every
+answer. The first arm alternates over 15 pairs followed by a Rust control.
+K took 188.05% longer at the median. Ranks 4 and 12 were +176.91% and
++235.63%. The control moved by -0.28% at the median and ranged from
+-37.90% to +0.07% at those ranks. Median peak process RSS over three
+launches per arm was 2,490,368 bytes for Rust and 2,506,752 for K.
+The native call and representation conversions are part of this cost.
+The [joined solve](../oracle/joined-solve.csv) includes the other groups.
+Neither comparison establishes parity. Keep Rust in production.

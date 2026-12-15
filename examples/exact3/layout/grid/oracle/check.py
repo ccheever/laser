@@ -213,8 +213,8 @@ def main():
     if sys.argv[1:] == ["providers"]:
         provider_checks()
         return
-    if sys.argv[1:] not in ([],["bench"],["joined-bench"],["build"],["stress"]):
-        raise SystemExit("Usage: ./check.sh [build|bench|joined-bench|stress|providers|audit]")
+    if sys.argv[1:] not in ([],["bench"],["joined-bench"],["handoffs"],["build"],["stress"]):
+        raise SystemExit("Usage: ./check.sh [build|bench|joined-bench|handoffs|stress|providers|audit]")
     abi=build()
     if sys.argv[1:] in ([],["build"]):
         import groups
@@ -226,13 +226,17 @@ def main():
         print(abi)
         return
     flags=harness(sys.argv[1:]==["bench"])
-    if sys.argv[1:]==["joined-bench"]:
+    if sys.argv[1:] in (["joined-bench"],["handoffs"]):
         import groups
         from bench import joined_benchmark
         os.environ["GRID_STAGE"]=str(abi)
         groups.provider_libraries(run,laser,work,abi)
         for group in ("geometry","place","support"):
             run("bash",group+"/check.sh","build")
+        if sys.argv[1:]==["handoffs"]:
+            import handoffs
+            evidence['rung3']=integration(abi)
+            return handoffs.additional_checks(run,rust,work,evidence)
         joined_benchmark(run,root,rust,abi,work)
         return
     if sys.argv[1:]==["bench"]:

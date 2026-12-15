@@ -63,6 +63,12 @@ def validate(rust, names):
             assert digest(vectors)==run['rung2']['vector_sha256']
             kinds=Counter(r.split('\t')[0] for r in vectors.splitlines())
             assert kinds['7']==run['owner_cycles']
+            extra=json.loads(Path('oracle/handoffs.json').read_text())
+            for key in ('rust','compiler','rustc','rung3'):
+                assert extra[key]==data[key],key
+            assert extra['support_handoffs']==dict(pool=kinds['6'],release=kinds['7'])
+            tree=Path('tracks/oracle/uncached-seed-1.txt')
+            assert extra['ignored_block']['identical_tree_output']==hashlib.sha256(tree.read_bytes()).hexdigest()
             assert sum(kinds[str(i)] for i in range(1,6))==data['rung3']['support_adapter_rows']
         if group.name=='place':
             files=groups.sources([group])

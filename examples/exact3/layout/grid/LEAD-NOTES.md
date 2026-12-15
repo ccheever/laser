@@ -310,3 +310,18 @@ No shared declaration changes.
 The dedicated GdSizing build keeps the two tracks files above. Keep the
 axis draft and its arenas together across yields. The frame must drop a
 refused draft before answering another request. No schema changes.
+
+### support
+
+The frame can now use [the support calls](support/README.md). Keep the
+intrinsic scratch alive through the final reply. Carry each prebuilt
+hold through transfer or cancellation exactly once. Do not pool until
+the K guard accepts the outstanding counts and measured-row mask.
+The adapter exercises all 56 frame fixtures and 35 release traces.
+
+The layout dependency snapshot stays fixed for this run. The next API
+lengths version includes LA_LENGTHS_NO_STD and la_lengths_core_fraction
+in percentage.lsrk. Remove the separate core_power input when upgrading
+and put base snapshot 005 selection, integral, fused, cube and power
+before percentage. This order built the joined archive in scratch.
+Coordinate the standalone scripts with the lead before switching.

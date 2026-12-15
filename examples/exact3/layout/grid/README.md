@@ -1,13 +1,17 @@
 # exact-layout-grid in Laser K
 
 The combined native test uses K for named lines, style, repeat plans,
-track calculations, sizing, placement and seventeen geometry helpers. The repeat
+track calculations, sizing, placement, simple inline support and
+seventeen geometry helpers. The repeat
 tests send all four width offers through the K copy count before K
 expands the template. Placement uses K for line resolution, checked
 extents, stable ordering, occupancy, coverage, dense and sparse cursors,
 and 64-cell probe and mark batches.
 The frame owns each placement session through terminal clear and
-retirement. Rust supplies child-walk replies and still controls frame
+retirement. [Support](support/README.md) owns the column decisions,
+empty and leaf sizes, intrinsic walks, pool eligibility and fragment
+handoffs. The frame keeps typed slots and applies K's reset masks.
+Rust supplies child-walk replies and still controls frame
 state, lane updates, patches and fragment publication. The geometry
 constructors and bounded tree walk have standalone checks.
 
@@ -24,7 +28,7 @@ The lane environment supplies defaults. For an in-progress compiler
 rollout whose K_PIN is stale, set GRID_COMPILER_COMMIT to the full
 revision resolved by git rev-parse for the deployed compiler. Use the compiler and Exact3
 revisions in [evidence.json](evidence.json). The Rust tree selects its
-own toolchain. The checks need Python 3, Node, Clang, LLVM ar and an
+own toolchain. The checks need Python 3, Node, Clang, ar and an
 offline Cargo cache.
 
 | Command | Work |
@@ -32,12 +36,14 @@ offline Cargo cache.
 | `./check.sh build` | Build the native library with Lean, check all shared imports and build the joined archive with vendored layout API and units. No Rust checkout required. |
 | `./check.sh` | Run the production join and each landed group, harvest, replay, test allocation and ownership failures, reject mutations, run Wasm identifiers and exercise the original grid and block tests in a disposable overlay. Write evidence.json. |
 | `./check.sh audit` | Compare recorded evidence, source hashes, fixed assignments, toolchain revisions, coverage paths and sampled mutations with the checkout. |
+| `./check.sh handoffs` | Compare the live frames and the adapter's fragment drops with the Rust oracle. Run the enabled suites and compare two ignored block tests against the reference. |
+| `./support/check.sh bench` | Measure the simple column decision against the Rust fast path. |
 | `./check.sh providers` | Replay tracks and sizing with private boundary checks and native owner transactions. Included in the combined check. |
 | `./check.sh stress` | Rerun native ownership, import and boundary checks plus 23,800 differential comparisons. Write oracle/stress.json. |
 | `./check.sh bench` | Print pairs and write raw CSV and summary JSON for the section and the dependent block edit. |
 | `./place/check.sh stress` | Compare 4,096 trees through the K adapter and Rust reference at every placement charge, then retire both. |
 | `./place/check.sh bench` | Compare line resolution and a complete placement of 48 children, including publication and retirement. |
-| `./check.sh joined-bench` | Measure the integrated 16-item solve against the shipping Rust source with all six module replacements and the geometry adapter. |
+| `./check.sh joined-bench` | Measure the integrated 16-item solve against the shipping Rust source with all seven module replacements and the geometry adapter. |
 
 Run `./geometry/check.sh` for the geometry differential, or add `bench`
 to measure the alignment call and the integrated grid solve. The geometry
@@ -58,19 +64,20 @@ Calls beyond the adapter's representable sizes and cross-thread sharing
 are outside the evidence. Rust handles ABI messages, allocation of the
 generated session shell and temporary transfer buffers, string conversion,
 Debug formatting and the host handle's lifetime. Only the scratch overlay
-installs the six module replacements and the partial geometry adapter. Generated bindings compile as a
+installs the seven module replacements and the partial geometry adapter. Generated bindings compile as a
 separate crate to preserve the unsafe-code ban.
 
 Scaffolding line counts exclude vectors, generated bindings and evidence.
-The shell launchers add 46 lines. No scaffolding counts as ported code.
+The shell launchers add 61 lines. No scaffolding counts as ported code.
 
 | Directory | Rust harness | Python | K harness | JS | Rust adapters |
 |---|---|---|---|---|---|
-| oracle | 864 | 936 | 201 | 21 | 217 |
+| oracle | 865 | 1000 | 201 | 21 | 217 |
 | geometry/oracle | 641 | 199 | 246 | 35 | 268 |
-| tracks/oracle | 999 | 471 | 322 | 15 | 432 |
+| tracks/oracle | 1047 | 549 | 429 | 15 | 432 |
 | place/oracle | 1175 | 269 | 174 | 27 | 413 |
 | sizing/oracle | 505 | 377 | 181 | 18 | 289 |
+| support/oracle | 603 | 199 | 197 | 16 | 319 |
 
 ## Public interface
 
@@ -81,7 +88,7 @@ The shell launchers add 46 lines. No scaffolding counts as ported code.
 | GridFrame, GridFrame::new | GdFrame, gd_frame_new | Job creates and holds one resumable frame per question |
 | GridFrame::drop | gd_frame_drop | Retire measured and laid-out holds and placement maps through the arena |
 | SolverFrame::step | gd_frame_step | Active frame spends budget and returns a LaStepResult |
-| SolverFrame::prepare_for_pool | gd_prepare_grid_frame_for_pool | Support clears frame holds before pooling |
+| SolverFrame::prepare_for_pool | gd_prepare_grid_frame_for_pool | Support refuses outstanding holds and authorizes reset of a clean frame |
 | SolverFrame::recycle | gd_recycle_grid_frame | Support reinitializes one empty frame for a new question |
 | SolverFrame::allows_cold_inline_dispatch | gd_frame_allows_cold_inline_dispatch | Constant capability |
 | SolverFrame::try_answer_cold_inline | gd_try_answer_cold_grid | Cold path transfers the answer or rolls back observations |

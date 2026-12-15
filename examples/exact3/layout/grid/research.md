@@ -422,9 +422,12 @@ Rust probes, stress checks and lifecycle cases.
 | Other place sources | python3 oracle/recheck.py place |
 | tracks/owner.lsrk | python3 oracle/provider_check.py tracks owner |
 | tracks/math.lsrk | python3 oracle/provider_check.py tracks owner && python3 oracle/provider_check.py tracks replay |
+| tracks/planned.lsrk | python3 oracle/provider_check.py tracks replay && cd tracks && python3 oracle/fault.py planned |
 | Other tracks sources | python3 oracle/provider_check.py tracks replay |
 | sizing/owner.lsrk | python3 oracle/provider_check.py sizing owner |
 | Other sizing sources | python3 oracle/provider_check.py sizing replay |
+| support/owner.lsrk | ./support/check.sh owner |
+| Other support sources | ./support/check.sh replay |
 
 The [staffed file sample](oracle/provider-mutation-sample.tsv) rejected
 54 out of 56 changes on the 14 current files after adding tests.
@@ -580,9 +583,82 @@ were byte-identical between runs, with SHA-256
 |---|---:|---:|---:|---:|
 | [Alignment](geometry/oracle/alignment.csv) | +210.18% | +209.40 to +222.27% | 2572288 | 2572288 |
 | [Geometry only](geometry/oracle/solve.csv) | +7.58% | +5.62 to +13.38% | 3801088 | 3817472 |
-| [Joined solve](oracle/joined-solve.csv) | +35.52% | +33.51 to +36.12% | 3866624 | 3948544 |
+| [Joined solve](oracle/baselines/geometry-bounds/joined-solve.csv) | +35.52% | +33.51 to +36.12% | 3866624 | 3948544 |
 
 These are 15 alternating pairs with three peak RSS launches per arm,
 in bytes. The median Rust controls changed by +0.01%, -0.73% and
 -0.38%. The integrated checksum was 497889993107205888 for each pair.
 The regressions still rule out adoption.
+
+## Support and updated tracks at 57ddbe47c
+
+The lead reserved the support row at 00835e5b2 after checking that
+the directory was absent on the integration branch. Its four clients
+are lane_updates, patch, simple and frame. The group uses only the
+frozen grid and layout records at those boundaries. [The support
+study](support/research.md) describes the 832-byte intrinsic stack,
+leaf requests, frame reset masks and hold ownership. Its seven K files
+total 552 lines. The overlay now replaces every function in the Rust
+support module. The frame keeps the original exchange structs and
+applies reset actions to its own storage. The layout API still owns
+memoization, resolution of lengths and actual fragment retirement.
+
+The new tracks implementation calls the layout API calculation walker.
+It includes all 7,543 expected answers, so the combined check no longer
+inserts the 63 rows from the incomplete handoff. It now reads the
+evidence just written beside the staged track sources. Sizing writes
+into an isolated Cargo target. Its script still needs the core_power
+input before percentage. Removing both groups' staging at once produced
+a Lean verification failure on the sizing join. Restoring that input
+for sizing gave 376 approved sites and 149 residual for its owner.
+
+The first run of the extended tests stopped at
+`[LSR0102] unknown K function gd_track_calculation`. The precision test
+now calls la_resolve_comparison with the same seven-word entries and
+requires the same binary64 residual. The owner checks both requested()
+and requested_in(count), including the first short loan. All 233 extended
+tracks tests and 124 transactions passed. Sizing passed 91 extended
+tests and 96 transactions. The initial plan mutation run accepted two
+faults on the rollback loop. Adding the staffed group's allocation
+refusal and retry test to that command rejected both. The refreshed
+[lead sample](oracle/mutation-sample.tsv) and [provider sample](oracle/provider-mutation-sample.tsv)
+cover 43 files with 169 rejections and the [same three equivalent
+changes](mutation-survivors.tsv). These are four faults per file. The
+separate tracks audit covers 288 changes and classifies ten as
+equivalent under its calling protocol.
+
+The [joined adapter probes](oracle/handoffs.json) found identical results
+in all 2,396 sizing and placement rows, 56 pool cases and 35 release
+traces. The grid suite ran 65 tests and block ran 192 by default.
+Of the 21 ignored block tests the cancellation case passed on both
+trees. The incremental case failed again with the same seed and
+identical dumps. We did not run the other 19 ignored tests.
+
+| Workload | Median time change | Ranks 4 to 12 | Median Rust RSS in bytes | Median K RSS in bytes |
+|---|---:|---:|---:|---:|
+| [262,144 placement decisions](support/oracle/columns.csv) | +188.05% | +176.91 to +235.63% | 2490368 | 2506752 |
+| [128 solves, 16 children each](oracle/joined-solve.csv) | +37.91% | +35.77 to +39.07% | 3866624 | 3964928 |
+
+Each row includes 15 alternating pairs. The three process launches per
+arm include runtime and bindings. The joined Rust control changed by
+-0.27% at the median with ranks 4 and 12 of -3.50% and +0.27%.
+The joined run compares both solvers with the same API and checks the
+same output hash as before. Tracks and support changed between
+measurements. The difference from the previous joined median cannot
+isolate the cost of either group. A separate profiling pass should
+measure argument conversion and dynamic owner calls in the integrated
+solver. Rust remains in production.
+
+### Dependency experiment
+
+The frozen API record file still matches upstream. On a separate copy
+with the new unit and length sources, the declaration check rejected
+duplicate LA_LENGTHS_NO_STD and la_lengths_core_fraction. Removing
+core_power from that join exposed five missing base calls, base_fmax,
+base_fmaxf, base_fmin, base_m_pow and base_powi. The API lengths
+manifest now includes base snapshot 005 selection, integral, fused,
+cube and power. Adding those five unmodified modules first built the
+new joined library without a Rust tree, with 2,050 approved sites and
+810 residual. The recorded replay and timings use the pinned layout
+sources. Updating the dependency in place would break the standalone
+tracks manifest, which still requires core_power.lsrk.

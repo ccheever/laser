@@ -1,0 +1,85 @@
+{
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "commands": [
+    "$LASER build $WORK/names.lsrk --owner GdNames --lean --release --emit-abi $WORK/abi --static-lib $WORK/abi/libgd.a --json",
+    "rustc --version",
+    "printenv K_PIN",
+    "printenv EXACT3_PIN",
+    "cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
+    "$LASER build $WORK/tracks.lsrk --release --lean --emit-abi $WORK/abi --static-lib $WORK/abi/libtracks.a --json",
+    "$LASER build $WORK/session.lsrk --owner GdTrackSession --release --lean --emit-abi $WORK/abi --static-lib $WORK/abi/libsession.a --json",
+    "$LASER build $WORK/sizing.lsrk --owner GdSizing --release --lean --emit-abi $WORK/abi --static-lib $WORK/abi/libsizing.a --json",
+    "bash geometry/check.sh build",
+    "bash place/check.sh build",
+    "bash support/check.sh build",
+    "cargo test --offline --locked --target-dir $WORK/integrated -p exact-layout-grid -- --include-ignored",
+    "cargo test --offline --locked --target-dir $WORK/integrated -p exact-layout-block",
+    "cargo test --offline --locked --target-dir $WORK/integrated -p exact-layout-grid --lib harvest_support -- --nocapture --test-threads=1",
+    "cargo test --offline --locked --target-dir $WORK/integrated -p exact-layout-grid --lib grid_support_handoffs -- --nocapture --test-threads=1",
+    "cargo test --offline --locked -p exact-layout-block --test end_to_end_reuse_and_receipts -- --ignored --test-threads=1",
+    "cargo test --offline --locked -p exact-layout-block --test end_to_end_reuse_and_receipts -- --ignored --test-threads=1"
+  ],
+  "rung3": {
+    "bypassed": [
+      "layout/grid/src/named_lines.rs",
+      "layout/grid/src/style.rs",
+      "layout/grid/src/repeat.rs",
+      "layout/grid/src/placement.rs",
+      "layout/grid/src/tracks.rs",
+      "layout/grid/src/sizing.rs",
+      "layout/grid/src/simple_inline/support.rs"
+    ],
+    "partial": {
+      "layout/grid/src/geometry.rs": [
+        "logical_edges",
+        "logical_sides",
+        "physical_size",
+        "logical_size",
+        "physical_offset",
+        "union",
+        "border_box",
+        "item_alignment",
+        "ItemGeometry.baseline",
+        "ItemGeometry.offset",
+        "box_edges",
+        "row_dependent_ratio",
+        "non_scrolling_overflow",
+        "apply_container_inline_keywords",
+        "cyclic_baseline",
+        "resolve_fit_inline_width",
+        "clamp_stretch"
+      ]
+    },
+    "exact-layout-grid": {
+      "passed": 65,
+      "failed": 0,
+      "ignored": 0
+    },
+    "exact-layout-block": {
+      "passed": 192,
+      "failed": 0,
+      "ignored": 21
+    },
+    "support_adapter_rows": 2396
+  },
+  "rung1": {
+    "approved": 256,
+    "residual": 171,
+    "owner": "GdNames",
+    "source_sha256": "a0f6c47067d903a49dcdfca5b1caf83d137c1a58602b7247934efefb145a90cc"
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "support_handoffs": {
+    "pool": 56,
+    "release": 35
+  },
+  "ignored_block": {
+    "passed_each": 1,
+    "failed_each": 1,
+    "failed": "insertion_reuse_without_origin_and_incremental_equals_fresh",
+    "assertion": "uncached seed 1",
+    "identical_tree_output": "02dd653b6d47f69036308b46e6ecb43d84a9a0cbff1f68cd2c48bf314460cead"
+  }
+}
