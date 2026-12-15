@@ -1,0 +1,99 @@
+@export_abi
+pub fn core_style_alignment(presence, alignment, direction: u32) -> u32:
+	if (presence&68)==0: return 0
+	if (alignment==0 or alignment==5) and (presence&4)!=0:
+		if direction==1: return 3
+		return 1
+	if alignment==6:
+		if direction==1: return 1
+		return 3
+	return alignment
+
+@export_abi
+pub fn core_style_scene_weight(weight, fallback: u32, heading: bool) -> u32:
+	if heading: return 0
+	if weight!=0: return weight
+	if fallback==400: return 0
+	return fallback
+
+fn core_style_text_flags(fields: Slice[u32]) -> u32:
+	var flags=fields[3]&0xcf
+	if (fields[5]|fields[6]|fields[7]|fields[8])!=0: flags=flags|16
+	if fields[1]!=0: flags=flags|32
+	if (fields[10]|fields[11]|fields[12]|(fields[3]&48))!=0: flags=flags|128
+	return flags
+
+fn core_style_interactive(tokens: Arena[CoreStyleEntry]) -> u32:
+	facets no_gc, fuel
+	let v=core_extension(tokens:, p: 63)
+	if v.tag!=12: return 2
+	return v.a
+
+fn core_style_grid_rem(tokens: Arena[CoreStyleEntry]) -> u32:
+	facets no_gc, fuel
+	let v=core_extension(tokens:, p: 32766)
+	if v.tag==17: return v.a
+	return 0x41800000
+
+fn core_style_window_padding(fields: Slice[u32], tokens: Arena[CoreStyleEntry], edge: u32) -> u32:
+	facets no_gc, fuel
+	let mask=core_extension(tokens:, p: 32767)
+	if edge>3 or mask.tag!=12 or (mask.a&(256<<edge))==0: return 0
+	let v=core_box_get(fields:, p: 28+edge)
+	if v.tag==1: return v.a
+	return 0
+
+fn core_style_snap(tokens: Arena[CoreStyleEntry]) -> u32:
+	facets no_gc, fuel
+	return as_u32(core_typography_keyword(tokens:, p: 65)&15)|(as_u32(core_typography_keyword(tokens:, p: 66)&15)<<4)
+
+fn core_style_custom_equal(a, b: Arena[CoreStyleEntry]) -> bool:
+	facets no_gc, fuel
+	let n=core_token_lower(tokens: a, id: 32768)
+	if n!=core_token_lower(tokens: b, id: 32768): return false
+	for i in 0..<n:
+		let x=a.at(i)
+		let y=b.at(i)
+		if x.id!=y.id or not core_style_same(a: x.value, b: y.value): return false
+	return true
+
+fn core_style_inherited_changes(a, b: Slice[u32], left, right: Arena[CoreStyleEntry], decorate: bool) -> u32:
+	facets no_gc, fuel
+	let flags=a[3]^b[3]
+	var mask: u32=0
+	if a[13]!=b[13] or a[14]!=b[14] or (flags&50)!=0: mask=1
+	if a[0]!=b[0] or a[1]!=b[1] or (flags&1)!=0: mask=mask|2
+	if a[15]!=b[15] or (flags&4)!=0: mask=mask|4
+	if not core_style_custom_equal(a: left, b: right): mask=mask|8
+	if a[9]!=b[9] or (flags&64)!=0: mask=mask|16
+	if a[4]!=b[4] or a[5]!=b[5] or a[6]!=b[6]: mask=mask|32
+	if a[7]!=b[7] or a[8]!=b[8]: mask=mask|64
+	if a[11]!=b[11]: mask=mask|128
+	if a[12]!=b[12]: mask=mask|256
+	if a[10]!=b[10]: mask=mask|512
+	if core_typography_changes(tokens: left, other: right, decorate:): mask=mask|1024
+	if (core_style_interactive(left)==0)!=(core_style_interactive(right)==0): mask=mask|2048
+	if a[19]!=b[19]: mask=mask|4096
+	return mask
+
+fn core_style_measures_same(a, b: CoreTypographyRows) -> bool:
+	return a.spacing==b.spacing and a.clamp==b.clamp and a.whitespace==b.whitespace and a.overflow==b.overflow and a.overflow_wrap==b.overflow_wrap and a.hyphens==b.hyphens and a.text_wrap_style==b.text_wrap_style and a.text_box==b.text_box and a.text_transform==b.text_transform
+
+const CORE_LAYOUT_EXTENSIONS: Slice[u8]=b"\x4a\x39\x54\x48\x49\x43"
+
+fn core_style_layout_equal(a, b: Slice[u32], left, right: Arena[CoreStyleEntry], native_field: bool) -> bool:
+	facets no_gc, fuel
+	for i in 0..<16:
+		if i==2 or i==3 or i==13 or i==14: continue
+		if a[i]!=b[i]: return false
+	for p in 1..<53:
+		if core_style_layout_written(p):
+			let word=20+(p-1)/32
+			if ((a[word]^b[word])&(1<<((p-1)%32)))!=0: return false
+		if not core_style_same(a: core_box_get(fields: a, p:), b: core_box_get(fields: b, p:)): return false
+	for i in 0..<CORE_LAYOUT_EXTENSIONS.len:
+		let p=as_u32(CORE_LAYOUT_EXTENSIONS[i])
+		if not core_style_same(a: core_extension(tokens: left, p:), b: core_extension(tokens: right, p:)): return false
+	if native_field and core_typography_keyword(tokens: left, p: 87)!=core_typography_keyword(tokens: right, p: 87): return false
+	if core_style_grid_rem(left)!=core_style_grid_rem(right): return false
+	return core_style_measures_same(a: core_typography(tokens: left, measure: true), b: core_typography(tokens: right, measure: true))

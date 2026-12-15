@@ -131,7 +131,7 @@ impl Session {
             let data = &self.output[..code as u32 as usize];
             let request = (code >> 32) as u32;
             if request == 0 {
-                return serde_json::from_slice(data).unwrap();
+                return kjson(data);
             }
             let name = std::str::from_utf8(data).unwrap();
             if request == 7 {

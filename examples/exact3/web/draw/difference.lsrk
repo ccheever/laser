@@ -3,7 +3,7 @@ fn web_draw_subject(edit buf: Arena[u8], first: bool) -> bool:
 	return web_draw_put(edit buf:,s: b"module")
 
 fn web_draw_type_name(edit buf: Arena[u8],part: WebDrawPart,show_list: bool) -> bool:
-	if show_list and part.list==1: return web_draw_put(edit buf:,s: b"list")
+	if show_list and part.list!=0: return web_draw_put(edit buf:,s: b"list")
 	if part.ty==7: return web_draw_put(edit buf:,s: b"record")
 	return web_draw_kind(edit buf:,tag: part.ty)
 
@@ -32,11 +32,11 @@ fn web_draw_compare(edit buf: Arena[u8],a,b: Slice[u8],x,y: WebDrawPart,arg,list
 		if not web_draw_put(edit buf:, s: b"."): return false
 		if not web_draw_put_span(edit buf:,s: a,span: x.name): return false
 	if not web_draw_put(edit buf:, s: b": call type "): return false
-	if not web_draw_type_name(edit buf:,part: x,show_list: lists): return false
+	if not web_draw_type_name(edit buf:,part: x,show_list: x.list>list): return false
 	if not web_draw_put(edit buf:, s: b", "): return false
 	if not web_draw_subject(edit buf:,first:): return false
 	if not web_draw_put(edit buf:, s: b" type "): return false
-	if not web_draw_type_name(edit buf:,part: y,show_list: lists): return false
+	if not web_draw_type_name(edit buf:,part: y,show_list: y.list>list): return false
 	return true
 
 fn web_draw_arg_count(parts: Arena[WebDrawPart]) -> u32:
@@ -53,7 +53,7 @@ fn web_draw_difference(edit buf: Arena[u8],a,b: Slice[u8],left,right: Arena[WebD
 		let x=left.at(p)
 		let y=right.at(p)
 		var list: u32=0
-		if x.list==y.list: list=x.list
+		if x.list!=0 and y.list!=0: list=1
 		if not web_draw_compare(edit buf:,a:,b:,x:,y:,arg:,list:,first:): return false
 		if buf.len!=0: return true
 		p+=1
@@ -112,14 +112,15 @@ fn web_draw_compare_args(edit buf: Arena[u8],s,other: Slice[u8],first: bool) -> 
 	var left: Arena[WebDrawPart]=arena_new(0)
 	var right: Arena[WebDrawPart]=arena_new(0)
 	if web_draw_scan(s:,edit parts: left,edit buf:)!=0: return false
-	if web_draw_scan(s: other,edit parts: right,edit buf:)!=0: return false
+	if web_draw_scan_types(s: other,checked: first,edit parts: right,edit buf:)!=0: return false
 	return web_draw_difference(edit buf:,a: s,b: other,left:,right:,first:)
 
 fn web_draw_verify(edit buf: Arena[u8],s,signature: Slice[u8],id: u32) -> bool:
 	var other: Arena[u8]=arena_new(0)
 	var version: u32=0
-	if not web_draw_decode(s: signature,edit buf: other,edit version:):
-		return web_draw_put(edit buf:,s: b"cannot read the module's layout signature: invalid layout")
+	var parser: FixedArray[u32,135]=fixed_new()
+	if not web_draw_decode(s: signature,edit state: parser.as_mut_slice(),edit buf: other,edit version:):
+		return web_draw_diagnostic(edit buf:,s: signature,state: parser.as_slice())
 	if version!=3 and version!=2:
 		if not web_draw_put(edit buf:, s: b"ABI version: call 3, module "): return false
 		if not web_draw_num(edit buf:, x: as_u64(version)): return false

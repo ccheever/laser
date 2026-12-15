@@ -7,11 +7,14 @@ export LASER_CACHE_DIR="$(cd "$LASER_CACHE_DIR" && pwd -P)"
 export S="$CARGO_TARGET_DIR/location-check" PYTHONDONTWRITEBYTECODE=1
 mkdir -p "$S"
 export TMPDIR="$S"
-if [[ "$(uname -s)" == Darwin && -z "${SDKROOT:-}" ]]; then
-  for sdk in /Library/Developer/CommandLineTools/SDKs/MacOSX26*.sdk; do
-    if [[ -d "$sdk" ]]; then
-      export SDKROOT="$sdk"
-      break
+# Where the host has Apple's package database, ask it for the macOS 26 SDK:
+# the pinned linker cannot read the stubs of the newer default SDK.
+if [[ -z "${SDKROOT:-}" ]] && command -v pkgutil >/dev/null 2>&1; then
+  pkg=com.apple.pkg.CLTools_SDK_macOS_LMOS
+  volume=$(pkgutil --pkg-info "$pkg" 2>/dev/null | awk '/^volume: /{print $2}' || true)
+  for sdk in $(pkgutil --files "$pkg" 2>/dev/null | grep -E '/MacOSX26[.0-9]*[.]sdk$' || true); do
+    if [[ -d "$volume$sdk" ]]; then
+      export SDKROOT="$volume$sdk"
     fi
   done
 fi
@@ -36,12 +39,13 @@ trap 'exit 143' TERM
 trap 'exit 130' INT
 trap 'python3 oracle/evidence.py "$?"' EXIT
 fail=0
+# Every vendored base file must equal the newest published snapshot. Without
+# the snapshots beside this crate the comparison cannot run, and that fails.
 if [[ -f ../base/refresh.py ]]; then
   python3 ../base/refresh.py vendor/base | tee "$S/base.log" || fail=1
-elif git rev-parse --show-toplevel >/dev/null 2>&1 && [[ -f "$(git rev-parse --show-toplevel)/examples/exact3/base/refresh.py" ]]; then
-  python3 "$(git rev-parse --show-toplevel)/examples/exact3/base/refresh.py" vendor/base | tee "$S/base.log" || fail=1
 else
-  echo "vendor/base/text.lsrk: snapshot check skipped (../base/refresh.py absent)" | tee "$S/base.log"
+  echo "vendor/base: FAILED, ../base/refresh.py and its snapshots are absent" | tee "$S/base.log"
+  fail=1
 fi
 (cd "$RUST_TREE" && cargo test --offline --locked --release -p exact-location -p exact-route) | tee "$S/rust.log"
 (cd "$RUST_TREE" && cargo test --offline --locked -p exact-location) | tee "$S/debug.log"

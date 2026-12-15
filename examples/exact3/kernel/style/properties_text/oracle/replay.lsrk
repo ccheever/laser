@@ -1,0 +1,245 @@
+fn ks_pt_test_font(kind: u32,s,t,w: Slice[u8]) -> bool:
+	var pairs: FixedArray[u32,32]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	let n=w.read_u32_le(0)
+	var offset: u32=12
+	if kind==3:
+		let len=w.len/8-n
+		var src: FixedArray[u32,24]=fixed_new()
+		for i in 0..<2*len: src[i]=w.read_u32_le(4+4*i)
+		if ks_pt_axes(src: src.as_slice().take(2*len),edit pairs: pairs.as_mut_slice())!=n: return false
+		offset=4+8*len
+	else:
+		if ks_pt_font(s:,axes: kind==2,edit pairs: pairs.as_mut_slice())!=n: return false
+		if n>16: return true
+		if ks_pt_lookup(pairs: pairs.as_slice().take(2*n),tag: 0x77676874)!=w.read_u64_le(4): return false
+	for i in 0..<2*n:
+		if pairs[i]!=w.read_u32_le(offset+4*i): return false
+	let size=ks_pt_font_text(pairs: pairs.as_slice().take(2*n),axes: kind!=1,edit dst: dst.as_mut_slice())
+	return size==t.len and dst.as_slice().eq_at(0,t)
+
+fn ks_pt_test_edits(s,t,w: Slice[u8]) -> bool:
+	var change: FixedArray[u32,6]=fixed_new()
+	if not ks_pt_edit(before: s,after: t,edit dst: change.as_mut_slice()): return false
+	for i in 0..<6:
+		if change[i]!=w.read_u32_le(4*i): return false
+	for i in 0..<11:
+		let offset=w.read_u32_le(24+8*i)
+		let next=ks_pt_boundary(start: change[0],oldEnd: change[1],newEnd: change[2],offset:)
+		if next!=w.read_u32_le(28+8*i): return false
+	var spans: FixedArray[u64,11]=fixed_new()
+	for i in 0..<11:
+		let p=112+i*24
+		spans[i]=w.read_u64_le(p)
+		if ks_pt_clamp(a: w.read_u32_le(p),b: w.read_u32_le(p+4),len: change[3])!=w.read_u64_le(p+8): return false
+	if not ks_pt_resolve(change: change.as_slice(),edit spans: spans.as_mut_slice()): return false
+	for i in 0..<11:
+		if spans[i]!=w.read_u64_le(128+i*24): return false
+	return true
+
+fn ks_pt_test_numbers(s,t,w: Slice[u8]) -> bool:
+	let a=w.read_u32_le(0)
+	let b=w.read_u32_le(4)
+	let high=s.tail(a).take(b)
+	var r: FixedArray[f64,3]=fixed_new()
+	if not ks_pt_range(low: s.take(a),high:,step: s.tail(a+b),edit dst: r.as_mut_slice()): return false
+	for i in 0..<3:
+		if f64_to_bits(r[i])!=w.read_u64_le(8+8*i): return false
+	var dst: FixedArray[f64,2]=fixed_new()
+	for i in 0..<2:
+		let x=f64_from_bits(w.read_u64_le(32))
+		if not ks_pt_sanitize(low: r[0],high: r[1],step: r[2],stepped: r[2]!=0.0,x:,shown: i!=0,s: t,edit dst: dst.as_mut_slice()): return false
+		if f64_to_bits(dst[0])!=w.read_u64_le(40+8*i): return false
+	if not ks_pt_progress(value: t,high:,edit dst: dst.as_mut_slice()): return false
+	if f64_to_bits(dst[0])!=w.read_u64_le(56) or f64_to_bits(dst[1])!=w.read_u64_le(64): return false
+	return f64_to_bits(ks_pt_fraction(value: dst[0],high: dst[1]))==w.read_u64_le(72)
+
+fn ks_pt_test_props(kind: u32,s,t,r,w: Slice[u8]) -> bool:
+	if kind==6:
+		let node=w.read_u32_le(0)
+		let id=ks_pt_control(node:,kind: s,role: t,present: w.read_u32_le(4)!=0)
+		if id!=w.read_u32_le(8): return false
+		if ks_pt_option(text: node==1,tag: r)!=(w.read_u32_le(12)!=0): return false
+		if id==SC_NONE: return true
+		let size=ks_pt_size(id)
+		for i in 0..<2:
+			var v=as_u32(size>>(i*32))
+			if v>=0xffc00001 and v<=0xffc00004: v=w.read_u32_le(20+(v&7)*4)
+			if v!=w.read_u32_le(16+4*i): return false
+		return true
+	if kind==7:
+		let limit=ks_pt_maxlength(tag: t,kind: s,limit: as_i64(w.read_u64_le(0)),maxIndex: 0xffffffffffffffff)
+		if as_u64(limit)!=w.read_u64_le(8): return false
+		return ks_pt_limit(s: r,limit: as_u64(limit))==w.read_u32_le(16)
+	if kind==8:
+		var text: FixedArray[u8,64]=fixed_new()
+		let len=ks_pt_label(s:,edit dst: text.as_mut_slice())
+		return len==as_u64(t.len) and text.as_slice().eq_at(0,t)
+	if kind==9:
+		let n=w.len/4-3
+		var keys: FixedArray[u32,16]=fixed_new()
+		for i in 0..<n: keys[i]=w.read_u32_le(12+4*i)
+		let v=ks_pt_position(keys: keys.as_slice().take(n),id: w.read_u32_le(0))
+		return as_u32(v)==w.read_u32_le(8) and as_u32(v>>32)==w.read_u32_le(4)
+	if ks_pt_link(s)!=(w.read_u32_le(0)!=0): return false
+	return ks_pt_heading(role: s,level: as_i64(w.read_u64_le(4)))==as_i64(w.read_u64_le(12))
+
+fn ks_pt_test_mono(s,w: Slice[u8]) -> bool:
+	var meta: FixedArray[u32,13]=fixed_new()
+	var runs: FixedArray[u32,96]=fixed_new()
+	var marks: FixedArray[u8,128]=fixed_new()
+	var glyphs: FixedArray[f32,128]=fixed_new()
+	var dst: FixedArray[f32,3]=fixed_new()
+	let n=w.len/4-17
+	for i in 0..<13: meta[i]=w.read_u32_le(16+4*i)
+	for i in 0..<n: runs[i]=w.read_u32_le(68+4*i)
+	let status=ks_pt_measure(s:,meta: meta.as_slice(),runs: runs.as_slice().take(n),edit marks: marks.as_mut_slice(),edit glyphs: glyphs.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if status!=w.read_u32_le(12): return false
+	for i in 0..<3:
+		if f32_to_bits(dst[i])!=w.read_u32_le(i*4): return false
+	return true
+
+fn ks_replay_properties_text(data: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<data.len:
+		let m=data.read_u32_le(i)
+		let a=data.read_u32_le(i+4)
+		let b=data.read_u32_le(i+8)
+		let c=data.read_u32_le(i+12)
+		let d=data.read_u32_le(i+16)*4
+		let body=data.tail(i+20)
+		let s=body.take(a)
+		let t=body.tail(a).take(b)
+		let w=body.tail(a+b+c).take(d)
+		if m==0:
+			for j in 0..<4:
+				let id=ks_pt_enum(mode: j,s:)
+				if id!=w.read_u32_le(8*j): return false
+				if id!=SC_NONE and ks_pt_flags(mode: j,id:)!=w.read_u32_le(8*j+4): return false
+		else if m<4:
+			if not ks_pt_test_font(kind: m,s:,t:,w:): return false
+		else if m==4:
+			if not ks_pt_test_edits(s:,t:,w:): return false
+		else if m==5:
+			if not ks_pt_test_numbers(s:,t:,w:): return false
+		else if m<11:
+			if not ks_pt_test_props(kind: m,s:,t:,r: body.tail(a+b).take(c),w:): return false
+		else if m==14:
+			let span=ks_pt_name(mode: w.read_u32_le(0),id: w.read_u32_le(4))
+			if span!=w.read_u64_le(8) or as_u32(span>>32)-as_u32(span)!=s.len: return false
+		else if m==13:
+			if not ks_pt_test_update(w:): return false
+		else if m==12:
+			var dst: FixedArray[f64,1]=fixed_new()
+			let a0=f64_from_bits(w.read_u64_le(0))
+			let b0=f64_from_bits(w.read_u64_le(8))
+			if ks_pt_sanitize(low: a0,high: b0,step: 0.0,stepped: false,x: 1.0,shown: false,s:,edit dst: dst.as_mut_slice()): return false
+		else if not ks_pt_test_mono(s:,w:): return false
+		i+=20+a+b+c+d
+	return true
+
+@export_abi
+fn test_ks_pt_abi_guards() -> bool:
+	var words: FixedArray[u32,6]=fixed_new()
+	var spans: FixedArray[u64,1]=fixed_new()
+	var input: FixedArray[u32,4]=fixed_new()
+	var v: FixedArray[f64,3]=fixed_new()
+	let bad=b"\xff"
+	if ks_pt_range(low: b"",high: b"",step: b"",edit dst: v.as_mut_slice().take_mut(2)): return false
+	if ks_pt_progress(value: b"",high: b"",edit dst: v.as_mut_slice().take_mut(1)): return false
+	if ks_pt_sanitize(low: 1.0,high: 0.0,step: 1.0,stepped: true,x: 2.0,shown: false,s: b"",edit dst: v.as_mut_slice()): return false
+	if ks_pt_sanitize(low: 1.0,high: 1.0,step: 1.0,stepped: true,x: 2.0,shown: false,s: b"",edit dst: v.as_mut_slice().take_mut(0)): return false
+	if ks_pt_edit(before: b"",after: b"",edit dst: words.as_mut_slice().take_mut(5)): return false
+	if ks_pt_edit(before: bad,after: b"",edit dst: words.as_mut_slice()): return false
+	if ks_pt_edit(before: b"",after: bad,edit dst: words.as_mut_slice()): return false
+	if ks_pt_resolve(change: words.as_slice().take(4),edit spans: spans.as_mut_slice()): return false
+	if ks_pt_limit(s: bad,limit: 1)!=0xffffffff: return false
+	if ks_pt_maxlength(tag: b"",kind: b"text",limit: 4294967296,maxIndex: 4294967295)!= -1: return false
+	if ks_pt_maxlength(tag: b"",kind: b"text",limit: 4294967295,maxIndex: 4294967295)!=4294967295: return false
+	if ks_pt_name(mode: 4,id: 0)!=0: return false
+	if ks_pt_enum(mode: 4,s: b"none")!=SC_NONE: return false
+	if ks_pt_font(s: bad,axes: false,edit pairs: words.as_mut_slice())!=23: return false
+	if ks_pt_axes(src: input.as_slice(),edit pairs: words.as_mut_slice().take_mut(2))!=23: return false
+	return true
+
+@export_abi
+fn test_ks_pt_short_writes() -> bool:
+	var pairs: FixedArray[u32,2]=fixed_new()
+	var text: FixedArray[u8,4]=fixed_new()
+	if ks_pt_font(s: b"'wght'",axes: false,edit pairs: pairs.as_mut_slice().take_mut(1))!=23: return false
+	if ks_pt_font_text(pairs: pairs.as_slice().take(0),axes: false,edit dst: text.as_mut_slice())!=SC_SHORT: return false
+	if ks_pt_font_text(pairs: pairs.as_slice().take(1),axes: false,edit dst: text.as_mut_slice())!=SC_NONE: return false
+	if ks_pt_font_text(pairs: pairs.as_slice(),axes: true,edit dst: text.as_mut_slice())!=SC_SHORT: return false
+	if ks_pt_label(s: b"  abc    def ",edit dst: text.as_mut_slice())!=7: return false
+	return text.as_slice().eq_at(0,b"abc ")
+
+@export_abi
+fn test_ks_pt_measure_guards() -> bool:
+	var meta: FixedArray[u32,13]=fixed_new()
+	var runs: FixedArray[u32,24]=fixed_new()
+	var marks: FixedArray[u8,4]=fixed_new()
+	var glyphs: FixedArray[f32,4]=fixed_new()
+	var dst: FixedArray[f32,3]=fixed_new()
+	let s=b"\xf0\x9f\x98\x80"
+	if ks_pt_measure(s:,meta: meta.as_slice(),runs: runs.as_slice(),edit marks: marks.as_mut_slice(),edit glyphs: glyphs.as_mut_slice(),edit dst: dst.as_mut_slice())!=2: return false
+	runs[12]=4
+	runs[0]=1
+	if ks_pt_measure(s:,meta: meta.as_slice(),runs: runs.as_slice(),edit marks: marks.as_mut_slice(),edit glyphs: glyphs.as_mut_slice(),edit dst: dst.as_mut_slice())!=2: return false
+	runs[0]=5
+	if ks_pt_measure(s:,meta: meta.as_slice(),runs: runs.as_slice(),edit marks: marks.as_mut_slice(),edit glyphs: glyphs.as_mut_slice(),edit dst: dst.as_mut_slice())!=2: return false
+	runs[0]=4
+	runs[12]=0
+	if ks_pt_measure(s:,meta: meta.as_slice(),runs: runs.as_slice(),edit marks: marks.as_mut_slice(),edit glyphs: glyphs.as_mut_slice(),edit dst: dst.as_mut_slice())!=2: return false
+	runs[12]=4
+	if ks_pt_measure(s:,meta: meta.as_slice(),runs: runs.as_slice(),edit marks: marks.as_mut_slice(),edit glyphs: glyphs.as_mut_slice(),edit dst: dst.as_mut_slice())!=1: return false
+	if ks_pt_measure(s:,meta: meta.as_slice().take(12),runs: runs.as_slice(),edit marks: marks.as_mut_slice(),edit glyphs: glyphs.as_mut_slice(),edit dst: dst.as_mut_slice())!=2: return false
+	if ks_pt_measure(s:,meta: meta.as_slice(),runs: runs.as_slice().take(23),edit marks: marks.as_mut_slice(),edit glyphs: glyphs.as_mut_slice(),edit dst: dst.as_mut_slice())!=2: return false
+	if ks_pt_measure(s:,meta: meta.as_slice(),runs: runs.as_slice(),edit marks: marks.as_mut_slice(),edit glyphs: glyphs.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(2))!=2: return false
+	if ks_pt_measure(s:,meta: meta.as_slice(),runs: runs.as_slice(),edit marks: marks.as_mut_slice().take_mut(3),edit glyphs: glyphs.as_mut_slice(),edit dst: dst.as_mut_slice())!=2: return false
+	if ks_pt_measure(s:,meta: meta.as_slice(),runs: runs.as_slice(),edit marks: marks.as_mut_slice(),edit glyphs: glyphs.as_mut_slice().take_mut(3),edit dst: dst.as_mut_slice())!=2: return false
+	if ks_pt_measure(s: b"\xffzzz",meta: meta.as_slice(),runs: runs.as_slice(),edit marks: marks.as_mut_slice(),edit glyphs: glyphs.as_mut_slice(),edit dst: dst.as_mut_slice())!=2: return false
+	return true
+
+fn ks_pt_test_update(w: Slice[u8]) -> bool:
+	var keys: FixedArray[u32,8]=fixed_new()
+	var values: FixedArray[u32,8]=fixed_new()
+	let n=w.read_u32_le(8)
+	for i in 0..<n:
+		keys[i]=w.read_u32_le(12+8*i)
+		values[i]=w.read_u32_le(16+8*i)
+	let at=12+n*8
+	let next=w.read_u32_le(at)
+	let old=w.read_u32_le(at+4)
+	let result=ks_pt_update(edit keys: keys.as_mut_slice(),edit values: values.as_mut_slice(),count: n,id: w.read_u32_le(0),value: w.read_u32_le(4))
+	if as_u32(result)!=old or as_u32(result>>32)!=next: return false
+	for i in 0..<next:
+		if keys[i]!=w.read_u32_le(at+8+8*i) or values[i]!=w.read_u32_le(at+12+8*i): return false
+	return true
+
+@export_abi
+fn test_ks_pt_update_limits() -> bool:
+	var k: FixedArray[u32,2]=fixed_new()
+	var v: FixedArray[u32,2]=fixed_new()
+	k[0]=5
+	v[0]=7
+	for i in 0..<3:
+		for j in 0..<3:
+			if i==2 and j==2: continue
+			if ks_pt_update(edit keys: k.as_mut_slice().take_mut(i),edit values: v.as_mut_slice().take_mut(j),count: 1,id: 2,value: 3)!= ~as_u64(0): return false
+			if k[0]!=5 or v[0]!=7 or k[1]!=0 or v[1]!=0: return false
+	let old=ks_pt_update(edit keys: k.as_mut_slice().take_mut(1),edit values: v.as_mut_slice().take_mut(1),count: 1,id: 5,value: 4)
+	return old==0x100000007 and k[0]==5 and v[0]==4
+
+@export_abi
+fn test_ks_pt_zero_tie() -> bool:
+	let z=f32_from_bits(0x80000000)
+	return f32_to_bits(ks_pt_max(a: 0.0,b: z))==0 and f32_to_bits(ks_pt_max(a: z,b: 0.0))==0
+
+@export_abi
+fn test_ks_pt_resolve_minimum() -> bool:
+	var change: FixedArray[u32,5]=fixed_new()
+	var spans: FixedArray[u64,1]=fixed_new()
+	spans[0]=0x100000000
+	if not ks_pt_resolve(change: change.as_slice(),edit spans: spans.as_mut_slice()): return false
+	return spans[0]==0

@@ -4,9 +4,30 @@ import hashlib, json, os, platform, random, re, shutil, subprocess, sys
 work = Path(os.environ["TMPDIR"]).resolve()
 tree = Path(os.environ["RUST_TREE"]).resolve()
 laser = os.environ["LASER"]
-def run(args, cwd=work, data=None):
+def native_environment():
+    # The bundled linker cannot read the arm64e.x1 stubs in macOS 27.
+    env = os.environ.copy()
+    if sys.platform != "darwin":
+        return env
+    sdk = env.get("AT_SDKROOT")
+    if not sdk and shutil.which("pkgutil"):
+        package = "com.apple.pkg.CLTools_SDK_macOS_LMOS"
+        def receipt(option):
+            return subprocess.run(["pkgutil", option, package], text=True,
+                                  capture_output=True).stdout.splitlines()
+        root = next((line.partition(": ")[2] for line in receipt("--pkg-info")
+                     if line.startswith("location: ")), "")
+        if root:
+            sdk = next((str(Path(root) / f) for f in receipt("--files")
+                        if re.search(r"SDKs/MacOSX26[.0-9]*\.sdk$", f)
+                        and (Path(root) / f).is_dir()), None)
+    if sdk:
+        env["SDKROOT"] = sdk
+    return env
+
+def run(args, cwd=work, data=None, env=None):
     r = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE,
-                       stderr=subprocess.STDOUT, input=data)
+                       stderr=subprocess.STDOUT, input=data, env=env)
     if r.returncode:
         raise RuntimeError(r.stdout[-3500:])
     return r.stdout
@@ -116,7 +137,10 @@ def main():
         run([laser,"build","replay.lsrk","--release","--lean","--target=wasm32","-o","suite.wasm"])
         subprocess.run(["node","--wasm-max-mem-pages=256",str(Path("oracle/wasm.js").resolve()),str(len(tests))],cwd=work,timeout=4,check=True)
         return
-    log = run([laser,"test","replay.lsrk"])
+    native = native_environment()
+    sdk_name = Path(native.get("SDKROOT") or "default").name
+    print("Native test SDK", sdk_name, flush=True)
+    log = run([laser,"test","replay.lsrk"], env=native)
     print(log[-300:])
     assert f"{len(tests)}/{len(tests)} passed" in log and "3-arm parity" in log
     if sys.argv[1:]==["replay"]: return
@@ -143,7 +167,7 @@ def main():
                       "rustc --test probe.rs + K archive","./probe --test-threads=1",
                       "laser build fault.lsrk --release --lean --target=wasm32 -o fault.wasm and node oracle/wasm.js"],
                       oracle_tests=oracle_count,original_tests=original,vectors=len(rows.splitlines())+len(actual.splitlines()),
-                      native_per_arm=len(tests),wasm=len(tests),wasm_approved=a,wasm_residual=b-a,
+                      native_sdk=sdk_name,native_per_arm=len(tests),wasm=len(tests),wasm_approved=a,wasm_residual=b-a,
                       generated_per_entry=min(counts.values()),generated_entries=sorted(counts),
                       adapter_probe=probe,directed_rejected=directed))
     if mode==["all"]:

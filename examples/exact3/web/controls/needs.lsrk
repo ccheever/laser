@@ -93,3 +93,53 @@ pub fn web_control_location(file: Slice[u8], line: u32, edit d: Slice[u8]) -> i6
 	let _=web_controls_put(edit d:, edit p:, s: b":")
 	let _=web_controls_decimal(edit d:, edit p:, n: line)
 	return p
+
+// The return length commits a report. During construction the first six
+// words are its header. Each five-word row requests three optional strings
+// from projection and provenance. Fields with no completion stay absent.
+@export_abi
+pub fn web_control_index(combined, decision: u32, masks: Slice[u32], edit data: Slice[u32]) -> i64:
+	facets fuel
+	if decision==0 or decision>34 or combined>1023: return -3
+	if data.len<6: return -1
+	for j in 0..<6: data[j]=0
+	if (combined&512)!=0: data[0]=decision
+	var end: u32=6
+	var observed: u32=0
+	for i in 0..<masks.len:
+		let parts=masks[i]
+		if parts==0: continue
+		if parts>511: return -3
+		if data.len-end<5: return -1
+		let source=web_control_source(site: i, tag: 0, test_id: 0, source: 0, parts:)
+		data[end]=source.site
+		data[end+1]=source.parts
+		data[end+2]=source.tag
+		data[end+3]=source.test_id
+		data[end+4]=source.source
+		observed=observed|parts
+		end+=5
+	if observed!=(combined&511): return -3
+	return as_i64(end)
+
+// Return 0 for an empty union. Supply the caller's exact compacted prefix.
+// A length of one is the empty string, distinct from zero (missing).
+@export_abi
+pub fn web_control_complete(edit data: Slice[u32], fields: Slice[u32]) -> i64:
+	facets fuel
+	if data.len<6 or (data.len-6)%5!=0: return -3
+	let count=(data.len-6)/5
+	if fields.len!=5+3*count: return -3
+	for j in 0..<5: data[j+1]=fields[j]
+	var combined: u32=0
+	for i in 0..<count:
+		let row=6+5*i
+		combined=combined|data[row+1]
+		for j in 0..<3: data[row+2+j]=fields[5+3*i+j]
+	return as_i64(combined)
+
+// Declaration ordinals in exact_diag. Low byte class (Finding), high
+// byte severity (Warning). The host maps these tags to its enum values.
+@export_abi
+pub fn web_control_level() -> u32:
+	return 256

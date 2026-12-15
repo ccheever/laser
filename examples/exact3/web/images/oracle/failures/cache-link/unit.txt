@@ -1,0 +1,32 @@
+   Compiling exact-svg-parse v0.1.0 ($TMPDIR/checkout/svg-parse)
+   Compiling contract-lower v0.1.0 ($TMPDIR/checkout/contract/lower)
+   Compiling exact-diag v0.1.0 ($TMPDIR/checkout/diag)
+   Compiling exact-kernel-style v0.1.0 ($TMPDIR/checkout/kernel/style)
+   Compiling exact-static-web v0.1.0 ($TMPDIR/checkout/web)
+   Compiling exact-svg-file v0.1.0 ($TMPDIR/checkout/host/svg-file)
+   Compiling exact-plan-kernel-helpers v0.1.0 ($TMPDIR/checkout/plan/kernel-helpers)
+   Compiling exact-core-link v0.1.0 ($TMPDIR/checkout/engine/core-link)
+   Compiling exact-session-host v0.1.0 ($TMPDIR/checkout/session/host)
+   Compiling exact-op v0.1.0 ($TMPDIR/checkout/cli/op)
+   Compiling contract v0.1.0 ($TMPDIR/checkout/contract/cli)
+   Compiling exact-core-engine v0.1.0 ($TMPDIR/checkout/engine/core-engine)
+   Compiling exact-style v0.1.0 ($TMPDIR/checkout/engine/style)
+error[E0599]: no method named `is_empty` found for struct `assets::Cache` in the current scope
+   --> web/src/lib.rs:269:53
+    |
+269 |             if census.edit_only && !prepared.assets.is_empty() {
+    |                                                     ^^^^^^^^ method not found in `assets::Cache`
+    |
+   ::: web/src/assets.rs:44:1
+    |
+ 44 | pub(crate) struct Cache {
+    | ----------------------- method `is_empty` not found for this struct
+    |
+    = help: items from traits can only be used if the trait is implemented and in scope
+    = note: the following traits define an item `is_empty`, perhaps you need to implement one of them:
+            candidate #1: `ExactSizeIterator`
+            candidate #2: `RangeBounds`
+            candidate #3: `bitflags::traits::Flags`
+
+For more information about this error, try `rustc --explain E0599`.
+error: could not compile `exact-static-web` (lib test) due to 1 previous error

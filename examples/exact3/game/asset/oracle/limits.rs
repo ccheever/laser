@@ -183,6 +183,10 @@ fn audit_edges() {
 
 fn second_audit() {
     use exact_game_asset::{animation::*, model::ModelRecord};
+    check_bytes(1, b"EXAR\x01\x02");
+    check_bytes(1, &[b"EXAR\x01\x02".as_slice(), &[0; 21]].concat());
+    check_bytes(2, b"EXAR\x02\x02");
+    check_bytes(2, &[b"EXAR\x02\x02".as_slice(), &[0; 9]].concat());
     let e = Entry {
         handle: 1,
         digest: 0,
@@ -247,5 +251,301 @@ fn second_audit() {
         let r = AnimatedModel::read(&b);
         assert_eq!(r.is_ok(), interp == 2 || (interp < 2 && tangent == 0.));
         send("motion", &[&[code(r)][..], &b].concat());
+    }
+}
+
+// Facts lookups on decoded tables, sorted and not. Decoding keeps the rows'
+// order (resolve refuses an unsorted table later), so a lookup on such a table
+// answers by the exact probe order of Rust's binary search.
+fn fact_probes() {
+    use exact_game_asset::{Fact, Facts, Picture, Sound};
+    use std::panic::{catch_unwind, AssertUnwindSafe};
+    let hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    let mut seed = 0x5eed_u64;
+    let mut next = move || {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        seed >> 11
+    };
+    let one = |f: Fact| exact_game_core::data::encode(&Facts::new(vec![f]));
+    let empty = exact_game_core::data::encode(&Facts::new(vec![]));
+    let stride = one(Fact::default()).len() - empty.len();
+    for case in 0..96u64 {
+        let n = (case % 12) as usize;
+        let rows: Vec<Fact> = (0..n)
+            .map(|_| {
+                let zero = next() % 2 == 0;
+                let handle = 16 * (1 + next() % 7);
+                let asked = [0, 1, 2, 4, 7, 8, 9, 15, 255][(next() % 9) as usize];
+                let mut v = || if zero && next() % 4 != 0 { 0 } else { next() as u32 };
+                Fact { handle, asked, frames: v(), width: v(), height: v(), ticks: v() }
+            })
+            .collect();
+        let mut sorted = rows.clone();
+        if case % 3 == 0 {
+            sorted.sort_by_key(|f| f.handle);
+        }
+        // The header of an n-row table, then each row as a one-row table holds it.
+        let mut wire = exact_game_core::data::encode(&Facts::new(sorted.clone()));
+        wire.truncate(wire.len() - n * stride);
+        for f in &sorted {
+            wire.extend_from_slice(&one(*f)[empty.len()..]);
+        }
+        let facts: Facts = exact_game_core::data::decode(&wire).unwrap();
+        assert_eq!(facts.rows(), &sorted[..]);
+        // What resolve answers: 0, or 800 or 801 and the handle it names.
+        let reg = exact_game_asset::register(exact_game_core::Registration::new());
+        let resolved = format!("{:?}", exact_game_asset::resolve(facts.clone(), &reg).map(|_| ()));
+        let refused = ["E0800", "E0801"].iter().position(|c| resolved.contains(c)).map_or(0, |i| i + 1);
+        let named: u64 = resolved.split("Unsigned(").nth(1).map_or(0, |t| t.split(')').next().unwrap().parse().unwrap());
+        let mut packet = vec![n as u8, refused as u8];
+        packet.extend(named.to_le_bytes());
+        for f in &sorted {
+            for w in [f.handle, f.asked.into(), f.frames.into(), f.width.into(), f.height.into(), f.ticks.into()] {
+                packet.extend(w.to_le_bytes());
+            }
+        }
+        for id in (0..9).map(|i| i * 16 + 8 * (case % 4 / 3)) {
+            for bit in [1u8, 2, 4] {
+                let got = catch_unwind(AssertUnwindSafe(|| match bit {
+                    1 => [facts.frames(Picture(id)), 0],
+                    2 => facts.size(Picture(id)),
+                    _ => [facts.ticks(Sound(id)), 0],
+                }));
+                packet.extend(id.to_le_bytes());
+                packet.extend([bit, got.is_err() as u8]);
+                let [a, b] = got.unwrap_or([0, 0]);
+                packet.extend(a.to_le_bytes());
+                packet.extend(b.to_le_bytes());
+            }
+        }
+        send("probe", &packet);
+    }
+    std::panic::set_hook(hook);
+}
+
+// Bundle encode and decode on families and records the Rust tests do not
+// combine: an encoding named twice, a model-picture row whose encoding
+// differs from its family's, and record sections at their smallest.
+fn bundle_edges() {
+    use exact_game_asset::{
+        model_picture::Encoding, AssetBundle, AssetFamily, Cells, Entry, Kind, Place,
+    };
+    let hash = |b: &[u8]| {
+        let mut h = exact_game_core::data::Hasher::new();
+        h.bytes(b);
+        h.finish()
+    };
+    let rec = b"a small record".to_vec();
+    let mp = |enc: Encoding, digest: u64, bytes: u32| Entry {
+        handle: 1,
+        digest,
+        group: 1,
+        bytes,
+        kind: Kind::ModelPicture,
+        place: Place::Unplaced,
+        sampling: Sampling::Linear,
+        border: 1,
+        layer: 0,
+        origin: [0, 0],
+        size: [256, 256],
+        cells: Cells::Grid([9, 1]),
+        keepers: enc as u32,
+    };
+    let pic = Entry {
+        handle: 2,
+        digest: hash(&rec),
+        group: 1,
+        bytes: rec.len() as u32,
+        kind: Kind::Picture,
+        place: Place::Nearest,
+        sampling: Sampling::Nearest,
+        border: 0,
+        layer: 0,
+        origin: [0, 0],
+        size: [1, 1],
+        cells: Cells::Grid([1, 1]),
+        keepers: 0,
+    };
+    let empty_cat = catalogue::write(0, [0, 0], &[], &[]);
+    let pic_cat = catalogue::write(1, [1, 0], &[pic], &[]);
+    let encs = [Encoding::Rgba8, Encoding::Astc4x4, Encoding::Astc8x8, Encoding::Bc7];
+    let mut cats = vec![empty_cat.clone(), pic_cat.clone()];
+    for e in encs {
+        let bytes = (16 + e.chain_bytes(256)) as u32;
+        cats.push(catalogue::write(0, [0, 0], &[mp(e, hash(&rec), bytes)], &[]));
+    }
+    let records = [vec![], vec![(hash(&rec), rec.clone())], vec![(hash(b""), vec![])],
+        vec![(hash(b""), vec![]), (hash(&rec), rec.clone())]];
+    let mut cases = vec![];
+    for (i, fam) in [
+        vec![(0, 0)], vec![(0, 0), (0, 0)], vec![(1, 0), (2, 1)], vec![(3, 0)], vec![(3, 1)], vec![(4, 2)],
+        vec![(5, 3)], vec![(5, 0)], vec![(2, 1)], vec![(2, 0)], vec![(1, 0), (1, 1)], vec![(0, 3), (0, 3)],
+        vec![(1, 2), (0, 2)], vec![(0, 0), (1, 1), (0, 2), (0, 3)],
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        for r in &records[..if i % 2 == 0 { 4 } else { 2 }] {
+            let families: Vec<AssetFamily> = fam
+                .iter()
+                .map(|&(c, e)| AssetFamily { encoding: encs[e], catalogue: cats[c].clone() })
+                .collect();
+            cases.push(AssetBundle { families, records: r.clone() });
+        }
+    }
+    for b in &cases {
+        let out = b.encode();
+        let mut packet = vec![1, code(out.clone()), b.families.len() as u8, b.records.len() as u8];
+        for f in &b.families {
+            packet.push(f.encoding as u8);
+            packet.extend((f.catalogue.len() as u32).to_le_bytes());
+            packet.extend(&f.catalogue);
+        }
+        for (d, r) in &b.records {
+            packet.extend(d.to_le_bytes());
+            packet.extend((r.len() as u32).to_le_bytes());
+            packet.extend(r);
+        }
+        packet.extend(out.unwrap_or_default());
+        send("bundles", &packet);
+    }
+    // The same layouts written directly, so that the decoder meets them too.
+    for b in &cases {
+        let mut wire = exact_game_asset::ASSET_BUNDLE_MAGIC.to_vec();
+        wire.push(b.families.len() as u8);
+        for f in &b.families {
+            wire.push(f.encoding as u8);
+            wire.extend((f.catalogue.len() as u32).to_le_bytes());
+            wire.extend(&f.catalogue);
+        }
+        let mut recs = b.records.clone();
+        recs.sort_by_key(|x| x.0);
+        for extra in [0usize, 1] {
+            let mut w = wire.clone();
+            w.extend((recs.len() as u32 + extra as u32).to_le_bytes());
+            for (d, r) in &recs {
+                w.extend(d.to_le_bytes());
+                w.extend((r.len() as u32).to_le_bytes());
+                w.extend(r);
+            }
+            // One more declared record than there are 12-byte headers left.
+            if extra == 1 {
+                w.extend([0; 11]);
+            }
+            send("bundles", &[&[0, code(AssetBundle::decode(&w))][..], &w].concat());
+        }
+    }
+}
+
+// Model arrivals with picture dependencies: each material slot naming a
+// colour (sRGB) or a data picture, a picture whose record differs from its
+// row, and two pictures whose take order follows their rows.
+fn model_arrivals() {
+    use exact_game_asset::{
+        model::{write, ModelRecord},
+        model_picture::{write_encoded, Encoding},
+        Arrival, Cells, Entry, Kind, Place, Shelf, START,
+    };
+    let hash = |b: &[u8]| {
+        let mut h = exact_game_core::data::Hasher::new();
+        h.bytes(b);
+        h.finish()
+    };
+    let triangle = models::triangle();
+    let r = ModelRecord::read(&triangle).unwrap();
+    let mips = |srgb: bool, enc: Encoding| write_encoded(256, srgb, enc, &vec![7u8; enc.chain_bytes(256)]).unwrap();
+    let row = |handle: u64, bytes: &[u8], srgb: bool, enc: Encoding| Entry {
+        handle,
+        digest: hash(bytes),
+        group: 99,
+        bytes: bytes.len() as u32,
+        kind: Kind::ModelPicture,
+        place: Place::Unplaced,
+        sampling: Sampling::Linear,
+        border: srgb as u32,
+        layer: 0,
+        origin: [0; 2],
+        size: [256; 2],
+        cells: Cells::Grid([9, 1]),
+        keepers: enc as u32,
+    };
+    // (slots naming picture 0 and picture 1, row sRGB flags, record sRGB
+    // flags, row and record encodings of picture 0, picture handles)
+    let mut cases = vec![];
+    for slot in 0..5usize {
+        for srgb in [false, true] {
+            cases.push((vec![(slot, 0usize)], [srgb, false], [srgb, false], Encoding::Astc8x8, Encoding::Astc8x8, [10u64, 11]));
+        }
+    }
+    // Equal chain lengths: only the encoding differs.
+    cases.push((vec![(0, 0)], [true, false], [true, false], Encoding::Bc7, Encoding::Astc4x4, [10, 11]));
+    cases.push((vec![(0, 0)], [true, false], [false, false], Encoding::Astc8x8, Encoding::Astc8x8, [10, 11]));
+    cases.push((vec![(1, 0)], [false, false], [true, false], Encoding::Astc8x8, Encoding::Astc8x8, [10, 11]));
+    for handles in [[10, 11], [11, 10]] {
+        cases.push((vec![(0, 0), (1, 1)], [true, false], [true, false], Encoding::Astc8x8, Encoding::Astc8x8, handles));
+        cases.push((vec![(3, 0), (4, 1)], [true, false], [true, false], Encoding::Astc8x8, Encoding::Astc8x8, handles));
+    }
+    for (slots, row_srgb, rec_srgb, row_enc, rec_enc, handles) in cases {
+        let used = slots.iter().map(|s| s.1).max().unwrap() + 1;
+        let mut material = r.material(0).unwrap();
+        for (slot, pic) in &slots {
+            material.pictures[*slot] = [*pic as u32, 0];
+        }
+        let model = write(r.vertices(), &[0, 1, 2], &[r.part(0).unwrap()], &[material], &[r.node(0).unwrap()], &handles[..used]).unwrap();
+        let n = ModelRecord::read(&model).unwrap().counts();
+        let mrow = Entry {
+            handle: 1,
+            digest: hash(&model),
+            group: START,
+            bytes: model.len() as u32,
+            kind: Kind::Model,
+            place: Place::Unplaced,
+            sampling: Sampling::Nearest,
+            border: 0,
+            layer: 0,
+            origin: [0; 2],
+            size: [n[0], n[1]],
+            cells: Cells::Grid([n[2], n[3]]),
+            keepers: 0,
+        };
+        let records: Vec<Vec<u8>> = (0..used).map(|i| mips(rec_srgb[i], if i == 0 { rec_enc } else { Encoding::Astc8x8 })).collect();
+        let mut entries = vec![mrow];
+        for i in 0..used {
+            entries.push(row(handles[i], &records[i], row_srgb[i], if i == 0 { row_enc } else { Encoding::Astc8x8 }));
+        }
+        entries.sort_by_key(|e| e.handle);
+        let cat = catalogue::write(256, [0; 2], &entries, &[]);
+        // Pictures are delivered only where the model admits and the case is
+        // about them; the slot cases are decided when the model arrives.
+        let deliver = if slots.len() == 2 || row_srgb != rec_srgb || row_enc != rec_enc { used } else { 0 };
+        for animated in [false, true] {
+            if deliver > 0 && animated {
+                continue;
+            }
+            let mut a = Arrival::models(&Shelf::default(), cat.clone(), START, 256).unwrap();
+            let mut packet = (cat.len() as u32).to_le_bytes().to_vec();
+            packet.extend(&cat);
+            packet.extend(START.to_le_bytes());
+            let deliveries: Vec<&Vec<u8>> = std::iter::once(&model).chain(records.iter().take(deliver)).collect();
+            packet.push(deliveries.len() as u8);
+            for bytes in deliveries {
+                let got = if animated { a.animated_record(hash(bytes), bytes.clone()) } else { a.record(hash(bytes), bytes.clone()) };
+                packet.push(animated as u8);
+                packet.extend((bytes.len() as u32).to_le_bytes());
+                packet.extend(bytes);
+                packet.push(got.map_or_else(|(e, _)| code::<()>(Err(e)), |_| 0));
+                packet.extend(got.err().map_or(0, |(_, h)| h).to_le_bytes());
+            }
+            let mut taken = vec![];
+            while let Some((e, _)) = a.take_record() {
+                taken.push(e.handle);
+            }
+            packet.push(taken.len() as u8);
+            for h in taken {
+                packet.extend(h.to_le_bytes());
+            }
+            send("models", &packet);
+        }
     }
 }

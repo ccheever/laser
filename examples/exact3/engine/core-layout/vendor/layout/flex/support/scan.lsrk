@@ -1,0 +1,75 @@
+// Two visitors share one cursor. A nested walk remembers the largest
+// successful child height. Root validation counts rows in source order
+// and exports a sole flexible child only while its count is exactly one.
+const FX_S_ROOT: u32=258
+const FX_S_NEXT: u32=259
+const FX_S_ABS: u32=260
+const FX_S_FLOW: u32=261
+const FX_S_BEGIN: u32=262
+
+fn fx_s_stop(edit s: Slice[u32], reason: u32, cache: bool) -> void:
+	s[0]=reason
+	if reason==FX_S_NO and cache: s[1]=1
+
+fn fx_s_scan_child(d: Slice[u32], edit s: Slice[u32], root, cache: bool) -> bool:
+	if d[9]==LA_DISPLAY_NONE: return true
+	let abs=d[10]==LA_POSITION_ABSOLUTE
+	if abs and d[5]==LA_POSITION_STATIC:
+		let _=fx_s_stop(edit s:, reason: FX_S_NO, cache:)
+		return false
+	if not abs and root and d[4]!=0:
+		s[0]=FX_S_NO
+		return false
+	if not root or d[6]==0:
+		let answer=d[13]
+		if answer==FX_S_DESCEND:
+			s[0]=FX_S_FLOW
+			if abs: s[0]=FX_S_ABS
+			return false
+		if answer>=FX_S_NO:
+			let _=fx_s_stop(edit s:, reason: answer, cache:)
+			return false
+		if answer>s[5]: s[5]=answer
+	if abs:
+		s[4]=s[4]+1
+	else:
+		s[3]=s[3]+1
+		if root and (f32_from_bits(d[11])>0.0 or f32_from_bits(d[12])>0.0):
+			if s[6]<255: s[6]=s[6]+1
+			s[7]=0
+			if s[6]==1: s[7]=s[2]+1
+	return true
+
+@export_abi
+fn fx_s_scan(root: bool, d: Slice[u32], edit s: Slice[u32]) -> void:
+	facets no_gc
+	requires d.len>=14 and s.len>=9
+	let cache=d[0]!=0 and (not root or (d[6]==0 and d[3]<=64 and d[4]==0))
+	if s[0]==FX_S_BEGIN:
+		for j in 1..<9: s[j]=0
+		if cache and d[1]==1:
+			s[0]=FX_S_NO
+			return
+		if not root and cache and d[1]==2 and d[2]>=28:
+			s[0]=28
+			return
+		if not root:
+			s[0]=FX_S_ROOT
+			return
+	else if s[0]==FX_S_ROOT:
+		if d[7]==0 or d[3]==0 or d[3]>64:
+			let _=fx_s_stop(edit s:, reason: FX_S_NO, cache:)
+			return
+		s[8]=as_u32(d[8]==LA_FLEX_DIRECTION_COLUMN)
+	else:
+		if not fx_s_scan_child(d:, edit s:, root:, cache:): return
+		s[2]=s[2]+1
+	if s[2]<d[3]:
+		s[0]=FX_S_NEXT
+	else if root:
+		s[0]=0
+	else if s[3]==0 and s[4]==0:
+		let _=fx_s_stop(edit s:, reason: FX_S_NO, cache:)
+	else:
+		s[0]=s[5]
+		if cache and s[5]<=28: s[1]=2
