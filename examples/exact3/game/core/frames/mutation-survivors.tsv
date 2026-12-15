@@ -24,3 +24,6 @@ instances.lsrk	98	false	true	Closed game sizes fit the growable pool. Every reta
 instances.lsrk	114	and	or	The spare owners differ at this branch and the two adjacent validated kinds alternate. Both equality predicates are false.
 instances.lsrk	114	==	!=	Either single inversion leaves the other equality false. Adjacent kinds alternate and this branch requires different matching spare owners.
 instances.lsrk	118	false	true	Staging already reserved each unique key at the same birth. No intervening operation changes its busy flag and serial two is valid.
+field.lsrk	58	added+changed!=n	false	The append branch always adds one. Every successful retained stage adds none and is judged once. The next guard independently refuses any retained count below n.
+field.lsrk	59	step>1 and (changed!=n or work.judged!=as_u64(n))	false	Every successful retained stage increments judged once and clears added. The preceding guard requires exactly n changes on those steps.
+field.lsrk	59	or	and	Every successful retained stage increments judged once and has added false. The preceding guard therefore guarantees both predicates are false.

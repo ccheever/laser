@@ -11,7 +11,7 @@ from extra import literals
 
 here=Path(__file__).resolve().parent
 home=here.parent
-subjects=['batch','staging','copies','cleanup','machine','readers','instances','declarations']
+subjects=['field','batch','staging','copies','cleanup','machine','readers','instances','declarations']
 
 
 def tool_hashes():
@@ -139,6 +139,7 @@ def copy_cases(lines):
 def replay(name):
     lines=(here/(name+'.txt')).read_text().splitlines()
     tests=[(here/(name+'.lsrk')).read_text()]
+    if name=='field': return tests[0]
     if name=='batch':
         calls=[]
         for start in range(0,len(lines),5):
@@ -187,10 +188,10 @@ def replay(name):
 
 
 def providers(name):
-    if name not in {'batch','staging','copies','declarations','machine','instances'}: return []
+    if name not in {'batch','staging','copies','declarations','machine','instances','field'}: return []
     core=Path(os.environ.get('FRAMES_CORE',home.parent))
     sources=[core/'shared'/(part+'.lsrk') for part in ('look_buffer','boxes','equality','declaration')]
-    if name=='instances': sources.append(home/'staging.lsrk')
+    if name in ('instances','field'): sources.append(home/'staging.lsrk')
     return sources
 
 
@@ -206,6 +207,9 @@ def link(name):
 def digest(name):
     sha=hashlib.sha256()
     for path in providers(name): sha.update(path.read_bytes())
+    if name=='field':
+        for src in ['field.txt','field.py','field.mjs','watch.h','field.c']:
+            sha.update((here/src).read_bytes())
     if name=='machine': sha.update((home/'cleanup.lsrk').read_bytes())
     for part in [(home/(name+'.lsrk')).read_bytes(),replay(name).encode()]:
         sha.update(part)
@@ -260,13 +264,14 @@ def build(run):
             approved=result['lean_approved_sites']
             counts[name][target]=dict(approved=approved,residual=result['lean_total_sites']-approved)
             args=['--emit-abi',name+'_abi'] if target=='native64' else ['-o',name+'.wasm']
+            if name=='field' and target=='native64': args.extend(['--static-lib','libfield.a'])
             run(1,os.environ['LASER'],'build',app,'--release','--lean',flag,*args)
     print(counts,flush=True)
     return counts
 
 
 def sample(name, witnesses):
-    """Cover every surviving decision in the historical Update 6 run."""
+    """Cover every surviving decision in the recorded sweep."""
     folder=here/'mutations/seams'
     if not (folder/(name+'.tsv')).exists(): folder=here/'mutations/update6'
     rows=list(csv.DictReader((folder/(name+'.tsv')).open(),delimiter='\t'))

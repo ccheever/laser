@@ -4,6 +4,7 @@ import hashlib
 import extra
 import owned
 import warm
+import field
 import delta
 from receipt import finish
 from adapter.receipt import bridge
@@ -82,7 +83,7 @@ def harvest():
     core_lib,paths=artifacts(built,'exact-game-core')
     store_lib,_=artifacts(built,'exact-game-store')
     for subject in [*owned.subjects,'fixes']:
-        if subject=='instances': continue
+        if subject in ('instances','field'): continue
         src=subject+'.rs'
         Path(src).write_text(owned.fixture(subject,game))
         env['CARGO_PKG_NAME']='exact-game-core'
@@ -296,6 +297,7 @@ stats["games"]=owned.build(run)
 if mode=='build':
     sys.exit()
 harvest()
+field_runs=field.measure(run)
 closed={}
 for subject in owned.subjects:
     (output/subject).mkdir()
@@ -310,6 +312,9 @@ more=check_cases(extra_body())
 os.chdir(output/'warm')
 instances=warm.harvest(Path(env['RUST_TREE'])/'game',commands['2'])
 (output/'instances.txt').write_text(instances)
+cost=field.harvest(Path('present_cost.log').read_text())
+assert cost==(oracle/'field.txt').read_text()
+(output/'field.txt').write_text(cost)
 owned.link('staging')
 Path('whole.lsrk').write_text(warm.body(home,home.parent))
 run(2,laser,'build','whole.lsrk','--target=native64','--release','--lean','--emit-abi','warm_abi','--static-lib','libwhole.a')
@@ -342,6 +347,7 @@ with sp.Popen(['python3','-B',oracle/'mutate.py']) as faults:
 finish(result,output,integrated)
 r=result['rungs']['2']
 r['vectors']['fixes']=len(Path('fixes.txt').read_text().splitlines())
+r['field_runs']=field_runs
 for name,entry in closed.items():
     r[name]=dict(tests=entry['tests'],sha256=entry['sha256'])
     r[name]['sample']=owned.sample(name,entry['witnesses'])

@@ -71,6 +71,12 @@ ordinal as the interned instance. Reverse visits retain the original
 births. The shared store judges each once, separately from the index
 ordering work charged by the rejudgment seed.
 
+For present_cost.rs the Field arena now spans all 9 or 120
+presentations. Native instrumentation observes malloc and realloc on
+the ninth call. The sorted owner search and physical hint probes run in
+K. The wasm32 report includes the fresh vector flag and read count.
+The replay uses no host-issued tokens.
+
 ## Session loans
 
 The immutable u64 token specialization now calls Reads and Looks.
