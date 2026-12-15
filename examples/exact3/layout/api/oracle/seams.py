@@ -65,18 +65,22 @@ def check():
     tests+="\n"+Path("oracle/storage/cache_tests.lsrk").read_text()
     tests+="\n"+Path("oracle/storage/patch_tests.lsrk").read_text()
     tests+="\n"+tree_test()
-    # Use the graph group's unmodified cache lookup without dragging the
-    # whole release queue into each test mutation. The full join builds both.
-    graph="\n".join(Path("graph",name+".lsrk").read_text() for name in ("lifetime","cache"))
+    tests+="\n"+Path("oracle/storage/memo_tests.lsrk").read_text()
+    # Read unmodified producer declarations. The production join checks
+    # their full modules. Focus the consumer here on the borrowed rows.
     reads=[Path("tree/job_tree.lsrk").read_text().split("@export_abi",1)[0]]
-    for name in ("LA_GRAPH_NONE","la_graph_pair","la_graph_match","LaGraphHit","la_node_cache_lookup"):
-        block,=re.findall(r"^(?:fn|const|record) "+name+r"\b[^\n]*\n(?:\t[^\n]*\n)*",graph,re.M)
-        reads.append(block)
-    txn=Path("txn/incremental.lsrk").read_text()+"\n"+Path("txn/undo.lsrk").read_text()
-    for name in ("LA_TXN_CHAIN","LA_TXN_PATCH","la_txn_patch_request"):
-        block,=re.findall(r"^(?:pub fn|const) "+name+r"\b[^\n]*\n(?:\t[^\n]*\n)*",txn,re.M)
-        reads.append(block)
-    source.write_text(tests+"\n"+"\n".join(reads)+"\n"+join(["observe/observe.lsrk","observe/index.lsrk",
+    for path,names in [
+            ("graph/lifetime",("LA_GRAPH_NONE","la_graph_pair")),
+            ("graph/cache",("la_graph_match","LaGraphHit","la_node_cache_lookup")),
+            ("txn/incremental",("LA_TXN_CHAIN","LA_TXN_PATCH")),
+            ("txn/undo",("la_txn_patch_request",)),
+            ("graph/values",("LA_NO_LEAF_UNIT","la_leaf_memo_empty")),
+            ("leaf/metrics",("LaLeafReply","la_leaf_fixed_pair"))]:
+        producer=Path(path+".lsrk").read_text()
+        for name in names:
+            block,=re.findall(r"^(?:pub fn|fn|const|record) "+name+r"\b[^\n]*\n(?:\t[^\n]*\n)*",producer,re.M)
+            reads.append(block)
+    source.write_text(tests+"\n"+"\n".join(reads)+"\n"+join(["leaf/memo.lsrk","observe/observe.lsrk","observe/index.lsrk",
         "oracle/storage/slots.lsrk","oracle/storage/bookmarks.lsrk"]))
     names=re.findall(r"^pub fn (test_la_\w+)\(",tests,re.M)
     control=json.loads(run(LASER,"test",source,"--target=native64","--json",capture=True))
@@ -102,6 +106,7 @@ def check():
             ("replace_read",r"if not la_value_read\(slots:, words:, slot: as_u32\(token\)[^\n]+",
              "value[0]=0xffffffff","test_la_stock_slots"),
             ("replace_generation", r"if key.index!=trace", "key.generation=0\n\t\tif key.index!=trace", "test_la_stock_tree_keys"),
+            ("replace_memo", r"last_h: cell.last.height", "last_h: 0", "test_la_saved_leaf_memo"),
             ("skip_counter", r"op: 20, node: key, edit reply: result", "op: 23, node: key, edit reply: result", "test_la_patch_counter_rollback"),
             ("replace_cache", r"let hit=la_node_cache_lookup.*", "let hit=LaGraphHit(present: true, fragment: 0, proof: 3)", "test_la_saved_cache_planes"),
             ("replace_overlay", r"dst\[i\]=cursor.child", "dst[i]=0", "test_la_saved_cold_view")]:

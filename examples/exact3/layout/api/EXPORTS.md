@@ -111,3 +111,17 @@ It cannot grant write access to an anonymous text node.
 The tree controls parent edges, sibling order, heap holds, leaf saves
 and ancestor updates. Reserve these before committing a slot operation.
 A failed operation leaves both row loans and all directory words alone.
+
+## shared/memos.lsrk
+
+`LaMemoHeight(height: i32, baseline: i32, cap: i32)` stores a measured
+height with its baseline and block limit. `LaMemoCell(node: u64,
+epoch: u64, env: u64, minimum: i32, maximum: i32, natural: LaMemoHeight,
+width: i32, last: LaMemoHeight, live: u32)` holds both measured sizes.
+The cached hints own no fragment references.
+
+Use `la_memo_new` to initialize the LeafMemo sentinels, and
+`la_memo_reserve` before assigning a new page handle. `la_memo_find`
+requires a matching node, epoch and environment. `la_memo_exchange`
+checks node generation even on invalidation, which ignores the epoch.
+One inserts, two displaces or takes and zero refuses without editing.

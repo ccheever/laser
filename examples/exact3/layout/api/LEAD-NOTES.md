@@ -1159,3 +1159,30 @@ journal.lsrk, then verify the slot owner and turn against the live
 directory. Keep the 56-word saved loan through orphaning, leaf and
 ancestor work. Restore it only in reverse removal order. The shared
 functions take over the slot and free-list edits only.
+
+## LeafMemo page values
+
+### jobs
+
+In `src/job.rs` and `src/job/cold.rs` import LaMemoHeight, LaMemoCell,
+la_memo_new, la_memo_reserve, la_memo_find and la_memo_exchange from
+shared/memos.lsrk. Lend the same job-owned arena and page handles to
+regular and cold solves. Check the packed node, epoch and environment
+before la_leaf_memo_lookup. After a successful measurement, publish
+the dirty LaLeafCache through la_memo_exchange. The exact K conversion
+in both directions is in oracle/storage/memo_tests.lsrk.
+
+### txn
+
+In `src/incremental.rs` and `src/incremental/rollback.rs` use the jobs
+arena from shared/memos.lsrk. Replace removal on edit or rollback with
+la_memo_exchange(take: true) using the saved key's original generation.
+The invalidation must work after an epoch change. Do not look up with
+a new epoch before removing an old memo.
+
+### leaf
+
+The representation in shared/memos.lsrk preserves the existing
+LaLeafMemo fields, including both caps and raw unclipped baselines.
+The leaf group's record and lookup functions remain the measurement
+policy. The new page holder is for their job and transaction callers.

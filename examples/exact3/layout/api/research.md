@@ -1723,3 +1723,14 @@ tests, 822 page operations and six negative cases on the shared driver.
 Three surviving tree comparisons led to another test of the final
 free link and anonymous keys. The last sweep rejected all 40 mutations.
 The group writers still own the high-level edge and payload edits.
+
+## Leaf memo pages, 335a4d45
+
+The shared memo arena holds natural and last-known sizes, both caps,
+epoch, environment and packed key. The consumer calls the leaf group's
+record function twice and replays its lookup from the new arena. With
+a block limit the baseline clips to 39. The natural read preserves 43.
+All 21 shared tests, 822 page operations, 23 stock tree steps and
+seven consumer faults passed their checks. Lean approved 1,122/1,820
+sites on both targets. The final memo sweep refused all 40 mutations.
+The high-level per-job adapters still need the same arena on both paths.
