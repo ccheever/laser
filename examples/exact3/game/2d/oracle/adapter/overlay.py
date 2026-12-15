@@ -112,11 +112,19 @@ def integrate(run,work,target,tree):
     with (src/'lib.rs').open('a') as f:
         f.write(f'\nextern crate {native} as g2;\n')
     patch(src,run('./constants'))
+    # The ordinary tests do not force the forgotten-view path. Call its
+    # real helper from the extra driver with every slot in the Rust oracle.
+    with (src/'hud.rs').open('a') as f:
+        f.write('\npub fn probe_base_part(slot:u8)->u32 {ScreenHud::base_part(slot)}\n')
+    with (src/'lib.rs').open('a') as f:
+        f.write('\n#[doc(hidden)] pub use hud::probe_base_part;\n')
     for crate in ['2d','tiles']:
         for path in (tree/'game'/crate/'tests').rglob('*'):
             if path.is_file(): assert path.read_bytes()==(overlay/path.relative_to(tree)).read_bytes()
     for flag in ('RUSTFLAGS','RUSTDOCFLAGS'):
-        os.environ[flag]=os.environ.get(flag,'')+' -L'+str(deps)
+        key='CARGO_ENCODED_'+flag
+        flags=os.environ[key].split('\x1f') if os.environ.get(key) else os.environ.get(flag,'').split()
+        os.environ[key]='\x1f'.join(flags+['-L'+str(deps)])
     print("Running 2d and tiles in",overlay,flush=True)
     log=run('cargo','test','--offline','--locked','--no-fail-fast','-p','exact-game-2d','-p','exact-game-tiles',
             '--','--test-threads=2',cwd=overlay/'game')
@@ -134,5 +142,7 @@ def integrate(run,work,target,tree):
                '--test','lantern_sparks','--test','particle_timing','--','--ignored','--test-threads=1',cwd=overlay/'game')
     assert timing.count('1 passed; 0 failed')==2
     from .arrival import arrival
-    return dict(bypass_entries=bypassed,packages=counts,timing_passed=2,archive_sha256=digest,visits=collect(work,log,timing),
-                arrival=arrival(run,work,overlay,native))
+    visits=collect(work,log,timing)
+    observed,probes=arrival(run,work,overlay,native)
+    return dict(bypass_entries=bypassed,packages=counts,timing_passed=timing.count('1 passed; 0 failed'),
+                archive_sha256=digest,visits=visits,arrival=observed,probes=probes)

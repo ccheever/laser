@@ -8,8 +8,31 @@ def arrival(run,work,overlay,native):
     assert not probe.exists()
     row,=[s.split() for s in (work/'vectors.txt').read_text().splitlines() if s.startswith('example ')]
     digest=int(row[1]) | (int(row[2])<<32)
-    probe.write_text(f'extern crate {native} as k;\nconst DIGEST:u64={digest};\n'+'''#[path="../examples/picture_wait_wasm.rs"]
+    samples=(work/'vectors.txt').read_text().splitlines()
+    slots=[int(s.split()[2]) for s in samples if s.startswith('hudbase ')]
+    assert len(slots)==256
+    probe.write_text(f'extern crate {native} as k;\nconst DIGEST:u64={digest};\nconst SLOTS:&[u32]=&{slots};\n'+'''#[path="../examples/picture_wait_wasm.rs"]
 mod example;
+#[test]
+fn hud_slots() {
+    for (i,expected) in SLOTS.iter().enumerate() {
+        assert_eq!(exact_game_2d::probe_base_part(u8::try_from(i).unwrap()),*expected);
+    }
+}
+#[test]
+fn atlas_pixels() {
+    use exact_game_2d::Atlas;
+    let a=Atlas::new([2,2],[2,2],(0..16).collect());
+    assert_eq!(a.size(),[2,2]);
+    for i in 0..4 {
+        let expected:[u8;4]=std::array::from_fn(|j|u8::try_from(i*4+j).unwrap());
+        assert_eq!(a.colour(u32::try_from(i).unwrap()),expected);
+    }
+    for (cell,expected) in [(4,"range end index 20"),(5,"range start index 20")] {
+        let err=std::panic::catch_unwind(||a.colour(cell)).unwrap_err();
+        assert_eq!(err.downcast_ref::<String>().unwrap(),&format!("{expected} out of range for slice of length 16"));
+    }
+}
 #[test]
 fn arrival() { let expected=example::picture_arrived(); assert_eq!(expected,1); assert_eq!(picture::run(),expected); }
 #[test]
@@ -29,7 +52,10 @@ fn hash_export() {
     pages=Path(__file__).with_name('pages.rs').read_text()
     with probe.open('a') as f: f.write('#[path="."] mod pages {\n'+pages+'\n}\n')
     with probe.open('a') as f: f.write('mod picture {\n'+Path(__file__).with_name('picture.rs').read_text()+'\n}\n')
+    import re
     results={}
+    totals={}
+    probe_tests=probe.read_text().count('#[test]')
     try:
         for waiting in [False,True]:
             name='waiting' if waiting else 'ready'
@@ -43,8 +69,10 @@ fn hash_export() {
             artifacts=[json.loads(row) for row in report.splitlines() if row.startswith('{')]
             exe,=[a['executable'] for a in artifacts if a.get('executable') and a['target']['name']=='g2_arrival']
             output=run(exe)
-            assert f'{3+pages.count("#[test]")} passed; 0 failed' in output
+            totals[name]=int(re.search(r'test result: ok. (\d+) passed; 0 failed',output)[1])
+            assert totals[name]==probe_tests
             visited=sorted({row.split('\t')[2] for path in trace.iterdir() for row in path.read_text().splitlines()})
+            assert {'g2_hud_base','g2_dimensions','g2_colour'}<=set(visited)
             assert visited and ('g2_wait' in visited)==waiting and ('g2_arrived' in visited)==waiting,visited
             assert {'g2_picture_page','g2_picture_next','g2_picture_result','g2_hash_line','g2_text_layout_hash','g2_text_layout_digest'} <= set(visited)
             assert {'g2_packet_size','g2_frame_packet','g2_lantern','g2_layered','g2_particle_page'} <= set(visited)
@@ -52,4 +80,4 @@ fn hash_export() {
     finally:
         probe.unlink()
         os.environ['G2_VISITS']=str(work/'visits')
-    return results
+    return results,totals

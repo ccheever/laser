@@ -4,7 +4,7 @@ import json,os,shutil,subprocess,tempfile
 here=Path(__file__).resolve().parent
 work=Path(tempfile.mkdtemp(dir=os.environ['CARGO_TARGET_DIR']))
 print(work,flush=True)
-rust=Path(os.environ.get('RUST_TREE') or os.path.join(os.environ['LANE_ROOT'],'rust'))
+rust=Path(os.environ['RUST_TREE'])
 laser=os.environ['LASER']
 os.chdir(work)
 for file in here.glob('*.lsrk'): shutil.copy(file,work)

@@ -2,7 +2,7 @@
 from difflib import SequenceMatcher
 from pathlib import Path
 import os,sys
-tree=Path(os.environ.get('RUST_TREE') or os.path.join(os.environ['LANE_ROOT'],'rust'))
+tree=Path(os.environ['RUST_TREE'])
 overlay=Path(sys.argv[1])/'overlay'
 regions={
     'hud': [(81,320),(459,842)],

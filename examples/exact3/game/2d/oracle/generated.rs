@@ -151,5 +151,21 @@ fn generated() {
         total += 1;
     }
     let reports = report::generated_reports();
-    println!("{total} {accepted} {reports}");
+    let mut reads = 0;
+    for i in 0..4096 {
+        let rgba: Vec<_> = (0..1024).map(|_| random(&mut seed).to_be_bytes()[0]).collect();
+        let w = 1u32 << (i % 9);
+        let h = 256 / w;
+        let cols = 1u32 << (i / 9 % (w.trailing_zeros() + 1));
+        let rows = 1u32 << (i / 81 % (h.trailing_zeros() + 1));
+        let atlas = Atlas::new([w,h],[cols,rows],rgba.clone());
+        for j in 0..256 {
+            let cell = j % (cols * rows);
+            let value = k::g2_colour(w,h,cols,rows,cell,&rgba).unwrap();
+            assert_eq!(value, u64::from(u32::from_le_bytes(atlas.colour(cell))),
+                       "atlas {i} cell {cell} grid {cols}x{rows} {rgba:?}");
+            reads += 1;
+        }
+    }
+    println!("{total} {accepted} {reports} {reads}");
 }

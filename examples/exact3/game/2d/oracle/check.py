@@ -131,9 +131,9 @@ def harvest():
     if mode=='bench': flags+=['--cfg','benchmark']
     run('rustc','--edition=2021','-O','-C','overflow-checks=yes','-C','codegen-units=1',*flags,work/'src/lib.rs','-o',work/'reference',cwd=game)
     if mode=='bench': return run('./reference')
-    total,accepted,reports=map(int,run('./reference','generated').split())
-    assert total>=1000000 and 0<accepted<total and reports>=1000000
-    evidence['generated']=dict(text=total,accepted=accepted,reports=reports)
+    total,accepted,reports,pixels=map(int,run('./reference','generated').split())
+    assert total>=1000000 and 0<accepted<total and reports>=1000000 and pixels>=1000000
+    evidence['generated']=dict(text=total,accepted=accepted,reports=reports,pixels=pixels)
     from delivery import delivery
     extra,delivery_stats=delivery(run,work,crate,flags)
     run('rustc','--edition=2021','-O','--extern','k=libg2_native.rlib',oracle/'floats.rs','-o','floats')
@@ -238,6 +238,9 @@ replay(results)
 if mode=='check':
     from adapter.overlay import integrate
     evidence['rungs'][3]=integrate(run,work,target,tree)
+    from adapter.trace import audit as audit_trace
+    integrated=evidence['rungs'][3]
+    integrated['runtime']=audit_trace(work,root,rows,integrated,evidence['delivery'])
     replay(run('./reference'),True)
     # Repeat the large-frame reproducer with the entire vector corpus at -O0.
     primary=(work/'main-tests.lsrk').read_text()
