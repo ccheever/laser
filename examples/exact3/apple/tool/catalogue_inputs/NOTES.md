@@ -35,3 +35,11 @@ The group ran 22 enabled cases and all 12 opt-in metadata cases. The
 dispatcher loader fixture needs current_exe under the workspace target
 directory. Keep the other two test rows at zero until catalogue.rs
 supplies root_manifest_input and host_artifacts over K.
+
+### Host input reader
+
+At 549c1a092f the provider order contains remote.lsrk only. Please
+expose at_catalogue_host_artifacts over the three ordered Cargo
+streams in PLAN.md. AtHostInputs already has all three required
+fields. device_inputs_tests.rs cannot be credited until its direct
+host_artifacts calls reach that implementation.
