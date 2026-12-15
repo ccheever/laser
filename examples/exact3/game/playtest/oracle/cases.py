@@ -1,5 +1,6 @@
 """Supplement ordinary Cargo tests with per-case differential traces."""
 from pathlib import Path
+from collections import Counter
 import hashlib
 import re
 import shutil
@@ -20,6 +21,53 @@ ports = {
     },
     'json.rs':{'handle_json_line':'line'}
 }
+
+def contract():
+    return Counter(tuple(line.split()) for line in Path('oracle/bindings.tsv').read_text().splitlines())
+
+def required():
+    return {entry for _,entry in contract()}
+
+def check_sites(src):
+    expected=contract()
+    actual=Counter((p.relative_to(src).as_posix(),entry)
+                   for p in src.rglob('*.rs')
+                   for entry in re.findall(r'pt::([a-z]\w+)\(',p.read_text()))
+    assert expected and actual==expected, ("binding contract",expected-actual,actual-expected)
+    return sum(actual.values())
+
+def require_calls(expected, reached):
+    missing=expected-set(reached)
+    if missing:
+        raise AssertionError("missing runtime K calls: " + ", ".join(sorted(missing)))
+
+def quote_control(run,work,game,copy,env,src):
+    # Reproduce the audit bypass in a second build. Its bytes must match
+    # stock and the same runtime gate must still reject the missing call.
+    path=src/'json/encode.rs'
+    stock=(game/'playtest/src/json/encode.rs').read_text()
+    signature='pub(super) fn quote('
+    start=stock.index(signature)
+    quote=stock[start:stock.index('\n}',start)+2]
+    path.write_text(path.read_text().split(signature)[0]+'use std::fmt::Write as _;\n'+quote+'\n')
+    trace=work/'cases-bypass'
+    trace.mkdir()
+    calls=work/'bypass.calls'
+    run('cargo','test','--offline','--locked','-p','exact-game-playtest','--test','additional',
+        cwd=copy,env=dict(env,PT_CASES=str(trace),PT_TRACE=str(calls)))
+    case='supplemental_wire_cases'
+    assert (trace/case).read_bytes()==(work/'cases-stock'/case).read_bytes()
+    def entries(path):
+        return {line.split()[1] for line in path.read_text().splitlines() if line.startswith(case+' ')}
+    expected=entries(work/'mixed.extra.calls')
+    assert 'pt_quote' in expected
+    observed=entries(calls)
+    try:
+        require_calls(expected,observed)
+    except AssertionError as exc:
+        assert expected-observed=={'pt_quote'}, exc
+        return dict(stock_bytes_equal=True, refused=str(exc))
+    raise AssertionError('stock quote bypass passed')
 
 def instrument(src):
     for path, methods in ports.items():
@@ -68,11 +116,12 @@ def compare(run, work, game, copy, env, cases, rejected, artifacts):
         run('cargo','test','--offline','--locked','-p','exact-game-playtest',
             cwd=copy,env=dict(env,PT_CASES=str(trace),PT_TRACE=str(work/(name+'.extra.calls'))))
     # Cover any remaining binding (e.g. hex_decode) in the extra paired pass.
-    used=set(re.findall(r'pt::([a-z]\w+)\(', '\n'.join(p.read_text() for p in backup.rglob('*.rs'))))
+    check_sites(backup)
+    used=required()
     missing=used-rejected.keys()
     reached={line.split()[1] for line in (work/'mixed.extra.calls').read_text().splitlines()
              if line.startswith('supplemental_wire_cases ')}
-    assert not missing-reached,missing-reached
+    require_calls(used,rejected.keys() | reached)
     built=run('cargo','test','--offline','--locked','-p','exact-game-playtest','--test','additional',
               '--no-run','--message-format=json',cwd=copy,env=env)
     binary,=[e['executable'] for e in artifacts(built) if e.get('executable') and e['target']['name']=='additional']
@@ -81,6 +130,8 @@ def compare(run, work, game, copy, env, cases, rejected, artifacts):
                     env=dict(env,PT_SKIP=fn,PT_TRACE=str(work/'skip.calls'),PT_CASES=str(work)),negative=True)
         assert 'test result: FAILED' in failure and 'Fail(4294967295)' in failure,(fn,failure[-1000:])
         rejected[fn]='supplemental_wire_cases'
+    assert rejected.keys()==used
+    control=quote_control(run,work,game,copy,env,src)
     extra.unlink()
     shutil.rmtree(src)
     shutil.copytree(backup,src)
@@ -97,4 +148,4 @@ def compare(run, work, game, copy, env, cases, rejected, artifacts):
         result[path.name]=dict(calls=raw.count(b'.result '),bytes=len(raw),
                                sha256=hashlib.sha256(raw).hexdigest())
     assert set(result)=={case.replace('::','-') for case in cases}|{'supplemental_wire_cases'},result.keys()
-    return result
+    return result,control

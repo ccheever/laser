@@ -8,6 +8,7 @@ mkdir -p "$LASER_CACHE_DIR" "$CARGO_TARGET_DIR"
 export TMPDIR="$CARGO_TARGET_DIR"
 export WORK="$(mktemp -d "$TMPDIR/playtest.XXXXXXXX")"
 export RUST_TEST_THREADS=2
+export CARGO_PROFILE_RELEASE_LTO=false
 if [[ ${1:-} == k-only ]]; then
     exec python3 -B oracle/standalone.py
 fi

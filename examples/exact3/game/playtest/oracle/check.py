@@ -108,8 +108,6 @@ def rust():
 def generated():
     from adapter.overlay import overlay
     src=work/'native-src'
-    shutil.copytree(game/'playtest/src',src)
-    overlay(src)
     args=rust_args()
     run('rustc','--crate-type=rlib','--edition=2021','--crate-name=pt','-O',
         work/'fast.rs','-L',f'native={work}','-lstatic=pt','-o',work/'libfastpt.rlib',cwd=game)
@@ -179,6 +177,8 @@ def integrated():
             (tree/path.name).symlink_to(path)
     copy=tree/'game'
     overlay(copy/'playtest/src')
+    from cases import check_sites
+    check_sites(copy/'playtest/src')
     for path in ['playtest/tests','playtest/src/session_tests.rs','fixtures/drift']:
         run('diff','-r',game/path,copy/path)
     # Counters outside the test and library sources tie runtime K calls
@@ -245,7 +245,7 @@ fn trace(name:&'static str) -> bool {
             runtime={c:sorted(set(reached[c])) for c in sorted(cases)})
     report['skip_rejected']=rejected
     from cases import compare
-    traces=compare(run,work,game,copy,env,report["rungs"][3]["exact-game-playtest"]["runtime"],rejected,artifacts)
+    traces,report['quote_bypass']=compare(run,work,game,copy,env,report["rungs"][3]["exact-game-playtest"]["runtime"],rejected,artifacts)
     report['supplemental']=traces.pop('supplemental_wire_cases')
     report["traces"]=traces
     print("traced calls",sum(r["calls"] for r in traces.values()),flush=True)
@@ -312,6 +312,12 @@ def main():
     assert report["compiler"], 'set LASER_PIN to the compiler commit'
     report["rustc"]=run("rustc","--version",cwd=game).strip()
     assert report["rustc"].split()[1]==os.environ["RUSTUP_TOOLCHAIN"]
+    from adapter.overlay import overlay
+    from cases import check_sites,required
+    native=work/'native-src'
+    shutil.copytree(game/'playtest/src',native)
+    overlay(native)
+    report['bindings']=dict(sites=check_sites(native),required=sorted(required()))
     body=joined()
     src=work/'pt.lsrk'
     src.write_text(body)
