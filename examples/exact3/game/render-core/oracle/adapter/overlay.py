@@ -95,7 +95,7 @@ def prepare(run, work, rust, target, laser):
         order.write_text(module['order_module'](order.read_text()))
         poses=overlay/'game/render-core/src/poses.rs'
         poses.write_text(module['poses_module'](poses.read_text()))
-        for group in ('values',):
+        for group in ('values','keys'):
             script=here.parents[1]/group/'oracle/prepare.py'
             if script.is_file():
                 runpy.run_path(str(script))['install'](overlay/'game/render-core/src')
@@ -176,6 +176,16 @@ def integrate(run, work, rust, target, laser):
             cases=re.findall(r'test '+key+r'::([\w:]+) \.\.\. ok',log)
             assert len(cases)==n,(key,cases)
             groups['values'][key]=cases
+    if (here.parents[1]/'keys/oracle/prepare.py').exists():
+        files+=['keys.rs','keyed.rs','snippet.rs','shader.rs']
+        groups['keys']={}
+        for key,n in [('keys',8),('key_refusals',7),('track_text',7)]:
+            cases=re.findall(r'test '+key+r'::([\w:]+)(?: - should panic)? \.\.\. ok',log)
+            assert len(cases)==n,(key,cases)
+            groups['keys'][key]=cases
+        import runpy
+        baked=runpy.run_path(str(here.parents[1]/'keys/oracle/baked.py'))
+        groups['keys']['baked_probe']=baked['check'](run,work,overlay,laser,log)
     return dict(files=files,group_cases=groups,dependent='exact-game-2d',
                 lit_scheduled=seen,post_baseline_readback=base_count,pose_ends_readback=end_count,skipped_readbacks=skipped,order_queries=spans,storage_cases=storage_cases,exact_game_post_selected=1,packages=by_package,
                 passed=sum(int(x) for x,y in results),ignored=sum(int(y) for x,y in results),

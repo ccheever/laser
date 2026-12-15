@@ -67,3 +67,8 @@ storage/sparse.lsrk	67	>	>=	SURVIVED	At zero remaining the span helper immediate
 storage/sparse.lsrk	133	>=	>	SURVIVED	A valid base has 65 remaining words. The invalid sentinel is rejected by the second check even at maximum slice length.
 storage/walk.lsrk	31	>	>=	SURVIVED	The preceding guard equates at == 0 and previous == 0. Either positive comparison therefore implies the other.
 storage/walk.lsrk	31	>	>=	SURVIVED	The preceding guard equates at == 0 and previous == 0. Either positive comparison therefore implies the other.
+keys/shader.lsrk	9	<	<=	SURVIVED	At equality whole minus base is exactly zero, identical to the saturated result.
+keys/shader.lsrk	22	timed	true	SURVIVED	Without a time field the prefix and remainder are copied consecutively. The split location cannot change any byte or length.
+keys/shader.lsrk	24	>=	>	SURVIVED	The checked prelude is constant. The first match starts at byte 336 of 4720, with 4384 bytes remaining. Neither the guard nor the stopping point changes.
+keys/shader.lsrk	24	-	+	SURVIVED	The checked prelude is constant. The first match starts at byte 336 of 4720, with 4384 bytes remaining. Neither the guard nor the stopping point changes.
+keys/tokens.lsrk	21	<	<=	SURVIVED	At EOF base_scalar returns the invalid-scalar sentinel. That path and falling out of the comment scan both return token zero without advancing.

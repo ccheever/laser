@@ -54,3 +54,11 @@ def receipts(standalone=False):
 def functions(source,names):
     pieces={m[1]:m[0] for m in re.finditer(r'^(?:pub )?fn (\w+)\([^\n]*\n(?:\t[^\n]*\n)+',source,re.M)}
     return '\n'.join(pieces[n] for n in names)+'\n'
+
+
+def key_data():
+    vendor=Path(__file__).resolve().parents[1]/'vendor'
+    digest=(vendor/'game/data/digest.lsrk').read_text()
+    text=(vendor/'base/text.lsrk').read_text()
+    sha=(vendor/'gpu/manifest/hash.lsrk').read_text().split('@export_abi')[0]
+    return sha+functions(digest,['gd_fnv','gd_fnv1a'])+functions(text,['base_compare'])

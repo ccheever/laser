@@ -390,3 +390,24 @@ parent triggers LSR1003. See [the proposal](tail-length.rfc.md).
   dispatch and a non-exhaustive host camera. The original zero-shift
   cases call new::<2> and new::<3> and distinguish the signs of zero.
   Preserve the explicit f32 zero in rc_view_build.
+
+## Shader table and snippets
+
+* The public ShaderKeys field is a Rust BTreeMap. The fixture
+  tests/key_refusals.rs removes a selection through keys.0 directly,
+  with no method on the containing type. To reproduce, construct
+  ShaderKeys::default(), call keys.0.insert(selection, row) and then
+  keys.0.clear(). Neither mutation reaches a K call. K decodes and
+  validates the wire table and checks stale keys. Rust retains the
+  map, provenance, resident renderer slots and callback errors. A new
+  resident table needs an opaque owner at that public boundary.
+* Call ShaderSnippet::new on a Data record with two fields and pass
+  the fields reversed. T::shape() supplies the reflected Rust names and
+  order. Those type witnesses are still provided by the registry.
+  The 32-bit field mask cannot represent a 33rd independent flag.
+  rc_snippet_pack refuses that request before writes.
+* Lean failed with `unit.function 39 failed Lean cutpoint check`
+  for the loop `for i in 0..<slots*4:` in rc_snippet_pack. Binding
+  the product to lanes first passed. The sibling blend function and
+  the Wasm bundle replay showed the same symptom. The desired form
+  is the direct bounded product after the widened capacity check.

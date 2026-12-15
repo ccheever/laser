@@ -2,7 +2,7 @@
 
 The schema was frozen in 5e03c9cd. The original plan landed in
 55adc112. GROUPS.tsv now partitions all 128 files among 13 groups of
-850 to 5,670 Rust lines. Schedule is done. The lead owns storage and values and takes open groups in dependency order. Read
+850 to 5,670 Rust lines. Schedule is done. The lead owns storage, values and keys and takes open groups in dependency order. Read
 LEAD-NOTES.md for group requests and integration decisions. Keep
 shipping Rust. The whole renderer is incomplete.
 
@@ -10,10 +10,10 @@ shipping Rust. The whole renderer is incomplete.
 
 | Highest rung | Sources | Tests and fixtures | Files | Rust lines |
 |---|---:|---:|---:|---:|
-| 0 | 44 | 63 | 107 | 35,179 |
+| 0 | 39 | 58 | 97 | 32,766 |
 | 1 | 0 | 0 | 0 | 0 |
 | 2 | 0 | 0 | 0 | 0 |
-| 3 | 9 | 12 | 21 | 6,237 |
+| 3 | 14 | 17 | 31 | 8,650 |
 | 4 | 0 | 0 | 0 | 0 |
 | Total | 53 | 75 | 128 | 41,416 |
 
@@ -29,6 +29,16 @@ adapter. The three baseline cases were also rerun with visible output
 to verify the Metal readback. They count only once. K owns generation
 of dirty ranges, storage size requests, fill and retryable publication.
 The adapter supplies backing storage up to the u32 slice limit.
+
+## Shader integration
+
+The first keys overlay ran 500 render-core and 236 dependent tests,
+then the original ignored baked probe. The latter checked all eleven
+crates, inspected objects and the linked executable, and reproduced
+the golden selections. A compiler update during that work requires
+a new root check. The direct comparison already passed on the new
+pin, including a million generated inputs per shader path. See
+keys/research.md for coverage and comparison limits.
 
 ## Values integration
 

@@ -83,6 +83,9 @@ def join(groups):
     for path in units:
         unit = str(path.relative_to(root))
         code = path.read_text()
+        if unit=='keys/keys.lsrk':
+            from providers import key_data
+            code=key_data()+code
         if unit=='values/refusal.lsrk':
             from providers import receipts
             code=receipts()+code
