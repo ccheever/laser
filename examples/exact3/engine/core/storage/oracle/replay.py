@@ -50,6 +50,7 @@ seeds = [
     ("index", "index.work+=1+as_u64", "index.work+=2+as_u64"),
     ("index", "key:)!=0: return CORE_MALFORMED_RECORD", "key:)!=0: return CORE_ALLOCATION_REFUSED"),
     ("index", "keys.at(entry.offset+i)!=key[i]", "false", "index_collision"),
+    ("index", "result.entry=id", "result.entry=0", "index_collision"),
     ("index", "entry.refs+=1", "entry.refs+=2"),
     ("table", "rows[offset+i]=bytes[i]\n\treturn 0\n\nfn core_byte_table_erase", "rows[offset+i]=0\n\treturn 0\n\nfn core_byte_table_erase"),
     ("table", "dst[mark+2]=1", "dst[mark+2]=0"),

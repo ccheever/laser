@@ -82,6 +82,13 @@ Work counts include hashed bytes, directory requests and probes.
 The clone retains each collision head, so writes can split a shared
 chain without exposing the edit to an earlier root.
 
+A successful `core_keyed_index_value_mut` returns the prior value and
+the one-based `entry` of the exclusive replacement. A caller that lends
+the word to a host may finish the write through that entry before the
+next operation on this root. Never keep an arena address during that
+loan. Other roots may grow the same arena. An erase, refusal or miss
+returns zero in `entry`.
+
 `core_byte_table_new` returns the status in the table record. Give
 the table its own index arenas, a u32 free stack and a u8 row arena.
 A lookup result holds a byte offset within that arena. The stride

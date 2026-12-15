@@ -68,17 +68,19 @@ pub fn test_core_index_collision() -> bool:
 		if miss.present: return false
 		var snap=core_keyed_index_clone(index:, edit nodes:, links:, edit entries:)
 		let changed=core_keyed_index_value_mut(edit index:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, key: b"abca", value: 32)
-		if not changed.present or changed.value!=19: return false
+		if not changed.present or changed.value!=19 or changed.entry==0: return false
+		let loan=entries.at(changed.entry-1)
+		if loan.value!=32 or loan.refs!=1: return false
 		let found=core_keyed_index_lookup(edit index:, nodes:, links:, entries:, keys:, key: b"abca")
 		if not found.present or found.value!=32: return false
 		if i==0:
 			let a=core_keyed_index_erase(edit index:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, key: b"abca")
 			let b=core_keyed_index_erase(edit index:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, key: b"abcb")
-			if not a.present or not b.present or a.value!=32 or b.value!=21: return false
+			if a.entry!=0 or b.entry!=0 or not a.present or not b.present or a.value!=32 or b.value!=21: return false
 		else:
 			let b=core_keyed_index_erase(edit index:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, key: b"abcb")
 			let a=core_keyed_index_erase(edit index:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, key: b"abca")
-			if not a.present or not b.present or a.value!=32 or b.value!=21: return false
+			if a.entry!=0 or b.entry!=0 or not a.present or not b.present or a.value!=32 or b.value!=21: return false
 		let original=core_keyed_index_lookup(edit index: snap, nodes:, links:, entries:, keys:, key: b"abca")
 		let second=core_keyed_index_lookup(edit index: snap, nodes:, links:, entries:, keys:, key: b"abcb")
 		if not original.present or original.value!=19 or not second.present or second.value!=21: return false
@@ -136,6 +138,6 @@ pub fn test_core_index_erase_refused() -> bool:
 	let status=core_keyed_index_insert(edit index:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, key: b"x", value: 42)
 	if status!=0: return false
 	let result=core_keyed_index_erase(edit index:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, key: b"x")
-	if result.present or result.status!=CORE_ALLOCATION_REFUSED or result.value!=0: return false
+	if result.entry!=0 or result.present or result.status!=CORE_ALLOCATION_REFUSED or result.value!=0: return false
 	let kept=core_keyed_index_lookup(edit index:, nodes:, links:, entries:, keys:, key: b"x")
 	return kept.present and kept.value==42 and store.free==0
