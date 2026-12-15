@@ -1,0 +1,43 @@
+fn gs_replay_cursor(data: Slice[u8]) -> bool:
+	let count=data.len/28
+	for i in 0..<count:
+		let at=i*28
+		let n=data.read_u32_le(at)
+		let prior=data.read_u32_le(at+4)
+		let levels=data.read_u32_le(at+8)
+		let rows=data.read_u32_le(at+12)
+		let hole=data.read_u32_le(at+16)
+		let start=data.read_u32_le(at+20)
+		let append=gs_paged_append(len: n-1, rows:, levels: prior)
+		if append.first!=n or append.count!=levels: return false
+		let path=gs_paged_path(index: start, shift: ctz64(as_u64(rows)), levels:)
+		var page: u32=0
+		for j in 0..<levels:
+			page=page*32+((path>>(j*5))&31)
+		if start<n and page!=start/rows: return false
+		var mask: FixedArray[u64, 8]=fixed_new()
+		let size=rows/64
+		for w in 0..<size:
+			mask[w]=18446744073709551615
+		if hole<n and hole/rows==page:
+			mask[(hole%rows)/64]=~(as_u64(1)<<(hole&63))
+		let span=gs_paged_cursor(mask: mask.as_slice().take(size), start:, len: n, rows:)
+		if span.count!=data.read_u32_le(at+24): return false
+		if span.count!=0 and span.first!=start%rows: return false
+	return gs_paged_append(len: GS_NONE, rows: 64, levels: 6).first==0
+
+fn gs_replay_paged(data: Slice[u8]) -> bool:
+	let count=data.len/32
+	for i in 0..<count:
+		let at=i*32
+		let indexed=data.read_u32_le(at)!=0
+		let n=data.read_u32_le(at+8)
+		let hole=data.read_u32_le(at+16)
+		var digest: u64=0
+		for j in 0..<n:
+			if j==hole: continue
+			var bytes: FixedArray[u8, 4]=fixed_new()
+			let size=gd_put(edit dst: bytes.as_mut_slice(), at: 0, kind: 3, bits: as_u64(j*97+3))
+			digest=digest+%gs_paged_hash(index: j, encoding: bytes.as_slice().take(size), indexed:)
+		if digest!=data.read_u64_le(at+24): return false
+	return true

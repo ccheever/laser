@@ -1,3 +1,5 @@
+vendor/base/text.lsrk
+vendor/data/text.lsrk
 vendor/data/types.lsrk
 vendor/data/digest.lsrk
 vendor/music/tick.lsrk

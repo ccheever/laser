@@ -1,0 +1,90 @@
+// Borrowed plan projection, six words per type in declaration order.
+// kind, name ID, optional element, field start, field count, list limit.
+// Fields are (name ID, type ID) pairs. CD_NONE means absent element.
+// All offsets count rows. Plan validation owns range checks on entry.
+fn cd_child(types, fields: Slice[u32], ty, index: u32) -> u32:
+	let p=ty*6
+	if index<types[p+4]: return fields[(types[p+3]+index)*2+1]
+	return types[p+2]
+
+@export_abi
+pub fn cd_stand_in_fits(types, fields: Slice[u32], root: u32) -> bool:
+	facets fuel
+	let n=types.len/6
+	if root>=n or types.len%6!=0 or fields.len%2!=0: return false
+	var measured: Arena[CdExtent]=arena_new(0)
+	if not measured.fill(n, CdExtent(depth: 0, size: 0)): return false
+	var stack: Arena[CdVisit]=arena_new(0)
+	if not stack.push(CdVisit(ty: root, ready: false)): return false
+	var expansions=n+fields.len/2+1
+	while stack.len>0:
+		let top=stack.len-1
+		let v=stack.at(top)
+		stack.pop()
+		if v.ty>=n: return false
+		let known=measured.at(v.ty)
+		if known.depth!=0: continue
+		let p=v.ty*6
+		let first=types[p+3]
+		let count=types[p+4]
+		if first>fields.len/2 or count>fields.len/2-first: return false
+		var children=count
+		if types[p+2]!=CD_NONE: children+=1
+		if not v.ready:
+			if expansions==0: return false
+			expansions-=1
+			if not stack.push(CdVisit(ty: v.ty, ready: true)): return false
+			for j in 0..<children:
+				let child=cd_child(types:, fields:, ty: v.ty, index: j)
+				if child>=n: return false
+				let sub=measured.at(child)
+				if sub.depth==0:
+					if not stack.push(CdVisit(ty: child, ready: false)): return false
+			continue
+		var depth: u32=0
+		var size: u64=1
+		for j in 0..<children:
+			let child=cd_child(types:, fields:, ty: v.ty, index: j)
+			let sub=measured.at(child)
+			if sub.depth==0: return false
+			if sub.depth>depth: depth=sub.depth
+			if types[p]==6 and size<=CD_STAND_IN_VALUES: size+=sub.size
+		measured[v.ty]=CdExtent(depth: depth+1, size:)
+	let result=measured.at(root)
+	return result.depth<=CD_TYPE_DEPTH and result.size<=CD_STAND_IN_VALUES
+
+@export_abi
+pub fn cd_same_type(types, fields: Slice[u32], a, b: u32) -> bool:
+	facets fuel
+	if a==b: return true
+	var pairs: Arena[CdPair]=arena_new(0)
+	if not pairs.push(CdPair(left: a, right: b)): return false
+	var i: u32=0
+	while i<pairs.len:
+		let pair=pairs.at(i)
+		i+=1
+		if pair.left==pair.right: continue
+		if pair.left>=types.len/6 or pair.right>=types.len/6: return false
+		let x=pair.left*6
+		let y=pair.right*6
+		if types[x]!=types[y] or types[x+1]!=types[y+1] or types[x+4]!=types[y+4]: return false
+		let elem=types[x+2]
+		let other=types[y+2]
+		if (elem==CD_NONE)!=(other==CD_NONE): return false
+		let count=types[x+4]
+		var steps=count
+		if elem!=CD_NONE: steps+=1
+		for j in 0..<steps:
+			if j<count:
+				if fields[(types[x+3]+j)*2]!=fields[(types[y+3]+j)*2]: return false
+			let l=cd_child(types:, fields:, ty: pair.left, index: j)
+			let r=cd_child(types:, fields:, ty: pair.right, index: j)
+			if l==r: continue
+			var seen=false
+			for k in 0..<pairs.len:
+				let old=pairs.at(k)
+				if old.left==l and old.right==r:
+					seen=true
+					break
+			if not seen and not pairs.push(CdPair(left: l, right: r)): return false
+	return true

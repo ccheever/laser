@@ -37,7 +37,7 @@ fn wm_finish(edit s: Slice[u64],q: u32, fallback: bool) -> bool:
 	s[q+10]=0
 	s[q+86]=0
 	return wm_start(edit s:,q:,fallback:)
-	
+
 fn wm_hold(edit s: Slice[u64],node: u32,a: Slice[u64],edit b: Slice[u64]) -> u32:
 	let op=as_u32(a[0])
 	let now=f64_from_bits(a[2])

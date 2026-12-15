@@ -40,3 +40,10 @@ pub fn test_ks_ratio_capacity() -> bool:
 	let short=ks_aspect_ratio_css(value: ratio, edit dst: buf.as_mut_slice().take_mut(9))
 	if short!= -12: return false
 	return ks_aspect_ratio_css(value: ratio, edit dst: buf.as_mut_slice())==10
+
+@export_abi
+pub fn test_ks_invalid_ratio() -> bool:
+	facets no_gc, fuel
+	let bad=KsAspectRatio(flags: 4, widthBits: 0, heightBits: 0)
+	var buf: FixedArray[u8,8]=fixed_new()
+	return ks_aspect_ratio_css(value: bad, edit dst: buf.as_mut_slice())== -1

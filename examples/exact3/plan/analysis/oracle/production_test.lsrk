@@ -1,0 +1,4 @@
+pub fn test_pa_production() -> bool:
+	facets no_gc, fuel
+	let s=b"{\"embedded\":{\"trust\":\"development\"}}"
+	return not pa_admitted(s:, authority: pa_authority(1))

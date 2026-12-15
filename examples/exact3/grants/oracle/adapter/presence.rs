@@ -47,7 +47,7 @@ pub struct Presence {
     pub words: Vec<String>,
 }
 impl Presence {
-    fn unpack(v: u32) -> Self {
+    pub(crate) fn unpack(v: u32) -> Self {
         let words = (1..=4)
             .filter_map(|i| ((v >> (i * 4)) & 15).checked_sub(1))
             .map(|n| PLATFORM_WORDS[n as usize].into())

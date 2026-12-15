@@ -1,0 +1,35 @@
+// Local diagnostics and engine refusal codes occupy disjoint ranges.
+pub fn ch_reason(code: u32, edit dst: Slice[u8]) -> u32:
+	if code==32: return ch_line(edit dst:, text: b"supply a valid collection batch")
+	if code==33: return ch_line(edit dst:, text: b"supply a source or collection ID")
+	if code==34: return ch_line(edit dst:, text: b"supply a source read")
+	if code==35: return ch_line(edit dst:, text: b"supply a collection key")
+	if code==36: return ch_line(edit dst:, text: b"remove trailing lookup bytes")
+	if code==37: return ch_line(edit dst:, text: b"supply a collection, prefix, cut and side")
+	if code==38: return ch_line(edit dst:, text: b"remove trailing coverage bytes")
+	if code==39: return ch_line(edit dst:, text: b"supply a collection and span")
+	if code==40: return ch_line(edit dst:, text: b"remove trailing span bytes")
+	if code==41: return ch_line(edit dst:, text: b"supply a page ticket")
+	if code==42: return ch_line(edit dst:, text: b"supply a view request identity")
+	if code==43: return ch_line(edit dst:, text: b"supply a nonzero projected open identity")
+	if code==44: return ch_line(edit dst:, text: b"supply a window demand")
+	if code==45: return ch_line(edit dst:, text: b"supply the presented revision")
+	if code==46: return ch_line(edit dst:, text: b"remove trailing frame credit bytes")
+	if code==47: return ch_line(edit dst:, text: b"supply a view request")
+	if code==49: return ch_line(edit dst:, text: b"encode the view size refusal")
+	if code==50: return ch_line(edit dst:, text: b"encode the view receipt")
+	if code==51: return ch_line(edit dst:, text: b"open the collection store and load its reclaim jobs")
+	if code==52: return ch_line(edit dst:, text: b"encode the resume reply")
+	if code==53: return ch_line(edit dst:, text: b"encode the lookup reply")
+	if code==54: return ch_line(edit dst:, text: b"encode coverage")
+	if code==55: return ch_line(edit dst:, text: b"encode the page ticket")
+	if code==56: return ch_line(edit dst:, text: b"encode the apply reply")
+	if code<64 or code>92: return 0
+	var h: FixedArray[u64, 64]=fixed_new()
+	let ok=ca_init(edit h: h.as_mut_slice())
+	let p=ca_remedy(edit h: h.as_mut_slice(), tag: code-64)
+	if p==0: return 0
+	let n=as_u32(h[p])
+	if dst.len<n: return 0
+	for i in 0..<n: dst[i]=ca_byte(h: h.as_slice(), p:, i:)
+	return n

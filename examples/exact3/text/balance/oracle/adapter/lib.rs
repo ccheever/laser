@@ -12,6 +12,7 @@ pub struct Balance {
     words: Vec<u32>,
     costs: Vec<f64>,
     ends: Vec<u32>,
+    wide: Option<Vec<u64>>,
     // Preserve the original unit tests' private length observations.
     #[cfg(test)]
     previous: Vec<()>,
@@ -25,19 +26,62 @@ impl Balance {
         width: LayoutUnit,
         max_lines: usize,
     ) -> Self {
-        let n = u32::try_from(opportunities).unwrap();
-        let g: Vec<_> = greedy.iter().map(|&i| u32::try_from(i).unwrap()).collect();
-        let mut words = vec![0; g.len() + 256];
+        Self::try_new(opportunities, greedy, width, max_lines)
+            .expect("invalid or unrepresentable balance search")
+    }
+    pub fn try_new(
+        opportunities: usize,
+        greedy: &[usize],
+        width: LayoutUnit,
+        max_lines: usize,
+    ) -> Result<Self, &'static str> {
+        let too_large = "active balance storage exceeds the K slice ABI";
+        u32::try_from(greedy.len()).map_err(|_| too_large)?;
+        let Ok(n) = u32::try_from(opportunities) else {
+            let input: Vec<_> = greedy.iter().map(|&i| i as u64).collect();
+            let mut ends = vec![0; input.len()];
+            match k::balance_wide(opportunities as u64, &input, max_lines as u64, &mut ends)
+                .unwrap()
+            {
+                0 => {
+                    return Ok(Self {
+                        state: Default::default(),
+                        words: vec![],
+                        costs: vec![],
+                        ends: vec![],
+                        wide: Some(ends),
+                        #[cfg(test)]
+                        previous: vec![],
+                        #[cfg(test)]
+                        current: vec![],
+                    })
+                }
+                6 => return Err(too_large),
+                _ => return Err("invalid greedy endpoints"),
+            }
+        };
+        let g: Vec<_> = greedy
+            .iter()
+            .map(|&i| u32::try_from(i))
+            .collect::<Result<_, _>>()
+            .map_err(|_| "invalid greedy endpoint")?;
+        let mut words = vec![0; g.len().saturating_add(256).min(u32::MAX as usize)];
         let mut costs = Vec::new();
         let limit = u32::try_from(max_lines).unwrap_or(u32::MAX);
         let mut state =
             k::balance_search(n, &g, width.raw(), limit, &mut words, &mut costs).unwrap();
-        if state.status == 4 {
-            costs.resize(2 * opportunities, 0.);
+        if state.status == 5 {
+            costs.resize(2 * (opportunities - g.len()), 0.);
             state = k::balance_search(n, &g, width.raw(), limit, &mut words, &mut costs).unwrap();
         }
-        assert_eq!(state.status, 1);
-        Self {
+        if state.status == 6 {
+            return Err(too_large);
+        }
+        if state.status != 1 {
+            return Err("invalid greedy endpoints");
+        }
+        Ok(Self {
+            wide: None,
             state,
             words,
             costs,
@@ -46,7 +90,7 @@ impl Balance {
             previous: vec![(); state.previous as usize],
             #[cfg(test)]
             current: vec![(); state.current as usize],
-        }
+        })
     }
     pub fn poll(
         &mut self,
@@ -65,6 +109,9 @@ impl BalanceSearch for Balance {
         b: &mut Budget,
         measure: &mut dyn FnMut(usize, usize, &mut Budget) -> Poll<f64>,
     ) -> Poll<Vec<usize>> {
+        if let Some(ends) = &self.wide {
+            return Poll::Ready(ends.iter().map(|&i| usize::try_from(i).unwrap()).collect());
+        }
         let mut reply = None;
         loop {
             self.state = k::balance_step(

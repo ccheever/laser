@@ -3,7 +3,7 @@
 fn game_space_add(edit index: SpaceIndex, edit cells: Arena[SpaceCell], edit links: Arena[SpaceMember], row: SpaceRow, slot: u32, sides: u8) -> u32:
 	facets no_gc
 	var c=cells.at(slot)
-	let item=SpaceMember(row: row.id, cell: slot, next: c.first, prev: 0, other: row.first, sides:)
+	let item=SpaceMember(row: row.slot, cell: slot, next: c.first, prev: 0, other: row.first, sides:)
 	var at=index.free
 	if at!=0:
 		let old=links.at(at-1)

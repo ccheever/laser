@@ -14,7 +14,7 @@ Subsequent checks regenerate and compare that capture.
 The dc92ac9b sibling import works for FhRequest. The private web records
 and constants still need a local join. No dependent type was forked.
 The same fixed-width values travel between the modules and the adapter.
-The Rust handle still owns admission, charging, scheduling and I/O.
+At this first checkpoint Rust still handled admission, charging, scheduling and I/O.
 
 The first archive attempt failed with `ar: illegal option -- D`.
 The first test link reported `ld64.lld: error: could not load TAPI file`
@@ -57,10 +57,130 @@ The first timing on 549 admission vectors times 1,024 gave median
 1,661,708 ns Rust and 2,126,208 ns K. Both process peaks were
 2,277,376 bytes. Input validation calls both implementations before timing.
 The full library, runtime and any allocations in startup contribute to peak.
-A K replay has no per-request heap allocation.
+The K admission operation has no per-request heap allocation.
 
 Private arithmetic helpers took a positive denominator by convention.
 Pilot's scalar probes reached division by zero with (4294967295,0)
 and (2147483647,4294967295,0). The actual denominators are constants,
-nonempty flush totals or a positive runway. Make that precondition explicit
-in the next revision.
+nonempty flush totals or a positive runway. The explicit `requires d>0`
+on fh_ceil and fh_ratio removed both findings.
+The checker now rejects any counterexample.
+
+## Scope and limitations of group A
+
+The new native root imports FhBounds, FhRequest, FhService and FhCharge
+from one sibling declaration file. This removes a concatenation of the
+schema for every replay and mutation. The compiler still rejects an
+import of a function taking FhRequest with LSR0203. The runner joins A's
+three function files and the unchanged constant lines from the vendored API
+and web modules. The six providers contributed 55 unchanged K files from
+a4758abd. The latest six changes leave both providers used in the build
+unchanged. No replacement Exact3 functions were needed here.
+
+The compiler has no u128 (LSR0101). Base snapshot 003 supplies no scaled
+division, saturation or integer ceiling helpers. Local K functions fh_ceil,
+fh_sat, fh_ratio, fh_whole and fh_more cover those operations. A private
+FhPrice holds a whole count and the low 32 fraction bits. Its wide path
+divides the product using a remainder and emits fractional bits without
+doubling a large remainder unsafely. The ordinary path uses u64 arithmetic.
+The service assumes a measured, admitted request, a normalized fraction
+and a positive flush size when present. Its op codes are private to the
+handle. Zero denotes an absent extent or flush. No OS service or Rust
+arithmetic helper participates.
+
+The audit moved the service initializer and test-only charge snapshot
+through the binding at run time. The adapter keeps Rust field projections
+to support direct accesses by lib.rs and the tests. Operations outside
+debt.rs can still write fields such as waits, held and need. Group K
+owns those callers. This prevents any inference of a K handle port from
+the service results. The host-specific package depends on cfg(unix).
+There is no standalone wasm32 store to exercise.
+
+The independent pressure mutation record_charge initially escaped at
+139,600 bytes. The replay returned
+`{"ok":true,"passed":22,"failed":0}`. Adding 139,586 and 139,587
+separates the strict bulk charge from a relaxed charge. The new suite
+also checks equal limits before and after reserving the next light edit.
+
+An additional maximum-counter probe returned
+`{"ok":false,"passed":2,"failed":1}` on the first replay. At the
+u32 jump limit the release reference wraps on an idle handle and
+refuses a jump while work is waiting. K's checked addition trapped in
+the idle case. K now preserves release semantics at that increment,
+the addition of rewrite and flush calls, the seeded payment, the whole
+charge and its fractional carry. Nine extreme transitions cover these
+paths, including the case where only the fraction carries. Five separate
+mutations restore checked addition and fail. This tests release behavior.
+A debug Rust build can panic on these overflows.
+
+## Admission baseline after the boundary additions
+
+The native_admission workload checks 579 answers first, then takes 11
+pairs at 1,024 passes over those inputs (592,896 admissions per arm).
+Median nanoseconds were 2,318,625 for Rust, 3,035,500 for K with its
+binding and 2,318,541 for a second Rust run. The median paired difference
+was +30.93% for K and −0.03% for the Rust repeat. Sorted pairs 3 and 9
+were +30.67% and +31.99% for K. Both child high-water marks were
+2,260,992 bytes. Each child loads both implementations and checks both
+before its own loop. RSS therefore includes the common executable,
+fixtures and validation. This short, shared-machine measurement does
+not isolate the separate heap costs or predict end-to-end I/O latency.
+See benchmark.json for all raw samples.
+
+## Verification and replay
+
+The standalone K build passed with the reference tree absent. Lean
+certification passed at dc92ac9b with 62 of 108 sites approved, 13 of
+23 functions fully verified and zero counterexamples. The remaining
+checks comprise 42 arithmetic sites, two bounds checks and two callee
+preconditions. They stay live. The arithmetic result is conditional on
+the private service invariants above.
+
+The five service cases yielded 33,147 ordered calls with 9,999 distinct
+input and state combinations. In order of decreasing size they yielded
+24,027 calls at 24,000 mixed rows, 9,006 at 3,000 mixed rows, 84 in
+the jump test, 26 in the reply test and four in the strict frame test.
+Another 1,118 rows include mixed and held inputs, boundaries and seeded
+data. All 34,265 passed in 281 K tests using native-o3, native-asan-ubsan
+and Pilot. This count includes two private K tests for initialization
+and refusal without partial publication. All 60 seeded mutations failed
+at least one test against the smaller boundary and seeded corpus. The
+mutations exercise selected behavior and cannot establish equivalence
+for all possible states.
+
+The offline projection checks out no git dependencies. All 51 registry
+package versions and checksums match the pinned lock. A byte comparison
+of 518 files under the selected store packages found only debt.rs
+and pool.rs changed in the integration copy. The input observer alone
+changes debt.rs in a separate copy. The answer copy adds two example
+sources and registers the example in the file-host manifest. Neither
+the original test inputs nor the SQLite sources change. SQLite uses
+file-host as a Unix dev-dependency, including Directory and NativeDirectory
+in conformance/tests/file_host/store_kind/creation_sqlite.rs.
+
+## Final integration
+
+The default file-host suite passed 1,007 with 117 ignored. The SQLite
+dependent passed 56 with seven ignored. A comparison by test name and
+outcome matched all 1,187 entries of the original default suites. The
+additional hourly service case passed, giving 1,064 passes and leaving
+123 ignored cases. This is rung 3 evidence only for the two substituted
+modules and the five-case service test file. Feature-gated probes,
+power cuts and the wider ignored schedules have no added coverage.
+A separate K build without any Rust sources produced the identical
+native library after the dependency refresh.
+
+## Shared imports and launcher
+
+At f4712c07 the launch plan combines the completed pacing subset with
+names and faults as core. Every Rust path has one assignment. The
+largest group has 5,948 lines and the smallest has 1,736.
+
+A distinct constructor and field check for each of the 36 sibling
+records passed all three arms. The probe exercises 273 fields. The
+native build used two modules. A three-module variant shared FhRequest
+between two consumers and passed a scalar across that boundary. A
+record-valued argument and a record-valued return each produced LSR0203.
+An explicit target returned `--target requires a standalone K or Beam source file`.
+The native join therefore imports declarations once and joins bodies
+that exchange records. See the lane BLOCKERS.md for reproducers.

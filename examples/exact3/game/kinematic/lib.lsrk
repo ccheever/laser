@@ -16,3 +16,25 @@ pub fn kin_inject(seeds: u64, seed: u32) -> u64:
 @export_abi
 pub fn kin_has(seeds: u64, seed: u32) -> bool:
 	return (seeds&(as_u64(1)<<seed))!=0
+
+// Bit zero enables the body hook, bit one the moving-ground hook.
+// The Rust interface also enforces the nonzero bound as a const assertion.
+@export_abi
+pub fn kin_register(most: u64, bodies, riding: bool) -> u32:
+	if most==0: return 4
+	var flags: u32=0
+	if bodies: flags=1
+	if riding: flags=flags|2
+	return flags
+
+@export_abi
+pub fn kin_reset_work() -> KinWork:
+	return KinWork(looked: 0, visited: 0, pairs: 0, written: 0, published: 0)
+
+@export_abi
+pub fn kin_work(a, b: KinWork) -> KinWork:
+	return KinWork(looked: a.looked+b.looked, visited: a.visited+b.visited, pairs: a.pairs+b.pairs, written: a.written+b.written, published: a.published+b.published)
+
+@export_abi
+pub fn kin_load(outside: bool) -> bool:
+	return not outside

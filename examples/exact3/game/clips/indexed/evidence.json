@@ -7,12 +7,12 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 318,
-        "residual": 213
+        "approved": 736,
+        "residual": 494
       },
       "wasm32": {
-        "approved": 318,
-        "residual": 213
+        "approved": 736,
+        "residual": 494
       }
     },
     "2": {
@@ -35,9 +35,11 @@
         "rotation",
         "step",
         "mean",
-        "rest"
+        "rest",
+        "nodes",
+        "missing"
       ],
-      "sha256": "454dcb99f3b1418110200c45202b1910cc155a97ea0c01e66deee76883e17a28"
+      "sha256": "7b3f3fabe6639da6cdb0eb31d7aefe88d542d08cdd7cfc7638014e92c6c74776"
     },
     "3": {
       "exact-game-clips-indexed": {
@@ -154,6 +156,14 @@
       "code": 1
     },
     {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
       "command": "cargo test --offline --locked -p exact-game-clips-indexed",
       "code": 0
     },
@@ -166,7 +176,7 @@
       "code": 0
     }
   ],
-  "source_sha256": "45ba8a047914bd2628dacaec6b91587088990516eecebf57ebf981307bf2a7e1",
+  "source_sha256": "67a8f215d066f8ea0af6c8a6a895a1a221cf48a6b607d2ce9b34949c10a223f9",
   "stock": {
     "passed": 0,
     "failed": 0,
