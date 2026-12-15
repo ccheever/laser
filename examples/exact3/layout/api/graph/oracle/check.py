@@ -44,6 +44,8 @@ if not os.environ.get("RUST_TREE"):
     raise RuntimeError("set RUST_TREE to the Exact3 checkout")
 e["rustc"]=run("rustc","--version",cwd=RUST,capture=True).strip()
 flags = rust()
+from reuse import observe
+assert observe(flags,OUT)==Path("oracle/reuse.txt").read_text()
 run("rustc",*flags,HERE/"oracle/trace.rs","-o",OUT/"trace",cwd=RUST)
 data = run(OUT/"trace",capture=True)
 assert data == Path("oracle/vectors.txt").read_text()
@@ -64,6 +66,7 @@ print(result)
 e["rung2"] = dict(commands=["cargo build --offline --locked --release -p exact-layout",
     "rustc --edition=2024 -Copt-level=3 -Cpanic=abort --extern exact_layout=<rlib> oracle/trace.rs -o trace",
     "repeat compilation for oracle/cases.rs and oracle/extra.rs",
+    "rustc observation copy of two reuse tree fixtures and compare with oracle/reuse.txt",
     "./trace, ./cases and ./extra compared to committed text vectors",
     "laser test replay.lsrk --json",
     "laser build replay.lsrk --target=wasm32 --release --lean -o test.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
