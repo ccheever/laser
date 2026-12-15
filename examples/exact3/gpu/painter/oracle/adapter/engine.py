@@ -75,28 +75,6 @@ def install(src,replace):
         attributes:d[2..].chunks_exact(3).map(|p|VertexAttribute{
             format:match p[0]{3=>VertexFormat::Float32x4,4=>VertexFormat::Uint32,_=>unreachable!()},
             offset:p[1] as u64,location:p[2]}).collect()}''')
-    file=src/'encode.rs'
-    splice(file,'            let used = instances.len() as u32 + STRIDE;', '                batch.group = None;', '''            let left=s.width-batch.leading;
-            let width=gp_engine::gp_span_width(instances.len() as u32,glyph_upload_bytes,atlas.len() as u32,
-                left,!s.bytes.is_empty(),matches!(batch.ink,Ink::Shaded(_))).unwrap();
-            if width==0 {break}
-            if let Some((i,a))=batch.group {
-                if !steps.is_empty() && !gp_engine::gp_group(instances.len() as u32,glyph_upload_bytes,
-                    atlas.len() as u32,i,a).unwrap(){break}''')
-    splice(file,'            let left = s.width - batch.leading;', '            let x = s.x + batch.leading;', '')
-    splice(file,'            instances.extend(\n                [x as f32','            if let Some(Step::Draw(pipe,', '''            let mut record=[0;36];
-            assert!(gp_engine::gp_instance((x as f32).to_bits(),(s.y as f32).to_bits(),
-                (width as f32).to_bits(),1f32.to_bits(),origin,&batch.ink.sample(x,s.y).map(f32::to_bits),
-                &mut record).unwrap());
-            instances.extend(record);''')
-    splice(file,'            let used = instances.len() as u32 + STRIDE;', '            match state.glyph_cache.place(', '''            let est=state.glyph_cache.planned_upload_bytes(next_glyph.key,&next_glyph.bitmap);
-            if !gp_engine::gp_glyph_fits(instances.len() as u32,glyph_upload_bytes,atlas.len() as u32,
-                est,steps.is_empty()).unwrap(){break}''')
-    splice(file,'                    instances.extend(\n                        [\n                            g.screen_x,','                    if let Some(Step::Draw(p,', '''                    let mut record=[0;36];
-                    assert!(gp_engine::gp_instance(g.screen_x.to_bits(),g.screen_y.to_bits(),
-                        f32::from(cached.width).to_bits(),f32::from(cached.height).to_bits(),origin,
-                        &g.color.map(f32::to_bits),&mut record).unwrap());
-                    instances.extend(record);''')
     file=src/'glyph.rs'
     splice(file,'struct Shelf {','/// Dual-atlas shelf-packing',(here/'atlas.rs').read_text())
     replace(file,'pub fn cached_count(', '(self.alpha.words[4]+self.color.words[4]) as usize')
@@ -169,10 +147,8 @@ def install(src,replace):
     replace(file,'pub fn create_pipeline(', 'self.pipeline_request(frame,i,target_format)')
     replace(file,'pub fn destroy(', 'self.releases(pipelines,scratch as u32|((glyph as u32)<<1)|((blur as u32)<<2))')
     file=src/'encode.rs'
-    file.write_text(file.read_text().split('    // Lazily create')[0]+'''    issue(state,replay,&steps,&blur_tiles);
-    true
-}
-'''+(here/'steps.rs').read_text()+(here/'passes.rs').read_text())
+    with file.open('a') as f:
+        f.write((here/'steps.rs').read_text()+(here/'passes.rs').read_text())
     file=src/'glyph.rs'
     with file.open('a') as f:
         f.write((here/'positions.rs').read_text())

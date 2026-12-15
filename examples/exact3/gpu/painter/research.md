@@ -218,3 +218,21 @@ that loan before each append. Admission also copies the command payloads.
 These costs are absent from the predicate timing. The device callbacks
 and dynamic shaders remain Rust. The six integration failures and the
 wire match are unchanged after installing these transitions.
+
+## Batch producer
+
+The native encoder body now calls the loan bridge. gp_work chooses the
+next span, glyph, tile, batch release or flush. It owns copy group
+admission, span continuation, atlas offsets and staging limits.
+gp_placed picks the glyph pipeline and packed origin, and gp_pair builds
+the two blur uniforms. The driver join scopes shared helpers from
+encode.lsrk and gpu_blur.lsrk to avoid static archive symbol collisions.
+A mutable take or tail yielded an immutable slice. I copied one 64-word
+temporary per axis into the final loan.
+
+Twelve more comparisons inspect stock instance fields, texture pipeline
+selection and the full two 512-byte pairs with and without masking.
+All four extra negative controls were caught. After replacing the
+encoder the native wire matches and the Cargo outcomes are unchanged.
+The step and output vectors and lifetime of the input batch objects are
+still in Rust. This is a material remaining ownership cost.
