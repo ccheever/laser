@@ -119,7 +119,11 @@ This run split the phases to overlap the stock suites and Cargo builds
 with K checks. Both stock results are from the current pins. A failed
 adapted core-plan compile exposed the u8 mask conversion described in
 BLOCKERS.md. The second build used the corrected adapter and the same
-verified K archive. No test or reference ledger was edited.
+verified K archive. No Rust test or reference ledger was edited.
+The final differential distributed the named mutations across four
+processes. They ran the same check functions with disjoint seed lists.
+The reports were combined after checking identical production source,
+compiler identity, common build records and disjoint seed coverage.
 
 The overlay no longer keeps the original BTreeMap preparation, bound
 style publisher, reader implementation or mounted lookup. The K cursor
@@ -136,9 +140,10 @@ no all-K product or no-std compatibility claim.
 Each Rust vector was also observed with the adapter linked in place
 of the stock implementation. A second, isolated copy of the generated
 bindings allows one early return per run. A normal run must reproduce
-the stock outputs and call every required binding. The evidence splits
-aborts, different vectors and missing calls. Missing calls with unchanged
-answers only prove the execution path. The probe covers the entries
+the stock outputs and call every required binding. The first probe
+could see the missing lifetime call only via tracing. Adding retained
+palette cases made the omission observable. The final check rejects
+any bypass that still completes with the stock answers. The probe covers the entries
 the vector program actually invokes. Private reader, dynamic, admission
 and publication paths also use K state tests, independent mutations
 and the unmodified integration suites. They have less isolated public
@@ -150,8 +155,9 @@ The integration source on 2f0700f0 has no duplicate declarations or
 unresolved calls. The largest test local is 1,024 bytes. Production
 contains no signed 64-bit slices, arena ABI or oversized stack locals.
 Press predicates and pivot math keep typed binary32 locals. Percentage
-corner multiplication uses binary64 deliberately, matching Rust. Variable eq_at
-calls guard the window first. The pinned compiler supports these needles. The new equal-length negative controls detect
+corner multiplication uses binary64 deliberately, matching Rust.
+Variable eq_at calls guard the window first. The pinned compiler supports
+these needles. The new equal-length negative controls detect
 a zero-length comparison for both payload and text interning. The
 silent-findings inventory lists seven false alarms and no affected
 core-plan sites. The reduced nested-loop case is in repro/failure.lsrk.
@@ -166,6 +172,42 @@ BindingsRow handles. K builds both the typed and dynamic tables, keys
 them by their written bits and raw number or string identities and
 selects a parse fallback after a miss. It also selects which mounted
 operands are live. The original Rust Values maps and Mounted
-implementations are no longer in the overlay. The selected product supplies the typed
-StyleValue, so the scalar parser and style parser remain external
+implementations are no longer in the overlay. The selected product
+supplies the typed StyleValue. Scalar and style parsers remain external
 dependencies. No Rust map is used in their place.
+
+## Results at 2f0700f0
+
+The final library verified with 523 Lean approvals and 394 residual
+sites. The 670 Rust vectors and private state tests passed all 67
+test functions on optimized native, sanitized native, Pilot and wasm32.
+The schema import and linked probe passed one case apiece. All 28 ABI
+bypasses changed the vector stream or aborted. The final check refused
+58 named faults. The original kmutate trials were samples, with 123
+initial refusals, 27 survivors and no timeouts. The following table maps
+each missed line to the regression seeds in oracle/check.py. The line
+numbers refer to the committed mutation reports.
+
+| Fragment | Surviving line | Regression or equivalence |
+|---|---|---|
+| baked | 154, 167, 180 | prop, flags, form_clear, themed_clear |
+| rows | 121, 467, 612 | closed_choice, header, regional_ordinal |
+| paint | 84, 99, 115, 127, 150, 151 | op_length, code_32, side_4, tint_role, transition, side_reset, side_buffer |
+| shadows | 12, 24 (two), 38 (two) | shadow_tag, copy_end, copy_after_end, bad_shadow, bad_shadow_eq |
+| motion | 21, 41, 62, 81, 93 | ease_exact, stop_extent, failed_stop, invalid_exit, invalid_anim_eq |
+| motion | 8, 16, 27, 46, 50 | Five equivalent changes explained in mutation-survivors.tsv |
+
+The first failed_stop regression still passed the fault (9/9). It
+wrote the count at 17, inside the fixed properties. For an empty name
+the count follows four length bytes, 16 property bytes and one easing
+byte. At offset 21 the same two-stop count now exercises early refusal.
+The two press thresholds are bracketed by Rust vectors 1065353200 and
+1065353199, the nearest representable inputs on either side.
+
+Stock and adapted exact-core-plan each passed 457 cases and failed
+app_and_declared_fixture_plans. Their emitted files compare equal
+byte for byte and have SHA-256
+`7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904`.
+Stock and adapted exact-core-cost each passed 25 and ignored six.
+All named verdicts match. The unmodified ledger remains a failed gate
+for all five files, so coverage stops at rung 2.
