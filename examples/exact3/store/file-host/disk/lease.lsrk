@@ -1,0 +1,22 @@
+// A request to wait becomes nonblocking for a partition parent or a
+// symlink. Issue the second probe only after a negative first probe.
+// 0 try, 1 probe parent selector, 2 probe symlink, 3 wait.
+@export_abi
+pub fn fh_lease(wait: bool, phase: u32, found: bool) -> u32:
+	if not wait: return 0
+	if phase==0: return 1
+	if found: return 0
+	if phase==1: return 2
+	return 3
+
+@export_abi
+pub fn fh_sync_names(created: bool, writer: bool, parents: u64) -> bool:
+	return created or writer or parents!=0
+
+// A single poll removes a finished file before creating any missing
+// file. The caller polls again after a successful operation.
+@export_abi
+pub fn fh_disk_serve(remove: bool, create: bool) -> u32:
+	if remove: return 1
+	if create: return 2
+	return 0

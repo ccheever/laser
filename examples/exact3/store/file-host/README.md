@@ -206,3 +206,9 @@ kmutate core/fault.lsrk --root . --run 'python3 -B oracle/mutate.py'
 The default gate also seeds specific changes listed in oracle/mutations.tsv
 and core/oracle/mutations.tsv. It checks that each mutated program builds
 and fails at least one test.
+
+For the scalar and byte-slice groups, `python3 -B checks/sample.py disk`
+also builds the committed cases with Lean for freestanding wasm32 and
+runs the exported tests in Node. Use the corresponding group name for
+the other groups. This gives kmutate a second replay command. The
+ordinary check always uses the native, sanitizer and Pilot arms.

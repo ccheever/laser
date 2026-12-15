@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+store/file-host/src/disk.rs,807,src,partial,2,numbered.lsrk lease.lsrk,"K parses numeric names, selects namespace wait probes, name sync, request priority, length, held and available bytes. Rust retains inventory, lease lifetimes, retries, file effects, native dispatch and error payloads."
+store/file-host/src/held_tests.rs,439,test,untouched,0,,No complete replay claim while integration runs.
+store/file-host/src/native/explore_tests/lease_tests.rs,55,test,untouched,0,,No complete replay claim while integration runs.
+store/file-host/tests/files.rs,237,test,untouched,0,,No complete replay claim while integration runs.
+store/file-host/tests/process.rs,198,test,untouched,0,,No complete replay claim while integration runs.

@@ -7,8 +7,6 @@ store/file-host/examples/store_probe/barriers.rs,110,example,untouched,0,,group 
 store/file-host/examples/store_probe/cache.rs,128,example,untouched,0,,group probes
 store/file-host/powercut/guest.rs,555,src,untouched,0,,group probes
 store/file-host/powercut/ledger.rs,368,src,untouched,0,,group probes
-store/file-host/src/disk.rs,807,src,untouched,0,,group disk
-store/file-host/src/held_tests.rs,439,test,untouched,0,,group disk
 store/file-host/src/lib.rs,960,src,untouched,0,,group store
 store/file-host/src/native/clean_tests.rs,97,test,untouched,0,,group store
 store/file-host/src/native/counters_tests.rs,107,test,untouched,0,,group recovery
@@ -19,7 +17,6 @@ store/file-host/src/native/explore_tests/format_tests.rs,1051,test,untouched,0,,
 store/file-host/src/native/explore_tests/images_tests.rs,1409,test,untouched,0,,group segments
 store/file-host/src/native/explore_tests/images_tests/runs_tests.rs,277,test,untouched,0,,group segments
 store/file-host/src/native/explore_tests/images_tests/values_tests.rs,107,test,untouched,0,,group segments
-store/file-host/src/native/explore_tests/lease_tests.rs,55,test,untouched,0,,group disk
 store/file-host/src/native/explore_tests/masks_tests.rs,284,test,untouched,0,,group log
 store/file-host/src/native/explore_tests/readers_tests.rs,911,test,untouched,0,,group log
 store/file-host/src/native/explore_tests/readers_tests/cells_tests.rs,206,test,untouched,0,,group log
@@ -68,7 +65,6 @@ store/file-host/tests/comparison/values.rs,166,test,untouched,0,,group probes
 store/file-host/tests/comparison/vfs.rs,203,test,untouched,0,,group probes
 store/file-host/tests/comparison/workload.rs,1358,test,untouched,0,,group probes
 store/file-host/tests/comparison/write.rs,350,test,untouched,0,,group probes
-store/file-host/tests/files.rs,237,test,untouched,0,,group disk
 store/file-host/tests/native/apart.rs,444,test,untouched,0,,group segments
 store/file-host/tests/native/clean.rs,681,test,untouched,0,,group store
 store/file-host/tests/native/fill.rs,222,test,untouched,0,,group fill
@@ -84,5 +80,4 @@ store/file-host/tests/native/witness.rs,673,test,untouched,0,,group fill
 store/file-host/tests/native_collection.rs,21,test,untouched,0,,group native
 store/file-host/tests/native_conformance.rs,103,test,untouched,0,,group native
 store/file-host/tests/partition/mod.rs,49,test,untouched,0,,group native
-store/file-host/tests/process.rs,198,test,untouched,0,,group disk
 store/file-host/tests/sqlite_sync.rs,49,test,untouched,0,,group probes
