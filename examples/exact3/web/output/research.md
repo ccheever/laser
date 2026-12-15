@@ -454,3 +454,25 @@ All four commands passed individually. The budget checker covered seven
 categories. All 22 cap tests and the issue format check passed. The
 reference checker validated 2,233 references and 328 LLP documents.
 See oracle/gate-steer.txt.
+
+## Integrated result after the ownership changes
+
+[observed] The new web run called K 429,472 times, with 39,914 worker
+steps, 6,828 collections, 6,837 indexes and 7,910 result writes. Counts
+include retries for larger buffers. The 101 calls on the agent test
+include an independent check of the packet key. The configured delivery
+case recorded 288 calls before its loopback refusal. The dependent used
+K 11,789 times. Withholding each of 29 required call counts in isolation
+made the receipt predicate fail even with the other results unchanged.
+The 35 default-value substitutions are a separate binding check.
+Neither check proves that all Rust work has been displaced.
+
+[observed] The full post-merge run returned nonzero. Web passed 1,038,
+failed 46 and ignored 250. Routes passed 85, failed six and ignored 21.
+All failing names occurred on stock. Forty-five web diagnostics agreed
+after normalization. The same Bun hook timed out in the other case with
+different timing and intermediate build messages. The routes panic and
+next line matched for all six. The suite counts equal the pre-edit run.
+No row gained a rung. The remaining cases and ownership boundaries are
+listed in BLOCKERS.md. The lane excludes reviewers. No change to the
+language or the shared web record definitions is proposed.
