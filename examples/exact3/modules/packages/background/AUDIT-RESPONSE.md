@@ -71,3 +71,27 @@ any of these runs fails the check.
 
 The two ignored Swift probes and the macOS-only typecheck in tests.rs
 remain unverified on Linux. They require macOS and Xcode.
+
+## Verification on Linux x86-64
+
+The [full check](evidence.json) ran from an archive of ffb9db228 with
+Laser 2f0700f0 and rustc 1.100.1. Each of the three builds passed 477
+cases. Release Wasm passed 170 vectors. The seven input entries agreed
+with Rust across 7,784,448 generated comparisons. All 143 targeted
+mutations failed on the expected witness. All four length tests passed.
+The original tests passed through the release adapter, with 9 package
+and 41 registry tests passing and 23 registry tests ignored. The trace
+observed all 70 package bodies and rejected each of 10 skipped exports.
+
+[The new automatic sample](oracle/audit-automatic.tsv) covers 270 edits
+across all seven implementation files. Of these, 254 failed immediately.
+Three more failed after adding multi-wake and truncated-escape tests,
+confirmed by rerunning all 40 door edits. A changed whitespace cursor
+stalled and was stopped by the replay timeout. The remaining 12 edits
+are [equivalent](mutation-survivors.tsv). The ledger of equivalents
+also covers the auditor's separate M10. The generated Unicode data file
+is checked by regeneration. The automatic and targeted samples overlap.
+
+The [coverage rows](coverage.csv) claim local rung 3 for both production
+files and tests.rs. The Swift test file remains at rung 0. The coordinator
+determines rung 4 after the second review.

@@ -132,3 +132,8 @@ at compile time. The runner stops a nonterminating Node replay after
 the original result from the disposition after adding witnesses. A row
 marked `regression test` failed on the new test. See [equivalent changes](mutation-survivors.tsv) for the
 accepted edits. The sample covers up to forty faults per file.
+
+[The current sample](oracle/audit-automatic.tsv) records the independent
+audit follow-up. The targeted and automatic sets overlap. The generated
+debug table has no function bodies. The full check regenerates and compares
+it, then tests its behavior on every Unicode scalar.
