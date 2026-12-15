@@ -71,5 +71,6 @@ done
 node "$here/oracle/wasm.mjs" | tee wasm.log
 export GC_ROOT="$(cd "$here/.." && pwd -P)"
 bash "$GC_ROOT/oracle/adapter/test.sh" "$out"
+bash "$here/oracle/resources/adapter.sh" "$out"
 cmp compiler-pin <(pin)
 python3 "$here/oracle/evidence.py"

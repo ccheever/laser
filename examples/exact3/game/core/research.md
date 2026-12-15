@@ -556,3 +556,14 @@ must fit u32. Four cases gave 102 searches with 62 misses.
 The isolated adapter emitted the same probe and access sequence,
 including repeated types. The library compiled for native and
 Wasm with 698 of 1,264 sites approved on Wasm.
+
+[observed] The [resource word](world/access.lsrk) adds eight bytes to
+each typed slot. The K open and close transitions serve the bounded
+Counter pool and the typed adapter. The backing RefCell still protects
+Rust references and reports conflicts with non-game borrows. Reading
+takes one K call, writing two including a preflight before slot lookup.
+Each successful guard makes a final K call on release. The world
+restriction takes precedence even for an unregistered resource. On
+2f0700f0 the focused World build produced 87,217 Wasm bytes, 697
+of 1,264 sites approved. Unwinding two shared readers then a writer
+left the last value visible and allowed another writer to enter.

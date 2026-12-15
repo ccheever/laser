@@ -165,7 +165,11 @@ assert len(lending) == 4 and '4 passed; 0 failed' in Path('lending.log').read_te
 lend_tests = re.search(r'(\d+)/(\d+) passed', Path('lend-tests.log').read_text())
 assert lend_tests and lend_tests[1] == lend_tests[2]
 resources = json.loads(Path('resources.json').read_text())
-assert len(resources) == 5 and '5 passed; 0 failed' in Path('hooks.log').read_text()
+assert len(resources) == 5 and '6 passed; 0 failed' in Path('hooks.log').read_text()
+assert '6 passed; 0 failed' in Path('access/resources.log').read_text()
+assert '4 passed; 0 failed' in Path('access/lookup.log').read_text()
+assert digest('access/resources.bin') == digest('resources.bin')
+assert digest('access/capabilities.txt') == digest('capabilities/capabilities.txt')
 res_tests = re.search(r'(\d+)/(\d+) passed', Path('res-tests.log').read_text())
 assert res_tests and res_tests[1] == res_tests[2]
 traces = json.loads(Path('staging.json').read_text())
@@ -180,7 +184,7 @@ mutations = [line.split()[1] for line in Path('mutations.log').read_text().split
 res_mutations = [line.split()[1] for line in Path('res-mutants.log').read_text().splitlines()
                  if line.startswith('rejected ')]
 assert len(set(mutations)) == len(mutations) >= 47
-assert len(set(res_mutations)) == len(res_mutations) >= 34
+assert len(set(res_mutations)) == len(res_mutations) >= 42
 lend_mutations = [line.split()[1] for line in Path('lend-mutants.log').read_text().splitlines()
                   if line.startswith('rejected ')]
 assert len(set(lend_mutations)) == len(lend_mutations) >= 12
@@ -221,12 +225,13 @@ evidence = {
              'machine': platform.machine(), 'rust': Path('rust-version').read_text().strip()},
     'library_sha256': digest('joined.lsrk'),
     'rungs': {
-        '3': {'files': ['game/core/src/staged.rs', 'game/core/tests/staged.rs',
+        '3': {'files': ['game/core/src/world.rs', 'game/core/tests/boundary.rs', 'game/core/src/staged.rs', 'game/core/tests/staged.rs',
                         'game/core/src/resources.rs', 'game/core/src/scratch.rs', 'game/core/tests/scratch.rs',
                         'game/core/tests/scratch_boundaries.rs'],
-              'scope': 'saved game column lookup before typed staging, listed resource slots, sealed and paged bindings, resource hash source, cache decisions, digest and byte charges, capture seals, ordered restore writes, first write and detach decisions, stamp publication and delayed release, scratch metadata sizing, epochs, ticket admission and release, clear policy, proof history scheduling, first mismatch, release order and key order',
-              'host': 'registered typed storage and row decoders, paged hash callbacks, encoding, cache cells, reference counts, pinning, clone, destruction and store clock, typed payloads, opaque type tokens, callback code, counter sink, unwinding and execution of the requested simulation operations',
-              'commands': ['bash ../oracle/adapter/test.sh $out',
+              'scope': 'tick projections, ordered capability search and boundary hooks, typed resource guard admission and release, saved game column lookup before typed staging, listed resource slots, sealed and paged bindings, resource hash source, cache decisions, digest and byte charges, capture seals, ordered restore writes, first write and detach decisions, stamp publication and delayed release, scratch metadata sizing, epochs, ticket admission and release, clear policy, proof history scheduling, first mismatch, release order and key order',
+              'host': 'typed probes and downcasts, hook bodies, RefCell backing, registered typed storage and row decoders, paged hash callbacks, encoding, cache cells, reference counts, pinning, clone, destruction and store clock, typed payloads, opaque type tokens, callback code, counter sink, unwinding and execution of the requested simulation operations',
+              'public_replays': {'resources': 6, 'capabilities': 4},
+              'commands': ['bash ../oracle/adapter/test.sh $out', 'bash oracle/resources/adapter.sh $out',
                            'cargo test --offline --locked -p exact-game-core',
                            'cargo test --offline --locked -p exact-game-drift'],
               'core': integrated('exact-game-core'), 'dependent': integrated('exact-game-drift')},

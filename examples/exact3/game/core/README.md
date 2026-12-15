@@ -65,6 +65,9 @@ serialization, backing cells and the registered typed page callback.
 K maps the registered list and ordinal to a slot. The resource
 [directory](world/directory.lsrk) chooses whether each slot is sealed
 and which typed operation to use for a paged value.
+The [resource admission code](world/access.lsrk) tracks readers and the
+exclusive writer for each slot, including conflicts with host borrows.
+A guard drop returns the slot to K even on unwind.
 K records the resource revision and digest option together. It also
 chooses first-write marking, detachment and replacement order in
 [the write guard](world/writes.lsrk). The host reports Rc counts,
@@ -920,9 +923,9 @@ rolls independently. The following steps cover the finished base slice.
    copy and run core and Drift tests. The adapter checks Rust test source
    identity. Finally run the Wasm library on every vector.
 
-The 1,179 lines of oracle/base code and 610 lines of oracle/adapter
-code are scaffolding, excluded from Rust coverage. Of the latter, 440
-lines are Rust forwarding code and 170 prepare and run the overlay.
+The 1,179 lines of oracle/base code and 695 lines of oracle/adapter
+code are scaffolding, excluded from Rust coverage. Of the latter, 509
+lines are Rust forwarding code and 186 prepare and run the overlay.
 Another 189 lines in oracle/build.sh, oracle/diagnose.py, oracle/imports.py
 and oracle/join.py probe record support, assemble the crate and map
 compiler errors to their source files. The 125 lines in oracle/ledger.py

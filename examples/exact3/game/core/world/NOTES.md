@@ -495,3 +495,11 @@ accesses. Two three-arm tests and the Wasm replay matched. All ten
 targeted edits failed. The isolated World adapter passed the four
 cases with byte-identical logs and 19 broader tests with one ignore.
 The current receipt predates this extension.
+
+[observed] On 2f0700f0 the new resource guard paths passed seven
+three-arm tests. Wasm and the adapter matched all 1,014 observed
+clock, hook and resource operations. A sixth Rust probe unwound
+two nested readers and a writer and reacquired the same slot after
+each panic. All six cases passed through both the stock and replaced
+implementations. The new post-suite check also repeats the four
+capability cases against the joined archive.
