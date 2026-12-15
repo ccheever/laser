@@ -886,3 +886,22 @@ the injected byte cap from u64::MAX by one. I added synthetic lengths
 giving exactly both totals to the private Rust volume and the K replay.
 The smaller cap then incorrectly syncs before unlink at u64::MAX.
 The normal implementation must still sync the oversized file afterwards.
+
+## Integrated measurements beyond core
+
+The group runner inserts a TLS call marker immediately after a successful
+K return. It records the first invocation per function per test thread.
+Rust recompiles the selected private expressions and evaluates the saved
+inputs before K replays the observations in optimized, sanitizer and Pilot
+builds. The resulting count is a lower bound on the number of different
+calls. It cannot show that a test covers a specific branch. That evidence
+comes from the differential corpus and mutations. In particular, the
+held request boundary enters debt directly. Its proof is the runtime
+fh_light witness in the core omission audit.
+
+The first recovery probe failed to compile. Rust reported E0308,
+`expected u64, found bool`, and E0382, `borrow of moved value: id`.
+The comparison had hidden the expected file id behind the expected
+boolean result and the recorder had hidden an id behind the trace
+filename. The entry now names the two inputs file_id and target_id.
+No host result changed.
