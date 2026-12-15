@@ -9,10 +9,9 @@ here=$(mktemp -d "$TMPDIR/cs_expr.XXXXXXXX")
 cd "$here"
 echo "$here"
 python3 "$src/oracle/join.py" . lex cursor expr
-if [[ ${1:-} != replay ]]; then
-    "$LASER" verify joined.lsrk --lean --target=native64 >verify.log || { tail -30 verify.log; exit 1; }
-    "$LASER" build joined.lsrk --release --lean --target=native64 --emit-abi "$here/abi" --static-lib "$here/libjoined.a" > native.log
-    "$LASER" build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_ex_look > wasm.log
+"$LASER" verify joined.lsrk --lean --target=native64 >verify.log || { tail -30 verify.log; exit 1; }
+"$LASER" build joined.lsrk --release --lean --target=native64 --emit-abi "$here/abi" --static-lib "$here/libjoined.a" > native.log
+"$LASER" build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_ex_look > wasm.log
 if [[ ${1:-} == build ]]; then exit 0; fi
 : "${RUST_TREE:?}"
 (cd "$RUST_TREE" && cargo build --offline --locked --release -p contract-syntax)
