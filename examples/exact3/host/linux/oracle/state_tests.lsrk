@@ -365,3 +365,15 @@ pub fn test_lx_decimal() -> bool:
   var pixels: FixedArray[u32,1]=fixed_new()
   let n=lx_ppm(pixels: pixels.as_slice().take(0),w: 16,h: 31,edit dst: b.as_mut_slice())
   return n==13 and b.as_slice().eq_at(0,b"P6\n16 31\n255\n")
+
+pub fn test_lx_turn() -> bool:
+  if lx_turn(done: 0,idle: true,calls: true,mail: true,work: true,commands: true)!=1: return false
+  if lx_turn(done: 1,idle: false,calls: false,mail: false,work: false,commands: false)!=1: return false
+  if lx_turn(done: 1,idle: true,calls: false,mail: false,work: false,commands: false)!=2: return false
+  if lx_turn(done: 2,idle: true,calls: true,mail: true,work: true,commands: true)!=3: return false
+  if lx_turn(done: 3,idle: true,calls: false,mail: true,work: true,commands: true)!=4: return false
+  if lx_turn(done: 4,idle: true,calls: false,mail: true,work: true,commands: true)!=5: return false
+  if lx_turn(done: 5,idle: true,calls: false,mail: false,work: true,commands: true)!=6: return false
+  if lx_turn(done: 6,idle: true,calls: false,mail: false,work: false,commands: true)!=7: return false
+  if lx_turn(done: 4,idle: true,calls: false,mail: false,work: false,commands: false)!=8: return false
+  return lx_turn(done: 8,idle: true,calls: false,mail: false,work: false,commands: false)==0

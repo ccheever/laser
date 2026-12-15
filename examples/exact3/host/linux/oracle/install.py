@@ -207,3 +207,52 @@ pub(crate) use mail::Mailbox;
                 meta.is_some_and(|m|m.negative_tab_index),keyed,
                 !keyed && meta.is_some_and(|m|self.keyed(m.aria_keyshortcuts.as_deref()))).unwrap()''')
     patch("host.rs",[("use crate::keys::{chord_matches, Held, Key, Keys};","use crate::keys::{Held, Key, Keys};")])
+    section("host.rs","            while self.engine.run()", "            let step=crate::k::lx_finish_pass",'''            let mut phase=0;
+            let mut idle=false;
+            let mut busy=(false,false,false,false);
+            let mut calls=Vec::<exact_engine_api::Call<Capability>>::new().into_iter();
+            let mut mail=Vec::new().into_iter();
+            let mut work=Vec::new().into_iter();
+            let mut commands=Vec::new().into_iter();
+            loop {
+                phase=crate::k::lx_turn(phase,idle,calls.len()!=0,mail.len()!=0,work.len()!=0,commands.len()!=0).unwrap();
+                match phase {
+                    0=>break,
+                    1=>idle=self.engine.run()==Verdict::Idle,
+                    2=>{
+                        let released:Vec<_>=self.engine.released_calls();
+                        calls=released.into_iter();
+                        work=self.engine.take_work().into_iter();
+                        commands=self.engine.drain_terminal_commands().into_iter();
+                        busy=(calls.len()!=0,work.len()!=0,commands.len()!=0,false);
+                    }
+                    3=>self.ask(&calls.next().unwrap()),
+                    4=>{
+                        mail=self.mailbox.take().into_iter();
+                        busy.3=mail.len()!=0;
+                    }
+                    5=>match mail.next().unwrap() {
+                        Mail::Called(call,reply)=>{
+                            if let Some(capability)=self.asked.remove(&call) {
+                                self.engine.deliver(&capability,Reply::Called(reply));
+                            }
+                        }
+                        Mail::Typed(field,text)=>{
+                            crate::k::lx_keyboard(&mut self.session,0).unwrap();
+                            if let Some(text)=text { self.type_text(field,text); }
+                        }
+                    },
+                    6=>{
+                        let item=work.next().unwrap();
+                        let reply=self.http.fetch(&item.method,&item.url,&item.body);
+                        self.engine.deliver(&item.capability,reply);
+                    }
+                    7=>{
+                        let (name,arguments)=commands.next().unwrap();
+                        self.command(&name,&arguments);
+                    }
+                    8=>self.take()?,
+                    _=>unreachable!(),
+                }
+            }
+''')

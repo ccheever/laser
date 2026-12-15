@@ -217,3 +217,18 @@ pub fn lx_stop(disabled,focusable,editable,negative,include_keys,has_key: bool) 
 pub fn lx_shortcut_allowed(key: Slice[u8],mask: u32,button: bool) -> bool:
   let presses=lx_eq(s: key,word: b"Enter") or lx_eq(s: key,word: b" ")
   return not (button and presses and lx_types(mask))
+
+// Inputs describe the completed request and remaining opaque host handles.
+// Snapshot all three engine queues before asking. Drain the mailbox only
+// after the last call so a synchronous answer belongs to this turn.
+@export_abi
+pub fn lx_turn(done: u32,idle,calls,mail,work,commands: bool) -> u32:
+  if done==0 or (done==1 and not idle): return 1
+  if done==1: return 2
+  if done<=3 and calls: return 3
+  if done<=3: return 4
+  if done<=5 and mail: return 5
+  if done<=6 and work: return 6
+  if done<=7 and commands: return 7
+  if done<=7: return 8
+  return 0
