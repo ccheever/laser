@@ -67,7 +67,13 @@ def install(src):
     body("lib.rs","same_type",'''let (types,fields,_)=cd_tables(plan);
         k::cd_same_type(&types,&fields,a.0,b.0).unwrap()''')
     body("lib.rs","finite","k::cd_finite(&value.to_bytes()).unwrap()")
-    body("host_facts.rs","is_host_resource","crate::k::cd_host_is_host_resource(source.as_bytes()).unwrap()")
+    p=src/"host_facts.rs"
+    s=p.read_text()
+    # Carry public Rust record layouts. K supplies the strings and the
+    # operation tag that selects which row to project.
+    data=s[s.index("#[derive(Clone, Debug, PartialEq, Eq)]"):s.index("pub fn is_host_resource")]
+    data=data.replace('"embedded".into()', 'cd_default(4)').replace('"en-US".into()', 'cd_default(0)',1).replace('"en-US".into()', 'cd_default(2)').replace('"UTC".into()', 'cd_default(3)').replace("String::new()","cd_default(1)")
+    p.write_text(s[:s.index("pub fn plan_reads_surface")]+data+Path("oracle/adapter/host.rs").read_text())
     body("kept.rs","request_key_scoped","cd_request(plan,i,args,account_key)")
     with (src/"kept.rs").open("a") as f:
         f.write(Path("oracle/adapter/request.rs").read_text())
@@ -171,7 +177,7 @@ def integrated(run,work,crate,reference,scratch):
         try:
             log=run("cargo","run","--quiet","--offline","--locked","-p","exact-core-data","--example","core_vectors",cwd=work)
             calls["public_examples"]=sorted(set(re.findall(r"CD_ENTER (\w+)",log)))
-            assert {"cd_terminal_default","cd_terminal_dispatch","cd_viewport_dispatch","cd_viewport_resize","cd_viewport_from_points","cd_viewport_with_host_body"}<=set(calls["public_examples"])
+            assert {"cd_request_key","cd_host_default_text","cd_host_route","cd_surface_slot","cd_project_activities","cd_project_delivery","cd_project_time","cd_project_page","cd_project_surface","cd_validate_surface_record","cd_plan_reads_surface","cd_terminal_default","cd_terminal_dispatch","cd_viewport_dispatch","cd_viewport_resize","cd_viewport_from_points","cd_viewport_with_host_body"}<=set(calls["public_examples"])
             actual=re.sub(r'CD_ENTER \w+\n','',log)
             actual=actual[actual.index("pub fn test_cd_clock_0"):]
             expected=Path("oracle/vectors.lsrk").read_text()+Path("oracle/schemas.lsrk").read_text()

@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 engine/core-data/src/book.rs,758,src,partial,2,book.lsrk modules.lsrk tickets.lsrk owner.lsrk,Combined deadlines and polling plus staged owner with events and refusal settlement. Dynamic Book views and canonical traversal remain Rust.
-engine/core-data/src/host_facts.rs,675,src,partial,2,host_facts.lsrk surface.lsrk vendor/plan/values/fields.lsrk,Page time delivery and activity projection plus named surface validation. Host and Book retain the fact table and callbacks.
+engine/core-data/src/host_facts.rs,675,src,complete,3,host_facts.lsrk surface.lsrk vendor/plan/values/fields.lsrk,K routes tagged projectors and reads surface slots. Projected values and validation match Rust on the pinned native host. Book owns snapshot exchange.
 engine/core-data/src/kept.rs,585,src,partial,2,kept.lsrk image.lsrk store.lsrk vendor/base/002/digest.lsrk vendor/plan/values/shape.lsrk,K owns sorted spans and updates plus validator policy and typed decoding. K assembles typed request keys. Live entry publication and borrowed map access remain Rust.
 engine/core-data/src/lib.rs,1379,src,partial,2,lib.lsrk book.lsrk plan.lsrk tickets.lsrk,Typed predicates and ticket batch prepare-discard-install. Turn-issued record IDs and payloads still external. Rust retains lowering.
 engine/core-data/src/members.rs,693,src,partial,2,members.lsrk family.lsrk types.lsrk,Stable identity and position reconciliation plus sparse and eager delivery. Rust retains parameter scope and general values.

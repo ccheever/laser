@@ -1,0 +1,123 @@
+pub fn test_cd_host_routes() -> bool:
+	if cd_host_route(projector: 1, each: 0, args: 0, source: b"exactPage")!=5: return false
+	if cd_host_route(projector: 2, each: 0, args: 0, source: b"exactPage")!=5: return false
+	if cd_host_route(projector: 0, each: 0, args: 0, source: b"exactPage")!=0: return false
+	if cd_host_route(projector: 2, each: 0, args: 0, source: b"exactTime")!=0: return false
+	if cd_host_route(projector: 0, each: 0, args: 1, source: b"exactSurface")!=4: return false
+	if cd_host_route(projector: 0, each: 1, args: 1, source: b"exactSurface")!=0: return false
+	if cd_host_route(projector: 0, each: 0, args: 0, source: b"exactTime")!=1: return false
+	if cd_host_route(projector: 0, each: 0, args: 1, source: b"exactTime")!=0: return false
+	if cd_host_route(projector: 0, each: 0, args: 0, source: b"exactDelivery")!=2: return false
+	if cd_host_route(projector: 0, each: 0, args: 0, source: b"exactActivities")!=3: return false
+	if cd_host_route(projector: 0, each: 0, args: 0, source: b"exactSurface")!=0: return false
+	if cd_host_route(projector: 3, each: 0, args: 0, source: b"exactPage")!=0: return false
+	let names=b"\x01\x00\x00\x00x\x02\x00\x00\x00xy"
+	if cd_surface_slot(names:, name: b"xy")!=1 or cd_surface_slot(names:, name: b"x")!=0: return false
+	if cd_surface_slot(names:, name: b"z")!=CD_NONE: return false
+	if cd_surface_slot(names: b"\x00", name: b"x")!=CD_NONE: return false
+	return cd_surface_slot(names: b"\x01\x00\x00\x00", name: b"x")==CD_NONE
+
+pub fn test_cd_host_defaults() -> bool:
+	var dst: FixedArray[u8, 13]=fixed_new()
+	if cd_host_default_text(index: 0, edit dst: dst.as_mut_slice())!=10 or not dst.as_slice().eq_at(5, b"en-US"): return false
+	if cd_host_default_text(index: 2, edit dst: dst.as_mut_slice())!=10 or not dst.as_slice().eq_at(5, b"en-US"): return false
+	if cd_host_default_text(index: 3, edit dst: dst.as_mut_slice())!=8 or not dst.as_slice().eq_at(5, b"UTC"): return false
+	if cd_host_default_text(index: 4, edit dst: dst.as_mut_slice())!=13 or not dst.as_slice().eq_at(5, b"embedded"): return false
+	return cd_host_default_text(index: 1, edit dst: dst.as_mut_slice())==5
+
+fn cd_delivery_list(schema, items: Slice[u8]) -> u32:
+	var output: FixedArray[u8, 32]=fixed_new()
+	return cd_project_delivery(schema:, stream: b"", sunset: b"", compatibility: b"", version: b"", build: b"", interpreted: items, seq: 0, embedded: 0, staged: false, maximum: 1, edit dst: output.as_mut_slice())
+
+pub fn test_cd_host_invalid_shapes() -> bool:
+	var output: FixedArray[u8, 32]=fixed_new()
+	let platform=b"\x01\x00\x00\x00\x02\x08\x00\x00\x00platform\x00\x00\x00\x00"
+	if cd_project_page(schema: platform, platform: b"ios", window: b"", bits: 0, edit dst: output.as_mut_slice())!=13: return false
+	if not output.as_slice().eq_at(10,b"ios"): return false
+	let unknown=b"\x01\x00\x00\x00\x02\x01\x00\x00\x00?\x00\x00\x00\x00"
+	if cd_project_page(schema: unknown, platform: b"", window: b"", bits: 0, edit dst: output.as_mut_slice())!=0: return false
+	if cd_project_time(schema: b"\x00\x00\x00\x00x", locale: b"", format: b"", resolved: b"", zone: b"", epoch: 0, offset: 0, seed: 0, edit dst: output.as_mut_slice())!=0: return false
+	let list=b"\x01\x00\x00\x00\x05\x0b\x00\x00\x00interpreted\x00\x00\x00\x00"
+	let bad=b"\x01\x00\x00\x00\x02\x0b\x00\x00\x00interpreted\x00\x00\x00\x00"
+	let empty=b"\x00\x00\x00\x00"
+	if cd_delivery_list(schema: list, items: empty)!=10: return false
+	if cd_delivery_list(schema: bad, items: empty)!=0: return false
+	if cd_delivery_list(schema: list, items: b"\x01\x00\x00\x00\x02\x00\x00\x00x")!=0: return false
+	return cd_surface_slot(names: empty, name: b"")==0
+
+pub fn test_cd_json_errors() -> bool:
+	var tree: Arena[CdJson]=arena_new(0)
+	if cd_json_tree(s: b"\xff", edit tree:): return false
+	if cd_quoted(s: b"", start: 0)!=CD_NONE: return false
+	if not cd_surface_object(b" \t\n{ \"a\" : 1234 } \r"): return false
+	if cd_surface_object(b"{\"a\":1 \"b\":2}"): return false
+	if cd_surface_object(b"{\"a\":[1 2]}"): return false
+	if cd_surface_object(b"{\"a\":1e+}"): return false
+	return not cd_surface_object(b"{\"a\":\"bad\n\"}")
+
+pub fn test_cd_enum_default() -> bool:
+	var types: FixedArray[u32, 12]=fixed_new()
+	var fields: FixedArray[u32, 2]=fixed_new()
+	var dst: FixedArray[u8, 16]=fixed_new()
+	types[0]=6
+	types[4]=1
+	types[6]=2
+	types[10]=1
+	fields[1]=1
+	let n=cd_project_surface(text: b"", types: types.as_slice(), fields: fields.as_slice(), names: b"\x01\x00\x00\x00a", root: 0, absent: true, strict: false, edit dst: dst.as_mut_slice())
+	return n==11 and dst[10]==97
+
+pub fn test_cd_surface_wrong_root() -> bool:
+	var selectors: FixedArray[u32, 6]=fixed_new()
+	var strings: FixedArray[u32, 1]=fixed_new()
+	var types: FixedArray[u32, 12]=fixed_new()
+	types[0]=4
+	types[2]=1
+	types[6]=6
+	var scratch: FixedArray[u8, 16]=fixed_new()
+	selectors[2]=1
+	selectors[4]=6
+	let names=b"\x0c\x00\x00\x00exactSurface"
+	let code=b"\x02\x00\x00\x00\x00\x28"
+	let t=types.as_slice()
+	return not cd_validate_surface_record(selectors: selectors.as_slice(), strings: strings.as_slice(), types: t, fields: t, names:, code:, name: b"exactSurface", text: b"{}", edit scratch: scratch.as_mut_slice())
+
+// A missing child at depth 64 may still have a finite zero. The
+// inclusive limit applies to the synthesized tree as well as input.
+pub fn test_cd_surface_zero_depth() -> bool:
+	var types: FixedArray[u32, 390]=fixed_new()
+	var fields: FixedArray[u32, 128]=fixed_new()
+	var dst: FixedArray[u8, 340]=fixed_new()
+	for i in 0..<64:
+		types[i*6]=6
+		types[i*6+3]=i
+		types[i*6+4]=1
+		fields[i*2+1]=i+1
+	return cd_project_surface(text: b"", types: types.as_slice(), fields: fields.as_slice(), names: b"\x00\x00\x00\x00", root: 0, absent: true, strict: false, edit dst: dst.as_mut_slice())==329
+
+pub fn test_cd_incomplete_literals() -> bool:
+	if cd_surface_object(b"{\"a\":n"): return false
+	if cd_surface_object(b"{\"a\":tru"): return false
+	if cd_surface_object(b"{\"a\":fals"): return false
+	if cd_fetch_uses_secret(b"x") or cd_fetch_uses_secret(b"header{secret"): return false
+	return cd_fetch_uses_secret(b"x{secret:") and cd_fetch_uses_secret(b"{secret:")
+
+pub fn test_cd_json_scanner_limits() -> bool:
+	var p: u32=0
+	if cd_json_unit(s: b"\\uDFFF", edit p:)!=CD_NONE: return false
+	var bits: u64=0
+	if cd_json_number(s: b"-", start: 0, edit bits:)!=CD_NONE: return false
+	if cd_json_number(s: b"-.5", start: 0, edit bits:)!=CD_NONE: return false
+	if cd_json_number(s: b"0", start: 0, edit bits:)!=1: return false
+	if cd_json_number(s: b"1e+0", start: 0, edit bits:)!=4 or bits!=f64_to_bits(1.0): return false
+	if cd_surface_object(b"{\"a\":[1x2]}"): return false
+	if cd_surface_object(b"{\"a\"=1}"): return false
+	if cd_surface_object(b"{\"a\":"): return false
+	if cd_surface_object(b"{\"a\":falsa}"): return false
+	var types: FixedArray[u32, 6]=fixed_new()
+	var fields: FixedArray[u32, 2]=fixed_new()
+	var dst: FixedArray[u8, 16]=fixed_new()
+	types[0]=6
+	types[4]=1
+	fields[1]=1
+	return cd_project_surface(text: b"", types: types.as_slice(), fields: fields.as_slice(), names: b"", root: 0, absent: true, strict: false, edit dst: dst.as_mut_slice())==0
