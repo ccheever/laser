@@ -1,0 +1,3 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/grid/src/geometry.rs,993,src,partial,2,shared.lsrk geometry/axes.lsrk geometry/limits.lsrk geometry/style.lsrk vendor/layout/api/core/types.lsrk vendor/layout/unit/lib.lsrk,Axes and item offsets integrated. Limits and keyword decisions replayed. Rust retains resolution and tree traversal.
+layout/grid/src/style.rs,101,src,complete,3,shared.lsrk geometry/style.lsrk vendor/layout/api/core/types.lsrk,7431 cases on native and Wasm. See geometry/evidence.json.

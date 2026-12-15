@@ -1,0 +1,87 @@
+// A failed write poisons the unpublished prefix. Callers may retry from
+// offset zero with larger storage. No partial string is returned.
+const EC_SHORT: u32=4294967295
+fn ec_put(edit dst: Slice[u8], pos: u32, s: Slice[u8]) -> u32:
+	facets fuel
+	if pos>dst.len or s.len>dst.len-pos: return EC_SHORT
+	for i in 0..<s.len: dst[pos+i]=s[i]
+	return pos+s.len
+
+fn ec_uint(edit dst: Slice[u8], pos: u32, x: u64) -> u32:
+	facets fuel
+	if pos>=dst.len: return EC_SHORT
+	let n=base_digits(bits: x, is_signed: false, edit dst: dst.tail_mut(pos))
+	if n<0: return EC_SHORT
+	return pos+as_u32(n)
+
+fn ec_real(edit dst: Slice[u8], pos: u32, x: f64) -> u32:
+	facets fuel
+	if pos>=dst.len: return EC_SHORT
+	let n=base_display(bits: f64_to_bits(x), single: false, json: false, edit dst: dst.tail_mut(pos))
+	if n<0: return EC_SHORT
+	return pos+as_u32(n)
+
+// UTF-8 length and scalar count can differ. The nonpositive width
+// fallback uses bytes, even for a sequence of styled runs.
+@export_abi
+pub fn ec_font(text: Slice[u8], size, width: f32, offer: u32, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	if dst.len<3 or offer>2: return false
+	var w=width
+	if offer==1: w=0.0
+	if offer==2: w=f32_from_bits(0x7f800000)
+	var at: u32=0
+	var count: u32=0
+	while at<text.len:
+		let step=base_scalar(s: text, at:)
+		if as_u32(step)==0xffffffff: return false
+		at=as_u32(step>>32)
+		count+=1
+	let half: f32=0.5
+	let factor: f32=0.8
+	let natural=f64_to_f32(u32_to_f64(count))*size*half
+	var lines: f32=1.0
+	if w>0.0:
+		let q=natural/w
+		if q>1.0:
+			lines=q
+			if q<8388608.0:
+				let trunc=f64_to_i32_sat(f32_to_f64(q))
+				if f32_to_f64(q)>i32_to_f64(trunc): lines=f64_to_f32(i32_to_f64(trunc+1))
+	else:
+		if text.len>0: lines=f64_to_f32(u32_to_f64(text.len))
+	var measured=natural
+	if w<natural or natural!=natural: measured=w
+	dst[0]=f32_to_bits(measured)
+	dst[1]=f32_to_bits(size*lines)
+	dst[2]=f32_to_bits(size*factor)
+	return true
+
+// Mode 1 changes just the first row, mode 2 changes every row.
+@export_abi
+pub fn ec_bodies(n, mode: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var pos=ec_put(edit dst:, pos: 0, s: b"[")
+	for i in 0..<n:
+		if i!=0: pos=ec_put(edit dst:, pos:, s: b",")
+		pos=ec_put(edit dst:, pos:, s: b"{\x22id\x22:")
+		let id=as_u64(i)+1
+		pos=ec_uint(edit dst:, pos:, x: id)
+		pos=ec_put(edit dst:, pos:, s: b",\x22title\x22:\x22Note ")
+		pos=ec_uint(edit dst:, pos:, x: id)
+		if mode==2 or (mode==1 and i==0): pos=ec_put(edit dst:, pos:, s: b"x")
+		pos=ec_put(edit dst:, pos:, s: b"\x22}")
+		if pos==EC_SHORT: return EC_SHORT
+	return ec_put(edit dst:, pos:, s: b"]")
+
+@export_abi
+pub fn ec_name(kind: u32, name: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if base_validate(name)!=as_u64(name.len) or kind>5: return EC_SHORT
+	var pos: u32=0
+	if kind==0: pos=ec_put(edit dst:, pos:, s: b"State:")
+	if kind==1: pos=ec_put(edit dst:, pos:, s: b"Derive:")
+	if kind==2: pos=ec_put(edit dst:, pos:, s: b"Resource:")
+	if kind==3: pos=ec_put(edit dst:, pos:, s: b"Mutation:")
+	if kind==4: pos=ec_put(edit dst:, pos:, s: b"Param:")
+	return ec_put(edit dst:, pos:, s: name)

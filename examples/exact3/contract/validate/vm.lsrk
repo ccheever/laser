@@ -9,6 +9,8 @@ fn vl_decode(edit h: Slice[u32],data: Slice[u8]) -> u32:
 		h[a]=r.pos
 		let op=as_u32(plan_reader_u8(edit r:,data:))
 		h[a+1]=op
+		// Rust checks Stage 2 membership before it attempts any operands.
+		if op*14>=PLAN_CODE_LAYOUT.len: return vl_unknown(edit h:, op:)
 		if op==10 or op==11 or op==31 or op==32 or op>=43: return vl_unknown(edit h:, op:)
 		if op==0:
 			let bits=plan_reader_f64(edit r:,data:)

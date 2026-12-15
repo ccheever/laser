@@ -13,7 +13,8 @@ fn plan_bytecode_stdlib_returns_option(f: u8) -> bool:
 	return f==24 or f==33 or f==42 or f==45 or f==48
 
 // First ASCII byte low, zero means no operator.
-fn plan_bytecode_js_binary_operator(op: u8) -> u32:
+@export_abi
+pub fn plan_bytecode_js_binary_operator(op: u8) -> u32:
 	facets no_gc
 	if op==15 or op==28: return 43
 	if op==16: return 45

@@ -1,0 +1,11 @@
+fn pa_decimal(edit d: Slice[u8], p: u32, v: u64) -> u32:
+	if p>d.len: return PA_FULL
+	let n=base_digits(bits: v, is_signed: false, edit dst: d.tail_mut(p))
+	if n<0: return PA_FULL
+	return p+as_u32(n)
+
+fn pa_float(edit d: Slice[u8], p: u32, v: f64) -> u32:
+	if p>d.len: return PA_FULL
+	let n=base_display(bits: f64_to_bits(v), single: false, json: false, edit dst: d.tail_mut(p))
+	if n<0: return PA_FULL
+	return p+as_u32(n)

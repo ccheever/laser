@@ -1,0 +1,214 @@
+// Tape positions are word offsets. Zero is reserved for absent fields.
+// Containers store their exclusive end so skipping a subtree is O(1).
+fn pt_next(t: Slice[u64], p: u32) -> u32:
+	if t[p]>=5: return as_u32(t[p+1])
+	return p+2
+
+@export_abi
+pub fn pt_find(t: Slice[u64], text: Slice[u8], obj: u32, key: Slice[u8]) -> u32:
+	if t[obj]!=6: return 0
+	var p=obj+2
+	let end=as_u32(t[obj+1])
+	var found: u32=0
+	for i in 0..<t.len:
+		if p==end: break
+		let offsets=t[p+1]
+		let start=as_u32(offsets)
+		let data=text.tail(start)
+		if pt_equal(a: data.take(as_u32(offsets>>32)-start),b: key): found=p+2
+		p=pt_next(t:,p: p+2)
+	return found
+
+@export_abi
+pub fn pt_children(t: Slice[u64], root: u32, edit dst: Slice[u32]) -> u32:
+	if t[root]!=5: return 0xffffffff
+	var p=root+2
+	let end=as_u32(t[root+1])
+	var n: u32=0
+	for i in 0..<t.len:
+		if p==end: break
+		if i<dst.len: dst[i]=p
+		n+=1
+		p=pt_next(t:,p:)
+	return n
+
+// Converting i64 via f64 can double round one unit above a midpoint.
+// Round once with the exact discarded bits.
+fn pt_signed_float(raw: u64) -> u32:
+	var n=raw
+	let neg=(raw>>63)!=0
+	if neg: n=0-%raw
+	var sign: u32=0
+	if neg: sign=2147483648
+	if n==0: return 0
+	var e: u32=0
+	var x=n
+	for i in 0..<63:
+		if x<=1: break
+		x=x>>1
+		e+=1
+	var mant: u32=0
+	if e<=23:
+		mant=as_u32(n)<<(23-e)
+	else:
+		let shift=e-23
+		mant=as_u32(n>>shift)
+		let half: u64=1<<(shift-1)
+		let tail=n&((half<<1)-1)
+		if tail>half or (tail==half and (mant&1)!=0): mant+=1
+	return sign|(((e+126)<<23)+mant)
+
+// Required tag 7 means unsigned, 3 accepts either JSON number kind.
+@export_abi
+pub fn pt_read(t: Slice[u64], p,want: u32, edit dst: Slice[u64]) -> bool:
+	if p==0 or dst.len==0: return false
+	let tag=as_u32(t[p])
+	let raw=t[p+1]
+	if want==3:
+		if tag==2:
+			dst[0]=as_u64(pt_signed_float(raw))
+			return true
+		if tag!=3 or not pt_finite64(f64_from_bits(raw)): return false
+		dst[0]=as_u64(f32_to_bits(f64_to_f32(f64_from_bits(raw))))
+		return true
+	if want==7:
+		if tag!=2 or (raw>>63)!=0: return false
+	else:
+		if tag!=want: return false
+	dst[0]=raw
+	return true
+
+fn pt_lookup_word(t: Slice[u64], text: Slice[u8], p,domain: u32) -> u32:
+	let span=t[p+1]
+	let data=text.tail(as_u32(span))
+	return pt_dispatch(domain:,key: data.take(as_u32(span>>32)-as_u32(span)))
+
+// On error publish the offending tape index in the high word.
+@export_abi
+pub fn pt_mask(t: Slice[u64], text: Slice[u8], p: u32) -> u64:
+	if p==0: return 11
+	if t[p]!=5: return 128
+	var mask: u32=0
+	var i=p+2
+	for j in 0..<t.len:
+		if i==as_u32(t[p+1]): break
+		if t[i]!=4: return 129
+		let k=pt_lookup_word(t:,text:,p: i,domain: 2)
+		if k==0: return (as_u64(i)<<32)|130
+		mask=pt_union(a: mask,b: 1<<(k-1))
+		i+=2
+	return as_u64(mask)
+
+// Point and entity pairs validate arity before either operand.
+@export_abi
+pub fn pt_pair(t: Slice[u64], p: u32, entity: bool, edit dst: Slice[u64]) -> u32:
+	if t[p]!=5: return 1
+	var at: FixedArray[u32,2]=fixed_new()
+	if pt_children(t:,root: p,edit dst: at.as_mut_slice())!=2: return 2
+	var want: u32=3
+	if entity: want=7
+	for i in 0..<2:
+		var value: FixedArray[u64,1]=fixed_new()
+		if not pt_read(t:,p: at[i],want:,edit dst: value.as_mut_slice()): return 3+i
+		dst[i]=as_u64(as_u32(value[0]))
+	return 0
+
+// Decode one node. The Any request exposes its array of child indices.
+// A threshold validates key and comparison before selecting milli or int.
+@export_abi
+pub fn pt_predicate(t: Slice[u64], text: Slice[u8], obj: u32, edit dst: Slice[u64]) -> u32:
+	if t[obj]!=6: return 1
+	var p=pt_find(t:,text:,obj:,key: b"ticks")
+	if p!=0:
+		dst[0]=0
+		if t[p]!=2 or (t[p+1]>>63)!=0: return 2
+		dst[1]=t[p+1]
+		return 0
+	p=pt_find(t:,text:,obj:,key: b"event")
+	if p!=0:
+		dst[0]=1
+		if t[p]!=4: return 3
+		dst[1]=t[p+1]
+		return 0
+	p=pt_find(t:,text:,obj:,key: b"paused_is")
+	if p!=0:
+		dst[0]=2
+		if t[p]!=1: return 4
+		dst[1]=t[p+1]
+		return 0
+	p=pt_find(t:,text:,obj:,key: b"fact_changed")
+	if p!=0:
+		dst[0]=3
+		if t[p]!=4: return 5
+		dst[1]=t[p+1]
+		return 0
+	p=pt_find(t:,text:,obj:,key: b"fact_threshold")
+	if p!=0:
+		dst[0]=4
+		if t[p]!=6: return 1
+		let k=pt_find(t:,text:,obj: p,key: b"key")
+		if k==0: return 6
+		if t[k]!=4: return 7
+		dst[1]=t[k+1]
+		let cmp=pt_find(t:,text:,obj: p,key: b"cmp")
+		if cmp==0: return 8
+		if t[cmp]!=4: return 9
+		let op=pt_lookup_word(t:,text:,p: cmp,domain: 4)
+		if op==0:
+			dst[2]=t[cmp+1]
+			return 10
+		dst[2]=as_u64(op-1)
+		var value=pt_find(t:,text:,obj: p,key: b"milli")
+		dst[3]=2
+		if value==0:
+			dst[3]=1
+			value=pt_find(t:,text:,obj: p,key: b"int")
+			if value==0: return 11
+			if t[value]!=2: return 12
+		if t[value]!=2: return 13
+		dst[4]=t[value+1]
+		return 0
+	p=pt_find(t:,text:,obj:,key: b"any")
+	if p==0: return 14
+	if t[p]!=5: return 15
+	dst[0]=5
+	dst[1]=as_u64(p)
+	return 0
+
+// Zero denotes no filter. Return a flag for each optional argument.
+@export_abi
+pub fn pt_filter_args(t: Slice[u64], text: Slice[u8], obj: u32, edit dst: Slice[u64]) -> u32:
+	dst[0]=0
+	if obj==0: return 0
+	if t[obj]!=6: return 5
+	let owner=pt_find(t:,text:,obj:,key: b"entity")
+	if owner!=0:
+		var pair: FixedArray[u64,2]=fixed_new()
+		let err=pt_pair(t:,p: owner,entity: true,edit dst: pair.as_mut_slice())
+		if err!=0: return err
+		dst[0]=1
+		dst[1]=pair[0]
+		dst[2]=pair[1]
+	let overlay=pt_find(t:,text:,obj:,key: b"overlay_only")
+	if overlay!=0:
+		if t[overlay]!=1: return 6
+		if t[overlay+1]!=0: dst[0]=dst[0]|2
+	let cap=pt_find(t:,text:,obj:,key: b"max_entries")
+	if cap!=0:
+		if t[cap]!=2 or (t[cap+1]>>63)!=0: return 7
+		dst[0]=dst[0]|4
+		dst[3]=t[cap+1]
+	return 0
+
+@export_abi
+pub fn pt_inline(t: Slice[u64], text: Slice[u8], obj: u32, edit dst: Slice[u64]) -> u32:
+	let mask=pt_find(t:,text:,obj:,key: b"observe")
+	if mask==0: return 0
+	dst[0]=pt_mask(t:,text:,p: mask)
+	if dst[0]>=128: return 2
+	let view=pt_find(t:,text:,obj:,key: b"view")
+	dst[1]=0
+	if view!=0:
+		if t[view]!=2 or (t[view+1]>>63)!=0: return 3
+		dst[1]=as_u64(as_u32(t[view+1]))
+	return 1

@@ -1,0 +1,104 @@
+// A list is [used words, command count, tag, payload length, payload ...].
+// Tags use PainterCommand order. Paths store seven words per verb and
+// documents use the decoder's word format. The command owns the copy.
+// Host shader references are opaque u32 keys, valid for the list lifetime.
+@export_abi
+pub fn gp_list_init(edit list: Slice[u32]) -> bool:
+	if list.len<2: return false
+	list[0]=2
+	list[1]=0
+	return true
+
+@export_abi
+pub fn gp_default_style(edit dst: Slice[u32]) -> bool:
+	if dst.len!=4: return false
+	dst[0]=0x3f800000
+	dst[1]=0
+	dst[2]=0
+	dst[3]=0x41200000
+	return true
+
+// Save and restore have no payload. Draw has rule, op, ink tag and four
+// ink words, then verbs. Clip has rule, matrix, verbs. Blurred substitutes
+// sigma for op. Fill and stroke have op, color, alpha, matrix, rule or
+// four style words, verbs. Glyph runs have origin, color and document.
+// Blur rectangle has four coordinates, sigma and optional tint pair.
+fn gp_payload(tag,n: u32) -> bool:
+	if tag<2: return n==0
+	if tag<=4: return n>=7 and (n-7)%7==0
+	if tag==5: return n>=10 and (n-10)%7==0
+	if tag==6: return n>=13 and (n-13)%7==0
+	if tag==7: return n>=5
+	return tag==8 and n==7
+
+@export_abi
+pub fn gp_append(edit list: Slice[u32],tag: u32,payload: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if list.len<4 or not gp_payload(tag:,n: payload.len): return false
+	let at=list[0]
+	if at<2 or at>list.len-2 or payload.len>list.len-at-2: return false
+	if list[1]>(at-2)/2: return false
+	list[at]=tag
+	list[at+1]=payload.len
+	for i in 0..<payload.len:
+		list[at+2+i]=payload[i]
+	list[0]=at+2+payload.len
+	list[1]=list[1]+1
+	return true
+
+@export_abi
+pub fn gp_list_next(list: Slice[u32],at: u32) -> u32:
+	if list.len<2 or list[0]>list.len or at<2 or at>=list[0] or list[0]-at<2: return 0
+	let n=list[at+1]
+	if n>list[0]-at-2 or not gp_payload(tag: list[at],n:): return 0
+	return at+2+n
+
+// 0 draw, 1 skip, 2 invalid overlay, 3 shadow budget, 4 missing
+// rasterizer, 5 invalid blur sigma. Refused work consumes no credit.
+@export_abi
+pub fn gp_admit(tag,op: u32,overlay,empty,rasterizer: bool,sigma: u32,charge: u64,edit left: u64) -> u32:
+	if overlay and (tag<5 or (tag<=6 and op!=0)): return 2
+	if tag==4:
+		if charge>left: return 3
+		left=left-charge
+	if tag==5 or tag==6 or tag==7:
+		if empty: return 1
+		if tag==7 and not rasterizer: return 4
+	if tag==8:
+		if sigma>=0x7f800000 and sigma!=0x80000000: return 5
+	return 0
+// Plan a blend after clipping. Return a bit mask indicating copy planning,
+// erase extent, erase outside the shape, ordinary draw or floored passes.
+@export_abi
+pub fn gp_route(op: u32,fractional,transparent,floor: bool,alpha: u32) -> u32:
+	let unbounded=op==2 or (op>=8 and op<=11)
+	if op>=12:
+		if transparent: return 0
+		return 1
+	if unbounded:
+		if op==2: return 10
+		if fractional: return 1
+		return 12
+	if transparent: return 0
+	if floor and op==0 and alpha<255: return 16
+	return 8
+
+@export_abi
+pub fn gp_coverage_run(bytes: Slice[u8],start: u32) -> u32:
+	if start>=bytes.len: return start
+	let full=bytes[start]==255
+	var i=start+1
+	while i<bytes.len and (bytes[i]==255)==full:
+		i+=1
+	return i
+
+@export_abi
+pub fn gp_diminish(alpha: u32,edit dst: Slice[u32]) -> bool:
+	if alpha==0 or alpha>=255 or dst.len!=3: return false
+	let denom: f32=256.0
+	let e: f32=0.001953125
+	let k=f64_to_f32(u32_to_f64(alpha))/denom
+	dst[0]=f32_to_bits(e)
+	dst[1]=f32_to_bits(k)
+	dst[2]=f32_to_bits(e/k)
+	return true

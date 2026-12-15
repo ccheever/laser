@@ -1,0 +1,46 @@
+// Fixed-stride storage behind the same private queue operations as the
+// native owner. The first element is a high-water mark, not a byte count.
+// Resize only between calls, copying the populated prefix verbatim.
+fn ch_nodes(nodes: Slice[u32]) -> u32:
+	return nodes[0]
+
+fn ch_words(words: Slice[u64]) -> u32:
+	return as_u32(words[0])
+
+fn ch_node(nodes: Slice[u32], i: u32) -> ChNode:
+	let p=1+4*i
+	return ChNode(ticket: nodes[p], next: nodes[p+1], first: nodes[p+2], length: nodes[p+3])
+
+fn ch_word(words: Slice[u64], i: u32) -> ChWord:
+	let p=1+2*i
+	return ChWord(bits: words[p], next: as_u32(words[p+1]))
+
+fn ch_set_node(edit nodes: Slice[u32], i: u32, node: ChNode) -> bool:
+	let p=1+4*i
+	nodes[p]=node.ticket
+	nodes[p+1]=node.next
+	nodes[p+2]=node.first
+	nodes[p+3]=node.length
+	return true
+
+fn ch_set_word(edit words: Slice[u64], i: u32, word: ChWord) -> bool:
+	let p=1+2*i
+	words[p]=word.bits
+	words[p+1]=as_u64(word.next)
+	return true
+
+fn ch_next(edit nodes: Slice[u32], i, link: u32) -> bool:
+	nodes[2+4*i]=link
+	return true
+
+fn ch_add_node(edit nodes: Slice[u32], node: ChNode) -> bool:
+	let i=nodes[0]
+	if i>=(nodes.len-1)/4: return false
+	nodes[0]=i+1
+	return ch_set_node(edit nodes:, i:, node:)
+
+fn ch_add_word(edit words: Slice[u64], word: ChWord) -> bool:
+	let i=as_u32(words[0])
+	if i>=(words.len-1)/2: return false
+	words[0]=as_u64(i+1)
+	return ch_set_word(edit words:, i:, word:)

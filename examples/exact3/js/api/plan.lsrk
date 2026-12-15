@@ -1,0 +1,51 @@
+// Project the shared value store into pre-order ABI cells. Only text needs
+// an offset back into the original input. The reader already validated it.
+@export_abi
+pub fn ja_plan_decode(data: Slice[u8], edit nodes: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var r=plan_reader_new()
+	let root=plan_value_from_bytes(edit slots:, edit cells:, edit r:, data:)
+	if plan_sticky_failed(r) or plan_value_tag(root)!=6: return 0
+	var walk: Arena[PlanRowsIter]=arena_new(0)
+	var v=root
+	var n: u32=0
+	var at: u32=0
+	while true:
+		if n>=nodes.len/2: return 0
+		let tag=as_u32(plan_values_wire_tag(v))
+		at+=1
+		var bits: u64=0
+		if tag==0:
+			bits=v.payload
+			at+=8
+		if tag==1:
+			bits=v.payload
+			at+=1
+		if tag==2:
+			let size=plan_value_text_len(slots:, v:)
+			at+=4
+			bits=as_u64(at)|(as_u64(size)<<32)
+			at+=size
+		if tag>=5:
+			let span=plan_items_as_slice(slots:, v:)
+			if tag>=6:
+				bits=as_u64(span.len)
+				at+=4
+			if span.len!=0:
+				if not walk.push(plan_items_iter(slots:, v:)): return 0
+		nodes[n*2]=as_u64(tag)
+		nodes[n*2+1]=bits
+		n+=1
+		if walk.len==0: break
+		var frame=plan_values_next(walk)
+		v=cells.at(frame.front)
+		frame.front+=1
+		if frame.front==frame.back:
+			walk.pop()
+		else:
+			let top=walk.len-1
+			walk[top]=frame
+	if not plan_value_release(edit slots:, cells:, v: root): return 0
+	return n

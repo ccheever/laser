@@ -1,14 +1,14 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 gpu/manifest/src/dxil.rs,328,src,complete,3,dxil.lsrk checksum.lsrk verify.lsrk digest.lsrk,Includes two embedded tests
-gpu/manifest/src/dxil_file.rs,66,src,complete,3,file.lsrk records.lsrk verify.lsrk,DXIL codec and identity checks
-gpu/manifest/src/file.rs,431,src,partial,3,file.lsrk reader.lsrk records.lsrk digest.lsrk bytes.lsrk vendor/base/001/text.lsrk,Rust Field still marshals both directions
+gpu/manifest/src/dxil_file.rs,66,src,complete,3,file.lsrk values.lsrk records.lsrk verify.lsrk identities.lsrk,DXIL codec and identity checks
+gpu/manifest/src/file.rs,431,src,complete,3,file.lsrk values.lsrk device.lsrk reader.lsrk records.lsrk digest.lsrk bytes.lsrk vendor/base/001/text.lsrk,K writes and parses all record fields and traces field spans
 gpu/manifest/src/file_tests.rs,158,test,replayed,3,tests.lsrk,Five cases including 691 field mutations
 gpu/manifest/src/hash.rs,125,src,complete,3,hash.lsrk digest.lsrk api.lsrk,Streaming SHA and tagged keys
-gpu/manifest/src/lib.rs,170,src,complete,3,types.lsrk records.lsrk device.lsrk vendor/device/shader.lsrk api.lsrk metal.lsrk,Device views and stage indices
+gpu/manifest/src/lib.rs,170,src,complete,3,types.lsrk records.lsrk device.lsrk vendor/device/shader.lsrk api.lsrk metal.lsrk identities.lsrk,Device views and stage indices
 gpu/manifest/src/library.rs,78,src,complete,3,library.lsrk quote.lsrk,Names borrow library ranges
 gpu/manifest/src/library_tests.rs,56,test,replayed,3,tests.lsrk,One case
 gpu/manifest/src/tests.rs,388,test,replayed,3,tests.lsrk,Ten cases including split and one-shot FIPS
-gpu/manifest/src/verify.rs,209,src,complete,3,metal.lsrk verify.lsrk,Ordered callback requests and responses
-gpu/manifest/src/vulkan/mod.rs,329,src,complete,1,vulkan.lsrk interfaces.lsrk verify.lsrk digest.lsrk,SPIR-V and interface checks
+gpu/manifest/src/verify.rs,209,src,complete,3,metal.lsrk verify.lsrk identities.lsrk,Ordered callback requests and responses
+gpu/manifest/src/vulkan/mod.rs,329,src,complete,3,vulkan.lsrk interfaces.lsrk verify.lsrk digest.lsrk,SPIR-V and interface checks
 gpu/manifest/src/vulkan/tests.rs,208,test,replayed,3,tests.lsrk,Five cases
-gpu/manifest/src/vulkan_file.rs,73,src,complete,3,file.lsrk records.lsrk verify.lsrk,Vulkan codec and identity checks
+gpu/manifest/src/vulkan_file.rs,73,src,complete,3,file.lsrk values.lsrk records.lsrk verify.lsrk identities.lsrk,Vulkan codec and identity checks

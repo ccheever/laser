@@ -1,0 +1,18 @@
+fn ca_check_routes_root(x: Slice[u8], root: bool, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let routes=ca_first(x:, root: 1, tag: CA_ROUTES)
+	let theme=ca_first(x:, root: 1, tag: CA_THEME)
+	let app=ca_first(x:, root: 1, tag: CA_APP)
+	var p: u32=0
+	if routes!=0 and (not root or ca_first(x:, root: 1, tag: CA_COMPONENT)==0):
+		p=ca_error(edit d:, pos: 0, span: ca_span(x,routes), id: b"analyze-routes-not-root")
+		p=ca_text(edit d:, p:, s: b"`routes` belongs to the app's root file")
+	else if theme!=0 and not root:
+		p=ca_error(edit d:, pos: 0, span: ca_span(x,theme), id: b"analyze-theme-not-root")
+		p=ca_text(edit d:, p:, s: b"`theme` belongs to the app's root file: a package's views use the app's names")
+	else if app!=0 and not root:
+		p=ca_error(edit d:, pos: 0, span: ca_span(x,app), id: b"analyze-app-not-root")
+		p=ca_text(edit d:, p:, s: b"`app ... uses [...]` belongs to the app's root file")
+	if p==0: return 0
+	return ca_byte(edit d:, p:, v: 0)
+

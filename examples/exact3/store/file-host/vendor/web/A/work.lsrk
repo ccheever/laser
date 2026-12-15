@@ -1,0 +1,47 @@
+// CRC-32 work seen by the native observer. A rejected record only
+// charges if validation reached its enclosing sum. The host stores a
+// separate meter for each thread and never decides the charge.
+fn sw_slot_charge(b: Slice[u8], head: bool) -> u64:
+	facets no_gc, fuel
+	if b.len!=4096: return 0
+	let used=sw_layout_end(b:, base: sw_layout_base(head))
+	if used==0: return 0
+	var kind: u32=5
+	if head: kind=6
+	if not sw_covered(b:, kind:, size: 4096, used:): return 0
+	return 4092
+
+// Events 1 and 2 seal a header or unit. Events 3 to 7 read a selector,
+// run, root, head or the complete slots file, including rejected heads.
+@export_abi
+pub fn sw_crc_work(event: u32, b: Slice[u8], edit meter: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if meter.len!=1 or event<1 or event>7: return false
+	var n: u64=0
+	if event==1: n=60
+	if event==2: n=4092
+	if event==3 and sw_covered(b:, kind: 4, size: 64, used: 52): n=60
+	if event==4 and sw_run_covered(b): n=60
+	if event==5 or event==6: n=sw_slot_charge(b:, head: event==6)
+	if event==7 and sw_slots_length(as_u64(b.len))==0:
+		for i in 0..<7:
+			n+=sw_slot_charge(b: b.tail(i*4096).take(4096), head: i>=3)
+	meter[0]+=n
+	return true
+
+@export_abi
+pub fn sw_read_work(form: u32, bytes: u64, edit totals: Slice[u64]) -> u64:
+	if form>2 or totals.len!=3: return 0
+	totals[form]+=bytes
+	return bytes
+
+@export_abi
+pub fn sw_corrupt(edit tables: Slice[u32], table, index: u32) -> bool:
+	if table>=16 or index>=256 or tables.len!=4096: return false
+	let at=table*256+index
+	tables[at]=tables[at]^1
+	return true
+
+@export_abi
+pub fn sw_finish(raw: u32) -> u32:
+	return ~raw

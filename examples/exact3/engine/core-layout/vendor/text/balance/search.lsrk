@@ -1,0 +1,167 @@
+// @ref LLP 0038#balanced-line-selection — row k covers endpoints
+// k..k+columns-1. Keep the charge and outstanding callback in the job.
+const BALANCE_READY: u32=0
+const BALANCE_PENDING: u32=1
+const BALANCE_MEASURE: u32=2
+const BALANCE_INVALID: u32=3
+const BALANCE_SPACE: u32=4
+
+record BalanceJob:
+	width: f64
+	lines: u32
+	columns: u32
+	line: u32
+	start: u32
+	end: u32
+	previous: u32
+	current: u32
+	chunk: u32
+	measuring: bool
+	remaining: u32
+	spent: u32
+	status: u32
+
+// The first lines words hold an immutable greedy copy. Parent storage
+// grows by one cell at a time so even a huge search can run a prefix.
+@export_abi
+fn balance_new(count: u32, greedy: Slice[u32], raw: i32, limit: u32, edit words: Slice[u32], edit costs: Slice[f64]) -> BalanceJob:
+	facets no_gc, fuel
+	var s=BalanceJob(width: balance_pixels(raw:), lines: greedy.len, columns: 0, line: 1, start: 0, end: 1, previous: 0, current: 0, chunk: 0, measuring: false, remaining: 0, spent: 0, status: BALANCE_INVALID)
+	if count==0: return s
+	var last=0
+	for i in 0..<greedy.len:
+		if i>0 and greedy[i]<=last: return s
+		last=greedy[i]
+	if last!=count-1: return s
+	s.status=BALANCE_SPACE
+	if words.len<greedy.len: return s
+	if greedy.len>0 and greedy.len<=limit and greedy.len<count:
+		let columns=count-greedy.len
+		if columns>costs.len/2: return s
+		s.columns=columns
+		s.previous=1
+		costs[0]=0.0
+	for i in 0..<greedy.len:
+		words[i]=greedy[i]
+	s.status=BALANCE_PENDING
+	return s
+
+@export_abi
+fn balance_search(count: u32, greedy: Slice[u32], raw: i32, limit: u32, edit words: Slice[u32], edit costs: Slice[f64]) -> BalanceJob:
+	facets no_gc, fuel
+	return balance_new(count:, greedy:, raw:, limit:, edit words:, edit costs:)
+
+fn balance_finish(s: BalanceJob, words: Slice[u32], costs: Slice[f64], edit ends: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=s.lines
+	let stride=s.columns
+	let base=(n&1)*stride
+	if stride==0 or not balance_finite(x: costs[base+stride-1]):
+		for i in 0..<n:
+			ends[i]=words[i]
+		return BALANCE_READY
+	var at=stride-1
+	for j in 0..<n:
+		let k=n-j
+		ends[k-1]=k+at
+		at=words[n+(k-1)*stride+at]
+	return BALANCE_READY
+
+// An unanswered measurement yields the same pair, even with zero credit.
+// Callback charges are reflected by passing the updated budget back in.
+@export_abi
+fn balance_step(job: BalanceJob, remaining, spent: u32, answered: bool, used: f64, edit words: Slice[u32], edit costs: Slice[f64], edit ends: Slice[u32]) -> BalanceJob:
+	facets no_gc, fuel
+	var s=job
+	s.remaining=remaining
+	s.spent=spent
+	if s.status==BALANCE_INVALID: return s
+	let n=s.lines
+	let w=s.columns
+	if ends.len<n or words.len<n or costs.len/2<w:
+		s.status=BALANCE_SPACE
+		return s
+	if s.measuring and not answered:
+		s.status=BALANCE_MEASURE
+		return s
+	if w>0:
+		while s.line<=n:
+			let row=s.line-1
+			let prev=(row&1)*w
+			let next=w-prev
+			while s.end<s.line+w:
+				let cell=s.end-s.line
+				let slot=as_u64(n)+as_u64(row)*as_u64(w)+as_u64(cell)
+				if slot>=as_u64(words.len):
+					s.status=BALANCE_SPACE
+					return s
+				let pos=as_u32(slot)
+				if cell==s.current:
+					costs[next+cell]=f64_from_bits(BALANCE_EXP)
+					words[pos]=BALANCE_MAX
+					s.current=s.current+1
+				while s.start<s.end:
+					let i=s.start
+					let prior=i-row
+					if not s.measuring:
+						if s.chunk==0:
+							if s.remaining==0:
+								s.status=BALANCE_PENDING
+								return s
+							s.remaining=s.remaining-1
+							if s.spent!=BALANCE_MAX: s.spent=s.spent+1
+							s.chunk=256
+						s.chunk=s.chunk-1
+						if prior>=s.previous or not balance_finite(x: costs[prev+prior]):
+							s.start=i+1
+							continue
+						s.measuring=true
+						s.status=BALANCE_MEASURE
+						return s
+					s.measuring=false
+					s.start=i+1
+					if s.end!=i+1 and not balance_fits(used:, offer: s.width): continue
+					let slack=s.width-used
+					let cost=costs[prev+prior]+slack*slack
+					if cost<costs[next+cell]:
+						costs[next+cell]=cost
+						words[pos]=prior
+				s.end=s.end+1
+				s.start=row
+			s.previous=s.current
+			s.current=0
+			s.start=s.line
+			s.line=s.line+1
+			s.end=s.line
+	s.status=balance_finish(s:, words:, costs:, edit ends:)
+	return s
+
+// Table mode uses row-major (start,end) measurements. Prefix mode is
+// convenient for additive metrics. Other shapers drive balance_step.
+@export_abi
+fn balance_poll(job: BalanceJob, remaining, spent: u32, widths: Slice[f64], table: bool, edit words: Slice[u32], edit costs: Slice[f64], edit ends: Slice[u32]) -> BalanceJob:
+	facets no_gc, fuel
+	var s=balance_step(job:, remaining:, spent:, answered: false, used: 0.0, edit words:, edit costs:, edit ends:)
+	while s.status==BALANCE_MEASURE:
+		var used: f64=0.0
+		if table:
+			let slot=as_u64(s.start)*as_u64(s.lines+s.columns)+as_u64(s.end)
+			if slot>=as_u64(widths.len):
+				s.status=BALANCE_SPACE
+				return s
+			used=widths[as_u32(slot)]
+		else:
+			if s.end>=widths.len:
+				s.status=BALANCE_SPACE
+				return s
+			used=widths[s.end]-widths[s.start]
+		s=balance_step(job: s, remaining: s.remaining, spent: s.spent, answered: true, used:, edit words:, edit costs:, edit ends:)
+	return s
+
+@export_abi
+fn balance_select(count: u32, greedy: Slice[u32], raw: i32, limit: u32, widths: Slice[f64], table: bool, edit words: Slice[u32], edit costs: Slice[f64], edit ends: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var s=balance_new(count:, greedy:, raw:, limit:, edit words:, edit costs:)
+	while s.status==BALANCE_PENDING:
+		s=balance_poll(job: s, remaining: BALANCE_MAX, spent: 0, widths:, table:, edit words:, edit costs:, edit ends:)
+	return s.status

@@ -1,0 +1,33 @@
+// 0 blank, 1 rendered, 2 suspended. Caller keeps a byte offset across polls.
+fn la_tree_scan_part(text: Slice[u8], rule: u32, edit offset: u32) -> u32:
+	facets fuel
+	if text.len==0:
+		offset=0
+		return 0
+	if rule>LA_WHITE_SPACE_NOWRAP and rule!=LA_WHITE_SPACE_PRE_LINE:
+		offset=0
+		return 1
+	var i=offset
+	let size=text.len
+	var stop=size
+	if size-i>16384: stop=i+16384
+	while i<stop:
+		let b=text[i]
+		if not (b==32 or b==9 or b==13 or b==12 or (b==10 and rule!=LA_WHITE_SPACE_PRE_LINE)):
+			offset=0
+			return 1
+		i=i+1
+	if stop<size:
+		offset=stop
+		return 2
+	offset=0
+	return 0
+
+@export_abi
+pub fn la_rendered_text(text: Slice[u8], rule: u32) -> bool:
+	facets fuel
+	var offset: u32=0
+	var status: u32=2
+	while status==2:
+		status=la_tree_scan_part(text:, rule:, edit offset:)
+	return status==1

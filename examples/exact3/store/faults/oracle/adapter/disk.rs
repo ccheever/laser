@@ -54,7 +54,12 @@ impl Files {
         r.extend(at.to_le_bytes());
         r.extend(u32::try_from(n).unwrap().to_le_bytes());
         r.extend(data);
-        let mut dst = vec![0; 64];
+        let capacity = match tag {
+            2 | 18 => n.saturating_add(1),
+            15 | 16 => r.len(),
+            _ => 64,
+        };
+        let mut dst = vec![0; capacity];
         loop {
             let size = kcuts::sf_driver(r, &mut dst).unwrap();
             assert_ne!(size, u32::MAX);

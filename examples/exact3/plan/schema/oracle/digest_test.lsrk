@@ -1,7 +1,7 @@
-fn plan_schema_agrees(tmp: Slice[u8], n: u32, want: Slice[u8], at: u32) -> bool:
+fn plan_schema_agrees(n: PlanSchemaDigest, want: Slice[u8], at: u32) -> bool:
 	facets no_gc, fuel
 	let h=as_u64(want.read_u32_le(at))|(as_u64(want.read_u32_le(at+4))<<32)
-	return n!=0 and plan_schema_hash(tmp.take(n))==h
+	return n.ok and n.bits==h
 
 fn plan_schema_replay(input, want: Slice[u8], full: bool) -> bool:
 	facets no_gc, fuel
@@ -15,16 +15,16 @@ fn plan_schema_replay(input, want: Slice[u8], full: bool) -> bool:
 	let tables=plan_schema_get(s:, ends:, obj: 0, key: b"tables")
 	let ops=plan_schema_get(s:, ends:, obj: 0, key: b"opcodes")
 	let core=plan_core_abi_digest(s:, ends:, edit dst: tmp.as_mut_slice())
-	if not plan_schema_agrees(tmp: tmp.as_slice(), n: core, want:, at: 0): return false
+	if not plan_schema_agrees(n: core, want:, at: 0): return false
 	var i: u32=8
 	if full:
 		let n=plan_digest(s:, edit dst: tmp.as_mut_slice())
-		if not plan_schema_agrees(tmp: tmp.as_slice(), n:, want:, at: i): return false
+		if not plan_schema_agrees(n:, want:, at: i): return false
 		i+=8
 	while i<want.len:
 		let table=plan_schema_nth(s:, ends:, arr: tables, i: as_u32(want[i]))
 		let size2=plan_table_digest(s:, ends:, table:, ops:, edit dst: tmp.as_mut_slice())
-		if not plan_schema_agrees(tmp: tmp.as_slice(), n: size2, want:, at: i+1): return false
+		if not plan_schema_agrees(n: size2, want:, at: i+1): return false
 		i+=9
 	return true
 

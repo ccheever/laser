@@ -1,0 +1,116 @@
+@export_abi
+pub fn test_ibx_receive_0() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64, 4]=fixed_new()
+	var scratch: FixedArray[u8, 1]=fixed_new()
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 0, answer: 0, chunk: b"", edit tail: scratch.as_mut_slice())!=1: return false
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 0, answer: 0, chunk: b"", edit tail: scratch.as_mut_slice())!=2 or state[2]!=0: return false
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 0, answer: 0, chunk: b"", edit tail: scratch.as_mut_slice())!=4: return false
+	return state[1]==0
+@export_abi
+pub fn test_ibx_receive_1() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64, 4]=fixed_new()
+	var scratch: FixedArray[u8, 1]=fixed_new()
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 5, answer: 0, chunk: b"", edit tail: scratch.as_mut_slice())!=1: return false
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 5, answer: 0, chunk: b"AA", edit tail: scratch.as_mut_slice())!=2 or state[2]!=2: return false
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 5, answer: 0, chunk: b"AA", edit tail: scratch.as_mut_slice())!=3: return false
+	var buf0: FixedArray[u8, 2]=fixed_new()
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 5, answer: 0, chunk: b"AA", edit tail: buf0.as_mut_slice())!=1: return false
+	if buf0[0]!=65: return false
+	if buf0[1]!=65: return false
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 5, answer: 0, chunk: b"BBB", edit tail: scratch.as_mut_slice())!=2 or state[2]!=3: return false
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 5, answer: 0, chunk: b"BBB", edit tail: scratch.as_mut_slice())!=3: return false
+	var buf1: FixedArray[u8, 3]=fixed_new()
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 5, answer: 0, chunk: b"BBB", edit tail: buf1.as_mut_slice())!=1: return false
+	if buf1[0]!=66: return false
+	if buf1[1]!=66: return false
+	if buf1[2]!=66: return false
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 5, answer: 0, chunk: b"", edit tail: scratch.as_mut_slice())!=2 or state[2]!=0: return false
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 5, answer: 0, chunk: b"", edit tail: scratch.as_mut_slice())!=4: return false
+	return state[1]==5
+@export_abi
+pub fn test_ibx_receive_2() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64, 4]=fixed_new()
+	var scratch: FixedArray[u8, 1]=fixed_new()
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 6, answer: 0, chunk: b"", edit tail: scratch.as_mut_slice())!=1: return false
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 6, answer: 0, chunk: b"AA", edit tail: scratch.as_mut_slice())!=2 or state[2]!=2: return false
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 6, answer: 0, chunk: b"AA", edit tail: scratch.as_mut_slice())!=3: return false
+	var buf0: FixedArray[u8, 2]=fixed_new()
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 6, answer: 0, chunk: b"AA", edit tail: buf0.as_mut_slice())!=1: return false
+	if buf0[0]!=65: return false
+	if buf0[1]!=65: return false
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 6, answer: 1, chunk: b"", edit tail: scratch.as_mut_slice())!=2 or state[2]!=0: return false
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 6, answer: 0, chunk: b"", edit tail: scratch.as_mut_slice())!=1: return false
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 6, answer: 0, chunk: b"CC", edit tail: scratch.as_mut_slice())!=2 or state[2]!=2: return false
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 6, answer: 0, chunk: b"CC", edit tail: scratch.as_mut_slice())!=3: return false
+	var buf2: FixedArray[u8, 2]=fixed_new()
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 6, answer: 0, chunk: b"CC", edit tail: buf2.as_mut_slice())!=1: return false
+	if buf2[0]!=67: return false
+	if buf2[1]!=67: return false
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 6, answer: 0, chunk: b"", edit tail: scratch.as_mut_slice())!=2 or state[2]!=0: return false
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 6, answer: 0, chunk: b"", edit tail: scratch.as_mut_slice())!=4: return false
+	return state[1]==4
+@export_abi
+pub fn test_ibx_receive_3() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64, 4]=fixed_new()
+	var scratch: FixedArray[u8, 1]=fixed_new()
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 5, answer: 0, chunk: b"", edit tail: scratch.as_mut_slice())!=1: return false
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 5, answer: 0, chunk: b"AAAA", edit tail: scratch.as_mut_slice())!=2 or state[2]!=4: return false
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 5, answer: 0, chunk: b"AAAA", edit tail: scratch.as_mut_slice())!=3: return false
+	var buf0: FixedArray[u8, 4]=fixed_new()
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 5, answer: 0, chunk: b"AAAA", edit tail: buf0.as_mut_slice())!=1: return false
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 5, answer: 0, chunk: b"BB", edit tail: scratch.as_mut_slice())!=2 or state[2]!=2: return false
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 5, answer: 0, chunk: b"BB", edit tail: scratch.as_mut_slice())!=6: return false
+	return state[1]==4
+@export_abi
+pub fn test_ibx_receive_4() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64, 4]=fixed_new()
+	var scratch: FixedArray[u8, 1]=fixed_new()
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 5, answer: 0, chunk: b"", edit tail: scratch.as_mut_slice())!=1: return false
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 5, answer: 0, chunk: b"AAA", edit tail: scratch.as_mut_slice())!=2 or state[2]!=3: return false
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 5, answer: 0, chunk: b"AAA", edit tail: scratch.as_mut_slice())!=3: return false
+	var buf0: FixedArray[u8, 3]=fixed_new()
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 5, answer: 0, chunk: b"AAA", edit tail: buf0.as_mut_slice())!=1: return false
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 5, answer: 2, chunk: b"", edit tail: scratch.as_mut_slice())!=2 or state[2]!=0: return false
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 5, answer: 0, chunk: b"", edit tail: scratch.as_mut_slice())!=7: return false
+	return state[1]==3
+@export_abi
+pub fn test_ibx_receive_5() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64, 4]=fixed_new()
+	var scratch: FixedArray[u8, 1]=fixed_new()
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 70, answer: 0, chunk: b"", edit tail: scratch.as_mut_slice())!=1: return false
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 70, answer: 0, chunk: b"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", edit tail: scratch.as_mut_slice())!=2 or state[2]!=65: return false
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 70, answer: 1, chunk: b"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", edit tail: scratch.as_mut_slice())!=5: return false
+	return state[1]==0
+@export_abi
+pub fn test_ibx_receive_6() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64, 4]=fixed_new()
+	var scratch: FixedArray[u8, 1]=fixed_new()
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 3, answer: 0, chunk: b"", edit tail: scratch.as_mut_slice())!=1: return false
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 3, answer: 0, chunk: b"", edit tail: scratch.as_mut_slice())!=2 or state[2]!=0: return false
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 3, answer: 1, chunk: b"", edit tail: scratch.as_mut_slice())!=5: return false
+	return state[1]==0
+@export_abi
+pub fn test_ibx_receive_7() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64, 4]=fixed_new()
+	var scratch: FixedArray[u8, 1]=fixed_new()
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 2, answer: 0, chunk: b"", edit tail: scratch.as_mut_slice())!=1: return false
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 2, answer: 2, chunk: b"", edit tail: scratch.as_mut_slice())!=2 or state[2]!=0: return false
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 2, answer: 1, chunk: b"", edit tail: scratch.as_mut_slice())!=5: return false
+	return state[1]==0
+@export_abi
+pub fn test_ibx_receive_8() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64, 4]=fixed_new()
+	var scratch: FixedArray[u8, 1]=fixed_new()
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 5, answer: 0, chunk: b"", edit tail: scratch.as_mut_slice())!=1: return false
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 5, answer: 0, chunk: b"AAA", edit tail: scratch.as_mut_slice())!=2 or state[2]!=3: return false
+	if ibx_receive(edit state: state.as_mut_slice(), headroom: 5, answer: 1, chunk: b"AAA", edit tail: scratch.as_mut_slice())!=5: return false
+	return state[1]==0

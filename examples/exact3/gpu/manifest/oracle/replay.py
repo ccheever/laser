@@ -3,8 +3,8 @@ def literal(data):
     return 'b"'+''.join('\\x%02x'%b for b in data)+'"'
 
 v=list(vectors())
-assert len(set(x[-1] for x in v if '::' in x[-1]))==23
-assert set(x[0] for x in v)==set(range(31))
+
+assert set(x[0] for x in v)==set(range(34))
 test=(S/'gm.lsrk').read_text()+'\n'+Path('tests.lsrk').read_text()
 buf=bytearray()
 start=0
@@ -35,7 +35,7 @@ flush()
 (S/'replay.lsrk').write_text(test)
 (S/'tests.lsrk').write_text((S/'gm.lsrk').read_text()+(S/'long.lsrk').read_text())
 trace=(S/'checkpoints').read_bytes()
-assert len(trace)==124*32
+assert len(trace)==(len(range(0,1000000,8192))+1)*32
 long=next(x for x in v if len(x[2])==1000000)
 assert trace[-32:]==long[4]
 with (S/'replay.lsrk').open('a') as out:

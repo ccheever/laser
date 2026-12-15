@@ -1,0 +1,35 @@
+// Feed a committed World loan to the read path used by Tree. An old entity
+// must lose its loan even if the same slot already has a new transform.
+fn gc_pose_world_sample(store: Slice[u32], entity: GcEntity, expected: GcPose) -> bool:
+	if not gc_world_has(store:, entity:): return false
+	let at=gc_world_slot(entity.index)+3
+	var words: FixedArray[f32, 10]=fixed_new()
+	for i in 0..<10:
+		words[i]=f32_from_bits(store[at+i])
+	let local=GcTransform(pose: gc_pose_unpack(words.as_slice()))
+	let row=GcWorldPose(pose: local.pose)
+	let actual=gc_world_admit_world_pose(row:, pages: false, own: false, copy_raw: false, debug: true, count: 0)
+	return actual.count==1 and gc_pose_words_equal(a: actual.pose, b: expected)
+
+pub fn test_gc_pose_world() -> bool:
+	facets fuel
+	if not gc_pose_bind_fallback(source: 0, destination: 2): return false
+	if gc_pose_column_id(0)!=GC_WORLD_TRANSFORM: return false
+	var mem: FixedArray[u32, 40]=fixed_new()
+	let store=mem.as_mut_slice()
+	if not gc_world_new(edit store:): return false
+	var words: FixedArray[u32, 10]=fixed_new()
+	words[0]=0x80000000
+	words[6]=0x40000000
+	for i in 7..<10:
+		words[i]=0x3f800000
+	var bytes: FixedArray[u8, 40]=fixed_new()
+	if gc_data_encode_transform(words: words.as_slice(), edit dst: bytes.as_mut_slice())!=40: return false
+	let first=gc_world_spawn(edit store:, bytes: bytes.as_slice())
+	let expected=gc_pose_value(gc_pose_math_pose_identity())
+	if not gc_pose_world_sample(store:, entity: first, expected:): return false
+	if not gc_world_despawn(edit store:, entity: first): return false
+	let second=gc_world_spawn(edit store:, bytes: bytes.as_slice())
+	if first.index!=second.index or first.generation==second.generation: return false
+	if gc_pose_world_sample(store:, entity: first, expected:): return false
+	return gc_pose_world_sample(store:, entity: second, expected:)

@@ -99,3 +99,91 @@ for i in 0.. {
 }
 unreachable!()''')
 p.write_text(s)
+p=source/'shape.rs'
+s=p.read_text()
+s=body(s,'pub fn encode(&self, w:', '''let nodes=Nodes::new(self);
+    let mut dst=vec![0;nodes.refs.len()*18];
+    let n=gd_ffi::gd_shape_encode(&nodes.words,0,&mut dst).unwrap();
+    w.raw(&dst[..n as usize]);''')
+s=body(s,'pub fn decode(r:', '''let mut words=vec![0;64];
+    loop {
+        let result=gd_ffi::gd_shape_decode(r.rest(),&mut words).unwrap();
+        if result.code==8 {words.resize(words.len()*2,0); continue}
+        complete(r,result)?;
+        return Ok(Nodes::get(&words,0))
+    }''')
+s=body(s,'pub fn least(&self)', 'gd_ffi::gd_measure(&mut Nodes::new(self).words).unwrap()')
+s=body(s,'pub fn skip(&self, r:', '''let mut nodes=Nodes::new(self);
+    gd_ffi::gd_measure(&mut nodes.words).unwrap();
+    let result=gd_ffi::gd_skip_value(&nodes.words,r.rest(),r.fault() as u32).unwrap();
+    complete(r,result)''')
+s=body(s,'pub fn evolved(','''let old=Nodes::new(self);
+    let now=Nodes::new(current);
+    let mut mapping=vec![0;old.refs.len()];
+    crate::codec::status(gd_ffi::gd_evolved(&old.words,&now.words,&now.retired,&mut mapping,ty).unwrap())?;
+    let mut entries=vec![0;2*old.refs.len()];
+    for i in 0..old.refs.len(){
+        let plan=gd_ffi::gd_wire_plan(&old.words,&now.words,&mapping,(8*i) as u32,&mut entries).unwrap();
+        crate::codec::status(plan)?;
+        if plan.written!=0 {
+            let fields:Vec<_>=entries.chunks_exact(2).take(plan.reads as usize).map(|pair|WireField{tag:pair[0],skip:old.refs.get(pair[1] as usize).copied().flatten().cloned()}).collect();
+            wire.record_fields(plan.ty,&fields)?;
+        }
+    }
+    Ok(())''')
+s=s[:s.index('fn encode_fields(')]+s[s.index('fn label('):]
+s=s[:s.index('    fn within(')]+s[s.index('    /// Checks that a value saved'):]
+s=s[:s.index('    fn skip_many(')]+s[s.index('    /// The fewest bytes'):]
+p.write_text(s+Path('oracle/adapter/shape.rs').read_text())
+
+p=source/'fixed.rs'
+s=body(p.read_text(),'pub fn push(','''let action=gd_ffi::gd_seq_op(self.len,N as u32,1).unwrap();
+crate::codec::status(action)?;
+self.items[action.reads as usize]=item;
+self.len=action.pos;
+Ok(())''')
+s=body(s,'pub fn pop(','''let action=gd_ffi::gd_seq_op(self.len,N as u32,0).unwrap();
+self.len=action.pos;
+(action.written!=0).then(||std::mem::take(&mut self.items[action.reads as usize]))''')
+s=body(s,'pub fn clear(','''let a=gd_ffi::gd_seq_op(self.len,N as u32,2).unwrap();
+for _ in 0..a.written { self.pop(); }''')
+guard='''let len = r.u32()? as usize;
+        if len > N {
+            return Err(DecodeError::TooLong { capacity: N, len });
+        }'''
+assert s.count(guard)==2
+s=s.replace(guard,'''let len=r.u32()?;
+crate::codec::status(gd_ffi::gd_capacity(len,N as u32).unwrap())?;''')
+p.write_text(s)
+
+p=source/'refusal.rs'
+s=p.read_text()
+p.write_text(s[:s.index('impl Refusal {')]+Path('oracle/adapter/refusal.rs').read_text()+s[s.index('/// Raises a typed refusal'):])
+
+p=source/'index.rs'
+s=p.read_text().replace('pairs: Vec<(u64, u32)>, destination:', 'order:Vec<u32>, pairs: Vec<(u64, u32)>, destination:')
+s=body(s,'fn finish_sort(','''let rev = scratch.fault() == SortFault::ReverseEqual;
+scratch.order.resize(len,0);
+scratch.destination.resize(len,0);
+let mut state=gd_ffi::GDOrder::default();
+let mut answer=0;
+loop {
+    state=gd_ffi::gd_sort_step(&state,&mut scratch.order,&mut scratch.destination,len as u32,answer,rev).unwrap();
+    if state.request==2 { break; }
+    assert_eq!(state.request,1);
+    let (i,j)=(state.left,state.right);
+    let value=match &mut cmp {
+        Some(f)=>f(i,j),
+        None=>scratch.pairs[i as usize].0.cmp(&scratch.pairs[j as usize].0)
+    };
+    answer=match value{Ordering::Less=>0,Ordering::Equal=>1,Ordering::Greater=>2};
+}''')
+s=body(s,'fn apply_permutation(','''let mut at=0;
+let n=dest.len() as u32;
+loop {
+    let action=gd_ffi::gd_swap_next(dest,n,at).unwrap();
+    if action==u64::MAX { break; }
+    at=(action>>32) as u32;
+    swap(at as usize,action as u32 as usize);
+}''')
+p.write_text(s)

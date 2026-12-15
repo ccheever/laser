@@ -1,0 +1,121 @@
+from "radix.lsrk" import base_hex4
+
+// serde::de::IgnoredAny discards string bytes. Escape syntax still
+// matters, but raw UTF-8 and surrogate pairing are not validated.
+fn base_skip_string(s: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var i=start+1
+	while i<s.len:
+		let c=s[i]
+		i+=1
+		if c==34: return i
+		if c<32: return 0
+		if c==92:
+			if i==s.len: return 0
+			let b=s[i]
+			i+=1
+			if b==117:
+				if base_hex4(s:, at: i)==65536: return 0
+				i+=4
+			else:
+				if b!=34 and b!=47 and b!=92 and b!=98 and b!=102 and b!=110 and b!=114 and b!=116: return 0
+	return 0
+
+fn base_skip_digits(s: Slice[u8], start: u32) -> u32:
+	for i in start..<s.len:
+		if s[i]<48 or s[i]>57: return i
+	return s.len
+
+fn base_skip_number(s: Slice[u8], start: u32) -> u32:
+	var i=start
+	if s[i]==45: i+=1
+	if i==s.len or s[i]<48 or s[i]>57: return 0
+	if s[i]==48:
+		i+=1
+		if i<s.len and s[i]>=48 and s[i]<=57: return 0
+	else: i=base_skip_digits(s:, start: i)
+	if i<s.len and s[i]==46:
+		i+=1
+		let end=base_skip_digits(s:, start: i)
+		if end==i: return 0
+		i=end
+	if i<s.len and (s[i]==69 or s[i]==101):
+		i+=1
+		if i<s.len and (s[i]==43 or s[i]==45): i+=1
+		let end=base_skip_digits(s:, start: i)
+		if end==i: return 0
+		i=end
+	return i
+
+fn base_skip_ws(s: Slice[u8], at: u32) -> u32:
+	for i in at..<s.len:
+		let c=s[i]
+		if c!=9 and c!=10 and c!=13 and c!=32: return i
+	return s.len
+
+// Ignore a single value at start. The supplied stack has one byte per
+// open container, independent of the Value deserializer recursion budget.
+@export_abi
+pub fn base_ignore(s: Slice[u8], start: u32, edit stack: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if start>s.len: return -2
+	var depth: u32=0
+	var i=start
+	var complete=false
+	while true:
+		if depth==0 and complete: return as_i64(i)
+		i=base_skip_ws(s:, at: i)
+		if i==s.len: return -2
+		if depth!=0:
+			let close=stack[depth-1]
+			if s[i]==close:
+				i+=1
+				depth-=1
+				complete=true
+				continue
+			if complete:
+				if s[i]!=44: return -2
+				i=base_skip_ws(s:, at: i+1)
+				if i==s.len: return -2
+			if close==125:
+				if s[i]!=34: return -2
+				i=base_skip_string(s:, start: i)
+				if i==0: return -2
+				i=base_skip_ws(s:, at: i)
+				if i==s.len or s[i]!=58: return -2
+				i=base_skip_ws(s:, at: i+1)
+				if i==s.len: return -2
+		let c=s[i]
+		if c==91 or c==123:
+			if depth==stack.len: return -1
+			stack[depth]=c+2
+			depth+=1
+			i+=1
+			complete=false
+			continue
+		complete=true
+		if c==34:
+			i=base_skip_string(s:, start: i)
+		else if c==110 and s.len-i>=4 and s[i+1]==117 and s[i+2]==108 and s[i+3]==108:
+			i+=4
+		else if c==116 and s.len-i>=4 and s[i+1]==114 and s[i+2]==117 and s[i+3]==101:
+			i+=4
+		else if c==102 and s.len-i>=5 and s[i+1]==97 and s[i+2]==108 and s[i+3]==115 and s[i+4]==101:
+			i+=5
+		else:
+			i=base_skip_number(s:, start: i)
+		if i==0: return -2
+	return -2
+
+// Call immediately after a key event. Failure leaves the reader unchanged.
+@export_abi
+pub fn base_skip_field(s: Slice[u8], edit state: Slice[u32], edit stack: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if state.len<135 or state[7]!=0 or state[2]!=3 or state[0]>s.len: return -2
+	let colon=base_skip_ws(s:, at: state[0])
+	if colon==s.len or s[colon]!=58: return -2
+	let end=base_ignore(s:, start: colon+1, edit stack:)
+	if end>=0:
+		state[0]=as_u32(end)
+		state[2]=1
+	return end

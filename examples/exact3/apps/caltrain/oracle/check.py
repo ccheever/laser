@@ -1,0 +1,110 @@
+"""Replay recorded answers and build the native adapter in isolated scratch."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import subprocess
+import sys
+
+root = Path.cwd()
+env = os.environ.copy()
+tree = Path(env['RUST_TREE']).resolve()
+target = Path(env['CARGO_TARGET_DIR']).resolve()
+laser = env['LASER']
+package, subdir, deps = Path('oracle/package').read_text().splitlines()
+src = tree / subdir
+work = target / ('k_' + package.replace('-', '_'))
+work.mkdir(parents=True, exist_ok=True)
+bench = sys.argv[1:] == ['bench']
+env.update(TMPDIR=str(target.parent), CARGO_MANIFEST_DIR=str(src), K_ABI=str(work/'app.rs'))
+data = dict(rust='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
+            compiler='dc92ac9bdf9c69cb80b57c2959c232341494323a',
+            host=platform.platform(), package=package, commands=[],
+            rung3=dict(dependents=0, status='open'))
+def run(*args, cwd=work, quiet=False, refusal=False):
+    cmd = list(map(str,args))
+    label = ' '.join(cmd)
+    for a,b in [(str(work),'$WORK'),(str(root),'$APP'),(str(tree),'$RUST_TREE'),
+                (str(target),'$CARGO_TARGET_DIR'),(laser,'$LASER')]:
+        label = label.replace(a,b)
+    proc = subprocess.run(cmd,cwd=cwd,env=env,stdout=subprocess.PIPE,
+                          stderr=subprocess.STDOUT,text=True)
+    text = proc.stdout
+    data['commands'].append([label,proc.returncode])
+    if refusal:
+        if not proc.returncode or 'passed' not in text or 'FAIL' not in text:
+            raise RuntimeError(label+'\n'+text[-2000:])
+    elif proc.returncode:
+        raise RuntimeError(label+'\n'+text[-4000:])
+    elif not quiet:
+        print(text.strip()[:600],flush=True)
+    return text
+
+def cargo():
+    log = run('cargo','test','--offline','--locked','-p',package,
+              *(['--no-run'] if bench or 'record' in sys.argv else []),
+              '--message-format=json',cwd=tree,quiet=True)
+    links = work / 'deps'
+    links.mkdir(exist_ok=True)
+    for old in links.iterdir():
+        if old.is_symlink(): old.unlink()
+    libs = {}
+    for line in log.splitlines():
+        if not line.startswith('{'): continue
+        msg = json.loads(line)
+        if msg['reason']=='build-script-executed' and package in msg['package_id']:
+            env['OUT_DIR']=msg['out_dir']
+        if msg['reason']=='compiler-artifact':
+            for path in msg['filenames']:
+                if path.endswith(('.rlib','.dylib','.so')):
+                    link = links / Path(path).name
+                    if not link.is_symlink(): link.symlink_to(path)
+                if path.endswith('.rlib'): libs[msg['target']['name']]=path
+    data['rust_tests']=sum(map(int,re.findall(r'test result: ok. (\d+) passed',log)))
+    assert data['rust_tests'] or bench or 'record' in sys.argv
+    return libs
+
+def rust(name, source, extra=(), link=False):
+    cmd=['rustc','--edition=2021','-O','-L',work/'deps',source,'-o',work/name]
+    for dep in deps.split():
+        cmd.extend(['--extern',dep+'='+libs[dep]])
+    if link: cmd.extend(['-C','link-arg='+str(work/'app.o')])
+    return run(*cmd,*extra,quiet=True)
+
+def literal(b):
+    return 'b"'+''.join(chr(x) if 32<=x<=126 and x not in (34,92)
+                         else '\\x%02x'%x for x in b)+'"'
+
+def native():
+    log=run(laser,'build','app.lsrk','--release','--lean','--emit-abi','.')
+    data['rung1']=dict(zip(['approved','sites'],map(int,re.search(
+        r'(\d+)/(\d+) CheckIr sites approved',log).groups())))
+    data['rung1']['residual']=int(re.search('emitted=(\\d+)',log)[1])
+    run('clang','-O3','-ffp-contract=off','-c','app.c','-o','app.o',quiet=True)
+
+def replay(tests):
+    combined=source+'\n'+tests
+    (work/'replay.lsrk').write_text(combined)
+    out=run(laser,'test','replay.lsrk')
+    n=int(re.search(r'(\d+)/(\d+) passed',out)[1])
+    assert n and n==combined.count('pub fn test_')
+    run(laser,'build','replay.lsrk','--release','--lean','--target=wasm32','-o','app.wasm')
+    count=int(run('node',root/'oracle/wasm.js',quiet=True))
+    assert count==n,(count,n)
+    data['rung2']=dict(native_sanitized_pilot=n,wasm=count,refused=[])
+    for old,new in json.loads(Path('oracle/mutations.json').read_text()):
+        assert old in source,old
+        (work/'fault.lsrk').write_text(source.replace(old,new,1)+'\n'+tests)
+        run(laser,'test','fault.lsrk',quiet=True,refusal=True)
+        data['rung2']['refused'].append(old)
+        print('refused',old,flush=True)
+
+libs=cargo()
+source='\n'.join(Path(p).read_text() for p in Path('oracle/order').read_text().split())
+(work/'app.lsrk').write_text(source)
+native()
+exec(Path('oracle/cases.py').read_text())
+if not bench:
+    Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')

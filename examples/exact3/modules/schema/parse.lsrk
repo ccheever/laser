@@ -1,0 +1,350 @@
+fn ms_in_scope(s: Slice[u8], start, end, key: u32, views: bool) -> bool:
+	facets no_gc, fuel
+	var p=start
+	while p<end:
+		let tag=s[p+4]
+		var check=tag==15 or tag==16 or tag==17 or tag==20
+		if views: check=tag==11 or tag==18 or tag==19
+		if check and ms_equal(s:, a: p+5, b: key): return true
+		p=ms_next(s:, p:)
+	return false
+
+fn ms_named_error(edit dst: Slice[u8], p: u32, msg: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let size=dst.read_u32_le(p)-1
+	if dst.len<msg.len or dst.len-msg.len<size: return -1
+	if p+5>=msg.len:
+		for i in 0..<size:
+			dst[msg.len+i]=dst[p+5+i]
+	else:
+		for i in 0..<size:
+			dst[msg.len+size-1-i]=dst[p+5+size-1-i]
+	var n: u32=0
+	if not ms_put(edit dst:, edit n:, v: msg): return -1
+	return -3-as_i64(n+size)
+
+fn ms_source_fields(s: Slice[u8], shape: bool, edit dst: Slice[u8], edit n: u32) -> i64:
+	facets no_gc, fuel
+	let start=n
+	if not ms_open(tag: 6, edit dst:, edit n:): return -1
+	var p=ms_space(s:, i: 0)
+	while p<s.len:
+		if s.len-p>=2 and s.eq_at(p,b"//"):
+			p=ms_space(s:, i: ms_char(s:, i: p, c: 10))
+			continue
+		let colon=ms_char(s:, i: p, c: 58)
+		if colon==s.len: return ms_parse_fail(msg: b"expected \x60:\x60", edit dst:)
+		let name=s.tail(p).take(ms_rtrim(s:, i: colon)-p)
+		if not ms_ident(name): return ms_parse_fail(msg: b"expected a field name", edit dst:)
+		let field=n
+		if not ms_open(tag: 11, edit dst:, edit n:): return -1
+		if not ms_str(v: name, edit dst:, edit n:): return -1
+		if ms_in_scope(s: dst, start: start+5, end: field, key: field+5, views: true):
+			var prior=ms_space(s:, i: 0)
+			while prior<p:
+				let sep=ms_char(s:, i: prior, c: 58)
+				if ms_is_text(a: s.tail(prior).take(ms_rtrim(s:, i: sep)-prior), b: name): break
+				prior=ms_space(s:, i: ms_char(s:, i: sep, c: 44)+1)
+			var size: u32=0
+			if not ms_put(edit dst:, edit n: size, v: b"shape field \x60"): return -1
+			if not ms_put(edit dst:, edit n: size, v: name): return -1
+			if not ms_put(edit dst:, edit n: size, v: b"\x60 is declared twice; first declared at 1:"): return -1
+			if not ms_dec(edit dst:, edit n: size, value: as_u64(prior)+20): return -1
+			return -3-as_i64(size)
+		let end=ms_char(s:, i: colon+1, c: 44)
+		let code=ms_source_type(s: s.tail(colon+1).take(end-colon-1), result: false, edit dst:, edit n:)
+		if code!=0: return code
+		if not ms_defaults(kinds: b"fs", edit dst:, edit n:): return -1
+		let done=ms_close(edit dst:, start: field, n:)
+		if end==s.len: break
+		p=ms_space(s:, i: end+1)
+	let done=ms_close(edit dst:, start:, n:)
+	return 0
+
+fn ms_default_valid(s, literal: Slice[u8], ty: u32) -> bool:
+	facets no_gc, fuel
+	if literal.len==0: return false
+	let k=ms_variant(s:, p: ty)
+	let c=literal[0]
+	if k==1: return c==116 or c==102
+	if k==4: return c==34
+	if k==6: return c==110
+	if k!=2 and k!=3: return false
+	if c!=45 and not ms_digit(c): return false
+	if k==3: return true
+	var x: u64=0
+	for i in 0..<literal.len:
+		if i==0 and c==45: continue
+		if not ms_digit(literal[i]) or x>922337203685477580: return false
+		x=x*10+as_u64(literal[i])-48
+	if c==45: return x>0 and x<=9223372036854775808
+	return x<=9223372036854775807
+
+fn ms_single_source(s: Slice[u8], tag: u8, edit dst: Slice[u8], edit n: u32) -> i64:
+	facets no_gc, fuel
+	var split=s.len
+	var end=s.len
+	if tag==17:
+		while split>0 and s[split-1]!=32:
+			split-=1
+		if split==0: return ms_parse_fail(msg: b"stream needs a delivery policy", edit dst:)
+		end=split-1
+	if tag==11:
+		split=ms_char(s:, i: 0, c: 61)
+		end=split
+	let text=s.take(end)
+	let colon=ms_char(s: text, i: 0, c: 58)
+	if colon==end or ms_char(s: text, i: 0, c: 44)<end: return ms_parse_fail(msg: b"expected one field", edit dst:)
+	let left=ms_space(s: text, i: 0)
+	let right=ms_rtrim(s: text, i: colon)
+	if right<=left: return ms_parse_fail(msg: b"expected a field name", edit dst:)
+	let name=s.tail(left).take(right-left)
+	if not ms_ident(name): return ms_parse_fail(msg: b"expected a field name", edit dst:)
+	let start=n
+	if not ms_open(tag:, edit dst:, edit n:): return -1
+	if not ms_str(v: name, edit dst:, edit n:): return -1
+	if tag!=11:
+		if not ms_str(v: b"core", edit dst:, edit n:): return -1
+	let ty=n
+	let code=ms_source_type(s: text.tail(colon+1), result: false, edit dst:, edit n:)
+	if code!=0: return code
+	if tag==17:
+		let mode=ms_stream_mode(s: s.tail(split), edit dst:, edit n:)
+		if mode!=0: return mode
+		if not ms_defaults(kinds: b"l", edit dst:, edit n:): return -1
+	if tag==11:
+		if split<s.len:
+			if not ms_defaults(kinds: b"t", edit dst:, edit n:): return -1
+		else:
+			if not ms_defaults(kinds: b"f", edit dst:, edit n:): return -1
+	if not ms_defaults(kinds: b"s", edit dst:, edit n:): return -1
+	let done=ms_close(edit dst:, start:, n:)
+	if tag==11 and split<s.len:
+		let literal=s.tail(ms_space(s:, i: split+1))
+		if not base_accept(literal): return ms_parse_fail(msg: b"invalid default: invalid JSON", edit dst:)
+		if not ms_default_valid(s: dst, literal:, ty:): return ms_parse_detail(msg: b"default has wrong type for ", v: name, edit dst:)
+		let entry=n
+		if not ms_open(tag: 39, edit dst:, edit n:): return -1
+		if not ms_str(v: name, edit dst:, edit n:): return -1
+		if not ms_str(v: literal, edit dst:, edit n:): return -1
+		let sealed=ms_close(edit dst:, start: entry, n:)
+	return 0
+
+fn ms_signature(s: Slice[u8], tag: u8, main: bool, edit dst: Slice[u8], edit n: u32) -> i64:
+	facets no_gc, fuel
+	let paren=ms_char(s:, i: 0, c: 40)
+	if paren==s.len: return ms_parse_fail(msg: b"expected name(arguments)", edit dst:)
+	let close=ms_char(s:, i: paren+1, c: 41)
+	if close==s.len: return ms_parse_fail(msg: b"missing closing parenthesis", edit dst:)
+	let name=s.take(paren)
+	if not ms_ident(name):
+		var used: u32=0
+		if not ms_put(edit dst:, edit n: used, v: b"invalid name "): return -1
+		if not ms_debug(edit dst:, edit n: used, v: name): return -1
+		return -3-as_i64(used)
+	let start=n
+	if not ms_open(tag:, edit dst:, edit n:): return -1
+	if not ms_str(v: name, edit dst:, edit n:): return -1
+	if tag==15:
+		if not ms_str(v: b"core", edit dst:, edit n:): return -1
+		var affinity: u32=1
+		if main: affinity=0
+		if not ms_integer(tag: 103, value: affinity, edit dst:, edit n:): return -1
+		if not ms_defaults(kinds: b"f", edit dst:, edit n:): return -1
+	let args=n
+	let code=ms_source_fields(s: s.tail(paren+1).take(close-paren-1), shape: false, edit dst:, edit n:)
+	if code!=0: return code
+	let tail=s.tail(ms_space(s:, i: close+1))
+	if tag==15:
+		if tail.len<2 or not tail.eq_at(0,b"->"): return ms_parse_fail(msg: b"expected -> and a result type", edit dst:)
+		let answer=ms_source_type(s: tail.tail(2), result: true, edit dst:, edit n:)
+		if answer!=0: return answer
+		if not ms_defaults(kinds: b"lll", edit dst:, edit n:): return -1
+		if not ms_integer(tag: 104, value: 1, edit dst:, edit n:): return -1
+		if not ms_defaults(kinds: b"fl0l", edit dst:, edit n:): return -1
+		if main:
+			if not ms_defaults(kinds: b"tt", edit dst:, edit n:): return -1
+		else:
+			if not ms_defaults(kinds: b"ff", edit dst:, edit n:): return -1
+	else if tag==18:
+		var replay: u32=0
+		if ms_is_text(a: tail, b: b"replay-safe"):
+			replay=1
+		else if ms_is_text(a: tail, b: b"coalesce-latest"):
+			replay=2
+		else if not ms_is_text(a: tail, b: b"once"):
+			return ms_parse_fail(msg: b"expected once, replay-safe or coalesce-latest", edit dst:)
+		if not ms_integer(tag: 106, value: replay, edit dst:, edit n:): return -1
+	else:
+		let count=ms_row_count(s: dst, list: args)
+		if count>1 or tail.len!=0: return ms_parse_fail(msg: b"an event takes zero or one payload", edit dst:)
+		n=args
+		if count==0:
+			let answer=ms_source_type(s: b"unit", result: true, edit dst:, edit n:)
+			if answer!=0: return answer
+		else:
+			let payload=ms_next(s: dst, p: args+10)
+			let size=dst.read_u32_le(payload)+4
+			for j in 0..<size:
+				dst[n+j]=dst[payload+j]
+			n+=size
+	if not ms_defaults(kinds: b"s", edit dst:, edit n:): return -1
+	let done=ms_close(edit dst:, start:, n:)
+	return 0
+
+fn ms_member(s: Slice[u8], view: bool, edit dst: Slice[u8], edit n: u32) -> i64:
+	facets no_gc, fuel
+	let split=ms_char(s:, i: 0, c: 32)
+	if split==s.len:
+		if view: return ms_parse_fail(msg: b"expected prop, event or command", edit dst:)
+		return ms_parse_fail(msg: b"expected a module member with a name", edit dst:)
+	let kind=s.take(split)
+	let text=s.tail(split+1)
+	if view:
+		if ms_is_text(a: kind, b: b"prop"): return ms_single_source(s: text, tag: 11, edit dst:, edit n:)
+		if ms_is_text(a: kind, b: b"event"): return ms_signature(s: text, tag: 19, main: false, edit dst:, edit n:)
+		if ms_is_text(a: kind, b: b"command"): return ms_signature(s: text, tag: 18, main: false, edit dst:, edit n:)
+		return ms_parse_detail(msg: b"unknown view member ", v: kind, edit dst:)
+	if ms_is_text(a: kind, b: b"present"): return ms_signature(s: text, tag: 15, main: true, edit dst:, edit n:)
+	if ms_is_text(a: kind, b: b"async"): return ms_signature(s: text, tag: 15, main: false, edit dst:, edit n:)
+	if ms_is_text(a: kind, b: b"stream"): return ms_single_source(s: text, tag: 17, edit dst:, edit n:)
+	if ms_is_text(a: kind, b: b"value"): return ms_single_source(s: text, tag: 16, edit dst:, edit n:)
+	let start=n
+	if ms_is_text(a: kind, b: b"view"):
+		if text.len==0 or text[text.len-1]!=58: return ms_parse_fail(msg: b"expected view tag-name:", edit dst:)
+		let tag=text.take(text.len-1)
+		if not ms_slug_valid(v: tag, segments: false) or ms_char(s: tag, i: 0, c: 45)==tag.len: return ms_parse_fail(msg: b"view tags must be hyphenated slugs", edit dst:)
+		if not ms_open(tag: 20, edit dst:, edit n:): return -1
+		if not ms_str(v: tag, edit dst:, edit n:): return -1
+	else if ms_is_text(a: kind, b: b"requires"):
+		var i: u32=0
+		while i<=text.len:
+			let end=ms_char(s: text, i:, c: 46)
+			let part=text.tail(i).take(end-i)
+			if not ms_slug_valid(v: part, segments: false) and not ms_ident(part): return ms_parse_fail(msg: b"expected a capability name", edit dst:)
+			if end==text.len: break
+			i=end+1
+		if not ms_open(tag: 52, edit dst:, edit n:): return -1
+		if not ms_integer(tag: 2, value: 0, edit dst:, edit n:): return -1
+		if not ms_str(v: text, edit dst:, edit n:): return -1
+	else:
+		return ms_parse_detail(msg: b"unknown module member ", v: kind, edit dst:)
+	let done=ms_close(edit dst:, start:, n:)
+	return 0
+
+fn ms_body(s: Slice[u8], offset: u32, edit line: u32, edit dst: Slice[u8], edit n: u32) -> i64:
+	facets no_gc, fuel
+	var pos=offset
+	var scope=MS_NONE
+	var exports=false
+	while pos<s.len:
+		line+=1
+		let stop=ms_char(s:, i: pos, c: 10)
+		let raw=s.tail(pos).take(stop-pos)
+		pos=stop
+		if pos<s.len: pos+=1
+		let row=raw.take(ms_rtrim(s: raw, i: raw.len))
+		if row.len==0: continue
+		let indent=ms_space(s: row, i: 0)
+		let text=row.tail(indent)
+		if text.len>=2 and text.eq_at(0,b"//"): continue
+		let view=indent==4 and scope!=MS_NONE
+		if not view and indent!=2: return ms_parse_fail(msg: b"incorrect module indentation", edit dst:)
+		let start=n
+		let code=ms_member(s: text, view:, edit dst:, edit n:)
+		if code!=0: return code
+		if view:
+			if ms_in_scope(s: dst, start: scope, end: start, key: start+5, views: true): return ms_named_error(edit dst:, p: start+5, msg: b"duplicate view member ")
+		else:
+			scope=MS_NONE
+			if dst[start+4]==20: scope=n
+			if dst[start+4]!=52:
+				exports=true
+				if ms_in_scope(s: dst, start: 0, end: start, key: start+5, views: false): return ms_named_error(edit dst:, p: start+5, msg: b"duplicate export ")
+	if not exports:
+		line=0
+		return ms_parse_fail(msg: b"module has no exports", edit dst:)
+	return 0
+
+fn ms_use_row(s: Slice[u8], edit dst: Slice[u8], edit n: u32) -> i64:
+	facets no_gc, fuel
+	let from=base_find(s:, needle: b" from ", start: 0)
+	if from<0: return ms_parse_fail(msg: b"expected \x60from\x60", edit dst:)
+	let mark=as_u32(from)
+	let path=s.tail(ms_space(s:, i: mark+6))
+	if path.len<2 or path[0]!=34 or path[path.len-1]!=34 or not base_accept(path): return ms_parse_fail(msg: b"expected a quoted path", edit dst:)
+	let start=n
+	if not ms_open(tag: 38, edit dst:, edit n:): return -1
+	let name=n
+	if not ms_open(tag: 1, edit dst:, edit n:): return -1
+	var i: u32=0
+	if not ms_doc_string(s: path, edit i:, edit dst:, edit n:): return -1
+	let path_done=ms_close(edit dst:, start: name, n:)
+	let names=n
+	if not ms_open(tag: 6, edit dst:, edit n:): return -1
+	let list=s.take(ms_rtrim(s:, i: mark))
+	i=ms_space(s: list, i: 0)
+	var stop=list.len
+	if i<stop and list[i]==123 and list[stop-1]==125:
+		i=ms_space(s: list, i: i+1)
+		stop-=1
+	while i<stop:
+		let end=ms_char(s: list.take(stop), i:, c: 44)
+		let item=list.tail(i).take(end-i)
+		let text=item.take(ms_rtrim(s: item, i: item.len))
+		let key=ms_char(s: text, i: 0, c: 32)
+		let row=n
+		if not ms_open(tag: 7, edit dst:, edit n:): return -1
+		if not ms_str(v: text.take(key), edit dst:, edit n:): return -1
+		if key<text.len:
+			if text.len-key<4 or not text.eq_at(key,b" as "): return ms_parse_fail(msg: b"expected \x60as\x60", edit dst:)
+			if not ms_str(v: text.tail(key+4), edit dst:, edit n:): return -1
+		else:
+			if not ms_defaults(kinds: b"0", edit dst:, edit n:): return -1
+		let end_row=ms_close(edit dst:, start: row, n:)
+		if end>=stop: break
+		i=ms_space(s: list, i: end+1)
+	let names_done=ms_close(edit dst:, start: names, n:)
+	let done=ms_close(edit dst:, start:, n:)
+	return 0
+
+fn ms_head(s: Slice[u8], edit line: u32, edit dst: Slice[u8], edit n: u32) -> i64:
+	facets no_gc, fuel
+	var p: u32=0
+	while p<s.len:
+		line+=1
+		let stop=ms_char(s:, i: p, c: 10)
+		let raw=s.tail(p).take(stop-p)
+		let text=raw.take(ms_rtrim(s: raw, i: raw.len))
+		let begin=p
+		p=stop
+		if p<s.len: p+=1
+		if ms_is_text(a: text, b: b"module:"): return as_i64(p)
+		if text.len==0 or (text.len>=2 and text.eq_at(0,b"//")): continue
+		if text.len>=4 and text.eq_at(0,b"use "):
+			let code=ms_use_row(s: text.tail(4), edit dst:, edit n:)
+			if code!=0: return code
+			continue
+		if text.len<5 or not text.eq_at(0,b"type "): return ms_parse_fail(msg: b"expected a type or use declaration", edit dst:)
+		let eq=ms_char(s: text, i: 5, c: 61)
+		if eq==text.len: return ms_parse_fail(msg: b"expected \x60=\x60", edit dst:)
+		let left=ms_space(s: text, i: 5)
+		let right=ms_rtrim(s: text, i: eq)
+		if right<=left: return ms_parse_fail(msg: b"expected an identifier", edit dst:)
+		let open=ms_space(s:, i: begin+eq+1)
+		if open==s.len or s[open]!=123: return ms_parse_fail(msg: b"expected \x60{\x60", edit dst:)
+		let close=ms_char(s:, i: open+1, c: 125)
+		if close==s.len: return ms_parse_fail(msg: b"expected \x60}\x60", edit dst:)
+		let shape=n
+		if not ms_open(tag: 12, edit dst:, edit n:): return -1
+		if not ms_str(v: text.tail(left).take(right-left), edit dst:, edit n:): return -1
+		let code=ms_source_fields(s: s.tail(open+1).take(close-open-1), shape: true, edit dst:, edit n:)
+		if code!=0: return code
+		if not ms_defaults(kinds: b"s", edit dst:, edit n:): return -1
+		let done=ms_close(edit dst:, start: shape, n:)
+		for j in begin..<close:
+			if s[j]==10: line+=1
+		p=ms_char(s:, i: close, c: 10)
+		if p<s.len: p+=1
+	line=0
+	return ms_parse_fail(msg: b"expected a module: block", edit dst:)

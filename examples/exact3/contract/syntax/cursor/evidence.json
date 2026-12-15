@@ -1,0 +1,59 @@
+{
+  "scope": "cursor. cst_build.rs uses K at run time. Other parser files retain Rust bodies.",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "module_sha256": "75f6588fb14726fad738f67f437eea1d7e7e6db0a409c3526c1f3f2b432dec42",
+  "vectors_sha256": {
+    "trees.bin": "6af0f0e7ec2df621bc77f02bd0c60e3701d3f6b9bd9545017cf34537fe81e10c",
+    "digits.bin": "aaba3efd7095c1d7ba907c769a8fdeaeb49b1a79010379815c213a3ba4db9685",
+    "methods.bin": "2ffe942b4d1b6997895c1c7657fca0f78a6a90f3ef1891f89cb9bf416000d03b",
+    "hints.bin": "02c1ef623d09e6d7fffd3b4ba8ed74b5bea7258ead2e37d408342c7d0171701a"
+  },
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser verify syntax.lsrk --lean --target=native64",
+        "laser build syntax.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libsyntax.a"
+      ],
+      "sites": 1611,
+      "approved": 823,
+      "residual": 788
+    },
+    "2": {
+      "commands": [
+        "cargo build --offline --locked --release -p contract-syntax",
+        "./trees",
+        "./repairs",
+        "python3 oracle/pack.py",
+        "laser test cursor_tests.lsrk",
+        "python3 oracle/negative.py"
+      ],
+      "tests": 19,
+      "cst_vectors": 117,
+      "geometry_vectors": 117,
+      "repair_vectors": {
+        "method": 36,
+        "number": 38,
+        "hint": 21
+      },
+      "mutations_rejected": 28
+    },
+    "3": {
+      "commands": [
+        "python3 ../oracle/adapter/install.py",
+        "cargo test --offline --locked -j 1 -p contract-syntax -p contract-validate"
+      ],
+      "contract-syntax": 167,
+      "contract-validate": 1
+    }
+  },
+  "wasm": {
+    "commands": [
+      "laser build syntax.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_is_reserved --wasm-export laser_cs_build_cst --wasm-export laser_cs_cst_address --wasm-export laser_cs_lex_cst --wasm-export laser_cs_wrap_diff_lines --wasm-export laser_cs_scan_raw",
+      "node oracle/wasm.js"
+    ],
+    "trees": 117,
+    "nodes": 378
+  }
+}

@@ -1,0 +1,105 @@
+// The queue lends compact metadata. Upper bound preserves arrival order
+// at equal ticks. The returned rank selects the decoded argument slot.
+@export_abi
+pub fn gc_events_insertion(ticks: Slice[u64], tags: Slice[u8], tick: u64) -> u64:
+	if ticks.len!=tags.len: return 18446744073709551615
+	var lo: u32=0
+	var hi=ticks.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if ticks[mid]<=tick: lo=mid+1
+		else: hi=mid
+	let n=lo
+	var count: u64=0
+	for i in 0..<n:
+		if tags[i]==4: count+=1
+	return (count<<32)|as_u64(n)
+
+@export_abi
+pub fn gc_events_supersedes(at, other: u64, player, owner: u8, view, old_view, slot, old_slot: u32, fault: u32) -> bool:
+	return fault!=14 and at==other and player==owner and view==old_view and slot==old_slot
+
+// Count only this player's distinct queued and buffered names. A full
+// player may still repeat an existing name. No name hash is trusted.
+@export_abi
+pub fn gc_input_check_press(src: Slice[u8], player: u8, name: Slice[u8], fault: u32) -> u32:
+	if not gd_utf8(name): return 3
+	if fault==9: return 0
+	var indices: FixedArray[u32, 256]=fixed_new()
+	var r=gc_events_start()
+	var used: u32=0
+	for group in 0..<2:
+		let n=gc_events_count(src:, edit r:)
+		for i in 0..<n:
+			let at=r.pos
+			var p=at+1
+			if group==0:
+				if not gc_events_take(src:, edit r:, n: 1): return 3
+				if not gc_events_blob(src:, edit r:, text: true): return 3
+				if not gc_events_take(src:, edit r:, n: 8): return 3
+				if src[at]!=player: continue
+			else:
+				if not gc_events_event(src:, edit r:, slots: true): return 3
+				if src[at+8]!=player or src[at+9]!=0: continue
+				p=at+13
+			if gc_events_same(src:, p:, name:): return 0
+			let count=used
+			var duplicate=false
+			for j in 0..<count:
+				if gc_events_names(src:, a: indices[j], b: p)==1:
+					duplicate=true
+					break
+			if not duplicate and used<GC_PLAYER_INPUT_MAX_ACTIONS:
+				indices[used]=p
+				used+=1
+	if r.error!=0 or r.pos!=src.len: return 3
+	if used>=GC_PLAYER_INPUT_MAX_ACTIONS: return 1
+	return 0
+
+@export_abi
+pub fn gc_events_pending_reserved(queue: Slice[u8]) -> u32:
+	var r=gc_events_start()
+	let n=gc_events_count(src: queue, edit r:)
+	for i in 0..<n:
+		let at=r.pos
+		if not gc_events_event(src: queue, edit r:, slots: true): return 2
+		if queue[at+9]!=5: continue
+		let bytes=queue.tail(at+17)
+		if gc_development_topic_reserved(bytes.take(queue.read_u32_le(at+13))): return 1
+	if r.error!=0 or r.pos!=queue.len: return 2
+	return 0
+
+// Fold next-tick transitions over the previously admitted press position.
+// Absence is encoded by a zero length, preserving (0,0) as a valid point.
+fn gc_events_pointer_anchor(queue, previous: Slice[u8], tick: u64, player: u8, view, slot: u32, edit dst: Slice[u8]) -> u32:
+	if previous.len!=0 and previous.len!=8: return GC_EVENTS_BAD
+	if dst.len<8: return GC_EVENTS_BAD
+	var size=gd_copy(edit dst:, at: 0, src: previous)
+	var r=gc_events_start()
+	let n=gc_events_count(src: queue, edit r:)
+	for i in 0..<n:
+		let at=r.pos
+		if not gc_events_event(src: queue, edit r:, slots: true): return GC_EVENTS_BAD
+		if queue.read_u64_le(at)!=tick or queue[at+8]!=player: continue
+		var p=at+13
+		let tag=queue[at+9]
+		if slot==2:
+			if tag!=3: continue
+		else:
+			if tag!=7 or queue.read_u32_le(p)!=slot: continue
+			p+=4
+		if queue.read_u32_le(p+16)!=view: continue
+		let phase=queue[p+20]
+		if phase==0: size=gc_events_copy(edit dst:, at: 0, src: queue, first: p, n: 8)
+		if phase>=2: size=0
+	if r.error!=0 or r.pos!=queue.len: return GC_EVENTS_BAD
+	return size
+
+@export_abi
+pub fn gc_sim_contact_anchor(queue, previous: Slice[u8], tick: u64, player: u8, view: u32, edit dst: Slice[u8]) -> u32:
+	return gc_events_pointer_anchor(queue:, previous:, tick:, player:, view:, slot: 2, edit dst:)
+
+@export_abi
+pub fn gc_sim_slot_anchor(queue, previous: Slice[u8], tick: u64, player: u8, view, slot: u32, edit dst: Slice[u8]) -> u32:
+	if slot>1: return GC_EVENTS_BAD
+	return gc_events_pointer_anchor(queue:, previous:, tick:, player:, view:, slot:, edit dst:)

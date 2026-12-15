@@ -1,6 +1,6 @@
 const DASH_LIMIT: u32=262144
-const DASH_EXHAUSTED: u32=1
-const DASH_TRANSITIONS: u32=2
+const DASH_EXHAUSTED: u32=2
+const DASH_TRANSITIONS: u32=1
 
 fn dash_meter(left: u64) -> DashMeter:
 	return DashMeter(left:,work: 0,visits: 0,remaining: DASH_LIMIT,error: 0)
@@ -32,6 +32,25 @@ fn dash_transition(edit m: DashMeter) -> bool:
 	m.remaining-=1
 	return true
 
-fn dash_verb(src: Slice[u32],pos: u32) -> gp_Verb:
-	let i=6+(pos-1)*7
-	return gp_Verb(tag: src[i],a: gp_read_p(src:,pos: i+1),b: gp_read_p(src:,pos: i+3),c: gp_read_p(src:,pos: i+5))
+// cp_cut gives each verb a tag and three packed pairs. The request
+// can be a tail loan from a larger context, so q[13] governs the end.
+fn dash_verb(q: Slice[u64],pos: u32) -> gp_Verb:
+	let i=14+(pos-1)*4
+	return gp_Verb(tag: as_u32(q[i]),a: cp_point(q[i+1]),b: cp_point(q[i+2]),c: cp_point(q[i+3]))
+
+fn dash_gap(gaps: Arena[u32],pos: u32) -> f32:
+	return f32_from_bits(gaps.at(pos-1))
+
+fn dash_path(paths: Arena[DashMeasured],pos: u32) -> DashMeasured:
+	return paths.at(pos-1)
+
+fn dash_here(chords: Arena[DashChord],pos: u32) -> DashChord:
+	return chords.at(pos-1)
+
+fn dash_current(pieces: Arena[DashPiece],w: DashWalk) -> DashPiece:
+	return pieces.at(w.piece-1)
+
+// These two positions are already paid for during construction.
+fn dash_endpoint(pieces: Arena[DashPiece],c: DashMeasured,first: bool) -> DashPiece:
+	if first: return pieces.at(c.first)
+	return pieces.at(c.past-1)

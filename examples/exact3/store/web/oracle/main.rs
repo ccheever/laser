@@ -2,11 +2,15 @@
 include!(env!("SW_PRIVATE"));
 use format::write_span;
 mod codecs;
+mod cut;
 mod journal;
+mod memtable;
+mod plan;
 mod records;
 mod replay;
-mod work;
 mod slot;
+mod table;
+mod work;
 use exact_store_web::native as web;
 use std::fmt::Write;
 
@@ -54,6 +58,15 @@ fn crc() {
 }
 
 fn main() {
+    println!("{}", include_str!("row_tests.lsrk"));
+    println!("{}", include_str!("plan_tests.lsrk"));
+    println!("{}", include_str!("cut_tests.lsrk"));
+
+    println!("{}", include_str!("table_tests.lsrk"));
+    table::tests();
+    cut::tests();
+    plan::tests();
+    memtable::tests();
     crc();
     matrix();
     codecs::tests();

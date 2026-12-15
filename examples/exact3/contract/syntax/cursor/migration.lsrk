@@ -1,0 +1,71 @@
+// Allocate the index on first demand. Publish only a complete index,
+// reusing the slices of the original source for every later lookup.
+fn cs_p_lines(edit p: CsParser, src: Slice[u8], edit lines: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if p.lines!=0: return true
+  var start: u32=0
+  var count: u32=0
+  while start<src.len:
+    if count>=lines.len/2: return false
+    let row=cs_cst_line(src:, start:)
+    lines[count*2]=start
+    lines[count*2+1]=row.end
+    start=row.start
+    count+=1
+  p.lines=count
+  return true
+
+fn cs_p_number_spelling(edit p: CsParser, src: Slice[u8], edit lines: Slice[u32], span: CsSpan) -> CsRange:
+  let bad=CsRange(start: CS_NONE, end: CS_NONE)
+  if not cs_p_lines(edit p:, src:, edit lines:): return bad
+  if span.line==0 or span.line>p.lines or span.col==0 or span.end_col<span.col: return bad
+  let i=(span.line-1)*2
+  let start=lines[i]
+  let end=lines[i+1]
+  if span.end_col-1>end-start: return bad
+  return CsRange(start: start+(span.col-1), end: start+(span.end_col-1))
+
+// Output triples carry a token ID (the start and end span) and
+// replacement byte bounds. Capacity failure invalidates the attempt.
+fn cs_p_method_edits(p: CsParser, tokens: Slice[u32], text: Slice[u8], start: u32, name: Slice[u8], count: u32, edit edits: Slice[u32], edit dst: Slice[u8]) -> CsResult:
+  facets no_gc, fuel
+  let length=name.len==6 and cs_matches(data: name, pos: 0, word: b"length")
+  if length and count!=1: return CsResult(status: 0, value: 0)
+  if p.pos>p.tokens or start>=p.pos or p.pos-start<3: return CsResult(status: CS_P_EXPECTED, value: 0)
+  let close=p.pos-1
+  var depth: u32=0
+  var comma=CS_NONE
+  let first=start+2
+  for i in first..<close:
+    let t=cs_token_at(tokens:, idx: i)
+    if t.kind!=CS_T_PUNCT or t.text.end-t.text.start!=1: continue
+    let c=text[t.text.start]
+    if c==40 or c==91 or c==123: depth+=1
+    if c==41 or c==93 or c==125:
+      if depth==0: return CsResult(status: CS_P_EXPECTED, value: 0)
+      depth-=1
+    if c==44 and depth==0:
+      comma=i
+      break
+  let multi=comma!=CS_NONE and count>1
+  var n: u32=2
+  if comma!=CS_NONE and not multi: n=3
+  if edits.len<3*n: return CsResult(status: CS_TOKEN_FULL, value: 0)
+  var end=cs_bytes(edit dst:, pos: 0, src: b").")
+  end=cs_bytes(edit dst:, pos: end, src: name)
+  if multi:
+    end=cs_bytes(edit dst:, pos: end, src: b"(")
+  else if not length:
+    end=cs_bytes(edit dst:, pos: end, src: b"()")
+  if end==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: 0)
+  edits[0]=start
+  edits[1]=0
+  edits[2]=0
+  edits[3]=comma
+  edits[4]=0
+  edits[5]=0
+  let last=3*(n-1)
+  if not multi: edits[last]=close
+  edits[last+1]=0
+  edits[last+2]=end
+  return CsResult(status: CS_OK, value: n)

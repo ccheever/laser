@@ -1,0 +1,55 @@
+// A payload handle borrows one generation of a packed event batch.
+// The byte prefix is immutable until release. Reset revokes every handle.
+// One owner exclusively lends the root and its backing to each edit.
+record GcEventsStore:
+	used: u32
+	generation: u32
+	count: u32
+
+fn gc_events_store() -> GcEventsStore:
+	return GcEventsStore(used: 0, generation: 1, count: 0)
+
+fn gc_events_kind_tag(tag: u32) -> GcInputKind:
+	if tag==0: return GcInputKind.Pressed
+	if tag==1: return GcInputKind.Released
+	if tag==2: return GcInputKind.Axis
+	if tag==3: return GcInputKind.Pointer
+	if tag==4: return GcInputKind.Arguments
+	if tag==5: return GcInputKind.Message
+	if tag==6: return GcInputKind.Content
+	return GcInputKind.Contact
+
+fn gc_events_pack(edit store: GcEventsStore, edit data: Slice[u8], edit directory: Slice[u32], event: Slice[u8], slots: bool) -> GcBlockResult:
+	var r=gc_events_start()
+	if not gc_events_event(src: event, edit r:, slots:) or r.pos!=event.len:
+		return gc_events_result(r:, size: event.len, written: 0)
+	let i=store.count
+	let p=store.used
+	if store.generation==0 or i>=directory.len or p>data.len or event.len>data.len-p:
+		return GcBlockResult(status: 9, at: p, length: 0)
+	let end=gd_copy(edit dst: data, at: p, src: event)
+	directory[i]=p
+	store.used=end
+	store.count=i+1
+	return GcBlockResult(status: 0, at: i, length: event.len)
+
+fn gc_events_resolve(store: GcEventsStore, data: Slice[u8], directory: Slice[u32], handle: GcHandle, edit event: GcInputEvent) -> bool:
+	let i=handle.slot
+	if handle.generation==0 or handle.generation!=store.generation or i>=store.count: return false
+	if store.count>directory.len or store.used>data.len: return false
+	let p=directory[i]
+	if p>store.used or store.used-p<13: return false
+	event=GcInputEvent(at: GcTick(value: data.read_u64_le(p)), player: GcPlayer(value: data[p+8]), kind: gc_events_kind_tag(data.read_u32_le(p+9)), payload: handle)
+	return true
+
+fn gc_events_release(edit store: GcEventsStore) -> bool:
+	store.count=0
+	store.used=0
+	if store.generation==4294967295 or store.generation==0:
+		store.generation=0
+		return false
+	store.generation+=1
+	return true
+
+fn gc_sim_held_moves(store: GcEventsStore) -> GcSpan:
+	return GcSpan(first: 0, count: store.count)
