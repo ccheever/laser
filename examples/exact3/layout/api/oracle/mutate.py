@@ -99,6 +99,15 @@ maps = [
     ("map head promotion", "if next==0: op=2", "if true: op=2"),
 ]
 private = [
+    ("node cursor index", "reply[1]=low&0xffffffff", "reply[1]=low&0x7fffffff"),
+    ("node cursor generation", "reply[2]=low>>32", "reply[2]=low>>31"),
+    ("mark first chunk", "if op==10: return 770<<32", "if op==10: return 769<<32"),
+    ("mark next chunk", "as_u64(buf.len+768)<<32", "as_u64(buf.len+767)<<32"),
+    ("mark keep threshold", "buf.len<=6146 and", "buf.len<6146 and"),
+    ("mark drop threshold", "buf.len<=6146 and", "buf.len<=6914 and"),
+    ("mark saturated leaf", "if marks.count==0xffffffff: return LA_MARK_LIMIT", "if marks.count==0xffffffff: return LA_MARK_INSERTED"),
+    ("mark saturated split", "if marks.count==0xffffffff or marks.entries", "if marks.entries"),
+    ("mark index limit", "marks.entries>1431655763", "marks.entries>1431655764"),
     ("reserve malformed loan", "meta.len!=0 and (meta.len<3 or meta.len%3!=0)", "meta.len!=0 and meta.len<3"),
     ("publish malformed loan", "or meta.len%3!=0 or buckets.len%4!=0: return LA_MAP_BAD", "or buckets.len%4!=0: return LA_MAP_BAD"),
     ("publish bucket size", "or buckets.len%4!=0: return LA_MAP_BAD", "or false: return LA_MAP_BAD"),

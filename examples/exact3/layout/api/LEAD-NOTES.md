@@ -136,3 +136,18 @@ even on a terminal refusal after a successful measure.
 The existing manifests work together. Only text includes the base text
 validator. Keep the seven-word calculation rows and the tree's raw walk
 checkpoint. LaHostAction remains the request type for length resolution.
+
+## Core projections
+
+For node-key iteration start la_pages_nodes with three zero u64 words
+and the two table loans. A present result borrows a handle. Keep word
+zero as the next cursor and read index and generation from words one and
+two. The high half of a 128-bit page key is ignored. Stop on zero.
+
+The production join now includes the packed mark interface. The first
+two u64 words are entries and count. A zero-length buffer is empty.
+la_mark_query takes 11 for membership, 12 for length and 13 for empty.
+la_mark_change takes 10 for insertion, 14 for clear and 15 for reclaim.
+The high result word gives the requested total loan size for retry on
+insert, or the retained size after clear or reclaim. The low word gives
+the insert status or the logical chunk count transferred for retirement.

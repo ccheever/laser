@@ -428,3 +428,16 @@ insets, consumes the gutter once in views and forwards the resulting
 border through core. The final answer must match stock Rust. All 24
 batches passed on the three K arms. These tests cover the two boundaries.
 Other group adapters still use some services from Rust.
+
+## Mark loans and iteration
+
+Move la_mark_query, la_mark_change and the streaming hash exports into
+the core library. Code that uses the production join can now resize,
+clear and retire mark loans without including the oracle. la_pages_nodes
+returns the low index and generation as separate words, preserving the
+whole page cursor across calls. The adapter only reconstructs NodeKey and
+borrows the selected value. Seventeen private cases passed on all three
+arms. Nine added faults in chunk size, retention, split limits and node
+projection each failed one case with passing controls. Lean approved 533
+of 860 core sites on both targets. The new fixture capture also reproduced
+all 646 map input streams in the same order.

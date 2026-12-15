@@ -209,6 +209,7 @@ Reexports refer to the same entry as the definition.
 | `Pages::remove` | `la_pages_remove` |
 | `Pages::pop` | `la_pages_pop` |
 | `Pages::iter` | `la_pages_iter` |
+| `Pages::nodes` | `la_pages_nodes` |
 | `Pages::len` | `la_pages_len` |
 | `Pages::is_empty` | `la_pages_is_empty` |
 | `NodeMarks` | `LaNodeMarks` |
