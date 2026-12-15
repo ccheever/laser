@@ -7,6 +7,10 @@ directory=''.join(read(name+'.lsrk') for name in ['pool','cursor','index'])
 production=''.join(read('../vendor/game/data/'+f+'.lsrk') for f in ['text','digest'])
 production+=''.join(read(name) for name in read('join').splitlines())
 cases=[
+    ('dead_hint','return offset<count','return offset<=count','dead_hint'),
+    ('guard_alias','valid=start/32==hint/32','valid=true','hint_alias'),
+    ('probe_init','if init.kind==3: return init','if false: return init','probe_init'),
+    ('close_guard','else if s.command==6:\n\t\t\tpage=0','else if s.command==6:\n\t\t\tpage=page','cross_guard'),
     ('empty_decode','if n>src.len-4:', 'if n>=src.len-4:', 'empty_decode'),
     ('root_serial','if p[a+1]!=GC_PAGES_ROOT or p[a]!=(h>>32):','if p[a+1]!=GC_PAGES_ROOT:', 'root_reuse'),
     ('short_header','status: 1, at: src.len)','status: 1, at: 0)','partial_count'),

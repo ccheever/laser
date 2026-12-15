@@ -9,7 +9,7 @@ get gc_pages_seek gc_pages_block_at
 depth gc_paged_map_depth
 sorted gc_paged_map_sorted_reader gc_pages_step gc_pages_block_at
 fork gc_paged_map_clone
-hint gc_paged_map_insert_hinted gc_pages_window gc_pages_block_write
+hint gc_pages_hint_live gc_paged_map_insert_hinted gc_pages_window gc_pages_block_write
 update gc_pages_begin gc_pages_resume gc_pages_block_write
 iter gc_pages_range_plan gc_pages_step
 range gc_pages_range_plan gc_pages_seek gc_pages_step

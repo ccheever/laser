@@ -45,6 +45,12 @@ pub fn gc_paged_map_insert_hinted(state: GcPagesStream, present, rows, valid: bo
 	if not rows: return fallback
 	return GcPagesStream(command: 1, offset: hint)
 
+// Offsets are relative to the beginning of the lent window. A cell
+// past its live prefix can still contain a previously valid key.
+@export_abi
+pub fn gc_pages_hint_live(offset, count: u32) -> bool:
+	return offset<count
+
 // Numeric game specialization. The saved path points to the first
 // unconsumed entry. Branch steps do not consume the next key.
 fn gc_pages_peek(p: Slice[u64], edit path: Slice[u32]) -> GcPagesRead:
@@ -115,11 +121,10 @@ pub fn gc_pages_hints(edit p: Slice[u64], m: GcPagedMap, edits: Slice[u64]) -> u
 			i=i+3
 		else if s.command==3:
 			start=hint
-			page=0
 		else if s.command==4:
 			valid=start/32==hint/32
 			if valid and page!=0:
-				valid=(hint&31)<as_u32(p[page+2]) and p[page+6+2*(hint&31)]==key
+				valid=gc_pages_hint_live(offset: hint&31, count: as_u32(p[page+2])) and p[page+6+2*(hint&31)]==key
 		else if s.command==5:
 			if page==0:
 				if gc_pages_room(p)<gc_paged_map_depth(p:, h: m.rows): return i/3

@@ -31,6 +31,7 @@ gc_pages_field_done
 gc_pages_first
 gc_pages_hash
 gc_pages_head
+gc_pages_hint_live
 gc_pages_hook
 gc_pages_merge
 gc_pages_observe
