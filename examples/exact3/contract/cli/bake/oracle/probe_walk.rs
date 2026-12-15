@@ -1,6 +1,6 @@
 pub fn probe_walk(r: &mut BakedSession, vp: (f32, f32)) {
     fn order(r: &BakedSession) {
-        let s = crate::walk_loan::forest(r, r.sites.len());
+        let s = crate::walk_loan::forest(r, r.sites.keys().copied());
         crate::vector(
             "preorder",
             &s,
@@ -61,7 +61,7 @@ pub fn probe_walk(r: &mut BakedSession, vp: (f32, f32)) {
 pub fn generated_walk(r: &mut BakedSession, x: u32, y: u32) {
     let old = r.roots.clone();
     r.roots.push(x | 0x80000000);
-    let s = crate::walk_loan::forest(r, r.sites.len());
+    let s = crate::walk_loan::forest(r, r.sites.keys().copied());
     let a: Vec<_> = r
         .preorder_ids()
         .into_iter()
@@ -170,4 +170,33 @@ pub fn lint_boundaries(r: &mut BakedSession) {
             }
         }
     }
+}
+
+// A view ID is not a bound on the number of views in a projection.
+pub fn sparse_views(r: &mut BakedSession) {
+    use exact_kernel_style::{NodeType, style_tree::StyleOp};
+    r.tree = StyleTree::new();
+    r.sites.clear();
+    let mut ops = vec![];
+    for id in [42, 17, u32::MAX - 1] {
+        ops.push(StyleOp::CreateView {
+            id,
+            node_type: NodeType::View,
+        });
+        r.sites.insert(id, NodesId(0));
+    }
+    ops.push(StyleOp::SetChildren {
+        id: 42,
+        children: vec![u32::MAX - 1, 17],
+    });
+    ops.push(StyleOp::AttachRoot { id: 42 });
+    r.tree.apply(&ops).unwrap();
+    r.roots = vec![42, 41];
+    let input = crate::walk_loan::forest(r, r.sites.keys().copied());
+    let expected: Vec<_> = r
+        .preorder_ids()
+        .into_iter()
+        .flat_map(u32::to_le_bytes)
+        .collect();
+    crate::vector("preorder", &input, &expected);
 }

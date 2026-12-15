@@ -503,6 +503,7 @@ fn lint_cases() {
         lint_result(&r, vp, false, got);
     }
     bake::lint_boundaries(&mut r);
+    bake::sparse_views(&mut r);
 
     for s in [
         SCROLL,
