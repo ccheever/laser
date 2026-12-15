@@ -18,8 +18,8 @@ root = Path.cwd()
 work = Path(os.environ["TMPDIR"]).resolve()
 rust = Path(os.environ["RUST_TREE"]).resolve()
 tree = work/"tree"
-if sys.argv[1:]==["bench"]:
-    work=work/"timings"
+if sys.argv[1:] in (["bench"], ["unicode"]):
+    work=work/sys.argv[1].replace("bench","timings")
     work.mkdir(exist_ok=True)
 laser = os.environ["LASER"]
 ev = dict(**pins(rust,laser), rungs={"1": [], "2": [], "3": []})
@@ -108,6 +108,14 @@ def release():
 def check():
     impl = source()
     library(impl)
+    if sys.argv[1:]==["unicode"]:
+        shutil.copyfile("oracle/unicode.rs", work/"unicode.rs")
+        run(2,"rustc","--edition=2021","-O","unicode.rs","-Lnative=abi","-lstatic=clocks","-o","unicode")
+        log=run(2,"./unicode")
+        ev["rungs"]["2"][-1].update(passed=int(log.split()[0]),observed=log.strip())
+        Path("unicode.json").write_text(json.dumps(ev,indent=2)+"\n")
+        print(log.strip())
+        return
     if sys.argv[1:]==["bench"]:
         bench()
         return
