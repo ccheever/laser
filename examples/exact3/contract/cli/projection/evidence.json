@@ -1,0 +1,65 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rungs": {
+    "2": {
+      "rustc": {
+        "command": "rustc --version",
+        "exit": 0
+      },
+      "compile_quote": {
+        "command": "rustc --edition=2024 -O quote.rs",
+        "exit": 0
+      },
+      "harvest_quote": {
+        "command": "./quote",
+        "exit": 0
+      },
+      "replay": {
+        "command": "$LASER test replay.lsrk --json",
+        "exit": 0,
+        "report": {
+          "ok": true,
+          "passed": 46,
+          "failed": 0,
+          "pilot_fuel": 5000000,
+          "fuel_exhausted": 0,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "failures": [],
+          "elapsed_ms": 80418.064
+        }
+      }
+    },
+    "1": {
+      "lean": {
+        "command": "$LASER build projection.lsrk --release --lean --static-lib libprojection.a --emit-abi abi --json",
+        "exit": 0,
+        "report": {
+          "ok": true,
+          "language": "k",
+          "roots": [
+            "projection.lsrk"
+          ],
+          "omitted": [],
+          "modules": 2,
+          "cache_hits": 0,
+          "opt": "-O3",
+          "verification_mode": "lean4",
+          "elapsed_ms": 30023.661,
+          "checks_elided": 73,
+          "checks_emitted": 42,
+          "cache_bytes": 222220,
+          "lean_approved": 97,
+          "lean_total": 141
+        }
+      }
+    }
+  },
+  "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "quote_vectors": 46
+}

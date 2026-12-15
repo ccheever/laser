@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/resolved_use.rs,273,src,untouched,0,,projection
 contract/cli/src/resolved_use/evaluator.rs,247,src,untouched,0,,projection
-contract/cli/src/tests_json.rs,736,src,untouched,0,,projection
+contract/cli/src/tests_json.rs,736,src,partial,1,quote.lsrk,Driver string escaping only
 contract/cli/tests/it/tests_decl.rs,1220,test,untouched,0,,projection
