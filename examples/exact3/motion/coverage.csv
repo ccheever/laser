@@ -27,7 +27,7 @@ motion/src/gesture/reorder/a11y.rs,313,src,untouched,0,,Group 16 reorder
 motion/src/gesture/reorder/helpers.rs,603,src,untouched,0,,Group 16 reorder
 motion/src/gesture/reorder/mod.rs,1121,src,untouched,0,,Group 16 reorder
 motion/src/gesture/runtime.rs,1465,src,untouched,0,,Group 17 runtime
-motion/src/gesture/script.rs,266,src,untouched,0,,Group 15 arena
+motion/src/gesture/script.rs,266,src,partial,0,gesture_script.lsrk gesture_types.lsrk math.lsrk,"Script allocation, gestures, execution requests and refusal. Awaiting full run"
 motion/src/gesture/types.rs,784,src,partial,0,gesture_types.lsrk types.lsrk,"Gesture definitions, presets, validation and swipe behavior. Full run pending"
 motion/src/lib.rs,76,src,untouched,0,,Group 18 integration
 motion/src/math.rs,74,src,complete,3,math.lsrk vendor/color/common.lsrk vendor/color/math.lsrk vendor/color/trig.lsrk wasm_runtime.lsrk,All six kernels bypassed. wasm32 uses K wide multiplication
@@ -50,7 +50,7 @@ motion/tests/it/engine.rs,635,test,partial,0,oracle/engine.rs oracle/velocity.rs
 motion/tests/it/first_frame.rs,514,test,partial,0,oracle/players.rs oracle/playback.rs oracle/tracks.rs oracle/holds.rs,Hold calls and ownership harvested. Full replay and coverage review pending
 motion/tests/it/gesture/commit.rs,484,test,partial,0,oracle/gesture_commit.rs,Commit actions and wire payloads harvested. Gesture runtime remains
 motion/tests/it/gesture/dsl.rs,125,test,partial,0,oracle/gesture_dsl.rs,Direct and runtime declarations harvested. Execution requires runtime
-motion/tests/it/gesture/mod.rs,1338,test,partial,0,oracle/gesture_types.rs,Recognizer validations observed. Arena arbitration and gestures remain
+motion/tests/it/gesture/mod.rs,1338,test,partial,0,oracle/gesture_types.rs oracle/gesture_script.rs,Specs and script execution observed. Arena pending
 motion/tests/it/gesture/program.rs,1095,test,partial,0,oracle/gesture_program.rs,Program calls observed. Runtime and arena remain
 motion/tests/it/gesture/reorder.rs,1461,test,untouched,0,,Group 16 reorder
 motion/tests/it/gesture/reorder/clipping.rs,147,test,untouched,0,,Group 16 reorder

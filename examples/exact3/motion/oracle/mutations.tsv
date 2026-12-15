@@ -435,3 +435,21 @@ gesture_dsl	split	if depth==0: return 7	if depth==0: return 8
 gesture_dsl	empty	if raw.count==0: return 3	if raw.count==0: return 2
 gesture_dsl	limit	if count>=256 and	if count>=255 and
 gesture_dsl	staging	if not num_utf8(s): return 401	if not num_utf8(s): return 400
+gesture_script	empty	if cursor==r.len: return 0	if cursor==r.len: return 1
+gesture_script	single	if v==0: return 1	if v==0: return 2
+gesture_script	capacity	if n+as_u64(used)>=0xffffffff: return MOTION_NONE	if n+as_u64(used)>=0xffffffff: return 1
+gesture_script	push	dst[i]=r[i]	dst[i]=0
+gesture_script	chain	dst[at+9+i]=chain[i]	dst[at+9+i]=0
+gesture_script	edge	leading: f64_from_bits(r[4])	leading: f64_from_bits(r[5])
+gesture_script	release	if i>steps: return 2	if i>=steps: return 2
+gesture_script	move	x+(y-x)*f	x+(x-y)*f
+gesture_script	drag	let x=motion_script_lerp(a: r[1]	let x=motion_script_lerp(a: r[2]
+gesture_script	rotation	let dy=radius*motion_math_sin(angle)	let dy=radius*motion_math_cos(angle)
+gesture_script	pair	x: cx+dx	x: cx-dx
+gesture_script	order	pointer_id: as_u32(r[1]),phase:,x: cx+dx	pointer_id: as_u32(r[0]),phase:,x: cx+dx
+gesture_script	read	time_s: f64_from_bits(r[5]),edge:	time_s: f64_from_bits(r[4]),edge:
+gesture_script	refuse	if failed or cursor>r.len	if cursor>r.len
+gesture_script	arena	var op=action[0]+1	var op=action[0]+2
+gesture_script	cancel	op=7	op=6
+gesture_script	enable	op=8	op=7
+gesture_script	interrupt	op=9	op=6
