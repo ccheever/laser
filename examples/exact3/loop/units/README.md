@@ -62,7 +62,7 @@ kmutate "$FILE" --root . --run 'bash check.sh fault' --max 500 --jobs 2 --timeou
 
 Scaffolding outside the K port totals 1,536 Rust lines of capture and
 measurement, 406 lines of adapters and their local contracts, 24 lines
-of query contract, 1,383 Python lines, 695 JavaScript lines and 80 Bash
+of query contract, 1,403 Python lines, 695 JavaScript lines and 80 Bash
 lines. Shared projection code is included once in measurement.
 Generated ABI declarations and unmodified tests are excluded.
 
@@ -240,3 +240,13 @@ The adapter supplies names in the same row order. lo_units_reads_file
 borrows the whole-table flag, optional source, path spans and text.
 Only the exact directory loop/tables/units has wildcard meaning.
 Use lookup in the automatic mutation command with one worker.
+
+## Module registry selection
+
+The stock integration test checks the registry row for changes under
+modules/packages and modules/schema. Run the same case through the
+debug adapter and then bypass price events. The test binary uses the
+debug bypass because Cargo compiles the library without cfg(test)
+for integration tests. Only the scratch overlay has that switch.
+The replay covers the single case. Rust still builds the event stream
+and assembles the JSON selections.

@@ -9,6 +9,7 @@ import fixture
 import budget
 import rank
 import graph
+import registry
 import triggers
 import resources
 import flags
@@ -78,6 +79,7 @@ def adapter(run,tree,work,path,cargo,filters):
     trigger_case, = [name for name in names if '::blocking_trigger_paths::' in name]
     trigger_refusals = trigger_bypasses(run,binary,dest,trigger_case)
     return dict(command=' '.join(cmd),passed=len(names),cases=names,claimed=False,
+                registry=registry.compare(run,tree,dest,env),
                 bypass_command='LOOP_UNIT_BYPASS=$ENTRY exact_loop_tests --exact '+contract,
                 bypasses_rejected=denied,trigger_probe=trigger_refusals)
 

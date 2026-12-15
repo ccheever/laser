@@ -8,4 +8,4 @@ loop/src/units/legacy_tests.rs,251,test,untouched,0,,Pending catalog implementat
 loop/src/units/reader_tests.rs,274,test,untouched,0,,Pending catalog implementation or whole-file replay.
 loop/src/units/trigger_paths_tests.rs,36,test,replayed,2,triggers.lsrk diagnostic.lsrk escapes.lsrk,All three loads in the single case replay path requests and exact ordered failures. Rust parses declarations. Both bypasses fail the unmodified case.
 loop/src/table_tests.rs,1401,test,untouched,0,,Pending catalog implementation or whole-file replay.
-loop/tests/module_registry_selection.rs,19,test,untouched,0,,Pending catalog implementation or whole-file replay.
+loop/tests/module_registry_selection.rs,19,test,replayed,2,budget.lsrk,The only case passes with K pricing. Bypassing price events fails its registry selection assertion. Rust generates prefix events and constructs the report.

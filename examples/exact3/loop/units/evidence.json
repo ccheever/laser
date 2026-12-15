@@ -360,6 +360,15 @@
         "trigger_step",
         "trigger_message"
       ]
+    },
+    "registry": {
+      "command": "cargo test --offline --locked -p exact-loop --test module_registry_selection -- --exact package_and_schema_changes_select_the_declaration_drift_check",
+      "passed": 1,
+      "cases": [
+        "package_and_schema_changes_select_the_declaration_drift_check"
+      ],
+      "bypass_rejected": "price_event",
+      "bypass_command": "LOOP_UNIT_BYPASS=price_event module_registry_selection --exact package_and_schema_changes_select_the_declaration_drift_check"
     }
   },
   "stock_diagnostic": {

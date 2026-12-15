@@ -394,3 +394,13 @@ lookups included four calls from the original policy test. There were
 lookups and one million file queries. The seven original adapter cases
 and the contract passed. Each of the 22 disabled entries failed the
 contract.
+
+## Registry integration test
+
+A separate run linked the same static archive from the directory
+lookup check into a debug integration test. The original source was
+byte-identical to the pinned file. Its sole case passed. Disabling
+price_event in the same binary failed with the expected registry
+selection assertion. The group driver now repeats both runs. The
+19-line test file has rung 2 replay evidence. This case is in the
+current crate. It supplies no dependent for rung 3.
