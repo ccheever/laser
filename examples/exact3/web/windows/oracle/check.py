@@ -26,7 +26,7 @@ def snapshot(name,data):
 
 def assemble():
     files=[Path(line) for line in Path("order").read_text().splitlines()]
-    shutil.copy('../types.lsrk',work)
+    shutil.copy(os.environ.get('WINDOWS_TYPES','../types.lsrk'),work)
     for f in Path("vendor/base").glob("*.lsrk"): shutil.copy(f,work)
     imports=[]
     body=[]
@@ -87,7 +87,7 @@ def runtime():
     if mode!='record': stage['seeded_margin_inputs']=int(run(exe,'fuzz'))
 
 def tests():
-    from replay import vectors
+    from replay import vectors,height
     import grouped
     lines=Path('oracle/cold.tsv').read_text().splitlines()
     stage['cold_vectors']=len(lines)
@@ -95,7 +95,7 @@ def tests():
     for line in lines:
         p,h,n,expected=line.split()
         code+=f'\tif web_window_cold_count(pitch: f64_from_bits({p}), port: f64_from_bits({h}), count: {n})!={expected}: return false\n'
-    return code+'\treturn true\n'+vectors(stage)+grouped.replay(stage)
+    return code+'\treturn true\n'+vectors(stage)+grouped.replay(stage)+height(stage)+Path('oracle/policy.lsrk').read_text()
 
 def replay(body):
     path=work/'replay.lsrk'

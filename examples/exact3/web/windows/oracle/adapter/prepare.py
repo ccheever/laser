@@ -15,24 +15,53 @@ def install(tree, work, rust):
     println!("cargo:rerun-if-changed={}/libwindows_k.rlib",env!("WINDOWS_LIB"));'''))
     shutil.copy(adapter/'reach.rs',src)
     s=read('list_window')
-    s=s[:s.index('        let visible =')]+'''        crate::windows_k::web_window_cold_count(self.pitch,self.port.unwrap_or(0.),count.try_into().unwrap()).unwrap() as usize
-    }
-
-'''+s[s.index('    pub fn row_fields'):]
-    s=s[:s.index('    let counter = |body|')]+(adapter/'window.rs').read_text()+s[s.index('#[cfg(test)]'):]
+    s=(s[:s.index('impl Window')]+s[s.index('fn binding('):s.index('    let prop =')]
+       +(adapter/'pitch.rs').read_text()
+       +s[s.index('pub(crate) fn lazy_parent'):s.index('fn can_pin(')]
+       +s[s.index("fn windows<'"):s.index('fn contains(')]
+       +s[s.index('pub(crate) fn enabled'):s.index('enum Retention')]
+       +s[s.index('#[derive(Default, Clone, Copy)]'):s.index('impl Selection')]
+       +(adapter/'selection.rs').read_text()
+       +s[s.index('#[allow('):s.index('    let counter = |body|')]+(adapter/'window.rs').read_text()
+       +s[s.index('#[cfg(test)]'):])
     (src/'list_window.rs').write_text(s)
     s=read('list_window_lazy')
-    s=s[:s.index('pub(super) struct LazyParts')]+s[s.index('pub(super) fn classify'):s.index('pub(super) fn parts')]+s[s.index('#[cfg(test)]'):]
+    s=s[:s.index('pub(super) struct LazyParts')]+s[s.index('pub(super) fn classify'):s.index('    let parent = Some(')]+(adapter/'lazy.rs').read_text()+s[s.index('#[cfg(test)]'):]
     (src/'list_window_lazy.rs').write_text(s)
     s=read('grouped')
     s=(s[:s.index('fn symbol(')]+s[s.index('pub(crate) fn symbol_mark'):s.index('pub(crate) fn row(')]
        +s[s.index('pub(crate) fn document_sheet'):s.index('fn stylesheet(')]
        +s[s.index('fn marked('):s.index('/// A bit per possible')]+(adapter/'grouped.rs').read_text())
+    s=(s[:s.index('        let can_hide = census')]+(adapter/'pointer.rs').read_text()
+       +s[s.index('            media.entry'):])
+    s=(s[:s.index('        if node.node_type == NodeType::Image')]+"""
+        let flags=crate::windows_k::flags(&[true,false,node.node_type==NodeType::Image as u8,
+            crate::projection::props::literal(plan,site,PropId::ImageSource).is_some_and(|s|s.starts_with("symbol:")),
+            padding_bottom(plan,&node).is_some()]);
+        let reason=crate::windows_k::web_grouped_admit(flags,false).unwrap();
+        if reason==2 {
+""" +s[s.index('            refuse(',s.index('        if node.node_type == NodeType::Image')):])
+    s=s.replace('else if padding_bottom(plan, &node).is_none()', 'else if reason==3')
+    start=s.index('        if !bottom(plan, &node)',s.index('    for site in leading_rows(plan)'))
+    s=s[:start]+"""
+        let flags=crate::windows_k::flags(&[false,bottom(plan,&node),false,false,false,true,
+            says(plan,&node,&[StyleId::ColumnGap]),census.pointer.style(site.0,StyleId::ColumnGap),
+            fixed_length(plan,&node,StyleId::ColumnGap).is_some()]);
+        if crate::windows_k::web_grouped_admit(flags,true).unwrap()==4 {
+"""+s[s.index('            refuse(',start):]
     (src/'grouped.rs').write_text(s)
     s=read('height_drag')
     s=(s[:s.index('pub(crate) fn releases')]+s[s.index('pub(crate) fn admit'):s.index('fn shape(')]
        +s[s.index('fn literal'):s.index('fn ancestors')]+s[s.index('fn parent'):s.index('fn spring_segments')]
        +(adapter/'height.rs').read_text())
+    s=(s[:s.index('            write!(')]+(adapter/'style.rs').read_text()
+       +s[s.index('fn held_transition'):s.index('    if !css.is_empty()')]+"""
+    let row=crate::windows_k::bytes("transition",|dst|crate::windows_k::web_transition_css(
+        property.as_bytes(),duration.to_bits(),easing.as_bytes(),row.delay.to_bits(),!css.is_empty(),dst).unwrap());
+    css.push_str(&row);
+    Ok(())
+}
+"""+s[s.index('fn css_property'):])
     (src/'height_drag.rs').write_text(s)
     os.environ.update(WINDOWS_LIB=str(work),BINDINGS=str(work/'windows.rs'))
     subprocess.run(['rustc','--edition=2021','--crate-type=rlib','--crate-name','windows_k','-O',

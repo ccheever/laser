@@ -10,14 +10,14 @@
       "$LASER build $TMPDIR/windows.lsrk --release --lean --target=wasm32 -o $TMPDIR/windows.wasm"
     ],
     "native64": {
-      "approved": 1868,
-      "sites": 2452,
-      "residual": 584
+      "approved": 2022,
+      "sites": 2627,
+      "residual": 605
     },
     "wasm32": {
-      "approved": 1868,
-      "sites": 2452,
-      "residual": 584
+      "approved": 2022,
+      "sites": 2627,
+      "residual": 605
     }
   },
   "rung2": {

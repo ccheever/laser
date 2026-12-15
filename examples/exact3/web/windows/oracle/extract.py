@@ -39,10 +39,25 @@ def window_bodies(src,work):
     flags='document element proven estimated measured_document measured_element pins unpinned reach measured_reach measured_end start end scroll fragments patch_items literal_items fragment_children edge_margin no_edge_margin lazy recycle no_recycle'.split()
     options+=''.join(f'{name}: bit({i}),\n' for i,name in enumerate(flags))
     options+='margin,page_items_indexed:bit(23).then_some(bit(24)),}}\n'
+    options+='pub fn packed(&self)->[u64;4]{let (t,a,b)=crate::pack(self.margin);let mut x=0u64;'
+    options+=''.join(f'x|=(self.{name} as u64)<<{i};' for i,name in enumerate(flags))
+    options+='x|=(self.page_items_indexed.is_some() as u64)<<23;x|=(self.page_items_indexed.unwrap_or(false) as u64)<<24;[x,t as u64,a,b]}'
+    options+="""
+        pub fn add(&mut self,x:u32,margin:Option<EdgeMargin>){
+            let f=|i:u32| x&(1u32<<i)!=0;
+            let w=Window{pitch:1.,port:None,document:f(0),measured:f(3),pins:f(6),start:f(11),
+                end:f(12),scroll:f(13),fragments:f(14),patch_items:f(15),fragment_children:f(17),
+                edge_margin:f(18),margin,lazy:f(20),recycle:f(21),item_only_key:false,row_root:0};
+            self.include(w);
+            self.include_lazy(w)
+        }
+    """
     retry=next(l for l in (src/'route_scroll.rs').read_text().splitlines() if 'const RETRY_IDENTITY:' in l)
     limit=next(l for l in (src.parent.parent/'plan/src/strings.rs').read_text().splitlines() if 'const MAX_STRING:' in l)
     return ['mod route_scroll {',retry,'}','mod list_window { use super::reach::EdgeMargin;',
-            fields,options,s[s.index('    pub(crate) fn estimated'):s.index('#[cfg(test)]')],
+            s[s.index('#[derive(Clone, Copy)]'):s.index('impl Window')],
+            s[s.index('pub(crate) fn route_restore'):s.index('pub(crate) fn containment')],
+            fields,options,s[s.index('    pub(crate) fn merge_from'):s.index('#[cfg(test)]')],
             'mod lazy { use super::Selection; mod exact_plan {pub mod strings {',limit,'}}',
             lazy[lazy.index('pub(super) struct LazyParts'):lazy.index('pub(super) fn classify')],
             lazy[lazy.index('pub(super) fn parts'):lazy.index('#[cfg(test)]')],'}}']

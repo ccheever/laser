@@ -1,4 +1,4 @@
-use crate::windows_k as k;
+extern crate windows_k as k;
 use exact_plan::Plan;
 
 #[derive(Clone, Copy, PartialEq)]

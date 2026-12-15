@@ -60,6 +60,7 @@ fn main() {
     parse(&[255],true);
     let mut buf=vec![0;65536];
     scripts(&mut buf);
+    policies(&mut buf);
     for (i,m) in [None,Some(Margin::default()),Margin::parse("0px 50%"),Some(Margin::start_only(None)),Some(Margin::start_only(Margin::parse("12.5% -0px")))].into_iter().enumerate() {
         let (tag,a,b)=pack(m);
         assert_eq!(ffi::web_margin_start_only(tag).unwrap(),pack(Some(Margin::start_only(m))).0);
@@ -102,5 +103,49 @@ fn scripts(buf:&mut [u8]) {
             panic!("case {i} mask={mask} opts={opts} at {loc}:\nK {}\nR {}",around(got),around(expected.as_bytes()));
         }
         if i<kept {println!("w {mask} {opts} {tag} {a} {b} {}",hex(expected.as_bytes()));}
+    }
+}
+
+fn policies(buf:&mut [u8]) {
+    let mut state=[0u64;4];
+    let mut reference=list_window::Selection::default();
+    let mut seed=562773u32;
+    for i in 0..256 {
+        seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        let mask=seed&0x36f849;
+        let m=[None,Margin::parse("0px"),Some(Margin::default()),Margin::parse("5% 8px")][i%4];
+        let (tag,a,b)=pack(m);
+        let old=state;
+        if i%5==4 {
+            let extra=list_window::Selection::unpack(mask|1<<23,m);
+            reference.merge_from(&extra);
+            assert!(ffi::web_window_merge(&mut state,mask|1<<23,tag,a,b).unwrap());
+        }else{
+            reference.add(mask,m);
+            assert!(ffi::web_list_window_select(&mut state,mask,tag,a,b).unwrap());
+            state[0]=ffi::web_window_include_lazy(state[0] as u32,mask).unwrap() as u64;
+        }
+        let answer=reference.packed();
+        assert_eq!(state,answer,"selection {i}");
+        if i<20 {
+            let op=if i%5==4 {mask|1<<23} else {mask};
+            println!("s {} {op} {tag} {a} {b} {}",old.map(|x|x.to_string()).join(" "),answer.map(|x|x.to_string()).join(" "));
+        }
+        if i%4==3 {state=[0;4];reference=Default::default();}
+    }
+    let hooks=["window-reached","window-before","element-reached","restore-row","scroll-binding","window-after"];
+    for opts in 0..28 {
+        let mut names=hooks.to_vec();
+        if opts>=22 {names.push(hooks[opts-22]);}else if opts>=16 {names.remove(opts-16);}
+        let source=names.iter().map(|name|format!("/*control.{name}*/")).collect::<Vec<_>>().join(" a ");
+        let expected=list_window::route_restore(&source,opts&1!=0,opts&2!=0,opts&4!=0,opts&8!=0);
+        let mut detail=[0];
+        let n=ffi::web_window_route_restore(source.as_bytes(),opts as u32,&mut detail,buf).unwrap();
+        let (status,bytes)=match expected {
+            Ok(text)=>{assert!(n>=0);(n,text)}
+            Err(text)=>{assert_eq!(n,-3);(ffi::web_window_route_error(detail[0],buf).unwrap(),text)}
+        };
+        assert_eq!(&buf[..status as usize],bytes.as_bytes());
+        println!("t {opts} {} {}",hex(source.as_bytes()),hex(bytes.as_bytes()));
     }
 }

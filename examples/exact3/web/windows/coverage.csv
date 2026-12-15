@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 web/src/grouped.rs,807,src,partial,1,grouped.lsrk sheet.lsrk bytes.lsrk,Emits sheets and row marks and reduces visibility runs. Rust resolves expressions and neutral bytecode
-web/src/height_drag.rs,394,src,partial,1,height_drag.lsrk vendor/motion/springs/spring.lsrk,Drag target policy and spring curves. Rust resolves transitions and diagnostics
-web/src/list_window.rs,1461,src,partial,2,cold.lsrk selection.lsrk runtime.lsrk lazy_runtime.lsrk,Cold count compared. Selection and JS also implemented. Plan extraction and restore pending
+web/src/height_drag.rs,394,src,partial,1,height_drag.lsrk height_style.lsrk vendor/motion/springs/spring.lsrk,Drag target policy and spring curves. Rust resolves transitions and diagnostics
+web/src/list_window.rs,1461,src,partial,2,cold.lsrk pitch.lsrk restore.lsrk selection.lsrk runtime.lsrk lazy_runtime.lsrk,Cold count compared. Selection and JS also implemented. Restore and pitch linked. Rust extracts plan
 web/src/list_window_lazy.rs,597,src,partial,1,lazy.lsrk lazy_runtime.lsrk runtime.lsrk,Lazy scripts replayed. Plan extraction remains Rust
-web/src/reach.rs,284,src,partial,1,reach.lsrk reach_runtime.lsrk bytes.lsrk vendor/base/number.lsrk vendor/base/fields.lsrk,Margin and runtime compared. Plan admission and integration pending
+web/src/reach.rs,284,src,partial,1,reach.lsrk reach_runtime.lsrk bytes.lsrk vendor/base/number.lsrk vendor/base/fields.lsrk,Margin and runtime compared. Linked plan admission. Rust supplies binding rows
 web/tests/grouped_list.rs,660,test,untouched,0,,
 web/tests/height_drag.rs,170,test,untouched,0,,
 web/tests/keyed-stack.rs,205,test,untouched,0,,Ignored stock fixture fails before publication. See oracle/failures/keyed-stack.txt
