@@ -23,3 +23,14 @@ The original `shared.lsrk` remains frozen as described in PLAN.md.
 
 Run `./shared/check.sh` to check the importing client with three execution
 modes and run its optimized Wasm export. The combined check includes it.
+
+## shared/admission_ranges.lsrk
+
+`XcliSourceSlot` stores `path, text` as u32 source ordinals.
+`XcliAuthoredRange` stores `source, line, column, last, row` as u32.
+It names a CLI result and is separate from the provider's syntax span.
+
+* `xcli_source_slot(index)` initializes both fields to the input ordinal.
+* `xcli_source_replace` edits a slot to refer to a later text for an equivalent path. The ordinal must be at least the current text ordinal.
+* `xcli_authored_range(points, row)` constructs a row from four words. The whole row must be in bounds.
+* `xcli_authored_find(paths, files, points, ordered, edit order)` owns a source index and the selected ranges for one call. Each file gives its byte offset and length in paths followed by its offset and length in the separate text loan. Each location has two rows of four words, preferred then fallback. Use u32::MAX for an absent source. A present preferred row wins. Ordered mode preserves duplicates and input order. Otherwise the result is a sorted set keyed by native path components, line, column, last column and source identity. Each output pair gives the chosen point ordinal and text ordinal. Allow two words per input location. The result is the pair count or u32::MAX on malformed storage or allocation failure. No offsets remain valid after the loans expire.

@@ -91,6 +91,13 @@ refusal branch and key dispatch in ranges_for_key. Bind with
 of the two call_sites closures. An explicitly listed empty set suppresses
 key search for missing constructs, while a refusal searches by key.
 
+Import `xcli_authored_find` from `shared/admission_ranges.lsrk`
+as the sibling `admission_ranges.lsrk`. It replaces the compiled_sources
+BTreeMap and the authored span set in mapped_ranges and ranges_for_key.
+The caller supplies provider ordinals in load order and receives point
+and text ordinals. Preserve the ordered mode for tool names and
+translation calls. See `admission/context.lsrk` for the joined consumer.
+
 This removes the context dependency from `cli/src/ops/check_admit.rs`
 (426) and `cli/src/ops/check.rs` (417) once the consumer lands. Source
 lookup and result materialization need their own checks.
@@ -100,6 +107,8 @@ lookup and result materialization need their own checks.
 Use the same sibling `shared/admission_context.lsrk` through the
 admission group. Feed the mapped plan and source loans and the actual
 target host to its query. For `refusal_ranges` use missing=false.
+Use the same source and range storage through `xcli_admit_ranges`. It
+calls `xcli_authored_find` in `shared/admission_ranges.lsrk`.
 Do not recreate the clipboard predicate or rebuild an index of authored
 sites in release. This removes one dependency from
 `cli/src/ops/release.rs` (1,156). Its packaging and provider seams

@@ -1,0 +1,24 @@
+# CLI shared modules
+
+The field and method contracts are in [EXPORTS.md](../EXPORTS.md).
+The K modules are siblings in the joined build. The admission client
+imports the same modules in isolation.
+
+Run `./shared/check.sh` from the CLI root. It runs the importing tests
+on optimized native, sanitized native and Pilot, checks Lean results
+for native and wasm32, and executes the release Wasm client in Node.
+
+To repeat a sweep, substitute the implementation basename for FILE.
+
+```sh
+kmutate shared/FILE.lsrk --root . --jobs 1 --max 40 --timeout 600 \
+  --run '"$LASER" test shared/admission_tests.lsrk --json'
+```
+
+The first context run missed a disabled value.prop branch. Its test
+now checks both the route and suffix. The rerun refused all 40 faults.
+The first range run missed equal source replacement, parent ordering
+against a punctuation name, the final source tie breaker, and partial
+file rows. A malformed row initially also failed because it removed the
+last referenced source. The final case references only the first source
+so it isolates the shape check.
