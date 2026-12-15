@@ -1,0 +1,6 @@
+// Operations on these private values stay inside the source join.
+record ScRect:
+	left: f32
+	top: f32
+	right: f32
+	bottom: f32

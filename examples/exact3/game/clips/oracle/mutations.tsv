@@ -12,3 +12,22 @@ critical	g=gcx_series(y:, alternate: true)	g=0.0
 swing	return 831	return 832
 start	if elapsed<=0.0: return initial	if elapsed<0.0: return initial
 decay	gm_exp(f64_to_f32(x))	gm_exp(f64_to_f32(x*0.5))
+linear	left+(f32_to_f64(v[i+4])-left)*t	left+(f32_to_f64(v[i+4])-left)*t*t
+cubic	3.0*(b-a)-2.0*m-n	3.0*(b-a)-2.0*m+n
+hold	at!=pos and interp!=0	at!=pos and interp==0
+weight	weights[i]<=zero	weights[i]<zero
+dominant	top-second<=0.001*top	top-second<=1.0*top
+average	acc/total	acc/(total+1.0)
+zero	if b<=0.0: b=0.0	if b<0.0: b=0.0
+triangles	if least>best:	if least>0.0:
+segment	if points[2*m]<=x:	if points[2*m]<x:
+parameter	not gm_finite(x) or not gm_finite(y)	not gm_finite(x) and not gm_finite(y)
+pack	if f>16777216:	if f>=16777216:
+overflow	if n>4294967295: return 801	if n>4294967295: return 802
+book	n>as_u64(GCX_MAX_LENGTH)	n>=as_u64(GCX_MAX_LENGTH)
+tick	if tick>length or	if tick>=length or
+padding	i%4>=width and	i%4>width and
+unit	-one)>tolerance:	-one)>one:
+whole	f!=i64_to_f64(f64_to_i64_sat(f))	f==i64_to_f64(f64_to_i64_sat(f))
+limit	4.0/27.0*span*slopes	0.0*span*slopes
+quaternion	if here<0.25 or	if here<0.0 or

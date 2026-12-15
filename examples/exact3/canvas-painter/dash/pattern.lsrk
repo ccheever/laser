@@ -1,37 +1,10 @@
-const DASH_BAD: u32=0
-const DASH_SOLID: u32=1
-const DASH_ACTIVE: u32=2
-const DASH_FULL: u32=3
-
-fn dash_single(n: f64) -> f32:
-	let limit=f32_to_f64(f32_from_bits(0x7f7fffff))
-	if n>limit: return f64_to_f32(limit)
-	if n< -limit: return f64_to_f32(-limit)
-	return f64_to_f32(n)
-
-fn dash_active(period: f32) -> bool:
-	let zero: f32=0.0
-	return period>zero and f32_to_bits(period)<0x7f800000
-
 // Even invalid input is consumed to the end of the iterator.
 fn dash_accept(src: Slice[u64],edit gaps: Arena[u32],edit total: u32) -> u32:
 	facets no_gc, fuel
 	var period: f32=0.0
 	var sound=true
 	for i in 0..<src.len:
-		let n=f64_from_bits(src[i])
-		if not (n>=0.0): sound=false
-		let length=dash_single(n)
-		if not gaps.push(f32_to_bits(length)): return DASH_FULL
-		period+=length
+		let bits=dash_length_entry(n: f64_from_bits(src[i]),edit sound:,edit period:)
+		if not gaps.push(bits): return DASH_FULL
 	total=f32_to_bits(period)
-	if not sound or src.len%2!=0: return DASH_BAD
-	if not dash_active(period): return DASH_SOLID
-	return DASH_ACTIVE
-
-@export_abi
-pub fn dash_status(src: Slice[u64]) -> u32:
-	facets no_gc, fuel
-	var gaps: Arena[u32]=arena_new(0)
-	var total: u32=0
-	return dash_accept(src:,edit gaps:,edit total:)
+	return dash_decide(sound:,count: src.len,period:)

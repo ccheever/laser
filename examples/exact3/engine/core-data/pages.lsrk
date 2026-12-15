@@ -1,0 +1,32 @@
+// Demand tags are Observe, More, Retry, MoreOrRetry and Refresh.
+// Answer tags are no work, head, tail and clear.
+@export_abi
+pub fn cd_page_decide(reset, open, pending, head_error, tail_error, continuation: bool, demand, count, maximum: u32) -> u32:
+	let retry=(demand==2 or demand==3) and (head_error or tail_error)
+	if reset or demand==4 or (retry and head_error):
+		if open: return 1
+		if reset: return 3
+		return 0
+	if not open or pending or head_error or count>=maximum: return 0
+	let more=demand==1 or demand==3
+	if not retry and (not more or tail_error): return 0
+	if not continuation: return 0
+	return 2
+
+@export_abi
+pub fn cd_page_valid(index, count: u32, request, generation, committed: u64, same_cursor: bool) -> bool:
+	if index==0: return generation==request
+	return index==count and committed==request and same_cursor
+
+@export_abi
+pub fn cd_page_flags(more: bool, count, maximum: u32) -> u32:
+	if more and count<maximum: return 1
+	if more and count==maximum: return 2
+	return 0
+
+@export_abi
+pub fn cd_page_error(selected: bool, gate, key: u32) -> u32:
+	if not selected: return 1
+	if gate!=1: return 2
+	if key!=6: return 3
+	return 0

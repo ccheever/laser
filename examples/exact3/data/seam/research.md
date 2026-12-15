@@ -46,3 +46,22 @@ codec. The adapter checks that test sources remain byte-identical.
 Rung 3 on a partial row applies only to the selected decisions. The
 rest of the original crate still participates. Failure::error still has
 its Rust constructor in this overlay, so its row remains at rung 2.
+
+## Boundary parsers
+
+662 comparisons passed in 56 groups. Exact3 accepts unpadded final
+base64 pairs and triples. The local decoder validates these with a padded
+four-byte loan to base snapshot 002. The seam's permissive field parser
+and the strict decoded duplicate detector need separate handling. The
+base JSON reader handles serde-style validation. The grants snapshot
+supplies origins and IP predicates. Its own coverage lists incomplete
+WHATWG and IDNA parity. The launch trace exercises misses, hits and
+negative caching. Process-wide races remain unverified. These rows stay
+at build evidence pending their mutation runs.
+
+The overlay now replaces 60 bodies. All 94 integration checks passed
+and all 46 seeded edits failed. Closed identifiers use binding tables
+when a Rust signature requires static text. The launch shim holds one
+mutex across a K lookup and any requested environment read. K chooses
+the row, retention, miss caching, growth request and publication.
+The single-threaded oracle does not establish cross-thread scheduling.

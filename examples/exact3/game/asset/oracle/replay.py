@@ -11,8 +11,9 @@ with (d/'suite.lsrk').open('w') as f:
     for path in sorted(Path('oracle').glob('replay*.lsrk')):
         f.write(path.read_text())
     for name,rows in groups.items():
-        for start in range(0,len(rows),128):
-            page=rows[start:start+128]
+        step=1 if name=="motion" else 128
+        for start in range(0,len(rows),step):
+            page=rows[start:start+step]
             blob=b''.join(struct.pack('<I',len(r))+r for r in page)
             literal=''.join(f'\\x{x:02x}' for x in blob)
             f.write(f'''

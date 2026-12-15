@@ -22,3 +22,63 @@ fn st_move(op,p: u32,bytes: Slice[u8]) -> bool:
 	for i in 0..<7:
 		if dst[i]!=bytes.read_u32_le(12+i*4): return false
 	return true
+
+fn st_school_case(bytes: Slice[u8]) -> bool:
+	var q: FixedArray[u32,4]=fixed_new()
+	for i in 0..<4: q[i]=bytes.read_u32_le(12+i*4)
+	var f: FixedArray[u32,3]=fixed_new()
+	if not st_forward(q: q.as_slice(),p: 1,edit dst: f.as_mut_slice()): return false
+	var points: FixedArray[u32,9]=fixed_new()
+	var args: FixedArray[u32,6]=fixed_new()
+	args[0]=0x3f800000
+	for i in 0..<3:
+		args[i+3]=bytes.read_u32_le(28+i*4)
+		points[i+3]=bytes.read_u32_le(i*4)
+		points[i+6]=f[i]
+	var buf: FixedArray[u64,10]=fixed_new()
+	if not st_neighbour(edit buf: buf.as_mut_slice(),a: 0,b: 1,points: points.as_slice(),radius: 0x3fc00000,p: 1): return false
+	if not st_school_direction(buf: buf.as_slice(),args: args.as_slice(),p: 1,narrow: false,edit dst: f.as_mut_slice()): return false
+	var a: FixedArray[u32,22]=fixed_new()
+	var dst: FixedArray[u32,7]=fixed_new()
+	a[6]=0x3f800000
+	for i in 0..<3: a[7+i]=f[i]
+	a[13]=0x40a00000
+	a[16]=0x40a00000
+	a[17]=0x40800000
+	a[18]=60
+	a[19]=1
+	a[21]=5
+	if st_direct(a: a.as_slice(),r0: 0,r1: 0,edit dst: dst.as_mut_slice())!=0: return false
+	for i in 0..<7:
+		if dst[i]!=bytes.read_u32_le(40+i*4): return false
+	return true
+
+fn st_blend_case(priority: bool,bytes: Slice[u8]) -> bool:
+	var c: FixedArray[u32,9]=fixed_new()
+	c[3]=0x3f800000
+	c[4]=0x40800000
+	c[5]=0x40000000
+	c[6]=10
+	c[7]=1
+	var buf: FixedArray[u64,16]=fixed_new()
+	for i in 0..<2:
+		var cand: FixedArray[u32,7]=fixed_new()
+		cand[i]=bytes.read_u32_le(i*4)
+		cand[6]=0x3f800000
+		var weight=bytes.read_u32_le(8)
+		if not priority and i!=0: weight=bytes.read_u32_le(12)
+		if st_candidate(c: c.as_slice(),a: cand.as_slice(),weight:,priority:,edit buf: buf.as_mut_slice())!=0: return false
+	var dst: FixedArray[u32,7]=fixed_new()
+	if st_blend(c: c.as_slice(),buf: buf.as_slice(),priority:,edit dst: dst.as_mut_slice())!=0: return false
+	for i in 0..<7:
+		if dst[i]!=bytes.read_u32_le(16+i*4): return false
+	return true
+
+fn st_path_case(r,expected: u32) -> bool:
+	for i in 0..<4:
+		var a: FixedArray[u32,6]=fixed_new()
+		if i==1: a[3]=0x3f800000
+		if i==2: a[4]=0x40000000
+		if i==3: a[5]=0x3f800000
+		if st_follow(points: a.as_slice(),p: 1,r:,last: i==3,stuck: false)==0: return i==expected
+	return false

@@ -1,7 +1,16 @@
-#!/bin/bash
-source /Users/ccheever/k-port/lanes/plan-code/lane-env.sh
+#!/usr/bin/env bash
+# The lane exports these before invocation. Audits can supply the paths directly.
+if [[ -n ${LANE_ROOT:-} && -f "$LANE_ROOT/lane-env.sh" ]]; then
+    source "$LANE_ROOT/lane-env.sh"
+fi
 set -euo pipefail
-cd "$LANE_ROOT/rust"
-export TMPDIR="$LANE_ROOT/scratch" PYTHONDONTWRITEBYTECODE=1
-export PLAN_RUSTC="$(rustup which rustc)"
-exec python3 "$LANE_ROOT/laser/examples/exact3/plan/code/oracle/check.py" "$@"
+here=$(cd "$(dirname "$0")" && pwd)
+export TMPDIR="${CARGO_TARGET_DIR:?}/plan-code-scratch" PYTHONDONTWRITEBYTECODE=1
+mkdir -p "$TMPDIR"
+if [[ ${1:-} != build ]]; then
+    export RUST_TREE="${RUST_TREE:-${LANE_ROOT:?}/rust}"
+    cd "$RUST_TREE"
+    export RUST_TREE="$PWD"
+    export PLAN_RUSTC="${RUSTC:-$(rustup which rustc)}"
+fi
+exec python3 "$here/oracle/check.py" "$@"

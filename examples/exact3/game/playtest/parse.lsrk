@@ -1,0 +1,198 @@
+fn pt_skip(s: Slice[u8], pos: u32) -> u32:
+	for i in pos..<s.len:
+		let b=s[i]
+		if b!=32 and b!=9 and b!=10 and b!=13: return i
+	return s.len
+
+fn pt_byte(s: Slice[u8], p: u32) -> u8:
+	if p>=s.len: return 0
+	return s[p]
+
+fn pt_hex4(s: Slice[u8], p: u32) -> u32:
+	if s.len-p<4: return 65536
+	let rest=s.tail(p)
+	if base_validate(rest.take(4))!=4: return 65537
+	var x: u32=0
+	for i in 0..<4:
+		if i==0 and rest[i]==43: continue
+		let v=base_nibble(rest[i])
+		if v>15: return 65538
+		x=(x<<4)|v
+	return x
+
+// The output can only shrink. Plain UTF-8 bytes were checked at entry.
+fn pt_string(s: Slice[u8], edit c: PtJson, edit text: Slice[u8]) -> u32:
+	var p=c.pos+1
+	var n=c.used
+	for j in 0..<s.len:
+		if p==s.len: return 15
+		var b=s[p]
+		p+=1
+		if b==34:
+			c.pos=p
+			c.used=n
+			return 0
+		if b<32: return 9
+		if b==92:
+			if p==s.len: return 10
+			b=s[p]
+			p+=1
+			if b==117:
+				var x=pt_hex4(s:,p:)
+				if x>=65536: return 16+(x-65536)
+				p+=4
+				if x>=55296 and x<=56319:
+					if s.len-p<2: return 11
+					if s[p]!=92 or s[p+1]!=117: return 11
+					let y=pt_hex4(s:,p: p+2)
+					if y>=65536: return 16+(y-65536)
+					if y<56320 or y>57343: return 12
+					p+=6
+					x=65536+((x-55296)<<10)+(y-56320)
+				else:
+					if x>=56320 and x<=57343: return 13
+				n=base_emit(edit dst: text,at: n,x:)
+				continue
+			if b==98: b=8
+			if b==102: b=12
+			if b==110: b=10
+			if b==114: b=13
+			if b==116: b=9
+			if b!=34 and b!=92 and b!=47 and b!=8 and b!=12 and b!=10 and b!=13 and b!=9: return 14
+			if s[p-1]<32: return 14
+		text[n]=b
+		n+=1
+	return 15
+
+fn pt_digits(s: Slice[u8], p: u32) -> u32:
+	for i in p..<s.len:
+		if s[i]<48 or s[i]>57: return i
+	return s.len
+
+fn pt_number(s: Slice[u8], edit c: PtJson) -> u32:
+	var p=c.pos
+	if s[p]==45: p+=1
+	p=pt_digits(s:,p:)
+	var real=false
+	if pt_byte(s:,p:)==46:
+		real=true
+		p=pt_digits(s:,p: p+1)
+	let mark=pt_byte(s:,p:)
+	if mark==69 or mark==101:
+		real=true
+		p+=1
+		let sign=pt_byte(s:,p:)
+		if sign==43 or sign==45: p+=1
+		p=pt_digits(s:,p:)
+	let tail=s.tail(c.pos)
+	let token=tail.take(p-c.pos)
+	c.pos=p
+	var bits: FixedArray[u64,1]=fixed_new()
+	if real:
+		if base_float(s: token,single: false,edit dst: bits.as_mut_slice())!=0: return 19
+		if not pt_finite64(f64_from_bits(bits[0])): return 20
+		c.tag=3
+	else:
+		if base_integer(s: token,is_signed: true,edit dst: bits.as_mut_slice())!=0: return 21
+		c.tag=2
+	c.value=bits[0]
+	return 0
+
+fn pt_token(s: Slice[u8], edit c: PtJson, edit text: Slice[u8]) -> u32:
+	let p=c.pos
+	let b=pt_byte(s:,p:)
+	c.value=0
+	if b==34:
+		let start=c.used
+		let err=pt_string(s:,edit c:,edit text:)
+		c.tag=4
+		c.value=(as_u64(c.used)<<32)|as_u64(start)
+		return err
+	if b==45 or (b>=48 and b<=57): return pt_number(s:,edit c:)
+	if b==91 or b==123:
+		c.tag=5
+		if b==123: c.tag=6
+		c.pos=p+1
+		return 0
+	if b==116:
+		if s.len-p<4 or not s.eq_at(p,b"true"): return 4
+		c.tag=1
+		c.value=1
+		c.pos=p+4
+		return 0
+	if b==102:
+		if s.len-p<5 or not s.eq_at(p,b"false"): return 4
+		c.tag=1
+		c.pos=p+5
+		return 0
+	if b==110:
+		if s.len-p<4 or not s.eq_at(p,b"null"): return 4
+		c.tag=0
+		c.pos=p+4
+		return 0
+	return 3
+
+// Preorder tape of (kind, payload) pairs. Containers store the exclusive
+// end cursor. Strings use start and end offsets into decoded UTF-8.
+// The root starts at word 1. Word 0 gives the offending source range.
+@export_abi
+pub fn pt_parse(s: Slice[u8], edit tape: Slice[u64], edit text: Slice[u8]) -> u32:
+	if as_u64(s.len)>PT_MAX_JSON_LINE_BYTES: return 23
+	if text.len<s.len or tape.len<1+2*s.len: return 24
+	if base_validate(s)!=as_u64(s.len): return 22
+	var stack: FixedArray[u32,33]=fixed_new()
+	var depth: u32=0
+	var c=PtJson(pos: 0,used: 0,tag: 0,value: 0)
+	var n: u32=1
+	var complete=false
+	var fresh=false
+	let bound=s.len+2
+	for iter in 0..<bound:
+		c.pos=pt_skip(s:,pos: c.pos)
+		if depth==0 and complete:
+			if c.pos!=s.len: return 1
+			tape[0]=as_u64(n)
+			return 0
+		if depth>0:
+			let parent=stack[depth-1]
+			let object=tape[parent]==6
+			let b=pt_byte(s:,p: c.pos)
+			if complete or fresh:
+				if (object and b==125) or (not object and b==93):
+					tape[parent+1]=as_u64(n)
+					depth-=1
+					c.pos+=1
+					complete=true
+					fresh=false
+					continue
+			if complete:
+				if b!=44:
+					if object: return 7
+					return 8
+				c.pos=pt_skip(s:,pos: c.pos+1)
+			if object:
+				if pt_byte(s:,p: c.pos)!=34: return 5
+				let start=c.used
+				let err=pt_string(s:,edit c:,edit text:)
+				if err!=0: return err
+				tape[n]=4
+				tape[n+1]=(as_u64(c.used)<<32)|as_u64(start)
+				n+=2
+				c.pos=pt_skip(s:,pos: c.pos)
+				if pt_byte(s:,p: c.pos)!=58: return 6
+				c.pos=pt_skip(s:,pos: c.pos+1)
+		if depth>PT_MAX_JSON_DEPTH: return 2
+		let at=c.pos
+		let status=pt_token(s:,edit c:,edit text:)
+		if status!=0:
+			tape[0]=(as_u64(c.pos)<<32)|as_u64(at)
+			return status
+		tape[n]=as_u64(c.tag)
+		tape[n+1]=c.value
+		complete=c.tag<5
+		fresh=not complete
+		if fresh:
+			stack[depth]=n
+			depth+=1
+		n+=2
+	return 24

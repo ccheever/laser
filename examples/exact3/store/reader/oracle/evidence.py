@@ -7,8 +7,12 @@ if sys.argv[1]=='start':
        'host':platform.platform(),'crate':P.cwd().name,'checks':[],'passed':False}
 else:
  data=json.loads(path.read_text())
- if sys.argv[1]=='finish':data['passed']=True
+ if sys.argv[1]=='finish':
+  pin=(P(os.environ['KPORT'])/'compiler-pin').read_text().strip()
+  data['passed']=bool(data['checks']) and all(c['exit']==0 for c in data['checks']) and pin==data['laser']
+  if pin!=data['laser']:data['final_laser']=pin
  else:
+  data['passed']=False
   rung=int(sys.argv[1])
   cmd=sys.argv[2:]
   p=subprocess.run(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
@@ -23,3 +27,4 @@ else:
   data['checks'].append(record)
 path.write_text(json.dumps(data,indent=2)+'\n')
 if sys.argv[1] not in ('start','finish'):sys.exit(p.returncode)
+if sys.argv[1]=='finish' and not data['passed']:sys.exit('failed check or compiler pin changed during run')

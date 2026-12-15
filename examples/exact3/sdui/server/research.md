@@ -52,3 +52,51 @@ cannot pass the edited scene or wire cursor records between functions.
 Vendor copies include engine/wire, kernel/schema, plan, sdui/wire and
 vector from Laser 310118ca and base snapshot 002. Only modules listed in
 order are used. The native and Wasm checks need no platform shim.
+
+## Math and diagnostics
+
+K builds a checked MathBox tape with a fixed continuation stack. The
+lexer, script and matrix ordering, text flattening and rule polylines
+run without native recursion. The oracle takes the equations, negative
+inputs and proportional measurer from math_and_diagram.rs. It compares
+wire bytes and mapped failure classes on 36 inputs, then vector bytes at
+four sizes and both weights for each equation. The adapter currently
+materializes MathBox from encoded bytes with the wire dependency and
+returns numeric parser diagnostics. Error wording and a matrix larger
+than the decoder admits remain gaps. Internal scratch is substantial,
+including 64 KiB text and 16 KiB tape, separate from the wire traversal
+and caller buffers. The Wasm test stack is explicitly 1 MiB.
+
+The matching code compares Unicode scalars, testing byte suffixes only
+at scalar boundaries. It avoids Rust's temporary char vectors. It
+preserves the first eligible case-sensitive candidate, even before a
+later exact match. 48 diagnostic vectors cover the card, field lists,
+aliases, spelling and suggestion text. Rust retains the report, dry
+run and structured diagnostics. No timing result for these paths.
+
+The first adapter build reported E0463 (can't find crate for
+exact_sdui_server) because downstream test binaries could not resolve
+the generated binding. Putting the rlib in debug/deps fixed that.
+Then all 40 tests ran, but doc tests reported E0432 (unresolved import
+ss_bindings). Setting RUSTDOCFLAGS to the same extern fixed the rerun.
+The adapter is partial and the native device and browser portions are
+conditional in the original tests. No separate device or browser claim.
+
+## Session and replay
+
+K maintains a dense slot table and a pool of string bytes. It validates
+updates before committing, removes writes that revert to the prior value,
+orders changed IDs, encodes X3RS deltas and compacts the text pool.
+The Rust adapter holds these buffers across calls. It still builds the
+screen tree, allocates the named map, looks up names and manages Arc and
+mutex lifetimes. K makes replay, history, eviction and publication
+decisions. Rust retains channel delivery and execution. Demo update
+strings and the isolated HTML artifact are K bytes. No local substitute
+for a missing workspace dependency was used in these paths.
+
+31 additional comparisons cover session and framing operations, rejection,
+retry, checkpoints, styles, replay and demo data. The ring trace extends
+through 200 publications. The 259 server vectors and five dependency
+tests passed all arms and the server vectors also passed on Wasm. 43
+mutations failed. Both Lean runs reported 1955 approved and 1122 residual.
+The 40 original tests still pass with the additional adapter replacements.
