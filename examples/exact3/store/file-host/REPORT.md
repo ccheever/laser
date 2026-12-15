@@ -6,10 +6,10 @@ Rust cases that have no evidence for every input remain uncredited.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 65 | 31,826 |
+| 0 | 66 | 31,847 |
 | 1 | 0 | 0 |
-| 2 | 2 | 923 |
-| 3 | 43 | 17,703 |
+| 2 | 0 | 0 |
+| 3 | 44 | 18,605 |
 | 4 | 0 | 0 |
 | Total | 110 | 50,452 |
 
@@ -235,7 +235,8 @@ without a power cut. It leaves the deliberately failing ignored seed
 ignored. There is no claim of hardware power-loss testing.
 
 The remaining rows cover host measurements, profiling, SQLite sync
-and benchmark drivers without an all-case replay.## Core integration
+and benchmark drivers without an all-case replay.
+## Core integration
 
 K owns pacing and admission in src/debt.rs and the tear unit in
 src/pool.rs. It also selects numbered file failures, computes tears,
