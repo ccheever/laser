@@ -1,0 +1,57 @@
+pub fn test_gd_wrap() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64, 3]=fixed_new()
+	state[0]=18446744073709551615
+	if gd_notice(edit state: state.as_mut_slice(), op: 2, interrupt: false, observed: 0)!=1: return false
+	if gd_notice(edit state: state.as_mut_slice(), op: 2, interrupt: false, observed: 0)!=0: return false
+	if gd_notice(edit state: state.as_mut_slice(), op: 4, interrupt: true, observed: 0)!=3: return false
+	if state[0]!=0 or state[1]!=1 or state[2]!=1: return false
+	if gd_notice(edit state: state.as_mut_slice(), op: 1, interrupt: false, observed: 18446744073709551615)!=1: return false
+	if gd_notice(edit state: state.as_mut_slice(), op: 3, interrupt: false, observed: 0)!=1: return false
+	return gd_notice(edit state: state.as_mut_slice(), op: 3, interrupt: false, observed: 0)==0
+
+pub fn test_gd_table_boundaries() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32, 768]=fixed_new()
+	if not gd_init(edit w: w.as_mut_slice(), generation: 1, caps: 0): return false
+	for i in 0..<4:
+		if not gd_surface(edit w: w.as_mut_slice(), id: i, attach: true): return false
+	if not gd_surface(edit w: w.as_mut_slice(), id: 2, attach: false): return false
+	if not gd_reset(edit w: w.as_mut_slice(), generation: 4294967295): return false
+	if w[5]!=4294967295: return false
+	for i in 0..<4:
+		if gd_attached(w: w.as_slice(), id: i)!=(i!=2): return false
+	let h=gd_handle(edit w: w.as_mut_slice(), index: 1, generation: 1)
+	if gd_prepare(edit w: w.as_mut_slice(), native: false, runs: true, web: false)!=0: return false
+	if gd_get(edit w: w.as_mut_slice(), kind: 1, h: h)!=0 or w[15]!=38: return false
+	return gd_cancel(edit w: w.as_mut_slice())
+
+// Codes 1 and 31 need a 32-bit address space and an inconsistent
+// private validator respectively. Ordinary native frames cannot reach them.
+pub fn test_gd_private_refusals() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32, 768]=fixed_new()
+	var dst: FixedArray[u8, 96]=fixed_new()
+	if not gd_init(edit w: w.as_mut_slice(), generation: 1, caps: 0): return false
+	if gd_prepare(edit w: w.as_mut_slice(), native: false, runs: true, web: true)!=0: return false
+	let p=gd_alloc(edit w: w.as_mut_slice(), n: 32)
+	w[1]=p
+	w[p+1]=p+2
+	w[p+3]=4294967295
+	w[p+4]=1
+	if gd_text(w: w.as_slice(), r: p+3, text: false)!=1: return false
+	let n=gd_reason(w: w.as_slice(), edit dst: dst.as_mut_slice(), code: 1)
+	if not gd_equal(a: dst.as_slice(), b: b"byte range overflow; fix: shorten the range", n: n): return false
+	let h=gd_handle(edit w: w.as_mut_slice(), index: 7, generation: 1)
+	w[p+5]=7
+	w[p+6]=h
+	w[p+7]=p+2
+	if gd_add(edit w: w.as_mut_slice(), c: p+5, aux: 0)!=0: return false
+	w[25]=p+8
+	w[p+10]=p+11
+	w[p+11]=h
+	w[p+15]=p+2
+	w[p+16]=p+2
+	if gd_draw(edit w: w.as_mut_slice(), indexed: false)!=31: return false
+	let m=gd_reason(w: w.as_slice(), edit dst: dst.as_mut_slice(), code: 31)
+	return gd_equal(a: dst.as_slice(), b: b"draw outside pass; fix: begin pass", n: m)
