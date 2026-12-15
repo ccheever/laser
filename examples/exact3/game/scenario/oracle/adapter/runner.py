@@ -82,17 +82,23 @@ def run_overlay(src,body):
     start=code.index('        if inputs.iter().any')
     code=code[:start]+'''        let offsets=inputs.iter().map(|i|i.after).collect::<Vec<_>>();
         if !scenario_k::sc_rollback(ticks,&offsets).unwrap() {
-'''+code[code.index('            return Err(',start):]
+            return Err(sc_rollback_message(17,0,"",""));
+        }
+'''+code[code.index('        let checkpoint =',start):]
     start=code.index('    let capacity = usize::try_from')
     code=code[:start]+'''    match scenario_k::sc_reserve(ticks,usize::MAX as u64,isize::MAX as u64,std::mem::size_of::<T>() as u64).unwrap() {
-        1=>return Err("rollback count does not fit this host; use a smaller rollback count".into()),
-        2=>return Err("rollback count cannot be held by this host; use a smaller rollback count".into()),
+        1=>return Err(sc_rollback_message(1,0,"","")),
+        2=>return Err(sc_rollback_message(2,0,"","")),
         _=>{}
     }
     let capacity=ticks as usize;
 '''+code[code.index('    let mut rows',start):]
     code=code[:code.index('        let events_at =')]+code[code.index('        #[cfg(debug_assertions)]\n        let mut expected'):]
     code=code[:code.index('        let mut left =')]+(here/'resim.rs').read_text()+code[code.index('\n    }\n}\n\nfn reserved'):]
-    p.write_text(code)
+    code=code[:code.index("    rows.try_reserve_exact")]+'''    rows.try_reserve_exact(capacity).map_err(|_|sc_rollback_message(2,0,"",""))?;
+    Ok(rows)
+}
+'''
+    p.write_text(code+(here/'rollback_message.rs').read_text())
     p=src/'run/replay.rs'
     p.write_text(body(p.read_text(),'pub(super) fn record_replay',(here/'recording.rs').read_text())+(here/'replay_message.rs').read_text())

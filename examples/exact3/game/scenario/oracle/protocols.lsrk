@@ -232,3 +232,24 @@ pub fn test_sc_protocol_recording_failure() -> bool:
 
 fn sc_test_prefix(data: Slice[u8], n: u32, expected: Slice[u8]) -> i32:
 	return base_compare(a: data.take(n),b: expected)
+
+@export_abi
+pub fn test_sc_protocol_rollback_messages() -> bool:
+	var dst: FixedArray[u8,180]=fixed_new()
+	if sc_rollback_message(code: 1,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=67: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 67,expected: b"rollback count does not fit this host; use a smaller rollback count")!=0: return false
+	if sc_rollback_message(code: 2,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=72: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 72,expected: b"rollback count cannot be held by this host; use a smaller rollback count")!=0: return false
+	if sc_rollback_message(code: 13,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=52: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 52,expected: b"speculative rollback output left before confirmation")!=0: return false
+	if sc_rollback_message(code: 14,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=52: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 52,expected: b"rollback diverged at tick 123: first difference: one")!=0: return false
+	if sc_rollback_message(code: 15,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=74: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 74,expected: b"rollback delivery differs from uninterrupted output: expected one; saw two")!=0: return false
+	if sc_rollback_message(code: 16,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=52: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 52,expected: b"rollback delivered output twice: second delivery one")!=0: return false
+	if sc_rollback_message(code: 17,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=67: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 67,expected: b"rollback inputs must be ordered within its ticks; fix their offsets")!=0: return false
+	if sc_rollback_message(code: 18,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=71: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 71,expected: b"rollback diverged at tick 123: first difference: emitted output differs")!=0: return false
+	return true
