@@ -14,4 +14,4 @@ else:
 assert tests
 p=P("mutant.lsrk")
 p.write_text(run.production()+tests)
-sys.exit(subprocess.run([run.laser,'test',p]).returncode)
+sys.exit(subprocess.run([run.laser,'test',p],env=run.test_env()).returncode)

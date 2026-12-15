@@ -13,7 +13,9 @@ python3 "$here/overlay.py"
 diff -r "$R/tests" "$S/overlay/game/asset/tests"
 diff -r "$R/../clips" "$S/overlay/game/clips"
 cd "$S/overlay/game"
-export RUSTFLAGS="-L$S"
+# A second metadata value gives every overlay crate its own StableCrateId,
+# so oracle/fuzz.rs can link the stock and the overlay crates together.
+export RUSTFLAGS="-L$S -C metadata=k-overlay"
 export RUSTDOCFLAGS="$RUSTFLAGS"
 # Only the scratch asset facade needs const_eval_select. Keep the Cargo
 # environment identical while building core and linking the bridge.
@@ -42,3 +44,12 @@ cp "$here/cases/regressions.rs" asset/examples/cases/
 cargo run --locked --offline -p exact-game-asset --example k_probe >"$S/probe.log"
 diff -u "$S/stock-probe.log" "$S/probe.log"
 python3 "$here/../hits.py" check
+cargo build --message-format=json --locked --offline -p exact-game-asset >"$S/asset.jsonl"
+python3 "$here/../artifacts.py" asset
+rustc --edition=2021 "$here/dispatch.rs" "@$S/asset.args" -L "$S" -o "$S/dispatch"
+env -u GA_HITS "$S/dispatch" >"$S/dispatch.log"
+python3 "$here/../skip_check.py"
+# R11: generated inputs through both crates in one process.
+python3 "$here/../fuzzargs.py"
+rustc --edition=2021 -O "$here/../fuzz.rs" "@$S/fuzz.args" -o "$S/fuzz"
+"$S/fuzz" "$S/vectors" "${FUZZ_CASES:-1000000}" "${FUZZ_SEED:-1}" | tee "$S/fuzz.log"

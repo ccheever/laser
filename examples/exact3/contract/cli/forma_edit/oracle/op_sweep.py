@@ -1,0 +1,17 @@
+from stage import *
+import small, artifacts
+
+def make(records=None):
+    # Compile the pinned binary-private functions as-is with Cargo's own
+    # exact-forma and serde_json artifacts. Reuse the capture encoder only.
+    b=(here/'capture.rs').read_text().split('    let dir=')[0]
+    b=b.replace('fn capture(', 'fn encode(').replace('Op)>,Value>) {','Op)>,Value>)->(Vec<u8>,Vec<u8>) {')
+    b+='    (input,bytes)\n}\n'
+    prefix='use serde_json::{json,Value};\nuse exact_forma::Op;\n'
+    (work/'op_bodies.rs').write_text(prefix+''.join(small.body('ops',name) for name in ['optional','required','parse_ops'])+b)
+    shutil.copy(here/'adapter/packet.rs',work)
+    shutil.copy(here/'op_sweep.rs',work)
+    return artifacts.rustc('op_sweep',records or artifacts.build(),['serde_json','exact_forma'])
+if __name__=='__main__':
+    subprocess.run(make(),cwd=work,check=True)
+    subprocess.run(['./op_sweep'],cwd=work,check=True)

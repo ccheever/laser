@@ -6,7 +6,8 @@ def render(kind,args,writer,array,case,literal,flag):
     if kind=='facts':
         from re import findall
         offsets,ops,expected=map(json.loads,findall(r'\[[^\]]*\]',' '.join(args)))
-        flags=[0 if n<2 else 2 for n in expected]
+        # The two unguarded root derives load a literal and a scalar slot.
+        flags=[0,0]
         setup=array('offsets',offsets)+array('ops',ops)
         setup.append(f'var dst: FixedArray[u8,{len(flags)}]=fixed_new()')
         setup.append(f'let n=web_lower_derive_facts(offsets: offsets.as_slice(), ops: ops.as_slice(), flags: {literal(bytes(flags))}, edit dst: dst.as_mut_slice())')

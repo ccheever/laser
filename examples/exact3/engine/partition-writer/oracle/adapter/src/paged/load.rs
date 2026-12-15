@@ -54,8 +54,18 @@ pub(super) fn advance(
     if rc == 7 {
         use exact_collection_api::Wire;
         let mut wire = Vec::new();
-        x[10] = match input.rows.iter().try_for_each(|r| r.write(&mut wire)) {
-            Ok(()) => ffi::pw_rows(&wire, &c.rows).unwrap(),
+        let mut state = [0; 9];
+        let mut tail = [0; 64];
+        let encoded = input.rows.iter().try_for_each(|r| {
+            wire.clear();
+            r.write(&mut wire)?;
+            for bytes in wire.chunks(65536) {
+                ffi::pw_feed(&mut state, &mut tail, bytes, &c.rows, false).unwrap();
+            }
+            Ok::<_, exact_collection_api::Invalid>(())
+        });
+        x[10] = match encoded {
+            Ok(()) => ffi::pw_feed(&mut state, &mut tail, &[], &c.rows, true).unwrap(),
             Err(_) => 3,
         };
         rc = ffi::pw_advance(&mut x).unwrap();
@@ -75,7 +85,7 @@ pub(super) fn advance(
         1 => Ok(Advance::Retry(c)),
         2 => Ok(Advance::Stage(Checkpoint::new(
             x[11],
-            x[12] as u32,
+            u32::try_from(x[12]).unwrap(),
             x[13] != 0,
             [0; 32],
         ))),
@@ -97,7 +107,7 @@ pub(super) fn ack(saved: Checkpoint, seq: u64) -> PageAck {
     PageAck {
         head: super::head(x[14]),
         load_id: x[11],
-        page: x[12] as u32,
+        page: u32::try_from(x[12]).unwrap(),
         final_page: x[13] != 0,
     }
 }

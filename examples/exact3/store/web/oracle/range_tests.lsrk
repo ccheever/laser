@@ -1,0 +1,82 @@
+// The recorder lays out each pointed value after a one-byte gap.
+// A 4 KiB gap can be joined in a range. Host advice distinguishes
+// a multi-pointer window from a sequence of singleton windows.
+fn sw_test_ra_visit(batch: Slice[u8], seq: Slice[u8], edit pos: Slice[u32], stop: u32, want, advice: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var s: FixedArray[u32,5]=fixed_new()
+	var n: u32=0
+	for i in 0..<batch.len:
+		if seq[as_u32(batch[i])-1]%4==3: n+=1
+	var more=true
+	var resolved: u32=0
+	for turn in 0..<1024:
+		if s[1]>=batch.len: return 2
+		let key=batch[s[1]]
+		let pointer=seq[as_u32(key)-1]%4==3
+		let op=sw_range_visit(edit s: s.as_mut_slice(), count: batch.len, pointers: n, pointer:, more:, late: false, lone: false)
+		if op==0:
+			if resolved!=n: return 2
+			return 1
+		if op==1 and s[4]!=0:
+			if pos[1]>=advice.len or advice[pos[1]]==0: return 2
+			pos[1]+=1
+		if op==2:
+			if not pointer or s[2]!=resolved: return 2
+			resolved+=1
+		if op==3:
+			if pos[0]>=want.len or want[pos[0]]!=key: return 2
+			pos[0]+=1
+			more=pos[0]!=stop
+		if op==5: return 0
+	return 2
+
+fn sw_test_ra_scan(seq: Slice[u8], size: u64, reverse: bool, limit: u64, stop: u32, want, advice: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,9]=fixed_new()
+	var pending: FixedArray[u8,132]=fixed_new()
+	var pos: FixedArray[u32,2]=fixed_new()
+	if not sw_range_start(edit s: s.as_mut_slice(), limit:): return false
+	var more=true
+	for i in 0..<seq.len:
+		if s[1]==0 or not more: break
+		let at=sw_walk_part(count: seq.len, taken: i, reverse:)
+		let form=seq[at]%4
+		if form==0 or form==2: continue
+		var bytes: u64=1
+		let pointer=form==3
+		if pointer: bytes=size
+		for j in 0..<6:
+			let op=sw_range_action(edit s: s.as_mut_slice(), key: 1, bytes:, pointer:, more:, steady: false, unbounded: false)
+			if op==0 or op==5: break
+			if op==1 or op==3:
+				let answer=sw_test_ra_visit(batch: pending.as_slice().take(as_u32(s[4])), seq:, edit pos: pos.as_mut_slice(), stop:, want:, advice:)
+				if answer==2: return false
+				more=answer==1
+			else if op==2:
+				pending[as_u32(s[4])-1]=as_u8(at+1)
+			else if op==4:
+				if pos[0]>=want.len or as_u32(want[pos[0]])!=at+1: return false
+				pos[0]+=1
+				more=pos[0]!=stop
+			else: return false
+	if more and s[4]!=0:
+		if sw_test_ra_visit(batch: pending.as_slice().take(as_u32(s[4])), seq:, edit pos: pos.as_mut_slice(), stop:, want:, advice:)==2: return false
+	return pos[0]==want.len and pos[1]==advice.len
+
+fn sw_test_ra_error(reverse, stop: bool, bad: u32, refused: bool, keys: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32,5]=fixed_new()
+	var n: u32=0
+	var more=true
+	for i in 0..<18:
+		let op=sw_range_visit(edit s: s.as_mut_slice(), count: 2, pointers: 2, pointer: true, more:, late: false, lone: false)
+		if op==0 or op==5: return not refused and n==keys.len
+		if op==2:
+			let slot=sw_walk_part(count: 2, taken: s[2], reverse:)
+			if slot==bad: return refused and n==keys.len
+		if op==3:
+			let slot=sw_walk_part(count: 2, taken: s[1], reverse:)
+			if n>=keys.len or keys[n]!=as_u8(slot+1): return false
+			n+=1
+			more=not stop
+	return false

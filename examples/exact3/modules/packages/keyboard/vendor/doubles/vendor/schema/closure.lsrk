@@ -1,0 +1,290 @@
+// Marks use row offsets in an unpublished prefix of the output loan.
+// 1 selects a slice for this artifact, 2 links it across all artifacts,
+// 4 and 8 collect reached grants and contributions respectively.
+fn ms_cproblem(s, code, subject, msg, fix: Slice[u8], a, b, c, d: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	if not ms_field(s:, fmt: code, a:, b:, c:, d:, edit dst:, edit n:): return false
+	if not ms_field(s:, fmt: subject, a:, b:, c:, d:, edit dst:, edit n:): return false
+	if not ms_field(s:, fmt: msg, a:, b:, c:, d:, edit dst:, edit n:): return false
+	return ms_field(s:, fmt: fix, a:, b:, c:, d:, edit dst:, edit n:)
+
+fn ms_schema_by_id(s: Slice[u8], key: u32) -> u32:
+	facets no_gc, fuel
+	let end=ms_next(s:, p: 5)
+	var p: u32=10
+	var found=MS_NONE
+	while p<end:
+		if ms_equal(s:, a: p+5, b: key): found=p
+		p=ms_next(s:, p:)
+	return found
+
+fn ms_symbol_col(k: u32) -> u32:
+	if k==0: return 10
+	if k==1: return 12
+	if k==2: return 13
+	return 11
+
+fn ms_grant_col(k: u32) -> u32:
+	if k==0: return 13
+	if k==1: return 4
+	return 5
+
+fn ms_selected_rows(s: Slice[u8], list: u32, flag: u8, edit dst: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	let stop=ms_next(s:, p: list)
+	var p=list+5
+	while p<stop:
+		dst[p]=flag
+		p=ms_next(s:, p:)
+	return
+
+fn ms_choose(s: Slice[u8], p, group: u32, edit dst: Slice[u8], edit n: u32) -> i32:
+	facets no_gc, fuel
+	var pkg=p+5
+	if group==2: pkg=ms_next(s:, p: pkg)
+	let name=ms_next(s:, p: pkg)
+	let schema=ms_schema_by_id(s:, key: pkg)
+	if schema==MS_NONE:
+		if group==2:
+			if not ms_problem(s:, code: b"module.closure.unknown-package", path: b"$0", msg: b"reached symbol $1 references unknown package", fix: b"declare the package in app dependencies or workspace modules/", a: pkg, b: name, c: 0, edit dst:, edit n:): return -1
+		else if group==3:
+			if not ms_problem(s:, code: b"module.closure.unknown-package", path: b"$0", msg: b"link-ahead package is not declared", fix: b"declare the package before listing link-ahead slices", a: pkg, b: 0, c: 0, edit dst:, edit n:): return -1
+		else:
+			if not ms_problem(s:, code: b"module.closure.unknown-package", path: b"$0", msg: b"activation root references unknown package", fix: b"declare the package", a: pkg, b: 0, c: 0, edit dst:, edit n:): return -1
+		return 0
+	var key=name
+	if group==2:
+		let k=ms_variant(s:, p:)
+		let symbol=ms_find(s:, list: ms_at(s:, p: schema, i: ms_symbol_col(k)), key: name, field: 0)
+		if symbol==MS_NONE:
+			if not ms_problem(s:, code: b"module.closure.unknown-symbol", path: b"$0::$1", msg: b"symbol $1 ($2) does not exist in schema", fix: b"check the symbol name against the package schema", a: pkg, b: name, c: p, edit dst:, edit n:): return -1
+			return 0
+		key=ms_next(s:, p: symbol+5)
+		if k!=3:
+			let marked=ms_selected_rows(s:, list: ms_at(s:, p: symbol, i: ms_grant_col(k)), flag: 4, edit dst:)
+	else if group==4:
+		let root=ms_find(s:, list: ms_at(s:, p: schema, i: 14), key: name, field: 0)
+		if root==MS_NONE:
+			if not ms_problem(s:, code: b"module.closure.unknown-activation-root", path: b"$0:$1", msg: b"opted-in activation root does not exist in schema", fix: b"reference a declared activation root id", a: pkg, b: name, c: 0, edit dst:, edit n:): return -1
+			return 0
+		key=ms_next(s:, p: root+5)
+	let slice=ms_find(s:, list: ms_at(s:, p: schema, i: 8), key:, field: 0)
+	if slice==MS_NONE:
+		if group!=3: return -2
+		if not ms_problem(s:, code: b"module.closure.unknown-slice", path: b"$0:$1", msg: b"link-ahead slice does not exist in package schema", fix: b"name a declared slice from [[slices]]", a: pkg, b: name, c: 0, edit dst:, edit n:): return -1
+	else:
+		dst[slice]=3
+	return 0
+
+fn ms_select_artifact(s: Slice[u8], art: u32, edit dst: Slice[u8], edit n: u32) -> i32:
+	facets no_gc, fuel
+	for i in 2..<5:
+		let list=ms_at(s:, p: art, i:)
+		let end=ms_next(s:, p: list)
+		var p=list+5
+		while p<end:
+			let r=ms_choose(s:, p:, group: i, edit dst:, edit n:)
+			if r!=0: return r
+			p=ms_next(s:, p:)
+	return 0
+
+fn ms_art_cmp(s: Slice[u8], a, b: u32) -> i32:
+	facets no_gc, fuel
+	let k=ms_cmp(s:, a: a+5, b: b+5)
+	if k!=0: return k
+	return ms_cmp(s:, a: ms_next(s:, p: a+5), b: ms_next(s:, p: b+5))
+
+fn ms_next_art(s: Slice[u8], plan, prev: u32) -> u32:
+	facets no_gc, fuel
+	let arts=ms_at(s:, p: plan, i: 7)
+	var p=arts+5
+	var best=MS_NONE
+	let end=ms_next(s:, p: arts)
+	while p<end:
+		let row=p
+		p=ms_next(s:, p:)
+		if prev!=MS_NONE:
+			let cmp=ms_art_cmp(s:, a: row, b: prev)
+			if cmp<0 or (cmp==0 and row<=prev): continue
+		if best==MS_NONE or ms_art_cmp(s:, a: row, b: best)<0: best=row
+	return best
+
+fn ms_picked(s: Slice[u8], plan, schema: u32) -> u32:
+	facets no_gc, fuel
+	let choice=ms_find(s:, list: ms_at(s:, p: plan, i: 4), key: schema+5, field: 0)
+	let providers=ms_at(s:, p: schema, i: 9)
+	if choice==MS_NONE: return ms_default(s:, providers:, target: ms_next(s:, p: plan+5))
+	return ms_find(s:, list: providers, key: ms_next(s:, p: choice+5), field: 0)
+
+fn ms_pick_target(s: Slice[u8], plan, provider: u32) -> u32:
+	facets no_gc, fuel
+	return ms_find(s:, list: ms_at(s:, p: provider, i: 2), key: ms_next(s:, p: plan+5), field: 0)
+
+fn ms_profile_error(s: Slice[u8], pkg, profile, allowed: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	if not ms_field(s:, fmt: b"module.closure.profile-refused", a: 0, b: 0, c: 0, d: 0, edit dst:, edit n:): return false
+	if not ms_value(s:, p: pkg, edit dst:, edit n:): return false
+	let start=n
+	if dst.len-n<8: return false
+	n+=8
+	if not ms_fmt(s:, fmt: b"$0 is refused under distribution profile $1; allowed: ", a: pkg, b: profile, c: 0, d: 0, edit dst:, edit n:): return false
+	let end=ms_next(s:, p: allowed)
+	var p=allowed+5
+	while p<end:
+		if p!=allowed+5:
+			if not ms_put(edit dst:, edit n:, v: b", "): return false
+		if not ms_arg(s:, p:, debug: false, edit dst:, edit n:): return false
+		p=ms_next(s:, p:)
+	let done=ms_finish(edit dst:, start:, n:)
+	return ms_field(s:, fmt: b"switch distribution profile or remove this package from store-distributed builds", a: 0, b: 0, c: 0, d: 0, edit dst:, edit n:)
+
+fn ms_access_valid(s: Slice[u8], plan, pkg, provider, slice: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	let configs=ms_at(s:, p: plan, i: 5)
+	let ack=ms_next(s:, p: configs)
+	let cfg=ms_find(s:, list: configs, key: pkg, field: 0)
+	for i in 0..<2:
+		var keys=ms_at(s:, p: slice, i: 6)
+		if i==1: keys=ms_at(s:, p: provider, i: 4)
+		var k=keys+5
+		let end=ms_next(s:, p: keys)
+		while k<end:
+			var present=false
+			if cfg!=MS_NONE:
+				let pair=ms_find(s:, list: ms_next(s:, p: cfg+5), key: k, field: 0)
+				if pair!=MS_NONE:
+					let value=ms_next(s:, p: pair+5)
+					present=not ms_blank(s.tail(value+5).take(s.read_u32_le(value)-1))
+			if not present:
+				if not ms_cproblem(s:, code: b"module.closure.missing-config", subject: b"$0:$1:$3", msg: b"selected provider %1 / slice %2 requires non-empty config key %3", fix: b"provide %3 in app.json for $0", a: pkg, b: provider+5, c: slice+5, d: k, edit dst:, edit n:): return false
+			k=ms_next(s:, p: k)
+	let grants=ms_at(s:, p: slice, i: 4)
+	let marked=ms_selected_rows(s:, list: grants, flag: 4, edit dst:)
+	for i in 0..<2:
+		var list=ms_next(s:, p: grants)
+		if i==1: list=ms_at(s:, p: provider, i: 3)
+		let end=ms_next(s:, p: list)
+		var p=list+5
+		while p<end:
+			dst[p]=8
+			if ms_variant(s:, p:)==0 and ms_flag(s:, row: p, col: 3):
+				let key=ms_at(s:, p:, i: 1)
+				if ms_find(s:, list: ack, key:, field: MS_NONE)==MS_NONE:
+					if not ms_problem(s:, code: b"module.closure.unacknowledged-privilege", path: b"$0:$1", msg: b"privileged entitlement %1 requires explicit acknowledgement in app.json (LLP 1172.008 E10)", fix: b"add %1 to app.json acknowledged_privileged", a: pkg, b: key, c: 0, edit dst:, edit n:): return false
+			p=ms_next(s:, p:)
+	return true
+
+fn ms_resolve_one(s: Slice[u8], plan, schema, slice: u32, first: bool, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	let pkg=schema+5
+	let target=ms_next(s:, p: plan+5)
+	let profile=ms_next(s:, p: target)
+	let allowed=ms_at(s:, p: schema, i: 4)
+	if first and s.read_u32_le(allowed)>1 and ms_find(s:, list: allowed, key: profile, field: MS_NONE)==MS_NONE:
+		return ms_profile_error(s:, pkg:, profile:, allowed:, edit dst:, edit n:)
+	let provider=ms_picked(s:, plan:, schema:)
+	if provider==MS_NONE:
+		let choice=ms_find(s:, list: ms_at(s:, p: plan, i: 4), key: pkg, field: 0)
+		if choice==MS_NONE:
+			return ms_problem(s:, code: b"module.closure.no-provider", path: b"$0", msg: b"package declares no provider", fix: b"add a provider declaration", a: pkg, b: 0, c: 0, edit dst:, edit n:)
+		return ms_problem(s:, code: b"module.closure.unknown-provider", path: b"$0:$1", msg: b"selected provider %1 is not declared by $0", fix: b"select one of the package's declared providers in app.json", a: pkg, b: ms_next(s:, p: choice+5), c: 0, edit dst:, edit n:)
+	let support=ms_pick_target(s:, plan:, provider:)
+	if support==MS_NONE:
+		return ms_cproblem(s:, code: b"module.closure.unhandled-target", subject: b"$0:$1:$2", msg: b"provider %1 does not declare target $3", fix: b"declare target support in the package schema", a: pkg, b: provider+5, c: slice+5, d: target, edit dst:, edit n:)
+	if ms_refused(s:, support:, slice: slice+5):
+		let reason=ms_at(s:, p: support, i: 3)
+		if not ms_field(s:, fmt: b"module.closure.declared-refusal", a: 0, b: 0, c: 0, d: 0, edit dst:, edit n:): return false
+		if not ms_field(s:, fmt: b"$0:$1:$2", a: pkg, b: provider+5, c: slice+5, d: 0, edit dst:, edit n:): return false
+		if s[reason+4]==0:
+			if not ms_field(s:, fmt: b"provider %0 refuses target $1: unsupported", a: provider+5, b: target, c: 0, d: 0, edit dst:, edit n:): return false
+		else:
+			if not ms_field(s:, fmt: b"provider %0 refuses target $1: $2", a: provider+5, b: target, c: reason, d: 0, edit dst:, edit n:): return false
+		return ms_field(s:, fmt: b"select a supported provider for this target or guard the call", a: 0, b: 0, c: 0, d: 0, edit dst:, edit n:)
+	return ms_access_valid(s:, plan:, pkg:, provider:, slice:, edit dst:, edit n:)
+
+fn ms_resolve_all(s: Slice[u8], plan: u32, edit dst: Slice[u8], edit n: u32) -> i32:
+	facets no_gc, fuel
+	var art=ms_next_art(s:, plan:, prev: MS_NONE)
+	while art!=MS_NONE:
+		let code=ms_select_artifact(s:, art:, edit dst:, edit n:)
+		if code!=0: return code
+		var schema=ms_ordered(s:, list: 5, prev: MS_NONE)
+		while schema!=MS_NONE:
+			let slices=ms_at(s:, p: schema, i: 8)
+			var slice=ms_ordered(s:, list: slices, prev: MS_NONE)
+			var first=true
+			while slice!=MS_NONE:
+				if dst[slice]==3:
+					dst[slice]=2
+					if not ms_resolve_one(s:, plan:, schema:, slice:, first:, edit dst:, edit n:): return -1
+					first=false
+				slice=ms_ordered(s:, list: slices, prev: slice)
+			schema=ms_ordered(s:, list: 5, prev: schema)
+		art=ms_next_art(s:, plan:, prev: art)
+	return 0
+
+fn ms_embed_name(s: Slice[u8], mode: u32, framework: bool, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	if not ms_put(edit dst:, edit n:, v: b"ExactModules"): return false
+	if ms_variant(s:, p: mode)==3:
+		if not ms_fmt(s:, fmt: b"_$0", a: ms_at(s:, p: mode, i: 1), b: 0, c: 0, d: 0, edit dst:, edit n:): return false
+	if framework: return ms_put(edit dst:, edit n:, v: b".xcframework")
+	return true
+
+@export_abi
+pub fn ms_embed_mode_swift_module_alias(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s): return -2
+	var n: u32=0
+	if not ms_embed_name(s:, mode: 0, framework: false, edit dst:, edit n:): return -1
+	return as_i64(n)
+
+@export_abi
+pub fn ms_embed_mode_xcframework_name(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s): return -2
+	if ms_variant(s:, p: 0)<2: return -3
+	var n: u32=0
+	if not ms_embed_name(s:, mode: 0, framework: true, edit dst:, edit n:): return -1
+	return as_i64(n)
+
+fn ms_symbol_part(s: Slice[u8], index: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s) or s[4]!=56: return -2
+	var n: u32=0
+	if index==0:
+		if not ms_arg(s:, p: 0, debug: false, edit dst:, edit n:): return -1
+	else:
+		if not ms_write(edit dst:, edit n:, s:, p: ms_at(s:, p: 0, i: index)): return -1
+	return as_i64(n)
+
+@export_abi
+pub fn ms_symbol_ref_kind_tag(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return ms_symbol_part(s:, index: 0, edit dst:)
+
+@export_abi
+pub fn ms_symbol_ref_package_id(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return ms_symbol_part(s:, index: 1, edit dst:)
+
+@export_abi
+pub fn ms_symbol_ref_symbol_name(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return ms_symbol_part(s:, index: 2, edit dst:)
+
+@export_abi
+pub fn ms_artifact_kind_as_str(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s) or s[4]!=111: return -2
+	var n: u32=0
+	if not ms_arg(s:, p: 0, debug: false, edit dst:, edit n:): return -1
+	return as_i64(n)
+
+@export_abi
+pub fn ms_closure_error_display(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s): return -2
+	var n: u32=0
+	if not ms_fmt(s:, fmt: b"[$0] $1: $2 (fix: $3)", a: 5, b: ms_at(s:, p: 0, i: 1), c: ms_at(s:, p: 0, i: 2), d: ms_at(s:, p: 0, i: 3), edit dst:, edit n:): return -1
+	return as_i64(n)

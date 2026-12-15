@@ -1,7 +1,7 @@
 // Open, turn and draw. 1..19 construct, 20..39 take a frame,
 // 40..59 publish it, 60..69 schedule, 70..89 retire on failure.
 // Next tags 0 frame, 1 rest, 2 absolute sleep.
-fn gm_mount(edit s: Slice[u64], edit runs: Slice[u64], pc: u64) -> u32:
+fn gm_mount(edit s: Slice[u64], pc: u64) -> u32:
 	facets no_gc, fuel
 	if pc==1:
 		s[GM_ACTIVE_F]=1
@@ -134,8 +134,9 @@ fn gm_mount(edit s: Slice[u64], edit runs: Slice[u64], pc: u64) -> u32:
 	if pc==41:
 		s[GM_COMMAND_F]=0
 		if s[GM_PICTURE_F]!=0 and s[GM_FITS_F]!=0:
-			if s[GM_V_F]>4294967295: return gm_fail(edit s:, code: 9)
-			s[GM_COMMAND_F]=s[GM_V_F]+1
+			// Rust assigns the low word to the GPU command index. Zero in
+			// this loan means absent, so apply the one-based bias last.
+			s[GM_COMMAND_F]=(s[GM_V_F]%4294967296)+1
 			return gm_request(edit s:, op: GM_PRESENT_OP, resume: 42)
 		s[GM_PC_F]=42
 		return 0
@@ -145,25 +146,17 @@ fn gm_mount(edit s: Slice[u64], edit runs: Slice[u64], pc: u64) -> u32:
 		if s[GM_ACCEPT]>s[GM_REMAIN_F]: consumed=s[GM_ACCEPT]-s[GM_REMAIN_F]
 		if s[GM_ADMITTED_F]!=consumed: return gm_fail(edit s:, code: 6)
 		if s[GM_V_F]!=0 or s[GM_PICTURE_F]!=0:
-			let count=s[GM_RUNS]
-			if not gm_runs_fit(pairs: count, extend: false): return gm_fail(edit s:, code: 9)
-			let offset=as_u32(count)*2
-			let extend=offset==0 or runs[offset-1]!=s[GM_SURFACE_F]
-			if not gm_runs_fit(pairs: count, extend:): return gm_fail(edit s:, code: 9)
 			if s[GM_SERIAL_F]==18446744073709551615: return GM_SERIAL_PANIC_OP
 			s[GM_SERIAL_F]+=1
 			return gm_request(edit s:, op: GM_SUBMIT_OP, resume: 43)
 		s[GM_PC_F]=44
 		return 0
 	if pc==43:
-		let n=as_u32(s[GM_RUNS])*2
-		if n==0 or runs[n-1]!=s[GM_SURFACE_F]:
-			if runs.len<n+2:
-				s[GM_V_F]=as_u64(n+2)
-				return gm_request(edit s:, op: GM_GROW_OP, resume: 43)
-			runs[n]=s[GM_SERIAL_F]
-			runs[n+1]=s[GM_SURFACE_F]
+		if s[GM_RUNS]==0 or s[GM_LAST_SURFACE_F]!=s[GM_SURFACE_F]:
+			s[GM_LAST_SURFACE_F]=s[GM_SURFACE_F]
+			s[GM_V_F]=s[GM_RUNS]
 			s[GM_RUNS]+=1
+			return gm_request(edit s:, op: GM_GROW_OP, resume: 44)
 		s[GM_PC_F]=44
 		return 0
 	if pc==44: return gm_request(edit s:, op: GM_RELEASE_OP, resume: 45)

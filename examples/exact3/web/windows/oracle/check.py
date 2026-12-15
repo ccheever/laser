@@ -1,4 +1,4 @@
-import json, os, platform, re, resource, shlex, shutil, subprocess, sys
+import csv, json, os, platform, re, resource, shlex, shutil, subprocess, sys
 from pathlib import Path
 
 env = os.environ
@@ -8,6 +8,13 @@ laser = env['LASER']
 log = dict(host=platform.platform(),compiler_pin=env['K_PIN'],rust_pin=env['EXACT3_PIN'],
            rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),
            rung1={},rung2={},rung3={'status':'pending'})
+if mode not in ('check','record','k','replay','bench','controls'): raise SystemExit('expected check, k, replay, record, controls or bench')
+if mode in ('controls','record','check'):
+    from controls import stock
+    stock(work,log.setdefault('stock',{}))
+    if mode=='controls':
+        (work/'controls.json').write_text(json.dumps(log['stock'],indent=2)+'\n')
+        sys.exit()
 stage=log['rung1']
 def run(*cmd,reject=False,**kw):
     label=shlex.join(list(map(str,cmd)))
@@ -28,11 +35,17 @@ def assemble():
     files=[Path(line) for line in Path("order").read_text().splitlines()]
     shutil.copy(os.environ.get('WINDOWS_TYPES','../types.lsrk'),work)
     for f in Path("vendor/base").glob("*.lsrk"): shutil.copy(f,work)
+    facts=Path(os.environ.get('WINDOWS_FACTS','../facts'))
+    shutil.copy(facts/'vendor/base/006/digest.lsrk',work)
+    # Prefix the same unchanged siblings as the lead's combined module.
+    for name in (facts/'order').read_text().splitlines():
+        if name!='vendor/base/006/text.lsrk': files.append(facts/name)
+        if name=='plan.lsrk': break
     imports=[]
     body=[]
     for path in files:
         for line in path.read_text().splitlines():
-            if line.startswith('from "text.lsrk"'): continue
+            if any(line.startswith('from "'+name+'.lsrk"') for name in ('text','fields','number','plan')): continue
             (imports if line.startswith('from "') else body).append(line)
     return '\n'.join(list(dict.fromkeys(imports))+body)+'\n'
 
@@ -83,19 +96,25 @@ def runtime():
     env['REFERENCE']=str(extract(Path(env['RUST_TREE']).resolve(),work))
     exe=work/'compare'
     run('rustc','--edition=2021','-O','oracle/compare.rs','-L',work,'-lstatic=windows','-o',exe)
-    snapshot('runtime.tsv',run(exe))
-    if mode!='record': stage['seeded_margin_inputs']=int(run(exe,'fuzz'))
+    archive=run(exe)
+    snapshot('runtime.tsv',archive)
+    stage['native']=dict(reach_switches=128*5,reach_short_drafts=128*5,window_scripts=9+128,selection=256,restore=28)
+    if mode!='record':
+        trials=int(run(exe,'fuzz'))
+        stage['seeded_inputs']={key:trials for key in ('margin','symbol','restore')}
+        from motion import compare
+        compare(run,work,stage)
 
 def tests():
-    from replay import vectors,height
-    import grouped
+    from replay import vectors,height,diagnostics,metrics
+    import grouped,ratchets
     lines=Path('oracle/cold.tsv').read_text().splitlines()
     stage['cold_vectors']=len(lines)
     code='pub fn test_web_cold() -> bool:\n'
     for line in lines:
         p,h,n,expected=line.split()
         code+=f'\tif web_window_cold_count(pitch: f64_from_bits({p}), port: f64_from_bits({h}), count: {n})!={expected}: return false\n'
-    return code+'\treturn true\n'+vectors(stage)+grouped.replay(stage)+height(stage)+Path('oracle/policy.lsrk').read_text()
+    return code+'\treturn true\n'+vectors(stage)+grouped.replay(stage)+height(stage)+diagnostics(stage)+metrics(stage)+ratchets.replay(stage)+Path('oracle/policy.lsrk').read_text()
 
 def replay(body):
     path=work/'replay.lsrk'
@@ -111,13 +130,39 @@ if mode=='replay':
 run("python3","../../base/refresh.py","vendor/base")
 build()
 stage=log['rung2']
+import ratchets
+snapshot('ratchets.json',ratchets.harvest(Path(env['RUST_TREE'])))
+stage['wasm_replay']=json.loads(run('node','oracle/wasm.mjs',work/'windows.wasm'))
+from replay import messages,neutral_column
+snapshot("metrics.json",neutral_column(Path(env["RUST_TREE"])))
+snapshot('messages.json',messages((Path(env['RUST_TREE'])/'web/tests/height_drag.rs').read_text()))
+snapshot('height.json',(Path(env['RUST_TREE'])/'web/tests/fixtures/height-drag-overdamped.json').read_text())
 cold()
 if mode=='bench': sys.exit()
 runtime()
 body=assemble()+tests()
 replay(body)
-mut=work/'mutant.lsrk'
-mut.write_text(body.replace('return visible+1','return visible'))
-assert json.loads(run(laser,'test',mut,'--json',reject=True))['failed']
-stage['mutations_refused']=1
-Path('evidence.json').write_text(json.dumps(log,indent=2)+'\n')
+from bypass import check as check_bypass
+check_bypass(run,work,stage)
+from seeds import mutations
+stage['seeds']=mutations(body,work,run,laser)
+stage['mutations_refused']=len(stage['seeds'])
+if mode=='check':
+    run('bash','oracle/mutate.sh')
+samples=list(csv.DictReader(Path('oracle/kmutate.tsv').open(),delimiter='\t'))
+assert {p.name for p in Path().glob('*.lsrk')}=={row['file'] for row in samples}
+assert all(row['result']=='refused' for row in samples)
+stage['kmutate_archive']=dict(command='bash oracle/mutate.sh',file='oracle/kmutate.tsv',refused=len(samples),sample_per_file=1)
+out=Path('evidence.json')
+def publish():
+    out.write_text(json.dumps(log,indent=2)+'\n')
+publish()
+if mode=='check':
+    from integrate import integrate
+    try:
+        integrate(work,log['rung3'],full=True)
+    finally:
+        publish()
+    status=log['rung3']
+    if any(isinstance(v,dict) and v.get('exit') for v in status.values()) or status['missing_dispatch'] or status['published'].get('differences'):
+        sys.exit(1)

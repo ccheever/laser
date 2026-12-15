@@ -108,7 +108,7 @@ fn la_tree_calc_span(m: Slice[u64]) -> LaSpan:
 fn la_layout_tree_node_info(m: Slice[u64], node: LaNodeKey) -> LaNodeInfo:
 	let r=la_tree_row(node.index)
 	let style=node.index|(node.generation&LA_NODE_KEY_ANONYMOUS_TEXT)
-	return LaNodeInfo(style:, children: la_layout_tree_children(m:, node:), deps: la_layout_tree_deps(m:, node:), hints: la_layout_tree_hints(m:, node:), epoch: m[r+3], style_epoch: m[r+4], has_text: m[r+8]!=0, has_leaf: la_layout_tree_has_measured_leaf(m:, node:))
+	return LaNodeInfo(style:, children: la_layout_tree_children(m:, node:), deps: la_layout_tree_deps(m:, node:), hints: la_layout_tree_hints(m:, node:), epoch: m[r+3], style_epoch: la_layout_tree_style_epoch(m:, node:), has_text: m[r+8]!=0, has_leaf: la_layout_tree_has_measured_leaf(m:, node:))
 
 fn la_tree_drop_fields(edit h: Slice[u64], m: Slice[u64], r: u32) -> void:
 	let _=la_tree_drop(edit h:, id: as_u32(m[r+5]))

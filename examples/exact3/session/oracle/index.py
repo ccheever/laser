@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import platform
 import re
+import runpy
 import shutil
 import subprocess
 import sys
@@ -41,9 +42,10 @@ def inventory(rows):
                 rustc=subprocess.check_output(["rustc","--version"],text=True).strip())
 
 
-def read_group(name,row,group):
+def read_group(name,row,group,evidence=None):
     path=group/"coverage.csv"
-    evidence=group/"evidence.json"
+    if evidence is None:
+        evidence=group/"evidence.json"
     data=json.loads(evidence.read_text())
     coverage=list(csv.DictReader(path.read_text().splitlines()))
     assert sorted(item["rust_path"] for item in coverage)==sorted(row["paths"].split(","))
@@ -58,19 +60,39 @@ def read_group(name,row,group):
         assert item["rung"] in ("0","1","2","3","4")
         lines[item["rung"]]+=int(item["rust_lines"])
     stats["rust_lines_by_rung"]=lines
-    if name in ("checks","sources"):
+    if name in ("checks","sources","editing"):
         assert data["compiler_pin"]==os.environ["K_PIN"]
         assert data["rust_pin"]==os.environ["EXACT3_PIN"]
         stats.update(rung1=data["rung1"],rung2={k:v for k,v in data["rung2"].items() if k not in ("commands","rejected")},
                      seeds_rejected=len(data["rung2"]["rejected"]))
+    if name=="carriers":
+        assert data["compiler_pin"]==os.environ["K_PIN"] and data["rust_pin"]==os.environ["EXACT3_PIN"]
+        stats.update(lean={key:data["rung1"][key] for key in ("native64","wasm32")},
+                     passed=data["rung2"]["passed"],seeds_rejected=len(data["rung2"]["rejected"]),
+                     wasm=data["rung2"]["wasm"],generated=data["rung2"]["generated"])
+        if "integrated" in data:
+            stats["integrated"]=data["integrated"]
+            stats["rung3"]={pkg:{key:value for key,value in data["rung3"][pkg].items()
+                if key in ("exit","matches","only_with_k","only_in_stock")}
+                for pkg in ("public","exact-session","exact-engine-js-carrier","caltrain","hourly")}
     if name=="archive":
         assert data["compiler_pin"]==os.environ["K_PIN"] and data["rust_pin"]==os.environ["EXACT3_PIN"]
         stats.update(lean={key:data["rung1"][key] for key in ("approved","residual")},
                      passed=data["rung2"]["tests"],seeds_rejected=len(data["rung2"]["rejected"]),
-                     wasm=data["wasm32"]["passed"])
+                     wasm=data["wasm32"]["passed"],generated=data["rung2"]["generated"])
+        if "pool_stress" in data["rung3"]:
+            stats["pool_stress"]=data["rung3"]["pool_stress"]
+        stats["rung3"]={pkg:{key:data["rung3"][pkg][key] for key in
+            ("passed","failed","ignored","only_with_k","only_in_stock")}
+            for pkg in ("exact-session","exact-session-host-engine")}
     if name=="waits":
         assert data["compiler"]==os.environ["K_PIN"] and data["exact3"]==os.environ["EXACT3_PIN"]
-        stats.update(lean=data["lean"],tests=data["tests"],vectors=data["vectors"])
+        portable=data["rung2"]["portable"]
+        stats.update(lean=portable["lean"],tests=portable["tests"],
+                     mutations=data["rung2"]["mutations"]["files"],
+                     vectors=data["rung2"]["native"]["native"],
+                     rung3={key:data["rung3"][key] for key in
+                            ("passed","failed","ignored","new_failures","missing_stock_failures")})
     if name=="checks":
         stats["adapter_groups"]=data["rung3"].get("joined_groups",["checks"])
         for phase in ["stock","rung3"]:
@@ -83,7 +105,7 @@ def read_group(name,row,group):
 def prepare(name,library):
     # Other groups own their evidence. Reproduce in a separate scratch
     # directory and preserve the original bytes for the next merge.
-    if name in ("checks","sources"):
+    if name in ("checks","sources","editing"):
         return Path(name)
     root=library/"exact3/session"
     root.mkdir(exist_ok=True,parents=True)
@@ -97,11 +119,66 @@ def prepare(name,library):
 def group_env(name):
     env=os.environ.copy()
     env.pop("SES_JOINED",None)
-    if name not in ("checks","sources"):
-        out=Path(env["CARGO_TARGET_DIR"])/"groups"/name
+    env["SES_INDEX_PIN"]=env["K_PIN"]
+    if name not in ("checks","sources","editing"):
+        # These writers use the parent of the group target as the
+        # socket directory. Keep it as short as the lead Cargo target.
+        out=Path(env["CARGO_TARGET_DIR"]).resolve()/("ses_"+name)
         out.mkdir(exist_ok=True,parents=True)
         env["CARGO_TARGET_DIR"]=str(out)
     return env
+
+
+def execute(name,group,library,build):
+    path=group/"evidence.json"
+    implementations=build["groups"]
+    prev=path.stat().st_mtime_ns if path.exists() else None
+    env=group_env(name)
+    if name=="carriers":
+        env.update(CARGO_PROFILE_DEV_DEBUG="0",CARGO_PROFILE_TEST_DEBUG="0")
+    if name in ("archive","waits","carriers"):
+        # Share an unmodified stock control with the same browser
+        # dependency as the lead. Only the scratch tree gets a link.
+        browser=runpy.run_path("checks/oracle/adapter/browser.py")
+        tree=Path(env["RUST_TREE"])
+        if browser["cached"](tree):
+            control=library/"stock"
+            if not control.exists():
+                shutil.copytree(tree,control,symlinks=True,
+                    ignore=shutil.ignore_patterns(".git","target"))
+                browser["browser"](control)
+            env["RUST_TREE"]=str(control)
+    if name=="checks" and build["ok"] and all(n in implementations for n in ("archive","sources","editing")):
+        env["SES_JOINED"]=str(library)
+    print("Checking",name,flush=True)
+    status=subprocess.call([str((group/"check.sh").resolve())],env=env)
+    if path.stat().st_mtime_ns==prev:
+        raise RuntimeError("no new group evidence")
+    return status
+
+
+def observe(name,row,group,prior=None):
+    published=Path(name,"evidence.json")
+    rerun=Path("oracle/runs",name+".json")
+    if group!=Path(name):
+        path=group/"evidence.json"
+        stats=read_group(name,row,group)
+        if published.exists() and path.read_bytes()==published.read_bytes():
+            return stats
+        rerun.parent.mkdir(parents=True,exist_ok=True)
+        shutil.copyfile(path,rerun)
+    elif (prior and "reproduced_sha256" in prior and published.exists()
+          and hashlib.sha256(published.read_bytes()).hexdigest()==prior.get("sha256")):
+        stats=read_group(name,row,group,rerun)
+        if stats["sha256"]!=prior["reproduced_sha256"]:
+            raise ValueError(f"{rerun} differs from the last run")
+    else:
+        return read_group(name,row,group)
+    stats["reproduced_sha256"]=stats.pop("sha256")
+    stats["reproduced_path"]=str(rerun)
+    if published.exists():
+        stats["sha256"]=hashlib.sha256(published.read_bytes()).hexdigest()
+    return stats
 
 
 def check(rows,mode,library):
@@ -149,28 +226,13 @@ def check(rows,mode,library):
                 print(name,entry["pending"],flush=True)
                 continue
             group=prepare(name,library) if mode=="all" else Path(name)
-            path=group/"evidence.json"
             if mode=="all":
-                prev=path.stat().st_mtime_ns if path.exists() else None
-                env=group_env(name)
-                if name=="checks" and build["ok"] and "sources" in landed:
-                    env["SES_JOINED"]=str(library)
-                print("Checking",name,flush=True)
-                status=subprocess.call([str((group/"check.sh").resolve())],env=env)
-                entry["exit"]=status
-                ok=ok and not status
-                if path.stat().st_mtime_ns==prev:
-                    raise RuntimeError("no new group evidence")
-            stats=read_group(name,row,group)
-            if group!=Path(name):
-                published=Path(name,"evidence.json")
-                if not published.exists() or path.read_bytes()!=published.read_bytes():
-                    stats["reproduced_sha256"]=stats.pop("sha256")
-                    if published.exists():
-                        stats["sha256"]=hashlib.sha256(published.read_bytes()).hexdigest()
+                entry["exit"]=execute(name,group,library,build)
+                ok=ok and not entry["exit"]
+            earlier=previous.get("groups",{}).get(name,{})
+            prior=previous.get("lead",{}) if name=="checks" else earlier.get("evidence",{})
+            stats=observe(name,row,group,prior)
             if mode=="--collect":
-                earlier=previous.get("groups",{}).get(name,{})
-                prior=previous.get("lead",{}) if name=="checks" else earlier.get("evidence",{})
                 if "exit" in earlier and prior.get("sha256")==stats["sha256"]:
                     entry["exit"]=earlier["exit"]
                     ok=ok and not entry["exit"]

@@ -1,0 +1,79 @@
+{
+  "combined": "85f7b4e5749133bcd54c73b88929c37081eb0b2b144e369b76fe2c21b5d09d6b",
+  "commands": [
+    "laser build $TMPDIR/combined.lsrk --release --lean --owner LbBands --emit-abi $TMPDIR/combined --static-lib $TMPDIR/libcombined.a --json",
+    "rustc --edition=2021 -O --crate-type rlib --crate-name lb_native $TMPDIR/combined/combined.rs -L native=$TMPDIR -l static=combined --out-dir $TMPDIR/owner/3a7e271363567812",
+    "python3 oracle/workspace.py reference",
+    "(cd \"$TMPDIR/reference\" && cargo test --offline --locked --release --target-dir $TMPDIR/target-reference -p exact-layout-block --test bounded_runs -- --ignored --test-threads=1 --nocapture)",
+    "python3 oracle/workspace.py parity",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/3a7e271363567812/liblb_native.rlib -L dependency=$TMPDIR/owner/3a7e271363567812\" cargo test --offline --locked --release --target-dir $TMPDIR/target-parity -p exact-layout-block --test bounded_runs -- --ignored --test-threads=1 --nocapture)",
+    "rustc --version"
+  ],
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "results": {
+    "parity": {
+      "errors": [
+        "checks::longest_run_between_checkpoints",
+        "checks::uninterrupted_job_cost_and_every_checkpoint_agree",
+        "endings::a_cancelled_frame_is_released_a_step_at_a_time"
+      ],
+      "failed": 3,
+      "ignored": 0,
+      "log": "parity-instructions.log",
+      "passed": 14,
+      "sha256": "7d0dc262c6b4ce1901ba4a37459bac4ee47cfb3200d4956430837e6ae619ce33",
+      "tests": [
+        "a_cold_pass_is_read_in_a_process_of_its_own",
+        "checks::a_costly_start_is_refused",
+        "checks::a_path_only_a_first_layout_takes_is_refused",
+        "checks::a_reading_the_kernel_carried_is_read_again_and_refuses_nothing",
+        "checks::a_run_whose_own_cost_varies_is_refused",
+        "checks::a_step_that_burns_and_faults_is_refused",
+        "checks::longest_run_between_checkpoints",
+        "checks::seeded_frame_without_checkpoints_is_refused",
+        "checks::seeded_release_and_drop_are_refused",
+        "checks::uninterrupted_job_cost_and_every_checkpoint_agree",
+        "endings::a_cancelled_frame_is_released_a_step_at_a_time",
+        "endings::every_box_changes_in_the_revalidation_receipt",
+        "endings::freshly_mapped_solver_unwind_is_bounded",
+        "endings::list_transaction_end",
+        "endings::the_drop_of_a_job_and_an_outstanding_batch",
+        "endings::unwind_inside_a_poll_hands_the_active_frame_to_its_owner",
+        "endings::unwinding_without_a_job_reads_the_host_runtime"
+      ]
+    },
+    "reference": {
+      "errors": [
+        "checks::longest_run_between_checkpoints",
+        "checks::uninterrupted_job_cost_and_every_checkpoint_agree",
+        "endings::a_cancelled_frame_is_released_a_step_at_a_time"
+      ],
+      "failed": 3,
+      "ignored": 0,
+      "log": "reference-instructions.log",
+      "passed": 14,
+      "sha256": "1249d64b155f5ea57353a1b4e6c652de03c04e876981721ffaf4d098ae0640d4",
+      "tests": [
+        "a_cold_pass_is_read_in_a_process_of_its_own",
+        "checks::a_costly_start_is_refused",
+        "checks::a_path_only_a_first_layout_takes_is_refused",
+        "checks::a_reading_the_kernel_carried_is_read_again_and_refuses_nothing",
+        "checks::a_run_whose_own_cost_varies_is_refused",
+        "checks::a_step_that_burns_and_faults_is_refused",
+        "checks::longest_run_between_checkpoints",
+        "checks::seeded_frame_without_checkpoints_is_refused",
+        "checks::seeded_release_and_drop_are_refused",
+        "checks::uninterrupted_job_cost_and_every_checkpoint_agree",
+        "endings::a_cancelled_frame_is_released_a_step_at_a_time",
+        "endings::every_box_changes_in_the_revalidation_receipt",
+        "endings::freshly_mapped_solver_unwind_is_bounded",
+        "endings::list_transaction_end",
+        "endings::the_drop_of_a_job_and_an_outstanding_batch",
+        "endings::unwind_inside_a_poll_hands_the_active_frame_to_its_owner",
+        "endings::unwinding_without_a_job_reads_the_host_runtime"
+      ]
+    }
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}

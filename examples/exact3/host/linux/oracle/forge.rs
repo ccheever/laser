@@ -4,6 +4,7 @@ use std::{env, fs, path::PathBuf};
 const FONT: &str = "fonts/born2bsportyv2-16.bdf";
 
 fn main() {
+    let mut failure = None;
     let mut phase = 0;
     let mut success = true;
     let mut result = 0;
@@ -18,7 +19,10 @@ fn main() {
             1 => println!("cargo:rerun-if-changed={FONT}"),
             2 => match fs::read(FONT) {
                 Ok(bytes) => src = bytes,
-                Err(_) => success = false,
+                Err(e) => {
+                    failure = Some(e);
+                    success = false;
+                }
             },
             3 => result = linux::lx_compile_font(&src, &mut table, &mut out).unwrap(),
             4 => table.resize(
@@ -31,22 +35,21 @@ fn main() {
                 success = dir.is_some();
             }
             7 => {
-                success = fs::write(
+                failure = fs::write(
                     dir.take().unwrap().join("glyphs.rs"),
                     &out[..result as usize],
                 )
-                .is_ok()
+                .err();
+                success = failure.is_none();
             }
-            102 | 203 => panic!("read the BDF font"),
+            102 => panic!("read the BDF font: {:?}", failure.unwrap()),
             106 => panic!("OUT_DIR"),
-            107 => panic!("write the table"),
-            204 => panic!("{FONT}:{}: needs a number", result as u32),
-            205 => panic!("{FONT}: FONT_ASCENT and FONT_DESCENT come first"),
-            206 => panic!("a bitmap row is hexadecimal"),
-            207 => panic!("{FONT}: glyph is wider than the 16 columns a row holds"),
-            208 => panic!("the font has a glyph"),
-            209 => panic!("{FONT}: the glyphs are one unbroken range"),
-            _ => panic!("font is too large for the portable index"),
+            107 => panic!("write the table: {:?}", failure.unwrap()),
+            203..=214 => panic!(
+                "{}",
+                std::str::from_utf8(&out[..result as u32 as usize]).unwrap()
+            ),
+            _ => unreachable!(),
         }
     }
 }

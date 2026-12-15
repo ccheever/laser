@@ -1,0 +1,61 @@
+fn cl_component_test_width(width, output: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var dst: FixedArray[u64,1]=fixed_new()
+  let action=cl_styles_component_width(part: width, edit dst: dst.as_mut_slice())
+  if action>1 or output.len==0 or action!=as_u32(output[0]): return CL_NONE
+  if action==0: return 1
+  if output.len<9 or output.read_u64_le(1)!=dst[0]: return CL_NONE
+  return 9
+
+fn cl_component_test_error(name: Slice[u8], op: u32, bits: u64, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if op==6: return expected.len==0
+  var dst: FixedArray[u8,1280]=fixed_new()
+  let size=cl_styles_component_error(name:, op:, bits:, edit dst: dst.as_mut_slice())
+  if size!=expected.len: return false
+  return cl_same(a: dst.as_slice().take(size), b: expected)
+
+fn cl_component_test_visit(name, width, expected: Slice[u8], status: u32, values: Slice[u64], plan: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  var at: u32=0
+  let count=plan.len/3
+  for i in 0..<count:
+    let j=plan[3*i]
+    let op=plan[3*i+1]
+    let part=plan[3*i+2]
+    if status!=0:
+      if op==6 or op==7 or op==12 or op==13:
+        if op!=status or j!=as_u32(expected[0]): return false
+        return cl_component_test_error(name:, op:, bits: values[j], expected: expected.tail(1))
+      continue
+    if at+3>expected.len: return false
+    if j!=as_u32(expected[at]) or op!=as_u32(expected[at+1]) or part!=as_u32(expected[at+2]): return false
+    at+=3
+    if op==11 and part==0:
+      let added=cl_component_test_width(width:, output: expected.tail(at))
+      if added==CL_NONE: return false
+      at+=added
+  return status==0 and at==expected.len
+
+fn cl_styles_test_component(name, input, expected: Slice[u8], status: u32) -> bool:
+  facets no_gc, fuel
+  var values: FixedArray[u64,16]=fixed_new()
+  var stack: FixedArray[u32,32]=fixed_new()
+  var plan: FixedArray[u32,48]=fixed_new()
+  let count=as_u32(input[1])
+  let kinds=input.tail(2).take(count)
+  let nums=input.tail(2+count)
+  for i in 0..<count:
+    values[i]=nums.read_u64_le(8*i)
+  let n=cl_styles_component(name:, kinds:, values: values.as_slice().take(count), index: as_u32(input[0]), edit stack: stack.as_mut_slice(), edit plan: plan.as_mut_slice())
+  if n!=3*count: return false
+  return cl_component_test_visit(name:, width: nums.tail(8*count), expected:, status:, values: values.as_slice(), plan: plan.as_slice().take(n))
+
+pub fn test_cl_styles_component_bounds() -> bool:
+  facets no_gc, fuel
+  var values: FixedArray[u64,2]=fixed_new()
+  var stack: FixedArray[u32,4]=fixed_new()
+  var plan: FixedArray[u32,6]=fixed_new()
+  if cl_styles_component(name: b"border", kinds: b"\x04\x00", values: values.as_slice(), index: 0, edit stack: stack.as_mut_slice(), edit plan: plan.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_component(name: b"border", kinds: b"\x00\x00", values: values.as_slice(), index: 0, edit stack: stack.as_mut_slice(), edit plan: plan.as_mut_slice())!=CL_NONE: return false
+  return cl_styles_component(name: b"border", kinds: b"\x06\x01", values: values.as_slice(), index: 0, edit stack: stack.as_mut_slice(), edit plan: plan.as_mut_slice().take_mut(5))==CL_NONE

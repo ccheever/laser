@@ -472,7 +472,9 @@ count FFI calls and bytes staged per warm frame, compare batched
 updates with scalar calls and repeat the same pairs with sparse
 edits. Preserve renderer epochs and payload ownership in that work.
 
-## Independent audit follow-up
+## First audit follow-up (historical)
+
+The second audit below supersedes the per-target zero probe.
 
 [observed] The optimized arm64 Rust harness selects the negative
 zero for equal minima and the positive zero for equal maxima on
@@ -560,3 +562,81 @@ direction of the median change and the mixed process uses more peak
 memory in both. Neither lantern case nor the empty case establishes
 parity. Profile the integrated producer separately before drawing an
 adoption conclusion from the isolated sort samples.
+
+## Second audit and signed zeros
+
+[observed] The Linux reviewer obtained different zero signs from
+the same Rust minimum loop at opt-levels 0, 2 and 3. A four-expression
+probe could panic even at an optimization level where the layout
+loop produced a valid result. Replaying the four observed sign flags
+confirmed the panic. The explicit branch in the old harness was a
+bad model of the Rust contract. A target switch or another arm of
+that match would retain the same problem.
+
+[decision] The implementation resolves mixed zeros in K. No probe
+remains. A minimum picks the negative operand and a maximum picks the
+positive operand when the operands are opposite zeros. The comparison
+separately checks that the Rust answer is a zero and the K answer has
+the specified sign. Inputs outside those ties, including equal negative
+zeros, retain their bit comparisons. Arithmetic NaNs compare by class.
+The new projection sample has x values 16,777,216, +0, −0 and 1.
+The optimization matrix extracts the Rust loop and anchor method
+directly from the pinned source. It keeps the original sequence of
+operations and supplies a stream of projected points in place of a
+live camera.
+
+[observed] One rounded subtraction mattered even though the real
+anchor implementation was correct. Moving the small inset to the
+last subtraction changed the expected x from 1e-8 to 5e-9. Testing
+both signs and axes caught this edit. A newline makes the one-word
+capacity mistake observable as a wrong return code without a trap.
+
+[observed] One live call per input did not prove the caller used
+the result. The new controls perturb the returned value only after
+the native call. A deliberate Rust fallback after the call retains
+the right arguments and counts but cannot reproduce the perturbed
+answer. The compiled library adds a separate check for unused
+results. It is tied to the pinned compiler’s MIR text. A future
+format change may require updating the reader. An intermediate
+read alone is insufficient to prove all downstream behavior.
+
+### Compiler 91ed8193
+
+[observed] For the unchanged joined K, the compiler update raised
+Lean approvals from 975 to 984 out of 1,489 and left 505 run-time
+checks. Both the native and Wasm builds reported the same counts.
+The earlier interrupted run combined tools from different releases.
+I started over in a clean archive and compared both tool digests
+at the start and end. See [the report](REPORT.md).
+
+[observed] The [sort run](oracle/order-round2.csv) used 21 rotating
+triples of 524,288 calls, with 65,536 bytes of input, one eight-byte
+digest and no per-call heap allocation. The paired median change
+against optimized Rust was −8.10% [−8.17%, −2.54%]. The Rust repeat
+measured −0.01% [−0.69%, +0.49%]. Intervals here and below are paired 95%
+bootstrap intervals with 5,000 resamples and seed 2031.
+
+[observed] The [frame run](oracle/frames-round2.csv) used the same
+21 triples after three warmups, 10,000 frames per process. Packets
+matched byte for byte. The optimized Rust executable occupied
+2,712,896 bytes and the mixed executable 2,845,920 bytes. The comparison
+uses the uninstrumented K bindings and the original fixtures.
+Time is the median in ns per frame. Peak RSS is the median process
+high-water mark in KiB, including the host. Positive changes mean
+slower execution.
+
+| Case | Rust | Mixed | Repeat | Mixed vs Rust | Repeat vs Rust | RSS, Rust / mixed / repeat |
+|---|---:|---:|---:|---|---|---|
+| Empty | 237.45 | 238.30 | 240.75 | +1.18% [−1.41%, +2.95%] | +0.35% [−2.41%, +7.80%] | 4,032 / 4,128 / 4,048 |
+| 16,384 particles | 705.18 | 710.30 | 709.75 | −5.09% [−12.78%, +5.16%] | −3.11% [−4.65%, +1.00%] | 4,512 / 4,640 / 4,496 |
+| Lantern 50 | 1,610.84 | 1,615.58 | 1,523.21 | −0.25% [−9.78%, +6.86%] | −7.37% [−15.37%, +6.91%] | 7,136 / 7,216 / 7,168 |
+| Lantern 80 | 1,515.29 | 1,581.42 | 1,496.73 | +8.25% [−0.66%, +19.21%] | −0.57% [−8.64%, +7.79%] | 7,136 / 7,248 / 7,168 |
+
+[decision] Keep shipping Rust. These shared-machine measurements
+cannot establish parity for all primary workloads. The production
+caller can inline the sort logic. The isolated benchmark forces a
+call boundary. The integrated comparison still includes Rust owners.
+The sort run overlapped the archive manifest scan. A repository
+check overlapped the frame build and ended before timed frames.
+Every integrated interval included zero. Peak RSS rose by 80 to
+128 KiB across the four workloads.

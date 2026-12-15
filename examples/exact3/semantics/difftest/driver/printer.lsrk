@@ -1,0 +1,121 @@
+from "radix.lsrk" import base_padded, base_hex_digit
+from "text.lsrk" import base_validate
+
+// Tags and lengths are a projection of Value in preorder. No punctuation
+// or formatting decisions cross the interface. One frame per open branch.
+fn dt_print_piece(word: Slice[u8], edit dst: Slice[u8], edit used: u32) -> bool:
+	if word.len>dst.len-used: return false
+	for i in 0..<word.len: dst[used+i]=word[i]
+	used+=word.len
+	return true
+
+fn dt_print_char(c: u8, edit dst: Slice[u8], edit used: u32) -> bool:
+	if used>=dst.len: return false
+	dst[used]=c
+	used+=1
+	return true
+
+fn dt_print_quote(s: Slice[u8], edit dst: Slice[u8], edit used: u32) -> bool:
+	facets no_gc, fuel
+	if base_validate(s)!=as_u64(s.len): return false
+	if not dt_print_char(c: 34, edit dst:, edit used:): return false
+	for i in 0..<s.len:
+		let c=s[i]
+		if c==34 or c==92 or c==10 or c==13 or c==9:
+			if not dt_print_char(c: 92, edit dst:, edit used:): return false
+			var x=c
+			if c==10: x=110
+			if c==13: x=114
+			if c==9: x=116
+			if not dt_print_char(c: x, edit dst:, edit used:): return false
+		else if c<32:
+			if not dt_print_piece(word: b"\\u00", edit dst:, edit used:): return false
+			if not dt_print_char(c: base_hex_digit(n: as_u32(c)>>4, upper: false), edit dst:, edit used:): return false
+			if not dt_print_char(c: base_hex_digit(n: as_u32(c)&15, upper: false), edit dst:, edit used:): return false
+		else:
+			if not dt_print_char(c:, edit dst:, edit used:): return false
+	return dt_print_char(c: 34, edit dst:, edit used:)
+
+fn dt_print_number(bits: u64, edit dst: Slice[u8], edit used: u32) -> bool:
+	var x=bits
+	if (bits&0x7fffffffffffffff)>0x7ff0000000000000: x=0x7ff8000000000000
+	if not dt_print_char(c: 110, edit dst:, edit used:): return false
+	let end=base_padded(x:, hex: true, upper: false, width: 16, at: used, edit dst:)
+	if end<0: return false
+	used=as_u32(end)
+	return true
+
+// The low word counts unvisited children. Once a child finishes, unwind
+// exactly the completed containers. Otherwise separate it from its sibling.
+fn dt_print_unwind(edit frames: Slice[u64], edit depth: u32, edit dst: Slice[u8], edit used: u32) -> bool:
+	facets no_gc, fuel
+	while depth>0:
+		let frame=frames[depth-1]
+		if as_u32(frame)>1:
+			frames[depth-1]=frame-1
+			return dt_print_char(c: 44, edit dst:, edit used:)
+		if not dt_print_char(c: as_u8(frame>>32), edit dst:, edit used:): return false
+		depth-=1
+	return true
+
+@export_abi
+pub fn dt_observe_value(tape: Slice[u8], edit frames: Slice[u64], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	// Zero rejects an incomplete tape or short buffer. No empty observation.
+	var at: u32=0
+	var used: u32=0
+	var depth: u32=0
+	while at<tape.len:
+		let tag=tape[at]
+		at+=1
+		if tag==0:
+			if tape.len-at<8: return 0
+			let bits=as_u64(tape.read_u32_le(at))|(as_u64(tape.read_u32_le(at+4))<<32)
+			at+=8
+			if not dt_print_number(bits:, edit dst:, edit used:): return 0
+		else if tag==1:
+			if not dt_print_piece(word: b"false", edit dst:, edit used:): return 0
+		else if tag==2:
+			if not dt_print_piece(word: b"true", edit dst:, edit used:): return 0
+		else if tag==3:
+			if tape.len-at<4: return 0
+			let n=tape.read_u32_le(at)
+			at+=4
+			if n>tape.len-at: return 0
+			if not dt_print_quote(s: tape.tail(at).take(n), edit dst:, edit used:): return 0
+			at+=n
+		else if tag==4:
+			if not dt_print_piece(word: b"()", edit dst:, edit used:): return 0
+		else if tag==5:
+			if not dt_print_piece(word: b"none", edit dst:, edit used:): return 0
+		else:
+			var count: u32=1
+			var close: u64=41
+			if tag==6:
+				if not dt_print_piece(word: b"some(", edit dst:, edit used:): return 0
+			else:
+				if tag>8 or tape.len-at<4: return 0
+				count=tape.read_u32_le(at)
+				at+=4
+				close=93
+				if tag==8: close=125
+				if not dt_print_char(c: as_u8(close-2), edit dst:, edit used:): return 0
+			if count>0:
+				if depth>=frames.len: return 0
+				frames[depth]=(close<<32)|as_u64(count)
+				depth+=1
+				continue
+			if not dt_print_char(c: as_u8(close), edit dst:, edit used:): return 0
+		if not dt_print_unwind(edit frames:, edit depth:, edit dst:, edit used:): return 0
+		if depth==0:
+			if at!=tape.len: return 0
+			return used
+	return 0
+
+@export_abi
+pub fn dt_oracle_hash(seed: u64, text: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var h=0xcbf29ce484222325^(seed*%0x9e3779b97f4a7c15)
+	for i in 0..<text.len:
+		h=(h^as_u64(text[i]))*%0x100000001b3
+	return h

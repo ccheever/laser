@@ -33,7 +33,7 @@ fn web_history_replace(edit buf: Arena[u8], s, old, fresh: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var i: u32=0
 	while i<s.len:
-		if old.len<=s.len-i and s.eq_at(i,old):
+		if web_history_matches(s:, at: i, word: old):
 			for j in 0..<fresh.len:
 				if not buf.push(fresh[j]): return false
 			i+=old.len

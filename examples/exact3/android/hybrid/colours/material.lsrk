@@ -1,0 +1,104 @@
+from "text.lsrk" import base_compare, base_validate
+
+// The schema provider exposes a validated read-only table. Material
+// entries carry RGBA, neutral roles may omit the opaque alpha pair.
+fn ah_schema_rgba(table: Slice[u8],i,column: u32,dark: bool) -> u64:
+	var c=column
+	if dark: c+=1
+	let p=sc_child(p: sc_row(key: table,i:),i: c)
+	if p==0: return 0
+	let n=sc_len(p)
+	var rgba: u32=0
+	for j in 1..<n:
+		rgba=(rgba<<4)|sc_hex(c: SC_ROM[p+5+j])
+	if n==7: rgba=(rgba<<8)|255
+	return 0x100000000|as_u64(rgba)
+
+// Material, button style, tint enable, light and dark explicit tint.
+// Bit 32 distinguishes a transparent colour from no fallback.
+@export_abi
+pub fn ah_material_background_rgba(mat: Slice[u32],dark: bool) -> u64:
+	if mat.len<5: return 0
+	let button=mat[1]
+	if mat[0]==0 and (button<9 or button>12): return 0
+	if mat[2]!=0:
+		var tint=mat[3]
+		if dark: tint=mat[4]
+		if (tint&255)!=0: return 0x100000000|as_u64(tint)
+	if mat[0]>0:
+		let colour=ah_schema_rgba(table: b"materials",i: mat[0]-1,column: 5,dark:)
+		if colour!=0: return colour
+	else:
+		if button==10 or button==12: return 0x10a84ffcc
+		if button==11:
+			if dark: return 0x1ffffff1a
+			return 0x1ffffff26
+	if dark: return 0x1262629b3
+	return 0x1ffffffb3
+
+@export_abi
+pub fn ah_material_fallback(mat: Slice[u32],dark: bool,edit paint: Slice[u32]) -> bool:
+	if paint.len<9: return false
+	let rgba=as_u32(ah_material_background_rgba(mat:,dark:))
+	if (paint[0]&255)!=0 or rgba==0: return false
+	paint[0]=rgba
+	for i in 1..<5:
+		if (paint[i]&0x7fffffff)!=0: return true
+	var line: u32=31
+	if dark: line=0xffffff2e
+	for i in 1..<5:
+		paint[i]=0x3f000000
+		paint[i+4]=line
+	return true
+
+// Scheme and accent are independently inherited. A local auto accent
+// ends the search even when the scheme still comes from a parent.
+@export_abi
+pub fn ah_effective_scope(chain: Slice[u32],dark,ignore,accent: bool) -> u64:
+	if accent:
+		for i in 0..<chain.len/4:
+			let p=i*4
+			if chain[p+1]==1: return 0
+			if chain[p+1]==2:
+				var rgba=chain[p+2]
+				if dark: rgba=chain[p+3]
+				return 0x100000000|as_u64((rgba>>8)|(rgba<<24))
+		return 0
+	if not ignore:
+		for i in 0..<chain.len/4:
+			if chain[4*i]==2: return 1
+			if chain[4*i]==1: return 0
+	if dark: return 1
+	return 0
+
+// The two low bits enqueue scheme and accent roots respectively.
+// The other bits delete a historical row (4) or replace it (8).
+@export_abi
+pub fn ah_scope_delta(op: u32,old,next: Slice[u32],live: bool) -> u32:
+	if old.len<4 or next.len<4: return 0
+	var flags: u32=0
+	if op==0:
+		if next[0]==0: flags=1
+		if next[1]==0: flags+=2
+		return flags
+	if op==1 or op==2:
+		if op==2 and not live: return 4
+		flags=4
+		if old[0]!=0: flags+=1
+		if old[1]!=0: flags+=2
+		return flags
+	flags=8
+	if next[0]==0 and next[1]==0: flags=4
+	if op==3:
+		if old[0]!=next[0]: flags+=1
+		if old[1]!=next[1] or old[2]!=next[2] or old[3]!=next[3]: flags+=2
+	return flags
+
+// A walk frame is popped from the end of the pending list. Roots
+// override a scope stop. The flags request visit, publish and expand.
+@export_abi
+pub fn ah_scope_visit(accent,root,seen,live,follows: bool,override_code: u32) -> u32:
+	if seen or (not root and override_code!=0): return 0
+	if not live: return 1
+	if accent and not follows: return 5
+	return 7
