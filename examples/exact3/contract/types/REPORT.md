@@ -1756,3 +1756,16 @@ from `335a4d45` to `3214567e`. Refusals and signatures ran on
 joined and full checks separately require a single compiler hash.
 The ledger was reconstructed from the final per-file TSVs and
 checked against every survivor key by `oracle/audit.py`.
+
+## Clean K build on 3214567e
+
+At `128b5efba4` the build used a fresh archive with every Rust file
+removed. With `RUST_TREE`, `EXACT3_BASE`, `LANE_ROOT` and `KPORT`
+unset, `./check.sh build` produced the standalone libraries and
+the joined native and Wasm artifacts. Lean approved 8,446 sites and
+retained 7,432 checks on each joined target. The matching replay
+passed 50,570 Wasm vectors, 337 surface answers and 33 shared tests on
+each of native O3, sanitizers, Pilot and Wasm. It rejected short
+loans, 14 type-boundary faults and checked 40 schema records with
+153 fields. Test inputs include distinct original occurrences at
+the same coordinates with a common expanded body.

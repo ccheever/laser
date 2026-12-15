@@ -38,11 +38,16 @@ def groups():
             if r["state"]=="done":
                 assert set(claims)==set(owned),name
                 sources=set(production(name))
+                # A lead row can include its shared storage provider.
+                # Still require a local entry point in every lead row.
+                if name=="lead": sources.update(production("shared"))
                 for entry in ledger:
                     expected="replayed" if entry["kind"]=="test" else "complete"
                     assert entry["status"]==expected and int(entry["rung"])>=3,entry
                     implementations={Path(p) for p in entry["k_paths"].split()}
                     assert implementations and implementations<=sources,entry
+                    if name=="lead":
+                        assert any(p.parent==Path("lead") for p in implementations),entry
             assert all(int(e["rust_lines"])==files[e["rust_path"]] for e in ledger),name
         seen.update(owned)
     assert seen and seen==set(files)
