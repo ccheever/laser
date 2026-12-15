@@ -10,9 +10,9 @@ join at the last local integration check.
 
 | Rung | Rust files | Rust lines | Evidence |
 |---|---:|---:|---|
-| 0 | 46 | 15,916 | 25 source files and 21 Rust test files |
+| 0 | 44 | 15,324 | 25 source files and 19 Rust test files |
 | 1 | 1 | 343 | Partial build script |
-| 2 | 17 | 2,800 | Eleven complete sources, three partial sources and three replayed test files |
+| 2 | 19 | 3,392 | Eleven complete sources, three partial sources and five replayed test files |
 | 3 | 0 | 0 | Three existing integration failures |
 | 4 | 0 | 0 | No independent review |
 | Total | 64 | 19,059 | Each original file appears in one group |
@@ -26,7 +26,8 @@ in table.rs require the remaining handlers, so that file is still at
 rung 0. The two model and six macOS replacement tests have replay credit.
 All three hosts.rs tests run against the K parser and table generator.
 The parser replay includes the five synthetic and three real commands.
-Session dispatch remains Rust.
+Session dispatch remains Rust. All ten tests in fix.rs and the single
+fix_scenario.rs case passed through the K file and input controllers.
 
 ## Checks
 
@@ -39,7 +40,12 @@ The first full 91ed8193 comparison finished at 10:18 Pacific. Its
 Cargo adapter included both file controllers and the complete model.
 That joined library approved 3,816 sites with 2,277 residual. The
 group snapshot at the start of that run still contained just the model
-for fix. Subsequent sections have separate comparison records.
+for fix. The 10:41 Pacific
+comparison included the scheduler and input selector. The linked K
+library approved 4,118 sites and kept 2,556 residual checks. That
+run began with the group snapshot through file decisions, which passed
+121 tests, 4,713 Wasm calls and 40 directed faults. The typed decoder
+has separate comparison records.
 The first 91ed8193 K-only run passed all 744 tests on three arms
 and 4,063 Wasm calls. Native and Wasm each approved 3,687 sites
 with 2,251 residual on the joined build. The following counts for
@@ -140,7 +146,7 @@ No Cargo package depends directly on exact-cli. The real downstream
 client was exact-session-verify's cli suite, which invokes the CLI binary.
 The latest completed Cargo comparison bypassed fourteen implementations
 wholly or in part, including all fix projections, file decisions and
-replacement. It predates the scheduler and input adapter. All 24 test files and the downstream test were
+replacement, scheduling and input selection. It predates the typed decoder. All 24 test files and the downstream test were
 byte-identical to the originals. All 200 named outcomes agreed.
 
 | Suite | Stock passed / failed / ignored | Adapter passed / failed / ignored | Cargo exit on both |
@@ -178,8 +184,7 @@ outer doc comment”. The overlay now preserves inner docs at the
 beginning of the module. The verification client in that failed
 run used the previously built binary and gets no integration credit.
 The repaired run matched all 167 CLI and 33 verification outcomes.
-Logs for this rerun are in scratch/adapter6. The new pin and remaining
-projections need another full check.
+Logs for this rerun are in scratch/adapter6. The newer checks use the matching compiler and all seven projections.
 
 An earlier adapter attempt used a longer temporary path. Its output
 included “path must be shorter than SUN_LEN”. It passed 152 CLI cases

@@ -47,8 +47,8 @@ cli/tests/arguments.rs,233,test,untouched,0,,parse. Argument vectors exercise pa
 cli/tests/build_ios.rs,246,test,untouched,0,,release
 cli/tests/dev_preflight.rs,102,test,untouched,0,,launch
 cli/tests/feedback_v2.rs,886,test,untouched,0,,feedback
-cli/tests/fix.rs,362,test,untouched,0,,fix
-cli/tests/fix_scenario.rs,230,test,untouched,0,,fix
+cli/tests/fix.rs,362,test,replayed,2,fix/read.lsrk fix/records.lsrk fix/schedule.lsrk fix/file.lsrk fix/replace.lsrk fix/model.lsrk fix/findings.lsrk,All ten unmodified cases reach the K input controller including byte limits and truncated UTF-8 plus grouping and replacement.
+cli/tests/fix_scenario.rs,230,test,replayed,2,fix/read.lsrk fix/records.lsrk fix/schedule.lsrk fix/file.lsrk fix/replace.lsrk fix/model.lsrk fix/findings.lsrk,The complete cross-file scenario passed through order and independent file decisions and all result projections.
 cli/tests/fixtures.rs,238,test,untouched,0,,catalog
 cli/tests/hosts.rs,117,test,replayed,2,parse/parse.lsrk catalog/build.lsrk,All eight input lines hit K plus 23 engine rows from the K table builder. The last two session dispatch results still come from Rust.
 cli/tests/module.rs,140,test,untouched,0,,admission

@@ -430,3 +430,10 @@ ordering. A view over the validated diagnostic pool could serve the
 operation visitor if both dependency owners support that representation.
 No compiler change is necessary for correctness. Malformed input regressed
 and the other intervals include a slowdown. Keep shipping Rust.
+
+[observed] The next integrated comparison replaced the handler's
+reader and scheduler, preserving the legacy field decoder. All ten
+fix tests and the single cross-file scenario passed. The 167 CLI
+and 33 verifier outcomes agreed, including the three stock failures
+listed in REPORT.md. The comparison retained the original Rust tests
+and the same compiler pin. The typed decoder has separate evidence.

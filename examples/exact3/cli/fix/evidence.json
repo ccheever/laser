@@ -28,7 +28,7 @@
       "exit": 0
     },
     {
-      "cmd": "$LASER build manual.lsrk --release --lean --target=wasm32 --wasm-export laser_xcli_fix_rows --wasm-export laser_xcli_fix_class --wasm-export laser_xcli_fix_probe --json",
+      "cmd": "$LASER build manual.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152 --wasm-export laser_xcli_fix_rows --wasm-export laser_xcli_fix_class --wasm-export laser_xcli_fix_probe --wasm-export laser_xcli_fix_replace --wasm-export laser_xcli_fix_file --wasm-export laser_xcli_fix_io --json",
       "exit": 0
     },
     {
@@ -50,6 +50,146 @@
     {
       "cmd": "$WORK/typed",
       "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/files.rs @flags -o stockfiles",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/stockfiles",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/files.rs @flags --cfg typed -L . -lstatic=manual -o kfiles",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/kfiles",
+      "exit": 0
+    },
+    {
+      "cmd": "cargo build --offline --locked -p exact-diag --lib --message-format=json",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --test stock.rs @devflags -o stock",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/stock --test-threads=1",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --test host_tests.rs @devflags -L . -lstatic=manual -o host_tests",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/host_tests --test-threads=1",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/decide.rs @flags -o stockdecide",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/stockdecide",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/decide.rs @flags --cfg typed -L . -lstatic=manual -o kdecide",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/kdecide",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
     },
     {
       "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
@@ -127,13 +267,13 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "generated": 4007,
   "lean": {
-    "approved": 1556,
-    "residual": 1130,
-    "modules": 8
+    "approved": 3816,
+    "residual": 2277,
+    "modules": 10
   },
   "tests": {
     "ok": true,
-    "passed": 43,
+    "passed": 121,
     "failed": 0,
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
@@ -143,15 +283,37 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 18611.196
+    "elapsed_ms": 18952.262
   },
   "wasm32": {
-    "approved": 1566,
-    "residual": 1132,
-    "calls": 2194
+    "approved": 3826,
+    "residual": 2279,
+    "calls": 4713
   },
   "compared": 4007,
   "adapter_lists": 4007,
+  "stockfiles": 18,
+  "kfiles": 18,
+  "replacement_tests": {
+    "stock": [
+      "test tests::a_failed_rename_leaves_the_file_and_no_copy ... ok",
+      "test tests::a_file_that_changed_is_left_as_it_is_now ... ok",
+      "test tests::a_name_already_taken_is_never_reused_nor_followed ... ok",
+      "test tests::a_rehearsal_runs_every_step_but_the_rename_and_leaves_no_copy ... ok",
+      "test tests::extended_attributes_and_acls_are_kept_on_macos ... ok",
+      "test tests::the_mode_is_kept_even_when_it_forbids_writing ... ok"
+    ],
+    "host_tests": [
+      "test tests::a_failed_rename_leaves_the_file_and_no_copy ... ok",
+      "test tests::a_file_that_changed_is_left_as_it_is_now ... ok",
+      "test tests::a_name_already_taken_is_never_reused_nor_followed ... ok",
+      "test tests::a_rehearsal_runs_every_step_but_the_rename_and_leaves_no_copy ... ok",
+      "test tests::extended_attributes_and_acls_are_kept_on_macos ... ok",
+      "test tests::the_mode_is_kept_even_when_it_forbids_writing ... ok"
+    ]
+  },
+  "stockdecide": 48,
+  "kdecide": 48,
   "mutations": [
     "component",
     "revision",
@@ -170,6 +332,28 @@
     "invalid edits",
     "old file",
     "unrepaired",
-    "record fixes"
+    "record fixes",
+    "sibling",
+    "exhaustion",
+    "mode",
+    "zero write",
+    "short write",
+    "retry",
+    "sync",
+    "stale",
+    "first error",
+    "cleanup",
+    "regular",
+    "links",
+    "missing",
+    "stale plan",
+    "range text",
+    "overlap",
+    "order",
+    "edit offsets",
+    "all edit groups",
+    "dry finish",
+    "written",
+    "revision"
   ]
 }
