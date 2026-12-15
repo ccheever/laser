@@ -11,9 +11,10 @@ Set `RUST_TREE` to the pinned Exact3 checkout, `LASER` and
 `LASER_LEAN_CHECK` to the compiler and verifier, and `LASER_CACHE_DIR`
 and `CARGO_TARGET_DIR` to writable locations outside the checkout.
 Set `RUSTUP_TOOLCHAIN=1.100.1` and use the pinned workspace's offline
-Cargo dependencies. The check uses Bash, Python 3.10+, Node, Git, Rust
-and the native and WebAssembly toolchains used by Laser. If the compiler
-binary is outside its Git checkout, set `LASER_SOURCE` to that checkout.
+Cargo dependencies. The check uses Bash, Python 3.9+, Node, Git, Rust
+and the native and WebAssembly toolchains used by Laser. Set `K_PIN` or
+`LASER_PIN` to the compiler commit. The fallback reads Git HEAD in
+`LASER_SOURCE`, defaulting to the directory of the Laser executable.
 The Rust pin comes from `EXACT3_PIN` or the checkout's Git HEAD.
 
 Run `./check.sh`. The output directory defaults to
@@ -24,7 +25,10 @@ directory. The receipt here is a saved copy. The driver leaves the
 checkout unchanged. `$SRC`, `$WORK`, `$LASER_SOURCE` and `$PA_RUSTC` in
 recorded commands denote this directory, scratch, compiler checkout
 and resolved Rust compiler. `PA_JOBS` controls simultaneous suites and
-defaults to one.
+defaults to one. The six local base copies must match the newest
+published snapshot under `examples/exact3/base`. Set `PA_BASE` to that
+directory when checking a detached copy of the crate. The production
+join needs neither the published snapshots nor Rust.
 
 Run `./check.sh page reads` or `./check.sh integrated` for focused checks.
 They leave the full receipt alone. Run `./check.sh bench` to write
@@ -42,9 +46,8 @@ python3 join.py > "$TMPDIR/analysis.lsrk"
 ```
 
 The order file selects the production authority. Only the test and
-development builds substitute oracle/linked.lsrk. The join removes base
-JSON's two imports and selects the single referenced constant from the
-unchanged seam request source. All other listed sources join in full.
+development builds substitute oracle/linked.lsrk. The join removes import directives and selects the single referenced constant from the
+unchanged seam request source. All other listed declarations join in full.
 
 ## Boundary and ownership
 
@@ -108,16 +111,27 @@ starts with operation, input length and answer length as u32, then the
 input and answer bytes. The top operation bits 10 and 01 in the
 `.panic` files select PA_RANGE and PA_LIMIT respectively. They are
 removed before dispatch. K and Wasm compare the complete ordered result.
+Grid coordinates compare NaNs by class. Both implementations normalize
+these outputs to a quiet NaN before comparison. All other floating-point
+results compare by bits, including signed zeros.
+
+Grid operation 3 follows release multiplication and operation 10 checks
+overflow for the debug profile. The low word selects the release
+single-cell shortcut. Enumeration uses the full u64 product. Append an
+optional little-endian u64 start cell to the 32-byte input. A leading
+byte of 2 means more cells follow the current page of 1,024. A leading
+zero ends the result and 1 introduces the diagnostic. The Rust caller
+assembles the pages and still needs memory for the final Vec.
 
 | Entry | Operations in order starting at zero |
 |---|---|
 | pa_page | unpack, pack, background, field, GPU tier |
-| pa_viewport | unpack preferences, pack, field, segments, validate, fold, keyword, posture name, posture bits, sized or default |
+| pa_viewport | unpack preferences, pack, field, segments, validate, fold, keyword, posture name, posture bits, sized or default, checked segments |
 | pa_device | grants, line, granted, forget, policy, platform data |
-| pa_delivery | refuse, production, admit, default, field, with compatibility, authority |
-| pa_values | canvas, zero, placeholder, signature, name, size message, orientation, timer |
+| pa_delivery | refuse, production, admit, default, field, with compatibility, authority, size guard |
+| pa_values | canvas, zero, placeholder, signature, name, size message, orientation, timer, canvas limit |
 | pa_scans | global press, sends, repeated, row dependencies, site press |
-| pa_surface | absent, supplied, published, answer |
+| pa_surface | absent, supplied, published, answer, size guard |
 | pa_check | tool arguments |
 | pa_reads | all code, selected code, default |
 | pa_project | any, reads, key, comparisons, named media, all media, holds |
@@ -127,31 +141,41 @@ removed before dispatch. K and Wasm compare the complete ordered result.
 Rust supplies public types, constant representations, lifetimes, standard
 derived traits, immutable projections and backing allocations. The adapter
 converts the committed output into the requested Rust representation.
-A BuildAuthority is a private boolean carrier in Rust. Only the linked K
-build can honor its development bit. Its constructor and predicate call
-K at runtime, so the two Rust `const fn` signatures become ordinary
-functions in the adapter. Code calling them in a const context would
-need a separate interface. Fold::FLAT and Preferences::NONE
-are literal Rust representations of the K defaults. No Rust analysis
-function is called for a K result. The test generator retains the original
+The normal adapter calls K for both BuildAuthority methods at runtime.
+The alternate `--cfg pa_const_authority` adapter preserves the original
+Rust const signatures using a private Rust tag. It is checked against
+stock Rust by `oracle/const.rs`. Both versions restrict the development
+constructor to the test or development feature, and K decides admission.
+The const alternative leaves delivery.rs partial. See [BLOCKERS.md](BLOCKERS.md).
+Fold::FLAT and Preferences::NONE
+are literal Rust representations of the K defaults. The adapter never calls a stock Rust analysis body. The test generator retains the original
 test source, copies declarations with a guard against bodies and links
 exact-plan-kernel-helpers against the replacement rlib. Generated bindings
 and scratch files are excluded from all source counts.
 
+The check wraps runtime entries before appending the original tests.
+A thread-local call count advances after a successful ABI return.
+Each entry must reach K. In the probe build the first call also injects
+a return of its own correct answer with no ABI call. The same guard must
+reject this bypass and every generated wrapper must be observed.
+The release generator runs against both implementations in one process.
+See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for the grammars, boundary
+results and remaining limits.
+
 | Scaffolding | Physical lines |
 |---|---:|
-| Rust adapter including shared input codecs | 1,043 |
-| Rust oracle, boundary and dependent drivers, benchmark and Pilot driver | 1,653 |
-| Python check, integration and audit scripts in oracle | 493 |
+| Rust adapter including shared input codecs | 1,066 |
+| Rust oracle, boundary and dependent drivers, benchmark and Pilot driver | 2,328 |
+| Python check, integration and audit scripts in oracle | 551 |
 | Production join helper | 47 |
 | JavaScript Wasm replay | 27 |
-| K replay, private tests and development link | 243 |
-| Hand-seeded mutation table | 78 |
+| K replay, private tests and development link | 302 |
+| Hand-seeded mutation table | 84 |
 | Shell driver | 6 |
 
 ## Supplementary audit
 
-`./check.sh` includes the permanent 79 negative tests. The larger
+`./check.sh` includes the permanent 85 negative tests. The larger
 `kmutate` campaign uses a separate Pilot driver linked to the compiler's
 own release libraries. Set `PA_PILOT_RUSTC` to the compiler used to build
 those libraries (Rust 1.93.1 for this run). This compiler builds only the
