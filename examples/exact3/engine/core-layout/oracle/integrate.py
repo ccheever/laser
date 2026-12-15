@@ -55,6 +55,7 @@ save("leaf.rs",substitute(leaf,"    fn natural_block_is_final","    fn measure("
         cl_abi::cl_natural_final(self.kind as u32,self.measurer.borrow().uses_custom_measurer()).unwrap()
     }
 """))
+save("math.rs",substitute(source("math.rs"),"pub fn eval_font_ops(","impl MathTable", (adapter/"font.rs").read_text().replace("pub fn","fn")+"\n"+(adapter/"eval.rs").read_text()))
 for name in ["engine/core-layout","engine/core-plan"]:
     for path in (rust/name/"tests").rglob("*"):
         if path.is_file():

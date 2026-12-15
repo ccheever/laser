@@ -2,7 +2,7 @@
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "laser": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "k_sha256": "51878b47a099d0350aff440b5cf4ae2b75367ba6e137758116f2cc10897fd8b5",
+  "k_sha256": "1efd0e6756f6263ae2874aad6bf45536f62a8b9abab902e8dab52615247f5c36",
   "rungs": {
     "1": {
       "commands": [
@@ -13,12 +13,12 @@
       ],
       "lean": {
         "native64": {
-          "approved": 85,
-          "residual": 73
+          "approved": 118,
+          "residual": 93
         },
         "wasm32": {
-          "approved": 85,
-          "residual": 73
+          "approved": 118,
+          "residual": 93
         }
       }
     },
@@ -88,6 +88,30 @@
         "laser test bad.lsrk --target=native64 --json",
         "laser test bad.lsrk --target=native64 --json",
         "laser test bad.lsrk --target=native64 --json",
+        "laser test bad.lsrk --target=native64 --json",
+        "laser test bad.lsrk --target=native64 --json",
+        "laser test bad.lsrk --target=native64 --json",
+        "laser test bad.lsrk --target=native64 --json",
+        "laser test bad.lsrk --target=native64 --json",
+        "laser test bad.lsrk --target=native64 --json",
+        "laser test bad.lsrk --target=native64 --json",
+        "laser test bad.lsrk --target=native64 --json",
+        "laser test bad.lsrk --target=native64 --json",
+        "laser test bad.lsrk --target=native64 --json",
+        "laser test bad.lsrk --target=native64 --json",
+        "laser test bad.lsrk --target=native64 --json",
+        "laser test bad.lsrk --target=native64 --json",
+        "laser test bad.lsrk --target=native64 --json",
+        "laser test bad.lsrk --target=native64 --json",
+        "laser test bad.lsrk --target=native64 --json",
+        "laser test bad.lsrk --target=native64 --json",
+        "laser test bad.lsrk --target=native64 --json",
+        "laser test bad.lsrk --target=native64 --json",
+        "laser test bad.lsrk --target=native64 --json",
+        "laser test bad.lsrk --target=native64 --json",
+        "laser test bad.lsrk --target=native64 --json",
+        "laser test bad.lsrk --target=native64 --json",
+        "laser test bad.lsrk --target=native64 --json",
         "laser test bad.lsrk --target=native64 --json"
       ],
       "vectors": {
@@ -97,11 +121,12 @@
         "4": 35,
         "5": 24,
         "6": 10,
-        "7": 30
+        "7": 30,
+        "8": 75
       },
       "tests": {
         "ok": true,
-        "passed": 162,
+        "passed": 239,
         "failed": 0,
         "arms": [
           "native-o3",
@@ -109,7 +134,7 @@
           "pilot"
         ]
       },
-      "wasm": 162,
+      "wasm": 239,
       "mutants_failed_cases": {
         "rem": 13,
         "fit": 6,
@@ -170,7 +195,31 @@
         "paint": 17,
         "clear border": 30,
         "border code": 6,
-        "style shape": 1
+        "style shape": 1,
+        "font root": 5,
+        "font parent percent": 8,
+        "font calc": 1,
+        "font maximum": 2,
+        "font nan": 1,
+        "font negative": 1,
+        "font viewport": 21,
+        "font axis": 6,
+        "font auto": 3,
+        "font inset": 3,
+        "font region": 1,
+        "font local": 1,
+        "font env plus": 1,
+        "font sum": 4,
+        "font times": 5,
+        "font invert": 2,
+        "font negate": 1,
+        "font min max": 6,
+        "font floor": 6,
+        "font ceiling": 6,
+        "font empty": 2,
+        "font range": 1,
+        "font output": 1,
+        "font stack": 1
       }
     },
     "3": {

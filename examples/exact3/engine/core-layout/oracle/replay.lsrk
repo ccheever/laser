@@ -21,6 +21,9 @@ fn cl_replay(op: u32, src: Slice[u32], edit dst: Slice[u32]) -> u32:
 	if op==7:
 		for j in 0..<src.len: dst[j]=src[j]
 		if cl_quantize_terminal_style(edit style: dst): return 0
+	if op==8:
+		var stack: FixedArray[u32, 256]=fixed_new()
+		return cl_eval_font_ops(src:, edit stack: stack.as_mut_slice(), edit dst:)
 	return 99
 
 fn cl_case(data: Slice[u8]) -> bool:
@@ -91,3 +94,21 @@ pub fn test_cl_geometry_loans() -> bool:
 	if cl_quantize_terminal_style(edit style: dst.as_mut_slice()): return false
 	if cl_natural_final(kind: 1, custom: true): return false
 	return dst[0]==91
+
+pub fn test_cl_math_loan() -> bool:
+	facets fuel
+	var data: FixedArray[u32, 10]=fixed_new()
+	var stack: FixedArray[u32, 4]=fixed_new()
+	var dst: FixedArray[u32, 3]=fixed_new()
+	dst[0]=44
+	if cl_eval_font_ops(src: data.as_slice().take(0), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	if cl_eval_font_ops(src: data.as_slice().take(9), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	if cl_eval_font_ops(src: data.as_slice(), edit stack: stack.as_mut_slice().take_mut(3), edit dst: dst.as_mut_slice())!=2: return false
+	if cl_eval_font_ops(src: data.as_slice(), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(2))!=2: return false
+	if dst[0]!=44: return false
+	data[5]=23
+	if cl_eval_font_ops(src: data.as_slice(), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	return dst[0]==0
+
+pub fn test_cl_checked_end() -> bool:
+	return cl_span_fits(a: 65534, b: 1) and not cl_span_fits(a: 65535, b: 1)

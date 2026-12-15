@@ -42,7 +42,7 @@ def join(paths):
     return "\n".join((root/p).read_text() for p in paths)
 
 
-production = join(["vendor/layout/api/shared.lsrk", "types.lsrk", "templates.lsrk", "table.lsrk","leaf.lsrk","modal.lsrk","inline.lsrk","terminal.lsrk"])
+production = join(["vendor/layout/api/shared.lsrk", "types.lsrk", "templates.lsrk", "table.lsrk","leaf.lsrk","modal.lsrk","inline.lsrk","terminal.lsrk","math.lsrk"])
 (work/"cl.lsrk").write_text(production)
 proof = {}
 for target in ("native64", "wasm32"):
@@ -84,7 +84,7 @@ def span(v):
     return 1 if v=="None" else int(v[5:-1])
 put(src/"bin/sparse.in", str([4]+[x for r,c,h in cells for x in [int(r),span(c),span(h)]]))
 put(src/"bin/columns.in",columns)
-put(src/"bin/record.rs",join(["oracle/record.rs","oracle/geometry.rs","oracle/adapter/tracks.rs"])+
+put(src/"bin/record.rs",join(["oracle/record.rs","oracle/geometry.rs","oracle/math.rs","oracle/adapter/font.rs","oracle/adapter/tracks.rs"])+
     "\nuse exact_layout::{GridAutoRepeat,AuthoredPercentage};\n")
 run("cargo","rustc","--offline","--locked","--release","-p","exact-core-layout","--bin","record",
     "--","--extern","cl_abi="+str(abi/"libcl_abi.rlib"),cwd=ref)

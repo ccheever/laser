@@ -76,3 +76,23 @@ in Rust. The shared templates workload gives no timing for these paths.
 
 [inferred] Keep raw payloads at the boundary. Typed K records would still
 need packing for these cross-language calls. No language change proposed.
+
+## CSS font operations
+
+[observed] K owns scalar font traversal including all 28 MathOp variants,
+viewport fallback, clamp operand order, signed-zero selection, saturation,
+undefined results and read flags. Each five-word input operation uses
+four stack words at worst. The ABI needs another five header and three
+result words. The Rust implementation borrows typed operations and uses
+recursive frames. No integrated speed or peak stack comparison is available.
+K rejects a cycle once the descent exceeds the operation count. A requested
+result with no definition is distinct from insufficient workspace.
+
+[observed] Removing the checked u16 range end survived when an invalid
+index subsequently produced the same missing result. A direct 65535/65536
+end check now distinguishes these conditions. The general length evaluator,
+calculation interning, mutable environments and dynamic resolver remain Rust.
+
+[inferred] The explicit evaluation stack avoids recursion and preserves
+the order of observable reads. Keep it pending evidence for a verified
+recursive operation. No new language change proposed.
