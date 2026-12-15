@@ -30,10 +30,11 @@ def install(lower):
     d=lower/'dataset.rs'
     text=d.read_text().replace('use crate::{err, LowerError, Lowerer};','use crate::{LowerError, Lowerer};')
     text=text[:text.index('/// Words the web targets')] + text[text.index("/// The word of a "):]
-    paints=constant('dataset.lsrk','CL_DATASET_PAINT_PARTS').split('\\0')[:-1]
+    paints=constant('dataset.lsrk','CL_DATASET_PAINT_PARTS').split('\0')[:-1]
+    assert len(paints)==13*3, "incomplete K paint table"
     rows=['('+', '.join(map(json.dumps,paints[i:i+3]))+')' for i in range(0,len(paints),3)]
     start=text.index('= &[',text.index('pub const PAINT_PARTS:'))
-    text=text[:start]+'= &[ '+',\\n'.join(rows)+text[text.index('];',start):]
+    text=text[:start]+'= &[ '+',\n'.join(rows)+text[text.index('];',start):]
     for name in ('word','is_word','reserved'):
         arg='name' if name=='word' else 'word'
         body=f'crate::cl_ffi::cl_dataset_{name}({arg}.as_bytes()).unwrap()'

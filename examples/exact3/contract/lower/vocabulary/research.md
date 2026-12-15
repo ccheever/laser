@@ -154,3 +154,15 @@ After the combined check timed out, all four repository checks passed
 separately. Caps covered seven categories, caps.test had 22 passes,
 issue format passed and ref-check validated 2,175 references in 328
 LLP documents with no errors or unchecked references.
+
+## Paint table regression
+
+Inspection of the installed Rust constants after the first green lower
+suite found an empty PAINT_PARTS. The Python installer split the K byte
+string on a backslash and zero. The K table uses a NUL. This escaped
+the first 77 comparisons and could panic on a slider provider request.
+The installer now requires 13 triples and separates them with newlines.
+The application oracle compares every paint and color row, compile
+attribute and static note against the linked Rust crate. It also sends
+valid and invalid thumb transitions and shadows through check_source.
+The original green tests alone were insufficient evidence for that path.

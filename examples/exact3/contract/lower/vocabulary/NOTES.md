@@ -9,6 +9,34 @@ cl_vocab_attrs, cl_vocab_renamed and cl_vocab_html_tags, each a sequence
 of NUL-terminated UTF-8 names. Pass each name to the corresponding
 cl_tags lookup to obtain its immutable descriptor ordinal.
 
+### Installing the combined adapter
+
+The Rust adapter requires the optional providers described above. For the
+standalone order see oracle/join_group.py. Before import_records append
+the result of vocabulary/oracle/motion.py's provider(group_path, base)
+to the joined source. It skips declarations already present by name.
+Compare the versions before doing so if the parent adds motion separately.
+The ABI must include motion_dsl_capacity, cl_dataset_gesture,
+cl_dataset_shadow and cl_dataset_transition. The production sources.txt
+alone supports explicit service replies without that adapter.
+
+In a combined scratch crate bind cl_ffi once, then call install on the
+lower src folder while its five module bodies still have their pinned
+form. The build phase needs the K-generated vocabulary constants too.
+See generate.rs and run.py under oracle/adapter. Supply the final K ABI
+and library there. Keep the parent build script if it already consumes
+those constants and registers cl_ffi. The standalone build script is for
+a crate without another adapter. No change to the shared records.
+
+The remaining service calls are job-local. Entry owns the syntax file,
+typed result, analysis and lower_all result until check_source returns.
+Use one expression generation throughout a binding batch. Discard the
+private assembler on any refusal. Keep parser and values replies tied to
+the same attribute occurrence and preserve the first error. The caller
+projects class-expanded rows in preorder and lends shipped target names
+and descriptions. Supply both hint messages to cl_vocab_refusal and
+the native module flag to cl_vocab_open_set.
+
 ## Borrowed projections
 
 * cl_dataset_data_words and cl_dataset_hatch_words take component roots
