@@ -484,3 +484,22 @@ All 92 builder methods have K entries. See builder/README.md for the
 input slices and constructor state. The saved observations and the
 typed scenario match the stock library. Builder sessions remain in
 integration testing. No shared layout changed.
+
+### account
+
+The EXCL prefix reader plan_collection_frame accepts input, admission
+(0 open, 1 no port, 2 in place), extended and projected flags. Its
+outputs are the declaration and inner body span. Use fresh site, text
+and served-part arenas. All offsets are relative to the envelope
+slice passed to the reader. A caller selecting account or paging
+passes the embedded EXCL slice as that input. The name span on a
+refusal remains valid after temporary arrays roll back. Site charging
+on the admitted handle needs an explicit plan_write_sites_from call.
+The shared PLAN_REFUSE_* constants follow Rust declaration order.
+This is the framing step only. Body admission is still in progress.
+
+### format
+
+The full builder session test passed. Both codec and builder now
+exercise exact-plan and contract-lower in separate Cargo builds.
+Codec owns all three build products at the pinned schema.
