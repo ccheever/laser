@@ -43,6 +43,7 @@ need a caller migration. Only coverage.csv establishes a completed row.
 * Import [shared/retirement.lsrk](shared/retirement.lsrk) for `src/work.rs`. Use te_retire_page for each full 256-row Parts page and the final tail after core/parts. te_retire_front borrows its ID. Only te_retire_commit following owner acknowledgement advances the FIFO. Keep a distinct queue per owner and payload type.
 * Import [shared/projection.lsrk](shared/projection.lsrk) for `src/linebreak.rs`. Populate the BreakInput byte map with te_project_byte, recording the original boundary for each visible scalar and terminal sentinel. Use te_project_original for segmentation replies and te_project_strict for CJ classification. Modes 0 to 3 are auto, loose, normal and strict.
 * Import [shared/isolates.lsrk](shared/isolates.lsrk) for `tests/unicode_conformance.rs`. Use te_status_push and te_status_pop for the explicit status stack. A PDF cannot remove an isolate or the root. te_isolate_enter and te_isolate_close maintain the matching PDI and outer link. Use each new link index as the next stack head.
+* Import [shared/utf8_loan.lsrk](shared/utf8_loan.lsrk) for `src/grapheme.rs`, `src/linebreak.rs`. Use te_loan_copy once after base_validate in core/scan. Retain the epoch and immutable snapshot, compare renewed loans with te_loan_same and read through te_loan_byte. End the loan by dropping the owner arena. No host pointers survive a call.
 
 ### flow
 

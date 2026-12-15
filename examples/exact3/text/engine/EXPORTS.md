@@ -261,3 +261,15 @@ Use te_source_piece for ordered StyledSource rows and te_source_split for insert
 `te_walk_open`, `te_visit_line`
 
 Use te_walk_open to select metrics only or range publication. te_visit_line advances the cursor once, accumulates exactness and maximum width, and records the range ID when requested. The caller keeps the LineRange arena and applies the layout owner's height arithmetic.
+
+## UTF8 scan loan
+
+[shared/utf8_loan.lsrk](shared/utf8_loan.lsrk)
+
+`TeLoanByte` (value: u8)
+
+`TeScanLoan` (epoch: u64, length: u32, live: u32)
+
+`te_loan_copy`, `te_loan_same`, `te_loan_byte`
+
+Use te_loan_copy once after base_validate in core/scan. Retain the epoch and immutable snapshot, compare renewed loans with te_loan_same and read through te_loan_byte. End the loan by dropping the owner arena. No host pointers survive a call.

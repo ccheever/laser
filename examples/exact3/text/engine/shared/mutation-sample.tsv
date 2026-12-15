@@ -117,3 +117,8 @@ shared/visitor.lsrk	38	1	not	(removed)	refused	2
 shared/visitor.lsrk	38	1	not rows.push(TeVisitedRange(id:, from_cell: start, next_cell: next))	false	refused	2
 shared/visitor.lsrk	43	1	used>walk.width	false	refused	3
 shared/visitor.lsrk	44	1	not	(removed)	refused	4
+shared/utf8_loan.lsrk	11	1	!=	==	refused	2
+shared/utf8_loan.lsrk	12	1	<	<=	refused	0
+shared/utf8_loan.lsrk	22	1	loan.live!=1 or epoch!=loan.epoch	false	refused	2
+shared/utf8_loan.lsrk	22	1	!=	==	refused	2
+shared/utf8_loan.lsrk	29	1	loan.live!=1 or epoch!=loan.epoch or rows.len!=loan.length	false	refused	3
