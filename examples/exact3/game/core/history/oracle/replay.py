@@ -7,9 +7,14 @@ def literal(s):
 
 
 def case(op, *v):
-    if op in ('fork', 'poison'):
-        labels = ('start credit request refused foreign tick confirmed sealed' if op == 'fork'
-                  else 'start interrupted step checkpoint restore now next same')
+    traces = {
+        'fork': 'start credit request refused foreign tick confirmed sealed',
+        'poison': 'start interrupted step checkpoint restore now next same',
+        'interrupt': 'which start now next cause',
+        'retire': 'level start now count order',
+    }
+    if op in traces:
+        labels = traces[op]
         args = ', '.join(f'{name}: {value}' for name, value in zip(labels.split(), v, strict=True))
         return [f'return gc_history_{op}_trace({args})']
     if op == 'physics':
@@ -43,7 +48,7 @@ def case(op, *v):
 
 
 def replay(vectors):
-    tests = [Path(__file__).with_name(name).read_text() for name in ('private.lsrk', 'ownership.lsrk')]
+    tests = [Path(__file__).with_name(name).read_text() for name in ('private.lsrk', 'ownership.lsrk', 'interruptions.lsrk')]
     for i, line in enumerate(vectors.splitlines()):
         tests.append(f'pub fn test_gc_history_{i}() -> bool:\n')
         tests.extend('\t' + s + '\n' for s in case(*line.split()))

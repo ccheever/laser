@@ -47,7 +47,10 @@ def record():
         run('rustc', *flags, '-Lnative=.', '-lstatic=history', 'bench.rs')
         print(run('./bench'), end='')
         sys.exit()
-    run('rustc', *flags, 'record.rs', '-o', 'record')
+    (work / 'poison.rs').write_text((game / 'core/tests/poison.rs').read_text() +
+                                    (here / 'interruptions.rs').read_text())
+    run('rustc', *flags, 'record.rs', '-o', 'record',
+        env=dict(os.environ, CARGO_PKG_NAME='exact-game-core'))
     return run('./record')
 
 

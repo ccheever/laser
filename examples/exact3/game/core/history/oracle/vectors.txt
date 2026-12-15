@@ -86,6 +86,14 @@ fork 0 0 1 true true 0 0 true
 fork 2 2 1 false true 3 3 true
 fork 0 1 0 false true 0 0 true
 poison 2 true true true true 2 4 false
+interrupt 1 2 2 4 1
+interrupt 2 2 2 4 2
+interrupt 3 2 2 4 3
+interrupt 4 2 2 4 4
+interrupt 5 2 2 4 4
+interrupt 6 2 2 4 4
+retire 2 2 2 1 2
+retire 9 2 2 2 29
 physics 0 18314452369309669465
 physics 1 10589747919174461772
 physics 2 10535796078920350080

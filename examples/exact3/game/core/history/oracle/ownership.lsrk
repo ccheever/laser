@@ -195,7 +195,14 @@ pub fn test_gc_history_delivery_retry() -> bool:
 			if result.value!=1 or cursor.through!=1 or box.messages!=0: return false
 			if mout[0]!=1 or not mout.as_slice().eq_at(16, b"tapped"): return false
 		if i==4 and result.value!=0: return false
-	return gc_sim_pending_cues(s:, box:, cues: cb.as_slice(), edit dst: cout.as_mut_slice()) and box.digest==digest
+	box=gc_outbox_message(state: box, edit stream: mb.as_mut_slice(), edit rows: mr.as_mut_slice(), tick: 1, topic: b"next", payload: b"")
+	if not gc_sim_discard_confirmed(s:, edit box:, edit messages: mb.as_mut_slice(), edit cues: cb.as_mut_slice(), edit mr: mr.as_mut_slice(), edit cr: cr.as_mut_slice()): return false
+	if box.messages!=1 or digest==box.digest: return false
+	let final_digest=box.digest
+	s.confirmed=2
+	if not gc_sim_discard_confirmed(s:, edit box:, edit messages: mb.as_mut_slice(), edit cues: cb.as_mut_slice(), edit mr: mr.as_mut_slice(), edit cr: cr.as_mut_slice()): return false
+	if box.messages!=0: return false
+	return gc_sim_pending_cues(s:, box:, cues: cb.as_slice(), edit dst: cout.as_mut_slice()) and box.digest==final_digest
 
 fn gc_history_fork_trace(start, credit, request: u64, refused, foreign: bool, tick, confirmed: u64, sealed: bool) -> bool:
 	facets fuel
@@ -304,3 +311,22 @@ pub fn test_gc_history_admission_failures() -> bool:
 	if gc_history_boundary(edit s: child, ok: false, fault: 6): return false
 	if gc_history_boundary(edit s: child, ok: true, fault: 0): return false
 	return child.store_fault==6 and child.quarantined and not gc_history_valid(child)
+
+pub fn test_gc_history_tick_loan() -> bool:
+	var serial: u64=0
+	var s=gc_history_fixture(edit serial:)
+	var rows: FixedArray[u64, 1]=fixed_new()
+	let queue=rows.as_slice().take(0)
+	if gc_history_tick_clock(edit s:, queue:) or s.state.clock.tick!=2 or s.poison!=0: return false
+	if gc_history_begin_tick(edit s:)!=0: return false
+	s.quarantined=true
+	if gc_history_tick_clock(edit s:, queue:) or s.state.clock.tick!=2 or s.poison!=1: return false
+	var end=gc_history_fixture(edit serial:)
+	var state=end.state
+	state.clock=GcClock(seed: 1, tick: GC_HISTORY_NONE)
+	end.state=state
+	end.fork=true
+	end.left=1
+	let result=gc_sim_step(edit s: end, n: 1)
+	if result.completed!=0 or result.remaining!=0 or end.state.clock.tick!=GC_HISTORY_NONE: return false
+	return end.poison==1 and not gc_history_valid(end) and not gc_history_tick_clock(edit s: end, queue:)
