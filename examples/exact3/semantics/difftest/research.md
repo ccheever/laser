@@ -26,8 +26,9 @@ shared host, active builds and range of Rust times make the magnitude
 uncertain. This measures a kernel only and gives no replacement evidence.
 
 No Exact3 stand-in is needed for rng.rs. Follow the frozen layout for
-subsequent modules. Batch execution, process and command handling remain
-with Rust and other assigned writers.
+subsequent modules. K now plans batches and claims work in each phase.
+Process and thread primitives and command handling remain with Rust
+and other assigned writers.
 
 ## Records and loans
 
@@ -156,3 +157,22 @@ preorder. The draw benchmark gives no end-to-end speed claim.
 One import file now serves the flat difftest records. Separate ownership
 for private upstream fields still requires source joining. Keep the
 language unchanged for this group. No independent review was performed.
+
+## Joined build and comparison work
+
+The record import experiment covers every frozen type, all 194 fields
+and all four targets. The private declarations in the two upstream
+type files still require a join. The root check also builds every
+landed writer in GROUPS.tsv order. On 9d7587d8 the two groups through
+corpus.lsrk give 906 approved sites and 752 residual checks in both
+the native and Wasm build. The number of sites changes with staged
+dependencies. Keep residual checks enabled.
+
+The [comparison study](compare/research.md) records each isolated
+oracle, the controlled responses for missing providers, the six
+mutation samples and integrated fixture calls. The gate uses the
+vendored digest and codec, and the scheduler uses the vendored radix
+functions. The Unix component encoding for PathBuf ordering is local.
+The gate also uses its index heap. No test provider supplies answers
+to the integrated suite. In the actual crate, the still-unported
+compiler, runner, evaluator, scripts and Lean driver are Rust.

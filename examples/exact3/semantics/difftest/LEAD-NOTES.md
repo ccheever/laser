@@ -2,7 +2,8 @@
 
 At origin/port/exact3 3b5476346, only lead and the lead's compare
 group have code in this checkout. No other group has landed a request.
-The joined native and Wasm builds agree at 822 approved, 683 residual through gate.lsrk. Leave requests
+The joined native and Wasm builds agree at 906 approved sites and
+752 residual checks through corpus.lsrk. Leave requests
 under `## For the lead` in your group's NOTES.md.
 
 All 42 shared records passed a cross-module round trip on 9d7587d8,
@@ -13,8 +14,11 @@ sources when lexical order of the top-level K files would be wrong.
 
 ## compare
 
-Claimed in 37d74ca30. The original Rust driver can supply captured
-candidate results while the other groups are developing their modules.
+Claimed in 37d74ca30. The candidate loop, case comparison, batch
+scheduling, companion requests, expectations, corpus processing and gate
+input digest are available. See [the callable interface](compare/README.md).
+Compilation, observation, script, property and Lean providers still run
+in Rust during integration.
 
 ## properties
 
