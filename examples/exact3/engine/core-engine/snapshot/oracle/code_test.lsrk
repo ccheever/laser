@@ -192,3 +192,50 @@ pub fn test_ce_snapshot_length_collision() -> bool:
 	if ce_snapshot_steps(data: raw, offset: 0, length: 5, edit directory: directory.as_mut_slice(), edit steps: steps.as_mut_slice(), edit cursor: cursor.as_mut_slice())!=2: return false
 	if ce_snapshot_steps(data: raw, offset: 0, length: 2, edit directory: directory.as_mut_slice(), edit steps: steps.as_mut_slice(), edit cursor: cursor.as_mut_slice())!= -1: return false
 	return cursor[0]==2 and cursor[1]==6 and directory[7]==5 and steps[10]==17179869224
+
+pub fn test_ce_snapshot_constant_edges() -> bool:
+	var meta: FixedArray[u32,12]=fixed_new()
+	var flags: FixedArray[u32,4]=fixed_new()
+	let raw=b"\x07\x01\x00\x00\x00\x07\x01\x00\x00\x00\x04\x07\x00\x00\x00\x00\x06\x00\x00\x00\x00"
+	meta[2]=10
+	meta[4]=10
+	meta[5]=1
+	meta[7]=11
+	meta[8]=5
+	meta[10]=11
+	meta[11]=10
+	let rows=meta.as_slice()
+	if ce_snapshot_constants(meta: rows, data: raw, edit flags: flags.as_mut_slice())!=0: return false
+	if flags[0]!=1 or flags[1]!=1 or flags[2]!=1 or flags[3]!=0: return false
+	if ce_snapshot_constants(meta: rows.take(11), data: raw, edit flags: flags.as_mut_slice())!=2: return false
+	if ce_snapshot_constants(meta: rows, data: raw, edit flags: flags.as_mut_slice().take_mut(3))!=1: return false
+	if ce_snapshot_constants(meta: rows, data: raw.take(20), edit flags: flags.as_mut_slice())!=2: return false
+	meta[4]=22
+	if ce_snapshot_constants(meta: meta.as_slice(), data: raw, edit flags: flags.as_mut_slice())!=2: return false
+	meta[3]=1
+	if ce_snapshot_constants(meta: meta.as_slice(), data: raw, edit flags: flags.as_mut_slice())!=0: return false
+	if flags[0]!=0 or flags[1]!=0 or flags[2]!=0 or flags[3]!=0: return false
+	meta[3]=0
+	meta[4]=21
+	meta[5]=0
+	if ce_snapshot_constants(meta: meta.as_slice(), data: raw, edit flags: flags.as_mut_slice())!=0: return false
+	return flags[0]==1 and flags[1]==1 and flags[2]==1 and flags[3]==0
+
+pub fn test_ce_snapshot_step_storage() -> bool:
+	var d: FixedArray[u32,6]=fixed_new()
+	var c: FixedArray[u32,2]=fixed_new()
+	var w: FixedArray[u64,2]=fixed_new()
+	let raw=b"\x04"
+	if ce_snapshot_steps(data: raw, offset: 0, length: 1, edit directory: d.as_mut_slice(), edit steps: w.as_mut_slice(), edit cursor: c.as_mut_slice().take_mut(1))!= -1: return false
+	if ce_snapshot_steps(data: raw, offset: 0, length: 1, edit directory: d.as_mut_slice().take_mut(5), edit steps: w.as_mut_slice(), edit cursor: c.as_mut_slice())!= -1: return false
+	c[0]=2
+	if ce_snapshot_steps(data: raw, offset: 0, length: 1, edit directory: d.as_mut_slice(), edit steps: w.as_mut_slice(), edit cursor: c.as_mut_slice())!= -2: return false
+	c[0]=0
+	c[1]=2
+	if ce_snapshot_steps(data: raw, offset: 0, length: 1, edit directory: d.as_mut_slice(), edit steps: w.as_mut_slice(), edit cursor: c.as_mut_slice())!= -2: return false
+	c[1]=0
+	d[5]=1
+	if ce_snapshot_steps(data: raw, offset: 0, length: 1, edit directory: d.as_mut_slice(), edit steps: w.as_mut_slice(), edit cursor: c.as_mut_slice())!= -2: return false
+	c[0]=1
+	d[4]=1
+	return ce_snapshot_steps(data: raw, offset: 0, length: 1, edit directory: d.as_mut_slice(), edit steps: w.as_mut_slice(), edit cursor: c.as_mut_slice())== -2

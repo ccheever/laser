@@ -221,6 +221,13 @@ def skip_entries(code):
     return skipped
 
 
+def wasm_tests(src):
+    wasm=src.with_suffix('.wasm')
+    run(laser,'build',src,'--target=wasm32','--lean','--release','-o',wasm,
+        '--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576')
+    return int(run('node','oracle/wasm.js',wasm))
+
+
 def replay(part):
     src=work/('replay_'+part+'.lsrk')
     code=source(part)
@@ -230,10 +237,7 @@ def replay(part):
     print(out.strip())
     a,b=map(int,re.search(r'(\d+)/(\d+) passed',out).groups())
     assert a==b and a>0
-    wasm=src.with_suffix('.wasm')
-    run(laser,'build',src,'--target=wasm32','--lean','--release','-o',wasm,
-        '--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576')
-    assert int(run('node','oracle/wasm.js',wasm))==a
+    assert wasm_tests(src)==a
     src.write_text(skip_entries(code)+cases)
     run(laser,'test',src,reject=True)
     refused=['skip K entries']
@@ -289,7 +293,12 @@ def main():
         part=sys.argv[2]
         src=work/('mutant_'+part+'.lsrk')
         src.write_text(source(part)+tests(part))
-        print(run(laser,'test',src))
+        if os.environ.get('KMUTATE_ROOT'):
+            # Drive the same cases in a fresh wasm instance for each
+            # mutant. The regular replay also runs all three native arms.
+            assert wasm_tests(src)>0
+        else:
+            print(run(laser,'test',src))
         return
     if mode=='bench':
         build('index')
