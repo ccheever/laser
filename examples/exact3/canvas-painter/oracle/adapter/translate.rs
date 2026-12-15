@@ -3,6 +3,7 @@ use crate::{
     dashes::{Pattern as DashPattern, Unit},
     k::*,
 };
+#[cfg(test)]
 use exact_canvas::list::Op;
 use exact_gpu_painter::*;
 use std::{collections::HashMap, sync::Arc};

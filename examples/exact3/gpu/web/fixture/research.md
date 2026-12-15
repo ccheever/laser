@@ -1,7 +1,8 @@
 # Port study
 
-The pre-audit rerun and pinned benchmark below give the current results.
-Earlier checkpoints record how the implementation changed.
+See [the audit response](AUDIT-RESPONSE.md) and the final section for
+the current implementation. Earlier measurements and samples below
+refer to the snapshots at c40c82a9d and its predecessors.
 
 ## Earlier checkpoints
 
@@ -54,18 +55,38 @@ two boundary tests replace the old doubling guard. See
 [mutation equivalents](mutation-survivors.tsv) for the unused storage
 and redundant web validation changes. The first pass and the later
 resampling of replies used 40 seeds per file. The current
-[sample](oracle/kmutate.tsv) counts 77 initial refusals, one rejection
+sample counts 77 initial refusals, one rejection
 after adding the upload case and two equivalent changes at lines 23
 and 28. The two other storage-size explanations at lines 20 and 21
-belong to the earlier sample. The current slot guard matches debug
-Rust on overflow. It does not replicate optimized wrapping there.
+belong to the earlier sample. That slot guard matched debug
+Rust on overflow. It did not replicate optimized wrapping there.
 
-## Pinned benchmark
+## Pre-audit benchmark
 
-[Eight pairs](oracle/bench.csv) of 2,500 scene encodings per side
+Eight pairs of 2,500 scene encodings per side
 gave a Rust median of 54.97 ms (35.13–66.67) and a K median of
 57.10 ms (35.80–65.29). K won 2 pairs. The paired child process
 peaked at 25,060 KiB RSS according to wait4. This number can include
 the process launch footprint. It cannot distinguish implementations.
 Other jobs were running on this machine. These samples replace the
 earlier timing file and do not establish integrated performance parity.
+
+## Independent audit follow-up
+
+The [archived run](evidence.json) passed 24 cases on the three test
+arms and Wasm. Lean approved 432 sites with 292 checks remaining.
+All 15 fixed mutations failed. The 12 client checks, two generated
+files, three recordings and two crate tests passed. Both profiles
+matched the Rust panic text and every encoded frame in the new
+11-case comparison. The WGPU suite passed 104 tests and ignored two
+on this machine. The audit host lacked an adapter and a physical GPU
+has not been verified, so the frame row stays at rung 2.
+
+The [new sample](oracle/kmutate.tsv) rejected 77 of 80 changes.
+The three equivalent mutations are documented in the
+[audit response](AUDIT-RESPONSE.md) and mutation-survivors.tsv,
+which retains the earlier storage explanations too.
+
+Eight [pairs of 2,500 encodings](oracle/bench.csv) gave medians of
+57.43 ms for Rust and 71.20 ms for K. K won two pairs. Joint peak
+RSS was 25,384 KiB, which includes launch overhead.

@@ -5,19 +5,19 @@ impl Emit for u64 {
 }
 impl Emit for u32 { fn emit(&self,w:&mut Vec<u8>){(*self as u64).emit(w)} }
 impl Emit for std::num::NonZeroU32 {fn emit(&self,w:&mut Vec<u8>){self.get().emit(w)}}
-impl Emit for f64 { fn emit(&self,w:&mut Vec<u8>){self.to_bits().emit(w)} }
+impl Emit for f64 { fn emit(&self,w:&mut Vec<u8>){(if self.is_nan(){f64::NAN.to_bits()}else{self.to_bits()}).emit(w)} }
 impl Emit for bool { fn emit(&self,w:&mut Vec<u8>){(*self as u32).emit(w)} }
 impl<T:Emit> Emit for Option<T>{
     fn emit(&self,w:&mut Vec<u8>){if let Some(x)=self{x.emit(w)}else{u32::MAX.emit(w)}}
 }
 impl<T:Emit> Emit for Vec<T>{
     fn emit(&self,w:&mut Vec<u8>){
-        w.push(2);w.extend((self.len() as u32).to_le_bytes());
+        w.push(2);w.extend(u32::try_from(self.len()).unwrap().to_le_bytes());
         for v in self { v.emit(w); }
     }
 }
 impl Emit for String{
-    fn emit(&self,w:&mut Vec<u8>){w.push(1);w.extend((self.len() as u32).to_le_bytes());w.extend(self.as_bytes());}
+    fn emit(&self,w:&mut Vec<u8>){w.push(1);w.extend(u32::try_from(self.len()).unwrap().to_le_bytes());w.extend(self.as_bytes());}
 }
 impl Emit for Span {
     fn emit(&self,w:&mut Vec<u8>){
@@ -50,16 +50,16 @@ pub(super) fn observe(src:&str,mode:u32)->Vec<u8>{
     let mut w=vec![];
     let mut put=|a:&[u32]|for i in a{w.extend(i.to_le_bytes())};
     let events=p.cst.unwrap().events;
-    put(&[mode,p.pos as u32,p.depth,p.last as u32,p.opt_seq,p.expression_ranges.len() as u32,events.len() as u32]);
+    put(&[mode,u32::try_from(p.pos).unwrap(),p.depth,u32::try_from(p.last).unwrap(),p.opt_seq,u32::try_from(p.expression_ranges.len()).unwrap(),u32::try_from(events.len()).unwrap()]);
     if let Err(e)=r{
         let code=include_str!("errors.tsv").lines().find_map(|s|{
             let (n,id)=s.split_once(' ')?;
             (e.id==id).then(||n.parse::<u32>().unwrap())
         }).unwrap_or_else(||panic!("{e}"));
-        put(&[code,e.span.line,e.span.col,e.span.end_col,e.span.source_id,e.message.len() as u32]);
+        put(&[code,e.span.line,e.span.col,e.span.end_col,e.span.source_id,u32::try_from(e.message.len()).unwrap()]);
         payload=e.message.into_bytes();
     }else{put(&[0,0,0,0,0,0]);}
-    put(&[p.names.vnext_mut().holes.len() as u32,p.methods.len() as u32,p.retired.len() as u32,p.free.len() as u32,p.names.names.len() as u32]);
+    put(&[u32::try_from(p.names.vnext_mut().holes.len()).unwrap(),u32::try_from(p.methods.len()).unwrap(),u32::try_from(p.retired.len()).unwrap(),u32::try_from(p.free.len()).unwrap(),u32::try_from(p.names.names.len()).unwrap()]);
     for event in events{put(&[event.start_raw,event.end_raw,event.kind as u32,event.seq]);}
     for (a,b) in p.expression_ranges{
         for s in [a,b]{put(&[s.line,s.col,s.end_col,s.source_id]);}
@@ -109,9 +109,9 @@ pub(super) fn surface(src:&str,mode:u32)->Vec<u8>{
     }))();
     let mut w=vec![];
     let mut put=|a:&[u32]|for i in a{w.extend(i.to_le_bytes())};
-    put(&[mode,p.pos as u32]);
+    put(&[mode,u32::try_from(p.pos).unwrap()]);
     match outcome{
-        Ok(count)=>{put(&[0,count as u32]);for b in bits{w.extend(b.to_le_bytes())}},
+        Ok(count)=>{put(&[0,u32::try_from(count).unwrap()]);for b in bits{w.extend(b.to_le_bytes())}},
         Err(e)=>{
             let code=include_str!("errors.tsv").lines().find_map(|s|{
                 let (n,id)=s.split_once(' ')?;

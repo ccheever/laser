@@ -2,7 +2,7 @@ use exact_plan::is_portable_asset_path;
 fn main() {
     let mut inputs = vec![include!("fixtures.rs")].concat();
     inputs.extend([
-        ".", "..", "...", "x/", "x/.", ".x", "x/..", "a\0", "a\x7f", "字/é",
+        ".", "..", "...", "x/", "x/.", ".x", "x/..", "a\0", "a\x7f", "字/é", "a\x1eb","a\x1fb","a b","a!b","a~b","a\x7fb",
     ]);
     let mut seed = 23u32;
     let mut random = Vec::new();

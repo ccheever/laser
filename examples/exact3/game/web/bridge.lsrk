@@ -163,3 +163,16 @@ pub fn gw_reader(edit dst: Slice[u8], failed: bool) -> u32:
 	facets fuel
 	if not failed: return 0
 	return gd_copy(edit dst:, at: 0, src: b"a live publication reader")
+
+// A manifest omission is exactly one canonical String. High word is
+// the error offset, low word selects End, length, UTF-8 or trailing data.
+@export_abi
+pub fn gw_omit(src: Slice[u8]) -> u64:
+	facets fuel
+	var r=gd_reader()
+	let size=gd_blob(edit r:, src:, text: true)
+	if r.code==1: return (as_u64(r.at)<<32)+1
+	if r.why==2: return 2
+	if r.why==4: return 3
+	if r.pos!=src.len: return (as_u64(r.pos)<<32)+4
+	return 0

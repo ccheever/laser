@@ -1,8 +1,7 @@
 # Incremental observations
 
 This group implements the five files under `incremental/` assigned to observe in
-[PLAN.md](../PLAN.md). The [coverage ledger](coverage.csv) lists five complete files at
-rung 3. The group joins after core, tree, graph and scene. [SOURCES](SOURCES)
+[PLAN.md](../PLAN.md). The [coverage ledger](coverage.csv) lists four complete files and one partial file at rung 3. The group joins after core, tree, graph and scene. [SOURCES](SOURCES)
 sets the production order. See [NOTES.md](NOTES.md) for the row layout,
 action codes and commit protocol.
 
@@ -11,9 +10,9 @@ action codes and commit protocol.
 | ChildResume (tree, arena, node, children, first, end) | LaChildResume | Job lends current tree and arena, solver takes the resulting child list and range. |
 | CompletedChildren, keep | LaCompletedChildren, la_completed_children_keep | Solver elects to keep. Job owns the mark, which borrows its fragment. |
 | ChildAnswers, StepContext::previous_child | LaChildAnswers, la_step_context_previous_child | Solver borrows accepted answers from the same parent run. |
-| SavedChildren, placements | LaSavedChildren, la_saved_children_placements | Frame stores a cursor and owns a provisional list until completion or cancellation. |
-| Bookmark (fragment, serial, overlays), new, changed, dirty_range | LaBookmark, la_bookmark_new, la_bookmark_changed, la_bookmark_dirty_range | Job owns range and ordered overlay indices separately. |
-| Bookmarks, get, get_mut, keep, overlay, remove, clear, is_empty | LaBookmarks, la_bookmarks_* | Per-job directory and deferred retirement. |
+| SavedChildren, placements | LaSavedChildren, la_obs_begin, la_obs_poll, la_saved_children_placements | Frame stores a cursor and owns a provisional list until completion or cancellation. |
+| Bookmark (fragment, serial, overlays), new, changed, dirty_range | LaBookmark, la_bookmark_new, la_obs_range, la_bookmark_changed, la_bookmark_dirty_range | Job owns range and ordered overlay indices separately. |
+| Bookmarks, get, get_mut, keep, overlay, remove, clear, is_empty | LaBookmarks, la_obs_find, la_obs_put, la_obs_erase, la_bookmarks_* | Per-job directory and deferred retirement. |
 | ActiveFrame::finished_children, JobState::enter, abandoned | la_active_frame_finished_children, la_job_state_enter, la_job_state_abandoned | Job owns the work stack and acts on K decisions. |
 | LayoutJob::asked_by_accepted_layout, isolates, forget_parent_run, changed_leaf_membership, child_changed | la_layout_job_asked_by_accepted_layout, la_layout_job_isolates, la_layout_job_forget_parent_run, la_layout_job_changed_leaf_membership, la_layout_job_child_changed | Cursor borrows tree and graph by key at each step. Txn owns undo and dirty marks. |
 | ObservedAnswer (Layout, Measure, Intrinsic), IntrinsicAnswer, retain, release | LaObservedAnswer, LaIntrinsicAnswer, la_observed_answer_retain, la_observed_answer_release | A box question owns one space and one fragment. Intrinsic values live in the row. |
@@ -32,13 +31,18 @@ decisions, guard priority and diagnostic assembly. Caller-owned buffers
 hold these values across calls. The Rust adapter translates typed values
 and executes requests against the existing cache, arena, transaction,
 list, tree and solver services. It supplies Debug text for foreign values,
-mirrors the BTreeSet borrowed by Rust solvers and raises debug assertions.
+raises debug assertions and materializes a borrowed BTreeSet only for
+the Rust cold solver interface. This projection and the lead session's
+compact directory remain under children.rs in the ledger. The adapter
+uses a compressed binary radix tree in K for live bookmarks and overlays.
+It keeps full-width child indices, including the largest usize, distinct
+from u32 loan offsets.
 A separate test uses the joined K producers. The Rust suites still use
 the Rust scheduler.
 
-The six production files total 1,002 K lines. Scaffolding is separate.
-The ten adapter sources in oracle/adapter total 673 lines including the
-installer. The remaining 28 direct source files in oracle total 1,499
+The seven production files total 1,263 K lines. Scaffolding is separate.
+The ten adapter sources in oracle/adapter total 726 lines including the
+installer. The remaining 33 direct source files in oracle total 1,893
 lines, plus twelve lines in check.sh. Counts exclude vectors, sweep logs,
 generated bindings and build output.
 
@@ -65,7 +69,11 @@ Node, a C compiler and the Wasm linker.
   build runs the replay and fails on any unentered production function.
   The regular test arms and integration library use uninstrumented code. The final pass replaces
   the assigned methods and runs the unchanged layout and grid tests
-  before adding five private probes. Test sources stay untouched.
+  before adding six private probes. The gate compares all staged graph
+  effects with the original arena calls in order. An independent Rust
+  client exercises every binding used by the adapter, then repeats the
+  run once per binding with that entry returning early. Every bypass
+  must fail a client assertion. Test sources stay untouched.
 * `./check.sh build` verifies and builds both production targets without
   a Rust checkout. `./check.sh replay` runs the committed vectors on
   optimized native, native with sanitizers, and Pilot.
@@ -76,3 +84,15 @@ Node, a C compiler and the Wasm linker.
   `python3 oracle/recheck.py` reapplies the recorded survivors, trying
   all matching columns, and writes observe/rechecked.json under
   CARGO_TARGET_DIR. The equivalent cases are in mutation-survivors.tsv.
+
+For a separate seeded stress test of the runtime index, run the following
+from the group after `./check.sh build` with CARGO_TARGET_DIR set.
+The client compares one million operations and ordered lower bounds with
+a Rust BTreeMap. It requires rustc and no Exact3 source.
+
+```sh
+out="$CARGO_TARGET_DIR/observe"
+cp oracle/radix.rs "$out/radix.rs"
+rustc --edition=2024 -O "$out/radix.rs" -Lnative="$out" -lstatic=observe -o "$out/radix"
+"$out/radix"
+```

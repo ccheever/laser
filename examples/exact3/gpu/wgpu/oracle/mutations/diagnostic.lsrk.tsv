@@ -1,0 +1,41 @@
+file	line	class	was	became	result	source
+diagnostic.lsrk	4	1	x<32 or x==127	false	refused	if x<32 or x==127: return 2
+diagnostic.lsrk	5	1	x<128	false	refused	if x<128: return 0
+diagnostic.lsrk	5	1	<	<=	refused	if x<128: return 0
+diagnostic.lsrk	8	1	<	<=	refused	for i in 0..<21:
+diagnostic.lsrk	13	1	key<=x	true	refused	if key<=x: lo=mid+1
+diagnostic.lsrk	20	1	stop<=dst.len	true	refused	if stop<=dst.len:
+diagnostic.lsrk	28	1	x==10	true	refused	if x==10: return wg_append(edit dst:, at:, s: b"\x5cn")
+diagnostic.lsrk	30	1	or	and	refused	if x==34 or x==39 or x==92:
+diagnostic.lsrk	34	1	==	!=	refused	if kind==0 or (kind==1 and not standalone): return wg_raw(edit dst:, at:, text:, first:, end:)
+diagnostic.lsrk	34	1	kind==0 or (kind==1 and not standalone)	false	refused	if kind==0 or (kind==1 and not standalone): return wg_raw(edit dst:, at:, text:, first:, end:)
+diagnostic.lsrk	38	1	<	<=	refused	for n in 0..<6:
+diagnostic.lsrk	53	1	==	!=	refused	if (text[i]&192)==128: continue
+diagnostic.lsrk	63	1	or	and	refused	if not error or base_validate(message)!=as_u64(message.len): return 0
+diagnostic.lsrk	78	1	stop-i>=prefix.len and message.eq_at(i,prefix)	false	refused	if stop-i>=prefix.len and message.eq_at(i,prefix): i+=prefix.len
+diagnostic.lsrk	80	1	true	false	refused	var initial=true
+diagnostic.lsrk	85	1	==	!=	refused	if end<stop and last>i and message[last-1]==13: last-=1
+diagnostic.lsrk	85	1	<	<=	SURVIVED	if end<stop and last>i and message[last-1]==13: last-=1
+diagnostic.lsrk	94	1	and	or	refused	if last-i>=2 and message.eq_at(i,b"= "):
+diagnostic.lsrk	94	1	>=	>	refused	if last-i>=2 and message.eq_at(i,b"= "):
+diagnostic.lsrk	94	1	last-i>=2 and message.eq_at(i,b"= ")	true	refused	if last-i>=2 and message.eq_at(i,b"= "):
+diagnostic.lsrk	104	1	row<line and i<source.len	false	refused	while row<line and i<source.len:
+diagnostic.lsrk	105	1	==	!=	refused	if source[i]==10: row+=1
+diagnostic.lsrk	105	1	source[i]==10	true	refused	if source[i]==10: row+=1
+diagnostic.lsrk	105	1	source[i]==10	false	refused	if source[i]==10: row+=1
+diagnostic.lsrk	111	1	source[end]==13 and end+1<source.len and source[end+1]==10	true	refused	if source[end]==13 and end+1<source.len and source[end+1]==10: break
+diagnostic.lsrk	111	1	==	!=	refused	if source[end]==13 and end+1<source.len and source[end+1]==10: break
+diagnostic.lsrk	111	1	and	or	refused	if source[end]==13 and end+1<source.len and source[end+1]==10: break
+diagnostic.lsrk	116	1	empty	false	refused	if empty: return at
+diagnostic.lsrk	116	1	empty	true	refused	if empty: return at
+diagnostic.lsrk	121	1	and	or	refused	while i<end and seen<skip+160:
+diagnostic.lsrk	127	1	<	<=	refused	if i<end: pos=wg_append(edit dst:, at: pos, s: b"\xe2\x80\xa6")
+diagnostic.lsrk	134	1	true	false	refused	let span=wg_error_span(message:, error: true)
+diagnostic.lsrk	135	1	or	and	refused	if span==0 or base_validate(source)!=as_u64(source.len) or base_validate(name)!=as_u64(name.len): return 0
+diagnostic.lsrk	135	1	!=	==	refused	if span==0 or base_validate(source)!=as_u64(source.len) or base_validate(name)!=as_u64(name.len): return 0
+diagnostic.lsrk	135	1	==	!=	refused	if span==0 or base_validate(source)!=as_u64(source.len) or base_validate(name)!=as_u64(name.len): return 0
+diagnostic.lsrk	140	1	and	or	refused	if named and (location==0 or as_u64(line)>prelude):
+diagnostic.lsrk	140	1	or	and	refused	if named and (location==0 or as_u64(line)>prelude):
+diagnostic.lsrk	140	1	==	!=	refused	if named and (location==0 or as_u64(line)>prelude):
+diagnostic.lsrk	142	1	(name[i]&192)==128	false	refused	if (name[i]&192)==128: continue
+diagnostic.lsrk	157	1	location!=0	false	refused	if location!=0: pos=wg_row(edit dst:, at: pos, source:, line:, column:)

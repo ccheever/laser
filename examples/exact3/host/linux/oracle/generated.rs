@@ -6,7 +6,59 @@ mod linux;
 #[link(name = "lx", kind = "static")]
 unsafe extern "C" {}
 
+fn stock_metrics(
+    text: &str,
+    space: WhiteSpace,
+    size: f32,
+    offer: u32,
+    width: f32,
+) -> exact_scene::Metrics {
+    use exact_scene::text::{
+        AxisOffer, Measurement, Paragraph, ResolvedStyle, StyledPlatform, TextRun,
+    };
+    let mut style = ResolvedStyle::initial();
+    style.font_size = size;
+    let mut paragraph = Paragraph::initial(style);
+    paragraph.white_space = space;
+    font::Measurer.measure(&Measurement {
+        runs: &[TextRun::new(text, style)],
+        paragraph,
+        width: match offer {
+            0 => AxisOffer::Definite(width),
+            1 => AxisOffer::MinContent,
+            _ => AxisOffer::MaxContent,
+        },
+        height: AxisOffer::MaxContent,
+        exclusions: &[],
+        atoms: Default::default(),
+    })
+}
+
 fn main() {
+    let mut overflow = 0;
+    let hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    for (text, size) in [
+        ("", 2147483648.0f32),
+        ("\n", 2147483648.),
+        ("aaaaaaaaaaaaaaaa", 2147483648.),
+        ("", f32::MAX),
+    ] {
+        let rust = std::panic::catch_unwind(|| stock_metrics(text, WhiteSpace::Pre, size, 2, 0.0));
+        let ok = linux::lx_measure(
+            text.as_bytes(),
+            size.to_bits(),
+            2,
+            0,
+            2,
+            &mut [0; 64],
+            &mut [0; 3],
+        )
+        .unwrap();
+        assert_eq!(ok, rust.is_ok(), "{text:?} {size}");
+        overflow += usize::from(!ok);
+    }
+    std::panic::set_hook(hook);
     let mut scalars = 0u32;
     for c in (0..=0x10ffff).filter_map(char::from_u32) {
         let mut lower = [0; 3];
@@ -157,6 +209,35 @@ fn main() {
             expected.as_bytes(),
             "{i} {text:?} {limit:?} {mode}"
         );
+        let size = [0.0, 16.0, 23.9, 24.0, 41.0, 64.0][i % 6];
+        let offer = if limit.is_none() {
+            2
+        } else if limit == Some(0) {
+            1
+        } else {
+            0
+        };
+        let width = limit.unwrap_or_default() as f32;
+        let metrics = stock_metrics(&text, modes[mode as usize], size, offer, width);
+        let mut m = [0; 3];
+        assert!(
+            linux::lx_measure(
+                text.as_bytes(),
+                size.to_bits(),
+                offer,
+                width.to_bits(),
+                mode,
+                &mut dst,
+                &mut m
+            )
+            .unwrap(),
+            "{i} {text:?} {size} {limit:?}"
+        );
+        assert_eq!(
+            metrics,
+            exact_scene::Metrics::new(m[0] as f32, m[1] as f32, m[2] as f32),
+            "{i} {text:?} {size} {limit:?} {mode}"
+        );
         let mut bytes = text.into_bytes();
         bytes.push(i as u8);
         if std::str::from_utf8(&bytes).is_err() {
@@ -167,5 +248,5 @@ fn main() {
         }
         tests += 1;
     }
-    println!("{{\"scalars\":{scalars},\"per_entry\":{tests},\"invalid\":{invalid}}}");
+    println!("{{\"metric_refusals\":{overflow},\"scalars\":{scalars},\"per_entry\":{tests},\"invalid\":{invalid}}}");
 }

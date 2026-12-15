@@ -28,6 +28,11 @@ fn main() {
         vec![1, 4083],
         vec![1, 4084],
         vec![u64::MAX, 1],
+        vec![u64::MAX, 0],
+        vec![u64::MAX - 37, 0],
+        vec![u64::MAX - 38, 0],
+        vec![u64::MAX - 11, 0],
+        vec![u64::MAX - 12, 0],
         vec![0, 1 << 35],
     ];
     let mut seed = 0x56434u64;

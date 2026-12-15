@@ -6,7 +6,7 @@ impl Navigation {
         sides: &mut Sides,
         pushed: &BTreeSet<u64>,
     ) -> Result<(), String> {
-        let p = self.packet(reader, numbers, sides);
+        let p = self.packet(reader, numbers, sides)?;
         let n = p.words.len() / 32;
         let mut ids = vec![0; n];
         let mut facts = vec![0; n];

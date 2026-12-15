@@ -1,0 +1,43 @@
+@export_abi
+pub fn core_style_grid_valid(scale: u32) -> bool:
+	return scale>=0x3f800000 and scale<0x7f800000
+
+// Round in binary32, with the kernel tolerance just below integral
+// pixel boundaries. Physical hairlines use one device pixel.
+@export_abi
+pub fn core_style_grid_resolve(scale, tag, bits: u32) -> u32:
+	if not core_style_grid_valid(scale):
+		if tag==32: return 0x3f800000
+		return bits
+	let factor=f32_from_bits(scale)
+	if tag==32: return f32_to_bits(1.0/factor)
+	let pixels=f32_from_bits(bits)*factor
+	if pixels==0.0 or pixels>=8388608.0: return bits
+	var n=f64_to_i32_sat(f32_to_f64(pixels+0.001))
+	if n<1: n=1
+	return f32_to_bits(f64_to_f32(i32_to_f64(n))/factor)
+
+@export_abi
+pub fn core_style_painted_width(kind, bits: u32) -> u32:
+	if kind<2: return 0
+	return bits
+
+fn core_style_ink(presence, light, dark: u32) -> u64:
+	if (presence&16)!=0: return 0
+	var second=light
+	if (presence&32)!=0: second=dark
+	return (as_u64(second)<<32)|as_u64(light)
+
+// A side returns the selected colour pair and whether it requires a
+// platform colour role. Zero-width sides carry neither.
+@export_abi
+pub fn core_style_side(side, kind, bits, presence, light, dark: u32, edit colours: Slice[u64]) -> u32:
+	if side>=4 or colours.len==0: return CORE_OUT_OF_BOUNDS
+	colours[0]=0
+	if (core_style_painted_width(kind:, bits:)&0x7fffffff)==0: return 0
+	if kind==3:
+		colours[0]=CORE_INSET_SHADES.read_u64_le(side*8)
+		return 0
+	if (presence&16)!=0 or (presence&34)==0: return 1
+	colours[0]=core_style_ink(presence:, light:, dark:)
+	return 0

@@ -51,6 +51,17 @@ def observe():
     src=work/"layout/flex/src"
     measure.item.project_geometry(src)
     resume(src)
+    with (src/"item.rs").open("a") as f:
+        t=(measure.item.BASE/"adapter/tree.rs").read_text()
+        f.write("\n"+t[t.index("fn keyword_bits"):t.index("fn tree_words")])
+    import start
+    start.trace(src)
+    import lines
+    lines.trace(src,measure.item)
+    import placement
+    placement.trace(src)
+    import finish
+    finish.trace(src)
     with (work/"layout/api/src/incremental/children.rs").open("a") as f:
         f.write("\n"+(BASE/"prior.rs").read_text())
     with (work/"layout/api/src/incremental.rs").open("a") as f:

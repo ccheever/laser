@@ -28,54 +28,95 @@ impl FrozenSnapshot {
         &self.supplied[..gc::gc_frozen_snapshot_supplied_content(&self.desc).unwrap() as usize]
     }
     pub fn to_save_bytes(&self) -> Result<Vec<u8>, LoadError> {
-        compact_save(self.uncompressed_bytes())
+        compact::encode(self.uncompressed_bytes(), true)
     }
     pub fn open<G: Game>(&self) -> Result<Sim, LoadError> {
-        if gc::gc_frozen_snapshot_open(&self.desc).unwrap() {
-            self.open_with_content::<G>(|bundles| {
-                let c = Content::default();
-                for (_, b) in bundles {
-                    c.add(b.clone());
-                }
-                c
-            })
-        } else {
-            Sim::load::<G>(self.uncompressed_bytes())
-        }
+        self.drive::<G>(None::<fn(&[(u64, Vec<u8>)]) -> Content>)
     }
     pub fn open_with_content<G: Game>(
         &self,
         make: impl FnOnce(&[(u64, Vec<u8>)]) -> Content,
     ) -> Result<Sim, LoadError> {
-        let span = gc::gc_frozen_snapshot_open_with_content(&self.desc).unwrap();
-        let c = make(&self.supplied[span.first as usize..(span.first + span.count) as usize]);
-        Sim::load_with::<G>(self.uncompressed_bytes(), &c)
+        self.drive::<G>(Some(make))
+    }
+    fn drive<G: Game>(
+        &self,
+        mut make: Option<impl FnOnce(&[(u64, Vec<u8>)]) -> Content>,
+    ) -> Result<Sim, LoadError> {
+        let mut op = gc::gc_archives_opening(&self.desc, make.is_some()).unwrap();
+        let mut content = None::<Content>;
+        let mut result = None;
+        while op.request != 0 {
+            match op.request {
+                4 => result = Some(Sim::load::<G>(self.uncompressed_bytes())),
+                5 => content = Some(Content::default()),
+                6 => {
+                    content
+                        .as_ref()
+                        .unwrap()
+                        .add(self.supplied[op.index as usize].1.clone());
+                }
+                7 => {
+                    let span = gc::gc_frozen_snapshot_open_with_content(&self.desc).unwrap();
+                    content = Some(make.take().unwrap()(
+                        &self.supplied[span.first as usize..(span.first + span.count) as usize],
+                    ));
+                }
+                8 => {
+                    result = Some(Sim::load_with::<G>(
+                        self.uncompressed_bytes(),
+                        content.as_ref().unwrap(),
+                    ))
+                }
+                _ => unreachable!(),
+            }
+            op = gc::gc_archives_opened(op, result.as_ref().is_none_or(Result::is_ok)).unwrap();
+        }
+        let result = result.unwrap();
+        assert_eq!(op.error != 0, result.is_err());
+        result
     }
 }
 impl Sim {
     #[track_caller]
     pub fn freeze(&self) -> FrozenSnapshot {
-        let mut supplied = Vec::new();
-        if let Some(source) = self.content_source() {
-            source.each(|d, b| supplied.push((d, b.to_vec())));
-        }
-        let bytes = self.save_uncompressed();
-        let desc =
-            gc::gc_sim_freeze(&bytes, self.tick().0, supplied.len().try_into().unwrap()).unwrap();
-        FrozenSnapshot {
-            desc,
-            bytes,
-            supplied,
-        }
+        self.freeze_pins(None)
     }
     #[track_caller]
     pub fn freeze_with_content(&self, supplied: Vec<(u64, Vec<u8>)>) -> FrozenSnapshot {
-        let bytes = self.save_uncompressed();
-        let desc = gc::gc_sim_freeze_with_content(
-            &bytes,
-            self.tick().0,
-            supplied.len().try_into().unwrap(),
+        self.freeze_pins(Some(supplied))
+    }
+    #[track_caller]
+    fn freeze_pins(&self, mut given: Option<Vec<(u64, Vec<u8>)>>) -> FrozenSnapshot {
+        let mut op = gc::gc_archives_freezing(
+            given.is_some(),
+            given.as_ref().map_or(0, Vec::len).try_into().unwrap(),
         )
+        .unwrap();
+        let mut supplied = Vec::new();
+        let explicit = op.request == 2;
+        match op.request {
+            1 => {
+                if let Some(source) = self.content_source() {
+                    source.each(|digest, bytes| {
+                        let mut pin = vec![0; bytes.len()];
+                        op = gc::gc_archives_pin(op, bytes, &mut pin).unwrap();
+                        assert_eq!(op.index as usize, supplied.len());
+                        supplied.push((digest, pin));
+                    });
+                }
+            }
+            2 => supplied = given.take().unwrap(),
+            _ => unreachable!(),
+        }
+        op = gc::gc_archives_pinned(op).unwrap();
+        assert_eq!(op.request, 3);
+        let bytes = self.save_uncompressed();
+        let desc = if explicit {
+            gc::gc_sim_freeze_with_content(&bytes, self.tick().0, op.limit)
+        } else {
+            gc::gc_sim_freeze(&bytes, self.tick().0, op.limit)
+        }
         .unwrap();
         FrozenSnapshot {
             desc,

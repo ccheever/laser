@@ -1,0 +1,44 @@
+@export_abi
+pub fn gc_transform_replay(input: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var words: FixedArray[u32, 1094]=fixed_new()
+	var arg: FixedArray[u32, 10]=fixed_new()
+	var result: FixedArray[u32, 10]=fixed_new()
+	let store=words.as_mut_slice()
+	if not gc_world_new(edit store:): return 1
+	if input.len%100!=0: return 1
+	var cursor: u32=0
+	for k in 0..<(input.len/100):
+		let at=k*100
+		let op=input.read_u32_le(at)
+		let e=GcEntity(index: input.read_u32_le(at+4), generation: input.read_u32_le(at+8))
+		for j in 0..<10:
+			arg[j]=input.read_u32_le(at+20+j*4)
+			result[j]=0
+		var status: u32=0
+		if op==1:
+			let made=gc_world_spawn(edit store:, bytes: b"")
+			if made.index!=e.index or made.generation!=e.generation: return at+5
+			status=1
+		else if op==2:
+			status=gc_world_insert(edit store:, entity: e, row: arg.as_slice())
+		else if op==3:
+			status=gc_world_remove(edit store:, entity: e, edit row: result.as_mut_slice())
+		else if op==4:
+			status=gc_world_get(store:, entity: e, edit row: result.as_mut_slice())
+		else if op==5:
+			if gc_world_despawn(edit store:, entity: e): status=1
+		else if op==6:
+			let found=gc_world_query(store:, start: cursor)
+			if found.index!=e.index or found.generation!=e.generation: return at+5
+			cursor=0
+			if found.index!=GC_WORLD_RETIRED:
+				cursor=found.index+1
+				status=gc_world_get(store:, entity: found, edit row: result.as_mut_slice())
+		else:
+			return at+1
+		if status!=input.read_u32_le(at+12): return at+13
+		if gc_world_len(store)!=input.read_u32_le(at+16): return at+17
+		for j in 0..<10:
+			if result.at(j)!=input.read_u32_le(at+60+4*j): return at+61+4*j
+	return 0

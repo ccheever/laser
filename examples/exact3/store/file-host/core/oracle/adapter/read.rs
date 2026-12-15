@@ -2,23 +2,19 @@
 // yields exactly one result, including interruption or a short transfer.
 fn fh_stream(path: &Path, op: u32) -> io::Result<Vec<u8>> {
     use std::io::Read;
-    let req = fh_k::FhIo {
+    let mut last = fh_k::FhIo {
         op,
         ..Default::default()
     };
     let mut fd: Option<File> = None;
     let mut bytes = Vec::new();
-    let mut log = Vec::new();
+    let mut reply = (0, 0);
     let mut error = None;
     loop {
-        let next = fh_k::fh_read_step(&req, &log, &bytes).unwrap();
-        assert_eq!(next.index as usize, log.len() / 6);
+        let next = fh_k::fh_stream_step(op, &last, reply.0, reply.1, false).unwrap();
         let result = match next.op {
             0 => {
                 assert!(fd.is_none());
-                if next.flags == 8 {
-                    return Err(io::ErrorKind::FileTooLarge.into());
-                }
                 if next.flags == 2 {
                     return Err(io::Error::new(
                         io::ErrorKind::UnexpectedEof,
@@ -31,10 +27,6 @@ fn fh_stream(path: &Path, op: u32) -> io::Result<Vec<u8>> {
                 bytes.truncate(next.a as usize);
                 return Ok(bytes);
             }
-            1 => {
-                bytes.resize(next.a as usize, 0);
-                continue;
-            }
             2 => {
                 assert_eq!(next.flags, 0);
                 assert!(fd.is_none());
@@ -45,6 +37,7 @@ fn fh_stream(path: &Path, op: u32) -> io::Result<Vec<u8>> {
             }
             12 => {
                 assert_eq!(next.handle, 1);
+                bytes.resize((next.a + next.b) as usize, 0);
                 fd.as_mut()
                     .unwrap()
                     .read(&mut bytes[next.a as usize..(next.a + next.b) as usize])
@@ -56,7 +49,7 @@ fn fh_stream(path: &Path, op: u32) -> io::Result<Vec<u8>> {
             }
             _ => panic!("bad file read effect"),
         };
-        let (n, errno) = match result {
+        reply = match result {
             Ok(n) => (n as u64, 0),
             Err(e) => {
                 let code = e.raw_os_error().unwrap_or(5);
@@ -64,7 +57,7 @@ fn fh_stream(path: &Path, op: u32) -> io::Result<Vec<u8>> {
                 (u64::MAX, code as u64)
             }
         };
-        log.extend([n, errno, 0, 0, 0, 0]);
+        last = next;
     }
 }
 

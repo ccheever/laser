@@ -15,7 +15,7 @@ def tests():
 
 def code():
     from focus import focus
-    base=root/'vendor/base/snapshot/005'
+    base=root/'vendor/base/snapshot/006'
     files=[base/'text.lsrk',base/'libm/integral.lsrk']+[root/('vendor/num/'+name+'.lsrk') for name in ('records','decimal','writer','lib','digits','text','utf8')]
     files.extend(root/(name+'.lsrk') for name in ('types','words','position_try','style_viewport'))
     import re

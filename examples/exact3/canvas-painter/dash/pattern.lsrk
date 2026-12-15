@@ -1,10 +1,24 @@
-// Even invalid input is consumed to the end of the iterator.
-fn dash_accept(src: Slice[u64],edit gaps: Arena[u32],edit total: u32) -> u32:
+// Feed successive loans without restarting the rounded sum or parity.
+const DASH_MAX_ITEMS: u32=0xffffffff
+
+fn dash_append(src: Slice[u64],edit gaps: Arena[u32],edit total: u32,edit sound: bool) -> bool:
 	facets no_gc, fuel
-	var period: f32=0.0
-	var sound=true
+	return dash_extend(src:,limit: DASH_MAX_ITEMS,edit gaps:,edit total:,edit sound:)
+
+fn dash_extend(src: Slice[u64],limit: u32,edit gaps: Arena[u32],edit total: u32,edit sound: bool) -> bool:
+	facets no_gc, fuel
+	if as_u64(gaps.len)+as_u64(src.len)>as_u64(limit): return false
+	var period=f32_from_bits(total)
 	for i in 0..<src.len:
 		let bits=dash_length_entry(n: f64_from_bits(src[i]),edit sound:,edit period:)
-		if not gaps.push(bits): return DASH_FULL
+		if not gaps.push(bits): return false
 	total=f32_to_bits(period)
-	return dash_decide(sound:,count: src.len,period:)
+	return true
+
+fn dash_accept(src: Slice[u64],edit gaps: Arena[u32],edit total: u32) -> u32:
+	facets no_gc, fuel
+	var sum: u32=0
+	var sound=true
+	if not dash_append(src:,edit gaps:,edit total: sum,edit sound:): return DASH_FULL
+	total=sum
+	return dash_decide(sound:,count: gaps.len,period: f32_from_bits(sum))

@@ -23,7 +23,7 @@ seeds=[
  ('view','f[0]==0 and not cs_view_indent',True),
  ('view','f[0]==2 or not cs_p_block_more',True),
  ('view','not cs_p_eat_punct(edit p:, tokens:, text:, word: b"(")',True),
- ('view','cs_view_continuation',False),
+ ('view','cs_p_at_continuation',False),
  ('view','context.len!=2',True),
  ('view','not cs_p_at_punct(p:, tokens:, text:, word: b"=>")',True),
  ('regions','(f[0]==2 or f[0]==3) and f[5]==0',False),

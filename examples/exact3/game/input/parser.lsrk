@@ -3,14 +3,10 @@
 fn gi_space_width(s: Slice[u8],i: u32) -> u32:
 	let c=s[i]
 	if c==32 or (c>=9 and c<=13): return 1
-	if c==194 and (s[i+1]==133 or s[i+1]==160): return 2
-	if c==225 and s[i+1]==154 and s[i+2]==128: return 3
-	if c==226:
-		let y=s[i+1]
-		let z=s[i+2]
-		if y==128 and ((z>=128 and z<=138) or z==168 or z==169 or z==175): return 3
-		if y==129 and z==159: return 3
-	if c==227 and s[i+1]==128 and s[i+2]==128: return 3
+	if c<194: return 0
+	let decoded=base_scalar(s:,at: i)
+	let scalar=as_u32(decoded)
+	if base_whitespace(scalar): return as_u32(decoded>>32)-i
 	return 0
 
 record gi_Token:
@@ -105,7 +101,7 @@ fn gi_line(edit h: Slice[u32],s: Slice[u8],line: u32,loose: bool) -> u32:
 pub fn gi_parse(edit h: Slice[u32],s: Slice[u8],fault: u32) -> u32:
 	if gi_init(edit h:)!=0: return GI_FULL
 	if not gi_utf8(s): return GI_INVALID
-	var line: u32=1
+	var line: u32=0
 	var start: u32=0
 	var end=s.len
 	var status: u32=0
@@ -113,10 +109,10 @@ pub fn gi_parse(edit h: Slice[u32],s: Slice[u8],fault: u32) -> u32:
 		if s[i]==35 and end==s.len: end=i
 		if s[i]==10 or i==s.len-1:
 			if s[i]==10 and i<end: end=i
-			status=gi_line(edit h:,s: s.tail(start).take(end-start),line:,loose: fault==1)
+			status=gi_line(edit h:,s: s.tail(start).take(end-start),line: line+1,loose: fault==1)
 			if status!=0: break
 			start=i+1
-			if start<s.len: line+=1
+			line+=1
 			end=s.len
 	if status==0 and fault!=2: status=gi_validate(edit h:)
 	if status!=0:

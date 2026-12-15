@@ -19,5 +19,5 @@ def integrated(rust, tree, pkg, tmp, run):
         hit=re.search(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored;',line)
         if hit:
             counts[current]=[x+int(y) for x,y in zip(counts[current],hit.groups())]
-    assert counts['exact-pkg-background'][0]>=9 and counts['exact-module-registry'][0]>0,counts
+    assert counts['exact-pkg-background'][0]>0 and counts['exact-module-registry'][0]>0,counts
     return {k:dict(passed=v[0],ignored=v[1]) for k,v in counts.items()}

@@ -167,3 +167,19 @@ pub fn ast_surface(data,pkg,symbol: Slice[u8],ibex: bool) -> bool:
 			if ast_eq(a: entry,b: pkg) and ast_eq(a: data.tail(i+5).take(data.read_u32_le(i+1)),b: symbol): return true
 		i=ast_after(data:,i:)
 	return false
+
+// Verify a host before requesting its ledger. A mismatched executable
+// cannot produce a ledger request, even when the pin was overridden.
+// 1 read metadata, 2 select template, 3 resolve bundle, 4 resolve binary,
+// 5 hash binary, 6 read ledger, 7 done, 8 I/O error, 9 pin, 10 digest.
+@export_abi
+pub fn ast_verify_host(state: u32, ok, pinned, allow, ledger: bool, actual,expected: Slice[u8]) -> u32:
+	if not ok: return 8
+	if state==1:
+		let commit=ast_commit(actual:,expected:,pinned:,allow:)
+		if commit==2: return 9
+		return 2|(commit<<8)
+	if state==5:
+		if not ast_eq(a: actual,b: expected): return 10
+		if not ledger: return 7
+	return state+1

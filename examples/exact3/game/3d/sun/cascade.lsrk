@@ -7,7 +7,7 @@ fn g3_sun_float(n: u32) -> f32:
 @export_abi
 pub fn g3_splits(cam: Slice[u32], shadows: G3Shadows, edit dst: Slice[u32]) -> bool:
 	facets no_gc, fuel
-	if cam.len<16 or dst.len<4 or shadows.cascades>3: return false
+	if cam.len<16 or dst.len<4: return false
 	let far=f32_from_bits(shadows.distance)
 	let near=f32_from_bits(cam[2])
 	let count=g3_sun_float(shadows.cascades)
@@ -75,7 +75,7 @@ fn g3_sun_row(axis: GMV3, offset: f32, r: u32, edit dst: Slice[u32]) -> u32:
 @export_abi
 pub fn g3_cascade_fit(cam: Slice[u32], shadows: G3Shadows, flags, room: u32, edit dst: Slice[u32]) -> bool:
 	facets no_gc, fuel
-	if cam.len<16 or dst.len<48 or shadows.cascades>3: return false
+	if cam.len<16 or dst.len<48: return false
 	if cam[0]!=1 and cam[0]!=2: return false
 	let far=f32_from_bits(shadows.distance)
 	if cam[0]==1 and far<=f32_from_bits(cam[2]): return false
@@ -103,7 +103,10 @@ pub fn g3_cascade_fit(cam: Slice[u32], shadows: G3Shadows, flags, room: u32, edi
 	for i in 0..<48:
 		dst[i]=0
 	var centre: FixedArray[f32, 3]=fixed_new()
-	for i in 0..<shadows.cascades:
+	// Rust takes n from three output slots, retaining the original
+	// divisor for splits even when the public settings exceed three.
+	for i in 0..<3:
+		if i>=shadows.cascades: break
 		let sphere=g3_sun_sphere(cam:, a: f32_from_bits(ends[i]), b: f32_from_bits(ends[i+1]), edit result: centre.as_mut_slice())
 		let radius=gm_ceil(sphere*pad*sixteen)/sixteen
 		var world=gm_v3_add(a: translation, b: gm_v3_scale(a: right, k: centre[0]))
@@ -135,7 +138,6 @@ pub fn g3_cascade_slack(cam: Slice[u32], shadows: G3Shadows, room: u32) -> u64:
 	let half: f32=0.5
 	let lean: f32=1.25
 	let border: f32=1.5
-	let tolerance: f32=-0.000001
 	let texel=two/(gm_v3_length(col)*size)
 	let margin=(f32_from_bits(shadows.filter_radius)+border)/size
 	var ends: FixedArray[u32, 4]=fixed_new()
@@ -144,7 +146,11 @@ pub fn g3_cascade_slack(cam: Slice[u32], shadows: G3Shadows, room: u32) -> u64:
 	let radius=g3_sun_sphere(cam:, a: f32_from_bits(ends[0]), b: f32_from_bits(ends[1]), edit result: centre.as_mut_slice())
 	let box_half=texel*size*half
 	let offset=(radius+(lean+half)*texel)/(two*box_half)
-	var slack=(half-margin)-offset
+	return g3_sun_slack_result((half-margin)-offset)
+
+fn g3_sun_slack_result(value: f32) -> u64:
+	let tolerance: f32=-0.000001
+	var slack=value
 	if slack!=slack: slack=f32_from_bits(0x7f800000)
 	var tag: u64=1
 	if slack<tolerance: tag=2

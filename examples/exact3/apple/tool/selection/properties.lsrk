@@ -1,0 +1,86 @@
+// Binding kind zero is Prop. Numeric ids match the pinned Exact schema.
+// Queries span the full table, including bindings on non-field nodes.
+fn at_selection_has_prop(bindings: Slice[u8], id: u32) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	for i in 0..<bindings.len/12:
+		let p=i*12
+		if bindings[p]==0 and bindings.read_u16_le(p+1)==id: return true
+	return false
+
+@export_abi
+pub fn at_selection_native_property(bindings: Slice[u8], props: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	for j in 0..<props.len:
+		if at_selection_has_prop(bindings:, id: props[j]): return true
+	return false
+
+fn at_selection_has_event(events: Slice[u8], event: u8) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	for i in 0..<events.len:
+		if events[i]==event: return true
+	return false
+
+@export_abi
+pub fn at_selection_heading(bindings: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return at_selection_has_prop(bindings:, id: 21)
+
+@export_abi
+pub fn at_selection_test_identifiers(bindings: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return at_selection_has_prop(bindings:, id: 11)
+
+@export_abi
+pub fn at_selection_autofocus(bindings: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return at_selection_has_prop(bindings:, id: 112)
+
+@export_abi
+pub fn at_selection_navigation_chrome(bindings, events: Slice[u8], router: bool) -> bool:
+	facets no_gc, fuel
+	if not router: return false
+	if at_selection_has_prop(bindings:, id: 259) or at_selection_has_prop(bindings:, id: 220): return true
+	return at_selection_has_prop(bindings:, id: 40) or at_selection_has_event(events:, event: 13)
+
+@export_abi
+pub fn at_selection_local_drops(bindings, events: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not at_selection_has_prop(bindings:, id: 322): return false
+	if at_selection_has_prop(bindings:, id: 324): return true
+	for i in 0..<events.len:
+		let e=events[i]
+		if e==68 or e==69 or e==90: return true
+	return false
+
+@export_abi
+pub fn at_selection_drag_links(bindings: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return at_selection_has_prop(bindings:, id: 320) or at_selection_has_prop(bindings:, id: 330)
+
+@export_abi
+pub fn at_selection_drag_assets(bindings: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return at_selection_has_prop(bindings:, id: 329) or at_selection_has_prop(bindings:, id: 330)
+
+@export_abi
+pub fn at_selection_spring_links(bindings: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return at_selection_has_prop(bindings:, id: 318)
+
+@export_abi
+pub fn at_selection_hrefs(bindings: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return at_selection_has_prop(bindings:, id: 14)
+
+@export_abi
+pub fn at_selection_viewport(bindings: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return at_selection_has_prop(bindings:, id: 40)
+
+@export_abi
+pub fn at_selection_keyboard_geometry(events: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return at_selection_has_event(events:, event: 87)

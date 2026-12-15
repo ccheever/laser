@@ -13,3 +13,10 @@ frame and resolved schema fields to cs_ex_commit. It returns a checked
 row ID. The Rust adapter exercises the constructor stream in isolation
 from the other groups' adapters. Wiring all productions to one shared
 document remains an assembly task. The groups need no new fields.
+
+The group check now reports a scratch evidence.json path on success.
+The committed evidence is a snapshot from a clean archive. Refresh it
+by copying that output after a successful check. The runtime adapter
+comparison uses two processes. On corpus failures the generated
+executable and both scratch crates remain available for reproduction.
+The four wc -l rows appear only in this group's ledger.

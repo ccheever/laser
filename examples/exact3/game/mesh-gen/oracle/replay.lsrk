@@ -227,3 +227,80 @@ pub fn test_budget_order() -> bool:
 		if mg_limit(s:,base: v+1,prior: t+1,count: 0,narrow: false)!=40+i: return false
 		if mg_limit(s:,base: v,prior: t+1,count: 0,narrow: false)!=50+i: return false
 	return true
+
+@export_abi
+pub fn test_transport_cutoff() -> bool:
+	// Almost antiparallel. Rotation flips Y while projection retains it.
+	let tiny: f32=0.00001
+	let more=f32_from_bits(f32_to_bits(tiny)+1)
+	let prev=gm_v3_neg(gm_v3_x())
+	let at=mg_transport(prev:,t: GMV3(x: 1.0,y: tiny,z: 0.0),u: gm_v3_y())
+	let past=mg_transport(prev:,t: GMV3(x: 1.0,y: more,z: 0.0),u: gm_v3_y())
+	return at.y>0.99 and past.y< -0.99
+
+@export_abi
+pub fn test_total_import() -> bool:
+	for kind in 7..<9:
+		let s=mg_fixture(kind)
+		if mg_limit(s:,base: 0,prior: 0,count: 613566756,narrow: false)!=0: return false
+		if mg_limit(s:,base: 0,prior: 0,count: 613566757,narrow: false)!=28: return false
+		if mg_limit(s:,base: 0,prior: 0,count: 0xffffffff,narrow: false)!=28: return false
+		if mg_limit(s:,base: 1,prior: 0,count: 0xffffffff,narrow: false)!=60+kind: return false
+	return true
+
+@export_abi
+pub fn test_area_overflow() -> bool:
+	var w: FixedArray[u32,5]=fixed_new()
+	var v: FixedArray[u32,21]=fixed_new()
+	var t: FixedArray[u32,3]=fixed_new()
+	w[0]=3
+	w[1]=3
+	for i in 0..<3:
+		v[i*7+4]=f32_to_bits(1.0)
+		t[i]=i
+	v[7]=f32_to_bits(1.0e20)
+	v[16]=f32_to_bits(1.0e20)
+	return mg_finish(edit state: w.as_mut_slice(),v: v.as_slice(),t: t.as_slice())==74 and w[4]==0x7f800000
+
+@export_abi
+pub fn test_multi_loan() -> bool:
+	var w: FixedArray[u32,5]=fixed_new()
+	var tri: FixedArray[u32,3]=fixed_new()
+	let s=mg_fixture(7)
+	if mg_windows(vertices: 613566756,indices: 4294967295,budget: 0xffffffff): return false
+	if not mg_windows(vertices: 613566757,indices: 3,budget: 0xffffffff): return false
+	if not mg_windows(vertices: 3,indices: 4294967296,budget: 0xffffffff): return false
+	if mg_total(edit state: w.as_mut_slice(),kind: 7,vertices: 613566757,indices: 4294967294)!=0: return false
+	if w[0]!=613566757 or w[1]!=4294967294: return false
+	if mg_total(edit state: w.as_mut_slice(),kind: 8,vertices: 3681400538,indices: 4294967298)!=0: return false
+	if w[0]!=0xffffffff or w[1]!=0xffffffff: return false
+	if mg_header(edit state: w.as_mut_slice(),m: 4294967298)!=0: return false
+	if mg_total(edit state: w.as_mut_slice(),kind: 8,vertices: 1,indices: 3)!=68: return false
+	let _=mg_init(edit state: w.as_mut_slice())
+	tri[2]=0xffffffff
+	if mg_part(s:,edit state: w.as_mut_slice(),vertices: 4294967295,tri: tri.as_slice())!=26: return false
+	w[2]=0
+	if mg_part(s:,edit state: w.as_mut_slice(),vertices: 4294967296,tri: tri.as_slice().take(2))!=25: return false
+	w[2]=0
+	if mg_part(s:,edit state: w.as_mut_slice(),vertices: 4294967296,tri: tri.as_slice())!=0: return false
+	if mg_total(edit state: w.as_mut_slice(),kind: 7,vertices: 4294967296,indices: 3)!=67: return false
+	tri[2]=1
+	if mg_rebase(base: 4294967293,edit tri: tri.as_mut_slice())!=3: return false
+	return tri[0]==4294967293 and tri[2]==4294967294
+
+@export_abi
+pub fn test_gathered_triangle() -> bool:
+	var w: FixedArray[u32,5]=fixed_new()
+	var a: FixedArray[u32,3]=fixed_new()
+	var b: FixedArray[u32,3]=fixed_new()
+	var c: FixedArray[u32,3]=fixed_new()
+	b[0]=f32_to_bits(1.0)
+	c[1]=f32_to_bits(1.0)
+	if mg_face(edit state: w.as_mut_slice(),a: a.as_slice(),b: b.as_slice(),c: c.as_slice())!=0: return false
+	if mg_face(edit state: w.as_mut_slice(),a: a.as_slice().take(2),b: b.as_slice(),c: c.as_slice())!=73: return false
+	w[2]=0
+	if mg_face(edit state: w.as_mut_slice(),a: a.as_slice(),b: b.as_slice().take(2),c: c.as_slice())!=73: return false
+	w[2]=0
+	if mg_face(edit state: w.as_mut_slice(),a: a.as_slice(),b: b.as_slice(),c: c.as_slice().take(2))!=73: return false
+	w[2]=0
+	return mg_face(edit state: w.as_mut_slice(),a: a.as_slice(),b: b.as_slice(),c: b.as_slice())==74

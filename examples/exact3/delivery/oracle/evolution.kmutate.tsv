@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+evolution.lsrk	10	1	>=	>	refused	3	return del_range_valid(lo:,hi:) and v>=lo and v<=hi
+evolution.lsrk	15	1	lo<=disk and disk<=hi	false	refused	4	if lo<=disk and disk<=hi: return 0
+evolution.lsrk	36	1	and	or	refused	5	if del_word(s:,i: base+8)!=0 and not del_range_ok(s:,i: base+12): return 2
+evolution.lsrk	36	1	not	(removed)	refused	3	if del_word(s:,i: base+8)!=0 and not del_range_ok(s:,i: base+12): return 2
+evolution.lsrk	45	1	del_word(s:,i: row+20)!=0 and not del_range_ok(s:,i: row+24)	true	refused	3	if del_word(s:,i: row+20)!=0 and not del_range_ok(s:,i: row+24): return 2
+evolution.lsrk	45	1	!=	==	refused	2	if del_word(s:,i: row+20)!=0 and not del_range_ok(s:,i: row+24): return 2
+evolution.lsrk	45	1	not	(removed)	refused	2	if del_word(s:,i: row+20)!=0 and not del_range_ok(s:,i: row+24): return 2
+evolution.lsrk	51	1	optional	true	refused	4	if optional:
+evolution.lsrk	52	1	del_word(s:,i: b-4)==0	true	refused	3	if del_word(s:,i: b-4)==0:
+evolution.lsrk	53	1	del_word(s:,i: a-4)==0	true	refused	3	if del_word(s:,i: a-4)==0: return 0
+evolution.lsrk	55	1	del_word(s:,i: a-4)==0	false	refused	3	if del_word(s:,i: a-4)==0:
+evolution.lsrk	61	1	del_range_reads(lo: del_word(s:,i: a),hi:,v:)	false	refused	3	if del_range_reads(lo: del_word(s:,i: a),hi:,v:): return 0
+evolution.lsrk	61	1	del_range_reads(lo: del_word(s:,i: a),hi:,v:)	true	refused	3	if del_range_reads(lo: del_word(s:,i: a),hi:,v:): return 0
+evolution.lsrk	78	1	<	<=	refused	1	for i in 0..<n:
+evolution.lsrk	84	1	<	<=	refused	1	for j in 0..<m:
+evolution.lsrk	90	1	!=	==	refused	2	if beta and (del_word(s:,i: x)!=0 or del_word(s:,i: y)!=0):
+evolution.lsrk	94	1	false	true	refused	3	r=del_direction(s:,a: x+12,b: y+12,optional: false,edit detail:)
+evolution.lsrk	95	1	r!=0	true	refused	3	if r!=0: return r
+evolution.lsrk	95	1	!=	==	refused	3	if r!=0: return r
+evolution.lsrk	98	1	r!=0	false	refused	2	if r!=0: return r
+evolution.lsrk	107	1	<	<=	refused	3	if s.len<12 or detail.len<4: return 6
+evolution.lsrk	107	1	s.len<12 or detail.len<4	true	refused	4	if s.len<12 or detail.len<4: return 6
+evolution.lsrk	121	1	false	true	refused	3	r=del_pair(s:,a: staged,b: a,beta: false,edit detail:)
+evolution.lsrk	133	1	i<end	false	refused	3	while i<end:
+evolution.lsrk	136	1	ch>=48 and ch<=57	false	refused	3	if ch>=48 and ch<=57:
+evolution.lsrk	140	1	lower<97 or lower>102	false	refused	2	if lower<97 or lower>102: return false
+evolution.lsrk	140	1	false	true	refused	3	if lower<97 or lower>102: return false
+evolution.lsrk	142	1	(words[1]>>60)!=0	false	refused	3	if (words[1]>>60)!=0: return false
+evolution.lsrk	142	1	(words[1]>>60)!=0	true	refused	2	if (words[1]>>60)!=0: return false
+evolution.lsrk	153	1	!=	==	refused	2	if del_word(s:,i: 0)!=del_word(s:,i: bundle): return 1
+evolution.lsrk	153	1	del_word(s:,i: 0)!=del_word(s:,i: bundle)	false	refused	3	if del_word(s:,i: 0)!=del_word(s:,i: bundle): return 1
+evolution.lsrk	154	1	not del_string_eq(s:,a: 4,b: bundle+4)	true	refused	2	if not del_string_eq(s:,a: 4,b: bundle+4): return 2
+evolution.lsrk	159	1	not	(removed)	refused	3	if not del_mask(s:,at: h,edit words: admitted): return 3
+evolution.lsrk	160	1	not del_mask(s:,at: b,edit words: required)	false	refused	3	if not del_mask(s:,at: b,edit words: required): return 4
+evolution.lsrk	160	1	not	(removed)	refused	3	if not del_mask(s:,at: b,edit words: required): return 4
+evolution.lsrk	164	1	<	<=	refused	1	for bit in 0..<64:
+evolution.lsrk	196	1	==	!=	refused	2	if surface.tag==0: return del_copy(edit dst:,pos: 0,data: b"byte_store")
+evolution.lsrk	197	1	==	!=	refused	4	if surface.tag==1: return del_copy(edit dst:,pos: 0,data: b"game_save")
+evolution.lsrk	202	1	surface.tag==2	false	refused	2	if surface.tag==2: return del_copy(edit dst:,pos: p,data: b".shape")
+evolution.lsrk	203	1	surface.tag==3	false	refused	3	if surface.tag==3: return del_copy(edit dst:,pos: p,data: b".outbox_ops")

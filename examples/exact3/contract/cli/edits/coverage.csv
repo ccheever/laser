@@ -1,0 +1,12 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/cli/src/edits.rs,1494,src,untouched,0,,edits
+contract/cli/src/edits/slate_legacy.rs,191,src,untouched,0,,edits
+contract/cli/src/formatting.rs,47,src,untouched,0,,edits
+contract/cli/src/migrate.rs,46,src,untouched,0,,edits
+contract/cli/src/migrate_styles.rs,396,src,untouched,0,,edits
+contract/cli/src/migrate_styles/css.rs,145,src,untouched,0,,edits
+contract/cli/tests/it/button_migration.rs,195,test,untouched,0,,edits
+contract/cli/tests/it/diagnostic_edits.rs,342,test,untouched,0,,edits
+contract/cli/tests/it/migrate.rs,504,test,untouched,0,,edits
+contract/cli/tests/it/recovery.rs,415,test,untouched,0,,edits
+contract/cli/tests/it/repair_keeps.rs,66,test,untouched,0,,edits

@@ -1,0 +1,123 @@
+Panic output shared by stock and K-linked session tests.
+Thread IDs, backtrace hints and elapsed times omitted. Includes the web child.
+
+every_session_id_is_produced_by_its_fixture
+session/tests/fixtures.rs:151:5
+
+verify.incomplete: exact produces
+{
+  "actual": "termination: app.contract:10:3: main entry `app`: Carried state `items` can change the list-step work in timer `poll`. The compiler cannot establish that it stays within 65,536 steps. Cap each list before iterating, for example `items.slice(0, 1)`. Or declare a bounded list type on the state slot, for example `state items: Item[256] = ...`.",
+  "class": "finding",
+  "consequences": [],
+  "doc": "diag/REFERENCE.md#verify.incomplete",
+  "expected": null,
+  "fixes": [
+    {
+      "action": {
+        "argv": [
+          "exact",
+          "explain",
+          "verify.incomplete"
+        ],
+        "kind": "command"
+      },
+      "applicability": "none",
+      "title": "Read the rule for verify.incomplete"
+    }
+  ],
+  "host_fact": null,
+  "id": "verify.incomplete",
+  "lost": "The app is not verified until all open obligations are decided.",
+  "message": "verification coverage is incomplete (1 unknown)",
+  "range": null,
+  "related": [],
+  "severity": "error"
+}
+but record.json holds
+{
+  "actual": "termination: app.contract:10:3: main entry `app`: Carried state `items` can change the list-step work in timer `poll`. The compiler cannot establish that it stays within 65,536 steps. Cap each list before iterating, for example `items.slice(0, 1)`.",
+  "class": "finding",
+  "consequences": [],
+  "doc": "diag/REFERENCE.md#verify.incomplete",
+  "expected": null,
+  "fixes": [
+    {
+      "action": {
+        "argv": [
+          "exact",
+          "explain",
+          "verify.incomplete"
+        ],
+        "kind": "command"
+      },
+      "applicability": "none",
+      "title": "Read the rule for verify.incomplete"
+    }
+  ],
+  "host_fact": null,
+  "id": "verify.incomplete",
+  "lost": "The app is not verified until all open obligations are decided.",
+  "message": "verification coverage is incomplete (1 unknown)",
+  "range": null,
+  "related": [],
+  "severity": "error"
+}
+
+notes_cli
+session/tests/notes_cli.rs:34:5
+assertion `left == right` failed
+  left: Err(("lookup what is not mounted", "{\"artifacts\":[],\"envelope\":1,\"exit_code\":1,\"findings\":[{\"actual\":null,\"class\":\"finding\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#session.no-target\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"session.no-target\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for session.no-target\"}],\"host_fact\":null,\"id\":\"session.no-target\",\"lost\":\"Nothing ran.\",\"message\":\"`app.contract:80` is no declaration that makes a node; choose a place inside a view's element\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"session.no-target\"],\"why\":\"Read the rule for session.no-target\"}],\"receipt\":{\"argv\":[\"exact\",\"lookup\",\"app.contract:80\",\"--json\"],\"elapsed_ms\":<ms>,\"input\":{\"args\":{},\"flags\":{\"help\":false,\"json\":true,\"strict\":false},\"host\":null,\"target\":\"app.contract:80\"},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":{\"checkpoint\":\"13.400c31f67afc6f9c\"},\"verb\":\"lookup\",\"verdict\":\"findings\"}"))
+ right: Ok(())
+
+record_cli
+session/tests/record_cli.rs:270:5
+assertion `left == right` failed
+  left: Err(("the record, whole", "turn 0 at 1.28d22cfba3fbec81\n  input open /\n  handler router\n  write nav absent -> [\"notes\",[[\"notes\",[[0,\"notes\",\"/\",\"notes\",[\"\"],\"\"]]]],1] at absent\n  write draft absent -> [\"Clean\",\"\",\"\"] at absent\n  write saved absent -> null at absent\n  issued 1 GET https://notes.example/notes for list\n  mounted site 0 []; site 1 [0]\n  commit accepted\n  url /\n  revisions engine 0 applied absent presented 0\nturn 1 at 2.16dad2c3c79110a2\n  input deliver 1 response 200\n  handler lands list at app.contract:35:3\n  completed 1\n  mounted site 4 [0, 1]; site 4 [0, 2]; site 5 [0, 1]; site 5 [0, 2]\n  commit accepted\n  url /\n  revisions engine 0 applied absent presented 0\nturn 2 at 3.a3748948c4206704\n  input press row-2\n  handler open at app.contract:56:3\n  write nav [\"notes\",[[\"notes\",[[0,\"notes\",\"/\",\"notes\",[\"\"],\"\"]]]],1] -> [\"notes\",[[\"notes\",[[0,\"notes\",\"/\",\"notes\",[\"\"],\"\"],[1,\"note\",\"/notes/2\",\"notes\",[\"2\"],\"\"]]]],2] at app.contract:57:5\n  issued 2 GET https://notes.example/notes/2 for detail\n  mounted site 6 [1]; site 11 [1]; site 12 [1]; site 13 [1]\n  commit accepted\n  url /notes/2\n  revisions engine 0 applied absent presented 0\nturn 3 at 4.ebd5b0d0576ab81a\n  input back\n  handler router\n  write nav [\"notes\",[[\"notes\",[[0,\"notes\",\"/\",\"notes\",[\"\"],\"\"],[1,\"note\",\"/notes/2\",\"notes\",[\"2\"],\"\"]]]],2] -> [\"notes\",[[\"notes\",[[0,\"notes\",\"/\",\"notes\",[\"\"],\"\"]]]],2] at absent\n  cancelled 2\n  unmounted site 6 [1]; site 11 [1]; site 12 [1]; site 13 [1]\n  commit accepted\n  url /\n  revisions engine 0 applied absent presented 0\nturn 4 at 5.66105b8df2ac499c\n  input press row-2\n  handler open at app.contract:56:3\n  write nav [\"notes\",[[\"notes\",[[0,\"notes\",\"/\",\"notes\",[\"\"],\"\"]]]],2] -> [\"notes\",[[\"notes\",[[0,\"notes\",\"/\",\"notes\",[\"\"],\"\"],[2,\"note\",\"/notes/2\",\"notes\",[\"2\"],\"\"]]]],3] at app.contract:57:5\n  issued 3 GET https://notes.example/notes/2 for detail\n  mounted site 6 [2]; site 11 [2]; site 12 [2]; site 13 [2]\n  commit accepted\n  url /notes/2\n  revisions engine 0 applied absent presented 0\nturn 5 at 6.dbbaed5b8429d586\n  input deliver 3 response 200\n  handler lands detail at app.contract:36:3\n  completed 3\n  commit accepted\n  url /notes/2\n  revisions engine 0 applied absent presented 0\nturn 6 at 7.264435565844aae3\n  input type title \"Ideas, sorted\"\n  handler edit at app.contract:58:3\n  write draft [\"Clean\",\"\",\"\"] -> [\"Editing\",\"2\",\"Ideas, sorted\"] at app.contract:59:5\n  commit accepted\n  url /notes/2\n  revisions engine 0 applied absent presented 0\nturn 7 at 8.6880d4c8ab3b900c\n  input type title \"Draft\"\n  handler edit at app.contract:58:3\n  write draft [\"Editing\",\"2\",\"Ideas, sorted\"] -> [\"Editing\",\"2\",\"Draft\"] at app.contract:59:5\n  commit accepted\n  url /notes/2\n  revisions engine 0 applied absent presented 0\nturn 8 at 9.728ba30088b1fced\n  input type title \"Ideas, sorted\"\n  handler edit at app.contract:58:3\n  write draft [\"Editing\",\"2\",\"Draft\"] -> [\"Editing\",\"2\",\"Ideas, sorted\"] at app.contract:59:5\n  commit accepted\n  url /notes/2\n  revisions engine 0 applied absent presented 0\nturn 9 at 9.728ba30088b1fced\n  input type save \"x\"\n  handler absent\n  commit refused: Event(MissingHandler(Input)); nothing changed\n  url /notes/2\n  revisions engine 0 applied absent presented 0\nturn 10 at 10.b80f4e54b0207367\n  input press save\n  handler save at app.contract:60:3\n  issued 4 PATCH https://notes.example/notes/2 for saved\n  commit accepted\n  url /notes/2\n  revisions engine 0 applied absent presented 0\nturn 11 at 11.af713ee018d8ce24\n  input deliver 4 response 200\n  handler lands saved at app.contract:37:3\n  write saved null -> [2,\"Ideas, sorted\"] at absent\n  issued 5 GET https://notes.example/notes for list\n  completed 4\n  commit accepted\n  url /notes/2\n  revisions engine 0 applied absent presented 0\n"))
+ right: Ok(())
+
+seeded_a_nodes_mount_attributed_to_the_wrong_turn
+session/tests/record_cli.rs:302:5
+assertion `left == right` failed
+  left: Some("the record, whole")
+ right: Some("why a row's title names the turn that mounted it")
+
+seeded_a_why_answered_from_current_state
+session/tests/record_cli.rs:318:5
+assertion `left == right` failed
+  left: Some("the record, whole")
+ right: Some("why draft names the last write")
+
+seeded_an_absent_node_explained_by_a_condition_that_is_true
+session/tests/record_cli.rs:312:5
+assertion `left == right` failed
+  left: Some("the record, whole")
+ right: Some("why the save's error is absent names the condition that keeps it out")
+
+state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge
+session/src/state_tests/compiled_argument_tests.rs:600:9
+the first badge must be selectable
+
+state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call
+session/src/state_tests/compiled_argument_tests.rs:489:13
+Absent { reason: Ambiguous }
+
+test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes
+session/src/test_driver_tests.rs:734:5
+assertion `left == right` failed
+  left: "4 tests, 0 failed"
+ right: "3 tests, 0 failed"
+
+the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine
+session/tests/hosts_cli.rs:666:5
+assertion `left == right` failed
+  left: Err(("lookup what is not mounted", "{\"artifacts\":[],\"envelope\":1,\"exit_code\":1,\"findings\":[{\"actual\":null,\"class\":\"finding\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#session.no-target\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"session.no-target\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for session.no-target\"}],\"host_fact\":null,\"id\":\"session.no-target\",\"lost\":\"Nothing ran.\",\"message\":\"`app.contract:80` is no declaration that makes a node; choose a place inside a view's element\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"session.no-target\"],\"why\":\"Read the rule for session.no-target\"}],\"receipt\":{\"argv\":[\"exact\",\"lookup\",\"web\",\"app.contract:80\",\"--json\"],\"elapsed_ms\":<ms>,\"input\":{\"args\":{},\"flags\":{\"help\":false,\"json\":true,\"strict\":false},\"host\":\"web\",\"target\":\"app.contract:80\"},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":{\"checkpoint\":\"13.ac8ceaf1c7f4c74d\"},\"verb\":\"lookup\",\"verdict\":\"findings\"}"))
+ right: Ok(())
+
+the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine
+session/tests/support/mod.rs:931:5
+web token edit: "kept"
+web CLI walk: 50 commands, <seconds>s; Err(("lookup what is not mounted", "{\"artifacts\":[],\"envelope\":1,\"exit_code\":1,\"findings\":[{\"actual\":null,\"class\":\"finding\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#session.no-target\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"session.no-target\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for session.no-target\"}],\"host_fact\":null,\"id\":\"session.no-target\",\"lost\":\"Nothing ran.\",\"message\":\"`app.contract:80` is no declaration that makes a node; choose a place inside a view's element\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"session.no-target\"],\"why\":\"Read the rule for session.no-target\"}],\"receipt\":{\"argv\":[\"exact\",\"lookup\",\"web\",\"app.contract:80\",\"--json\"],\"elapsed_ms\":<ms>,\"input\":{\"args\":{},\"flags\":{\"help\":false,\"json\":true,\"strict\":false},\"host\":\"web\",\"target\":\"app.contract:80\"},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":{\"checkpoint\":\"13.ac8ceaf1c7f4c74d\"},\"verb\":\"lookup\",\"verdict\":\"findings\"}"))
+
+verifying_accepts_a_concrete_launcher_in_an_arc
+session/tests/origin_module.rs:68:10
+called `Result::unwrap()` on an `Err` value: Refused { code: Missed, message: "not within the bound; last seen: no node has test id module-failed" }

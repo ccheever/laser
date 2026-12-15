@@ -7,7 +7,7 @@ from extra import literals
 here=Path(__file__).resolve().parent
 
 
-def harvest(game,run,mode):
+def harvest(game,run):
     publish=(game/'core/src/present/publish.rs').read_text()
     diff=publish[publish.index('                if delta {'):publish.index('\n            }\n            self.report.removed')]
     remove='g.users.remove(self.scopes.epoch, &(*dep, run.scope.1));'
@@ -20,7 +20,6 @@ def harvest(game,run,mode):
     Path('edits.rs').write_text(source)
     run(2,'rustc','--edition=2021','-O','-Coverflow-checks=yes','edits.rs')
     log=run(2,'./edits')
-    if mode=='harvest': (here/'edits.txt').write_text(log)
     assert log and log==(here/'edits.txt').read_text()
 
 

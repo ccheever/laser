@@ -29,9 +29,14 @@ pub fn gc_read_kind(tag: u32) -> u32:
 	if tag>GC_READ_RESET: return GC_READ_FULL
 	return tag-1
 
+// Separate presence from the value. usize::MAX can be a Row payload.
+@export_abi
+pub fn gc_read_has_column(tag: u32) -> bool:
+	return tag==GC_READ_ROW or tag==GC_READ_COLUMN
+
 @export_abi
 pub fn gc_read_column(tag: u32, a: u64) -> u64:
-	if tag==GC_READ_ROW or tag==GC_READ_COLUMN: return a
+	if gc_read_has_column(tag): return a
 	return 18446744073709551615
 
 @export_abi

@@ -1,0 +1,3 @@
+file	line	was	became	reason
+buffer.lsrk	149	>	>=	The earlier fresh > old arm already handled expansion. At equality the copy distance is zero. Every assignment rewrites its own byte in the same live range.
+buffer.lsrk	149	old>fresh	true	The only extra path is old == fresh because the first arm handles fresh > old. The extra loop copies each live byte onto itself without changing any cursor or the result.

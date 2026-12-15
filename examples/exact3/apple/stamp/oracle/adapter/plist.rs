@@ -47,14 +47,11 @@ pub fn minimum_os(
         )),
         5 => Err(StampError::new(
             "stamp.invalid-version",
-            format!(
-                "invalid MinimumOSVersion {:?}; expected 1 to 3 dot-separated numeric components",
-                version.unwrap_or(floor)
-            ),
+            crate::refusal(4, version.unwrap_or(floor).as_bytes(), b"MinimumOSVersion"),
         )),
         6 => Err(StampError::new(
             "stamp.minimum-os-too-low",
-            format!("host.ios.minimumOS {requested:?} < host minimum {floor}"),
+            crate::refusal(6, requested.as_bytes(), floor.as_bytes()),
         )),
         _ => unreachable!(),
     }
@@ -78,4 +75,25 @@ pub fn derive_plan_grants(plan: &Plan) -> BTreeSet<String> {
         Some(value)
     })
     .collect()
+}
+
+fn apple_category(raw: &str) -> Option<String> {
+    let category = written(|d| crate::ast::ast_category(raw.as_bytes(), d).unwrap());
+    (!category.is_empty()).then_some(category)
+}
+
+pub fn serialize_custom_font_stacks(plan: &Plan) -> Option<Vec<u8>> {
+    let q = crate::wire::font_rows(plan);
+    let mut buf = vec![0; 128];
+    loop {
+        let n = crate::ast::ast_stacks(&q.a, &q.text, &mut buf).unwrap();
+        match n {
+            0 => return None,
+            u32::MAX => buf.resize(buf.len().checked_mul(2).unwrap(), 0),
+            _ => {
+                buf.truncate(n as usize);
+                return Some(buf);
+            }
+        }
+    }
 }

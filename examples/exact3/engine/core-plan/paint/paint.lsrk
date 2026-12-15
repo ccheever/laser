@@ -150,3 +150,31 @@ fn cp_paint_apply_scalar(edit dst: Slice[u32], op: Slice[u32], width,height,font
 	if op[5]==4:
 		if not cp_paint_set(edit dst:, slot: 40+(op[0]>>8), present: 0, a: 0, b: 0): return false
 	return cp_paint_set(edit dst:, slot: change[0], present: change[1], a: change[2], b: change[3])
+
+// A public constructor accepts the full usize. The low/high words at
+// 6 and 7 keep that index for equality. Only row conversion bounds it.
+@export_abi
+pub fn cp_paint_indexed(code,a,b,field: u32, side: u64, edit op: Slice[u32]) -> u32:
+	if op.len<8: return 2
+	if code==7:
+		if field!=31 and field!=32: return 1
+	else:
+		if code!=3 and code!=4 and (code<11 or code>13): return 1
+	var sub: u32=0
+	if code==7: sub=field
+	let result=cp_paint_op(code:, a:, b:, sub:, edit op:)
+	if result!=0: return result
+	op[6]=as_u32(side)
+	op[7]=as_u32(side>>32)
+	if side<4: op[0]=op[0]|(as_u32(side)<<8)
+	else: op[0]=op[0]|(4<<8)
+	return 0
+
+// Public equality ignores the selected callback. The other words are
+// field, value discriminant and payload, and the full physical index.
+@export_abi
+pub fn cp_paint_op_equal(a,b: Slice[u32]) -> bool:
+	if a.len!=8 or b.len!=8: return false
+	for i in 0..<8:
+		if i!=5 and a[i]!=b[i]: return false
+	return true

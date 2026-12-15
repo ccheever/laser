@@ -39,9 +39,13 @@ The workload is 20,000 alternating letter and badge rasterizations, summing all 
 
 | Engine | Median ms | Range ms | Peak RSS range KiB |
 |---|---:|---:|---:|
-| Rust | 36.47 | 26.64–70.55 | 1536–1536 |
-| K | 117.98 | 43.43–151.63 | 1536–1536 |
+| Rust | 46.23 | 23.83–54.32 | 10752–10752 |
+| K | 67.08 | 39.86–96.09 | 10752–11520 |
 
 ## Recorded checks
 
-[Evidence](evidence.json) records 322 Rust comparisons in 8 groups. Optimized native, forced sanitizer checks and Pilot agreed. Node passed all 8 WebAssembly groups. The suite rejected 46 source mutations. Lean approved 192 sites with 212 residual sites on each target, including the joined providers. Residual sites retain runtime checks. All four native tests passed. Stock and overlay Chronobounce both passed five tests and failed one. The separate Vector Swarm probe is excluded from rung counts.
+[Evidence](evidence.json) records 322 Rust comparisons in 8 groups. Optimized native, forced sanitizer checks and Pilot agreed. Node passed all 8 WebAssembly groups. The suite rejected 46 source mutations. Lean approved 195 sites with 211 residual sites on each target, including the joined providers. Residual sites retain runtime checks. All four native tests passed. Stock and overlay Chronobounce both passed five tests and failed one. The separate Vector Swarm probe is excluded from rung counts.
+
+## Generated comparisons
+
+The seeded run compared 10,000,000 results across 10 operations. Inputs are shared across related operations. [The generator](oracle/generated.rs) defines the grammar and seed. [The run log](evidence.json) lists per-operation totals, the entries reached by the original integration suites and the test binary used to reject each of 18 skipped calls.

@@ -24,9 +24,31 @@ fn pc_events(events:&[Impact],decoding:bool)->Result<Vec<Impact>,StepError>{
         0xfffffffe=>Err(StepError::Invalid("impact")),
         0xfffffffd=>Err(StepError::Invalid("nonfinite scalar")),
         0xffffffff=>unreachable!(),
-        _=>Ok(rows[..n as usize*12].chunks_exact(12).map(|r|Impact{
+        _=>Ok(pc_project_events(&rows[..n as usize*12])),
+    }
+}
+fn pc_project_events(words:&[u32])->Vec<Impact>{
+    words.chunks_exact(12).map(|r|Impact{
             substep:r[0],toi_bits:r[1],low:EntityKey{index:r[2],generation:r[3]},high:EntityKey{index:r[4],generation:r[5]},
             low_subshape:r[6],high_subshape:r[7],normal:[r[8],r[9],r[10]].map(f32::from_bits),impulse:f32::from_bits(r[11]),
-        }).collect()),
+        }).collect()
+}
+fn pc_read_impacts(r:&mut Reader)->Result<Vec<Impact>,DecodeError>{
+    let base=r.position();
+    let (mut words,mut rows,mut tmp)=(vec![],vec![],vec![]);
+    let mut answer=crate::ffi::pc_impact_read(r.rest(),&mut words,&mut rows,&mut tmp).unwrap();
+    if answer.code==5{
+        for buf in [&mut words,&mut rows,&mut tmp]{buf.resize(answer.written as usize,0);}
+        answer=crate::ffi::pc_impact_read(r.rest(),&mut words,&mut rows,&mut tmp).unwrap();
+    }
+    r.take(answer.pos as usize)?;
+    let at=base+answer.at as usize;
+    match answer.code{
+        0=>Ok(pc_project_events(&rows)),
+        1=>Err(DecodeError::End{at}),
+        2=>Err(DecodeError::Invalid{at,what:"a count within the bytes"}),
+        3=>Err(DecodeError::Invalid{at,what:"expected canonical impact impulse"}),
+        4=>Err(DecodeError::Invalid{at,what:"expected canonical ordered impacts"}),
+        _=>unreachable!()
     }
 }

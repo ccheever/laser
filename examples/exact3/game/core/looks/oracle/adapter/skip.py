@@ -37,7 +37,7 @@ def instrument(work,src):
         pos=abi.index('{',abi.index('pub fn '+name+'('))+1
         value='true' if name=='gc_looks_starts_over' else 'Default::default()'
         abi=abi[:pos]+f'''
-    if looks_skip("{name}") {{ return Ok({value}); }}
+    if super::looks_skip("{name}") {{ return Ok({value}); }}
 '''+abi[pos:]
     abi+='''
 fn looks_skip(name:&str)->bool {

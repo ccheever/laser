@@ -70,3 +70,28 @@ The compiler emitted `[LSR1003] cannot .set(...) on read-only in Slice`
 for writes through the second and third columns. I spelled each
 `edit` and slice type explicitly. I would like a grouped parameter list
 to either propagate edit or flag ambiguity at the signature.
+
+## Aggregate dependency report
+
+At 16433cd76 the lead's 171-file assembly lacked the numeric writer
+and formatting helpers used by sibling groups. After calling
+`groups.assemble()` and `join.import_records()`, with types.lsrk
+beside combined.lsrk, `laser verify combined.lsrk --lean` exited 1.
+The diagnostics included these calls.
+
+```
+[LSR0102] Error line 11585:3 (3051644..3051687): unknown K function `num_scalar_valid`
+[LSR0102] Error line 14079:7 (3205379..3205446): unknown K function `num_float`
+[LSR0102] Error line 18081:3 (3376073..3376146): unknown K function `num_format`
+```
+
+The missing definitions are in vendor/num/writer.lsrk, digits.lsrk
+and text.lsrk alongside the aggregate's existing numerical modules.
+The parent manifest and parent coverage table belong to the lead.
+See NOTES.md for the requested changes. These issues are outside the
+eight assigned files.
+
+Appending the three unchanged vendor modules in scratch before record
+imports fixed the aggregate build. Lean approved 9,395 of 15,986 sites.
+The existing cl_native_typed_prop_schema loop invariant in transforms
+kept its runtime check. The parent still needs the import change.

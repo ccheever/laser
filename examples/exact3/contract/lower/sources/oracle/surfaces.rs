@@ -45,7 +45,7 @@ pub fn vectors() {
                 &[
                     crate::pack::ty(&t),
                     matches!(t, Ty::Id(_, IdCarrier::Number)) as u32,
-                    i as u32,
+                    crate::pack::count(i),
                 ],
                 &[tag],
                 "",

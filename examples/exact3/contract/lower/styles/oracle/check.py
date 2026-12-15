@@ -7,7 +7,7 @@ sys.path.insert(0,str(src.parent/'oracle'))
 from join import library,joined
 from groups import entries,sources,vendor_deps
 from replay import lit
-from capture import prepare,tree,target
+from capture import compile_driver,prepare,tree,target
 
 
 def prefix_code():
@@ -23,7 +23,20 @@ def body_code():
 def tests(raw):
     cases=collections.defaultdict(list)
     for tag,key,data,code,expected in csv.reader(raw.splitlines(),delimiter='\t'):
-        if tag=='budget':
+        if tag=='fold':
+            test=f'cl_styles_test_fold(mode: {int(key,16)}, graph: {lit(data)}, status: {code}, expected: {lit(expected)})'
+        elif tag=='fold_math':
+            test=f'cl_styles_test_math(input: {lit(data)}, expected: {lit(expected)})'
+        elif tag=='type_bindings':
+            test=f'cl_styles_test_type_bindings(input: {lit(data)}, status: {code}, expected: {lit(expected)})'
+        elif tag=='stacks':
+            test=f'cl_styles_test_stacks(input: {lit(data)}, count: {code}, expected: {lit(expected)})'
+        elif tag=='named':
+            test=f'cl_styles_test_named(key: {lit(key)}, input: {lit(data)}, code: {code}, expected: {lit(expected)})'
+        elif tag=='faces':
+            assert int(code)==len(bytes.fromhex(expected))
+            test=f'cl_styles_test_faces(name: {lit(key)}, input: {lit(data)}, expected: {lit(expected)})'
+        elif tag=='budget':
             raw_input=bytes.fromhex(data)
             op=raw_input[0]
             remaining=int.from_bytes(raw_input[1:5],'little')
@@ -89,12 +102,16 @@ def replay(cases):
     result=(oracle/'replay.lsrk').read_text()
     result+=(oracle/'state_tests.lsrk').read_text()
     result+=(oracle/'token_tests.lsrk').read_text()
+    result+=(oracle/'stack_tests.lsrk').read_text()
+    result+=(oracle/'binding_tests.lsrk').read_text()
     result+=(oracle/'side_tests.lsrk').read_text()
     result+=(oracle/'template_tests.lsrk').read_text()
     result+=(oracle/'branch_tests.lsrk').read_text()
     result+=(oracle/'computed_tests.lsrk').read_text()
     result+=(oracle/'choice_tests.lsrk').read_text()
     result+=(oracle/'budget_tests.lsrk').read_text()
+    result+=(oracle/'math_tests.lsrk').read_text()
+    result+=(oracle/'fold_tests.lsrk').read_text()
     result+=(oracle/'box_tests.lsrk').read_text()
     result+=(oracle/'column_tests.lsrk').read_text()
     for tag,group in cases.items():
@@ -147,6 +164,12 @@ if __name__=='__main__':
             '-L',work,'-l','static=catalog',log='bench_build')
         print(run('/usr/bin/time','-f','peak_rss_kib=%M','./bench',log='bench').stdout)
         sys.exit(0)
+    (work/'generate.rs').write_bytes((oracle/'generate.rs').read_bytes())
+    compile_driver(work,'generate','-L',work,'-l','static=catalog')
+    generated=run('./generate',log='generated').stdout
+    print(generated,flush=True)
+    samples,invalid=map(int,re.search(r'(\d+) generated cases per entry, (\d+) invalid byte cases',generated).groups())
+    assert samples>=1_000_000 and invalid
     result=run(laser,'test','test.lsrk',log='tests')
     print(result.stdout,flush=True)
     passed,count=map(int,re.search(r'(\d+)/(\d+) passed',result.stdout).groups())
@@ -159,13 +182,9 @@ if __name__=='__main__':
         *[arg for name in names for arg in ('--wasm-export','laser_'+name)],log='wasm')
     print(run('node',oracle/'wasm.js',str(count),log='wasm_tests').stdout,flush=True)
     from mutations import seeds
-    for i,(tag,before,after) in enumerate(seeds):
-        assert body.count(before)==1,before
-        (work/'mutant.lsrk').write_text(prefix+body.replace(before,after)+replay({tag:cases[tag]}))
-        result=run(laser,'test','mutant.lsrk',success=False,log='mutation'+str(i))
-        if not result.returncode or 'FAIL test_cl_styles_' not in result.stdout:
-            sys.exit(f'mutation {i} {before!r} not refused by replay: {result.stdout[:600]}')
-    print(len(seeds),'mutations refused',flush=True)
+    from faults import exercise
+    witnesses=exercise(work,run,laser,prefix,body,replay,cases,seeds)
+    print(len(witnesses),'mutations refused',flush=True)
     import platform,shutil
     def pin(file,key):
         if 'KPORT' in os.environ:
@@ -180,8 +199,9 @@ if __name__=='__main__':
                     'laser build catalog.lsrk --release --lean --static-lib libcatalog.a',
                     'laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_test_* (each test)'],
                     approved=approved,residual=total-approved),
-                  rung2=dict(commands=[' '.join(cmd),'rustc -O capture.rs (see capture.py)','./capture',
+                  rung2=dict(commands=[' '.join(cmd),'rustc -O capture.rs (see capture.py)','./capture','./generate',
                     'laser test test.lsrk','node oracle/wasm.js '+str(count),'laser test mutant.lsrk'],
-                    tests=passed,wasm_tests=count,mutations_refused=len(seeds),
+                    tests=passed,wasm_tests=count,generated=samples,invalid_utf8=invalid,mutations_refused=len(witnesses),
+                    mutation_witnesses=witnesses,
                     vectors={tag:len(v) for tag,v in cases.items()}))
     (src/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

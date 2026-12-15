@@ -13,7 +13,7 @@ record CorePendingSplices:
 fn core_pending_splices_new(edit nodes: Arena[CoreRopeNode], base: CoreSceneBase, parent: CoreSlotId, order: u32) -> CorePendingSplices:
 	let n=core_rope_size(nodes:, id: order)
 	let spans=core_rope_leaf(edit nodes:, kind: CORE_ROPE_BASE, offset: 0, size: n)
-	return CorePendingSplices(base:, parent:, base_len: n, order:, spans:, moved: CORE_NO_SLOT)
+	return CorePendingSplices(base:, parent:, base_len: n, order:, spans:, moved: CORE_ROPE_REFUSED)
 
 fn core_child_order_get(nodes: Arena[CoreRopeNode], ids: Arena[u64], order, index: u32) -> CoreOptionalSlot:
 	facets no_gc, fuel
@@ -41,7 +41,7 @@ fn core_pending_splices_encoded_len(p: CorePendingSplices, nodes: Arena[CoreRope
 fn core_order_move_rope(edit nodes: Arena[CoreRopeNode], root, at, count, dest, replacement: u32) -> u32:
 	facets no_gc, fuel
 	let split=core_rope_replace(edit nodes:, root:, index: at, count:, replacement: 0)
-	if split.left==CORE_NO_SLOT: return CORE_NO_SLOT
+	if split.left==CORE_ROPE_REFUSED: return CORE_ROPE_REFUSED
 	var item=replacement
 	if item==0: item=split.right
 	let placed=core_rope_replace(edit nodes:, root: split.left, index: dest, count: 0, replacement: item)
@@ -51,27 +51,27 @@ fn core_order_move(edit p: CorePendingSplices, edit nodes: Arena[CoreRopeNode], 
 	facets no_gc, fuel
 	if dest>core_rope_size(nodes:, id: p.order)-count: return CORE_STALE_BASE
 	if not core_order_visible(count:, start: at, dest:): return CORE_OK
-	if p.moved==CORE_NO_SLOT: p.moved=p.spans
+	if p.moved==CORE_ROPE_REFUSED: p.moved=p.spans
 	let inserted=core_rope_leaf(edit nodes:, kind: CORE_ROPE_NEW, offset: 0, size: count)
-	if inserted==CORE_NO_SLOT: return CORE_ALLOCATION_REFUSED
+	if inserted==CORE_ROPE_REFUSED: return CORE_ALLOCATION_REFUSED
 	p.moved=core_order_move_rope(edit nodes:, root: p.moved, at:, count:, dest:, replacement: 0)
-	if p.moved==CORE_NO_SLOT: return CORE_ALLOCATION_REFUSED
+	if p.moved==CORE_ROPE_REFUSED: return CORE_ALLOCATION_REFUSED
 	p.order=core_order_move_rope(edit nodes:, root: p.order, at:, count:, dest:, replacement: 0)
 	p.spans=core_order_move_rope(edit nodes:, root: p.spans, at:, count:, dest:, replacement: inserted)
-	if p.order==CORE_NO_SLOT or p.spans==CORE_NO_SLOT: return CORE_ALLOCATION_REFUSED
+	if p.order==CORE_ROPE_REFUSED or p.spans==CORE_ROPE_REFUSED: return CORE_ALLOCATION_REFUSED
 	return CORE_OK
 
 fn core_order_replace(edit p: CorePendingSplices, edit nodes: Arena[CoreRopeNode], index, remove, offset, size: u32) -> u32:
 	facets no_gc, fuel
 	let children=core_rope_leaf(edit nodes:, kind: CORE_ROPE_IDS, offset:, size:)
 	let inserted=core_rope_leaf(edit nodes:, kind: CORE_ROPE_NEW, offset: 0, size:)
-	if children==CORE_NO_SLOT or inserted==CORE_NO_SLOT: return CORE_ALLOCATION_REFUSED
+	if children==CORE_ROPE_REFUSED or inserted==CORE_ROPE_REFUSED: return CORE_ALLOCATION_REFUSED
 	let next=core_rope_replace(edit nodes:, root: p.order, index:, count: remove, replacement: children)
 	let spans=core_rope_replace(edit nodes:, root: p.spans, index:, count: remove, replacement: inserted)
-	if next.left==CORE_NO_SLOT or spans.left==CORE_NO_SLOT: return CORE_ALLOCATION_REFUSED
-	if p.moved!=CORE_NO_SLOT:
+	if next.left==CORE_ROPE_REFUSED or spans.left==CORE_ROPE_REFUSED: return CORE_ALLOCATION_REFUSED
+	if p.moved!=CORE_ROPE_REFUSED:
 		let orig=core_rope_replace(edit nodes:, root: p.moved, index:, count: remove, replacement: inserted)
-		if orig.left==CORE_NO_SLOT: return CORE_ALLOCATION_REFUSED
+		if orig.left==CORE_ROPE_REFUSED: return CORE_ALLOCATION_REFUSED
 		p.moved=orig.left
 	p.order=next.left
 	p.spans=spans.left
@@ -151,9 +151,9 @@ fn core_coalesce_splices(edit pending: CorePendingSplices, edit nodes: Arena[Cor
 		while ids.len>issued:
 			ids.pop()
 		return status
-	if p.moved!=CORE_NO_SLOT and (p.moved==0 or nodes.at(p.moved-1).monotone):
+	if p.moved!=CORE_ROPE_REFUSED and (p.moved==0 or nodes.at(p.moved-1).monotone):
 		p.spans=p.moved
-		p.moved=CORE_NO_SLOT
+		p.moved=CORE_ROPE_REFUSED
 	var base=p.base
 	base.head=turn.head
 	p.base=base

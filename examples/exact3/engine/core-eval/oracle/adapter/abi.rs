@@ -250,6 +250,10 @@ fn nested_traps() {
             argument: 0,
         },
         Trap::NonFiniteSourceArgument {
+            pc: Some(u32::MAX as usize),
+            argument: 0,
+        },
+        Trap::NonFiniteSourceArgument {
             pc: None,
             argument: 11,
         },
@@ -439,4 +443,189 @@ fn wide_marker_index_and_reordered_steps() {
         .unwrap();
         assert_eq!(visits, expected);
     }
+}
+
+fn audit_call(id: u8, x: Value) -> Value {
+    let ops = ce::lower(&[38, 0, 0, 33, id, 40]).unwrap();
+    ce::run_with_locals(&ops, &Plan::default(), &mut Host(Value::Unit), &[x]).unwrap()
+}
+
+#[test]
+fn audit_large_angles() {
+    let mut results = vec![];
+    let mut expected = vec![];
+    for (id, x, want) in [
+        (52, 0x444b1ae4d6e2ef51, 0xbfe8b7405ea93d2au64),
+        (52, 0xd1b0f287ca1d5254, 0xbfe7b9279b932721),
+        (53, 0x4735732e8c3a1f79, 0x3fe0244cb78b1341),
+    ] {
+        results.push(
+            audit_call(id, Value::Number(f64::from_bits(x)))
+                .as_number()
+                .unwrap()
+                .to_bits(),
+        );
+        expected.push(want);
+    }
+    assert_eq!(results, expected);
+}
+
+#[test]
+fn audit_case() {
+    let lower = audit_call(38, Value::str("\u{a7dd}\u{1df40}"));
+    let upper = audit_call(56, Value::str("\u{277}\u{1df41}"));
+    assert_eq!(
+        (lower.as_str(), upper.as_str()),
+        (Some("\u{277}\u{1df41}"), Some("\u{a7dd}\u{1df40}"))
+    );
+}
+
+#[test]
+fn audit_debug() {
+    let p = contract::compile(
+        "component Home:\n  state n = 1\n  derive d0 = n\n  view:\n    text \"x\"\n",
+    )
+    .unwrap();
+    let s="\u{300}a\u{300}\u{378}\u{200b}\u{200e}\u{2028}\u{2029}\u{feff}\u{e000}\u{fdd0}\u{10ffff}\u{e0001}";
+    let t = Trap::Constraint(s).at(ce::ReadSite::Derive(exact_plan::DerivesId(0)));
+    assert_eq!(
+        t.request_message(&p),
+        format!("Trap(Constraint({s:?})) in derive \"d0\"")
+    );
+}
+
+#[test]
+fn audit_pc() {
+    let p = Plan::default();
+    for pc in [None, Some(u32::MAX as usize), Some(usize::MAX)] {
+        let t = Trap::NonFiniteSourceArgument { pc, argument: 0 };
+        let mut expected = "source argument 1 contains a non-finite number".to_owned();
+        if let Some(pos) = pc {
+            expected.push_str(&format!(" at byte {pos}"));
+        }
+        assert_eq!(t.message(&p), expected);
+        assert_eq!(t.request_message(&p), expected);
+    }
+}
+
+#[test]
+fn audit_instruction() {
+    for wire in [
+        &[0, 0][..],
+        &[0, 1, 2, 3],
+        &[6, 1, 2],
+        &[9, 1],
+        &[35, 0, 0, 0, 0, 1],
+        &[41, 0, 0, 0, 0, 1, 2],
+    ] {
+        let mut reader = exact_plan::bytes::Reader::new(wire);
+        assert!(matches!(
+            ce::instruction(&mut reader),
+            Err(Trap::Malformed { pc: 0 })
+        ));
+        assert_eq!(reader.position(), if wire[0] >= 35 { 5 } else { 1 });
+    }
+}
+
+#[test]
+fn audit_nested_json() {
+    let mut v = Value::list(vec![]);
+    for depth in 1..=130 {
+        let mut out = String::new();
+        ce::untyped(&v, &mut out);
+        assert_eq!(out, "[".repeat(depth) + &"]".repeat(depth));
+        v = Value::list(vec![v]);
+    }
+}
+
+#[test]
+fn audit_recursive_validation() {
+    for list in [true, false] {
+        let mut builder = PlanBuilder::new(0, 1);
+        let ty = builder.primitive(TypeKind::Number);
+        let mut p = builder.finish().unwrap();
+        let row = &mut p.types[ty.0 as usize];
+        row.kind = if list {
+            TypeKind::List
+        } else {
+            TypeKind::Option
+        };
+        row.elem = Some(ty);
+        let mut v = if list {
+            Value::list(vec![])
+        } else {
+            Value::Option(None)
+        };
+        for depth in 0..=130 {
+            assert!(ce::check_value(&p, ty, &v, false).is_ok(), "{list} {depth}");
+            v = if list {
+                Value::list(vec![v])
+            } else {
+                Value::some(v)
+            };
+        }
+    }
+}
+
+#[test]
+fn audit_leaf_budget() {
+    let mut size = ce::ValueSize::container();
+    let leaf = Value::str(&"a".repeat(67108865));
+    assert!(matches!(
+        size.add_value(&leaf, 0),
+        Err(Trap::ValueTooLarge { pc: 0 })
+    ));
+    #[cfg(debug_assertions)]
+    assert!(std::panic::catch_unwind(|| size.remaining()).is_err());
+    #[cfg(not(debug_assertions))]
+    assert_eq!(size.remaining(), (16777214, usize::MAX));
+}
+
+#[test]
+fn audit_live_order() {
+    // This exact comparison also runs in the skip-K negative control.
+    assert_eq!(
+        ce::strings::order("a", "b"),
+        std::cmp::Ordering::Less,
+        "expected strict order"
+    );
+}
+
+#[test]
+fn audit_reader_matrix() {
+    use exact_plan::{bytes::Reader, Opcode, Operand::*};
+    let mut count = 0;
+    for byte in 0..=255 {
+        for fill in [0, 85, 255] {
+            for n in 0..12 {
+                let mut wire = vec![fill; n + 1];
+                wire[0] = byte;
+                let mut r = Reader::new(&wire);
+                let result = ce::instruction(&mut r);
+                let mut pos = 1;
+                let complete = Opcode::from_wire(byte).is_some_and(|op| {
+                    for part in op.operands() {
+                        let width = match part {
+                            U8 | Enum(_) => 1,
+                            U16 => 2,
+                            F64 => 8,
+                            _ => 4,
+                        };
+                        if wire.len() - pos < width {
+                            return false;
+                        }
+                        pos += width;
+                    }
+                    true
+                });
+                assert_eq!(
+                    (result.is_ok(), r.position()),
+                    (complete, pos),
+                    "{wire:02x?}"
+                );
+                count += 1;
+            }
+        }
+    }
+    println!("reader positions checked {count}");
 }

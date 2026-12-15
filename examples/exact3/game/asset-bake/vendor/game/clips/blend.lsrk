@@ -1,0 +1,110 @@
+@export_abi
+pub fn gcx_winner(a, b, c: f32) -> u32:
+	if b>a:
+		if c>b: return 2
+		return 1
+	if c>a: return 2
+	return 0
+
+// The Step comparison precedes conversion because adjacent counts above
+// 2^24 can round to the same f32.
+@export_abi
+pub fn gcx_fade_weight(elapsed, ticks, curve: u32, phase: f32) -> f32:
+	let one: f32=1.0
+	if elapsed>=ticks: return one
+	if curve==4: return 0.0
+	let a=f64_to_f32(u32_to_f64(elapsed))
+	let b=f64_to_f32(u32_to_f64(ticks))
+	let t=(a+phase)/b
+	if not (t<one): return one
+	return gm_exact_track_ease(curve:, t:)
+
+fn gcx_part(weight: f32) -> u64:
+	return gcx_unsigned(f32_to_f64(weight)*4294967296.0+0.5)
+
+@export_abi
+pub fn gcx_mix(a, b, c: f32, x, y, z: u32) -> GcxMix:
+	let i=gcx_part(a)
+	let j=gcx_part(b)
+	let k=gcx_part(c)
+	let den=i*%as_u64(x)+j*%as_u64(y)+k*%as_u64(z)
+	return GcxMix(sum: i+j+k, den:)
+
+// A clip's end fits 32 bits. Whole is the high part of the product
+// after the 32-bit shift, before division by the mixed length.
+@export_abi
+pub fn gcx_place(lo, hi, end, den: u64) -> u64:
+	if den==0: return 0
+	let product=gcx_product(a: lo, b: end)
+	let high=product.hi+%hi*%end
+	let whole=GcxWide(lo: (product.lo>>32)|(high<<32), hi: high>>32)
+	let result=gcx_divide(n: whole, den:)
+	return result.quotient
+
+fn gcx_cycle(den: u64) -> GcxWide:
+	return GcxWide(lo: den<<32, hi: den>>32)
+
+fn gcx_later(a, b: GcxWide) -> bool:
+	if a.hi!=b.hi: return a.hi>b.hi
+	return a.lo>b.lo
+
+// For looping and reflected travel, reduce the high 96 bits of s first.
+// The low 32 remain the sub-tick fraction. A positive exact multiple of
+// the period is the previous leg's end.
+fn gcx_finish_span(edit span: GcxSpan, den: u64, ahead: bool, mode: u32, drop_rest: bool) -> bool:
+	let cycle=gcx_cycle(den)
+	var x=GcxWide(lo: span.end_lo, hi: span.end_hi)
+	span.back=false
+	span.crossed=false
+	if mode==0:
+		if not gcx_later(a: cycle, b: x):
+			x=cycle
+			span.crossed=true
+	else:
+		var period=den
+		if mode==2: period=den<<1
+		let high=GcxWide(lo: (x.lo>>32)|(x.hi<<32), hi: x.hi>>32)
+		let laps=gcx_divide(n: high, den: period)
+		let low=x.lo&0xffffffff
+		var rem=laps.remainder
+		if rem==0 and low==0: rem=period
+		x=GcxWide(lo: (rem<<32)|low, hi: rem>>32)
+		if gcx_later(a: x, b: cycle):
+			x=gcx_difference(a: gcx_cycle(period), b: x)
+			span.back=true
+	if not ahead: x=gcx_difference(a: cycle, b: x)
+	let div=gcx_divide(n: x, den:)
+	span.fraction=div.quotient
+	span.rest=div.remainder
+	if drop_rest: span.rest=0
+	span.over=den
+	return true
+
+@export_abi
+pub fn gcx_span(fraction, rest, over, den, sum, part: u64, rate: i32, mode: u32, back, crossed, drop_rest: bool) -> GcxSpan:
+	var result=GcxSpan(start_lo: 0, start_hi: 0, end_lo: 0, end_hi: 0, fraction:, rest:, over:, back:, crossed:, status: 0)
+	if den==0 or fraction>4294967296 or (fraction==4294967296 and rest!=0):
+		result.status=383
+		return result
+	var carried=rest
+	if over!=den:
+		var previous=over
+		if previous==0: previous=1
+		let adjusted=gcx_divide(n: gcx_product(a: rest, b: den), den: previous)
+		carried=adjusted.quotient
+	let cycle=gcx_cycle(den)
+	var x=gcx_add(a: gcx_product(a: fraction, b: den), b: carried)
+	if rate<0: x=gcx_difference(a: cycle, b: x)
+	let stopped=mode==0 and crossed and x.lo==cycle.lo and x.hi==cycle.hi
+	if back and mode==2: x=gcx_difference(a: gcx_cycle(den<<1), b: x)
+	result.start_lo=x.lo
+	result.start_hi=x.hi
+	var finish=x
+	if not stopped:
+		let delta=gcx_product(a: gcx_speed(rate)*%part, b: sum)
+		finish=gcx_sum(a: x, b: delta)
+	result.end_lo=finish.lo
+	result.end_hi=finish.hi
+	if x.lo!=finish.lo or x.hi!=finish.hi:
+		let ok=gcx_finish_span(edit span: result, den:, ahead: rate>=0, mode:, drop_rest:)
+	return result
