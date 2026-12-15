@@ -44,6 +44,24 @@ pub fn cases(mut compare: impl FnMut(&[Line], &Flow, &[TextStyle])) {
             compare(&v, &f, t);
         }
     }
+    // A range's full byte is both its sort key and a diagnostic operand.
+    let i = Items::plain("a\t\tb");
+    let f = whitespace::phase_one(&i, &pre);
+    let mut v = make(&i, &pre);
+    v[0].text_ranges[0].byte = usize::MAX;
+    v[0].text_ranges[0].range.position.x = LayoutUnit::MAX;
+    compare(&v, &f, &pre);
+    let mut v = make(&i, &pre);
+    let ranges = &mut v[0].text_ranges;
+    ranges[0].byte = high;
+    ranges[1].byte = 1;
+    ranges[1].range.source = ranges[0].range.source.clone();
+    assert_eq!(
+        stock::law(&v, &f, &pre, Direction::Ltr),
+        Err("line 0 has an invalid text range for byte 2".into())
+    );
+    compare(&v, &f, &pre);
+
     let i = Items::plain("ab");
     compare(&make(&i, &normal), &whitespace::phase_one(&i, &normal), &[]);
     for text in ["\u{9f}", "\u{2060}", "\u{fb1d}a", "ab", "a\tb", "a\t\tb"] {
