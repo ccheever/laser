@@ -1,0 +1,5 @@
+// The element type matters for this experiment on 91ed8193.
+pub fn web_derives_word_loan() -> u32:
+	var ids: Arena[u32]=arena_new(0)
+	if not ids.push(7): return 0
+	return ids.as_slice().len

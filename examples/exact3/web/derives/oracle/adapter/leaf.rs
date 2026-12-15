@@ -127,7 +127,7 @@ fn positions(plan: &Plan, reads: &[u32]) -> Vec<usize> {
         selected[id as usize] = 1;
     }
     let mut dst = vec![0; reads.len()];
-    let n = web_derives_indices(&selected, reads, crate::resource::slots(plan), &mut dst).unwrap();
+    let n = web_derives_leaf_reads(&selected, reads, crate::resource::slots(plan), &mut dst).unwrap();
     dst.truncate(usize::try_from(n).expect("a read scalar is reached"));
     dst.into_iter().map(|i| i as usize).collect()
 }
@@ -138,8 +138,8 @@ pub(crate) fn indices(plan: &Plan, codes: &[exact_plan::Code]) -> Vec<usize> {
     let reads = codes
         .iter()
         .flat_map(|c| active::access(plan, *c, Opcode::LoadSlot))
-        .collect::<BTreeSet<_>>();
-    positions(plan, &Vec::from_iter(reads))
+        .collect::<Vec<_>>();
+    positions(plan, &reads)
 }
 fn emit(mode: u32, flags: u32, src: &str, inputs: &[u32]) -> Result<String, String> {
     let mut dst = vec![0; src.len() + 8192 + inputs.len() * 11];

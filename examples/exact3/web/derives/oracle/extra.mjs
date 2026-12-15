@@ -68,4 +68,10 @@ export function boundaries(call,assert){
     d('disjoint',[4,u(1,2),u(0,3,4)],1)
     d('disjoint',[4,u(1,4),u()],0)
     d('disjoint',[4,u(1,2),u(2)],0)
+    const union=[Buffer.from([0,1,0,1]),u(3,1,3,2,4),u(0,1,2,3)]
+    const pos=call('derives_leaf_reads',union,8,'words')
+    assert.equal(pos.n,2)
+    assert.deepEqual(pos.data,Buffer.from(u(1,3).buffer))
+    assert.equal(call('derives_leaf_reads',union,4,'words').n,-1)
+    assert.equal(call('derives_leaf_reads',[union[0],union[1],u(0,1,2)],8,'words').n,-3)
 }

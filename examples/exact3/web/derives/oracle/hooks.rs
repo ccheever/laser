@@ -56,6 +56,9 @@ pub(super) fn cases(p: &mut Plan) {
         let caches = crate::bindings::cache_declarations(p);
         if flags == 0 || flags == 63 {
             corrupt(p, 3, caches, &[caches]);
+            let miss = format!("{}?", &caches[..caches.len()-1]);
+            check(p, 3, &miss);
+            check(p, 3, &format!("{miss}é{caches}"));
         } else {
             check(p, 3, &format!("head{caches}tail"));
         }

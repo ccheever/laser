@@ -121,3 +121,26 @@ pub fn web_derives_shape_code(ops: Slice[u32]) -> u32:
 		n+=1
 		if n>2: return 0
 	return flags+n*4
+
+// Access rows for different expressions overlap and need not be ordered.
+// Build the union before projecting to resource positions. The plan lends
+// the immutable slot mask and sorted resource IDs for this generation.
+@export_abi
+pub fn web_derives_leaf_reads(selected: Slice[u8], reads, reached: Slice[u32], edit dst: Slice[u32]) -> i64:
+	facets fuel
+	var used: Arena[u8]=arena_new(0)
+	for i in 0..<selected.len:
+		if not used.push(0): return -1
+	for i in 0..<reads.len:
+		let id=reads[i]
+		if id<selected.len and selected[id]!=0: used[id]=1
+	var next: u32=0
+	var n: u32=0
+	for id in 0..<used.len:
+		if used.at(id)==0: continue
+		while next<reached.len and reached[next]<id: next+=1
+		if next==reached.len or reached[next]!=id: return -3
+		if n>=dst.len: return -1
+		dst[n]=next
+		n+=1
+	return as_i64(n)

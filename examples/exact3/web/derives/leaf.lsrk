@@ -198,7 +198,10 @@ fn web_derives_bindings(src, cache: Slice[u8], flags: u32, inputs: Slice[u32], e
 	var i: u32=0
 	var found=src.len
 	while cache.len<=src.len-i:
-		if src.eq_at(i,cache):
+		var j: u32=0
+		while j<cache.len and src[i+j]==cache[j]:
+			j+=1
+		if j==cache.len:
 			if found!=src.len: return -45-as_i64(flags>>5)
 			found=i
 			i+=cache.len
