@@ -11,3 +11,4 @@ world.lsrk	17	<	<=	This comparison runs only inside a!=b, so adding equality can
 world.lsrk	23	<	<=	An equal part index has already returned 1 on line 22.
 contact.lsrk	5	>	>=	Equal endpoints already return 311 on the previous line.
 contact.lsrk	9	>	>=	The enclosing a!=c branch excludes equality of the two unsigned keys.
+wide.lsrk	94	<	<=	The preceding rounded==0.0 branch returns for both signs of zero. All other values give identical comparisons.
