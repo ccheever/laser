@@ -80,8 +80,8 @@ name name_145|return 3|return 0
 name payload|return 5|return 0
 payload payload|parent==14|parent==15
 payload payload|parent==18|parent==17
-shape payload|4096|4095
-shape payload|256|255
+shape payload|cap=str_limit|cap=4095
+shape payload|cap=seq_limit|cap=255
 export export_125|developmentCommands|commands
 walk walk_271|^256|^0
 walk walk_edges|x>7|x>8
@@ -116,3 +116,10 @@ declare tree|return 4|return 3
 registry tree|cursor>=roots|cursor>roots
 root tree|i==0|i==1
 column_width tree|64|65
+label_text labels|ch==0|ch==1
+part labels|mode==4|mode==7
+commands labels| and | or 
+scoped labels|==47|==48
+maps labels|==1|==2
+page labels|cursor>=6|cursor>6
+limit limits|4096|4095

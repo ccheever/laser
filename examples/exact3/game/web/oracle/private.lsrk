@@ -157,9 +157,9 @@ pub fn test_payload() -> bool:
 	if gw_payload(parent: 15, kind: 17, name: b"name")!=0: return false
 	if gw_name(table: 0, name: b"go", seen: true)!=5: return false
 	var b: FixedArray[u8, 64]=fixed_new()
-	if gw_shape(edit dst: b.as_mut_slice(), op: 11, arg: GW_BAD, ordinal: 0, caps: true, label: b"")!=10: return false
+	if gw_shape(edit dst: b.as_mut_slice(), op: 11, arg: GW_BAD, ordinal: 0, caps: true, seq_limit: 256, str_limit: 4096, label: b"")!=10: return false
 	if not b.as_slice().eq_at(0,b"{str:4096}"): return false
-	if gw_shape(edit dst: b.as_mut_slice(), op: 44, arg: GW_BAD, ordinal: 0, caps: true, label: b"")!=9: return false
+	if gw_shape(edit dst: b.as_mut_slice(), op: 44, arg: GW_BAD, ordinal: 0, caps: true, seq_limit: 256, str_limit: 4096, label: b"")!=9: return false
 	return b.as_slice().eq_at(0,b",max:256}")
 
 pub fn test_walk_edges() -> bool:
@@ -288,16 +288,16 @@ pub fn test_reload_limits() -> bool:
 pub fn test_shape_edges() -> bool:
 	var b: FixedArray[u8, 64]=fixed_new()
 	if gw_name(table: 0, name: b"z\xc2\x9f", seen: false)!=3: return false
-	if gw_shape(edit dst: b.as_mut_slice(), op: 2, arg: 0, ordinal: 0, caps: true, label: b"")!=5 or not b.as_slice().eq_at(0,b"'U16'"): return false
-	if gw_shape(edit dst: b.as_mut_slice(), op: 6, arg: 0, ordinal: 0, caps: true, label: b"")!=5 or not b.as_slice().eq_at(0,b"'I16'"): return false
-	if gw_shape(edit dst: b.as_mut_slice(), op: 12, arg: 0, ordinal: 0, caps: true, label: b"")!=5 or not b.as_slice().eq_at(0,b"{seq:"): return false
+	if gw_shape(edit dst: b.as_mut_slice(), op: 2, arg: 0, ordinal: 0, caps: true, seq_limit: 256, str_limit: 4096, label: b"")!=5 or not b.as_slice().eq_at(0,b"'U16'"): return false
+	if gw_shape(edit dst: b.as_mut_slice(), op: 6, arg: 0, ordinal: 0, caps: true, seq_limit: 256, str_limit: 4096, label: b"")!=5 or not b.as_slice().eq_at(0,b"'I16'"): return false
+	if gw_shape(edit dst: b.as_mut_slice(), op: 12, arg: 0, ordinal: 0, caps: true, seq_limit: 256, str_limit: 4096, label: b"")!=5 or not b.as_slice().eq_at(0,b"{seq:"): return false
 	for i in 45..<49:
 		if i!=46:
-			if gw_shape(edit dst: b.as_mut_slice(), op: i, arg: 0, ordinal: 0, caps: true, label: b"")!=2 or not b.as_slice().eq_at(0,b"]}"): return false
-	if gw_shape(edit dst: b.as_mut_slice(), op: 17, arg: 1, ordinal: 0, caps: true, label: b"x")!=3 or not b.as_slice().eq_at(0,b"[x,"): return false
-	if gw_shape(edit dst: b.as_mut_slice(), op: 18, arg: 32, ordinal: 1, caps: true, label: b"x")!=10 or not b.as_slice().eq_at(0,b",[32, x, ["): return false
-	if gw_shape(edit dst: b.as_mut_slice(), op: 18, arg: 0, ordinal: 0, caps: true, label: b"\xff")!=GW_BAD: return false
-	if gw_shape(edit dst: b.as_mut_slice(), op: 11, arg: 5, ordinal: 0, caps: true, label: b"")!=7 or not b.as_slice().eq_at(0,b"{str:5}"): return false
+			if gw_shape(edit dst: b.as_mut_slice(), op: i, arg: 0, ordinal: 0, caps: true, seq_limit: 256, str_limit: 4096, label: b"")!=2 or not b.as_slice().eq_at(0,b"]}"): return false
+	if gw_shape(edit dst: b.as_mut_slice(), op: 17, arg: 1, ordinal: 0, caps: true, seq_limit: 256, str_limit: 4096, label: b"x")!=3 or not b.as_slice().eq_at(0,b"[x,"): return false
+	if gw_shape(edit dst: b.as_mut_slice(), op: 18, arg: 32, ordinal: 1, caps: true, seq_limit: 256, str_limit: 4096, label: b"x")!=10 or not b.as_slice().eq_at(0,b",[32, x, ["): return false
+	if gw_shape(edit dst: b.as_mut_slice(), op: 18, arg: 0, ordinal: 0, caps: true, seq_limit: 256, str_limit: 4096, label: b"\xff")!=GW_BAD: return false
+	if gw_shape(edit dst: b.as_mut_slice(), op: 11, arg: 5, ordinal: 0, caps: true, seq_limit: 256, str_limit: 4096, label: b"")!=7 or not b.as_slice().eq_at(0,b"{str:5}"): return false
 	return gw_export(edit dst: b.as_mut_slice(), slot: 1, value: b"\xff", number: 0)==GW_BAD
 
 pub fn test_diagnostics() -> bool:
@@ -422,3 +422,66 @@ pub fn test_tree() -> bool:
 	if gw_registry(extra: false, cursor: 1, cols: 0, looks: 0, resources: 0, roots: 2)!=0: return false
 	if gw_registry(extra: true, cursor: 1, cols: 0, looks: 0, resources: 0, roots: 2)!=4294967301: return false
 	return gw_registry(extra: true, cursor: 2, cols: 0, looks: 0, resources: 0, roots: 2)==0
+
+pub fn test_labels() -> bool:
+	facets fuel
+	var b: FixedArray[u8, 128]=fixed_new()
+	if gw_label_text(edit dst: b.as_mut_slice(), at: 1, text: b"\x61\xce\xbb\x00\x0a\x0d\x09\x5c\x22\x27\xef\xbb\xbf\xc2\xa0\x01")!=38 or not b.as_slice().eq_at(1,b"\x22\x61\xce\xbb\x5c\x30\x5c\x6e\x5c\x72\x5c\x74\x5c\x5c\x5c\x22\x27\x5c\x75\x7b\x66\x65\x66\x66\x7d\x5c\x75\x7b\x61\x30\x7d\x5c\x75\x7b\x31\x7d\x22"): return false
+	if gw_label_text(edit dst: b.as_mut_slice(), at: 1, text: b"")!=3 or not b.as_slice().eq_at(1,b"\x22\x22"): return false
+	if gw_part(edit dst: b.as_mut_slice(), mode: 0, first: true, key: b"a", value: b"b")!=3 or not b.as_slice().eq_at(0,b"\x22\x61\x22"): return false
+	if gw_part(edit dst: b.as_mut_slice(), mode: 1, first: true, key: b"a", value: b"b")!=1 or not b.as_slice().eq_at(0,b"\x5b"): return false
+	if gw_part(edit dst: b.as_mut_slice(), mode: 2, first: true, key: b"a", value: b"b")!=3 or not b.as_slice().eq_at(0,b"\x22\x61\x22"): return false
+	if gw_part(edit dst: b.as_mut_slice(), mode: 2, first: false, key: b"a", value: b"b")!=5 or not b.as_slice().eq_at(0,b"\x2c\x20\x22\x61\x22"): return false
+	if gw_part(edit dst: b.as_mut_slice(), mode: 3, first: true, key: b"a", value: b"b")!=1 or not b.as_slice().eq_at(0,b"\x5d"): return false
+	if gw_part(edit dst: b.as_mut_slice(), mode: 4, first: true, key: b"a", value: b"b")!=7 or not b.as_slice().eq_at(0,b"\x22\x61\x22\x3a\x22\x62\x22"): return false
+	if gw_part(edit dst: b.as_mut_slice(), mode: 4, first: false, key: b"a", value: b"b")!=8 or not b.as_slice().eq_at(0,b"\x2c\x22\x61\x22\x3a\x22\x62\x22"): return false
+	if gw_part(edit dst: b.as_mut_slice(), mode: 5, first: false, key: b"a", value: b"b")!=6 or not b.as_slice().eq_at(0,b"\x2c\x22\x61\x22\x3a\x62"): return false
+	if gw_part(edit dst: b.as_mut_slice(), mode: 5, first: true, key: b"a", value: b"b")!=5 or not b.as_slice().eq_at(0,b"\x22\x61\x22\x3a\x62"): return false
+	if gw_part(edit dst: b.as_mut_slice(), mode: 6, first: true, key: b"a", value: b"b")!=32 or not b.as_slice().eq_at(0,b"\x61\x75\x74\x68\x6f\x72\x69\x6e\x67\x20\x64\x65\x73\x63\x72\x69\x70\x74\x69\x6f\x6e\x20\x72\x65\x66\x75\x73\x65\x64\x3a\x20\x62"): return false
+	if gw_label_text(edit dst: b.as_mut_slice(), at: 0, text: b"\xff")!=GW_BAD: return false
+	if gw_label_text(edit dst: b.as_mut_slice().take_mut(2), at: 0, text: b"a")!=GW_BAD: return false
+	if gw_commands(commands: true, enumeration: false) or gw_commands(commands: false, enumeration: true): return false
+	if not gw_commands(commands: true, enumeration: true): return false
+	if gw_maps(id: b"0", name: b"PagedMap")!=0 or gw_maps(id: b"a/b", name: b"Entry")!=0: return false
+	if not gw_scoped(b"/") or gw_scoped(b"") or gw_scoped(b".0"): return false
+	if gw_maps(id: b"0/", name: b"PagedMap")!=1: return false
+	for i in 0..<6:
+		if gw_page(i)!=5+i: return false
+	return gw_page(6)==0
+
+pub fn test_limits() -> bool:
+	facets fuel
+	var b: FixedArray[u8, 24]=fixed_new()
+	if gw_limit(false)!=256 or gw_limit(true)!=4096: return false
+	if gw_shape(edit dst: b.as_mut_slice(), op: 11, arg: GW_BAD, ordinal: 0, caps: true, seq_limit: 2, str_limit: 3, label: b"")!=7 or not b.as_slice().eq_at(0,b"{str:3}"): return false
+	return gw_shape(edit dst: b.as_mut_slice(), op: 44, arg: GW_BAD, ordinal: 0, caps: true, seq_limit: 2, str_limit: 3, label: b"")==7 and b.as_slice().eq_at(0,b",max:2}")
+
+pub fn test_leaf_tokens() -> bool:
+	facets fuel
+	var b: FixedArray[u8, 24]=fixed_new()
+	if gw_name(table: 0, name: b" x ", seen: false)!=0: return false
+	if gw_shape(edit dst: b.as_mut_slice(), op: 6, arg: 31, ordinal: 0, caps: true, seq_limit: 2, str_limit: 3, label: b"")!=5 or not b.as_slice().eq_at(0,b"'I16'"): return false
+	if gw_shape(edit dst: b.as_mut_slice(), op: 10, arg: 31, ordinal: 0, caps: true, seq_limit: 2, str_limit: 3, label: b"")!=5 or not b.as_slice().eq_at(0,b"'F64'"): return false
+	if gw_shape(edit dst: b.as_mut_slice(), op: 14, arg: 31, ordinal: 0, caps: true, seq_limit: 2, str_limit: 3, label: b"")!=8 or not b.as_slice().eq_at(0,b"{option:"): return false
+	if gw_shape(edit dst: b.as_mut_slice(), op: 5, arg: 31, ordinal: 0, caps: true, seq_limit: 2, str_limit: 3, label: b"")!=4 or not b.as_slice().eq_at(0,b"'I8'"): return false
+	if gw_shape(edit dst: b.as_mut_slice(), op: 1, arg: 31, ordinal: 0, caps: true, seq_limit: 2, str_limit: 3, label: b"")!=4 or not b.as_slice().eq_at(0,b"'U8'"): return false
+	if gw_shape(edit dst: b.as_mut_slice(), op: 0, arg: 31, ordinal: 0, caps: true, seq_limit: 2, str_limit: 3, label: b"")!=6 or not b.as_slice().eq_at(0,b"'Bool'"): return false
+	if gw_shape(edit dst: b.as_mut_slice(), op: 16, arg: 31, ordinal: 0, caps: true, seq_limit: 2, str_limit: 3, label: b"")!=11 or not b.as_slice().eq_at(0,b"{variants:["): return false
+	if gw_shape(edit dst: b.as_mut_slice(), op: 49, arg: 31, ordinal: 0, caps: true, seq_limit: 2, str_limit: 3, label: b"")!=1 or not b.as_slice().eq_at(0,b"]"): return false
+	if gw_shape(edit dst: b.as_mut_slice(), op: 47, arg: 31, ordinal: 0, caps: true, seq_limit: 2, str_limit: 3, label: b"")!=2 or not b.as_slice().eq_at(0,b"]}"): return false
+	if gw_shape(edit dst: b.as_mut_slice(), op: 45, arg: 31, ordinal: 0, caps: true, seq_limit: 2, str_limit: 3, label: b"")!=2 or not b.as_slice().eq_at(0,b"]}"): return false
+	if gw_shape(edit dst: b.as_mut_slice(), op: 3, arg: 31, ordinal: 0, caps: true, seq_limit: 2, str_limit: 3, label: b"")!=5 or not b.as_slice().eq_at(0,b"'U32'"): return false
+	if gw_shape(edit dst: b.as_mut_slice(), op: 2, arg: 31, ordinal: 0, caps: true, seq_limit: 2, str_limit: 3, label: b"")!=5 or not b.as_slice().eq_at(0,b"'U16'"): return false
+	if gw_shape(edit dst: b.as_mut_slice(), op: 7, arg: 31, ordinal: 0, caps: true, seq_limit: 2, str_limit: 3, label: b"")!=5 or not b.as_slice().eq_at(0,b"'I32'"): return false
+	if gw_shape(edit dst: b.as_mut_slice(), op: 9, arg: 31, ordinal: 0, caps: true, seq_limit: 2, str_limit: 3, label: b"")!=5 or not b.as_slice().eq_at(0,b"'F32'"): return false
+	if gw_shape(edit dst: b.as_mut_slice(), op: 11, arg: 31, ordinal: 0, caps: true, seq_limit: 2, str_limit: 3, label: b"")!=8 or not b.as_slice().eq_at(0,b"{str:31}"): return false
+	if gw_shape(edit dst: b.as_mut_slice(), op: 12, arg: 31, ordinal: 0, caps: true, seq_limit: 2, str_limit: 3, label: b"")!=5 or not b.as_slice().eq_at(0,b"{seq:"): return false
+	if gw_shape(edit dst: b.as_mut_slice(), op: 13, arg: 31, ordinal: 0, caps: true, seq_limit: 2, str_limit: 3, label: b"")!=11 or not b.as_slice().eq_at(0,b"{array:[31,"): return false
+	if gw_shape(edit dst: b.as_mut_slice(), op: 50, arg: 31, ordinal: 0, caps: true, seq_limit: 2, str_limit: 3, label: b"")!=2 or not b.as_slice().eq_at(0,b"]]"): return false
+	if gw_shape(edit dst: b.as_mut_slice(), op: 44, arg: 31, ordinal: 0, caps: true, seq_limit: 2, str_limit: 3, label: b"")!=8 or not b.as_slice().eq_at(0,b",max:31}"): return false
+	if gw_shape(edit dst: b.as_mut_slice(), op: 48, arg: 31, ordinal: 0, caps: true, seq_limit: 2, str_limit: 3, label: b"")!=2 or not b.as_slice().eq_at(0,b"]}"): return false
+	if gw_shape(edit dst: b.as_mut_slice(), op: 8, arg: 31, ordinal: 0, caps: true, seq_limit: 2, str_limit: 3, label: b"")!=5 or not b.as_slice().eq_at(0,b"'I64'"): return false
+	if gw_shape(edit dst: b.as_mut_slice(), op: 46, arg: 31, ordinal: 0, caps: true, seq_limit: 2, str_limit: 3, label: b"")!=1 or not b.as_slice().eq_at(0,b"}"): return false
+	if gw_shape(edit dst: b.as_mut_slice(), op: 15, arg: 31, ordinal: 0, caps: true, seq_limit: 2, str_limit: 3, label: b"")!=9 or not b.as_slice().eq_at(0,b"{record:["): return false
+	if gw_shape(edit dst: b.as_mut_slice(), op: 4, arg: 31, ordinal: 0, caps: true, seq_limit: 2, str_limit: 3, label: b"")!=5 or not b.as_slice().eq_at(0,b"'U64'"): return false
+	return true
