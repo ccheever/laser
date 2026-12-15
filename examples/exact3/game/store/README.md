@@ -2,7 +2,7 @@
 
 Experimental port of Exact3 game/store. The [plan](PLAN.md) fixes group ownership and the [ledger](coverage.csv) gives the evidence for each file. The interface below includes planned operations. A declaration alone earns no coverage. Until replaced in the ledger, Rust still owns the behavior and integration, including generic values, lifetimes, panic unwinding and destruction.
 
-From the lane root source `lane-env.sh`, then run `./check.sh` in this directory. Use `./check.sh bench` for paired samples. The first workload compares a stream of rounded numeric keys with optimized Rust, counting the call boundary, alternating order and checking equal outputs. Record raw elapsed nanoseconds, median paired change, a Rust repeat and process peak memory. It is a baseline only. Harness source has 3159 lines under oracle (Rust, Python, JS and K). The adapter has 859 Python lines including scratch staging and test accounting. Generated bindings and vectors are excluded.
+From the lane root source `lane-env.sh`, then run `./check.sh` in this directory. Use `./check.sh bench` for paired samples. The first workload compares a stream of rounded numeric keys with optimized Rust, counting the call boundary, alternating order and checking equal outputs. Record raw elapsed nanoseconds, median paired change, a Rust repeat and process peak memory. It is a baseline only. Harness source has 3,711 lines under oracle (Rust, Python, JS and K). The adapter has 945 Python lines including scratch staging and test accounting. Generated bindings and vectors are excluded.
 
 ## Public interface
 
@@ -226,6 +226,10 @@ K selects the stride-aligned page head and payload size, checks each incoming ru
 
 GsWork owns the 39 counters, fault limbs, permutation mode, ordered diagnostics and exact UTF-8 key bytes. K allocates the counter bank on first charge and cancels a partial allocation. It rolls back a partial append and clears both diagnostic arenas after the caller reconstructs the output. The adapter supplies location tokens, retains the static Location references and constructs the returned strings. See [native imports](PLAN.md#native-record-imports) for using the fixed record subset.
 
+## Column statistics
+
+K stores the development counters in a GsColumnStats value. It counts writes on each edit and charges each 64-row range at most once in the epoch that copied its page. Single-row and dense edits share the same mask. Rust holds the value in a Cell, lends the page epoch and mask, and supplies the static name for the returned span. Portable row and slot counts fit u32.
+
 ## Allocator and mark loans
 
 GsAllocator holds the allocator counters during a transition. The caller publishes the next state and lends a word of alive bits for each search. K checks handle generations, advances or retires them, and partitions upcoming requests before any reservation. The snapshot, live bit storage, typed row initialization and destination Vec stay with Rust. Each gs_marked_word call borrows exactly 64 initialized stamps for reading and returns the probe count separately. K owns the word, span and row decisions. Rust closes writes, supplies recent windows, maintains the page cursor and combines fallback columns.
@@ -243,3 +247,5 @@ K selects the six fallback refusal codes, renders advice into a caller buffer an
 ## Reading the evidence
 
 The [report](REPORT.md) separates operations from file completion. The [blockers](BLOCKERS.md) give reproductions and the affected files. The native test runs use an adapted scratch copy of the game workspace. The Rust oracle always links the original. The driver compares every committed vector, requires each selected mutation to compile and fail replay, checks the joined symbols, and records the bounds that Lean leaves checked at runtime. The native and bounded suites share cases. Their counts should be read separately.
+
+Use `./check.sh audit` to run kmutate separately over the fourteen base files, or specify a source such as `./check.sh audit base/page/table.lsrk`. The audit starts with a clean control for each source. It samples up to 40 changes with seed 1 and writes results under the lane's scratch/store-mutations. It fails on any timeout or unexplained survivor. Each [equivalent change](mutation-survivors.tsv) has a reason. The refusal count includes compiler errors. The hand-written mutations in the main check must each compile before failing a replay.

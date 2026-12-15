@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/store/src/column_stats.rs,68,src,partial,3,types.lsrk base/column_stats.lsrk,K owns all three calculations for portable row counts. Rust publishes the snapshot from Cell storage and supplies static names.
+game/store/src/column_stats.rs,68,src,partial,3,types.lsrk base/column_stats.lsrk,K owns counters and snapshot fields plus all three calculations for portable row counts. Rust stores the value in a Cell and supplies static names.
 game/store/src/component.rs,116,src,partial,3,types.lsrk base/component.lsrk,K owns default and comparison plus hash input order and wire/display/shape id/list lookup. Rust supplies generic hash and shape sinks plus type witnesses and list storage.
 game/store/src/page.rs,647,src,partial,3,types.lsrk base/page/slab.lsrk base/page/owner.lsrk base/page/bounded.lsrk base/page/table.lsrk base/page/layout.lsrk,"K owns layout checks, mask decisions, run order, allocation budget, slot reuse and refcounts. Rust owns aligned blocks, typed row operations, membership callbacks and table storage."
 game/store/src/present_work.rs,100,src,complete,3,types.lsrk base/present_work.lsrk,Closed tags and value fields. K owns zero and equality. Rust facade maps fields and discriminants.

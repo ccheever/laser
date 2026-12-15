@@ -367,6 +367,7 @@ pub fn all() {
     ties::trace();
     entity_order();
     table::markers();
+    charges();
 }
 
 fn entity_order() {
@@ -399,6 +400,42 @@ fn entity_order() {
             println!("identity,{},{},{},{},{order},{},{first},{second},{},{}",
                 a.index, a.generation, b.index, b.generation, (a == b) as u32,
                 default.index, default.generation);
+        }
+    }
+}
+
+// A single page. Capture immediately before operations 3 and 4, or
+// release an unedited capture on 5. Record actual rows lent to dense runs.
+fn charges() {
+    for rows in [64usize, 512] {
+        let mut s = store(rows, rows as u32);
+        let mut seed = 1183020;
+        for i in 0..48 {
+            let op = [0, 3, 1, 1, 1, 2, 2, 5, 1, 2, 4, 1, 0, 2, 1, 3][i % 16];
+            let mut words = [0u64; 8];
+            let row = [0, 0, 1, 63, 64, super::next(&mut seed) as usize][i % 6] % rows;
+            let hold = (op >= 3).then(|| s.capture());
+            match op {
+                0 => s.reset_column_counters(),
+                1 | 3 => s.require_mut::<Place>(s.at(row as u32).unwrap()).0 += 1,
+                2 | 4 => s.query::<(&Speed, &mut Place)>().for_each_run(|first, (_, places)| {
+                    for (j, p) in places.iter_mut().enumerate() {
+                        let index = first as usize + j;
+                        words[index / 64] |= 1 << (index % 64);
+                        p.0 += 1;
+                    }
+                }),
+                _ => (),
+            }
+            drop(hold);
+            let st = s.column_stats().into_iter().find(|x| x.name == "Place").unwrap();
+            let mut data = vec![rows as u64, op, row as u64];
+            data.extend(words);
+            data.extend([st.id, st.name.len() as u64, st.class as u64, st.row_bytes as u64,
+                         st.page_rows as u64, st.live_rows as u64, st.allocated_pages as u64,
+                         st.page_slots as u64, st.pages_copied, st.bytes_copied, st.rows_written,
+                         st.copied_subpages_64]);
+            emit("charges", &data);
         }
     }
 }

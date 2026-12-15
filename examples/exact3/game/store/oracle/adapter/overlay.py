@@ -1,6 +1,7 @@
 """Install forwarding bodies only in a scratch copy. Keep Rust tests intact."""
 from .page import page
 from .ties import queue
+from .stats import counters, snapshots
 from .holds import holds
 from .life import life
 from .query import queries
@@ -24,6 +25,7 @@ def body(text, method, code):
 
 
 def stats(s):
+    s = counters(s, replace)
     s = body(s, 'occupancy', '''
         f32::from_bits(crate::k::gs_column_stats_occupancy(
             self.live_rows.try_into().unwrap(), self.allocated_pages.try_into().unwrap(),
@@ -254,6 +256,7 @@ fn main() {
 ''')
     queries(src, stock, replace, body)
     paged(src, stock, replace, body)
+    snapshots(src, replace)
     (src/"refusal.rs").write_text(advice((stock/"refusal.rs").read_text(), replace))
     for crate in ('store', 'core'):
         for p in (original/'game'/crate/'tests').rglob('*'):

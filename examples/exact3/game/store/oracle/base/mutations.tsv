@@ -109,3 +109,11 @@ marker	marker_slot	if slots+pages>cap: return 3	if slots>cap: return 3
 marker	marker_equal	if slots+pages>cap: return 3	if slots+pages>=cap: return 3
 generations	generation_exact	as_u64(len)>remaining/each	as_u64(len)>=remaining/each
 generations	generation_short	as_u64(len)>remaining/each	as_u64(len)>remaining/each+1
+charges	stats_snapshot	result.name=GsSpan(first: 0, count: name_len)	result.name=GsSpan(first: 1, count: name_len)
+charges	stats_bytes	charges.bytes_copied+=bytes	charges.bytes_copied+=1
+charges	stats_page	charges.pages_copied+=1	charges.pages_copied+=2
+charges	stats_write	charges.rows_written+=rows	charges.rows_written+=1
+charges	stats_epoch	if copied!=epoch: return mask	if copied==epoch: return mask
+charges	stats_distinct	if (mask&bit)!=0: return mask	if (mask&bit)==0: return mask
+charges	stats_word	as_u32(1)<<(row>>6)	as_u32(1)<<(row>>7)
+charges	stats_population	touched+=1	touched+=2

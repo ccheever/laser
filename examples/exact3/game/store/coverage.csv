@@ -2,11 +2,11 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/store/examples/limits.rs,28,example,untouched,0,,save group. Full dynamic Wasm store and typed shared blobs. See BLOCKERS.md.
 game/store/examples/paged_bars.rs,69,example,untouched,0,,paged group. Host timing over typed guards. See BLOCKERS.md.
 game/store/src/capture.rs,295,src,untouched,0,,"save group. capture publication, shared values and complete typed codecs. See BLOCKERS.md."
-game/store/src/column.rs,868,src,partial,3,types.lsrk store/allocator.lsrk,"K locates the next hole in a word. Rust retains the page table, row storage, masks and side metadata."
-game/store/src/column/codec.rs,255,src,partial,3,types.lsrk save/column_codec.lsrk vendor/data/digest.lsrk,"K hashes canonical rows, applies seeded page changes and finishes roots. Rust encodes generic values, traverses pages and caches sums."
+game/store/src/column.rs,868,src,partial,3,types.lsrk store/allocator.lsrk base/column_stats.lsrk,"K locates the next hole in a word and charges copied pages and edits. Rust retains the page table, row storage, masks and side metadata."
+game/store/src/column/codec.rs,255,src,partial,3,types.lsrk save/column_codec.lsrk vendor/data/digest.lsrk base/column_stats.lsrk,"K hashes canonical rows, applies seeded page changes, finishes roots and publishes statistics. Rust encodes generic values, traverses pages and caches sums."
 game/store/src/column/derive.rs,194,src,untouched,0,,"marks group. typed picks, row loans and encoding before and after a write. See BLOCKERS.md."
 game/store/src/column/marks.rs,186,src,partial,3,types.lsrk marks/words.lsrk,"K decides row probes, words, spans and next marked bit. Rust manages page selection, watermark, stamps and iterator lifetime."
-game/store/src/column_stats.rs,68,src,partial,3,types.lsrk base/column_stats.lsrk,K owns all three calculations for portable row counts. Rust publishes the snapshot from Cell storage and supplies static names.
+game/store/src/column_stats.rs,68,src,partial,3,types.lsrk base/column_stats.lsrk,K owns counters and snapshot fields plus all three calculations for portable row counts. Rust stores the value in a Cell and supplies static names.
 game/store/src/component.rs,116,src,partial,3,types.lsrk base/component.lsrk,K owns default and comparison plus hash input order and wire/display/shape id/list lookup. Rust supplies generic hash and shape sinks plus type witnesses and list storage.
 game/store/src/dense.rs,350,src,partial,3,types.lsrk query/dense.lsrk query/mask.lsrk,"K enumerates matching runs and splits at source changes. Rust lends typed slices, calls the user and publishes writes."
 game/store/src/guard.rs,159,src,untouched,0,,"holds group. guard loans, locations and unwinding. See BLOCKERS.md."
