@@ -555,6 +555,7 @@ fn live() {
 }
 pub(crate) fn observe(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
     registered(l,scope);
+    role_cases(l,scope);
     match_frames(l,scope);
     bytecode(l, scope);
     subjects(l, scope);
@@ -1200,4 +1201,53 @@ fn handler_lookup(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
         }
     }
     l.action_names = saved;
+}
+
+
+fn role_cases(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
+    use exact_kernel_style::PropId;
+    let at = Span::at(17, 1, 1, 1);
+    let span = Span::at(26, 1, 1, 1);
+    for (role, tag, name, prop) in [
+        (5, "view", "navigationTabAccessory", PropId::ToolbarPlacement),
+        (6, "link", "window", PropId::Target),
+    ] {
+        let mut values = vec![Expr::Bool(false, span), Expr::Bool(true, span)];
+        for bits in [0, (-0.0f64).to_bits(), f64::INFINITY.to_bits(), f64::NEG_INFINITY.to_bits(), f64::NAN.to_bits(), 1] {
+            values.push(Expr::Number(f64::from_bits(bits), span));
+        }
+        if role==5 {
+            values.push(Expr::Unary(contract_syntax::UnOp::Neg, Box::new(Expr::Number(1.,span)),span));
+        }
+        for word in ["", "tab-accessory", "bottom", "auto", "reuse", "new", "NEW", "x\0é"] {
+            values.push(Expr::Str(word.into(), span));
+        }
+        for value in values {
+            let a = Attr {name:name.into(), span:at, value, written:true};
+            let mut rows = Vec::new();
+            let error = l.attr(tag,None,&a,scope,0,&mut rows,&mut vec![],&mut None,None,&[]).err();
+            let (kind,word)=match &a.value {
+                Expr::Str(s,_) => (1,s.as_str()),
+                Expr::Bool(b,_) => (2+u32::from(*b),""),
+                Expr::Number(..) => (4,""),
+                Expr::Unary(..) => (5,"number"),
+                _=>unreachable!(),
+            };
+            let (output,bytes)=if let Some(e)=&error {
+                assert_eq!(e.span,if role==6 || kind==5 {at}else{span});
+                assert!(rows.is_empty());
+                (0,diag(error))
+            } else {
+                assert_eq!(rows.len(),1);
+                assert_eq!(rows[0].id,prop as u16);
+                assert!(rows[0].written);
+                let text=["","tab-accessory","_exact_auto","_exact_reuse","_exact_new"].into_iter().find(|s|{
+                    let (code,_)=l.typed_code(&Expr::Str((*s).into(),span),scope,0).unwrap();
+                    code==rows[0].expr
+                }).unwrap();
+                (role,lit(text))
+            };
+            answer("rewrite",format!("cl_attributes_rewrite_case(role:{role},kind:{kind},word:{},tag:{output},expected:{bytes})",lit(word)));
+        }
+    }
 }

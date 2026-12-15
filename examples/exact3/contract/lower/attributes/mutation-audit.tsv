@@ -23,14 +23,14 @@ scroll_bounds.lsrk	98	1	not bounded or (flex&4)==0	false	refused	1	if not bounde
 scroll_bounds.lsrk	133	1	not	(removed)	refused	1	if not cl_tags_valid(a): return CL_TAGS_BAD
 scroll_bounds.lsrk	137	1	"cl_tags_named(a:,p:,name:b""overflow-y"") and cl_attributes_word(a:,p:,word:b""hidden"")"	false	refused	1	"if cl_tags_named(a:,p:,name:b""overflow-y"") and cl_attributes_word(a:,p:,word:b""hidden""): return 0"
 scroll_bounds.lsrk	141	1	or	and	refused	1	if (flex&3)!=0 or cl_attributes_insets(a:,inline:false): return 0
-attrs.lsrk	39	1	"cl_same(a:name,b:b""window"") and cl_same(a:tag,b:b""link"")"	false	refused	2	"if cl_same(a:name,b:b""window"") and cl_same(a:tag,b:b""link""): return 6"
-attrs.lsrk	80	1	not	(removed)	refused	1	if not iframe and ((src and not media) or ((load or message or sandbox) and not special and not module)):
-attrs.lsrk	81	1	image and src	true	refused	2	"if image and src: return cl_attributes_error(p:0,msg:b""lower-attr-tag\x00write the source as the image's first argument, `image url`: an `image` takes no `src`"",edit dst:)"
-attrs.lsrk	86	1	not	(removed)	refused	2	if not svg and not module and only:
-attrs.lsrk	112	1	not	(removed)	refused	2	"if not area and cl_same(a:name,b:b""markup""):"
-attrs.lsrk	136	1	>=	>	refused	2	state[2]=sc_flag(on:id>=4,mask:1)
-attrs.lsrk	179	1	parts[p]==1	false	refused	2	if parts[p]==1:
-attrs.lsrk	189	1	==	!=	refused	4	if length==CL_NONE: return CL_NONE
+attrs.lsrk	5	1	and	or	refused	1	"if p==CL_NONE or (cl_attributes_has(a:,name:b""pan"") and not cl_attributes_has(a:,name:b""gesture"")): return 0"
+attrs.lsrk	15	1	ignore!=CL_NONE	false	refused	1	if ignore!=CL_NONE:
+attrs.lsrk	50	1	"cl_same(a:name,b:b""text"")"	false	refused	1	"if cl_same(a:name,b:b""text""): id=0"
+attrs.lsrk	80	1	or	and	refused	1	if not iframe and ((src and not media) or ((load or message or sandbox) and not special and not module)):
+attrs.lsrk	123	1	and	or	refused	1	"if stage==0 and cl_same(a:name,b:b""DataTransfer""):"
+attrs.lsrk	126	1	==	!=	refused	1	if stage==3 and cl_attributes_transfer_valid(state[0]): return 0
+attrs.lsrk	214	1	words==2 and f64_from_bits(candidate[2])<0.0	false	refused	1	else if words==2 and f64_from_bits(candidate[2])<0.0: return 0
+attrs.lsrk	240	1	"cl_same(a:word,b:b""reuse"")"	true	refused	1	"if cl_same(a:word,b:b""reuse""): return cl_tags_failure(p:6,size:cl_put(edit dst:,pos:0,part:b""_exact_reuse""))"
 handlers.lsrk	13	1	"cl_same(a:event,b:b""submit"") and cl_same(a:tag,b:b""textarea"")"	true	refused	2	"if cl_same(a:event,b:b""submit"") and cl_same(a:tag,b:b""textarea""):"
 handlers.lsrk	25	1	>	>=	refused	2	if not cl_text(event) or bound>params.len: return CL_TAGS_BAD
 handlers.lsrk	25	1	not	(removed)	refused	2	if not cl_text(event) or bound>params.len: return CL_TAGS_BAD
@@ -47,11 +47,11 @@ routes.lsrk	288	1	or	and	refused	1	if row.len<9 or not cl_text(presentation) or 
 routes.lsrk	324	1	and	or	refused	2	return role!=CL_NONE and (attrs[role]!=1 or cl_tags_is(a:attrs,p:role,word:))
 routes.lsrk	327	1	a[x]!=1 or a[y]!=1	false	refused	2	if a[x]!=1 or a[y]!=1: return true
 routes.lsrk	334	1	or	and	refused	2	if nodes.len%3!=0 or count>links.len/2: return CL_TAGS_BAD
-match_view.lsrk	26	1	"inline or cl_same(a:tag,b:b""p"") or cl_same(a:tag,b:b""button"") or cl_same(a:tag,b:b""link"")"	false	refused	3	"if inline or cl_same(a:tag,b:b""p"") or cl_same(a:tag,b:b""button"") or cl_same(a:tag,b:b""link""): return 2047"
-match_view.lsrk	44	1	not positions.push(p)	true	refused	2	if not positions.push(p): return CL_NONE
-match_view.lsrk	77	1	ordinal>=fields	true	refused	2	if ordinal>=fields: return empty
+match_view.lsrk	26	1	"inline or cl_same(a:tag,b:b""p"") or cl_same(a:tag,b:b""button"") or cl_same(a:tag,b:b""link"")"	false	refused	1	"if inline or cl_same(a:tag,b:b""p"") or cl_same(a:tag,b:b""button"") or cl_same(a:tag,b:b""link""): return 2047"
+match_view.lsrk	44	1	not positions.push(p)	true	refused	1	if not positions.push(p): return CL_NONE
+match_view.lsrk	77	1	ordinal>=fields	true	refused	1	if ordinal>=fields: return empty
 match_view.lsrk	137	1	==	!=	refused	1	"if pattern==0: return cl_put(edit dst:,pos:0,part:b""T"")"
-match_view.lsrk	176	1	source==2	false	refused	4	if source==2: dst[0]=114
-match_view.lsrk	188	1	outcome==0	false	refused	2	if outcome==0:
-match_view.lsrk	223	1	<	<=	refused	2	while p<names.len:
-match_view.lsrk	256	1	==	!=	refused	3	if top==CL_NONE: return CL_NONE
+match_view.lsrk	176	1	source==2	false	refused	1	if source==2: dst[0]=114
+match_view.lsrk	188	1	outcome==0	false	refused	1	if outcome==0:
+match_view.lsrk	223	1	<	<=	refused	1	while p<names.len:
+match_view.lsrk	256	1	==	!=	refused	1	if top==CL_NONE: return CL_NONE

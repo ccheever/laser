@@ -227,3 +227,37 @@ pub fn cl_attrs_drag(field: Slice[u8],list,element: u32,edit program: Slice[u8],
     return cl_attributes_diag(p:0,fmt:b"lower-attr-type\x00\x01 takes a list of strings",a:field,b:b"",c:b"",edit dst:)
   if cl_put(edit dst:program,pos:0,part:b"MBNLEnC]eJ")==CL_NONE: return CL_TAGS_BAD
   return 0
+
+
+// High word 5 or 6 selects the typed property. A zero high word
+// carries a diagnostic. Reply 7 requests a bool-valued conditional.
+@export_abi
+pub fn cl_attrs_rewrite(role,kind: u32,word: Slice[u8],edit dst: Slice[u8]) -> u64:
+  if not cl_text(word) or (role!=5 and role!=6): return CL_TAGS_BAD
+  if role==6:
+    if kind==1:
+      if cl_same(a:word,b:b"auto"): return cl_tags_failure(p:6,size:cl_put(edit dst:,pos:0,part:b"_exact_auto"))
+      if cl_same(a:word,b:b"reuse"): return cl_tags_failure(p:6,size:cl_put(edit dst:,pos:0,part:b"_exact_reuse"))
+      if cl_same(a:word,b:b"new"): return cl_tags_failure(p:6,size:cl_put(edit dst:,pos:0,part:b"_exact_new"))
+    return cl_attributes_error(p:0,msg:b"lower-attr-value\x00`window` on `link` accepts \x22auto\x22, \x22reuse\x22, or \x22new\x22",edit dst:)
+  if kind==5:
+    return cl_attributes_diag(p:0,fmt:b"lower-attr-type\x00`navigationTabAccessory` expects a bool expression, got `\x01`",a:word,b:b"",c:b"",edit dst:)
+  if kind==4:
+    return cl_attributes_error(p:0,msg:b"lower-attr-value\x00`navigationTabAccessory` takes a bool expression or \x22tab-accessory\x22",edit dst:)
+  if kind==2 or (kind==1 and word.len==0): return cl_tags_failure(p:5,size:0)
+  if kind==1 and not cl_same(a:word,b:b"tab-accessory") and not cl_same(a:word,b:b"bottom"):
+    return cl_attributes_diag(p:0,fmt:b"lower-attr-value\x00`navigationTabAccessory` takes a bool, \x22tab-accessory\x22, \x22bottom\x22, or \x22\x22; given \x22\x01\x22",a:word,b:b"",c:b"",edit dst:)
+  var tag: u32=5
+  if kind!=1 and kind!=3: tag=7
+  return cl_tags_failure(p:tag,size:cl_put(edit dst:,pos:0,part:b"tab-accessory"))
+
+// The event diagnostic omits any type containing Unknown, including a
+// nested action parameter. Attribute errors retain its full spelling.
+@export_abi
+pub fn cl_attrs_type_text(rows: Slice[u32],pool: Slice[u8],complete: bool,edit stack: Slice[u32],edit dst: Slice[u8]) -> u32:
+  facets fuel
+  if rows.len%4!=0: return CL_NONE-1
+  if complete:
+    for i in 0..<rows.len/4:
+      if rows[4*i]==12: return 0
+  return ct_ag_display(p:rows,names:pool,edit stack:,edit dst:)

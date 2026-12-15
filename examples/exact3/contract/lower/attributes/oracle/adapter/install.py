@@ -65,6 +65,7 @@ def install(lower):
     for index,name in enumerate(['"decorations"','"atoms"','"atomFaces"','"keep-mounted"','"navigationTabAccessory"','"window" if tag == "link"'],1):
         assert name+' =>' in special
         special=special.replace(name+' =>',str(index)+' =>')
+    special=special[:special.index('            5 =>')]+(here/'role.rs').read_text()
     code=code[:start]+special+code[stop:]
     start=code.index('        let module = native::is_module_tag')
     attrs.write_text(code[:start]+(here/'guard.rs').read_text()+code[code.index('        match target {',start):])
