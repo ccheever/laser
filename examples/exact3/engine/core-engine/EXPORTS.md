@@ -149,3 +149,16 @@ and dark flag. CeSnapshotPair holds a core node and its one-based view.
 | ce_slot_enter, ce_slot_find, ce_slot_caller | Append an immutable caller link. Search from a leaf, including a shadowing empty slot. Read the selected link by its one-based number. Zero means no match. |
 | ce_snapshot_pair, ce_snapshot_view, ce_snapshot_node | Append a resolved correspondence. Forward lookup returns zero if absent. Reverse lookup defaults to the view number. |
 | ce_builder_publish | Append the owner once, only after tree application succeeds or if there were no operations. Return zero without publishing on failure. |
+
+## shared/evaluation.lsrk
+
+CeEvalState owns table handles and plan identity. CeEvalResource and
+CeEvalMutation hold committed resource and mutation cells. CeDevScope
+borrows a state by one-based id. CeEvaluation holds one pending call.
+
+| Calls | Contract |
+| --- | --- |
+| ce_eval_new, ce_eval_hold, ce_eval_scope | Retain one state and lend it with a leaf, the active plan, a per-call derive table and an optional read stream. |
+| ce_eval_inner | Borrow the same lowered steps and omit tracking only in the nested call. |
+| ce_eval_resource, ce_eval_mutation | Read a zero-based cell. A missing value means unit and a missing failure means none. |
+| ce_eval_begin, ce_eval_complete | Start with code offset and length, an optional primary-key program and a distinct scratch table. Complete each requested operation with a borrowed result or error handle. An empty pair is a speculative miss. Actions 1 through 3 are key, list and lookup, 4 and 5 are indexed steps and foreign lowering, 6 executes steps, 7 returns a value and 8 propagates an error. |

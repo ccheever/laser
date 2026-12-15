@@ -1483,3 +1483,15 @@ Wasm. The first sweep rejected 39 of 40. Reading the last slot now
 catches the stricter upper bound and the rerun rejected all 40.
 The shared operation table holds handles to the style owner's objects.
 These two rows overlap the 1,841 lines above. No coverage promotion.
+
+### Snapshot evaluation
+
+After merging 549c1a092f the 139-input graph passed on both targets
+with 11,252 approved and 6,848 residual sites each. The new evaluation
+scope, resource table and speculative lookup dispatcher passed four
+tests on all arms and Wasm and rejected all 40 mutations. This includes
+tracked and foreign calls, isolation of nested reads, all three stages
+of a failed find and propagation of ordinary errors. The evidence covers
+the current view and builder implementations as well. These interfaces
+free the K storage and call selection for the same two snapshot rows.
+The evaluator still supplies steps, values, traps and actual execution.

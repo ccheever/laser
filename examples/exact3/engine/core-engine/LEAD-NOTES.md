@@ -139,6 +139,22 @@ from an unknown feature. No native or shared declaration change.
 
 ## snapshot
 
+For style_snapshot/mod.rs and builder.rs import the records and calls
+from shared/evaluation.lsrk in EXPORTS.md. In both snapshot constructors
+use ce_eval_new then ce_eval_hold with K tables for slot handles,
+CeEvalResource and CeEvalMutation. DevScope.resource and mutation use
+ce_eval_resource and ce_eval_mutation at the original zero-based index.
+Pass the read stream only to the tracking call of ce_eval_scope.
+In eval_in and eval_tracking_in replace the primary-key branch and
+step selection with ce_eval_begin. Supply zero for a missing program.
+Drive ce_eval_complete until action 7 or 8. Give the key path a distinct
+temporary table and pass a missing value for a non-string key. In derive
+use ce_eval_inner to keep nested loads out of the parent trace. Check
+that a substituted lookup and a skipped run are both detected on the
+existing vectors. The 1,841 lines still require the plan and evaluator
+interfaces from NEEDS.md.
+
+
 For style_snapshot/builder.rs and mod.rs import the records and calls
 from shared/projection_store.lsrk in EXPORTS.md and CeDevStyleSnapshot
 from types.lsrk. Replace Builder construction with ce_builder_new. In
