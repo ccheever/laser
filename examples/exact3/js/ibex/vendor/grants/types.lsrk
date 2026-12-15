@@ -27,3 +27,6 @@ record gr_Doc:
 	used: u32
 	used_rows: u32
 	used_text: u32
+	syntax: u32
+	line: u64
+	column: u64

@@ -1,112 +1,301 @@
 use exact_origin_state::*;
-use exact_plan::{builder::PlanBuilder,collection::{Declaration,Operation,WriteSite,SERVED},*};
+use exact_plan::{
+    builder::PlanBuilder,
+    collection::{Declaration, Operation, WriteSite, SERVED},
+    *,
+};
 
-fn head(seq:u64)->Head{Head{seq,last_op:None}}
-fn row(k:&str,title:&str)->Value{Value::record(vec![Value::str(k),Value::str(title)])}
-fn why()->PortRefusal{PortRefusal{code:"busy",message:"later".into(),reason:"Busy".into()}}
-fn value(v:&Value)->u32{
- match v{
- Value::Bool(x)=>1+*x as u32,Value::Option(None)=>3,
- Value::Option(Some(_))=>4,
- Value::List(items)=>items.iter().fold(5,|h,r|{
- let Value::Record(f)=r else{panic!()};
- f.iter().fold(h,|h,v|v.as_str().unwrap().bytes().fold(h,|n,b|n.wrapping_mul(31).wrapping_add(b as u32)))
- }),_=>panic!()
- }
+fn head(seq: u64) -> Head {
+    Head { seq, last_op: None }
 }
-fn writes(ws:&[(SlotsId,Value)])->u32{
- ws.iter().fold(0u32,|h,(s,v)|h.wrapping_mul(37).wrapping_add(s.0).wrapping_mul(31).wrapping_add(value(v)))
+fn row(k: &str, title: &str) -> Value {
+    Value::record(vec![Value::str(k), Value::str(title)])
 }
-fn work(ws:Vec<OriginWork>)->u32{
- ws.into_iter().fold(0u32,|h,w|h*10000+match w{
- OriginWork::Open=>1,OriginWork::Edit{op,expected,points}=>2+op.counter as u32*100+expected.seq as u32*10+points.len() as u32,
- OriginWork::Read{read,limit}=>3+read as u32*100+limit as u32,
- })
+fn why() -> PortRefusal {
+    PortRefusal {
+        code: "busy",
+        message: "later".into(),
+        reason: "Busy".into(),
+    }
 }
-fn trace(mode:u32,events:&[u32]){
- let mut b=PlanBuilder::new(0,0);
- let text=b.primitive(TypeKind::String);
- let shape=b.record("Note",&[("id",text),("title",text)]);
- let argument=b.constant(&Value::Unit);
- let action=b.action("add",&[],&[],argument);
- let plan=b.plan();
- let served=mode==1||mode==2;
- let decl=Declaration{
-    name:"notes".into(),shape,key:FieldsId(0),authority:if served{SERVED}else{0},
-    order:if mode==2{vec![1]}else{vec![]},region:RegionsId(0),pitch:48.,
-    pending:SlotsId(1),current:SlotsId(2),failure:SlotsId(3),entities:vec![],served:None,
-    sites:vec![WriteSite{action,statement_offset:7,operation:Operation::Add,argument,pending:Some(SlotsId(4)),result:Some(SlotsId(5))}]};
- let draws=Draws::Replay((1..=12).map(|turn|RecordedDraw{turn,site:if mode==4{2}else{0},bytes:vec![turn as u8;if mode==5{15}else{16}]}).collect());
- let mut s=OriginState::new(decl,SlotsId(0),0,Default::default(),384.,1,draws);
- if served{s.set_page_links(Some(&PageLinks::PAGED));}
- if mode==2{s.set_window_links(Some(&WindowLinks::EXTENDED));}
- s.set_limit(2);
- println!("start {mode}");
- let mut offered=vec![];
- for &event in events{
- let mut status=0;
- let mut payload=0;
- let mut journal=vec![];
- let op=Op{epoch:1,counter:1};
- let answer=match event{
- 1=>Some(OriginAnswer::Opened(Ok(head(0)))),
- 2=>Some(OriginAnswer::Window{read:1,rows:Ok((head(0),vec![row("b","B")]))}),
- 3=>Some(OriginAnswer::Window{read:1,rows:Ok((head(0),vec![row("b","B"),row("b","B")]))}),
- 4=>Some(OriginAnswer::Sourced),
- 5|6|7|8=>Some(OriginAnswer::Paged{head:head(match event{5=>1,6=>2,7=>2,_=>5}),more:event!=8,rows:match event{
- 5=>vec![row("a","A"),row("b","X")],6=>vec![row("z","Z")],_=>vec![row("b","B")]}}),
- 9=>Some(OriginAnswer::Window{read:2,rows:Err(why())}),
- 10=>Some(OriginAnswer::Window{read:3,rows:Ok((head(5),vec![row("a","A")]))}),
- 11=>Some(OriginAnswer::Refused{op,why:why()}),
- 12=>Some(OriginAnswer::Reconcile{op}),
- 13=>Some(OriginAnswer::Committed{op,head:Head{seq:1,last_op:Some(op)}}),
- 14=>Some(OriginAnswer::Window{read:2,rows:Ok((head(0),vec![]))}),
- 15=>Some(OriginAnswer::Served(Err(why()))),
- 16=>Some(OriginAnswer::Served(Ok(head(1)))),
- _=>None};
- if let Some(answer)=answer{
- match s.fits(&answer){
- Ok(())=>{let (due,line,what)=s.apply_answer_pure(answer,true);status=due as u32;payload=what.len() as u32+line.map_or(0,|x|x.len() as u32)},
- Err(e)=>status=100+e.len() as u32
- }
- }else{match event{
- 20=>{offered=s.begin_publish();payload=writes(&offered);}
- 21|22=>{payload=writes(&s.conclude_publish(std::mem::take(&mut offered),event==21,true));}
- 23=>status=s.take_owed_read() as u32,
- 24=>s.force_demand_read(),
- 25=>status=s.clear_refused_publication() as u32,
- 26=>status=s.set_viewport(385.) as u32,
- 30=>{
- let slots=vec![Value::Bool(false);6];
- let result=s.capture_with::<false,_>(plan,action,10,&slots,|_,hook|{
-  hook(0,&[],true,&mut |_,_,_|Ok(Value::record(vec![Value::str("a")])))?;
-  Ok(())
- },|_,fix|fix);
- match result{Ok(ws)=>payload=writes(&ws),Err(e)=>status=100+e.len() as u32}
- }
- 31|32=>s.concluded(event==32),
- 33|34=>status=s.turn_ended_pure(plan,event==33,true,&mut journal) as u32,
- 35=>status=s.finish_replay().err().map_or(0,|x|x.capability().len() as u32),
- _=>panic!()
- }}
- let c=s.counts();
- let state=[event,status,payload,work(s.take_work()),s.head().map_or(999,|h|h.seq as u32),s.waiting() as u32,
- s.rollbacks_owed() as u32,s.unconfirmed() as u32,s.unshown_refusals() as u32,s.has_owed() as u32,s.ask_is_out() as u32,
- s.limit() as u32,s.live_read().map_or(0,|r|r.0 as u32),s.draws().len() as u32];
- let count=[c.edits,c.head_uses,c.reads,c.read_rows,c.entering,c.changed,c.leaving,c.captures,c.add_result_values,c.stamp_floor_reads,c.stamped_points,c.probes,c.shifts,c.diffed,c.copied,c.validated,c.updates,c.publications];
- println!("{}",state.iter().copied().chain(count.map(|n|n as u32)).map(|n|n.to_string()).collect::<Vec<_>>().join(" "));
- }
+fn value(v: &Value) -> u32 {
+    match v {
+        Value::Bool(x) => 1 + *x as u32,
+        Value::Option(None) => 3,
+        Value::Option(Some(_)) => 4,
+        Value::List(items) => items.iter().fold(5, |h, r| {
+            let Value::Record(f) = r else { panic!() };
+            f.iter().fold(h, |h, v| {
+                v.as_str()
+                    .unwrap()
+                    .bytes()
+                    .fold(h, |n, b| n.wrapping_mul(31).wrapping_add(b as u32))
+            })
+        }),
+        _ => panic!(),
+    }
 }
-pub fn all(){
- trace(0,&[35,1,1,3,2,20,22,25,20,21,30,32,33,30,31,34,20,21,30,31,33,30,31,33,11,20,22,25,20,21,26]);
- trace(0,&[1,2,20,21,30,31,33,12,13,20,21]);
- trace(0,&[1,2,20,21,30,31,33,13,14,24,24,23]);
- for mode in [1,2]{
- trace(mode,&[1,3,2,20,21,4,5,20,21,4,6,4,7,4,8,20,21,9,20,22,23,23,10,20,21]);
- trace(mode,&[1,2,20,21,4,15,20,22,25,20,21]);
- trace(mode,&[1,2,20,21,4,16,20,21]);
- }
- for mode in [4,5]{trace(mode,&[35,30,30,35]);}
- trace(0,&[30,31,33,30,31,34,20,21]);
+fn writes(ws: &[(SlotsId, Value)]) -> u32 {
+    ws.iter().fold(0u32, |h, (s, v)| {
+        h.wrapping_mul(37)
+            .wrapping_add(s.0)
+            .wrapping_mul(31)
+            .wrapping_add(value(v))
+    })
 }
-fn main(){all()}
+fn work(ws: Vec<OriginWork>) -> u32 {
+    ws.into_iter().fold(0u32, |h, w| {
+        h * 10000
+            + match w {
+                OriginWork::Open => 1,
+                OriginWork::Edit {
+                    op,
+                    expected,
+                    points,
+                } => 2 + op.counter as u32 * 100 + expected.seq as u32 * 10 + points.len() as u32,
+                OriginWork::Read { read, limit } => 3 + read as u32 * 100 + limit as u32,
+            }
+    })
+}
+fn trace(mode: u32, events: &[u32]) {
+    let mut b = PlanBuilder::new(0, 0);
+    let text = b.primitive(TypeKind::String);
+    let shape = b.record("Note", &[("id", text), ("title", text)]);
+    let argument = b.constant(&Value::Unit);
+    let action = b.action("add", &[], &[], argument);
+    let plan = b.plan();
+    let served = mode == 1 || mode == 2;
+    let decl = Declaration {
+        name: "notes".into(),
+        shape,
+        key: FieldsId(0),
+        authority: if served { SERVED } else { 0 },
+        order: if mode == 2 { vec![1] } else { vec![] },
+        region: RegionsId(0),
+        pitch: 48.,
+        pending: SlotsId(1),
+        current: SlotsId(2),
+        failure: SlotsId(3),
+        entities: vec![],
+        served: None,
+        sites: vec![WriteSite {
+            action,
+            statement_offset: 7,
+            operation: Operation::Add,
+            argument,
+            pending: Some(SlotsId(4)),
+            result: Some(SlotsId(5)),
+        }],
+    };
+    let draws = Draws::Replay(
+        (1..=12)
+            .map(|turn| RecordedDraw {
+                turn,
+                site: if mode == 4 { 2 } else { 0 },
+                bytes: vec![turn as u8; if mode == 5 { 15 } else { 16 }],
+            })
+            .collect(),
+    );
+    let mut s = OriginState::new(decl, SlotsId(0), 0, Default::default(), 384., 1, draws);
+    if served {
+        s.set_page_links(Some(&PageLinks::PAGED));
+    }
+    if mode == 2 {
+        s.set_window_links(Some(&WindowLinks::EXTENDED));
+    }
+    s.set_limit(2);
+    println!("start {mode}");
+    let mut offered = vec![];
+    for &event in events {
+        let mut status = 0;
+        let mut payload = 0;
+        let mut journal = vec![];
+        let op = Op {
+            epoch: 1,
+            counter: 1,
+        };
+        let answer = match event {
+            1 => Some(OriginAnswer::Opened(Ok(head(0)))),
+            2 => Some(OriginAnswer::Window {
+                read: 1,
+                rows: Ok((head(0), vec![row("b", "B")])),
+            }),
+            3 => Some(OriginAnswer::Window {
+                read: 1,
+                rows: Ok((head(0), vec![row("b", "B"), row("b", "B")])),
+            }),
+            4 => Some(OriginAnswer::Sourced),
+            5 | 6 | 7 | 8 => Some(OriginAnswer::Paged {
+                head: head(match event {
+                    5 => 1,
+                    6 => 2,
+                    7 => 2,
+                    _ => 5,
+                }),
+                more: event != 8,
+                rows: match event {
+                    5 => vec![row("a", "A"), row("b", "X")],
+                    6 => vec![row("z", "Z")],
+                    _ => vec![row("b", "B")],
+                },
+            }),
+            9 => Some(OriginAnswer::Window {
+                read: 2,
+                rows: Err(why()),
+            }),
+            10 => Some(OriginAnswer::Window {
+                read: 3,
+                rows: Ok((head(5), vec![row("a", "A")])),
+            }),
+            11 => Some(OriginAnswer::Refused { op, why: why() }),
+            12 => Some(OriginAnswer::Reconcile { op }),
+            13 => Some(OriginAnswer::Committed {
+                op,
+                head: Head {
+                    seq: 1,
+                    last_op: Some(op),
+                },
+            }),
+            14 => Some(OriginAnswer::Window {
+                read: 2,
+                rows: Ok((head(0), vec![])),
+            }),
+            15 => Some(OriginAnswer::Served(Err(why()))),
+            16 => Some(OriginAnswer::Served(Ok(head(1)))),
+            _ => None,
+        };
+        if let Some(answer) = answer {
+            match s.fits(&answer) {
+                Ok(()) => {
+                    let (due, line, what) = s.apply_answer_pure(answer, true);
+                    status = due as u32;
+                    payload = what.len() as u32 + line.map_or(0, |x| x.len() as u32)
+                }
+                Err(e) => status = 100 + e.len() as u32,
+            }
+        } else {
+            match event {
+                20 => {
+                    offered = s.begin_publish();
+                    payload = writes(&offered);
+                }
+                21 | 22 => {
+                    payload = writes(&s.conclude_publish(
+                        std::mem::take(&mut offered),
+                        event == 21,
+                        true,
+                    ));
+                }
+                23 => status = s.take_owed_read() as u32,
+                24 => s.force_demand_read(),
+                25 => status = s.clear_refused_publication() as u32,
+                26 => status = s.set_viewport(385.) as u32,
+                30 => {
+                    let slots = vec![Value::Bool(false); 6];
+                    let result = s.capture_with::<false, _>(
+                        plan,
+                        action,
+                        10,
+                        &slots,
+                        |_, hook| {
+                            hook(0, &[], true, &mut |_, _, _| {
+                                Ok(Value::record(vec![Value::str("a")]))
+                            })?;
+                            Ok(())
+                        },
+                        |_, fix| fix,
+                    );
+                    match result {
+                        Ok(ws) => payload = writes(&ws),
+                        Err(e) => status = 100 + e.len() as u32,
+                    }
+                }
+                31 | 32 => s.concluded(event == 32),
+                33 | 34 => status = s.turn_ended_pure(plan, event == 33, true, &mut journal) as u32,
+                35 => {
+                    status = s
+                        .finish_replay()
+                        .err()
+                        .map_or(0, |x| x.capability().len() as u32)
+                }
+                _ => panic!(),
+            }
+        }
+        let c = s.counts();
+        let state = [
+            event,
+            status,
+            payload,
+            work(s.take_work()),
+            s.head().map_or(999, |h| h.seq as u32),
+            s.waiting() as u32,
+            s.rollbacks_owed() as u32,
+            s.unconfirmed() as u32,
+            s.unshown_refusals() as u32,
+            s.has_owed() as u32,
+            s.ask_is_out() as u32,
+            s.limit() as u32,
+            s.live_read().map_or(0, |r| r.0 as u32),
+            s.draws().len() as u32,
+        ];
+        let count = [
+            c.edits,
+            c.head_uses,
+            c.reads,
+            c.read_rows,
+            c.entering,
+            c.changed,
+            c.leaving,
+            c.captures,
+            c.add_result_values,
+            c.stamp_floor_reads,
+            c.stamped_points,
+            c.probes,
+            c.shifts,
+            c.diffed,
+            c.copied,
+            c.validated,
+            c.updates,
+            c.publications,
+        ];
+        println!(
+            "{}",
+            state
+                .iter()
+                .copied()
+                .chain(count.map(|n| n as u32))
+                .map(|n| n.to_string())
+                .collect::<Vec<_>>()
+                .join(" ")
+        );
+    }
+}
+pub fn all() {
+    trace(
+        0,
+        &[
+            35, 1, 1, 3, 2, 20, 22, 25, 20, 21, 30, 32, 33, 30, 31, 34, 20, 21, 30, 31, 33, 30, 31,
+            33, 11, 20, 22, 25, 20, 21, 26,
+        ],
+    );
+    trace(0, &[1, 2, 20, 21, 30, 31, 33, 12, 13, 20, 21]);
+    trace(0, &[1, 2, 20, 21, 30, 31, 33, 13, 14, 24, 24, 23]);
+    for mode in [1, 2] {
+        trace(
+            mode,
+            &[
+                1, 3, 2, 20, 21, 4, 5, 20, 21, 4, 6, 4, 7, 4, 8, 20, 21, 9, 20, 22, 23, 23, 10, 20,
+                21,
+            ],
+        );
+        trace(mode, &[1, 2, 20, 21, 4, 15, 20, 22, 25, 20, 21]);
+        trace(mode, &[1, 2, 20, 21, 4, 16, 20, 21]);
+    }
+    for mode in [4, 5] {
+        trace(mode, &[35, 30, 30, 35]);
+    }
+    trace(0, &[30, 31, 33, 30, 31, 34, 20, 21]);
+}
+fn main() {
+    all()
+}

@@ -1,1 +1,10 @@
+vendor/base/002/text.lsrk
+vendor/base/002/number.lsrk
+vendor/base/002/json.lsrk
+checkpoint.lsrk
 frame.lsrk
+json.lsrk
+build.lsrk
+record.lsrk
+wire.lsrk
+schema.lsrk

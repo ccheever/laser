@@ -1,0 +1,126 @@
+fn gc_resource_transition(edit s: GcResourceSlot, edit pool: Slice[u64], edit loans: Slice[u64], edit saved: GcResourceCapture, op, arg: u32, rev: u64) -> u32:
+	facets no_gc
+	if op==1:
+		if not gc_world_insert_resource(edit s:, edit pool:, value: arg, revision: rev): return 2
+	else if op==3:
+		if not gc_resource_capture(s:, edit pool:, edit saved:): return 2
+	else if op==4:
+		if not gc_resource_restore(edit s:, edit pool:, saved:, revision: rev): return 2
+	else if op==6:
+		let r=gc_world_resource(edit s:, edit loans:)
+		if r.status==1: return 1
+		if not gc_resource_return(edit s:, edit loans:, loan: r): return 2
+	else if op==7:
+		let a=gc_world_resource(edit s:, edit loans:)
+		let b=gc_world_resource(edit s:, edit loans:)
+		let c=gc_world_resource_mut(edit s:, edit loans:, frozen: false)
+		if c.status!=2: return 2
+		if not gc_resource_return(edit s:, edit loans:, loan: b): return 2
+		if not gc_resource_return(edit s:, edit loans:, loan: a): return 2
+		return 1
+	else:
+		let before=s.revision
+		let r=gc_world_resource_mut(edit s:, edit loans:, frozen: false)
+		if r.status!=0 or s.revision!=before: return 2
+		var refused: u32=0
+		if op==2:
+			let value=gc_resource_get(s:, pool:)+%arg
+			if not gc_resource_write(edit s:, edit pool:, loan: r, revision: rev, value:): return 2
+			let next=gc_resource_get(s:, pool:)+%1
+			if not gc_resource_write(edit s:, edit pool:, loan: r, revision: rev+1, value: next): return 2
+			if s.revision!=rev: return 2
+		else if op==5:
+			let read=gc_world_try_resource(edit s:, edit loans:)
+			if read.status==2: refused=1
+		else if op==9:
+			let second=gc_world_resource_mut(edit s:, edit loans:, frozen: false)
+			if second.status==2: refused=1
+		else if op!=8:
+			return 2
+		if not gc_resource_return(edit s:, edit loans:, loan: r): return 2
+		return refused
+	return 0
+
+// Each trace starts with tag 14. Probe histories are independent even
+// when a loaded world is stepped between calls to the original world.
+@export_abi
+pub fn gc_resources_replay(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var s=gc_resources_new(false)
+	var saved=gc_resource_current(s)
+	var pool: FixedArray[u64, 12]=fixed_new()
+	var loans: FixedArray[u64, 4]=fixed_new()
+	var history: FixedArray[u64, 32]=fixed_new()
+	var last: u32=0
+	var pos: u32=0
+	while pos<data.len:
+		let err=pos+1
+		let op=as_u32(data.read_u64_le(pos))
+		if op==14:
+			for i in 0..<32:
+				history[i]=0
+			pos+=8
+			continue
+		if op==13:
+			let hz=as_u32(data.read_u64_le(pos+8))
+			if as_u64(f32_to_bits(gc_world_dt(hz)))!=data.read_u64_le(pos+16): return err
+			if as_u64(gc_world_hz(hz))!=data.read_u64_le(pos+24): return err
+			pos+=32
+			continue
+		if op==12:
+			let n=as_u32(data.read_u64_le(pos+8))
+			pos+=16
+			if history.at(last)!=as_u64(n)+1: return err
+			for i in 0..<n:
+				if history.at(last+1+i)!=data.read_u64_le(pos): return err
+				pos+=8
+			continue
+		if op==11:
+			if data.read_u64_le(pos+8)!=0: return err
+			pos+=16
+			continue
+		if op==10:
+			last=as_u32(data.read_u64_le(pos+8))*16
+			let tick=gc_world_tick(data.read_u64_le(pos+16))
+			let hz=as_u32(data.read_u64_le(pos+24))
+			if as_u64(f32_to_bits(gc_world_dt(hz)))!=data.read_u64_le(pos+32): return err
+			let write=data.read_u64_le(pos+40)!=0
+			let panic=data.read_u64_le(pos+48)!=0
+			var b=gc_world_boundary(tick: tick.value, frozen: false)
+			if gc_world_next_hook(edit b:, hooks: b"\x01\x00")!=0: return err
+			let count=history.at(last)+1
+			history[last]=count
+			history[last+as_u32(count)]=b.tick
+			var exit_code: u32=0
+			if write:
+				let r=gc_world_resource_mut(edit s:, edit loans: loans.as_mut_slice(), frozen: b.frozen)
+				if r.status!=3: return err
+				exit_code=1
+			else if panic:
+				exit_code=2
+			if not gc_world_hook_result(edit b:, failure: exit_code): return err
+			if gc_world_next_hook(edit b:, hooks: b"\x01\x00")!=4294967295: return err
+			if b.taken or b.waiting or b.frozen: return err
+			if as_u64(b.failure)!=data.read_u64_le(pos+56): return err
+			if count!=data.read_u64_le(pos+64) or b.tick!=data.read_u64_le(pos+72): return err
+			pos+=80
+			continue
+		let arg=as_u32(data.read_u64_le(pos+8))
+		var refused: u32=0
+		if op==0:
+			s=gc_resources_new(false)
+			saved=gc_resource_current(s)
+			for i in 0..<12:
+				pool[i]=0
+		else:
+			refused=gc_resource_transition(edit s:, edit pool: pool.as_mut_slice(), edit loans: loans.as_mut_slice(), edit saved:, op:, arg:, rev: as_u64(pos))
+		if as_u64(refused)!=data.read_u64_le(pos+16): return err
+		if (s.row!=0)!=(data.read_u64_le(pos+24)!=0): return err
+		if s.row!=0:
+			let value=gc_resource_get(s:, pool: pool.as_slice())
+			if as_u64(value)!=data.read_u64_le(pos+32): return err
+		let hash=gc_resource_hash(edit s:, pool: pool.as_slice(), cached: true)
+		if hash!=data.read_u64_le(pos+40): return err
+		if gc_resource_hash(edit s:, pool: pool.as_slice(), cached: false)!=hash: return err
+		pos+=48
+	return 0

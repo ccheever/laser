@@ -1,6 +1,5 @@
 #[cfg(not(adapter))]
-#[path = "../../../../../rust/fs/src/windows_path.rs"]
-mod reference;
+include!(env!("FS_WINDOWS_MODULE"));
 #[cfg(adapter)]
 #[path = "adapter/windows.rs"]
 mod reference;

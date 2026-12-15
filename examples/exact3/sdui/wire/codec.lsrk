@@ -273,7 +273,7 @@ pub fn sw_decode(src: Slice[u8], sandbox: bool, edit q: SwBudget, edit t: Slice[
 @export_abi
 pub fn sw_encode(src: Slice[u8], edit t: Slice[u64], sandbox, checked: bool, edit dst: Slice[u8], edit stack: Slice[u32]) -> SwIO:
 	if checked and t.len!=0 and t[0]==2:
-		let e=sw_headers(d: t, frame: true, sandbox:)
+		let e=sw_headers(edit d: t, sandbox:)
 		if e!=0: return SwIO(p: 0, err: e)
 	if stack.len<18: return SwIO(p: 0, err: 5)
 	var c=sw_io()

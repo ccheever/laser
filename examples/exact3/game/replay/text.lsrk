@@ -7,12 +7,6 @@ fn gr_plain(ch: u8) -> bool:
 	if ch>=97 and ch<=122: return true
 	return ch==95 or ch==45 or ch==46 or ch==47
 
-fn gr_digit(ch: u8) -> u32:
-	if ch>=48 and ch<=57: return as_u32(ch)-48
-	if ch>=65 and ch<=70: return as_u32(ch)-55
-	if ch>=97 and ch<=102: return as_u32(ch)-87
-	return 16
-
 @export_abi
 pub fn gr_escape(edit dst: Slice[u8], data: Slice[u8], name: bool) -> u32:
 	if name and not gd_utf8(data): return GD_NONE
@@ -49,10 +43,10 @@ pub fn gr_unescape(edit dst: Slice[u8], data: Slice[u8], name: bool) -> GrToken:
 		else:
 			if name: i+=1
 			if data.len-i<2: return GrToken(code: 944, written: 0, at: i)
-			var hi=gr_digit(data[i])
+			var hi=base_nibble(as_u32(data[i]))
 			// from_str_radix also accepts a leading plus.
 			if data[i]==43: hi=0
-			let lo=gr_digit(data[i+1])
+			let lo=base_nibble(as_u32(data[i+1]))
 			if hi>15 or lo>15:
 				if name and i+2<data.len:
 					let next=data[i+2]

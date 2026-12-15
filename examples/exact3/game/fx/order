@@ -17,3 +17,12 @@ minify.lsrk
 shader.lsrk
 frames.lsrk
 effect.lsrk
+types.lsrk
+history.lsrk
+commands.lsrk
+look.lsrk
+particle.lsrk
+vendor/base/text.lsrk
+admission.lsrk
+builders.lsrk
+reading.lsrk

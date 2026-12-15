@@ -133,3 +133,59 @@ Renaming that local to sink passed all 17 checks. The aggregate checks
 are 150 world and graph tests, 226 portable tests, 60 script ticks, one
 digest, 40 additional tests, 17 narrowing calls, two example tests and
 four membership traces. The mutation controls repeat a subset.
+
+## Persistent overlap grid
+
+Each node carries an offset, length and capacity. A capacity check
+precedes deletion of any old edge. Reusing segments and asking the
+caller to resize on demand makes the graph persist across calls without
+exporting an Arena. Queries scan the live rows in index order. This
+costs more on sparse grids and can retain abandoned segments until
+drop. The caller supplies zeroed backing and invokes the visitor.
+
+The separate-call trace matched the batch oracle and the public Rust
+adapter reproduced the complete captured file. The two graph tests
+also exercised short loans, invalid bounds, overflow, generation changes,
+cloning and removal. The removal and exact-credit mutations both failed.
+The full spatial and steer suites passed. A supplementary physics-2d
+run failed in earlier_rows.rs:48. Stock Rust failed the same case with
+the same first difference. The rest of this optional suite is reported
+in the lane report. Set CHECK_PHYSICS=1 to include it.
+
+```
+raw_worlds_continue_as_the_earlier_tree_stepped_them
+left:  resting reserved [0, 1] Invalid("reserved_body_flags") ...
+right: resting reserved [0, 1] 857c737db5c9ef56 ...
+```
+
+## Member protocol
+
+The reader requires a real borrow of each run. The caller retains its
+Vec backing. K requests masks by position, chooses insertion offsets,
+spare reuse and capacities, plans all movement callbacks and computes
+the accounting record. A K heap permutation orders the diagnostic
+listing. The standalone packed version retains all storage inside K.
+The unchanged private tests and public suites passed through the live
+adapter. The reference has direct access to capacity in these tests.
+
+A reversal of the directory comparison survived the first four controls
+(`4/4 passed`). Searching and inserting in consistently reversed order
+preserved layer unions. The new private invariant checks both insertion
+positions beside one existing mask. It rejects the reversal with
+`FAIL test_space_member_callbacks: pilot=Ok(10)`. Suppressing the shift
+source increment fails at step 1. The protocol now passes five tests and
+rejects five membership mutations.
+
+## Live cell directory
+
+The persistent path uses two u64 words per sparse slot and one per
+dense slot. It reuses addresses of retired cells. The caller supplies
+the key and a possible free place. K chooses placement, closes probe
+gaps, computes the dense bounds with hysteresis, masks slots and
+advances a row cursor. A separate oracle built with the source cells
+and members modules recorded 80 additions and removals across growth
+thresholds, reuse, tile order, dense layout and a final sorted walk.
+Changing the growth test by one slot failed at step 108 in the trace.
+The unmodified debug spatial and steering suites passed. The registry
+of Rust Members remains borrowed through the adapter. The maximum
+size of one flattened buffer is u32 words.

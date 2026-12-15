@@ -1,0 +1,185 @@
+// Debug representation for property literals and locality diagnostics.
+fn ca_quote(x: Slice[u8], i: u32, edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=ca_byte(edit d:, p: pos, v: 34)
+	let n=ca_len(x:, i:)
+	let hex=b"0123456789abcdef"
+	for j in 0..<n:
+		let ch=x[i+25+j]
+		if ch==34 or ch==92:
+			p=ca_byte(edit d:, p:, v: 92)
+			p=ca_byte(edit d:, p:, v: ch)
+		else if ch==10 or ch==9 or ch==13 or ch==0:
+			p=ca_byte(edit d:, p:, v: 92)
+			if ch==10:
+				p=ca_text(edit d:, p:, s: b"n")
+			else if ch==9:
+				p=ca_text(edit d:, p:, s: b"t")
+			else if ch==13:
+				p=ca_text(edit d:, p:, s: b"r")
+			else:
+				p=ca_text(edit d:, p:, s: b"0")
+		else if ch<32 or ch==127:
+			p=ca_byte(edit d:, p:, v: 92)
+			p=ca_text(edit d:, p:, s: b"u{")
+			let v=as_u32(ch)
+			if v>=16: p=ca_byte(edit d:, p:, v: hex[v/16])
+			p=ca_byte(edit d:, p:, v: hex[v%16])
+			p=ca_text(edit d:, p:, s: b"}")
+		else:
+			p=ca_byte(edit d:, p:, v: ch)
+	return ca_byte(edit d:, p:, v: 34)
+
+fn ca_float(x: Slice[u8], lit: u32, edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=pos
+	let i=lit&0x7fffffff
+	var a=i+25
+	let z=ca_start(x:, i:)
+	if a==z: return p
+	let neg=x[a]==45
+	if neg: a+=1
+	if neg!=((lit>>31)!=0):
+		p=ca_text(edit d:, p:, s: b"-")
+	var start=a
+	var point=z
+	var last=a
+	var j=a
+	while j<z:
+		if x[j]==46:
+			point=j
+		else if x[j]!=48:
+			last=j
+		if start==j and (x[j]==48 or x[j]==46): start+=1
+		j+=1
+	if point-a>16 or start>point+4:
+		p=ca_byte(edit d:, p:, v: x[start])
+		if last>start:
+			p=ca_text(edit d:, p:, s: b".")
+			j=start+1
+			while j<=last:
+				if x[j]!=46: p=ca_byte(edit d:, p:, v: x[j])
+				j+=1
+		if start>point:
+			p=ca_text(edit d:, p:, s: b"e-")
+			p=ca_num(edit d:, pos: p, n: start-point)
+		else:
+			p=ca_text(edit d:, p:, s: b"e")
+			p=ca_num(edit d:, pos: p, n: point-start-1)
+	else:
+		j=a
+		while j<z:
+			p=ca_byte(edit d:, p:, v: x[j])
+			j+=1
+		if point==z:
+			p=ca_text(edit d:, p:, s: b".0")
+	return p
+
+fn ca_refusal(x: Slice[u8], w: Slice[u32], v,test: u32, edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=pos
+	if v>=5 and w[v]<33:
+		let n=w[v]
+		for j in 0..<n:
+			let lit=w[v+1+j]
+			if not ca_fits_lit(x:, lit:, test:):
+				p=ca_text(edit d:, p:, s: b"value ")
+				let i=lit&0x7fffffff
+				if lit==5:
+					p=ca_text(edit d:, p:, s: b"Bool(false)")
+				else if lit==6:
+					p=ca_text(edit d:, p:, s: b"Bool(true)")
+				else if ca_tag(x:, i:)==CA_NUMBER:
+					p=ca_text(edit d:, p:, s: b"Number(")
+					p=ca_float(x:, lit:, edit d:, pos: p)
+					p=ca_text(edit d:, p:, s: b")")
+				else if ca_tag(x:, i:)==CA_STR:
+					p=ca_text(edit d:, p:, s: b"String(")
+					p=ca_quote(x:, i:, edit d:, pos: p)
+					p=ca_text(edit d:, p:, s: b")")
+				else:
+					p=ca_name(edit d:, p:, x:, i:)
+				p=ca_text(edit d:, p:, s: b" is outside the candidate")
+				p=ca_byte(edit d:, p:, v: 0)
+				return p
+	if v==2:
+		p=ca_text(edit d:, p:, s: b"a whole number is not confined to the candidate set")
+		p=ca_byte(edit d:, p:, v: 0)
+	else if v==3:
+		p=ca_text(edit d:, p:, s: b"a finite number need not be whole or confined to the candidate set")
+		p=ca_byte(edit d:, p:, v: 0)
+	else:
+		p=ca_text(edit d:, p:, s: b"the value is not bounded (free input, host value or unsupported expression)")
+		p=ca_byte(edit d:, p:, v: 0)
+	return p
+
+fn ca_hold(x: Slice[u8], c,line: u32, edit w: Slice[u32], edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	let test=ca_child(x:, i: line)
+	let t=ca_tag(x:, i: test)
+	var p=ca_byte(edit d:, p: pos, v: 2)
+	if t==CA_STAYS:
+		p=ca_text(edit d:, p:, s: b"stays")
+		p=ca_byte(edit d:, p:, v: 0)
+	else if t==CA_WHOLE:
+		p=ca_text(edit d:, p:, s: b"whole")
+		p=ca_byte(edit d:, p:, v: 0)
+	else:
+		p=ca_text(edit d:, p:, s: b"set")
+		p=ca_byte(edit d:, p:, v: 0)
+		if t!=CA_SET:
+			p=ca_text(edit d:, p:, s: b"this predicate has no suggestion walk")
+			p=ca_byte(edit d:, p:, v: 0)
+			return p
+	let slot=ca_find(x:, root: c, tag: CA_STATE, key: line)
+	if slot==0 and t==CA_STAYS:
+		p=ca_text(edit d:, p:, s: b"`")
+		p=ca_name(edit d:, p:, x:, i: line)
+		p=ca_text(edit d:, p:, s: b"` is not a state with enumerable assignments")
+		p=ca_byte(edit d:, p:, v: 0)
+		return p
+	if slot!=0:
+		if t!=CA_STAYS:
+			let initial=ca_eval(x:, c:, root: ca_child(x:, i: slot), edit w:)
+			if w[24]!=0: return CA_FULL
+			if not ca_fits(x:, w:, v: initial, test:):
+				p=ca_text(edit d:, p:, s: b"`")
+				p=ca_name(edit d:, p:, x:, i: line)
+				p=ca_text(edit d:, p:, s: b"` initializer: ")
+				return ca_refusal(x:, w:, v: initial, test:, edit d:, pos: p)
+		var i=ca_start(x:, i: c)
+		while i<ca_end(x:, i: c):
+			let tag=ca_tag(x:, i:)
+			if tag==CA_CALL:
+				i=ca_end(x:, i:)
+				continue
+			if (tag==CA_ASSIGN or tag==CA_SEND) and ca_same(x:, a: i, b: line):
+				let expr=ca_child(x:, i:)
+				let same=ca_tag(x:, i: expr)==CA_IDENT and ca_same(x:, a: i, b: expr) and ca_bound(x:, i: expr, stop: c, mode: 0)==0
+				if not (t==CA_STAYS and same) and not ca_fits(x:, w:, v: w[i+21], test:):
+					if tag==CA_ASSIGN:
+						p=ca_text(edit d:, p:, s: b"action `")
+					else:
+						p=ca_text(edit d:, p:, s: b"send in `")
+					p=ca_name(edit d:, p:, x:, i: ca_ancestor(x:, i:, tag: CA_ACTION))
+					p=ca_text(edit d:, p:, s: b"` at ")
+					p=ca_num(edit d:, pos: p, n: ca_line(x:, i:))
+					p=ca_text(edit d:, p:, s: b":")
+					p=ca_num(edit d:, pos: p, n: ca_col(x:, i:))
+					p=ca_text(edit d:, p:, s: b": `")
+					p=ca_name(edit d:, p:, x:, i: line)
+					if t==CA_STAYS:
+						p=ca_text(edit d:, p:, s: b"` may be reset after the latch")
+						p=ca_byte(edit d:, p:, v: 0)
+						return p
+					p=ca_text(edit d:, p:, s: b"` write: ")
+					return ca_refusal(x:, w:, v: w[i+21], test:, edit d:, pos: p)
+			i=ca_start(x:, i:)
+	if t!=CA_STAYS:
+		let v=ca_lookup(x:, c:, i: line, w:)
+		if not ca_fits(x:, w:, v:, test:):
+			p=ca_text(edit d:, p:, s: b"`")
+			p=ca_name(edit d:, p:, x:, i: line)
+			p=ca_text(edit d:, p:, s: b"`: ")
+			return ca_refusal(x:, w:, v:, test:, edit d:, pos: p)
+	return pos

@@ -1,0 +1,98 @@
+fn co_shift(c: CoCore,v: CoW) -> CoCore:
+	var moved=c
+	moved.p=co_add(a: c.p,b: v)
+	if c.kind==1 or c.kind==3: moved.q=co_add(a: c.q,b: v)
+	if c.kind==3: moved.r=co_add(a: c.r,b: v)
+	return moved
+
+fn co_normal(n: CoNear) -> CoW:
+	return co_mul(v: co_sub(a: n.a,b: n.b),k: 1.0/n.d)
+
+fn co_tolerance(a,b: CoPlaced,m: CoW) -> f64:
+	let ca=co_reach(a.core)
+	let cb=co_reach(b.core)
+	let local=co_most(co_sub(a: ca.n,b: cb.n))+ca.d+cb.d+a.radius+b.radius+co_most(m)
+	let far=co_max(a: co_most(ca.n),b: co_most(cb.n))
+	return (local+far*(1.0/65536.0))*(1.0/4294967296.0)
+
+fn co_search(a,b: CoPlaced,m: CoW,steps,seeds: u32) -> CoHit:
+	let miss=CoHit(state: 0,t: 0.0,point: co_zero(),normal: co_zero(),deep: 0.0)
+	let radius=a.radius+b.radius
+	let tol=co_tolerance(a:,b:,m:)
+	let length=co_len(m)
+	let dir=co_unit(m)
+	var n=co_near(a: a.core,b: b.core,seeds:)
+	if n.d-radius<=tol:
+		var deep=radius-n.d
+		var normal=co_zero()
+		if n.d>tol: normal=co_normal(n)
+		else:
+			let k=co_depth(a: a.core,b: b.core,seeds:)
+			normal=k.n
+			deep=k.d+radius
+		if deep<=tol and co_dot(a: dir,b: normal)>=0.0: return miss
+		deep=co_max(a: deep,b: 0.0)
+		var point=co_step(a: n.b,b: normal,k: b.radius)
+		if (seeds&128)==0:
+			let shifted=co_shift(c: a.core,v: co_mul(v: normal,k: deep))
+			let outside=co_near(a: shifted,b: b.core,seeds:)
+			var toward=normal
+			if outside.d>0.0: toward=co_normal(outside)
+			point=co_step(a: outside.b,b: toward,k: b.radius)
+		return CoHit(state: 1,t: 0.0,point:,normal:,deep:)
+	if length==0.0: return miss
+	var t: f64=0.0
+	for i in 0..<steps:
+		let before=co_normal(n)
+		let closing= -co_dot(a: dir,b: before)
+		if closing<=0.0: return miss
+		t=t+(n.d-radius-tol*0.5)/closing
+		if t>length: return miss
+		let shifted=co_shift(c: a.core,v: co_mul(v: dir,k: t))
+		n=co_near(a: shifted,b: b.core,seeds:)
+		if n.d-radius<=tol:
+			var normal=co_zero()
+			if n.d>tol*(1.0/256.0): normal=co_normal(n)
+			else:
+				let k=co_depth(a: shifted,b: b.core,seeds:)
+				normal=k.n
+			if (seeds&256)!=0 and -co_dot(a: dir,b: normal)<1.0/64.0: return miss
+			return CoHit(state: 1,t:,point: co_step(a: n.b,b: normal,k: b.radius),normal:,deep: 0.0)
+	if (seeds&64)!=0: return miss
+	let normal=co_normal(n)
+	var state: u32=2
+	if (seeds&8192)!=0: state=3
+	return CoHit(state:,t:,point: co_step(a: n.b,b: normal,k: b.radius),normal:,deep: 0.0)
+
+fn co_unpack(row: Slice[u64]) -> CoPlaced:
+	let v=co_read(v: row,at: 5)
+	let w=co_read(v: row,at: 8)
+	let c=CoCore(kind: as_u32(row[0]),p: co_read(v: row,at: 2),q: v,r: w,x: v,y: w,z: co_read(v: row,at: 11),half: co_read(v: row,at: 14))
+	return CoPlaced(core: c,radius: f64_from_bits(row[1]))
+
+// 0 miss, 1 exact, 2 exhausted, 3 seeded exact exhaustion, 318 unsupported.
+@export_abi
+pub fn co_pair(a,b,m: Slice[u64],seeds,steps,op: u32,edit dst: MutSlice[u64]) -> u32:
+	if a.len!=17 or b.len!=17 or m.len!=3 or dst.len!=8: return 319
+	if a[0]==3 and b[0]==3: return 318
+	let x=co_unpack(a)
+	let y=co_unpack(b)
+	if op==0:
+		let n=co_near(a: x.core,b: y.core,seeds:)
+		if n.d<=x.radius+y.radius: return 1
+		return 0
+	let h=co_search(a: x,b: y,m: co_read(v: m,at: 0),steps:,seeds:)
+	if h.state==0: return 0
+	dst[0]=f64_to_bits(h.t)
+	dst[1]=f64_to_bits(h.deep)
+	let point=co_write(edit dst:,at: 2,v: h.point)
+	let normal=co_write(edit dst:,at: 5,v: h.normal)
+	return h.state
+
+@export_abi
+pub fn co_ray_direction(edit xyz: MutSlice[u64]) -> bool:
+	if xyz.len!=3: return false
+	let v=CoW(x: f64_from_bits(xyz[0]),y: f64_from_bits(xyz[1]),z: f64_from_bits(xyz[2]))
+	let n=co_unit(v)
+	if co_most(n)==0.0: return false
+	return co_write(edit dst: xyz,at: 0,v: n)

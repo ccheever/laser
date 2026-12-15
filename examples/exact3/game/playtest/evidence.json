@@ -40,7 +40,7 @@
       "status": 0
     },
     {
-      "cmd": "$LASER build $WORK/suite.lsrk --lean --target=wasm32 --release -o $WORK/suite.wasm",
+      "cmd": "$LASER build $WORK/suite.lsrk --lean --target=wasm32 --release --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/suite.wasm",
       "cwd": "$PORT",
       "status": 0
     },
@@ -48,6 +48,331 @@
       "cmd": "node oracle/wasm.mjs $WORK/suite.wasm",
       "cwd": "$PORT",
       "status": 0
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $WORK/mutant.lsrk",
+      "cwd": "$PORT",
+      "status": 1
     },
     {
       "cmd": "$LASER test $WORK/mutant.lsrk",
@@ -298,18 +623,18 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 440,
-        "residual": 329
+        "approved": 796,
+        "residual": 684
       },
       "wasm32": {
-        "approved": 440,
-        "residual": 329
+        "approved": 796,
+        "residual": 684
       }
     },
     "2": {
-      "tests": 22,
-      "wasm": "22 wasm tests passed",
-      "vectors": 362,
+      "tests": 43,
+      "wasm": "43 wasm tests passed",
+      "vectors": 665,
       "mutations": [
         "codec\tsize%4!=0\tsize%4==0",
         "codec\tif quad[3]!=61: return -4\tif quad[3]!=61: return -3",
@@ -353,22 +678,561 @@
         "parse\tif s[i]<48 or s[i]>57: return i\tif s[i]<48 or s[i]>56: return i",
         "parse\tif b==98: b=8\tif b==98: b=9",
         "parse\tif object: return 7\tif object: return 8",
-        "parse\tif b<32: return 9\tif b<32: return 10"
+        "parse\tif b<32: return 9\tif b<32: return 10",
+        "lease\tif id.len==0: return 1\tif id.len==0: return 2",
+        "lease\tactive=4\tactive=3",
+        "lease\tretired>=PT_MAX_RETIRED_GESTURES\tretired>PT_MAX_RETIRED_GESTURES",
+        "lease\tif op==5:\tif op==6:",
+        "lease\tif op==4: keep=false\tif op==4: keep=true",
+        "lease\tif tag==1 and closing: keep=false\tif tag==1 and closing: keep=true",
+        "lease\tif op==3 or op==4: keep=false\tif op==4: keep=false",
+        "lease\tand pt_equal(a: data,b: id): return 3\tand pt_equal(a: data,b: id): return 4",
+        "clock\tas_u32(nodes[p+1])>PT_MAX_STOP_DEPTH\tas_u32(nodes[p+1])>=PT_MAX_STOP_DEPTH",
+        "clock\tif value==0: return at|2\tif value==0: return at|3",
+        "clock\tif value>limit: return at|3\tif value>limit: return at|2",
+        "clock\tvalue==0: return at|5\tvalue==0: return at|4",
+        "clock\tstepped>=value\tstepped>value",
+        "clock\tpaused==(value!=0)\tpaused!=(value!=0)",
+        "clock\tnow[pos+4]!=nodes[p+3]\tnow[pos+4]==nodes[p+3]",
+        "clock\tif cmp==4: return a>=b\tif cmp==4: return a>b",
+        "clock\tif stepped==0: return false\tif stepped==0: return true",
+        "clock\tstepped>=limit\tstepped>limit",
+        "ring\tstate[1]=(state[1]+1)%cap\tstate[1]=(state[1]+2)%cap",
+        "ring\tif state[2]==cap:\tif state[2]==cap-1:",
+        "ring\tstate[3]=pt_add(a: state[3],b: 1)\tstate[3]=pt_add(a: state[3],b: 2)",
+        "message\tif applied or tag==0 or tag==6: return 2\tif applied or tag==0 or tag==5: return 2",
+        "message\tif c==37: number=b\tif c==37: number=a",
+        "message\tif c==35:\tif c==36:",
+        "envelope\tif failed!=18446744073709551615:\tif failed==18446744073709551615:",
+        "envelope\tif id.len!=0:\tif id.len==0:",
+        "stream\tif buf[i]==10:\tif buf[i]==13:",
+        "stream\tif n==0: op=2\tif n==0: op=1",
+        "stream\tif c!=10 and c!=13: break\tif c!=10: break",
+        "held\tif ticks>limit: return 3\tif ticks>limit: return 1",
+        "held\treturn flags|26\treturn flags|25",
+        "capsule\tif compare and end-start>limit: return 3\tif compare and end-start>=limit: return 3",
+        "capsule\tif logic!=expected_logic or content!=expected_content: return 1\tif logic==expected_logic or content!=expected_content: return 1",
+        "fixed\trem==half and (value&1)==1\trem==half and (value&1)==0",
+        "fixed\tdigits[count]=1\tdigits[count]=2",
+        "fixed\tif bits!=raw:\tif bits==raw:",
+        "render\tif tag==3: return pt_fields(s:,fmt: b\"#\"\tif tag==3: return pt_fields(s:,fmt: b\"^\"",
+        "render\tlet shift=4*(15-j)\tlet shift=4*j",
+        "render\tif entity_field:\tif not entity_field:",
+        "actions\tif m<n: return 0\tif m<n: return 2",
+        "actions\tknown=order==1\tknown=false",
+        "actions\tif s[a+1]<s[b+1]: return 0\tif s[a+1]<s[b+1]: return 2",
+        "actions\tif s[p]==1 and (player>255\tif s[p]==0 and (player>255",
+        "filter\tif p==src.len or n==cap\tif p==src.len or n>cap",
+        "filter\tif matched and (not overlay\tif true and (not overlay",
+        "filter\t(src[q]&8)!=0\t(src[q]&8)==0",
+        "delta\tif old!=0: dst[n]=i|0x40000000\tif old==0: dst[n]=i|0x40000000",
+        "delta\tdst[n]=i|0x80000000\tdst[n]=i|0x40000000",
+        "read\tif neg: n=0-%raw\tif neg: n=raw",
+        "read\ttail==half and (mant&1)!=0\ttail==half and (mant&1)==0",
+        "read\ttag!=2 or (raw>>63)!=0\ttag!=2",
+        "read\tif tag!=3 or not pt_finite64\tif tag!=2 or not pt_finite64",
+        "args\tfound=p+2\tfound=0",
+        "args\tmask=pt_union(a: mask,b: 1<<(k-1))\tmask=pt_union(a: mask,b: 1<<k)",
+        "args\tif t[i]!=4: return 129\tif t[i]!=4: return 128",
+        "args\tif t[overlay+1]!=0\tif t[overlay+1]==0",
+        "args\tdst[3]=t[cap+1]\tdst[3]=0",
+        "args\tif view!=0:\tif view==0:",
+        "args\tat.as_mut_slice())!=2: return 2\tat.as_mut_slice())!=1: return 2",
+        "predicate\tif t[p]!=1: return 4\tif t[p]==1: return 4",
+        "predicate\tdst[2]=as_u64(op-1)\tdst[2]=as_u64(op)",
+        "predicate\tif value==0: return 11\tif value==0: return 12",
+        "predicate\tif p==0: return 14\tif p==0: return 15",
+        "unhex\tif pair[0]==43: hi=0\tif pair[0]==43: hi=1",
+        "unhex\tif hi==16 or lo==16\tif hi==16 and lo==16"
       ]
+    },
+    "3": {
+      "exact-game-playtest": {
+        "passed": 19,
+        "runtime": {
+          "clock_stop_and_checkpoint_branching": [
+            "pt_actions",
+            "pt_active",
+            "pt_admit",
+            "pt_advance",
+            "pt_budget",
+            "pt_channels",
+            "pt_checkpoint",
+            "pt_delta",
+            "pt_elapsed",
+            "pt_input",
+            "pt_lease",
+            "pt_session",
+            "pt_validate"
+          ],
+          "input_click_owner_and_drive_parity": [
+            "pt_actions",
+            "pt_active",
+            "pt_admit",
+            "pt_advance",
+            "pt_budget",
+            "pt_channels",
+            "pt_checkpoint",
+            "pt_drive",
+            "pt_elapsed",
+            "pt_filter",
+            "pt_gesture",
+            "pt_input",
+            "pt_lease",
+            "pt_look_request",
+            "pt_owners",
+            "pt_session",
+            "pt_validate"
+          ],
+          "jsonl_batch_delta_and_escaping": [
+            "pt_accept_line",
+            "pt_actions",
+            "pt_active",
+            "pt_admit",
+            "pt_advance",
+            "pt_batch",
+            "pt_budget",
+            "pt_channels",
+            "pt_checkpoint",
+            "pt_children",
+            "pt_delta",
+            "pt_destructive",
+            "pt_dispatch",
+            "pt_elapsed",
+            "pt_envelope",
+            "pt_find",
+            "pt_inline",
+            "pt_input",
+            "pt_lease",
+            "pt_parse",
+            "pt_predicate",
+            "pt_quote",
+            "pt_read",
+            "pt_render",
+            "pt_session",
+            "pt_validate"
+          ],
+          "run_stdio_jsonl_streams_capsule_replay_verify_held_save_and_pick_pixel": [
+            "base_encode64",
+            "pt_accept_line",
+            "pt_actions",
+            "pt_active",
+            "pt_admit",
+            "pt_advance",
+            "pt_budget",
+            "pt_bytes_valid",
+            "pt_capsule",
+            "pt_channels",
+            "pt_decode64",
+            "pt_default_phase",
+            "pt_destructive",
+            "pt_dispatch",
+            "pt_elapsed",
+            "pt_envelope",
+            "pt_filter_args",
+            "pt_find",
+            "pt_inline",
+            "pt_input",
+            "pt_lease",
+            "pt_line",
+            "pt_mask",
+            "pt_message",
+            "pt_parse",
+            "pt_pick",
+            "pt_quote",
+            "pt_read",
+            "pt_record",
+            "pt_render",
+            "pt_replay",
+            "pt_session",
+            "pt_validate"
+          ],
+          "seeded_capsule_comparison_checks_each_span_and_rejects_an_unfinished_tick": [
+            "pt_advance",
+            "pt_budget",
+            "pt_capsule",
+            "pt_elapsed",
+            "pt_limit",
+            "pt_message",
+            "pt_record",
+            "pt_replay",
+            "pt_session",
+            "pt_validate"
+          ],
+          "seeded_capsule_comparison_explains_input_only_changes_and_refuses_bad_baselines": [
+            "base_encode64",
+            "pt_accept_line",
+            "pt_admit",
+            "pt_advance",
+            "pt_budget",
+            "pt_capsule",
+            "pt_checkpoint",
+            "pt_decode64",
+            "pt_default_phase",
+            "pt_detail",
+            "pt_dispatch",
+            "pt_elapsed",
+            "pt_envelope",
+            "pt_event_difference",
+            "pt_find",
+            "pt_input",
+            "pt_lease",
+            "pt_message",
+            "pt_parse",
+            "pt_quote",
+            "pt_read",
+            "pt_record",
+            "pt_replay",
+            "pt_session",
+            "pt_validate"
+          ],
+          "seeded_export_refuses_to_drop_an_unrecordable_input": [
+            "pt_accept_line",
+            "pt_admit",
+            "pt_advance",
+            "pt_budget",
+            "pt_default_phase",
+            "pt_dispatch",
+            "pt_elapsed",
+            "pt_envelope",
+            "pt_find",
+            "pt_input",
+            "pt_lease",
+            "pt_message",
+            "pt_parse",
+            "pt_quote",
+            "pt_read",
+            "pt_record",
+            "pt_session",
+            "pt_validate"
+          ],
+          "seeded_playtest_refusals": [
+            "pt_accept_line",
+            "pt_actions",
+            "pt_active",
+            "pt_admit",
+            "pt_advance",
+            "pt_budget",
+            "pt_channels",
+            "pt_checkpoint",
+            "pt_default_phase",
+            "pt_dispatch",
+            "pt_drive",
+            "pt_elapsed",
+            "pt_envelope",
+            "pt_filter",
+            "pt_find",
+            "pt_gesture",
+            "pt_lease",
+            "pt_limit",
+            "pt_look_request",
+            "pt_message",
+            "pt_owners",
+            "pt_parse",
+            "pt_quote",
+            "pt_read",
+            "pt_render",
+            "pt_validate"
+          ],
+          "seeded_replay_panic_does_not_compare_digests_across_checkpoints": [
+            "pt_capsule",
+            "pt_replay"
+          ],
+          "seeded_replay_reports_the_failed_tick_and_the_state_it_reached": [
+            "pt_advance",
+            "pt_budget",
+            "pt_capsule",
+            "pt_elapsed",
+            "pt_message",
+            "pt_replay",
+            "pt_session",
+            "pt_validate"
+          ],
+          "seeded_saved_input_difference_keeps_the_changed_action_suffix": [
+            "pt_admit",
+            "pt_advance",
+            "pt_budget",
+            "pt_capsule",
+            "pt_checkpoint",
+            "pt_detail",
+            "pt_elapsed",
+            "pt_event_difference",
+            "pt_input",
+            "pt_lease",
+            "pt_record",
+            "pt_replay",
+            "pt_session",
+            "pt_validate"
+          ],
+          "seeded_verify_held_save_classifies_continued_and_restarted_with_refusal_detail": [
+            "base_encode64",
+            "pt_accept_line",
+            "pt_advance",
+            "pt_budget",
+            "pt_decode64",
+            "pt_dispatch",
+            "pt_elapsed",
+            "pt_envelope",
+            "pt_find",
+            "pt_held",
+            "pt_parity",
+            "pt_parse",
+            "pt_quote",
+            "pt_read",
+            "pt_reload",
+            "pt_session",
+            "pt_validate"
+          ],
+          "session_tests::seeded_abandoned_input_log_changes_replay_after_restore": [
+            "pt_admit",
+            "pt_advance",
+            "pt_budget",
+            "pt_checkpoint",
+            "pt_drive",
+            "pt_elapsed",
+            "pt_input",
+            "pt_lease",
+            "pt_session",
+            "pt_validate"
+          ],
+          "session_tests::seeded_batch_partial_failure_and_inline_observe_honesty": [
+            "pt_accept_line",
+            "pt_actions",
+            "pt_active",
+            "pt_advance",
+            "pt_batch",
+            "pt_budget",
+            "pt_channels",
+            "pt_children",
+            "pt_default_phase",
+            "pt_destructive",
+            "pt_dispatch",
+            "pt_elapsed",
+            "pt_envelope",
+            "pt_filter_args",
+            "pt_find",
+            "pt_inline",
+            "pt_mask",
+            "pt_message",
+            "pt_parse",
+            "pt_quote",
+            "pt_read",
+            "pt_render",
+            "pt_session",
+            "pt_validate"
+          ],
+          "session_tests::seeded_gesture_lease_conflict_retirement_and_reset_input": [
+            "pt_accept_line",
+            "pt_actions",
+            "pt_active",
+            "pt_admit",
+            "pt_advance",
+            "pt_budget",
+            "pt_channels",
+            "pt_default_phase",
+            "pt_dispatch",
+            "pt_elapsed",
+            "pt_envelope",
+            "pt_find",
+            "pt_gesture",
+            "pt_input",
+            "pt_lease",
+            "pt_message",
+            "pt_parse",
+            "pt_quote",
+            "pt_read",
+            "pt_session",
+            "pt_validate"
+          ],
+          "session_tests::seeded_looks_actionability_matches_click_owner_and_rejects_nan": [
+            "pt_accept_line",
+            "pt_actions",
+            "pt_active",
+            "pt_admit",
+            "pt_channels",
+            "pt_destructive",
+            "pt_dispatch",
+            "pt_envelope",
+            "pt_filter",
+            "pt_filter_args",
+            "pt_find",
+            "pt_gesture",
+            "pt_input",
+            "pt_lease",
+            "pt_look_request",
+            "pt_mask",
+            "pt_owners",
+            "pt_parse",
+            "pt_read",
+            "pt_render"
+          ],
+          "session_tests::seeded_mid_drag_failure_restores_sim_and_preserves_delivery": [
+            "pt_actions",
+            "pt_active",
+            "pt_admit",
+            "pt_advance",
+            "pt_budget",
+            "pt_channels",
+            "pt_elapsed",
+            "pt_gesture",
+            "pt_lease",
+            "pt_session",
+            "pt_validate"
+          ],
+          "session_tests::seeded_replacing_a_checkpoint_does_not_copy_recorded_payloads": [
+            "pt_admit",
+            "pt_advance",
+            "pt_budget",
+            "pt_capsule",
+            "pt_checkpoint",
+            "pt_elapsed",
+            "pt_input",
+            "pt_lease",
+            "pt_record",
+            "pt_replay",
+            "pt_session",
+            "pt_validate"
+          ],
+          "session_tests::seeded_timed_gesture_flick_detent_longpress_leases_and_rollback": [
+            "pt_accept_line",
+            "pt_actions",
+            "pt_active",
+            "pt_admit",
+            "pt_channels",
+            "pt_default_phase",
+            "pt_dispatch",
+            "pt_envelope",
+            "pt_find",
+            "pt_flick",
+            "pt_gesture",
+            "pt_input",
+            "pt_lease",
+            "pt_message",
+            "pt_pair",
+            "pt_parse",
+            "pt_quote",
+            "pt_read"
+          ]
+        }
+      },
+      "exact-game-drift": {
+        "passed": 16,
+        "runtime": {
+          "a_drag_across_a_pointers_whole_range_steers_without_overflow": [],
+          "a_drag_left_steers_left_and_cancel_stops_it": [],
+          "a_drag_right_steers_right_at_each_held_tick_and_up_stops_it": [],
+          "a_drag_within_the_dead_zone_steers_nothing": [],
+          "a_save_in_the_middle_of_a_drag_keeps_steering": [],
+          "a_tick_writes_the_same_for_eight_or_sixty_four_events": [],
+          "both_keys_held_cancel_and_the_drag_does_not_steer_under_them": [],
+          "held_keys_steer_over_a_held_contact": [],
+          "idle_contact_forks_under_zero_byte_budget": [],
+          "keys_alone_hash_and_load_as_before_contacts_steered": [],
+          "seeded_a_write_for_each_event_is_refused": [],
+          "seeded_lost_drag_names_the_capability_and_which_run_kept_it": [
+            "pt_admit",
+            "pt_advance",
+            "pt_budget",
+            "pt_capsule",
+            "pt_checkpoint",
+            "pt_detail",
+            "pt_elapsed",
+            "pt_gesture",
+            "pt_input",
+            "pt_lease",
+            "pt_record",
+            "pt_replay",
+            "pt_session",
+            "pt_validate"
+          ],
+          "seeded_pointer_anchor_reports_both_positions_for_an_ignored_player": [
+            "pt_admit",
+            "pt_advance",
+            "pt_budget",
+            "pt_capsule",
+            "pt_checkpoint",
+            "pt_detail",
+            "pt_elapsed",
+            "pt_event_difference",
+            "pt_gesture",
+            "pt_input",
+            "pt_lease",
+            "pt_record",
+            "pt_replay",
+            "pt_session",
+            "pt_validate"
+          ],
+          "seeded_reversed_steering_is_located_even_after_the_worlds_rejoin": [
+            "base_encode64",
+            "pt_accept_line",
+            "pt_admit",
+            "pt_advance",
+            "pt_budget",
+            "pt_capsule",
+            "pt_checkpoint",
+            "pt_decode64",
+            "pt_detail",
+            "pt_dispatch",
+            "pt_elapsed",
+            "pt_envelope",
+            "pt_find",
+            "pt_inline",
+            "pt_input",
+            "pt_lease",
+            "pt_parse",
+            "pt_quote",
+            "pt_read",
+            "pt_record",
+            "pt_render",
+            "pt_replay",
+            "pt_session",
+            "pt_validate"
+          ],
+          "seeded_sibling_checkpoint_exports_its_own_turn": [
+            "pt_admit",
+            "pt_advance",
+            "pt_budget",
+            "pt_capsule",
+            "pt_checkpoint",
+            "pt_detail",
+            "pt_elapsed",
+            "pt_input",
+            "pt_lease",
+            "pt_record",
+            "pt_replay",
+            "pt_session",
+            "pt_validate"
+          ],
+          "seeded_touch_steering_dropped_is_refused": []
+        }
+      }
     }
   },
   "passed": true,
   "vectors": {
+    "read": 14,
+    "unhex": 10,
+    "args": 18,
+    "predicate": 22,
     "quote": 3,
     "parse": 61,
+    "message": 18,
+    "envelope": 36,
+    "filter": 18,
+    "actions": 32,
+    "delta": 16,
     "owners": 42,
     "flick": 96,
     "gesture": 80,
+    "lease": 3,
+    "clock": 60,
+    "ring": 6,
+    "stream": 5,
+    "held": 10,
+    "capsule": 12,
+    "render": 10,
+    "fixed": 13,
     "codec": 80
   },
-  "vectors_sha256": "fedf8aa9eb223f2f2dd6de58bd02eb05be9bfba19825b6a4053fc4c41f37bfc0",
-  "integration": {
-    "exact-game-playtest": 19,
-    "exact-game-drift": 16
-  }
+  "vectors_sha256": "e489541c1553cbd915ee5dc940972bf2c1fd79012e605b1f85554f1d01c02ed3"
 }

@@ -1,0 +1,24 @@
+// The counter uses the same Drive encoder as real scenarios. The only
+// fixture values are unit arguments, default identity, seed and pin times.
+@export_abi
+pub fn sc_example(edit dst: Slice[u8]) -> u32:
+	var pins: FixedArray[u64,4]=fixed_new()
+	let first: u64=3
+	pins[0]=first
+	pins[2]=first+4
+	return sc_encode(args: b"",seed: 5,logic: 0,content: 0,inputs: b"",pins: pins.as_slice(),edit dst:)
+
+@export_abi
+pub fn sc_counter(count: u64) -> u64:
+	return count+1
+
+@export_abi
+pub fn sc_count_init() -> u64:
+	return 0
+
+@export_abi
+pub fn sc_example_byte(at: u32) -> u32:
+	var buf: FixedArray[u8,68]=fixed_new()
+	let size=sc_example(edit dst: buf.as_mut_slice())
+	if size>68 or at>=size: return SC_NONE
+	return as_u32(buf[at])

@@ -1,0 +1,49 @@
+// The pending, stale and failed totals are adjusted once for each
+// distinct member in a settlement. Result bits encode the new flags.
+@export_abi
+pub fn cd_member_update(active, stale, failed, answered, closed, asked, differs: bool) -> u32:
+	var flags: u32=0
+	if active: flags+=1
+	if stale: flags+=2
+	if failed: flags+=4
+	if answered:
+		if closed or not asked: flags+=8
+		if differs: flags+=32
+	else:
+		if stale: flags+=8
+		flags+=16
+	return flags
+
+fn cd_land(edit rows: Arena[CdMember], edit state: CdLand, id: u32, value: u64, error: u32, closed, asked: bool) -> bool:
+	if id>=rows.len: return false
+	var m=rows.at(id)
+	if m.visited: return false
+	let flags=cd_member_update(active: m.active, stale: m.stale, failed: m.failure!=0, answered: error==0, closed:, asked:, differs: m.value!=value)
+	if (flags&1)!=0: state.pending-=1
+	if (flags&2)!=0: state.stale-=1
+	if (flags&4)!=0: state.failed-=1
+	if (flags&8)!=0: state.stale+=1
+	if (flags&16)!=0: state.failed+=1
+	if (flags&32)!=0:
+		state.changed=true
+		m.value=value
+	m.failure=error
+	m.stale=(flags&8)!=0
+	m.active=false
+	m.visited=true
+	rows[id]=m
+	state.touched+=1
+	state.writes+=1
+	return true
+
+fn cd_collect_members(edit rows: Arena[CdMember], edit state: CdLand, edit values: Arena[u64]) -> bool:
+	facets fuel
+	let start=values.len
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if not values.push(row.value):
+			while values.len>start:
+				values.pop()
+			return false
+		if not row.visited: state.touched+=1
+	return true

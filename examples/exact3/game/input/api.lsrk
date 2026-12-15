@@ -57,3 +57,32 @@ pub fn gi_refuse(edit h: Slice[u32],code: u32,x,y: u64,a,b,c,d: Slice[u8]) -> u3
 		let _=gi_string(edit h:,s: d)
 		return gi_fail(edit h:,code:)
 	return gi_clock_error(edit h:,code:,v: x,last: y)
+
+// The device owns a validated copy of the name in its caller's buffer.
+@export_abi
+pub fn gi_device(kind: u32,s: Slice[u8],edit name: Slice[u8]) -> u32:
+	if kind>2 or not gi_utf8(s) or gi_put(edit d: name,at: 0,s:)==GI_NONE: return GI_NONE
+	return kind
+
+// Return a borrowed spelling by index, or a raw key loan for Key.
+// Bits 32..63 select the device. Keys may have arbitrary spellings.
+@export_abi
+pub fn gi_control_info(group,ordinal: u32) -> u64:
+	if group==6: return as_u64(GI_NONE)
+	let c=gi_member(group:,ordinal:)
+	if not gi_digital(c): return 0xffffffffffffffff
+	return (as_u64(gi_kind(c))<<32)|as_u64(c)
+
+@export_abi
+pub fn gi_default_bits() -> u64:
+	let cfg=gi_default()
+	return (as_u64(cfg.scale)<<32)|as_u64(cfg.dz)
+
+@export_abi
+pub fn gi_each(h: Slice[u32],i: u32) -> u32:
+	if i>=gi_count(h): return GI_NONE
+	return gi_row(i)
+
+@export_abi
+pub fn gi_overflow_message(edit d: Slice[u8]) -> u32:
+	return gi_put(edit d:,at: 0,s: b"attempt to add with overflow")

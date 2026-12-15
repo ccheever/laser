@@ -129,3 +129,22 @@ pub fn host_refusal(host, verb: Slice[u8], superseded: bool, field: u32, edit ds
 		let g=host_write(edit w:, edit dst:, s: host)
 		let h=host_write(edit w:, edit dst:, s: b"\x60")
 	return host_result(w)
+
+// The high word requests more, completes, refuses, retries a fill,
+// propagates its error or asks for output capacity. A failed chunk is
+// never consumed. The low word is the charge or required capacity.
+pub fn host_receive(previous: u64, status: u32, chunk: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if status==1: return 12884901888
+	if status!=0: return 17179869184
+	let action=host_reply(previous:, chunk:)
+	let count=as_u32(action)
+	if count>dst.len: return 21474836480|as_u64(count)
+	for i in 0..<count:
+		dst[i]=chunk[i]
+	return action
+
+pub fn host_problem(schema: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if schema: return host_copy(s: b"state schema mismatch. Close and open the app on the current source.", edit dst:)
+	return host_copy(s: b"Host reply exceeds 16 MiB.", edit dst:)

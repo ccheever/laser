@@ -42,13 +42,13 @@ fn sw_link(edit tree: Slice[u32], edit state: SwTree, parent, tag, slot: u32) ->
 	return id
 
 fn sw_walk(src: Slice[u8], edit t: Slice[u64], edit dst: Slice[u8], edit w: SwWire, edit tree: Slice[u32]) -> u32:
-	if tree.len<9240: return sw_reject(edit w:, e: 5)
+	if w.mode!=4 and tree.len<9240: return sw_reject(edit w:, e: 5)
 	var state=SwTree(used: 0, count: 0, depth: 0)
 	for j in 0..<12:
 		tree[j]=0
 	tree[5]=1
 	var p: u32=0
-	let limit=t.len+%1024
+	let limit=t.len*2+1024
 	for step in 0..<limit:
 		if w.err!=0: break
 		if tree[p+5]==0:
@@ -68,9 +68,9 @@ fn sw_walk(src: Slice[u8], edit t: Slice[u64], edit dst: Slice[u8], edit w: SwWi
 			p=tree[p]
 			state.depth-=1
 			continue
-		if state.depth>12: return sw_reject(edit w:, e: 7)
+		if state.depth>12 and w.mode!=4: return sw_reject(edit w:, e: 7)
 		state.count+=1
-		if state.count>256: return sw_reject(edit w:, e: 5)
+		if state.count>256 and w.mode!=4: return sw_reject(edit w:, e: 5)
 		tree[p+5]-=1
 		let tag=sw_num(src:, edit t:, edit dst:, edit w:, n: 1)
 		if w.err!=0: break
@@ -142,6 +142,10 @@ pub fn sw_math_codec(src: Slice[u8], edit t: Slice[u64], edit dst: Slice[u8], mo
 	var w=sw_wire(mode:, sandbox: false, end: src.len, q: sw_budget(false))
 	if mode==2: w.mode=3
 	var tree: FixedArray[u32, 9240]=fixed_new()
+	if mode==1 and not diagram:
+		var check=sw_wire(mode: 3, sandbox: false, end: src.len, q: sw_budget(false))
+		let _=sw_walk(src:, edit t:, edit dst:, edit w: check, edit tree: tree.as_mut_slice())
+		if check.err!=0: return SwIO(p: 0, err: check.err)
 	var count: u32=0
 	if diagram:
 		let _=sw_diagram(src:, edit t:, edit dst:, edit w:)

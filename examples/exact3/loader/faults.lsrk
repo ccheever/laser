@@ -141,3 +141,19 @@ pub fn loader_transfer(edit q: Slice[u64], i, op: u32, now: u64, live, failed, u
 		for j in p..<end:
 			q[j]=q[j+6]
 	return action
+
+// Fault clock and opaque handle allocator. Kind zero represents Pass.
+@export_abi
+pub fn loader_fault_clock(edit state: Slice[u64], now: u64) -> bool:
+	state[0]=now
+	return true
+
+@export_abi
+pub fn loader_fault_slot(edit state: Slice[u64]) -> u64:
+	state[1]+=1
+	return state[1]
+
+@export_abi
+pub fn loader_fault_action(action: u32, kinds: Slice[u8]) -> u32:
+	if action<3 or action-3>=kinds.len: return 0
+	return as_u32(kinds[action-3])

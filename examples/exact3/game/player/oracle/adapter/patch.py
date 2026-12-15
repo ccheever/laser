@@ -60,12 +60,20 @@ lib=lib[:lib.index('    fn set_volume')]+'''
         let cuts=self.fault(Fault::SkipCuts);
         loop {
             self.clock=k::ply_produce(&self.clock,&mut self.counts,&mut self.leads,
-                self.held || cfg!(exact_sound_seed="wait"),whole,cuts).unwrap();
+                self.held || cfg!(exact_sound_seed="wait"),whole,cuts,cfg!(exact_sound_seed="fast")).unwrap();
             let c=self.clock;
             match c.action {
                 0=>return,
                 1|2=>{
                     if !self.tick(c.next+c.amount,c.action==1) || c.action==1 {return;}
+                }
+                6=>{
+                    let from=self.fifo.len();
+                    if self.tick(c.next+c.amount,true) {
+                        let kept=k::ply_fast(&mut self.fifo[from..],c.amount).unwrap();
+                        self.fifo.truncate(from+kept as usize);
+                    }
+                    return;
                 }
                 3|4=>{
                     let delta=if c.action==3 {c.amount as i64} else {-(c.amount as i64)};
@@ -86,36 +94,11 @@ lib=lib[:lib.index('        self.add(Count::Starts')]+'''        let from=self.f
     }
 }
 '''
-(target/'src/lib.rs').write_text(lib)
 handoff=(base/'src/handoff.rs').read_text()
-handoff=handoff[:handoff.index('        for frame in out_clamped')]+'''        player.gain=laser_k::ply_apply(player.gain,out_clamped,true).unwrap();
-'''+handoff[handoff.index('        self.music_head += needed;'):]
-(target/'src/handoff.rs').write_text(handoff)
-handoff=handoff.replace('    capacity: usize,','    state: laser_k::PlyRing,').replace('    dropped: u64,','')
-handoff=replace(handoff,'fn new(capacity:', '''        let state=laser_k::ply_queue(capacity as u64).unwrap();
-        Self(Arc::new(Mutex::new(QueueState{state,packets:VecDeque::with_capacity(state.capacity as usize)})))''')
-handoff=replace(handoff,'fn try_push(','''        let mut queue=self.0.lock().unwrap_or_else(|e|e.into_inner());
-        queue.state=laser_k::ply_admit(&queue.state,bytes.len() as u64,0).unwrap();
-        status(queue.state.status,bytes.len())?;
-        queue.packets.push_back(BatchPacket{arrived,bytes:bytes.to_vec()});
-        Ok(())''')
-handoff=handoff.replace('state.packets.drain','state.state=laser_k::ply_clear(&state.state).unwrap();\n            state.packets.drain').replace(').dropped',').state.dropped')
-handoff+='''
-pub(crate) fn status(tag:u32,bytes:usize)->Result<(),HandoffError>{
-    match tag {
-        0=>Ok(()),1=>Err(HandoffError::Empty),
-        2=>Err(HandoffError::Oversized{bytes,max:MAX_BATCH_BYTES}),
-        3=>Err(HandoffError::Full),_=>unreachable!()
-    }
-}
-'''
-handoff=handoff[:handoff.index('        let clipped =')]+'''        out_clamped.resize(needed,0.0);
-        let clipped=laser_k::game_music_mix(&self.scratch_sfx,music_slice,out_clamped,self.music_bus_gain,self.master_gain).unwrap() as u64;
-        player.gain=laser_k::ply_apply(player.gain,out_clamped,true).unwrap();
-        self.music_head+=needed;
-        let trim=laser_k::ply_music_trim(self.music_head.try_into().unwrap(),self.music_fifo.len().try_into().unwrap()).unwrap();
-        if trim!=0 {self.music_fifo.drain(..trim as usize);self.music_head=0;}
-'''+handoff[handoff.index('        clipped\n'):]
+handoff=handoff.replace('use std::collections::VecDeque;','')
+handoff=handoff[:handoff.index('struct QueueState')]
+for module in ['batch','music']:
+    handoff+=Path('oracle/adapter',module+'.rs').read_text()
 (target/'src/handoff.rs').write_text(handoff)
 output=(base/'src/output.rs').read_text()
 output=output[:output.index('struct RingSlot')]+Path('oracle/adapter/ring.rs').read_text()+'\n'+output[output.index('#[derive(Clone)]\npub struct AudioBatchSender'):]
@@ -126,4 +109,28 @@ output=output.replace('(total_frames - offset).min(MAX_REALTIME_CHUNK)','laser_k
 output=output.replace('if stopped { level | STOPPED } else { level }','laser_k::ply_volume(level.into(),stopped).unwrap() as u16')
 output=output.replace('active == 0 || sample_rate_hz != active','laser_k::ply_render(total_frames as u64,active,sample_rate_hz,false).unwrap()==2')
 output=replace(output,'for i in 0..left.len()', '                laser_k::ply_stereo(left,right,dst).unwrap();').replace('for i in 0..left.len() {','{')
+(target/'src/output.rs').write_text(output)
+lib=replace(lib,'pub fn all(','''        let mut all=[0;34];
+        k::ply_all(&self.counts,&self.leads,&mut all,&self.clock,&self.mix,self.ledger.beyond()).unwrap();
+        all''')
+lib=lib.replace('self.add(Count::Refusals, 1);','let write=k::ply_refuse(&mut self.counts,self.refused.is_some()).unwrap();').replace('if self.refused.is_none() {','if write {')
+lib=lib.replace('let tick = u64::from(self.rate).div_ceil(u64::from(self.hz.max(1))) as usize;', '').replace('let frames = ticks * tick;', 'let frames=k::ply_reserve(self.rate,self.hz).unwrap() as usize;')
+lib=lib.replace('(level <= 1000)','(k::ply_volume(level as u32,false).unwrap()<=1000)')
+lib=lib[:lib.index('        let count = if frames > 0')]+'''        match shifted {
+            Ok(())=>k::ply_held(&mut self.counts,frames).unwrap(),
+            Err(why)=>self.refuse(why)==0,
+        }
+    }
+'''+lib[lib.index('    fn tick(&mut self,'):]
+lib=lib.replace('s.from == s.onset && s.onset >= out.first','k::ply_started(true,out.first,s.from,s.onset).unwrap()')
+lib=lib[:lib.index('    fn add(&mut self')]+lib[lib.index('    fn refuse(&mut self'):]
+(target/'src/lib.rs').write_text(lib)
+output=replace(output,'fn render_chunks_realtime(',Path('oracle/adapter/callback.rs').read_text())
+output=output.replace('if self.generation() != expected_generation {','if !laser_k::ply_generation(self.generation(),expected_generation).unwrap() {')
+output=output.replace('if !(MIN_AUDIO_SAMPLE_RATE..=MAX_AUDIO_SAMPLE_RATE).contains(&sample_rate_hz) {','if laser_k::ply_configure(0,sample_rate_hz).unwrap()==0 {')
+for dst,src in [('left','l'),('right','r')]:
+    output=output.replace(f'{dst}[offset..offset + {src}.len()].copy_from_slice({src});', f'laser_k::ply_channel({dst},{src},offset.try_into().unwrap()).unwrap();')
+for dst,n in [('left','frames'),('right','frames'),('out','frames * 2')]:
+    output=output.replace(f'{dst}[{n}..].fill(0.0);', f'laser_k::ply_silence_tail({dst},({n}).try_into().unwrap()).unwrap();')
+    output=output.replace(f'{dst}.fill(0.0);', f'laser_k::ply_silence_tail({dst},0).unwrap();')
 (target/'src/output.rs').write_text(output)

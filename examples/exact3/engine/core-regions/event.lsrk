@@ -1,0 +1,93 @@
+// After base_accept the delimiter of a value is the first comma or
+// closing bracket at depth zero outside a quoted string.
+fn cr_json_end(s: Slice[u8], at: u32) -> u32:
+	facets fuel
+	var i=at
+	var depth: u32=0
+	while i<s.len:
+		let c=s[i]
+		if c==34:
+			i+=1
+			while i<s.len:
+				let unit=base_unit(s:, at: i)
+				if unit==0: return s.len
+				i=as_u32(unit>>32)
+				if as_u32(unit)==0: break
+			continue
+		if c==91 or c==123: depth+=1
+		if c==93 or c==125:
+			if depth==0: return i
+			depth-=1
+		if depth==0 and c==44: return i
+		i+=1
+	return i
+
+fn cr_name(s: Slice[u8], at: u32, name: Slice[u8]) -> bool:
+	facets fuel
+	if at>=s.len or s[at]!=34: return false
+	var i=at+1
+	var j: u32=0
+	while i<s.len:
+		let unit=base_unit(s:, at: i)
+		if unit==0: return false
+		if as_u32(unit)==0: return j==name.len
+		if j==name.len: return false
+		let scalar=base_scalar(s: name, at: j)
+		if as_u32(scalar)!=as_u32(unit)-1: return false
+		i=as_u32(unit>>32)
+		j=as_u32(scalar>>32)
+	return false
+
+// Named handler descriptors are (name start, name length, arity).
+// Resolve duplicate JSON members by their last value. The first
+// matching handler wins even if its arity will then be refused.
+// -1 malformed, -2 missing, -3 output capacity. Publish spans on success.
+@export_abi
+pub fn cr_named_event(s, names: Slice[u8], handlers: Slice[u32], edit spans: Slice[u32]) -> i64:
+	facets fuel
+	if handlers.len%3!=0 or not base_accept(s): return -1
+	var i=base_space(s:, start: 0)
+	if i>=s.len or s[i]!=123: return -1
+	i=base_space(s:, start: i+1)
+	var name=CR_NONE
+	var args=CR_NONE
+	while i<s.len and s[i]!=125:
+		let key=i
+		i+=1
+		while i<s.len:
+			let u=base_unit(s:, at: i)
+			if u==0: return -1
+			i=as_u32(u>>32)
+			if as_u32(u)==0: break
+		let colon=base_space(s:, start: i)
+		if colon>=s.len: return -1
+		i=base_space(s:, start: colon+1)
+		if cr_name(s:, at: key, name: b"exact:event"): name=i
+		if cr_name(s:, at: key, name: b"args"): args=i
+		i=cr_json_end(s:, at: i)
+		if i<s.len and s[i]==44: i=base_space(s:, start: i+1)
+	if name>=s.len or args>=s.len or s[name]!=34 or s[args]!=91: return -1
+	let count=handlers.len/3
+	for j in 0..<count:
+		let start=handlers[3*j]
+		let len=handlers[3*j+1]
+		if len==CR_NONE: continue
+		if not plan_utf8(data: names, offset: start, len: len): return -1
+		let tail=names.tail(start)
+		if not cr_name(s:, at: name, name: tail.take(len)): continue
+		let expected=handlers[3*j+2]
+		i=base_space(s:, start: args+1)
+		var n: u32=0
+		while i<s.len and s[i]!=93:
+			let end=cr_json_end(s:, at: i)
+			if n>=expected: return -1
+			if n<spans.len/2:
+				spans[2*n]=i
+				spans[2*n+1]=end
+			n+=1
+			i=end
+			if i<s.len and s[i]==44: i=base_space(s:, start: i+1)
+		if n!=expected: return -1
+		if n>spans.len/2: return -3
+		return as_i64(j)
+	return -2

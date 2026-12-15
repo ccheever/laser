@@ -153,7 +153,7 @@ mod lines {
 }
 fn emit(out: &mut String) -> impl FnMut(u32, u32, bool, &[u8]) + '_ {
     move |kind, depth, platform, fields| {
-        let mut dst = vec![0; fields.len() * 4 + depth as usize * 6 + 128];
+        let mut dst = vec![0; fields.len() * 10 + depth as usize * 6 + 1200];
         let n = k::painted_line(kind, depth, platform, fields, &mut dst).unwrap();
         out.push_str(std::str::from_utf8(&dst[..n as usize]).unwrap());
     }
