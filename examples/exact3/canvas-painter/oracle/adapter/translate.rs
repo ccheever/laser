@@ -89,12 +89,21 @@ impl Context {
         self
     }
     pub fn size(&self) -> [u32; 2] {
-        [self.h[1] as u32, self.h[2] as u32]
+        let pair = cp_size(&self.h).unwrap();
+        [pair as u32, (pair >> 32) as u32]
     }
-    fn grow(&mut self) {
-        self.h.resize(cp_capacity(&self.h).unwrap() as usize, 0);
+    fn grow(&mut self) -> Result<(), CanvasError> {
+        let n = cp_capacity(&self.h).unwrap() as usize;
+        if n == 0 || self.h.try_reserve_exact(n - self.h.len()).is_err() {
+            return Err(error(90, &self.h, ""));
+        }
+        self.h.resize(n, 0);
+        Ok(())
     }
     pub fn add_image(&mut self, source: &str, image: Image) -> Result<(), CanvasError> {
+        if !cp_fits(source.len() as u64).unwrap() {
+            return Err(error(90, &self.h, ""));
+        }
         loop {
             let status = cp_add_image(
                 &mut self.h,
@@ -102,11 +111,11 @@ impl Context {
                 image.width,
                 image.height,
                 image.pixels.len() as u64,
-                self.images.len() as u32,
+                u32::try_from(self.images.len()).map_err(|_| error(90, &self.h, ""))?,
             )
             .unwrap();
             match status {
-                1000 => self.grow(),
+                1000 => self.grow()?,
                 0 => {
                     self.images
                         .push(image.pixels.into_iter().map(u32::from_le_bytes).collect());
@@ -118,7 +127,10 @@ impl Context {
     }
     #[cfg(test)]
     pub(crate) fn stops(&self, id: u32) -> usize {
-        cp_stops(&self.h, id).unwrap() as usize
+        match cp_stops(&self.h, id).unwrap() {
+            u32::MAX => panic!("no entry found for key"),
+            count => count as usize,
+        }
     }
     fn accept(&mut self, bytes: &[u8]) -> Vec<u64> {
         let at = self.h[23] as usize;
@@ -128,6 +140,9 @@ impl Context {
             .map(|b| f64::from_le_bytes(b.try_into().unwrap()));
         match self.unit.unwrap().accept(&mut lens) {
             Ok(Some(p)) => {
+                if let Some((&id, _)) = self.patterns.iter().find(|(_, q)| Arc::ptr_eq(q, &p)) {
+                    return vec![0, id];
+                }
                 self.next += 1;
                 self.patterns.insert(self.next, p);
                 vec![0, self.next]
@@ -142,17 +157,23 @@ impl Context {
                 0 => break,
                 1000 => {
                     cp_abort(&mut self.h, true).unwrap();
-                    self.grow()
+                    self.grow()?
                 }
                 err => return Err(error(err, &self.h, "")),
             }
         }
         for bytes in lists {
+            if !cp_fits(bytes.len() as u64).unwrap() {
+                return Err(error(90, &self.h, ""));
+            }
             let mut reply = vec![];
             loop {
+                if !cp_fits(reply.len() as u64).unwrap() {
+                    return Err(error(90, &self.h, ""));
+                }
                 match cp_translate(&mut self.h, bytes, &reply).unwrap() {
                     0 => break,
-                    1000 => self.grow(),
+                    1000 => self.grow()?,
                     1001 => reply = self.accept(bytes),
                     1002 => reply = commands::cut(&self.h[self.h[25] as usize..], &self.patterns),
                     1003 => reply.clear(),

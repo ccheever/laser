@@ -34,7 +34,7 @@ def probe(s,r,run,e):
         constructors=4,successes=sum(line.startswith('CP left ') for line in a),
         sha256=hashlib.sha256(content).hexdigest())
     print(e['boundaries'])
-    Path('oracle/limits.gz').write_bytes(gzip.compress(content,mtime=0))
+    (s/'limits.gz').write_bytes(gzip.compress(content,mtime=0))
 
 def replay():
     import re

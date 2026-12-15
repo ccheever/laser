@@ -64,5 +64,5 @@ def harvest(s,r,run,e):
         images=sum(a.startswith('I ') for a,b,c in rows),
         sha256=hashlib.sha256(stock).hexdigest())
     print(e['trace'])
-    Path('oracle/callbacks.gz').write_bytes(gzip.compress(stock,mtime=0))
+    (s/'callbacks.gz').write_bytes(gzip.compress(stock,mtime=0))
     return rows

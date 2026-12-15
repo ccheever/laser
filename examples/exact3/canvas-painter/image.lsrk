@@ -19,6 +19,7 @@ fn cp_source(h: Slice[u64],key: u32) -> u32:
 pub fn cp_add_image(edit h: Slice[u64],source: Slice[u8],width,height: u32,count: u64,handle: u32) -> u32:
 	facets no_gc, fuel
 	if count==0 or count!=as_u64(width)*as_u64(height): return 31
+	if source.len>4294967290: return 90
 	if base_validate(source)!=as_u64(source.len): return 33
 	let mark=h[0]
 	let p=cp_alloc(edit h:,n: 5+source.len,refs: 1)

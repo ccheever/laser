@@ -39,6 +39,13 @@ pub fn cut(q: &[u64], patterns: &HashMap<u64, Arc<dyn Pattern>>) -> Vec<u64> {
         Err(Refusal::Transitions) => vec![1],
         Err(Refusal::Exhausted) => vec![2],
         Ok(cut) => {
+            let size = cut
+                .runs
+                .iter()
+                .try_fold(4 + cut.dots.len(), |n, c| n.checked_add(2 + c.points.len()));
+            if !size.is_some_and(|n| cp_fits(n as u64).unwrap()) {
+                return vec![2];
+            }
             let mut out = vec![0, left.0 as u64];
             for c in cut.runs {
                 out.extend([c.points.len() as u64, c.closed as u64]);

@@ -153,6 +153,7 @@ pub fn cp_abort(edit h: Slice[u64],retry: bool) -> unit:
 pub fn cp_capacity(h: Slice[u64]) -> u32:
 	var size=as_u64(h.len)*2
 	if size>4294967295: size=4294967295
+	if h[24]>4294967295: return 0
 	if size<h[24]: size=h[24]
 	return as_u32(size)
 
@@ -160,3 +161,12 @@ pub fn cp_capacity(h: Slice[u64]) -> u32:
 pub fn cp_with_dashes(edit h: Slice[u64]) -> unit:
 	h[3]=1
 	return
+
+@export_abi
+pub fn cp_size(h: Slice[u64]) -> u64:
+	return h[1]|(h[2]<<32)
+
+// Narrow only after the boundary has checked the full host count.
+@export_abi
+pub fn cp_fits(n: u64) -> bool:
+	return n<=4294967295

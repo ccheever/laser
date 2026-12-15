@@ -13,10 +13,13 @@ def part(file,start,end):
 dashes=(src/'dashes.rs').read_text()
 a=dashes.index('        let points =')
 b=dashes.index('        Ok(Self',a)
-dashes=dashes[:a]+'''        let runs: Vec<_> = self.runs.iter().map(|r|r.points.len() as u32).collect();
-        let n=crate::k::cp_duplicate(left.0 as u64,&runs,self.dots.len() as u32).unwrap();
-        if n==u64::MAX { return Err(Exhausted) }
-        left.0=n as usize;
+dashes=dashes[:a]+'''        if !crate::k::cp_fits(self.runs.len() as u64).unwrap() { return Err(Exhausted) }
+        let runs = self.runs.iter().map(|r| u32::try_from(r.points.len()))
+            .collect::<Result<Vec<_>,_>>().map_err(|_|Exhausted)?;
+        let dots=u32::try_from(self.dots.len()).map_err(|_|Exhausted)?;
+        let mut credit=[left.0 as u64];
+        if !crate::k::cp_duplicate(&mut credit,&runs,dots).unwrap() {return Err(Exhausted)}
+        left.0=usize::try_from(credit[0]).map_err(|_|Exhausted)?;
 '''+dashes[b:]
 (dst/'dashes.rs').write_text(dashes)
 (dst/'image.rs').write_text(part('image.rs','pub const IMAGE_BYTES','impl Image'))

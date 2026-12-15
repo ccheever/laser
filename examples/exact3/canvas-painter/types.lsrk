@@ -36,9 +36,6 @@ record cp_Style:
 	join: u32
 	miter: f32
 
-fn cp_u(h: Slice[u64],i: u32) -> u32:
-	return as_u32(h[i])
-
 fn cp_f(h: Slice[u64],i: u32) -> f32:
 	return f32_from_bits(as_u32(h[i]))
 
