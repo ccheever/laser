@@ -412,3 +412,16 @@ processes by PID. The outer tool recorded a refusal. The other three
 cases are explained in the respective mutation-survivors.tsv files.
 The timing column includes any wait for a scheduled join or the
 stock retry. It is unsuitable for performance comparison.
+
+## Archive browser status
+
+The first 335a4d45 reproduction printed `browser unavailable` from
+archive/oracle/check.py. Its optional relative lookup for the lead's
+browser helper missed in the isolated group tree. Before running that
+check the lead had already staged the browser in the stock source.
+I verified that the actual archive Cargo workspace contained the
+same link, resolving to playwright-core 1.65.2. Running the helper
+on that workspace returned `workspace`. The unmodified group output
+retains its original label. Subsequent staging copies the helper into
+place alongside the archive directory. oracle/test_index.py checks
+that the helper is present and the lead evidence is absent.

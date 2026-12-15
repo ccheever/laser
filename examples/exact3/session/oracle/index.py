@@ -110,6 +110,12 @@ def prepare(name,library):
     root=library/"exact3/session"
     root.mkdir(exist_ok=True,parents=True)
     shutil.copyfile("types.lsrk",root/"types.lsrk")
+    # Archive queries this sibling to report the browser already exposed
+    # by execute(). Stage just the helper beside the group in scratch.
+    if name=="archive":
+        helper=Path("checks/oracle/adapter/browser.py")
+        (root/helper.parent).mkdir(exist_ok=True,parents=True)
+        shutil.copyfile(helper,root/helper)
     for item in Path("..").iterdir():
         if item.name!="session" and not (root.parent/item.name).exists():
             (root.parent/item.name).symlink_to(item.resolve())
