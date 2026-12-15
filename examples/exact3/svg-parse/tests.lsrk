@@ -1,0 +1,27 @@
+@export_abi
+fn test_svg_hex() -> bool:
+	return svg_parse_hex(b"#ff0088")==0x1ff0088ff and svg_parse_hex(b"#aB03")==0x1aabb0033 and svg_parse_hex(b"#xz0")==0
+
+@export_abi
+fn test_svg_ids() -> bool:
+	if svg_node(SVG_NODE_Svg)!=SVG_NODE_Svg or svg_prop(SVG_PROP_D)!=SVG_PROP_D or svg_style(SVG_STYLE_Fill)!=SVG_STYLE_Fill: return false
+	if svg_node(255)!=SVG_BAD or svg_prop(65535)!=SVG_BAD or svg_style(SVG_BAD)!=SVG_BAD: return false
+	return svg_element(SVG_NODE_SvgPath) and not svg_element(SVG_NODE_Svg) and svg_role(b"CanvasText")
+
+@export_abi
+fn test_svg_paint() -> bool:
+	let a=svg_parse_paint(b"light-dark(#112233, #ddeeff)")
+	let b=svg_parse_paint(b"rgb(255 0 0 / 50%)")
+	let c=svg_parse_paint(b"url(#grad)")
+	let d=svg_parse_paint(b"CanvasText")
+	let e=svg_parse_paint(b"oklch(0.7 0.2 140)")
+	let f=svg_parse_paint(b"-exact-platform-color(labelColor)")
+	return a.kind==2 and a.a==0x112233ff and a.b==0xddeeffff and b.kind==1 and b.a==0xff000080 and c.kind==9 and c.a==5 and c.b==9 and d.kind==3 and e.kind==6 and f.kind==4
+
+@export_abi
+fn test_svg_box() -> bool:
+	let v=svg_parse_view_box(b"0 0 24 24")
+	let m=svg_view_box_transform(v:,s: b"xMidYMid meet",width: 48.0,height: 48.0)
+	let n=svg_parse_view_box(b"0 0 -10 10")
+	let two: f32=2.0
+	return v.ok and not n.ok and m.ok and m.a==two and m.d==two and m.b==SVG_ZERO and m.c==SVG_ZERO and m.e==SVG_ZERO and m.f==SVG_ZERO

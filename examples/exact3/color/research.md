@@ -1,0 +1,45 @@
+# Color port observations
+
+The hue slice matched 32,768 Rust returns bit for bit. Removing equality
+from the longer arc's nonpositive branch failed test_color_hue_arcs in
+all three arms. Lean approved 4/4 sites with that test included. K owns
+the adjustment, with no allocations. This tiny check says little about
+mixing cost. The baseline below will measure a complete path.
+
+## Recovered build failures
+
+The stock workspace command failed offline with
+`failed to get ibex-bc as a dependency of package exact-js-ibex` and
+`can't checkout from 'https://github.com/expo/ibex3': you are in the offline mode (--offline)`.
+oracle/reference.py copies both unchanged crates and extracts their lock
+entries plus libm and the workspace release profile. This ran 22 tests.
+The initial archive build failed with `ar: illegal option -- D` and
+`ar rcsD failed (exit status: 1)`. Compile the emitted C directly.
+A standalone link first failed with `Unknown attribute kind (105)`
+(LLVM 22 Rust bitcode versus Apple LLVM 21). Using Rust thin LTO as in
+the release profile resolved it.
+
+The copied keyword dispatch from examples/color checks full spellings
+after the hash. All 148 lower-case, upper-case and suffixed variants
+matched Rust parse. The shorter comparison path uses immutable literal
+data and no per-key allocation. The first red test failed after changing
+its low byte. Full parse including UTF-8 checks is a separate step.
+
+## Parsing and printing
+
+K takes the binary64 path of the local [decimal reader](decimal.lsrk),
+copied and prefixed from examples/decimal for exact-num::parse_f64.
+[Formatting](format.lsrk) implements the used exact-num::js operation
+with exact integer margins and shortest round-to-even digits. This
+reuses the reader's limb operations. The stack cost replaces Rust
+strings and vectors. The mixed-percent repair checks finite scaling
+then uses zero as a valid numeric token. Only acceptance is observable.
+The unchanged trial supplied syntax, tables, matrix and blend kernels.
+Profile metadata, UTF-8 checks, result assembly and message selection
+now live here. The K parser rejected a test literal with
+`invalid lowered Beam [LSR0001] expected ')'; found 'e'` (integer
+mantissa). The decimal spelling 0.000000001 works.
+
+Seven native tests passed in three arms. The oracle matched 331 fixtures,
+10,000 seeded insertions, the 12 profile rows and 2,048 random triples
+including number spelling. These samples do not establish all ties.
