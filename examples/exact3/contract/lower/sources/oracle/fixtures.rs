@@ -196,7 +196,7 @@ fn fixtures() {
                 .enumerate()
             {
                 let mut loc = span;
-                loc.line = i as u32 + 10;
+                loc.line = crate::pack::count(i) + 10;
                 task.options.push((
                     pair[0].into(),
                     pair[1]
@@ -217,8 +217,8 @@ fn fixtures() {
             let args = [
                 kind as u32,
                 bits.is_some() as u32,
-                v as u32,
-                (v >> 32) as u32,
+                u32::try_from(v & 0xffff_ffff).unwrap(),
+                u32::try_from(v >> 32).unwrap(),
                 gate as u32,
                 key as u32,
             ];
@@ -314,7 +314,7 @@ fn fixtures() {
             ]
             .into_iter()
             .enumerate()
-            .map(|(i, v)| (u32::MAX - i as u32, v)),
+            .map(|(i, v)| (u32::MAX - crate::pack::count(i), v)),
         );
         for code in [
             t.gate,

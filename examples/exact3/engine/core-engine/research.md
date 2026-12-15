@@ -38,7 +38,7 @@ passed a three-arm probe at dc92ac9b. The same declaration is usable by
 other groups without copying the type. Passing a whole row to a helper
 across a file boundary still requires joining or scalar parameters.
 
-## Scene visitor
+## Scene visitor before the pull parser and failure replay
 
 [observed] The scene build request loop in paint/sides.lsrk chooses Cargo
 directives and paths. The adapter supplies the requested environment values
@@ -746,3 +746,149 @@ in the state scratch workspace passed all 41 on the next attempt.
 The retry used the existing two test threads and unchanged timeout.
 The cause of the first timeout is unknown. The full command remains
 unsuccessful. npm run check passed with 22 budget tests.
+
+[observed] The updated paint archive has 452 approved and 225 residual
+checks in the native build. Across all three test arms and Wasm 68
+stacking cases passed. Mutating the extent, stride, style bit or code
+slice failed a value test. See oracle/expression-comparison.json.
+
+## Launch continuation and route declarations
+
+[observed] The session installation in lib.rs is conditional on a second
+operation after boot. A successful boot can still fail the projection.
+In that case the layout must reach the closing queue before the journal
+records failure. A repeated routed open instead needs the nearest
+navigation handler or a direct go. The lead port puts these decisions in
+ce_launch_next. The scratch bridge retains the typed payloads and still
+calls Rust boot, routing::projection, the initial writes encoder and the
+window target update.
+
+The route declaration prefix comes from engine/core-route at 9a723f226.
+The 17 location files, order, declarations and two oracle adapter sources
+are unchanged copies. The combined build takes the prefix through
+declarations, normalizes indentation and drops the private dependency
+export just as the route lane does. Five location helpers also occur in
+the group closure. Their definitions must match before the build drops
+a duplicate. The Rust overlay takes Wire and the upstream canonical
+resolver, including its fix-string projection. This covers URL resolution
+before boot and navigation. It does not install a K router in the session.
+
+## Observing lifecycle count reads
+
+[observed] Stock CoreLifecycle exposes lifecycle_posted_len as a method
+of the wrapped engine. The earlier adapter sampled before a suspended
+run and after a publisher run without a queued viewport. It also read
+the count while checking direct operations without scoped input. These
+extra calls do not change a CoreEngine queue but a custom implementation
+can count them. A probe in engine/oracle/capture.rs now packs each call
+order in octal, using 1 for a count, 2 for a run, 3 for applying a posted
+viewport and 4 for direct resize. The 96 cases vary pending count, a
+queued viewport, stalling, suspension, scope and the requested operation.
+The first 307 existing answers are preserved when filtering out these
+additional rows. ce_lifecycle_drain and ce_lifecycle_recount now control
+the count requests. A late scoped reply feeds the next progress check.
+
+## Sampled channel comparison
+
+The generator has four sites in the seeded run. Three faults failed.
+Replacing <= with < in the transfer cut survived. Enumerating all
+256 channel bytes under binary32 rounding places the cut strictly
+between consecutive samples 10 and 11. The actual words are recorded
+in mutation-survivors.tsv. The K table and original Rust transfer also
+agree at all 256 points.
+
+## Session growth audit
+
+[observed] The first 40 seeded changes in session.lsrk left ten
+survivors. Empty cursors, invalid wake tags with full-length payloads,
+truncated headers and maximum offsets lacked observations. The growth
+policy now has a pure capacity function so the test can reach the u32
+sentinel and both sides of the doubling cap without allocating billions
+of words. Changing the doubling comparison from >= to > alone is
+equivalent. On equality both returns have exactly the requested value.
+The updated tests require a new sampled run.
+
+## Pinned debug libraries
+
+[observed] Reusing a prior Cargo artifact list across a group overlay
+failed with E0460 on exact_core_eval. A fresh capture also lost
+libexact_kernel_style and libexact_core between Cargo and rust-lld.
+Cargo serializes compilations. It does not keep a library available
+after returning its path to a separate driver. The lead now reserves
+core-engine/stock under CARGO_TARGET_DIR for the pinned --lib --no-run
+command. The engine, stack and paint drivers use its artifact list.
+The joined adapter has its own cache with a lock held across package
+checks. A two-process probe verified exclusive entry.
+
+## Development colour warnings
+
+The development bridge formerly iterated each node's bindings, qualified
+each string with a scalar K call and accumulated warnings itself. The
+new cursor walks borrowed node spans and binding words in K. Each request
+lends just the referenced interned string. A rejected colour continues
+from the following binding without another lookup of the previous string.
+The bridge retains the typed vector and maps the CSS property tags.
+The cursor cases exercise empty nodes, a shared range, two warnings in
+one node, a skipped non-style binding and a nonmatching word.
+
+## Generated route comparison
+
+[observed] With seed 71d89b55 the 100-input joined archive matched the
+stock declaration resolver on 53,659 accepted and 946,341 refused URLs.
+Each refusal compared the reason, detail and suggested fix. No table,
+missing parameter, placement or limit errors occurred for this plan.
+The independent admission check uses the same stream with byte inserts,
+truncation, suffixes and all eight route, router and opened combinations.
+Its six counts include 329,201 invalid byte strings. The first attempt
+failed before execution due to a stale rlib. Refreshing the list with
+Cargo and relinking the identical K archive allowed both million-case
+checks to finish. The embedded Rust policy in the admission harness
+takes the conditions from lib.rs. It does not construct an engine.
+
+## Build script failure payloads
+
+[observed] The replacement now compares stdout, publication, success
+and the entire panic payload. Rust's location and the backtrace note
+depend on the executable and are outside the comparison. A failed
+read or write supplies the operating system error's Debug text.
+ce_build_failure chooses how it appears in the panic. ce_sides now
+publishes a counted UTF-8 diagnostic to the abort path only. The
+adapter reuses the expired JSON image loan to receive the message.
+
+A parser rejection replays base_pull to get the first error tag and
+byte offset. K renders the exact label, counts bytes after the most
+recent LF and prints decimal line and column. An invalid UTF-8 stream
+fails before JSON parsing. The generated stock visitor reads the bytes
+through std::io::read_to_string to preserve file decoding errors.
+
+The million-case comparison with seed 55cf090b again accepted 585,410
+visitors and rejected 414,590. This time every error payload matched as
+well. Both targets had 595 approved and 369 residual sites. The harness
+also compares 26 pinned rejection messages, including control bytes,
+surrogates, depth and unknown features, and exercises host failures.
+The u32 workspace bounds and host storage loans remain as before.
+
+## Base snapshot 006
+
+[observed] At aa1a78cb3 the root inventory found 36 vendored K files
+under base. All 19 lead files match 006 byte for byte. Ten older files
+in the independent groups still match published snapshots. LEAD-NOTES
+identifies the writers. The combined graph takes one text, radix, number,
+fields, pull, checksum and digest provider from vendor/base/006. This
+keeps the strict JSON escape reader with its matching radix source.
+
+The check lists every matching snapshot for every original copy before
+building. If a copy matches none, it exits with the path. Appending a
+newline to a private scratch copy of radix.lsrk exercised this refusal.
+Standalone group runs retain the dependencies selected by their writers.
+
+## Post order
+
+[observed] The previous bridge read refuses_raw_clock before the shown
+capture and native submit checks. The pin can finish without this read.
+A probe substitutes observable method calls around the pinned post
+body and changes the capture bit during sync_auth_fence. Its four cfg
+combinations exercise both kinds of submit, ordinary shown input, a
+native event and other input. The adapted method and K replay matched
+all 640 results and call sequences. These are isolated synthetic peers
+for the gate, not evidence for the implementation of the receiver.

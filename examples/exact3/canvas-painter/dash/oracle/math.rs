@@ -19,11 +19,22 @@ static STATS: [Stats; 3] = [const {
 }; 3];
 
 fn compare(i: usize, k: u64, reference: u64, system: u64) {
-    assert_eq!(k, reference);
+    let nan = |bits: u64| {
+        if i == 1 {
+            f64::from_bits(bits).is_nan()
+        } else {
+            f32::from_bits(u32::try_from(bits).unwrap()).is_nan()
+        }
+    };
+    if nan(reference) {
+        assert!(nan(k) && nan(system));
+    } else {
+        assert_eq!(k, reference);
+    }
     let s = &STATS[i];
     s.calls.fetch_add(1, Relaxed);
     // Square roots and the reduced remainders in these tests are nonnegative.
-    if system != reference {
+    if !nan(reference) && system != reference {
         s.differences.fetch_add(1, Relaxed);
         s.max_ulp.fetch_max(system.abs_diff(reference), Relaxed);
     }

@@ -1,0 +1,160 @@
+"""Build and compare the native group independently from the device overlay."""
+from pathlib import Path
+import json
+import os
+import platform
+import re
+import shutil
+import subprocess
+import sys
+
+work=Path(os.environ["GM_NATIVE"])
+laser=os.environ["LASER"]
+mode=sys.argv[1] if len(sys.argv)>1 else "check"
+assert mode in {"check","record","build","replay","harvest"}
+commands=[]
+
+
+def call(argv, log, fail=False, **kwargs):
+    p=subprocess.run(argv, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **kwargs)
+    (work/log).write_text(p.stdout)
+    cmd=" ".join(map(str,argv)).replace(str(work),"$GM_NATIVE").replace(laser,"$LASER")
+    commands.append(dict(command=cmd,exit=p.returncode))
+    if bool(p.returncode)!=fail:
+        print(p.stdout[-3400:], file=sys.stderr)
+        raise SystemExit(f"{cmd} exited {p.returncode}")
+    return p.stdout
+
+
+def original(path, name):
+    source=(Path(os.environ["RUST_TREE"])/"gpu/metal"/path).read_text()
+    start=source.index("pub(crate) fn "+name+"(") if "<" not in name else source.index("pub(crate) fn "+name)
+    return source[start:source.index("\n}", start)+2]+"\n"
+
+
+def harvest():
+    snippets = {
+        "limits":[("encode","write"),("encode","read"),("compute","read_bytes"),
+                  ("compute","private_buffer"),("compute","compute_set_bytes<")],
+    }
+    for key, functions in snippets.items():
+        source="use super::*;\n"+"".join(original("src/ffi/"+module+".rs",fn) for module,fn in functions)
+        (work/f"reference_{key}.rs").write_text(source)
+        shutil.copyfile(f"oracle/{key}.rs",work/f"{key}.rs")
+        exe=work/key
+        call(["rustc","--edition=2024",work/f"{key}.rs","-o",exe],key+"-compile.log")
+        observed=call([exe],key+".tsv")
+        path=Path(f"oracle/{key}.tsv")
+        if mode in ("record","harvest"): path.write_text(observed)
+        assert observed==path.read_text(),key
+
+
+def literal(bs):
+    return 'b"'+''.join(f'\\x{v:02x}' for v in bs)+'"'
+
+
+def boolean(n):
+    assert n in (0,1)
+    return "true" if n else "false"
+
+
+def limits(tag,x):
+    if tag=="span":
+        length,start,n,ok,read=x
+        return [f"gm_native_span(capacity: {length}, start: {start}, bytes: {n})=={boolean(ok)}",
+                f"gm_native_span(capacity: {length}, start: 0, bytes: {n})=={boolean(read)}"]
+    if tag=="row":
+        length,row,pitch,count,ok,*out=x
+        return [f"gm_native_check_rows(capacity: {length}, row: {row}, pitch: {pitch}, count: {count}, ok: {boolean(ok)}, expected: {literal(out)})"]
+    if tag=="inline":
+        n,ok=x
+        return [f"gm_native_inline({n})=={boolean(ok)}"]
+    assert tag=="scratch"
+    limit,n,succeed,asked,out=x
+    args=f"bytes: {n}, limit: {limit}"
+    checks=[f"gm_native_scratch({args}, attempted: false, present: false)=={2 if asked else out}"]
+    if asked: checks.append(f"gm_native_scratch({args}, attempted: true, present: {boolean(succeed)})=={out}")
+    return checks
+
+
+def generate(focus):
+    body,imports,counts=[],[],{}
+    for key,fmt in [("limits",limits)]:
+        if focus and focus!=key: continue
+        source=Path(f"oracle/{key}_test.lsrk").read_text().splitlines()
+        imports.extend(line for line in source if line.startswith("from "))
+        body.extend(line for line in source if not line.startswith("from "))
+        lines=Path(f"oracle/{key}.tsv").read_text().splitlines()
+        for i in range(0,len(lines),12):
+            body.extend([f"pub fn test_gm_{key}_case_{i}() -> bool:","\tfacets fuel"])
+            for line in lines[i:i+12]:
+                tag,*cols=line.split()
+                counts[tag]=counts.get(tag,0)+1
+                for check in fmt(tag,list(map(int,cols))):
+                    body.append(f"\tif not ({check}): return false")
+            body.append("\treturn true")
+    assert counts
+    (work/"native_test.lsrk").write_text("\n".join(imports+body)+"\n")
+    return counts
+
+
+def replay(fail=False):
+    data=json.loads(call([laser,"test",work/"native_test.lsrk","--json"],"test.log",fail))
+    assert set(data["arms"])=={"native-o3","native-asan-ubsan","pilot"}
+    if fail:
+        assert data["failed"]>0
+        return data["failed"]
+    assert data["ok"] and data["passed"]>0
+    return {k:data[k] for k in ["passed","failed","arms"]}
+
+
+def mutate():
+    results={}
+    for stem,before,after in [
+        ("limits","start<=capacity","start<capacity"),
+        ("limits","bytes<=4096","bytes<4096"),
+        ("limits","slot<8","slot<=8"),
+        ("limits","height>capacity/pitch","height>=capacity/pitch"),
+        ("limits","job[0]+job[1]","job[0]+job[2]"),
+        ("limits","if bytes>limit","if bytes>=limit"),
+        ("limits","if not present: return 3","if present: return 3"),
+    ]:
+        p=work/f"native_{stem}.lsrk"
+        src=p.read_text()
+        assert src.count(before)==1, before
+        generate(stem)
+        try:
+            p.write_text(src.replace(before,after))
+            results[stem+": "+before+" -> "+after]=replay(True)
+        finally:
+            p.write_text(src)
+    return results
+
+
+files=Path("join.txt").read_text().splitlines()
+for file in files:
+    shutil.copyfile(file,work/file)
+if Path("../shared.lsrk").exists():
+    shutil.copyfile("../shared.lsrk",work/"shared.lsrk")
+if mode=="replay":
+    generate(os.getenv("GM_NATIVE_FOCUS",""))
+    print(replay())
+    sys.exit()
+lean={}
+for file in files:
+    key=Path(file).stem
+    output=call([laser,"build",work/file,"--release","--lean","--emit-abi",work/"abi",
+                 "--static-lib",work/f"lib{key}.a"],key+".log")
+    approved,total=map(int,(re.search(r"LEAN (\d+)/(\d+)",output) or re.search(r"(\d+)/(\d+) CheckIr sites",output)).groups())
+    lean[key]=dict(approved=approved,residual=total-approved)
+if mode=="build": sys.exit()
+harvest()
+if mode=="harvest": sys.exit()
+counts=generate("")
+tests=replay()
+print(counts,tests,flush=True)
+faults=mutate()
+report=dict(host=[platform.system(),platform.machine()],compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],
+            rustc=call(["rustc","--version"],"rustc.log").strip(),commands=commands,rung1=lean,
+            rung2=dict(vectors=counts,refused=faults,**tests))
+Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")

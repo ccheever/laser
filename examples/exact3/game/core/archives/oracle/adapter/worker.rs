@@ -29,29 +29,59 @@ fn error(r: gc::GcSaverStatus) -> Option<Refusal> {
         1 => Some(Refusal::Name),
         2 => Some(Refusal::Unavailable),
         3 => Some(Refusal::Quota {
-            size: r.detail as usize,
+            size: usize::try_from(r.detail).unwrap(),
         }),
         4 => Some(Refusal::Fault),
         _ => unreachable!(),
     }
 }
-fn perform(s: &mut impl Store, op: u32, name: &str, loan: Loan) -> Result<(), Refusal> {
-    match (op, loan) {
-        (1, Loan::Keep(snap)) => s.put(
-            name,
-            &snap.to_save_bytes().map_err(|_| Refusal::Unavailable)?,
-        ),
-        (2, Loan::Raw(b)) => s.put(name, &b),
-        (3, Loan::Update(_, f)) => {
-            let next = f(s.get(name)?)?;
-            match gc::gc_archives_transformed(next.is_some()).unwrap() {
-                2 => s.put(name, &next.unwrap()),
-                4 => s.drop(name),
-                _ => unreachable!(),
+fn perform(s: &mut impl Store, mut request: u32, name: &str, loan: Loan) -> (u32, u64) {
+    let mut loan = Some(loan);
+    let mut bytes = None;
+    loop {
+        let result = match request {
+            1 => {
+                let Loan::Keep(snapshot) = loan.take().unwrap() else {
+                    unreachable!()
+                };
+                match snapshot.to_save_bytes() {
+                    Ok(b) => {
+                        bytes = Some(b);
+                        Ok(())
+                    }
+                    Err(_) => Err(None),
+                }
             }
+            2 => {
+                let payload = match &loan {
+                    Some(Loan::Raw(b)) => b,
+                    _ => bytes.as_ref().unwrap(),
+                };
+                s.put(name, payload).map_err(Some)
+            }
+            3 => s.get(name).map(|b| bytes = b).map_err(Some),
+            4 => s.drop(name).map_err(Some),
+            5 => {
+                let Loan::Update(_, f) = loan.take().unwrap() else {
+                    unreachable!()
+                };
+                f(bytes.take()).map(|b| bytes = b).map_err(Some)
+            }
+            _ => unreachable!(),
+        };
+        let (code, detail) = match result {
+            Ok(()) => (0, 0),
+            Err(Some(Refusal::Name)) => (1, 0),
+            Err(Some(Refusal::Unavailable)) => (2, 0),
+            Err(Some(Refusal::Quota { size })) => (3, size as u64),
+            Err(Some(Refusal::Fault)) => (4, 0),
+            Err(None) => (5, 0),
+        };
+        let next = gc::gc_archives_effect(request, code, detail, bytes.is_some()).unwrap();
+        if next.request == 0 {
+            return (next.error, next.detail);
         }
-        (4, Loan::Drop) => s.drop(name),
-        _ => unreachable!(),
+        request = next.request;
     }
 }
 fn worker(shared: Shared, mut store: impl Store) {
@@ -68,13 +98,7 @@ fn worker(shared: Shared, mut store: impl Store) {
         };
         let (name, loan) = l.pins[job.slot as usize].take().unwrap();
         drop(l);
-        let (code, detail) = match perform(&mut store, job.request, &name, loan) {
-            Ok(()) => (0, 0),
-            Err(Refusal::Name) => (1, 0),
-            Err(Refusal::Unavailable) => (2, 0),
-            Err(Refusal::Quota { size }) => (3, size as u64),
-            Err(Refusal::Fault) => (4, 0),
-        };
+        let (code, detail) = perform(&mut store, job.request, &name, loan);
         let mut l = lock.lock().unwrap();
         assert!(gc::gc_archives_finish(&mut l.q, job.slot, code, detail).unwrap());
         cv.notify_all()

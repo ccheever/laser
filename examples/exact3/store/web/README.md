@@ -5,12 +5,13 @@ ownership, release and publication. [Coverage](coverage.csv) records actual
 implementation and evidence, using the brief's line counts (including the
 trailing empty line). A name in this **interface design** is a target until
 its file has evidence. Rust still owns every untouched path, including
-the live directory, file host, leases and maintenance.
+the file host, live run registry and portions of maintenance.
 
 Run `./check.sh` after sourcing the lane environment. Scratch contains
 the joined module, generated bindings, native archive and temporary test
-tree. After the ordinary suites, six hourly open, replay and run cases run
-separately. `./check.sh bench` measures CRC-32 of the same 1 MiB SplitMix64
+tree. After the ordinary suites, 52 scheduled cases run
+separately. The profiling feature adds a second ordinary run.
+`./check.sh bench` measures CRC-32 of the same 1 MiB SplitMix64
 buffer, seed 0x5eed, alternating optimized Rust and K calls. Compare paired
 elapsed times after warmup and report both ranges, a Rust repeat for
 noise and memory separately. No production parity claim.
@@ -168,7 +169,10 @@ clock spans and platform-specific instructions. The adapter does not replace
 all store logic. Native read_root uses sw_read_slot with head false
 and head_layout uses sw_read_layout with head true.
 
-Differential Rust harness 4,079 lines, benchmark 32, adapter 2,656 including the overlay script. The Python and JS runners add 355 lines. The K replay helpers use 680 lines of K.
+The Rust harness has 6,871 lines and the benchmark has 32. The adapter
+has 4,438 lines including its overlay scripts. Python and JS runners
+add 442 lines. K replay helpers use 1,268 lines. These counts exclude
+generated bindings, generated vectors and the mutation manifest.
 
 For the manifest pair K drives slot order, bounded length requests,
 authentication, error precedence, run decoding, selection and encoding.
@@ -310,3 +314,148 @@ validate the key width, filter, references and fences. K finds each
 answer and bounds a loaded interval in either direction. Rust keeps
 the platform-specific representation of a tagged entry and drives
 the forward maintenance cursor.
+
+## File space and job selection
+
+The quota has five words and a file map. Refreshes build private
+candidates so a failed length request leaves published accounting
+intact. K decides when to refresh, which files to count and how to
+change the reserved, written and reclaimable figures. The host
+supplies exact lengths, available space, the native layout predicate
+and the buffers requested by the map. A compressed binary trie
+orders 32-bit file numbers, supports replacement and removal and
+reuses triples from a free list. An independent inventory walk
+deduplicates named and present files before summing their sizes.
+A four-word reservation records the log charge, live put charge,
+maximum put key and strict bit.
+
+K uses six numbers per run to decide which adjacent deletions,
+levels and backpressure conditions warrant a job. It projects
+a half-open interval for each chosen job and apportions cache
+space after checksums. Rust still drives the maintenance ticks,
+runs the jobs and publishes the new manifest. The test recorder
+compiles the unmodified private modules with observation functions
+appended in scratch. It can therefore inspect the original quota
+and the exact jobs chosen before execution.
+
+## Batch reads and scans
+
+K visits the live and frozen generations in order. A deletion is
+a hit. It drives a heap sort over borrowed key and position pairs,
+then compacts the remaining requests in place after each run.
+The caller lends the answer array and copies the selected value.
+For a bounded scan K validates both keys, even for a zero limit.
+The two memtables and up to seven runs lend one entry apiece.
+K tracks the newest winner and masks for equal keys and deletes.
+The visitor sees at most one value. A stop releases the loans
+without advancing. K charges each run for adjacent deletions
+only after delivery, including work done by a reentrant visitor.
+The adapter supplies callbacks, cursor lifetimes and result storage.
+
+The extra scheduled run covers open, replay, run, ahead, law,
+room, upgrade, cycle, full, key limits, run limits, tree and
+level work, policy cuts, space reservations, conformance,
+maintenance instruments and crash exploration. It clears EXACT_STORE_WRITE_FIXTURE so the
+fixture writer produces the images without updating the oracle.
+
+## Leases and commits
+
+The registry holds an unnamed state and a sorted set of named states.
+Each has four words for count, exclusive bit, generation and epoch.
+K probes paths by their platform comparison, retains the greatest
+published pair and erases an unrecorded named entry after its final
+release. Rust supplies Path comparisons, weak handles and backing
+storage. Worker grants remain a separate host policy.
+
+The commit cursor distinguishes a writer refusal from a retryable
+quota refusal. It requests a fresh reservation check after every
+forced slice and charges backpressure only once after success.
+The encoded record and a seven-word candidate stay private through
+the write and any required barrier. K computes the aligned end,
+strict prefix, checksum and saturating share of the replay budget.
+Rust holds the actual file, error text and row loans. The adapter
+still invokes the row edits and the maintenance code on request.
+
+## Native job selection, staging and reads
+
+K weighs part and detached value bytes. It compares deletion
+density and reclaimable bytes with the level thresholds and
+returns two separate optional intervals for merge and flush.
+A suspended merge keeps its input interval. For a pinned oldest
+run K estimates remaining bytes by dividing before multiplying,
+keeping the exact fraction with two u32 counts. The host supplies
+the native holder, relocation and cleaning figures.
+
+The four streams use two slots each. A staging plan requests a
+single host operation and installs the returned identities only
+on success. Space refusal sets the unstaged flag. Other errors
+leave the slots intact. K chooses the stream and removes a spare
+when the writer first uses it. Rust owns the live file registry.
+
+K decides whether a read must wait for a fresh call or can proceed
+in chunks. It requests a suffix read for the opening footer and
+directs reads to the resident bytes, suffix, block map or file.
+The decoded-page cache lends addresses and timestamps to K, which
+chooses an insertion point and the least recently used victim,
+including the 256-slot and 1 MiB bounds. The adapter holds the
+page references. K checks a range's separate key, value and
+detached-value limits before delivery.
+
+## Block map
+
+Each slot owns one file and offset, two links for age and a link
+for hash collisions. K allocates slots from a free list, doubles
+the bucket array on exhaustion and rebuilds chains without moving
+any pin. The host lends the backing arrays and holds one raw or
+checked loan per occupied slot. A hit moves a slot to the newest
+end only after the descriptor check. Retirement uses a half-open
+offset range. When a new block would exceed the charged bound K
+first asks for optional pointer layouts to be discarded and only
+then chooses a victim. The admission charge still uses the Rust
+format's conservative node accounting. The actual allocation
+tests run on both small and full cache limits.
+
+## Opening and destruction
+
+K requests length probes for an empty directory, checks for both
+manifest slots and selects the requested or next epoch. It validates
+the frozen prefix and chooses between first publication, a new log,
+a writer claim or retaining the recovered head. K also sequences
+destruction after lease admission. Rust supplies the file and row
+storage, drives replay and executes the requested host operations.
+
+## Detached values and part walks
+
+Each detached pointer requires a listed value file, a nonzero
+length within the batch bound and bytes after the header within
+the published file. K sorts valid requests by file, offset and
+original position using the batch heap. It assigns extents and
+counts loans, subtracting every intervening gap from the same
+window allowance. Invalid requests keep an empty place for
+individual resolution. Rust executes the reads, retains buffers,
+checks the requested values and applies reference changes.
+
+K selects the next listed part and tests the far boundary before
+admission. A cached image skips the opening charge. K chooses
+between waiting for credit, a resident read and a file window.
+The adapter opens images and runs the block cursor. K updates
+the output shape as the encoder consumes each row, including
+leading, trailing and longest deletion runs. Rust owns the live
+writer and the remaining maintenance loop.
+
+## Observation and overflow pages
+
+For exclusive read spans K charges the old category at every
+switch. Returning to a parent leaves its span count intact.
+K counts runs and accumulates bytes, calls, elapsed time and
+maximum latency for each write charge. A nested job suspends
+its parent even when the new file is absent. Rust keeps thread
+local storage, host clocks, driver and job maps and callbacks.
+With observation enabled K selects the checksum path for a log
+span. The actual CPU-specific instructions still run in Rust.
+
+K encodes and decodes each 4 KiB list page, checks both sums,
+store identity, kind, padding, count and key order, and chooses
+the packing width and when a pool needs a neighbour. K converts
+the stated end and value flag. Rust still builds the tree,
+retains and moves pages and chooses which files go in the slot.

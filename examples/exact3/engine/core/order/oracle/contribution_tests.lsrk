@@ -9,8 +9,10 @@ fn core_order_contributions(data: Slice[u8]) -> bool:
 	for i in 0..<14:
 		let at=i*40
 		let h=CoreSlotId(slot: data.read_u32_le(at+8), generation: 7)
-		let children=CoreSpan(offset: data.read_u32_le(at+12), count: data.read_u32_le(at+16))
+		var children=CoreSpan(offset: data.read_u32_le(at+12), count: data.read_u32_le(at+16))
+		if data.read_u32_le(at)!=0: children=CoreSpan(offset: 99, count: 11)
 		let r=core_order_contribution(edit tree:, edit store:, edit nodes:, edit links:, edit rows:, op: data.read_u32_le(at), index: data.read_u32_le(at+4), handle: h, children:)
+		if data.read_u32_le(at)!=0 and (r.value.insert.offset!=0 or r.value.insert.count!=0): return false
 		let op=data.read_u32_le(at+24)
 		if r.status!=data.read_u32_le(at+20) or r.present!=(op!=0): return false
 		if not r.present: continue

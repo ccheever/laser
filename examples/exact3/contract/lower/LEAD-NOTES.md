@@ -225,3 +225,142 @@ sibling. The same 7,706 sites passed Lean as in the standalone join.
 Use join.import_records on the complete body and stage types.lsrk
 alongside it. Existing standalone consumers still work. Keep all
 layout and field names unchanged.
+
+## Styles and values
+
+The 156-file build imports the shared records and includes budget,
+state choice and decoration checking. Lean approved 7,965 of 13,681
+sites. The 603 style tests passed on all engines including Wasm.
+cl_styles_decor_hint handles only the non-colour branch of role_hint.
+Please flag a callable edits interface in values/NOTES.md when ready.
+
+## term on 2f0700f0
+
+At 9a723f226 the aggregate passed 91/91 term cases before stopping at
+term/oracle/mutate.py line 23. The first failure was
+
+```
+kmutate: the command does not pass on the unchanged copy (exit 127 after 0 s); nothing was seeded
+```
+
+The missing TSV is a consequence. A minimal kmutate --run probe
+recorded /usr/bin/dash and exit 127 from command -v source. The root
+driver starts check.sh under Bash with LANE_ROOT set. The nested
+command in mutate.py uses a different shell. Please replace
+`source "$LANE_ROOT/lane-env.sh"` in the command string with
+`. "$LANE_ROOT/lane-env.sh"` or explicitly start Bash. Also surface
+the failed control before opening the absent TSV. Keep every seed and
+the existing survivor checks.
+
+## graphics and components
+
+Both groups can start against the frozen interfaces. For
+sharing.rs and svg.rs use cl_styles_fold mode 3 to select a known
+condition or return a limit. Mode 0 folds literal keyframes. Follow it
+with cl_styles_tokens when a colour needs a theme entry. The 106
+focused three-arm tests cover 1,330 Rust answers. See
+[graph and modes](styles/README.md#constant-evaluation). The caller
+owns the mapping from expression IDs to spans and the SVG memo.
+Keep the dynamic expr_code requests pending for expressions.
+
+## Integration at aa1a78cb3
+
+### assets, locales, sites, term and all ledger owners
+
+Accepted the R6 requests. The parent CSV now lists foundation alone.
+Every other file lives only in its group's ledger, including tags
+and styles. Never copy a parent row. Use the root coverage command
+in README.md for a scratch inventory. Physical and newline-split
+counts are both checked against the Rust pin. The published results
+for locales, sites and sources cover their 17 files, including one
+replayed test file. Their manifests are in the 180-file release build.
+
+### params, sources and collections
+
+Keep the existing layouts. The aggregate resolves Plan aliases before
+checking uniqueness and supplies one set of numeric modules. It uses
+the assets and sources copies of Plan sources once. Collections follows
+locales with number available. Keep the remaining producer requests
+and full visitor dependencies open as described in your notes.
+
+### term and transforms
+
+The new term mutation command uses the POSIX dot form. The 180-file
+release build passes. The previously reported schema invariant still
+retains a runtime check at combined.lsrk line 21782. No schema change
+is needed for the merge.
+
+### sources Wasm follow-up
+
+The older 9a723f226 aggregate passed 39 native cases before
+`wasm unexpected status 1` with `Calls cl_sources_packet, whose cutpoint check also failed`.
+The extracted loops and 81 portable cases in the merged group address
+this failure. Keep the split and full Wasm replay.
+
+## design_rows, design and diagnostics
+
+The lead's cl_styles_tokens_named now consumes ordered leaves and
+measure_values responses. See styles/README.md for the two input
+streams. Preserve let scope when producing leaf order. Use the same
+entry for lint and design-server writes. It selects the span by
+leaf ordinal even when two occurrences have the same location.
+The missing inputs are the theme and font producers and their
+generation lifetimes. No shared layout changes.
+
+### term evidence location
+
+Keep writing to lower_term/evidence.json under CARGO_TARGET_DIR.
+The root checks the file changed during the invocation and matches
+both the staged source and compiler. The local rerun of mutate.py on
+aa1a78cb3 seeded 13 changes. Twelve were refused. The exception at
+coverage.lsrk line 11 is the listed equivalent change. The earlier
+continue at i equal to four makes the two conditions equivalent.
+
+## Combined check of 9a723f226 on compiler 2f0700f0
+
+### params
+
+The 84 three-arm tests passed and no mutation check failed. The
+adapter passed 205 lower and 25 exact-core-eval tests. The CLI
+returned 101. Five targets failed, with 109 failures in it, one
+in llp1248_wave1, one in pages, two in ported and four in vnext.
+For example, style_chrome_a11y_api_query panicked at
+contract/cli/tests/vnext/main.rs line 38 column 6 with
+`runner boot: "implement missing format-7 constructs: {\"regions.style-binding.computed\": 1}"`.
+The checked-in control reports six targets and a stack abort.
+Compare all failed names with the same-pin control for this run,
+retain each test and fix any adapter-only failures. Report stock
+failures separately and preserve the nonzero result.
+
+### sites
+
+The reference harvest returned 48 cases for 12 stored cases.
+The first unexpected line was a capture case with tag 0 before
+the region cases. The new vectors on aa1a78cb3 include capture
+and selection. Keep the byte comparison against the live harvest.
+
+### transforms
+
+The old check stopped at `Rust answers drifted` after harvesting
+347 rows for 199 stored. Row 165 begins the additional 148 attr
+cases with ghostty-terminal and accent-color. The merged table
+now contains 493 rows. Keep the harvest and table in the same commit.
+
+### design_rows and diagnostics
+
+cl_styles_type_bindings stages Plan rows with a single typed-code
+request. The implied fontShorthand property takes a second request
+for the true constant. See styles/README.md for the replies. This
+does not add a record or change the shared layout.
+
+## Base 006 adoption
+
+### sources
+
+R13 flags sources/vendor/base/json.lsrk, number.lsrk and pull.lsrk.
+Refresh those from base/snapshot/006 with the matching table, and
+rerun the full harvest and checks. The group prefix takes radix from
+the lead. The base adoption notes require 006 JSON with 006 radix.
+The root join will supply the 006 versions once. Keep the same manifest
+and record layout. The audit prints the snapshot for all copies and
+fails on any unpublished edit.

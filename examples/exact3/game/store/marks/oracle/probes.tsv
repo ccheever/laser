@@ -1,0 +1,8 @@
+entry	binary	case
+store.gs_page_origin	store_boundaries	-
+store.gs_backed_run	store_boundaries	-
+store.gs_derive_whole	store_boundaries	-
+store.gs_derive_rows	store_boundaries	-
+store.gs_derive_insert	store_boundaries	-
+store.gs_watch_batch	store_boundaries	-
+store.gs_watch_close	store_boundaries	-

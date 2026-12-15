@@ -71,7 +71,7 @@ def replay(traces):
     page_trace.generate(traces,case)
     modules.generate(traces,case)
     modules.printed(traces,case)
-    helpers=["view_limits","plan_limits","storage_limits","guards","limits","evaluation","host","polls","reload","viewport","sweeps","boundaries","family",
+    helpers=["audit_limits","view_limits","plan_limits","storage_limits","guards","limits","evaluation","host","polls","reload","viewport","sweeps","boundaries","family",
              "queue","tickets","pages","state"]
     return "".join(Path(f"oracle/{name}.lsrk").read_text()+"\n" for name in helpers)+"".join(out)
 

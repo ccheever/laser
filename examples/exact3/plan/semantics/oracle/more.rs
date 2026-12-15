@@ -122,3 +122,24 @@ for n in [16,17] {
     p.component_uses[1].arm = Some(ArmsId(1));
     validate(&p);
 }
+// A fill redirects both walk zero and slot zero into definition zero.
+// Removing the offset for slot stamps turns the second visit into a cycle.
+{
+    let (mut p,unit,name)=base_plan();
+    let root=push_rootless(&mut p,unit);
+    let child=push_rootless(&mut p,unit);
+    let fill=push_rootless(&mut p,unit);
+    for arm in [root,child] {
+        p.component_defs.push(ComponentDefsRow{name,arm,props:DerivesRange{start:0,len:0}});
+    }
+    for arm in [fill,root] {
+        p.component_uses.push(ComponentUsesRow{def:ComponentDefsId(1),parent:None,arm:Some(arm),order:0,args:ArgsRange{start:0,len:0}});
+    }
+    p.component_use_frames.push(ComponentUseFramesRow{use_id:ComponentUsesId(1),action_args:ComponentUseActionsRange{start:0,len:0},slot_arm:Some(fill)});
+    p.component_slots.push(ComponentSlotsRow{def:ComponentDefsId(0),parent:None,arm:Some(fill),order:0});
+    assert_eq!(p.validate_semantics(),Ok(()));
+    validate(&p);
+    p.component_use_frames[0].use_id=ComponentUsesId(0);
+    assert!(p.validate_semantics().is_err());
+    validate(&p);
+}

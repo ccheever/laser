@@ -138,7 +138,7 @@ if mutate:
 r=test(code)
 evidence['rung2']=dict(arms=r['arms'], passed=r['passed'], mutations=[])
 run(laser,'build','tests.lsrk','--release','--lean','--target=wasm32',
-    '--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=2097152','-o','tests.wasm')
+    '--wasm-ld-arg','-zstack-size=2097152','-o','tests.wasm')
 evidence['wasm_tests']=int(run('node',here/'oracle/wasm.js'))
 assert evidence['wasm_tests']==len(tests)
 for line in (here/'oracle/mutations.tsv').read_text().splitlines():

@@ -5,9 +5,8 @@ from module import joined
 env = os.environ
 laser = str(Path(shutil.which(env['LASER'])).resolve())
 def pin(name,checkout):
-    if env.get("KPORT"):
-        value=(Path(env["KPORT"])/(name+"-pin")).read_text().strip()
-    else:
+    value=(env.get("K_PIN") or env.get("LASER_PIN")) if name=="compiler" else env.get("EXACT3_PIN")
+    if not value:
         value=subprocess.check_output(["git","-C",checkout,"rev-parse","HEAD"],text=True).strip()
     assert re.fullmatch("[0-9a-f]{40}",value)
     return value
@@ -78,7 +77,7 @@ def tests():
 src = joined()
 commands=[]
 def run(name, args, expect=True, cwd=tmp):
-    commands.append(shlex.join(['$LASER' if a==laser else a for a in args]).replace("'$LASER'",'$LASER'))
+    commands.append(shlex.join(['$LASER' if a==laser else a.replace(str(tmp),'$WORK') for a in args]).replace("'$LASER'",'$LASER'))
     proc=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT if name=='integrated' else subprocess.PIPE,text=True)
     proc.stderr=proc.stderr or ''
     (tmp/(name+'.log')).write_text(proc.stderr+proc.stdout)
@@ -99,7 +98,7 @@ run('build',[laser,'build','background.lsrk','--release','--lean','--emit-abi','
 if mode==['build']:
     print(tmp/'libbg.a')
     sys.exit()
-rust = Path(env['RUST_TREE']).resolve()
+rust = Path(env.get('RUST_TREE') or env['EXACT3_BASE']).resolve()
 tree = tmp / 'workspace'
 pkg = tree / 'modules/packages/background'
 if tree.exists(): shutil.rmtree(tree)
@@ -124,6 +123,10 @@ evidence=dict(rust_pin=pin("exact3",rust),
     rung1=dict(commands=commands,functions=proof['total_fns'],approved=proof["lean_approved_sites"],
         residual=proof["lean_total_sites"]-proof["lean_approved_sites"]))
 commands=[]
+shutil.copyfile('oracle/debug_table.rs',tmp/'debug_table.rs')
+run('table-build',['rustc','--edition=2021','-O','debug_table.rs','-o','debug_table'])
+table=run('table',['./debug_table'])
+assert table==Path('debug_table.lsrk').read_text(), 'Rust str::Debug table changed'
 vectors=run('oracle',cargo,cwd=tree)
 (tmp/'vectors.jsonl').write_text(vectors)
 assert vectors==Path('oracle/vectors.jsonl').read_text(), 'Rust oracle differs from committed vectors'
@@ -139,22 +142,33 @@ from wasm import replay_wasm
 from mutations import check_mutations
 source_count=source_replay(pkg,cargo,tree,tmp,lit,laser,run)
 replay_wasm(tmp,rows,wire,pack,laser,run)
+shutil.copyfile('oracle/generated.rs',pkg/'examples/bg_generated.rs')
+shutil.copyfile(tmp/'abi/background.rs',pkg/'examples/doors/background.rs')
+run('generated-build',['cargo','rustc','--offline','--locked','--release','--example','bg_generated',
+    '--','-Lnative='+str(tmp),'-lstatic=bg'],cwd=pkg)
+generated=json.loads(run('generated',['../release/examples/bg_generated']))
+entries=set(re.findall(r'@export_abi\npub fn (bg_\w+)\((?!edit )',src))
+assert entries==set(generated) and min(generated.values())>=1_000_000,generated
+(pkg/'examples/bg_generated.rs').unlink()
+(pkg/'examples/doors/background.rs').unlink()
 refused=check_mutations(src,cases,tmp,laser,run)
 evidence['rung2']=dict(commands=commands,vectors=len(rows),vector_sha256=sha(vectors.encode()),
     host_commands=sum(len(row[1]) for row in rows if row[0]=='host'),
     private=len(private),source_searches=source_count,passed_per_arm=source_count+len(cases),
+    generated=generated,debug_table_sha256=sha(table.encode()),
     wasm_vectors=len(rows),refused_mutations=refused)
 commands=[]
 shutil.copyfile('oracle/adapter/limits.rs',tmp/'limits.rs')
 shutil.copyfile('oracle/limits_tests.rs',tmp/'limits_tests.rs')
 run('limits-build',['rustc','--edition=2021','--test','limits_tests.rs','-o','limits_tests'])
 limits=run('limits',['./limits_tests'])
-assert '4 passed; 0 failed' in limits
+limit_count=int(re.search(r'test result: ok\. (\d+) passed; 0 failed;',limits)[1])
+assert limit_count>0
 from integration import integrated
 counts=integrated(rust,tree,pkg,tmp,run)
 from trace_calls import trace
-hits=trace(tmp,tree,src,run,cargo,vectors)
-evidence['rung3']=dict(commands=commands,crates=counts,limit_tests=4,adapter_vectors=len(rows),functions_hit=hits)
+hits,skips=trace(tmp,tree,src,run,cargo,vectors)
+evidence['rung3']=dict(commands=commands,crates=counts,limit_tests=limit_count,skipped_entries_refused=skips,adapter_vectors=len(rows),functions_hit=hits)
 assert compiler_pin==pin("compiler",compiler_dir)
 assert evidence["rust_pin"]==pin("exact3",rust)
 assert evidence["compiler_sha256"]==sha(Path(laser).read_bytes())

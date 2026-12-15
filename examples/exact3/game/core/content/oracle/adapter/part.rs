@@ -40,7 +40,7 @@ impl LookPart {
         for r in &self.0.rows {
             let mut append = |b: &[u8]| {
                 let span = u32::try_from(pool.len()).unwrap() as u64
-                    | (u64::try_from(b.len()).unwrap() << 32);
+                    | (u64::from(u32::try_from(b.len()).unwrap()) << 32);
                 pool.extend_from_slice(b);
                 span
             };

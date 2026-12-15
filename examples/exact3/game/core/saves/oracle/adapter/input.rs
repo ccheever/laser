@@ -1,10 +1,41 @@
+fn save_count(n: usize) -> u32 {
+    assert!(crate::ks::gc_saves_fits(u64::try_from(n).unwrap()).unwrap(), "a length fits in 32 bits");
+    u32::try_from(n).unwrap()
+}
+
+fn save_loan(n: usize) -> Result<usize,LoadError> {
+    if crate::ks::gc_saves_fits(u64::try_from(n).unwrap()).unwrap() {
+        Ok(n)
+    } else {
+        Err(DecodeError::Invalid{at:0,what:"a length within the bytes"}.into())
+    }
+}
+
 fn input_gate(input:&[u8],tick:u64,version:u32,capsule:bool) -> Result<(),LoadError> {
     let code=crate::ks::gc_saves_input(input,tick,version,capsule,crate::development::DELIVERY,
-        cfg!(exact_game_two_contacts),&mut Scratch::<u8,256>::new(if version==3 {input.len()+8} else {0})).unwrap();
+        cfg!(exact_game_two_contacts),&mut Scratch::<u8,256>::new(if version==3 {save_loan(input.len()+8)?} else {0})).unwrap();
+    if code==0 {Ok(())} else {Err(input_error(code,0,0))}
+}
+
+fn input_error(code:u32,at:usize,tag:u32) -> LoadError {
     let what=match code {
-        0=> return Ok(()),
-        760=>return Err(LoadError::Content(crate::development::delivery())),
-        761=>return Err(LoadError::Content(crate::development::recording())),
+        1=>return DecodeError::End{at}.into(),
+        2=>"a count within the bytes",
+        3=>"UTF-8",
+        4=>"a bool",
+        5..=7=>{
+            let ty=crate::data::record_id(&match code {
+                5=>crate::ContactSlot::shape(),
+                6=>crate::PointerPhase::shape(),
+                _=>crate::InputKind::shape()
+            });
+            return DecodeError::UnknownVariant{ty,tag}.into()
+        }
+        8=>"the end of the value",
+        10=>"held contact slots must be unique, ordered and down",
+        16=>"a length within the bytes",
+        760=>return LoadError::Content(crate::development::delivery()),
+        761=>return LoadError::Content(crate::development::recording()),
         11=>"pending ticks in ascending order, none before the saved tick; queue through Sim::input",
         12=>"at most 256 buffered or queued actions per player; consume or reduce pending presses",
         13=>"held pointer moves for an unrun tick; queue other input through Sim::input",
@@ -12,7 +43,7 @@ fn input_gate(input:&[u8],tick:u64,version:u32,capsule:bool) -> Result<(),LoadEr
         15=>"duplicate press anchor for one contact; queue pointer input through Sim::input",
         _=>panic!("wire error {code} on typed input"),
     };
-    Err(DecodeError::Invalid{at:0,what}.into())
+    DecodeError::Invalid{at,what}.into()
 }
 
 // Short loans use inline storage. The parser requests a larger buffer

@@ -1,0 +1,57 @@
+// 0 asks for the manifest probe, 1 means regular file and 2 means any
+// other file result. K decides whether to request the operation. A positive
+// path length greater than one suspends, 0 and 1 are the final answers.
+@export_abi
+pub fn at_selection_app_drawers_requested(nodes: Slice[u8], compile_only: bool, completion: u32, edit path: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if compile_only: return 0
+	if completion==0:
+		let manifest=b"data/Cargo.toml"
+		if path.len<manifest.len: return -as_i64(manifest.len)
+		for i in 0..<manifest.len:
+			path[i]=manifest[i]
+		return as_i64(manifest.len)
+	if completion!=1: return 0
+	for i in 0..<nodes.len/33:
+		if nodes[i*33]==10: return 1
+	return 0
+
+// The name and colour are raw UTF-8, without extra escaping. Publish
+// exactly one complete diagnostic or request the missing capacity.
+fn at_selection_colour_failure(site: u64, name, colour: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let a=b"UIKit cannot present Canvas plan node "
+	let b=b" (surface `"
+	let c=b"`): color-space `"
+	let d=b"`; use `srgb`"
+	var decimal: FixedArray[u8, 20]=fixed_new()
+	let digits=base_padded(x: site, hex: false, upper: false, width: 0, at: 0, edit dst: decimal.as_mut_slice())
+	let n=as_i64(a.len+b.len+c.len+d.len)+digits+as_i64(name.len)+as_i64(colour.len)
+	if n>as_i64(dst.len): return -n
+	var cursor: FixedArray[u32, 2]=fixed_new()
+	let _=base_append(s: a, edit dst:, edit state: cursor.as_mut_slice())
+	let _=base_append(s: decimal.as_slice().take(as_u32(digits)), edit dst:, edit state: cursor.as_mut_slice())
+	let _=base_append(s: b, edit dst:, edit state: cursor.as_mut_slice())
+	let _=base_append(s: name, edit dst:, edit state: cursor.as_mut_slice())
+	let _=base_append(s: c, edit dst:, edit state: cursor.as_mut_slice())
+	let _=base_append(s: colour, edit dst:, edit state: cursor.as_mut_slice())
+	let _=base_append(s: d, edit dst:, edit state: cursor.as_mut_slice())
+	return n
+
+@export_abi
+pub fn at_selection_check_canvas_colour(node, bindings: Slice[u8], derives: Slice[u32], pool, spans, text: Slice[u8], site: u64, name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let first=node.read_u32_le(13)
+	let count=node.read_u32_le(17)
+	for i in 0..<count:
+		let p=(first+i)*12
+		if bindings[p]!=0 or bindings.read_u16_le(p+1)!=250: continue
+		let id=at_selection_binding_literal(bindings:, p:, derives:, pool:)
+		if id==PLAN_NONE: return at_selection_colour_failure(site:, name:, colour: b"computed", edit dst:)
+		let at=spans.read_u32_le(id*8)
+		let n=spans.read_u32_le(id*8+4)
+		let rest=text.tail(at)
+		let colour=rest.take(n)
+		if base_compare(a: colour, b: b"srgb")==0: return 0
+		return at_selection_colour_failure(site:, name:, colour:, edit dst:)
+	return 0

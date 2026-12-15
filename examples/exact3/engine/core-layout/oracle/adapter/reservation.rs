@@ -1,53 +1,99 @@
 use super::*;
 
-#[derive(Default)]
-pub(crate) struct Reservations(Vec<u8>);
+// Leaves address stable holds. Branch nodes never own an Rc.
+#[derive(Default, Clone)]
+pub(crate) struct Reservations {
+    tree: Vec<u32>,
+    holds: Vec<Option<Rc<str>>>,
+}
 
 impl Reservations {
+    fn find(&self, id: &SlotId) -> Option<&Rc<str>> {
+        let i = cl_abi::cl_res_find(&self.tree, id.slot, id.generation).unwrap();
+        self.holds.get(i as usize).and_then(Option::as_ref)
+    }
     pub(crate) fn entry(&self, id: &SlotId) -> Option<&str> {
-        let r = cl_abi::cl_reservation_at(&self.0, id.slot, id.generation).unwrap();
-        match r >> 32 {
-            0 => None,
-            1 => {
-                let i = r as u32 as usize;
-                let n = u32::from_le_bytes(self.0[i + 8..i + 12].try_into().unwrap()) as usize;
-                Some(core::str::from_utf8(&self.0[i + 12..i + 12 + n]).unwrap())
-            }
-            _ => unreachable!(),
-        }
+        self.find(id).map(AsRef::as_ref)
+    }
+    pub(crate) fn get(&self, id: &SlotId) -> Option<Rc<str>> {
+        self.find(id).cloned()
     }
 
-    pub(crate) fn get(&self, id: &SlotId) -> Option<Rc<str>> {
-        self.entry(id).map(Rc::from)
+    fn apply(&mut self, id: SlotId, text: Option<&str>) -> Result<(), CoreFault> {
+        let index = loop {
+            let n = cl_abi::cl_res_index(&mut self.tree, id.slot, id.generation, text.is_none())
+                .map_err(|_| CoreFault::IntegerOverflow)?;
+            if n == u32::MAX - 1 {
+                let nodes = self
+                    .holds
+                    .len()
+                    .max(4)
+                    .checked_mul(2)
+                    .ok_or(CoreFault::IntegerOverflow)?;
+                if nodes > u32::MAX as usize / 3 {
+                    return Err(CoreFault::IntegerOverflow);
+                }
+                self.tree.try_reserve_exact(3 * nodes - self.tree.len())?;
+                self.holds.try_reserve_exact(nodes - self.holds.len())?;
+                self.tree.resize(3 * nodes, 0);
+                self.holds.resize(nodes, None);
+            } else if n == u32::MAX || n == 0 {
+                return Err(CoreFault::IntegerOverflow);
+            } else {
+                break n as usize;
+            }
+        };
+        self.holds[index] = text.map(Rc::from);
+        Ok(())
     }
 }
 
+// Diagnostic projection only, in the tree's in-order sequence (state.rs).
 impl core::fmt::Debug for Reservations {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         let mut result = f.debug_map();
-        let mut bytes = self.0.as_slice();
-        while !bytes.is_empty() {
-            let mut fields = bytes[..12].chunks_exact(4)
-                .map(|b| u32::from_le_bytes(b.try_into().unwrap()));
-            let id = SlotId {slot: fields.next().unwrap(), generation: fields.next().unwrap()};
-            let n = fields.next().unwrap() as usize;
-            result.entry(&id, &core::str::from_utf8(&bytes[12..12+n]).unwrap());
-            bytes = &bytes[12+n..];
+        let mut stack = Vec::new();
+        if let Some(&root) = self.tree.first() {
+            if root != 0 {
+                stack.push(root);
+            }
+        }
+        while let Some(i) = stack.pop() {
+            let p = i as usize * 3;
+            if let Some(s) = &self.holds[i as usize] {
+                result.entry(
+                    &SlotId {
+                        slot: self.tree[p + 1],
+                        generation: self.tree[p + 2],
+                    },
+                    s,
+                );
+            } else {
+                stack.push(self.tree[p + 2]);
+                stack.push(self.tree[p + 1]);
+            }
         }
         result.finish()
     }
 }
-
 impl crate::CoreLayoutDriver {
     pub(crate) fn clear_reservation(&mut self, id: SlotId) {
         self.change_reservation(id, 0, "").unwrap();
     }
 
-    pub(crate) fn set_leaf_reservation(&mut self, id: SlotId, reservation: Option<&str>) -> Result<(),CoreFault> {
-        self.change_reservation(id, 1 + u32::from(reservation.is_some()), reservation.unwrap_or(""))
+    pub(crate) fn set_leaf_reservation(
+        &mut self,
+        id: SlotId,
+        reservation: Option<&str>,
+    ) -> Result<(), CoreFault> {
+        self.change_reservation(
+            id,
+            1 + u32::from(reservation.is_some()),
+            reservation.unwrap_or(""),
+        )
     }
 
-    fn change_reservation(&mut self, id: SlotId, op: u32, text: &str) -> Result<(),CoreFault> {
+    fn change_reservation(&mut self, id: SlotId, op: u32, text: &str) -> Result<(), CoreFault> {
         let m = self.nodes.find(&crate::slot_key(id));
         let key = m.and_then(|m| m.key);
         let kind = m.map_or(0, |m| m.kind as u32);
@@ -59,21 +105,26 @@ impl crate::CoreLayoutDriver {
             | (u32::from(self.txn_active) << 5)
             | (u32::from(self.reservations_before.is_some()) << 6)
             | (u32::from(m.is_some()) << 7);
-        let write = |dst: &mut [u8]| cl_abi::cl_reservation_write(&self.reservations.0,
-            id.slot, id.generation, kind, flags, op, text.as_bytes(), dst).unwrap();
-        let receipt = write(&mut []);
-        let action = (receipt >> 32) as u32;
+        let old = self.reservations.entry(&id);
+        let action = cl_abi::cl_res_change(
+            kind,
+            flags,
+            op,
+            old.is_some(),
+            old.unwrap_or("").as_bytes(),
+            text.as_bytes(),
+        )
+        .map_err(|_| CoreFault::IntegerOverflow)?;
         match action {
             0 => return Ok(()),
             4 => return Err(CoreFault::StaleSlot),
             5 => return Err(CoreFault::IntegerOverflow),
             _ => (),
         }
-        let mut next = vec![0; receipt as u32 as usize];
-        assert_eq!(write(&mut next), receipt);
-        let old = core::mem::replace(&mut self.reservations, Reservations(next));
-        if action & 16 != 0 {
-            self.reservations_before = Some(old);
+        let snapshot = (action & 16 != 0).then(|| self.reservations.clone());
+        self.reservations.apply(id, (op == 2).then_some(text))?;
+        if let Some(prior) = snapshot {
+            self.reservations_before = Some(prior);
         }
         match action & 15 {
             1 => (),

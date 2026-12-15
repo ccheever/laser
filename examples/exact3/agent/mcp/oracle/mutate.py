@@ -22,7 +22,7 @@ def batch(body,support,tests):
     names = []
     for line in Path('oracle/mutants.tsv').read_text().splitlines():
         name,index,before,after = line.split('\t')
-        private = name in ('cli','paths','log')
+        private = name in ('cli','paths','log','publish_cap','publish_saturation')
         target = 'test_mcp_'+(name if private else index)
         assert before in body, name
         mutated = definitions(body.replace(before,after,1)+support)

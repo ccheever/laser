@@ -70,9 +70,16 @@ pub fn total(v: &[(String, u64)]) -> u64 {
 }
 pub fn by_kind(v: &[(String, u64)]) -> serde_json::Value {
     let d = reading(v);
-    let mut out = [0; 256];
-    let len = cc_kinds(&d, &mut out).unwrap();
-    serde_json::from_slice(&out[..len as usize]).unwrap()
+    let mut obj=serde_json::Map::new();
+    for i in 0..6 {
+        let mut key=[0;16];
+        let n=cc_kind_field(&d,i,&mut key).unwrap();
+        assert_ne!(n,u32::MAX);
+        if n>0 {
+            obj.insert(std::str::from_utf8(&key[..n as usize]).unwrap().into(),d[i as usize].into());
+        }
+    }
+    serde_json::Value::Object(obj)
 }
 pub fn cheapest(v: &[Sample]) -> Vec<(String, u64)> {
     let mut p: Vec<Vec<_>> = v
@@ -493,9 +500,12 @@ pub fn consecutive<E: Engine>(e: E, n: usize, turn: Consecutive, times: usize) -
         frames: false,
         ..Default::default()
     };
-    h.execute(n, op, 7, kind, true, 0, false, &o, |_, _| {});
-    for k in 0..times + usize::from(kind == 2) {
-        h.execute(n, op, 7, kind, false, k, k == times, &o, |_, _| {});
+    let (mut setup,mut k)=(false,0);
+    loop {
+        let request=cc_cycle(false,kind,setup,k as u64,times as u64).unwrap();
+        if request==0 {break}
+        h.execute(n, op, 7, kind, request==1, k, request==4, &o, |_, _| {});
+        if request==1 {setup=true} else {k+=1}
     }
     h.charges
 }
@@ -509,41 +519,20 @@ pub fn notes_consecutive<E: Engine>(
     let kind = turn as u32;
     let mut host = None;
     let mut results = vec![];
-    if kind != 0 {
-        let mut h = Host::new(make());
-        h.execute(
-            n,
-            Op::One(0),
-            8,
-            kind,
-            true,
-            0,
-            false,
-            &Options::default(),
-            |_, _| {},
-        );
-        host = Some(h);
-    }
-    for k in 0..times {
+    let mut k=0;
+    loop {
+        let request=cc_cycle(true,kind,host.is_some(),k as u64,times as u64).unwrap();
+        if request==0 {break}
         let mut h = host.take().unwrap_or_else(|| Host::new(make()));
-        h.execute(
-            n,
-            Op::One(0),
-            8,
-            kind,
-            false,
-            k,
-            false,
-            &Options {
-                frames: keep(k),
-                ..Default::default()
-            },
-            |_, _| {},
-        );
-        results.append(&mut h.results);
-        if kind != 0 {
-            host = Some(h);
+        let o=if request==1 {Options::default()} else {
+            Options {frames:keep(k),..Default::default()}
+        };
+        h.execute(n,Op::One(0),8,kind,request==1,k,false,&o,|_,_|{});
+        if request!=1 {
+            results.append(&mut h.results);
+            k+=1;
         }
+        if request!=3 {host=Some(h)}
     }
     results
 }

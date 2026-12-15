@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+geometry/natural.lsrk	51	1	root>=node_count	false	SURVIVED	9	if root>=node_count: return budget<<1
+geometry/natural.lsrk	78	1	==	!=	refused	9	let inline_auto=nodes[base+5]==LA_LENGTH_VALUE_AUTO
+geometry/natural.lsrk	91	1	measured	true	refused	8	if measured:
+geometry/natural.lsrk	129	1	or	and	refused	9	if level==0 or (display!=LA_DISPLAY_BLOCK and not flex): return left<<1

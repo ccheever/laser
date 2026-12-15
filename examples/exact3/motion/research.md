@@ -20,11 +20,11 @@
 
 [observed] 132 vectors cover all the original word test literals, all keywords and function names, Unicode, signed zeros, subnormal values and seeded decimal inputs. The joined three-arm and wasm32 replays and both integrated Rust suites passed. Eight additional mutations failed. Native and wasm32 verification retained runtime checks in numeric and slice operations. There is no timing comparison for the keyword packing path.
 
-[observed] The dependency sources in vendor/num and vendor/color are unchanged copies of the K implementations at the starting Laser tree, including the libm license. Base snapshot 001 supplies text helpers. The word group uses num_utf8 already present in the number dependency.
+[observed] The dependency sources in vendor/num and vendor/color are unchanged copies of the K implementations at the starting Laser tree, including the libm license. Base snapshot 001 supplied the original text helpers. The final join uses 005. The word group uses num_utf8 already present in the number dependency.
 
 ## Deterministic math
 
-[observed] K now computes all six functions of the motion math profile. The vendored color trig kernels supply sine and cosine. The color transfer functions restrict their input range, so math.lsrk extends the exponential reduction to negative scales, handles subnormal and exceptional logarithms and ports expm1 from libm 0.2.16. The libm source notice is in vendor/color/LIBM-LICENSE.txt. No host math answers enter the K call.
+[observed] The first implementation computed all six functions of the motion math profile. The vendored color trig kernels supplied sine and cosine. The color transfer functions restrict their input range, so math.lsrk extends the exponential reduction to negative scales, handles subnormal and exceptional logarithms and ports expm1 from libm 0.2.16. The libm source notice is in vendor/color/LIBM-LICENSE.txt. No host math answers enter the K call.
 
 [observed] 509 inputs including the inline Rust fixtures, neighboring threshold values, subnormals and seeded full-width patterns matched all six outputs. NaNs compare canonically. Each kernel has a refused mutation. These probes do not exhaust the binary64 domain or test floating exception flags. Debug builds of both Rust suites still pass with all math bodies replaced. The velocity baseline predates this join.
 
@@ -104,7 +104,7 @@
 
 [observed] The [mixed compiler run](oracle/slots-pin.log) rejected 205 mutations and passed both suites but failed the final pin check. It earns no new rung. Update 2 arrived during execution. The silent findings document names game/steer motion code, a separate crate. This owner still joins record-using files as the public import rule does not cover these signatures.
 
-[observed] On 378c10b8 with Rust 1.100.1 the [repeated benchmark](baseline.json) matched every checksum. Medians in ns per drag were 149.57 stock, 146.10 duplicate control and 247.12 through K. Paired median overhead was 65.28% with ranks 3 and 7 at 59.24% and 68.73%. The control was 4.80% with ranks −0.72% and 6.78%. Median process peaks were 2,113,536 bytes stock, 2,129,920 control and 1,982,464 K. Tracker sizes still measured 24 bytes for the Vec header and 392 bytes inline for K. These numbers describe a narrow kernel on a busy machine.
+[observed] On 378c10b8 with Rust 1.100.1 the [repeated benchmark](oracle/baseline-378c10b8.json) matched every checksum. Medians in ns per drag were 149.57 stock, 146.10 duplicate control and 247.12 through K. Paired median overhead was 65.28% with ranks 3 and 7 at 59.24% and 68.73%. The control was 4.80% with ranks −0.72% and 6.78%. Median process peaks were 2,113,536 bytes stock, 2,129,920 control and 1,982,464 K. Tracker sizes still measured 24 bytes for the Vec header and 392 bytes inline for K. These numbers describe a narrow kernel on a busy machine.
 
 ## Engine transactions
 
@@ -154,7 +154,7 @@
 
 [observed] The program observer interposes on the original module in a private workspace. It captured 3,384 calls including the original program suite, all 32 distinct diagnostic strings, malformed programs, motion across the shrinking clamp interval, singular and extreme scales, ties and overflow in projected detents. Three arms passed, with a second K test for short-buffer refusal and replacement of a 64-bit node. The [initial compiler diagnostics](oracle/program-compile.log) required a binding on unit calls and a decimal point or expansion for an exponent literal. Integrated preflight passed 273 + 13.
 
-[observed] The 38-cell program header keeps the node in two exact limbs. Detents, haptics and companions have separate borrowed spans. The adapter projects the Rust declaration into those spans and owns the allocations returned to Rust. K computes required cue counts, all defaults, domains, rejection order and transfer calculations. For the multiplicative rubber band K extends the vendored positive-base power kernel with libm special cases and the near-one expansion at large exponents. Bit comparisons treat NaNs as one class. Unbounded host memory pressure and adversarial invalid float combinations are not exhaustively covered.
+[observed] The 38-cell program header keeps the node in two exact limbs. Detents, haptics and companions have separate borrowed spans. The adapter projects the Rust declaration into those spans and owns the allocations returned to Rust. K computes required cue counts, all defaults, domains, rejection order and transfer calculations. For the multiplicative rubber band the initial port extended the vendored positive-base power kernel with libm special cases and the near-one expansion at large exponents. Bit comparisons treat NaNs as one class. Unbounded host memory pressure and adversarial invalid float combinations are not exhaustively covered.
 
 ## Declarative gestures
 
@@ -174,8 +174,113 @@
 
 [observed] K lays out the arena and manages dense recognizer rows, stable contact slots, generation and retirement, copied hit chains, disabled nodes and edges. It requests additional backing words before edits. The adapter owns the backing allocations and converts event words to Rust. Graph insertion and wakeups use the same direction conventions as the DSL. Each recognizer embeds space for a sixteen-sample velocity ring. The host-visible private layout and derived Debug representation differ. Linear search over relations, per-call scratch allocations, and the event reservation are intentionally conservative. The sort follows the hit-depth, explicit exclusive priority and ID comparator. A nontransitive user-supplied set of exclusive priorities could make the order sort-implementation dependent.
 
-[observed] The local hypot and pan cone tangent are based on libm 0.2.16, and the rotation path uses the vendored atan2. Rust uses the platform tangent for the cone. Extremely close calls at the last bit of a cone boundary have no cross-platform guarantee. Verified event data use exact payloads except for NaN class. The [initial Lean attempt](oracle/arena-lean.log.gz) reported nine cutpoint failures. Moving the waiter counts to local immutable bounds cleared that path. The [second run](oracle/arena-lean2.log.gz) isolated the remaining failures to the competitor pass and its callers. Explicit while cursors cleared those. The integrated preflight then approved 4,473 sites with 2,559 residual, passing 273 + 13 tests. The three-arm replay passed both before and after the refactor. Reserving the largest array only for the stress arena and skipping redundant lookups on an empty disabled set reduced wall time from 157.6 to 34.9 seconds on a shared host. The timings are diagnostic only.
+[observed] The first local hypot and pan cone tangent were based on libm 0.2.16, and the rotation path uses the vendored atan2. Rust uses the platform tangent for the cone. Extremely close calls at the last bit of a cone boundary have no cross-platform guarantee. Verified event data use exact payloads except for NaN class. The [initial Lean attempt](oracle/arena-lean.log.gz) reported nine cutpoint failures. Moving the waiter counts to local immutable bounds cleared that path. The [second run](oracle/arena-lean2.log.gz) isolated the remaining failures to the competitor pass and its callers. Explicit while cursors cleared those. The integrated preflight then approved 4,473 sites with 2,559 residual, passing 273 + 13 tests. The three-arm replay passed both before and after the refactor. Reserving the largest array only for the stress arena and skipping redundant lookups on an empty disabled set reduced wall time from 157.6 to 34.9 seconds on a shared host. The timings are diagnostic only.
 
 [observed] One of eleven targeted mutations survived. See [the output](oracle/arena-mutants.log). Disabling an unregistered node returned the default mask even if the wrong ID was stored. Registering a constrained recognizer before disabling and re-enabling the node raised the trace to 1,854 records. Three arms passed and the same mutation was refused on rerun.
 
 [observed] A complete default run through b806272d matched 76,748 records with 38 tests on each native arm, Pilot and wasm32 Node, plus 1,024 wide products. All 371 seeded mutants were refused. Native Lean approved 3,232 sites with 1,309 residual and fully verified 524 of 713 functions. Both builds passed 273 motion tests and 13 web-motion tests. This advances 29 source rows and 20 test rows to rung 3. The remaining nine partial rows and eight untouched rows have no file credit yet.
+
+## Reorder
+
+[observed] A new layout is staged with space for its rows and the active strings, including partly known neighbors. K orders list and row traversal, filters duplicates, handles hit testing and hysteresis, retains samples, computes autoscroll and decides keyboard and accessibility moves. It issues the requests for sibling seeds, frame boundaries, snapping, settling, removal and publication. The adapter passes callback results and engine snapshots back to K. Row lookup is a sorted vector. Reverse-order insertions and duplicate-key checking can take quadratic time. Storage is linear in the mounted data. The host still provides the backing allocations and field codecs. The private derived Debug shape changes.
+
+[observed] The recorder first [lost three arguments after a callback](oracle/reorder-probe.log). The [first replay](oracle/reorder-first.log) failed at operation 328. A test cloned a live drag, cancelled one copy and released the other. Recording the fork and replaying the common prefix separately resolved the discrepancy without changing either branch. A [wasm build](oracle/reorder-wasm-gate.log) and [verification log](oracle/reorder-lean.log.gz) showed loop cutpoint failures in the replay on 378c10b8. Explicit cursors worked. The adapter [lacked the module doc](oracle/reorder-adapter.log.gz). With the doc restored the integrated preflight passed 273 + 13 on 2f0700f0. 438 records including resets passed three arms in preflight. The recorder checks commands, event order, viewport probes, sibling state, active keys, deadlines and lifted geometry after each external operation.
+
+[observed] The compiler changed at 03:19 during the [arena run](oracle/arena-pin.log). That run stopped without credit. The next compiler supports checked u64 multiplication in wasm32. The C ABI shim was removed. The 1,024 wide-product checks remain as regression probes. The scratch reorder replay verified and returned zero differences in Node on 2f0700f0. The last committed integrated evidence still describes 378c10b8 until the joined rerun finishes.
+
+## Gesture runtime
+
+[observed] 379 rows with 27 resets cover registration, observed arena events, takeover failure, stale tokens and unregister. A scratch Rust observer groups by session and records the program before and after applying platform defaults, the requested spec, engine call order, return events and active state. Hold serials in these traces are normalized to the primary, scale and rotate identities. The hold suite separately exercises the full serial space. Recognizer-only output is compared separately in the gesture commit trace. Runtime replay checks the delegation and the token it retains.
+
+[observed] The first [Lean attempt](oracle/runtime-lean.log) failed on repeated registration loops. Explicit cursors verified. At [row 120](oracle/runtime-photo.log), a clipped photo registration disabled its spring but kept three discarded parameters in the row. The adapter did not read them. Clearing all four words made the full representation match Rust. The isolated replay and private publication test passed on optimized, sanitizer and Pilot builds. The integrated preflight passed 273 + 13. Runtime mutations are still in progress.
+
+[observed] The private DSL rollback in the oracle removes all program records but unregisters only explicit recognizers. The matching K cleanup preserves a tombstone for an arena ID that can still reference a removed program. Dispatch to that missing program fails in both implementations. Relation insertion failures keep the bindings. A private test checks the asymmetry. The host translates the Rust types and holds arena, runtime and reorder backing stores. K owns the table, Schmitt tracker, per-contact transforms, spring choices, request order and partial hold release. No parent binding is published on a failed arena insertion.
+
+## Root and integration
+
+[observed] The Rust root has module declarations and re-exports only. The ordered [join](join) file originally brought 64 K sources into one library. The checker compares each top-level module and all 48 alias rows with the Rust root and resolves each mapped symbol in the join. The Rust adapter exposes those same names under the original paths. The root integration fixture remains in Rust. It splits the rules and calls both parsers and resolution through the K adapters.
+
+## Independent checks on the adapter
+
+[observed] One of the 51 [runtime mutations](oracle/runtime-mutants.log) survived its first isolated run. Every valid registration in the trace already had a spring. Clearing the authored spring on the synthetic inputs exercises platform fallback and rejects the same mutation. The oracle still obtains both answers from stock Rust.
+
+[observed] The first attempt to link the stock and integrated crates together [collided on crate identity](oracle/grammar-crate-id.log). Giving the integrated build a separate name lets one seeded [generator](oracle/grammar.rs) compare the two results directly. The development run found no differences in 21,000,000 comparisons. The separate malformed UTF-8 test passed on three arms. The [omission check](oracle/negative.py) intercepted 423 binding functions in 37 modules. With no fault, 273 tests passed. Each of the 37 module faults caused at least one test to fail with the injected error. Private arena steps and reorder helpers are reached through the public modules and mutated separately.
+
+## Adoption of shared base snapshot 005
+
+[observed] The starting checkout contained only snapshot 001. The published local Laser archive at 9a723f22 contained 005. The [inventory](vendor/base/INDEX.md) records the text file, twelve libm files and license copied unchanged. The 76-source join now routes deterministic exp, expm1, ln, sin, cos, sqrt, gesture scale powers, angles, distance and pan tangent through base. Spring evaluation calls the profile for both components. The separate color dependency retains the implementation from its source tree.
+
+[observed] The [first scratch tangent check](oracle/platform-probe.log) omitted a magnitude dependency. Including easing fixed the link, and the previous cone code matched three million targeted libm cases. The first four-function differential also agreed on 5,272 input triples before adoption. The same [vectors](oracle/platform.bin.gz) drive the new implementations. Rust platform sin_cos, hypot and tan are measured separately. Only libm 0.2.16 supplies the expectations. The report separates unequal nonfinite results from finite distances in units of the last place. It compares NaNs by class. No platform-wide equivalence follows from testing those samples.
+
+[observed] The [superseded check](oracle/reorder-superseded.log) stopped before switching the math implementation. The first benchmark with base caught [stale mutation anchors](oracle/base-stale.log). Adapted those changes to target the shared calls and added separate distance and tangent faults. Every negative build selects the static calls of its own replay in source order and preserves declarations. Each selected replay also runs without any fault. This keeps mutation checks independent of unrelated exported kernels. The complete library, both Lean targets and the combined replay use all sources.
+
+[observed] On 2f0700f0 with rustc 1.100.1 the [nine paired samples before the clock correction](oracle/baseline-before-clock.json) agreed on the checksum and output bits. Median time per drag was 110.12 ns stock, 107.66 ns control and 206.15 ns via K. Paired median change was +88.22%, with ranks 3 and 7 at +79.58% and +98.72%. The control changed by −1.94%, with ranks at −2.86% and +1.28%. Median peak RSS was 2,113,536 bytes for stock and control and 1,998,848 bytes for K. The tracker uses 392 inline bytes in K. The 24-byte Rust Vec header excludes its allocation. This small, shared-host timing covers the public tracker only.
+
+## Reorder mutation follow-up
+
+[observed] Five mutations initially survived the [focused check](oracle/reorder-mutants.log). The old rows never combined a measured inset with a return to the source list, crossed the hysteresis band closely enough, removed a held key within the mounted span, queried the lifted source after crossing slop or stepped beyond a keyboard boundary. The [additional Rust cases](oracle/reorder_edges.rs) supplied 70 more records. The 508-row control passed, and the five mutations were refused on replay. The [first snapshot run](oracle/snapshot-superseded.log) used the old 438-row set, so it stopped after combined replay and restarted from stock with the larger set.
+
+## Signed zero at an animation clock boundary
+
+[observed] A new probe [failed](oracle/clock-negative-zero.log) for an exact negative multiple of the period. For example, with a duration of 1, a clock of −0.0 and origin 2, the Euclidean remainder is −0.0. Subtracting it from −0.0 gives +0.0. The shift-and-subtract implementation first took the magnitude and lost the sign. The clock now calls base_rem_euclid, also used when wrapping angles in the gesture arena. Added 128 cases for four directions, both signs of zero and four periods, including the smallest positive subnormal. All 1,185 playback rows passed and both a switch to a truncating remainder and a forced positive zero were refused. The [earlier run](oracle/clock-superseded.log) was stopped to include the new cases. A [file-name compilation failure](oracle/clock-filename.log.gz) in the probe was fixed by replacing a hyphen with an underscore.
+
+[observed] Running the adapter omission check in the timing workspace also selected the timing example. Its [panic](oracle/omission-example.log) contained the injected error but lacked a test result. Selecting library and integration test binaries with Cargo excluded the example. All 273 controls passed and the faults in all 37 modules were detected in that same workspace.
+
+[observed] The [tracker baseline before sibling imports](oracle/baseline-before-imports.json) matched in all nine rounds. Median ns per drag were 126.90 stock, 127.65 duplicate control and 204.77 K. Paired median change was +65.22%, with ranks 3 and 7 at +51.95% and +69.71%. The control changed by −2.93% with those ranks at −11.66% and +4.75%. Peak process RSS medians remained 2,113,536 bytes stock and control, 1,998,848 bytes K. K held 392 inline bytes and the stock Vec header held 24 bytes plus a separate allocation.
+
+## Final evidence on the pinned compiler
+
+[observed] [Machine evidence](evidence.json) supports all 39 source rows and 27 Rust test rows through rung 3. Residual Lean sites retain runtime checks. All combined build tests use the complete join. The [negative builds](oracle/isolated.py) retain each replay's statically reachable functions, with unmodified controls.
+
+The run used `./check.sh` on macOS-27.0.1-arm64-arm-64bit with rustc 1.100.1 (20ddd0171 2026-11-25). The compiler pin is `2f0700f0c59dbe568fb89bcc0548a577065dcede`. The Rust pin is `fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f`. The library digest is `30897a663d6ee6ab1915a7cc2485aced3969c3736cf7f0d02b6b71d0e55adb2f`.
+
+| Check | Observed |
+| --- | --- |
+| Library join | 76 sources and 48 root aliases |
+| Native Lean | 5,716 approved and 4,039 residual sites |
+| Wasm32 library Lean | 5,716 approved and 4,039 residual sites |
+| Wasm32 replay Lean | 7,191 approved and 5,617 residual sites |
+| Differential | 89,384 records across 29 captures |
+| Combined replay | 51 tests on each of optimized native, ASan/UBSan, Pilot and Node wasm32 |
+| Wasm32 product probes | 1,024 |
+| Focused negative tests | 29 clean controls and 615 refused mutations, 0 reused receipts |
+| Original suites | 273 motion and 13 web-motion tests in each of stock and integrated builds |
+| Generated text | 21,000,000 comparisons on 1,000,000 inputs per entry |
+| Adapter omissions | 37 rejected module faults across 423 binding functions, 273 tests passed without the fault |
+
+[observed] The 5,272 gesture math triples matched pinned libm. Platform calls on this host differed as follows. The last column is included in the difference count.
+
+| Operation | Differing results | Largest finite gap in ULP | Differences involving nonfinite results |
+| --- | ---: | ---: | ---: |
+| sin | 167 | 1 | 0 |
+| cos | 214 | 1 | 0 |
+| hypot | 291 | 1 | 4 |
+| tan | 1,689 | 2 | 0 |
+
+[observed] The assignment uses newline-delimited fields including the terminal empty field for its source line convention. The ledger matches all 66 supplied counts. A separate scan resolved the K names, variant payloads and grouped fields for the 996 public interface rows. The 27 Rust test files compare byte for byte with the oracle in the integrated workspace. The full stock workspace requires a Git dependency outside this package closure. The four-package test workspace preserves the original packages, tests, profile and libm version.
+
+[inferred] The strongest evidence is for this host and this test surface. The omission check establishes that the motion suite reaches every exported module. It cannot certify every possible adapter path or replace a review of storage and failure ownership. The nine compile-time Rust methods require runtime calls in the adapter. Consumers that need const evaluation remain outside the integration result. Extremely close gesture thresholds can depend on the platform-level differences above. Allocation failure in host backing storage can abort the process. The K tracker was slower in the measured workload. No independent review or shipping change is claimed.
+
+## Motion group publication and imports
+
+[observed] [The manifest](GROUPS.tsv) consolidates the original eighteen assignments into twelve groups of 1,272 to 4,505 lines. All 66 paths had already reached rung 3 before publication. The first merge incorporated compiler 2f0700f0 and the shared porting guidance. It brought no separate motion group directory or request.
+
+[observed] The [sibling experiment](oracle/schemas.py) tests all 188 records and 58 sums separately on native64 and wasm32. A provider accepts a value and returns it unchanged to another consumer. The same 43 integer records qualify on both targets. All 43 round trips passed optimized, sanitizer and Pilot tests. Of the 145 other records, 94 have a nested member, 43 of the remaining records have an f64 and eight have a Boolean. The first [sum trial](oracle/imports-sum.log) reported an unknown type in a function signature. Importing a sum directly isolates the unsupported export diagnostic.
+
+[observed] Importing all 43 names in motion.lsrk [failed with 33 unused imports](oracle/imports-unused.log). The checker generates one sibling with the original field order and imports the ten used names. It leaves the other record and sum declarations joined with their uses. A comparison of the generated bindings before and after separation found the same 38 Rust structures with identical member declarations and the same 425 motion function names. The WebAssembly replay and all three K arms passed all 51 tests in the two-module preflight.
+
+## Additional mutation audit
+
+[observed] Ran kmutate with seed 1 and a budget of two faults per implementation file. The [focused command](oracle/quick.py) reads committed answers and compiles the functions used by the matching replay. It tests the wasm runtime with Node and the wide multiplication checks. Math had no candidate under this generator. Its permanent semantic mutations still run. Of the 80 faults seeded across the other 40 files, 70 were refused and [ten survived](oracle/kmutate-first.tsv). A refusal here may include a compiler error. The permanent suite counts a mutation only when the clean replay passes and an actual test fails on the changed code.
+
+[observed] Added 69 Rust records across four captures. The engine now covers pending transitions before and after the first frame. Playback observes wakes during a delay and compares the sampled time by bits for every pair of signed zeros. Arena inputs span the pinch threshold and multi-tap radius. A saved clamp interval narrower than the replacement bounds exercises the upper endpoint update. The K misuse tests now check retirement of an unobserved play, the private alias at the first invalid property slot and the ABI status codes for invalid and stale requests.
+
+[observed] The new clock rows [failed three unchanged controls](oracle/clock-controls.log). With now −0.0 and shown +0.0, Rust sampled +0.0 and the K maximum returned −0.0. K now preserves −0.0 for two negative zeros and returns +0.0 on a mixed tie. All ten initially surviving faults and a separate fault for the sign fix were added to [the permanent suite](oracle/mutations.tsv). This makes them independent of changes to the tool's sampled positions.
+
+[observed] The [first combined run](oracle/imports-superseded.log) was stopped during the older negative suite to pick up these changes. A symbol scan also showed that the integration check would miss MotionHoldToken by reading only motion.lsrk. Scanning both generated files resolved all 48 aliases against 1,618 declarations. No original Rust module, interface or group ownership changed.
+
+[observed] The [nine-round tracker run with sibling imports](baseline.json) matched both output words on every iteration of the paired measurement. Median time per drag was 155.90 ns for stock Rust, 131.87 ns for the duplicate Rust control and 249.43 ns through K. The median paired change was +86.19% for K and +8.29% for the control. Ranks three and seven ranged from +59.39% to +113.46% for K and from −7.09% to +38.22% for the control. Process peak RSS medians were 2,113,536 bytes for both Rust builds and 1,998,848 bytes for K. The Rust tracker header occupied 24 bytes before its allocation. K stored the ring inline in 392 bytes.
+
+[inferred] Shared machine load makes these timings noisy. This is a baseline for the seven-sample drag including adapter calls. It does not isolate the cost of imports or predict the rest of the engine.
+
+[observed] The [second sample](oracle/kmutate.tsv) used the same command, seed and two-fault budget across all 41 files. All unchanged copies passed. All 80 seeded changes were refused, with no timeouts. The edit to engine_first_frame.lsrk changed its two sampled positions. The permanent suite includes the original mixed-zero comparison explicitly. No surviving fault was set aside as equivalent.

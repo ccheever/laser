@@ -1,0 +1,11 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/store/examples/limits.rs,28,example,untouched,0,,save group. Full dynamic Wasm store and typed shared blobs. See BLOCKERS.md.
+game/store/src/capture.rs,295,src,partial,3,types.lsrk save/capture.lsrk,"K checks kind identity flags and fallback slots in batches before publication and charges only replaced component pages. Rust holds table references, compares pointer identity, runs row drops and decodes saved data."
+game/store/src/column/codec.rs,255,src,partial,3,types.lsrk save/column_codec.lsrk save/spans.lsrk vendor/data/digest.lsrk base/column_stats.lsrk,"K hashes canonical rows, applies seeded page changes, finishes roots, writes maximal run headers and publishes statistics. Rust encodes generic values, traverses pages and caches sums."
+game/store/src/staged.rs,228,src,partial,3,types.lsrk save/staged.lsrk,"K plans reuse and fresh ids with overflow refusal. Rust materializes handles, reserves buffers and owns typed staged rows."
+game/store/tests/common/limits.rs,188,test,untouched,0,,"save group. Incomplete input replay for capture publication, shared values and complete typed codecs. See BLOCKERS.md."
+game/store/tests/common/public_limits.rs,128,test,untouched,0,,"save group. Incomplete input replay for capture publication, shared values and complete typed codecs. See BLOCKERS.md."
+game/store/tests/hash.rs,114,test,replayed,3,save/column_codec.lsrk oracle/save/replay.lsrk,"All three tests. Both pairs at 0 and 77, seeded fold collision, base and 512 flips at each of 0 and 300. Extra page fault and tail cases."
+game/store/tests/limits.rs,33,test,untouched,0,,"save group. Incomplete input replay for capture publication, shared values and complete typed codecs. See BLOCKERS.md."
+game/store/tests/span_encode.rs,82,test,untouched,0,,"save group. Incomplete input replay for capture publication, shared values and complete typed codecs. See BLOCKERS.md."
+game/store/tests/staged.rs,392,test,untouched,0,,"save group. Incomplete input replay for capture publication, shared values and complete typed codecs. See BLOCKERS.md."

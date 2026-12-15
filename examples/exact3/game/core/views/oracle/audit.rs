@@ -34,6 +34,14 @@ pub fn record() {
             cases.push((rows, 1, 4, 16, pages, copied, writes, subpages));
         }
     }
+    let wide = 1usize << 32;
+    cases.extend([
+        (wide+512, 1, 4, 16, 1, 2048, 16, 1),
+        (512, wide, wide, 16, 1, 2048, 16, 1),
+        (512, wide+1, 4, 16, 1, 2048, 16, 1),
+        (512, 1, wide+1, wide+16, 1, 2048, 16, 1),
+        (usize::MAX/4, 1, 4, 16, 1, 2048, 16, 1),
+    ]);
     for (
         page_rows,
         live_rows,
@@ -70,15 +78,19 @@ pub fn record() {
                 CopyFinding::SparseColumn { .. } => mask |= 2,
             }
         }
-        print!("audit {page_rows} {live_rows} {allocated_pages} {row_bytes}");
+        print!("audit");
         for n in [
+            u64::try_from(page_rows).unwrap(),
+            u64::try_from(live_rows).unwrap(),
+            u64::try_from(allocated_pages).unwrap(),
+            u64::try_from(row_bytes).unwrap(),
             pages_copied,
             bytes_copied,
             rows_written,
             copied_subpages_64,
             col.projected_64_row_bytes().unwrap_or_default(),
         ] {
-            print!(" {} {}", n as u32, n >> 32);
+            print!(" {} {}", n & 0xffff_ffff, n >> 32);
         }
         println!(
             " {} {} {mask}",

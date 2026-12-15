@@ -74,3 +74,14 @@ pub fn test_gs_keep_first_tie() -> bool:
 	if gs_tie_append(edit ties:, edit text:, at: 5, winner: 6, other: 7, key: b"xyz", limit: 2): return false
 	if ties.len!=1 or text.len!=1: return false
 	return gs_compare_tie(ties:, text:, i: 0, at: 1, a: 2, b: 3, key: b"a")
+
+pub fn test_gs_tie_utf8() -> bool:
+	var ties: Arena[GsTie]=arena_new(0)
+	var text: Arena[u8]=arena_new(0)
+	if not gs_tie_append(edit ties:, edit text:, at: 1, winner: 2, other: 3, key: b"ok", limit: 2): return false
+	if gs_tie_append(edit ties:, edit text:, at: 4, winner: 5, other: 6, key: b"\xed\xa0\x80", limit: 2): return false
+	if gs_tie_append(edit ties:, edit text:, at: 4, winner: 5, other: 6, key: b"\xf0\x90", limit: 2): return false
+	if ties.len!=1 or text.len!=2: return false
+	if not gs_tie_append(edit ties:, edit text:, at: 4, winner: 5, other: 6, key: b"\xf4\x8f\xbf\xbf", limit: 2): return false
+	if not gs_compare_tie(ties:, text:, i: 0, at: 1, a: 2, b: 3, key: b"ok"): return false
+	return gs_compare_tie(ties:, text:, i: 1, at: 4, a: 5, b: 6, key: b"\xf4\x8f\xbf\xbf")

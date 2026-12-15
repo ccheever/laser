@@ -42,3 +42,4 @@ early-failure	else if pass==1:	else if true:
 transfer	if pass==0 or at==GMSH_NONE	if pass!=0 or at==GMSH_NONE
 leaving-model	rows[at+1]!=model	rows[at+1]==model
 leaving-part	rows[at+2]!=part	rows[at+2]==part
+vertex-byte-maximum	vertices>268435455	vertices>=268435455

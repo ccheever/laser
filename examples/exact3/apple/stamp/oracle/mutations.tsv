@@ -1,0 +1,121 @@
+file	line	class	was	became	result	seconds	source
+fs_confined.lsrk	15	1	and	or	refused	10	while i<s.len and s[i]!=47: i+=1
+fs_confined.lsrk	18	1	ast_eq(a: part,b: b".")	false	refused	7	if ast_eq(a: part,b: b"."): continue
+fs_confined.lsrk	19	1	w.n!=0	true	refused	11	if w.n!=0: let _=ast_put(edit w:,edit dst:,s: b"/")
+fs_confined.lsrk	27	1	!=	==	refused	8	if kind!=0: return 2
+fs_confined.lsrk	39	1	link	false	refused	10	if link: return 0
+fs_confined.lsrk	55	1	<	<=	refused	2	for i in 0..<sizes.len: total+=sizes[i]
+fs_confined.lsrk	64	1	and	or	refused	5	if pos==0 and rel.len!=0 and rel[0]==47: return 1
+fs_confined.lsrk	71	1	i<rel.len and rel[i]!=47	false	refused	7	while i<rel.len and rel[i]!=47: i+=1
+fs_confined.lsrk	73	1	ast_eq(a: part,b: b".")	true	refused	8	if ast_eq(a: part,b: b"."): continue
+fs_confined.lsrk	84	1	tmp.len<n or ends.len==0 or ends.len-1!=n	false	refused	8	if tmp.len<n or ends.len==0 or ends.len-1!=n: return false
+fs_confined.lsrk	85	1	ends[0]!=0 or ends[n]!=bytes.len	true	refused	2	if ends[0]!=0 or ends[n]!=bytes.len: return false
+fs_confined.lsrk	94	1	width<n-lo	true	refused	10	if width<n-lo: mid=lo+width
+fs_confined.lsrk	112	1	<	<=	refused	1	for i in 0..<n: ids[i]=tmp[i]
+fs_confined.lsrk	115	1	true	false	refused	9	return true
+fs_confined.lsrk	122	1	state==0	false	refused	11	if state==0:
+fs_confined.lsrk	123	1	not write	true	refused	15	if not write: return 1
+fs_confined.lsrk	124	1	parent	false	refused	6	if parent: return 4
+fs_confined.lsrk	126	1	state!=5 and not ok	false	refused	6	if state!=5 and not ok: return 94
+fs_confined.lsrk	127	1	state==1	true	refused	6	if state==1:
+fs_confined.lsrk	129	1	decision!=0	false	refused	9	if decision!=0: return 90+as_u64(decision)
+fs_confined.lsrk	131	1	state==5 and ok and link	true	refused	8	if state==5 and ok and link: return 93
+fs_confined.lsrk	133	1	state==3 or state==8	false	refused	8	if state==3 or state==8: return 0
+fs_confined.lsrk	142	1	and	or	refused	6	if not ok and state!=8: return 94
+fs_confined.lsrk	143	1	==	!=	refused	6	if state==0 or state==6:
+fs_confined.lsrk	146	1	==	!=	refused	10	if state==1:
+fs_confined.lsrk	147	1	link or not dir	false	refused	9	if link or not dir: return 95
+fs_confined.lsrk	149	1	==	!=	refused	7	if state==2: return 3
+fs_confined.lsrk	150	1	==	!=	refused	7	if state==4:
+fs_confined.lsrk	152	1	copy and forbid and ast_eq(a: name,b: b"_CodeSignature")	false	refused	7	if copy and forbid and ast_eq(a: name,b: b"_CodeSignature"): return 96
+fs_confined.lsrk	159	1	copy	true	refused	7	if copy: return 7
+fs_confined.lsrk	161	1	state==7	false	refused	10	if state==7: return 8
+fs_confined.lsrk	163	1	and	or	refused	5	if ok and (mode&73)!=0: return 265
+fs_confined.lsrk	165	1	state==11 and not more	true	refused	9	if state==11 and not more: return 0
+fs_confined.lsrk	172	1	bytes[i]==92	false	refused	8	if bytes[i]==92: bytes[i]=47
+fs_confined.lsrk	180	1	code==91	true	refused	5	if code==91: let _=ast_put(edit w:,edit dst:,s: b"symlink refused at \x60")
+fs_confined.lsrk	183	1	code==94	false	refused	8	if code==94:
+fs_confined.lsrk	187	1	code==96	false	refused	6	if code==96: let _=ast_put(edit w:,edit dst:,s: b"prebuilt host template contains forbidden \x60_CodeSignature\x60 at \x60")
+fs_confined.lsrk	189	1	or	and	refused	7	if code==98 or code==99: let _=ast_put(edit w:,edit dst:,s: b"path \x60")
+fs_confined.lsrk	196	1	code==99	true	refused	7	if code==99: let _=ast_put(edit w:,edit dst:,s: b" names no file")
+fs_confined.lsrk	196	1	==	!=	refused	7	if code==99: let _=ast_put(edit w:,edit dst:,s: b" names no file")
+gesture.lsrk	8	1	<	<=	refused	1	for i in 0..<nodes.len:
+gesture.lsrk	9	1	nodes[i]!=0	true	refused	3	if nodes[i]!=0: return true
+gesture.lsrk	9	1	true	false	refused	2	if nodes[i]!=0: return true
+gesture.lsrk	9	1	nodes[i]!=0	false	refused	3	if nodes[i]!=0: return true
+gesture.lsrk	10	1	<	<=	refused	2	for i in 0..<events.len:
+gesture.lsrk	11	1	as_u32(events[i])==KH_EventKind_Reorderdrop	true	refused	2	if as_u32(events[i])==KH_EventKind_Reorderdrop: return true
+gesture.lsrk	11	1	true	false	refused	3	if as_u32(events[i])==KH_EventKind_Reorderdrop: return true
+gesture.lsrk	11	1	==	!=	refused	2	if as_u32(events[i])==KH_EventKind_Reorderdrop: return true
+gesture.lsrk	11	1	as_u32(events[i])==KH_EventKind_Reorderdrop	false	refused	5	if as_u32(events[i])==KH_EventKind_Reorderdrop: return true
+gesture.lsrk	13	1	<	<=	refused	1	for i in 0..<n:
+gesture.lsrk	14	1	!=	==	refused	2	if bindings[i*3]!=0: continue
+gesture.lsrk	14	1	bindings[i*3]!=0	true	refused	2	if bindings[i*3]!=0: continue
+gesture.lsrk	14	1	bindings[i*3]!=0	false	refused	2	if bindings[i*3]!=0: continue
+gesture.lsrk	16	1	id==KH_PropId_ReorderFor or id==AST_REORDER_GROUP or id==KH_PropId_TransformDragFor or id==KH_PropId_HeightDragFor	false	refused	1	if id==KH_PropId_ReorderFor or id==AST_REORDER_GROUP or id==KH_PropId_TransformDragFor or id==KH_PropId_HeightDragFor: return true
+gesture.lsrk	16	1	==	!=	refused	2	if id==KH_PropId_ReorderFor or id==AST_REORDER_GROUP or id==KH_PropId_TransformDragFor or id==KH_PropId_HeightDragFor: return true
+gesture.lsrk	16	1	==	!=	refused	2	if id==KH_PropId_ReorderFor or id==AST_REORDER_GROUP or id==KH_PropId_TransformDragFor or id==KH_PropId_HeightDragFor: return true
+gesture.lsrk	16	1	or	and	refused	2	if id==KH_PropId_ReorderFor or id==AST_REORDER_GROUP or id==KH_PropId_TransformDragFor or id==KH_PropId_HeightDragFor: return true
+gesture.lsrk	16	1	true	false	refused	2	if id==KH_PropId_ReorderFor or id==AST_REORDER_GROUP or id==KH_PropId_TransformDragFor or id==KH_PropId_HeightDragFor: return true
+gesture.lsrk	16	1	or	and	refused	2	if id==KH_PropId_ReorderFor or id==AST_REORDER_GROUP or id==KH_PropId_TransformDragFor or id==KH_PropId_HeightDragFor: return true
+gesture.lsrk	16	1	==	!=	refused	3	if id==KH_PropId_ReorderFor or id==AST_REORDER_GROUP or id==KH_PropId_TransformDragFor or id==KH_PropId_HeightDragFor: return true
+gesture.lsrk	16	1	id==KH_PropId_ReorderFor or id==AST_REORDER_GROUP or id==KH_PropId_TransformDragFor or id==KH_PropId_HeightDragFor	true	refused	3	if id==KH_PropId_ReorderFor or id==AST_REORDER_GROUP or id==KH_PropId_TransformDragFor or id==KH_PropId_HeightDragFor: return true
+gesture.lsrk	16	1	or	and	refused	5	if id==KH_PropId_ReorderFor or id==AST_REORDER_GROUP or id==KH_PropId_TransformDragFor or id==KH_PropId_HeightDragFor: return true
+gesture.lsrk	16	1	==	!=	refused	3	if id==KH_PropId_ReorderFor or id==AST_REORDER_GROUP or id==KH_PropId_TransformDragFor or id==KH_PropId_HeightDragFor: return true
+gesture.lsrk	17	1	false	true	refused	1	return false
+gesture.lsrk	22	1	gesture	true	refused	2	if gesture:
+gesture.lsrk	22	1	gesture	false	refused	2	if gesture:
+gesture.lsrk	23	1	==	!=	refused	1	if id==KH_StyleId_Rotate or id==KH_StyleId_RotateAxis: return 1
+gesture.lsrk	23	1	==	!=	refused	2	if id==KH_StyleId_Rotate or id==KH_StyleId_RotateAxis: return 1
+gesture.lsrk	23	1	or	and	refused	2	if id==KH_StyleId_Rotate or id==KH_StyleId_RotateAxis: return 1
+gesture.lsrk	23	1	id==KH_StyleId_Rotate or id==KH_StyleId_RotateAxis	true	refused	3	if id==KH_StyleId_Rotate or id==KH_StyleId_RotateAxis: return 1
+gesture.lsrk	23	1	id==KH_StyleId_Rotate or id==KH_StyleId_RotateAxis	false	refused	5	if id==KH_StyleId_Rotate or id==KH_StyleId_RotateAxis: return 1
+gesture.lsrk	24	1	id==KH_StyleId_LayoutTransition	false	refused	2	if id==KH_StyleId_LayoutTransition: return 0
+gesture.lsrk	24	1	id==KH_StyleId_LayoutTransition	true	refused	2	if id==KH_StyleId_LayoutTransition: return 0
+gesture.lsrk	24	1	==	!=	refused	6	if id==KH_StyleId_LayoutTransition: return 0
+gesture.lsrk	30	1	!=	==	refused	2	if kind!=0 or id!=KH_PropId_Dataset: return false
+gesture.lsrk	30	1	!=	==	refused	2	if kind!=0 or id!=KH_PropId_Dataset: return false
+gesture.lsrk	30	1	kind!=0 or id!=KH_PropId_Dataset	true	refused	2	if kind!=0 or id!=KH_PropId_Dataset: return false
+gesture.lsrk	30	1	kind!=0 or id!=KH_PropId_Dataset	false	refused	2	if kind!=0 or id!=KH_PropId_Dataset: return false
+gesture.lsrk	30	1	or	and	refused	2	if kind!=0 or id!=KH_PropId_Dataset: return false
+gesture.lsrk	30	1	false	true	refused	2	if kind!=0 or id!=KH_PropId_Dataset: return false
+manifest_impact.lsrk	23	1	cmp==0	true	refused	4	if cmp==0: return as_u32(table[tag])
+manifest_impact.lsrk	23	1	cmp==0	false	refused	2	if cmp==0: return as_u32(table[tag])
+manifest_impact.lsrk	24	1	cmp<0	false	refused	6	if cmp<0: lo=mid+1
+manifest_impact.lsrk	24	1	cmp<0	true	refused	6	if cmp<0: lo=mid+1
+manifest_impact.lsrk	33	1	scope==1	true	refused	2	if scope==1: return ast_lookup(table: AST_TABLE_1, offsets: AST_INDEX_1, key:)
+manifest_impact.lsrk	35	1	==	!=	refused	4	if scope==3: return ast_lookup(table: AST_TABLE_3, offsets: AST_INDEX_3, key:)
+manifest_impact.lsrk	35	1	scope==3	false	refused	3	if scope==3: return ast_lookup(table: AST_TABLE_3, offsets: AST_INDEX_3, key:)
+manifest_impact.lsrk	41	1	>=	>	refused	3	if i>=offsets.len/2-1: return 0
+manifest_impact.lsrk	44	1	n>dst.len	true	refused	3	if n>dst.len: return 0
+manifest_impact.lsrk	44	1	n>dst.len	false	refused	5	if n>dst.len: return 0
+manifest_impact.lsrk	51	1	scope==0	true	refused	7	if scope==0: return ast_entry(table: AST_TABLE_0, offsets: AST_INDEX_0, i:, edit dst:)
+manifest_impact.lsrk	51	1	==	!=	refused	6	if scope==0: return ast_entry(table: AST_TABLE_0, offsets: AST_INDEX_0, i:, edit dst:)
+manifest_impact.lsrk	54	1	scope==3	false	refused	2	if scope==3: return ast_entry(table: AST_TABLE_3, offsets: AST_INDEX_3, i:, edit dst:)
+manifest_impact.lsrk	55	1	or	and	refused	9	if scope!=4 or i!=0 or dst.len<64: return 0
+manifest_impact.lsrk	55	1	scope!=4 or i!=0 or dst.len<64	false	refused	3	if scope!=4 or i!=0 or dst.len<64: return 0
+manifest_impact.lsrk	56	1	<	<=	refused	1	for j in 0..<64: dst[j]=AST_CORE_ADMISSION_DIGEST[j]
+manifest_impact.lsrk	64	1	ast_eq(a: raw,b: b"native-binary")	true	refused	3	if ast_eq(a: raw,b: b"native-binary"): return 4
+manifest_impact.lsrk	65	1	ast_eq(a: raw,b: b"metadata-only")	true	refused	3	if ast_eq(a: raw,b: b"metadata-only"): return 5
+manifest_impact.lsrk	65	1	ast_eq(a: raw,b: b"metadata-only")	false	refused	3	if ast_eq(a: raw,b: b"metadata-only"): return 5
+manifest_impact.lsrk	78	1	==	!=	refused	4	if t==3:
+manifest_impact.lsrk	81	1	!=	==	refused	6	if t!=6: return 0
+manifest_impact.lsrk	83	1	n<0	false	refused	5	if n<0: return 0
+manifest_impact.lsrk	83	1	n<0	true	refused	4	if n<0: return 0
+manifest_impact.lsrk	83	1	<	<=	SURVIVED	2	if n<0: return 0
+manifest_impact.lsrk	84	1	==	!=	refused	2	if t==3:
+manifest_impact.lsrk	85	1	base_pull(s:,edit state: cursor.as_mut_slice())!=7	true	refused	4	if base_pull(s:,edit state: cursor.as_mut_slice())!=7: return 0
+manifest_impact.lsrk	85	1	base_pull(s:,edit state: cursor.as_mut_slice())!=7	false	refused	4	if base_pull(s:,edit state: cursor.as_mut_slice())!=7: return 0
+manifest_impact.lsrk	86	1	base_pull(s:,edit state: cursor.as_mut_slice())!=4	false	refused	3	if base_pull(s:,edit state: cursor.as_mut_slice())!=4: return 0
+manifest_impact.lsrk	86	1	!=	==	refused	5	if base_pull(s:,edit state: cursor.as_mut_slice())!=4: return 0
+manifest_impact.lsrk	86	1	base_pull(s:,edit state: cursor.as_mut_slice())!=4	true	refused	2	if base_pull(s:,edit state: cursor.as_mut_slice())!=4: return 0
+manifest_impact.lsrk	87	1	!=	==	refused	4	if base_pull(s:,edit state: cursor.as_mut_slice())!=0: return 0
+manifest_impact.lsrk	87	1	base_pull(s:,edit state: cursor.as_mut_slice())!=0	true	refused	3	if base_pull(s:,edit state: cursor.as_mut_slice())!=0: return 0
+manifest_impact.lsrk	92	1	index>=6	true	refused	3	if index>=6: return 0
+manifest_impact.lsrk	92	1	>=	>	refused	3	if index>=6: return 0
+manifest_impact.lsrk	99	1	tag==2	true	refused	2	if tag==2: return base_quote(s: b"stamp-entitlements",edit dst:)
+manifest_impact.lsrk	99	1	tag==2	false	refused	2	if tag==2: return base_quote(s: b"stamp-entitlements",edit dst:)
+manifest_impact.lsrk	101	1	tag==4	true	refused	3	if tag==4: return base_quote(s: b"native-binary",edit dst:)
+manifest_impact.lsrk	102	1	tag==5	true	refused	3	if tag==5: return base_quote(s: b"metadata-only",edit dst:)
+manifest_impact.lsrk	103	1	==	!=	refused	4	if tag==6: return base_quote(s: b"scoped",edit dst:)
+manifest_impact.lsrk	103	1	tag==6	false	refused	4	if tag==6: return base_quote(s: b"scoped",edit dst:)

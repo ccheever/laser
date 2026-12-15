@@ -69,7 +69,8 @@ pub fn cc_changed(ids: Slice[u32], edit slots: Slice[u64]) -> u32:
 	for i in 0..<ids.len:
 		let key=as_u64(ids[i])+1
 		var p=(ids[i]*%2654435761)%slots.len
-		while slots[p]!=0 and slots[p]!=key:
+		for probe in 0..<slots.len:
+			if slots[p]==0 or slots[p]==key: break
 			p+=1
 			if p==slots.len: p=0
 		if slots[p]==0:
@@ -99,3 +100,17 @@ pub fn cc_kinds(d: Slice[u64], edit dst: Slice[u8]) -> u32:
 	pos=cc_member(d:, key: b"\x22layout\x22:", i: 1, pos:, edit dst:)
 	pos=cc_member(d:, key: b"\x22take\x22:", i: 2, pos:, edit dst:)
 	return ec_put(edit dst:, pos:, s: b"}")
+
+// The typed Value boundary receives a key and the corresponding number.
+// Missing keys are distinct from present fields with a zero reading.
+@export_abi
+pub fn cc_kind_field(d: Slice[u64], i: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if d.len<7 or d[6]>63 or i>=6: return EC_SHORT
+	if (d[6]&(as_u64(1)<<i))==0: return 0
+	if i==0: return ec_put(edit dst:, pos: 0, s: b"input")
+	if i==1: return ec_put(edit dst:, pos: 0, s: b"layout")
+	if i==2: return ec_put(edit dst:, pos: 0, s: b"take")
+	if i==3: return ec_put(edit dst:, pos: 0, s: b"acknowledge")
+	if i==4: return ec_put(edit dst:, pos: 0, s: b"blocked")
+	return ec_put(edit dst:, pos: 0, s: b"application")

@@ -1,0 +1,10 @@
+file	seeded	refused	wasm_timeouts	equivalent
+support.lsrk	40	40	0	0
+held.lsrk	40	40	0	0
+bounds.lsrk	40	40	0	0
+list_maximum.lsrk	40	40	0	0
+escape.lsrk	22	18	3	1
+ids.lsrk	40	39	0	1
+tagged_enums.lsrk	40	38	0	2
+enums.lsrk	40	40	0	0
+lists.lsrk	40	40	0	0

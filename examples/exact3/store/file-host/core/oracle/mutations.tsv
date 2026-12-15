@@ -147,3 +147,34 @@ lookup_exists	if err==0: answer=1	if err!=0: answer=1
 lookup_end	request.index==steps	request.index!=steps
 lookup_tag	if op==FH_OBSERVER: arg=as_u64(request.op)	if op==FH_OBSERVER: arg=0
 lookup_fail_op	let read=request.op==FH_READ_EVENT	let read=request.op==FH_LOOKUP
+ctl_create	if cmd==FH_OPEN: return FH_OPEN	if cmd==FH_OPEN: return 0
+ctl_dir	if cmd==FH_DIRECTORY: return FH_OPEN	if cmd==FH_DIRECTORY: return FH_SYNC
+ctl_sync	if cmd==FH_SYNC and medium: return FH_COUNT_SYNC	if cmd==FH_SYNC and medium: return FH_SYNC
+ctl_medium	if action==FH_COUNT_SYNC and value==0	if action==FH_COUNT_SYNC and value!=0
+ctl_growth	if cmd==FH_RESIZE and medium	if cmd==FH_RESIZE and not medium
+ctl_hook	let hook=(request.flags&2)!=0	let hook=(request.flags&2)==0
+ctl_exclusive	flags = 384	flags = 420
+ctl_removal	if op==FH_UNLINK: flags=512	if op==FH_UNLINK: flags=0
+ctl_dirsync	if op==FH_SYNC and cmd==FH_DIRECTORY: flags=1	if op==FH_SYNC and cmd==FH_DIRECTORY: flags=0
+ctl_size	if cmd==FH_RESIZE: length=request.b	if cmd==FH_RESIZE: length=0
+ctl_transfer	if retained: transfer=fd	if retained: transfer=0
+ctl_release	cmd!=FH_OPEN or code!=0	cmd!=FH_OPEN and code!=0
+ctl_cancel	cancel and total==request.index	cancel and total!=request.index
+ctl_replay	action==FH_CLOSE	action!=FH_CLOSE
+ctl_done	if op==0: return fh_core_terminal(code: 6, done: 0, remaining: 0, index: i)	if op==0: return fh_core_terminal(code: 0, done: 0, remaining: 0, index: i)
+ctl_after_growth	if hook: op = FH_OBSERVER	if true: op = FH_OBSERVER
+stream_mode	let identity=cmd==FH_RANDOM	let identity=cmd!=FH_RANDOM
+stream_start	if last.op==cmd	if last.op!=cmd
+stream_index	let seq=last.index+%1	let seq=last.index+%2
+stream_progress	used+=value	used+=1
+stream_open	if last.op==FH_OPEN	if last.op!=FH_OPEN
+stream_intr	if errno!=4: return fh_stream_close	if errno==4: return fh_stream_close
+stream_cancel	if cancel: return fh_stream_close	if not cancel: return fh_stream_close
+stream_size	size=16-used	size=16
+stream_identity	identity and used==16	identity and used!=16
+stream_limit	value>last.b	value>=last.b
+stream_short	if identity and used!=16	if identity and used==16
+stream_latch	code: last.flags, done: used	code: 0, done: used
+stream_close	if last.op==FH_CLOSE	if last.op!=FH_CLOSE
+stream_max	value>18446744073709551615-used	value>=18446744073709551615-used
+stream_bad_identity	if used>=16: return fh_stream_close	if used>16: return fh_stream_close

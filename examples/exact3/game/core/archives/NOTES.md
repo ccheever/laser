@@ -17,6 +17,8 @@ callback. The native integration test is isolated under CARGO_TARGET_DIR.
 
 No shared declaration changes requested. Keep gc_compact_save and
 gc_assemble_autosave unique to Archives. The saved header reader comes
-from Saves. Full replacement of the remaining Rust projections needs the
-typed save/load, schema, registration and dirty-page interfaces and a way
-to transfer a caller's once-only transform into a worker. See research.md.
+from Saves.
+Use effects.lsrk and capture.lsrk from the archive join for the host
+request records. Only the provider needs concrete game and Store types.
+The host supplies the user's game, content builder and transform when
+requested by K. No shared callback type is required.

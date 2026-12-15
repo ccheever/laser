@@ -11,7 +11,8 @@ from pathlib import Path
 root=Path.cwd()
 work=Path(os.environ["work"]).resolve()
 rust=Path(os.environ["RUST_TREE"]).resolve()
-tree=work/"adapter"
+tracing=sys.argv[1:]==["bridge"]
+tree=work/("bridge" if tracing else "adapter")
 crate=Path("engine/core-layout")
 src=tree/crate/"src"
 adapter=root/"oracle/adapter"
@@ -34,7 +35,9 @@ def substitute(text,start,end,body):
 from adapter.driver import install
 install(source, save, substitute, digest)
 t=source("templates.rs")
-t=substitute(t,"fn breadth(","impl super::CoreLayoutDriver",(adapter/"tracks.rs").read_text().replace("pub fn ","fn "))
+tracks=(adapter/"tracks.rs").read_text()
+tracks=substitute(tracks,"pub fn k_tracks(","fn decode_tracks(","")
+t=substitute(t,"fn breadth(","impl super::CoreLayoutDriver",tracks.replace("pub fn ","fn "))
 save("templates.rs",t.split("impl super::CoreLayoutDriver")[0]+(adapter/"columns.rs").read_text())
 t=source("table.rs")
 t=substitute(t,"            // Active downward-growing","        }\n        let parts = out.iter()", (adapter/"group.rs").read_text())
@@ -77,6 +80,10 @@ for name in ["engine/core-layout","engine/core-plan","engine/core-http","engine/
 (work/"linked").mkdir(exist_ok=True)
 shutil.copyfile(work/"abi/libcl_abi.rlib",work/"linked/libcl_abi.rlib")
 os.environ["RUSTC_WORKSPACE_WRAPPER"]=str(adapter/"rustc")
+if tracing:
+    from bridge import probe
+    probe(root,work,tree,crate,source,adapter)
+    sys.exit()
 results={}
 cmd=["cargo","rustc","--offline","--locked","-p","exact-core-layout","--lib","--","--cfg","exact_select_control"]
 with (work/"select-feature.log").open("w") as log:

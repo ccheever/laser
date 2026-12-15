@@ -72,6 +72,10 @@ other={key:one(r'(\d+) '+key,'build.log') for key in
 other_commands=['python3 oracle/'+p+'.py' for p in ['replay','packets','traces','large','lexemes','oversize','pages','limit','retained']]
 commands=['source oracle/stock.sh','source oracle/harvest.sh',*other_commands,'python3 oracle/suites.py','python3 oracle/owner.py',
           *['laser test '+name+'.lsrk --target=native64' for name in suites],'python3 oracle/mutate.py','python3 oracle/ordered_seeds.py']
+audit=json.loads(get('audit/summary.json'))
+assert all(r['result']=='refused' for file in audit['results'].values() for r in file)
+commands+=['gzip -dc oracle/vectors.gz | cmp - "$S/vectors"', 'cmp oracle/witness.lsrk "$S/witness.lsrk"',
+           'python3 oracle/audit.py', 'kmutate FILE --root . --run "python3 oracle/audit.py" --max 1 --seed 1 --jobs 1 --timeout 600']
 evidence=dict(rust_pin=os.environ["EXACT3_PIN"],
     compiler_pin=os.environ["CA_PIN"],
     rustc=subprocess.check_output(["rustc","-V"],text=True).strip(),
@@ -82,6 +86,7 @@ evidence=dict(rust_pin=os.environ["EXACT3_PIN"],
            harvested=harvested,required=required,distinct_replayed=replayed,missing_three_arm=required-replayed,
            vector_sha256=digest(s/'vectors'),suites=runs,
            three_arm_tests=sum(r['tests'] for r in runs.values())+verify('owner'),
+           audit=audit,extra_rust_vectors=Path('oracle/witness.lsrk').read_text().count('pub fn test_ca_'),
            owner_tests=verify('owner'),owner_sha256=digest(s/'owner.lsrk'),
            mutations=one(r'(\d+) mutants killed','mutations.log')+len(owner_faults)+len(work_faults),
            work_seed_sizes=work_faults,lease_seeds=owner_faults,

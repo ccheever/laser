@@ -25,10 +25,19 @@ pub fn gr_grow(start, tick, now, every, spacing, length, frame_bytes, save_bytes
 		cost=45
 	if g.hashed!=0 or frame_bytes!=0 or dense:
 		g.keep=1
+		if frame_bytes>18446744073709551600-cost:
+			g.code=957
+			return g
 		cost=cost+15+frame_bytes
 	if spacing!=0 and delta%spacing==0:
 		g.checkpoint=1
+		if cost>18446744073709551608 or save_bytes>18446744073709551608-cost:
+			g.code=957
+			return g
 		cost=cost+7+save_bytes
+	if length>18446744073709551615-cost:
+		g.code=957
+		return g
 	g.length=length+cost
 	if g.length>limit:
 		if not history: g.code=957
@@ -65,10 +74,15 @@ pub fn gr_recording_status(full, attached: bool) -> u32:
 pub fn gr_log(attach, world, same, retained, active: bool) -> u32:
 	if attach:
 		if not same: return 960
-		if retained: return 1
+		if retained:
+			// Only the action is used. The live guard retains its generation.
+			let resume=gc_input_recording_attach(detached: not active, active: false, generation: 0, capsule: true)
+			if resume.action==GC_QUEUE_RESUME: return 1
+			return 5
 		return 2
 	if not world: return 3
-	if active: return 4
+	let park=gc_input_recording_detach(detached: not active, generation: 0, capsule: true)
+	if park.action==GC_QUEUE_PARK: return 4
 	return 5
 
 @export_abi
@@ -93,6 +107,7 @@ pub fn gr_queued(state: GrQueue, tick, queued: u64, tag: u32) -> GrQueue:
 pub fn gr_record_length(payloads: Slice[u64]) -> u64:
 	var length: u64=23
 	for i in 0..<payloads.len:
+		if length>18446744073709551608 or payloads[i]>18446744073709551608-length: return 18446744073709551615
 		length=length+7+payloads[i]
 	return length
 
@@ -117,3 +132,11 @@ pub fn gr_record_release(confirmed: bool, through, tick: u64) -> bool:
 pub fn gr_roll_keep(tick, start: u64, checkpoint: bool) -> bool:
 	if checkpoint: return tick>start
 	return tick>=start
+
+
+// 1 and 2 distinguish the two public start assertions in Rust order.
+@export_abi
+pub fn gr_record_interval(every: u64) -> u32:
+	if every==0: return 1
+	if not gr_record_period(every:, spacing: 0, rolling: false): return 2
+	return 0

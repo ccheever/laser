@@ -1,62 +1,86 @@
 # Layout API tree
 
-The tree group covers nine assigned Rust files and 4,851 lines. The
-whole group remains below rung 3. See coverage.csv for each row and
-BLOCKERS.md for the compiler probes and the shared ownership boundary.
+The tree group owns nine Rust files and 4,842 lines by wc -l. Six files reached
+rung 3 through runtime K calls in both stock Rust suites. Two source
+files still require services from the live job provider. See coverage.csv
+for the file ledger and BLOCKERS.md for the two probes and line counts.
 
 | Highest rung | Files | Rust lines | Scope |
 |---|---:|---:|---|
 | 1 | 0 | 0 | |
-| 2 | 4 | 3,001 | style.rs, style/state.rs, style/undo.rs and all 12 cases in style/tests.rs |
-| 3 | 5 | 1,850 | job_tree.rs, style/admission.rs, style/children.rs, style/order.rs and style/tree.rs |
+| 2 | 3 | 2,962 | style.rs, style/undo.rs and all 12 cases in style/tests.rs |
+| 3 | 6 | 1,880 | job_tree.rs, style/admission.rs, style/children.rs, style/order.rs, style/state.rs and style/tree.rs |
 | 4 | 0 | 0 | |
 
-Rung 2 includes 2,465 partial implementation lines and 536 replayed
-test lines. No test case was rewritten in the integrated Rust suites.
+Rung 2 comprises 2,427 partial implementation lines and 535 replayed
+test lines. The gate checks the original bodies of all 25 inline and
+standalone Rust tests in scope before running the integrated suites.
 
-## Remaining work
+## Ownership and blockers
 
-* style.rs has a K tree, heap, field writers, immutable payloads, text
-  versions and style comparison. The Rust test interface still lends
-  its own slots, children and Rc references and performs high-level
-  writes. One shared session must own those values across job yields.
-* style/undo.rs has K snapshots, charged rollback, removal, slot reuse
-  and retirement. The K journal tests restore an interrupted scan.
-  Stock Rust transactions still retain and replay their own payloads.
-  The job, transaction and leaf adapters need to use the same tree
-  owner for edits, restores and releases.
-* style/state.rs emits the field sequence, labels and numeric values
-  through a K cursor. Rust supplies nested Debug text and Rc addresses.
-  The independent K dump uses stable handles and packed fields.
+* style.rs still needs a job owner that preserves borrowed style, child
+  and text projections across writes and suspension. K owns a standalone
+  slot table, heap and editor. The integrated adapter calls K for text
+  writes, versions, limits, dependency deltas, reads and several style
+  predicates. K validates ancestor cycles, positions and recycling.
+  The adapter still uses Rust slots and Rc payloads for insert, style
+  replacement and structural mutation. 562 of 1,429 lines occur in
+  unchanged Rust function bodies, including wrappers.
+* style/undo.rs still needs the transfer of held payloads from live jobs
+  to rollback and retirement. K chooses the ancestor repair order,
+  reparent phases, child batch boundaries and restoration requests.
+  Rust still captures the actual private payloads, performs shared
+  style assignment and consumes the saved values. 572 of 998 lines
+  occur in unchanged functions. See NOTES.md for the session handoff.
+* style/state.rs uses a K cursor for slot and field selection, formatting
+  keys, epochs, lists, limits and optional leaf pointers. Rust supplies
+  addresses and the requested Debug calls for dependencies, keyword
+  counts, refusals, text, box style and text style. The adapter appends
+  to the caller's String. The exact trace matched the stock writer byte
+  for byte. The independent packed K comparator uses stable handles.
 
 ## Verification
 
-The standalone native64 and wasm32 Lean runs each approved 2,600 of
-4,342 sites with 1,742 residual. The combined 12-group build at
-9a723f226 approved 6,668 of 11,637 on each target with 4,969 residual.
-Both release builds passed on each target. The order and refusal traces
-matched the Rust oracle for eight sizes through 65,536 on each target.
+The standalone native64 and wasm32 Lean runs each approved 2,673 of
+4,429 sites with 1,756 residual. The combined 12-group build at
+d60235e72 approved 6,827 of 11,864 on each target with 5,037 residual.
+Both release builds passed for both targets. Eight order traces through
+65,536 children matched Rust in native and Wasm execution.
 
-The three K execution modes passed 149 checks, including 135 generated
-from Rust answers. A second suite passed seven checks, including four
-from txn and one repeated tree trace. That gives 155 distinct checks.
+The main suite passed 156 checks on native-o3, native-asan-ubsan and
+Pilot, including 136 generated from Rust vectors. The second suite
+passed ten checks, including seven from txn and one repeated tree
+trace. The two suites contain 165 distinct checks. A separate native
+diagnostic replay entered all 344 functions in the 15 implementation
+files. The function list is in oracle/reach.tsv.
 
-The full gate passed with compiler 2f0700f0 and Rust 1.100.1 after
-the previous run stopped at a compiler checksum mismatch. The stock
-release suites passed all 112 exact-layout and 67 exact-layout-flex
-tests, including release linkage. Zero tests failed or were ignored.
-The adapter emits warnings for unused helpers, imports and temporary
-budget values. See evidence.json for the commands and compiler digest.
+A seeded native run compared 1,000,000 valid text inputs and 1,000,117
+scan steps, exercised a heap growth retry and rejected 62,500 invalid
+UTF-8 inputs. The separate adapter comparison matched ten panic
+payloads and rejected 57 individual K bypasses plus a combined bypass.
 
-All 23 hand-seeded mutations were rejected. A separate kmutate run
-refused one sampled fault per production file, 15 in all, with no
-timeouts. Seven initial survivors led to new checks. This sample
-does not exhaust the possible faults. See oracle/audit.tsv and
-research.md for the cases and prior failures, including the compiler
-change during the previous gate.
+The stock release suites passed all 112 exact-layout and 67
+exact-layout-flex cases, including normally ignored tests. The Rust
+build warns about unused helpers and imports and mutable references
+to temporary budgets.
+
+The full repository archive at e97040390 ran under Linux x86-64 on
+compiler 2f0700f0 and Rust 1.100.1 against Exact3 fa6a2bcc. The build
+passed with RUST_TREE, EXACT3_BASE and LANE_ROOT unset. With RUST_TREE
+restored, the full gate used a fresh target directory. The before and
+after manifests matched across all 30,220 archive files. The macOS
+arm64 run remains unverified. The first archive run at d60235e72
+caught a duplicate mutation search string. See research.md for the
+failure, correction and earlier failures. The K sources did not change
+between those two archives.
+
+All 26 hand-seeded mutations were rejected. A separate kmutate run
+sampled one fault per production file. All 15 were refused, with no
+timeouts. This sample covers a small fraction of possible mutations.
+See oracle/audit.tsv for each changed expression.
 
 The repository check passed all 22 budget tests, issue validation
-and the reference check.
+and the reference check of 1,673 references in 271 LLP documents.
 
 ## Baseline
 

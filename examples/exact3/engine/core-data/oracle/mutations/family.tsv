@@ -1,41 +1,13 @@
 file	line	class	was	became	result	seconds	source
-family.lsrk	16	1	true	false	refused	1	return true
-family.lsrk	26	1	and	or	refused	1	if row.occupied and row.key==key: return i
-family.lsrk	26	1	row.occupied and row.key==key	false	refused	1	if row.occupied and row.key==key: return i
-family.lsrk	29	1	==	!=	refused	1	if vacant==n:
-family.lsrk	30	1	not rows.push(fresh)	true	refused	1	if not rows.push(fresh): return CD_NONE
-family.lsrk	37	1	id==CD_NONE	false	SURVIVED	1	if id==CD_NONE: return CD_NONE
-family.lsrk	37	1	id==CD_NONE	true	refused	1	if id==CD_NONE: return CD_NONE
-family.lsrk	39	1	not	(removed)	refused	1	if not order.push(CdPosition(id:, next: CD_NONE)): return CD_NONE
-family.lsrk	39	1	not order.push(CdPosition(id:, next: CD_NONE))	false	refused	1	if not order.push(CdPosition(id:, next: CD_NONE)): return CD_NONE
-family.lsrk	39	1	not order.push(CdPosition(id:, next: CD_NONE))	true	refused	1	if not order.push(CdPosition(id:, next: CD_NONE)): return CD_NONE
-family.lsrk	41	1	==	!=	refused	2	if row.positions==0:
-family.lsrk	41	1	row.positions==0	true	refused	2	if row.positions==0:
-family.lsrk	54	1	and	or	refused	1	if row.occupied and row.positions==0:
-family.lsrk	54	1	==	!=	refused	1	if row.occupied and row.positions==0:
+family.lsrk	29	1	==	!=	refused	9	if vacant==n:
 family.lsrk	54	1	row.occupied and row.positions==0	false	refused	2	if row.occupied and row.positions==0:
-family.lsrk	55	1	row.ticket!=0 and not cancel.push(row.ticket)	false	SURVIVED	1	if row.ticket!=0 and not cancel.push(row.ticket): return false
-family.lsrk	55	1	false	true	SURVIVED	1	if row.ticket!=0 and not cancel.push(row.ticket): return false
-family.lsrk	55	1	!=	==	SURVIVED	1	if row.ticket!=0 and not cancel.push(row.ticket): return false
-family.lsrk	55	1	not	(removed)	SURVIVED	2	if row.ticket!=0 and not cancel.push(row.ticket): return false
-family.lsrk	55	1	and	or	SURVIVED	1	if row.ticket!=0 and not cancel.push(row.ticket): return false
-family.lsrk	56	1	false	true	refused	1	row.occupied=false
-family.lsrk	61	1	last.occupied	false	refused	1	if last.occupied: break
-family.lsrk	63	1	true	false	refused	1	return true
-family.lsrk	66	1	id>=rows.len	false	refused	1	if id>=rows.len: return false
-family.lsrk	68	1	not row.occupied	true	refused	2	if not row.occupied: return false
-family.lsrk	68	1	false	true	refused	1	if not row.occupied: return false
-family.lsrk	68	1	not	(removed)	refused	1	if not row.occupied: return false
-family.lsrk	71	1	failure==0	false	refused	1	if failure==0:
-family.lsrk	73	1	!=	==	refused	1	if row.args!=0 and row.status!=4: row.status=0
-family.lsrk	73	1	and	or	SURVIVED	1	if row.args!=0 and row.status!=4: row.status=0
+family.lsrk	55	1	false	true	refused	2	if row.ticket!=0 and not cancel.push(row.ticket): return false
+family.lsrk	63	1	true	false	refused	6	return true
+family.lsrk	68	1	not row.occupied	false	refused	2	if not row.occupied: return false
+family.lsrk	71	1	==	!=	refused	1	if failure==0:
 family.lsrk	73	1	!=	==	refused	2	if row.args!=0 and row.status!=4: row.status=0
+family.lsrk	73	1	row.args!=0 and row.status!=4	true	refused	3	if row.args!=0 and row.status!=4: row.status=0
 family.lsrk	79	1	<	<=	refused	0	for i in 0..<n:
-family.lsrk	82	1	not row.occupied or not values.push(row.value)	false	refused	1	if not row.occupied or not values.push(row.value): return false
-family.lsrk	82	1	false	true	refused	1	if not row.occupied or not values.push(row.value): return false
-family.lsrk	82	1	not row.occupied or not values.push(row.value)	true	refused	1	if not row.occupied or not values.push(row.value): return false
-family.lsrk	82	1	not	(removed)	refused	1	if not row.occupied or not values.push(row.value): return false
-family.lsrk	91	1	<	<=	SURVIVED	1	if row.occupied and row.failure!=0 and row.first<position:
-family.lsrk	91	1	and	or	refused	1	if row.occupied and row.failure!=0 and row.first<position:
-family.lsrk	91	1	!=	==	refused	1	if row.occupied and row.failure!=0 and row.first<position:
-family.lsrk	91	1	row.occupied and row.failure!=0 and row.first<position	true	refused	1	if row.occupied and row.failure!=0 and row.first<position:
+family.lsrk	82	1	not	(removed)	refused	2	if not row.occupied or not values.push(row.value): return false
+family.lsrk	82	1	not row.occupied or not values.push(row.value)	false	refused	2	if not row.occupied or not values.push(row.value): return false
+family.lsrk	89	1	<	<=	refused	0	for i in 0..<n:

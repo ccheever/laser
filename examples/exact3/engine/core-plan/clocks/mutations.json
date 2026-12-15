@@ -9,7 +9,7 @@
   "results": {
     "timers": {
       "seeded": 40,
-      "refused": 38
+      "refused": 40
     },
     "format": {
       "seeded": 40,
@@ -17,7 +17,7 @@
     },
     "live_time": {
       "seeded": 40,
-      "refused": 38
+      "refused": 39
     }
   }
 }

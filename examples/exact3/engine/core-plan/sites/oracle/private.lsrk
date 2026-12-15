@@ -171,3 +171,69 @@ pub fn test_cp_sites_completions() -> u32:
 	if cp_sites_query(p:p.as_slice(),code:b"",op:36,id:0,a:0,b:0,edit dst:dst.as_mut_slice())!=0 or dst[0]!=0 or dst[1]!=0: return 25
 	if cp_sites_query(p:p.as_slice(),code:b"",op:36,id:0,a:1,b:0,edit dst:dst.as_mut_slice())!=0 or dst[0]!=none or dst[1]!=none: return 26
 	return 0
+
+@export_abi
+pub fn test_cp_sites_boundaries() -> u32:
+	if cp_sites_word(b"hiddeN")!=0 or cp_sites_word(b"scroll")!=3: return 1
+	if cp_sites_word(b"style.visibilitY")!=0 or cp_sites_word(b"terminal")!=46: return 2
+	if cp_sites_may_emit_none(b"\x02\x03\x00\x00\x00"): return 3
+	var sizes: FixedArray[u32, 1]=fixed_new()
+	sizes[0]=16
+	if not cp_visibility_selected(keys:b"style.visibility",sizes:sizes.as_slice()): return 4
+	sizes[0]=17
+	if cp_visibility_selected(keys:b"style.visibility",sizes:sizes.as_slice()): return 5
+	var p: FixedArray[u32, 51]=fixed_new()
+	for i in 0..<11: p[2*i+1]=26
+	let none=CP_SITES_NONE
+	p[0]=1
+	p[2]=1
+	p[3]=36
+	p[24]=none
+	p[26]=none
+	p[27]=none
+	p[30]=1
+	p[38]=none
+	if cp_sites_valid(p:p.as_slice().take(25),bytes:0): return 6
+	if not cp_sites_valid(p:p.as_slice(),bytes:0) or cp_sites_valid(p:p.as_slice().take(50),bytes:0): return 7
+	let limits=b"\x01\x01\xff\x01\x01\x00\x00\x01\x01\x01\x00\x01\x00\x2e\x01\x05\x00\x00\x01\x01\x00\x00\x02\x03\x01"
+	for i in 0..<25:
+		if i==0 or i==1 or i==3 or i==10 or i==12 or i==16 or i==17 or i==18 or i==20 or i==21: continue
+		let old=p[26+i]
+		p[26+i]=as_u32(limits[i])
+		if not cp_sites_valid(p:p.as_slice(),bytes:1): return 8
+		p[26+i]+=1
+		if cp_sites_valid(p:p.as_slice(),bytes:1): return 9
+		p[26+i]=old
+	p[36]=131071
+	p[46]=302
+	p[47]=302
+	p[44]=1
+	if not cp_sites_valid(p:p.as_slice(),bytes:1) or cp_sites_valid(p:p.as_slice(),bytes:0): return 10
+	for i in 0..<3:
+		var at: u32=45+i
+		if i==0: at=36
+		p[at]+=1
+		if cp_sites_valid(p:p.as_slice(),bytes:1): return 11
+		p[at]-=1
+	p[36]=65537
+	p[41]=2
+	p[43]=0x417fffff
+	p[42]=0xe0000000
+	if cp_sites_frame_height(p:p.as_slice(),n:26,port:true)!=2147483520: return 12
+	p[42]=0
+	p[43]=0x41800000
+	if cp_sites_frame_height(p:p.as_slice(),n:26,port:true)!=0: return 13
+	p[43]=0x3f900000
+	if cp_sites_frame_height(p:p.as_slice(),n:26,port:false)!=1 or cp_sites_frame_height(p:p.as_slice(),n:26,port:true)!=0: return 14
+	p[43]=0x3f800000
+	if cp_sites_frame_height(p:p.as_slice(),n:26,port:false)!=0: return 15
+	if not cp_sites_scoped(p:p.as_slice(),code:b"\x02\x03\x00\x00\x00") or cp_sites_scoped(p:p.as_slice(),code:b"\x02\x03\x00\x00"): return 16
+	var spans: FixedArray[u32, 3]=fixed_new()
+	spans[0]=16
+	spans[1]=1
+	spans[2]=1
+	if cp_visibility_selected(keys:b"style.visibility\xc3\xa9",sizes:spans.as_slice()): return 17
+	spans[1]=2
+	spans[2]=0
+	if not cp_visibility_selected(keys:b"style.visibility\xc3\xa9",sizes:spans.as_slice()): return 18
+	return 0

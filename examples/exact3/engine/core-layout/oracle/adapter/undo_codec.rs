@@ -44,14 +44,17 @@ fn encode_record(item: DriverUndo) -> (Row, Hold) {
         } => {
             let mut r = short(2, slot);
             r[5] = u32::from(was_abs) * 4 + u32::from(root_at.is_some()) * 8;
-            r[6] = root_at.unwrap_or(0).try_into().unwrap();
+            let pos = root_at.unwrap_or(0) as u64;
+            r[3] = (pos >> 32) as u32;
+            r[6] = pos as u32;
             r[7] = code(old_button);
             (r, Some(old))
         }
         RootAdded(s) => (short(3, s), None),
         RootRemoved { slot, at } => {
             let mut r = short(4, slot);
-            r[6] = at.try_into().unwrap();
+            r[3] = ((at as u64) >> 32) as u32;
+            r[6] = at as u32;
             (r, None)
         }
         AbsAdded(s) => (short(5, s), None),
@@ -71,7 +74,7 @@ fn decode_record(r: Row, hold: Hold) -> DriverUndo {
         generation: r[4],
     };
     let was_abs = r[5] & 4 != 0;
-    let at = r[6] as usize;
+    let at = (u64::from(r[3]) << 32 | u64::from(r[6])) as usize;
     match r[0] {
         0 => Insert {
             slot,

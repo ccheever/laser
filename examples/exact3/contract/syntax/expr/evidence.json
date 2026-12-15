@@ -4,10 +4,10 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "hashes": {
-    "joined.lsrk": "3a145699d018085730e2e327e5efac73ca4ab78bf35ab122f4be45e15ba095d3",
-    "tests.lsrk": "2766a38868cc55d09ee8c3d34194fa9ec05cb310bda2d182151f243745c753f2",
+    "joined.lsrk": "5379117ce20fc2587628eec6b21aa7dacff7a27d0f98ab93c650740968354cb0",
+    "tests.lsrk": "590992b63188fea9cf0580b5fc6c44461d3489545d3f3e5af2c699558aa5f5ee",
     "vectors.txt": "46d8c1fbc5046ef8a44a8c484629313b1c865624d92fee5c8b406c8703f58261",
-    "grammar.out": "1551f8f431e3b4bff4d8219119868fed929fb62ec59f2d7f0f10035178cce685",
+    "grammar.out": "0375c05396169f3e19cb5ed39fa65f3ed68f1d296d297f648b77b60f6f352843",
     "surface.out": "0bfc6c69a18fc7733eb490167ed9cc33ae7fb141b8ad0df1a34097cc1ba27fbd",
     "seeded.out": "2ff4a38795a9b51eaf4905ac722d9609c3255d5a98f23035d1d9a14e930e2800"
   },
@@ -19,13 +19,13 @@
         "laser build joined.lsrk --release --lean --target=native64 --emit-abi \"abi\" --static-lib \"libjoined.a\"",
         "laser build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_lex --wasm-export laser_cs_ex_look --wasm-export laser_cs_ex_parse --wasm-export laser_cs_ex_expand --wasm-export laser_cs_ex_next --wasm-export laser_cs_p_canonical_html_tag --wasm-export laser_cs_ex_bound"
       ],
-      "approved": 3170,
-      "sites": 4960,
+      "approved": 3171,
+      "sites": 4961,
       "residual": 1790
     },
     "2": {
       "commands": [
-        "cargo build --offline --locked --release -p contract-syntax",
+        "cargo build --offline --locked --release --message-format=json -p contract-syntax",
         "./grammar < oracle/grammar.txt",
         "./grammar < oracle/surface.txt",
         "python3 oracle/inputs.py | ./vectors",
@@ -33,14 +33,14 @@
         "node oracle/wasm.js",
         "python3 oracle/mutate.py"
       ],
-      "tests": 280,
+      "tests": 296,
       "lookahead_inputs": 75,
       "unique_streams": 55,
       "wasm_observations": 2165,
       "wasm_extra": 1016,
-      "grammar": 140,
+      "grammar": 151,
       "surface": 74,
-      "private_tests": 11,
+      "private_tests": 16,
       "batched_faults": [
         "arrow lookahead refused by look_0",
         "boolean literal refused by ast_3",
@@ -65,12 +65,56 @@
     "3": {
       "commands": [
         "python3 oracle/adapter/install.py",
+        "./generated 1000000 0",
+        "./generated 1000000 1",
         "cargo test --offline --locked --no-fail-fast -p contract-syntax -p contract-validate"
       ],
       "passed": {
         "contract-syntax": 167,
         "contract-validate": 1
-      }
+      },
+      "generated_per_entry": {
+        "apply_optional_suffix": 1000000,
+        "apply_physical_unit": 1000000,
+        "arrow": 1000000,
+        "arrow_ahead": 1000000,
+        "arrow_params": 1000000,
+        "at_slashdash": 1000000,
+        "built": 1000000,
+        "canonical_html_tag": 1000000,
+        "eat_block_colon": 1000000,
+        "eat_block_colon_newline": 1000000,
+        "eat_tag_hash_id": 1000000,
+        "expr": 1000000,
+        "finalize_element": 1000000,
+        "format_unit_number": 1000000,
+        "id_type": 1000000,
+        "is_enum_match_ahead": 1000000,
+        "is_slate_enum_eq_ahead": 1000000,
+        "node_empty": 1000000,
+        "node_hole": 1000000,
+        "node_section": 1000000,
+        "node_with_style": 1000000,
+        "parse_action_type": 1000000,
+        "parse_component_call_args": 1000000,
+        "parse_component_inline_params": 1000000,
+        "parse_directional_member": 1000000,
+        "parse_duration_expr": 1000000,
+        "parse_enum_vocab": 1000000,
+        "parse_match_pattern": 1000000,
+        "parse_optional_refinement": 1000000,
+        "parse_paren_element_args": 1000000,
+        "parse_slate_style_when": 1000000,
+        "parse_view_let_header": 1000000,
+        "record_expression": 1000000,
+        "skip_slashdash_node": 1000000,
+        "slate_enum_eq_decl": 1000000,
+        "slate_type_decl": 1000000,
+        "view_rest_let": 1000000,
+        "wrap_for_empty": 1000000
+      },
+      "skipped_calls_detected": 38,
+      "byte_inputs": 1000000
     }
   }
 }

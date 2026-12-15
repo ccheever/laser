@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import struct
 import subprocess
 
@@ -24,7 +25,11 @@ for path in sorted(Path('stock-trace').iterdir()):
     assert pos == len(data) and counts[3] == counts[4]
     result[path.name] = dict(sha256=hashlib.sha256(data).hexdigest(),
                              messages=counts[1], cues=counts[2], takes=counts[3])
-assert len(result) == 12
+# Garden has no outbox, and this capability fails before the first tick.
+cases = re.findall(r'^test ((?:cues|hash)::\S+) \.\.\. ok$', Path('stock.log').read_text(), re.M)
+expected = {name.replace('::', '_') for name in cases
+            if name != 'hash::seeded_a_capability_that_saves_something_is_refused'}
+assert expected and set(result) == expected, set(result) ^ expected
 print(len(unique), 'unique folds', flush=True)
 Path('folds.bin').write_bytes(b''.join(unique.values()))
 common = (here.parents[1] / 'vendor/game/data')
