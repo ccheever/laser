@@ -1,0 +1,54 @@
+{
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_sha256": "b60f32518b880c0c35fc139b16fff07f96496210f53885143ad7d2071732113f",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung1": [
+    {
+      "command": "laser build world.lsrk --release --lean --static-lib libworld.a --emit-abi abi",
+      "approved": 2,
+      "residual": 3
+    },
+    {
+      "command": "laser build portable.lsrk --release --lean --target=wasm32 -o world.wasm",
+      "approved": 52,
+      "residual": 3
+    }
+  ],
+  "rung2": {
+    "commands": [
+      "cargo build --release --offline --locked -p toml -p serde_json --message-format=json",
+      "rustc --edition=2021 -O -Cpanic=abort reference.rs (Cargo dependencies)",
+      "./reference",
+      "laser test test.lsrk",
+      "node oracle/wasm.js world.wasm",
+      "laser test test.lsrk for each mutant"
+    ],
+    "vectors": 50,
+    "passed_per_arm": 50,
+    "arms": [
+      "optimized",
+      "sanitized",
+      "Pilot",
+      "wasm32"
+    ],
+    "mutations": [
+      [
+        ">=13",
+        ">13"
+      ],
+      [
+        "return ok",
+        "return false"
+      ],
+      [
+        "return 3",
+        "return 0"
+      ]
+    ]
+  },
+  "rung3": {
+    "claimed": false
+  }
+}
