@@ -1,12 +1,31 @@
 # exact-motion in Laser K
 
-This experimental library targets the Exact3 motion crate. [PLAN.md](PLAN.md) assigns source and test ownership, publication, cancellation and cleanup. [coverage.csv](coverage.csv) is the implementation ledger. The [evidence](evidence.json) supports all 39 source files and 27 replayed test files at rung 3. The [findings](research.md#final-evidence-on-the-pinned-compiler) include the remaining integration limits and platform differences.
+This experimental library targets the Exact3 motion crate. [PLAN.md](PLAN.md) assigns source and test ownership, publication, cancellation and cleanup. The [group ledgers](#group-ledgers) list each Rust path once. The [evidence](evidence.json) supports all 39 source files and 27 replayed test files at rung 3. The [findings](research.md#final-evidence-on-the-pinned-compiler) include the remaining integration limits and platform differences.
 
-From this directory run `./check.sh` for differential, Lean, wasm32 and integrated checks. In a separate checkout, supply the pinned tool environment and set `RUST_TREE` to the Rust workspace. Run `./check.sh bench` for paired timing. Build products stay in the lane scratch directory. Scaffolding includes 11908 lines of harness and 7158 lines of adapter, excluding vector data and generated bindings. The shared animation, engine and gesture row codecs are counted once in the harness. Neither earns port credit.
+From this directory run `./check.sh` for differential, Lean, wasm32 and integrated checks. In a separate checkout, supply the pinned tool environment and set `RUST_TREE` to the Rust workspace. Run `./check.sh bench` for paired timing. Build products stay in the lane scratch directory. Scaffolding includes 12024 lines of harness and 7158 lines of adapter, excluding vector data and generated bindings. The shared animation, engine and gesture row codecs are counted once in the harness. Neither earns port credit.
 
 [join](join) is the crate root. It includes unchanged number and color dependencies from the starting Laser tree. [Base snapshot 006](vendor/base/INDEX.md) supplies text and all twelve shared libm files. K uses the raw binary64 functions for motion's profile, gesture powers, distances, angles and pan thresholds. The clock uses base_rem_euclid to preserve signed zero. The checker compares all 14 files with the published snapshots in ../base/snapshot, requires the newest version, verifies their SHA-256 digests and reports platform differences separately from the pinned Rust libm comparison.
 
 The [build recipe](PLAN.md#shared-record-build) reads these files once in order. It moves 43 integer records into one generated sibling and imports the ten used in the library. Other declarations stay in the joined module. The [group manifest](GROUPS.tsv) covers all 66 Rust paths. The combined checker validates the manifest and runs landed group checks before the library. The [lead notes](LEAD-NOTES.md) track integration decisions. The checker compares the public re-export list with the aliases in this document and the symbols in the joined sources. Rust retains only the module declarations and re-export paths at the root.
+
+## Group ledgers
+
+Each directory owns its K files and coverage rows. The root CSV is header-only. The paths in each ledger are relative to this crate root. Start a group check directly, for example with `./engine/check.sh`. Tests cross group boundaries, so each standalone invocation builds the full dependency set and reruns the combined check. Running `./check.sh` once at the root validates the groups in order and shares the expensive build and test runs across all twelve. The group reports list owned Rust files, K source digests, the associated captures and refused mutations. The root report contains the full command logs and shared counts. Do not sum shared counts across groups.
+
+| Group | Source files | Test files | Rust lines | Results |
+| --- | ---: | ---: | ---: | --- |
+| [foundation](foundation/coverage.csv) | 4 | 2 | 1,638 | [Evidence](foundation/evidence.json) |
+| [springs](springs/coverage.csv) | 2 | 2 | 1,677 | [Evidence](springs/evidence.json) |
+| [paint](paint/coverage.csv) | 4 | 2 | 1,571 | [Evidence](paint/evidence.json) |
+| [transitions](transitions/coverage.csv) | 2 | 1 | 1,272 | [Evidence](transitions/evidence.json) |
+| [animation](animation/coverage.csv) | 3 | 2 | 2,972 | [Evidence](animation/evidence.json) |
+| [engine](engine/coverage.csv) | 3 | 3 | 2,333 | [Evidence](engine/evidence.json) |
+| [playback](playback/coverage.csv) | 7 | 6 | 3,119 | [Evidence](playback/evidence.json) |
+| [holds](holds/coverage.csv) | 1 | 2 | 1,880 | [Evidence](holds/evidence.json) |
+| [programs](programs/coverage.csv) | 5 | 3 | 4,505 | [Evidence](programs/evidence.json) |
+| [arena](arena/coverage.csv) | 3 | 1 | 3,812 | [Evidence](arena/evidence.json) |
+| [reorder](reorder/coverage.csv) | 3 | 2 | 3,645 | [Evidence](reorder/evidence.json) |
+| [runtime](runtime/coverage.csv) | 2 | 1 | 1,588 | [Evidence](runtime/evidence.json) |
 
 ## Replay
 

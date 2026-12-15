@@ -31,7 +31,7 @@ def table(file):
 def inventory():
     groups={}
     seen=set()
-    lead=table(Path("coverage.csv"))
+    assert not table(Path("coverage.csv")),"only group ledgers may contain rows"
     with open("GROUPS.tsv") as f:
         manifest=csv.reader(f,delimiter="\t")
         assert next(manifest)==["group","paths","needs","ready","state"]
@@ -44,15 +44,13 @@ def inventory():
             assert len(files)==len(set(files)) and seen.isdisjoint(files),name
             seen.update(files)
             root=Path(name)
-            rows=table(root/"coverage.csv") if root.is_dir() else [r for r in lead if r["rust_path"] in files]
+            rows=table(root/"coverage.csv")
             assert len(rows)==len(files) and {r["rust_path"] for r in rows}==set(files),name
-            if root.is_dir():
-                assert (root/"check.sh").is_file() and not any(r["rust_path"] in files for r in lead),name
+            assert (root/"check.sh").is_file(),name
             lines=sum(int(r["rust_lines"]) for r in rows)
             assert 800<=lines<=6000,(name,lines)
             groups[name]=dict(files=len(files),rust_lines=lines,dependencies=deps,
                               state=state,ready=ready,rows=rows)
-    assert len(lead)==sum(g["files"] for n,g in groups.items() if not Path(n).is_dir())
     assert {p.parent.name for p in Path(".").glob("*/coverage.csv")}<=groups.keys()
     rust=Path(os.environ["MOTION_RUST"])
     actual={str(p.relative_to(rust)) for folder in ("src","tests")
@@ -74,13 +72,12 @@ def validate(name,details):
         assert links and all(p.exists() for p in links),(src,links)
         if row["kind"]=="src" and src!="motion/src/lib.rs":
             stem=src.removeprefix("motion/src/").removesuffix(".rs").replace("/","_")
-            path=Path(name if Path(name).is_dir() else ".")/(stem+".lsrk")
+            path=Path(name)/(stem+".lsrk")
             assert path in paths and path in links,(src,path)
             owned.add(path)
     if name=="engine":
-        owned.add(Path(name if Path(name).is_dir() else ".")/"engine_index.lsrk")
-    if Path(name).is_dir():
-        assert owned==set(Path(name).glob("*.lsrk")) and owned<=paths,name
+        owned.add(Path(name)/"engine_index.lsrk")
+    assert owned==set(Path(name).glob("*.lsrk")) and owned<=paths,name
     return sorted(owned)
 
 
@@ -88,12 +85,9 @@ def checks(call):
     groups=inventory()
     for name,g in groups.items():
         g.pop("rows")
-        if Path(name).is_dir():
-            print("Checking group",name,flush=True)
-            print(call("bash","check.sh","--validate",cwd=Path(name)),end="",flush=True)
-            g["check"]="passed"
-        else:
-            g["check"]="combined"
+        print("Checking group",name,flush=True)
+        print(call("bash","check.sh","--validate",cwd=Path(name)),end="",flush=True)
+        g["check"]="passed"
     return groups
 
 
@@ -143,7 +137,6 @@ def layout():
     groups=inventory()
     for name,g in groups.items():
         validate(name,g)
-    publish(report)
     print("Unchanged library,",len(groups),"groups,",sum(g["files"] for g in groups.values()),"distinct paths")
 
 
