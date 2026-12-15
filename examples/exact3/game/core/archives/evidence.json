@@ -4,7 +4,7 @@
   "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "laser_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "archive_sha256": "f5ef7503eb0f65b654a263a9154a1b3433ddc1c29c0cdde8b8ee02d604529803",
+  "archive_sha256": "39ee43fe32e27f47129611bd9d9bc96c09f991c6cfcc1716ae4672cb1fc48de9",
   "vectors_sha256": "227593dbeff075fffe8b1e5b5b727f1a030191c90455c96937d1264f5cd1b5c2",
   "rungs": {
     "1": {
@@ -18,16 +18,16 @@
         "game/core/tests/frozen_snapshot_018.rs"
       ],
       "native64": {
-        "approved": 700,
-        "residual": 607
+        "approved": 706,
+        "residual": 603
       },
       "wasm32": {
-        "approved": 700,
-        "residual": 607
+        "approved": 706,
+        "residual": 603
       }
     },
     "2": {
-      "command": "cargo build --offline --locked, rustc --test record.rs, laser test replay.lsrk, node oracle/wasm.mjs, python3 oracle/mutate.py, oracle/paired.sh",
+      "command": "cargo build --offline --locked, rustc --test record.rs, laser test replay.lsrk, node oracle/wasm.mjs, python3 oracle/mutate.py, oracle/paired.sh, python3 oracle/providers.py",
       "files": [
         "game/core/src/save/autosave.rs",
         "game/core/src/save/autosave/assemble.rs",
@@ -36,7 +36,7 @@
         "game/core/tests/autosave_019.rs",
         "game/core/tests/frozen_snapshot_018.rs"
       ],
-      "three_arm_passed": 27,
+      "three_arm_passed": 28,
       "prefixes": 177,
       "compact_refusals": 692,
       "harvest": {
@@ -74,8 +74,9 @@
         "177 wasm32 prefixes",
         "wasm32 root decode, digest refusal and save compaction passed"
       ],
-      "mutations": 20,
-      "skips": 48
+      "mutations": 25,
+      "skips": 49,
+      "provider_skips": 8
     },
     "3": {
       "command": "oracle/adapter/test.sh runs cargo test --offline --locked -p PACKAGE and compares integrated recordings with stock using diff -rq",

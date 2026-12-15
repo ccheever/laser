@@ -97,12 +97,12 @@ complete successful bytes, and observed reads for assembly and open.
 Open compares the exposed uncertainty and reclaim flags. Its hidden
 baseline and next-attempt values are covered separately through commits
 and the private K replay. The four streams have 1,000,000 cases each.
-The 48 skip controls use the same client with one entry bypassed. One
+The 49 skip controls use the same client with one entry bypassed. One
 control initially reset the state instead of preserving it. That change
 itself invalidated history, so a no-op became the distinguishing fault.
 Flush between sequential control submissions isolates each bypass.
 
-The separate providers.py client uses the supplied-content game in the
+The additional providers.py client uses the supplied-content game in the
 original frozen fixture. It compares pinned bundles, reopened hash,
 span and row counts, statistics and assembly bytes on two captures.
 Bypassing pin, page, resource_reply, count_span, resource, header, expand
@@ -110,8 +110,8 @@ or ack individually breaks that equality or aborts the client. The
 first compilation lacked CARGO_PKG_NAME for the components macro.
 Setting the package name as in the main recorder fixed the invocation.
 
-The 27 K tests require equality on optimized native, sanitizer and Pilot.
-Twenty targeted changes require a named failed test. The additional
+The 28 K tests require equality on optimized native, sanitizer and Pilot.
+Twenty-five targeted changes require a named failed test. The additional
 kmutate check samples six faults on each of eleven files. Of the 66,
 64 are refused. Two equivalent changes remain in the receipt. One
 returns the same maximum u32 on the equality boundary. The other
@@ -124,9 +124,47 @@ suffixes, repeated-length capability names, content arguments, resource
 order and duplicates, short output, adoption, row counts, empty
 capabilities, premature fallback, exact queue capacity, malformed run
 sizes, past-end offsets, wrong blob keys and store and decode error
-messages. The sample leaves untested mutation sites. A larger run can
-set MUTATIONS and invoke oracle/audit.sh with a joined base and separate
-output directory.
+messages. The broader sweep adds twelve tests for private state and boundary
+conditions. All 40 pass on three backends. It runs the default 40
+kmutate changes for each of the eleven files. Each native run joins
+the modified source from the copy with the shared providers, extracts
+the relevant replay functions with their transitive callees, and
+requires a zero result. This rejects 432 of 440 changes. Eight preserve
+the result, including the two in the smaller sample. See
+mutation-survivors.tsv for each argument. The two samples overlap.
+The sweep leaves other mutation sites untested.
+
+The sweep exposed missing tests for an empty queue's tail, resource
+id truncation, nonzero offsets in concatenated blobs, an invalid UTF-8
+capability name, non-text argument bytes and output capacity taking
+precedence over a missing later payload. Capture reserves two allocator
+rows and eight words per row, with six fixed offsets plus two per
+capability. It now checks those bounds before multiplication and tests
+each boundary without allocating a multi-gigabyte buffer. The host
+uses checked narrowing at count and offset boundaries. K reports
+missing saved-column metadata before using the page count. The adapter
+restores the original panic for that invalid provider.
+
+## Clean checkout
+
+[observed] The ordinary check and standalone K builds ran on Linux
+x86-64 from a Git archive of 9f8c94ebc extracted under a path containing
+a space. Both used fresh cache directories under scratch. The separate
+build with RUST_TREE unset used the committed K source. Generated
+evidence now stays in the output directory until a successful run is
+reviewed. The file manifests before and after the checks matched
+for all 30,222 extracted files, including content and permissions.
+The standalone and ordinary builds produced identical K source,
+Rust bindings and WebAssembly. The adapter uses Cargo artifact paths and encoded rustflags.
+The script handles Bash 3 empty arrays and the macOS byte unit for
+ru_maxrss. An Apple Silicon host was unavailable.
+
+The snapshot adapter previously used the shared compactor directly.
+It now calls the exported snapshot serialization entry, with a separate
+bypass control for the direct compactor. The ordinary check also runs
+the eight typed provider controls. Supplemental mutation tests and their
+receipt were added after extraction. The production K, main replay,
+integration adapters and main check inputs agree with the archive.
 
 ## Authoring
 
@@ -147,7 +185,7 @@ A truncated capability initially gave "a count whose entries fit in the
 remaining bytes" at 657 instead of End at 662. Save parsing now uses the
 ordinary count there and the root keeps its stronger eight-byte check.
 The small fixture includes every proper prefix and selected byte changes.
-The verification reports 700 approved and 607 residual checks on each
+The verification reports 706 approved and 603 residual checks on each
 target. Residual sites retain runtime checks.
 
 ## Timing and memory
@@ -159,8 +197,8 @@ an uncompressed 2,184-byte Drift snapshot into 1,914 bytes with the same
 inputs and output on both paths. See README.md for the pairing protocol.
 On this shared Linux host the first nine-pair run in oracle/drift.txt
 had medians of 12.67 ms for Rust and 6.00 ms for K per 1,000 compactions.
-A repeat on the final library in oracle/drift-final.txt measured 22.26 ms
-and 10.19 ms respectively. Combined peak RSS was 10,752 KiB on both runs.
+A repeat on the final library in oracle/drift-final.txt measured 12.35 ms
+and 5.85 ms respectively. Combined peak RSS was 10,752 KiB on both runs.
 These measurements exclude capture, durable I/O and queue scheduling.
 Variation between runs and the combined process prevent a general speed
 or memory claim.

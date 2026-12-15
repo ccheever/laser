@@ -57,26 +57,32 @@ a standalone build and `./check.sh bench` for raw optimized sample pairs.
 
 ## Checking the archive boundary
 
-Run `./check.sh audit` for the additional deterministic kmutate sample.
-It compares six faults per production file with oracle/audit.tsv.
-A timeout or an unexplained survivor fails the command. The two
-equivalent mutations are described in mutation-survivors.tsv. The
-ordinary command runs the selected behavioral mutations, the generated
-comparison, the bypass controls, and both Cargo suites. An independent
-production build needs only the K sources and compiler. The comparison
-also uses the pinned Rust tree, Cargo, Python 3, Node and the workspace’s pinned Bun.
+The ordinary check prints a fresh directory under CARGO_TARGET_DIR on
+its first line. Its evidence.json is the receipt for that run. It leaves
+the committed receipt and all other source files untouched. It reads
+K_PIN and the Exact3 pin from the supplied environment. The comparison
+uses the pinned Rust tree, Cargo, Python 3, Node and the workspace Bun.
+Set BUN_BIN to the requested executable if needed. The script also
+checks for a versioned installation under HOME and otherwise uses PATH.
+The standalone K build and both mutation commands work with RUST_TREE
+unset. Run them from this directory.
 
-For eight additional provider bypasses, run
-`python3 oracle/providers.py "$out"` after the ordinary check. Set
-`out` to the build directory printed on its first line and use the same
-Rust tree and Cargo target. This checks the original supplied-content
-game through two commits. It compares both clients before bypassing a
-single generated call per trial. These results are separate from the
-48 bypasses in evidence.json.
+* `./check.sh build` verifies and builds native64 and wasm32.
+* `./check.sh` includes the builds, recordings, three-way replay,
+  generated comparisons, deliberate bypasses, targeted mutations and
+  both unfiltered Cargo suites. The supplied-content provider client
+  checks eight additional bypasses across two commits.
+* `./check.sh audit` runs six seeded kmutate changes per implementation
+  using the three-way test for each case. It compares oracle/audit.tsv.
+* `./oracle/sweep.sh` first runs the three-way replay including the
+  additional boundaries, then uses the native K runner for 40 seeded
+  changes per file. It compares oracle/sweep.tsv. The smaller sample
+  is part of this set. A timeout or unexplained survivor fails either
+  command. See mutation-survivors.tsv for equivalence arguments.
 
-The production manifest contains 1,467 K lines. The adapter has 1,129 Rust
-lines and 66 script lines. Other oracle sources, including vector literals,
-replay and measurement, occupy 1,951 lines. None of the adapter or oracle
+The production manifest contains 1,485 K lines. The adapter has 1,151 Rust
+lines and 69 script lines. Other oracle sources, including vector literals,
+replay and measurement, occupy 2,415 lines. None of the adapter or oracle
 lines count toward port coverage. The original Rust tests remain in place.
 Their input copies supply the recording harness. In an isolated workspace
 the overlay replaces the four implementation files, retaining the public
@@ -113,6 +119,9 @@ content args, pending input, messages, cues and capability pairs. K
 records offsets and finalizes metadata after the last reply. The
 provider lends the Sim and calls the requested type-specific encoder.
 The detached delta owns the resulting loans until commit or release.
+Request 5 rejects a table or page offset that exceeds its loan.
+Request 6 reports a missing column shape before processing pages. The
+adapter raises the original saved-column panic on that reply.
 
 `gc_archives_scan` chooses old attempts in order. K selects sparse and
 additional blobs, patches references, and requests the mandatory root
@@ -127,8 +136,9 @@ bundles. Each visited bundle is copied into its assigned loan by K.
 The save provider supplies the uncompressed bytes on request. On open,
 K selects plain load, a sequence of Content additions, or the caller's
 builder followed by load. The caller implements the game and builder.
-`gc_frozen_snapshot_to_save_bytes` and the adapter share
-`gc_compact_save` as the compaction body.
+The adapter dispatches snapshot serialization through
+`gc_frozen_snapshot_to_save_bytes` and direct compaction through
+`gc_compact_save`. Both paths use the same K codec.
 
 `gc_archives_effect` consumes the result of each worker operation. K
 orders get, transform and put or drop. On refusal it returns the first
