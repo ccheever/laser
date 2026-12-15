@@ -819,3 +819,128 @@ pub fn test_loader_exls_limits() -> bool:
 	m[10]=1
 	if loader_encode(s: b"GEThttps://a", digest: 0, edit m: m.as_mut_slice(), edit dst: dst.as_mut_slice())!=23: return false
 	return loader_encode(s: b"GEThttps://a!", digest: 0, edit m: m.as_mut_slice(), edit dst: dst.as_mut_slice())==0
+
+pub fn test_loader_exls_row_order() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u32, 75]=fixed_new()
+	let s=b"GEThttps://aHost\x00Bad nameX-T"
+	m[4]=17
+	m[6]=0
+	m[7]=3
+	m[8]=1
+	if loader_check_row(s:, edit m: m.as_mut_slice(), p: 4, clear: true)!=15: return false
+	m[5]=0
+	m[6]=3
+	m[7]=3
+	if loader_check_row(s:, edit m: m.as_mut_slice(), p: 4, clear: true)!=16: return false
+	m[5]=0
+	m[6]=3
+	m[7]=3
+	m[8]=9
+	if loader_check_row(s:, edit m: m.as_mut_slice(), p: 4, clear: true)!=17: return false
+	return true
+
+pub fn test_loader_exls_header_order() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u32, 81]=fixed_new()
+	let s=b"GEThttps://aHost\x00Bad nameX-T"
+	m[4]=1
+	m[6]=3
+	m[7]=3
+	m[8]=9
+	m[9]=17
+	m[10]=8
+	m[11]=16
+	m[12]=1
+	m[14]=32769
+	if loader_check_row(s:, edit m: m.as_mut_slice(), p: 4, clear: true)!=18: return false
+	m[9]=12
+	m[10]=4
+	if loader_check_row(s:, edit m: m.as_mut_slice(), p: 4, clear: true)!=19: return false
+	m[12]=0
+	if loader_check_row(s:, edit m: m.as_mut_slice(), p: 4, clear: true)!=20: return false
+	m[9]=25
+	m[10]=3
+	if loader_check_row(s:, edit m: m.as_mut_slice(), p: 4, clear: true)!=13: return false
+	m[14]=32768
+	if loader_check_row(s:, edit m: m.as_mut_slice(), p: 4, clear: true)!=0: return false
+	m[4]=16
+	for j in 0..<16:
+		m[9+4*j]=25
+		m[10+4*j]=3
+		m[11+4*j]=0
+		m[12+4*j]=0
+	return loader_check_row(s:, edit m: m.as_mut_slice(), p: 4, clear: true)==0
+
+pub fn test_loader_exls_names() -> bool:
+	facets no_gc, fuel
+	if not loader_forbidden(b"PrOxY-") or not loader_forbidden(b"SEC-"): return false
+	if loader_forbidden(b"proxy") or loader_forbidden(b"sec") or loader_forbidden(b"hosted"): return false
+	if not loader_forbidden(b"Connection") or not loader_forbidden(b"CONTENT-length"): return false
+	if not loader_forbidden(b"cookie") or not loader_forbidden(b"host") or not loader_forbidden(b"keep-alive"): return false
+	if not loader_forbidden(b"origin") or not loader_forbidden(b"referer") or not loader_forbidden(b"Set-Cookie"): return false
+	if not loader_forbidden(b"te") or not loader_forbidden(b"trailer") or not loader_forbidden(b"transfer-encoding"): return false
+	return loader_forbidden(b"upgrade") and loader_forbidden(b"via")
+
+// Stock oracle/refusals.rs output, followed by the internal short-loan refusal.
+pub fn test_loader_exls_messages() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	var n: u32=0
+	n=loader_exls_message(tag: 2, n: 65537, quoted: b"", edit dst: dst.as_mut_slice())
+	if not loader_eq(s: dst.as_slice().take(n), pat: b"exls.size: 65537 bytes exceeds cap 65536"): return false
+	n=loader_exls_message(tag: 1, n: 0, quoted: b"", edit dst: dst.as_mut_slice())
+	if not loader_eq(s: dst.as_slice().take(n), pat: b"exls.header: manifest shorter than 17-byte header"): return false
+	n=loader_exls_message(tag: 3, n: 0, quoted: b"", edit dst: dst.as_mut_slice())
+	if not loader_eq(s: dst.as_slice().take(n), pat: b"exls.magic: invalid magic header (expected EXLS)"): return false
+	n=loader_exls_message(tag: 4, n: 0, quoted: b"", edit dst: dst.as_mut_slice())
+	if not loader_eq(s: dst.as_slice().take(n), pat: b"exls.version: unsupported version 0"): return false
+	n=loader_exls_message(tag: 5, n: 250, quoted: b"", edit dst: dst.as_mut_slice())
+	if not loader_eq(s: dst.as_slice().take(n), pat: b"exls.flags: unknown flag bits 0x00fa"): return false
+	n=loader_exls_message(tag: 6, n: 0, quoted: b"", edit dst: dst.as_mut_slice())
+	if not loader_eq(s: dst.as_slice().take(n), pat: b"exls.plan-digest: manifest does not match active plan"): return false
+	n=loader_exls_message(tag: 7, n: 9, quoted: b"", edit dst: dst.as_mut_slice())
+	if not loader_eq(s: dst.as_slice().take(n), pat: b"exls.rows: 9 exceeds cap 8"): return false
+	n=loader_exls_message(tag: 10, n: 0, quoted: b"", edit dst: dst.as_mut_slice())
+	if not loader_eq(s: dst.as_slice().take(n), pat: b"exls.str: truncated length"): return false
+	n=loader_exls_message(tag: 11, n: 0, quoted: b"", edit dst: dst.as_mut_slice())
+	if not loader_eq(s: dst.as_slice().take(n), pat: b"exls.str: truncated string"): return false
+	n=loader_exls_message(tag: 21, n: 0, quoted: b"", edit dst: dst.as_mut_slice())
+	if not loader_eq(s: dst.as_slice().take(n), pat: b"exls.str: invalid UTF-8"): return false
+	n=loader_exls_message(tag: 8, n: 0, quoted: b"", edit dst: dst.as_mut_slice())
+	if not loader_eq(s: dst.as_slice().take(n), pat: b"exls.headers: truncated count"): return false
+	n=loader_exls_message(tag: 9, n: 17, quoted: b"", edit dst: dst.as_mut_slice())
+	if not loader_eq(s: dst.as_slice().take(n), pat: b"exls.headers: count 17 exceeds cap 16"): return false
+	n=loader_exls_message(tag: 12, n: 0, quoted: b"", edit dst: dst.as_mut_slice())
+	if not loader_eq(s: dst.as_slice().take(n), pat: b"exls.body: truncated length"): return false
+	n=loader_exls_message(tag: 13, n: 32769, quoted: b"", edit dst: dst.as_mut_slice())
+	if not loader_eq(s: dst.as_slice().take(n), pat: b"exls.body: 32769 bytes exceeds cap 32768"): return false
+	n=loader_exls_message(tag: 14, n: 0, quoted: b"", edit dst: dst.as_mut_slice())
+	if not loader_eq(s: dst.as_slice().take(n), pat: b"exls.body: truncated payload"): return false
+	n=loader_exls_message(tag: 15, n: 0, quoted: b"\"\"", edit dst: dst.as_mut_slice())
+	if not loader_eq(s: dst.as_slice().take(n), pat: b"exls.method: unsupported method \"\""): return false
+	n=loader_exls_message(tag: 22, n: 1, quoted: b"", edit dst: dst.as_mut_slice())
+	if not loader_eq(s: dst.as_slice().take(n), pat: b"exls.trailing: 1 unexpected trailing bytes"): return false
+	n=loader_exls_message(tag: 7, n: 9, quoted: b"", edit dst: dst.as_mut_slice())
+	if not loader_eq(s: dst.as_slice().take(n), pat: b"exls.rows: 9 exceeds cap 8"): return false
+	n=loader_exls_message(tag: 15, n: 0, quoted: b"\"BAD\"", edit dst: dst.as_mut_slice())
+	if not loader_eq(s: dst.as_slice().take(n), pat: b"exls.method: unsupported method \"BAD\""): return false
+	n=loader_exls_message(tag: 16, n: 0, quoted: b"\"?\"", edit dst: dst.as_mut_slice())
+	if not loader_eq(s: dst.as_slice().take(n), pat: b"exls.url: refused url \"?\""): return false
+	n=loader_exls_message(tag: 17, n: 17, quoted: b"", edit dst: dst.as_mut_slice())
+	if not loader_eq(s: dst.as_slice().take(n), pat: b"exls.headers: 17 exceeds cap 16"): return false
+	n=loader_exls_message(tag: 18, n: 0, quoted: b"\" \"", edit dst: dst.as_mut_slice())
+	if not loader_eq(s: dst.as_slice().take(n), pat: b"exls.header-name: invalid token \" \""): return false
+	n=loader_exls_message(tag: 19, n: 0, quoted: b"\"Host\"", edit dst: dst.as_mut_slice())
+	if not loader_eq(s: dst.as_slice().take(n), pat: b"exls.header-value: CR/LF/NUL refused in header \"Host\""): return false
+	n=loader_exls_message(tag: 20, n: 0, quoted: b"\"Host\"", edit dst: dst.as_mut_slice())
+	if not loader_eq(s: dst.as_slice().take(n), pat: b"exls.header-forbidden: \"Host\""): return false
+	n=loader_exls_message(tag: 13, n: 32769, quoted: b"", edit dst: dst.as_mut_slice())
+	if not loader_eq(s: dst.as_slice().take(n), pat: b"exls.body: 32769 bytes exceeds cap 32768"): return false
+	n=loader_exls_message(tag: 24, n: 0, quoted: b"", edit dst: dst.as_mut_slice())
+	if not loader_eq(s: dst.as_slice().take(n), pat: b"exls.str: string length exceeds u16"): return false
+	n=loader_exls_message(tag: 2, n: 65595, quoted: b"", edit dst: dst.as_mut_slice())
+	if not loader_eq(s: dst.as_slice().take(n), pat: b"exls.size: 65595 bytes exceeds cap 65536"): return false
+	n=loader_exls_message(tag: 23, n: 0, quoted: b"", edit dst: dst.as_mut_slice())
+	if not loader_eq(s: dst.as_slice().take(n), pat: b"exls: insufficient space"): return false
+	return true
