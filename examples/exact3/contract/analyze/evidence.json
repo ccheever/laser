@@ -29,12 +29,12 @@
         }
       ],
       "native64": {
-        "approved": 3139,
-        "residual": 1197
+        "approved": 3141,
+        "residual": 1198
       },
       "wasm32": {
-        "approved": 3139,
-        "residual": 1197
+        "approved": 3141,
+        "residual": 1198
       }
     },
     "2": {
@@ -84,199 +84,231 @@
           "cmd": "node $CRATE/oracle/wasm.js 2",
           "cwd": "$TMPDIR",
           "status": 1,
-          "refused": "MISMATCH 492 7"
+          "refused": "MISMATCH 564 7"
         },
         {
           "cmd": "node $CRATE/oracle/wasm.js 3",
           "cwd": "$TMPDIR",
           "status": 1,
-          "refused": "MISMATCH 486 7"
+          "refused": "MISMATCH 558 7"
         },
         {
           "cmd": "node $CRATE/oracle/wasm.js 4",
           "cwd": "$TMPDIR",
           "status": 1,
-          "refused": "MISMATCH 252 12"
+          "refused": "MISMATCH 324 12"
         },
         {
           "cmd": "node $CRATE/oracle/wasm.js 5",
           "cwd": "$TMPDIR",
           "status": 1,
-          "refused": "MISMATCH 194 7"
+          "refused": "MISMATCH 266 7"
         },
         {
           "cmd": "node $CRATE/oracle/wasm.js 6",
           "cwd": "$TMPDIR",
           "status": 1,
-          "refused": "MISMATCH 199 5"
+          "refused": "MISMATCH 271 5"
         },
         {
           "cmd": "node $CRATE/oracle/wasm.js 7",
           "cwd": "$TMPDIR",
           "status": 1,
-          "refused": "MISMATCH 230 7"
+          "refused": "MISMATCH 302 7"
         },
         {
           "cmd": "node $CRATE/oracle/wasm.js 8",
           "cwd": "$TMPDIR",
           "status": 1,
-          "refused": "MISMATCH 254 11"
+          "refused": "MISMATCH 326 11"
         },
         {
           "cmd": "node $CRATE/oracle/wasm.js 9",
           "cwd": "$TMPDIR",
           "status": 1,
-          "refused": "MISMATCH 246 7"
+          "refused": "MISMATCH 318 7"
         },
         {
           "cmd": "node $CRATE/oracle/wasm.js 10",
           "cwd": "$TMPDIR",
           "status": 1,
-          "refused": "MISMATCH 252 12"
+          "refused": "MISMATCH 324 12"
         },
         {
           "cmd": "node $CRATE/oracle/wasm.js 11",
           "cwd": "$TMPDIR",
           "status": 1,
-          "refused": "MISMATCH 251 9"
+          "refused": "MISMATCH 323 9"
         },
         {
           "cmd": "node $CRATE/oracle/wasm.js 12",
           "cwd": "$TMPDIR",
           "status": 1,
-          "refused": "MISMATCH 268 13"
+          "refused": "MISMATCH 340 13"
         },
         {
           "cmd": "node $CRATE/oracle/wasm.js 13",
           "cwd": "$TMPDIR",
           "status": 1,
-          "refused": "MISMATCH 471 15"
+          "refused": "MISMATCH 543 15"
         },
         {
           "cmd": "node $CRATE/oracle/wasm.js 14",
           "cwd": "$TMPDIR",
           "status": 1,
-          "refused": "MISMATCH 472 16"
+          "refused": "MISMATCH 544 16"
         },
         {
           "cmd": "node $CRATE/oracle/wasm.js 15",
           "cwd": "$TMPDIR",
           "status": 1,
-          "refused": "MISMATCH 470 14"
+          "refused": "MISMATCH 542 14"
         },
         {
           "cmd": "node $CRATE/oracle/wasm.js 16",
           "cwd": "$TMPDIR",
           "status": 1,
-          "refused": "MISMATCH 38 17"
+          "refused": "MISMATCH 36 17"
         },
         {
           "cmd": "node $CRATE/oracle/wasm.js 17",
           "cwd": "$TMPDIR",
           "status": 1,
-          "refused": "MISMATCH 43 19"
+          "refused": "MISMATCH 115 19"
         },
         {
           "cmd": "node $CRATE/oracle/wasm.js 18",
           "cwd": "$TMPDIR",
           "status": 1,
-          "refused": "MISMATCH 52 20"
+          "refused": "MISMATCH 124 20"
         },
         {
           "cmd": "node $CRATE/oracle/wasm.js 19",
           "cwd": "$TMPDIR",
           "status": 1,
-          "refused": "MISMATCH 41 18"
+          "refused": "MISMATCH 113 18"
         },
         {
           "cmd": "node $CRATE/oracle/wasm.js 20",
           "cwd": "$TMPDIR",
           "status": 1,
-          "refused": "MISMATCH 38 17"
+          "refused": "MISMATCH 36 17"
         },
         {
           "cmd": "node $CRATE/oracle/wasm.js 21",
           "cwd": "$TMPDIR",
           "status": 1,
-          "refused": "MISMATCH 96 22"
+          "refused": "MISMATCH 168 22"
         },
         {
           "cmd": "node $CRATE/oracle/wasm.js 22",
           "cwd": "$TMPDIR",
           "status": 1,
-          "refused": "MISMATCH 96 22"
+          "refused": "MISMATCH 168 22"
         },
         {
           "cmd": "node $CRATE/oracle/wasm.js 23",
           "cwd": "$TMPDIR",
           "status": 1,
-          "refused": "MISMATCH 78 22"
+          "refused": "MISMATCH 150 22"
         },
         {
           "cmd": "node $CRATE/oracle/wasm.js 24",
           "cwd": "$TMPDIR",
           "status": 1,
-          "refused": "MISMATCH 78 22"
+          "refused": "MISMATCH 150 22"
         },
         {
           "cmd": "node $CRATE/oracle/wasm.js 25",
           "cwd": "$TMPDIR",
           "status": 1,
-          "refused": "MISMATCH 81 22"
+          "refused": "MISMATCH 153 22"
         },
         {
           "cmd": "node $CRATE/oracle/wasm.js 26",
           "cwd": "$TMPDIR",
           "status": 1,
-          "refused": "MISMATCH 64 7"
+          "refused": "MISMATCH 136 7"
         },
         {
           "cmd": "node $CRATE/oracle/wasm.js 27",
           "cwd": "$TMPDIR",
           "status": 1,
-          "refused": "MISMATCH 57 23"
+          "refused": "MISMATCH 129 23"
         },
         {
           "cmd": "node $CRATE/oracle/wasm.js 28",
           "cwd": "$TMPDIR",
           "status": 1,
-          "refused": "MISMATCH 168 3"
+          "refused": "MISMATCH 240 3"
         },
         {
           "cmd": "node $CRATE/oracle/wasm.js 29",
           "cwd": "$TMPDIR",
           "status": 1,
-          "refused": "MISMATCH 177 3"
+          "refused": "MISMATCH 249 3"
         },
         {
           "cmd": "node $CRATE/oracle/wasm.js 30",
           "cwd": "$TMPDIR",
           "status": 1,
-          "refused": "MISMATCH 156 3"
+          "refused": "MISMATCH 228 3"
         },
         {
           "cmd": "node $CRATE/oracle/wasm.js 31",
           "cwd": "$TMPDIR",
           "status": 1,
-          "refused": "MISMATCH 168 3"
+          "refused": "MISMATCH 240 3"
         },
         {
           "cmd": "node $CRATE/oracle/wasm.js 32",
           "cwd": "$TMPDIR",
           "status": 1,
-          "refused": "MISMATCH 165 3"
+          "refused": "MISMATCH 237 3"
         }
       ],
       "stock": 2,
-      "vectors_sha256": "a0141ec245d419bc5915f8d50f863a4f2f60824ca333ae268988c5c835c71718",
-      "wasm": 495,
+      "vectors_sha256": "cd8d2b5de2b874eb272a15dc57f88590110502e6043cf4b46a9ae736b727f55b",
+      "diagnostic_ids": [
+        "analyze-action-arity",
+        "analyze-app-not-root",
+        "analyze-change-cycle",
+        "analyze-control-parent",
+        "analyze-duplicate-arg",
+        "analyze-handler-arity",
+        "analyze-handler-shape",
+        "analyze-handler-type",
+        "analyze-no-component",
+        "analyze-property-read",
+        "analyze-read-after-assign",
+        "analyze-resource-clock",
+        "analyze-resource-pages-clock",
+        "analyze-resource-pages-cycle",
+        "analyze-root-props",
+        "analyze-routes-not-root",
+        "analyze-send-assigned",
+        "analyze-send-twice",
+        "analyze-sequence-clock",
+        "analyze-shortcut-meta-only",
+        "analyze-shortcut-windows-reserved",
+        "analyze-shortcut-world-key",
+        "analyze-surface-arguments",
+        "analyze-task-gate-clock",
+        "analyze-theme-not-root",
+        "analyze-then-self-send",
+        "analyze-undeclared-capability",
+        "analyze-unknown-action",
+        "analyze-unknown-capability",
+        "analyze-unknown-component"
+      ],
+      "wasm": 567,
       "operations": {
         "0": 24,
         "1": 24,
         "3": 39,
         "5": 12,
-        "7": 83,
-        "8": 14,
+        "7": 121,
+        "8": 36,
         "9": 4,
         "11": 5,
         "12": 1,
@@ -284,7 +316,7 @@
         "14": 4,
         "15": 4,
         "16": 4,
-        "17": 20,
+        "17": 32,
         "18": 1,
         "19": 4,
         "20": 10,
@@ -292,9 +324,10 @@
         "22": 30,
         "23": 1
       },
-      "private_tests": 5,
+      "private_tests": 345,
+      "decision_tests": 327,
       "vendor_tests": 0,
-      "three_arm": 495,
+      "three_arm": 567,
       "mutations": 32
     },
     "3": {
@@ -315,13 +348,13 @@
       "command": "cargo test --locked --offline --no-fail-fast -p contract-analyze -p contract-lower",
       "dependent_passed": 205,
       "ignored": 3,
-      "adapter_comparisons": 495,
+      "adapter_comparisons": 567,
       "function_entries": {
-        "total": 207,
-        "entered": 207,
+        "total": 208,
+        "entered": 208,
         "unreached": []
       }
     }
   },
-  "source": "e27e670963c34a8754a0e93a336cfa3fb1f1c43e08db5134893f5691d3ed260c"
+  "source": "09946359c89077176ddbbf9c408ab996bd57b4c7bde46fbae2a0f33e5bad8f47"
 }

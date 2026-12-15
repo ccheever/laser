@@ -94,7 +94,7 @@ The footprint walk uses an explicit active stack and stores one witness
 chain per slot. The same walk uses different call and unknown-target
 rules for suggestion frames.
 
-[observed] The final check passed all 456 oracle comparisons on optimized
+[observed] The initial port passed all 456 oracle comparisons on optimized
 native, sanitizer with forced checks, Pilot and Wasm. Three refusal tests
 also passed under laser test. Every one of 32 isolated source variants
 differed on a vector. Both targets had 3,109 Lean-approved sites and
@@ -164,9 +164,9 @@ Each measures 5,000 optimized check_all calls on the same checked page
 whose next expression depends on the clock. Rust starts with Checked,
 K with the corresponding 1,238-byte document. Output and workspace
 allocation are timed. Input preparation and K-to-Rust reconstruction are
-excluded. The medians were 4,378,000 ns for Rust and 3,911,416 ns for K.
-Median whole-process peak RSS from macOS time -l was 4,538,368 bytes for
-Rust and 4,177,920 bytes for K. RSS includes startup and preparation.
+excluded. The medians were 5,660,500 ns for Rust and 5,240,208 ns for K.
+Median whole-process peak RSS from wait4 was 4,571,136 bytes for
+Rust and 4,210,688 bytes for K. RSS includes startup and preparation.
 The first separate-process draft printed vectors before the benchmark
 branch. Moving that branch to the start of main removed the extra work.
 These small shared-host samples establish a baseline only.
@@ -198,3 +198,104 @@ pairs, all 204 ran through the original inline tests, lower tests and
 adapter vector replay. The traced replay produced the original bytes.
 No trace is present in the ordinary tests, timing or deployed ABI.
 Reference line counts use newline counts, giving 5,438 lines.
+
+## Refusals and precedence
+
+[observed] The adapter previously narrowed span identities and visit
+counts. Span IDs and serialized lengths now require checked conversions.
+The sign bit used by the value analysis limits document offsets to
+0x7fffffff. K tests cover the largest accepted value for each buffer,
+the first value above it, a malformed document combined with a short
+workspace, and an unsupported operation with and without workspace.
+Action visits use the low and high words of a 64-bit count. A caller
+footprint with usize::MAX visits round trips through the verdict API.
+
+[observed] Eighteen stock calls on malformed public Checked values
+captured the panic text for both entry points. These include missing
+tables, two missing fields together, missing action props and a
+reference to an absent component during arity analysis. K signals
+the failure and the adapter raises it. Ten more pairs cover diagnostic
+order, including root props, a live sequence clock, duplicate arguments,
+bad handler shapes and types, unknown components and misplaced controls.
+The full stream now includes every diagnostic ID in the K analyzer.
+
+[observed] Handler arguments uncovered a mismatch at vector 33 during
+development. The hint for 1 + n was <type> instead of number. The K
+fallback now follows the left operand of a checked addition. Nested
+additions and string concatenation have regression vectors. The broader
+type-inference limitation described above still applies.
+
+## Mutation campaign
+
+[observed] Ran kmutate on each of the 36 local implementation files,
+seed 1, default maximum 40. lib.lsrk had 39 candidates. The initial
+1,439 edits yielded 982 refusals, two outer timeouts and 455 survivors
+with the then-committed 495 vectors. Of the 982, 931 differed on bytes,
+13 tripped an execution assertion, 14 failed compilation and 24 hit
+the inner process timeout. A second 40-edit run on the updated advice
+module with 547 vectors yielded 31 mismatches, one inner timeout and
+eight survivors. Treat timeouts as inconclusive for output equality.
+
+For a direct independent run from this directory, use the following
+command for each file. The replay command joins the copy, compiles it
+under Lean for Wasm and compares oracle/vectors. If it matches, the
+command runs the private K tests too.
+
+```sh
+kmutate actions.lsrk --root . --run 'python3 -B oracle/replay.py'
+```
+
+[observed] To share compilation during the survey, a preliminary pass
+collected each edit in scratch. This pass was excluded from the counts.
+The batch builds carried an explicit selector through K calls. Each
+variant used the corresponding changed function body or tag constant.
+Unchanged functions were shared. Each batch had to pass at selector
+zero. The replay command joined each kmutate copy and keyed the compiled
+variant by SHA-256 of the complete join. The cache contained modules
+and selector numbers only. Each copy ran Node against its own committed
+vectors. Uncached edits built individually, including malformed range
+operators. The first grouped builds reported "expected exclusive upper
+bound '..<'", "group mixed and/or expressions in indexed while conditions"
+and a failed Lean cutpoint in ca_merge_values. Those edits were routed
+to individual compilation. The default replay requires no batch cache.
+
+[observed] The [follow-up table](oracle/mutation-followup.tsv) records
+the initial survivors, both outer timeouts and the follow-up advice run.
+Three edits are equivalent at the public API. See
+[mutation-survivors.tsv](mutation-survivors.tsv). Each other row points
+to a test. This is follow-up testing, not a claim of a second exhaustive
+kmutate sweep. The tests include all wire tags, negative literal equality,
+guard cloning, memo links, witnessed writes, set order, identifier rules,
+requested capabilities and HTTP normalization with insufficient output.
+
+[observed] The private decision fixtures are white-box regression cases.
+Each JSON line names a module, source line, lookup or operand names and
+rows of expected boolean followed by operand values. They were derived
+from the pre-edit conditions, sampling lookup alternatives and values at
+and around comparison boundaries. The harness substitutes these values
+in the current K predicate and executes it on the three test arms.
+These isolate the decision from its input producers. They supply no
+independent evidence of Rust equivalence or reachability. Update their
+line locations when moving code. In a separate sensitivity run, three
+initial matrices missed combinations in basic, shortcuts and walk.
+Adding joint cases and the negative signed count from base_digits
+resolved these misses. All 425 changed predicates tested in isolation
+then differed, including multiple placements of repeated operators.
+A separate private test build rejected 39 changes to tags, return
+values, indexing and shifts. The two callback dispatch changes and the
+keypad order change each differed on focused Rust vectors with a passing
+unmodified control.
+
+## Clean archive result
+
+[observed] At 6da84f4f5 the full, K-only, standalone replay and benchmark
+commands passed on macOS arm64. The final archive matched a second
+extraction byte for byte under diff -qr. The K-only and standalone
+runs had RUST_TREE, EXACT3_BASE and CARGO_TARGET_DIR unset. Both Lean
+targets checked 3,141 of 4,339 sites, leaving 1,198 residual checks.
+The 567 vectors and 345 private tests passed all three native test
+arms. Wasm and the ordinary and traced adapters matched the same 567
+vectors. The trace recorded all 208 local K functions. Both original
+crate tests and 205 dependent tests passed, with three ignored upstream.
+All 32 built-in mutations produced byte mismatches. Linux x86-64 was
+unavailable for testing in this lane.
