@@ -26,3 +26,21 @@ and releases that guard before running an effect.
 
 The root check runs `shared/store_tests.lsrk` against the separate modules
 on native and wasm32. The tests and evidence files are private to the check.
+
+## Recipe arguments
+
+Stage `shared/recipe_rows.lsrk` beside the frozen AtSpan declaration.
+The owning job retains the three arenas for the full batch. All indices
+are u32 and all lengths count bytes.
+
+| Name | Contract |
+| --- | --- |
+| AtRecipeRange | start and count address the argument spans of one command |
+| at_recipe_append | Append into Arena[AtRecipeRange], Arena[AtSpan] and Arena[u8]. Input cuts include zero and the final byte count. Reject invalid cuts before editing. Discard the batch on allocation failure |
+| at_recipe_word | Return the span at a valid local argument index |
+| at_recipe_find | Return the following argument index for the first matching pair. Return 4294967295 when no pair matches |
+
+The first-pair search includes arguments after the option separator.
+The configuration search remains separate. Cases in oracle/batch_probe.py
+compare the bytes, spans and three flag indices against the 40 archived
+Rust argument vectors.

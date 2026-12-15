@@ -11,7 +11,8 @@ import sys
 import tempfile
 
 import records
-import store_shared
+import shared_checks
+import batch_probe
 import published
 from projections import declarations, selected
 
@@ -141,6 +142,30 @@ def build(groups):
                 sha256=hashlib.sha256(source.encode()).hexdigest(), approved=ok, residual=total-ok)
 
 
+def wasm_build():
+    folder = WORK / "joined"
+    text = (folder / "apple_join.lsrk").read_text()
+    # Flattening module boundaries would accidentally export the internal
+    # arena loans to the Wasm host. Preserve every body, changing visibility
+    # for those K-only calls in the scratch entry module.
+    text = re.sub(r"^pub fn (at_(?:recipe_|store_)[a-z_]+\([^\n]*Arena\[.*)$",
+                  r"fn \1",text,flags=re.M)
+    (folder / "apple_join_wasm.lsrk").write_text(text)
+    cmd = [LASER,"build","apple_join_wasm.lsrk","--release","--lean",
+           "--target=wasm32","-o","joined.wasm"]
+    p = subprocess.run(cmd,cwd=folder,capture_output=True,text=True)
+    log = p.stdout + p.stderr
+    (folder / "wasm.log").write_text(log)
+    if p.returncode:
+        raise RuntimeError(log[:1600])
+    a,n = map(int,re.search(r"LEAN (\d+)/(\d+)",log).groups())
+    smoke = subprocess.check_output(["node",ROOT/"oracle/joined_wasm.js","joined.wasm"],
+                                    cwd=folder,text=True)
+    print(f"Joined Wasm Lean {a}/{n} {smoke.strip()}",flush=True)
+    return dict(command="laser " + " ".join(cmd[1:]), approved=a, residual=n-a,
+                sha256=hashlib.sha256(text.encode()).hexdigest(), **json.loads(smoke))
+
+
 def integration_failures(record):
     # Diagnostics records the stock and linked failures separately.
     # Keep the exact commands and test counts, without host-local paths
@@ -252,8 +277,10 @@ def main():
     try:
         results["records"] = records.verify(WORK / "records")
         print("Cross-module record checks", results["records"], flush=True)
-        results["shared_store"] = store_shared.verify()
+        results["shared_interfaces"] = shared_checks.all_checks()
+        results["recipe_vectors"] = batch_probe.verify()
         results["joined"] = build(groups)
+        results["joined_wasm"] = wasm_build()
     except Exception as err:
         print("Joined graph:", err, file=sys.stderr, flush=True)
         failures.append("joined")

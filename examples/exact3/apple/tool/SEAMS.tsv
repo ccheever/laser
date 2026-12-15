@@ -1,5 +1,5 @@
 seam	kind	rows waiting	lines waiting	state
-catalogue::load_recipes(recipes)	storage	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_inputs.rs	2926	open
+catalogue::load_recipes(recipes)	storage	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_inputs.rs	2926	published
 catalogue::load_recipes(packages)	map	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_inputs.rs	2926	open
 catalogue::load_recipes(targets)	map	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_inputs.rs	2926	open
 catalogue_inputs::Inputs	object	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_inputs.rs	2926	open

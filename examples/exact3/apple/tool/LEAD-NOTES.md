@@ -127,6 +127,19 @@ source-range and account failures before any product selection.
 
 ## catalogue
 
+Import AtSpan from types.lsrk and AtRecipeRange, at_recipe_append,
+at_recipe_word and at_recipe_find from shared/recipe_rows.lsrk.
+Replace the Vec<Vec<String>> loan from Catalogue::load_recipes
+(catalogue.rs, 1,439 lines) to Inputs::load and Inputs::load_from
+(catalogue_inputs.rs, 1,487 lines) with three job arenas. For each
+command append its concatenated bytes and cumulative u32 offsets
+including the initial zero. Lend the rows, words and bytes through
+key construction. Resolve -p, --target and --target-dir with the
+first-pair lookup. Read the returned local index with at_recipe_word
+only after checking for 4294967295. Discard an unpublished batch on a
+failed append. Do not split borrowed argument strings on whitespace.
+The sets and resolver are separate dependencies.
+
 Import AtStore from types.lsrk and the operations in shared/store_rows.lsrk.
 In catalogue_store.rs replace Store::new with at_store_row and Once::call_once
 with at_store_try_disable under the host synchronization guard. For multiple
@@ -187,6 +200,19 @@ lifetime. An isolated test with recorded provider answers covers the
 consumer only. No shared record changed.
 
 ## catalogue_inputs
+
+Import AtSpan from types.lsrk and AtRecipeRange, at_recipe_append,
+at_recipe_word and at_recipe_find from shared/recipe_rows.lsrk.
+Replace the Vec<Vec<String>> loan from Catalogue::load_recipes
+(catalogue.rs, 1,439 lines) to Inputs::load and Inputs::load_from
+(catalogue_inputs.rs, 1,487 lines) with three job arenas. For each
+command append its concatenated bytes and cumulative u32 offsets
+including the initial zero. Lend the rows, words and bytes through
+key construction. Resolve -p, --target and --target-dir with the
+first-pair lookup. Read the returned local index with at_recipe_word
+only after checking for 4294967295. Discard an unpublished batch on a
+failed append. Do not split borrowed argument strings on whitespace.
+The sets and resolver are separate dependencies.
 
 The 13-word reader remains attached to your config calls. World uses
 the separate 16-word reader. The joined source gives the old reader a

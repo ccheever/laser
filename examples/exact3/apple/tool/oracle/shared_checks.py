@@ -1,4 +1,4 @@
-"""Run the public store calls between separate K modules, including on Wasm."""
+"""Run the published interfaces between separate K modules, including on Wasm."""
 from collections import Counter
 import csv
 import hashlib
@@ -13,11 +13,29 @@ import tempfile
 import compiler_guard
 
 root=Path(__file__).resolve().parents[1]
-work=Path(os.environ["AT_WORK"]).resolve()/"shared"
+work_root=Path(os.environ["AT_WORK"]).resolve()/"shared"
 env=os.environ.copy()
 if env.get("AT_SDKROOT"):
     env["SDKROOT"]=env["AT_SDKROOT"]
-files=["types.lsrk","shared/store_rows.lsrk","shared/store_tests.lsrk"]
+modules={"store":["store_rows"], "recipe":["recipe_rows"]}
+
+
+def configure(name):
+    global suite, files, work, entry, count
+    suite=name
+    work=work_root/name
+    entry=name+"_tests.lsrk"
+    files=["types.lsrk"]+["shared/"+m+".lsrk" for m in modules[name]]+["shared/"+entry]
+    count=len(re.findall(r"^pub fn test_at_",(root/files[-1]).read_text(),re.M))
+    assert count
+
+
+def all_checks():
+    results={}
+    for name in modules:
+        configure(name)
+        results[name]=verify()
+    return results
 
 
 def prepare(folder):
@@ -35,8 +53,8 @@ def run(folder, args):
 
 
 def native(folder):
-    log=run(folder,[env["LASER"],"test","store_tests.lsrk"])
-    if "3-arm parity" not in log or "2/2 passed" not in log:
+    log=run(folder,[env["LASER"],"test",entry])
+    if "3-arm parity" not in log or f"{count}/{count} passed" not in log:
         raise RuntimeError(log[:1200])
     return log
 
@@ -45,21 +63,21 @@ def verify():
     pin=compiler_guard.identity()
     prepare(work)
     (work/"native.log").write_text(native(work))
-    cmd=[env["LASER"],"build","store_tests.lsrk","--release","--lean","--target=wasm32","-o","store.wasm"]
+    cmd=[env["LASER"],"build",entry,"--release","--lean","--target=wasm32","-o",suite+".wasm"]
     log=run(work,cmd)
     (work/"wasm.log").write_text(log)
     a,n=map(int,re.search(r"LEAN (\d+)/(\d+)",log).groups())
-    run(work,["node",root/"oracle/wasm.js","store.wasm","2"])
+    run(work,["node",root/"oracle/wasm.js",suite+".wasm",str(count)])
     compiler_guard.verify(pin)
     return dict(**pin,files={k:hashlib.sha256((root/k).read_bytes()).hexdigest() for k in files},
-                native=2,wasm=2,wasm_lean=dict(approved=a,residual=n-a))
+                native=count,wasm=count,wasm_lean=dict(approved=a,residual=n-a))
 
 
 def sweep():
     output=work/"mutations.tsv"
     output.unlink(missing_ok=True)
-    command='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B oracle/store_shared.py once'
-    cmd=["kmutate",files[1],"--root",".","--max","1000","--seed","1","--jobs","1","--out",output,"--run",command]
+    command='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B oracle/shared_checks.py once '+suite
+    cmd=["kmutate",files[1],"--root",".","--max","1000","--seed","1","--jobs",os.environ.get("AT_MUTATION_JOBS","1"),"--out",output,"--run",command]
     status=subprocess.call(cmd,cwd=root)
     assert status in (0,1)
     rows=list(csv.DictReader(output.open(),delimiter="\t",quoting=csv.QUOTE_NONE))
@@ -75,15 +93,17 @@ def sweep():
 
 
 if __name__=="__main__":
-    if sys.argv[1:]==["once"]:
+    action,suite=sys.argv[1:]
+    configure(suite)
+    if action=="once":
         with tempfile.TemporaryDirectory(dir=work) as tmp:
             prepare(Path(tmp))
             native(Path(tmp))
     else:
         pin=compiler_guard.identity()
         result=verify()
-        if sys.argv[1:]==["sweep"]:
+        if action=="sweep":
             result["kmutate"]=sweep()
             compiler_guard.verify(pin)
-            (root/"shared/evidence.json").write_text(json.dumps(result,indent=2)+"\n")
+            (root/"shared"/("evidence.json" if suite=="store" else suite+"-evidence.json")).write_text(json.dumps(result,indent=2)+"\n")
         print(result)

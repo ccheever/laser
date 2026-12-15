@@ -824,3 +824,19 @@ The first 12-group build reported duplicate plan predicates and conflicting
 base/snapshot sibling, now provided in scratch. The packages runner failed
 on laser_test_at_91. With the same Wasm and slot, a fresh view after memory
 growth passed 142 of 142. The failing original runner is still recorded.
+
+## Shared recipe rows
+
+The first 2,926-line dependency after 549c1a092f is published. Job arenas
+retain the nested command order, spans and bytes. Forty argument vectors
+compared every byte, span and flag index on three native arms and Wasm.
+Two cross-file tests on each target check malformed and empty inputs.
+The first mutation sweep exposed two unobserved allocation-error returns.
+The final append accumulates the success of each push and publishes the
+row only on success. The new sweep rejected 59 of 61 changes. The two
+remaining mutations weaken preconditions outside the supported domain.
+
+The 329-source archive passed both release builds. Lean approved 13,201
+of 20,882 sites on each target. The Wasm check invoked five functions or
+operations through the actual host ABI. See joined-recipe-rows.json.
+These storage calls alone do not complete either catalogue row.
