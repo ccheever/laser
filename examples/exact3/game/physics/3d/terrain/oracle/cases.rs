@@ -34,14 +34,7 @@ fn surface(i:usize)->Vec<Triangle>{
 fn probe_surface(i:usize,request:V){
     let faces=surface(i);
     let mut row=vec![1,0,faces.len() as _];
-    for f in &faces{
-        for p in f.points{row.extend(p.map(f32::to_bits));}
-        for a in f.features{row.extend([a.ordinal,a.exposed as u32]);}
-        for k in 0..3{
-            row.extend([f.neighbors[k].is_some() as u32,f.fans[k].len() as u32]);
-            for p in f.neighbors[k].iter().chain(&f.fans[k]){row.extend(p.map(f32::to_bits));}
-        }
-    }
+    surface_input(&mut row,&faces);
     row[1]=(row.len()-2) as u32;
     match TriMesh3D::source_patch(&faces){
         Err(StepError::Invalid("triangle area"))=>row.push(4),
@@ -87,6 +80,8 @@ pub fn run(){
     }
     path_cases();
     walk_cases();
+    source_cases();
+    discover_cases();
 }
 
 // Read-only observation of the original private fields in a scratch build.
@@ -200,5 +195,111 @@ fn walk_cases(){
         for (u,v) in pairs{row.extend([u as u32,v as u32]);}
         crate::mesh_windows::window_for_k(first,second,low,active,at,&mut row);
         emit("walk",row);
+    }
+}
+fn source_cases(){
+    for i in 0..312{
+        let faces=surface(1+i%8);
+        let mut g=match Geometry::source_patch(&faces){
+            Ok(g)=>g,
+            Err(StepError::Invalid("triangle area"))=>{
+                emit("contact_error",vec![4,4]);
+                continue;
+            }
+            Err(err)=>panic!("{err:?}")
+        };
+        let lift=(i%6) as f32*0.125-0.25;
+        if i%11==0{g.centre=V::new(1e6,0.,-1e5);}
+        if i%7==1{g.axes=[V::X,V::Z,-V::Y];}
+        let kind=match (i/6)%3{
+            0=>Kind::Round{radius:0.1875,half:0.},
+            1=>Kind::Round{radius:0.125,half:0.5},
+            _=>Kind::Box(V::new(0.375,0.25,0.5))
+        };
+        let location=match (i/18)%6{
+            0=>V::new(0.25,lift,0.25),
+            1=>V::new(-0.0625,lift,0.),
+            2=>V::new(0.,lift,1.0625),
+            3=>V::new(0.625,lift,0.5),
+            4=>V::new(3.375,lift,0.625),
+            _=>V::new(8.,lift,-2.)
+        };
+        let mut other=Geometry{kind,centre:g.vertex(location),axes:[g.axes[1],g.axes[0],-g.axes[2]]};
+        if i>=216 {
+            let angle=-0.15*(1+(i/6)%6) as f32;
+            let q=exact_game_math::Quat::from_axis_angle(V::Z,angle);
+            other.axes=[q.rotate(-V::Y),q.rotate(V::X),V::Z].map(|p|g.vector(p));
+            other.kind=Kind::Round{radius:0.125,half:0.75};
+            other.centre=g.vertex(V::new(0.25,lift+0.125,0.25));
+        }
+        let last=if i%4<2{g.axes[1]}else{V::ZERO};
+        let mut scratch=GeoScratch::default();
+        if i%5==0{scratch.side=Some(g.centre+g.axes[1]);}
+        let rev=i>=108;
+        let mut row=vec![4,0,faces.len() as u32];
+        surface_input(&mut row,&faces);
+        row[1]=(row.len()-2) as u32;
+        frame(&mut row,&g);frame(&mut row,&other);
+        v(&mut row,last);option(&mut row,scratch.side);
+        row.push(rev as u32);
+        let (a,b)=if rev{(other.part(0),g.part(0))}else{(g.part(0),other.part(0))};
+        let patch=source_contact(Some(rev as usize),&a,&b,(last,0.03125),&mut scratch);
+        write_patch(&mut row,&patch);
+        let names=faces.iter().map(|f|f.features).collect::<crate::source_geometry::Names>();
+        for raw in 0..7*faces.len(){
+            row.push(crate::source_geometry::feature(&names,raw as u32));
+        }
+        emit("contact",row);
+    }
+}
+fn frame(w:&mut Vec<u32>,g:&Geometry){
+    let (tag,r,h)=match &g.kind{
+        Kind::Empty=>(0,0.,V::ZERO),
+        Kind::Round{radius,half}=>(1,*radius,V::new(0.,*half,0.)),
+        Kind::Box(h)=>(2,0.,*h),
+        Kind::Hull(_)=>(3,0.,V::ZERO),
+        Kind::Mesh(_)=>(4,0.,V::ZERO),
+    };
+    w.extend([tag,r.to_bits()]);
+    for p in [h,g.centre,g.axes[0],g.axes[1],g.axes[2]]{v(w,p);}
+}
+fn write_patch(w:&mut Vec<u32>,patch:&Patch){
+    v(w,patch.n);
+    w.extend([patch.count as u32,patch.lower_bound.is_some() as u32,patch.lower_bound.unwrap_or_default().to_bits(),patch.degraded as u32]);
+    let hit=|w:&mut Vec<u32>,h:Witness|{v(w,h.a);v(w,h.b);w.extend(h.feature);};
+    for h in patch.points{hit(w,h);}
+    let nearest=patch.nearest();
+    w.push(nearest.is_some() as _);
+    let (gap,h)=nearest.unwrap_or_default();w.push(gap.to_bits());hit(w,h);
+}
+
+fn surface_input(row:&mut Vec<u32>,faces:&[Triangle]){
+    for f in faces{
+        for p in f.points{row.extend(p.map(f32::to_bits));}
+        for a in f.features{row.extend([a.ordinal,a.exposed as u32]);}
+        for k in 0..3{
+            row.extend([f.neighbors[k].is_some() as u32,f.fans[k].len() as u32]);
+            for p in f.neighbors[k].iter().chain(&f.fans[k]){row.extend(p.map(f32::to_bits));}
+        }
+    }
+}
+
+fn discover_cases(){
+    let grid=grid();
+    let convex=Geometry{kind:Kind::Box(V::ONE),centre:V::ZERO,axes:grid.axes};
+    for i in 0..90{
+        let low=i%2==0;
+        let seen=(i/2)%4;
+        let x=(i%10) as f32;
+        let bound=Aabb{min:V::new(x-2.,-0.1,-0.5),max:V::new(x+1.,2.,0.5)};
+        let remote=Aabb{min:V::ONE*20.,max:V::ONE*21.};
+        let (a,c)=if low{(grid.clone(),convex.clone())}else{(convex.clone(),grid.clone())};
+        let first=proxy(a,remote,0);
+        let second=proxy(c,remote,1);
+        let path=(i%7!=0).then_some(bound);
+        let mut row=vec![5,low as u32,seen,path.is_some() as u32];
+        v(&mut row,bound.min);v(&mut row,bound.max);
+        crate::mesh_windows::discover_for_k(first,second,low,path,seen,&mut row);
+        emit("discover",row);
     }
 }

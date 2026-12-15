@@ -42,3 +42,36 @@ record@walk	paths[7*(count-1)]==id	paths[7*(count-1)]!=id
 union@walk	area=p3_tree_union(a: p3_path_box(paths:, at: count), b: area)	area=p3_path_box(paths:, at: count)
 sift@walk	paths[7*i]>=paths[7*child]	paths[7*i]<=paths[7*child]
 sort@walk	paths[7*child]<paths[7*(child+1)]	paths[7*child]>paths[7*(child+1)]
+exposure@names	names[j]=features[2*j]	names[j]=features[2*j+1]
+names@names	return names[raw]	return names[0]
+side@names	if end==1 and b==4:	if false:
+surface_pair@names	if a==4 and b==4:	if false:
+facing@contact	if inside<0.0	if false
+reverse@contact	if reverse: last=gm_v3_neg(last)	if false: last=gm_v3_neg(last)
+flip@contact:1	if reverse: result.patch=p3_convex_flip(result.patch)	if false: result.patch=p3_convex_flip(result.patch)
+centre@contact	let mid=p3_mesh_project(p: local, n: normal, origin:)	let mid=local
+radius@contact	radius.total+1.0e-5	0.0
+round@contact	let rounded=shape.tag==1	let rounded=true
+skip@contact	if not p3_mesh_overlaps(a: query, b: area):	if true:
+facet@round	if not fit.found: return initial	if true: return initial
+response@round	dir=fit.dir	dir=c.normal
+separation@round	gm_v3_length(delta)-c.r>slop	gm_v3_length(delta)-c.r>1000.0
+nearest@round	if not (gap<initial.nearest):	if false:
+endpoints@round	for j in 0..<2:	for j in 0..<0:
+interval@round	t=interval.hi	t=interval.lo
+span@round	if p3_convex_spans_face(axis:, normal: c.normal):	if false:
+vertex_owner@poly	own=p3_convex_face(g: other, s: points, face: inc, j:)	own=0
+interior@poly	and own>=0x40000000	and true
+hit@poly	if not fit.found: continue	if true: continue
+slope@poly	dir=p3_convex_vector(g: c.g, v: fit.dir)	dir=c.n
+depth@poly	depth>=state.nearest	depth<state.nearest
+clip_capacity@poly	n>poly.len/3	n<poly.len/3
+append@poly	state.count=p3_geo_add_hit	state.count=0*p3_geo_add_hit
+seen@discover	if p3_window_matches(keys: sweeps, count: n, at: found, low:, high:, parts:):	if false:
+present@discover	if p3_window_matches(keys: extra, count:, at:, low:, high:, parts:):	if false:
+range@discover	if keys[3*end]!=low or keys[3*end+1]!=high:	if false:
+field@discover	if field_low: parts=parts<<32	if not field_low: parts=parts<<32
+shift_key@discover	extra[j+3]=extra[j]	extra[j+3]=0
+publish@discover	return count+1	return count
+search@discover	key==id	key!=id
+lookup@discover	key<id	key>id

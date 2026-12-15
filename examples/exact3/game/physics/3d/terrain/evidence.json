@@ -37,19 +37,21 @@
     "direction": 163,
     "surface": 64,
     "paths": 64,
-    "walk": 72
+    "walk": 72,
+    "contact": 312,
+    "discover": 90
   },
-  "sha256": "a2a96b2072f9ea7c98dee744fdca19cb6722475b4ce5cdb2987ce41d839ff3dd",
-  "vectors_sha256": "70fc495d63560929df9eec0028003f19e22076d9d3bafe2df2414b7dcb653319",
-  "wasm_vectors": 363,
-  "three_arm_tests": 363,
+  "sha256": "cfb2dc4aa6a8cafbfc32038ff42271a44d94f9ef23de0b7db9c850c2b217ff5d",
+  "vectors_sha256": "407588e0bae160f3f7e5efd3a0043085e8172fe6f6a967271e531e57cab4f37b",
+  "wasm_vectors": 765,
+  "three_arm_tests": 765,
   "native64": {
-    "approved": 3008,
-    "residual": 1299
+    "approved": 3137,
+    "residual": 1372
   },
   "wasm32": {
-    "approved": 3008,
-    "residual": 1299
+    "approved": 3137,
+    "residual": 1372
   },
   "mode": "verify"
 }

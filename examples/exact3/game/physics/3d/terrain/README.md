@@ -27,5 +27,19 @@ tests each candidate, merges repeated path bounds, sorts selected
 ordinals and resumes the cold walk by lexicographic lower bound. A
 plain walk uses a row-major product and a 64-bit resume position.
 The adapter retains the registration, index, saved pair key and
-additional sweep keys. Its callback feeds an unsorted list with
+the world transaction. Its callback feeds an unsorted list with
 duplicates and out-of-range ordinals to the filtered walk.
+
+Source contacts on the reverse side negate the previous normal before
+the test and flip the final witnesses afterwards. On a rounded
+feature, a clamped response normal cannot certify approach beyond
+the slop. Clipped faces keep the original incident vertex ordinal
+when world rounding made the point coincide with it. The retained
+polygon belongs to a single response normal.
+
+Extra sweep keys use three 64-bit words. The first two encode low and
+high entity index and generation. The last stores the two subshape
+indices. K searches both the fixed sweeps and the growing extra list
+before insertion. The selected range excludes adjacent generations.
+The retry observer makes the same discovery twice and checks the
+returned growth flag and ordered pairs both times.

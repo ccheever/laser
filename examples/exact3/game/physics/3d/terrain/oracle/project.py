@@ -4,7 +4,7 @@ from pathlib import Path
 projections=("broad","bodies","geometry","mesh","convex")
 faults={"closest_normal":"None","source_normal":"None","source_patch":'Err(StepError::Invalid("triangle area"))',"local_xz":"[[0.;2];2]"}
 
-faults.update(record="()",ordered_parts="Vec::new()",in_window="false",all_parts=None,cold=None)
+faults.update(extras="()",rediscovered="Some(false)",feature="0",source_contact="Patch::default()",record="()",ordered_parts="Vec::new()",in_window="false",all_parts=None,cold=None)
 
 def install(src,skip=False):
     spec=spec_from_file_location("bp_provider","broad/oracle/project.py")
@@ -36,7 +36,14 @@ def install(src,skip=False):
     p=src/"mesh_windows.rs"
     s=p.read_text()
     a=s.index("    fn record(")
-    s=s[:a]+body("paths")+s[s.index("    fn rediscovered(",a):]
+    s=s[:a]+body("paths")+s[s.index("impl<I: Index> Fields<I> {",a):]
+    s=s.replace("    paths: Vec<(u32, Aabb)>,","    paths: Vec<u32>,").replace("    extra: Vec<ManifoldKey>,","    extra: Vec<u64>,")
+    a=s.index("        let start = self.extra.partition_point")
+    s=s[:a]+"        extras(&self.extra,p,&mut self.selected);\n"+s[s.index("        sort_unique(&mut self.selected);",a):]
+    # Project the test-only observation rows back to Rust values.
+    s=s.replace("f.extra.push(extra);","f.extra.extend(encode_key(extra));").replace("    f.paths\n}","    f.paths.chunks_exact(7).map(decode_path).collect()\n}")
+    for seed in ("smaller","key(2)","larger"):
+        s=s.replace("f.extra.push("+seed+");","f.extra.extend(encode_key("+seed+"));")
     s=s.replace("    cold_pair: Option<Pair>,","    cold_ids: Vec<u32>,\n    cold_low: bool,\n    cold_pair: Option<Pair>,")
     s=s.replace("sort_unique(&mut self.cold_parts);","self.cold_ids=ordered_parts(&mut self.cold_parts,low);self.cold_low=low;")
     s=s.replace("sort_unique(&mut self.selected);","ordered_parts(&mut self.selected,low);")
@@ -46,6 +53,13 @@ def install(src,skip=False):
     if skip:
         s=s.replace("let cursor=group_bridge", 'if std::env::var("P3_FAULT").as_deref()==Ok("cold"){return None;}let cursor=group_bridge')
     p.write_text(s+"\n"+body("selection"))
+
+    p=d/"mod.rs"
+    s=p.read_text()
+    p.write_text(s[:s.index("pub(crate) fn source_contact(")]+body("contact")+s[s.index("pub(crate) fn sweep_patch("):])
+    p=src/"source_geometry.rs"
+    s=p.read_text().replace("pub(super) type Names = Vec<[PartFeature; 7]>;",body("names"))
+    p.write_text(s[:s.index("pub(super) fn feature(")]+body("feature")+s[s.index("pub(super) fn empty("):])
 
 suites=[
     ("source","3d",["--lib","--","--include-ignored","--test-threads=1","source_mesh::tests::","mesh_cost::"]),

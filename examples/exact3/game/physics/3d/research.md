@@ -283,3 +283,18 @@ as well as live entries. The closest direction test tries the request,
 then each circle projection followed by both signs of intersections
 with earlier circles. Updating on a tie would change the selected
 direction at a ridge.
+
+The first capsule requests all had axes perpendicular to the plane
+normal. Replacing the high interval endpoint with the low one could
+therefore pass all 579 rows. Tilting the capsule toward its far end
+distinguishes the two clipped gaps. This also provides examples where
+the witness on the receiving plane differs from the projection of
+either core endpoint. A separate observer seeds two keys at adjacent
+generations and a known sweep. The same path must grow the selected
+set only on the first pass, and only for a previously unseen key.
+
+The first 363-row projection passed nine native bypass checks. The
+669-row version used thirteen. Skipping the source constructor originally
+caused the observer itself to panic on an expected successful fixture.
+The observer now records the refusal as a different row, preserving the
+remaining observations in the same run.

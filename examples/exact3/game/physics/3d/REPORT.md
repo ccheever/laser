@@ -8,10 +8,10 @@ The files are under laser/examples/exact3/game/physics/3d.
 |---|---:|---:|
 | 2, complete source | 9 | 3,173 |
 | 2, replayed tests | 3 | 555 |
-| 1, partial source | 12 | 4,813 |
+| 1, partial source | 13 | 4,944 |
 | 3 or 4 | 0 | 0 |
 | 1, replayed test files | 10 | 2,522 |
-| 0, remaining and unclaimed | 77 | 24,423 |
+| 0, remaining and unclaimed | 76 | 24,292 |
 | Total | 111 | 35,486 |
 
 The 14 groups in GROUPS.tsv are in dependency order. The partition check
@@ -174,4 +174,29 @@ The eight-group build including broad verified on both targets with
 matched 363 cases on the three arms and WebAssembly. These include
 163 direction requests, 64 source patches, 64 retry histories and
 72 indexed walks. Lean approved 3,008 sites and retained 1,299 on
-each target. Native and mutation checks are in progress.
+each target. The native comparison matched with all nine bypasses detected.
+
+With source contact and retry discovery installed the terrain comparison
+matched 669 cases through all three arms, WebAssembly and native. The
+306 new rows include 216 contacts with both pair orientations and
+90 two-attempt rediscovery histories. Lean approved 3,137 sites and
+retained 1,372 on each target. The first native bypass run exposed
+a panic in the observer when the source builder refused a contact
+fixture. It now records the refusal. The rerun observed differences
+in 279 rows with the source builder disabled.
+
+A development sweep of 69 edits used separate copies of the K call
+paths in a shared Wasm module. Only the clipped capsule interval edit
+survived the first 579 cases. The full per-edit production checks,
+including eight extra edits of the key searches, remain pending.
+
+The earlier six-group root run finished the 1,198-case geometry check.
+It rejected all 99 targeted edits and passed 96 projected crate cases
+and four dependent cases, with four and one ignored respectively.
+That snapshot predates the ordinary mesh sweep and terrain additions.
+
+The 96 tilted capsule rows brought the WebAssembly and three-arm
+totals to 765. The new rows rejected the surviving interval edit in
+a development build and all eight edits of retry discovery were
+detected. The native replay of this extension is pending. The normal
+group check still builds each mutation independently.
