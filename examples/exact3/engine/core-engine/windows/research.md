@@ -107,3 +107,23 @@ usize on a 32-bit Rust host was not exercised.
 357 identical TSV records, including the exact callback ID order. This
 extra comparison tests conversion and execution on both sides of the
 ABI. The full engine fixture failure is independent of these records.
+
+## Shared production build
+
+[observed] At 95645d51d the lead's oracle/combined.py assembles the
+landed sources by group. Its base 002 text file is a byte prefix of the
+standalone 004 copy. The shared join uses 002 once for base_validate
+and base_compare, then the local checksum and six window modules.
+The separate route library remains outside that join. For paint,
+windows and engine, laser verify --lean approved 786 sites out of
+1,393 on native64 and wasm32. The native64 build of all landed groups
+had 130 entry diagnostics and failed five native tab cutpoints. Repeating
+the join without windows yielded the same message multiset and five
+names. NOTES.md records the dependency issue for the lead.
+
+[observed] Cargo's contract compilation failure masks another dependency
+in the independent oracle target. The four tests that build the Lean
+semantics reference fail before comparison. The host lacks lake both
+on PATH and in the elan fallback. A stock --test oracle run returned
+the same four failures among fourteen tests. The K checker uses the
+separate pinned Laser Lean executable.

@@ -56,6 +56,13 @@ serde_json = "1"
             assert path.read_bytes()==(root/path.relative_to(tree)).read_bytes()
     return root
 
+def diagnosis(data):
+    failures = re.findall(r'^test (.+?) \.\.\. FAILED$',data,re.M)
+    if not failures:
+        return data[data.find("error"):][-1700:]
+    reasons = re.findall(r"^called .+|^assertion .+",data,re.M)
+    return "\n".join(["FAILED "+name for name in failures]+list(dict.fromkeys(reasons)))
+
 def cargo(tmp, root, label, *options):
     args=["cargo","test","--offline","--locked",*options]
     log=tmp/(label+".log")
@@ -67,7 +74,7 @@ def cargo(tmp, root, label, *options):
     result=dict(command=" ".join(args),exit=proc.returncode,
                 **{k:sum(int(c[i]) for c in counts) for i,k in enumerate(["passed","failed","ignored"])})
     if proc.returncode:
-        result["diagnostic"]=data[data.find("error"):][-1700:]
+        result["diagnostic"]=diagnosis(data)
     print(result,flush=True)
     return result
 

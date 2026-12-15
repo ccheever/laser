@@ -76,7 +76,10 @@ from RUST_TREE and writes the overlay only in scratch. CE_STOCK_TARGET
 optionally separates the stock Cargo cache. CE_WINDOWS_TMP can
 select a private build directory under CARGO_TARGET_DIR. The default check records
 a failed full-crate gate in evidence.json and exits nonzero if the stock
-contract fixture failure recurs. Other failed checks also exit nonzero.
+contract fixture failure recurs. An independent oracle run also
+reproduces the stock failure when Lake is unavailable. Every failed
+gate exits nonzero. The shared engine build uses [join.list](join.list)
+and reuses the lead's copy of the text primitives.
 
 The Rust oracle has 355 lines across wake.rs, reference.rs and fixtures.rs.
 It also reads the original host helper and app literals from the assigned

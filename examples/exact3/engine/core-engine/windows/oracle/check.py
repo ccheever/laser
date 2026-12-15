@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import platform
+import shutil
 import re
 from collections import Counter
 import subprocess
@@ -123,13 +124,21 @@ def main():
     two["vectors"]=dict(Counter(row.split("\t")[0] for row in actual.splitlines()))
     two["commands"]+=["rustc --edition=2021 reference.rs (stock Cargo artifact paths)", "reference"]
     stock=integrate.cargo(tmp,tree,"stock_contract","-p","exact-core-engine","--test","contract")
-    if stock["exit"]: integrate.check_fixture(stock)
+    stock_oracle=None
+    if stock["exit"]:
+        integrate.check_fixture(stock)
+        # With no Lake in either search location, reproduce the oracle
+        # prerequisite failure without building in the stock Lean project.
+        if not shutil.which("lake") and not (Path.home()/".elan/bin/lake").is_file():
+            stock_oracle=integrate.cargo(tmp,tree,"stock_oracle","-p","exact-core-engine","--test","oracle")
     os.environ["CARGO_TARGET_DIR"]=saved
     two["refused"]=faults.run(sys.modules[__name__])
     import sampling
     two["kmutate"]=sampling.sample(tmp)
     three=integrate.verify(tmp,tree,abi)
     three["stock_contract"]=stock
+    if stock_oracle is not None:
+        three["stock_oracle"]=stock_oracle
     assert three["passed"]==(stock["exit"]==0)
     assert compiler==(pins/"compiler-pin").read_text().strip()
     evidence=dict(host=platform.platform(),rustc=run("rustc","--version"),compiler=compiler,
@@ -140,8 +149,9 @@ def main():
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
     if not three["passed"]:
         # Keep diagnostics in evidence even if another target also fails.
-        assert three["other_targets"]["exit"]==0 and three["doc"]["exit"]==0
-        print("Rung 3 blocked by the reproduced stock contract compile error",flush=True)
+        for name in ("crate","other_targets","doc"):
+            if three[name]["exit"]:
+                print("Rung 3 failure",name,three[name]["diagnostic"],flush=True)
         sys.exit(1)
 
 
