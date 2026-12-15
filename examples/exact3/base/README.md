@@ -1,0 +1,57 @@
+# Shared Exact3 foundations
+
+Experimental portable K. Import public functions from sibling files, e.g.
+`from "text.lsrk" import base_compare`. All names below have the
+`base_` prefix. Lengths and indices are u32, byte totals u64. A call borrows
+its inputs synchronously. Callers own, publish and release result storage.
+Discard unfinished work on a trap. Rust under oracle/ supplies only tests
+and measurements. There are no assigned Exact3 source files.
+
+| File | Rust counterpart | K interface and owner | Evidence |
+|---|---|---|---|
+| text | slice cmp, windows, split, ASCII case, str::from_utf8, chars, Unicode case | compare, find, split, ascii, validate, scalar, case. Caller owns offsets, buffers and cursor | 2 tests, oracle/text.rs and text.csv |
+| number | u64/i64/f32/f64 FromStr, Display | integer, digits, float, display. K owns scratch, caller keeps bits | planned |
+| order | sort_by_key, partition_point | sort32, sort64, sort_signed, lower32, lower64, lower_signed. K writes stable permutation, keys stay put | planned |
+| table | HashMap get, insert, remove | map64, map_bytes. K owns probing and mutation in zeroed caller slots, byte keys reference an immutable blob | planned |
+| vector | Vec push, extend, pop, truncate | bytes, records. K owns Arena growth and drop during a command batch, caller keeps snapshot | planned |
+| codec | LowerHex, from_str_radix, base64 STANDARD | hex, unhex, encode64, decode64. K checks capacity and syntax | planned |
+| json | serde_json::from_slice and to_vec | json, quote. K owns nesting, validation, string decoding and serialization | planned |
+| digest | sha2 Digest | sha256, sha512. K owns padding, compression and state | planned |
+
+Each module will have a three-arm test, seeded differential and source mutation.
+See [research](research.md) for timing and verification scope. No adoption decision.
+
+Source the lane environment and run from this directory.
+
+```bash
+source /Users/ccheever/k-port/lanes/base/lane-env.sh
+cd "$LANE_ROOT/laser/examples/exact3/base"
+python3 oracle/run.py
+```
+
+Use a module stem as argument for one section. The runner writes to
+scratch, uses cargo rustc --offline --locked --release and checks a
+temporary mutant for each line of oracle/mutations.tsv. K test exports
+use the test_base_ prefix required for discovery.
+
+## Text
+
+compare returns -1, 0 or 1. find returns the byte offset from the start
+of the slice or -1. split writes exclusive ends including empty fields.
+ascii edits bytes in place. case converts UTF-8 with contextual final
+sigma and expansions. true selects uppercase. Writers return length or
+-1 for short storage, case returns -2 for invalid UTF-8. Publish the
+prefix only on success. validate returns the valid byte count in the low
+word and error length (zero for truncation) above. scalar returns a code
+point and next index, or low word 0xffffffff and error length above.
+The two embedded case tables come from oracle/unicode.rs on rustc 1.97.
+
+## Number
+
+integer and digits use signed=true for i64 and false for u64.
+float and display use single=true for f32 and false for f64.
+Pass raw bits (low word for f32). Parsers store in dst[0] only on success.
+Status 0 succeeds, 1 empty, 2 invalid, 3 positive overflow, 4 negative
+overflow and 5 missing output. Writers return length or -1 without writes.
+display with json=false uses Rust Display. json=true is for finite
+binary64 serde_json output. The parser builds on ../../decimal/decimal.lsrk.
