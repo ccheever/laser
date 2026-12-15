@@ -1,0 +1,19 @@
+
+> check
+> node scripts/check.mjs
+
+
+Checking budgets
+budgets: spawnSync node ETIMEDOUT
+
+Checking caps tests
+caps tests: spawnSync node ETIMEDOUT
+
+Checking issues
+issues: spawnSync node ETIMEDOUT
+
+Checking LLP references and metadata
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+
+5 check(s) failed in 61.16s.

@@ -131,6 +131,12 @@ An earlier assertion or driver failure exits 1.
 * `./check.sh mutations` copies sources to scratch. The per-file driver
   `oracle/audit.sh` also accepts one or more source filenames. The
   ledger lists every accepted equivalent change from the last sweep.
+  Per the compiler team's Update 6 guidance, oracle/sweep.py retains a
+  result only when the K source, projected replay including reachable
+  helpers, wasm runner and output table match its recorded hashes.
+  Each table retains its own compiler pin in oracle/kmutate/inputs.json.
+  To force a fresh sweep use oracle/audit.sh with the source filename,
+  then rerun the gate to refresh the affected result.
   The proof stage also seeds M1 through M10 from the independent audit.
   Each must reach a named failing assertion in the wasm32 replay.
 * `./check.sh integration` uses the staged library. The linked web

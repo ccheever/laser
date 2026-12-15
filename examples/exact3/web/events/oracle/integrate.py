@@ -24,7 +24,12 @@ def install(work,root,run):
     build=(root/'web/build.rs').read_text().replace('fn main() {','''fn main() {
     println!("cargo:rustc-link-search={}", env!("EVENT_LIB_DIR"));
     println!("cargo:rerun-if-changed={}/libevent_bindings.rlib",env!("EVENT_LIB_DIR"));''')
-    (tree/'web/build.rs').write_text(build)
+    # A prebuilt stock publisher can share the linked target directory.
+    # Distinct build-script paths force Cargo to resolve the K search path.
+    manifest=(root/'web/Cargo.toml').read_text().replace('[package]', '[package]\nbuild = "events_linked_build.rs"')
+    (tree/'web/Cargo.toml').write_text(manifest)
+    (tree/'web/build.rs').write_bytes((root/'web/build.rs').read_bytes())
+    (tree/'web/events_linked_build.rs').write_text(build)
     original=(base/'events.rs').read_text().split('#[rustfmt::skip]')[0]
     for name,const in [('Attachment','ATTACHMENTS'),('Carried','CARRIED')]:
         variants=re.findall(r'    (\w+),',original.split('enum '+name+' {')[1].split('}')[0])

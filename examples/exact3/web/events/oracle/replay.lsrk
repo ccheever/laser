@@ -989,3 +989,42 @@ pub fn test_web_events_command_queries() -> bool:
 	if not web_commands_wants(tags: tags.as_slice(), key: 1): return false
 	tags[2]=15
 	return not web_commands_wants(tags: tags.as_slice(), key: 1)
+
+pub fn test_web_events_ink_absence() -> bool:
+	facets fuel
+	if web_events_ink_step(ink: 0, answer: 0)!=0: return false
+	if web_events_ink_step(ink: 1, answer: 0)!=1: return false
+	if web_events_ink_step(ink: 0, answer: 1)!=2: return false
+	if web_events_ink_step(ink: 1, answer: 1)!=2: return false
+	var ids: FixedArray[u32,1]=fixed_new()
+	if web_events_ink_finish(answers: b"\x00", edit excluded: ids.as_mut_slice())!=0: return false
+	if web_events_ink_finish(answers: b"\x05\x00", edit excluded: ids.as_mut_slice())!=1: return false
+	return web_events_ink_finish(answers: b"\x00\x01", edit excluded: ids.as_mut_slice())==2 and ids[0]==1
+
+pub fn test_web_events_unknown_focus_count() -> bool:
+	facets fuel
+	var path: FixedArray[u32,3]=fixed_new()
+	path[0]=17
+	path[1]=2
+	path[2]=0xffffffff
+	var tally=WebEventsFocus(nearest: 0, local: 0, mounted: 0)
+	if not web_events_focus_add(origin: path.as_slice().take(0), arms: path.as_slice(), edit tally:): return false
+	if tally.mounted!=0 or web_focus_step(origin: path.as_slice().take(0), arms: path.as_slice(), state: 0)!=0: return false
+	path[2]=0
+	if web_events_focus_add(origin: path.as_slice().take(0), arms: path.as_slice(), edit tally:): return false
+	path[2]=0xfffffffe
+	return web_focus_step(origin: path.as_slice().take(0), arms: path.as_slice(), state: 0)==2
+
+pub fn test_web_events_numeric_key() -> bool:
+	facets fuel
+	var row: FixedArray[u32,5]=fixed_new()
+	row[0]=2
+	row[1]=5
+	row[3]=1
+	row[4]=9
+	if not web_events_table(data: b"x\xff\xff\xff\xff\xff\xff\xff\xff", rows: row.as_slice()): return false
+	if web_events_table(data: b"\xff12345678", rows: row.as_slice()): return false
+	row[2]=1
+	if not web_events_table(data: b"\xff12345678", rows: row.as_slice()): return false
+	row[2]=2
+	return not web_events_table(data: b"x12345678", rows: row.as_slice())

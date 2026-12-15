@@ -19,7 +19,9 @@ behind a successful differential check.
 checkpoints without rebuilding. They check the host, compiler, Rust pin,
 rustc and a fingerprint covering the K, bindings, adapters, drivers,
 replay and vectors. Reports require all eight successful adapter
-traces, two refusal traces and rejection of the original substitution.
+traces, two refusal traces and rejection of the original substitution. The direct comparison rejected all eight
+early returns and the byte-identical substitution, and compared one
+million generated route plans.
 
 ## F2. Refuse the Rust result when K was skipped
 
@@ -48,8 +50,9 @@ The replay tests seven, eight and nine bytes, both sides of 65535
 and exact negative-zero text. Harvest records original policy results
 including the smallest subnormal, largest finite binary64, signed
 minimum, unsigned maximum, decimal exponents and nested numeric errors.
-The generated comparison checks the original derives in Rust against
-K. JSON excludes non-finite numbers. The separate range probe treats
+One million inputs per schema matched the original Rust derives.
+Another million checked numeric messages with 250,000 unsigned integers,
+250,000 negative integers and 500,000 finite binary64 values. JSON excludes non-finite numbers. The separate range probe treats
 NaNs by class.
 
 ## F4. Verify the group in the lead assembly
@@ -58,7 +61,11 @@ NaNs by class.
 the small lead subset, the lead's unheld groups and the full crate
 with and without events. The old duplicate NumWidth is resolved in
 the merged assembler. The [assembly report](join.json) gives the
-current conflicts, sources and control. No sibling source was edited.
+current conflicts, sources and control. On b6a8643bd both the full
+assembly and its control report 34 conflicts, starting with
+motion_word_is_number in edits and styles. The smaller assembly of
+embed, sanitize, facts and events passed for both targets. No sibling
+source was edited.
 
 ## Further partial work
 
@@ -70,3 +77,14 @@ three named predicates. The Rust owner still provides live expressions,
 snapshot and active-walk queries and commits results to the publisher.
 The named K callbacks cannot capture the build's Rust scope. These
 changes leave all four partial source rows open.
+
+
+## Build and retest notes
+
+The first linked run after a stock dependency warm-up reused Cargo's
+stock script and failed to locate event_bindings. The output remains in
+[the build log](oracle/failures/update6-stock-build-script.txt).
+The linked package now declares a distinct build-script target. Its
+unmodified unit test executable built with the warmed target directory.
+All test changes are in the private harness or replay. The pinned Rust
+tree and original package test inputs remain unchanged.
