@@ -50,7 +50,7 @@ def generated():
     call='publish(&self.plan, reader, numbers, tables, emit_covered);'
     assert tab.read_text().count(call)==1
     tab.write_text(tab.read_text().replace(call,call+'\n        #[cfg(test)] generated_publication(&self.plan,reader,numbers,tables);')+
-                   '\n#[cfg(test)]\n'+source('adapter/tabs.rs')+
+                   '\n#[cfg(test)]\n'+source('adapter/tabs.rs').replace('fn inputs(', '#[cfg(test)] fn inputs(')+
                    '\n#[cfg(test)] fn generated_tabs(plan:&exact_plan::Plan,reader:&ReaderProjection,numbers:&NodeNumbers,tables:&mut Tables,portable:bool) {\n'+body+
                    '\n}\n'+source('generated_publication.rs')+'\n#[test]'+test)
     args=['-p','exact-core-engine','--lib','--','native::ce_generated::','ce_tab_inputs','--nocapture']

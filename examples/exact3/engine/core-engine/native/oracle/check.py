@@ -175,11 +175,13 @@ def main():
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(max_workers=1) as worker:
         pending = worker.submit(faults) if stage in ('all','mutations') else None
-        if stage in ('all','oracle'):
-            report['rungs'][2]['harvest']=verify_reference()
+        # The admission scene is specific to the generator. Restore the
+        # pinned sources once for the harvest and all integration tests.
         if stage in ('all','generated'):
             from probes import generated
             report['rungs'][2]['generated']=generated()
+        if stage in ('all','oracle'):
+            report['rungs'][2]['harvest']=verify_reference()
         if stage in ('all','integrated'):
             from adapter_run import integrate
             from overlay import env

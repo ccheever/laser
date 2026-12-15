@@ -81,7 +81,7 @@ includes both source pins, the compiler binary digest and rustc version.
   It runs the million-input Rust comparisons independently of the
   integration gate. The generated run selects the admission scene and
   adds constructors for retained properties in the scratch copy only.
-  The harness restores those inputs before integration.
+  The harness restores those inputs before the Rust harvest and integration.
   The individual stages write JSON under CARGO_TARGET_DIR/native.
 * `./check.sh join` applies the lead’s join recipe to paint, engine and
   native, then verifies, builds and runs the shared source on native64.
@@ -91,7 +91,7 @@ includes both source pins, the compiler binary digest and rustc version.
   in bytes. The hardware was shared with other builds.
 
 The adapter directory has 1,436 source lines including its installer.
-Other oracle and check sources have 2,937 lines including tests,
+Other oracle and check sources have 2,951 lines including tests,
 measurement, the fixture generator and the runner. Counts exclude
 vector data, vendored dependencies and generated bindings. Neither
 scaffolding count contributes to ported Rust lines.
