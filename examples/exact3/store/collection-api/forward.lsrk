@@ -46,6 +46,24 @@ fn ca_view_row(edit h: Slice[u64], state: u32, present, record: bool) -> u32:
 	h[state+9]=2
 	return ca_view_position(edit h:, state:)
 
+// Double at two rows per bucket. Reserve before relinking the old
+// chains. No row, key or payload needs to move.
+fn ca_grow_keys(edit h: Slice[u64], table, slots, count: u32) -> u32:
+	facets fuel
+	let width=as_u32(h[table])
+	if count/2<width: return table
+	let next=ca_table_empty(edit h:, count: width*2)
+	if next==0: return 0
+	for i in 0..<width:
+		var link=as_u32(h[table+1+i])
+		while link!=0:
+			let after=as_u32(h[link+1])
+			let dst=ca_bucket(h:, table: next, slots:, fields: as_u32(h[link]))
+			h[link+1]=h[dst]
+			h[dst]=as_u64(link)
+			link=after
+	return next
+
 fn ca_view_finish_record(edit h: Slice[u64], state: u32) -> u32:
 	if h[state+7]!=0: return ca_view_fail(edit h:, state:, code: as_u32(h[state+7]), number: as_u32(h[state+6]))
 	let plan=as_u32(h[state])
@@ -59,6 +77,10 @@ fn ca_view_finish_record(edit h: Slice[u64], state: u32) -> u32:
 		h[state+1]=as_u64(table)
 		let first=as_u32(h[prev])
 		if not ca_remember(edit h:, table:, slots:, fields: as_u32(h[first+2])): return ca_view_fail(edit h:, state:, code: CA_FULL, number: CA_NONE)
+	if index>1:
+		let grown=ca_grow_keys(edit h:, table: as_u32(h[state+1]), slots:, count: as_u32(index))
+		if grown==0: return ca_view_fail(edit h:, state:, code: CA_FULL, number: CA_NONE)
+		h[state+1]=as_u64(grown)
 	if index>0 and not ca_remember(edit h:, table: as_u32(h[state+1]), slots:, fields:):
 		let first=as_u32(h[as_u32(h[plan+2])+1+as_u32(h[slots+1])])
 		return ca_view_fail(edit h:, state:, code: 213, number: as_u32(h[first]))

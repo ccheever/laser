@@ -321,3 +321,27 @@ pub fn test_ca_storage_empty_schema() -> bool:
 	a[0]=1
 	let bad=ca_storage(op: 1, top: 19, spec: a.as_slice(), args: a.as_slice(), edit h:)
 	return bad==0 and h[1]==as_u64(CA_LENGTH)
+
+pub fn test_ca_growing_table_retains_every_key() -> bool:
+	var words: FixedArray[u64, 128]=fixed_new()
+	let h=words.as_mut_slice()
+	if not ca_init(edit h:): return false
+	let slots=ca_pair(edit h:, a: 1, b: 0)
+	let table=ca_table_empty(edit h:, count: 2)
+	let refs=ca_vec(edit h:, n: 4)
+	for i in 0..<4:
+		let key=ca_pair(edit h:, a: 1, b: as_u64(i))
+		let fields=ca_pair(edit h:, a: 1, b: as_u64(key))
+		if not ca_remember(edit h:, table:, slots:, fields:): return false
+		h[refs+1+i]=as_u64(fields)
+	if ca_grow_keys(edit h:, table:, slots:, count: 3)!=table: return false
+	let mark=h[0]
+	h[0]=124
+	if ca_grow_keys(edit h:, table:, slots:, count: 4)!=0 or h[1]!=13: return false
+	h[0]=mark
+	h[1]=0
+	let next=ca_grow_keys(edit h:, table:, slots:, count: 4)
+	if next==0 or h[next]!=4: return false
+	for i in 0..<4:
+		if ca_remember(edit h:, table: next, slots:, fields: as_u32(h[refs+1+i])): return false
+	return h[1]==0
