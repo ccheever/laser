@@ -3,5 +3,5 @@ engine/core-regions/src/gated.rs,525,src,partial,3,gated.lsrk,Gate requests and 
 engine/core-regions/src/lib.rs,990,src,partial,3,lib.lsrk gated.lsrk,Typed and numbered keys and byte charges. Rust owns scopes and matching.
 engine/core-regions/src/mounted.rs,167,src,partial,3,mounted.lsrk event.lsrk,Site table and dispatch and named JSON envelopes. Rust retains Names and steps and argument conversion.
 engine/core-regions/src/template.rs,1429,src,partial,3,template.lsrk topology.lsrk,Addresses and topology queries and leaf predicates. Rust owns forest and render.
-engine/core-regions/src/template/components.rs,256,src,partial,3,components.lsrk,Scope and fill selection integrated. Rust retains call entry.
+engine/core-regions/src/template/components.rs,256,src,partial,3,components.lsrk,Scope and fill selection integrated. Call records and capture and initializer requests await full replay.
 engine/core-regions/src/template/delivered.rs,397,src,partial,3,delivered.lsrk landing.lsrk,Bytecode and delivered walk integrated. Admission requests and index conversion await full replay.

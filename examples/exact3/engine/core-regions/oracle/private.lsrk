@@ -180,3 +180,35 @@ pub fn test_cr_admission() -> bool:
 	if cr_place(number: true, bits: f64_to_bits(1.75))!=1: return false
 	if cr_place(number: true, bits: f64_to_bits(-1.0))!=0: return false
 	return cr_landing(phase: 9, ok: true, fields: 5, bits: 19)==11 and cr_key_bytes(6)==30
+
+pub fn test_cr_enter_call() -> bool:
+	var row: FixedArray[u32, 5]=fixed_new()
+	if not cr_call(props: 9, start: 7, count: 2, captured: true, outlet: 17, edit row: row.as_mut_slice()): return false
+	if row[0]!=9 or row[1]!=7 or row[4]!=17: return false
+	if cr_program(start: row[1], count: row[2], done: 1, ok: true)!=9: return false
+	if cr_program(start: row[1], count: row[2], done: 1, ok: false)!=18446744073709551615: return false
+	if cr_enter(row: row.as_slice(), done: 1, phase: 1, ok: true)!=1: return false
+	if cr_enter(row: row.as_slice(), done: 2, phase: 1, ok: true)!=2: return false
+	if cr_enter(row: row.as_slice(), done: 2, phase: 2, ok: false)!=0: return false
+	if cr_enter(row: row.as_slice(), done: 2, phase: 2, ok: true)!=4: return false
+	if cr_frame(row: row.as_slice(), retained: true)!=5: return false
+	row[3]=0
+	row[4]=CR_NONE
+	if cr_enter(row: row.as_slice(), done: 0, phase: 0, ok: true)!=3: return false
+	if cr_frame(row: row.as_slice(), retained: false)!=6: return false
+	row[2]=0
+	if cr_frame(row: row.as_slice(), retained: false)!=0: return false
+	var path: FixedArray[u8, 20]=fixed_new()
+	if cr_link_path(path: b"/0", kind: 117, id: 123, edit dst: path.as_mut_slice())!=9: return false
+	return cr_equal(a: path.as_slice(), b: b"/0:4:u123")
+
+pub fn test_cr_init_call() -> bool:
+	var state: FixedArray[u32, 2]=fixed_new()
+	for i in 0..<3:
+		if cr_init(edit state: state.as_mut_slice(), count: 2, ok: true)!=i+1: return false
+	if cr_init(edit state: state.as_mut_slice(), count: 2, ok: true)!=1 or state[0]!=1: return false
+	if cr_init(edit state: state.as_mut_slice(), count: 2, ok: false)!=0: return false
+	if cr_init(edit state: state.as_mut_slice(), count: 2, ok: true)!=2: return false
+	if cr_init(edit state: state.as_mut_slice(), count: 2, ok: false)!=5: return false
+	if cr_init(edit state: state.as_mut_slice(), count: 2, ok: true)!=3: return false
+	return cr_init(edit state: state.as_mut_slice(), count: 2, ok: true)==4 and state[0]==2

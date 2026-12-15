@@ -54,3 +54,5 @@ def apply(src):
     delivered.write_text(delivered.read_text()
         .replace("use exact_core_eval::{instruction, run, ResourcePart};","use exact_core_eval::{run, ResourcePart};")
         .replace("use exact_plan::{bytes::Reader, Items, Stdlib};","use exact_plan::Items;\n#[cfg(test)]\nuse exact_plan::Stdlib;"))
+    comp=src/"template/components.rs"
+    comp.write_text(comp.read_text().split("/// Lowered once")[0]+snippet("calls"))
