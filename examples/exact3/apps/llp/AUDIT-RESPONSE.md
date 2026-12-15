@@ -2,9 +2,11 @@
 
 This answers `AUDIT.md` (round 2, opus, revision `513a16a27`) and
 `AUDIT-2.md` (neon, revision `f871cbfb9`). Every check named here runs from
-`./check.sh` in this directory unless the line says otherwise. The compiler
-is `91ed8193` and Rust is 1.100.1. Counts are from the run recorded in
-`evidence.json`.
+`./check.sh` in this directory unless the line says otherwise. STEER named
+compiler `91ed8193`; Update 6 of `COMPILER.md` moved the pin to `335a4d45`
+during this round, and the branch merges `origin/port/exact3` at that pin.
+The final check ran under `335a4d45` with Rust 1.100.1. Counts are from the
+run recorded in `evidence.json`.
 
 ## AUDIT.md
 

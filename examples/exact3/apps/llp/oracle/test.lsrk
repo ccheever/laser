@@ -271,6 +271,7 @@ fn llp_appends() -> bool:
 	if llp_append(name: b"abc",key: key.as_slice(),rp: 4,kp: 2,np: 9,edit row: row.as_mut_slice(),edit keys: keys.as_mut_slice(),edit names: names.as_mut_slice()): return false
 	if llp_append(name: b"abcd",key: key.as_slice(),rp: 4,kp: 2,np: 5,edit row: row.as_mut_slice(),edit keys: keys.as_mut_slice(),edit names: names.as_mut_slice()): return false
 	if llp_append(name: b"abc",key: key.as_slice(),rp: 4,kp: 3,np: 5,edit row: row.as_mut_slice(),edit keys: keys.as_mut_slice(),edit names: names.as_mut_slice()): return false
+	if not llp_append(name: b"",key: key.as_slice().take(0),rp: 0,kp: 4,np: 8,edit row: row.as_mut_slice(),edit keys: keys.as_mut_slice(),edit names: names.as_mut_slice()): return false
 	if not llp_append(name: b"abc",key: key.as_slice(),rp: 4,kp: 2,np: 5,edit row: row.as_mut_slice(),edit keys: keys.as_mut_slice(),edit names: names.as_mut_slice()): return false
 	if row[4]!=2 or row[5]!=2 or row[6]!=5 or row[7]!=3: return false
 	if keys[2]!=7 or keys[3]!=9: return false
@@ -317,6 +318,7 @@ pub fn test_reader_bounds() -> bool:
 	if llp_locate(paths: b"\x01\x00\x00\x00a\x02\x00",key: b"b")!=0xffffffffffffffff: return false
 	if llp_locate(paths: b"\x01\x00\x00\x00a\x02\x00\x00",key: b"b")!=0xffffffffffffffff: return false
 	if llp_locate(paths: b"\x01\x00\x00\x00a\x01\x00\x00\x00b",key: b"b")!=1: return false
+	if llp_locate(paths: b"\x01\x00\x00\x00a\x00\x00\x00\x00",key: b"")!=1: return false
 	if llp_locate(paths: b"\x01\x00\x00\x00a\x01\x00\x00\x00b",key: b"cc")!=0x600000002: return false
 	var b: FixedArray[u8,304]=fixed_new()
 	for i in 0..<4:

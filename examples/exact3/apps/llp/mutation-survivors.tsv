@@ -12,3 +12,10 @@ corpus.lsrk	166	2	1	Heap construction then also sifts the leaves n/2..n-1, which
 corpus.lsrk	171	>	>=	The extra pass at end == 1 swaps order[0] with itself and sifts an empty heap.
 corpus.lsrk	171	1	0	Same as end>=1: the extra pass at end == 1 swaps order[0] with itself and sifts an empty heap.
 corpus.lsrk	257	+	-	rp-0 equals rp+0.
+corpus.lsrk	223	or	and	Steps 9 and 10 return 10 on every later path as well: with cancel they are outside 1..6, and without it no step test matches them.
+corpus.lsrk	223	step==9 or step==10	false	Same as the line 223 and change: every later path returns 10 for steps 9 and 10.
+corpus.lsrk	250	>	>=	At rp == row.len the next test row.len-rp<4 refuses as well.
+reader.lsrk	17	>	>=	Differs only for a key of 4 GiB less 4 bytes, which no caller can lend: the key and its 4-byte length must fit a u32 storage request and Wasm memory.
+reader.lsrk	17	key.len>0xfffffffb	false	Same as the line 17 >= change: only a key of at least 4 GiB less 4 bytes reaches it.
+reader.lsrk	17	0xfffffffb	0xfffffffc	Same as the line 17 >= change: only a key of at least 4 GiB less 4 bytes reaches it.
+wire.lsrk	32	0	1	The four bytes are a length placeholder. Every llp_begin is paired with an llp_end that overwrites them, and when the writer has failed the caller refuses the whole reply.
