@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/syntax/src/normalize_vnext.rs,1376,src,partial,1,normalize/store.lsrk normalize/root.lsrk,Root selection only
-contract/syntax/src/normalize_vnext/outcome.rs,632,src,untouched,0,,Interface only
+contract/syntax/src/normalize_vnext.rs,1376,src,partial,1,normalize/store.lsrk normalize/root.lsrk normalize/document.lsrk normalize/objects.lsrk normalize/entry.lsrk normalize/normalize.lsrk normalize/inheritance.lsrk normalize/vocab.lsrk,Root vocabularies inheritance and reduced motion. Component lowering incomplete
+contract/syntax/src/normalize_vnext/outcome.rs,632,src,partial,1,normalize/outcome.lsrk,Outcome rewriting and hoists. Dedicated vectors pending
 contract/syntax/src/normalize_vnext/view.rs,924,src,untouched,0,,Interface only

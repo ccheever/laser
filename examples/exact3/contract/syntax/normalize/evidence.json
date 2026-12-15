@@ -4,15 +4,16 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
-    "command": "laser verify graph.lsrk --lean",
-    "approved": 1580,
-    "residual": 1127
+    "command": "laser build norm.lsrk --release --lean (focused join)",
+    "approved": 865,
+    "residual": 226
   },
-  "rung2": {
+  "slice": {
     "command": "./check.sh (laser test cases.lsrk)",
     "capture": "normalization calls 9974 unique 3976",
     "vectors": 3971,
     "tests": 7,
     "mutation": "3-arm parity test mutant.lsrk: 3/7 passed (Native -O3 == ASan/UBSan == Pilot) in 880.88 ms"
-  }
+  },
+  "differential": "cases 3927 changed 156 errors 0 mismatches 27"
 }

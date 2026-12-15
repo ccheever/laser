@@ -17,5 +17,6 @@ python3 "$group/../oracle/join.py" . lex tree members walk normalize
 "$LASER" verify graph.lsrk --lean > verify.log
 grep "LEAN CHECKED" verify.log
 if [[ ${1:-} == build ]]; then exit; fi
+"$LASER" build graph.lsrk --release --lean --emit-abi "$here/abi" --static-lib "$here/libnorm.a" >native.log
+rustc --edition 2024 --crate-name norm_ffi --crate-type rlib abi/graph.rs -O -L "$here" -l static=norm -o libnorm_ffi.rlib
 source "$group/oracle/stock.sh"
-source "$group/oracle/slice.sh"

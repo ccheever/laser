@@ -1,30 +1,54 @@
-use contract_syntax::*;
-fn sample(mut f: File) {
-    let names: Vec<_> = f.components.iter().map(|c| c.name.clone()).collect();
-    let app = f.vnext().and_then(|v| v.app.as_ref()).map(|a| a.root.clone());
-    let result = normalize_merged(&mut f);
-    let pos = if result.as_ref().is_err_and(|e| e.id == "syntax-app-unknown-root") {
-        u32::MAX
-    } else {
-        f.components.first().map_or(0, |c| names.iter().position(|v| v == &c.name).unwrap() as u32)
-    };
-    println!("{} {} {}", pos, app.as_deref().unwrap_or("-"), if names.is_empty() { "-".into() } else { names.join(",") });
+#![allow(unused)]
+include!(concat!(env!("here"),"/codec.rs"));
+include!("adapter/call.rs");
+include!("fixtures.rs");
+fn pair(f:&File)->(Input,Input,u32,u32){
+    let mut w=Input::default();
+    f.write(&mut w);
+    let mut stock=f.clone();
+    let err=normalize_merged(&mut stock).err();
+    let mut expected=Input::default();
+    let root=stock.write(&mut expected) as u32;
+    let diagnostic=err.write(&mut expected) as u32;
+    (w,expected,root,diagnostic)
 }
-fn main() {
-    let mut b = include_bytes!(concat!(env!("here"),"/inputs.bin")).as_slice();
-    while !b.is_empty() {
-        let sid = u32::from_le_bytes(b[0..4].try_into().unwrap());
-        let n = u32::from_le_bytes(b[4..8].try_into().unwrap()) as usize;
-        let s = std::str::from_utf8(&b[8..8+n]).unwrap();
-        if let Ok(f)=parse_source_partial_raw(s,sid) { sample(f); } else { eprintln!("outer refusal {s:?}"); }
-        b = &b[8+n..];
-    }
-    for i in 0..5 {
-        let mut f = File::default();
-        for name in ["Alpha","Beta","Beta","Gamma"] {
-            f.components.push(Component{name:name.into(),..Default::default()});
+fn main(){
+    let data=std::fs::read("inputs.bin").unwrap();
+    let mut b=data.as_slice();
+    let mut cases=0;
+    let mut errors=0;
+    let mut changed=0;
+    let mut mismatches=0;
+    let mut detail=std::io::BufWriter::new(std::fs::File::create("answers.bin").unwrap());
+    let mut run=|f:File|{
+        use std::io::Write;
+        let (w,e,root,err)=pair(&f);
+        let before=w.packed();
+        let after=e.packed();
+        cases+=1;
+        if err!=u32::MAX {errors+=1;}
+        if before!=after {changed+=1;}
+        for x in [cases,root,err]{detail.write_all(&x.to_le_bytes()).unwrap();}
+        detail.write_all(&before).unwrap();
+        detail.write_all(&after).unwrap();
+        let (d,s)=invoke(&w);
+        let expect=e.document();
+        if s[5]!=root || s[6]!=err || d.rows!=expect.rows || d.cells!=expect.cells || d.ranges!=expect.ranges || d.edges!=expect.edges || d.bytes!=expect.bytes{
+            mismatches+=1;
+            if mismatches<=10 {
+                eprintln!("mismatch {cases} {:?} expected {root} {err} got {s:?}",f.components.iter().map(|c|&c.name).take(4).collect::<Vec<_>>());
+                let show=|doc:&Output,id:u32,error:u32|format!("{:#?}\n{:#?}",File::read(doc,id.into()),Option::<SyntaxError>::read(doc,error.into()));
+                for (key,str) in [("rust",show(&expect,root,err)),("k",show(&d,s[5],s[6]))]{
+                    std::fs::write(format!("{cases}.{key}"),str).unwrap();
+                }
+            }
         }
-        f.names.vnext_mut().app = Some(AppDecl{root:["Alpha","Beta","Gamma","Unknown","β"][i].into(),capabilities:vec![],span:Span::point(2,1)});
-        sample(f);
+    };
+    for f in fixtures(){run(f);}
+    while !b.is_empty(){
+        let w=Input::unpack(&mut b);
+        run(File::read(&w.document(),(w.nr-1).into()));
     }
+    println!("cases {cases} changed {changed} errors {errors} mismatches {mismatches}");
+    assert_eq!(mismatches,0);
 }

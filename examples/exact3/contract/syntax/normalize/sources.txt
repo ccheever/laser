@@ -1,2 +1,9 @@
 store.lsrk
 root.lsrk
+objects.lsrk
+document.lsrk
+outcome.lsrk
+normalize.lsrk
+entry.lsrk
+vocab.lsrk
+inheritance.lsrk

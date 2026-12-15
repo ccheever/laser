@@ -20,11 +20,11 @@ fn cs_norm_len(a: Slice[u64], x: u32) -> u32:
   return as_u32(a[x+2])
 
 fn cs_norm_get(a: Slice[u64], x, i: u32) -> u32:
-  if x==0: return 0
+  if x==0 or i>=cs_norm_len(a:, x:): return 0
   return as_u32(a[as_u32(a[x+4])+i])
 
 fn cs_norm_set(edit a: Slice[u64], x, i, v: u32) -> unit:
-  if x!=0: a[as_u32(a[x+4])+i]=as_u64(v)
+  if x!=0 and i<cs_norm_len(a:, x:): a[as_u32(a[x+4])+i]=as_u64(v)
   return
 
 fn cs_norm_text(edit a: Slice[u64], s: Slice[u8]) -> u32:
