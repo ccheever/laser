@@ -755,3 +755,14 @@ source /home/ccheever/k-port/lanes/plan-lead/lane-env.sh
 cd "$LANE_ROOT/laser/examples/exact3/plan"
 bash oracle/run.sh
 ```
+
+The reader takes the same immutable data loan at every call. Read
+`r.error.tag` before using its answer. Zero means success, one gives the
+short read's needed and available bytes in x and y, ten gives the bad
+count in x, and eleven means invalid UTF-8. A failed count consumes its
+prefix and invalid text consumes its declared bytes. Sticky keeps the
+first error and returns zero on later reads. Ordinary reads start afresh.
+`plan_reader_peek` returns PLAN_NONE at end. A successful borrowed str is
+a validated PlanBytes inside data. Use the raw u64 of an f64 field to
+round-trip NaNs exactly. The reader oracle cross-checks both modes,
+including progress through the following byte, with full-state Wasm replay.
