@@ -52,12 +52,12 @@ comparison and clock faults ran before the pin change.
 | Native index surface | seven fingerprints, 18 thread samples, 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
 | Session owner | 296/296 native and wasm32 | 6,338 operations in 241 traces plus 55 private tests |
 | Session portable subset | Node passed | 226 launch and modal cases |
-| Native session adapter | 6,319/6,319 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
-| Joined graph | 10/10 | Eleven groups through op 95 on base 006 with the upstream static site archive |
+| Native session adapter | 6,338/6,338 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
+| Joined graph | 10/10 | Eleven groups through op 96 on base 006 with the upstream static site archive |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 2,089 references in 310 LLP documents |
 
 Lean certified 662/1,323 sites on the index trace, 3,153/4,566 on the
-session trace and 6,070/11,849 on the joined helpers. Focused replay evidence is separate from the
+session trace and 6,072/11,851 on the joined helpers. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
 targeted end, rollback and visit mutations were detected. All five error formatting mutations, seven resource visibility changes, six page failure changes and two journal rollback changes were caught. The earlier 1,059-call command slice
@@ -582,3 +582,14 @@ The first op 96 mounted trace failed its harness assertion
 the derive, missing the two reserved delivery cells. The corrected
 check requires the private stop at 5 on turns zero, one, three and
 five. The adapter and stock output are unchanged.
+
+The op 96 mounted retry matched 6,338/6,338 operations. The
+component tests passed 2/2 and the million-row work test passed
+1/1 with the same 47,140 and 67,392 bytes. The eleven-group link
+passed all ten steps with 6,072 of 11,851 sites certified.
+
+The first op 98 replay stopped at "missing session replay results"
+after 301/301 native tests passed. Its count included 244 traces
+and 56 private tests but omitted the imported test_loc_policy. The
+checker now enumerates provider tests separately on both targets.
+No test or expected answer was removed.
