@@ -118,3 +118,40 @@ the calling session. An action hook has a separate loan.
 The payload and trap stay with the selected provider until the
 terminal result. The host must preserve the same scope through all
 attempts. An unsupported attempt may publish nothing.
+
+## Committed and pending timer slots
+
+Import `CpTimerWords` and `CpTimerEdit` from `shared/timer_types.lsrk`.
+These are the seven u64 words used by clocks, in order, and a u32
+slot index paired with those words. The fields are armed, tag,
+payload, deadline, base, beat and rearmed. Deadlines and bases
+carry f64 bits. Tags 0 through 3 identify absent, text, number and
+Boolean keys. The clock functions validate and normalize these
+inputs. The slot table retains the text bytes with their version.
+
+Import the following calls from `shared/timer_table.lsrk`. Give the
+table one empty Arena[u64] and keep it private to the owner. Pass
+only validated clock output and UTF-8 key loans. Never modify the
+arena outside this interface.
+
+- `cp_timer_open(edit rows, count)` creates a positive number of
+  slots. `cp_timer_reset(edit rows, count)` also accepts an existing
+  table and replaces it after acquiring any needed space.
+- `cp_timer_slot(words)` unpacks exactly seven words. Initialize
+  each slot with `cp_timer_adjust(edit rows, update)`. Later use
+  adjust for edits that leave the key unchanged, outside a batch.
+- `cp_timer_read(rows, index, edit dst)` reads the committed version
+  into at least eight words. Word 7 gives the byte length. Text starts
+  at word 8, little endian. Return 6 requests a larger buffer. Return
+  8 rejects an absent index. Return 0 means the whole row fits.
+- `cp_timer_begin(edit rows)` discards earlier pending work and starts
+  a batch. `cp_timer_stage(edit rows, update, key)` accepts edits in
+  strictly increasing slot order. Supply bytes only for a text key.
+- `cp_timer_seal(edit rows)` finishes the candidate before commit
+  and reports the number of edits, or 0xffffffff on refusal. On a
+  false return or a refusal discard the candidate. A read during
+  this sequence still returns the prior committed row.
+- `cp_timer_publish(edit rows, changes)` requires a complete candidate
+  and a matching count. It allocates nothing. On abort call
+  `cp_timer_discard(edit rows)`. Release both versions by dropping
+  the owner. For wasm32 make the arena local to one invocation.

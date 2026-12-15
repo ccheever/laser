@@ -15,6 +15,7 @@ canonical_routes.lsrk
 canonical_data.lsrk
 canonical_scene.lsrk
 timer_views.lsrk
+timer_table.lsrk
 journal.lsrk
 frames.lsrk
 settlement.lsrk

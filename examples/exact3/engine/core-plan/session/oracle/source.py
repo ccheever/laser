@@ -157,14 +157,20 @@ def shared_declarations():
     # bodies that ordinary clients import from the shared modules.
     folder = Path(__file__).resolve().parents[2] / "shared"
     for filename in ("settings_types.lsrk", "settings.lsrk", "admission_types.lsrk", "admission.lsrk",
-                     "image_types.lsrk", "image.lsrk", "run_types.lsrk", "run.lsrk"):
+                     "image_types.lsrk", "image.lsrk", "run_types.lsrk", "run.lsrk",
+                     "timer_types.lsrk", "timer_table.lsrk"):
         path = folder / filename
         source = path.read_text()
         for header in ['from "types.lsrk" import CpAdmitted', 'from "settings_types.lsrk" import CpRootSettings',
                        'from "admission_types.lsrk" import CpBootCursor',
                        'from "image_types.lsrk" import CpImageSlot', 'from "image_types.lsrk" import CpImageReads',
-                       'from "run_types.lsrk" import CpRunLink', 'from "run_types.lsrk" import CpRunCall']:
+                       'from "run_types.lsrk" import CpRunLink', 'from "run_types.lsrk" import CpRunCall',
+                       'from "timer_types.lsrk" import CpTimerWords', 'from "timer_types.lsrk" import CpTimerEdit']:
             source = source.removeprefix(header + "\n")
+        # Arena loans stay inside a single wasm invocation. Sibling
+        # clients import them, but the standalone join must keep them local.
+        if filename == "timer_table.lsrk":
+            source = source.replace("pub fn cp_timer_", "fn cp_timer_")
         yield "shared/" + filename, source
 
 
@@ -209,7 +215,7 @@ def implementation():
 
 
 def private_tests():
-    return "\n".join(Path("oracle", name).read_text() for name in ("private.lsrk", "transaction_private.lsrk", "command_private.lsrk", "setting_private.lsrk", "boot_private.lsrk", "image_trace.lsrk", "run_trace.lsrk"))
+    return "\n".join(Path("oracle", name).read_text() for name in ("private.lsrk", "transaction_private.lsrk", "command_private.lsrk", "setting_private.lsrk", "boot_private.lsrk", "image_trace.lsrk", "run_trace.lsrk", "timer_private.lsrk"))
 
 
 def tests(data):
@@ -254,7 +260,7 @@ def tests(data):
     sys.path.insert(0, str(Path("../oracle").resolve()))
     from owner_replay import native_fields
     code = native_fields(Path("oracle/replay.lsrk").read_text(), "owner.lsrk",
-                         "cp_session_send_registered", {"s": "cp_session_empty", "settings": "cp_session_no_settings"})
+                         "cp_session_send_tables", {"s": "cp_session_empty", "settings": "cp_session_no_settings"})
     for name, sequence in traces.items():
         literal = "".join(f"\\x{b:02x}" for b in sequence)
         code += f'\npub fn test_cp_session_{name}() -> u32:\n\tfacets no_gc, fuel\n\treturn cp_session_replay(b"{literal}")\n'

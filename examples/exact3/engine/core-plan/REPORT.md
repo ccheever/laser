@@ -11,8 +11,8 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,770 and 3,441 production K lines respectively.
-The shared modules contain another 275 production lines. All twenty
+and session, 1,770 and 3,484 production K lines respectively.
+The shared modules contain another 455 production lines. All twenty
 other groups can start from the published interfaces and linked slices.
 Nine collaborator directories have landed through 549c1a092f. The
 lead answered their notes without changing the shared layout. All
@@ -56,11 +56,11 @@ and clock faults ran before both compiler changes.
 | Session owner | 398/398 native and wasm32 | 9,384 operations in 319 traces, 78 private tests and one provider test |
 | Session portable subset | Node passed | 292 portable cases through admission |
 | Native session adapter | 9,384/9,384 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
-| Joined graph | 27/27 | Eleven groups through op 128 on base 007 with the upstream static site archive |
+| Joined graph | 30/30 | Eleven groups through op 136 on base 007 with the upstream static site archive |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 2,233 references in 328 LLP documents |
 
 Lean certified 672/1,344 sites on the index trace, 6,956/9,504 on the
-session trace through RunLink and 9,146/15,849 on the joined helpers. Focused replay evidence is separate from the
+session trace through RunLink and 9,227/16,007 on the joined helpers. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
 targeted end, rollback and visit mutations were detected. All five error formatting mutations, seven resource visibility changes, six page failure changes and two journal rollback changes were caught. The earlier 1,059-call command slice
@@ -1136,3 +1136,29 @@ standalone regeneration with all boundary probes passed 398/398
 for each target and all 292 portable cases. Its wasm32 build has
 6,956 approved sites and 2,548 residual sites. The combined run
 remains pinned to the earlier admission snapshot.
+
+## Timer table publication
+
+The new shared CpTimerWords and CpTimerEdit leave the existing
+CpTimerSlot and CpTimerUpdate layouts intact. The timer storage
+seam covers 5,164 lines in five files. It frees no additional
+whole file yet. The session arena holds the live and pending
+images and packed text. Rust lends the evaluator code and keeps
+a projection of armed and next_ms for existing readers. The
+session tests use 508 new calls including the launch and compare
+every slot around all 32 subsets of five timers.
+
+The first standalone wasm32 build tried to export a helper with
+an Arena argument and failed. See BLOCKERS.md. After limiting
+visibility in the join, the first 399 tests passed on both targets.
+The joined build passed all 30 steps after adding reset and the
+private protocol checks. The direct shared tests passed 3/3 on
+each target. The ten targeted changes were all detected. The
+first mounted kept-order test passed. The full standalone replay,
+broader mutation sweep and the remaining mounted checks are pending.
+
+The 22:57 UTC merge was current. The combined admission snapshot's
+stock cost run passed 25, ignored six and failed zero. The index
+coordinator remains paused during these timer checks to fit the
+four-process budget. Earlier in the lane a scheduling overlap
+briefly exceeded that budget. I corrected the scheduling.

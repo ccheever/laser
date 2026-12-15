@@ -350,6 +350,11 @@ def adapted_session(work, dest, env, records):
     if len(requested) != 16 or names != wanted:
         raise RuntimeError(f"unexpected K name lookups {len(names)}, first calls {names[:16]}")
     timers = re.findall(r"^K timers (\d+) armed (\d+)$", (work / "adapted-session.log").read_text(), re.M)
+    published = re.findall(r"^K timer publication (\d+) (\d+)$", (work / "adapted-session.log").read_text(), re.M)
+    counts = [(int(n), int(m)) for n, m in published]
+    if not any(m for n,m in counts) or any(m>n for n,m in counts):
+        raise RuntimeError(f"missing or invalid timer publications {counts}")
+    item.update(timer_publications=len(counts), timer_changes=sum(m for _,m in counts))
     item["timer_views"] = [[int(n), int(active)] for n, active in timers]
     inherited = [[1, int(line.split("\t")[-1].split(",")[0])] for line in expected.splitlines()
                  if line.startswith("change_key\t38\t")]
@@ -778,9 +783,10 @@ def integrated(work, rust, target, records):
                 print(output[-1200:], flush=True)
     if all(r["passed"] for r in records):
         adapted_session(work, dest, env, records)
-        from faults import settings_faults, image_faults, run_faults
+        from faults import settings_faults, image_faults, run_faults, timer_faults
         settings_faults(work, dest, env, records)
         image_faults(work, dest, env, records)
         run_faults(work, dest, env, records)
+        timer_faults(work, dest, env, records)
     if totals:
         raise RuntimeError(f"{totals} integration runs failed or diverged. See rung 3.")

@@ -20,7 +20,7 @@ EDITS.update({
     "geometry": ("if msg[0]!=0 or msg[1]!=0", "if msg[0]!=0 and msg[1]!=0"),
     "drop_prior": ("while drained.len>result:", "while drained.len>result+1:"),
     "retry": ("while drained.len>mark: drained.pop()\n\t\t\t\t\treturn 6", "while drained.len>0: drained.pop()\n\t\t\t\t\treturn 6"),
-    "refusal": ("while rows.len>size:", "while rows.len>0:"),
+    "refusal": ("\t\t\twhile rows.len>size:", "\t\t\twhile rows.len>0:"),
     "mount_gate": ("if s.mounted:\n\t\t\tif not cp_session_insert", "if not s.mounted:\n\t\t\tif not cp_session_insert"),
     "offset": ("pos+start+i", "pos+i"),
 })
@@ -827,4 +827,17 @@ EDITS.update({
     'run_extra': ('else if request==4: call.request=7', 'else if request==4: call.request=5'),
     'run_wrong': ('if request!=call.request or request==0','if request==0'),
     'run_bad_reply': ('if reply>2: return 0\n\tvar c=CpRunCall', 'if reply>=2: return 0\n\tvar c=CpRunCall'),
+})
+
+EDITS.update({
+    'table_commit': ('let width=rows.len-base\n\tfor i in 0..<width:', 'let width=rows.len-base\n\tfor i in 0..<width-1:'),
+    'table_live': ('let at=4+8*index\n\tfor i in 0..<7: dst', 'let at=4+8*index\n\tfor i in 0..<6: dst'),
+    'table_staging': ('rows[3]=changes+1', 'rows[3]=changes'),
+    'table_order': ('as_u64(update.index)<rows.at(2)', 'as_u64(update.index)<=rows.at(2)'),
+    'table_size': ('dst[7]=as_u64(size)', 'dst[7]=0'),
+    'table_payload': ('rows[at+2]=slot.payload', 'rows[at+2]=slot.tag'),
+    'table_carry': ('let word=rows.at(start+j)\n\t\t\trows[target+j]=word', 'let word=rows.at(start+j)\n\t\t\trows[target+j]=word+1'),
+    'table_packed': ('as_u64(key[i])<<((i%8)*8)', 'as_u64(key[i])<<((i%8)*7)'),
+    'table_discard': ('rows[2]=0\n\trows[3]=0\n\treturn true', 'rows[2]=1\n\trows[3]=0\n\treturn true'),
+    'table_abort': ('if op==136:\n\t\tif not cp_timer_discard(edit rows:): return 8', 'if op==136:\n\t\tlet count=cp_timer_seal(edit rows:)\n\t\tif not cp_timer_publish(edit rows:, changes: count): return 8'),
 })

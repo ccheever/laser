@@ -104,3 +104,11 @@ def check_runs(log, item):
                     requests[2, 0], requests[3, 0], requests[4, 0], requests[4, 1]) == 0:
         raise RuntimeError(f"incomplete evaluator history {sites} {requests} {stack[:3]}")
     item.update(run_sites=dict(sites), evaluator_replies={f"{k}/{v}":n for (k,v),n in requests.items()})
+
+
+def timer_faults(work, dest, env, records):
+    missing = "assertion failed: state.timers[1].armed"
+    exercise(work, dest, env, records,
+             "state::timers::tests::frame_timer_uses_frame_interval_across_init_gate_step_and_live_reschedule",
+             "CP_TIMER_FAULT", dict(skip=missing, reply=missing),
+             location="state/timers.rs")

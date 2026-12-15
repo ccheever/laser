@@ -1692,3 +1692,26 @@ zero-length span at the end of the code pool. The added assertions
 refuse all eight changes. The remaining equivalent mutations have
 individual entries in mutation-survivors.tsv. The inner-loop change
 from incrementing by one to zero timed out.
+
+## Committed and pending timer storage
+
+A slot now has a fixed index and a variable key. Each image starts
+with eight words per slot. The last word carries the key byte count
+and a relative offset, so a forward copy of a sealed image publishes
+it without allocating or translating any pointers. An edit appends
+the preceding unchanged slots and their keys to the candidate first.
+Sealing fills in the suffix before the enclosing turn can commit.
+An abandoned batch truncates the arena to the last committed end.
+This copies every slot on a gated turn, including turns with no key
+changes. A dirty-index representation could reduce that cost. It
+would need to retain both old and pending text without invalidating
+the callbacks that read the committed slots.
+
+The original frame timer test rewrites its plan and calls init on
+the same session. A one-time open was insufficient. Reset now
+secures any extra space before replacing the old image. Reduced
+views of armed and next_ms stay on the Rust side for borrowed
+readers and the unmodified tests. Lowered gate and key code still
+uses the evaluator's Step type. The session join scopes arena
+helpers locally to keep the table inside one wasm32 invocation.
+See BLOCKERS.md for the failed direct export.

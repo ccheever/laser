@@ -984,3 +984,23 @@ a callback that reads a scope and can trap at pc 41. Missing links
 trap at pc 0 without calling it. Three further calls use the live
 marked-action fixture. The mounted check validates every initial
 target and fallback against the nested reply order.
+
+## Timer table
+
+Ops 129 through 136 use the session timer arena. Word 0 gives the
+count for reset (129), slot for in-place adjustment (130), committed
+read (131) or staging (133), and edit count for publish (135).
+Adjustment and staging borrow seven clock words in args. Staging
+takes the UTF-8 key in key. Read returns those seven words, a byte
+count and the packed key. Supply at least eight words. Retry status
+6 with enough room for the key. Op 132 begins a batch, 134 seals it
+and returns its count, and 136 discards it. See ../EXPORTS.md for
+the owner contract.
+
+The differential harness compiles the original timer keys, slots,
+updates and apply body. It visits all 32 subsets of five timers.
+It checks each committed row before and after each publication or
+discard. In the live adapter the clock provider still validates
+keys and computes each edit. Rust lends lowered code and projects
+armed and next_ms for existing readers. The K table owns all
+committed and staged words and key bytes.

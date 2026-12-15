@@ -419,7 +419,7 @@ impl Port {
                     let row = &plan.timers[i];
                     msg[3] = super::timers::flags(row) as u64 | (row.interval_ms as u64) << 32;
                     msg[4] = slot.armed as u64;
-                    msg[5] = slot.words[6];
+                    msg[5] = self.timer_view(i).0[6];
                     msg[6] = slot.next_ms.to_bits();
                 }
             }
@@ -439,8 +439,10 @@ impl Port {
         match msg[0] {
             0 => false,
             1 => {
-                timers[index].words[3] = msg[1];
-                timers[index].project();
+                let mut words = self.timer_view(index).0;
+                words[3] = msg[1];
+                self.timer_adjust(index, &words);
+                timers[index].project(words);
                 false
             }
             2 => true,
@@ -940,6 +942,7 @@ pub(super) fn setting_row(p: &super::Plan, id: super::SlotsId) -> u64 {
 include!("settings_bridge.rs");
 include!("image_bridge.rs");
 include!("run_bridge.rs");
+include!("timer_bridge.rs");
 
 mod viewport { include!("viewport.rs"); }
 

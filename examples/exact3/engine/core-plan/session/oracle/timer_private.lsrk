@@ -1,0 +1,26 @@
+pub fn test_cp_timer_protocol() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[u64]=arena_new(0)
+	var msg: FixedArray[u64,10]=fixed_new()
+	var args: FixedArray[u64,8]=fixed_new()
+	let a=args.as_slice().take(7)
+	if cp_session_timer_table(edit rows:, op: 129, key: b"", args: a, edit msg: msg.as_mut_slice().take_mut(0))!=8: return false
+	if cp_session_timer_table(edit rows:, op: 129, key: b"", args: a, edit msg: msg.as_mut_slice())!=8: return false
+	msg[0]=0x100000001
+	if cp_session_timer_table(edit rows:, op: 129, key: b"", args: a, edit msg: msg.as_mut_slice())!=8: return false
+	msg[0]=1
+	if cp_session_timer_table(edit rows:, op: 132, key: b"", args: a, edit msg: msg.as_mut_slice())!=8: return false
+	if cp_session_timer_table(edit rows:, op: 129, key: b"", args: a, edit msg: msg.as_mut_slice())!=0: return false
+	msg[0]=0
+	if cp_session_timer_table(edit rows:, op: 137, key: b"", args: a, edit msg: msg.as_mut_slice())!=8: return false
+	if cp_session_timer_table(edit rows:, op: 130, key: b"", args: a, edit msg: msg.as_mut_slice())!=8: return false
+	if cp_session_timer_table(edit rows:, op: 131, key: b"", args: a, edit msg: msg.as_mut_slice().take_mut(7))!=8: return false
+	if cp_session_timer_table(edit rows:, op: 131, key: b"", args: a, edit msg: msg.as_mut_slice().take_mut(8))!=0: return false
+	if cp_session_timer_table(edit rows:, op: 134, key: b"", args: a, edit msg: msg.as_mut_slice())!=6: return false
+	if cp_session_timer_table(edit rows:, op: 135, key: b"", args: a, edit msg: msg.as_mut_slice())!=8: return false
+	var valid: FixedArray[u64,8]=fixed_new()
+	valid[5]=1
+	if cp_session_timer_table(edit rows:, op: 130, key: b"", args: valid.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	if cp_session_timer_table(edit rows:, op: 133, key: b"", args: valid.as_slice().take(7), edit msg: msg.as_mut_slice())!=8: return false
+	msg[0]=1
+	return cp_session_timer_table(edit rows:, op: 130, key: b"", args: valid.as_slice().take(7), edit msg: msg.as_mut_slice())==8

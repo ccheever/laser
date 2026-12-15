@@ -795,3 +795,32 @@ The Rust RunLink signature remains the product boundary. Supply a
 nonzero loan for the linked callback and zero for absence. The
 session K dispatch never casts that handle to a function pointer.
 This is separate from the PlanRef lifetime requirement.
+
+## Live and pending timer storage
+
+### session
+
+Use the timer types and functions in `shared/timer_types.lsrk` and
+`shared/timer_table.lsrk` from the CpSession timer arena. Replace
+the Vec of pending updates in state.rs with TimerBatch. Seal it in
+state/settlement.rs before allowing the graph commit. Drop discards
+an abandoned candidate. Replace the timer deadline write at live
+completion with cp_timer_adjust. In state/mount.rs initialize the
+same owner before the first gate. In state/hooks.rs use the committed
+armed and deadline projections for reads and canonical bytes.
+The exact substitutions are in `session/oracle/adapter/timer_overlay.py`
+and `timer_bridge.rs`.
+
+### clocks
+
+Use those two shared modules for state/timers.rs. In init finish
+lowering the gate and key code, call cp_timer_reset once, then
+cp_timer_adjust for each cp_clocks_init result. In gate_step read the
+old words and key with cp_timer_read, begin a batch and pass every
+successful cp_clocks_apply result to cp_timer_stage in declaration
+order. Seal before returning. Replace apply's loop with a single
+cp_timer_publish. Use cp_timer_adjust on each side of the callback
+in step. The session overlay makes these changes on its scratch
+copy. Keep the existing clocks functions for scheduling, evaluation
+and key validation. The typed evaluator steps and diagnostic text
+are still open. These five overlapping files contain 5,164 lines.

@@ -3,6 +3,7 @@ use exact_core_plan::{Counts, IntoPlan, LaunchRoute, Links, PlanRef, require_sup
 mod boot_reference;
 use exact_core_plan::RunLink;
 mod run_reference;
+mod timer_reference;
 use exact_core::SlotId;
 use exact_core_plan::{ActionError, Session, StyleColumn};
 use exact_plan::Plan;
@@ -239,6 +240,7 @@ fn main() {
     callback_cases();
     source_cases();
     run_reference::cases(&stateful);
+    timer_reference::cases(&stateful);
     setting_candidates();
     boot_reference::cases(&stateful);
     viewport_cases();

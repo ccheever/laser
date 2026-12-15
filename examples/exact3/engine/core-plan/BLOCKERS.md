@@ -538,3 +538,24 @@ owner Small:
 `laser build nested.lsrk --release --lean --owner Small --emit-abi mini --static-lib mini/libmini.a`
 reported `native K build: unsupported persistent local __ko5_Small_state_meta`.
 The original session diagnostic ended in `__ko9_CpSession_state_s`.
+
+### Arena helpers in a wasm32 entry module on 335a4d45
+
+An exported call with a retained arena cannot cross the wasm32 ABI.
+This is the documented restriction on the entry module. I wanted to
+join a shared module verbatim, keeping its public visibility for
+other K modules. The minimal entry below fails when built as a
+standalone module with `--release --lean --target=wasm32`.
+
+```lsrk
+pub fn cp_timer_open(edit rows: Arena[u64], count: u32) -> bool:
+	facets no_gc, fuel
+	return rows.push(as_u64(count))
+```
+
+The session build reported "Wasm Arena, Pool and Handle values must
+stay inside a call. Export a function that operates on caller slices."
+Keeping these functions public in the original shared module works
+for direct imports. The session join changes the helpers to private
+functions and keeps the table inside each trace. The three shared
+timer tests passed on native and wasm32.
