@@ -60,7 +60,15 @@ fn web_styles_url(s: Slice[u8], at: u32) -> WebSpan:
 		if web_styles_space(c):
 			trailing=true
 			continue
-		if trailing or c==34 or c==39 or c==40 or c==127 or (c>0 and c<32): status=2
+		// In a bad URL only backslash and ')' can be escaped. The
+		// byte breaking a trailing whitespace run is already consumed.
+		if status==2:
+			if c==92 and i<s.len and (s[i]==41 or s[i]==92): i+=1
+			continue
+		if trailing:
+			status=2
+			continue
+		if c==34 or c==39 or c==40 or c==127 or (c>0 and c<32): status=2
 		if c==92 and i<s.len:
 			if web_styles_line(s[i]): status=2
 			i=web_styles_escape_end(s:, at: i)
@@ -76,7 +84,8 @@ fn web_styles_ident(s: Slice[u8], at: u32, edit name: Slice[u8]) -> WebSpan:
 		if c==92 or c==0:
 			i+=1
 			var x: u32=0
-			if c==92 and i<s.len:
+			if c==92 and i<s.len and s[i]==0: i+=1
+			else if c==92 and i<s.len:
 				let a=i
 				while i<s.len and i-a<6 and web_styles_hex(s[i])<16:
 					x=x*16+web_styles_hex(s[i])
