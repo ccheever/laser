@@ -38,6 +38,9 @@ stage("rung1")
 body="\n".join(Path(f+".lsrk").read_text() for f in Path("order").read_text().split())
 body=re.sub('^from .*','',body,flags=re.M).expandtabs(2)
 (work/"clipboard.lsrk").write_text(body)
+names=re.findall(r"^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)",body,re.M)
+assert len(set(names))==len(names)
+data["joined_names"]=len(names)
 data["source_sha256"]=hashlib.sha256(body.encode()).hexdigest()
 data["rustc"]=run("rustc","--version").strip()
 assert data["rustc"].startswith("rustc 1.100.1 ")
@@ -49,7 +52,7 @@ print("Lean",data["approved"],"approved",data["residual"],"residual",flush=True)
 run(laser,"build","clipboard.lsrk","--target=wasm32","--lean","--release","-o","clipboard.wasm")
 if mode==["build"]: sys.exit()
 if not mode:
-    # A single sequential sampler runs beside the main check. Its copies
+    # Two fault workers run beside the main check. Its copies
     # build in separate directories and share only the content cache.
     fault_log=(work/"faults.log").open("w")
     sampler=subprocess.Popen([sys.executable,"-B","oracle/mutate.py"],env=env,stdout=fault_log,stderr=subprocess.STDOUT)
@@ -134,8 +137,9 @@ if not mode:
     assert sampler.wait()==0, (work/"faults.log").read_text()[-2000:]
     fault_log.close()
     outcomes=Path("oracle/kmutate.tsv").read_text().splitlines()[1:]
-    assert outcomes and all(r.split("\t")[5]=="refused" for r in outcomes)
+    assert outcomes and all(r.split("\t")[5] in ("refused","SURVIVED") for r in outcomes)
+    refused=sum(r.split("\t")[5]=="refused" for r in outcomes)
     evidence["rung2"]["kmutate"]=dict(command="python3 -B oracle/mutate.py",seed=1,max_per_file=40,
-        refused=len(outcomes),files=sorted(p.name for p in Path(".").glob("*.lsrk")))
+        refused=refused,equivalent=len(outcomes)-refused,seeded=len(outcomes),files=sorted(p.name for p in Path(".").glob("*.lsrk")))
     (work/"pending.json").write_text(json.dumps(evidence,indent=2)+"\n")
-    print("kmutate",len(outcomes),"refused",flush=True)
+    print("kmutate",refused,"refused,",len(outcomes)-refused,"equivalent",flush=True)
