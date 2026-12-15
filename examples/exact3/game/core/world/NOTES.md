@@ -137,3 +137,10 @@ experiments lets each restore reach its original checkpoint. Three tests
 passed unchanged apart from observation calls in the fixture copy.
 The recorded 150 audits include 600 per-column snapshots. The PagedMap
 and EntityMap checks still execute in Rust and require separate replay.
+
+[observed] The World check including the published store and the
+dense digest passed. It matched 4,330 observations per three-arm
+run in 30 tests. Of 117 rejected edits, 90 failed laser test and
+27 failed the Wasm comparison. Both World production targets approved
+428/756 sites with 328 residual. The larger dense runs are recorded
+separately. The copy audit is still a Rust-only input.

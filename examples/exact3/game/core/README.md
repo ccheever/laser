@@ -20,8 +20,8 @@ the roll projections of World. [The World receipt](world/evidence.json)
 covers additional partial implementations and replayed transactions.
 Each source row counts the entire original file once, including any
 unported methods. The seven checked group ledgers and the base rows
-give five complete files, twelve partial files, five replayed tests
-and 144 untouched files.
+give six complete files, thirteen partial files, five replayed tests
+and 142 untouched files.
 
 The [frozen shared declarations](types.lsrk) and [base join](base/join)
 are ready for other writers. The base implementation covers

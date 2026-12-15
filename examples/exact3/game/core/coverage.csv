@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/core/examples/dense_digest.rs,12,example,untouched,0,,world
+game/core/examples/dense_digest.rs,12,example,complete,2,world/dense/digest.lsrk world/dense/twins.lsrk world/dense/geometry.lsrk,"world. The full K example owns initialization, run scans, updates, hashing and digest. Six digests matched native and Wasm. Pilot exercises smaller layouts and the zero-tick entry."
 game/core/examples/physics_baseline.rs,19,example,untouched,0,,history
 game/core/src/around.rs,25,src,untouched,0,,views
 game/core/src/authoring.rs,660,src,untouched,0,,content
@@ -91,7 +91,7 @@ game/core/tests/data.rs,327,test,untouched,0,,schema
 game/core/tests/deadlines.rs,157,test,untouched,0,,motion
 game/core/tests/declarations.rs,352,test,untouched,0,,schema
 game/core/tests/dense.rs,530,test,untouched,0,,world
-game/core/tests/dense/twins.rs,173,test,untouched,0,,world
+game/core/tests/dense/twins.rs,173,test,partial,2,world/dense/twins.lsrk world/dense/digest.lsrk world/oracle/dense/replay.lsrk,"world. Dense setup, ticks, replaced slots and uncached hash fold. Rust owns ordinary traversal, present and the panic variant."
 game/core/tests/derive_names.rs,41,test,untouched,0,,schema
 game/core/tests/description.rs,26,test,partial,1,schema/registry.lsrk schema/oracle/replay.py,schema. Drift description metadata and ordered ids. Layout checking pending.
 game/core/tests/development.rs,193,test,untouched,0,,queue
