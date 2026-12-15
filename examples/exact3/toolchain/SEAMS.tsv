@@ -21,7 +21,7 @@ app_json	object	toolchain/src/lib.rs,toolchain/src/trust_bridge.rs,toolchain/src
 Backup	object	toolchain/src/backup.rs,toolchain/src/publish.rs	1523	adopted
 AuthenticatedOriginFloor	payload	toolchain/src/trust_publish_floor.rs	1475	adopted
 VerifiedCatalog	payload	toolchain/src/catalog.rs,toolchain/src/main.rs	1475	adopted
-TrustLedger	storage	toolchain/src/publish.rs,toolchain/src/trust_ledger.rs	1434	open
+TrustLedger	storage	toolchain/src/publish.rs,toolchain/src/trust_ledger.rs	1434	adopted
 Complete	payload	toolchain/src/cache.rs,toolchain/src/cache_update.rs,toolchain/src/cache_windows.rs,toolchain/src/lib.rs	1419	open
 Durable	object	toolchain/src/ledger.rs,toolchain/src/publish.rs	1329	open
 Ledger	storage	toolchain/src/ledger.rs,toolchain/src/publish.rs	1329	open

@@ -2093,3 +2093,21 @@ The rotation preflight first reported xtc_receipt_install missing.
 Include backup.rs and trust_ledger.rs in its source scan so both
 direct calls and calls via xtc_publish are subject to the same audit.
 The ordinary suite and dependent gate are reported separately.
+
+### Signer trust ledger
+
+Rank 23 covers trust_ledger.rs and publish.rs, 1,434 overlapping
+lines. K controls optional loading, verification, rollback checking,
+staging and durability. The Rust driver retains the buffers and
+performs the requested signing and file operations. The pinned load
+and commit bodies and the real adapter agreed for one million pairs.
+We compared errors, the old and new pair, visible bytes and the order
+of operations with scripted signing and storage. The group replay
+passed 1,282 fixed cases. The harvest passed 23 million comparisons
+and 16 live stage pairs. All 12 sampled edits failed. Renaming the
+initialization loop index preserved a unique target for publish
+mutation 150. All 1,430 selectors resolve. Native and Wasm passed,
+including four rejected contract violations. Linked Lean on 3214567e
+reported 6,470 approved and 3,106 residual. Seven rotation tests
+passed stock and overlaid, with 433 fixed and 433 fresh traces and
+seven refused mutations. No private key was used for the mock.

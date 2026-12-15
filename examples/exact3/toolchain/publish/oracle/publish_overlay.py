@@ -76,10 +76,9 @@ def install_publish(base,replace):
     driver=Path(__file__).with_name('legs_driver.rs').read_text()
     file.write_text(s[:start]+driver+'\n'+s[start:])
     file=src/'trust_ledger.rs'
-    s=file.read_text()
-    i=s.index('            if prev.domain != next.domain')
-    j=s.index('        let bytes = sign_signer_floor',i)
-    file.write_text(s[:i]+'            crate::xtc_publish::floor(prev,next)?;\n        }\n'+s[j:])
+    s=replace(file.read_text(),'load','        Self::xtc_load(home,name,trusted)')
+    s=replace(s,'commit','        self.xtc_commit(path,home,key,trusted,next)')
+    file.write_text(s+'\n'+Path(__file__).with_name('trustledger_driver.rs').read_text())
     file=src/'backup.rs'
     file.write_text(replace(file.read_text(),'domain_channel_sha256','    crate::xtc_publish::backup(domain,channel)'))
     shutil.copyfile(Path(__file__).with_name('origin_driver.rs'),src/'origin.rs')

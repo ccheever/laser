@@ -729,3 +729,16 @@ the text and JSON paths. Resolve the first three slots against the head,
 the fourth against its authenticated digest and the fifth against the
 ordered pin indices. Removing the Rust output object still needs the
 API pin encoder and the CLI error writer.
+
+## Signer trust ledger
+
+### publish
+
+Import XtcTrustLedger, xtc_trustledger_new, xtc_trustledger_arg
+and xtc_trustledger_finish from shared/trustledger/xtc_trustledger.lsrk.
+The overlay for src/trust_ledger.rs uses xtc_trust_step in both load
+and commit. Keep the signed buffer paired with its checkpoint even
+when a replacement was visible before sync failed. The signer in
+src/publish.rs should borrow the current pair for backup and never
+advance it on a failed commit. The signing operation and verification
+of the signed document still use the Rust implementation.

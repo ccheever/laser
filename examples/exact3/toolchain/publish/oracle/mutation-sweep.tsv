@@ -71,3 +71,9 @@ publish/receipt_install.lsrk	15	1	==	!=	refused	3	if not trusted and (op==3 or o
 publish/receipt_install.lsrk	15	1	or	and	refused	3	if not trusted and (op==3 or op==4): return 255
 publish/receipt_install.lsrk	15	1	not trusted and (op==3 or op==4)	false	refused	3	if not trusted and (op==3 or op==4): return 255
 publish/receipt_install.lsrk	22	1	row.pending==1 or row.pending==3	true	refused	3	if row.pending==1 or row.pending==3: state[3]=384
+publish/trustledger.lsrk	8	1	!=	==	refused	3	if job.len!=5 or (present and not commit): return 255
+publish/trustledger.lsrk	12	1	<	<=	refused	0	for word in 1..<5:
+publish/trustledger.lsrk	16	1	>	>=	refused	4	if job[0]>8 or (not commit and job[0]>2): return 255
+publish/trustledger.lsrk	17	1	!=	==	refused	5	if job[1]!=row.floor or job[2]!=row.raw or job[3]!=0: return 255
+publish/trustledger.lsrk	20	1	xtc_trustledger_finish(edit row:,op: job[0],reply:)==255	true	refused	0	if xtc_trustledger_finish(edit row:,op: job[0],reply:)==255: return 255
+publish/trustledger.lsrk	20	1	==	!=	refused	4	if xtc_trustledger_finish(edit row:,op: job[0],reply:)==255: return 255

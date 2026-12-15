@@ -354,3 +354,19 @@ two disjoint u32 buffers of the same length as seq. A valid page has
 1 to 64 rows. The output indexes the original pins in descending
 sequence order. Ties preserve oldest page first and original order
 within a page. Run `./shared/verified/check.sh`.
+
+## shared/trustledger/xtc_trustledger.lsrk
+
+`xtc_trustledger_new(commit, present)` creates an XtcTrustLedger for
+an optional load or a commit with or without a prior pair. Slots 1
+and 2 retain the loaded floor and raw bytes. Slots 3 and 4 become
+current together after a successful directory sync.
+
+`xtc_trustledger_arg(row)` supplies the read bound or stage mode.
+`xtc_trustledger_finish(edit row, op, reply)` consumes the outstanding
+operation only. Both calls require a pending code from 1 through 11.
+Reply 1 succeeds, 2 means an absent file on read and 3 fails. A
+protocol error returns 255 without modifying the row. Operations
+1 through 8 read, verify, compare, sign, locate the parent, stage,
+persist and sync. Results 9, 10 and 11 mean success, invalid ledger
+and commit failure. Run `./shared/trustledger/check.sh`.

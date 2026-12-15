@@ -10,6 +10,7 @@ mod check_pages;
 mod check_reader;
 mod check_signer;
 mod check_install;
+mod check_trustledger;
 use exact_toolchain::trust_publish;
 mod backup_cases;
 mod legs;
