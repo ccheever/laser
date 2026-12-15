@@ -153,19 +153,30 @@ def joined(landed):
                     "num/records", "num/writer", "num/date"):
             path = Path("vendor", rel + ".lsrk")
             fragments.append((str(path), path.read_text()))
+    imports = []
+
+    def inline(path, text):
+        lines = []
+        for line in text.splitlines():
+            match = re.fullmatch(r'from "[^"]+" import ([\w, ]+)', line)
+            if match:
+                imports.extend((path, n.strip()) for n in match[1].split(","))
+            else:
+                lines.append(line)
+        return "\n".join(lines) + "\n"
+
     # Both links and lists call the same decimal reader. Select the
     # published files once, regardless of which group lands first.
     decimal = ("fields.lsrk", "number.lsrk")
     if {"links", "lists"}.intersection(landed):
         for name in decimal:
             source = Path("vendor/base", name)
-            fragments.append((str(source), source.read_text()))
+            fragments.append((str(source), inline(source, source.read_text())))
     if {"sites", "native"}.intersection(landed):
         fragments.append(provider("kernel/schema/common", "SC_NONE sc_flag"))
     if {"native", "links", "display"}.intersection(landed):
         fragments.append(provider("base/text", "BASE_PAGES BASE_FLAGS base_flags base_whitespace"))
     owners = [("index/owner.lsrk", "CpSizeIndex", Path("index/owner.lsrk").read_text())]
-    imports = []
     for group in landed:
         if group == "index":
             continue
@@ -179,14 +190,7 @@ def joined(landed):
                 continue
             if group in {"sites", "native"} and path.parts[1] == "vendor":
                 text = schema_projection(path, text)
-            lines = []
-            for line in text.splitlines():
-                match = re.fullmatch(r'from "[^"]+" import ([\w, ]+)', line)
-                if match:
-                    imports.extend((path, n.strip()) for n in match[1].split(","))
-                else:
-                    lines.append(line)
-            text = "\n".join(lines) + "\n"
+            text = inline(path, text)
             owner = re.findall(r"^owner (\w+):", text, re.M)
             if owner:
                 if len(owner) != 1:

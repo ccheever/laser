@@ -14,6 +14,7 @@
     "display",
     "sites",
     "native",
+    "lists",
     "session"
   ],
   "group_base": {
@@ -106,6 +107,15 @@
     "native/vendor/base/text.lsrk": [
       "003",
       "004"
+    ],
+    "lists/vendor/base/006/fields.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006"
+    ],
+    "lists/vendor/base/006/number.lsrk": [
+      "006"
     ]
   },
   "schema_sha256": "1179b1e13d9842059808def9b316b95a8f9365ab12fccbcbb3e578783cc24680",
@@ -162,18 +172,19 @@
         "display",
         "sites",
         "native",
+        "lists",
         "session"
       ],
-      "sha256": "7f3213e19d1b86a80fa73fd04321365e523cd4424e069d122ff7ca1afd9be11e",
-      "lean_approved": 4996,
-      "lean_residual": 4871
+      "sha256": "469b54de84ba7c9938e1c516f95543db7d1b39c560501b4b59bf61ced6269c83",
+      "lean_approved": 5100,
+      "lean_residual": 4991
     },
     {
       "step": "library",
       "command": "$LASER build joined.lsrk --release --lean --emit-abi lib --static-lib lib/libplan.a",
       "exit": 0,
-      "lean_approved": 4996,
-      "lean_residual": 4871
+      "lean_approved": 5100,
+      "lean_residual": 4991
     },
     {
       "step": "regions",

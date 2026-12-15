@@ -51,11 +51,11 @@ layout turns still use Rust. See the two group READMEs.
 | Session owner | 202/202 native and wasm32 | 2,857 operations in 170 traces plus 32 private tests |
 | Session portable subset | Node passed | 208 launch and modal cases |
 | Native session adapter | 2,857/2,857 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and numeric actions |
-| Joined graph | 10/10 | Through op 67 on base 006 with the upstream static site archive |
+| Joined graph | 10/10 | Eleven groups through op 67 on base 006 with the upstream static site archive |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 1,841 references in 299 LLP documents |
 
 Lean certified 615/1,229 sites on the index trace, 1,718/2,555 on the
-session trace and 4,996/9,867 on the joined helpers. Focused replay evidence is separate from the
+session trace and 5,100/10,091 on the joined helpers. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
 targeted end, rollback and visit mutations were detected. All five error formatting mutations, seven resource visibility changes, six page failure changes and two journal rollback changes were caught. The earlier 1,059-call command slice
@@ -219,3 +219,11 @@ for the regions parameter gen. The minimal example in BLOCKERS.md
 fails on 2f0700f0. A separate native regions build and its Rust 2021
 binding compile with the same vendored declarations. The minimal
 owner now compiles at 9d7587d8 with positional argument names.
+
+The first eleven-group build failed with “K line 3485: imports
+require a native K project or a script entry”. The lead had left
+the import in the shared decimal reader. Routing that reader
+through the import check restored all ten build stages for the
+eleven groups. The new lists check passed two tests on both
+targets, matched one million generated inputs and caught its
+third-length mutation.

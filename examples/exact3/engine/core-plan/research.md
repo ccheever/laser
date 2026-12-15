@@ -1057,3 +1057,11 @@ Refreshed six files under vendor/plan, including one new format
 source. All 434 K dependencies and the two regions adapter files
 matched their published sources by byte comparison. The compiler
 pin and instructions did not change.
+
+The first eleven-group build retained the import of base_Decimal
+and base_Width in the newly selected decimal reader. Verification
+and native compilation both reported “K line 3485: imports require
+a native K project or a script entry”. I routed the published reader
+through the same import handling as the group fragments. This
+checks that the graph defines both names. Verification of the
+corrected source approved 5,100 of 10,091 sites.
