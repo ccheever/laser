@@ -68,8 +68,11 @@ examples = crate/'examples'
 examples.mkdir(exist_ok=True)
 if not bench:
     evidence.unlink(missing_ok=True)
-    shutil.copyfile(oracle/'vectors.rs',examples/'vectors.rs')
-    vectors = canonical(cargo('run','--quiet','-p',name,'--example','vectors'))
+    # Registry already has serde_json and the unmodified crate as dependencies.
+    harness=work/'modules/registry/examples'
+    harness.mkdir(exist_ok=True)
+    shutil.copyfile(oracle/'vectors.rs',harness/'vectors.rs')
+    vectors = canonical(cargo('run','--quiet','-p','exact-module-registry','--example','vectors'))
     (oracle/'vectors.txt').write_text(vectors)
     count = vectors.count('pub fn test_')
     assert count>0
