@@ -1,0 +1,10 @@
+1	a[i]>depth	a[i]<depth
+1	stack<as_i32(a[4])	stack>as_i32(a[4])
+1	stack>as_i32(a[5])	stack<as_i32(a[5])
+1	if a[2]!=0:	if a[2]==0:
+1	if a[0]!=0:	if a[0]==0:
+1	if a[8]==0:	if a[8]!=0:
+1	if a[13]!=0:	if a[13]==0:
+1	if a[14]!=0:	if a[14]==0:
+1	a[15]!=0 and a[0]==0	a[15]!=0 or a[0]==0
+1	if a[16]!=0:	if a[16]==0:

@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/grid/src/lanes/incremental.rs,1295,src,untouched,0,,lane_updates group. Rust owns all behavior.
+layout/grid/src/lanes/incremental.rs,1295,src,partial,2,lane_updates/finish.lsrk,"Cold fragment size, overflow, proof and publication flags replayed. Dispatch, item work and storage remain in Rust."

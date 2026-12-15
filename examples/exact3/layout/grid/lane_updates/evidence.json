@@ -1,0 +1,75 @@
+{
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "commands": [
+    "$LASER build $WORK/updates.lsrk --lean --release --emit-abi $WORK/abi --static-lib $WORK/abi/libupdates.a --json",
+    "rustc --version",
+    "printenv K_PIN",
+    "printenv EXACT3_PIN",
+    "cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
+    "rustc $WORK/src/lib.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/harvest",
+    "$WORK/harvest",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER build $WORK/portable.lsrk --target=wasm32 --lean --release -o $WORK/updates.wasm",
+    "node lane_updates/oracle/wasm.js $WORK/updates.wasm",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json"
+  ],
+  "rung3": "See ../evidence.json for the combined overlay",
+  "rung1": {
+    "approved": 909,
+    "residual": 250,
+    "source_sha256": "be5f76cc4addf5252f29b665323343f7674b2c133ddc97ddcf202bf37aded0d5"
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "harvest": {
+    "cases": [
+      "two_column_masonry_waterfall_and_budget_1_parity",
+      "flow_tolerance_and_forward_cursor_tie_breaking",
+      "spanning_explicit_auto_repeat_and_row_lanes",
+      "intrinsic_auto_tracks_and_order_and_relative_positioning",
+      "tx_append_one_is_o1_and_matches_cold_layout_bit_for_bit",
+      "tx_smooth_resize_equal_and_unequal_tracks_and_rollback",
+      "tx_short_circuited_card_overlay_preserved_across_append_and_resize",
+      "grid_lanes_container_justify_and_align_items_edits_match_fresh"
+    ],
+    "calls": 73,
+    "extra": 128,
+    "distinct": 192,
+    "kinds": {
+      "1": 192
+    }
+  },
+  "rung2": {
+    "vectors": 192,
+    "tests": 10,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm": 192,
+    "rejected": [
+      "1\ta[i]>depth\ta[i]<depth",
+      "1\tstack<as_i32(a[4])\tstack>as_i32(a[4])",
+      "1\tstack>as_i32(a[5])\tstack<as_i32(a[5])",
+      "1\tif a[2]!=0:\tif a[2]==0:",
+      "1\tif a[0]!=0:\tif a[0]==0:",
+      "1\tif a[8]==0:\tif a[8]!=0:",
+      "1\tif a[13]!=0:\tif a[13]==0:",
+      "1\tif a[14]!=0:\tif a[14]==0:",
+      "1\ta[15]!=0 and a[0]==0\ta[15]!=0 or a[0]==0",
+      "1\tif a[16]!=0:\tif a[16]==0:"
+    ],
+    "vector_sha256": "232dca30646bd0ded86dc53c39c6d8f94b4520f9adb764e4ae1f4a9b085dd1fc"
+  }
+}
