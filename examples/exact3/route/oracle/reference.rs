@@ -1,3 +1,4 @@
+include!("projection.rs");
 include!("navigation.rs");
 use exact_route::*;
 use serde_json::{json, Value as V};
@@ -10,6 +11,7 @@ fn reference(q:&V)->V {
         let op=q["op"].as_str().unwrap();
         let indexed=q["indexed"]==true;
         return match op {
+            "project"|"rects"=>projection(&t,q),
             "run"=>run(&t,q),
             "read"=>{let r=state(q);let mut reads=json!({"stack":stack(&r),"top":top(&r),"depth":depth(&r),"params":params(&r,a)});if let Some(e)=top(&r){reads["location"]=json!(e.location());}reads},
             "validate"=>json!(validate_restored(&t,&state(q)).err()),

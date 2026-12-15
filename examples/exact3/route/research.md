@@ -31,3 +31,15 @@ rows. Prefix work is measured in node visits like the reference. Linear
 literal edge scans and pairwise shadow checks can cost more than Rust maps.
 The 4,096-segment case avoids recursive traversal. Native and Wasm passed
 2,110 cumulative requests including index counts, shadow checks and chains.
+
+## Vector harvesting
+
+The route tests provide snapshots for every input to the laws. The Rust
+program records all outcomes before replay, including intermediate routers
+and refusals. A random sequence found a real defect at vector 4874. Plain
+replace honored an extraneous identity query list and minted visit 4 instead
+of retaining visit 2. Only replace_entity now reads that list. The first
+4,936 vectors then matched native and Wasm, including both 200-screen tests.
+After merging ede7efbc the local URL port was replaced with unchanged
+location/store.lsrk and location/url.lsrk from that snapshot. The loan header
+passes between K allocators. No numbered base JSON snapshot was available.

@@ -65,6 +65,10 @@ def compare():
     answers = subprocess.run([S/"reference"], input=b"\n".join(requests)+b"\n",
                              capture_output=True, check=True).stdout.splitlines()
     assert len(answers) == len(cases)
+    with (S/"vectors.jsonl").open("w") as vectors:
+        for src,ref in zip(requests,answers):
+            vectors.write(json.dumps([src.decode(),ref.decode()])+"\n")
+    if os.getenv("HARVEST_ONLY"): return
     with (S/"pairs.jsonl").open("w") as pairs:
         for i, ((q, fixture), src, ref) in enumerate(zip(cases, requests, answers)):
             raw = native(src)
@@ -91,4 +95,8 @@ if __name__ == "__main__":
     urls()
     from tables import tables
     tables(C,case,rng)
+    from navigation import navigation
+    navigation(C,case,rng)
+    from projection import projection
+    projection(S,case,rng)
     compare()
