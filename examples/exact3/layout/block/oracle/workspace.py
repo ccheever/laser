@@ -18,6 +18,10 @@ if sys.argv[1]=="parity":
 dst.mkdir(exist_ok=True)
 for name in members:
     shutil.copytree(src / name, dst / name, dirs_exist_ok=True)
+# copytree restores the pin's old mtimes. Invalidate Cargo artifacts left
+# by prior probes, including tests appended to an otherwise stock crate.
+for name in ("layout/api","layout/block"):
+    (dst / name / "src/lib.rs").touch()
 for name in ["layout/parity/tests/suite/effects.rs", "layout/parity/replaced-clamp-contexts.tsv",
              "tools/browser/cargo.rs", "engine/cost/src/counter.rs", "engine/cost/src/resident.rs"]:
     (dst / name).parent.mkdir(exist_ok=True, parents=True)
