@@ -183,3 +183,11 @@ vendor/base/digest.lsrk from process separately for base_sha256. The
 root oracle/services.py links all three libraries to exercise the
 original configuration driver with the joined process step, nested
 includes at flag 83, digest at flag 89 and channel decoding.
+
+### Compiler update 5
+
+The 91ed8193 compiler and rebuilt Lean checker allow a private record
+with a bounded array inside a single graph. Keep the existing flat
+declarations for cross-module calls. No layout or group assignment
+changes. Use the current compiler for the full check. Keep earlier
+evidence separate when the compiler changes during a run.

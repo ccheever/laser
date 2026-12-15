@@ -58,8 +58,11 @@ fields. The caller retains prerequisite edges and job labels. See the
 
 The piece-table K files are copied unchanged in vendor/piece_table.
 Use the base 006 dependencies in vendor/base, including toml, with that
-graph. The scheduler requires no piece-table call. The other groups and
-their host effects are still Rust at this checkpoint.
+graph. The scheduler requires no piece-table call. The process driver
+runs its own host operations and supplies a policy module. Units
+still uses the Rust artifact parser and checkout metadata. The
+group reports distinguish the implemented K operations from the
+remaining Rust work.
 
 ## Scheduler implementation
 
