@@ -426,10 +426,10 @@ K without attempting to pass a slice outside the portable ABI.
 
 [observed] The original forward duplicate check kept 32 buckets and
 the counted version capped them at 256. Long distinct streams would
-grow the chains even at normal hash dispersion. The forward version now
-doubles its bucket array at two entries per bucket and relinks the old
-nodes after reserving the new array. Counted inputs size the array from
-the row count, with a sanity check against available frame bytes. Full
+grow the chains even at normal hash dispersion. Both versions now
+double the bucket array at two entries per bucket and relinks the old
+nodes after reserving the new array. Counted inputs reserve for at most 32 rows
+until the table starts to fill. Full
 key equality handles collisions. The K-only growth case forces a short
 lease, retries and looks up every existing key. This change addresses
 growth under ordinary inputs. Deliberately colliding hashes can still
@@ -503,3 +503,18 @@ under the mutation. See mutation-survivors.tsv. Intermediate verification
 runs were interrupted to rebuild after the fixes. A terminated process
 contributes no evidence. Only matching input, compiler and successful
 log hashes may be reused.
+
+
+[observed] The first attempt to grow the counted table allocated its
+entire declared size after reading just the second record. That changed
+the first failure on the large duplicate case. The three builds reported
+
+```
+FAIL test_ca_stop_after_duplicate: pilot=Ok(0) arm1=`test_ca_stop_after_duplicate 0 0` arm2=`test_ca_stop_after_duplicate 0 0`
+oversize.lsrk: 19/20 passed
+```
+
+The counted and forward versions now share ca_grow_keys. The original
+4,096-word lease and 4,096-byte output buffer are unchanged. The
+served-window input already has its completed rows resident and uses
+the known length to size its table.
