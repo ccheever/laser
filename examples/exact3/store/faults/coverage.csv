@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 store/faults/src/crash.rs,213,src,complete,3,types.lsrk paths.lsrk crash.lsrk snapshot.lsrk,Ordered images and paths including debug history count. Rust test and reader adapters use K
 store/faults/src/disk.rs,319,src,complete,3,types.lsrk disk.lsrk view.lsrk driver.lsrk crash.lsrk,Files operations and trace generation in K. Rust retains command bytes and displays host errors
 store/faults/src/explorer.rs,477,src,partial,2,generated.lsrk explorer.lsrk,Generation and transition verdicts in K. Rust schedules nested Subject visits and corruption witnesses
-store/faults/src/lib.rs,139,src,partial,2,types.lsrk masks.lsrk explorer.lsrk,Random and totals and finding text. Subject trait and some step payloads remain Rust
+store/faults/src/lib.rs,139,src,complete,1,types.lsrk masks.lsrk subject.lsrk explorer.lsrk traversal.lsrk,Tagged steps and Subject requests. K owns decisions and report totals. Caller supplies writer objects
 store/faults/src/native.rs,396,src,partial,2,masks.lsrk components.lsrk utf8.lsrk names.lsrk native.lsrk images.lsrk,Unix component path order and raw bytes. Only projected suffixes require UTF8. All twelve streams matched natively
 store/faults/tests/disk.rs,319,test,replayed,1,disk.lsrk driver.lsrk paths.lsrk crash.lsrk,11 debug cases including histories. One distinct trace exceeds Pilot destination limit
 store/faults/tests/explorer.rs,696,test,partial,2,explorer.lsrk generated.lsrk,All 30 observed. Visitor orchestration stays Rust and only active cases run through the adapter

@@ -163,3 +163,19 @@ pub fn sf_choices(outer,branch,path: Slice[u8], nested,with_path: bool, edit dst
 		for i in 0..<b.len:
 			dst[i]=b.at(i)
 	return b.len
+
+// A request includes the target and the observations the subject must
+// supply. Flags 1, 2 and 4 name the first writer, a row snapshot, and
+// an injected refusal. Flag 8 asks for duplicate suppression.
+@export_abi
+pub fn sf_subject_args(request: u32, r: Slice[u64]) -> u32:
+	facets no_gc
+	if r.len<55: return SF_NONE
+	if request==3:
+		if r[5]==3: return 1
+		if r[5]==1: return 6
+		if r[4]!=0: return 2
+	if request==13:
+		if r[12]==1 or (r[12]==0 and r[10]==0 and r[37]==0): return 8
+	if request==14 and r[10]==3: return 16
+	return 0
