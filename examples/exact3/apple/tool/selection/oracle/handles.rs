@@ -1,6 +1,7 @@
-fn handle_record(p:&Plan) {
+fn handle_record(p:&Plan) {handle_detail(p,None)}
+fn handle_detail(p:&Plan,preload:Option<u32>) {
     let v=views::project(p);
-    println!("{}",json!({"invalid_handles":invalid_handles(p),
+    println!("{}",json!({"invalid_handles":invalid_handles(p),"preload":preload,
         "sites":views::sites(p),"nodes":hex(&v.nodes),"bindings":hex(&v.bindings),
         "pool":hex(&p.code),"events":hex(&v.events)}));
 }
@@ -59,6 +60,18 @@ fn handle_cases(bound:&Plan) {
             }
         }
     }
+    // A reused scratch row must not invent a second matching ID
+    // on a root with no ID property at all.
+    *p.bindings.to_mut()=vec![BindingsRow{id:45,expr:direct[1],..b},
+        BindingsRow{id:44,expr:direct[0],..b},BindingsRow{id:75,expr:direct[0],..b}];
+    ev.event=EventKind::Heightrelease;
+    p.handlers=vec![ev];
+    handle.handlers.start=0;
+    handle.handlers.len=1;
+    handle.bindings.len=1;
+    *p.nodes.to_mut()=vec![n,parent,handle];
+    let key=u32::from_le_bytes(p.code(direct[0])[1..5].try_into().unwrap());
+    handle_detail(&p,Some(key));
     *p.nodes.to_mut()=vec![];
     handle_record(&p);
 }

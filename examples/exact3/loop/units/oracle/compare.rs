@@ -142,5 +142,13 @@ pub fn lo_compare(bench: bool) {
     let flags = blocking_policy::lo_flags_compare();
     let lookups = lo_lookup_compare();
     let wide = budget::lo_wide_compare();
-    println!("{tested} {events} {ranks} {closures} {triggers} {resources} {flags} {lookups} {wide}");
+    let commands = blocking_policy::lo_command_compare();
+    let margins = budget::lo_margin_compare();
+    let scoped = game_scope::lo_scope_compare();
+    let reviews = blocking_policy::lo_review_compare();
+    let routes = blocking_policy::lo_route_compare();
+    let covered = blocking_policy::lo_covered_compare();
+    let chain = blocking_policy::lo_chain_compare();
+    let membership = game_scope::lo_membership_compare();
+    println!("{tested} {events} {ranks} {closures} {triggers} {resources} {flags} {lookups} {wide} {commands} {margins} {scoped} {reviews} {routes} {covered} {chain} {membership}");
 }

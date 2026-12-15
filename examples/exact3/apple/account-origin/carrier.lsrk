@@ -50,15 +50,15 @@ pub fn ao_gate(edit state: Slice[u32], cancel: bool) -> bool:
 @export_abi
 pub fn ao_inbox(edit state: Slice[u64], op: u32) -> u64:
 	facets no_gc
-	if op==1: state[0]=state[0]+1
+	if op==1: state[0]=state[0]+%1
 	if op==2:
-		state[0]=state[0]-1
+		state[0]=state[0]-%1
 		state[1]=state[1]+1
 	if op==3:
 		let n=state[1]
 		state[1]=0
 		return n
-	return state[0]+state[1]
+	return state[0]+%state[1]
 
 @export_abi
 pub fn ao_token(field: u32, edit dst: Slice[u8]) -> u32:

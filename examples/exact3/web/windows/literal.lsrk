@@ -1,0 +1,16 @@
+// A static window binding and a height-drag name use the same exact
+// two instructions. Decode the literal with the plan group's cursor.
+// The op tags become 1 number, 2 bool, 3 string. Zero means nonliteral.
+@export_abi
+pub fn web_window_literal(code: Slice[u8], edit value: Slice[u64]) -> i32:
+	facets no_gc, fuel
+	if value.len==0: return -1
+	var op: FixedArray[u64, 6]=fixed_new()
+	if plan_code_decode(data: code, pos: 0, edit dst: op.as_mut_slice())!=0: return 0
+	let end=as_u32(op[0])
+	if op[1]>2 or end>=code.len or code.len-end!=1 or code[end]!=40: return 0
+	if op[1]==0:
+		value[0]=op[5]
+	else:
+		value[0]=op[2]
+	return as_i32(op[1])+1

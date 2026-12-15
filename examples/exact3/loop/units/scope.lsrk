@@ -1,0 +1,72 @@
+// Inputs are parser words. A result of 2 in the low word requests the
+// manifest and package checks on the Cargo prefix named by the high word.
+fn lo_units_game_assignment(word: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<word.len:
+		if word[i]==61:
+			let key=word.take(i)
+			let value=word.tail(i+1)
+			if lo_units_equal(text: key, word: b"CARGO_PROFILE_DEV_DEBUG"): return lo_units_numeric(value:)
+			return lo_units_assign(key:, value:)
+	return false
+
+fn lo_units_short_arg(arg: Slice[u8]) -> bool:
+	facets no_gc
+	if arg.len==0 or arg[0]!=45: return true
+	if arg.len<2: return false
+	let c=arg[1]
+	if c==45 or c==112: return true
+	return arg.len==2 and (c==106 or c==70 or c==113 or c==114 or c==118)
+
+fn lo_units_game_cargo(words: Slice[u64], text: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var end=words.len
+	for i in 0..<words.len:
+		let key=words[i]
+		let arg=text.tail(as_u32(key>>32)).take(as_u32(key))
+		if not lo_units_literal(word: arg): return 0
+		if i<end:
+			if lo_units_equal(text: arg, word: b"--"):
+				end=i
+			else if not lo_units_short_arg(arg:): return 0
+	return (as_u64(end)<<32)|2
+
+fn lo_units_game_bun(words: Slice[u64], text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if words.len==0: return false
+	for i in 0..<words.len:
+		let key=words[i]
+		let file=text.tail(as_u32(key>>32)).take(as_u32(key))
+		if not lo_units_literal(word: file) or not lo_units_game_path(path: file): return false
+	return true
+
+fn lo_units_arg_is(words: Slice[u64], text: Slice[u8], i: u32, name: Slice[u8]) -> bool:
+	facets no_gc
+	let key=words[i]
+	return as_u32(key)==name.len and text.eq_at(as_u32(key>>32),name)
+
+@export_abi
+pub fn lo_units_game_step(assignments, words: Slice[u64], text: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	for i in 0..<assignments.len:
+		let key=assignments[i]
+		let word=text.tail(as_u32(key>>32)).take(as_u32(key))
+		if not lo_units_game_assignment(word:): return 0
+	if words.len<2: return 0
+	if lo_units_arg_is(words:, text:, i: 0, name: b"cargo"):
+		if lo_units_arg_is(words:, text:, i: 1, name: b"test") or lo_units_arg_is(words:, text:, i: 1, name: b"build"):
+			return lo_units_game_cargo(words: words.tail(2), text:)
+	if lo_units_arg_is(words:, text:, i: 0, name: b"bun"):
+		if lo_units_arg_is(words:, text:, i: 1, name: b"test"):
+			if lo_units_game_bun(words: words.tail(2), text:): return 1
+		if words.len==3 and lo_units_arg_is(words:, text:, i: 1, name: b"game/fixtures/arena-shooter/tests/wasm-pins.mjs"):
+			if lo_units_arg_is(words:, text:, i: 2, name: b"${CARGO_TARGET_DIR:-game/target}/wasm32-unknown-unknown/release/examples/arena_pins_wasm.wasm"): return 1
+	if words.len==4 and lo_units_arg_is(words:, text:, i: 0, name: b"command"):
+		if not lo_units_arg_is(words:, text:, i: 1, name: b"-v"): return 0
+		if not lo_units_arg_is(words:, text:, i: 3, name: b">/dev/null"): return 0
+		if lo_units_arg_is(words:, text:, i: 2, name: b"python3") or lo_units_arg_is(words:, text:, i: 2, name: b"c++"): return 1
+	if words.len==3 and lo_units_arg_is(words:, text:, i: 0, name: b"python3"):
+		if not lo_units_arg_is(words:, text:, i: 1, name: b"game/physics/core/tests/sweep/replay.py"): return 0
+		if lo_units_arg_is(words:, text:, i: 2, name: b"--gate") or lo_units_arg_is(words:, text:, i: 2, name: b"--prepare"): return 1
+	return 0

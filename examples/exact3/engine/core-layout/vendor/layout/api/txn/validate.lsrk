@@ -1,6 +1,6 @@
 // Roots are four-word rows [node, solver:space, have_old, prior solver:space].
 // The producer interns the root-normalized constraint before lending the row.
-// Observed keys are a packed set. The caller keeps both loans through finish.
+// Observed keys are sorted by packed value. The caller keeps both loans through finish.
 record LaTxnValidation:
 	phase: u32
 	root: u32
@@ -17,12 +17,25 @@ fn la_txn_validation() -> LaTxnValidation:
 	let node=LaNodeKey(index: 0, generation: 0)
 	return LaTxnValidation(phase: 0, root: 0, initial: 0, queued: la_node_marks_default(), count: 0, node:, ancestor: node, depth: 0, resume: 0, target: 0)
 
-fn la_txn_lookup(keys: Slice[u64], stride: u32, key: LaNodeKey) -> u32:
+fn la_txn_lookup(keys: Slice[u64], n: u32, key: LaNodeKey) -> u32:
+	facets fuel
+	if n==0: return LA_TREE_NONE
+	let edge=la_txn_seek(data: keys, start: 1, key: la_tree_pack(key), tag: 0)
+	if edge.found==0: return LA_TREE_NONE
+	return (edge.found-1)/2
+
+// Immutable producer projections are sorted by packed key. Lower bound
+// retains the first matching row even if the producer supplies aliases.
+fn la_txn_sorted(keys: Slice[u64], stride: u32, key: LaNodeKey) -> u32:
 	facets fuel
 	let word=la_tree_pack(key)
-	let limit=keys.len/stride
-	for i in 0..<limit:
-		if keys[i*stride]==word: return i
+	var lo: u32=0
+	var hi=keys.len/stride
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if keys[mid*stride]<word: lo=mid+1
+		else: hi=mid
+	if lo<keys.len/stride and keys[lo*stride]==word: return lo
 	return LA_TREE_NONE
 
 fn la_txn_depth_begin(edit v: LaTxnValidation, node: LaNodeKey, resume: u32) -> void:
@@ -45,9 +58,10 @@ fn la_txn_validation_close(edit t: LaTxnState, edit v: LaTxnValidation) -> u32:
 // A returned request stays current until the recipient acknowledges it.
 // 0 yield, 1 root, 2 boundary, 3 closed, 4 grow, 5 misuse or turn overflow.
 // Phase 3 retains the current ancestor across every 64-link checkpoint.
-fn la_txn_validate_step(edit t: LaTxnState, edit v: LaTxnValidation, edit m: Slice[u64], edit log: Slice[u64], edit dirty: Slice[u64], roots, observed: Slice[u64], edit marks: Slice[u64], edit heap: Slice[u64], edit budget: LaBudget) -> u32:
+fn la_txn_validate_step(edit t: LaTxnState, edit v: LaTxnValidation, edit m: Slice[u64], edit log: Slice[u64], edit dirty: Slice[u64], roots, observed: Slice[u64], edit index: Slice[u64], edit marks: Slice[u64], edit heap: Slice[u64], edit budget: LaBudget) -> u32:
 	facets fuel
 	if v.phase==6: return 3
+	if index.len/2<roots.len/4: return 4
 	if not t.active or t.removing or t.ending or roots.len%4!=0: return 5
 	if v.phase==0:
 		if t.validating: return 5
@@ -71,8 +85,9 @@ fn la_txn_validate_step(edit t: LaTxnState, edit v: LaTxnValidation, edit m: Sli
 			let old=roots[at+3]
 			let changed=la_txn_changed(present: roots[at+2]!=0, old_space: as_u32(old), space: as_u32(fresh), old_solver: as_u32(old>>32), solver: as_u32(fresh>>32))
 			let add=changed and la_layout_tree_contains(m:, node:)
-			if add and t.dirty>=dirty.len and la_txn_lookup(keys: dirty, stride: 1, key: node)==LA_TREE_NONE: return 4
+			if add and t.dirty>=dirty.len/2 and la_txn_lookup(keys: dirty, n: t.dirty, key: node)==LA_TREE_NONE: return 4
 			if not la_budget_charge(edit budget:, units: 1): return 0
+			let _=la_txn_index(edit data: index, n: v.root, key: roots[at])
 			if add:
 				let _=la_layout_job_mark_dirty(edit t:, edit dirty:, key: node)
 			v.root=v.root+1
@@ -84,13 +99,13 @@ fn la_txn_validate_step(edit t: LaTxnState, edit v: LaTxnValidation, edit m: Sli
 			let next=t.dirty-1
 			if next%32==0 and not la_budget_charge(edit budget:, units: 1): return 0
 			t.dirty=next
-			let node=la_tree_unpack(dirty[next])
+			let node=la_tree_unpack(dirty[next*2])
 			if not la_layout_tree_contains(m:, node:): continue
 			let parent=la_layout_tree_parent(m:, node:)
 			if parent.present and la_txn_new_node(t:, log:, key: node):
-				let prior=la_txn_lookup(keys: observed, stride: 1, key: node)!=LA_TREE_NONE
-				let named=la_txn_lookup(keys: roots, stride: 4, key: node)!=LA_TREE_NONE
-				let marked=la_txn_lookup(keys: dirty.take(v.initial), stride: 1, key: parent.node)!=LA_TREE_NONE
+				let prior=la_txn_sorted(keys: observed, stride: 1, key: node)!=LA_TREE_NONE
+				let named=la_txn_lookup(keys: index, n: v.root, key: node)!=LA_TREE_NONE
+				let marked=la_txn_lookup(keys: dirty, n: v.initial, key: parent.node)!=LA_TREE_NONE
 				if la_txn_skip_new(inserted: true, current: la_layout_tree_epoch(m:, node:)==m[0], observed: prior, parent_dirty: marked, parent_current: la_layout_tree_epoch(m:, node: parent.node)==m[0], root: named): continue
 			let _=la_txn_depth_begin(edit v:, node:, resume: 2)
 			continue
@@ -126,7 +141,7 @@ fn la_txn_validate_step(edit t: LaTxnState, edit v: LaTxnValidation, edit m: Sli
 			let word=heap[v.count*2+1]
 			v.node=LaNodeKey(index: as_u32(word>>32), generation: as_u32(word))
 			if not la_layout_tree_contains(m:, node: v.node): continue
-			v.target=la_txn_lookup(keys: roots, stride: 4, key: v.node)
+			v.target=la_txn_lookup(keys: index, n: v.root, key: v.node)
 			v.phase=5
 		if v.phase==5:
 			if not la_txn_touch(edit t:, edit m:, edit log:, key: v.node): return 4

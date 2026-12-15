@@ -8,31 +8,34 @@ match the pinned files on that basis.
 
 | Unit | Three-build checks | Rejected mutations | Lean approved | Residual |
 |---|---:|---:|---:|---:|
-| Build admission | 3 | 2 | 958 | 975 |
-| Native queue including price | 23 | 21 | 73 | 30 |
+| Build admission | 3 | 2 | 966 | 984 |
+| Native queue including price | 27 | 23 | 73 | 30 |
 | Wasm queue storage | 1 | 7 | 118 | 78 |
 | Price in isolation | 1 | 7 | 6 | 4 |
-| Source and view | 13 | 30 | 1,072 | 1,162 |
-| Worker controls | 12 | 25 | 277 | 113 |
-| Canonical root | 2 | 5 | 1,359 | 1,278 |
-| Projected root | 2 | 1 | 1,360 | 1,278 |
+| Source and view | 14 | 35 | 1,080 | 1,172 |
+| Worker controls | 15 | 28 | 294 | 115 |
+| Canonical root | 2 | 5 | 1,384 | 1,290 |
+| Projected root | 2 | 1 | 1,385 | 1,290 |
 
-The combined run passed all 57 checks and rejected 98 mutations.
-The final run used compiler 2f0700f0 and Rust 1.100.1. A clean
-archive of the crate and published snapshots at 251086960 with
-fresh build and compiler cache directories passed in 17 minutes.
-It includes 14 million native generated reads and commands, plus
-two million Wasm worker submissions. All eight direct-read vectors
-and twelve page vectors agree with freshly generated Rust answers.
-The units overlap. A residual site retains its runtime check. The
-three builds are optimized native, forced ASan/UBSan and Pilot.
-The 29 price inputs, 19 queue traces, 42 packet observations and
-64 worker observations are committed in oracle/. Node ran the 25
-source, view and worker checks as freestanding Wasm. Ten original
-queue tests also passed via the native K owner. Stock Rust passed
-16 cases and one separately invoked descriptor test. Both Rust seed
-tests directly compile Rust edits. The K mutations are independent.
-The workspace has no dependent for a rung 3 run.
+The combined run passed all 65 checks and rejected 108 mutations.
+The final run used compiler 9d7587d8 and Rust 1.100.1. A clean
+archive of the crate and published snapshots at 121c399d4 with
+fresh build and compiler cache directories passed in 17 minutes
+17 seconds. Evidence records 205 commands plus 46 for the named
+faults. The comparison covered 14 million native generated reads and
+commands, plus two million Wasm worker submissions. All eight
+direct-read vectors and 15 page vectors agree with freshly generated
+Rust answers. The units overlap. A residual site retains its runtime
+check. The three builds are optimized native, forced ASan/UBSan and
+Pilot.
+
+The 29 price inputs, 23 queue traces, 45 packet observations, 64
+worker observations and 18 input reuse cases are committed in oracle/.
+Node ran the 29 source, view and worker checks as freestanding Wasm.
+Ten original queue tests also passed via the native K owner. Stock
+Rust passed 16 cases and one separately invoked descriptor test.
+Both Rust seed tests directly compile Rust edits. The K mutations
+are independent. The workspace has no dependent for a rung 3 run.
 
 ## Native replay of the named faults
 
@@ -117,6 +120,23 @@ price128 rust_ns k_ns checksum
 VmHWM:	    2232 kB
 ~~~
 
+The update 4 run on the shared machine gave medians of 20.201 ms
+in Rust and 16.535 ms in K, with a combined high-water mark of
+2,232 KiB. Load varied sharply across pairs.
+
+~~~
+price128 rust_ns k_ns checksum
+0 27789221 26891644 26046800000
+1 34524404 19903793 26046800000
+2 23098489 27179647 26046800000
+3 20566558 18843221 26046800000
+4 19834929 14226369 26046800000
+5 10444962 8603417 26046800000
+6 10509419 8630808 26046800000
+7 10046002 8678900 26046800000
+VmHWM:	    2232 kB
+~~~
+
 ## Queue
 
 The Rust recorder imports the test file with the queue type redirected to
@@ -128,7 +148,10 @@ The six seeded streams also exercise nonzero bytes, refusals and settle.
 Rust retains the opaque generic reply value at K's request. Neither a
 Rust deque nor the original scheduler is used by the adapter.
 
-The 19 traces cover 633 steps and 1,423 calls. The initial private budget
+The 23 traces cover 677 steps and 1,519 calls. Four streams added
+after the second review pay for a retry at the eight-read limit.
+Changing the debt after maintenance among 0, 1, 2 and u32::MAX
+changes whether the ninth read precedes the paid retry. The initial private budget
 test exposed a Pilot/native difference on inline pushes. All arenas now
 use arena_new(0). K enforces a fresh-word limit before allocation. The
 private tests check rollback on a 4 KiB input and a nine-byte input
@@ -141,7 +164,7 @@ four-word node slots and two-word payload cells, tracks high-water
 marks, releases chains and reuses slots. Native and Wasm share all
 selection and retry code. oracle/publication.py substitutes only the
 two storage parameter types and joins native_store.lsrk or packed.lsrk.
-The Wasm harness expands every request and replays all 9,365 pushes
+The Wasm harness expands every request and replays all 9,405 pushes
 through the public functions. One trace holds 8,001 requests at once.
 This tests a caller-sized capacity. It makes no claim about OOM parity
 with Rust.
@@ -189,7 +212,7 @@ path uses its source, collection, span, projection and ordered-key
 functions and a local max heap of key handles. Adjacent equal keys in
 extraction order reject the page. Scratch is rewound after validation,
 the wire row order is unchanged, and the number of key comparisons is
-O(n log n). Twelve Rust vectors cover empty, unsorted, repeated, out of
+O(n log n). Fifteen Rust vectors cover empty, unsorted, repeated, out of
 range and malformed pages. The native harness also compares a 32 KiB
 lookup key and five descending pages.
 
@@ -208,9 +231,9 @@ grant. They do not measure storage throughput.
 
 ## Worker and dependencies
 
-The 93 K files vendored from Laser aa1a78cb3 compare byte for byte
+The 153 K files vendored from Laser 74a884c05 compare byte for byte
 with the sibling ports. There are 3 store API files, 4 files from
-store/files, 32 web files, 29 collection files, 24 collection API files
+store/files, 85 web files, 30 collection files, 30 collection API files
 and base/text.lsrk from snapshot 006 (also identical to 005). The
 source join in oracle/order uses the store constants, UTF-8 helpers
 and selected collection API files. The units
@@ -246,13 +269,36 @@ worker vectors.
 
 The upstream collection port now supplies native engine and window
 owners. Its full engine has no freestanding Wasm session provider
-here. The upstream coverage owner still needs a Wasm allocator.
+here. The upstream coverage owner can now use a call-local Wasm
+arena, and the collection lane has caller-backed persistent buffers.
 No store/web-host K session is published in this checkout. K requests one store
 operation at a time. Node supplies fixture completions and the native
 harness calls the pinned Rust engine. Neither path tests actual OPFS,
 the synchronous browser exports or a live file pool. The four standalone
 Wasm modules are worker, source, canonical and slab. Browser replacement
 requires a bridge between the worker's pointer ABI and the K requests.
+
+### Session lifetime and input transfer
+
+combined.lsrk attaches a provider handle to fresh loans, rejects
+a second attachment, resets queue, view, backend and reservation on
+detach and returns the handle for the provider to release. New input
+clears the old count before allocation, including on refusal. A
+successful push transfers the buffer once. Bad requests retain it
+and a short queue table can be grown and retried. The differential
+fixture oracle/input.mjs drives 18 Rust cases across both Wasm roots
+with zero-filled bodies, repeated submissions, invalid headers, size
+refusal and interleaved calls. The K replay also checks short loans
+and an outstanding operation during teardown.
+
+Update 4 allows general internal Wasm arenas. Retrying the owner
+build still reports `--target requires check, verify, build or native
+test on a source file`. A probe of the synchronous export showed
+`undefined function 1` for the expected name, generated name and
+generated arity. The import probe reports `K line 1: expected fn or
+pub fn`. This leaves the general browser host and the session ABI
+outside the port. No host files or browser APIs were simulated as
+successful OPFS calls.
 
 ## Build admission
 
@@ -340,7 +386,7 @@ the crate working directory supplied by check.sh.
 
 oracle/generated.mjs checks one million generated submissions for each
 worker against stock release Wasm. It compares the reserved width,
-header bytes, admission, step and ticket. This is a closed-store test.
+header bytes, initial body bytes, admission, step and ticket. This is a closed-store test.
 It cannot validate browser file imports.
 
 oracle/bypass.py introduces early returns in disposable adapter copies
@@ -354,10 +400,21 @@ are counted separately from the three-build mutations.
 
 The direct-read, Busy, price and diagnostic failures are recorded in
 [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md). The source and view adapters
-also run against a K library with five changed results. Both valid
+also run against a K library with ten changed results. Both valid
 and invalid public reads must expose each particular change. A scratch
 copy substituting stock Rust passed the normal comparison and failed
 with `K faults hidden by adapter`. This is a separate negative control.
+
+The second review found that an unchanged answer could evade the
+first five fault probes through several other entry points. The
+additional probes cover the apply, coverage, begin, cancel and take
+paths. A second adapter test instruments temporary generated bindings
+after successful K calls. oracle/calls.rs checks a fresh list for
+each of 23 paths. Handwritten adapters are unchanged in that build.
+All five Rust substitutions from the second review failed at their
+first missing K call. The test only instruments the pinned compiler's
+binding signatures. A future change to that format can require a
+corresponding harness change.
 
 Two development builds failed with `invalid assignment target` after
 a missing letter in a let binding and `E0689` on to_be_bytes before
@@ -365,7 +422,7 @@ the generator seed was explicitly declared u64. Both were corrected.
 
 ## Compiler mutation survey
 
-The separate survey ran kmutate on every one of the 22 implementation
+The separate survey ran kmutate on every one of the 23 implementation
 files. The limit was six faults per file, seed 1. The checks run an
 unchanged copy before mutating each unit. This is a sample. Three
 files had no fault sites, including the two tiny publication roots.
@@ -386,9 +443,52 @@ guard. New tests isolate those fields. The link baseline failed with
 The linked build had an existing function with that name. Renaming
 the source helper to ch_source_request and rerunning link restored
 the expected redundant-guard survivor. The failed baseline was
-discarded. The final sample refused 106 of 111 mutations. The other five have
+discarded. The first audit repair sample refused 106 of 111 mutations. The other five have
 no effect on the available interface. Three change ignored private
 success values, one toggles an exemption for a holding the catalog
 does not contain, and one removes a redundant guard before more
 specific guards. See mutation-sample.tsv and mutation-survivors.tsv.
 The totals are separate from the hand-seeded suite and can overlap it.
+
+### Compiler update 4
+
+The second independent review confirmed all 12 rows and identified
+six edits that survived the earlier check. Five change reachable
+behavior. The upper endpoint edit cannot change a result. The ordered
+representations of a row and a cut end in different bytes. Rust
+vectors at Before(3) and After(3) now exercise both possible outcomes.
+See AUDIT-RESPONSE.md for the individual checks and the delegation
+experiments.
+
+During development a scripted newline in the probe list caused
+`SyntaxError: unexpected character after line continuation character`.
+Fixing the line break restored the Python harness. The first combined
+session signature applied edit to only the first of four grouped
+parameters. The compiler reported `LSR1003 cannot write to read-only
+slice parameter port`. That also invalidated one concurrent link
+baseline. Giving each slice its own edit annotation restored both
+worker and linked builds. The link baseline and sample were rerun.
+
+The update 4 survey used kmutate on all 23 implementation files
+and refused 111 of 117 sampled faults. All six survivors are
+equivalent. Five match the previous survey. The sixth skips a
+check after ca_span returns zero. The failure is sticky in h[1],
+so the following ca_vec fails before any read of the missing
+bounds. A12 is recorded separately as an equivalent reviewer edit.
+Replaying all 14 reviewer edits independently rejected the other
+13, including the zero-id cancellation edit in the unit itself.
+
+The first clean check at 9b4c84852 reached the worker test build
+and failed on compiler 9d7587d8 with
+`error: wasm32 Lean certify gate failed (609/938 sites Lean-certified)`.
+Both test_ch_input_0 and test_ch_input_1 reported
+`Lean cutpoint check failed. Function not proved.` The reduced case
+with one bounded loop and one call passes with 30 slice arguments
+and fails with 31. Binding the fixture loop end to a local did not
+fix the original case. The generator now emits an explicit zero check
+and write for every byte in each short sample. It keeps all 18 Rust
+observations and leaves the production loops unchanged. The worker
+test module built with LEAN 703/1092 and ran 15/15 tests on Node.
+The source and view test module built with LEAN 1595/2779 and ran
+14/14. These counts include the fixtures. The table above measures
+the implementation joins separately.

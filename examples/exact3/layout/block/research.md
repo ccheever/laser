@@ -1,5 +1,24 @@
 # Block port findings
 
+## Results at compiler 9d7587d8
+
+The ledger covers 66 files and 26,519 lines in 12 groups. All 20 source
+files and seven examples have K implementations. The ordinary integration
+runs the original 192 block, 17 columns, 66 flex and 161 parity cases.
+The release linkage, mixed-tree insertion, instruction and corpus results
+are separate. See [products](products/README.md),
+[reuse](reuse/README.md), [bounds](bounds/observed-failures.txt) and
+[corpus output](oracle/corpus-failure.txt). The section history below
+includes failures and workarounds from earlier compiler pins.
+
+Update 4 resolves the old Wasm arena failure. The original LbBands owner
+now runs inside each Wasm batch on the same source as the native owner.
+The replay exports a byte-slice entry and keeps all handles local.
+Release and forced checks both match the two traces, reject an invalid
+tag after each batch and preserve the input. Lean approved 146 of 211
+sites. The bounded variant remains useful for exact capacity, refusal
+and atomic promotion tests.
+
 ## Free interval projection
 
 The private index in layout/block/src/bands.rs cannot be called directly
@@ -1079,3 +1098,20 @@ The 15 release sequences matched byte for byte across 11,599,245 calls,
 including 132,059 shaping replies, 3,398 single releases, 33,062
 retirement steps, one cancellation, 21 rollback steps and 15 commits.
 See bounds/evidence.json for per-tree digests and event counts.
+
+The original release instruction suite ran alone, one test thread at
+a time. Each build passed 14 and failed 3 of 17. Both found the same
+33 unlisted checkpoint crossings, both exceeded the wide-grid cleanup
+bound, and both stopped the uninterrupted comparison at Removal.
+The readings differ numerically. The original output for each assertion
+is in bounds/observed-failures.txt. The measurements were made against
+the combined library recorded in bounds/readings.json.
+
+The extra release drive retains both budgets on both builds. It ran
+50 jobs on 13 trees and compared 100 accepted layouts, 100 receipts
+and 50 charge counts. All matched across implementations. Only the
+second Removal receipt differs across budgets, at both pairs of offers.
+The changed bytes at zero-based offsets 5 and 6 are in new_root,
+after the present tag and four-byte base_root. The stepped root is
+10,001 and the uninterrupted root is 20,000. The operations and layout
+bytes agree. The port preserves the reference behavior.

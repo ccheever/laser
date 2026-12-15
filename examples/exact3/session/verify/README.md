@@ -68,8 +68,8 @@ The ABI uses u32 lengths for individual payloads and the packed path list.
 Aggregate state bytes are separate loans. Greater-than-u32 objects are
 outside the tested range. The host retains physical allocations and
 translates typed Rust results. The adapter has no serde derives. The
-oracle contains 2606 Rust lines and 641 Python and JavaScript lines. The
-adapter contains 3402 Rust lines before generated bindings and constants.
+oracle contains 3189 Rust lines and 677 Python and JavaScript lines. The
+adapter contains 5090 Rust lines before generated bindings and constants.
 None counts toward coverage.
 
 `./check.sh differential` runs through rung 2. The default command also
@@ -231,3 +231,49 @@ It orders distinct replay reasons, chooses the failure word and returns
 the final claim tag and messages. The adapter passes session and engine
 values across the typed boundary, packages public evidence and calls the
 replay dependency. The host catches the engine panic at the fork.
+
+## Failure witness admission
+
+K emits a Contract test from one named step at a time. It selects the
+last input, inserts a settlement for an explicit launch and checks
+the release, reply, assertion and turn results. The test driver parses
+and runs the generated source. The API checks that the resulting replay
+can be attached to the counterexample. The failure_replay group includes
+five injected failures from the verifier's shared-view fixture. The
+private oracle exposes the reference's candidate slice for comparison.
+The nine-module integration record is in oracle/replay-integration.json.
+Use VFY_BENCH=1 with the full check to collect timings from the same build.
+
+## Authored schedules
+
+K selects the sidecar cases, checks that the author placed the assertion
+after the final tap, checks depth and budget and chooses the replay and
+verdict. The session host receives named events and supplies the recorded
+turns and the released work. K compares the turn tags and renders the
+observed requests with lossy UTF-8 and Unicode trailing whitespace rules.
+The session checks dependency supplies the JSON packet reader and matcher.
+Its body and wire implementations and Contract syntax dependencies are
+unchanged under vendor/session-checks. The join selects just the syntax
+and debug declarations the matcher calls. The authored group exercises
+short buffers, schedule order, refusal text and malformed bodies.
+
+## App-call ordering
+
+The call_ordering group schedules a late turn, the first delivery,
+a duplicate, the seeded extra arrival and the preceding ticket. K
+counts each arrival, selects the first gap and violation and reuses
+the last unchanged retirement key. The host holds engines, capabilities
+and the first URL and arguments for a ticket, target and source. K
+selects the first pair of distinct arguments and URLs for a restore.
+The oracle uses one and eight independent and dependent releases and
+the call-stale app, including a repeat of the first root.
+
+## One-shot HTTP results
+
+The results group compares one and eight releases, including late,
+duplicate and newer-first arrival counts. The packet builder consumes
+plan tags down to the 128-node limit. K selects fields, orders object
+keys and emits quoted JSON scalars or the fallback refusal. The adapter
+lends the plan's type tree, holds sessions and sends the selected reply.
+K chooses the first violation or gap, whether to run a restore and the
+precedence of all reasons in the final claim.

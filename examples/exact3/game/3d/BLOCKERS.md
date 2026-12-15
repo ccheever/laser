@@ -236,3 +236,30 @@ array, a series of short-loan calls and a second loop dirtying the
 frame scratch. Using g3_test_path for the first loop as well allowed
 both passes to verify. The requested form keeps those two loops in
 the one test beside the status checks.
+
+### Ordered transfer replay
+
+Lean reported `suite.g3_test_model_transfer ... Lean cutpoint check
+failed ... loops on K lines 3237, 3245, 3283`. Splitting out the batch
+and rectangle check left the same diagnostic on the outer loop at
+3290. The small triggering form is a variable trip count with a
+carried cursor and mask across a helper that borrows four arrays for
+exclusive edits. The replay now checks the number of steps against
+128, iterates to that constant and stops at the observed count. It
+refuses larger inputs. The longest reference has 79 steps. The shipping
+step protocol has no such limit. A dynamic count with those same
+short-lived loans would be preferable.
+
+## Paused owner on the pinned tree
+
+The explicitly ignored development test
+`animation_states::a_moved_paused_owner_and_its_palette_use_the_same_frame_phase`
+fails on the pinned Rust tree as well as the clock overlay. Both print
+`3d/tests/animation_states.rs:299:9: assertion failed: !r.wants_frame(&sim, &v)`.
+The isolated stock run exited 101 with zero passed and one failed.
+This happens before the test compares device pixels. The original test
+remains unedited. The joined animation check runs it separately in both
+trees and requires that same location and assertion, while counting it
+as a known failure. Any other failure or a change in stock behavior
+requires rechecking the comparison. The animation_states.rs ledger
+cannot claim every input while the second draw is unreachable.

@@ -8,7 +8,9 @@ own [seven rows](sun/coverage.csv), and the [clusters group](clusters/README.md)
 with [22 rows](clusters/coverage.csv). The lead also owns [effects](effects/README.md)
 with [six rows](effects/coverage.csv), and [geometry](geometry/README.md)
 with [seven rows](geometry/coverage.csv). [Visibility](visibility/README.md)
-adds [nine rows](visibility/coverage.csv). Every path has one writer.
+adds [nine rows](visibility/coverage.csv) and [models](models/README.md) adds
+[sixteen rows](models/coverage.csv). The [animation group](animation/README.md) owns another
+[sixteen rows](animation/coverage.csv). Every path has one writer.
 The original Rust crate is the reference and remains shipping code.
 
 ## Current scope
@@ -23,7 +25,8 @@ and shadow placement, view lifetime, work totals and local shader edits.
 The adapter transports the renderer's socket matrices, pose caches,
 buffers and typed callbacks. K generates primitive, architectural and
 organic meshes from validated dimensions, profiles or sample callbacks.
-Seven other groups cover 85 files. The renderer, GPU, scene, animation, streaming and
+K also selects culling bounds and pane pipelines and packs model override rows.
+Six open groups cover 69 files. The renderer, GPU, scene, animation, streaming and
 asset owners still execute their original bodies in the integration.
 
 The directional shadow port fits up to three cascades, emits depth and
@@ -128,6 +131,8 @@ the installed SDK 26 unless the caller already supplied SDKROOT.
 | `./check.sh bench` | Print 11 raw timing pairs, peak RSS and summary for lit.wgsl |
 | `./geometry/check.sh` | Compare vertex words, bounds, winding, sampled heights and ordered geometry |
 | `./visibility/check.sh` | Compare culling and placement decisions, pane pipelines and both shader variants |
+| `./models/check.sh` | Check model effects, catalogue admission, texture pools, uploads, rigid sync and browser encoding |
+| `./animation/check.sh` | Replay clock intervals and palette byte ranges |
 | `./geometry/check.sh bench` | Time and measure memory for 96 boulders at three subdivision levels |
 | `./clusters/check.sh` | Compare light samples, projection, membership, ranking, writes and per-view callbacks |
 | `./effects/check.sh` | Compare glow owners, timelines, atmosphere values, shader edits, particle payloads and render requests |
@@ -169,9 +174,11 @@ and the sun implementation has 348. Local lights currently add 1,088.
 Effects currently add 922.
 Geometry currently adds 1,423.
 Visibility currently adds 101.
-The root, sun, cluster, effects, geometry and visibility oracles outside the adapters contain 5,620
-Rust, 1,694 Python, 2,552 K and 14 JavaScript lines. The adapters contain
-3,418 Rust and 715 Python lines including templates and observers.
-The six shell drivers have 52 lines. Scaffolding,
+Models currently adds 884.
+Animation currently adds 145.
+The root, sun, cluster, effects, geometry, visibility, models and animation oracles outside the adapters contain 6,842
+Rust, 2,107 Python, 3,445 K and 14 JavaScript lines. The adapters contain
+4,692 Rust and 903 Python lines including templates and observers.
+The eight shell drivers have 66 lines. Scaffolding,
 generated bindings, data and unchanged provider copies are excluded
 from ported totals.

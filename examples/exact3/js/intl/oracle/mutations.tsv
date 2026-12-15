@@ -23,7 +23,7 @@ blob	if c.at-pos==data.len	if false and c.at-pos==data.len
 blob	if priority==2:	if priority==4:
 blob	if priority==1 and tag.lang	if priority==4 and tag.lang
 blob	tag.lang=intl_part(src:, at: p, n: 3)	tag.lang=INTL_UND
-blob	let n=t.regions	let n: u32=0
+blob	count: t.regions, width: 6	count: 0, width: 6
 blob	chain.variant=tag.variant	chain.variant=0
 format	if modulo>0: value	if modulo>1000: value
 format	if n<0: return 5	if n<0: return 1
@@ -51,7 +51,7 @@ format	if hit!=0: return as_i64(hit)	if hit==99: return as_i64(hit)
 format	state[first+j+INTL_STRIDE]	state[first+j]
 format	if n==1 and ext!=120:	if n==1 and ext==120:
 format	state[0]=state[0]+1	state[0]=state[0]+2
-format	first+next_power==319	first+next_exp==319
+format	first+next_exp==319	first+next_exp==320
 blob	hash>>(24-i*8)	hash>>(i*8)
 blob	return intl_valid_values(src:, t:, default_at:)	return true
 format	epoch%1000<0	epoch%1000>0
@@ -60,7 +60,7 @@ format	fields[5]=(days+4)	fields[5]=(days+3)
 format	if d!=0 and t==4: variant=1	if d==0 and t==4: variant=1
 format	if fields[1]<1950 or fields[1]>2049	if fields[1]<1950 or fields[1]>2449
 format	if mz==0 or	if mz!=0 or
-format	if minutes%60!=0:	if minutes%60==0:
+format	if minutes%60!=0 or	if minutes%60==0 or
 format	if at==0: return -6	if at==0: return -7
 format	if lang==0x746c:	if lang==0x746d:
 format	if lang==0x7968:	if lang==0x7969:
@@ -91,3 +91,12 @@ format	if code==20 and value<5000:	if code==20 and value<4000:
 format	if n==INTL_CAP: remove=as_u32(state[first]>>32)	if n>INTL_CAP: remove=as_u32(state[first]>>32)
 format	if n==0 or n>8: return error	if n==0 or n>9: return error
 format	mapped=cp-%delta	mapped=cp-delta
+format	e.id<n and seen[e.id]	e.id<=n and seen[e.id]
+format	day/146096	day/146097
+format	mapped=mapped-%512	mapped=mapped-512
+format	if i<=hour: count=total	if i<hour: count=total
+format	if offset==standard+delta: return 2	if offset==standard+delta: return 1
+format	width==19 and t==0	width==19 and t!=0
+format	category==1 and data_tag.region==0	category!=1 and data_tag.region==0
+format	hash: 2582761715, locale:, attr: nu	hash: 2582761715, locale:, attr: b""
+format	first<original and first+next_exp	first<=original and first+next_exp

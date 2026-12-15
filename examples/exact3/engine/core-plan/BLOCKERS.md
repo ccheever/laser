@@ -101,9 +101,10 @@ pub fn cp_count(n: u64) -> u64:
 `counter.lsrk: K line 1: expected fn or pub fn`.
 Separate owners have separate counters. An explicit observation context
 shared by multiple owner calls would permit test-only aggregation in K.
-K computes per-call counts in message word 9. The Rust test adapter
-accumulates this word in its thread-local observer. This leaves work.rs
-partial, including the distinct clone and slice accounting.
+K computes per-call counts in message word 9. Op 52 now accumulates
+these charges in a dedicated K owner. Rust only binds the handle to
+the test thread. Both threads in the native probe matched the Rust
+counter. Remaining gaps include work on some rejected operations.
 
 ## Friction
 
@@ -380,3 +381,38 @@ joined check force all objects into one link.
 At 9d7587d8 the gen example builds with the exact same command.
 The generated Rust binding now names the parameter laser_arg_0.
 The keyword issue is resolved.
+
+### Scalar replay loop at 9d7587d8
+
+Adding this case inside cp_session_replay led to
+`Lean cutpoint check failed. Function not proved. See loops on K lines 4091, 4103, 4107, 4126, 4129.`
+The failure occurred in the full replay loop. This is the relevant
+fragment, not a standalone reproducer.
+
+```
+var stores: FixedArray[u64,9]=fixed_new()
+for i in 0..<stores.len: msg[1+i]=stores[i]
+```
+
+I wanted the same bounded copy inside the main decoder. Factoring
+the ABI cases into cp_session_abi_trace and using a typed local
+`let limit: u32=9` for the range restored verification and all 238
+tests. The two changes have not been isolated.
+
+### Fingerprint frame at 9d7587d8
+
+Adding the following branch in cp_trace alongside the per-operation
+comparison loops failed verification. The checker identified the
+enclosing decoder at line 2511 and loops on 2578, 2590, 2594, 2619,
+2630 and 2638. The failure depends on the surrounding harness.
+
+```
+if op==53:
+	if not cp_trace_fingerprint(s:, nodes:, bytes:, expect: data.tail(pos), n: expected): return step*100+83
+	pos+=8*expected
+	continue
+```
+
+I wanted to keep all comparisons inline. Passing the old comparison
+loops to cp_trace_compare and returning the next position proved
+the decoder with this branch in place. All fields are still checked.

@@ -25,11 +25,7 @@ impl Loan {
             0,
         ];
         for s in p.strings.iter() {
-            w.extend([
-                ix(bytes.len()),
-                ix(s.len()),
-                exact_kernel_style::style::BoxShadows::check(s).is_ok() as u32,
-            ]);
+            w.extend([ix(bytes.len()), ix(s.len()), shadow_colors(s) as u32]);
             bytes.extend(s.as_bytes());
         }
         w[8] = ix(w.len());
@@ -44,7 +40,7 @@ impl Loan {
                 .map_or(2, |id| theme::admits(Kind::Color, id) as u32);
             let start = ix(base + names.len());
             let mut count = 0;
-            if read && row.kind == exact_plan::BindingKind::Style {
+            if mode_query(read, row.kind) {
                 if let Some(val) = value(p, row.expr) {
                     match crate::mode::read(&wp, &row, &val, 0) {
                         Ok((_, refs)) => {

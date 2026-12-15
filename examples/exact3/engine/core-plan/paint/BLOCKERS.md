@@ -136,7 +136,7 @@ The equality record now widens the byte with m.into().
 
 At aa1a78cb3 the old common schema extraction failed in
 oracle/combined.py. The lead has since corrected the manifest
-providers. The joined 15,579-line source at 3b5476346 with this
+providers. The joined 17,401-line source from 74a884c05 with this
 group's changes passes laser check with zero diagnostics. The parent
 ledger lists the five coverage entries from this group once each.
 
@@ -146,8 +146,9 @@ The reviewer hit an Apple linker failure with thin LTO from rustc
 and an older system LLVM reader. The check now sets
 CARGO_PROFILE_RELEASE_LTO=false, chooses the installed SDK via
 xcrun when SDKROOT is unset and avoids Python 3.10-only zip syntax.
-The host available for this fix was Linux x86-64. Apple linking still
-needs cross-host confirmation.
+The independent rerun of 00c0d12a2 on macOS arm64 confirmed the
+link fix, three-build replay and Wasm on compiler 9d7587d8. The
+subsequent caller and choice regressions were run on Linux x86-64.
 
 The first Wasm build after indexing payloads failed in test code.
 

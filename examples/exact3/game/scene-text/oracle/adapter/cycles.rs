@@ -1,8 +1,8 @@
         let mut ends=Vec::with_capacity(self.infos.len());
         let mut edges=Vec::new();
         for part in &self.infos{
-            edges.extend(part.uses.iter().map(|item|item.1.map_or(u32::MAX,|i|i as u32)));
-            ends.push(edges.len() as u32);
+            edges.extend(part.uses.iter().map(|item|item.1.map_or(u32::MAX,|i|u32::try_from(i).expect("part index exceeds ABI"))));
+            ends.push(u32::try_from(edges.len()).expect("include count exceeds ABI"));
         }
         let mut out=vec![0;ends.len()+edges.len().min(16)*10];
         let mut work=[0];

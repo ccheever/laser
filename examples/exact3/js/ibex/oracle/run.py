@@ -20,8 +20,10 @@ subset = set(sys.argv[2:]) if sys.argv[1:2]==["probe"] else set()
 laser = os.environ["LASER"]
 abi = work / ("replay-abi" if sys.argv[1:] else "native")
 source = work / "ibx.lsrk"
-report = dict(rust_pin="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-              compiler_pin=os.environ.get("LASER_PIN","dc92ac9bdf9c69cb80b57c2959c232341494323a"),
+report = dict(rust_pin=os.environ["EXACT3_PIN"],
+              rustc=subprocess.check_output(["rustc","--version"],text=True).strip(),
+              base=deps.base_snapshot(),
+              compiler_pin=os.environ["K_PIN"],
               compiler_sha256=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest(),
               host=platform.platform(), scope="Only the K paths named in coverage.csv")
 phase = report["rung1"] = dict(commands=[])
@@ -37,7 +39,7 @@ def run(*args, cwd=None, reject=False):
     proc = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     if bool(proc.returncode) != reject:
         (work/"last-failure.log").write_text(proc.stdout)
-        if "verify" in args:
+        if "verify" in args and proc.stdout.startswith("{"):
             print(json.loads(proc.stdout).get("certification_errors"),flush=True)
         raise RuntimeError(proc.stdout[-4000:])
     return proc.stdout
@@ -91,8 +93,7 @@ def replay(name, body, tests, mutations):
     v = json.loads(run(laser, "test", src, "--json"))
     assert v["ok"] and v["passed"] == tests.count("pub fn test_ibx_") > 0
     assert sorted(v["arms"]) == ["native-asan-ubsan", "native-o3", "pilot"]
-    run(laser, "build", src, "--lean", "--release", "--target=wasm32", "--wasm-ld-arg", "-z",
-        "--wasm-ld-arg", f"stack-size={audit.STACK}", "-o", wasm)
+    run(laser, "build", src, "--lean", "--release", "--target=wasm32", "--wasm-ld-arg", f"-zstack-size={audit.STACK}", "-o", wasm)
     assert int(run("node", "oracle/wasm.js", wasm).split()[-1]) == v["passed"]
     phase[name] = dict(audit=checked,arms=v["arms"], passed=v["passed"], wasm_passed=v["passed"],
                        replay_sha256=sha(src.read_bytes()), rejected=[])
@@ -189,7 +190,7 @@ else:
         if Path("oracle",name+".lsrk").is_file(): vs=Path("oracle",name+".lsrk").read_text()+vs
         changes=[row.split("\t") for row in Path('oracle/mutations.tsv').read_text().splitlines()]
         prefix = core if name in ("host","capsec","actor","local") else ""
-        if name in ("carrier","runtime","intl","lib","typed"):
+        if name in ("carrier","runtime","intl","lib","typed","origins"):
             prefix=Path("vendor/base/text.lsrk").read_text()
         edits=[(a,b,vs) for key,a,b in changes if key==name]
         assert edits and all(a in components[name] and a not in prefix for a,_,_ in edits),name

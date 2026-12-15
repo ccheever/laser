@@ -124,7 +124,7 @@ fn geometry(f: &mut std::fs::File) {
     }
     let outer = rect(-1, 0, 4, 4);
     let inner = rect(0, 1, 2, 2);
-    for kind in 0..4 {
+    for kind in 0..6 {
         let mut p = Painted {
             grid: Grid::new(1, 1),
             hits: vec![],
@@ -144,6 +144,12 @@ fn geometry(f: &mut std::fs::File) {
         }
         if kind == 3 {
             p.layer = Some(inner);
+        }
+        if kind>=4 {
+            p.layer = Some(if kind==4 {rect(0,0,3,1)} else {rect(0,0,1,3)});
+            p.runs.clear();
+            p.hits = vec![(100,rect(0,0,5,5))];
+            p.scrollers = vec![(200,rect(0,0,5,5),1.)];
         }
         for c in -2..=3 {
             for r in -1..=4 {
@@ -655,6 +661,36 @@ fn keyboard(f: &mut std::fs::File) {
         (b"\x1bOA\x1bOB\x1bOP\x1bOQ\x1bOR\x1bOS\x1bOZ", false, false),
         (b"\x1b[1;2R", false, false),
         (b"\x1b[1;2R", true, false),
+        (b"\x1b[1;1R", true, false),
+        (b"\x1b[1;1R", false, false),
+        (b"\x1b[1;15R", true, false),
+        (b"\x1b[1;15R", false, false),
+        (b"\x1b[1;16R", true, false),
+        (b"\x1b[1;16R", false, false),
+        (b"\x1b[1;17R", true, false),
+        (b"\x1b[1;17R", false, false),
+        (b"\x1b[2;16R", true, false),
+        (b"\x1b[2;16R", false, false),
+        (b"\x1b[1;16:3R", true, false),
+        (b"\x1b[1;16:3R", false, false),
+        (b"\x1b[1;16R\x1b[1;16R", true, false),
+        (b"\x1b[1;16R\x1b[1;16R", false, false),
+        (b"\x1b[65534;3u", true, false),
+        (b"\x1b[65534;3u", false, false),
+        (b"\x1b[65535;3u", true, false),
+        (b"\x1b[65535;3u", false, false),
+        (b"\x1b[65536;3u", true, false),
+        (b"\x1b[65536;3u", false, false),
+        (b"\x1b[99999;3u", true, false),
+        (b"\x1b[99999;3u", false, false),
+        (b"\x1b[64;5u", true, false),
+        (b"\x1b[64;5u", false, false),
+        (b"\x1b[64;13u", true, false),
+        (b"\x1b[64;13u", false, false),
+        (b"\x1b[97;9u", true, false),
+        (b"\x1b[97;9u", false, false),
+        (b"\x1b[97;69u", true, false),
+        (b"\x1b[97;69u", false, false),
         (b"\x1b[200~hi\x1b\x1b\x1b\rbye\x1b[201~", false, false),
         (b"\x1b[200~abc\r", false, false),
         (b"\ndef\x1b[201~", false, false),
@@ -695,13 +731,13 @@ fn keyboard(f: &mut std::fs::File) {
                 Event::Key(k) => {
                     enc.extend(tag(&k).to_le_bytes());
                     if let Key::Chord(c) = k {
-                        enc.push(c.len() as u8);
+                        enc.push(c.len().try_into().unwrap());
                         enc.extend(c.as_bytes());
                     }
                 }
                 Event::Paste(s) => {
                     enc.extend(30u32.to_le_bytes());
-                    enc.push(s.len() as u8);
+                    enc.push(s.len().try_into().unwrap());
                     enc.extend(s.as_bytes());
                 }
                 Event::Mouse(m) => {

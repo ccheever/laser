@@ -9,27 +9,28 @@ the [intrinsic frame](measure/README.md) and [study](measure/research.md),
 the [layout group](layout/README.md) and [study](layout/research.md),
 [inline support](support/README.md) with its [costs](support/research.md),
 [incremental patches](patch/README.md) with their [costs](patch/research.md),
-and [synchronous layout](simple/README.md) with its [costs](simple/research.md).
-The table below specifies
-the target API, including unfinished calls. Paths are relative to layout/flex.
+[synchronous layout](simple/README.md) with its [costs](simple/research.md),
+and [frame dispatch and the edge example](frame/README.md) with their
+[study](frame/research.md). The table maps the public API to the
+implemented K operations. Paths are relative to layout/flex.
 
 | Public Rust surface | K counterpart | Owner |
 |---|---|---|
 | geometry::cross_alignment re-export | fx_cross_alignment(LaBoxStyle, LaBoxStyle, u32) → FxAlignment {alignment, stretch} | Geometry borrows both styles. Caller owns the answer. |
 | FastPathExitReason {node, property}, Copy, Clone, Debug, PartialEq, Eq | FxExit {node, property, diagnostic}, field copy/equality, fx_property_text | Fast returns node generation and static property ID. Text belongs to K constant storage. |
 | diagnose_fast_path_exit(tree, node, space) | fx_diagnose_fast_path_exit → FxExit | Fast owns admission and bases. It borrows the tree and returns diagnostic or optional reason. |
-| FlexFrame | FxFrame | Job owns a generation-checked frame slot. The frame owns its state, scratch and optional resume draft. |
-| flex_factory(node, kind) | fx_flex_factory → FxFrame | Frame initializes fast dispatch and ordinary children. |
-| measured_flex_factory | fx_measured_flex_factory | Frame uses measured text children. |
-| row_factory | fx_row_factory | Frame disables saved children and resume. |
-| measured_row_factory | fx_measured_row_factory | Frame combines measured text and whole layout. |
-| general_flex_factory | fx_general_flex_factory | Frame disables fast dispatch. |
-| register_flex | fx_register_flex(edit registry) | Registry owns the default flex selector. |
-| SolverFrame::prepare_for_pool, recycle | fx_prepare_for_pool, fx_recycle | Frame retires drafts and retains bounded empty scratch. |
-| SolverFrame::finished_children, resume | fx_finished_children, fx_resume | API owns saved children. Frame owns its private placement draft. |
-| SolverFrame::allows_cold_inline_dispatch, try_answer_cold_inline | fx_allows_cold_inline_dispatch, fx_i_gate | Simple owns speculative child holds and restores observations on decline. |
-| SolverFrame::step | fx_step(edit frame, edit ctx, edit budget) → LaStepResult | Active driver charges the job and transfers one completed answer. |
-| examples/share_edges.rs TABLE, differing, moved | fx_edges_table, fx_edges_differing, fx_edges_moved | Example owns input bytes and edited row. |
+| FlexFrame | FxFrame | The job holds the payload handles. K owns the frame tag, recycle generation and scratch and resume transfers. |
+| flex_factory(node, kind) | fx_f_open(0, question) → FxFrame | Frame initializes fast dispatch and ordinary children. |
+| measured_flex_factory | fx_f_open(1, question) | Frame uses measured text children. |
+| row_factory | fx_f_open(2, question) | Frame disables saved children and resume. |
+| measured_row_factory | fx_f_open(3, question) | Frame combines measured text and whole layout. |
+| general_flex_factory | fx_f_open(4, question) | Frame disables fast dispatch. |
+| register_flex | fx_f_run operation 0, selector 5 | Registry owns the default flex selector. |
+| SolverFrame::prepare_for_pool, recycle | fx_f_run 1 and 2, fx_f_commit | Frame retires drafts and retains bounded empty scratch. |
+| SolverFrame::finished_children, resume | fx_f_run 3 and 4, fx_f_commit, fx_f_take_resume | API owns saved children. Frame owns its private placement draft. |
+| SolverFrame::allows_cold_inline_dispatch, try_answer_cold_inline | fx_f_run 5 and fx_i_gate | Simple owns speculative child holds and restores observations on decline. |
+| SolverFrame::step | fx_f_run 6–9 and fx_f_commit | Active driver charges the job and transfers one completed answer. |
+| examples/share_edges.rs TABLE, differing, moved | fx_edges_table, fx_edges_read, fx_edges_differing, fx_edges_moved | Example owns input bytes and edited row. |
 
 The private no_std prelude re-exports alloc conveniences inside Rust only.
 The solver exports no other public module. Job and graph publication stay
@@ -62,12 +63,21 @@ There is no kernel allocation. Raw IEEE words preserve the input bits.
 K calls the vendored base_round on the binary64 product bits before
 converting the result to a saturated integer.
 
-The adapter borrows one row at the K cursor or calls the boundary entry.
+The core-only adapter borrows one row at the K cursor or calls the boundary entry.
 It preserves the existing frame charge and propagates the K refusal at
-one call site in a scratch copy. Rust still owns the frame, storage,
+one call site in a scratch copy. In this isolated comparison Rust still owns the frame, storage,
 the style table, child jobs, publication and cleanup. The fast group
 links admission, stack and diagnosis over K item and core code. The Rust test files stay with their designated writers. Calling
 core during a test does not establish that its entire solver ran in K.
+
+The frame group links all eight earlier groups together. It routes
+the job's sideways-writing preflight through the published K API,
+then uses the K frame and K implementation of the example. The
+adapter retains Rust trait objects, typed storage, API tree and
+arena access and callback invocation. K directs the transitions.
+The original tests and the real block dependent run unchanged.
+Each linked suite must match the corresponding Rust suite on this
+host, including ignored counts. Shipping Rust stays in place.
 
 ## Running the lead checks
 
@@ -81,7 +91,7 @@ Clang, llvm-ar, Node and Bun.
 * `./check.sh build` needs only the K sources and tools. It builds the
   native arithmetic with an imported schema and the joined native64 and wasm32
   versions with Lean. Both build and check also compile the current
-  [dependency snapshot](vendor/SOURCES) with core. Only the full check
+  [dependency snapshot](vendor/SOURCES) with all landed groups. Only the full check
   publishes the [link results](vendor/link.json). The schema probe reads all 287
   fields. The Wasm link omits three unused
   arena-backed source files listed in [the study](research.md#dependencies).
@@ -101,6 +111,8 @@ Clang, llvm-ar, Node and Bun.
   change. See [the samples](oracle/kmutate.tsv).
 * `./check.sh bench` prints paired times and memory costs. See
   [the study](research.md) for workloads, uncertainty and limitations.
+  Each group has its own check, mutate and bench commands. Use
+  `./frame/check.sh bench` for the complete linked example.
 
 Scratch outputs live under CARGO_TARGET_DIR/layout-flex. A second
 integration run rejects calls skipped in the generated native binding
@@ -118,7 +130,7 @@ of these lines count as ported code.
 
 | Directory | Harness and replay | Adapter |
 | --- | ---: | ---: |
-| oracle | 4,038 | 754 |
+| oracle | 4,146 | 754 |
 | item/oracle | 970 | 406 |
 | fast/oracle | 644 | 263 |
 | measure/oracle | 720 | 142 |
@@ -126,3 +138,4 @@ of these lines count as ported code.
 | support/oracle | 1,822 | 844 |
 | patch/oracle | 1,679 | 731 |
 | simple/oracle | 936 | 612 |
+| frame/oracle | 702 | 176 |

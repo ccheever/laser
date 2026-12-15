@@ -97,3 +97,13 @@ fn col_check_entries(data: Arena[u8],entries: Arena[ColEntry],b: Slice[u8],offse
 			if data[item.value+t]!=b[pos+t] or vbuf[t]!=b[pos+t]: return false
 		pos+=item.size
 	return pos==b.len
+
+pub fn test_col_visit_limits() -> bool:
+	var unlimited=col_price(limited: false,limit: 0)
+	if col_visit(edit price: unlimited)!=0 or unlimited.actual!=0: return false
+	var price=col_price(limited: true,limit: 18446744073709551615)
+	price.remaining=1
+	if col_visit(edit price:)!=0 or price.remaining!=0: return false
+	if col_visit(edit price:)!=2 or price.actual!=18446744073709551615 or price.bound!=price.limit: return false
+	price.limit=18446744073709551614
+	return col_visit(edit price:)==2 and price.actual==18446744073709551615 and price.bound==price.limit

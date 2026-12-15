@@ -1,0 +1,192 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rung1": {
+    "debug_table": "all Unicode scalars match rustc",
+    "base": "$LANE_ROOT/laser/examples/exact3/web/events/vendor/base: 6 files match 006, copied 0",
+    "source_audit": {
+      "production": {
+        "duplicates": [],
+        "variable_needles": [
+          "name",
+          "path",
+          "name"
+        ],
+        "largest_numeric_array_bytes": 92,
+        "float32": 0,
+        "signed64_slices": 0
+      },
+      "replay": {
+        "duplicates": [],
+        "variable_needles": [
+          "name",
+          "path",
+          "name",
+          "text"
+        ],
+        "largest_numeric_array_bytes": 20593,
+        "float32": 0,
+        "signed64_slices": 0
+      },
+      "unique_web_paths": 13
+    },
+    "native64": {
+      "approved": 943,
+      "residual": 321
+    },
+    "wasm32": {
+      "approved": 943,
+      "residual": 321
+    }
+  },
+  "rung2": {
+    "ok": true,
+    "passed": 2043,
+    "failed": 0,
+    "pilot_fuel": 200000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 21424.275,
+    "vectors": 2004,
+    "wasm": 2043,
+    "binding_bypasses_refused": [
+      "web_commands_browser",
+      "web_commands_call",
+      "web_commands_emit",
+      "web_commands_enabled",
+      "web_commands_error",
+      "web_commands_helper",
+      "web_commands_ordered",
+      "web_commands_transactional",
+      "web_commands_turn",
+      "web_events_anchor",
+      "web_events_argument",
+      "web_events_attribute",
+      "web_events_chords",
+      "web_events_click",
+      "web_events_control",
+      "web_events_cues",
+      "web_events_effect",
+      "web_events_extended",
+      "web_events_field",
+      "web_events_haptic",
+      "web_events_hook_error",
+      "web_events_install",
+      "web_events_keyboard",
+      "web_events_lower",
+      "web_events_patch",
+      "web_events_policy",
+      "web_events_press_map",
+      "web_events_press_rows",
+      "web_events_replace",
+      "web_events_retirement",
+      "web_events_row",
+      "web_events_runtime",
+      "web_events_shortcuts",
+      "web_events_stylesheet",
+      "web_events_text",
+      "web_events_tooltip",
+      "web_events_tooltip_part",
+      "web_focus_emit",
+      "web_focus_error"
+    ],
+    "generated": {
+      "rounds_per_entry": 1000000,
+      "bypass_refused": [
+        "web_events_replace",
+        "web_commands_target",
+        "web_commands_path",
+        "web_focus_row",
+        "web_focus_error"
+      ],
+      "policies": {
+        "shortcuts": [
+          200403,
+          799597
+        ],
+        "tooltip": [
+          213536,
+          786464
+        ],
+        "order": [
+          "accepted",
+          "refused"
+        ],
+        "bypass": "web_events_policy"
+      }
+    }
+  },
+  "rung3": {},
+  "commands": [
+    "rustc --version",
+    "rustc --edition=2021 -O oracle/debug_table.rs -o $TMPDIR/proof-work/debug_table",
+    "$TMPDIR/proof-work/debug_table",
+    "python3 ../../base/refresh.py vendor/base",
+    "$LASER test $TMPDIR/proof-work/replay.lsrk --json --pilot-fuel 200000000",
+    "$LASER verify $TMPDIR/proof-work/webevents.lsrk --lean --target=native64 --json",
+    "$LASER verify $TMPDIR/proof-work/webevents.lsrk --lean --target=wasm32 --json",
+    "$LASER build $TMPDIR/proof-work/webevents.lsrk --lean --release --emit-abi $TMPDIR/proof-work --static-lib $TMPDIR/proof-work/libwebevents.a",
+    "$LASER build $TMPDIR/proof-work/replay.lsrk --lean --release --target=wasm32 -o $TMPDIR/proof-work/replay.wasm",
+    "node oracle/wasm.mjs $TMPDIR/proof-work/replay.wasm",
+    "rustc --edition=2021 -O $TMPDIR/proof-work/probes.rs -L $TMPDIR/proof-work -lstatic=webevents -o $TMPDIR/proof-work/probes",
+    "$TMPDIR/proof-work/probes",
+    "env SKIP_BINDING=web_events_row $TMPDIR/proof-work/probes",
+    "env SKIP_BINDING=web_events_lower $TMPDIR/proof-work/probes",
+    "env SKIP_BINDING=web_events_text $TMPDIR/proof-work/probes",
+    "env SKIP_BINDING=web_events_field $TMPDIR/proof-work/probes",
+    "env SKIP_BINDING=web_events_extended $TMPDIR/proof-work/probes",
+    "env SKIP_BINDING=web_events_control $TMPDIR/proof-work/probes",
+    "env SKIP_BINDING=web_events_keyboard $TMPDIR/proof-work/probes",
+    "env SKIP_BINDING=web_events_argument $TMPDIR/proof-work/probes",
+    "env SKIP_BINDING=web_events_replace $TMPDIR/proof-work/probes",
+    "env SKIP_BINDING=web_events_hook_error $TMPDIR/proof-work/probes",
+    "env SKIP_BINDING=web_events_anchor $TMPDIR/proof-work/probes",
+    "env SKIP_BINDING=web_events_patch $TMPDIR/proof-work/probes",
+    "env SKIP_BINDING=web_events_retirement $TMPDIR/proof-work/probes",
+    "env SKIP_BINDING=web_events_click $TMPDIR/proof-work/probes",
+    "env SKIP_BINDING=web_events_runtime $TMPDIR/proof-work/probes",
+    "env SKIP_BINDING=web_commands_emit $TMPDIR/proof-work/probes",
+    "env SKIP_BINDING=web_commands_enabled $TMPDIR/proof-work/probes",
+    "env SKIP_BINDING=web_commands_browser $TMPDIR/proof-work/probes",
+    "env SKIP_BINDING=web_commands_transactional $TMPDIR/proof-work/probes",
+    "env SKIP_BINDING=web_commands_turn $TMPDIR/proof-work/probes",
+    "env SKIP_BINDING=web_commands_ordered $TMPDIR/proof-work/probes",
+    "env SKIP_BINDING=web_commands_helper $TMPDIR/proof-work/probes",
+    "env SKIP_BINDING=web_commands_error $TMPDIR/proof-work/probes",
+    "env SKIP_BINDING=web_commands_call $TMPDIR/proof-work/probes",
+    "env SKIP_BINDING=web_events_press_map $TMPDIR/proof-work/probes",
+    "env SKIP_BINDING=web_events_press_rows $TMPDIR/proof-work/probes",
+    "env SKIP_BINDING=web_events_tooltip $TMPDIR/proof-work/probes",
+    "env SKIP_BINDING=web_events_tooltip_part $TMPDIR/proof-work/probes",
+    "env SKIP_BINDING=web_events_chords $TMPDIR/proof-work/probes",
+    "env SKIP_BINDING=web_events_shortcuts $TMPDIR/proof-work/probes",
+    "env SKIP_BINDING=web_events_policy $TMPDIR/proof-work/probes",
+    "env SKIP_BINDING=web_focus_error $TMPDIR/proof-work/probes",
+    "env SKIP_BINDING=web_events_effect $TMPDIR/proof-work/probes",
+    "env SKIP_BINDING=web_events_cues $TMPDIR/proof-work/probes",
+    "env SKIP_BINDING=web_events_attribute $TMPDIR/proof-work/probes",
+    "env SKIP_BINDING=web_focus_emit $TMPDIR/proof-work/probes",
+    "env SKIP_BINDING=web_events_install $TMPDIR/proof-work/probes",
+    "env SKIP_BINDING=web_events_haptic $TMPDIR/proof-work/probes",
+    "env SKIP_BINDING=web_events_stylesheet $TMPDIR/proof-work/probes",
+    "cargo test --locked --offline --no-run -p exact-static-web --lib --message-format=json",
+    "rustc --edition=2021 -O $TMPDIR/proof-work/generated.rs --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/44d21a1b722b70e5/out/libserde_json-44d21a1b722b70e5.rlib @$TMPDIR/proof-work/deps.rsp -L $TMPDIR/proof-work -lstatic=webevents -o $TMPDIR/proof-work/generated",
+    "$TMPDIR/proof-work/generated",
+    "env EVENT_SKIP=web_events_replace $TMPDIR/proof-work/generated",
+    "env EVENT_SKIP=web_commands_target $TMPDIR/proof-work/generated",
+    "env EVENT_SKIP=web_commands_path $TMPDIR/proof-work/generated",
+    "env EVENT_SKIP=web_focus_row $TMPDIR/proof-work/generated",
+    "env EVENT_SKIP=web_focus_error $TMPDIR/proof-work/generated",
+    "rustc --edition=2021 -O $TMPDIR/proof-work/policies.rs --extern serde=$CARGO_TARGET_DIR/debug/build/serde/ada224bb0f1c2ccb/out/libserde-ada224bb0f1c2ccb.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/44d21a1b722b70e5/out/libserde_json-44d21a1b722b70e5.rlib @$TMPDIR/proof-work/deps.rsp -L $TMPDIR/proof-work -lstatic=webevents -o $TMPDIR/proof-work/policies",
+    "$TMPDIR/proof-work/policies",
+    "env EVENT_SKIP=web_events_policy $TMPDIR/proof-work/policies"
+  ],
+  "source_sha256": "ee7d0a13f7c0266d0126a56e6e549708e00e2c37966153f6aaa64029b35cbc59",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}
