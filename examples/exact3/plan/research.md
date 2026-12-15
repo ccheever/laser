@@ -416,3 +416,14 @@ scalar. A private three-byte destination stops after the opening quote
 and two bytes of U+0800. A five-byte destination succeeds exactly.
 All five private tests passed. Both survivors now fail the added test
 and are part of the ordinary mutation gate.
+
+## Repeating the entry workload on 378c10b8
+
+The [15 pairs](oracle/entry_378c10b8.csv) used the same five inputs,
+200,000 calls, acceptance check and alternating order. Median times
+were 9,100,701 ns Rust, 2,005,560 ns K and 9,132,679 ns Rust control.
+Median paired change was −32.8% with inclusive quartiles −77.7% and
+−13.6%. One pair was 31.5% slower in K. The repeated Rust control
+ranged from −14.8% to +250.6% relative to its paired Rust sample.
+This shared-machine run is too noisy for a speed claim. Both predicates
+still borrow the input with zero heap allocations by inspection.
