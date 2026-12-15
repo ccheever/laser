@@ -1741,3 +1741,17 @@ A separate mounted plan binds minimum width, text color and paint,
 then toggles them twice. Live declaration bodies, parser and the turn
 still come from Rust. This is a callback transfer, with four partial
 rows and no new whole-file credit.
+
+## Mounted regions
+
+The native reference compiles the original windows, program and
+install_region methods with erased payloads and an observable
+patch callback. The eight combinations of forest, kept rows and
+index reads produce 580 operations, including launches. A whole
+replacement exchanges the reader set, instances and optional row
+loan. A patch mutates the selected provider in place. The candidate
+can lose or regain the row loan independently of the program.
+K retains the handle set inside CpSession. The host resolves the
+program, live tree and row provider, including a loan removed by
+the original list tests. Typed instance storage still belongs to
+the core provider. There is no second declaration of its types.

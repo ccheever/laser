@@ -11,8 +11,8 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,770 and 3,524 production K lines respectively.
-The shared modules contain another 518 production lines. All twenty
+and session, 1,770 and 3,563 production K lines respectively.
+The shared modules contain another 575 production lines. All twenty
 other groups can start from the published interfaces and linked slices.
 Nine collaborator directories have landed through 3dfd1fda9d. The
 lead answered their notes without changing the shared layout. All
@@ -43,7 +43,7 @@ The full evaluator, arbitrary values, hooks, inspection, mounted graph, resource
 layout turns still use Rust. See the two group READMEs.
 
 ## Checks
-The index replay and session checks through op 137 used 335a4d45.
+The index replay and session checks through op 141 used 335a4d45.
 The schema exchange also passed on 335a4d45. The clock comparison
 and clock faults ran before both compiler changes.
 
@@ -53,14 +53,14 @@ and clock faults ran before both compiler changes.
 | Index scalars | 1/1 and Node | 54 Rust vectors |
 | Index owner | 40/40 native and wasm32 | 2,490 operations in 35 traces plus five private tests |
 | Native index surface | seven fingerprints, 18 thread samples, 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
-| Session owner | 402/402 native and wasm32 | 10,660 operations in 321 traces, 80 private tests and one provider test |
+| Session owner | 412/412 native and wasm32 | 11,240 operations in 329 traces, 82 private tests and one provider test |
 | Session portable subset | Node passed | 293 portable cases before the timer store split |
 | Native session adapter | 10,660/10,660 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
-| Joined graph | 35/35 | Eleven groups through op 137 on base 007 with the upstream static site archive |
+| Joined graph | 39/39 | Eleven groups through op 141 on base 007 with the upstream static site archive |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 2,233 references in 328 LLP documents |
 
-Lean certified 672/1,344 sites on the index trace, 7,111/9,738 on the
-session trace through style application and 9,238/16,018 on the joined helpers. Focused replay evidence is separate from the
+Lean certified 672/1,344 sites on the index trace, 7,180/9,806 on the
+session trace through region handles and 9,271/16,042 on the joined helpers. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
 targeted end, rollback and visit mutations were detected. All five error formatting mutations, seven resource visibility changes, six page failure changes and two journal rollback changes were caught. The earlier 1,059-call command slice
@@ -1283,3 +1283,10 @@ registration and window selection. The wasm32 contract checks
 passed. The first session prototype passed 410/410 on each target
 with 580 new operations. The 4,649 waiting lines overlap the style
 rows. No additional completion is claimed.
+
+The expanded session replay passed 412/412 on both targets after
+adding gate and protocol checks. The joined check passed 39/39
+steps. Its generated source and all owner bodies match the refreshed
+tree. The style plan suite finished with 457 passes and the same
+sole census failure as stock, including identical output bytes.
+The new region adapter is pending mounted and fault checks.

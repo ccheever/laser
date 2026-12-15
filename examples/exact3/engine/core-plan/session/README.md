@@ -1029,3 +1029,20 @@ Trace opcode 137 exercises all 64 selection and provider combinations
 on literal and computed expressions, with missing and refusing
 callbacks. This trace number is independent of the internal timer
 reply 137, which is a return status from a different operation.
+
+## Mounted region handles
+
+Opcode 138 registers the per-session links, live instances, position,
+reader set, renderer and optional row provider after placement. For
+139 pass a member and selection. The result uses the member order in
+EXPORTS.md. For 140 pass the kind of outer change and the presence
+of the candidate row provider. The session accepts a patch only
+while rows are present. For 141 offer a nested instance set. The
+session returns the selected live or nested handle. Registration
+and selection require a mounted session.
+
+The adapter holds erased renderer and row loans from the provider.
+The callback table for kept rows comes from the region links.
+The unmodified row tests also remove a loan to simulate a missing
+provider. A missing loan cannot be dereferenced even with a valid
+handle. Only a whole change replaces a row loan.

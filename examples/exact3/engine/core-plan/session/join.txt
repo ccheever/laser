@@ -17,6 +17,7 @@ canonical_scene.lsrk
 timer_views.lsrk
 timer_table.lsrk
 timer_gate.lsrk
+region_loans.lsrk
 journal.lsrk
 frames.lsrk
 settlement.lsrk

@@ -5,6 +5,7 @@ use exact_core_plan::RunLink;
 mod run_reference;
 mod timer_reference;
 mod style_reference;
+mod mounted_reference;
 use exact_core::SlotId;
 use exact_core_plan::{ActionError, Session, StyleColumn};
 use exact_plan::Plan;
@@ -244,6 +245,7 @@ fn main() {
     run_reference::cases(&stateful);
     timer_reference::cases(&stateful);
     style_reference::cases();
+    mounted_reference::cases(&stateful);
     setting_candidates();
     boot_reference::cases(&stateful);
     viewport_cases();

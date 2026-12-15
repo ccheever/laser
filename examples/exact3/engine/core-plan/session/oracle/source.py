@@ -158,7 +158,7 @@ def shared_declarations():
     folder = Path(__file__).resolve().parents[2] / "shared"
     for filename in ("settings_types.lsrk", "settings.lsrk", "admission_types.lsrk", "admission.lsrk",
                      "image_types.lsrk", "image.lsrk", "run_types.lsrk", "run.lsrk",
-                     "timer_types.lsrk", "timer_table.lsrk", "bound_types.lsrk", "bound.lsrk"):
+                     "timer_types.lsrk", "timer_table.lsrk", "bound_types.lsrk", "bound.lsrk", "mounted.lsrk"):
         path = folder / filename
         source = path.read_text()
         for header in ['from "types.lsrk" import CpAdmitted', 'from "settings_types.lsrk" import CpRootSettings',
@@ -166,7 +166,8 @@ def shared_declarations():
                        'from "image_types.lsrk" import CpImageSlot', 'from "image_types.lsrk" import CpImageReads',
                        'from "run_types.lsrk" import CpRunLink', 'from "run_types.lsrk" import CpRunCall',
                        'from "timer_types.lsrk" import CpTimerWords', 'from "timer_types.lsrk" import CpTimerEdit',
-                       'from "bound_types.lsrk" import CpStyleCall']:
+                       'from "bound_types.lsrk" import CpStyleCall',
+                       'from "types.lsrk" import CpMountedRegion', 'from "types.lsrk" import CpRegionChange']:
             source = source.removeprefix(header + "\n")
         # Arena loans stay inside a single wasm invocation. Sibling
         # clients import them, but the standalone join must keep them local.
@@ -227,7 +228,7 @@ def implementation():
 
 
 def private_tests():
-    return "\n".join(Path("oracle", name).read_text() for name in ("private.lsrk", "transaction_private.lsrk", "command_private.lsrk", "setting_private.lsrk", "boot_private.lsrk", "image_trace.lsrk", "run_trace.lsrk", "timer_private.lsrk", "style_trace.lsrk"))
+    return "\n".join(Path("oracle", name).read_text() for name in ("private.lsrk", "transaction_private.lsrk", "command_private.lsrk", "setting_private.lsrk", "boot_private.lsrk", "image_trace.lsrk", "run_trace.lsrk", "timer_private.lsrk", "style_trace.lsrk", "region_private.lsrk"))
 
 
 def tests(data):
@@ -272,7 +273,7 @@ def tests(data):
     sys.path.insert(0, str(Path("../oracle").resolve()))
     from owner_replay import native_fields
     code = native_fields(Path("oracle/replay.lsrk").read_text(), "owner.lsrk",
-                         "cp_session_send_tables", {"s": "cp_session_empty", "settings": "cp_session_no_settings"})
+                         "cp_session_send_regions", {"region": "cp_mounted_empty", "s": "cp_session_empty", "settings": "cp_session_no_settings"})
     timer = Path("timer_owner.lsrk").read_text().splitlines()
     assert timer[0] == "owner CpTimerStore:" and timer[1].startswith("\ttimers:")
     code = code.replace("\tvar admitted:", "\tvar " + timer[1].strip() + "\n\tvar admitted:")

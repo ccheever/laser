@@ -854,3 +854,16 @@ EDITS.update({
     'style_templates': ('if display or grid: return 0','if display and grid: return 0'),
     'style_dynamic': ('if field and evaluator and state: return 2','if field and evaluator: return 2'),
 })
+
+EDITS.update({
+    'mounted_windows': ('if forest: program=2', 'if forest: program=1'),
+    'mounted_link': ('if member==2: return region.rows', 'if member==2: return region.links'),
+    'mounted_candidate': ('region.rows=change.candidate', 'region.rows=change.live'),
+    'mounted_instances': ('window!=0: return window', 'window!=0: return region.live'),
+    'mounted_install': ('if change.tag==1: return region.rows!=0', 'if change.tag==1: return region.rows==0'),
+    'mounted_program': ('if windows: return region.program', 'if not windows: return region.program'),
+    'mounted_position': ('if positions: enabled=1', 'if not positions: enabled=1'),
+    'mounted_range': ('if op>=138:', 'if op>138:'),
+    'mounted_index': ('if msg[0]>=8 or msg[1]>0xffffffff', 'if msg[0]>=7 or msg[1]>0xffffffff'),
+    'mounted_switch': ('if msg[0]!=0: nested=2', 'if msg[0]!=0: nested=1'),
+})
