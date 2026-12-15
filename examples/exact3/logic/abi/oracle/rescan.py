@@ -19,7 +19,7 @@ def rows(path):
 def command(module):
     cmd=[sys.executable,'oracle/mutate.py']
     if module in ('session.lsrk','owner.lsrk'): cmd.append('owner')
-    if module=='header.lsrk': cmd.append('header')
+    if module in ('header.lsrk','encode.lsrk'): cmd.append('header')
     return cmd
 
 def probe(row):

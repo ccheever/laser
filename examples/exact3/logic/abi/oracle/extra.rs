@@ -789,3 +789,300 @@ fn raw_prefetch_process() {
         }
     }
 }
+
+#[test]
+fn raw_utf8_and_dispatch_edges() {
+    let mut s = Session::new(Echo);
+
+    // read.lsrk:105 — snapshot entry values are raw bytes, not UTF-8.
+    let mut w = header(3);
+    w.string("s");
+    Value::list(vec![]).encode(&mut w);
+    w.u8(0);
+    w.u32(0);
+    w.u32(1);
+    w.string("k");
+    bytes(&mut w, &[0xff]);
+    w.u8(0);
+    w.u32(0);
+    s.dispatch(&w.into_vec()).unwrap();
+
+    // read.lsrk:138 — HTTP request url requires valid UTF-8.
+    let mut w = Writer::default();
+    w.u8(1);
+    w.u8(0);
+    w.string("");
+    w.string("GET");
+    bytes(&mut w, &[0xff]);
+    w.u32(0);
+    w.u32(0);
+    assert_eq!(
+        read_result(&mut Reader::new(&w.into_vec())).unwrap_err(),
+        "logic ABI: BadUtf8"
+    );
+
+    // read.lsrk:164 — long-poll cursor requires valid UTF-8.
+    let mut w = Writer::default();
+    w.u8(10);
+    w.u32(1);
+    w.u8(0);
+    w.string("");
+    w.string("GET");
+    w.string("https://x");
+    w.u32(0);
+    w.u32(0);
+    w.u32(0);
+    bytes(&mut w, &[0xff]);
+    w.string("x");
+    w.u8(0);
+    assert_eq!(
+        read_result(&mut Reader::new(&w.into_vec())).unwrap_err(),
+        "logic ABI: BadUtf8"
+    );
+
+    // read.lsrk:198 — preload wrapper name requires valid UTF-8.
+    let mut w = Writer::default();
+    w.u8(13);
+    bytes(&mut w, &[0xff]);
+    w.u8(1);
+    w.u8(0);
+    w.string("");
+    w.string("GET");
+    w.string("https://x");
+    w.u32(0);
+    w.u32(0);
+    assert_eq!(
+        read_result(&mut Reader::new(&w.into_vec())).unwrap_err(),
+        "logic ABI: BadUtf8"
+    );
+
+    // read.lsrk:202 — cache wrapper mode requires valid UTF-8.
+    let mut w = Writer::default();
+    w.u8(12);
+    bytes(&mut w, &[0xff]);
+    w.u8(1);
+    w.u8(0);
+    w.string("");
+    w.string("GET");
+    w.string("https://x");
+    w.u32(0);
+    w.u32(0);
+    assert_eq!(
+        read_result(&mut Reader::new(&w.into_vec())).unwrap_err(),
+        "logic ABI: BadUtf8"
+    );
+
+    // read.lsrk:232 — surface capture media requires valid UTF-8.
+    let mut w = Writer::default();
+    w.u8(17);
+    w.string("n");
+    w.string("p");
+    bytes(&mut w, &[0xff]);
+    w.u8(0);
+    w.u64(0);
+    w.u8(0);
+    w.string("");
+    assert_eq!(
+        read_result(&mut Reader::new(&w.into_vec())).unwrap_err(),
+        "logic ABI: BadUtf8"
+    );
+
+    // dispatch.lsrk:17 — SSE/binary message id requires valid UTF-8.
+    let mut w = Writer::default();
+    w.u8(8);
+    w.string("e");
+    bytes(&mut w, &[0xff]);
+    w.string("d");
+    w.u32(0);
+    w.string("");
+    assert_eq!(
+        read_outcome(&mut Reader::new(&w.into_vec())).unwrap_err(),
+        "logic ABI: BadUtf8"
+    );
+
+    // dispatch.lsrk:19 — SSE message (tag 8) data requires valid UTF-8; tag 12 accepts raw bytes.
+    let mut w = Writer::default();
+    w.u8(8);
+    w.string("e");
+    w.string("i");
+    bytes(&mut w, &[0xff]);
+    w.u32(0);
+    w.string("");
+    assert_eq!(
+        read_outcome(&mut Reader::new(&w.into_vec())).unwrap_err(),
+        "logic ABI: BadUtf8"
+    );
+    let mut w = Writer::default();
+    w.u8(12);
+    w.string("e");
+    w.string("i");
+    bytes(&mut w, &[0xff]);
+    w.u32(0);
+    w.string("");
+    assert!(read_outcome(&mut Reader::new(&w.into_vec())).is_ok());
+
+    // dispatch.lsrk:71 — overlay loop error followed by trailing bytes keeps first error.
+    let mut w = header(5);
+    w.string("s");
+    Value::list(vec![]).encode(&mut w);
+    Value::Unit.encode(&mut w);
+    w.u32(2);
+    w.u64(1);
+    bytes(&mut w, &[0xff]);
+    w.bytes(&[0; 16]);
+    assert_eq!(s.dispatch(&w.into_vec()).unwrap_err(), "logic ABI: BadUtf8");
+
+    // dispatch.lsrk:74 — overlay write source requires valid UTF-8.
+    let mut w = header(5);
+    w.string("s");
+    Value::list(vec![]).encode(&mut w);
+    Value::Unit.encode(&mut w);
+    w.u32(1);
+    w.u64(1);
+    w.string("m");
+    bytes(&mut w, &[0xff]);
+    Value::list(vec![]).encode(&mut w);
+    w.u8(0);
+    w.u8(0);
+    assert_eq!(s.dispatch(&w.into_vec()).unwrap_err(), "logic ABI: BadUtf8");
+
+    // dispatch.lsrk:86 — overlay write with answered=true.
+    let req = overlay_request(
+        "s",
+        &[],
+        &Value::Unit,
+        &[Write {
+            id: 9,
+            mutation: "m",
+            source: "src",
+            args: &[],
+            reply: None,
+            answered: true,
+        }],
+    )
+    .unwrap();
+    s.dispatch(&req).unwrap();
+    assert!(overlay_reply(s.output()).is_ok());
+
+    // dispatch.lsrk:100 — call source requires valid UTF-8.
+    let mut w = header(3);
+    bytes(&mut w, &[0xff]);
+    Value::list(vec![]).encode(&mut w);
+    assert_eq!(s.dispatch(&w.into_vec()).unwrap_err(), "logic ABI: BadUtf8");
+
+    // dispatch.lsrk:119 — op 4 outcome error followed by trailing bytes keeps outcome error.
+    let mut w = header(4);
+    w.string("s");
+    Value::list(vec![]).encode(&mut w);
+    w.u8(0);
+    w.u32(0);
+    w.u32(0);
+    w.u8(99);
+    w.bytes(&[0; 8]);
+    assert_eq!(
+        s.dispatch(&w.into_vec()).unwrap_err(),
+        "invalid outcome tag"
+    );
+
+    // dispatch.lsrk:131 — non-empty grant list still refuses a different write name.
+    let mut w = header(2);
+    w.u8(0);
+    w.u32(0);
+    w.u32(0);
+    w.u32(1);
+    w.string("b");
+    w.u8(1);
+    w.string("v");
+    w.u32(0);
+    w.u8(0);
+    w.string("");
+    w.u8(0);
+    Value::Unit.encode(&mut w);
+    let wire = w.into_vec();
+    let mut granted = Store::new("secret.keep a", []);
+    let denied = call_reply(&wire, &mut granted);
+    assert!(matches!(denied, Err(DataError::Unavailable(_))), "{denied:?}");
+
+    // dispatch.lsrk:157 — call_reply write name requires valid UTF-8.
+    let mut w = header(2);
+    w.u8(0);
+    w.u32(0);
+    w.u32(0);
+    w.u32(1);
+    bytes(&mut w, &[0xff]);
+    w.u8(0);
+    w.u32(0);
+    w.u8(0);
+    w.string("");
+    w.u8(0);
+    Value::Unit.encode(&mut w);
+    assert!(matches!(
+        call_reply(&w.into_vec(), &mut Store::default()),
+        Err(DataError::Unavailable(ref why)) if why == "logic ABI: BadUtf8"
+    ));
+
+    // dispatch.lsrk:189 — overload flag 0 ignores text, flag 1 records it.
+    for (flag, text, want) in [(0u8, "ignored", None), (1u8, "busy", Some("busy"))] {
+        let mut w = header(2);
+        w.u8(0);
+        w.u32(0);
+        w.u32(0);
+        w.u32(0);
+        w.u32(0);
+        w.u8(flag);
+        w.string(text);
+        w.u8(0);
+        Value::Unit.encode(&mut w);
+        let mut st = Store::default();
+        assert_eq!(call_reply(&w.into_vec(), &mut st).unwrap(), Answer::Now(Value::Unit));
+        assert_eq!(st.socket_overload(), want);
+    }
+
+    // decode.lsrk:25 — unit_reply with Err tag whose message starts with byte 0x03 still fails.
+    let mut w = header(1);
+    w.u8(1);
+    w.string("");
+    assert!(unit_reply(&w.into_vec()).is_err());
+
+    // decode.lsrk:45 — read_draw_reply (mode 6) refuses trailing bytes.
+    let mut w = header(5);
+    w.u32(0);
+    w.u8(0);
+    w.u8(0);
+    w.u8(0xff);
+    assert!(read_draw_reply(&w.into_vec()).is_err());
+}
+
+#[test]
+fn draw_flag_combinations() {
+    // draw.lsrk:44-45 decode bit 0 (rtl) and bit 1 (p3) independently.
+    let mut s = Session::new(Streams);
+    let mut slots = draw::Recorders::default();
+    for (canvas, rtl, p3) in [(7u64, true, false), (8u64, false, true)] {
+        let req = DrawRequest {
+            canvas,
+            generation: 0,
+            seq: 1,
+            surface: "s",
+            args: &[],
+            names: &[],
+            frame: Frame {
+                time: 0.,
+                mounted: 0.,
+                cause: Causes(0),
+                width: 1.,
+                height: 1.,
+                pixel_width: 1,
+                pixel_height: 1,
+                scale: 1.,
+            },
+            current_color: None,
+            rtl,
+            p3,
+        };
+        let b = draw::draw_request(&req).unwrap();
+        assert_eq!(b[b.len() - 1], u8::from(rtl) | (u8::from(p3) << 1));
+        s.draw(&mut slots, &b).unwrap();
+        draw::read_draw_reply(s.output()).unwrap();
+    }
+}
