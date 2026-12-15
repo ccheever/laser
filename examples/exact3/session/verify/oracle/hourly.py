@@ -37,19 +37,27 @@ log=work/('hourly-'+mode+'.log')
 with log.open('w') as stream:
     code=subprocess.call(cmd,cwd=root,env=env,stdout=stream,stderr=subprocess.STDOUT)
 result={' '.join(cmd):describe(log,code)}
-if mode=='release':
+if mode in ('debug','release'):
     # Additional invocation after the untouched release suite. Never
     # count it among the pinned suite's tests.
-    dest=root/'session/verify/tests/continuation.rs'
+    from remaining import probes
+    extra='continuation' if mode=='release' else 'remaining'
+    dest=root/'session/verify/tests'/(extra+'.rs')
     assert not dest.exists()
-    shutil.copyfile('oracle/continuation.rs',dest)
+    if mode=='release':
+        shutil.copyfile('oracle/continuation.rs',dest)
+    else:
+        dest.write_text(probes(root))
     try:
         follow=['cargo','test','--offline','--locked','-p','exact-session-verify',
-                '--release','--test','continuation']
-        log=work/'continuation.log'
+                *(['--release'] if mode=='release' else []),'--test',extra,'--','--show-output','--test-threads=1']
+        log=work/(extra+'.log')
         with log.open('w') as stream:
             supplemental=subprocess.call(follow,cwd=root,env=env,stdout=stream,stderr=subprocess.STDOUT)
-        result['supplemental '+' '.join(follow)]=describe(log,supplemental)
+        control=describe(log,supplemental)
+        control['observations']=[s for s in log.read_text(errors='replace').splitlines()
+                                 if 'Q7 visited ' in s or 'bounded Notes ' in s]
+        result['supplemental '+' '.join(follow)]=control
         code=code or supplemental
     finally:
         dest.unlink()

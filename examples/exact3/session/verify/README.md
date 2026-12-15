@@ -58,13 +58,20 @@ builder because Cargo can otherwise reuse a stale embedded workspace
 path and resolve the same package from two trees. All vendored
 base code comes from snapshot 006.
 
-The 25 JSONL files contain 618 records. The replay generator expands
-each of 53 inventory rows into the original lookup, a lookup with an
-unknown name and one with an unknown path. This gives 724 input cases
-in the group counts. The check separately reports the number of K test
-functions and the generated differential corpora. It compares all
-current mutation source lines against the archived sample results.
-It reruns the digest mutation and the per-export bypass tests directly.
+The 25 JSONL files contain 619 records. The replay generator expands
+each inventory row into the original lookup, a lookup with an unknown
+name and one with an unknown path. The two projection implementations
+share the same Rust answers, as do the two scanners. The check records
+group counts separately from test functions and generated inputs.
+
+Each full or differential run needs kmutate, Node and a Wasm linker.
+The runner stages each implementation with its joined K dependencies
+and assertions derived from the committed records. It builds and runs
+the unchanged copy first. It then builds each seeded copy with Lean
+and runs the Wasm test exports. Compiler rejections and failed replays
+are separate outcomes. Runner errors, timeouts and unexplained
+survivors fail the check. The TSVs in the K workspace show each
+sample. The check never reads a committed mutation log as evidence.
 
 ## Canonical state
 
@@ -83,12 +90,19 @@ host enumerates directories and opens files on K requests. The exported
 Rust constant table comes from the committed K constants. The original
 runtime inventory is left intact, including its stale entry.
 
-The ABI uses u32 lengths for individual payloads and the packed path list.
-Aggregate state bytes are separate loans. Greater-than-u32 objects are
-outside the tested range. The host retains physical allocations and
+The ABI counts slice elements in u32. Projection uses a separate
+header, transfer and SHA-256 state for inputs that exceed one loan.
+The full length feeds the final padding block. The exact index advances
+a u64 byte offset and accounts once for each match or collision. The
+streaming scanner carries the declaration, comment, quote, brace and
+UTF-8 state across loans, returning absolute u64 ranges. Large
+inventories merge sorted runs by lending just two paths at a time.
+The ordinary packed index still uses u32 row links. Other single-loan
+APIs retain the ABI bound. See [audit response](AUDIT-RESPONSE.md)
+for the limits of the size tests. The host retains physical allocations and
 translates typed Rust results. The adapter has no serde derives. The
-oracle contains 4178 Rust lines and 958 Python and JavaScript lines. The
-adapter contains 8475 Rust lines before generated bindings and constants.
+oracle contains 4474 Rust lines, 1299 Python and JavaScript lines and
+3487 K test lines. The adapter contains 8683 Rust lines before generated bindings and constants.
 None counts toward coverage.
 
 `./check.sh differential` runs through rung 2. The default command also
@@ -98,12 +112,12 @@ the covered modules, builds exact-cli, and runs both test suites with
 outside the reference tree. The unmodified reference fails the inventory
 assertion and several fixture expectations. Keep those failures visible.
 
-Mutation logs live in `oracle/*.tsv`. From the crate root use
-`kmutate statics.lsrk --root . --run 'python3 oracle/check.py replay statics'`.
-Substitute index, inventory or canonical for statics, using `--max 100`
-for canonical. Each replay builds the source in the mutation copy using
-committed vectors. The full check also tests a forced digest mutation and
-compiles a second set of bindings that can skip each K entry in isolation.
+To replay a selected mutation group after creating a scratch directory,
+run `python3 oracle/mutations.py "$work" statics` from the crate root. The whole check separately seeds the forced digest and reversed
+scroll faults. Negative control bindings can bypass each K entry or
+flip a returned digest or byte. A second projection adapter discards K
+output after the genuine call and returns the Rust answer. The check
+requires this adapter to fail the output challenge.
 
 ## Scene checks
 
@@ -191,6 +205,12 @@ the pinned private key module on image-routes and generated text and
 image lists of length 1 and 64. The mutation group is key.
 
 ## World and carrier
+
+The last-release table spills into retained rows when a packed name
+or ticket table outgrows its page. K compares windows of each key,
+then replaces the ticket or requests an append. The pending-work
+adapter can lend method, URL, target and body in consecutive windows.
+The differential forces these paths with page widths 1 through 9.
 
 The carrier job assigns each ask a key, waits 30 seconds per receive,
 ignores a stale reply and selects the unavailable diagnostic. The host
@@ -299,6 +319,10 @@ precedence of all reasons in the final claim.
 
 ## Properties and facts
 
+The remainder operation uses the vendored base libm fmod. The private
+oracle compares both pinned Rust libm and native Rust remainder, with
+NaNs compared by class and all other results compared bit for bit.
+
 The property evaluator consumes tagged values, byte spans, names, old
 and current writes, and expression observations. K parses written values,
 orders comparisons and computes arithmetic, including remainder. Nonfinite
@@ -335,6 +359,11 @@ routes, values and queries.
 
 ## Walk and entry point
 
+The walk differential also covers apps/apple-gestures with exact
+state merging and budget/depth pairs 64/3 and 256/4. It checks that
+multiple scrolls are offered and compares ordered paths, observations,
+actions, writes and walk counters.
+
 The walk job has twelve u64 words. The vector of admitted states doubles
 as the FIFO. K tracks the head and offer ordinal, visits all roots before
 taking a step, and chooses press, scroll, Back and timer inputs in order.
@@ -365,6 +394,10 @@ run uses the release exact binary for the session and reading cases.
 python3 oracle/hourly.py "$work" debug
 python3 oracle/hourly.py "$work" release
 ```
+
+The debug run has a separate target for the interrupted property and
+Notes probes. The release run follows the stock suite with a separate
+URL request probe. Neither is included in the stock test counts.
 
 The regular integration command retains the suite's ignored annotations.
 The separate runs use --ignored and report their own results. With
