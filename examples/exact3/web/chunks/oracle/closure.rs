@@ -101,6 +101,12 @@ fn main() {
         "",
         "const f=()=>0",
         "function s(){}",
+        "function f(){let g=({x})=>x}",
+        "function f({a,x:b},[c,d],...rest){const {p,q:r}=a;d++;}",
+        "function f(){if(true){var n=1;let other=0}n++;}",
+        "function f(){let n; n??=1;let m;m||=2;let p;p&&=3;}",
+        "function f(){let n=1;const a=`value=${n++}`}",
+        "function f(){let n=1;const a=/[n/]+/gi;}",
         FIXTURE_SESSION,
         "export function s(x,y){let z;z++;x+=y;function f(){y=1}}",
         "function s(){let n=1;{let n=3;n++}const a='é';} function o(){let x=2}",
@@ -110,6 +116,17 @@ fn main() {
     }
     for (s, list) in [
         ("function s(){}", vec![]),
+        ("function f(){let n=0;n++}", vec![
+            "()=>`v=${n}`",
+            "()=>`${n} + ${`${n}`}`",
+            "()=>`${({n})}`",
+            "()=>/n/.test(n)",
+            "()=>n/2",
+            "({n})=>n",
+            "([n])=>n",
+        ]),
+        ("function f(n,x,z){let a=1;}", vec!["()=>n??=1", "()=>x<<=z", "()=>a**=2"]),
+        ("function f({a,b:c}){}", vec!["()=>[a,c]","()=>{c=1}"]),
         ("const x=1", vec!["()=>x"]),
         ("function s(){let n=0}", vec!["()=>{let $c=2;return $c}"]),
         ("function s(){let n=0}", vec!["()=>{({n}=x)}"]),
@@ -151,6 +168,9 @@ fn main() {
         &["m", "m", "k", "n"],
     );
     helpers("()=>[obj.x, 'x',/*x*/'é']", &["x"]);
+    helpers("({x:y})=>[y,z]", &["y", "z"]);
+    helpers("()=>/[a-z]/g.test(x)", &["a","z","g","x"]);
+    helpers("()=>`${x} ${y}`", &["x","y"]);
     helpers("x=>[x,y,z]", &["z", "y", "x"]);
     for i in 0..15 {
         let s = format!("function s(a{i}){{let b{i}=0,k{i}=2;}}");

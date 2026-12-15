@@ -39,7 +39,9 @@ def refuse(d,laser):
 def campaign(work):
     env=dict(os.environ,WEB_TYPES=str(Path("../types.lsrk").resolve()))
     counts={}
+    findings=[]
     for file in sorted(Path(".").glob("chunk_*.lsrk")):
+        env["MUTATING_CHUNK"]=file.stem
         command="./check.sh mutant"
         if env.get("LANE_ROOT"):
             command='. "$LANE_ROOT/lane-env.sh" && '+command
@@ -53,8 +55,8 @@ def campaign(work):
             if row["result"]=="refused": continue
             key=f"{row['file']}\t{row['line']}\t{row['was']} to {row['became']}\t"
             if row["result"]!="SURVIVED" or key not in Path("mutation-survivors.tsv").read_text():
-                raise SystemExit(str(row))
-    return dict(command="./check.sh mutate",files=counts)
+                findings.append(row)
+    return dict(command="./check.sh mutate",files=counts,findings=findings)
 
 def probe(d, laser, fixture):
     """Run the same Rust-derived replay cases in every individual mutant."""

@@ -61,7 +61,8 @@ pub fn test_web_chunks_lex_declarations() -> bool:
 	if web_chunks_bindings(store: code, tokens:, edit bindings:, edit session: scope)!=0: return false
 	if bindings.len!=3 or scope!=5: return false
 	var dst: FixedArray[u8,64]=fixed_new()
-	return web_session_names(session: b"function f(){let g=({x})=>x}", edit dst: dst.as_mut_slice())==-12
+	if web_session_names(session: b"function f(){let g=({x})=>x}", edit dst: dst.as_mut_slice())!=2: return false
+	return web_session_names(session: b"function f(){let g=({x:1})=>x}", edit dst: dst.as_mut_slice())==-12
 
 pub fn test_web_chunks_close_capacity() -> bool:
 	facets fuel

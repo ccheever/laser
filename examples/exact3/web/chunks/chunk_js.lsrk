@@ -23,15 +23,19 @@ fn web_chunks_lex(s: Slice[u8], offset: u32, edit tokens: Arena[WebChunksToken])
 	if not tokens.push(nil): return -1
 	var parent: u32=0
 	var i: u32=0
+	var resume=false
 	while i<s.len:
 		let space=web_chunks_space(s:, i:)
-		if space!=0:
+		if not resume and space!=0:
 			i+=space
 			continue
 		let at=i
-		let c=s[i]
+		var c: u8=96
+		if not resume:
+			c=s[i]
+			i+=1
+		resume=false
 		var kind=as_u32(c)
-		i+=1
 		if web_chunks_id(c):
 			kind=1
 			while i<s.len:
@@ -48,7 +52,13 @@ fn web_chunks_lex(s: Slice[u8], offset: u32, edit tokens: Arena[WebChunksToken])
 					closed=true
 					break
 				if b==92 and i<s.len: i+=1
-				if c==96 and b==36 and i<s.len and s[i]==123: return -12
+				if c==96 and b==36 and i<s.len and s[i]==123:
+					// Pair a template head with its substitution end. The
+					// delimiter stack also handles templates within templates.
+					kind=7
+					i+=1
+					closed=true
+					break
 			if not closed: return -12
 		else if c==47 and i<s.len and s[i]==47:
 			while i<s.len and s[i]!=10 and s[i]!=13: i+=1
@@ -58,6 +68,24 @@ fn web_chunks_lex(s: Slice[u8], offset: u32, edit tokens: Arena[WebChunksToken])
 			if close<0: return -12
 			i=as_u32(close)+2
 			continue
+		else if c==47 and (i==s.len or s[i]!=61 or tokens.at(tokens.len-1).kind!=5) and web_chunks_regex_start(s:, offset:, prev: tokens.at(tokens.len-1)):
+			kind=2
+			var bracket=false
+			var closed=false
+			while i<s.len:
+				let b=s[i]
+				i+=1
+				if b==92 and i<s.len:
+					i+=1
+					continue
+				if b==10 or b==13: return -12
+				if b==91: bracket=true
+				if b==93: bracket=false
+				if b==47 and not bracket:
+					closed=true
+					break
+			if not closed: return -12
+			while i<s.len and web_chunks_letter(s[i]): i+=1
 		else if c>=128 or c==92 or c<32:
 			return -12
 		else if i<s.len:
@@ -68,6 +96,12 @@ fn web_chunks_lex(s: Slice[u8], offset: u32, edit tokens: Arena[WebChunksToken])
 			else if (c==43 or c==45) and c==b:
 				kind=4
 				i+=1
+			else if c==b and (c==38 or c==124 or c==63 or c==42 or c==60 or c==62):
+				i+=1
+				if c==62 and i<s.len and s[i]==62: i+=1
+				if i<s.len and s[i]==61:
+					i+=1
+					kind=5
 			else if b==61:
 				if c==61 or c==33 or c==60 or c==62:
 					kind=6
@@ -78,22 +112,63 @@ fn web_chunks_lex(s: Slice[u8], offset: u32, edit tokens: Arena[WebChunksToken])
 					i+=1
 		let t=tokens.len
 		var token=WebChunksToken(start: offset+at, count: i-at, kind:, parent:, mate: 0)
-		if kind==40 or kind==91 or kind==123: parent=t
+		if kind==40 or kind==91 or kind==123 or kind==7: parent=t
 		if kind==41 or kind==93 or kind==125:
 			if parent==0: return -12
 			var left=tokens.at(parent)
-			if (kind==41 and left.kind!=40) or (kind!=41 and left.kind+2!=kind): return -12
+			if kind==125 and left.kind==7:
+				token.kind=9
+				resume=true
+			else if (kind==41 and left.kind!=40) or (kind!=41 and left.kind+2!=kind): return -12
 			token.mate=parent
 			left.mate=t
 			tokens[parent]=left
 			parent=left.parent
 		if not tokens.push(token): return -1
-	if parent!=0: return -12
+	if resume or parent!=0: return -12
 	if not tokens.push(nil): return -1
 	return 0
 
 fn web_chunks_is(store: Slice[u8], token: WebChunksToken, text: Slice[u8]) -> bool:
-	return token.count==text.len and store.eq_at(token.start,text)
+	return token.count==text.len and web_chunks_span(store:, start: token.start, count: token.count) and web_chunks_equal(a: store.tail(token.start).take(token.count), b: text)
+
+fn web_chunks_regex_start(s: Slice[u8], offset: u32, prev: WebChunksToken) -> bool:
+	let k=prev.kind
+	if k==1:
+		let word=s.tail(prev.start-offset).take(prev.count)
+		return web_chunks_equal(a: word, b: b"return") or web_chunks_equal(a: word, b: b"throw") or web_chunks_equal(a: word, b: b"case")
+	return k==0 or k==3 or k==5 or k==6 or k==7 or k==40 or k==91 or k==123 or k==44 or k==58 or k==59 or k==61 or k==63
+
+// Walk a destructuring pattern iteratively. A binding follows a separator,
+// an opening bracket or an object key. Skip default value expressions.
+fn web_chunks_pattern(tokens: Arena[WebChunksToken], start, scope, end: u32, edit bindings: Arena[WebChunksBinding]) -> i64:
+	facets fuel
+	var i=start+1
+	let stop=tokens.at(start).mate
+	var need=true
+	while i<stop:
+		let t=tokens.at(i)
+		if t.kind==44:
+			need=true
+		else if t.kind==93 or t.kind==125:
+			need=false
+		else if need:
+			if t.kind==91 and tokens.at(t.mate+1).kind==58:
+				i=t.mate+1
+			else if t.kind==46 and i+2<stop and tokens.at(i+1).kind==46 and tokens.at(i+2).kind==46:
+				i+=2
+			else if t.kind==91 or t.kind==123:
+				need=true
+			else if tokens.at(i+1).kind==58:
+				i+=1
+			else:
+				if t.kind!=1: return -12
+				if not bindings.push(WebChunksBinding(token: i, scope:, end:)): return -1
+				need=false
+		else if t.mate>i:
+			i=t.mate
+		i+=1
+	return 0
 
 fn web_chunks_bind(tokens: Arena[WebChunksToken], start, stop, scope, end: u32, edit bindings: Arena[WebChunksBinding]) -> i64:
 	facets fuel
@@ -102,7 +177,14 @@ fn web_chunks_bind(tokens: Arena[WebChunksToken], start, stop, scope, end: u32, 
 	while i<stop:
 		let item=tokens.at(i)
 		if item.kind==59: break
-		if need:
+		if need and (item.kind==91 or item.kind==123):
+			let rc=web_chunks_pattern(tokens:, start: i, scope:, end:, edit bindings:)
+			if rc!=0: return rc
+			i=item.mate
+			need=false
+		else if need and item.kind==46 and i+2<stop and tokens.at(i+1).kind==46 and tokens.at(i+2).kind==46:
+			i+=2
+		else if need:
 			if item.kind!=1: return -12
 			if not bindings.push(WebChunksBinding(token: i, scope:, end:)): return -1
 			need=false
@@ -111,6 +193,20 @@ fn web_chunks_bind(tokens: Arena[WebChunksToken], start, stop, scope, end: u32, 
 		else if item.mate>i:
 			i=item.mate
 		i+=1
+	return 0
+
+fn web_chunks_var_scope(store: Slice[u8], tokens: Arena[WebChunksToken], parent: u32) -> u32:
+	facets fuel
+	var i=parent
+	while i>0:
+		if tokens.at(i).kind==123:
+			let before=tokens.at(i-1)
+			if before.kind==3: return i
+			if before.kind==41 and before.mate>1:
+				let at=before.mate-1
+				if web_chunks_is(store:, token: tokens.at(at), text: b"function"): return i
+				if web_chunks_is(store:, token: tokens.at(at-1), text: b"function"): return i
+		i=tokens.at(i).parent
 	return 0
 
 fn web_chunks_bindings(store: Slice[u8], tokens: Arena[WebChunksToken], edit bindings: Arena[WebChunksBinding], edit session: u32) -> i64:
@@ -151,7 +247,13 @@ fn web_chunks_bindings(store: Slice[u8], tokens: Arena[WebChunksToken], edit bin
 			let rc=web_chunks_bind(tokens:, start: open+1, stop: paren.mate, scope: body, end: block.mate, edit bindings:)
 			if rc!=0: return rc
 		else if web_chunks_is(store:, token: item, text: b"let") or web_chunks_is(store:, token: item, text: b"var") or web_chunks_is(store:, token: item, text: b"const"):
-			let rc=web_chunks_bind(tokens:, start: i+1, stop: end, scope:, end:, edit bindings:)
+			var home=scope
+			var until=end
+			if web_chunks_is(store:, token: item, text: b"var"):
+				home=web_chunks_var_scope(store:, tokens:, parent: scope)
+				until=last
+				if home!=0: until=tokens.at(home).mate
+			let rc=web_chunks_bind(tokens:, start: i+1, stop: end, scope: home, end: until, edit bindings:)
 			if rc!=0: return rc
 	return 0
 

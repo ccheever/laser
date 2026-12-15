@@ -37,6 +37,11 @@ def source(d):
     for path in Path("vendor/base").glob("*.lsrk"):
         shutil.copyfile(path,d/path.name)
     files = [Path(name) for name in Path("order").read_text().splitlines()]
+    if mode=="mutant":
+        if env.get("MUTATING_CHUNK")=="chunk_api":
+            return ('from "types.lsrk" import WebFunctionSpan, WebChunkRatchetError\n'+Path("chunk_api.lsrk").read_text()).expandtabs(2)
+        if env.get("MUTATING_CHUNK") in ("chunk_policy","chunk_documents"):
+            files=[f for f in files if f.stem not in ("chunk_closure","chunk_js")]
     return "\n".join(f.read_text() for f in files).expandtabs(2)
 
 def replay(d, src):
@@ -44,9 +49,10 @@ def replay(d, src):
     f = d/"replay.lsrk"
     with f.open("w") as stream, redirect_stdout(stream):
         print(src)
-        if mode!="js-replay": ratchets()
-        if mode!="js-replay": vectors()
-        closures()
+        selection=env.get("MUTATING_CHUNK") if mode=="mutant" else None
+        if mode!="js-replay" and selection in (None,"chunk_api"): ratchets()
+        if mode!="js-replay" and selection in (None,"chunk_policy","chunk_documents"): vectors()
+        if selection in (None,"chunk_js","chunk_closure"): closures()
     f.write_text(f.read_text().expandtabs(2))
     if mode=="mutant": return mutations.probe(d,laser,f)
     return test(f)
@@ -92,8 +98,16 @@ build(["embed","chunks"],d,log)
 
 def main(d):
     src = source(d)
+    if mode=="repro":
+        program=Path("repro/reference.rs").read_text()
+        print(run(link.compile_rs(d,rust,link.libraries(rust),"reference",program)),flush=True)
+        file=d/"escaped.lsrk"
+        file.write_text(src+Path("repro/escaped.lsrk").read_text().expandtabs(2))
+        return test(file)
     if mode=="mutate":
-        print(json.dumps(mutations.campaign(work),indent=2))
+        campaign=mutations.campaign(work)
+        print(json.dumps(campaign,indent=2))
+        if campaign["findings"]: raise SystemExit(1)
         return
     if mode=="joined":
         return joined(d)
@@ -141,6 +155,7 @@ def main(d):
     print(json.dumps(evidence,indent=2))
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 
+    if result.get("kmutate",{}).get("findings"): raise SystemExit(1)
     if any(x["code"] or not x["passed"] for x in evidence.get("rung3",{}).values()):
         raise SystemExit(1)
 

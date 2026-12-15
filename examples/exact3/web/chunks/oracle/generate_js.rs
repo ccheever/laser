@@ -38,7 +38,23 @@ fn main() {
             "()=>{return ++a}",
             "()=>/*a*/z",
             "()=>[a,\n z]",
-        ][(seed as usize >> 20) & 15];
+            "()=>`value=${z}`",
+            "()=>`${`${a}`} ${z}`",
+            "({a})=>[a,z]",
+            "([z])=>[a,z]",
+            "()=>a??=z",
+            "()=>z**=2",
+            "()=>a&&=z",
+            "()=>z||=a",
+            "()=>a<<=1",
+            "()=>/a[az]/g.test(z)",
+            "()=>a/z",
+            "()=>{if(a){var z=1}return z}",
+            "()=>{let {a}=obj;return [a,z]}",
+            "()=>{let [z]=obj;return [z,a]}",
+            "()=>`${({a})}`",
+            "({x:a})=>[a,z]",
+        ][(seed as usize >> 20) & 31];
         let other = format!("()=>[a,z,{x}]");
         let mut store = format!("{session}{body}{other}");
         let templates = BTreeMap::from([
@@ -82,11 +98,13 @@ fn main() {
                 assert_eq!(&dst[..n as usize], msg.as_bytes(), "{store}");
             }
         }
-        let missing = closure::missing_session_helpers(body, &["z", "a", "obj", "a"])
+        let helper = format!("{body};{x}()");
+        let b = helper.len() as u32;
+        let missing = closure::missing_session_helpers(&helper, &["z", "a", "obj", "a"])
             .unwrap()
             .join(",");
         store.clear();
-        store.push_str(body);
+        store.push_str(&helper);
         store.push_str("zaobja");
         let rc = web_missing_session_helpers(
             store.as_bytes(),
