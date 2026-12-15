@@ -26,6 +26,17 @@ pub fn emit() {
     let dir = temp.path().join("secrets");
     let backend = LoggedFileBackend::new(&dir, Default::default());
     start("ordinary");
+    let entry = backend.journal().lock().unwrap()[0].replace(dir.to_str().unwrap(), "root");
+    println!("\tvar dst: FixedArray[u8,128]=fixed_new()");
+    check(format!(
+        "sec_log(path: b\"root\",edit dst: dst.as_mut_slice())=={}",
+        entry.len()
+    ));
+    check(format!(
+        "gr_eq(a: dst.as_slice().take({}),b: {})",
+        entry.len(),
+        bytes(entry)
+    ));
     for value in [None, Some("v1"), Some("v2"), None, None] {
         let exists = dir.exists();
         let missing = !dir.join("api.token").exists() && value.is_none();
@@ -108,6 +119,33 @@ pub fn emit() {
             ));
             prev = next;
         }
+    }
+    println!("\treturn true");
+    start("lease");
+    // Use the installed marker to recover the four numeric fields. The
+    // path and host inode numbers stay out of the reproducible vectors.
+    let recorded = fs::read(oauth.join(".lease~")).unwrap();
+    let end = recorded.iter().position(|&b| b == b'\n').unwrap();
+    let numbers: Vec<u64> = std::str::from_utf8(&recorded[..end])
+        .unwrap()
+        .split_whitespace()
+        .map(|n| n.parse().unwrap())
+        .collect();
+    assert_eq!(numbers.len(), 5);
+    assert_eq!(numbers[0], 2);
+    assert_eq!(
+        &recorded[end + 1..],
+        dir.canonicalize().unwrap().as_os_str().as_encoded_bytes()
+    );
+    for (exists, pinned) in [(false, false), (true, true), (true, false)] {
+        let steps: Vec<_> = (1..=24)
+            .filter(|i| !(exists && (*i == 3 || *i == 7) || pinned && *i == 23))
+            .collect();
+        sequence(
+            "lease",
+            &format!("exists: {exists},pinned: {pinned},same: true"),
+            &steps,
+        );
     }
     println!("\treturn true");
     start("binding");

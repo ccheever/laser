@@ -34,6 +34,7 @@ def compile_rs(name, *link, env=None):
 
 def native(src, name):
     run(laser, "build", src, "--release", "--lean", "--emit-abi", work,
+        *(["--symbol-prefix","dtrust"] if name=="trust" else []),
         "--static-lib", work / ("lib" + name + ".a"))
 
 
@@ -51,7 +52,7 @@ def check(name, sources):
             beam = run(laser,"lower-k",src)
             src=src.with_suffix(".lsr")
             std=root.parents[2]/"std"
-            src.write_text((std/"sha256.lsr").read_text()+"\n"+beam)
+            src.write_text((std/"sha256.lsr").read_text()+"\n"+((std/"utf8.lsr").read_text() if name=="trust" else "")+"\n"+beam)
         return src
     src = source(name,raw)
     proof = json.loads(run(laser, "verify", src, "--lean", "--json"))
@@ -72,7 +73,7 @@ def check(name, sources):
         tests = "\n"+helpers.read_text()+tests
     suite = source(name+"_suite",raw+tests)
     verdict = json.loads(run(laser, "test", suite, "--json"))
-    assert verdict["ok"] and verdict["passed"] == tests.count("pub fn test_del_") + (name in ("transfer","trust")) and checks
+    assert verdict["ok"] and verdict["passed"] == tests.count("pub fn test_del_") + {"trust":2,"transfer":1}.get(name,0) and checks
     assert set(verdict["arms"]) == {"native-o3","native-asan-ubsan","pilot"}
     diff.update(vectors=len(checks),tests=verdict["passed"], arms=verdict["arms"],
                 vectors_sha256=hashlib.sha256(vectors.encode()).hexdigest())
@@ -94,7 +95,9 @@ def check(name, sources):
           "vectors", len(checks), "mutants", len(diff["rejected"]), flush=True)
 
 
-modules = {"faults": ["faults"], "evolution":["wire","evolution"], "transfer":["vendor/trust/lib","transfer"], "record":["record"],"store":["store"]}
+modules = {"faults": ["wire","faults"], "evolution":["wire","evolution"], "transfer":["vendor/trust/lib","transfer"], "record":["record"],"store":["store"], "boot":["boot"], "collection":["directory","collection"],
+    "files":["files"],"boot_bytes":["wire","boot_bytes"],"manifest":["wire","manifest"],"assets":["assets"],"host":["wire","host"],"trust":["vendor/trust/lib","vendor/trust/origin","vendor/trust/parse","vendor/trust/serialize","trust"],
+    "signature":["vendor/crypto/sha512","vendor/trust/field","vendor/trust/ed25519"]}
 artifacts = run("cargo", "build", "--release", "--offline", "--locked",
                 "--message-format=json", "-p", "exact-delivery", cwd=rust)
 deps = work / "deps"
@@ -106,19 +109,28 @@ for msg in map(json.loads, artifacts.splitlines()):
         if path.endswith((".rlib", ".so")):
             (deps / Path(path).name).symlink_to(path)
 if entry == ["bench"]:
-    native(root / "faults.lsrk","faults")
+    bench=work/"bench_key.lsrk"
+    bench.write_text(Path("wire.lsrk").read_text()+"\n"+Path("faults.lsrk").read_text())
+    native(bench,"faults")
     compile_rs("bench", "-Lnative="+str(work), "-lstatic=faults",
                env=dict(os.environ,BINDINGS=str(work / "faults.rs")))
     print(run(work / "bench"),end="")
 else:
+    from max_boot import extract_boot
+    extract_boot(rust,work)
+    faults=(rust/"delivery/tests/faults.rs").read_text()
+    calls="".join(name+"();" for name in re.findall(r"#\[test\]\s+fn (\w+)",faults))
+    faults=faults.replace("#[test]","").replace("symbolicate(&","super::capture(&")
+    faults=faults.replace("fn archive()","pub fn archive()").replace("fn identity(","pub fn identity(")
+    (work/"fault_cases.rs").write_text(faults+"\npub fn run_all(){"+calls+"}\n")
     cases = (rust / "delivery/tests/evolution.rs").read_text()
     names = re.findall(r"#\[test\]\s+fn (\w+)",cases)
     calls = "".join(name+"();" for name in names)
     cases = cases.replace("#[test]", "").replace("check_beta_ota_evolution(", "super::beta(").replace("check_ga_ota_evolution(", "super::ga(").replace("SafeModeRefusal::check_embedded(", "super::safe(")
     (work / "evo.rs").write_text(cases+"\npub fn run_all(){"+calls+"}\n")
-    libs=[arg for lib in ("exact_trust","ring","tempfile","rustix","serde_json") for arg in
+    libs=[arg for lib in ("exact_trust","ring","tempfile","rustix","serde","serde_json") for arg in
           ("--extern",lib+"="+str(next(deps.glob("lib"+lib+"-*.rlib"))))]
-    compile_rs("vectors",*libs,env=dict(os.environ,EVOLUTION_CASES=str(work / "evo.rs"),
+    compile_rs("vectors",*libs,env=dict(os.environ,MAX_BOOT=str(work/"max_boot.rs"),FAULT_CASES=str(work/"fault_cases.rs"),EVOLUTION_CASES=str(work / "evo.rs"),
                                        COMMON=str(rust / "delivery/tests/common/mod.rs")))
     for name in ([] if entry==["integrate"] else entry or modules):
         check(name,modules[name])

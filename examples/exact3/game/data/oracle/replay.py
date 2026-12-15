@@ -12,10 +12,10 @@ for line in (d/'vectors.txt').read_text().splitlines():
 used={}
 # A compact deterministic selection for negative controls. All records
 # are mandatory in the main run, including the long migration scans.
-small={'convert':list(range(36)),'wire':[0],'spans':[9],'error':list(range(7)),
+small={'grown':list(range(5)),'boundary':list(range(56)),'plans':list(range(32)),'typed':list(range(4)),'records':[0],'defaults':[0,1,2],'view':list(range(32)),'convert':list(range(36)),'wire':[0],'spans':[9],'error':list(range(7)),
        'schema':[0,1,2,-2,-1],'slot':list(range(13))+[-2],'skip':[0,2],
-       'loose':[0,1],'merge':[0,2],'rewrite':[0,1],'fixed':[3,4],
-       'metadata':[0],'cap':[0],'refusal':[0,1,2,3,4,5,6,7]}
+       'loose':[0,1],'merge':[0,2],'rewrite':[0,1,2,3,4,5],'fixed':[3,4],
+       'metadata':[0],'marker':list(range(17)),'cap':[0],'refusal':[0,1,2,3,4,5,6,7]}
 def write_pages(f, groups):
 
     f.write(tests)
@@ -46,3 +46,21 @@ with (d/'replay.lsrk').open('w') as f:
 used={k:len(rows) for k,rows in families.items()}
 (d/'replay.json').write_text(json.dumps(used))
 print('replay',sum(used.values()),used)
+
+# Each offset selects a payload byte, leaving lengths, errors and counters
+# untouched. These negative controls exercise the comparer itself.
+mismatches=[('digits',0,12),('digits',0,-1),('join',3,-1),('fields',0,-1),
+            ('search',-1,-1),('list',3,-1),('fixed',1,-1),('rewrite',2,-1),
+            ('refusal',0,-1),('schema',-2,-1),('slot',0,-33),('convert',0,-1),
+            ('convert',1,-5),('error',0,-1)]
+with (d/'replay.lsrk').open('a') as f:
+    for i,(name,row,pos) in enumerate(mismatches):
+        if not name in families: continue
+        data=bytearray(families[name][row])
+        data[pos]^=1
+        literal=''.join(f'\\x{x:02x}' for x in data)
+        f.write(f'''
+@export_abi
+pub fn test_gd_bad_{name}_{i}() -> bool:
+	return not gd_replay_{name}(b"{literal}")
+''')

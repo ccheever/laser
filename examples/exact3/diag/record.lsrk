@@ -71,4 +71,3 @@ fn dg_new(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], entry: u32, me
 	let ok2616=dg_append(edit p:, edit t:, edit b:, n:, key: b"consequences", kind: 3, val: 0)
 	if p.err!=0: return 0
 	return n
-

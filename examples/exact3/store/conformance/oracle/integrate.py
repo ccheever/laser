@@ -53,7 +53,12 @@ def suite(name, *args):
     return dict(passed=sum(int(p) for p,_ in results),ignored=sum(int(i) for _,i in results))
 
 shutil.copy(adapter/'generate.rs',src/'generate.rs')
-evidence['integration']={
+exec((adapter/'lib.py').read_text())
+assert fixture(src.parent)==answers
+evidence['defect_and_model_traces']=len(answers)
+evidence['rung3']={
     'own':suite('own','--release','-p','exact-store-conformance'),
-    'dependent':suite('dependent','--release','-p','exact-store-file-host','--test','conformance'),
+    'hourly':suite('hourly','--release','-p','exact-store-conformance','--','--ignored','--test-threads=1'),
+    'dependent':suite('dependent','--release','-p','exact-store-file-host'),
 }
+exec((here/'oracle/memory.py').read_text())

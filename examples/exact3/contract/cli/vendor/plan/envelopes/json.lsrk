@@ -1,0 +1,140 @@
+// Cursors into validated schema loans. The end sentinel is s.len.
+// Collection declarations are canonicalized first. The format and
+// kernel projections also accept whitespace in the original documents.
+fn plan_env_string_end(s: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	if pos>=s.len or s[pos]!=34: return s.len
+	var i=pos+1
+	while i<s.len:
+		let b=s[i]
+		i+=1
+		if b==34: return i
+		if b==92 and i<s.len: i+=1
+	return s.len
+
+fn plan_env_end(s: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var i=pos
+	var depth: u32=0
+	while i<s.len:
+		let c=s[i]
+		if c==34:
+			i=plan_env_string_end(s:, pos: i)
+			if depth==0: return i
+			continue
+		if c==91 or c==123: depth+=1
+		if c==93 or c==125:
+			if depth==0: return i
+			depth-=1
+			if depth==0: return i+1
+		if depth==0 and (c==44 or c<=32): return i
+		i+=1
+	return s.len
+
+fn plan_env_match(s: Slice[u8], pos: u32, text: Slice[u8]) -> bool:
+	facets no_gc
+	if pos>s.len or text.len>s.len-pos: return false
+	for i in 0..<text.len:
+		if s[pos+i]!=text[i]: return false
+	return true
+
+fn plan_env_is(s: Slice[u8], pos: u32, text: Slice[u8]) -> bool:
+	facets no_gc
+	if pos>=s.len or s[pos]!=34: return false
+	if not plan_env_match(s:, pos: pos+1, text:): return false
+	let end=pos+1+text.len
+	return end<s.len and s[end]==34
+
+fn plan_env_value(s: Slice[u8], key: u32) -> u32:
+	facets no_gc, fuel
+	let colon=base_space(s:, start: plan_env_string_end(s:, pos: key))
+	if colon>=s.len or s[colon]!=58: return s.len
+	return base_space(s:, start: colon+1)
+
+fn plan_env_first(s: Slice[u8], pos: u32, kind: u8) -> u32:
+	facets no_gc, fuel
+	if pos>=s.len or s[pos]!=kind: return s.len
+	let i=base_space(s:, start: pos+1)
+	if i==s.len or s[i]==93 or s[i]==125: return s.len
+	return i
+
+fn plan_env_next(s: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	let end=base_space(s:, start: plan_env_end(s:, pos:))
+	if end>=s.len or s[end]!=44: return s.len
+	return base_space(s:, start: end+1)
+
+fn plan_env_find(s: Slice[u8], pos: u32, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var k=plan_env_first(s:, pos:, kind: 123)
+	while k<s.len:
+		let val=plan_env_value(s:, key: k)
+		if plan_env_is(s:, pos: k, text: key): return val
+		k=plan_env_next(s:, pos: val)
+	return s.len
+
+fn plan_env_count(s: Slice[u8], pos: u32, kind: u8) -> u32:
+	facets no_gc, fuel
+	if pos>=s.len or s[pos]!=kind: return PLAN_NONE
+	var i=plan_env_first(s:, pos:, kind:)
+	var count: u32=0
+	while i<s.len:
+		count+=1
+		if kind==123: i=plan_env_value(s:, key: i)
+		i=plan_env_next(s:, pos: i)
+	return count
+
+fn plan_env_integer(s: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	if pos>=s.len: return PLAN_NONE
+	let end=plan_env_end(s:, pos:)
+	let tail=s.tail(pos)
+	var word: FixedArray[u64, 1]=fixed_new()
+	if base_integer(s: tail.take(end-pos), is_signed: false, edit dst: word.as_mut_slice())!=0: return PLAN_NONE
+	if word[0]>65535: return PLAN_NONE
+	return as_u32(word[0])
+
+fn plan_env_field(s: Slice[u8], key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return plan_env_find(s:, pos: 0, key:)
+
+fn plan_env_number(s: Slice[u8], key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return plan_env_integer(s:, pos: plan_env_field(s:, key:))
+
+fn plan_env_put(edit dst: Arena[u8], text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return plan_writer_bytes(edit dst:, b: text)
+
+fn plan_env_decimal(edit dst: Arena[u8], n: u32) -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 24]=fixed_new()
+	let size=base_digits(bits: as_u64(n), is_signed: false, edit dst: buf.as_mut_slice())
+	if size<0: return false
+	let data=buf.as_slice()
+	return plan_env_put(edit dst:, text: data.take(as_u32(size)))
+
+fn plan_env_hex(edit dst: Arena[u8], value: u64) -> bool:
+	facets no_gc, fuel
+	if not plan_env_put(edit dst:, text: b"0x"): return false
+	let alphabet=b"0123456789abcdef"
+	for j in 0..<16:
+		let shift: u32=(15-j)*4
+		let index=as_u32(value>>shift)&15
+		if not dst.push(alphabet[index]): return false
+	return plan_env_put(edit dst:, text: b";\n")
+
+fn plan_env_name(edit dst: Arena[u8], s: Slice[u8], pos: u32, pascal, upper: bool) -> bool:
+	facets no_gc, fuel
+	if pos>=s.len or s[pos]!=34: return false
+	let end=plan_env_string_end(s:, pos:)-1
+	var capitalize=pascal
+	for i in pos+1..<end:
+		var b=s[i]
+		if pascal and (b==95 or b==45):
+			capitalize=true
+			continue
+		if (upper or capitalize) and b>=97 and b<=122: b=as_u8(as_u32(b)-32)
+		if not dst.push(b): return false
+		capitalize=false
+	return true

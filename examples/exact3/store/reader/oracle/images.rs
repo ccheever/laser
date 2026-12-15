@@ -45,4 +45,12 @@ fn harvest_images() {
             emit(3,&image,&slots_a,answer,reads);
         }
     }
+
+    // Duplicate heads and an unrelated sealed slot with another version
+    // distinguish synced selection from ordinary decode.
+    let mut conflicting=slots([head(3,1),head(3,1)]);
+    conflicting[6*UNIT..6*UNIT+16].copy_from_slice(&s[..16]);
+    let image=Image::from([("0".into(),conflicting)]);
+    emit(0,&image,&[],read_native(7,&s,&image),0);
+    emit(1,&image,&[],read_native_synced(7,&s,&image),0);
 }

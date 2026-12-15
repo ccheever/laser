@@ -23,3 +23,37 @@ The rows include all fields and variants. See coverage.csv for implementation st
 
 Backing storage is private to a door. Scratch for a rejected call is discarded.
 A callback refusal publishes only an already acknowledged resume prefix.
+
+## Running
+
+Source the lane environment, then run `./check.sh`. The script requires the pinned
+workspace and compiler, cached dependencies, llvm-ar and Node. It uses the
+shared driver in `../../explore/oracle`. Cargo builds in scratch. `record` refreshes
+the snapshot, normal mode requires byte identity, and `bench` times strict
+authorization. Full mode writes evidence and exits nonzero for failing dependent
+suites. See research.md for the reference runs.
+
+## Boundary
+
+K takes a zeroed, exclusive word region, which the adapter grows on 99 and
+drops with the door. An offset survives relocation. The operation array has
+22 words. Slots 0–7 are operation, stream, account epoch, carrier generation,
+retired flag, text and byte budgets and cursor limit. Slots 8–14 carry grant,
+correlation, epoch, generation or version, shape, sequence or item count and
+payload or byte count. Slot 15 acknowledges a callback. Slots 16–21 carry
+context, the reissued stream ID and continuation offsets. Requests 40, 41 and
+42 mean validate, deliver and resume the front frame. Only acknowledge a
+successful validation or delivery. Resume also accepts a negative acknowledgement.
+The adapter invokes the caller and exports the resulting typed values. Its
+mutex permits shared queries and never spans a callback.
+
+The model and wire re-exports keep their Rust types at the boundary. InstanceKey
+is opaque here. The joined K dependency subset is wire UTF-8 and budget arithmetic.
+BudgetError conversion preserves the same field, value and limit. Static error
+strings and Option debug spelling are Rust presentation data. Predicate maps
+come from typed strings, with little-endian u32 byte lengths. The packed buffers
+and continuation words are private adapter data, never a public wire protocol.
+
+Scaffolding in lines, excluding vectors and manifests, is 508 for local oracle
+and benchmark, 415 for the adapter and 19 for check.sh. Shared scripts are
+counted in explore/README.md. The three original K source files total 453 lines.

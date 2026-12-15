@@ -1,0 +1,45 @@
+import re
+from adapter.math import generate
+def cases(tests,s):
+    fixture=(tests/"admission.rs").read_text().split("#[test]")[1]
+    fixture=fixture.replace("limits.scratch_bytes(","charge(&limits,")
+    arithmetic=(tests/"unit/arithmetic.rs").read_text()
+    source=arithmetic[arithmetic.index('#[test]'):]
+    calls=''.join(name+'();' for name in re.findall(r'#\[test\]\s*fn (\w+)',source))
+    fixture+='mod math{'+generate(True)+'}\nmod arithmetic{use super::math::*; use exact_game_math::{Pose,Vec2,Vec3};use exact_game_physics_core::StepError;\n'
+    fixture+=source.replace('#[test]','')+'pub fn run(){'+calls+'}}'
+    (s/"fixtures.rs").write_text(fixture)
+    from adapter.settings import record
+    data=(tests/"admission.rs").read_text().split("#[test]")[2:]
+    content=''.join(x for x in data if 'fn work_counters' not in x)
+    calls=''.join(name+'();' for name in re.findall(r'\nfn (\w+)\(\)',content))
+    with (s/"fixtures.rs").open('a') as f:
+        f.write(record()+content.replace('.validate(','.observed(')+'\nfn admit(){defaults();'+calls+'}\n')
+    lanes=(tests/"unit/lanes.rs").read_text()
+    with (s/"fixtures.rs").open('a') as f:
+        f.write(lanes[lanes.index("const SPECIAL"):lanes.index("/// The same value")])
+    batches=(tests/"unit/batches.rs").read_text()
+    with (s/"fixtures.rs").open('a') as f:
+        f.write('fn batches(){\n')
+        for name,n,marker in [('a_stack',6,'let b = coloured'),('recolouring',31,'let mut b = coloured'),('columns','8*n','let mut b = Batches')]:
+            part=batches.split('fn '+name,1)[1].split(marker,1)[0]
+            part=part[part.index('let rows'):]
+            f.write(('for n in [4usize,32]{' if name=='columns' else '{')+part+f'capture_rows({n},&rows);}}\n')
+        f.write('capture_rows(0,&[]);}\n')
+    sorts=(tests/"unit/sorts.rs").read_text()
+    sorts=sorts.replace('use super::*;', 'use super::*;use exact_game_physics_core::boundary::*;')
+    sorts=sorts.replace('sort_unique_pairs(&mut counted','crate::rows::ordered(&mut counted').replace('sort_unique_pairs(&mut items','crate::rows::ordered(&mut items')
+    sorts=sorts.replace('counting_sort_indices(', 'crate::rows::indices(').replace('pair_bins(', 'crate::rows::bins(')
+    calls=''.join(name+'();' for name in re.findall(r'#\[test\]\s*fn (\w+)',sorts))
+    state=(tests/"state.rs").read_text()
+    sample=state[state.index("fn key"):state.index("#[test]")]
+    impact=state.split("#[test]")[1]
+    invalid=state.split("#[test]")[2]
+    # Use the actual malformed events, without building another derive macro.
+    invalid=invalid[:invalid.index("#[derive")]+invalid[invalid.index("let valid ="):invalid.index("    assert_eq!")]
+    invalid+='for e in invalid {let _=crate::rows::impacts(vec![e]);}\n}'
+    impact=impact.replace("Impacts::new(","crate::rows::impacts(")
+    with (s/"fixtures.rs").open('a') as f:
+        f.write('mod sorts{'+sorts.replace('#[test]','')+'pub fn run(){'+calls+'}}')
+        f.write('mod events{use super::*;use exact_game_data::{encode,decode};'+sample+impact+invalid)
+        f.write('pub fn run(){impact_bytes_sort_by_absolute_time_then_manifold_and_coalesce_in_solver_order();seeded_invalid_impact_data_fails_at_build_and_load();}}')

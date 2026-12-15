@@ -1,13 +1,13 @@
 """Rebuild one crate from its pinned Rust oracle and ordered K sources."""
-import csv, hashlib, json, os, platform, re, subprocess, sys, tempfile
+import shutil, csv, hashlib, json, os, platform, re, subprocess, sys, tempfile
 from pathlib import Path
 
 here = Path.cwd()
 crate = here.name
 prefix = dict(clips="gcx", scene="gs", bench="gb")[crate]
-root = Path(os.environ["LANE_ROOT"])
-game = root / "rust/game"
-out = Path(tempfile.mkdtemp(prefix=crate+"-", dir=root/"scratch"))
+root = Path(os.environ["RUST_TREE"]).resolve()
+game = root / "game"
+out = Path(tempfile.mkdtemp(prefix=crate+"-", dir=os.environ["TMPDIR"]))
 print(out, flush=True)
 laser = os.environ["LASER"]
 package = "exact-game-" + crate
@@ -19,7 +19,7 @@ def run(*args, cwd=out, allow=False):
     result = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     log = out / f"command-{len(commands)}.log"
     log.write_text(result.stdout)
-    command = " ".join(args).replace(str(out),"$OUT").replace(str(root),"$LANE_ROOT").replace(laser,"laser")
+    command = " ".join(args).replace(str(out),"$OUT").replace(str(root),"$RUST_TREE").replace(laser,"laser").replace(str(here),".").replace(str(native.parent),"$CARGO_TARGET_DIR")
     commands.append(dict(command=command,code=result.returncode))
     if result.returncode and not allow:
         print(command, result.stdout[-3000:])
@@ -50,17 +50,19 @@ k = out / (prefix+".lsrk")
 k.write_text(source)
 run(laser,"build",k,"--release","--lean","--target=native64","--emit-abi","abi")
 run("clang","-O3","-std=c11","-ffp-contract=off","-c",f"abi/{prefix}.c","-o","native.o")
-run("llvm-ar","rcsD",f"lib{prefix}.a","native.o")
+run("llvm-ar" if shutil.which("llvm-ar") else "ar","rcsD",f"lib{prefix}.a","native.o")
 os.environ["LANE_ABI"] = str(out/"abi"/(prefix+".rs"))
 if bench:
     rustc("bench.rs","measure","-C","link-arg="+str(out/"native.o"))
+    timer=["-l"] if platform.system()=="Darwin" else ["-f","%M maximum resident set size"]
     pairs = ["pair,engine,ns,checksum,max_rss_bytes"]
     for i in range(6):
         checks = []
         for engine in (["K","Rust"] if i%2 else ["Rust","K"]):
-            sample=run("/usr/bin/time","-l",out/"measure",engine).stdout
+            sample=run("time",*timer,out/"measure",engine).stdout
             ns, checksum = sample.splitlines()[0].split()
             rss = re.search(r"(\d+)\s+maximum resident set size",sample)[1]
+            if timer[0]!="-l": rss=int(rss)*1024
             pairs.append(f"{i},{engine},{ns},{checksum},{rss}")
             checks.append(checksum)
         assert checks[0] == checks[1]
@@ -69,7 +71,8 @@ if bench:
     sys.exit()
 
 evidence = dict(crate=package,exact3_pin="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-    compiler_pin=re.search(r"Current pin: (\w+)",(Path(os.environ["KPORT"])/"COMPILER.md").read_text())[1],
+    compiler_pin=os.environ.get("K_PIN","dc92ac9bdf9c69cb80b57c2959c232341494323a"),
+    compiler_sha256=digest(Path(shutil.which(laser) or laser).read_bytes()),
     host=[platform.platform(),run("rustc","--version",cwd=game).stdout.strip()],
     source_sha256=digest(k.read_bytes()),rungs={},commands=commands)
 lean = {}
@@ -79,7 +82,18 @@ for target in ("native64","wasm32"):
     lean[target] = dict(approved=j["lean_approved_sites"],residual=j["lean_total_sites"]-j["lean_approved_sites"])
 run(laser,"build",k,"--lean","--release","--target=wasm32","-o","library.wasm")
 evidence["rungs"][1]=lean
-rustc("vectors.rs","record")
+# Private leaf operations have no public entry. Copy them verbatim for probes.
+leaves=[]
+for file,name in [("spawn","is_path"),("tables","distance")]:
+    code=(game/crate/"src"/(file+".rs")).read_text()
+    a=code.index("fn "+name+"(")
+    leaves.append(code[a:code.index("\n}",a)+2])
+(out/"leaves.rs").write_text("\n".join(leaves))
+os.environ["LEAVES"]=str(out/"leaves.rs")
+original=game/crate/"src/refusal.rs"
+(out/"original.rs").write_text('#[path = '+json.dumps(str(original))+'] mod original;')
+os.environ["REFUSAL_SOURCE"]=str(out/"original.rs")
+rustc("vectors.rs","record","--cfg","exact_clips_delivery_refusals")
 vectors = run(out/"record",cwd=game).stdout
 (here/"oracle/vectors.txt").write_text(vectors)
 tests = source+"\n"+(here/"oracle/replay.lsrk").read_text()
@@ -111,11 +125,11 @@ evidence["rungs"][2]=dict(vectors=counts,sha256=digest(vectors.encode()),three_a
 evidence["rungs"][3]=dict(claimed=False)
 stock=run("cargo","test","--locked","--offline","-p",package,cwd=game,allow=True)
 evidence["stock"]=results(stock.stdout)
-if stock.returncode: evidence["stock"]["output"]=stock.stdout[-1550:]
+if stock.returncode: evidence["stock"]["output"]=stock.stdout[-1800:]
 if (here/"oracle/adapter/run.py").exists():
     exec((here/"oracle/adapter/run.py").read_text())
 print(evidence["stock"], lean, counts, mutants)
-(here/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+(here/"evidence.json").write_text(json.dumps(evidence,indent=2).replace(str(out),"$OUT").replace(str(root),"$RUST_TREE").replace(str(here),".")+"\n")
 rows=list(csv.DictReader((here/"coverage.csv").open()))
 assert len(rows)==len({r["rust_path"] for r in rows})
 for row in rows:

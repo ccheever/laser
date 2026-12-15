@@ -45,9 +45,9 @@ mutations = {
         ("left", "n<=remaining", "n<=PLAN_NONE", "reader_counts"),
         ("sticky", "if r.sticky: return empty", "if not r.sticky: return empty", "sticky"),
         ("first", "if not plan_sticky_failed(r): r.error=error", "r.error=error", "sticky"),
-        ("surrogate", "lead==237 and first>=160", "lead==237 and first>160", "text_end"),
+        ("surrogate", "lead==237 and b>=160", "lead==237 and b>160", "text_end"),
         ("overlong", "lead<194", "lead<192", "text_end"),
-        ("utf8_end", "if extra>end-p", "if extra>data.len-p", "text_end"),
+        ("utf8_end", "base_validate(tail.take(len))==as_u64(len)", "base_validate(tail)==as_u64(tail.len)", "text_end"),
     ],
 }
 group = sys.argv[1]
