@@ -1,2 +1,6 @@
 vendor/base/codec.lsrk
+vendor/device/schema.lsrk
+vendor/device/lifecycle.lsrk
+vendor/device/wire.lsrk
+vendor/device/javascript.lsrk
 replies.lsrk
