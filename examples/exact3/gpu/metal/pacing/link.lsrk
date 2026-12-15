@@ -1,0 +1,3 @@
+from "gm_pacing.lsrk" import gm_pacing_latency
+pub fn gm_pacing_link() -> bool:
+	return gm_pacing_latency(bits: 0x40000000)
