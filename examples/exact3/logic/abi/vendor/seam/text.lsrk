@@ -1,0 +1,92 @@
+const SEAM_NONE: u32=4294967295
+
+fn seam_prefix(s,p: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return s.len>=p.len and gr_ci(a: s.take(p.len),b: p)
+
+fn seam_find(s,key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<s.len:
+		if gr_starts(s: s.tail(i),p: key): return i
+	return s.len
+
+fn seam_uint(s: Slice[u8],edit v: u64) -> bool:
+	facets no_gc, fuel
+	if s.len==0: return false
+	var n: u64=0
+	for i in 0..<s.len:
+		if not gr_digit(s[i]): return false
+		let digit=as_u64(s[i])-48
+		if n>(18446744073709551615-digit)/10: return false
+		n=n*10+digit
+	v=n
+	return true
+
+fn seam_decimal(edit dst: Slice[u8],p: u32,n: u64) -> u32:
+	facets no_gc, fuel
+	var v=n
+	var size: u32=1
+	while v>=10:
+		v=v/10
+		size+=1
+	if p>dst.len or size>dst.len-p: return SEAM_NONE
+	v=n
+	let end=p+size
+	for i in 0..<size:
+		dst[end-1-i]=as_u8(48+(v%10))
+		v=v/10
+	return end
+
+fn seam_chars(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	for i in 0..<s.len:
+		if (s[i]&192)!=128: n+=1
+	return n
+
+fn seam_scheme(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if s.len==0 or not gr_alpha(s[0]): return 0
+	for i in 1..<s.len:
+		let c=s[i]
+		if c==58: return i
+		if not gr_alpha(c) and not gr_digit(c) and c!=43 and c!=45 and c!=46: return 0
+	return 0
+
+fn seam_segments(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var start: u32=0
+	while start<s.len:
+		let rest=s.tail(start)
+		let length=gr_find(s: rest,c: 47)
+		let part=rest.take(length)
+		if gr_eq(a: part,b: b".") or gr_eq(a: part,b: b"..") or gr_find(s: part,c: 0)<part.len: return false
+		if length==rest.len: break
+		start+=length+1
+	return true
+
+fn seam_line(s: Slice[u8],edit pos: u32) -> SeamSpan:
+	facets no_gc, fuel
+	let first=pos
+	let width=gr_find(s: s.tail(first),c: 10)
+	pos=first+width
+	if pos<s.len: pos+=1
+	let line=s.tail(first).take(width)
+	let a=gr_skip(s: line,i: 0)
+	return SeamSpan(start: first+a,end: first+a+gr_trim(line.tail(a)))
+
+fn seam_member(s,line: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var pos: u32=0
+	while pos<s.len:
+		let r=seam_line(s:,edit pos:)
+		if gr_eq(a: s.take(r.end).tail(r.start),b: line): return true
+	return false
+
+fn seam_subset(admitted,scope: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var pos: u32=0
+	while pos<scope.len:
+		let r=seam_line(s: scope,edit pos:)
+		if r.start<r.end and not seam_member(s: admitted,line: scope.take(r.end).tail(r.start)): return false
+	return true

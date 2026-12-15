@@ -1,0 +1,21 @@
+"""Join shared private records and the transitive declarations used from vendor."""
+from pathlib import Path
+import re
+
+def joined():
+    own='\n'.join(p.read_text() for p in [Path('types.lsrk'),*sorted(p for p in Path('.').glob('*.lsrk') if p.name!='types.lsrk')])
+    symbols={}
+    for p in sorted(Path('vendor').rglob('*.lsrk')):
+        for match in re.finditer(r'(?m)^(?:@export_abi\n)?(?:pub )?(?:record|sum|fn|const) (\w+)[^\n]*(?:\n\t[^\n]*)*',p.read_text()):
+            name=match[1]
+            assert name not in symbols, name
+            symbols[name]=match[0].removeprefix('@export_abi\n')
+    result={}
+    def add(s):
+        for key in re.findall(r'\b\w+\b',s):
+            if key in symbols and key not in result:
+                result[key]=symbols[key]
+                add(symbols[key])
+    add(own)
+    return '\n\n'.join([*result.values(),own])+'\n'
+if __name__=='__main__': print(joined())

@@ -1,0 +1,8 @@
+// Plan-analysis owns the walk and the media projection. A full buffer
+// requests a retry. The first result byte distinguishes None from Some.
+@export_abi
+pub fn kh_wake(p: Slice[u8], edit q: Slice[u32], edit reads: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=pa_reads(op:0,s:p,edit d:reads,edit w:q)
+	if n==PA_FULL: return KH_NO
+	return pa_media(s:reads.take(n),id:0,all:true,query:true,edit d:dst)

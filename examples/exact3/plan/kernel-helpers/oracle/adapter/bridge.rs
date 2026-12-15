@@ -557,12 +557,12 @@ impl KeyframesTable {
                     let text =
                         std::str::from_utf8(&dst[..((r >> 32) as usize) & 0x7fffffff]).unwrap();
                     done = id as u32;
-                    parsed = match exact_motion::Keyframes::parse(text) {
-                        Ok(rule) => {
+                    parsed = match crate::frames::parse(text) {
+                        Some(rule) => {
                             self.parsed[id].set(rule).unwrap();
                             1
                         }
-                        Err(_) => 2,
+                        None => 2,
                     };
                 } else if r >> 32 == 1 {
                     a.keyframes = self.parsed[id].get().unwrap().clone();

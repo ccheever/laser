@@ -102,3 +102,16 @@ pub fn gp_diminish(alpha: u32,edit dst: Slice[u32]) -> bool:
 	dst[1]=f32_to_bits(k)
 	dst[2]=f32_to_bits(e/k)
 	return true
+
+// A cursor is [word offset, next loan index]. Publish both together.
+// A truncated list or inconsistent final count leaves it unchanged.
+@export_abi
+pub fn gp_visit(list: Slice[u32],edit cursor: Slice[u32]) -> u32:
+	if cursor.len!=2 or list.len<2: return 4294967295
+	let slot=cursor[1]
+	if slot>=list[1]: return 4294967295
+	let end=gp_list_next(list:,at: cursor[0])
+	if end==0 or (end==list[0])!=(slot+1==list[1]): return 4294967295
+	cursor[0]=end
+	cursor[1]=slot+1
+	return slot

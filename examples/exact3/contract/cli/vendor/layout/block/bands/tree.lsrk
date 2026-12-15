@@ -38,12 +38,15 @@ fn lb_band_intersect(a: LbBandEdges, left, right: i32) -> LbBandEdges:
 	if right<pair.right: pair.right=right
 	return pair
 
+fn lb_band_overflow(used: u32) -> bool:
+	return used>4294967166
+
 // @ref LLP 0035#layout-lifetime-graph — reserve before exposing links.
 // At each of 32 splits, only two boundary nodes can be partial. Each
 // contributes at most two children. Reuse spare rows on the next insert.
 fn lb_band_reserve(edit nodes: Arena[LbBandNode], used: u32) -> bool:
 	facets no_gc, fuel
-	if used>4294967166: return false
+	if lb_band_overflow(used): return false
 	let limit=used+129
 	let old=nodes.len
 	let empty=lb_band_node(start: -2147483648,end: LB_NO_BOTTOM)

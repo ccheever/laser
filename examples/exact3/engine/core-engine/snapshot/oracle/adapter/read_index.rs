@@ -16,4 +16,3 @@
         }
         Ok(unpack_steps(&words[..2*n as usize]))
     }
-

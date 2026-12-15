@@ -2,8 +2,8 @@
 
 This is the interface index for the experimental engine at Exact3 fa6a2bcc.
 The [aggregate report](REPORT.md#files) covers every Rust file.
-The [core ledger](coverage.csv) and [flow ledger](flow/coverage.csv)
-record each lead-owned path once.
+The [core ledger](coverage.csv) and each group’s coverage.csv
+record each assigned path once.
 An entry below reserves a name and assigns ownership. A type declaration
 alone earns no coverage. Shipping Rust stays in place.
 
@@ -20,8 +20,9 @@ K handles both Unicode scans, selected work-list operations and the
 flow group's run splitting, UTF-16 mapping, whitespace transformations,
 cell predicates, style and byte lookup, and cell publication. See [root evidence](evidence.json) and
 [flow evidence](flow/evidence.json). The Rust adapter still maintains
-public typed views and generic payloads. Seven groups are assigned
-elsewhere under [GROUPS.tsv](GROUPS.tsv). The combined check runs
+public typed views and generic payloads. The [group table](GROUPS.tsv)
+records the lead’s additional assignments. Each stage in the group
+oracles lists the Rust functions it replaces. The combined check runs
 each delivered check in a scratch copy and compiles the declared K
 modules together. A group keeps its own coverage and test evidence.
 The unguarded 16-byte regression test now passes on 378c10b8.

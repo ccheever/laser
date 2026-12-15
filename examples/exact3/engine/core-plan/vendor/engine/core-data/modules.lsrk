@@ -173,6 +173,8 @@ pub fn cd_poll_next(times: Slice[u64]) -> u32:
 @export_abi
 pub fn cd_poll_event(action: u32, text: Slice[u8], resource, ty: u32, edit words: Slice[u64], now, nominal, cutoff: u64, live: bool, types, fields: Slice[u32], names: Slice[u8], edit dst: Slice[u8]) -> u32:
 	if words.len!=5: return 0
+	// Debug Rust panics before schema conversion when the sequence is full.
+	if action==1 and words[2]==18446744073709551615: return CD_NONE
 	var rows: Arena[CdPoll]=arena_new(0)
 	var n: u32=0
 	if action==0:

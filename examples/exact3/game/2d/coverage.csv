@@ -1,30 +1,30 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/2d/examples/lantern_sparks_wasm.rs,24,example,partial,2,examples.lsrk,Length and packet bytes. Host owns scene and leaked memory
-game/2d/examples/layered_wasm.rs,26,example,partial,2,examples.lsrk,Length and packet bytes. Host owns scene and leaked memory
-game/2d/examples/particles_wasm.rs,26,example,partial,2,examples.lsrk,Length and packet bytes. Host owns scene and leaked memory
+game/2d/examples/lantern_sparks_wasm.rs,24,example,complete,3,examples.lsrk,"K selects frame, preparation, measurement and digest requests. Host runs lantern fixture and holds page memory"
+game/2d/examples/layered_wasm.rs,26,example,complete,3,examples.lsrk,K chooses hostile or bounded fixture and writes packet. Host runs scene and retains page allocation
+game/2d/examples/particles_wasm.rs,26,example,complete,3,examples.lsrk,"K requests frames or count at fixed phase, sizes and writes packet. Fixture and page memory are external"
 game/2d/examples/picture_wait_wasm.rs,86,example,untouched,0,,"Host Game, Sim, Shelf and Renderer. Original example drives K late updates in the native harness"
-game/2d/examples/text_layout_hash.rs,3,example,complete,2,examples.lsrk,Digest and exact line or scalar. Console and ABI belong to host
-game/2d/examples/text_layout_hash_wasm.rs,4,example,complete,2,examples.lsrk,Digest and exact line or scalar. Console and ABI belong to host
-game/2d/src/atlas.rs,254,src,complete,2,atlas.lsrk,"K tagged Sprite builders and edits, atlas admission, grid, flat bytes and lookup. Rust lends pixels and projects types"
+game/2d/examples/text_layout_hash.rs,3,example,complete,3,examples.lsrk,K computes digest and console line. Host prints
+game/2d/examples/text_layout_hash_wasm.rs,4,example,complete,3,examples.lsrk,"K computes exported digest, checked alongside original export in both page configurations"
+game/2d/src/atlas.rs,254,src,complete,3,atlas.lsrk,"K tagged Sprite builders and edits, atlas admission, grid, flat bytes and lookup. Rust lends pixels and projects types"
 game/2d/src/encode.rs,71,src,complete,3,encode.lsrk,Quad UV and payload bytes
 game/2d/src/font.rs,268,src,complete,3,font.lsrk,"K raster sizes and bytes, baked rows, glyphs, metrics and right-relative columns. Host supplies output windows"
-game/2d/src/hud.rs,842,src,partial,3,hud.lsrk,"Clips, layout, validation, anchor and key. Rust owns renderer ids and records"
+game/2d/src/hud.rs,842,src,partial,3,hud.lsrk,"K clips, placement, validation, anchor and key. Held slot actions, counters and view cleanup pending replay. Rust retains look types and records"
 game/2d/src/kinds.rs,14,src,complete,3,kinds.lsrk,Directory
-game/2d/src/late.rs,157,src,partial,3,late.lsrk,"Wait, cancel and payload rewrite on real arrival. Ordered K lookup and drain plan pending replay. Host retains renderer tokens"
-game/2d/src/layers.rs,729,src,partial,3,layers.lsrk,Allocation sizing and array placement and sample. Rust owns shelf and texture storage
-game/2d/src/lib.rs,747,src,partial,3,lib.lsrk,Fault and cutout policy. Rust owns producer installation and passes
-game/2d/src/numbers.rs,156,src,partial,3,numbers.lsrk,Digit metrics and placement. Rust owns Number and record lifetime
-game/2d/src/particle_report.rs,158,src,partial,3,particle_report.lsrk,Display clock. Rust owns particle evaluation and projection
+game/2d/src/late.rs,157,src,partial,3,late.lsrk,"K wait, table lookup and mutation, drain, cancellation, pivot and payload rewrite. Host keeps wait identity and diagnostics"
+game/2d/src/layers.rs,729,src,partial,3,layers.lsrk,"K sizes, shader hook, samples, binding windows, pivots, pending visibility and write targets. Rust registers resources and patches shader variants"
+game/2d/src/lib.rs,747,src,partial,3,lib.lsrk,"K fault, cutout, closed kind order, slot choice and draw requests. Host retains registration and producer lifetime"
+game/2d/src/numbers.rs,156,src,complete,3,numbers.lsrk,"K number builders, registration plan, validation, formatting, digit placement and removal requests. Host executes records"
+game/2d/src/particle_report.rs,158,src,partial,3,particle_report.lsrk,"K clock, frame style, rotated corners and projected bounds. Rust retains generation lookup and FX reading"
 game/2d/src/particles.rs,672,src,partial,3,particles.lsrk,"Install, generation, admission, payload, deadline and writes. Rust retains scope and history"
-game/2d/src/pictures.rs,419,src,partial,3,pictures.lsrk,Pending frame cursor and bytes. Rust owns shelf and glyph pictures
-game/2d/src/pixel.rs,180,src,partial,3,pixel.lsrk,"Camera bytes, parallax lookup and refusal. Rust owns table storage, view and projection"
-game/2d/src/refusal.rs,77,src,partial,3,refusal.lsrk,Delivery codes and typed arguments. Rust retains formatting and raising
-game/2d/src/report.rs,251,src,partial,3,report.lsrk,"Decode, local bounds and tint in the suite. Digest at rung 2. Rust projects and publishes"
+game/2d/src/pictures.rs,419,src,partial,3,pictures.lsrk,"Shelf plan, picture set validation and packing, region dispatch and payload, pending cursor. Rust keeps catalogue and custom set identities"
+game/2d/src/pixel.rs,180,src,complete,3,pixel.lsrk,"K grid and layer rules, camera bytes, registration requests, projection and reporting. Host performs renderer calls"
+game/2d/src/refusal.rs,77,src,complete,2,refusal.lsrk,"K typed signatures, codes, seeded delivery, message templates, integer and shortest f32 rendering. Host raises"
+game/2d/src/report.rs,251,src,complete,3,report.lsrk,"K decodes reports and handles samples, bounds, projection requests, cancellation and digest. Renderer supplies projections"
 game/2d/src/shader.rs,428,src,complete,3,shader.lsrk,"K Parts flags, WGSL, sizing, assembly requests and completion in producer order. Host lends strings and invokes callbacks"
-game/2d/src/shapes.rs,280,src,partial,3,shapes.lsrk,Geometry and validation. Rust registers and synchronizes
+game/2d/src/shapes.rs,280,src,complete,3,shapes.lsrk,"Tagged builders, geometry, admission order, shape and rim actions. Host supplies typed look and Records calls"
 game/2d/src/sort.rs,55,src,complete,3,sort.lsrk,Y and explicit order plus ranges and refusal
-game/2d/src/sync.rs,460,src,partial,3,sync.lsrk,"Order, reuse and digest. K ordered-slot search pending replay. Rust retains renderer handles and record publication"
-game/2d/src/text.rs,768,src,partial,3,text.lsrk,"Inline bytes, set validation, sort, atlas, layout. Host owns Vec and retained parts"
+game/2d/src/sync.rs,460,src,partial,3,sync.lsrk,"K order, reuse, digest and ordered cache actions. Host retains opaque tokens and record publication"
+game/2d/src/text.rs,768,src,partial,3,text.lsrk,"K inline, validation, packing and layout. Indexed parts, record math and builders awaiting integration. Rust keeps set objects and const constructors"
 game/2d/tests/common/mod.rs,198,test,untouched,0,,Shared fixture code. No standalone test cases or independent replay claim
 game/2d/tests/fields/mod.rs,349,test,replayed,3,shapes.lsrk,All 3 cases through g2_geometry in mixed integration. See oracle/visits.tsv
 game/2d/tests/final_fixes.rs,326,test,replayed,3,encode.lsrk,All 6 cases through g2_encode_payload in mixed integration. See oracle/visits.tsv

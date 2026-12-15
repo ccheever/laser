@@ -14,7 +14,6 @@ groups = {
     "xml": "xml budget",
     "natural": "size",
     "css": "css work sheet",
-    "alnum": "css",
     "types": "tree budget xml",
     "schema": "prop row",
     "attribute": "prop row patch font_index",
@@ -51,5 +50,20 @@ if __name__ == "__main__":
         code = select(code, sys.argv[1])
     with tempfile.TemporaryDirectory() as d:
         path = Path(d)/"cases.lsrk"
-        path.write_text(code)
-        subprocess.run([os.environ["LASER"],"test",path],check=True)
+        if len(sys.argv)>1:
+            # One entry per copy. A nonzero ordinal identifies the first
+            # failing test. The complete check separately uses laser test.
+            tests = re.findall(r"(?m)^pub fn (test_\w+)\(", code)
+            assert tests
+            code += "\n@export_abi\npub fn cases() -> u32:\n\tfacets no_gc, fuel\n"
+            for index, name in enumerate(tests, 1):
+                code += f"\tif not {name}(): return {index}\n"
+            path.write_text(code+"\treturn 0\n")
+            result = subprocess.check_output(
+                [os.environ["LASER"],"run",path,"--entry","cases"], text=True
+            )
+            if result.strip()!="0":
+                raise SystemExit("Failed replay at ordinal "+result)
+        else:
+            path.write_text(code)
+            subprocess.run([os.environ["LASER"],"test",path],check=True)
