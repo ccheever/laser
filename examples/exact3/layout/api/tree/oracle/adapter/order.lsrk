@@ -79,3 +79,40 @@ pub fn la_tree_project_capacity(data: Slice[u64], len: u32, direct: bool, index:
 		if b.extend_to>n: n=b.extend_to
 		if b.set_last and b.index/64>=n: n=b.index/64+1
 	return n
+
+// Ordinals and the permutation are indexed by sibling number, never by
+// the external slot. Use the same kernels as the packed session above.
+@export_abi
+pub fn la_tree_project_siblings(edit ord: Slice[u64], edit list: Slice[u64], words: Slice[u64], count, n, op, source, target: u32, refused: bool, edit data: Slice[u64], edit stats: Slice[u64]) -> bool:
+	facets fuel
+	var meta: FixedArray[u64, 56]=fixed_new()
+	meta[42]=as_u64(n)
+	meta[44]=as_u64(words.len)
+	meta[45]=as_u64(count)
+	var i=source
+	var to=target
+	var slot=source
+	stats[0]=as_u64(n)
+	if op==0:
+		i=target
+		slot=n
+		stats[0]=as_u64(n)+1
+	if op==1:
+		to=n-1
+		stats[0]=as_u64(to)
+	let b=la_tree_bitmap(m: meta.as_slice(), h: words, r: 24, op:, i:, to:, refused:)
+	let _=la_tree_save_bitmap(edit data:, b:)
+	for j in 0..<n:
+		list[j]=as_u64(j)
+		let offset=as_u32(ord[j]>>40)
+		ord[j]=ord[j]|as_u64(j-offset)
+	let key=LaNodeKey(index: slot, generation: 0)
+	var ctx=LaTreeOrder(dense: true, writes: 0)
+	if op==0:
+		let _=la_tree_order_insert(edit m: ord, edit h: list, base: 0, n:, i:, key:, edit ctx:)
+	if op==1:
+		let _=la_tree_order_detach(edit m: ord, edit h: list, base: 0, n:, i:, key:, edit ctx:)
+	if op==2 and i!=to:
+		let _=la_tree_order_move(edit m: ord, edit h: list, base: 0, n:, i:, key:, to:, edit ctx:)
+	stats[1]=ctx.writes
+	return b.row!=0

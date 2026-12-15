@@ -154,7 +154,7 @@ def generated():
 def check():
     src=implementation()
     if "audit" in sys.argv:
-        replay=replay_source(src)
+        replay=replay_source(src)+"\n"+Path("oracle/limits.lsrk").read_text()
         stamp=Path(os.environ["TREE_AUDIT"])/hashlib.sha256(replay.encode()).hexdigest()
         if not stamp.exists():
             Path(out/"fault.lsrk").write_text(replay)
@@ -207,7 +207,7 @@ def check():
     evidence["rung2"]["order_traces_per_target"]=len(sizes)
     if "trial" in sys.argv: return
     seeds=[("b==12","b==11"),("checkpoint[6]==version","true"),("checkpoint[1]==identity","true"),("display==LA_DISPLAY_NONE or","false or")]
-    seeds.extend([("m[a+22]=as_u64(start)", "m[a+22]=1"),
+    seeds.extend([("at: start, length: end-start, offset: 0", "at: 1, length: end-start, offset: 0"),
                   ("shifted=(part<<1)|b.carry", "shifted=part<<2"),
                   ("h[at]=h[at]|mask", "h[at]=h[at]")])
     seeds.extend([("m[0]=m[0]+1","m[0]=m[0]+2"),

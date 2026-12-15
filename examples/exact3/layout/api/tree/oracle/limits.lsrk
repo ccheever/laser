@@ -51,3 +51,39 @@ pub fn test_la_tree_exhaustion() -> u32:
 	var c: FixedArray[u64, 16]=fixed_new()
 	var journal: FixedArray[u64, 2]=fixed_new()
 	return la_tree_fixture_generation(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit c: c.as_mut_slice(), edit journal: journal.as_mut_slice())
+
+pub fn test_la_tree_audited_edges() -> u32:
+	facets fuel
+	var m: FixedArray[u64, 80]=fixed_new()
+	var h: FixedArray[u64, 1]=fixed_new()
+	m[1]=1
+	m[24]=7
+	m[25]=1
+	let anon=LaNodeKey(index: 0, generation: 0x80000007)
+	if not la_simple_tree_contains(m: m.as_slice(), key: anon): return 1
+	if la_tree_writable(m: m.as_slice(), key: anon): return 2
+	if la_tree_classify(b"\x0c")!=1 or la_tree_classify(b"\x0b")!=3: return 3
+	m[44]=1
+	h[0]=0x8000000000000000
+	if not la_tree_has(m: m.as_slice(), h: h.as_slice(), r: 24, i: 63): return 4
+	if la_tree_has(m: m.as_slice(), h: h.as_slice(), r: 24, i: 64): return 5
+	let none=la_tree_bitmap(m: m.as_slice(), h: h.as_slice(), r: 24, op: 2, i: 63, to: 63, refused: false)
+	if none.row!=0: return 6
+	let turn=la_tree_bitmap(m: m.as_slice(), h: h.as_slice(), r: 24, op: 2, i: 63, to: 64, refused: false)
+	if turn.row!=24 or turn.extend_to!=2: return 7
+	var dst: FixedArray[u8, 3]=fixed_new()
+	var pos: u64=0
+	let _=la_tree_emit_word(edit dst: dst.as_mut_slice(), edit pos:, value: 9)
+	if dst[0]!=57 or pos!=2: return 8
+	return 0
+
+pub fn test_la_tree_clear_checkpoint() -> bool:
+	facets fuel
+	var checkpoint: FixedArray[u64, 9]=fixed_new()
+	for i in 0..<9:
+		checkpoint[i]=42
+	let status=la_text_scan_step(edit checkpoint: checkpoint.as_mut_slice(), text: b"x", identity: 7, index: 8, generation: 1, address: 1, version: 3, rule: 0, versioned: true)
+	if status!=1: return false
+	for i in 0..<9:
+		if checkpoint[i]!=0: return false
+	return true
