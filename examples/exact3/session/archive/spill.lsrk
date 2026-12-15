@@ -1,3 +1,4 @@
+from "vendor/base/radix.lsrk" import base_padded
 from "types.lsrk" import SesRequest, SesCompletion, SesResult
 
 // One outstanding operation. Resource 0 or 1 names a segment under
@@ -7,7 +8,6 @@ const SES_AR_LIMIT: u32=16922
 const SES_AR_LINE: u32=16923
 const SES_AR_TRIES: u32=16924
 const SES_AR_ERROR: u32=16925
-const SES_AR_TAG: u32=16926
 const SES_AR_ARG: u32=16927
 const SES_AR_BEST: u32=16928
 const SES_AR_MATCH: u32=16929
@@ -274,7 +274,9 @@ pub fn ses_archive_resume(edit s: Slice[u64], c: SesCompletion, rows: Slice[u64]
 
 @export_abi
 pub fn ses_archive_ack(edit s: Slice[u64], req: Slice[u64], status: u32, count: u64, rows: Slice[u64]) -> u32:
-	if req.len<7: return SES_AR_BAD
+	if req.len<7 or not ses_archive_live(s): return SES_AR_BAD
+	if req[3]!=s[SES_AR_OP] or req[6]!=s[SES_AR_LIMIT]: return SES_AR_BAD
+	if req[4]>1 or req[5]>0xffffffff: return SES_AR_BAD
 	let c=SesCompletion(session: req[0], epoch: req[1], serial: req[2], status:, resource: as_u32(req[4]), payload: as_u32(req[5]), count:)
 	return ses_archive_resume(edit s:, c:, rows:)
 

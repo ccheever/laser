@@ -28,7 +28,7 @@ def install(ws, work, abi):
     os.environ["ARCHIVE_ABI"]=str(abi)
     os.environ["TMPDIR"]=str(work.parent.parent)
     def hit(m):
-        return ('''    if std::env::var("SES_SKIP").as_deref()==Ok("NAME") {
+        return ('''    if std::env::var("SES_SKIP").as_deref()==Ok("NAME") && !std::thread::panicking() {
         std::fs::write(std::env::var_os("SES_SENTINEL").unwrap(),"NAME").unwrap();
         return Err(LaserError::ContractViolation);
     }
@@ -44,21 +44,71 @@ def install(ws, work, abi):
     (lib/"lib.rs").write_text(code)
     (ws/"session/examples/harvest.rs").unlink(missing_ok=True)
 
-def suite(run,ws,work,report,quick=False):
+def summarize(out, code, work):
+    # Captured subprocess runs have filtered tests. Count only complete
+    # targets. A child failure still appears in the parent diagnostic.
+    counts=re.findall(r"^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored; \d+ measured; 0 filtered out;",out,re.M)
+    assert counts and "could not compile" not in out, out[-1500:]
+    passed,failed,ignored=map(sum,zip(*(map(int,row) for row in counts)))
+    results=dict(passed=passed,failed=failed,ignored=ignored,exit=code)
+    diagnostics=re.findall(r"\nfailures:\n.*?test result: FAILED[^\n]*0 filtered out;[^\n]*",out,re.S)
+    stripped=re.sub(r"\nfailures:\n.*?test result: FAILED[^\n]*; 0 filtered out;[^\n]*","",out,flags=re.S)
+    names=sorted(re.findall(r"^test (.*?) \.\.\. FAILED$",stripped,re.M))
+    assert len(names)==failed,(len(names),failed,names)
+    results["failures"]=names
+    results["archive_passed"]=re.findall(r"^test abandoned::tests::(\w+) \.\.\. ok$",out,re.M)
+    if code:
+        text="\n".join(diagnostics) or out[-2500:]
+        for d in [str(work.parent),str(work.parent.resolve()),os.environ["TMPDIR"]]:
+            text=text.replace(d,"$BUILD")
+        results["output"]=text
+    return results
+
+def suite(run,ws,work,report,stock):
+    phase="stock" if stock else "integrated"
+    os.environ.update(CARGO_NET_OFFLINE="true",RUST_TEST_THREADS="2",EXACT_SESSION_TEST_PREBUILT="1",
+                      TMPDIR=str(work.parent.parent))
+    run("cargo","build","--offline","--locked","--bins","-p","exact-cli",cwd=ws)
     for pkg in ["exact-session","exact-session-host-engine"]:
         path=work/pkg
-        if path.exists(): shutil.rmtree(path)
-        path.mkdir()
-        os.environ["SES_HITS"]=str(path)
-        args=["cargo","test","--offline","--locked","-p",pkg]
-        if quick: args.extend(["--lib","abandoned::"])
-        out=run(*args,cwd=ws)
-        (work/(pkg+".log")).write_text(out)
-        counts=re.findall(r"test result: ok\. (\d+) passed; 0 failed; (\d+) ignored",out)
-        calls=sorted(x.name for x in path.iterdir())
-        total=sum(int(x) for x,_ in counts)
-        print(pkg,total,"passed",calls,flush=True)
-        assert total>0 and calls
-        report[pkg]=dict(passed=total,ignored=sum(int(x) for _,x in counts),bindings=calls)
-        if quick: return
-    os.environ.pop("SES_HITS")
+        if not stock:
+            if path.exists(): shutil.rmtree(path)
+            path.mkdir()
+            os.environ["SES_HITS"]=str(path)
+        code,out=run("cargo","test","--offline","--locked","--no-fail-fast","-p",pkg,cwd=ws,fail=None)
+        (work/(phase+"-"+pkg+".log")).write_text(out)
+        result=summarize(out,code,work)
+        if not stock:
+            calls=sorted(x.name for x in path.iterdir())
+            result["bindings"]=calls
+            assert calls, "No archive entry reached"
+        print(phase,pkg,result["passed"],"passed",result["failed"],"failed",flush=True)
+        report[pkg]=result
+    os.environ.pop("SES_HITS",None)
+    report["ok"]=all(report[p]["exit"]==0 for p in ["exact-session","exact-session-host-engine"])
+
+def skip_controls(ws,work,report):
+    import subprocess,tempfile
+    output=(work/"integrated-exact-session.log").read_text()
+    exe=Path(re.search(r"Running unittests src/lib.rs \(([^)]+)\)",output)[1])
+    if not exe.is_absolute(): exe=ws/exe
+    required=set(re.findall(r"k::(ses_archive_\w+)\(",Path("oracle/adapter/store.rs").read_text()))
+    assert required==set(report["exact-session"]["bindings"]),required.symmetric_difference(report["exact-session"]["bindings"])
+    rejected={}
+    for name in sorted(required):
+        case="oversized_newer_generation_does_not_return_older_spilled_generation"
+        if name.endswith(("_defaults","_expired_count","_disk_bytes","_ram_len","_check")):
+            case="ram_cap_and_16mib_disk_ring_enforce_bounds_provenance_expired_and_stale_generation"
+        if name.endswith(("_get_ram","_has_ram_ticket")):
+            case="answer_authorization_counts_held_and_archived_lookups"
+        with tempfile.TemporaryDirectory(dir=work) as tmp:
+            marker=Path(tmp)/"skip"
+            p=subprocess.run([exe,case],cwd=ws/"session",text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
+                env=dict(os.environ,TMPDIR=tmp,SES_SKIP=name,SES_SENTINEL=str(marker)),timeout=60)
+            (work/(name+".log")).write_text(p.stdout)
+            assert marker.is_file() and marker.read_text()==name, (name,p.stdout[-500:])
+            leaked=bool(list(Path(tmp).glob("exact-abandoned-*")))
+            assert p.returncode!=0 or leaked,(name,p.stdout[-500:])
+            rejected[name]=dict(case=case,exit=p.returncode,leak=leaked)
+    report["skip_rejected"]=rejected
+    print(len(rejected),"skipped bindings rejected",flush=True)

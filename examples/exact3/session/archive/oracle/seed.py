@@ -2,8 +2,8 @@
 from pathlib import Path
 import tempfile, os, subprocess, re
 sources=[Path(os.environ["SES_TYPES"])]
-sources.extend(map(Path,Path("sources.order").read_text().split()))
-sources.extend(Path("oracle")/x for x in ("trace.lsrk","vectors.lsrk","private.lsrk"))
+sources.extend(map(Path,(Path("base.order").read_text()+Path("sources.order").read_text()).split()))
+sources.extend(Path("oracle")/x for x in ("trace.lsrk","vectors.lsrk","private.lsrk","bulk.lsrk"))
 text="".join(re.sub("^from .*\n","",f.read_text(),flags=re.M)+"\n" for f in sources)
 with tempfile.TemporaryDirectory(dir=os.environ["CARGO_TARGET_DIR"]) as d:
     src=Path(d)/"case.lsrk"

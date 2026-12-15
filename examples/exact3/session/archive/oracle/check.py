@@ -5,7 +5,7 @@ root = Path.cwd()
 target = Path(os.environ["CARGO_TARGET_DIR"]).absolute()
 work = target / "archive"
 work.mkdir(parents=True, exist_ok=True)
-os.environ.update(TMPDIR=str(work), CARGO_PROFILE_TEST_DEBUG="0", CARGO_PROFILE_DEV_DEBUG="0")
+os.environ.update(CARGO_NET_OFFLINE="true",RUST_TEST_THREADS="2",TMPDIR=str(work), CARGO_PROFILE_TEST_DEBUG="0", CARGO_PROFILE_DEV_DEBUG="0")
 laser = os.environ["LASER"]
 abi = work / "abi"
 ws = work / "workspace"
@@ -26,20 +26,24 @@ def run(*args, cwd=root, fail=False):
     print(cmd,flush=True)
     p=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     (work/"last.log").write_text(p.stdout)
+    if fail is None: return p.returncode,p.stdout
     if bool(p.returncode)!=fail:
         raise RuntimeError(p.stdout[-4000:])
     return p.stdout
 
 def join():
-    parts=[Path(os.getenv("SES_TYPES","../types.lsrk"))]+list(map(Path,Path("sources.order").read_text().split()))
+    parts=[Path(os.getenv("SES_TYPES","../types.lsrk"))]+list(map(Path,(Path("base.order").read_text()+Path("sources.order").read_text()).split()))
     return "".join(re.sub("^from .*\n","",f.read_text(),flags=re.M)+"\n" for f in parts)
 
 def build(raw):
+    check=run("python3","../../base/refresh.py","vendor/base")
+    section["base"]={Path(x.split("\t")[0]).name:x.split("\t")[-1] for x in check.splitlines() if "\t" in x}
+    assert Path("vendor/studio/board.lsrk").read_bytes()==Path("../../studio/api/board.lsrk").read_bytes()
     src.write_text(raw)
     if abi.exists(): shutil.rmtree(abi)
     proof=json.loads(run(laser,"verify",src,"--lean","--json"))
     assert proof["ok"] and proof["lean_certify_ok"]
-    section.update(approved=proof["lean_approved_sites"],residual=proof["lean_total_sites"]-proof["lean_approved_sites"])
+    section.update(ok=True,approved=proof["lean_approved_sites"],residual=proof["lean_total_sites"]-proof["lean_approved_sites"])
     run(laser,"build",src,"--release","--lean","--emit-abi",abi,"--static-lib",abi/"libport.a")
 
 def oracle():
@@ -51,10 +55,12 @@ def oracle():
     code+="\nmod values {\n"+Path("oracle/adapter/values.rs").read_text()+"\n}\n"+Path("oracle/codec.rs").read_text()
     code+=Path("oracle/generated.rs").read_text()+Path("oracle/bulk.rs").read_text()
     code+='\n}\ninclude!("abi/port.rs");\nfn main(){ reference::run() }\n'
-    if not ws.exists():
-        shutil.copytree(tree,ws,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
-    for name in ["session/src/abandoned.rs","session/Cargo.toml","Cargo.lock"]:
-        if (ws/name).read_bytes()!=(tree/name).read_bytes(): shutil.copyfile(tree/name,ws/name)
+    if ws.exists():
+        # Restore every source before installing a new adapter, even when
+        # a previous run stopped midway. Preserve Cargo artifacts.
+        shutil.rmtree(ws)
+    shutil.copytree(tree,ws,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
+    (ws/"session/src/abandoned.rs").touch()
     main=ws/"session/examples/harvest.rs"
     main.parent.mkdir(exist_ok=True)
     main.write_text(code.replace('include!("abi/port.rs")','include!(env!("SES_BINDINGS"))'))
@@ -65,7 +71,7 @@ def oracle():
 
 def replay(raw,path,fail=False):
     path.write_text(raw)
-    reply=json.loads(run(laser,"test",path,"--json",fail=fail))
+    reply=json.loads(run(laser,"test",path,"--pilot-fuel","300000000","--json",fail=fail))
     if fail:
         assert reply["failed"]>0
     else:
@@ -85,34 +91,87 @@ def bench(exe):
         print(json.dumps(pair))
     (work/"bench.json").write_text(json.dumps(rows,indent=2)+"\n")
 
-raw=join()
-trace=Path("oracle/trace.lsrk").read_text()
-if mode==["replay"]:
-    with tempfile.TemporaryDirectory(dir=work) as tmp:
-        replay(raw+trace+Path("oracle/vectors.lsrk").read_text()+Path("oracle/private.lsrk").read_text(),Path(tmp)/"test.lsrk")
-    sys.exit()
-build(raw)
-if mode==["build"]: sys.exit()
-section=report["rung2"]={}
-exe=oracle()
-if mode==["bench"]: bench(exe); sys.exit()
-vectors=run(exe)
-vp=Path("oracle/vectors.lsrk")
-(work/"vectors.lsrk").write_text(vectors)
-if mode==["harvest"]: sys.exit()
-assert vp.read_text()==vectors
-vectors=trace+vectors+Path("oracle/private.lsrk").read_text()
-answer=replay(raw+vectors,work/"test.lsrk")
-section.update(tests=answer["passed"],arms=answer["arms"],vectors_sha256=hashlib.sha256(vectors.encode()).hexdigest())
-section["rejected"]=[]
-for fault in Path("oracle/mutants.tsv").read_text().splitlines():
-    old,new=fault.split("\t")
-    assert old in raw
-    replay(raw.replace(old,new,1)+vectors,work/"fault.lsrk",True)
-    section["rejected"].append(fault)
-section=report["wasm32"]={}
-wasm=work/"port.wasm"
-run(laser,"build",work/"test.lsrk","--target=wasm32","--lean","--release","--wasm-ld-arg","-zstack-size=1048576","-o",wasm)
-section["passed"]=int(run("node","oracle/wasm.js",wasm))
-assert section["passed"]==answer["passed"]
-Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+def mutations(raw, tests):
+    # Refusals must be failed executions, never a build error. Private
+    # state mutations only need the filter, ring, I/O and radix providers.
+    cut=raw.index("// Offsets in the 132 KiB")
+    state=Path("../types.lsrk").read_text()+Path("vendor/base/radix.lsrk").read_text()
+    state+=raw[cut:raw.index("// Positional u64 tape")]
+    compact=re.sub(r"(?ms)^fn ses_archive_wire_test.*?(?=^pub fn test_ses_archive_trace_)", "",tests)
+    compact=re.sub(r"(?ms)^pub fn test_ses_archive_wire_.*?(?=^pub fn |\Z)", "",compact)
+    section["rejected"]=[]
+    for i,fault in enumerate(Path("oracle/mutants.tsv").read_text().splitlines()):
+        old,new=fault.split("\t")
+        assert old in raw[cut:],old
+        if old in state:
+            program=state.replace(old,new,1)+compact
+        else:
+            program=raw[:cut]+raw[cut:].replace(old,new,1)+tests
+        reply=replay(program,work/f"fault{i}.lsrk",True)
+        section["rejected"].append(dict(edit=fault,failed=reply["failed"],first=reply["failures"][0]["test"]))
+
+def differential(raw,exe):
+    global section
+    vectors=run(exe)
+    bulk=run(exe,"bulk")
+    tests=Path("oracle/trace.lsrk").read_text()+vectors+Path("oracle/private.lsrk").read_text()
+    for name,data in [("vectors",vectors),("bulk",bulk)]:
+        (work/(name+".lsrk")).write_text(data)
+        if mode!=["harvest"]:
+            assert data==Path("oracle",name+".lsrk").read_text(), name+" oracle drift"
+    if mode==["harvest"]: return
+    generated=run(exe,"generated")
+    stats={key:int(value) for key,value in re.findall(r"(\w+)=(\d+)",generated)}
+    assert stats["valid"]+stats["invalid"]==stats["encoded"]==stats["segments"]>=1000000
+    assert min(stats.values())>0
+    section["generated"]=stats
+    answer=replay(raw+tests+bulk,work/"test.lsrk")
+    section.update(tests=answer["passed"],arms=answer["arms"],pilot_fuel=answer["pilot_fuel"],
+        rust_vectors=(vectors+bulk).count("pub fn test_"),vectors_sha256=hashlib.sha256((vectors+bulk).encode()).hexdigest())
+    mutations(raw,tests)
+    section["ok"]=True
+    section=report["wasm32"]={}
+    wasm=work/"port.wasm"
+    run(laser,"build",work/"test.lsrk","--target=wasm32","--lean","--release","--wasm-ld-arg","-zstack-size=1048576","-o",wasm)
+    section["passed"]=int(run("node","oracle/wasm.js",wasm))
+    assert section["passed"]==answer["passed"]
+
+def integration():
+    global section
+    from integrate import install,suite,skip_controls
+    for stock in (True,False):
+        section=report["stock" if stock else "rung3"]={}
+        if not stock: install(ws,work,abi)
+        suite(run,ws,work,section,stock)
+    skip_controls(ws,work,section)
+    for name in ("exact-session","exact-session-host-engine"):
+        ctrl=report["stock"][name]
+        tested=report["rung3"][name]
+        tested["only_with_k"]=sorted(set(tested["failures"])-set(ctrl["failures"]))
+        tested["only_in_stock"]=sorted(set(ctrl["failures"])-set(tested["failures"]))
+
+def main():
+    global section
+    raw=join()
+    if mode==["replay"]:
+        with tempfile.TemporaryDirectory(dir=work) as tmp:
+            replay(raw+"".join(Path("oracle",name+".lsrk").read_text() for name in
+                ("trace","vectors","private","bulk")),Path(tmp)/"test.lsrk")
+        return
+    assert mode in (["all"],["build"],["bench"],["harvest"],["differential"])
+    build(raw)
+    if mode==["build"]: return
+    section=report["rung2"]={}
+    exe=oracle()
+    if mode==["bench"]: return bench(exe)
+    differential(raw,exe)
+    if mode!=["all"]: return
+    try:
+        integration()
+    finally:
+        Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+    if not report["stock"]["ok"] or not report["rung3"]["ok"]:
+        sys.exit(1)
+
+if __name__=="__main__":
+    main()

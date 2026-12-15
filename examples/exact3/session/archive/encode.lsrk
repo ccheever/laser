@@ -1,3 +1,5 @@
+from "vendor/base/json.lsrk" import base_quote
+from "vendor/base/radix.lsrk" import base_padded
 // Tape order is declaration order. Strings carry a byte count into the
 // separate UTF-8 loan. Lists carry an element count. A variant consumes
 // its zero-based index before its fields. Stack depth follows the acyclic
