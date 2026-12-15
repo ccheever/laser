@@ -66,5 +66,48 @@ fn cache_cases() {
         }
         assert_eq!(used, pool.len());
     }
+    let mut malformed = [ffi::canvas_Swatch::default(); 8];
+    let mut exact = [0; 3];
+    let mut rgba = [0.; 4];
+    let mut css = [0; 256];
+    assert!(ffi::canvas_cached_color(
+        b"red",
+        false,
+        &mut malformed,
+        &mut exact,
+        &mut [0; 2],
+        &mut rgba,
+        &mut css
+    )
+    .is_err());
+    for _ in 0..2 {
+        assert_eq!(
+            ffi::canvas_cached_color(
+                b"red",
+                false,
+                &mut malformed,
+                &mut exact,
+                &mut size,
+                &mut rgba,
+                &mut css
+            )
+            .unwrap(),
+            1
+        );
+    }
+    malformed[0].start = 1;
+    assert_eq!(
+        ffi::canvas_cached_color(
+            b"red",
+            false,
+            &mut malformed,
+            &mut exact,
+            &mut size,
+            &mut rgba,
+            &mut css
+        )
+        .unwrap(),
+        4
+    );
     println!("1000 cache steps");
 }
