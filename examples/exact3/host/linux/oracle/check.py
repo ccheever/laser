@@ -226,7 +226,10 @@ values = {
 SCRATCH = {"work", "stack"}
 
 # A count whose low bit only grows the table needs a change that drops a byte.
-CHANGED = {"lx_word_count": "out_ret - 1"}
+# A paragraph's wrap limit moved by one pixel rarely moves a break: halve
+# it, and change the scale in the high word.
+CHANGED = {"lx_word_count": "out_ret - 1",
+           "lx_paragraph": "(((out_ret >> 32) ^ 1) << 32) | u64::from(out_ret as u32 / 2)"}
 # Bindings whose Rust original is a constant no public API shows: the
 # private replay compares K's bytes with the Rust literal instead.
 CONSTANT = {"lx_abandoned": "the message of a dropped Answer is a Rust string literal; "
