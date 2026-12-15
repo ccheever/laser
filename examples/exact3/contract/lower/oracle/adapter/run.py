@@ -87,7 +87,11 @@ with (lower/"lib.rs").open("a") as lib:
 checks["probe"]=suite("probe",["contract-lower","--lib","lower_adapter_spelling_probe"])
 assert checks["probe"] and "spelling" in checks["probe"]["tag_traces"]
 checks["decorations"]=suite("decorations",["contract-lower","--lib","lower_adapter_decorations_probe"])
-assert checks["decorations"] and {"decoration_paint","decoration","decor_bind","decor_table","decor_json"} <= set(checks["decorations"]["tag_traces"])
+assert checks["decorations"] and {"decoration_paint","decoration","decor_bind","decor_insert","decor_keys","decor_select","decor_json"} <= set(checks["decorations"]["tag_traces"])
 checks["atoms"]=suite("atoms",["contract-lower","--lib","lower_adapter_atom_form_probe"])
-assert checks["atoms"] and {"atom_form","atom_names","atom_finish"} <= set(checks["atoms"]["tag_traces"])
+assert checks["atoms"] and {"atom_form","atom_scoped","atom_pack"} <= set(checks["atoms"]["tag_traces"])
+checks["atom_style"]=suite("atom_style",["contract-lower","--lib","lower_adapter_atom_style_probe"])
+assert checks["atom_style"] and {"atom_form","atom_style","atom_pack","atom_scoped","atom_store","atom_insert","atom_keys","atom_gather","decor_json","atom_json","atom_publish","atom_paint"} <= set(checks["atom_style"]["tag_traces"])
+checks["atom_faces"]=suite("atom_faces",["contract-lower","--lib","lower_adapter_atom_faces_probe"])
+assert checks["atom_faces"] and {"atom_faces","atom_scoped","atom_publish"} <= set(checks["atom_faces"]["tag_traces"])
 (work/"integration.json").write_text(json.dumps(checks))

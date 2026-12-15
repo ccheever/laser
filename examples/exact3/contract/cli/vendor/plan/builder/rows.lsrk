@@ -53,6 +53,20 @@ fn plan_builder_single(edit tables: Arena[PlanTable], edit cells: Arena[u64], ed
 	return plan_builder_append(edit tables:, edit cells:, edit capacity:, id:, row: row.as_slice())
 
 // Members are packed (kind,family) pairs. A missing family is PLAN_NONE.
+// A borrowed wire row carries the codec sentinel alone. A private
+// candidate can distinguish an invalid present ID until validation.
+// Store the marker in the cell itself so row relocation preserves it.
+const PLAN_BUILDER_INVALID_ID: u64=8589934591
+
+fn plan_builder_present(tables: Arena[PlanTable], edit cells: Arena[u64], id, row, field: u32) -> bool:
+	facets no_gc
+	if id>=tables.len: return false
+	let t=tables.at(id)
+	if t.lent or row>=t.rows or field>=t.width: return false
+	let at=t.first+row*t.width+field
+	if cells.at(at)==as_u64(PLAN_NONE): cells[at]=PLAN_BUILDER_INVALID_ID
+	return true
+
 fn plan_builder_font_stack(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], members: Slice[u64]) -> u32:
 	facets no_gc, fuel
 	let start=tables.at(PLAN_TABLE_STACK_MEMBERS).rows
@@ -60,6 +74,8 @@ fn plan_builder_font_stack(edit tables: Arena[PlanTable], edit cells: Arena[u64]
 		let kind=PlanStackMemberKind(wire: as_u8(members[i]))
 		let row=plan_schema_stack_members_pack(PlanStackMembersRow(kind:, family: as_u32(members[i]>>32)))
 		if plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_STACK_MEMBERS, row: row.as_slice())==PLAN_NONE: return PLAN_NONE
+		if (members[i]&256)!=0:
+			if not plan_builder_present(tables:, edit cells:, id: PLAN_TABLE_STACK_MEMBERS, row: start+i, field: 1): return PLAN_NONE
 	return plan_builder_single(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_STACKS, value: plan_builder_pair(first: start, second: members.len))
 
 fn plan_builder_empty() -> PlanBuilder:

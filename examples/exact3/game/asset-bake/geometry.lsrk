@@ -1,0 +1,320 @@
+// A primitive retains five validated accessor descriptors and a
+// material index. The layout is position, normal, colour, UV, indices.
+// Unused optional descriptors have zero count.
+@export_abi
+pub fn ab_model_route(t: Slice[u32], text: Slice[u8]) -> u32:
+	let asset=ab_get(t:, text:, node:6, key:b"asset")
+	let version=ab_get(t:, text:, node:asset, key:b"version")
+	if t[version]!=4: return 15
+	if not ab_word_is(t:, text:, node:version, word:b"2.0"): return 28
+	let required=ab_get(t:, text:, node:6, key:b"extensionsRequired")
+	if t[required]!=0:
+		if t[required]!=5: return 7
+		if t[required+4]!=0: return 29
+	let skins=ab_get(t:, text:, node:6, key:b"skins")
+	if t[skins]!=0:
+		if t[skins]!=5: return 7
+		if t[skins+4]!=0: return 1
+	let animations=ab_get(t:, text:, node:6, key:b"animations")
+	if t[animations]==0: return 0
+	if t[animations]!=5: return 7
+	if t[animations+4]!=0: return 1
+	return 0
+
+fn ab_mesh_attribute(t: Slice[u32], text,bin: Slice[u8], node: u32, key: Slice[u8], edit d: Slice[u32]) -> u32:
+	let i=ab_field(t:, text:, node:, name:key)
+	if i<0: return 11
+	let code=ab_accessor(t:, text:, bin:, index:as_u32(i), edit desc:d)
+	if code!=0: return code+100
+	return 0
+
+fn ab_colour_uv(d: Slice[u32], n: u32, colour: bool) -> bool:
+	if d[0]==0: return true
+	if d[0]!=n: return false
+	if colour:
+		if d[1]<3 or d[1]>4: return false
+	else if d[1]!=2: return false
+	return d[2]==5126 or ((d[2]==5121 or d[2]==5123) and d[3]!=0)
+
+fn ab_primitive(t: Slice[u32], text,bin: Slice[u8], p: u32, animated: bool, materials: Slice[u32], edit d: Slice[u32]) -> u32:
+	let mode=ab_json_default(t:, text:, node:p, key:b"mode", value:4)
+	if mode<0: return 11
+	if mode!=4 or t[ab_get(t:, text:, node:p, key:b"targets")]!=0: return 30
+	let attrs=ab_get(t:, text:, node:p, key:b"attributes")
+	if not animated:
+		if t[ab_get(t:, text:, node:attrs, key:b"JOINTS_0")]!=0: return 31
+		if t[ab_get(t:, text:, node:attrs, key:b"WEIGHTS_0")]!=0: return 31
+	let position=ab_mesh_attribute(t:, text:, bin:, node:attrs, key:b"POSITION", edit d:)
+	if position!=0: return position
+	let normal=ab_mesh_attribute(t:, text:, bin:, node:attrs, key:b"NORMAL", edit d:d.tail_mut(14))
+	if normal!=0: return normal
+	if d[2]!=5126 or d[16]!=5126 or d[1]!=3 or d[15]!=3 or d[0]!=d[14]: return 32
+	d[28]=0
+	d[42]=0
+	if t[ab_get(t:, text:, node:attrs, key:b"COLOR_0")]!=0:
+		let code=ab_mesh_attribute(t:, text:, bin:, node:attrs, key:b"COLOR_0", edit d:d.tail_mut(28))
+		if code!=0: return code
+	if t[ab_get(t:, text:, node:attrs, key:b"TEXCOORD_0")]!=0:
+		let code=ab_mesh_attribute(t:, text:, bin:, node:attrs, key:b"TEXCOORD_0", edit d:d.tail_mut(42))
+		if code!=0: return code
+	if not ab_colour_uv(d:d.tail(28), n:d[0], colour:true) or not ab_colour_uv(d:d.tail(42), n:d[0], colour:false): return 33
+	let count=materials.len/23
+	let selected=ab_json_default(t:, text:, node:p, key:b"material", value:count-1)
+	if selected<0: return 11
+	let m=as_u32(selected)
+	if m>=count: return 34
+	d[70]=m
+	if d[42]==0:
+		for i in 0..<5:
+			if materials[m*23+13+2*i]!=GA_NONE: return 35
+	let index=ab_mesh_attribute(t:, text:, bin:, node:p, key:b"indices", edit d:d.tail_mut(56))
+	if index!=0: return index
+	let k=d[58]
+	let n=d[56]
+	if (k!=5121 and k!=5123 and k!=5125) or d[57]!=1 or d[59]!=0 or n%3!=0: return 36
+	for i in 0..<n:
+		if ab_row_index(d:d.tail(56), bin:, index:i)>=d[0]: return 37
+	return 0
+
+@export_abi
+pub fn ab_meshes(t: Slice[u32], text,bin: Slice[u8], animated: bool, materials: Slice[u32], edit state: Slice[u32], edit offsets: Slice[u32], edit desc: Slice[u32]) -> u32:
+	if state.len<2 or materials.len<23: return 255
+	let list=ab_get(t:, text:, node:6, key:b"meshes")
+	if t[list]!=5: return 7
+	let count=t[list+4]
+	state[0]=count+1
+	var mesh=list+6
+	var total: u32=0
+	for i in 0..<count:
+		let parts=ab_get(t:, text:, node:mesh, key:b"primitives")
+		if t[parts]==5: total+=t[parts+4]
+		mesh=t[mesh+1]
+	state[1]=total*71
+	if offsets.len<=count or desc.len<state[1]: return 252
+	mesh=list+6
+	var index: u32=0
+	offsets[0]=0
+	for i in 0..<count:
+		let parts=ab_get(t:, text:, node:mesh, key:b"primitives")
+		if t[parts]!=5: return 7
+		let n=t[parts+4]
+		var p=parts+6
+		for j in 0..<n:
+			let err=ab_primitive(t:, text:, bin:, p:, animated:, materials:, edit d:desc.tail_mut(index*71))
+			if err!=0: return err
+			index+=1
+			p=t[p+1]
+		offsets[i+1]=index
+		mesh=t[mesh+1]
+	return 0
+
+// The first sizing pass never allocates vertices. Each active group
+// uses four cursor words, material, binding node, two counters.
+@export_abi
+pub fn ab_geometry_size(nodes,offsets,desc: Slice[u32], animated: bool, materials,pictures: u32, edit state: Slice[u32]) -> u32:
+	if state.len<4: return 255
+	let n=nodes.len/37
+	var v: u64=0
+	var ix: u64=0
+	var count: u64=0
+	for i in 0..<n:
+		let mesh=nodes[37*i+2]
+		if mesh==GA_NONE: continue
+		if mesh>=offsets.len-1: return 38
+		let first=offsets[mesh]
+		let end=offsets[mesh+1]
+		for j in first..<end:
+			count+=1
+			v+=as_u64(desc[71*j])
+			ix+=as_u64(desc[71*j+56])
+	let bytes=v*36+ix*4+as_u64(materials)*144+as_u64(n)*80+as_u64(pictures)*8+40
+	if v==0 or bytes>GA_MAX: return 39
+	state[0]=as_u32(v)*36
+	state[1]=as_u32(ix)
+	state[2]=materials
+	if animated: state[2]=as_u32(count)
+	state[3]=n
+	return 0
+
+@export_abi
+pub fn ab_groups(nodes,offsets,desc: Slice[u32], animated: bool, edit groups: Slice[u32]) -> u32:
+	let n=nodes.len/37
+	let count=groups.len/8
+	for i in 0..<groups.len: groups[i]=0
+	var next: u32=0
+	for i in 0..<n:
+		let mesh=nodes[37*i+2]
+		if mesh==GA_NONE: continue
+		let first=offsets[mesh]
+		let end=offsets[mesh+1]
+		for j in first..<end:
+			let mat=desc[71*j+70]
+			var k=8*mat
+			if animated:
+				k=8*next
+				next+=1
+			groups[k+1]+=desc[71*j]
+			groups[k+3]+=desc[71*j+56]
+			groups[k+4]=mat
+			groups[k+5]=GA_NONE
+			if animated: groups[k+5]=i
+	var v: u32=0
+	var ix: u32=0
+	var used: u32=0
+	for i in 0..<count:
+		let k=i*8
+		groups[k]=v
+		groups[k+2]=ix
+		v+=groups[k+1]
+		ix+=groups[k+3]
+		if groups[k+1]!=0: used+=1
+	return used
+
+// Three columns of the inverse linear transform, in the order needed
+// by the transpose multiplication below. The sign controls winding.
+fn ab_inverse(m: Slice[u32], edit inv: Slice[u32]) -> u32:
+	let a=f32_from_bits(m[0])
+	let b=f32_from_bits(m[4])
+	let c=f32_from_bits(m[8])
+	let d=f32_from_bits(m[1])
+	let e=f32_from_bits(m[5])
+	let f=f32_from_bits(m[9])
+	let g=f32_from_bits(m[2])
+	let h=f32_from_bits(m[6])
+	let i=f32_from_bits(m[10])
+	let det=a*(e*i-f*h)-b*(d*i-f*g)+c*(d*h-e*g)
+	if det==0.0 or (f32_to_bits(det)&0x7fffffff)>=0x7f800000: return 40
+	inv[0]=f32_to_bits((e*i-f*h)/det)
+	inv[1]=f32_to_bits((f*g-d*i)/det)
+	inv[2]=f32_to_bits((d*h-e*g)/det)
+	inv[3]=f32_to_bits((c*h-b*i)/det)
+	inv[4]=f32_to_bits((a*i-c*g)/det)
+	inv[5]=f32_to_bits((b*g-a*h)/det)
+	inv[6]=f32_to_bits((b*f-c*e)/det)
+	inv[7]=f32_to_bits((c*d-a*f)/det)
+	inv[8]=f32_to_bits((a*e-b*d)/det)
+	inv[9]=f32_to_bits(det)>>31
+	return 0
+
+fn ab_vertex(m,inv,d: Slice[u32], bin: Slice[u8], i: u32, edit dst: Slice[u8]) -> u32:
+	var attr: FixedArray[u32,4]=fixed_new()
+	let pos=ab_components(d:, bin:, index:i, channel:0, vector:true, edit bits:attr.as_mut_slice())
+	if pos!=0: return 100+pos
+	var good=true
+	for j in 0..<3:
+		let at=f32_from_bits(m[j])*f32_from_bits(attr[0])+f32_from_bits(m[4+j])*f32_from_bits(attr[1])+f32_from_bits(m[8+j])*f32_from_bits(attr[2])+f32_from_bits(m[12+j])
+		if (f32_to_bits(at)&0x7fffffff)>=0x7f800000: good=false
+		let _=ga_put(edit b:dst, p:4*j, v:f32_to_bits(at))
+	let norm=ab_components(d:d.tail(14), bin:, index:i, channel:0, vector:true, edit bits:attr.as_mut_slice())
+	if norm!=0: return 100+norm
+	var normal: FixedArray[u32,3]=fixed_new()
+	var square: f32=0.0
+	for j in 0..<3:
+		let v=f32_from_bits(inv[j*3])*f32_from_bits(attr[0])+f32_from_bits(inv[j*3+1])*f32_from_bits(attr[1])+f32_from_bits(inv[j*3+2])*f32_from_bits(attr[2])
+		normal[j]=f32_to_bits(v)
+		square+=v*v
+	let length=f32_sqrt(square)
+	if not good or length==0.0 or f32_to_bits(length)>=0x7f800000: return 41
+	for j in 0..<3:
+		let _=ga_put(edit b:dst, p:12+4*j, v:f32_to_bits(f32_from_bits(normal[j])/length))
+	if d[28]==0:
+		let _=ga_put(edit b:dst, p:24, v:0xffffffff)
+	else:
+		let col=ab_components(d:d.tail(28), bin:, index:i, channel:0, vector:true, edit bits:attr.as_mut_slice())
+		if col!=0: return 100+col
+		for j in 0..<4:
+			var c=f32_from_bits(attr[j])
+			if c<0.0: c=0.0
+			if c>1.0: c=1.0
+			dst[24+j]=as_u8(as_u32(f64_to_i32_sat(f32_to_f64(c*255.0+0.5))))
+	attr[0]=0
+	attr[1]=0
+	if d[42]!=0:
+		let uv=ab_components(d:d.tail(42), bin:, index:i, channel:0, vector:true, edit bits:attr.as_mut_slice())
+		if uv!=0: return 100+uv
+	let _=ga_put(edit b:dst, p:28, v:attr[0])
+	let _=ga_put(edit b:dst, p:32, v:attr[1])
+	return 0
+
+@export_abi
+pub fn ab_vertices(nodes,offsets,desc: Slice[u32], bin: Slice[u8], animated: bool, edit groups: Slice[u32], edit vertices: Slice[u8], edit indices: Slice[u32]) -> u32:
+	let count=nodes.len/37
+	var world: FixedArray[u32,16]=fixed_new()
+	var inv: FixedArray[u32,10]=fixed_new()
+	let _=ab_identity(edit m:world.as_mut_slice())
+	var next: u32=0
+	for i in 0..<count:
+		let mesh=nodes[37*i+2]
+		if mesh==GA_NONE: continue
+		if not animated:
+			for j in 0..<16: world[j]=nodes[37*i+21+j]
+		let code=ab_inverse(m:world.as_slice(), edit inv:inv.as_mut_slice())
+		if code!=0: return code
+		let first=offsets[mesh]
+		let end=offsets[mesh+1]
+		for j in first..<end:
+			let d=desc.tail(j*71)
+			var k=d[70]*8
+			if animated:
+				k=next*8
+				next+=1
+			let base=groups[k+6]
+			let start=groups[k]+base
+			let n=d[0]
+			for v in 0..<n:
+				let err=ab_vertex(m:world.as_slice(), inv:inv.as_slice(), d:, bin:, i:v, edit dst:vertices.tail_mut((start+v)*36))
+				if err!=0: return err
+			let p=groups[k+2]+groups[k+7]
+			let triangles=d[56]/3
+			for tri in 0..<triangles:
+				for x in 0..<3:
+					var idx=x
+					if inv[9]!=0 and x!=0: idx=3-x
+					indices[p+3*tri+x]=base+ab_row_index(d:d.tail(56), bin:, index:3*tri+idx)
+			groups[k+6]=base+n
+			groups[k+7]+=d[56]
+	return 0
+
+@export_abi
+pub fn ab_parts(groups: Slice[u32], vertices: Slice[u8], edit parts: Slice[u32], edit bindings: Slice[u32]) -> u32:
+	var used: u32=0
+	let n=groups.len/8
+	for i in 0..<n:
+		let k=8*i
+		let count=groups[k+1]
+		if count==0: continue
+		let p=used*11
+		for j in 0..<5: parts[p+j]=groups[k+j]
+		let _=ab_bounds_start(edit facts:parts.tail_mut(p+5))
+		for v in 0..<count:
+			for j in 0..<3:
+				let a=ga_float(b:vertices, p:(groups[k]+v)*36+j*4)
+				let _=ab_expand(edit facts:parts.tail_mut(p+5), axis:j, low:a, high:a)
+		bindings[used]=groups[k+5]
+		used+=1
+	return used
+
+@export_abi
+pub fn ab_model_tables(materials,nodes,table: Slice[u32], names: Slice[u8], edit mats: Slice[u32], edit packed: Slice[u32], edit handles: Slice[u64]) -> u32:
+	let count=materials.len/23
+	for i in 0..<count:
+		let k=i*23
+		for j in 0..<11: mats[k+j]=materials[k+j]
+		for j in 0..<10: mats[k+11+j]=materials[k+13+j]
+		mats[k+21]=materials[k+11]
+		mats[k+22]=materials[k+12]
+	let n=nodes.len/37
+	for i in 0..<n:
+		let p=i*20
+		let k=i*37
+		packed[p]=nodes[k+3]
+		packed[p+1]=nodes[k+4]
+		packed[p+2]=nodes[k+1]
+		packed[p+3]=nodes[k+2]
+		for j in 0..<16: packed[p+4+j]=nodes[k+5+j]
+	for i in 0..<handles.len:
+		let k=i*3
+		let h=gd_fnv1a(names.tail(table[k]).take(table[k+1]-table[k]))
+		if table[k+2]!=0: handles[i]=gd_fnv(h:, data:b"#colour")
+		else: handles[i]=gd_fnv(h:, data:b"#data")
+	return 0

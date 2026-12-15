@@ -1,0 +1,9 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+web/src/activation_cache.rs,576,src,untouched,0,,Rust owns all behavior
+web/src/region_tx.rs,1493,src,untouched,0,,Rust owns all behavior
+web/src/tx_lazy.rs,841,src,untouched,0,,Rust owns all behavior
+web/src/tx_opt.rs,1487,src,untouched,0,,Rust owns all behavior
+web/src/tx_opt_tests.rs,633,test,untouched,0,,Rust owns all behavior
+web/src/tx_patch.rs,248,src,untouched,0,,Rust owns all behavior
+web/src/tx_wake.rs,253,src,untouched,0,,Rust owns all behavior
+web/tests/tx_split_adoption.rs,318,test,untouched,0,,Rust owns all behavior

@@ -1,0 +1,50 @@
+// These field pairs have the same validation and normalization order in
+// velocity, force and joint rows. Scalar joint coefficients pass unchanged.
+record P3AuthorPair:
+	status: u32
+	first: GMV3
+	second: GMV3
+
+record P3JointRow:
+	status: u32
+	left: u64
+	right: u64
+	a: GMV3
+	b: GMV3
+	length: f32
+	hertz: f32
+	damping: f32
+
+@export_abi
+fn p3_author_pair(a, b: GMV3) -> P3AuthorPair:
+	if not gm_finite3(a) or not gm_finite3(b): return P3AuthorPair(status: 1, first: gm_v3_zero(), second: gm_v3_zero())
+	return P3AuthorPair(status: 0, first: p3_canonical_vec(a), second: p3_canonical_vec(b))
+
+@export_abi
+fn p3_joint_row(left, right: u64, a, b: GMV3, length, hertz, damping: f32) -> P3JointRow:
+	let pair=p3_author_pair(a:, b:)
+	return P3JointRow(status: pair.status, left:, right:, a: pair.first, b: pair.second, length:, hertz:, damping:)
+
+@export_abi
+fn p3_body_shape(c: P3GeoInput) -> P3GeoRead:
+	var r=p3_from_shape(c)
+	if c.motion!=0 and c.reference and c.kind==2: r.status=15
+	else if r.status!=0: r.status=16
+	return r
+
+@export_abi
+fn p3_moment(arm, force: GMV3) -> GMV3:
+	return gm_cross(a: arm, b: force)
+
+@export_abi
+fn p3_angular_response(inertia: P3Sym, torque: GMV3) -> GMV3:
+	return p3_mul_vec(m: inertia, v: torque)
+
+@export_abi
+fn p3_author_resource(present: bool) -> u32:
+	if not present: return 17
+	return 0
+
+@export_abi
+fn p3_effective_mass() -> bool:
+	return false

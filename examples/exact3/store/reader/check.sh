@@ -6,12 +6,15 @@ export S="$CARGO_TARGET_DIR/store-reader"
 mkdir -p "$S"
 export CARGO_TARGET_DIR="$S/reference-target"
 export TMPDIR="$S" PYTHONDONTWRITEBYTECODE=1
-export PATH="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin/gcc-ld:$PATH"
+export CARGO_PROFILE_RELEASE_LTO=false
+gcc_ld="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin/gcc-ld"
+if [[ -d "$gcc_ld" ]]; then export PATH="$gcc_ld:$PATH"; fi
 if [[ ${1:-} == build ]]; then exec bash oracle/full.sh; fi
-: "${RUST_TREE:?}"
+export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:?}}"
 if [[ ${1:-} == bench ]]; then exec bash oracle/bench.sh; fi
 python3 oracle/evidence.py start
 run() { python3 oracle/evidence.py "$@"; }
+run 0 python3 ../../base/refresh.py vendor/base/006
 run 0 bash oracle/harvest.sh
 run 1 bash oracle/build.sh
 run 1 bash oracle/full.sh

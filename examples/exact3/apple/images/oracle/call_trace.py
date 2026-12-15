@@ -1,0 +1,74 @@
+"""Trace completed calls in generated bindings only for the integrated tests."""
+from pathlib import Path
+import os, re
+
+# One append per distinct operation per test thread. Record after the
+# generated status check. Keep the calls and their arguments intact.
+observer=r'''
+fn aim_trace_call(name: &'static str) {
+    use std::io::Write;
+    thread_local! {
+        static CALLED: std::cell::RefCell<std::collections::BTreeSet<&'static str>> =
+            std::cell::RefCell::new(std::collections::BTreeSet::new());
+    }
+    let Some(path) = std::env::var_os("AIM_OBSERVED") else { return };
+    if CALLED.with(|set| set.borrow_mut().insert(name)) {
+        let thread=std::thread::current();
+        let row=format!("{}\t{}\n",thread.name().unwrap_or("<worker>"),name);
+        std::fs::OpenOptions::new().create(true).append(true).open(path)
+            .unwrap().write_all(row.as_bytes()).unwrap();
+    }
+}
+'''
+
+def instrument(work):
+    for key in ('AIM_ABI','AIM_STORE'):
+        lines=Path(os.environ[key]).read_text().splitlines(True)
+        new=[]
+        hits=set()
+        name=None
+        for line in lines:
+            new.append(line)
+            fn=re.match(r'\s*pub fn (r#)?(\w+)\(',line)
+            if fn:
+                name=('store.' if fn[1] else '')+fn[2]
+            if name and ('LaserError::from_status(st)?;' in line or
+                         (name.startswith('store.') and line.strip().startswith('status(') and '?;' in line)):
+                hits.add(name)
+                new.append('super::aim_trace_call("'+name+'");\n')
+                name=None
+        required='aim_exports' if key=='AIM_ABI' else 'store.append'
+        assert required in hits,hits
+        path=work/(key+'.rs')
+        path.write_text(''.join(new)+observer)
+        os.environ[key]=str(path)
+
+def observe(run,work,exe,manifest,parse):
+    log=work/(exe.name+'.calls')
+    os.environ['AIM_OBSERVED']=str(log)
+    try:
+        cases=parse(run(exe,'--test-threads=1',cwd=manifest))
+    finally:
+        del os.environ['AIM_OBSERVED']
+    calls={name:set() for name,status in cases if status=='ok'}
+    if log.exists():
+        for line in log.read_text().splitlines():
+            case,op=line.split('\t')
+            calls.setdefault(case,set()).add(op)
+    return cases,{test:sorted(ops) for test,ops in sorted(calls.items())}
+
+def verify(table):
+    """Enforce every recorded call on the fixtures the host actually ran."""
+    def rows(data):
+        for row in data.splitlines()[1:]:
+            config,suite,test,methods=row.split('\t')
+            yield (config,suite,test),set(methods.split())-{'-'}
+    expected=dict(rows(Path('oracle/calls.tsv').read_text()))
+    actual=dict(rows(table))
+    for key,calls in actual.items():
+        missing=expected.get(key,set())-calls
+        assert not missing,(key,missing)
+        if key[1]=='images' and not key[2].startswith('scroll_tests::core_also_'):
+            assert calls,key
+    for group,op in [('images','aim_constructor'),('gestures','aim_reorder'),('development','aim_input_step')]:
+        assert any(op in calls for (_,suite,_),calls in actual.items() if suite==group),(group,op)

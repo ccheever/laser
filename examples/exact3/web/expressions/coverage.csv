@@ -1,0 +1,10 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+web/src/dataset-format.rs,22,src,complete,1,dataset_format.lsrk,Lean and integrated focused suite
+web/src/dataset.rs,518,src,partial,1,dataset.lsrk dataset_turn.lsrk,Field emission and guard patching. Plan walk and paint admission pending
+web/src/dataset_tests.rs,144,test,untouched,0,,Focused Rust suite passed through partial adapter
+web/src/expr.rs,1478,src,partial,1,disposition.lsrk expr.lsrk,Dispositions and pure reader. Full scope and lower facts pending
+web/src/expr_print.rs,481,src,partial,1,expr_print.lsrk,Templates primitives conditionals and page reads
+web/src/expr_script.rs,32,src,complete,1,expr_script.lsrk,Lean and integrated focused suite
+web/src/expr_tests.rs,1207,test,untouched,0,,Focused Rust suite passed through partial adapter
+web/src/number_rows.rs,26,src,complete,1,number_rows.lsrk,Lean and integrated focused suite
+web/src/number_rows_tests.rs,51,test,untouched,0,,Focused Rust suite passed through partial adapter

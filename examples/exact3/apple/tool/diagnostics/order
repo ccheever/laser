@@ -8,4 +8,14 @@ vendor/op/request.lsrk
 vendor/op/envelope.lsrk
 class.lsrk
 failure.lsrk
+outcome.lsrk
+unicode.lsrk
+command.lsrk
+process.lsrk
+requests.lsrk
+host.lsrk
 api.lsrk
+compile.lsrk
+payload.lsrk
+effects.lsrk
+cli.lsrk

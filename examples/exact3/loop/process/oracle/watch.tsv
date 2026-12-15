@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+watch.lsrk	5	1	>	>=	refused	11	if b.len<128 or input.read_u64_le(0)>1 or input.read_u64_le(8)>1 or input.read_u64_le(16)>4294967295:
+watch.lsrk	27	1	==	!=	refused	11	if p==158 and r[2]==0: s[24]=1
+watch.lsrk	28	1	<	<=	SURVIVED	12	if p<159:
+watch.lsrk	29	1	and	or	refused	11	if p==154 and r[2]==4: return lo_process_request(edit s:, op: 3, stage: 154, slot: 2)
+watch.lsrk	33	1	!=	==	refused	12	if s[17]!=0: return lo_process_watch_close(edit s:)
+watch.lsrk	34	1	p==150	true	refused	12	if p==150: return lo_process_request(edit s:, op: 38, stage: 151, slot: 1)
+watch.lsrk	47	1	!=	==	refused	12	if s[20]!=0: return lo_process_request(edit s:, op: 18, stage: 156, slot: 0)
+watch.lsrk	57	1	<=	<	refused	13	if r[2]==0 and r[5]<=s[10]:
+watch.lsrk	75	1	p==166	true	refused	12	if p==166:
+watch.lsrk	79	1	p==168 and r[2]!=0 and s[24]!=0	false	refused	12	if p==168 and r[2]!=0 and s[24]!=0: return lo_process_request(edit s:, op: 9, stage: 169, slot: 0)

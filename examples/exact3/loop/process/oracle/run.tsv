@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+run.lsrk	51	1	and	or	refused	8	if phase==124 and r[2]==4 and s[17]==0: return lo_process_stream(edit s:, cap: b.len, stream: slot)
+run.lsrk	57	1	==	!=	refused	8	if phase==113: s[24]=1
+run.lsrk	59	1	phase==121	true	refused	8	if phase==121: s[24]=2
+run.lsrk	74	1	phase==104	false	refused	8	if phase==104: return lo_process_request(edit s:, op: 16, stage: 105, slot: 0)
+run.lsrk	83	1	==	!=	refused	9	if phase==108 or phase==112:
+run.lsrk	92	1	phase==116	false	refused	8	if phase==116:
+run.lsrk	98	1	phase==118	true	refused	9	if phase==118:
+run.lsrk	118	1	and	or	refused	9	if slot==2 and s[20]==0 and s[27]!=0:
+run.lsrk	126	1	!=	==	refused	9	if value!=0: return lo_process_abort(edit s:, code: 108)
+run.lsrk	151	1	==	!=	refused	8	if stop==0: break

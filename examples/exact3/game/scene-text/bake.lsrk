@@ -46,3 +46,76 @@ pub fn st_emitting(own: Slice[u8], ends, edges: Slice[u32], edit memo: Slice[u8]
 	for i in 0..<memo.len:
 		memo[i]=memo[i]-1
 	return true
+
+// Charge each distinct expanded shape once before building any Schema.
+// Memo zero means unseen. A wire shape occupies at least one byte.
+// The scanned-variant seed explicitly bypasses the per-record memo.
+fn st_shape_frame(nodes: Slice[u64], node: u32, scan: bool) -> StShape:
+	var shape=node
+	if nodes[node*6]==7: shape=as_u32(nodes[node*6+1])
+	let tag=nodes[shape*6]
+	var size: u64=1
+	var n: u32=0
+	if tag==5 or tag==6:
+		n=as_u32(nodes[shape*6+2])
+		size=13
+	else if tag>1:
+		n=1
+		if tag==3: size=5
+	return StShape(node:, shape:, i: 0, n:, size:, scan:)
+
+// status 0 success, 1 unrepresentable size, 2 invalid projection, 3 OOM.
+@export_abi
+pub fn st_shape_size(nodes, members: Slice[u64], root: u32, scanned: bool, edit memo: Slice[u64], edit work: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if nodes.len%6!=0 or root>=nodes.len/6 or memo.len!=nodes.len/6 or work.len==0: return 2
+	if memo[root]!=0: return 0
+	var frames: Arena[StShape]=arena_new(0)
+	if not frames.push(st_shape_frame(nodes:, node: root, scan: false)): return 3
+	work[0]+=1
+	while frames.len>0:
+		let at=frames.len-1
+		var f=frames.at(at)
+		var child_size: u64=0
+		if f.i==f.n:
+			if not f.scan: memo[f.node]=f.size
+			frames.pop()
+			if at==0: return 0
+			child_size=f.size
+			f=frames.at(at-1)
+		else:
+			let j=f.shape*6
+			let tag=nodes[j]
+			var child=as_u32(nodes[j+1])
+			if tag==5 or tag==6:
+				if child>=members.len/2 or f.i>=members.len/2-child: return 2
+				child=as_u32(members[(child+f.i)*2+1])
+			if child>=f.shape: return 2
+			let scan=tag==6 and scanned
+			if memo[child]==0 or scan:
+				if not frames.push(st_shape_frame(nodes:, node: child, scan:)): return 3
+				work[0]+=1
+				continue
+			child_size=memo[child]
+		let parent=nodes[f.shape*6]
+		if parent==6:
+			if child_size<5: return 1
+			child_size=child_size-5
+		if parent==5:
+			if f.size>0xfffffffffffffffb: return 1
+			f.size+=4
+		if child_size>0xffffffffffffffff-f.size: return 1
+		f.size+=child_size
+		f.i+=1
+		frames[frames.len-1]=f
+	return 2
+
+// A failed charge leaves the running size unchanged. ShapeUnchecked
+// disables the schema ceiling but never permits arithmetic overflow.
+@export_abi
+pub fn st_bake_charge(amount, ceiling: u64, unchecked: bool, edit total: Slice[u64]) -> u32:
+	if total.len==0 or amount>0xffffffffffffffff-total[0]: return 1
+	let proposed=total[0]+amount
+	if proposed>ceiling and not unchecked: return 2
+	total[0]=proposed
+	return 0

@@ -2,6 +2,9 @@ from record_inputs import fixtures
 from replay import replay
 from mutate import mutations
 from integrate import integrated
+from r9 import r9
+import fuzz as gvfuzz
+import join
 import os, platform, sys, json, subprocess, pathlib
 from pathlib import Path
 
@@ -61,12 +64,14 @@ def run(*args, cwd=None, reject=False):
 def lit(x):
     return 'b"' + ''.join(chr(c) if 32 <= c < 127 and c not in (34, 92) else f'\\x{c:02x}' for c in x) + '"'
 
+LIBS = {}
+
 def harvest(bench):
     (s / "record_inputs.rs").write_text(fixtures(rust))
     discovery = (rust / "cli/governs/src/discover.rs").read_text().split("let dir = scratch(")[1].split(");\n        let targets")[0]
     (s / "discovery_inputs.rs").write_text(discovery)
     raw = run("cargo", "build", "--release", "--offline", "--locked", "--message-format=json", "-p", "exact-governs", cwd=rust)
-    libs = {}
+    libs = LIBS
     for row in map(json.loads, raw.splitlines()):
         if row['reason'] == 'compiler-artifact' and row['filenames'][0].endswith(('.rlib', '.so')):
             libs[row['target']['name']] = row['filenames'][0]
@@ -81,7 +86,12 @@ def harvest(bench):
     if bench:
         return
     data = run(s / "oracle")
-    Path("oracle/vectors.jsonl").write_text(data)
+    committed = Path("oracle/vectors.jsonl").read_text()
+    e["vectors_equal_committed"] = data == committed
+    if data != committed:
+        if not os.environ.get("GV_BLESS"):
+            sys.exit("oracle/vectors.jsonl differs from what the pinned Rust records; rerun with GV_BLESS=1 and review the diff")
+        Path("oracle/vectors.jsonl").write_text(data)
     return list(map(json.loads, data.splitlines()))
 
 def tests(rows):
@@ -104,8 +114,31 @@ pub fn test_gv_cite() -> bool:
         test += f'\tif not gv_compare(s: {lit(x.encode())}, expected: {lit(y)}): return false\n'
     return test + '\treturn true\n'
 
+def vendored():
+    """R13: every vendored file equals a published file byte for byte."""
+    published = Path("../..").resolve()
+    report, stale = {}, []
+    for f in sorted(Path("vendor").rglob("*.lsrk")):
+        rel = f.relative_to("vendor")
+        group, inner = rel.parts[0], Path(*rel.parts[1:])
+        candidates = []
+        if group == "base":
+            candidates += sorted((published / "base/snapshot").glob(f"*/{inner}"))
+            candidates.append(published / "base" / inner)
+        else:
+            candidates.append(published / group / inner)
+        equal = [str(c.relative_to(published)) for c in candidates if c.is_file() and c.read_bytes() == f.read_bytes()]
+        report[str(rel)] = equal
+        if not equal:
+            stale.append(str(rel))
+    e["vendored"] = report
+    print("vendored", json.dumps(report), flush=True)
+    if stale:
+        sys.exit(f"vendored files equal no published file: {stale}")
+
 def main():
-    source = '\n'.join(Path(x).read_text() for x in ["vendor/diag/text.lsrk", "cite.lsrk"])
+    vendored()
+    source = '\n'.join(Path(x).read_text() for x in ["vendor/base/text.lsrk", "vendor/diag/text.lsrk", "cite.lsrk"])
     k = s / "gv.lsrk"
     k.write_text(source)
     v = json.loads(run(laser, "verify", k, "--lean", "--json"))
@@ -136,7 +169,7 @@ def main():
         result = run(laser, "test", test, "--json", reject=True)
         assert json.loads(result)["failed"] == 1, result
         e["rung2"]["mutations"].append([old, new])
-    joined = "\n".join(Path(x).read_text() for x in ["unicode.lsrk"] + ["vendor/diag/" + n + ".lsrk" for n in ("text", "pool", "parse", "json", "record")] + ["cite.lsrk", "pool.lsrk", "record.lsrk", "tree.lsrk", "copied.lsrk", "answer.lsrk", "discover.lsrk", "checks.lsrk", "cli.lsrk", "lib.lsrk"])
+    joined = join.joined()
     k = s / "all.lsrk"
     k.write_text(joined)
     run(laser, "build", k, "--release", "--lean", "--emit-abi", s / "abi", "--static-lib", s / "liball.a")
@@ -169,6 +202,11 @@ def main():
     e["rung1"]["joined"] = dict(approved=v["lean_approved_sites"], residual=v["lean_total_sites"] - v["lean_approved_sites"])
     e["rung2"]["joined"] = json.loads(run(laser, "test", test, "--json"))
     passed = integrated(s, rust, e)
+    r9_ok = r9(s, e)
+    count = int(os.environ.get("GV_FUZZ_COUNT", "1000000"))
+    program = gvfuzz.build(s, rust, LIBS, e["commands"])
+    e["fuzz"] = gvfuzz.fuzz(program, s, count, 4, e["commands"])
+    fuzz_ok = all(v.get("compared") == count for v in e["fuzz"].values())
     edits = mutations(s, joined, laser)
     e["rung2"]["mutations"].extend(edits)
     e["commands"].append(dict(cmd="$LASER build mutant{i}.lsrk --release --lean --target=wasm32 -o mutant{i}.wasm --json && node oracle/wasm.mjs mutant{i}.wasm", count=len(edits), expected=[0, 1], refused=sum(m[-1] is not None for m in edits)))
@@ -177,6 +215,10 @@ def main():
         sys.exit("mutation survived")
     if not e["rung3"]["same_repository_output"] or not e["rung3"]["same_failure_output"]:
         sys.exit("adapter diverged from stock")
+    if not r9_ok:
+        sys.exit("R9: a K entry can be skipped without a failing test")
+    if not fuzz_ok:
+        sys.exit("R11: K differs from Rust on a generated input, see evidence.json fuzz")
     if not passed:
         sys.exit("integration failed, see oracle/failures")
 

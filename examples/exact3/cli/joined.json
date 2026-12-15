@@ -1,0 +1,90 @@
+{
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "groups": {
+    "parse": {
+      "command": [
+        "./check.sh"
+      ],
+      "exit": 0,
+      "tests": 258,
+      "faults": 25
+    }
+  },
+  "shared": {
+    "records": [
+      "XcliBudget",
+      "XcliFlag",
+      "XcliArg",
+      "XcliBounds",
+      "XcliTarget",
+      "XcliOp",
+      "XcliGrammar",
+      "XcliLine",
+      "XcliToken",
+      "XcliCall",
+      "XcliEffect",
+      "XcliCompletion",
+      "XcliStep"
+    ],
+    "fields": 67,
+    "tests": 13,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ]
+  },
+  "joined": {
+    "sources": [
+      "manual/grammar.lsrk",
+      "manual/words.lsrk",
+      "manual/spec.lsrk",
+      "manual/help.lsrk",
+      "manual/reference.lsrk",
+      "parse/vendor/diag/types.lsrk",
+      "parse/vendor/diag/text.lsrk",
+      "parse/vendor/diag/pool.lsrk",
+      "parse/vendor/diag/parse.lsrk",
+      "parse/vendor/diag/json.lsrk",
+      "parse/vendor/diag/record.lsrk",
+      "parse/line.lsrk",
+      "parse/tokens.lsrk",
+      "parse/output.lsrk",
+      "parse/refusals.lsrk",
+      "parse/parse.lsrk"
+    ],
+    "pending": [],
+    "native": {
+      "approved": 1300,
+      "residual": 865,
+      "command": [
+        "$LASER",
+        "build",
+        "joined.lsrk",
+        "--release",
+        "--lean",
+        "--emit-abi",
+        "abi",
+        "--static-lib",
+        "libjoined.a",
+        "--json"
+      ]
+    },
+    "wasm32": {
+      "approved": 1300,
+      "residual": 865,
+      "command": [
+        "$LASER",
+        "build",
+        "joined.lsrk",
+        "--release",
+        "--lean",
+        "--target=wasm32",
+        "--wasm-export",
+        "laser_xcli_word",
+        "--json"
+      ]
+    }
+  }
+}

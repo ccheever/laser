@@ -64,9 +64,16 @@ fn ao_samples_host() {
                         Pumped::Refused
                     ));
                     assert!(session.is_null());
-                    assert!(CStr::from_ptr(exact_origin_message(raw))
-                        .to_string_lossy()
-                        .contains("embed origin.plan"));
+                    let error = std::fs::read(&file).unwrap_err();
+                    let expected = StartRefused {
+                        name: String::new(),
+                        path: dir.join("store"),
+                        why: Why::Envelope(format!("{error}; embed origin.plan and rebuild")),
+                    };
+                    assert_eq!(
+                        CStr::from_ptr(exact_origin_message(raw)).to_bytes(),
+                        expected.message().as_bytes()
+                    );
                     assert!(matches!(exact_origin_retry(raw), RetryAt::Never));
                 }
                 trace.extend([2, 2]);

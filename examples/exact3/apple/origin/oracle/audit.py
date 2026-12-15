@@ -14,3 +14,27 @@ def joined(src):
     return dict(declarations=len(names),max_numeric_locals_bytes=max(frames),
                 signed_slices=src.count('Slice[i64]'),
                 dynamic_eq_at=len(re.findall(r'\.eq_at\([^,\n]+,\s*(?!\s|b")',src)))
+
+def bypass(work,run,report):
+    """Inject one early return at a time into throwaway copies of the bindings."""
+    from pathlib import Path
+    counts=report['skipped_entries_refused']={}
+    for lib,binding,test,pattern in [
+        ('ao','abi/ao.rs','bypass',r'^pub fn (ao_\w+)\(.*\{'),
+        ('queue','qabi/queue.rs','owner',r'^    pub fn r#(\w+)\(.*\{')
+    ]:
+        src=(work/binding).read_text()
+        names=re.findall(pattern,src,re.M)
+        assert names
+        def seed(m):
+            return m[0]+'\n if std::env::args().nth(1).as_deref()==Some("'+m[1]+'") {return Ok(Default::default())}'
+        (work/'faulted.rs').write_text(re.sub(pattern,seed,src,flags=re.M))
+        driver=Path('oracle',test+'.rs').read_text().replace(binding,'faulted.rs')
+        if lib=='ao': assert set(names)==set(re.findall(r'expect!\((ao_\w+)',driver))
+        (work/'negative.rs').write_text(driver)
+        run(['rustc','--edition=2021','negative.rs','-Lnative=.','-lstatic='+lib])
+        run([work/'negative'])
+        for name in names:
+            out=run([work/'negative',name],negative=True)
+            if lib=='ao': assert out.strip()=='detected '+name
+        counts[lib]=names

@@ -7,7 +7,10 @@ from "exports.lsrk" import cli_json_error
 fn cli_replace(parent, end: u32, buf: Slice[u8], key, stop: u32, edit rows: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	var i=parent+6
-	while i<end:
+	// Each complete sibling advances by at least one six-word row.
+	let available=(end-i)/6
+	for slot in 0..<available:
+		if i>=end: break
 		let next=rows[i+5]
 		if rows[i+2]-rows[i+1]==stop-key and buf.eq_at(rows[i+1],buf.tail(key).take(stop-key)):
 			let gap=next-i

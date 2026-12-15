@@ -1,0 +1,61 @@
+axisZero	a[2]!=0.0	a[2]==0.0
+axisWord	if tag>2: return false	if tag>=2: return false
+axisX	if x==1.0 and y==0.0 and z==0.0: return num_byte(edit dst:,pos: 0,c: 120)	if x==1.0 and y==0.0 and z==0.0: return num_byte(edit dst:,pos: 0,c: 121)
+stretch	word: b"extra-expanded"): return f32_to_bits(150.0)	word: b"extra-expanded"): return f32_to_bits(125.0)
+stretchZero	n.status==0 and f32_from_bits(v)>=0.0	n.status==0 and f32_from_bits(v)>0.0
+velocity	return at==s.len	return at!=s.len
+rotate	kind==2 or kind==3	kind==2 or kind==7
+percent	i<2 and t[t.len-1]==37	i<3 and t[t.len-1]==37
+translate	if i==2: j=4	if i==2: j=3
+lengths	if w.a==s.len: return i!=0	if w.a==s.len: return i==0
+perspective	n!=0xffffffff and f32_from_bits(n)>=0.0	n!=0xffffffff and f32_from_bits(n)>0.0
+turn	angle=angle^0x80000000	angle=angle^0x00000000
+symbol	x<=1.0)): return bits	x<1.0)): return bits
+strokeWidth	tag==1 and svg_valid(f) and x>=0.0	tag==1 and svg_valid(f) and x>0.0
+typedPercent	tag==2 and svg_valid(f) and x>=0.0	tag==2 and svg_valid(f) and x>0.0
+decline	else if row!=6: return 0	else if row!=6: return wrong
+nonnegative	row==3 and tag==1 and not (x>=0.0)	row==3 and tag==1 and not (x>0.0)
+pctZ	if row==2 and tag==2	if row==2 and tag==1
+blurDuplicate	if blur: return 4	if blur: return 5
+blurPositive	if f32_from_bits(bits)<0.0: return 6	if f32_from_bits(bits)<=0.0: return 6
+blurArgument	if bits==0xffffffff: return 5	if bits==0xffffffff: return 6
+satDuplicate	if saturate: return 7	if saturate: return 4
+satPercent	divisor=100.0	divisor=10.0
+satPositive	or v<0.0: return 9	or v<=0.0: return 9
+satDefault	bits=0x3f800000	bits=0x3f000000
+unbuilt	return 10+op	return 11+op
+backdropOrder	dst[2*n]=op	dst[2*n]=10
+backdropText	s: b"saturate("	s: b"Saturate("
+finite	not svg_valid(v) or v<0.0	not svg_valid(v) or v<=0.0
+web	if linked: return 2	if linked: return 0
+listLimit	if i==7: return 3	if i==6: return 3
+comma	if kind==2: return 11	if kind==2: return 13
+spread	if n==4: return 12	if n==4: return 13
+offsets	n<2 or n>4: return 8	n<=2 or n>4: return 8
+blurRadius	f32_from_bits(v[9])<0.0	f32_from_bits(v[9])<=0.0
+requiredColor	if kind==1 and v[5]==0	if kind==1 and v[5]!=0
+palette	n<1 or n>3: return 19	n<1 or n>=3: return 19
+inset	if v[6]!=0: return 4	if v[6]==0: return 4
+closed	if v[4]!=0:	if v[4]==0:
+textColor	kind==1 or not ks_svg_word(s: w,word: b"currentcolor")	kind==1 or ks_svg_word(s: w,word: b"currentcolor")
+colorSpan	let end=ks_fx_token(s: piece,start: at)	let end=piece.len
+strokeDuplicate	kind==3 and n!=0: return 14	kind==3 and n==0: return 14
+strokeZero	f32_from_bits(v[7])<0.0	f32_from_bits(v[7])<=0.0
+strokeOmitted	if n==0: return 17	if n==1: return 17
+insetText	s: b"inset "	s: b"Inset "
+paletteGap	if more:	if not more:
+glyphText	s: b"currentcolor")	s: b"currentColor")
+hidden	style<2 or not (width>0.0)	style<1 or not (width>0.0)
+zeroWidth	not (width>0.0)	not (width>=0.0)
+scale	width*scale+0.001	width*scale+0.0
+cells	if cells: return ks_style_cells_border	if not cells: return ks_style_cells_border
+minimum	not (n>=1.0): n=1.0	not (n>=1.0): n=0.0
+defaultGray	c=0xeeeeeeff	c=0xeeeeeeee
+alpha	<<8)|(c&255)	<<8)|(c&254)
+lit	if light: top=peak+0.33	if light: top=peak+0.34
+black	0x54545400	0x55555500
+dark	var top=peak-0.33	var top=peak-0.34
+wideDark	k=(peak-0.33)/peak	k=(peak-0.31)/peak
+wideLight	if peak>ceiling: ceiling=peak	if peak>ceiling: ceiling=1.0
+wideCut	else if lum<=0.83077	else if lum<0.83077
+wideZero	rgb[i]=0.33	rgb[i]=0.32

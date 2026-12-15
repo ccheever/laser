@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+ledger.lsrk	5	1	measured.len!=21 or ceiling.len!=21	false	refused	4	if measured.len!=21 or ceiling.len!=21: return 0xffffffff
+ledger.lsrk	5	1	!=	==	refused	4	if measured.len!=21 or ceiling.len!=21: return 0xffffffff
+ledger.lsrk	12	1	mask!=0	false	refused	4	if mask!=0: return (i<<16)|mask

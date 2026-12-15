@@ -1,0 +1,15 @@
+[workspace]
+[package]
+name = "xtc-signing-oracle"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "xtc-signing-oracle"
+path = "main.rs"
+
+[dependencies]
+exact-toolchain = { path = "reference/toolchain" }
+serde_json = "1"
+ring = "0.17"
+exact-trust = { path = "reference/trust" }

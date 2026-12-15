@@ -1,0 +1,32 @@
+fn lo_units_append(at: u32, text: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<text.len:
+		dst[at+i]=text[i]
+	return at+text.len
+
+fn lo_units_reason(id, prefix, name, middle, publisher, suffix: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let n=as_u64(id.len)+as_u64(prefix.len)+as_u64(name.len)+as_u64(middle.len)+as_u64(publisher.len)+as_u64(suffix.len)
+	if n>as_u64(dst.len): return n
+	let a=lo_units_append(at: 0, text: id, edit dst:)
+	let b=lo_units_append(at: a, text: prefix, edit dst:)
+	let c=lo_units_append(at: b, text: name, edit dst:)
+	let d=lo_units_append(at: c, text: middle, edit dst:)
+	let e=lo_units_append(at: d, text: publisher, edit dst:)
+	return as_u64(lo_units_append(at: e, text: suffix, edit dst:))
+
+@export_abi
+pub fn lo_units_resource_message(reason: u32, id, name, publisher: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	if reason==1:
+		return lo_units_reason(id:, prefix: b": simulator_slots requires simulator ownership within the configured limit", name: b"", middle: b"", publisher: b"", suffix: b"", edit dst:)
+	if reason==2:
+		return lo_units_reason(id:, prefix: b": prebuilt caches require an hourly row", name: b"", middle: b"", publisher: b"", suffix: b"", edit dst:)
+	if reason==3:
+		return lo_units_reason(id:, prefix: b": publish ", name:, middle: b"", publisher: b"", suffix: b" with one exclusive builder and no prebuilt inputs", edit dst:)
+	if reason==4:
+		return lo_units_reason(id:, prefix: b": prebuilt cache ", name:, middle: b"", publisher: b"", suffix: b" needs one publisher on the same platform and shared ownership", edit dst:)
+	if reason==5:
+		return lo_units_reason(id:, prefix: b": prebuilt cache ", name:, middle: b" is published by ", publisher:, suffix: b" in the daily tier but read in the hourly tier; declare the publisher hourly", edit dst:)
+	return 0

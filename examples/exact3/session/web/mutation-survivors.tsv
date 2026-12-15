@@ -1,0 +1,4 @@
+file	line	was	became	reason
+restart.lsrk	13	<	<=	The preceding last==6 arm returns 0. The only new input admitted here is 6, which cannot reach this line.
+restart.lsrk	13	6	7	For integer last the new predicate adds only 6. The preceding last==6 arm already returned 0, leaving identical requests.
+carrier.lsrk	144	false	true	sw_transport reads only c.tag. The checked argument changes only c.checked, which sw_offering obtains in a separate call.

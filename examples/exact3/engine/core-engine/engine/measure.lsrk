@@ -6,7 +6,9 @@ fn ce_measure_lookup(flight: bool, refused: Slice[u64], revision: u64) -> bool:
 	if flight: return false
 	var lo: u32=0
 	var hi=refused.len
-	while lo<hi:
+	// A u32 slice needs at most 32 halvings, even at maximum length.
+	for probe in 0..<32:
+		if lo==hi: break
 		let mid=lo+(hi-lo)/2
 		if refused[mid]<revision: lo=mid+1
 		else: hi=mid

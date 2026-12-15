@@ -1,0 +1,224 @@
+// Lists preserve insertion order. Maps insert by UTF-8 byte order.
+// Header = first, last, size. Entry = next, key, payload, tag.
+fn loc_list(edit a: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return loc_alloc(edit a: a, n: 3)
+
+fn loc_head(a: Slice[u32], xs: u32) -> u32:
+  facets no_gc, fuel
+  return loc_get(a: a, p: xs, i: 0)
+
+fn loc_next(a: Slice[u32], e: u32) -> u32:
+  facets no_gc, fuel
+  return loc_get(a: a, p: e, i: 0)
+
+fn loc_key(a: Slice[u32], e: u32) -> u32:
+  facets no_gc, fuel
+  return loc_get(a: a, p: e, i: 1)
+
+fn loc_val(a: Slice[u32], e: u32) -> u32:
+  facets no_gc, fuel
+  return loc_get(a: a, p: e, i: 2)
+
+fn loc_tag(a: Slice[u32], e: u32) -> u32:
+  facets no_gc, fuel
+  return loc_get(a: a, p: e, i: 3)
+
+fn loc_count(a: Slice[u32], xs: u32) -> u32:
+  facets no_gc, fuel
+  return loc_get(a: a, p: xs, i: 2)
+
+fn loc_lookup(a: Slice[u32], xs: u32, k: u32) -> u32:
+  facets no_gc, fuel
+  var e=loc_head(a: a, xs: xs)
+  while e!=0:
+    if loc_eq(a: a, s: loc_key(a: a, e: e), t: k): return e
+    e=loc_next(a: a, e: e)
+  return 0
+
+fn loc_has(a: Slice[u32], xs: u32, k: u32) -> bool:
+  facets no_gc, fuel
+  return loc_lookup(a: a, xs: xs, k: k)!=0
+
+fn loc_nth(a: Slice[u32], xs: u32, n: u32) -> u32:
+  facets no_gc, fuel
+  var e=loc_head(a: a, xs: xs)
+  for i in 0..<n:
+    if e==0: return 0
+    e=loc_next(a: a, e: e)
+  return loc_key(a: a, e: e)
+
+fn loc_insert(edit a: Slice[u32], xs: u32, k: u32, v: u32, tag: u32, sorted: bool) -> u32:
+  facets no_gc, fuel
+  if xs==0: return 0
+  var prev=loc_get(a: a, p: xs, i: 1)
+  var curr: u32=0
+  if sorted:
+    prev=0
+    curr=loc_head(a: a, xs: xs)
+    while curr!=0:
+      if loc_eq(a: a, s: loc_key(a: a, e: curr), t: k): return 0
+      if loc_less(a: a, s: k, t: loc_key(a: a, e: curr)): break
+      prev=curr
+      curr=loc_next(a: a, e: curr)
+  let e=loc_alloc(edit a: a, n: 4)
+  if e==0: return 0
+  a[e]=curr
+  a[e+1]=k
+  a[e+2]=v
+  a[e+3]=tag
+  if prev==0:
+    a[xs]=e
+  else:
+    a[prev]=e
+  if curr==0: a[xs+1]=e
+  a[xs+2]=a[xs+2]+1
+  return e
+
+fn loc_push(edit a: Slice[u32], xs: u32, k: u32, v: u32) -> u32:
+  facets no_gc, fuel
+  return loc_insert(edit a: a, xs: xs, k: k, v: v, tag: 0, sorted: false)
+
+fn loc_put(edit a: Slice[u32], xs: u32, k: u32, v: u32, tag: u32) -> u32:
+  facets no_gc, fuel
+  return loc_insert(edit a: a, xs: xs, k: k, v: v, tag: tag, sorted: true)
+
+fn loc_split(edit a: Slice[u32], s: u32, c: u32, start: u32) -> u32:
+  facets no_gc, fuel
+  let xs=loc_list(edit a: a)
+  let n=loc_len(a: a, s: s)
+  var i=start
+  while i<=n and a[1]==0:
+    let end=loc_find(a: a, s: s, start: i, c: c)
+    let _=loc_push(edit a: a, xs: xs, k: loc_sub(edit a: a, s: s, i: i, end: end), v: 0)
+    i=end+1
+  return xs
+
+fn loc_csv(edit a: Slice[u32], s: u32) -> u32:
+  facets no_gc, fuel
+  if loc_len(a: a, s: s)==0: return loc_list(edit a: a)
+  return loc_split(edit a: a, s: s, c: 44, start: 0)
+
+fn loc_parts(edit a: Slice[u32], s: u32) -> u32:
+  facets no_gc, fuel
+  if loc_len(a: a, s: s)==1: return loc_list(edit a: a)
+  return loc_split(edit a: a, s: s, c: 47, start: 1)
+
+fn loc_id(a: Slice[u32], s: u32) -> bool:
+  facets no_gc, fuel
+  if loc_len(a: a, s: s)==0: return false
+  let bound109=loc_len(a: a, s: s)
+  for i in 0..<bound109:
+    let c=loc_byte(a: a, s: s, i: i)
+    if not loc_digit(c) and c!=45 and (c<97 or c>122): return false
+  return true
+
+fn loc_identifier(a: Slice[u32], s: u32, capture: bool) -> bool:
+  facets no_gc, fuel
+  let first=loc_byte(a: a, s: s, i: 0)
+  if first!=95 and not loc_alpha(first) and not (capture and first==36): return false
+  let bound119=loc_len(a: a, s: s)
+  for i in 0..<bound119:
+    let c=loc_byte(a: a, s: s, i: i)
+    if loc_alpha(c) or loc_digit(c) or c==95: continue
+    if capture and c==36: continue
+    if not capture and c==45 and loc_alpha(loc_byte(a: a, s: s, i: i+1)): continue
+    return false
+  return true
+
+fn loc_path_text(a: Slice[u32], s: u32) -> bool:
+  facets no_gc, fuel
+  if loc_len(a: a, s: s)==0 or loc_is(a: a, s: s, b: b".") or loc_is(a: a, s: s, b: b".."): return false
+  let bound131=loc_len(a: a, s: s)
+  for i in 0..<bound131:
+    if loc_slash(loc_byte(a: a, s: s, i: i)): return false
+  return true
+
+fn loc_unique(a: Slice[u32], xs: u32, ident: bool) -> bool:
+  facets no_gc, fuel
+  var e=loc_head(a: a, xs: xs)
+  while e!=0:
+    let k=loc_key(a: a, e: e)
+    if loc_len(a: a, s: k)==0 or loc_lookup(a: a, xs: xs, k: k)!=e: return false
+    if ident and not loc_id(a: a, s: k): return false
+    e=loc_next(a: a, e: e)
+  return true
+
+const LOC_DEPTH: u32=8
+const LOC_NODES: u32=64
+const LOC_SAFE: u64=9007199254740991
+
+// Tags use ELV order. Uint accepts leading zeros. Safe types require
+// canonical decimals except during conservative literal overlap checks.
+fn loc_number_ok(a: Slice[u32], s: u32, kind: u32, strict: bool) -> bool:
+  facets no_gc, fuel
+  var i: u32=0
+  if kind==4 and loc_byte(a: a, s: s, i: 0)==45: i=1
+  if i>=loc_len(a: a, s: s): return false
+  if strict and kind!=1 and loc_byte(a: a, s: s, i: i)==48 and (i!=0 or loc_len(a: a, s: s)!=1): return false
+  var n: u64=0
+  while i<loc_len(a: a, s: s):
+    let c=loc_byte(a: a, s: s, i: i)
+    if not loc_digit(c): return false
+    let d=as_u64(c-48)
+    if n>(18446744073709551615-d)/10: return false
+    n=n*10+d
+    i+=1
+  return kind==1 or n<=LOC_SAFE
+
+fn loc_number(a: Slice[u32], s: u32) -> u64:
+  facets no_gc, fuel
+  var n: u64=0
+  let bound171=loc_len(a: a, s: s)
+  for i in 0..<bound171:
+    let c=loc_byte(a: a, s: s, i: i)
+    if loc_digit(c): n=n*%10+%as_u64(c-48)
+  if loc_byte(a: a, s: s, i: 0)==45: return as_u64(0)-%n
+  return n
+
+fn loc_decimal(edit a: Slice[u32], n: u64, signed: bool) -> u32:
+  facets no_gc, fuel
+  var v=n
+  let dst=loc_buf(edit a: a, n: 21)
+  if signed and (v>>63)!=0:
+    let _=loc_add(edit a: a, s: dst, c: 45)
+    v=as_u64(0)-%v
+  var power: u64=1
+  while power<=v/10: power=power*10
+  while power>0:
+    let _=loc_add(edit a: a, s: dst, c: 48+as_u32(v/power))
+    v=v%power
+    power=power/10
+  return dst
+
+fn loc_matches(a: Slice[u32], def: u32, s: u32, strict: bool) -> bool:
+  facets no_gc, fuel
+  let kind=loc_tag(a: a, e: def)
+  if kind==0: return true
+  if kind==2: return loc_is(a: a, s: s, b: b"true") or loc_is(a: a, s: s, b: b"false")
+  if kind==5: return loc_has(a: a, xs: loc_get(a: a, p: loc_val(a: a, e: def), i: 1), k: s)
+  return loc_number_ok(a: a, s: s, kind: kind, strict: strict)
+
+fn loc_typed_error(edit a: Slice[u32], k: u32, kind: u32) -> u32:
+  facets no_gc, fuel
+  if kind==1: return loc_refuse(edit a: a, code: 9, detail: k, fix: b"use an unsigned 64-bit decimal integer")
+  if kind==2: return loc_refuse(edit a: a, code: 9, detail: k, fix: b"use true or false")
+  if kind==3: return loc_refuse(edit a: a, code: 9, detail: k, fix: b"use an exact binary64 unsigned integer (0..=9007199254740991)")
+  if kind==4: return loc_refuse(edit a: a, code: 9, detail: k, fix: b"use an exact binary64 signed integer (-9007199254740991..=9007199254740991)")
+  return loc_refuse(edit a: a, code: 9, detail: k, fix: b"use one of the declared enum values")
+
+fn loc_bad(edit a: Slice[u32], k: u32) -> u32:
+  facets no_gc, fuel
+  return loc_refuse(edit a: a, code: 1, detail: k, fix: b"declare unique, disjoint routes with valid typed parents and placements")
+
+fn loc_missing_row(edit a: Slice[u32], k: u32) -> u32:
+  facets no_gc, fuel
+  return loc_refuse(edit a: a, code: 5, detail: k, fix: b"use a destination declared in the routes table")
+
+fn loc_limit(edit a: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return loc_error(edit a: a, code: 11, detail: b"location tree", fix: b"reduce nesting below 8 levels and size to 64 destinations")
+
+fn loc_failed(a: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  return a[1]!=0 or a[2]!=0
