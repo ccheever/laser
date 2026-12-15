@@ -31,6 +31,7 @@ families = {
     'template': ['template'],
     'sides': ['sides', 'side_arm'],
     'lengths': ['px','line_width','measure'],
+    'type_bindings': ['type_bindings'],
     'stacks': ['stacks'],
     'named': ['named'],
     'faces': ['faces', 'named'],

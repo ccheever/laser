@@ -338,3 +338,17 @@ The reference harvest returned 48 cases for 12 stored cases.
 The first unexpected line was a capture case with tag 0 before
 the region cases. The new vectors on aa1a78cb3 include capture
 and selection. Keep the byte comparison against the live harvest.
+
+### transforms
+
+The old check stopped at `Rust answers drifted` after harvesting
+347 rows for 199 stored. Row 165 begins the additional 148 attr
+cases with ghostty-terminal and accent-color. The merged table
+now contains 493 rows. Keep the harvest and table in the same commit.
+
+### design_rows and diagnostics
+
+cl_styles_type_bindings stages Plan rows with a single typed-code
+request. The implied fontShorthand property takes a second request
+for the true constant. See styles/README.md for the replies. This
+does not add a record or change the shared layout.

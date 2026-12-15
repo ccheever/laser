@@ -340,3 +340,24 @@ until the next call, passing only the requested completion.
 
 The producer owns its Plan stack handles. This pass caches only
 successful IDs and visits the default and every alternate tuple.
+
+### Type and family bindings
+
+Run cl_styles_type_bindings with the selected flag and the ordered
+style row bytes from cl_styles_tokens_named. Type is 7, family is 8.
+A family has no input row bytes. Supply a 25-word output loan and
+reply zero. The low word counts output rows. Each row has five words
+for kind (0 prop or 1 style), wire ID, code offset, code length and
+written flag. Consume those rows before returning a completion.
+
+| High word | Next step |
+|---|---|
+| 0 | Fall through without writing a token. |
+| 1 | Request typed code once for the attribute, scope and locals. Return reply 1 and the code range, or reply 2 on failure. |
+| 2 | Request the true constant. Return reply 3 and the constant's code range. |
+| 3 | Finish this attribute. |
+| 4 | Propagate the pending type error. |
+
+The all-ones result rejects the projection. Discard its output.
+The Plan builder owns code storage. All rows for one selected type
+share the expression range. Only the marker uses the constant range.

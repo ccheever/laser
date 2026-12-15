@@ -861,5 +861,22 @@
     "vectors": {
       "stacks": 384
     }
+  },
+  "bindings": {
+    "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+    "commands": [
+      "laser verify styles.lsrk --lean",
+      "laser build styles.lsrk --release --lean --static-lib libstyles.a --emit-abi abi",
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)"
+    ],
+    "source_sha256": "85a58a9547aeebb91ff03451f9b90cbfd50a331c426d9e54f518d9d7d81912dc",
+    "vectors_sha256": "e8057eaae26e44b5f422699274077e2643d85f77a25d0ed5749c9ccf86260ee2",
+    "approved": 3094,
+    "residual": 1935,
+    "tests": 35,
+    "vectors": {
+      "type_bindings": 140
+    }
   }
 }

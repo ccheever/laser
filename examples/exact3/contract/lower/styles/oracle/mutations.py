@@ -305,3 +305,13 @@ seeds += [
     ('stacks','if id==CL_NONE: return cl_put(edit dst:, pos: 0, part: value)', 'if id==CL_NONE: return 0'),
     ('stacks','if count==0 or count>(input.len-p)/4:', 'if count==1 or count>(input.len-p)/4:'),
 ]
+seeds += [
+    ('type_bindings','id: 270, offset:', 'id: 271, offset:'),
+    ('type_bindings','binding: 1, id: 67', 'binding: 1, id: 66'),
+    ('type_bindings','if written: dst[at+4]=1','if not written: dst[at+4]=1'),
+    ('type_bindings','if not selected:\n    if rows.len', 'if selected:\n    if rows.len'),
+    ('type_bindings','if reply==2: return cl_tags_failure(p: 4', 'if reply==2: return cl_tags_failure(p: 3'),
+    ('type_bindings','cl_tags_failure(p: 2, size: rows.len)', 'cl_tags_failure(p: 3, size: rows.len)'),
+    ('type_bindings','binding: 1, id: as_u32(rows[i])', 'binding: 0, id: as_u32(rows[i])'),
+    ('type_bindings','dst[at+3]=length\n  dst[at+4]=0', 'dst[at+3]=offset\n  dst[at+4]=0'),
+]

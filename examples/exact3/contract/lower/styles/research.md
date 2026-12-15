@@ -440,3 +440,15 @@ three-arm tests passed on 384 scenarios and private boundary probes. The
 adapter keeps the same data and state across the exchange. Rust still
 owns the surrounding Lowerer and builder, the source spans and the final
 typed row vectors.
+
+## Binding publication
+
+A fixture ran the original type_font and family_token methods with
+every subset of five style IDs, absence, both written bits and both
+typed-code outcomes. It checked the marker value and call counts and
+recorded exact row order and ranges. The 140 cases and private probes
+passed 35 three-arm tests. Lean approved 3,094 of 5,029 sites for the
+release archive. The integrated bridge requests typed code and Plan
+constants from the existing builder. Theme leaves, measure values and
+the bundled font lookup still cross producer boundaries. This result
+alone does not promote the file's coverage.
