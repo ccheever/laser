@@ -143,3 +143,11 @@ results -1 through -5 denote changed declaration, missing revision,
 changed use, missing caller and no capacity. ses_site_revalidate sets
 the held reference only for a matching revision. ses_site_latest finds
 the newest matching place.
+
+## Style requests
+
+Import SesStyleTarget(test_id, place, expect, revision, component, caller)
+from `shared/style_target.lsrk` and SesSite from `types.lsrk`. Use
+ses_style_named for an interned test ID, ses_style_select to attach
+a snapshot site and ses_style_current to guard a place with a revision.
+A missing observed revision does not satisfy a specified revision.

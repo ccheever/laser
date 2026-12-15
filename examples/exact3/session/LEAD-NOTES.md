@@ -412,3 +412,11 @@ shared/selected.lsrk. Intern references in the same source capture.
 Use nonzero references even for a present raw use ID of zero.
 The host validates the mounted identity and supplies the source revision.
 An identity with no caller must override a current instance caller.
+
+## editing
+
+Replace StyleTarget::from and the place/revision check in edit.rs
+with ses_style_named, ses_style_select and ses_style_current from
+shared/style_target.lsrk. Import SesStyleTarget and SesSite directly.
+Hold the same snapshot with every reference through locate_in_with.
+Use zero only for an absent option, including the expectation.

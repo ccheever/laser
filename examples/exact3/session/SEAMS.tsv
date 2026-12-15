@@ -10,7 +10,7 @@ Calls.visit	callback	session/src/edit.rs,session/src/edit_component.rs	1959	publ
 Refusal	payload	session/src/edit.rs,session/src/edit_component.rs	1959	published
 Edit	payload	session/src/edit.rs,session/src/edit_stage.rs	1575	published
 SelectedSite	payload	session/src/edit.rs	1442	published
-StyleTarget	object	session/src/edit.rs	1442	open
+StyleTarget	object	session/src/edit.rs	1442	published
 Targets.name	callback	session/src/edit.rs	1442	open
 compile.compiler	callback	session/src/edit.rs	1442	open
 Abandoned	payload	session/src/abandoned.rs	980	open
