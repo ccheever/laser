@@ -138,7 +138,7 @@ if __name__=='__main__':
     assert passed==count and count>0 and '3-arm parity' in result.stdout
     suite=(work/'test.lsrk').read_text().replace('pub fn test_cl_styles_', '@export_abi\npub fn test_cl_styles_')
     (work/'suite.lsrk').write_text(suite)
-    names=re.findall(r'^pub fn (test_cl_styles_\w+)\(',suite,re.M)
+    names=re.findall(r'^(?:pub )?fn (test_\w+)\(',suite,re.M)
     assert len(names)==count
     run(laser,'build','suite.lsrk','--target=wasm32','--release','--lean',
         *[arg for name in names for arg in ('--wasm-export','laser_'+name)],log='wasm')
@@ -163,7 +163,7 @@ if __name__=='__main__':
                   vectors_sha256=hashlib.sha256(raw.encode()).hexdigest(),
                   rung1=dict(commands=['laser verify catalog.lsrk --lean',
                     'laser build catalog.lsrk --release --lean --static-lib libcatalog.a',
-                    'laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_styles_* (each test)'],
+                    'laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_test_* (each test)'],
                     approved=approved,residual=total-approved),
                   rung2=dict(commands=[' '.join(cmd),'rustc -O capture.rs (see capture.py)','./capture',
                     'laser test test.lsrk','node oracle/wasm.js '+str(count),'laser test mutant.lsrk'],

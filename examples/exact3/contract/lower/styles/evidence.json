@@ -406,19 +406,57 @@
   "font": {
     "commands": [
       "laser verify styles.lsrk --lean",
-      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)"
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)",
+      "laser test suite.lsrk",
+      "laser build portable.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-export laser_test_* (per test)",
+      "node oracle/wasm.js 464"
     ],
     "source_sha256": "885d63596b5885f399485ec6ea4c0ba016e3a7f29ca0a1f57765746a6bb66854",
     "vectors_sha256": "76dac0c3b4e3409c7264ac2466a9ed8611919d0a9e008062334cf9086d7203f5",
     "approved": 1842,
     "residual": 1096,
-    "tests": 60,
+    "tests": 464,
     "vectors": {
+      "timeline": 387,
+      "trim_policy": 377,
+      "columns": 346,
+      "column_long": 98,
       "font": 152,
       "font_clear": 152,
-      "timeline": 387
+      "text_box": 669,
+      "literals": 114,
+      "portable": 114,
+      "computed": 289,
+      "possibilities": 8,
+      "branches": 400,
+      "template": 436,
+      "sides": 319,
+      "side_arm": 203,
+      "line_width": 108,
+      "px": 108,
+      "measure": 108,
+      "type_rows": 288,
+      "tokens": 72,
+      "press": 1,
+      "row_name": 256,
+      "target": 22,
+      "state": 154,
+      "lint": 336,
+      "value": 336,
+      "atoms": 300,
+      "decorations": 300,
+      "scheme": 144,
+      "atom": 144,
+      "short": 144,
+      "rows": 17,
+      "long": 16,
+      "trim": 40,
+      "axes": 9
     },
     "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-    "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062"
+    "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+    "wasm_tests": 464,
+    "wasm_approved": 8983,
+    "wasm_residual": 1147
   }
 }

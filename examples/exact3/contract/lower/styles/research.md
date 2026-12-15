@@ -256,3 +256,10 @@ On 2f0700f0 the 60 focused tests passed on three arms covering 152
 font, 152 reset and 387 timeline answers plus private probes. Lean
 certified 1,842 of 2,938 sites. The longest reference diagnostic took
 388 bytes. The rest of the component dispatch is still Rust.
+
+The first Wasm list passed 462 tests. The native run also discovered
+two private tests in the schema dependency. The driver now requests
+all test exports and checks their count against the three-arm result.
+The rerun passed 464 on both sides. The portable suite retained 1,147
+checks with 8,983 Lean approvals. The Rust capture produced 6,967
+answers. The 60 focused tests above include the two schema tests.

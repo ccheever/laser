@@ -32,7 +32,7 @@ cases = tests((oracle/'vectors.tsv').read_text())
 assert set(cases) == {name for names in families.values() for name in names}
 suite = prefix_code()+body_code()+replay({k: cases[k] for k in families[sys.argv[1]]})
 suite = suite.replace('pub fn test_cl_styles_', '@export_abi\npub fn test_cl_styles_')
-names = re.findall(r'^pub fn (test_cl_styles_\w+)\(',suite,re.M)
+names = re.findall(r'^(?:pub )?fn (test_\w+)\(',suite,re.M)
 assert names
 with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as work:
     (Path(work)/'suite.lsrk').write_text(suite)
