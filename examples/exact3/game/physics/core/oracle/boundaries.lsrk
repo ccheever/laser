@@ -21,6 +21,7 @@ pub fn test_extra_boundary() -> bool:
 	return not pc_counting_sort_indices(keys: keys.as_slice(), src: src.as_slice(), edit counts: counts.as_mut_slice(), edit dst: dst.as_mut_slice())
 
 pub fn test_extra_work() -> bool:
+	if pc_work_request(false): return false
 	var cell=pc_work_empty()
 	var v=pc_work_empty()
 	v.joint_visits=10

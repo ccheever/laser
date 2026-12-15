@@ -6,13 +6,17 @@ def overlay(src):
     def pack(name,obj):
         return name+'{'+','.join(f'{f}:{obj}.{f}' for f in fields)+'}'
     code=code.replace('Cell<Work>', 'Cell<ffi::PcWork>')
+    code=code.replace("Debug, Default, Eq, PartialEq)]","Debug, Eq, PartialEq)]",1)
+    code+="impl Default for Work {fn default()->Self{let v=ffi::pc_work_empty().unwrap();"+pack("Work","v")+"}}"
     code=replace(code,'pub fn bump(','''
-        #[cfg(debug_assertions)]{
-            let mut cell=self.0.get();
+        let enabled=ffi::pc_work_request(cfg!(debug_assertions)).unwrap();
+        if enabled {
+            #[cfg(debug_assertions)] let mut cell=self.0.get();
+            #[cfg(not(debug_assertions))] let mut cell=ffi::pc_work_empty().unwrap();
             let mut value='''+pack('Work','cell')+''';
             _update(&mut value);
-            ffi::pc_work_bump(true,&'''+pack('ffi::PcWork','value')+''',&mut cell).unwrap();
-            self.0.set(cell);
+            ffi::pc_work_bump(enabled,&'''+pack('ffi::PcWork','value')+''',&mut cell).unwrap();
+            #[cfg(debug_assertions)] self.0.set(cell);
         }''')
     code=replace(code,'pub fn take(','''
         #[cfg(debug_assertions)] let mut cell=self.0.get();

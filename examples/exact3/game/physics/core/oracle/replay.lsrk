@@ -201,6 +201,7 @@ fn pc_owed_test(src: Slice[u8], code, at, pos: u32, saved: Slice[u8], header: u3
 	return true
 
 fn pc_work_test(amount, a, b, reset: u64) -> bool:
+	if not pc_work_request(true): return false
 	var x=pc_work_empty()
 	var y=pc_work_empty()
 	var z=x

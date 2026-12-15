@@ -4,7 +4,7 @@ game/physics/core/src/authoring.rs,201,src,partial,3,authoring.lsrk types.lsrk,C
 game/physics/core/src/batches.rs,121,src,partial,3,batches.lsrk,K sizes and colours. Adapter backs slices and projects indices
 game/physics/core/src/boundary.rs,505,src,partial,3,boundary.lsrk cold.lsrk,"K pair sorting, counting and cold cursor. Rust generic comparator callbacks, change walks and joints"
 game/physics/core/src/lanes.rs,152,src,partial,3,lanes.lsrk,All four-lane operations. Rust materializes closures
-game/physics/core/src/lib.rs,76,src,partial,3,work.lsrk,Session counter bump and take. Host invokes update closure
+game/physics/core/src/lib.rs,76,src,complete,3,work.lsrk,"K owns Work, snapshot request, completion and reset. Host runs the supplied FnOnce."
 game/physics/core/src/math.rs,277,src,complete,3,math.lsrk types.lsrk,Word ABI and typed local f32 arithmetic
 game/physics/core/src/owed.rs,224,src,partial,3,owed.lsrk,K codec checkpoint cost and boundary actions. Host Vec and World dispatch
 game/physics/core/src/profile.rs,159,src,partial,3,profile.lsrk,"K stage totals, histograms and ordered pile refusals. Rust clock, formatting and backing buffers"
