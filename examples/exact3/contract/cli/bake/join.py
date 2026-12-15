@@ -29,5 +29,7 @@ select('viewport','PA_VIEWPORT_SOURCE PA_VIEWPORT_FIELDS PA_CONTRAST PA_POINTER 
 print(read('vendor/analysis/canvas_performance'))
 select('unit_types','LuResult')
 select('units','LU_FIT_ALLOWANCE LU_FLOOR LU_CEIL LU_NEAREST LU_INVALID_MODE LU_NAN_INPUT LU_MAX LU_MIN LU_SATURATED lu_pixels lu_quantize lu_saturating')
+select('number_types','NumPoints')
+select('numbers','num_roundtrip_basis_points')
 for name in (root/'order').read_text().split():
     print(read(name))

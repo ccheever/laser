@@ -196,3 +196,10 @@ When, Bound or Row frame, its arm and the number of entries. The
 adapter borrows the corresponding payload by index. The 162 cases
 include no arms, an absent second arm and list lengths 31, 32 and 33.
 All 794 vectors passed three-way replay after this step.
+
+K now lowers intrinsic keywords, authored basis points, raw fractions,
+calc terms, viewport products and finite environment lengths. The
+adapter maps variants and supplies the kernel's environment lookup.
+The numeric basis-point reader and record come from byte-identical
+copies of num/lib and num/records. The 70 Rust cases check values near
+decimal round trips, signed zero, saturation and order of f32 operations.

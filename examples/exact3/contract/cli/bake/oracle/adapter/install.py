@@ -144,3 +144,7 @@ tree_rs.write_text(s[:a]+'''
     }
 }
 ''')
+loan('dimension_loan')
+layout_rs=src/'bake/layout.rs'
+s=layout_rs.read_text()
+layout_rs.write_text(s[:s.index('fn lower_dim(')]+(here/'dimension.rs').read_text()+'\n'+s[s.index('fn lower_overflow('):])

@@ -74,6 +74,8 @@ def harness(bench=False):
     # Expose private state to a read-only probe in a scratch copy.
     staging=work/'bake'
     shutil.copytree(src/'bake',staging,dirs_exist_ok=True)
+    pre+=f'#[path="{oracle}/adapter/dimension_loan.rs"] mod dimension_loan;\n'
+    with (staging/'layout.rs').open('a') as f: f.write((oracle/'probe_dimension.rs').read_text())
     with (staging/'layout.rs').open('a') as f: f.write((oracle/'probe_measure.rs').read_text())
     pre+=f'#[path="{oracle}/adapter/measure_loan.rs"] mod measure_loan;\n'
     with (staging/'mod.rs').open('a') as f: f.write('\npub use layout::probe_measure; pub fn probe_finite(a:&[Value])->Result<(),BakeRunError>{check_finite_args("a",a)}\n')
@@ -129,7 +131,7 @@ def replay(vectors):
     tests=[]
     for i,line in enumerate(vectors.splitlines()):
         kind,s,ans=line.split('\t')
-        name={'frames':'tree_frames','preorder':'bake_preorder_ids','request':'lint_request','finite':'bake_check_finite_args','schedule':'bake_schedule','closure':'bake_store_closure','measure':'layout_measure','tree':'tree_builder_new','lint':'lint_at','facts':'host_fact_answer','page':'page_answer','clock':'resources_reading_clock','ready':'bake_deps_ready','store':'bake_reads_store'}.get(kind,kind+'_shape')
+        name={'dimension':'layout_dimension','frames':'tree_frames','preorder':'bake_preorder_ids','request':'lint_request','finite':'bake_check_finite_args','schedule':'bake_schedule','closure':'bake_store_closure','measure':'layout_measure','tree':'tree_builder_new','lint':'lint_at','facts':'host_fact_answer','page':'page_answer','clock':'resources_reading_clock','ready':'bake_deps_ready','store':'bake_reads_store'}.get(kind,kind+'_shape')
         n=len(ans)//2
         tests.append(f'''pub fn test_cli_bake_{kind}_{i}() -> bool:
 	facets fuel
@@ -166,7 +168,7 @@ def main():
     for line in (oracle/'mutations.tsv').read_text().splitlines():
         name,before,after=line.split('\t')
         assert source.count(before)==1,before
-        groups={"frames":["frames"],"preorder":["preorder"],"request":["request"],"finite":["finite"],"schedule":["schedule"],"closure":["closure"],"ratio":["measure"],"order_tie":["tree"],"scroll":["lint"],"zero":["lint"],"midi_grant":["facts"],"viewport":["facts"],"page":["page"],"surface":["facts"],"activity_token":["activities"],"sent":["midi"],"page_key":["clock","store","ready"],"clock_seed":["clock"],"readiness":["ready"]}[name]
+        groups={"dimension":["dimension"],"frames":["frames"],"preorder":["preorder"],"request":["request"],"finite":["finite"],"schedule":["schedule"],"closure":["closure"],"ratio":["measure"],"order_tie":["tree"],"scroll":["lint"],"zero":["lint"],"midi_grant":["facts"],"viewport":["facts"],"page":["page"],"surface":["facts"],"activity_token":["activities"],"sent":["midi"],"page_key":["clock","store","ready"],"clock_seed":["clock"],"readiness":["ready"]}[name]
         (work/'fault.lsrk').write_text(source.replace(before,after)+replay('\n'.join(x for x in vectors.splitlines() if x.split('\t')[0] in groups)))
         run(2,'reject_'+name,[laser,'test','fault.lsrk'],reject=True)
     print(ev['vectors'])

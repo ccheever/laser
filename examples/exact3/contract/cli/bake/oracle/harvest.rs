@@ -88,6 +88,7 @@ fn midi_cases() {
 fn main() {
     midi_cases();
     frames::cases();
+    bake::layout::probe_dimension();
     activity_cases();
     flow_cases();
     flow_edges();

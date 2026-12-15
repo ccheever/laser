@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/activities.rs,49,src,complete,2,plan.lsrk activities.lsrk,nested activity types and first diagnostic
 contract/cli/src/bake/facts.rs,386,src,complete,2,clock.lsrk deps.lsrk facts.lsrk surface.lsrk,clock action writes page and host answers
-contract/cli/src/bake/layout.rs,631,src,partial,2,layout.lsrk,K leaf metrics. Rust shapes text and lowers styles and runs the solver
+contract/cli/src/bake/layout.rs,631,src,partial,2,layout.lsrk dimension.lsrk,K dimensions and leaf metrics. Rust supplies kernel bases and shapes text and runs the solver
 contract/cli/src/bake/mod.rs,1421,src,partial,2,deps.lsrk clock.lsrk settle.lsrk walk.lsrk,resource scheduling and finite args in K. Rust evaluates and answers
 contract/cli/src/bake/tree.rs,419,src,partial,2,tree.lsrk frames.lsrk,K indexes and selects frames and bounded list rows. Rust evaluates and emits style operations
 contract/cli/src/bake_lint.rs,151,src,complete,2,lint.lsrk walk.lsrk,K requests root layouts and evaluates the ordered lint including errors

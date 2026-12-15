@@ -17,3 +17,4 @@ closure	pa_flag(s[seeds+i]!=0)	pa_flag(s[seeds+i]==0)
 preorder	start+count-1-i	start+i
 request	let at=20+done*8	let at=20+done*4
 frames	and count>32: count=32	and count>32: count=31
+dimension	f32_to_bits(x*y/hundred)	f32_to_bits(x/hundred*y)
