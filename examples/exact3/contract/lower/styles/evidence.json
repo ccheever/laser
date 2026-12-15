@@ -551,5 +551,21 @@
     "wasm_tests": 603,
     "wasm_approved": 11387,
     "wasm_residual": 1219
+  },
+  "math": {
+    "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+    "commands": [
+      "laser verify styles.lsrk --lean",
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)"
+    ],
+    "source_sha256": "308680ea16eec9fe1892e1f14163d8c7e71a0a5fb80be5022f51ffd354b89191",
+    "vectors_sha256": "536aad74a2f987478e81c6a1f31b632a070a279d6a23e32172db922f01422ad5",
+    "approved": 2286,
+    "residual": 1234,
+    "tests": 138,
+    "vectors": {
+      "fold_math": 1872
+    }
   }
 }

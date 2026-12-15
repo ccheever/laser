@@ -436,3 +436,8 @@ The trace includes columns in the default lower suite, font and font_clear
 in the dependent, and check_text_box and computed_list in both.
 See import_2f0700f0 in evidence.json. This overlay predates the new
 decoration, state choice and constant budget helpers.
+
+The numeric keyframe helpers use the existing num sources and
+vendor/base/libm/remainder.lsrk copied unchanged from base. The
+[style study](styles/research.md#numeric-folding) records the oracle
+and signed-zero, NaN and exponent checks.

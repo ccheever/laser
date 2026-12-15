@@ -316,3 +316,15 @@ With the budget, state choices and decoration in the same suite,
 the capture regenerated 9,084 Rust answers and the 603 tests passed
 across the three engines and on Wasm. The portable suite retained
 1,219 checked sites. Its 11,387 approved sites include test code.
+
+## Numeric folding
+
+The Rust capture includes the pinned fold and text functions. The
+1,872 numeric vectors exercise all twelve operations on signed zero,
+subnormals, infinities, NaN and numbers at JavaScript exponent
+boundaries. Compare exact bits except for NaN payloads, and compare
+all text bytes. The K implementation uses num_js and base_fmod from
+unchanged dependencies. The first build reported LSR0002 at the
+reserved parameter name out. Renaming it to answer cleared the
+error. The 138 three-arm tests passed and Lean approved 2,286/3,520
+sites. No claim about expression ordering follows from this slice.

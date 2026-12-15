@@ -229,3 +229,19 @@ seeds += [
     ('budget_message','part: b"depth"', 'part: b"levels"'),
     ('budget_message','value: CL_FOLD_VISITS','value: CL_FOLD_DEPTH'),
 ]
+seeds += [
+    ('fold_math','answer[0]=left^0x8000000000000000', 'answer[0]=left'),
+    ('fold_math','answer[0]=f64_to_bits(a+b)', 'answer[0]=f64_to_bits(a-b)'),
+    ('fold_math','answer[0]=f64_to_bits(a-b)', 'answer[0]=f64_to_bits(b-a)'),
+    ('fold_math','answer[0]=f64_to_bits(a*b)', 'answer[0]=f64_to_bits(a/b)'),
+    ('fold_math','answer[0]=f64_to_bits(a/b)', 'answer[0]=f64_to_bits(a*b)'),
+    ('fold_math','answer[0]=base_fmod(x: left, y: right)', 'answer[0]=base_fmod(x: right, y: left)'),
+    ('fold_math','yes=a==b', 'yes=a!=b'),
+    ('fold_math','yes=a!=b', 'yes=a==b'),
+    ('fold_math','yes=a<b', 'yes=a<=b'),
+    ('fold_math','yes=a<=b', 'yes=a<b'),
+    ('fold_math','yes=a>b', 'yes=a>=b'),
+    ('fold_math','yes=a>=b', 'yes=a>b'),
+    ('fold_math','let written=num_js(edit dst:, bits: value)', 'let written=num_js(edit dst:, bits: 0)'),
+    ('fold_math','if value==0: return cl_put(edit dst:, pos: 0, part: b"false")', 'if value==0: return cl_put(edit dst:, pos: 0, part: b"true")'),
+]

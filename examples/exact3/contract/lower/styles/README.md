@@ -246,3 +246,13 @@ refuses bytes. CL_TAGS_BAD indicates a malformed call. On exhaustion
 stop folding. Pass 1, 2 (call depth) or 3 to cl_styles_fold_diagnostic
 with the span's line and column and 192 bytes of storage. CL_NONE
 means invalid input or short storage. Other results count UTF-8 bytes.
+
+## Numeric folding
+
+cl_styles_fold_math takes two binary64 bit patterns and a one-word
+u64 output. Operations 1–12 are negation, add, subtract, multiply,
+divide, remainder, equal, unequal, less, less or equal, greater and
+greater or equal. Kind 1 publishes f64 bits, 2 publishes a boolean,
+0 is unsupported and CL_NONE means insufficient space. For kinds 1
+and 2 cl_styles_fold_text writes JavaScript text into 32 bytes and
+returns the length. CL_NONE rejects invalid inputs or capacity.
