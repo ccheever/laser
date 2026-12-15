@@ -40,6 +40,21 @@ def checked(work,labels):
         a=(work/'cases'/(label+'.in')).read_bytes()
         b=(work/'cases'/(label+'.out')).read_bytes()
         mode=int(label[-1])
+        if label in ('counter.0','counter.1','slot-in-rows.2','prop-sharing.3','refusal0.4','refusal7.4'):
+            words=(work/'cases'/(label+'.words')).read_bytes()
+            text=(work/'cases'/(label+'.text')).read_bytes()
+            expected=b[12:] if mode==4 else b
+            status=-int.from_bytes(b[:8],'little',signed=True) if mode==4 else 0
+            tests+=f"""pub fn test_cli_render_{i}() -> bool:
+	let raw={literal(words)}
+	var words: FixedArray[u64,{len(words)//8}]=fixed_new()
+	for j in 0..<{len(words)//8}:
+		words[j]=raw.read_u64_le(j*8)
+	var dst: FixedArray[u8,{max(len(expected),8192 if status else 1)}]=fixed_new()
+	var info: FixedArray[u32,6]=fixed_new()
+	let n=cli_proof_render(op: {35+mode%4}, words: words.as_slice(), text: {literal(text)}, name: b"app", edit dst: dst.as_mut_slice(), edit info: info.as_mut_slice())
+	return n=={len(expected)} and info[0]=={status} and dst.as_slice().eq_at(0,{literal(expected)})
+"""
         if mode==4:
             code=int.from_bytes(b[:8],'little',signed=True)
             fault=int.from_bytes(b[8:12],'little')

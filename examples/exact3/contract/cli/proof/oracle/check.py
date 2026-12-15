@@ -55,17 +55,20 @@ def save(name,data):
 
 def main():
     evidence['rustc_version']=run(1,'rustc',['rustc','--version']).strip()
-    base=Path('vendor/base/text.lsrk').read_bytes()
-    published=Path('../../../base/snapshot/006/text.lsrk')
-    assert base==published.read_bytes()
-    evidence['snapshot']=published.parent.name
-    print('base',published.parent.name)
+    published=max(Path('../../../base/snapshot').glob('[0-9][0-9][0-9]'))
+    files=sorted(Path('vendor/base').glob('*.lsrk'))
+    assert files
+    for path in files:
+        assert path.read_bytes()==(published/path.name).read_bytes(),path
+        print(path.name,published.name)
+    evidence['snapshot']=published.name
+    evidence['base_files']=[p.name for p in files]
     source=join(root,work)
     run(1,'verify',[laser,'verify','proof.lsrk','--lean'])
     run(1,'native',[laser,'build','proof.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libproof.a'])
     cmd,rustc=libraries(tree,work)
     commands.append(dict(rung=2,name='unmodified crate',command='CARGO_PROFILE_RELEASE_LTO=false '+' '.join(cmd),code=0))
-    for f in ['harvest.rs','bench.rs','compare.rs','negative.rs']:
+    for f in ['generated.rs','harvest.rs','bench.rs','compare.rs','negative.rs']:
         shutil.copy(root/'oracle'/f,work)
     shutil.copytree(root/'oracle/adapter',work/'adapter',dirs_exist_ok=True)
     shutil.copy(tree/'contract/cli/tests/it/shared_derives.rs',work)
@@ -73,6 +76,10 @@ def main():
         run(2,'compile_bench',rustc+['bench.rs','-L','.','-lstatic=proof'])
         print(run(2,'bench',['./bench']))
         return
+    run(2,'link_generated',rustc+['generated.rs','-L','.','-lstatic=proof'])
+    generated=json.loads(run(2,'generated',['./generated']))
+    assert generated['per_entry']>=1_000_000 and generated['invalid_utf8']>0
+    commands[-1].update(generated,entries=['cli_string','cli_ty','cli_proof_io','cli_proof_parent'])
     stage_queries(root,work)
     run(1,'queries',[laser,'build','queries.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libqueries.a'])
     run(2,'link',rustc+['harvest.rs'])
@@ -86,7 +93,12 @@ def main():
     commands[-1]['inputs']=len(corpus)
     commands[-1]['result']=sweep.splitlines()[-1]
     commands[-1]['excluded']=[clean(line) for line in sweep.splitlines()[:-1]]
-    assert sweep.splitlines()[-1]=='1172 comparisons, 0 mismatches, 4 upstream errors'
+    # Every exclusion is reviewed. Adding or dropping one fails the check.
+    excluded=commands[-1]['excluded']
+    assert excluded==(root/'oracle/excluded.txt').read_text().splitlines()
+    errors=sum(' Rust ' in line for line in excluded)
+    comparisons=4*(len(corpus)-(len(excluded)-errors))-errors
+    assert sweep.splitlines()[-1]==f'{comparisons} comparisons, 0 mismatches, {errors} upstream errors'
     for folder in ('inputs','cases'):
         if (work/folder).exists(): shutil.rmtree(work/folder)
         (work/folder).mkdir()
@@ -111,7 +123,7 @@ def main():
     assert set(commands[-1]['arms'])=={'native-o3','native-asan-ubsan','pilot'}
     evidence['tests']=commands[-1]['passed']
     print(evidence['tests'],'passed')
-    exports=[]
+    exports=['--wasm-export','laser_cli_proof_render']
     for fn in ['diagnostic','emit_checked','shared_expressions','lean_components']:
         exports+=['--wasm-export','laser_cli_'+('proof_' if fn=='diagnostic' else '')+fn]
     run(2,'wasm_build',[laser,'build','proof.lsrk','--release','--lean','--target=wasm32',*exports,'-o','proof.wasm'])
@@ -134,7 +146,7 @@ def main():
     evidence['rungs']={'1':True,'2':not evidence['failed_steps'],'3':False}
     for stage in ('stock','adapt'):
         result=summary[stage]
-        for key,report in [('suite',result),('focused',result['focused']),('public',result['public'])]:
+        for key,report in [('suite',result),('focused',result['focused']),('public',result['public']),('hits',result['hits'])]:
             name=stage+'_'+key
             commands.append(dict(rung=3,name=name,**{k:v for k,v in report.items() if k in
                 ('command','code','passed','failed','ignored','aborted','count','ok')}))

@@ -1,3 +1,4 @@
+from hits import instrument, probe
 import os, shutil, subprocess
 from pathlib import Path
 
@@ -26,7 +27,7 @@ def install(work):
     dest=work/'integration'
     adapter=Path(__file__).resolve().parent
     lib=work/'libcli_proof_k.rlib'
-    (work/'abi/bridge.rs').write_text('include!("proof.rs");\npub mod queries;\n')
+    source=instrument(work,adapter)
     subprocess.run(['rustc','--edition=2024','--crate-type=rlib','--crate-name','cli_proof_k',
                     '-O','abi/bridge.rs','-L','.','-lstatic=queries','-lstatic=proof','-o',str(lib)],cwd=work,check=True)
     src=dest/'contract/cli/src'
@@ -34,7 +35,7 @@ def install(work):
         (src/'lean'/f).unlink(missing_ok=True)
     for f in ('document.rs','packet.rs','ty.rs'):
         shutil.copyfile(adapter/f,src/'lean'/f)
-    (src/'lean.rs').write_text((adapter/'lean.rs').read_text()+'\n// '+hashlib.sha256(lib.read_bytes()).hexdigest()+'\n')
+    (src/'lean.rs').write_text(source+'\n// '+hashlib.sha256(lib.read_bytes()).hexdigest()+'\n')
     return dict(PROOF_WORK=str(work), RUSTC_WRAPPER=str(adapter/'compiler.py'),
                 RUSTDOCFLAGS=f'-L dependency={work} --extern cli_proof_k={lib}')
 
@@ -91,6 +92,7 @@ def integrated(work,tree):
         info['focused']=dict(results(work,label),code=res.returncode,command=' '.join(focused))
         info['public']=public(dest,work,env,paths,stage)
         print(stage,info['passed'],info['failed'],info['public'],flush=True)
+        info['hits']=probe(dest,work,env,stage)
         summary[stage]=info
         (work/'integration.json').write_text(json.dumps(summary,indent=2))
     summary['only_stock']=sorted(set(summary['stock']['failures'])-set(summary['adapt']['failures']))

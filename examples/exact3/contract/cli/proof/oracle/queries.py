@@ -4,7 +4,7 @@ import shutil
 parts="""syntax/shared syntax/lex/lib syntax/lex/text syntax/lex/grammar_table syntax/tree/state
 lower/foundation/bytes lower/foundation/style_table lower/foundation/style_names
 lower/expressions/commands lower/tags/tables lower/tags/lookup lower/tags/valued
-plan/types plan/semantics/sources""".split()
+plan/types plan/semantics/sources types/shared types/lead/frame types/lead/records lower/locales/cldr lower/locales/formats""".split()
 
 def stage_queries(root,work):
     vendor=root/'vendor'

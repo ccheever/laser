@@ -1,0 +1,107 @@
+from "shared.lsrk" import CliSpan
+from "text.lsrk" import base_validate
+
+// The ABI describes a postorder traversal. Only K assigns byte offsets.
+// A field's high word is 0 for a scalar and 1 for an earlier row ID.
+// A span follows the row it describes and consumes no row ID.
+pub record CliProofSite:
+	offset: u32
+	span: CliSpan
+
+fn cli_proof_word(v: u32, edit bytes: Arena[u8]) -> bool:
+	for i in 0..<4:
+		if not bytes.push(as_u8(v>>(8*i))): return false
+	return true
+
+fn cli_proof_arity(t, n: u32) -> bool:
+	if t==0 or t==1: return true
+	if t==100: return n==12
+	if t==60: return n==13
+	if t==64: return n==8
+	if t==20 or t==68: return n==7
+	if t==54: return n==6
+	if t==55 or t==66 or t==74: return n==5
+	if t==23 or t==25 or t==47 or t==50 or t==53 or t==61 or t==70 or t==76: return n==4
+	if t==2 or t==19 or t==24 or t==27 or t==31 or t==33 or t==43 or t==46 or t==51 or t==57 or t==62 or t==63 or t==65 or t==67 or t==69 or t==73 or t==75 or t==77: return n==3
+	if t==3 or t==10 or t==18 or t==21 or t==22 or t==28 or t==30 or t==32 or t==34 or t==40 or t==41 or t==42 or t==48 or t==71 or t==72: return n==2
+	if t==11 or t==12 or t==13 or t==15 or t==16 or t==17 or t==26 or t==35 or t==44: return n==1
+	if t==14 or t==29 or t==45 or t==49 or t==52 or t==56: return n==0
+	return false
+
+fn cli_proof_payload(args: Slice[u64], edit bytes: Arena[u8], edit sites: Arena[CliProofSite]) -> i64:
+	for i in 0..<args.len:
+		let high=as_u32(args[i]>>32)
+		var x=as_u32(args[i])
+		if high==1:
+			if x==0 or x>sites.len: return -2
+			let row=sites.at(x-1)
+			x=row.offset
+		else if high!=0: return -2
+		if not cli_proof_word(v: x, edit bytes:): return -3
+	return 0
+
+pub fn cli_proof_load(words: Slice[u64], text: Slice[u8], edit bytes: Arena[u8], edit sites: Arena[CliProofSite]) -> i64:
+	facets fuel
+	if bytes.len!=0 or sites.len!=0: return -2
+	if not cli_proof_word(v: 0, edit bytes:): return -3
+	var pos: u32=0
+	var cursor: u32=0
+	var root: u32=0
+	var anchored=true
+	while pos<words.len:
+		let header=words[pos]
+		pos+=1
+		let tag=as_u32(header>>32)
+		let n=as_u32(header)
+		if tag==255:
+			if anchored or sites.len!=n or words.len-pos<2: return -2
+			let start=words[pos]
+			let end=words[pos+1]
+			pos+=2
+			let span=CliSpan(line: as_u32(start), col: as_u32(start>>32), end_col: as_u32(end), source_id: as_u32(end>>32), expression: 0)
+			let prev=sites.at(n-1)
+			sites[n-1]=CliProofSite(offset: prev.offset, span:)
+			anchored=true
+			continue
+		if not cli_proof_arity(t: tag, n:) or root!=0: return -2
+		anchored=false
+		let offset=bytes.len
+		if tag==100: root=offset
+		if not bytes.push(as_u8(tag)) or not cli_proof_word(v: n, edit bytes:): return -3
+		if tag==0:
+			if n>text.len-cursor: return -2
+			let s=text.tail(cursor).take(n)
+			if base_validate(s)!=as_u64(n): return -2
+			for j in 0..<n:
+				if not bytes.push(s[j]): return -3
+			cursor+=n
+		else:
+			if n>words.len-pos: return -2
+			let status=cli_proof_payload(args: words.tail(pos).take(n), edit bytes:, edit sites:)
+			if status<0: return status
+			pos+=n
+		let empty=CliSpan(line: 0, col: 0, end_col: 0, source_id: 0, expression: 0)
+		if not sites.push(CliProofSite(offset:, span: empty)): return -3
+	if root==0 or cursor!=text.len: return -2
+	for i in 0..<4:
+		bytes[i]=as_u8(root>>(8*i))
+	return as_i64(bytes.len)
+
+pub fn cli_proof_locate(edit sites: Arena[CliProofSite], offset: u32, edit info: Slice[u32]) -> bool:
+	facets fuel
+	requires info.len>=6
+	var lo: u32=0
+	var hi=sites.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let item=sites.at(mid)
+		if item.offset<offset: lo=mid+1
+		else if item.offset>offset: hi=mid
+		else:
+			info[1]=item.span.line
+			info[2]=item.span.col
+			info[3]=item.span.end_col
+			info[4]=item.span.source_id
+			info[5]=item.offset
+			return true
+	return false

@@ -4,7 +4,8 @@ from replay import checked,vectors
 def stage(root,work):
     case=work/'faults'
     case.mkdir(exist_ok=True)
-    for path in ('sources.txt','oracle/mutant.py','oracle/join.py','vendor/base/text.lsrk','vendor/paths/root.lsrk',*(root/'sources.txt').read_text().splitlines()):
+    shutil.copy(root.parent/'shared.lsrk',case)
+    for path in ('store.lsrk','sources.txt','oracle/mutant.py','oracle/join.py','vendor/base/text.lsrk','vendor/paths/root.lsrk',*(root/'sources.txt').read_text().splitlines()):
         (case/path).parent.mkdir(exist_ok=True,parents=True)
         shutil.copyfile(root/path,case/path)
     (case/'selected.k').write_text(vectors(root)+checked(work,[
@@ -15,7 +16,7 @@ def stage(root,work):
 def audit(root,work):
     case=stage(root,work)
     result=[]
-    for name in (case/'sources.txt').read_text().splitlines():
+    for name in ['store.lsrk',*(case/'sources.txt').read_text().splitlines()]:
         cmd=['kmutate',name,'--root','.','--run','python3 -B oracle/mutant.py','--max','3','--seed','63','--out',str(work/(name+'.tsv'))]
         proc=subprocess.run(cmd,cwd=case,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
         print(name,proc.returncode,proc.stdout[-500:],flush=True)
@@ -50,12 +51,22 @@ def semantic(root,work,run):
       ('sharing','at: pos-4','at: pos-3','prop-sharing.3'),
       ('shapes','base_compare(a:, b:)>=0','base_compare(a:, b:)>=-1','ordered.0'),
       ('entry','mode==8:','mode==9:',None),
+      ('render','if op==39: return cli_proof_put','if op==38: return cli_proof_put','prop-sharing.3'),
+      ('store','info[2]=item.span.col','info[2]=item.span.line',None),
       ('io','b": "','b"- "',None)]
     for stem,old,new,label in rules:
         body=(root/(stem+'.lsrk')).read_text()
-        assert old in body and body in good
-        src=good.replace(body,body.replace(old,new,1),1)
+        assert old in body
+        if stem=='store':
+            (work/'store.lsrk').write_text(body.replace(old,new,1))
+            src=good
+        else:
+            assert body in good
+            src=good.replace(body,body.replace(old,new,1),1)
         tests=vectors(root) if label is None else checked(work,[label])
         (work/'fault.lsrk').write_text(src+tests)
-        run(2,'semantic_'+stem,[os.environ['LASER'],'test','fault.lsrk','--json','--pilot-fuel','200000000'],True)
+        try:
+            run(2,'semantic_'+stem,[os.environ['LASER'],'test','fault.lsrk','--json','--pilot-fuel','200000000'],True)
+        finally:
+            if stem=='store': shutil.copy(root/'store.lsrk',work)
         yield dict(file=stem+'.lsrk',was=old,became=new,case=label or 'primitive and private cases')

@@ -20,6 +20,24 @@ fn frame(rows: Vec<(String, String)>) -> Vec<u8> {
     dst
 }
 mod negative;
+fn snapshot(a: &packet::Args) -> Vec<u8> {
+    let mut data = vec![0; a.words.len() * 6 + a.text.len() + 4];
+    let n = k::cli_proof_render(39, &a.words, &a.text, b"app", &mut data, &mut [0; 6]).unwrap();
+    assert!(n >= 0, "store refused {n}");
+    data.truncate(n as usize);
+    data
+}
+fn save_args(label: &str, a: &packet::Args) {
+    fs::write(
+        format!("cases/{label}.words"),
+        a.words
+            .iter()
+            .flat_map(|v| v.to_le_bytes())
+            .collect::<Vec<_>>(),
+    )
+    .unwrap();
+    fs::write(format!("cases/{label}.text"), &a.text).unwrap();
+}
 fn main() {
     if std::env::args().nth(1).as_deref() == Some("--negative") {
         return negative::check();
@@ -76,7 +94,7 @@ fn main() {
                 _ => lean::shared_expressions(&src, None).map(frame),
             };
             let packet = packet::Packet::new(&checked);
-            let p = packet.document(
+            let args = packet.document(
                 match mode {
                     0 => Some(&typed.root),
                     1 => Some(&checked.expanded.root),
@@ -84,6 +102,7 @@ fn main() {
                 },
                 mode == 3,
             );
+            let p = snapshot(&args);
             let mut fault = [0];
             let mut buf = vec![0; expected.as_ref().map_or(1 << 20, |b| b.len())];
             let got = match mode {
@@ -100,6 +119,19 @@ fn main() {
                     continue;
                 }
             };
+            let mut info = [0; 6];
+            let mut direct = vec![0; expected.len()];
+            let n = k::cli_proof_render(
+                35 + mode,
+                &args.words,
+                &args.text,
+                b"app",
+                &mut direct,
+                &mut info,
+            )
+            .unwrap();
+            assert_eq!((n, info[0]), (expected.len() as i64, 0), "{arg} {mode}");
+            assert!(direct == expected, "typed output {arg} {mode}");
             if got != Ok(expected.len() as i64) || buf != expected {
                 let at = buf
                     .iter()
@@ -117,6 +149,7 @@ fn main() {
                 failures += 1;
             }
             if std::env::var_os("SAVE").is_some() {
+                save_args(&format!("{label}.{mode}"), &args);
                 fs::write(format!("cases/{label}.{mode}.in"), p).unwrap();
                 fs::write(format!("cases/{label}.{mode}.out"), expected).unwrap();
             }

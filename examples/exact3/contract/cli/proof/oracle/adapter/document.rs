@@ -3,7 +3,7 @@ use contract_syntax::{Component, Expr, Node, Owner, Param, Stmt, TypeExpr};
 use contract_types::{ComponentTypes, Ty};
 
 impl Packet<'_> {
-    fn stmts(&self, v: &[Stmt]) -> u32 {
+    fn stmts(&self, v: &[Stmt]) -> u64 {
         self.seq(v.iter().map(|s| {
             self.at(
                 match s {
@@ -62,7 +62,7 @@ impl Packet<'_> {
             )
         }))
     }
-    fn nodes(&self, v: &[Node]) -> u32 {
+    fn nodes(&self, v: &[Node]) -> u64 {
         self.seq(v.iter().map(|n| {
             self.at(
                 match n {
@@ -124,7 +124,7 @@ impl Packet<'_> {
                     } => self.row(
                         53,
                         &[
-                            *tag,
+                            *tag as u64,
                             self.expr(cond),
                             self.nodes(then),
                             self.nodes(otherwise),
@@ -141,7 +141,7 @@ impl Packet<'_> {
                     } => self.row(
                         54,
                         &[
-                            *tag,
+                            *tag as u64,
                             self.s(var),
                             index.as_deref().map_or(0, |i| self.s(i)),
                             self.expr(list),
@@ -158,7 +158,7 @@ impl Packet<'_> {
                     } => self.row(
                         55,
                         &[
-                            *tag,
+                            *tag as u64,
                             self.expr(subject),
                             self.s(&some.0),
                             self.nodes(&some.1),
@@ -171,7 +171,7 @@ impl Packet<'_> {
             )
         }))
     }
-    fn props(&self, v: &[Param]) -> u32 {
+    fn props(&self, v: &[Param]) -> u64 {
         self.seq(v.iter().map(|p| {
             let ty =
                 p.ty.as_ref()
@@ -181,7 +181,7 @@ impl Packet<'_> {
                 &[
                     self.s(&p.name),
                     self.ty(&ty.unwrap_or(Ty::Unknown)),
-                    p.ty.is_some() as u32,
+                    p.ty.is_some() as u64,
                     match &p.ty {
                         Some(TypeExpr::Named(n, _)) => self.s(n),
                         _ => 0,
@@ -190,27 +190,27 @@ impl Packet<'_> {
             )
         }))
     }
-    fn params(&self, ps: &[Param], ts: &[Ty]) -> u32 {
+    fn params(&self, ps: &[Param], ts: &[Ty]) -> u64 {
         self.seq(
             ps.iter().enumerate().map(|(i, p)| {
                 self.pair(self.s(&p.name), self.ty(ts.get(i).unwrap_or(&Ty::Unknown)))
             }),
         )
     }
-    fn opt(&self, e: &Option<Expr>) -> u32 {
+    fn opt(&self, e: &Option<Expr>) -> u64 {
         e.as_ref().map_or(0, |e| self.expr(e))
     }
-    fn tys(&self, v: &[Ty]) -> u32 {
+    fn tys(&self, v: &[Ty]) -> u64 {
         self.seq(v.iter().map(|t| self.ty(t)))
     }
-    fn component(&self, c: &Component, ct: &ComponentTypes) -> u32 {
+    fn component(&self, c: &Component, ct: &ComponentTypes) -> u64 {
         let states = self.seq(c.states.iter().map(|s| {
             self.row(
                 62,
                 &[
                     self.s(&s.name),
                     self.expr(&s.expr),
-                    c.persists(&s.name) as u32,
+                    c.persists(&s.name) as u64,
                 ],
             )
         }));
@@ -233,7 +233,7 @@ impl Packet<'_> {
                         self.ty(&ct.resources[i]),
                         self.s(&r.source),
                         self.exprs(&r.args),
-                        r.pages.is_some() as u32,
+                        r.pages.is_some() as u64,
                         r.each.as_ref().map_or(0, |e| {
                             self.row(65, &[self.s(&e.item), self.expr(&e.list), self.opt(&e.key)])
                         }),
@@ -254,7 +254,7 @@ impl Packet<'_> {
                     self.ty(&ct.mutations[i]),
                     self.seq(m.refreshes.iter().map(|(s, _)| self.s(s))),
                     m.then.as_ref().map_or(0, |(s, _)| self.s(s)),
-                    m.mode as u32,
+                    m.mode as u64,
                 ],
             )
         }));
@@ -273,7 +273,7 @@ impl Packet<'_> {
                 68,
                 &[
                     self.s(&t.name),
-                    t.kind as u32,
+                    t.kind as u64,
                     self.expr(&t.timer.0),
                     self.s(&t.timer.1),
                     self.opt(&t.gate),
@@ -297,7 +297,7 @@ impl Packet<'_> {
                         .iter()
                         .map(|b| self.pair(self.s(&b.name), self.expr(&b.expr))),
                 ),
-                c.slot as u32,
+                c.slot as u64,
                 states,
                 derives,
                 resources,
@@ -309,13 +309,13 @@ impl Packet<'_> {
             ],
         )
     }
-    fn fields(&self, v: &[(String, Ty)]) -> u32 {
+    fn fields(&self, v: &[(String, Ty)]) -> u64 {
         self.seq(
             v.iter()
                 .map(|(n, t)| self.row(72, &[self.s(n), self.ty(t)])),
         )
     }
-    fn variants(&self) -> u32 {
+    fn variants(&self) -> u64 {
         self.seq(
             self.checked
                 .types
@@ -333,24 +333,41 @@ impl Packet<'_> {
                 }),
         )
     }
-    fn tables(&self) -> [u32; 3] {
+    fn tables(&self) -> [u64; 3] {
         let Some(st) = self.checked.types.shapes.strings.as_ref() else {
             return [0; 3];
         };
-        let records = contract_lower::formats::records(st.tables.keys().map(String::as_str));
+        let mut tags = vec![];
+        let mut ends = vec![];
+        for locale in st.tables.keys() {
+            tags.extend(locale.as_bytes());
+            ends.push(u32::try_from(tags.len()).unwrap());
+        }
+        let mut offsets = vec![0; ends.len() + 1];
+        let mut formats = vec![0; ends.len().checked_mul(8192).unwrap()];
+        let size =
+            queries::cl_formats_records(&tags, &ends, &mut formats, &mut offsets[1..]).unwrap();
+        assert_ne!(size, u32::MAX);
         let tables = self.seq(st.tables.iter().enumerate().map(|(i, (locale, texts))| {
             self.row(
                 73,
                 &[
                     self.s(locale),
                     self.seq(texts.iter().map(|(k, v)| self.pair(self.s(k), self.s(v)))),
-                    records.as_ref().map_or(0, |r| self.s(&r[i])),
+                    if size == 0 {
+                        0
+                    } else {
+                        self.s(std::str::from_utf8(
+                            &formats[offsets[i] as usize..offsets[i + 1] as usize],
+                        )
+                        .unwrap())
+                    },
                 ],
             )
         }));
-        [self.s(&st.base), records.is_some() as u32, tables]
+        [self.s(&st.base), (size != 0) as u64, tables]
     }
-    pub fn document(&self, expanded: Option<&Component>, shared: bool) -> Vec<u8> {
+    pub fn document(&self, expanded: Option<&Component>, shared: bool) -> super::packet::Args {
         let checked = self.checked;
         let file = checked.file;
         let shapes = &checked.types.shapes;
@@ -414,7 +431,7 @@ impl Packet<'_> {
                 &match o {
                     Owner::Root => [0, 0, 0],
                     Owner::Instance => [1, 0, 0],
-                    Owner::Arm { tag, arm } => [2, *tag, *arm as u32],
+                    Owner::Arm { tag, arm } => [2, *tag as u64, *arm as u64],
                 },
             )
         }));
@@ -424,9 +441,9 @@ impl Packet<'_> {
                 &[
                     self.s(&r.name),
                     self.s(&r.pattern),
-                    r.parent.map_or(u32::MAX, |p| p as u32),
-                    r.tab as u32,
-                    r.notfound as u32,
+                    r.parent.map_or(u32::MAX as u64, |p| p as u64),
+                    r.tab as u64,
+                    r.notfound as u64,
                 ],
             )
         }));
@@ -438,7 +455,7 @@ impl Packet<'_> {
                     self.seq(
                         r.query_params
                             .iter()
-                            .map(|q| self.pair(self.s(&q.name), q.identity as u32)),
+                            .map(|q| self.pair(self.s(&q.name), q.identity as u64)),
                     ),
                     r.presentation.as_deref().map_or(0, |p| self.s(p)),
                 ],
@@ -451,7 +468,7 @@ impl Packet<'_> {
                     self.s(n),
                     self.tys(ps),
                     self.ty(t),
-                    queries::plan_runner_owned_source(n.as_bytes()).unwrap() as u32,
+                    queries::plan_runner_owned_source(n.as_bytes()).unwrap() as u64,
                 ],
             )
         }));

@@ -39,38 +39,25 @@ pub fn ty(t: &Ty) -> String {
 
 struct Driver {
     mode: u32,
-    history: Vec<u64>,
+    op: u32,
+    state: [u64; 101],
 }
 impl Driver {
-    fn next(&self) -> u64 {
-        let mut req = [0; 9];
-        assert_eq!(
-            k::cli_proof_request(self.mode, 1, 1, &self.history, &mut req).unwrap(),
-            0
-        );
-        req[3]
+    fn new(mode: u32) -> Self {
+        let mut state = [0; 101];
+        let op = k::cli_proof_advance(mode, 0, false, &mut state).unwrap();
+        assert_ne!(op, u32::MAX);
+        Self { mode, op, state }
     }
     fn completed(&mut self, failed: bool) {
-        self.history.extend([
-            1,
-            1,
-            (self.history.len() / 9) as u64,
-            failed as u64,
-            0,
-            0,
-            0,
-            0,
-            0,
-        ]);
-        if failed {
-            assert_eq!(self.next(), 0)
-        }
+        self.op = k::cli_proof_advance(self.mode, self.op, failed, &mut self.state).unwrap();
+        assert_ne!(self.op, u32::MAX);
     }
     fn dispatch(
         &mut self,
-        mut f: impl FnMut(u64) -> Result<(), CompileError>,
+        mut f: impl FnMut(u32) -> Result<(), CompileError>,
     ) -> Result<(), CompileError> {
-        let op = self.next();
+        let op = self.op;
         let result = f(op);
         self.completed(result.is_err());
         result
@@ -80,7 +67,7 @@ impl Driver {
 fn emit(d: &mut Driver, checked: &Checked, name: &str) -> Result<Vec<u8>, CompileError> {
     let mut typed = None;
     let mut result = None;
-    while d.next() != 0 {
+    while d.op != 0 {
         d.dispatch(|op| {
             match op {
                 32 => contract_lower::check_collection_port(checked.file)?,
@@ -92,7 +79,7 @@ fn emit(d: &mut Driver, checked: &Checked, name: &str) -> Result<Vec<u8>, Compil
                 }
                 35..=38 => {
                     let packet = packet::Packet::new(checked);
-                    let p = packet.document(
+                    let args = packet.document(
                         match op {
                             35 => Some(&typed.as_ref().unwrap().root),
                             36 => Some(&checked.expanded.root),
@@ -100,36 +87,28 @@ fn emit(d: &mut Driver, checked: &Checked, name: &str) -> Result<Vec<u8>, Compil
                         },
                         op == 38,
                     );
-                    let mut fault = [0];
-                    let data = bytes(|dst| match op {
-                        37 => k::cli_lean_components(&p, name.as_bytes(), dst, &mut fault),
-                        38 => k::cli_shared_expressions(&p, dst, &mut fault),
-                        _ => k::cli_emit_checked(&p, name.as_bytes(), dst, &mut fault),
+                    let mut info = [0; 6];
+                    let data = bytes(|dst| {
+                        k::cli_proof_render(
+                            op,
+                            &args.words,
+                            &args.text,
+                            name.as_bytes(),
+                            dst,
+                            &mut info,
+                        )
                     })
-                    .map_err(|code| {
-                        let detail = if code == -17 {
-                            let field = fault[0] as usize + 5;
-                            let id = u32::from_le_bytes(p[field..field + 4].try_into().unwrap())
-                                as usize;
-                            let n =
-                                u32::from_le_bytes(p[id + 1..id + 5].try_into().unwrap()) as usize;
-                            &p[id + 5..id + 5 + n]
-                        } else {
-                            &[]
-                        };
-                        let message = text(
-                            bytes(|dst| k::cli_proof_diagnostic(code, detail, dst))
-                                .expect("malformed proof packet"),
-                        );
-                        CompileError {
+                    .expect("malformed traversal");
+                    if info[0] != 0 {
+                        return Err(CompileError {
                             pass: "lean",
                             id: "lean-unexpanded".into(),
-                            message,
-                            span: packet.spans.borrow()[&fault[0]],
+                            message: text(data),
+                            span: Span::at(info[1], info[2], info[3], info[4]),
                             file: None,
                             related: Box::new([]),
-                        }
-                    })?;
+                        });
+                    }
                     result = Some(data);
                 }
                 _ => unreachable!(),
@@ -166,15 +145,12 @@ fn io_error(path: &Path, subject: &Path, e: std::io::Error, root: bool) -> Compi
 }
 
 fn run(mode: u32, source: &str, path: Option<&Path>, name: &str) -> Result<Vec<u8>, CompileError> {
-    let mut d = Driver {
-        mode,
-        history: vec![],
-    };
+    let mut d = Driver::new(mode);
     let mut src = Cow::Borrowed(source);
     let mut file: Option<File> = None;
     let mut root = None;
     let mut strings = None;
-    while d.next() != 31 {
+    while d.op != 31 {
         d.dispatch(|op| {
             match op {
                 21 => {
@@ -238,15 +214,7 @@ fn run(mode: u32, source: &str, path: Option<&Path>, name: &str) -> Result<Vec<u
 
 /// Emit a checked program.
 pub fn emit_checked(c: &Checked, name: &str) -> Result<String, CompileError> {
-    emit(
-        &mut Driver {
-            mode: 8,
-            history: vec![],
-        },
-        c,
-        name,
-    )
-    .map(text)
+    emit(&mut Driver::new(8), c, name).map(text)
 }
 /// Compile and emit a source program.
 pub fn lean(src: &str, name: &str) -> Result<String, CompileError> {

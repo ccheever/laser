@@ -11,3 +11,4 @@ sharing.lsrk
 shapes.lsrk
 entry.lsrk
 io.lsrk
+render.lsrk

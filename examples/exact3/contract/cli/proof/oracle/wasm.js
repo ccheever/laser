@@ -6,7 +6,9 @@ for (const f of list) {
   const w = new WebAssembly.Instance(moduleK).exports
   const input = fs.readFileSync('cases/' + f)
   const expected = fs.readFileSync('cases/' + f.replace(/in$/, 'out'))
-  const base = w.memory.grow(2 + Math.ceil((input.length + expected.length) / 65536)) * 65536
+  const words = fs.readFileSync('cases/' + f.replace(/in$/, 'words'))
+  const text = fs.readFileSync('cases/' + f.replace(/in$/, 'text'))
+  const base = w.memory.grow(2 + Math.ceil((words.length + text.length + input.length + 2 * expected.length) / 65536)) * 65536
   let next = base + 8
   function slice(bytes, width = 1) {
     const view = new DataView(w.memory.buffer)
@@ -22,6 +24,17 @@ for (const f of list) {
   const dst = slice(Buffer.alloc(f.endsWith('.4.in') ? 8192 : expected.length, 0xab))
   const fault = slice(Buffer.alloc(4), 4)
   const mode = f.split('.').at(-2)
+  const result = slice(Buffer.alloc(mode === '4' ? 8192 : expected.length, 0xcd))
+  const info = slice(Buffer.alloc(24), 4)
+  const status = w.laser_cli_proof_render(mode === '4' ? 35 : 35 + Number(mode),
+    slice(words, 8), slice(text), name, result, info, base)
+  assert.equal(status, 0, f)
+  const viewK = new DataView(w.memory.buffer)
+  const answer = mode === '4' ? expected.subarray(12) : expected
+  assert.equal(viewK.getBigInt64(base, true), BigInt(answer.length), f)
+  assert.equal(viewK.getUint32(info + 8, true), mode === '4' ? -Number(expected.readBigInt64LE()) : 0, f)
+  if (mode === '4') assert.equal(viewK.getUint32(info + 28, true), expected.readUInt32LE(8), f)
+  assert.deepEqual(Buffer.from(w.memory.buffer, result + 8, answer.length), answer, f)
   const op = mode === '2' ? w.laser_cli_lean_components : w.laser_cli_emit_checked
   const code = mode === '3' ? w.laser_cli_shared_expressions(p, dst, fault, base) : op(p, name, dst, fault, base)
   assert.equal(code, 0, f)
