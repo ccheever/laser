@@ -104,3 +104,20 @@ harness. It is unsuitable for benchmarking. The paired first-acceptance
 workload starts with a valid Rust String. K checks UTF-8 and crosses an
 ABI at each insertion. Use the raw pairs and process RSS for this one
 workload only. There is no whole-application performance claim.
+
+The standalone sanitizer is the unchanged copy from 74a884c05.
+The lead merge at 0b618a2e6 changed a private membership test for
+dynamic SVG and MathML. None of the three imported history helpers
+calls it. I rebuilt the combined module using the updated provider.
+I also substituted that provider in scratch and reran the native
+adapter vectors and wasm32 replay. The new shared types are additive.
+With those declarations and the original vendor copy, both standalone
+artifacts remained byte identical.
+
+On the shared machine the diagnostic call trace grew to hundreds of
+megabytes. The reader now counts calls and thread names in a single
+streaming pass. The comparison keeps the raw diagnostics and ignores
+only panic thread numbers, temporary path names, loopback ports and
+test-runner times when comparing failure text. The dependent counts
+lines directly in Rust files replaced in the adapter tree. That metric
+is expected to change even if the generated JavaScript is identical.
