@@ -1767,3 +1767,13 @@ without a Rust source directory approved 3,859 sites and retained
 2,114 checks. Shared API declarations still match upstream. The
 [layout dependency experiment](#dependency-experiment) concerns
 the separate pinned layout implementation.
+
+[observed] The [comparison rerun](oracle/baselines/merge-74a884c05/README.md)
+covers all 30 workloads and 442 pairs. The ten joined medians ranged
+from +162.97% to +905.84%. The 16-child solver took 267.33% longer
+at the median, with ranks 4 and 12 at +263.58% and +280.58%.
+The named template section improved by 28.46%. Its dependent block
+edit remained inconclusive. All ten binding count profiles matched
+the preceding measurements. The 180 additional pairs before the file
+refresh have matching checksums and iteration counts. The data do
+not support adoption.
