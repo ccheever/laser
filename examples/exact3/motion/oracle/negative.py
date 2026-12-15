@@ -19,6 +19,22 @@ def omissions(abi,d,target,files,call):
         for fn in re.findall(r"^(?:pub )?fn (motion_\w+)\(",src,re.M):
             owners[fn]=name
     generated=(abi/"motion.rs").read_text()
+    # Keep the call and all buffer edits. Change only its successful
+    # return value, then require a mismatch in the original test suite.
+    replacements={
+        "motion_engine_timeline_bound":"u32::MAX",
+        "motion_engine_set_animation_timeline":"Default::default()",
+        "motion_timeline_read":"Default::default()",
+        "motion_timeline_count":"0",
+        "motion_timeline_horizontal":"!out_ret",
+    }
+    for name,expr in replacements.items():
+        start=generated.index("pub fn "+name+"(")
+        end=generated.index("\n}",start)
+        part=generated[start:end]
+        assert part.count("Ok(out_ret)")==1,name
+        swap=f'if omit=="answer:{name}" {{ return Ok({expr}); }}\n    Ok(out_ret)'
+        generated=generated[:start]+part.replace("Ok(out_ret)",swap)+generated[end:]
     counts={}
     bindings=set()
     def intercept(m):
@@ -99,7 +115,19 @@ def omissions(abi,d,target,files,call):
         refuse(group,*targets[example])
     for name in sorted(targets):
         refuse(name,*targets[name])
-    return {"controls_passed":passed,"refused_by_module":counts,
+    assert replacements.keys()<=reached.keys(),replacements.keys()-reached.keys()
+    mismatches={}
+    for name in sorted(replacements):
+        try:
+            call(reached[name],"--test-threads=1",env={"MOTION_OMIT":"answer:"+name})
+        except RuntimeError as error:
+            log=str(error)
+            failed=re.findall(r"^test (\S+) \.\.\. FAILED$",log,re.M)
+            assert failed and "test result: FAILED" in log and "Fail(1215004)" not in log,log[-900:]
+            mismatches[name]=failed
+        else:
+            raise AssertionError("replacement answer was accepted: "+name)
+    return {"replaced_answers":mismatches,"controls_passed":passed,"refused_by_module":counts,
             "motion_suite":sorted(reached),
             "extra_public":sorted(public.keys()-reached.keys()),
             "extra_edges":sorted(private-reached.keys()-public.keys()),

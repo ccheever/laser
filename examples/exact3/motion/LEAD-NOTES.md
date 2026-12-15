@@ -6,7 +6,7 @@
 
 ## Shared types
 
-Keep the names and layouts from [types.lsrk](types.lsrk). Compiler 2f0700f0 supports passing a flat integer record between two sibling modules. The [build recipe](PLAN.md#shared-record-build) produces schema.lsrk and imports only referenced names. Keep records with floating, Boolean or nested members and all sums in the joined part. The same declaration must never appear twice in one graph.
+Keep the names and layouts from [types.lsrk](types.lsrk). Compiler 335a4d45 supports all 188 records, including floating, Boolean and nested members. The [build recipe](PLAN.md#shared-record-build) generates schema.lsrk and imports the 34 referenced names. Keep all 58 sums in the entry module. Publish additional storage interfaces as [stable K siblings](EXPORTS.md).
 
 ## Requests and decisions
 
@@ -33,3 +33,18 @@ The engine's slot and table projections serve Rust references. The
 gesture stores already use K-managed buffers. The caller supplies captured
 closures at the Rust API boundary. The stored link choices have K tags.
 None of the groups reports a waiting callback or an external type.
+
+## playback
+
+The lead owns playback. Import [timeline_rows.lsrk](shared/timeline_rows.lsrk).
+Use `timeline_row` for input, `timeline_count`, `timeline_find` and
+`timeline_at` for reads and `timeline_update` for all changes. These
+replace `List<V>`, its keys and typed payloads, Rust insertions, shifts
+and removals in [the timeline adapter](oracle/adapter/engine_timeline.rs).
+The three stores keep the same declaration order. The adapter converts
+a binding and extends an opaque buffer on K's growth request. This covers
+`motion/src/engine/timeline.rs` (283 lines).
+
+Timeline verification on 335a4d45 passed the joined check. All 53 tests
+passed on each native arm and wasm32. All 638 faults, 408 binding
+omissions and five substituted timeline answers were detected.

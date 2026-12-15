@@ -5,7 +5,7 @@ motion/src/engine/first_frame.rs,173,src,complete,3,playback/engine_first_frame.
 motion/src/engine/path.rs,179,src,complete,3,playback/engine_path.lsrk,K snapshot and player decisions
 motion/src/engine/played.rs,249,src,complete,3,playback/engine_played.lsrk,K snapshot and player decisions
 motion/src/engine/schedule.rs,64,src,complete,3,playback/engine_schedule.lsrk,Frame deadlines and discrete changes
-motion/src/engine/timeline.rs,283,src,partial,3,playback/engine_timeline.lsrk,"Rust holds the timeline payloads in List<V> while K edits the keys"
+motion/src/engine/timeline.rs,283,src,complete,3,playback/engine_timeline.lsrk shared/timeline_rows.lsrk,"K owns all three timeline tables, growth, lookup, replacement, removal and seek"
 motion/tests/it/cadence.rs,61,test,replayed,3,oracle/players.rs oracle/playback.rs,All original cases integrated through K playback and engine
 motion/tests/it/clock.rs,310,test,replayed,3,oracle/players.rs oracle/playback.rs,All original cases integrated through K playback and engine
 motion/tests/it/descriptor.rs,146,test,replayed,3,oracle/tracks.rs oracle/holds.rs,"All original cases integrated through K engine, playback and hold paths"
