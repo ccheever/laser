@@ -1,0 +1,8 @@
+// head.rs 244-263. One document requests boot. Empty and nonempty Href
+// batches produce distinct transitions from exactly the same queue.
+pub fn test_web_pages_repro_boot() -> bool:
+	var state: FixedArray[u32,5]=fixed_new()
+	if web_pages_frontier(edit state: state.as_mut_slice(), serial: 0, documents: 1, targets: 0, cancelled: false)!=1: return false
+	var other=state
+	if web_pages_frontier(edit state: state.as_mut_slice(), serial: 1, documents: 1, targets: 0, cancelled: false)!=0: return false
+	return web_pages_frontier(edit state: other.as_mut_slice(), serial: 1, documents: 1, targets: 1, cancelled: false)==2

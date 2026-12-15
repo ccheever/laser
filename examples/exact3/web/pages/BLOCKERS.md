@@ -1,42 +1,56 @@
 # Web pages blockers
 
-## What prevents integration
+## Three source files remain partial
 
-* **head.rs** needs the facts owner's engine boot and settled snapshot,
-  effective children, view properties and route address validation. The
-  caller still allocates URL storage, owns the document queue and edits
-  the typed route table, including 404 rows. URL dependencies come from
-  the Rust scoped reader. Head script emission and checked admissions
-  can be tested without a bootable engine.
-* **native_route.rs** needs the same snapshot with root evaluation,
-  view-to-site lookup, slot values, navigation probe execution and
-  source locations. The routespec web_url_inputs_read implementation
-  is absent. The active and URL readers still supply opcode facts.
-  The adapter retains traversal, ordered proof phases and reason storage.
-* **static_pages.rs** needs the plan's complete checked route and
-  static-argument tables, writable slots, region selection and markup
-  services. The route K protocol accepts serialized requests. Rust still
-  packs the typed plan, orders expansion, owns the output collections
-  and formats some errors. The K records writer handles refusal data.
-* **pages.rs** calls engine and location directly in four cases. They
-  include a cancellation and a 216-URL comparison. No pages body is on
-  those call paths. Replacing those packages is outside this group.
-  The one ignored web case passed when explicitly run against both
-  implementations.
-* **root-static.rs** fails at line 251 in both builds. The reported
-  assertion is `index.html.brotli=3055/3054`. No byte budget or
-  recorded fixture was changed. Every case in this file reached K.
-* **Crate and dependent** fail on the stock pin. Examples include
-  `missing bin/esbuild` in four library tests, differing recorded
-  keys, script and size assertions, and `Failed to start server. Is
-  port 0 in use?` under the no-network rule. The offline restriction
-  includes loopback. Installing tools or changing fixtures is outside
-  the brief. See [failure excerpts](oracle/failures) for each target.
-  Identical failure names do not satisfy the integration gate.
+Each example under [repro](repro) runs the production K decision with
+two possible responses to the same request. Run
+`PYTHONPATH=oracle python3 -B repro/run.py` from pages with the lane
+environment. The compiler returned
+`"ok":true,"passed":3,"failed":0,"pilot_fuel":5000000,"fuel_exhausted":0,"arms":["native-o3","native-asan-ubsan","pilot"],"failures":[]`
+(elapsed time omitted). These are missing data providers at the web
+interface. There is no compiler rejection. The shares below count the
+inclusive source intervals directly affected at the Rust pin. Other
+Rust transport and ownership work remains outside those intervals.
 
-The remaining three test files are replayed. Their integrated credit
-also depends on the crate and dependent passing through a thin bridge.
-There is no unresolved compiler defect known to stop this group.
+| Rust path | Essential missing capability | Directly affected Rust lines |
+|---|---|---|
+| web/src/head.rs | Boot an indexed document and enumerate effective view roots and children with activity and Href properties | 244–263, 20/517 (3.9%) |
+| web/src/native_route.rs | Execute a lowered navigation action against the settled evaluator Scope with slot, derive, route, send and command operations | 472–536 and 720–751, 97/902 (10.8%) |
+| web/src/static_pages.rs | Materialize site content or its deferred diagnostic from a plan, settled text and row bake | 98–146, 49/327 (15.0%) |
+
+* [Head boot](repro/head.lsrk) shows why a missing boot cannot be
+  acknowledged with an empty batch. The facts group's plan still needs
+  engine boot and snapshot.rs has no K implementation in its ledger.
+  Rust boots, walks the view and validates addresses. K advances the
+  queue, orders targets, commits admissions and composes the row prefix.
+  Rust still owns storage and serde_json::Value table edits.
+* [Probe](repro/native_route.lsrk) requests lowering then evaluation.
+  Reading a handler body cannot determine which effects occurred.
+  Rust supplies the snapshot, opcode facts, source locations and Scope
+  execution. K owns the target order, effect checks, shell association
+  and last-write selection. Rust retains proof phase sequencing, typed
+  payloads, map storage and Serialize for NodeLocation, SlotReason,
+  LinkEffect and Reason.
+* [Content](repro/static_pages.lsrk) separates content failure from a
+  deferred row refusal. The shapes group supplies K presentation and
+  row decisions, while its URL lowering, syntax cache and Value projection
+  remain partial. Rust still obtains content, applies census changes,
+  evaluates route guards and supplies writable slots. K decodes the
+  binary list of page segments and constructs route requests. Rust lends
+  plan data, serializes the typed exact_route::Table, decodes manifest
+  fields and JSON rows and owns the output vectors and some diagnostics.
+
+## Integration gate
+
+All five assigned test files reach K. Four active pages.rs cases do so
+through the separate K location overlay. The ignored publication runs
+explicitly through pages. root-static.rs line 251 reports
+`index.html.brotli=3055/3054` in the stock run. The full stock web and
+dependent suites fail on missing bin/esbuild, local server startup
+under network denial, differing recorded keys, size and script
+assertions and other fixtures. The offline rule includes loopback.
+No fixtures, ceilings or tests were relaxed. See [assertion excerpts](oracle/failures).
+Matching failures still leave the integration gate red.
 
 ## Friction
 
@@ -63,4 +77,13 @@ There is no unresolved compiler defect known to stop this group.
   `error: unknown target` for arm64e.x1-macos. Selecting installed SDK
   26 only for the test linker works without changing K. This was a host
   tool mismatch. A bare library search path also allowed Cargo to reuse
-  an old bridge. A local path dependency now tracks the three archives.
+  an old bridge. A local path dependency now tracks four archives. Reusing
+  the build script across two scratch workspaces still selected an old
+  path and led to `Undefined symbols for architecture arm64`, including
+  `_laser_web_pages_answer`. The temporary package version now includes
+  a digest of its directory and libraries. The build script reads
+  CARGO_MANIFEST_DIR at execution.
+* For a route table I wanted a borrowed typed plan and a K list of text
+  spans. The implemented wire reader passes data and an edit slice of
+  u64 offset/length pairs. Pinned exact-plan checks both malformed input
+  and every returned span. The full table still crosses as JSON.

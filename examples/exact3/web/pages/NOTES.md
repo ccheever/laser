@@ -23,8 +23,25 @@ bridge are separate scratch libraries for the Rust experiment.
   scratch words. The low result word is the stop code described in
   native_route.lsrk and the high word is its payload index.
 
-The linked harness uses web_records_refusal. It still needs routespec's
-web_url_inputs_read for scoped reads and facts' engine boot, settled
-roots, effective children, view/site and slot lookup, evaluation and
-navigation probes. Those services currently run in Rust. No sibling
-layouts were changed.
+The linked harness now uses web_records_refusal and routespec's
+web_url_inputs_read. The added dependency libraries stay private to
+the scratch build. The group has no new shared record requests.
+
+* web_pages_segments reads @static and the borrowed pages_args value.
+  A nonnegative return publishes that many packed spans (length above
+  offset). -1 means too little scratch and -2 means no usable list.
+* web_pages_frontier owns a five-word queue cursor. A return of 1
+  asks for a boot at state[1], 2 asks for admission at state[2], and
+  0 ends the walk. Echo state[4] on completion. The engine provider
+  must return active roots, effective children and Href values or a
+  refusal. Never substitute an empty completion for missing data.
+* web_pages_navigate requests lowering (1) and evaluation (2) in
+  owner and URL order. The evaluator must supply the settled slot
+  values, derive execution, route context, trap and send/command flags.
+  web_pages_probe selects the stop. K chooses shell destinations and
+  the last reason for each key.
+* Shapes still needs to provide the content or deferred refusal for a
+  site on a settled view. The census owner must retain that refusal.
+
+See [BLOCKERS.md](BLOCKERS.md) for the three runnable request examples
+and the retained Rust intervals. No sibling layouts were changed.

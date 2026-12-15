@@ -1,0 +1,8 @@
+// native_route.rs 472-536, 720-751. The same owner and href can
+// succeed or send. Only evaluating its action in Scope tells us which.
+pub fn test_web_pages_repro_scope() -> bool:
+	var c: FixedArray[u32,3]=fixed_new()
+	if web_pages_navigate(owners: b"\x01", count: 1, completed: 0, owner_id: 0, target_id: 0, edit cursor: c.as_mut_slice())!=1: return false
+	if web_pages_navigate(owners: b"\x01", count: 1, completed: 1, owner_id: 0, target_id: 0, edit cursor: c.as_mut_slice())!=2: return false
+	if web_pages_probe(failed: false, sent: false, command: false, changed: b"", router: 0)!=0: return false
+	return web_pages_probe(failed: false, sent: true, command: false, changed: b"", router: 0)== -2
