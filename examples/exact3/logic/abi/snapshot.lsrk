@@ -3,12 +3,12 @@
 fn labi_visible(b: Slice[u8], name: u64, grants: Slice[u64]) -> bool:
 	facets no_gc, fuel
 	var key=name
-	if labi_prefix(b:,s: name,prefix: b"exact.presence.",fold: false):
+	if labi_prefix(b:,s: name,prefix: b"exact.presence."):
 		if labi_len(name)==15: return true
 		key=labi_span(start: as_u32(name)+15,size: labi_len(name)-15)
 	else:
-		if labi_prefix(b:,s: name,prefix: b"exact.kept.",fold: false): return false
-		if labi_prefix(b:,s: name,prefix: b"exact.state.",fold: false): return false
+		if labi_prefix(b:,s: name,prefix: b"exact.kept."): return false
+		if labi_prefix(b:,s: name,prefix: b"exact.state."): return false
 	for i in 0..<grants.len:
 		if labi_equal(a: b,s: key,b:,t: grants[i]): return true
 	return false
@@ -17,8 +17,11 @@ fn labi_snapshot(edit w: LabiWriter, edit dst: Slice[u8], f: Slice[u64], b: Slic
 	facets no_gc, fuel
 	let base=w.index
 	if not labi_sequence(edit w:,edit dst:,f:,b:,kind: 0): return false
-	let grants=f.tail(base+1).take(as_u32(f[base]))
-	let n=as_u32(labi_next(edit w:, f:))
+	let grant_count=labi_amount(edit w:,n: f[base])
+	let grants=f.tail(base+1).take(grant_count)
+	let raw_n=labi_next(edit w:, f:)
+	let n=labi_amount(edit w:,n: raw_n)
+	if w.error!=0: return false
 	let mark=w.pos
 	let _=labi_put(edit w:, edit dst:, width: 4, v: 0)
 	var visible: u32=0

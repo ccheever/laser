@@ -1,0 +1,53 @@
+// Each command store owns a packed key pool and [count,bytes,(end,node)*].
+// Reserve both before copying. The count is the publication point.
+@export_abi
+pub fn cp_command_targets_is_empty(rows: Slice[u32]) -> bool:
+	return rows.len>=2 and rows[0]==0 and rows[1]==0
+
+@export_abi
+pub fn cp_command_targets_record(edit rows: Slice[u32], edit pool: Slice[u8], key: Slice[u8], node: u32) -> u32:
+	if rows.len<2 or base_validate(key)!=as_u64(key.len): return 1
+	let size=rows[1]
+	let count=rows[0]
+	let capacity=(rows.len-2)/2
+	if count>capacity or size>pool.len: return 1
+	var start: u32=0
+	var hit=CP_NATIVE_NONE
+	for i in 0..<count:
+		let end=rows[2+i*2]
+		if end<start or end>size: return 1
+		if end-start==key.len:
+			var same=true
+			for j in 0..<key.len:
+				if pool[start+j]!=key[j]: same=false
+			if same: hit=3+i*2
+		start=end
+	if start!=size: return 1
+	if hit!=CP_NATIVE_NONE:
+		if node<rows[hit]: rows[hit]=node
+		return 0
+	if count==capacity or key.len>pool.len-size: return 2
+	for j in 0..<key.len:
+		pool[size+j]=key[j]
+	rows[2+count*2]=size+key.len
+	rows[3+count*2]=node
+	rows[1]=size+key.len
+	rows[0]=count+1
+	return 0
+
+// A presence bit above the node keeps even u32::MAX representable.
+@export_abi
+pub fn cp_command_targets_resolve(rows: Slice[u32], pool,key: Slice[u8]) -> u64:
+	if rows.len<2 or base_validate(key)!=as_u64(key.len): return 0
+	let map=CpCommandTargets(first:2,count:rows[0])
+	if map.count>(rows.len-2)/2 or rows[1]>pool.len: return 0
+	var start: u32=0
+	var answer: u64=0
+	for i in 0..<map.count:
+		let p=map.first+i*2
+		let end=rows[p]
+		if end<start or end>rows[1]: return 0
+		if end-start==key.len and pool.eq_at(start,key): answer=0x100000000|as_u64(rows[p+1])
+		start=end
+	if start!=rows[1]: return 0
+	return answer

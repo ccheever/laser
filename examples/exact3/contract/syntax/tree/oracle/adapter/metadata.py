@@ -29,7 +29,7 @@ forms=["CompositeKey","ServedOrder","MappedField","AccountPartition"]
 replace(col,"&[$(Self::$form),*]","&["+','.join("Self::"+forms[i] for i in rom("collections","COLLECTION_FORM_ALL").encode())+"]")
 body(col,"forms","""use crate::tree_meta::handle;
     let mut ids=[0;4];
-    let count=tree_ffi::cs_collection_decl_forms(handle(self.second_key.is_some()),self.order_served,self.field_paths.len() as u32,handle(self.partition.is_some()),&mut ids).unwrap();
+    let count=tree_ffi::cs_collection_decl_forms(handle(self.second_key.is_some()),self.order_served,u32::try_from(self.field_paths.len()).unwrap(),handle(self.partition.is_some()),&mut ids).unwrap();
     ids[..count as usize].iter().map(|&i|CollectionForm::ALL[i as usize]).collect()""")
 for method,field in [("collection_reads","reads"),("collection_writes","writes"),("collections","declarations")]:
     owner="self" if method!="collections" else "&self.names"

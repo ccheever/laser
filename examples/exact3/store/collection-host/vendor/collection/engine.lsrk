@@ -1,0 +1,24 @@
+// Return the committed head for a repeat and the required sequence
+// for a gap. The durability check comes after both decisions.
+@export_abi
+pub fn col_delivery(head, seq: u64, needs_strict, strict: bool, edit number: Slice[u64]) -> u32:
+	if number.len==0: return 0
+	if seq<=head:
+		number[0]=head
+		return 1
+	number[0]=head+1
+	if seq!=number[0]: return 2
+	if needs_strict and not strict: return 3
+	return 4
+
+// A commit completion publishes durability, maintenance debt and authority
+// together. An uncertain commit fences grants and drops the view and tickets.
+@export_abi
+pub fn col_committed(owed, strict: bool, completion: u32) -> u32:
+	if completion==0:
+		if strict: return 3
+		return 2
+	var flags: u32=0
+	if completion==1 or owed: flags=2
+	if completion==2: flags=flags|4
+	return flags

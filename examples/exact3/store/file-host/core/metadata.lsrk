@@ -1,0 +1,43 @@
+// The observer answers before the platform effect. In particular a missing
+// name reported by an observer is a failed probe, not an absent entry.
+const FH_LOOKUP: u32=106
+const FH_READ_EVENT: u32=107
+const FH_OBSERVER: u32=19
+
+@export_abi
+pub fn fh_metadata_step(edit state: FhNames, request: FhIo, completions: Slice[u64]) -> FhIo:
+	facets no_gc, fuel
+	certify no_alloc
+	let read=request.op==FH_READ_EVENT
+	if (not read and request.op!=FH_LOOKUP) or completions.len%6!=0:
+		return fh_core_terminal(code: 6, done: 0, remaining: 0, index: 0)
+	let steps=completions.len/6
+	var op=FH_STAT
+	if read: op=0
+	if (request.flags&2)!=0: op=FH_OBSERVER
+	var answer: u64=0
+	var code: u32=0
+	for i in 0..<steps:
+		if op==0 or ((request.flags&1)!=0 and i==request.index):
+			return fh_core_terminal(code: 6, done: 0, remaining: 0, index: i)
+		let err=completions[6*i+1]
+		if op==FH_OBSERVER:
+			op=0
+			if err==0:
+				if not read: op=FH_STAT
+			else:
+				code=fh_read_error(err)
+				if read:
+					if (request.flags&4)!=0: state.armed=1
+					let changed=fh_names_state(edit s: state, op: 2, error: fh_core_error(err), exhausted: false)
+					answer=as_u64(changed)
+		else:
+			op=0
+			if err==0: answer=1
+			if err!=0 and err!=2: code=fh_core_error(err)
+	if op==0: return fh_core_terminal(code:, done: answer, remaining: 0, index: steps)
+	if (request.flags&1)!=0 and request.index==steps:
+		return fh_core_terminal(code: 7, done: 0, remaining: 0, index: steps)
+	var arg: u64=0
+	if op==FH_OBSERVER: arg=as_u64(request.op)
+	return fh_core_next(op:, fd: 0, at: 0, n: 0, pos: arg, index: steps)

@@ -1,0 +1,52 @@
+// Each span is relative to its call's immutable byte loan.
+record SeamSpan:
+	start: u32
+	end: u32
+
+record SeamFailure:
+	code: u32
+	message: SeamSpan
+	reason: SeamSpan
+
+record SeamHttp:
+	flags: u32
+	limit: u32
+	cache: u32
+	redirect: u32
+	preload: SeamSpan
+
+record SeamMessage:
+	event: SeamSpan
+	id: SeamSpan
+	data: SeamSpan
+
+record SeamListen:
+	takeover: bool
+	timed: bool
+	timeout: u32
+	line_bytes: u32
+	connections: u32
+
+record SeamConnection:
+	id: u64
+	received: u64
+	sent: u64
+
+record SeamListenView:
+	address: SeamSpan
+	connections: SeamSpan
+
+record SeamLaunch:
+	count: u32
+	used: u32
+
+record SeamReach:
+	origin: u32
+	substitute: u32
+
+record SeamUrl:
+	colon: u32
+	host: u32
+	path: u32
+	query: u32
+	fragment: u32

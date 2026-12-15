@@ -2,10 +2,11 @@ from pathlib import Path
 
 
 def source():
-    files = ["vendor/base/004/text.lsrk", "vendor/base/libm/integral.lsrk",
-             "vendor/base/libm/remainder.lsrk", "vendor/num/records.lsrk", "vendor/num/writer.lsrk",
+    files = ["vendor/base/004/text.lsrk", "vendor/base/005/libm/integral.lsrk",
+             "vendor/base/005/libm/remainder.lsrk", "vendor/num/records.lsrk", "vendor/num/writer.lsrk",
              "vendor/num/date.lsrk", "timers.lsrk", "format.lsrk", "live_time.lsrk"]
-    return "\n".join(Path(f).read_text() for f in files)
+    import os
+    return Path(os.environ.get("CP_SCHEMA","../types.lsrk")).read_text()+"\n".join(Path(f).read_text() for f in files)
 
 
 def literal(h):
@@ -43,6 +44,9 @@ def replay(data, selected=None):
                 if op == 'frame':
                     base, k, v = args
                     body += check(f'f64_to_bits(cp_clocks_virtual_frame(base: f64_from_bits({base}), k: {k}))=={v}')
+                elif op == 'step':
+                    flags, ms, live, now, cutoff, nominal, anchor, k, after, next_k, rearmed, done, final_ms = args
+                    body += check(f'cp_clocks_fired(flags: {flags}, ms: {ms}, live: {boolean(live)}, now: {now}, cutoff: {cutoff}, nominal: {nominal}, anchor: {anchor}, k: {k}, after: {after}, next_k: {next_k}, rearmed: {rearmed}, done: {done}, final_ms: {final_ms})')
                 elif op == 'format':
                     dt, now, off, fmt, text, reserve, delay, valid = args
                     body += check(f'cp_clocks_expect(dt: {dt}, now: {now}, off: {off}, name: b"{fmt}", text: {literal(text)}, reserve: {literal(reserve)}, delay: {delay}, valid: {boolean(valid)})')
@@ -65,3 +69,21 @@ def replay(data, selected=None):
                     raise ValueError(op)
             tests += func(op+str(start),body)
     return tests
+
+
+def stages(cases):
+    body = """\tvar rows: FixedArray[u64, 14]=fixed_new()
+\tvar bytes: FixedArray[u8, 320]=fixed_new()
+\tvar effects: FixedArray[u64, 7]=fixed_new()
+"""
+    before = '0'
+    for at, tag, dt, fmt, offset, changed, count, due, text, reserve, has in cases:
+        for i, val in enumerate([tag, dt, fmt]):
+            if val != '-':
+                bits = val if i == 1 else '0'
+                s = '' if i == 1 else val
+                body += check(f'cp_live_times_write(edit rows: rows.as_mut_slice(), edit bytes: bytes.as_mut_slice(), id: 5, op: {i}, present: true, bits: {bits}, text: b"{s}")==0')
+        body += check(f'cp_live_times_stage(edit rows: rows.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit effects: effects.as_mut_slice(), at: f64_from_bits({at}), epoch: 0.0, offset: f64_from_bits({offset}), changed: {str(before!=offset).lower()})==0')
+        before = offset
+        body += check(f'cp_clocks_snapshot(rows: rows.as_slice(), bytes: bytes.as_slice(), effects: effects.as_slice(), changed: {boolean(changed)}, count: {count}, due: {0 if due=="-" else due}, has_due: {str(due!="-").lower()}, text: {literal(text)}, reserve: {literal(reserve)}, has_text: {boolean(has)})')
+    return func("stage", body)

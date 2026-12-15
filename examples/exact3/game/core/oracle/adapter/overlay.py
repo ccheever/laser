@@ -90,15 +90,15 @@ if joined:
     start = s.index('        let found = schema')
     end = s.index('        let store = &self.world.store;', start)
     p.write_text(s[:start] + (here / 'columns.rs').read_text() + s[end:])
-    # Preserve the trait, histories, diagnostic formatting and panic text.
-    # K decides admission, epochs, cleanup, comparison and diagnostic keys.
+    # The host runs operations on its real histories. K schedules their
+    # captures, steps, hashes, diagnostic and release, including early exit.
     p = src / 'scratch.rs'
     s = p.read_text()
     start = s.index('struct Slot {')
     end = s.index('#[cfg(debug_assertions)]\nmod proof {')
     s = s[:start] + (here / 'scratch.rs').read_text() + '\n' + s[end:]
-    start = s.index('                if kept != loaded || kept != opened {')
-    end = s.index('\n            }\n            Ok(())', start)
+    start = s.index('            for _ in 0..ticks {')
+    end = s.index('\n        }', start)
     s = s[:start] + (here / 'proof.rs').read_text().rstrip() + s[end:]
     p.write_text(s)
 for file in (root / 'game').rglob('*.rs'):

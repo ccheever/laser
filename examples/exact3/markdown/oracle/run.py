@@ -14,6 +14,10 @@ D=Path(os.environ["D"])
 laser=os.environ["LASER"]
 build_only=sys.argv[1:]==["build"]
 def pin(key,filename,tree):
+    if key=="COMPILER_PIN":
+        for var in ["K_PIN","LASER_PIN"]:
+            if os.environ.get(var):
+                return subprocess.check_output(["printenv",var],text=True).strip()
     if os.environ.get("KPORT"):
         path=Path(os.environ["KPORT"])/filename
         if path.is_file():
@@ -74,6 +78,10 @@ if build_only:
     sys.exit(0)
 run(2,'bash','oracle/ref.sh',expect=['ok. 20 passed','ok. 68 passed','ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered'])
 run(2,'bash','oracle/capture.sh',expect=['ok. 93 passed; 0 failed'])
+run(2,'rustc','--edition','2021','-O','oracle/unicode.rs','-o',D/'unicode')
+if subprocess.check_output([D/'unicode'])!=Path('unicode.lsrk').read_bytes():
+    raise SystemExit("Unicode alphanumeric boundaries differ from pinned Rust")
+result['unicode_check']="matched all Rust scalar boundaries"
 run(2,'bash','oracle/refusals.sh',expect=['ok. 2 passed; 0 failed'])
 run(2,'python3','oracle/vectors.py',expect=['^[0-9]+ vectors'])
 words,count,pilot=(D/'sizes').read_text().split()
@@ -91,13 +99,15 @@ run(2,'node','oracle/wasm.js',D/'md.wasm',D/'vectors.bin',words,count,expect=[f'
 run(2,laser,'build',md,'--target=native64','--release','--lean','--force-all-checks','--emit-abi',D/'checked',expect=['CheckIr sites approved by Lean'])
 run(2,'clang','-O1','-ffp-contract=off','-fsanitize=address,undefined','-fno-sanitize-recover=all','-I',D/'checked',D/'checked/md.c','oracle/replay.c','-o',D/'checked-test')
 run(2,D/'checked-test',D/'vectors.bin',words,count,expect=[f'replayed {count} vectors'])
+run(2,'python3','oracle/generate.py',expect=['^198656 vectors from 65536 generated documents','^replayed 198656 vectors on Wasm32'])
 run(2,'python3','oracle/pilot.py',expect=['^3-arm '])
 result['pilot_results']=json.loads((D/'pilot-results.json').read_text())
 run(2,'python3','oracle/audit.py',expect=['matched 93'])
 run(2,'python3','oracle/mutations.py',expect=['^refused '])
 run(2,'python3','oracle/corpus.py',expect=['^matched .* committed vectors'])
 run(2,'python3','oracle/fault.py',expect=['^replayed .* vectors','^matched private guards'])
-run(3,'bash','oracle/adapter/run.sh',expect=['ok. 20 passed','ok. 69 passed','ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered','ok. 3 passed','^matched exact-markdown runtime request','^matched llp-terminal runtime request','test apply_order .*ok','test admission::abi_boundaries .*ok'])
+run(2,'python3','oracle/recheck.py',expect=['^refused '])
+run(3,'bash','oracle/adapter/run.sh',expect=['ok. 20 passed','ok. 69 passed','ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered','ok. 3 passed','^matched exact-markdown runtime request','^matched llp-terminal runtime request','test apply_order .*ok','test admission::abi_boundaries .*ok','matched large 8506923','matched large 9000000'])
 result['complete']=True
 save()
 print("All Markdown gates passed.")

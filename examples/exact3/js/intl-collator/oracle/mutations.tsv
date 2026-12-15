@@ -12,4 +12,4 @@ k==2 and (flags&8)==0	k==2 and (flags&8)!=0
 CollationRootV1	CollationRootsV1
 Hit the end of buffer	End of buffer
 upper=true	upper=false
-if word!=0x65757274: size	if word==0x65757274: size
+if keywords and size==8	if keywords and size==9

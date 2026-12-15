@@ -34,3 +34,22 @@ a presence tag above an unsigned slot index. Lookup tag 2 means awaiting.
 Save clones the callback to the undo index when posted. Retire drops the
 returned undo slot. Restore transfers it to the returned live slot.
 The bridge demonstrates all transfers including the no-source cases.
+
+## Audit update
+
+The group join includes lists for graph normalization and the tree vendor
+validator immediately before tree. The full crate still gets the same
+validator from text. The production manifest and LaLeafFrame layout are
+unchanged. The standalone runner publishes fresh evidence under
+CARGO_TARGET_DIR/leaf. When the lead runs a copy under CARGO_TARGET_DIR
+and removes that copy's previous evidence, the runner also writes the
+new report into that copy for collection.
+
+Check la_leaf_post_guard before borrowing a node or comparing epochs.
+An absent live node refuses before an identity match or a stale epoch.
+The adapter asks about identity and staleness before querying final-block
+flags. A status of LA_LEAF_INSTALL requires a fragment key. Pass the
+terminal status and key absence to la_leaf_install_status before graph
+insertion. LA_LEAF_MISSING_KEY and LA_LEAF_BAD_RESTORE model panics.
+The table accepts a u64 retention bound to check for values above the
+u32 loan limit. A limit refusal leaves the active prefixes intact.

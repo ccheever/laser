@@ -34,6 +34,9 @@ pub fn boundaries(id: usize, visit: &mut dyn FnMut(Words)) {
         }
         ("sin" | "cos" | "sincos" | "tan", false) => {
             for x in [
+                0x413a5d8427e413c8,
+                0x413a5d8427e41396,
+                0x4012d97d00000000,
                 0x42f938db8e9b7fcf,
                 0x40f8ac3800000000,
                 0xc0feca06315c6c15,
@@ -44,8 +47,21 @@ pub fn boundaries(id: usize, visit: &mut dyn FnMut(Words)) {
                 visit([x, 1, 0]);
             }
         }
+        ("pow", false) => {
+            visit([0x7ff8000000001234, inf + 1, 0]);
+            // y*log2(1.5) rounds to 1024 with a negative low term.
+            for y in 0x409b5a288307f4a2..=0x409b5a288307f4a4 {
+                visit([0x3ff8000000000000, y, 0]);
+            }
+        }
         ("log1p", false) => visit([0x4343109520000005, 0, 0]),
         ("pow", true) => {
+            for y in [128.0, -150.0] {
+                let exponent = bits(y / 1.5_f64.log2());
+                for b in exponent - 1..=exponent + 1 {
+                    visit([0x3fc00000, b, 0]);
+                }
+            }
             visit([0x3f7ffff7, 0xcd0c9090, 0]);
             visit([0x3f7ffff5, 0x4d0fed32, 0]);
         }
@@ -54,7 +70,7 @@ pub fn boundaries(id: usize, visit: &mut dyn FnMut(Words)) {
             visit([0, inf, 0x7ff8000000001234]);
             visit([0x40f86a0000000000, inf + 1, inf + 2]);
         }
-        ("fmod" | "pow", false) => visit([0x7ff8000000001234, inf + 1, 0]),
+        ("fmod", false) => visit([0x7ff8000000001234, inf + 1, 0]),
         ("hypot", true) => visit([inf + 1, inf + 2, 0]),
         _ => {}
     }
@@ -70,6 +86,8 @@ pub fn boundaries(id: usize, visit: &mut dyn FnMut(Words)) {
     };
     match name {
         "hypot" => {
+            visit([inf, inf - 1, 0]);
+            visit([inf - 1, inf, 0]);
             for e in if single { [67, 187] } else { [573, 1533] } {
                 for x in [(e << p) - 1, e << p, (e << p) + 1] {
                     visit([x, x, 0]);
@@ -81,6 +99,9 @@ pub fn boundaries(id: usize, visit: &mut dyn FnMut(Words)) {
             }
         }
         "fma" => {
+            // Halfway above 2. A zero addend limb must not generate a carry.
+            visit([one + 1, one, one]);
+            visit([one, one + 1, one]);
             for a in [1, 2, 1 << p, one - 1, one, one + 1, one + 2, inf - 1] {
                 for b in [1, one - (1 << p), one - 1, one, one + 1, inf - 1] {
                     let rounded = if single {
@@ -190,5 +211,109 @@ pub fn boundaries(id: usize, visit: &mut dyn FnMut(Words)) {
             }
         }
         _ => {}
+    }
+}
+
+// Compare both sides of the high-word tests. A binary64 bucket spans 2^32
+// consecutive bit patterns, so its last word matters as well as its first.
+pub fn cutoffs(id: usize, visit: &mut dyn FnMut(Words)) {
+    let single = id % 2 == 1;
+    let name = NAMES[id & !1];
+    let (sign, one, shift) = if single {
+        (1u64 << 31, 0x3f800000u64, 0)
+    } else {
+        (1u64 << 63, 0x3ff0000000000000u64, 32)
+    };
+    let thresholds: &[u64] = match (name, single) {
+        ("exp" | "expm1", true) => &[
+            0x33000000, 0x39000000, 0x3eb17218, 0x3f851592, 0x4195b844, 0x42b17217, 0x42b17218,
+            0x42cff1b5,
+        ],
+        ("exp" | "expm1", false) => &[
+            0x3c900000, 0x3e300000, 0x3fd62e42, 0x3ff0a2b2, 0x4043687a, 0x40862e42, 0x40874910,
+        ],
+        ("exp2", false) => &[0x3c900000, 0x40900000, 0x4090cc00],
+        ("exp2", true) => &[0x33000000, 0x43000000, 0x43160000],
+        ("log1p", true) => &[0x33800000, 0x3ed413d0, 0x3e95f619, 0x4b800000],
+        ("log1p", false) => &[0x3ca00000, 0x3fda827a, 0x3fd2bec4, 0x43400000],
+        ("log" | "log10" | "log2", false) => &[0x3fe6a09e, 0x3ff6a09e],
+        ("log" | "log10" | "log2", true) => &[0x3f3504f3, 0x3fb504f3],
+        ("sin" | "cos" | "sincos" | "tan", false) => &[
+            0x3e400000, 0x3e46a09e, 0x3e500000, 0x3fe59428, 0x3fe921fb, 0x3ff921fb, 0x4002d97c,
+            0x400921fb, 0x400f6a7a, 0x4012d97c, 0x4015fdbc, 0x401921fb, 0x401c463b, 0x413921fb,
+        ],
+        ("asin" | "acos" | "atan", true) => &[
+            0x32800000, 0x39800000, 0x3ee00000, 0x3f300000, 0x3f980000, 0x401c0000, 0x4c800000,
+        ],
+        ("asin" | "acos" | "atan", false) => &[0x3c600000, 0x3e500000, 0x3fef3333, 0x44100000],
+        ("cbrt", false) => &[0x3ff00000, 0x4009b782, 0x401a202b],
+        _ => &[],
+    };
+    for &h in thresholds {
+        for x in [
+            (h << shift) - 1,
+            h << shift,
+            (h << shift) + 1,
+            ((h + 1) << shift) - 1,
+            (h + 1) << shift,
+        ] {
+            for s in [0, sign] {
+                visit([x | s, 0, 0]);
+                if name == "sincos" {
+                    visit([x | s, 1, 0]);
+                }
+            }
+        }
+    }
+    if name == "atan2" || name == "hypot" {
+        let gap = if single { 26 << 23 } else { 64 << 52 };
+        for i in [one - gap - 1, one - gap, one - gap + 1, one - (gap >> 1)] {
+            for s in [0, sign] {
+                for t in [0, sign] {
+                    visit([one | s, i | t, 0]);
+                    visit([i | s, one | t, 0]);
+                }
+            }
+        }
+    }
+    if name == "pow" {
+        let edges = if single {
+            [0x3f7ffff8, 0x3f800007, 0x3f9cc471, 0x3fddb3d7]
+        } else {
+            [0x3fefffff, 0x3ff00000, 0x3ff3988e, 0x3ffbb67a]
+        };
+        let powers = if single {
+            [0x4b000000, 0x4d000000, 0x3fa00000]
+        } else {
+            [0x41e00000, 0x43f00000, 0x3ff40000]
+        };
+        for a in edges {
+            for x in [
+                (a << shift) - 1,
+                a << shift,
+                ((a + 1) << shift) - 1,
+                (a + 1) << shift,
+            ] {
+                for b in powers {
+                    for y in [
+                        (b << shift) - 1,
+                        b << shift,
+                        ((b + 1) << shift) - 1,
+                        (b + 1) << shift,
+                    ] {
+                        for s in [0, sign] {
+                            visit([x, y | s, 0]);
+                            visit([x | sign, y | s, 0]);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if name == "cbrt" && !single {
+        for x in [0x3ff143b6c42e94b2, one + 3, one + 6] {
+            visit([x, 0, 0]);
+            visit([x | sign, 0, 0]);
+        }
     }
 }
