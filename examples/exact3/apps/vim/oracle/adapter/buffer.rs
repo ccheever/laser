@@ -1,4 +1,4 @@
-use super::k;
+use super::{k, message};
 use std::path::{Path, PathBuf};
 #[derive(Clone, Debug, Default)]
 pub struct Register {
@@ -67,7 +67,7 @@ impl Buffer {
         self.refresh_search()
     }
     pub fn open_file(p: &Path) -> Result<Self, String> {
-        let content = if p.exists() {
+        let content = if k::vim_file(false, p.exists(), false).unwrap() == 1 {
             std::fs::read_to_string(p).map_err(|e| format!("open {}: {e}", p.display()))?
         } else {
             String::new()
@@ -81,20 +81,21 @@ impl Buffer {
         b
     }
     pub fn save(&mut self, target: Option<&Path>) -> Result<String, String> {
-        let p = target
-            .or(self.path.as_deref())
-            .ok_or("E32: No file name")?
-            .to_owned();
+        let p = match k::vim_file(true, target.is_some(), self.path.is_some()).unwrap() {
+            1 => target.unwrap().to_owned(),
+            2 => self.path.clone().unwrap(),
+            _ => return Err(message(6, "", 0, 0)),
+        };
         let bytes = self.bytes(true);
         let result = std::fs::write(&p, &bytes);
         self.dirty = k::vim_saved(&mut self.m, result.is_ok()).unwrap();
         result.map_err(|e| format!("write {}: {e}", p.display()))?;
         self.path = Some(p.clone());
-        Ok(format!(
-            "\"{}\" {}L, {}B written",
-            p.display(),
+        Ok(message(
+            17,
+            &p.to_string_lossy(),
             self.lines.len(),
-            bytes.len()
+            bytes.len(),
         ))
     }
     pub fn text(&self) -> String {
@@ -186,11 +187,7 @@ impl Buffer {
     }
     pub fn yank_range(&mut self, r: usize, c: usize, er: usize, ec: usize, l: bool) -> String {
         let (n, _) = self.call_edit(8, r, c, er, ec, l as u32, "");
-        if !l {
-            "yanked".into()
-        } else {
-            format!("{n} line{} yanked", if n == 1 { "" } else { "s" })
-        }
+        message(15, "", l as usize, n)
     }
     pub fn delete_range(
         &mut self,

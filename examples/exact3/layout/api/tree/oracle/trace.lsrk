@@ -1,0 +1,93 @@
+fn la_tree_record(m, h: Slice[u64], root, k: LaNodeKey) -> u64:
+	facets fuel
+	let n=la_layout_tree_node_info(m:, node: k)
+	let d=la_layout_tree_deps(m:, node: root)
+	let hints=la_layout_tree_hints(m:, node: root)
+	let text=la_layout_tree_text_source(m:, node: k)
+	let list=la_layout_tree_children(m:, node: root)
+	var hash: u64=1
+	hash=(hash*%65599)+%la_simple_tree_turn(m)
+	hash=(hash*%65599)+%la_layout_tree_natural_gen(m)
+	hash=(hash*%65599)+%la_layout_tree_epoch(m:, node: root)
+	hash=(hash*%65599)+%n.epoch
+	hash=(hash*%65599)+%n.style_epoch
+	hash=(hash*%65599)+%as_u64(n.hints.node_flags)
+	hash=(hash*%65599)+%hints.unproven_natural_height
+	hash=(hash*%65599)+%hints.intrinsic_depends_on_block
+	hash=(hash*%65599)+%d.percentage.first
+	hash=(hash*%65599)+%d.percentage.second
+	hash=(hash*%65599)+%d.available_block
+	hash=(hash*%65599)+%d.nan_lengths
+	hash=(hash*%65599)+%d.clearance
+	hash=(hash*%65599)+%la_tree_bit(la_layout_tree_has_unread_keywords(m:, node: root))
+	hash=(hash*%65599)+%la_tree_bit(la_layout_tree_check_subtree(m:, h:, node: root)!=0)
+	hash=(hash*%65599)+%as_u64(list.count)
+	hash=(hash*%65599)+%as_u64(text.bytes.count)
+	hash=(hash*%65599)+%text.version.value
+	hash=(hash*%65599)+%as_u64(la_layout_tree_paragraph_limit(m:, node: k))
+	hash=(hash*%65599)+%la_tree_bit(n.has_leaf)
+	let count=list.count
+	for j in 0..<count:
+		let c=la_tree_unpack(h[list.start+j])
+		hash=(hash*%65599)+%as_u64(c.index)
+		hash=(hash*%65599)+%as_u64(c.generation)
+	return hash
+
+fn la_tree_fixture_width(bits: u32) -> LaBoxStyle:
+	var s=la_box_style_default()
+	s.display=2
+	var host=s.host
+	var value=la_tree_px(bits)
+	if bits==0:
+		value.tag=2
+		value.word=1056964608
+	host.size=LaLengthPair(first: value, second: la_tree_init_length_value())
+	s.host=host
+	return s
+
+fn la_tree_trace(edit m: Slice[u64], edit h: Slice[u64], edit crossed: Slice[u64], edit seen: Slice[u64]) -> u32:
+	facets fuel
+	let _=la_simple_tree_new(edit m:, edit h:, identity: 1)
+	let _=la_tree_mutations_removed_nodes(edit m:)
+	let fixed=la_tree_fixture_width(1123024896)
+	let root=la_simple_tree_insert(edit m:, edit h:, parent: la_tree_none(), style: fixed, edit crossed:, local: false)
+	let child=la_simple_tree_insert(edit m:, edit h:, parent: root, style: fixed, edit crossed:, local: false)
+	if not root.present or not child.present: return 1
+	let k=child.node
+	seen[0]=la_tree_record(m:, h:, root: root.node, k:)
+	let _=la_simple_tree_begin_turn(edit m:)
+	let _=la_simple_tree_touch_local(edit m:, key: k)
+	seen[1]=la_tree_record(m:, h:, root: root.node, k:)
+	let _=la_simple_tree_begin_turn(edit m:)
+	for i in 0..<4:
+		var bits: u32=0
+		if i==1: bits=1119092736
+		if i==3: bits=1123024896
+		let leaf=LaTreeLeaf(member: i!=3, ready: i!=3, source: i, final_height: false)
+		if not la_tree_leaf_edit(edit m:, edit h:, key: k, leaf:, edit crossed:, local: true): return 2
+		let _=la_simple_tree_set_style(edit m:, edit h:, key: k, style: la_tree_fixture_width(bits), edit crossed:, local: true)
+		seen[i+2]=la_tree_record(m:, h:, root: root.node, k:)
+	if not la_simple_tree_set_text(edit m:, edit h:, key: k, text: b"\x0a", edit crossed:, local: false): return 3
+	var s=la_box_style_default()
+	s.display=14
+	s.writing=LaWriting(mode: 3, direction: 0)
+	let _=la_simple_tree_set_style(edit m:, edit h:, key: k, style: s, edit crossed:, local: false)
+	seen[6]=la_tree_record(m:, h:, root: root.node, k:)
+	var t=la_tree_init_text_style()
+	t.white_space=4
+	let _=la_simple_tree_set_text_style(edit m:, edit h:, key: k, style: t, edit crossed:, local: false)
+	let _=la_simple_tree_set_paragraph_limit(edit m:, key: k, limit: 3, local: false)
+	seen[7]=la_tree_record(m:, h:, root: root.node, k:)
+	let middle=la_simple_tree_insert(edit m:, edit h:, parent: root, style: la_box_style_default(), edit crossed:, local: false)
+	s.display=2
+	let last=la_simple_tree_insert(edit m:, edit h:, parent: root, style: s, edit crossed:, local: false)
+	if not la_simple_tree_reparent(edit m:, edit h:, key: k, parent: middle.node, index: 0, edit crossed:, local: false): return 4
+	seen[8]=la_tree_record(m:, h:, root: root.node, k:)
+	if not la_simple_tree_reparent(edit m:, edit h:, key: k, parent: root.node, index: 0, edit crossed:, local: false): return 5
+	seen[9]=la_tree_record(m:, h:, root: root.node, k:)
+	var journal: FixedArray[u64, 8]=fixed_new()
+	if not la_simple_tree_remove(edit m:, edit h:, key: last.node, edit pending: crossed, edit removed: journal.as_mut_slice()): return 6
+	let fresh=la_simple_tree_insert(edit m:, edit h:, parent: root, style: la_box_style_default(), edit crossed:, local: false)
+	if fresh.node.index!=last.node.index or m[7]!=1 or journal[0]!=la_tree_pack(last.node): return 7
+	seen[10]=la_tree_record(m:, h:, root: root.node, k:)
+	return 0

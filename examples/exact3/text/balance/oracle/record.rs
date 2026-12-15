@@ -3,6 +3,7 @@ use exact_text_balance as rust;
 use std::{cell::RefCell, task::Poll};
 
 thread_local! {static LOG: RefCell<Vec<u8>>=RefCell::new(vec![]);}
+thread_local! {static JOBS: std::cell::Cell<usize>=const {std::cell::Cell::new(0)};}
 fn put(x: u32) {
     LOG.with(|log| log.borrow_mut().extend_from_slice(&x.to_le_bytes()));
 }
@@ -13,10 +14,14 @@ fn budget(b: &Budget) {
 // The two construction-time private assertions need the original fields.
 // The instrumented copy differs only in visibility. Polls use the linked crate.
 #[allow(dead_code)]
-mod inspected { include!("../private.rs"); }
+mod inspected {
+    include!("../private.rs");
+}
 impl std::ops::Deref for Balance {
     type Target = inspected::Balance;
-    fn deref(&self) -> &Self::Target { &self.fields }
+    fn deref(&self) -> &Self::Target {
+        &self.fields
+    }
 }
 struct Balance {
     job: Box<dyn exact_text::lines::BalanceSearch>,
@@ -24,6 +29,7 @@ struct Balance {
 }
 impl Balance {
     fn new(n: usize, g: &[usize], w: LayoutUnit, m: usize) -> Self {
+        JOBS.with(|count| count.set(count.get() + 1));
         put(0);
         put(n as u32);
         put(g.len() as u32);
@@ -126,5 +132,8 @@ fn main() {
     }
     let mut s = Balance::new(1, &[], LayoutUnit::ZERO, 0);
     let _ = s.poll(&mut Budget::new(0), |_, _| panic!());
+    JOBS.with(|count| {
+        std::fs::write("counts.txt", format!("{} search traces", count.get())).unwrap()
+    });
     LOG.with(|log| std::fs::write("vectors.bin", &*log.borrow()).unwrap());
 }

@@ -65,3 +65,57 @@ when a Rust signature requires static text. The launch shim holds one
 mutex across a K lookup and any requested environment read. K chooses
 the row, retention, miss caching, growth request and publication.
 The single-threaded oracle does not establish cross-thread scheduling.
+
+## State traces
+
+The store replay records occupancy, publication, durability, revision,
+copy charge and read outcome before and after two operations, restore
+and read. It covers a single pre-indexed key at a time. The K log uses
+offsets in an unpublished slab and restores the high water mark on
+rollback. Tests include refusal under a missing capability and plaintext
+discard on locked open. The socket traces compare sticky errors, code
+and byte limits, mapper identity and stale tickets. Full canonical
+projection, kept records, undo across other collections and host sharing
+are still outside this comparison. An initial WebAssembly Lean failure
+in the transaction replay cleared after extracting the iteration.
+
+## Authentication
+
+1004 observations, 84 replay groups, 71 mutations rejected and 88
+integrated replacements. URL boundaries are indices. Percent decoding
+uses base_scalar to replace malformed subsequences. Carrier selection
+and callback comparison operate on the original UTF-8 bytes. The
+diagnostic vectors check exact refusals and distinguish a fixture from
+another URL carrying an id_token_hint. The equality fold has no
+data-dependent exit in source. Timing properties of generated machine
+code are unverified. An early link failure, redefinition of
+laser_rom_replay_SEAM_AUTH_URL, was a duplicate constant in the join.
+The existing request constant is now the only definition.
+
+## Fetch and typed values
+
+The hosted join includes the unmodified js/value graph, JSON pointer,
+GraphQL, projection and encode paths. The shared DAG and both 64-field
+orders come from the test's own PlanBuilder setup. The harness transports
+rows and typed values as little-endian payloads. A synthetic root record
+contains the variables. K validates and sorts those rows and converts
+number tokens to ECMAScript output with the num dependency. The portable
+visitor counts values, including containers and excluding object keys.
+An adapter binding name collision (word) was fixed with le_word.
+
+The hosted ABI assumes well-formed topologically numbered plan rows.
+Non-topological user-built plans, depth limits on invalid requests and
+field-specific diagnostics on bad arguments still need parity. Rust
+retains header iteration, secret callbacks, serving-origin lookup and
+conversion of Plan rows and owned Result values. The read side uses
+jv_project_source for valid plans. Only basic projection, JSON pointer
+and GraphQL outcomes are differential here. The js/value Arena backend
+cannot build on wasm32 at this pin. The portable part runs on both
+targets. The hosted test count includes two unchanged dependency tests.
+
+The original Plan value writer has two numeric policies for negative
+zero. Mode 1 preserves shortest output, mode 2 maps negative zero to
+zero. The seam's local event reader substitutes for unavailable plan
+value traversal. Num and base supply number and JSON text primitives.
+The preload adapter builds the marker in K. Opaque parser identity and
+actual lookup still use the host callback.

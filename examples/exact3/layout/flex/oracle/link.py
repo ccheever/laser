@@ -1,0 +1,128 @@
+"""Launch landed checks in dependency order and build one copy of each declaration."""
+import csv
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+from schema import probe
+from workspace import LASER, OUT, run
+
+
+def assignments():
+    with open("coverage.csv") as f:
+        rows = list(csv.DictReader(f))
+    sizes = {r["rust_path"]: int(r["rust_lines"]) for r in rows}
+    assert len(sizes) == len(rows) == 22
+    groups = {}
+    with open("GROUPS.tsv") as f:
+        table = csv.DictReader(f, delimiter="\t")
+        assert table.fieldnames == ["group", "paths", "needs", "ready", "state"]
+        for row in table:
+            name = row["group"]
+            assert name not in groups and re.fullmatch("[a-z0-9_]+", name)
+            assert row["needs"] == "-" or set(row["needs"].split(",")) <= groups.keys()
+            assert row["ready"] in ("yes", "no") and row["state"] in ("lead", "open", "done")
+            lines = sum(sizes.pop(path) for path in row["paths"].split(","))
+            assert 800 <= lines <= 6000, (name, lines)
+            groups[name] = lines
+    assert not sizes
+    return groups
+
+
+def production(folder, target):
+    manifest = folder / ("SOURCES." + target)
+    if not manifest.exists():
+        manifest = folder / "SOURCES"
+    if manifest.exists():
+        paths = [folder / s.strip() for s in manifest.read_text().splitlines()
+                 if s.strip() and not s.lstrip().startswith("#")]
+    else:
+        paths = sorted(p for p in folder.rglob("*.lsrk")
+                       if not {"oracle", "tests", "vendor", "fixtures"} & set(p.parts)
+                       and p.stem not in ("bench", "test", "tests") and not p.stem.startswith("test_")
+                       and not p.stem.endswith("_tests"))
+    for path in paths:
+        assert folder.resolve() in path.resolve().parents and path.is_file() and path.suffix == ".lsrk", path
+    return list(map(str, paths))
+
+
+def joined(paths):
+    assert len(paths) == len(set(paths))
+    owners, calls = {}, set()
+    parts = []
+    for path in paths:
+        source = Path(path).read_text()
+        clean = re.sub(r"//[^\n]*", "", source)
+        for name in re.findall(r"^(?:pub )?(?:fn|record|sum|owner|slab|const) +(\w+)", clean, re.M):
+            if name in owners:
+                raise ValueError(f"duplicate {name} in {path} and {owners[name]}")
+            owners[name] = path
+        calls.update(re.findall(r"\b((?:fx_|la_|lu_|lb_|base_|Fx[A-Z]|La[A-Z]|Lu[A-Z]|Lb[A-Z])\w*)\(", clean))
+        parts.extend(line for line in source.splitlines() if not line.startswith('from "'))
+    missing = sorted(calls - owners.keys())
+    if missing:
+        raise ValueError(f"unresolved joined calls {missing}")
+    return "\n".join(parts) + "\n", len(owners)
+
+
+def build(groups, target):
+    paths = Path("vendor/SOURCES").read_text().splitlines()
+    if target == "wasm32":
+        native = ("unit/distribution.lsrk", "bands/index.lsrk", "bands/tree.lsrk")
+        paths = [p for p in paths if not p.endswith(native)]
+    paths.append("shared.lsrk")
+    for group in groups:
+        paths.extend(production(Path(group), target))
+    body, symbols = joined(paths)
+    name = f"link_{target}.lsrk"
+    (OUT / name).write_text(body)
+    args = ["build", name, f"--target={target}", "--release", "--lean", "--json"]
+    result = json.loads(run(LASER, *args, log=target + "-link.json").stdout)
+    assert result["ok"] and result["verification_mode"] == "lean4"
+    total, approved = result["lean_total"], result["lean_approved"]
+    print(target, "combined", symbols, "symbols", approved, "of", total, "approved")
+    return dict(command="laser " + " ".join(args), paths=paths,
+                sha256=hashlib.sha256(body.encode()).hexdigest(), symbols=symbols,
+                approved=approved, total=total, residual=total-approved)
+
+
+def check_groups(groups):
+    results = {}
+    for name in groups:
+        script = Path(name) / "check.sh"
+        if not script.is_file():
+            continue
+        print("checking", name, flush=True)
+        env = dict(os.environ)
+        if "LANE_ROOT" in env:
+            env["BASH_ENV"] = str(Path(env["LANE_ROOT"]) / "lane-env.sh")
+        res = subprocess.run(["bash", "./check.sh"], cwd=name, env=env)
+        results[name] = dict(command=str(script), status=res.returncode)
+    return results
+
+
+def link(checks):
+    groups = assignments()
+    data = dict(assignments=groups, targets={}, imports=probe())
+    if checks:
+        data["checks"] = check_groups(groups)
+    errors = []
+    for target in ("native64", "wasm32"):
+        try:
+            data["targets"][target] = build(groups, target)
+        except Exception as exc:
+            print(target, exc, flush=True)
+            errors.append(target)
+    errors.extend(g for g, result in data.get("checks", {}).items() if result["status"])
+    data["failed"] = errors
+    if errors:
+        (OUT / "failed-link.json").write_text(json.dumps(data, indent=2) + "\n")
+        raise RuntimeError("failed combined checks " + ", ".join(errors))
+    return data
+
+
+if __name__ == "__main__":
+    Path("vendor/link.json").write_text(json.dumps(link("--checks" in sys.argv), indent=2) + "\n")

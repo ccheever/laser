@@ -7,34 +7,47 @@
       "cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example harvest",
       "rustc -O --edition=2021 --crate-name laser_style --crate-type rlib $CARGO_TARGET_DIR/ks-build/abi/style.rs -Lnative=$CARGO_TARGET_DIR/ks-build/abi -lstatic=style --out-dir $CARGO_TARGET_DIR/ks-build/abi"
     ],
+    "vector_sha256": "2c9216c1154e55b23e636ba3e679b102e6ca546b677b8774b9dd7a817521c45e",
     "vectors": {
       "diagnostic": 5,
       "basis": 160,
       "length": 197,
       "ratio": 136,
       "attempts": 126,
+      "pretty": 10,
       "tactic": 690
     }
   },
   "rung1": {
     "compiler_sha256": "5918895553146ecf5894448c9c7930e3d652e97d534ce76a86027fc08a4c4f92",
-    "sha256": "07b9848b324b33d84cfb0b95cb3e73c76a59b1f22023263fdac53f988b442b96",
+    "sha256": "76c7c5c6e5a0f1c53e974ef9effaa1966dd7204cc9c439d2667688265426a3bc",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/ks-build/style.lsrk --lean --target=native64 --json",
-      "$LASER check position_try.lsrk --json",
-      "$LASER build position_try.lsrk --lean --release --emit-abi $CARGO_TARGET_DIR/ks-build/native --static-lib $CARGO_TARGET_DIR/ks-build/native/libfallback.a --json",
+      "$LASER check $CARGO_TARGET_DIR/ks-build/native/position_try.lsrk --json",
+      "$LASER build $CARGO_TARGET_DIR/ks-build/native/position_try.lsrk --lean --release --emit-abi $CARGO_TARGET_DIR/ks-build/native --static-lib $CARGO_TARGET_DIR/ks-build/native/libfallback.a --json",
+      "$LASER build $CARGO_TARGET_DIR/ks-build/layout/layout.lsrk --release --lean --static-lib $CARGO_TARGET_DIR/ks-build/layout/liblayout.a --emit-abi $CARGO_TARGET_DIR/ks-build/layout --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/layout/layout.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/layout/layout.lsrk --json",
       "$LASER build $CARGO_TARGET_DIR/ks-build/style.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/ks-build/abi --static-lib $CARGO_TARGET_DIR/ks-build/abi/libstyle.a --json"
     ],
     "native64": {
-      "approved": 354,
-      "residual": 183,
-      "functions": 80,
-      "verified": 39
+      "approved": 367,
+      "residual": 188,
+      "functions": 85,
+      "verified": 42
     },
     "native_imports": {
-      "modules": 3,
-      "approved": 43,
-      "residual": 15
+      "modules": 4,
+      "approved": 98,
+      "residual": 46
+    },
+    "layouts": {
+      "records": 125,
+      "fields": 424,
+      "approved": 128,
+      "residual": 1,
+      "passed": 1,
+      "refused": 1
     }
   },
   "rung2": {
@@ -44,6 +57,7 @@
       "length": 197,
       "ratio": 136,
       "attempts": 126,
+      "pretty": 10,
       "tactic": 690
     },
     "commands": [
@@ -87,14 +101,30 @@
       "$LASER test $CARGO_TARGET_DIR/ks-build/diagnostic_interrupt.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/ks-build/diagnostic_failedFormat.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/ks-build/diagnostic_unlock.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ks-build/diagnostic_zeroWrite.lsrk --json"
+      "$LASER test $CARGO_TARGET_DIR/ks-build/diagnostic_zeroWrite.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/pretty_outer.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/pretty_indent.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/basis_invalid.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/basis_invalidBasis.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/pretty_debugDuplicates.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/ratio_invalid.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/attempts_duplicatePayload.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/tactic_sides.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/attempts_cssHole.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/attempts_debugHole.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/attempts_lastByte.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/diagnostic_cancelBefore.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/diagnostic_pastEnd.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/diagnostic_chunkUTF8.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/diagnostic_overrun.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/ratio_shortCss.lsrk --json"
     ],
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 9,
+    "passed": 14,
     "refused": [
       "tactic/range",
       "tactic/opposites",
@@ -135,7 +165,23 @@
       "diagnostic/interrupt",
       "diagnostic/failedFormat",
       "diagnostic/unlock",
-      "diagnostic/zeroWrite"
+      "diagnostic/zeroWrite",
+      "pretty/outer",
+      "pretty/indent",
+      "basis/invalid",
+      "basis/invalidBasis",
+      "pretty/debugDuplicates",
+      "ratio/invalid",
+      "attempts/duplicatePayload",
+      "tactic/sides",
+      "attempts/cssHole",
+      "attempts/debugHole",
+      "attempts/lastByte",
+      "diagnostic/cancelBefore",
+      "diagnostic/pastEnd",
+      "diagnostic/chunkUTF8",
+      "diagnostic/overrun",
+      "ratio/shortCss"
     ]
   },
   "rung3": {
@@ -174,9 +220,11 @@
       "exact-kernel-style": 153,
       "exact-svg-file": 30
     },
-    "diagnostic_replay": {
+    "adapter_replay": {
       "stderr_outputs": 5,
-      "broken_stream": 1
+      "broken_stream": 1,
+      "lines": 1324,
+      "private_pixel_adapter": 197
     }
   },
   "wasm32": {
@@ -187,25 +235,31 @@
       "node oracle/wasm.mjs $CARGO_TARGET_DIR/ks-build/replay.wasm"
     ],
     "wasm32": {
-      "approved": 354,
-      "residual": 183,
-      "functions": 80,
-      "verified": 39
+      "approved": 367,
+      "residual": 188,
+      "functions": 85,
+      "verified": 42
     },
-    "style_bytes": 42306,
-    "replay_bytes": 84891,
+    "style_bytes": 45504,
+    "replay_bytes": 90891,
     "tests": [
       "laser_test_ks_diagnostic",
       "laser_test_ks_diagnostic_failures",
       "laser_test_ks_basis",
+      "laser_test_ks_unit_transport",
       "laser_test_ks_length",
       "laser_test_ks_ratio",
       "laser_test_ks_ratio_capacity",
+      "laser_test_ks_invalid_ratio",
       "laser_test_ks_attempts",
       "laser_test_ks_attempts_storage",
+      "laser_test_ks_attempt_bytes",
+      "laser_test_ks_pretty",
+      "laser_test_ks_debug_transport",
       "laser_test_ks_tactic"
     ]
   },
   "crate_rung3": false,
-  "failures": []
+  "failures": [],
+  "groups": {}
 }

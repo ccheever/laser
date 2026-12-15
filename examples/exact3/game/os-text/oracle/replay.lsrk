@@ -1,11 +1,189 @@
+fn got_matches(a,b: Slice[u8], n: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<n:
+		if a[i]!=b[i]: return false
+	return true
+
+fn got_check_bitmap(data: Slice[u8], raster: bool) -> u32:
+	facets no_gc, fuel
+	var meta: FixedArray[u32,5]=fixed_new()
+	var pixels: FixedArray[u8,1024]=fixed_new()
+	var encoded: FixedArray[u8,1044]=fixed_new()
+	var i: u32=12
+	var n: u32=0
+	if raster:
+		n=got_raster(face: data.read_u32_le(0), gid: data.read_u32_le(4), bits: data.read_u32_le(8), edit meta: meta.as_mut_slice(), edit pixels: pixels.as_mut_slice())
+	else:
+		let len=data.read_u32_le(0)
+		let raw=data.tail(4)
+		i=len+4
+		n=got_decode_bitmap(raw: raw.take(len), edit meta: meta.as_mut_slice(), edit pixels: pixels.as_mut_slice())
+		if n!=0:
+			let src=pixels.as_slice()
+			let size=got_encode_bitmap(meta: meta.as_slice(), pixels: src.take(n), edit dst: encoded.as_mut_slice())
+			if size!=len or not got_matches(a: encoded.as_slice(), b: raw, n: len): return 0
+	if n!=data.read_u32_le(i): return 0
+	if n==0: return i+4
+	for j in 0..<5:
+		if meta[j]!=data.read_u32_le(i+4+j*4): return 0
+	if not got_matches(a: pixels.as_slice(), b: data.tail(i+24), n:): return 0
+	return i+24+n
+
 fn replay_got_bitmap(data: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var i: u32=0
 	while i<data.len:
-		let n=data.read_u32_le(i)
-		let expected=data.read_u32_le(i+4)
-		i+=8
-		let tail=data.tail(i)
-		if got_bitmap_len(tail.take(n))!=expected: return false
+		let n=got_check_bitmap(data: data.tail(i), raster: false)
+		if n==0: return false
 		i+=n
+	return i==data.len
+
+fn replay_got_raster(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<data.len:
+		let n=got_check_bitmap(data: data.tail(i), raster: true)
+		if n==0: return false
+		i+=n
+	return i==data.len
+
+fn replay_got_line(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	var dst: FixedArray[u32,20]=fixed_new()
+	var buf: FixedArray[u8,84]=fixed_new()
+	while i<data.len:
+		let size=data.read_u32_le(i)
+		let tail=data.tail(i+4)
+		let n=got_decode_line(raw: tail.take(size), edit dst: dst.as_mut_slice())
+		if n!=tail.read_u32_le(size): return false
+		if n!=0:
+			let w=dst.as_slice()
+			if got_encode_line(src: w.take(n), edit dst: buf.as_mut_slice())!=size: return false
+			if not got_matches(a: buf.as_slice(), b: tail, n: size): return false
+		for j in 0..<n:
+			if dst[j]!=tail.read_u32_le(size+4+4*j): return false
+		i+=size+8+4*n
+	return i==data.len
+
+fn replay_got_shape(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	var dst: FixedArray[u32,512]=fixed_new()
+	while i<data.len:
+		let row=data.tail(i)
+		let size=row.read_u32_le(0)
+		let len=row.read_u32_le(4)
+		let text=row.tail(20)
+		let raw=text.tail(size)
+		let want=raw.tail(len)
+		let n=got_shape(text: text.take(size), raw: raw.take(len), bits: row.read_u32_le(8), color: row.read_u32_le(12), deco: row.read_u32_le(16), edit dst: dst.as_mut_slice())
+		if n!=5+10*want.read_u32_le(12): return false
+		for j in 0..<n:
+			if dst[j]!=want.read_u32_le(4*j): return false
+		i+=20+size+len+4*n
+	return i==data.len
+
+fn replay_got_cache(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64,2564]=fixed_new()
+	var pool: FixedArray[u8,1024]=fixed_new()
+	var hit: FixedArray[u32,2]=fixed_new()
+	let first=got_reset(edit s: state.as_mut_slice(), backend: 1)
+	if got_shape_request(s: state.as_slice(), bits: 0, edit size: hit.as_mut_slice())!=1 or hit[0]!=0x41800000: return false
+	let init=got_reset(edit s: state.as_mut_slice(), backend: 2)
+	if got_shape_request(s: state.as_slice(), bits: 0x41a00000, edit size: hit.as_mut_slice())!=2 or hit[0]!=0x41a00000: return false
+	var i: u32=0
+	while i<data.len:
+		let row=data.tail(i)
+		let face=row.read_u32_le(0)
+		let gid=row.read_u32_le(4)
+		let bits=row.read_u32_le(8)
+		let n=row.read_u32_le(12)
+		let raw=row.tail(28)
+		let req=got_lookup(edit s: state.as_mut_slice(), face:, gid:, bits:, edit found: hit.as_mut_slice())
+		var len=n
+		if req==3:
+			len=hit[1]
+			let all=pool.as_slice()
+			if not got_matches(a: all.tail(hit[0]), b: raw, n: len): return false
+		else:
+			if req==0: len=0
+			if i==0:
+				let storage=pool.as_mut_slice()
+				if got_store(edit s: state.as_mut_slice(), edit pool: storage.take_mut(0), face:, gid:, bits:, raw: raw.take(len))!=len: return false
+				if state[1]!=0 or state[3]!=0: return false
+			if got_store(edit s: state.as_mut_slice(), edit pool: pool.as_mut_slice(), face:, gid:, bits:, raw: raw.take(len))!=0: return false
+		if (len!=0)!=(row.read_u32_le(24)!=0): return false
+		if state[1]!=as_u64(row.read_u32_le(16)) or state[2]!=as_u64(row.read_u32_le(20)): return false
+		i+=28+n
+	state[1]=512
+	if got_store(edit s: state.as_mut_slice(), edit pool: pool.as_mut_slice(), face: 0, gid: 1, bits: 0, raw: b"")!=0: return false
+	if state[1]!=1 or state[3]!=0: return false
+	state[2]=0xffffffffffffffff
+	let miss=got_lookup(edit s: state.as_mut_slice(), face: 3, gid: 1, bits: 0, edit found: hit.as_mut_slice())
+	if state[2]!=0xffffffffffffffff or miss!=0: return false
+	let reset=got_reset(edit s: state.as_mut_slice(), backend: 1)
+	return state[1]==0 and state[2]==0 and state[3]==0
+
+fn replay_got_packet(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let count=data.len/16
+	let cap=got_scratch(false)
+	if got_scratch(true)!=0: return false
+	for i in 0..<count:
+		let row=data.tail(i*16)
+		var s: FixedArray[u32,2]=fixed_new()
+		if got_packet(edit s: s.as_mut_slice(), capacity: cap, written: 0)!=1: return false
+		var calls: u32=1
+		var op=got_packet(edit s: s.as_mut_slice(), capacity: cap, written: row.read_u32_le(0))
+		if op==1:
+			calls=2
+			let capacity=s[0]
+			op=got_packet(edit s: s.as_mut_slice(), capacity:, written: row.read_u32_le(4))
+		if op==1: return false
+		var n: u32=0
+		if op==2: n=s[0]
+		if n!=row.read_u32_le(8) or calls!=row.read_u32_le(12): return false
+	return true
+
+fn replay_got_limits(data: Slice[u8]) -> bool:
+	for i in 0..<3:
+		let row=data.tail(i*12)
+		if got_line_size(n: row.read_u32_le(0), bytes: row.read_u32_le(4))!=(row.read_u32_le(8)!=0): return false
+	return true
+
+fn got_document(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let gap=data.read_u32_le(0)
+	let size=data.read_u32_le(4)
+	let expected=data.tail(8)
+	var source: FixedArray[u8,128]=fixed_new()
+	var line: FixedArray[u32,512]=fixed_new()
+	var y: u32=0
+	var at: u32=0
+	var i=size+8
+	for j in 0..<4:
+		let row=data.tail(i)
+		let len=row.read_u32_le(0)
+		let text=row.tail(12)
+		if row.read_u32_le(8)!=y: return 0
+		let n=got_shape(text: text.take(len), raw: text.take(0), bits: row.read_u32_le(4), color: 0, deco: 0, edit dst: line.as_mut_slice())
+		if n==0: return 0
+		y=got_banner(edit line: line.as_mut_slice(), edit source: source.as_mut_slice(), at:, text: text.take(len), y:, gap:)
+		let glyphs=line[3]
+		for k in 0..<glyphs:
+			if line[13+10*k]!=text.read_u32_le(len+8*k) or line[14+10*k]!=text.read_u32_le(len+8*k+4): return 0
+		at+=len+1
+		i+=12+len+glyphs*8
+	if at!=size+1 or not got_matches(a: source.as_slice(), b: expected, n: size): return 0
+	return i
+
+fn replay_got_banner(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	for j in 0..<4:
+		let bytes=got_document(data.tail(i))
+		if bytes==0: return false
+		i+=bytes
 	return i==data.len

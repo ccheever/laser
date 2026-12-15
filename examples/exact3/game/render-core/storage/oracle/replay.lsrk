@@ -1,0 +1,230 @@
+fn rc_replay_capacity(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<v.len:
+		if rc_mirror_capacity(v.read_u32_le(i))!=v.read_u32_le(i+4): return false
+		i+=8
+	return true
+
+fn rc_replay_dirty(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var runs: FixedArray[u64,12]=fixed_new()
+	var count: u32=0
+	var i: u32=0
+	while i<v.len:
+		let r=v.tail(i)
+		if r.len<100 or i>4294967195: return false
+		count=rc_dirty_mark(edit runs: runs.as_mut_slice(), count:, start: r.read_u32_le(0), end: r.read_u32_le(4))
+		if count!=r.read_u32_le(8): return false
+		for j in 0..<count:
+			if (runs[j]>>32)!=as_u64(r.read_u32_le(12+j*8)): return false
+			if (runs[j]&0xffffffff)!=as_u64(r.read_u32_le(16+j*8)): return false
+		i+=100
+	return true
+
+fn rc_replay_threshold(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var runs: FixedArray[u64,4096]=fixed_new()
+	for i in 0..<4095:
+		runs[i]=1
+		if i%2==1: runs[i]=0x200000003
+	let n=rc_dirty_mark(edit runs: runs.as_mut_slice(), count: 4095, start: 2, end: 3)
+	if n!=v.read_u32_le(0): return false
+	for i in 0..<n:
+		if (runs[i]>>32)!=as_u64(v.read_u32_le(4+i*8)): return false
+		if (runs[i]&0xffffffff)!=as_u64(v.read_u32_le(8+i*8)): return false
+	return true
+
+fn rc_checked_snapshot(m: RcMirror, charge: i64, row, data, held: Slice[u8], runs: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if row.len<164 or held.len<4 or runs.len<32: return false
+	if charge!=as_i64(row.read_u32_le(16)): return false
+	if m.elements!=row.read_u32_le(20) or m.bytes!=as_u64(row.read_u32_le(24)): return false
+	for j in 0..<17:
+		let span=rc_mirror_get(m:, index: j)
+		var value=held.read_u32_le(0)
+		if span!=0xffffffffffffffff:
+			if span!=rc_mirror_range(m:, start: j, end: j+1): return false
+			if (span&0xffffffff)!=as_u64(4*j+4): return false
+			value=data.read_u32_le(as_u32(span>>32))
+		if value!=row.read_u32_le(32+j*4): return false
+	var snap=m
+	var tmp: FixedArray[u64,32]=fixed_new()
+	for j in 0..<32:
+		tmp[j]=runs[j]
+	let size=rc_mirror_drain(edit m: snap, edit runs: tmp.as_mut_slice())
+	var visible: u32=0
+	for j in 0..<size:
+		let word=rc_mirror_upload(m: snap, run: tmp[j])
+		if word!=0:
+			if (word>>32)!=as_u64(row.read_u32_le(100+visible*8)): return false
+			if (word&0xffffffff)!=as_u64(row.read_u32_le(104+visible*8)): return false
+			visible+=1
+	if visible!=row.read_u32_le(28): return false
+	return true
+
+fn rc_replay_apply(edit m: RcMirror, edit data: Slice[u8], edit runs: Slice[u64], held: Slice[u8], arrived: Slice[u64], row: Slice[u8], op: u32) -> i64:
+	facets no_gc, fuel
+	if row.len<164 or arrived.len<3: return -99
+	let a=row.read_u32_le(4)
+	let n=row.read_u32_le(8)
+	var charge: i64=0
+	if op==0:
+		let ticket=rc_mirror_prepare(edit m:, edit data: data, fill: held, start: a, count: 0, writing: false)
+		if ticket.end!=a: return -99
+	if op==1:
+		charge=rc_mirror_set(edit m:, edit data: data, edit runs: runs, fill: held, index: a, src: row.tail(12).take(4))
+	if op==2:
+		var raw: FixedArray[u8,16]=fixed_new()
+		for j in 0..<16:
+			raw[j]=row[12+j%4]
+		charge=rc_mirror_set_slice(edit m:, edit data: data, edit runs: runs, fill: held, start: a, src: raw.as_slice().take(4*n))
+	if op==3:
+		let t=rc_mirror_prepare(edit m:, edit data: data, fill: held, start: a, count: n, writing: true)
+		if t.end!=a+n: return -99
+		let total=n*4
+		for j in 0..<total:
+			let at=a*4+j
+			data[at]=data[at]^row[12]
+		charge=rc_mirror_commit(edit m:, edit runs: runs, ticket: t)
+	if op==4:
+		if not rc_mirror_truncate(edit m:, len: a): return -99
+	if op==5:
+		let count=rc_mirror_drain(edit m:, edit runs: runs)
+		if count>32 or not rc_mirror_uploaded(edit m:): return -99
+	if op==6:
+		if not rc_mirror_mark_all(edit m:, edit runs: runs): return -99
+	if op==7 or op==8:
+		var copy: FixedArray[u64,4]=fixed_new()
+		for j in 0..<3:
+			copy[j]=arrived[j]
+		copy[3]=0x300000005
+		if not rc_mirror_replay(edit m:, edit runs: runs, arrived: copy.as_slice(), partial: op==7): return -99
+	return charge
+
+fn rc_replay_mirror(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var held: FixedArray[u8,4]=fixed_new()
+	var data: FixedArray[u8,64]=fixed_new()
+	var runs: FixedArray[u64,32]=fixed_new()
+	var arrived: FixedArray[u64,3]=fixed_new()
+	arrived[0]=0x700000009
+	arrived[1]=0x100000003
+	arrived[2]=0x80000000a
+	var m=rc_mirror_new(root: 7, fill: b"\x0b\x16\x21\x2c", edit held: held.as_mut_slice())
+	if m.stride!=4 or m.root!=7: return false
+	var i: u32=0
+	while i<v.len:
+		let row=v.tail(i)
+		if row.len<164 or i>4294967131: return false
+		let op=row.read_u32_le(0)
+		let charge=rc_replay_apply(edit m:, edit data: data.as_mut_slice(), edit runs: runs.as_mut_slice(), held: held.as_slice(), arrived: arrived.as_slice(), row:, op:)
+		if op==9:
+			m=rc_mirror_of(root: 8, stride: 4, size: 16, edit held: held.as_mut_slice())
+			for j in 0..<16:
+				data[j]=17
+		if not rc_checked_snapshot(m:, charge:, row:, data: data.as_slice(), held: held.as_slice(), runs: runs.as_slice()): return false
+		i+=164
+	return true
+
+pub fn test_rc_storage_loans() -> bool:
+	facets no_gc, fuel
+	var fill: FixedArray[u8,4]=fixed_new()
+	var data: FixedArray[u8,12]=fixed_new()
+	var runs: FixedArray[u64,1]=fixed_new()
+	let bad=rc_mirror_new(root: 2, fill: b"xyz", edit held: fill.as_mut_slice())
+	if bad.stride!=0: return false
+	if rc_mirror_capacity(0x80000001)!=0: return false
+	var m=rc_mirror_new(root: 2, fill: b"abcd", edit held: fill.as_mut_slice())
+	if rc_mirror_count(m:, size: 7)!=-1 or rc_mirror_count(m:, size: 8)!=2: return false
+	if rc_mirror_required(m:, start: 0xffffffff, count: 1)!=-1: return false
+	if rc_mirror_required(m:, start: 0x40000000, count: 0)!=-1: return false
+	if rc_mirror_required(m:, start: 2, count: 1)!=12: return false
+	if rc_mirror_set(edit m:, edit data: data.as_mut_slice(), edit runs: runs.as_mut_slice(), fill: fill.as_slice(), index: 0, src: b"xyz")!=-1: return false
+	if rc_mirror_set_slice(edit m:, edit data: data.as_mut_slice(), edit runs: runs.as_mut_slice(), fill: fill.as_slice(), start: 0, src: b"abc")!=-1: return false
+	if rc_mirror_set(edit m:, edit data: data.as_mut_slice(), edit runs: runs.as_mut_slice().take_mut(0), fill: fill.as_slice(), index: 0, src: b"test")!=-2: return false
+	let short_run=rc_mirror_prepare(edit m:, edit data: data.as_mut_slice().take_mut(7), fill: fill.as_slice(), start: 1, count: 1, writing: true)
+	if short_run.first<=short_run.end or m.elements!=0 or data[0]!=0 or m.dirty!=0: return false
+	if rc_mirror_commit(edit m:, edit runs: runs.as_mut_slice(), ticket: RcDirtyRun(first: 0, end: 2))!=-1: return false
+	if rc_dirty_mark(edit runs: runs.as_mut_slice(), count: 1, start: 2, end: 3)!=0xffffffff: return false
+	if rc_dirty_merge(edit runs: runs.as_mut_slice(), count: 2)!=0xffffffff: return false
+	if rc_mirror_range(m:, start: 0, end: 1)!=0xffffffffffffffff: return false
+	if rc_mirror_set(edit m:, edit data: data.as_mut_slice(), edit runs: runs.as_mut_slice(), fill: fill.as_slice(), index: 2, src: b"test")!=12: return false
+	if not rc_mirror_truncate(edit m:, len: 1): return false
+	if rc_mirror_drain(edit m:, edit runs: runs.as_mut_slice())!=1: return false
+	if rc_mirror_upload(m:, run: runs[0])!=1 or runs[0]!=3: return false
+	let retry=rc_mirror_prepare(edit m:, edit data: data.as_mut_slice(), fill: fill.as_slice(), start: 3, count: 0, writing: false)
+	if retry.end!=3 or rc_mirror_upload(m:, run: runs[0])!=3: return false
+	if rc_mirror_mark_all(edit m:, edit runs: runs.as_mut_slice().take_mut(0)): return false
+	var extra: FixedArray[u64,2]=fixed_new()
+	if rc_mirror_replay(edit m:, edit runs: runs.as_mut_slice(), arrived: extra.as_slice(), partial: true): return false
+	if rc_mirror_commit(edit m:, edit runs: runs.as_mut_slice().take_mut(0), ticket: RcDirtyRun(first: 0, end: 1))!=-2: return false
+	if not rc_mirror_uploaded(edit m:): return false
+	return m.dirty==0 and data[8]==97
+
+// Resolve the unmodified span_bounds fixture's immutable keys on demand.
+// No 8192-row copy is needed to replay an individual seek.
+fn rc_fixture_key(size, i: u32, prefixes: bool) -> u64:
+	facets no_gc
+	if not prefixes: return as_u64(i/2)
+	if i==0: return 0
+	var prefix: u64=7
+	if i>=512:
+		prefix=134217728
+		if size>0 and i==size-1: prefix=0xffffffff
+	return (prefix<<32)|as_u64(i)
+
+fn rc_check_query(row: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if row.len<168: return false
+	let size=row.read_u32_le(0)
+	let forced=row[4]==1
+	let prefixes=row[8]==1
+	let low=row.read_u64_le(12)
+	let high=row.read_u64_le(20)
+	var s: FixedArray[u64,20]=fixed_new()
+	var action=rc_list_query(edit s: s.as_mut_slice(), chunks: size/512, low:, high:, prefixes:, force: forced)
+	var emitted: u32=0
+	for turn in 0..<512:
+		if action==0: break
+		if action>=7: return false
+		let chunk=as_u32(s[1])
+		let item=as_u32(s[2])
+		if chunk>=size/512 or item>=512: return false
+		let base=chunk<<9
+		let first=rc_fixture_key(size:, i: base, prefixes:)
+		let last=rc_fixture_key(size:, i: base|511, prefixes:)
+		let key=rc_fixture_key(size:, i: base|item, prefixes:)
+		if action==4 or action==6:
+			if emitted>=16: return false
+			if s[18]!=as_u64(row.read_u32_le(40+emitted*8)): return false
+			if s[19]!=as_u64(row.read_u32_le(44+emitted*8)): return false
+			emitted+=1
+		action=rc_list_answer(edit s: s.as_mut_slice(), id: chunk, count: 512, first:, last:, key:)
+	if action!=0 or emitted!=row.read_u32_le(36): return false
+	if s[8]!=as_u64(row.read_u32_le(28)): return false
+	if s[9]!=as_u64(row.read_u32_le(32)): return false
+	return true
+
+fn rc_replay_query(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<v.len:
+		if not rc_check_query(v.tail(i)): return false
+		i+=168
+	return true
+
+pub fn test_rc_query_refusals() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,20]=fixed_new()
+	if rc_list_query(edit s: s.as_mut_slice().take_mut(19), chunks: 1, low: 0, high: 2, prefixes: false, force: false)!=7: return false
+	if rc_list_query(edit s: s.as_mut_slice(), chunks: 1, low: 0, high: 2, prefixes: false, force: false)!=1: return false
+	if rc_list_answer(edit s: s.as_mut_slice(), id: 0, count: 1, first: 0, last: 0, key: 0)!=2: return false
+	if rc_list_answer(edit s: s.as_mut_slice(), id: 0, count: 0, first: 0, last: 0, key: 0)!=7: return false
+	if rc_list_answer(edit s: s.as_mut_slice(), id: 0, count: 513, first: 0, last: 0, key: 0)!=7: return false
+	if rc_list_answer(edit s: s.as_mut_slice(), id: 0, count: 1, first: 3, last: 0, key: 0)!=7: return false
+	if rc_list_answer(edit s: s.as_mut_slice(), id: 8388607, count: 1, first: 0, last: 0, key: 0)!=7: return false
+	if rc_list_answer(edit s: s.as_mut_slice(), id: 17, count: 3, first: 0, last: 1, key: 0)!=4: return false
+	if s[18]!=8704 or s[19]!=8707: return false
+	s[0]=77
+	return rc_list_answer(edit s: s.as_mut_slice(), id: 0, count: 1, first: 0, last: 0, key: 0)==7

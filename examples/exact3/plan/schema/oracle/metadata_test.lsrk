@@ -1,0 +1,75 @@
+fn plan_schema_want64(want: Slice[u8], pos: u32) -> u64:
+	return as_u64(want.read_u32_le(pos))|(as_u64(want.read_u32_le(pos+4))<<32)
+
+fn plan_schema_fixture(input, want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var tape: FixedArray[u32, 90000]=fixed_new()
+	var cleaned: FixedArray[u8, 90000]=fixed_new()
+	let size=plan_schema_read(input:, edit ends: tape.as_mut_slice(), edit dst: cleaned.as_mut_slice())
+	if size<=0: return false
+	let s=cleaned.as_slice().take(as_u32(size))
+	let ends=tape.as_slice()
+	if plan_schema_validate(s:, ends:)!=0: return false
+	let version=plan_schema_list(s:, ends:, key: b"formatVersion")
+	if as_u32(s[version])-48!=want.read_u32_le(0): return false
+	var at: u32=4
+	for group in 0..<7:
+		let mask=plan_schema_mask(s:, ends:, group:)
+		if mask.low!=plan_schema_want64(want:, pos: at) or mask.high!=plan_schema_want64(want:, pos: at+8): return false
+		at+=16
+	let ops=plan_schema_list(s:, ends:, key: b"opcodes")
+	let n=plan_schema_count(s:, ends:, arr: ops)
+	if n!=as_u32(want[at]): return false
+	at+=1
+	for i in 0..<n:
+		let op=plan_schema_nth(s:, ends:, arr: ops, i:)
+		let name=plan_schema_name(s:, ends:, arr: ops, i:)
+		let len=as_u32(want[at])
+		let text=want.tail(at+1).take(len)
+		if not plan_schema_is(s:, p: name, text:): return false
+		if plan_schema_lookup(s:, ends:, arr: ops, name: text)!=i: return false
+		if plan_schema_is(s:, p: name, text: b"MoreResource") and not plan_opcode_requires_pages(s:, ends:, op:): return false
+		at+=len+1
+		let count=as_u32(want[at])
+		at+=1
+		for j in 0..<count:
+			let arg=plan_opcode_operands(s:, ends:, op:, i: j)
+			if arg.kind!=want[at]: return false
+			let bytes=as_u32(want[at+1])
+			at+=2
+			if bytes>0:
+				if arg.name==PLAN_NONE or s[arg.name+bytes]!=34: return false
+				if base_compare(a: s.tail(arg.name).take(bytes), b: want.tail(at).take(bytes))!=0: return false
+			at+=bytes
+		let end=plan_opcode_operands(s:, ends:, op:, i: count)
+		if end.kind!=0: return false
+	let std=plan_schema_list(s:, ends:, key: b"stdlib")
+	let fns=plan_schema_count(s:, ends:, arr: std)
+	if fns!=as_u32(want[at]): return false
+	at+=1
+	for i in 0..<fns:
+		let entry=plan_schema_nth(s:, ends:, arr: std, i:)
+		let name=plan_schema_name(s:, ends:, arr: std, i:)
+		let len=as_u32(want[at])
+		if not plan_schema_is(s:, p: name, text: want.tail(at+1).take(len)): return false
+		at+=len+1
+		let arity=plan_stdlib_arity(s:, ends:, entry:)
+		if arity!=as_u32(want[at]) or plan_stdlib_min_arity(s:, ends:, entry:)!=as_u32(want[at+1]): return false
+		if plan_stdlib_localized(s:, ends:, entry:)!=(want[at+2]==1): return false
+		at+=3
+		let count=arity+2
+		let defaults=as_u32(want[at])
+		for j in 0..<count:
+			let range=plan_stdlib_omitted(s:, ends:, entry:, given: j)
+			if range.len!=as_u32(want[at]): return false
+			at+=1
+		let nret=as_u32(want[at])
+		let ret=plan_stdlib_returns(s:, ends:, entry:)
+		if not plan_schema_is(s:, p: ret, text: want.tail(at+1).take(nret)): return false
+		at+=nret+1
+		for j in 0..<defaults:
+			let value=plan_stdlib_defaults(s:, ends:, entry:, i: j)
+			if value.is_text!=(want[at]==1): return false
+			if not value.is_text and value.bits!=0x7fefffffffffffff: return false
+			at+=1
+	return at==want.len

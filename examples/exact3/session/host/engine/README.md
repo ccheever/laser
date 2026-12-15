@@ -7,12 +7,62 @@ K decides the next request, what to retain, when to publish and how to fail.
 
 | Rust public item | K interface | Owner |
 |---|---|---|
-| Interim, Interim::launch | se_start, se_copy | K launch sequencing, host lends client and app resources |
-| Host::about | se_about | K design selection, caller borrows host descriptor |
-| Host::send, Host::send_journaled | se_act, se_journal, se_present | K dispatches records, commits journal and advances revisions. Host holds opaque foreign payloads |
+| Interim, Interim::launch | se_start, se_capture, se_copy | K launch sequencing, host lends client and app resources |
+| Host::about | se_about | K initializes state, caller borrows foreign descriptor |
+| Host::send, Host::send_journaled | se_act, se_finish, se_append, se_present | K dispatches records, commits journal and advances revisions. Host holds opaque foreign payloads |
 | Host::replay_copy, CandidateStyle::replay_candidate | se_copy | K selects checks and restoration, host owns returned carrier |
-| StagedStyle::staged_style | se_style, se_replay | K sequences candidate, cleanup, callback and live replay. Host executes each request |
+| StagedStyle::staged_style | se_style, se_spawn, se_walk, se_find | K sequences candidate, cleanup, callback and live replay. Host executes each request |
 
 Run ./check.sh with RUST_TREE pointing at the pin and the compiler and cache
 environment set. ./check.sh bench compares admission of delivered replies on
 identical verdict and checkpoint sequences, including the boundary call.
+
+## Build and evidence
+
+Use LASER and LASER_LEAN_CHECK, private CARGO_TARGET_DIR and LASER_CACHE_DIR
+paths and a KPORT containing compiler-pin, or set LASER_PIN. The runner
+joins sources in order. It builds and verifies the native library before
+copying any Rust into scratch. Test generation takes the pin's two modules
+through an observer in scratch. For integration the runner restores the
+tests byte for byte and installs the adapter in place of src/lib.rs.
+The consumer is exact-session-host-conformance. Its notes and replayed
+fixtures exercise the host through the public traits.
+
+Each session lends K a five-word state buffer for count, first secure
+event, applied revision, presented revision and candidate sequence.
+The storage header tracks row count, byte length and foreign slot count.
+Each six-word row holds a tag, a verdict, a scalar or foreign index and
+three text spans. K computes required growth and refuses short buffers
+before copying. On success se_append returns zero for local data or a
+one-based transfer slot. All ones signals refusal. Clearing releases
+the whole prefix, including every external slot. The adapter supplies the
+backing allocations and stores the foreign Reply and Scroll payloads.
+A trap aborts the operation. The adapter assumes successful allocation
+and representable byte lengths, like the Vec-based reference.
+
+The adapter remains substantial. It owns filesystem and socket operations,
+the session client, the scene, callback invocation, backing storage for
+launch snapshots, paths and construction of typed requests and responses. See research.md
+for remaining policy. No shipping Rust has been removed.
+
+Scaffolding outside the port includes 62 lines of Rust oracle code, 32
+benchmark lines, 187 Python runner and trace lines, 11 Wasm driver lines,
+1,064 adapter lines including the installer and 137 private K test lines.
+The optional combined runner adds 77 Python lines.
+
+The immutable launch capture stores contract bytes in the first entry,
+then path and content spans for each design. K decides which existing
+designs to restore when building a candidate and when to transfer the
+first token preimage. The adapter exposes paths through Unix OsStr bytes.
+
+The replay cursor packs the journal index and next operation into a u64.
+After each act, K compares the returned verdict before requesting
+presentation. A failed operation stops the walk. For reminting, se_find
+requests one live item at a time until se_live accepts a match or the
+list ends. Selection transfers the matched capability to the replay.
+
+Run ./check.sh pair to install both this adapter and the sibling session
+API into one scratch workspace. The runner gives each static library a
+distinct symbol prefix because they share vendored routines. It reruns
+the three Cargo suites and records the counts and K source digests in
+oracle/paired.json. The two per-crate checks remain independent.

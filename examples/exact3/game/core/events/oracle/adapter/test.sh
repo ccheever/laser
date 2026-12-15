@@ -1,6 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 out=$TMPDIR
+if [[ -x "$HOME/.bun-1.4.5/bin/bun" ]]; then export PATH="$HOME/.bun-1.4.5/bin:$PATH"; fi
 python3 "$E/oracle/adapter/overlay.py" "$out/integrated"
 export CARGO_TARGET_DIR="$out/integrated-target" CARGO_PROFILE_DEV_DEBUG=0
 cd "$out/integrated/game"

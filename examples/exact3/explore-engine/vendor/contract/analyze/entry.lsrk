@@ -1,0 +1,21 @@
+@export_abi
+pub fn ca_run(op: u32, x: Slice[u8], edit w: Slice[u32], edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not ca_valid(x): return CA_FULL-1
+	if op<=1: return ca_check_routes_root(x:, root: op==1, edit d:)
+	if w.len<x.len: return CA_FULL
+	let c=ca_first(x:, root: 1, tag: CA_ROOT)
+	if op==2: return ca_gates(x:, c:, edit w:, edit d:, pos: 0)
+	if op==3: return ca_read_after_assign(x:, edit w:, edit d:, start: 0)
+	if op==4 or op==5: return ca_sends(x:, c:, both: op==5, edit w:, edit d:, start: 0)
+	if op==6: return ca_arity(x:, edit w:, edit d:, pos: 0)
+	if op==7: return ca_check_all(x:, edit w:, edit d:)
+	if op==8: return ca_check(x:, edit w:, edit d:)
+	if op==9: return ca_check_surface_arguments(x:, edit d:)
+	if op==11: return ca_check_properties(x:, c:, edit w:, edit d:)
+	if op==12: return ca_resource_clock_warnings(x:, edit w:, edit d:)
+	if op==10:
+		if ca_later_read(x:, c:, a: ca_first(x:, root: c, tag: CA_ACTION)): return 1
+		return 0
+	return CA_FULL-1
+

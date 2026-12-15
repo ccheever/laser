@@ -1,0 +1,77 @@
+fn sa_build_input(s: Slice[u8], obj: u32, edit dst: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	var n=at
+	n=sa_line(s:, obj: obj, fmt: b"    input {file}", edit dst:, at: n)
+	var pos=sa_first(s:, p: sa_field(s:, obj: obj, name: b"range"))
+	if pos<s.len:
+		for i in 0..<4:
+			if i==2:
+				n=sa_put(edit dst:, at: n, text: b"-")
+			else:
+				n=sa_put(edit dst:, at: n, text: b":")
+			n=sa_text(s:, p: pos, edit dst:, at: n)
+			pos=sa_next_item(s:, p: pos)
+		n=sa_put(edit dst:, at: n, text: b" changed (source before this edit)\n")
+	else:
+		n=sa_put(edit dst:, at: n, text: b" changed\n")
+	return n
+
+fn sa_build(s: Slice[u8], obj: u32, edit dst: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	var n=at
+	n=sa_line(s:, obj: obj, fmt: b"target {target}\n", edit dst:, at: n)
+	let start=sa_first(s:, p: sa_field(s:, obj: obj, name: b"steps"))
+	var step=start
+	var reused=true
+	while step<s.len:
+		if not sa_is(s:, pos: sa_field(s:, obj: step, name: b"status"), word: b"reused"): reused=false
+		step=sa_next_item(s:, p: step)
+	if reused:
+		n=sa_line(s:, obj: obj, fmt: b"  did not rebuild; unchanged key {key}\n", edit dst:, at: n)
+	else:
+		n=sa_line(s:, obj: obj, fmt: b"  key {key}\n", edit dst:, at: n)
+	if sa_some(s:, p: sa_field(s:, obj: obj, name: b"previous_key")):
+		n=sa_line(s:, obj: obj, fmt: b"  previous key {previous_key}\n", edit dst:, at: n)
+	let detail=sa_field(s:, obj: obj, name: b"publication")
+	if sa_some(s:, p: detail):
+		var key=sa_first(s:, p: sa_field(s:, obj: detail, name: b"selection"))
+		while key<s.len:
+			let value=sa_value(s:, key:)
+			n=sa_put(edit dst:, at: n, text: b"\x20\x20")
+			n=sa_text(s:, p: key, edit dst:, at: n)
+			n=sa_put(edit dst:, at: n, text: b"\x20")
+			n=sa_text(s:, p: value, edit dst:, at: n)
+			n=sa_put(edit dst:, at: n, text: b"\n")
+			key=sa_next_item(s:, p: value)
+		n=sa_line(s:, obj: detail, fmt: b"  cache key {cache_key}\n  bundle {bundle_bytes} bytes, executable {executable_bytes} bytes\n", edit dst:, at: n)
+		let opened=sa_field(s:, obj: detail, name: b"open_reused")
+		if sa_some(s:, p: opened):
+			if s[opened]==116:
+				n=sa_put(edit dst:, at: n, text: b"  open reused the running publication\n")
+			else:
+				n=sa_put(edit dst:, at: n, text: b"  opened the publication\n")
+		let reinstalled=sa_field(s:, obj: detail, name: b"reinstalled")
+		if reinstalled<s.len and s[reinstalled]==116:
+			n=sa_put(edit dst:, at: n, text: b"  reinstalled the publication\n")
+		let replaced=sa_field(s:, obj: detail, name: b"plan_replaced_in_place")
+		if sa_some(s:, p: replaced):
+			n=sa_put(edit dst:, at: n, text: b"  plan replaced in place\n")
+			n=sa_build_input(s:, obj: replaced, edit dst:, at: n)
+		if sa_some(s:, p: sa_field(s:, obj: detail, name: b"live_plan_revision")):
+			n=sa_line(s:, obj: detail, fmt: b"  live plan applied revision {live_plan_revision}\n", edit dst:, at: n)
+	step=start
+	while step<s.len:
+		n=sa_line(s:, obj: step, fmt: b"  step {name} {status}\n", edit dst:, at: n)
+		var file=sa_first(s:, p: sa_field(s:, obj: step, name: b"inputs"))
+		if sa_some(s:, p: sa_field(s:, obj: step, name: b"reason")):
+			n=sa_line(s:, obj: step, fmt: b"    {reason}\n", edit dst:, at: n)
+		else:
+			if file==s.len and sa_is(s:, pos: sa_field(s:, obj: step, name: b"status"), word: b"rebuilt"):
+				n=sa_put(edit dst:, at: n, text: b"    input absent\n")
+		while file<s.len:
+			n=sa_build_input(s:, obj: file, edit dst:, at: n)
+			file=sa_next_item(s:, p: file)
+		if sa_some(s:, p: sa_field(s:, obj: step, name: b"elapsed_ms")):
+			n=sa_line(s:, obj: step, fmt: b"    elapsed {elapsed_ms} ms\n", edit dst:, at: n)
+		step=sa_next_item(s:, p: step)
+	return n

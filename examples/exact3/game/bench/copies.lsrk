@@ -60,3 +60,63 @@ pub fn gb_note(index, rows: u32, edit saved: Slice[u64], edit count: Slice[u32])
 		return 2
 	count[page]=n
 	return 1
+
+// Release before capture at cadence 1. At cadence 2 the oldest of eight
+// held snapshots is released only after the new checkpoint is captured.
+// Codes are bit flags for clear, capture and pop-front in that order.
+@export_abi
+pub fn gb_capture(cadence, held: u32) -> u32:
+	if cadence==1: return 3
+	if cadence==2:
+		if held>=8: return 6
+		return 2
+	return 0
+
+// An owned journal entry is an index followed by six 64-bit words (40
+// pose bytes plus 8 stamp bytes). Promoted pages follow the row log in
+// scheduling order, including unused slots on the final physical page.
+@export_abi
+pub fn gb_journal(rows, entities: u32, indices: Slice[u32], source: Slice[u64], edit saved: Slice[u64], edit counts: Slice[u32], edit log: Slice[u64], edit whole: Slice[u32]) -> GbJournal:
+	facets fuel
+	var r=GbJournal(bytes: 0, logged: 0, promoted: 0, status: 1)
+	if rows!=64 and rows!=512: return r
+	let pages=as_u32((as_u64(entities)+as_u64(rows)-1)/as_u64(rows))
+	let words=as_u32((as_u64(entities)+63)/64)
+	let width=rows*6
+	if pages>source.len/width or counts.len<pages or saved.len<words: return r
+	for i in 0..<indices.len:
+		if indices[i]>=entities: return r
+	for i in 0..<words: saved[i]=0
+	for i in 0..<pages: counts[i]=0
+	var at: u32=0
+	for i in 0..<indices.len:
+		let index=indices[i]
+		let action=gb_note(index:, rows:, edit saved:, edit count: counts)
+		if action==0: continue
+		if log.len-at<7:
+			r.status=2
+			return r
+		log[at]=as_u64(index)
+		for j in 0..<6:
+			log[at+1+j]=source[index*6+j]
+		at+=7
+		r.logged+=1
+		r.bytes+=48
+		if action==2:
+			if r.promoted>=whole.len:
+				r.status=3
+				return r
+			whole[r.promoted]=index/rows
+			r.promoted+=1
+	let pending=r.promoted
+	for i in 0..<pending:
+		if log.len-at<width:
+			r.status=2
+			return r
+		let start=whole[i]*width
+		for j in 0..<width:
+			log[at+j]=source[start+j]
+		at+=width
+		r.bytes+=as_u64(rows)*%48
+	r.status=0
+	return r

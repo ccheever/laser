@@ -1,0 +1,67 @@
+# Calling CpSizeIndex
+
+The native owner is the final fragment in [the join](../oracle/trace.py).
+For a caller in the same K source use cp_index_message with the state,
+saved state, node, key byte, undo and segment arenas in that order. The
+owner shows the initializers. The caller holding these stores has the
+same publication and release responsibilities as the standalone owner.
+Keep them private, including the saved checkpoint. Arguments are borrowed
+for one call. Close the generated session to release the hosted store.
+
+Send exactly ten u64 words. Start with zeroes, fill the inputs below, and
+read only the documented result words on success. Numbers describing
+lengths, positions and byte ends must fit u32. Store a height, viewport,
+offset or shift as its f64 bit pattern. Missing means 0xffffffff. A band
+packs two u32 words, start in the high half and exclusive end in the low
+half. Field order starts at zero. Result word 9 counts this call's logical
+work. The owner returns status 0 on success. Codes 1 through 7 match the
+seven IndexError variants in declaration order. Code 8 rejects malformed
+calls. Do not use data from an unsuccessful call as a published change.
+Rollback an armed turn on refusal. A trap invalidates the owner.
+
+| Op | Inputs | Successful result |
+|---|---|---|
+| 0 | Estimated height, once per owner | Empty index |
+| 1 | None | First checkpoint retained, repeated arm is idempotent |
+| 2 | None | Current index published and checkpoint discarded |
+| 3 | None | Restore first checkpoint if present |
+| 4 | Concatenated key bytes, exclusive ends, anchor fields or word 0 missing | Retargeted anchor if supplied. Duplicate reports the second occurrence in word 8 |
+| 5, 6 | One UTF-8 key | Append, prepend respectively |
+| 7, 8 | None | Whether a prior append or prepend was popped from the chosen end |
+| 9 | Start, end. Middle key bytes. Pairs of exclusive byte end and old position or missing | Spliced order. Duplicate reports the offending middle index in word 8 |
+| 10 | None | Length |
+| 11 | Key bytes | Position or missing |
+| 12 | Position | Presence, height, epoch, generation, measured epoch or 0, byte count, internal byte offset, current measurement flag. Only presence is defined if absent |
+| 13 | Exclusive end | Presence and prefix if present |
+| 14 | None | Total height, leading, trailing, scroll extent, item gap, epoch, last generation, tree base and head |
+| 15 | Start, end | Whether every row of a nonempty valid band is measured |
+| 16 | Offset | Position of first bottom strictly past offset or missing |
+| 17 | Viewport | Maximum scroll offset |
+| 18 | Position, proposed size | Noise flag and denoised size |
+| 19 | Maximum leaf or padding | Sufficient padded extent fit flag |
+| 20 | Position, token epoch, generation, new height | Accepted, including idempotent measurement |
+| 21 | None | Advance epoch |
+| 22 | Key bytes | New measurement token epoch and generation |
+| 23, 24 | Extent | Set leading, trailing respectively |
+| 25 | Start, end, delta | Distribute over unmeasured estimates |
+| 26 | Estimate, gap. Sorted retained positions in ends | Updated tree and measurements |
+| 27 | Positions in ends, one little-endian f64 payload per position in the byte slice | Raw total of a preview, with the original tree restored before return |
+| 28 | Key bytes | Presence, epoch, generation, current measurement flag if present |
+| 29 | Key bytes. Unused word 0, token epoch, generation, new height | Accepted flag |
+| 30 | Raw offset, viewport, follow flag | Anchor in CpAnchor field order |
+| 31 | Anchor and survivor position or missing | Retargeted anchor |
+| 32 | Anchor, viewport and resolved position or missing | Restored offset and row shift |
+| 33 | Raw offset, viewport, before and after leads, two resolved pin positions or missing | Clamped offset, visible band, overscan band, segment count |
+| 34 | Segment index after 33 | Packed band. Copy segments before issuing another window |
+| 35 | Raw node number | Sum and minimum epoch for testing |
+| 36 | None | Total live key bytes and number of keys |
+
+Use read_key after 12 or order after 36 with caller storage for the
+reported sizes. Order returns concatenated key bytes and exclusive u32
+ends. The copies outlive later changes. Use format_error with an empty
+buffer to size an error message, then repeat with sufficient space.
+Pass the rejected key for statuses 3 and 4. A key can be empty.
+
+See [the private trace harness](../oracle/replay.lsrk) for a caller with
+local arenas. Frame 37 in that harness tests format_error directly and is
+outside the send protocol.

@@ -86,3 +86,28 @@ arith(check(),domains=[domain('a',[1,10]),domain('b')],base_ineqs=[iq(3*2**65,('
 farkas([[0,1],[1,1]],[iq(-1,('a',-2**64)),iq(0,('a',2**64))])
 farkas([[0,1]],[iq(2**90+234567)])
 arith(check(dict(MulConst=max128),lhs=[2,3]))
+# Raw syntax matters for duplicate keys, -0, escapes and leading zeroes.
+def wire(ty,v):
+    print(json.dumps(dict(wire=ty,value=v),separators=(',',':')))
+print(r'{"wire":"ArithOp","value":{"MulConst":-0}}')
+print(r'{"wire":"LinearIneq","value":{"terms":[["a",-0]],"rhs":-0}}')
+wire('VarDomain',['n',True,True,None])
+wire('LinearIneq',[[['a',1]],3])
+wire('SafeArithCheck',list(check().values()))
+wire('CertNode',dict(FrameOnlyWrites=[['a'],['a']]))
+for op in ['Add','Sub']:
+    wire('ArithOp',{op:None})
+    arith(check({op:None}))
+print(r'{"wire":"VarDomain","value":{"name":"n","proven_finite":true,"proven_integral":true,"bounds":null,"x":"\ud800"}}')
+print(r'{"wire":"VarDomain","value":{"name":"\ud800","proven_finite":true,"proven_integral":true}}')
+emit(frame(),obligation='ob',wire='unknown')
+for n in [60,61,62,63,64]:
+    node=frame()
+    for _ in range(n):node=dict(SafeArith=[[],node])
+    emit(node,obligation='ob')
+emit(frame(),obligation='\x01\x0f\x1a\u2028\u0085')
+emit(dict(Equality=['a','a']),base_neqs=[['a','a']])
+emit(frame(),checker_version=2**32)
+emit(frame(),checker_version=2**32-1)
+print(r'{"wire":"LinearIneq","value":{"terms":[],"rhs":1,"rhs":2}}')
+print(r'{"wire":"LinearIneq","value":{"terms":[],"rhs":01}}')

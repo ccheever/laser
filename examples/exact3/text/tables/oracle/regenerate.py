@@ -1,4 +1,4 @@
-"""Exercise UCD -> K in isolation. These files model the pin, not conformance."""
+"""Exercise UCD -> K in isolation. Check both synthetic and supplied official files."""
 import os
 from pathlib import Path
 import re
@@ -25,8 +25,16 @@ for prefix, name in re.findall(r"^const TT_([A-Z]+)_(\w+): u32=\d+$",
 for file, tag in [("LineBreak", "SG"), ("DerivedGeneralCategory", "Cs")]:
     with (inputs / (file + ".txt")).open("a") as stream:
         stream.write(f"D800..DFFF ; {tag}\n")
-subprocess.run([sys.executable, root / "gen_tables.py", inputs, output], check=True)
-for name in ("lb", "bidi", "grapheme", "script", "names"):
-    path = f"gen_{name}.lsrk"
-    assert (root / path).read_bytes() == (output / path).read_bytes(), path
-print("Regenerated all five K files from reconstructed inputs")
+
+
+def compare(data, destination, label):
+    subprocess.run([sys.executable, root / "gen_tables.py", data, destination], check=True)
+    for name in ("lb", "bidi", "grapheme", "script", "names"):
+        path = f"gen_{name}.lsrk"
+        assert (root / path).read_bytes() == (destination / path).read_bytes(), path
+    print(f"Regenerated all five K files from {label} inputs")
+
+
+compare(inputs, output, "reconstructed")
+if os.environ.get("EXACT_UCD_DIR"):
+    compare(os.environ["EXACT_UCD_DIR"], work / "official-generated", "official")
