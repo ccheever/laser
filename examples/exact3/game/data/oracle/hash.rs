@@ -1,5 +1,5 @@
-use super::{k,r};
-use r::{Hasher,fnv1a};
+use super::{k, r};
+use r::{fnv1a, Hasher};
 fn new() -> k::GDSip {
     k::gd_keyed(0x61672e7463617865, 0x31687361682e656d).unwrap()
 }
@@ -55,51 +55,58 @@ fn variant_id_matches_static_schema_and_wide_rounds() {
         let tag = (id >> 20) as u32;
         let a = k::gd_word(&new(), id, 1).unwrap();
         let b = k::gd_word(&a, tag as u64, 1).unwrap();
-        assert_eq!(
-            k::gd_finish(&b, 1, 3).unwrap(),
-            r::variant_id(id, tag)
-        );
+        assert_eq!(k::gd_finish(&b, 1, 3).unwrap(), r::variant_id(id, tag));
     }
     // Zero-round compression on a complete word with high round count only
     // on the empty write exercises the widened signature without a huge run.
     assert_eq!(k::gd_hash_raw(&new(), &[], u64::MAX).unwrap(), new());
 }
 
-
 #[test]
 #[allow(deprecated)]
 fn other_keys() {
-    use std::hash::{Hasher as _,SipHasher};
-    let mut x=0x2545_f491_4f6c_dd1d_u64;
-    let bytes:Vec<_>=(0..600).map(|_|{
-        x^=x<<13; x^=x>>7; x^=x<<17;
-        (x>>32) as u8
-    }).collect();
-    for len in 0..300{
-        let lo=0x9e37_79b9_7f4a_7c15u64.wrapping_mul(len as u64);
-        let hi=!(len as u64)<<17;
-        let mut theirs=SipHasher::new_with_keys(lo,hi);
-        let msg=&bytes[len..2*len];
+    use std::hash::{Hasher as _, SipHasher};
+    let mut x = 0x2545_f491_4f6c_dd1d_u64;
+    let bytes: Vec<_> = (0..600)
+        .map(|_| {
+            x ^= x << 13;
+            x ^= x >> 7;
+            x ^= x << 17;
+            (x >> 32) as u8
+        })
+        .collect();
+    for len in 0..300 {
+        let lo = 0x9e37_79b9_7f4a_7c15u64.wrapping_mul(len as u64);
+        let hi = !(len as u64) << 17;
+        let mut theirs = SipHasher::new_with_keys(lo, hi);
+        let msg = &bytes[len..2 * len];
         theirs.write(msg);
-        let a=k::gd_keyed(lo,hi).unwrap();
-        let v=k::gd_hash_raw(&a,msg,2).unwrap();
-        assert_eq!(k::gd_finish(&v,2,4).unwrap(),theirs.finish());
-        assert_eq!(k::gd_variant_id(lo,hi as u32).unwrap(),r::variant_id(lo,hi as u32));
+        let a = k::gd_keyed(lo, hi).unwrap();
+        let v = k::gd_hash_raw(&a, msg, 2).unwrap();
+        assert_eq!(k::gd_finish(&v, 2, 4).unwrap(), theirs.finish());
+        assert_eq!(
+            k::gd_variant_id(lo, hi as u32).unwrap(),
+            r::variant_id(lo, hi as u32)
+        );
     }
     for before in 0..=8 {
-        let a=k::gd_hash_raw(&new(),&bytes[..before],1).unwrap();
-        let b=k::gd_word(&a,0x0102030405060708,1).unwrap();
-        let c=k::gd_hash_bytes(&b,&bytes[before..40],1).unwrap();
-        let d=k::gd_hash_str(&c,b"a name",1).unwrap();
-        let mut raw=bytes[..before].to_vec();
-        raw.extend([8,7,6,5,4,3,2,1]);
-        raw.extend((40-before as u64).to_le_bytes());
+        let a = k::gd_hash_raw(&new(), &bytes[..before], 1).unwrap();
+        let b = k::gd_word(&a, 0x0102030405060708, 1).unwrap();
+        let c = k::gd_hash_bytes(&b, &bytes[before..40], 1).unwrap();
+        let d = k::gd_hash_str(&c, b"a name", 1).unwrap();
+        let mut raw = bytes[..before].to_vec();
+        raw.extend([8, 7, 6, 5, 4, 3, 2, 1]);
+        raw.extend((40 - before as u64).to_le_bytes());
         raw.extend(&bytes[before..40]);
         raw.extend(6u64.to_le_bytes());
         raw.extend(b"a name");
-        assert_eq!(d,k::gd_hash_raw(&new(),&raw,1).unwrap());
-        let mut h=Hasher::new(); h.raw(&raw);
-        assert_eq!(k::gd_finish(&d,1,3).unwrap(),h.finish());
+        assert_eq!(d, k::gd_hash_raw(&new(), &raw, 1).unwrap());
+        let mut h = Hasher::new();
+        h.raw(&raw);
+        assert_eq!(k::gd_finish(&d, 1, 3).unwrap(), h.finish());
     }
-    assert_eq!(k::gd_variant_fingerprint(b"kind",b"Full").unwrap(),r::variant_fingerprint("kind","Full"));
+    assert_eq!(
+        k::gd_variant_fingerprint(b"kind", b"Full").unwrap(),
+        r::variant_fingerprint("kind", "Full")
+    );
 }
