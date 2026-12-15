@@ -1,0 +1,25 @@
+// Each input record is a source id and a counted list of alias/target
+// string pairs in declaration order. Empty visibility is significant.
+@export_abi
+pub fn cl_styles_atom_scoped(names, data, scopes: Slice[u8], source: u32, syntax, literal: bool, edit plan: Slice[u32], edit message: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var mode: u32=0
+  if scopes.len!=0: mode=2
+  var start: u32=0
+  var length: u32=0
+  var p: u32=0
+  var previous: u32=0
+  while p<scopes.len:
+    if scopes.len-p<8: return CL_TAGS_BAD
+    let id=scopes.read_u32_le(p)
+    if p>0 and id<=previous: return CL_TAGS_BAD
+    previous=id
+    let bytes=scopes.read_u32_le(p+4)
+    p+=8
+    if bytes>scopes.len-p: return CL_TAGS_BAD
+    if id==source:
+      mode=1
+      start=p
+      length=bytes
+    p+=bytes
+  return cl_styles_atom_names(names:, data:, scope: scopes.tail(start).take(length), mode:, syntax:, literal:, edit plan:, edit message:)

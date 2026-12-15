@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+runtime.lsrk	19	1	base_validate(edge)!=as_u64(edge.len)	false	refused	1	if base_validate(edge)!=as_u64(edge.len): return -2
+runtime.lsrk	26	1	!=	==	refused	1	let pan=(flags&64)!=0
+runtime.lsrk	29	1	!=	==	refused	1	let scroll=(flags&1024)!=0
+runtime.lsrk	47	1	and	or	SURVIVED	1	if row.dom!=0 and (multi or row.inline_code==0 or (input and k==37) or (native and k==0)):
+runtime.lsrk	49	1	true	false	refused	1	rows=true
+runtime.lsrk	52	1	!=	==	refused	1	let blur=retire and seen[4]!=0
+runtime.lsrk	54	1	and	or	refused	1	let ownership=retire and (routed or owned)
+runtime.lsrk	56	1	seen[48]!=0	false	refused	1	if seen[48]!=0:
+runtime.lsrk	60	1	or	and	refused	1	if pointers or (menu and seen[9]!=0):
+runtime.lsrk	71	1	retire	false	refused	1	if retire:
+runtime.lsrk	75	1	ownership	true	refused	1	if ownership:
+runtime.lsrk	90	1	not rows	false	refused	1	if not rows: return pos
+runtime.lsrk	93	1	pan	false	refused	1	if pan:
+runtime.lsrk	95	1	!=	==	refused	1	if seen[14]!=0:
+runtime.lsrk	106	1	retire	true	refused	1	if retire:
+runtime.lsrk	117	1	multi	false	refused	1	if multi:
+runtime.lsrk	121	1	!=	==	refused	1	if attaches[9]!=0:
+runtime.lsrk	121	1	attaches[9]!=0	false	refused	1	if attaches[9]!=0:
+runtime.lsrk	123	1	attaches[8]!=0	true	refused	1	if attaches[8]!=0:
+runtime.lsrk	123	1	attaches[8]!=0	false	refused	1	if attaches[8]!=0:
+runtime.lsrk	125	1	retain	false	refused	1	if retain:
+runtime.lsrk	135	1	!=	==	refused	3	if seen[4]!=0 and (retire or (route_blur and not multi)):
+runtime.lsrk	137	1	seen[32]!=0	false	refused	1	if seen[32]!=0:
+runtime.lsrk	137	1	!=	==	refused	1	if seen[32]!=0:
+runtime.lsrk	141	1	multi	false	refused	1	if multi:
+runtime.lsrk	160	1	controls==2	true	refused	1	if controls==2:
+runtime.lsrk	163	1	not	(removed)	refused	1	if controls!=0 and not text:
+runtime.lsrk	167	1	settle and multi and unbound	false	refused	2	if settle and multi and unbound:
+runtime.lsrk	173	1	settle and multi	true	refused	1	if settle and multi:
+runtime.lsrk	173	1	settle and multi	false	refused	1	if settle and multi:
+runtime.lsrk	185	1	audit	true	refused	1	if audit:
+runtime.lsrk	194	1	seen[63]!=0	true	refused	1	if seen[63]!=0:
+runtime.lsrk	194	1	seen[63]!=0	false	refused	1	if seen[63]!=0:
+runtime.lsrk	213	1	seen[14]!=0	true	refused	1	if seen[14]!=0:
+runtime.lsrk	215	1	or	and	refused	2	if attaches[12]!=0 or attaches[13]!=0:
+runtime.lsrk	215	1	!=	==	refused	1	if attaches[12]!=0 or attaches[13]!=0:
+runtime.lsrk	225	1	multi	true	refused	1	if multi: return web_events_put(edit dst:, edit pos:, s: b"n._events[id]")
+runtime.lsrk	231	1	!=	==	refused	1	if base_validate(anchor)!=as_u64(anchor.len): return -2
+runtime.lsrk	242	1	native	false	refused	1	if native:
+runtime.lsrk	255	1	native	false	refused	1	if native:

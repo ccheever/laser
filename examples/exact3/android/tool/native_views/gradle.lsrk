@@ -9,3 +9,84 @@ pub fn at_gradle(request: u32, ok: bool) -> u32:
 	if not ok: return request+10
 	if request==7: return 0
 	return request+1
+
+// Rust Path::components on the Unix hosts. Initial root or dot are
+// components, later dots and empty segments are separators. Keep "..".
+fn at_path_part(path: Slice[u8], pos: u32) -> u64:
+	facets fuel
+	if pos==0 and path.len>0 and path[0]==47: return 1
+	var i=pos
+	while i<path.len:
+		if path[i]==47:
+			i+=1
+			continue
+		let start=i
+		while i<path.len and path[i]!=47: i+=1
+		if start!=0 and i-start==1 and path[start]==46: continue
+		return at_span(start:,end: i)
+	return at_span(start: path.len,end: path.len)
+
+// Packed span of the suffix, or a reversed span for a different root.
+@export_abi
+pub fn at_gradle_relative(sdk, path: Slice[u8]) -> u64:
+	facets fuel
+	var i: u32=0
+	var j: u32=0
+	while true:
+		let a=at_path_part(path: sdk,pos: i)
+		let start=as_u32(a>>32)
+		if start==sdk.len: break
+		let b=at_path_part(path:,pos: j)
+		i=as_u32(a)
+		j=as_u32(b)
+		let segment=path.tail(as_u32(b>>32)).take(j-as_u32(b>>32))
+		if not at_eq(a: sdk.tail(start).take(i-start),b: segment): return 0x100000000
+	let head=at_path_part(path:,pos: j)
+	let begin=as_u32(head>>32)
+	j=as_u32(head)
+	while j<path.len:
+		let part=at_path_part(path:,pos: j)
+		if as_u32(part>>32)==path.len: break
+		j=as_u32(part)
+	return at_span(start: begin,end: j)
+
+// Low word is the request, high word is the source cursor. A completion
+// of 2 skips a foreign input, reports a missing parent or a spawn error.
+@export_abi
+pub fn at_gradle_step(count: u32, state: u64, completion: u32) -> u64:
+	let op=as_u32(state)
+	let i=as_u32(state>>32)
+	if op==0:
+		if count==0: return 1
+		return 20
+	if op<=7:
+		if op==6 and completion==2: return 19
+		return as_u64(at_gradle(request: op,ok: completion==1))
+	if i>=count or op<20 or op>22: return 18
+	if op==20 and completion==1: return state+1
+	if op==21:
+		if completion==2: return 24
+		if completion==1: return state+1
+		return at_span(start: i,end: 23)
+	if op==22 and completion!=1: return at_span(start: i,end: 23)
+	if i+1==count: return 1
+	return at_span(start: i+1,end: 20)
+
+@export_abi
+pub fn at_gradle_text(id: u32, edit dst: Slice[u8]) -> i64:
+	if id==0: return at_write(s: b"SDK",edit dst:)
+	if id==1: return at_write(s: b"gradle.lockfile",edit dst:)
+	if id==2: return at_write(s: b"gradle/verification-metadata.xml",edit dst:)
+	if id==3: return at_write(s: b"build.gradle",edit dst:)
+	if id==4: return at_write(s: b"build.gradle.kts",edit dst:)
+	if id==5: return at_write(s: b"export.gradle",edit dst:)
+	if id==6: return at_write(s: b"graph.json",edit dst:)
+	if id==7: return at_write(s: b"\x0aimport groovy.json.JsonOutput\x0aimport org.gradle.api.artifacts.component.ModuleComponentIdentifier\x0aimport org.gradle.api.artifacts.result.ResolvedDependencyResult\x0aimport org.gradle.api.artifacts.dsl.LockMode\x0a\x0agradle.projectsEvaluated {\x0a    def p = gradle.rootProject\x0a    def android = p.plugins.hasPlugin('com.android.library')\x0a    def cp = p.configurations.getByName(android ? 'releaseRuntimeClasspath' : 'runtimeClasspath')\x0a    p.dependencyLocking.lockMode.set(LockMode.STRICT)\x0a    cp.resolutionStrategy.activateDependencyLocking()\x0a    def product = p.tasks.named(android ? 'bundleReleaseAar' : 'jar')\x0a    p.tasks.register('exactExport') {\x0a        dependsOn product\x0a        doLast {\x0a            def routes = [:]\x0a            def visit\x0a            visit = { node, route ->\x0a                node.dependencies.each { dep ->\x0a                    if (dep instanceof ResolvedDependencyResult && !dep.constraint && !routes.containsKey(dep.selected.id)) {\x0a                        def next = route + [dep.requested.displayName]\x0a                        routes[dep.selected.id] = next.join(' -> ')\x0a                        visit(dep.selected, next)\x0a                    }\x0a                }\x0a            }\x0a            visit(cp.incoming.resolutionResult.root, [])\x0a            def dependencies = cp.incoming.artifacts.artifacts.collect { artifact ->\x0a                def id = artifact.id.componentIdentifier\x0a                if (!(id instanceof ModuleComponentIdentifier)) {\x0a                    throw new GradleException(\"Expected a locked Maven dependency for $id. Put local binaries beside the Kotlin provider.\")\x0a                }\x0a                [module: id.group + ':' + id.module, version: id.version,\x0a                 via: routes[id] ?: id.displayName, file: artifact.file.path]\x0a            }\x0a            def files = product.get().outputs.files.files.findAll {\x0a                it.name.endsWith(android ? '.aar' : '.jar')\x0a            }\x0a            if (files.size() != 1) throw new GradleException(\"Expected one SDK library product, got $files\")\x0a            new File(p.projectDir.parentFile, 'graph.json').text = JsonOutput.toJson(\x0a                [product: files.first().path, dependencies: dependencies])\x0a        }\x0a    }\x0a}\x0a",edit dst:)
+	if id==8: return at_write(s: b"gradle\x00--offline\x00--build-cache\x00--no-daemon\x00--max-workers=2\x00--console=plain\x00--dependency-verification=strict\x00--init-script\x00:exactExport",edit dst:)
+	if id==9: return at_write(s: b"android/SDK needs {}. Run Gradle with --write-locks --write-verification-metadata sha256.",edit dst:)
+	if id==10: return at_write(s: b"android/SDK needs a Gradle library build",edit dst:)
+	if id==11: return at_write(s: b"Gradle did not export android/SDK's locked runtime classpath",edit dst:)
+	if id==12: return at_write(s: b"android/SDK offline Gradle build failed: ",edit dst:)
+	if id==13: return at_write(s: b"android/SDK requires Gradle on PATH: ",edit dst:)
+	if id==14: return at_write(s: b"invalid Android SDK input",edit dst:)
+	return -2

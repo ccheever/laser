@@ -1,0 +1,160 @@
+// Sixteen column-major floats are stored as words. Each node publishes
+// its source index, parent, mesh, name hash, local and world matrices.
+fn ab_identity(edit m: Slice[u32]) -> bool:
+	for i in 0..<16:
+		m[i]=0
+		if i%5==0: m[i]=0x3f800000
+	return true
+
+fn ab_trs(t: Slice[u32], text: Slice[u8], node: u32, edit v: Slice[u32]) -> u32:
+	for i in 0..<10: v[i]=0
+	for i in 3..<6: v[i]=0x3f800000
+	v[9]=0x3f800000
+	let a=ab_read_floats(t:, node:ab_get(t:, text:, node:, key:b"translation"), count:3, edit dst:v)
+	if a!=0: return a
+	let b=ab_read_floats(t:, node:ab_get(t:, text:, node:, key:b"scale"), count:3, edit dst:v.tail_mut(3))
+	if b!=0: return b
+	return ab_read_floats(t:, node:ab_get(t:, text:, node:, key:b"rotation"), count:4, edit dst:v.tail_mut(6))
+
+fn ab_rotation(v: Slice[u32], edit m: Slice[u32]) -> bool:
+	let x=f32_from_bits(v[6])
+	let y=f32_from_bits(v[7])
+	let z=f32_from_bits(v[8])
+	let w=f32_from_bits(v[9])
+	let length=x*x+y*y+z*z+w*w
+	if length<0.998 or length>1.0021: return false
+	m[0]=f32_to_bits(1.0-2.0*(y*y+z*z))
+	m[1]=f32_to_bits(2.0*(x*y+z*w))
+	m[2]=f32_to_bits(2.0*(x*z-y*w))
+	m[4]=f32_to_bits(2.0*(x*y-z*w))
+	m[5]=f32_to_bits(1.0-2.0*(x*x+z*z))
+	m[6]=f32_to_bits(2.0*(y*z+x*w))
+	m[8]=f32_to_bits(2.0*(x*z+y*w))
+	m[9]=f32_to_bits(2.0*(y*z-x*w))
+	m[10]=f32_to_bits(1.0-2.0*(x*x+y*y))
+	for i in 0..<3:
+		m[12+i]=v[i]
+		let scale=f32_from_bits(v[3+i])
+		for j in 0..<3:
+			let k=4*i+j
+			m[k]=f32_to_bits(f32_from_bits(m[k])*scale)
+	return true
+
+fn ab_matrix(t: Slice[u32], text: Slice[u8], node: u32, edit m: Slice[u32]) -> u32:
+	let _=ab_identity(edit m:)
+	let matrix=ab_get(t:, text:, node:, key:b"matrix")
+	if t[matrix]!=0:
+		if t[ab_get(t:, text:, node:, key:b"translation")]!=0: return 24
+		if t[ab_get(t:, text:, node:, key:b"rotation")]!=0: return 24
+		if t[ab_get(t:, text:, node:, key:b"scale")]!=0: return 24
+		let code=ab_read_floats(t:, node:matrix, count:16, edit dst:m)
+		if code!=0: return code
+		if ((m[3]|m[7]|m[11])&0x7fffffff)!=0 or m[15]!=0x3f800000: return 25
+	else:
+		var v: FixedArray[u32,10]=fixed_new()
+		let code=ab_trs(t:, text:, node:, edit v:v.as_mut_slice())
+		if code!=0: return code
+		if not ab_rotation(v:v.as_slice(), edit m:): return 26
+	for i in 0..<16:
+		if m[i]==0x80000000: m[i]=0
+	return 0
+
+fn ab_world(parent: Slice[u32], edit row: Slice[u32]) -> bool:
+	for i in 0..<16:
+		var sum: f32=0.0
+		for k in 0..<4:
+			sum+=f32_from_bits(parent[k*4+i%4])*f32_from_bits(row[5+i/4*4+k])
+		row[21+i]=f32_to_bits(sum)
+	return true
+
+fn ab_node(t: Slice[u32], text: Slice[u8], node: u32, animated: bool, edit r: Slice[u32]) -> u32:
+	if not animated and t[ab_get(t:, text:, node:, key:b"skin")]!=0: return 23
+	if t[ab_get(t:, text:, node:, key:b"weights")]!=0: return 23
+	let code=ab_matrix(t:, text:, node:, edit m:r.tail_mut(5))
+	if code!=0: return code
+	let name=ab_get(t:, text:, node:, key:b"name")
+	var id: u64=0
+	if t[name]!=0:
+		if t[name]!=4: return 15
+		id=gd_fnv1a(text.tail(t[name+4]).take(t[name+5]-t[name+4]))
+	let mesh=ab_json_default(t:, text:, node:, key:b"mesh", value:4294967295)
+	if mesh<0: return 11
+	r[2]=as_u32(mesh)
+	r[3]=as_u32(id)
+	r[4]=as_u32(id>>32)
+	return 0
+
+fn ab_push_nodes(t: Slice[u32], list,at,parent,limit: u32, edit stack: Slice[u32]) -> u32:
+	if t[list]!=5: return 7
+	let n=t[list+4]
+	let over=n>limit or at>limit-n
+	var child=list+6
+	for i in 0..<n:
+		let v=ab_index(t:, node:child)
+		if v<0: return 11
+		if not over:
+			let k=2*(at+n-i-1)
+			stack[k]=as_u32(v)
+			stack[k+1]=parent
+		child=t[child+1]
+	if over: return 27
+	return 0
+
+fn ab_visit_nodes(t: Slice[u32], text: Slice[u8], animated: bool, roots: u32, edit state: Slice[u32], edit positions: Slice[u32], edit stack: Slice[u32], edit rows: Slice[u32]) -> u32:
+	let n=state[0]
+	let err=ab_push_nodes(t:, list:roots, at:0, parent:4294967295, limit:state[2], edit stack:)
+	if err!=0: return err
+	var depth=t[roots+4]
+	var matrix: FixedArray[u32,16]=fixed_new()
+	for i in 0..<n+1:
+		if depth==0:
+			state[1]=i
+			return 0
+		depth-=1
+		let index=stack[depth*2]
+		let parent=stack[depth*2+1]
+		if index>=n: return 21
+		let node=positions[index]
+		if node==0: return 22
+		positions[index]=0
+		let p=37*i
+		rows[p]=index
+		rows[p+1]=parent
+		let code=ab_node(t:, text:, node:, animated:, edit r:rows.tail_mut(p))
+		if code!=0: return code
+		let _=ab_identity(edit m:matrix.as_mut_slice())
+		if parent!=4294967295:
+			for j in 0..<16: matrix[j]=rows[37*parent+21+j]
+		let _=ab_world(parent:matrix.as_slice(), edit row:rows.tail_mut(p))
+		let children=ab_get(t:, text:, node:, key:b"children")
+		if t[children]!=0:
+			let bad=ab_push_nodes(t:, list:children, at:depth, parent:i, limit:n, edit stack:)
+			if bad!=0: return bad
+			depth+=t[children+4]
+		else if depth>n: return 27
+	return 22
+
+@export_abi
+pub fn ab_nodes(t: Slice[u32], text: Slice[u8], animated: bool, edit state: Slice[u32], edit positions: Slice[u32], edit stack: Slice[u32], edit rows: Slice[u32]) -> u32:
+	if state.len<3: return 255
+	let source=ab_get(t:, text:, node:6, key:b"nodes")
+	if t[source]!=5: return 7
+	let n=t[source+4]
+	if n>65535: return 20
+	let index=ab_optional_index(t:, text:, node:6, name:b"scene")
+	if index<0: return 11
+	let scenes=ab_get(t:, text:, node:6, key:b"scenes")
+	if t[scenes]!=5: return 7
+	let scene=ab_at(t:, node:scenes, index:as_u32(index))
+	if scene==0: return 10
+	let roots=ab_get(t:, text:, node:scene, key:b"nodes")
+	if t[roots]!=5: return 7
+	state[0]=n
+	state[2]=n
+	if t[roots+4]>n: state[2]=t[roots+4]
+	if rows.len/37<n or positions.len<n or stack.len/2<state[2]: return 252
+	var p=source+6
+	for i in 0..<n:
+		positions[i]=p
+		p=t[p+1]
+	return ab_visit_nodes(t:, text:, animated:, roots:, edit state:, edit positions:, edit stack:, edit rows:)

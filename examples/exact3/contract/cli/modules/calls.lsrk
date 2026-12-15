@@ -1,0 +1,160 @@
+fn cli_m_empty(d: Slice[u64], m: u32) -> bool:
+	return cli_m_len(d:, id: cli_m_get(d:, id: m, i: 5))==0 and cli_m_len(d:, id: cli_m_get(d:, id: m, i: 6))==0
+
+fn cli_m_record_name(edit d: Slice[u64], edit b: Slice[u8], m, platform: u32) -> u32:
+	let p=cli_m_mark(d:)
+	cli_m_copy(edit d:, edit b:, id: cli_m_get(d:, id: m, i: 0))
+	cli_m_put(edit d:, edit b:, word: b"__")
+	if platform==CLI_M_NONE: cli_m_put(edit d:, edit b:, word: b"options")
+	else: cli_m_copy(edit d:, edit b:, id: platform)
+	return cli_m_finish(edit d:, start: p)
+
+fn cli_module_records(edit d: Slice[u64], edit b: Slice[u8], m, shapes: u32) -> unit:
+	facets fuel
+	if cli_m_empty(d:, m:) or cli_m_get(d:, id: m, i: 4)==2: return
+	let options=cli_m_get(d:, id: m, i: 5)
+	let words=cli_m_get(d:, id: m, i: 6)
+	let span=cli_m_get(d:, id: m, i: 20)
+	let fields=cli_m_list(edit d:)
+	let stop_i=cli_m_len(d:, id: options)
+	for i in 0..<stop_i:
+		cli_m_push(edit d:, id: fields, value: cli_m_get(d:, id: options, i:))
+	let stop_i=cli_m_len(d:, id: words)
+	for i in 0..<stop_i:
+		let w=cli_m_get(d:, id: words, i:)
+		let platform=cli_m_get(d:, id: w, i: 0)
+		let shape=cli_m_record_name(edit d:, edit b:, m:, platform:)
+		let named_ty=cli_m_two(edit d:, kind: 38, tag: 2, a: shape, c: span)
+		let maybe=cli_m_two(edit d:, kind: 38, tag: 3, a: named_ty, c: span)
+		let field=cli_m_three(edit d:, kind: 37, tag: 0, a: platform, c: maybe, e: span)
+		cli_m_push(edit d:, id: fields, value: field)
+		let group=cli_m_list(edit d:)
+		let items=cli_m_get(d:, id: w, i: 2)
+		let stop_j=cli_m_len(d:, id: items)
+		for j in 0..<stop_j:
+			let f=cli_m_get(d:, id: items, i: j)
+			let ty=cli_m_two(edit d:, kind: 38, tag: 3, a: cli_m_get(d:, id: f, i: 1), c: cli_m_get(d:, id: f, i: 2))
+			let child=cli_m_three(edit d:, kind: 37, tag: 0, a: cli_m_get(d:, id: f, i: 0), c: ty, e: cli_m_get(d:, id: f, i: 2))
+			cli_m_push(edit d:, id: group, value: child)
+		let generated=cli_m_three(edit d:, kind: 33, tag: 0, a: shape, c: group, e: span)
+		cli_m_push(edit d:, id: shapes, value: generated)
+	let name=cli_m_record_name(edit d:, edit b:, m:, platform: CLI_M_NONE)
+	let generated=cli_m_three(edit d:, kind: 33, tag: 0, a: name, c: fields, e: span)
+	cli_m_push(edit d:, id: shapes, value: generated)
+
+fn cli_m_take(edit d: Slice[u64], b: Slice[u8], given, fields, span: u32, wrap: bool) -> u32:
+	facets fuel
+	let result_id=cli_m_list(edit d:)
+	let stop_i=cli_m_len(d:, id: fields)
+	for i in 0..<stop_i:
+		let f=cli_m_get(d:, id: fields, i:)
+		let name=cli_m_get(d:, id: f, i: 0)
+		let pair=cli_m_find(d:, b:, items: given, name:, reverse: false)
+		var value=cli_m_get(d:, id: pair, i: 1)
+		if value==CLI_M_NONE: value=cli_m_one(edit d:, kind: 58, tag: 4, a: span)
+		else:
+			cli_m_set(edit d:, id: pair, i: 1, value: CLI_M_NONE)
+			if wrap or cli_m_tag(d:, id: cli_m_get(d:, id: f, i: 1))==3: value=cli_m_two(edit d:, kind: 58, tag: 6, a: value, c: cli_m_last(d:, id: value))
+		let arg=cli_m_three(edit d:, kind: 58, tag: 11, a: name, c: value, e: span)
+		cli_m_push(edit d:, id: result_id, value: arg)
+	return result_id
+
+fn cli_m_twice(edit d: Slice[u64], edit b: Slice[u8], name, span: u32) -> unit:
+	cli_m_report(edit d:, edit b:, code: b"call-argument-twice", span:, fmt: b"`$1` is given twice", a: name, c: CLI_M_NONE, e: CLI_M_NONE, f: CLI_M_NONE)
+
+fn cli_m_argument(edit d: Slice[u64], edit b: Slice[u8], m, meta, arg, surfaces, opts, platforms: u32) -> unit:
+	facets fuel
+	let options=cli_m_get(d:, id: m, i: 5)
+	let words=cli_m_get(d:, id: m, i: 6)
+	let declared=cli_m_get(d:, id: m, i: 1)
+	let span=cli_m_last(d:, id: arg)
+	if cli_m_tag(d:, id: arg)!=11:
+		let choices=cli_m_names(edit d:, edit b:, items: options, field: true)
+		cli_m_report(edit d:, edit b:, code: b"contract-module-positional", span:, fmt: b"`$1` takes keyword arguments only, `name=value`; its options are $2", a: declared, c: choices, e: CLI_M_NONE, f: CLI_M_NONE)
+		return
+	let name=cli_m_get(d:, id: arg, i: 0)
+	let value=cli_m_get(d:, id: arg, i: 1)
+	var dot: u32=CLI_M_NONE
+	let p=cli_m_at(d:, id: name)
+	let stop_i=cli_m_len(d:, id: name)
+	for i in 0..<stop_i:
+		if b[p+i]==46:
+			if dot!=CLI_M_NONE:
+				cli_m_report(edit d:, edit b:, code: CLI_M_ARGUMENT, span:, fmt: b"`$1` is one option or one platform's word, `platform.word`", a: name, c: CLI_M_NONE, e: CLI_M_NONE, f: CLI_M_NONE)
+				return
+			dot=i
+	if dot==CLI_M_NONE:
+		let f=cli_m_find(d:, b:, items: options, name:, reverse: false)
+		if f==CLI_M_NONE:
+			if cli_m_find(d:, b:, items: words, name:, reverse: false)!=CLI_M_NONE:
+				cli_m_report(edit d:, edit b:, code: CLI_M_ARGUMENT, span:, fmt: b"a platform's words are written one by one, `$1.word=value`", a: name, c: CLI_M_NONE, e: CLI_M_NONE, f: CLI_M_NONE)
+			else:
+				let choices=cli_m_names(edit d:, edit b:, items: options, field: true)
+				cli_m_report(edit d:, edit b:, code: CLI_M_ARGUMENT, span:, fmt: b"`$1` has no option `$2`; its options are $3", a: declared, c: name, e: choices, f: CLI_M_NONE)
+		else if cli_m_find(d:, b:, items: opts, name:, reverse: false)!=CLI_M_NONE: cli_m_twice(edit d:, edit b:, name:, span:)
+		else if cli_m_member(edit d:, edit b:, name:, ty: cli_m_get(d:, id: f, i: 1), value:) and cli_m_admit(edit d:, edit b:, m:, meta:, option: name, value:, surfaces:):
+			let pair=cli_m_two(edit d:, kind: 0, tag: 3, a: name, c: value)
+			cli_m_push(edit d:, id: opts, value: pair)
+		return
+	let platform=cli_m_string(edit d:, at: p, n: dot)
+	let word=cli_m_string(edit d:, at: p+dot+1, n: cli_m_len(d:, id: name)-dot-1)
+	let w=cli_m_find(d:, b:, items: words, name: platform, reverse: false)
+	if w==CLI_M_NONE:
+		let choices=cli_m_names(edit d:, edit b:, items: words, field: true)
+		cli_m_report(edit d:, edit b:, code: CLI_M_ARGUMENT, span:, fmt: b"no implementation of `$1` declares words for `$2` on `$3`; the platforms with words are $4", a: cli_m_get(d:, id: m, i: 2), c: declared, e: platform, f: choices)
+		return
+	let fields=cli_m_get(d:, id: w, i: 2)
+	let f=cli_m_find(d:, b:, items: fields, name: word, reverse: false)
+	if f==CLI_M_NONE:
+		let choices=cli_m_names(edit d:, edit b:, items: fields, field: true)
+		cli_m_report(edit d:, edit b:, code: CLI_M_ARGUMENT, span:, fmt: b"`$1` declares no word `$2` for `$3`; its words are $4", a: cli_m_get(d:, id: w, i: 1), c: word, e: declared, f: choices)
+		return
+	var given=cli_m_get(d:, id: cli_m_find(d:, b:, items: platforms, name: platform, reverse: false), i: 1)
+	if given==CLI_M_NONE:
+		given=cli_m_list(edit d:)
+		let pair=cli_m_two(edit d:, kind: 0, tag: 3, a: platform, c: given)
+		cli_m_push(edit d:, id: platforms, value: pair)
+	if cli_m_find(d:, b:, items: given, name: word, reverse: false)!=CLI_M_NONE: cli_m_twice(edit d:, edit b:, name:, span:)
+	else if cli_m_member(edit d:, edit b:, name:, ty: cli_m_get(d:, id: f, i: 1), value:):
+		let pair=cli_m_two(edit d:, kind: 0, tag: 3, a: word, c: value)
+		cli_m_push(edit d:, id: given, value: pair)
+
+fn cli_m_call(edit d: Slice[u64], edit b: Slice[u8], m, meta, args, span, shapes, surfaces: u32) -> u32:
+	facets fuel
+	let errors=as_u32(d[4])
+	let before=cli_m_len(d:, id: errors)
+	let opts=cli_m_list(edit d:)
+	let platforms=cli_m_list(edit d:)
+	let stop_i=cli_m_len(d:, id: args)
+	for i in 0..<stop_i:
+		cli_m_argument(edit d:, edit b:, m:, meta:, arg: cli_m_get(d:, id: args, i:), surfaces:, opts:, platforms:)
+	let options=cli_m_get(d:, id: m, i: 5)
+	let stop_i=cli_m_len(d:, id: options)
+	for i in 0..<stop_i:
+		let f=cli_m_get(d:, id: options, i:)
+		let name=cli_m_get(d:, id: f, i: 0)
+		if cli_m_tag(d:, id: cli_m_get(d:, id: f, i: 1))!=3 and cli_m_find(d:, b:, items: opts, name:, reverse: false)==CLI_M_NONE:
+			cli_m_report(edit d:, edit b:, code: CLI_M_ARGUMENT, span:, fmt: b"`$1` needs `$2=…`", a: cli_m_get(d:, id: m, i: 1), c: name, e: CLI_M_NONE, f: CLI_M_NONE)
+	cli_shape_rewrite(edit d:, edit b:, declared: cli_m_get(d:, id: m, i: 1), paths: cli_m_lookup(d:, b:, obj: meta, key: b"shapeNames"), opts:, shapes:)
+	let rewritten=cli_m_list(edit d:)
+	if cli_m_len(d:, id: errors)!=before or cli_m_empty(d:, m:): return rewritten
+	let fields=cli_m_take(edit d:, b:, given: opts, fields: options, span:, wrap: false)
+	let words=cli_m_get(d:, id: m, i: 6)
+	let stop_i=cli_m_len(d:, id: words)
+	for i in 0..<stop_i:
+		let w=cli_m_get(d:, id: words, i:)
+		let platform=cli_m_get(d:, id: w, i: 0)
+		let given=cli_m_get(d:, id: cli_m_find(d:, b:, items: platforms, name: platform, reverse: false), i: 1)
+		var value: u32=CLI_M_NONE
+		if given==CLI_M_NONE: value=cli_m_one(edit d:, kind: 58, tag: 4, a: span)
+		else:
+			let group=cli_m_take(edit d:, b:, given:, fields: cli_m_get(d:, id: w, i: 2), span:, wrap: true)
+			let name=cli_m_record_name(edit d:, edit b:, m:, platform:)
+			let constructor=cli_m_three(edit d:, kind: 58, tag: 10, a: name, c: group, e: span)
+			value=cli_m_two(edit d:, kind: 58, tag: 6, a: constructor, c: span)
+		let arg=cli_m_three(edit d:, kind: 58, tag: 11, a: platform, c: value, e: span)
+		cli_m_push(edit d:, id: fields, value: arg)
+	let name=cli_m_record_name(edit d:, edit b:, m:, platform: CLI_M_NONE)
+	let constructor=cli_m_three(edit d:, kind: 58, tag: 10, a: name, c: fields, e: span)
+	cli_m_push(edit d:, id: rewritten, value: constructor)
+	return rewritten

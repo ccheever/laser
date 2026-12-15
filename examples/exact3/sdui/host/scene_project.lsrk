@@ -214,3 +214,51 @@ pub fn sh_arena(actual,want: u32,done,ok: bool) -> u32:
 	if actual==0: return 17
 	if actual!=want: return 1
 	return 0
+
+// Dependency reads for a visible text sink. Only widget graphs evaluate
+// expressions. Remote text is a literal, charts do not read text at all.
+pub fn sh_read(remote,charts,literal: bool) -> u32:
+	if charts: return 0
+	if not remote: return 1
+	if literal: return 2
+	return 0
+
+pub fn sh_id(idx: u32,edit dst: Slice[u8]) -> u64:
+	var c=sw_io()
+	let _=sw_text(edit b: dst,edit c:,t: b"x3n-")
+	sh_uint(edit b: dst,edit c:,x: as_u64(idx))
+	return sh_result(c)
+
+// Rows of the result refer to the last occurrence of each node index,
+// including when two creates for a new index yielded distinct slots.
+pub fn sh_assign(cur: Slice[u64],edit map: Slice[u64],edit ids: Slice[u64]) -> unit:
+	let n=cur.len/SH_STRIDE
+	for i in 0..<n:
+		map[as_u32(cur[i*SH_STRIDE])]=ids[i]
+	for i in 0..<n:
+		ids[i]=map[as_u32(cur[i*SH_STRIDE])]
+	return
+
+// Sorted (component,slot) keys reference one UTF-8 buffer. A component
+// registry uses an empty second column. Row zero denotes absence.
+fn sh_order(bytes: Slice[u8],s: u64,key: Slice[u8]) -> u32:
+	let n=sw_len(s)
+	for i in 0..<n:
+		if i==key.len: return 2
+		let x=bytes[as_u32(s)+i]
+		if x<key[i]: return 0
+		if x>key[i]: return 2
+	if n<key.len: return 0
+	return 1
+
+pub fn sh_find(bytes: Slice[u8],keys: Slice[u64],component,slot: Slice[u8]) -> u32:
+	var lo: u32=0
+	var hi=keys.len/2
+	while lo<hi:
+		let m=lo+(hi-lo)/2
+		var cmp=sh_order(bytes:,s: keys[2*m],key: component)
+		if cmp==1: cmp=sh_order(bytes:,s: keys[2*m+1],key: slot)
+		if cmp==1: return m+1
+		if cmp==0: lo=m+1
+		else: hi=m
+	return 0

@@ -23,3 +23,88 @@ pub fn st_command_reply(name: Slice[u8], tag: u32, bytes: Slice[u8], edit dst: S
 	n+=as_u32(count)
 	if not st_emit(edit dst:, edit n:, s: b"\"}"): return -1
 	return as_i64(n)
+
+// A tool or variant is a name with a cumulative end. Role 6 names
+// command roots. Variant forms 0..2 are records, 3 is any other node.
+// Enumeration skips non-record variants. Lookup accepts the first name.
+@export_abi
+pub fn st_dev_select(pool: Slice[u8], ends, tags: Slice[u32], start: u32, tool, lookup: bool, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if tags.len!=ends.len or start>=ends.len: return ST_NONE
+	if lookup and base_validate(key)!=as_u64(key.len): return ST_NONE
+	for i in start..<ends.len:
+		let first=st_begin(ends:, i:)
+		let last=ends[i]
+		if first>last or last>pool.len: return ST_NONE
+		if tool and tags[i]!=6: continue
+		if not tool and not lookup and tags[i]>2: continue
+		if lookup and (last-first!=key.len or not pool.eq_at(first,key)): continue
+		return i
+	return ST_NONE
+
+fn st_json_string(edit dst: Slice[u8], edit n: u32, text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let end=st_quote(s: text, edit dst: dst.tail_mut(n))
+	if end<0: return false
+	n+=as_u32(end)
+	return true
+
+// One record at a time. A closing completion seals even an empty catalog.
+@export_abi
+pub fn st_catalog(tool, name, fields: Slice[u8], form: u32, first, done: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n: u32=0
+	if first:
+		if not st_emit(edit dst:, edit n:, s: b"["): return -1
+	else if not done:
+		if not st_emit(edit dst:, edit n:, s: b","): return -1
+	if done:
+		if not st_emit(edit dst:, edit n:, s: b"]"): return -1
+		return as_i64(n)
+	if form>2 or base_validate(tool)!=as_u64(tool.len) or base_validate(name)!=as_u64(name.len) or base_validate(fields)!=as_u64(fields.len): return -2
+	if not st_emit(edit dst:, edit n:, s: b"{\"path\":"): return -1
+	if not st_json_string(edit dst:, edit n:, text: tool): return -1
+	n=n-1
+	let sep=n
+	if not st_json_string(edit dst:, edit n:, text: name): return -1
+	dst[sep]=47
+	if not st_emit(edit dst:, edit n:, s: b",\"name\":"): return -1
+	if not st_json_string(edit dst:, edit n:, text: name): return -1
+	if not st_emit(edit dst:, edit n:, s: b",\"form\":"): return -1
+	if form==0:
+		if not st_emit(edit dst:, edit n:, s: b"\"named\""): return -1
+	else if form==1:
+		if not st_emit(edit dst:, edit n:, s: b"\"positional\""): return -1
+	else:
+		if not st_emit(edit dst:, edit n:, s: b"\"unit\""): return -1
+	if not st_emit(edit dst:, edit n:, s: b",\"fields\":["): return -1
+	if not st_emit(edit dst:, edit n:, s: fields): return -1
+	if not st_emit(edit dst:, edit n:, s: b"]}"): return -1
+	return as_i64(n)
+
+// Failure packets have a NUL between code and message. The shared resident
+// error renderer adds the diagnostic list. A nonnegative result publishes
+// a packet. The negative requests select parse, value, extent, or reply.
+@export_abi
+pub fn st_admit(stage: u32, success: bool, detail: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if stage>3 or base_validate(detail)!=as_u64(detail.len): return -6
+	if success: return -1-as_i64(stage)
+	var n: u32=0
+	if stage==0:
+		if not st_emit(edit dst:, edit n:, s: b"command\x00name a command from describe before sending it"): return -5
+	else if stage==1:
+		if not st_emit(edit dst:, edit n:, s: b"value\x00write one complete command payload in its declared form"): return -5
+	else:
+		if not st_emit(edit dst:, edit n:, s: b"fields\x00"): return -5
+		if not st_emit(edit dst:, edit n:, s: detail): return -5
+	return as_i64(n)
+
+// exact_game_core::development::PREFIX followed by the qualified tool.
+@export_abi
+pub fn st_topic(name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n: u32=0
+	if not st_emit(edit dst:, edit n:, s: b"exact.dev/"): return -1
+	if not st_emit(edit dst:, edit n:, s: name): return -1
+	return as_i64(n)

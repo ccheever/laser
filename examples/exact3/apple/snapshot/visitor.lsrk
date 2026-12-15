@@ -1,0 +1,19 @@
+// One output loan per callback. The host only supplies the text address.
+@export_abi
+pub fn apple_snapshot_visit(rows, geom, row: Slice[u32], external: bool, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	if row.len!=9 or dst.len<9: return false
+	let input=AppleReorderRow(node: row[0], role: row[1], parent_list: row[2], row_node: row[3], flags: row[4], index: row[5], id_len: row[6], row_y: row[7], row_height: row[8])
+	var mounted: u64=0
+	if not external: mounted=apple_snapshot_reorder(rows:, geom:, role: input.role, row_node: input.row_node, first_y: input.row_y)
+	let output=apple_snapshot_layout(row: input, mounted:, external:)
+	dst[0]=output.node
+	dst[1]=output.role
+	dst[2]=output.parent_list
+	dst[3]=output.row_node
+	dst[4]=output.flags
+	dst[5]=output.index
+	dst[6]=output.id_len
+	dst[7]=output.row_y
+	dst[8]=output.row_height
+	return true

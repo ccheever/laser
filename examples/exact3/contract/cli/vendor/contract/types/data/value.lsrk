@@ -1,0 +1,51 @@
+// The input tree is private to the parser and the syntax loan. Containers
+// carry their byte extent so a sibling is one lookup away.
+fn ct_dt_end(a: Slice[u8],i: u32) -> u32:
+	let k=a[i]
+	if k==3: return i+9
+	if k==4 or k==7: return i+5+ct_data_read(src: a,pos: i+1)
+	if k<3 or k==11: return i+1
+	return i+ct_data_read(src: a,pos: i+1)
+
+fn ct_dt_bits(s: Slice[u8],at: u32) -> u64:
+	return as_u64(ct_data_read(src: s,pos: at))|(as_u64(ct_data_read(src: s,pos: at+4))<<32)
+
+fn ct_dt_scalar(v: PlanValue,pos: u32,edit dst: Slice[u8]) -> u32:
+	if pos>=dst.len: return 0xffffffff
+	let k=plan_values_wire_tag(v:)
+	dst[pos]=k
+	if k==0:
+		if dst.len-pos<9: return 0xffffffff
+		for i in 0..<8: dst[pos+1+i]=as_u8(v.payload>>(8*i))
+		return pos+9
+	if k==1:
+		if dst.len-pos<2: return 0xffffffff
+		dst[pos+1]=as_u8(v.payload)
+		return pos+2
+	return pos+1
+
+fn ct_dt_header(k,n,pos: u32,edit dst: Slice[u8]) -> u32:
+	if pos>=dst.len: return 0xffffffff
+	dst[pos]=as_u8(k)
+	return ct_data_word(n:,pos: pos+1,edit dst:)
+
+fn ct_dt_str(s: Slice[u8],pos: u32,edit dst: Slice[u8]) -> u32:
+	let start=ct_dt_header(k: 2,n: s.len,pos:,edit dst:)
+	return ct_ag_put(edit dst:,pos: start,s:)
+
+fn ct_dt_find(p: Slice[u32],b,key: Slice[u8],start,count,stride: u32) -> u32:
+	for i in 0..<count:
+		let j=start+stride*i
+		if ct_ag_eq(a: b.tail(p[j]).take(p[j+1]),b: key): return j
+	return 0
+
+fn ct_dt_lookup(a,key: Slice[u8],at: u32) -> u32:
+	let call=a[at]==12
+	var i=at+9
+	if call: i+=4+ct_data_read(src: a,pos: i)
+	for j in 0..<ct_data_read(src: a,pos: at+5):
+		i+=as_u32(call)
+		let n=ct_data_read(src: a,pos: i)
+		if ct_ag_eq(a: a.tail(i+4).take(n),b: key): return i+4+n
+		i=ct_dt_end(a:,i: i+4+n)
+	return 0

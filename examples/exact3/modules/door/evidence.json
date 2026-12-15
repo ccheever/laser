@@ -1,4 +1,15 @@
 {
+  "base_snapshot": "006",
+  "base_sha256": {
+    "codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
+    "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+    "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+    "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+    "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+  },
   "rung1": {
     "commands": [
       "$LASER build $WORK/origin.lsrk --lean --release --emit-abi $WORK --static-lib $WORK/liborigin.a",
@@ -14,38 +25,38 @@
     "approved": 0,
     "residual": 0,
     "store": {
-      "approved": 1033,
-      "residual": 634,
-      "sha256": "d767b1d5d4cb28db81318056eddde939e69fa79019b3f7fa0a3261fd9889758c",
+      "approved": 1160,
+      "residual": 705,
+      "sha256": "ebb89d3fed78245340bf83ae183a6561c77f8e896407fc67d3e3345eebddc264",
       "abi_checks": true
     },
     "schema": {
-      "approved": 1686,
-      "residual": 779,
-      "sha256": "d214787b733194463a5234d8749c5c95e61abd2c1f78598c1b83bd6e314fff46",
+      "approved": 1831,
+      "residual": 881,
+      "sha256": "8c2505f88c31f1cca2e6885a8a3b4e21b8df12330e81f4c5c268a58d38f86004",
       "abi_checks": true
     },
     "audit": {
       "owner": {
-        "unique_declarations": 144,
+        "unique_declarations": 181,
         "max_local_array_bytes": 1920
       },
       "schema": {
-        "unique_declarations": 221,
+        "unique_declarations": 262,
         "max_local_array_bytes": 1920
       }
     },
     "unicode_table_sha256": "643484309b67152723a4ade6b5d9cb27f5c741dfcc40f37accd3b917b01eb6db"
   },
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "provenance": [
     "$EXACT3_PIN",
     "$K_PIN or $LASER_PIN",
     "rustc --version"
   ],
-  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "compiler_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rust_lines": {
     "modules/door/src/bytes.rs": 73,
@@ -65,10 +76,13 @@
       "cargo test --offline --locked -p exact-module-door -p exact-module-doubles --lib",
       "cargo rustc --offline --locked -p exact-module-door --release --example generated -- -Lnative=$WORK -lstatic=store -lstatic=dependency",
       "$CARGO_TARGET_DIR/release/examples/generated",
+      "cargo run --offline --locked -p exact-module-door --release --example scaling",
       "cargo run --offline --locked -p exact-module-door -q --example vectors",
       "$LASER build $WORK/portable.lsrk --release --lean --target=wasm32 -o portable.wasm",
       "node $DOOR/oracle/wasm.js portable.wasm",
       "$LASER test $WORK/replay.lsrk --json",
+      "$LASER build stateful.lsrk --release --lean --target=wasm32 -o stateful.wasm",
+      "node $DOOR/oracle/wasm.js stateful.wasm",
       "$LASER test $WORK/seeds.lsrk --json",
       "$LASER test $WORK/faults.lsrk --json"
     ],
@@ -78,22 +92,23 @@
       "paths": 1000000,
       "urls": 1000000,
       "invalid_utf8": 1000000,
-      "debug_scalars": 1112064
+      "debug_scalars": 1112064,
+      "case_scalars": 1112064
     },
     "audit": {
-      "unique_declarations": 158,
+      "unique_declarations": 179,
       "max_local_array_bytes": 1920
     },
     "wasm_passed": 73,
-    "private_tests": 13,
-    "traces": 56,
-    "command_steps": 1750,
+    "private_tests": 15,
+    "traces": 57,
+    "command_steps": 1765,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 142,
+    "passed": 145,
     "refused": {
       "origin2 origin<=1": 1,
       "handles h.e!=2": 1,
@@ -132,10 +147,13 @@
       "calls2 if call.d==0: return 3": 1,
       "predicate if failed!=0:": 1,
       "nonbytes if ty.a!=5: return 1": 1,
-      "generation if x[0]==0: return 0": 1
+      "generation if x[0]==0: return 0": 1,
+      "integer_edges v.d>9223372036854775807": 1,
+      "private_views for i in 1..<limit:": 1
     },
-    "observations": 1786,
-    "mutation_controls": 38
+    "observations": 1801,
+    "wasm_replay_passed": 145,
+    "mutation_controls": 40
   },
   "rung3": {
     "commands": [
@@ -143,6 +161,7 @@
       "cargo test --offline --locked --lib --no-fail-fast -p exact-module-door -p exact-module-doubles",
       "cargo test --offline --locked -p exact-module-door -p exact-module-doubles",
       "cargo run --offline --locked -p exact-module-door -q --example vectors",
+      "cargo run --offline --locked -p exact-module-door --release --example scaling",
       "cargo test --offline --locked -p exact-module-door -p exact-module-doubles --lib -- --nocapture",
       "cargo run --offline --locked -p exact-module-door -q --example vectors"
     ],
@@ -205,9 +224,45 @@
         "tests::two_gate_view_commands_honor_commit_mount_retire_and_closed_replay"
       ]
     },
-    "matched_lines": 1960,
-    "full_values": 118,
-    "vector_sha256": "14ccb5f8ec91d6968ddb3a4cbfe53431e78441c2288b1fd480fa941a0acae031",
+    "matched_lines": 1983,
+    "full_values": 125,
+    "vector_sha256": "a1f03d5e39deb0e0ee6d725ac7c979f53bbbaaeeea4221e1cade12100a00542c",
+    "scaling": {
+      "columns": [
+        "pairs",
+        "trace_events",
+        "rows",
+        "loan_bytes",
+        "symbol_bytes",
+        "blob_bytes"
+      ],
+      "results": [
+        [
+          200,
+          400,
+          53,
+          0,
+          461,
+          1311
+        ],
+        [
+          800,
+          1600,
+          53,
+          0,
+          461,
+          1311
+        ],
+        [
+          1600,
+          3200,
+          53,
+          0,
+          461,
+          1311
+        ]
+      ]
+    },
     "runtime_methods": [
       "AvailabilityState.is_callable",
       "CallOrigin.allows_interactive_auth",

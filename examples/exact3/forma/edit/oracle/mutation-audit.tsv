@@ -1,0 +1,81 @@
+file	line	class	was	became	result	source
+edit/roles.lsrk	12	1	!=	==	refused	if forma_edit_lower(a[i])!=forma_edit_lower(b[i]): return false
+edit/roles.lsrk	23	1	i<roles.len	false	refused	while i<roles.len:
+edit/roles.lsrk	27	1	forma_edit_ascii(a: roles.tail(i+5).take(n), b: name.tail(start))	true	refused	if forma_edit_ascii(a: roles.tail(i+5).take(n), b: name.tail(start)):
+edit/roles.lsrk	28	1	roles[i]==0	false	refused	if roles[i]==0:
+edit/roles.lsrk	29	1	fallback==FORMA_SHORT	false	refused	if fallback==FORMA_SHORT: fallback=forma_edit_role_id(roles:, i:, id:, n:)
+edit/roles.lsrk	31	1	start==0	false	refused	else if start==0:
+edit/roles.lsrk	31	1	==	!=	refused	else if start==0:
+edit/roles.lsrk	43	1	at<i	false	refused	while at<i:
+edit/packet.lsrk	68	1	forma_is_name(s) or forma_role_spelling(s)	false	refused	if forma_is_name(s) or forma_role_spelling(s): return 0
+edit/packet.lsrk	97	1	count>words.len/2	true	refused	if count>words.len/2: return FORMA_SHORT
+edit/packet.lsrk	102	1	==	!=	refused	"if (j+1==count and forma_meta_key(w)!=0) or forma_equal(a: w, b: b""in""): clause=true"
+edit/packet.lsrk	111	1	"s.len>=2 and s.eq_at(0,b""//"") and forma_edit_one(s)"	false	refused	"if s.len>=2 and s.eq_at(0,b""//"") and forma_edit_one(s): return 0"
+edit/packet.lsrk	159	1	(result>>32)==0	false	refused	if (result>>32)==0: size+=as_u32(result)
+edit/packet.lsrk	172	1	tag==11	true	refused	if tag==11: return forma_edit_check_restore(p:, op:, edit err:)
+edit/packet.lsrk	183	1	or	and	refused	if tag==8 or tag==9:
+edit/packet.lsrk	187	1	!=	==	refused	if tag==3 and op.kind!=FORMA_SHORT:
+edit/document.lsrk	36	1	not lines.push(r)	true	refused	if not lines.push(r): return false
+edit/document.lsrk	92	1	==	!=	refused	if hi==FORMA_SHORT: return false
+edit/document.lsrk	131	1	header==FORMA_SHORT	true	refused	if header==FORMA_SHORT:
+edit/document.lsrk	138	1	not forma_edit_blank(src:, r:)	true	refused	else if not forma_edit_blank(src:, r:):
+edit/document.lsrk	139	1	src[r.start]!=32	true	refused	if src[r.start]!=32: break
+edit/document.lsrk	176	1	true	false	refused	var first=true
+edit/document.lsrk	183	1	r.lo==FORMA_SHORT	true	refused	if r.lo==FORMA_SHORT:
+edit/document.lsrk	201	1	restored!=FORMA_SHORT	true	refused	if restored!=FORMA_SHORT:
+edit/declarations.lsrk	10	1	heads.len==0	false	refused	if heads.len==0: return FORMA_SHORT
+edit/declarations.lsrk	40	1	!=	==	refused	if rows[i+3]!=FORMA_SHORT: tag=3
+edit/declarations.lsrk	58	1	not forma_edit_is_dial(kind)	true	refused	if not forma_edit_is_dial(kind): return 1
+edit/declarations.lsrk	59	1	==	!=	refused	"if ranged==0 and kind!=0 and not forma_equal(a: value, b: b""inherit""):"
+edit/declarations.lsrk	66	1	dial	true	refused	"if dial: n=forma_add(edit dst:, pos: n, s: b""dial `dial:"")"
+edit/declarations.lsrk	88	1	==	!=	refused	if (pass==0 and skip==6) or (pass==1 and skip==5): continue
+edit/declarations.lsrk	101	1	dial!=(tag==3)	false	refused	if dial!=(tag==3): continue
+edit/declarations.lsrk	141	1	fallback!=FORMA_SHORT	false	refused	if fallback!=FORMA_SHORT: return as_u64(fallback)
+edit/params.lsrk	33	1	not forma_edit_take_pair(p:, edit slots:, key: p.tail(x+4).take(p.read_u32_le(x)), value: p.tail(y+4).take(p.read_u32_le(y)))	false	refused	if not forma_edit_take_pair(p:, edit slots:, key: p.tail(x+4).take(p.read_u32_le(x)), value: p.tail(y+4).take(p.read_u32_le(y))): return false
+edit/params.lsrk	35	1	>=	>	refused	if at>=stop: return false
+edit/params.lsrk	55	1	false	true	refused	return false
+edit/params.lsrk	152	1	op.tag==2 or op.tag==7	false	refused	if op.tag==2 or op.tag==7:
+edit/params.lsrk	180	1	==	!=	refused	if id==FORMA_SHORT: return id
+edit/params.lsrk	196	1	<	<=	refused	for j in block.first..<block.second+1:
+edit/params.lsrk	212	1	op.respell!=FORMA_SHORT	false	refused	if op.respell!=FORMA_SHORT: key=op.respell
+edit/params.lsrk	219	1	t.read_u32_le(at+4)==6	false	refused	if t.read_u32_le(at+4)==6:
+edit/tokens.lsrk	41	1	at==FORMA_SHORT	true	refused	if at==FORMA_SHORT:
+edit/tokens.lsrk	75	1	<	<=	refused	if last<doc.last and forma_edit_blank(src:, r: lines.at(last+1)):
+edit/tokens.lsrk	118	1	and	or	refused	if op.tag==8 and not found and op.before!=FORMA_SHORT and forma_equal(a: v, b: p.tail(op.before+4).take(p.read_u32_le(op.before))):
+edit/tokens.lsrk	118	1	not	(removed)	refused	if op.tag==8 and not found and op.before!=FORMA_SHORT and forma_equal(a: v, b: p.tail(op.before+4).take(p.read_u32_le(op.before))):
+edit/tokens.lsrk	118	1	==	!=	refused	if op.tag==8 and not found and op.before!=FORMA_SHORT and forma_equal(a: v, b: p.tail(op.before+4).take(p.read_u32_le(op.before))):
+edit/tokens.lsrk	118	1	op.tag==8 and not found and op.before!=FORMA_SHORT and forma_equal(a: v, b: p.tail(op.before+4).take(p.read_u32_le(op.before)))	false	refused	if op.tag==8 and not found and op.before!=FORMA_SHORT and forma_equal(a: v, b: p.tail(op.before+4).take(p.read_u32_le(op.before))):
+edit/tokens.lsrk	126	1	op.before!=FORMA_SHORT	false	refused	"if op.before!=FORMA_SHORT: return forma_edit_axis_error(edit err:, line:, name:, middle: b""` has no value `"", value: p.tail(op.before+4).take(p.read_u32_le(op.before)), end: b""`"")"
+edit/tokens.lsrk	130	1	not forma_edit_replace(edit lines:, line:, lo: doc.used, hi: n)	true	refused	if not forma_edit_replace(edit lines:, line:, lo: doc.used, hi: n): return FORMA_SHORT
+edit/rename.lsrk	24	1	or	and	refused	if simple or (pairs and plain): return forma_add(edit dst:, pos: n, s: value)
+edit/rename.lsrk	47	1	a==s.len	false	SURVIVED	if a==s.len: break
+edit/rename.lsrk	84	1	not changed	true	refused	if not changed: return 0
+edit/rename.lsrk	93	1	<	<=	refused	for i in 0..<count:
+edit/rename.lsrk	101	1	true	false	refused	"n=forma_edit_meta_at(key: b""pair"", value: tmp.take(size), pairs: true, edit dst:, pos: n)"
+edit/rename.lsrk	116	1	!=	==	refused	if tag!=11: parent=tag
+edit/rename.lsrk	116	1	tag!=11	true	refused	if tag!=11: parent=tag
+edit/rename.lsrk	145	1	not forma_edit_replace(edit lines:, line: here, lo: doc.used, hi: n)	false	refused	if not forma_edit_replace(edit lines:, line: here, lo: doc.used, hi: n): return FORMA_SHORT
+edit/batch.lsrk	5	1	<	<=	refused	for i in 0..<size:
+edit/batch.lsrk	43	1	role==FORMA_SHORT	false	refused	if role==FORMA_SHORT: return 0
+edit/batch.lsrk	105	1	mode==4 or mode==3	true	refused	if mode==4 or mode==3:
+edit/batch.lsrk	144	1	==	!=	refused	"if before==0: return forma_edit_error(edit err:, line: 1, a: b""no token `"", b: key, c: b""`"")"
+edit/batch.lsrk	152	1	or	and	refused	if op.tag==6 or op.tag==7: return forma_edit_params(src:, p:, t:, i:, op:, edit doc:, edit lines:, edit words:, edit tmp:, edit buf:, edit err:)
+edit/batch.lsrk	156	1	op.tag==4	false	refused	if op.tag==4:
+edit/batch.lsrk	160	1	forma_edit_role(roles:, name:)!=FORMA_SHORT	true	refused	if forma_edit_role(roles:, name:)!=FORMA_SHORT:
+edit/batch.lsrk	165	1	line==0	false	refused	if line==0:
+edit/edit.lsrk	15	1	!=	==	refused	if e!=0: return e
+edit/edit.lsrk	23	1	n==FORMA_SHORT	true	refused	if n==FORMA_SHORT: return 2
+edit/edit.lsrk	24	1	mode>=4	false	refused	if mode>=4: return 6
+edit/edit.lsrk	50	1	not forma_edit_packet_ok(p)	true	refused	if not forma_edit_packet_ok(p): return 4
+edit/edit.lsrk	55	1	mode>=5	true	refused	if mode>=5: return 6
+edit/edit.lsrk	65	1	(parsed>>32)==3	true	refused	if (parsed>>32)==3: return 4
+edit/edit.lsrk	78	1	and	or	refused	if count==0 and (start<total or mode>=5): return 6
+edit/edit.lsrk	85	1	==	!=	refused	if mode==1:
+edit/loans.lsrk	9	1	not forma_edit_room(p:, id:, size: 4)	true	refused	if not forma_edit_room(p:, id:, size: 4): return false
+edit/loans.lsrk	48	1	tag>11	false	refused	if tag>11: return false
+edit/loans.lsrk	54	1	==	!=	refused	if tag==6 or tag==7:
+edit/loans.lsrk	56	1	==	!=	refused	if tag==2 or tag==5 or tag==7: return true
+edit/loans.lsrk	56	1	tag==2 or tag==5 or tag==7	false	refused	if tag==2 or tag==5 or tag==7: return true
+edit/loans.lsrk	58	1	==	!=	refused	if tag==1 or tag==3:
+edit/loans.lsrk	65	1	false	true	refused	if not forma_edit_whens_ok(p:, list: op.whens): return false
+edit/loans.lsrk	74	1	not forma_edit_row_ok(p:, op: forma_edit_op(p:, i:))	false	refused	if not forma_edit_row_ok(p:, op: forma_edit_op(p:, i:)): return false

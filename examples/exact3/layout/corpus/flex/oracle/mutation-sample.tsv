@@ -1,0 +1,25 @@
+file	line	class	was	became	result	seconds	source
+flex/drawn.lsrk	62	1	not lcf_markup(b)	true	refused	5	if not lcf_markup(b):
+flex/drawn.lsrk	72	1	w[1]!=0	false	refused	5	if w[1]!=0: return -1
+flex/drawn_flex.lsrk	4	1	dst.len-pos<3	true	refused	5	if dst.len-pos<3: return dst.len
+flex/drawn_flex.lsrk	71	1	size<0	true	refused	5	if size<0: return -1
+flex/flex_baseline.lsrk	4	1	>=	>	refused	5	if index>=36 or row.len<5: return false
+flex/flex_baseline.lsrk	9	1	==	!=	refused	5	if index%3==1: row[3]=211
+flex/flex_column_ratio.lsrk	16	1	==	!=	refused	4	if (index/8)==1: row[0]=28
+flex/flex_column_ratio.lsrk	16	1	(index/8)==1	false	refused	5	if (index/8)==1: row[0]=28
+flex/flex_contribution.lsrk	4	1	<	<=	refused	5	if index>=12 or row.len<3: return false
+flex/flex_contribution.lsrk	13	1	<	<=	refused	8	if index>=10 or row.len<2: return false
+flex/flex_items.lsrk	42	1	index>=8 or row.len<2	true	refused	5	if index>=8 or row.len<2: return false
+flex/flex_items.lsrk	143	1	false	true	refused	4	if index>=144 or row.len<6: return false
+flex/flex_static_root.lsrk	4	1	<	<=	refused	5	if index>=192 or row.len<5: return false
+flex/flex_static_root.lsrk	10	1	true	false	refused	5	return true
+flex/overflow_projection.lsrk	10	1	==	!=	refused	5	if index%4==3: row[3]=7
+flex/overflow_projection.lsrk	20	1	p[2]==1	false	refused	5	if p[2]==1: size=281
+flex/scroll_alignment.lsrk	27	1	true	false	refused	5	return true
+flex/scroll_alignment.lsrk	32	1	>=	>	refused	5	if index>=2 or row.len<1: return false
+flex/scroll_flex.lsrk	4	1	or	and	refused	5	if index>=4 or row.len<2: return false
+flex/scroll_flex.lsrk	17	1	index%6==3	false	refused	5	if index%6==3: row[1]=425
+flex/scroll_measure.lsrk	16	1	(index/16)==3	true	refused	5	if (index/16)==3: row[2]=808
+flex/scroll_measure.lsrk	33	1	tag==5	true	refused	6	if tag==5:
+flex/translate_overflow.lsrk	4	1	>=	>	refused	5	if index>=20 or row.len<4: return false
+flex/translate_overflow.lsrk	8	1	==	!=	refused	5	if (index/2)%5==1: row[2]=-10

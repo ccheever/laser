@@ -1,0 +1,83 @@
+// Plan projection in table order. Each item contributes its parent,
+// arm, authored order and region kind. Slot owners form the suffix.
+fn cli_tree_before(s: Slice[u8], i, j: u32) -> bool:
+	for k in 0..<3:
+		let a=s.read_u32_le(20+i*16+k*4)
+		let b=s.read_u32_le(20+j*16+k*4)
+		if a!=b: return a<b
+	return false
+
+fn cli_tree_order(s: Slice[u8], edit ids: Arena[u32], edit temp: Arena[u32]) -> bool:
+	facets fuel
+	let n=ids.len
+	var width: u32=1
+	while width<n:
+		var low: u32=0
+		while low<n:
+			var mid=low+width
+			var high=mid+width
+			if mid>n: mid=n
+			if high>n: high=n
+			var i=low
+			var j=mid
+			for k in low..<high:
+				if j==high or (i<mid and not cli_tree_before(s:, i: ids.at(j), j: ids.at(i))):
+					temp[k]=ids.at(i)
+					i+=1
+				else:
+					temp[k]=ids.at(j)
+					j+=1
+			low=high
+		for k in 0..<n: ids[k]=temp.at(k)
+		width=width*2
+	return true
+
+@export_abi
+pub fn cli_tree_builder_new(s: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if s.len<20: return -2
+	let nodes=s.read_u32_le(0)
+	let regions=s.read_u32_le(4)
+	let slots=s.read_u32_le(16)
+	var n: u32=0
+	for k in 0..<4:
+		let count=s.read_u32_le(k*4)
+		if count>(s.len-20)/16-n: return -2
+		n+=count
+	let owners=20+n*16
+	if slots>(s.len-owners)/4: return -2
+	let need=as_u64(nodes)*4+as_u64(n)*16
+	if need>4294967295: return -3
+	if need>as_u64(d.len): return -1
+	var ids: Arena[u32]=arena_new(n*4)
+	var temp: Arena[u32]=arena_new(n*4)
+	for i in 0..<n:
+		if not ids.push(i) or not temp.push(0): return -1
+	var p: u32=0
+	for i in 0..<nodes: p=pa_word(edit d:, p:, v: PA_FULL)
+	for i in 0..<regions:
+		let r=20+(nodes+i)*16
+		let parent=s.read_u32_le(r)
+		if s.read_u32_le(r+12)==2 and parent<nodes and d.read_u32_le(parent*4)==PA_FULL:
+			let saved=pa_word(edit d:, p: parent*4, v: i)
+	let ordered=cli_tree_order(s:, edit ids:, edit temp:)
+	for k in 0..<n:
+		let i=ids.at(k)
+		let r=20+i*16
+		p=pa_word(edit d:, p:, v: s.read_u32_le(r))
+		p=pa_word(edit d:, p:, v: s.read_u32_le(r+4))
+		var id=i
+		for kind in 0..<4:
+			let count=s.read_u32_le(kind*4)
+			if id<count:
+				p=pa_word(edit d:, p:, v: kind)
+				p=pa_word(edit d:, p:, v: id)
+				break
+			id-=count
+	for i in 0..<slots:
+		let owner=s.read_u32_le(owners+i*4)
+		if owner!=PA_FULL:
+			p=pa_word(edit d:, p:, v: owner)
+			p=pa_word(edit d:, p:, v: i)
+			if p==PA_FULL: return -1
+	return as_i64(p)

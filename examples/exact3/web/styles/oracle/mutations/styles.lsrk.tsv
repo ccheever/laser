@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+styles.lsrk	6	1	bit==2	true	refused	7	if bit==2: return web_styles_put(edit dst:, pos:, s: b"discretionary-ligatures")
+styles.lsrk	10	1	bit==6	true	refused	4	if bit==6: return web_styles_put(edit dst:, pos:, s: b"contextual")
+styles.lsrk	18	1	>	>=	refused	7	if v>255 or (id==72 and v>1): return -3
+styles.lsrk	18	1	or	and	refused	8	if v>255 or (id==72 and v>1): return -3
+styles.lsrk	22	1	(bits&(1<<bit))!=0	false	refused	11	if (bits&(1<<bit))!=0:
+styles.lsrk	29	1	web_styles_equal(a: word, b: b"text")	true	refused	7	if web_styles_equal(a: word, b: b"text"): return web_styles_put(edit dst:, pos: 0, s: word)
+styles.lsrk	29	1	web_styles_equal(a: word, b: b"text")	false	refused	8	if web_styles_equal(a: word, b: b"text"): return web_styles_put(edit dst:, pos: 0, s: word)
+styles.lsrk	32	1	web_styles_equal(a: word, b: b"text-alphabetic")	true	refused	6	if web_styles_equal(a: word, b: b"text-alphabetic"): return web_styles_put(edit dst:, pos: 0, s: b"text alphabetic")
+styles.lsrk	33	1	web_styles_equal(a: word, b: b"cap-alphabetic")	true	refused	14	if web_styles_equal(a: word, b: b"cap-alphabetic"): return web_styles_put(edit dst:, pos: 0, s: b"cap alphabetic")
+styles.lsrk	34	1	web_styles_equal(a: word, b: b"ex-alphabetic")	false	refused	7	if web_styles_equal(a: word, b: b"ex-alphabetic"): return web_styles_put(edit dst:, pos: 0, s: b"ex alphabetic")
+styles.lsrk	39	1	<	<=	refused	6	if pos<0: return pos
+styles.lsrk	39	1	pos<0	false	refused	8	if pos<0: return pos
+styles.lsrk	58	1	not	(removed)	refused	6	if not present:
+styles.lsrk	58	1	not present	false	refused	10	if not present:
+styles.lsrk	62	1	==	!=	refused	4	if kind==2 and printer<=2:
+styles.lsrk	62	1	<=	<	refused	7	if kind==2 and printer<=2:
+styles.lsrk	65	1	and	or	refused	8	if kind==3 and printer==7:
+styles.lsrk	65	1	==	!=	refused	8	if kind==3 and printer==7:
+styles.lsrk	65	1	==	!=	refused	5	if kind==3 and printer==7:
+styles.lsrk	68	1	kind!=1	true	refused	6	if kind!=1: return -3
+styles.lsrk	70	1	==	!=	refused	10	if printer==6: return web_styles_bits(id:, value: v, edit dst:)
+styles.lsrk	71	1	printer==2	true	refused	8	if printer==2:
+styles.lsrk	74	1	and	or	refused	6	if v==0.0 and ((printer==3 and id==159) or printer==9): return web_styles_put(edit dst:, pos: 0, s: b"none")
+styles.lsrk	74	1	and	or	refused	9	if v==0.0 and ((printer==3 and id==159) or printer==9): return web_styles_put(edit dst:, pos: 0, s: b"none")
+styles.lsrk	76	1	printer==7 and id==62 and text.len!=0	false	refused	7	if printer==7 and id==62 and text.len!=0:
+styles.lsrk	79	1	true	false	refused	7	n=web_styles_number(v:, pos: n, compact: true, edit dst:)
+styles.lsrk	82	1	==	!=	refused	6	if printer==10: return web_styles_byte(edit dst:, pos: n, c: 37)
+styles.lsrk	90	1	true	false	refused	7	return web_styles_number(v: f64_from_bits(bits), pos:, compact: true, edit dst:)
+styles.lsrk	95	1	>=	>	refused	8	if id>=256: return -3
+styles.lsrk	101	1	!=	==	refused	5	if kind!=2: return web_styles_put(edit dst:, pos: 0, s: b"translate:0px 0px;")
+styles.lsrk	107	1	==	!=	refused	8	if id==179 and (motion or (kind==2 and f64_from_bits(x)==0.0 and f64_from_bits(y)==0.0)): return 0
+styles.lsrk	107	1	==	!=	refused	6	if id==179 and (motion or (kind==2 and f64_from_bits(x)==0.0 and f64_from_bits(y)==0.0)): return 0
+styles.lsrk	107	1	and	or	refused	5	if id==179 and (motion or (kind==2 and f64_from_bits(x)==0.0 and f64_from_bits(y)==0.0)): return 0
+styles.lsrk	107	1	==	!=	refused	8	if id==179 and (motion or (kind==2 and f64_from_bits(x)==0.0 and f64_from_bits(y)==0.0)): return 0
+styles.lsrk	108	1	or	and	refused	11	if id==158 and (motion or (kind==1 and f64_from_bits(x)==0.0)): return 0
+styles.lsrk	108	1	and	or	refused	5	if id==158 and (motion or (kind==1 and f64_from_bits(x)==0.0)): return 0
+styles.lsrk	111	1	id==86 and (unset or motion_equal_ascii(a: text, b: b"currentcolor"))	true	refused	4	if id==86 and (unset or motion_equal_ascii(a: text, b: b"currentcolor")): return 0
+styles.lsrk	113	1	==	!=	refused	5	if id==253 and (unset or web_styles_equal(a: text, b: b"auto")): return 0
+styles.lsrk	113	1	or	and	refused	8	if id==253 and (unset or web_styles_equal(a: text, b: b"auto")): return 0
+styles.lsrk	115	1	id==73 and present and not web_styles_equal(a: text, b: b"none")	false	refused	7	if id==73 and present and not web_styles_equal(a: text, b: b"none"):

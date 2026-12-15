@@ -9,6 +9,7 @@ fn gd_test_delta(edit w: Slice[u32], tag: u32) -> u32:
 	w[c+2]=c+3
 	w[c+3]=c+8
 	w[c+4]=1
+	if tag==0: w[c+4]=16
 	w[c+5]=4
 	w[c+6]=1
 	w[c+8]=8
@@ -42,7 +43,17 @@ pub fn test_gd_descriptor_equality() -> bool:
 			if i==0 or (tag==0 and i==2):
 				if same!=1: return false
 			else if same!=0: return false
-	return true
+	let la=gd_test_delta(edit w: a.as_mut_slice(), tag: 3)
+	let lb=gd_test_delta(edit w: b.as_mut_slice(), tag: 3)
+	if la==0 or lb==0: return false
+	a[la]=99
+	b[lb]=99
+	if gd_changes_equal(edit a: a.as_mut_slice(), edit b: b.as_mut_slice(), edit x: x.as_mut_slice(), edit y: y.as_mut_slice(), debug: false)!=1: return false
+	let ea=gd_entry(w: a.as_slice(), kind: 3, key: 33)
+	let eb=gd_entry(w: b.as_slice(), kind: 3, key: 33)
+	a[ea+2]=0
+	b[eb+2]=0
+	return gd_changes_equal(edit a: a.as_mut_slice(), edit b: b.as_mut_slice(), edit x: x.as_mut_slice(), edit y: y.as_mut_slice(), debug: false)==1
 
 pub fn test_gd_view_helpers() -> bool:
 	facets no_gc, fuel

@@ -27,7 +27,9 @@ def select(prefix, units, dependencies):
         todo.extend(dependencies[name]-keep)
     return ''.join(body for name,body in units.items() if name in keep)
 
-def run(tests, seeds):
+# Check every selector before compiling the first mutant. A repeated
+# substring in a later production must not cost an entire partial sweep.
+def prepare(tests, seeds):
     units=declarations(tests)
     dependencies={}
     for symbol,body in units.items():
@@ -35,16 +37,26 @@ def run(tests, seeds):
         dependencies[symbol]=set(re.findall(r'\b\w+\b',code)) & units.keys()
 
     assert len(set(x[0] for x in seeds))==len(seeds)
+    selected={}
+    jobs=[]
     for name,old,new,test in seeds:
         prefix='test_cs_cursor_' if test in ['credit','hidden','reserved'] else 'test_cs_cst_' if test=='crossing' else 'test_cs_'
-        assert tests.count(old)==1,old
-        source=select(prefix+test,units,dependencies)
+        target=prefix+test
+        assert tests.count(old)==1,(name,old)
+        if target not in selected:
+            selected[target]=select(target,units,dependencies)
+        source=selected[target]
         assert source.count(old)==1,(name,old)
+        jobs.append((name,old,new,target,source))
+    return jobs
+
+def run(tests, seeds):
+    for name,old,new,target,source in prepare(tests, seeds):
         source=source.replace(old,new)
         path=Path(f"change_{name}.lsrk")
         path.write_text(source)
         outcome=subprocess.run([os.environ['LASER'],'test',str(path)],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
         path.with_suffix('.log').write_text(outcome.stdout)
-        if outcome.returncode==0 or "FAIL "+prefix+test not in outcome.stdout:
+        if outcome.returncode==0 or "FAIL "+target not in outcome.stdout:
             raise SystemExit(f"{name} survived or failed unexpectedly\n{outcome.stdout[-550:]}")
         print(name,"rejected",flush=True)

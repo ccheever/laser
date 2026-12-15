@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+game.lsrk	57	1	stop==s.len	true	refused	10	if stop==s.len: break
+game.lsrk	67	1	at_eq(a: s,b: b"assets/greybox.shaders")	false	refused	10	if at_eq(a: s,b: b"assets/greybox.shaders"): return 6
+game.lsrk	75	1	or	and	refused	10	if totals.len<11 or detail.len<8: return 10

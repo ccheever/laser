@@ -1,0 +1,100 @@
+fn web_records_error(s: Slice[u8], pos: u32, reason: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var w=HostWriter(at: 0,failed: false)
+	var line: u64=1
+	var col: u64=0
+	for i in 0..<pos:
+		if s[i]==10:
+			line+=1
+			col=0
+		else: col+=1
+	web_records_put(edit w:, edit dst:, s: reason)
+	web_records_put(edit w:, edit dst:, s: b" at line ")
+	web_records_dec(edit w:, edit dst:, x: line)
+	web_records_put(edit w:, edit dst:, s: b" column ")
+	web_records_dec(edit w:, edit dst:, x: col)
+	return host_result(w)
+
+fn web_records_syntax(s: Slice[u8], pos, code: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if code==16: return web_records_error(s:,pos:,reason: b"EOF while parsing a list",edit dst:)
+	if code==17: return web_records_error(s:,pos:,reason: b"EOF while parsing an object",edit dst:)
+	if code==18: return web_records_error(s:,pos:,reason: b"EOF while parsing a string",edit dst:)
+	if code==19: return web_records_error(s:,pos:,reason: b"EOF while parsing a value",edit dst:)
+	if code==20: return web_records_error(s:,pos:,reason: b"expected `:`",edit dst:)
+	if code==21: return web_records_error(s:,pos:,reason: b"expected `,` or `]`",edit dst:)
+	if code==22: return web_records_error(s:,pos:,reason: b"expected `,` or `}`",edit dst:)
+	if code==23: return web_records_error(s:,pos:,reason: b"expected ident",edit dst:)
+	if code==24: return web_records_error(s:,pos:,reason: b"expected value",edit dst:)
+	if code==25: return web_records_error(s:,pos:,reason: b"invalid escape",edit dst:)
+	if code==26: return web_records_error(s:,pos:,reason: b"invalid number",edit dst:)
+	if code==27: return web_records_error(s:,pos:,reason: b"number out of range",edit dst:)
+	if code==28: return web_records_error(s:,pos:,reason: b"invalid unicode code point",edit dst:)
+	if code==29: return web_records_error(s:,pos:,reason: b"control character (\\u0000-\\u001F) found while parsing a string",edit dst:)
+	if code==30: return web_records_error(s:,pos:,reason: b"key must be a string",edit dst:)
+	if code==31: return web_records_error(s:,pos:,reason: b"lone leading surrogate in hex escape",edit dst:)
+	if code==32: return web_records_error(s:,pos:,reason: b"trailing comma",edit dst:)
+	if code==33: return web_records_error(s:,pos:,reason: b"trailing characters",edit dst:)
+	if code==34: return web_records_error(s:,pos:,reason: b"unexpected end of hex escape",edit dst:)
+	if code==35: return web_records_error(s:,pos:,reason: b"recursion limit exceeded",edit dst:)
+	return -3
+
+fn web_records_element(s: Slice[u8], t: Arena[WebRecordsToken], obj: u32) -> bool:
+	facets no_gc, fuel
+	let file=t.at(web_records_get(s:,t:,obj:,key: b"file"))
+	let start=t.at(web_records_get(s:,t:,obj:,key: b"start"))
+	let end=t.at(web_records_get(s:,t:,obj:,key: b"end"))
+	let line=t.at(web_records_get(s:,t:,obj:,key: b"line"))
+	let column=t.at(web_records_get(s:,t:,obj:,key: b"column"))
+	return file.tag==6 and start.tag==9 and end.tag==9 and line.tag==9 and column.tag==9 and web_records_count(t:,obj:)==5
+
+fn web_records_range_error(s: Slice[u8], t: Arena[WebRecordsToken], obj: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let row=t.at(obj)
+	if row.tag!=3: return -3
+	if web_records_get(s:,t:,obj:,key: b"file")==0: return web_records_error(s:,pos: row.end,reason: b"missing field `file`",edit dst:)
+	if web_records_get(s:,t:,obj:,key: b"start")==0: return web_records_error(s:,pos: row.end,reason: b"missing field `start`",edit dst:)
+	if web_records_get(s:,t:,obj:,key: b"end")==0: return web_records_error(s:,pos: row.end,reason: b"missing field `end`",edit dst:)
+	if web_records_get(s:,t:,obj:,key: b"line")==0: return web_records_error(s:,pos: row.end,reason: b"missing field `line`",edit dst:)
+	if web_records_get(s:,t:,obj:,key: b"column")==0: return web_records_error(s:,pos: row.end,reason: b"missing field `column`",edit dst:)
+	return -3
+
+// The result is a raw Range JSON object on success and a UTF-8 message
+// on domain refusal. A read failure carries the host's error description.
+@export_abi
+pub fn web_why(s, element: Slice[u8], read_ok: bool, edit status: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if status.len==0: return -1
+	if not dg_utf(element): return -2
+	status[0]=5
+	if not read_ok:
+		if not dg_utf(s): return -2
+		return web_records_triple(a: b"Cannot read provenance: ", b: s, c: b"; build this site with --dev", edit dst:)
+	var t: Arena[WebRecordsToken]=arena_new(0)
+	var pos: u32=0
+	let code=web_records_parse(s:,edit rows: t,edit cursor: pos)
+	if code==1: return -1
+	if code!=0: return web_records_syntax(s:,pos:,code:,edit dst:)
+	let root=t.at(1)
+	let v=t.at(web_records_get(s:,t:,obj: 1,key: b"version"))
+	let hash=t.at(web_records_get(s:,t:,obj: 1,key: b"inputs_sha256"))
+	let elements=web_records_get(s:,t:,obj: 1,key: b"elements")
+	let map=t.at(elements)
+	if v.tag==0: return web_records_error(s:,pos: root.end,reason: b"missing field `version`",edit dst:)
+	if hash.tag==0: return web_records_error(s:,pos: root.end,reason: b"missing field `inputs_sha256`",edit dst:)
+	if elements==0: return web_records_error(s:,pos: root.end,reason: b"missing field `elements`",edit dst:)
+	if v.tag!=9 or v.bits>4294967295 or hash.tag!=6 or map.tag!=3: return -3
+	var i=elements+1
+	var found: u32=0
+	while i<map.next:
+		if not web_records_element(s:,t:,obj: i+1): return web_records_range_error(s:,t:,obj: i+1,edit dst:)
+		if web_records_matches(s:,token: t.at(i),key: element): found=i+1
+		let item=t.at(i+1)
+		i=item.next
+	if v.bits!=1: return host_copy(s: b"Unsupported provenance version; rebuild this site with --dev", edit dst:)
+	if found==0:
+		return web_records_triple(a: b"No emitted element at ",b: element,c: b"; use its path from the route root", edit dst:)
+	let answer=t.at(found)
+	let n=web_records_raw(s: s.tail(answer.start).take(answer.end-answer.start),edit dst:)
+	if n>=0: status[0]=0
+	return n

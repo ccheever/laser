@@ -28,6 +28,11 @@ fn vl_decode(edit h: Slice[u32],data: Slice[u8]) -> u32:
 		if op==2 or (op>=6 and op<=8) or op==13 or op==14 or op==29 or op==30 or op==34 or op==35 or op==41 or op==42:
 			h[a+2]=plan_reader_u32(edit r:,data:)
 		if op==41: h[a+3]=plan_reader_u32(edit r:,data:)
+		// Rust resolves names before reading the arity, even after Return.
+		if not plan_sticky_failed(r) and (op==2 or op==35 or op==41):
+			var id=h[a+2]
+			if op==41: id=h[a+3]
+			if id>=h[h[66]]: return vl_bounds(edit h:, index: as_u64(id), count: h[h[66]], string: true)
 		if op==35 or op==41: h[a+4]=plan_reader_u16(edit r:,data:)
 		if plan_sticky_failed(r):
 			let err=r.error
@@ -98,6 +103,8 @@ fn vl_step(edit h: Slice[u32],i,pc: u32) -> u32:
 		if op==13:
 			tag=16
 			arg=x
+			// A Record resolves its type only if this instruction executes.
+			if x>=h[h[67]]: return vl_bounds(edit h:, index: as_u64(x), count: h[h[67]], string: false)
 			n=h[vl_item(h:, a: h[67], i: x)+1]
 		if op==33:
 			tag=14
