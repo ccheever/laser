@@ -9,6 +9,8 @@ pub fn test_gc_epoch_loans() -> bool:
 	slots[1]=2
 	if gc_scratch_epoch(edit slots:, edit text:)!=4294967295: return false
 	slots[1]=1
+	if gc_scratch_epoch(edit slots: slots.take_mut(9), edit text:)!=4294967295: return false
+	if slots[0]!=0 or text[0]!=255: return false
 	slots[6]=1
 	if gc_scratch_epoch(edit slots:, edit text:)!=4294967295: return false
 	if slots[0]!=0 or slots[6]!=1 or text[0]!=255: return false

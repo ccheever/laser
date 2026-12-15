@@ -1506,3 +1506,28 @@ arms, the 11,626-byte Wasm module matched 381 bytes and approved
 The control passed 34 cases with one ignored and all 56 skips
 failed. The adapter now binds gc_scratch_epoch, which calls the
 existing gc_scratch_begin internally.
+
+[observed] The epoch sweep caught 28/31 edits initially. With
+four header words and only five of six required slot words, the
+two incorrect slot calculations both advanced the epoch. The
+new test requires refusal with the epoch and output unchanged.
+The reruns caught 30/31 epoch edits and 85/86 staging admission
+edits with zero timeouts. Both commands exited 1. The remaining
+epoch edit delegates the exact short-output refusal to gd_copy.
+The staging edit assigns the same limit on equality. Both are
+listed in world/mutation-survivors.tsv.
+
+[observed] The 201-source join had 30 Store declarations in
+addition to Core and Data. The join now checks gs_ calls too.
+A scratch copy of the 203-source join succeeded before the edit
+and stopped with the following error after changing a single
+Store call in world/world.lsrk.
+
+```text
+ValueError: undefined K helper gs_allocator_unbound in world/world.lsrk
+```
+
+The World vendors match their recorded providers. The manifest
+now names the source and revision of the gs_listed_slot excerpt
+already described above. The Store base directory is part of
+game/store, separate from the numbered Exact3 base snapshots.
