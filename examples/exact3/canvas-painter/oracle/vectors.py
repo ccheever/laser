@@ -1,6 +1,6 @@
 from pathlib import Path
 
-files='vendor/base/002/text vendor/canvas/types vendor/canvas/codes vendor/canvas/list vendor/canvas/geom vendor/gpu/painter/types vendor/gpu/painter/lib vendor/gpu/painter/destination vendor/gpu/painter/path vendor/gpu/painter/stroke vendor/gpu/painter/raster vendor/gpu/painter/blur vendor/base/006/libm/fused vendor/base/006/libm/remainder vendor/base/006/libm/roots vendor/base/006/libm/single solid types store records image gradient shapes strokes dashes paint translate collect dash_double errors'
+files='tables/debug vendor/base/002/text vendor/canvas/types vendor/canvas/codes vendor/canvas/list vendor/canvas/geom vendor/gpu/painter/types vendor/gpu/painter/lib vendor/gpu/painter/destination vendor/gpu/painter/path vendor/gpu/painter/stroke vendor/gpu/painter/raster vendor/gpu/painter/blur vendor/base/006/libm/fused vendor/base/006/libm/remainder vendor/base/006/libm/roots vendor/base/006/libm/single solid types store records image gradient shapes strokes dashes paint translate collect dash_double errors'
 def join(names):
     return '\n'.join(Path(f+'.lsrk').read_text() for f in names.split())
 

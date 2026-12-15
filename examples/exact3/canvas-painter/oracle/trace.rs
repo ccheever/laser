@@ -57,6 +57,10 @@ mod cp_trace {
                 return;
             }
         };
+        let h = signature(list);
+        writeln!(file, "P {} {h}", list.0.len()).unwrap();
+    }
+    pub fn signature(list: &PaintList) -> u64 {
         let mut h = 0;
         for cmd in &list.0 {
             let (path, rule, ink) = match cmd {
@@ -145,6 +149,6 @@ mod cp_trace {
                 }
             }
         }
-        writeln!(file, "P {} {h}", list.0.len()).unwrap();
+        h
     }
 }

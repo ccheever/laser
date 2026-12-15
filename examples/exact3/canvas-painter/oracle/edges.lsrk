@@ -527,3 +527,51 @@ pub fn test_cp_cut_resume() -> bool:
 	reply[1]=10
 	if cp_translate(edit h: h.as_mut_slice(),s:,reply: reply.as_slice())!=1003: return false
 	return h[16]==2 and h[17]==2 and h[74]!=0 and h[23]==16
+
+pub fn test_cp_labels() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	let name=b"PatternTransform"
+	if cp_label(code: 9,op: 35,src: b"",edit dst: dst.as_mut_slice())!=name.len: return false
+	if not dst.as_slice().eq_at(0,name): return false
+	if cp_label(code: 9,op: 99,src: b"",edit dst: dst.as_mut_slice())!=0: return false
+	let src=b"\x00\x09\x0a\x0d\x22\x5c\x01\x1f \xc3\xa9\xe2\x80\x8b\xf4\x8f\xbf\xbf"
+	let expected=b"\x22\x5c0\x5ct\x5cn\x5cr\x5c\x22\x5c\x5c\x5cu{1}\x5cu{1f} \xc3\xa9\x5cu{200b}\x5cu{10ffff}\x22"
+	if cp_label(code: 32,op: 0,src:,edit dst: dst.as_mut_slice())!=expected.len: return false
+	if not dst.as_slice().eq_at(0,expected): return false
+	var tiny: FixedArray[u8,2]=fixed_new()
+	if cp_quote(src: b"",edit dst: tiny.as_mut_slice())!=2: return false
+	if cp_quote(src: b"\x09",edit dst: tiny.as_mut_slice())!=4294967295: return false
+	if cp_quote(src: b"\xff",edit dst: tiny.as_mut_slice())!=4294967295: return false
+	return cp_quote(src: b"\x01",edit dst: tiny.as_mut_slice())==4294967295
+
+pub fn test_cp_coincident() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64,512]=fixed_new()
+	if cp_new(edit h: h.as_mut_slice(),w: 1,y: 1,unit_present: false)!=0: return false
+	if cp_gradient_record(edit h: h.as_mut_slice(),op: 31,s: b"\x00\x00\x00\x00\x00\x00\xf0\x3f\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xf0\x3f\x00\x00\x00\x00\x00\x00\xf0\x3f\x00\x00\x00\x00\x00\x00\x00\x00")!=0: return false
+	var q: FixedArray[u64,15]=fixed_new()
+	q[0]=30
+	q[7]=f64_to_bits(1.0)
+	q[10]=q[7]
+	if cp_offset(q: q.as_slice(),x: 0,y: 0)!=0x7ff8000000000000: return false
+	// Distinct endpoints whose squared distance underflows in f32.
+	q[3]=f64_to_bits(1.0e-30)
+	if cp_offset(q: q.as_slice(),x: 0,y: 0)!=0: return false
+	q[3]=0
+	q[4]=f64_to_bits(1.0e-30)
+	return cp_offset(q: q.as_slice(),x: 0,y: 0)==0
+
+pub fn test_cp_pixel_end() -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[u64,15]=fixed_new()
+	var data: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u32,4]=fixed_new()
+	q[0]=1
+	q[1]=1
+	q[2]=5
+	data[0]=4294967295
+	let _=cp_sample_image(q: q.as_slice(),data: data.as_slice(),x: 0,y: 0,edit dst: dst.as_mut_slice())
+	if dst[3]!=1065353216: return false
+	let _=cp_sample_image(q: q.as_slice(),data: data.as_slice(),x: 1,y: 0,edit dst: dst.as_mut_slice())
+	return dst[3]==0
