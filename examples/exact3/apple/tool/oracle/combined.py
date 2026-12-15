@@ -219,7 +219,22 @@ def run_group(group, arguments, details=None):
         # with this already-sourced environment and isolated Cargo root.
         command = ([sys.executable,"-B","oracle/check.py"] if group=="haptics"
                    else ["bash","check.sh"])
+        # Preserve the package checker's own exit. When its cached
+        # view detaches, diagnose the same fresh binary independently.
+        package_wasm = target / "packages/packages.wasm"
+        prior = package_wasm.stat().st_mtime_ns if package_wasm.is_file() else None
         status = subprocess.call([*command, *arguments], cwd=clone / group, env=env)
+        if (group == "packages" and status and details is not None and package_wasm.is_file()
+                and package_wasm.stat().st_mtime_ns != prior):
+            vectors = clone / group / "oracle/vectors.tsv"
+            expected = len(vectors.read_bytes().splitlines()) + 2
+            retry = subprocess.run(["node", ROOT/"oracle/wasm.js", package_wasm, str(expected)],
+                                   env=env, text=True, capture_output=True)
+            details["fresh_view_replay"] = dict(
+                command=f"node oracle/wasm.js packages.wasm {expected}",
+                sha256=hashlib.sha256(package_wasm.read_bytes()).hexdigest(),
+                exit=retry.returncode, output=(retry.stdout+retry.stderr)[:1000])
+            print("Independent package replay", details["fresh_view_replay"], flush=True)
         if status and details is not None and evidence.is_file() and evidence.stat().st_mtime_ns != previous:
             try:
                 failures = integration_failures(json.loads(evidence.read_text()))
@@ -267,8 +282,8 @@ def main():
     snapshots = published.verify(ROOT)
     if mode == ["bench"]:
         raise SystemExit(run_group("controls", mode))
-    if mode not in ([], ["build"], ["joined"], ["integrate"]):
-        raise SystemExit("usage: ./check.sh [build|joined|bench|integrate]")
+    if mode not in ([], ["build"], ["joined"], ["integrate"], ["targets"]):
+        raise SystemExit("usage: ./check.sh [targets|build|joined|bench|integrate]")
     rows = manifest()
     groups = [row["group"] for row in rows if list(sources(row["group"]))]
     # A coordinated compiler update can replace the executable while
@@ -291,7 +306,7 @@ def main():
         print("Joined graph:", err, file=sys.stderr, flush=True)
         failures.append("joined")
     checks = {}
-    for row in rows:
+    for row in ([] if mode == ["targets"] else rows):
         group = row["group"]
         launcher = Path(group) / "check.sh"
         if group != "controls" and not launcher.exists():
@@ -318,7 +333,7 @@ def main():
             "exit": status, **details}
         if status:
             failures.append(group)
-    if mode != ["build"] and "selection" in groups and "joined" not in failures:
+    if mode not in (["build"], ["targets"]) and "selection" in groups and "joined" not in failures:
         import linked
         try:
             results["linked"] = linked.check()
@@ -333,11 +348,13 @@ def main():
     if proof_hash != hashlib.sha256(checker.read_bytes()).hexdigest():
         failures.append("Lean checker changed during check")
     results.update(checks=checks, failures=failures)
-    if mode != ["build"]:
+    if mode not in (["build"], ["targets"]):
         aggregate(rows)
     dest = WORK / "joined-build.json" if mode else Path("joined.json")
     if mode == ["joined"]:
         dest = WORK / "joined-merge.json"
+    if mode == ["targets"]:
+        dest = WORK / "joined-targets.json"
     dest.write_text(json.dumps(results, indent=2) + "\n")
     if failures:
         raise SystemExit("Combined check failed: " + ", ".join(failures))

@@ -1,6 +1,6 @@
 # Apple tool dependencies
 
-The 18 partial rows in [SEAMS.tsv](SEAMS.tsv) cover 9,703 distinct
+The 17 partial rows in [SEAMS.tsv](SEAMS.tsv) cover 9,392 distinct
 Rust lines at 549c1a092f. Counts below overlap. Paths start under
 `apple/tool/src/build/` unless otherwise shown.
 
@@ -25,5 +25,5 @@ building, simulator and world job records belong to exact-apple-tool.
 | --- | --- | --- | --- | ---: |
 | Table, Value | toml | Manifest parse, edit, diagnostics and serialization. Keep the 13-word base 006 input reader separate from the world's 16-word reader | catalogue.rs, catalogue_inputs.rs, world.rs, world_audit.rs | 4,376 |
 | Value, Deserialize | serde_json, serde | Compiler messages, metadata and simulator inventory. Use the base pull, fields and json providers for the Apple-owned schemas | catalogue.rs, catalogue_inputs.rs, ../interactive.rs, ../simulator.rs | 4,301 |
-| Sha256 | sha2 | Reuse the vendored digest provider and stream compression | catalogue.rs, catalogue_inputs.rs, catalogue_store.rs | 3,237 |
-| File, Command, clonefile | std, libc | Opaque host handles and system calls. Apple tool owns request order, flags, fallback, lifetime and errors | catalogue.rs, catalogue_store.rs | 1,750 |
+| Sha256 | sha2 | Reuse the vendored digest provider and stream compression | catalogue.rs, catalogue_inputs.rs | 2,926 |
+| File, Command, clonefile | std, libc | Opaque host handles and system calls. Apple tool owns request order, flags, fallback, lifetime and errors | catalogue.rs | 1,439 |

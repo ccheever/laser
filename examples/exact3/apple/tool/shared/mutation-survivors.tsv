@@ -13,3 +13,6 @@ shared/snapshot_rows.lsrk	34	<	<=	The weaker slot precondition adds a caller out
 shared/publication.lsrk	16	1	2	Only weakens the disabled-flag precondition. Enabled and disabled stores produce the same readiness as before.
 shared/restore.lsrk	35	and	or	Weakens only the precondition requiring both handles. All valid build and destination handle pairs follow the same path.
 shared/restore.lsrk	44	4	5	Only adds an invalid action to the precondition. The constructor and transitions produce actions zero through four.
+shared/world_product.lsrk	20	and	or	Only weakens the surface and package validity requirement. No admitted surface, package or directory can be the missing handle.
+shared/world_product.lsrk	20	and	or	Only weakens the directory validity requirement. Every admitted source has all three handles.
+shared/world_product.lsrk	32	and	or	Only weakens the two-handle precondition. A successful child supplies a name and a byte slot before either is attached.

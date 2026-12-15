@@ -942,3 +942,15 @@ The 341-source native and Wasm graphs each recorded 13,487 approved and
 passed 169 tests including 13 dependent tests. The selection probe
 rejected 111 bypasses. See joined-store-lifecycle.json. This is scoped
 evidence. The group-wide failures above still preclude rung 3.
+
+## World product
+
+Published the archive and per-surface rows for world.rs and world_tests.rs
+(1,688 lines). Both cross-module cases passed on both targets. Of 143
+mutations, 140 were rejected and three weaken preconditions only. The
+second sweep included the largest admitted name and directory handles.
+The 342-source graph passed `./check.sh targets` with 13,492 approvals,
+7,562 residuals and five Wasm calls. This mode checks the combined graph
+without launching independent group suites. See joined-world-product.json.
+The separately launched full build retains group results. No world
+coverage row changed before the owning lane adopts the interface.

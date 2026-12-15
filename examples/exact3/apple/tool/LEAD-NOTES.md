@@ -558,6 +558,8 @@ group already does this in oracle/check.py.
 
 ## world
 
+Import `AtWorldSource` and `AtWorldArchiveProduct` from `shared/world_product.lsrk`. In `world.rs` (858 lines), replace the ordered map entries and the verified-bundle list in the archive driver with a job arena. Append `at_world_source_new` rows in surface order at stage 1, look up the surface by `at_world_source_find`, and call `at_world_source_attach` only on successful stages 6 and 9. Borrow the rows for table emission. Use `at_world_source_bundles` before the embedded-range audit. Construct `at_world_product_new` with the manifest and isolated object handles. Call `at_world_product_report` after decoding the Cargo artifact at 17 and after the successful Darwin audit at 27. Return only its published slot at j[8]. Replay world_tests.rs (830 lines) with the same arena. Keep directory iteration, lock selection and staging separate until their own checks pass.
+
 Accepted at 549c1a092f. The full base number and json sources are in
 the joined graph. The 16-word TOML reader, diagnostic and renderer keep
 their original names. Their event rows do not cross into catalogue_inputs.

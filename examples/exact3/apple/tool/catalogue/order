@@ -21,3 +21,4 @@ lifecycle.lsrk
 message.lsrk
 ../vendor/base/text.lsrk
 stream.lsrk
+../shared/world_product.lsrk
