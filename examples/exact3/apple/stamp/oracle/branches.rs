@@ -40,6 +40,7 @@ fn additional_branches() {
         path d="M0 0 L10 10" stroke="#000" stroke-width=2
 "##;
     let mut plan = contract::compile_at_tier(source, contract::ComponentTier::Frames).unwrap();
+    crate::cases::drawings(&plan);
     let sites = exact_apple_stamp::classify::authored_vector_sites(&plan);
     assert_eq!(sites.len(), 2);
     // Add a boundary explicitly. Constant folding can remove the conditional.

@@ -594,3 +594,23 @@ pub fn directory_cases() {
     assert_eq!(e.code, "stamp.io");
     assert!(e.message.starts_with("mkdir "));
 }
+
+pub fn drawings(plan: &exact_plan::Plan) {
+    let (records, rejected) = wire::drawings(plan);
+    let words: Vec<u8> = records.into_iter().flat_map(u32::to_le_bytes).collect();
+    let (status, answer) = match exact_vector::bake(plan) {
+        Ok(v) => (0, v),
+        Err(e) => (32, e.into_bytes()),
+    };
+    vector(
+        "vectors",
+        format!(
+            "ast_draw_matches(words: {},errors: {},status: {status},expected: {})",
+            lit(words),
+            lit(rejected),
+            lit(&answer)
+        ),
+    );
+    let got = exact_apple_stamp::vectors::bake(plan);
+    trace("svg", &format!("{got:?}"));
+}
