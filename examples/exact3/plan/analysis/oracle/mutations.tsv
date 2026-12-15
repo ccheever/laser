@@ -48,3 +48,8 @@ values	if c.len!=6 or s[c.offset]!=2	if c.len!=6 or s[c.offset]!=3
 values	PA_SURFACE_MAX_BYTES: u64=16777216	PA_SURFACE_MAX_BYTES: u64=16777217
 values	if state==len:	if state==0:
 values	expected=2	expected=1
+check	no field	missing field
+check	: missing	: absent
+check	true or false	bool
+check	k==4 and v!=3	k==4 and v!=2
+check	v: 91+32	v: 90+32

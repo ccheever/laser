@@ -47,3 +47,10 @@ depth and counts and discards malformed placeholders. The data seam
 has no local port, so the 16 MiB host work limit and status tags are
 local. The 49 scan and 231 value cases include invalid code, alias and
 cycle boundaries and declaration failures, with nine mutations each.
+
+Tools receives already constructed Shape and serde_json::Value nodes as
+typed bytes. The local adapter passes through field iteration order and
+numeric kinds. K selects the first diagnostic and renders mismatched JSON,
+using base quote and number routines. The existing js/value port supplies
+no matching Shape and serde_json node interface. The six inline inputs and
+15 additional cases passed, with five refused mutations.

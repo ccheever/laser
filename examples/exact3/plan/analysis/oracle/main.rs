@@ -39,7 +39,9 @@ mod delivery;
 mod wire{include!("adapter/plan.rs");}
 mod scans;
 mod values;
-fn main(){values::harvest();scans::harvest();delivery::harvest();device::harvest();page();viewport();}
+mod tool_wire{include!("adapter/tool_wire.rs");}
+mod tools;
+fn main(){tools::harvest();values::harvest();scans::harvest();delivery::harvest();device::harvest();page();viewport();}
 fn viewport(){
     use facts::*;
     use a::viewport::*;

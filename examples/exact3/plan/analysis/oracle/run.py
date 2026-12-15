@@ -57,6 +57,7 @@ def rust(name,libs,*extra):
     return run(2,'./'+name)
 
 modules={'page':'vendor/plan/types vendor/plan/page common page'}
+modules['check']='vendor/plan/types vendor/base/text vendor/base/number vendor/base/json common format tools'
 modules['values']='vendor/plan/types vendor/plan/reader vendor/base/number common format plan lib canvas_performance surface_record values'
 modules['scans']='vendor/plan/types common plan rows row_deps scans'
 modules['delivery']='vendor/plan/types types common space strings oracle/linked delivery'
