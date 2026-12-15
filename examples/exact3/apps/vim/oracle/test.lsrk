@@ -66,7 +66,7 @@ pub fn test_vim_small_loan() -> bool:
 	if vim_load(s: b"aa",edit m: m.as_mut_slice(),edit d: b.as_mut_slice()): return false
 	return not vim_load(s: b"\xff",edit m: m.as_mut_slice(),edit d: b.as_mut_slice())
 
-const VIM_PAIRS: Slice[u8]=b"ab"
+const VIM_PAIRS: Slice[u8]=b"abc"
 fn vim_historycase(undo: u32,remaining: Slice[u8],dirty: bool) -> bool:
 	facets no_gc, fuel
 	var d: FixedArray[u8,8]=fixed_new()
@@ -75,7 +75,7 @@ fn vim_historycase(undo: u32,remaining: Slice[u8],dirty: bool) -> bool:
 	var m: FixedArray[u32,2576]=fixed_new()
 	if not vim_load(s: b"x",edit m: m.as_mut_slice(),edit d: d.as_mut_slice()): return false
 	for i in 0..<257:
-		if not vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: tmp.as_mut_slice(),op: 5,row: 0,col: 0,er: 0,ec: 0,flags: 0,text: VIM_PAIRS.tail(i%2).take(1)): return false
+		if not vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: tmp.as_mut_slice(),op: 5,row: 0,col: 0,er: 0,ec: 0,flags: 0,text: VIM_PAIRS.tail(i%3).take(1)): return false
 	if m[6]!=undo: return false
 	for i in 0..<undo:
 		if not vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: tmp.as_mut_slice(),op: 11,row: 0,col: 0,er: 0,ec: 0,flags: 0,text: b""): return false
@@ -517,6 +517,12 @@ fn vim_script(text,ops: Slice[u8],expected: u32) -> bool:
 				rl=m[10]==2
 				if not vim_copy(s: tmp.as_slice().take(rn),edit dst: reg.as_mut_slice()): return false
 			if m[12]==1: dirty=vim_saved(edit m: m.as_mut_slice(),success: false)
+			if op==8:
+				// yank_range returns its message.
+				var msg: FixedArray[u8,96]=fixed_new()
+				let len=vim_message(code: 15,s: b"",i: flags,n: m[8],edit b: msg.as_mut_slice())
+				if len==0xffffffff: return false
+				hash=vim_hash_bytes(h: hash,s: msg.as_slice().take(len))
 			if op==3 or op==9 or op==10:
 				hash=vim_mix32(h: hash,x: m[8])
 				hash=vim_mix32(h: hash,x: m[9])
@@ -576,3 +582,66 @@ pub fn test_buffer_guards() -> bool:
 	m[0]=0
 	m[1]=0
 	return not vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice().take_mut(0),edit h: h.as_mut_slice(),edit tmp: tmp.as_mut_slice(),op: 7,row: 0,col: 0,er: 0,ec: 0,flags: 0,text: b"")
+
+fn vim_op(edit m: Slice[u32],edit d: Slice[u8],edit h: Slice[u8],edit tmp: Slice[u8],op,col: u32,text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return vim_edit(edit m:,edit d:,edit h:,edit tmp:,op:,row: 0,col:,er: 0,ec: 2,flags: 0,text:)
+
+// Each loan guard of an edit, undo and redo, one byte short and exact. The
+// short calls refuse before changing the document or the history.
+pub fn test_edit_loans() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u32,2576]=fixed_new()
+	var d: FixedArray[u8,16]=fixed_new()
+	var h: FixedArray[u8,16]=fixed_new()
+	var t: FixedArray[u8,16]=fixed_new()
+	if not vim_load(s: b"abc",edit m: m.as_mut_slice(),edit d: d.as_mut_slice()): return false
+	// Inserting XY grows the document from 4 to 6 bytes.
+	if vim_op(edit m: m.as_mut_slice(),edit d: d.as_mut_slice().take_mut(5),edit h: h.as_mut_slice(),edit tmp: t.as_mut_slice(),op: 1,col: 0,text: b"XY"): return false
+	if not vim_op(edit m: m.as_mut_slice(),edit d: d.as_mut_slice().take_mut(6),edit h: h.as_mut_slice(),edit tmp: t.as_mut_slice(),op: 1,col: 0,text: b"XY"): return false
+	// Replacing X keeps the size and records one byte at offset 0.
+	if vim_op(edit m: m.as_mut_slice(),edit d: d.as_mut_slice().take_mut(7),edit h: h.as_mut_slice().take_mut(0),edit tmp: t.as_mut_slice(),op: 5,col: 0,text: b"Z"): return false
+	if not vim_op(edit m: m.as_mut_slice(),edit d: d.as_mut_slice().take_mut(7),edit h: h.as_mut_slice().take_mut(1),edit tmp: t.as_mut_slice(),op: 5,col: 0,text: b"Z"): return false
+	// Replacing Y records one byte at offset 1.
+	if vim_op(edit m: m.as_mut_slice(),edit d: d.as_mut_slice().take_mut(6),edit h: h.as_mut_slice().take_mut(1),edit tmp: t.as_mut_slice(),op: 5,col: 1,text: b"W"): return false
+	if not vim_op(edit m: m.as_mut_slice(),edit d: d.as_mut_slice().take_mut(6),edit h: h.as_mut_slice().take_mut(2),edit tmp: t.as_mut_slice(),op: 5,col: 1,text: b"W"): return false
+	if not vim_equal(s: d.as_slice().take(m[0]),t: b"ZWabc\xff") or m[7]!=2: return false
+	// Undoing W swaps one byte each way through the scratch loan.
+	if vim_op(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: t.as_mut_slice().take_mut(0),op: 11,col: 0,text: b""): return false
+	if not vim_op(edit m: m.as_mut_slice(),edit d: d.as_mut_slice().take_mut(6),edit h: h.as_mut_slice().take_mut(2),edit tmp: t.as_mut_slice().take_mut(1),op: 11,col: 0,text: b""): return false
+	if not vim_op(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: t.as_mut_slice(),op: 11,col: 0,text: b""): return false
+	// Undoing XY moves two bytes into the history.
+	if vim_op(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice().take_mut(3),edit tmp: t.as_mut_slice(),op: 11,col: 0,text: b""): return false
+	if not vim_op(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice().take_mut(4),edit tmp: t.as_mut_slice(),op: 11,col: 0,text: b""): return false
+	if not vim_equal(s: d.as_slice().take(m[0]),t: b"abc\xff"): return false
+	// Redoing XY moves them back into the document.
+	if vim_op(edit m: m.as_mut_slice(),edit d: d.as_mut_slice().take_mut(5),edit h: h.as_mut_slice(),edit tmp: t.as_mut_slice(),op: 12,col: 0,text: b""): return false
+	if not vim_op(edit m: m.as_mut_slice(),edit d: d.as_mut_slice().take_mut(6),edit h: h.as_mut_slice(),edit tmp: t.as_mut_slice(),op: 12,col: 0,text: b""): return false
+	if not vim_equal(s: d.as_slice().take(m[0]),t: b"XYabc\xff") or m[7]!=2: return false
+	// A new edit drops the two undone records, as Rust clears its redo
+	// stack: only the replaced a stays in the history.
+	if not vim_op(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: t.as_mut_slice(),op: 5,col: 2,text: b"Q"): return false
+	if vim_retained(m: m.as_slice(),h: h.as_slice())!=1 or m[7]!=1: return false
+	if not vim_op(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: t.as_mut_slice(),op: 12,col: 0,text: b"") or m[12]!=2: return false
+	return vim_equal(s: d.as_slice().take(m[0]),t: b"XYQbc\xff")
+
+// Deleting and yanking copy into the scratch loan: short and exact.
+// Operations other than 1 to 12 are refused.
+pub fn test_scratch_loans() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u32,2576]=fixed_new()
+	var d: FixedArray[u8,16]=fixed_new()
+	var h: FixedArray[u8,16]=fixed_new()
+	var t: FixedArray[u8,16]=fixed_new()
+	if not vim_load(s: b"a\xe6\x97\xa5",edit m: m.as_mut_slice(),edit d: d.as_mut_slice()): return false
+	if vim_op(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: t.as_mut_slice().take_mut(2),op: 4,col: 1,text: b""): return false
+	if not vim_op(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: t.as_mut_slice().take_mut(3),op: 4,col: 1,text: b""): return false
+	if not vim_equal(s: d.as_slice().take(m[0]),t: b"a\xff") or m[11]!=3: return false
+	if not vim_load(s: b"abc",edit m: m.as_mut_slice(),edit d: d.as_mut_slice()): return false
+	if vim_op(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: t.as_mut_slice().take_mut(1),op: 8,col: 0,text: b""): return false
+	if not vim_op(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: t.as_mut_slice().take_mut(2),op: 8,col: 0,text: b"") or m[11]!=2: return false
+	if vim_op(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: t.as_mut_slice(),op: 0,col: 0,text: b""): return false
+	if vim_op(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: t.as_mut_slice(),op: 13,col: 0,text: b""): return false
+	// No lines import into an empty loan.
+	var none: FixedArray[u32,1]=fixed_new()
+	return vim_import(data: b"",ends: none.as_slice().take(0),edit d: d.as_mut_slice().take_mut(0))==0

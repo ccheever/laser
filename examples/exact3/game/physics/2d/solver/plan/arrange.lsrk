@@ -1,0 +1,232 @@
+from "fields.lsrk" import P2RowKey
+
+// A one-pack plan can lend stack storage to the borrowed scheduler.
+// Larger plans use arenas directly. Only byte arenas admit slice views.
+fn p2_small_plan(rows: Slice[P2RowKey], sweeps, kinds: Slice[u32], room: u64, forced, rolls: bool, edit roots: Slice[u32], edit sequence: Slice[u32], edit groups: Slice[u32]) -> P2Plan:
+	facets fuel
+	requires rows.len<=4
+	requires kinds.len<=8
+	var words: FixedArray[u32, 48]=fixed_new()
+	var dynamic: FixedArray[u32, 8]=fixed_new()
+	var keys: FixedArray[u32, 48]=fixed_new()
+	var aux: FixedArray[u32, 48]=fixed_new()
+	var scratch: FixedArray[u32, 4096]=fixed_new()
+	var batches: FixedArray[u32, 12]=fixed_new()
+	for i in 0..<kinds.len:
+		if kinds[i]==2: dynamic[i]=1
+	for i in 0..<rows.len:
+		let r=rows[i]
+		let k=i*12
+		words[k]=r.a
+		words[k+1]=r.b
+		words[k+2]=r.bucket
+		words[k+3]=r.low
+		words[k+4]=r.lowgen
+		words[k+5]=r.high
+		words[k+6]=r.highgen
+		words[k+7]=r.part0
+		words[k+8]=r.part1
+		words[k+9]=r.joint
+		words[k+10]=r.entity
+		words[k+11]=r.generation
+	return p2_schedule(rows: words.as_slice().take(rows.len*12), sweeps:, dynamic: dynamic.as_slice().take(kinds.len), room:, forced:, rolls:, edit roots:, edit keys: keys.as_mut_slice(), edit aux: aux.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit batches: batches.as_mut_slice(), edit sequence:, edit groups:)
+
+fn p2_join_ends(a, b: u32, kinds: Slice[u32], edit roots: Slice[u32]) -> bool:
+	facets fuel
+	if a>=kinds.len or b>=kinds.len: return false
+	if kinds[a]==2 and kinds[b]==2:
+		let x=p2_root(edit roots:, id: a)
+		let y=p2_root(edit roots:, id: b)
+		if x<y: roots[y]=x
+		else: roots[x]=y
+	return true
+
+fn p2_before(a, b: P2RowKey, x, y: u32) -> bool:
+	if x!=y: return x<y
+	if a.joint!=b.joint: return a.joint<b.joint
+	if a.bucket!=b.bucket: return (a.bucket^0x80000000)<(b.bucket^0x80000000)
+	if a.low!=b.low: return a.low<b.low
+	if a.lowgen!=b.lowgen: return a.lowgen<b.lowgen
+	if a.high!=b.high: return a.high<b.high
+	if a.highgen!=b.highgen: return a.highgen<b.highgen
+	if a.part0!=b.part0: return a.part0<b.part0
+	if a.part1!=b.part1: return a.part1<b.part1
+	if a.entity!=b.entity: return a.entity<b.entity
+	return a.generation<b.generation
+
+// Stable merging preserves the input ordinal as the final tie breaker.
+fn p2_sort_keys(rows: Slice[P2RowKey], island: Arena[u32], edit sequence: Slice[u32]) -> bool:
+	facets fuel
+	let n=rows.len
+	var tmp: Arena[u32]=arena_new(0)
+	if not tmp.fill(n,0): return false
+	var run: u32=1
+	while run<n:
+		var left: u32=0
+		while left<n:
+			var middle=left+run
+			if middle>n: middle=n
+			var stop=middle+run
+			if stop>n: stop=n
+			var a=left
+			var b=middle
+			for k in left..<stop:
+				var last=a==middle
+				if not last and b<stop:
+					let i=sequence[b]
+					let j=sequence[a]
+					last=p2_before(a: rows[i], b: rows[j], x: island.at(i), y: island.at(j))
+				if last:
+					tmp[k]=sequence[b]
+					b=b+1
+				else:
+					tmp[k]=sequence[a]
+					a=a+1
+			left=stop
+		for k in 0..<n: sequence[k]=tmp.at(k)
+		run=run*2
+	return true
+
+// Count the keys in physical order. Scatter in the current permutation,
+// so a second pass by island preserves bucket order inside each island.
+fn p2_permute(keys: Arena[u32], span: u32, edit sequence: Slice[u32]) -> bool:
+	facets fuel
+	var bins: Arena[u32]=arena_new(0)
+	var tmp: Arena[u32]=arena_new(0)
+	if not bins.fill(span,0) or not tmp.fill(keys.len,0): return false
+	for i in 0..<keys.len:
+		let key=keys.at(i)
+		bins[key]=bins.at(key)+1
+	var pos: u32=0
+	for i in 0..<span:
+		let count=bins.at(i)
+		bins[i]=pos
+		pos=pos+count
+	for i in 0..<keys.len:
+		let id=sequence[i]
+		let key=keys.at(id)
+		let cursor=bins.at(key)
+		tmp[cursor]=id
+		bins[key]=cursor+1
+	for i in 0..<keys.len: sequence[i]=tmp.at(i)
+	return true
+
+fn p2_order_plan(rows: Slice[P2RowKey], kinds, roots: Slice[u32], room: u64, edit sequence: Slice[u32]) -> P2Charge:
+	facets fuel
+	let full=P2Charge(status: 2, amount: 0)
+	var island: Arena[u32]=arena_new(0)
+	var low: u32=0xffffffff
+	var high: u32=0
+	var single=true
+	for i in 0..<rows.len:
+		let r=rows[i]
+		var id=roots[r.b]
+		if kinds[r.a]==2: id=roots[r.a]
+		if not island.push(id): return full
+		if id!=island.at(0): single=false
+		let bucket=r.bucket^0x80000000
+		if bucket<low: low=bucket
+		if bucket>high: high=bucket
+		sequence[i]=i
+	let span=as_u64(high)-as_u64(low)+1
+	let need=pc_counting_bytes(span:, bodies: as_u64(kinds.len), rows: as_u64(rows.len), islands: not single)
+	let last=rows[rows.len-1]
+	if last.joint==0 and span<=4096 and need<=room:
+		var bins: Arena[u32]=arena_new(0)
+		for i in 0..<rows.len:
+			let r=rows[i]
+			if not bins.push((r.bucket^0x80000000)-low): return full
+		if not p2_permute(keys: bins, span: as_u32(span), edit sequence:): return full
+		if not single and not p2_permute(keys: island, span: kinds.len, edit sequence:): return full
+		return P2Charge(status: 0, amount: need)
+	if not p2_sort_keys(rows:, island:, edit sequence:): return full
+	return P2Charge(status: 0, amount: 0)
+
+fn p2_emit_group(plan: P2Plan, rows: Slice[P2RowKey], order: Arena[u32], start, stop: u32, edit groups: Slice[u32]) -> P2Plan:
+	facets fuel
+	var result=plan
+	var open=P2Open(count: 0, a: 0, b: 0, c: 0, d: 0)
+	for i in start..<stop:
+		let id=order.at(i)
+		let r=rows[id]
+		if r.joint!=0:
+			result=p2_flush(edit groups:, plan: result, open: p2_singleton(id))
+			continue
+		if open.count==0: open.a=id
+		if open.count==1: open.b=id
+		if open.count==2: open.c=id
+		if open.count==3: open.d=id
+		open.count=open.count+1
+		if open.count==4:
+			result=p2_flush(edit groups:, plan: result, open:)
+			open=P2Open(count: 0, a: 0, b: 0, c: 0, d: 0)
+	if open.count!=0: result=p2_flush(edit groups:, plan: result, open:)
+	return result
+
+fn p2_colour_plan(rows: Slice[P2RowKey], bodies: u32, charge: u64, sequence: Slice[u32], edit groups: Slice[u32]) -> P2Plan:
+	facets fuel
+	let full=P2Plan(status: 2, charge:, wide: false, groups: 0, packs: 0, visits: 0)
+	var next: Arena[u32]=arena_new(0)
+	var levels: Arena[u32]=arena_new(0)
+	var bins: Arena[u32]=arena_new(0)
+	var order: Arena[u32]=arena_new(0)
+	if not next.fill(bodies,0) or not order.fill(rows.len,0): return full
+	for j in 0..<rows.len:
+		let r=rows[sequence[j]]
+		var level=next.at(r.a)
+		if next.at(r.b)>level: level=next.at(r.b)
+		next[r.a]=level+1
+		next[r.b]=level+1
+		if not levels.push(level): return full
+		if level==bins.len and not bins.push(0): return full
+		bins[level]=bins.at(level)+1
+	var pos: u32=0
+	for k in 0..<bins.len:
+		let size=bins.at(k)
+		bins[k]=pos
+		pos=pos+size
+	for j in 0..<rows.len:
+		let k=levels.at(j)
+		let cursor=bins.at(k)
+		order[cursor]=sequence[j]
+		bins[k]=cursor+1
+	let visits=as_u64(bodies)+3*as_u64(rows.len)+2*as_u64(bins.len)
+	var plan=P2Plan(status: 0, charge:, wide: true, groups: 0, packs: 0, visits:)
+	var start: u32=0
+	for k in 0..<bins.len:
+		let stop=bins.at(k)
+		plan=p2_emit_group(plan:, rows:, order:, start:, stop:, edit groups:)
+		start=stop
+	return plan
+
+pub fn p2_arrange(rows: Slice[P2RowKey], sweeps, kinds, arms: Slice[u32], room: u64, forced: bool, edit roots: Slice[u32], edit sequence: Slice[u32], edit groups: Slice[u32]) -> P2Plan:
+	facets fuel
+	requires roots.len==kinds.len
+	requires sequence.len>=rows.len
+	requires groups.len>=rows.len*6
+	let zero: f32=0.0
+	var rolls=false
+	for i in 0..<arms.len:
+		if f32_from_bits(arms[i])>zero:
+			rolls=true
+			break
+	if rows.len<=4 and kinds.len<=8:
+		return p2_small_plan(rows:, sweeps:, kinds:, room:, forced:, rolls:, edit roots:, edit sequence:, edit groups:)
+	var plan=P2Plan(status: 1, charge: 0, wide: false, groups: 0, packs: 0, visits: 0)
+	if sweeps.len%2!=0: return plan
+	for i in 0..<kinds.len: roots[i]=i
+	for i in 0..<rows.len:
+		let r=rows[i]
+		if not p2_join_ends(a: r.a, b: r.b, kinds:, edit roots:): return plan
+	for j in 0..<sweeps.len/2:
+		if not p2_join_ends(a: sweeps[j*2], b: sweeps[j*2+1], kinds:, edit roots:): return plan
+	for i in 0..<kinds.len:
+		let id=p2_root(edit roots:, id: i)
+		roots[i]=id
+	plan.status=0
+	if rows.len==0: return plan
+	let order=p2_order_plan(rows:, kinds:, roots:, room:, edit sequence:)
+	plan.status=order.status
+	plan.charge=order.amount
+	if order.status!=0 or rolls or forced or p2_wide_bytes(rows: rows.len, bodies: kinds.len)>room-order.amount: return plan
+	return p2_colour_plan(rows:, bodies: kinds.len, charge: order.amount, sequence:, edit groups:)

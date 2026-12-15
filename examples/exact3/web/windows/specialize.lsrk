@@ -51,3 +51,80 @@ pub fn web_grouped_decode(code: Slice[u8], edit ops: Slice[u32]) -> i64:
 		used+=3
 		pc=as_u32(fields[0])
 	return as_i64(used)
+
+// Only the neutral schema's seven ramps are reachable here. The input
+// values are f32 pixels at the 16px medium column. Emit f32 Display bytes.
+fn web_windows_ramp(css: Slice[u8]) -> f32:
+	if web_windows_eq(a: css,b: b"-exact-accessory-checkmark-width"): return 18.33
+	if web_windows_eq(a: css,b: b"-exact-accessory-checkmark-height"): return 16.67
+	if web_windows_eq(a: css,b: b"-exact-accessibility-stack-gap"): return 8.0
+	if web_windows_eq(a: css,b: b"-exact-list-symbol-width"): return 22.64
+	if web_windows_eq(a: css,b: b"-exact-list-symbol-height"): return 18.82
+	if web_windows_eq(a: css,b: b"-exact-list-symbol-lead"): return 39.0
+	if web_windows_eq(a: css,b: b"-exact-list-symbol-gap"): return 8.36
+	return 0.0
+
+// Zero means no append. A positive count publishes one new string at
+// next. Keep the original string ID as the key, even for equal CSS.
+@export_abi
+pub fn web_grouped_intern(name: Slice[u8], id, count, next: u32, edit dictionary: Slice[u32], edit bits: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if id>=dictionary.len or count==0: return -3
+	if bits.len<2: return -1
+	var text: FixedArray[u8,256]=fixed_new()
+	let size=web_grouped_metric(name:,edit bits:,edit dst: text.as_mut_slice())
+	if size<0: return size
+	if bits[0]<2 or (bits[0]==3 and count==2): return 0
+	if dictionary[id]!=0:
+		bits[1]=as_u64(dictionary[id]-1)
+		return 0
+	if next==0xffffffff: return -3
+	let css=text.as_slice().take(as_u32(size))
+	let amount=web_windows_ramp(css)
+	var n: i64=0
+	if amount==0.0:
+		n=web_windows_put(edit dst:,p: 0,s: css)
+	else:
+		n=base_display(bits: as_u64(f32_to_bits(amount/16.0)),single: true,json: false,edit dst:)
+		n=web_windows_put(edit dst:,p: n,s: b"rem")
+	if n<0: return n
+	dictionary[id]=next+1
+	bits[1]=as_u64(next)
+	return n
+
+// First-use rows carry the replacement. Unwritten aliases take that
+// same code span. Removed aliases contribute to the same prefix count
+// as removed originals, including at empty node and look boundaries.
+pub record WebWindowsPatch:
+	offset: u32
+	size: u32
+	remove: u32
+
+@export_abi
+pub fn web_grouped_compact(owners: Slice[u32], edits: Slice[WebWindowsPatch], edit prefix: Slice[u32], edit moves: Slice[u32], edit ranges: Slice[u32]) -> i64:
+	facets fuel
+	if edits.len!=owners.len or ranges.len%2!=0: return -2
+	if prefix.len<=owners.len or moves.len/3<owners.len: return -1
+	var used: u32=0
+	for i in 0..<owners.len:
+		prefix[i]=used
+		let handle=owners[i]
+		var source=i
+		if handle!=0:
+			if handle-1>i or owners[handle-1]!=handle: return -2
+			source=handle-1
+		let patch=edits[source]
+		if patch.remove>1 or (handle==0 and patch.remove==1): return -2
+		if patch.remove==1: continue
+		moves[3*used]=i
+		moves[3*used+1]=patch.offset
+		moves[3*used+2]=patch.size
+		used+=1
+	prefix[owners.len]=used
+	for j in 0..<ranges.len/2:
+		let start=ranges[2*j]
+		let size=ranges[2*j+1]
+		if start>owners.len or size>owners.len-start: return -2
+		ranges[2*j]=prefix[start]
+		ranges[2*j+1]=prefix[start+size]-prefix[start]
+	return as_i64(used)

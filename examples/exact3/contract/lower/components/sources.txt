@@ -5,3 +5,13 @@ sharing.lsrk
 projection.lsrk
 frames.lsrk
 style.lsrk
+derives.lsrk
+contexts.lsrk
+calls.lsrk
+regions.lsrk
+policy.lsrk
+catalog.lsrk
+directory.lsrk
+preparation.lsrk
+registry.lsrk
+vertices.lsrk

@@ -1,0 +1,54 @@
+pub fn test_ce_data_surfaces() -> bool:
+	if ce_set_surface_record(data: false,present: true,bytes: 16777217,reads: 1,valid: 1)!=4: return false
+	if ce_set_surface_record(data: true,present: true,bytes: 16777217,reads: 2,valid: 0)!=16: return false
+	if ce_set_surface_record(data: true,present: true,bytes: 16777216,reads: 0,valid: 0)!=40: return false
+	if ce_set_surface_record(data: true,present: false,bytes: 16777217,reads: 1,valid: 0)!=43: return false
+	if ce_set_surface_record(data: true,present: true,bytes: 1,reads: 2,valid: 0)!=0: return false
+	if ce_set_surface_record(data: true,present: true,bytes: 1,reads: 1,valid: 0)!=41: return false
+	if ce_set_surface_record(data: true,present: true,bytes: 1,reads: 1,valid: 2)!=16: return false
+	return ce_set_surface_record(data: true,present: true,bytes: 1,reads: 1,valid: 1)==42
+
+pub fn test_ce_data_fact_transaction() -> bool:
+	if ce_data_fact_source(host: true,session: true)!=0: return false
+	if ce_data_fact_source(host: false,session: true)!=1: return false
+	if ce_data_fact_source(host: false,session: false)!=2: return false
+	if ce_update_host_facts(page: true,observed: false,completion: 0)!=0: return false
+	if ce_update_host_facts(page: true,observed: true,completion: 0)!=44: return false
+	if ce_update_host_facts(page: true,observed: true,completion: 1)!=0: return false
+	if ce_update_host_facts(page: false,observed: false,completion: 1)!=44: return false
+	if ce_update_host_facts(page: false,observed: false,completion: 2)!=45: return false
+	if ce_set_delivery(3)!=15 or ce_set_delivery(0)!=44: return false
+	if ce_set_window_page(data: true,focused: true,kept: true,restores: 1)!=65550: return false
+	if ce_set_window_focus(data: true,focused: true,persisted: false,restores: 0)!=9: return false
+	if ce_set_window_focus(data: true,focused: false,persisted: false,restores: 0)!=8: return false
+	if ce_set_window_focus(data: false,focused: true,persisted: false,restores: 0)!=0: return false
+	if ce_set_activities(linked: true,present: true)!=3: return false
+	return ce_set_activities(linked: false,present: false)==0
+
+pub fn test_ce_data_commands() -> bool:
+	if ce_take_clipboard_writes(module: true,args: 1,record_value: true,fields: 1)!=2: return false
+	if ce_take_clipboard_writes(module: true,args: 1,record_value: false,fields: 1)!=0: return false
+	if ce_take_clipboard_writes(module: true,args: 1,record_value: true,fields: 2)!=0: return false
+	if ce_take_clipboard_writes(module: false,args: 1,record_value: false,fields: 0)!=1: return false
+	if ce_take_clipboard_writes(module: false,args: 0,record_value: false,fields: 0)!=0: return false
+	if ce_take_haptics(b"selection")!=0 or ce_take_haptics(b"impact")!=1: return false
+	if ce_take_haptics(b"impact-light")!=2 or ce_take_haptics(b"impact-medium")!=3: return false
+	if ce_take_haptics(b"impact-heavy")!=4 or ce_take_haptics(b"impact-soft")!=5: return false
+	if ce_take_haptics(b"impact-rigid")!=6 or ce_take_haptics(b"success")!=7: return false
+	if ce_take_haptics(b"warning")!=8 or ce_take_haptics(b"error")!=9: return false
+	if ce_take_haptics(b"\xff")!=255 or ce_take_haptics(b"error ")!=255: return false
+	return ce_take_haptics(b"impact-light impact-medium")==255
+
+pub fn test_ce_data_fifo() -> bool:
+	var a: FixedArray[u64,3]=fixed_new()
+	var dst: FixedArray[u64,2]=fixed_new()
+	a[0]=4
+	a[1]=7
+	a[2]=8
+	if ce_take_surface_messages(edit queue: a.as_mut_slice(),count: 4,edit dst: dst.as_mut_slice())!=2: return false
+	if ce_take_surface_messages(edit queue: a.as_mut_slice(),count: 3,edit dst: dst.as_mut_slice())!=1: return false
+	if ce_pop_surface_message(edit queue: a.as_mut_slice(),count: 4)!=0: return false
+	if ce_pop_surface_message(edit queue: a.as_mut_slice(),count: 0)!=0: return false
+	if ce_pop_surface_message(edit queue: a.as_mut_slice(),count: 3)!=4: return false
+	if ce_take_surface_messages(edit queue: a.as_mut_slice(),count: 2,edit dst: dst.as_mut_slice())!=0: return false
+	return a[0]==0 and a[1]==0 and a[2]==0 and dst[0]==7 and dst[1]==8

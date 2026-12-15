@@ -6,7 +6,7 @@ cd "$RUST_TREE"
 cargo build --offline --locked --release -p exact-core
 compiler=$(rustup which rustc)
 cd "$out"
-cat "$src"/{types,lead/window2d,lead/window_storage,oracle/bench}.lsrk > scroll.lsrk
+cat "$src"/{shared/style,types,lead/window2d,lead/window_storage,oracle/bench}.lsrk > scroll.lsrk
 "$LASER" build scroll.lsrk --release --lean --target=native64 --emit-abi native > build.log
 clang -std=c11 -O3 -ffp-contract=off -c native/scroll.c -o scroll.o
 clang -std=c11 -O3 -ffp-contract=off -c "$src/oracle/heap.c" -o heap.o

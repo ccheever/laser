@@ -1,6 +1,7 @@
 """Each edit must compile and fail the named test on a passing subset."""
 import json, os, re, subprocess
 from pathlib import Path
+from join import k_source
 
 src=Path(__file__).resolve().parent.parent
 vectors=Path("vectors.lsrk").read_text().splitlines(keepends=True)
@@ -10,7 +11,7 @@ blobs['traces_0']+=''.join(vectors[first+1:first+4])
 results=[]
 
 def check(group, files, inputs, seeds):
-    source="".join((src/(p+".lsrk")).read_text() for p in ["types",*files])
+    source="".join(k_source(p) for p in ["types",*files])
     source+="".join(blobs[name] for name in inputs)
     path=Path(group+"_seed.lsrk")
     for test, before, after in [("","",""),*seeds]:

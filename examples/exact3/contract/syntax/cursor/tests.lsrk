@@ -1110,3 +1110,136 @@ pub fn test_cs_cursor_effects() -> bool:
   side[0]=6
   let bad=cs_p_expr_effects(in_block: 0, side: side.as_slice(), edit state: state.as_mut_slice(), edit maps: maps.as_mut_slice(), edit pending: pending.as_mut_slice(), edit repairs: repairs.as_mut_slice())
   return bad.status==CS_NONE and state[0]==5 and state[1]==2 and state[2]==1
+
+pub fn test_cs_entry_session() -> bool:
+  var s: FixedArray[u32, 9]=fixed_new()
+  let p=cs_p_boot(count: 12, size: 31, request: 3)
+  if p.tokens!=12 or p.source!=31 or p.canonical_option_edits!=0 or p.cst!=CS_NONE or p.recover: return false
+  let plain=cs_p_boot(count: 0, size: 0, request: 0)
+  if plain.canonical_option_edits!=CS_NONE or plain.lines!=0 or plain.pos!=0: return false
+  for i in 1..<3:
+    let request=cs_p_file_request(normalize: i==1, source_id: 3, count: 8, lexed: i-1, edit state: s.as_mut_slice())
+    if request!=i or s[0]!=3 or s[1]!=8 or s[3]!=i or s[4]!=i-1: return false
+    if cs_p_session_finish(request: 4, pos: 1, file: 0, margins: 0, edits: 0, failed: false, edit state: s.as_mut_slice())!=CS_NONE: return false
+    let close=cs_p_session_finish(request:, pos: 6, file: 7, margins: 2, edits: 5, failed: false, edit state: s.as_mut_slice())
+    if s[2]!=6 or s[6]!=2 or s[7]!=5: return false
+    if i==1 and (close!=8 or s[5]!=7 or s[8]!=0): return false
+    if i==2 and (close!=6 or s[5]!=CS_NONE or s[8]!=1): return false
+  if cs_p_session_open(mode: 4, source_id: 0, count: 9, start: 5, lexed: 0, edit state: s.as_mut_slice())!=4 or s[2]!=7: return false
+  if cs_p_session_finish(request: 4, pos: 8, file: 0, margins: 0, edits: 0, failed: false, edit state: s.as_mut_slice())!=10 or s[2]!=7: return false
+  if cs_p_session_open(mode: 3, source_id: 0, count: 9, start: 0, lexed: 0, edit state: s.as_mut_slice())!=3: return false
+  if cs_p_session_finish(request: 3, pos: 6, file: 0, margins: 0, edits: 2, failed: true, edit state: s.as_mut_slice())!=7 or s[7]!=2: return false
+  if cs_p_session_open(mode: 5, source_id: 0, count: 9, start: 0, lexed: 0, edit state: s.as_mut_slice())!=CS_NONE: return false
+  if cs_p_session_open(mode: 4, source_id: 0, count: 9, start: 1, lexed: 0, edit state: s.as_mut_slice().take_mut(8))!=CS_NONE: return false
+  if cs_p_session_finish(request: 3, pos: 0, file: 0, margins: 0, edits: 0, failed: true, edit state: s.as_mut_slice().take_mut(8))!=CS_NONE: return false
+  s[3]=12
+  return cs_p_session_finish(request: 3, pos: 0, file: 0, margins: 0, edits: 0, failed: true, edit state: s.as_mut_slice())==CS_NONE
+
+pub fn test_cs_entry_ids() -> bool:
+  if not cs_p_retired_id(b"syntax-list-type") or not cs_p_retired_id(b"syntax-method-form"): return false
+  if not cs_p_retired_id(b"syntax-view-keyword") or not cs_p_retired_id(b"syntax-else-keyword"): return false
+  if not cs_p_retired_id(b"syntax-match-default") or cs_p_retired_id(b"syntax-match-defaul"): return false
+  return not cs_p_retired_id(b"syntax-list-types") and not cs_p_retired_id(b"")
+
+pub fn test_cs_entry_edits() -> bool:
+  var rows: FixedArray[u32, 15]=fixed_new()
+  var dst: FixedArray[u8, 24]=fixed_new()
+  for i in 0..<3:
+    rows[i*5]=2
+    rows[i*5+1]=1
+    rows[i*5+2]=2
+    rows[i*5+3]=1
+    rows[i*5+4]=1
+  rows[1]=2
+  rows[3]=4
+  let src=b"\xc3\xa9\r\nabcd"
+  let n=cs_p_apply_optional(src:, spans: rows.as_slice(), text: b"x12", edit dst: dst.as_mut_slice())
+  if n!=9 or not cs_matches(data: dst.as_slice(), pos: 0, word: b"\xc3\xa9\r\n12axd"): return false
+  if cs_p_apply_optional(src:, spans: rows.as_slice(), text: b"x12", edit dst: dst.as_mut_slice().take_mut(8))!=CS_NONE: return false
+  if cs_p_apply_optional(src:, spans: rows.as_slice(), text: b"x1", edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  if cs_p_apply_optional(src:, spans: rows.as_slice(), text: b"x123", edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  if cs_p_apply_optional(src:, spans: rows.as_slice(), text: b"x\xc3\xa9", edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  rows[1]=CS_NONE
+  if cs_p_apply_optional(src:, spans: rows.as_slice().take(5), text: b"x", edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  rows[1]=2
+  rows[8]=3
+  if cs_p_apply_optional(src:, spans: rows.as_slice(), text: b"x12", edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  rows[0]=1
+  if cs_p_apply_optional(src:, spans: rows.as_slice().take(5), text: b"x", edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  rows[0]=0
+  if cs_p_apply_optional(src:, spans: rows.as_slice().take(5), text: b"x", edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  return cs_p_apply_optional(src:, spans: rows.as_slice().take(0), text: b"", edit dst: dst.as_mut_slice())==src.len
+
+pub fn test_cs_entry_margins() -> bool:
+  var rows: FixedArray[u32, 40]=fixed_new()
+  var result: FixedArray[u32, 20]=fixed_new()
+  var lines: FixedArray[u32, 4]=fixed_new()
+  var dst: FixedArray[u8, 32]=fixed_new()
+  for i in 0..<4:
+    let j=i*10
+    rows[j]=7
+    rows[j+1]=3
+    rows[j+2]=5
+    rows[j+3]=12
+    rows[j+4]=1
+    rows[j+5]=2
+    rows[j+6]=3
+    rows[j+7]=99
+    rows[j+8]=1
+    rows[j+9]=4
+  rows[10]=6
+  rows[28]=2
+  rows[34]=0
+  let src=b"abc\r\ndef"
+  let short=cs_p_margin_map(src:, spans: rows.as_slice(), edit lines: lines.as_mut_slice(), edit values: result.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(9))
+  if short.status!=CS_TEXT_FULL: return false
+  let r=cs_p_margin_map(src:, spans: rows.as_slice(), edit lines: lines.as_mut_slice(), edit values: result.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if r.status!=0 or r.value!=2 or result[0]!=1 or result[1]!=1 or result[2]!=4 or result[3]!=2 or result[4]!=4: return false
+  if result[5]!=0 or result[6]!=2 or result[7]!=4 or result[8]!=4 or result[9]!=10: return false
+  return cs_matches(data: dst.as_slice(), pos: 4, word: b"bc\ndef")
+
+pub fn test_cs_extent_loan() -> bool:
+  var rows: FixedArray[u32, 30]=fixed_new()
+  var dst: FixedArray[u32, 20]=fixed_new()
+  for i in 0..<30: rows[i]=i+1
+  let a=cs_p_store_extent(count: 0, prior: 0, pair: rows.as_slice().take(10), edit dst: dst.as_mut_slice())
+  if a.status!=1 or a.value!=1: return false
+  let b=cs_p_store_extent(count: 1, prior: 0, pair: rows.as_slice().tail(10).take(10), edit dst: dst.as_mut_slice())
+  if b.status!=2 or b.value!=2: return false
+  for i in 0..<20:
+    if dst[i]!=rows[i]: return false
+  let change=cs_p_store_extent(count: 2, prior: 1, pair: rows.as_slice().tail(20), edit dst: dst.as_mut_slice())
+  if change.status!=1 or change.value!=2: return false
+  let full=cs_p_store_extent(count: 2, prior: 0, pair: rows.as_slice().tail(20), edit dst: dst.as_mut_slice())
+  if full.status!=0 or full.value!=2: return false
+  let bad=cs_p_store_extent(count: 2, prior: 3, pair: rows.as_slice().tail(20), edit dst: dst.as_mut_slice())
+  if bad.status!=0 or bad.value!=2: return false
+  let short=cs_p_store_extent(count: 2, prior: 1, pair: rows.as_slice().tail(21), edit dst: dst.as_mut_slice())
+  if short.status!=0 or short.value!=2: return false
+  for i in 0..<10:
+    if dst[i]!=rows[20+i] or dst[10+i]!=rows[10+i]: return false
+  if cs_p_extent_close(count: 2, mark: 2, keep: false)!=2: return false
+  if cs_p_extent_close(count: 2, mark: 3, keep: false)!=CS_NONE: return false
+  if cs_p_extent_close(count: 2, mark: 1, keep: true)!=2: return false
+  return cs_p_extent_close(count: 2, mark: 1, keep: false)==1
+
+pub fn test_cs_span_map() -> bool:
+  var rows: FixedArray[u32, 40]=fixed_new()
+  var ids: FixedArray[u32, 6]=fixed_new()
+  for i in 0..<4:
+    rows[10*i]=4
+    rows[10*i+1]=6
+    rows[10*i+2]=7
+    rows[10*i+3]=12
+    rows[10*i+4]=i
+  rows[11]=5
+  rows[23]=13
+  let none=rows.as_slice().take(0)
+  if cs_p_span_map(pairs: rows.as_slice(), key: none, edit ids: ids.as_mut_slice())!=3: return false
+  if ids[0]!=1 or ids[1]!=1 or ids[2]!=0 or ids[3]!=3 or ids[4]!=2 or ids[5]!=2: return false
+  if cs_p_span_map(pairs: rows.as_slice(), key: none, edit ids: ids.as_mut_slice().take_mut(5))!=CS_NONE: return false
+  if cs_p_span_map(pairs: rows.as_slice(), key: rows.as_slice().take(5), edit ids: ids.as_mut_slice())!=1 or ids[0]!=3: return false
+  if cs_p_span_map(pairs: rows.as_slice(), key: rows.as_slice().take(4), edit ids: ids.as_mut_slice())!=CS_NONE: return false
+  if cs_p_span_map(pairs: rows.as_slice(), key: rows.as_slice().take(5), edit ids: ids.as_mut_slice().take_mut(0))!=CS_NONE: return false
+  if cs_p_span_map(pairs: rows.as_slice().take(39), key: none, edit ids: ids.as_mut_slice())!=CS_NONE: return false
+  return cs_p_span_map(pairs: none, key: rows.as_slice().take(5), edit ids: ids.as_mut_slice())==0

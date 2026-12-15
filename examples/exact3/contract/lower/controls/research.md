@@ -1,0 +1,213 @@
+# Control lowering experiment
+
+The first slice uses cl_tags_trim, base_scalar and the foundation ASCII
+fold on a loan of at most the original input length. A comma delimits
+every surviving token, preserving NUL inside names. Rust Vec allocation
+is still needed at the public Rust boundary. The 209 picker inputs
+include all ASCII subtype bytes, Unicode separators, and seed 541.
+Changing wildcard admission failed two of 22 three-arm batches.
+The original lower suite has no direct picker cases.
+
+Measure the media acceptance predicate over repeated valid, invalid and
+empty names. Use optimized builds, identical iteration counts, a checksum
+per sample, wall nanoseconds for each loop and peak process RSS. A timing
+baseline alone cannot establish an integrated win.
+
+The second harvest records complete results and byte handles in a
+test-only copy, after executing the original function bodies. The
+first 15,525 packets passed 1,946 batches. Adding control admission
+and placement gave 28,889 packets in 3,620 passing batches. The
+observer's first Rust compile confused Expr::Some and Option::Some.
+Qualifying the latter fixed the match. The combined media benchmark
+peaked at 1,536 KiB in the first sample process. See the bench command
+for the current paired data.
+
+Field checks consume the binding view in wire ID order and retain
+the first authored source of each disabling longhand. 589 further
+batches passed for fields and menu ancestry. Tagged row generation
+uses cl_tags_attr_valued with a single triple after reducing outline's
+reset predicate. This avoids an unsupported non-byte arena loan.
+The first instrumentation split the operation and newline into separate
+writes. Two concurrent writers could produce an empty line, causing
+ValueError in the trace reader after 205 passes. A single binary byte
+per operation fixed that failure. No tests were removed.
+
+The native comparison grew to 44,512 packets after binding and face
+checks. The first 49,500-packet pass failed on 128 cases. When explicit
+auto failed on an attribute, the recorder picked the matching span in
+the first list instead of the composed copy. Recording the reference's
+actual checked list fixed all 128. One development invocation of the
+comparison program opened a relative path after changing directories
+and returned OS error 2. Resolve the filename before spawning it.
+The 49,542-packet rerun also removes Rust motion parsing from the
+adapter. K uses the parent's vendored exact-motion grammar and the
+keyframe property declarations lent by the job.
+
+## Button and control decisions
+
+The authored list and the composed list serve different purposes.
+The first determines whether paint drops native appearance. The second
+drives native admission. K asks for composition only after resolving
+explicit none and invalid appearance. A default refusal can supply a
+migration reason while explicit auto propagates the actual failure.
+Tree products saturate at three text nodes and two images. This bounds
+the set of face states to 12, even for many independent choices. Menu
+shape frames keep maxima per exclusive arm. Both stacks live in K arenas
+and drop on every return. A candidate answer stays private until the
+caller accepts its length. Short-buffer tests replay the same generation.
+
+The harness retains a Rust AST and plan builder because these belong to
+other groups. Reconstructing edit tapes in Rust exercises that boundary.
+It does not measure a K-native end-to-end lowerer. The adapter may eagerly
+project ignored child lists, and class rows and keyframes can be copied
+several times. Those copies are a real integration cost. Face classification
+uses a temporary byte arena for a default refusal. Repeated popover target
+searches trade lower storage for potential quadratic work on many menu
+rows. The protocol expects typed arities and valid job lifetimes. Invalid
+UTF-8, nested-end escape, truncation, selector and capacity checks cover
+the envelope. Arbitrary hostile trees are outside the protocol.
+
+## Reference, fixtures and limits
+
+The stock tests remain untouched. Each private case records the output
+of a real Rust body, including error text and source offsets. The observer
+has access to private types only in the scratch workspace. Deduplication
+removes repeat identical calls while retaining sequence within every
+reply. Decision tapes compare the selected edits, including heading
+expression shapes and ordered field diagnostics. The integrated run
+checks the caller's behavior on reconstructed syntax. It does not prove
+every field of arbitrary edited trees identical. The direct Rust
+example covers public picker behavior. Only its generator uses random
+inputs, with a fixed seed. Additional private inputs systematically
+vary schema IDs, spellings, choice structure, placement, omission,
+button migration and motion. The one-slot anatomy fixture is synthetic.
+
+K uses the shared tag and syntax-state implementation, numeric literal
+predicate, exact-num JS formatter and the unchanged exact-motion parser
+with its color dependencies. The button symbol vocabulary and diagnostic
+templates are committed in K. Tips require the separate graphics service
+for actual symbol validation. The parent job must supply class, theme,
+scroll and keyframe services. No privately maintained version of those
+algorithms is needed in controls. The generated ABI is linked at runtime.
+The observer, Rust loans, conversion code and tests earn no K credit.
+
+## Misses and corrections
+
+* An unqualified Option variant in the observer, then E0282 for the
+  optional canonical/range vector wrappers, stopped early Rust builds.
+  The latter reported two errors and 43 warnings. Explicit types fixed
+  both. Unused-import and unused-variable warnings remain in scratch
+  builds where the original bodies are bypassed.
+* The first tree run printed 733/735 passed and failed op 28 batches
+  1960 and 1984. The native comparison printed 39433 compared, 2 errors.
+  Constructed title expressions shared spans with unrelated nodes.
+  Giving each occurrence a distinct span fixed the blame comparison.
+  The next tree run passed 1,256 batches.
+* A K admission test used reserved name out and failed LSR0002.
+  The focused replay initially retained unused ClDiagnostic and ClOperand
+  imports and failed LSR0202. Renaming the buffer and retaining just
+  ClProfile fixed these harness errors.
+* The first negative probe launcher tried to parse Cargo's progress
+  lines as JSON and raised JSONDecodeError at line 1 column 4. Read
+  only object records before selecting the compiled test executable.
+* Early seed 41 survivors exposed missing cases. Added a second class
+  after the first, positioned alert children, unpaired dropAccept,
+  zero-byte replies, a mixed computed and uppercase type choice,
+  invalid native reason codes and a grandchild escaping its parent.
+  Added op 25 to the bindings fault family so it exercises native_row
+  for every style ID. The hr guard's redundant comparison is documented
+  in mutation-survivors.tsv. Randomly sampled mutations remain limited
+  evidence. The extra selector build checks reachability separately.
+
+## Final workload and verification
+
+On this Linux host the release workload alternated order across seven
+pairs of 800,000 calls over eight media token shapes. Both engines accepted
+300,000 cases in each sample. Rust took 10.104–11.020 ms with median
+10.466 ms. K including generated FFI took 4.810–5.662 ms with median
+5.163 ms. The combined process peak recorded by wait4 was 49,164 KiB.
+The parent process can affect this high-water reading. This figure cannot
+attribute any difference to one implementation. The sample range is a
+description of scheduling noise, without a separate noise control. There
+is no timing claim for the integrated AST projection, memory comparison
+between engines or shipping replacement. Raw pairs are in evidence.json.
+
+All 49,545 private packets matched native K, and an independent fresh
+harvest compared byte-for-byte equal. The 209 public vectors bring the
+total to 49,754. All 6,236 batches passed on optimized native, sanitizer,
+Pilot and Wasm builds. The separate anatomy fixture passed one three-arm
+test. The actual generated bindings recorded 1,120,242 calls in the lower
+suite and 125 in exact-core-eval. The seven added probes recorded 5,865
+calls and failed independently when each of 40 operations was blocked.
+Three additional operand-limit tests run serially passed on each of the
+observer and adapted binaries. The observer saw 100 distinct packets
+already present in vectors.tsv. The adapted binary made 102 calls.
+
+There were 1,268 private refusal replies. Diagnostic instrumentation
+assigned a different incorrect blame handle at each of the 96 literal K
+error constructors. A native rebuild changed 1,265 replies. Every marker
+was seen and all other bytes of each changed diagnostic matched. Three
+errors forwarded from class expansion keep the producer's error identity.
+The selector and wildcard negative build printed 22/63 passed. All 38
+selector witnesses, two wildcard cases and the admission test failed as
+intended. The forced per-operation bypass checks and these marked replies
+are separate from the seed 41 kmutate sweep.
+
+The private TSV has an empty third field when a call succeeds without a
+payload. A raw git diff --check reports the required final tab on those
+34,424 records. The other files pass that check. The checked-in reader
+splits each line into exactly three fields. Trimming these tabs corrupts
+the data.
+
+Seed 41 across the 18 implementation files refused 53 of 54 changes.
+The only survivor changed less-than to less-than-or-equal in the second
+hr guard. For that tag equality already returned in the first guard.
+Every other tag skips the comparison. The grandchild-end fixture now
+rejects the inverted stack-pop condition. No seeded behavioral survivor
+remains in this sample. See [the recorded counts](evidence.json) and
+[the equivalent change](mutation-survivors.tsv).
+
+## Pre-audit rerun
+
+The current environment and compiler Update 6 agree on 335a4d45. The
+older steering note names a superseded build. The silent-findings list
+for lower points at copies of the route codec, index and table outside
+this group. There is no controls invariant or f32 arithmetic to amend.
+The joined base imports all match snapshot 007. The only floating
+comparisons in the group's own K use f64 values. The observed outputs
+are text, edit bytes and decision codes, with no NaN payload comparison.
+
+The first generator build failed with “usage of an unsafe extern block”
+and “missing documentation for a module”. Generated bindings belong in
+their own rlib. The original crate keeps its unsafe-code ban and the
+generated observation module is private to the scratch build. The first
+checked-conversion edit also cut into the names of two descriptor arrays
+and failed with E0425 on fixed_styleu8 and fixed_propu8. Corrected both
+before reharvesting. The new reference kept every old vector, with two
+panic replies and six guards for malformed conditional class arms added.
+The observer catches and resumes the original panic. The adapter restores
+it from K code 4. Both are checked for the original panic text.
+
+Sourcing check.sh directly gave “can't open file '/bin/oracle/check.py'”
+because the shell retained its own argv[0]. Running bash check.sh in
+the sourced environment corrected that invocation. I stopped the initial
+archive's full driver during the Cargo build (exit 143) to add explicit
+coverage of a missing badge list and a reset outline. The initial Rust-free
+archive already passed 6,238 three-arm cases and 98 Wasm exports. The new
+test also enumerates every possible kind-zero target to check the 256-byte
+temporary used to extract style IDs. The disjunction changed to a
+conjunction on fields.lsrk line 105 is unreachable in both forms for this
+vocabulary. A future longer entry fails the enumeration.
+
+The independent generator uses seed 1411247125. It compares all picker
+subtype bytes both alone and after the image prefix, long tokens through
+1 MiB, Unicode and control bytes, menu titles with nested delimiters,
+shortcut modifier combinations, repeated removal IDs, media and capture
+attributes, local drop types, nested conditional headings, and motion
+values. Reply lengths and bytes have to match, including diagnostic text
+and the attributed occurrence. The generator observes private Rust bodies
+in a separate build. Neither the adapted lower nor the dependent suite
+loads generated answers. For negative probes, the bindings return early
+on each operation in turn. A wrong reply must fail the probe assertion
+or the byte comparison against the same input in the fresh Rust capture.
+There is no forced panic in the bypass implementation.

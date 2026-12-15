@@ -553,3 +553,132 @@ stopped with `AssertionError: ('delivery', '2f0700f0c59dbe568fb89bcc0548a577065d
 A check of GROUPS.tsv, the other coverage tables, the active pins,
 K source paths, trace, hashes and the pinned Rust files passed for
 all nine Content rows.
+
+## Update 6
+
+[Observed] Before source edits, the entire unchanged check at b6a8643bd7
+passed with compiler 335a4d45. The compiler and checker SHA-256 digests
+matched at entry and exit. Each target approved 2,388 of 4,366 sites.
+The replay passed 463 cases and caught 134 targeted faults. The five
+million comparisons matched. Core, Scene and selected Scene Text passed
+887, 127 and 27 tests. The prior seed 19 sample in oracle/sample-review.tsv
+ran with 9d7587d8. Its results remain historical for the unchanged inputs.
+
+[Observed] The live queue previously projected every edit into a fresh
+word table, took a position from K and inserted it into a Rust VecDeque.
+The new session.lsrk binds the window and rows once. K inserts stably,
+selects the most recent matching pending or initial resource, reuses
+a freed root and advances the window one publication at a time. Rust
+lends capacity and retains the game-specific Rc behind each live slot.
+The empty and future cases leave the shared session untouched.
+
+[Observed] The first seed 19 sample found that the high water mark was
+always the window end. Removing that duplicate field and branch gave
+48 refusals on 48 attempts, zero timeouts (oracle/sample-session.tsv).
+Run SAMPLE_SEED=19 SAMPLE_SIZE=48 SAMPLE_JOBS=1 oracle/sample.sh session.lsrk.
+The driver builds this standalone module and runs its generated Rust ABI
+against a committed life vector and a 100,000-step seeded VecDeque
+comparison. A local K record array has no as_mut_slice method. The
+read-only and cursor operations also run in the three-arm replay.
+
+[Observed] The listing adapter now feeds the result of the typed
+shape callback to gc_content_list_entry. The K return prevents calls
+to later shapes after the first invalid type. K writes both public
+listing diagnostics. The harness compares the full strings and the
+resource sorts of the same Blob id registered in two ways. The first
+resource probe accidentally compared the first built-in column in
+each list (0, 0). Selecting the named Blob yields 6 and 5. All three
+new bindings failed the skip control as expected.
+
+[Observed] The current History provider offers gc_history_apply_next
+and the actual typed scratch adapter for Sim::apply. Content now joins
+these operations from their defining sources in the isolated check.
+NoContentSetup passes through the provider. Bypassing the call failed
+the exact unchanged test with `restore stopped before publication`.
+History's open and load specialization passed all three vectors on
+the three replay engines, including the original (bytes 2, ticks 1).
+Only the test row moves to replayed. The live Rust host continues
+to own the typed roots and the general Checkpoint::open entry.
+
+[Observed] The seed 19 authoring rerun first accepted changing
+`tools.len<3 or role>6` to an AND. The direct tests now use the last
+valid role, the next invalid role, exact capacity and a one-word
+short buffer, checking unchanged output on both refusals. The second
+sample rejected all eight edits with no timeout.
+
+[Observed] LookPart now retains the validated bytes and K entry table
+for its lifetime. Each gc_content_part_next call advances the K cursor
+to the next user codec or returns a refusal or completion. The Rust
+transport no longer expands every row into a Vec and String on decode
+or re-encodes the whole table to read the digest. The two in-module
+unit tests construct a private Part and mutate its fields directly, so
+the test build projects those fields through K pack and unpack before
+the same read protocol. Both unmodified tests passed. One million
+seeded LookPart inputs matched Rust through both the closed and open
+reader paths. The two runs share inputs and are counted once.
+
+[Observed] The live read path now passes the directory metadata into
+gc_content_scope with its mode, then lends only the selected static
+payload. The release game compares one typed row read in each of Out,
+GlobalOut and ViewTick against unmodified release Rust. The first
+link attempt built both games and stopped at MODULE_NOT_FOUND for
+game.mjs. The bridge now passes all twelve requests between separate
+Wasm memories, checking the provider, read offsets, final result and
+the absence of development dependencies.
+
+[Observed] Seed 19 caught seven of eight LookRows changes before the
+empty payload at the exact end of a pool had its own regression.
+After adding it all eight failed. LookRead rejected seven of eight.
+Changing the key loop to include the end runs the short-length guard
+once more and returns false. See mutation-survivors.tsv.
+
+[Observed] The original Content refusal macro was still formatting
+messages on the host. K now writes all eleven development texts. Rust
+keeps the typed Fragment and the delivery panic link. The differential
+fixture extracts the unchanged constructors from stock content.rs.
+45,056 samples agreed for Unicode, NUL, both digest extremes and random
+words. Each one-byte-short destination was rejected. An actual collision
+also checks the panic payload. All 24 skip controls were detected.
+The first digest writer produced LSR0105 for the shift expression.
+A u32 local resolved that error before generating the declaration.
+
+[Observed] The additional independent extent matrix tried both floating
+widths and signed and unsigned 64-bit integers against the cross product
+of both endpoints. It compared retained bits, status and complete text.
+6,272 cases matched unmodified Rust, including 1,036 acceptances. A first
+standalone link assumed debug/deps and got E0463. Using Cargo's actual
+artifact paths in the regular check resolved it.
+
+[Observed] On 335a4d45 the final seed 19 samples cover 48 session edits
+and eight each for authoring, look_rows, look_read and refusals. Of
+80 attempts, 78 failed and none timed out. Both survivors change only
+the route to an existing refusal. At the end of the declared keys the
+remaining length is zero, below four. At the end of a digest output
+buffer it is zero, below eighteen. The per-file logs are in oracle/sample-*.tsv.
+The unchanged command_value, display and content implementations retain
+their 9d7587d8 final rows from oracle/sample-review.tsv, with 23 of 24
+detected. The added float matrix runs outside their mutation driver.
+
+[Observed] The aggregate import probe at b6a8643bd7 stopped on
+GcProgress before compilation. Its generated file lacks GcStatus,
+which is a sum. The lead's script recognizes the old rejection message.
+Both builds of the unmodified generated join succeeded when called
+directly. The final 202-source join approved 6,908 of 12,535 sites on
+each target. The aggregate command itself remains failed.
+
+[Observed] Nine release pairs for 20,000 content hashes on this shared
+Linux host gave 6,302,921 ns median Rust and 7,493,800 ns median K with
+a common checksum of 9530260944857441600. Combined peak RSS was
+10,752 KiB. See oracle/benchmark-update6.txt. The independent build
+without RUST_TREE reproduced the K join and Wasm bytes.
+
+[Observed] The final clean archive at da4d28eb0e passed the complete
+check with compiler 335a4d45. The archive, compiler and checker hashes
+were identical before and after. Both targets approved 2,481 of 4,493
+checks. All 439 vector rows, 483 three-arm cases and three History cases
+matched. The suite caught all 167 targeted mutations, five isolated guard
+deletions and 24 ABI bypasses. The release bake and three-scope game
+both matched stock Wasm. All 55 assigned cases reached K. Cargo passed
+887 core, 127 Scene and 27 selected Scene Text cases. The unmodified
+no-content test reached only gc_history_apply_next, then failed on the
+targeted bypass. The group ledger accepted the 166 source and test paths.

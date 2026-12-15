@@ -18,3 +18,10 @@ styles/class.lsrk	9	256	257	The extra slot cannot be read. The loop visits exact
 styles/class.lsrk	15	n==CL_NONE	false	Validated attribute keys, a valid expression and complete descriptor rows fit in 255 slots. Unlisted properties return zero. Keep the guard for future tables.
 styles/fold_link.lsrk	28	>	>=	At call == graph.len, graph.len-call < 4 rejects the read under either comparison. Both reject larger offsets.
 styles/fold_link.lsrk	34	>	>=	At first == graph.len, graph.len-first < 4 rejects the cached read under either comparison. Both reject larger offsets.
+shared/occurrences.lsrk	45	scope<4294967295	scope<=4294967295	cl_occ_resolve first calls cl_occ_find with that scope. Its own requires rejects the reserved handle before any edit.
+shared/occurrences.lsrk	58	scope<4294967295	scope<=4294967295	cl_occ_infer first calls cl_occ_find with that scope. Its own requires rejects the reserved handle before any edit.
+shared/typed.lsrk	27	>=	>	cl_typed_emit rejects expr >= rows.len/5 before either call to the private dispatcher.
+shared/typed.lsrk	45	scope<4294967295	scope<=4294967295	cl_typed_emit calls cl_occ_find before any edit and the callee rejects the reserved scope.
+shared/typed.lsrk	91	scope<4294967295	scope<=4294967295	cl_typed_commit calls cl_typed_find before any edit and the callee rejects the reserved scope.
+shared/functions.lsrk	66	found!=0	false	Only the invalid-range or odd-table status can reach this guard. On the same arguments base_map_bytes rejects insertion before writing, so even after a successful push the following pop restores the old length and the absent handle is returned.
+shared/theme.lsrk	34	>	>=	The only additional case is equality, which writes the same mode count already stored.

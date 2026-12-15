@@ -82,3 +82,172 @@ maximum child depth, saved arm and saved instance. The state loan holds
 arm, instance and derive ID. Body operation 0 misses, hits or requests
 compilation. Operation 1 commits and operation 2 unwinds. The caller
 retains the corresponding opaque type until job teardown.
+
+Derive rows are pairs of name ordinal and exclusive reference end.
+References hold a name and a binder range, with CL_NONE at the start
+for a call. Name flags bit zero is an initial read and bit one a prop.
+The result holds maximum depth, order length, a read mask in name order
+then derive ordinals in postorder.
+
+## Contexts, calls and borrowed producers
+
+Context nodes hold depth, kind (other, element, use, style), tag byte
+range and exclusive attribute end. Attribute rows give name range, kind
+(other, string, false or true) and value range. Bit 3 identifies a
+resolved class row. The last authored appearance or listStyle overrides
+the inherited value. Keys are returned only for uses, in preorder. A
+non-plain or tainted path yields CL_NONE for that use.
+
+Declaration flags hold a read bit plus 2 for an unresolved action or
+4 for a typed one. Reply word zero marks a frame, followed by capture
+kinds 0 (skip), 1 (derive) and 2 (action). Body jobs are pairs of operation
+and ordinal in reservation, initialization, patch, action and view order.
+The view ordinal selects direct, merged or template-assisted lowering.
+Use rows pair dense prop IDs and capture kinds. IDs begin with the props.
+K resolves the first argument via cl_expr_overrides. The use buffer holds
+fill, frame and capture bits, then triples of operation, prop and argument.
+Operations 1 and 2 request value and action code, separated by operation
+0 for use publication. A missing argument has CL_NONE in the third word.
+Process the list left to right and stop on the first refusal. The checked
+slot output contains definition, parent, arm and order. Parent and arm
+presence travel separately. No row survives a failed job.
+
+The standalone join reads the shared transform tree, accessibility
+helpers, expression override visitor and styles fold graph from their
+own directories. The aggregate supplies those once. The staging driver
+reuses the existing graph and transform adapters with local module paths.
+
+## Region requests
+
+The region visitor consumes a kind (when, each or match) and three
+presence bits for origin, sites and route bindings. The job offers nine
+words. A successful length publishes ordered service requests.
+
+| Operation | Service |
+|---|---|
+| 1–3 | Compile the condition, the collection subject or the typed subject |
+| 4 | Bind item and optional index in the list's element scope |
+| 5–7 | Make the SVG fold key, compile the item key or emit unit |
+| 8–10 | Reserve a when, each or match region and its arms |
+| 11–12 | Publish the origin association and record the site |
+| 13–16 | Install item scope, empty scope, some scope or the second empty arm |
+| 17–18 | Save the route entry or arm if the corresponding predicate matched |
+
+The region job owns service results up to handoff. Stop before the next
+request on error. Only the condition job calls cl_sharing_key. A zero
+length is a unit constant. Otherwise store the diagnostic bytes from
+cl_styles_fold_diagnostic in the key. The styles graph evaluator runs
+in condition mode 3. The graphics visitor still supplies the branch
+selection and hoist walk.
+
+## Admission policy
+
+cl_components_literal consumes syntax mode, checked flags and the family
+reply. Modes 0–6 denote other attributes, positional values, positional
+symbols, properties, styles, shorthands and flex. The nine flag bits
+indicate any identifier, authored literal required, result identifier,
+restricted syntax, numeric sides, nonnumeric prop, weight or style under
+declared fonts, scheme shorthand and valid symbol expression. Reply
+zero accepts, one refuses, two requests the family check, three and four
+stage a style or shorthand span. Supply family 0 before lookup, then 1
+for an unbundled family or 2 for a bundled one.
+
+A view read uses a name index and a range of lexical binder IDs.
+Convergence consumes old and new keep bits by name, then body and
+retained bits by occurrence. Status 3 requests another expansion.
+Status 1 falls back to inline. On zero, project the checked types and
+publish the prepared generation only if that projection succeeds.
+
+## Compiled declarations and site grouping
+
+The caller lends spellings as a byte pool with exclusive ends.
+cl_components_catalog assigns IDs and representatives by lexical or
+first occurrence order. cl_components_groups builds stable offsets,
+cl_components_mark propagates body membership across aliases and
+cl_components_link resolves declaration and state ordinals with explicit
+first or last duplicate policy. cl_components_ordered keeps binder
+ranges attached to sorted derive references. cl_components_writes
+merges direct and transitive writes. cl_components_member and
+cl_components_parameter own member spelling and parameter diagnostics.
+
+cl_components_publish checks all five payload lengths before editing
+the imported ClCompiledDef and ClRange arrays. cl_components_lookup
+searches the sorted site and definition keys with the four Span
+coordinates in Rust order. cl_components_mapping removes and restores
+the one-based loan for a declaration. Rust holds each live scope for
+the enclosing builder and converts the selected ranges for that call.
+
+## Reproduction and remaining ownership
+
+Run `bash check.sh` for the recorded sweep audit, fresh harvest, native
+and Wasm builds, parity, isolated faults, Cargo suites and bypass probes.
+Set RUST_TREE to the root containing contract/lower. The lane environment
+supplies the default. Run `bash check.sh bench` for the paired samples.
+Run `bash check.sh sweep` separately to regenerate all kmutate reports
+in the scratch lower_components directory. The checked-in tables are
+under oracle/mutations. Compare with mutation-survivors.tsv before
+replacing any. Use a separate CARGO_TARGET_DIR for concurrent runs.
+
+| Area | Implemented in K | Still supplied by the Rust overlay |
+|---|---|---|
+| Admission | Reachability, pruning, specialization, ancestor context, literal policy, span refusal, convergence, depth, read masks | Checked tree and style facts, expansion, template and retained-site maps |
+| Frame helpers | Graph construction, closed view rules, prop and style reads, type equality and reindexing, family requests and projection refusal | Traversal of syntax and statements, type constructors, effect facts, class expansion, font usage and generation storage |
+| Component emission | Definition rows and ranges, captures, action write sets, body jobs, binding order, slot rows, errors | Live name tables, argument and code providers, builder, sites and declaration restoration |
+| Shared expressions | Bucket construction, lookup order, cache and depth state, scope comparison, node and region jobs, fold and key choices | Syntax and scope equality services, live scope values, code and type handles, Plan, SVG child selection and branch hoisting |
+
+The interface names for mapping and SVG describe entry integration.
+There is no K implementation of the live declaration swap or graphics
+hoist here. The K graph evaluator comes from styles. All allocations
+used to stage Rust references, results and instrumentation are excluded
+from production counts.
+
+## Frame projections
+
+cl_components_vertices consumes component name keys, keep flags,
+eleven counts and a stream of uses and children. K selects the last
+declared ordinal on a duplicate and makes one vertex per missing
+target. It returns spelling origins for the caller's borrowed names.
+cl_components_type_ids groups full preorder type runs, including
+nominal names, action signatures, nested lists and ordered enums.
+The byte catalog groups identifiers from props, styles and effects.
+Component instance spans use an empty key for absence and four
+little-endian coordinates for a present source location.
+
+## Shared thunk registry
+
+cl_sharing_registry consumes owner triples and bucket lengths. It
+reports a high water mark and sorted distinct SVG arm tags.
+cl_sharing_route searches the generation's sorted region-instance
+pairs. cl_sharing_alias compares owner triples before registration and
+cl_sharing_owner chooses search, owner lookup and scoped reads.
+cl_sharing_receipt applies cl_sharing_body and binds a cache hit to a
+checked type from the append-only result loan. The adapter no longer
+keeps an optional type per thunk. SVG consumers still require a Rust
+set and Scope and Ty payloads are borrowed from their live producers.
+
+## Differential and bypass checks
+
+The generator in oracle/generated.rs uses seed cb391deb. Each case
+exercises all nine byte inputs, counted spellings, invalid UTF-8 and
+member parameter formatting, plus native typed publication, owner
+tables and graph and type projections. ContextKey and the checked
+projection key come directly from the pinned Rust files. Ordered Rust
+collections and independent byte encodings supply the other low-level
+expectations. The separate vector harvest runs the source algorithms.
+No entry point here takes a floating-point parameter.
+
+The driver checks a trace for each Cargo package and isolates the
+operand-width run. It then runs the generated Rust wrappers, disabling
+one entry per process and requiring an assertion failure and a missing
+trace. A separate K suite replaces one decision per operation. The
+publication case checks its validation helper on K and the actual
+typed array writes through the native ABI. No static test count is
+substituted for the count observed from the run.
+
+## Source accounting
+
+sources.txt lists 17 production fragments with 1,563 lines. The
+independent oracle files contain 3,123 lines of Rust, Python, JS
+and K. The adapter adds 2,071 lines of Rust and Python. The driver
+has 36 shell lines. Raw tables, traces, diagnostic reproductions and
+sibling projections are excluded from the production count.

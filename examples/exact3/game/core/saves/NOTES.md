@@ -43,3 +43,21 @@ An entire save may exceed one u32 slice even when each section fits.
 K reads its bounded header. A segmented interface with a 64-bit cursor
 and separate section loans is needed to move the rest of these large
 reads out of Rust and support large writes.
+
+## Update 6
+
+The existing group join still supplies the shared Data shape encoder
+and Tree order helper once. The new name, initialiser, migrated part
+and declaration rows are public numeric records defined once in their
+respective modules. Each is local to one production file and its
+generated ABI. No shared type was duplicated. The aggregate join has
+no shared/ manifest for these rows.
+
+For the lead, the remaining provider needs are typed World and resource
+codecs, registrations carrying the game's typed transforms and default
+values, and column rewrite and recursive shape conversion. A concrete
+named function is now accepted when selected in its own K module.
+Open game registrations can supply operations after Core has been
+compiled. The reduced field and operation examples are in the lane
+blocker report. A const Rust caller of AdoptOutcome::as_str also needs
+a const-capable label binding.

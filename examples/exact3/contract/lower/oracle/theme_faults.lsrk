@@ -1,0 +1,35 @@
+from "types.lsrk" import ClThemeEntry
+from "forma_types.lsrk" import FormaKind
+from "theme.lsrk" import ClThemeStore, cl_theme_begin, cl_theme_add
+
+@export_abi
+pub fn cl_theme_guard(op, value: u32) -> bool:
+  facets fuel
+  var store=cl_theme_begin(generation: 5)
+  var rows: Arena[ClThemeEntry]=arena_new(0)
+  var values: Arena[u32]=arena_new(0)
+  var tuples: FixedArray[u32,1]=fixed_new()
+  var name: u32=0
+  var text: u32=0
+  var tag: u32=0
+  if op==0: name=value
+  if op==1: text=value
+  if op==2: tag=value
+  return cl_theme_add(edit store:, edit rows:, edit values:, generation: 5, inherited: true, name:, role: 11, value: text, kind: FormaKind(tag:), span: 15, tuples: tuples.as_slice())==0
+
+@export_abi
+pub fn cl_theme_capacity() -> bool:
+  facets fuel
+  var store=cl_theme_begin(generation: 1)
+  var rows: Arena[ClThemeEntry]=arena_new(0)
+  var values: Arena[u32]=arena_new(0)
+  var tuples: FixedArray[u32,2]=fixed_new()
+  tuples[0]=91
+  tuples[1]=92
+  for name in 40..<44:
+    let result=cl_theme_add(edit store:, edit rows:, edit values:, generation: 1, inherited: false, name:, role: 0, value: 5, kind: FormaKind(tag: 1), span: 11, tuples: tuples.as_slice())
+    if name==40:
+      if result!=0: return false
+    else if result!=4294967295: return false
+    if rows.len!=1 or values.len!=3 or store.words!=3 or store.entries!=1: return false
+  return values.at(2)==92 and rows.at(0).name==40

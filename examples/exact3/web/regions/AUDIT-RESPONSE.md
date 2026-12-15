@@ -94,3 +94,51 @@ reports reservation errors separately from malformed slots. The stream
 tests the last growth and exhausted limit arithmetically. I did not
 allocate a four-GiB output. Inputs and outputs beyond the slice ABI
 remain outside the claim. The loader uses no platform libm functions.
+
+## Additional sampling
+
+On compiler 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 I ran
+`./oracle/mutate.sh` with seed 41 and up to twelve faults per file.
+An intermediate test borrowed an array before writing it. The compiler
+rejected that unchanged copy, so I moved the write ahead of the loan
+and reran all five interrupted files. The final unchanged copies passed.
+[The original samples](oracle/mutation) record 132 changes in eleven
+files. templates.lsrk contains only constants and had zero candidates.
+The initial results were 92 refusals, 40 survivors, zero timeouts and
+exit 1. These counts preserve what kmutate found before adding tests.
+
+Five survivors have [equivalence explanations](mutation-survivors.tsv).
+The [refusal table](oracle/refusals.tsv) covers the other 35, including
+two alternatives at several lines. Testing each possible column gave
+42 concrete mutations. All 42 plus three extra loader faults failed their
+focused tests after an unchanged 747-case pass. The check rejects a
+missing sample, stale source line or survivor without a disposition.
+It tests every listed witness in the full run. This sampling cannot
+prove that every possible mutation would fail.
+
+The new tests cover script splices, continuation flags and offsets,
+draft selection and covering, malformed graph inputs, arena exhaustion,
+literal actions and bindings, candidate merging, non-Boolean guard
+results, scalar emission and restricted opcodes. The production graph
+walker uses an unlimited arena. Two test-only copies set its budget
+to one and four bytes and receive the same mutation as the original.
+
+## Recheck of the refuted row
+
+The full run regenerated 108 Rust vectors and 565 observations. The same
+565 results matched through the adapter. All 747 K cases passed in the
+three laser test arms and on wasm32, without exhausted fuel. The loader
+stream compared 1,000,000 inputs including 200,000 deliberate shared
+slashes with zero mismatches. All 97 deterministic mutations were
+refused. The isolated build recorded 2,199 approved and 1,029 residual
+checks with a 300,703-byte Wasm module. The 25 active unchanged region
+tests passed with one ignored. These results restore the loader to
+complete at rung 2 within the stated ABI. All 13 Rust paths occur once
+across the port's coverage tables. No row claims rung 3 or 4.
+
+The full invocation began at base 006. After the integration merge,
+`python3 -B ../../base/refresh.py vendor/base` found all nine files
+identical to 007 and copied zero. The isolated sibling files are unchanged
+copies from b6a8643bd. The six-group build also checked the newer pages
+and sanitizer from 549c1a092f. That build passed both Lean targets and
+189 embed calls.

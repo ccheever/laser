@@ -74,7 +74,7 @@ warning: method `estimated` is never used
     |                   ^^^^^^^^^
 
 warning: `exact-static-web` (lib) generated 8 warnings (run `cargo fix --lib -p exact-static-web` to apply 6 suggestions)
-    Finished `test` profile [unoptimized] target(s) in 37.03s
+    Finished `test` profile [unoptimized] target(s) in 0.34s
      Running tests/keyed-stack.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/522c9192b442e6ce/out/keyed_stack-522c9192b442e6ce)
 
 running 1 test
@@ -84,7 +84,7 @@ failures:
 
 ---- publish_keyed_stack_cases stdout ----
 
-thread 'publish_keyed_stack_cases' (3431798) panicked at web/tests/keyed-stack.rs:17:5:
+thread 'publish_keyed_stack_cases' (3859206) panicked at web/tests/keyed-stack.rs:17:5:
 assertion `left == right` failed:             if visit.name == "start"
               button press=increment testId="increment"
                 text "Increment"
@@ -97,7 +97,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     publish_keyed_stack_cases
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.36s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
 error: test failed, to rerun pass `-p exact-static-web --test keyed-stack`
 error: 1 target failed:

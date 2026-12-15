@@ -112,10 +112,11 @@ pub(super) fn reported_host_style(
     key: Option<&str>,
     ranges: &[(String, Range)],
 ) -> bool {
-    let Some((_, target)) = ranges.first() else {
-        return false;
-    };
-    let wanted = pack_range(target);
+    let wanted = ranges
+        .first()
+        .map(|(_, r)| pack_range(r))
+        .unwrap_or_default();
+    let mut rows = Vec::new();
     for diag in previous {
         let old = diag.actual.as_deref().unwrap_or_default();
         for range in diag
@@ -123,18 +124,15 @@ pub(super) fn reported_host_style(
             .iter()
             .chain(diag.related.iter().map(|x| &x.range))
         {
-            if k::xcli_admit_duplicate(
-                key.unwrap_or_default().as_bytes(),
-                old.as_bytes(),
-                &wanted,
-                &pack_range(range),
-                ranges.len().try_into().unwrap(),
-            )
-            .unwrap()
-            {
-                return true;
-            }
+            word(&mut rows, old.as_bytes());
+            word(&mut rows, &pack_range(range));
         }
     }
-    false
+    k::xcli_admit_previous(
+        key.unwrap_or_default().as_bytes(),
+        &wanted,
+        &rows,
+        ranges.len().try_into().unwrap(),
+    )
+    .unwrap()
 }

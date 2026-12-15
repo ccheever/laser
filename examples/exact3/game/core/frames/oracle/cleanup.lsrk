@@ -1,0 +1,74 @@
+from "cleanup.lsrk" import GcFramesRelease, gc_frames_cleanup
+
+fn gc_frames_release_law(flags: u32, n: u64, trace: Slice[u8]) -> bool:
+	facets fuel
+	let drops=(flags&1)!=0
+	let local=(flags&2)!=0
+	let keep=(flags&4)!=0
+	let spares=(flags&8)!=0
+	let retain=(flags&16)!=0
+	let live=(flags&32)!=0
+	var pos: u32=0
+	var action: u32=0
+	var index: u64=0
+	var cleared: u64=0
+	var released: u64=0
+	var done=false
+	var compact=false
+	var removed=false
+	for i in 0..<12:
+		let next=gc_frames_cleanup(action:, index:, count: n, drops:, local:, keep:, spares:, retain:, live:)
+		index=next.index
+		action=next.action
+		if action!=3 and action!=6:
+			if pos>=as_u32(trace[1]) or action!=as_u32(trace[2+pos]): return false
+			pos+=1
+		if action==1:
+			if index!=cleared or done or compact or removed: return false
+			cleared+=1
+		else if action==2:
+			if index!=released or cleared!=released+1 or done: return false
+			released+=1
+		else if action==3:
+			if done or compact or removed: return false
+			done=true
+		else if action==4:
+			if compact or removed: return false
+			compact=true
+		else if action==5:
+			if removed: return false
+			removed=true
+		else if action==6:
+			if pos!=as_u32(trace[1]) or (local and not done)!=(trace[0]!=0): return false
+			let active=flags%8==3
+			if active!=done or retain==compact or live==removed: return false
+			var want: u64=0
+			if active: want=n
+			if cleared!=want or index!=want: return false
+			if not spares: want=0
+			return released==want
+		else:
+			return false
+	return false
+
+pub fn test_gc_frames_release_paths() -> bool:
+	facets fuel
+	let trace=CLEANUP_DATA
+	for flags in 0..<64:
+		for n in 0..<4:
+			if not gc_frames_release_law(flags:, n: as_u64(n), trace: trace.tail((flags*4+n)*10)): return false
+	return true
+
+fn gc_frames_ack(action: u32, index: u64) -> GcFramesRelease:
+	return gc_frames_cleanup(action:, index:, count: 18446744073709551615, drops: true, local: true, keep: false, spares: false, retain: false, live: false)
+
+pub fn test_gc_frames_release_end() -> bool:
+	let n: u64=18446744073709551615
+	let last=gc_frames_ack(action: 2, index: n-1)
+	if last.action!=3 or last.index!=n: return false
+	if gc_frames_ack(action: 1, index: n).action!=7: return false
+	if gc_frames_ack(action: 2, index: n).action!=7: return false
+	if gc_frames_ack(action: 6, index: n).action!=6: return false
+	if gc_frames_ack(action: 7, index: n).action!=7: return false
+	let bad=gc_frames_cleanup(action: 0, index: 1, count: 0, drops: false, local: false, keep: false, spares: false, retain: false, live: false)
+	return bad.action==7

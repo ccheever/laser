@@ -1,0 +1,68 @@
+from "shared.lsrk" import GmCounters
+from "gm_counts.lsrk" import gm_counts_since, gm_counts_add
+
+pub fn test_shared_counts() -> bool:
+	facets fuel
+	var now=GmCounters(command_buffers_created: 0,command_buffers_committed: 0,encoders_opened: 0,draws: 0,bind_group_lookups: 0,pipeline_sets: 0,resource_binds: 0,size_uploads: 0,allocations: 0,staging_allocations: 0,upload_bytes_logical: 0,pipelines_created: 0,libraries_loaded: 0,presents: 0,presents_skipped: 0,present_scan_commands: 0,events_signaled: 0,objects_retired: 0)
+	var delta=now
+	for i in 0..<18:
+		if not gm_counts_add(edit row: now,field: i,amount: as_u64(i)+37): return false
+	let before=now
+	for i in 0..<18:
+		if not gm_counts_add(edit row: now,field: i,amount: 0x100000000+as_u64(i)): return false
+		if not gm_counts_since(edit delta:,now:,before:): return false
+		if before.command_buffers_created!=37: return false
+		if i<0 and delta.command_buffers_created!=0: return false
+		if i>=0 and delta.command_buffers_created!=4294967296: return false
+		if before.command_buffers_committed!=38: return false
+		if i<1 and delta.command_buffers_committed!=0: return false
+		if i>=1 and delta.command_buffers_committed!=4294967297: return false
+		if before.encoders_opened!=39: return false
+		if i<2 and delta.encoders_opened!=0: return false
+		if i>=2 and delta.encoders_opened!=4294967298: return false
+		if before.draws!=40: return false
+		if i<3 and delta.draws!=0: return false
+		if i>=3 and delta.draws!=4294967299: return false
+		if before.bind_group_lookups!=41: return false
+		if i<4 and delta.bind_group_lookups!=0: return false
+		if i>=4 and delta.bind_group_lookups!=4294967300: return false
+		if before.pipeline_sets!=42: return false
+		if i<5 and delta.pipeline_sets!=0: return false
+		if i>=5 and delta.pipeline_sets!=4294967301: return false
+		if before.resource_binds!=43: return false
+		if i<6 and delta.resource_binds!=0: return false
+		if i>=6 and delta.resource_binds!=4294967302: return false
+		if before.size_uploads!=44: return false
+		if i<7 and delta.size_uploads!=0: return false
+		if i>=7 and delta.size_uploads!=4294967303: return false
+		if before.allocations!=45: return false
+		if i<8 and delta.allocations!=0: return false
+		if i>=8 and delta.allocations!=4294967304: return false
+		if before.staging_allocations!=46: return false
+		if i<9 and delta.staging_allocations!=0: return false
+		if i>=9 and delta.staging_allocations!=4294967305: return false
+		if before.upload_bytes_logical!=47: return false
+		if i<10 and delta.upload_bytes_logical!=0: return false
+		if i>=10 and delta.upload_bytes_logical!=4294967306: return false
+		if before.pipelines_created!=48: return false
+		if i<11 and delta.pipelines_created!=0: return false
+		if i>=11 and delta.pipelines_created!=4294967307: return false
+		if before.libraries_loaded!=49: return false
+		if i<12 and delta.libraries_loaded!=0: return false
+		if i>=12 and delta.libraries_loaded!=4294967308: return false
+		if before.presents!=50: return false
+		if i<13 and delta.presents!=0: return false
+		if i>=13 and delta.presents!=4294967309: return false
+		if before.presents_skipped!=51: return false
+		if i<14 and delta.presents_skipped!=0: return false
+		if i>=14 and delta.presents_skipped!=4294967310: return false
+		if before.present_scan_commands!=52: return false
+		if i<15 and delta.present_scan_commands!=0: return false
+		if i>=15 and delta.present_scan_commands!=4294967311: return false
+		if before.events_signaled!=53: return false
+		if i<16 and delta.events_signaled!=0: return false
+		if i>=16 and delta.events_signaled!=4294967312: return false
+		if before.objects_retired!=54: return false
+		if i<17 and delta.objects_retired!=0: return false
+		if i>=17 and delta.objects_retired!=4294967313: return false
+	return true

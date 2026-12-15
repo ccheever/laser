@@ -1,0 +1,31 @@
+from "shared.lsrk" import CliPureAssertScope, CliResult
+from "pure_scope.lsrk" import cli_pure_derive
+
+pub record CliPureMemo:
+	plan: u32
+	cache: u32
+	index: u32
+	value: u32
+
+pub fn cli_pure_cached(entries: Arena[CliPureMemo], scope: CliPureAssertScope, index: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<entries.len:
+		let row=entries.at(i)
+		if row.plan==scope.plan and row.cache==scope.derive_cache and row.index==index: return row.value
+	return 4294967295
+
+pub fn cli_pure_probe(entries: Arena[CliPureMemo], scope: CliPureAssertScope, index: u32, name: Slice[u8], code, pc: u32) -> CliResult:
+	facets no_gc, fuel
+	let cached=cli_pure_cached(entries,scope,index)
+	return cli_pure_derive(name:,code:,pc:,cached:)
+
+pub fn cli_pure_complete(edit entries: Arena[CliPureMemo], scope: CliPureAssertScope, index, value: u32, success: bool) -> bool:
+	facets no_gc, fuel
+	if not success or value==4294967295: return false
+	let row=CliPureMemo(plan: scope.plan,cache: scope.derive_cache,index: index,value: value)
+	for i in 0..<entries.len:
+		let old=entries.at(i)
+		if old.plan==scope.plan and old.cache==scope.derive_cache and old.index==index:
+			entries[i]=row
+			return true
+	return entries.push(row)

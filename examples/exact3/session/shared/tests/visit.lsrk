@@ -1,0 +1,7 @@
+pub fn test_ses_calls_visit() -> bool:
+	var sites: Arena[SesCallSite]=arena_new(0)
+	if ses_calls_count(edit sites:,first: 0)!=0 or ses_calls_visit(edit sites:,first: 0)!=0: return false
+	for i in 0..<3:
+		if not ses_call_save(edit sites:,file: 1,line: 1,col: 1,span: i+1,first: 0,count: 0,limit: 0): return false
+	if ses_calls_visit(edit sites:,first: 0)!=0 or ses_calls_count(edit sites:,first: 0)!=3: return false
+	return ses_calls_count(edit sites:,first: 1)==2 and ses_calls_count(edit sites:,first: 3)==0 and sites.len==3

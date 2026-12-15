@@ -1,0 +1,109 @@
+from "types.lsrk" import AtStore
+
+const AT_STORE_MAX_BYTES: u64=8589934592
+
+// The root is a handle to a path owned by the publication job. The
+// caller serializes access to the three store words while updating them.
+@export_abi
+pub fn at_store_new(root: u32, bytes: u64, edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if dst.len<3 or root==4294967295: return false
+	let store=at_store_row(root:, bytes:)
+	dst[0]=as_u64(store.root)
+	dst[1]=store.bytes
+	dst[2]=as_u64(store.disabled)
+	return true
+
+@export_abi
+pub fn at_store_disable(edit store: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if store.len<3 or store[0]>=4294967295 or store[2]>1: return false
+	var row=AtStore(root: as_u32(store[0]), bytes: store[1], disabled: as_u32(store[2]))
+	if not at_store_try_disable(edit store: row): return false
+	store[2]=as_u64(row.disabled)
+	return true
+
+fn at_store_env(key: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if dst.len<key.len: return -as_i64(key.len)
+	for i in 0..<key.len: dst[i]=key[i]
+	return as_i64(key.len)
+
+fn at_store_location(base: Slice[u8], suffix: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base.len==0 or base[0]!=47:
+		return at_cat_error(message: b"set EXACT_APPLE_CATALOGUE_CACHE to an absolute path", edit dst:)
+	var path=AtCatPath(used: 1, slash: false)
+	let _=at_cat_append(edit p: path, part: base, edit dst:)
+	if suffix==1: let _=at_cat_join(edit p: path, part: b"Library/Caches", edit dst:)
+	if suffix==2: let _=at_cat_join(edit p: path, part: b".cache", edit dst:)
+	if suffix!=0: let _=at_cat_join(edit p: path, part: b"exact3/apple-catalogue-v1", edit dst:)
+	if path.used>as_i64(dst.len): return -path.used
+	dst[0]=0
+	return path.used
+
+// Zero the job except for the generation. Retain the environment bytes
+// across calls. Result bit 0 says whether the requested variable exists.
+// No lookup is retired until the next request or final result fits.
+@export_abi
+pub fn at_store_machine(mac: bool, cache, home, xdg: Slice[u8], done: Slice[u64], edit job: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if job.len<20 or job[8]!=0: return 0
+	let step=job[2]
+	var present=job[6]
+	if step==0:
+		if done.len!=0: return 0
+	else:
+		if step>3 or done.len!=8: return 0
+		for j in 0..<4:
+			if done[j]!=job[9+j]: return 0
+		if done[4]>1 or done[5]!=0: return 0
+		var size=cache.len
+		if step==2: size=home.len
+		if step==3: size=xdg.len
+		if done[7]!=as_u64(size) or (done[4]==0 and size!=0): return 0
+		present=present|(done[4]<<(as_u32(step)-1))
+	var n: i64=0
+	var key: u64=0
+	if step==0:
+		key=1
+		n=at_store_env(key: b"EXACT_APPLE_CATALOGUE_CACHE", edit dst:)
+	else if step==1 and present==0:
+		key=2
+		n=at_store_env(key: b"HOME", edit dst:)
+	else if step==2 and not mac:
+		key=3
+		n=at_store_env(key: b"XDG_CACHE_HOME", edit dst:)
+	else if (present&1)!=0:
+		n=at_store_location(base: cache, suffix: 0, edit dst:)
+	else if (present&4)!=0 and xdg.len!=0 and xdg[0]==47:
+		n=at_store_location(base: xdg, suffix: 3, edit dst:)
+	else if (present&2)==0:
+		n=at_cat_error(message: b"cannot locate the Apple catalogue store; set EXACT_APPLE_CATALOGUE_CACHE", edit dst:)
+	else if mac:
+		n=at_store_location(base: home, suffix: 1, edit dst:)
+	else:
+		n=at_store_location(base: home, suffix: 2, edit dst:)
+	if n<=0: return n
+	job[6]=present
+	if key!=0:
+		job[1]+=1
+		job[2]=key
+		job[3]=24
+		job[9]=job[0]
+		job[10]=job[1]
+		job[11]=24
+		job[12]=key
+		job[13]=0
+		job[14]=0
+		job[15]=as_u64(n)
+		job[16]=0
+	else:
+		job[3]=0
+		job[8]=1
+		job[11]=0
+		if dst[0]==0:
+			let _=at_store_new(root: 0, bytes: AT_STORE_MAX_BYTES, edit dst: job.tail_mut(17))
+		else:
+			job[4]=as_u64(dst[0])
+	return n

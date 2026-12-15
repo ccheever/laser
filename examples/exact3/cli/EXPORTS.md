@@ -1,0 +1,36 @@
+# Stable CLI interfaces
+
+Copy the module unchanged and import its public names directly. Records
+are passed by value. There are no owned pointers or retained loans.
+The original `shared.lsrk` remains frozen as described in PLAN.md.
+
+## shared/admission_context.lsrk
+
+`XcliAdmissionContext` has fields in this order.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| route | u32 | 0 absent, 1 tools, 2 translations, 3 locales, 4 iOS style, 5 named command, 6 native clipboard, 7 style, 8 property, 9 root SVG, 10 event, 11 node, 12 explicit sites |
+| suffix | u32 | Byte offset of the name in the original key |
+| node | u64 | iOS node number with the full host width |
+| binding | u32 | 0 absent, 1 style, 2 property |
+| wire | u32 | Resolved schema wire ID, meaningful only when binding is nonzero |
+
+* `xcli_context` takes the key and host bytes, listed, missing and shadowed flags, site count, validated iOS suffix (zero for other keys) and parsed node number. The suffix must fit the key. Shadowed denotes a plan module named copyText.
+* `xcli_context_bind` edits routes 4, 7 or 8 with style and prop candidates. Use u32::MAX for absence. A miss clears route and binding and returns false.
+* `xcli_context_find` checks the resolved binding and wire against a loaned row with a binding tag in 0 through 2.
+* `xcli_context_call` checks an opcode for routes 5, 6 and 12. Supply name equality, clipboard membership, explicit module membership and explicit send membership in that order. The tag selects a named operation internally.
+
+Run `./shared/check.sh` to check the importing client with three execution
+modes and run its optimized Wasm export. The combined check includes it.
+
+## shared/admission_ranges.lsrk
+
+`XcliSourceSlot` stores `path, text` as u32 source ordinals.
+`XcliAuthoredRange` stores `source, line, column, last, row` as u32.
+It names a CLI result and is separate from the provider's syntax span.
+
+* `xcli_source_slot(index)` initializes both fields to the input ordinal.
+* `xcli_source_replace` edits a slot to refer to a later text for an equivalent path. The ordinal must be at least the current text ordinal.
+* `xcli_authored_range(points, row)` constructs a row from four words. The whole row must be in bounds.
+* `xcli_authored_find(paths, files, points, ordered, edit order)` owns a source index and the selected ranges for one call. Each file gives its byte offset and length in paths followed by its offset and length in the separate text loan. Each location has two rows of four words, preferred then fallback. Use u32::MAX for an absent source. A present preferred row wins. Ordered mode preserves duplicates and input order. Otherwise the result is a sorted set keyed by native path components, line, column, last column and source identity. Each output pair gives the chosen point ordinal and text ordinal. Allow two words per input location. The result is the pair count or u32::MAX on malformed storage or allocation failure. No offsets remain valid after the loans expire.

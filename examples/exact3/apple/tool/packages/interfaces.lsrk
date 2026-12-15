@@ -1,0 +1,133 @@
+// A private completion log backs one synchronous staging job. The
+// opening caller owns the file table and lends slot 1 until close.
+record AtPackagesCopy:
+	generation: u64
+	seq: u32
+	p: u32
+	status: u32
+	errno: u64
+	raw: u64
+	data: u32
+	saved: u32
+	module: u32
+	required: u32
+
+fn at_packages_copy_effect(log: Slice[u8], op, handle, flags, count, offset: u32, arg: Slice[u8], edit job: AtPackagesCopy, edit req: Slice[u64], edit dst: Slice[u8]) -> bool:
+	facets fuel
+	let p=job.p
+	if p==log.len:
+		job.status=1
+		job.required=arg.len
+		if dst.len<arg.len: return false
+		let _=at_packages_put(s: arg, pos: 0, edit dst:)
+		req[0]=job.generation
+		req[1]=as_u64(job.seq)
+		req[2]=as_u64(op)
+		req[3]=as_u64(handle)
+		req[4]=0
+		req[5]=as_u64(offset)
+		req[6]=as_u64(count)
+		req[7]=as_u64(flags)
+		return false
+	job.status=99
+	if p>log.len or log.len-p<68: return false
+	if log.read_u64_le(p)!=job.generation or log.read_u64_le(p+8)!=as_u64(job.seq) or log.read_u64_le(p+16)!=as_u64(op) or log.read_u64_le(p+24)!=as_u64(handle): return false
+	let end=ms_end(s: log, p: p+64)
+	if end==0 or log.read_u64_le(p+48)!=as_u64(p+64) or log.read_u64_le(p+56)!=as_u64(end-p-68): return false
+	let raw=log.read_u64_le(p+32)
+	let errno=log.read_u64_le(p+40)
+	if errno==0:
+		if op==2 and raw!=1: return false
+		if (op==8 or op==13) and raw>as_u64(count): return false
+		if op==8 and raw!=as_u64(end-p-68): return false
+		if op!=8 and end!=p+68: return false
+		if op==13 and raw==0: return false
+	job.data=p+64
+	job.raw=raw
+	job.errno=errno
+	job.seq+=1
+	job.p=end
+	job.status=0
+	return true
+
+fn at_packages_copy_module(log, name: Slice[u8], edit job: AtPackagesCopy, edit req: Slice[u64], edit dst: Slice[u8]) -> bool:
+	facets fuel
+	var body: Arena[u8]=arena_new(0)
+	for mode in 0..<3:
+		if not at_packages_copy_effect(log:, op: 2, handle: MS_NONE, flags: mode, count: name.len, offset: 0, arg: name, edit job:, edit req:, edit dst:): return false
+		job.saved=MS_NONE
+		if job.errno!=0:
+			job.saved=job.data
+		else:
+			var offset: u32=0
+			var equal=true
+			while true:
+				if mode==2:
+					if offset==body.len: break
+					let n=body.len-offset
+					if not at_packages_copy_effect(log:, op: 13, handle: 1, flags: 0, count: n, offset:, arg: body.as_slice().tail(offset), edit job:, edit req:, edit dst:): return false
+				else:
+					if not at_packages_copy_effect(log:, op: 8, handle: 1, flags: 0, count: 16384, offset:, arg: b"", edit job:, edit req:, edit dst:): return false
+				if job.errno==4: continue
+				if job.errno!=0:
+					job.saved=job.data
+					break
+				if job.raw==0: break
+				let n=as_u32(job.raw)
+				if n>MS_NONE-offset:
+					job.status=99
+					return false
+				if mode==0:
+					for i in 0..<n:
+						if not body.push(log[job.data+4+i]):
+							job.status=99
+							return false
+				else if mode==1 and equal:
+					if offset>body.len or n>body.len-offset or not body.as_slice().eq_at(offset,log.tail(job.data+4).take(n)):
+						equal=false
+				offset+=n
+			if not at_packages_copy_effect(log:, op: 3, handle: 1, flags: 0, count: 0, offset: 0, arg: b"", edit job:, edit req:, edit dst:): return false
+			if mode==1 and (not equal or offset!=body.len): job.saved=0
+		if mode==1:
+			if job.saved==MS_NONE: return true
+		else if job.saved!=MS_NONE:
+			job.status=2
+			if mode==0: job.status=3
+			return false
+	return true
+
+fn at_packages_copy_all(log: Slice[u8], edit job: AtPackagesCopy, edit req: Slice[u64], edit dst: Slice[u8]) -> bool:
+	facets fuel
+	if not at_packages_copy_effect(log:, op: 6, handle: MS_NONE, flags: 0, count: 7, offset: 0, arg: b"HostAPI", edit job:, edit req:, edit dst:): return false
+	if job.errno!=0:
+		job.saved=job.data
+		job.status=2
+		return false
+	if not at_packages_copy_module(log:, name: b"ExactModules.swiftinterface", edit job:, edit req:, edit dst:): return false
+	job.module=1
+	if not at_packages_copy_module(log:, name: b"ExactAppModules.swiftinterface", edit job:, edit req:, edit dst:): return false
+	job.module=2
+	return at_packages_copy_module(log:, name: b"ExactRegistration.swiftinterface", edit job:, edit req:, edit dst:)
+
+@export_abi
+pub fn at_packages_interfaces(generation: u64, log: Slice[u8], edit req: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if req.len<8: return AT_PACKAGES_INVALID
+	var job=AtPackagesCopy(generation:, seq: 0, p: 0, status: 0, errno: 0, raw: 0, data: 0, saved: MS_NONE, module: 0, required: 0)
+	let done=at_packages_copy_all(log:, edit job:, edit req:, edit dst:)
+	if job.status==99 or job.p!=log.len: return AT_PACKAGES_INVALID
+	if job.status==1:
+		if job.required>dst.len: return -as_i64(job.required)
+		return as_i64(job.required)
+	req[0]=generation
+	req[1]=as_u64(job.seq)
+	req[2]=0
+	req[4]=as_u64(job.saved)
+	req[7]=as_u64(job.status)
+	if done: return 0
+	let text=log.tail(job.saved+4).take(log.read_u32_le(job.saved))
+	if job.status==3:
+		if job.module==0: return at_packages_parts(a: b"read ExactModules.swiftinterface: ", b: text, c: b"", edit dst:)
+		if job.module==1: return at_packages_parts(a: b"read ExactAppModules.swiftinterface: ", b: text, c: b"", edit dst:)
+		return at_packages_parts(a: b"read ExactRegistration.swiftinterface: ", b: text, c: b"", edit dst:)
+	return at_packages_parts(a: text, b: b"", c: b"", edit dst:)

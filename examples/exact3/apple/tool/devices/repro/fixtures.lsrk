@@ -1,0 +1,4 @@
+// The pixel comparison must be reported against the intended case.
+pub fn test_repro_fixtures() -> bool:
+	facets fuel
+	return not at_devices_caught(s: b"[]", fixture: b"changes-one-label", message: b"settled content pixels differ", aborted: b"")

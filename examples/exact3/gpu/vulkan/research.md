@@ -261,3 +261,62 @@ than a complete backend replacement. In particular a matched refusal tag
 does not qualify a diagnostic string that is still formatted in Rust.
 All new serialized grammars remain outside the claims. The worker cache
 is the byte parser with a million generated comparisons.
+
+## Update 6 and native result storage
+
+The integration merge through b6a8643bd provided compiler 335a4d45.
+The first adoption stores a nested error and a fault site in an arena
+borrowed by a sibling module. Both the arena edit and the returned
+nested records work across files and on wasm32. The original shared
+records did not need a layout change. Imports must include the nested
+types used by the selected functions. An unused function import fails
+with LSR0202. The initial joined build also omitted GvSubmitError and
+failed with LSR0203. The consumer now imports exactly its dependencies.
+
+The first sweep found untested inactive fields, non-loss errors and
+precondition boundaries. The Wasm caller now passes the first disallowed
+value to each contract and requires ContractViolation. The surviving
+point-bound change fails at the nested lookup with identical status
+before the first read or write. The original result oracle compares all
+40 fault names, all 512 known flag combinations, mixed unknown bits,
+both submission phases, signed fallback, refusal bytes and extent text.
+No grammar is parsed on this path.
+
+Unchanged group mutation campaigns retain their original compiler and
+commands in oracle/previous-sweeps.json. Source, vector and test hashes
+guard reuse. The ordinary run still re-harvests the Rust answers, runs
+all three K arms, checks the bypasses and relinks the joined archive.
+
+## Shared module checks on both targets
+
+The 30 modules share a consumer that combines test bodies and imports
+the definitions as siblings. One public record per module gives the
+caller a stable arena element type. Lookups return the arena length on
+a miss. A store replaces an exact key and otherwise asks K to push.
+This convention keeps a missing key distinct from item zero. A borrowed
+arena is scoped to an invocation. The test does not retain a native
+object, submit work to a queue or carry an arena through a Wasm return.
+
+The adapter selection predicate works as a named function parameter.
+Saved operations in compile_turn, update_source, provider and saved_cache
+use a scalar tag, a local sum and a match. The first draft using `out`
+as an identifier produced LSR0002. Changing it to `buffer` worked.
+LSR1003 rejected reading `item.run` while lending `edit item` in one
+call. Copying the input before lending the row resolves the overlap.
+LSR0105 required floating-point literals in the processor sample.
+
+The first cache tests missed equal sort keys and reversed comparisons.
+The revised checks distinguish both orders, self-comparison and resource
+kind. The initial query pool sweep timed out on `size=size*1`, and moving
+the redundant 2,048-pass clamp had no effect. The final function checks
+each power-of-two threshold directly. Cases on both sides of each cut,
+the initial minimum and the final saturation are in the adjacent test.
+All query pool mutations were rejected on that run.
+
+The refreshed manifest now includes a streaming hash continuation.
+The build stages the unchanged single-buffer digest from that snapshot.
+The continuation depends on private streaming state and has no Vulkan
+caller here. The nested vendor trees remain exact copies. Shared and
+Wasm builds check different things. The full root run also exports each
+original generated test in a scratch module and checks the returned
+Wasm status and boolean result, independent of the native arm counts.

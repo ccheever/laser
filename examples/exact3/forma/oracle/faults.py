@@ -82,10 +82,14 @@ def run(c, group, body, tests, passed):
     separate = set(standalone.read_text().split()) if standalone.exists() else set()
     def part(source):
         return (group / (source + ".lsrk")).read_text()
-    exercise(c, body, tests, passed, rows, separate, part, 'mutants')
+    # One variant runs all its reachable replay chunks as a single
+    # Pilot test. Its fuel must cover the sum of those bounded calls.
+    fuel = group / "oracle/mutation-fuel"
+    options = ("--pilot-fuel", str(int(fuel.read_text()))) if fuel.is_file() else ()
+    exercise(c, body, tests, passed, rows, separate, part, 'mutants', options)
 
 
-def exercise(c, body, tests, passed, rows, separate, read_part, prefix):
+def exercise(c, body, tests, passed, rows, separate, read_part, prefix, options=()):
     variants = Variants(body, tests, passed)
     assert separate <= set(r[1] for r in rows)
     for source, label, before, after in rows:
@@ -95,7 +99,8 @@ def exercise(c, body, tests, passed, rows, separate, read_part, prefix):
         assert body.count(part) == 1 and part.count(before) == 1 and before != after
         path = c.work / (label + ".lsrk")
         c.write(path, body.replace(part, part.replace(before, after)) + tests)
-        result = json.loads(c.run(c.laser, "test", path, "--json", reject=True))
+        result = json.loads(c.run(c.laser, "test", path, *options, "--json", reject=True))
+        assert result["fuel_exhausted"] == 0, result
         assert not result["ok"] and result["arms"] == c.arms and result["failed"] > 0
         assert result["passed"] + result["failed"] == passed
         c.stage.setdefault("standalone_mutations", {})[label] = result["failed"]
@@ -112,7 +117,11 @@ def exercise(c, body, tests, passed, rows, separate, read_part, prefix):
             code += variants.variant(part, label, before, after)
         path = c.work / (prefix + '_' + str(start) + '.lsrk')
         c.write(path, code)
-        result = json.loads(c.run(c.laser, 'test', path, '--json'))
+        result = json.loads(c.run(c.laser, 'test', path, *options, '--json'))
+        assert result['fuel_exhausted'] == 0 and result['failed'] == 0 and not result['failures'], result
+        if options:
+            c.stage["mutation_pilot_fuel"]=result['pilot_fuel']
+            c.stage["mutation_fuel_exhausted"]=result['fuel_exhausted']
         assert result['ok'] and result['arms'] == c.arms and result['passed'] == len(batch), (labels, result)
         c.stage['mutation_batches'].append(labels)
         c.stage['refused'].extend(labels)

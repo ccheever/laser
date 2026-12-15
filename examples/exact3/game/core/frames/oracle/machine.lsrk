@@ -1,0 +1,123 @@
+from "machine.lsrk" import gc_frames_compared, GcFramesPicture, GcFramesAllocation, gc_frames_show, gc_frames_allocate, gc_frames_drop_copy, gc_frames_restage
+from "cleanup.lsrk" import GcFramesRelease, gc_frames_cleanup
+
+fn gc_frames_compare_run(route: u32, full, seed: bool, trace: Slice[u8]) -> bool:
+	facets fuel
+	var image=GcFramesPicture(serial: 0, place: 0, count: 0, value: 0, sibling: 0, deadline: 0, breaks: 0, pending: 1, interrupted: false)
+	for j in 0..<4:
+		let at=j*8
+		let value=as_u32(trace[at])
+		let interrupt=trace[at+1]!=0
+		if interrupt: image.pending=1
+		var proof=image
+		let published=gc_frames_show(edit image:, route:, value:, interrupt:, clear_abort: seed)
+		if full:
+			let ok=gc_frames_show(edit image: proof, route:, value:, interrupt:, clear_abort: false)
+			if ok!=published or proof.value!=image.value or proof.deadline!=image.deadline or proof.sibling!=image.sibling: return false
+		if image.interrupted!=interrupt or published==interrupt: return false
+		if image.serial!=as_u32(trace[at+2]) or image.deadline!=as_u64(trace[at+4]): return false
+		if image.breaks!=as_u32(trace[at+5]) or image.value!=as_u32(trace[at+6]) or image.sibling!=as_u32(trace[at+7]): return false
+		if (image.place==0)!=(route==0 or route==2) or (image.place==1)!=(route==1): return false
+		if image.count!=as_u32(trace[at+3]): return false
+	return true
+
+// The active stack is in reverse index order, as in the allocating
+// game. Re-entering a partially drained scope sees the consumed slot.
+fn gc_frames_drain_scopes(edit rows: Arena[GcFramesAllocation], edit active: u32) -> bool:
+	facets fuel
+	while active>0:
+		let i=rows.len-active
+		var row=rows.at(i)
+		var action: u32=0
+		var index: u64=0
+		while action!=6:
+			let req=gc_frames_cleanup(action:, index:, count: 1, drops: true, local: true, keep: false, spares: true, retain: false, live: true)
+			index=req.index
+			action=req.action
+			if action==1:
+				let ok=gc_frames_drop_copy(edit row:, staged: true)
+				rows[i]=row
+				if not ok: return false
+			if action==7: return false
+		active=active-1
+	return true
+
+fn gc_frames_matches_allocations(rows: Arena[GcFramesAllocation], trace: Slice[u8], edit pos: u32) -> bool:
+	facets fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.holders!=as_u32(trace[pos]) or row.events!=as_u32(trace[pos+1]): return false
+		if row.events>0 and row.first!=as_u32(trace[pos+2]): return false
+		if row.events>1 and row.second!=as_u32(trace[pos+3]): return false
+		pos=pos+2+row.events
+	return true
+
+fn gc_frames_retry_run(n: u32, changed, again: bool, seed: u32, trace: Slice[u8]) -> bool:
+	facets fuel
+	var rows: Arena[GcFramesAllocation]=arena_new(0)
+	if not gc_frames_allocate(edit rows:, n:): return false
+	var active=n
+	var pos: u32=0
+	if gc_frames_drain_scopes(edit rows:, edit active:): return false
+	if not gc_frames_matches_allocations(rows:, trace:, edit pos:): return false
+	if seed==1: active=0
+	if seed==2:
+		var duplicate=rows.at(0)
+		duplicate.staged=true
+		duplicate.holders+=1
+		rows[0]=duplicate
+	if again:
+		var second=rows.at(1)
+		second.panic=true
+		rows[1]=second
+		if gc_frames_drain_scopes(edit rows:, edit active:): return false
+		if not gc_frames_matches_allocations(rows:, trace:, edit pos:): return false
+	if not gc_frames_drain_scopes(edit rows:, edit active:): return false
+	if changed:
+		for i in 0..<n:
+			var candidate=GcFramesAllocation(holders: 1, staged: true, published: false, panic: false, events: 0, first: 0, second: 0)
+			if not gc_frames_restage(prior: rows.at(i), edit candidate:, old: i, fresh: i+n): return false
+			if candidate.holders!=0 or candidate.events!=1 or candidate.first!=0: return false
+	if not gc_frames_matches_allocations(rows:, trace:, edit pos:): return false
+	if not gc_frames_drain_scopes(edit rows:, edit active:): return false
+	if not gc_frames_matches_allocations(rows:, trace:, edit pos:): return false
+	for i in 0..<n:
+		var row=rows.at(i)
+		if not gc_frames_drop_copy(edit row:, staged: false): return false
+		rows[i]=row
+	if not gc_frames_matches_allocations(rows:, trace:, edit pos:): return false
+	return pos==trace.len
+
+pub fn test_gc_frames_machine_edges() -> bool:
+	facets fuel
+	var image=GcFramesPicture(serial: 1, place: 0, count: 3, value: 0, sibling: 0, deadline: 0, breaks: 2, pending: 1, interrupted: true)
+	if not gc_frames_show(edit image:, route: 0, value: 2, interrupt: true, clear_abort: false): return false
+	if image.interrupted or image.pending!=0 or image.sibling!=7: return false
+	image.value=1
+	if not gc_frames_show(edit image:, route: 3, value: 3, interrupt: true, clear_abort: false): return false
+	if image.place!=2 or image.value!=3 or image.deadline!=13: return false
+	var rows: Arena[GcFramesAllocation]=arena_new(1)
+	if gc_frames_allocate(edit rows:, n: 1): return false
+	var full: Arena[GcFramesAllocation]=arena_new(0)
+	if not gc_frames_allocate(edit rows: full, n: 1): return false
+	var row=full.at(0)
+	if gc_frames_drop_copy(edit row:, staged: false): return false
+	if row.holders!=1 or row.first!=1 or not row.staged or row.published: return false
+	if not gc_frames_drop_copy(edit row:, staged: false): return false
+	if row.holders!=1 or row.events!=1: return false
+	if not gc_frames_drop_copy(edit row:, staged: true): return false
+	full[0]=row
+	var next=GcFramesAllocation(holders: 1, staged: true, published: false, panic: true, events: 0, first: 0, second: 0)
+	if gc_frames_restage(prior: row, edit candidate: next, old: 1, fresh: 2): return false
+	if next.holders!=1: return false
+	var prior=full.at(0)
+	prior.published=true
+	prior.holders=1
+	if gc_frames_restage(prior:, edit candidate: next, old: 1, fresh: 2): return false
+	if next.holders!=0 or next.panic: return false
+	if gc_frames_show(edit image:, route: 4, value: 7, interrupt: false, clear_abort: false): return false
+	if image.serial!=3: return false
+	if gc_frames_compared(old: 6, fresh: 6, interrupt: true)!=0: return false
+	if gc_frames_compared(old: 1, fresh: 2, interrupt: true)!=2: return false
+	if gc_frames_compared(old: 1, fresh: 2, interrupt: false)!=1: return false
+	return row.second==0 and row.events==2 and row.holders==0

@@ -1,0 +1,49 @@
+file	line	class	was	became	result	seconds	source
+session.lsrk	20	1	and	or	refused	1	requires q.first<=q.end and q.end<=rows.len
+session.lsrk	20	1	<=	<	refused	1	requires q.first<=q.end and q.end<=rows.len
+session.lsrk	20	1	<=	<	refused	1	requires q.first<=q.end and q.end<=rows.len
+session.lsrk	24	1	>	>=	refused	1	if q.first>0:
+session.lsrk	24	1	q.first>0	false	refused	1	if q.first>0:
+session.lsrk	24	1	q.first>0	true	refused	1	if q.first>0:
+session.lsrk	28	1	<	<=	refused	1	while i+1<q.end:
+session.lsrk	28	1	i+1<q.end	false	refused	1	while i+1<q.end:
+session.lsrk	29	1	rows[i+1].tick>tick	false	refused	1	if rows[i+1].tick>tick: break
+session.lsrk	29	1	rows[i+1].tick>tick	true	refused	1	if rows[i+1].tick>tick: break
+session.lsrk	29	1	>	>=	refused	1	if rows[i+1].tick>tick: break
+session.lsrk	30	2	+	-	refused	1	rows[i]=rows[i+1]
+session.lsrk	33	1	==	!=	refused	1	if i==rows.len: return 0xffffffff
+session.lsrk	33	1	i==rows.len	true	refused	1	if i==rows.len: return 0xffffffff
+session.lsrk	33	1	i==rows.len	false	refused	1	if i==rows.len: return 0xffffffff
+session.lsrk	34	2	+	-	refused	1	q.end=i+1
+session.lsrk	35	1	>	>=	refused	1	while i>q.first:
+session.lsrk	35	1	i>q.first	false	refused	1	while i>q.first:
+session.lsrk	36	1	<=	<	refused	1	if rows[i-1].tick<=tick: break
+session.lsrk	36	1	rows[i-1].tick<=tick	false	refused	1	if rows[i-1].tick<=tick: break
+session.lsrk	36	1	rows[i-1].tick<=tick	true	refused	1	if rows[i-1].tick<=tick: break
+session.lsrk	58	1	and	or	refused	1	requires q.first<=q.end and q.end<=rows.len
+session.lsrk	58	1	<=	<	refused	1	requires q.first<=q.end and q.end<=rows.len
+session.lsrk	58	1	<=	<	refused	2	requires q.first<=q.end and q.end<=rows.len
+session.lsrk	60	1	duplicate	false	refused	1	if duplicate: return gc_content_no_loan()
+session.lsrk	60	1	duplicate	true	refused	1	if duplicate: return gc_content_no_loan()
+session.lsrk	62	1	i>q.first	false	refused	1	while i>q.first:
+session.lsrk	62	1	>	>=	refused	1	while i>q.first:
+session.lsrk	65	1	r.id==id and r.digest==digest	false	refused	1	if r.id==id and r.digest==digest: return gc_content_loan(row: r, kind: 1)
+session.lsrk	65	1	r.id==id and r.digest==digest	true	refused	1	if r.id==id and r.digest==digest: return gc_content_loan(row: r, kind: 1)
+session.lsrk	65	1	==	!=	refused	1	if r.id==id and r.digest==digest: return gc_content_loan(row: r, kind: 1)
+session.lsrk	65	1	and	or	refused	1	if r.id==id and r.digest==digest: return gc_content_loan(row: r, kind: 1)
+session.lsrk	65	1	==	!=	refused	1	if r.id==id and r.digest==digest: return gc_content_loan(row: r, kind: 1)
+session.lsrk	66	1	<	<=	refused	0	for j in 0..<initial.len:
+session.lsrk	68	1	==	!=	refused	1	if seed.id==id and seed.digest==digest: return gc_content_loan(row: seed, kind: 2)
+session.lsrk	68	1	seed.id==id and seed.digest==digest	false	refused	1	if seed.id==id and seed.digest==digest: return gc_content_loan(row: seed, kind: 2)
+session.lsrk	68	1	and	or	refused	1	if seed.id==id and seed.digest==digest: return gc_content_loan(row: seed, kind: 2)
+session.lsrk	68	1	seed.id==id and seed.digest==digest	true	refused	1	if seed.id==id and seed.digest==digest: return gc_content_loan(row: seed, kind: 2)
+session.lsrk	68	1	==	!=	refused	1	if seed.id==id and seed.digest==digest: return gc_content_loan(row: seed, kind: 2)
+session.lsrk	75	1	<=	<	refused	1	requires q.first<=q.end and q.end<=rows.len
+session.lsrk	75	1	and	or	refused	1	requires q.first<=q.end and q.end<=rows.len
+session.lsrk	75	1	<=	<	refused	1	requires q.first<=q.end and q.end<=rows.len
+session.lsrk	76	1	==	!=	refused	1	if q.first==q.end: return gc_content_no_loan()
+session.lsrk	76	1	q.first==q.end	true	refused	1	if q.first==q.end: return gc_content_no_loan()
+session.lsrk	76	1	q.first==q.end	false	refused	1	if q.first==q.end: return gc_content_no_loan()
+session.lsrk	78	1	r.tick>tick	true	refused	1	if r.tick>tick: return gc_content_no_loan()
+session.lsrk	78	1	>	>=	refused	1	if r.tick>tick: return gc_content_no_loan()
+session.lsrk	78	1	r.tick>tick	false	refused	1	if r.tick>tick: return gc_content_no_loan()
