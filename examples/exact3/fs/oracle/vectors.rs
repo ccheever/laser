@@ -57,6 +57,7 @@ fn main() {
     policy::direct();
     grant::custom();
     fixtures::cases(source);
+    paths::publication();
 }
 
 #[cfg(not(bench))]

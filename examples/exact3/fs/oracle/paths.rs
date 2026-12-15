@@ -149,3 +149,30 @@ pub fn cases() {
         println!("pub fn test_efs_tree_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn efs_tree_case(count: {},missing: {})=={ok}",names.len(),i!=0);
     }
 }
+
+pub fn publication() {
+    use std::{os::unix::ffi::OsStrExt, path::Path};
+    let temp = tempfile::tempdir().unwrap();
+    let dir = temp.path();
+    let d = AppDirectories::new(dir, dir, dir).unwrap();
+    let g = GrantSet::parse("fs.write app:/data").unwrap();
+    for (i, raw) in [b"/".as_slice(), b"/..", b"/\xff", b""]
+        .into_iter()
+        .enumerate()
+    {
+        let src = Path::new(std::ffi::OsStr::from_bytes(raw));
+        let message = d
+            .publish_file(&g, "app:/data/out", src)
+            .unwrap_err()
+            .to_string();
+        println!("pub fn test_efs_source_{i}() -> bool:\n\tfacets no_gc, fuel\n\tvar span: FixedArray[u32,3]=fixed_new()\n\tvar buf: FixedArray[u8,80]=fixed_new()\n\tlet reason=efs_publish_source(path: {},edit span: span.as_mut_slice())\n\tlet n=efs_publish_diagnostic(action: 15+reason,edit dst: buf.as_mut_slice())\n\treturn gr_eq(a: buf.as_slice().take(n),b: {})",bytes(raw),bytes(message.as_bytes()));
+    }
+    for (i, raw) in ["/base//file", "one", "/dir/é/./", "/a/./b", "/x"]
+        .iter()
+        .enumerate()
+    {
+        let p = Path::new(raw);
+        let name = p.file_name().unwrap().as_bytes();
+        println!("pub fn test_efs_span_{i}() -> bool:\n\tfacets no_gc, fuel\n\tlet path={}\n\tvar span: FixedArray[u32,3]=fixed_new()\n\tif efs_publish_source(path:,edit span: span.as_mut_slice())!=0: return false\n\treturn gr_eq(a: path.take(span[2]).tail(span[1]),b: {}) and gr_eq(a: path.take(span[0]),b: {})",bytes(raw.as_bytes()),bytes(name),bytes(p.parent().unwrap().as_os_str().as_bytes()));
+    }
+}

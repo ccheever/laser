@@ -32,12 +32,14 @@ fn efs_transfer_case(target,source,exists: bool) -> bool:
 	var event: u32=0
 	var synced: u32=0
 	var renamed=false
-	for i in 0..<10:
+	for i in 0..<14:
 		if event==6 or event==7: synced+=1
 		if event==5: renamed=true
 		var err: u32=0
 		if (event==1 and not target) or (event==3 and not source): err=2
-		let next=efs_transfer(edit state: state.as_mut_slice(),event:,err:,kind: 1)
+		var kind: u32=0
+		if event==11 or event==12: kind=1
+		let next=efs_transfer(edit state: state.as_mut_slice(),event:,err:,kind:)
 		if next==8: return synced==2 and renamed==source and (state[2]!=0)==exists
 		event=next
 	return false
@@ -153,3 +155,24 @@ fn efs_create_case(op,count: u32,exists: bool,kind: u32,ok,present: bool,bytes: 
 					if made: size=3
 					break
 	return false
+
+pub fn test_efs_private_transfer_faults() -> bool:
+	facets no_gc, fuel
+	for fault in 1..<14:
+		if fault>=8 and fault<=10: continue
+		var state: FixedArray[u32,4]=fixed_new()
+		var action: u32=0
+		for i in 0..<14:
+			var err: u32=0
+			if action==fault:
+				err=4
+				if fault==11 or fault==12: err=2
+			var kind: u32=0
+			if action==11 or action==12: kind=1
+			action=efs_transfer(edit state: state.as_mut_slice(),event: action,err:,kind:)
+			if action==9:
+				if state[3]!=err or err==0: return false
+				if (state[2]!=0)!=(fault==6 or fault==7): return false
+				break
+		if action!=9: return false
+	return true

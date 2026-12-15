@@ -93,49 +93,51 @@ impl AppDirectories {
     pub fn publish_file(&self, g: &GrantSet, p: &str, source: &Path) -> Answer<bool> {
         let target = self.checked(g, p, 2)?;
         let mut state = [0; 4];
+        use std::os::unix::ffi::OsStrExt;
+        let bytes = source.as_os_str().as_bytes();
+        let mut span = [0; 3];
         let mut from = None;
         let mut reason = 0;
         let mut file = None;
         let mut event = 0;
+        let leaf = |span: [u32; 3]| -> io::Result<&str> {
+            std::str::from_utf8(&bytes[span[1] as usize..span[2] as usize])
+                .map_err(|_| io::ErrorKind::InvalidInput.into())
+        };
         loop {
             let answer: io::Result<u32> = (|| {
                 match event {
                     0 => {}
-                    1 => return Ok(kind(&target.open()?.metadata()?)),
+                    1 => file = Some(target.open()?),
+                    11 => return Ok(kind(&file.take().unwrap().metadata()?)),
                     2 => {
-                        use std::os::unix::ffi::OsStrExt;
-                        let bytes = source.as_os_str().as_bytes();
-                        let mut span = [0; 3];
                         reason = efs_publish_source(bytes, &mut span).unwrap();
-                        if reason == 1 {
-                            return Err(io::ErrorKind::InvalidInput.into());
-                        }
+                        return Ok(reason);
+                    }
+                    13 => {
                         let path =
                             Path::new(std::ffi::OsStr::from_bytes(&bytes[..span[0] as usize]));
-                        let dir = OpenOptions::new()
-                            .read(true)
-                            .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
-                            .open(path)?;
-                        if reason != 0 {
-                            return Err(io::ErrorKind::InvalidInput.into());
-                        }
-                        let name = std::str::from_utf8(&bytes[span[1] as usize..span[2] as usize])
-                            .unwrap();
-                        from = Some(Parent(dir, name.into()));
+                        from = Some(
+                            OpenOptions::new()
+                                .read(true)
+                                .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
+                                .open(path)?,
+                        );
+                        return Ok(reason);
                     }
                     3 => {
-                        let f = from.as_ref().unwrap().open()?;
-                        let tag = kind(&f.metadata()?);
-                        file = Some(f);
-                        return Ok(tag);
+                        file = Some(at(
+                            from.as_ref().unwrap(),
+                            leaf(span)?,
+                            libc::O_NONBLOCK,
+                            0,
+                        )?)
                     }
+                    12 => return Ok(kind(&file.as_ref().unwrap().metadata()?)),
                     4 => file.take().unwrap().sync_all()?,
-                    5 => {
-                        let a = from.as_ref().unwrap();
-                        rename(&a.0, &a.1, &target.0, &target.1)?;
-                    }
+                    5 => rename(from.as_ref().unwrap(), leaf(span)?, &target.0, &target.1)?,
                     6 => target.0.sync_all()?,
-                    7 => from.as_ref().unwrap().0.sync_all()?,
+                    7 => from.as_ref().unwrap().sync_all()?,
                     _ => unreachable!(),
                 }
                 Ok(0)
@@ -144,7 +146,6 @@ impl AppDirectories {
                 .as_ref()
                 .err()
                 .map_or(0, |e| efs_io_error(code(e)).unwrap());
-            let request = event;
             event = efs_transfer(
                 &mut state,
                 event,
@@ -152,21 +153,18 @@ impl AppDirectories {
                 answer.as_ref().copied().unwrap_or(0),
             )
             .unwrap();
-            if event == 8 {
-                return Ok(state[2] != 0);
-            }
-            if event == 9 {
-                if let Err(e) = answer {
-                    if reason == 0 || e.kind() != io::ErrorKind::InvalidInput {
-                        return Err(e.into());
-                    }
+            match event {
+                8 => return Ok(state[2] != 0),
+                9 => return Err(answer.unwrap_err().into()),
+                14..=17 => {
+                    let mut buf = [0; 96];
+                    let n = efs_publish_diagnostic(event, &mut buf).unwrap();
+                    return Err(error(
+                        state[3],
+                        String::from_utf8(buf[..n as usize].to_vec()).unwrap(),
+                    ));
                 }
-                let mut buf = [0; 96];
-                let n = efs_publish_message(request, reason, &mut buf).unwrap();
-                return Err(error(
-                    9,
-                    String::from_utf8(buf[..n as usize].to_vec()).unwrap(),
-                ));
+                _ => {}
             }
         }
     }
