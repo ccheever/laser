@@ -420,3 +420,26 @@ pub fn node_capture(src: &str, depth: usize) -> (bool, usize, Result<usize, Synt
     assert_eq!(p.view_depth, depth);
     (continuation, p.pos, result)
 }
+
+/// Parse a complete action statement. Expose only the head's
+/// discriminant, binding or command spelling, span and final cursor.
+pub fn statement_capture(src: &str, depth: usize) -> (usize, Result<(usize, String, Span), SyntaxError>) {
+    let (tokens, errors) = Lexer::tokenize_recovering(src, Span::at(1, 1, 1, 87));
+    assert!(errors.is_empty(), "{src:?} {errors:?}");
+    let mut p = Parser::for_file(tokens, src);
+    p.stmt_depth = depth;
+    let result = p.stmt(Span::at(1, 1, 1, 87)).map(|stmt| match stmt {
+        Stmt::Let { name, span, .. } => (0, name, span),
+        Stmt::Assign { target, span, .. } => (1, target, span),
+        Stmt::Command { name, span, .. } => (2, name, span),
+        Stmt::Send { target, span, .. } => (3, target, span),
+        Stmt::Refresh { target, span } => (4, target, span),
+        Stmt::More { target, span } => (5, target, span),
+        Stmt::Retry { target, span } => (6, target, span),
+        Stmt::If { span, .. } => (7, String::new(), span),
+        Stmt::Match { span, .. } | Stmt::MatchArms { span, .. } => (8, String::new(), span),
+        _ => unreachable!(),
+    });
+    assert_eq!(p.stmt_depth, depth);
+    (p.pos, result)
+}

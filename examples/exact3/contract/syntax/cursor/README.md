@@ -260,3 +260,24 @@ the second token's span. The others leave the cursor on the head.
 The integrated adapter translates requests into calls on the
 existing Rust children. It still allocates the rows, invokes
 retirement edits and records extents.
+
+## Statement heads
+
+Save the starting token ID and pass the collection grammar's at_write
+result to cs_p_stmt_head. Success reserves a statement depth and
+returns a CsStmt ordinal with the target name token ID. IF, MATCH and
+WRITE leave the cursor on the keyword for the child grammar. WRITE is
+a private request for the collection group. LET and ASSIGN request an
+expression. Record the assignment extent before closing. SEND requests
+a source target followed by cs_p_stmt_send and call arguments. COMMAND
+starts at the first argument. For a four-token command head pass
+dotted=true to cs_p_stmt_name. Resource verbs have no child.
+
+A failed head leaves depth unchanged. Always close a successful head
+once with cs_p_stmt_end, passing the result of its child or a success
+for an empty child. Failure propagates after restoring depth. The
+closer consumes an item terminator for non-branch statements. Report
+cursor errors with cs_p_stmt_message and the span of the token in
+the error value. A short byte loan returns CS_NONE and can be retried
+at the same position. The caller publishes completed tree rows only
+after success. Integration still calls the Rust statement parser.

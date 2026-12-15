@@ -60,6 +60,7 @@ fn diagnostics(s: &str, dst: &mut Vec<u8>) {
     }
 }
 fn main() {
+    statements();
     nodes();
     signatures();
     literals();
@@ -989,4 +990,57 @@ fn nodes() {
     assert!(seen.into_iter().eq(1..=13));
     std::fs::write("nodes.bin", out).unwrap();
     println!("{count} node vectors");
+}
+
+fn statements() {
+    let mut cases = vec![
+        "", "0", "true", "none", "a", "a;", "a }", "a 1", "x.y()", "two-part.go()",
+        "two-part.go", "two-part.", "two-part.if", "two-part.x y", "x = 1", "x=2; y=1",
+        "x = 2 }", "x = 3 4", "run()", "run(5)", "run() other", "let x=4", "let x 4",
+        "send a=source()", "send a=source(1)", "send a 3", "send if=source()",
+        "if true:\n  x = 1\n", "match x:\n  case some(y):\n    z = 2\n  case none:\n    z = 3\n",
+        "more x;", "refresh a }", "retry r other", "write = 1", "write()", "let if = 1",
+    ].into_iter().map(|s| (s.to_string(),0)).collect::<Vec<_>>();
+    for word in ["let","send","refresh","retry","more"] {
+        for tail in ["", "()", "=1", " if", " x", " 5", ";", " extra = 1"] {
+            cases.push((format!("{word}{tail}"),0));
+        }
+    }
+    for depth in [62, 63, 64, 65] {
+        for s in ["let x=1","refresh name","a","foo-bar.call()"] {
+            cases.push((s.into(),depth));
+        }
+    }
+    let mut seed = 7981_u32;
+    for _ in 0..24 {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        let keyword = ["let","retry","send","more","refresh","post"][seed as usize % 6];
+        let tail = ["", "()", " = 1", " bad"][(seed >> 7) as usize % 4];
+        cases.push((format!("{keyword}{seed}{tail}"),0));
+    }
+    let mut out = vec![];
+    let mut seen = std::collections::BTreeSet::new();
+    for (src,depth) in &cases {
+        let (end, result) = parser::statement_capture(src, *depth);
+        text(&mut out, src);
+        put(&mut out, *depth);
+        put(&mut out, end);
+        match result {
+            Ok((tag,name,span)) => {
+                seen.insert(tag);
+                text(&mut out, "");
+                put(&mut out, tag);
+                text(&mut out, &name);
+                arg_span(&mut out, span);
+            }
+            Err(e) => {
+                text(&mut out, e.id);
+                text(&mut out, &e.message);
+                arg_span(&mut out, e.span);
+            }
+        }
+    }
+    assert!(seen.into_iter().eq(0..=8));
+    std::fs::write("statements.bin", out).unwrap();
+    println!("{} statement vectors", cases.len());
 }

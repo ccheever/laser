@@ -633,3 +633,85 @@ fn cs_verify_nodes(data: Slice[u8]) -> bool:
       if not cs_matches(data:, pos: pos+4, word: msg.as_slice().take(plan.value)): return false
       pos+=4+plan.value
   return pos==data.len
+
+// These child expressions and arguments are one numeric token. Branch
+// requests check only the entry cursor, leaving their bodies to blocks.
+fn cs_check_stmt_id(word: Slice[u8], status: u32) -> bool:
+  if status==CS_ST_NAME: return cs_sig_word_eq(a: word, b: b"syntax-expected-name")
+  if status==CS_ST_DEPTH: return cs_sig_word_eq(a: word, b: b"syntax-statement-depth")
+  if status==CS_ST_EQUAL or status==CS_ST_OPEN: return cs_sig_word_eq(a: word, b: b"syntax-expected")
+  if status==CS_ST_NEWLINE: return cs_sig_word_eq(a: word, b: b"syntax-expected-newline")
+  if status==CS_ST_BARE or status==CS_ST_EXPECTED: return cs_sig_word_eq(a: word, b: b"syntax-expected-statement")
+  return false
+
+fn cs_stmt_fixture(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], tag: u32) -> CsResult:
+  if tag==CS_ST_SEND:
+    let source=cs_p_ident(edit p:, tokens:, text:)
+    if source.status!=0: return CsResult(status: CS_ST_NAME, value: source.value)
+    let opened=cs_p_stmt_send(edit p:, tokens:, text:)
+    if opened.status!=0: return opened
+  if tag==CS_ST_COMMAND or tag==CS_ST_SEND:
+    if cs_p_peek_kind(p:, tokens:)==CS_T_NUMBER:
+      let arg=cs_p_next(edit p:, tokens:)
+    if not cs_p_eat_punct(edit p:, tokens:, text:, word: b")"): return CsResult(status: CS_NONE, value: 0)
+  if tag==CS_ST_LET or tag==CS_ST_ASSIGN:
+    let child=cs_p_next(edit p:, tokens:)
+    if child.kind!=CS_T_NUMBER: return CsResult(status: CS_NONE, value: 0)
+  return CsResult(status: CS_OK, value: 137)
+
+fn cs_verify_statements(data: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var raw: FixedArray[u32, 260]=fixed_new()
+  var toks: FixedArray[u32, 440]=fixed_new()
+  var errors: FixedArray[u32, 28]=fixed_new()
+  var stack: FixedArray[u32, 32]=fixed_new()
+  var bytes: FixedArray[u8, 120]=fixed_new()
+  var msg: FixedArray[u8, 350]=fixed_new()
+  var pos: u32=0
+  while pos<data.len:
+    let size=data.read_u32_le(pos)
+    let src=data.tail(pos+4).take(size)
+    pos+=4+size
+    let depth=data.read_u32_le(pos)
+    let end=data.read_u32_le(pos+4)
+    let length=data.read_u32_le(pos+8)
+    let word=data.tail(pos+12).take(length)
+    pos+=12+length
+    let r=cs_lex(src:, line: 1, col: 1, source_id: 87, mode: 0, edit raw: raw.as_mut_slice(), edit tokens: toks.as_mut_slice(), edit errors: errors.as_mut_slice(), edit text: bytes.as_mut_slice(), edit stack: stack.as_mut_slice())
+    if r.status!=0 or r.errors!=0: return false
+    let text=bytes.as_slice().take(r.bytes)
+    let tokens=toks.as_slice().take(r.count*11)
+    var p=cs_p_init(r.count)
+    p.stmt_depth=depth
+    let request=cs_p_stmt_head(edit p:, tokens:, text:, collection: false)
+    let tag=request.status
+    var result=request
+    let dotted=tag==CS_ST_COMMAND and p.pos==4
+    if tag<CS_ST_DEPTH:
+      if p.stmt_depth!=depth+1: return false
+      let child=cs_stmt_fixture(edit p:, tokens:, text:, tag:)
+      if child.status==CS_NONE: return false
+      result=cs_p_stmt_end(edit p:, tokens:, text:, request:, child:)
+    if p.stmt_depth!=depth: return false
+    if tag==CS_ST_IF or tag==CS_ST_MATCH:
+      if p.pos!=0: return false
+    else if p.pos!=end: return false
+    var id=result.value
+    var n: u32=0
+    if length==0:
+      if result.status!=0 or result.value!=137 or data.read_u32_le(pos)!=tag: return false
+      pos+=4
+      id=0
+      if tag==CS_ST_LET: id=request.value
+      if tag<CS_ST_IF:
+        n=cs_p_stmt_name(tokens:, text:, head: request.value, dotted:, pos: 0, edit dst: msg.as_mut_slice())
+    else:
+      if not cs_check_stmt_id(word:, status: result.status): return false
+      n=cs_p_stmt_message(p:, tokens:, text:, r: result, edit dst: msg.as_mut_slice())
+    if n==CS_NONE or n!=data.read_u32_le(pos): return false
+    if not cs_matches(data:, pos: pos+4, word: msg.as_slice().take(n)): return false
+    pos+=4+n
+    let t=cs_token_at(tokens:, idx: id)
+    if not cs_check_span(data:, pos:, at: t.span): return false
+    pos+=16
+  return pos==data.len

@@ -326,3 +326,30 @@ pub fn test_cs_cursor_node_loans() -> bool:
   if incomplete.status!=CS_NONE: return false
   let newline=cs_p_node(depth: 0, tokens: rows.as_slice(), text: b"children", edit dst: dst.as_mut_slice().take_mut(0))
   return newline.status==CS_NONE and newline.value==0
+
+pub fn test_cs_cursor_stmt_frames() -> bool:
+  var rows: FixedArray[u32, 22]=fixed_new()
+  rows[7]=5
+  rows[11]=CS_T_EOF
+  let text=b"write"
+  let tokens=rows.as_slice()
+  var p=cs_p_init(2)
+  p.stmt_depth=63
+  let outer=cs_p_stmt_head(edit p:, tokens:, text:, collection: true)
+  if outer.status!=CS_ST_WRITE or p.pos!=0 or p.stmt_depth!=64: return false
+  let inner=cs_p_stmt_head(edit p:, tokens:, text:, collection: false)
+  let child=CsResult(status: 73, value: 95)
+  let refusal=cs_p_stmt_end(edit p:, tokens:, text:, request: inner, child:)
+  if refusal.status!=CS_ST_DEPTH or refusal.value!=0 or p.stmt_depth!=64: return false
+  let rejected=cs_p_stmt_end(edit p:, tokens:, text:, request: outer, child:)
+  if rejected.status!=73 or rejected.value!=95 or p.stmt_depth!=63: return false
+  p.stmt_depth=0
+  let missing=cs_p_stmt_end(edit p:, tokens:, text:, request: outer, child:)
+  if missing.status!=CS_NONE: return false
+  let open=cs_p_stmt_send(edit p:, tokens:, text:)
+  if open.status!=CS_ST_OPEN or open.value!=0 or p.pos!=0: return false
+  var msg: FixedArray[u8, 128]=fixed_new()
+  let short=cs_p_stmt_message(p:, tokens:, text:, r: open, edit dst: msg.as_mut_slice().take_mut(0))
+  if short!=CS_NONE: return false
+  let n=cs_p_stmt_message(p:, tokens:, text:, r: open, edit dst: msg.as_mut_slice())
+  return n==27 and msg.as_slice().eq_at(0,b"expected \x60(\x60, found \x60write\x60")

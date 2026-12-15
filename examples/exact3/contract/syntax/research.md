@@ -644,3 +644,18 @@ mutation were refused in targeted runs. Wasm also repeated the 117
 tree and geometry checks and the 65 merge and 66 close streams.
 The Rust compiler reported the former stray diagnostic helper
 as unused after routing both keyword errors to K.
+
+## Statement requests
+
+K distinguishes contextual resource verbs, let and send from assignments,
+calls and bare names. It checks the nesting limit before consuming a
+token, closes each child once and retains the parent depth after errors.
+The Rust comparison used 115 complete statements, including 24 seeded
+names and cases at depths 62 through 65. The 54-test cursor suite
+passed on all three builds. A separate frame test passed on all three
+with a refused nested call, a failed child, a missing frame and a
+short diagnostic loan. Lean approved 1,380 of 2,413 sites in the
+28-source cursor join. The comparison uses numeric children and simple
+source targets. For if and match it checks the entry cursor and
+dispatch only. Collection detection comes from the declaration group.
+The full scratch parser has yet to adopt statement requests.
