@@ -3,6 +3,7 @@ import hashlib, json, os, platform, re, shlex, subprocess, sys, tempfile
 from join import join, native
 from integration import integrated
 from followup import followup
+from challenges import repeat
 from concurrent.futures import ThreadPoolExecutor
 
 root=Path.cwd()
@@ -101,6 +102,9 @@ def main():
         return
     ev.update(exact3=os.environ['EXACT3_PIN'],compiler=pin(),rustc=run(0,'rustc','--version').strip(),
               host=platform.platform(),sha256={k:hashlib.sha256(Path(os.environ[k]).read_bytes()).hexdigest() for k in ('LASER','LASER_LEAN_CHECK')})
+    if sys.argv[1:]==['recheck']:
+        repeat(work,laser,source,suite()[0]+Path('oracle/boundary.lsrk').read_text(),ev['rungs'][2])
+        return
     if sys.argv[1:]==['followup']:
         followup(work,run,laser,source,suite()[0])
         return
@@ -119,9 +123,11 @@ def main():
     run(1,laser,'verify','standalone.lsrk','--lean')
     ev['vectors_sha256']=hashlib.sha256(vectors.encode()).hexdigest()
     errors=[]
-    # Cargo uses two jobs. Run only one K tool alongside those jobs.
-    with ThreadPoolExecutor(max_workers=1) as executor:
+    # Two Cargo jobs plus the three-arm suite and one wasm mutation.
+    repeats=[]
+    with ThreadPoolExecutor(max_workers=2) as executor:
         integration=executor.submit(integrated,root,rust,work,target,config,ev['rungs'][3])
+        audit=executor.submit(repeat,work,laser,source,tests+Path('oracle/boundary.lsrk').read_text(),repeats)
         run(2,laser,'test','replay.lsrk',vectors=n)
         total=ev['rungs'][2][-1]['total']
         run(1,laser,'build','replay.lsrk','--target=wasm32','--release','--lean','-o','bytecode.wasm')
@@ -136,6 +142,9 @@ def main():
                 errors.append((old,str(e)))
             print('mutation',old,ev['rungs'][2][-1]['refused'],flush=True)
         followup(work,run,laser,source,tests)
+        try: audit.result()
+        except RuntimeError as e: errors.append(('recheck',str(e)))
+        finally: ev['rungs'][2].extend(repeats)
         try: integration.result()
         except RuntimeError as e: errors.append(('integration',str(e)))
     if errors: raise RuntimeError(errors)
@@ -145,4 +154,5 @@ if __name__=='__main__':
     try: main()
     finally:
         if not sys.argv[1:]: Path('evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
+        if sys.argv[1:]==['recheck']: Path('recheck.json').write_text(json.dumps(ev,indent=2)+'\n')
         if sys.argv[1:]==['followup']: Path('mutation-followup.json').write_text(json.dumps(ev,indent=2)+'\n')
