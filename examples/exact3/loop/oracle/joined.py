@@ -119,7 +119,8 @@ def combined(run, evidence, work, launch=True):
         folder = Path(temp)
         shutil.copy('types.lsrk', folder)
         if Path('units/diagnostic.lsrk').exists():
-            shutil.copy('vendor/base/text.lsrk', folder)
+            for name in ('text.lsrk', 'number.lsrk', 'fields.lsrk'):
+                shutil.copy(Path('vendor/base')/name, folder)
         hooks = {}
         for row in inventory():
             group = row['group']
@@ -215,6 +216,12 @@ def combined(run, evidence, work, launch=True):
             report['wide'] = int(run(['node','units/oracle/wide.js',folder/'loop.wasm',
                                          'units/oracle/wide.jsonl']))
             report['wasm_validation'].append('node units/oracle/wide.js loop.wasm units/oracle/wide.jsonl')
+            report['grammar'] = int(run(['node','units/oracle/command.js',folder/'loop.wasm',
+                                          'units/oracle/command.jsonl']))
+            report['wasm_validation'].append('node units/oracle/command.js loop.wasm units/oracle/command.jsonl')
+            report['margins'] = int(run(['node','units/oracle/margin.js',folder/'loop.wasm',
+                                          'units/oracle/margin.jsonl']))
+            report['wasm_validation'].append('node units/oracle/margin.js loop.wasm units/oracle/margin.jsonl')
         if launch and 'units' in hooks and 'units' not in failed:
             unit = report['checks']['units']['evidence']
             assert unit['passed'] and unit['laser']==evidence['laser'] and unit['exact3']==evidence['exact3']

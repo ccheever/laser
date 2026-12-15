@@ -1,0 +1,21 @@
+@export_abi
+pub fn lo_units_command_message(reason: u32, word: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	if reason==1:
+		return lo_units_reason(id: b"blocking checks need literal cargo test, bun test, or a named script, joined only by &&", prefix: b"", name: b"", middle: b"", publisher: b"", suffix: b"", edit dst:)
+	if reason==2:
+		return lo_units_reason(id: b"blocking checks cannot assign ", prefix: word, name: b"; use only numeric CARGO_BUILD_JOBS or CARGO_INCREMENTAL", middle: b"", publisher: b"", suffix: b"", edit dst:)
+	if reason==3:
+		return lo_units_reason(id: b"blocking checks cannot use ", prefix: word, name: b"; declare cargo test, bun test, or a named script with a reason", middle: b"", publisher: b"", suffix: b"", edit dst:)
+	if reason==4:
+		return lo_units_reason(id: b"blocking checks need a command after their assignments", prefix: b"", name: b"", middle: b"", publisher: b"", suffix: b"", edit dst:)
+	if reason==5:
+		return lo_units_reason(id: b"blocking Bun tests need explicit test files", prefix: b"", name: b"", middle: b"", publisher: b"", suffix: b"", edit dst:)
+	if reason==6:
+		return lo_units_reason(id: b"blocking Bun tests need explicit test files; ", prefix: word, name: b" is not a test file in the tree and the unit's inputs", middle: b"", publisher: b"", suffix: b"", edit dst:)
+	if reason==7: return lo_units_flag_message(kind: 0, status: 1, word:, edit dst:)
+	if reason==8: return lo_units_flag_message(kind: 0, status: 2, word:, edit dst:)
+	if reason==9: return lo_units_flag_message(kind: 1, status: 1, word:, edit dst:)
+	if reason==10: return lo_units_flag_message(kind: 2, status: 1, word:, edit dst:)
+	return 0

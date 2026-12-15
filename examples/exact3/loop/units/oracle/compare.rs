@@ -142,5 +142,7 @@ pub fn lo_compare(bench: bool) {
     let flags = blocking_policy::lo_flags_compare();
     let lookups = lo_lookup_compare();
     let wide = budget::lo_wide_compare();
-    println!("{tested} {events} {ranks} {closures} {triggers} {resources} {flags} {lookups} {wide}");
+    let commands = blocking_policy::lo_command_compare();
+    let margins = budget::lo_margin_compare();
+    println!("{tested} {events} {ranks} {closures} {triggers} {resources} {flags} {lookups} {wide} {commands} {margins}");
 }

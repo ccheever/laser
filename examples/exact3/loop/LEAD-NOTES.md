@@ -41,8 +41,9 @@ The lead owns this group. See units/README.md for the nine queries,
 active budget sweep, path ranking, package dependencies, directory
 lookup, file reads and declared trigger paths. The workspace sum and
 price conflicts now use the same command grouping as the path sweep.
-The flag parser now checks Cargo, harness and Bun arguments
-and returns ordered positional indices. Product checks use an artifacts check-key presence flag.
+The command parser checks assignments, Cargo and Bun arguments
+and requests file validation. The budget warnings use shared decimal
+and Unicode data. Product checks use an artifacts check-key presence flag.
 Discovery, selection and the rest of the report remain in progress.
 The two stock failures in units/oracle/stock-failures.log are present
 before K. They are separate from group integration failures.

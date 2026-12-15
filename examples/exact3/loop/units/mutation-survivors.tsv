@@ -38,3 +38,8 @@ wide.lsrk	5	4	5	The extra low bit is zero on the preceding blocking row. Its gat
 wide.lsrk	22	1	2	Moving n private slots by one still fits in the zeroed 2n-word region for n positive. Empty inputs access no slots.
 wide.lsrk	22	6	7	The last n zeroed words serve exactly as well as the first n. Both loops use the same base.
 wide.lsrk	26	3	2	The gate tags are absent 0 false 1 true 2. Mask 2 maps false to absent and only 2 still passes.
+files.lsrk	19	<	<=	A dot at the start of the basename leaves an empty stem. Every accepted suffix is nonempty.
+command_lines.lsrk	18	0	1	The Cargo profile message uses only status 2. That branch does not inspect the kind.
+margin.lsrk	12	20	21	An unsigned u64 has at most twenty decimal digits. The additional byte is outside the emitted prefix.
+margin.lsrk	66	20	21	An unsigned u64 has at most twenty decimal digits. The additional byte is outside the emitted prefix.
+margin.lsrk	67	20	21	An unsigned u64 has at most twenty decimal digits. The additional byte is outside the emitted prefix.

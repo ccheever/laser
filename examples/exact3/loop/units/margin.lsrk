@@ -1,0 +1,74 @@
+from "number.lsrk" import base_digits
+
+// An all-path refusal precedes the path and copy diagnostics. Zero
+// means no refusal. A nonzero size can be retried after growing dst.
+@export_abi
+pub fn lo_units_every(count, coverage: u64, measured: bool, ms: u64, id, check: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if count==0 or coverage!=count or not measured or ms<=3000: return 0
+	let opening=b" \x22"
+	let description=b"\x22: every path selects it and it measures "
+	let closing=b" ms, over 3000 ms; declare it gate = false and its blocking subset as its own row"
+	var decimal: FixedArray[u8,20]=fixed_new()
+	let n=as_u32(base_digits(bits: ms, is_signed: false, edit dst: decimal.as_mut_slice()))
+	let width=lo_units_debug(path: check, write: false, edit dst:)
+	if width==0xffffffffffffffff: return width
+	let size=as_u64(id.len)+as_u64(opening.len)+width+as_u64(description.len)+as_u64(n)+as_u64(closing.len)
+	if size>as_u64(dst.len): return size
+	let a=lo_units_append(at: 0, text: id, edit dst:)
+	let b=lo_units_append(at: a, text: opening, edit dst:)
+	let bytes=lo_units_debug(path: check, write: true, edit dst: dst.tail_mut(b))
+	let c=lo_units_append(at: b+as_u32(bytes), text: description, edit dst:)
+	let d=lo_units_append(at: c, text: decimal.as_slice().take(n), edit dst:)
+	return as_u64(lo_units_append(at: d, text: closing, edit dst:))
+
+fn lo_units_check_list(keys: Slice[u64], text: Slice[u8], write: bool, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var offset: u64=0
+	for i in 0..<keys.len:
+		if i!=0:
+			if write:
+				dst[as_u32(offset)]=44
+				dst[as_u32(offset)+1]=32
+			offset+=2
+		let item=keys[i]
+		let word=text.tail(as_u32(item>>32)).take(as_u32(item))
+		if write:
+			dst[as_u32(offset)]=34
+			let n=lo_units_debug(path: word, write: true, edit dst: dst.tail_mut(as_u32(offset)+1))
+			offset+=n+2
+			dst[as_u32(offset)-1]=34
+		else:
+			let n=lo_units_debug(path: word, write: false, edit dst:)
+			if n==0xffffffffffffffff: return n
+			offset+=n+2
+	return offset
+
+fn lo_units_path_limit(path, total, margin: Slice[u8], keys: Slice[u64], text: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let prefix=b": blocking measurements sum to "
+	let middle=b" ms; ceiling 30000 ms; margin "
+	let start=b" ms; units: ["
+	let end=b"]; move dependent checks hourly or split the blocking subset"
+	let list=lo_units_check_list(keys:, text:, write: false, edit dst:)
+	if list==0xffffffffffffffff: return list
+	let head=as_u64(path.len)+as_u64(prefix.len)+as_u64(total.len)+as_u64(middle.len)+as_u64(margin.len)+as_u64(start.len)
+	let size=head+list+as_u64(end.len)
+	if size>as_u64(dst.len): return size
+	let wrote=lo_units_reason(id: path, prefix:, name: total, middle:, publisher: margin, suffix: start, edit dst:)
+	let n=lo_units_check_list(keys:, text:, write: true, edit dst: dst.tail_mut(as_u32(wrote)))
+	return as_u64(lo_units_append(at: as_u32(wrote+n), text: end, edit dst:))
+
+@export_abi
+pub fn lo_units_margin(copied: bool, sum, limit: u64, path: Slice[u8], keys: Slice[u64], text: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if sum<=limit: return 0
+	var amount: FixedArray[u8,20]=fixed_new()
+	var maximum: FixedArray[u8,20]=fixed_new()
+	let a=as_u32(base_digits(bits: sum, is_signed: false, edit dst: amount.as_mut_slice()))
+	let b=as_u32(base_digits(bits: limit, is_signed: false, edit dst: maximum.as_mut_slice()))
+	let total=amount.as_slice().take(a)
+	let margin=maximum.as_slice().take(b)
+	if copied:
+		return lo_units_reason(id: path, prefix: b": copied declaration selects ", name: total, middle: b" measured ms; ceiling 30000 ms; margin ", publisher: margin, suffix: b" ms; split its blocking subset", edit dst:)
+	return lo_units_path_limit(path:, total:, margin:, keys:, text:, edit dst:)

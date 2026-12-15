@@ -15,6 +15,8 @@ import resources
 import flags
 import lookup
 import wide
+import command
+import margin
 
 
 def driver(run,tree,work,path,mode):
@@ -27,6 +29,8 @@ def driver(run,tree,work,path,mode):
     flags.generator(dest)
     lookup.add(dest,'adapter','compare')
     wide.generator(dest)
+    command.generator(tree,dest)
+    margin.generator(tree,dest)
     cmd = ['cargo','build','--release','--offline','--locked','-p','exact-loop',
            '--example','compare_units','--message-format=json']
     env = dict(os.environ,CARGO_TARGET_DIR=str(work/'release-target'))
@@ -42,9 +46,9 @@ def driver(run,tree,work,path,mode):
         Path('oracle/budget_bench.csv').write_text(prices)
         print(prices,end='')
         return
-    queries,events,ranks,closures,checks,products,options,lookups,costs=map(int,output.split())
-    assert min(queries,events,ranks,closures,checks,products,options,lookups,costs)>=1_000_000
-    return dict(command=' '.join(cmd)+' && compare_units compare',iterations=queries,price_events=events,rankings=ranks,closures=closures,triggers=checks,resources=products,flags=options,lookups=lookups,wide=costs,
+    queries,events,ranks,closures,checks,products,options,lookups,costs,commands,margins=map(int,output.split())
+    assert min(queries,events,ranks,closures,checks,products,options,lookups,costs,commands,margins)>=1_000_000
+    return dict(command=' '.join(cmd)+' && compare_units compare',iterations=queries,price_events=events,rankings=ranks,closures=closures,triggers=checks,resources=products,flags=options,lookups=lookups,wide=costs,commands=commands,margins=margins,
                 entries=['gate','hourly_host','price','hard_over','file_unit','control',
                          'game_path','literal','read_only_prepare'])
 
@@ -59,6 +63,8 @@ def prepare_adapter(tree,dest):
     flags.adapter(dest)
     lookup.adapter(dest)
     wide.adapter(dest)
+    command.adapter(dest)
+    margin.adapter(dest)
 
 
 def adapter(run,tree,work,path,cargo,filters):
@@ -74,14 +80,20 @@ def adapter(run,tree,work,path,cargo,filters):
     assert contract in names
     binary = dest/re.search(r'Running unittests src/lib.rs \((.+)\)',log)[1]
     denied = []
-    for key in [*fixture.bypasses,'price_start','price_event','rank','closure','trigger_step','trigger_message','resources','resource_message','flags','flag_message','dirs','owner','reads_file','wide','wide_message']:
+    for key in [*fixture.bypasses,'price_start','price_event','rank','closure','trigger_step','trigger_message','resources','resource_message','flags','flag_message','dirs','owner','reads_file','wide','wide_message','command_step','command_message','every','margin']:
         output = run([binary,'--exact',contract],cwd=dest,
                      env=dict(os.environ,LOOP_UNIT_BYPASS=key),reject=True)
         assert f'test {contract} ... FAILED' in output
         denied.append(key)
     trigger_case, = [name for name in names if '::blocking_trigger_paths::' in name]
     trigger_refusals = trigger_bypasses(run,binary,dest,trigger_case)
-    return dict(command=' '.join(cmd),passed=len(names),cases=names,claimed=False,
+    policy, = [name for name in names if name.endswith('::blocking_policy_refuses_each_invariant')]
+    blocked=[]
+    for key in ('command_step','command_message'):
+        output=run([binary,'--exact',policy],cwd=dest,env=dict(os.environ,LOOP_UNIT_BYPASS=key),reject=True)
+        assert f'test {policy} ... FAILED' in output
+        blocked.append(key)
+    return dict(policy_bypasses=blocked,command=' '.join(cmd),passed=len(names),cases=names,claimed=False,
                 registry=registry.compare(run,tree,dest,env),
                 bypass_command='LOOP_UNIT_BYPASS=$ENTRY exact_loop_tests --exact '+contract,
                 bypasses_rejected=denied,trigger_probe=trigger_refusals)

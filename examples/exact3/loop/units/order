@@ -12,3 +12,7 @@ resource_lines.lsrk
 flags.lsrk
 lookup.lsrk
 wide.lsrk
+files.lsrk
+command.lsrk
+command_lines.lsrk
+margin.lsrk

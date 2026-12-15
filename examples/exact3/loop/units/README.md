@@ -60,9 +60,9 @@ budget.lsrk and rank-fault for rank.lsrk in place of fault.
 kmutate "$FILE" --root . --run 'bash check.sh fault' --max 500 --jobs 2 --timeout 40
 ```
 
-Scaffolding outside the K port totals 1,628 Rust lines of capture and
-measurement, 461 lines of adapters and their local contracts, 25 lines
-of query contract, 1,543 Python lines, 765 JavaScript lines and 88 Bash
+Scaffolding outside the K port totals 1,993 Rust lines of capture and
+measurement, 594 lines of adapters and their local contracts, 27 lines
+of query contract, 1,908 Python lines, 931 JavaScript lines and 106 Bash
 lines. Shared projection code is included once in measurement.
 Generated ABI declarations and unmodified tests are excluded.
 
@@ -218,8 +218,8 @@ Return 0 accepts. Return 1 names an inadmissible flag or value and 2
 rejects the Cargo profile. For either refusal, lo_units_flag_message
 takes the kind, status and original bad word. A short byte loan returns
 the required size. Unknown kinds return 3 from the scanner. A short
-state loan returns 4. Both leave the loan unchanged. The caller still
-splits commands and harness sections and validates filesystem coverage.
+state loan returns 4. Both leave the loan unchanged. The command scanner below splits the command and harness sections.
+The caller still validates filesystem coverage.
 Use flags in the automatic mutation command with one worker.
 
 ## Package and file lookups
@@ -264,3 +264,51 @@ blocking steps, the count of conflicting rows and their indices in
 declaration order. lo_units_wide_message uses the conflicting row
 identifier to report the required byte length or write the refusal.
 Use wide in the automatic mutation command with one worker.
+
+## Blocking commands
+
+lo_units_command_step owns step splitting, Unicode trimming, literal
+validation, the three allowed scripts, numeric Cargo assignments, the
+harness separator and the order of Bun file checks. It calls the K
+flag parser and checks test filename suffixes before asking for a
+covered file in the checkout. The adapter still calls the Rust
+covered_path operation and is_file for that request. The separate
+Bun checks for game scope still use the Rust steps parser.
+
+Lend a valid UTF-8 command shorter than 0xffffffff bytes, n u64
+words and n+7 u32 state slots, where n is the command byte length
+divided by two and rounded down, plus one. Start with action 0.
+A short loan returns 12 without writing. Return 11 requests one
+covered file. State words 0 and 1 locate its start and byte length.
+Preserve command, words and state. Resume with 1 on success or 2
+if refused. A final return 0 accepts and 1 through 10 name the first
+refusal. Pass that code and the span from state to
+lo_units_command_message. It returns the required byte length even
+for a short loan. Code 0 and unknown codes emit nothing.
+
+Run the automatic mutation command from the parent for each of
+files.lsrk, command.lsrk and command_lines.lsrk.
+
+```bash
+(cd .. && kmutate units/command.lsrk --root . --run 'bash units/check.sh command' --max 500 --jobs 1 --timeout 40)
+```
+
+## Selection margin warnings
+
+lo_units_every returns a message when a measured row covers every
+path in a nonempty selection and exceeds 3,000 ms. Supply the total
+number of priced paths, this row's coverage, the measurement option,
+its ID and its command. lo_units_margin checks the sum against the
+configured margin. Supply the copy flag, sum, margin, path, command
+spans in active row order and command text. A copied declaration needs
+no list of commands.
+
+Both calls return zero for no warning. Otherwise they return the
+required length and write only when the loan is large enough. A
+non-UTF-8 command returns all ones. The path caller probes with an
+empty list before collecting active indices. The host still orders
+path diagnostics, and the original walk supplies path and copy events.
+
+```bash
+(cd .. && kmutate units/margin.lsrk --root . --run 'bash units/check.sh margin' --max 500 --jobs 1 --timeout 40)
+```

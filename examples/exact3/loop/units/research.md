@@ -430,3 +430,66 @@ budget calls including repetitions and the release driver matched one
 million new catalogs. The seven original adapter cases and the contract
 passed. Each of the 24 disabled entries failed the contract. The registry
 integration case passed separately and refused a price event bypass.
+
+## Complete blocking command grammar
+
+The K scanner borrows the entire command. No Rust split or assignment
+parse runs in the adapter. K orders the requests to check coverage of
+Bun test files. The policy still depends on the Rust checkout resolver
+and the external reads projection. Scope exemptions and the other
+violations in the file remain separate. The table for Unicode
+whitespace comes from the unchanged shared text module. Its Wasm
+predicate agreed with the pinned Rust compiler on 1,112,064 scalars.
+
+The oracle observes file checks on the stock path. For additional
+cases, it extracts the pinned Rust grammar and replaces only the last
+coverage and metadata call with a callback. It checks request order,
+the first rejection and the exact message. Live calls and frozen
+examples include paths passed to the callback, success and failure,
+u32 overflow, nested separators, ASCII token boundaries and Unicode
+outer whitespace. Standalone replay passed all twelve named mutations
+by failing their respective comparisons.
+
+The first automatic sweeps exited 1 with the following results.
+
+```
+files.lsrk: 64 seeded, 61 refused, 0 timed out, 3 SURVIVED
+command_lines.lsrk: 65 seeded, 62 refused, 0 timed out, 3 SURVIVED
+command.lsrk: 358 seeded, 354 refused, 0 timed out, 4 SURVIVED
+```
+
+A test stem can consist of exactly .test or _spec. Adding these cases
+raised detection to 63 of 64. The remaining dot comparison is equivalent
+because an empty stem cannot match. A diagnostic request outside the
+valid range emits no bytes. Checking that property raised detection to
+64 of 65. The remaining kind change has no effect on a status 2
+message. A lone trailing ampersand and numeric assignments containing
+a slash or colon covered the other four changes.
+
+## Budget warnings
+
+The coverage predicate, the margin decisions and the three messages
+now run in K. The unchanged base number module supplies decimal digits.
+The same Debug string encoder used for missing trigger paths handles
+each check in the list. The Rust report still sorts the path errors
+and chooses the order of its phases. Capture observes each warning in
+the original function and also extracts its conditional blocks into
+test helpers to probe counts, missing measurements and charge limits.
+
+The standalone run matched 636 Wasm observations with 594 distinct
+cases in 38 batches in each K arm. All eight targeted mutations failed
+comparison. The automatic sweep exited 1 with 105 of 108 rejected and
+zero timeouts. Its three equivalent changes add one unused byte to a
+twenty-digit decimal buffer. The Wasm runner checks malformed command
+bytes, short output, a boundary canary and all twenty digits.
+
+## Command and warning replay in the group
+
+The command sweep rerun rejected 358 of 358 mutations with no timeouts.
+All three K modes passed 1,293 batches. The Wasm runner compared
+2,813 command calls and 1,290 warning calls across frozen and live
+observations. The release comparison tested a million commands and a
+million cases for each warning family. The seven original cases, unit
+contract and separate registry case passed. All 28 contract bypasses
+failed. Both command bypasses also failed the unmodified blocking policy
+case. The earlier registry and trigger bypasses still failed as expected.
