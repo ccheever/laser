@@ -39,3 +39,18 @@ because the mode selector also appeared in the new comparison dispatcher.
 Restricting the edit to the intended hook call restored a unique target.
 The rerun refused all seven edits. The initial bytes sweep survived changing
 the allocation failure return. The small-budget test now covers that branch.
+
+## Module
+
+[Observed] 61 module comparisons include the pixel fixture from
+commit-window-drawing, corrupt exports, memory declarations, custom
+sections, start, active and passive data, extended arithmetic and a
+signed offset interpreted as a u32. K parses core section framing, selects
+ABI declarations, evaluates i32 expressions with wrapping arithmetic,
+checks available space and strips custom sections into a private arena.
+The compact type reader supports numeric signatures. The trial does not
+replace wasmparser's general validation or all reference types. Calling
+the K reader alone on arbitrary bytes does not certify a safe module.
+Cargo panicked with “did not find features” for an isolated build of wat.
+The working harness takes the exact locked dev dependencies from Cargo's
+JSON output for the original commit-window-drawing test binary.

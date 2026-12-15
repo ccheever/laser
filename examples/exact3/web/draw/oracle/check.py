@@ -37,7 +37,9 @@ def rust():
     layout=(tree/'web/src/drawing_layout.rs').read_text().replace('//!','//',1)
     (work/'drawing_layout.rs').write_text(layout+P('oracle/layout_cases.rs').read_text())
     shutil.copy(tree/'web/src/drawing-pack.js',work)
-    log=run('cargo','build','--offline','--locked','-p','exact-static-web','--message-format=json',cwd=tree)
+    (work/'drawing_module.rs').write_text((tree/'web/src/drawing_module.rs').read_text().replace('//!','//',1))
+    (work/'pixels.rs').write_text(fragment('../tests/commit-window-drawing.rs','const PIXELS','#[test]'))
+    log=run('cargo','test','--no-run','--test','commit-window-drawing','--offline','--locked','-p','exact-static-web','--message-format=json',cwd=tree)
     libs={}
     dirs=set()
     for line in log.splitlines():
@@ -47,7 +49,7 @@ def rust():
                 libs[row['target']['name']]=f
                 dirs.add(str(P(f).parent))
     args=[a for d in sorted(dirs) for a in ('-L',d)]
-    for name in ['exact_static_web','exact_plan','contract','contract_lower','serde','serde_json','sha2','wasmparser']:
+    for name in ['exact_static_web','exact_plan','contract','contract_lower','serde','serde_json','sha2','wasmparser','wat']:
         args.extend(['--extern',name+'='+libs[name]])
     (work/'flags').write_text('\n'.join(args)+'\n')
     run('rustc','--edition=2021','-O','oracle/harvest.rs','@'+str(work/'flags'),'-o',work/'oracle')
@@ -59,10 +61,19 @@ def rust():
 def literal(h):
     return 'b"'+''.join(chr(v) if 32<=v<127 and v not in (34,92) else f'\\x{v:02x}' for v in bytes.fromhex(h))+'"'
 
-def tests():
+def tests(only=None):
     lines=[]
     for i,line in enumerate(P('oracle/vectors.tsv').read_text().splitlines()):
         kind,m,a,b,code,answer,*meta=line.split('\t')
+        if only and kind!=only: continue
+        if kind=='module':
+            lines.append(f'''pub fn test_web_draw_module_{i}() -> bool:
+	var dst: FixedArray[u8,{max(1,len(answer)//2)}]=fixed_new()
+	var info: FixedArray[u32,2]=fixed_new()
+	let n=web_draw_module(s: {literal(a)},layout: {literal(b)},pages: {m},edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return n=={len(answer)//2} and info[0]=={code} and info[1]=={meta[0]} and dst.as_slice().eq_at(0,{literal(answer)})
+''')
+            continue
         if kind in ('diff','pack'):
             call=f'web_draw_pack(mask: {m},' if kind=='pack' else f'web_draw_selected(s: {literal(a)},other: {literal(b)},mode: {m},id: {code},'
             lines.append(f'''pub fn test_web_draw_{kind}_{i}() -> bool:
@@ -90,9 +101,9 @@ def tests():
 ''')
     return '\n'.join(lines)+P('oracle/tests.lsrk').read_text()
 
-def replay(src, reject=False):
+def replay(src, reject=False,only=None):
     path=work/'replay.lsrk'
-    body=tests()
+    body=tests(only)
     path.write_text(src+'\n'+body)
     res=json.loads(run(laser,'test',path,'--pilot-fuel','200000000','--json',reject=reject))
     if reject:
@@ -111,7 +122,7 @@ def main():
     for f in P('vendor/base/006').glob('*.lsrk'):
         shutil.copy(f,work/f.name)
     shutil.copy(P(env.get('DRAW_TYPES','../types.lsrk')),work/'types.lsrk')
-    src='\n'.join(P(f+'.lsrk').read_text() for f in ['bytes','turn','form','layout','writers','signature','difference'])
+    src='\n'.join(P(f+'.lsrk').read_text() for f in ['bytes','turn','form','layout','writers','signature','difference','wasm','module'])
     imports=re.findall('^from .*',src,re.M)
     src='\n'.join(imports)+'\n'+re.sub('^from .*\n','',src,flags=re.M)
     file=work/'webdraw.lsrk'
@@ -142,9 +153,13 @@ def main():
     for good,bad in [('if mode==2:\n\t\trc=', 'if mode==1:\n\t\trc='),('if at<0:', 'if at<=0:'),
                      ('if b==45: b=95','if b==44: b=95'),('var offset: u32=24','var offset: u32=25'),
                      ('if (mask&10)!=0:', 'if (mask&2)!=0:'),('let tuple=open==1','let tuple=open==2'),
-                     ('if expected!=as_u64(id):','if expected==as_u64(id):')]:
+                     ('if expected!=as_u64(id):','if expected==as_u64(id):'),
+                     ('if base<abi.data_end:', 'if base>abi.data_end:'),
+                     ('if available<needed:', 'if available<=needed:'),
+                     ('value=x*%y','value=x+%y')]:
         assert src.count(good)==1
-        replay(src.replace(good,bad),True)
+        kind=('turn' if good in P('turn.lsrk').read_text() else 'module' if good in P('module.lsrk').read_text() or good in P('wasm.lsrk').read_text() else 'pack' if good in P('writers.lsrk').read_text() else 'diff' if good in P('signature.lsrk').read_text() or good in P('difference.lsrk').read_text() else 'layout')
+        replay(src.replace(good,bad),True,kind)
         stage['mutations'].append(good)
 
 try:

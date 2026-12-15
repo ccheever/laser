@@ -7,20 +7,20 @@
       "$LASER build $TMPDIR/webdraw.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebdraw.a",
       "$LASER build $TMPDIR/webdraw.lsrk --release --lean --target=wasm32 -o $TMPDIR/webdraw.wasm"
     ],
-    "sha256": "4c9b12452eb6c6a2168afab0956108fc2c41ad845b381edba03d0ec9acefd4ac",
+    "sha256": "e0dfc1cc35bcf4b2d6777c573eb39eb6b8f495f4c11ebe12c3c997eeab89d9b8",
     "native": {
-      "approved": 1006,
-      "residual": 475
+      "approved": 1131,
+      "residual": 507
     },
     "wasm32": {
-      "approved": 1006,
-      "residual": 475
+      "approved": 1131,
+      "residual": 507
     }
   },
   "rung2": {
     "commands": [
       "rustc --version",
-      "cargo build --offline --locked -p exact-static-web --message-format=json",
+      "cargo test --no-run --test commit-window-drawing --offline --locked -p exact-static-web --message-format=json",
       "rustc --edition=2021 -O oracle/harvest.rs @$TMPDIR/flags -o $TMPDIR/oracle",
       "$TMPDIR/oracle",
       "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
@@ -33,10 +33,13 @@
       "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
       "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
       "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
       "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json"
     ],
-    "oracle_rows": 325,
-    "passed": 327,
+    "oracle_rows": 386,
+    "passed": 388,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -44,7 +47,7 @@
     ],
     "wasm": {
       "calls": 56,
-      "bytes": 227305
+      "bytes": 251271
     },
     "turn_generated": {
       "success": 272400,
@@ -57,7 +60,10 @@
       "var offset: u32=24",
       "if (mask&10)!=0:",
       "let tuple=open==1",
-      "if expected!=as_u64(id):"
+      "if expected!=as_u64(id):",
+      "if base<abi.data_end:",
+      "if available<needed:",
+      "value=x*%y"
     ]
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",

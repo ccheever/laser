@@ -1,3 +1,6 @@
+mod module_cases;
+mod module {include!(concat!(env!("TMPDIR"), "/drawing_module.rs"));}
+include!(concat!(env!("TMPDIR"),"/pixels.rs"));
 #[path="adapter/wire.rs"] mod wire;
 #[allow(dead_code)]
 mod drawing_layout { include!(concat!(env!("TMPDIR"), "/drawing_layout.rs")); }
@@ -40,6 +43,7 @@ fn main() {
     let entry = std::path::Path::new(env!("RUST_TREE")).join("web/tests/caltrain-home/drawing-regressions.contract");
     drawing_layout::vectors(&entry);
     drawing_layout::differences();
+    module_cases::vectors();
     let layout = exact_static_web::drawing_layout::Layout::from_contract(&entry,"map").unwrap();
     assert!(layout.rust().contains("Arg0Row"));
 }

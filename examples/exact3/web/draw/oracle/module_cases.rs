@@ -1,0 +1,60 @@
+use crate::{drawing_layout::number,hex,module};
+use std::fmt::Write;
+
+pub fn build(signature:&[u8],id:u32,pages:u32,heap:u32,draw:&str,sections:&str)->Vec<u8>{
+    let mut quoted=String::new();
+    for b in signature { write!(&mut quoted,"\\{b:02x}").unwrap(); }
+    wat::parse_str(format!(r#"(module
+        (@custom "exact.drawer.layout" "{quoted}")
+        (memory (export "memory") {pages} {pages})
+        (global (export "__heap_base") i32 (i32.const {heap}))
+        (func (export "draw_layout") (result i32) i32.const {id})
+        {draw} {sections})"#)).unwrap()
+}
+
+pub fn vectors() {
+    let (layout,sig,id)=number();
+    let check=|bytes:&[u8],pages:u32|{
+        let (status,pixels,data)=match module::check(bytes,pages.into(),&layout){
+            Ok(m)=>(0,u8::from(m.pixels),m.bytes),
+            Err(e)=>(5,0,e.into_bytes())
+        };
+        println!("module\t{pages}\t{}\t00\t{status}\t{}\t{pixels}",hex(bytes),hex(&data));
+    };
+    let run=r#"(func (export "draw_run") (param i32 i32 i32) (result i32) i32.const 0)"#;
+    let rgba=r#"(func (export "draw_rgba") (param i32 i32 i32 i32) (result i32) i32.const 0)"#;
+    for (heap,draw) in [(0,run),(4,run),(8,run),(9,run),(256,run),(65384,run),(65392,run),(65536,run),
+                       (65496,rgba),(65504,rgba),(256,rgba),(256,""),(256,crate::PIXELS)] {
+        check(&build(&sig,id,1,heap,draw,""),1);
+    }
+    for draw in [r#"(func (export "draw_rgba"))"#,r#"(func (export "draw_run") (param i32 i32) (result i32) i32.const 0)"#,
+                 r#"(func (export "draw_run") (param i32 i32 i32) (result f64) f64.const 0)"#]{
+        check(&build(&sig,id,1,256,draw,""),1);
+    }
+    for section in [r#"(data (i32.const 256) "\ff\80\40\ff")"#,
+        r#"(global $base i32 (i32.const -1))
+        (data (i32.add (i32.mul (i32.sub (global.get $base) (i32.const -129)) (i32.const 2)) (i32.const 0)) "\ff\80\40\ff") (data (i32.const 120) "earlier") (data "passive")"#,
+        r#"(data (i32.const -1) "abcd")"#,r#"(func $initialize) (start $initialize)"#,
+        r#"(@custom "x" "private") (@custom "z" "hidden")"#,r#"(@custom "exact.drawer.layout" "more")"#,rgba]{
+        for heap in [256,264] {check(&build(&sig,id,1,heap,run,section),1);}
+    }
+    for text in [r#"(module)"#,r#"(module (memory 1 1))"#,r#"(module (memory 1))"#,
+                  r#"(module (memory 1 2))"#,r#"(module (import "foo" "bar" (func)))"#,
+                  r#"(module (import "foo" "bar" (memory 1 1)))"#]{
+        check(&wat::parse_str(text).unwrap(),1);
+    }
+    check(b"broken",1);
+    check(&build(&sig,id^1,1,256,run,""),1);
+    for pages in [1,17,18,65536] {check(&build(&sig,id,18,256,run,""),pages);}
+    for name in ["draw_run","memory","__heap_base","draw_layout"] {
+        let mut bytes=build(&sig,id,1,256,run,"");
+        let p=bytes.windows(name.len()).position(|s|s==name.as_bytes()).unwrap();
+        bytes[p]=b'_'.wrapping_add(2);
+        check(&bytes,1);
+    }
+    let mut seed=0x94ab13u32;
+    for _ in 0..15 {
+        seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        check(&build(&sig,id,1,seed&65528,if seed&1==0 {run} else {rgba},&format!("(data (i32.const {}) \"blob\")",seed>>16)),1);
+    }
+}

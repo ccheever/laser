@@ -89,3 +89,10 @@ pub fn differences() {
     known.verify(legacy,id).unwrap();
     println!("diff\t1\t0600\t{}\t{id}\t",crate::hex(legacy));
 }
+
+pub fn number()->(Layout,Vec<u8>,u32){
+    let layout=Layout::read(&[SurfaceType::Number]).unwrap();
+    let id=layout.id();
+    let sig=layout.descriptor().into_bytes();
+    (layout,sig,id)
+}
