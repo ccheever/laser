@@ -40,6 +40,8 @@ def suites(root,work,tree,rust,run,results,clean):
         assert (tree/path).read_bytes()==(rust/path).read_bytes()
         (tree/path).touch()
     stock=one('stock_suite',cargo)
+    from .entries import entries
+    entries(root,work,tree,run,results,False)
     install(root,work,tree,rust,run)
     focus=['cargo','test','--offline','--locked','-p','contract','--lib','--test','it','--test','preflight','--',
            '--test-threads=2','surface::tests::','publication::tests::','launch_identity::','plan_surface::','publication','shared_bundle','interrupted_']
@@ -51,6 +53,7 @@ def suites(root,work,tree,rust,run,results,clean):
     for entry in [stock,adapted]:
         if not entry.get('exact-agent-mcp',{}).get('ok'): results['failed_steps'].append('missing dependent')
 
+    entries(root,work,tree,run,results,True)
     from .agent import join_agent
     join_agent(root,work,tree,rust,run,os.environ['LASER'])
     joined=one('joined_faces',focus+['agent_manifest::'])
