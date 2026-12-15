@@ -28,3 +28,13 @@ owns the original tests. The first 429 vectors include 29 hostile cases.
 The core join uses core's own frozen game/data digest and text dependencies.
 Mixing in the newer text file causes gc_draw's no_trap certification to fail.
 The original files are unchanged. GPU tags come from the device schema.
+
+## Models
+
+K admits geometry and motion in sequence and returns 15 boundaries for
+14 borrowed spans. One validation suffices across owner moves. Record errors
+on all triangle prefixes and indexed motion mutations agree, including
+hostile key counts. The math dependency is a selection of unchanged
+functions from vendor/game/math/vector.lsrk, joined with its types.
+Scalar and record calls among those helpers require a join even with
+native record imports. Use typed f32 locals for the rounding thresholds.
