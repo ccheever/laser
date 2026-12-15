@@ -562,3 +562,10 @@ new test, checking exact row capacity, the published value ID, line
 adjacency and message exhaustion. This run used the geometry export.
 The previous 96 mutation results were recorded before adding that
 export. A clean combined run will exercise all 100 on one snapshot.
+
+[observed] The separate kmutate sample rejected five of five faults
+in cursor/attributes.lsrk. A local 12-vector check ran the replay
+with one worker and reverse order, then hit the optional cache on
+the second invocation. Writers now lock each generated program's
+cache entry until they have a passing log. This small check tests
+cache use only and is not included in corpus evidence.

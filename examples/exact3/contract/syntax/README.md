@@ -763,7 +763,7 @@ case reached K for lexical work. Read their other assertions as checks
 of the mixed pipeline. The final Wasm run checks the lexer vectors
 again in Node. Only a successful run writes [evidence.json](evidence.json).
 
-Scaffolding measured with wc -l comprises 1,878 lines in check.sh and
+Scaffolding measured with wc -l comprises 1,891 lines in check.sh and
 the top level of oracle/, plus 265 lines in oracle/adapter/. The cursor
 check and oracle add 3,219 lines, including its adapter. The compiler
 emits bindings in scratch. None of these lines count as ported.
@@ -773,7 +773,10 @@ cycles the lead can point it at private scratch to reuse passing lex
 parity logs keyed by all generated program bytes, shard, host platform
 and compiler pin. The evidence records the number of reused shards.
 CS_SHARD_JOBS limits concurrent lexer replays to 1, 2 or 3 workers.
-The default is 3. All settings run the same corpus.
+The default is 3. Set CS_SHARD_REVERSE=1 to start with the small
+shards while another cycle covers the largest. A cache lock prevents
+concurrent checks of the same generated program. The optional cache
+uses fcntl on Linux and macOS. All settings run the same corpus.
 
 Run `./check.sh bench` separately for the sole workload, tokenizing
 apps/forma-starter/app.contract. Each timed sample covers 2,000 calls
