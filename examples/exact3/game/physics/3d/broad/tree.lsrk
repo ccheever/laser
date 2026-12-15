@@ -1,0 +1,226 @@
+// The session holds one growing slice of slots. Each slot reserves two
+// nodes, two free-list cells and one leaf index. Moves have a separate loan.
+// Indices survive relocation. No live subrange moves when the loan grows.
+record P3Tree:
+	root: u32
+	nodes: u32
+	free: u32
+	slots: u32
+	moved: u32
+	pairs: u32
+	listed: bool
+	partial: u32
+	visits: u64
+
+@export_abi
+fn p3_tree_empty() -> P3Tree:
+	return P3Tree(root: 0xffffffff, nodes: 0, free: 0, slots: 0, moved: 0, pairs: 0, listed: false, partial: 0, visits: 0)
+
+@export_abi
+fn p3_tree_words(id: u32) -> u32:
+	if id>=0xffffffff/25: return 0xffffffff
+	return 25*(id+1)
+
+fn p3_tree_at(i: u32) -> u32:
+	return (i/2)*25+(i%2)*12
+
+fn p3_tree_box(s: Slice[u32], i: u32) -> P3Box:
+	let at=p3_tree_at(i)
+	return P3Box(lo: p3_mesh_vec(s:, at:), hi: p3_mesh_vec(s:, at: at+3))
+
+fn p3_tree_store(edit s: Slice[u32], at: u32, box: P3Box) -> u32:
+	let next=p3_convex_store(edit dst: s, at:, v: box.lo)
+	return p3_convex_store(edit dst: s, at: next, v: box.hi)
+
+@export_abi
+fn p3_tree_union(a, b: P3Box) -> P3Box:
+	return P3Box(lo: p3_mesh_min(a: a.lo, b: b.lo), hi: p3_mesh_max(a: a.hi, b: b.hi))
+
+fn p3_tree_area(box: P3Box) -> f32:
+	let d=gm_v3_sub(a: box.hi, b: box.lo)
+	return d.x*d.y+d.y*d.z+d.z*d.x
+
+fn p3_tree_contains(a, b: P3Box) -> bool:
+	return game_space_contains(lo: p3_mesh_spatial(a.lo), hi: p3_mesh_spatial(a.hi), other_lo: p3_mesh_spatial(b.lo), other_hi: p3_mesh_spatial(b.hi))
+
+@export_abi
+fn p3_tree_move_words(tree: P3Tree, id: u32) -> u32:
+	if not tree.listed or id>=0xffffffff/25: return 0
+	var n=tree.slots
+	if id>=n: n=id+1
+	return (n+7)/8
+
+fn p3_tree_mark(tree: P3Tree, id: u32, stale: bool, edit moves: Slice[u32]) -> P3Tree:
+	if stale or not tree.listed: return tree
+	var t=tree
+	if 8*t.moved>=t.slots:
+		t.listed=false
+		t.moved=0
+		t.pairs=0
+		return t
+	moves[t.moved]=id
+	t.moved=t.moved+1
+	return t
+
+fn p3_tree_replace(root, parent, old, next: u32, edit s: Slice[u32]) -> u32:
+	s[p3_tree_at(next)+6]=parent
+	if parent==0xffffffff: return next
+	let at=p3_tree_at(parent)
+	if s[at+8]==old: s[at+8]=next
+	else: s[at+7]=next
+	return root
+
+fn p3_tree_sync(i: u32, edit s: Slice[u32]) -> u32:
+	let at=p3_tree_at(i)
+	let a=s[at+7]
+	let b=s[at+8]
+	let x=p3_tree_at(a)
+	let y=p3_tree_at(b)
+	var height=s[x+9]
+	if s[y+9]>height: height=s[y+9]
+	var first=s[x+10]
+	if s[y+10]<first: first=s[y+10]
+	s[at+9]=height+1
+	s[at+10]=first
+	let box=p3_tree_union(a: p3_tree_box(s:, i: a), b: p3_tree_box(s:, i: b))
+	return p3_tree_store(edit s:, at:, box:)
+
+fn p3_tree_nearer(s: Slice[u32], a, b, short: u32) -> bool:
+	let x=p3_tree_at(a)
+	let y=p3_tree_at(b)
+	if s[x+9]!=s[y+9]: return s[x+9]<s[y+9]
+	let other=p3_tree_box(s:, i: short)
+	let u=p3_tree_area(p3_tree_union(a: p3_tree_box(s:, i: a), b: other))
+	let v=p3_tree_area(p3_tree_union(a: p3_tree_box(s:, i: b), b: other))
+	// Areas have nonnegative components. Compare the normalized bits
+	// in total order, including an overflow to positive infinity.
+	let left=f32_to_bits(pc_norm_zero(u))
+	let right=f32_to_bits(pc_norm_zero(v))
+	if left!=right: return left<right
+	return s[x+10]<s[y+10]
+
+fn p3_tree_refit(tree: P3Tree, start: u32, edit s: Slice[u32]) -> P3Tree:
+	facets fuel
+	var t=tree
+	var i=start
+	while i!=0xffffffff:
+		t.visits=t.visits+1
+		let at=p3_tree_at(i)
+		let a=s[at+7]
+		let b=s[at+8]
+		let ha=s[p3_tree_at(a)+9]
+		let hb=s[p3_tree_at(b)+9]
+		if ha>hb+1 or hb>ha+1:
+			var tall=a
+			var short=b
+			if hb>ha:
+				tall=b
+				short=a
+			let upper=p3_tree_at(tall)
+			let l=s[upper+7]
+			let r=s[upper+8]
+			var near=l
+			var far=r
+			if p3_tree_nearer(s:, a: r, b: l, short:):
+				near=r
+				far=l
+			let parent=s[at+6]
+			t.root=p3_tree_replace(root: t.root, parent:, old: i, next: tall, edit s:)
+			s[upper+7]=i
+			s[upper+8]=far
+			s[at+6]=tall
+			s[at+7]=short
+			s[at+8]=near
+			s[p3_tree_at(near)+6]=i
+			let lower=p3_tree_sync(i:, edit s:)
+			i=tall
+		let end=p3_tree_sync(i:, edit s:)
+		i=s[p3_tree_at(i)+6]
+	return t
+
+@export_abi
+fn p3_tree_remove(tree: P3Tree, id: u32, stale: bool, edit s: Slice[u32], edit moves: Slice[u32]) -> P3Tree:
+	facets fuel
+	if id>=tree.slots: return tree
+	let pos=25*id+24
+	let leaf=s[pos]
+	if leaf==0xffffffff: return tree
+	s[pos]=0xffffffff
+	var t=p3_tree_mark(tree:, id:, stale:, edit moves:)
+	s[p3_tree_at(t.free)+11]=leaf
+	t.free=t.free+1
+	let p=s[p3_tree_at(leaf)+6]
+	if p==0xffffffff:
+		t.root=0xffffffff
+		return t
+	let at=p3_tree_at(p)
+	let grand=s[at+6]
+	var other=s[at+7]
+	if other==leaf: other=s[at+8]
+	t.root=p3_tree_replace(root: t.root, parent: grand, old: p, next: other, edit s:)
+	s[p3_tree_at(t.free)+11]=p
+	t.free=t.free+1
+	return p3_tree_refit(tree: t, start: grand, edit s:)
+
+fn p3_tree_alloc(tree: P3Tree, s: Slice[u32]) -> u32:
+	if tree.free>0: return s[p3_tree_at(tree.free-1)+11]
+	return tree.nodes
+
+fn p3_tree_grow(tree: P3Tree) -> P3Tree:
+	var t=tree
+	if t.free>0: t.free=t.free-1
+	else: t.nodes=t.nodes+1
+	return t
+
+fn p3_tree_choose(s: Slice[u32], i: u32, box: P3Box) -> u32:
+	let at=p3_tree_at(i)
+	let a=s[at+7]
+	let b=s[at+8]
+	let l=p3_tree_box(s:, i: a)
+	let r=p3_tree_box(s:, i: b)
+	let x=p3_tree_area(p3_tree_union(a: l, b: box))-p3_tree_area(l)
+	let y=p3_tree_area(p3_tree_union(a: r, b: box))-p3_tree_area(r)
+	if x<y or (x==y and s[p3_tree_at(a)+10]<=s[p3_tree_at(b)+10]): return a
+	return b
+
+@export_abi
+fn p3_tree_update(tree: P3Tree, id: u32, bound: P3Box, stale: bool, edit s: Slice[u32], edit moves: Slice[u32]) -> P3Tree:
+	facets fuel
+	if id>=s.len/25: return tree
+	var t=tree
+	while t.slots<=id:
+		s[25*t.slots+24]=0xffffffff
+		t.slots=t.slots+1
+	let old=s[25*id+24]
+	if old!=0xffffffff and p3_tree_contains(a: p3_tree_box(s:, i: old), b: bound): return t
+	t=p3_tree_remove(tree: t, id:, stale:, edit s:, edit moves:)
+	t=p3_tree_mark(tree: t, id:, stale:, edit moves:)
+	let d=gm_v3_splat(0.05)
+	let box=P3Box(lo: gm_v3_sub(a: bound.lo, b: d), hi: gm_v3_add(a: bound.hi, b: d))
+	let leaf=p3_tree_alloc(tree: t, s:)
+	t=p3_tree_grow(t)
+	let at=p3_tree_at(leaf)
+	let next=p3_tree_store(edit s:, at:, box:)
+	s[at+6]=0xffffffff
+	s[at+7]=0xffffffff
+	s[at+8]=0xffffffff
+	s[at+9]=0
+	s[at+10]=id
+	s[25*id+24]=leaf
+	var sibling=t.root
+	if sibling==0xffffffff:
+		t.root=leaf
+		return t
+	while s[p3_tree_at(sibling)+9]>0:
+		t.visits=t.visits+1
+		sibling=p3_tree_choose(s:, i: sibling, box:)
+	let parent=s[p3_tree_at(sibling)+6]
+	let branch=p3_tree_alloc(tree: t, s:)
+	t=p3_tree_grow(t)
+	let j=p3_tree_at(branch)
+	s[j+7]=sibling
+	s[j+8]=leaf
+	t.root=p3_tree_replace(root: t.root, parent:, old: sibling, next: branch, edit s:)
+	s[at+6]=branch
+	s[p3_tree_at(sibling)+6]=branch
+	return p3_tree_refit(tree: t, start: branch, edit s:)

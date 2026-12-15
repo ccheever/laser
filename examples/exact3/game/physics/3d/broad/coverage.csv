@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/physics/3d/src/tree.rs,359,src,partial,1,tree.lsrk query.lsrk list.lsrk,K maintains bounds and free slots and streams overlap batches. Native host lends growing buffers. Mutation and original suite checks pending.
+game/physics/3d/src/broadphase.rs,1092,src,untouched,0,,Rust
+game/physics/3d/tests/unit/overlaps.rs,216,test,untouched,0,,Rust
+game/physics/3d/tests/unit/expand.rs,80,test,untouched,0,,Rust
+game/physics/3d/tests/unit/fallback.rs,96,test,untouched,0,,Rust
+game/physics/3d/tests/unit/restore.rs,190,test,untouched,0,,Rust
+game/physics/3d/tests/topology.rs,584,test,untouched,0,,Rust

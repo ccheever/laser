@@ -59,11 +59,12 @@ test inputs and copies of the original test files.
 
 | Harness | Rust oracle | Rust adapter | K tests | JavaScript | Python |
 |---|---:|---:|---:|---:|---:|
-| Root and rotation | 506 | 160 | 115 | 45 | 1021 |
+| Root and rotation | 506 | 160 | 115 | 45 | 1033 |
 | Mesh | 559 | 148 | 252 | 80 | 296 |
 | Convex | 708 | 465 | 358 | 0 | 92 |
 | Geometry | 512 | 413 | 380 | 0 | 130 |
 | Bodies | 310 | 189 | 193 | 0 | 47 |
+| Broad | 114 | 94 | 111 | 0 | 17 |
 | Scalar rows | 247 | 354 | 108 | 0 | 30 |
 | Packs | 250 | 446 | 183 | 0 | 41 |
 

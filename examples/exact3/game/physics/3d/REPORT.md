@@ -8,10 +8,10 @@ The files are under laser/examples/exact3/game/physics/3d.
 |---|---:|---:|
 | 2, complete source | 9 | 3,173 |
 | 2, replayed tests | 3 | 555 |
-| 1, partial source | 6 | 2,878 |
+| 1, partial source | 7 | 3,237 |
 | 3 or 4 | 0 | 0 |
 | 1, replayed test files | 9 | 2,306 |
-| 0, remaining and unclaimed | 84 | 26,574 |
+| 0, remaining and unclaimed | 83 | 26,215 |
 | Total | 111 | 35,486 |
 
 The 14 groups in GROUPS.tsv are in dependency order. The partition check
@@ -76,7 +76,7 @@ limits of the samples and BLOCKERS.md in the lane root for reproducers.
 
 The revised steer assigns open groups to this lane in dependency order.
 Rotation, convex and scalar rows have K providers. Mesh, geometry, bodies and
-packs are partial. Seven groups remain open. No additional group directory was present at
+packs are partial. Broad is in progress. Six groups remain open. No additional group directory was present at
 the last merge.
 
 The mesh check
@@ -143,4 +143,12 @@ run printed `SURVIVED locked` and `SURVIVED free_three`. The twenty added
 body captures and twelve mass observations reject those edits in separate
 replays. The coverage rows stay partial because the client still reads
 components and resources. A full integrated rerun on the new vectors
-is pending. Broad-phase ownership comes next.
+is pending. The body merge found no upstream changes.
+
+The joined seven-group build passed with 3,005 sites approved and
+976 residual checks on both targets. The new tree replay passes 85
+histories on the three arms and WebAssembly. Lean approved 2,789
+sites and retained 1,160 checks on each target. Native replay also
+matched. Skipping removal changed 79 histories. Skipping insertion,
+query or overlap enumeration changed all 85 in each run. The full
+checks and broad-phase prediction port are still in progress.

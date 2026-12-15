@@ -1,0 +1,111 @@
+fn p3_tb_read(d: Slice[u8], i: u32) -> u32:
+	return d.read_u32_le(i*4)
+
+fn p3_tb_vec(d: Slice[u8], i: u32) -> GMV3:
+	return GMV3(x: f32_from_bits(p3_tb_read(d:, i:)), y: f32_from_bits(p3_tb_read(d:, i: i+1)), z: f32_from_bits(p3_tb_read(d:, i: i+2)))
+
+fn p3_tb_hash(t: P3Tree, s, moves, pairs: Slice[u32]) -> u32:
+	facets fuel
+	var h: u32=2166136261
+	for i in 0..<t.nodes:
+		let at=p3_tree_at(i)
+		for k in 0..<11: h=(h^s[at+k])*%16777619
+	for i in 0..<t.free: h=(h^s[p3_tree_at(i)+11])*%16777619
+	for i in 0..<t.slots: h=(h^s[25*i+24])*%16777619
+	for i in 0..<t.moved: h=(h^moves[i])*%16777619
+	for i in 0..<t.pairs:
+		h=(h^pairs[2*i])*%16777619
+		h=(h^pairs[2*i+1])*%16777619
+	return h
+
+fn p3_tb_state(d: Slice[u8], i: u32, t: P3Tree, s, moves, pairs: Slice[u32]) -> u32:
+	facets fuel
+	if t.root!=p3_tb_read(d:, i:): return 1
+	if t.nodes!=p3_tb_read(d:, i: i+1): return 2
+	if t.free!=p3_tb_read(d:, i: i+2): return 3
+	if t.slots!=p3_tb_read(d:, i: i+3): return 4
+	if t.moved!=p3_tb_read(d:, i: i+4): return 5
+	if t.pairs!=p3_tb_read(d:, i: i+5): return 6
+	if t.listed!=(p3_tb_read(d:, i: i+6)!=0): return 7
+	if t.partial!=p3_tb_read(d:, i: i+7): return 8
+	if t.visits!=as_u64(p3_tb_read(d:, i: i+8)): return 9
+	if p3_tb_hash(t:, s:, moves:, pairs:)!=p3_tb_read(d:, i: i+9): return 10
+	return 0
+
+fn p3_tb_list(d: Slice[u8], i, end: u32, t: P3Tree, s: Slice[u32], edit moves: Slice[u32], edit pairs: Slice[u32]) -> P3Tree:
+	facets fuel
+	var stack: FixedArray[u32, 512]=fixed_new()
+	var hits: FixedArray[u32, 6]=fixed_new()
+	let bound=p3_tree_pair_limit(t:, seed: p3_tb_read(d:, i: 0)!=0, limit: p3_tb_read(d:, i: 1))
+	let size=p3_tree_cache_words(tree: t, bound:)
+	var bad=t
+	bad.root=0xfffffffe
+	if size>pairs.len: return bad
+	let short=p3_tree_list(tree: t, bound:, s:, edit moves:, edit pairs:, edit stack: stack.as_mut_slice().take_mut(511))
+	if short.mode!=3: return bad
+	var state=p3_tree_list(tree: t, bound:, s:, edit moves:, edit pairs: pairs.take_mut(size), edit stack: stack.as_mut_slice())
+	var pos=i
+	while state.mode!=0:
+		if state.mode>2: return bad
+		state=p3_tree_next(state:, s:, edit pairs: pairs.take_mut(size), edit stack: stack.as_mut_slice(), edit output: hits.as_mut_slice())
+		let n=2*state.count
+		if pos+n>end: return bad
+		for j in 0..<n:
+			if hits[j]!=p3_tb_read(d:, i: pos+j): return bad
+		pos=pos+n
+	if pos!=end: return bad
+	return state.t
+
+fn p3_tb_query(d: Slice[u8], i, end: u32, t: P3Tree, s: Slice[u32], b: P3Box) -> P3Tree:
+	facets fuel
+	var ids: FixedArray[u32, 3]=fixed_new()
+	var walk=p3_tree_begin(t)
+	var pos=i
+	var r=t
+	while walk.at!=0xffffffff:
+		walk=p3_tree_query(walk:, s:, bound: b, edit ids: ids.as_mut_slice())
+		let n=walk.count
+		for j in 0..<n:
+			if pos>=end or ids[j]!=p3_tb_read(d:, i: pos): r.root=0xfffffffe
+			pos=pos+1
+	if pos!=end: r.root=0xfffffffe
+	r.visits=r.visits+walk.visits
+	return r
+
+fn p3_tb_run(d: Slice[u8], edit s: Slice[u32]) -> u32:
+	facets fuel
+	var changes: FixedArray[u32, 3]=fixed_new()
+	var pairs: FixedArray[u32, 552]=fixed_new()
+	var t=p3_tree_empty()
+	let stale=p3_tb_read(d:, i: 2)!=0
+	let steps=p3_tb_read(d:, i: 3)
+	var p: u32=4
+	for step in 0..<steps:
+		let op=p3_tb_read(d:, i: p)
+		let id=p3_tb_read(d:, i: p+1)
+		let b=P3Box(lo: p3_tb_vec(d:, i: p+2), hi: p3_tb_vec(d:, i: p+5))
+		let n=p3_tb_read(d:, i: p+8)
+		let end=p+9+n
+		if op==0:
+			if p3_tree_words(id)!=25*(id+1): return 101
+			t=p3_tree_update(tree: t, id:, bound: b, stale:, edit s:, edit moves: changes.as_mut_slice().take_mut(p3_tree_move_words(tree: t, id:)))
+		else if op==1: t=p3_tree_remove(tree: t, id:, stale:, edit s:, edit moves: changes.as_mut_slice().take_mut(p3_tree_move_words(tree: t, id:)))
+		else if op==2: t=p3_tb_query(d:, i: p+9, end:, t:, s:, b:)
+		else if op==3: t=p3_tb_list(d:, i: p+9, end:, t:, s:, edit moves: changes.as_mut_slice(), edit pairs: pairs.as_mut_slice())
+		else: return 102
+		let why=p3_tb_state(d:, i: end, t:, s:, moves: changes.as_slice(), pairs: pairs.as_slice())
+		if why!=0: return step*100+why
+		p=end+10
+	if p*4!=d.len: return 103
+	return 0
+
+@export_abi
+pub fn p3_probe_broad(d: Slice[u8]) -> u32:
+	facets fuel
+	var words: FixedArray[u32, 600]=fixed_new()
+	if p3_tree_words(0xffffffff)!=0xffffffff: return 104
+	let a=P3Box(lo: gm_v3_zero(), hi: gm_v3_one())
+	var moves: FixedArray[u32, 3]=fixed_new()
+	let short=p3_tree_update(tree: p3_tree_empty(), id: 24, bound: a, stale: false, edit s: words.as_mut_slice(), edit moves: moves.as_mut_slice())
+	if short.slots!=0: return 105
+	return p3_tb_run(d:, edit s: words.as_mut_slice())
