@@ -129,7 +129,10 @@ pub fn test_cp_paint_rows() -> bool:
 	if work[0]!=11: return false
 	props[10]=1
 	if cp_reader_paint(rows: rows.as_slice(), ops: ops.as_slice(), choices: choices.as_slice(), store: store.as_slice(), properties: props.as_slice(), declaration: 65, width: 0, height: 0, font: 0, edit dst: dst.as_mut_slice(), edit work: work.as_mut_slice())!=0: return false
-	return dst[3]==CP_PAINT_MISSING and work[0]==16
+	if dst[3]!=CP_PAINT_MISSING or work[0]!=16: return false
+	store[0]=2
+	props[10]=0
+	return cp_reader_paint(rows: rows.as_slice(), ops: ops.as_slice(), choices: choices.as_slice(), store: store.as_slice(), properties: props.as_slice(), declaration: 65, width: 0, height: 0, font: 0, edit dst: dst.as_mut_slice(), edit work: work.as_mut_slice())==1
 
 @export_abi
 pub fn test_cp_paint_inline() -> bool:
@@ -492,3 +495,27 @@ pub fn test_cp_paint_winners() -> bool:
 	if cp_paint_intern_binding(edit store: one.as_mut_slice(), edit map: map.as_mut_slice(), ordinal: 7, written: 1, kind: 1, lo: 2, hi: 0, parsed: ops.as_slice().take(0), edit answer: answer.as_mut_slice())!=3: return false
 	if cp_paint_intern_binding(edit store: store.as_mut_slice(), edit map: map.as_mut_slice(), ordinal: 7, written: 1, kind: 1, lo: 2, hi: 0, parsed: ops.as_slice(), edit answer: answer.as_mut_slice())!=0: return false
 	return cp_paint_intern_binding(edit store: store.as_mut_slice(), edit map: map.as_mut_slice(), ordinal: 7, written: 1, kind: 1, lo: 2, hi: 0, parsed: ops.as_slice().take(0), edit answer: answer.as_mut_slice())==0
+
+@export_abi
+pub fn test_cp_paint_role_choice_bounds() -> bool:
+	facets no_gc, fuel
+	var op: FixedArray[u32,7]=fixed_new()
+	op[0]=8
+	op[2]=7
+	op[3]=11
+	op[6]=7
+	for i in 0..<33:
+		op[1]=i
+		let invalid=i==3 or i==5 or i==6 or i==28 or i==29
+		if cp_paint_valid_op(ops: op.as_slice(), id: 0)==invalid: return false
+	var choices: FixedArray[u32,1]=fixed_new()
+	var inputs: FixedArray[u32,8]=fixed_new()
+	var rows: FixedArray[u32,10]=fixed_new()
+	inputs[2]=9
+	inputs[4]=1
+	if cp_paint_prepare(unit: 1, bindings: inputs.as_slice(), ops: op.as_slice(), choices: choices.as_slice(), edit rows: rows.as_mut_slice())!=0: return false
+	inputs[4]=2
+	if cp_paint_prepare(unit: 1, bindings: inputs.as_slice(), ops: op.as_slice(), choices: choices.as_slice(), edit rows: rows.as_mut_slice())!=1: return false
+	inputs[4]=1
+	choices[0]=1
+	return cp_paint_prepare(unit: 1, bindings: inputs.as_slice(), ops: op.as_slice(), choices: choices.as_slice(), edit rows: rows.as_mut_slice())==1
