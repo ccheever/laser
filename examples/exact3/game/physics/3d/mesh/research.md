@@ -109,3 +109,36 @@ Six deliberately altered traversals timed out and are separate from
 the 30 prompt refusals. Four others require exact-touch and widened
 box cases. The early run was interrupted and the second used a
 45-second per-fault deadline.
+
+## Boundary audit follow-up
+
+The first forty faults selected by kmutate per implementation gave the
+following counts before adding regressions. Timeouts stay separate.
+
+| File | Refused | Survived | Timed out |
+|---|---:|---:|---:|
+| normal | 33 | 7 | 0 |
+| order | 31 | 9 | 0 |
+| tree | 36 | 4 | 0 |
+| seal | 35 | 5 | 0 |
+| features | 36 | 4 | 0 |
+| query | 30 | 4 | 6 |
+| crossing | 24 | 16 | 0 |
+| region | 36 | 4 | 0 |
+| codec | 28 | 12 | 0 |
+
+The replay ran on isolated copies using `./mesh/check.sh audit`.
+See mutation-survivors.tsv for equivalent edits. The query now bounds
+tree traversal by the available nodes. Its old open loop timed out on
+a mutated termination test, two malformed address calculations, two
+invalid skip offsets and a zero increment. The first mutation no longer
+has a matching expression. The other five have individual seeds.
+The crease comparison now includes projected slab boundaries, the
+last entry from another visited face, and cancellation below a binary64
+ulp. Near-zero projections include an underflow to negative zero in
+the segment ratio, and squared costs of f32::MAX and infinity.
+The codec checks private shape subtree offsets, capacities at one and
+two header words, error progress and an unchanged destination for a
+short write. The first combined codec test failed Lean's cutpoint check
+with 571/1116 sites. Moving the payload comparison to a separate helper
+allowed verification with the same comparisons.
