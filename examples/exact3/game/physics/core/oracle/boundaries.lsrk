@@ -196,7 +196,10 @@ pub fn test_extra_request() -> bool:
 	let exact=pc_request_finish(q:, planar: false, failed: false, shape: words.as_slice(), edit dst: dst.as_mut_slice())
 	if exact.status!=0: return false
 	let denied=pc_request_finish(q:, planar: false, failed: true, shape: words.as_slice(), edit dst: dst.as_mut_slice())
-	if denied.status!=8: return false
+	if denied.status!=8 or denied.near: return false
+	var one: FixedArray[u32, 1]=fixed_new()
+	let empty=tiny.as_slice()
+	if pc_hit_order(keys: empty.take(0), distance: 0, collider: 0, budget: 1, edit order: one.as_mut_slice())!=1: return false
 	let short_shape=pc_request_finish(q:, planar: false, failed: false, shape: tiny.as_slice(), edit dst: dst.as_mut_slice())
 	if short_shape.status!=7: return false
 	q.kind=2
