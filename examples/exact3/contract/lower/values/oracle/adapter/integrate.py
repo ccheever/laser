@@ -25,9 +25,34 @@ def integrate(tree,work,run):
         assert trace.exists(),package+' did not reach K'
         results[package]['calls']=sorted(set(trace.read_text().splitlines()))
         print(results[package],flush=True)
+    results['private_probes']=adapter_replay(work,overlay,lower,run)
     return results
 
 def counts(log):
     rows=re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored',log)
     assert rows and sum(int(t[0]) for t in rows)>0
     return dict(zip(('passed','failed','ignored'),(sum(map(int,c)) for c in zip(*rows))))
+
+def adapter_replay(work,overlay,lower,run):
+    """Run the same private observers after the stock suites, against the adapter."""
+    original=work/'reference/contract/lower/src/values'
+    for file in ('values_capture.rs','original_cases.rs','tests.rs'):
+        shutil.copy(original/file,lower/'values'/file)
+    with (lower/'values.rs').open('a') as f:
+        f.write('\n#[cfg(test)] mod values_capture;\n')
+    ov=lower/'overflow.rs'
+    ov.write_text(ov.read_text().replace("Overflow<'a>(Vec<Case","Overflow<'a>(pub(crate) Vec<Case"))
+    output=work/'adapted.tsv'
+    trace=work/'observed.trace'
+    trace.unlink(missing_ok=True)
+    output.unlink(missing_ok=True)
+    os.environ.update(CL_VALUES_VECTORS=str(output),CL_VALUES_TRACE=str(trace))
+    log=run('adapter_replay','cargo','test','--offline','--locked','-p','contract-lower','--lib',
+        'values::values_capture::','--','--test-threads=1',cwd=overlay,rung=3)
+    assert counts(log)['passed']==5
+    a=(work/'answers.tsv').read_text().splitlines()
+    b=output.read_text().splitlines()
+    assert len(a)==len(b)
+    for i,(expected,actual) in enumerate(zip(a,b)):
+        assert expected==actual,(i,expected[:250],actual[:250])
+    return dict(vectors=len(b),calls=sorted(set(trace.read_text().splitlines())))

@@ -28,3 +28,23 @@ pub(crate) fn trace(name: &str) {
         f.write_all(format!("{name}\n").as_bytes()).unwrap();
     }
 }
+
+// Borrow result positions, preserving condition and initializer storage.
+pub(crate) fn leaves(value:&mut Expr)->Vec<&mut Expr>{
+    let mut todo=vec![value];
+    let mut kinds=Vec::new();
+    let mut leaves=std::collections::BTreeMap::new();
+    while let Some(node)=todo.pop() {
+        let index=kinds.len() as u32;
+        let kind=match node {
+            Expr::Ternary(_,a,b,_)=>{todo.extend([b.as_mut(),a.as_mut()]);7},
+            Expr::Match{some,none,..}=>{todo.extend([none.as_mut(),some.as_mut()]);8},
+            Expr::Let{body,..}=>{todo.push(body);9},
+            other=>{leaves.insert(index,other);0},
+        };
+        kinds.push(kind);
+    }
+    let mut order=vec![0;kinds.len()];
+    let n=cl_ffi::cl_containment(&kinds,&mut order).unwrap();
+    order[..n as usize].iter().map(|id|leaves.remove(id).unwrap()).collect()
+}

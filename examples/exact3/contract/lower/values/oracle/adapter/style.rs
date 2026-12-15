@@ -19,8 +19,7 @@ pub(super) fn row_syntax(rows:&[StyleId])->StyleSyntax {
 pub(crate) fn grid_tokens(cx:&crate::cx::LowerCx,a:&Attr)->Option<Attr> {
     let mut result=a.clone();
     let mut changed=false;
-    let mut stack=vec![&mut result.value];
-    while let Some(e)=stack.pop() {
+    for e in crate::values_ffi::leaves(&mut result.value) {
         match e {
             Expr::Str(s,_)=>{
                 let mut replies=Vec::new();
@@ -50,8 +49,6 @@ pub(crate) fn grid_tokens(cx:&crate::cx::LowerCx,a:&Attr)->Option<Attr> {
                 dst.truncate(r as u32 as usize);
                 *s=String::from_utf8(dst).unwrap();
             }
-            Expr::Ternary(_,a,b,_)|Expr::Match{some:a,none:b,..}=>stack.extend([b.as_mut(),a.as_mut()]),
-            Expr::Let{body,..}=>stack.push(body),
             _=>{}
         }
     }

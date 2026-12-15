@@ -9,3 +9,6 @@ format.lsrk
 containment.lsrk
 edits.lsrk
 box_transform.lsrk
+flex.lsrk
+literals.lsrk
+admission.lsrk

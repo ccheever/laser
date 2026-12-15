@@ -48,9 +48,13 @@ def prepare():
     capture+='\n'+(here/'height_cases.rs').read_text()+'\n'+(here/'position_cases.rs').read_text()
     capture+='\n'+(here/'edit_cases.rs').read_text()
     capture+='\n'+(here/'box_cases.rs').read_text()
+    capture+='\n'+(here/'flex_cases.rs').read_text()
+    capture+='\n'+(here/'admission_cases.rs').read_text()
     overflow=lower/'overflow.rs'
     overflow.write_text(overflow.read_text().replace('Overflow<\'a>(Vec<Case','Overflow<\'a>(pub(crate) Vec<Case'))
     shutil.copy(lower/'values/tests.rs',lower/'values/original_cases.rs')
+    with (lower/'values/tests.rs').open('a') as f:
+        f.write('\npub(super) fn observed_visits(v:Option<usize>)->Option<usize>{STRING_ARM_VISITS.with(|c|c.replace(v))}\n')
     (lower/'values/values_capture.rs').write_text(capture)
     env['CL_VALUES_VECTORS'] = str(work/'answers.tsv')
     run('harvest', 'cargo','test','--offline','--locked','-p','contract-lower','--lib',
@@ -77,6 +81,16 @@ def tests(raw):
             expr=f'cl_values_test_edit(name: {lit(a[0])}, text: {lit(a[1])}, error: {a[2]}, folds: {lit(a[3])}, probes: {lit(a[4])}, expected: {lit(a[5])})'
         elif family=='box':
             expr=f'cl_values_test_box(tag: {lit(a[0])}, inside: {a[1]}, svg: {a[2]}, text: {lit(a[3])}, raw: {lit(a[4])}, mask: {lit(a[5])}, code: {a[6]}, expected: {lit(a[7])})'
+        elif family=='flex':
+            expr=f'cl_values_test_flex(text: {lit(a[0])}, grow: {a[1]}, shrink: {a[2]}, expected: {lit(a[3])}, valid: {a[4]}, bounds: {a[5]}, basis: {a[6]})'
+        elif family=='number':
+            expr=f'cl_values_test_number(bits: {a[0]}, whole: {a[1]}, width: {lit(a[2])}, msg: {lit(a[3])}, neg: {a[4]})'
+        elif family=='glass':
+            expr=f'cl_values_test_glass(text: {lit(a[0])}, bits: {a[1]}, msg: {lit(a[2])})'
+        elif family=='admit':
+            expr=f'cl_values_test_admit(prop: {a[0]}, kind: {a[1]}, text: {lit(a[2])}, bits: {a[3]}, ty: {a[4]}, label: {lit(a[5])}, code: {a[6]}, expected: {lit(a[7])})'
+        elif family=='material':
+            expr=f'cl_values_test_material(text: {lit(a[0])}, expected: {lit(a[1])})'
         elif family=='abs':
             expr=f'cl_values_contains_absolute(name: {lit(a[0])}, value: {lit(a[1])}, literal: true)=={a[2]}'
         elif family=='position':
@@ -84,7 +98,7 @@ def tests(raw):
         elif family=='overflow':
             expr=f'cl_values_test_overflow(text: {lit(a[0])}, end: {a[1]}, raw: {lit(a[2])}, flags: {a[3]}, expected: {lit(a[4])})'
         elif family=='arms':
-            expr=f'cl_values_test_arms(raw: {lit(a[0])}, spans: {lit(a[1])}, target: {lit(a[2])})'
+            expr=f'cl_values_test_arms(raw: {lit(a[0])}, spans: {lit(a[1])}, target: {lit(a[2])}, visits: {a[3]})'
         elif family=='prop':
             expr=f'cl_values_test_prop(prop: {a[0]}, name: {lit(a[1])}, tag: {a[2]}, expected: {lit(a[3])})'
         elif family=='metric':
@@ -105,6 +119,8 @@ def replay(groups):
     if 'height' in groups: body+=(here/'height_replay.lsrk').read_text()
     body+=(here/'edit_replay.lsrk').read_text()
     body+=(here/'box_replay.lsrk').read_text()
+    body+=(here/'flex_replay.lsrk').read_text()
+    body+=(here/'admission_replay.lsrk').read_text()
     for family, checks in groups.items():
         for i in range(0,len(checks),12):
             body+=f'\npub fn test_cl_values_{family}_{i}() -> bool:\n  facets no_gc, fuel\n'
@@ -163,7 +179,7 @@ if __name__=='__main__':
     run('wasm',laser,'build','suite.lsrk','--target=wasm32','--release','--lean',
         *[a for name in names for a in ('--wasm-export','laser_'+name)])
     print(run('wasm_tests','node',here/'wasm.js',str(n)))
-    seeds=[('box','if row<=last:', 'if row<last:'),('role','if kind==5: return 0','if kind==4: return 0'),('edit','>=4.0:', '>=3.0:'),('height','if px==2:', 'if px==0:'),('style','if id==253: return 6','if id==253: return 7'),('position','if reason==2:', 'if reason==3:'),('overflow','if own==1: return CL_VALUES_AUTO','if own==1: return CL_VALUES_HIDDEN'),('arms','if kind==3 and reply==2','if kind==3 and reply==1'),('prop','if ty==2: return 15','if ty==2: return 16'),('metric','if not written or kind','if written or kind'),('target','if c<48 or c>57','if c<=48 or c>57')]
+    seeds=[('admit','if prop==45 and ty==4:', 'if prop==45 and ty==3:'),('flex','if num==3: return cl_values_edit', 'if num==4: return cl_values_edit'),('number','if exp>=1086', 'if exp>=1085'),('arms','if rows[binding*5]==4: resolved=true','if true: resolved=true'),('position','if a>b or b>text.len or count>(rows.len-p)/3:', 'if a>b or b>text.len and count>(rows.len-p)/3:'),('box','if row<=last:', 'if row<last:'),('role','if kind==5: return 0','if kind==4: return 0'),('edit','>=4.0:', '>=3.0:'),('height','if px==2:', 'if px==0:'),('style','if id==253: return 6','if id==253: return 7'),('position','if reason==2:', 'if reason==3:'),('overflow','if own==1: return CL_VALUES_AUTO','if own==1: return CL_VALUES_HIDDEN'),('arms','if kind==3 and reply==2','if kind==3 and reply==1'),('prop','if ty==2: return 15','if ty==2: return 16'),('metric','if not written or kind','if written or kind'),('target','if c<48 or c>57','if c<=48 or c>57')]
     for i,(key,old,new) in enumerate(seeds):
         impl=code[code.index("// HTML target names"): ]
         assert impl.count(old)==1,old
