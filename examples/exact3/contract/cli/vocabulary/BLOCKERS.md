@@ -95,5 +95,5 @@ blocker for these operations.
 
 The aggregate repository gate timed out on the shared host.
 `Gate exceeded its 60-second budget.` The separate checks passed for
-all seven budget categories, 22 caps tests, issue format, and 2,122
-references in 310 LLP documents. No threshold or fixture was changed.
+all seven budget categories, 22 caps tests, issue format, and 2,171
+references in 328 LLP documents. No threshold or fixture was changed.

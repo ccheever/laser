@@ -19,9 +19,10 @@ def guides(root, work, rust, run, capture):
 def replay(vectors,lit):
     cases=[]
     for i,line in enumerate(vectors.splitlines()):
-        kind,key,value=line.split('\t')
+        kind,key,value,size=line.split('\t')
         data=bytes.fromhex(value)
         n=len(data)
+        assert n==int(size)
         args='name: '+lit(key)+', ' if key or kind not in ['concepts','functions','card'] else ''
         if n>4096:
             buf=f"""var buf: Arena[u8]=arena_new({n})

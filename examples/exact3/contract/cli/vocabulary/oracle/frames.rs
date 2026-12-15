@@ -8,7 +8,8 @@ fn main() {
     let keys = std::fs::read_to_string("keys").unwrap();
     for key in keys.lines() {
         for (i, value) in [frames::note(key), frames::command(key)].iter().enumerate() {
-            println!("{}\t{}\t{}", i, key, value.unwrap_or_default());
+            let text = value.unwrap_or_default();
+            println!("{i}\t{key}\t{text}\t{}", text.len());
         }
     }
     #[cfg(bench)]

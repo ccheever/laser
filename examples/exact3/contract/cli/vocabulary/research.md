@@ -138,13 +138,13 @@ raw samples. Order alternates within pairs on the shared machine.
 
 | Batch | Pairs | Rust ms | K ms | Ratio | 95% interval |
 |---|---:|---:|---:|---:|---:|
-| 500 passes over the frame keys | 6 | 0.442 | 1.296 | 2.941 | 2.414–22.329 |
-| 30 card renders | 8 | 9.544 | 1.674 | 0.177 | 0.159–0.193 |
-| 30 mixed JSON lookups | 8 | 35.208 | 2.195 | 0.063 | 0.050–0.079 |
-| 3 full JSON catalogues | 8 | 6.779 | 3.854 | 0.668 | 0.315–0.841 |
+| 500 passes over the frame keys | 6 | 0.741 | 1.964 | 4.027 | 2.428–4.758 |
+| 30 card renders | 8 | 24.020 | 1.507 | 0.100 | 0.050–0.145 |
+| 30 mixed JSON lookups | 8 | 63.527 | 3.273 | 0.054 | 0.031–0.116 |
+| 3 full JSON catalogues | 8 | 12.317 | 3.858 | 0.536 | 0.284–0.678 |
 
-[observed] Each frame arm copies into 2,048 bytes. One K/Rust frame
-pair was 38.98×, so the timing uncertainty is substantial. In-process
+[observed] Each frame arm copies into 2,048 bytes. K/Rust frame
+pairs ranged from 1.79× to 4.80×, so the timing uncertainty is substantial. In-process
 command timings use the original Rust bodies and K through the same
 captured stream interface. Both use optimized code. The Rust profile
 disables LTO for rlib linkage. Each adapter starts with 17,408 bytes

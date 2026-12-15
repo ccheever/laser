@@ -13,9 +13,10 @@ def sample(root):
     source=tests(rows)+'\n'+(root/'oracle/bounds.lsrk').read_text()
     source+='\n'+command_replay.section_tests(json.loads((root/'oracle/sections.json').read_text()))
     for i,line in enumerate((root/'oracle/frames.tsv').read_text().splitlines()):
-        kind,key,value=line.split('\t')
+        kind,key,value,size=line.split('\t')
         method='command' if kind=='1' else 'note'
         n=len(value.encode())
+        assert n==int(size)
         source+=f'''
 pub fn test_cli_exact_{i}() -> bool:
 	facets fuel

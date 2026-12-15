@@ -16,7 +16,7 @@ fn vector(kind: &str, key: &str, data: &str) {
     for b in data.bytes() {
         print!("{b:02x}");
     }
-    println!();
+    println!("\t{}", data.len());
 }
 fn main() {
     let mut all = String::new();

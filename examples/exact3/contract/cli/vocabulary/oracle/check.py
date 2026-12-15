@@ -67,9 +67,10 @@ def frames():
     assert vectors == path.read_text()
     cases = []
     for i,line in enumerate(vectors.splitlines()):
-        kind,key,value = line.split('\t')
+        kind,key,value,size = line.split('\t')
         fn = 'cli_frame_'+('command' if kind=='1' else 'note')
         n = len(value.encode())
+        assert n == int(size)
         cases.append(f"""pub fn test_cli_frame_{i}() -> bool:
 \tfacets no_gc, fuel
 \tvar buf: FixedArray[u8,{max(1,n)}]=fixed_new()

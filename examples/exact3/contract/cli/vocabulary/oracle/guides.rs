@@ -8,7 +8,7 @@ fn vector(kind: &str, key: &str, value: &str) {
     for b in value.bytes() {
         print!("{b:02x}");
     }
-    println!();
+    println!("\t{}", value.len());
 }
 
 fn main() {
