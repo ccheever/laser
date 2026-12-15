@@ -25,6 +25,16 @@ def reference():
     report["rustc"] = run("rustc","--version").strip()
     assert report["rustc"].split()[1] in (rust/"rust-toolchain.toml").read_text()
     body = (rust/"web/src/projection.rs").read_text()
+    start=body.index("pub(crate) fn enclosing_arm(")
+    stop=body.index("#[cfg(test)]",start)
+    env["ROUTE_REFERENCE"]=str(work/"route_reference.rs")
+    Path(env["ROUTE_REFERENCE"]).write_text(body[start:stop])
+    run("rustc","--edition=2021","-O","oracle/routes.rs","-o",work/"routes")
+    rows=run(work/"routes")
+    path=Path("oracle/routes.tsv")
+    if mode=="harvest": path.write_text(rows)
+    assert path.read_text()==rows
+    stage["route_cases"]=len(rows.splitlines())
     parts = [re.search(r"(?ms)^pub\(crate\) fn "+name+r"\(.*?^\}",body)[0]
              for name in ("escape","record_region_link")]
     parts.append(re.search(r"(?m)^pub\(crate\) const RESET: .*",body)[0])
@@ -64,6 +74,9 @@ def replay():
         tests.append(f"pub fn test_web_projection_{i}() -> bool:\n\tfacets no_gc, fuel\n\tvar buf: FixedArray[u8, 512]=fixed_new()")
         tests.extend("\t"+x for x in checks[i:i+16])
         tests.append("\treturn true\n")
+    rows=bytes(map(int,Path("oracle/routes.tsv").read_text().split()))
+    assert len(rows)%8==0 and rows
+    tests.append("pub fn test_web_projection_route_rows() -> bool:\n\tfacets no_gc, fuel\n\treturn web_projection_route_cases("+literal(rows.hex())+")")
     return "\n".join(tests)
 
 def prepare():

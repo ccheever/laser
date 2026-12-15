@@ -24,3 +24,16 @@ the adapter. The final String capacities were 3,328 and 6,144 bytes for
 or RSS. Under heavy machine contention one pair reversed direction.
 There is no performance parity claim. The same executable also compared
 one million generated inputs per writer. Node executed 316 Wasm calls.
+
+## Route and activation selection
+
+The facts group publishes parent and arm pairs and five-word region
+records. K consumes those loans and uses an arm-count bound instead of
+recursing on LoadItem. A tab may authorize one nested visit. A visit
+cannot authorize another visit. For the oracle the unedited private
+Rust selection functions receive decoded fixtures. The fixture replaces
+the bytecode decoder, plan storage, binding lookup and active walk.
+The 540 decisions therefore test only the selection logic. The first
+harvest overlapped a replay rewriting the same scratch file, resulting
+in an AssertionError on the number of tests. The isolated replay passed
+16 cases. Run checks serially within one target directory.
