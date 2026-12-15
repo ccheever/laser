@@ -4,18 +4,18 @@
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rung1": {
     "native64": {
-      "approved": 358,
-      "residual": 310
+      "approved": 476,
+      "residual": 540
     },
     "wasm32": {
-      "approved": 358,
-      "residual": 310
+      "approved": 476,
+      "residual": 540
     }
   },
   "rung2": {
-    "vectors": 56,
-    "tests": 56,
-    "seeds": 1
+    "vectors": 96,
+    "tests": 96,
+    "seeds": 2
   },
   "commands": [
     "cargo build --release --offline --locked --message-format=json -p exact-core-http",
@@ -27,10 +27,37 @@
     "/Users/ccheever/k-port/tools/laser/target/release/laser verify /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-core-http/port.lsrk --target=wasm32 --lean --json",
     "/Users/ccheever/k-port/tools/laser/target/release/laser build /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-core-http/port.lsrk --target=wasm32 --lean --release -o /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-core-http/port.wasm",
     "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-core-http/seed.lsrk",
+    "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-core-http/seed.lsrk",
     "clang -O3 -std=c11 -ffp-contract=off -fstack-usage -c /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-core-http/port.c -o /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-core-http/port.o",
     "llvm-ar rcsD /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-core-http/libport.a /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-core-http/port.o",
     "/Users/ccheever/k-port/tools/laser/target/release/laser build /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-core-http/suite.lsrk --release --lean --target=wasm32 -o /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-core-http/suite.wasm",
-    "node oracle/wasm.js /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-core-http/suite.wasm"
+    "node oracle/wasm.js /Users/ccheever/k-port/lanes/engine-core-small/scratch/exact-core-http/suite.wasm",
+    "cargo test --offline --locked --no-fail-fast -p exact-core-http -- --test-threads=1",
+    "cargo test --offline --locked --no-fail-fast -p exact-core-fetch -- --test-threads=1",
+    "cargo test --offline --locked --release --no-fail-fast -p exact-core-http",
+    "cargo run --release --offline --locked -p exact-core-http --example http_decoder_size"
   ],
-  "wasm": 56
+  "wasm": 96,
+  "rung3": {
+    "exact-core-http": {
+      "passed": 6,
+      "failed": 1,
+      "ignored": 0,
+      "errors": [
+        "thread 'extra_linear_row_work' (985069433) panicked at engine/core-http/tests/cost_controls.rs:385:21:",
+        "  left: (2, 4, 0, 1)",
+        " right: (2, 10, 0, 1)",
+        "error: test failed, to rerun pass `-p exact-core-http --test cost_controls`",
+        "error: 1 target failed:"
+      ]
+    },
+    "exact-core-fetch": {
+      "passed": 32,
+      "failed": 0,
+      "ignored": 0,
+      "errors": []
+    }
+  },
+  "release_passed": 7,
+  "examples": 1
 }

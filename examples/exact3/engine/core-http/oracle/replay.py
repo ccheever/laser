@@ -9,3 +9,8 @@ def replay(lines):
             yield f"""pub fn test_http_{i}() -> bool:
 	return http_trial(s: {lit(s)}, limit: {limit}, code: {code}, used: {used}, parts: {lit(parts)})
 """
+        elif op=='number':
+            k,s,code,bits=args
+            yield f"""pub fn test_http_{i}() -> bool:
+	return http_numeric(s: {lit(s)}, kind: {k}, code: {code}, bits: {bits})
+"""

@@ -18,3 +18,13 @@ fn http_trial(s: Slice[u8], limit: u64, code, used: u32, parts: Slice[u8]) -> bo
 				at+=1
 		if result!=HTTP_MORE: return result==code and at==parts.len and used==i
 	return false
+fn http_numeric(s: Slice[u8], kind, code: u32, bits: u64) -> bool:
+	var state: FixedArray[u64,10]=fixed_new()
+	var i: u32=0
+	while true:
+		var c=HTTP_EOF
+		if i<s.len: c=as_u32(s[i])
+		let result=http_number(c:, kind:, limit: 64, edit st: state.as_mut_slice())
+		i+=as_u32(state[8])
+		if result!=HTTP_MORE: return result==code and state[9]==bits
+	return false
