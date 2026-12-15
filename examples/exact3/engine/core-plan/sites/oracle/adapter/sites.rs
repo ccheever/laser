@@ -194,13 +194,7 @@ pub(super) fn timed_progress(p: &Plan, n: &NodesRow, missing: &mut impl FnMut(St
     let f = Facts::local(p, n);
     let dst = f.run(34, 0, 0, 0, 1 + n.bindings.len as usize);
     for id in &dst[1..1 + dst[0] as usize] {
-        missing(
-            diagnostic(
-                1,
-                crate::catalog::name(crate::catalog::PROPS, *id as u16).unwrap(),
-            ),
-            1,
-        )
+        missing(diagnostic(*id, ""), 1)
     }
 }
 pub fn needs_clips(p: &Plan, n: &NodesRow) -> bool {
