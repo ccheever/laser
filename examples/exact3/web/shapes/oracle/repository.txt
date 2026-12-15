@@ -1,0 +1,8 @@
+caps
+All budgets within cap. 7 categories inspected.
+caps-test
+22/22 passed
+issue
+Issue format passed.
+ref-check
+ref-check: ok — 299 LLP docs, 1891 refs in 39725 files, 0 errors, 0 unchecked

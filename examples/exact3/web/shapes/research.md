@@ -148,3 +148,67 @@ for loop cutpoints and a standard length-prefixed writer with separate
 borrow and publication steps. Existing K can express the latter without
 changing the language. No language change or sub-RFC proposed. These
 findings have not had independent review.
+
+## Mutation evidence
+
+[observed] The normal differential check returned early in each of the
+25 K dispatches in turn. Each resulting Wasm build disagreed with at
+least one Rust vector. A separate Rust program replayed the vector file
+with the native adapter, then with the bridge bypassed. The bypass lost
+at least one result for all 25 operations.
+
+[observed] The additional kmutate sample used seed 41, up to 40 cases
+per file and a single worker. The [per-file records](oracle/kmutate)
+combine runs made while adding probes. Earlier scripts exited nonzero
+on survivors. Editing the running shell driver also produced two shell
+errors after the program had written the per-file tables. The retained
+tables have 378 results with matching source lines, no missing files
+and no timeouts. The unchanged invocation passed before each sample.
+After adding cases for properties, action carriers, ordering, metric
+inputs and private bounds, 366 faults were refused. The [remaining
+12](mutation-survivors.tsv) preserve the result. The check fails on
+any unexpected survivor or mismatch with this list. Some faults are
+refused by compilation, so a rejection count alone does not show
+branch coverage. This is a sample of the implementation.
+
+[observed] The full gate hit its 60-second wall-clock limit during LLP
+reference checking. The [gate log](oracle/failures/npm-check.txt)
+preserves the failure. The four standalone commands passed. The
+budget check reviewed seven categories, all 22 cap tests passed and
+issue formatting passed. The reference checker covered 299 LLP files
+and 1,891 references with no errors or unchecked references.
+
+## Full integration attempt
+
+[observed] The first linked attempt failed the publisher source lint.
+It replaces a particular escape_inline_script call in shapes.rs as a
+negative control. Removing the call left the source unchanged under
+the mutation. I stopped the superseded attempt, kept the failure excerpt
+and restored the guarded HTML publication method in Rust. The lint
+passed on the rerun.
+
+[observed] The subsequent full run covered 24 dispatches, before the
+metric formatter was added. The unmodified web tests gave 1,041
+passes, 43 failures and 250 ignored tests. The routes dependent gave
+86 passes, 5 failures and 21 ignored tests. Both exited 101. I used a
+separate pinned workspace with the original web source and build.rs to
+rerun the lead's previously failing cases plus observed failures. That
+gave 7 passes and 43 failures for web, 1 pass and 5 failures for routes.
+The names, panic locations and first messages agreed on all 48 failures
+after normalizing temporary paths. This comparison does not assert
+that every line of each diagnostic agrees.
+
+The supplied checkout has no Git metadata or installed playwright-core.
+Failures also include drift in publication and payload expectations,
+size ratchets, syntax refusals and recorded route keys. [Web linked
+output](oracle/failures/exact-static-web.txt) and [web stock
+output](oracle/failures/stock-exact-static-web.txt) contain the failed
+targets. See also [routes linked](oracle/failures/exact-web-routes-check.txt)
+and [routes stock](oracle/failures/stock-exact-web-routes-check.txt).
+No fixture, ceiling, expected output or test was changed to pass.
+
+[inferred] No new full-suite failure was isolated to the adapter in
+that attempt. The full run is red and predates the final metrics change.
+The traces and focused rerun cannot substitute for a full integration
+pass. Even a green test run would leave Rust ownership in all five
+files. See NOTES.md for the remaining producer interfaces.

@@ -28,6 +28,15 @@ def runner():
     return []
 
 
+def message_differences(linked,stock):
+    """Compare the first diagnostic line after each panic, ignoring temp names."""
+    def messages(log):
+        text=re.sub(r'/\.tmp[\w-]+/', '/.tmp/', clean(log))
+        return dict(re.findall(r"(?m)^thread '([^']+)' .*?panicked at [^\n]+:\n([^\n]+)",text))
+    left,right=messages(linked),messages(stock)
+    return sorted(name for name in errors(linked) if name not in left or left[name]!=right.get(name))
+
+
 def report(work, linked):
     """A matching stock failure still fails the integration gate."""
     packages=('exact-static-web','exact-web-routes-check')
@@ -64,5 +73,6 @@ def report(work, linked):
         entry['stock']=dict(totals(output),exit=rc,cmd=clean(' '.join(cmd)),
             output=diagnostics('stock-'+package,output,clean),
             only_linked=sorted(failed-stock),only_stock=sorted(stock-failed),
-            location_differences=location_differences(text,output))
+            location_differences=location_differences(text,output),
+            message_differences=message_differences(text,output))
     return result
