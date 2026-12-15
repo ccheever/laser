@@ -1,0 +1,78 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "rust_tests": [
+    32,
+    4,
+    0
+  ],
+  "rungs": {
+    "1": {
+      "command": "bash oracle/build.sh && laser build location.lsrk --target=wasm32 --release --lean",
+      "native64": {
+        "approved": 1834,
+        "residual": 189
+      },
+      "wasm32": {
+        "approved": 1834,
+        "residual": 189
+      }
+    },
+    "2": {
+      "commands": [
+        "bash oracle/harvest.sh",
+        "replay vectors.bin",
+        "python3 oracle/three.py sample",
+        "laser test location.lsrk --target=native64",
+        "node oracle/wasm.js location.wasm",
+        "python3 oracle/mutate.py"
+      ],
+      "native": {
+        "matched": 98096,
+        "failed": 60311
+      },
+      "forced": null,
+      "three_arm_vectors": {
+        "passed": 42,
+        "total": 42
+      },
+      "existing_k_tests": {
+        "passed": 13,
+        "total": 13
+      },
+      "wasm": "13 Wasm tests passed\nFAIL 64990 40 0 7\nFAIL 64991 90 0 7\nFAIL 64992 41 0 7\nFAIL 64993 91 0 7\nvectors 98096 matched 60311 failed",
+      "mutations_refused": 0,
+      "full_three_arm": false
+    },
+    "3": {
+      "commands": [],
+      "passed": false
+    }
+  },
+  "coverage": {
+    "location/src/codec.rs": 1,
+    "location/src/declared.rs": 1,
+    "location/src/entity.rs": 1,
+    "location/src/lib.rs": 1,
+    "location/src/model.rs": 1,
+    "location/src/projection.rs": 1,
+    "location/src/redirect.rs": 1,
+    "location/src/restore.rs": 1,
+    "location/src/root_tests.rs": 1,
+    "location/src/s1_tests.rs": 1,
+    "location/src/trial/cases.rs": 1,
+    "location/src/trial/grouped.rs": 0,
+    "location/src/trial/mod.rs": 0,
+    "location/src/trial/nested.rs": 0,
+    "location/src/trial/owners.rs": 0,
+    "location/src/trial/prefix.rs": 0,
+    "location/src/trial/properties.rs": 1,
+    "location/src/trial/regressions.rs": 1,
+    "location/src/trial/seeded_tests.rs": 1,
+    "location/src/trial/tie.rs": 0,
+    "location/src/url.rs": 1,
+    "location/tests/declared.rs": 1
+  },
+  "vectors_sha256": "2f7977ba427e933894c19dd56578ecc4e940cc306948646d87d9693b2fa28a84"
+}

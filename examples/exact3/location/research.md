@@ -47,3 +47,13 @@ the seeded generators, binary corruptions and additional browser inputs.
 Harvest alone earns no rung. The old direct comparisons remain historical
 evidence until replay is verified. No numbered base snapshot was present
 at merge ede7efbc. The compiler pin had not changed.
+
+Native and Wasm first agreed on 98,096 vectors and failed 60,311
+unimplemented trial spelling records (first failure 64990, operation 40,
+mismatch 7). Earlier declaration runs disagreed on 95 and then 27 inputs
+per mode. An out-of-range parent resolves to the empty name and can match
+an invalid later row before the table rejects it. Tracking the actual
+ancestor chain restored refusal precedence for all 40,202 legacy vectors.
+The default Wasm stack raised `RuntimeError: memory access out of bounds`
+on test_loc_root. A 1 MiB stack runs all 13 tests. The first 42-vector
+three-arm sample took 16.7 seconds. No full Pilot replay claim follows.
