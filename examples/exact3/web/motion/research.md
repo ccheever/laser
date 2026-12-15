@@ -35,3 +35,11 @@ reader compares each response word for diagnostics. A 39-export Wasm
 comparison includes the stock cdylib, raw frames, scratch wrap, bad
 indices and clearing/preserving events on error. The real consumer
 web/tests/motion-gesture-e2e.test.mjs passes with 22 expectations.
+
+Refresh at 4c2a6677 added motion spring sampling, validation and rest
+search. The private oscillator is deleted. spring.lsrk now bridges the
+four web channels to the unchanged shared implementation. UIKit and
+path are vendored but unused. The first pan baseline measured 4.37
+times Rust at the paired median, including the repeated slice boundary.
+The header, request and reply occupy 3,208 bytes versus 1,784 inline
+bytes for Rust Motion. No shipping speed inference follows.
