@@ -17,3 +17,17 @@ record GsSettings:
 	count: u32
 	bus: u64
 	level: u32
+
+record GsUnread:
+	lost: u64
+	start: u32
+	valid: u32
+
+record GsWork:
+	visits: u64
+	lookups: u64
+	callbacks: u64
+	seen_cmp: u64
+	seen_shift: u64
+	comparisons: u64
+	shifts: u64

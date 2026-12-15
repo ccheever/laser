@@ -100,3 +100,17 @@ text. The game/input snapshot has partial binding and parser rows pending
 audit repairs. Device installation and restoration still need the live hub.
 [inferred] A two-stage reader avoids error reordering. It costs an extra
 crossing. Keep this comparison open for integrated measurement.
+
+## Delivery and publication readers
+
+[observed] The private Rust queue methods provide seven scenarios with
+multiple entries per delivery, retention boundaries, foreign readers and
+acknowledgement. Nine counter snapshots exercise reset, independent
+decreases and crossing 2^32. The counter harness substitutes observations
+for Looks and Names and includes the reference Work implementation.
+The driver supplies Rc identity equality. K decides ownership refusal,
+loss, prefix retention and where to start reading. Actual Rc identities,
+entries, confirmed cues and checkpoint storage still belong to Rust.
+The new K work record is seven u64 fields, matching the 56-byte debug
+counter payload. Reader selection allocates no additional buffers.
+The queue comparison excludes core emission and integrated timings remain open.

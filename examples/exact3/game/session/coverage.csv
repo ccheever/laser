@@ -3,7 +3,7 @@ game/session/examples/appkit/session.rs,129,example,untouched,0,,
 game/session/examples/elapsed_level.rs,184,example,untouched,0,,
 game/session/src/arrive.rs,387,src,untouched,0,,
 game/session/src/clock.rs,188,src,complete,3,types.lsrk clock.lsrk,Sampling credit rest and phase with development faults
-game/session/src/deliver.rs,270,src,untouched,0,,
+game/session/src/deliver.rs,270,src,partial,2,deliver.lsrk types.lsrk,K owns retention reader window loss and acknowledgement. Core delivers payloads and Rust owns lifetime and checkpoint.
 game/session/src/devices.rs,889,src,untouched,0,,
 game/session/src/devices/data.rs,223,src,untouched,0,,
 game/session/src/devices/travel.rs,347,src,untouched,0,,
@@ -15,7 +15,7 @@ game/session/src/lib.rs,905,src,partial,3,lib.lsrk,K validates size and rounds s
 game/session/src/live.rs,277,src,untouched,0,,
 game/session/src/origin.rs,156,src,untouched,0,,
 game/session/src/publications.rs,370,src,untouched,0,,
-game/session/src/publications/work.rs,81,src,untouched,0,,
+game/session/src/publications/work.rs,81,src,complete,2,work.lsrk types.lsrk,Reader counters and output under a development build. Release excludes counters.
 game/session/src/refusal.rs,282,src,untouched,0,,
 game/session/src/reload.rs,383,src,untouched,0,,
 game/session/src/report.rs,96,src,untouched,0,,

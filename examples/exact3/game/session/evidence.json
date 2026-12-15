@@ -46,13 +46,23 @@
     "$LASER test $WORK/mutant.lsrk",
     "$LASER test $WORK/mutant.lsrk",
     "$LASER test $WORK/mutant.lsrk",
+    "$LASER test $WORK/mutant.lsrk",
+    "$LASER test $WORK/mutant.lsrk",
+    "$LASER test $WORK/mutant.lsrk",
+    "$LASER test $WORK/mutant.lsrk",
+    "$LASER test $WORK/mutant.lsrk",
+    "$LASER test $WORK/mutant.lsrk",
+    "$LASER test $WORK/mutant.lsrk",
+    "$LASER test $WORK/mutant.lsrk",
+    "$LASER test $WORK/mutant.lsrk",
+    "$LASER test $WORK/mutant.lsrk",
     "$LASER test $WORK/mutant.lsrk"
   ],
   "rung1": {
-    "functions": 40,
-    "approved": 101,
-    "residual": 72,
-    "ir": "2d5580b394a8a199bc8e3b1992eb9da13f10beecd550b2d234a1c9473651d39d"
+    "functions": 47,
+    "approved": 122,
+    "residual": 81,
+    "ir": "cc9fcb1243dd7f6fbeaff94ae185c47c66cdae240049fa5a673674174bd2a026"
   },
   "rung2": {
     "clock_harness": 10,
@@ -89,10 +99,20 @@
       "trailing",
       "invalid-volume",
       "encode",
-      "short-write"
+      "short-write",
+      "retention",
+      "reader-cut",
+      "reader-owner",
+      "lost",
+      "ack",
+      "reset",
+      "count-shifts",
+      "lookups",
+      "callbacks",
+      "visual"
     ],
-    "inputs": 328,
-    "three_arm": 352
+    "inputs": 344,
+    "three_arm": 360
   },
   "previous_integration": {
     "rung3": {

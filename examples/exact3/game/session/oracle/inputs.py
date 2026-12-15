@@ -1,6 +1,7 @@
 from pathlib import Path as P
 def harvest(r,w,compile_rust,run):
     src=r/'session/src'
+    readers(src,w)
     cases=(r/'session/tests/admit.rs').read_text()
     def span(a,b):
         return cases[cases.index(a):cases.index(b,cases.index(a))]
@@ -24,7 +25,8 @@ def replay(text):
     for i,line in enumerate(text.splitlines()):
         op,*args=line.split()
         code=f'pub fn test_gs_{op}_{i}() -> bool:\n'
-        if op=='settings':
+        if op in ("queue","work"):continue
+        if op=="settings":
             b,err,*answer=args
             code+=f'\treturn gs_check_settings(b: {literal(b)}, expected: {literal(answer[0] if answer else "")}, err: {err})\n'
         elif op=='volume':
@@ -50,4 +52,45 @@ def replay(text):
             for j,x in enumerate(rows):code+=f'\ta[{j}]={x}\n'
             code+=f'\tlet r=a.as_slice().take({len(rows)})\n\treturn {call}=={v}\n'
         tests.append(code)
-    return ''.join(tests)
+    return "".join(tests)+reader_tests(text)
+def readers(src,w):
+    q=(src/'deliver.rs').read_text()
+    head=q[q.index('pub const KEPT'):q.index('pub(crate) fn seed(')]
+    macro=q[q.index('macro_rules! seeded'):q.index('/// Holds confirmation')]
+    methods=q[q.index('    pub(crate) fn reader('):]
+    (w/'queue.rs').write_text(head+macro+'impl Deliveries {\n'+methods)
+    counts=(src/'publications/work.rs').read_text()
+    (w/'counts.rs').write_text(counts.replace('use exact_game_core::Looks;', 'use super::Looks;'))
+    (w/'readers.rs').write_bytes(P('oracle/readers.rs').read_bytes())
+
+def reader_tests(text):
+    q=''
+    work='pub fn test_gs_work() -> bool:\n\tvar c=GsWork(visits: 0, lookups: 0, callbacks: 0, seen_cmp: 0, seen_shift: 0, comparisons: 0, shifts: 0)\n\tvar dst: FixedArray[u64, 7]=fixed_new()\n'
+    for i,line in enumerate(text.splitlines()):
+        op,*args=line.split()
+        if op=='work':
+            code,a,b,*values=args
+            work+=f'\tif not gs_work(edit w: c, op: {code}, comparisons: {a}, shifts: {b}): return false\n'
+            work+='\tif not gs_publication_reader_work(w: c, comparisons: 11, shifts: 19, edit dst: dst.as_mut_slice()): return false\n'
+            for j,v in enumerate(values):
+                work+=f'\tif dst[{j}]!={v}: return false\n'
+        if op!='queue':continue
+        nxt,first,a,b,low,remain,*rest=map(int,args)
+        ack,again,left=rest[6:9]
+        nums=rest[9:]
+        cut=len(nums)-remain
+        q+=f'pub fn test_gs_queue_{i}() -> bool:\n\tvar readers: FixedArray[u64, 2]=fixed_new()\n\treaders[0]={a}\n\treaders[1]={b}\n'
+        q+=f'\tvar v: FixedArray[u64, {max(1,len(nums))}]=fixed_new()\n'
+        for j,x in enumerate(nums):q+=f'\tv[{j}]={x}\n'
+        q+=f'\tlet numbers=v.as_slice().take({len(nums)})\n'
+        q+=f'\tif gs_first(first: {first}, next: {nxt}, readers: readers.as_slice())!={low}: return false\n'
+        q+=f'\tif gs_partition(numbers:, first: {low})!={cut}: return false\n\tlet kept=numbers.tail({cut})\n'
+        for j,same in enumerate(['true','true','false']):
+            lost,n=rest[2*j:2*j+2]
+            q+=f'\tlet r{j}=gs_unread(numbers: kept, readers: readers.as_slice(), index: {j%2}, first: {low}, same: {same}, unowned: false, lost_only: false)\n'
+            if n==4294967295:q+=f'\tif r{j}.valid!=0: return false\n'
+            else:q+=f'\tif r{j}.valid!=1 or r{j}.lost!={lost} or r{j}.start!={remain-n}: return false\n'
+        q+=f'\tif not gs_ack(edit readers: readers.as_mut_slice(), index: 0, next: {nxt}): return false\n'
+        q+=f'\tif readers[0]!={ack} or readers[1]!={b}: return false\n'
+        q+=f'\treturn gs_first(first: {low}, next: {nxt}, readers: readers.as_slice())=={again} and gs_partition(numbers: kept, first: {again})=={remain-left}\n'
+    return q+work+'\treturn true\n'
