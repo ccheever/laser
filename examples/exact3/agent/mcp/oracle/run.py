@@ -253,6 +253,10 @@ def integrate(ref):
             assert out.count('test result: FAILED.')==len(suites)
         finally:
             path.write_text(original)
+    # Leave a working binary in scratch even for callers reusing the target.
+    artifacts=run(3,'cargo','build','--offline','--locked','-p','exact-agent-mcp','--message-format=json',cwd=overlay)
+    os.environ['MCP_EXECUTABLE']=mcp_executable(artifacts)
+    run(3,'python3',root/'oracle/process.py','matched')
     save()
 
 body=join()
