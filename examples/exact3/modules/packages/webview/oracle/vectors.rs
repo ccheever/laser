@@ -83,6 +83,8 @@ fn main() {
     extra_cases();
     misuse();
     generated_inputs();
+    handle_updates();
+    native_cases::diagnostic();
 }
 fn packed(rows: &[&str]) -> String {
     let mut data = vec![];
@@ -1018,4 +1020,32 @@ fn generated_inputs() {
         probe(&kotlin.content, name);
     }
     probe(&generate_typescript_dts(&s).content, "declare module");
+}
+
+// Rust only exposes success and handle errors for these fields. The
+// private K checks separately inspect stored zoom and permission bits.
+fn handle_updates() {
+    use DelegatedPermission::*;
+    let mut s = WebViewSession::new("a", 11, 22);
+    let (live, _) = s.create_ephemeral("x").unwrap();
+    for h in [live, WebViewHandle { view_id: u64::MAX, ..live }] {
+        for (op, value) in [(3, 0), (3, 25), (3, 500), (3, u32::MAX), (4, 0), (4, 1), (4, 2), (4, 3)] {
+            let result = if op == 3 {
+                s.set_zoom(h, value)
+            } else {
+                let p = [Camera, Microphone, Geolocation, ProtectedMediaId];
+                s.delegate_permission(h, p[usize::try_from(value).unwrap()])
+            };
+            let expected = match result {
+                Ok(()) => 74,
+                Err(WebViewError::UnknownHandle(bad)) if bad == h => -5,
+                other => panic!("{other:?}"),
+            };
+            check(format!(r#"var a: FixedArray[u8, 80]=fixed_new()
+	var b: FixedArray[u8, 80]=fixed_new()
+	let n=wv_init(sid: 11,generation: 22,web: false,app: b"a",edit dst: a.as_mut_slice())
+	let r=wv_mount(state: a.as_slice().take(n),ephemeral: true,key: b"",origin: b"x",policy: b"",url: b"",edit dst: b.as_mut_slice())
+	return r==74 and wv_update(state: b.as_slice().take(74),sid: 11,generation: 22,id: {},op: {op},value: {value},origin: b"",data: b"",payload: b"",edit dst: a.as_mut_slice())=={expected}"#,h.view_id));
+        }
+    }
 }

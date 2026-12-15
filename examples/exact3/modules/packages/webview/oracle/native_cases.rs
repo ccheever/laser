@@ -335,3 +335,20 @@ fn host(root: &Path, g: &SessionGrants) {
 	let end=wv_destroy(edit state: s.as_mut_slice())
 	return n==end and wv_info(state: s.as_slice(), field: 2)=={} and wv_door(state: s.as_slice(), event: 0, flag: false, operation: b\"listPartitions\")==1",h.is_destroyed() as u32));
 }
+
+pub fn diagnostic() {
+    let mut grants = SessionGrants::default();
+    grants.allow_capability(GRANT_ATTACH);
+    grants.allow_capability(GRANT_ADMIN);
+    let mut d = door(&grants, 51);
+    let mut coords = HostCoordinatorRegistry::default();
+    let mut h = NativeWebViewHost::new("app.shop", 51, 1, Target::Ios, std::env::temp_dir());
+    // The door admits this call, but the execution grants are empty.
+    let result = h.call_through_door(&mut d, &mut coords, &SessionGrants::default(),
+                                     "listPartitions", BTreeMap::new(), 1, CallOrigin::App);
+    let Err(DoorError::Custom { code, message }) = result else {
+        panic!("{result:?}")
+    };
+    assert_eq!(code, GRANT_ADMIN);
+    eq_buf(format!("wv_admin_error(code: 1, detail: {}, edit dst: dst.as_mut_slice())", lit(GRANT_ADMIN)), &message);
+}

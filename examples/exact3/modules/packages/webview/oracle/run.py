@@ -47,10 +47,22 @@ if not shutil.which('wasm-ld'):
         (d/name).symlink_to(lld)
     os.environ['PATH'] = str(d)+':'+os.environ['PATH']
 
+# Record only calls which reached the generated native entry point. The
+# Rust suites below link the original, uninstrumented generated bindings.
+entered = set()
+
+
+def traced_bindings(src):
+    def log(match):
+        return match[0] + '\n    eprintln!("WV_CALL ' + match[1] + '");'
+    return re.sub(r'let st = unsafe \{ laser_(wv_\w+)\([^\n]+?\};',log,src)
+
+
 def run(*args,cwd=d,mutant=False):
     cmd = shlex.join(map(str,args)).replace(laser,'$LASER').replace(str(d),'$TMPDIR').replace(str(root),'.')
     commands.append(cmd)
     p = subprocess.run(args,cwd=cwd,capture_output=True,text=True)
+    entered.update(re.findall(r'^WV_CALL (wv_\w+)$',p.stderr,re.M))
     if mutant:
         if p.returncode and json.loads(p.stdout)['failed']:
             return p.stdout
@@ -137,15 +149,16 @@ if bench:
     shutil.copyfile(d/'wv.rs',examples/'k.rs')
     cargo('rustc','--release','-p',pkg,'--example','baseline','--','-Lnative='+str(d),'-lstatic=wv')
     exe=Path(os.environ['CARGO_TARGET_DIR'])/'release/examples/baseline'
+    timer = os.environ.get('TIME_BIN') or shutil.which('time')
+    darwin = sys.platform == 'darwin'
+    options = ['-l'] if darwin else ['-f','%M']
+
     def sample(arm):
-        with (d/'elapsed').open('w+') as out:
-            pid = os.posix_spawn(str(exe), [str(exe), arm], os.environ,
-                                 file_actions=[(os.POSIX_SPAWN_DUP2, out.fileno(), 1)])
-            _, status, usage = os.wait4(pid, 0)
-            if status:
-                raise RuntimeError(f'{arm} benchmark failed with wait status {status}')
-            out.seek(0)
-            return [int(out.read()), usage.ru_maxrss * (1 if sys.platform == 'darwin' else 1024)]
+        p = subprocess.run([timer,*options,exe,arm], text=True, capture_output=True, check=True)
+        # BSD time reports bytes on macOS, GNU time reports KiB on Linux.
+        rss = (int(re.search(r'(\d+)\s+maximum resident set size',p.stderr)[1])
+               if darwin else int(p.stderr)*1024)
+        return [int(p.stdout), rss]
     sample('rust')
     sample('k')
     pairs=[{a:sample(a) for a in (['rust','k'] if i%2 else ['k','rust'])} for i in range(7)]
@@ -160,15 +173,24 @@ if not bench:
     for path in (oracle/'adapter').glob('*.rs'):
         shutil.copyfile(path,crate/'src'/path.name)
         three[path.name]=sha(path.read_bytes())
-    shutil.copyfile(d/'wv.rs',crate/'src/k.rs')
+    generated = (d/'wv.rs').read_text()
+    (crate/'src/k.rs').write_text(traced_bindings(generated))
     (crate/'build.rs').write_text('fn main() { println!("cargo:rustc-link-search=native={}",std::env::var("WV_LIB").unwrap()); println!("cargo:rustc-link-lib=static=wv"); println!("cargo:rerun-if-changed={}/libwv.a",std::env::var("WV_LIB").unwrap()); }\n')
     os.environ['WV_LIB']=str(d)
     for path in ['modules/packages/webview/src/tests.rs','modules/packages/webview/src/adapter_tests.rs','modules/registry/src/tests.rs']:
         assert (tree/path).read_bytes()==(rust/path).read_bytes()
         three[path]=sha((tree/path).read_bytes())
+    entered.clear()
     replayed=cargo('run','--quiet','-p',pkg,'--example','vectors').expandtabs(2)
     assert replayed==(oracle/'vectors.txt').read_text()
     three['oracle_rechecked']=two['vectors']
+    direct = set(re.findall(r'pub fn (wv_\w+)\(', generated))
+    # CSS validation runs inside wv_style. It is also exported for direct K tests.
+    direct.remove('wv_css')
+    assert entered == direct, (sorted(direct-entered),sorted(entered-direct))
+    three['native_calls'] = sorted(entered)
+    print(len(entered), 'direct WebView bindings exercised', flush=True)
+    (crate/'src/k.rs').write_text(generated)
     for name in [pkg,'exact-module-registry']:
         result=cargo('test','-p',name)
         counts=re.findall(r'test result: ok. (\d+) passed; (\d+) failed; (\d+) ignored',result)
