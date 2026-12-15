@@ -154,3 +154,32 @@ launcher and recorded 10,752 KiB peak, including inherited pages. The
 initial 1,536 KiB was measured with time. These process totals cannot
 isolate the two implementations' allocation costs. There is substantial
 timing variation and no evidence for replacing shipping Rust.
+
+## Generated inputs and mutation evidence
+
+The native generator uses seed 0xc0ffee11620001. Each iteration
+composes a pointer, request template, URL, GraphQL document and
+substitute. The Rust private functions are copied verbatim at test
+time. Header and request comparisons check the names, codes, ranges,
+spans and error text. JSON comparisons cover owner and scheme
+extraction and the effect edit against serde_json. The native run
+uses 1,000,000 iterations. It also checks all 256 one-byte pointer
+tails and native context lengths on both sides of 65,535.
+Rust strings preclude malformed UTF-8. Invalid byte inputs exercise
+the separate admission status at the K boundary. The generator is
+bounded and biased toward delimiters. It leaves large JSON numbers,
+the full language of URLs and arbitrary graphs as weak evidence.
+
+The private stage and signature probes compare scratch capacity,
+first failures and traversal order. Twelve individual changes in
+oracle/seeds.tsv must fail a test on every normal run. The separate
+kmutate campaign sampled three changes per file. Individual changes
+and times are recorded, including the follow-up campaigns after
+adding boundary probes. The launch campaign restarted after the
+Plan vendor path moved during staging. Its earlier invocation printed
+`FileNotFoundError` on vendor/plan/semantics/sources.lsrk and did
+not produce a score. The final path is vendor/plan/sources.lsrk.
+The supplemental adapter probes run after the original suites. The
+trace check requires a post-call marker from every assigned module
+across the three invocations. Suppressing any one marker fails that
+check. Markers establish module reach, not every execution path.
