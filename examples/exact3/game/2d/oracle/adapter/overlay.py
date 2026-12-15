@@ -6,6 +6,8 @@ here=Path(__file__).resolve().parent
 def patch(src,constants):
     from . import physics
     physics.patch(src)
+    from . import sprite_payload
+    sprite_payload.patch(src)
     from . import held
     held.patch(src)
     from . import install
