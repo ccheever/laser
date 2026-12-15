@@ -191,6 +191,13 @@ input. The emitter still needs checked terms and its record cache.
 
 ## forma_edit
 
+For src/forma_rows.rs and src/forma_contract.rs put each AtRow into
+`cli_at_row_add` from `shared/at_rows.lsrk`. Use the returned arena
+position as the SetRowAt payload. Replace splice's digest walk and
+duplicate test and sort with `cli_at_row_order`. Use `cli_at_row_find`
+for a single coordinate. Apply edits by the returned permutation
+without changing operation IDs.
+
 For src/forma_contract.rs, src/forma_rows.rs and
 src/forma_param_lines.rs import `shared/contract_op.lsrk`.
 Replace the Rust ContractOp value with `cli_contract_store` using
@@ -654,3 +661,6 @@ The audit rejected 40 of 40 changes with no timeouts.
 
 The `providers.lsrk` join on 335a4d45 passed 66 cases on each target.
 The audit rejected 33 of 33 changes with no timeouts.
+
+The `at_rows.lsrk` join on 335a4d45 passed 68 cases on each target.
+The audit rejected 39 of 40 changes with no timeouts. See the shared ledger.

@@ -450,3 +450,13 @@ key, link and left.
 | `cli_provide` | Index a component's list of provided names. Discard the unpublished index after an allocation failure. |
 | `cli_provided_by` | Begin a query with an independent cursor. Missing keys have zero results. |
 | `cli_provider_next` | Return the next component, or the absent sentinel on exhaustion or an inconsistent link. |
+
+## Located row edits
+
+[at_rows.lsrk](shared/at_rows.lsrk) uses the frozen `CliAtRow` and
+`CliResult`. Intern equal digests to the same u32 ID.
+
+| Operation | Contract |
+| --- | --- |
+| `cli_at_row_add`, `cli_at_row_find` | Append a row and find a coordinate in an exclusive prefix. |
+| `cli_at_row_order` | Check all digests, then duplicate places, before writing the reverse line and column permutation. Status 6 marks stale, 1 duplicate and 2 a short destination. On refusal value indexes the offending row. |
