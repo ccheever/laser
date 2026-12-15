@@ -1,4 +1,4 @@
-from "values.lsrk" import cli_canonical, cli_put, cli_compare
+from "values.lsrk" import cli_canonical, cli_put, cli_compare, cli_value, cli_finish_value
 
 fn cli_unpack_words(raw: Slice[u8], edit words: Slice[u32]) -> u32:
 	facets no_gc, fuel
@@ -34,3 +34,41 @@ pub fn test_cli_value_order() -> bool:
 	if cli_put(pos: 0, s: b"q", edit dst: dst.as_mut_slice())!=1: return false
 	if cli_put(pos: 1, s: b"", edit dst: dst.as_mut_slice())!=1: return false
 	return cli_put(pos: 1, s: b"x", edit dst: dst.as_mut_slice())==4294967295 and dst[0]==113
+
+pub fn test_cli_tree_capacity() -> bool:
+	facets no_gc, fuel
+	var used: FixedArray[u32, 3]=fixed_new()
+	var rows: FixedArray[u32, 12]=fixed_new()
+	var buf: FixedArray[u8, 1]=fixed_new()
+	var stack: FixedArray[u32, 8]=fixed_new()
+	var order: FixedArray[u32, 2]=fixed_new()
+	var tmp: FixedArray[u32, 2]=fixed_new()
+	var dst: FixedArray[u8, 10]=fixed_new()
+	let root=cli_value(tag: 8, key: b"", s: b"", edit used: used.as_mut_slice(), edit rows: rows.as_mut_slice(), edit buf: buf.as_mut_slice())
+	let field=cli_value(tag: 2, key: b"x", s: b"", edit used: used.as_mut_slice(), edit rows: rows.as_mut_slice(), edit buf: buf.as_mut_slice())
+	if root!=0 or field!=6 or used[0]!=12 or used[1]!=1: return false
+	if not cli_finish_value(at: root, used: used.as_slice(), edit rows: rows.as_mut_slice()): return false
+	for i in 0..<11:
+		let n=cli_canonical(skip_digest: false, rows: rows.as_slice(), buf: buf.as_slice(), edit stack: stack.as_mut_slice(), edit order: order.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(i))
+		if i<10 and n!=-1: return false
+		if i==10 and (n!=10 or not dst.as_slice().eq_at(0,b"{\x22x\x22:true}")): return false
+	if cli_canonical(skip_digest: false, rows: rows.as_slice(), buf: buf.as_slice(), edit stack: stack.as_mut_slice().take_mut(7), edit order: order.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	if cli_canonical(skip_digest: false, rows: rows.as_slice().take(6), buf: buf.as_slice(), edit stack: stack.as_mut_slice(), edit order: order.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_canonical(skip_digest: false, rows: rows.as_slice().take(11), buf: buf.as_slice(), edit stack: stack.as_mut_slice(), edit order: order.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	rows[0]=9
+	if cli_canonical(skip_digest: false, rows: rows.as_slice(), buf: buf.as_slice(), edit stack: stack.as_mut_slice(), edit order: order.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_value(tag: 0, key: b"", s: b"", edit used: used.as_mut_slice(), edit rows: rows.as_mut_slice(), edit buf: buf.as_mut_slice())!=4294967295: return false
+	return used[2]==1 and not cli_finish_value(at: root, used: used.as_slice(), edit rows: rows.as_mut_slice())
+
+pub fn test_cli_tree_small_loans() -> bool:
+	facets no_gc, fuel
+	var used: FixedArray[u32, 3]=fixed_new()
+	var rows: FixedArray[u32, 6]=fixed_new()
+	var buf: FixedArray[u8, 2]=fixed_new()
+	if cli_value(tag: 6, key: b"k", s: b"v", edit used: used.as_mut_slice(), edit rows: rows.as_mut_slice().take_mut(5), edit buf: buf.as_mut_slice())!=4294967295: return false
+	used[2]=0
+	if cli_value(tag: 6, key: b"k", s: b"v", edit used: used.as_mut_slice(), edit rows: rows.as_mut_slice(), edit buf: buf.as_mut_slice().take_mut(1))!=4294967295: return false
+	used[2]=0
+	if cli_value(tag: 6, key: b"k", s: b"v", edit used: used.as_mut_slice(), edit rows: rows.as_mut_slice(), edit buf: buf.as_mut_slice())!=0: return false
+	used[0]=0
+	return cli_value(tag: 1, key: b"", s: b"", edit used: used.as_mut_slice(), edit rows: rows.as_mut_slice(), edit buf: buf.as_mut_slice())==0

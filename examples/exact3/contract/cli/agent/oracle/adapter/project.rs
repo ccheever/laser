@@ -80,13 +80,14 @@ fn convert(mode: u32, input: &Value) -> Table {
                 &mut rows,
                 &mut buf,
                 &mut vec![0; cap],
-            ),
+            )
+            .unwrap(),
             3 | 4 => {
                 cli_k::cli_mcp_progressive(mode == 4, &src, &data, &mut used, &mut rows, &mut buf)
+                    .unwrap()
             }
-            _ => cli_k::cli_to_json(mode - 4, &src, &data, &mut used, &mut rows, &mut buf),
-        }
-        .unwrap();
+            _ => cli_k::cli_to_json(mode - 4, &src, &data, &mut used, &mut rows, &mut buf).unwrap(),
+        };
         if len == -1 {
             cap *= 2;
             continue;

@@ -23,3 +23,15 @@ for entry, default in [('face_digest','String::new()'),('tool_signature','Value:
     pos = adapter.index('{',adapter.index('fn '+entry+'('))+1
     adapter = adapter[:pos]+'if crate::skip("'+entry+'"){return '+default+';}'+adapter[pos:]
 Path('fault.rs').write_text(adapter)
+
+project = (here/'adapter/project.rs').read_text()
+Path('project.rs').write_text(project)
+stubs = {'project_webmcp':'Vec::new()', 'project_android_appfunctions':'Vec::new()',
+         'project_apple_intents':'Vec::new()', 'public_web_manifest':'m.clone()',
+         'mcp_progressive_tools':'Vec::new()', 'project_mcp_progressive':'Value::Null',
+         'json_result':'Value::Array(Vec::new())', 'compute_manifest_digest':'String::new()'}
+for entry, default in stubs.items():
+    pos = project.index('{',project.index('fn '+entry+'('))+1
+    project = project[:pos]+'if crate::skip("'+entry+'"){return '+default+';}'+project[pos:]
+Path('project_fault.rs').write_text(project)
+Path('project_entries.txt').write_text('\n'.join(stubs)+'\n')

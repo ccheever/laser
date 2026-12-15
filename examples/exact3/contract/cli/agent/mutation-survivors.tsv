@@ -1,1 +1,2 @@
 file	line	was	became	reason
+values.lsrk	170	<	<=	A successful base_quote always emits two delimiters, so zero is unreachable.

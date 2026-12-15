@@ -19,7 +19,7 @@ for group in groups:
     if not check.is_file():
         continue
     command = ['./'+str(check)]
-    if name in ('render','paths'):
+    if name in ('render','paths','agent'):
         command.append('--group')
     status = subprocess.call(command)
     evidence = check.with_name('evidence.json')
@@ -28,7 +28,7 @@ for group in groups:
         failed.append(name)
 render = json.loads(Path('render/evidence.json').read_text())
 index = {k: render[k] for k in ('host', 'exact3_pin', 'compiler_pin', 'rustc_version', 'inventory')}
-integrated = [name for name in ('render','paths') if name in results]
+integrated = [name for name in ('render','paths','agent') if name in results]
 # Retain audit failures but still compare suites if every library built.
 def ready(group):
     report = json.loads((Path(group)/'evidence.json').read_text())
