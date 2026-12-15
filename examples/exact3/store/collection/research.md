@@ -865,3 +865,75 @@ tests passed. All 324 early returns were observed and rejected, with
 See [the generated evidence](evidence.json) for the exact cases.
 The extended schedules above are historical results on the earlier
 compiler. Linux execution was unavailable on this host.
+
+## Completion pass on 9d7587d8
+
+This pass replaces the fifteen partial dispositions above. The inventory
+uses one row per pinned file. K owns the cursors, checked storage and
+decisions. The integration still uses Rust for the Exact3 type system,
+Store and caller callbacks, VFS and database handles, and OS effects.
+The adapters are substantial. There are 6,588 lines of Rust fragments
+and 691 lines in the adapter generator. The implementation has 6,349
+lines of local K including declarations, plus 5,542 vendored lines.
+The generated scratch crate keeps public types and signatures and
+delivers host results to the K operations listed in README.md.
+
+### State and allocation
+
+For a point lookup the slot table contains indices into a loan of
+checked record heaps. Rebuilding an old row while retaining its backing
+bytes kept two copies live. In an intermediate build the four-row
+retention case measured a peak of 4,202,127 bytes. The bound for four
+one-MiB rows is 2,105,344 bytes. row_load now requests a borrow or
+transfer of a checked heap. On transfer the backing storage is released
+before staging the next write. The unmodified ranked-page retention
+test passed with this lifetime. Capacity and malformed input tests
+also exercise the private cursor paths that cannot be reached with a
+valid Store reply.
+
+Partition flags live in K words. K binds each grant to its source,
+handles lost replies, orders origin transactions and drives the
+post-ranking phase of served pages. In the window reader, a stored
+position is an index into an outstanding loan. K drives the walks on
+either side of the anchor and the field patch list. The probe uses
+acknowledged operations for startup, measurement, pacing, first sync,
+reopening and output. A failed output operation ends the report.
+
+### Verification notes
+
+The first joined replay rejected a duplicate test_col_page_inputs.
+The new replacement-cursor test now has a distinct name. The focused
+fault runner used a dictionary of declarations and could lose one
+predicate with that collision. It now checks the complete set of
+names before choosing the changed function's callers. The first
+output-limit test also hit LSR0002 on the reserved name out and
+LSR1003 on a loan still used as a cursor. A separate cursor and a
+buffer named rendered fixed both diagnostics.
+
+The standalone build passed without a Rust tree. For each of native64
+and wasm32, Lean approved 3,657 engine sites with 3,088 residual checks.
+The buffer build had 170 approvals and 219 residuals on each target.
+Native spans had 34 and 18, and writes had 129 and 98. Node ran all
+six local arena tests. The guarded product in repro/product.lsrk still
+fails with an unresolved __multi3 on wasm32. The K arrival calculation
+checks the high and low parts and needs no host multiplication.
+
+### Paired prefix timing
+
+Ten alternating pairs of one million collection prefixes per arm gave
+the same checksum 14936260241543366146 in every sample. Combined peak
+child RSS was 2,064,384 bytes. Medians were 3.254 ms for Rust and 4.551
+ms for K. These shared-machine measurements include substantial outliers.
+
+| Pair | Rust ns | K ns |
+| --- | ---: | ---: |
+| 0 | 11025292 | 3525334 |
+| 1 | 2970542 | 3312917 |
+| 2 | 5619125 | 3524167 |
+| 3 | 2969958 | 3295541 |
+| 4 | 3449083 | 14608166 |
+| 5 | 13858375 | 5741792 |
+| 6 | 19783916 | 5677792 |
+| 7 | 2970000 | 4996542 |
+| 8 | 2970166 | 4106042 |
+| 9 | 3058416 | 7885084 |
