@@ -384,3 +384,30 @@ refused on 335a4d45 without timeouts. Including the nine retained
 files, 555 of 559 were refused. The four equivalent survivors are
 in [mutation-survivors.tsv](mutation-survivors.tsv). That file also
 explains the independent A7 change outside the sample.
+
+## Final clean check
+
+A Git export of c50e24f9d9 ran the full check with a fresh Cargo
+target and BUN, LANE and LANE_ROOT unset. Source hashes matched
+before and after. The no-Rust build produced identical joined K,
+native library, binding and wasm. The compiler and Lean checker
+digests matched throughout. Separate negative runs refused a stale
+inherited compiler revision and each substituted executable. The
+combined library approved 2,429 of 4,306 sites with 1,877 residual.
+
+[The receipt](evidence.json) covers the 829 Rust vectors, 119 regular
+checks and 67 named faults on all four paths, the separate imported
+anchor test and 11 million generated comparisons. All 30 call sites
+returned from K. Both Rust extent substitutions, all 27 entry skips
+and all five individual site skips were refused. Core passed 887
+tests in ten suites with 19 ignored. Camera passed 147 tests in
+fourteen suites with none ignored. All 15 render cases reached K,
+three through Tree alone. The projected workspace warns about
+unused dependencies. The overlay leaves the original Revision
+import and Scopes::since unused.
+
+The final edits after export add mutation records, documentation
+and cross-references from replayed test rows. Regenerating the
+receipt with that ledger and the isolated outputs matched byte
+for byte. The 166-row shared ledger accepted the Views receipt
+with --groups --newlines. The repository npm run check passed.
