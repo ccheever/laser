@@ -12,7 +12,7 @@ The archive passed 39 three-arm tests both without Rust and after a fresh Rust h
 
 Node checks Wasm cascade admission and the embedded shader prefix. The three-arm tests include all four field bounds slots, 64-bit shader size sums above 32 bits, short output loans, unchanged producer state after refused updates, and unsupported pass and sampling requests. `oracle/byte_inputs.rs` also compares `fl_shader` and `fl_source` against Rust on 1,000,000 seeded generated inputs each (12,263 and 96,024 accepted respectively) with zero mismatches.
 
-Across seven alternating release pairs after the snapshot 006 refresh, Rust took a median 699,875 ns and K through the adapter took 1,842,334 ns. Median peak RSS was 1,998,848 bytes for Rust and 2,015,232 bytes for K. Every paired digest matched. The host load average was about 100 during this run, and both arms ran slower than the earlier 539,250 and 1,391,250 ns medians. See bench.json for individual measurements.
+Across seven alternating release pairs on compiler 335a4d45 (update 6), Rust took a median 673,875 ns and K through the adapter took 1,843,667 ns. The per-pair K/Rust ratio ranged from 2.50 to 2.81. Median peak RSS was 1,998,848 bytes for Rust and 2,015,232 bytes for K. Every paired digest matched. The host load average was about 34. The snapshot 006 run under a load of about 100 gave 699,875 and 1,842,334 ns, and the earlier run gave 539,250 and 1,391,250 ns. See bench.json for individual measurements.
 
 ## Mutation audit and compiler update 4
 

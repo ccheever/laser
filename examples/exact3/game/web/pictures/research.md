@@ -12,7 +12,7 @@ The archive passed 26 three-arm tests both without Rust and after a fresh Rust h
 
 The second Wasm check builds the release Easel library twice and runs both in Node. It compares the asset ID, arrival flag and all four refusal codes and message bytes on a fresh session. Native integration covers successful transfers. No browser ran.
 
-Across seven alternating release pairs, Rust took a median 344,541 ns and K through the adapter took 478,041 ns. Median peak RSS was 2,080,768 bytes for Rust and 2,129,920 bytes for K. Every paired digest matched. See bench.json for the individual samples.
+Across seven alternating release pairs on compiler 335a4d45 (update 6), Rust took a median 443,459 ns and K through the adapter took 583,250 ns. The per-pair K/Rust ratio ranged from 1.23 to 1.46, so K is slower here. Median peak RSS was 2,080,768 bytes for Rust and 2,129,920 bytes for K. Every paired digest matched. The host load average was about 34. The update 4 run gave 344,541 and 478,041 ns. See bench.json for the individual samples.
 
 ## Mutation audit and compiler update 4
 
