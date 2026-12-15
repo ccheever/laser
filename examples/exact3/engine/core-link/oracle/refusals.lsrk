@@ -557,10 +557,13 @@ pub fn test_cl_product_sources() -> bool:
 	let members=b"Some(const { &exact_core_plan::SOURCES.with_members() })"
 	if cl_data(f: f.as_slice(),edit dst: dst.as_mut_slice())!=members.len or not dst.as_slice().eq_at(0,members): return false
 	f[8]=0
-	f[13]=1
+	// Each resource and activity must independently request host facts.
 	let a=b"Some(const { &exact_core_plan::SOURCES.with_host_facts() })"
-	if cl_data(f: f.as_slice(),edit dst: dst.as_mut_slice())!=a.len or not dst.as_slice().eq_at(0,a): return false
-	f[13]=0
+	for i in 4..<16:
+		if i>=7 and i<12: continue
+		f[i]=1
+		if cl_data(f: f.as_slice(),edit dst: dst.as_mut_slice())!=a.len or not dst.as_slice().eq_at(0,a): return false
+		f[i]=0
 	f[11]=1
 	f[12]=1
 	let b=b"Some(const { &exact_core_plan::SOURCES.with_terminal_surface() })"
