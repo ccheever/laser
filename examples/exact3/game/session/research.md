@@ -149,3 +149,26 @@ residue on the away-from-zero path. Replaying then gave 587/587. A mutant
 survived (31/31 passed) without an exact full line. Added both signs of
 that case. No expected outputs were edited by hand.
 Final device replay passed 589 checks and refused both exact-line mutants.
+
+## View, renderer and world decisions
+
+[observed] The development overlay passed all 298 cases after adding
+clipped depth rasterization, sparse removal plans, encoding and upload
+gates, generation checks, trailer lengths, native refusal composition,
+history and value checks, tape and action policy and the development
+seed selector. These are selected operations. Renderer, Sim, lifetime
+objects, callback dispatch, panic isolation and owned handles still run
+in Rust. The publication and input comparison borrows two byte slices.
+The paint plane remains eight bytes per pixel. The dirty repair plan is
+16 bytes and works in constant time even when the last entry fills
+the hole and the last view moves at the same time.
+
+[observed] The decisions harness extracts private Rust functions, expressions
+and the painting loop. Stand-ins expose renderer writing, mock history,
+a single retained lifetime, pending work and selected faults. For the
+splitter the content provider accepts any already split table. For
+reconciliation a skipped event returns zero. The view fixture runs the
+actual dirty index update and derives the changed positions. Real integration
+still uses the unmodified reference types. The first harness build failed
+with E0433 (cannot find core in the crate root). Reexporting the pinned
+core dependency at the original path fixed it.

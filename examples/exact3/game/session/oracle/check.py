@@ -60,6 +60,9 @@ def compile_rust(source,output,release=False):
     if source.name in ['inputs.rs','moves.rs']:
         run('cargo','build','--offline','--locked','-p','exact-game-core',*(['--release'] if release else []),cwd=r)
         options+=['--extern',f'exact_game_core={t}/libexact_game_core.rlib']
+    if source.name=='inputs.rs':
+        run('cargo','build','--offline','--locked','-p','exact-gpu-device',cwd=r)
+        options+=['--extern',f'exact_gpu_device={t}/libexact_gpu_device.rlib']
     run('rustc','--edition=2021',*options,source,*dirs,'--extern',
         f'exact_game_session={t}/libexact_game_session.rlib','-o',output,cwd=r)
 
@@ -117,6 +120,13 @@ for line in P('oracle/mutations.tsv').read_text().splitlines():
     module,=[f for f in P('join').read_text().split() if old in P(f).read_text()]
     focus={'devices.lsrk':'units|hostpad|axis|resume','travel.lsrk':'units|travel','held.lsrk':'hold|take','lib.lsrk':'pixels','deliver.lsrk':'queue',
            'work.lsrk':'work','advance.lsrk':'advance|split','settings.lsrk':'settings|volume|no_capacity'}
+    for file,tests_for_file in {
+        'views':'safe|dirty', 'origin':'splitblob', 'arrive':'open|bound|encodings',
+        'hosted':'rebuild|supported|reopen','keys':'keys','publications':'history|changed',
+        'tape':'queue|retry|commit','reload':'kept|reconcile','refusal':'refusal',
+        'seed':'seeded','report':'paint'
+    }.items():
+        focus[file+'.lsrk']='policy_('+tests_for_file+')'
     if module=='clock.lsrk':
         focused=clock_tests
     else:

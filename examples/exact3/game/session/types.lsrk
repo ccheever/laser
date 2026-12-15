@@ -40,3 +40,9 @@ record GsDue:
 record GsPair:
 	high: f64
 	low: f64
+
+record GsRemoval:
+	drop_at: u32
+	fill: u32
+	moved: u32
+	visits: u32

@@ -67,3 +67,41 @@ line	p.high==distance and p.low>=0.0	p.high==distance and p.low>0.0
 line-tail	p.high== -distance and p.low<=0.0	p.high== -distance and p.low>0.0
 grid-low	if p.low>=0.0 or	if p.low<=0.0 or
 modulo	let rem=gs_rem(x: terms[i], y: distance)	let rem=0.0
+inset	v==0.0 or gs_positive(v)	gs_positive(v)
+dirty-drop	drop_at: pos	drop_at: 0
+dirty-fill	plan.fill=pos	plan.fill=n
+dirty-rename	if tail==last: moved=pos	if tail!=last: moved=pos
+dirty-visits	plan.visits=2	plan.visits=1
+split-length	n>end: return 4294967296	n>end: return 0
+prefix	as_u64(end-n)	as_u64(end)
+rgba	var set: u32=1	var set: u32=0
+astc	set=set|6	set=set|2
+bc	set=set|8	set=set|4
+waiting	not writing or copied	not writing and copied
+arrival	written and (not writing	written or (not writing
+bound	if ignored: return 1048576	if ignored: return 0
+format	format==0 or format==2	format==0 or format==1
+generation	next<=held: return 0	next<held: return 0
+early	if early: return 2	if early: return 1
+reopen	shelved and not leave_open	shelved and leave_open
+record	made!=record	made==record
+history	changed or held!=reset	changed and held!=reset
+history-wrap	return epoch+%1	return epoch+%2
+dedupe	old_born!=born or	old_born==born or
+bytes	before[i]!=after[i]	before[i]==after[i]
+coalesce	taped or not only_taped	taped and not only_taped
+supplied	only_taped) and not supplied	only_taped) and supplied
+flush	if next and flush_all:	if next or flush_all:
+retry	refused and not dropped	refused and dropped
+paused	return not paused or force	return not paused and force
+player	player==other and not gs_changed	player!=other and not gs_changed
+release	if kind==1 and not kept:	if kind==1 and kept:
+axis-cancel	if kind==2: return 2	if kind==2: return 0
+contact-cancel	if kind==3: return 3	if kind==3: return 0
+separator	dst[code.len]=58	dst[code.len]=59
+sentence	dst[start+i]=sentence[i]	dst[start+i]=0
+seed	active==requested	active!=requested
+perimeter	let two: f32=2.0	let two: f32=1.0
+centres	let half: f32=0.5	let half: f32=0.0
+depth	depth>=f32_from_bits	depth>f32_from_bits
+tint	<<32)|as_u64(tint)	<<32)|as_u64(0)

@@ -1,9 +1,11 @@
+import policies
 from pathlib import Path as P
 def harvest(r,w,compile_rust,run):
     src=r/'session/src'
     readers(src,w)
     step_sources(src,w)
     devices(src,w)
+    policies.harvest(src,w)
     cases=(r/'session/tests/admit.rs').read_text()
     def span(a,b):
         return cases[cases.index(a):cases.index(b,cases.index(a))]
@@ -29,7 +31,11 @@ def replay(text):
         op,*args=line.split()
         code=f'pub fn test_gs_{op}_{i}() -> bool:\n'
         if op in ("queue","work"):continue
-        if op=="axis":
+        policy=policies.replay(op,args)
+        if policy:
+            fn,body=policy
+            code=f'pub fn test_gs_policy_{fn}_{i}() -> bool:\n'+body
+        elif op=="axis":
             y,x,v=args
             code+=f'\treturn gs_pad_standard_axis(vertical: {y}, bits: {x})=={v}\n'
         elif op=="hostpad":

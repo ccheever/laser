@@ -92,3 +92,95 @@ section('devices/data.rs','        let value = match axis {','        Self::Axis
 section('devices/data.rs','pub(super) fn check(', '/// The digest',Path('oracle/adapter/resume.rs').read_text())
 section('devices/travel.rs','#[derive(Default, Clone)]','#[derive(Default)]',Path('oracle/adapter/travel.rs').read_text())
 replace('devices/travel.rs','delta.iter().all(|v| v.abs() <= (1u64 << 53) as f64)','crate::ffi::gs_travel_valid(delta[0],delta[1]).unwrap()')
+section('views.rs','    fn remove_dirty(', '    fn touch_dirty(','''
+    fn remove_dirty(&mut self,at:usize,last:usize){
+        let slot=|i:usize| self.dirty_at[i].map_or(0,|p|(p+1).try_into().unwrap());
+        let plan=crate::ffi::gs_remove_dirty(at as u32,last.try_into().unwrap(),slot(at),slot(last),
+            self.dirty.len().try_into().unwrap(),self.dirty.last().copied().unwrap_or(0) as u32).unwrap();
+        if plan.drop_at!=0 {self.dirty.swap_remove(plan.drop_at as usize-1);}
+        if plan.fill!=0 {
+            let i=plan.fill as usize-1;
+            self.dirty_at[self.dirty[i]]=Some(i);
+        }
+        if plan.moved!=0 {self.dirty[plan.moved as usize-1]=at;}
+        self.dirty_at.swap_remove(at);
+        for _ in 0..plan.visits {self.touch_dirty();}
+    }
+''')
+section('views.rs','    if [top, right, bottom, left]', '        Ok(())','''
+    if crate::ffi::gs_safe(top,right,bottom,left).unwrap(){
+''')
+section('origin.rs','    let at = bytes.len().saturating_sub(4);','    let (source, _, _) = supplied', '''
+    let at=bytes.len().saturating_sub(4);
+    let save=crate::ffi::gs_split_blob(bytes).unwrap();
+    if save>u32::MAX as u64{return Err(refused(exact_game_core::LoadError::NotASave));}
+    let save=save as usize;
+''')
+section('arrive.rs','    let mut set = EncodingSet::RGBA8;', '    set\n}', '''
+    let mask=crate::ffi::gs_encodings(caps.0).unwrap();
+    let mut set=EncodingSet::EMPTY;
+    for enc in [Encoding::Rgba8,Encoding::Astc4x4,Encoding::Astc8x8,Encoding::Bc7] {
+        if mask&(1<<(enc as u32))!=0 {set=set.with(enc);}
+    }
+''')
+path=src/'arrive.rs'
+test='if a.written && (!renderer.writing() || copied)'
+assert path.read_text().count(test)==2
+path.write_text(path.read_text().replace(test,'if crate::ffi::gs_open(a.written,a.written && renderer.writing(),copied).unwrap()'))
+replace('arrive.rs','[a.bound, BOUND][usize::from(ignored)]','crate::ffi::gs_bound(a.bound,ignored).unwrap()')
+replace('hosted/native.rs','Format::Rgba8Unorm | Format::Bgra8Unorm => Ok(())','f if crate::ffi::gs_supported(f as u32).unwrap() => Ok(())')
+replace('lib.rs','if generation <= s.generation {','let action=ffi::gs_rebuild(s.generation,generation,s.seeded(Seed::RebuildCommitsFirst)).unwrap(); if action==0 {')
+replace('lib.rs','if s.seeded(Seed::RebuildCommitsFirst) {','if action==2 {')
+replace('lib.rs','s.arriving |= s.arrive.is_some() && !s.seeded(Seed::RebuildLeavesGateOpen);','s.arriving=ffi::gs_reopen(s.arriving,s.arrive.is_some(),s.seeded(Seed::RebuildLeavesGateOpen)).unwrap();')
+replace('keys.rs','if self.renderer.is_some() {','if !crate::ffi::gs_keys(self.renderer.is_some(),true).unwrap() {')
+replace('keys.rs','self.renderer.as_ref().ok_or(', 'self.renderer.as_ref().filter(|_|crate::ffi::gs_keys(true,false).unwrap()).ok_or(')
+replace('publications.rs','if !reset && held.born() == value.born() && held.bytes() == value.bytes() {',
+    'if !crate::ffi::gs_changed(reset,held.born(),value.born(),held.bytes(),value.bytes()).unwrap() {')
+replace('publications.rs','if lifetime_changed || self.reset != sim.looks().reset_serial() {',
+    'let epoch=crate::ffi::gs_history(self.epoch,self.reset,sim.looks().reset_serial(),lifetime_changed).unwrap(); if self.epoch!=epoch {')
+replace('publications.rs','self.epoch = self.epoch.wrapping_add(1);','self.epoch=epoch;')
+section('tape.rs','        let holds = self.taped', '            let anchor = match slot','''
+        let action=crate::ffi::gs_queue(p.phase==PointerPhase::Move,next,self.taped.is_some(),
+            self.seeded(Seed::CoalesceOnlyTaped),self.supplied,self.seeded(Seed::FlushEveryContact)).unwrap();
+        if action==1 {
+''')
+replace('tape.rs','if next && self.seeded(Seed::FlushEveryContact) {','if action==2 {')
+replace('tape.rs','if queued.is_err() && !self.seeded(Seed::RefusedMoveDropped) {',
+    'if crate::ffi::gs_retry(queued.is_err(),self.seeded(Seed::RefusedMoveDropped)).unwrap() {')
+replace('tape.rs','if self.sim_mut().is_paused() && !self.seeded(Seed::CommitWhilePaused) {',
+    'if !crate::ffi::gs_commit(self.sim_mut().is_paused(),self.seeded(Seed::CommitWhilePaused)).unwrap() {')
+section('reload.rs','                let kind = match event.kind {','                s.queue(InputEvent {','''
+                let (kind,kept)=match &event.kind{
+                    InputKind::Pressed(name)=>(1,still_held.iter().any(|(p,a)|
+                        crate::ffi::gs_kept(event.player.0 as u32,p.0 as u32,name.as_bytes(),a.as_bytes()).unwrap())),
+                    InputKind::Axis(..)=>(2,false),
+                    _=>(3,false)
+                };
+                let kind=match (crate::ffi::gs_reconcile(kind,kept).unwrap(),event.kind) {
+                    (0,_)=>continue,
+                    (1,InputKind::Pressed(name))=>InputKind::Released(name),
+                    (2,InputKind::Axis(name,_))=>InputKind::Axis(name,[0.0;2]),
+                    (3,other)=>match other.cancelled_pointer(){Some(p)=>p,None=>continue},
+                    _=>unreachable!()
+                };
+''')
+replace('refusal.rs','format!("{}: {}", r.code, r.sentence)','''
+        let mut bytes=vec![0;r.code.len()+2+r.sentence.len()];
+        let n=crate::ffi::gs_refusal(r.code.as_bytes(),r.sentence.as_bytes(),&mut bytes).unwrap();
+        assert_eq!(n as usize,bytes.len());
+        String::from_utf8(bytes).unwrap()''')
+section('lib.rs','        #[cfg(debug_assertions)]\n        return self.seed == Some(_seed);','\n    }','''
+        #[cfg(debug_assertions)]
+        let active=self.seed.map_or(u32::MAX,|s|s as u32);
+        #[cfg(not(debug_assertions))]
+        let active=u32::MAX;
+        ffi::gs_seeded(active,_seed as u32,cfg!(debug_assertions)).unwrap()''')
+replace('report.rs','vec![([0u8; 4], 0f32);','vec![0u64;')
+replace('report.rs','2. * ((right - left).abs() + (bottom - top).abs())','crate::ffi::gs_perimeter(left,top,right,bottom).unwrap()')
+section('report.rs','        let x0 =','        if let Some(entry) = colours.get_mut(rgba)', '''
+        assert!(crate::ffi::gs_paint(&mut painted,width,height,left,top,right,bottom,p.depth,
+            u32::from_le_bytes(p.tint)).unwrap());
+    }
+    for word in painted {
+        let rgba=(word as u32).to_le_bytes();
+''')

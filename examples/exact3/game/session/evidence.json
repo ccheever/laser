@@ -183,5 +183,11 @@
     },
     "ir": "d9de24f60e8db169068418399bd22e2748f56be8ac40b8f08777c4a2ee025fe1",
     "commit": "d90da2df"
+  },
+  "pending_build": {
+    "functions": 90,
+    "approved": 191,
+    "residual": 110,
+    "ir": "784ed316836de53e3dea31a79e9c96abc267c3e6177ef678d1b571db276f40ab"
   }
 }

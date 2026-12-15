@@ -8,6 +8,7 @@ mod readers;
 mod reload;
 mod advance;
 mod devices;
+mod policies;
 include!("settings.rs");
 include!("scripts.rs");
 include!("contact.rs");
@@ -77,6 +78,7 @@ fn vectors(){
     readers::capture(&mut w);
     advance::record(&mut w);
     devices::record(&mut w);
+    policies::record(&mut w);
     let s=Session::new(1,1);
     for p in [0.,-0.,-1.,0.125,0.5,1.,1.25,2.5,4096.,8192.,8192.5,f32::INFINITY,f32::NAN,f32::MAX]{
         for scale in [0.5,1.,2.,f32::NAN]{
@@ -87,3 +89,4 @@ fn vectors(){
         }
     }
 }
+pub use exact_game_core as core;
