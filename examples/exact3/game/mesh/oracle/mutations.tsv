@@ -50,3 +50,5 @@ tint-divisor	/130050	/130051
 merge-tail	if mid>n: mid=n	if false: mid=n
 merge-exhausted	a<mid and gmsh_compare	a<=mid and gmsh_compare
 empty-keys	if n==0: return 0\n\tlet stride=pool.len/4	if false: return 0\n\tlet stride=pool.len/4
+late-conflict	if p[at+14]!=0 and (p[at+14]!=owner or not gmsh_same_scope(p: p.tail(0), at:, scope:)):	if false:
+bound-result	p[slot*GMSH_PART+11]=1\n\treturn true	p[slot*GMSH_PART+11]=1\n\treturn false

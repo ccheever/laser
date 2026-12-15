@@ -353,7 +353,7 @@ fn gmsh_transfer_edges() -> bool:
 	if gmsh_leaving(rows: rows.as_slice(), last: 1, model: 0, part: 0): return false
 	if not gmsh_leaving(rows: rows.as_slice(), last: 1, model: 1, part: 0): return false
 	if not gmsh_leaving(rows: rows.as_slice(), last: 1, model: 0, part: 1): return false
-	p[11]=1
+	if not gmsh_bound(edit p: p.as_mut_slice(), slot: 0): return false
 	p[14]=9
 	if not gmsh_tint(edit p: p.as_mut_slice(), at: 0, tint: 8, edit log: log.as_mut_slice()): return false
 	if not gmsh_claims_by_owner(p: p.as_slice(), scope: 0, edit work: work.as_mut_slice()): return false
@@ -371,6 +371,11 @@ fn gmsh_transfer_edges() -> bool:
 	rows[2]=2
 	if gmsh_sync(s: s.as_slice(), models: models.as_slice(), edit p: p.as_mut_slice(), meshes: empty, rows: rows.as_slice(), scope: 0, edit log: log.as_mut_slice(), edit work: work.as_mut_slice())!=1: return false
 	if log[1]!=2 or p[39]!=0: return false
+	// The fault bypasses preflight. Pass two must still refuse an occupied
+	// destination, identify the part and preserve the original claim.
+	rows[2]=0
+	if gmsh_sync(s: s.as_slice(), models: models.as_slice(), edit p: p.as_mut_slice(), meshes: empty, rows: rows.as_slice(), scope: 0, edit log: log.as_mut_slice(), edit work: work.as_mut_slice())!=2: return false
+	if log[0]!=0 or log[1]!=0 or p[14]!=8 or p[39]!=0: return false
 	// Two changes to the same owner. No release may occur on pass two.
 	rows[2]=1
 	rows[6]=7
