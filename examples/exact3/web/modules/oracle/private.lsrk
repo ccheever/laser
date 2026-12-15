@@ -419,3 +419,49 @@ pub fn test_web_modules_bridge_diagnostic_duplicate() -> bool:
 	let expected=b"duplicate field \x60files\x60 at line 2 column 0"
 	let n=web_world_bridge_diagnostic(manifest: raw, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())
 	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+pub fn test_web_modules_diagnostic_null_full_prefix() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 14]=fixed_new()
+	var pos: u32=0
+	if web_modules_wrong_type(tag: 7, want: 1, bits: 0, raw: b"null", edit dst: dst.as_mut_slice(), edit pos:): return false
+	return pos==14 and dst.as_slice().eq_at(0,b"invalid type: ")
+
+pub fn test_web_modules_graph_wrong_inputs() -> bool:
+	facets fuel
+	var tape: FixedArray[u32, 64]=fixed_new()
+	var doc: FixedArray[u8, 64]=fixed_new()
+	var names: FixedArray[u8, 32]=fixed_new()
+	var ends: FixedArray[u32, 4]=fixed_new()
+	var meta: FixedArray[u32, 3]=fixed_new()
+	let raw=b"{\"inputs\":[],\"outputs\":{}}"
+	return web_modules_graph(raw:, edit tape: tape.as_mut_slice(), edit normalized: doc.as_mut_slice(), edit names: names.as_mut_slice(), edit ends: ends.as_mut_slice(), edit meta: meta.as_mut_slice())== -5
+
+pub fn test_web_modules_message_integer_bounds() -> bool:
+	facets fuel
+	var n: u64=0
+	if not web_modules_uint(s: b"+0004294967295", plus: true, max: 4294967295, edit n:) or n!=4294967295: return false
+	if web_modules_uint(s: b"+", plus: true, max: 4294967295, edit n:): return false
+	if web_modules_uint(s: b"1\xff", plus: false, max: 4294967295, edit n:): return false
+	if web_modules_scalar(kind: 2, shape: b"{\"str\":18446744073709551615}")!=1: return false
+	if web_modules_scalar(kind: 2, shape: b"{\"str\":18446744073709551616}")!=0: return false
+	return web_modules_scalar(kind: 2, shape: b"{\"str\":-1}")==0
+
+pub fn test_web_modules_table_large_end() -> bool:
+	facets fuel
+	var ends: FixedArray[u32, 2]=fixed_new()
+	ends[0]=1
+	ends[1]=0xffffffff
+	if web_modules_table(data: b"a", ends: ends.as_slice()): return false
+	ends[1]=1
+	return web_modules_table(data: b"a", ends: ends.as_slice()) and web_modules_has(data: b"a", ends: ends.as_slice(), name: b"")
+
+pub fn test_web_modules_children_options() -> bool:
+	facets fuel
+	let expected=b"[{tag:'canvas',key:'w7'+k,attrs:{'data-exact-world':\"g\",style:\"position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;z-index:-1;\",tabindex:'0','data-world-options':\"{}\",'data-world-cursor':''},children:[],world:\"g\",worldScale:2},...kids]"
+	var dst: FixedArray[u8, 320]=fixed_new()
+	for i in 0..<2:
+		let n=web_world_children(site: 7, admitted: 1, bundle: 1, cursor: 1, name: b"g", options: b"{}", scale: b"2", children: b"kids", edit dst: dst.as_mut_slice().take_mut(expected.len-i))
+		if i==0 and (n!=as_i64(expected.len) or not dst.as_slice().eq_at(0,expected)): return false
+		if i==1 and n!= -1: return false
+	return true

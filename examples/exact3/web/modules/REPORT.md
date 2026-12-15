@@ -29,6 +29,17 @@ combined gate and ./check.sh bench for baseline.csv.
 - Optimized native, ASan/UBSan, Pilot and wasm32 passed 205 cases each,
   comprising 175 harvested Rust answers and 30 private checks. The
   separate wire fault and all 20 directed changes were refused.
+- The initial sample across all 15 K files rejected 87 of 93 mutations.
+  All 40 message edits and 37 of the 40 common helper edits failed.
+  The three equivalent edits in common.lsrk are explained individually
+  in mutation-survivors.tsv. See mutation-results.tsv for every outcome.
+- The other three survivors exposed missing tests for a full diagnostic
+  buffer, a non-object graph input and quoted world options. Five new
+  tests include those cases and two integer and offset boundary checks.
+  ./check.sh recheck matched both pins and the production source hash,
+  passed 210 cases on each target and rejected all three repeated faults.
+  See oracle/recheck.json. The original combined run retains its failing
+  mutation status in evidence.json.
 - The source check found 138 declarations, eight variable-needle sites
   and ten unique rows. New tests cover unequal slices, nonzero offsets,
   short writes, malformed layouts, stale replies and exact diagnostics.

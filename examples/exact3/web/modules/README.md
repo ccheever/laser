@@ -130,6 +130,7 @@ sanitize. The pinned Rust checkout is only needed for oracle work.
 | Command | Work |
 |---|---|
 | ./check.sh k | Build and run the checked-in replay on native, sanitizer, Pilot and Wasm. Verify native and wasm32 release artifacts with Lean. |
+| ./check.sh recheck | Verify the pins and source hash, rerun the K suite, then repeat the seeded samples for files with unexplained survivors in mutation-results.tsv. Write oracle/recheck.json. |
 | ./check.sh isolated | Reharvest and compare Rust answers, run the K checks, seed directed edits and sample 40 edits per message implementation file and one per other K file. Write evidence.json. |
 | ./check.sh | Run isolated checks, generated comparisons, stock controls and full linked web and routes suites. Fail on any unresolved difference or failed suite. |
 | ./check.sh bench | Run the optimized enabled pagehide wiring workload and write raw pairs to baseline.csv. |
@@ -139,6 +140,11 @@ and requires failure with either native binding skipped. The results are
 in oracle/skip-message.json. The harness projects immutable lowered rows.
 It uses JSON only to read the oracle fixtures and to reconstruct input
 bytes held by the delivery owner.
+
+For a separate stock comparison, run python3 -B oracle/stock_cases.py
+with RUST_TREE set. This uses the prior full-linked-failures.txt as the
+list of cases and records the results and the exact command in
+oracle/stock-cases.json. A failing stock test keeps its failing exit.
 
 The default check also writes integration.json. For each observed ABI
 entry with a runnable passing Rust test, the driver reruns that executable
@@ -152,7 +158,7 @@ with the lane environment and RUST_TREE set. It exits nonzero for open
 differences. The original octet-loop compiler reduction has its own command
 in BLOCKERS.md. These probes are excluded from the production join.
 
-Scaffolding has 1,155 handwritten Rust lines in oracle/adapter and 2,636
+Scaffolding has 1,155 handwritten Rust lines in oracle/adapter and 2,759
 lines across check.sh and the top-level Python, Rust, Wasm and K sources
 in oracle. Generated bindings, replay source, logs and vectors are excluded.
 The 2,586 production K lines include the scripts and scalar tables.

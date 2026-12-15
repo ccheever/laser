@@ -6,6 +6,7 @@ if [[ -n "${LANE_ROOT:-}" ]]; then
     export RUST_TREE="${RUST_TREE:-$LANE_ROOT/rust}"
 fi
 export TMPDIR="$CARGO_TARGET_DIR/web_modules"
+if [[ "${1:-}" == recheck ]]; then export TMPDIR="$TMPDIR/replay"; fi
 mkdir -p "$TMPDIR" "$LASER_CACHE_DIR"
 export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_NET_OFFLINE=true
 exec python3 -B oracle/check.py "$@"

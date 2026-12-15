@@ -63,7 +63,7 @@ def origin_comparison():
                 different=different,output=str(path))
 
 def main():
-    if mode not in ('check','isolated','bench','test','k','evidence','harvest'):
+    if mode not in ('check','isolated','bench','test','k','recheck','evidence','harvest'):
         raise SystemExit(f'unknown check mode {mode}')
     for p in P('vendor/base').glob('*/*.lsrk'):
         latest=P('../../base/snapshot')/p.parent.name
@@ -80,7 +80,7 @@ def main():
     stats["audit"]=audit(body)
     run(laser,"check",src)
     stats['sha256']=hashlib.sha256(body.encode()).hexdigest()
-    if mode not in ['k','test']:
+    if mode not in ['k','test','recheck']:
         stats['rustc']=run('rustc','--version').strip()
         harvest()
         if mode!='bench': vectors.harvest(run,tmp,mode=='harvest')
@@ -112,6 +112,18 @@ def main():
     run(laser,'build',path,'--release','--lean','--target=wasm32','-o',wasm)
     stats['rung2']['wasm32']=json.loads(run('node','oracle/wasm.mjs',wasm,str(result['passed'])))
     if mode=='k': return
+    if mode=='recheck':
+        from mutate import recheck
+        previous=json.loads(P('evidence.json').read_text())
+        for field in ('compiler_pin','rust_pin','sha256'):
+            assert previous[field]==stats[field],field
+        stats['rung2']['private']=P('oracle/private.lsrk').read_text().count('pub fn test_')
+        stats['rung2']['vectors']=result['passed']-stats['rung2']['private']
+        stats['sample_sha256']=hashlib.sha256(P('mutation-results.tsv').read_bytes()).hexdigest()
+        results=recheck(tmp)
+        stats['rung2']['recheck']=results
+        P('oracle/recheck.json').write_text(json.dumps(stats,indent=2)+'\n')
+        sys.exit(int(any(row['failed'] for row in results)))
     from concurrent.futures import ThreadPoolExecutor
     from integration import integrate
     pool=ThreadPoolExecutor(max_workers=2)
