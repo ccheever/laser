@@ -18,6 +18,7 @@ fn main() {
         directories: Some(&dirs),
         ..FsContext::new(&grants)
     };
+    same_file(dir.path(), &ctx);
     let tree = dir.path().join("tree");
     let deep = tree.join("x/".repeat(72));
     std::fs::create_dir_all(&deep).unwrap();
@@ -261,5 +262,43 @@ fn window_edges() {
                 println!("window error {}", message.strip_suffix(&path).unwrap());
             }
         }
+    }
+}
+
+fn same_file(dir: &std::path::Path, ctx: &FsContext) {
+    let source = dir.join("same");
+    std::fs::write(&source, b"preserve").unwrap();
+    std::fs::hard_link(&source, dir.join("alias-copy")).unwrap();
+    for target in [
+        "app:/data/same",
+        "app:/cache/alias-copy",
+        "app:/tmp/another",
+    ] {
+        let r = run_with_context(ctx, FsOp::CopyFile, "app:/data/same", Some(target), None);
+        println!(
+            "copy identity {target} {r:?} {:?}",
+            std::fs::read(&source).unwrap()
+        );
+    }
+    let alias = "/nonexistent_audit_a/";
+    let mut roots = FsRoots {
+        known_folder: Some(std::sync::Arc::new(|_| {
+            Ok(std::path::PathBuf::from("/").into())
+        })),
+        ..Default::default()
+    };
+    let _guard = roots
+        .guard_known_folders(
+            &GrantSet::none(),
+            &[("desktop", "/nonexistent_audit_a".into())],
+            &[alias.into()],
+        )
+        .unwrap();
+    let resolver = roots.known_folder.as_ref().unwrap();
+    for role in ["music", "desktop"] {
+        println!(
+            "guard {role} {:?}",
+            resolver(role).err().and_then(|e| e.raw_os_error())
+        );
     }
 }

@@ -133,7 +133,21 @@ def individual(real):
     # completion. Later calls, including cleanup in Drop, run normally.
     # No test-only branches in the adapter itself.
     pattern = r"(?m)^pub fn (efs_\w+)\(.*\) -> Result<.*> \{"
+    wrong = {
+        "efs_guard_check": ("return Ok(true);", ["vectors","extra"]),
+        "efs_copy": ("return Ok(0);", ["extra"]),
+        "efs_admit_operation": ("return Ok(true);", ["vectors"]),
+        "efs_publish_source": ("span[..3].copy_from_slice(&[0,0,path.len() as u32]); return Ok(0);", ["extra"]),
+    }
     def fault(match):
+        inject = ""
+        if match[1] in wrong:
+            inject = """
+    if std::env::var("EFS_WRONG").as_deref() == Ok("%s") {
+        eprintln!("WRONG %s");
+        %s
+    }
+""" % (match[1],match[1],wrong[match[1]][0])
         return match[0] + """
     static SEEN: std::sync::Once = std::sync::Once::new();
     let mut skip = false;
@@ -142,7 +156,7 @@ def individual(real):
         skip = std::env::var("EFS_SKIP").as_deref() == Ok("%s");
     });
     if skip { return Err(LaserError::Fail(58193)); }
-""" % (match[1], match[1])
+""" % (match[1], match[1]) + inject
 
     src = real.read_text()
     instrumented = s/"instrumented.rs"
@@ -170,20 +184,35 @@ def individual(real):
     finally:
         os.environ["K_BINDINGS"] = str(real)
     refused = {}
+    phase["wrong_answers"] = {}
     for tag, (args, expected) in suites.items():
         cmd = [s/("fault_"+tag), *args]
-        def replay(skip):
-            phase["commands"].append("EFS_SKIP="+skip+" "+shlex.join(["$TMPDIR/"+cmd[0].name,*args]))
+        def replay(skip, value=""):
+            phase["commands"].append("EFS_SKIP="+skip+" EFS_WRONG="+value+" "+shlex.join(["$TMPDIR/"+cmd[0].name,*args]))
             with tempfile.TemporaryDirectory(dir=s) as folder:
                 (Path(folder)/"src").mkdir()
                 return sp.run(cmd, text=True, capture_output=True, timeout=60,
-                              env=dict(os.environ, EFS_SKIP=skip, FIXTURE_ROOT=folder))
+                              env=dict(os.environ, EFS_SKIP=skip, EFS_WRONG=value, FIXTURE_ROOT=folder))
         baseline = replay("")
         assert baseline.returncode==0, baseline.stderr
         if expected is not None:
             assert baseline.stdout==expected, tag
         reached = set(re.findall(r"^CALL (efs_\w+)$", baseline.stderr, re.M))
         assert reached, tag
+        for name, (_, programs) in wrong.items():
+            if tag not in programs:
+                continue
+            assert name in reached and expected is not None, (tag,name)
+            result = replay("", name)
+            assert "WRONG "+name in result.stderr, (tag,name)
+            assert result.returncode or result.stdout!=expected, (tag,name,"wrong answer survived")
+            if tag=="extra" and name in ("efs_guard_check","efs_copy"):
+                prefix = "guard desktop " if name=="efs_guard_check" else "copy identity "
+                def observations(text):
+                    return [line for line in text.splitlines() if line.startswith(prefix)]
+                assert result.returncode==0 and observations(result.stdout)
+                assert observations(result.stdout)!=observations(expected)
+            phase["wrong_answers"].setdefault(name,{})[tag] = "test failure" if result.returncode else "output mismatch"
         for name in sorted(reached - refused.keys()):
             result = replay(name)
             assert result.returncode and "Fail(58193)" in result.stderr, (name,tag,result.stderr[-700:])
@@ -293,6 +322,13 @@ def integrate():
     creates=run(s/"k_create")
     assert creates==Path("oracle/private.txt").read_text()[Path("oracle/private.txt").read_text().index("pub fn test_efs_create_0"):]
     phase["private_creates"]=creates.count("pub fn test_efs_")
+    compile_rs("oracle/admission.rs","admission","--extern","adapter="+str(bridge),
+               "-Lnative="+str(s),"-lstatic=efs",deps=("exact_fs","exact_grants"))
+    result=run(s/"admission").strip()
+    seed, count, admitted = map(int, result.split()[1::2])
+    assert count>=1_000_000 and 0<admitted<count
+    phase["admission"]=dict(seed=seed,cases=count,admitted=admitted)
+    print("Grant decisions",result,flush=True)
     compile_rs("oracle/wide.rs","wide","--extern","adapter="+str(bridge),
                "-Lnative="+str(s),"-lstatic=efs",deps=("exact_fs","libc","tempfile"))
     result=run(s/"wide").splitlines()
@@ -416,7 +452,7 @@ def check():
         if label=="publish before sync":
             selected+=re.search(r"(?m)^pub fn test_efs_private_cleanup.*\n(?:  .*\n)+",helpers)[0]
         # Pin the function when several declarations contain a snippet.
-        scope = {"doc pair":"efs_dispatch_error","unknown app":"efs_app_error","publish before sync":"efs_atomic","atomic rollback":"efs_atomic",
+        scope = {"grant spelling":"efs_grant_components","m8 dot separator":"efs_anchor","doc pair":"efs_dispatch_error","unknown app":"efs_app_error","publish before sync":"efs_atomic","atomic rollback":"efs_atomic",
                  "regular source":"efs_create_step","guest redaction":"efs_guest",
                  "IO context":"efs_from_io","extension":"efs_extend","grant diagnostic":"efs_line_error","document atomic":"efs_doc_atomic"}
         if label in scope:
@@ -452,12 +488,19 @@ def check():
         if key == "rung1":
             native()
         else:
-            if platform.system()=="Darwin" and not shutil.which("wasm-ld"):
-                phase["skipped"]="Wasm link and Node execution require wasm-ld"
-                print(phase["skipped"],flush=True)
-                continue
             sysroot = Path(run("rustc","--print","sysroot",cwd=rust).strip())
             report["RUST_SYSROOT"]=str(sysroot)
+            if not shutil.which("wasm-ld"):
+                host = re.search(r"^host: (.+)$", run("rustc","-vV",cwd=rust), re.M)[1]
+                bundled = sysroot/"lib"/"rustlib"/host/"bin"/"gcc-ld"
+                if not (bundled/"wasm-ld").is_file():
+                    phase["skipped"]="Wasm link and Node execution require wasm-ld"
+                    print(phase["skipped"],flush=True)
+                    continue
+                os.environ["PATH"]=str(bundled)+os.pathsep+os.environ["PATH"]
+                phase["linker"]="rustc bundled wasm-ld"
+            else:
+                phase["linker"]="wasm-ld on PATH"
             rt = next((sysroot/"lib/rustlib/wasm32-unknown-unknown/lib").glob("libcompiler_builtins-*.rlib"))
             run(laser,"build",replay,"--target=wasm32","--lean","--release","--wasm-ld-arg",rt,"--wasm-ld-arg=-zstack-size=1048576","-o",s/"efs.wasm")
             phase["passed"] = int(run("node","oracle/wasm.js",s/"efs.wasm").split()[-1])

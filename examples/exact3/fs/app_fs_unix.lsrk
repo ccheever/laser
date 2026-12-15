@@ -399,3 +399,8 @@ pub fn efs_append_name(edit starts: Slice[u32],edit data: Slice[u8],i: u32,used,
 	if charge==efs_MAX: return charge
 	starts[i+1]=gr_put(edit dst: data,p: pos,s: name)
 	return charge
+
+// The Unix copy operation rejects aliases before truncating the target.
+pub fn efs_copy_detail(edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return efs_from_io(context: b"filesystem",detail: b"copy requires distinct regular files",edit dst:)

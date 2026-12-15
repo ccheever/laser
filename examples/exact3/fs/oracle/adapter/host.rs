@@ -421,7 +421,9 @@ pub(crate) fn execute(
                 let b = f.metadata()?;
                 let err = efs_copy(kind(a), kind(&b), a.dev(), a.ino(), b.dev(), b.ino()).unwrap();
                 if err != 0 {
-                    return Err(error(err, "copy requires distinct regular files"));
+                    let mut dst = [0; 64];
+                    let n = efs_copy_detail(&mut dst).unwrap();
+                    return Err(error(err, std::str::from_utf8(&dst[..n as usize]).unwrap()));
                 }
                 target = Some(f);
             }

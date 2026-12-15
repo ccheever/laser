@@ -1242,6 +1242,50 @@ pub fn test_efs_directcopy_9() -> bool:
 	let code=efs_dispatch(op: 9,path: p,to: t,has: true,context: 9,rights: 1,other: 2,limit: 100,direct: true)
 	if code!=0: return false
 	return true
+pub fn test_efs_numeric_0() -> bool:
+	facets no_gc, fuel
+	let data=b"\x2b\x32\x31\x34\x37\x34\x38\x33\x36\x34\x37\x0a"
+	return efs_mode(data)==4095 and efs_timeout(data)==600000
+pub fn test_efs_numeric_1() -> bool:
+	facets no_gc, fuel
+	let data=b"\x35\x39\x39\x39\x39\x39"
+	return efs_mode(data)==1983 and efs_timeout(data)==599999
+pub fn test_efs_numeric_2() -> bool:
+	facets no_gc, fuel
+	let data=b"\x36\x30\x30\x30\x30\x30"
+	return efs_mode(data)==1984 and efs_timeout(data)==600000
+pub fn test_efs_numeric_3() -> bool:
+	facets no_gc, fuel
+	let data=b"\x36\x30\x30\x30\x30\x31"
+	return efs_mode(data)==1985 and efs_timeout(data)==600000
+pub fn test_efs_numeric_4() -> bool:
+	facets no_gc, fuel
+	let data=b"\x32\x30\x34\x37"
+	return efs_mode(data)==2047 and efs_timeout(data)==2047
+pub fn test_efs_numeric_5() -> bool:
+	facets no_gc, fuel
+	let data=b"\x32\x30\x34\x38"
+	return efs_mode(data)==2048 and efs_timeout(data)==2048
+pub fn test_efs_numeric_6() -> bool:
+	facets no_gc, fuel
+	let data=b"\x34\x30\x39\x35"
+	return efs_mode(data)==4095 and efs_timeout(data)==4095
+pub fn test_efs_numeric_7() -> bool:
+	facets no_gc, fuel
+	let data=b"\x34\x30\x39\x36"
+	return efs_mode(data)==0 and efs_timeout(data)==4096
+pub fn test_efs_numeric_8() -> bool:
+	facets no_gc, fuel
+	let data=b"\x30"
+	return efs_mode(data)==0 and efs_timeout(data)==0
+pub fn test_efs_numeric_9() -> bool:
+	facets no_gc, fuel
+	let data=b"\x34\x32\x39\x34\x39\x36\x37\x32\x39\x36"
+	return efs_mode(data)==4294967295 and efs_timeout(data)==600000
+pub fn test_efs_numeric_10() -> bool:
+	facets no_gc, fuel
+	let data=b"\x2d\x31"
+	return efs_mode(data)==4294967295 and efs_timeout(data)==0
 pub fn test_efs_control_0() -> bool:
 	facets no_gc, fuel
 	return efs_quote_size(b"\x00")==8
@@ -1329,3 +1373,15 @@ pub fn test_efs_components_12() -> bool:
 pub fn test_efs_components_13() -> bool:
 	facets no_gc, fuel
 	return (efs_protect(refused: 0,role: 1,links: 1,spelt: b"\x2f\x61\x2f\x2e",real: b"/other",prefix: b"\x2f\x2f\x61",actual: b"/different")==2)==true
+pub fn test_efs_components_14() -> bool:
+	facets no_gc, fuel
+	return (efs_protect(refused: 0,role: 1,links: 1,spelt: b"\x00\x2f\x00\x2e\x61\x2f\x2f\x00",real: b"/other",prefix: b"\x2e\x2f\x2e\x2f",actual: b"/different")==2)==false
+pub fn test_efs_components_15() -> bool:
+	facets no_gc, fuel
+	return (efs_protect(refused: 0,role: 1,links: 1,spelt: b"\x2e\x2f\x78",real: b"/other",prefix: b"\x2e\x2f\x2e\x2f",actual: b"/different")==2)==true
+pub fn test_efs_components_16() -> bool:
+	facets no_gc, fuel
+	return (efs_protect(refused: 0,role: 1,links: 1,spelt: b"\x78",real: b"/other",prefix: b"\x2e\x2f",actual: b"/different")==2)==false
+pub fn test_efs_components_17() -> bool:
+	facets no_gc, fuel
+	return (efs_protect(refused: 0,role: 1,links: 1,spelt: b"\x2e\x2e\x2f\x78",real: b"/other",prefix: b"\x2e\x2e",actual: b"/different")==2)==true
