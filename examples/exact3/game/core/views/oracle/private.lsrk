@@ -96,6 +96,7 @@ pub fn test_gc_views_overlay_cancel() -> bool:
 	var rows: FixedArray[u64, 10]=fixed_new()
 	var order: FixedArray[u32, 1]=fixed_new()
 	var free_slots: FixedArray[u32, 1]=fixed_new()
+	var index: FixedArray[u32, 12]=fixed_new()
 	var edits: FixedArray[u64, 10]=fixed_new()
 	var log: FixedArray[u64, 7]=fixed_new()
 	var retired: FixedArray[u64, 1]=fixed_new()
@@ -106,9 +107,9 @@ pub fn test_gc_views_overlay_cancel() -> bool:
 	if gc_view_tick_ordered_instance(edit run:, edit bytes: bytes.as_mut_slice(), first: 0, channel: b"")!=8 or run.ordered!=1: return false
 	let key=gc_view_tick_look(entity: GcEntity(index: 0, generation: 1), look: 3)
 	if gc_views_begin(edit view:, rows: rows.as_slice(), order: order.as_slice(), edit retired: retired.as_mut_slice())!=0: return false
-	if gc_views_declare(edit view:, rows: rows.as_slice(), order: order.as_slice(), free_slots: free_slots.as_slice(), keys: b"", edit edits: edits.as_mut_slice(), key:, value: 42)!=0: return false
+	if gc_views_declare(edit view:, rows: rows.as_slice(), order: order.as_slice(), free_slots: free_slots.as_slice(), keys: b"", edit edits: edits.as_mut_slice(), edit index: index.as_mut_slice(), key:, value: 42)!=0: return false
 	var report=GcViewReport(added: 99, changed: 0, removed: 0, kept: 0)
-	if gc_views_apply(edit view:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit free_slots: free_slots.as_mut_slice(), keys: b"", edit edits: edits.as_mut_slice(), edit log: log.as_mut_slice(), edit retired: retired.as_mut_slice(), edit report:): return false
+	if gc_views_apply(edit view:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit free_slots: free_slots.as_mut_slice(), keys: b"", edit edits: edits.as_mut_slice(), edit index: index.as_mut_slice(), edit log: log.as_mut_slice(), edit retired: retired.as_mut_slice(), edit report:): return false
 	if not view.unfinished or view.looks.serial!=0 or report.added!=99: return false
 	if not gc_views_cancel(edit view:, edits: edits.as_slice(), edit retired: retired.as_mut_slice()): return false
 	var claim=GcLooksClaim(token: 0)
@@ -247,3 +248,57 @@ pub fn test_gc_views_policy_table() -> bool:
 		let priors=b"\x02\x00\x00\x00\x01\x00\x00\x00"
 		if prior!=as_u32(priors[i]): return false
 	return true
+
+// Thirteen declarations leave three sorted runs before publication.
+// Mix old and new slots, drain everything, then reuse the free stack.
+pub fn test_gc_views_overlay_runs() -> bool:
+	facets fuel
+	var view=gc_views_fixture_view()
+	var rows: FixedArray[u64, 190]=fixed_new()
+	var order: FixedArray[u32, 19]=fixed_new()
+	var free_slots: FixedArray[u32, 19]=fixed_new()
+	var edits: FixedArray[u64, 190]=fixed_new()
+	var index: FixedArray[u32, 26]=fixed_new()
+	var log: FixedArray[u64, 232]=fixed_new()
+	var retired: FixedArray[u64, 16]=fixed_new()
+	var report=GcViewReport(added: 0, changed: 0, removed: 0, kept: 0)
+	for phase in 0..<4:
+		if gc_views_begin(edit view:, rows: rows.as_slice(), order: order.as_slice(), edit retired: retired.as_mut_slice())!=0: return false
+		var offset: u32=0
+		if phase==1: offset=6
+		var n: u32=13
+		if phase==2: n=0
+		for i in 0..<n:
+			let id=offset+(5*i)%13
+			let key=gc_view_tick_look(entity: GcEntity(index: id, generation: 1), look: 1)
+			var value=as_u64(id)+1
+			if phase==1 and id%2==1: value+=100
+			if gc_views_declare(edit view:, rows: rows.as_slice(), order: order.as_slice(), free_slots: free_slots.as_slice(), keys: b"", edit edits: edits.as_mut_slice(), edit index: index.as_mut_slice(), key:, value:)!=0: return false
+		if n>0:
+			let duplicate=gc_view_tick_look(entity: GcEntity(index: offset, generation: 1), look: 1)
+			if gc_views_declare(edit view:, rows: rows.as_slice(), order: order.as_slice(), free_slots: free_slots.as_slice(), keys: b"", edit edits: edits.as_mut_slice(), edit index: index.as_mut_slice(), key: duplicate, value: 9)!=4: return false
+		if not gc_views_apply(edit view:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit free_slots: free_slots.as_mut_slice(), keys: b"", edit edits: edits.as_mut_slice(), edit index: index.as_mut_slice(), edit log: log.as_mut_slice(), edit retired: retired.as_mut_slice(), edit report:): return false
+		let state=view.looks
+		if state.live!=n or state.serial!=as_u64(phase)+1 or state.free_count!=state.slots-n: return false
+		if phase==1:
+			if report.added!=6 or report.removed!=6 or report.kept!=4 or report.changed!=3: return false
+			if state.releases!=10 or state.logged!=28: return false
+			for r in 0..<6:
+				if retired[4+r]!=as_u64(r)+1 or log[(22+r)*GC_LOOKS_EVENT+5]!=3: return false
+		else if phase==2:
+			if report.removed!=13 or state.releases!=16 or state.logged!=28: return false
+			if retired[0]!=7 or retired[1]!=108 or retired[2]!=8: return false
+		else:
+			if report.added!=13 or state.releases!=0: return false
+		for j in 0..<n:
+			let row=order[j]*GC_LOOKS_ROW
+			let id=offset+j
+			if rows[row+1]!=gc_looks_pair(a: id, b: 1) or rows[row+4]==0: return false
+			var expected=as_u64(id)+1
+			if phase==1 and id%2==1: expected+=100
+			if rows[row+7]!=expected: return false
+		var claim=GcLooksClaim(token: 0)
+		let releases=state.releases
+		for k in 0..<releases:
+			if not gc_views_retire(edit view:, retired: retired.as_slice(), edit claim:) or claim.token!=retired[k]: return false
+	return view.looks.slots==19
