@@ -50,17 +50,22 @@ separate sibling-import probe.
   failed one and ignored 130. The adapter made 50 calls to the K page
   writer. Both failures named the same test and all eight rows matched.
   The original assertions and data are unchanged.
-
 * Debug inline controls had 30 passes, two failures and 13 ignored
-  tests in both the reference and the adapter. Four active controls
-  failed when the adapter skipped generation, digest, comparison or
-  job execution. These negative checks ran only on temporary copies.
+  tests in both the reference and the adapter. Four bypass trials failed as expected when the
+  adapter skipped generation, digest, comparison or job execution. These negative checks ran only on temporary copies.
 * K generated all 1,783 recorded trees in order and published the
   shared columns for each. Eight more direct calls exercised mixed
   LTR. The job traces included 62 jobs, 128 polls and 191 tickets.
   Seven omissions supplied 3,208 comparisons, 149 candidates and
   114 ordered witness rows. The final inline kmutate sample caught
   all 204 changes across 17 production files.
+* All 555 inline checks passed on the three K test arms and Wasm.
+  All 34 named inline changes produced failing tests. The two lead
+  groups together passed 1,345 checks on each native and Pilot build
+  and 1,343 on Wasm. The separate owner tests account for the gap.
+* The 29-source joined library built on native and Wasm, each with
+  1,878 Lean approvals and 890 runtime checks. The standalone inline
+  native library had 1,242 approvals and 488 runtime checks.
 
 The gate writes evidence.json and exits 3 to preserve the reference
 failure. The first stock run and the final isolated rerun agree. During
@@ -69,13 +74,16 @@ failures. The gate now rejects the recorder in either suite. The corrected
 run is the one in evidence.json.
 
 The repository check passed all four stages, including the 22 caps tests.
+The previous combined run finished the builds but returned 1 when an
+edit to the active launcher broke the shell read position. The full
+gate was started again from d79cc5ffb with the scripts fixed in place.
 
 ## Blockers
 
 1. `controls::paragraph_edges::paragraph_edges_match_the_browser` fails in
    the unchanged reference. Eight nested RTL BreakSpaces rows appear
-   in the computed differences but are absent from the kept list, at levels 2 and 3 and widths 30, 40,
-   50 and 80 pixels. The complete diagnostic is in evidence.json and the
+   in the computed differences but are absent from the kept list, at
+   levels 2 and 3 and widths 30, 40, 50 and 80 pixels. The complete diagnostic is in evidence.json and the
    lane's BLOCKERS.md. The debug-only seeded_block_rule_paragraph_edges
    check reports those same rows gone in kept-space-prefix-level.tsv,
    since the fully applied control already differs. No list was refreshed.

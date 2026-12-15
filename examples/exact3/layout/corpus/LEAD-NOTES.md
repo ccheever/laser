@@ -31,3 +31,12 @@ block-seeds/kept-space-prefix-level.tsv. These files must stay unchanged.
 The same failures occur through the K producer, digest and row comparison.
 The temporary joined translation unit now normalizes two-space indentation
 to tabs. Keep copies of vendored sources byte-identical.
+
+## 04:31 Pacific, December 15
+
+Origin is still aa1a78cb3. No additional groups or notes have landed.
+Frame and inline code now link in one 29-source portable library.
+`lc_inline_tree` publishes one shared LcCase and its five column lengths.
+See inline/README.md for IDs and bounds. The record layouts are unchanged.
+The current lane environment still supplies compiler 2f0700f0. Vendored
+base 006 and layout/api inputs match this merge.

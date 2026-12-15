@@ -13,7 +13,7 @@ A second debug check sees those eight cases excluded from a block-rule
 witness because they already differ when the rule is enabled. No fixtures
 were refreshed. This distinction matters when evaluating the generator.
 
-The group vendors the base SHA implementation unchanged. Document HTML,
+The group vendors the base 006 SHA implementation unchanged. Document HTML,
 engine reads, capture parsing and live browser transport are still supplied
 by the corresponding Rust groups while their implementations are open.
 K selects the digest, hashes the page, font or observation and HTML, checks
@@ -57,3 +57,15 @@ membership check. An equal-list case now distinguishes that change.
 The last-line loop uses a 64-bit cursor so an implicit delimiter beyond
 a maximum-length byte slice cannot wrap. The sample is recorded in
 [oracle/mutation-sample.tsv](oracle/mutation-sample.tsv).
+
+
+## Integration sensitivity
+
+The unchanged debug selection covers all 13 assigned modules. It has
+30 passing tests, two reference failures, and 13 browser tests ignored
+by Rust. A second temporary copy of four adapter entries returns early
+from case generation, digest computation, comparison and layout. Each
+bypass is enabled separately. Its previously passing test must fail.
+The comparison with stock precedes these trials. The adapter files are
+restored even if a trial fails. Only the original active tests supply
+integration credit.
