@@ -1,9 +1,11 @@
 from pathlib import Path
 import re
 def joined():
-    files=["vendor/base/text"]+["vendor/num/"+x for x in "records decimal writer lib digits text utf8".split()]
-    files+="types lib text xml natural vendor/base/order vendor/base/table alnum css values vendor/base/number schema lower cascade attribute diagnostics".split()
-    return "\n".join(Path(x+".lsrk").read_text() for x in files)
+    files=["vendor/base/text","vendor/base/radix","vendor/kernel/style/words"]+["vendor/num/"+x for x in "records decimal writer lib digits text utf8".split()]
+    files+="types lib text xml natural vendor/base/order vendor/base/table alnum css values vendor/base/fields vendor/base/number schema lower cascade attribute diagnostics".split()
+    # Wasm takes one module. Resolve the number import once in this join.
+    return "\n".join(line for x in files for line in Path(x+".lsrk").read_text().split("\n")
+                     if not line.startswith('from "fields.lsrk" import '))
 def collect(lib,xml):
     sniff=lib[lib.index("fn sniffing_reads"):lib.index("fn a_wordmark")]
     tests=xml[xml.index("fn template_only"):xml.index("fn the_root_tag")]
@@ -22,12 +24,17 @@ def lit(raw):
 def make_cases(log):
     cases=[Path("oracle/replay.lsrk").read_text()]
     counts={}
-    for tag in ("VECTOR","XML","SIZE","CSS","FONT","VALUE","TREE"):
+    for tag in ("VECTOR","XML","SIZE","CSS","FONT","VALUE","TREE","WORK"):
         vectors=re.findall(tag+r" ([^\n]*)",log)
         counts[tag]=len(vectors)
         assert vectors
         Path("oracle/"+(tag.lower()+"_cases.txt" if tag=="CSS" else tag.lower()+"s.txt")).write_text("\n".join(vectors)+"\n")
         for i,row in enumerate(vectors):
+            if tag=="WORK":
+                s,start,left,rc=row.split(":")
+                expr=f'svg_css_case(s: {lit(s)},tag: b"path",id: b"x",classes: b"b a b c",start: {start},code: {rc},work: {left},left: 0,want: b"")'
+                cases.append(f'@export_abi\npub fn test_svg_work_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn {expr}\n')
+                continue
             if tag=="VALUE":
                 name,value,parent,want=row.split(":")
                 expr=f"svg_value_case(name: {lit(name)},value: {lit(value)},parent: {parent},want: {lit(want)})"
@@ -35,7 +42,7 @@ def make_cases(log):
                 continue
             if tag=="CSS":
                 s,t,key,classes,work,left,want=row.split(":")
-                expr=f"svg_css_case(s: {lit(s)},tag: {lit(t)},id: {lit(key)},classes: {lit(classes)},work: {work},left: {left},want: {lit(want)})"
+                expr=f"svg_css_case(s: {lit(s)},tag: {lit(t)},id: {lit(key)},classes: {lit(classes)},start: 1000000,code: 99,work: {work},left: {left},want: {lit(want)})"
                 cases.append(f'@export_abi\npub fn test_svg_css_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn {expr}\n')
                 continue
             a,b=row.split(":")

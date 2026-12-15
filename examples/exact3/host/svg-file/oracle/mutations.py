@@ -20,7 +20,9 @@ seeds = [
     ("svg_size", "h=w/(x/y)", "h=w*(x/y)", "size_2"),
     ("svg_view_box", "f<=0.0", "f<0.0", "size_8"),
     ("svg_read", "f>0.0", "f>=0.0", "size_22"),
-    ("svg_selector", "score+=256", "score+=128", "css_0"),
+    ("svg_selector", "score+=256", "score+=258", "css_0"),
+    ("svg_candidates", "if tags!=0", "if tags==0", "work_2"),
+    ("svg_visit", "progress.left-=cost", "progress.left-=0", "css_0"),
     ("svg_winners", "picks[as_u32(found)]=i", "picks[as_u32(found)]=0", "css_0"),
     ("svg_match", "left-=cost", "left-=0", "css_0"),
     ("svg_decls", "j-=10", "j-=9", "css_0"),
@@ -30,16 +32,20 @@ seeds = [
     ("svg_present", "bits)/100.0", "bits)/10.0", "value_31"),
     ("svg_families", "k<192", "k<3", "font_1"),
     ("svg_escape", "x=x*16+c", "x=x*10+c", "font_16"),
-    ("svg_node", "return 22", "return 7", "tree_1"),
-    ("svg_tree", "node=23", "node=14", "tree_5"),
-    ("svg_tree", "condition&1", "condition&0", "tree_5"),
-    ("svg_tree", "t.text=1", "t.text=0", "tree_4"),
+    ("svg_node", "return 22", "return 7", b"<svg><svg/></svg>"),
+    ("svg_tree", "node=23", "node=14", b"<svg><switch><path requiredFeatures"),
+    ("svg_tree", "condition&1", "condition&0", b"<svg><switch><path requiredFeatures"),
+    ("svg_tree", "t.text=1", "t.text=0", b"<svg><text>A<![CDATA["),
     ("svg_put", "op: 0,value: 0", "op: 1,value: n", "merge"),
     ("svg_islands", "node>=14", "node>=21", "island_order"),
     ("svg_rename", "return 143", "return 144", "row_requests"),
     ("svg_attribute", "return 10", "return 9", "row_requests"),
     ("svg_patch_reply", "return 2", "return 3", "row_requests"),
     ("svg_font_id", "state[1]+8", "state[1]+9", "font_index"),
+    ("svg_fixed", "bits[1]=33", "bits[1]=34", "patch_state"),
+    ("svg_inherit", "return 400", "return 100", "patch_state"),
+    ("svg_relative", "bolder", "bold", "patch_state"),
+    ("svg_display", "line ", "Line ", "patch_state"),
     ("svg_warn", "count<256", "count<=256", "row_requests"),
 ]
 
@@ -54,7 +60,11 @@ def mutants(code, cases):
     failed = []
     copies = []
     for i,(target,old,new,case) in enumerate(seeds):
-        root = "test_svg_"+case
+        if isinstance(case, bytes):
+            prefix = ''.join(f'\\x{x:02x}' for x in case)
+            root = next(k for k in bodies if k.startswith("test_svg_tree_") and prefix in bodies[k])
+        else:
+            root = "test_svg_"+case
         names = {target}
         while True:
             parents = {k for k,v in calls.items() if names & v}

@@ -17,7 +17,8 @@ fn parse(s: &str) -> Result<Document, Error> {
     );
     writeln!(
         dst,
-        "{} {:?} {:?}",
+        "{:?} {} {:?} {:?}",
+        doc.as_ref().err().map(ToString::to_string),
         s.len(),
         doc,
         doc.as_ref().map(Document::islands)
@@ -55,7 +56,11 @@ fn parse(s: &str) -> Result<Document, Error> {
 #[test]
 fn additional_documents() {
     for s in [
-        "", "<svg/>","<svg><svg/></svg>","<svg:svg><svg:rect/></svg:svg>",
+        "","<g/>","<bad:svg/>","\n<![CDATA[ ]]>","\n<x/>","<svg><x></svg>",
+        "<svg><g font-family='initial'/><marker font-weight='lightER'/></svg>",
+        "<svg><rect width='-0001.50%' height='-0010.50' x='-1.000e30%' y='0.00%'/></svg>",
+        "<svg><style>path, #abc, .a, .c, .a.b{opacity:0.1}.other{a:b}.a.c{stroke:red}</style><path id='abc' class='c b a b c a d e f g h i j k l m n o p q'/></svg>",
+        "<svg/>","<svg><svg/></svg>","<svg:svg><svg:rect/></svg:svg>",
         "<svg systemLanguage='en'><script/></svg>","<svg><text>A<![CDATA[B]]>c<tspan x='2' y='3'>hello</tspan>tail</text></svg>",
         "<svg><switch><path requiredFeatures='a'/><g systemLanguage='en'><rect/></g><circle/><path/></switch></svg>",
         "<svg><title><rect/></title><g requiredExtensions='x'><rect/></g><foo/><script/><image/><animate/><textPath/><font/><foreignObject/></svg>",

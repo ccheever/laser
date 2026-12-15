@@ -107,21 +107,33 @@ pub fn svg_attribute(tag,key,value: Slice[u8],edit payload: Slice[u64]) -> u32:
 	return 5
 
 @export_abi
-pub fn svg_relative(key,raw: Slice[u8]) -> u32:
+pub fn svg_relative(key,raw: Slice[u8],edit dst: Slice[u8]) -> u64:
 	facets no_gc, fuel
 	if not svg_eq(s: key,t: b"font-weight"): return 0
 	let a=svg_trim(s: raw,i: 0)
 	let b=svg_end(s: raw,i: a)
 	let word=raw.tail(a).take(b-a)
-	if svg_ci(s: word,t: b"bolder"): return 1
-	if svg_ci(s: word,t: b"lighter"): return 2
+	if svg_ci(s: word,t: b"bolder"): return num_bytes(edit dst:,pos: 0,s: b"bolder")
+	if svg_ci(s: word,t: b"lighter"): return num_bytes(edit dst:,pos: 0,s: b"lighter")
 	return 0
 
 @export_abi
-pub fn svg_fixed(tag: Slice[u8]) -> u32:
-	if svg_eq(s: tag,t: b"svg") or svg_eq(s: tag,t: b"symbol") or svg_eq(s: tag,t: b"marker"): return 1
-	if svg_at(s: tag,p: 0,t: b"fe"): return 2
+pub fn svg_fixed(tag: Slice[u8],edit bits: Slice[u32],edit dst: Slice[u8]) -> u32:
+	if bits.len<4 or dst.len<6: return SVG_NONE
+	bits[0]=0
+	bits[3]=0
+	if svg_eq(s: tag,t: b"svg") or svg_eq(s: tag,t: b"symbol") or svg_eq(s: tag,t: b"marker"):
+		bits[0]=2
+		bits[1]=33
+		bits[2]=34
+		return as_u32(num_bytes(edit dst:,pos: 0,s: b"hidden"))
+	if svg_at(s: tag,p: 0,t: b"fe"): bits[3]=158
 	return 0
+
+@export_abi
+pub fn svg_inherit(parent: u32,weights: Slice[u32]) -> u32:
+	if parent==0: return 400
+	return weights[parent]
 
 // A family key is length delimited. This distinguishes quoted generics
 // from installed names and embedded commas from family separators.
@@ -151,7 +163,7 @@ pub fn svg_font_id(text: Slice[u8],rows: Slice[u32],edit storage: Slice[u8],edit
 
 @export_abi
 pub fn svg_patch_reply(kind: u32,numeric,success: bool) -> u32:
-	if success: return 1
+	if success or kind==8: return 1
 	if kind==5 and numeric: return 2
 	return 3
 

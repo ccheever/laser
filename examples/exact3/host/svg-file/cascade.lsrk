@@ -60,7 +60,7 @@ fn svg_put_decl(data: Slice[u8],decl: Slice[u32],k: u32,edit buf: Slice[u8],edit
 // The parser owns all indices. A storage refusal publishes no budget
 // change. Caller retries with zeroed hashes and larger loans.
 @export_abi
-pub fn svg_cascade(s,data: Slice[u8],rows: Slice[u32],tag,sheet: Slice[u8],rules,decl,ids: Slice[u32],edit buf: Slice[u8],edit pairs: Slice[u32],edit names: Slice[u64],edit keys: Slice[u32],edit offsets: Slice[u32],edit order: Slice[u32],edit hits: Slice[u32],edit slots: Slice[u64],edit inline_buf: Slice[u8],edit info: Slice[u32]) -> u32:
+pub fn svg_cascade(s,data: Slice[u8],rows: Slice[u32],tag,sheet: Slice[u8],rules,decl,ids,buckets,links: Slice[u32],edit lookup: Slice[u32],edit buf: Slice[u8],edit pairs: Slice[u32],edit names: Slice[u64],edit keys: Slice[u32],edit offsets: Slice[u32],edit order: Slice[u32],edit hits: Slice[u32],edit slots: Slice[u64],edit inline_buf: Slice[u8],edit info: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	var parts: FixedArray[u32,6]=fixed_new()
 	var pos: u32=0
@@ -70,7 +70,7 @@ pub fn svg_cascade(s,data: Slice[u8],rows: Slice[u32],tag,sheet: Slice[u8],rules
 	progress[0]=info[0]
 	let id=data.tail(parts[4]).take(parts[5]-parts[4])
 	let classes=data.tail(parts[2]).take(parts[3]-parts[2])
-	let rc=svg_match(buf: sheet,rules:,tag:,id:,classes:,edit keys:,edit offsets:,edit order:,edit hits:,edit info: progress.as_mut_slice())
+	let rc=svg_match(buf: sheet,rules:,buckets:,links:,tag:,id:,classes:,edit lookup:,edit keys:,edit offsets:,edit order:,edit hits:,edit info: progress.as_mut_slice())
 	if rc!=0: return rc
 	let count=progress[1]
 	if count>keys.len: return 1

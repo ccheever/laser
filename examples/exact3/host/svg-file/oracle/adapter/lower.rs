@@ -33,6 +33,8 @@ struct Loans {
     rules: Vec<u32>,
     decl: Vec<u32>,
     ids: Vec<u32>,
+    buckets: Vec<u32>,
+    links: Vec<u32>,
     m: [u32; 10],
     info: [u32; 4],
     font_bytes: Vec<u8>,
@@ -80,6 +82,14 @@ impl Loans {
         tag: &str,
         line: u32,
     ) -> Result<(Vec<u8>, Vec<u32>), Error> {
+        if self.links.len() != self.rules.len() / 5 {
+            self.buckets = vec![0; self.m[4] as usize * 8];
+            self.links.resize(self.rules.len() / 5, 0);
+            assert!(
+                ffi::svg_index(&self.sheet, &self.rules, &mut self.buckets, &mut self.links)
+                    .unwrap()
+            );
+        }
         if self.ids.len() != self.decl.len() / 4 {
             self.ids.resize(self.decl.len() / 4, 0);
             let count = ffi::svg_ids(
@@ -104,6 +114,9 @@ impl Loans {
                 &self.rules,
                 &self.decl,
                 &self.ids,
+                &self.buckets,
+                &self.links,
+                &mut vec![0; cap],
                 &mut buf,
                 &mut pairs,
                 &mut vec![0; cap],
@@ -166,18 +179,19 @@ impl Loans {
         buf: &[u8],
         pairs: &[u32],
     ) {
-        let weight = self.weights[parent as usize];
+        let weight = ffi::svg_inherit(parent, &self.weights).unwrap();
         let mut patch = StyleProps::default();
         let mut styled = false;
         for r in pairs.chunks_exact(4) {
             let name = text(buf, r[0], r[1]);
             let raw = text(buf, r[2], r[3]);
-            let rel = ffi::svg_relative(name.as_bytes(), raw.as_bytes()).unwrap();
+            let mut relative = [0; 8];
+            let rel = ffi::svg_relative(name.as_bytes(), raw.as_bytes(), &mut relative).unwrap();
             if rel != 0 {
                 doc.ops.push(Op::SetProp {
                     id,
                     prop: PropId::SvgRelativeFontWeight,
-                    value: PropValue::Str(["", "bolder", "lighter"][rel as usize].into()),
+                    value: PropValue::Str(text(&relative, 0, rel as u32).into()),
                 });
             }
             let v = values::presentation(name, raw, weight as u16);
@@ -228,7 +242,10 @@ impl Loans {
                                 value = StyleValue::Number(f64::from_bits(bits));
                             }
                             _ => {
-                                warn(doc, 11, 0, tag, name, &v);
+                                let mut dst = vec![0; v.len().max(512)];
+                                let len =
+                                    ffi::svg_rejected(kind, bits, v.as_bytes(), &mut dst).unwrap();
+                                warn(doc, 11, 0, tag, name, text(&dst, 0, len as u32));
                                 break;
                             }
                         }
@@ -237,14 +254,14 @@ impl Loans {
                 _ => warn(doc, kind, 0, tag, name, &v),
             }
         }
-        let fixed = ffi::svg_fixed(tag.as_bytes()).unwrap();
-        if fixed == 1 {
-            for bit in [33, 34] {
-                let _ = patch.set_dynamic(
-                    StyleId::from_bit(bit).unwrap(),
-                    &StyleValue::Text("hidden".into()),
-                );
-            }
+        let mut bits = [0; 4];
+        let mut dst = [0; 6];
+        let len = ffi::svg_fixed(tag.as_bytes(), &mut bits, &mut dst).unwrap();
+        for &bit in &bits[1..1 + bits[0] as usize] {
+            let _ = patch.set_dynamic(
+                StyleId::from_bit(bit).unwrap(),
+                &StyleValue::Text(text(&dst, 0, len).into()),
+            );
             styled = true;
         }
         self.weights[id as usize] = ffi::svg_next_weight(
@@ -259,10 +276,10 @@ impl Loans {
                 patch: Box::new(patch),
             });
         }
-        if fixed == 2 {
+        if bits[3] != 0 {
             doc.ops.push(Op::SetProp {
                 id,
-                prop: PropId::from_wire(158).unwrap(),
+                prop: PropId::from_wire(bits[3] as u16).unwrap(),
                 value: PropValue::Str(tag.into()),
             });
         }
@@ -294,7 +311,7 @@ pub fn parse(s: &[u8]) -> Result<Document, Error> {
         fonts: vec![],
     };
     let mut loans = Loans::default();
-    loans.weights = vec![400; meta[7] as usize + 1];
+    loans.weights = vec![0; meta[7] as usize + 1];
     loans.font_slots = vec![0; 4 * (meta[7] as usize + 1)];
     assert!(ffi::svg_limits(&mut loans.m, &mut loans.info).unwrap());
     for r in ops[..meta[5] as usize].chunks_exact(12) {
@@ -334,7 +351,7 @@ pub fn parse(s: &[u8]) -> Result<Document, Error> {
             6 => loans.stylesheet(&mut doc, line, text(&data, r[4], r[5]))?,
             7 => {
                 return Err(Error::at(
-                    line.max(1) as usize,
+                    ffi::svg_refusal_line(code, line).unwrap() as usize,
                     message(
                         code,
                         line,

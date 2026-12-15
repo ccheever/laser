@@ -125,6 +125,24 @@ fn svg_generic(s: Slice[u8]) -> bool:
 fn svg_reserved(s: Slice[u8]) -> bool:
 	return svg_ci(s:,t: b"initial") or svg_ci(s:,t: b"inherit") or svg_ci(s:,t: b"unset") or svg_ci(s:,t: b"revert") or svg_ci(s:,t: b"revert-layer") or svg_ci(s:,t: b"default")
 
+// kernel/style tests the first member of the decoded identifier. A
+// CSS escape can introduce spaces, quotes or a comma inside that token.
+fn svg_first_member(s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var quote: u8=0
+	var end=s.len
+	for i in 0..<s.len:
+		let c=s[i]
+		if quote!=0:
+			if c==quote: quote=0
+		else:
+			if c==34 or c==39: quote=c
+			if c==44:
+				end=i
+				break
+	let a=svg_trim(s: s.take(end),i: 0)
+	return (as_u64(a)<<32)|as_u64(svg_end(s: s.take(end),i: a))
+
 // Each member is (installed, start, end). No partial list on refusal.
 @export_abi
 pub fn svg_families(s: Slice[u8],edit dst: Slice[u8],edit rows: Slice[u32]) -> u32:
@@ -145,15 +163,18 @@ pub fn svg_families(s: Slice[u8],edit dst: Slice[u8],edit rows: Slice[u32]) -> u
 		i=svg_css_gap(s:,at: i)
 		var installed: u32=1
 		if quote==0:
-			let apple=svg_ci(s: dst.tail(a).take(as_u32(n)-a),t: b"-apple-system")
-			if apple or svg_generic(dst.tail(a).take(as_u32(n)-a)):
+			let member=svg_first_member(dst.tail(a).take(as_u32(n)-a))
+			let first=a+as_u32(member>>32)
+			let size=as_u32(member)-as_u32(member>>32)
+			let apple=svg_ci(s: dst.tail(first).take(size),t: b"-apple-system")
+			if apple or svg_generic(dst.tail(first).take(size)):
 				installed=0
 				if apple:
 					n=num_bytes(edit dst:,pos: as_u64(a),s: b"system-ui")
 				else:
-					let b=as_u32(n)
-					for j in a..<b:
-						dst[j]=svg_lower(dst[j])
+					for j in 0..<size:
+						dst[a+j]=svg_lower(dst[first+j])
+					n=as_u64(a+size)
 			else:
 				while i<s.len and s[i]!=44:
 					n=num_byte(edit dst:,pos: n,c: 32)

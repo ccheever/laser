@@ -49,34 +49,35 @@
     ]
   ],
   "rung1": {
-    "approved": 1321,
-    "residual": 862
+    "approved": 1419,
+    "residual": 922
   },
   "vectors": {
     "VECTOR": 53,
     "XML": 53,
     "SIZE": 32,
     "CSS": 24,
-    "FONT": 31,
+    "FONT": 36,
     "VALUE": 37,
-    "TREE": 61
+    "TREE": 64,
+    "WORK": 22
   },
   "rung2": {
     "ok": true,
-    "passed": 296,
+    "passed": 327,
     "failed": 0,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "elapsed_ms": 15960.625
+    "elapsed_ms": 17665.219
   },
-  "wasm": 296,
-  "mutations": 38,
+  "wasm": 327,
+  "mutations": 44,
   "documents": {
-    "compared": 80,
-    "bytes": 72819348
+    "compared": 88,
+    "bytes": 72845161
   },
   "rung3": {
     "exact-svg-file": 30,

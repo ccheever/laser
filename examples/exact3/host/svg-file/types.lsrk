@@ -24,3 +24,7 @@ record SvgTree:
 	next: u32
 	root: u32
 	text: u32
+
+record SvgHits:
+	n: u32
+	left: u32

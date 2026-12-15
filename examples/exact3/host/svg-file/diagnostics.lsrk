@@ -58,3 +58,23 @@ pub fn svg_message(code,line: u32,tag,key,value: Slice[u8],edit dst: Slice[u8]) 
 @export_abi
 pub fn svg_warn(count: u32) -> bool:
 	return count<256
+
+@export_abi
+pub fn svg_display(line: u64,message: Slice[u8],edit dst: Slice[u8]) -> u64:
+	var n=num_bytes(edit dst:,pos: 0,s: b"line ")
+	n=num_unsigned(edit dst:,pos: n,v: line)
+	n=num_bytes(edit dst:,pos: n,s: b": ")
+	return num_bytes(edit dst:,pos: n,s: message)
+
+@export_abi
+pub fn svg_refusal_line(code,line: u32) -> u32:
+	if code==26: return 1
+	return line
+
+@export_abi
+pub fn svg_rejected(kind: u32,bits: u64,value: Slice[u8],edit dst: Slice[u8]) -> u64:
+	if kind==6 or kind==7:
+		let n=num_float(edit dst:,pos: 0,bits:,mode: 0,frac: 0)
+		if kind==7: return num_byte(edit dst:,pos: n,c: 37)
+		return n
+	return num_bytes(edit dst:,pos: 0,s: value)
