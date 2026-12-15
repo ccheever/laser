@@ -17,3 +17,4 @@ decisions.lsrk	89	1	rows[a]>=34 or rows[a+3]>1	false
 decisions.lsrk	91	1	err!=0	false
 decisions.lsrk	92	1	rows[a+3]!=0	false
 report.lsrk	4	1	<	<=
+facts.lsrk	9	1	text	false
