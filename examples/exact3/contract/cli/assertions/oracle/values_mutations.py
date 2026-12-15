@@ -40,3 +40,7 @@ mutations += [
     ('turn_binding','b"req_"','b"Req_"'),
     ('turn_error','precondition failed before','precondition failed after'),
 ]
+mutations += [
+    ('page_cursor','if s[7]>=s[6]: return 254','if false: return 254'),
+    ('page_utf8','if not ce_valid(name) or not ce_valid(candidate): return 254','if false: return 254'),
+]
