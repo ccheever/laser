@@ -78,10 +78,19 @@ pub fn cases() {
             a.is_isolated() as u8
         )
     }
-    let ex = Expr::Ident("both".to_owned(), e.root.span);
-    let mut v = vec![];
-    names(&mut v, &expr_read_slots(&e.root, &ex));
-    println!("18:{}:{}", hex(&Doc::read(&e.root, &ex).data), hex(&v));
+    let span=e.root.span;
+    let ident=|name:&str| Expr::Ident(name.to_string(),span);
+    let mut reads=vec![ident("both"),ident("n"),ident("m"),ident("absent"),Expr::Number(1.,span)];
+    for name in ["n","m","both","unknown"] {
+        for body in ["n","both","unknown"] {
+            reads.push(Expr::Let{name:name.into(),value:Box::new(ident("m")),body:Box::new(ident(body)),span});
+        }
+    }
+    for ex in reads {
+        let mut v=vec![];
+        names(&mut v,&expr_read_slots(&e.root,&ex));
+        println!("18:{}:{}",hex(&Doc::read(&e.root,&ex).data),hex(&v));
+    }
     for r in [vec![], vec!["n"], vec!["n", "m", "x"], vec!["n"]] {
         let reads: BTreeSet<_> = r.iter().map(|n| n.to_string()).collect();
         let mut v = vec![];

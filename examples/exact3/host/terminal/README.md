@@ -1,0 +1,116 @@
+# Exact terminal in Laser K
+
+This is the intended interface. [Coverage](coverage.csv) distinguishes implemented portions from design. The reference stays in Rust. Only code exercised through the adapter counts towards integration.
+
+Use the supplied toolchain environment with `RUST_TREE` pointing at a disposable pinned Exact3 tree. Run `./check.sh` or `./check.sh bench`. Build products live under `CARGO_TARGET_DIR`.
+
+## Contract
+
+Each module below corresponds to its public namespace. Root and host re-exports alias their defining rows. Method sets map in order using the indicated K prefix and the same snake case suffix. Types use the Term prefix, with the same fields or tags in the order shown. Host requests return to the driver for completion. Field accessors borrow the owner's state. Slices expire on return. Use u32 indices, u64 byte counts, checked capacities and status results. Publish a successful prefix only on normal return. Discard unpublished output on a trap and treat its cost as unknown.
+
+| Rust item or namespace | K interface | Ownership |
+| --- | --- | --- |
+| lib COLUMN, ROW | TERM_COLUMN, TERM_ROW | Immutable CSS pixel scales |
+| __links exact_core, exact_core_engine, exact_core_eval, exact_core_fetch, exact_core_layout, exact_core_plan, exact_plan | Corresponding engine and plan imports | Product link generator |
+| ibex BytecodeFormat, CallSignature, CompiledModule, EngineConfig, RuntimeFault, Shape | js/api and js/value imports | JS carrier |
+| term run_interactive, run_interactive_with_driver, InteractiveDriver, TerminalSize | unix aliases below | Unix host |
+| build main | build driver | Host certifies and links raster.ibx.ts |
+| color ColorDepth Monochrome, Ansi16, Ansi256, TrueColor | TermColorDepth | K selects depth and palette. Host samples environment. |
+| color ColorDepth detect | `term_color_color_depth_*` | K selects depth and palette. Host samples environment. |
+| grid Rgb r, g, b | TermRgb | K grid owns glyph bytes, cells, links and cursor. |
+| grid Style fg, bg, bold, faint, italic, underline, strike, reverse, link | TermStyle | K grid owns glyph bytes, cells, links and cursor. |
+| grid Cell text, style | TermCell | K grid owns glyph bytes, cells, links and cursor. |
+| grid CellRect x, y, w, h | TermCellRect | K grid owns glyph bytes, cells, links and cursor. |
+| grid Grid cols, rows, cursor | TermGrid | K grid owns glyph bytes, cells, links and cursor. |
+| grid CellRect intersect, contains | `term_grid_cell_rect_*` | K grid owns glyph bytes, cells, links and cursor. |
+| grid Grid new, limit_colors, bounds, cell, blit_rows, fill, put, link, dim, reverse, text, row_sgr, ansi, diff_relative, diff | `term_grid_*` | K grid owns glyph bytes, cells, links and cursor. |
+| handlers CallHandler call, cursor_override, should_quit, on_resize, poll_changed, live_image, poll_interval_ms, take_hot_reload, is_async, dispatch_async, on_cancelled, drain_replies, take_refresh_sources, wake_fd, clear_wake, has_engine_work, surfaces, on_capabilities_changed, on_surfaces_changed, on_surfaces_presented | TermCallHandler | Handler owns external work. Fixture owns route and request logs. |
+| handlers HttpHandler fetch | TermHttpHandler | Handler owns external work. Fixture owns route and request logs. |
+| handlers FixtureHttp routes, requests | TermFixtureHttp | Handler owns external work. Fixture owns route and request logs. |
+| handlers FixtureHttp on | `term_handlers_fixture_http_*` | Handler owns external work. Fixture owns route and request logs. |
+| host Mode Fullscreen, Inline | TermMode | K session owns revision, focus, pending acknowledgements and frame counters. Engine owns plan execution. |
+| host After Continue, Quit | TermAfter | K session owns revision, focus, pending acknowledgements and frame counters. Engine owns plan execution. |
+| host TranscriptEntry node, id, authored_id, busy, bottom | TermTranscriptEntry | K session owns revision, focus, pending acknowledgements and frame counters. Engine owns plan execution. |
+| host Host reload_epoch, mode, frames, generation, dark, colors, image_protocol, images, opened_urls, closed, cursor_override | TermHost | K session owns revision, focus, pending acknowledgements and frame counters. Engine owns plan execution. |
+| host Mode name | `term_host_mode_*` | K session owns revision, focus, pending acknowledgements and frame counters. Engine owns plan execution. |
+| host Host boot | `term_host_*` | K session owns revision, focus, pending acknowledgements and frame counters. Engine owns plan execution. |
+| host Host boot_product, reload_plan, size, colors, snapshot, companion, focused, calls, calls_mut, http_mut, engine, engine_mut, resize, surface_generation, set_capabilities, open_url_route, settle, stage_frame, stage_slice, log_node, transcript, document_rows, has_layer, layer_rows, set_anchor, sync_surface_printed, bump_seq, commit_presented, has_pending_ack, frame, is_armed, focusable_order, find_by_test_id, find_by_id, press_node, set_field_text | `term_host_*` | K session owns revision, focus, pending acknowledgements and frame counters. Engine owns plan execution. |
+| ibex IbexModule  | TermIbexModule | Carrier owns module, fault count and VM lifetime. |
+| ibex IbexModule from_bytes, new, replace_module, template_resets, faults, call | `term_ibex_ibex_module_*` | Carrier owns module, fault count and VM lifetime. |
+| image Decoded width, height, rgba, png | TermDecoded | K cache owns decoded bytes, pins, charge and eviction. Host performs reads. |
+| image Protocol Kitty, Iterm, Blocks | TermProtocol | K cache owns decoded bytes, pins, charge and eviction. Host performs reads. |
+| image Images  | TermImages | K cache owns decoded bytes, pins, charge and eviction. Host performs reads. |
+| image Decoded at, half_blocks | `term_image_decoded_*` | K cache owns decoded bytes, pins, charge and eviction. Host performs reads. |
+| image Protocol detect, name, write | `term_image_protocol_*` | K cache owns decoded bytes, pins, charge and eviction. Host performs reads. |
+| image Images load_companion, load_companion_with, refresh_live, get | `term_image_images_*` | K cache owns decoded bytes, pins, charge and eviction. Host performs reads. |
+| inline Inline  | TermInline | K writer owns printed history, query FIFO and last live grid. |
+| inline Inline new, on_hot_reload, rebind_after_reload, unanswered, answered, frame, frame_with_overlay, finish | `term_inline_*` | K writer owns printed history, query FIFO and last live grid. |
+| input Host handle_key, scroll_primary, handle_mouse, handle_paste | `term_input_host_*` | K session owns edits and scroll state. Events transfer to engine. |
+| keys Key Char, Named, Ctrl, BackTab, Chord | TermKey | K decoder owns pending bytes, paste and event queue. |
+| keys MouseKind Down, Up, Move, WheelUp, WheelDown | TermMouseKind | K decoder owns pending bytes, paste and event queue. |
+| keys MouseEvent col, row, kind | TermMouseEvent | K decoder owns pending bytes, paste and event queue. |
+| keys TermInput Key, Mouse, Paste, CursorPos | TermInput | K decoder owns pending bytes, paste and event queue. |
+| keys Decoder  | TermDecoder | K decoder owns pending bytes, paste and event queue. |
+| keys Key chord, parse | `term_keys_key_*` | K decoder owns pending bytes, paste and event queue. |
+| keys Decoder new, set_expect_cursor_pos, has_pending_escape, is_in_interaction, flush_escape, feed | `term_keys_decoder_*` | K decoder owns pending bytes, paste and event queue. |
+| measure Glyph text, cols, byte_start, byte_end | TermGlyph | K row iterator borrows UTF-8. Caller owns published lines. |
+| measure Line glyphs | TermLine | K row iterator borrows UTF-8. Caller owns published lines. |
+| measure CellPlatform  | TermCellPlatform | K row iterator borrows UTF-8. Caller owns published lines. |
+| measure Line cols | `term_measure_line_*` | K row iterator borrows UTF-8. Caller owns published lines. |
+| measure  columns | `term_measure_*` | K row iterator borrows UTF-8. Caller owns published lines. |
+| measure  cluster_cols | `term_measure_*` | K row iterator borrows UTF-8. Caller owns published lines. |
+| measure  wrap_text | `term_measure_*` | K row iterator borrows UTF-8. Caller owns published lines. |
+| paint Painted grid, hits, fields, scrollers, images, layer, runs, shown | TermPainted | K painter owns staged grid, field stops and ordered targets until flush. |
+| paint PaintContext snapshot, companion, focus, scroll, caret, dark, colors, images, surfaces, cell_px, center_modals, override_text, cursor_override, raster_override | TermPaintContext | K painter owns staged grid, field stops and ordered targets until flush. |
+| paint FieldHits  | TermFieldHits | K painter owns staged grid, field stops and ordered targets until flush. |
+| paint  snap_rect | `term_paint_*` | K painter owns staged grid, field stops and ordered targets until flush. |
+| paint  paint | `term_paint_*` | K painter owns staged grid, field stops and ordered targets until flush. |
+| pointer Hit Run, Node, OutsideLayer, None | TermHit | K borrows presented rectangles. Run index identifies the original URL. |
+| pointer  hit_test | `term_pointer_*` | K borrows presented rectangles. Run index identifies the original URL. |
+| pointer  scroller_at | `term_pointer_*` | K borrows presented rectangles. Run index identifies the original URL. |
+| pointer  primary_scroller | `term_pointer_*` | K borrows presented rectangles. Run index identifies the original URL. |
+| raster RasterParams src_w, src_h, format, sx0, sy0, sw, sh, cols, rows, mode | TermRasterParams | K owns sample selection and output cells. Override is a host request. |
+| raster PixelRasterOverride rasterize | TermPixelRasterOverride | K owns sample selection and output cells. Override is a host request. |
+| raster  rasterize_pixels_c11 | `term_raster_*` | K owns sample selection and output cells. Override is a host request. |
+| raster  blit_surface | `term_raster_*` | K owns sample selection and output cells. Override is a host request. |
+| raster  blit_cells | `term_raster_*` | K owns sample selection and output cells. Override is a host request. |
+| raster  sextant_char | `term_raster_*` | K owns sample selection and output cells. Override is a host request. |
+| raster  blit_pixels | `term_raster_*` | K owns sample selection and output cells. Override is a host request. |
+| reload ReloadReport carried_slots, reset_slots, carried_resources, route_reset, retired_tickets | TermReloadReport | Staged session owns replacement until commit. Live session retires old tickets. |
+| reload StagedPlanReload  | TermStagedPlanReload | Staged session owns replacement until commit. Live session retires old tickets. |
+| reload OverlayTone Info, Warn, Error, Success | TermOverlayTone | Staged session owns replacement until commit. Live session retires old tickets. |
+| reload StagedPlanReload plan | `term_reload_staged_plan_reload_*` | Staged session owns replacement until commit. Live session retires old tickets. |
+| reload Host stage_plan_reload, commit_staged_reload, reload_plan_with_carry, set_raster_override, sync_surface_layout, sync_surface_layout_if_needed, mark_surfaces_presented | `term_reload_host_*` | Staged session owns replacement until commit. Live session retires old tickets. |
+| reload  render_overlay_grid | `term_reload_*` | Staged session owns replacement until commit. Live session retires old tickets. |
+| surface CELL_STRIDE, cell_flag HAS_FG, HAS_BG, BOLD, FAINT, ITALIC, UNDERLINE, REVERSE | TERM_ constants | Immutable wire format |
+| surface TerminalCapabilities colors, graphics, cell_px_w, cell_px_h, dark | TermTerminalCapabilities | K owns slot transitions, mount versions and ack decisions. Shared byte lifetimes and synchronization belong to caller. |
+| surface PixelFormat Rgb24, Rgba32 | TermPixelFormat | K owns slot transitions, mount versions and ack decisions. Shared byte lifetimes and synchronization belong to caller. |
+| surface RasterMode Sextant, HalfBlock, Quadrant, Braille, Ascii, Shape, Mosaic | TermRasterMode | K owns slot transitions, mount versions and ack decisions. Shared byte lifetimes and synchronization belong to caller. |
+| surface ScaleFit Contain, Cover, Stretch | TermScaleFit | K owns slot transitions, mount versions and ack decisions. Shared byte lifetimes and synchronization belong to caller. |
+| surface PixelFrame width, height, format, mode, fit, data | TermPixelFrame | K owns slot transitions, mount versions and ack decisions. Shared byte lifetimes and synchronization belong to caller. |
+| surface CellFrame cols, rows, data | TermCellFrame | K owns slot transitions, mount versions and ack decisions. Shared byte lifetimes and synchronization belong to caller. |
+| surface SurfaceFrame Pixels, Cells | TermSurfaceFrame | K owns slot transitions, mount versions and ack decisions. Shared byte lifetimes and synchronization belong to caller. |
+| surface SurfaceGeometry cols, rows, visible, mount_gen | TermSurfaceGeometry | K owns slot transitions, mount versions and ack decisions. Shared byte lifetimes and synchronization belong to caller. |
+| surface PresentAck submitted_gen, presented_gen, dropped, last_flush_ms | TermPresentAck | K owns slot transitions, mount versions and ack decisions. Shared byte lifetimes and synchronization belong to caller. |
+| surface SurfaceStore  | TermSurfaceStore | K owns slot transitions, mount versions and ack decisions. Shared byte lifetimes and synchronization belong to caller. |
+| surface TerminalCapabilities colors_name | `term_surface_terminal_capabilities_*` | K owns slot transitions, mount versions and ack decisions. Shared byte lifetimes and synchronization belong to caller. |
+| surface PixelFormat stride, parse | `term_surface_pixel_format_*` | K owns slot transitions, mount versions and ack decisions. Shared byte lifetimes and synchronization belong to caller. |
+| surface RasterMode parse | `term_surface_raster_mode_*` | K owns slot transitions, mount versions and ack decisions. Shared byte lifetimes and synchronization belong to caller. |
+| surface ScaleFit parse | `term_surface_scale_fit_*` | K owns slot transitions, mount versions and ack decisions. Shared byte lifetimes and synchronization belong to caller. |
+| surface PixelFrame new | `term_surface_pixel_frame_*` | K owns slot transitions, mount versions and ack decisions. Shared byte lifetimes and synchronization belong to caller. |
+| surface CellFrame new | `term_surface_cell_frame_*` | K owns slot transitions, mount versions and ack decisions. Shared byte lifetimes and synchronization belong to caller. |
+| surface SurfaceStore new, generation, take_layout_dirty, register, geometry, registered_ids, get_frame, present, clear, sync_layout, rebind_after_reload, mark_presented, capabilities, set_capabilities | `term_surface_surface_store_*` | K owns slot transitions, mount versions and ack decisions. Shared byte lifetimes and synchronization belong to caller. |
+| term/unix InteractiveDriver wants_sigusr2, extra_fd, on_extra_fd, on_tick, intercept_key, on_sigusr2, next_deadline, overlay | TermInteractiveDriver | Driver owns descriptors, signal guards, clock and I/O. |
+| term/unix TerminalSize cols, rows, cell_px_w, cell_px_h | TermTerminalSize | Driver owns descriptors, signal guards, clock and I/O. |
+| term/unix TerminalSize query | `term_unix_terminal_size_*` | Driver owns descriptors, signal guards, clock and I/O. |
+| term/unix  run_interactive | `term_unix_*` | Driver owns descriptors, signal guards, clock and I/O. |
+| term/unix  run_interactive_with_driver | `term_unix_*` | Driver owns descriptors, signal guards, clock and I/O. |
+| vt Vt  | TermVt | Emulator owns screen. Harness owns accumulated scrollback. |
+| vt Vt new, unanswered, rebind_inline_after_reload, render, feed, scrolled, cursor, text_since, text, ansi | `term_vt_*` | Emulator owns screen. Harness owns accumulated scrollback. |
+
+| Trait implementations | K interface | Ownership |
+| --- | --- | --- |
+| CellPlatform StyledPlatform.measure | term_measure | K measures joined runs |
+| FixtureHttp HttpHandler.fetch, unit HttpHandler.fetch and CallHandler.call | term_handlers_fetch, term_handlers_call | Fixture or refusal |
+| Default, Clone, Copy, Debug, Eq, PartialEq, Hash, From CarryReport | Term value construction, copy, inspection, comparison, hash and report projection | Value owner |
+| unit InteractiveDriver | term_unix defaults | Driver |

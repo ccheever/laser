@@ -7,8 +7,10 @@ pub struct JsonlCompiler {
 }
 impl Default for JsonlCompiler {
     fn default() -> Self {
+        let mut dir = vec![0; 1825];
+        assert!(line_ffi::ss_jsonl_new(&mut dir).unwrap());
         Self {
-            dir: vec![0; 1825],
+            dir,
             pool: Vec::new(),
             arena: Vec::new(),
         }
@@ -19,13 +21,13 @@ impl JsonlCompiler {
         Self::default()
     }
     pub fn degraded_calcs(&self) -> usize {
-        self.dir[11] as usize
+        line_ffi::ss_jsonl_counter(&self.dir, 0).unwrap() as usize
     }
     pub fn line_no(&self) -> usize {
-        self.dir[13] as usize
+        line_ffi::ss_jsonl_counter(&self.dir, 1).unwrap() as usize
     }
     pub fn version(&self) -> u32 {
-        (self.dir[9] as u32).max(1)
+        line_ffi::ss_jsonl_counter(&self.dir, 2).unwrap() as u32
     }
     pub fn feed_line(&mut self, line: &str) -> Result<Vec<StreamFrame>, WireError> {
         self.feed_line_checked(line).map_err(diag_to_wire_error)
@@ -71,7 +73,8 @@ impl JsonlCompiler {
             .collect())
     }
     fn diagnostic(&self, r: u64, _t: &[u64], _dst: &mut [u8]) -> JsonlDiagnostic {
-        let mut spans = [0; 2];
+        let mut spans = [0; 3];
+        spans[2] = r as u32 as u64;
         let n = line_ffi::ss_diagnostic(r, _t, &self.dir, &self.arena, &self.pool, _dst, &mut spans)
             .unwrap() as usize;
         let text = |x: u64| {
@@ -80,7 +83,7 @@ impl JsonlCompiler {
         };
         crate::diagnostics::describe(
             self.line_no(),
-            r as u32,
+            spans[2] as u32,
             text(spans[0]),
             text(spans[1]),
             &_dst[..n],

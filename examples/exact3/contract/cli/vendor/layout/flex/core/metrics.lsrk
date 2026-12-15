@@ -1,0 +1,201 @@
+// A style projection contains the two logical bases, the independent inline
+// basis, the authored length words and the fixed/ignore flags. The mutable
+// output holds the two TRBL slots and the fields of the frozen metric rows.
+fn fx_larger(a,b: i32) -> i32:
+	if a>b: return a
+	return b
+
+fn fx_smaller(a,b: i32) -> i32:
+	if a<b: return a
+	return b
+
+fn fx_has(mask, axis: u32) -> bool:
+	return ((mask>>axis)&1)!=0
+
+fn fx_border_axis(d: Slice[u32], at, axis: u32, authored, edge: i32, calc: Slice[u32]) -> LaResolvedLength:
+	facets fuel
+	if d[at]==LA_LENGTH_VALUE_KEYWORD and d[at+1]==LA_SIZE_KEYWORD_STRETCH:
+		let basis=LaOptionalUnit(present: fx_has(mask: d[90], axis:), raw: as_i32(d[88+axis]))
+		let writing=LaWriting(mode: d[0], direction: d[1])
+		return la_resolve_stretch(margin: fx_length_sides(d:, at: 40), trimmed: as_u8(d[12]), writing:, axis:, basis:, inline_basis: fx_inline_basis(d), edges: edge, table: fx_table(d:, calc:), rows: calc)
+	let r=fx_length(d:, at:, has: fx_has(mask: d[90], axis:), basis: as_i32(d[88+axis]), calc:)
+	if not r.ok or not r.value.present: return r
+	let n=la_box_sizing_border_size(sizing: d[2], length: r.value.raw, edges: authored)
+	return la_length_answer(diagnostic: 0, present: true, raw: fx_larger(a: n, b: edge))
+
+@export_abi
+fn fx_box_new(d, calc: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if d.len<100 or dst.len<33: return LU_INVALID_BUFFER
+	for i in 0..<33: dst[i]=0
+	let pad=la_resolve_nonneg_edges(values: fx_length_sides(d:, at: 24), basis: fx_inline_basis(d), table: fx_table(d:, calc:), rows: calc)
+	if pad.diagnostic!=0: return pad.diagnostic
+	let style=fx_scroll_style(d)
+	var inset=style.border
+	if d[13]!=0: inset=la_box_style_padding_edge_inset(style)
+	if not fx_side_array(s: pad.values, edit dst:): return LU_INVALID_BUFFER
+	if not fx_side_array(s: inset, edit dst: dst.tail_mut(4)): return LU_INVALID_BUFFER
+	for axis in 0..<2:
+		let pair=fx_axis_sides(axis:, mode: d[0])
+		let a=as_u32(pair.x)
+		let b=as_u32(pair.y)
+		let pads=lu_add(a: as_i32(dst[a]), b: as_i32(dst[b]))
+		let subtotal=lu_add(a: pads, b: as_i32(dst[4+a]))
+		let edge=lu_add(a: subtotal, b: as_i32(dst[4+b]))
+		var authored=edge
+		if d[13]!=0: authored=lu_sub(a: edge, b: la_box_style_gutter_extent(style:, axis:))
+		let bit=as_u32(1)<<axis
+		dst[8+axis]=as_u32(edge)
+		dst[10+axis]=as_u32(edge)
+		let at=56+axis*4
+		if d[at]!=0 and not (d[at]==1 and (d[at+1]&0x7fffffff)==0):
+			let minimum=fx_border_axis(d:, at:, axis:, authored:, edge:, calc:)
+			if not minimum.ok: return minimum.diagnostic
+			if minimum.value.present: dst[10+axis]=as_u32(minimum.value.raw)
+		let size=fx_border_axis(d:, at: at+8, axis:, authored:, edge:, calc:)
+		if not size.ok: return size.diagnostic
+		if size.value.present:
+			dst[12+axis]=as_u32(size.value.raw)
+			dst[16]=dst[16]|bit
+		let maximum=fx_border_axis(d:, at: at+16, axis:, authored:, edge:, calc:)
+		if not maximum.ok: return maximum.diagnostic
+		if maximum.value.present:
+			dst[14+axis]=as_u32(maximum.value.raw)
+			dst[17]=dst[17]|bit
+		if d[6]!=0 and (d[9]!=0 or d[2]==0): dst[18+axis]=as_u32(authored)
+	if d[6]!=0:
+		let r=la_aspect_ratio_preferred(present: true, value: LaAspectRatio(width: d[7], height: d[8]))
+		if not r.ok: return r.diagnostic
+		if r.present:
+			dst[20]=1
+			dst[31]=d[7]
+			dst[32]=d[8]
+	return 0
+
+@export_abi
+fn fx_metrics_clamp(axis: u32, value: i32, m: Slice[u32]) -> i32:
+	requires axis<2 and m.len>=33
+	var n=value
+	if fx_has(mask: m[17], axis:): n=fx_smaller(a: n, b: as_i32(m[14+axis]))
+	return fx_larger(a: n, b: as_i32(m[10+axis]))
+
+@export_abi
+fn fx_metrics_ratio(axis, mode: u32, value: i32, m: Slice[u32]) -> i64:
+	facets fuel
+	requires axis<2 and m.len>=33
+	if m[20]==0: return 0
+	let from_value=lu_sub(a: value, b: as_i32(m[19-axis]))
+	let width=fx_physical(axis:, mode:)==0
+	let ratio=LaAspectRatio(width: m[31], height: m[32])
+	let n=la_aspect_ratio_transfer(ratio:, raw: from_value, to_width: width)
+	let result=lu_add(a: n, b: as_i32(m[18+axis]))
+	return 4294967296+as_i64(as_u32(result))
+
+fn fx_constrain_inline(mode: u32, size: i32, m: Slice[u32]) -> i32:
+	facets fuel
+	if m[20]==0: return size
+	var n=size
+	if as_i32(m[11])>as_i32(m[9]):
+		let minimum=fx_metrics_ratio(axis: 0, mode:, value: as_i32(m[11]), m:)
+		n=fx_larger(a: n, b: as_i32(minimum))
+	if (m[17]&2)!=0:
+		let v=fx_larger(a: as_i32(m[15]), b: as_i32(m[11]))
+		let maximum=fx_metrics_ratio(axis: 0, mode:, value: v, m:)
+		n=fx_smaller(a: n, b: as_i32(maximum))
+	return n
+
+fn fx_intrinsic_keyword(d: Slice[u32], at: u32) -> bool:
+	return d[at]==LA_LENGTH_VALUE_KEYWORD and d[at+1]<LA_SIZE_KEYWORD_STRETCH
+
+@export_abi
+fn fx_container_new(d, calc: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let status=fx_box_new(d:, calc:, edit dst:)
+	if status!=0: return status
+	let kw=(d[92]&1)==0 and fx_intrinsic_keyword(d:, at: 64)
+	let bounds=(d[93]&1)==0 and (fx_intrinsic_keyword(d:, at: 56) or fx_intrinsic_keyword(d:, at: 72))
+	for a in 0..<2:
+		let bit=as_u32(1)<<a
+		if (d[93]&bit)!=0:
+			dst[10+a]=dst[8+a]
+			dst[14+a]=0
+			dst[17]=dst[17]&(3^bit)
+		let fixed=(d[96]&bit)!=0
+		if a==0 and not fixed and (kw or bounds): continue
+		var used: i32=0
+		if fixed:
+			used=as_i32(d[94+a])
+		else:
+			if (dst[16]&bit)==0 or (d[92]&bit)!=0: continue
+			used=fx_metrics_clamp(axis: a, value: as_i32(dst[12+a]), m: dst)
+		let inner=lu_sub(a: used, b: as_i32(dst[8+a]))
+		dst[21+a]=as_u32(fx_larger(a: inner, b: 0))
+		dst[23]=dst[23]|bit
+		if not fixed or (d[97]&bit)!=0: dst[24]=dst[24]|bit
+	for a in 0..<2:
+		let bit=as_u32(1)<<a
+		if ((dst[23]|d[92])&bit)!=0: continue
+		if a==0 and (kw or bounds): continue
+		var v: i32=0
+		if (dst[23]&(3^bit))!=0 and dst[20]!=0:
+			let other=lu_add(a: as_i32(dst[22-a]), b: as_i32(dst[9-a]))
+			v=as_i32(fx_metrics_ratio(axis: a, mode: d[0], value: other, m: dst))
+			dst[25]=bit
+			if (dst[24]&(3^bit))!=0: dst[24]=dst[24]|bit
+		else if a==0 and d[3]==LA_DISPLAY_FLEX and d[98]!=0:
+			v=as_i32(d[99])
+			if (d[92]&2)==0: v=fx_constrain_inline(mode: d[0], size: v, m: dst)
+			dst[24]=dst[24]|1
+		else: continue
+		let clamped=fx_metrics_clamp(axis: a, value: v, m: dst)
+		dst[21+a]=as_u32(lu_sub(a: clamped, b: as_i32(dst[8+a])))
+		dst[23]=dst[23]|bit
+	let main=d[4]>>1
+	dst[26]=main
+	if (d[4]&1)!=0: dst[28]=as_u32(1)<<main
+	if d[5]==LA_FLEX_WRAP_WRAP_REVERSE: dst[28]=dst[28]|(as_u32(1)<<(main^1))
+	dst[27]=dst[28]^d[1]
+	if d[0]==LA_WRITING_MODE_VERTICAL_RL: dst[27]=dst[27]^2
+	for a in 0..<2:
+		let has=fx_has(mask: dst[23]&dst[24], axis: a)
+		let gap=fx_length(d:, at: 80+a*4, has:, basis: as_i32(dst[21+a]), calc:)
+		if not gap.ok: return gap.diagnostic
+		dst[29+a]=as_u32(fx_larger(a: 0, b: gap.value.raw))
+	return 0
+
+@export_abi
+fn fx_used_inner(axis: u32, content: i32, m: Slice[u32]) -> i32:
+	requires axis<2 and m.len>=33
+	if fx_has(mask: m[23], axis:): return as_i32(m[21+axis])
+	let edge=as_i32(m[8+axis])
+	let result=fx_metrics_clamp(axis:, value: lu_add(a: content, b: edge), m:)
+	return lu_sub(a: result, b: edge)
+
+@export_abi
+fn fx_set_intrinsic_inline(d, calc: Slice[u32], border: i32, transfer: bool, edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if d.len<100 or dst.len<33: return LU_INVALID_BUFFER
+	var size=border
+	if transfer and (dst[23]&2)==0:
+		let inline=fx_constrain_inline(mode: d[0], size:, m: dst)
+		size=fx_metrics_clamp(axis: 0, value: inline, m: dst)
+		let raw=fx_metrics_ratio(axis: 1, mode: d[0], value: size, m: dst)
+		if raw!=0:
+			let v=fx_metrics_clamp(axis: 1, value: as_i32(raw), m: dst)
+			let block=lu_sub(a: v, b: as_i32(dst[9]))
+			dst[22]=as_u32(block)
+			dst[23]=dst[23]|2
+			dst[24]=dst[24]|2
+			dst[25]=2
+			let gap=fx_length(d:, at: 84, has: true, basis: block, calc:)
+			if not gap.ok: return gap.diagnostic
+			dst[30]=as_u32(fx_larger(a: 0, b: gap.value.raw))
+	let value=fx_metrics_clamp(axis: 0, value: size, m: dst)
+	dst[21]=as_u32(lu_sub(a: value, b: as_i32(dst[8])))
+	dst[23]=dst[23]|1
+	return 0
+
+@export_abi
+fn fx_basis(present, definite: u32, item: bool) -> u32:
+	if item: return present&(definite|1)
+	return present&definite

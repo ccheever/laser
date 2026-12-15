@@ -1,0 +1,2 @@
+file	line	change	reason
+projection.lsrk	14	pos>data.len to pos>=data.len	At equality the other disjunct rejects the zero remaining bytes because a header needs nine.

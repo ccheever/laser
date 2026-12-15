@@ -1,3 +1,5 @@
+mod passes;
+mod audit;
 mod extra;
 mod footprints;
 mod suggestions;
@@ -32,7 +34,7 @@ fn emit(op: u32, d: &Doc, errors: Vec<ca::AnalyzeError>) {
                 .position(|&s| s == span)
                 .expect("missing span");
             out.extend(u32::try_from(index).unwrap().to_le_bytes());
-            out.extend(msg.as_bytes());
+            out.extend(msg.bytes().map(|b| if b==0 {254} else {b}));
             out.push(0);
         }
     }
@@ -43,6 +45,13 @@ fn main() {
     if std::env::args().len() > 1 {
         return bench::bench();
     }
+    audit::private_passes();
+    audit::breadth();
+    audit::guard_cases();
+    audit::cases();
+    audit::handlers();
+    audit::clock();
+    suggestions::budgets();
     extra::cases();
     extra::boundaries();
     extra::diagnostics();
@@ -257,7 +266,7 @@ fn main() {
             emit(11, &d, ca::check_properties(&e.root, &f.fns, &[p]));
         }
     }
-    for chord in [
+    for chord in ["Insert","Meta+Insert","Alt+Insert","PageUp","Control+Plus","Control++","",
         "",
         "Shift+",
         "++",
@@ -267,6 +276,7 @@ fn main() {
         "Space",
         "Enter",
         "Tab",
+        "PageUp","PageDown","PageUP","NumpadDivide","NumpadAdd","Home","End","F35","F34",
         "ArrowDown",
         "F1",
         "F035",
@@ -296,6 +306,7 @@ fn main() {
         println!("13:{}:{}", hex(&Doc::chord(&chord).data), hex(&bytes))
     }
     for src in [
+        "component App\n  state flag = true\n  view\n    button \"go\" aria-keyshortcuts=(flag ? \"Meta+j\" : \"Alt+Tab\")\n",
         "component App\n  view\n    text \"none\"\n",
         "component App\n  view\n    button \"go\" aria-keyshortcuts=\"Meta+j Alt+Tab Control+Escape Control+Alt+Delete Meta++\" action=\"fire\"\n",
         "component App\n  view\n    button \"go\" aria-keyshortcuts=\"Meta+Escape Meta+Shift+Escape Alt+F4 Alt+Space Control+j Control+j Shift+* Meta+j Control+8\"\n",

@@ -42,18 +42,19 @@ def check_edges():
     src=D/'edges.lsrk'
     with src.open('w') as f:
         f.write((D/'md.lsrk').read_text()+'\n')
-        for test in ['oracle/negative.lsrk','oracle/vendor_test.lsrk','video_test.lsrk']:
+        for test in ['oracle/negative.lsrk','oracle/vendor_test.lsrk','video_test.lsrk','oracle/guards.lsrk']:
             f.write(Path(test).read_text()+'\n')
         for i,(size,data) in enumerate(jobs):
             literal=''.join('\\x%02x'%b for b in data)
             f.write(f'\npub fn test_md_edge_{i}() -> u32:\n\tfacets no_gc, fuel\n\tvar w: FixedArray[u8,{size}]=fixed_new()\n\treturn md_replay(data: b"{literal}", edit w: w.as_mut_slice())\n')
-    expected=len(jobs)+11
+    private=11+Path('oracle/guards.lsrk').read_text().count('pub fn test_md_')
+    expected=len(jobs)+private
     p=subprocess.run([os.environ['LASER'],'test',src],capture_output=True,text=True)
     (D/'edges.log').write_text(p.stdout+p.stderr)
     print(p.stdout[-850:].replace(str(D),"$D"),p.stderr[-300:])
     if p.returncode or f': {expected}/{expected} passed' not in p.stdout:
         raise SystemExit('boundary tests failed')
-    print('matched',count,'additional Rust boundaries in',len(jobs),'batches and eleven private checks')
+    print('matched',count,'additional Rust boundaries in',len(jobs),'batches and',private,'private checks')
     words=max(size for size,_ in jobs)//4
     subprocess.run(['node','oracle/wasm.js',D/'md.wasm',stream,str(words),str(count)],check=True)
     subprocess.run([D/'checked-test',stream,str(words),str(count)],check=True)

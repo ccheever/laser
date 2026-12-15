@@ -52,5 +52,5 @@ def build_journeys(run,work,rust,release=False):
         exe=next(m["executable"] for m in map(json.loads,log.splitlines()) if m.get("executable"))
         shutil.copy(exe,work/mode)
         symbols=run("nm",work/mode)
-        for entry in ("del_stage","del_chain","trust_ed25519","del_replace","del_begin","del_report","del_document","del_open"):
+        for entry in ("del_stage","trust_dispatch","trust_ed25519","del_replace","del_begin","del_report","del_document","del_open"):
             assert (entry in symbols)==(mode=="hybrid"),(mode,entry)

@@ -1,0 +1,61 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER build cl.lsrk --release --lean --emit-abi abi --static-lib abi/libcl.a",
+        "exit": 0,
+        "approved": 1,
+        "residual": 0
+      },
+      {
+        "command": "$LASER build suite.lsrk --release --lean --target=wasm32 -o suite.wasm",
+        "exit": 0,
+        "approved": 58,
+        "residual": 0
+      }
+    ],
+    "2": [
+      {
+        "command": "cargo build --offline --locked --lib -p exact-core-link -p contract --message-format=json",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 @deps $PORT/oracle/harvest.rs -o harvest",
+        "exit": 0
+      },
+      {
+        "command": "./harvest",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 0,
+        "vectors": 57,
+        "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld",
+        "passed": 57,
+        "total": 57
+      },
+      {
+        "command": "node $PORT/oracle/wasm.js suite.wasm 57",
+        "exit": 0,
+        "passed": 57,
+        "total": 57
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "mutation": "image kind 2 to 3",
+        "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld",
+        "passed": 39,
+        "total": 57,
+        "refused": true
+      }
+    ],
+    "3": []
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "passed": true
+}

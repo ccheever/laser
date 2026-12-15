@@ -13,6 +13,12 @@ def diagnostics(game,work,target,deps):
 
 def cases(messages,records):
     for i,line in enumerate(records.splitlines()):
+        if line.startswith('retirement'):
+            dead,count=re.findall(r'dead=(\w+): (\d+)',line)[0]
+            n=int(count) if dead=='true' else int(count)//2
+            args=f'n: {n}, expected: {count}, dead: {dead}'
+            yield f'pub fn test_gc_looks_cleanup_{i}() -> bool:'
+            yield f'\treturn gc_looks_test_cleanup({args}, bulk: false) and not gc_looks_test_cleanup({args}, bulk: true)'
         if not line.startswith('fields='): continue
         n,copies,seed=re.fullmatch(r'fields=(\d+) copied=(\d+) bound=0 seed=(\w+)',line).groups()
         yield f'pub fn test_gc_looks_fields_{i}() -> bool:'
@@ -24,7 +30,7 @@ def cases(messages,records):
 def check(lib,game,work,target,deps,records,laser):
     messages=diagnostics(game,work,target,deps)
     assert messages==(here/'messages.txt').read_text()
-    fixture=(here/'fixtures.lsrk').read_text()+'\n'.join(cases(messages,records))+'\n'
+    fixture=(here/'retirement.lsrk').read_text()+(here/'fixtures.lsrk').read_text()+'\n'.join(cases(messages,records))+'\n'
     edges=sorted(here.glob('edges_*.lsrk'))
     fixture+=''.join(p.read_text()+'\n' for p in edges)
     path=work/'fixture.lsrk'
@@ -35,7 +41,8 @@ def check(lib,game,work,target,deps,records,laser):
     with (work/'fixtures.log').open('w') as stream:
         subprocess.run([laser,'build',path.name,'--target=wasm32','--release','--lean','-o','replay.wasm'],cwd=work,stdout=stream,check=True)
     subprocess.run(['node',here/'wasm.mjs',str(count)],cwd=work,check=True)
-    edits=[('count: s.free_count)', 'count: 0)'),('rows[dest+8]=rows[dest+7]','rows[dest+8]=edits[at+8]'),
+    edits=[('s.cursor=gc_looks_retire_next(cursor: s.cursor, total: s.releases)', 's.cursor=s.releases'),
+           ('count: s.free_count)', 'count: 0)'),('rows[dest+8]=rows[dest+7]','rows[dest+8]=edits[at+8]'),
            ('if pos==GC_LOOKS_NONE: return GcLooksRead(status: 0','if pos==GC_LOOKS_NONE: return GcLooksRead(status: 2'),
            ('part: b", requested "','part: b", wanted "')]
     for old,new in edits:

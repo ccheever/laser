@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 import subprocess,os
 
-exec(Path('oracle/check.py').read_text().split('def check():')[0])
+from check import library, replay, laser
 tags={
     'activation':'scan events', 'bridge':'pins pairs icon tuples', 'capabilities':'cap display unknown beyond',
     'debug':'shape', 'decorations':'faces decode encode styles value', 'design':'older batch notice snapshot parse json digest shape tokens',
@@ -15,7 +15,7 @@ tags={
     'wake':'wake', 'writer':'encode json paint', 'types':'head panel scan',
 }
 parts=tags[Path(sys.argv[1]).stem].split()
-rows=[s.split('\t') for s in Path('oracle/vectors.tsv').read_text().splitlines() if s.split('\t')[0] in parts]
+rows=[s.split('\t') for f in Path('oracle').rglob('vectors.tsv') for s in f.read_text().splitlines() if s.split('\t')[0] in parts]
 assert rows
 program=reachable(library(),replay(rows)+'\n'+Path('oracle/private.lsrk').read_text())
 Path('probe.lsrk').write_text(program)
