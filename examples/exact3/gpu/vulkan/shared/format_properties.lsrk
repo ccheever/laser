@@ -1,0 +1,32 @@
+// Replace Formats.images and Formats.features with per-usage query rows. A failed query grants no sample counts.
+pub record GvFormatSnapshot:
+	format: i32
+	usage: u32
+	linear: u32
+	optimal: u32
+	buffer: u32
+	samples: u32
+	max_width: u32
+	max_height: u32
+	max_layers: u32
+	max_levels: u32
+	bytes: u64
+	supported: u32
+
+pub fn gv_format_properties_find(rows: Arena[GvFormatSnapshot], format: i32, usage: u32) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.format==format and row.usage==usage: return i
+	return rows.len
+
+pub fn gv_format_properties_store(edit rows: Arena[GvFormatSnapshot], item: GvFormatSnapshot) -> bool:
+	facets fuel
+	requires item.supported<2
+	let i=gv_format_properties_find(rows:, format: item.format, usage: item.usage)
+	if i==rows.len: return rows.push(item)
+	rows[i]=item
+	return true
+
+pub fn gv_format_properties_allows(row: GvFormatSnapshot, required, sample: u32) -> bool:
+	return row.supported!=0 and (row.optimal&required)==required and (row.samples&sample)!=0

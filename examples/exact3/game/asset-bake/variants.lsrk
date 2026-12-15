@@ -1,0 +1,51 @@
+// The reader can select any encoding for a given device. Two picture
+// handles can therefore reuse a layer only if *all* encodings agree.
+// Each completed row is (encoding, digest, size). The first resolved
+// encoding supplies the ordinary catalogue entry. Emit a joint key in
+// encoding order and a separate trailer for the other records.
+@export_abi
+pub fn ab_variants(name: Slice[u8], records: Slice[u64], failed: bool, edit joint: Slice[u64], edit trailer: Slice[u64], edit group: Slice[u8]) -> u32:
+	if failed or records.len==0: return 0
+	let n=records.len/3
+	if n>4 or records.len%3!=0 or joint.len<2*n or trailer.len<4*(n-1) or group.len<14: return GA_NONE
+	let handle=gd_fnv1a(name)
+	var slots: FixedArray[u32,4]=fixed_new()
+	for i in 0..<n:
+		let enc=records[i*3]
+		if enc>=4: return GA_NONE
+		let k=as_u32(enc)
+		if slots[k]!=0: return GA_NONE
+		slots[k]=i+1
+		if i==0: continue
+		let p=(i-1)*4
+		trailer[p]=handle
+		trailer[p+1]=records[3*i+1]
+		trailer[p+2]=records[3*i+2]
+		trailer[p+3]=enc
+	var count: u32=0
+	for i in 0..<4:
+		if slots[i]==0: continue
+		joint[2*count]=as_u64(i)
+		joint[2*count+1]=records[3*slots[i]-2]
+		count+=1
+	return ab_text(edit dst:group, pos:0, s:b"model-pictures")
+
+// Last completed value wins when several work items share a memo key.
+// The caller projects only the selected handles onto its public Memo.
+@export_abi
+pub fn ab_commit_memo(keys: Slice[u64], edit order: Slice[u32], edit tmp: Slice[u32]) -> u32:
+	if ab_order_rows(data:keys, stride:1, second:false, edit order:, edit temp:tmp)!=0: return GA_NONE
+	var count: u32=0
+	for i in 0..<keys.len:
+		if i+1<keys.len and keys[order[i]]==keys[order[i+1]]: continue
+		order[count]=order[i]
+		count+=1
+	return count
+
+@export_abi
+pub fn ab_fact_bits(mask: u32, code: bool, name: Slice[u8]) -> u32:
+	if code: return mask
+	if name.len==6 and name.eq_at(0,b"frames"): return mask|1
+	if name.len==4 and name.eq_at(0,b"size"): return mask|2
+	if name.len==5 and name.eq_at(0,b"ticks"): return mask|4
+	return GA_NONE

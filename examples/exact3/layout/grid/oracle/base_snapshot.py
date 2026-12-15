@@ -2,8 +2,8 @@
 import hashlib
 from pathlib import Path
 
-# SHA-256 from examples/exact3/base/snapshot/006/INDEX.md.
-version = '006'
+# SHA-256 from examples/exact3/base/snapshot/007/INDEX.md.
+version = '007'
 directory = Path('vendor/base') / version
 expected = {
     'fields.lsrk': '05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581',

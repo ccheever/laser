@@ -1,13 +1,14 @@
 {
   "crate": "contract-syntax",
   "group": "view",
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rungs": {
     "1": {
       "commands": [
+        "python3 oracle/stage.py",
         "python3 ../oracle/join.py . lex tree members cursor view",
         "laser verify joined.lsrk --lean --target=native64",
         "laser build joined.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libview.a",
@@ -18,8 +19,8 @@
         "laser build graph.lsrk --release --lean --target=native64 --emit-abi \"$here/graph-abi\" --static-lib \"$here/libgraph.a\"",
         "laser build graph.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_view_end --wasm-export laser_cs_view_step --wasm-export laser_cs_view_probe"
       ],
-      "approved": 3355,
-      "residual": 2015,
+      "approved": 3837,
+      "residual": 2189,
       "builds": 4
     },
     "2": {
@@ -28,6 +29,7 @@
         "cargo build --offline --locked --release --message-format=json -p contract-syntax",
         "./vectors",
         "source oracle/compare.sh",
+        "source oracle/scale.sh",
         "python3 oracle/edges.py",
         "node oracle/wasm.js",
         "node oracle/wasm.js graph.wasm",
@@ -38,14 +40,16 @@
         "laser test requests.lsrk",
         "laser test mutant.lsrk",
         "laser test changes.lsrk",
+        "python3 -B oracle/audit.py",
+        "python3 -B oracle/survivors.py",
         "kmutate FILE --root . --run \"python3 -B oracle/trial.py\" --max 1 --seed 1139"
       ],
       "harvest": "boundary calls 159284 unique 13142 producers 162 max bytes 535990",
       "stock_tests": 167,
       "extent_vectors": 224,
       "harvested_raw": 13142,
-      "extra_raw_and_cst": 447,
-      "additional_raw": 7737,
+      "extra_raw_and_cst": 502,
+      "additional_raw": 8644,
       "rust_without_result": [
         "memory allocation of 100663296 bytes failed",
         "timeout after 1 seconds",
@@ -64,56 +68,60 @@
         "timeout after 1 seconds",
         "timeout after 1 seconds",
         "timeout after 1 seconds",
+        "timeout after 1 seconds",
         "timeout after 1 seconds"
       ],
-      "three_arm_checks": 4111,
+      "three_arm_checks": 7481,
       "wasm": [
         "224 wasm extents passed",
-        "3886 wasm requests passed"
+        "4348 wasm requests passed"
       ],
       "graph_wasm": [
         "224 wasm extents passed",
-        "3886 wasm requests passed"
+        "4348 wasm requests passed"
       ],
       "frames": {
-        "requests": 3886,
-        "selected": 669,
-        "rust_exits": 1430,
+        "requests": 4348,
+        "selected": 1055,
+        "rust_exits": 1594,
         "per_op": {
           "1": 84,
-          "2": 38,
-          "3": 32,
-          "4": 38,
+          "2": 52,
+          "3": 56,
+          "4": 48,
           "5": 38,
           "8": 268,
-          "6": 156,
-          "28": 272,
-          "29": 348,
+          "6": 158,
+          "28": 276,
+          "29": 350,
           "7": 188,
-          "16": 364,
-          "19": 616,
-          "17": 58,
-          "20": 116,
+          "16": 406,
+          "19": 700,
+          "17": 62,
+          "20": 144,
           "9": 20,
-          "11": 24,
-          "15": 46,
-          "14": 26,
+          "11": 30,
+          "15": 48,
+          "14": 28,
           "12": 24,
           "13": 46,
           "10": 16,
-          "25": 94,
-          "26": 118,
-          "27": 40,
+          "25": 98,
+          "26": 130,
+          "27": 54,
           "18": 16,
           "22": 56,
           "23": 48,
-          "24": 84,
-          "30": 604,
-          "21": 8
-        }
+          "24": 90,
+          "30": 804,
+          "21": 10
+        },
+        "short_loans": 2882,
+        "short_loans_too_large": 0
       },
-      "boundaries": 203,
-      "guard_tests": 7,
+      "boundaries": 216,
+      "short_loans": 2882,
+      "guard_tests": 19,
       "generated": {
         "skips": 34,
         "seed": 1139,
@@ -124,7 +132,7 @@
         "bytes": 1000000,
         "invalid": 677851,
         "errors": 466955,
-        "mixed_errors": 773253,
+        "mixed_errors": 787626,
         "hits": [
           0,
           1000000,
@@ -163,8 +171,63 @@
           1000000
         ]
       },
-      "mutations_rejected": 50,
+      "base_snapshot": "006",
+      "scale": {
+        "flat500": {
+          "bytes": 9913,
+          "ns": 1213401,
+          "allocated": 1332836,
+          "peak": 650643,
+          "rust_ns": 398668,
+          "rust_allocated": 977517,
+          "rust_peak": 574819
+        },
+        "flat5000": {
+          "bytes": 103913,
+          "ns": 12315559,
+          "allocated": 14309324,
+          "peak": 8212788,
+          "rust_ns": 3741927,
+          "rust_allocated": 10800981,
+          "rust_peak": 7477876
+        },
+        "literal1": {
+          "bytes": 1048626,
+          "ns": 7506379,
+          "allocated": 9451075,
+          "peak": 6295370,
+          "rust_ns": 2674615,
+          "rust_allocated": 8399601,
+          "rust_peak": 6295370
+        },
+        "literal250": {
+          "bytes": 1114611,
+          "ns": 8316996,
+          "allocated": 10680326,
+          "peak": 6723264,
+          "rust_ns": 3000344,
+          "rust_allocated": 9314311,
+          "rust_peak": 6723264
+        },
+        "siblings250": {
+          "bytes": 1106413,
+          "ns": 6512477,
+          "allocated": 11297864,
+          "peak": 6660495,
+          "rust_ns": 2591791,
+          "rust_allocated": 9569749,
+          "rust_peak": 6660495
+        }
+      },
+      "scale_defects_refused": [
+        "revalidate: superlinear time: K/Rust time 55059909/502194 -> 4367611875/2482167",
+        "document-rows: superlinear allocation (1736487, 19529156, 721671, 417717) -> (39205287, 1816269644, 8933428, 3919234)"
+      ],
+      "mutations_rejected": 52,
       "extent_mutations": 1,
+      "audit_mutations": 2,
+      "former_survivors_refused": 54,
+      "equivalent_survivors": 7,
       "operation_mutations": 30,
       "kmutate": [
         {
@@ -253,8 +316,8 @@
         },
         {
           "file": "function.lsrk",
-          "line": "74",
-          "was": "f[0]==3 and cs_p_at_ident(p:, tokens:, text:, word: b\"let\") and cs_p_peek2(p:, tokens:)==CS_T_IDENT",
+          "line": "81",
+          "was": "name.status!=0",
           "became": "true"
         },
         {
@@ -277,8 +340,8 @@
         },
         {
           "file": "entry.lsrk",
-          "line": "73",
-          "was": "byte_count>=limit",
+          "line": "54",
+          "was": "current>(CS_NONE-1)/2",
           "became": "true"
         }
       ]
@@ -304,17 +367,18 @@
     }
   },
   "sha256": {
-    "joined.lsrk": "83a7bfd03b1a3561baa592a170003981616c25719dc3b9525a733fdd45d4a07d",
-    "graph.lsrk": "43edab6f1df80062608c827489c32a57ee1ad9e2b67c5d9758a947c759f835bc",
+    "joined.lsrk": "401fb6b3e8f3f5149812ab57f7c51448024632b4a3c357efddc20982252995a1",
+    "graph.lsrk": "fad2aea8a2a241af1a3b92b6012ee79e2ee6f8a33f99a3f978df547adf850e9e",
     "syntax_fields.lsrk": "1009cdb5d614e93102463f5bcdb3674e614e6e76df9ed8858924b1ede32a36e9",
-    "generated.log": "995630fdcb46fd1c4ff4ea5452e8e371ba2df491baa908e50c21f032d9488c00",
-    "tight.lsrk": "2a7a092896d17d80360bba99654cd23a8534e6a2e09879fc04e9d301b369ffa0",
+    "generated.log": "ca54449bb4d9305e4cf3676507d30656fe704d8d8eed4e50e45987365ae08a75",
+    "tight.lsrk": "c4c2b174f2bab8379d10af66e44719b859483390932ea2f994b1c26e76a9a14a",
+    "short.lsrk": "99931649ea9ec97b7d69197b5ed4c63d415e3a2a5afe4bec9dba58ad6c9d6563",
     "extents.txt": "550b040c5d1a8ac9cce9b5c02637e599a4ba1991bb064d8cae1fad5b898cb242",
     "inputs.bin": "47548298b30fb502723735617ab944d7d2cbccfcaadfa4e2ec9e6f9f1821d8c7",
     "stock.out": "ddf41ecf925e3bd446046a4581eca2567012f11a5486299ae33f2d40693cb9f0",
-    "cases.bin": "8a6cc5768a9a50b70eb08c037db7d836b04ddb490a88379ee06ab5bd9e260a72",
-    "expected.out": "7ab2d8125c25d21ad1a8c929ccba950df833ef5707b594c1dc398a47ed8edd46",
-    "exits.txt": "b6862197a64cd3a0d536a2c19b55791b1f852d078b18f057b23ce32c49e741ba",
-    "calls.bin": "fd51759ecf143cfb8e3de50516e8bbc56fc9c41e2ee646b9e5325885a6113b81"
+    "cases.bin": "54e087d4a960f75e5f0ae7e6625e4d9e1487e084502ce6045e20ec7fe62020e9",
+    "expected.out": "05b058d622673eaf90bc468c6a25401037a5eb0008f09702c42a443e5996c6cf",
+    "exits.txt": "993bc18a611d4832239a5274261601e27d99580144af690ed4a35041b643de31",
+    "calls.bin": "020c9d7d24331ec315cf4361775a050e8868fd5463968245d1a6c9f18d0b58d4"
   }
 }

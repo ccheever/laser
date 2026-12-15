@@ -84,3 +84,43 @@ pub fn term_input_shortcut(list,chord: Slice[u8]) -> bool:
 			if i-start==chord.len and term_match(s: list,at: start,word: chord): return true
 			start=i+1
 	return list.len-start==chord.len and term_match(s: list,at: start,word: chord)
+
+// Return the new grapheme index or a request above the u32 range:
+// 1 unhandled key, 2 no presented field, 3 malformed workspace.
+@export_abi
+pub fn term_input_move(text,name: Slice[u8],caret: u64,multi,secure,present: bool,width: u32,edit ends: Slice[u32],edit stops: Slice[i32]) -> u64:
+	facets fuel
+	let up=term_equal(a: name,b: b"ArrowUp")
+	if multi and (up or term_equal(a: name,b: b"ArrowDown")):
+		if not present: return 0x200000000
+		var unused: FixedArray[i32,1]=fixed_new()
+		var dst: FixedArray[i32,1]=fixed_new()
+		let count=term_paint_layout(text:,limit: width,multi: true,secure:,placeholder: false,focused: false,caret: 0,rect: unused.as_slice().take(0),edit ends:,edit stops:,edit draw: dst.as_mut_slice())
+		if count==0xffffffff: return 0x300000000
+		var pos=count-1
+		if caret<as_u64(pos): pos=as_u32(caret)
+		return as_u64(term_paint_vertical(stops: stops.take(2*count),pos:,up:))
+	let n=term_measure_boundaries(text:,paragraph: false,edit ends:)
+	if n>ends.len: return 0x300000000
+	var pos=n
+	if caret<as_u64(n): pos=as_u32(caret)
+	if term_equal(a: name,b: b"ArrowLeft"):
+		if pos>0: pos-=1
+		return as_u64(pos)
+	if term_equal(a: name,b: b"ArrowRight"):
+		if pos<n: pos+=1
+		return as_u64(pos)
+	let home=term_equal(a: name,b: b"Home")
+	if not home and not term_equal(a: name,b: b"End"): return 0x100000000
+	var start: u32=0
+	if multi:
+		for i in 0..<n:
+			var at: u32=0
+			if i>0: at=ends[i-1]
+			if text[at]==10 or text[at]==13:
+				if i>=pos:
+					if not home: return as_u64(i)
+					break
+				start=i+1
+	if home: return as_u64(start)
+	return as_u64(n)

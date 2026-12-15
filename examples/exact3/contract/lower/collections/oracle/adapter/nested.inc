@@ -29,9 +29,9 @@
         if result==0{return Ok(())}
         let Node::Element{attrs,span,..}=refs[(result>>32) as usize] else{unreachable!()};
         match result as u32 {
-            1=>err("lower-collection-depth","virtualized lists nest one level deep: this list is inside a virtualized list that is itself in a virtualized list's row",literal(attrs,"virtualized").unwrap().span),
-            2=>err("lower-collection-reorder","reordering is not built for a virtualized list in another's row (LLP 1070 §4.7)",literal(attrs,"reorderdrop").unwrap().span),
-            3=>err("lower-collection-unbounded","a virtualized list in a virtualized list's row needs a literal `height` or `max-height`: the row's height is its content's, so `flex` bounds nothing there",*span),
+            1=>err("lower-collection-depth",message(30,false,"","","",0,0),literal(attrs,"virtualized").unwrap().span),
+            2=>err("lower-collection-reorder",message(31,false,"","","",0,0),literal(attrs,"reorderdrop").unwrap().span),
+            3=>err("lower-collection-unbounded",message(32,false,"","","",0,0),*span),
             _=>unreachable!(),
         }
     }

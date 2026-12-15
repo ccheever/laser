@@ -88,3 +88,12 @@ sources.lsrk
 model_build.lsrk
 animation_read.lsrk
 texture_text.lsrk
+clip_write.lsrk
+variants.lsrk
+fact_errors.lsrk
+sprite_text.lsrk
+timing_text.lsrk
+animation_text.lsrk
+dispatch.lsrk
+layout_text.lsrk
+bundle_text.lsrk

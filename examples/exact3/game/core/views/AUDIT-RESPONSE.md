@@ -4,7 +4,11 @@ Run `./check.sh` with the environment in [README.md](README.md).
 The two partial source rows stay partial. The [ledger](coverage.csv)
 distinguishes integrated work from portable specializations.
 
-## Latest audit
+## Audit on 9d7587d8
+
+This section records the original findings and their reproduction.
+For the current compiler, call sites, counts and remaining ownership
+see [research.md](research.md) and [evidence.json](evidence.json).
 
 ### F1. Safe extent rounding (A12)
 

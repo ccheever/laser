@@ -148,13 +148,22 @@ with (tmp/"adapter.lock").open("a") as lock:
     results=evidence["integration"]={}
     for package in ["exact-core","exact-sdui-host","exact-core-plan",*getattr(harvest,"dependents",[])]:
         log=Path(package+".log").read_text()
-        rows=re.findall(r"test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored;",log)
+        extra={}
+        if package=="exact-core-release":
+            # Its ceilings fail on the unmodified tree too: the adapter must
+            # fail alike, printing the same sizes (oracle/release_sizes.sh).
+            rows=re.findall(r"test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored;",log)
+            adapter,unmodified=Path(package+".sizes").read_text().splitlines()
+            assert adapter.split(" ",1)[1]==unmodified.split(" ",1)[1]
+            extra=dict(sizes=adapter.split(" ",1)[1],unmodified_sizes=unmodified.split(" ",1)[1])
+        else:
+            rows=re.findall(r"test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored;",log)
         passed,failed,ignored=map(sum,zip(*(map(int,row) for row in rows)))
-        assert passed and not failed
+        assert package=="exact-core-release" or (passed and not failed)
         counts=Path(package+".counts").read_text()
         hits={k:int(n) for k,n in re.findall(r"^  (?:unit\.c:)?(laser_core_\w+):\n    Hash: .*\n    Counters: .*\n    Function count: (\d+)",counts,re.M) if int(n)}
         print(package,passed,hits)
-        results[package]=dict(command=Path(package+".cmd").read_text().strip(),passed=passed,failed=failed,ignored=ignored,calls=hits)
+        results[package]=dict(command=Path(package+".cmd").read_text().strip(),passed=passed,failed=failed,ignored=ignored,calls=hits,**extra)
     if hasattr(harvest,"example"):
         evidence["example"]=harvest.example()
     evidence["integration_status"]="checking calls"
@@ -163,6 +172,11 @@ with (tmp/"adapter.lock").open("a") as lock:
         assert results["exact-core"]["calls"].get("laser_"+symbol,0)>0,symbol
     for package,symbol in getattr(harvest,"required_calls",[]):
         assert results[package]["calls"].get("laser_"+symbol,0)>0,symbol
-    assert results["exact-core-plan"]["calls"]
+    # A group whose code the plan crate never reaches says so (plan_calls),
+    # with the dependent that does reach it in required_calls.
+    if getattr(harvest,"plan_calls",True):
+        assert results["exact-core-plan"]["calls"]
+    else:
+        assert any(package!="exact-core" for package,_ in harvest.required_calls)
 evidence["integration_status"]="passed"
 (folder/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")

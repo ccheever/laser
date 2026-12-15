@@ -1,3 +1,5 @@
+from "fields.lsrk" import P2RowKey
+
 fn p2_row_key(rows: Slice[u32], k: u32) -> P2RowKey:
 	return P2RowKey(a: rows[k], b: rows[k+1], bucket: rows[k+2], low: rows[k+3], lowgen: rows[k+4], high: rows[k+5], highgen: rows[k+6], part0: rows[k+7], part1: rows[k+8], joint: rows[k+9], entity: rows[k+10], generation: rows[k+11])
 

@@ -1,3 +1,6 @@
 vendor/base/text.lsrk
 vendor/base/toml/reader.lsrk
 reader_services.lsrk
+vendor/base/toml/position.lsrk
+vendor/toml/diagnostic.lsrk
+config_error.lsrk

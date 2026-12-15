@@ -115,3 +115,5 @@ pub const T_WHOLE: u8 = 112;
 pub const T_FORM: u8 = 113;
 pub const T_EVENT: u8 = 114;
 pub const T_LISTKEY: u8 = 115;
+pub const T_SHAPE: u8 = 116;
+pub const T_FIELD: u8 = 117;

@@ -62,5 +62,39 @@
       "test_web_projection_tail"
     ]
   },
-  "ok": true
+  "ok": false,
+  "linked": {
+    "commands": [
+      "rustc --version",
+      "cargo build --offline --locked -p exact-static-web --manifest-path $RUST_TREE/Cargo.toml --message-format=json",
+      "rustc --edition=2021 oracle/stock.rs @$TMPDIR/stock.args --extern exact_static_web=$CARGO_TARGET_DIR/debug/libexact_static_web.rlib -L $TMPDIR -lstatic=projection -o $TMPDIR/stock",
+      "$TMPDIR/stock"
+    ],
+    "published_titles": 4,
+    "ok": true
+  },
+  "rung3": {
+    "status": "blocked",
+    "detail": "mixed.json",
+    "complete": false,
+    "commands": [
+      "rustc --version",
+      "rustc --edition=2021 --crate-name web_projection_adapter --crate-type=rlib -O -L native=$TMPDIR -lstatic=projection oracle/adapter/observed.rs -o $TMPDIR/libweb_projection_adapter.rlib",
+      "cargo test --offline --locked --no-fail-fast -p exact-static-web --test root --test root-full --test root-multi --test scope_publications",
+      "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
+      "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib admission::hatch_plan_tests::",
+      "cargo test --offline --locked --no-fail-fast -p exact-static-web --test browser_fixture -- --exact byte_ratchets_bound_the_delivered_closure seeded_script_free_document seeded_delivered_bytes seeded_exact_render_admission counter_engine_steps counter_closure_ratchet"
+    ],
+    "web": {
+      "passed": 30,
+      "failed": 3,
+      "ignored": 6
+    },
+    "dependent": {
+      "passed": 86,
+      "failed": 5,
+      "ignored": 21
+    },
+    "mixed_ok": false
+  }
 }

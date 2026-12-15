@@ -1,6 +1,6 @@
 # exact-fs in Laser K
 
-Experimental port at Exact3 fa6a2bcc with Laser 9d7587d8 and Rust 1.100.1.
+Experimental port at Exact3 fa6a2bcc with Laser 335a4d45 and Rust 1.100.1.
 See [the audit response](AUDIT-RESPONSE.md) for regressions and limits. The table
 is the interface plan for the public modules app_fs, documents, fs, fs_more,
 fs_roots and their lib reexports. Coverage records delivered portions.
@@ -35,7 +35,32 @@ also use u64.
 | FsRoots {home,bundle,known_folder}, Default, guard_known_folders, resolve_known_folder | namespace, protect, resolve | session retains paths and resolver, K owns read-only policy and protected entries |
 | KnownFolderResolver, KnownFolder {path,directory}, From path or pair | resolve request and completion | host resolves on each use, K verifies root |
 | KnownFolderGuard::protect, is_known_folder, copy_io_error | guard_insert, guard_check, guard_lookup, native_prefix, known, copy_error | K accumulates refusals and chooses errno or text |
-| Private Windows modules including NativePath, WindowsAgentFolders, Directory, Kind, Target | windows_path, validate_name, open_known, windows_prefix, grant_components | K lexical checks and recall request, four NT modules untouched |
+| Private Windows modules including NativePath, WindowsAgentFolders, Directory, Kind, Target | windows_path, validate_name, open_known, windows_prefix, grant_components | K lexical checks, recall request and selected Windows operations below. NT calls stay with the host |
+
+### Windows requests at rung 1
+
+The four implementation files in `windows/` import one `EfsWinStep` from `fields.lsrk`.
+Each operation starts with a fresh error and index of zero. The caller
+executes the pending request and returns its completion. K edits the
+record in place and returns whether another effect is pending. The
+request numbers and input conventions are documented beside each entry.
+No live NT adapter is linked on Linux.
+
+| Pinned Rust method | K entry | Boundary |
+|---|---|---|
+| Directory::file, write, write_checked | win_access, win_write | K selects desired access and disposition, checks the token, orders rechecks, publication and cleanup. Rust still constructs names and operates on NT handles. |
+| AppDirectories::stage and Staged::write_all, publish, publish_if, drop | win_stage | K schedules parsing, admission, creation, caller-selected writes, sync, callback, rename and drop. The driver models a caller that abandons on a failed write. Rust still resolves paths, grants, SQLite and document operations. |
+| remove, perform(Realpath) | win_retry, win_final | K chooses delay, retries and final path buffer size. The host executes a pass or sleep and fills a UTF-16 buffer. Traversal, decoding, Target and other operations remain Rust. |
+| mkdir, atomic in fs_known_windows | win_mkdir, win_exclusive | K retains opaque handles in a caller-lent slot per component and records reverse cleanup failures. Atomic cleanup requests deletion through the held handle. Rust still resolves agent folders, routes creates and assembles diagnostics. |
+
+`oracle/windows.py` extracts the original method bodies at run time.
+The `rust_spans` arrays in evidence.json give their line ranges. The Rust harness records requests, completions and
+outcomes using deterministic stand-ins for unavailable calls. It does
+not supply a Windows implementation. The generated K callers import the
+real modules and check each transition. The seven exported functions
+are also replaced individually by early returns that must fail replay.
+These probes cover part of each row. Neither the live Windows crate
+nor its recall test ran. Count the rows only at rung 1.
 
 A pending operation retains no borrowed pointer across calls. Host requests
 carry indices into caller-owned storage. On ordinary failure only reported
@@ -60,10 +85,14 @@ Rust's bundled linker. If neither exists it records a skipped Wasm
 link and Node execution. Both Lean targets remain required. Each
 vendored base file must match a published snapshot byte for byte.
 Build output stays under the configured target and cache directories.
-The full run regenerates vectors, oracle/kmutate.tsv and evidence.json.
+The full run regenerates vectors and evidence.json and checks the recorded
+mutations as described below.
 
 * `./check.sh k` audits the join and builds the native library with Lean.
-  This mode works with the Rust tree absent.
+  It also builds each Windows decision module. This mode works with the
+  Rust tree absent.
+* `./check.sh windows` runs the separate Windows decision checks with
+  the pinned Rust source and scripted host completions.
 * `./check.sh adapter` compares the bridge with existing vectors and
   runs the native bypass checks.
 * `./check.sh generated` runs the seeded native differential and the
@@ -136,12 +165,22 @@ small Rust driver evaluates the zero-argument K tests with the same
 five-million-step allowance per case as laser test. It stops on the
 first false value or trap. It evaluates no Rust filesystem code.
 
+`oracle/sweep-pins.json` binds each file's results to its original
+compiler pin and a SHA-256 digest of the implementation, replay cases,
+Pilot driver, seed, sample size and archived rows. The Windows inputs
+include the shared record and each module's own generated caller.
+A changed digest causes a fresh sweep of that file. Unchanged rows
+keep their original pin. The check recomputes counts from the TSV and
+checks the survivor explanations on every run. The separate focused
+and bypass faults always run.
+
 Run `python3 -B oracle/sweep.py all` for just the sweep. To investigate
 one file with the same toolchain, run `python3 -B oracle/sweep.py prepare`,
 then `kmutate fs.lsrk --root . --run 'python3 -B oracle/sweep.py'`.
 In a lane, setting FS_ENV to the lane environment file lets the sweep
-source it inside each command. Every copy joins its own source,
+source it inside each command. Each main-suite copy joins its own source,
 oracle/trace.lsrk, oracle/edges.lsrk and the four checked-in vector files.
+A Windows copy uses its own module, shared record and generated cases.
 The seed is 1 with 40 faults per implementation. The full command checks
 the observed survivor list against mutation-survivors.tsv, including
 multiplicity. It counts rejected syntax separately from failed tests.
@@ -188,8 +227,8 @@ suppression and target identity. Public known-folder grant syntax at
 this pin prevents end-to-end admission of create-only calls. Separate
 probes cover the resolver, guard and private create_below path.
 
-The four Windows host modules and validate_sqlite_location remain at
-the pin. The portable Windows path tests run on Unix. The source
+Live Windows handle operations and validate_sqlite_location remain
+at the pin. The portable Windows path tests run on Unix. The source
 contract reads ten inputs across seven files. A separate replay uses a
 temporary mirror checked byte for byte after K-directed reads. Its text
 assertions still inspect the pinned Rust. No dependent of exact-fs exists
@@ -197,17 +236,19 @@ at the pin. The seven unchanged crate tests alone cannot establish rung 3.
 
 ## Accounting
 
-The local port has 2,137 K lines plus 2,744 vendored lines. The two
-base files match snapshot 006. Only the integer API from number.lsrk
-enters the join. The eleven grants files match the port at 49a000de2.
+The local port has 2,137 K lines in the main join, 175 in the Windows
+modules and 2,744 vendored lines. The two base files match snapshot 006. Only the integer API from number.lsrk
+enters the join. The eleven grants files match the port at b6a8643bd7.
 Typed origins require only gr_family_scheme from origin.lsrk. The
 operation reader takes gr_after_separator from process.lsrk.
 Scaffolding is excluded.
-The oracle has 2,985 Rust lines outside adapter/ and 2,889
-inside, including 97 checked-in declaration lines. It also has 825 K
-trace and boundary test lines, 711 Python lines, 11 JavaScript lines,
-24 shell lines, 111 focused mutation rows, 440 sweep rows and 3,010
-generated vector lines. The six-line host probe in repro/ is separate.
+The oracle has 2,985 Rust lines in oracle/, 404 in oracle/windows/
+and 2,889 in oracle/adapter/, including 97 checked-in declaration lines.
+It also has 825 K trace and boundary test lines, 846 Python lines,
+11 JavaScript lines, 24 shell lines, 111 focused mutation rows and
+600 sweep rows. Generated cases occupy 3,010 lines in the main suite
+and 2,438 lines in the Windows suite. The 19 lines of host probes
+in repro/ are separate.
 Generated bindings stay in scratch.
 Coverage totals count the original Rust rows using the brief's line
 numbers. They measure file coverage, with no production parity claim.

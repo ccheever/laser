@@ -23,6 +23,17 @@ traces, two refusal traces and rejection of the original substitution. The direc
 early returns and the byte-identical substitution, and compared one
 million generated route plans.
 
+The independent command exited 0 in a separate archive of d469cdc26
+with the group's committed inputs and its required siblings. RUST_TREE
+named the pinned checkout explicitly. LANE_ROOT and EXACT3_BASE were
+unset. The build used private copies of the Cargo cache and staged
+Rust workspaces, a separate K cache and no installed substitutes.
+[rung2.json](rung2.json) records this run with the base path shortened
+to its relative name. The same-host checkpoint report also exited 0.
+The rung 2 data agreed apart from elapsed times. Removing only the
+install trace in a disposable copy caused exit 1 with the missing
+entry named.
+
 ## F2. Refuse the Rust result when K was skipped
 
 The direct test puts the unchanged Rust module and the adapter side by
@@ -107,5 +118,7 @@ outer guard before the index checks ran.
 The retained sweep records a compiler pin, projected input hash and
 result table hash per implementation file. An edit to the K file, an
 affected replay test, a reachable helper or the wasm runner invalidates
-that measurement. Each equivalent survivor has its own row in
+that measurement. The 18 sweeps recorded 696 faults. The final
+measurements show 687 rejected, nine equivalent and no timeouts.
+Each equivalent survivor has its own row in
 [the ledger](mutation-survivors.tsv).

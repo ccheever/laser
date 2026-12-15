@@ -1,0 +1,40 @@
+// Called while the failed reader still lends its source and tape.
+// A short destination returns the required length. Discard partial bytes.
+fn lo_process_encoding_error(invalid: u64, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var tmp: FixedArray[u8,96]=fixed_new()
+	let b=tmp.as_mut_slice()
+	var at: u32=0
+	if (invalid>>32)==0:
+		at=lo_process_put(edit dst: b, at:, src: b"incomplete utf-8 byte sequence from index ")
+	else:
+		at=lo_process_put(edit dst: b, at:, src: b"invalid utf-8 sequence of ")
+		at=lo_process_dec(edit dst: b, at:, value: invalid>>32)
+		at=lo_process_put(edit dst: b, at:, src: b" bytes from index ")
+	at=lo_process_dec(edit dst: b, at:, value: invalid&4294967295)
+	return base_toml_write(edit dst:, at: 0, src: b.take(at))
+
+@export_abi
+pub fn lo_process_config_error(code: u64, path, doc: Slice[u8], events: Slice[u32], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if code==85: return as_u64(lo_process_message(text: b"configuration storage exhausted", edit dst:))
+	let size=lo_process_lossy(src: path, edit dst:)
+	if size+2>as_u64(dst.len): return size+2
+	let start=lo_process_put(edit dst:, at: as_u32(size), src: b": ")
+	let body=dst.tail_mut(start)
+	var n: u32=0
+	if code==82:
+		n=base_toml_write(edit dst: body, at: 0, src: doc)
+	else if code==84:
+		n=base_toml_write(edit dst: body, at: 0, src: b"include names a path, a list of paths or tables with a path")
+	else if code==2:
+		n=base_toml_write(edit dst: body, at: 0, src: b"declare toolchain.channel")
+	else:
+		let utf=base_validate(doc)
+		if utf!=as_u64(doc.len):
+			n=lo_process_encoding_error(invalid: utf, edit dst: body)
+		else:
+			n=base_toml_diagnostic(s: doc, events:, full: true, edit dst: body)
+	if code>=82:
+		n=base_toml_write(edit dst: body, at: n, src: b"; Cargo reads this configuration, so it must be a readable file")
+	return as_u64(start)+as_u64(n)

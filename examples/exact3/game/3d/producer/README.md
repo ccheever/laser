@@ -21,6 +21,11 @@ A view owns a 71-word fit row. K compares the camera, viewport and
 sun direction before requesting a new fit, writes the result, and
 compacts the retained rows in order when a view is forgotten.
 
+Each batches call creates a [G3ModelWork](../shared/model_work.lsrk)
+delta. A successful submission calls g3_model_work_note with event 0.
+The producer returns the resulting count to the model pass. It does
+not publish a separate catalogue total.
+
 ## Registration and rendering
 
 The K schedule consumes feature bits in shader order and issues at

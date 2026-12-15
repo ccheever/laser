@@ -1,0 +1,2 @@
+file	line	was	became	equivalence
+shared/targets.lsrk	20	<	<=	At need == capacity * 2 the two return values are equal. The same upper bound guards the multiplication. The test includes used 2, capacity 4, extra 6.

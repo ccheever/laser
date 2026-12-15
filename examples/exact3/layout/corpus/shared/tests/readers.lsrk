@@ -1,0 +1,25 @@
+from "readers.lsrk" import lc_read_columns, lc_read_style
+
+pub fn test_lc_computed_reads() -> bool:
+	facets fuel
+	var boxes: FixedArray[u32,57]=fixed_new()
+	var text: FixedArray[u32,15]=fixed_new()
+	var dst: FixedArray[u32,72]=fixed_new()
+	for i in 0..<57: boxes[i]=100+i
+	for i in 0..<15: text[i]=300+i
+	if lc_read_columns(boxes: boxes.as_slice(), text: text.as_slice(), edit dst: dst.as_mut_slice().take_mut(71)) or dst[0]!=0: return false
+	if not lc_read_columns(boxes: boxes.as_slice(), text: text.as_slice(), edit dst: dst.as_mut_slice()): return false
+	var b: u32=0
+	var t: u32=0
+	for i in 0..<72:
+		if i==4 or i>57:
+			if dst[i]!=300+t: return false
+			t+=1
+		else:
+			if dst[i]!=100+b: return false
+			b+=1
+		if i>=22 and i<26:
+			if lc_read_style(index: i)!=i+50: return false
+		else:
+			if lc_read_style(index: i)!=4294967295: return false
+	return b==57 and t==15

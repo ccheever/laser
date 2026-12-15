@@ -1,0 +1,66 @@
+from "types.lsrk" import AtRequest, AtCompletion
+
+// The snapshot owner drives the metadata phase (4). It stores a
+// successful observation, including absence, before replying. Op 8
+// invokes the original read provider once. Both use this job's path.
+pub record AtRecipeRead:
+	request: AtRequest
+	optional: u32
+	outcome: u32
+	error: i32
+	data: u32
+	count: u64
+
+sum AtReadPolicy:
+	Required
+	TrackedSource
+
+fn at_read_policy(optional: u32) -> AtReadPolicy:
+	if optional==0: return AtReadPolicy.Required
+	return AtReadPolicy.TrackedSource
+
+fn at_read_required(error: i32) -> bool:
+	return error==0
+
+fn at_read_source(error: i32) -> bool:
+	return error==0 or error==2
+
+fn at_read_result(error: i32, accept: fn(i32) -> bool) -> u32:
+	if not accept(error): return 3
+	if error!=0: return 2
+	return 1
+
+pub fn at_recipe_read_begin(generation: u64, path: u32, watched, optional: bool) -> AtRecipeRead:
+	requires path!=4294967295
+	var op: u32=4
+	var policy: u32=0
+	if watched: op=8
+	if optional: policy=1
+	let request=AtRequest(generation:, sequence: 1, op:, handle: path, argument: 0, offset: 0, count: 0, flags: 0)
+	return AtRecipeRead(request:, optional: policy, outcome: 0, error: 0, data: 0, count: 0)
+
+// A false return means stale, duplicate or unrelated completion. No
+// effect is repeated. Outcomes 1, 2, 3 mean bytes, absent, failure.
+pub fn at_recipe_read_complete(edit read: AtRecipeRead, done: AtCompletion) -> bool:
+	requires read.optional<=1
+	let request=read.request
+	if request.op==0 or done.generation!=request.generation or done.sequence!=request.sequence: return false
+	if done.op!=request.op or done.handle!=request.handle: return false
+	var next=request
+	if request.op==4 and done.error==0:
+		next.op=8
+		next.sequence+=1
+	else:
+		next.op=0
+		var outcome: u32=3
+		if request.op==8:
+			match at_read_policy(optional: read.optional):
+				AtReadPolicy.Required: outcome=at_read_result(error: done.error, accept: at_read_required)
+				AtReadPolicy.TrackedSource: outcome=at_read_result(error: done.error, accept: at_read_source)
+		read.outcome=outcome
+		read.error=done.error
+		if outcome==1:
+			read.data=done.data
+			read.count=done.count
+	read.request=next
+	return true

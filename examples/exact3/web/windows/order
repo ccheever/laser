@@ -49,6 +49,8 @@ vendor/motion/transitions/parse.lsrk
 bytes.lsrk
 cold.lsrk
 grouped.lsrk
+support/delivered-wire.lsrk
+vendor/engine/core-regions/delivered.lsrk
 lazy.lsrk
 lazy_runtime.lsrk
 reach.lsrk
@@ -64,3 +66,6 @@ neutral.lsrk
 index.lsrk
 literal.lsrk
 specialize.lsrk
+cache.lsrk
+guards.lsrk
+choices.lsrk

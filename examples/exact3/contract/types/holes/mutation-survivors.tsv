@@ -8,3 +8,6 @@ scope.lsrk	6	kind==2	false	A view has no target type. It cannot match any of the
 publish.lsrk	34	<	<=	On powers of two one extra merge pass has an empty right run. It copies the sorted run verbatim. Twice the maximum row count still fits u32 since each row spans four words.
 publish.lsrk	39	>	>=	When mid equals rows, assigning rows changes no value.
 publish.lsrk	41	>	>=	When hi equals rows, assigning rows changes no value.
+expect.lsrk	9	op==0	false	The unconditional Any request has no child slots. All later op tests fail and the empty range falls through to zero.
+lookup.lsrk	5	1	0	Every valid request is a flag followed by offset and length pairs. Integer division of 2n+1 by two and of 2n by two both produce n.
+plan.lsrk	29	<	<=	Operator 4 returns at the preceding 4 through 7 test. The only input on which these two comparisons differ cannot reach line 29.

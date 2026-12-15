@@ -29,9 +29,12 @@ fn report(input:Vec<u8>){
                     hex(err.message.as_bytes()),hex(err.fix.as_bytes()));
             }
         }
-        Err(e)=>words.push(if e.message.starts_with("bytes are"){1}else if e.message.ends_with("Field"){824}
+        Err(e)=>{let code=if e.message.starts_with("bytes are"){1}else if e.message.ends_with("Field"){824}
             else if e.message.ends_with("Bound"){838}else if e.message.ends_with("Version"){823}
-            else if e.message.ends_with("Length"){827}else{panic!("{e:?}")}),
+            else if e.message.ends_with("Length"){827}else{panic!("{e:?}")};
+            words.push(code);
+            println!("facterror {code} 0 {} {} {}",hex(&b[..b.len().min(6)]),hex(e.message.as_bytes()),hex(e.fix.as_bytes()));
+        },
     }
     let packed=words.iter().flat_map(|v|v.to_le_bytes()).collect::<Vec<_>>();
     println!("modelstats {mask} {} {}",hex(b),hex(&packed));
@@ -44,6 +47,7 @@ fn scale(b:&[u8],scale:f32){
             let code=if e.message.contains("scale"){2}else if e.message.starts_with("bytes"){1}
             else if e.message.contains("skinned"){3}else if e.message.contains("normalized model"){1824}
             else if e.message.ends_with("Field"){824}else{panic!("{e:?}")};
+            println!("facterror {code} {} {} {} {}",scale.to_bits(),hex(&b[..b.len().min(6)]),hex(e.message.as_bytes()),hex(e.fix.as_bytes()));
             (code,Vec::new())
         }
     };
@@ -78,7 +82,9 @@ pub fn harvest(){
     }
     let input=include_str!("indexed.hex").split_whitespace().collect::<String>();
     let anim=(0..input.len()).step_by(2).map(|i|u8::from_str_radix(&input[i..i+2],16).unwrap()).collect::<Vec<_>>();
+    scale(&anim,1.);
     report(anim);
+    for value in [-0.,-1e-12,-f32::MAX,-f32::from_bits(1),-0.2,f32::NEG_INFINITY]{scale(&[],value);}
     report(vec![]);
     scale(&[],1.);
 }

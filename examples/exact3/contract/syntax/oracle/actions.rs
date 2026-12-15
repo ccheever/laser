@@ -19,6 +19,7 @@ fn compare(input: &mut &[u8], words: &[u32]) {
 }
 
 fn main() {
+    parser_loans();
     let stream = std::fs::read("actions.bin").unwrap();
     let mut input = stream.as_slice();
     let mut seen = 0;
@@ -97,4 +98,33 @@ fn main() {
     }
     assert_eq!(seen, 293);
     println!("{seen} native statement traces matched");
+}
+
+// Exercise sibling calls with an edited session and two typed arenas
+// using the same inputs as the freestanding session.js replay.
+fn parser_loans() {
+    let mut state = [0; 9];
+    let request = cs_p_file_request(false, 17, 8, 5, &mut state).unwrap();
+    assert_eq!(request, 2);
+    assert_eq!(
+        cs_p_session_finish(request, 6, 9, 3, 4, false, &mut state).unwrap(),
+        6
+    );
+    assert_eq!(state, [17, 8, 6, 6, 5, u32::MAX, 3, 4, 1]);
+    let changes = [2, 2, 2, 4, 1, 2, 1, 2, 1, 1, 2, 1, 2, 1, 1];
+    let mut dst = [0; 10];
+    let n = cs_p_apply_optional("é\r\nabcd".as_bytes(), &changes, b"x12", &mut dst).unwrap();
+    assert_eq!(&dst[..n as usize], "é\r\n12axd".as_bytes());
+    let keys = [
+        7, 3, 5, 12, 1, 2, 3, 99, 1, 4,
+        6, 3, 5, 12, 1, 2, 3, 99, 1, 4,
+        7, 3, 5, 12, 1, 2, 3, 99, 2, 4,
+        7, 3, 5, 12, 0, 2, 3, 99, 1, 4,
+    ];
+    let mut values = [0; 20];
+    let map = cs_p_margin_map(b"abc\r\ndef", &keys, &mut [0; 4], &mut values, &mut dst).unwrap();
+    assert_eq!((map.status, map.value), (0, 2));
+    assert_eq!(&values[..10], &[1, 1, 4, 2, 4, 0, 2, 4, 4, 10]);
+    assert_eq!(&dst, b"bcbcbc\ndef");
+    println!("native session loans matched");
 }

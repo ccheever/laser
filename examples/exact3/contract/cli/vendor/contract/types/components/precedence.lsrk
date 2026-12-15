@@ -1,0 +1,48 @@
+// A later header wins ties, but headers in other source files do not
+// delimit this component. Positions are one-based in the result only.
+fn ct_cp_child(p: Slice[u32],row: u32) -> bool:
+	var latest: u32=0
+	var child=false
+	for i in 0..<p[3]:
+		let h=4+2*i
+		if p[h]!=p[row+2]: continue
+		if p[h+1]>=latest and p[h+1]<=p[row+3]:
+			latest=p[h+1]
+			child=i!=0
+	return child
+
+fn ct_cp_priority(key: Slice[u8]) -> u32:
+	if ct_ag_eq(a: key,b: b"syntax-call-target"): return 1
+	if ct_ag_eq(a: key,b: b"type-action-signature"): return 2
+	if ct_ag_eq(a: key,b: b"type-action-prop-shape"): return 3
+	if ct_ag_eq(a: key,b: b"type-action-provide-shape"): return 4
+	return 0
+
+// Sink deduplication runs between steps. First let through concrete
+// binding errors, then request prioritized and independent originals,
+// finally remove missing props explained by a single misspelling.
+@export_abi
+pub fn ct_components_prefer(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let start=4+2*p[3]
+	var pos: u32=0
+	if p[0]==1:
+		for priority in 1..<5:
+			var row=start
+			while row<p.len:
+				let key=a.tail(p[row]).take(p[row+1])
+				if ct_cp_priority(key:)==priority:
+					pos=ct_ca_selector(n: pos,k: (row-start)/5,edit dst:)
+				row+=5
+		if p[1]==0 and pos==0: return 0x100000000
+	var row=start
+	while row<p.len:
+		let i=(row-start)/5
+		let key=a.tail(p[row]).take(p[row+1])
+		var keep=true
+		if p[0]==0: keep=base_find(s: key,needle: b"`?`",start: 0)<0
+		if p[0]==1 and i>=p[2] and p[1]!=0: keep=not ct_cp_child(p:,row:)
+		if p[0]==2 and p[row+4]!=0:
+			if ct_cp_word(table: b"syntax-missing-prop type-missing-prop",key:): keep=false
+		if keep: pos=ct_ca_selector(n: pos,k: i,edit dst:)
+		row+=5
+	return ct_ag_result(code: 0,n: pos)

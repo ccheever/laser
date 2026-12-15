@@ -45,7 +45,10 @@ fn url_after_seeded_walk() {
     exact_session::close(&dir).unwrap();
     session.wait().unwrap();
     std::fs::remove_file(&renamed).unwrap();
-    std::fs::remove_dir_all(&dir).unwrap();
+    // Closing the session can remove its own state directory.
+    if let Err(error) = std::fs::remove_dir_all(&dir) {
+        assert_eq!(error.kind(), std::io::ErrorKind::NotFound, "{error}");
+    }
     let failure = receipt.result["claims"]
         .as_array()
         .unwrap()

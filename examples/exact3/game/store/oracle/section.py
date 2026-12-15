@@ -24,6 +24,10 @@ def verify(group, fresh):
     assert fresh['rust_pin'] == os.environ['EXACT3_PIN']
     files = sorted(folder.rglob('*.lsrk'))
     hashes = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
+    for name, client in fresh['shared'].items():
+        if any(name in r['k_paths'].split() for r in rows):
+            assert client['tests'] == client['wasm_tests'] > 0
+            assert client['source_sha256'] == hashlib.sha256(Path(name).read_bytes()).hexdigest()
     for row in rows:
         for name in row['k_paths'].split():
             assert Path(name).is_file(), name
@@ -62,7 +66,7 @@ def verify(group, fresh):
     result = {key: fresh[key] for key in ('compiler_pin', 'rust_pin', 'rustc', 'host', 'failures', 'base_snapshots')}
     result.update(group=group, command='./check.sh', coverage=stats, sources=hashes,
                   scope='Only operations named in coverage.csv. Lean and Rust suite totals cover the shared build.',
-                  rung1=fresh['rung1'], joined=fresh['joined'], owners=owners,
+                  rung1=fresh['rung1'], joined=fresh['joined'], owners=owners, shared=fresh['shared'],
                   rung2=dict(vectors={k:r2['vectors'][k] for k in names}, arms=r2['arms'],
                              controls=names, wasm_exports=['test_gs_'+k for k in names],
                              rejected=mutations),

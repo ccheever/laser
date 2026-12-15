@@ -1,0 +1,202 @@
+from "text.lsrk" import base_validate, base_compare
+
+// The two slot bytes are TypeKind and persist in plan order.
+fn web_lower_kept(slots: Slice[u8], id: u32) -> bool:
+	if id>=slots.len/2: return false
+	return slots[id*2]<=2 and slots[id*2+1]==0
+
+// The plan walker supplies triples (opcode, operand, raw f64 bits).
+fn web_lower_walk_any(ops: Slice[u64], accept: fn(op: u32, arg: u32) -> bool) -> bool:
+	facets fuel
+	if ops.len%3!=0: return false
+	for i in 0..<ops.len/3:
+		if accept(op: as_u32(ops[i*3]), arg: as_u32(ops[i*3+1])): return true
+	return false
+
+@export_abi
+pub fn web_lower_is_extended(ops: Slice[u64]) -> bool:
+	facets fuel
+	return web_lower_walk_any(ops,web_lower_extended)
+
+// Stable lower_at diagnostics and plan wire names. Only opcodes which
+// can refuse on their own and non-callable functions have a message.
+@export_abi
+pub fn web_lower_reason(status: i64, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if status==-4: return web_lower_put(edit dst:, pos: 0, s: b"nonfinite literal")
+	if status==-5: return web_lower_put(edit dst:, pos: 0, s: b"non-scalar or persisted active state")
+	if status==-6: return web_lower_put(edit dst:, pos: 0, s: b"expression stack underflow")
+	if status==-7: return web_lower_put(edit dst:, pos: 0, s: b"Some lowering (nested option)")
+	if status==-8: return web_lower_put(edit dst:, pos: 0, s: b"unbound action parameter")
+	if status==-9: return web_lower_put(edit dst:, pos: 0, s: b"unbound local")
+	if status==-10: return web_lower_put(edit dst:, pos: 0, s: b"Jump lowering (no conditional)")
+	if status==-11: return web_lower_put(edit dst:, pos: 0, s: b"Jump lowering (conditional arms must join forward)")
+	if status==-12: return web_lower_put(edit dst:, pos: 0, s: b"StoreSlot lowering (write inside a conditional arm)")
+	if status==-13: return web_lower_put(edit dst:, pos: 0, s: b"unknown standard function")
+	if status==-14: return web_lower_put(edit dst:, pos: 0, s: b"conditional arms need equal stack and local shapes")
+	if status==-15: return web_lower_put(edit dst:, pos: 0, s: b"one expression result required")
+	if status==-16: return web_lower_put(edit dst:, pos: 0, s: b"derive writes state")
+	if status==-17: return web_lower_put(edit dst:, pos: 0, s: b"derive depth above 32")
+	if status==-108: return web_lower_put(edit dst:, pos: 0, s: b"LoadResource lowering")
+	if status==-110: return web_lower_put(edit dst:, pos: 0, s: b"LoadItem lowering")
+	if status==-111: return web_lower_put(edit dst:, pos: 0, s: b"LoadBound lowering")
+	if status==-112: return web_lower_put(edit dst:, pos: 0, s: b"Field lowering")
+	if status==-113: return web_lower_put(edit dst:, pos: 0, s: b"Record lowering")
+	if status==-114: return web_lower_put(edit dst:, pos: 0, s: b"List lowering")
+	if status==-131: return web_lower_put(edit dst:, pos: 0, s: b"JumpIfNone lowering")
+	if status==-132: return web_lower_put(edit dst:, pos: 0, s: b"Unwrap lowering")
+	if status==-135: return web_lower_put(edit dst:, pos: 0, s: b"Command lowering")
+	if status==-136: return web_lower_put(edit dst:, pos: 0, s: b"Pop lowering")
+	if status==-140: return web_lower_put(edit dst:, pos: 0, s: b"Return lowering")
+	if status==-141: return web_lower_put(edit dst:, pos: 0, s: b"Send lowering")
+	if status==-142: return web_lower_put(edit dst:, pos: 0, s: b"Refresh lowering")
+	if status==-143: return web_lower_put(edit dst:, pos: 0, s: b"PendingResource lowering")
+	if status==-144: return web_lower_put(edit dst:, pos: 0, s: b"PendingMutation lowering")
+	if status==-145: return web_lower_put(edit dst:, pos: 0, s: b"FailedResource lowering")
+	if status==-146: return web_lower_put(edit dst:, pos: 0, s: b"NativeProps lowering")
+	if status==-147: return web_lower_put(edit dst:, pos: 0, s: b"LoadIndex lowering")
+	if status==-148: return web_lower_put(edit dst:, pos: 0, s: b"Map lowering")
+	if status==-149: return web_lower_put(edit dst:, pos: 0, s: b"Filter lowering")
+	if status==-150: return web_lower_put(edit dst:, pos: 0, s: b"FailureResource lowering")
+	if status==-151: return web_lower_put(edit dst:, pos: 0, s: b"FailedMutation lowering")
+	if status==-152: return web_lower_put(edit dst:, pos: 0, s: b"FailureMutation lowering")
+	if status==-153: return web_lower_put(edit dst:, pos: 0, s: b"CurrentResource lowering")
+	if status==-154: return web_lower_put(edit dst:, pos: 0, s: b"MoreResource lowering")
+	if status==-155: return web_lower_put(edit dst:, pos: 0, s: b"RetryResource lowering")
+	if status==-156: return web_lower_put(edit dst:, pos: 0, s: b"HasMoreResource lowering")
+	if status==-157: return web_lower_put(edit dst:, pos: 0, s: b"CappedResource lowering")
+	if status==-158: return web_lower_put(edit dst:, pos: 0, s: b"PendingMoreResource lowering")
+	if status==-159: return web_lower_put(edit dst:, pos: 0, s: b"FailedMoreResource lowering")
+	if status==-160: return web_lower_put(edit dst:, pos: 0, s: b"FailureMoreResource lowering")
+	if status==-200: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (PerformanceNow)")
+	if status==-201: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (FormatTime)")
+	if status==-203: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (IsEmpty)")
+	if status==-205: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (Floor)")
+	if status==-206: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (Max)")
+	if status==-207: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (Min)")
+	if status==-208: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (Open)")
+	if status==-209: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (Push)")
+	if status==-210: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (Replace)")
+	if status==-211: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (Back)")
+	if status==-212: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (Select)")
+	if status==-213: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (Go)")
+	if status==-214: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (Reset)")
+	if status==-215: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (Stack)")
+	if status==-216: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (Top)")
+	if status==-217: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (Depth)")
+	if status==-218: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (Params)")
+	if status==-219: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (SearchParam)")
+	if status==-220: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (EncodeURIComponent)")
+	if status==-221: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (EncodeRouteSegment)")
+	if status==-224: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (First)")
+	if status==-225: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (T)")
+	if status==-226: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (Map)")
+	if status==-227: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (Filter)")
+	if status==-228: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (Join)")
+	if status==-229: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (FormatDate)")
+	if status==-230: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (FormatNumber)")
+	if status==-231: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (Frame)")
+	if status==-232: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (Measure)")
+	if status==-233: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (At)")
+	if status==-234: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (StartsWith)")
+	if status==-235: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (EndsWith)")
+	if status==-237: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (ReplaceAll)")
+	if status==-238: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (ToLowerCase)")
+	if status==-239: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (Concat)")
+	if status==-241: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (Split)")
+	if status==-242: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (ElementFromPoint)")
+	if status==-243: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (ElementsFromPoint)")
+	if status==-244: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (QuerySelectorAll)")
+	if status==-245: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (ParseNumber)")
+	if status==-246: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (Ceil)")
+	if status==-247: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (Round)")
+	if status==-248: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (CalendarDiff)")
+	if status==-249: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (ToFixed)")
+	if status==-250: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (FormatDecimal)")
+	if status==-251: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (FormatDay)")
+	if status==-252: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (Sin)")
+	if status==-253: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (Cos)")
+	if status==-254: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (Sum)")
+	if status==-255: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (SortBy)")
+	if status==-256: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (ToUpperCase)")
+	if status==-257: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (Range)")
+	if status==-258: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (Flat)")
+	if status==-259: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (RangeFrame)")
+	if status==-260: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (SharedFiles)")
+	if status==-261: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (Fragment)")
+	return -3
+
+fn web_lower_insert_reason(edit sorted: Arena[u32], first: Slice[u8], key: u32) -> i64:
+	facets fuel
+	let status=0-as_i64(key)
+	var a: FixedArray[u8,64]=fixed_new()
+	var b: FixedArray[u8,64]=fixed_new()
+	let n=web_lower_reason(status:, edit dst: a.as_mut_slice())
+	if n<0: return n
+	let value=a.as_slice().take(as_u32(n))
+	var j: u32=0
+	var duplicate=false
+	while j<sorted.len:
+		let prior=sorted.at(j)
+		var cmp=base_compare(a: value, b: first)
+		if prior!=0:
+			let m=web_lower_reason(status: 0-as_i64(prior), edit dst: b.as_mut_slice())
+			if m<0: return m
+			cmp=base_compare(a: value, b: b.as_slice().take(as_u32(m)))
+		if cmp==0: duplicate=true
+		if cmp<=0: break
+		j+=1
+	if duplicate: return 0
+	if not sorted.push(key): return -1
+	var k=sorted.len-1
+	while k>j:
+		let prev=sorted.at(k-1)
+		sorted[k]=prev
+		k=k-1
+	sorted[j]=key
+	return 0
+
+// Zero denotes the caller's first error. Keep its full text borrowed,
+// including the empty string. The other keys are bounded by the wire
+// roster, so repeated instructions need no new storage.
+@export_abi
+pub fn web_lower_refusals(ops: Slice[u64], slots, first: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if ops.len%3!=0 or slots.len%2!=0: return -3
+	if base_validate(first)!=as_u64(first.len): return -2
+	var seen: FixedArray[u8,263]=fixed_new()
+	var sorted: Arena[u32]=arena_new(0)
+	if not sorted.push(0): return -1
+	for i in 0..<ops.len/3:
+		let at=3*i
+		if ops[at]>60: return -3
+		let op=as_u32(ops[at])
+		let arg=as_u32(ops[at+1])
+		let scalar=web_lower_kept(slots:, id: arg)
+		let status=web_lower_refusal(op:, arg:, bits: ops[at+2], scalar:)
+		if status==0: continue
+		let key=as_u32(0-status)
+		if seen[key]!=0: continue
+		seen[key]=1
+		let ok=web_lower_insert_reason(edit sorted:, first:, key:)
+		if ok<0: return ok
+	var pos: i64=0
+	for i in 0..<sorted.len:
+		if i!=0: pos=web_lower_put(edit dst:, pos:, s: b"; ")
+		if pos<0: return pos
+		let key=sorted.at(i)
+		if key==0:
+			pos=web_lower_put(edit dst:, pos:, s: first)
+		else:
+			let n=web_lower_reason(status: 0-as_i64(key), edit dst: dst.tail_mut(as_u32(pos)))
+			if n<0: return n
+			pos+=n
+	return pos
+
+@export_abi
+pub fn web_lower_known(op, arg: u32, bits: u64, kind: u8, persist: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if op>60: return -3
+	let reason=web_lower_refusal(op:, arg:, bits:, scalar: kind<=2 and not persist)
+	if reason==0: return 0
+	return web_lower_reason(status: reason, edit dst:)

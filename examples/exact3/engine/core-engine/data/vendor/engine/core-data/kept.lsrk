@@ -1,0 +1,213 @@
+const CD_KEPT_ENTRY_BYTES: u64=262144
+const CD_KEPT_IMAGE_BYTES: u64=524288
+const CD_KEPT_VALIDATOR_BYTES: u64=512
+
+fn cd_white(c: u32) -> bool:
+	return base_whitespace(c)
+
+// Trim Unicode White_Space and return the borrowed start and end.
+fn cd_trim(s: Slice[u8], start, end: u32) -> u64:
+	facets fuel
+	var a=end
+	var z=end
+	var i=start
+	while i<end:
+		let c=ce_scalar(s:, i:)
+		if c==CE_BAD: return 0
+		let next=i+ce_width(c)
+		if not cd_white(c):
+			if a==end: a=i
+			z=next
+		i=next
+	return (as_u64(a)<<32)|as_u64(z)
+
+@export_abi
+pub fn cd_valid_validator(s: Slice[u8]) -> u64:
+	let bounds=cd_trim(s:, start: 0, end: s.len)
+	let a=as_u32(bounds>>32)
+	let z=as_u32(bounds)
+	if a>=z or as_u64(z-a)>CD_KEPT_VALIDATOR_BYTES: return 0
+	for i in a..<z:
+		if s[i]<32 or s[i]==127: return 0
+	return bounds
+
+fn cd_ascii_word(s: Slice[u8], start, end: u32, word: Slice[u8]) -> bool:
+	if end-start!=word.len: return false
+	for j in 0..<word.len:
+		var c=s[start+j]
+		if c>=65 and c<=90: c+=32
+		if c!=word[j]: return false
+	return true
+
+fn cd_delimiter(s: Slice[u8], start, end: u32, delim: u8) -> u32:
+	for i in start..<end:
+		if s[i]==delim: return i
+	return end
+
+// Fold these bits across headers. A malformed UTF-8 input is a refusal.
+@export_abi
+pub fn cd_forbids_keep(name, value: Slice[u8]) -> u32:
+	if not ce_valid(name) or not ce_valid(value): return CD_NONE
+	let control=cd_ascii_word(s: name, start: 0, end: name.len, word: b"cache-control")
+	let vary=cd_ascii_word(s: name, start: 0, end: name.len, word: b"vary")
+	if not control and not vary: return 0
+	var start: u32=0
+	while start<value.len:
+		let end=cd_delimiter(s: value, start:, end: value.len, delim: 44)
+		var stop=end
+		if control: stop=cd_delimiter(s: value, start:, end:, delim: 61)
+		let span=cd_trim(s: value, start:, end: stop)
+		let a=as_u32(span>>32)
+		let z=as_u32(span)
+		if control and cd_ascii_word(s: value, start: a, end: z, word: b"no-store"): return 1
+		if vary and cd_ascii_word(s: value, start: a, end: z, word: b"*"): return 2
+		if end==value.len: break
+		start=end+1
+	return 0
+
+@export_abi
+pub fn cd_extract_validators(name, value: Slice[u8], edit offsets: Slice[u64], base: u32) -> bool:
+	if not ce_valid(name) or offsets.len!=2 or value.len>CD_NONE-base: return false
+	var slot: u32=2
+	if cd_ascii_word(s: name, start: 0, end: name.len, word: b"etag"): slot=0
+	if cd_ascii_word(s: name, start: 0, end: name.len, word: b"last-modified"): slot=1
+	if slot==2: return true
+	let bounds=cd_valid_validator(value)
+	if bounds!=0 and offsets[slot]==0:
+		offsets[slot]=bounds+(as_u64(base)<<32)+as_u64(base)
+	return true
+
+@export_abi
+pub fn cd_kept_declared(keep, transient, fetch: bool, each: u32) -> bool:
+	return keep and not transient and each==0 and fetch
+
+@export_abi
+pub fn cd_fetch_uses_secret(header: Slice[u8]) -> bool:
+	for i in 0..<header.len:
+		if header.len-i>=8 and header.eq_at(i, b"{secret:"): return true
+	return false
+
+// declaration contains the eleven plan wire Values without their outer
+// list header. Account text, if present, is the final element.
+@export_abi
+pub fn cd_request_key_scoped(declaration, account: Slice[u8], secret: bool, edit scratch: Slice[u8], edit key: Slice[u8]) -> bool:
+	if secret and account.len==0: return false
+	var count: u32=11
+	if account.len!=0: count+=1
+	var w=ce_writer(4294967295)
+	if not ce_byte(edit dst: scratch, edit w:, b: 6): return false
+	if not ce_word(edit dst: scratch, edit w:, u: count): return false
+	if not ce_put(edit dst: scratch, edit w:, s: declaration): return false
+	if account.len!=0:
+		if not cd_str(edit dst: scratch, edit w:, text: account): return false
+	let written=scratch.take(w.pos)
+	return base_sha256(s: written, edit dst: key)==32
+
+fn cd_write16(edit dst: Slice[u8], edit w: CeWriter, n: u32) -> bool:
+	if n>65535: return false
+	if not ce_byte(edit dst:, edit w:, b: n): return false
+	return ce_byte(edit dst:, edit w:, b: n>>8)
+
+fn cd_short_text(edit dst: Slice[u8], edit w: CeWriter, text: Slice[u8]) -> bool:
+	if not ce_valid(text): return false
+	if not cd_write16(edit dst:, edit w:, n: text.len): return false
+	return ce_put(edit dst:, edit w:, s: text)
+
+@export_abi
+pub fn cd_kept_begin(account: Slice[u8], edit dst: Slice[u8]) -> u32:
+	var w=ce_writer(CD_KEPT_IMAGE_BYTES)
+	if not ce_put(edit dst:, edit w:, s: b"EXKP"): return 0
+	if account.len==0:
+		if not cd_write16(edit dst:, edit w:, n: 3): return 0
+	else:
+		if not cd_write16(edit dst:, edit w:, n: 4): return 0
+		if not cd_short_text(edit dst:, edit w:, text: account): return 0
+	if not cd_write16(edit dst:, edit w:, n: 0): return 0
+	return w.pos
+
+// Only the count and the prefix preceding pos are published. Oversize
+// entries are skipped, insufficient output capacity refuses the image.
+@export_abi
+pub fn cd_kept_append(edit dst: Slice[u8], pos, count_at: u32, name, key, etag, modified, value: Slice[u8]) -> u32:
+	if key.len!=32 or pos>dst.len or count_at>pos or pos-count_at<2: return 0
+	if name.len>65535 or etag.len>65535 or modified.len>65535: return pos
+	if as_u64(value.len)>CD_KEPT_ENTRY_BYTES: return pos
+	let size=42+name.len+etag.len+modified.len+value.len
+	if as_u64(pos)+as_u64(size)>CD_KEPT_IMAGE_BYTES: return pos
+	if size>dst.len-pos: return 0
+	var w=ce_writer(CD_KEPT_IMAGE_BYTES)
+	w.pos=pos
+	if not cd_short_text(edit dst:, edit w:, text: name): return 0
+	if not ce_put(edit dst:, edit w:, s: key): return 0
+	if not cd_short_text(edit dst:, edit w:, text: etag): return 0
+	if not cd_short_text(edit dst:, edit w:, text: modified): return 0
+	if not ce_word(edit dst:, edit w:, u: value.len): return 0
+	if not ce_put(edit dst:, edit w:, s: value): return 0
+	let n=dst.read_u16_le(count_at)
+	if n<65535:
+		dst[count_at]=as_u8(n+1)
+		dst[count_at+1]=as_u8((n+1)>>8)
+	return w.pos
+
+// Validate image framing before the plan layer sees any value. Each row
+// of the borrowed index contains name, key, validators and value offsets.
+// The owner publishes the index only after declared type checks succeed.
+fn cd_read_text(s: Slice[u8], p: u32, validator: bool) -> u32:
+	if p>s.len or s.len-p<2: return CD_NONE
+	let n=s.read_u16_le(p)
+	if n>s.len-p-2: return CD_NONE
+	let tail=s.tail(p+2)
+	let text=tail.take(n)
+	if not ce_valid(text): return CD_NONE
+	if validator and n!=0 and cd_valid_validator(text)==0: return CD_NONE
+	return p+2+n
+
+@export_abi
+pub fn cd_kept_decode(s, account: Slice[u8], scoped: bool, edit rows: Slice[u32]) -> u32:
+	if s.len<8 or as_u64(s.len)>CD_KEPT_IMAGE_BYTES or not s.eq_at(0, b"EXKP"): return CD_NONE
+	let version=s.read_u16_le(4)
+	if version==0 or version>4: return CD_NONE
+	if scoped!=((version&1)==0): return CD_NONE
+	var p: u32=6
+	if scoped:
+		if account.len==0: return CD_NONE
+		p=cd_read_text(s:, p: 6, validator: false)
+		if p==CD_NONE: return CD_NONE
+		let t=s.tail(8)
+		let name=t.take(p-8)
+		if not cd_eq(a: name, b: account): return CD_NONE
+	if s.len-p<2: return CD_NONE
+	let count=s.read_u16_le(p)
+	p+=2
+	if count>rows.len/5: return CD_NONE
+	for i in 0..<count:
+		let r=i*5
+		rows[r]=p
+		let end=cd_read_text(s:, p:, validator: false)
+		if end==CD_NONE or s.len-end<32: return CD_NONE
+		let t=s.tail(p+2)
+		let name=t.take(end-p-2)
+		for j in 0..<i:
+			let prev=rows[j*5]
+			let tail=s.tail(prev+2)
+			let old=tail.take(s.read_u16_le(prev))
+			if cd_eq(a: old, b: name): return CD_NONE
+		rows[r+1]=end
+		p=end+32
+		rows[r+2]=CD_NONE
+		rows[r+3]=CD_NONE
+		if version>=3:
+			rows[r+2]=p
+			p=cd_read_text(s:, p:, validator: true)
+			if p==CD_NONE: return CD_NONE
+			rows[r+3]=p
+			p=cd_read_text(s:, p:, validator: true)
+			if p==CD_NONE: return CD_NONE
+		if s.len-p<4: return CD_NONE
+		let n=s.read_u32_le(p)
+		rows[r+4]=p
+		p+=4
+		if as_u64(n)>CD_KEPT_ENTRY_BYTES or n>s.len-p: return CD_NONE
+		p+=n
+	if p!=s.len: return CD_NONE
+	return count

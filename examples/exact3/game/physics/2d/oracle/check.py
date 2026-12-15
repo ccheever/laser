@@ -1,6 +1,6 @@
 import hashlib,json,os,platform,re,shlex,subprocess,sys
 from pathlib import Path
-from join import join
+from join import join,write_graph
 root=Path.cwd()
 s=Path(os.environ['S'])
 game=Path(os.environ['RUST_TREE'])/'game'
@@ -57,9 +57,23 @@ def harvest(plan=False):
     add(src/'lib.rs',phases(src))
     add(src/"ccd.rs",search(src))
     add(src/"solver/lanes.rs",Path("oracle/lanes.rs").read_text())
+    add(src/"solver/lanes.rs",Path("oracle/batch.rs").read_text())
+    add(src/"solver.rs","pub(super) fn probe_groups(g:bool){lanes::probe_batches(g)}")
     add(src/'solver.rs',Path("oracle/solver.rs").read_text())
     add(src/'solver.rs',Path("oracle/row_audit.rs").read_text())
-    path.write_text(path.read_text().replace('fn main() {','fn main() { if std::env::args().nth(1).as_deref()==Some("matrix"){solver::audit_matrix();return;}'))
+    # The sleep phase is inline. Exercise its exact source in a private
+    # method so the oracle can set the intermediate velocities and roots.
+    solver=(src/'solver.rs').read_text()
+    start=solver.index("        let minimum = &mut self.minimum;")
+    end=solver.index("        profile_end!(sleep,",start)
+    add(src/'solver.rs',"""impl SolverScratch {
+        fn oracle_sleep(&mut self,c:PhysicsConfig)->Result<(),StepError>{
+            let (b,roots)=(&mut self.bodies,&self.roots);
+        """+solver[start:end]+"""Ok(())}}""")
+    for module in ['pass','sleep','arrange']:
+        add(src/'solver.rs',Path('oracle/'+module+'.rs').read_text())
+    path.write_text(path.read_text().replace("solver::probe_rows();","solver::probe_rows();solver::probe_passes(false);solver::probe_sleep(false);solver::probe_arrange(false);solver::probe_groups(false);"))
+    path.write_text(path.read_text().replace('fn main() {','fn main() { if std::env::args().nth(1).as_deref()==Some("matrix"){solver::audit_matrix();solver::probe_passes(true);solver::probe_sleep(true);solver::probe_arrange(true);solver::probe_groups(true);return;}'))
     if plan:
         from fragments import admission
         add(src/'body.rs',admission(src))
@@ -168,10 +182,11 @@ def main():
     # These malformed buffer descriptors are specific to the K boundary.
     # They do not count toward the comparison with valid Rust calls.
     boundary=list(map(json.loads,Path('oracle/transport.jsonl').read_text().splitlines()))
+    e['modules']=write_graph(s,code)
     if sys.argv[1:]==['audit']:
         from audit import compare
         (s/'p2.lsrk').write_text(code)
-        run(laser,'build','p2.lsrk','--dev','--lean','--emit-abi','abi')
+        run(laser,'build','graph/p2.lsrk','--dev','--lean','--emit-abi','abi')
         run('clang','-O0','-fPIC','-shared','-ffp-contract=off','abi/p2.c','-lm','-o','audit.so')
         compare(code,list(map(json.loads,path.read_text().splitlines()))+boundary,s)
         return
@@ -195,10 +210,10 @@ def main():
     (s/'p2.lsrk').write_text(code)
     e['source_sha256']=hashlib.sha256(code.encode()).hexdigest()
     for arch in ['native64','wasm32']:
-        r=json.loads(run(laser,'verify','p2.lsrk','--lean','--target='+arch,'--json'))
+        r=json.loads(run(laser,'verify','graph/p2.lsrk','--lean','--target='+arch,'--json'))
         assert r['ok'] and r['lean_certify_ok']
         e[arch]=dict(approved=r['lean_approved_sites'],residual=r['lean_total_sites']-r['lean_approved_sites'])
-    run(laser,'build','p2.lsrk','--release','--lean','--emit-abi','abi')
+    run(laser,'build','graph/p2.lsrk','--release','--lean','--emit-abi','abi')
     bindings()
     if sys.argv[1:]==['build']:return
     if mode=='trace':
