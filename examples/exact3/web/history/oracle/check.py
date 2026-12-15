@@ -86,7 +86,8 @@ def literal(s):
 def tests():
     code=Path('oracle/extra.lsrk').read_text()
     lines=Path('oracle/vectors.tsv').read_text().splitlines()
-    for i,line in enumerate(lines):
+    refusals=Path('oracle/refusals.tsv').read_text().splitlines()
+    for i,line in enumerate(lines+refusals):
         name,m,data,want=line.split('\t')
         words=m.split(',') if m else []
         count=len(want)//2
@@ -95,11 +96,15 @@ def tests():
         for j,x in enumerate(words): code+=f'\ta[{j}]={x}\n'
         code+=f'\tvar d: FixedArray[u8,{max(count,1)}]=fixed_new()\n\tlet v=a.as_slice()\n'
         call=f'web_{name}(m: v.take({len(words)}), data: {literal(data)}, edit dst: '
+        if i>=len(lines):
+            assert int(want)<-1
+            code+=f'\treturn {call}d.as_mut_slice())=={int(want)}\n'
+            continue
         if count:
             code+=f'\tif true:\n\t\tlet buf=d.as_mut_slice()\n\t\tif {call}buf.take_mut({count-1}))!=-1: return false\n'
         code+=f'\tif {call}d.as_mut_slice())!={count}: return false\n'
         code+=f'\tlet got=d.as_slice()\n\treturn got.eq_at(0,{literal(want)})\n'
-    phase.update(vectors=len(lines),digest=hashlib.sha256('\n'.join(lines).encode()).hexdigest())
+    phase.update(vectors=len(lines),abi_refusals=len(refusals),refusal_digest=hashlib.sha256('\n'.join(refusals).encode()).hexdigest(),digest=hashlib.sha256('\n'.join(lines).encode()).hexdigest())
     return code
 
 def replay(body):
@@ -111,7 +116,7 @@ def replay(body):
     phase.update(passed=r['passed'],arms=r['arms'])
     print(r,flush=True)
     phase['wasm']=int(run('node','oracle/wasm.mjs',work/'history.wasm'))
-    assert phase['wasm']==phase['vectors']
+    assert phase['wasm']==phase['vectors']+phase['abi_refusals']
     if mode in ('replay','capture'): return
     mutations(body,code)
 
@@ -148,9 +153,9 @@ if __name__=='__main__' and mode=='seeds':
     source='\n'.join(p.read_text() for p in sorted(Path('.').glob('*.lsrk')))
     assert saved['rung1']['source']==hashlib.sha256(source.encode()).hexdigest()
     code=tests()
-    assert phase['digest']==saved['rung2']['digest']
+    assert all(phase[k]==saved['rung2'][k] for k in ('digest','refusal_digest'))
     phase=saved['rung2']
-    assert phase['passed']==code.count('pub fn test_') and phase['wasm']==phase['vectors']
+    assert phase['passed']==code.count('pub fn test_') and phase['wasm']==phase['vectors']+phase['abi_refusals']
     mutations(source,code)
     path.write_text(json.dumps(saved,indent=2)+'\n')
     sys.exit(0)

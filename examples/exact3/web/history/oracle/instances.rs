@@ -3,6 +3,9 @@ pub(super) fn sample_instances() {
     use crate::history_input::Input;
     sample_edits();
     for (s,from,to) in [
+        ("",""," "),
+        ("'x'",""," "),
+        ("'unterminated","",""),
         ("slotX + slot0 + slo","slot0","hit"),
         ("slotX","slot0","wrong"),
         ("x + slot0","slot0","atEnd"),
