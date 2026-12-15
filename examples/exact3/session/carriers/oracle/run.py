@@ -29,6 +29,12 @@ def compile_k():
     stage = evidence["rung1"] = {}
     (build/"channel.lsrk").write_text(sources())
     shutil.copy("../types.lsrk",build)
+    vendor=Path("vendor/base/text.lsrk")
+    matched=[p.parent.name for p in sorted(Path("../../base/snapshot").glob("*/text.lsrk")) if p.read_bytes()==vendor.read_bytes()]
+    assert matched
+    print("text.lsrk matches",matched)
+    stage["base"]=matched
+    shutil.copy(vendor,build)
     for target in ("native64","wasm32"):
         data=json.loads(run(laser,"verify","channel.lsrk","--lean","--target="+target,"--json"))
         assert data["ok"] and data["lean_certify_ok"]
@@ -76,12 +82,20 @@ def suite():
     if sys.argv[1:]==["record"]: path.write_text(trace)
     assert trace==path.read_text()
     stage["events"]=len(trace.splitlines())-trace.count("#")
-    code=sources()+"\n"+replay(v)+trace_tests(trace)
+    code=sources()+"\n"+replay(v)+trace_tests(trace)+Path("oracle/startup_tests.lsrk").read_text()
     (build/"tests.lsrk").write_text(code)
     result=json.loads(run(laser,"test","tests.lsrk","--json"))
     assert result["ok"] and result["passed"]==code.count("pub fn test_")
     assert set(result["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     stage.update(passed=result["passed"],arms=result["arms"])
+    run(laser,"build","tests.lsrk","--lean","--release","--target=wasm32","-o","tests.wasm")
+    stage["wasm"]=int(run("node",root/"oracle/wasm.js","tests.wasm"))
+    assert stage["wasm"]==result["passed"]
+    shutil.copy("oracle/compare.rs",build)
+    run("rustc","--edition=2021","-O","compare.rs","-L.","-lstatic=carrier","-o","compare")
+    valid,invalid=map(int,run("./compare").split())
+    stage["generated"]=dict(valid=valid,invalid=invalid)
+    assert valid+invalid==1000000
     (build/"seed.lsrk").write_text(code.replace("state&7","state&3"))
     assert json.loads(run(laser,"test","seed.lsrk","--json",expect=False))["failed"]>0
     stage["rejected"]=["post twice"]

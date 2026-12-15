@@ -4,6 +4,10 @@
   "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
+    "base": [
+      "005",
+      "006"
+    ],
     "commands": [
       "$LASER verify channel.lsrk --lean --target=native64 --json",
       "$LASER verify channel.lsrk --lean --target=wasm32 --json",
@@ -11,12 +15,12 @@
       "$LASER build channel.lsrk --lean --release --target=wasm32 -o channel.wasm"
     ],
     "native64": {
-      "approved": 64,
-      "residual": 100
+      "approved": 81,
+      "residual": 103
     },
     "wasm32": {
-      "approved": 64,
-      "residual": 100
+      "approved": 81,
+      "residual": 103
     }
   },
   "rung2": {
@@ -26,16 +30,25 @@
       "rustc -Awarnings --edition=2021 trace.rs -o trace",
       "./trace",
       "$LASER test tests.lsrk --json",
+      "$LASER build tests.lsrk --lean --release --target=wasm32 -o tests.wasm",
+      "node $GROUP/oracle/wasm.js tests.wasm",
+      "rustc --edition=2021 -O compare.rs -L. -lstatic=carrier -o compare",
+      "./compare",
       "$LASER test seed.lsrk --json"
     ],
     "wake_vectors": 224,
     "events": 971,
-    "passed": 16,
+    "passed": 19,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
+    "wasm": 19,
+    "generated": {
+      "valid": 534673,
+      "invalid": 465327
+    },
     "rejected": [
       "post twice"
     ]

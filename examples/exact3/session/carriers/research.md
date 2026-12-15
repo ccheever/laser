@@ -29,3 +29,20 @@ and notice use the same four-word free list. The queue can unlink a
 cancelled answer in constant time after lookup. The slot left by a
 dequeued answer stays reserved until the actor consumes the answer.
 The K backing allocation remains at its high water mark until released.
+
+The startup overlay requests the carrier build and maps link masks, file
+observations, engine selection and failure text. The adapter retains the
+app path, compiler and worker objects and invokes the Exact3 services.
+The UTF-8 validator is the unchanged base 006 text.lsrk. An import keeps
+its implementation separate. The message differential generates one
+million input triples, including invalid UTF-8 and embedded zeroes. It
+compares against Rust string formatting, with literal diagnostics for
+the fixed messages. This is weaker than running each actual failed
+startup. The full suite also runs the exported K tests on wasm32.
+
+The first isolated pipe run failed at carried_tests.rs line 280 in
+stock Rust. The paired rerun in oracle/pipe-initial.txt shows the same
+deadline in each arm. Both use the upstream process reader and writer,
+unchanged carried_tests.rs and a projected engine type for the ticket
+and capability. Six channel cases and one engine input case passed in
+each arm. This limited harness does not count as an integrated run.
