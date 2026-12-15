@@ -125,3 +125,122 @@ fn unsigned_remainder_cannot_outlive_an_overwrite() {
     let log = t.run(LASER, &["test", "frame.lsrk"], false);
     assert!(log.to_lowercase().contains("bounds"), "{log}");
 }
+
+const SCAN: &str = r#"pub fn scan(s: Slice[u8], pos: u32) -> u32:
+  var i=pos
+  let end=s.len
+  while i<s.len and s[i]>=48: i+=1
+  var n: u32=0
+  for j in pos..<end:
+    n+=i
+  return n
+"#;
+
+const SEARCH: &str = r#"@export_abi
+pub fn cp_reader_paint(store, properties: Slice[u32], count, kind, words, x: u32) -> u32:
+  facets no_gc, fuel
+  let props=properties.len/4
+  for i in 0..<count:
+    if kind!=0:
+      for j in 0..<props:
+        let p=4*j
+      if words==0: continue
+      if kind==3:
+        if store.tail(x).len==0: return 1
+        continue
+  return 0
+"#;
+
+// @ref LLP 0043.022#test — later views fill the map before the first loop.
+#[test]
+fn the_post_call_cut_sees_the_fresh_binder_guard() {
+    let t = Trial::new("binder");
+    let mut source = String::from(
+        r#"fn ce_state_append(edit dst: Slice[u32], edit n: u32, tag: u32) -> u32:
+  if n>=dst.len: return 1
+  dst[n]=tag
+  n+=1
+  return 0
+
+@export_abi
+pub fn test_ce_state_append() -> bool:
+  var a: FixedArray[u32, 7]=fixed_new()
+  var n: u32=0
+  for i in 0..<7:
+    if ce_state_append(edit dst: a.as_mut_slice(), edit n:, tag: i)!=0 or a[i]!=i: return false
+"#,
+    );
+    source.push_str(&"  if ce_state_append(edit dst: a.as_mut_slice(), edit n:, tag: 0)!=1 or ce_state_append(edit dst: a.as_mut_slice(), edit n:, tag: 0)!=1: return false\n".repeat(15));
+    source.push_str("  return n==7\n");
+    let w = witness(&source);
+    assert!(w.contains("(for 33 u32"));
+    let result = replay(&t, &w);
+    assert!(!result.contains("\"cutpoints_ok\":false"), "{result}");
+    assert!(result.contains("\"approved_sites\":[2,4,5,"), "{result}");
+    for changed in [
+        w.replacen("(le ((33 1)) 6) ", "", 1),
+        w.replacen("(lit 7 u32) 0 ((flen", "(opaque u32) 0 ((flen", 1),
+    ] {
+        assert_ne!(w, changed);
+        assert!(replay(&t, &changed).contains("\"cutpoints_ok\":false"));
+    }
+    assert!(verify(&t, &source, true).contains("\"lean_approved_sites\":33"));
+    t.run(LASER, &["test", "frame.lsrk"], true);
+}
+
+// @ref LLP 0043.023#selective-retry — corrupt a shared jump proof.
+// @ref LLP 0043.024#retry-evidence — a written bound invalidates the loop.
+#[test]
+fn loop_endpoints_need_proofs_from_every_jump() {
+    let t = Trial::new("jump");
+    for (source, edge, endpoint, body, second) in [
+        (SCAN, "1 1", 3, "4 ((assign 5", "(brk) () 3"),
+        (SEARCH, "0 2", 5, "3 ((assign 10", " cont) () 6"),
+    ] {
+        let w = witness(source);
+        let good = replay(&t, &w);
+        assert!(good.contains("\"cutpoints_ok\":true"), "{good}");
+        assert_eq!(w, witness(source));
+        let proof = format!("({edge} ((fcg ((0 1)");
+        let wrong = format!("({edge} ((fcg ((9999 1)");
+        let (cut, first) = body.split_once(" (").unwrap();
+        let write = format!("{cut} ((assign {endpoint} u32 (lit 0 u32)) {first}");
+        // Change only the second jump's context. The first jump and
+        // its proof still agree, but the same indices no longer suffice.
+        let (lead, jump) = second.split_at(1);
+        let same = format!("{lead}(assign {endpoint} u32 (var {endpoint} u32)) {jump}");
+        let control = w.replacen(second, &same, 1);
+        assert_ne!(w, control);
+        assert_eq!(good, replay(&t, &control));
+        let moved = format!("{lead}(assign {endpoint} u32 (lit 2 u32)) {jump}");
+        for changed in [
+            w.replacen(&proof, &wrong, 1),
+            w.replacen(body, &write, 1),
+            w.replacen(second, &moved, 1),
+        ] {
+            assert_ne!(w, changed, "{edge}");
+            let log = replay(&t, &changed);
+            assert!(
+                log.contains("\"cutpoints_ok\":false") && log.contains("\"approved_sites\":[]"),
+                "{log}"
+            );
+        }
+        let report = verify(&t, source, true);
+        assert!(!report.contains("LEAN_CUTPOINT_FAIL"), "{report}");
+    }
+}
+
+#[test]
+fn direct_slice_and_arena_lengths_after_a_scan() {
+    let t = Trial::new("lengths");
+    let slice = SCAN
+        .replace("  let end=s.len\n", "")
+        .replace("pos..<end", "pos..<s.len");
+    let arena = slice
+        .replace("Slice[u8]", "Arena[u32]")
+        .replace("s[i]", "s.get(i)");
+    for source in [slice, arena] {
+        let report = verify(&t, &source, true);
+        assert!(!report.contains("LEAN_CUTPOINT_FAIL"), "{report}");
+    }
+}
