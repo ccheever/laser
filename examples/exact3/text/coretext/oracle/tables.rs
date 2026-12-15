@@ -1,6 +1,10 @@
 // The check places the two unedited private modules beside this harness.
 #![allow(dead_code)]
+#[cfg(not(ct_headless))]
 use exact_text_coretext::ffi;
+#[cfg(ct_headless)]
+#[path = "portable_ffi.rs"]
+mod ffi;
 mod certify;
 use certify::*;
 use laser_ct::ffi::*;
@@ -317,6 +321,8 @@ fn main() {
     }
     fs::write("cmap.bin", cv).unwrap();
     println!("table_vectors {} cmap_vectors {}", rows.len(), cases);
+    #[cfg(not(ct_headless))]
+    {
     let mut fonts = 0;
     for name in [
         "system",
@@ -349,6 +355,7 @@ fn main() {
         }
     }
     println!("font_tables {fonts}");
+    }
     let mut seed = 0x45cabe37u32;
     let mut next = || {
         seed ^= seed << 13;
