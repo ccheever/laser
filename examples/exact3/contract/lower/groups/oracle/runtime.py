@@ -33,6 +33,13 @@ if __name__=='__main__':
 def integrate(run=None):
     src=stage()
     install(src)
+    # Pin the reviewed production replacements as well as exercising
+    # installed predicates in the differential build. This catches a
+    # production-only early return, including in a rarely used decoder.
+    import hashlib
+    for record in (here/'installed.sha256').read_text().splitlines():
+        digest,path=record.split()
+        assert hashlib.sha256((src/path).read_bytes()).hexdigest()==digest,('changed installed adapter',path)
     link(work,overlay)
     result={}
     for name in ['contract-lower','exact-core-eval']:

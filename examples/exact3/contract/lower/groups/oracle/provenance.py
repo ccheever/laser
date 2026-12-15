@@ -26,14 +26,14 @@ def sources(src,lead):
         matched[name]=latest
     return dict(base=matched,vendor_copies=len(copies),implementation_files=len(files)-len(copies))
 
-def coverage(src,root):
+def coverage(src,root,lead):
     records=list(csv.DictReader((src/'coverage.csv').open()))
     files={r['rust_path'] for r in records}
     assert len(files)==len(records)
-    plan=next(row for row in csv.reader((src.parent/'GROUPS.tsv').open(),delimiter='\t') if row[0]=='groups')
+    plan=next(row for row in csv.reader((lead/'GROUPS.tsv').open(),delimiter='\t') if row[0]=='groups')
     assert files==set(plan[1].split(','))
-    for ledger in [src.parent/'coverage.csv',*src.parent.glob('*/coverage.csv')]:
-        if ledger.parent==src or not ledger.exists():continue
+    for ledger in [lead/'coverage.csv',*lead.glob('*/coverage.csv')]:
+        if ledger.parent==lead/'groups' or not ledger.exists():continue
         other={r['rust_path'] for r in csv.DictReader(ledger.open())}
         assert not files&other,(ledger,files&other)
     total=0
