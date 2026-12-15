@@ -126,5 +126,5 @@ The --scope option on suite.py runs the lane, library and dependent
 tests. It always leaves full integration incomplete. The --resume option
 continues the remaining batches from an existing scratch suite.
 
-check.sh adds 18 shell lines. The private K tests currently have 508
+check.sh adds 18 shell lines. The private K tests currently have 523
 lines. None of those files count toward source ownership.

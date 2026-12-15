@@ -268,3 +268,11 @@ binding returns the type's default before calling K. The same equality
 must fail for each such binding. These controls are separate from the
 Rust differential and the integration tests. They establish sensitivity
 to skipped calls at that boundary only.
+
+The first sample rejected 99 of 104 mutations. One was equivalent
+and four revealed omissions. See oracle/failures/audit-steer.txt.
+The new private cases rejected all 16 samples in esm.lsrk and
+protocol.lsrk on rerun, bringing the total to 103 rejected and one
+equivalent. The remaining change in runtime.lsrk adds an unreachable
+zero case after writing an opening quote. The older heap comparison
+in mutation-survivors.tsv was outside this sample.
