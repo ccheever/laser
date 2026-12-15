@@ -714,3 +714,17 @@ zero-width, malformed reply, field collision and growth cases. In the
 second run the malformed-link case still missed a link to a newer
 resident slot. The new chain-order check exercises that specific
 case. Six equivalent changes are in shaping/mutation-survivors.tsv.
+
+## Dependency refresh f871cbfb9
+
+The vendor scan missed the block directory. Byte comparison nevertheless
+found stale 002 table and 002 and 003 text copies. A single 006 directory
+now supplies the latest table, text, six math sources and the license.
+The layout API length manifest still lists 005. Its math sources compare
+equal to 006, so the loader resolves their basenames in the newest
+snapshot while keeping the upstream manifest byte for byte. The root
+gate prints all matching versions and requires a match to the newest
+one, including for otherwise unused copies. The combined link includes
+the API journal, roots, shaping service and observation index. The K
+layout API inputs are copied unchanged. The text engine and tables
+production sources had no newer changes at this merge.

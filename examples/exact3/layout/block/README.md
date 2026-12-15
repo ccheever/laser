@@ -148,3 +148,8 @@ kmutate "$file" --root . --run "python3 -B oracle/mutant.py $file" \
 [Equivalent mutations](mutation-survivors.tsv) lists each surviving
 edit that preserves the computation. Tests for any other survivor
 belong with the implementation.
+
+The root check compares each vendored base input with the published
+versions in `../../base/snapshot`. When testing an isolated copy of the
+crate, point `EXACT3_SNAPSHOTS` to a copy of that directory from the
+same checkout. The check rejects both local edits and older versions.
