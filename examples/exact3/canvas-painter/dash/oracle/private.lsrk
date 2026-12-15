@@ -200,3 +200,15 @@ pub fn test_dash_flat_quadratic() -> bool:
 	var c=dash_empty(first: 0,start: 0)
 	if not dash_push(edit pieces:,edit chords:,edit c:,p:,kept: a,tol: gp_half,edit m:): return false
 	return m.left==0 and m.work==2 and chords.len==1 and pieces.len==1 and c.length==gp_one
+
+pub fn test_dash_unpaid_verb() -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[u64,18]=fixed_new()
+	q[13]=1
+	var paths: Arena[DashMeasured]=arena_new(0)
+	var pieces: Arena[DashPiece]=arena_new(0)
+	var chords: Arena[DashChord]=arena_new(0)
+	var m=dash_meter(0)
+	let t=cp_transform(canvas_identity())
+	if dash_measure(q: q.as_slice(),t:,edit pieces:,edit chords:,edit paths:,edit m:): return false
+	return m.error==DASH_EXHAUSTED and m.work==0 and paths.len==0

@@ -70,7 +70,7 @@ words, 16,500 frame bytes, 5,000 metered steps and 1,024 destination
 words for private measurements. Pilot has a five million step limit per
 test and copies slice arguments on calls. Large cases run through the
 native ABI as described in compiler workaround 13. The three arms also
-cover 19 private cases, the Canvas exchange and
+cover 20 private cases, the Canvas exchange and
 174 acceptance cases including f64 extrema and seeded random bits.
 The status-only wasm32 export passes the same 174 cases under Node.
 
@@ -126,6 +126,13 @@ With 12 points, arrival at the subpath is refused. With 13 and a 262,149
 unit line using [1, 1], the transition guard refuses before another point
 is charged. Shortening the line by one makes the guard pass. The first
 lookup then runs out of credit. Both Rust and K check these outcomes.
+
+A seeded early return on an unpaid verb initially survived. The outer
+cut still reported exhaustion when the inner measurement incorrectly
+reported success. The direct zero-credit verb test now rejects that
+change. An unconditional split timed out on a curve. A flat quadratic
+with exactly nine units of credit now rejects it immediately at the
+measurement boundary. The invalid-tag return also has a direct check.
 
 ## Compiler and harness friction
 

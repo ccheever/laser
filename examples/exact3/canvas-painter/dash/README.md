@@ -122,7 +122,7 @@ vectors and logs. Only the eight production K files count toward the port.
 | Adapter Rust under oracle/adapter | 596 |
 | Adapter K for private tests | 171 |
 | Oracle and benchmark Rust | 782 |
-| Oracle K | 387 |
+| Oracle K | 399 |
 | Python drivers | 545 |
 | C replay and JavaScript wasm runner | 40 + 16 |
 | check.sh | 8 |
