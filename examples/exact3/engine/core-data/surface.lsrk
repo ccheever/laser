@@ -6,18 +6,9 @@ fn cd_ws(s: Slice[u8], start: u32) -> u32:
 	return s.len
 
 fn cd_quad(s: Slice[u8], p: u32) -> u32:
-	if s.len-p<4: return CD_NONE
-	var v: u32=0
-	for j in 0..<4:
-		let c=as_u32(s[p+j])
-		v=v*16
-		if c>=48 and c<=57:
-			v+=c-48
-		else:
-			let d=c|32
-			if d<97 or d>102: return CD_NONE
-			v+=d-87
-	return v
+	let unit=base_hex4(s:, at: p)
+	if unit==65536: return CD_NONE
+	return unit
 
 fn cd_json_unit(s: Slice[u8], edit p: u32) -> u32:
 	if p>=s.len: return CD_NONE
@@ -219,7 +210,7 @@ fn cd_find_field(s: Slice[u8], tree: Arena[CdJson], row: CdJson, first: u32, nam
 
 // A missing surface member uses zero(ty). Strict activity projection
 // requires the field. Explicit null only admits unit or option.
-fn cd_decode_tree(s: Slice[u8], tree: Arena[CdJson], types, fields: Slice[u32], names: Slice[u8], root: u32, absent, strict: bool, offset: u32, edit dst: Slice[u8]) -> u32:
+fn cd_decode_tree(s: Slice[u8], tree: Arena[CdJson], types, fields: Slice[u32], names: Slice[u8], root: u32, absent, strict: bool, overlay: u32, offset: u32, edit dst: Slice[u8]) -> u32:
 	facets fuel
 	var tasks: Arena[CdDecode]=arena_new(0)
 	var start: u32=0
@@ -297,6 +288,9 @@ fn cd_decode_tree(s: Slice[u8], tree: Arena[CdJson], types, fields: Slice[u32], 
 				var child=CD_NONE
 				if not absent_node:
 					child=cd_find_field(s:, tree:, row:, first: task.node+1, names:, id: fields[offset])
+				if task.depth==0 and overlay!=CD_NONE:
+					let id=fields[offset]
+					if names.read_u32_le(id)==6 and names.eq_at(id+4, b"linked"): child=overlay
 				if strict and child==CD_NONE: return 0
 				if not tasks.push(CdDecode(ty: fields[offset+1], node: child, depth: task.depth+1)): return 0
 	return w.pos
@@ -307,4 +301,19 @@ pub fn cd_project_surface(text: Slice[u8], types, fields: Slice[u32], names: Sli
 	var tree: Arena[CdJson]=arena_new(0)
 	if not absent:
 		if not cd_json_tree(s: text, edit tree:): return 0
-	return cd_decode_tree(s: text, tree:, types:, fields:, names:, root:, absent:, strict:, offset: 0, edit dst:)
+	return cd_decode_tree(s: text, tree:, types:, fields:, names:, root:, absent:, strict:, overlay: CD_NONE, offset: 0, edit dst:)
+
+fn cd_activity_object(text: Slice[u8], types, fields: Slice[u32], names: Slice[u8], root: u32, linked: bool, edit dst: Slice[u8]) -> u32:
+	var tree: Arena[CdJson]=arena_new(0)
+	if not cd_json_tree(s: text, edit tree:): return 0
+	let overlay=tree.len
+	var bits: u64=0
+	if linked: bits=1
+	if not tree.push(CdJson(kind: 1, key: 0, start: 0, end: 0, after: overlay+1, count: 0, bits:)): return 0
+	return cd_decode_tree(s: text, tree:, types:, fields:, names:, root:, absent: false, strict: true, overlay:, offset: 0, edit dst:)
+
+@export_abi
+pub fn cd_project_activities(text: Slice[u8], types, fields: Slice[u32], names: Slice[u8], root: u32, absent, linked: bool, edit dst: Slice[u8]) -> u32:
+	if absent:
+		return cd_activity_object(text: b"{\"activities\":[],\"frequentPushesEnabled\":false}", types:, fields:, names:, root:, linked:, edit dst:)
+	return cd_activity_object(text:, types:, fields:, names:, root:, linked:, edit dst:)

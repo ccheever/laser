@@ -9,13 +9,9 @@ fn cd_skip_space(s: Slice[u8], start: u32) -> u32:
 	return p
 
 fn cd_key(s, key: Slice[u8], start: u32) -> u32:
-	var p=start
-	while p<s.len and key.len<=s.len-p:
-		let tail=s.tail(p)
-		let head=tail.take(key.len)
-		if cd_eq(a: head, b: key): return p+key.len
-		p+=1
-	return CD_NONE
+	let found=base_find(s:, needle: key, start:)
+	if found<0: return CD_NONE
+	return as_u32(found)+key.len
 
 fn cd_colon(s: Slice[u8], start: u32) -> u32:
 	let p=cd_skip_space(s:, start:)
@@ -114,7 +110,7 @@ fn cd_poll_value(row: CdPoll, types, fields: Slice[u32], names: Slice[u8], edit 
 		else if cd_eq(a: name, b: b"sequence"):
 			value=cd_unsigned(row.seq)
 		else if not cd_eq(a: name, b: b"dropped"):
-			let n=cd_decode_tree(s: b"", tree: empty, types:, fields:, names:, root: ty, absent: true, strict: false, offset: w.pos, edit dst:)
+			let n=cd_decode_tree(s: b"", tree: empty, types:, fields:, names:, root: ty, absent: true, strict: false, overlay: CD_NONE, offset: w.pos, edit dst:)
 			if n==0: return 0
 			w.pos=n
 			continue

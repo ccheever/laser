@@ -54,7 +54,10 @@ def build():
 def check():
     example("vectors","core_vectors")
     vectors=run("cargo","run","--quiet",*cargo,"--example","core_vectors",cwd=work)
-    Path("oracle/vectors.lsrk").write_text(vectors)
+    at=vectors.index("pub fn test_cd_surface_0")
+    for file,data in [("vectors",vectors[:at]),("schemas",vectors[at:])]:
+        assert len(data.splitlines())<=1500
+        Path("oracle/"+file+".lsrk").write_text(data)
     hosted_vectors=harvest(run,work,crate,lane/"rust/engine/core-data")
     portable_vectors,question_vectors=vectors.split("pub fn test_cd_question_0",1)
     vectors+=hosted_vectors
@@ -98,6 +101,9 @@ def bench():
 raw="".join(Path(path).read_text()+"\n" for path in Path("order").read_text().split())
 portable=raw
 raw+="".join(Path(path).read_text()+"\n" for path in Path("hosted").read_text().split())
+declared=set(re.findall(r"(?m)^(?:pub )?(?:fn|record|sum|const) (\w+)",raw))
+called=set(re.findall(r"\b((?:cd_|ce_|base_|plan_|num_)\w+)\(",raw))
+assert not called-declared, sorted(called-declared)
 src=scratch/"data.lsrk"
 src.write_text(raw)
 report["source_sha256"]=digest(raw)

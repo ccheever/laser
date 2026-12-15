@@ -154,3 +154,25 @@ order sorted by ticket within a batch. Drain each batch before starting
 another if cross-batch cancellation order matters. A production queue
 needs separate ordered drains, reclamation and a Turn-provided mapping
 from record IDs to the immutable issuing record.
+
+## Shared implementations after local merge a4758abd
+
+[observed] Took the new Plan page fields, value reader, storage and
+conformance, and the evaluator changes. Replaced local text compare,
+find and hex quad with base snapshot 003. Number and digest stay on
+002 as a pair. Their input contract is unchanged. The host parser
+retains its own grammar, duplicate rejection and 32-level limit. The
+first expanded run gave 177/178 with test_ce_numbers reporting a Pilot
+binary operand mismatch. Joining the decimal implementation fixed it.
+The harness checks all prefixed calls for a definition. The dependency
+sets now include test_ce_order and test_ce_numbers.
+
+[observed] A local trial validating the full kept entry wire with a
+manual stack matched the typed-image corpus. Replaced that walk with
+plan_value_from_bytes and plan_value_conforms when available. Rebuilding
+the plan tables for every kept row is an expensive temporary bridge.
+Store one immutable view per plan at integration. The initial type-print
+walk failed Lean even after moving its step to a helper. Naming the top
+slot before reading it passed. Use checked, immutable projection tables
+and explicit sizes for links to host data. Rebuilds still join sources
+because record parameters, private fields and arenas cross file boundaries.

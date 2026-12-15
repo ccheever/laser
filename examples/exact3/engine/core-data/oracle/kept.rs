@@ -85,3 +85,30 @@ fn kept_cases() {
         }
     }
 }
+
+fn images() {
+    use exact_core_data::kept::*;
+    let mut b=PlanBuilder::default();
+    let n=b.primitive(TypeKind::Number);
+    let list=b.list_with_maximum(n,std::num::NonZeroU32::new(1));
+    let ty=b.record("Body",&[("xs",list)]);
+    let source=b.source("load",&[],ty);
+    b.fetch(source,"GET","/foo","",&[],&[],"","","");
+    let r=b.resource("feed","load",&[],ty,None);
+    b.set_resource_keep(r);
+    let p=b.plan();
+    let (types,fields,mut names)=tables(p);
+    let resources=[names.len() as u32,ty.0,5,0];
+    names.extend(4u32.to_le_bytes());
+    names.extend(b"feed");
+    let init=array("types",&types)+&array("fields",&fields)+&array("resources",&resources);
+    let number=Value::Number(42.);
+    for (i,xs) in [vec![],vec![number.clone()],vec![number.clone(),number],vec![Value::Bool(true)],vec![Value::Number(f64::INFINITY)]].into_iter().enumerate() {
+        let mut image=KeptImage::default();
+        let value=Value::record(vec![Value::list(xs)]);
+        assert!(image.record(p,0,[1;32],value));
+        let wire=image.encode();
+        let count=KeptImage::decode(p,&wire).map_or(u32::MAX,|image|image.entries.len() as u32);
+        println!("pub fn test_cd_typed_image_{i}() -> bool:\n{init}\tvar rows: FixedArray[u32, 5]=fixed_new()\n\tif not cd_has_kept_declared(resources.as_slice()): return false\n\treturn cd_decode_for_account(s: {}, account: b\"\", scoped: false, types: types.as_slice(), fields: fields.as_slice(), resources: resources.as_slice(), names: {}, edit rows: rows.as_mut_slice())=={count}",kbytes(&wire),kbytes(&names));
+    }
+}

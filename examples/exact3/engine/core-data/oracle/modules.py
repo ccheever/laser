@@ -37,3 +37,14 @@ def generate(traces,case):
             f'if d{j}.tag!=4 or d{j}.id!={index} or d{j}.at!={at}: return false'])
         if j=='0': steps.append("if cd_poll_index(entries:, resource: 4)!=0: return false")
         if j=='2': case('poll_'+i,'\n\t'.join(steps+['return true']))
+
+def printed(traces,case):
+    row,=[r for r in traces if r.startswith('print ')]
+    types,fields,names,roots,value=map(json.loads,re.findall(r'\[.*?\]',row))
+    steps=['var dst: FixedArray[u8, 512]=fixed_new()']
+    for key,xs in [("types",types),("fields",fields),("roots",roots)]:
+        steps.append(f"var {key}: FixedArray[u32, {len(xs)}]=fixed_new()")
+        steps.extend(f"{key}[{i}]={x}" for i,x in enumerate(xs) if x)
+    steps.append(f"if cd_type_print(types: types.as_slice(), fields: fields.as_slice(), roots: roots.as_slice(), names: {literal(names)}, edit dst: dst.as_mut_slice())!={len(value)}: return false")
+    steps.append(f"return dst.as_slice().eq_at(0, {literal(value)})")
+    case("printed","\n\t".join(steps))

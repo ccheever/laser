@@ -12,7 +12,7 @@ def harvest(run,work,crate,reference):
         p.write_text(s.replace(needle,needle+'\n'+trace))
     try:
         page_trace.taps(tap)
-        for source,extra in [("members/sweeps.rs","order"),("lib.rs","reload"),("lib.rs","adapter/tables"),("polls.rs","modules")]:
+        for source,extra in [("members/sweeps.rs","order"),("lib.rs","reload"),("lib.rs","adapter/tables"),("polls.rs","modules"),("kept.rs","kept_probe")]:
             with (src/source).open("a") as f:
                 f.write(Path("oracle/"+extra+".rs").read_text())
         tap("members.rs","let touched = live.visited.borrow().len();",
@@ -57,4 +57,5 @@ def harvest(run,work,crate,reference):
     case('tickets','return cd_ledger_case(forged: {}, target: {}, spent: {}, count: {}, sequence: {}, states: {}, releases: {}, cancels: {})'.format(*ledger.split()[1:6],*map(modules.literal,[states,releases,cancels])))
     page_trace.generate(traces,case)
     modules.generate(traces,case)
+    modules.printed(traces,case)
     return Path("oracle/tickets.lsrk").read_text()+"\n"+Path("oracle/pages.lsrk").read_text()+"\n"+Path("oracle/state.lsrk").read_text()+"\n"+"".join(out)
