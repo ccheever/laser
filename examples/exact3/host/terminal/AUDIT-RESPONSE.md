@@ -1,6 +1,6 @@
 # Terminal audit response
 
-The independent macOS arm64 run verified the four complete source files at revision 3b5476346 on compiler 2f0700f0. The follow-up uses Linux x86-64. The first check started under 9d7587d8 and crossed a compiler update. The recorded gate uses 91ed8193 and its matching Lean checker. The table retains the reviewed statuses. Only the coordinator assigns rung 4.
+The independent macOS arm64 run verified the four complete source files at revision 3b5476346 on compiler 2f0700f0. The follow-up uses Linux x86-64. The first two compiler rollouts during the audit left intermediate runs under 9d7587d8 and 91ed8193. The recorded gate uses 335a4d45 and its matching Lean checker. The table retains the reviewed statuses. Only the coordinator assigns rung 4.
 
 ## 1. Modal axes
 
