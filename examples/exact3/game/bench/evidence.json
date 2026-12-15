@@ -7,16 +7,16 @@
     "macOS-27.2.1-arm64-arm-64bit",
     "rustc 1.100.1 (20ddd0171 2026-11-25)"
   ],
-  "source_sha256": "e86aec1caf1bf9b015b8057991c7d36857e9463b2601cc1275ca8a3a857102ac",
+  "source_sha256": "998b658be8d533bc273b029a00801f5db216be2fd193d679e33638a1e3bb5079",
   "rungs": {
     "1": {
       "native64": {
-        "approved": 55,
-        "residual": 59
+        "approved": 81,
+        "residual": 63
       },
       "wasm32": {
-        "approved": 55,
-        "residual": 59
+        "approved": 81,
+        "residual": 63
       }
     },
     "2": {
@@ -30,11 +30,12 @@
         "journal": 48,
         "query": 32,
         "timer": 5,
-        "verdict": 24
+        "verdict": 24,
+        "forests": 28
       },
-      "sha256": "5589d8618c69a4261f56e0d45bc8580a9c90b7cb20f6c7c589fba8a04eb2dd05",
-      "three_arm": 10,
-      "wasm": 10,
+      "sha256": "413d1f25f2c001ca02c8a407564d2f76373738cdb6ab296eb4223d2a668a6051",
+      "three_arm": 11,
+      "wasm": 11,
       "mutations_rejected": [
         "mix",
         "percent",
@@ -53,7 +54,11 @@
         "timer",
         "verdict",
         "size",
-        "timed_out"
+        "timed_out",
+        "mover",
+        "attach",
+        "move_y",
+        "idle_batch"
       ]
     },
     "3": {
@@ -111,7 +116,7 @@
       "code": 0
     },
     {
-      "command": "node ./oracle/wasm.mjs laser_test_gb_mix laser_test_gb_cells laser_test_gb_copies laser_test_gb_joins laser_test_gb_hier laser_test_gb_packed laser_test_gb_journal laser_test_gb_query laser_test_gb_timer laser_test_gb_verdict",
+      "command": "node ./oracle/wasm.mjs laser_test_gb_mix laser_test_gb_cells laser_test_gb_copies laser_test_gb_joins laser_test_gb_hier laser_test_gb_packed laser_test_gb_journal laser_test_gb_query laser_test_gb_timer laser_test_gb_verdict laser_test_gb_forests",
       "code": 0
     },
     {
@@ -184,6 +189,22 @@
     },
     {
       "command": "laser test $OUT/timed_out.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/mover.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/attach.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/move_y.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/idle_batch.lsrk --target=native64",
       "code": 1
     },
     {

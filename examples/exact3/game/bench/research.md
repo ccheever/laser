@@ -53,13 +53,24 @@ on equal nanosecond readings. See mutation-survivors.tsv and
 oracle/kmutate-lib.tsv. There is no real dependent for the integrated
 criterion at this pin, so even the complete lib.rs stays at rung 2.
 
+## Forest replay
+
+The oracle builds 28 real Forest simulations, including incomplete
+groups of ten, and records parent ordinals, local transforms and mover
+changes after three ticks. K issues the spawn and attachment actions
+and computes rotation with the unchanged math turn implementation.
+Its measurement state requests warmup, a counted tick, thirty timed
+ticks and thirty batches of a thousand idle ticks. The deterministic
+completion test includes counter fallback and both minima. Rust owns
+the engine, registers the two games and retains the mover handles.
+
 ## Recorded run
 
 The full check used Laser 378c10b8 and rustc 1.100.1 (20ddd0171 2026-11-25).
-It passed 10 groups on optimized native, ASan/UBSan, Pilot and Wasm,
-with 699 comparison units including fields, records and calls.
-All 18 targeted K edits caused replay failures. Lean reported
-55 approved and 59 residual sites per target. The remaining
+It passed 11 groups on optimized native, ASan/UBSan, Pilot and Wasm,
+with 727 comparison units including fields, records and calls.
+All 22 targeted K edits caused replay failures. Lean reported
+81 approved and 63 residual sites per target. The remaining
 checks run at runtime.
 
 | Implementation | Median ns per million calls | Median maximum RSS in bytes |

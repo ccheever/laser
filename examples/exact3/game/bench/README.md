@@ -6,7 +6,8 @@ K selects workload cells, computes the independent page laws, maintains
 first-write and promotion state, saves old words into borrowed journal
 storage and executes packed and bitmap-driven joins. The timer consumes
 one elapsed time per host callback. A capture action orders release and
-capture around a simulation tick.
+capture around a simulation tick. K also supplies forest transforms,
+parent links, movers and the timing schedule for both simulations.
 
 In the adapter Rust still owns Sim, checkpoint handles, live component
 columns, the production query traversal, retained page payloads, clocks
@@ -30,8 +31,8 @@ exit and is retained in [evidence](evidence.json).
 Run `./check.sh bench` for six alternating pairs with checksums and peak
 process RSS. The [samples](oracle/bench.csv) time only the named workload
 in [research](research.md). All build products stay under the target
-directory. The harness and replay contain 493 lines and the adapter
-contains 126 lines. These are physical lines of Rust, K, Python and
+directory. The harness and replay contain 567 lines and the adapter
+contains 175 lines. These are physical lines of Rust, K, Python and
 JavaScript under the two oracle directories, excluding vectors, mutation
 data and generated bindings. The shell launcher adds 21 lines.
 

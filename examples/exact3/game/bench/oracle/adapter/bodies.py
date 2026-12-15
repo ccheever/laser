@@ -77,3 +77,52 @@ let y:Vec<_>=b.iter().map(|v|v.y).collect();
 let mut z=vec![0.;a.len()];
 assert!(crate::laser_lane::gb_write_packed(&x,&y,&mut z).unwrap());
 for (slot,value) in c.iter_mut().zip(z){slot.z=value;}""")
+# World retains opaque entity handles. Only ten are needed at one time.
+p=src/"hier.rs"
+s=p.read_text()
+a=s.index("        let at = |i: u32|")
+b=s.index("        w.insert_resource(Movers",a)
+s=s[:a]+"""
+        let mut list=Vec::new();
+        let mut tree=[None;10];
+        for i in 0..g.entities {
+            let op=crate::laser_lane::gb_forest(i,g.entities,g.trees,g.leaves).unwrap();
+            if !op.valid {break;}
+            let handle=w.spawn(Transform(Pose{
+                translation:Vec3::new(op.x,0.,0.),
+                rotation:Quat{x:0.,y:0.,z:op.z,w:op.w},
+                scale:Vec3::ONE,
+            }));
+            tree[(i%10) as usize]=Some(handle);
+            if op.parent!=u32::MAX {w.set_parent(handle,tree[(op.parent%10) as usize]).unwrap();}
+            if op.close!=u32::MAX {w.set_parent(tree[(op.close%10) as usize].unwrap(),tree[0]).unwrap();}
+            if op.mover {list.push(handle);}
+        }
+"""+s[b:]
+s=s.replace("w.require_mut::<Transform>(*e).0.translation.y += 0.01;","""let mut t=w.require_mut::<Transform>(*e);
+            t.0.translation.y=crate::laser_lane::gb_translate(t.0.translation.y).unwrap();""")
+p.write_text(s)
+replace_body("hier","pub fn measure(","""
+let mut sim=Sim::new::<Forest>(grove,1,Identity::default()).unwrap();
+let mut idle:Option<Sim>=None;
+let mut op=crate::laser_lane::gb_profile(grove.entities,grove.trees,grove.leaves).unwrap();
+while op.op!=0 {
+    let mut elapsed=0.;
+    let mut rows=0;
+    match op.op {
+        1=>sim.step(op.steps.into()),
+        2=>sim.reset_counters(),
+        3=>{sim.step(op.steps.into());rows=sim.counters().rows_propagated();}
+        4|6=>{
+            let w=if op.op==4 {&mut sim}else{idle.as_mut().unwrap()};
+            let start=std::time::Instant::now();
+            w.step(op.steps.into());
+            elapsed=start.elapsed().as_nanos() as f64;
+        }
+        5=>idle=Some(Sim::new::<Idle>(grove,1,Identity::default()).unwrap()),
+        _=>unreachable!(),
+    }
+    op=crate::laser_lane::gb_measured(&op,Counters::COUNTED,rows,elapsed).unwrap();
+}
+Row{grove,rows:op.rows,tick:op.tick,idle:op.idle}
+""")
