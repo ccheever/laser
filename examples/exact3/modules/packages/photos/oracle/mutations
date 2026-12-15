@@ -18,3 +18,9 @@ load_limits	uri.len>=23 and uri.eq_at(0,b"content://media/picker/")	true
 load_limits	if q.len<2: return 4	if q.len<=2: return 4
 load_limits	given and ph_validate_android_media_uri(uri)==0	false
 load_limits	ph_validate_android_media_uri(uri)==0	ph_validate_android_media_uri(uri)!=0
+single_slot	if q.len<4 or q[0]>q[1]	if q.len<=4 or q[0]>q[1]
+single_slot	if op==1:	if false:
+single_slot	if op==4:	if false:
+single_slot	if i<end and q[i]==id:	if i<=end and q[i]==id:
+single_slot	if op==2:	if true:
+single_slot	if q.len-end<2:	if false:
