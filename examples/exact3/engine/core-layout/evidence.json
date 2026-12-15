@@ -296,8 +296,54 @@
       ]
     },
     "3": {
-      "commands": [],
-      "passed": 0
+      "command": "python3 oracle/integrate.py",
+      "packages": {
+        "exact-core-layout": {
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-core-layout",
+          "exit": 101,
+          "passed": 146,
+          "failed": 3,
+          "ignored": 34,
+          "failures": [
+            "table::every_site_names_a_call",
+            "a_long_ascii_run_keeps_one_grapheme_table",
+            "census::every_public_call_has_a_place"
+          ],
+          "targets": 13
+        },
+        "exact-core-http": {
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-core-http",
+          "exit": 101,
+          "passed": 6,
+          "failed": 1,
+          "ignored": 0,
+          "failures": [
+            "extra_linear_row_work"
+          ],
+          "targets": 4
+        },
+        "exact-core-plan": {
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan",
+          "exit": 101,
+          "passed": 457,
+          "failed": 1,
+          "ignored": 0,
+          "failures": [
+            "app_and_declared_fixture_plans"
+          ],
+          "targets": 14
+        },
+        "exact-core-cost": {
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-core-cost",
+          "exit": 0,
+          "passed": 35,
+          "failed": 0,
+          "ignored": 17,
+          "failures": [],
+          "targets": 14
+        }
+      },
+      "complete": false
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
