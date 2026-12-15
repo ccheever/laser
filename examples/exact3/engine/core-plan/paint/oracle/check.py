@@ -158,7 +158,14 @@ def suite(focus=None):
         body+="\treturn true\n"
     return body
 
-edits={"closed_choice":("if choices: return 1","if false: return 1"),
+edits={"op_length":("if op.len<6: return 1","if false: return 1"),
+       "code_32":("if code>=32 or field>32","if code>32 or field>32"),
+       "side_4":("or tag>10 or side>=4","or tag>10 or side>4"),
+       "tint_role":("if tag==7: present=3","if false: present=3"),
+       "transition":("if x!=0: slot=44","if true: slot=44"),
+       "side_reset":("if op[5]==4:","if true:"),
+       "side_buffer":("40+(op[0]>>8), present: 0, a: 0, b: 0): return false","40+(op[0]>>8), present: 0, a: 0, b: 0): return true"),
+       "closed_choice":("if choices: return 1","if false: return 1"),
        "header":("if handles.len<5: return 2","if handles.len<=5: return 2"),
        "regional_ordinal":("registry.len==0 or ordinal>65535 or kind>2","registry.len==0 and ordinal>65535 or kind>2"),
        "prop":("prop>65535 or written>1 or flags>8191","prop>65535 and written>1 or flags>8191"),
