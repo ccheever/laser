@@ -1186,3 +1186,20 @@ All 58 lists matched, including nine new mutation checks on the step
 protocol. Wasm replay covered 171 arguments and 144 short loans.
 The 75 cursor tests and 168 installed Rust tests passed. Native and
 Wasm certified 1,713 of 2,829 sites, leaving 1,116 residual.
+
+## Numeric attributes on compiler 9d7587d8
+
+K folds a numeric negation only after the expression parser returns
+the entire attribute value. The sign bit changes even for zero.
+The number's end column extends the minus span only on the same line.
+Unquoted length diagnostics use K decimal rendering, preserving the
+full spelling of large finite numbers. The Rust adapter supplies
+expression tags and records the resulting occurrence.
+
+The 76 parity tests passed. All eight added mutations and three
+existing unit mutations were rejected. Native and Wasm approved
+1,718 of 2,835 sites with 1,117 residual. Wasm matched 48 numeric
+folds, 20 unit probes and five short loans. All 168 integration
+tests passed. The original and installed parsers agreed on 70
+attribute expressions including adjacent and separated suffixes,
+malformed input, negative zero and a multiline group.

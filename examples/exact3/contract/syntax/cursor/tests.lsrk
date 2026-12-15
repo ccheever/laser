@@ -749,3 +749,38 @@ pub fn test_cs_cursor_recovery_mode() -> bool:
   if cs_p_attribute_boundary(start: 4, count: 8, after: 6)!=CS_NONE: return false
   if cs_p_attribute_boundary(start: 4, count: 6, after: CS_NONE)!=CS_NONE: return false
   return cs_p_attribute_boundary(start: CS_NONE, count: 8, after: CS_NONE)==CS_NONE
+
+pub fn test_cs_cursor_attr_number() -> bool:
+  var bits: FixedArray[u32, 2]=fixed_new()
+  bits[0]=29
+  bits[1]=0
+  let short=cs_p_attr_fold(negated: 1, number: 1, line: 4, end_col: 5, inner_line: 4, inner_end: 9, edit bits: bits.as_mut_slice().take_mut(1))
+  if short.status!=CS_NONE: return false
+  let other=cs_p_attr_fold(negated: 0, number: 1, line: 4, end_col: 5, inner_line: 4, inner_end: 9, edit bits: bits.as_mut_slice())
+  if other.status!=0 or other.value!=5 or bits[1]!=0: return false
+  let name=cs_p_attr_fold(negated: 1, number: 0, line: 4, end_col: 5, inner_line: 4, inner_end: 9, edit bits: bits.as_mut_slice())
+  if name.status!=0 or bits[1]!=0: return false
+  let folded=cs_p_attr_fold(negated: 1, number: 1, line: 4, end_col: 5, inner_line: 4, inner_end: 9, edit bits: bits.as_mut_slice())
+  if folded.status!=1 or folded.value!=9 or bits[1]!=2147483648 or bits[0]!=29: return false
+  let split=cs_p_attr_fold(negated: 1, number: 1, line: 4, end_col: 5, inner_line: 5, inner_end: 9, edit bits: bits.as_mut_slice())
+  if split.status!=1 or split.value!=5 or bits[1]!=0 or bits[0]!=29: return false
+  var row: FixedArray[u32, 11]=fixed_new()
+  row[0]=CS_T_IDENT
+  row[1]=4
+  row[2]=9
+  row[3]=11
+  row[6]=1
+  row[7]=3
+  var end: FixedArray[u32, 1]=fixed_new()
+  end[0]=99
+  var dst: FixedArray[u8, 160]=fixed_new()
+  let gap=cs_p_attr_unit(attr: b"top", low: 0, high: 2147483648, line: 4, end_col: 8, tokens: row.as_slice(), text: b"xpx", edit end: end.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if gap.status!=0 or gap.value!=0 or end[0]!=99: return false
+  let missing=cs_p_attr_unit(attr: b"top", low: 0, high: 2147483648, line: 4, end_col: 9, tokens: row.as_slice(), text: b"xp", edit end: end.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if missing.status!=CS_NONE or end[0]!=99: return false
+  let retry=cs_p_attr_unit(attr: b"top", low: 0, high: 2147483648, line: 4, end_col: 9, tokens: row.as_slice(), text: b"xpx", edit end: end.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(5))
+  if retry.status!=CS_TEXT_FULL or end[0]!=99: return false
+  let err=cs_p_attr_unit(attr: b"top", low: 0, high: 2147483648, line: 4, end_col: 9, tokens: row.as_slice(), text: b"xpx", edit end: end.as_mut_slice(), edit dst: dst.as_mut_slice())
+  let msg=b"\x60top=-0px\x60 needs quotes: a value with a unit is a string, \x60top=\x22-0px\x22\x60 (a bare number is pixels)"
+  if err.status!=0 or err.value!=msg.len or end[0]!=11: return false
+  return cs_matches(data: dst.as_slice(), pos: 0, word: msg)

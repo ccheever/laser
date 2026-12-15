@@ -123,3 +123,30 @@ fn cs_p_literal_resume(p: CsParser, tokens: Slice[u32], text, context: Slice[u8]
   attrs[i+1]=value
   attrs[i+2]=p.pos
   return CsResult(status: CS_OK, value: index+1)
+
+// A completed attribute can fold only a negation with a numeric child.
+// The returned end column belongs to the line of the minus sign.
+@export_abi
+pub fn cs_p_attr_fold(negated, number, line, end_col, inner_line, inner_end: u32, edit bits: Slice[u32]) -> CsResult:
+  facets no_gc, fuel
+  if bits.len<2: return CsResult(status: CS_NONE, value: 0)
+  if negated!=1 or number!=1: return CsResult(status: 0, value: end_col)
+  bits[1]=bits[1]^2147483648
+  if inner_line==line: return CsResult(status: 1, value: inner_end)
+  return CsResult(status: 1, value: end_col)
+
+// The only coordinate that changes on a refusal is the exclusive end.
+// Keep it separate from the byte count so short loans publish neither.
+@export_abi
+pub fn cs_p_attr_unit(attr: Slice[u8], low, high, line, end_col: u32, tokens: Slice[u32], text: Slice[u8], edit end: Slice[u32], edit dst: Slice[u8]) -> CsResult:
+  facets no_gc, fuel
+  let invalid=CsResult(status: CS_NONE, value: 0)
+  if tokens.len!=11 or end.len==0: return invalid
+  let next=cs_token_at(tokens:, idx: 0)
+  if next.text.start>next.text.end or next.text.end>text.len: return invalid
+  let at=cs_span_at(line:, col: 0, end_col:, source_id: 0)
+  var error=at
+  let bits=as_u64(low)|(as_u64(high)<<32)
+  let r=cs_p_unquoted_unit(attr:, bits:, at:, next:, text:, edit error:, edit dst:)
+  if r.status==CS_OK and r.value!=0: end[0]=error.end_col
+  return r

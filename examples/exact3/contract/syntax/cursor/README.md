@@ -654,3 +654,18 @@ length. On CS_NONE check the input and retry with sufficient key,
 message and handle storage. The five words are unchanged on failure.
 Ignore any handles beyond the published count, including a provisional
 write made before a failed diagnostic.
+
+## Numeric attributes
+
+Pass the unary-negation flag, numeric-child flag, outer and inner
+line and end columns, and the low and high words of the number to
+cs_p_attr_fold. A result of one flips the sign bit and returns the
+new end column. Zero leaves the expression intact. The adapter keeps
+the minus token's other coordinates and records the folded occurrence.
+
+For a numeric attribute, cs_p_attr_unit reads a single following token
+row with its text loan. A nonzero byte count on success reports
+syntax-unquoted-length. The result extends the span through the
+adjacent identifier. A different line, gap or token kind leaves the
+span alone. Retry CS_TEXT_FULL with more message space. CS_NONE
+denotes an invalid loan.

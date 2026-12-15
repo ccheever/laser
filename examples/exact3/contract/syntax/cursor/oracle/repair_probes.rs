@@ -22,4 +22,15 @@ pub fn repair_samples() {
             }
         }
     }
+    for value in ["-40", "-0", "-0.5", "-1e300", "- 1", "8", "2.5", "-x", "!x", "a - b", "-(1 + 2)", "-8 + a", "-(1)", "-(\n  1\n)"] {
+        for suffix in ["", "px", " px", "\npx", "foo"] {
+            let src = format!("{value}{suffix}");
+            let (tokens, errors) = Lexer::tokenize_recovering(&src, Span::point(1,1));
+            assert!(errors.is_empty());
+            let mut p = Parser::for_file(tokens, &src);
+            let result = p.attr_value();
+            let check = result.as_ref().map(|e| p.unquoted_unit("margin-top", e));
+            println!("unit {result:?} {check:?} {} {}", p.pos, p.last);
+        }
+    }
 }

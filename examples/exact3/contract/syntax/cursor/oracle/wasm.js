@@ -842,3 +842,46 @@ const calls=repairCases("args",(u32,bytes,span)=>{
   }
 })
 console.log(calls,"Wasm argument lists,",completedArgs,"arguments,",shortCalls,"short loans matched")
+
+{
+  const bits = new Uint32Array(api.memory.buffer, raw, 2)
+  let folds=0, probes=0, short=0
+  for(const n of [0,-0,1.25,-8,1e300,Number.MIN_VALUE]) {
+    for(const neg of [0,1]) for(const num of [0,1]) for(const line of [4,5]) {
+      mem.writeDoubleLE(n,raw)
+      assert.equal(api.laser_cs_p_attr_fold(neg,num,4,5,line,9,pair(0,raw,2),out),0)
+      const fold=neg&num
+      assert.equal(mem.readUInt32LE(out),fold)
+      assert.equal(mem.readUInt32LE(out+4),fold && line===4 ? 9 : 5)
+      assert(Object.is(mem.readDoubleLE(raw), fold ? -n : n))
+      folds++
+    }
+  }
+  for(const [n,str] of [[0,"0"],[-0,"-0"],[-0.5,"-0.5"],[1e300,"1"+"0".repeat(300)],[1.1,"1.1"]]) {
+    for(const [kind,line,col] of [[0,4,9],[0,4,10],[0,5,9],[5,4,9]]) {
+      const row=new Uint32Array(api.memory.buffer,stack,11)
+      row.set([kind,line,col,col+2,1,0,1,3,0,0,0])
+      mem.writeDoubleLE(n,raw)
+      mem.write("top",source)
+      mem.write("xpx",source+4)
+      mem.writeUInt32LE(99,addr)
+      const run=length=>api.laser_cs_p_attr_unit(pair(0,source,3),bits[0],bits[1],4,9,
+        pair(1,stack,11),pair(2,source+4,3),pair(3,addr,1),pair(4,leaves,length),out)
+      const refuse=kind===0 && line===4 && col===9
+      const msg=refuse ? "\x60top="+str+"px\x60 needs quotes: a value with a unit is a string, \x60top=\""+str+"px\"\x60 (a bare number is pixels)" : ""
+      if(refuse) {
+        assert.equal(run(msg.length-1),0)
+        assert.equal(mem.readUInt32LE(out),6)
+        assert.equal(mem.readUInt32LE(addr),99)
+        short++
+      }
+      assert.equal(run(msg.length),0)
+      assert.equal(mem.readUInt32LE(out),0)
+      assert.equal(mem.readUInt32LE(out+4),msg.length)
+      assert.equal(mem.readUInt32LE(addr),refuse ? 11 : 99)
+      assert.equal(mem.toString("utf8",leaves,leaves+msg.length),msg)
+      probes++
+    }
+  }
+  console.log(folds,"Wasm numeric folds,",probes,"unit checks,",short,"short loans matched")
+}

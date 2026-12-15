@@ -100,7 +100,7 @@ seeds=[
     ('attr_form','tag==0 or tag==1 or tag==3','tag==0 or tag==1 or tag==4','literals'),
     ('attr_extent','attrs[i+2]=p.pos','attrs[i+2]=head','literals'),
     ('unit_col','next.span.col!=at.end_col','next.span.col==at.end_col','literals'),
-    ('attr_unit','a bare number is pixels','a bare number is points','literals'),
+    ('attr_unit', r'src: b"\x22\x60 (a bare number is pixels)"', r'src: b"\x22\x60 (a bare number is points)"', 'literals'),
     ('attr_row_fit','if index>=attrs.len/3:', 'if index+1>=attrs.len/3:', 'cursor_literal_loans'),
     ('attr_row_value','attrs[i+1]=value','attrs[i+1]=head','cursor_literal_loans'),
     ('attr_unit_line','next.span.line!=at.line','next.span.line==at.line','cursor_literal_loans'),
@@ -343,5 +343,13 @@ seeds=[
     ('arg_step_short', 'if size==CS_NONE: return invalid\n  state[0]=frame[0]', 'if size==CS_NONE: return r\n  state[0]=frame[0]', 'args'),
     ('arg_step_colon', 'let name=cs_token_at(tokens:, idx: start)\n      size=cs_p_arg_colon_message', 'let name=cs_token_at(tokens:, idx: p.pos)\n      size=cs_p_arg_colon_message', 'args'),
     ('arg_step_close', 'size=cs_p_expected_message(tokens:, text:, word: b")", id: r.value', 'size=cs_p_expected_message(tokens:, text:, word: b"(", id: r.value', 'args'),
+    ('numeric_negation', 'negated!=1 or number!=1', 'number!=1', 'cursor_attr_number'),
+    ('numeric_inner', 'negated!=1 or number!=1', 'negated!=1', 'cursor_attr_number'),
+    ('numeric_line', 'if inner_line==line:', 'if inner_line!=line:', 'cursor_attr_number'),
+    ('numeric_sign', 'bits[1]=bits[1]^2147483648', 'bits[1]=bits[1]|2147483648', 'cursor_attr_number'),
+    ('numeric_span', 'end[0]=error.end_col', 'end[0]=end_col', 'cursor_attr_number'),
+    ('numeric_output', 'if r.status==CS_OK and r.value!=0: end[0]', 'if r.status==CS_OK: end[0]', 'cursor_attr_number'),
+    ('numeric_range', 'next.text.start>next.text.end or next.text.end>text.len', 'next.text.start>next.text.end or next.text.end>=text.len', 'cursor_attr_number'),
+    ('numeric_bits', 'let bits=as_u64(low)|(as_u64(high)<<32)\n  let r=cs_p_unquoted_unit', 'let bits=as_u64(low)\n  let r=cs_p_unquoted_unit', 'cursor_attr_number'),
 ]
 run(tests,seeds)
