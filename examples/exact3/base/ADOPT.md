@@ -1,6 +1,26 @@
-# Moving a lane to base 003
+# Moving a lane to base 004
 
-Use the [snapshot index](snapshot/003/INDEX.md) for import names and SHA-256. Copy each needed file and its dependencies unchanged to vendor/base/ and record 003. Keep 002 files together if staying on 002. All 30 earlier function signatures survive, but the import graph changed. Copy fields.lsrk with number, vector, cursor or JSON. JSON also needs text, radix and number. [One tested consumer](oracle/imports.lsrk) calls all 44 exports.
+Use the [snapshot index](snapshot/004/INDEX.md) for import names and
+SHA-256. Copy needed files with their dependencies unchanged into
+vendor/base/ and record 004. All 44 earlier public function signatures
+remain. Include fields.lsrk with number, vector, cursor or json.
+The [tested consumer](oracle/imports.lsrk) calls all 51 exports.
+
+## JSON changes
+
+See [JSON.md](JSON.md) for numeric tags, byte offsets, refusal kinds and
+derive dispatch. In particular, preserve source order and duplicates
+until typed decoding finishes. Copy pull, text and radix for iteration.
+Add ignore for serde unknown fields. For json also copy fields and
+number. Start a new reader with 135 zeroed u32 words.
+
+```text
+base_pull(s: s, edit state: state)
+base_read_number(s: s, start: at, edit state: number_words)
+base_skip_field(s: s, edit state: state, edit stack: scratch)
+base_ignore(s: s, start: at, edit stack: scratch)
+base_json_pretty(s: s, edit tape: tape, edit dst: dst)
+```
 
 The directory lists are candidates. Follow each heading to the exact local functions and lines. Match the contract before deleting a copy. Keep the surrounding grammar, failure codes, storage and ordering rules. Run the lane’s vectors and mutations after substitution. No performance approval is implied.
 
@@ -283,11 +303,11 @@ base_hex_digit(n: as_u32(c)&15, upper: true)
 base_nibble(as_u32(c))
 ```
 
-Only the digit primitives are shared in 003. Keep location’s safe sets, percent marker, plus rules, malformed escape policy and fragment processing.
+Only the digit primitives are shared in 004. Keep location’s safe sets, percent marker, plus rules, malformed escape policy and fragment processing.
 
 ## Contracts retained by their owners
 
-No equivalent 003 call for these specialized hashes. Leave the listed implementation in place. In particular, changing the algorithm can change persisted bytes or deterministic sequences.
+No equivalent 004 call for these specialized hashes. Leave the listed implementation in place. In particular, changing the algorithm can change persisted bytes or deterministic sequences.
 
 | Family | Crate and retained function |
 | --- | --- |
