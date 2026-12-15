@@ -36,3 +36,4 @@ publish.lsrk	55	<	<=
 publish.lsrk	55	and	or
 publish.lsrk	136	rows[at+4]==0	false
 publish.lsrk	176	rows[at+4]==0	false
+publish.lsrk	29	action>7	action>8
