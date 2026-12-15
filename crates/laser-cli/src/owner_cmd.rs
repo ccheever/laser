@@ -361,9 +361,7 @@ pub(crate) fn build(
                 let staging = parent.join(format!(".laser-archive-{}", process::id()));
                 fs::create_dir(&staging).map_err(io)?;
                 let temp = staging.join("lib.a");
-                let result = Command::new("ar")
-                    .arg("rcsD")
-                    .arg(&temp)
+                let result = laser_emit_c::cc_driver::native_archive(&temp)
                     .arg(&object)
                     .status()
                     .map_err(io)

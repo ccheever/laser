@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::process::{self, Command};
 use std::time::Instant;
 
-use laser_emit_c::{try_emit_module, is_valid_symbol_prefix, EmitOptions};
+use laser_emit_c::{cc_driver::native_archive, is_valid_symbol_prefix, try_emit_module, EmitOptions};
 use crate::target::{self, Target};
 use crate::project;
 use laser_sunfish::{BuildPolicy, SunfishCache};
@@ -513,15 +513,11 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
             }
         }
         let _ = fs::remove_file(lib_path);
-        let status = Command::new("ar")
-            .arg("rcsD")
-            .arg(lib_path)
-            .arg(&art.obj_path)
-            .status();
+        let status = native_archive(lib_path).arg(&art.obj_path).status();
         match status {
             Ok(st) if st.success() => {}
             Ok(st) => {
-                eprintln!("ar rcsD failed ({st})");
+                eprintln!("ar failed ({st})");
                 return 1;
             }
             Err(e) => {
@@ -721,15 +717,14 @@ fn cmd_build_program(
             }
         }
         let _ = fs::remove_file(lib_path);
-        let mut cmd = Command::new("ar");
-        cmd.arg("rcsD").arg(lib_path);
+        let mut cmd = native_archive(lib_path);
         for a in &arts {
             cmd.arg(&a.obj_path);
         }
         match cmd.status() {
             Ok(st) if st.success() => {}
             Ok(st) => {
-                eprintln!("ar rcsD failed ({st})");
+                eprintln!("ar failed ({st})");
                 return 1;
             }
             Err(e) => {
