@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 import shutil
+import subprocess
 import workspace as ws
 
 def overlay(out):
@@ -36,7 +37,10 @@ def overlay(out):
 
 def integrate(out,bindings,partial=False):
     work=overlay(out)
-    env={"CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS":bindings,"RUSTDOCFLAGS":bindings}
+    version=subprocess.check_output(["rustc","-vV"], text=True)
+    host=next(line.split()[1] for line in version.splitlines() if line.startswith("host:"))
+    key="CARGO_TARGET_"+host.upper().replace("-","_")+"_RUSTFLAGS"
+    env={key:bindings,"RUSTDOCFLAGS":bindings}
     if partial:
         return ws.suite(work,"exact-layout","--lib","--test","receipts","--test","interim","--test","fields",env=env)
     from compile import wasm_flags

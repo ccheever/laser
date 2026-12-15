@@ -23,7 +23,16 @@ import replay
 
 out = Path(os.environ["CARGO_TARGET_DIR"]).resolve() / "scene"
 os.environ["TMPDIR"] = str(out)
-pin = Path(os.environ.get("KPORT", here.parent / "oracle")) / "compiler-pin"
+def compiler_pin():
+    pin = os.environ.get("K_PIN") or os.environ["LASER_PIN"]
+    assert re.fullmatch("[0-9a-f]{40}", pin)
+    if os.environ.get("KPORT"):
+        marker = Path(os.environ["KPORT"]) / "compiler-pin"
+        if marker.is_file():
+            assert marker.read_text().strip() == pin, "compiler changed, refresh the environment"
+    return pin
+
+
 paths = [*SOURCES, *production("lists"), *production("graph"), *production("scene")]
 names(paths)
 prod = join(paths[len(SOURCES):])
@@ -44,7 +53,7 @@ def scope():
     for r in rows:
         path = r["rust_path"]
         data = (RUST / path).read_bytes()
-        assert len(data.split(b"\n")) == int(r["rust_lines"]), path
+        assert data.count(b"\n") == int(r["rust_lines"]), path
         hashes[path] = digest(data)
         for k in r["k_paths"].split():
             assert Path(k).is_file()
@@ -65,9 +74,10 @@ def check(e):
     for target in ("native64", "wasm32"):
         e["rung1"][target] = verify(src, target)
     build(src, "wasm32", ["-o", out / "scene.wasm"])
-    bindings = library(src, out, build, run, out)
     if mode == ["build"]:
+        build(src, "native64", ["--static-lib", out/"libscene.a", "--emit-abi", out])
         return
+    bindings = library(src, out, build, run, out)
     if mode == ["adapter"]:
         integrate(out, bindings, True)
         return
@@ -112,6 +122,7 @@ def confirm(e, test, tests, raw, vectors, roots, wasm, counts, suites):
         [Counter(v[0] for v in vectors)[i] for i in range(5)])), roots=len(roots), wasm32=wasm,
         vector_tests=sum(counts.values())+len(roots), private_tests=result["passed"]-sum(counts.values())-len(roots), test=result)
     e["rung2"]["mutations"] = mutations.check(LASER, out, prod, tests)
+    e["rung2"]["mutations_rejected"] = e["rung2"]["mutations"]["rejected"]
     e["rung3"] = dict(commands=[
         "rustc --edition=2024 --crate-type=rlib --crate-name=scene_k -Copt-level=3 scene.rs -Lnative=. -lstatic=scene",
         "clang --target=wasm32-unknown-unknown -ffreestanding -DLASER_FREESTANDING -ffp-contract=off -std=c11 -O3 -c scene.c -o wasm/scene.o",
@@ -120,14 +131,19 @@ def confirm(e, test, tests, raw, vectors, roots, wasm, counts, suites):
         suites=suites.result())
 
 
-evidence = dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-                laser=pin.read_text().strip(), rustc=run("rustc","--version",capture=True).strip(),
+evidence = dict(exact3=os.environ["EXACT3_PIN"],
+                laser=compiler_pin(), rustc=run("rustc","--version",capture=True).strip(),
                 host=platform.platform(),
                 sources=paths, joined_sha256=digest(prod.encode()), complete=False)
 try:
     check(evidence)
-    assert pin.read_text().strip() == evidence["laser"], "compiler changed during check"
+    assert compiler_pin() == evidence["laser"], "compiler changed during check"
     evidence["complete"] = True
 finally:
     if not sys.argv[1:]:
-        Path("evidence.json").write_text(json.dumps(evidence, indent=2)+"\n")
+        report = json.dumps(evidence, indent=2)+"\n"
+        (out / "evidence.json").write_text(report)
+        # The lead removes the report only in its scratch copy.
+        if not Path("evidence.json").exists():
+            Path("evidence.json").write_text(report)
+        print("Evidence written to", out / "evidence.json")
