@@ -18,7 +18,8 @@ also covered.
 
 All four private base files now match 006. Every check compares their
 bytes and the five base files joined from the lead against the published
-snapshots, prints the matches and requires the newest version. The native
+snapshots, prints the matches and requires the newest version. In scratch
+the check refused a 005 JSON reader and a privately edited copy. The native
 generator includes invalid plus escapes, surrogates, key extensions,
 duplicate members, malformed numbers and truncation. It compares both K
 entry points with serde_json on a million generated substitutes.

@@ -500,13 +500,22 @@ pub fn test_cl_sources_audit_module_sources() -> bool:
   rows[14]=1
   rows[21]=1
   rows[22]=1
-  for i in 0..<4:
-    rows[12]=144+((i&1)<<1)
-    rows[25]=144+(i&2)
-    let status=cl_declare_module_sources(data: b"ab", seeds: empty, modules: rows.as_slice(), views: empty, edit work: tape.as_mut_slice(), edit dst: result.as_mut_slice())
-    if i==3:
-      if status!=1 or result[0]!=0 or result[1]!=1: return false
-    else if status!=0 or result[0]!=2: return false
+  rows[12]=144
+  rows[25]=144
+  if cl_declare_module_sources(data: b"ab", seeds: empty, modules: rows.as_slice(), views: empty, edit work: tape.as_mut_slice(), edit dst: result.as_mut_slice())!=0: return false
+  if result[0]!=2: return false
+  rows[12]=146
+  rows[25]=144
+  if cl_declare_module_sources(data: b"ab", seeds: empty, modules: rows.as_slice(), views: empty, edit work: tape.as_mut_slice(), edit dst: result.as_mut_slice())!=0: return false
+  if result[0]!=2: return false
+  rows[12]=144
+  rows[25]=146
+  if cl_declare_module_sources(data: b"ab", seeds: empty, modules: rows.as_slice(), views: empty, edit work: tape.as_mut_slice(), edit dst: result.as_mut_slice())!=0: return false
+  if result[0]!=2: return false
+  rows[12]=146
+  rows[25]=146
+  if cl_declare_module_sources(data: b"ab", seeds: empty, modules: rows.as_slice(), views: empty, edit work: tape.as_mut_slice(), edit dst: result.as_mut_slice())!=1: return false
+  if result[0]!=0 or result[1]!=1: return false
   if cl_sources_options(name: b"x", edit dst: tiny.as_mut_slice())!=CL_NONE: return false
   if cl_sources_options(name: b"\xff", edit dst: buf.as_mut_slice())!=CL_NONE: return false
   if cl_sources_options(name: b"ping", edit dst: buf.as_mut_slice().take_mut(13))!=13: return false
