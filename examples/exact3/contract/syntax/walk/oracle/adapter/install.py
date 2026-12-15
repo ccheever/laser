@@ -10,3 +10,8 @@ orig=root/'contract/syntax/src'
 walk=(orig/'walk.rs').read_text()
 header='#![allow(dead_code,unused_variables,missing_docs)]\n'
 (src/'walk.rs').write_text(header+project()+'\n'+(here/'walk.rs').read_text()+'\n'+walk[walk.index('#[cfg(test)]'):])
+from locations import generate
+imports=(orig/'spans.rs').read_text().split('/// Visit every')[0]
+leaves='''String Box<str> bool f64 u16 u32 usize BinOp IdCarrier StateComparison LayoutOperand UnOp TaskKind MutationMode TapForm PropertyKind ParamValue ModuleKind Consequence CollectionOp RouteParamKindAst SourceProfile OutcomeVariant MatchPattern crate::members::Splice crate::FetchFailure crate::CallFailure crate::MidiStep DesignSource'''.split()+['[u16;2]',"&'static str"]
+leaf=''.join('impl VisitSpans for '+t+'{fn visit_spans(&mut self,_:&mut impl FnMut(&mut Span)){assert_eq!(requests(0).next(),None)}}\n' for t in leaves)
+(src/'spans.rs').write_text(header+'#![allow(unused_mut)]\n'+imports+generate()+'\n'+(here/'spans.rs').read_text()+'\n'+leaf)

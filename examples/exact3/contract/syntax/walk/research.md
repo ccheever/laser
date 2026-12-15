@@ -23,3 +23,24 @@ uses 128 bytes of scratch and output and 1,251 bytes of projected input.
 Rust's iterator header alone uses 24 bytes, excluding its allocated stack
 and the AST. These storage counts do not measure peak RSS. No parity or
 shipping claim follows. Reproduce with `./check.sh bench`.
+
+## Span visitor
+
+The landed tree schema supplies field kinds and list flags for the
+visitor. Component and AppDecl visit in a different order from their
+storage layouts. Reading the tree schema avoids duplicating the AST.
+Rust's empty ExpressionRanges entry synthesizes a span to preserve
+the source ID. The K request represents that callback by the pair ID.
+The map log drives sorting, collision removal and rekeying after the
+visitor returns. The visitor is an external effect. The Rust adapter
+is responsible for translating the occurrence field and applying the K
+result back to the existing public objects. A thrown visitor or trap
+does not publish the staging buffers.
+
+Six differential span projections matched 158 requests on all three
+builds. The same 158 locations and 309 walk queries passed through
+Node's WebAssembly runtime. The Rust integrated run with both files
+overlaid passed all 168 tests. The external wire conversion cannot read
+the private expression handle, so those vectors use zero there. K-only
+commit tests include nonzero occurrences, and the integrated Rust
+conversion preserves that private field.

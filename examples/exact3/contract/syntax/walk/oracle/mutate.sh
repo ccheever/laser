@@ -3,7 +3,7 @@ if [[ -n ${LANE_ROOT:-} ]]; then source "$LANE_ROOT/lane-env.sh"; fi
 set -euo pipefail
 if [[ -n ${KMUTATE_ROOT:-} ]]; then
   cat "$WALK_BASE" binds.lsrk walk.lsrk tests.lsrk oracle/replay.lsrk "$WALK_REPLAY" > mutated.lsrk
-  "$LASER" test mutated.lsrk
+  source oracle/fast.sh mutated.lsrk
   exit
 fi
 export WALK_BASE="$PWD/../shared.lsrk"

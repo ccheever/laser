@@ -7,12 +7,11 @@ mkdir -p "$TMPDIR" "$LASER_CACHE_DIR"
 here=$(mktemp -d "$TMPDIR/run.XXXXXXXX")
 cd "$here"
 echo "$here"
-cat "$group/../shared.lsrk" > walk.lsrk
-while read -r name; do cat "$group/$name" >> walk.lsrk; done < "$group/sources.txt"
+source "$group/oracle/join.sh"
 "$LASER" verify walk.lsrk --lean --target=native64 > verify.log
 grep "LEAN " verify.log
 "$LASER" build walk.lsrk --release --lean --target=native64 --emit-abi "$here/abi" --static-lib "$here/libwalk.a" >native.log
-"$LASER" build walk.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_binds_is_empty >wasm.log
+"$LASER" build walk.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_walk_collect --wasm-export laser_cs_step_span --wasm-export laser_cs_visit_spans --wasm-export laser_cs_span_request --wasm-export laser_cs_spans_commit >wasm.log
 if [[ ${1:-} == build ]]; then exit 0; fi
 : "${RUST_TREE:?}"
 (cd "$RUST_TREE" && cargo build --offline --locked --release -p contract-syntax)
@@ -37,11 +36,19 @@ driver vectors -C opt-level=0
 ./vectors | sed 's/ $//' >vectors.txt
 cmp vectors.txt "$group/oracle/vectors.txt"
 python3 "$group/oracle/replay.py" >vectors.lsrk
-driver binds
+python3 -B "$group/oracle/adapter/locations.py"
+export WALK_LOCATIONS="$here/locations.rs"
+driver locations -C opt-level=0
+./locations | sed 's/ $//' >locations.txt
+cmp locations.txt "$group/oracle/locations.txt"
+python3 -B "$group/oracle/locations.py" >locations.lsrk
+node "$group/oracle/wasm.js" | tee wasm.result
+driver binds -C opt-level=0
 ./binds >binds.txt
 cmp binds.txt "$group/oracle/binds.txt"
 python3 "$group/oracle/binds.py" >binds.lsrk
-cat walk.lsrk binds.lsrk "$group/tests.lsrk" "$group/oracle/replay.lsrk" vectors.lsrk >cases.lsrk
+cat walk.lsrk binds.lsrk "$group/tests.lsrk" "$group/oracle/replay.lsrk" vectors.lsrk "$group/oracle/locations.lsrk" locations.lsrk "$group/oracle/span_tests.lsrk" >cases.lsrk
 "$LASER" test cases.lsrk | tee parity.log
+python3 -B "$group/oracle/seeds.py" | tee seeds.log
 source "$group/oracle/adapter/run.sh"
 python3 "$group/oracle/evidence.py"
