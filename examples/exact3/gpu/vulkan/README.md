@@ -3,7 +3,7 @@
 This is an experimental, staged port. [PLAN.md](PLAN.md) defines ownership
 and [GROUPS.tsv](GROUPS.tsv) assigns the crate. [Coverage](coverage.csv)
 covers core only. The [workers ledger](workers/coverage.csv) belongs to the
-second lead allocation. Every other group records its own rows when it lands.
+second lead allocation. Other groups each keep their own local ledger.
 Shipping Rust still owns the integrated backend. The following table
 is the interface contract across all feature sets. An entry is planned
 until linked evidence covers its Rust file. Rust re-exports appear once.
@@ -16,10 +16,10 @@ The lead's core group covers four Rust source files and one test file,
 816 lines in total. See [evidence](evidence.json) and the
 [calling convention](PLAN.md#core-calls-available-now).
 The [workers group](workers/README.md) adds five source files, two of
-them partial, and two replayed test files. Together the two allocations
-have 12 files at rung 2, covering 2,583 physical lines including partial
-files. [Combined evidence](combined-evidence.json) separates missing
-groups, untouched paths, partial sources, complete sources and replays.
+them partial, and two replayed test files. Each subsequent group records
+the Rust items reached through K, the native calls still outstanding and
+its own reproducer. See [the report](REPORT.md) for totals and
+[combined evidence](combined-evidence.json) for the joined build.
 
 | Owner | What K decides | Storage and release |
 |---|---|---|
@@ -90,10 +90,12 @@ SDK 26 when SDKROOT is unset. Run the commands sequentially in this directory.
 | Command | Scope |
 |---|---|
 | ./check.sh | Run all landed checkers, validate group ledgers, test the shared records, link the combined archive and write combined-evidence.json plus lead evidence. |
-| ./check.sh joined | Replay all 64 shared records across modules and build the joined library without the Rust tree. |
+| ./check.sh joined | Replay all 64 shared records, link the library and reconcile the ledgers with the pinned Rust tree. |
 | ./check.sh test | Replay the core vectors without Rust sources. Run workers/check.sh test for the worker vectors. |
 | ./check.sh integration | Recapture, compare the native workspaces and trace completed bridge calls. |
-| ./check.sh mutations | Run all four kmutate campaigns and the 15 targeted changes against the committed vectors. |
+| ./check.sh mutations | Run the four core kmutate campaigns and 15 core semantic faults. |
+| ./check.sh targeted | Require one deliberate change in each added implementation entry to fail actual K tests. |
+| ./check.sh linked | Rebuild the joint library and replay all 11 added implementation harnesses through its unmodified bindings. |
 | ./check.sh bench | Print seven alternating pairs of elapsed nanoseconds, checksums and peak process RSS for mixed image usage. |
 | ./check.sh record | Deliberately refresh oracle/vectors from the Rust reference. Review any change before committing. |
 
@@ -110,10 +112,32 @@ stock and overlay. These cross-checks execute no Android code.
 [Vendor revisions](vendor-revisions.tsv) pin the device and manifest K
 trees and the base snapshot 006 radix formatter. No local stand-in is in
 use. Only the device bit predicate and radix helper are needed by core.
+The root check prints matching published snapshots for every base copy.
+The formatter used here must match the newest one. Inactive nested copies
+in device and manifest stay byte-identical to those peer trees and are
+checked against their declared snapshot. No nested base file enters
+the Vulkan build.
 
 The core has 401 lines of K implementation, 487 lines of shared integer
 declarations and 4,730 vendored K lines. Excluded scaffolding consists
 of 451 Rust lines and 11 K lines in oracle/adapter, 770 Rust lines,
-164 K lines and 866 Python lines directly in oracle, and 25 shell lines.
+164 K lines, 27 Rust template lines and 1,201 Python lines directly in oracle,
+and 34 shell lines.
 Worker counts appear in [its README](workers/README.md).
 Counts are physical lines and exclude generated bindings and data.
+
+The 11 later implementation groups add 675 production K lines. The 13
+new directories also contain 922 handwritten Rust harness lines and
+209 Python lines. The group READMEs give their individual counts.
+Generated ABI files and pinned Rust fragments exist only in scratch.
+The 39 additional entry points are mapped in the final section of
+[PLAN.md](PLAN.md). All shared records remain in shared.lsrk.
+
+The ordinary root command refreshes [the aggregate](combined-evidence.json),
+[explicit fault results](targeted-evidence.json) and [archive results](linked-evidence.json).
+Each implementation directory owns its vectors and source claims.
+Walk reuses present. Corpus drives commands and reports the actual
+shader-bake result separately. The source tree must be available to
+reconstruct the Rust oracles. Only isolated test builds receive the
+early-return switch. The linked replay compares every live call with the
+Rust reference and every deterministic replay row with the saved data.
