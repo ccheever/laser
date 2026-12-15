@@ -733,3 +733,14 @@ The new engine audit on 3094322dc refused 40 of 40 changes to run and
 39 of 40 to resources. The surviving success argument at entry is
 unobservable because ce_open_kept returns from its previous==0 branch
 before reading success. The reason is in mutation-survivors.tsv.
+
+## Scene row pairs
+
+The engine check at a1c13045c passed 40 tests per native arm and
+Wasm with 164 refused changes. Its evidence predates bare queue and
+row replacement. The row-pair extension matches 36 calls and 70
+lookup requests including four missing numbers. Both targets built
+with 403 approvals and 360 residuals. Ten tests passed on each native
+arm and Wasm and all ten mutations failed value tests. See
+engine/oracle/pairs-comparison.json. The 111-input graph contains
+a single copy of SceneWindow. Combined verification is pending.

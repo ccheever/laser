@@ -134,6 +134,9 @@ def assemble(groups, order):
     for path in production:
         add(path)
     if 'engine' in selected:
+        if 'SceneWindow' not in symbols:
+            add(Path('vendor/scene/types.lsrk'))
+        add(Path('vendor/scene/row_pairs.lsrk'))
         predicate = ce_providers.kept_declaration()
         if 'cd_kept_declared' in symbols:
             assert predicate.strip() in '\n'.join(chunks)

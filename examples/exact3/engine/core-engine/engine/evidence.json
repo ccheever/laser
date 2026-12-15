@@ -13,11 +13,11 @@
           "laser build lifecycle.lsrk --lean --target=wasm32 --release -o lifecycle.wasm"
         ],
         "native64": {
-          "approved": 257,
+          "approved": 265,
           "residual": 200
         },
         "wasm32": {
-          "approved": 257,
+          "approved": 265,
           "residual": 200
         }
       }
@@ -42,7 +42,7 @@
           "cargo test --offline --locked -p exact-core-engine --lib --no-run --message-format=json --target-dir $CARGO_TARGET_DIR/core-engine/stock",
           "rustc --edition=2021 engine/oracle/capture.rs against the reported artifacts"
         ],
-        "tests": 39,
+        "tests": 40,
         "arms": [
           "Native -O3",
           "forced ASan/UBSan",
@@ -214,7 +214,7 @@
           "scheduled",
           "commit refusal"
         ],
-        "wasm_tests": 39,
+        "wasm_tests": 40,
         "public_observations": 551,
         "usage_traces": 1600,
         "dispatches": 110592,

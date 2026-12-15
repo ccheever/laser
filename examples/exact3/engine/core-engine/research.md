@@ -1197,3 +1197,23 @@ No cross-target product build is implied.
 9d7587d8 returned the same checksum in all [nine pairs](oracle/bench-9d75.tsv).
 Median elapsed time per 500,000 colours was 16,592,189 ns for Rust
 and 8,673,541 ns for the K path. Other checks ran concurrently.
+
+## Row replacement through scene
+
+[observed] The scene crate has a K matcher. The engine now uses
+[its unchanged source](vendor/scene/row_pairs.lsrk) with one copy of
+SceneWindow and ScenePairWork in the join. The [engine owner](engine/pairs.lsrk)
+keeps the completion cursor. It asks for the published row only after
+a successful number lookup. This preserves the short circuit on an
+unknown mount. A missing row is encoded as u32 maximum. A present
+out-of-range position saturates one lower so the matcher distinguishes
+an invalid index from a miss.
+
+The [probe](engine/oracle/pairs.rs) generates revisions with the pinned
+scene producer. The 36 calls cover generation changes, spacers, mixed
+row shapes, missing and misdirected index entries, duplicate list
+parents, absent numbers and empty parent lists. The replay compares
+70 lookup requests, including four unknown numbers, and nine pairs.
+The current adapter copies the held scene into the packet. Its cost
+still scales with all held rows, even for an indexed lookup. The
+index and number directory are Rust loans owned by projection.

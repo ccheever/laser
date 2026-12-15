@@ -76,6 +76,8 @@ def install(package):
     path = package / 'src/lib.rs'
     src = replace(path.read_text(), 'use alloc::collections::VecDeque;',
                   Path('oracle/adapter/queue.rs').read_text())
+    src = splice(src, '    let Some(rows) = held_rows else {', '\n}\n',
+                 Path('oracle/adapter/pairs.rs').read_text().rstrip())
     src = replace(src, 'mod journal;', 'mod journal;\nmod ce_route;')
     src = replace(src, 'queue: VecDeque<QueuedInput>', 'queue: InputQueue')
     src = replace(src, 'queue: VecDeque::new()', 'queue: InputQueue::new()')

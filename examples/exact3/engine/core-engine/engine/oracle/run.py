@@ -12,6 +12,7 @@ import ce_providers
 import measure
 import post
 import enqueue
+import pairs
 import clock
 import turn
 import resources
@@ -23,7 +24,7 @@ from sides import literal
 from stack import boolean, driver
 
 base = Path('engine/oracle')
-source = join.base + join.tabs + ce_providers.kept_declaration() + join.join('paint/index', 'windows/bounds', *('engine/'+Path(name).stem for name in Path('engine/join.list').read_text().splitlines()))
+source = join.base + join.tabs + ce_providers.kept_declaration() + join.join('vendor/scene/types', 'vendor/scene/row_pairs', 'paint/index', 'windows/bounds', *('engine/'+Path(name).stem for name in Path('engine/join.list').read_text().splitlines()))
 
 
 def harvest():
@@ -117,7 +118,7 @@ fn test_ce_life_read_effects() -> bool:
 		if not ce_check_reads(flags:data.read_u32_le(at),count:data.read_u64_le(at+4),expected:data.read_u32_le(at+12),order:data.read_u64_le(at+16)): return false
 	return true
 """
-    return tests + measure.tests() + post.tests() + enqueue.tests() + clock.tests() + turn.tests() + resources.tests() + selection.tests() + query.tests() + dispatch.tests() + usage.tests()
+    return tests + measure.tests() + post.tests() + enqueue.tests() + pairs.tests() + clock.tests() + turn.tests() + resources.tests() + selection.tests() + query.tests() + dispatch.tests() + usage.tests()
 
 
 def mutations():
@@ -132,7 +133,7 @@ def mutations():
         ('suspended arm', 'if op==10: return 7 // no arm', 'if op==10: return 3 // no arm'),
         ('suspended reply', 'return 8 // session check', 'return 4 // session check'),
         ('hold completions', 'if op==13: return 9 // hold', 'if op==13: return 10 // hold'),
-    ] + enqueue.mutations() + usage.mutations() + dispatch.mutations() + query.mutations() + selection.mutations() + resources.mutations() + turn.mutations() + [
+    ] + pairs.mutations() + enqueue.mutations() + usage.mutations() + dispatch.mutations() + query.mutations() + selection.mutations() + resources.mutations() + turn.mutations() + [
         ('session tag', 'if tag==3: return 9', 'if true: return 9'),
         ('reserve sentinel', 'if start>=SC_NONE-size:', 'if start>SC_NONE-size:'),
         ('double or copy', 'capacity<2147483647 and capacity*2>=end', 'capacity<2147483647 or capacity*2>=end'),
@@ -279,6 +280,8 @@ def main():
     assert turn.capture(c) == journals
     turns = (base / 'clock.jsonl').read_text()
     assert clock.capture(c) == turns
+    matches = (base / 'pairs.jsonl').read_text()
+    assert pairs.capture(c) == matches
     admissions = (base / 'enqueue.jsonl').read_text()
     assert enqueue.capture(c) == admissions
     events = (base / 'post.jsonl').read_text()
@@ -292,6 +295,7 @@ def main():
     assert resources.capture(c, adapted=True) == saved
     assert turn.capture(c, adapted=True) == journals
     assert clock.capture(c, adapted=True) == turns
+    assert pairs.capture(c, adapted=True) == matches
     assert enqueue.capture(c, adapted=True) == admissions
     assert post.capture(c, adapted=True) == events
     assert measure.capture(c, adapted=True) == (base / 'measure.jsonl').read_text()
@@ -307,6 +311,7 @@ def main():
         resource_traces=len(saved.splitlines()),
         journal_traces=len(journals.splitlines()),
         clock_traces=len(turns.splitlines()),
+        row_pairs=len(matches.splitlines()),
         bare_enqueues=len(admissions.splitlines()),
         post_requests=len(events.splitlines()),
         measurements=len((base / 'measure.jsonl').read_text().splitlines()),
@@ -324,6 +329,7 @@ def main():
                           'rustc engine/oracle/resources.rs with stock open methods and resource predicate then adapter',
                           'rustc engine/oracle/turn.rs with stock methods then adapter in eight configurations',
                           'rustc engine/oracle/clock.rs with pinned drive then adapter and liblifecycle.a',
+                          'rustc engine/oracle/pairs.rs against stock and K row pair collectors',
                           'rustc engine/oracle/enqueue.rs with pinned and adapted bare enqueue with and without native',
                           'rustc engine/oracle/post.rs with pinned post then adapter and liblifecycle.a in four cfg combinations',
                           'rustc engine/oracle/measure.rs with pinned set_native_intrinsic then ce_measure',

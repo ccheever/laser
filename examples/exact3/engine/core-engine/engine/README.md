@@ -288,3 +288,25 @@ each request as the next cursor. On 4, append the original event
 with its security flag and optional f64 sample using the ring above.
 Request 0 indicates an invalid count or cursor. The standard engine
 uses the clock_arm owner for posting.
+
+## Row replacement
+
+ce_collect_core_row_pairs takes the [scene packet](../vendor/scene/row_pairs.lsrk),
+an image catalogue bit, and whether a held index is available. The caller
+retains a five-word zeroed request buffer, an initially empty reply loan,
+scratch of twice the packet length, and two result words per incoming
+node. Calls use the same held projection throughout.
+
+* On -2 resolve requests[1] through NodeNumbers and return presence
+  in found. Keep the resolved slot for the next request.
+* On -4 look up that slot in PublishedRows and return presence and
+  the u64 row position.
+* On -5 grow the reply loan by at least two words, preserving its
+  prefix. Repeat the last answer without a new lookup.
+* On a nonnegative result, publish that many (node, from) pairs.
+  Discard temporary work on -1 for short storage or -3 for stale
+  replies and invalid cursors.
+
+The last two request words belong to K. Replaying a completed prefix
+does not repeat external lookups. Release the reply prefix, retained
+slot, scratch and packet at completion or cancellation.
