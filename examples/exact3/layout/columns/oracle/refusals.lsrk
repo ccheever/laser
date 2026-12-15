@@ -1,0 +1,309 @@
+// Private transition fixtures. Start with one ordinary block and change
+// only the flags and geometry needed to reach the named refusal. Codes
+// follow the message table used by the Rust host.
+fn lc_reject_case(k: u32) -> u32:
+	facets no_gc, fuel
+	var d: FixedArray[i32,80]=fixed_new()
+	var frame=lc_load_frame(d.as_slice())
+	frame.count=2
+	frame.block=100
+	var boxes: Arena[LcBox]=arena_new(0)
+	var candidates: Arena[LcCandidate]=arena_new(0)
+	var runs: Arena[LcRun]=arena_new(0)
+	var lines: Arena[LcLine]=arena_new(0)
+	var opened: Arena[LcOpen]=arena_new(0)
+	var pieces: Arena[LcPiece]=arena_new(0)
+	var stack: Arena[LcVisit]=arena_new(0)
+	var places: Arena[LcPlaced]=arena_new(0)
+	var cols: Arena[LcColumn]=arena_new(0)
+	var flows: Arena[LcFlow]=arena_new(0)
+	var scroll: Arena[LcScroll]=arena_new(0)
+	var root=lc_load_box(d.as_slice())
+	root.display=1
+	root.first=1
+	root.n=1
+	root.parent=LC_NONE
+	var f=lc_load_box(d.as_slice())
+	f.node=LaNodeKey(index: 1,generation: 2)
+	f.display=1
+	f.first=2
+	f.h=128
+	var child=f
+	child.node=LaNodeKey(index: 2,generation: 3)
+	child.parent=1
+	child.h=50
+	var last=child
+	last.node=LaNodeKey(index: 3,generation: 4)
+	last.y=20
+	if not boxes.push(root) or not boxes.push(f) or not boxes.push(child) or not boxes.push(last): return LC_FULL
+	var parent=lc_borrow(f: root,id: 0,x: 0,y: 0)
+	var cut=lc_new_cut(at: lc_default(),limit: 100,left: 0,right: 1,purpose: 2,begin: 0)
+	var resume=cut.at
+	var stop=cut.stop
+	var s=lc_scan_begin(boxes:,id: 0,top: 0,start: 0,avoid: false)
+	if k==100:
+		frame.phase=3
+		frame.passes=63
+		frame.broken=true
+		frame.least=1
+		frame.cap=128
+		return lc_balance_step(boxes:,lines:,edit frame:,edit runs:,edit pieces:,edit opened:)
+	if k==101:
+		s.previous=2
+		return lc_boundary(boxes:,edit cut:,edit candidates:,s:,p: root,f:,top: 50,bottom: 90)
+	if k>=102 and k<=106:
+		f.floating=k==102
+		f.columns=k==103
+		f.display=2
+		f.direction=lc_bit(k==104)*2
+		f.n=2
+		f.kids=2
+		f.direct_seq=true
+		f.margin_positive=true
+		stop.at=lc_break(node: f.node,ordinal: LC_NONE,forced: false)
+		cut.stop=stop
+		return lc_crossing(boxes:,cut:,f:,continues: k!=106)
+	if k==107 or k==108:
+		if k==107:
+			root.one=true
+			root.auto_fill=true
+			f.n=1
+			f.one=true
+			f.auto_fill=true
+			child.index=1
+		else:
+			s.fit=10
+			s.previous=2
+			child.scroll=true
+			child.margin_percent=true
+			child.h=0
+			f.h=0
+		boxes[0]=root
+		boxes[2]=child
+		return lc_check_nested(boxes:,edit cut:,s:,f:,top: 10)
+	if k==109 or k==110:
+		f.n=2
+		last.before=2
+		if k==110: child.n=1
+		boxes[1]=f
+		boxes[2]=child
+		boxes[3]=last
+		return lc_parallel_edges(boxes:,id: 1,depth: LC_DEPTH)
+	if (k>=111 and k<=113) or (k>=152 and k<=154):
+		f.parent=1
+		if k==111: f.position=2
+		if k==112: f.position=1
+		if k==113: f.spans=true
+		if k==152:
+			f.parent=0
+			f.height=2
+			f.before=2
+			f.text=true
+			root.auto_fill=true
+			root.block_parent_flex=true
+		if k==153:
+			f.button=true
+			f.before=2
+			f.height=1
+			f.height_px=2.0
+			root.height=1
+		if k==154:
+			f.button=true
+			f.height=2
+			f.display=2
+			f.nested_button=true
+		return lc_fragment_child(root:,p: child,f:)
+	if k==114:
+		f.n=1
+		return lc_lines(boxes:,lines:,edit cut:,edit candidates:,f:,top: 0,avoid: false)
+	if k==115:
+		f.n=1
+		child.position=2
+		child.columns=true
+		boxes[2]=child
+		return lc_check_items(boxes:,f:,parallel: true)
+	if k==116:
+		root.scroll=true
+		f.columns=true
+		boxes[0]=root
+		boxes[1]=f
+		var height: i32=0
+		return lc_tallest(boxes:,lines:,left: 0,right: 1,edit tallest: height)
+	if k==117 or k==124 or k==125 or k==137:
+		var visit=LcVisit(piece: parent,i: 0,top: 0,local: 0,lifted: false)
+		if k==117:
+			f.position=2
+			f.parent=2
+			f.lines=true
+			stop.pos=80
+			cut.stop=stop
+		if k==124:
+			f.scroll=true
+			f.y=10
+			f.lines=true
+		if k==125:
+			f.n=1
+			child.h=115
+			child.button=true
+		if k==137:
+			cut.first=false
+			resume.start=5
+			cut.at=resume
+			f.h=60
+		boxes[1]=f
+		boxes[2]=child
+		return lc_child(boxes:,edit pieces:,opened:,cut:,edit visit:,edit stack:,id: 1,index: 0)
+	if k>=118 and k<=123:
+		stop.at=lc_break(node: root.node,ordinal: 0,forced: k>=121)
+		cut.stop=stop
+		f.display=2
+		if k==118:
+			f.direction=2
+			f.n=2
+			child.after=2
+		if k==120:
+			stop.pos=101
+			cut.stop=stop
+		if k==121:
+			root.intrinsic_item=true
+			cut.purpose=3
+			f.display=1
+		if k==123:
+			f.n=2
+			child.before=2
+			child.scroll_h=150
+		boxes[0]=root
+		boxes[2]=child
+		var top: i32=0
+		if k==119: top=100
+		if k==120: top=101
+		return lc_check_sides(boxes:,cut:,f:,p: root,top:,bottom: 128,index: 0,later: k==120 or k==123,holds: k==121 or k==122)
+	if k>=126 and k<=128:
+		if k==126:
+			resume.start=1
+			cut.at=resume
+			root.scroll=true
+			f.position=1
+			f.display=2
+			f.n=1
+			child.position=2
+			child.n=1
+			child.w=4
+		else:
+			f.columns=true
+			f.auto_fill=true
+			f.text=k==127
+			f.bb=32
+		boxes[0]=root
+		boxes[2]=child
+		return lc_keep(boxes:,edit pieces:,edit parent:,cut:,f:,top: 0,piece: lc_borrow(f:,id: 1,x: 0,y: 0))
+	if k>=129 and k<=136:
+		stop.at=lc_break(node: f.node,ordinal: 1,forced: false)
+		cut.stop=stop
+		if k==129:
+			f.n=1
+			child.position=2
+			child.y=-1
+		if k==130:
+			f.n=1
+			child.h=0
+			child.overflow=lc_rect(w: 8,h: 0)
+		if k==131: f.clone_edges=true
+		if k==132:
+			f.display=2
+			f.text=true
+		if k==133: f.percent_h=true
+		if k>=134:
+			f.lines=true
+			f.normal=true
+		if k==134: f.height=1
+		if k==136:
+			stop.at=lc_break(node: f.node,ordinal: 0,forced: false)
+			cut.stop=stop
+		boxes[2]=child
+		return lc_divisible(boxes:,cut:,f:,top: 0,bottom: 100,continues: true,has_open: false)
+	if k==139 or k==140 or k==150 or k==151:
+		var tree: Arena[LcStyle]=arena_new(0)
+		var p=lc_style(d.as_slice())
+		var r=p
+		var c=p
+		p.display=2
+		p.direction=2
+		p.button=k==150
+		r.first=2
+		r.n=1
+		r.scroll=k==151
+		r.auto_fill=true
+		c.first=3
+		c.n=1
+		c.button=true
+		c.percent_h=true
+		if k==140: r.align=6
+		c.height=2
+		if k==151:
+			r.n=2
+			c.height=1
+			c.width=2
+			c.clamp=true
+		if not tree.push(p) or not tree.push(r) or not tree.push(c): return LC_FULL
+		c.height=2
+		c.n=0
+		if not tree.push(c): return LC_FULL
+		return lc_column_item(tree:,fragmented: k==139)
+	if k==141: return lc_content_width(false)
+	if k==142:
+		frame.single=false
+		frame.divisor=2
+		return lc_balance_start(edit frame:,block: 10)
+	if k==143: return lc_spanner_request(4)
+	let col=LcColumn(start: 0,reach: 50,next: lc_default(),more: false,first: 0,n: 1)
+	if not cols.push(col) or not cols.push(col): return LC_FULL
+	if k>=144 and k<=147:
+		frame.single=k!=144
+		f.insets=15
+		f.columns=k==145 or k==146
+		if k==145: f.kids=1
+		boxes[1]=f
+		var e=lc_load_flow(d.as_slice())
+		e.source=1
+		e.nested=k==146
+		if not flows.push(e): return LC_FULL
+		return lc_position(boxes:,edit frame:,cols:,places:,edit flows:,origin: 0)
+	if k==148:
+		root.lines=true
+		boxes[0]=root
+		var old: Arena[LcColumn]=arena_new(0)
+		return lc_step(boxes:,lines:,edit frame:,edit runs:,old:,edit cols:,edit opened:,edit pieces:,edit places:,edit scroll:,edit flows:,reply: d.as_slice())
+	if k==149:
+		// Saturation prevents the last track advancing.
+		var behind=col
+		behind.start=LU_MIN
+		cols[0]=behind
+		cols[1]=behind
+		f.y=250
+		child.scroll_h=-1
+		boxes[2]=child
+		boxes[1]=f
+		let place=LcPlaced(piece: 0,x: 0,y: 0,column: 0,original: 0,flow: false)
+		return lc_build_flow(boxes:,edit frame:,cols:,edit pieces:,edit scroll:,edit parent:,place:,child: 2,shift: 0,inner: 0)
+	if k==155:
+		f.lines=true
+		f.pt=1
+		boxes[1]=f
+		var first=lc_borrow(f:,id: 1,x: 0,y: 0)
+		var bases=first.bases
+		bases.first=LaOptionalUnit(present: true,raw: 3)
+		first.bases=bases
+		if not pieces.push(first): return LC_FULL
+		first.index=1
+		if not pieces.push(first): return LC_FULL
+		if not places.push(LcPlaced(piece: 0,x: 0,y: 0,column: 0,original: 0,flow: false)): return LC_FULL
+		if not places.push(LcPlaced(piece: 1,x: 0,y: 0,column: 1,original: 1,flow: false)): return LC_FULL
+		var empty=col
+		empty.n=0
+		cols[0]=empty
+		var tail=col
+		tail.first=1
+		if not cols.push(tail): return LC_FULL
+		return lc_column_baseline(boxes:,cols:,places:,pieces:)
+	return 0
