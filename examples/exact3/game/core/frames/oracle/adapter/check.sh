@@ -2,7 +2,10 @@
 set -euo pipefail
 out=$PWD
 script=$(cd "$(dirname "$0")" && pwd)
-export FRAME_ABI="$out/abi/frames.rs" RUSTFLAGS="-Lnative=$out"
+python3 -B "$script/audit.py"
+export FRAME_CALLS="$out/calls"
+mkdir "$FRAME_CALLS"
+export FRAME_ABI="$out/observed.rs" RUSTFLAGS="-Lnative=$out"
 export CARGO_TARGET_DIR="$out/adapter-target" CARGO_PROFILE_DEV_DEBUG=0 RUST_TEST_THREADS=2
 python3 -B "$script/overlay.py"
 cd integrated/game

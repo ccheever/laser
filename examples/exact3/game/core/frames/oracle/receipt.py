@@ -22,7 +22,10 @@ def witnesses(folder,manifest):
 def finish(result,output,integrated):
     r=result['rungs']['2']
     r['vectors']={p:len((oracle/(p+'.txt')).read_text().splitlines())
-                  for p in ['order','world','outside','fold','keys','turns','headless']}
+                  for p in ['order','world','outside','fold','keys','turns','headless','edits']}
+    samples,valid,refused=map(int,(output/'generated.log').read_text().split())
+    assert samples>=1_000_000 and valid and refused and valid+refused==samples
+    r['key_inputs']=dict(per_entry=samples,valid_utf8=valid,invalid_utf8=refused)
     r['arms']=['native -O3','ASan/UBSan forced checks','Pilot','wasm32']
     r['replay_sha256']=hashlib.sha256((output/'tests.lsrk').read_bytes()).hexdigest()
     r['extra_sha256']=hashlib.sha256((output/'extra/tests.lsrk').read_bytes()).hexdigest()

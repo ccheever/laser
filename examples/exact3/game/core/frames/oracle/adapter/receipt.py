@@ -1,5 +1,6 @@
 """The Rust host uses only the exported scalar and slice portions of frames."""
 import hashlib
+import json
 from pathlib import Path
 import re
 
@@ -39,7 +40,10 @@ def integration(folder):
     core=counts(folder/'core.log')
     drift=counts(folder/'drift.log')
     timings=counts(folder/'measurements.log')
-    assert core['passed'] and drift['passed'] and timings==dict(passed=3,ignored=0)
+    assert core['passed'] and drift['passed'] and timings['passed'] and not timings['ignored']
+    skipped=json.loads((folder/'skips.json').read_text())
+    seen=sorted(f.name for f in (folder/'calls').iterdir() if f.read_bytes()==b'called')
+    assert seen==sorted(skipped), (set(skipped)-set(seen),set(seen)-set(skipped))
     # Match the original test names and exclude nested modules assigned to Looks.
     text=(folder/'core.log').read_text()
     root=folder/'integrated/game/core'
@@ -56,11 +60,15 @@ def integration(folder):
             assert len(found)==1,(name,found)
             matched.extend(found)
         rows[rel]=dict(passed=matched.count('ok'),ignored=matched.count('ignored'))
-    return dict(scope='partial runtime forwarding, not full replacement',
+    assert timings['passed']==sum(item['ignored'] for item in rows.values())
+    return dict(runtime_entries=seen, bypasses_refused=len(skipped), scope='partial runtime forwarding, not full replacement',
                 source_sha256=hashlib.sha256(bridge().encode()).hexdigest(),
                 core=core,drift=drift,assigned=rows,release_ignored_run=timings,
                 commands=['laser build frames.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libframes.a',
                           'bash oracle/adapter/check.sh',
+                          'python3 -B oracle/adapter/audit.py',
+                          'rustc --edition=2021 -Lnative=. -lstatic=frames oracle/adapter/probes.rs',
+                          './probes and one SKIP_ENTRY run for each generated frame binding',
                           'cargo test --offline --locked -p exact-game-core',
                           'cargo test --offline --locked -p exact-game-drift',
                           'python3 -B oracle/adapter/timings.py',

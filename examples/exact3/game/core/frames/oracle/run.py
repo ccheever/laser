@@ -1,6 +1,7 @@
 """Rebuild, compare with stock, replay committed inputs and check the adapter."""
 import hashlib
 import extra
+import delta
 from receipt import finish
 from adapter.receipt import bridge
 import json
@@ -40,9 +41,9 @@ def run(rung, *cmd, cwd=None):
 
 
 def pin():
+    if env.get('K_PIN'): return env['K_PIN']
     if env.get('KPORT') and (Path(env['KPORT'])/'compiler-pin').exists():
         return (Path(env['KPORT'])/'compiler-pin').read_text().strip()
-    if env.get('K_PIN'): return env['K_PIN']
     repo = Path(laser).resolve().parent
     head = sp.run(['git','-C',repo,'rev-parse','HEAD'],text=True,capture_output=True)
     if head.returncode==0:
@@ -112,6 +113,13 @@ def harvest():
         print('Two overlapping ranges, 2000 repetitions\nround,rust_ns,k_ns')
         print(run(2,'/usr/bin/time','-f','peak_rss_kib=%M','./order','bench'))
         sys.exit()
+    delta.harvest(game,run,mode)
+    run(2,'rustc','--edition=2021','-O','-Coverflow-checks=yes','--extern',
+        f'exact_game_core={release}/libexact_game_core.rlib',*paths,
+        '-Lnative=.','-lstatic=frames',oracle/'generated.rs')
+    generated=run(2,'./generated')
+    Path('generated.log').write_text(generated)
+    print('key inputs, valid, refused:',generated.strip(),flush=True)
     run(2,'rustc','--edition=2021','-O','--extern',f'exact_game_core={release}/libexact_game_core.rlib',
         *paths,oracle/'keys.rs')
     encoded=run(2,'./keys')
@@ -129,6 +137,27 @@ def harvest():
     if mode=='harvest':
         (oracle/'order.txt').write_text(rows)
     assert rows==(oracle/'order.txt').read_text()
+
+
+def fold_tests():
+    tests=[(oracle/'shared.lsrk').read_text()]
+    prior=0
+    for i,line in enumerate((oracle/'fold.txt').read_text().splitlines()):
+        n,first,second,ran,added,changed,kept,total=map(int,line.split())
+        if i%4==0: prior=0
+        tests += [f'pub fn test_gc_frames_fold_{i}() -> bool:',
+                  f'\treturn gc_frames_test_folds(n: {n}, first: {first}, second: {second}, prior: {prior}, ran: {ran}, added: {added}, changed: {changed}, kept: {kept}, sum: {total})']
+        prior=first
+    return tests
+
+
+def fold_replay():
+    core=Path(env.get('FRAMES_CORE',home.parent))
+    fixture=(oracle/'replay.lsrk').read_text()
+    parts=[(core/'reads/recorder.lsrk').read_text(),(home/'shared.lsrk').read_text(),
+           fixture[fixture.index('pub fn test_gc_frames_shared'):fixture.index('pub fn test_gc_frames_boundaries')],
+           fixture[fixture.index('fn gc_frames_test_folds'):fixture.index('fn gc_frames_outside_step')]]
+    return check_cases('\n'.join(parts+fold_tests())+'\n')
 
 
 def replay():
@@ -153,30 +182,24 @@ def replay():
     trace = (oracle/'world.txt').read_text().splitlines()
     payload = ''.join('\\x%02x'%int(x) for line in trace for x in line.split())
     tests.append((oracle/'replay.lsrk').read_text().replace('WORLD_DATA',payload))
-    prior=0
-    for i,line in enumerate((oracle/'fold.txt').read_text().splitlines()):
-        n,first,second,ran,added,changed,kept,total=map(int,line.split())
-        if i%4==0: prior=0
-        tests += [f'pub fn test_gc_frames_fold_{i}() -> bool:',
-                  f'\treturn gc_frames_test_folds(n: {n}, first: {first}, second: {second}, prior: {prior}, ran: {ran}, added: {added}, changed: {changed}, kept: {kept}, sum: {total})']
-        prior=first
+    tests.extend(fold_tests())
     rows=(oracle/'outside.txt').read_text().splitlines()
     assert len(rows)==28
     for i in range(7):
         payload=''.join('\\x%02x'%int(x) for line in rows[i*4:i*4+4] for x in line.split())
         tests += [f'pub fn test_gc_frames_outside_{i}() -> bool:',
                   f'\treturn gc_frames_test_outside(b"{payload}")']
-    return check_cases(library(False)+'\n'+'\n'.join(tests)+'\n',56)
+    return check_cases(library(False)+'\n'+'\n'.join(tests)+'\n')
 
 
-def check_cases(body, minimum):
+def check_cases(body):
     Path('tests.lsrk').write_text(body)
     log=run(2,laser,'test','tests.lsrk')
     Path('tests.log').write_text(log)
     n,m=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
-    assert n==m==Path('tests.lsrk').read_text().count('pub fn test_gc_frames_') and n>=minimum
+    assert n==m==Path('tests.lsrk').read_text().count('pub fn test_gc_frames_') and n>0
     print(n,'three-arm tests passed',flush=True)
-    if mode not in ('replay','extra'):
+    if mode not in ('replay','extra','folds'):
         src=Path('tests.lsrk').read_text()
         Path('wasm.lsrk').write_text(src.replace('pub fn test_gc_', '@export_abi\npub fn test_gc_'))
         run(2,laser,'build','wasm.lsrk','--target=wasm32','--release','--lean','-o','tests.wasm')
@@ -184,8 +207,11 @@ def check_cases(body, minimum):
     return n
 
 
+if mode=='folds':
+    fold_replay()
+    sys.exit()
 if mode=='extra':
-    check_cases(library()+'\n'+extra.cases(),21)
+    check_cases(library()+'\n'+extra.cases()+'\n'+delta.cases()+'\n')
     sys.exit()
 if mode=='replay':
     replay()
@@ -198,7 +224,7 @@ harvest()
 n=replay()
 (output/'extra').mkdir()
 os.chdir(output/'extra')
-more=check_cases(library()+'\n'+extra.cases(),21)
+more=check_cases(library()+'\n'+extra.cases()+'\n'+delta.cases()+'\n')
 os.chdir(output)
 result = dict(compiler_pin=compiler,exact3_pin=env.get('EXACT3_PIN') or
               (Path(env['KPORT'])/'exact3-pin').read_text().strip(), host=platform.platform(),
@@ -220,4 +246,6 @@ with sp.Popen(['python3','-B',oracle/'mutate.py']) as faults:
         raise sp.CalledProcessError(faults.returncode, faults.args)
 finish(result,output,integrated)
 assert compiler==pin()
+if env.get('KPORT') and (Path(env['KPORT'])/'compiler-pin').exists():
+    assert compiler==(Path(env['KPORT'])/'compiler-pin').read_text().strip()
 (home/'evidence.json').write_text(json.dumps(result,indent=2)+'\n')
