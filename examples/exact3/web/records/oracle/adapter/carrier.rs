@@ -184,3 +184,16 @@ pub fn usage(message: impl Into<String>) -> exact_op::Envelope {
         receipt,
     }
 }
+
+pub(crate) fn range(data: &[u8]) -> Range {
+    let mut f = Fields::new(data);
+    let r = Range {
+        file: f.text(),
+        start: f.number() as usize,
+        end: f.number() as usize,
+        line: f.number() as usize,
+        column: f.number() as usize,
+    };
+    assert_eq!(f.cells.len(), 0);
+    r
+}

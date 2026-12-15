@@ -12,6 +12,7 @@ src = join(files) + tests(json.loads(Path('oracle/vectors.json').read_text()))
 import re
 which=Path(sys.argv[1]).stem
 groups={
+    'sources':'sources',
     'carrier':'leaves',
     'effects':'effects',
     'selections':'origin site css expression bounds_selection',

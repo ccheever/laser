@@ -1,0 +1,29 @@
+// The compiler owns the snapshot. No borrowed text crosses an ABI call.
+// Return an index in compiled_sources(), or -1 outside the snapshot.
+@export_abi
+pub fn web_records_source(paths, file: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var r=HostReader(pos: 0,bad: false)
+	var index: i64=0
+	while r.pos<paths.len:
+		let field=web_records_field_span(src: paths,edit r:)
+		if r.bad: return -2
+		let candidate=paths.tail(field.start).take(field.count)
+		if web_records_path(app: file,path: candidate,display: false)==as_i64(candidate.len): return index
+		index+=1
+	return -1
+
+@export_abi
+pub fn web_records_source_message(code: u32, name: Slice[u8], node: u64, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if code==0: return host_copy(s: b"provenance.json",edit dst:)
+	if code==1: return host_copy(s: b"The source range is outside the compiled source set; recompile the current inputs",edit dst:)
+	if code==2:
+		if not dg_utf(name): return -2
+		return web_records_triple(a: b"Source ",b: name,c: b" lies outside the app tree",edit dst:)
+	if code!=3: return -3
+	var w=HostWriter(at: 0,failed: false)
+	web_records_put(edit w:,edit dst:,s: b"Node ")
+	web_records_dec(edit w:,edit dst:,x: node)
+	web_records_put(edit w:,edit dst:,s: b" has no compiler source range")
+	return host_result(w)

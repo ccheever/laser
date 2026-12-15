@@ -7,3 +7,4 @@ inputs.lsrk	158	w.failed to false	HostWriter keeps its failure flag through the 
 names.lsrk	45	p==path.len to false	End at the length yields a zero length component. No component of the app in the loop can have zero length. Line 48 rejects the mismatch.
 selections.lsrk	24	r.bad to false	A bad count stays bad through the guard count check at line 42 before any success.
 selections.lsrk	37	r.bad to false	The next guard count checks sticky failure. Every failed input read has zero length. Keep the early return to bound work on corrupt counts.
+carrier.lsrk	12	< to <=	A successful scalar encode advances the offset by at least one byte. All failures are negative.

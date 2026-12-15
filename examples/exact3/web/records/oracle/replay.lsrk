@@ -291,3 +291,40 @@ pub fn test_web_records_effects_consumed() -> bool:
 	if web_records_tick(op: 1,serial: 0,status: 0,edit state: st.as_mut_slice())!=1: return false
 	if web_records_tick(op: 1,serial: 1,status: 0,edit state: st.as_mut_slice())!=0: return false
 	return web_records_tick(op: 0,serial: 1,status: 0,edit state: st.as_mut_slice())==-2
+
+@export_abi
+pub fn test_web_records_sources() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8,96]=fixed_new()
+	let paths=b"\x03\x00\x00\x00abc\x06\x00\x00\x00a//./b\x03\x00\x00\x00a/b"
+	if web_records_source(paths:,file: b"a/b")!=1: return false
+	if web_records_source(paths:,file: b"abc")!=0: return false
+	if web_records_source(paths:,file: b"a")!=-1: return false
+	if web_records_source(paths: b"\x02\x00\x00\x00a",file: b"a")!=-2: return false
+	if web_records_source(paths: b"\x02",file: b"a")!=-2: return false
+	if web_records_source_message(code: 0,name: b"",node: 0,edit dst: b.as_mut_slice())!=15 or not b.as_slice().eq_at(0,b"provenance.json"): return false
+	if web_records_source_message(code: 1,name: b"",node: 0,edit dst: b.as_mut_slice())<=0 or not b.as_slice().eq_at(0,b"The source range is outside the compiled source set; recompile the current inputs"): return false
+	if web_records_source_message(code: 2,name: b"path",node: 0,edit dst: b.as_mut_slice())<=0 or not b.as_slice().eq_at(0,b"Source path lies outside the app tree"): return false
+	if web_records_source_message(code: 2,name: b"\xff",node: 0,edit dst: b.as_mut_slice())!=-2: return false
+	if web_records_source_message(code: 3,name: b"",node: 19,edit dst: b.as_mut_slice())<=0 or not b.as_slice().eq_at(0,b"Node 19 has no compiler source range"): return false
+	return web_records_source_message(code: 4,name: b"",node: 0,edit dst: b.as_mut_slice())==-3
+
+@export_abi
+pub fn test_web_records_leaves_multibyte() -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u64,4]=fixed_new()
+	var b: FixedArray[u8,2]=fixed_new()
+	if web_records_leaves(s: b"[\"\",\"ab\"]",edit cells: c.as_mut_slice(),edit pool: b.as_mut_slice())!=4: return false
+	if c[1]!=0 or c[3]!=(as_u64(2)<<32) or not b.as_slice().eq_at(0,b"ab"): return false
+	return web_records_leaves(s: b"[1",edit cells: c.as_mut_slice().take_mut(2),edit pool: b.as_mut_slice())==-3
+
+@export_abi
+pub fn test_web_records_why_sequences() -> bool:
+	facets no_gc, fuel
+	var st: FixedArray[u32,1]=fixed_new()
+	var b: FixedArray[u8,100]=fixed_new()
+	let s=b"[1,\"\",{\"x\":[\"a\",0,2,1,1]}]"
+	if web_why(s:,element: b"x",read_ok: true,edit status: st.as_mut_slice(),edit dst: b.as_mut_slice())<=0 or st[0]!=0: return false
+	if not b.as_slice().eq_at(0,b"{\"file\":\"a\",\"start\":0,\"end\":2,\"line\":1,\"column\":1}"): return false
+	if web_why(s: b"[1,\"\",{},1]",element: b"x",read_ok: true,edit status: st.as_mut_slice(),edit dst: b.as_mut_slice())!=-3: return false
+	return web_why(s: b"[1,\"\",{\"x\":[\"a\",0,2,1]}]",element: b"x",read_ok: true,edit status: st.as_mut_slice(),edit dst: b.as_mut_slice())==-3

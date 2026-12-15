@@ -45,6 +45,8 @@ fn main(){
     # Positive parameters exercise the true branch of every boolean and
     # a nonzero offset or length whenever the scalar result can be zero.
     probes={
+        'web_records_source':r'web_records_source(b"\x01\0\0\0a\x01\0\0\0b",b"b").unwrap()==1',
+        'web_records_source_message':'web_records_source_message(0,b"",0,&mut buf).unwrap()==15 && &buf[..15]==b"provenance.json"',
         'web_records_leaves':'web_records_leaves(b"1",&mut pos,&mut buf).unwrap()==2 && pos[..2]==[9,1]',
         'web_records_step':'web_records_step(1,1,0,1,0,32,0,&mut [0;5]).unwrap()==1',
         'web_records_refusal':f'web_records_refusal(b"web.static-required",0,false,{literal(msg)},{literal(fix)},&mut buf).unwrap()=={len(expected.encode())} && &buf[..{len(expected.encode())}]=={literal(expected)}',

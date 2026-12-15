@@ -40,9 +40,8 @@ path = "lib.rs"
         nonlocal p
         i=p.index(start)
         p=p[:i]+body+'\n'+p[p.index(end,i):]
-    replace('pub(crate) fn location(', "fn source<'a>",'')
-    replace('pub(crate) fn key(', '/// Each projected', '')
-    replace("struct Lines<'a>",'/// Read the same plan',(directory/'ranges.rs').read_text())
+    p=p.replace('format!("Node {node} has no compiler source range")','source_message(3,"",node)')
+    replace('pub(crate) fn location(','/// Read the same plan',(directory/'ranges.rs').read_text())
     p=p.replace('((action as u64) << 32) | pc as u64','k::web_records_write_key(action as u32,pc as u32).unwrap()')
     replace('    let (start, end) = contract::edits::span_byte_range','pub(crate) fn command','''
     let mut row = [0;4];
@@ -87,15 +86,21 @@ path = "lib.rs"
 }
 ''')
     replace('    if name.extension()', '#[cfg(test)]','''    let keep=|absent|k::web_records_consulted(raw(name),absent).unwrap();
-    if keep(true) || keep(matches!(path.try_exists(),Ok(false))) {Ok(Some(name))} else {Ok(None)}
+    if keep(true) { return Ok(Some(name)); }
+    let mut owner=crate::diagnostic::Effects::new(4);
+    let status=match path.try_exists(){Ok(true)=>0,Ok(false)=>1,Err(_)=>2};
+    owner.complete(status,0);
+    assert_eq!(owner.op,0);
+    Ok(keep(owner.status()==1).then_some(name))
 }
 fn input_error(op:u32,name:&str,error:&str)->Box<Diagnostic>{
     let mut msg=vec![0;name.len()+error.len()+128];
     let json=crate::diagnostic::bytes(|dst| k::web_records_input_error(op,name.as_bytes(),error.as_bytes(),&mut msg,dst));
-    serde_json::from_slice(&json).unwrap()
+    crate::diagnostic::unpack(&json).into()
 }
 pub(crate) fn read_input(path:&Path,name:&str)->Result<Vec<u8>,Box<Diagnostic>>{
-    std::fs::read(path).map_err(|e|input_error(1,name,&e.to_string()))
+    let (ok,data)=crate::diagnostic::Effects::new(3).read(path);
+    if ok {Ok(data)} else {Err(input_error(1,name,std::str::from_utf8(&data).unwrap()))}
 }
 ''')
     path.write_text(p)

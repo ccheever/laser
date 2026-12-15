@@ -32,3 +32,6 @@ faults += [
     ('c.serial!=r.serial', 'c.serial==r.serial','effects'),
     ('as_u32(unit_info)-1,at: j','as_u32(unit_info)+1,at: j','leaves'),
 ]
+faults += [
+    ('index+=1\n\treturn -1\n\n@export_abi\npub fn web_records_source_message','index+=2\n\treturn -1\n\n@export_abi\npub fn web_records_source_message','sources'),
+]

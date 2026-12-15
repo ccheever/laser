@@ -88,6 +88,8 @@ fn main() {
             0 => src.truncate(1),
             1 => src.push(b'!'),
             2 => src.splice(1..1, [b',']).for_each(drop),
+            4 => src = format!(r#"[{version},"{name}",{{"k":["{name}",{x},{size},1,2]}}]"#).into_bytes(),
+            5 => src = format!(r#"{{"elements":{{"k":{{"line":1,"column":2,"end":{size},"start":{x},"file":"{name}"}}}},"version":{version},"inputs_sha256":""}}"#).into_bytes(),
             3 => {
                 let i = src.iter().position(|&b| b == b'k').unwrap();
                 src[i] = 1;
