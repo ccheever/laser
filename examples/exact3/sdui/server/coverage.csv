@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-sdui/server/examples/sdui_demo_server.rs,680,example,partial,2,example.lsrk transport.lsrk request.lsrk,K owns request and query parsing and site lookup plus routes and resume and action and HTTP framing. K sequences listener setup and accepts. Rust still stages the site and assembles some bodies
+sdui/server/examples/sdui_demo_server.rs,680,example,partial,2,example.lsrk transport.lsrk request.lsrk,K owns request and query parsing and site lookup plus routes and resume and action and HTTP framing. K sequences listener and file requests and parses policies. Rust retains static web build and some body assembly
 sdui/server/src/contract_screen.rs,508,src,complete,2,contract_screen.lsrk lower.lsrk,K orders Plan entries and builds slots and typed refusals with messages and fixes. Rust projects Plan fields
 sdui/server/src/demo.rs,632,src,complete,2,demo.lsrk demo_screen.lsrk demo_payload.lsrk demo_widgets.lsrk,K owns baseline and negotiated frames and push plus manifest and widget and artifact payloads. Rust materializes public values
 sdui/server/src/diagnostics.rs,815,src,partial,2,diagnostics.lsrk hints.lsrk preview.lsrk messages.lsrk,Fields and spelling and preview and rendering and wire mapping. Some error details and recovery suggestions missing

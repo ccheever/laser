@@ -123,7 +123,11 @@ fn stage_site(
     app_dir: &Path,
     display_host: &str,
     actual_port: u16,
-) -> (tempfile::TempDir, BTreeMap<String, Vec<u8>>, String) {
+) -> (
+    tempfile::TempDir,
+    BTreeMap<String, Vec<u8>>,
+    BTreeMap<String, String>,
+) {
     let mut built = None;
     let mut staged_app = PathBuf::new();
     let mut out_dir = PathBuf::new();
@@ -131,7 +135,7 @@ fn stage_site(
     let mut files = BTreeMap::new();
     let mut css = Vec::new();
     let mut js = Vec::new();
-    let mut integrity = String::new();
+    let mut policies = BTreeMap::new();
     let mut cmd = route::ss_stage(0, true).unwrap();
     loop {
         let result = match cmd {
@@ -169,12 +173,12 @@ fn stage_site(
             8 => std::fs::read(app_dir.join("web/demo.css")).map(|data| css = data),
             9 => std::fs::read(app_dir.join("web/demo-client.mjs")).map(|data| js = data),
             10 => {
-                integrity = format!("sha256-{}", sha256_b64(&js));
+                let integrity = format!("sha256-{}", sha256_b64(&js));
                 files.insert("demo.css".into(), std::mem::take(&mut css));
                 files.insert("demo-client.mjs".into(), std::mem::take(&mut js));
-                Ok(())
+                policy_table(&mut files, &integrity, &mut policies)
             }
-            11 => return (built.unwrap(), files, integrity),
+            11 => return (built.unwrap(), files, policies),
             _ => unreachable!(),
         };
         let next = route::ss_stage(cmd, result.is_ok()).unwrap();
@@ -183,4 +187,44 @@ fn stage_site(
         }
         cmd = next;
     }
+}
+
+fn policy_table(
+    files: &mut BTreeMap<String, Vec<u8>>,
+    sri: &str,
+    policies: &mut BTreeMap<String, String>,
+) -> std::io::Result<()> {
+    let invalid = || std::io::Error::new(std::io::ErrorKind::InvalidData, "invalid sdui-csp.json");
+    let source = files.get("sdui-csp.json").ok_or_else(invalid)?;
+    let n = source.len();
+    let mut pool = vec![0; n];
+    let mut pairs = vec![0; n];
+    let r = host_ffi::ss_site_policies(
+        source,
+        &mut vec![0; n],
+        &mut vec![0; n * 8 + 64],
+        &mut pool,
+        &mut vec![0; n * 3 + 3],
+        &mut pairs,
+    )
+    .unwrap();
+    if r as u32 != 0 {
+        return Err(invalid());
+    }
+    let get = |v: u64| {
+        let i = v as u32 as usize;
+        std::str::from_utf8(&pool[i..i + (v >> 32) as usize]).unwrap()
+    };
+    for pair in pairs[..(r >> 32) as usize].chunks_exact(2) {
+        let name = get(pair[0]);
+        if pair[1] != u64::MAX {
+            policies.insert(name.to_owned(), get(pair[1]).to_owned());
+        }
+        if let Some(bytes) = files.get_mut(name) {
+            if let Ok(html) = std::str::from_utf8(bytes) {
+                *bytes = inject_demo_assets(html, sri).into_bytes();
+            }
+        }
+    }
+    Ok(())
 }

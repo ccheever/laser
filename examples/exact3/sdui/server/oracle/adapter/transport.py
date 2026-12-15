@@ -44,8 +44,8 @@ def route(raw,base):
     let (app_listener,sandbox_listener,actual_port,actual_sandbox_port,display_host)=listeners();
 """+raw[raw.index("    let root = repo_root();"):]
     i=raw.index("    let built_tmp = tempfile::tempdir()")
-    raw=raw[:i]+"""    let (_built_tmp,mut site_files,demo_js_sri)=stage_site(&app_dir,&display_host,actual_port);
-"""+raw[raw.index("    let csp_json:",i):]
+    raw=raw[:i]+"""    let (_built_tmp,site_files,csp_policies)=stage_site(&app_dir,&display_host,actual_port);
+"""+raw[raw.index("    let artifact_html = Arc::new",i):]
     i=raw.index("        let ct = if rel.ends_with")
     raw=raw[:i]+"""        let mut mime=[0;64];
         let tag=route::ss_static_type(rel.as_bytes(),&mut mime).unwrap();

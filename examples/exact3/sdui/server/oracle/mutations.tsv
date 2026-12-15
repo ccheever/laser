@@ -168,3 +168,6 @@ capabilities	if k==6 and sw_len(p[a+2])!=0:	if true:	typeguard_0
 template	if idx==0: return ss_hint	if true: return ss_hint	presetguard_1
 demo_screen	if mode>3 or meta.len<9	if mode>3 and meta.len<9	frameguard_0
 demo_screen	if as_u32(size)!=0: return size	if false: return size	frameguard_0
+example	root==0 or tape	root==0 and tape	policies_3
+example	tape[i+4]==2	tape[i+4]!=2	policies_5
+example	i<as_u32(tape[root])	i>as_u32(tape[root])	policies_6
