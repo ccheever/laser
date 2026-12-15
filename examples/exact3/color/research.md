@@ -24,3 +24,22 @@ after the hash. All 148 lower-case, upper-case and suffixed variants
 matched Rust parse. The shorter comparison path uses immutable literal
 data and no per-key allocation. The first red test failed after changing
 its low byte. Full parse including UTF-8 checks is a separate step.
+
+## Parsing and printing
+
+K takes the binary64 path of the local [decimal reader](decimal.lsrk),
+copied and prefixed from examples/decimal for exact-num::parse_f64.
+[Formatting](format.lsrk) implements the used exact-num::js operation
+with exact integer margins and shortest round-to-even digits. This
+reuses the reader's limb operations. The stack cost replaces Rust
+strings and vectors. The mixed-percent repair checks finite scaling
+then uses zero as a valid numeric token. Only acceptance is observable.
+The unchanged trial supplied syntax, tables, matrix and blend kernels.
+Profile metadata, UTF-8 checks, result assembly and message selection
+now live here. The K parser rejected a test literal with
+`invalid lowered Beam [LSR0001] expected ')'; found 'e'` (integer
+mantissa). The decimal spelling 0.000000001 works.
+
+Seven native tests passed in three arms. The oracle matched 331 fixtures,
+10,000 seeded insertions, the 12 profile rows and 2,048 random triples
+including number spelling. These samples do not establish all ties.

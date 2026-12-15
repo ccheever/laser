@@ -11,3 +11,17 @@ fn test_color_named() -> bool:
 	if color_named(b"BLACK")!=0x01000000: return false
 	if color_named(b"rEbEcCaPuRpLe")!=0x01663399: return false
 	return color_named(b"redx")==0 and color_named(b"\xff")==0
+
+@export_abi
+fn test_color_profile_name_keeps_its_case() -> bool:
+	var buf: FixedArray[u8,32]=fixed_new()
+	let a=color_parse_profiled(input: b"color(--Brand 1 0 0)",edit name: buf.as_mut_slice())
+	if a.length!=7 or buf[2]!=66: return false
+	let b=color_parse_profiled(input: b"COLOR(--Brand 1 0 0)",edit name: buf.as_mut_slice())
+	if b.length!=7 or buf[2]!=66: return false
+	let c=color_parse_profiled(input: b"color(--brand 1 0 0)",edit name: buf.as_mut_slice())
+	if c.length!=7 or buf[2]!=98: return false
+	let d=color_parse_profiled(input: b"color(--DCI-P3 1 0 0)",edit name: buf.as_mut_slice())
+	if d.length!=8 or not buf.as_slice().eq_at(0,b"--dci-p3"): return false
+	let e=color_parse_profiled(input: b"color(--Brand 50% 0 1E0 / 50%)",edit name: buf.as_mut_slice())
+	return e.length==7 and e.count==3 and e.x==0.5 and e.y==0.0 and e.z==1.0 and e.alpha==0.5 and buf.as_slice().eq_at(0,b"--Brand")
