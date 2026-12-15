@@ -523,3 +523,53 @@ fn zz_velocity_w_cache() {
         assert!(out.is_empty());
     }
 }
+
+#[test]
+fn zz_sparse_nodes() {
+    // Drop a middle node while both old and replacement stop tables
+    // are live. Force reuse with high, low and adjacent unsigned IDs.
+    let mut m = Motion::new();
+    let observe =
+        |m: &mut Motion, id, x, t| m.observe(id, [x, 0., 0., 0., 1., 0., 1.], None, t).unwrap();
+    let curve = "translate 1s linear(0, 0.25 50%, 1)";
+    for id in [42, 7, u64::MAX, 0, 1 << 63] {
+        assert!(m.transitions(id, curve));
+        observe(&mut m, id, 0., 0.);
+        observe(&mut m, id, 10., 0.);
+    }
+    let ids = m.register_gesture_dsl(42, "tap").unwrap();
+    assert!(m.transitions(u64::MAX, "translate 1s linear(0, 0.75 50%, 1)"));
+    m.remove(7);
+    m.remove(42);
+    m.remove_gesture_program(ids[0]);
+    let mut out = Vec::new();
+    m.lower(0.5, &mut out).unwrap();
+    assert!(out.is_empty());
+    assert_eq!(
+        m.engine.value(u64::MAX, Property::Translate).unwrap().x,
+        2.5
+    );
+    observe(&mut m, u64::MAX, 20., 0.5);
+    m.lower(1., &mut out).unwrap();
+    assert_eq!(
+        m.engine.value(u64::MAX, Property::Translate).unwrap().x,
+        15.625
+    );
+    for id in [0, u64::MAX, 1 << 63] {
+        m.remove(id);
+    }
+    for id in [9, 1, 8, 2, 7] {
+        assert!(m.transitions(id, "opacity -exact-spring(180, 12, 1)"));
+        observe(&mut m, id, 0., 1.);
+    }
+    m.remove(1);
+    m.remove(8);
+    m.remove(2);
+    for id in [9, 7] {
+        m.observe(id, [0., 0., 0., 0., 1., 0., 0.], None, 1.)
+            .unwrap();
+    }
+    m.lower(1., &mut out).unwrap();
+    assert_eq!(out[1], 7.);
+    assert_eq!(out[7 + out[6] as usize * 4 + 1], 9.);
+}
