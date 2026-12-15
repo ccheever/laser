@@ -134,7 +134,9 @@ def install(src):
     replace(module,"let mut views = BTreeMap::new();",'''let mut views = BTreeMap::new();
         let (rows,code,pages,resources,types,fields)=crate::cd_projection(p);''')
     section(module,"let Some(flat) = page_derive(p, i)", "views.insert(",'''let mut v=[0u32;4];
-            if !crate::k::cd_derive(&rows,&code,i.try_into().unwrap(),&pages,&resources,&types,&fields,&mut v).unwrap() || v[0] as usize!=resource {continue;}
+            let status=crate::k::cd_derive(&rows,&code,i.try_into().unwrap(),&pages,&resources,&types,&fields,&mut v).unwrap();
+            assert!(status<=1, "invalid Plan projection");
+            if status==0 || v[0] as usize!=resource {continue;}
             let flat=PageProjection{resource,field:v[1] as usize,item:exact_plan::TypesId(v[2]),pc:v[3] as usize};
             ''')
     section(module,"let Value::List(pages) = pages else {","\n    }\n}", """let raw=pages.to_bytes();
@@ -157,6 +159,7 @@ def install(src):
         ''')
     section(module,"let mut code = instructions(body);", "let change = questions.get",'''let (rows,pool,pages,resources,types,fields)=crate::cd_projection(p);
     let packed=crate::k::cd_landing(body,&rows,&pool,&pages,&resources,&types,&fields).unwrap();
+    assert_ne!(packed,u64::MAX-1,"invalid Plan projection");
     if packed==u64::MAX{return None;}
     let resource=(packed>>32) as usize;
     let field=(packed as u32!=u32::MAX).then_some(packed as u32 as usize);
