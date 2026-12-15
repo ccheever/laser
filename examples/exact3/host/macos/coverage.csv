@@ -5,7 +5,7 @@ host/macos/src/build.rs,1494,build,partial,1,build.lsrk prebuilt.lsrk manifest.l
 host/macos/src/build_tests.rs,143,test,untouched,0,,1/4 named cases with recorded K calls. Path aliasing relies on canonicalization. One Linux-only case and an ignored Swift cache probe
 host/macos/src/calls.rs,248,src,partial,1,calls.lsrk providers.lsrk bytes.lsrk vendor/engine/core-plan/bytecode/dispatch.lsrk,"K emitter, app source query and provider assignment. Rust still resolves packages and compiles app.ts"
 host/macos/src/launch.rs,79,src,complete,2,launch.lsrk bytes.lsrk,"K owns grammar, emission, path order, growth, requests, module transitions and public errors. Rust holds ReadDir, performs OS requests and transfers PathBuf results"
-host/macos/src/lib.rs,406,src,partial,1,config.lsrk validate.lsrk manifest.lsrk,K indexes manifest fields and validates config. Rust converts field values and owns config construction and diagnostics
+host/macos/src/lib.rs,406,src,partial,2,config.lsrk validate.lsrk manifest.lsrk options.lsrk,"K decodes app fields, dimensions, workspace and lists. Rust retains defaults, reads, serde diagnostics and public MacosAppConfig, WorkspaceConfig, WindowConfig and build report derives"
 host/macos/src/links.rs,1482,src,complete,2,links.lsrk weights.lsrk captured.lsrk,K owns header and Swift and image-source constant. Archive piece comparison delegated to K
 host/macos/src/links_desktop.rs,1237,src,complete,2,links_desktop.lsrk,K owns desktop branch selection and output. Two three-arm fixtures and 257 native pairs
 host/macos/src/links_optional.rs,1337,src,complete,2,links_optional.lsrk,K owns optional branch selection and output. Two three-arm fixtures and 257 native pairs

@@ -32,7 +32,7 @@ def run(*args, cwd=work, expected=0):
         options['SDKROOT'] = str(sdk)
     label = ' '.join(args).replace(laser, '$LASER').replace(str(work), '$WORK').replace(str(rust), '$RUST_TREE')
     if args[0] == 'rustc' and '-L' in args:
-        label = 'rustc --edition=2021 oracle/harvest.rs --extern exact_macos=<cargo artifact> -L <cargo dependencies> -o harvest'
+        label = 'rustc -O --edition=2021 oracle/harvest.rs --extern exact_macos=<cargo artifact> -L <cargo dependencies> -o harvest'
     print(label, flush=True)
     proc = subprocess.run(args, cwd=cwd, env=options, text=True, capture_output=True)
     commands.append(dict(command=label, status=proc.returncode))
@@ -53,7 +53,7 @@ def oracle():
                 if name.endswith(('.rlib', '.dylib', '.so')):
                     libs[row['target']['name']] = Path(name)
                     dirs.add(Path(name).parent)
-    for file in ('names.rs', 'emit.rs', 'harvest.rs', 'links.rs', 'vary.rs', 'adapter/flags.rs', 'adapter/meta.rs','adapter/queries.rs', 'config_cases.rs','extra.rs'):
+    for file in ('names.rs', 'emit.rs', 'harvest.rs', 'links.rs', 'vary.rs', 'adapter/flags.rs', 'adapter/meta.rs','adapter/queries.rs', 'config_cases.rs','extra.rs','generated.rs','adapter/options.rs'):
         shutil.copyfile(Path('oracle', file), work / Path(file).name)
     shutil.copyfile('vendor/engine/core-plan/bytecode/oracle/adapter/tables.rs',work/'tables.rs')
     build_source=(rust/'host/macos/src/build.rs').read_text()
@@ -65,20 +65,29 @@ def oracle():
     start=resources.index('fn folded(')
     helpers+=resources[start:resources.index('\n}',resources.index('fn reserve('))+2]
     (work/'stock_helpers.rs').write_text(helpers)
+    reader=(rust/'host/macos/src/reader.rs').read_text()
+    body=reader[reader.index('        if let Some((header, _)) = src.split_once'):reader.index('        let file = root')]
+    (work/'document_ref.rs').write_text('fn document(src:&str)->Result<i64,i64>{let refuse=|_:&str|-2i64;\n'+
+        body.replace('continue;', 'return Ok(-1);')+'Ok((src.len()-path.len()) as i64)}')
     private = ['plist','calls','reader','native_views','launch','updates']
     (work/'private.rs').write_text(''.join(
         f'#[path={json.dumps(str(rust / "host/macos/src" / (m+".rs")))}] mod {m};\n'
         for m in private))
-    args = ['rustc', '--edition=2021', 'harvest.rs', '-o', 'harvest', '-Lnative=.', '-lstatic=mac']
+    args = ['rustc', '-O', '--edition=2021', 'harvest.rs', '-o', 'harvest', '-Lnative=.', '-lstatic=mac']
     for lib in ['contract','exact_apple_tool','exact_core_plan','exact_js_ts_build','exact_plan',
-                'exact_schema','exact_pkg_webview','serde_json','icu_normalizer','icu_casemap','sha2']:
+                'exact_schema','exact_pkg_webview','serde','serde_json','icu_normalizer','icu_casemap','sha2']:
         args += ['--extern', f'{lib}={libs[lib]}']
     args += ['--extern', f'exact_macos={libs["exact_macos"]}']
     for path in sorted(dirs):
         args += ['-L', f'dependency={path}']
     run(*args)
     env.pop('EXACT_HOURLY_SWIFT_CACHE',None)
-    output = run('./harvest', rust / 'host/macos')
+    if 'native' not in sys.argv:
+        comparisons=json.loads(run('./harvest', rust / 'host/macos','generated'))
+        print(comparisons,flush=True)
+        (work/'generated.json').write_text(json.dumps(comparisons))
+        if 'generated' in sys.argv:return
+    output = run('./harvest' , rust / 'host/macos')
     for file in [*work.glob('case*.*'), work/'links.tsv', work/'config.tsv', work/'extra.tsv', work/'permissions.tsv']:
         path = Path('oracle') / file.name
         compressed=path.suffix=='.swift'
@@ -193,7 +202,7 @@ def main():
             raise SystemExit(1)
         return
     count = oracle()
-    if "native" in sys.argv: return
+    if 'native' in sys.argv or 'generated' in sys.argv: return
     result = replay(code)
     portable=wasm(run,laser,work,code)
     assert result['passed'] >= count
@@ -208,7 +217,7 @@ def main():
     evidence=dict(rust=env['EXACT3_PIN'], compiler=env['LASER_PIN'], rustc=run('rustc','--version').strip(),
                   host=platform.platform(), commands=commands, rung1=lean, source_scan=scan, wasm=portable,
                   rung2=dict(worker_plans=int((work/'worker_count').read_text()),native_links=int((work/'link_count').read_text()), generated=generated,
-                             vectors=vectors, replay=result, refused=mutations,
+                             parsers=json.loads((work/"generated.json").read_text()), vectors=vectors, replay=result, refused=mutations,
                              sweep_commands=['./check.sh sweeps'], recorded_sweeps=sweep_summary()),
                   rung3='unverified')
     print(lean,result,mutations,flush=True)

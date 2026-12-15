@@ -49,3 +49,4 @@ vendor/engine/core-plan/bytecode/choices.lsrk
 vendor/engine/core-plan/bytecode/queries.lsrk
 vendor/engine/core-plan/bytecode/orders.lsrk
 vendor/engine/core-plan/bytecode/dispatch.lsrk
+options.lsrk

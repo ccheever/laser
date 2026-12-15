@@ -345,3 +345,35 @@ pub fn test_mac_launch_bad_ack() -> bool:
 	let expected=b"launch requires an app directory at x with Swift sources"
 	let size=mac_launch_error(code:9,relative:b"x",detail:b"",edit dst:buf.as_mut_slice())
 	return size==as_u64(expected.len) and buf.as_slice().eq_at(0,expected)
+
+pub fn test_mac_options_fields() -> bool:
+	facets fuel
+	let s=b"{\"protocol_handlers\":[{\"protocol\":\"  a:: \"},{\"protocol\":\"a\"},null],\"host\":{\"macos\":{\"activationPolicy\":\"accessory\",\"window\":{\"width\":1234.5,\"keepRunning\":true}}}}"
+	var tape: FixedArray[u32,256]=fixed_new()
+	var slots: FixedArray[u32,22]=fixed_new()
+	var nums: FixedArray[u64,8]=fixed_new()
+	var buf: FixedArray[u8,32]=fixed_new()
+	if mac_manifest(s:,edit tape:tape.as_mut_slice(),edit slots:slots.as_mut_slice())!=0: return false
+	if mac_options(s:,slots:slots.as_slice(),edit nums:nums.as_mut_slice())!=0: return false
+	if nums[0]!=f64_to_bits(1234.5) or nums[1]!=f64_to_bits(640.0) or nums[4]!=1 or nums[5]!=1 or nums[6]!=0 or nums[7]!=1: return false
+	if mac_string_list(s:,tape:tape.as_slice(),pos:slots[4],schemes:true,edit dst:buf.as_mut_slice())!=5: return false
+	if not buf.as_slice().eq_at(0,b"\x01\x00\x00\x00a"): return false
+	if mac_field(s:b"42",pos:0,slot:3,edit dst:buf.as_mut_slice())!=2 or not buf.as_slice().eq_at(0,b"42"): return false
+	if mac_field(s:b"\" \"",pos:0,slot:0,edit dst:buf.as_mut_slice())!=-1: return false
+	return mac_field(s:b"\" \"",pos:0,slot:5,edit dst:buf.as_mut_slice())==1
+
+pub fn test_mac_options_workspace_record() -> bool:
+	facets fuel
+	let s=b"{\"panes\":[],\"rows\":\"r\",\"dividers\":[],\"documentTitle\":\"t\",\"documentField\":\"f\"}"
+	var tape: FixedArray[u32,128]=fixed_new()
+	var values: FixedArray[u32,6]=fixed_new()
+	if not base_index(s:,edit tape:tape.as_mut_slice()): return false
+	if not mac_workspace_slots(s:,tape:tape.as_slice(),pos:0,edit values:values.as_mut_slice()): return false
+	if values[3]!=s.len or values[0]!=9 or not mac_matches(s:,offset:values[4],word:b"f"): return false
+	let list=b"[[],[],\"r\",null,\"f\",\"t\"]"
+	if not mac_workspace_slots(s:list,tape:tape.as_slice(),pos:0,edit values:values.as_mut_slice()): return false
+	if values[0]!=1 or values[1]!=4 or values[2]!=7 or values[3]!=11: return false
+	if mac_workspace_slots(s:b"[[],[]]",tape:tape.as_slice(),pos:0,edit values:values.as_mut_slice()): return false
+	let extra=b"{\"panes\":[],\"rows\":\"r\",\"dividers\":[],\"documentTitle\":\"t\",\"documentField\":\"f\",\"x\":null}"
+	if not base_index(s:extra,edit tape:tape.as_mut_slice()): return false
+	return not mac_workspace_slots(s:extra,tape:tape.as_slice(),pos:0,edit values:values.as_mut_slice())

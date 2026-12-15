@@ -10,7 +10,9 @@ fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|x| format!("{x:02x}")).collect()
 }
 
+mod generated;
 fn main() {
+    if std::env::args().nth(2).is_some(){generated::compare();return}
     let dir = std::env::args().nth(1).unwrap();
     links();
     projection::compare(Path::new(&dir));

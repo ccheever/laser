@@ -163,21 +163,7 @@ pub(crate) fn providers(origin:bool,swift:bool,has_ts:bool,file:bool,c:&MacosApp
     }
 }
 
-pub(crate) fn index(s:&str)->Result<[u32;22],String> {
-    let mut slots=[0;22];
-    let mut tape=vec![0;s.len()];
-    match k::mac_manifest(s.as_bytes(),&mut tape,&mut slots).unwrap(){
-        0=>{note("mac_manifest");Ok(slots)},
-        2=>Err(serde_json::from_str::<serde_json::Value>(s).unwrap_err().to_string()),
-        _=>panic!("short manifest index")
-    }
-}
-
-pub(crate) fn value_at(s:&str,at:u32)->Option<serde_json::Value> {
-    let text=&s[at as usize..];
-    if text.is_empty(){return None}
-    Some(serde_json::Deserializer::from_str(text).into_iter().next().unwrap().unwrap())
-}
+include!("options.rs");
 
 pub(crate) fn image_pixels()->String{
     render(k::mac_image_pixels)

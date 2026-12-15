@@ -78,24 +78,8 @@ def metadata(src, replace):
         .map_err(|e|format!("parse {}: {e}",manifest_path.display()))''')
     p=src/'lib.rs'
     replace(p,'fn launches_documents(', 'fn default_worker_engine()', '')
-    replace(p,'        let value: serde_json::Value =','        let mut config = Self::defaults_for',
-            '''        let slots=crate::adapter::index(text).map_err(|e|format!("parse app.json: {e}"))?;
-        let values=slots[..18].iter().map(|&at|crate::adapter::value_at(text,at)).collect::<Vec<_>>();
-        let pick=|i:usize|values[i].as_ref();
-''')
-    import re
-    text=p.read_text()
-    for i,key in enumerate(['name','id','version','buildNumber']):
-        pat=r'value\s*\.pointer\("/app/'+key+r'"\)\s*\.or_else\(\|\| value.get\("'+key+r'"\)\)'
-        text,n=re.subn(pat,f'pick({i})',text)
-        assert n==1
-    text=text.replace('if let Some(macos) = value.pointer("/host/macos") {','{')
-    text=text.replace('if let Some(win) = macos.get("window") {','{')
-    text=text.replace('launches_documents(&value)','slots[21]!=0')
-    for i,key in enumerate('protocol_handlers start_url launch minimumOS activationPolicy workerEngine store storeSources workspace width height minWidth minHeight keepRunning'.split(),4):
-        text,n=re.subn(r'(value|macos|win)\s*\.get\("'+key+r'"\)',f'pick({i})',text)
-        assert n==1,(key,n)
-    p.write_text(text)
+    replace(p,'        let value: serde_json::Value =','\n    }','        crate::adapter::parse(text,fallback_slug)')
+    (src/'options.rs').write_text(open('oracle/adapter/options.rs').read().replace('use exact_macos::WorkspaceConfig;', 'use crate::WorkspaceConfig;'))
     p=src/'build.rs'
     p.write_text(p.read_text().replace('hash.update(crate::links::IMAGE_PIXELS);',
                                       'hash.update(crate::adapter::image_pixels());'))

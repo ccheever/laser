@@ -4,7 +4,7 @@ from replay import metadata_cases
 name=sys.argv[1]
 paths=['vendor/base/text','bytes','config','validate']
 cases=[]
-if name=="manifest": paths.extend(["vendor/base/fields","vendor/base/number","vendor/base/radix","vendor/base/pull","vendor/base/json"])
+if name in ["manifest","options"]: paths.extend(["vendor/base/fields","vendor/base/number","vendor/base/radix","vendor/base/pull","vendor/base/json"])
 if name=='providers': paths.extend(['vendor/base/fields','vendor/base/number','vendor/base/radix','vendor/base/pull','vendor/base/json','plist'])
 if name in ['plist','validate']:
     paths.extend(['vendor/base/fields','vendor/base/number','vendor/base/radix','vendor/base/pull','vendor/base/json','plist'])
@@ -12,6 +12,7 @@ if name in ['plist','validate']:
         if ('test_mac_plist_' in case)==(name=='plist'):
             cases.append(case)
 else:
+    if name=="options": paths.append("manifest")
     paths.append(name)
 for part in Path('oracle/protocol.lsrk').read_text().split('pub fn ')[1:]:
     if part.startswith('test_mac_'+name+'_'):
