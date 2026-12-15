@@ -1,4 +1,5 @@
 import json
+from build import worker_code
 from pathlib import Path
 from queue import literal
 
@@ -8,7 +9,7 @@ def worker(d,run,root,env,laser,verify,replay):
         "-p","exact-collection-host","--lib","--example","projected-collection",cwd=root)
     raw=run("node","oracle/wasm.mjs",Path(env["CARGO_TARGET_DIR"])/"wasm32-unknown-unknown/release")
     assert raw==Path("oracle/worker.jsonl").read_text()
-    code="\n".join(Path(f+".lsrk").read_text() for f in ["lib","slab","wasm","backend"])
+    code=worker_code()
     src=d/"worker.lsrk"
     src.write_text(code)
     proof=verify(src)
@@ -23,6 +24,15 @@ def worker(d,run,root,env,laser,verify,replay):
             tests+=f"\tif not ch_closed(proj: {str(bool(proj)).lower()}, op: {op}, tail: {literal(tail)}, data: {literal(data)}, {args}): return false\n"
     tests+="\treturn true\n"
     n=replay("worker",code+"\n"+tests,[
+        ("if action==1: return ch_pending","if action==9: return ch_pending"),
+        ("if action==2: return ch_pending","if action==9: return ch_pending"),
+        ("raw[2]!=as_u64(effect)","raw[2]==as_u64(effect)"),
+        ("state[CH_CHARGE]=price[0]","state[CH_CHARGE]=price[1]"),
+        ("if cmd==12: state[20]=0","if cmd==12: state[20]=8"),
+        ("return 16+cmd","return 15+cmd"),
+        ("return 256+v","return 255+v"),
+        ("if kind==7: return 7","if kind==7: return 0"),
+        ("if action==2 and state[CH_OPENED]!=0","if action==1 and state[CH_OPENED]!=0"),
         ("root.len==20","root.len==19"),
         ("return ch_projected(b","return not ch_projected(b"),
         ("if op==10: n=17","if op==10: n=9"),
