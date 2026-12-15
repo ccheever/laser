@@ -6,10 +6,10 @@ bands/tree.lsrk	38	<	<=	Equal right edges have the same i32 value before and aft
 bands/tree.lsrk	56	>=	>	The loop guard already requires nodes.len > old at each body entry. Only the invariant changes.
 bands/tree.lsrk	76	<	<=	At equality the new subtree minimum is the old one.
 bands/tree.lsrk	80	>	>=	At equality the new cover maximum is the old one.
-bands/tree.lsrk	120	<=	<	Equal starts use the slower traversal. Intersecting the cover and both children yields the same subtree extrema.
-bands/tree.lsrk	120	full containment	false	Skipping the subtree shortcut traverses all intersecting descendants. Their edges reduce to the same extrema using the same bounded stack.
+bands/tree.lsrk	120	<=	<	An equal start or end takes the slower traversal. Intersecting the cover and both children yields the same subtree extrema.
+bands/tree.lsrk	120	as_i64(top)<=n.start and n.end<=as_i64(bottom)	false	Skipping the subtree shortcut traverses all intersecting descendants. Their edges reduce to the same extrema using the same bounded stack.
 bands/tree.lsrk	140	<	<=	An equal candidate reassigns the same best bottom.
-bands/tree.lsrk	149	minimum above point	false	Without the early return the same minimum is found by examining exact endpoints and right siblings on the path to the point. At most 33 levels.
+bands/tree.lsrk	149	n.min_bottom>point	false	Without the early return the same minimum is found by examining exact endpoints and right siblings on the path to the point. At most 33 levels.
 bands/tree.lsrk	157	<	<=	An equal sibling minimum reassigns the same best bottom.
 geometry/geometry.lsrk	8	<	<=	Equal signed operands have the same representation, so selecting either one returns the same minimum.
 geometry/resolution.lsrk	43	<	<=	Exactly eight bytes contain the header and zero rows. The following ID check rejects every u32 when count is zero, returning the same invalid ID.
