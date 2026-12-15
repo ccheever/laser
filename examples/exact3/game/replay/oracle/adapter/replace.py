@@ -272,14 +272,18 @@ def apply(src):
     with (src/'cause.rs').open('a') as f:
         arms=''.join(f'{c}=>"E{c:04d}",' for c in range(120,177))
         f.write("fn cause_literal(id:u32)->&'static str{match id{"+arms+"_=>unreachable!()}}\n")
-    region('events','                let n = words\n                    .next()?', '                words.fits(w, 4)?;', '''                let result=grbindings::ffi::gr_sequence(words.next()?.as_bytes(),words.left as u32,least==0).unwrap();
-                let n=result.written as usize;
-                match result.code {
-                    956=>return Err(refusal::nothing_held(n,r.position())),
-                    936=>return Err(refusal::event_count()),
-                    _=>{}
-                }
-''')
+    region('events','fn value(', 'pub(crate) fn render(', shim('value'))
+    region('events','/// Whether a value of this shape','/// Each declared variant', '')
+    region('events','    match s {','\n}', '''    match grbindings::ffi::gr_event_alias(s.as_bytes()).unwrap(){
+        1=>"press",2=>"release",3=>"args",4=>"messages",_=>s
+    }''')
+    swap('events','match len > self.room {','match !grbindings::ffi::gr_event_space(self.used as u64,w.as_bytes().len() as u64,more as u64).unwrap() {')
+    swap('events','bytes.first() == Some(&PRINTED)','grbindings::ffi::gr_metadata_printed(bytes).unwrap()')
+    swap('events','if printed { 16 } else { 8 }','grbindings::ffi::gr_metadata_minimum(printed).unwrap() as usize')
+    region('events','            w.u32(v.tag);','\n        }','''            let mut data=vec![0;16+v.name.len()];
+            let n=grbindings::ffi::gr_variant_write(&mut data,v.tag,v.print,v.name.as_bytes()).unwrap();
+            assert_eq!(n as usize,data.len());
+            w.raw(&data);''')
     swap('history','self.keeper.list.last().map(|c| c.0)','Some(self.keeper.last().0)')
     swap('history','self.keeper.list[self.keeper.list.len() - 1]', 'self.keeper.last()')
     swap('history','self.keeper.list[0].0','self.keeper.get(0).0')
@@ -530,3 +534,18 @@ def apply(src):
     region('replay','    fn fields(a: &[Field]', '    let saved = Inputs::read', '')
     swap('replay','use exact_game_core::data::{variant_id, Field, Shape};','use exact_game_core::data::{variant_id, Shape};')
     region('replay','    let at = match shape {','\n}',shim('shape'))
+    region('events','                variants.push(Declared {','\n            }','''                let v=grbindings::ffi::gr_variant_read(bytes,r.position() as u32,printed).unwrap();
+                if v.code!=0 {
+                    let at=v.at as usize;
+                    use exact_game_data::DecodeError;
+                    return Err(malformed(if v.code==1{DecodeError::End{at}}else{
+                        DecodeError::Invalid{at,what:if v.why==4{"UTF-8"}else{"a length within the bytes"}}
+                    }));
+                }
+                r.take(v.end as usize-r.position()).map_err(malformed)?;
+                variants.push(Declared{tag:v.tag,print:v.fingerprint,name:std::str::from_utf8(&bytes[v.start as usize..v.end as usize]).unwrap().to_owned()});''')
+    region('events','    let (at, player) = stamp','    let mut w = Writer::new();','''    let separator=grbindings::ffi::gr_event_stamp(stamp.as_bytes()).unwrap();
+    if separator==u32::MAX{return Err(refusal::event_stamp());}
+    let (at,player)=(&stamp[1..separator as usize],&stamp[separator as usize+1..]);
+''')
+    swap('events','p[0].0 == p[1].0 && p[0].1 != p[1].1','grbindings::ffi::gr_name_pair(p[0].1.as_bytes(),p[1].1.as_bytes(),p[0].0==p[1].0).unwrap()==932')

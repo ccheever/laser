@@ -388,3 +388,14 @@ The original private same() and content_shapes mutation helper produced
 five schema comparisons, including a removed variant and reordered Ray.
 Three request mutations and the field-order mutation were caught. Game
 construction, load callback ownership and panic recovery remain in Rust.
+
+### Event words and metadata
+
+The K cursor follows preorder node indices, retaining repetition counters
+on the borrowed schema. It requests discriminants, scalar values, byte
+payloads and string loans. The shared base parser and Display formatter
+handle floating point through unsigned bits. The 39 scalar rows include
+signed limits, narrow overflow, NaN, negative zero and subnormals. Walks
+use real event types and nested sequence / option / array values. Twenty
+one metadata rows cover both generations of fingerprints. Rust still
+collects the named declarations and maintains the sorted name index.

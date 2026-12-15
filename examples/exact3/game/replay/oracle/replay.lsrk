@@ -614,3 +614,49 @@ fn gr_check_shape(row: Slice[u8]) -> bool:
 	let diff=gr_shape_match(a: a.take(n), b: a.tail(n), edit left: left.as_mut_slice(), edit right: right.as_mut_slice(), edit pairs: pairs.as_mut_slice())
 	if diff.code!=row.read_u32_le(0): return false
 	return diff.code==0 or diff.id==row.read_u64_le(4)
+
+fn gr_check_atom(row: Slice[u8]) -> bool:
+	var dst: FixedArray[u8, 8]=fixed_new()
+	var text: FixedArray[u8, 512]=fixed_new()
+	let kind=row.read_u32_le(0)
+	let n=row.read_u32_le(4)
+	let s=row.tail(8)
+	let k=s.read_u32_le(n)
+	let expected=s.tail(n+4)
+	let count=gr_atom_read(edit dst: dst.as_mut_slice(), kind:, word: s.take(n))
+	if k==0: return count==GD_NONE
+	if k!=count or not gd_match(src: dst.as_slice(), pat: expected.take(k), at: 0): return false
+	let len=gr_atom_text(edit dst: text.as_mut_slice(), kind:, src: expected.take(k))
+	return len==expected.len-k and gd_match(src: text.as_slice(), pat: expected.tail(k), at: 0)
+
+fn gr_check_walk(row: Slice[u8]) -> bool:
+	var nodes: FixedArray[u64, 512]=fixed_new()
+	let n=row.read_u32_le(0)
+	let shape=row.tail(4).take(n)
+	let data=row.tail(4+n)
+	var q=gr_walk_begin(shape:, edit nodes: nodes.as_mut_slice())
+	var r=gd_reader()
+	for i in 0..<128:
+		if q.code!=0 or r.code!=0: return false
+		if q.kind==19: return r.pos==data.len
+		var value: u32=0
+		if q.kind<11:
+			let word=gd_read(edit r:, src: data, kind: q.kind)
+		else if q.kind==11 or q.kind==18:
+			let size=gd_blob(edit r:, src: data, text: q.kind==11)
+		else if q.kind==14:
+			value=as_u32(gd_read(edit r:, src: data, kind: 0))
+		else if q.kind==12 or q.kind==16:
+			value=as_u32(gd_read(edit r:, src: data, kind: 3))
+		q=gr_walk_next(edit nodes: nodes.as_mut_slice(), state: q, value:)
+	return false
+
+fn gr_check_variant(row: Slice[u8]) -> bool:
+	let printed=gr_metadata_printed(row)
+	let v=gr_variant_read(src: row, pos: 1, printed:)
+	if v.code!=0 or v.end!=row.len: return false
+	if v.start!=1+gr_metadata_minimum(printed): return false
+	if not printed: return v.fingerprint==0
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let n=gr_variant_write(edit dst: dst.as_mut_slice(), tag: v.tag, fingerprint: v.fingerprint, name: row.tail(v.start))
+	return n==row.len-1 and gd_match(src: dst.as_slice(), pat: row.tail(1), at: 0)

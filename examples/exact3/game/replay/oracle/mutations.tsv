@@ -81,3 +81,6 @@ confirm	q.tick=q.tick+1	q.tick=q.tick+2
 confirm	if through>=now: return 998	if through>now: return 998
 shape	if left[u+3]!=right[v+3]	if left[u+3]==right[v+3]
 request	s.steps=state.steps+1	s.steps=state.steps+2
+walk	if nodes[parent+7]>1	if nodes[parent+7]>2
+atom	if word>=limit/2: word=word|(0-%limit)	if word>=limit/2: word=word
+variant	if printed: return 16	if printed: return 8

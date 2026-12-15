@@ -314,3 +314,20 @@ record GrRun:
 record GrShapeDiff:
 	code: u32
 	id: u64
+
+record GrWalk:
+	node: u32
+	kind: u32
+	count: u32
+	id: u64
+	empty: u32
+	code: u32
+
+record GrDeclared:
+	tag: u32
+	fingerprint: u64
+	start: u32
+	end: u32
+	code: u32
+	at: u32
+	why: u32

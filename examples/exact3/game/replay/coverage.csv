@@ -3,7 +3,7 @@ game/replay/examples/replay_wasm.rs,96,example,complete,2,types.lsrk wasm.lsrk,K
 game/replay/src/capsule.rs,339,src,partial,2,capsule.lsrk,K lookup and frame wire and schema and ordered validation and folds. Rust owns capsule graph
 game/replay/src/cause.rs,186,src,complete,2,types.lsrk cause.lsrk,K selects rows and arguments and child conversions. Rust transports external enum fields and Display
 game/replay/src/codec.rs,390,src,complete,2,types.lsrk codec.lsrk,Part reader and writer and action cursor and save ordering. Host projects data and calls Sim inspect
-game/replay/src/events.rs,463,src,partial,2,events.lsrk,Shared core wire walk and replay category. Metadata and text pending
+game/replay/src/events.rs,463,src,partial,2,types.lsrk events.lsrk,K node walker and atom codec and variants. Rust still indexes names and collects declarations
 game/replay/src/history.rs,372,src,complete,2,types.lsrk history.lsrk,K chunk directory and record walk and spill and history play. Host supplies sink and Sim
 game/replay/src/keeper.rs,61,src,complete,2,types.lsrk keeper.lsrk,K owns pins and storage requests. Host lends words and opaque objects
 game/replay/src/lib.rs,88,src,untouched,0,,Root reexports and fault-enabled Rust facade still required

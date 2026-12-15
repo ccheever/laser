@@ -8,6 +8,7 @@ include!("capsule.rs");
 include!("codec.rs");
 include!("archive.rs");
 include!("recording.rs");
+include!("atoms.rs");
 include!("search.rs");
 include!("keeper.rs");
 #[allow(dead_code)]
@@ -93,6 +94,9 @@ fn main() {
     queue_vectors();
     confirm_vectors();
     contracts::sample();
+    atom_rows();
+    variants(&cases::valid());
+    variants(&Capsule::decode(&old).unwrap());
     pins();
     slots();
     claim::sample();
