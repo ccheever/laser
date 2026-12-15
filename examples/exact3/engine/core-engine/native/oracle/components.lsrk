@@ -434,3 +434,27 @@ fn test_ce_native_segment_break() -> bool:
 	var buf: FixedArray[u8,5]=fixed_new()
 	if ce_native_collapse(pool:,h:2,pos:0,edit dst:buf.as_mut_slice())!=4 or not buf.as_slice().eq_at(0,b"a\xe2\x80\x8b"): return false
 	return ce_native_collapse(pool:,h:11,pos:0,edit dst:buf.as_mut_slice())==5 and buf.as_slice().eq_at(0,b"a \xe2\x80\x8b")
+
+@export_abi
+fn test_ce_native_tab_visibility() -> bool:
+	let pool=b"xx\x0e\x00\x00\x00symbol:sf/star\x01\x00\x00\x00A\x01\x00\x00\x00B"
+	var r: FixedArray[u32,128]=fixed_new()
+	var e: FixedArray[u32,2]=fixed_new()
+	var work: FixedArray[u32,4]=fixed_new()
+	var buf: FixedArray[u8,32]=fixed_new()
+	r[36]=1
+	r[38]=2
+	r[47]=25
+	e[0]=64
+	e[1]=96
+	r[66]=1
+	r[68]=1
+	r[78]=20
+	r[98]=1
+	r[100]=1
+	r[109]=2
+	if ce_native_badge(r:r.as_slice(),e:e.as_slice(),pool:,root:64,edit work:work.as_mut_slice())!=20: return false
+	if ce_native_tab_spec(r:r.as_slice(),e:e.as_slice(),pool:,i:32,pos:0,edit work:work.as_mut_slice(),edit buf:buf.as_mut_slice())!=11 or not buf.as_slice().eq_at(0,b"1:A4:star0:"): return false
+	r[67]=1
+	if ce_native_badge(r:r.as_slice(),e:e.as_slice(),pool:,root:64,edit work:work.as_mut_slice())!=0: return false
+	return ce_native_tab_spec(r:r.as_slice(),e:e.as_slice(),pool:,i:32,pos:0,edit work:work.as_mut_slice(),edit buf:buf.as_mut_slice())==11 and buf.as_slice().eq_at(0,b"1:B4:star0:")
