@@ -26,9 +26,11 @@ the partial runtime. At 95645d51d state, windows, fields, native and snapshot
 had landed. Their requests need no shared declaration changes. The file assignments are frozen. Their boundaries
 are listed in PLAN.md and GROUPS.tsv.
 
-* build.rs has a bounded JSON image from the schema port. The reader's
-  depth limit is 64. Rust panic text and the full serde_json input domain
-  remain outside the comparison. K decides requests, completion, capacity,
+* build.rs uses base_pull with serde_json's default depth limit.
+  Rust panic text and the full serde_json input domain remain outside
+  the comparison. The adapter reserves 16 times the input length plus
+  1,024 bytes each for output and image. The u32 capacity formula
+  rejects files larger than 268,435,391 bytes. K decides requests, completion, capacity,
   configuration, emission and whether the file can be written.
 * border.rs needs the actual core-plan paint reader and lookup of parent
   sites and strings. K reads plan literals. The remaining lookups and writes to the Rust scene

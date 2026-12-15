@@ -85,7 +85,7 @@ def assemble(groups, order):
         order.append(relative)
         chunks.append('\n'.join(body) + '\n')
     for path in ('vendor/kernel/schema/types', 'vendor/base/004/text', 'vendor/kernel/schema/common',
-                 'vendor/base/004/fields', 'vendor/base/004/radix', 'vendor/base/004/number',
+                 'vendor/base/004/fields', 'vendor/base/004/radix', 'vendor/base/004/number', 'vendor/base/004/pull',
                  'vendor/kernel/schema/numbers', 'vendor/kernel/schema/build/json',
                  'vendor/kernel/schema/node', 'vendor/kernel/schema/paint_order'):
         add(Path(path + '.lsrk'))

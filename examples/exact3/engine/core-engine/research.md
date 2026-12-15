@@ -660,3 +660,40 @@ source hash are in oracle/adapter/development.json. The file retains
 passed=false for the whole crate because these selected suites cannot
 establish the full gate. Adding cp_tabs made 96 inputs, 6,531 approved
 sites and 7,284 residual checks for each target.
+
+## Scene catalogue at the serde_json recursion boundary
+
+[observed] Tested the original Cargo build script, the earlier schema
+adapter and the new K adapter on a catalogue with an extra nested value.
+At 64 containers all three succeeded. At 65 and 127 the old adapter
+exited 101 while the original and the new adapter succeeded. At 128 all
+three exited 101. For an unused value of 1e999 the previous scanner
+accepted the number and returned zero. Stock and the new adapter both
+exited 101.
+
+The new visitor consumes base 004 pull events. Its 135-word parser state
+contains 127 container slots. Each container owns a suffix of the offset
+stack. On close the visitor writes the directory and releases that suffix.
+The lookup order continues to use the last field of each name, including
+escaped duplicate keys. Nonstring values for a row name or feature need
+only a tag. Nothing commits before the trailing-space event. The schema
+string decoder reads a span already accepted by base_pull. The unchanged
+pull.lsrk snapshot imports the same text and radix files as the rest of
+the build. An older schema compiler is still available to the group join.
+
+[observed] The generated Rust oracle copies the original sides_visit body
+to scratch and replaces only input and Cargo watch output. It treats an
+unwind as a refusal and a K trap as a failure. Using seed 55cf090b, all
+1,000,000 cases agreed, 585,410 exact visitors and 414,590 refusals.
+The corpus varies duplicate keys, escaped strings, malformed UTF-8,
+all byte values, nested arrays, skipped values, extreme numbers, flag
+types, sparse extensions and truncation. The original host comparisons
+still cover eight flag combinations, four host faults and 25 small inputs.
+The generator compares output and admission. It does not compare the
+wording of Rust panics.
+
+[observed] Both targets built with 531 approved and 359 residual sites.
+All 37 tests passed on three arms and Wasm and all 18 targeted faults
+failed value tests. The extra host probes compared 1e999, 1e-999 and
+the two documents just inside and outside the recursion limit.
+See oracle/catalogue-comparison.json for this slice.
