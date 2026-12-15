@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/src/build/ahap.rs,420,src,complete,1,tape.lsrk escapes.lsrk schema.lsrk ahap.lsrk,Validation and ordered decoded waveform paths with first refusal
-apple/tool/src/build/haptics.rs,541,src,complete,1,hooks.lsrk select.lsrk playback.lsrk manifest.lsrk,Cue and resource selection plus admission staging and Swift generation
+apple/tool/src/build/ahap.rs,420,src,complete,2,tape.lsrk escapes.lsrk schema.lsrk ahap.lsrk,Validation and ordered decoded waveform paths with first refusal
+apple/tool/src/build/haptics.rs,541,src,complete,2,hooks.lsrk select.lsrk playback.lsrk manifest.lsrk,Cue and resource selection plus admission staging and Swift generation
 apple/tool/tests/haptic_playback.rs,44,test,replayed,2,oracle/probe.lsrk,Two Swift command lines with macOS execution and flag mutation
