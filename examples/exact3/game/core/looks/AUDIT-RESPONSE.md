@@ -2,6 +2,15 @@
 
 ## Final audit at 49a000de2
 
+The follow-up [receipt](evidence.json) comes from one clean archive
+at 5bf3ad863 on Linux x86-64 with compiler 9d7587d8. The 138 main
+and 77 fixture cases passed native, ASan/UBSan, Pilot and Wasm.
+The run compared 13 million generated operations and 12 panics.
+It rejected 80 production mutations and two fixture controls. The
+original suites passed 887 core tests with 19 ignored and 261 session
+tests with none ignored. All 20 bypasses failed their original tests.
+The shared ledger now accepts all eleven Looks rows.
+
 The reviewer verified the two complete rows, all nine other coverage
 statuses and the prior fixes. All twelve independent mutations were
 already rejected somewhere in the check. The following additions make

@@ -605,3 +605,21 @@ The combined 190-source library passed both native64 and wasm32 on
 sites, leaving 5,317 checks. The group build without RUST_TREE,
 EXACT3_BASE, EXACT3_PIN or KPORT yielded the same K, static library
 and Wasm bytes as the full archive.
+
+The final group check used one clean archive of 5bf3ad863 with
+LANE, LANE_ROOT, KPORT and EXACT3_BASE unset. Before and after hashes
+of the extracted paths, modes and contents were identical. The driver
+regenerated 810 primary records, 18 private records from 20 tests,
+84 spare observations and the two mismatch diagnostics. All 138 main
+and 77 fixture cases passed native -O3, ASan/UBSan, Pilot and Wasm.
+The 12 panic comparisons and 13 million generated comparisons agreed.
+Of 82 targeted controls, 80 change production and two test ProbeScene
+fixture switches. Every control failed its target as expected.
+
+The Rust overlay passed 887 core tests with 19 ignored and 261
+session tests with none ignored. All 18 core and two session bypasses
+failed their selected tests. The individual aggregate ledger on this
+integration revision accepts the complete Looks ledger, including
+the two partial files and the seven replayed test files. The earlier
+Delivery pin failure is resolved. No file outside Looks was changed
+by this group in the repository.
