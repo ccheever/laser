@@ -43,6 +43,7 @@ def run(rung, name, args, cwd=Path(".")):
         entry["passed"], entry["failed"], entry["ignored"] = counts
     for key, pattern in [
         ("inputs_per_entry", r"(\d+) generated inputs per entry"),
+        ("entries_observed", r"(\d+) K entries observed"),
         ("bypasses_rejected", r"(\d+) adapter bypasses rejected"),
         ("process_cases", r"(\d+) CLI status and stream comparisons matched"),
         ("wasm_tests", r"(\d+) wasm tests passed"),
@@ -54,6 +55,7 @@ def run(rung, name, args, cwd=Path(".")):
         ("survived", r"refused, (\d+) survived"),
         ("snapshot", r"files match (\d+)"),
         ("vectors", r"(\d+) native vectors matched"),
+        ("stable_race_inputs", r"(\d+) distinct race inputs verified on stable fixtures"),
         ("tests", r"(\d+)/\d+ passed \(Native"),
         ("mutations_refused", r"(\d+) mutations rejected"),
         ("guard", r"(\d+) matched put decisions"),
@@ -90,8 +92,7 @@ reference = stage(2, "reference")
 harvest = stage(2, "harvest")
 if harvest["exit"] == 0:
     rows = [json.loads(row) for row in (s / "answers.jsonl").read_text().splitlines()]
-    harvest.update(race_observations=sum(1 for r in rows if r.get("race")),
-                   snapshots=sum(1 for r in rows if not r.get("race")),
+    harvest.update(snapshots=sum(1 for r in rows if not r.get("race")),
                    direct_observations=len(json.loads((s / "stock-api.json").read_text())))
 stage(2, "slice")
 build = stage(1, "build")
