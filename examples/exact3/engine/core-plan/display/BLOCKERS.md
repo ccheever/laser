@@ -1,0 +1,123 @@
+# Display group
+
+## Rung 3 blocked on the reference census
+
+In the unmodified Exact3 fa6a2bcc workspace with Rust 1.100.1, run
+
+```sh
+EXACT_CORE_PLAN_CENSUS_OUTPUT="$CARGO_TARGET_DIR/display-stock.tsv" \
+  cargo test --offline --locked --no-fail-fast -p exact-core-plan --test census
+```
+
+Cargo exits 101. The failure occurs before installing any replacement.
+The observer and the K adapter reproduce it.
+
+```
+engine/core-plan/tests/census.rs:344:9
+census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger
+engine/core-plan/tests/census.rs:355:10
+called `Result::unwrap()` on an `Err` value: Any { .. }
+test app_and_declared_fixture_plans ... FAILED
+```
+
+The default tests/census.tsv has 81 apps, 101 plans and 16 fixtures.
+The emitted census has 83 apps, 103 plans and 16 fixtures. The extra plans
+are frame and web-fixture/routes/appearance. There are also count changes
+including scroll margins and padding for apple-appearance. All three
+candidate files have the same SHA-256 digest.
+
+```
+7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904
+```
+
+The reference owner needs to reconcile the ledger and inputs at the pin.
+The port leaves the ledger, app set and tests unchanged.
+
+## Other integration findings
+
+The lead's combined build at c9e7aed83 plus display edits needs the
+bytecode and links provider definitions listed in display/NOTES.md.
+The unsupplemented build returned the following diagnostics.
+
+```
+[LSR0102] unknown K function `plan_read_code`
+[LSR0102] unknown identifier `PLAN_NONE`
+[LSR0102] unknown K function `base_read_decimal`
+```
+
+The supplemental scratch build passed. Only the lead can adjust the join.
+
+Two candidates for the dependent check already failed on stock Rust.
+The direct dependent exact-engine-origin passed and is used by check.sh.
+The stock command prefix for the trials was
+`cargo test --offline --locked -p exact-core-plan`.
+
+- `-p exact-core-link` failed compiling example product_textgrid.
+  Adding `--lib --tests --no-fail-fast` failed compiling test unread.
+
+```
+error[E0063]: missing field `clipboard` in initializer of `Links`
+ --> engine/core-link/examples/../tests/fixtures/products/textgrid.expr:1:1
+error[E0063]: missing field `clipboard` in initializer of `Links`
+ --> engine/core-link/tests/fixtures/products/unread.expr:1:1
+```
+
+- `-p exact-core-layout --no-fail-fast` failed the plan census and
+  three layout tests.
+
+```
+table::every_site_names_a_call at engine/core-layout/tests/growth/table.rs:661:9
+assertion `left == right` failed: layout/api/src/style.rs:800
+  left: Some("}")
+ right: Some("let end = (self.offset + TEXT_PART_BYTES).min(text.len());")
+a_long_ascii_run_keeps_one_grapheme_table at engine/core-layout/tests/turns.rs:576:9
+assertion `left == right` failed: 65544-byte allocations
+  left: 2
+ right: 3
+census::every_public_call_has_a_place at engine/core-layout/tests/turns/census.rs:311:9
+LayoutJob::txn_set_text_style is a public call with no place in engine/core-layout/tests/turns/census.rs
+```
+
+## Friction
+
+On macOS 27, even the following test needs the system linker.
+
+    pub fn test_small() -> bool:
+        return true
+
+The carried-style test in tier2.rs hit the same failure under laser test.
+
+    ld64.lld: error: could not load TAPI file at /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/lib/libm.tbd: malformed file
+    /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/lib/libm.tbd:4:20: error: unknown architecture
+
+Used CCC_OVERRIDE_OPTIONS=x-fuse-ld=lld for laser test. Prefer automatic
+selection of the system linker for SDKs lld cannot parse. No K change.
+
+The stock release crate also requires -Clto=thin for the oracle on macOS.
+Initial rustc output included "Unknown attribute kind (105) (Producer:
+'LLVM23.1.5-rust-1.100.1-stable' Reader: 'LLVM APPLE_1_2100.4.1.1_0')".
+
+DisplayScope and OffsetBases use a caller loan such as
+`edit w: Slice[u32]` plus explicit offsets and request codes. The same
+source must build for wasm32 and native. I would use a scoped growable
+arena with typed rows and borrowed views on both targets if available.
+Shared integer record imports help native declarations. They still cannot
+express the borrowed plan and mutable loans in a shared record. The group
+uses the prescribed join for the ABI and wasm32 replay. No additional
+compiler defect is needed to explain the census.
+
+Two local harness errors were corrected before collecting evidence.
+The first harvest got
+
+    error[E0689]: can't call method `checked_sub` on ambiguous numeric type `{integer}`
+
+An explicit integer width fixed it. A first fault selector failed
+`assert base.count(old)==1` because typography also tested 204. The selector
+now includes the next comparison. The first full mutation run reported
+
+    SURVIVED frames.lsrk:60  `mode==0` -> `false`
+    RuntimeError: mutation check incomplete
+
+A duplicate-caller case now
+requires rejection even when both caller IDs match. The research note
+describes other cases added during development.
