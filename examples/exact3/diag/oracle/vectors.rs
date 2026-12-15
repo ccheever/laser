@@ -1,3 +1,7 @@
+mod adapter_probe {
+    use exact_diag as api;
+    include!("probe.rs");
+}
 include!("capture.rs");
 use exact_diag::catalog::{Entry, FixtureFile, ENTRIES};
 use exact_diag::{
@@ -438,6 +442,11 @@ fn builders() {
 }
 
 fn reviewer() {
+    std::fs::write(
+        std::env::var("PROBE_ANSWERS").unwrap(),
+        adapter_probe::exercise(|_, _| {}),
+    )
+    .unwrap();
     let id = ids::FIX_EDIT_INVALID;
     let json = |d: &Diagnostic| serde_json::to_vec(d).unwrap();
     static INPUT: &[FixtureFile] = &[FixtureFile {
@@ -463,7 +472,12 @@ fn reviewer() {
         let metadata =
             serde_json::to_vec(&(id.class, id.severity, id.title, entry.layer, entry.rule))
                 .unwrap();
-        send(9, &archive(std::slice::from_ref(&entry)), &metadata, entry.explain().as_bytes());
+        send(
+            9,
+            &archive(std::slice::from_ref(&entry)),
+            &metadata,
+            entry.explain().as_bytes(),
+        );
     }
     for depth in [62, 63, 64, 70] {
         let mut d = Diagnostic::new(id, "root");

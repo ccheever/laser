@@ -34,3 +34,20 @@ pub fn render_argv(a:&[String])->String{crate::string(2,&crate::encode(a),&[])}
 (d/'diag/build.rs').write_text(Path('oracle/adapter/build.rs').read_text())
 (src/'abi.rs').write_text(Path('oracle/adapter/abi.rs').read_text())
 (src/'bounds.rs').write_text(Path('oracle/bounds.rs').read_text())
+with (src/'lib.rs').open('a') as lib_out:
+    lib_out.write('''
+#[cfg(test)]
+mod audit {
+    use crate as api;
+    include!("probe.rs");
+    #[test]
+    fn adapter_calls_k() {
+        crate::k::take_calls();
+        let answers = exercise(|expected, name| {
+            assert_eq!(crate::k::take_calls(), expected, "K bypassed in {name}");
+        });
+        assert_eq!(answers.as_bytes(), include_bytes!(env!("PROBE_ANSWERS")).as_slice());
+    }
+}
+''')
+(src/'probe.rs').write_text(Path('oracle/adapter/probe.rs').read_text())
