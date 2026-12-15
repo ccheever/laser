@@ -1,0 +1,70 @@
+// Benchmark entries. Each decodes or classifies reps times into cleared
+// arenas and returns a checksum Rust's loop also computes. The footprint
+// entry reports the elements one decode leaves in each arena.
+@export_abi
+pub fn plan_account_bench_classify(data: Slice[u8], reps: u32) -> u32:
+	facets no_gc, fuel
+	var view=plan_codec_view()
+	var spans: Arena[PlanText]=arena_new(0)
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	let error=plan_codec_read(data:, admitted: plan_schema_all_mask(), mode: PLAN_CODEC_GUI, entry: b"", lent: true, edit view:, edit spans:, edit tables:, edit cells:)
+	if error.tag!=0: return PLAN_NONE
+	let code=data.tail(view.code.offset).take(view.code.len)
+	var dst: Arena[PlanResourceSource]=arena_new(0)
+	var sum: u32=0
+	for _ in 0..<reps:
+		dst.clear()
+		if plan_needs_account_classification(tables:, cells:, data:, spans:, code:): sum=sum+%1
+		if plan_resource_sources(tables:, cells:, data:, spans:, code:, edit dst:)!=0: return PLAN_NONE
+		sum=sum+%dst.len
+	return sum
+
+@export_abi
+pub fn plan_account_bench_decode(frame: Slice[u8], paged: bool, reps: u32, edit normalized: Slice[u8], edit scratch: Slice[u32], edit map: Slice[u64], edit footprint: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var view=plan_codec_view()
+	var spans: Arena[PlanText]=arena_new(0)
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var sites: Arena[PlanWriteSite]=arena_new(0)
+	var work: Arena[u64]=arena_new(0)
+	var parts: Arena[PlanServedPart]=arena_new(0)
+	var texts: Arena[PlanText]=arena_new(0)
+	var pagings: Arena[PlanPaging]=arena_new(0)
+	var sum: u32=0
+	if footprint.len<9: return PLAN_NONE
+	for _ in 0..<reps:
+		spans.clear()
+		tables.clear()
+		cells.clear()
+		sites.clear()
+		work.clear()
+		parts.clear()
+		texts.clear()
+		pagings.clear()
+		var opened=plan_collection_opened(d: plan_collection_empty(), source: b"")
+		var visits: u32=0
+		var instructions: u32=0
+		var block=PlanBytes(offset: 0, len: 0)
+		var e=plan_collection_status(name: plan_collection_empty_text(), reason: 0)
+		if paged:
+			e=plan_collection_plan_decode_paged(source: frame, admission: 0, charged: true, edit normalized:, edit scratch:, edit map:, edit opened:, edit view:, edit spans:, edit tables:, edit cells:, edit sites:, edit work:, edit parts:, edit texts:, edit visits:, edit instructions:, edit pagings:, edit served: block)
+			if e.tag!=0: return PLAN_NONE
+			sum=sum+%pagings.at(opened.paging).max_pages
+		else:
+			var partition=plan_account_keep_sealed()
+			e=plan_collection_plan_decode_account(source: frame, admission: 0, reader: 1, charged: true, edit normalized:, edit scratch:, edit map:, edit opened:, edit view:, edit spans:, edit tables:, edit cells:, edit sites:, edit work:, edit parts:, edit texts:, edit visits:, edit instructions:, edit partition:, edit origin: block)
+			if e.tag!=0: return PLAN_NONE
+			sum=sum+%as_u32(partition.policy)+1
+		sum=sum+%sites.len
+	footprint[0]=as_u64(spans.len)
+	footprint[1]=as_u64(tables.len)
+	footprint[2]=as_u64(cells.len)
+	footprint[3]=as_u64(sites.len)
+	footprint[4]=as_u64(work.len)
+	footprint[5]=as_u64(parts.len)
+	footprint[6]=as_u64(texts.len)
+	footprint[7]=as_u64(pagings.len)
+	footprint[8]=as_u64(view.code.len)
+	return sum

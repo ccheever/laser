@@ -573,3 +573,38 @@ for any group:
 `oracle/format_inputs.py launch` is a new capture mode. It runs only
 launch_set and does not change the default or format captures or their
 pinned hashes.
+
+## Gate at 334d45695 and account
+
+### Gate failures (cycle N6P50kyP, compiler 91ed8193)
+
+- code, semantics and values failed linking their Rust oracles:
+  "failed to get bitcode from object file for LTO (Can't find section
+  .llvmbc)". Cause: since 13ebb8753 (15:26) oracle/setup.sh sets
+  `CARGO_PROFILE_RELEASE_LTO=false`, so Cargo builds exact_plan without
+  embedded bitcode, and these oracles (and texts' driver) pass `-Clto`
+  to rustc. The lead removed `-Clto` from those four rustc calls; they
+  keep `-Copt-level=3` (and `-Ccodegen-units=1` where they had it).
+  Rust timings these drivers print are now without cross-crate LTO, so
+  they are not comparable with numbers recorded before.
+- texts failed in oracle/records.py: `assert s.count(page)==1`. texts
+  joins its own source, which does not reach values/page.lsrk.
+  records.py now splits the page entry only when the source holds it.
+- An account check running beside the gate shares CARGO_TARGET_DIR.
+  Cargo serializes on its lock, but the uplifted
+  `release/libexact_plan.rlib` belongs to the last build. Oracles
+  should take the rlib Cargo reports for their own build.
+
+### account (lead)
+
+The lead ported account.rs, paging.rs and units.rs. account/check.sh
+replays 112 Rust classifications and 1,041 Rust envelope records and
+refuses 27 + 50 seeded edits. No shared declaration changed: the
+existing `PlanPaging`, `PlanAccountPartition` and the `account`,
+`paging` and `classification` words of `PlanCollectionPlan` carry the
+state. `opened.paging` indexes a caller `Arena[PlanPaging]`, and
+`classification` keeps the answer in its low two bits and the
+computation count above them. Rust's `read` function argument is a
+reader number (0 decode_flat, 1 decode, 2 decode_served_extended, 3
+decode_extended). collection_tests may now start: format and account
+are done.
