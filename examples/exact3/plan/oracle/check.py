@@ -1,4 +1,5 @@
 """Rebuild from the lane pins. Only a successful run awards evidence."""
+import groups
 import csv
 import hashlib
 import json
@@ -69,6 +70,8 @@ def run(rung, *cmd, cwd=work, output=None):
     return log
 
 def join(name, parts):
+    if 'reader' in parts:
+        parts=['vendor/base/text',*parts]
     path = work/(name+'.lsrk')
     path.write_text(''.join((src/(p+'.lsrk')).read_text()+'\n' for p in parts))
     return path
@@ -136,7 +139,28 @@ def bench():
         *['-Ldependency='+p for p in dirs],'-L','.', '-l','static=entry','-o','bench')
     print(run(0,'./bench'))
 
+def combined():
+    paths=groups.sources()
+    evidence['joined_sources']=[str(p.relative_to(src)) for p in paths]
+    target=work/'all.lsrk'
+    target.write_text(groups.combine(paths))
+    run(1,'python3',oracle/'records.py',target,output='imports.log')
+    imports=json.loads((work/'imports.json').read_text())
+    evidence['imports']={k:imports[k] for k in ['supported','rejected','used','check','build','page']}
+    run(1,laser,'verify','imported.lsrk','--lean','--json',output='imported.json')
+    run(1,laser,'build','imported.lsrk','--release','--lean','--static-lib','libimported.a',
+        '--emit-abi','importedabi',output='imported.log')
+    build('all')
+    results=groups.checks(work)
+    evidence['groups']=results
+    for g,r in results.items():
+        if 'evidence' in r:
+            for pin in ('exact3_pin','compiler_pin'):
+                assert r['evidence'][pin]==evidence[pin],(g,pin)
+    return results
+
 def main():
+    results=combined()
     run(2,'bash',oracle/'harvest.sh',work,output='harvest.log')
     evidence['vectors_sha256'] = {p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(work.glob('*.bin'))}
     expected = {'entry':10521,'reader':14077,'pool':336,'write':269}
@@ -179,6 +203,7 @@ def main():
     run(2,'cargo','test','--offline','--locked','--release','-p','exact-plan',cwd=root/'rust',output='stock.log')
     integrated()
     evidence['files'] = {'plan/src/entry.rs':3,'plan/src/bytes.rs':3,'plan/src/lib.rs':1,'plan/src/pool.rs':3}
+    groups.aggregate(results,evidence['files'])
     with (src/'coverage.csv').open() as f:
         rows = list(csv.DictReader(f))
     assert len({r['rust_path'] for r in rows}) == len(rows) == 41
