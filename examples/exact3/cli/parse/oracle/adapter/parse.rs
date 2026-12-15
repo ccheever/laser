@@ -14,19 +14,19 @@ pub const COMMAND: &str = "command";
 pub struct CommandLine {
     pub argv: Vec<String>,
     pub text: String,
-    packet: Vec<u8>,
+    pub(crate) packet: Vec<u8>,
 }
-struct Reader<'a>(&'a [u8]);
+pub(crate) struct Reader<'a>(pub(crate) &'a [u8]);
 impl<'a> Reader<'a> {
-    fn take(&mut self, n: usize) -> &'a [u8] {
+    pub(crate) fn take(&mut self, n: usize) -> &'a [u8] {
         let (a, b) = self.0.split_at(n);
         self.0 = b;
         a
     }
-    fn num(&mut self) -> usize {
+    pub(crate) fn num(&mut self) -> usize {
         u32::from_le_bytes(self.take(4).try_into().unwrap()) as usize
     }
-    fn text(&mut self) -> String {
+    pub(crate) fn text(&mut self) -> String {
         let n = self.num();
         String::from_utf8(self.take(n).to_vec()).unwrap()
     }
@@ -40,7 +40,7 @@ impl<'a> Reader<'a> {
         let argv = (0..self.num()).map(|_| self.text()).collect::<Vec<_>>();
         Fix::command(title, level, argv)
     }
-    fn diag(&mut self) -> Diagnostic {
+    pub(crate) fn diag(&mut self) -> Diagnostic {
         let id = match self.num() {
             1 => ids::CLI_MISSING_VERB,
             2 => ids::CLI_UNKNOWN_VERB,
