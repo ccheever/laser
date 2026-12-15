@@ -24,3 +24,6 @@ slot==0 and arity==	slot==99 and arity==
 if kind!=1: return 2	if kind==1: return 2
 if kind==0: return 1	if kind==0: return 0
 return 343	return 344
+if completed<2	if completed<1
+index: cur+1	index: cur
+if n==0: return 352	if n==0: return 0

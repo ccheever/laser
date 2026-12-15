@@ -143,3 +143,54 @@ fn st_avoid(start,obs: GMV3,q: GMQuat,radius: f32,horizon: u32,l: StLimits) -> S
 	if l.fault==17: s=st_motion(q:,want: dir,speed:,l:)
 	if l.fault==16: return s
 	return StSteer(v: st_guard(v: s.v,start:,goal: obs,l:,avoid: true,radius: r),q: s.q)
+
+// Operations 0..4 direct, 6 arrive, 7 flee, 8 follow, 9 weighted,
+// 10 priority. Return a field id for the adapter to attach the raw payload.
+@export_abi
+pub fn st_arguments(op: u32,a: Slice[u32],n,index: u64) -> u32:
+	if a.len!=15: return 1
+	if op==6:
+		if st_scalar(a[14])!=0: return 11
+		if st_scalar(a[13])!=0: return 10
+		if st_radial(slow: a[14],reached: a[13])!=0: return 345
+	if op==7 and st_scalar(a[13])!=0: return 12
+	let pose=st_pose(a.take(7))
+	if pose!=0: return pose
+	if op==3 or op==9: return 0
+	if op==8:
+		if st_scalar(a[14])!=0: return 13
+		if st_scalar(a[13])!=0: return 14
+		return st_cursor(n:,index:)
+	if op==10:
+		if st_scalar(a[13])!=0: return 15
+		if n==0: return 352
+		return 0
+	if st_vector(x: a[7],y: a[8],z: a[9])!=0:
+		if op==1: return 21
+		if op==2 or op==7: return 22
+		if op==4: return 23
+		return 20
+	if op==1 or op==2:
+		if st_vector(x: a[10],y: a[11],z: a[12])!=0: return 24
+	if st_scalar(a[13])!=0:
+		if op==1: return 14
+		if op==2: return 16
+		if op==4: return 12
+		return 10
+	return 0
+
+// The two random words are requested even when the turn limit is zero.
+@export_abi
+pub fn st_random_request(completed: u32) -> u32:
+	if completed<2: return completed
+	return 0xffffffff
+
+@export_abi
+pub fn st_waypoint(points: Slice[u32],p,r,stop: u32,n,cur: u64,stuck: bool) -> StWaypoint:
+	let code=st_cursor(n:,index: cur)
+	if code!=0: return StWaypoint(code:,index: cur,stop: 0)
+	let last=cur==n-1
+	let action=st_follow(points:,p:,r:,last:,stuck:)
+	if action==1: return StWaypoint(code: 1,index: cur+1,stop: 0)
+	if last: return StWaypoint(code: action,index: cur,stop:)
+	return StWaypoint(code: action,index: cur,stop: 0)

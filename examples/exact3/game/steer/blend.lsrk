@@ -43,6 +43,9 @@ pub fn st_candidate(c,a: Slice[u32],weight: u32,priority: bool,edit buf: MutSlic
 	let q=st_quat(a:,i: 3)
 	let v=st_read(a:,i: 0)
 	let l=st_context(c)
+	if not priority or l.fault!=12:
+		if st_vector(x: a[0],y: a[1],z: a[2])!=0: return 349
+		if st_rotation(x: a[3],y: a[4],z: a[5],w: a[6])!=0: return 350
 	let p=l.plane
 	let base=st_still(q: st_quat(a: c,i: 0),p:)
 	let turns=st_turns(base: base.q,q:)

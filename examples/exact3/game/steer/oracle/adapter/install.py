@@ -127,3 +127,36 @@ match port_ffi::st_pose(&[t.x,t.y,t.z,q.x,q.y,q.z,q.w].map(f32::to_bits)).unwrap
     344=>crate::refusal::bad_rot(name,q),_=>unreachable!()
 }''')
 p.write_text(t)
+p=src/'behaviours.rs'
+t=p.read_text()
+for name,op,args in [('seek',0,'target,Vec3::ZERO,reached,0.,0'),('arrive',6,'target,Vec3::ZERO,reached,slow_radius,0'),('pursue',1,'to,vel,stop,0.,lead_t'),('evade',2,'threat,vel,r,0.,lead_t'),('flee',7,'threat,Vec3::ZERO,radius,0.,0'),('avoid',4,'obs,Vec3::ZERO,radius,0.,horizon')]:
+    kernel={6:0,7:2}.get(op,op)
+    t=body(t,'pub fn '+name+'(',f'validate({op},from,{args.rsplit(",",1)[0]},0,0);direct({kernel},from,{args},lim,0,0)')
+t=body(t,'pub fn wander(','''validate(3,from,Vec3::ZERO,Vec3::ZERO,0.,0.,0,0);
+let mut words=[0;2];
+for done in 0.. {
+    let i=port_ffi::st_random_request(done).unwrap();
+    if i==u32::MAX{break}
+    words[i as usize]=roll(i);
+}
+direct(3,from,Vec3::ZERO,Vec3::ZERO,0.,0.,0,lim,words[0],words[1])''')
+t=body(t,'pub fn follow(','''validate(8,from,Vec3::ZERO,Vec3::ZERO,stop,wp_r,path.len(),idx);
+let t=from.translation;
+let mut cur=idx;
+loop {
+    let e=path[cur];
+    let a=[t.x,t.y,t.z,e.x,e.y,e.z].map(f32::to_bits);
+    let r=port_ffi::st_waypoint(&a,plane_id(lim),wp_r.to_bits(),stop.to_bits(),path.len() as u64,cur as u64,is_fault!(lim,FollowStuck)).unwrap();
+    match r.code{
+        1=>cur=r.index as usize,
+        0=>return (direct(0,from,e,Vec3::ZERO,f32::from_bits(r.stop),0.,0,lim,0,0),cur),
+        _=>refusal::follow_waypoint(cur,e.x,e.y,e.z)
+    }
+}''')
+t=body(t,'pub fn blend_weighted(','''validate(9,from,Vec3::ZERO,Vec3::ZERO,0.,0.,steers.len(),0);
+combine(from,steers.iter().copied(),lim,false)''')
+t=body(t,'pub fn blend_priority(','''validate(10,from,Vec3::ZERO,Vec3::ZERO,thresh,0.,steers.len(),0);
+combine(from,steers.iter().copied().map(|s|(s,thresh)),lim,true)''')
+for sig in ['fn check_cand(','fn seek_impl(','fn wander_impl(']:
+    t=t.replace(item(t,sig),'')
+p.write_text(t+Path('oracle/adapter/arguments.rs').read_text())

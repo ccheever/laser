@@ -123,3 +123,18 @@ pub fn test_st_pose_precedence() -> bool:
 	if st_pose(a.as_slice())!=344: return false
 	a[6]=0x3f800000
 	return st_pose(a.as_slice())==0
+
+pub fn test_st_requests() -> bool:
+	if st_random_request(0)!=0 or st_random_request(1)!=1 or st_random_request(2)!=0xffffffff: return false
+	var a: FixedArray[u32,15]=fixed_new()
+	a[6]=0x3f800000
+	if st_arguments(op: 10,a: a.as_slice(),n: 0,index: 0)!=352: return false
+	a[14]=0xbf800000
+	a[0]=0x7f800000
+	if st_arguments(op: 6,a: a.as_slice(),n: 0,index: 0)!=11: return false
+	if st_arguments(op: 8,a: a.as_slice(),n: 0,index: 0)!=343: return false
+	var pts: FixedArray[u32,6]=fixed_new()
+	let r=st_waypoint(points: pts.as_slice(),p: 0,r: 0,stop: 99,n: 2,cur: 0,stuck: false)
+	if r.code!=1 or r.index!=1: return false
+	let end=st_waypoint(points: pts.as_slice(),p: 0,r: 0,stop: 99,n: 2,cur: r.index,stuck: false)
+	return end.code==0 and end.stop==99
