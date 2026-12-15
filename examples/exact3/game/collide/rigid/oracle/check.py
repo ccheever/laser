@@ -41,18 +41,33 @@ def rust(name):
     for p in pkgs:
         crate='exact_game_'+p.replace('-','_')
         flags+=['--extern',f'{crate}={dep}/lib{crate}.rlib']
-    run('rustc','--edition=2021','-Copt-level=3','-Coverflow-checks=yes',here/'oracle'/f'{name}.rs',
+    src=here/'oracle'/f'{name}.rs'
+    if name=='vectors':
+        paths=''.join(f'#[path="{game}/collide/rigid/src/{m}.rs"] mod {m};\n' for m in ('patch','exact','tally'))
+        (s/"round.rs").write_text((game/"collide/rigid/src/round.rs").read_text()+"\nuse crate::Has;")
+        paths+="mod round;\n"
+        (s/'vectors.rs').write_text(paths+'\n'+Path('oracle/private.rs').read_text()+src.read_text())
+        src=s/'vectors.rs'
+    run('rustc' ,'--edition=2021','-Copt-level=3','-Coverflow-checks=yes',src,
         '-L',f'dependency={dep}/deps',*flags,'-Clink-arg='+str(s/'rigid.o'),'-o',s/name,cwd=game)
+if sys.argv[1:]==['bench']:
+    rust('bench')
+    samples=run('/usr/bin/time','-l',s/'bench')
+    print(samples)
+    Path('oracle/bench.txt').write_text(samples)
+    sys.exit()
 rust('vectors')
 vectors=run(s/'vectors').splitlines()
 assert vectors
 Path('oracle/vectors.txt').write_text('\n'.join(vectors)+'\n')
 e['vectors']=len(vectors)
-suite=''
-for i,expr in enumerate(vectors):
-    suite+=f'pub fn test_rg_{i}() -> bool:\n\tfacets fuel\n\treturn {expr}\n'
+suite=Path('oracle/replay.lsrk').read_text()+'\n'
+groups=[vectors[i:i+64] for i in range(0,len(vectors),64)]
+for i,group in enumerate(groups):
+    data=''.join('\\x%02x'%b for line in group for n in line.split() for b in int(n).to_bytes(8,'little'))
+    suite+=f'pub fn test_rg_{i}() -> bool:\n\tfacets fuel\n\treturn rg_replay(b"{data}")\n'
 suite+='@export_abi\npub fn rg_vectors() -> u32:\n\tfacets fuel\n'
-for i in range(len(vectors)):suite+=f'\tif not test_rg_{i}(): return {i+1}\n'
+for i in range(len(groups)):suite+=f'\tif not test_rg_{i}(): return {i+1}\n'
 suite+='\treturn 0\n'
 tests=s/'suite.lsrk'
 def test(code,negative=False):
@@ -62,7 +77,7 @@ def test(code,negative=False):
     except ValueError: print(result[:1500]);raise
 r=test(body)
 print(str(r)[:400],flush=True)
-assert r['passed']>=len(vectors)
+assert r['passed']>=len(groups)
 e['three_arm_passed']=r['passed']
 run(laser,'build',tests,'--release','--lean','--target=wasm32','-o',s/'suite.wasm')
 run('node',here/'oracle/wasm.mjs')

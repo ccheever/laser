@@ -1,5 +1,6 @@
 use exact_game_rigid_source::Cells;
 fn main() {
+    private();
     let (lo, hi) = (i32::MIN, i32::MAX);
     let mut ranges = vec![
         [-3,lo,4,hi], [0,0,4,2], [7;4], [0,0,-1,-1], [2,0,5,3],
@@ -15,6 +16,8 @@ fn main() {
     }
     for [x,y,u,v] in ranges {
         let r=Cells{first:[x,y],last:[u,v]};
-        println!("rg_count(x: {x}, y: {y}, u: {u}, v: {v})=={}",r.count() as u64);
+        let mut answers=vec![r.count() as u64,(r.count()>>64) as u64,r.is_empty().into(),r.names_apart().into()];
+        if let Some([a,b])=r.halves(){answers.extend([Part::cell(a.last).bits(),Part::cell(b.first).bits()]);}
+        vector(0,&[Part::cell(r.first).bits(),Part::cell(r.last).bits()],&answers);
     }
 }
