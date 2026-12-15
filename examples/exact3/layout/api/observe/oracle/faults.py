@@ -21,14 +21,14 @@ seeds=[
     ('saved child serial','row[4]==serial','row[4]!=serial'),
     ('fresh question epoch','c[4]=epoch','c[4]=1'),
     ('fresh refusal','if reply==3: return 3','if reply==3: return 2'),
-    ('fresh release','LA_OBS_SOME|value','LA_OBS_SOME|c[5]'),
+    ('fresh release','c[6]=LA_OBS_SOME|value','c[6]=LA_OBS_SOME|c[5]'),
 
     ('overlay charge','cost=5','cost=1'),
     ('yield resume','c[5]=i+1','c[5]=i+2'),
     ('mark mismatch','run!=serial or space','run==serial or space'),
     ('ancestry checkpoint','walked[0]!=64','walked[0]!=63'),
     ('previous child','row[9]!=0 or row[8]!=0','row[9]!=0 and row[8]!=0'),
-    ('abandon suspended frame','if waiting: return 2','if waiting: return 1'),
+    ('abandon suspended frame','if waiting: return 2\n\treturn 1','if waiting: return 1\n\treturn 1'),
     ('leaf membership','available==la_obs_flag','available!=la_obs_flag'),
     ('set insertion','values[i]=values[i-1]','values[i]=values[i]'),
 
@@ -48,7 +48,7 @@ seeds=[
 def faults(src):
     result=[]
     for name,a,b in seeds:
-        assert a in src,a
+        assert src.count(a)==1,(name,a,src.count(a))
         path=OUT/'fault.lsrk'
         path.write_text(src.replace(a,b,1))
         env=dict(os.environ)
