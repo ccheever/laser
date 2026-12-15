@@ -851,3 +851,7 @@ The next state and direct class checkpoint passed 170 focused tests
 using 1,888 additional answers, including 1,024 source selection
 results. The expanded Rust adapter requires the new state calls and
 class_single on the mixed-state probe.
+The state and direct class suite passed all 1,965 tests natively and
+in Wasm with 30,125 captured Rust answers. Upstream was unchanged
+at 16:52 UTC. The older 3b5476346 integration passed its three limit
+and two session cases.

@@ -1047,3 +1047,5 @@ The 170 focused tests passed with 4,548 of 7,287 sites certified
 on the production library. Full replay and adapter counts follow
 separately. The adapter still calls the expression compiler, source
 selection and disabled-look services and materializes syntax nodes.
+Both full replays passed 1,965 tests with 30,125 captured answers.
+Wasm approved 35,534 of 38,849 sites and retained the other checks.
