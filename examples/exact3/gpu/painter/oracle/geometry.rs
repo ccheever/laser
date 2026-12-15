@@ -73,4 +73,32 @@ pub fn harvest() {
         flatten(&p, Transform::translate(f(), f()), true, 512);
     }
     flatten(&p, Transform::scale(f32::NAN, 1.), true, 1);
+    for cap in [LineCap::Butt, LineCap::Round, LineCap::Square] {
+        for join in [LineJoin::Miter, LineJoin::Round, LineJoin::Bevel] {
+            for closed in [true, false] {
+                let t = Transform::translate(1., 2.).multiply(Transform::scale(2., 0.75));
+                let style = StrokeStyle {
+                    width: 3.25,
+                    cap,
+                    join,
+                    miter_limit: 1.75,
+                };
+                let cs = vec![Contour {
+                    points: vec![[1., 0.], [1., 0.], [6., 2.], [7., 5.], [6., 2.], [1., 0.]],
+                    closed,
+                }];
+                for credit in [3, 10, 1024] {
+                    let mut left = Allowance(credit);
+                    let result = stroke_within(cs.clone(), style, t, &mut left);
+                    vector(
+                        2,
+                        &pack::stroke_words(&cs, style, t),
+                        credit as u64,
+                        left.0 as u64,
+                        result.ok().map(|cs| pack::contour_words(&cs)),
+                    );
+                }
+            }
+        }
+    }
 }

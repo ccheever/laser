@@ -11,7 +11,11 @@ fn gp_replay(mode: u32,src: Slice[u32],credit,left: u64,answer: Slice[u8],refuse
 	var remaining: FixedArray[u64,1]=fixed_new()
 	remaining[0]=credit
 	dst[0]=0x12345678
-	let size=gp_path(src:,device: mode==1,edit credit: remaining.as_mut_slice(),edit dst: dst.as_mut_slice())
+	var size: u64=0
+	if mode==2:
+		size=gp_stroke(src:,edit credit: remaining.as_mut_slice(),edit dst: dst.as_mut_slice())
+	else:
+		size=gp_path(src:,device: mode==1,edit credit: remaining.as_mut_slice(),edit dst: dst.as_mut_slice())
 	if remaining[0]!=left: return false
 	if refused: return size==18446744073709551615 and dst[0]==0x12345678
 	if size!=as_u64(answer.len/4) or size>as_u64(dst.len): return false

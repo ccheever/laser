@@ -20,3 +20,14 @@ and publishes only complete results. The host still converts Vecs and retries
 a short output loan. The adapter runs from scratch/adapted, with the original
 tests. The dependent's first doctest link missed the generated rlib directory.
 The K workaround for the arena pop proof is in the lane blocker report.
+
+## Stroke expansion
+
+K owns deduplication, directions, joins, caps, winding correction, credit and
+patch clipping. The adapter passes the user contours, style and transform.
+54 additional cases cover all nine cap and join combinations with repeated
+points, an antipodal turn, both closure modes and three allowances. Both
+stroke seeds failed. All 51 dependent tests passed. Painter's six wgpu
+failures also occur on stock Rust. This is partial integration evidence.
+The device vendor is the available partial port. Keep joined geometry
+sources because the updated sibling imports exclude f32 and nested records.

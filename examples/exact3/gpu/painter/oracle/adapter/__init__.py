@@ -32,6 +32,11 @@ def integrate(s,r,run,e):
         ok.then_some(()).ok_or(Exhausted)''')
     for name,device in [('flatten_within','true'),('user_contours_within','false')]:
         replace(src/'path.rs','pub fn '+name+'(',f'crate::adapter::flatten(self,t,{device},left)')
+    replace(src/'stroke.rs','pub fn stroke_within(',"""let src=crate::pack::stroke_words(&cs,style,t);
+        let mut credit=[left.0 as u64];
+        let result=crate::adapter::output(|dst|gp_k::gp_stroke(&src,&mut credit,dst).unwrap());
+        left.0=credit[0] as usize;
+        result.map(|words|crate::adapter::contours(&words))""")
     env=dict(os.environ,RUSTDOCFLAGS="-L dependency="+str(s),RUSTC_WRAPPER=str(here/'wrapper.py'))
     results={}
     for name,subdir in [('exact-gpu-painter','gpu'),('exact-canvas-painter','.')]:

@@ -30,3 +30,15 @@ pub fn contour_words(cs: &[Contour]) -> Vec<u32> {
     }
     words
 }
+
+pub fn stroke_words(cs: &[Contour], style: StrokeStyle, t: Transform) -> Vec<u32> {
+    let mut words = t.0.map(f32::to_bits).to_vec();
+    words.extend([
+        style.width.to_bits(),
+        style.cap as u32,
+        style.join as u32,
+        style.miter_limit.to_bits(),
+    ]);
+    words.extend(contour_words(cs));
+    words
+}
