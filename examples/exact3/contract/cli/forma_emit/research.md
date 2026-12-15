@@ -245,3 +245,47 @@ A typed mutable arena view would remove a host scratch allocation. The
 existing borrowed-word interface works, and no syntax change is required.
 The adoption decision needs a separate integrated comparison, ownership
 and passing tests. No language change is proposed in this pass.
+
+### Mutation results at the current pin
+
+[observed] The nine new or edited implementation files each received
+two seed-1 changes. See oracle/audit/{projection,cascade_rows,cascade,
+wire,sources,commit,repeat-css,repeat-import,repeat-export}.tsv. The
+first sample refused 15 of 18. Of the three misses, a missing fallback
+and a full hash table now have tests in oracle/guards.lsrk. Both pass
+on three arms and both individual changes fail by name. Dropping the
+prefix copy error check cannot change output under the allocated bound.
+The destination covers the input, selected metadata can only shrink
+and all copied fields have already passed validation. The reason is in
+mutation-survivors.tsv. The old import count comparison was removed
+with the hexadecimal string representation. The previous samples remain
+historical. None of the samples exhausts the space of possible faults.
+
+[observed] A first test emitter put the CSS word loans in the wrong
+scope. It reported LSR0102 on lines, marks, decl and deep. The generated
+test now declares each array before both the exact-size and short-output
+calls. No input or guard was removed. See BLOCKERS.md for the failed
+Lean cutpoint attempt and the change in function boundaries.
+
+### Integration after the move
+
+[observed] The stock and adapted runs reported 1,813/82 and 1,814/81
+passes/failures respectively, with one ignored case each. Both exited
+101. Only the stock run failed compile_cost for apps/notes, with
+35,002,013 instructions against a 33,762,858 ceiling. The result
+does not isolate the cost of these conversions. Both it processes
+aborted with a stack overflow and both isolated icon runs returned the
+same SVG source instead of the expected system symbol. Unreported tests
+remain unknown. The exact-agent-mcp dependent passed all 19 cases on
+both runs. The five other failing targets and the incomplete producer
+interfaces prevent a rung 3 claim.
+
+[observed] All six captures matched. The direct-call audit reads the
+adapted modules, including the argument and CSS helpers, and compares
+their binding set with the test registry. It observed 23/23 control
+successes and 23/23 named failures under selective bypass. The first
+reader missed four failed command cases because Rust flushed the usage
+message between the test name and FAILED. The revised parser allows
+that intervening line and requires both the exact names and the totals.
+It does not treat a crash, a compile failure or an unrelated red suite
+as evidence that the call was made.

@@ -8,14 +8,26 @@
       {
         "command": "$LASER build emit.lsrk --release --lean --emit-abi abi --static-lib libemit.a",
         "exit": 0,
-        "approved": 1090,
-        "residual": 620
+        "approved": 1497,
+        "residual": 921
       },
       {
         "command": "$LASER build emit.lsrk --target=wasm32 --release --lean",
         "exit": 0,
-        "approved": 1090,
-        "residual": 620
+        "approved": 1497,
+        "residual": 921
+      },
+      {
+        "command": "$LASER build bindings.lsrk --release --lean --static-lib libbindings.a",
+        "exit": 0,
+        "approved": 1532,
+        "residual": 850
+      },
+      {
+        "command": "$LASER build bindings.lsrk --target=wasm32 --release --lean",
+        "exit": 0,
+        "approved": 1532,
+        "residual": 850
       }
     ],
     "2": [
@@ -50,14 +62,14 @@
       {
         "command": "$LASER test tests.lsrk",
         "exit": 0,
-        "passed": 500,
-        "total": 500
+        "passed": 745,
+        "total": 745
       },
       {
         "command": "$LASER test mutant.lsrk",
         "exit": 1,
-        "passed": 98,
-        "total": 500,
+        "passed": 156,
+        "total": 745,
         "refused": true
       },
       {
@@ -107,8 +119,8 @@
       {
         "command": "$LASER test boundary.lsrk",
         "exit": 1,
-        "passed": 7,
-        "total": 8,
+        "passed": 12,
+        "total": 13,
         "refused": true,
         "file": "admit",
         "fault": [
@@ -120,8 +132,8 @@
       {
         "command": "$LASER test boundary.lsrk",
         "exit": 1,
-        "passed": 7,
-        "total": 8,
+        "passed": 12,
+        "total": 13,
         "refused": true,
         "file": "writer",
         "fault": [
@@ -133,8 +145,8 @@
       {
         "command": "$LASER test boundary.lsrk",
         "exit": 1,
-        "passed": 7,
-        "total": 8,
+        "passed": 12,
+        "total": 13,
         "refused": true,
         "file": "css",
         "fault": [
@@ -146,8 +158,8 @@
       {
         "command": "$LASER test boundary.lsrk",
         "exit": 1,
-        "passed": 7,
-        "total": 8,
+        "passed": 12,
+        "total": 13,
         "refused": true,
         "file": "plan",
         "fault": [
@@ -159,8 +171,8 @@
       {
         "command": "$LASER test boundary.lsrk",
         "exit": 1,
-        "passed": 7,
-        "total": 8,
+        "passed": 12,
+        "total": 13,
         "refused": true,
         "file": "markers",
         "fault": [
@@ -170,9 +182,112 @@
         "case": "marker_arity"
       },
       {
+        "command": "$LASER test types.lsrk",
+        "exit": 0,
+        "passed": 2,
+        "total": 2
+      },
+      {
+        "command": "$LASER test type_fault.lsrk",
+        "exit": 1,
+        "passed": 0,
+        "total": 2,
+        "refused": true
+      },
+      {
+        "command": "$LASER test guards.lsrk",
+        "exit": 0,
+        "passed": 2,
+        "total": 2
+      },
+      {
+        "command": "$LASER test guards.lsrk",
+        "exit": 1,
+        "passed": 1,
+        "total": 2,
+        "refused": true,
+        "file": "projection",
+        "fault": [
+          "(platform or exact) and",
+          "(platform or exact) or"
+        ],
+        "case": "no_fallback"
+      },
+      {
+        "command": "$LASER test guards.lsrk",
+        "exit": 1,
+        "passed": 1,
+        "total": 2,
+        "refused": true,
+        "file": "cascade_rows",
+        "fault": [
+          "\n\treturn false\n",
+          "\n\treturn true\n"
+        ],
+        "case": "full_table"
+      },
+      {
         "command": "cargo test --offline --locked -p contract --test fe_oracle capture_fe_ -- --test-threads=1",
         "exit": 0,
-        "passed": 5
+        "passed": 6
+      },
+      {
+        "command": "cargo test --offline --locked -p contract --test fe_route route_ -- --test-threads=1",
+        "exit": 0,
+        "matched": [
+          "forma_export::route_baselines",
+          "forma_export::route_fe_charge",
+          "forma_export::route_fe_commit",
+          "forma_export::route_fe_evict",
+          "forma_export::route_fe_limit",
+          "forma_export::route_fe_retained",
+          "forma_export::route_forma_export_run",
+          "forma_export::route_kept",
+          "forma_gen::route_camel",
+          "forma_gen::route_fe_selected",
+          "forma_gen::route_forma_gen_run",
+          "forma_gen::route_screaming",
+          "forma_import::route_fe_prefix",
+          "forma_import::route_fe_source_step",
+          "forma_import::route_fe_sources",
+          "forma_import::route_forma_import_run",
+          "forma_import::route_forma_marks_only",
+          "forma_import::route_op_json",
+          "forma_import::route_plan",
+          "forma_import_css::route_fe_cascade",
+          "forma_import_css::route_fe_render_css",
+          "forma_import_css::route_fe_without",
+          "forma_import_css::route_forma_import_css_run"
+        ]
+      },
+      {
+        "command": "FE_ROUTING_MUTANT=1 cargo test --offline --locked -p contract --test fe_route route_ -- --test-threads=1",
+        "exit": 101,
+        "matched": [
+          "forma_export::route_baselines",
+          "forma_export::route_fe_charge",
+          "forma_export::route_fe_commit",
+          "forma_export::route_fe_evict",
+          "forma_export::route_fe_limit",
+          "forma_export::route_fe_retained",
+          "forma_export::route_forma_export_run",
+          "forma_export::route_kept",
+          "forma_gen::route_camel",
+          "forma_gen::route_fe_selected",
+          "forma_gen::route_forma_gen_run",
+          "forma_gen::route_screaming",
+          "forma_import::route_fe_prefix",
+          "forma_import::route_fe_source_step",
+          "forma_import::route_fe_sources",
+          "forma_import::route_forma_import_run",
+          "forma_import::route_forma_marks_only",
+          "forma_import::route_op_json",
+          "forma_import::route_plan",
+          "forma_import_css::route_fe_cascade",
+          "forma_import_css::route_fe_render_css",
+          "forma_import_css::route_fe_without",
+          "forma_import_css::route_forma_import_css_run"
+        ]
       }
     ],
     "3": [
@@ -331,8 +446,8 @@
       },
       {
         "tests": {
-          "ok": 1813,
-          "FAILED": 82,
+          "ok": 1814,
+          "FAILED": 81,
           "ignored": 1
         },
         "groups": {
@@ -388,7 +503,6 @@
           "child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder",
           "child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row",
           "color_scheme::a_bound_normal_follows_the_surrounding_scheme",
-          "compile_cost",
           "compose::a_view_when_and_a_state_as_name_the_contract_form",
           "current::a_failure_for_new_arguments_is_not_current_and_a_failed_refresh_is",
           "current::a_refresh_and_a_with_value_leave_it_current",
@@ -457,12 +571,11 @@
           "style_chrome_a11y_api_query"
         ],
         "aborts": [
-          "thread '<unknown>' (1029927885) has overflowed its stack",
+          "thread '<unknown>' (1031159092) has overflowed its stack",
           "fatal runtime error: stack overflow, aborting",
           "  process didn't exit successfully: `$SCRATCH/emit-tree/target/debug/build/contract/0fcc3c77f6fb1330/out/it-0fcc3c77f6fb1330 --test-threads=2` (signal: 6, SIGABRT: process abort signal)"
         ],
         "errors": [
-          "error: test failed, to rerun pass `-p contract --test compile_cost`",
           "error: test failed, to rerun pass `-p contract --test it`",
           "error: test failed, to rerun pass `-p contract --test llp1248_wave1`",
           "error: test failed, to rerun pass `-p contract --test pages`",
@@ -485,10 +598,11 @@
     ]
   },
   "sweep": "1112064 inputs per mapping",
-  "parser_sweep": "1000000 inputs per argument parser, baseline path, CSS importance, value and scope",
-  "wasm": "578 wasm comparisons",
+  "parser_sweep": "1000000 differential cases each for CSS read, source pairs, directory actions and generation admission\n1000000 inputs per argument parser, baseline path, CSS importance, value and scope",
+  "wasm": "818 wasm comparisons",
   "names": 87,
   "generate": {
+    "fe_selected": 75,
     "forma_gen_typescript": 15,
     "css": 10,
     "forma_gen_rust": 10,
@@ -498,8 +612,10 @@
   },
   "export": {
     "baselines": 15,
+    "fe_commit": 81,
     "keep": 3,
-    "kept": 23
+    "kept": 23,
+    "fe_evict": 69
   },
   "import": {
     "marks": 81,
@@ -510,11 +626,13 @@
     "fe_css_value": 20,
     "fe_scope": 11,
     "fe_without": 12,
-    "fe_render_css": 22
+    "fe_render_css": 22,
+    "fe_cascade": 14
   },
   "plan": {
     "plan": 17,
-    "fe_prefix": 5
+    "fe_prefix": 5,
+    "fe_sources": 1
   },
   "arguments": {
     "forma_gen_run": 19,
@@ -522,12 +640,14 @@
     "forma_import_run": 19,
     "forma_import_css_run": 19
   },
-  "bypassed_entries": 27,
-  "rejected_cases": 402,
+  "bypassed_entries": 33,
+  "rejected_cases": 589,
   "failed_steps": [
     "stock",
     "adapted"
   ],
   "additional_failures": [],
-  "reference_only_failures": []
+  "reference_only_failures": [
+    "compile_cost"
+  ]
 }

@@ -54,7 +54,39 @@ tests = {
     }
 }
 
+for module in tests:
+    tests[module][module+'_run']='assert_eq!(run(&[]),std::process::ExitCode::from(2));'
+for key in ['fe_charge','fe_limit','fe_retained']:
+    tests['forma_export'][key]='''let root=crate::fe::fixture();
+        let design=root.join("app.forma");
+        let dir=baselines(&design);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("a.json"),"abc").unwrap();
+        let values=kept(&design);
+        std::fs::remove_dir_all(root).unwrap();
+        assert_eq!(values, vec!["abc"]);'''
+
+def check_result(report,log,cargo,code,mutant,wanted):
+    # A failing run() assertion can flush its usage line before FAILED.
+    out=log.read_text()
+    pattern=r'^test (\S+::route_\S+) \.\.\. (?:usage: contract forma [^\n]*\n)?(ok|FAILED)$'
+    outcomes=re.findall(pattern,out,re.M)
+    matched={key for key,val in outcomes if val==('FAILED' if mutant else 'ok')}
+    entry=dict(command=('FE_ROUTING_MUTANT=1 ' if mutant else '')+shlex.join(cargo),exit=code,matched=sorted(matched))
+    report['rungs']['2'].append(entry)
+    n=len(wanted)
+    summary=f'{0 if mutant else n} passed; {n if mutant else 0} failed;'
+    if len(outcomes)!=n or matched!=wanted or bool(code)!=mutant or summary not in out:
+        print(out[-3500:])
+        raise AssertionError((log,wanted-matched))
+    print('adapter routing',len(matched),'mutant' if mutant else 'control',flush=True)
+
 def route(report):
+    uses=set()
+    for name in [*tests,'fe']:
+        uses.update(re.findall(r'ffi::cli_(\w+)',(stage.dest/(name+'.rs')).read_text()))
+    covered={key for cases in tests.values() for key in cases}
+    assert uses==covered, (uses-covered,covered-uses)
     folder=stage.tree/stage.cli/'fe_route'
     if folder.exists(): shutil.rmtree(folder)
     shutil.copytree(stage.dest,folder)
@@ -79,7 +111,7 @@ pub fn fixture()->std::path::PathBuf{
                 f.write('\n#[test]\nfn '+name+'() {\n'+body+'\n}\n')
                 start=text.index('pub fn cli_'+key+'(')
                 at=text.index('{\n',start)+2
-                answer='false' if key=='forma_marks_only' else '0'
+                answer={'forma_marks_only':'false','fe_charge':'-1'}.get(key,'1' if key.endswith('_run') else '0')
                 text=text[:at]+'''    if std::env::var_os("FE_ROUTING_MUTANT").is_some() &&
         std::thread::current().name()==Some("'''+module+'::'+name+'''") {return Ok('''+answer+''');}
 '''+text[at:]
@@ -92,11 +124,4 @@ pub fn fixture()->std::path::PathBuf{
         proc=subprocess.run(cargo,cwd=stage.tree,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
         log=stage.target.parent/('route-mutant.log' if mutant else 'route.log')
         log.write_text(proc.stdout)
-        outcomes=dict(re.findall(r'^test (\S+::route_\S+) \.\.\. (ok|FAILED)$',proc.stdout,re.M))
-        matched={key for key,val in outcomes.items() if val==('FAILED' if mutant else 'ok')}
-        entry=dict(command=('FE_ROUTING_MUTANT=1 ' if mutant else '')+shlex.join(cargo),exit=proc.returncode,matched=sorted(matched))
-        report['rungs']['2'].append(entry)
-        if matched!=wanted or bool(proc.returncode)!=mutant:
-            print(proc.stdout[-3500:])
-            raise AssertionError((log,wanted-matched))
-        print('adapter routing',len(matched),'mutant' if mutant else 'control',flush=True)
+        check_result(report,log,cargo,proc.returncode,mutant,wanted)
