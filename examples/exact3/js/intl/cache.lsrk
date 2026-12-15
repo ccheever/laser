@@ -211,7 +211,9 @@ pub fn intl_ensure(src: Slice[u8], index: Slice[u32], tag: Slice[u8], category, 
 			if cycle.eq_at(0,b"h12"): plan[5]=12
 			if cycle.eq_at(0,b"h23"): plan[5]=23
 		let cal=intl_keyword(key:, base:, name: b"ca")
-		if not intl_gregorian(src:, index:, locale: key.take(base), calendar: key.tail(as_u32(cal)).take(as_u32(cal>>32))): return -3
+		let id=intl_calendar_id(src:, index:, locale: key.take(base), calendar: key.tail(as_u32(cal)).take(as_u32(cal>>32)))
+		flags=flags|(as_u64(id)<<40)
+		plan[1]=flags
 	let hit=intl_hit(state:, keys:, key:, category:, flags:)
 	if hit!=0: return as_i64(hit)
 	if not intl_build(src:, index:, locale: key.take(base), nu: numbers, code: symbol.as_slice(), category:, opts: options, edit plan: plan.as_mut_slice()): return -3

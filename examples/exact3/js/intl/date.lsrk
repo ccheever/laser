@@ -9,15 +9,26 @@ fn intl_date_plan(src: Slice[u8], index: Slice[u32], locale, nu: Slice[u8], opts
 	if d==0 and t==0: d=3
 	if not intl_num_data(src:, index:, locale:, nu:, edit plan:): return false
 	if d!=0:
+		var cal=as_u32(plan[1]>>40)&255
+		if cal==12: cal=5
+		if cal>=13: cal=8
+		let year_hash=INTL_CAL_IDS.read_u32_le(cal*12)
+		let month_hash=INTL_CAL_IDS.read_u32_le(cal*12+4)
+		let date_hash=INTL_CAL_IDS.read_u32_le(cal*12+8)
 		let attr: Slice[u8]=b"ym0de"
 		var size: u32=4
 		if d==1 and t==0: size=5
-		plan[2]=intl_range(src:, index:, hash: 102508589, locale:, attr: attr.take(size))
+		plan[2]=intl_range(src:, index:, hash: date_hash, locale:, attr: attr.take(size))
 		if plan[2]==0: return false
-		plan[7]=intl_range(src:, index:, hash: 288681506, locale:, attr: b"5")
-		plan[8]=intl_range(src:, index:, hash: 288681506, locale:, attr: b"3")
+		plan[7]=intl_range(src:, index:, hash: month_hash, locale:, attr: b"5")
+		plan[8]=intl_range(src:, index:, hash: month_hash, locale:, attr: b"3")
 		plan[9]=intl_range(src:, index:, hash: 716986508, locale:, attr: b"5")
-		plan[11]=intl_range(src:, index:, hash: 3879194076, locale:, attr: b"3")
+		let dates=src.tail(as_u32(plan[2])).take(as_u32(plan[2]>>32))
+		if (cal==2 or cal==4 or cal==6) and intl_era_width(data: dates, d:, numeric: true)==1:
+			plan[7]=intl_range(src:, index:, hash: month_hash, locale:, attr: b"1")
+		let widths: Slice[u8]=b"345"
+		let width=intl_era_width(data: dates, d:, numeric: false)
+		plan[11]=intl_range(src:, index:, hash: year_hash, locale:, attr: widths.tail(width-3).take(1))
 	if t==0: return true
 	let cycle=plan[5]
 	if cycle==0:
@@ -77,6 +88,7 @@ fn intl_civil(seconds: i64, edit fields: Slice[u32]) -> bool:
 	else:
 		fields[1]=year-280000
 	fields[2]=month
+	fields[3]=month-1
 	fields[4]=doy-(153*m+2)/5+1
 	fields[5]=(days+4)%7
 	fields[6]=time/43200
@@ -109,14 +121,18 @@ fn intl_name(data: Slice[u8], n: u32, tagged: bool, edit dst: Slice[u8], edit w:
 	facets no_gc, fuel
 	var c=IntlCursor(at: 0, err: 0)
 	if tagged:
-		if data.len==0 or data[0]!=0: return false
+		if data.len==0 or data[0]>2: return false
 		c.at=1
 	let p=intl_span(src: data, edit c:, text: false)
 	if c.err!=0: return false
-	let row=intl_row(data: data.tail(p).take(c.at-p), i: n)
+	var base=p
+	if tagged and data[0]==1 and c.at-p>=4:
+		let size=as_u32(data.read_u16_le(p))
+		if size<=c.at-p-2 and size>24: base+=size+2
+	let row=intl_row(data: data.tail(base).take(c.at-base), i: n)
 	if row==0: return false
 	let at=as_u32(row)
-	return intl_copy(edit dst:, edit w:, data: data.tail(p+at).take(as_u32(row>>32)-at))
+	return intl_copy(edit dst:, edit w:, data: data.tail(base+at).take(as_u32(row>>32)-at))
 
 fn intl_integer(digits: Slice[u8], value, width: u32, edit dst: Slice[u8], edit w: IntlCursor) -> bool:
 	facets no_gc, fuel
@@ -139,6 +155,7 @@ fn intl_integer(digits: Slice[u8], value, width: u32, edit dst: Slice[u8], edit 
 fn intl_fields(src: Slice[u8], plan: Slice[u64], fields: Slice[u32], clock: bool, edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	let flags=as_u32(plan[1])
+	let cal=as_u32(plan[1]>>40)&255
 	let d=flags&7
 	let t=(flags>>3)&7
 	var length: u32=0
@@ -147,6 +164,7 @@ fn intl_fields(src: Slice[u8], plan: Slice[u64], fields: Slice[u32], clock: bool
 	var variant: u32=0
 	if fields[1]<1950 or fields[1]>2049: variant=1
 	if fields[0]==0 or fields[1]<1000: variant=2
+	if cal!=0: variant=1
 	var part=plan[2]
 	if clock:
 		part=plan[5]
@@ -174,18 +192,29 @@ fn intl_fields(src: Slice[u8], plan: Slice[u64], fields: Slice[u32], clock: bool
 			w.at=next
 			continue
 		let k=kind>>4
-		if k>=10 or width>6: return -3
+		if k>=10: return -3
 		var value=fields[k]
-		if k==0 or k==5 or k==6 or (k==2 and width>=3):
+		if kind==18 or width>=16:
+			var code=width
+			if kind==18: code=0
+			if not intl_numeric_override(value:, code:, edit dst:, edit w:): return -1
+			continue
+		if width>6: return -3
+		if kind==17 or k==0 or k==5 or k==6 or (k==2 and width>=3):
 			var slot: u32=11
+			if kind==17: value=(fields[1]+56)%60
 			if k==2:
 				slot=7
 				if width==3: slot=8
-				value-=1
+				value=fields[3]
 			if k==5: slot=9
 			if k==6: slot=10
 			let names=plan[slot]
-			if not intl_name(data: src.tail(as_u32(names)).take(as_u32(names>>32)), n: value, tagged: k==2 or k==0, edit dst:, edit w:): return -3
+			if not intl_name(data: src.tail(as_u32(names)).take(as_u32(names>>32)), n: value, tagged: k==2 or k==0 or kind==17, edit dst:, edit w:): return -3
+			continue
+		if k==2 and fields[3]>=12 and (cal==2 or cal==4 or cal==6):
+			let labels=src.tail(as_u32(plan[7])).take(as_u32(plan[7]>>32))
+			if not intl_leap_pattern(data: labels, digits:, month: value, label: fields[3], width:, edit dst:, edit w:): return -3
 			continue
 		if kind==113:
 			value=(value+11)%12+1
@@ -250,10 +279,18 @@ fn intl_join_date(glue, date, time, zone: Slice[u8], edit dst: Slice[u8]) -> i64
 			if v==2 and not intl_copy(edit dst:, edit w:, data: zone): return -1
 	return as_i64(w.at)
 
-fn intl_calendar(src: Slice[u8], plan: Slice[u64], zone: Slice[u8], seconds, offset: i64, summer: bool, edit dst: Slice[u8]) -> i64:
+fn intl_calendar(src: Slice[u8], index: Slice[u32], plan: Slice[u64], zone: Slice[u8], seconds, offset: i64, summer: bool, edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	var fields: FixedArray[u32, 10]=fixed_new()
 	let ok=intl_civil(seconds: seconds+offset, edit fields: fields.as_mut_slice())
+	let cal=as_u32(plan[1]>>40)&255
+	if plan[2]!=0 and cal!=0:
+		if not intl_convert(kind: cal, seconds: seconds+offset, edit fields: fields.as_mut_slice()): return -3
+		if cal==9:
+			let location=intl_range(src:, index:, hash: 2652744009, locale: b"und", attr: b"")
+			let eras=src.tail(as_u32(location)).take(as_u32(location>>32))
+			let names=src.tail(as_u32(plan[11])).take(as_u32(plan[11]>>32))
+			if not intl_japanese(eras:, names:, edit fields: fields.as_mut_slice()): return -3
 	if plan[6]==0:
 		return intl_fields(src:, plan:, fields: fields.as_slice(), clock: plan[2]==0, edit dst:)
 	var date: FixedArray[u8, 512]=fixed_new()
@@ -301,26 +338,4 @@ pub fn intl_datetime(src: Slice[u8], index: Slice[u32], tag: Slice[u8], date, ti
 	var plan: FixedArray[u64, 16]=fixed_new()
 	for i in 0..<16:
 		plan[i]=state[as_u32(row)+i]
-	return intl_calendar(src:, plan: plan.as_slice(), zone:, seconds:, offset:, summer: summer!=0, edit dst:)
-
-// Refuse unsupported calendar systems before publishing a Gregorian row.
-fn intl_gregorian(src: Slice[u8], index: Slice[u32], locale, calendar: Slice[u8]) -> bool:
-	facets no_gc, fuel
-	if calendar.len!=0:
-		if base_compare(a: calendar, b: b"gregory")==0 or base_compare(a: calendar, b: b"iso8601")==0: return true
-		let names: Slice[u8]=b"buddhist chinese coptic dangi ethioaa ethiopic hebrew indian islamic islamic-civil islamic-tbla islamic-umalqura japanese persian roc"
-		var p: u32=0
-		while p<names.len:
-			var end=p
-			while end<names.len and names[end]!=32:
-				end+=1
-			if base_compare(a: calendar, b: names.tail(p).take(end-p))==0: return false
-			p=end+1
-	let start=intl_find(src:, index:, hash: 659720015)
-	if start==INTL_NONE: return true
-	var resolved: FixedArray[u8, 64]=fixed_new()
-	var meta: FixedArray[u64, 4]=fixed_new()
-	if intl_load(src:, index:, hash: 659720015, locale:, attr: b"", prefix: false, priority: 2, edit resolved: resolved.as_mut_slice(), edit meta: meta.as_mut_slice())!=0: return false
-	if meta[1]==0: return false
-	let value=src[as_u32(meta[0])]
-	return value!=11 and value!=107
+	return intl_calendar(src:, index:, plan: plan.as_slice(), zone:, seconds:, offset:, summer: summer!=0, edit dst:)

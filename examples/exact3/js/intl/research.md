@@ -134,3 +134,26 @@ The checkpoint had 109 passing groups, 73 refused mutations and 4,496
 matching native consumer lines. The native probe includes the pruned
 asset's refusal of unavailable calendars. A second asset is needed for
 successful use of those calendars.
+
+## Calendar expansion
+
+With all calendar markers packed, the K Gregorian-only planner refused
+valid dates. The new planner resolves explicit calendars and region
+preferences before publication. calendars.lsrk handles solar and lunar
+conversions, Julian-based epochs, Hebrew postponements, tabular Hijri,
+Umm al-Qura, Japanese era codes, and East Asian month lengths and mean
+solar terms outside the official tables. The first 1,320 English and
+French comparisons found 64 differences in narrow eras, leap labels
+and Hebrew month numbering. Extending to ten locales exposed numeric
+override fields including Japanese first years, Han days and Hebrew
+numerals. All 6,600 date lines then agreed. These sample eleven instants
+per calendar and style, without exhaustively checking dates or locales.
+
+calendar_data.lsrk transcribes month masks, leap ordinals and civil
+new-year coordinates from icu_calendar 2.4.0 china_data, korea_data,
+qing_data and ummalqura_data. Year selection and arithmetic run in K.
+Marker IDs are the big-endian hashes from the corresponding ICU marker
+types. The Persian correction years and calendar mathematics adapt
+calendrical_calculations 0.2.4, including algorithms from Calendrical
+Calculations by Reingold and Dershowitz. See vendor/CALENDRICAL-LICENSE
+and vendor/ICU4X-LICENSE. No external Exact3 implementation is used.

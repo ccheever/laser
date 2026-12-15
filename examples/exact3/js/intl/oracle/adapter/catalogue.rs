@@ -75,7 +75,36 @@ fn f64_to_decimal_scaled(
     Ok(String::from_utf8(dst[..n as usize].to_vec()).unwrap())
 }
 
-fn status(n: i64) -> Result<usize, String> {
+fn locale_error(tag: &str) -> String {
+    let id = intl_parse(tag.as_bytes(), false, &mut [0; 512]).unwrap();
+    let reason = match id {
+        1 => "The given language subtag is invalid",
+        2 => "Invalid subtag",
+        3 => "Invalid extension",
+        4 => "Duplicated extension",
+        _ => "Invalid locale",
+    };
+    format!("invalid BCP 47 locale `{tag}`: {reason}")
+}
+fn status(n: i64, tag: &str, code: &[u8], value: f64) -> Result<usize, String> {
+    match n {
+        -2 => return Err(locale_error(tag)),
+        -5 => {
+            let mut bytes = code.to_vec();
+            base_ascii(&mut bytes, true).unwrap();
+            let canon = String::from_utf8(bytes).unwrap();
+            return Err(format!(
+                "invalid ISO currency code `{canon}`: Invalid extension"
+            ));
+        }
+        -9 => {
+            return Err(format!(
+                "invalid decimal {value}: Magnitude or number of digits exceeded"
+            ))
+        }
+        _ => {}
+    }
+
     n.try_into().map_err(|_| format!("Intl status {n}"))
 }
 
@@ -102,7 +131,7 @@ impl IntlCatalogue {
     }
     pub fn validate_locale(&self, tag: &str) -> Result<(), String> {
         if intl_locale(tag.as_bytes(), false, &mut [0; 512]).unwrap() == 0 {
-            return Err(format!("invalid BCP 47 locale `{tag}`"));
+            return Err(locale_error(tag));
         }
         Ok(())
     }
@@ -118,7 +147,7 @@ impl IntlCatalogue {
             &mut self.keys,
         )
         .unwrap();
-        status(n).map(|_| ())
+        status(n, tag, code, 0.).map(|_| ())
     }
     pub fn validate_number_options(
         &mut self,
@@ -169,6 +198,9 @@ impl IntlCatalogue {
                 dst,
             )
             .unwrap(),
+            tag,
+            code,
+            v,
         )
     }
     pub fn format_number(
@@ -274,7 +306,12 @@ impl IntlCatalogue {
         let range = self.state[5127];
         let start = range as u32 as usize;
         let data = &self.provider.bytes[start..start + (range >> 32) as usize];
-        let n = status(intl_case(data, tag.as_bytes(), text.as_bytes(), upper, &mut dst).unwrap())?;
+        let n = status(
+            intl_case(data, tag.as_bytes(), text.as_bytes(), upper, &mut dst).unwrap(),
+            tag,
+            &[],
+            0.,
+        )?;
         dst.truncate(n);
         Ok(String::from_utf8(dst).unwrap())
     }
@@ -315,7 +352,7 @@ impl IntlCatalogue {
         match value {
             -6 => Err(format!("unknown IANA timeZone `{zone}`")),
             -7 => Err(format!("timestamp out of range: {epoch}")),
-            _ => status(value),
+            _ => status(value, tag, &[], 0.),
         }
     }
     pub fn validate_datetime_options(

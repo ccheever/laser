@@ -9,6 +9,7 @@ fn intl_run(src: Slice[u8], category: u32, plan: Slice[u64], bits: u64, minimum,
 	if category==2: return as_i64(intl_plural(data: rules, bits:))
 	let symbols=src.tail(as_u32(plan[3])).take(as_u32(plan[3]>>32))
 	let digits=src.tail(as_u32(plan[4])).take(as_u32(plan[4]>>32))
+	if category==4 and (bits&0x7fffffffffffffff)>=0x7ff0000000000000: return -9
 	if category==4: return intl_relative(data: primary, rules:, symbols:, digits:, bits:, auto: opts>=24, edit dst:)
 	let percent=src.tail(as_u32(plan[5])).take(as_u32(plan[5]>>32))
 	let patterns=src.tail(as_u32(plan[6])).take(as_u32(plan[6]>>32))

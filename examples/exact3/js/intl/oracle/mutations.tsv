@@ -71,3 +71,16 @@ format	+(cp&63)	+(cp&62)
 format	if ids.len==0 or ids[0]!=8:	if ids.len==0 or ids[0]!=7:
 catalogue	if date: return 3	if date: return 2
 catalogue	return 64|(as_u64(256)	return 32|(as_u64(256)
+format	if kind==4: return INTL_KOREA	if kind==4: return INTL_CHINA
+format	if kind==7: return intl_jan(year+78)+80	if kind==7: return intl_jan(year+78)+81
+format	var ny=days-1373427	var ny=days-1373426
+format	var epoch: i64=103605	var epoch: i64=103606
+format	var d=226895	var d=226896
+format	if kind==13: epoch-=1	if kind==13: epoch-=2
+format	iso=as_i64(INTL_UMM_YEARS	iso=1+as_i64(INTL_UMM_YEARS
+format	var y=iso+543	var y=iso+544
+format	y=iso-1911	y=iso-1912
+format	if stamp>day: break	if stamp>=day: break
+format	if code==21 and value==1	if code==21 and value==2
+format	if code==19 and value>0	if code==19 and value>20
+format	if duplicate and not unicode:	if duplicate and unicode:

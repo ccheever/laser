@@ -160,7 +160,7 @@ fn main() {
         "not-a-locale",
         "en-u-ca-gregory",
     ] {
-        println!("valid {tag} {}", c.validate_locale(tag).is_ok());
+        println!("valid {tag} {:?}", c.validate_locale(tag));
     }
 
     use StyleLength::*;
@@ -261,14 +261,11 @@ fn main() {
             },
             ..Default::default()
         };
-        println!(
-            "iso {code} {}",
-            c.validate_number_options("en", &options).is_ok()
-        );
+        println!("iso {code} {:?}", c.validate_number_options("en", &options));
     }
     for v in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
         println!(
-            "nonfinite {}",
+            "nonfinite {:?}",
             c.format_relative_time(
                 "en",
                 RelativeUnit::Day,
@@ -276,7 +273,6 @@ fn main() {
                 RelativeNumeric::Auto,
                 v
             )
-            .is_err()
         );
     }
     for tag in ["en", "el", "lt", "hy", "az", "tr"] {

@@ -54,6 +54,21 @@ def proof(src, target):
     a = stats['lean_approved_sites']
     return dict(approved=a,residual=stats['lean_total_sites']-a)
 
+def reachable(code,target):
+    # Retain each transitively referenced definition verbatim, together
+    # with all constants/types. Trim unused functions only on mutants.
+    pat=re.compile(r'(?m)^(?:@export_abi\n)?(?:pub )?fn (\w+)\([^\n]*\n(?:\t[^\n]*\n|\n)*')
+    bodies={m[1]:m[0] for m in pat.finditer(code)}
+    def calls(text): return set(re.findall(r'\b((?:intl|base)_\w+)\(',text))
+    needed=set()
+    queue=list(calls(target))
+    while queue:
+        fn=queue.pop()
+        if fn in needed: continue
+        needed.add(fn)
+        queue.extend(calls(bodies[fn]))
+    return pat.sub(lambda m: m[0] if m[1] in needed else '',code)
+
 def replay(name, code, vectors):
     global log
     row = evidence[name] = dict(source_sha256=digest(code))
@@ -81,14 +96,23 @@ def replay(name, code, vectors):
         target=vectors
         if name=='format':
             if old in Path('case.lsrk').read_text() or 'ids[0]' in old:
-                target='\n@export_abi\npub fn test_intl_case'+vectors.split('pub fn test_intl_case')[1].split('pub fn test_intl_dates')[0].rsplit('@export_abi',1)[0]
+                group='case'
+            elif old in Path('calendars.lsrk').read_text():
+                group='calendar'
             elif old in Path('date.lsrk').read_text() or old in Path('zone.lsrk').read_text():
-                target='\n@export_abi\npub fn test_intl_dates'+vectors.split('pub fn test_intl_dates')[1].split('pub fn test_intl_cache')[0].rsplit('@export_abi',1)[0]
+                group='dates'
             elif old in Path('cache.lsrk').read_text() or 'ext!=120' in old:
-                target='\n@export_abi\npub fn test_intl_cache'+vectors.split('pub fn test_intl_cache')[1]
+                group='cache'
+            elif old in Path('locale.lsrk').read_text():
+                group='locales'
             else:
-                target=vectors.split('pub fn test_intl_case')[0].rsplit('@export_abi',1)[0]
-        path.write_text(code.replace(old,new,1)+target)
+                group='plural|list|number|relative|money|compact|french'
+            target=''.join('\n@export_abi'+body for body in vectors.split('@export_abi')[1:]
+                           if re.match(r'\s*pub fn test_intl_('+group+r')(_|\()',body))
+            assert target,group
+        focused=reachable(code,target)
+        assert focused.count(old)==1,line
+        path.write_text(focused.replace(old,new,1)+target)
         result = json.loads(run(laser,'test',path,'--json',mutant=True))
         assert result['failed'],line
         row['rejected'].append([old,new])
@@ -124,11 +148,13 @@ def pack():
     evidence['tzdata']=dict(version=tz['version'],names=int.from_bytes(db[:4],'little'),
                              sha256=hashlib.sha256(db).hexdigest())
     (work/'tz.bin').write_bytes(db)
+    (data/'utc.bin').write_bytes(project(directory,{b'UTC'}))
     (data/'tiny.bin').write_bytes(project(directory,{b'UTC',b'America/Los_Angeles',b'Asia/Kolkata'}))
     vectors=run('cargo','run',*cargo,'--manifest-path',data/'Cargo.toml','--example','render',cwd=data)
     Path('oracle/pack/vectors.txt').write_text(vectors)
+    evidence['calendars_sha256']=hashlib.sha256((data/'calendars.bin').read_bytes()).hexdigest()
     evidence['asset_sha256']=hashlib.sha256((data/'pruned.bin').read_bytes()).hexdigest()
-    replay('format',joined('vendor/base/text vendor/base/number vendor/base/codec blob fallback load catalogue plural list number relative locale compact currency cache session zone case date'),vectors)
+    replay('format',joined('vendor/base/text vendor/base/number vendor/base/codec blob fallback load catalogue plural list number relative locale compact currency cache session zone case calendar_data calendars date'),vectors)
 
 def joined(names):
     code=''.join(Path(name+'.lsrk').read_text() for name in names.split())
@@ -192,6 +218,16 @@ for label,path in [('reference',ref),('integrated',integrated)]:
     if label=='reference': reference_output=output
     else: assert output==reference_output, 'compare reference.txt and integrated.txt in '+str(work)
     print(label,len(output.splitlines()),'public results')
+    shutil.copy('oracle/calendars.rs',folder)
+    dates=run('cargo','run',*cargo,'--manifest-path',path/'Cargo.toml','--example','calendars',
+              env=dict(os.environ,INTL_WORK=str(work),INTL_ASSET=str(work/'data/calendars.bin')))
+    (work/(label+'_dates.txt')).write_text(dates)
+    evidence[label]['calendar_lines']=len(dates.splitlines())
+    evidence[label]['calendar_sha256']=digest(dates)
+    assert len(dates.splitlines())==6600 and 'Err(' not in dates
+    if label=='reference': reference_dates=dates
+    else: assert dates==reference_dates
+    print(label,len(dates.splitlines()),'calendar results')
 assert evidence['reference']==evidence['integrated']
 assert evidence['compiler_pin']==(pins/'compiler-pin').read_text().strip()
 Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

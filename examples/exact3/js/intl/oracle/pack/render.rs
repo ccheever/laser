@@ -41,6 +41,226 @@ fn answer(call: String, expected: &str) {
     );
 }
 
+fn locales() {
+    use icu_locale_core::Locale;
+    start("locales");
+    println!("\tvar key: FixedArray[u8, 512]=fixed_new()");
+    for tag in [
+        "en-US",
+        "en-abcde-abcde",
+        "en-u",
+        "en-u-x",
+        "en-t-abcde",
+        "en-a-zz-a-yy",
+        "en-u-ca-ca",
+        "en-u-nu",
+        "en-u-nu-true",
+        "en-Latn-us",
+        "en-u-12",
+        "en-1901-abcde",
+        "en-001-1901",
+        "en-US-abcde-1901",
+        "en_US",
+        "zh-cmn",
+        "en-x",
+        "en-u-a0",
+        "root",
+        "en-t-de",
+        "en-t-de-u-hc-h23",
+        "en-x-0",
+        "fr-u-nu-arab-hc-h23-ca-gregory",
+        "en-u-foo-bar-nu-arab",
+        "en-u-nu-arab-nu-latn",
+        "en-US-t-en-h0-hybrid",
+        "en-x-1",
+    ] {
+        let input = lit(tag.as_bytes());
+        match tag.parse::<Locale>() {
+            Ok(mut loc)=>{
+                loc.extensions.private.clear();
+                loc.extensions.transform.clear();
+                loc.extensions.other.clear();
+                let printed=loc.to_string();
+                let packed=(loc.id.to_string().len() as u64)|((printed.len()as u64)<<32);
+                println!("\tif intl_locale(tag: {input}, all_unicode: true, edit key: key.as_mut_slice())!={packed}: return false");
+                println!("\tif true:\n\t\tif not key.as_slice().eq_at(0, {}): return false",lit(printed.as_bytes()));
+            }
+            Err(_)=>println!("\tif intl_locale(tag: {input}, all_unicode: true, edit key: key.as_mut_slice())!=0: return false")
+        }
+    }
+    println!("\treturn true");
+}
+
+fn calendars() {
+    use icu_calendar::provider::CalendarJapaneseModernV1;
+    use icu_datetime::provider::{names::*, semantic_skeletons::*};
+    let blob = pack_base(&PackFilter {
+        locales: Some(&["en", "zh", "fr", "ja", "he", "th", "fa", "hi", "ko", "ar"]),
+        calendars: None,
+    })
+    .unwrap();
+    std::fs::write("calendars.bin", &blob).unwrap();
+    let mut cat = IntlCatalogue::from_postcard(&blob).unwrap();
+    let utc = std::fs::read("utc.bin").unwrap();
+    for (i, (tag, d, m, y)) in [
+        (
+            "en-u-ca-buddhist",
+            DatetimePatternsDateBuddhistV1::INFO,
+            DatetimeNamesMonthBuddhistV1::INFO,
+            DatetimeNamesYearBuddhistV1::INFO,
+        ),
+        (
+            "zh-u-ca-chinese",
+            DatetimePatternsDateChineseV1::INFO,
+            DatetimeNamesMonthChineseV1::INFO,
+            DatetimeNamesYearChineseV1::INFO,
+        ),
+        (
+            "en-u-ca-coptic",
+            DatetimePatternsDateCopticV1::INFO,
+            DatetimeNamesMonthCopticV1::INFO,
+            DatetimeNamesYearCopticV1::INFO,
+        ),
+        (
+            "ja-u-ca-dangi",
+            DatetimePatternsDateDangiV1::INFO,
+            DatetimeNamesMonthDangiV1::INFO,
+            DatetimeNamesYearDangiV1::INFO,
+        ),
+        (
+            "en-u-ca-ethioaa",
+            DatetimePatternsDateEthiopianV1::INFO,
+            DatetimeNamesMonthEthiopianV1::INFO,
+            DatetimeNamesYearEthiopianV1::INFO,
+        ),
+        (
+            "en-u-ca-ethiopic",
+            DatetimePatternsDateEthiopianV1::INFO,
+            DatetimeNamesMonthEthiopianV1::INFO,
+            DatetimeNamesYearEthiopianV1::INFO,
+        ),
+        (
+            "he-u-ca-hebrew",
+            DatetimePatternsDateHebrewV1::INFO,
+            DatetimeNamesMonthHebrewV1::INFO,
+            DatetimeNamesYearHebrewV1::INFO,
+        ),
+        (
+            "en-u-ca-indian",
+            DatetimePatternsDateIndianV1::INFO,
+            DatetimeNamesMonthIndianV1::INFO,
+            DatetimeNamesYearIndianV1::INFO,
+        ),
+        (
+            "en-u-ca-islamic",
+            DatetimePatternsDateHijriV1::INFO,
+            DatetimeNamesMonthHijriV1::INFO,
+            DatetimeNamesYearHijriV1::INFO,
+        ),
+        (
+            "en-u-ca-islamic-civil",
+            DatetimePatternsDateHijriV1::INFO,
+            DatetimeNamesMonthHijriV1::INFO,
+            DatetimeNamesYearHijriV1::INFO,
+        ),
+        (
+            "en-u-ca-islamic-tbla",
+            DatetimePatternsDateHijriV1::INFO,
+            DatetimeNamesMonthHijriV1::INFO,
+            DatetimeNamesYearHijriV1::INFO,
+        ),
+        (
+            "en-u-ca-islamic-umalqura",
+            DatetimePatternsDateHijriV1::INFO,
+            DatetimeNamesMonthHijriV1::INFO,
+            DatetimeNamesYearHijriV1::INFO,
+        ),
+        (
+            "ja-u-ca-japanese",
+            DatetimePatternsDateJapaneseV1::INFO,
+            DatetimeNamesMonthJapaneseV1::INFO,
+            DatetimeNamesYearJapaneseV1::INFO,
+        ),
+        (
+            "en-u-ca-persian",
+            DatetimePatternsDatePersianV1::INFO,
+            DatetimeNamesMonthPersianV1::INFO,
+            DatetimeNamesYearPersianV1::INFO,
+        ),
+        (
+            "en-u-ca-roc",
+            DatetimePatternsDateRocV1::INFO,
+            DatetimeNamesMonthRocV1::INFO,
+            DatetimeNamesYearRocV1::INFO,
+        ),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let language = tag.split('-').next().unwrap();
+        let mut packed = BlobBuilder::new();
+        for (info, attr) in [
+            (DecimalSymbolsV1::INFO, ""),
+            (DecimalDigitsV1::INFO, "latn"),
+            (d, "ym0d"),
+            (m, "3"),
+            (m, "5"),
+            (y, "3"),
+            (y, "4"),
+            (y, "5"),
+            (CalendarJapaneseModernV1::INFO, ""),
+        ] {
+            let lang = if info.is_singleton || info == DecimalDigitsV1::INFO {
+                "und"
+            } else {
+                language
+            };
+            let loc = lang.parse().unwrap();
+            let mut req = DataRequest::default();
+            req.id = DataIdentifierBorrowed::for_marker_attributes_and_locale(
+                DataMarkerAttributes::try_from_str(attr).unwrap(),
+                &loc,
+            );
+            if let Ok(r) = DynamicDataProvider::<BufferMarker>::load_data(cat.provider(), info, req)
+            {
+                packed.insert_entry(
+                    info,
+                    r.metadata.checksum,
+                    lang,
+                    attr,
+                    r.payload.get().to_vec(),
+                );
+            }
+        }
+        let input = packed.finish().unwrap();
+        start(&format!("calendar_{i}"));
+        println!("\tlet wire: Slice[u8]={}", lit(&input));
+        println!("\tlet db: Slice[u8]={}", lit(&utc));
+        println!("\tvar index: FixedArray[u32, 32]=fixed_new()\n\tvar state: FixedArray[u64, 5128]=fixed_new()\n\tvar keys: FixedArray[u8, 512]=fixed_new()\n\tvar dst: FixedArray[u8, 512]=fixed_new()");
+        println!("\tif intl_decode(src: wire, edit index: index.as_mut_slice())<0: return false");
+        let opts = DateTimeOptions {
+            date_style: Some(StyleLength::Long),
+            ..Default::default()
+        };
+        for epoch in [
+            0,
+            1556668800000,
+            1707523200000,
+            7258118400000,
+            -1751760000000,
+            -2524521600000,
+        ] {
+            let want = cat.format_datetime(tag, &opts, epoch).unwrap();
+            println!("\tif intl_datetime(src: wire, index: index.as_slice(), tag: {}, date: 2, time: 0, zoned: false, zone: b\"\", db:, epoch: {epoch}, validate: false, edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit dst: dst.as_mut_slice())!={}: return false",lit(tag.as_bytes()),want.len());
+            println!(
+                "\tif true:\n\t\tif not dst.as_slice().eq_at(0, {}): return false",
+                lit(want.as_bytes())
+            );
+        }
+        println!("\treturn true");
+    }
+}
+
 fn main() {
     let blob = pack_base(&PackFilter {
         locales: Some(&[
@@ -469,6 +689,8 @@ fn main() {
         );
     }
     println!("\treturn true");
+    calendars();
+    locales();
     // Give Pilot a small independent blob of real root payloads. Query
     // Rust's full provider for the formatter results and eviction trace.
     let mut small = BlobBuilder::new();
