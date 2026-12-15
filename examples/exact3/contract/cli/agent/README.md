@@ -65,3 +65,12 @@ the final hash, against the linked stock crate. Its three-mode replay
 compares the tuple before the last hash and the complete refusal text.
 Separate projections replay the digest body and hash. Neither the Rust
 tests nor the reference checkout are modified.
+
+The projection harness probes truncated input headers, unknown operation
+codes, incomplete rows, short text and identifier buffers and short work
+arrays. It compares all complete projections to the reference, including
+an empty tool name with an empty app ID. Malformed schema titles,
+same-length property names, unrelated siblings and an otherwise
+irrelevant face digest named like a door exercise the web closure.
+The work queue can visit at most as many shapes as input nodes. An
+entry is queued only when at least one unmarked input shape is marked.
