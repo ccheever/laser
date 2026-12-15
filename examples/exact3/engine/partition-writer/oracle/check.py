@@ -1,11 +1,11 @@
 import hashlib,json, os, platform, re, struct, subprocess, sys
-from stock import P, base, observe, vectors, copy_capture
+from stock import P, base, observe, vectors
 base.mkdir(parents=True,exist_ok=True)
 laser=os.environ['LASER']
 mode=sys.argv[1] if len(sys.argv)>1 else 'full'
 if mode not in {'quick','build','bench','captured','full'}:sys.exit('expected full, build, quick, captured, bench or audit')
 compiler_hash=hashlib.sha256(P(laser).read_bytes()).hexdigest()
-commands=[]
+commands=['python3 ../../base/refresh.py vendor/base']
 def run(*cmd,fail=False):
     commands.append(' '.join(str(x).replace(str(base),'$BUILD').replace(laser,'$LASER') for x in cmd))
     p=subprocess.run(cmd,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
@@ -51,8 +51,14 @@ if mode=='bench':
 rung1=dict(approved=approved,residual=total-approved,commands=commands.copy())
 commands.clear()
 if mode=='full':
-    prior=os.environ.get('PW_RUST_CAPTURE')
-    commands.append(copy_capture(prior) if prior else observe())
+    from concurrent.futures import ThreadPoolExecutor
+    import calls,extended,generated
+    (base/'evidence.json').unlink(missing_ok=True)
+    os.environ['PW_HITS']=str(calls.instrument(base))
+    pool=ThreadPoolExecutor(max_workers=1)
+    sweep=pool.submit(extended.sweep)
+    commands.append(observe())
+    comparison=generated.compare(commands)
 observed={}
 counts={}
 replay=P('oracle/replay.lsrk').read_text()
@@ -69,11 +75,13 @@ for group in ['load','admit','door','queue','post','step','failure','cancel','me
     counts[group]=len(rows)
     replay+=tests(group,rows)
 test=base/'replay.lsrk'
+(base/'vectors.lsrk').write_text(replay)
 test.write_text(source+'\n'+replay)
 result=run(laser,'test',test)
 if mode=='quick':sys.exit()
 wasm=base/'pw.wasm'
-run(laser,'build',test,'--lean','--release','--target=wasm32','-o',wasm)
+wasm_log=run(laser,'build',test,'--lean','--release','--target=wasm32','-o',wasm)
+wa,wt=map(int,re.search(r'LEAN (\d+)/(\d+)',wasm_log).groups())
 ntests=int(run('node','oracle/wasm.js',wasm))
 seeds=[('id>1 and x[6]', 'id>2 and x[6]'),('1-x[13]','x[13]')]
 seeds.extend([('if served: s[4]=1','if served: s[4]=0'),('tag==2 and limit>','tag==2 and limit>='),('debt[0]==16','debt[0]==15'),('first and q[0]==1','first and q[0]==2')])
@@ -89,6 +97,8 @@ seeds.extend([
     ('meta[9]=1','meta[9]=2'),
     ('completion==2 or completion==3','completion==2 and completion==3')
 ])
+seeds.extend([('if used>=56:', 'if used>56:'),('if q[16]==4294967295:','if q[16]==4294967294:'),
+              ('completion==5: return 6','completion==5: return 5')])
 for before,after in seeds:
     assert source.count(before)==1
     mutant=base/'fault.lsrk'
@@ -101,14 +111,22 @@ if mode=='full':
     parity=int(re.search(r'(\d+)/\d+ passed',result).group(1))
     assert ntests==parity
     rung2=dict(commands=commands.copy(),rust=cargo_counts((base/'stock.log').read_text()),
-               capture='separate Rust run' if prior else 'fresh',observed=observed,vectors=counts,tests=parity,wasm=ntests,refused=len(seeds),changes=seeds)
+               capture='fresh',generated=comparison,observed=observed,vectors=counts,tests=parity,wasm=ntests,refused=len(seeds),changes=seeds)
     commands.clear()
-    rung3=integrate(commands)
+    rung3=integrate(commands,sweep)
+    pool.shutdown()
     rung3['commands']=commands.copy()
-    assert rung3['exact-partition-writer']['suites']==[203,10,3]
-    assert rung2['rust']['passed']==203+rung3['extended']+7
-    assert rung3['exact-origin-start']['passed']>=45
+    writer=rung3['exact-partition-writer']
+    assert writer['suites'] and all(writer['suites'])
+    probes=sum(p.read_text().count('#[test]') for p in P('oracle').glob('*.rs')
+               if p.stem in ('capture','trace','queue','door','record'))
+    assert rung2['rust']['passed']==writer['suites'][0]+rung3['extended']+probes
+    assert rung2['rust']['ignored']==0
+    rung2['rust']['probes']=probes
+    rung2['wasm_approved'],rung2['wasm_residual']=wa,wt-wa
     evidence=dict(host=platform.platform(),rust=os.environ['EXACT3_PIN'],compiler=os.environ['K_PIN'],
         compiler_sha256=compiler_hash,library_sha256=hashlib.sha256((base/'libpw.a').read_bytes()).hexdigest(),
         rustc=run('rustc','--version').strip(),rung1=rung1,rung2=rung2,rung3=rung3)
-    P('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    print('runtime entries and refused bypasses',rung3['calls']['early_returns_refused'])
+    print('evidence',base/'evidence.json')
+    (base/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

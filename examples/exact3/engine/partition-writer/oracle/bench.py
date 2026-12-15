@@ -17,7 +17,7 @@ def bench():
         pair={}
         for arm in (['rust','k'] if i%2==0 else ['k','rust']):
             rss=base/'rss'
-            time=['/usr/bin/time','-o',str(rss)]
+            time=[shutil.which('time'),'-o',str(rss)]
             time+=['-l'] if sys.platform=='darwin' else ['-f','%M']
             output=subprocess.check_output([*time,exe,arm],text=True)
             ns,checksum=map(int,output.split())
@@ -27,4 +27,4 @@ def bench():
         assert pair['rust']['checksum']==pair['k']['checksum']
         print(pair,flush=True)
         pairs.append(pair)
-    P('samples.json').write_text(json.dumps(pairs,indent=2)+'\n')
+    (base/'samples.json').write_text(json.dumps(pairs,indent=2)+'\n')
