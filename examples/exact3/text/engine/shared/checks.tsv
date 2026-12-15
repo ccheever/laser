@@ -17,3 +17,4 @@ BalanceSelector / BalanceSearch	balance_poll	335a4d4504eec71fe52b2eec6c4cfcbad0c
 BreakInput / strict / segmentation	projection	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	17	17	1356	1340	815	1340	815	5	3225b813bdd72dcb2b272f63472d1f2fcef65e766e0a585b8af5b790527aed77
 Exclusions	bands	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	18	18	1365	1343	819	1343	819	5	6473a92509dc852d8c8855895179cf2a2723c639db22c4544eef76aa5385b59e
 Alignment.groups / by_inline	alignment_map	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	19	19	1370	1348	820	1348	820	5	d5d7744f7b9dd3eee26384033806c605d01c1ccf3085eaf9252827560544e7ac
+Pieces.indices / descendant_fragments	piece_map	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	20	20	1374	1353	821	1353	821	5	e9a9fdc2ce6e98cfaedd066e8f896ad8b5af7c1b3f68bacc55a45e795b7417c0

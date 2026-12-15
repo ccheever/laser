@@ -203,3 +203,13 @@ Use te_band_add for the exclusion callback's intervals in discovery order. te_ba
 `te_group_root`, `te_group_for`, `te_group_open`, `te_group_shift`
 
 Use te_group_root for the strut and te_group_open for each inline. Replace by_inline lookups with te_group_for and update resolved down shifts through te_group_shift. Each group links to its parent and nearest anchoring ancestor.
+
+## Pieces.indices / descendant_fragments
+
+[shared/piece_map.lsrk](shared/piece_map.lsrk)
+
+`TePieceKey` (child: u32, part: u32, value: u32, zero: u32, one: u32)
+
+`te_piece_value`, `te_piece_insert`
+
+Use one TePieceKey arena for Pieces.indices with part zero. Give each piece its own descendant_fragments arena, keyed by child and part. te_piece_insert returns 1 on insertion, 0 on duplicate and 2 on allocation refusal. te_piece_value returns -1 on a miss.

@@ -92,3 +92,8 @@ shared/alignment_map.lsrk	19	1	<	<=	refused	3
 shared/alignment_map.lsrk	31	1	anchored	true	refused	2
 shared/alignment_map.lsrk	36	1	==	!=	refused	5
 shared/alignment_map.lsrk	41	1	not groups.push(TeGroupEntry(box_id:, parent:, anchor:, down: 0.0, zero: 0xffffffff, one: 0xffffffff))	false	refused	3
+shared/piece_map.lsrk	19	1	(key&1)!=0	false	refused	3
+shared/piece_map.lsrk	26	1	==	!=	refused	3
+shared/piece_map.lsrk	31	1	<	<=	refused	3
+shared/piece_map.lsrk	31	1	i<rows.len	false	refused	2
+shared/piece_map.lsrk	39	1	(key&1)!=0	true	refused	5
