@@ -224,3 +224,8 @@ def group_stress(src):
 def keys_stress(src):
     w=(src/'window.rs').read_text()
     return Path('oracle/keys_stress.rs').read_text().replace('// METHODS',span(w,'    fn key(&mut self,','    fn world(&mut self,')+span(w,'    pub fn focus(', '    /// Asks the world to close'))
+
+def float_stress(src):
+    original=span((src/'lib.rs').read_text(),'        all.sort_by(f64::total_cmp);','        println!("{name}: 5%')
+    visible=span((src/'held.rs').read_text(),'        let on_screen = l.is_finite()', '        format!(')
+    return pointer(src).split('fn main(){')[0]+Path('oracle/float_stress.rs').read_text().replace('// QUANTILES',original).replace('// VISIBLE',visible)

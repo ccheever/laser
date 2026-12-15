@@ -339,3 +339,9 @@ fn gn_gpu_message(kind:u32,index:u32,message:&str)->String{
     String::from_utf8(bytes).unwrap()
 }
 ''')
+    body('lib.rs','        let mut all: Vec<f64> = summary.times', '        println!("{name}: 5%', '''        let all=summary.times.iter().map(|t|read(t).to_bits()).collect::<Vec<_>>();
+        let mut result=[0;5];
+        let mut keys=vec![0;all.len()];
+        let mut indices=vec![0;all.len()];
+        assert!(gn::gn_quantiles(&all,&mut keys,&mut indices,&mut result).unwrap());
+        let [low,median,high,p99,max]=result.map(f64::from_bits);''')
