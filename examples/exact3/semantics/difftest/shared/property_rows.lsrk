@@ -243,3 +243,26 @@ pub fn dt_pred_insert(edit rows: Arena[DtPredicate], value: DtPredicate, limit: 
 		at-=1
 	rows[at]=value
 	return at
+
+// finding::Predicate. Distinguish property and refusal identities and retain optional action.
+pub fn dt_finding_predicate_find(rows: Arena[DtPredicate], tag: u32, first: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.tag==tag and row.first==first: return i
+	return 0xffffffff
+
+pub fn dt_finding_predicate_add(edit rows: Arena[DtPredicate], value: DtPredicate, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.tag>=2: return 0xffffffff
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_finding_predicate_set(edit rows: Arena[DtPredicate], id: u32, value: DtPredicate) -> bool:
+	requires id<rows.len
+	if value.tag>=2: return false
+	rows[id]=value
+	return true
