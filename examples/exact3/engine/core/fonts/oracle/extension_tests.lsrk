@@ -1,0 +1,59 @@
+fn core_typography_check(tokens, parent: Arena[CoreStyleEntry], data: Slice[u8], pos: u32) -> bool:
+	facets no_gc, fuel
+	let r=core_typography(tokens:, measure: false)
+	if r.spacing!=data.read_u32_le(pos) or r.clamp!=data.read_u32_le(pos+4): return false
+	if r.whitespace!=data[pos+8] or r.overflow!=data[pos+9] or r.decoration!=data[pos+10]: return false
+	if r.overflow_wrap!=data[pos+11] or r.hyphens!=data[pos+12] or r.text_wrap_style!=data[pos+13]: return false
+	if r.text_box!=data[pos+14] or r.text_transform!=data[pos+15]: return false
+	let m=core_typography(tokens:, measure: true)
+	if m.decoration!=0 or core_measurement_present(m)!=(data[pos+16]!=0): return false
+	if core_white_space(r.whitespace)!=data[pos+17]: return false
+	if core_typography_keyword(tokens:, p: 71)!=data[pos+18] or r.decoration!=data[pos+19] or r.overflow!=data[pos+20]: return false
+	return core_typography_changes(tokens:, other: parent, decorate: false)==(data[pos+21]!=0)
+
+fn core_typography_case(data: Slice[u8], pos: u32) -> bool:
+	facets no_gc, fuel
+	var parent: Arena[CoreStyleEntry]=arena_new(0)
+	var tokens: Arena[CoreStyleEntry]=arena_new(0)
+	for i in 0..<11:
+		let at=pos+i*13
+		let p=as_u32(data[at])
+		if data[at+1]!=0:
+			let v=core_style_word(tag: as_u32(data[at+3]), a: data.read_u32_le(at+4))
+			if core_set_extension(edit tokens: parent, p:, v:)!=0: return false
+		if data[at+2]!=0:
+			let v=core_style_word(tag: as_u32(data[at+8]), a: data.read_u32_le(at+9))
+			if core_set_extension(edit tokens:, p:, v:)!=0: return false
+	if not core_typography_check(tokens:, parent:, data:, pos: pos+143): return false
+	if core_finish_typography(edit tokens:, parent:, decorate: false)!=0: return false
+	return core_typography_check(tokens:, parent:, data:, pos: pos+165)
+
+fn core_fonts_extensions(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let count=data.len/187
+	for i in 0..<count:
+		if not core_typography_case(data:, pos: i*187): return false
+	return data.len==187*96
+
+pub fn test_core_fonts_extension_budget() -> bool:
+	facets no_gc, fuel
+	var parent: Arena[CoreStyleEntry]=arena_new(0)
+	var tokens: Arena[CoreStyleEntry]=arena_new(20)
+	if core_set_extension(edit tokens: parent, p: 60, v: core_style_keyword(2))!=0: return false
+	if core_set_extension(edit tokens: parent, p: 58, v: core_style_word(tag: 13, a: 12))!=0: return false
+	if core_finish_typography(edit tokens:, parent:, decorate: false)!=CORE_ALLOCATION_REFUSED: return false
+	if tokens.len!=1 or tokens.at(0).id!=0x803a or tokens.at(0).value.a!=12: return false
+	if core_set_extension(edit tokens:, p: 58, v: core_style_word(tag: 13, a: 19))!=0: return false
+	if tokens.len!=1 or tokens.at(0).value.a!=19: return false
+	var a: Arena[CoreStyleEntry]=arena_new(0)
+	var b: Arena[CoreStyleEntry]=arena_new(0)
+	if core_set_extension(edit tokens: a, p: 62, v: core_style_keyword(1))!=0: return false
+	if core_set_extension(edit tokens: b, p: 62, v: core_style_keyword(3))!=0: return false
+	if not core_typography_changes(tokens: a, other: b, decorate: true): return false
+	if core_finish_typography(edit tokens: a, parent: b, decorate: true)!=0: return false
+	if core_effective_decoration(a)!=3 or core_typography_keyword(tokens: a, p: 0x7ffc)!=2: return false
+	if core_typography_changes(tokens: a, other: b, decorate: true): return false
+	if core_set_extension(edit tokens: a, p: 68, v: core_style_none())!=0: return false
+	if core_set_extension(edit tokens: b, p: 68, v: core_style_keyword(2))!=0: return false
+	if core_finish_typography(edit tokens: a, parent: b, decorate: false)!=0: return false
+	return core_typography_keyword(tokens: a, p: 68)==2

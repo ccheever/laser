@@ -704,3 +704,30 @@ reported "index a named slice" on direct indexing of a byte literal.
 A local binding works. Adding the new base snapshot also exposed
 an ambiguous mutation selector for the face capacity check. The
 selector now includes the refusal code.
+
+### Literal readers, style installation and dynamic font state
+
+The decimal code is the base 005 snapshot. Four additional files
+(fields, radix, ascii and number) supply conversion, including the
+long decimal path. Imports are resolved by the same module join that
+rejects duplicate names. Rounding happens in K, before projection to
+the Rust variant. The mutation campaign found untested long exponents
+and ratios, and the corpus now includes both.
+
+For marks, page reservation may leave a zero suffix when a later
+journal reservation fails. The visible page list and undo prefix must
+stay unchanged. The K replay compares page and bit order through
+forward and reverse operations. A separate budget test enforces
+atomic growth. For typography, inheritance writes a candidate that
+the caller may discard after refusal. Sorted extension insertion can
+therefore expose earlier changes inside a failed candidate. The tests
+distinguish this case from replacing an existing entry at capacity.
+
+The Rust oracle copies private methods at the pin into a scratch
+module and supplies the fields they read. A missing Copy derive on
+the text container initially gave E0507 at own_weight. The fixture
+now has the Rust receiver semantics. The full overlay runs against
+the original ComputedStyle. The kernel cannot hold the product
+function table as a record. The compiler rejects the field type at
+line two of the reproducer in BLOCKERS.md. The overlay still uses
+the original Baked trait there.

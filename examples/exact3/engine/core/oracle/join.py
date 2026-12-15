@@ -3,7 +3,7 @@ import csv, json, os, re, subprocess, tempfile
 from pathlib import Path
 
 src=Path(__file__).resolve().parents[1]
-lead=["types","vendor/base/text","lead/table_work","lead/action_bits","lead/action",
+lead=["types","vendor/base/text","vendor/base/fields","vendor/base/radix","vendor/base/ascii","vendor/base/number","lead/table_work","lead/action_bits","lead/action",
       "lead/column","lead/slot","lead/window2d","lead/window_storage"]
 
 def groups():
@@ -59,7 +59,7 @@ def join(files, previous=""):
                     raise ValueError(f"{site} duplicates {name} from {declared[name]}")
                 declared[name]=site
             if line.startswith("from "):
-                if not re.match(r'^from "fields\.lsrk" import ',line):
+                if not re.match(r'^from "(?:fields|radix)\.lsrk" import ',line):
                     raise ValueError(f"{stem}.lsrk:{lineno} unexpected import {line}")
                 continue
             pieces.append(line)

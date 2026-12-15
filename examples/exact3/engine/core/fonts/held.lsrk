@@ -1,0 +1,99 @@
+// One word per 64 slots. The parallel list has a physical slot for
+// every word, but only its listed prefix is observable. Undo never grows.
+fn core_named_cover(edit marks: Arena[u64], edit pages: Arena[u32], slot: u32) -> u32:
+	facets no_gc, fuel
+	if slot>=CORE_SLOT_LIMIT: return CORE_OUT_OF_BOUNDS
+	let start=marks.len
+	let page=slot/64
+	while marks.len<=page:
+		if not marks.push(0) or not pages.push(0):
+			while marks.len>start:
+				let removed=marks.pop()
+			while pages.len>start:
+				let removed=pages.pop()
+			return CORE_ALLOCATION_REFUSED
+	return CORE_OK
+
+fn core_named_toggle(edit held: CoreHeld, edit marks: Arena[u64], edit pages: Arena[u32], slot: u32) -> unit:
+	facets no_gc, fuel
+	certify no_alloc
+	let page=slot/64
+	if page>=marks.len: return
+	let was=marks.at(page)
+	let word=was^(as_u64(1)<<(slot%64))
+	marks[page]=word
+	if was!=0 and word!=0: return
+	var lo: u32=0
+	var hi=held.listed
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if pages.at(mid)<page:
+			lo=mid+1
+		else:
+			hi=mid
+	if was==0:
+		var j=held.listed
+		while j>lo:
+			pages[j]=pages.at(j-1)
+			j-=1
+		pages[lo]=page
+		held.listed+=1
+	else:
+		held.listed-=1
+		var j=lo
+		while j<held.listed:
+			pages[j]=pages.at(j+1)
+			j+=1
+
+// A failed journal reservation may leave a longer zero suffix in
+// marks. It cannot change a bit, the live list, or the undo position.
+fn core_named_mark(edit held: CoreHeld, edit marks: Arena[u64], edit pages: Arena[u32], edit undo: Arena[u32], slot: u32, adding: bool) -> u32:
+	facets no_gc, fuel
+	if held.link==0: return CORE_INVALID_PLAN
+	if adding:
+		let status=core_named_cover(edit marks:, edit pages:, slot:)
+		if status!=0: return status
+	if not undo.push(slot): return CORE_ALLOCATION_REFUSED
+	let done=core_named_toggle(edit held:, edit marks:, edit pages:, slot:)
+	return CORE_OK
+
+fn core_named_visit() -> CoreNamedVisit:
+	return CoreNamedVisit(next_page: 0, page: 0, remaining: 0, reads: 0, root_checks: 0)
+
+// The seam passes freshly zeroed root masks for the multi-root path.
+// A fixed 1024-word scratch covers the full slot space.
+fn core_named_mask(roots: Slice[u32], edit masks: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if roots.len<2: return CORE_OK
+	for i in 0..<roots.len:
+		let slot=roots[i]
+		let page=slot/64
+		if page>=masks.len: return CORE_OUT_OF_BOUNDS
+		masks[page]=masks[page]|(as_u64(1)<<(slot%64))
+	return CORE_OK
+
+// Yield one slot at a time. The seam resolves its current generation
+// immediately before calling restyle and stops on the first failure.
+fn core_named_next(held: CoreHeld, marks: Arena[u64], pages: Arena[u32], roots: Slice[u32], masks: Slice[u64], edit visit: CoreNamedVisit) -> u32:
+	facets no_gc, fuel
+	while visit.remaining==0:
+		if visit.next_page==held.listed: return CORE_NO_SLOT
+		let page=pages.at(visit.next_page)
+		visit.next_page+=1
+		visit.reads+=1
+		visit.page=page
+		var marked=marks.at(page)
+		if roots.len>0:
+			visit.root_checks+=1
+			if roots.len==1:
+				if roots[0]/64==page:
+					marked=marked&~(as_u64(1)<<(roots[0]%64))
+			else:
+				marked=marked&~masks[page]
+		visit.remaining=marked
+	var bit: u32=0
+	let word=visit.remaining
+	while ((word>>bit)&1)==0:
+		bit+=1
+	visit.remaining=word&(word-1)
+	return visit.page*64+bit
