@@ -1234,3 +1234,20 @@ cached calls. Equality already leaves zero bytes for a four-byte
 read. See mutation-survivors.tsv for both checks at their current
 locations in cl_graph_link. The later split into tags 6 and 7 keeps
 these comparisons unchanged.
+
+The class sample repeated the same 40 edits with the extra header
+tests and refused 39 with no timeouts. Its last survivor deleted the
+check for end == CL_NONE. A name can fill a maximal arena to that
+reserved cursor. Factor the publication step into cl_class_insert
+to test a failed append without allocating four GiB. The test passes
+the poisoned cursor and checks that no handle, omission bit or name
+is published. Mutation 806 removes the guard in that helper.
+
+The computed shorthand projection now uses the same K byte map as
+keyframes. The Rust vector generator still uses an independent
+HashMap and reproduced all 35,705 answers byte for byte. The check
+at 57942d2bf passed 176 three-arm tests with 1,330 fold, 289 computed,
+8 possibility and 112 registry inputs. This includes the poisoned
+cursor control. The library approved 5,284 of 8,349 sites. The repeated
+lookup, recursive call and missing-body integration probes await
+the new library. No file is promoted by this check.
