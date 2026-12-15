@@ -51,8 +51,14 @@ def settle():
     # Cargo does not necessarily track the file passed via --extern.
     # If either ABI changed, leave the freshly copied crate root dirty.
     abi_changed = any(p.suffix == ".rlib" and p not in identical for p in _prior)
+    for p in _prior.keys() - identical:
+        if p.is_file() and not p.is_symlink():
+            os.utime(p, None)
     for p in identical:
         if abi_changed and p.parts[-3:] == ("flex", "src", "lib.rs"):
+            # copytree preserved the timestamp from the pinned Rust tree.
+            # Leaving it unchanged can reuse a binary linked to an old ABI.
+            os.utime(p, None)
             continue
         mtime = _prior[p][1]
         os.utime(p, ns=(mtime, mtime))
