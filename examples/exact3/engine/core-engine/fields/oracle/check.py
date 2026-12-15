@@ -35,6 +35,8 @@ def run(*cmd, cwd=None, reject=False):
 def compile_reference():
     artifacts = run('cargo', 'build', '--locked', '--offline', '-p', 'exact-core-engine',
                     '--message-format=json', cwd=rust)
+    from adapter import scene
+    scene.declarations(map(json.loads,artifacts.splitlines()),scratch)
     paths = {}
     search = set()
     for line in artifacts.splitlines():

@@ -15,6 +15,7 @@ import combined
 # These files are the exact sections needed from the unchanged vendor
 # sources. Other functions in those modules require unrelated crates.
 for name, source, begin, end in [
+    ('whitespace','base/004/text',173,179),
     ('date','engine/stdlib/time',1,34),
     ('image_edges','kernel/schema/enums',31,52),
     ('unpack','kernel/schema/scroll_edge',104,109),

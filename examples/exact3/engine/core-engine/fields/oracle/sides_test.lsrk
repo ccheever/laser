@@ -17,4 +17,39 @@ pub fn test_ce_fields_side_filter() -> bool:
 	now[1]=7
 	if ce_merge_sides(held:held.as_slice(),src:now.as_slice(),edit dst:dst.as_mut_slice())!=1: return false
 	now[0]=2
+	if ce_remove_rows(edit rows:now.as_mut_slice(),by_node:ids.as_slice().take(0),node:12)!=2: return false
+	if ce_remove_rows(edit rows:held.as_mut_slice(),by_node:ids.as_slice(),node:12)!=0 or held[0]!=0: return false
 	return ce_merge_sides(held:held.as_slice(),src:now.as_slice(),edit dst:dst.as_mut_slice())==2
+
+@export_abi
+pub fn test_ce_fields_columns_equal() -> bool:
+	var a: FixedArray[u64,2]=fixed_new()
+	var b: FixedArray[u64,2]=fixed_new()
+	a[1]=0x80000000
+	if ce_fields_record_equal(tags:b"\x00",a:a.as_slice(),b:b.as_slice()): return false
+	if not ce_fields_record_equal(tags:b"\x00\x01",a:a.as_slice(),b:b.as_slice()): return false
+	if ce_fields_record_equal(tags:b"\x00\x00",a:a.as_slice(),b:b.as_slice()): return false
+	a[1]=0x7fc00000
+	b[1]=a[1]
+	if ce_fields_record_equal(tags:b"\x00\x01",a:a.as_slice(),b:b.as_slice()): return false
+	return ce_fields_record_equal(tags:b"\x00\x00",a:a.as_slice(),b:b.as_slice())
+
+@export_abi
+pub fn test_ce_fields_visit() -> bool:
+	if ce_fields_side_visit(op:0,wanted:8,table:8,by_node:false,held_empty:false,now_empty:false,old_entry:false,new_entry:false,same_record:false,before:b"ab",after:b"ab")!=1: return false
+	if ce_fields_side_visit(op:0,wanted:7,table:8,by_node:false,held_empty:false,now_empty:false,old_entry:false,new_entry:false,same_record:false,before:b"ab",after:b"ab")!=0: return false
+	if ce_fields_side_visit(op:1,wanted:0,table:8,by_node:true,held_empty:false,now_empty:false,old_entry:false,new_entry:false,same_record:false,before:b"ab",after:b"ab")!=1: return false
+	if ce_fields_side_visit(op:1,wanted:0,table:8,by_node:false,held_empty:false,now_empty:false,old_entry:false,new_entry:false,same_record:false,before:b"ab",after:b"ab")!=0: return false
+	if ce_fields_side_visit(op:2,wanted:0,table:8,by_node:false,held_empty:false,now_empty:true,old_entry:false,new_entry:false,same_record:false,before:b"ab",after:b"ab")!=0: return false
+	if ce_fields_side_visit(op:2,wanted:0,table:8,by_node:false,held_empty:true,now_empty:false,old_entry:false,new_entry:false,same_record:false,before:b"ab",after:b"ab")!=2: return false
+	if ce_fields_side_visit(op:2,wanted:0,table:8,by_node:false,held_empty:false,now_empty:false,old_entry:false,new_entry:false,same_record:false,before:b"ab",after:b"ab")!=3: return false
+	if ce_fields_side_visit(op:3,wanted:0,table:8,by_node:true,held_empty:true,now_empty:true,old_entry:false,new_entry:false,same_record:false,before:b"ab",after:b"ab")!=0: return false
+	if ce_fields_side_visit(op:3,wanted:0,table:8,by_node:false,held_empty:false,now_empty:false,old_entry:true,new_entry:true,same_record:true,before:b"ab",after:b"ab")!=0: return false
+	if ce_fields_side_visit(op:3,wanted:0,table:8,by_node:true,held_empty:false,now_empty:false,old_entry:false,new_entry:false,same_record:false,before:b"ab",after:b"ab")!=4: return false
+	if ce_fields_side_visit(op:3,wanted:0,table:8,by_node:true,held_empty:false,now_empty:false,old_entry:true,new_entry:false,same_record:false,before:b"ab",after:b"ab")!=6: return false
+	if ce_fields_side_visit(op:3,wanted:0,table:8,by_node:true,held_empty:false,now_empty:false,old_entry:false,new_entry:true,same_record:false,before:b"ab",after:b"ab")!=5: return false
+	if ce_fields_side_visit(op:3,wanted:0,table:8,by_node:true,held_empty:false,now_empty:false,old_entry:true,new_entry:true,same_record:false,before:b"ab",after:b"ab")!=5: return false
+	if ce_fields_side_visit(op:3,wanted:0,table:8,by_node:true,held_empty:false,now_empty:false,old_entry:true,new_entry:true,same_record:true,before:b"ab",after:b"ab")!=4: return false
+	if ce_fields_side_visit(op:3,wanted:0,table:8,by_node:true,held_empty:false,now_empty:false,old_entry:true,new_entry:true,same_record:true,before:b"ab",after:b"ac")!=5: return false
+	if ce_fields_side_visit(op:3,wanted:0,table:8,by_node:true,held_empty:false,now_empty:false,old_entry:true,new_entry:true,same_record:true,before:b"ab",after:b"a")!=5: return false
+	return true

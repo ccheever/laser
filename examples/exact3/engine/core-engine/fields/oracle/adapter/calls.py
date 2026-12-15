@@ -43,6 +43,8 @@ def publication(code):
 
 
 def carried(code):
+    from . import reader
+    code=reader.install(code,body)
     code=columns(code)
     code=body(code,'button_policy', '''
     use exact_core::scene_delta::columns::Value;

@@ -1,5 +1,5 @@
 """Keep the reference tree read-only. Change only implementation bodies in scratch."""
-from . import calls
+from . import calls, scene
 import os, re, shutil, subprocess
 from pathlib import Path
 
@@ -43,7 +43,7 @@ fn main() {
 }
 #[cfg(any(test, exact_native))]
 '''+Path('oracle/adapter/video.rs').read_text()+code[b:]
-    (package/'src/carried.rs').write_text(calls.carried(code))
+    (package/'src/carried.rs').write_text(scene.install(calls.carried(code),calls.body,scratch))
     helpers=(source/'publication_helpers.rs').read_text()
     (package/'src/publication_helpers.rs').write_text(calls.publication(helpers))
     sites=(source/'sites.rs').read_text()

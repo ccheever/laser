@@ -2,6 +2,9 @@
 vendor/base/003/digest.lsrk
 vendor/base/libm/integral.lsrk
 vendor/base/004/codec.lsrk
+integration/whitespace.lsrk
+vendor/engine/core-plan/sites/clock.lsrk
+vendor/engine/core-plan/native/words.lsrk
 integration/image_edges.lsrk
 integration/unpack.lsrk
 vendor/engine/stdlib/records.lsrk
