@@ -192,3 +192,27 @@ pub fn test_mcp_signed_bounds() -> bool:
 	if mcp_scalar(s: b" -9223372036854775809", p: 1, ty: 2): return false
 	if not mcp_scalar(s: b" 9223372036854775807", p: 1, ty: 2): return false
 	return not mcp_scalar(s: b" 9223372036854775808", p: 1, ty: 2)
+
+pub fn test_mcp_token_edges() -> bool:
+	if mcp_tag(s: b" 3", p: 2)!=0: return false
+	if mcp_end(s: b" \"a\" ", p: 1)!=4: return false
+	if mcp_is(s: b" \"a\"", p: 1, word: b"ab"): return false
+	if mcp_equal(s: b" 1", a: 0, b: 0): return false
+	if mcp_equal(s: b" 1", a: 0, b: 1): return false
+	if mcp_decoded(s: b" \"a\\n\\u0000\"", p: 1)!=3: return false
+	var buf: FixedArray[u8,2]=fixed_new()
+	return mcp_quote(edit dst: buf.as_mut_slice(), at: 2, text: b"")==3
+
+pub fn test_mcp_sequence_overflow() -> bool:
+	var plan: FixedArray[u64,2]=fixed_new()
+	if not mcp_log(seq: 0xfffffffffffffffe, index: 0, used: 0, commits: 0, committed: false, edit plan: plan.as_mut_slice()): return false
+	if plan[0]!=0xffffffffffffffff: return false
+	if mcp_log(seq: 0xfffffffffffffffe, index: 1, used: 0, commits: 0, committed: false, edit plan: plan.as_mut_slice()): return false
+	if mcp_log(seq: 0xffffffffffffffff, index: 0, used: 0, commits: 0, committed: false, edit plan: plan.as_mut_slice()): return false
+	var st: FixedArray[u64,12]=fixed_new()
+	if not mcp_init(edit st: st.as_mut_slice(), dev: false): return false
+	st[11]=0xfffffffffffffffe
+	if mcp_publish(edit st: st.as_mut_slice(), tag: 34, committed: false, rows: 0, fields: 0, entries: 2)!=0: return false
+	if st[4]!=0 or st[11]!=0xfffffffffffffffe: return false
+	if mcp_publish(edit st: st.as_mut_slice(), tag: 34, committed: false, rows: 0, fields: 0, entries: 1)!=1: return false
+	return st[4]==1 and st[11]==0xffffffffffffffff
