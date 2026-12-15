@@ -17,3 +17,15 @@ fn error_and_wait() {
     assert_eq!(answer,42);
     assert!(verify_android_backup_exclusion("<!--").unwrap_err().to_string().contains("unterminated"));
 }
+
+#[test]
+fn public_oauth_constructor() {
+    let tmp = tempfile::tempdir().unwrap();
+    let backend = LoggedFileBackend::new(tmp.path().join("secrets"), Default::default());
+    let store = backend.oauth_store();
+    if cfg!(any(windows, target_vendor = "apple", target_os = "android")) {
+        assert!(matches!(store, Err(SecretError::Unavailable(_))));
+    } else {
+        store.unwrap();
+    }
+}

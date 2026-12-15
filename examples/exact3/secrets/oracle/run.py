@@ -175,6 +175,11 @@ def inspect_join(body):
 def integration():
     log=report["rung3"]["commands"]=[]
     execute=partial(run,log=log)
+    original_contract=execute("cargo","test","--manifest-path",manifest,
+        "--offline","--locked","--release","--bin","vectors","--","contract::",cwd=rust)
+    contracts=sorted(re.findall(r"^test (contract::.*?) [.]{3} ok$",original_contract,re.M))
+    assert "contract::public_oauth_constructor" in contracts
+    report["rung3"]["original_contracts"]=contracts
     root=prepare(rust,work)
     probe=root/"secrets/tests/sec_publication.rs"
     assert not (rust/"secrets/tests/sec_publication.rs").exists()
@@ -218,6 +223,7 @@ def integration():
         (work/"probes.log").write_text(output)
         extra,counts=inventory(output)
         assert "test publication ... ok" in output and "test contract::error_and_wait ... ok" in output
+        assert all(f"test {case} ... ok" in output for case in contracts)
         report["rung3"]["additional_probes"]=counts
         cases.update(extra)
         report["rung3"]["skip_command"]="EXACT_K_SKIP=<binding> <test executable> --exact <case> --test-threads=1"

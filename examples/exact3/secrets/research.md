@@ -220,3 +220,21 @@ arena, record import and named function parameters do not provide a
 persistent Wasm owner, arbitrary serde callers or platform descriptors.
 The six repro files were checked again. Both tool diagnostics in
 BLOCKERS.md remain unchanged.
+
+### Binding coverage
+
+The first Update 6 run passed the 89 original test names in both trees,
+then failed with
+`AssertionError: ('unreached K adapter calls', ['sec_platform'])`.
+Linux unit tests use the private constructor to exercise the file
+store. A separate public OAuth constructor probe now runs against both
+the original and the adapted crate. It checks success on Linux and
+refusal on targets that require protected storage.
+
+The desktop symlink case returned from the Rust open helper before K
+saw either slot. The adapter now passes the open and metadata facts
+to sec_open_read. Its K result selects an absent slot, a symlink
+refusal, propagation of the OS error, rejection of a nonregular entry
+or reading an ordinary file. A Rust fixture checks missing, symlink
+and directory entries, including the refused target's path and unchanged
+contents. The mode and descriptor operations still belong to the host.
