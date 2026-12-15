@@ -36,7 +36,7 @@ The compiler changed at 11:44 Pacific. Three ongoing runs with mixed
 pins were stopped and retained as scratch/combined12.log through
 combined14.log. The fresh comparison started at 11:50. The shared
 record trial passed all 13 cases with edits and borrowed arenas.
-The 12:32 and 12:52 Pacific merges were current. No other CLI group
+The 12:32, 12:52 and 13:12 Pacific merges were current. No other CLI group
 landed. At 12:52 the old combined15 group runner reached release,
 which had appeared after its private copy. The first exception was
 FileNotFoundError for tree/examples/exact3/cli/release. See the full
@@ -50,10 +50,10 @@ test helper in its mutation batch. Stopped that run and the earlier
 one missing release after their active children exited. Their logs
 are scratch/combined18.log and scratch/combined16.log. The corrected
 combined19 run started at 13:01 Pacific.
-The independent Update 6 run through verification and the corrected
-hole boundary with RUST_TREE unset passed 4,245 tests on each of the
-three arms, 13 shared layout cases and 33,357 Wasm calls. Both joined
-builds approved 5,064 and retained 2,869 checks. See k-only.json. The module study uses 335a4d45. Earlier figures below use Update 5. This section uses the last completed
+The independent Update 6 run through setup and inspection with
+RUST_TREE unset passed 5,090 tests on each of three arms, 13 shared
+layout cases and 39,304 Wasm calls. Both joined builds approved
+5,563 and retained 3,160 checks. See k-only.json. The module study uses 335a4d45. Earlier figures below use Update 5. This section uses the last completed
 comparisons for each component. The compiler changed during one run
 at 09:18 Pacific. That run was discarded. The unchanged decimal
 module initially failed Lean with the new compiler during installation.
