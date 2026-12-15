@@ -47,3 +47,75 @@ pub fn harvest(){
         }
     }
 }
+
+pub fn shapes(){
+    use exact_game_asset::record::Sampling;
+    for kind in [Kind::Picture,Kind::Sound,Kind::Model]{
+        for sampling in [Sampling::Nearest,Sampling::Linear]{
+            for (grid,whole,layer) in [(Some([1u32,3]),Some("tiles"),16u32),(None,Some("glyphs"),128),(None,None,u32::MAX)]{
+                let mut rects=Vec::new();
+                let mut packed=vec![];
+                let mut names=vec![];
+                if grid.is_none(){
+                    for name in ["walk", "x\\y\"z\n\r\t\0", "é🌖'\u{301}\u{1}\u{200d}\u{10ffff}"]{
+                        let first=names.len();
+                        names.extend(name.as_bytes());
+                        let xywh=[0,1,2,u32::MAX];
+                        let pivot=[i32::MIN,-3];
+                        rects.push((name.to_string(),xywh,pivot));
+                        for value in [first as u32,names.len() as u32].into_iter().chain(xywh).chain(pivot.map(|v|v as u32)){
+                            packed.extend(value.to_le_bytes());
+                        }
+                    }
+                }
+                let shape=format!("{kind:?} {} 3 {sampling:?} {grid:?} {rects:?} {whole:?} {layer}",record::VERSION);
+                let [cols,rows]=grid.unwrap_or_default();
+                println!("shape {} {} {layer} {cols} {rows} {} {} {} {} {}",kind as u32,sampling as u32,grid.is_some(),
+                    hex(whole.unwrap_or("").as_bytes()),hex(&names),hex(&packed),hex(shape.as_bytes()));
+            }
+        }
+    }
+}
+
+// Observe cold and warm transactions including a shared rectangle,
+// a duplicated declaration and a code-only name. Catalogue lookup
+// gives the true path-to-record map even when the declarations move.
+pub fn transactions(){
+    use exact_game_asset::catalogue::Catalogue;
+    use exact_game_core::data::fnv1a;
+    for count in [3,5,10]{
+        let mut input=game::game(count,None);
+        input.declared.push(game::declared("art/p0002.png#a",3,&[],55));
+        input.declared.push(input.declared[0].clone());
+        let mut code=game::declared("code.wav",2,&[],56);
+        code.code=true;
+        input.declared.push(code);
+        input.declared.reverse();
+        let cold=bake(&input,&Memo::default(),Seeds::default()).unwrap();
+        let c=Catalogue::read(&cold.catalogue).unwrap();
+        let mut desc=vec![];
+        let mut names=vec![];
+        for a in &input.declared{
+            let p=names.len();
+            names.extend(a.path.as_bytes());
+            for x in [p as u32,names.len()as u32,a.code as u32+2*(a.kind==3)as u32]{desc.extend(x.to_le_bytes());}
+        }
+        let mut records=vec![];
+        for i in 0..c.len(){
+            let e=c.entry(i).unwrap();
+            let key=cold.memo.0.iter().find(|(_,m)|m.digest==e.digest).unwrap().0;
+            assert!(input.declared.iter().any(|a|fnv1a(a.path.as_bytes())==e.handle));
+            for x in [e.handle,*key,e.digest]{records.extend(x.to_le_bytes());}
+        }
+        for mode in 0..3{
+            let mut memo=cold.memo.clone();
+            if mode==0{memo.0.clear();}
+            if mode==1{memo.0.retain(|key,_|key&1!=0);}
+            let seen=memo.0.keys().flat_map(|k|k.to_le_bytes()).collect::<Vec<_>>();
+            let result=bake(&input,&memo,Seeds::default()).unwrap();
+            let made=result.made.iter().flat_map(|k|k.to_le_bytes()).collect::<Vec<_>>();
+            let w=result.work;
+            println!("transaction {} {} {} {} {} {} {} {}",w.hashed,w.decoded,w.made,hex(&names),hex(&desc),hex(&records),hex(&seen),hex(&made));
+        }
+    }
+}

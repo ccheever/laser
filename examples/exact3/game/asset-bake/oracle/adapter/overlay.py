@@ -243,9 +243,7 @@ fn unpack_key(row:&[u32])->CurveKey{
 }
 ''')
 replace('gltf_motion.rs','    let skins = json.get("skins")','    let meshes = json.get("meshes")',(here/'palette.rs').read_text())
-replace('gltf_motion.rs','        if skin != NONE as usize && skin >= skins.len()', '            return Err(no(', '        if skin != NONE as usize && skin >= starts.len()-1 {')
-replace('gltf_motion.rs','                if ![5121, 5123].contains(&ja.kind)', '                first\n', (here/'weights.rs').read_text())
-replace('gltf_motion.rs','            bindings.push(Binding {','            part += 1;', '            bindings.extend([node_index as u32,first]);')
+replace('gltf_motion.rs','    let meshes = json.get("meshes")','    let mut roots = vec![NONE;',(here/'mesh_skin.rs').read_text())
 replace('gltf_motion.rs','    let mut roots = vec![NONE;', '    let mut budget =', '''
     let common_root=ab_bridge::ab_motion_root(&parents,&palette,&bindings,&weights,&mut vec![0;rig.len()]).unwrap();
     let base_bytes=40+baked.record.len()+rig.len()*56+palette.len()*4+bindings.len()*4+weights.len()*4+
@@ -326,3 +324,73 @@ replace('bake.rs','            Ok(Ok(Settings {', '                let message =
 replace('bake.rs','            Ok(Ok(s))\n                if (*kind', '                let message = if *kind', '            Ok(Ok(s)) if issue(&s)==2=>{')
 replace('bake.rs','            Ok(Ok(s))\n                if *kind == Kind::Sound', '                let message = "puts a sound', '            Ok(Ok(s)) if issue(&s)==3=>{')
 substitute('if s.grid.is_some() || !s.rects.is_empty() || s.whole.is_some() {','if issue(&s)==4 {')
+replace('aseprite/timing.rs','fn join_track<','fn collect_sheets(',(here/'layers.rs').read_text())
+replace('bake.rs','            let shape = format!(', '        };\n        work.hashed', (here/'shape.rs').read_text())
+replace('bake.rs','    let named: BTreeSet<&str>','    let mut images =',(here/'schedule.rs').read_text())
+replace('bake.rs','    let mut work = Work::default();', '    let mut held:', '''
+    let mut counts=[0;3];
+    let (id_list,records):(Vec<_>,Vec<_>)=memo.0.iter().map(|(id,m)|(*id,m)).unzip();
+    let lookup=|key|records.get(ab_bridge::ab_memo_slot(&id_list,key).unwrap()as usize).copied();
+    let mut made_now=vec![0;named.len()+images.len()*manifest.model_pictures.resolved().len()];
+    let mut memo_out=Memo::default();''')
+substitute('work.hashed += 1;', '')
+substitute('work.hashed+=1;', '')
+substitute('memo.0.get(&key)', 'lookup(key)')
+substitute('memo.0.get(&key)', 'lookup(key)')
+replace('bake.rs','        let made=match cached{','                let mut model_clips', '''
+        let action=ab_bridge::ab_work(cached.is_some(),false,false,false,&mut counts).unwrap();
+        let made=match action{
+            0=>cached.unwrap().clone(),
+            1=>{''')
+substitute('work.made += 1;\n                made_now.push(made.digest);','assert!(ab_bridge::ab_produced(made.digest,&mut counts,&mut made_now).unwrap());')
+substitute('                made\n            }\n        };','                made\n            }\n            _=>unreachable!(),\n        };')
+replace('bake.rs','            let sidecar_name = match enc', '            let ktx2 =', '''
+            let mut name=vec![0;picture.path.len()+13];
+            let n=ab_bridge::ab_picture_filename(picture.path.as_bytes(),enc as u32,picture.srgb,&mut name).unwrap();
+            name.truncate(n as usize);
+            let sidecar_name=(n!=0).then(||String::from_utf8(name).unwrap());''')
+replace('bake.rs','            let made = match cached', '                        crate::model_picture::bake_encoded', '''
+            let action=ab_bridge::ab_work(cached.is_some(),true,ktx2.is_some(),rgba_chain.is_some(),&mut counts).unwrap();
+            let made=match action{
+                0=>cached.unwrap().clone(),
+                _=>{
+                    let encoded=if action==2{
+                        let (name,ktx2_bytes)=ktx2.unwrap();''')
+substitute('if rgba_chain.is_none() {\n                            work.decoded += 1;', 'if action==3 {')
+substitute('work.made += 1;\n                            made_now.push(digest);','assert!(ab_bridge::ab_produced(digest,&mut counts,&mut made_now).unwrap());')
+replace('bake.rs','    for (path, _, _, made) in &held {','    Ok(Baked {',(here/'collect.rs').read_text())
+replace('gltf.rs','        format!(\n            "{}#{}"', '\n    }', '''
+        let mut bytes=vec![0;self.path.len()+13];
+        let n=ab_bridge::ab_picture_filename(self.path.as_bytes(),4,self.srgb,&mut bytes).unwrap();
+        bytes.truncate(n as usize);
+        String::from_utf8(bytes).unwrap()''')
+replace('gltf_animation.rs','    let mut out: Vec<BakedAnimation>', '    for (index, a)', '''
+    let mut out=Vec::new();
+    let sources=nodes.iter().map(|n|n.source).collect::<Vec<_>>();
+    let mut names=vec![0;rows.len()];''')
+replace('gltf_animation.rs','        if name.is_empty() || out.iter()', '            return Err(no(', '''
+        if !ab_bridge::ab_clip_name(name.as_bytes(),index as u32,&mut names).unwrap(){''')
+replace('gltf_animation.rs','        let mut length = 1u32;', '        // Every sampler', '''
+        let mut bounds=[1,0];
+        let mut used=vec![0;nodes.len()];''')
+replace('gltf_animation.rs','            length = length.max(end);','            let index = sampler', '')
+replace('gltf_animation.rs','            if !output_kind(output)', '        for (c, channel)', '''
+            let code=ab_bridge::ab_sampler_check(&output.d,bin,end,&mut bounds).unwrap();
+            if code==1{return Err(no("A-model-keys",&location,
+                "sampler output must be float VEC3 or float or normalized integer VEC4"));}
+            if code!=0{return Err(no("A-model-keys",&format!("{location}.accessors[{index}].keys[{}]",bounds[1]),
+                crate::gltf_document::MESSAGES[code as usize]));}
+        }
+        let length=bounds[0];''')
+for tag in ["A-model-target","A-model-root"]:
+    replace('gltf_animation.rs','            let node = nodes\n                .iter()', '                    no(\n                        "'+tag+'"', '''
+            let found=ab_bridge::ab_channel_node(&sources,source as u32).unwrap();
+            let node=(found!=u32::MAX).then_some(found as usize).ok_or_else(||{''')
+replace('gltf_animation.rs','            if !curves[node * 3 + track].is_empty()', '                return Err(no(', '''
+            if !ab_bridge::ab_claim_channel(node as u32,track as u32,&mut used).unwrap(){''')
+replace('gltf_animation.rs','            let kind = if track', '            curves[node * 3 + track] = keys;', '''
+            if !ab_bridge::ab_check_channel(track as u32,length,&raw).unwrap(){
+                return Err(no("A-model-keys",&location,"keys fail the clips validator; use finite, unit rotations and representable cubics"));
+            }''')
+replace('gltf_animation.rs','            if tick > length || name.is_empty()', '                return Err(no(', '''
+            if !ab_bridge::ab_marker(tick,length,name.as_bytes()).unwrap(){''')

@@ -9,6 +9,7 @@ mod walk;
 mod motion;
 mod palette;
 mod examples;
+mod admission;
 mod publish;
 mod skin;
 mod pose;
@@ -51,8 +52,11 @@ fn main() {
     ktx::blocks();
     disk::harvest();
     sprite::harvest();
+    sprite::layers();
     sprite::binding();
     bake::harvest();
+    bake::shapes();
+    bake::transactions();
     materials::harvest();
     materials::trees();
     materials::geometry();
@@ -61,6 +65,7 @@ fn main() {
     palette::harvest();
     examples::harvest();
     examples::bundles();
+    admission::harvest();
     publish::harvest();
     pose::harvest();
     walk::harvest();

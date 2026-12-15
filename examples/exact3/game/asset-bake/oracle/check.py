@@ -91,6 +91,22 @@ def replay(line):
     if kind=="publish":
         fields=["src","names","desc","req","catalogue","paths","facts","ledger"]
         return f'return ab_publish_case(mode:{args[0]}, '+', '.join(f'{name}:{raw(value)}' for name,value in zip(fields,args[1:]))+')'
+    if kind=="layers":
+        return f'return ab_layers_case(code:{args[0]}, index:{args[1]}, mask:{args[2]}, x:{raw(args[3])}, y:{raw(args[4])}, xs:{raw(args[5])}, ys:{raw(args[6])})'
+    if kind=="collision":
+        return f'return ab_collision_case(ignore:{args[0]}, unchecked:{args[1]}, count:{args[2]}, text:{raw(args[3])}, rows:{raw(args[4])})'
+    if kind=="factcheck":
+        return f'return ab_fact_for(kind:{args[0]}, code:{args[1]}, name:{raw(args[3])})=={args[2]}'
+    if kind=="namecheck":
+        return f'return ab_name_for(want:{args[0]}, have:{args[1]}, whole:{args[2]}, skip_missing:false, skip_kind:false, skip_whole:false)=={args[3]}'
+    if kind=="rectcheck":
+        return f'return ab_rectcheck_case(status:{args[0]}, path:{raw(args[1])})'
+    if kind=="transaction":
+        return f'return ab_transaction_case(hashed:{args[0]}, decoded:{args[1]}, made_count:{args[2]}, names:{raw(args[3])}, desc:{raw(args[4])}, records:{raw(args[5])}, seen:{raw(args[6])}, expected:{raw(args[7])})'
+    if kind=="channel":
+        return f'return ab_channel_case(track:{args[0]}, accepted:{args[1]}, raw:{raw(args[2])})'
+    if kind=="shape":
+        return f'return ab_shape_case(kind:{args[0]}, sampling:{args[1]}, layer:{args[2]}, cols:{args[3]}, rows:{args[4]}, grid:{args[5]}, whole:{raw(args[6])}, names:{raw(args[7])}, packed:{raw(args[8])}, expected:{raw(args[9])})'
     if kind=="bundle":
         return f'return ab_bundle_case(cat:{args[0]}, code:{args[1]}, src:{raw(args[2])}, desc:{raw(args[3])}, expected:{raw(args[4])})'
     if kind=="modeldigest":
@@ -162,6 +178,8 @@ def rust(name):
     shutil.copy(root / "tests/common/game.rs", d)
     shutil.copy("oracle/examples.rs", d)
     shutil.copy("oracle/publish.rs", d)
+    names=(root/"tests/names.rs").read_text()
+    (d/"admission.rs").write_text("use crate as common;\n"+names[names.index("use common::encode"):names.index("#[test]")]+Path("oracle/admission.rs").read_text())
     shutil.copy(root/'tests/models/skin.rs',d)
     shutil.copy(root/'tests/models/arm.gltf',d)
     shutil.copy("oracle/bake.rs", d)
@@ -211,7 +229,9 @@ def rust(name):
     (d/"sprite.rs").write_text(Path("oracle/sprite.rs").read_text()+demo[demo.index("const SHEET:"):demo.index("fn inputs(")]+
         timing+"    fn boundaries(&self,sheet:&Sheet,hz:u32)->Result<(u32,Vec<(u32,usize)>),String>{\n"+
         boundary+"Ok((end,starts))}}\n"+section("aseprite","type Rect","fn unsigned(")+
-        read("aseprite")[read("aseprite").index("fn unsigned("):])
+        read("aseprite")[read("aseprite").index("fn unsigned("):]+
+        section("aseprite/timing","fn join_track<","fn collect_sheets(")+
+        Path("oracle/adapter/layers.rs").read_text().split("fn join(")[0])
     (d/"walk.rs").write_text(Path('oracle/walk.rs').read_text()+section('disk','fn walk(', '/// The memo:'))
     (d/"budget.rs").write_text(read("gltf_animation_budget")+
         "\nimpl Budget { pub fn spent(&self)->usize {self.used} }\n")
@@ -305,7 +325,8 @@ def module(name):
         return source[:source.index("fn gcx_fract(")]
     if name=="vendor/game/asset/lib.lsrk":
         # Common byte helpers and constants precede the first crate export.
-        return source[:source.index("@export_abi",source.index("pub fn ga_hash("))]
+        return (source[:source.index("@export_abi",source.index("pub fn ga_hash("))]+
+                source[source.index("@export_abi\npub fn ga_key("):source.index("@export_abi\npub fn ga_frame(")])
     return re.sub(r'(?m)^from "fields.lsrk" import .*$', '', source)
 
 
@@ -370,6 +391,13 @@ for group, before, after in [
         ("publish","total+=used[g*2+c]","total+=used[g*2+c]+1"),
         ("publish","rows[6*index]=id","rows[6*index]=id^1"),
         ("publish","let bytes=as_u64(used[2*g]+used[2*g+1])","let bytes=as_u64(used[2*g]+used[2*g+1]+1)"),
+        ("factcheck","ticks!=(k==2)","ticks==(k==2)"),
+        ("collision","if repeated: continue","if not repeated: continue"),
+        ("namecheck","if want==1 and whole:","if want==2 and whole:"),
+        ("channel","if track==1: kind=3","if track==1: kind=2"),
+        ("transaction","counters[2]=n+1","counters[2]=n+2"),
+        ("shape","if value==9: dst[p+1]=116","if value==9: dst[p+1]=115"),
+        ("layers","if n!=y[0]:","if n==y[0]:"),
         ("bundle","families[3]=1","families[3]=0"),
         ("modeldigest","as_u64(sample)*32768","as_u64(sample)*16384"),
         ("outputs","if ends.len<3: return 0","if ends.len>=3: return 0"),
@@ -418,7 +446,7 @@ for group, before, after in [
     probes = [code for key,code in cases.items() if key.startswith("test_ab_"+group+"_")]
     assert probes
     probe = probes[-1] if group in ("place","pack") else probes[0]
-    if group in {"pose","palette","curves","modelstats","motion","tree","material","memo","texturekey","ticks","sprite","keytime","sheet","normalize","disk","walk","geometry"}:
+    if group in {"channel","transaction","shape","publish","layers","namecheck","collision","factcheck","pose","palette","curves","modelstats","motion","tree","material","memo","texturekey","ticks","sprite","keytime","sheet","normalize","disk","walk","geometry"}:
         probe = "\n".join(probes)
     mutant = src.replace(before, after, 1) + helpers + '\n' + probe
     bad.write_text(subset(mutant))

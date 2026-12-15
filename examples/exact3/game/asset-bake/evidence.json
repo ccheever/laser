@@ -100,5 +100,43 @@
   "3": {
     "commands": [],
     "tests": 0
+  },
+  "subsequent_build": {
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "laser": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "host": "macOS-27.2.1-arm64-arm-64bit",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "source_sha256": "332da0aeff3bd51db435d724821426d03d66501f4a2a01f0203c91ace7720c2a",
+    "1": {
+      "commands": [
+        "laser build $S/bake.lsrk --release --lean --emit-abi $S/abi --static-lib $S/libbake.a",
+        "rustc --version",
+        "laser verify $S/bake.lsrk --lean --target=native64 --json",
+        "laser verify $S/bake.lsrk --lean --target=wasm32 --json"
+      ],
+      "native64": {
+        "functions": 577,
+        "approved": 3278,
+        "residual": 3484
+      },
+      "wasm32": {
+        "functions": 577,
+        "approved": 3278,
+        "residual": 3484
+      }
+    },
+    "replay": {
+      "parity": 1228,
+      "suite_sha256": "64919d646cabbacc4cd5d91f6202b6125a41c4805214b5e6abe26611f949f210"
+    }
+  },
+  "mixed_asset_only": {
+    "command": "cargo test --offline --locked --no-fail-fast -p exact-game-asset-bake",
+    "source_sha256": "5a54a245336f4f32ea3a213755063d370c0f5c52c746a29018dcabc846046ab1",
+    "passed": 113,
+    "failed": 0,
+    "ignored": 3,
+    "laser": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "through": "mesh_skin.lsrk"
   }
 }

@@ -81,4 +81,12 @@ groups, ab_over_budget determines refusal, and ab_paths and ab_facts
 write the side files. ab_dual_prepare computes the bundle storage
 request and constructs both families. ga_encode_bundle and ga_bundle
 write and read the wire image. All offsets refer to caller loans.
-Scaffolding includes 1745 lines under oracle/adapter and 3086 lines directly under oracle.
+
+Admission uses ab_name_for, ab_rect_name, ab_fact_for, ab_setting_for
+and ab_collisions. ab_schedule owns the ordered path queue, ab_shape
+the layout key bytes, ab_work and ab_produced the per-bake work log.
+ab_collect_clips decides clip sharing and conflict. ab_join_layers
+decides which layer channels to take. ab_mesh_skins and ab_mesh_bindings
+map geometry to the joint palette. ab_check_channel delegates the
+per-key and cubic bounds to the vendored clips code.
+Scaffolding includes 1925 lines under oracle/adapter and 3407 lines directly under oracle.

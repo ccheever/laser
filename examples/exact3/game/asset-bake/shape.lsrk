@@ -1,0 +1,96 @@
+// The memo format predates the portable importer. It includes the
+// exact spelling of Rust's Debug representation of the layout tuple.
+fn ab_escape_unicode(value: u32) -> bool:
+	var lo: u32=0
+	var hi=AB_ESCAPES.len/4
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if value<AB_ESCAPES.read_u32_le(4*mid): hi=mid
+		else: lo=mid+1
+	return (lo&1)!=0
+
+fn ab_quote_hex(value: u32, edit dst: Slice[u8], start: u32) -> u32:
+	var p=ab_text(edit dst:, pos:start, s:b"\\u{")
+	var seen=false
+	for i in 0..<6:
+		let digit=(value>>(20-i*4))&15
+		if not seen and digit==0 and i<5: continue
+		seen=true
+		if digit<10: dst[p]=as_u8(48+digit)
+		else: dst[p]=as_u8(87+digit)
+		p+=1
+	dst[p]=125
+	return p+1
+
+fn ab_quote(s: Slice[u8], edit dst: Slice[u8], start: u32) -> u32:
+	facets fuel
+	dst[start]=34
+	var p=start+1
+	var i: u32=0
+	while i<s.len:
+		let pair=base_scalar(s:, at:i)
+		let value=as_u32(pair)
+		if value==GA_NONE: return GA_NONE
+		let next=as_u32(pair>>32)
+		if value==0 or value==9 or value==10 or value==13 or value==34 or value==92:
+			dst[p]=92
+			dst[p+1]=as_u8(value)
+			if value==0: dst[p+1]=48
+			if value==9: dst[p+1]=116
+			if value==10: dst[p+1]=110
+			if value==13: dst[p+1]=114
+			p+=2
+		else if ab_escape_unicode(value): p=ab_quote_hex(value:, edit dst:, start:p)
+		else: p=ab_text(edit dst:, pos:p, s:s.tail(i).take(next-i))
+		i=next
+	dst[p]=34
+	return p+1
+
+fn ab_format_rect(r: Slice[u32], names: Slice[u8], edit dst: Slice[u8], pos: u32) -> u32:
+	dst[pos]=40
+	var p=ab_quote(s:names.tail(r[0]).take(r[1]-r[0]), edit dst:, start:pos+1)
+	if p==GA_NONE: return p
+	for i in 0..<6:
+		if i==0: p=ab_text(edit dst:, pos:p, s:b", [")
+		else if i==4: p=ab_text(edit dst:, pos:p, s:b"], [")
+		else: p=ab_text(edit dst:, pos:p, s:b", ")
+		var x=r[i+2]
+		if i>=4 and x>=2147483648:
+			dst[p]=45
+			p+=1
+			x=(x^GA_NONE)+1
+		p=ab_decimal(edit dst:, pos:p, value:x)
+	return ab_text(edit dst:, pos:p, s:b"])")
+
+@export_abi
+pub fn ab_shape(kind,sampling,layer,cols,rows: u32, grid: bool, whole,names: Slice[u8], rects: Slice[u32], edit dst: Slice[u8]) -> u32:
+	let n=rects.len/8
+	let need=128+as_u64(n)*96+as_u64(names.len)*10+as_u64(whole.len)*10
+	if need>4294967295: return GA_NONE
+	if as_u64(dst.len)<need: return as_u32(need)
+	var p: u32=0
+	if kind==1: p=ab_text(edit dst:, pos:p, s:b"Picture")
+	else if kind==2: p=ab_text(edit dst:, pos:p, s:b"Sound")
+	else if kind==5: p=ab_text(edit dst:, pos:p, s:b"Model")
+	else: return GA_NONE
+	if sampling==0: p=ab_text(edit dst:, pos:p, s:b" 2 3 Nearest ")
+	else: p=ab_text(edit dst:, pos:p, s:b" 2 3 Linear ")
+	if grid:
+		p=ab_text(edit dst:, pos:p, s:b"Some([")
+		p=ab_decimal(edit dst:, pos:p, value:cols)
+		p=ab_text(edit dst:, pos:p, s:b", ")
+		p=ab_decimal(edit dst:, pos:p, value:rows)
+		p=ab_text(edit dst:, pos:p, s:b"])")
+	else: p=ab_text(edit dst:, pos:p, s:b"None")
+	p=ab_text(edit dst:, pos:p, s:b" [")
+	for i in 0..<n:
+		if i>0: p=ab_text(edit dst:, pos:p, s:b", ")
+		p=ab_format_rect(r:rects.tail(8*i), names:, edit dst:, pos:p)
+		if p==GA_NONE: return GA_NONE
+	if whole.len==0: p=ab_text(edit dst:, pos:p, s:b"] None ")
+	else:
+		p=ab_text(edit dst:, pos:p, s:b"] Some(")
+		p=ab_quote(s:whole, edit dst:, start:p)
+		if p==GA_NONE: return GA_NONE
+		p=ab_text(edit dst:, pos:p, s:b") ")
+	return ab_decimal(edit dst:, pos:p, value:layer)

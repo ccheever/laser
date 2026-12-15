@@ -73,3 +73,10 @@ vendor/game/asset/facts.lsrk
 output.lsrk
 ledger.lsrk
 admission.lsrk
+layers.lsrk
+mesh_skin.lsrk
+transaction.lsrk
+vendor/game/clips/clip.lsrk
+channels.lsrk
+escape.lsrk
+shape.lsrk

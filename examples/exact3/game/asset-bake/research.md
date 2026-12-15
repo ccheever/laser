@@ -277,3 +277,35 @@ produce family record ranges, then uses the asset encoder and decoder.
 The oracle checks corrupted catalogues and missing or reordered records,
 and compares a two-family textured model against stock Rust natively.
 The latter comparison and all twenty complete texture chains passed.
+
+### Admission, layer matching and binding
+
+Inputs for collisions include both FNV collision pairs from names.rs,
+a repeated second declaration and a deliberately missing independent
+picture. Without that missing picture, the IdsUnchecked mutation
+reaches a stock writer assertion E0831 rather than returning refusals.
+The ordinary integration tests still use the original inputs. The
+layer vectors call the original private join with a pair of real
+Aseprite sheets, including missing channels and changed tag bounds.
+The layer transfer mask, conflict class and first disagreeing row are
+compared. K binds the chosen mesh to one skin per mesh and reads the
+accessors in node and primitive order. The mixed workspace including
+these changes passed 113 tests, 3 ignored. This still uses Rust clip
+drafts, projected trees, owned Rust containers and error messages.
+Mixed runs of all active cases are distinguished from differential
+coverage. For example linked.rs inspects Cargo edges only, and the
+ignored external model and Brotli cases did not run.
+
+### Cache transaction
+
+The path work queue uses the last hash separator for rectangle
+declarations and removes duplicate requests before decoding. Memo
+keys use a legacy Rust Debug tuple of settings. K emits the complete
+tuple, including UTF-8 names and negative pivot formatting. The fixed
+escape table is generated once by oracle/escape.rs on the pinned Rust
+toolchain. It contains 917 ranges. It is committed as K. No Rust
+generation step is needed for a K build. The three-arm comparison
+passed 36 cases covering tuple spelling, bundle workspace sizing and
+output byte ranges. Channel and transaction tests are separate.
+The latter use cold, partial and warm memos with duplicate requests
+and a code-only declaration.
