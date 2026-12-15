@@ -40,6 +40,7 @@ need a caller migration. Only coverage.csv establishes a completed row.
 
 * Import [shared/levels.lsrk](shared/levels.lsrk) for `tests/unicode_conformance.rs`. Use te_level_add for aligned original class, resolved class and optional level, te_level_resolve to update a resolution and te_level_get in place of Paragraph.level. Level 255 means absent. Empty tables return the base.
 * Import [shared/checkpoints.lsrk](shared/checkpoints.lsrk) for `src/work.rs`, `src/linebreak.rs`, `src/grapheme.rs`. Replace Work polling with te_schedule, te_charge_poll and te_resume_poll. Drive the charged operation only when the poll returns ready. A pending poll retains the steps modulo 256 and resumes once without charging again. The release handle stays with layout.
+* Import [shared/retirement.lsrk](shared/retirement.lsrk) for `src/work.rs`. Use te_retire_page for each full 256-row Parts page and the final tail after core/parts. te_retire_front borrows its ID. Only te_retire_commit following owner acknowledgement advances the FIFO. Keep a distinct queue per owner and payload type.
 
 ### flow
 
@@ -47,6 +48,7 @@ need a caller migration. Only coverage.csv establishes a completed row.
 * Import [shared/columns.lsrk](shared/columns.lsrk) for `src/items.rs`, `src/whitespace.rs`. Use te_column_push to store complete cell ranges and styles, te_column_find for the byte lower bound and te_column_change to replace the projected source and style. The arena owns a dense projection. The compact optional layout remains a caller decision.
 * Import [shared/checkpoints.lsrk](shared/checkpoints.lsrk) for `src/whitespace.rs`. Replace Work polling with te_schedule, te_charge_poll and te_resume_poll. Drive the charged operation only when the poll returns ready. A pending poll retains the steps modulo 256 and resumes once without charging again. The release handle stays with layout.
 * Import [shared/item_rows.lsrk](shared/item_rows.lsrk) for `src/items.rs`, `src/whitespace.rs`. Use te_atomic_add to allocate a TeAtomicCell before te_item_add. The item arena uses the frozen TeItem fields and ItemKind tags. te_item_atomic resolves tag 4, refusing stale indices. Keep box payloads in the caller's box table.
+* Import [shared/retirement.lsrk](shared/retirement.lsrk) for `src/items.rs`, `src/whitespace.rs`. Use te_retire_page for each full 256-row Parts page and the final tail after core/parts. te_retire_front borrows its ID. Only te_retire_commit following owner acknowledgement advances the FIFO. Keep a distinct queue per owner and payload type.
 
 ### bidi
 
@@ -79,6 +81,7 @@ need a caller migration. Only coverage.csv establishes a completed row.
 * Import [shared/safety.lsrk](shared/safety.lsrk) for `src/lines/prepare.rs`, `src/lines/prepared.rs`. Keep cached-run safety in TeRunSafety and append te_pack_safe heap words with te_word_append. Use te_safety for the four storage forms and te_safety_at in place of SafeBits::is_safe, including its unbounded AllSafe case.
 * Import [shared/checkpoints.lsrk](shared/checkpoints.lsrk) for `src/lines/prepare.rs`, `src/lines/scheduling_tests.rs`. Replace Work polling with te_schedule, te_charge_poll and te_resume_poll. Drive the charged operation only when the poll returns ready. A pending poll retains the steps modulo 256 and resumes once without charging again. The release handle stays with layout.
 * Import [shared/item_rows.lsrk](shared/item_rows.lsrk) for `src/lines/prepare.rs`. Use te_atomic_add to allocate a TeAtomicCell before te_item_add. The item arena uses the frozen TeItem fields and ItemKind tags. te_item_atomic resolves tag 4, refusing stale indices. Keep box payloads in the caller's box table.
+* Import [shared/retirement.lsrk](shared/retirement.lsrk) for `src/lines/prepare.rs`, `src/lines/scheduling_tests.rs`. Use te_retire_page for each full 256-row Parts page and the final tail after core/parts. te_retire_front borrows its ID. Only te_retire_commit following owner acknowledgement advances the FIFO. Keep a distinct queue per owner and payload type.
 
 ### paint
 

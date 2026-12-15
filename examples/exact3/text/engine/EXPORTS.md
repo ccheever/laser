@@ -137,3 +137,15 @@ Use te_atomic_add to allocate a TeAtomicCell before te_item_add. The item arena 
 `te_paint_trim`, `te_paint_take`, `te_paint_cancel`
 
 Start te_paint_trim before paint/ends.te_end_open, then use te_paint_take once on the completed TeEndCursor to publish fit, trailing places and the hyphen into the slot phase. te_paint_cancel invalidates an unfinished trim. Keep each cursor paired with its own job.
+
+## Parts<T> / retirement queue
+
+[shared/retirement.lsrk](shared/retirement.lsrk)
+
+`TeReleasePage` (id: u32, count: u32, last: u32)
+
+`TeReleaseHead` (next: u32)
+
+`te_retire_page`, `te_retire_front`, `te_retire_commit`
+
+Use te_retire_page for each full 256-row Parts page and the final tail after core/parts. te_retire_front borrows its ID. Only te_retire_commit following owner acknowledgement advances the FIFO. Keep a distinct queue per owner and payload type.
