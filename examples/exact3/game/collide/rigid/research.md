@@ -147,3 +147,32 @@ the joint maximum RSS was 2,048,000 bytes. That is a process figure,
 with no attribution to either section. The K call crosses the ABI for
 each range and Rust can inline. This baseline shows a regression on
 this workload and does not isolate its cause.
+
+## Final audit
+
+[observed] The [recorded run](evidence.json) used compiler
+378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe and rustc 1.100.1.
+For each of native64 and wasm32 the production join had 1,647 of
+2,501 CheckIr sites Lean-approved and 854 residual sites. The normal
+Lean build gate passed with runtime checks. These numbers do not
+constitute a proof of termination or behavioral equivalence.
+
+[observed] All 41 changes in [mutations.tsv](oracle/mutations.tsv)
+caused failing three-arm test results. The 41 exit codes of one in
+the command log are these intentional negative runs. The separate
+kmutate sample ran on every local implementation file with up to
+12 changes per file and the committed vectors. The record-only
+types file had no sites. Of 180 trials, 174 were refused, five
+[equivalent edits](mutation-survivors.tsv) survived, and one timed
+out. The output was `window.lsrk: 12 seeded, 11 refused, 1 timed out,
+0 SURVIVED`. On line 14 changing the loop guard from lo < hi to
+lo <= hi lets the search repeat with lo == hi and no progress.
+The unchanged program completed. The audit reports this timeout
+separately. The automated sample includes compile-time refusals and
+is not exhaustive.
+
+[observed] The final integrated runs passed 116 rigid checks in
+development and 59 in release plus the two dependent checks per profile.
+[Coverage](coverage.csv) counts 10 sources and two examples complete
+and seven Rust tests and fixtures replayed, all at rung 3. The test
+files are oracle material and do not count as K implementation lines.

@@ -1,20 +1,20 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/collide/rigid/examples/source_digest.rs,8,example,complete,1,digest.lsrk,verified example exports - mutation sweep in progress
-game/collide/rigid/examples/source_digest_wasm.rs,10,example,complete,1,digest.lsrk,verified example exports - mutation sweep in progress
-game/collide/rigid/src/cells.rs,206,src,complete,3,cells.lsrk,integrated - additional mutation replay pending
-game/collide/rigid/src/exact.rs,167,src,complete,3,exact.lsrk,integrated - additional mutation replay pending
-game/collide/rigid/src/heights.rs,656,src,partial,1,heights.lsrk journal.lsrk revision.lsrk window.lsrk,page handles and callbacks through adapter - differential work pending
-game/collide/rigid/src/lib.rs,416,src,partial,1,lib.lsrk revision.lsrk,page handles and callbacks through adapter - differential work pending
-game/collide/rigid/src/motion.rs,295,src,complete,1,motion.lsrk,integrated - additional mutation replay pending
-game/collide/rigid/src/part.rs,517,src,complete,1,part.lsrk,integrated - additional mutation replay pending
-game/collide/rigid/src/patch.rs,122,src,complete,3,patch.lsrk,integrated - additional mutation replay pending
-game/collide/rigid/src/round.rs,51,src,complete,3,round.lsrk,integrated - additional mutation replay pending
-game/collide/rigid/src/tally.rs,40,src,complete,3,tally.lsrk,integrated - additional mutation replay pending
-game/collide/rigid/src/tiles.rs,661,src,partial,1,tiles.lsrk journal.lsrk revision.lsrk window.lsrk,page handles and callbacks through adapter - differential work pending
-game/collide/rigid/tests/common/bed.rs,153,test,replayed,3,oracle/adapter,original debug and release suites
-game/collide/rigid/tests/common/script.rs,284,test,replayed,3,oracle/adapter,original debug and release suites
-game/collide/rigid/tests/digest.rs,32,test,replayed,3,oracle/adapter,original debug and release suites
-game/collide/rigid/tests/heights.rs,1091,test,replayed,3,oracle/adapter,original debug and release suites
-game/collide/rigid/tests/motion.rs,586,test,replayed,3,oracle/adapter,original debug and release suites
-game/collide/rigid/tests/tile_faces.rs,558,test,replayed,3,oracle/adapter,original debug and release suites
-game/collide/rigid/tests/tiles.rs,929,test,replayed,3,oracle/adapter,original debug and release suites
+game/collide/rigid/examples/source_digest.rs,8,example,complete,3,digest.lsrk,native digest line compared byte for byte with Cargo example
+game/collide/rigid/examples/source_digest_wasm.rs,10,example,complete,3,digest.lsrk,Node executes generated wasm ABI and compares digest with Rust
+game/collide/rigid/src/cells.rs,206,src,complete,3,cells.lsrk,inclusive count and split - charged sorted union with cursor loans
+game/collide/rigid/src/exact.rs,167,src,complete,3,exact.lsrk types.lsrk,checked two-limb arithmetic and exact order
+game/collide/rigid/src/heights.rs,656,src,complete,3,heights.lsrk journal.lsrk revision.lsrk window.lsrk,sample requests and edits - span and facet geometry - caller supplies PagedMap slots
+game/collide/rigid/src/lib.rs,416,src,complete,3,lib.lsrk errors.lsrk revision.lsrk,charges and fault masks - errors and publication protocol
+game/collide/rigid/src/motion.rs,295,src,complete,3,motion.lsrk types.lsrk,binding and frame validation - placement and conservative reach
+game/collide/rigid/src/part.rs,517,src,complete,3,part.lsrk tiles.lsrk heights.lsrk,features and adjacency - outlines and contacts - moved classification
+game/collide/rigid/src/patch.rs,122,src,complete,3,patch.lsrk types.lsrk,plane and fallback keys
+game/collide/rigid/src/round.rs,51,src,complete,3,round.lsrk,canonical rounding and conservative bounds
+game/collide/rigid/src/tally.rs,40,src,complete,3,tally.lsrk,wrapping location and value mix
+game/collide/rigid/src/tiles.rs,661,src,complete,3,tiles.lsrk journal.lsrk revision.lsrk window.lsrk,observation and proof - tile geometry and revision - Layer supplies chunks
+game/collide/rigid/tests/common/bed.rs,153,test,replayed,3,oracle/adapter oracle/capture.rs oracle/replay.lsrk,original Cargo tests in both profiles - development call trace
+game/collide/rigid/tests/common/script.rs,284,test,replayed,3,oracle/adapter oracle/capture.rs oracle/replay.lsrk,original Cargo tests in both profiles - development call trace
+game/collide/rigid/tests/digest.rs,32,test,replayed,3,oracle/adapter oracle/capture.rs oracle/replay.lsrk,original Cargo tests in both profiles - development call trace
+game/collide/rigid/tests/heights.rs,1091,test,replayed,3,oracle/adapter oracle/capture.rs oracle/replay.lsrk,original Cargo tests in both profiles - development call trace
+game/collide/rigid/tests/motion.rs,586,test,replayed,3,oracle/adapter oracle/capture.rs oracle/replay.lsrk,original Cargo tests in both profiles - development call trace
+game/collide/rigid/tests/tile_faces.rs,558,test,replayed,3,oracle/adapter oracle/capture.rs oracle/replay.lsrk,original Cargo tests in both profiles - development call trace
+game/collide/rigid/tests/tiles.rs,929,test,replayed,3,oracle/adapter oracle/capture.rs oracle/replay.lsrk,original Cargo tests in both profiles - development call trace
