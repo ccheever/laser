@@ -3,11 +3,15 @@
 Revision 1, 2026-12-15. Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
 Layout erratum 1a renames ParamsIndex.short to short_id because C rejects
 the original spelling. Its position, width and meaning remain unchanged.
-The lead takes **core** first. Each subsequent group has one writer.
+The lead owns **core**, including grammar. The completed lexer, budget
+and cursor are ready for sibling consumers. The color group also owns
+parameters and icons. Each of the eleven groups has one writer. The
+[launcher manifest](GROUPS.tsv) is in dependency order. Every group can
+start against the frozen interface.
 The lead alone edits types.lsrk, the root ledger, runner, vendor snapshots and
-root documents. Write group code under the group name and evidence under
-`oracle/<group>/` with a local coverage fragment. The lead collects these at
-integration. Keep Rust tests and fixtures unchanged. Their assignment below
+root documents. Other writers work exclusively under `<group>/`, including their
+`check.sh`, `oracle/`, `coverage.csv` and `NOTES.md`. The lead runs these checks
+in order and joins the production sources. Keep Rust tests and fixtures unchanged. Their assignment below
 identifies the writer responsible for replay, including cross-group tests.
 
 ## Frozen shared layouts
@@ -118,12 +122,10 @@ when several writers cover different modules in that binary.
 
 | Writer | Needs | Lines | Exclusive Rust scope | K interface and responsibility |
 |---|---|---:|---|---|
-| core | — | 500 | `src/lex.rs`, `src/selectors.rs`, `src/budget.rs` | Name and line scans, subset cursor, nested import credit. `forma_is_name(s)`, `forma_lines(src, edit rows)`, `forma_subset(n, size, first, edit pick)`, `forma_spend(edit state, amount)`. |
-| grammar | core | 1182 | `src/syntax.rs`, `src/component.rs`, `src/fmt.rs`, `tests/it/fmt.rs` | Parse and own Design, component blocks and locations. Format with comment positions. `forma_parse(src)`, `forma_format(src)`. |
+| core | — | 1682 | `src/lex.rs`, `src/selectors.rs`, `src/budget.rs`, `src/syntax.rs`, `src/component.rs`, `src/fmt.rs`, `tests/it/fmt.rs` | Name and line scans, subset cursor, nested import credit. `forma_is_name(s)`, `forma_lines(src, edit rows)`, `forma_subset(n, size, first, edit pick)`, `forma_spend(edit state, amount)`. Parse and own Design, component blocks and locations. Format with comment positions. `forma_parse(src)`, `forma_format(src)`. |
 | values | core | 2696 | `src/css.rs`, `src/residual.rs`, `src/measure.rs`, `src/motion.rs`, `src/shadow.rs`, `src/typeface.rs`, `src/tokens.rs`, `tests/it/parity.rs` | CSS items and bounds, scalar and composite values, length residuals, runtime descriptors. `forma_css_parse(text)`, `forma_value_css(value)`, `forma_family_names(value)`. Request named and colour operands through the fold stack. |
-| color | values | 1209 | `src/color_fn.rs`, `src/fold.rs` | Colour functions, role and platform fallback pairs. `forma_color(items, scope)`, `forma_folded_css(value)`, `forma_half_clip(half)`. Resolve names through scope events. |
-| parameters | grammar values | 675 | `src/params.rs`, `src/icon.rs` | Param and icon aliases, indices and diagnostics. `forma_params_laid(design, params)`, `forma_icon_check(icons, tokens)`. |
-| check | grammar values color parameters | 3390 | `src/bound.rs`, `src/check.rs`, `src/check/fold_tokens.rs`, `src/check/inherit.rs`, `src/check/pairs.rs`, `src/check/scope.rs`, `src/checked.rs`, `src/trace.rs`, `src/check/influence_tests.rs`, `tests/inherited.rs`, `tests/it/limits.rs`, `tests/it/limits_counts.rs`, `tests/it/limits_walks.rs` | Preflight, recursion, tuple selection, memo, dependency edges, trace and four-entry cache. `forma_preflight(design)`, `forma_check_tokens(design, vocab, traced)`, `forma_cached(design, vocab, traced)`. Drive value requests and cache lookups here. |
+| color | core values | 1884 | `src/color_fn.rs`, `src/fold.rs`, `src/params.rs`, `src/icon.rs` | Colour functions, role and platform fallback pairs. `forma_color(items, scope)`, `forma_folded_css(value)`, `forma_half_clip(half)`. Resolve names through scope events. Param and icon aliases, indices and diagnostics. `forma_params_laid(design, params)`, `forma_icon_check(icons, tokens)`. |
+| check | core values color | 3390 | `src/bound.rs`, `src/check.rs`, `src/check/fold_tokens.rs`, `src/check/inherit.rs`, `src/check/pairs.rs`, `src/check/scope.rs`, `src/checked.rs`, `src/trace.rs`, `src/check/influence_tests.rs`, `tests/inherited.rs`, `tests/it/limits.rs`, `tests/it/limits_counts.rs`, `tests/it/limits_walks.rs` | Preflight, recursion, tuple selection, memo, dependency edges, trace and four-entry cache. `forma_preflight(design)`, `forma_check_tokens(design, vocab, traced)`, `forma_cached(design, vocab, traced)`. Drive value requests and cache lookups here. |
 | folding | check | 1377 | `src/lib.rs`, `src/ir.rs`, `tests/it/common.rs`, `tests/it/corpus.rs`, `tests/it/expected.rs`, `tests/it/pair.rs`, `tests/it/main.rs` | Public pipeline, diagnostics, warnings, folding projections and IR. `forma_check(src, vocab)`, `forma_check_design(design, vocab)`, `forma_folding_ir(folding)`. Supply diagnostic text helpers to all groups as independent leaves. |
 | edit | folding | 4317 | `src/edit.rs`, `src/edit/batch.rs`, `src/edit/declarations.rs`, `src/edit/params.rs`, `tests/it/edit.rs`, `tests/it/edit_params.rs`, `tests/it/limits_sweep.rs` | Staging document, declaration lookup, batch and inverses. `forma_apply_all_with(src, ops, vocab, params)`, `forma_undo(src, inverse, vocab)`. |
 | transactions | edit | 1908 | `src/session.rs`, `src/history.rs`, `src/file.rs`, `tests/file.rs` | Transaction, retention, diff, history and host requests. `forma_plan(files, ops, vocab, undo, synthetic)`, `forma_history_revert(old, new, now)`, `forma_file_step(job, completion)`. |
