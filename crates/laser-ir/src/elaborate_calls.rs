@@ -301,7 +301,19 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     }
                     (Ty::Slice { elem, writable }, "set") => {
                         if !writable {
-                            self.elab.err("LSR1003", span, "cannot `.set(...)` on read-only `in Slice`", None);
+                            let local = &self.locals[blid.0 as usize];
+                            if self.elab.k_imports && local.is_param {
+                                let name = &local.name;
+                                self.elab.err("LSR1003", span, format!("cannot write to read-only slice parameter `{name}`"),
+                                    Some(&format!("If mutation is intended, declare `edit {name}`. Each parameter needs its own edit.")));
+                            } else {
+                                self.elab.err(
+                                    "LSR1003",
+                                    span,
+                                    "cannot `.set(...)` on read-only `in Slice`",
+                                    None,
+                                );
+                            }
                         }
                         let mut idx = args
                             .first()

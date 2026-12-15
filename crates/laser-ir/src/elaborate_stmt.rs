@@ -1041,13 +1041,25 @@ impl<'a, 'b> FnElab<'a, 'b> {
             }
             if let Some(got_mode) = a.mode {
                 if got_mode != *emode {
+                    // @ref LLP 0043.008#existing-rule — K shares the type,
+                    // never the edit permission, with a preceding parameter.
+                    let advice = if self.elab.k_imports
+                        && *emode == ParamMode::In
+                        && got_mode == ParamMode::InOut
+                    {
+                        format!(
+                            "Pass `{en}` without edit. If it must be written, declare `edit {en}` in `{callee}`. Each parameter needs its own edit."
+                        )
+                    } else {
+                        format!("Pass parameter `{en}` using `{emode:?}` mode.")
+                    };
                     self.elab.err(
                         "LSR0107",
                         a.span,
                         format!(
                             "parameter mode mismatch for `{en}` of `{callee}`: passed `{got_mode:?}`, expected `{emode:?}`"
                         ),
-                        Some(&format!("Pass parameter `{en}` using `{emode:?}` mode.")),
+                        Some(&advice),
                     );
                 }
             }

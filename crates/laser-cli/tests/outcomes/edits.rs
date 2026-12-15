@@ -83,3 +83,38 @@ pub fn test_write() -> bool:
     );
     t.run(LASER, &["test", "app.lsrk", "--json"], true);
 }
+
+// @ref LLP 0043.008#tests — grouping shares the type alone.
+#[test]
+fn grouped_edit_diagnostics_preserve_mixed_permissions() {
+    let t = Trial::new("edit-group");
+    let src = "fn set_both(edit a, b:Slice[u8]) -> bool:
+  a[0]=1
+  b[0]=2
+  return true
+pub fn test_group() -> bool:
+  var x:FixedArray[u8,1]=fixed_new()
+  var y:FixedArray[u8,1]=fixed_new()
+  let ok=set_both(edit a:x.as_mut_slice(),edit b:y.as_mut_slice())
+  return ok and x[0]==1 and y[0]==2
+";
+    t.write("group.lsrk", src);
+    let log = t.run(LASER, &["check", "group.lsrk", "--json"], false);
+    for msg in [
+        "LSR1003",
+        "LSR0107",
+        "declare `edit b`",
+        "Pass `b` without edit",
+    ] {
+        assert!(log.contains(msg), "{log}");
+    }
+    t.write("group.lsrk", &src.replace("edit a, b", "edit a, edit b"));
+    t.run(LASER, &["test", "group.lsrk", "--json"], true);
+    t.write(
+        "group.lsrk",
+        &src.replace("  b[0]=2\n", "")
+            .replace("edit b:y.as_mut_slice()", "b:y.as_slice()")
+            .replace("and y[0]==2", "and y[0]==0"),
+    );
+    t.run(LASER, &["test", "group.lsrk", "--json"], true);
+}
