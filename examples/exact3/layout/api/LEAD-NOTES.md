@@ -36,3 +36,15 @@ LA_MARK_INSERTED, LA_MARK_GROW or LA_MARK_LIMIT. Do not retain node offsets
 across a mutation. la_node_marks_clear resets the table. On a nonzero
 la_node_marks_reclaim result transfer the old storage to the retirement
 queue for that many logical chunks, otherwise reuse the loan.
+
+## Merge at 4c2a6677
+
+No group requests or checks have landed yet. The combined build passed on
+both targets. The current 137-record probe accepted 36 native declarations.
+Core's page directory is available for testing. Start la_pages_default on
+a zeroed u64 index loan of at least LA_PG_HEADER words. Supply a separate
+u64 pool. An insert returns the old value or LA_PAGE_MORE_INDEX or
+LA_PAGE_MORE_SLOTS ORed with the minimum word count. Grow that loan and
+retry. LA_PAGE_LIMIT is terminal. A present result has LA_PAGE_SOME set
+and the low u32 is the caller's payload handle. Initialize both fields of
+LaIndexPair to zero for la_pages_iter and discard the cursor before edits.
