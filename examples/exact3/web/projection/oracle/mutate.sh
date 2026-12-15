@@ -17,4 +17,4 @@ cat tests.k >> dep/trial.lsrk
 "$LASER" test dep/trial.lsrk --json
 SCRIPT
 cd "$dest"
-kmutate "$src" --root . --max "${2:-40}" --run 'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; . ./assemble' --out "$TMPDIR/$src.tsv"
+kmutate "$src" --root . --timeout 1500 --max "${2:-40}" --run 'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; . ./assemble' --out "$TMPDIR/$src.tsv"
