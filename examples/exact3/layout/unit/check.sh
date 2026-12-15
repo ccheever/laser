@@ -17,6 +17,8 @@ cd "$(dirname "$0")"
 case ${1:-} in
     k)
         bash oracle/check.sh
+        cat "$d/lib.lsrk" oracle/replay.lsrk oracle/edges.lsrk >"$d/edges.lsrk"
+        "$LASER" test "$d/edges.lsrk" --target=native64 --json
         bash oracle/build_audit.sh
         bash oracle/wasm.sh
         exit ;;
