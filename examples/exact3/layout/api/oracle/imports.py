@@ -21,7 +21,7 @@ def attempt(*options):
 def consumers(records,qualified):
     from groups import assignments, production
     from run import SOURCES
-    names=set(dict(records))
+    names=set(records)
     result={}
     for group in assignments():
         files=SOURCES[1:] if group=="core" else production(group)
@@ -32,27 +32,56 @@ def consumers(records,qualified):
     return result
 
 
+def example(name, records, sums):
+    # All modules import the complete nominal record graph, even if a
+    # consumer only reads one top-level field. Keep the sum layouts too.
+    deps={}
+    used={}
+    def construct(kind):
+        if kind in sums:
+            used[kind]=sums[kind]
+            return kind+"."+sums[kind].split()[0]
+        if kind not in records:
+            return {"f32":"0.0","f64":"0.0","bool":"false"}.get(kind,"0")
+        fields=re.findall(r"^\t(\w+): (\w+)$",records[kind],re.M)
+        assert len(fields)==len(records[kind].splitlines())
+        args=", ".join(f"{key}: {construct(t)}" for key,t in fields)
+        deps[kind]=records[kind]
+        return f"{kind}({args})"
+
+    def read(kind, value):
+        if kind in records:
+            for field,t in re.findall(r"^\t(\w+): (\w+)$",records[kind],re.M):
+                if t not in sums:
+                    return read(t, value+"."+field)
+            raise AssertionError(kind)
+        if kind=="bool":
+            return f"if {value}: return 1\n\treturn 0"
+        return "return "+{"f32": f"f32_to_bits({value})",
+                           "f64": f"as_u32(f64_to_bits({value}))"}.get(kind,f"as_u32({value})")
+
+    arg=construct(name)
+    fields="".join(f"sum {key}:\n{body}" for key,body in used.items())
+    fields+="".join(f"pub record {key}:\n{body}" for key,body in deps.items())
+    imports='from "fields.lsrk" import '+", ".join(deps)+"\n"
+    reader=imports+f"pub fn la_read(value: {name}) -> u32:\n\tfacets no_gc\n\t{read(name,'value')}\n"
+    app=imports+'from "reader.lsrk" import la_read\n@export_abi\nfn la_app() -> u32:\n'
+    app+=f"\tfacets no_gc\n\treturn la_read({arg})\n"
+    return fields,reader,app
+
+
 def probe():
     OUT.mkdir(exist_ok=True, parents=True)
-    records = re.findall(r"^record (\w+):\n((?:\t.+\n)+)", (ROOT/"shared.lsrk").read_text(), re.M)
+    shared=(ROOT/"shared.lsrk").read_text()
+    records=dict(re.findall(r"^record (\w+):\n((?:\t.+\n)+)",shared,re.M))
+    sums=dict(re.findall(r"^sum (\w+):\n((?:\t.+\n)+)",shared,re.M))
     native, wasm = [], []
     rejected = {}
-    literals = {"f32": "0.0", "f64": "0.0", "bool": "false"}
-    for name, body in records:
-        (OUT/"fields.lsrk").write_text(f"pub record {name}:\n" + body)
-        fields = re.findall(r"^\t(\w+): (\w+)$", body, re.M)
-        assert len(fields) == len(body.splitlines())
-        args = ", ".join(f"{k}: {literals.get(t, '0')}" for k, t in fields)
-        key, kind = fields[0]
-        read = {"f32": f"f32_to_bits(value.{key})",
-                "f64": f"as_u32(f64_to_bits(value.{key}))"}.get(kind, f"as_u32(value.{key})")
-        (OUT/"reader.lsrk").write_text(
-            f'from "fields.lsrk" import {name}\npub fn la_read(value: {name}) -> u32:\n'
-            f'\tfacets no_gc\n\treturn {read}\n')
-        (OUT/"app.lsrk").write_text(
-            f'from "fields.lsrk" import {name}\nfrom "reader.lsrk" import la_read\n'
-            '@export_abi\nfn la_app() -> u32:\n\tfacets no_gc\n'
-            f'\treturn la_read({name}({args}))\n')
+    for name in records:
+        fields,reader,app=example(name,records,sums)
+        (OUT/"fields.lsrk").write_text(fields)
+        (OUT/"reader.lsrk").write_text(reader)
+        (OUT/"app.lsrk").write_text(app)
         for target, accepted, flags in (("native64", native, ["--static-lib", "libapp.a"]),
                                         ("wasm32", wasm, ["-o", "app.wasm"])):
             error = attempt("build", "app.lsrk", "--target=" + target, "--release", "--lean", *flags)
