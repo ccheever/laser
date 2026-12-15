@@ -20,3 +20,9 @@ call 68 in all three builds. Motion and scratch space use a fixed 200-word
 state. Requests borrow it across each world read. Raw float fields are
 encoded as words to avoid a target-dependent ABI. Component admission is a
 core operation. Full test integration and cost per call remain open.
+
+Orbit and Frame replayed Stage points, aim and clearance. Substituting full
+reach for clearance and increasing fit padding both failed. The first Lean
+run failed the cutpoint check for cam_fit and cam_outside and their callers.
+Naming points.len/3 before each loop fixed it. Points are a flat borrowed
+xyz sequence. The adapter will retain the storage between matching samples.

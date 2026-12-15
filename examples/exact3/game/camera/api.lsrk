@@ -1,9 +1,12 @@
 fn cam_run(edit s: CamState, op: u32, a, points: Slice[u32]) -> u32:
 	if op>=5: return cam_config(edit s:, op:, a:)
+	if s.phase==0: s.slot=0
 	let t=cam_tick(a)
 	let status=cam_prepare(edit s:, op:, a:, t:)
 	if status!=9: return status
 	if s.kind==1: return cam_follow(edit s:, op:, a:, t:)
+	if s.kind==2: return cam_orbit(edit s:, op:, a:, t:)
+	if s.kind==3: return cam_frame(edit s:, op:, a:, t:, points:)
 	return 255
 
 @export_abi

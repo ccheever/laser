@@ -1,0 +1,94 @@
+fn cam_turn(yaw, pitch: f32) -> GMQuat:
+	let y=gm_axis(axis: gm_v3_y(), angle: yaw)
+	let x=gm_axis(axis: gm_v3_x(), angle: pitch)
+	return gm_q_unit(gm_q_mul(a: y, b: x))
+
+fn cam_end(p, back: GMV3, distance: f32) -> GMV3:
+	return gm_v3_add(a: p, b: gm_v3_scale(a: back, k: distance))
+
+fn cam_sweep(edit s: CamState, phase: u32, dest: GMV3) -> u32:
+	s.tmp=dest
+	if s.fault==5: s.tmp=gm_v3_add(a: dest, b: gm_v3_x())
+	return cam_ask(edit s:, phase:, slot: 0, request: 12)
+
+// A step advances the angles and samples the requested arm. A projection
+// keeps the angles and sweeps the entire displayed arm before shortening it.
+fn cam_orbit(edit s: CamState, op: u32, a: Slice[u32], t: CamTick) -> u32:
+	if s.phase==0: return cam_ask(edit s:, phase: 1, slot: 0, request: 10)
+	if s.phase==1:
+		if a[15]==0:
+			var c=cam_fallback(s)
+			if s.has: c=s.last
+			if op!=1:
+				if not s.has: return 1
+				c.lens=cam_lens(l: s.lens, t:)
+				return cam_publish(edit s:, op:, a:, shot: c, moving: false, hook: true)
+			let cut=s.pending
+			s.pending=false
+			return cam_done(edit s:, shot: c, cut:, moving: false, hook: false)
+		s.tmp=gm_v3_add(a: cam_vec(a:, i: 16), b: s.offset)
+		return cam_ask(edit s:, phase: 2, slot: 0, request: 11)
+	if s.phase==2:
+		var y=s.yaw
+		var p=s.pitch
+		if a[15]!=0:
+			y=f32_from_bits(a[16])
+			p=f32_from_bits(a[17])
+		if not (gm_finite(y) and gm_finite(p)): return 120
+		p=cam_clamp(x: p, lo: s.lo, hi: s.hi)
+		s.desired=GMV2(x: y, y: p)
+		if op==1:
+			var hl: f32=0.0
+			if s.ready: hl=s.half_life
+			s.yaw=cam_angle(a: s.yaw, b: y, hl:, past: s.fault==27)
+			s.pitch=cam_angle(a: s.pitch, b: p, hl:, past: s.fault==27)
+		if s.ready or op==1:
+			y=s.yaw
+			p=s.pitch
+		s.rot=cam_turn(yaw: y, pitch: p)
+		let back=gm_q_rotate(q: s.rot, v: gm_v3_z())
+		var arm=s.requested
+		if s.ready: arm=s.dist
+		var reach=s.requested
+		if op!=1: reach=gm_max(a: arm, b: reach)
+		let dest=cam_end(p: s.tmp, back:, distance: reach)
+		let same=cam_matches(s:, t:, tick: t.tick) and gm_v3_eq(a: s.start, b: s.tmp) and gm_v3_eq(a: s.end, b: dest) and s.reach==s.requested
+		if op!=1 and same:
+			s.phase=5
+		else:
+			s.limit=arm
+			if s.sampled:
+				if op==1 and s.sample_tick<t.tick: s.limit=s.arm
+				if op!=1 and s.sample_tick==t.tick: s.limit=gm_min(a: arm, b: s.arm)
+			s.start=s.tmp
+			s.end=dest
+			s.reach=s.requested
+			s.height=reach
+			if s.clearance and s.fault!=4: return cam_sweep(edit s:, phase: 3, dest:)
+	let back=gm_q_rotate(q: s.rot, v: gm_v3_z())
+	if s.phase!=5:
+		var fraction: f32=1.0
+		if s.phase==3 or s.phase==4:
+			let f=f32_from_bits(a[16])
+			if not gm_finite(f): return 121
+			fraction=cam_clamp(x: f, lo: 0.0, hi: 1.0)
+		s.goal=s.requested*fraction
+		if op==1:
+			var hl: f32=0.0
+			if s.ready:
+				hl=s.recover
+				if s.goal<s.limit: hl=s.shorten
+			s.dist=cam_scalar(a: s.limit, b: s.goal, hl:)
+			s.arm=s.dist
+			s.ready=true
+		else if s.phase!=4:
+			s.arm=gm_min(a: s.limit, b: s.height*fraction)
+			if s.height!=s.requested and s.phase==3:
+				let dest=cam_end(p: s.start, back:, distance: s.requested)
+				return cam_sweep(edit s:, phase: 4, dest:)
+		let _=cam_sample(edit s:, t:, tick: t.tick)
+	let pos=cam_end(p: s.start, back:, distance: s.arm)
+	let shot=cam_shot(p: pos, q: s.rot, l: cam_lens(l: s.lens, t:))
+	let turning=s.ready and (s.yaw!=s.desired.x or s.pitch!=s.desired.y)
+	let moving=turning or s.arm!=s.goal
+	return cam_publish(edit s:, op:, a:, shot:, moving:, hook: true)

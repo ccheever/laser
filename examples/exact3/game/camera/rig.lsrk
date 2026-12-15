@@ -139,6 +139,7 @@ fn cam_matches(s: CamState, t: CamTick, tick: u64) -> bool:
 
 fn cam_sample(edit s: CamState, t: CamTick, tick: u64) -> bool:
 	s.sampled=true
+	s.slot=0xffffffff
 	s.rev=t.revision
 	s.sample_tick=tick
 	return true

@@ -4,10 +4,10 @@ game/camera/examples/camera_digest_wasm.rs,9,example,untouched,0,,
 game/camera/src/blend.rs,240,src,untouched,0,,
 game/camera/src/director.rs,293,src,untouched,0,,
 game/camera/src/follow.rs,328,src,partial,2,follow.lsrk config.lsrk,scripted follow steps
-game/camera/src/frame.rs,474,src,untouched,0,,
+game/camera/src/frame.rs,474,src,partial,2,frame.lsrk config.lsrk,ortho and perspective steps
 game/camera/src/lib.rs,272,src,partial,1,rig.lsrk api.lsrk,common transitions
 game/camera/src/math.rs,386,src,partial,2,math.lsrk,safe_rect and look and motion
-game/camera/src/orbit.rs,392,src,untouched,0,,
+game/camera/src/orbit.rs,392,src,partial,2,orbit.lsrk config.lsrk,step and clearance
 game/camera/src/reframing_tests.rs,1088,test,untouched,0,,
 game/camera/src/refusal.rs,130,src,partial,1,config.lsrk,validation statuses
 game/camera/src/shake.rs,267,src,untouched,0,,

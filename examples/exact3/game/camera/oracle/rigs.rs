@@ -102,4 +102,65 @@ fn main() {
             &q(look_rotation(d, Vec3::Y)),
         );
     }
+    println!();
+    let lens = Lens::perspective(1., 0.1);
+    let mut orbit = Orbit::new::<Aim>(hero, lens, |a| (a.yaw, a.pitch))
+        .distance(12.)
+        .aim_half_life(5.)
+        .pitch_limits(-1., 0.7)
+        .clearance(|w: &Read, _, _| w.resource::<Wall>().fraction)
+        .distance_half_lives(1., 10.);
+    new(2, lens);
+    set(17, &[12f32.to_bits()]);
+    set(14, &[5f32.to_bits()]);
+    set(18, &[-1f32, 0.7].map(f32::to_bits));
+    set(19, &[]);
+    set(20, &[1f32, 10.].map(f32::to_bits));
+    sim.step(105);
+    for t in 145..161 {
+        sim.step(1);
+        let at = view(t);
+        let w = sim.world();
+        let p = w
+            .admit_world_pose(hero, &w.get::<WorldPose>(hero).unwrap())
+            .translation;
+        let aim = w.get::<Aim>(hero).unwrap();
+        let a = args(at);
+        row(1, &a, 10, 0, &[]);
+        row(1, &[&a[..], &v(p)].concat(), 11, 0, &[]);
+        row(
+            1,
+            &[&a[..], &[aim.yaw.to_bits(), aim.pitch.to_bits()]].concat(),
+            12,
+            91,
+            &v(p),
+        );
+        answer(
+            1,
+            &[&a[..], &[w.resource::<Wall>().fraction.to_bits()]].concat(),
+            orbit.step(&w, &at),
+        );
+    }
+    for l in [l, lens] {
+        println!();
+        let mut frame = Frame::new::<Focus>(l)
+            .limits(4., 200.)
+            .margin(0.08)
+            .half_life(4.);
+        new(3, l);
+        set(22, &[4f32, 200.].map(f32::to_bits));
+        set(21, &[0.08f32.to_bits()]);
+        set(14, &[4f32.to_bits()]);
+        for t in 0..15 {
+            sim.step(1);
+            let at = view(t);
+            let w = sim.world();
+            let mut a = args(at);
+            row(1, &a, 13, 0, &[]);
+            a.resize(50, 0);
+            w.query::<(&WorldPose, &Focus)>()
+                .for_each_entity(|e, (p, _)| a.extend(v(w.admit_world_pose(e, p).translation)));
+            answer(1, &a, frame.step(&w, &at));
+        }
+    }
 }
