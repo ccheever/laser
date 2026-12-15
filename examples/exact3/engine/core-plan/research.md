@@ -1403,3 +1403,16 @@ projection of the mounted plan. The harness compares the actual
 URL bytes, including redirects, before filtering the command on
 guarded reset. The stock and mounted scenarios are described in
 session/research.md.
+
+## The final generation
+
+A test-only frame starts at u64::MAX and at the preceding value.
+The original Rust calls then produce the answers for both runs.
+The first K replay passed 36/38. Both new traces returned 697
+because K reported generation exhaustion before a repeated c.
+Completing the hash table restores the required ordering of
+duplicate validation, anchor retargeting and generation refusal.
+An exhausted four-row replacement charges 16 entries, including
+the retarget from position 1 to 2. Indexed replacement charges
+six. The armed splice charges 26. The accepted reorder needs no
+new generation. All four targeted mutations were detected.

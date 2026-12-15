@@ -261,3 +261,10 @@ including unused cells. The final word counts the shared key reads
 and central rows. The adapter applies Rust Debug formatting to this
 loan and to the existing order snapshot. Op 53 in the harness records
 both the textual result and each word of the original observation.
+
+Private frame 54 sets the generation counter in the local test
+state. It is absent from the owner ABI. Duplicate validation runs
+before retargeting and the generation check. Once a new key needs
+a generation beyond u64::MAX, K stops charging old row reads while
+completing the key table for duplicate detection and retargeting.
+An exhausted splice charges its copied prefix and reused rows.

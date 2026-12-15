@@ -207,3 +207,10 @@ EDITS.update({
     'snapshot_work': ('as_u64(n-s.front-s.back)', 'as_u64(n)'),
     'snapshot_size': ('if as_u64(dst.len)<required: return required', 'if as_u64(dst.len)<required: return 0'),
 })
+
+EDITS.update({
+    "exhaust_duplicate": ("if next.generation==CP_UNUSED: exhausted=true", "if next.generation==CP_UNUSED: return 7"),
+    "exhaust_keys": ("s.entries=next.entries+as_u64(n)", "s.entries=next.entries"),
+    "exhaust_tail": ("if not exhausted and old>=s.front", "if old>=s.front"),
+    "exhaust_splice": ("s.entries=as_u64(start)+next.entries", "s.entries=next.entries"),
+})

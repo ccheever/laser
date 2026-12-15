@@ -46,7 +46,9 @@ fn cp_index_splice_rows(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], ed
 				msg[8]=as_u64(j)
 				return 3
 			if old==CP_MISS:
-				if next.generation==CP_UNUSED: return 7
+				if next.generation==CP_UNUSED:
+					s.entries=as_u64(start)+next.entries
+					return 7
 				next.generation+=1
 				row.generation=next.generation
 				row.bits=s.estimate

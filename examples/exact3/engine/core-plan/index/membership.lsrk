@@ -67,6 +67,10 @@ fn cp_index_replace_rows(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], e
 	if not cp_index_append_bytes(edit bytes:, key: key_data): return 6
 	next.text_end=bytes.len
 	next.active_bytes=key_data.len
+	// A full positions map is required even if a fresh row cannot
+	// take a generation. Rust validates duplicates and retargets the
+	// anchor before starting the fallible row construction.
+	var exhausted=false
 	for i in 0..<n:
 		let span=cp_index_span(ends:, inverse:, indexed:, i:)
 		let first=as_u32(span>>32)
@@ -80,10 +84,10 @@ fn cp_index_replace_rows(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], e
 		if old!=CP_MISS:
 			leaf=nodes.at(s.start+s.base+s.head+old)
 			// Only the central rows use the Entries observer.
-			if old>=s.front and old<s.length-s.back: next.entries+=1
+			if not exhausted and old>=s.front and old<s.length-s.back: next.entries+=1
 		else:
-			if next.generation==CP_UNUSED: return 7
-			next.generation+=1
+			if next.generation==CP_UNUSED: exhausted=true
+			else: next.generation+=1
 			leaf.bits=s.estimate
 			leaf.measured=0
 			leaf.generation=next.generation
@@ -92,9 +96,6 @@ fn cp_index_replace_rows(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], e
 		leaf.hash=hash
 		if f64_from_bits(leaf.bits)==0.0: next.zeros+=1
 		let placed=cp_index_place(s: next, edit nodes:, at: next.base+next.head+i, value: leaf)
-	// Read one row for each filled leaf and the rebuilt root
-	// once to reject a nonfinite total before publication.
-	next.entries+=as_u64(n)*2+1
 	if not indexed and msg[0]<as_u64(s.length) and msg[3]==0:
 		let old=as_u32(msg[0])
 		var survivor: u32=0xffffffff
@@ -114,6 +115,13 @@ fn cp_index_replace_rows(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], e
 		let before=s.entries
 		let done=cp_index_retarget(edit s:, nodes:, edit msg:, next: survivor)
 		next.entries+=s.entries-before
+	if exhausted:
+		// Indexed replacement charges all keys up front. No tree
+		// has been filled and no candidate row may be published.
+		s.entries=next.entries+as_u64(n)
+		return 7
+	// Count both the keys and the rows, then the rebuilt root.
+	next.entries+=as_u64(n)*2+1
 	if not cp_index_rebuild(edit s: next, edit nodes:):
 		s.entries=next.entries
 		return 5
