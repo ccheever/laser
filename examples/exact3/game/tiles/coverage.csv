@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/tiles/examples/fixture.rs,10,example,complete,2,examples.lsrk,gt_fixture owns formatting and pin comparison. Host supplies common::digest and stdout
-game/tiles/examples/picture_wait_wasm.rs,87,example,partial,2,examples.lsrk kept.lsrk,Image and catalogue bytes plus request order and tint. Rust owns Stage and renderer setup
+game/tiles/examples/picture_wait_wasm.rs,87,example,complete,2,examples.lsrk kept.lsrk,K requests simulation setup and camera and upload and report. Host drives external Game and renderer interfaces
 game/tiles/src/kept.rs,145,src,complete,1,kept.lsrk picture.lsrk,K issues cell or frame writes and pending resolution. Host projects typed looks and performs sprite calls
 game/tiles/src/lib.rs,232,src,partial,2,types.lsrk lib.lsrk text.lsrk,Chunk edits and text and rectangles. Host retains Rc storage and engine save map for metadata hash and pruning
 game/tiles/src/picture.rs,377,src,complete,2,picture.lsrk payload.lsrk scopes.lsrk,K indexes full owner keys and views and payloads. Host lends storage and services sprite and renderer requests

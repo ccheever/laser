@@ -396,3 +396,17 @@ pub fn test_owner_rows() -> bool:
 	state[1]=1
 	if gt_scope(op: 1,flags: 0,view: 0,kind: 1,a: 3,b: 5,key: b"abc",edit rows: words.as_mut_slice().take_mut(24),edit bytes: bytes.as_mut_slice().take_mut(16),edit progress: state.as_mut_slice().take_mut(4))!= -3: return false
 	return gt_work(prior: 9,events: 2,removed: true)==9 and gt_work(prior: 9,events: 2,removed: false)==11
+
+pub fn test_stage_requests() -> bool:
+	var w: FixedArray[u32,15]=fixed_new()
+	var n: FixedArray[u8,7]=fixed_new()
+	if gt_stage(edit words: w.as_mut_slice().take_mut(14),edit name: n.as_mut_slice())!=0: return false
+	if gt_stage(edit words: w.as_mut_slice(),edit name: n.as_mut_slice().take_mut(6))!=0: return false
+	if gt_stage(edit words: w.as_mut_slice(),edit name: n.as_mut_slice())!=7: return false
+	if not n.as_slice().eq_at(0,b"picture"): return false
+	if w[0]!=0 or w[1]!=0 or w[2]!=1 or w[3]!=0 or w[4]!=0x40800000: return false
+	if w[5]!=10 or w[6]!=4096 or w[7]!=1 or w[8]!=1 or w[9]!=1 or w[10]!=0: return false
+	if w[11]!=0x42000000 or w[12]!=w[11] or w[13]!=0x3f800000 or w[14]!=w[13]: return false
+	for i in 0..<7:
+		if gt_start(completed: i,ok: true)!=i+1 or gt_start(completed: i,ok: false)!=0: return false
+	return gt_start(completed: 7,ok: true)==0

@@ -189,3 +189,12 @@ bytes and keys of different lengths. Rebuild accounting moved into K.
 The 22 private tests include short storage, reallocation, duplicate
 interning, view isolation, unscoped mode and removal from the middle.
 A linear directory is a potential regression for many live owners.
+
+## Picture example
+
+The example supplies its instance name, camera, view, picture and resource
+arguments from gt_stage. gt_start selects setup commands including the
+two simulation callbacks. gt_arrival orders recording, transfer and
+synchronization. The Rust driver reports failed setup or transfer back
+to K. The private checks cover each success and failure transition and
+short output buffers. The kernel suite passed 23/23 before integration.

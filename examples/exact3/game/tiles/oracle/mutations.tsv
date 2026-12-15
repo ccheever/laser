@@ -64,3 +64,4 @@ picture order	if completed==2: return 3	if completed==2: return 0
 scope key	bytes[off+j]!=key[j]	bytes[off+j]==key[j]
 release index	progress[0]=rest	progress[0]=used
 work	if removed: return prior	if not removed: return prior
+stage camera	words[4]=0x40800000	words[4]=0x40000000
