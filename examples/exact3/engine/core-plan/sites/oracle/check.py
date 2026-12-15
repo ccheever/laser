@@ -112,8 +112,9 @@ def main():
     (work/'fault.lsrk').write_text(src.replace(old,bad)+Path('oracle/private.lsrk').read_text())
     run(2,laser,'test','fault.lsrk',mutation=True,seed='split UTF-8 key')
     if 'quick' in sys.argv: return
+    run(1,'npm','run','check',cwd=root.parents[4],directory='$REPO')
     if (work/'overlay').exists(): shutil.rmtree(work/'overlay')
-    # One mutation worker uses its own copies and target files. Cargo
+    # Two mutation workers use their own copies and target files. Cargo
     # retains its configured job count. The two never share an overlay.
     with ThreadPoolExecutor(max_workers=1) as pool:
         faults=pool.submit(list,mutations(FILES,work/'mutations'))
