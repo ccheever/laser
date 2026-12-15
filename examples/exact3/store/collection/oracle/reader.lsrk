@@ -81,6 +81,16 @@ fn col_case_patch(b: Slice[u8]) -> bool:
 	let field=f.tail(2).take(as_u32(f[1]))
 	let expected=f.tail(2+field.len)
 	var h: FixedArray[u64,2048]=fixed_new()
+	// Reuse the reference input at the three heap boundaries.
+	if not ca_init(edit h: h.as_mut_slice()): return false
+	let c=col_one_collection(edit h: h.as_mut_slice(),spec: spec.as_slice().take(n))
+	if c!=0 and ca_marked(h: h.as_slice(),c:):
+		let first=as_u32(h[0])
+		if col_primary_append(src: record,marked: true,edit h: h.as_mut_slice())==0:
+			let last=as_u32(h[0])
+			if col_patch_complete(spec: spec.as_slice().take(n),record:,field:,present: false,old: meta.as_slice().take(0),bytes:,edit h: h.as_mut_slice().take_mut(8))!=CA_FULL: return false
+			if col_patch_complete(spec: spec.as_slice().take(n),record:,field:,present: false,old: meta.as_slice().take(0),bytes:,edit h: h.as_mut_slice().take_mut(first))!=CA_FULL: return false
+			if col_patch_complete(spec: spec.as_slice().take(n),record:,field:,present: false,old: meta.as_slice().take(0),bytes:,edit h: h.as_mut_slice().take_mut(last))!=CA_FULL: return false
 	let code=col_patch_complete(spec: spec.as_slice().take(n),record:,field:,present: f[0]!=0,old: meta.as_slice().take(m),bytes:,edit h: h.as_mut_slice())
 	if code!=as_u32(expected[0]): return false
 	if code!=1: return true

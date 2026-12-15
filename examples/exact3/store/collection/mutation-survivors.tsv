@@ -14,3 +14,6 @@ space.lsrk	67	1	n>0	true	col_space_key with kind 2 and a local sixteen-byte dest
 spans.lsrk	47	1	first+1==end and lower==a.lo and upper==a.hi	false	The single overlapping record already has both retained offsets. The remaining code borrows its existing prefix, skips all saves, shifts the tail onto itself, pops nothing and writes the same three offsets back.
 job.lsrk	210	1	<	<=	A well-formed two-word index is empty. col_job_slot returns 2, so the loop never runs and the lookup returns zero either way.
 window_change.lsrk	63	1	<	<=	For row < old the retained loop inserted that row exactly once. Repeated references were rejected during matching. Each earlier move removed only its own row and reinstated it. The target therefore occurs at an index strictly less than n, where both loops stop.
+window_run.lsrk	185	1	<	<=	counts[0] already holds before. The extra assignment at equality writes the same value.
+window_run.lsrk	187	1	<	<=	counts[1] already holds after. The extra assignment at equality writes the same value.
+window_run.lsrk	200	1	>	>=	The extra assignment n=available occurs only when n is already available.

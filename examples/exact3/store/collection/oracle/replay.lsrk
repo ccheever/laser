@@ -788,8 +788,12 @@ fn col_case_admit(b: Slice[u8]) -> bool:
 	let name=body.tail(3+app.len).take(as_u32(body[2+app.len])-1)
 	var h: FixedArray[u64,512]=fixed_new()
 	var keys: FixedArray[u8,21]=fixed_new()
+	h[7]=4294967296
 	var code=col_origin_select(spec: spec.as_slice().take(n),app:,name:,projected: body[0]!=0,edit h: h.as_mut_slice(),edit keys: keys.as_mut_slice())
-	if code==0: code=5
+	if code==0:
+		// The collection list starts just after the 14-word header.
+		if h[7]>=h[14] or h[15+as_u32(h[7])]!=h[6]: return false
+		code=5
 	return code==col_u32(src: body,at: 3+app.len+name.len)
 
 fn col_origin_result(h: Slice[u64],code: u32,b: Slice[u8],edit at: u32) -> bool:
@@ -822,6 +826,9 @@ fn col_origin_history(edit h: Slice[u64],expected,b: Slice[u8],occupied: bool,la
 	var now=col_origin_gate(h:,uncertain: false,opening: false,app: b"",name: b"")
 	if now==2: now=5
 	if not col_origin_result(h:,code: now,b:,edit at:): return false
+	if code==306:
+		let bound=as_u32(h[10])
+		if col_installed(edit h: h.take_mut(bound),expected:,installed: cat)!=CA_FULL: return false
 	return at==b.len
 
 fn col_case_recover(b: Slice[u8]) -> bool:
