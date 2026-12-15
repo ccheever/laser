@@ -45,3 +45,61 @@ LASER_LEAN_CHECK, EXACT3_PIN and K_PIN set. `./check.sh bench` measures
 alternating pairs of optimized calls over the same numeric CSS inputs,
 comparing bytes before timing. Retain raw durations and memory measurements.
 The Rust oracle and adapter are scaffolding and excluded from coverage.
+
+## Sheet loans
+
+A census gives one build exclusive access to a pair of buffers. Only
+K constructs entries, chooses IDs, assigns classes and advances counters.
+The adapter grows the backing Vecs on a capacity refusal. All callers
+must initialize before use, keep the two loans together and discard the
+entire scratch output on refusal. The state words begin with enabled,
+finalized, document, entry count and used bytes. Six words per entry hold
+byte start and length, use and document counts, last document and rank
+plus one. Zero in the last word means inline. Publication keeps the
+exported files and adopts remapped offsets only after the whole write.
+
+Binding words carry the raw u16 ID in the low half. Bits 16 through 20
+mean Style, kept, pointer-owned, link color and literal. The plan reader
+supplies these facts. K reduces them to a 256-byte exclusion vector and
+a disposition of 0 (inline), 1 (whole) or 2 (prefix). JS arguments are
+concatenated UTF-8 with exclusive end offsets. Separate counts locate
+the end of the authored prefix and the beginning of live parts.
+
+## Motion admission
+
+K chooses event and property eligibility, expression formatting, asset
+contents, photo alternatives, digest and required exports. The host still
+locates and reads the module, handles optional toolchain installation and
+Cargo recovery, validates Wasm with wasmparser and supplies decoded export
+facts. After validation, call web_css_motion_need once, web_css_motion_seen
+per export and web_css_motion_missing at the end. The last writer returns
+the first missing name in byte order. Only an empty name permits hashing.
+The parent owns the asset maps, diagnostic context and plan facts.
+
+## Checking this group
+
+* `./check.sh` runs Lean verification and release builds on native64
+  and wasm32, regenerates oracle results for comparison, runs the three
+  K test arms, checks Wasm in Node, tests seeded faults, then runs the
+  scoped and whole web tests and exact-web-routes-check. Cargo uses
+  offline locked dependencies and the pinned Rust toolchain.
+* `./check.sh differential` stops before Cargo integration.
+  `./check.sh scoped` limits web integration to shadow, omitted,
+  mode_pins and the two source modules, plus the dependent.
+* `./check.sh k` replays committed answers without the Rust tree.
+  `./check.sh audit` replays focused test closures with seeded faults.
+  `./check.sh harvest` explicitly replaces vector files.
+* `./check.sh bench` records raw samples in baseline.json.
+
+The isolated checks compile original private Rust functions from the pin
+with minimal sibling fixtures. The integrated build uses a scratch copy
+of the workspace with the adapter replacing both modules, preserving the
+original test modules. Two constant references in callers become runtime
+accessors. The original Rust tree is read only. The scoped runner records
+which named test threads returned from K. A passing binary alone cannot
+establish that every case reached a CSS function.
+
+Scaffolding includes 581 lines of Rust adapter, 404 of Rust fixtures and
+drivers, 690 of Python, 91 of JavaScript and 237 of K test helpers.
+Generated bindings, these counts, vectors and unchanged base providers
+are excluded from ported source coverage.

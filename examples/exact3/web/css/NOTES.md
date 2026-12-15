@@ -12,3 +12,15 @@ sets its header and row contents. web_css_sheet_emit takes one file and
 activation geometry, then returns bytes and remapped geometry. Apply only
 together on success. web_motion_emit takes the detection mask and asset
 part index. Attach part 1 to the plan rule set only when nonempty.
+
+The module validator and asset locator still require external providers.
+The post-validation motion export calls take a photo bit, a pending
+export mask and successive (kind, UTF-8 name) facts. Pass 0 for function,
+2 for memory and 1 for other exports. Only the final missing-name writer
+publishes a diagnostic name. No WebRequest opcode change is proposed
+until there is a validation provider.
+
+The lead assembler accepted sanitize, styles, modes, css in dependency
+order, 46 input files at the integration revision tested. This checks
+source assembly only. The group test also calls the providers extracted
+from those original files in isolation.

@@ -71,3 +71,41 @@ The private Rust fixture uses a minimal Document with the original
 remap_ranges method. Its range trace covers one activation with a
 trailing replacement, leaving complex multi-edit remapping for the
 integrated run. The text table and JSON reader are from base 006.
+
+## Oracle and boundary costs
+
+One million seeded lists checked literal folding against serde_json and
+the original resource quoting function. Another million marker strings
+checked resolution and the used set, then installation and exact bytes.
+The generators reuse three ranked entries. This gives broad variation
+in marker syntax but little variation in table cardinality. Direct traces
+exercise use deltas, two documents, four token forms, remapped activation
+offsets, and failed writes followed by exact-size retries. The 50 JS
+cases vary live values, linking, development and hoisting. The expanded
+277-test run passed in all arms before adding export and site vectors.
+
+Export cases enumerate the 64 subsets of ordinary requirements and the
+256 subsets of photo requirements. The Rust fixture extracts the actual
+required map. Reversed kinds and duplicate observations check the K mask
+without constructing invalid Wasm. This does not test section decoding or
+function typing. Binding eligibility uses original Rust reductions over
+a one-row mock plan. Keep, pointer, link, literal, pin, retained mode and
+tuple count are inputs to this comparison. It cannot detect a wrong fact
+in the caller or a new definition of a plan bit.
+
+The portable K API accepts u32 sizes. Physical storage, access to the
+live object graph, publication maps and error conversion remain with
+the scratch Rust adapter. A state mutation requires exclusive backing
+storage from one sheet. The adapter's geometric growth is a cost outside
+K. In K, linear interning and insertion by savings are quadratic for
+large populations of distinct styles. The original map and comparison
+sort have better asymptotic behavior. Neither the number benchmark nor
+the repeated three-entry loops resolve that performance question.
+
+The mutation runner closes each selected set of vector tests over the
+declarations it uses. Only the test functions are exported in this
+scratch Wasm. It requires the unmodified subset to pass and distinguishes
+compiler refusal from an executed failing assertion or Wasm trap. Each
+file receives two sampled kmutate edits when available. The property
+table has no mutable expressions, so a separate edit corrupts a property
+name. This is sampled evidence. It does not certify every condition.

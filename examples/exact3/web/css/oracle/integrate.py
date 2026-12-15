@@ -45,6 +45,10 @@ def suite(work,tree,stage,label,package,args):
     env=dict(os.environ,WEB_CSS_LIB=str(work),CARGO_NET_OFFLINE="true",
              NODE_OPTIONS='--require="'+str(P("../oracle/tempdir.cjs").resolve())+'"')
     log=work/(label+".log")
+    observed=work/(label+".observed")
+    if label in ("scoped","modules"):
+        observed.unlink(missing_ok=True)
+        env["WEB_CSS_OBSERVED"]=str(observed)
     result=0
     batches=[args]
     if label=="web":
@@ -65,6 +69,11 @@ def suite(work,tree,stage,label,package,args):
     rows=re.findall(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored",text)
     counts=dict(zip(["passed","failed","ignored"],[sum(map(int,col)) for col in zip(*rows)]))
     stage[label]=dict(exit=result,targets=len(rows),**counts)
+    if label in ("scoped","modules") and observed.exists():
+        hits=set(observed.read_text().splitlines())
+        cases=set(re.findall(r"(?m)^test (.+?) \.\.\. (?:ok|FAILED)$",text))
+        stage[label]["observed"]=len(cases & hits)
+        stage[label]["no_direct_observation"]=sorted(cases-hits)
     if result:
         keep=re.sub(r"(?m)^test .+ \.\.\. (?:ok|ignored.*)\n","",text)
         for key,path in [("WORK",work),("TARGET",env["CARGO_TARGET_DIR"]),("HOME",env["HOME"])]:
