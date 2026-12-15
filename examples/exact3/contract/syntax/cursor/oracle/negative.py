@@ -141,6 +141,16 @@ seeds=[
     ('stmt_write','if collection: return CsResult(status: CS_ST_WRITE','if false: return CsResult(status: CS_ST_WRITE','cursor_stmt_frames'),
     ('stmt_frame','if p.stmt_depth==0: return CsResult','if false: return CsResult','cursor_stmt_frames'),
     ('stmt_open','return CsResult(status: CS_ST_OPEN','return CsResult(status: CS_ST_EQUAL','cursor_stmt_frames'),
+    ('window_limit','if state.len<4: return invalid','if state.len<=4: return invalid','cursor_stmt_window'),
+    ('window_tag','if tag>CS_ST_MATCH and tag!=CS_ST_WRITE:', 'if tag>=CS_ST_MATCH and tag!=CS_ST_WRITE:', 'statements'),
+    ('window_head','state[0]=p.pos\n  state[1]=r.value','state[0]=p.pos+1\n  state[1]=r.value','statements'),
+    ('window_target','state[3]=r.value','state[3]=0','statements'),
+    ('window_send','state[3]=1\n  return CsResult','state[3]=0\n  return CsResult','statements'),
+    ('window_name','r.status==CS_ST_COMMAND and p.pos==4','r.status==CS_ST_COMMAND and p.pos==3','statements'),
+    ('window_failed','if failed: child.status=1','if failed: child.status=0','statements'),
+    ('window_closer','state[0]=p.pos-previous','state[0]=p.pos','statements'),
+    ('window_depth','or depth==0 or depth>64','or depth==0 or depth>=64','cursor_stmt_window'),
+    ('window_size','if count<limit and tokens','if count>limit and tokens','cursor_stmt_window'),
     ('call_retry','if n>plans.len or','if n>=plans.len or','cursor_call_order'),
 ]
 # Keep the intended test family and the transitive closure of its

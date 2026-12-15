@@ -667,6 +667,8 @@ fn cs_verify_statements(data: Slice[u8]) -> bool:
   var stack: FixedArray[u32, 32]=fixed_new()
   var bytes: FixedArray[u8, 120]=fixed_new()
   var msg: FixedArray[u8, 350]=fixed_new()
+  var state: FixedArray[u32, 4]=fixed_new()
+  var projection: FixedArray[u8, 350]=fixed_new()
   var pos: u32=0
   while pos<data.len:
     let size=data.read_u32_le(pos)
@@ -685,13 +687,31 @@ fn cs_verify_statements(data: Slice[u8]) -> bool:
     p.stmt_depth=depth
     let request=cs_p_stmt_head(edit p:, tokens:, text:, collection: false)
     let tag=request.status
+    let projected=cs_p_statement(depth:, collection: false, tokens:, text:, edit state: state.as_mut_slice(), edit dst: projection.as_mut_slice())
+    if projected.status!=tag or state[0]!=p.pos or state[1]!=request.value or state[2]!=p.stmt_depth: return false
+    var named=CS_NONE
+    if tag>=3 and tag<=6: named=1
+    if tag==CS_ST_EQUAL and src.len>=4 and src.eq_at(0,b"send"): named=1
+    if state[3]!=named: return false
     var result=request
     let dotted=tag==CS_ST_COMMAND and p.pos==4
     if tag<CS_ST_DEPTH:
       if p.stmt_depth!=depth+1: return false
       let child=cs_stmt_fixture(edit p:, tokens:, text:, tag:)
       if child.status==CS_NONE: return false
+      let start=p.pos
+      var previous: u32=0
+      if start>0: previous=1
+      let tail=tokens.tail((start-previous)*11)
+      let close=cs_p_statement_close(tag:, depth: p.stmt_depth, previous:, failed: child.status!=0, tokens: tail, text:, edit state: state.as_mut_slice(), edit dst: msg.as_mut_slice())
       result=cs_p_stmt_end(edit p:, tokens:, text:, request:, child:)
+      if state[0]!=p.pos-start or state[2]!=depth: return false
+      if child.status!=0:
+        if close.status!=1: return false
+      else if close.status!=result.status: return false
+      if close.status==CS_ST_NEWLINE:
+        if close.value!=data.read_u32_le(pos): return false
+        if not cs_matches(data:, pos: pos+4, word: msg.as_slice().take(close.value)): return false
     if p.stmt_depth!=depth: return false
     if tag==CS_ST_IF or tag==CS_ST_MATCH:
       if p.pos!=0: return false
@@ -709,6 +729,8 @@ fn cs_verify_statements(data: Slice[u8]) -> bool:
       if not cs_check_stmt_id(word:, status: result.status): return false
       n=cs_p_stmt_message(p:, tokens:, text:, r: result, edit dst: msg.as_mut_slice())
     if n==CS_NONE or n!=data.read_u32_le(pos): return false
+    if length==0 or tag>=CS_ST_DEPTH:
+      if projected.value!=n or not cs_matches(data:, pos: pos+4, word: projection.as_slice().take(n)): return false
     if not cs_matches(data:, pos: pos+4, word: msg.as_slice().take(n)): return false
     pos+=4+n
     let t=cs_token_at(tokens:, idx: id)

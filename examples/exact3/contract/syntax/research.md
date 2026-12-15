@@ -659,3 +659,23 @@ short diagnostic loan. Lean approved 1,380 of 2,413 sites in the
 source targets. For if and match it checks the entry cursor and
 dispatch only. Collection detection comes from the declaration group.
 The full scratch parser has yet to adopt statement requests.
+
+## Statement adapter
+
+The eighth snapshot used the unchanged upstream 57ddbe47c and the
+lead's statement requests. Both targets built 46 files and Lean
+approved 2,058 of 3,408 checks. The 13 seeded statement mutations
+failed in their intended tests. The later adapter lends up to five
+rows and three times the token text plus 512 bytes. A four-word
+state loan distinguishes a failed head with a named target from
+a failed head without one. Failed send assignments can publish
+a binding before failing on the equals sign. K also owns the close
+and returns the parent depth before forwarding a failed child.
+
+Three builds agreed on all 56 focused cursor tests. Wasm matched
+115 heads, 53 closes and one cancellation with 1,405 of 2,442
+sites certified. The native adapter build with its additional ABI
+view approved 1,406 of 2,443. The differential still uses a simple
+child grammar. Additional Rust side tables and nested statements
+are observable only through integration. No timing improvement
+is inferred. The crossing and separate scratch vectors add work.

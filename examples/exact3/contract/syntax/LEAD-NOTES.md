@@ -170,3 +170,22 @@ commit the evidence. The members integration remains unverified here.
 Tested the proposed ParamValue sample by changing only ParamAttr's
 value in a scratch copy of layouts.rs. The existing members vector
 driver then passed rustc --emit=metadata with the same Cargo artifacts.
+
+## Eighth merge at 57ddbe47c
+
+The upstream revision is unchanged. No new schema requests. The
+46-source standalone module built on both targets and Lean approved
+2,058/3,408 sites. The root check generated a scratch ledger with
+93 paths. The members fixture issue remains open in this snapshot.
+
+### view
+
+cs_p_node returns a child request or completes a children line.
+Use cs_p_at_continuation for the same platform keys in attribute blocks.
+The depth argument is the parent's current depth. See cursor/README.md.
+
+### decl and expr
+
+cs_p_stmt_head takes the collection group's at_write result. See
+cursor/README.md for the head, argument, send and close protocol.
+Request failure and depth restoration are separate from tree publication.

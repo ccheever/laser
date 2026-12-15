@@ -280,4 +280,19 @@ closer consumes an item terminator for non-branch statements. Report
 cursor errors with cs_p_stmt_message and the span of the token in
 the error value. A short byte loan returns CS_NONE and can be retried
 at the same position. The caller publishes completed tree rows only
-after success. Integration still calls the Rust statement parser.
+after success. The native adapter uses
+cs_p_statement with at most five token rows and cs_p_statement_close
+with the preceding, current and following rows. It passes one previous
+row when available for newline hints. A shorter window must end at EOF.
+The head returns the number of bytes of the name or error and publishes
+four words. They are the consumed count, name or error token ID, child
+depth and optional binder token ID. Translate token IDs relative to the
+window. Record a present binder under the keyword span even when the
+send equals sign is missing. The closer publishes consumed count, zero
+and parent depth. A child failure closes without advancing. On CS_NONE
+the state loan stays unchanged and any message bytes are unpublished.
+
+Rust still evaluates the collection predicate, calls the child grammar,
+publishes the name and extent maps and converts the results into Stmt.
+It still consumes the opening parenthesis after the send source in the
+adapter. The K-only differential also checks cs_p_stmt_send.

@@ -1,9 +1,9 @@
     // Keep borrowed rows and the ABI call off the recursive parser stack.
     #[inline(never)]
-    fn node_request(&self) -> (syntax_ffi::CsResult, Vec<u8>) {
-        let mut rows = Vec::with_capacity(44);
+    fn token_window(&self, start: usize, limit: usize) -> (Vec<u32>, Vec<u8>) {
+        let mut rows = Vec::with_capacity(limit * 11);
         let mut text = Vec::new();
-        for token in self.tokens[self.pos..].iter().take(4) {
+        for token in self.tokens[start..].iter().take(limit) {
             let at = text.len();
             let mut bits = 0;
             let mut unit = 0;
@@ -37,6 +37,12 @@
                 at.try_into().unwrap(), text.len().try_into().unwrap(),
                 bits as u32, (bits >> 32) as u32, unit]);
         }
+        (rows, text)
+    }
+
+    #[inline(never)]
+    fn node_request(&self) -> (syntax_ffi::CsResult, Vec<u8>) {
+        let (rows, text) = self.token_window(self.pos, 4);
         let mut msg = vec![0; 512 + 2 * text.len()];
         let request = syntax_ffi::cs_p_node(
             self.view_depth.try_into().unwrap(), &rows, &text, &mut msg,
