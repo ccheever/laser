@@ -1,0 +1,62 @@
+fn forma_tderived(s: Slice[u8],row,pos: u32,edit dst: Slice[u8]) -> u32:
+	var p=forma_string(edit dst:,pos:,s: b"(derived)")
+	p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(row+12)+4).take(forma_count(s:,field: row+12)))
+	p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(row+16)+4).take(forma_count(s:,field: row+16)))
+	if s.read_u32_le(row+4)==0:
+		p=forma_write(edit dst:,pos: p,v: 0)
+		return forma_write(edit dst:,pos: p,v: 0)
+	p=forma_write(edit dst:,pos: p,v: 1)
+	let h=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)))
+	p=forma_write(edit dst:,pos: h,v: 0)
+	p=forma_add(edit dst:,pos: p,s: b"derived from --radius, and not a length Forma folds: ")
+	p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(row+4)+4).take(forma_count(s:,field: row+4)))
+	return forma_diag_close(edit dst:,size: h,pos: p)
+
+// The checked list begins with the colour proposals. Their source
+// records arrive separately after the non-colour records.
+@export_abi
+pub fn forma_theme_review(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 8)
+	var mapped: u32=0
+	var count: u32=0
+	var p=forma_write(edit dst:,pos: 0,v: 0)
+	p=forma_write(edit dst:,pos: p,v: 0)
+	for i in 0..<n:
+		let row=forma_entry(s:,field: 8,i:)
+		if s.read_u32_le(row+4)!=0: continue
+		p=forma_write(edit dst:,pos: p,v: i)
+		count+=1
+	let kept=forma_write(edit dst:,pos: 4,v: count)
+	let h=p
+	p=forma_write(edit dst:,pos: p,v: 0)
+	count=0
+	for i in 0..<n:
+		let row=forma_entry(s:,field: 8,i:)
+		if s.read_u32_le(row+4)!=0: continue
+		let id=s.read_u32_le(row+8)
+		if id==0 and s.read_u32_le(row+12)==0: continue
+		count+=1
+		p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)))
+		if id==0:
+			p=forma_write(edit dst:,pos: p,v: 1)
+			p=forma_tderived(s:,row:,pos: p,edit dst:)
+			continue
+		let g=forma_entry(s:,field: 4,i: id-1)
+		let size=forma_count(s:,field: g)
+		p=forma_write(edit dst:,pos: p,v: size)
+		mapped+=size
+		for j in 0..<size:
+			let index=forma_entry(s:,field: g,i: j)
+			p=forma_tfsource(s:,i: index,pos: p,edit dst:)
+	let total=forma_write(edit dst:,pos: 0,v: mapped)
+	let groups=forma_write(edit dst:,pos: h,v: count)
+	for i in 0..<n:
+		let row=forma_entry(s:,field: 8,i:)
+		if s.read_u32_le(row+4)==0: continue
+		let id=s.read_u32_le(row+8)
+		if id!=0:
+			let g=forma_entry(s:,field: 4,i: id-1)
+			p=forma_tdraft_group_error(s:,why: s.tail(s.read_u32_le(row+4)+4).take(forma_count(s:,field: row+4)),g:,pos: p,fold: true,edit dst:)
+		else: p=forma_tderived(s:,row:,pos: p,edit dst:)
+	return p

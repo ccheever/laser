@@ -1,0 +1,23 @@
+file	line	was	became	reason
+themes/astryx.lsrk	35	false	true	The literal width contains no dash. Splitting it at dashes emits exactly one segment with the same bytes and digit guard.
+themes/tailwind.lsrk	14	false	true	The accepted step is a nonempty string of digits. Splitting it at dashes emits exactly one identical segment.
+themes/tailwind.lsrk	34	false	true	The literal base contains no dash. Both paths append it as one identical segment.
+themes/length.lsrk	13	>=	>	At exactly the suffix length only the literal px can pass this suffix check. Its numeric prefix is empty and fails to parse.
+themes/length.lsrk	14	>=	>	At exactly the suffix length only the literal rem can pass this suffix check. Its numeric prefix is empty and fails to parse. The remaining em check sees a nonnumeric r.
+themes/length.lsrk	15	>=	>	At exactly the suffix length only the literal em can pass this suffix check. Its numeric prefix is empty and fails to parse.
+themes/length.lsrk	16	>=	>	At exactly the suffix length only the literal % can pass this suffix check. Its numeric prefix is empty and fails to parse.
+themes/package.lsrk	21	at==0	false	An absent local object has offset zero. Reading the root tag as an end gives 3 so the loop starting at 8 has no iterations and returns zero.
+themes/package.lsrk	129	p==FORMA_SHORT	false	A failed local row leaves the cursor at FORMA_SHORT. Every later row carries that cursor through to the end unchanged.
+themes/targets.lsrk	36	<	<=	At equality the opening quote scan sees the required closing square bracket. It is not a quote so the extra comparison cannot advance.
+themes/axis.lsrk	18	slot==FORMA_SHORT	false	The insertion guard keeps the table at most half full. With positive bucket count the lookup always finds a key or an empty slot.
+themes/role.lsrk	24	forma_count(s:,field: 52)==0	false	When the axes list is empty all inner searches are empty. The function still returns false.
+themes/role.lsrk	44	>=	>	At exactly the end of the string xnext searches an empty range and returns zero. The next guard breaks before any effect.
+themes/role.lsrk	44	j>=text.len	false	The cursor never exceeds the string. At its end xnext returns zero and the next guard breaks.
+themes/offers.lsrk	80	p==FORMA_SHORT	false	The next binding receives the same failed cursor. Skipping a binding preserves it and every write propagates it until the return.
+themes/offers.lsrk	82	p==FORMA_SHORT	false	The next binding receives the same failed cursor. Skipping a binding preserves it and every write propagates it until the return.
+themes/offers.lsrk	88	p==FORMA_SHORT	false	The next binding receives the same failed cursor. Skipping a binding preserves it and every write propagates it until the return.
+themes/offers.lsrk	92	p==FORMA_SHORT	false	The next binding receives the same failed cursor. Skipping a binding preserves it and every write propagates it until the return.
+themes/drafts.lsrk	10	0	1	This word reserves space for a count. The final count replaces it unconditionally on success. A short write discards the whole output.
+themes/radius.lsrk	3	0	1	The word is replaced by the actual byte length in diag_close. No failed write publishes any bytes.
+themes/radius.lsrk	15	0	1	The preceding radius segment is always six bytes or longer. Neither zero nor one equals the cursor and both paths emit the dot.
+themes/radius.lsrk	24	0	1	The temporary length word is overwritten by the final byte count. A failed write discards this record.

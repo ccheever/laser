@@ -1,0 +1,131 @@
+const FORMA_TSIDE: Slice[u8]=b"differs between light and dark, and only a colour has a dark side (`light-dark()`)"
+
+fn forma_tequal(a,b: Slice[u8]) -> bool:
+	let i=forma_skip(s: a,start: 0,stop: a.len)
+	let j=forma_skip(s: b,start: 0,stop: b.len)
+	let x=forma_trim(s: a,start: i,end: a.len)
+	let y=forma_trim(s: b,start: j,end: b.len)
+	return forma_equal(a: a.tail(i).take(x-i),b: b.tail(j).take(y-j))
+
+fn forma_tpart(s: Slice[u8]) -> u32:
+	let i=forma_tdash(s:)
+	let part=s.tail(i)
+	if forma_equal(a: part,b: b"-size"): return 1
+	if forma_equal(a: part,b: b"-weight"): return 2
+	if forma_equal(a: part,b: b"-leading"): return 3
+	return 0
+
+fn forma_tstem(a,b: Slice[u8]) -> bool:
+	return forma_equal(a: a.take(forma_tdash(s: a)),b: b.take(forma_tdash(s: b)))
+
+fn forma_tgroup(s: Slice[u8],n,head,slot,pos: u32,edit tab: Slice[u32],edit parts: Slice[u32],edit err: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let owner=forma_entry(s:,field: 0,i: head-1)
+	let style=forma_equal(a: s.tail(s.read_u32_le(owner+16)+4).take(forma_count(s:,field: owner+16)),b: b"type")
+	for i in 0..<5: parts[i]=0
+	var id=head
+	var r=pos
+	for step in 0..<n:
+		if id==0: break
+		let row=forma_entry(s:,field: 0,i: id-1)
+		let varname=s.tail(s.read_u32_le(row+4)+4).take(forma_count(s:,field: row+4))
+		var part: u32=1
+		if style: part=forma_tpart(s: varname)
+		var fits=part!=0 and parts[part]==0
+		var first: u32=0
+		if parts[0]!=0:
+			first=forma_entry(s:,field: 0,i: parts[0]-1)
+			if style and not forma_tstem(a: s.tail(s.read_u32_le(first+4)+4).take(forma_count(s:,field: first+4)),b: varname): fits=false
+		if fits:
+			if first==0: parts[0]=id
+			else:
+				let prev=forma_tpos(n:,id: parts[4])
+				tab[prev+4]=id
+			parts[part]=id
+			parts[4]=id
+		else if first!=0: r=forma_tcollision(s:,row:,first:,pos: r,token: true,edit dst: err)
+		else: r=forma_tbad(s:,why: b"a text style's part Forma's type token does not name",row:,pos: r,token: true,edit dst: err)
+		if r==FORMA_SHORT: return r
+		let p=forma_tpos(n:,id:)
+		id=tab[p+2]
+	return r
+
+// Failure precedence follows evaluation order: weight, size, leading.
+fn forma_tissue(s: Slice[u8],parts: Slice[u32]) -> u32:
+	if parts[1]==0: return 1
+	for j in 0..<3:
+		var id=parts[3]
+		if j==0: id=parts[2]
+		if j==1: id=parts[1]
+		if id==0: continue
+		let row=forma_entry(s:,field: 0,i: id-1)
+		if s.read_u32_le(row+20)==0 or s.read_u32_le(row+24)==0: return 2
+		if not forma_tequal(a: s.tail(s.read_u32_le(row+20)+4).take(forma_count(s:,field: row+20)),b: s.tail(s.read_u32_le(row+24)+4).take(forma_count(s:,field: row+24))): return 3
+		if s.read_u32_le(row+40)!=0: return row+32
+	return 0
+
+fn forma_tgroup_error(s: Slice[u8],tab: Slice[u32],n,head,made,issue,pos: u32,edit err: Slice[u8]) -> u32:
+	var id=head
+	var r=pos
+	for step in 0..<3:
+		if id==0: break
+		let row=forma_entry(s:,field: 0,i: id-1)
+		if made!=0:
+			let first=forma_entry(s:,field: 0,i: made-1)
+			r=forma_tcollision(s:,row:,first:,pos: r,token: true,edit dst: err)
+		else if issue==1: r=forma_tbad(s:,why: b"a text style with no size",row:,pos: r,token: true,edit dst: err)
+		else if issue==2: r=forma_tbad(s:,why: b"not a value Forma reads on both sides",row:,pos: r,token: true,edit dst: err)
+		else if issue==3: r=forma_tbad(s:,why: FORMA_TSIDE,row:,pos: r,token: true,edit dst: err)
+		else: r=forma_tbad(s:,why: s.tail(s.read_u32_le(issue)+4).take(forma_count(s:,field: issue)),row:,pos: r,token: true,edit dst: err)
+		let p=forma_tpos(n:,id:)
+		id=tab[p+4]
+	return r
+
+fn forma_tstyle(s: Slice[u8],parts: Slice[u32],owner,pos: u32,edit dst: Slice[u8]) -> u32:
+	let size=forma_string(edit dst:,pos:,s: s.tail(s.read_u32_le(owner)+4).take(forma_count(s:,field: owner)))
+	var p=forma_write(edit dst:,pos: size,v: 0)
+	if parts[2]!=0:
+		let weight=forma_entry(s:,field: 0,i: parts[2]-1)
+		p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(weight+32)+4).take(forma_count(s:,field: weight+32)))
+		p=forma_add(edit dst:,pos: p,s: b" ")
+	let main=forma_entry(s:,field: 0,i: parts[1]-1)
+	p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(main+32)+4).take(forma_count(s:,field: main+32)))
+	if parts[3]!=0:
+		let line=forma_entry(s:,field: 0,i: parts[3]-1)
+		p=forma_add(edit dst:,pos: p,s: b"/")
+		p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(line+32)+4).take(forma_count(s:,field: line+32)))
+	let end=forma_diag_close(edit dst:,size:,pos: p)
+	let k=forma_write(edit dst:,pos: end,v: 0)
+	if k==FORMA_SHORT: return k
+	let bytes=forma_import_written(kind: s.tail(s.read_u32_le(owner+16)+4).take(forma_count(s:,field: owner+16)),edit dst: dst.tail_mut(k))
+	if bytes==FORMA_SHORT: return bytes
+	return forma_diag_close(edit dst:,size: end,pos: k+bytes)
+
+@export_abi
+pub fn forma_theme_palette(s: Slice[u8],edit tab: Slice[u32],edit dst: Slice[u8],edit err: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 0)
+	if tab.len<5 or (tab.len-5)/12<n: return as_u64(FORMA_SHORT)
+	let count=forma_xindex(s:,field: 0,start: 0,last: false,edit tab:)
+	for i in count*3..<12*n+5: tab[i]=0
+	let start=forma_tpalette(s:,n:,edit tab:,edit dst:,edit err:)
+	var p=as_u32(start)
+	var r=as_u32(start>>32)
+	if p==FORMA_SHORT or r==FORMA_SHORT: return as_u64(FORMA_SHORT)
+	var parts: FixedArray[u32,5]=fixed_new()
+	for i in 0..<n:
+		let row=forma_entry(s:,field: 0,i:)
+		let slot=forma_towner(s:,tab:,n:,row:)
+		if tab[slot]!=i+1: continue
+		r=forma_tgroup(s:,n:,head: i+1,slot:,pos: r,edit tab:,edit parts: parts.as_mut_slice(),edit err:)
+		if r==FORMA_SHORT: return as_u64(FORMA_SHORT)
+		if parts[0]==0: continue
+		let issue=forma_tissue(s:,parts: parts.as_slice())
+		if tab[slot+3]!=0 or issue!=0:
+			r=forma_tgroup_error(s:,tab:,n:,head: parts[0],made: tab[slot+3],issue:,pos: r,edit err:)
+			if r==FORMA_SHORT: return as_u64(FORMA_SHORT)
+			continue
+		let added=forma_tstore(edit tab:,n:,id: parts[0])
+		p=forma_tstyle(s:,parts: parts.as_slice(),owner: row,pos: p,edit dst:)
+		if p==FORMA_SHORT: return as_u64(FORMA_SHORT)
+	return as_u64(p)|(as_u64(r)<<32)

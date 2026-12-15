@@ -3,3 +3,9 @@ exchange/index.lsrk	22	>	>=	For the first comparison equality means no words rem
 exchange/reconcile.lsrk	76	p==FORMA_SHORT	false	An exhausted destination passes the same sentinel to the next token. Each write returns that sentinel and no token resets its cursor. The loop returns the identical refusal.
 exchange/aliases.lsrk	90	<	<=	For the first comparison a 522-word memo has zero variable slots. The second guard rejects it whenever a winning slot exists. With no declarations no caller has a slot to resolve.
 exchange/assemble.lsrk	107	p==FORMA_SHORT	false	After a short fate write every remaining write at that cursor returns FORMA_SHORT. The call returns the final cursor and no later write changes a byte.
+exchange/cycles.lsrk	95	start==end	false	After exhaustion the wave bounds are equal. Both ranges stay empty, the queue is untouched and the bounded loop returns the same length.
+exchange/proposals.lsrk	16	p==FORMA_SHORT	false	Each later request either skips its row or feeds the short cursor into forma_write and forma_hadd_token. Both preserve it without writing bytes. No later step resets the cursor.
+exchange/winners.lsrk	66	<	<=	Equal side ids already returned zero at the top of the comparison. The remaining ids are distinct.
+exchange/reads.lsrk	122	<	<=	At the end of a value the extra iteration gets zero from forma_lword and breaks before changing any state.
+exchange/reach.lsrk	103	tab[10]!=0	true	With the mode word zero, forma_xdef returns the design lookup immediately. These extra root lookups have no writes and the caller discards their ids.
+exchange/blocks.lsrk	124	i<stack[f+2]	false	If the child ends before its parent, i is a marked closing brace. The next iteration takes the closing-brace branch at line 102, advances i and sets start to it without any other write. At a shared end the original guard is false.

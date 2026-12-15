@@ -121,3 +121,12 @@ The recorded audit now fails against edit/document.lsrk line 201
 with `PYTHONPATH=oracle:edit/oracle python3 -c 'import edit_audit as a; print(a.recorded())'`.
 Please regenerate the sample and evidence on the writer branch.
 No shared type changes are needed.
+
+## Edit audit at 9d3e1df9c
+
+The merge through 7ed7c602a brought the new guard inputs and the
+current 400-row audit. The recorded check above now succeeds with
+384 refusals and 16 explained equivalents. The production modules
+and public layout did not change in this merge. The edit ledger uses
+the seven files' newline counts. Each is one less than the count in
+the lead brief. The root manifest still finds each input exactly once.

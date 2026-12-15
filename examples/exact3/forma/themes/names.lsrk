@@ -1,0 +1,60 @@
+// The first string identifies the kind. The rest is the mapped
+// name or the diagnostic for a key without a mapping.
+fn forma_tsegment(edit dst: Slice[u8],start,pos: u32,s: Slice[u8]) -> u32:
+	if s.len==0: return pos
+	var p=pos
+	if p!=start: p=forma_add(edit dst:,pos: p,s: b".")
+	if forma_vdigit(s[0]): p=forma_add(edit dst:,pos: p,s: b"s")
+	return forma_add(edit dst:,pos: p,s:)
+
+fn forma_tname(prefix,kind,group,rest: Slice[u8],split: bool,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let start=forma_string(edit dst:,pos: 0,s: kind)
+	let n=forma_add(edit dst:,pos: start,s: prefix)
+	var p=forma_tsegment(edit dst:,start:,pos: n,s: group)
+	if not split: return forma_tsegment(edit dst:,start:,pos: p,s: rest)
+	var i: u32=0
+	while i<rest.len:
+		let end=forma_find(s: rest,start: i,byte: 45)
+		p=forma_tsegment(edit dst:,start:,pos: p,s: rest.tail(i).take(end-i))
+		i=end+1
+	return p
+
+fn forma_twhy(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	let p=forma_string(edit dst:,pos: 0,s: b"reported")
+	return forma_add(edit dst:,pos: p,s:)
+
+fn forma_tdash(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i=s.len
+	while i>0:
+		i-=1
+		if s[i]==45: return i
+	return s.len
+
+fn forma_tbare(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<s.len and s[i]==45: i+=1
+	return i
+
+fn forma_tlocal(s,prefix: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var i=forma_tbare(s:)
+	if forma_xprefix(s:,w: b"--astryx-theme-"):
+		let j=forma_find(s:,start: 15,byte: 45)
+		if j<s.len: i=j+1
+	if s.len-i>=6 and s.eq_at(i,b"color-"): i+=6
+	return forma_tname(prefix:,kind: b"local",group: b"local",rest: s.tail(i),split: false,edit dst:)
+
+fn forma_tshade(s,prefix: Slice[u8],edit dst: Slice[u8]) -> u32:
+	let v=s.tail(forma_tbare(s:))
+	if forma_xprefix(s: v,w: b"chart-"): return forma_tname(prefix:,kind: b"colour",group: b"chart",rest: v.tail(6),split: false,edit dst:)
+	if forma_xprefix(s: v,w: b"sidebar-"): return forma_tname(prefix:,kind: b"colour",group: b"sidebar",rest: v.tail(8),split: false,edit dst:)
+	return forma_tname(prefix:,kind: b"colour",group: b"",rest: v,split: false,edit dst:)
+
+@export_abi
+pub fn forma_theme_name(mode: u32,s,prefix: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if mode==0: return forma_tastryx(s:,prefix:,edit dst:)
+	if mode==1: return forma_tlocal(s:,prefix:,edit dst:)
+	if mode==2: return forma_tshade(s:,prefix:,edit dst:)
+	return forma_ttailwind(s:,prefix:,edit dst:)

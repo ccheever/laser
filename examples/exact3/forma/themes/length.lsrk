@@ -1,0 +1,17 @@
+fn forma_tnumeric(s: Slice[u8],zero: bool) -> bool:
+	let a=forma_skip(s:,start: 0,stop: s.len)
+	let b=forma_trim(s:,start: a,end: s.len)
+	let q=base_read_decimal(s: s.tail(a).take(b-a),single: false)
+	return q.status==0 and (not zero or (q.bits&0x7fffffffffffffff)==0)
+
+fn forma_tlength(value: Slice[u8]) -> bool:
+	let a=forma_skip(s: value,start: 0,stop: value.len)
+	let b=forma_trim(s: value,start: a,end: value.len)
+	let s=value.tail(a).take(b-a)
+	if forma_tnumeric(s:,zero: true): return true
+	if forma_xprefix(s:,w: b"calc("): return true
+	if s.len>=2 and s.eq_at(s.len-2,b"px"): return forma_tnumeric(s: s.take(s.len-2),zero: false)
+	if s.len>=3 and s.eq_at(s.len-3,b"rem"): return forma_tnumeric(s: s.take(s.len-3),zero: false)
+	if s.len>=2 and s.eq_at(s.len-2,b"em"): return forma_tnumeric(s: s.take(s.len-2),zero: false)
+	if s.len>=1 and s[s.len-1]==37: return forma_tnumeric(s: s.take(s.len-1),zero: false)
+	return false

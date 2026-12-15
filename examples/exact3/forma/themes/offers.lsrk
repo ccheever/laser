@@ -1,0 +1,97 @@
+fn forma_tnotice(role,token: Slice[u8],shad: bool,pos: u32,edit dst: Slice[u8]) -> u32:
+	let key=forma_string(edit dst:,pos:,s: role)
+	let size=forma_string(edit dst:,pos: key,s: token)
+	var p=forma_write(edit dst:,pos: size,v: 0)
+	p=forma_add(edit dst:,pos: p,s: b"not offered: `")
+	p=forma_add(edit dst:,pos: p,s: token)
+	if shad: p=forma_add(edit dst:,pos: p,s: b"` varies by an app axis, and a role has one value, which the hosts' own surfaces read (LLP 1121 D5; the build refuses it, `forma-role-axis`)")
+	else: p=forma_add(edit dst:,pos: p,s: b"` keeps the design's `when` lines, and a role has one value, which the hosts' own surfaces read (LLP 1121 D5)")
+	let end=forma_diag_close(edit dst:,size:,pos: p)
+	return forma_write(edit dst:,pos: end,v: 0)
+
+fn forma_torphan(s,role,token: Slice[u8],row,dial,pos: u32,edit dst: Slice[u8]) -> u32:
+	let key=forma_string(edit dst:,pos:,s: role)
+	let size=forma_string(edit dst:,pos: key,s: token)
+	var p=forma_write(edit dst:,pos: size,v: 0)
+	p=forma_add(edit dst:,pos: p,s: b"not offered: the design's `")
+	p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)))
+	p=forma_add(edit dst:,pos: p,s: b"` is the only use of the dial `")
+	p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(dial)+4).take(forma_count(s:,field: dial)))
+	p=forma_add(edit dst:,pos: p,s: b"`, which rebinding it would leave unused (`forma-dial-inert`)")
+	let end=forma_diag_close(edit dst:,size:,pos: p)
+	return forma_write(edit dst:,pos: end,v: 0)
+
+fn forma_toffer(s,roles,role,token: Slice[u8],shad: bool,pos: u32,edit tab: Slice[u32],edit work: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let id=forma_xmap(s:,key: token,tab:)
+	if id==0: return pos
+	if shad:
+		let mapped=forma_entry(s:,field: 48,i: id-1)
+		if s.read_u32_le(mapped+24)!=0: return pos
+		if forma_import_reaches(s:,roles:,key: token,tab:): return forma_tnotice(role:,token:,shad:,pos:,edit dst:)
+	else:
+		for j in 0..<tab[0]:
+			let t=forma_entry(s:,field: 12,i: j)
+			if forma_equal(a: s.tail(s.read_u32_le(t)+4).take(forma_count(s:,field: t)),b: token) and forma_count(s:,field: t+28)!=0: return forma_tnotice(role:,token:,shad:,pos:,edit dst:)
+	let old=forma_xhave(s:,roles:,key: role,tab:)
+	var count: u32=0
+	if old!=0:
+		let row=forma_entry(s:,field: 12,i: old-1)
+		let dial=forma_import_orphan(s:,selected: old-1,edit tab: work)
+		if dial==FORMA_SHORT: return dial
+		if dial!=0:
+			let d=forma_entry(s:,field: 8,i: dial-1)
+			return forma_torphan(s:,role:,token:,row:,dial: d,pos:,edit dst:)
+		count=forma_count(s:,field: row+28)
+		if count==0 and forma_tequal(a: s.tail(s.read_u32_le(row+12)+4).take(forma_count(s:,field: row+12)),b: token): return pos
+	let k=forma_edit_role(roles:,name: role)
+	if k!=FORMA_SHORT: tab[tab[3]+2*k+1]=2
+	var p=forma_string(edit dst:,pos:,s: role)
+	p=forma_string(edit dst:,pos: p,s: token)
+	p=forma_write(edit dst:,pos: p,v: 0)
+	p=forma_write(edit dst:,pos: p,v: count+1)
+	if old==0: return forma_write(edit dst:,pos: p,v: 0)
+	p=forma_write(edit dst:,pos: p,v: 1)
+	p=forma_write(edit dst:,pos: p,v: old-1)
+	for i in 0..<count:
+		p=forma_write(edit dst:,pos: p,v: 2)
+		p=forma_write(edit dst:,pos: p,v: old-1)
+		p=forma_write(edit dst:,pos: p,v: i)
+	return p
+
+fn forma_tbind(s,roles,prefix,key,role: Slice[u8],shad: bool,pos: u32,edit tmp: Slice[u8],edit tab: Slice[u32],edit work: Slice[u32],edit dst: Slice[u8]) -> u32:
+	let a=forma_add(edit dst: tmp,pos: 0,s: prefix)
+	let b=forma_tsegment(edit dst: tmp,start: 0,pos: a,s: key)
+	if b==FORMA_SHORT: return b
+	return forma_toffer(s:,roles:,role:,token: tmp.take(b),shad:,pos:,edit tab:,edit work:,edit dst:)
+
+@export_abi
+pub fn forma_theme_offers(s,roles,prefix: Slice[u8],shad: bool,edit tmp: Slice[u8],edit tab: Slice[u32],edit work: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=forma_import_graph(s:,roles:,vary: shad,edit tab:)
+	if n==FORMA_SHORT or n>tmp.len: return FORMA_SHORT
+	for i in 0..<n:
+		tmp[i]=0
+		if forma_tvaries(s:,pair: forma_import_pair(tab:,i:)): tmp[i]=1
+	let marked=forma_import_mark(seeds: tmp.take(n),edit tab:)
+	var p: u32=0
+	if shad:
+		p=forma_tbind(s:,roles:,prefix:,key: b"background",role: b"-exact-background",shad:,pos: p,edit tmp:,edit tab:,edit work:,edit dst:)
+		if p==FORMA_SHORT: return p
+		p=forma_tbind(s:,roles:,prefix:,key: b"foreground",role: b"-exact-label",shad:,pos: p,edit tmp:,edit tab:,edit work:,edit dst:)
+		if p==FORMA_SHORT: return p
+		p=forma_tbind(s:,roles:,prefix:,key: b"card",role: b"-exact-secondary-background",shad:,pos: p,edit tmp:,edit tab:,edit work:,edit dst:)
+		if p==FORMA_SHORT: return p
+		p=forma_tbind(s:,roles:,prefix:,key: b"border",role: b"-exact-separator",shad:,pos: p,edit tmp:,edit tab:,edit work:,edit dst:)
+		if p==FORMA_SHORT: return p
+		p=forma_tbind(s:,roles:,prefix:,key: b"primary",role: b"AccentColor",shad:,pos: p,edit tmp:,edit tab:,edit work:,edit dst:)
+		if p==FORMA_SHORT: return p
+		for i in 0..<tab[0]:
+			let row=forma_entry(s:,field: 12,i:)
+			p=forma_tconcern(s:,roles:,tab:,row:,pos: p,edit dst:)
+			if p==FORMA_SHORT: return p
+	else:
+		p=forma_tbind(s:,roles:,prefix:,key: b"surface.body",role: b"-exact-background",shad:,pos: p,edit tmp:,edit tab:,edit work:,edit dst:)
+		if p==FORMA_SHORT: return p
+		p=forma_tbind(s:,roles:,prefix:,key: b"accent",role: b"AccentColor",shad:,pos: p,edit tmp:,edit tab:,edit work:,edit dst:)
+	return p

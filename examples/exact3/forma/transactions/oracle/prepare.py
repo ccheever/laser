@@ -19,9 +19,10 @@ pub(crate) fn versions(a:&Design,b:&Design,c:&Design)->Vec<u8>{
 def prepare(c,stock):
     exe=c.work/'string-debug'
     c.run('rustc','--edition=2021',folder/'debug.rs','-o',exe)
-    table=c.run(exe)
+    table,count=c.run(exe).splitlines()
+    assert int(count)==0x110000-0x800
     assert table.strip()==Path("transactions/debug.lsrk").read_text().splitlines()[0]
-    c.stage['debug_scalars']=0x110000-0x800
+    c.stage['debug_scalars']=int(count)
 
 def instrument(c,dst,example):
     c.write(dst/'txn.rs',packet())

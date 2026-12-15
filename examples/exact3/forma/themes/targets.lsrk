@@ -1,0 +1,104 @@
+fn forma_troot(s: Slice[u8]) -> bool:
+	return forma_equal(a: s,b: b":root") or forma_equal(a: s,b: b".light") or forma_equal(a: s,b: b"html") or forma_equal(a: s,b: b"body")
+
+// A single simple selector chain. 0 and 2 are the light and dark
+// sides. 1 carries a refusal. An empty result selects neither side.
+fn forma_ttarget(s: Slice[u8],tail,dark: bool,edit tmp: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var side=dark
+	var rooted=tail
+	var a: u32=0
+	var b: u32=0
+	var i=forma_skip(s:,start: 0,stop: s.len)
+	for step in 0..<s.len+1:
+		if i==s.len: break
+		let end=forma_face_next(s:,start: i)
+		for part in 0..<end-i+1:
+			if i==end: break
+			let start=i
+			i=forma_xselector_end(s: s.take(end),start:,compound: true)
+			let v=s.tail(start).take(i-start)
+			if tail:
+				let n=forma_tcompact(s: v,quote: true,lower: false,edit dst: tmp)
+				if n==FORMA_SHORT: return n
+				let word=tmp.take(n)
+				if forma_equal(a: word,b: b".dark") or forma_equal(a: word,b: b"[data-theme=dark]"): side=true
+				else if not forma_troot(s: word):
+					return forma_vfail(edit dst:,id: 1,a: b"`",b: s,c: b"` sets the variables on some elements only, not the theme")
+			else if forma_troot(s: v): rooted=true
+			else if forma_equal(a: v,b: b".dark"): side=true
+			else if forma_xprefix(s: v,w: b".theme-"):
+				a=start+7
+				b=i
+			else if v.len>=13 and v.eq_at(0,b"[data-theme=") and s[i-1]==93:
+				a=start+12
+				b=i-1
+				while a<b and forma_tquote(s[a]): a+=1
+				while a<b and forma_tquote(s[b-1]): b-=1
+			else: return forma_vfail(edit dst:,id: 1,a: b"`",b: s,c: b"` sets the variables on some elements only, not a theme")
+		i=forma_skip(s:,start: end,stop: s.len)
+	let name=s.tail(a).take(b-a)
+	if a==0 and not rooted and not side: return 0
+	if a!=0 and not forma_equal(a: name,b: b"default"):
+		if not forma_is_ident(s: name): return forma_vfail(edit dst:,id: 1,a: b"the theme `",b: name,c: b"` is no axis value (an identifier)")
+	else: b=a
+	var tag: u32=0
+	if side: tag=2
+	let p=forma_write(edit dst:,pos: 0,v: tag)
+	return forma_add(edit dst:,pos: p,s: s.tail(a).take(b-a))
+
+fn forma_tduplicate(dst: Slice[u8],side: u32,name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=4
+	while i<dst.len:
+		let n=dst.read_u32_le(i+4)
+		if dst.read_u32_le(i)==side and n==name.len and dst.eq_at(i+8,name): return true
+		i+=8+n
+	return false
+
+// A shadcn rule accepts every distinct target, falling back to
+// its first error. A Tailwind rule needs one consistent side.
+fn forma_theme_targets(s: Slice[u8],tail,dark: bool,edit tmp: Slice[u8],edit buf: Slice[u8],edit err: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	var m: u32=0
+	var i: u32=0
+	var first: u32=3
+	var mixed=false
+	while i<s.len:
+		let n=s.read_u32_le(i)
+		i+=4
+		let v=s.tail(i).take(n)
+		i+=n
+		var a: u32=0
+		var b=n
+		if not tail:
+			a=forma_skip(s: v,start: 0,stop: n)
+			b=forma_trim(s: v,start: a,end: n)
+		let size=forma_ttarget(s: v.tail(a).take(b-a),tail:,dark:,edit tmp:,edit dst: buf)
+		if size==FORMA_SHORT: return size
+		if size==0: continue
+		let tag=buf.read_u32_le(0)
+		if tag==1:
+			if tail: return forma_add(edit dst:,pos: 0,s: buf.take(size))
+			if m==0: m=forma_add(edit dst: err,pos: 0,s: buf.take(size))
+			if m==FORMA_SHORT: return m
+			continue
+		if tail:
+			if first==3: first=tag
+			else if first!=tag: mixed=true
+			continue
+		let name=buf.tail(4).take(size-4)
+		if p==0: p=forma_write(edit dst:,pos: 0,v: 0)
+		if p==FORMA_SHORT: return p
+		if forma_tduplicate(dst: dst.take(p),side: tag/2,name:): continue
+		p=forma_write(edit dst:,pos: p,v: tag/2)
+		p=forma_string(edit dst:,pos: p,s: name)
+		if p==FORMA_SHORT: return p
+	if tail:
+		if mixed: return forma_face_ask(edit dst:,tag: 1,key: b"a selector list of both the root and its dark side")
+		if first==3: first=0
+		return forma_write(edit dst:,pos: 0,v: first)
+	if p!=0: return p
+	if m!=0: return forma_add(edit dst:,pos: 0,s: err.take(m))
+	return forma_face_ask(edit dst:,tag: 1,key: b"not a theme block (`:root`, `.dark`, or a theme class)")

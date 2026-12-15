@@ -1,0 +1,69 @@
+fn forma_themes_probe(op: u32,s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var tmp: FixedArray[u8,2048]=fixed_new()
+	var buf: FixedArray[u8,2048]=fixed_new()
+	var err: FixedArray[u8,2048]=fixed_new()
+	var table: FixedArray[u32,512]=fixed_new()
+	if op==41:
+		if dst.len==0: return FORMA_SHORT
+		dst[0]=0
+		if forma_theme_leading(s:): dst[0]=1
+		return 1
+	if op==40: return forma_theme_compose(s:,edit dst:)
+	if op>=37: return forma_test_requests(s:,x:,op:,edit dst:)
+	if op>=34: return forma_test_order(s:,op:,edit dst:)
+	if op==29: return forma_test_selection(s:,edit dst:)
+	if op==30: return forma_theme_drafts(s:,edit dst:)
+	if op==31: return forma_test_radius(s:,x:,edit dst:)
+	if op==32: return forma_theme_review(s:,edit dst:)
+	if op==33: return forma_test_account(s:,x:,edit dst:)
+	if op==28: return forma_test_long_chain(s:,edit dst:)
+	if op>=23: return forma_test_fates(s:,x:,op:,edit dst:)
+	if op==19:
+		let n=forma_tthemes(s:,edit tab: table.as_mut_slice())
+		if n>0 and forma_tthemes(s:,edit tab: table.as_mut_slice().take_mut(5*(2*n-1)))!=FORMA_SHORT: return FORMA_SHORT-2
+		return forma_import_shadcn_import(s:,d: x,edit tab: table.as_mut_slice().take_mut(5*(2*n+1)),edit dst:)
+	if op==20: return forma_theme_classify(s:,tail: x[0]!=0,dark: x[1]!=0,has: x[2]!=0,edit tmp: tmp.as_mut_slice(),edit buf: buf.as_mut_slice(),edit err: err.as_mut_slice(),edit dst:)
+	if op==21: return forma_theme_hsl(s:,edit tmp: tmp.as_mut_slice(),edit dst:)
+	if op==22: return forma_theme_through(s:,edit tab: table.as_mut_slice(),edit dst:)
+	if op==16 or op==17: return forma_theme_context(s:,custom: x,tail: op==16,edit tmp: tmp.as_mut_slice(),edit dst:)
+	if op==18: return forma_theme_deep(why: s,name: x.tail(4),line: x.read_u32_le(0),edit dst:)
+	if op==14 or op==15: return forma_test_role(s:,x:,shad: op==15,edit dst:)
+	if op==12: return forma_theme_selected(s:,edit dst:)
+	if op==13: return forma_theme_queries(s:,edit dst:)
+	if op==9: return forma_test_package(s:,prefix: x,edit dst:)
+	if op==10: return forma_test_palette(s:,edit dst:)
+	if op==11: return forma_theme_targets(s:,tail: true,dark: false,edit tmp: tmp.as_mut_slice(),edit buf: buf.as_mut_slice(),edit err: err.as_mut_slice(),edit dst:)
+	if op==4: return forma_theme_targets(s:,tail: false,dark: x[0]!=0,edit tmp: tmp.as_mut_slice(),edit buf: buf.as_mut_slice(),edit err: err.as_mut_slice(),edit dst:)
+	if op==5: return forma_ttarget(s:,tail: true,dark: false,edit tmp: tmp.as_mut_slice(),edit dst:)
+	if op==6: return forma_theme_variant(s:,edit tmp: tmp.as_mut_slice(),edit dst:)
+	if op==7 or op==8:
+		if dst.len==0: return FORMA_SHORT
+		var yes=false
+		if op==7: yes=forma_treset(reset: s,s: x)
+		else: yes=forma_tlength(value: s)
+		dst[0]=0
+		if yes: dst[0]=1
+		return 1
+	return forma_theme_name(mode: op,s:,prefix: x,edit dst:)
+
+fn forma_themes_replay(data: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,16384]=fixed_new()
+	var i: u32=0
+	while i<data.len:
+		let op=data.read_u32_le(i)
+		let n=data.read_u32_le(i+4)
+		i+=8
+		let s=data.tail(i).take(n)
+		i+=n
+		let m=data.read_u32_le(i)
+		let x=data.tail(i+4).take(m)
+		i+=4+m
+		let size=data.read_u32_le(i)
+		i+=4
+		if size!=0:
+			if forma_themes_probe(op:,s:,x:,edit dst: dst.as_mut_slice().take_mut(size-1))!=FORMA_SHORT: return false
+		let used=forma_themes_probe(op:,s:,x:,edit dst: dst.as_mut_slice().take_mut(size))
+		if used!=size: return false
+		if not data.eq_at(i,dst.as_slice().take(size)): return false
+		i+=size
+	return true

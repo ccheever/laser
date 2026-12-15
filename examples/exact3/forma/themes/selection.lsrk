@@ -1,0 +1,82 @@
+// Read a sparse winner as a field into the declaration packet.
+fn forma_twinner(s: Slice[u8],tab: Slice[u32],id,side: u32) -> u32:
+	let at=forma_xwinner(s:,tab:,id:,side:)
+	if at==0: return 0
+	return forma_entry(s:,field: 0,i: tab[at+2]-1)+4
+
+fn forma_tchosen(s: Slice[u8],tab: Slice[u32],id,index: u32) -> u32:
+	let light=forma_twinner(s:,tab:,id:,side: 0)
+	let dark=forma_twinner(s:,tab:,id:,side: 1)
+	var a=light
+	var b=dark
+	if index!=0:
+		let field=forma_xfield(s:,field: 8,i: index-1)
+		let side=forma_xid(s:,key: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)),tab:)
+		if side!=0:
+			let l=forma_twinner(s:,tab:,id:,side:)
+			let d=forma_twinner(s:,tab:,id:,side: side+1)
+			if l!=0:
+				a=l
+				b=l
+			if d!=0: b=d
+	if a==0: return b
+	if b==0 or a==b: return a
+	let x=s.tail(s.read_u32_le(a)+4).take(forma_count(s:,field: a))
+	let y=s.tail(s.read_u32_le(b)+4).take(forma_count(s:,field: b))
+	let l=forma_ttrim(s: x)
+	let r=forma_ttrim(s: y)
+	if forma_equal(a: x.tail(as_u32(l)).take(as_u32(l>>32)),b: y.tail(as_u32(r)).take(as_u32(r>>32))): return a
+	return FORMA_SHORT
+
+fn forma_trequest(s: Slice[u8],tab: Slice[u32],id,pos: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let m=forma_count(s:,field: 8)
+	var n: u32=0
+	for i in 0..<m+1:
+		let field=forma_tchosen(s:,tab:,id:,index: i)
+		if field==FORMA_SHORT: return forma_string(edit dst:,pos:,s: b"differs between light and dark, and only a colour has a dark side (`light-dark()`)")
+		if field!=0: n+=1
+	if n==0: return forma_string(edit dst:,pos:,s: b"no value")
+	let a=forma_write(edit dst:,pos:,v: 0)
+	var p=forma_write(edit dst:,pos: a,v: n)
+	for i in 0..<m+1:
+		let field=forma_tchosen(s:,tab:,id:,index: i)
+		if field==0: continue
+		if i==0: p=forma_write(edit dst:,pos: p,v: 0)
+		else:
+			let key=forma_xfield(s:,field: 8,i: i-1)
+			p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(key)+4).take(forma_count(s:,field: key)))
+		let x=s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field))
+		let span=forma_ttrim(s: x)
+		p=forma_string(edit dst:,pos: p,s: x.tail(as_u32(span)).take(as_u32(span>>32)))
+	return p
+
+// Thread the declarations of each variable in source order. Slots
+// are (last, next, count) at the variable's first occurrence.
+@export_abi
+pub fn forma_theme_select(s: Slice[u8],tab: Slice[u32],edit work: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 0)
+	if n>work.len/3: return FORMA_SHORT
+	for i in 0..<3*n: work[i]=0
+	for i in 0..<n:
+		let row=forma_entry(s:,field: 0,i:)
+		let id=forma_xvar(s:,key: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),tab:)
+		let a=3*(id-1)
+		let prev=work[a]
+		if prev!=0: work[3*(prev-1)+1]=i+1
+		work[a]=i+1
+		work[a+2]+=1
+	var p: u32=0
+	for i in 0..<n:
+		let count=work[3*i+2]
+		if count==0: continue
+		p=forma_write(edit dst:,pos: p,v: count)
+		var j=i
+		for k in 0..<count:
+			p=forma_write(edit dst:,pos: p,v: j)
+			let next=work[3*j+1]
+			if next==0: break
+			j=next-1
+		p=forma_trequest(s:,tab:,id: i+1,pos: p,edit dst:)
+	return p
