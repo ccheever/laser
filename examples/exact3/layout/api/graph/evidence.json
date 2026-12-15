@@ -4,27 +4,60 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rung1": {
     "native64": {
-      "approved": 649,
-      "total": 1040,
-      "residual": 391
+      "approved": 982,
+      "total": 1655,
+      "residual": 673
     },
     "wasm32": {
-      "approved": 649,
-      "total": 1040,
-      "residual": 391
+      "approved": 982,
+      "total": 1655,
+      "residual": 673
     },
+    "sources": [
+      "shared.lsrk",
+      "vendor/layout/unit/lib.lsrk",
+      "core/budget.lsrk",
+      "core/ratio.lsrk",
+      "core/types.lsrk",
+      "core/host.lsrk",
+      "core/lib.lsrk",
+      "core/pages.lsrk",
+      "core/marks.lsrk",
+      "core/radix.lsrk",
+      "core/dense.lsrk",
+      "core/slots.lsrk",
+      "lengths/percentage.lsrk",
+      "text/lines.lsrk",
+      "lists/space.lsrk",
+      "tree/scan.lsrk",
+      "graph/lifetime.lsrk",
+      "graph/values.lsrk",
+      "graph/payload.lsrk",
+      "graph/drain.lsrk",
+      "graph/cache.lsrk",
+      "graph/records.lsrk",
+      "graph/services.lsrk"
+    ],
+    "joined_sha256": "f591e4736591c3a4f30a886aa6be7388c4417a414ec8e09b76a503e073f9fa57",
     "commands": [
-      "laser verify graph.lsrk --target={native64,wasm32} --lean --json"
+      "laser verify graph.lsrk --target={native64,wasm32} --lean --json",
+      "laser build graph_api.lsrk --target=native64 --release --lean --static-lib libgraph.a --emit-abi . --json",
+      "laser build graph_api.lsrk --target=wasm32 --release --lean -o graph.wasm --json"
     ]
   },
   "rung2": {
     "commands": [
       "cargo build --offline --locked --release -p exact-layout",
       "rustc --edition=2024 -Copt-level=3 -Cpanic=abort --extern exact_layout=<rlib> oracle/trace.rs -o trace",
-      "./trace",
-      "laser test replay.lsrk --json"
+      "repeat compilation for oracle/cases.rs and oracle/extra.rs",
+      "./trace, ./cases and ./extra compared to committed text vectors",
+      "laser test replay.lsrk --json",
+      "laser build replay.lsrk --target=wasm32 --release --lean -o test.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node oracle/wasm.mjs test.wasm 49",
+      "laser test mutant_N.lsrk --json for each seed in oracle/mutations.py",
+      "cargo test --offline --locked -p exact-layout --test publication --test reuse -- --test-threads=1 in stock and adapted observation mirrors"
     ],
-    "vectors": 383,
+    "vectors": 397,
     "groups": {
       "memo": 1,
       "overflow": 125,
@@ -32,31 +65,19 @@
       "cache": 16,
       "drop": 1,
       "sizes": 26,
-      "flag": 6
+      "flag": 6,
+      "child_list_column": 14
     },
     "test": {
       "ok": true,
-      "passed": 38,
+      "passed": 49,
       "failed": 0,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "elapsed_ms": 5195.294
+      "elapsed_ms": 7245.267
     }
-  },
-  "rung3": {
-    "suites": [
-      {
-        "command": "cargo test --offline --locked -p exact-layout -- --include-ignored",
-        "passed": 115
-      },
-      {
-        "command": "cargo test --offline --locked -p exact-layout-columns -- --include-ignored",
-        "passed": 22
-      }
-    ],
-    "scope": "Partial graph overlay. Peer services and column records remain in Rust."
   }
 }

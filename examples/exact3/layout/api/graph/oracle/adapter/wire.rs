@@ -158,3 +158,65 @@ fn normalize(
         ..i
     }
 }
+fn normalize_space(
+    v: &ConstraintSpace,
+    deps: &SubtreeDeps,
+    hints: SubtreeHints,
+) -> ConstraintSpace {
+    let a = space_wire::encode(v, deps, hints);
+    let mut dst = [0; 37];
+    assert!(k::la_graph_normalize_space(&a, &mut dst).unwrap());
+    space_wire::unpack(&dst)
+}
+
+fn sides(a: u64, b: u64) -> LayoutSides {
+    LayoutSides {
+        top: U::from_raw(hi(a)),
+        right: U::from_raw(lo(a)),
+        bottom: U::from_raw(hi(b)),
+        left: U::from_raw(lo(b)),
+    }
+}
+fn decode(row: &[u64; 26], children: ChildList, out_of_flow: Box<[OutOfFlow]>) -> Fragment {
+    assert_eq!(children.len(), row[4] as u32 as usize);
+    assert_eq!(out_of_flow.len(), row[23] as u32 as usize);
+    let id = |w: u64| (w >> 32 != 0).then_some(w as u32);
+    Fragment {
+        node: NodeKey {
+            index: row[0] as u32,
+            generation: (row[0] >> 32) as u32,
+        },
+        index: (row[1] >> 32) as u32,
+        key: (SpaceId(row[1] as u32), Epoch(row[2])),
+        size: LayoutSize {
+            width: U::from_raw(hi(row[3])),
+            height: U::from_raw(lo(row[3])),
+        },
+        children,
+        lines: id(row[5]).map(LinesId),
+        overflow: rect(row[6], row[7]),
+        scroll: (row[8] != 0).then(|| {
+            Box::new(crate::ScrollGeometry {
+                port: rect(row[9], row[10]),
+                overflow: rect(row[11], row[12]),
+            })
+        }),
+        baselines: Baselines {
+            first: optional(row[13]),
+            last: optional(row[14]),
+        },
+        padding: sides(row[15], row[16]),
+        border: sides(row[17], row[18]),
+        bfc_block_offset: optional(row[19]),
+        self_collapsing: row[24] & 2 != 0,
+        end_margin_strut: MarginStrut {
+            positive: U::from_raw(hi(row[20])),
+            negative: U::from_raw(lo(row[20])),
+        },
+        exclusions_out: id(row[21]).map(ExclusionSpaceId),
+        break_token: id(row[22]).map(BreakTokenId),
+        out_of_flow,
+        proof: proof(row[24] >> 32),
+        provisional: (row[24] & 1 != 0).then_some(EstimateRevision(row[25])),
+    }
+}

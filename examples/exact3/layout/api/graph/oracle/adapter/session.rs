@@ -5,6 +5,8 @@ struct Graph {
     rows: Vec<u64>,
     fifo: Vec<u64>,
     flags: Vec<u64>,
+    columns: Vec<u64>,
+    records: alloc::collections::BTreeMap<u32, Rc<ColumnRecord>>,
     cursor: u32,
     payloads: alloc::collections::BTreeMap<u32, Release>,
 }
@@ -15,6 +17,8 @@ impl Default for Graph {
             rows: vec![],
             fifo: vec![0; 9],
             flags: vec![],
+            columns: vec![],
+            records: Default::default(),
             cursor: 0,
             payloads: Default::default(),
         }
@@ -89,7 +93,7 @@ impl Graph {
     }
 }
 impl Storage {
-    fn publish(&mut self, mut f: Fragment, op: u32) -> FragmentId {
+    fn publish(&mut self, f: Fragment, op: u32) -> FragmentId {
         let g = &mut self.graph;
         let handle = g.handle();
         let data = encode(&f, handle);
@@ -104,11 +108,7 @@ impl Storage {
         assert_ne!(id, u32::MAX, "fragment arena exhausted");
         let id = FragmentId(id);
         let row = g.copy(id);
-        f.overflow = rect(row[6], row[7]);
-        f.baselines = Baselines {
-            first: optional(row[13]),
-            last: optional(row[14]),
-        };
+        let f = decode(&row, f.children, f.out_of_flow);
         self.fragments.insert_fresh(id, (f, ()));
         id
     }
@@ -140,7 +140,7 @@ impl Storage {
             }
         }
     }
-    fn service(&mut self, request: u64) -> Option<Box<dyn Steps>> {
+    fn service(&mut self, request: u64) -> Option<(u32, Box<dyn Steps>)> {
         let id = request as u32;
         let tag = request >> 32;
         let g = &mut self.graph;
@@ -165,8 +165,11 @@ impl Storage {
             }
             _ => match g.payloads.remove(&id).unwrap() {
                 Release::Items(items) => {
-                    g.complete(request, None, None, false);
-                    return Some(items);
+                    assert_eq!(
+                        k::la_graph_queue(&mut g.fifo, 8, 0, 0, 0).unwrap(),
+                        opt(Some(id))
+                    );
+                    return Some((id, items));
                 }
                 Release::Directory(mut dir) => {
                     dir.pop();
@@ -190,10 +193,11 @@ impl Storage {
                 }
                 Release::Chunk(chunk, i) => {
                     let child = chunk[i].fragment;
-                    let next = (i + 1 < chunk.len()).then(|| g.bind(Release::Chunk(chunk, i + 1)));
+                    let next_index = k::la_graph_chunk_next(i as u32, chunk.len() as u32).unwrap();
+                    let next = (next_index != 0)
+                        .then(|| g.bind(Release::Chunk(chunk, next_index as usize)));
                     self.dispatch(child, next);
                 }
-                _ => unreachable!(),
             },
         }
         None
@@ -201,25 +205,66 @@ impl Storage {
 }
 impl ReleaseQueue {
     pub fn is_empty(&self) -> bool {
-        k::la_graph_queue(&mut self.0.store.borrow_mut().graph.fifo, 5, 0, 0, 0).unwrap() != 0
+        k::la_graph_next(&self.0.store.borrow().graph.fifo, 1).unwrap() == 0
     }
     pub fn drain(&mut self, limit: usize) -> usize {
         for i in 0..limit {
             let steps = {
                 let mut s = self.0.store.borrow_mut();
-                let request = k::la_graph_queue(&mut s.graph.fifo, 0, 0, 0, 0).unwrap();
+                let request = k::la_graph_next(&s.graph.fifo, (limit - i) as u64).unwrap();
                 if request == 0 {
                     return i;
                 }
                 s.graph.reserve(8);
                 s.service(request)
             };
-            if let Some(mut items) = steps {
-                if items.step() {
-                    self.0.queue(items);
+            if let Some((id, mut items)) = steps {
+                let more = items.step();
+                let mut s = self.0.store.borrow_mut();
+                let g = &mut s.graph;
+                g.reserve(1);
+                assert_eq!(
+                    k::la_graph_queue(&mut g.fifo, 9, id as u64, more as u64, 0).unwrap(),
+                    1
+                );
+                if more {
+                    g.payloads.insert(id, Release::Items(items));
                 }
             }
         }
         limit
+    }
+}
+
+impl Storage {
+    fn acquire(&mut self, space: SpaceId, transferred: bool, fragment: Option<&Fragment>) {
+        let v = self.spaces.get(space).expect("unknown space");
+        let args = [
+            space.0 as u64,
+            transferred as u64,
+            opt(v.exclusions.map(|id| id.0)),
+            opt(v.incoming_break.map(|id| id.0)),
+            opt(fragment.and_then(|f| f.exclusions_out).map(|id| id.0)),
+            opt(fragment.and_then(|f| f.lines).map(|id| id.0)),
+            opt(fragment.and_then(|f| f.break_token).map(|id| id.0)),
+        ];
+        let mut holds = [0; 6];
+        let n = k::la_graph_acquire(&args, &mut holds).unwrap();
+        for word in &holds[..n as usize] {
+            let id = *word as u32;
+            match word >> 32 {
+                2 => {
+                    self.spaces.retain(SpaceId(id));
+                }
+                3 => {
+                    self.exclusions.retain(ExclusionSpaceId(id));
+                }
+                4 => {
+                    self.breaks.retain(id);
+                }
+                5 => self.lines.as_mut().unwrap().retain(id),
+                _ => unreachable!(),
+            }
+        }
     }
 }

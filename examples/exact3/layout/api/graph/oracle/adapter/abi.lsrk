@@ -85,6 +85,12 @@ pub fn la_graph_queue(edit fifo: Slice[u64], op: u32, a, b, c: u64) -> u64:
 	if op==4: return la_graph_bit(la_fragment_arena_release_space(edit fifo:, exclusions: la_graph_id(a), token: la_graph_id(b)))
 	if op==5: return la_graph_bit(la_release_queue_is_empty(fifo))
 	if op==6: return la_graph_bit(la_graph_room(fifo:, count: as_u32(a)))
+	if op==8:
+		let suspended=la_graph_suspend(edit fifo:)
+		return la_graph_optional(LaOptionalId(present: suspended.active, id: suspended.handle))
+	if op==9:
+		var cursor=LaGraphCallback(active: true, handle: as_u32(a))
+		return la_graph_bit(la_graph_resume(edit fifo:, edit cursor:, more: b!=0))
 	if op==7: return la_graph_bit(la_fragment_arena_retire_values(edit fifo:, handle: as_u32(a), upper: la_graph_id(b)))
 	return 0
 
@@ -133,3 +139,41 @@ pub fn la_graph_flags(edit flags: Slice[u64], op: u32, key, generation: u64, slo
 	if op==1: return as_u32(la_graph_bit(la_fragment_arena_set_natural_flag(edit flags:, node:, generation:, slot:, value:)))
 	if op==2: return as_u32(la_graph_bit(la_fragment_arena_clear_natural(edit flags:, node:)))
 	return as_u32(la_graph_bit(la_fragment_arena_retire_natural_flag(edit flags:)))
+
+@export_abi
+pub fn la_graph_columns(edit slots: Slice[u32], rows: Slice[u64], edit fifo: Slice[u64], edit table: Slice[u64], src: Slice[u64], fresh, old: Slice[u32]) -> u64:
+	facets fuel
+	let node=LaNodeKey(index: as_u32(src[1]), generation: as_u32(src[1]>>32))
+	if src[0]==0: return la_graph_optional(la_fragment_arena_column_record(table:, node:))
+	if src[0]==1:
+		let origin=LaNodeKey(index: as_u32(src[3]), generation: as_u32(src[3]>>32))
+		let value=LaColumnRecord(node: origin, content: as_u32(src[4]), column_width: la_graph_x(src[5]), block_size: la_graph_y(src[5]), columns: LaSpan(start: as_u32(src[2]), count: as_u32(src[6])))
+		return la_graph_bit(la_fragment_arena_set_column_record(edit slots:, rows:, edit fifo:, edit table:, node:, handle: la_graph_id(src[2]), value:, fresh:, old:))
+	if src[0]==2: return la_graph_optional(la_fragment_arena_retire_column_record(edit table:, edit fifo:, cursor: as_u32(src[1])))
+	return as_u64(la_graph_column_slot(table:, node:))
+
+@export_abi
+pub fn la_graph_acquire(src: Slice[u64], edit holds: Slice[u64]) -> u32:
+	return la_graph_holds(edit holds:, space: as_u32(src[0]), transferred: src[1]!=0, exclusions: la_graph_id(src[2]), token: la_graph_id(src[3]), explicit_ex: la_graph_id(src[4]), lines: la_graph_id(src[5]), explicit_token: la_graph_id(src[6]))
+
+@export_abi
+pub fn la_graph_later(known: bool, upper: u64) -> bool:
+	return la_graph_deferred(known:, upper:)
+
+@export_abi
+pub fn la_graph_normalize_space(a: Slice[u64], edit dst: Slice[u64]) -> bool:
+	let deps=LaSubtreeDeps(percentage: LaCounts(first: a[37], second: a[38]), calc: LaCounts(first: a[39], second: a[40]), available_block: a[41], viewport: 0, clearance: a[42], nan_lengths: 0)
+	let hints=LaSubtreeHints(unproven_natural_height: 1, intrinsic_depends_on_block: 1, node_flags: as_u8(a[43]))
+	let arena=LaFragmentArena(session: 1, capacity: 0)
+	let request=la_fragment_arena_intern_space_for(arena:, value: la_space_read(a), deps:, hints:)
+	let _=la_space_write(edit a: dst, v: request.value)
+	return true
+
+@export_abi
+pub fn la_graph_count(slots: Slice[u32]) -> u32:
+	return la_fragment_arena_fragment_count(slots)
+
+@export_abi
+pub fn la_graph_live(slots: Slice[u32], id: u32) -> bool:
+	facets fuel
+	return la_fragment_arena_contains(slots:, id:)

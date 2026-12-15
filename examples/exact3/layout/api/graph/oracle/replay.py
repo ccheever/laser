@@ -24,6 +24,13 @@ def tests(data, cases):
             expr=(f"values(bytes: {literal}, tag: {code}, width: {len(batch[0])})"
                   if code else f"{tag}({literal})")
             source+=f"\npub fn test_la_graph_{tag}_{i}() -> bool:\n\tfacets fuel\n\treturn la_graph_test_{expr}\n"
+    extra=Path("oracle/extra.txt").read_text().splitlines()
+    buf=b"".join(struct.pack("<I",int(v)) for row in extra for v in row.split()[1:])
+    assert len(buf)==240
+    literal='b"'+''.join(f'\\x{x:02x}' for x in buf)+'"'
+    source+=Path("oracle/extra.lsrk").read_text()
+    source+=f"\npub fn test_la_graph_child() -> bool:\n\tfacets fuel\n\treturn la_graph_test_child({literal})\n"
+    counts["child_list_column"]=len(extra)
     for path in sorted(Path("tests").glob("*.lsrk")):
         source+="\n"+path.read_text()
     names=re.findall(r"^pub fn (test_la_\w+)\(",source,re.M)

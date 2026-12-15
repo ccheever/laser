@@ -190,3 +190,23 @@ fn la_pages_take_observation(edit cache: LaNodeCache) -> LaOptionalId:
 	let old=cache.observed
 	cache.observed=LaOptionalId(present: false, id: 0)
 	return old
+
+// Pages stores handles to the session's cache table. On a miss the caller
+// lends an unused row. A growth reply publishes neither handle nor cache.
+fn la_pages_cache_for(edit meta: Slice[u64], edit pool: Slice[u64], node: LaNodeKey, fresh: u32) -> u64:
+	facets fuel
+	let key=la_node_key_page_key_slot(node)
+	let reply=la_pages_get_or_insert_with(meta:, pool:, key:)
+	if reply!=LA_PAGE_MAKE: return reply
+	let request=la_pages_insert(edit meta:, edit pool:, key:, value: fresh)
+	if request!=0: return request
+	return LA_PAGE_SOME|as_u64(fresh)
+
+fn la_pages_observation(cache: LaNodeCache, node: LaNodeKey) -> LaOptionalId:
+	if la_graph_node(cache.node)!=la_graph_node(node): return LaOptionalId(present: false, id: 0)
+	return cache.observed
+
+fn la_pages_observation_mut(edit cache: LaNodeCache, node: LaNodeKey, fresh: LaOptionalId) -> bool:
+	if la_graph_node(cache.node)!=la_graph_node(node): return false
+	cache.observed=fresh
+	return true

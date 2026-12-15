@@ -34,3 +34,18 @@ the process, all tables and the adapter. The adapter was slower and used
 roughly 2 MiB more at peak. It still keeps a second copy, does conversions
 and crosses the ABI per operation. This is a baseline without an isolated
 compiler comparison or a noise control.
+
+[Observed] The observation mirror logs public inputs and returns in order.
+The first comparison missed 11 releases performed inside K cache updates.
+The instrumented build now records those IDs at the two K release sites.
+The full stock and adapter streams then matched all 58,376 events. There
+are six publication tests and four reuse tests with graph activity. The two
+remaining reuse tests exercise tree and space operations outside graph.
+The instrumented binaries and the uninstrumented suites run separately.
+
+[Observed] Integration a4758abd added core PageKey and page operations and
+lists normalization. The graph now uses them directly. The shared record
+join remains necessary for nested LaFragment and LaConstraintSpace. The
+first expanded Wasm replay failed Lean verification on la_graph_test_child.
+Moving drain loops into separate helpers and spelling out two releases and
+three child ID writes preserved the assertions and cleared the cutpoint.
