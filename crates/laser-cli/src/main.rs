@@ -138,7 +138,7 @@ fn main() {
         "build" => build_cmd::cmd_build(&args[1..], json, target),
         "test" => cmd_test(&args[1..], json, target),
         "fmt" => cmd_fmt(&args[1..]),
-        "query" => verify_cmd::cmd_query(&args[1..], json),
+        "query" => verify_cmd::cmd_query(&args[1..], json, target),
         "spec-lock" => verify_cmd::cmd_spec_lock(&args[1..], json),
         "audit" => verify_cmd::cmd_audit(&args[1..], json),
         other => {
@@ -173,10 +173,10 @@ fn print_help() {
            laser fmt <file.lsr> [--check] [--stdout]\n\
            laser lower-k <file.lsrk>    (experimental single-file K to Beam)\n\
            laser fmt <file.lsrk> [--spaces|--readable] [--check] [--stdout]\n\
-           laser query effects <file.lsr|file.lsrk> <fn> [--std-dir <dir>] [--json]\n\
+           laser query effects <file.lsr|file.lsrk> <fn> [--target=native64|native32|wasm32] [--std-dir <dir>] [--json]\n\
            laser query facts <file.lsr|file.lsrk>:<line> [--std-dir <dir>] [--json]\n\
            laser query parents <before.lsrk> <after.lsrk> [--json]\n\
-           laser query layout <file.lsr> <Type> [--std-dir <dir>] [--json]\n\
+           laser query layout <file.lsr|file.lsrk> <Type> [--target=native64|native32|wasm32] [--std-dir <dir>] [--json]\n\
            laser query checks <file.lsr|file.lsrk> <fn|Owner.method> [--std-dir <dir>] [--json]\n\
            laser spec-lock <file.lsr> [--std-dir <dir>] [--json]\n\
            laser audit <file.lsr> [--std-dir <dir>] [--lean|--tier1-only] [--json]\n\n\

@@ -17,6 +17,8 @@ mod operators;
 mod pilot;
 #[path = "outcomes/reports.rs"]
 mod reports;
+#[path = "outcomes/resources.rs"]
+mod resources;
 #[path = "outcomes/rows.rs"]
 mod rows;
 #[path = "outcomes/targets.rs"]
