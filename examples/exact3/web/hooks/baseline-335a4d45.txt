@@ -1,0 +1,32 @@
+text.lsrk matches base 006
+writers 1000 0 K 13996875 ns
+writers 1000 0 Rust 97500500 ns
+writers 1000 0 repeat 78089875 ns
+writers 1000 1 Rust 81366125 ns
+writers 1000 1 K 14101167 ns
+writers 1000 1 repeat 60401000 ns
+writers 1000 2 K 14121458 ns
+writers 1000 2 Rust 59768458 ns
+writers 1000 2 repeat 56095125 ns
+writers 1000 3 Rust 68034917 ns
+writers 1000 3 K 17622083 ns
+writers 1000 3 repeat 77385000 ns
+writers 1000 4 K 14070875 ns
+writers 1000 4 Rust 36701250 ns
+writers 1000 4 repeat 69839666 ns
+writers 1000 5 Rust 121966417 ns
+writers 1000 5 K 13722917 ns
+writers 1000 5 repeat 243767458 ns
+visit 10000 0 K 2620542 ns
+visit 10000 0 Rust 2603750 ns
+visit 10000 1 Rust 2592125 ns
+visit 10000 1 K 2379125 ns
+visit 10000 2 K 2379375 ns
+visit 10000 2 Rust 2601167 ns
+visit 10000 3 Rust 2599125 ns
+visit 10000 3 K 2414417 ns
+visit 10000 4 K 2129875 ns
+visit 10000 4 Rust 1991833 ns
+visit 10000 5 Rust 1989125 ns
+visit 10000 5 K 14450334 ns
+peak RSS bytes 4571136

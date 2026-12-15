@@ -86,6 +86,10 @@ Rust toolchain. The check uses scratch below CARGO_TARGET_DIR.
   evidence.json. It exits unsuccessfully if integration fails. See
   [research](research.md) for the stock failures. `./check.sh bench`
   prints paired samples. All Cargo tests run offline with the lockfile.
+* To reproduce the separate stock failure comparison, set TMPDIR to
+  `$CARGO_TARGET_DIR/hookcheck` and run `python3 -B oracle/stock.py`.
+  This restores the scratch crate and runs the exact cases listed in
+  oracle/stock-tests.json. A failed stock assertion gives a nonzero exit.
 * The caller owns the plan, projections, admission, event lowering,
   expression evaluation, reader storage and view shifts. The adapter
   traverses the Rust projections and packs them into K input rows. It
@@ -97,7 +101,7 @@ Rust toolchain. The check uses scratch below CARGO_TARGET_DIR.
 
 The seven production files contain 1,676 K lines. Separately, the
 handwritten adapter in oracle/adapter has 574 lines, the test harness
-has 1,351 lines including the private K tests, and check.sh has 10.
+has 1,373 lines including the private K tests, and check.sh has 10.
 The two TSVs hold 3,201 data rows. Generated bindings and vendored base
 code are excluded. The adapter returns a borrowed Cow in normal mode after
 checking the K bytes and an owned Cow for audit mode. It still allocates

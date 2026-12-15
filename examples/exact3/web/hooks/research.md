@@ -170,7 +170,7 @@ They include the generated inputs, both refusal messages, 923 site
 files and the route-loading output. The publisher ran all 172 fixtures
 in release and development. The two direct form failures are at
 form.rs lines 240 and 364. The standalone form ships 9,664 bytes, above
-8,909 in both trees. The Chrome test reached 74 adapter calls and
+8,909 in both trees. The Chrome test reached 75 adapter calls and
 refused during publication. No native browser observations were
 available for control_differential.rs. The offline runner blocks
 network access. The hourly case remains partial.
@@ -206,3 +206,29 @@ In particular the host still decodes dataset string operands, visits
 the live region selection and materializes edits on its Page. No K
 owner holds a Rust borrow across a call. The source join is needed for
 private constants and helpers in the lead build.
+
+[observed] The new pin's six benchmark pairs are recorded in
+baseline-335a4d45.txt. The visit median was −3.2% with a range from
+−8.5% to +626.5%. The writers moved by −79.5% (−88.7% to −61.7%)
+and repeat Rust by +3.8% (−25.8% to +99.9%). Process peak RSS was
+4,571,136 bytes. The host had other active builds during this trial.
+
+## Integrated retries
+
+[observed] The first full adapter run after the import fix had 1,037
+passing, 46 failing and 250 ignored cases in 87 completed test targets.
+Rustdoc then reported E0463 at web/src/markup-row.rs:5, unable to find
+exact_core_engine. The count excludes three nested reports inside test
+stdout. The 46 failures matched the controls group's stock comparison
+by target and test name. This comparison motivated an additional stock
+run on the failure list plus the matrix case.
+
+[observed] During the clean run on 335a4d45, mechanism_matrix.rs:208
+reported 2,700 rather than 2,701. The native-checkbox+design-mode
+publication refused at app/app.contract:9 with
+`Style(BadColor { style: TextColor })`. Repeating the exact same
+offline binary with `--exact --nocapture every_mechanism_and_pair_publishes`
+returned `MATRIX mechanisms=73 pairs=2628 accepted=2694/2701 documents=6486
+wall_ms=404251`. All seven expected unsupported pairs were accounted
+for and the test passed. The isolated success does not explain the
+original failure or remove it from the integrated result.
