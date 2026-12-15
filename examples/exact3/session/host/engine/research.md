@@ -12,7 +12,7 @@ cover both field policies, a second client, a bad journal injection,
 commit and reply refusals, cancellation, retry and reminting.
 The C ABI borrows five words per host. K controls append, reset, presentation
 and candidate validation. Rust executes requests and retains foreign
-Reply and Scroll objects, scene, descriptors, app snapshots and diagnostic payloads.
+Reply objects, scene, descriptors, app snapshots and diagnostic payloads.
 The exact-session port has no client, edit or embed implementation here.
 The adapter calls the foreign crates for these operations. The journal now calls the session host’s host_admits for delivery verdicts.
 The checkpoint comparison stays in se_journal.
@@ -28,7 +28,7 @@ explicit lexical blocks before reusing a test buffer. The lane blockers
 file has both reproducers. All persistent K state uses fixed-width words.
 There are no shared plain record declarations to import. Joined private
 helpers reuse the engine API verdict table, host revision hash, diagnostic
-SHA implementation and base 006 UTF-8 code unchanged. The hash used by
+SHA implementation and base 007 UTF-8 code unchanged. The hash used by
 se_preimage is host_revision. Its source file also declares host_apply,
 which needs the host build file for host_boundary. Both are joined to
 avoid unresolved calls even outside the paths used by this port.
@@ -38,26 +38,22 @@ pop requests. Tests include a high byte in a filename, an empty stack,
 the .forma dotfile, ignored .exact directories and a nested directory
 whose own name ends in .forma. The revision path uses host_design,
 host_revision_request, host_read_failure and host_revision at run time.
-The carrier performs the OS reads and holds open handles. The host
-stage file and diagnostic SHA implementation are unchanged files from
-e1c90be60. The other five non-base files match 57ddbe47c. The
-newer stage code in 57ddbe47c
-calls base_json_number from base 003, absent in 004. The earlier file
-provides the same manifest helpers against this join. Its stage-file
-protocol is outside the engine interface.
+The carrier performs the OS reads and holds open handles. All peer files match e8e8008207. The joined stage code uses
+host/identity and base/007/ignore. The diagnostic SHA helper comes
+from the session host's own vendor tree.
 
 The old carrier encoded missing clock readings with all bits set.
 That was also a possible f64 payload. The presence span is now separate
 from the bits. A private test replays the all-ones value and a missing
 clock event consecutively, checking both the scalar and span length.
 
-The 187 tests comprise 44 verdict checks, 16 seeded source hashes, 92
-observations and 35 private checks. The public cases are committed as
+The 189 tests comprise 44 verdict checks, 16 seeded source hashes, 92
+observations and 37 private checks. The public cases are committed as
 oracle/vectors.lsrk and checked against fresh answers before each run.
 Both integrated suites passed, with 14 and 36 cases. See evidence.json
 for verification, replay commands and mutation failures. Each of the
-53 directed mutations must fail at least one test. Wasm executes the same suite.
-Lean approved 1,051 sites and retained 583 runtime checks.
+61 directed mutations must fail at least one test. Wasm executes the same suite.
+Lean approved 1,191 sites and retained 617 runtime checks.
 
 The observer compares journal length, first secure index, applied and
 presented watermarks after successful actions. It supplies outcome facts,

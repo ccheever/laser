@@ -45,10 +45,15 @@ in schema.lsrk. The schema stack is bounded to 128 frames.
 Bit 31 marks serialized output. Deep serialized values use a container
 stack in the caller's output loan and retain their supplied byte order. A negative length
 signals insufficient capacity (-1), invalid input (-2), or a request for
-more scratch space (-3). The caller
+more scratch space (-3). Three empty scratch loans select K arrays
+with 256 slots each for the key index, diagnostic pool and text. A
+larger retry uses caller storage. The caller
 must discard the destination on failure. sa_render expects the serialized
 form of a typed value, with kinds 0 to 6 for Input, Handler, Written,
 Commit, Recorded, Cited and Why. It has the same unpublished-buffer rule.
+An empty row loan selects a K byte arena for Recorded and Why. Its
+capacity is three times the input length plus 64. Allocation or size
+failure returns -3. Other display kinds use no row storage.
 sa_fill drives incremental reads using the upstream host protocol.
 sa_write supplies the next byte offset, flush request or terminal status.
 
@@ -89,9 +94,9 @@ directory. One example from this directory is
 `kmutate handles.lsrk --root . --run 'python3 -B oracle/replay.py' --jobs 1`.
 
 Scaffolding includes 683 Rust vector lines, 396 generated-input lines,
-310 probe lines, 35 benchmark lines, 458 Python runner, base check and observation
-lines, 22 replay lines, 11 Wasm driver lines and 337 adapter lines
-including the installer. The 244 private K test lines
+317 probe lines, 35 benchmark lines, 546 Python runner, base check and observation
+lines, 38 replay lines, 11 Wasm driver lines and 345 adapter lines
+including the installer. The 279 private K test lines
 are separate from the implementation.
 
 Set `SESSION_MUTATION_JOBS=2` to replay two directed mutations at a
@@ -118,17 +123,29 @@ comparison must fail. The runner refuses a compile failure in place of
 a skipped call. The extra probe runs against both installations and
 compares their output byte for byte. See research.md for its scope.
 
-Nine isolated probes cover four reads, four writes and a display.
+Thirteen isolated probes cover four reads, four writes, display,
+checkpoint formatting, two parse outcomes and refusal construction.
 Each must enter its own bindings and match the original Rust answer.
-The harness checks 26 early returns. The send probes compare bytes at
+The harness checks 29 early returns. A rejected checkpoint
+and a skipped parser both yield None, so the invalid-input check
+changes the successful binding to return a specific pair. Other
+challenges independently change the formatted bytes, returned length,
+two parsed numbers, acceptance flag, refusal code and message. The send probes compare bytes at
 the native returns and the actual writer, including successful calls
 whose output has been changed in the scratch binding. The additional
 delivery_errors run compares one million refusal messages and cursors.
 The receive probes require a changed native digit to reach the returned
-record. number_sweep compares one million finite f64 sends and one million
+record. They also corrupt the output to verify that the observer
+detects a successful Serde recovery from an original frame. Any such
+recovery in the ordinary installed comparison fails the check.
+number_sweep compares one million finite f64 sends and one million
 decimal receives against Serde on both installations.
 
 The build verifies every vendor/base file against the newest published
-base snapshot in this checkout, currently 006. An edited, stale, extra
+base snapshot in this checkout, currently 007. An edited, stale, extra
 or missing file fails the check. See AUDIT-RESPONSE.md for the directed
-regressions and seed 593 replay.
+regressions and mutation samples. The check compares file contents
+even when a snapshot update leaves some files unchanged. Both the
+baseline and every directed mutant require a complete version 2 report
+for the exact source path and every case. A rejected or invalidated
+entry cannot count as a test failure.

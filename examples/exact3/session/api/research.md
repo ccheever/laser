@@ -10,12 +10,12 @@ performs stream calls and maps error values to and from io::Error.
 
 ## Typed data and display
 
-The join uses base snapshot 006 for UTF-8, numeric conversion, JSON,
+The join uses base snapshot 007 for UTF-8, numeric conversion, JSON,
 escaping and Value order. The other joined dependencies are unchanged
-copies from e1c90be60. We strip imports from the temporary join
-only. Private records with mutable views, record arguments and Wasm
-compilation still need the join. Importing integer-only fields by name
-would leave those dependencies. The directory and layout graph examples
+copies from e8e8008207. We strip imports from the temporary join
+only. The shared private schema and display helpers use the same
+compilation unit. Public numeric records and editable loans can now
+cross K files. The directory and layout graph examples
 informed the publication rules. No code from them was necessary.
 
 A typed record has a schema ID and canonical bytes. The base key
@@ -40,9 +40,8 @@ more output or temporary space.
 The record module uses the same schema visitor. For a clock reading it
 decodes the compact or paired representation using the engine codec.
 For a Studio operation it projects the upstream st_member table into
-temporary field rows. The published Studio codec calls the base 003
-version of base_string with a write flag, incompatible with this unit.
-Using its field table avoids duplicating the variants. Selection uses
+temporary field rows. Using the Studio field table directly avoids duplicating the
+variants and lets the session schema resume after the nested value. Selection uses
 the sorted Value codec after checking string values. Publication, steps,
 file ranges and mounts are typed records. K packs the rows used by
 host_mount and host_build_text. The K projection owns Cited::of and
@@ -69,7 +68,7 @@ on every possible noncanonical input, error string or allocation failure.
 
 The runner reharvests 254 answers from the pinned Rust implementation.
 The generated source must match oracle/vectors.lsrk before replay.
-Twenty-nine private K checks exercise behavior invisible at the Rust interface.
+Thirty-two private K checks exercise behavior invisible at the Rust interface.
 The installed adapter reproduced all 254 answers and passed the original
 reply-limit test and the 14 engine tests. The engine is an actual
 consumer through the exact-session re-export. The K build has no Rust
@@ -85,8 +84,8 @@ The K checks and canonical result are exercised through the installed
 send and receive functions. Rust retains generic visitor dispatch,
 error details and decoding outside the K schema. For objects rejected
 by the Value parser, sa_validate_record asks the root schema which
-keys are unknown. Only their values use base_skip_field and the caller's
-scratch loan. Known fields retain the strict reader. The adapter can
+keys are unknown. Only their values use base_skip_field and the
+scratch stack. Known fields retain the strict reader. The adapter can
 still invoke Rust for foreign or nested cases that both readers reject.
 The installed probe compares a 500-level skipped field, missing and
 duplicate members, bad syntax and wrong field types. It compares

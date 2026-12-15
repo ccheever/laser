@@ -36,7 +36,11 @@ three text spans. K computes required growth and refuses short buffers
 before copying. On success se_append returns zero for local data or a
 one-based transfer slot. All ones signals refusal. Clearing releases
 the whole prefix, including every external slot. The adapter supplies the
-backing allocations and stores the foreign Reply and Scroll payloads.
+backing allocations and stores foreign Reply payloads. Scroll uses
+the test ID and a one-byte motion tag in two text spans. The scalar
+stores raw bits for By or Offset. Only an old untyped tag 7 with no
+motion span still requests a foreign slot. The installed probe checks
+all four variants, signed zero, a NaN payload and zero slot transfers.
 Journal and capture growth check the ABI width and reserve backing
 storage before publication. The reference uses native-width Vec lengths.
 The K array ABI has a 32-bit limit. Allocation failure outside these
@@ -48,9 +52,9 @@ launch snapshots, paths and construction of typed requests and responses. See re
 for remaining policy. No shipping Rust has been removed.
 
 Scaffolding includes 62 Rust oracle and trace lines, 102 generated-input
-lines, 79 probe lines, 32 benchmark lines, 522 Python runner, base check, observation
-and trace lines, 22 replay lines, 11 Wasm driver lines, 1,191 adapter
-lines including the installer and 385 private K test lines.
+lines, 120 probe lines, 32 benchmark lines, 527 Python runner, base check, observation
+and trace lines, 38 replay lines, 11 Wasm driver lines, 1,207 adapter
+lines including the installer and 408 private K test lines.
 The optional combined runner adds 100 Python lines.
 
 The immutable launch capture stores contract bytes in the first entry,
@@ -119,6 +123,10 @@ successful native return in isolation. It requires a different public
 result, failed check or change in actual downstream host calls. See research.md for its scope.
 
 The build verifies every vendor/base file against the newest published
-base snapshot in this checkout, currently 006. An edited, stale, extra
+base snapshot in this checkout, currently 007. An edited, stale, extra
 or missing file fails the check. See AUDIT-RESPONSE.md for the directed
-regressions and seed 593 replay.
+regressions and mutation samples. The check compares file contents
+even when a snapshot update leaves some files unchanged. Both the
+baseline and every directed mutant require a complete version 2 report
+for the exact source path and every case. A rejected or invalidated
+entry cannot count as a test failure.
