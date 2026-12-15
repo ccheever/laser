@@ -106,3 +106,16 @@ live under data/oracle/failures. Eight additional Cargo batches on the
 superseded archive completed before the run was interrupted during the
 mechanism matrix. The npm gate also exhausted the 60-second budget on
 the shared machine. The four constituent checks run independently.
+
+## Remaining capabilities by Rust file
+
+Each reproducer exercises an unavailable input or provider at the K
+boundary. These are executable dependency examples. No current compiler
+failure is implied. Line counts identify the Rust spans that depend on
+each missing capability, including any partial subroutines inside them.
+
+* app_data.rs needs a K settlement and plan-builder transaction. Lines
+  198–217 and 256–397 cover 162 of 402 lines (40%). See
+  repro/settlement.lsrk. The empty table cannot supply the settled
+  answer needed before validation and page-key rebuilding. The adapter
+  also still calls the Rust lowerer for the argument body.

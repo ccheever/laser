@@ -33,6 +33,7 @@ def install(work,rust,run):
     s=s.replace('crate::baked_arms::mark(', 'mark(')+'\n'+part('guards')
     s=replace(s,'impl Count {','pub(crate) fn specialize',part('count')+part('trace'))
     s=replace(s,'    let Some(name) = names.first()', '        let (plan, digest) = rust::specialize',part('route'))
+    s=replace(s,'            let own = |row:', '            let selected = vec!',part('literals'))
     s=replace(s,'    !exact_plan::host_owned_source','fn reads_page','''    k::web_data_app_source(name.as_bytes(),plan.fetch_named(name).is_some(),plan.module_named(name).is_some()).unwrap()
 }
 

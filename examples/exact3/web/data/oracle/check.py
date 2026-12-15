@@ -30,10 +30,14 @@ def run(*args, reject=False, **kwargs):
 
 
 def join():
-    run('python3','../../base/refresh.py','vendor/base')
+    stage['vendor']=clean(run('python3','../../base/refresh.py','vendor/base')).splitlines()
+    print(*stage['vendor'],sep='\n',flush=True)
     global src
     import assemble
     src=assemble.stage(work,stage)
+    names=re.findall(r'(?m)^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',src.read_text())
+    assert len(set(names))==len(names),[n for n in names if names.count(n)>1]
+    stage['unique_declarations']=len(names)
 
 
 def build():
