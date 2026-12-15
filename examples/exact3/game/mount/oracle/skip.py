@@ -7,6 +7,7 @@ PROBES={'limits':'limits.txt','clock':'forecast.txt','endpoints':'endpoints.txt'
 
 def binaries(work):
     game=workspace.prepare(work)
+    workspace.review(game,'adapter')
     src=game/'mount/src'
     needed=runtime.instrument(src)
     api=src/'api.rs'
