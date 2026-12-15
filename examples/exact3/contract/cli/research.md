@@ -166,3 +166,56 @@ base_whitespace and failed to compile with LSR0202. This was a bad
 mutation. It earned no credit. Keeping the call and allowing only
 ASCII space to trim caused 11 of the 81 excerpt checks to fail. The
 full run was restarted with the corrected mutation.
+
+## Replay and integration
+
+| Module | Local sites approved | Residual | Three-arm tests | Rust vectors |
+|---|---:|---:|---:|---:|
+| excerpt | 39 | 28 | 81 | 80 |
+| cap | 36 | 52 | 17 | 16 |
+| diff | 73 | 100 | 79 | 77 |
+| Total | 148 | 180 | 177 | 173 |
+
+These are local verify counts. The linked native builds include
+dependencies and overlap. The joined Wasm build includes dependencies
+once and had 356 approved sites and 348 residual. Every residual stays
+guarded. Passing the Lean gate does not prove equivalence or termination.
+
+The initial unmodified Contract run failed 116 tests. In the first
+full comparison using 002, stock passed 2,273, failed 118 and ignored
+4. The adapter passed 2,274, failed 117 and ignored 4. Every adapter
+failure also appeared in stock. The stock-only failure was inotify
+initialization during interrupted publication, with OS error 24.
+The CPU-time check of a design write also varied across runs. Its
+measured closure calls exact_forma and contract_lower outside these
+renderers. There are also reproducible application failures such as a
+`regions.container` table refusal at tests/it/alert_parts.rs:38. We
+kept the original test command, assertions and time limits. No failure
+gets a waiver. The comparison at 8c10da04 preserves the failure names.
+
+There are eight direct fmt tests and two unsaved tests. The other
+18 under fmt come from contract/tests/origin_collections.rs outside
+this package. The two bodies changed in the scratch copy keep their
+five inline tests intact. The direct cases include end-to-end parsing,
+publication, symbol and flag handling. Only the renderer inputs were
+captured here. Both test files remain at rung 0 pending edits, session,
+driver, command and their dependencies. The other 368 paths are
+assigned in [GROUPS.tsv](GROUPS.tsv) to 47 coordinator groups. Those
+implementations are absent at a4758abd. Their rows stay at rung 0.
+
+The first 003 comparison passed 2,272 Contract cases on stock and
+2,273 with K. There were 119 and 118 failures respectively and 4
+ignored on each side. The two sides passed 19/19 MCP cases, 5/5
+inline cases and 28/28 fmt and unsaved cases. Stock alone exceeded
+the design-write and B2 growth budgets. The adapter alone exceeded
+the 4x growth budget at tests/growth.rs:104. The recorded output
+was `250 uses took 1.472652603s and 1000 took 6.989392915s: 4.7x for 4x the uses`.
+The growth tests compile valid applications and compare CPU times.
+The failures varied between runs. This observation does not rule
+out a regression.
+
+Both failed tests/it/gallery.rs:296 because the driver put TMPDIR
+under Cargo's target directory. The test deliberately uses the path
+component `target` to distinguish a build cache from a source tree.
+It got `the gallery can't reach the app's packages from here` where
+it expected `never among sources`. This was a harness error.
